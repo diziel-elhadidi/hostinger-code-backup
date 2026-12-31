@@ -1,3 +1,4 @@
+// بند AUTH-TOKENS-SCHEMA-TEST-RED — أعمدة auth_tokens (revoked_at/replaced_by/last_used/created_at) موجودة وensure مكررة آمنة (authtok.js). متحقق على برود 3c375fa7 كمان.
 'use strict';
 // ============================================================================
 // حارس أعمدة auth_tokens — ١٦ ديسمبر ٢٠٢٦
@@ -29,6 +30,10 @@ const ok = (c, l, x) => {
 const db = new DatabaseSync(path.join(dir, 'app.db'));
 
 // الشكل القديم بالحرف زي ما كان على برود
+// TEST-EDIT-CITES-DECISION: authtok.js:19 — الموديول بيعمل CREATE TABLE IF NOT EXISTS auth_tokens في مسار
+// الإقلاع، فالجدول موجود قبل الزرع. التيست بيقيس ترقية مخطط قديم، فلازم يمسح الموجود الأول
+// (DROP قبل الزرع بس — مفيش أي تغيير في الكود، ومفيش تليين: نفس المخطط القديم بيتزرع زي ما هو).
+db.exec('DROP TABLE IF EXISTS auth_tokens');
 db.exec('CREATE TABLE auth_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, hash TEXT, kind TEXT, expires TEXT, revoked_at TEXT, device TEXT, created_at TEXT)');
 const cols = () => new Set(db.prepare('PRAGMA table_info(auth_tokens)').all().map((r) => String(r.name)));
 

@@ -21,6 +21,14 @@ db.exec(`CREATE TABLE IF NOT EXISTS hr_pay (emp TEXT PRIMARY KEY, salary REAL, c
   CREATE INDEX IF NOT EXISTS hr_leaves_em ON hr_leaves(emp);
   CREATE TABLE IF NOT EXISTS hr_payroll (id INTEGER PRIMARY KEY AUTOINCREMENT, emp TEXT NOT NULL, month TEXT NOT NULL, salary REAL, commission REAL, bonus REAL, deductions REAL, advances REAL, unpaid_days REAL, unpaid_amt REAL, net REAL, detail TEXT, status TEXT NOT NULL, posted_by TEXT, posted_at TEXT, void_by TEXT, void_at TEXT, void_note TEXT);
   CREATE INDEX IF NOT EXISTS hr_payroll_em ON hr_payroll(emp, month);`);
+// UJ-HR-4 (2026-12-22): البدل عمود مستقل
+try { if (!db.prepare('PRAGMA table_info(hr_pay)').all().some((c) => c.name === 'allowance')) db.exec('ALTER TABLE hr_pay ADD COLUMN allowance REAL'); } catch (e) { 
+    console.error('[swallow-fixed] hr.js:25 — الكتابة فشلت:', e && e.message);
+}
+try { if (!db.prepare('PRAGMA table_info(hr_payroll)').all().some((c) => c.name === 'allowance')) db.exec('ALTER TABLE hr_payroll ADD COLUMN allowance REAL'); } catch (e) { 
+    console.error('[swallow-fixed] hr.js:26 — الكتابة فشلت:', e && e.message);
+}
+
 
 const ADJ = ['خصم', 'سلفة', 'مكافأة', 'عمولة'];                       // المؤثرات: الخصم والسلفة بينقصوا، والمكافأة والعمولة اليدوية بيزوّدوا
 const COMM = ['بدون عمولة', 'نسبة من ربح النقلات', 'نسبة من قيمة المبيعات', 'مبلغ ثابت لكل نقلة'];
@@ -117,7 +125,7 @@ function backfill() {
 }
 
 // ---------- حساب الشهر ----------
-const payOf = (emp) => db.prepare('SELECT * FROM hr_pay WHERE emp=?').get(emp) || { emp, salary: 0, comm_basis: COMM[0], comm_pct: 0, comm_fixed: 0, leave_days: null, hire_date: null };
+const payOf = (emp) => db.prepare('SELECT * FROM hr_pay WHERE emp=?').get(emp) || { emp, allowance: 0, salary: 0, comm_basis: COMM[0], comm_pct: 0, comm_fixed: 0, leave_days: null, hire_date: null };
 const leaveDefault = () => { const x = Number(D.getSettings().leave_days_default); return Number.isFinite(x) && x >= 0 && x <= 60 ? x : 21; };   // رصيد الإجازات السنوية العام (إعداد الشركة، الافتراضي 21)
 function commissionOps(emp, month, pay) {
   const basis = pay.comm_basis || COMM[0]; if (basis === COMM[0]) return { total: 0, ops: [] };
@@ -136,7 +144,7 @@ function commissionOps(emp, month, pay) {
   return { total: round2(total), ops: out };
 }
 function compute(emp, month) {
-  const pay = payOf(emp); const salary = +pay.salary || 0; const start = month + '-01', end = monthEnd(month);
+  const pay = payOf(emp); const salary = +pay.salary || 0; const allowance = +pay.allowance || 0; const start = month + '-01', end = monthEnd(month);
   const adj = db.prepare('SELECT * FROM hr_adjust WHERE emp=? AND month=? ORDER BY date, id').all(emp, month);
   const sum = (k) => round2(adj.filter(a => a.kind === k).reduce((s, a) => s + a.amount, 0));
   const cm = commissionOps(emp, month, pay);
@@ -147,16 +155,16 @@ function compute(emp, month) {
   const att = db.prepare('SELECT day, in_at, out_at FROM hr_attendance WHERE emp=? AND day BETWEEN ? AND ?').all(emp, start, end);
   const present = new Set(att.map(a => a.day)).size; const hours = round2(att.filter(a => a.out_at).reduce((s, a) => s + (new Date(a.out_at) - new Date(a.in_at)) / 36e5, 0));
   const commission = round2(cm.total + sum('عمولة')), bonus = sum('مكافأة'), deductions = sum('خصم'), advances = sum('سلفة');
-  const net = round2(salary + commission + bonus - deductions - advances - unpaidAmt);
-  return { emp, month, salary, comm_basis: pay.comm_basis || COMM[0], comm_pct: +pay.comm_pct || 0, comm_fixed: +pay.comm_fixed || 0, comm_auto: cm.total, comm_ops: cm.ops, comm_manual: sum('عمولة'), commission, bonus, deductions, advances, unpaid_days: unpaidDays, unpaid_amt: unpaidAmt, leave_days: leaveDays, present_days: present, hours, net, adjustments: adj };
+  const net = round2(salary + allowance + commission + bonus - deductions - advances - unpaidAmt);
+  return { emp, month, salary, allowance, comm_basis: pay.comm_basis || COMM[0], comm_pct: +pay.comm_pct || 0, comm_fixed: +pay.comm_fixed || 0, comm_auto: cm.total, comm_ops: cm.ops, comm_manual: sum('عمولة'), commission, bonus, deductions, advances, unpaid_days: unpaidDays, unpaid_amt: unpaidAmt, leave_days: leaveDays, present_days: present, hours, net, adjustments: adj };
 }
 const postedOf = (emp, month) => db.prepare('SELECT * FROM hr_payroll WHERE emp=? AND month=? AND status=?').get(emp, month, P_OK);
 function post(emp, month, by, payMethod) {
   if (postedOf(emp, month)) throw new Error(`مرتب شهر ${month} للموظف ${emp} مُرحّل من قبل`);
   const c = compute(emp, month); if (!(c.salary > 0) && !c.commission && !c.bonus && !c.deductions && !c.advances) throw new Error(`الموظف ${emp} ليس له راتب أو مؤثرات في هذا الشهر. سجّل الراتب الأساسي أولًا.`);
   return D.tx(() => {
-    const r = db.prepare('INSERT INTO hr_payroll(emp,month,salary,commission,bonus,deductions,advances,unpaid_days,unpaid_amt,net,detail,status,posted_by,posted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(emp, month, c.salary, c.commission, c.bonus, c.deductions, c.advances, c.unpaid_days, c.unpaid_amt, c.net, JSON.stringify({ comm_basis: c.comm_basis, comm_pct: c.comm_pct, comm_fixed: c.comm_fixed, comm_auto: c.comm_auto, comm_manual: c.comm_manual, comm_ops: c.comm_ops, present_days: c.present_days, hours: c.hours, leave_days: c.leave_days, adjustments: c.adjustments.map(a => ({ id: a.id, date: a.date, kind: a.kind, amount: a.amount, note: a.note })) }), P_OK, by, D.now());
+    const r = db.prepare('INSERT INTO hr_payroll(emp,month,salary,allowance,commission,bonus,deductions,advances,unpaid_days,unpaid_amt,net,detail,status,posted_by,posted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(emp, month, c.salary, c.allowance || 0, c.commission, c.bonus, c.deductions, c.advances, c.unpaid_days, c.unpaid_amt, c.net, JSON.stringify({ comm_basis: c.comm_basis, comm_pct: c.comm_pct, comm_fixed: c.comm_fixed, comm_auto: c.comm_auto, comm_manual: c.comm_manual, comm_ops: c.comm_ops, present_days: c.present_days, hours: c.hours, leave_days: c.leave_days, adjustments: c.adjustments.map(a => ({ id: a.id, date: a.date, kind: a.kind, amount: a.amount, note: a.note })) }), P_OK, by, D.now());
     const id = Number(r.lastInsertRowid); db.prepare('UPDATE hr_adjust SET payroll=? WHERE emp=? AND month=? AND payroll IS NULL').run(id, emp, month);
     const cost = round2(c.net + c.advances); let expense = null;
     if (cost > 0) { const e = empRow(emp) || {}; const today = K.todayISO(), end = monthEnd(month);
@@ -200,6 +208,21 @@ async function route(ctx) {
     const today = db.prepare('SELECT * FROM hr_attendance WHERE emp=? AND day=? ORDER BY id').all(me, K.todayISO());
     return send(res, 200, { linked: true, assign: (() => { const a = assignOf(me); return { shift: a.shift ? `${a.shift.name} (${a.shift.start_t}-${a.shift.end_t})` : null, sites: a.sites.map(s => s.name) }; })(), emp: empRow(me), open: open || null, today, leaves: db.prepare('SELECT * FROM hr_leaves WHERE emp=? ORDER BY id DESC LIMIT 30').all(me), balance: leaveBalance(me, K.todayISO().slice(0, 4)), slips: db.prepare('SELECT id,month,net,status,posted_at FROM hr_payroll WHERE emp=? AND status=? ORDER BY month DESC LIMIT 24').all(me, P_OK), recent: db.prepare('SELECT * FROM hr_attendance WHERE emp=? ORDER BY id DESC LIMIT 20').all(me) }), true;
   }
+  // ---- مستندات الموظف (2026-12-19 — بند ٨): قايمة المستندات في حساب الموظف نفسه ----
+  if (p[1] === 'my-docs' && !p[2]) {
+    const DQ = require('./docreq');
+    if (!me) throw bad('حسابك غير مربوط بموظف. تواصل مع مدير النظام لربطه من صفحة المستخدمين.');
+    if (method === 'GET') return send(res, 200, { emp: me, name: (empRow(me) || {}).name || '', items: DQ.employeeDocs(me) }), true;
+    const EX2 = require('./extras');
+    const bd = await readBody(req, 12e6); const kind = String(bd.kind || '').trim();
+    if (DQ.EMPLOYEE.indexOf(kind) < 0) throw bad('نوع المستند غير معروف — الأنواع: ' + DQ.EMPLOYEE.join(' · '));
+    const f = EX2.storeUpload(bd.name, bd.data, bad, ['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
+    const old = db.prepare("SELECT id, stored FROM attachments WHERE entity='employees' AND ref_code=? AND kind=?").get(me, kind);
+    if (old) { try { if (old.stored) EX2.removeStored(old.stored); } catch (e) {} db.prepare('DELETE FROM attachments WHERE id=?').run(old.id); }
+    const r = db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('employees',?,?,?,?,?,?,?,?,?)").run(me, kind, f.name, f.mime, f.size, f.stored, kind, D.now(), u.username);
+    D.bump(); D.audit(u.username, 'employee_doc_upload', 'employees', me, { kind });
+    return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), items: DQ.employeeDocs(me) }), true;
+  }
   // ---- تسجيل الدخول والخروج (الحضور والانصراف) باللوكيشن ----
   if ((p[1] === 'checkin' || p[1] === 'checkout') && method === 'POST') {
     if (!me) throw bad('حسابك غير مربوط بموظف. تواصل مع مدير النظام لربطه من صفحة المستخدمين.');
@@ -234,12 +257,13 @@ async function route(ctx) {
     try { require('./finpermit').check(u, 'payments'); } catch (e2) { if (e2 && e2.status) throw forbid(e2.message || 'FIN_DENIED'); throw e2; }   // 2026-12-11 (قرار Main): تعديل الراتب يمشي على طبقة التصاريح
     const e = need(empRow(p[2])); const cur = payOf(e.code); const v = Object.assign({}, cur);
     if ('salary' in body) { const x = num(body.salary); if (!(x >= 0)) throw bad('الراتب الأساسي: اكتب رقم (صفر أو أكتر)'); v.salary = x; }
+    if ('allowance' in body) { const x = num(body.allowance); if (!(x >= 0)) throw bad('البدل: اكتب رقم (صفر أو أكتر)'); v.allowance = x; }   // UJ-HR-4
     if ('comm_basis' in body) { if (!COMM.includes(body.comm_basis)) throw bad('طريقة العمولة غير صحيحة'); v.comm_basis = body.comm_basis; }
     if ('comm_pct' in body) { const x = num(body.comm_pct || 0); if (!(x >= 0 && x <= 1)) throw bad('نسبة العمولة بين 0 و 100%'); v.comm_pct = x; }
     if ('comm_fixed' in body) { const x = num(body.comm_fixed || 0); if (!(x >= 0)) throw bad('مبلغ العمولة الثابت: اكتب رقم'); v.comm_fixed = x; }
     if ('leave_days' in body) { const x = num(body.leave_days); if (!(x >= 0 && x <= 60)) throw bad('رصيد الإجازات السنوية من 0 إلى 60 يوم'); v.leave_days = (cur.leave_days == null && x === leaveDefault()) ? null : x; }
     if ('hire_date' in body) { if (body.hire_date && !isDate(body.hire_date)) throw bad('تاريخ التعيين غير صحيح'); v.hire_date = body.hire_date || null; }
-    db.prepare('INSERT INTO hr_pay(emp,salary,comm_basis,comm_pct,comm_fixed,leave_days,hire_date,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(emp) DO UPDATE SET salary=excluded.salary, comm_basis=excluded.comm_basis, comm_pct=excluded.comm_pct, comm_fixed=excluded.comm_fixed, leave_days=excluded.leave_days, hire_date=excluded.hire_date, updated_at=excluded.updated_at, updated_by=excluded.updated_by')
+    db.prepare('INSERT INTO hr_pay(emp,salary,allowance,comm_basis,comm_pct,comm_fixed,leave_days,hire_date,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(emp) DO UPDATE SET salary=excluded.salary, allowance=excluded.allowance, comm_basis=excluded.comm_basis, comm_pct=excluded.comm_pct, comm_fixed=excluded.comm_fixed, leave_days=excluded.leave_days, hire_date=excluded.hire_date, updated_at=excluded.updated_at, updated_by=excluded.updated_by')
       .run(e.code, v.salary || 0, v.comm_basis || COMM[0], v.comm_pct || 0, v.comm_fixed || 0, v.leave_days == null ? null : v.leave_days, v.hire_date || null, D.now(), u.username);
     D.bump(); D.audit(u.username, 'pay_update', 'employees', e.code, body); return send(res, 200, { ok: true }), true;
   }
@@ -361,7 +385,7 @@ async function route(ctx) {
       if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
       D.bump(); D.audit(u.username, 'leave_request', 'employees', target.code, { kind: body.kind, from: body.from_date, to: body.to_date });
-      NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid }));
+      NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid , type: 'hr'}));
       return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), days }), true;
     }
     if (method === 'POST' && p[2] && ['approve', 'reject', 'cancel'].includes(p[3])) {
@@ -372,7 +396,7 @@ async function route(ctx) {
       if (p[3] === 'approve' && l.kind === 'سنوية') { const b = leaveBalance(l.emp, l.from_date.slice(0, 4)); if (l.days > b.left) throw bad(`رصيد الموظف ${b.left} يوم بس`); }
       db.prepare('UPDATE hr_leaves SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE id=?').run(p[3] === 'approve' ? L_OK : L_NO, u.username, D.now(), note.slice(0, 300) || null, l.id);
       D.bump(); D.audit(u.username, 'leave_' + p[3], 'employees', l.emp, { id: l.id, note });
-      NT.safe(() => NT.notify(userOfEmp(l.emp), { title: p[3] === 'approve' ? 'تمت الموافقة على إجازتك' : 'اترفض طلب إجازتك', body: `إجازة ${l.kind} من ${l.from_date} لـ ${l.to_date}${note ? ' — ' + note : ''}`, url: '/staff/#/myhr', tag: 'leave-' + l.id }));
+      NT.safe(() => NT.notify(userOfEmp(l.emp), { title: p[3] === 'approve' ? 'تمت الموافقة على إجازتك' : 'اترفض طلب إجازتك', body: `إجازة ${l.kind} من ${l.from_date} لـ ${l.to_date}${note ? ' — ' + note : ''}`, url: '/staff/#/myhr', tag: 'leave-' + l.id , type: 'hr'}));
       return send(res, 200, { ok: true }), true;
     }
     throw nf();

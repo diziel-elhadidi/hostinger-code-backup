@@ -88,15 +88,15 @@ ${['/wa-track.js', ...scripts].map(x => `<script src="${esc(x)}?v=${v}" defer></
 </head>
 <body class="sx">
 <header class="sx-top"><a class="sx-logo" href="/" aria-label="${esc(b)} — الرئيسية">${b === 'ديزل' ? '<img class="lg-l" src="/img/logo-v2.png" alt="Diziel - ديزل" width="767" height="220"><img class="lg-d" src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220">' : `<b>${esc(b)}</b><i></i>`}</a>
-<nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a></nav>
-<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a><a class="sx-btn" href="/#calc">احسب السعر</a></header>
+<nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a><a href="/contact">تواصل معنا</a></nav>
+<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a>${/* UI-180 (قرار محمد ٢٥ ديسمبر): الزرار الوحيد كان بيروح /staff/ — العميل والمورد اللي جاي من جوجل مالوش دخول ولا طلب */ ''}<a class="sx-btn line" href="/?login=1">تسجيل الدخول</a><a class="sx-btn" href="/quote.html">اطلب رحلة</a><a class="sx-btn" href="/calculator">احسب السعر</a>${menuHtml()}</header>
 ${band}<main class="sx-main">${rest}</main>
-<footer class="sx-foot"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
+<footer class="sx-foot" id="about"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
 <nav class="sx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a><a href="/international">النقل الدولي (السعودية، ليبيا، السودان)</a><a href="/road-freight-egypt">النقل البري للبضائع</a><a href="/heavy-loads">الحمولات الثقيلة</a><a href="/cargo">أنواع الحمولات</a><a href="/trucks">أنواع الشاحنات</a></nav>
 <nav class="sx-fc" aria-label="روابط مهمة"><h4>روابط مهمة</h4><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/cities">المحافظات والمدن</a><a href="/faq">أسئلة شائعة</a><a href="/become-agent">اصبح وكيل ديزل</a></nav>
 <div class="sx-fc"><h4>تطبيقات الموبايل</h4><p>حمّل تطبيقات ديزل على موبايلك أو افتحها من المتصفح: للعملاء وأصحاب الشاحنات.</p>${b === 'ديزل' ? `<a class="sx-play" href="/#about">${IC.app}<span><small>أندرويد • آيفون • ويب</small><b>حمّل التطبيقات على جهازك</b></span></a>` : ''}${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">واتساب الشركة</a>` : ''}</div></div>
 <div class="sx-copy">© ${new Date().getFullYear()} ${esc(b)}. كل الحقوق محفوظة.</div></footer>
-<nav class="sx-dock" aria-label="اختصارات"><a href="/#calc">${IC.calc}<span>احسب السعر</span></a><a href="/#track">${IC.pin}<span>تتبع شحنة</span></a>${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">${IC.wa}<span>واتساب</span></a>` : ''}${intlPhone(D.getSettings().company_phone) ? `<a href="tel:${esc(intlPhone(D.getSettings().company_phone))}">${IC.phone}<span>اتصل</span></a>` : ''}${b === 'ديزل' ? `<a href="/#about">${IC.app}<span>التطبيق</span></a>` : ''}</nav>
+<nav class="sx-dock" aria-label="اختصارات"><a href="/calculator">${IC.calc}<span>احسب السعر</span></a><a href="/track">${IC.pin}<span>تتبع شحنة</span></a>${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">${IC.wa}<span>واتساب</span></a>` : ''}${b === 'ديزل' ? `<a href="/#about">${IC.app}<span>التطبيق</span></a>` : ''}</nav>
 </body>
 </html>`;
 }
@@ -105,20 +105,24 @@ const intlPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return 
 function addr() { const a = String(D.getSettings().company_address || '').trim(); if (!a) return null; const parts = a.split(/[،,]\s*/).map(x => x.trim()).filter(Boolean);
   return { '@type': 'PostalAddress', streetAddress: parts[0], addressLocality: parts[1] || undefined, addressRegion: parts[2] || parts[1] || undefined, addressCountry: 'EG' }; }
 function napHtml() { const S = D.getSettings(); const a = String(S.company_address || '').trim(), t = String(S.company_phone || '').trim();
-  return (a ? `<span>${esc(a)}</span>` : '') + (t ? `<span>تليفون: <a href="tel:${esc(intlPhone(t))}" dir="ltr">${esc(t)}</a></span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
+  return (a ? `<span>${esc(a)}</span>` : '') + (t ? `<span>تليفون: <span dir="ltr">${esc(t)}</span></span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
 // مواعيد العمل (من الإعدادات). لو فيها "24" بتتكتب في بيانات جوجل المنظمة كمفتوح طول الأسبوع.
 const hours = () => String(D.getSettings().company_hours || '').trim();
 const ALWAYS = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' };
 const open247 = () => /24/.test(hours());
 function orgLd(base) {
   const S = D.getSettings(); const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: brandT(), alternateName: [legal(), 'Spider Network'].filter(Boolean), url: base + '/', logo: base + '/icons/site-512.png',
-    description: 'وسيط شحن بري للبضائع في مصر: سعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة لحد التسليم.', areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
+    description: 'وسيط شحن بري للبضائع في مصر: ' + (pricesOn() ? 'سعر استرشادي من الحاسبة، و' : '') + 'تتبع مباشر للشاحنة لحد التسليم.',   /* UI-198: مفيش وعد بسعر والأسعار مقفولة */ areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
   const tel = intlPhone(S.company_phone || S.emergency_whatsapp); if (tel) { o.telephone = tel; o.contactPoint = { '@type': 'ContactPoint', telephone: tel, contactType: 'customer service', areaServed: 'EG', availableLanguage: ['ar'] }; if (open247()) o.contactPoint.hoursAvailable = ALWAYS; }
   const ad = addr(); if (ad) { o['@type'] = ['Organization', 'LocalBusiness']; o.address = ad; }
   if (open247()) o.openingHoursSpecification = ALWAYS;
   return o;
 }
-const cta = (t) => `<div class="sx-cta"><div><b>${esc(t || 'عايز سعر دقيق لشحنتك؟')}</b><span>الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.</span></div><div class="sx-cta-b"><a class="sx-btn" href="/#calc">احسب السعر</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`;
+const cta = (t) => { const on = pricesOn();
+  const head = esc(t || (on ? 'عايز سعر دقيق لشحنتك؟' : 'عايز عرض سعر لشحنتك؟'));
+  const sub = on ? 'الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.' : 'ابعت تفاصيل الشحنة وهنرد عليك بعرض سعر، وبعد التأكيد بتتابع الشاحنة على الخريطة.';
+  const btn = on ? '<a class="sx-btn" href="/calculator">احسب السعر</a>' : '<a class="sx-btn" href="/quote.html">اطلب عرض سعر</a>';
+  return `<div class="sx-cta"><div><b>${head}</b><span>${sub}</span></div><div class="sx-cta-b">${btn}${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`; };
 const faqHtml = (items) => `<section class="sx-faq" id="faq"><h2>أسئلة شائعة</h2>${items.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map(([qq, a]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 function tiersText(c) { let prev = 0; return c.tiers.map(t => { const s = t.upto === null ? `بعد ${n0(prev)} كم` : `من ${n0(prev)} لـ ${n0(t.upto)} كم`; if (t.upto !== null) prev = t.upto; return `${s}: ${t.rate} جنيه للطن لكل كيلو`; }).join('، '); }
@@ -133,7 +137,7 @@ function commonFaq(c) {
     out.push(['هل السعر اللي في الموقع نهائي؟', 'لأ، ده سعر استرشادي وغير ملزم، وهو قبل ضريبة القيمة المضافة. السعر النهائي بيتأكد بعد مراجعة فريق ' + brand() + ' لتفاصيل الشحنة: نوع البضاعة، مواعيد التحميل، وظروف الطريق.']);
     out.push(['أقل وزن وأقل مسافة بيتحاسبوا كام؟', `الوزن الأقل من ${c.base_tons} طن بيتحاسب كرحلة كاملة (${c.base_tons} طن)، وأقل مسافة بتتحاسب ${n0(c.min_km)} كم.`]);
   }
-  out.push(['إزاي أتابع شحنتي؟', 'بعد ما الرحلة تبدأ، السائق بيشارك موقعه من تطبيق السائقين أو رابط التتبع، والموقع بيتحدّث كل 20 ثانية على الخريطة عندك وعند عميلك. وكمان بتشوف مراحل الرحلة: بدأت، اتحمّلت، في الطريق، اتسلّمت. وتقدر تتابع رحلتك بعد ما تسجّل دخولك بحسابك: اكتب رقم الرحلة من الصفحة الرئيسية وسجّل دخولك.']);
+  out.push(['إزاي أتابع شحنتي؟', 'بعد ما الرحلة تبدأ، السائق بيشارك موقعه من تطبيق السائقين أو رابط التتبع، والموقع بيتحدّث كل 20 ثانية على الخريطة عندك وعند عميلك. وكمان بتشوف مراحل الرحلة: بدأت، اتحمّلت، في الطريق، اتسلّمت. وتقدر تتابع رقم التتبع (DZ…) من صفحة التتبع من غير تسجيل دخول، ولو عندك حساب بتشوف كل رحلاتك ومستنداتك.']);
   if (hours()) out.push(['إيه مواعيد العمل؟', open247() ? `${brand()} شغالة 24 ساعة طوال أيام الأسبوع. تقدر تطلب نقلة أو عرض سعر، وتتابع شحنتك على الخريطة في أي وقت، والتواصل متاح على التليفون والواتساب طول اليوم.` : `مواعيد العمل: ${hours()}. طلب النقل وتتبع الشحنة متاحين من الموقع والتطبيق في أي وقت.`]);
   out.push(['بتنقلوا لأي محافظات؟', 'نقل بري بين كل محافظات مصر، من موانئ الإسكندرية ودمياط وبورسعيد والعين السخنة والمناطق الصناعية لحد الصعيد والبحر الأحمر وسيناء والوادي الجديد.']);
   out.push(['إيه المستندات المطلوبة لفتح حساب؟', `للعميل (شركة): ${docs.client.join('، ')}. لصاحب الشاحنات (مورد): ${docs.supplier.join('، ')}. للسائق: ${docs.driver.join('، ')}. المستندات بتتراجع قبل تفعيل الحساب.`]);
@@ -243,11 +247,16 @@ ${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>ا
   return { html: html + faqBlock, ld: [orgLd(base), site, service, faqLd(faq)] };
 }
 function homeHtml(base, raw) {
-  const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
+  const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر ${pricesOn() ? ' بسعر استرشادي من الحاسبة' : ''}، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
-  return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)
-    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`).replace('<!--manifest-->', '<!--manifest-->\n' + head)
-    .replace('<div id="app"></div>', `<a class="dz-login-fab" href="/staff/" style="position:fixed;top:22px;left:20px;z-index:2147483000;display:inline-flex;align-items:center;background:#4CB3CD;color:#06121a;font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:11px 18px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)">دخول لوحة التشغيل</a><div id="app">${s.html}</div>`);
+  const _homeOut = raw.replace(/<link rel="canonical"[^>]*>\s*/g, '').replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)   // UJ-SEO-10: index.html بقى فيه canonical ثابت — بنشيله قبل ما نحط بتاع baseOf عشان مايبقاش اتنين
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`)
+    // PROD-HOME-CANONICAL (2026-12-22): الـhead (فيه الـcanonical) كان بيتحط عند العلامة <!--manifest-->
+    // اللي server.js بياكلها قبل ما الدالة تشتغل، فالصفحة كانت بتطلع بدون canonical خالص.
+    // دلوقتي بيتحط قبل </head> مباشرة — مش معتمد على علامة حد تاني.
+    .replace('</head>', head + '\n</head>')
+    .replace('<div id="app"></div>', `<div id="app"><div class="dz-ssr-staff" style="text-align:center;padding:6px 10px"><a href="/staff/" style="color:#0B2240;font:600 12px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;text-decoration:underline;opacity:.75">دخول لوحة التشغيل (للفريق)</a></div>${s.html}</div>`);
+  return _homeOut.indexOf(head) >= 0 ? _homeOut : head + _homeOut;   // شبكة أمان: لو مفيش </head> الـhead بيتحط في الأول
 }
 
 // ---- صفحة الأسعار ----
@@ -341,6 +350,22 @@ function truckPage(base, t) {
 <h2>أنواع تانية</h2><ul class="sx-grid">${TRUCKS.filter(x => x !== t).map(x => `<li><a href="/trucks/${x.s}">${esc(x.n)}</a></li>`).join('')}</ul>${cta(`اطلب ${t.n}`)}${faqHtml(faq)}`;
   return page(base, { title: `${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}`, desc: `${t.n}: ${t.d} مناسبة لـ ${t.use}`.slice(0, 160), canon: `/trucks/${t.s}`, body, ld: [vehicleLd(t, base), faqLd(faq)], crumbs: [['أنواع الشاحنات', '/trucks'], [t.n, `/trucks/${t.s}`]] });   // GEO-7
 }
+// UI-193 (قرار محمد ٢٥ ديسمبر): مفيش صفحة «تواصل معنا» في الموقع خالص — المورد اللي اتعطل في التسجيل مالوش طريق.
+//   الصفحة دي بتجمع قنوات التواصل الحقيقية (واتساب · إيميل) وبتوجّه كل حالة للمكان الصح.
+function contactPage(base) {
+  const b = brand(); const wa = waLink('استفسار من موقع ' + b + ': ');
+  const mail = 'info@diziel.com';
+  const items = [
+    ['تعطّل في التسجيل؟', 'ابعتلنا اسمك ورقمك ونوع حسابك (عميل · مالك عربية · سواق · وكيل)، وهنكمّل التسجيل معاك.', wa],
+    ['عايز سعر نقل؟', 'اطلب عرض سعر من الفورم وهنرد عليك بسعر مكتوب.', base + '/quote.html'],
+    ['متابعة شحنة؟', 'رقم التتبع (DZ…) بيتابع من صفحة التتبع من غير تسجيل دخول.', base + '/track'],
+    ['شكوى أو مطالبة؟', 'اكتب التفاصيل ورقم النقلة، وهنفتح ملف ونرد عليك.', 'mailto:' + mail],
+  ];
+  const cards = items.map(([t0, d0, href]) => `<div class="sx-card" style="margin:10px 0"><h3 style="margin:0 0 6px">${esc(t0)}</h3><p style="margin:0 0 10px">${esc(d0)}</p><a class="sx-btn" href="${esc(href || ('mailto:' + mail))}" rel="nofollow">تواصل</a></div>`).join('');
+  const body = `<h1>تواصل مع ${esc(b)}</h1><p>احنا هنا. اختار حالتك من اللي تحت، وكل قناة بتوصل لفريق مختص.</p>${cards}`
+    + `<div class="sx-card"><h3 style="margin:0 0 6px">الإيميل</h3><p style="margin:0"><a href="mailto:${mail}">${mail}</a></p></div>`;
+  return page(base, { title: `تواصل معنا | ${brandT()}`, desc: 'قنوات التواصل مع ديزل: واتساب، إيميل، طلب عرض سعر، ومتابعة شحنة — ولمين تلجأ لو تعطّلت في التسجيل.', body });
+}
 function faqPage(base) {
   const faq = commonFaq(cfg()); const body = `<h1>أسئلة شائعة عن نقل البضائع مع ${esc(brand())}</h1>${faqHtml(faq).replace('<h2>أسئلة شائعة</h2>', '')}${cta()}`;
   return page(base, { title: `أسئلة شائعة عن نقل البضائع والأسعار والتتبع | ${brandT()}`, desc: 'إجابات عن طريقة حساب سعر النقل الثقيل، التتبع المباشر، المستندات المطلوبة لفتح حساب، والعمل كمورد بشاحناتك.', canon: '/faq', body, ld: [faqLd(faq)], crumbs: [['أسئلة شائعة', '/faq']] });
@@ -380,7 +405,7 @@ function agentPage(base) {
 <section class="ag-join" id="join"><h2>سجّل طلب الوكالة</h2><p class="sx-note">بعد التسجيل هنبعتلك كود تأكيد على الإيميل، وبعد ما تأكده هتدخل حسابك على طول وترفع المستندات. الإدارة هتراجعها وتفعّل حسابك كوكيل.</p>
 <form id="ag-form" novalidate>
 <label>الاسم الرباعي *<input name="name" autocomplete="name" required minlength="3" maxlength="120"></label>
-<label>رقم الموبايل * <small>(هو اسم المستخدم)</small><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678" autocomplete="tel" required></label>
+<label>رقم الموبايل * <small>(هو اسم المستخدم)</small><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01XXXXXXXXX" autocomplete="tel" required></label>
 <label>الإيميل * <small>(هيوصلك عليه كود تأكيد الحساب)</small><input name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" required maxlength="120" placeholder="name@gmail.com"></label>
 <label>المحافظة والمنطقة التي ستعمل فيها *<input name="address" required maxlength="200" placeholder="مثال: المنيا — مركز ملوي"></label>
 <label>مجال الوكالة<select name="contact">${AG.TRACKS.map(opt).join('')}</select></label>
@@ -457,7 +482,7 @@ function heavyPage(base) {
   const c = cfg(); const on = pricesOn(c);
   const faq = [['يعني إيه نقل ثقيل؟', `نقل الحمولات الكبيرة على التريلات والشاحنات الكبيرة، عادةً من 10 طن وأكتر لحد الحمولات الخاصة فوق 60 طن، زي الحديد والأسمنت والمعدات والمواد الخام.`],
     ['إزاي أختار الشاحنة المناسبة؟', 'حسب نوع الحمولة ووزنها: الحديد على فرش، الأسمنت المعبأ على ستارة أو جوانب، المواد السائبة على قلاب، والمعدات العالية على لوبد.']].concat(commonFaq(c).slice(0, on ? 2 : 0));
-  const body = `<h1>النقل الثقيل في مصر</h1><p class="sx-lead">${esc(brandT())} وسيط شحن بري للنقل الثقيل: بيوصّل أصحاب البضائع بشاحنات وتريلات بعد مراجعة مستنداتها، على خطوط محافظات مصر، بسعر استرشادي معلن وتتبع مباشر لحد التسليم.</p>
+  const body = `<h1>النقل الثقيل في مصر</h1><p class="sx-lead">${esc(brandT())} وسيط شحن بري للنقل الثقيل: بيوصّل أصحاب البضائع بشاحنات وتريلات بعد مراجعة مستنداتها، على خطوط محافظات مصر، ${pricesOn() ? 'بسعر استرشادي معلن و' : ''}تتبع مباشر لحد التسليم.</p>
 <h2>فئات الحمولة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الفئة</th><th scope="col">الحمولة</th></tr></thead><tbody>${LOAD_CLASSES.map(([x, y]) => `<tr><td>${x}</td><td>${y}</td></tr>`).join('')}</tbody></table></div>
 <h2>بننقل إيه</h2><ul class="sx-grid">${CARGO.map(g => `<li><a href="/cargo/${g.s}">${esc(g.n)}</a></li>`).join('')}</ul>
 <h2>شاحنات النقل الثقيل</h2><p>${TRUCKS.slice(0, 9).map(t => `<a href="/trucks/${t.s}">${esc(t.n)}</a>`).join(' • ')}</p>
@@ -469,12 +494,12 @@ ${cta()}${faqHtml(faq)}`;
 function roadPage(base) {
   const c = cfg(); const on = pricesOn(c); const pairs = [['القاهرة', 'الإسكندرية'], ['العاشر من رمضان', 'القاهرة'], ['العين السخنة', 'القاهرة'], ['الإسكندرية', 'القاهرة'], ['القاهرة', 'أسوان'], ['العاشر من رمضان', 'الإسكندرية'], ['دمياط', 'القاهرة'], ['بورسعيد', 'العاشر من رمضان']];
   const faq = [['بتنقلوا بين أي محافظات؟', 'بين كل محافظات مصر: من الموانئ والمناطق الصناعية للقاهرة والدلتا والصعيد والبحر الأحمر وسيناء والوادي الجديد.'], ['أتابع شحنتي إزاي؟', 'الشاحنة بتظهر على الخريطة من موبايل السائق، والموقع بيتحدّث كل 20 ثانية لحد التسليم.']];
-  const body = `<h1>النقل البري للبضائع في مصر</h1><p class="sx-lead">نقل بضائع بالتريلا والشاحنات بين كل محافظات مصر مع ${esc(brandT())}: سعر استرشادي من الحاسبة في ثواني، شاحنة وسائق متراجعين، وتتبع مباشر لحد التسليم.</p>
+  const body = `<h1>النقل البري للبضائع في مصر</h1><p class="sx-lead">نقل بضائع بالتريلا والشاحنات بين كل محافظات مصر مع ${esc(brandT())}: ${pricesOn() ? 'سعر استرشادي من الحاسبة في ثواني، ' : ''}شاحنة وسائق متراجعين، وتتبع مباشر لحد التسليم.</p>
 <h2>خطوط مطلوبة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${pairs.map(([a, z]) => { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('')}</tbody></table></div>
 <p><a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a></p>
 <h2>حسب نوع الحمولة</h2><ul class="sx-grid">${CARGO.map(g => `<li><a href="/cargo/${g.s}">${esc(g.n)}</a></li>`).join('')}</ul>
 ${cta()}${faqHtml(faq)}`;
-  return page(base, { title: `النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}`, desc: `نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: سعر استرشادي من الحاسبة، شاحنات متراجعة، وتتبع مباشر لحد التسليم.`, canon: '/road-freight-egypt', body, ld: [faqLd(faq)], crumbs: [['النقل البري للبضائع', '/road-freight-egypt']] });
+  return page(base, { title: `النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}`, desc: `نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: ${pricesOn() ? 'سعر استرشادي من الحاسبة، ' : ''}شاحنات متراجعة، وتتبع مباشر لحد التسليم.`, canon: '/road-freight-egypt', body, ld: [faqLd(faq)], crumbs: [['النقل البري للبضائع', '/road-freight-egypt']] });
 }
 function heavyLoadsPage(base) {
   const c = cfg(); const on = pricesOn(c); const tons = [c.base_tons, 40, 50, 60, 80, 100].filter((t, i, a) => t >= c.base_tons && a.indexOf(t) === i); const pairs = [['القاهرة', 'الإسكندرية'], ['العين السخنة', 'أسيوط']];
@@ -532,7 +557,7 @@ ${cta('عندك شحنة داخل مصر؟')}`;
   return page(base, { title: `النقل البري الدولي من مصر للسعودية وليبيا والسودان | ${brandT()}`, desc: `نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع ${brandT()}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.`, canon: '/international', body, scripts: ['/intl-book.js'], crumbs: [['النقل الدولي', '/international']] });
 }
 function robots(base) { return `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /staff/\nDisallow: /client/\nDisallow: /supplier/\nDisallow: /driver/\nDisallow: /agent/\nDisallow: /t/\nDisallow: /app-manifest/\n\nSitemap: ${base}/sitemap.xml\n`; }
-function urls() { return ['/', '/track', '/calculator', '/apps', '/terms', '/privacy', '/account-deletion', '/account-deletion-en', '/heavy-transport-egypt', '/road-freight-egypt', '/heavy-loads', '/cargo', '/prices', '/routes', '/cities', '/trucks', '/faq', '/become-agent', '/international'].concat(INTL.map(c => '/international/' + c.s), CARGO.map(g => '/cargo/' + g.s)).concat(routePairs().map(([a, z]) => routeUrl(a, z)), places().map(a => `/cities/${SLUG[a]}`), TRUCKS.map(t => `/trucks/${t.s}`)); }
+function urls() { return ['/', '/track', '/calculator', '/apps', '/download', '/terms', '/privacy', '/account-deletion', '/account-deletion-en', '/heavy-transport-egypt', '/road-freight-egypt', '/heavy-loads', '/cargo', '/prices', '/routes', '/cities', '/trucks', '/faq', '/become-agent', '/international'].concat(INTL.map(c => '/international/' + c.s), CARGO.map(g => '/cargo/' + g.s)).concat(routePairs().map(([a, z]) => routeUrl(a, z)), places().map(a => `/cities/${SLUG[a]}`), TRUCKS.map(t => `/trucks/${t.s}`)); }
 function sitemap(base) { const day = require('./dzday').today(); return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls().map(u => `<url><loc>${esc(base + u)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`; }
 function llms(base) {
   const c = cfg(); const on = pricesOn(c);
@@ -542,6 +567,12 @@ function llms(base) {
 }
 
 // ---- الراوتر: يرجّع true لو الصفحة اتخدمت ----
+// UI-179 (قرار محمد ٢٥ ديسمبر): تحت 900px كان الـCSS بيخفي .sx-nav و.sx-btn من غير أي بديل،
+//   فالموبايل مالوش قائمة ولا زرار دخول/تسجيل. القائمة دي بتظهر على الموبايل بس وبتفتح كل اللينكات والأزرار.
+function menuHtml() {
+  const links = [['/heavy-transport-egypt', 'النقل الثقيل'], ['/cargo', 'الحمولات'], ['/prices', 'أسعار النقل'], ['/routes', 'خطوط النقل'], ['/trucks', 'أنواع الشاحنات'], ['/faq', 'أسئلة شائعة'], ['/track', 'تتبع شحنة'], ['/calculator', 'احسب السعر'], ['/contact', 'تواصل معنا'], ['/?login=1', 'تسجيل الدخول'], ['/quote.html', 'اطلب رحلة'], ['/staff/', 'دخول لوحة التشغيل']];
+  return '<details class="sx-menu"><summary aria-label="القائمة" aria-haspopup="true">☰</summary><nav class="sx-menu-p" aria-label="قائمة الموقع">' + links.map(([h, t]) => '<a href="' + h + '">' + t + '</a>').join('') + '</nav></details>';
+}
 function handle(req, res, url, SEC) {
   const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/'; const base = baseOf(req);
   const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' })); res.end(s); return true; };
@@ -554,6 +585,7 @@ function handle(req, res, url, SEC) {
   if (p === '/cities') return html(citiesIndex(base));
   if (p === '/trucks') return html(trucksIndex(base));
   if (p === '/faq') return html(faqPage(base));
+  if (p === '/contact') return html(contactPage(base));   // UI-193: صفحة تواصل
   if (p === '/become-agent') return html(agentPage(base));
   if (p === '/heavy-transport-egypt') return html(heavyPage(base));
   if (p === '/road-freight-egypt') return html(roadPage(base));
@@ -572,7 +604,10 @@ function handle(req, res, url, SEC) {
 // ---- الدومين العام: الموقع العام اتنقل لـ diziel.app (التطبيقات شغالة على الدومينين) ----
 // أول ما يصل طلب حقيقي على https://diziel.app (أي الدومين متوصل والشهادة شغالة) يُسجل أن الدومين الجديد شغال،
 // ومن ساعتها الروابط الأساسية (canonical) بتبقى عليه، وصفحات الموقع العامة على ops.diziel.app بتتحوّل له تحويل دائم (301).
-const PUBLIC = (process.env.SITE_URL || 'https://diziel.app').replace(/\/+$/, ''); const PUBLIC_HOST = (() => { try { return new URL(PUBLIC).host; } catch { return ''; } })();
+const PUBLIC = (process.env.SITE_URL || 'https://diziel.com').replace(/\/+$/, '');   // UJ-SEO-CANON-01: الأساسي diziel.com — وdiziel.app بيعمل 301 ليه (تحقق حي ٢٢ ديسمبر)
+// 2026-12-22 (إصلاح عطل نشر 5b5419e6): التعريف ده كان ملزوق في آخر سطر التعليق فوق، فكان بيتقرا تعليق —
+// وPUBLIC_HOST فضل غير معرّف → ReferenceError في seo.js:594 على كل HTML ديناميكي (٥٠٠).
+const PUBLIC_HOST = (() => { try { return new URL(PUBLIC).host; } catch { return ''; } })();
 const hostOf = (req) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
 const protoOf = (req) => String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (req.socket && req.socket.encrypted ? 'https' : 'http');
 const isLive = () => !!PUBLIC_HOST && D.getSettings().public_host_live === PUBLIC_HOST;
@@ -582,8 +617,15 @@ function baseOf(req) {
 }
 const PUBLIC_PATHS = /^\/(?:|index\.html|track|calculator|apps|terms|privacy|account-deletion|account-deletion-en|prices|routes(?:\/[a-z0-9-]+)?|cities(?:\/[a-z0-9-]+)?|trucks(?:\/[a-z0-9-]+)?|cargo(?:\/[a-z0-9-]+)?|heavy-transport-egypt|road-freight-egypt|heavy-loads|faq|become-agent|sitemap\.xml|llms\.txt)$/;
 // تحويل دائم لصفحات الموقع العامة للدومين الأساسي (www والدومين القديم). يرجع true لو عُمل تحويل.
+// UJ-SEO-9: الدومين القديم (diziel.app) يتحوّل 301 على نفس المسار مش على الروت.
+// قبل كده كان بيروح على https://diziel.com/ دايمًا، فأي لينك قديم بيفقد صفحته.
+const OLD_HOSTS = new Set(['diziel.app', 'www.diziel.app']);
+const APP_PREFIX = /^\/(api|admin|staff|client|driver|partner|owner|driver-app|mcp)(\/|$)/;
 function redirect(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false; const h = hostOf(req); const pth = url.pathname.replace(/\/+$/, '') || '/';
+  if (OLD_HOSTS.has(h) && !APP_PREFIX.test(url.pathname)) {
+    res.writeHead(301, { Location: PUBLIC + (pth === '/' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;
+  }
   const www = PUBLIC_HOST && h === 'www.' + PUBLIC_HOST; const old = isLive() && h && h !== PUBLIC_HOST && !www && !/^(localhost|127\.|\[::1\])/.test(h);
   if (!(www || (old && PUBLIC_PATHS.test(pth === '/' ? '/' : pth)))) return false;
   res.writeHead(301, { Location: PUBLIC + (pth === '/index.html' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;

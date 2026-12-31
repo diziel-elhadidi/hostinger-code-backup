@@ -9,6 +9,81 @@ const D = require('./db');
 
 const EGP_SET = ['EGP', 'LE', 'L.E', 'جنيه', 'جنية', 'ج.م', 'ج.م.'];
 
+// FX-CENTER-VIEWS-MISSING (بند 37): مركز العملات بيقرا من v_fin_by_currency وv_ledger_unified،
+// والتعريفين في schema.sql:3547-3596 — بس الإقلاع بينفّذ schemaboot بـ{schema:false} (أعمدة بس)،
+// فقاعدة موجودة (زي برود) عمرها ما خدت الـviews ⇒ كل مسارات المركز بترمي no such table.
+// ensure() بينشئهم بـIF NOT EXISTS على أي قاعدة عند الإقلاع. **النسخة دي مطابقة للي في schema.sql** —
+// أي تغيير في تعريف العرض لازم يتعمل في الاتنين (الاختبار test/fxcenter-views.test.js بيقارن الاتنين).
+const VIEW_DDL = [
+`CREATE VIEW IF NOT EXISTS v_ledger_unified AS
+WITH base AS (
+  SELECT l.id AS id, l.code AS code, l.date AS date, l.type AS type, l.party AS party, l.net AS net, l.currency AS currency,
+         l.void AS void, l.review AS review, l.is_test AS is_test,
+         UPPER(TRIM(COALESCE(l.currency,''))) AS ccy
+  FROM ledger l
+),
+rated AS (
+  SELECT b.*,
+    (SELECT fr.rate_to_egp FROM fx_rates fr WHERE fr.currency=b.ccy AND fr.rate_date<=COALESCE(b.date,'') AND fr.is_test=b.is_test ORDER BY fr.rate_date DESC LIMIT 1) AS r_rate,
+    (SELECT MAX(fr.rate_date) FROM fx_rates fr WHERE fr.currency=b.ccy AND fr.rate_date<=COALESCE(b.date,'') AND fr.is_test=b.is_test) AS r_date
+  FROM base b
+)
+SELECT id, code, date, type, party, net, currency, ccy AS currency_code,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 1 ELSE r_rate END AS rate_used,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN date ELSE r_date END AS rate_date_used,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 'جنيه' WHEN r_rate IS NOT NULL THEN 'مغطى' ELSE 'غير مغطى' END AS fx_status,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN net WHEN r_rate IS NOT NULL THEN ROUND(net*r_rate,2) ELSE NULL END AS net_egp,
+  void, review, is_test
+FROM rated`,
+`CREATE VIEW IF NOT EXISTS v_fin_by_currency AS
+WITH x AS (
+  SELECT currency_code, is_test, net, net_egp, rate_date_used,
+    CASE WHEN COALESCE(void,'')='نعم' THEN 1 ELSE 0 END AS is_void,
+    CASE WHEN COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوض') THEN 1 ELSE 0 END AS is_live
+  FROM v_ledger_unified
+)
+SELECT currency_code, is_test,
+  COUNT(*) AS n_rows,
+  SUM(is_live) AS n_counted,
+  ROUND(SUM(CASE WHEN is_live=1 THEN net ELSE 0 END),2) AS total_original,
+  ROUND(SUM(CASE WHEN is_live=1 AND net_egp IS NOT NULL THEN net ELSE 0 END),2) AS covered_original,
+  ROUND(SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN net ELSE 0 END),2) AS uncovered_original,
+  ROUND(SUM(CASE WHEN is_live=1 THEN COALESCE(net_egp,0) ELSE 0 END),2) AS total_egp,
+  SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) AS n_uncovered,
+  ROUND(SUM(CASE WHEN is_void=1 THEN net ELSE 0 END),2) AS void_total,
+  MIN(CASE WHEN is_live=1 THEN rate_date_used END) AS first_rate_date,
+  MAX(CASE WHEN is_live=1 THEN rate_date_used END) AS last_rate_date,
+  CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 'ناقص' ELSE 'مكتمل' END AS fx_status,
+  CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 0 ELSE 1 END AS included_in_unified
+FROM x GROUP BY currency_code, is_test`,
+];
+
+function viewsExist() {
+  try {
+    const rows = D.db.prepare("SELECT name FROM sqlite_master WHERE type='view' AND name IN ('v_ledger_unified','v_fin_by_currency')").all();
+    return rows.length === 2;
+  } catch (e) { return false; }
+}
+
+// MULTI-CURRENCY-PER-DOC (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مصدر السعر بيتحفظ مع السعر (البنك المركزي افتراضيًا).
+// بيتنادى عند الإقلاع وعند أي كتابة سعر — قاعدة قديمة (زي برود) لازم تاخد العمود قبل أول إدخال.
+function ensureCols() {
+  try {
+    const cols = D.db.prepare('PRAGMA table_info(fx_rates)').all().map((c) => c.name);
+    if (cols.length && !cols.includes('source')) D.db.exec('ALTER TABLE fx_rates ADD COLUMN source TEXT');
+  } catch (e) { try { console.error('fxcenter: fx_rates.source — ' + e.message); } catch (x) { } }
+}
+function ensure() {
+  ensureCols();
+  const out = { created: [], already: viewsExist(), failed: [] };
+  if (out.already) return out;
+  for (const ddl of VIEW_DDL) {
+    try { D.db.exec(ddl); const nm = /CREATE VIEW IF NOT EXISTS (\w+)/.exec(ddl)[1]; out.created.push(nm); }
+    catch (e) { out.failed.push(String((e && e.message) || e)); }
+  }
+  return out;
+}
+
 function q(req) {
   try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(); }
 }
@@ -17,7 +92,36 @@ function num(v, dflt) { const n = Number(v); return Number.isFinite(n) ? n : dfl
 function r2(n) { return n == null ? null : Math.round(Number(n) * 100) / 100; }
 
 // كل صفوف v_fin_by_currency لعملة/بيئة، مع تحويل total_egp لـnull عندما لا يوجد سعر
+// 2026-12-23 (بند SCHEMA-MISSING-COLUMNS-29): الـview ده معرّف في schema.sql بس db.js بينادي
+// schemaboot.applyOn(db,{schema:false}) — يعني الـviews ما بتتنفّذش أبدًا، فشاشة العملات كانت بتقع.
+let _viewReady = false;
+function ensureView() {
+  if (_viewReady) return; _viewReady = true;
+  try { D.db.exec(`CREATE VIEW IF NOT EXISTS v_fin_by_currency AS
+WITH x AS (
+  SELECT currency_code, is_test, net, net_egp, rate_date_used,
+    CASE WHEN COALESCE(void,'')='نعم' THEN 1 ELSE 0 END AS is_void,
+    CASE WHEN COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوض') THEN 1 ELSE 0 END AS is_live
+  FROM v_ledger_unified
+)
+SELECT currency_code, is_test,
+  COUNT(*) AS n_rows,
+  SUM(is_live) AS n_counted,
+  ROUND(SUM(CASE WHEN is_live=1 THEN net ELSE 0 END),2) AS total_original,
+  ROUND(SUM(CASE WHEN is_live=1 AND net_egp IS NOT NULL THEN net ELSE 0 END),2) AS covered_original,
+  ROUND(SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN net ELSE 0 END),2) AS uncovered_original,
+  ROUND(SUM(CASE WHEN is_live=1 THEN COALESCE(net_egp,0) ELSE 0 END),2) AS total_egp,
+  SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) AS n_uncovered,
+  ROUND(SUM(CASE WHEN is_void=1 THEN net ELSE 0 END),2) AS void_total,
+  MIN(CASE WHEN is_live=1 THEN rate_date_used END) AS first_rate_date,
+  MAX(CASE WHEN is_live=1 THEN rate_date_used END) AS last_rate_date,
+  CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 'ناقص' ELSE 'مكتمل' END AS fx_status,
+  CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 0 ELSE 1 END AS included_in_unified
+FROM x GROUP BY currency_code, is_test;`); } catch (e) { try { console.error('fxcenter: v_fin_by_currency — ' + e.message); } catch (x) {} }
+}
+
 function centers(isTest, currency) {
+  ensureView();
   const sql = "SELECT currency_code, is_test, n_rows, n_counted, total_original, covered_original, uncovered_original, total_egp, n_uncovered, void_total, first_rate_date, last_rate_date, fx_status, included_in_unified FROM v_fin_by_currency WHERE is_test = ?" + (currency ? " AND currency_code = ?" : "") + " ORDER BY currency_code";
   const args = currency ? [isTest, currency] : [isTest];
   const rows = D.db.prepare(sql).all(...args);
@@ -93,26 +197,32 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   if (p[2] === 'rate' && method === 'POST') {
     const SC = require('./scope');
-    if (!SC.top(u)) throw forbid('تسجيل سعر إقفال للإدارة بس');
+    // قرار محمد ٢٩/١٢: الحسابات هي اللي بتدخّل سعر البنك المركزي يوميًا (مش الأدمن بس).
+    const RULES = require('./walletrules');
+    const _role = String((u && u.role) || '');
+    if (!SC.top(u) && !RULES.fxEntryRoles().includes(_role)) throw forbid('تسجيل سعر الصرف للحسابات والمالية والإدارة بس');
     let body = {};
     try { body = await readBody(req); } catch (e) { throw bad('جسم الطلب غير مقروء'); }
     const cur = String((body && body.currency) || '').trim().toUpperCase();
     const rateDate = iso(body && body.rate_date);
     const rate = Number(body && body.rate_to_egp);
     const note = body && body.note ? String(body.note).slice(0, 300) : null;
+    // المصدر: قرار محمد — سعر البنك المركزي، وبيتحفظ مع السعر عشان أي مراجعة تعرف مصدره.
+    const src = String((body && body.source) || '').trim().slice(0, 80) || require('./walletrules').fxSource();
+    ensureCols();
     if (!cur) throw bad('العملة مطلوبة');
     if (EGP_SET.map((x) => x.toUpperCase()).includes(cur)) throw bad('الجنيه دائماً ١ ولا يُسجَّل في fx_rates');
     if (!rateDate) throw bad('تاريخ السعر مطلوب بصيغة YYYY-MM-DD');
     if (!Number.isFinite(rate) || rate <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
     const dup = D.db.prepare('SELECT id FROM fx_rates WHERE currency = ? AND rate_date = ?').get(cur, rateDate);
     if (dup) { const e = new Error('يوجد سعر مسجَّل بالفعل للعملة ' + cur + ' بتاريخ ' + rateDate); e.status = 409; throw e; }
-    D.db.prepare('INSERT INTO fx_rates (currency, rate_date, rate_to_egp, set_by, note, is_test) VALUES (?,?,?,?,?,?)').run(cur, rateDate, rate, u.username, note, isTest);
-    try { D.audit(u.username, 'fx_rate_set', 'fx_rates', cur + '@' + rateDate, { rate, note, is_test: isTest }); } catch (e) {}
-    return send(res, 200, { ok: true, currency: cur, rate_date: rateDate, rate_to_egp: rate, set_by: u.username, is_test: isTest }), true;
+    D.db.prepare('INSERT INTO fx_rates (currency, rate_date, rate_to_egp, set_by, note, source, is_test) VALUES (?,?,?,?,?,?,?)').run(cur, rateDate, rate, u.username, note, src, isTest);
+    try { D.audit(u.username, 'fx_rate_set', 'fx_rates', cur + '@' + rateDate, { rate, note, source: src, is_test: isTest }); } catch (e) {}
+    return send(res, 200, { ok: true, currency: cur, rate_date: rateDate, rate_to_egp: rate, source: src, set_by: u.username, is_test: isTest }), true;
   }
 
   if (method !== 'GET') return false;
   return send(res, 200, build(req, isTest)), true;
 }
 
-module.exports = { route, build };
+module.exports = { route, build, ensure, viewsExist, VIEW_DDL };

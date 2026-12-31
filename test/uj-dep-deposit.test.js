@@ -18,8 +18,8 @@ const D = require(path.join(ROOT, 'db'));
 const DN = require(path.join(ROOT, 'depositnotice'));
 const now = D.now();
 D.db.prepare('INSERT INTO parties(code,name,type,status,created_at) VALUES(?,?,?,?,?)').run('C-DEP', 'عميل ديبوزيت', 'عميل', 'نشط', now);
-D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-  .run('OP-DEP-1', '2026-12-20', 'C-DEP', 'القاهرة', 'أسوان', 20000, 20, 'تم الاتفاق', 'EGP', now);
+D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,unit,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+  .run('OP-DEP-1', '2026-12-20', 'C-DEP', 'القاهرة', 'أسوان', 20000, 20, 'طن', 'تم الاتفاق', 'EGP', now);   // الأساس لازم: pricelayer.normalizePrice مابيرجّعش سعر من غير وحدة
 
 // ---------- المبلغ من جدول السداد القائم ----------
 const d = DN.depositOf('OP-DEP-1');
@@ -48,12 +48,35 @@ const cnt = D.db.prepare('SELECT COUNT(*) n FROM deposit_notices WHERE offer=?')
 ok(cnt === 1, 'UJ-DEP-31 · صف واحد للإشعار', cnt);
 
 // ---------- الدورة الدورية ----------
-D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-  .run('OP-DEP-2', '2026-12-20', 'C-DEP', 'القاهرة', 'الأقصر', 15000, 15, 'تم الاتفاق', 'EGP', now);
+D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,unit,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+  .run('OP-DEP-2', '2026-12-20', 'C-DEP', 'القاهرة', 'الأقصر', 15000, 15, 'طن', 'تم الاتفاق', 'EGP', now);
 const sw = DN.sweep();
 ok(sw.ok === true && sw.scanned >= 1, 'UJ-DEP-31 · الدورة بتلف على الطلبات المؤكدة', JSON.stringify(sw));
 const n2 = D.db.prepare("SELECT COUNT(*) n FROM deposit_notices WHERE offer='OP-DEP-2'").get().n;
 ok(n2 === 1, 'UJ-DEP-31 · الطلب الجديد اتبعتله إشعار في الدورة');
+// ---------- توليد بس، مفيش إرسال آلي (قرار محمد 2026-12-22 — زي payremindtick) ----------
+const beforeNotif = D.db.prepare('SELECT COUNT(*) n FROM notifications').get().n;
+const sw2 = DN.sweep();
+const afterNotif = D.db.prepare('SELECT COUNT(*) n FROM notifications').get().n;
+ok(afterNotif === beforeNotif, 'UJ-DEP-31 · الدورة مابتبعتش إشعار آلي — توليد بس', beforeNotif + '→' + afterNotif);
+ok(sw2 && sw2.sent === 0 && typeof sw2.generated === 'number', 'UJ-DEP-31 · الدورة بترجّع عدد المولّد مش المرسل', JSON.stringify(sw2));
+const draft = D.db.prepare("SELECT * FROM deposit_notices WHERE offer='OP-DEP-2'").get();
+ok(draft && Number(draft.users || 0) === 0, 'UJ-DEP-31 · إشعار الدورة مسودة (users=0)', draft && draft.users);
+const sentNow = DN.notifyFor('OP-DEP-2', { username: 'ops' });
+ok(sentNow.ok === true && sentNow.users >= 1, 'UJ-DEP-31 · الإرسال اليدوي بيبعت المسودة', JSON.stringify(sentNow));
+const draft2 = D.db.prepare("SELECT * FROM deposit_notices WHERE offer='OP-DEP-2'").get();
+ok(Number(draft2.users || 0) >= 1 && D.db.prepare('SELECT COUNT(*) n FROM deposit_notices WHERE offer=?').get('OP-DEP-2').n === 1,
+  'UJ-DEP-31 · الإرسال بيحدّث المسودة مش بيعمل صف تاني', JSON.stringify({ u: draft2.users }));
+const lst = DN.listNotices();
+ok(lst.some((r) => r.offer === 'OP-DEP-2' && r.sent === true), 'UJ-DEP-31 · القايمة بتفرّق المسودة من المرسل');
+
+// ---------- الجوب متوصّل فعلًا في السيرفر ----------
+const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+ok(/require\('\.\/depositnotice'\)\.start\(\)/.test(SRV), 'UJ-DEP-31 · الجوب متوصّل في startBackground (كان بيتحمّل كسول جوه الراوت، فالدورة عمرها ما اشتغلت)');
+const modSrc = fs.readFileSync(path.join(ROOT, 'depositnotice.js'), 'utf8');
+const genPart = modSrc.split('function notifyFor')[0];
+ok(!/NT\.notify|require\('\.\/notify'\)/.test(genPart), 'UJ-DEP-31 · كود التوليد مابينادي notify خالص');
+ok(!/INSERT INTO ledger|MEV\.record/.test(modSrc), 'UJ-DEP-31 · الإشعار مالوش أثر مالي (مفيش قيد ولا حدث فلوس)');
 const src = fs.readFileSync(path.join(ROOT, 'depositnotice.js'), 'utf8');
 ok(/paysched/.test(src) && !/0\.1\b/.test(src), 'UJ-DEP-31 · النسبة من جدول السداد مش رقم مكتوب في الملف');
 

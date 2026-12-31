@@ -50,11 +50,13 @@ function grant({ actor, username, screen, action, to_at, reason }) {
   const un = String(username || '').trim().toLowerCase(); if (!un) { const e = new Error('الحساب مطلوب'); e.status = 400; throw e; }
   const sc = String(screen || '').trim(); if (!sc) { const e = new Error('الشاشة مطلوبة'); e.status = 400; throw e; }
   const act = ACTIONS.includes(String(action || '').toLowerCase()) ? String(action).toLowerCase() : '*';
+  // UJ-ORG-8 (2026-12-22): «من إيه» — الصلاحية القديمة الشغالة قبل السطر الجديد
+  let _prevP = null; try { _prevP = D.db.prepare('SELECT to_at, granted_at FROM perm_grant WHERE revoked_at IS NULL AND kind=? AND lower(username)=? AND screen=? AND action=? ORDER BY id DESC LIMIT 1').get('delegate', un, sc, act) || null; } catch (e) { _prevP = null; }
   D.db.prepare('UPDATE perm_grant SET revoked_at=? WHERE revoked_at IS NULL AND kind=? AND lower(username)=? AND screen=? AND action=?')
     .run(new Date().toISOString(), 'delegate', un, sc, act);
   D.db.prepare(`INSERT INTO perm_grant(kind,username,screen,action,from_at,to_at,granted_by,granted_at,reason)
     VALUES('delegate',?,?,?,?,?,?,?,?)`).run(un, sc, act, today(), to_at || null, String(actor.username || ''), new Date().toISOString(), String(reason || '').slice(0, 300));
-  try { D.audit(actor.username, 'perm_grant', 'perm_grant', un, { screen: sc, action: act, to_at: to_at || null, reason: String(reason || '').slice(0, 120) }); } catch (e) {}
+  try { D.audit(actor.username, 'perm_grant', 'perm_grant', un, { screen: sc, action: act, to_at: to_at || null, reason: String(reason || '').slice(0, 120), from: _prevP ? { to_at: _prevP.to_at, granted_at: _prevP.granted_at } : null, to: { to_at: to_at || null, granted_at: new Date().toISOString() } }); } catch (e) {}
   try { const C = require('./caps'); for (const ac of (act === '*' ? ACTIONS : [act])) C.grant({ subject: un, cap: 'screen:' + sc + ':' + ac, by: actor.username, until: to_at || null, note: 'perms.grant' }); } catch (e) {}
   D.bump();
   return { ok: true, username: un, screen: sc, action: act };

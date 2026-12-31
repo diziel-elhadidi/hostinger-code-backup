@@ -46,6 +46,10 @@ function tripExpenses(code) {
   try { exp = D.db.prepare("SELECT code, date, category, amount, method, bearer, details, status, requested_by, decided_by, decided_at, truck FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND operation=? ORDER BY date, id").all(op); } catch (e) { exp = []; }
   let orderExp = [];
   try { orderExp = row.offer ? D.db.prepare('SELECT kind, bearer, amount FROM request_expenses WHERE offer_code=? ORDER BY id').all(row.offer) : []; } catch (e) { orderExp = []; }
+  // UJ-EXP-07 (بند ٧٩): المصروف اللي «مين يتحمل» فاضي بياخد المسؤول الافتراضي لنوعه — نفس مصدر expbearer،
+  // والتحويل المعتمد بيثبت على الصف وقت الموافقة. فالقراءة هنا ما بتفترضش حاجة من عندها.
+  const resolveB = (r) => String((r && r.bearer) || '').trim() || (() => { try { return require('./expbearer').defaultFor(r && r.category); } catch (e) { return ''; } })();
+  exp = exp.map((r) => Object.assign({}, r, { bearer: resolveB(r) }));
   const sum = (rows, k) => Math.round(rows.reduce((a, r) => a + (+r[k] || 0), 0) * 100) / 100;
   const approved = exp.filter((r) => String(r.status || '') === 'معتمد');
   const byBearer = {};
@@ -102,8 +106,14 @@ function isFinance(u) { return !!u && ['admin', 'executive', 'accountant', 'acc_
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] === 'operations' && p[1] && p[2] === 'expenses' && method === 'GET') {
-    if (!isStaff(u)) throw forbid('كشف مصاريف النقلة للتشغيل والحسابات');
-    const d = tripExpenses(decodeURIComponent(p[1])); if (!d) throw nf('النقلة غير موجودة');
+    const _code = decodeURIComponent(p[1]);
+    // PERMS-17 / UJ-DRIVER-12: سواق النقلة بيشوف مصاريف نقلته هو (كان بيسجّل ومش شايف).
+    if (!isStaff(u)) {
+      const _my = String((u && (u.party || u.driver)) || '').trim();
+      let _op = null; try { _op = D.db.prepare('SELECT driver FROM operations WHERE code=?').get(_code); } catch (e) { _op = null; }
+      if (!(_my && _op && String(_op.driver || '') === _my)) throw forbid('كشف مصاريف النقلة للتشغيل والحسابات، أو لسواق النقلة');
+    }
+    const d = tripExpenses(_code); if (!d) throw nf('النقلة غير موجودة');
     return send(res, 200, d), true;
   }
   if (p[0] === 'trucks' && p[1] && p[2] === 'expenses' && method === 'GET') {
@@ -122,4 +132,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ROAD_CATS, BEARERS, cfg, validateNew, tripExpenses, truckStatement, monthFuel, route };
+module.exports = { ROAD_CATS, BEARERS, OPEN_STATUS, cfg, validateNew, tripExpenses, truckStatement, monthFuel, route };

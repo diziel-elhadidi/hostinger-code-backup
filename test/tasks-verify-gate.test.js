@@ -1,3 +1,4 @@
+// بند D-INSERT-STRIPS-GATES — بوابة الإثبات: مهمة بلا تحقق مرفوضة وبتحقق مقبولة، وD.insert مش بيرمي ٥٠٠. متحقق على برود 3c375fa7 كمان.
 'use strict';
 // اختبار بوابة التحقق: مفيش مهمة تتسجل في tasks من غير verified_at.
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');

@@ -112,7 +112,7 @@ function graceOf(code, today) {
 function check(o) {
   const today = cairoToday(), issues = [], waived = [];
   const manual = allowSet(), lastMap = tripLastMap(), auto = autoSet(today, lastMap);
-  const dcode = String((o && o.driver) || '').trim(), tcode = String((o && o.truck) || '').trim();
+  const dcode = String((o && o.driver) || '').trim(), tcode = String((o && o.truck) || '').trim(), ccode = String((o && o.client) || '').trim();
   if (dcode) {
     const i = driverIssue(dcode, today);
     if (!i) { /* رخصة سارية */ }
@@ -131,45 +131,174 @@ function check(o) {
   if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا لا في server.js
     try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
   }
-  for (const i of docsIssues(tcode, dcode)) issues.push(i);   // بوابة المستندات التلاتة (رخصة · تأمين · وش السواق)
-  return { ok: issues.length === 0, issues, today, driver: dcode || null, truck: tcode || null, waived, allow_count: auto.size + manual.size };
+  for (const i of docsIssues(tcode, dcode, ccode)) issues.push(i);   // بوابة المستندات التلاتة (رخصة · تأمين · وش السواق)
+  return { ok: issues.length === 0, issues, today, driver: dcode || null, truck: tcode || null, client: ccode || null, waived, allow_count: auto.size + manual.size };
 }
 
 // ===== 2026-12-17 (قرار محمد عبر main): العربية ما تشتغلش قبل رخصة العربية والتأمين وصورة وش السواق =====
 // البوابة بتشتغل لما docs_gate_enforce = true. الرسالة بتقول الناقص بالاسم مش «مرفوع» ولا «مرفوض»،
 // وكل منع بيتسجل في سجل التدقيق عشان نعرف لو حد اتحبس.
-function docsIssues(truckCode, driverCode) {
+// ===== 2026-12-22 (أمر main): مصدر الحقيقة للمستند هو المرفق نفسه وحالة اعتماده — مش عمود متزامن على الجدول.
+//   العمود بيتأخر عن المرفق (٩٩ مرفق «صورة وجه» معتمد على برود مقابل ١٠ أعمدة face_ref_doc مسجّلة)،
+//   والمرفق اللي مش معتمد مش مستند: مرفوع وحالته فاضية أو «مرفوض» = مش موجود.
+//   اعتماد مستندات العربية بيتسجّل في truck_doc_status / truck_licences من شاشة ملف العربية — البوابة بتقراه كمان.
+const TRUCK_LIC_KINDS = ['رخصة عربية', 'رخصة عربية — وش', 'رخصة عربية — ضهر'];
+const TRUCK_INS_KINDS = ['التأمين'];
+const DRV_FACE_KINDS = ['صورة وجه', 'صورة', 'وش'];
+const DRV_REG_KINDS = ['بطاقة / سجل تجاري'];
+const DRV_INS_KINDS = ['تأمين'];
+
+// مرفق معتمد من نوع معيّن: review='معتمد' هو الاعتماد في مستودع المستندات (نفس قاعدة drvgate وassigngate).
+// مطابقة النوع على الشكل المطبَّع — نفس اللي اتعمل في assigngate (2026-12-21): «التأمين» و«تأمين»
+// و«بطاقة/سجل تجاري» و«بطاقة / سجل تجاري» نوع واحد، مش نوعين. الاسم الأصلي بيتحفظ زي ما هو.
+const normKind = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().replace(/^ال/, '');
+
+// ===== ٢٦ ديسمبر ٢٠٢٦ (قرار محمد عبر main): بوابة المستندات بترجع ٤٠٣، وبتحمي العميل، وبتحفظ آخر اعتماد =====
+//   • ٤٠٣ مش ٤٠٠: المستند الناقص = ممنوع (جاهزية/صلاحية) مش طلب غلط، والرد بيتسجل في التدقيق بكوده.
+//   • العميل الفرد: بطاقة الرقم القومي معتمدة. العميل الشركة: السجل التجاري + البطاقة (الضريبية أو القومية —
+//     الاتنين مسجّلين في النظام باسم «بطاقة»، فالقبول بأي واحدة بيقفل المطلوب من غير ما يحبس شركة على شكل ورقة).
+//     التصنيف من parties.client_class بنفس قاعدة reqquote.clientClass. النوع غير المسجّل مايتقفلش هنا
+//     (عشان النقلات القديمة ما تتقفلش على تصنيف ناقص)، لكنه بيتحسب في تقرير العدد.
+//   • لو مخزن المستندات وقع (قراءة attachments بترمي): المعتمد قبل كده يعدّي مع تنبيه مسجّل،
+//     واللي مش معروف يتقفل. الاعتماد بيتحفظ في docs_gate_approved أول ما بيتقرا معتمد.
+const ID_KINDS = ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري', 'بطاقة رقم قومي'];
+const REG_KINDS = ['السجل التجاري', 'سجل تجاري'];
+const TAX_KINDS = ['البطاقة الضريبية', 'بطاقة ضريبية'];
+
+function cacheEnsure() { try { D.db.exec('CREATE TABLE IF NOT EXISTS docs_gate_approved (entity TEXT NOT NULL, code TEXT NOT NULL, kind TEXT NOT NULL, at TEXT, PRIMARY KEY (entity, code, kind))'); return true; } catch (e) { return false; } }
+function cacheRemember(entity, code, kind) { try { cacheEnsure(); D.db.prepare('INSERT OR REPLACE INTO docs_gate_approved(entity,code,kind,at) VALUES(?,?,?,?)').run(String(entity), String(code), String(kind), new Date().toISOString()); } catch (e) {} }
+function cacheKnows(entity, code, kinds) { const want = (Array.isArray(kinds) ? kinds : [kinds]).map(normKind); try { return D.db.prepare('SELECT kind FROM docs_gate_approved WHERE entity=? AND code=?').all(String(entity), String(code)).some((r) => want.indexOf(normKind(r.kind)) >= 0); } catch (e) { return false; } }
+
+// مرفق معتمد: { ok, down }. down = المخزن مش مقروء، ووقتها الحكم على ذاكرة الاعتماد مش على الصمت.
+function approvedDocState(entity, code, kinds) {
+  const want = (Array.isArray(kinds) ? kinds : [kinds]).map(normKind);
+  if (!String(code || '').trim()) return { ok: false, down: false };
+  let rows;
+  try { rows = D.db.prepare("SELECT kind FROM attachments WHERE entity=? AND ref_code=? AND COALESCE(review,'')='معتمد'").all(String(entity), String(code).trim()); }
+  catch (e) { rows = null; }
+  if (!Array.isArray(rows)) return { ok: cacheKnows(entity, code, kinds), down: true };
+  const hit = rows.filter((r) => want.indexOf(normKind(r.kind)) >= 0);
+  if (hit.length) { cacheRemember(entity, code, hit[0].kind); return { ok: true, down: false }; }
+  return { ok: false, down: false };
+}
+const approvedDoc = (entity, code, kinds) => approvedDocState(entity, code, kinds).ok;
+
+const _storeDown = new Set();
+function alertStoreDown(entity, code, field) {
+  const k = String(entity) + '|' + String(code) + '|' + String(field || '');
+  if (_storeDown.has(k)) return;
+  _storeDown.add(k);
+  try { D.audit('النظام', 'docs_gate_store_down_pass', String(entity), String(code || ''), { field: field || null, note: 'مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه' }); } catch (e) {}
+  try { const NT = require('./notify'); NT.notify(NT.staffExact(STAFF), { title: 'مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين', body: String(entity) + ' ' + String(code) + ': عدّى على اعتماد قديم (' + String(field || '') + ') والمخزن مش مقروء. راجع مستودع المستندات.', url: '/licgate.html', tag: 'docsstore-' + String(entity) + '-' + String(code), kind: 'license' }); } catch (e) {}
+}
+
+// تصنيف العميل — نفس قاعدة reqquote.clientClass (الحكم من client_class على الطرف)
+function clientKind(cls) {
+  const c = String(cls || '').trim();
+  if (!c) return null;
+  if (/شرك|مؤسس|مصنع|مقاول|مكتب|JSC/i.test(c)) return 'company';
+  if (/فرد|شخص/i.test(c)) return 'person';
+  return null;
+}
+
+// مستندات العميل على النقلة — نفس شكل باقي الفحوص (field بيبدأ doc_)
+function clientDocIssues(clientCode) {
+  const code = String(clientCode || '').trim();
+  if (!code) return [];
+  let p = null;
+  try { p = D.db.prepare('SELECT code,name,client_class FROM parties WHERE code=?').get(code); } catch (e) { p = null; }
+  if (!p) return [];                        // طرف مش موجود = مش شغل البوابة دي
+  const kind = clientKind(p.client_class);
+  if (!kind) return [];                     // نوع غير مسجّل: مايتقفلش هنا — بيتحسب في تقرير العدد
+  const who = 'العميل ' + code + (p.name ? ' (' + p.name + ')' : '');
+  const out = [];
+  const add = (field, label, st) => {
+    if (st.ok) { if (st.down) alertStoreDown('parties', code, field); return; }
+    out.push({ kind: 'client', code: code, field: field, msg: who + ': ' + label + (st.down ? ' — ومخزن المستندات مش مقروء ومفيش اعتماد قديم مسجّل' : ' مش مرفوعة ومعتمدة'), store_down: !!st.down });
+  };
+  if (kind === 'person') add('doc_client_id', 'بطاقة الرقم القومي', approvedDocState('parties', code, ID_KINDS));
+  else { add('doc_client_reg', 'السجل التجاري', approvedDocState('parties', code, REG_KINDS)); add('doc_client_card', 'البطاقة الضريبية', approvedDocState('parties', code, TAX_KINDS)); }
+  return out;
+}
+
+// اعتماد مستند عربية من شاشة ملف العربية — لازم يكون مربوط بمرفق موجود فعلاً على نفس العربية
+function truckDocStateApproved(code, kinds) {
+  const want = (Array.isArray(kinds) ? kinds : [kinds]).map(normKind);
+  if (!String(code || '').trim()) return false;
+  try {
+    const rows = D.db.prepare("SELECT s.kind FROM truck_doc_status s JOIN attachments a ON a.id=s.doc_id WHERE UPPER(s.truck)=UPPER(?) AND s.state='approved' AND a.entity='trucks'").all(String(code).trim());
+    return rows.some((r) => want.indexOf(normKind(r.kind)) >= 0);
+  } catch (e) { return false; }
+}
+function licenceScreenApproved(code) {
+  try { const r = D.db.prepare('SELECT status FROM truck_licences WHERE UPPER(truck)=UPPER(?) ORDER BY version DESC, id DESC LIMIT 1').get(String(code || '').trim()); return !!(r && String(r.status) === 'approved'); } catch (e) { return false; }
+}
+function insuranceLinkedApproved(code) {
+  try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(String(code || '').trim()); const id = Number((r && r.insurance_doc_id) || 0); if (!(id > 0)) return false; const a = D.db.prepare("SELECT review FROM attachments WHERE id=? AND entity='trucks'").get(id); return !!(a && require('./gates').isApprovedDoc(a)); } catch (e) { return false; }   // GATES-KEYED-ON-FREE-TEXT: اعتماد المستند بمفتاح حالة
+}
+// رخصة العربية: مرفق معتمد، أو رخصة معتمدة من شاشة الرخصة (truck_licences)، أو مستند معتمد في ملف العربية
+function truckLicenceState(code) {
+  const st = approvedDocState('trucks', code, TRUCK_LIC_KINDS);
+  if (st.ok || st.down) return st;
+  if (licenceScreenApproved(code) || truckDocStateApproved(code, TRUCK_LIC_KINDS)) { cacheRemember('trucks', code, TRUCK_LIC_KINDS[0]); return { ok: true, down: false }; }
+  return st;
+}
+// تأمين العربية: مرفق معتمد، أو الوثيقة المربوطة على العربية (insurance_doc_id) بشرط إنها هي نفسها معتمدة
+function truckInsuranceState(code) {
+  const st = approvedDocState('trucks', code, TRUCK_INS_KINDS);
+  if (st.ok || st.down) return st;
+  if (insuranceLinkedApproved(code) || truckDocStateApproved(code, TRUCK_INS_KINDS)) { cacheRemember('trucks', code, TRUCK_INS_KINDS[0]); return { ok: true, down: false }; }
+  return st;
+}
+// صورة وش السواق: مرفق معتمد، أو رقم مستند في مستودع المستندات (documents) بيتحل لصف حقيقي + اعتماد مسجّل
+function driverFaceState(code) {
+  const st = approvedDocState('drivers', code, DRV_FACE_KINDS);
+  if (st.ok || st.down) return st;
+  try {
+    const d = D.db.prepare('SELECT face_ref_doc, face_ref_approved FROM drivers WHERE code=?').get(String(code || '').trim());
+    const ref = String((d && d.face_ref_doc) || '').trim(), appr = String((d && d.face_ref_approved) || '').trim();
+    if (ref && appr && D.db.prepare('SELECT 1 FROM documents WHERE code=? LIMIT 1').get(ref)) { cacheRemember('drivers', code, DRV_FACE_KINDS[0]); return { ok: true, down: false }; }
+  } catch (e) {}
+  return st;
+}
+const truckLicenceApproved = (code) => truckLicenceState(code).ok;
+const truckInsuranceApproved = (code) => truckInsuranceState(code).ok;
+const driverFaceApproved = (code) => driverFaceState(code).ok;
+
+function docsIssues(truckCode, driverCode, clientCode) {
   const out = [];
   try { if (!require('./docsgate').enforce()) return out; } catch (e) { return out; }
   const t = String(truckCode || '').trim(), d = String(driverCode || '').trim();
+  const push = (kind, code, field, label, st) => {
+    if (st.ok) { if (st.down) alertStoreDown(kind === 'truck' ? 'trucks' : 'drivers', code, field); return; }
+    out.push({ kind: kind, code: code, field: field, msg: label + (st.down ? ' — ومخزن المستندات مش مقروء ومفيش اعتماد قديم مسجّل' : ' مش مرفوع ومعتمد'), store_down: !!st.down });
+  };
   if (t) {
-    let kinds = [];
-    try { kinds = D.db.prepare("SELECT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(t).map((r) => String(r.kind || '').trim()); } catch (e) { kinds = []; }
-    const has = (x) => kinds.some((k) => k === x);
-    let insDoc = '';
-    try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(t); insDoc = String((r && r.insurance_doc_id) || '').trim(); } catch (e) {}
-    if (!has('رخصة عربية')) out.push({ kind: 'truck', code: t, field: 'doc_license', msg: 'العربية ' + t + ': مستند رخصة الشاحنة غير مرفوع' });
-    if (!has('التأمين') && !insDoc) out.push({ kind: 'truck', code: t, field: 'doc_insurance', msg: 'العربية ' + t + ': مستند التأمين غير مرفوع' });
+    push('truck', t, 'doc_license', 'العربية ' + t + ': مستند رخصة الشاحنة', truckLicenceState(t));
+    push('truck', t, 'doc_insurance', 'العربية ' + t + ': مستند التأمين', truckInsuranceState(t));
   }
   if (d) {
-    let r = null;
-    try { r = D.db.prepare('SELECT face_ref_doc,face_ref_approved FROM drivers WHERE code=?').get(d); } catch (e) { r = null; }
-    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وجه السواق مش مرفوعة ومعتمدة' });
-    // بند 384 (الموانع — إغلاق): سجل سواق الناقل مكتمل قبل أول نقلة = رخصة (فوق، driverIssue license_exp) + سجل
-    // تجاري + تأمين، والتحقق على ديزل (موظف بيعتمد من driver-accounts/docs، بعد إصلاح بند 495 في driver.js
-    // اللي خلّى النوعين دول قابلين للاعتماد أصلاً). نفس بوابة docsgate.enforce() فوق — مفيش قفل مفاجئ على
-    // القائم، بيتفعّل بقرار المالك زي باقي بوابة المستندات التلاتة.
-    const hasApproved = (kind) => { try { return !!D.db.prepare("SELECT 1 FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' LIMIT 1").get(d, kind); } catch (e) { return false; } };
-    if (!hasApproved('بطاقة / سجل تجاري')) out.push({ kind: 'driver', code: d, field: 'doc_registry', msg: 'السواق ' + d + ': مستند السجل التجاري/البطاقة غير مرفوع ومعتمد' });
-    if (!hasApproved('تأمين')) out.push({ kind: 'driver', code: d, field: 'doc_insurance', msg: 'السواق ' + d + ': مستند التأمين غير مرفوع ومعتمد' });
+    push('driver', d, 'doc_face', 'السواق ' + d + ': صورة وجه السواق', driverFaceState(d));
+    // بند 384: سجل سواق الناقل — سجل تجاري + تأمين معتمدين (نفس البوابة)
+    push('driver', d, 'doc_registry', 'السواق ' + d + ': مستند السجل التجاري/البطاقة', approvedDocState('drivers', d, DRV_REG_KINDS));
+    push('driver', d, 'doc_insurance', 'السواق ' + d + ': مستند التأمين', approvedDocState('drivers', d, DRV_INS_KINDS));
   }
+  for (const i of clientDocIssues(clientCode)) out.push(i);
   return out;
 }
+
 function assert(o) {
   const r = check(o);
   if (!r.ok) {
     const _docs = (r.issues || []).filter((x) => /^doc_/.test(String(x.field || '')));
-    if (_docs.length) { try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, missing: _docs.map((x) => x.msg) }); } catch (e) {} }
+    // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد عبر main): بوابة المستندات بترفض بـ٤٠٣ مش ٤٠٠ — المستند الناقص منع جاهزية،
+    // مش طلب غلط. والرد بيتسجل بكوده DOCS_GATE_BLOCKED عشان يبان في التدقيق.
+    if (_docs.length) {
+      try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver || o.client) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, client: (o && o.client) || null, missing: _docs.map((x) => x.msg), code: 'DOCS_GATE_BLOCKED' }); } catch (e) {}
+      const e = new Error('النقلة لن تُفتح — المستندات الناقصة: ' + _docs.map((x) => x.msg).join(' · ') + ' — ارفع المستند واعتمده الأول، أو اختار ناقل/عربية/عميل تاني.');
+      e.status = 403; e.code = 'DOCS_GATE_BLOCKED'; e.docs = _docs; e.license = r;
+      throw e;
+    }
     const e = new Error('النقلة لن تُفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/عربية تانية.');
     e.status = 400; e.license = r; throw e;
   }
@@ -286,7 +415,7 @@ function truckAssignIssues(code, existingTruck, today) {
   return truckIssues(c, today);
 }
 
-module.exports = { truckAssignIssues, docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { assignMsg, truckAssignIssues, docsIssues, clientDocIssues, clientKind, approvedDocState, ID_KINDS, REG_KINDS, TAX_KINDS, approvedDoc, driverFaceApproved, truckLicenceApproved, truckInsuranceApproved, truckDocStateApproved, TRUCK_LIC_KINDS, TRUCK_INS_KINDS, DRV_FACE_KINDS, DRV_REG_KINDS, DRV_INS_KINDS, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل آخر، نفس اسم الملف): الطرف المورد الذي تصنيفه «عام» يجب أن يكون له رخصة نقل بري سارية =====
 // نفس منطق النسخة الثانية بالحرف: تاريخ فارغ = غير مقفول (يظهر في تقرير النواقص)، تاريخ مضى = مقفول.
@@ -300,7 +429,7 @@ function cfg() {
 }
 function carrier(p) {
   if (!p) return { ok: true, state: 'بدون طرف', days: null };
-  if (String(p.supplier_class || '') !== 'عام') return { ok: true, state: 'ليست شركة نقل', days: null };
+  if (!require('./statuskeys').isGeneral(p.supplier_class)) return { ok: true, state: 'ليست شركة نقل', days: null };
   const dl = daysLeft(p.transport_license_exp);
   if (dl === null) return { ok: true, state: 'غير مسجل', days: null, missing: true };
   if (dl < 0) return { ok: false, state: 'منتهي', days: dl, why: `رخصة النقل البري للناقل ${p.code} (${p.name || ''}) منتهية من ${-dl} يوم (${p.transport_license_exp})` };
@@ -311,9 +440,13 @@ function gate(truck, comp) {
   const t = truck ? (c.maps.trk.get(String(truck.code || truck)) || null) : null;
   const sp = t ? (c.maps.par.get(String(t.supplier || '')) || null) : null;
   const why = [];
-  if (t && t.license_status === 'منتهي') why.push(`ترخيص الشاحنة ${t.code} منتهي`);
+  if (t && require('./statuskeys').isExpired(t.license_status)) why.push(`ترخيص الشاحنة ${t.code} منتهي`);
   const cg = carrier(sp);
   if (!cg.ok) why.push(cg.why);
   return { ok: why.length === 0, why, truck: t || null, carrier: sp || null, carrier_state: cg };
 }
 module.exports.carrier = carrier; module.exports.gate = gate; module.exports.cfg = cfg; module.exports.MS = MS;
+
+// DOCSCORE-ENFORCE: صياغة موحّدة لرفض إسناد العربية — المستند الناقص بالاسم، بنفس شكل بوابة التوثيق.
+// مكانها هنا لأن truckAssignIssues هي مصدر الحالات، والصياغة لازم تفضل معاها مش في server.js.
+function assignMsg(tl) { return 'لن تُسند العربية قبل الرخصة — الناقص: ' + (tl || []).map((i) => (i && i.msg) ? i.msg : String(i)).join(' · '); }

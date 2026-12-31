@@ -51,13 +51,13 @@ function many(sql, ...a) { try { return D.db.prepare(sql).all(...a); } catch (e)
 
 // بيانات المستند: النقلة + عرضها (العميل والمسار والحمولة) + الطرف
 function dataOf(code) {
-  const op = one('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + 'AND  code=?', String(code || ''));
+  const op = one('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + ' AND  code=?', String(code || ''));
   if (!op) throw nf('النقلة ' + code + ' غير موجودة');
-  const of = op.offer ? one('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + 'AND  code=?', String(op.offer)) : null;
+  const of = op.offer ? one('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' AND  code=?', String(op.offer)) : null;
   const clientCode = (of && of.client) || op.client || null;
-  const client = clientCode ? one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + 'AND  code=?', String(clientCode)) : null;
-  const truck = op.truck ? one('SELECT * FROM trucks WHERE 1=1' + D.noTest('trucks') + 'AND  code=?', String(op.truck)) : null;
-  const driver = op.driver ? one('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + 'AND  code=?', String(op.driver)) : null;
+  const client = clientCode ? one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + ' AND  code=?', String(clientCode)) : null;
+  const truck = op.truck ? one('SELECT * FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND  code=?', String(op.truck)) : null;
+  const driver = op.driver ? one('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND  code=?', String(op.driver)) : null;
   return { op, of, client, truck, driver, cur: (of && of.currency) || op.c_cur || 'EGP' };
 }
 
@@ -69,7 +69,7 @@ function head(title, sub) {
 td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:14px}th{background:#f3f4f6}h1{font-size:20px;margin:0 0 4px}
 .muted{color:#666;font-size:12px}.kv{display:grid;grid-template-columns:180px 1fr;gap:4px 12px;font-size:14px}</style></head><body>
 <div><h1>${esc(company)} — ${esc(title)}</h1><div class="muted">${esc(L.generated)}: ${dmy(K.todayISO())}</div></div>
-<div class="muted">${esc(S.company_address || '')} ${S.company_phone ? '· ' + esc(L.phone) + ': ' + esc(S.company_phone) : ''} ${S.company_tax_id ? '· ' + esc(L.tax_id) + ': ' + esc(S.company_tax_id) : ''}</div>`;
+<div class="muted">${[String(S.company_address || '').trim(), S.company_phone ? esc(L.phone) + ': ' + esc(S.company_phone) : '', S.company_tax_id ? esc(L.tax_id) + ': ' + esc(S.company_tax_id) : ''].filter(Boolean).join(' · ')}</div>`;   // PROD-ADDRESS-PHONE-DATA
 }
 
 function waybill(code) {
@@ -84,7 +84,7 @@ function waybill(code) {
   ];
   return head(L.waybill, d.op.code) + '<h2 style="font-size:15px">' + esc(L.page) + '</h2><div class="kv">' +
     rows.map(([k, v]) => '<div><b>' + esc(k) + '</b></div><div>' + esc(v) + '</div>').join('') + '</div>' +
-    '<p class="muted">' + esc(S.waybill_terms_en || '') + '</p>' +   // الشروط الإنجليزية من إعدادها (نص عربي مايتطبعش في مستند إنجليزي)
+    '<p class="muted">' + esc(String(S.waybill_terms_en || '').replace(/^Liability for the cargo\s*\n+/, '')) + '</p>' +   // 2026-12-25 (أمر-٢٧٢): فلتر سقف العمولة اتشال من مسار الطباعة — النص الإنجليزي بيتطبع بالحرف
     '<table><tr><th>' + esc(L.signature) + ' — ' + esc(L.company) + '</th><th>' + esc(L.signature) + ' — ' + esc(L.client) + '</th></tr><tr><td style="height:60px"></td><td></td></tr></table></body></html>';
 }
 
@@ -94,7 +94,7 @@ function invoice(code) {
   const vatRate = Number(S.vat_rate) || 0;   // نسبة كسرية زي النظام (0.14 = ١٤٪)
   const vat = Math.round(net * vatRate * 100) / 100;
   const total = Math.round((net + vat) * 100) / 100;
-  const paid = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + 'AND  operation=? AND party=?', d.op.code, (d.client && d.client.code) || '')
+  const paid = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + ' AND  operation=? AND party=?', d.op.code, (d.client && d.client.code) || '')
     .filter((r) => String(r.type || '').includes('تحصيل') && !r.merged).reduce((s, r) => s + (Number(r.net) || 0), 0);
   const paidR = Math.round(paid * 100) / 100;
   const rows = [
@@ -113,10 +113,10 @@ function invoice(code) {
 
 function statement(clientCode, q) {
   const o = q || {};
-  const party = one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + 'AND  code=?', String(clientCode || ''));
+  const party = one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + ' AND  code=?', String(clientCode || ''));
   if (!party) throw nf('الطرف ' + clientCode + ' غير موجود');
   const from = String(o.from || '').slice(0, 10), to = String(o.to || '').slice(0, 10);
-  const rows = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + 'AND  party=?', party.code).filter((r) => {
+  const rows = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + ' AND  party=?', party.code).filter((r) => {
     if (r.merged) return false;
     const d = String(r.date || '').slice(0, 10);
     return (!from || d >= from) && (!to || d <= to);

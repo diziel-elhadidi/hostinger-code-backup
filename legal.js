@@ -4,7 +4,7 @@
 // الأنواع: شروط الاستخدام، سياسة الخصوصية، موافقة السائق على مشاركة بياناته، إقرار الرحلات الخارجية. الجمهور: الكل أو عميل أو مورد/مالك أو سائق أو وكيل أو موظف.
 const D = require('./db'); const M = require('./meta');
 
-const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', driver_consent: 'موافقة السائق على مشاركة بياناته', external_ack: 'إقرار الرحلات الخارجية' };
+const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', driver_consent: 'موافقة السائق على مشاركة بياناته', external_ack: 'إقرار الرحلات الخارجية', confidentiality_ack: 'إقرار السرية' };   // UJ-PRV-2 (٢٨ ديسمبر): إقرار السرية نوع خامس بسجل قبول بنسخته
 const AUD = { all: 'الكل', client: 'العملاء', supplier: 'الموردين والملاك', driver: 'السائقين', agent: 'الوكلاء', staff: 'الموظفين' };
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const ST = { draft: 'مسودة', published: 'منشور', superseded: 'نسخة قديمة' };
@@ -27,8 +27,11 @@ function audienceOfUser(u) {
 }
 const audienceOfKind = (kind) => ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[kind] || 'all');
 // أحدث نسخة منشورة لكل (نوع، جمهور) تنطبق على جمهور معين (الجمهور الخاص قبل "الكل")
+// LEGAL-KIND-AUDIENCE (٢٩ ديسمبر ٢٠٢٦): النصوص دي بتاعة السواق بس — ما تنطبقش على عميل ولا مورد ولا وكيل،
+// ومش بتاخد «كل الجماهير» كبديل. كان عميل بيدخل يلاقي «إقرار باستلام بيانات السائق ومشاركتها» إجباري عليه.
+const KIND_AUD = { driver_consent: 'driver', external_ack: 'driver' };
 function publishedFor(audience) {
-  const out = []; for (const kind of Object.keys(KINDS)) { const pick = (au) => D.db.prepare("SELECT * FROM legal_docs WHERE status='published' AND kind=? AND audience=? ORDER BY version DESC").get(kind, au); const d = (audience !== 'all' && pick(audience)) || pick('all'); if (d) out.push(d); }
+  const out = []; for (const kind of Object.keys(KINDS)) { const only = KIND_AUD[kind]; if (only && audience !== only) continue; const pick = (au) => D.db.prepare("SELECT * FROM legal_docs WHERE status='published' AND kind=? AND audience=? ORDER BY version DESC").get(kind, au); const d = (audience !== 'all' && pick(audience)) || pick('all'); if (d) out.push(d); }
   return out;
 }
 const requiredFor = (audience) => publishedFor(audience).filter(d => d.required);
@@ -103,4 +106,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     D.audit(u.username, 'legal_publish', 'legal', d.kind + 'v' + d.version, { audience: d.audience }); return ok({ ok: true }); }
   throw nf();
 }
-module.exports = { publicRoute, route, publishedFor, requiredFor, pendingFor, record, audienceOfUser, audienceOfKind, enforceState, warnIfMissing, KINDS, AUD };
+module.exports = { publicRoute, route, KIND_AUD, publishedFor, requiredFor, pendingFor, record, audienceOfUser, audienceOfKind, enforceState, warnIfMissing, KINDS, AUD };

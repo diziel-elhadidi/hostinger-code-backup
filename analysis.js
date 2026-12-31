@@ -1,4 +1,5 @@
 'use strict';
+const AP = require('./approval');
 // تحليل الأسعار والأرباح (داخل التسعير): بيقرأ عروض العملاء وعروض الموردين والنقلات المنفذة لكل خط، ويقترح تعديلات على السعر.
 //   لا يخزّن شيئًا: كل الأرقام مشتقة من الطلبات والعروض (offers) وعروض الموردين (supplier_quotes) والنقلات (operations).
 //   نسبة الربح في النظام كله = الربح ÷ تكلفة المورد. المستهدف = عمولة ديزل على عروض الموردين من الإعدادات.
@@ -12,10 +13,17 @@ const p100 = (x) => Math.round(x * 1000) / 10;
 const m0 = (x) => Math.round(N(x)).toLocaleString('en-US');   // مبلغ في نص الاقتراح: جنيه صحيح بفواصل الآلاف
 const OPEN = ['جديد', 'قيد التسعير', 'مرسل للعميل', 'تفاوض'];
 
+// MONEY-PATH-NO-CANCEL-FILTER: تقارير الفلوس كانت بتجمع client_price للنقلات الملغاة كمان،
+// فالإيراد والربح متضخّمين (٣٢٢٬٢٥٠ ج على برود). النقلة الملغاة مش شغل منفذ ومش إيراد.
+function liveTrips(ops) {
+  const OF = require('./opsfilter');
+  return (Array.isArray(ops) ? ops : []).filter((o) => o && o._due && !o._fx && o.client_price != null && o.supplier_price != null && !OF.isCancelled(o));
+}
+
 function build() {
   const c = K.computeAll(); const { R } = c; const S = c.S; const target = M.quoteMarkup(S); const tp = p100(target);
   const routes = new Map(); const rOf = (x) => { if (!x.from_place || !x.to_place) return null; const k = nrm(x.from_place) + '>' + nrm(x.to_place); return routes.get(k) || routes.set(k, { from_place: x.from_place, to_place: x.to_place, cp: [], agreed: [], last: null, won: 0, lost: 0, open: 0, sp: [], sup: new Map(), trips: 0, act: [] }).get(k); };
-  const ok = (x) => (x.approval || 'معتمد') === 'معتمد';
+  const ok = (x) => AP.isApproved(x);
   let fxOffers = 0, fxTrips = 0;   // شغل بعملة غير الجنيه: خارج التحليل (لا تحويل بين العملات)
   for (const f of R.offers) { if (!ok(f)) continue; if (f._fx) { fxOffers++; continue; } const r = rOf(f); if (!r) continue; const pr = N(f.price);
     if (f.status === 'تم الاتفاق') r.won++; else if (f.status === 'مرفوض') r.lost++; else if (OPEN.includes(f.status)) r.open++;
@@ -49,15 +57,16 @@ function build() {
     else tip = `نسبة الربح ${p100(f.exp_pct)}% فوق المستهدف ${tp}%.`;
     return { code: f.code, date: f.date, client_name: f.client_name || '', from_place: f.from_place || '', to_place: f.to_place || '', status: f.status, deal: f.deal, trucks: N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1, price, exp_cost: f.exp_cost, exp_src: f.exp_src, exp_profit: f.exp_profit, exp_pct: f.exp_pct, exp_capital: f.exp_capital, level, tip }; });
   // النقلات: الربح الفعلي ونسبته، ورأس المال حسب نوع الشغلانة
-  const live = R.operations.filter(o => o._due && !o._fx && o.client_price != null && o.supplier_price != null);
+  const live = liveTrips(R.operations);   // MONEY-PATH-NO-CANCEL-FILTER: النقلة الملغاة مش إيراد
   const deals = M.DEALS.map(d => { const l = live.filter(o => o.deal === d); const rev = round2(l.reduce((a, o) => a + o.client_price, 0)), cost = round2(l.reduce((a, o) => a + o.supplier_price, 0)), profit = round2(l.reduce((a, o) => a + N(o.margin), 0)); const direct = d === M.DEALS[0];
     return { deal: d, direct, trips: l.length, revenue: rev, cost, profit, pct: cost > 0 ? profit / cost : null, capital_open: direct ? round2(l.filter(o => o.crem > 0).reduce((a, o) => a + o.supplier_price, 0)) : 0, tied: direct ? round2(l.reduce((a, o) => a + Math.max(0, N(o.samt) + N(o._others) - N(o.camt)), 0)) : 0 }; });
   const trips = live.slice().sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id).slice(0, 60).map(o => ({ code: o.code, date: o.start_date, client_name: o.client_name || '', supplier_name: o.supplier_name || '', from_place: o.from_place || '', to_place: o.to_place || '', deal: o.deal, client_price: o.client_price, supplier_price: o.supplier_price, margin: o.margin, pct: o.margin_pct, capital: o.capital, level: o.margin < 0 ? 'bad' : o.margin_pct != null && o.margin_pct < target - 1e-9 ? 'warn' : 'ok' }));
   const _smp = ((D.getSettings() || {}).pricing || {}).sample || null;   // عيّنة الكشوف: الشاشة لازم تقول إن الأرقام على عيّنة
-  return { sample: _smp, target, fx: { offers: fxOffers, trips: fxTrips }, routes: rows, offers, deals, trips, counts: { routes: rows.length, need: rows.filter(r => r.level === 'bad' || r.level === 'warn').length, offers_low: offers.filter(o => o.level === 'bad' || o.level === 'warn').length, trips_low: trips.filter(t => t.level !== 'ok').length } };
+  let _resp = null; try { _resp = require('./quotes').responseStats(); } catch (e) { _resp = null; }   // UJ-RP-5: متوسط زمن رد الموردين في التقرير
+  return { sample: _smp, target, response: _resp, fx: { offers: fxOffers, trips: fxTrips }, routes: rows, offers, deals, trips, counts: { routes: rows.length, need: rows.filter(r => r.level === 'bad' || r.level === 'warn').length, offers_low: offers.filter(o => o.level === 'bad' || o.level === 'warn').length, trips_low: trips.filter(t => t.level !== 'ok').length } };
 }
 async function route({ res, p, method, u, send, forbid }) {
   if (p[0] !== 'price-analysis') return false; if (!M.FINANCE.includes(u.role)) throw forbid('تحليل الأسعار والأرباح للإدارة والحسابات');
   if (method === 'GET' && !p[1]) return send(res, 200, build()), true; return false;
 }
-module.exports = { route, build };
+module.exports = { route, build, liveTrips };

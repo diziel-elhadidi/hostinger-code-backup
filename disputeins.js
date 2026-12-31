@@ -28,14 +28,18 @@ function ensure() {
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((r) => r.name));
     for (const c of COLS) { const name = c.split(' ')[0]; if (!have.has(name)) D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c); }
-  } catch (e) { }
+  } catch (e) { 
+    console.error('[swallow-fixed] disputeins.js:28 — الكتابة فشلت:', e && e.message);
+}
 }
 ensure();
 
 function incidentOf(code) { return D.db.prepare('SELECT * FROM incidents WHERE code=?').get(String(code || '')) || null; }
 function declaredFromOp(op) {
   if (!op) return null;
-  try { const r = D.db.prepare('SELECT declared_value FROM operations WHERE 1=1' + D.noTest('operations') + 'AND  code=?').get(String(op)); return r && r.declared_value != null ? Number(r.declared_value) : null; } catch (e) { return null; }
+  try { const r = D.db.prepare('SELECT declared_value, offer FROM operations WHERE 1=1' + D.noTest('operations') + ' AND  code=?').get(String(op)); if (r && r.declared_value != null) return Number(r.declared_value); } catch (e) { }
+  // UJ-ORDER-11 (٢١ ديسمبر): القيمة المعلنة اللي العميل كتبها في الطلب هي المصدر لو النقلة مفيهاش قيمة مسجلة
+  try { const o = D.db.prepare('SELECT o.cargo_value FROM operations op JOIN offers o ON o.code=op.offer WHERE op.code=?').get(String(op)); return o && o.cargo_value != null ? Number(o.cargo_value) : null; } catch (e) { return null; }
 }
 
 function view(code) {

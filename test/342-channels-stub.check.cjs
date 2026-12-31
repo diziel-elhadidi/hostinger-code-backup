@@ -24,11 +24,13 @@ t('342: sms وواتساب مش مفعّلين ومش متوفرين', () => {
   }
 });
 
-t('342: سبب القفل مكتوب وواضح (provider_not_configured)', () => {
-  for (const id of ['sms', 'whatsapp']) {
-    const why = CH.CHANNELS[id].why && CH.CHANNELS[id].why({});
-    if (why !== 'provider_not_configured') throw new Error(id + ': why() = ' + why);
-  }
+t('342: سبب القفل مكتوب وواضح (sms: provider_not_configured · واتساب: مفتاحه المسمّى)', () => {
+  const smsWhy = CH.CHANNELS.sms.why && CH.CHANNELS.sms.why({});
+  if (smsWhy !== 'provider_not_configured') throw new Error('sms: why() = ' + smsWhy);
+  // ٢١ ديسمبر ٢٠٢٦: واتساب بقى ورا مفتاح whatsapp_enabled (extgates.js) — السبب بقى يسمّي البند
+  // بالكود بدل الكلمة العامة، وده أوضح مش أضعف. سms لسه على provider_not_configured.
+  const waWhy = CH.CHANNELS.whatsapp.why && CH.CHANNELS.whatsapp.why({});
+  if (String(waWhy) !== 'feature_not_available:WHATSAPP') throw new Error('whatsapp: why() = ' + waWhy);
 });
 
 t('342: الإرسال على قناة مقفولة بيرفض بوضوح (مش بيفضل ساكت)', async () => {

@@ -60,7 +60,7 @@ ok(blocked, 'اللي كتب البوست مايقدرش يوافق عليه —
 const src = fs.readFileSync(path.join(__dirname, '..', 'nightly.js'), 'utf8');
 ok(/try \{ socialTick\(\); \}/.test(src), 'lightTick بينادي socialTick (الجوب بيشتغل مع أي طلب مسجّل)');
 ok(/S\.social_auto !== true/.test(src), 'الجوب بيتأكد من مفتاح التشغيل قبل أي نشر');
-ok(/module\.exports = \{ socialTick,/.test(src), 'socialTick مصدَّر');
+ok(typeof N.socialTick === 'function', 'socialTick مصدَّرة كدالة (فحص سلوك مش ترتيب نص في module.exports)');   // UJ-SOC-3: كان بيفحص ترتيب النص فوقع على a94c1e9b من غير ما الدالة تتشال
 
 console.log('\n' + (fail ? '✗' : '✓') + ' soc3-job: ' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);

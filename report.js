@@ -25,7 +25,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip, u }
     if (req.headers['x-requested-with'] !== 'app') throw bad('طلب غير صالح');
     const b = await readBody(req, 60e6);
     if (b.website) return send(res, 200, { ok: true, code: 'RP-0000' }), true;   // خانة مخفية: لو اتملت يبقى روبوت
-    if (limited(ip, 8)) throw bad('محاولات كتير من نفس الجهاز. استنى ساعة أو كلّمنا على واتساب 01000192313');
+    if (limited(ip, 8)) throw bad('محاولات كتير من نفس الجهاز. استنى ساعة أو ابعتلنا على الإيميل');
     const name = clean(b.name).slice(0, 80);
     const phone = clean(b.phone).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '').slice(0, 20);
     const type = clean(b.type).slice(0, 60);
@@ -43,7 +43,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip, u }
       for (const f of st) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('public_reports', code, 'صورة', f.name, f.mime, f.size, f.stored, 'بلاغ عام', now, 'بلاغ عام');
       D.bump();
     });
-    try { const N = require('./notify'); const to = N.staff(['admin', 'operations']); if (to.length) N.safe(() => N.notify(to, { title: '🚩 بلاغ عام جديد', body: `${type} · ${name} · ${phone}`, url: '/staff/reports', tag: 'pubrep-' + code })); } catch (e) {}
+    try { const N = require('./notify'); const to = N.staff(['admin', 'operations']); if (to.length) N.safe(() => N.notify(to, { title: '🚩 بلاغ عام جديد', body: `${type} · ${name} · ${phone}`, url: '/staff/reports', tag: 'pubrep-' + code , type: 'incident'})); } catch (e) {}
     return send(res, 200, { ok: true, code }), true;
   }
 

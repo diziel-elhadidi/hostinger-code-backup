@@ -1,4 +1,7 @@
+const AP = require('./approval');
+// TEST-FILTER-ALL: محرك الحساب بيقرا سجلات بالكود (WHERE code IN) — قرار إظهار/إخفاء الصفوف التجريبية للشاشات اللي بتعرض، مش للحساب
 const NM = require('./names');
+const AS = require('./approvalstate');   // حالة الاعتماد ومستحقيتها — مصدر واحد
 'use strict';
 // 2026-12-19 (أمر main): نوع الطرف الفاضي ميتخفاش — الحساب يكمل بس كل صف من غير نوع يتسجل بالكود والاسم
 const _noTypeSeen = new Set();
@@ -116,11 +119,76 @@ const PENDING_RULES = [
 function pendingItems(o) { return PENDING_RULES.filter(r => o && r.when(o)).map(r => ({ key: r.key, label: r.label, who: r.who })); }
 const pendingMsg = (o) => { const p = pendingItems(o); return p.length ? 'مينفعش إصدار الفاتورة قبل ما كل البنود المعلّقة على النقلة تتحسم: ' + p.map(x => x.label + ' (مستني ' + x.who + ')').join('، ') + '.' : null; };
 
-function computeAll() {
+// 2026-12-21 (ذاكرة، بند main): نطاق اختياري — الموديل الكامل لكل الطلبات مش بيعيش سنة.
+// النداء من غير opts زي ما هو بالحرف (نفس الكاش ونفس النتيجة). النداء بنطاق بيجهّز الصفوف المطلوبة
+// والمرجعيات اللي بتخصها بس. الحساب نفسه هو نفسه — مفيش مسار تاني للحساب.
+const SCOPE_REF = ['parties', 'trucks', 'drivers', 'employees', 'trailers', 'partners', 'partner_shares', 'partner_meetings', 'partner_distributions', 'partner_withdrawals'];
+const SCOPE_LINK = ['custody', 'shortages', 'rent_bills', 'expenses', 'incidents', 'tax_payments'];
+function _scopeLoad(sc) {
+  const ent = String((sc && sc.entity) || 'operations');
+  if (!M.entities[ent]) throw new Error('computeAll scope: كيان غير معروف: ' + ent);
+  const lim = Math.max(1, Math.min(+((sc && sc.limit) || 50), 2000));
+  const off = Math.max(0, +((sc && sc.offset) || 0));
+  const where = []; const params = [];
+  const w = (sc && sc.where) || {};
+  // ٢٢ ديسمبر ٢٠٢٦ (طلب main): عمود مش موجود في where = طلب غلط من المستخدم (٤٠٠) مش خطأ سيرفر (٥٠٠).
+  // قبل كده `?where={"foo":"x"}` كان بيوصل كـno such column — واللي بيدوّر على عيب في السيرفر بيضيّع وقت.
+  const _have = (() => { try { return new Set(D.db.prepare('PRAGMA table_info("' + String(ent).replace(/"/g, '""') + '")').all().map((r) => r.name)); } catch (e) { return new Set(); } })();
+  for (const k of Object.keys(w)) {
+    const col = String(k).replace(/[^\w]/g, '');
+    if (!col) { const e = new Error('اسم عمود غير صالح في where: ' + String(k).slice(0, 40)); e.status = 400; throw e; }
+    if (_have.size && !_have.has(col)) { const e = new Error('عمود غير معروف: ' + col); e.status = 400; throw e; }
+    const val = w[k];
+    if (Array.isArray(val)) { if (!val.length) continue; where.push('"' + col + '" IN (' + val.map(() => '?').join(',') + ')'); params.push(...val); }
+    else if (val !== null && val !== undefined) { where.push('"' + col + '" = ?'); params.push(val); }
+  }
+  const page = D.db.prepare('SELECT * FROM "' + ent + '"' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY id LIMIT ? OFFSET ?').all(...params, lim, off);
+  const R = {}; for (const e of Object.keys(M.entities)) R[e] = [];
+  R[ent] = page;
+  for (const e of SCOPE_REF) if (M.entities[e] && e !== ent) { try { R[e] = D.allRows(e); } catch (err) { R[e] = []; } }
+  const codes = page.map((r) => String(r.code || '')).filter(Boolean);
+  const inList = (tbl, col) => (codes.length ? D.db.prepare('SELECT * FROM "' + tbl + '" WHERE "' + col + '" IN (' + codes.map(() => '?').join(',') + ') ORDER BY id').all(...codes) : []);
+  if (ent === 'operations') {
+    const ofs = [...new Set(page.map((o) => o.offer).filter(Boolean))];
+    R.offers = ofs.length ? D.db.prepare('SELECT * FROM offers WHERE code IN (' + ofs.map(() => '?').join(',') + ') ORDER BY id').all(...ofs) : [];
+    R.ledger = inList('ledger', 'operation');
+    for (const e of SCOPE_LINK) if (M.entities[e]) { try { R[e] = inList(e, 'operation'); } catch (err) { R[e] = []; } }
+  } else if (ent === 'offers') {
+    const ocode = [...new Set(page.map((f) => String(f.code || '')).filter(Boolean))];
+    R.operations = ocode.length ? D.db.prepare('SELECT * FROM operations WHERE offer IN (' + ocode.map(() => '?').join(',') + ') ORDER BY id').all(...ocode) : [];
+    R.ledger = inList('ledger', 'offer');
+  } else {
+    R.ledger = inList('ledger', 'party');
+  }
+  return R;
+}
+// UJ-CP-6.1: سطور الإشعارات الدائنة كمصادر منطقية لعرض الدفتر (مفيش كتابة في ledger).
+// الملغى مابيدخلش. السطر متوسم _credit_note عشان journal.js يتخطاه (القيد متسجل عنده من credit_notes).
+let _cnSkipped = null;   // اخر قراءة اتخطت لغياب الجدول (للشفافية)
+function creditNotesSkipped() { return _cnSkipped; }
+function creditNoteLedgerRows() {
+  const out = [];
+  let rows = [];
+  // CREDIT-NOTES-SILENT-SKIP: كان `catch (e) { return out; }` — أي فشل في قراءة الإشعارات
+  // بيمسحها من رصيد العميل بصمت. الجدول اللي لسه مش موجود = مفيش إشعارات (مش خطأ، وبيتسجل مرة).
+  // أي فشل تاني = الأرقام غلط => بيطلع للمستدعي مش بيتاكل.
+  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
+  catch (e) {
+    if (!/no such table/i.test(String((e && e.message) || e || ''))) throw e;
+    _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e && e.message) || '').slice(0, 120) };
+    return out;
+  }
+  for (const n of rows) {
+    out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
+  }
+  return out;
+}
+function computeAll(opts) {
   const v = D.getVersion(), day = todayISO();
-  if (cache && cacheV === v && cacheDay === day) return cache;
+  const sc = (opts && opts.scope) || null;
+  if (!sc && cache && cacheV === v && cacheDay === day) return cache;
   const S = D.getSettings(); const today = day;
-  const R = {}; for (const e of Object.keys(M.entities)) R[e] = D.allRows(e);
+  const R = sc ? _scopeLoad(sc) : (() => { const o = {}; for (const e of Object.keys(M.entities)) o[e] = D.allRows(e); return o; })();
   // 2026-12-19: صف واحد في parties نوعه NULL كان بيوقّع computeAll كله (p.type.startsWith) وكل الشاشات 500.
   // التطبيع قبل أي استخدام — الديف الأصغر الآمن.
   for (const _p of (R.parties || [])) _p.type = String(_p.type || '');
@@ -146,6 +214,9 @@ function computeAll() {
     for (const d of (R.partner_distributions || [])) { const pn = prt.get(d.partner); d.partner_name = pn ? pn.name : (d.partner ? 'كود غير موجود' : ''); }
   }
 
+  // UJ-CP-6.1 (2026-12-22): الإشعارات الدائنة بتدخل عرض الدفتر كسطور سالب — من غير كتابة في جدول ledger.
+  // المنطق في creditNoteLedgerRows() عشان التيستات تستخدم نفس الدالة مش نسخة منها.
+  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { /* الجدول لسه مش موجود */ }
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية
@@ -167,7 +238,7 @@ function computeAll() {
   // ---- المقطورات وربطها بالقاطرات ----
   const trl = by(R.trailers); const trlTruck = new Map(); for (const t of R.trucks) if (t.trailer && !trlTruck.has(t.trailer)) trlTruck.set(t.trailer, t);
   for (const x of R.trailers) { x.dims = [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; const sp = par.get(x.supplier); x.supplier_name = sp ? sp.name : (x.supplier ? 'كود غير موجود' : ''); x.supplier_name_en = sp ? (sp.name_en || '') : ''; const ow = par.get(x.owner); x.owner_name = ow ? ow.name : (x.owner ? 'كود غير موجود' : ''); x.owner_name_en = ow ? (ow.name_en || '') : ''; const tk = trlTruck.get(x.code); x.truck = tk ? tk.code : ''; x.truck_plate = tk ? tk.head_plate : '';
-    const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = x.approval || 'معتمد'; }
+    const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = AP.of(x); }
   // ---- trucks ----
   const _docsMap = (() => { try { return require('./docsgate').loadAll(); } catch (e) { return new Map(); } })();
   const _docsGate = (() => { try { return require('./docsgate'); } catch (e) { console.error('compute docsgate load: ' + (e && e.message)); return null; } })();
@@ -180,12 +251,12 @@ function computeAll() {
     t.data_missing = [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean);
     { const _ax = require('./axleload').resolve(t.axle_config); t.legal_tons = _ax ? _ax.printed_tons : null; t.axle_desc = _ax ? _ax.title : ''; }
     if (!t.trailer) { try { const _tc = D.db.prepare("SELECT trailer FROM trip_combination WHERE tractor=? AND COALESCE(trailer,'')<>'' ORDER BY COALESCE(attached_at,'') DESC, id DESC LIMIT 1").get(t.code); if (_tc && _tc.trailer) { t.trailer = _tc.trailer; t.trailer_source = 'combination'; } } catch (e) { console.error('compute trailer combination ' + String(t && t.code) + ': ' + (e && e.message)); } }
-    const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
+    const tl = trl.get(t.trailer); t.trailer_plate = (tl ? String(tl.plate || '').trim() : '') || String(t.trailer_plate || '').trim();   // TRUCK-TWO-PLATES: لو مفيش سجل مقطورة مربوط، الرقم المكتوب على العربية نفسه هو المصدر t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
     const trailer = /تريلا|جرار/.test(String(t.type || ''));   // 2026-12-15 (قرار محمد): تريلا وجرار لازم مقطورة مربوطة — من غيرها العربية ناقصة
     t.missing = ['type', 'status', 'brand', 'year', 'chassis', 'motor', 'tons', 'supplier', 'head_exp', 'insurance_exp', 'ops_emp'].filter(k => blank(t[k])).length + (trailer ? ['trailer', 'trailer_exp'].filter(k => blank(t[k])).length : 0);
-    t.completeness = t.missing === 0 ? 'مكتمل' : `ناقص (${t.missing})`; t.approval = t.approval || 'معتمد';
+    t.completeness = t.missing === 0 ? 'مكتمل' : `ناقص (${t.missing})`; t.approval = AP.of(t);
     { const _st = _docsGate ? _docsGate.stateFrom(_docsMap.get(t.code) || [], t) : null;
       t.docs_status_code = _st ? _st.status_code : '';
       t.docs_state = _st ? _st.label.ar : '';
@@ -201,7 +272,7 @@ function computeAll() {
     const dl = blank(d.license_exp) ? null : dayDiff(d.license_exp, today);
     d.license_status = dl === null ? 'غير مسجل' : dl < 0 ? 'منتهية' : dl <= S.alert_days ? 'تنتهي قريباً' : 'سارية';
     d.missing = ['national_id', 'phone', 'license_no', 'license_class', 'license_exp', 'status'].filter(k => blank(d[k])).length;
-    d.completeness = d.missing === 0 ? 'مكتمل' : `ناقص (${d.missing})`; d.approval = d.approval || 'معتمد';
+    d.completeness = d.missing === 0 ? 'مكتمل' : `ناقص (${d.missing})`; d.approval = AP.of(d);
   }
   //   ---- العُهد والعجز: مجموع العُهد السارية والعجز المعتمد لكل نقلة (هو الذي يُخصم في حسابها) ----
   const custC = new Map(), custS = new Map(), shC = new Map(), shS = new Map(), custW = new Map(); const addTo = (m, k, v) => { if (N(v)) m.set(k, round2((m.get(k) || 0) + N(v))); };
@@ -227,6 +298,12 @@ function computeAll() {
   const PLACE_NM = new Map(D.db.prepare('SELECT code, name FROM places').all().map(r => [r.code, r.name]));   // 2026-12-14: اسم مكان التحميل من from_place_id لما النقلة ملهاش عرض
   const opsByOffer = new Map(); const activeByTruck = new Map();   // فهارس بتتبني مرة واحدة: كل حسبة بعدها بتاخد من الفهرس بدل ما تلف على كل النقلات
   for (const o of R.operations) { (opsByOffer.get(o.offer) || opsByOffer.set(o.offer, []).get(o.offer)).push(o); if (ACTIVE.has(o.status)) activeByTruck.set(o.truck, (activeByTruck.get(o.truck) || 0) + 1); }
+  // 2026-12-21 (أداء، بند main): تاريخ السعر كان استعلام COUNT على price_log لكل نقلة — ٥٤٠٠ استعلام في computeAll واحدة.
+  // بقى استعلام تجميع واحد على مستوى الجدول، والقراءة من خريطة. نفس النتيجة بالحرف: صفوف NULL مكان لا تطابق ''.
+  const _histKey = (a, b) => String(a == null ? '' : a) + '\u0000' + String(b == null ? '' : b);
+  const priceHist = new Map();
+  try { for (const r of D.db.prepare('SELECT from_place, to_place, COUNT(*) c FROM price_log GROUP BY from_place, to_place').all()) { if (r.from_place == null || r.to_place == null) continue; priceHist.set(_histKey(r.from_place, r.to_place), +r.c || 0); } }
+  catch (e) { console.error('compute price history: ' + (e && e.message)); }
   for (const o of R.operations) {
     const of_ = off.get(o.offer); const cl = of_ ? par.get(of_.client) : null; const t = trk.get(o.truck); const d = drv.get(o.driver);
     o.c_custody = custC.get(o.code) ?? null; o.s_custody = custS.get(o.code) ?? null; o._cu_wait = custW.get(o.code) || 0; o.c_short = shC.get(o.code) ?? null; o.s_short = shS.get(o.code) ?? null;
@@ -236,8 +313,11 @@ function computeAll() {
     o.requester_role = of_ ? String(of_.requester_role || '') || (of_.client ? 'client' : '') : '';
     o.requester_label = o.requester_role === 'agent' ? 'وكيل' : o.requester_role === 'owner' ? 'مالك' : o.requester_role === 'client' ? 'عميل' : '';
     o.requester_terms = of_ ? { pay_terms: of_.pay_terms || null, pay_method: of_.pay_method || null, credit_days: of_.credit_days ?? null, advance_pct: of_.advance_pct ?? null, price_basis: of_.price_basis || null, special_terms: of_.special_terms || null } : null;
-    o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? t.supplier || '' : ''); const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
-    const oe = t ? emp.get(t.ops_emp) : null; o.ops_emp = t ? t.ops_emp || '' : ''; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
+    o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? (t.supplier || t.owner1 || '') : '');   /* TRIP-SUPPLIER-NOT-SET-ON-ASSIGN (٣٠/١٢): لو العربية مالهاش مورد، المالك هو المورّد — من غيره البوليصة مستحيلة (operator.name) */ const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
+    // OPS-EMP-UNASSIGNED (٢٩ ديسمبر ٢٠٢٦): الحقل المسجّل على النقلة هو المصدر — كود العربية كان بيطمسه
+    // (o.ops_emp = t.ops_emp)، فأي موظف أوبريشن مسند على النقلة كان يظهر «غير مسندة».
+    const _oeCode = String((o.ops_emp == null ? '' : o.ops_emp) || (t && t.ops_emp) || '').trim();
+    const oe = _oeCode ? emp.get(_oeCode) : null; o.ops_emp = _oeCode; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
     o.driver_name = d ? d.name : '';
     o._o1 = o.owner1_snap || (t ? t.owner1 : ''); o._o2 = o.owner2_snap || (t ? t.owner2 : '');
     // ---- حساب النقلة بالطريقة المعتمدة ----
@@ -254,12 +334,44 @@ function computeAll() {
     const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
     // العملات: حساب العميل، حساب المورد، والعمولة (الفاضي = نفس عملة العميل). العمولة بعملة مختلفة لها حساب منفصل (kinv) ومش بتدخل إجمالي العميل
     const cc = curOf(o.c_cur), sc = curOf(o.s_cur), kc = curOf(o.k_cur || o.c_cur); o.c_cur = cc; o.s_cur = sc; o.k_cur = kc; const kx = hasC && kc !== cc; o._kx = kx; o._fx = cc !== BASE || sc !== BASE || kc !== BASE;
-    o.cargo = o.cargo || (of_ ? of_.cargo || '' : ''); const otl = trl.get(o.trailer_code); o.trailer = otl ? otl.plate : (t ? t.trailer_plate || '' : '');
+    o.cargo = o.cargo || (of_ ? of_.cargo || '' : '');
+    // TRUCK-TWO-PLATES-ALL-DOCS (٢٩ ديسمبر ٢٠٢٦): كل نقلة بتحمل رقمين — لوحة القاطرة (head_plate/plate) ولوحة المقطورة (trailer_plate).
+    //   الأولوية: سجل المقطورة المربوط على النقلة (trailer_code) ← الرقم المكتوب على النقلة نفسها ← مقطورة العربية المربوطة.
+    //   قبل كده الرقم المكتوب على النقلة كان بيتمسح لو مفيش trailer_code، والنقلة كانت تطلع بلا مقطورة.
+    const _trlCode = String(o.trailer_code || (t ? t.trailer || '' : '') || '').trim();
+    const _otl = _trlCode ? trl.get(_trlCode) : null;
+    o.head_plate = String(o.plate || '').trim();
+    const _storedTrl = String(o.trailer_plate == null ? '' : o.trailer_plate).trim();   // الرقم المكتوب على النقلة نفسها (عمود trailer_plate — migration ٢٩ ديسمبر)
+    o.trailer_plate = (_otl ? String(_otl.plate || '').trim() : '') || _storedTrl || (t ? String(t.trailer_plate || '').trim() : '');
+    o.trailer = o.trailer_plate;
     // العمولة: مبلغ مكتوب، أو نسبة من النولون (الوزن × نولون العميل). للمقاول والمكتب فقط، والشركة عمولتها داخل النولون (الخادم بيرفض إدخالها)
     const periodic = isPeriodic(o); o._periodic = periodic; o._rent_all = periodic ? (rentBy.get(o.code) || []) : []; o._bills = o._rent_all.filter(b => b._on); o.rent_billed = null; o.rent_status = ''; o.rent_until = null; o._rent_due = false; o._rent_wait = 0;
     if (periodic) { o.qty_status = ''; o._qty_ok = o._qty_wait = o._qty_need = false; }   // الكمية في الإيجار الدوري تأتي من الفواتير، لا من خانة الوزن
     const nolonC = mul(qty, o.c_rate);
-    o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(nolonC, o.commission_pct) : N(o.commission);
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main — بناء السعر): «سعر العميل = سعر المورد + مصاريف الطريق + العطلات +
+    //   مصاريف التحميل + عمولة ديزل + التأمين + المصاريف الإدارية + الضرائب»، والعمولة سطر جوه سعر العميل
+    //   ومحسوبة على **سعر المورد** (مش على الفرق بين السعرين). الأساس إعداد (settings.commission_base)
+    //   أو تجاوز على النقلة (op_split.commission_base)؛ من غير سعر مورد بنرجع لنولون العميل.
+    const _rvEarly = (() => { try { return require('./tripsplit').resolve(o.code); } catch (e) { return null; } })();
+    const _commBasis = (_rvEarly && _rvEarly.basis) || 'client';
+    const _commBaseAmt = (_commBasis === 'supplier' && hasS) ? mul(qtyS, o.s_rate)
+      : (_commBasis === 'client_minus_insurance' && N(o.ins_price) > 0 ? Math.max(0, nolonC - N(o.ins_price)) : nolonC);
+    o.commission_base_kind = _commBasis; o.commission_base_amt = round2(_commBaseAmt);
+    o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(_commBaseAmt, o.commission_pct) : N(o.commission);
+    // 2026-12-22 (UJ-PRICE-COMM-1): العمولة المكتوبة على النقلة أساسها نولون العميل. ولو النولون ده جاي من عرض
+    // مورد قبله العميل، فجوّه سعره هامش ديزل أصلًا (clientPrice = سعر الوكيل × (1+العمولة)) — يعني أساس العمولة فيه عمولة.
+    // تنبيه ظاهر على النقلة (مش رفض: أساس عمولة الشريك التجاري قرار محمد لسه معلّق)، ومعه المبلغ لو كان الأساس سعر الوكيل.
+    o._comm_base_warn = null; o._comm_base_alt = null; o._comm_base_diff = null;
+    if (hasC && (N(o.commission_pct) !== 0 || N(o.commission) !== 0)) {
+      try {
+        const _cq = D.db.prepare("SELECT 1 FROM supplier_quotes WHERE offer=? AND COALESCE(accepted_via,'')='العميل' AND client_price IS NOT NULL AND COALESCE(status,'')<>'ملغى' LIMIT 1").get(String(o.offer || ''));
+        if (_cq) {
+          o._comm_base_warn = 'العمولة محسوبة على نولون جاي من عرض مورد قبله العميل — سعره فيه هامش ديزل، فأساس العمولة فيه عمولة';
+          o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct)));   // نفس العمولة لو أساسها سعر الوكيل
+          o._comm_base_diff = round2(N(o.commission_amt) - o._comm_base_alt);
+        }
+      } catch (e) { o._comm_base_warn = null; }
+    }
     // العطلات: الأيام المسجلة تدخل الحساب بعد اعتماد مدير التشغيل فقط. عطلة العميل = الأيام المحتسبة × سعر يوم العميل، وللمورد بسعر يومه
     // بعد الاعتماد المبلغ يُقرأ من المتخزّن على النقلة (لا من الإعدادات الحية)، فتغيير الأسعار لا يغيّر عطلات معتمدة
     // بعد اعتماد التشغيل المبلغ بيتقرا من المتخزّن على النقلة. وما يدخلش الحساب غير بعد موافقة العميل
@@ -286,17 +398,66 @@ function computeAll() {
       o.s_det = hasS ? (o._det_on ? round2(sum(dgS.filter(g => g.cur === sc0), g => g.amt)) : 0) : null; o._det_sx = o._det_on ? dgS.filter(g => g.cur !== sc0) : [];   // العطلة بعملة المكان: الذي بعملة غير عملة النقلة بند مستقل بعملتها
       o.c_det = hasC ? (o._det_on ? round2(sum(dgC.filter(g => g.cur === cc0), g => g.amt)) : 0) : null; o._det_cx = o._det_on ? dgC.filter(g => g.cur !== cc0) : []; o._det_gc = dgC; }   // بالساعات: المبلغين من المتثبّت وقت الاعتماد
     else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = hasS ? (o._det_on ? mul(ds.total, o.s_det_rate) : 0) : null; }
-    o.client_price = hasC ? round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt)) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
-    o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
+    // DWELL-SINGLE-SOURCE — قرار محمد ٢٨ ديسمبر ٢٠٢٦ (٧:٤٧م، عبر main): شاشة العطلة (dwell_fee)
+    // هي المعتمد، والقديم c_det المكتوب بإيد بيتشال — **بس** لما فيه سطر عطلة معتمد فعلاً للنقلة دي.
+    // ممنوع يتحسبوا الاتنين. ولو مفيش معتمد على الشاشة، c_det بيفضل زي ما هو وبيتعلم للمراجعة
+    // (dwell_no_approved_screen) — عشان ما نضيّعش مبلغ نقلة لسه مااتعتمدتش.
+    if (String(o.dwell_system || '') === 'dwell_fee' && N(o.c_det) > 0) {
+      const _dwellOk = String(o.dwell_fee_review || '') === 'معتمد' && N(o.dwell_fee_approved_egp) > 0;
+      if (_dwellOk) { o.c_det_legacy = round2(N(o.c_det)); o.c_det = 0; o.dwell_single_source = 'dwell_fee'; }
+      else { o.dwell_no_approved_screen = true; }
+    }
+    o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;
+    // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): «سعر المورد وعمولتنا وكل الإضافات».
+    //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
+    // سعر العرض المقبول مقدّس (قرار محمد عبر main ٢٨ ديسمبر): بنمرّر سعر النقلة المكتوب بإيد كـhand_price،
+    // والدالة بتقرر: عرض مقبول ⇒ سعره، مكتوب بإيد ⇒ هو الأساس + العمولة، مفيش سعر ⇒ المكوّنات.
+    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price, hand_price: hasC ? round2(nolonC) : null, negotiated: (!blank(o.agreed_reason) || (N(o.agreed_price) > 0 && hasC && N(o.agreed_price) < round2(nolonC))) }), {}); } catch (e) { return null; } })();
+    const _cpOk = !!(_cp && _cp.ok);
+    o.client_price_source = _cpOk ? (_cp.source === 'agreed_offer' ? 'agreed_offer' : (_cp.source === 'hand_price' ? 'hand_price' : 'clientprice')) : 'c_rate_fallback';
+    o.client_price_origin = _cpOk ? _cp.source : 'c_rate_fallback';
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ١٢:٥٦ · بند ٦): التحويلة محتاجة **موافقة العميل على السعر الجديد**.
+    //   فرق التحويلة (c_div) مايدخلش سعر العميل غير لما يكون معتمد (c_div_approved = نعم).
+    //   قبل الموافقة بيتحسب ويظهر كاقتراح بس، ومابيتحاسبش على العميل.
+    const _divOk = String(o.c_div_approved || '').trim() === 'نعم';
+    o.c_div_pending = (!_divOk && N(o.c_div) !== 0) ? round2(N(o.c_div)) : 0;
+    const _cDiv = _divOk ? N(o.c_div) : 0;
+    o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + _cDiv + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div) — بموافقة العميل بس
+    if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct;
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة في الدفتر = العمولة اللي جوّه سعر العميل بالظبط — مفيش صفر مضلِّل
+      o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;
+      // وعاء العمولة المعروض لازم يقول الحقيقة: عرض مقبول / سعر مكتوب بإيد / سعر المورد
+      if (_cp.source === 'hand_price') { o.commission_base_kind = 'hand_price'; o.commission_base_amt = round2(nolonC); }
+      else if (_cp.source === 'agreed_offer') { o.commission_base_kind = 'agreed_offer'; o.commission_base_amt = round2(_cp.agreed_price || 0); }
+      // التنبيه (UJ-PRICE-COMM-1) بيتحسب تاني بعد ما العمولة النهائية اتحددت — فرق الأساس لازم يطابق الرقم اللي في الدفتر
+      if (o._comm_base_warn) { o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct))); o._comm_base_diff = round2(N(o.commission_amt) - N(o._comm_base_alt)); } }   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
+    // أجرة السواق (قرار محمد ٢٤ ديسمبر ٢٠٢٦: «أجرة السواق ١٥٪ من النولون» + «المالك بيكتب الأجر بنفسه»).
+    //   الأساس = نولون المالك/المورد (مش سعر العميل): الأجرة بتخرج من فلوس المالك.
+    //   لو المالك كتب رقم على النقلة (operations.driver_wage) هو اللي يمشي والـ١٥٪ ما بتظهرش كأنها محسوبة.
+    //   رقم تكلفة مسجّل: مابيزوّدش سعر العميل ومابيقللش نصيب المالك ومابيدخلش التقسيم.
+    o.driver_pct_eff = require('./pricelayer').driverPct();
+    o.driver_wage_manual = N(o.driver_wage) > 0 ? round2(N(o.driver_wage)) : null;
+    o.driver_wage_source = o.driver_wage_manual != null ? 'manual' : 'pct';
+    o.driver_wage_eff = !hasS ? null : (o.driver_wage_manual != null ? o.driver_wage_manual : round2(mul(o.supplier_price || 0, o.driver_pct_eff)));
+      o.cp_client_source = _cp.client_price_source; o.cp_agreed_client = _cp.agreed_client;   // سطور «قيمة النقل المتفق عليها» في invoices.js بتقراهم
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
-    o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
+    o._vat = hasC && String(o.c_vat == null ? '' : o.c_vat).trim() !== 'لا' && (() => { try { return require('./vatguard').vatApplies(o, require('./db').getSettings()); } catch (e) { return String(o.c_vat == null ? '' : o.c_vat).trim() === 'نعم'; } })();     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
     // 2026-12-14 (قرار محمد عبر main): وعاء الضريبة اختيار على النقلة — value (افتراضي = سلوك النهاردة) أو commission
-    const _vbmRaw = String(o.vat_base_mode || '').trim();
-    const _vbm = (_vbmRaw === 'commission' || _vbmRaw === 'العمولة فقط') ? 'commission' : 'value';   // 2026-12-14 (قرار محمد عبر main): وعاءان بس — value و commission. أي قيمة تانية (ومنها القيمة القديمة الملغاة) بتترجم لـ value.
-    o.vat_base_mode = _vbm;
-    o._vat_base_missing = !!(o._vat && _vbm !== 'value' && !(N(o.commission_amt) > 0));
-    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : N(o.client_price);
+    let _vbmRaw = String(o.vat_base_mode || '').trim();
+    // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300111282): قاعدة الضريبة **سؤال إجباري على كل طلب** — «إجمالي» أو «عمولة».
+    //   مفيش افتراضي تلقائي: طلب من غير اختيار يفضل null مع vat_base_unset=true، وبوابات الطباعة (بوليصة/فاتورة) بترفض.
+    //   الحساب نفسه بيفضل على الإجمالي زي قبل كده عشان الأرقام ماتتحركش قبل القرار.
+    const _vbm = (_vbmRaw === 'commission' || _vbmRaw === 'العمولة فقط' || _vbmRaw === 'عمولة') ? 'commission' : (_vbmRaw ? 'value' : null);   // 2026-12-14 (قرار محمد عبر main): وعاءان بس — value و commission. أي قيمة تانية (ومنها القيمة القديمة الملغاة) بتترجم لـ value.
+    o.vat_base_mode = _vbm; o.vat_base_unset = !_vbm;
+    o._vat_base_missing = !!(o._vat && _vbm === 'commission' && !(N(o.commission_amt) > 0));
+    // قرار محمد ٢١ ديسمبر: أساس الضريبة = الريت + قسط التأمين (القسط جزء من إجمالي العميل قبل الضريبة)
+    // قرار محمد ٢٨ ديسمبر: الإداري **جوّه** الوعاء الضريبي — الوعاء = سعر العميل + التأمين + الإداري
+    const _adminVat = (() => { try { return N(require('./adminfee').feeOf(o)); } catch (e) { return 0; } })();
+    // قرار محمد ٢٨ ديسمبر: الوعاء الضريبي = سعر العميل + الإداري (بدون أي قسط تأمين)
+    // EXPENSES-ON-INVOICE (قرار محمد ٢٨ ديسمبر 285218500): مصاريف الطلب اللي على العميل جوّه الوعاء الضريبي — زي سطورها على الفاتورة
+    const _cexp = (() => { try { const r = require('./db').db.prepare("SELECT COALESCE(SUM(amount),0) s FROM request_expenses WHERE offer_code=? AND lower(trim(bearer))='customer'").get(o.offer || ''); return round2(+((r && r.s) || 0)); } catch (e) { return 0; } })();
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _adminVat + _cexp);
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات
@@ -313,7 +474,10 @@ function computeAll() {
       const nx = rentNext(o, o._rent_all, today); o._rent_next = nx; o._rent_wait = o._rent_all.filter(b => b._wait).length; o.rent_until = o._rent_all.filter(b => !b._void && !b._no).reduce((m, b) => b.to_date && b.to_date > (m || '') ? b.to_date : m, null);
     }
     o._cded = round2(N(o.c_custody) + N(o.c_office) + N(o.c_short)); o._sded = round2(N(o.s_custody) + N(o.s_office) + N(o.s_short));
-    o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;   // قيمة ليست رقمًا (تاريخ/نص) = غير متسجل، لا عجز
+    o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;
+    // OPS-WEIGHT-DIFF-SIGN: موجب = نقص في التفريغ (عجز) · سالب = زيادة وزن عند التفريغ.
+    // وفرق أكبر من نص وزن التحميل (وبحد أدنى ٥ طن) = أرقام مش منطقية (١٥ تحميل / ٤٥ تفريغ) — بتوقف الفواتير لحد المراجعة.
+    o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5, 0.5 * Math.abs(N(o.load_weight) || 0)));   // قيمة ليست رقمًا (تاريخ/نص) = غير متسجل، لا عجز
     // مطابقة كمية التحميل مع التفريغ (قرار محمد ٩ ديسمبر ٢٠٢٦): الحالة دي بتمنع قفل النقلة وإصدار الفاتورة لحد ما التأكيد والموافقة يتحسموا
     // الوزنين متسجلين والفرق خارج السماح ومحدش طلب تأكيد: برضه معلّقة (وإلا القفل والفاتورة بيعدّوا)
     const wTol = N(o.weigh_tol) > 0 ? N(o.weigh_tol) : N(of_ && of_.weigh_tol) > 0 ? N(of_.weigh_tol) : 0.003;
@@ -321,10 +485,33 @@ function computeAll() {
     const weighOut = (o.weigh_basis !== 'وحدات' && wOff(o.load_weight, o.unload_weight)) || (o.weigh_basis !== 'وزن' && wOff(o.load_units, o.unload_units));
     o.weigh_state = o.weigh_state || ''; o._weigh_wait = (!!o.weigh_verify_open || (o.weigh_on != null ? !!o.weigh_on : S.weigh_gate === true)) && !(o.weigh_skip && String(o.weigh_skip) !== '0') && (!!o.weigh_verify_open || ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'].indexOf(o.weigh_state) >= 0 || (o.weigh_state === '' && weighOut));   // البوابة خلف إعداد weigh_gate — مقفولة افتراضياً، لكن طلب التحقق من العميل (weigh_verify_open) بيفتحها للنقلة دي لوحدها (W1 — 2026-12-09)
     o.ins_margin = (!blank(o.ins_price) || !blank(o.ins_cost)) ? round2(N(o.ins_price) - N(o.ins_cost)) : null;   // تأمين البضاعة: بنشتريه من شركة التأمين وبنبيعه للعميل، والفرق ربح الخدمة
-    o.margin = hasC && hasS && cc === sc ? round2(o.client_price - o.supplier_price - N(o.other_costs)) : null;   // عملتان مختلفتان: لا ربحية من غير سعر صرف
+    // MULTI-CURRENCY-PER-DOC (قرار محمد ٢٩ ديسمبر ٢٠٢٦): عملتان مختلفتان بتتحوّل بسعر الصرف المسجَّل
+    // **بتاريخ العملية** (مصدره البنك المركزي، walletrules.js). مفيش سعر ⇒ margin = null مش صفر، والسبب في fx_state.
+    // الرقم بالجنيه دايمًا (report_currency) — والتحويل للتقارير إجباري.
+    o.margin = null; o.margin_egp = null; o.fx_state = null; o.fx_rate_date = null;
+    if (hasC && hasS) {
+      if (cc === sc) {
+        o.margin = round2(o.client_price - o.supplier_price - N(o.other_costs));
+        o.margin_egp = cc === BASE ? o.margin : null;
+        o.fx_state = cc === BASE ? 'جنيه' : 'عملة واحدة';
+      } else {
+        const _fd = String(o.date || o.pickup_date || o.start_date || o.delivery_date || o.created_at || '').slice(0, 10);
+        const _R = require('./walletrules');
+        const _cE = _R.toEGP(o.client_price, cc, _fd, o.is_test === 1 || o.is_test === '1'), _sE = _R.toEGP(o.supplier_price, sc, _fd, o.is_test === 1 || o.is_test === '1');
+        if (_cE != null && _sE != null) {
+          o.margin_egp = round2(_cE - _sE - N(o.other_costs));
+          o.margin = o.margin_egp;               // الربح بالجنيه — التقارير بالجنيه إجباريًا
+          o.fx_rate_date = _fd || null;
+          o.fx_state = 'محوّل للجنيه';
+        } else {
+          o.margin = null; o.margin_egp = null;
+          o.fx_state = 'مفيش سعر صرف';
+        }
+      }
+    }
     o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_price;
     o.tip_amt = N(o.s_tip); o.tip_same_cur = cc === sc;   // 2026-12-17: الإكرامية بتتحصّل من العميل وبتتدفع للسواق — مش تكلفة ومش ربح
-    o.approval = o.approval || 'معتمد'; o._due = o.approval === 'معتمد' && o.status !== 'ملغاة';      // لا مستحقات على عملية معلّقة أو ملغاة
+    o.approval = AS.normalizeOp(o); o._due = AS.dueOfOp(o);   // 1491 (٢٥ ديسمبر): العملية بلا approval = «بانتظار الموافقة» ⇒ _due=false ⇒ صفر مستحقات على العميل/المورد/ضريبة      // ٢٢ ديسمبر ٢٠٢٦ (أمر محمد عبر main): الحقل الفاضي = «معتمد» زي 6b4d42c0 — السجلات الأقدم من نظام الموافقات مستحقاتها بتتحسب. النقلة الجديدة بتاخد «بانتظار الموافقة» من approve.js (stampNew) وقت الإنشاء، وأي صف مكتوب عليه «بانتظار» = صفر مستحقات على العميل · صفر مستحق للمورد · صفر ضريبة (218064477)      // لا مستحقات على عملية معلّقة أو ملغاة
     o._fin = FIN_OP.has(o.status);
     // ---- استحقاق المورد: لا يصبح مستحقاً للصرف إلا بعد التسليم + إثبات التسليم + اعتماد التسوية من الحسابات ----
     o._pod = pods.get(o.code) || 0; { const _sc = String(o.trip_scope || '').trim(); o.scope = _sc || ''; if (_sc === 'دولي' || _sc === 'رفح') { o.scope_warn = !String(o.to_place_id || '').trim() ? 'النطاق «' + _sc + '» مكتوب يدويًا وغير مبني على مكان وجهة — اربط النقلة بمكان الوجهة حتى يُحسب النطاق.' : null; } else o.scope_warn = null; } { const _ds = drvSess.get(o.code); if (_ds) { const _mv = Number(_ds.moving_sec) || 0, _gp = Number(_ds.unknown_gap_minutes) || 0; o.drv_moving_h = +( _mv / 3600).toFixed(2); o.drv_gap_h = +(_gp / 60).toFixed(2); o.drv_eff_h = +((_mv + _gp * 60) / 3600).toFixed(2); o.drv_session_status = _ds.status; o.drv_session_started = _ds.started_at; o.drv_over12 = _mv >= 12 * 3600; } } o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'غير صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'غير صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
@@ -360,20 +547,40 @@ function computeAll() {
       const q = PR.quote(pc, { km, tons });
       const step = +pc.round_to || 500;   // بند 543: التقريب الافتراضي لأقرب ٥٠٠
       const price = Math.round((q.price * cal + sur) / step) * step;
-      let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) { console.error('compute price history: ' + (e && e.message)); }
+      const hist = priceHist.get(_histKey(o.from_place, o.to_place)) || 0;
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (S.insurance_approval && S.insurance_approval.ok && !blank(o.ins_company) ? N(o.ins_price) : 0)   /* I1: لازم شركة تأمين مسجلة على النقلة */) : 0;   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + N(require('./adminfee').feeOf(o)) + _cexp) : 0;   // + مصاريف الطلب اللي على العميل (285218500) — الفاتورة هي المرجع   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
+    try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
+      if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
+        // COMMISSION-SETTINGS (٢٨ ديسمبر ٢٠٢٦): أساس العمولة (إعداد المالك أو تجاوز النقلة) بيدخل حساب النصيب.
+        // سعر المورد بيتدخل كتكلفة بس لما الأساس يكون «سعر المورد» — غير كده مفيش تغيير في أي رقم.
+        const _basis = _rv.basis || 'client';
+        // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): التوزيع بيتحسب في مكان واحد — tripsplit.splitOf —
+        // نفس الدالة اللي /api/trip-split بينده عليها، فمفيش رقمين لنفس النقلة حسب المسار.
+        const _sp = require('./tripsplit').splitOf(o, _rv);
+        if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
+          // ٣١ ديسمبر ٢٠٢٦ (قرار محمد: التأمين pass-through): المحجوز بيوصل للدفتر من هنا — مصدر واحد (tripsplit.splitOf)
+          o.insurance_reserved = round2(_sp.insurance_reserved || 0); o.owner_net = round2(_sp.owner_net != null ? _sp.owner_net : _sp.cost_budget);
+          o.split_admin = round2(_sp.admin); o.split_client_account = round2(_sp.invoice); o.split_base = round2(_sp.base);
+          // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
+          // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
+          o.s_inv_base = round2(_sp.cost_budget);
+          o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0 ? N(o.c_vat_rate) : N(S.vat_rate))) : 0; } } } catch (e) { }
     // FIX(camt-live): o.camt كان داخل تعليق فلم يكن يُحسب
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
-    o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0; o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
+    o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0;
+    // أمر-٢٨٠/أ: مستحق الناقل بيحجز لو فيه شكوى مفتوحة على النقلة — sinv مابيتغيرش
+    try { const _h = require('./claimhold').holdFor(o.code); if (_h) { o.held = true; o.hold_reason = _h; } } catch (e) { } o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
     o.s_payable = o._spay ? o.sinv : 0;                                                          // المستحق للصرف فعلاً (بعد اعتماد التسوية)
     o._others = paid(M.PAY_S, x => x.party !== o.supplier);                                    // دفعات لملاك أو بروكر على نفس النقلة
     const busy = ACTIVE.has(o.status) && (activeByTruck.get(o.truck) || 0) > 1;
     const live = ACTIVE.has(o.status);   // تنبيهات التراخيص وتبعية السائق تخص العمليات الجارية فقط، لا العمليات المنتهية
-    o.flag = o.approval === 'بانتظار الموافقة' ? '⏳ بانتظار موافقة الإدارة' : o.approval === 'مرفوض' ? 'مرفوضة من الإدارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'بانتظار موافقة العميل' ? '⏳ بانتظار موافقة العميل على السيارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'مرفوض' ? '⚠ العميل رفض السيارة' : !of_ || of_.status !== 'تم الاتفاق' ? '⚠ العرض ليس في حالة تم الاتفاق' : !t ? 'كود الشاحنة غير موجود' : live && t.license_status === 'منتهي' ? '⚠ ترخيص الشاحنة منتهي' : busy ? '⚠ الشاحنة في عملية أخرى جارية'
+    o.flag = o.approval === 'بانتظار الموافقة' ? '⏳ بانتظار موافقة الإدارة' : o.approval === 'مرفوض' ? 'مرفوضة من الإدارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'بانتظار موافقة العميل' ? '⏳ بانتظار موافقة العميل على السيارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'مرفوض' ? '⚠ العميل رفض السيارة' : o.weight_implausible ? '⚠ أرقام وزن غير منطقية (فرق أكبر من نص وزن التحميل) — راجع التحميل والتفريغ' : (!of_ && !hasC) || (of_ && of_.status !== 'تم الاتفاق' && !hasC) ? '⚠ العرض ليس في حالة تم الاتفاق' :   // OPS-OFFER-STATUS-CONFLICT: لو النقلة عليها سعر عميل متفق (c_rate) فالعرض اتحوّل فعلًا — حالة العرض بعد كده تسمية مسار مبيعات، مش حقيقة النقلة
+       !t ? 'كود الشاحنة غير موجود' : live && t.license_status === 'منتهي' ? '⚠ ترخيص الشاحنة منتهي' : busy ? '⚠ الشاحنة في عملية أخرى جارية'
       : !d ? 'كود السائق غير موجود' : live && d.license_status === 'منتهية' ? '⚠ رخصة السائق منتهية'
       : o.margin != null && o.margin < 0 ? '⚠ خسارة على النقلة (التكلفة أكبر من سعر العميل)' : hasS && !hasC ? '⚠ تكلفة المالك مسجلة بدون سعر عميل' : o.weight_diff != null && o.weight_diff > 0 && !N(o.c_short) && !N(o.s_short) ? '⚠ عجز وزن بين التحميل والتفريغ' : !o.ops_emp ? '⚠ الشاحنة بلا موظف أوبريشن' : o._fin && blank(o.on_time) ? 'حدد: تمت في الميعاد؟' : o._fin && blank(o.c_rate) ? '⚠ منتهية ولم يُسجَّل نولون العميل' : o._qty_wait ? '⏳ الكمية الفعلية بانتظار الاعتماد' : o._fin && o._qty_need ? '⚠ الكمية الفعلية بعد التحميل لم تُعتمد' : o._rent_wait ? '⏳ فاتورة إيجار بانتظار اعتماد الحسابات' : o._rent_due ? '⏳ فاتورة إيجار مستحقة عن فترة انتهت' : o._fin && o._due && !o._spay && !o._pod ? '⚠ ناقص إثبات التسليم' : 'سليم';
   }
@@ -397,14 +604,14 @@ function computeAll() {
   const rounds = new Map(D.db.prepare('SELECT offer, COUNT(*) c FROM offer_prices GROUP BY offer').all().map(r => [r.offer, r.c]));
   const leadOf = by(R.leads);
   for (const f of R.offers) { f.pay_schedule = PS.schedule(f); f.price_rounds = rounds.get(f.code) || 0; f.currency = curOf(f.currency); f.s_currency = curOf(f.s_currency); f.comm_currency = curOf(f.comm_currency || f.currency); f._fx = f.currency !== BASE || f.s_currency !== BASE || f.comm_currency !== BASE;
-    const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = cl ? emp.get(cl.sales_emp) : ld ? emp.get(ld.sales_emp) : null; const oc = (opsByOffer.get(f.code) || []).length; const ocLive = (opsByOffer.get(f.code) || []).filter(o => o.status !== 'ملغاة').length;   // بدون الملغاة   // عرض لفرصة (عميل محتمل) لم يتحول بعد إلى عميل
+    const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = emp.get(String(f.sales_emp || (cl ? cl.sales_emp : (ld ? ld.sales_emp : '')) || '')) || null; /* ORDER-FLOW-2026-12-29: مسؤول المبيعات المسند على الطلب نفسه قبل موظف العميل */ const oc = (opsByOffer.get(f.code) || []).length; const ocLive = (opsByOffer.get(f.code) || []).filter(o => o.status !== 'ملغاة').length;   // بدون الملغاة   // عرض لفرصة (عميل محتمل) لم يتحول بعد إلى عميل
     // UJ-ORDER-20 (٢٠ ديسمبر ٢٠٢٦): مصدر الطلب — عميل / وكيل / مالك — ظاهر على الطلب وعلى نقلته
     f.requester_role = String(f.requester_role || '') || (f.client ? 'client' : '');
     f.requester_label = f.requester_role === 'agent' ? 'وكيل' : f.requester_role === 'owner' ? 'مالك' : f.requester_role === 'client' ? 'عميل' : '';
     f.client_name = cl ? cl.name : ld ? ld.name : (f.client ? 'كود غير موجود' : ''); f.client_type = cl ? cl.type : ld ? 'عميل محتمل' : ''; f.client_appr = cl ? (cl.approval || 'معتمد') : ''; f.sales_name = se ? se.name : '';
     f.total = blank(f.trucks_needed) || blank(f.price) ? null : round2(N(f.trucks_needed) * N(f.price)); f.ops_count = oc;
     f.det_terms = detTerms(f); f.det_terms_s = detTerms(f, 's'); f.calc_terms = calcTerms(f);
-    f.approval = f.approval || 'معتمد';
+    f.approval = AP.of(f);
     // فاتورة أمر الشغل: أول ما العرض يتحول لأمر شغل (تم الاتفاق ومعتمد) بتنزل في كشف العميل بإجمالي (الشاحنات × سعر الشاحنة). كل نقلة بتتفتح بتاخد مكان شاحنة بفاتورتها الفعلية،
     //   فالمتبقي هنا = الشاحنات التي لم تُنفَّذ بعد (لا شيء يُحسب مرتين). النقلة الملغاة تخرج من الفاتورة. الإيجار بفاتورة كل شهر له فواتيره، فلا يدخل هنا. السعر قبل الضريبة
     { const need = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1; const _fops = (opsByOffer.get(f.code) || []); const taken = _fops.filter(o => o._due).length;   // 2026-12-14 (أمر المالك): النقلة الملغاة لا تأكل مكانًا — العربية تلغي وتفتح مكانها
@@ -423,12 +630,16 @@ function computeAll() {
   const woByClient = new Map(); for (const f of R.offers) if (f.wo_inv) pushTo(woByClient, f.client, f);   // فواتير أوامر العمل (الشاحنات التي لم تُنفَّذ بعد)
   for (const p of R.parties) {
     const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
-    p.sales_name = se ? se.name : ''; p.approval = p.approval || 'معتمد';   // السجلات القديمة قبل نظام الموافقات معتمدة
+    p.sales_name = se ? se.name : ''; p.approval = AP.of(p);   // APPROVAL-DEFAULT-1227: القديم اتثبت في البيانات بالترحيل، والجديد بانتظار الموافقة
     if (isCl && !p.tax_class) p.tax_class = p.type === 'عميل باطن' ? 'مقاول' : 'شركة';
     // المستحق = القيم النهائية لنقلات الطرف + أي مستحقات يدوية غير مرتبطة بنقلة. المدفوع = الدفعات.
     const mineT = ((isCl ? dueByClient : dueBySupplier).get(p.code) || []).slice().sort((a, b) => (a.start_date || '').localeCompare(b.start_date || '') || a.id - b.id);
     const trips = isCl ? mineT : mineT.filter(o => o._spay); p._trips = trips; const amt = (o) => isCl ? o.cinv : o.sinv;
-    p._pending = isCl ? [] : mineT.filter(o => !o._spay && !blank(o.s_rate));   // نقلات المورد التي لم تُعتمد بعد للصرف
+    // قرار main ٢٢ ديسمبر ٢٠٢٦: كشف المزود بيتفلتر بالحالة المحاسبية مش بالموافقة الإدارية.
+    // النقلة اللي لسه بانتظار الموافقة (_due=false) كانت بتختفي من الكشف تماما (مش _trips ومش _pending)،
+    // فكشف المزود كان بيطلع فاضي. بقت تظهر «تحت التسوية» بقيمتها الحقيقية (supplier_price) ومش داخلة الرصيد.
+    const pendT = isCl ? [] : (R.operations || []).filter((o) => String(o.supplier || '') === p.code && !o._due && String(o.status || '') !== 'ملغاة' && !blank(o.s_rate));
+    p._pending = isCl ? [] : mineT.filter(o => !o._spay && !blank(o.s_rate)).concat(pendT);   // نقلات المورد التي لم تُعتمد بعد للصرف
     // الإيجار الدوري: كل فاتورة لها تاريخ استحقاقها، والإضافات والخصومات على النقلة نفسها بتاريخ بدء التشغيل
     const bAmt = (b) => N(isCl ? b.c_inv : b.s_total); const units = (o) => !o._periodic ? [[isCl ? o.start_date : (o.settled_at || o.start_date), amt(o)]] : [...o._bills.map(b => [b.date, bAmt(b)]), [o.start_date, round2(amt(o) - sum(o._bills, bAmt))]];
     // كل عملة رصيدها وحدها: المستحق = نقلات الطرف بهذه العملة (+ العمولة التي بعملة مختلفة عن النقلة) + المستحقات اليدوية. المدفوع = دفعات نفس العملة. لا تحويل بين العملات
@@ -437,7 +648,11 @@ function computeAll() {
     const dfx = (o) => isCl ? (o._det_cx || []) : (o._det_sx || []);   // عطلة بعملة مكانها (غير عملة النقلة): بند مستقل في كشف عملتها، من غير تحويل
     const figures = (cur) => { const lgc = lg.filter(x => x.cur === cur), tr = trips.filter(o => tcur(o) === cur), kt = isCl ? trips.filter(o => o._kx && o.k_cur === cur) : [];
       const tipTr = isCl ? tr.filter(o => N(o.s_tip) > 0 && o.c_cur === o.s_cur) : [];   // 2026-12-17: الإكرامية مستحق على العميل بره فاتورة النقلة
-      const invoiced = round2(sum(lgc, x => x.invoice) + sum(tr, amt) + sum(tipTr, o => N(o.s_tip)) + sum(kt, o => o.kinv) + sum(wos.filter(f => f.currency === cur), f => f.wo_inv) + sum(trips.filter(o => o._due).flatMap(dfx).filter(g => g.cur === cur), g => g.amt)), paid = round2(sum(lgc, x => x.payment));
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main — بند فلوس ١٩): «رسوم مستندات» سطر بيتولّد في الكشف نفسه
+      // ومالوش `cinv`، فكان بيتعرض للعميل ويتحسب صفر في المستحق. التصليح **ضيق ومقصود**: رسم المستندات
+      // لسه بيظهر كسطر مستقل في الكشف، وبيتحسب هنا مرة واحدة في مستحق نفس النقلة/العملة.
+      const docsFee = (o) => N(o.c_docs_fee) > 0 ? N(o.c_docs_fee) : 0;
+      const invoiced = round2(sum(lgc, x => x.invoice) + sum(tr, amt) + sum(trips.filter(o => tcur(o) === cur), docsFee) + sum(tipTr, o => N(o.s_tip)) + sum(kt, o => o.kinv) + sum(wos.filter(f => f.currency === cur), f => f.wo_inv) + sum(trips.filter(o => o._due).flatMap(dfx).filter(g => g.cur === cur), g => g.amt)), paid = round2(sum(lgc, x => x.payment));
       const fxPr = trips.filter(o => o._due).flatMap(o => dfx(o).filter(g => g.cur === cur).map(g => [o, g]));   // عطلة بعملة المكان: تدخل كل تجميعات عملتها (متأخرات وتوزيع دفعات)، لا جمع عملتين في رقم واحد
       const overdue = round2(Math.max(0, sum(lgc.filter(x => x.due && x.due < today), x => x.invoice) + sum([...tr.flatMap(units), ...tipTr.map(o => [o.start_date, N(o.s_tip)]), ...kt.map(o => [o.start_date, o.kinv]), ...fxPr.map(([o, g]) => [(isCl ? o.start_date : (o.settled_at || o.start_date)), g.amt])].filter(([d]) => addDays(d || today, cdays) < today), x => x[1]) - paid));
       // الدفعات غير المربوطة بنقلة (على الحساب) تُوزَّع للعرض فقط: تسدد المستحقات اليدوية أولاً ثم النقلات من الأقدم للأحدث. الرصيد نفسه لا يتأثر.
@@ -466,8 +681,15 @@ function computeAll() {
   for (const o of R.operations) { const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
     o.crem = round2(o.cinv - o.camt); o.cst = !hasC ? 'لم يُسعَّر' : !o._due ? 'غير مستحق' : o.camt >= o.cinv ? 'محصّل بالكامل' : o.camt > 0 ? 'محصّل جزئياً' : 'لم يُحصّل';
     o.srem = round2(o.s_payable - o.samt); o.sst = !hasS ? 'لم يُسعَّر' : !o._due ? 'غير مستحق' : !o._spay ? (o.samt > 0 ? 'دفعة مقدمة (تحت التسوية)' : 'تحت التسوية') : o.samt >= o.sinv ? 'مسدد بالكامل' : o.samt > 0 ? 'مسدد جزئياً' : 'لم يُسدد';
+    // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة. المستحق والرصيد ما بيقلّوش — القابل للصرف هو اللي بيقل.
+    o.s_hold = o.held ? round2(Math.max(0, o.srem)) : 0;
+    o.s_avail = round2(Math.max(0, o.srem - o.s_hold));
     o.krem = o._kx ? round2(o.kinv - o.kamt) : null;
-    o.cash = o.c_cur === o.s_cur ? round2(o.camt - o.samt - o._others - N(o.other_costs)) : null; }
+    // نفس قاعدة العملتين: الكاش بيتحوّل بسعر تاريخ العملية، ومفيش سعر ⇒ null مش صفر
+    if (o.c_cur === o.s_cur) o.cash = round2(o.camt - o.samt - o._others - N(o.other_costs));
+    else { const _fd = String(o.date || o.pickup_date || o.start_date || o.delivery_date || o.created_at || '').slice(0, 10); const _R = require('./walletrules');
+      const _cE = _R.toEGP(o.camt, o.c_cur, _fd, o.is_test === 1 || o.is_test === '1'), _sE = _R.toEGP(o.samt, o.s_cur, _fd, o.is_test === 1 || o.is_test === '1');
+      o.cash = (_cE != null && _sE != null) ? round2(_cE - _sE - o._others - N(o.other_costs)) : null; } }
   // ---- CRM: سجل التواصل والعملاء المحتملون ----
   const leadMap = by(R.leads); const intBy = new Map();
   for (const r of R.interactions) { const k = r.party || r.lead; if (k) (intBy.get(k) || intBy.set(k, []).get(k)).push(r); }
@@ -478,7 +700,7 @@ function computeAll() {
     const ref = x.last_contact || since; x.days_idle = ref ? Math.max(0, dayDiff(today, ref)) : null;
     x.next_followup = last && last.next_date ? last.next_date : null; x.next_action = last ? (last.next_action || '') : '';
     x.followup_status = !active ? '' : x.next_followup ? (x.next_followup < today ? 'متأخرة' : x.next_followup === today ? 'اليوم' : x.next_followup <= addDays(today, 7) ? 'هذا الأسبوع' : 'قادمة')
-      : l.length === 0 ? 'لم يتم التواصل' : x.days_idle > N(S.idle_days) ? 'خامل' : 'بدون موعد';
+      : l.length === 0 ? 'لم يتم التواصل' : x.days_idle >= N(S.idle_days) ? 'خامل' : 'بدون موعد';   // ٢٨ ديسمبر ٢٠٢٦ (محمد 285264637): «الساكن = ٣٠ يوم من غير طلب» — يوم ٣٠ بيدخل، ٢٩ لأ
   };
   for (const p of R.parties) if (String(p.type || _noteNoType(p)).startsWith('عميل')) crmFill(p, p.code, p.status !== 'غير نشط', null);
   // أقرب تذكير مفتوح من النشاطات (activity.js) لكل فرصة ومهمة: يظهر في القائمة دون فتح السجل
@@ -589,20 +811,36 @@ function computeAll() {
   // أرصدتهم بتظهر سطر منفصل في اللوحة (قرار محمد عبر Main 14:06) ومش بتدخل في إجماليات المستحقات.
   R.archived_parties = R.parties.filter(p => p.is_archived);
   R.parties = R.parties.filter(p => !p.is_archived);
-  cache = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
-  try { require('./rating').fill(cache, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
-  cacheV = v; cacheDay = day; return cache;
+  const out = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
+  try { require('./rating').fill(out, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
+  // الموديل المنطّق مش بيتحط في كاش الموديل الكامل — عشان نداء عادي بعده ما ياخدش موديل ناقص
+  if (!sc) { cache = out; cacheV = v; cacheDay = day; }
+  else { out.scoped = true; out.scope = { entity: sc.entity || 'operations', limit: sc.limit || 50, offset: sc.offset || 0, where: sc.where || {} }; }
+  return out;
 }
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
-function statement(code, curArg) {
+// UJ-PAY-07-3 (2026-12-22): فلتر الفترة لكشف الحساب — بيرجع الحركات داخل الفترة والرصيد الافتتاحي من قبلها
+function periodRows(rows, period) {
+  const from = String((period && period.from) || '').slice(0, 10);
+  const to = String((period && period.to) || '').slice(0, 10);
+  const day = (r) => String((r && r.date) || '').slice(0, 10);
+  const before = from ? rows.filter((r) => day(r) && day(r) < from) : [];
+  const inRange = rows.filter((r) => (!from || (day(r) && day(r) >= from)) && (!to || (day(r) && day(r) <= to)));
+  return { from: from || null, to: to || null, before, inRange };
+}
+function statement(code, curArg, period) {
   const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
-  const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
+  // سطر «تحت التسوية» لازم يحمل القيمة الحقيقية: cinv/sinv بيتصفّروا لحد الاعتماد الإداري (سطر 408)
+  const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = pending ? (isCl ? (N(o.cinv) || N(o.client_price)) : (N(o.sinv) || N(o.supplier_price))) : (isCl ? o.cinv : o.sinv);
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
       qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? N(o._kx ? 0 : o.commission_amt) : 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: pending ? null : val, hold: pending ? val : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: null,
-      due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)), notes: o.notes || '', _id: o.id }; };
+      due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)),
+      notes: (isCl || !o.held) ? (o.notes || '') : ((o.notes ? String(o.notes) + ' • ' : '') + 'مستحق موقوف — شكوى ' + String(o.hold_reason || '')), _id: o.id,
+      // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة — السطر بيفضل في الكشف بنفس القيمة، والقابل للصرف بيقل
+      claim_hold: (!isCl && o.held) ? String(o.hold_reason || '') : null, hold_note: (!isCl && o.held) ? ('مستحق موقوف — شكوى ' + String(o.hold_reason || '')) : null, payable: (!isCl && o.held) ? 0 : null }; };
   // الإيجار الدوري: سطر لكل فاتورة إيجار (المعتمدة تدخل الرصيد، واللي بانتظار الاعتماد تظهر للمورد تحت التسوية)، وسطر للإضافات والخصومات على النقلة لو فيه
   const rentLines = (o) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return []; const cr = N(p.credit_days); const base = { kind: 'trip', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '', overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, custody: 0, office: 0, short: 0, payment: null, settle_status: isCl ? '' : o.settle_status };
     const ls = []; let done = 0;
@@ -623,7 +861,11 @@ function statement(code, curArg) {
   const dfx2 = (o) => isCl ? (o._det_cx || []) : (o._det_sx || []);
   const detFxLine = (o, g, pending) => ({ kind: 'trip', code: o.code, date: o.start_date, type: 'عطلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: '', contractor_permit: '', qty: null, rate: 0, overnight: 0, detention: g.amt, det_days: null, road: 0, extra: 0, total: g.amt, vat: 0, custody: 0, office: 0, short: 0, invoice: pending ? null : g.amt, hold: pending ? g.amt : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: pending ? null : (N(g.paid) || null), due: addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)), notes: 'عطلة بعملة مكان العطلة', _id: o.id + 0.25 });
   const detFxLines = [...(p._trips || []).filter(o => o._due).flatMap(o => dfx2(o).filter(g => g.cur === cur).map(g => detFxLine(o, g, false))), ...(p._pending || []).flatMap(o => dfx2(o).filter(g => g.cur === cur).map(g => detFxLine(o, g, true)))];
-  const trips = [...(p._trips || []).filter(o => tcur(o) === cur).flatMap(o => o._periodic ? rentLines(o) : [line(o, false)]), ...(isCl ? (p._trips || []).filter(o => tcur(o) === cur && N(o.s_tip) > 0 && o.c_cur === o.s_cur).map(tipLine) : []), ...(isCl ? (p._trips || []).filter(o => o._kx && o.k_cur === cur && o.kinv).map(commLine) : []), ...detFxLines, ...(p._pending || []).filter(o => tcur(o) === cur).map(o => line(o, true))].filter(Boolean);   // نقلات المورد غير المعتمدة للصرف تظهر "تحت التسوية" ولا تدخل الرصيد
+  // 2026-12-19 (قرار محمد، بند ٣): رسوم المستندات بند مستقل في فاتورة العميل — بتتحول عليه تلقائيًا لما الشحن كوريير/بريد
+  const docsLine = (o) => { const fee = N(o.c_docs_fee); if (!(fee > 0)) return null;
+    // بند فلوس ١٩: السطر لازم يحمل عملة نقلته، وإلا بيتشال من تجميع عملته (كان بيظهر وميتحسبش).
+    return { kind: 'trip', c_cur: o.c_cur, code: o.code + '-DOCS', date: o.start_date, type: 'رسوم مستندات', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: '', contractor_permit: '', qty: null, rate: 0, overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, total: fee, vat: 0, custody: 0, office: 0, short: 0, invoice: fee, hold: null, pending: false, settle_status: '', payment: null, due: addDays(o.start_date || c.today, N(p.credit_days)), notes: 'رسوم شحن المستندات الأصلية — ' + (o.odocs_method || 'شحن مستندات') + (o.odocs_ref ? ' (إرسالية ' + o.odocs_ref + ')' : ''), _id: o.id + 0.125 }; };
+  const trips = [...(p._trips || []).filter(o => tcur(o) === cur).flatMap(o => o._periodic ? rentLines(o) : [line(o, false)]), ...(isCl ? (p._trips || []).filter(o => tcur(o) === cur && N(o.c_docs_fee) > 0).map(docsLine).filter(Boolean) : []), ...(isCl ? (p._trips || []).filter(o => tcur(o) === cur && N(o.s_tip) > 0 && o.c_cur === o.s_cur).map(tipLine) : []), ...(isCl ? (p._trips || []).filter(o => o._kx && o.k_cur === cur && o.kinv).map(commLine) : []), ...detFxLines, ...(p._pending || []).filter(o => tcur(o) === cur).map(o => line(o, true))].filter(Boolean);   // نقلات المورد غير المعتمدة للصرف تظهر "تحت التسوية" ولا تدخل الرصيد
   const moves = (c.ledByParty.get(code) || []).filter(r => !r.merged && r.cur === cur).map(r => ({ kind: r.payment ? 'pay' : 'charge', code: r.code, date: r.date, type: r.type, doc_no: r.doc_no, operation: r.operation, offer: r.offer || null, method: r.method, ref_no: r.ref_no, invoice: r.invoice, payment: r.payment, due: r.due, notes: r.notes, _id: r.id }));
   const wol = (p._wo || []).filter(f => f.currency === cur).map(f => ({ kind: 'charge', code: f.code, date: f.date, type: 'فاتورة أمر شغل', doc_no: f.code, offer: f.code, operation: null, from_place: f.from_place || '', to_place: f.to_place || '', invoice: f.wo_inv, payment: null, due: null,
     notes: `${f.wo_left} شاحنة × ${N(f.price).toLocaleString('en-US')} لم تُنفَّذ بعد (كل سيارة تُحمَّل تتحول إلى فاتورة النقلة الفعلية)`, _id: f.id / 1e7 }));
@@ -633,15 +875,48 @@ function statement(code, curArg) {
     if (insOK) base.invoice = round2(N(base.invoice) - ip);
     insLines.push(Object.assign({}, base, { code: o.code + '-INS', type: 'تأمين بضاعة', ins: true, qty: null, rate: 0, overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, total: ip, vat: 0, custody: 0, office: 0, short: 0, invoice: insOK ? ip : null, hold: insOK ? null : ip, pending: !insOK, notes: `شركة التأمين: ${o.ins_company || 'غير محددة'}` + (insOK ? '' : ' • بانتظار اعتماد المحاسب القانوني (غير داخل في الرصيد)'), _id: base._id + 1e-9 }));
   }
-  const rows = [...trips, ...insLines, ...wol, ...moves].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
-  let bal = 0; const lines = rows.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
+  // EASYCASH-FEE-NOT-A-LINE (قرار محمد ٢٥ ديسمبر ٢٠٢٦): رسم المزود سطر في كشف العميل بأثر صفر.
+  // المصدر الوحيد: bol_payments.fee على الدفعات المؤكدة. مفيش قيد في الدفتر — الرسم pass-through
+  // (المزود بيحوّل المستحق بس وبيخصم رسمه)، فالسطر invoice/payment = null ومش بيحرّك الرصيد.
+  let feeRows = [];
+  if (isCl) {
+    try {
+      feeRows = D.db.prepare("SELECT p.id AS pid, p.bol_id, p.amount, p.fee, p.cur, p.paid_at, p.ref, p.operation, b.bol_no, o.code AS op_code FROM bol_payments p JOIN bols b ON b.id=p.bol_id LEFT JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer WHERE COALESCE(p.fee,0) > 0 AND COALESCE(p.status,'')='مدفوعة' AND f.client=? AND p.cur=?" + D.noTest('bol_payments', 'p')).all(code, cur);
+    } catch (e) { feeRows = []; }
+  }
+  const feeLines = isCl ? require('./easykashfee').statementLines(feeRows, cur) : [];
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٤م — UJ-DEP-30): «غرامة غير محصّلة» بند مستحق في كشف العميل بنوعه الخاص.
+  // بيدخل الرصيد (invoice) ومفيش له أي قيد في الدفتر — الدفتر بيتحرك لما التحصيل يدخل بإيصال.
+  let penaltyLines = [];
+  if (isCl) {
+    try {
+      require('./refundrule').ensurePenaltyCols();   // لازم الأعمدة (collected_amount) موجودة قبل القراءة
+      penaltyLines = D.db.prepare("SELECT party_code, operation, amount, COALESCE(collected_amount,0) AS collected, currency, reason, at FROM client_penalties WHERE UPPER(party_code)=UPPER(?) AND status IN ('غير محصّلة','محصّلة جزئيًا')").all(String(code))
+        // ٢٨ ديسمبر ٢٠٢٦: الجنيه مكتوب في الجداول «جنيه» وفي الكشف «EGP» — بنوحّد قبل المقارنة
+        .filter((x) => { const n = (v) => { const s = String(v || '').trim(); return (s === 'جنيه' || s.toUpperCase() === 'EGP') ? 'EGP' : s.toUpperCase(); }; return n(x.currency) === n(cur); })
+        .map((x) => ({ kind: 'charge', code: 'PEN-' + String(x.operation || ''), date: x.at || c.today, type: 'غرامة غير محصّلة', operation: x.operation || null,
+          invoice: round2(N(x.amount) - N(x.collected)), payment: null, notes: String(x.reason || '') + (N(x.collected) > 0 ? ' • محصّل ' + round2(N(x.collected)) : ''), penalty: true }));
+    } catch (e) { penaltyLines = []; }
+  }
+  const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines, ...penaltyLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
+  const _pr = periodRows(rows, period);
+  let bal = round2(_pr.before.reduce((a, r) => a + N(r.invoice) - N(r.payment), 0)); const opening = bal;
+  // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة ظاهر في الكشف — «اللي علينا» ما بينقصش، والقابل للصرف بيقل
+  const _heldTrips = isCl ? [] : (p._trips || []).filter(o => o.held && tcur(o) === cur);
+  const heldTotal = round2(_heldTrips.reduce((a, o) => a + Math.max(0, N(o.sinv) - N(o.samt)), 0));
+  const lines = _pr.inRange.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
+  // سطر البديل المجاني في آخر الكشف (أثر صفر — ملاحظة للعميل)
+  if (isCl) lines.push(require('./easykashfee').freeAltLine(bal));
   return { party: { code: p.code, name: p.name, type: p.type, phone: p.phone, sales_name: p.sales_name, tax_class: p.tax_class || '', credit_limit: p.credit_limit, credit_days: p.credit_days, invoiced: fig.invoiced, paid: fig.paid, balance: fig.balance, overdue: fig.overdue, pending: fig.pending, credit_status: p.credit_status, open_wo_value: p.open_wo_value || 0, credit_suggest: p.credit_suggest || null, commit_pct: p.commit_pct, commit_label: p.commit_label, ops_finished: p.ops_finished },
     currency: cur, base_currency: BASE, currencies: [...p._cur.values()].filter(x => x.cur === BASE || x.cur === cur || x.invoiced || x.paid || x.pending).map(x => ({ cur: x.cur, balance: x.balance, invoiced: x.invoiced, paid: x.paid })),
     insurance: isCl ? { total: insTotal, approved: insOK, status: insOK ? 'معتمد' : 'بانتظار اعتماد المحاسب القانوني' } : null,
-    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف', lines };
+    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف',
+    held_total: heldTotal, payable_now: round2(fig.balance - heldTotal),
+    provider_fees: isCl ? { total: round2(feeLines.reduce((a, l) => a + N(l.total), 0)), source: 'bol_payments.fee', free_alternative: require('./easykashfee').FREE_ALT, journal_entry: false } : null,
+    period: (_pr.from || _pr.to) ? { from: _pr.from, to: _pr.to } : null, opening, closing: bal, lines };
 }
 
-const TEST_FLAG = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
+const TEST_FLAG = (r) => !!(r && require('./db').isTestVal(r.is_test));
 function dropTest(R) { const o = {}; for (const k of Object.keys(R)) o[k] = Array.isArray(R[k]) ? R[k].filter(r => !TEST_FLAG(r)) : R[k]; return o; }
 function dashboard(Rv, opts) {
   // Rv: نسخة فيها ما يراه المستخدم فقط (فصل الأقسام)
@@ -678,8 +953,11 @@ function dashboard(Rv, opts) {
   return {
     period: per,
     totals: { test_excluded: testExcluded, trucks: RT.trucks.length, drivers: RT.drivers.length, parties: RT.parties.length, clients: cnt(RT.parties, p => String(p.type || _noteNoType(p)).startsWith('عميل')), suppliers: cnt(RT.parties, p => !String(p.type || _noteNoType(p)).startsWith('عميل')), offers: RT.offers.length, operations: RT.operations.length, trucks_incomplete: cnt(RT.trucks, t => t.missing > 0), drivers_incomplete: cnt(RT.drivers, d => d.missing > 0), alerts_offers: cnt(RT.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(RT.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(RT.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(RT.incidents, x => x._open) },
-    offers_by_status: byKey(RT.offers, 'status', M.FIXED.offer_status), ops_by_status: byKey(RT.operations, 'status', M.FIXED.op_status),
-    trucks_by_status: byKey(RT.trucks, 'status', M.FIXED.truck_status), trucks_by_type: byKey(RT.trucks, 'type', c.S.lists.truck_types).filter(x => x.n), trucks_by_license: byKey(RT.trucks, 'license_status', ['ساري', 'ينتهي قريباً', 'منتهي', 'غير مسجل']),
+    // 2026-12-30: مجموع حالات العروض لازم يساوي عدد العروض — أي حالة برّه القايمة بتقع في «غير محدد»
+    offers_by_status: require('./owner-room-kpis').statusBuckets(RT.offers, M.FIXED.offer_status).buckets, ops_by_status: byKey(RT.operations, 'status', M.FIXED.op_status),
+    // 2026-12-30: كل عربية في دلو واحد بالظبط + دلو «غير محدد» لو الحالة برّه القايمة — المجموع = عدد العربيات
+    trucks_by_status: require('./owner-room-kpis').truckBuckets(RT.trucks, M.FIXED.truck_status).buckets,
+    trucks_by_type: byKey(RT.trucks, 'type', c.S.lists.truck_types).filter(x => x.n), trucks_by_license: byKey(RT.trucks, 'license_status', ['ساري', 'ينتهي قريباً', 'منتهي', 'غير مسجل']),
     parties_by_type: byKey(RT.parties, 'type', M.FIXED.party_types),
     finance: Object.assign((() => { let rec = 0, def = 0; for (const o of R.operations) { if (!act(o) || o.c_cur !== BASE || o.client_price == null) continue; const net = round2(N(o.client_price) - round2(N(o.c_office) + N(o.c_short))); if (o._fin && o._pod > 0) rec = round2(rec + net); else def = round2(def + net); } for (const f of R.offers) if (f.wo_inv && f.currency === BASE) def = round2(def + N(f.wo_inv)); return { revenue_recognized: rec, revenue_deferred: def }; })(), { sales: round2(sum(R.operations.filter(act), o => revIn(o, BASE))), cost: round2(sum(R.operations.filter(act), o => costIn(o, BASE))), expected_profit: round2(sum(R.operations.filter(act), o => profitIn(o, BASE))), cash_profit: cashProfitAll, invoiced_clients: round2(sum(R.operations.filter(act), o => cinvIn(o, BASE))), invoiced_suppliers: round2(sum(R.operations.filter(act), o => sinvIn(o, BASE))),
       fx: (() => { const cs = new Set(); for (const o of R.operations) if (act(o) && o._fx) for (const k of [o.c_cur, o.s_cur, o._kx ? o.k_cur : null]) if (k && k !== BASE) cs.add(k); for (const p of R.parties) for (const f of p._fx || []) cs.add(f.cur);
@@ -687,6 +965,8 @@ function dashboard(Rv, opts) {
       archived_clients: Rv ? null : (() => { const a = (R.archived_parties || []).filter(p => String(p.type || _noteNoType(p)).startsWith('عميل') && (showTest || !TEST_FLAG(p))); const r2 = round2(sum(a, p => Math.max(0, N(p.balance)))), cr2 = round2(sum(a, p => Math.max(0, -N(p.balance)))); return { count: a.length, receivable: r2, credits: cr2, net: round2(r2 - cr2), overdue: round2(sum(a, p => N(p.overdue))) }; })(),
       receivable: round2(sum(cl, p => pos(p.balance))), payable: round2(sum(sup, p => pos(p.balance))), client_credits: round2(sum(cl, p => neg(p.balance))), supplier_advances: round2(sum(sup, p => neg(p.balance))),
       overdue_clients: round2(sum(cl, p => p.overdue)), overdue_suppliers: round2(sum(sup, p => p.overdue)),
+      // ٢٨ ديسمبر ٢٠٢٦ (CREDIT-STATUS-EVERYWHERE): مؤشر تجاوز حد الائتمان في نفس الكائن اللي اللوحة بتقراه
+      over_credit: cnt(cl, p => p.credit_status === 'تجاوز الحد'),
       pending_settlement: round2(sum(R.operations.filter(o => act(o) && !o._spay), o => sinvIn(o, BASE))), ready_to_settle: cnt(R.operations, o => o.settle_status === ST.ready), missing_pod: cnt(R.operations, o => o.settle_status === ST.pod), loss_ops: cnt(R.operations, o => act(o) && o.margin != null && o.margin < 0), loss_total: round2(sum(R.operations, o => act(o) && o.margin != null && o.margin < 0 ? -o.margin : 0)), unpriced_ops: cnt(R.operations, o => act(o) && o.supplier_price != null && o.client_price == null), over_credit: cnt(cl, p => p.credit_status === 'تجاوز الحد'), warn_credit: cnt(cl, p => p.credit_status === 'تحذير'), weak_commit: cnt(R.parties, p => p.commit_label === 'ضعيف'), on_time: cnt(R.operations, o => o._fin && o.on_time === 'نعم'), late: cnt(R.operations, o => o._fin && o.on_time === 'لا') }),
     generated_at: new Date().toISOString(),
     payment_methods: Object.entries(methods).map(([label, n]) => ({ label, n })), employees: empRows,
@@ -764,7 +1044,7 @@ function alerts(u, Rv) {
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
     let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { _plans = []; }
     if (_plans.length) { const DP = require('./deptplan');
-      for (const r of DP.pending(_plans)) { const v = DP.variance(r.target, r.actual);
+      for (const r of DP.pending(_plans, D.db)) {   // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب const v = DP.variance(r.target, r.actual);
         add('dept:' + (r.month || '') + ':' + (r.department || '') + ':' + (r.metric || ''), 'خطط الأقسام', 'warn', `فرق مش مفسّر: ${r.department || ''} — ${r.metric || ''}`, `الخطة ${N(r.target)} والفعلي ${N(r.actual)} (فرق ${v.diff}) — القسم المسؤول يفسّر الفرق`, '#/dashboard'); } }
   }
   // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.
@@ -826,7 +1106,7 @@ function alerts(u, Rv) {
   // 2026-12-18 (بند ٣٧٦): فاتورة لكل نقلة في ٤٨ ساعة من التسليم — تنبيه للمالية على النقلات المسلّمة
   // اللي عدّى عليها يومين من غير فاتورة صادرة (invoices.op_code، ومش ملغاة ومش تيست).
   if (M.FINANCE.includes(u.role)) {
-    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(is_test,0)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
+    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND CAST(COALESCE(is_test,0) AS REAL)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
     for (const o of R.operations) {
       if (!['تم التسليم', 'مقفلة مالياً'].includes(o.status)) continue;
       if (!o.delivery_date) continue;
@@ -863,27 +1143,59 @@ function detView(o, side, money, all) { if (!o.det_terms && !o.det_status) retur
     if (cw && side === 'client') { v.proposed = o.det_amount_c; v.currency = o.det_hours_c_cur || curOf(o.c_cur); if (o.det_amount_c == null && o._det_gc && o._det_gc.length) v.proposed_lines = o._det_gc; v.needs_client = !!o._det_client_wait; } } return v; }
 
 // PH-10-F06: تقرير أعمار المديونيات (0-30 / 31-60 / 61-90 / +90) لكل عميل — من كشف الحساب نفسه بمقاصة FIFO للدفعات على أقدم فاتورة
+// UJ-AGING-INSTALL (2026-12-22): دمج الأقساط المتأخرة في سلال تقرير التقادم.
+// القسط المتأخر بيدخل نفس السلال (0-30 / 31-60 / 61-90 / +90) على تاريخ استحقاقه،
+// وبيتفصل في عمود installments لوحده عشان يبان إن المتأخر جزء منه أقساط مش فواتير نقل.
+function mergeInstallmentAging(rows, overdue, opts) {
+  const o = opts || {}; const today = String(o.today || todayISO()).slice(0, 10); const base = o.base || BASE;
+  const par = o.par || new Map(); const filter = o.filter || null;
+  const ageOf = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
+  for (const x of (overdue || [])) {
+    const left = N(x.left); if (!(left > 0)) continue;
+    if (filter && Array.isArray(filter.parties) && !filter.parties.some((q) => q.code === x.party)) continue;
+    const a = ageOf(x.due_date); const key = a <= 30 ? 'b0' : a <= 60 ? 'b30' : a <= 90 ? 'b60' : 'b90';
+    let row = rows.find((r) => r.code === x.party && r.cur === base);
+    if (!row) { const p = par.get(x.party) || {}; row = { code: x.party, name: p.name || x.party_name || x.party, phone: p.phone || '', cur: base, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: [], credit_limit: N(p.credit_limit) || 0, installments: 0 }; rows.push(row); }
+    row[key] = round2(row[key] + left); row.total = round2(row.total + left); row.installments = round2((row.installments || 0) + left);
+  }
+  return rows;
+}
+
 function aging(Rin) {
   const c = computeAll(); const today = c.today; const rows = [];
+  // UJ-AG-01: الأقساط المتأخرة من خطط التقسيط (installment_schedule) — رقم مستقل عن إجمالي الفواتير،
+  // وممكن عميل يبقى عنده أقساط متأخرة وإجمالي فواتير صفر، فلازم يظهر مش يتخفي.
+  const instMap = (() => {
+    const m = new Map();
+    try {
+      const rs = D.db.prepare("SELECT p.customer AS customer, SUM(COALESCE(s.amount,0) + COALESCE(s.late_fee,0)) AS amt, COUNT(*) AS n FROM installment_schedule s JOIN installment_plans p ON p.code = s.plan WHERE s.paid_at IS NULL AND COALESCE(s.status,'') <> 'ملغي' AND COALESCE(p.status,'') = 'active' AND substr(s.due_date,1,10) < ? GROUP BY p.customer").all(String(today).slice(0, 10));
+      for (const r of rs) if (r.customer) m.set(String(r.customer), { amt: round2(r.amt), n: N(r.n) });
+    } catch (e) { /* الجداول لسه ما اتعملتش */ }
+    return m;
+  })();
   const days = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
   for (const p of c.R.parties) {
     if (!String(p.type || _noteNoType(p)).startsWith('عميل')) continue;
     if (Rin && !Rin.parties.some(x => x.code === p.code)) continue;
     const st = statement(p.code, BASE);
     const fxo0 = [...(p._cur ? p._cur.values() : [])].filter(x => x.cur !== BASE && x.overdue > 0).map(x => ({ cur: x.cur, overdue: x.overdue }));
-    if (!st || !st.lines || !st.lines.length) { if (!fxo0.length) continue; rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: BASE, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: fxo0, credit_limit: N(p.credit_limit), credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: false }); continue; }   // عميل متأخراته كلها بعملة أجنبية لازم يبان (قرار المالك عبر Main ٢١:٢٦)
+    const inst0 = instMap.get(String(p.code)) || null;
+    if (!st || !st.lines || !st.lines.length) { if (!fxo0.length && !inst0) continue; rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: BASE, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: fxo0, credit_limit: N(p.credit_limit), credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: false, installments: inst0 ? inst0.amt : 0, installments_count: inst0 ? inst0.n : 0 }); continue; }   // عميل متأخراته كلها بعملة أجنبية لازم يبان (قرار المالك عبر Main ٢١:٢٦)
     let paid = st.lines.reduce((s2, l) => s2 + N(l.payment), 0);
     const invs = st.lines.filter(l => N(l.invoice) > 0).map(l => ({ date: l.date || today, amt: N(l.invoice) })).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const b = { b0: 0, b30: 0, b60: 0, b90: 0 };
     for (const iv of invs) { let amt = iv.amt; if (paid > 0) { const use = Math.min(paid, amt); paid -= use; amt -= use; } if (amt <= 0) continue; const a = days(iv.date); if (a <= 30) b.b0 += amt; else if (a <= 60) b.b30 += amt; else if (a <= 90) b.b60 += amt; else b.b90 += amt; }
     const total = round2(b.b0 + b.b30 + b.b60 + b.b90);
     const fxo = fxo0;   // متأخرات العملات الأجنبية في عمود منفصل — الترتيب يبقى على المتأخر بالجنيه (قرار المالك عبر Main ٢١:٢٦)
-    if (total <= 0 && !fxo.length) continue;
+    const inst = instMap.get(String(p.code)) || null;
+    if (total <= 0 && !fxo.length && !inst) continue;
     const lim = N(p.credit_limit);
-    rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim });
+    rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim, installments: inst ? inst.amt : 0, installments_count: inst ? inst.n : 0 });
   }
+  // UJ-AGING-INSTALL (2026-12-22): الأقساط المتأخرة بتدخل تقرير التقادم بنفس السلال (وبتتفصل في عمود لوحدها)
+  try { mergeInstallmentAging(rows, require('./debtplans').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) {}
   rows.sort((a, b) => b.total - a.total);
-  const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0 });
+  const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total), installments: round2((a.installments || 0) + (r.installments || 0)) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0, installments: 0 });
   return { rows, totals: t, today, currency: BASE };
 }
 
@@ -917,4 +1229,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO };
+module.exports = { creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};

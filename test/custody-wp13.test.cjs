@@ -1,11 +1,16 @@
 'use strict';
 // test/custody-wp13.test.cjs — WP-13 «العهدة في التحميل: مكان ووقت وإقرارات»
 // بيشتغل على قاعدة فاضية في .testdata (زي باقي اختبارات .test.cjs)، ومش بيلمس test ولا prod.
+// ---------------------------------------------------------------------------
+// مصدر القرار (٧): محمد، ٢٨ ديسمبر ٢٠٢٦، عبر main — «إلكتروني في التطبيق هو الأساس، والورقي متاح
+// بس لما العميل يطلبه». يعني: (١) إعداد مسار الإقرار مابقاش بيقفل الإقرار الإلكتروني،
+// (٢) الإقرار الورقي مابقاش بديل دائم — لازم طلب ورقي مسجّل من العميل الأول (custody_paper_requests)،
+// (٣) القرار مابقاش «معلّق» ولا المسار «مؤقت». التست ده اتحدّث على القاعدة دي بتاريخ ٢٨ ديسمبر ٢٠٢٦.
 const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert');
 
-const DIR = process.env.CUSTODYTEST_DIR || path.join(__dirname, '..', '.testdata-wp13');
+const DIR = process.env.CUSTODYTEST_DIR || require('./_drill').mk('custodywp13-');   // 2026-12-21: دريل تحت شجرة التيست — المسار القديم .testdata كان بيوقع حارس البيئة جوه البوابة
 fs.rmSync(DIR, { recursive: true, force: true });
 fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR;
@@ -39,7 +44,7 @@ const U = {
 const results = [];
 function ok(name, cond, extra) { results.push({ name, pass: !!cond }); console.log((cond ? '  ✓ ' : '  ✗ ') + name + (cond ? '' : '  ' + (extra || ''))); }
 
-function set(k, v) { D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); }
+function set(k, v) { if (D.setSetting) return D.setSetting(k, v); D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); }   // 2026-12-21: الكتابة الخام كانت بتسيب كاش الإعدادات قديم فـCF.cfg بيرجع القيمة القديمة
 function del(k) { D.db.prepare('DELETE FROM settings WHERE k=?').run(k); }
 function resetCfg() { ['custody_client_ack_mode', 'custody_client_ack_signer', 'custody_client_ack_gate', 'custody_client_ack_decided'].forEach(del); }
 
@@ -111,20 +116,23 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
   ok('بوابة التحرك من التحميل اتفتحت بالشروط الخمسة', g.ok === true, g.blocked.join(' · '));
   ok('إقرار العميل في العرض للطرفين', (() => { const s = CF.summary('OP-1'); return s.client_ack && s.client_ack.signer_name === 'أحمد — مدير المشتريات' && s.driver_ack && !!s.driver_ack.at; })());
 
-  console.log('== القرار ٧: المسارين شغالين كإعدادات، والافتراضي مؤقت ==');
+  console.log('== القرار ٧ (محمد ٢٨ ديسمبر ٢٠٢٦ عبر main): إلكتروني في التطبيق هو الأساس، والورقي بطلب العميل بس ==');
   let c = CF.cfg();
-  ok('الافتراضي إلكتروني ومعلّم مؤقت', c.mode === 'electronic' && c.temporary === true && !!c.pending_decision);
-  ok('السؤال المعلّق واحد وواضح', /إلكتروني/.test(c.pending_decision.question) && /مين يقر/.test(c.pending_decision.question));
+  ok('القرار متقرر ومش «مؤقت»', c.decided === true && c.temporary === false && c.pending_decision === null, JSON.stringify({ decided: c.decided, temporary: c.temporary }));
+  ok('نص القرار متسجل في العرض', !!c.decision && /إلكتروني/.test(c.decision.text) && /يطلبه/.test(c.decision.text), c.decision);
   set('custody_client_ack_mode', 'paper');
   let threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'حد' }); } catch (e) { threw = e.message; }
-  ok('على مسار «ورقي» الإقرار الإلكتروني مرفوض', !!threw && /ورقي/.test(threw), threw);
+  ok('الإقرار الإلكتروني مابقاش بيتقفل بإعداد المسار (الورقي مش شرط)', !threw, threw);
   threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
-  ok('الإقرار الورقي من غير مستند مرفوض', !!threw && /مستند/.test(threw), threw);
+  ok('الإقرار الورقي من غير مستند مرفوض', !!threw && /مستند|يطلبه/.test(threw), threw);
+  threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' }); } catch (e) { threw = e.message; }
+  ok('الورقي من غير طلب مسجّل من العميل مرفوض (مابقاش بديل دائم)', !!threw && /يطلبه/.test(threw), threw);
+  CF.requestPaper('OP-1', { requested_by: 'أحمد — المشتريات', user: 'client1', source: 'client-app' });
   const pack = CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' });
-  ok('الإقرار الورقي برقم المستند اتسجل', pack.mode === 'paper' && pack.doc_no === 'PAP-2026-77');
-  ok('البوابة مفتوحة على المسار الورقي', gateOf('OP-1').ok === true);
+  ok('الورقي بعد طلب العميل وبرقم المستند اتسجل', pack.mode === 'paper' && pack.doc_no === 'PAP-2026-77');
+  ok('البوابة مفتوحة على الورقي المطلوب', gateOf('OP-1').ok === true);
   set('custody_client_ack_mode', 'both');
-  ok('مسار «الاتنين» بيقبل الورقي والإلكتروني', CF.gate('OP-1').ok === true && CF.cfg().mode === 'both');
+  ok('إعداد «الاتنين» مابيغيّرش القاعدة: الورقي لسه بطلب', gateOf('OP-1').ok === true && CF.cfg().mode === 'both');
 
   console.log('== بند ٣: تفويض بالنيابة ==');
   resetCfg(); set('custody_client_ack_signer', 'delegate');
@@ -184,7 +192,28 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
   const por = fs.readFileSync(path.join(repo, 'portal.js'), 'utf8');
   const srv = fs.readFileSync(path.join(repo, 'server.js'), 'utf8');
   const app = fs.readFileSync(path.join(repo, 'public', 'app.js'), 'utf8');
-  ok('driver.js بيستخدم CF.gate في بوابة «في الطريق»', /to === 'في الطريق'\)\s*\{\s*const _g = CF\.gate/.test(drv));
+  // 2026-12-22 (الدمج): الفرع زاد حاجز إقرار العهدة (custodyack.bothOk) جوه نفس بلوك «في الطريق» وقبل بوابة CF.gate.
+  // الحماية زادت مش قلت — فالافتراض القديم (إن النداء جاي مباشرة بعد القوس) بقى غلط ومش بيقيس السلوك.
+  // التوقع الجديد: تلات تأكيدات منفصلة على نفس البلوك، مش مسافة بين نصين.
+  const blockOf = (src, marker) => {
+    const at = src.indexOf(marker);
+    if (at < 0) return null;
+    const open = src.indexOf('{', at);
+    if (open < 0) return null;
+    let depth = 0;
+    for (let i = open; i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}') { depth--; if (depth === 0) return src.slice(open, i + 1); }
+    }
+    return null;
+  };
+  const trip = blockOf(drv, "to === 'في الطريق'");
+  const gIdx = trip ? trip.search(/CF\.gate\s*\(/) : -1;
+  const bIdx = trip ? trip.search(/\.bothOk\s*\(/) : -1;
+  ok('driver.js: بلوك «في الطريق» موجود', !!trip);
+  ok('driver.js: CF.gate بتتنادى جوّه بلوك «في الطريق»', gIdx >= 0);
+  ok('driver.js: فحص إقرار العهدة (bothOk) موجود وقبل البوابة', bIdx >= 0 && gIdx >= 0 && bIdx < gIdx);
+  ok('driver.js: نداء CF.gate(cur.code) نفسه لسه موجود', /CF\.gate\(\s*cur\.code\s*\)/.test(drv));
   ok('driver.js بيسجل إقرار السواق في custody_acks', /CF\.recordDriverAck\(/.test(drv));
   ok('stages.js بيحرس مرحلة التحرك للتسليم (١٠) بنفس البوابة', /NUM\.MOVE_UNLOAD\)\s*\{\s*const _g = require\('\.\/custodyflow'\)\.gate/.test(stg));
   ok('portal.js بيعرض حالة العهدة للعميل وبيستقبل إقراره', /custody_state/.test(por) && /custody-ack/.test(por));

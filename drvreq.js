@@ -59,6 +59,13 @@ function view(r, now) {
   return {
     id: r.id, driver: r.driver, driver_name: d.name || '', driver_phone: d.phone || '',
     driver_license_ok: !!(d.license_no && d.license_exp && String(d.license_exp).slice(0, 10) >= nowISO().slice(0, 10)),
+    // UJ-DRV-2 (٢٨ ديسمبر ٢٠٢٦): «رخصته وبياناته في الطلب» — الطلب لازم يحمل رخصة السواق وبياناته،
+    //   مش بوليان «الرخصة سارية». صاحب العربية بيقرر من الطلب نفسه.
+    driver_license_no: d.license_no || null,
+    driver_license_class: d.license_class || null,
+    driver_license_exp: d.license_exp ? String(d.license_exp).slice(0, 10) : null,
+    driver_license_status: (d.license_no ? (d.license_exp ? (String(d.license_exp).slice(0, 10) >= nowISO().slice(0, 10) ? 'ساري' : 'منتهي') : 'من غير تاريخ') : 'غير مسجل'),
+    driver_national_id: d.national_id || null,
     party: r.party || null, party_name: p ? p.name : '', party_type: p ? p.type : '',
     truck: r.truck || null, plate: tr ? tr.head_plate : '',
     status: st, status_label: stateLabel(st), minutes_left: msLeft,

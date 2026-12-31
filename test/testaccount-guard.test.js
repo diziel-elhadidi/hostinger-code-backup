@@ -11,7 +11,9 @@ ok('الحارس موجود في مسار الدخول', iGuard > 0);
 ok('الحارس قبل فحص كلمة السر', iGuard > 0 && iCheck > iGuard, 'guard@' + iGuard + ' check@' + iCheck);
 ok('الرد نفس رسالة كلمة السر الغلط', /login_blocked_test[\s\S]{0,400}?اسم المستخدم أو كلمة المرور غير صحيحة/.test(src));
 ok('مش login_fail', !/login_blocked_test[^\n]*login_fail/.test(src));
-ok('بيغطي is_test=1', /Number\(u\.is_test\) === 1/.test(src));
+// ٢٥ ديسمبر ٢٠٢٦: ISTEST-FLAG-UNRELIABLE شالت Number() — كانت بتقرا '1.0' و'true' كـfalse.
+// الحارس بقى بيقرا الفلاج بأنواعه (_flagTest)، فالمطلوب إنه يغطي is_test=1 مش شكل المقارنة.
+ok('بيغطي is_test=1', /Number\(u\.is_test\) === 1/.test(src) || (/_flagTest/.test(src) && /is_test/.test(src)));
 ok('بيغطي أسماء test./tst./seed/clean', /test\\\.\|tst\\\.\|seed\[-_\]\|clean\[-_\]/.test(src) || /test\.\|tst\.\|seed\[-_\]\|clean\[-_\]/.test(src));
 
 // سلوك: الحارس بيوقف لما البيئة مش تيست

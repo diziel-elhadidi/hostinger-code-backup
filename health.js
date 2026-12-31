@@ -12,7 +12,15 @@ const TH = {
   backup_ok_days: 2, backup_warn_days: 7,
   procs_max: 3, db_warn_ms: 800
 };
-const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
+// 2026-12-21 (أمر main): دليل النسخة الحقيقي — sha الجيت مش بصمة ٣ ملفات.
+const SHA_FILE = require('node:path').resolve(__dirname, '../../../.deployed_sha');
+function liveSha() { try { const v = String(require('node:fs').readFileSync(SHA_FILE, 'utf8')).trim(); if (v) return v; } catch (e) { }
+  try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } }
+const BUILD_SHA = liveSha();
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops',
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans كانت بتتشال في الرد المختصر، فالرقم اللي بيفرق في الفلوس
+  // (`orphan_offer_clients`) مكانش بيظهر لحد — بيبان «5/6» وبس. التفاصيل التلاتة بقت جزء من الرد دايمًا.
+  'orphan_party_codes', 'accounts', 'orphan_offer_clients', 'codes', 'err', 'error', 'env', 'note'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -53,14 +61,21 @@ function quotaRefresh(home, dataDir) {
     // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
     // قرار main 2026-12-20: du -sk بيعدّ بلوكات ٤ كيلو فبيقرا أعلى من الحقيقة (٩٣.٣٩ مقابل ٩١.١٤).
     // -sb بيرجّع مجموع البايتات الفعلية، فالمؤشر مايكذبش في الاتجاهين.
-    const p = spawn('du', ['-sb', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    // 2026-12-22 (أمر محمد 221884181 · بند ٣): مصدر واحد للرقم. القياس بقى من نفس دالة الحارس
+    // (quotaguard.realBytes: كتلة حقيقية، بلا symlink، والهارد-لينك مرة) مش du -sb.
+    // بنشغّله في عملية منفصلة عشان المشي على ٨٨ جيجا مايقفلش الـevent loop ٦ ثواني.
+    const qgPath = path.join(__dirname, 'quotaguard');
+    const script = 'const Q=require(process.argv[1]);process.stdout.write(String(Q.realBytes(process.argv[2])))';
+    const p = spawn(process.execPath, ['-e', script, qgPath, home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.on('close', () => {
-      const bytes = parseInt(String(out).trim().split(/\s+/)[0], 10);
+      const bytes = parseInt(String(out).trim(), 10);
       if (bytes > 0) {
         _q.used = bytes / 1073741824; _q.at = Date.now();
-        try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify({ used: _q.used, at: _q.at })); } catch (e) {}
+        // بنحافظ على أي مفاتيح تانية في الملف (زي reclaimable اللي بيكتبه الحارس)
+        let prev = {}; try { prev = JSON.parse(fs.readFileSync(quotaStateFile(dataDir), 'utf8')) || {}; } catch (e) { prev = {}; }
+        try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify(Object.assign({}, prev, { used: _q.used, at: _q.at }))); } catch (e) {}
       }
       _q.busy = false;
     });
@@ -82,6 +97,21 @@ function quotaCheck(home, dataDir) {
     if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة غير معروفة' }, base);
     return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
+}
+// ٢٨ ديسمبر ٢٠٢٦ (أمر main): HEALTH-FALSE-DOWN — الخطوة كانت بتنادي C.testBypassCheck وهي مش موجودة،
+// فبتطلع «down: is not a function» دايمًا. دلوقتي فحص حقيقي: بيقرا متغيرات الـbypass اللي الكود بيستخدمها فعلًا.
+// فشل مغلق: بره بيئة التيست، أي متغير مفتوح = warn بسبب صريح. جوّه التيست = ok (متوقع).
+const BYPASS_ENV = ['DIZIEL_TEST_FAST_LOGIN', 'DIZIEL_TEST_STEPUP', 'DIZIEL_BREAKGLASS', 'DIZIEL_ALLOW_WIPE', 'DIZIEL_EMERGENCY_CODE', 'FORCE_TEST_FILTER', 'OWNER_ASSIGN_ONLY'];
+function testBypassCheck() {
+  const isTest = String(process.env.DIZIEL_TEST || '') === '1' || String(process.env.NODE_ENV || '') === 'test';
+  const on = BYPASS_ENV.filter((k) => {
+    const v = process.env[k];
+    if (v == null || String(v).trim() === '') return false;
+    return !/^(0|false|off|no)$/i.test(String(v).trim());
+  });
+  if (!on.length) return { status: 'ok', note: 'مفيش مفتاح تجاوز مفتوح', env: [] };
+  if (isTest) return { status: 'ok', note: 'مفاتيح تجاوز مفتوحة على بيئة تيست — متوقع', env: on };
+  return { status: 'warn', note: 'مفتاح تجاوز مفتوح على بيئة مش تيست: ' + on.join(' · '), env: on, count: on.length };
 }
 function memCheck() {
   const mu = process.memoryUsage();
@@ -148,18 +178,61 @@ function procsCheck(appDir) {
   return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'لا عملية lsnode مطابقة لهذا المسار' : '' };
 }
 
+let _orphErrOnce = null;   // 2026-12-23: تسجيل استثناء orphans مرة واحدة لكل رسالة (من aeacdf3b)
 function orphansCheck(D) {
   try {
-    // 2026-12-15: حساب السواق يحمل كود السائق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
-    let rows;
-    try {
-      rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();
-    } catch (e) {
-      rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
-    }
+    // 2026-12-23 (أمر main): الحالة الصح 'ok' مش 'up' — serve بيفلتر reasons بـ status !== 'ok'،
+    // فـ'up' كانت بتخلي فحص سليم يطلع سبب دايمًا والحالة degraded على طول (فحص صحة ميت).
+    // وكمان: وجود drivers و users.role بيتفحص قبل الاستعلام، بدل ما الاستعلام يرمي ويروح لنسخة
+    // احتياطية بتعدّ حسابات السواق أرامل كاذبة (156 حساب على برود).
+    const hasRole = !!D.db.prepare("SELECT count(*) n FROM pragma_table_info('users') WHERE name='role'").get().n;
+    const hasDrivers = !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='drivers'").get().n;
+    const roleCol = hasRole ? 'u.role' : "''";
+    const driverGuard = (hasRole && hasDrivers) ? " AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party))" : '';
+    const rows = D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.active,1)=1 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all();
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
-    return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
-  } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
+    return { status: (rows.length || offers) ? 'warn' : 'ok', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
+  } catch (e) {
+    // 2026-12-23 (aeacdf3b): الاستثناء كان بيتلبس على warn من غير أثر — بقى يتسجل مرة في api-errors.log
+    // وبيتحط في السبب كـorphans:warn:err عشان يتفرّق عن أورفانز حقيقية من بره من غير ?full=1.
+    const _m = String((e && e.message) || e);
+    if (_orphErrOnce !== _m) { _orphErrOnce = _m; try { require('./procsafe').note('health_orphans_err', e, { where: 'orphansCheck' }); } catch (e2) {} }
+    return { status: 'warn', err: true, error: 'orphans: ' + _m };
+  }
+}
+
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main، بعد تشخيص client-docs-gate): الوسم is_test ميتحطش على صف
+// اتعمله فاعل حقيقي — بس ممكن يكون فيه صفوف قديمة متوسمة وعليها شغل حقيقي. العدّاد ده بيطلّعها
+// للوجه: عميل متوسم test وله طلبات أو فواتير. > ٠ ⇒ warn (الحالة الكلية تبقى degraded والسبب ظاهر).
+function partiesTestTaggedCheck(D) {
+  try {
+    const run = (fn) => (typeof D.withTest === 'function' ? D.withTest(fn) : fn());
+    const has = (t) => !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name=?").get(t).n;
+    if (!has('parties')) return { status: 'ok', parties_test_tagged_with_activity: 0 };
+    const offers = has('offers') ? " OR EXISTS (SELECT 1 FROM offers o WHERE o.client=p.code)" : '';
+    const invoices = has('invoices') ? " OR EXISTS (SELECT 1 FROM invoices i WHERE i.party_code=p.code)" : '';
+    const n = run(() => D.db.prepare(
+      'SELECT COUNT(*) AS n FROM parties p WHERE CAST(ifnull(p.is_test,0) AS INTEGER)=1' +
+      ' AND (1=0' + offers + invoices + ')'
+    ).get().n);
+    const c = Number(n) || 0;
+    return { status: c > 0 ? 'warn' : 'ok', parties_test_tagged_with_activity: c,
+      note: c > 0 ? ('عملاء متوسمين test وعليهم نشاط حقيقي: ' + c + ' — الوسم بيخفيهم عن كل قراءة (فلتر is_test)') : '' };
+  } catch (e) { return { status: 'warn', err: true, error: 'parties_test_tagged: ' + ((e && e.message) || e) }; }
+}
+
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد عبر main): التنبيهات ميتة ومحدش عارف — البانر بيقولها من /api/health.
+// الإعداد في env على السيرفر (مش في جدول settings: التوكن في القاعدة بيتسرّب في أي نسخة احتياطية).
+// البند بيرجع warn لما البوت مش مضبوط، فالحالة الكلية تبقى degraded وسببها ظاهر في reasons.
+function alertsCheck(env) {
+  const e = env || process.env;
+  let TG = null;
+  try { TG = require('./monitor/tg'); } catch (err) { TG = null; }
+  if (!TG || typeof TG.missing !== 'function') return { status: 'warn', note: 'تنبيهات التيليجرام: المرسل مش محمّل' };
+  let miss = [];
+  try { miss = TG.missing(e) || []; } catch (err) { return { status: 'warn', note: 'تنبيهات التيليجرام: فحص الإعداد فشل — ' + ((err && err.message) || err) }; }
+  if (!miss.length) return { status: 'ok', note: 'تنبيهات التيليجرام: مضبوطة' };
+  return { status: 'warn', missing: miss, note: 'تنبيهات التيليجرام: مش مضبوطة — ' + miss.join(' · ') + ' (مفيش تنبيه بيوصل لحد)' };
 }
 
 function collect(ctx) {
@@ -173,6 +246,8 @@ function collect(ctx) {
   run('backup', () => backupCheck(ctx.D));
   run('procs', () => procsCheck(ctx.appDir));
   run('orphans', () => orphansCheck(ctx.D));
+  run('parties_test_tagged', () => partiesTestTaggedCheck(ctx.D));
+  run('alerts', () => alertsCheck());
   return { at: Date.now(), checks };
 }
 
@@ -182,11 +257,39 @@ function serve(ctx) {
   const m = String((ctx.req && ctx.req.method) || 'GET').toUpperCase();
   if (m !== 'GET' && m !== 'HEAD') { ctx.send(ctx.res, 405, { error: 'GET فقط' }); return true; }
   const now = Date.now();
-  if (!cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
+  // ?fresh=1 بيتخطى الكاش الداخلي (١٥ ثانية) — أي تحقق نشر لازم يقدر يقرأ الحالة الحقيقية
+  const fresh = !!(ctx.url && /^(1|true|yes)$/i.test(String(ctx.url.searchParams.get('fresh') || '')));
+  if (fresh || !cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
-  const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
+  let status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
+  // قرار main 2026-12-25: تصادم اسم أرشيف اتنين في ٢٤ ساعة = كرون مكرر — تحذير ظاهر، مش صف في التدقيق وبس
+  let _ac = null; try { _ac = require('./backuparchive').collisionAlert(); } catch (e) { _ac = null; }
+  if (_ac && _ac.alert && status === 'ok') status = 'degraded';
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
-  const out = { ok: status !== 'down', status, ts: new Date(d.at).toISOString(), checks: {} };
+  /* ٢٢ ديسمبر ٢٠٢٦: الحالة لازم تتقري من صحة مش من ذكرى — كاش ثانية واحدة، وسبب لكل degraded، ووقت الإقلاع. */
+  const _up = Math.round(process.uptime());
+  const out = { ok: status !== 'down', status, sha: (function () { const v = liveSha(); return v ? String(v).slice(0, 10) : null; })(), ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
+    started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {}, archive_name_collisions: (_ac && _ac.alert) ? _ac : undefined };
+  // 2026-12-23 (aeacdf3b): السبب بيبقى مقروء من بره — orphans:warn:<n>/<m> أو orphans:warn:err بدل 'warn' المبهمة.
+  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
+    + (c && c.err ? ':err' : (k === 'orphans' && typeof c.orphan_party_codes === 'number' ? ':' + c.orphan_party_codes + '/' + c.accounts : '')));
+  // 2026-12-23 (أمر main): إعداد اتخزن غلط والحارس استخدم الافتراضي بداله — لازم يبان، مش يفضل صامت.
+  // المصدر setaudit (وكيل الفلوس): noteFallback بيسجّل، وkeys() بترجّع المفاتيح اللي وقعت.
+  try {
+    const _sa = require('./setaudit');
+    const _keys = (typeof _sa.keys === 'function') ? (_sa.keys() || []) : [];
+    out.settings_invalid = { count: _keys.length, keys: _keys.slice(0, 50),
+      note: _keys.length ? 'إعداد مالي مش معروف القيمة — البوابة شغالة على الافتراضي، راجع الإعدادات' : '' };
+    if (_keys.length > 0) { out.reasons = (out.reasons || []).concat('settings_invalid:' + _keys.length); if (out.status === 'ok') out.status = 'degraded'; }
+  } catch (e) { out.settings_invalid = { count: 0, keys: [], error: String((e && e.message) || e).slice(0, 120) }; }
+
+  // 2026-12-23 (قرار main): سجل الإجراءات لو وقع، السطور بتتحول لملف fallback — لازم تبان في الحالة.
+  try { const _af = require('./actionlog').fallbackCount();
+    out.audit_fallback = { lines: _af.lines, bytes: _af.bytes, oldest_at: _af.oldest_at, oldest_age_h: _af.oldest_age_h };
+    if (_af.lines > 0) { out.reasons = (out.reasons || []).concat('audit_fallback:' + _af.lines); if (out.status === 'ok') out.status = 'degraded'; }
+    // 2026-12-23 (أمر main): سطور قاعدة أسبوع = صمت. أقدم سطر أقدم من ٢٤ ساعة ⇒ سبب صريح.
+    if (_af.lines > 0 && _af.oldest_age_h > 24) { out.reasons = (out.reasons || []).concat('audit_backlog_stale:' + _af.oldest_age_h + 'h'); if (out.status === 'ok') out.status = 'degraded'; } } catch (e) {}
+  // ARCHIVE-NAME-COLLISION (وكيل B): تحذير التصادم بيتضاف بعد بناء الـreasons  if (_ac && _ac.alert) (out.reasons = out.reasons || []).push('archive_name_collision:' + _ac.count);
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
@@ -194,8 +297,23 @@ function serve(ctx) {
     const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
     out.checks[k] = slim;
   }
+  /* ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans على مستوى الرد نفسه — مش جوّه checks.
+     الرد المختصر بيمسح checks لغير الموظفين، فالرقم اللي بيفرق في الفلوس (`orphan_offer_clients`)
+     كان بيختفي ويبقى «5/6» بس من غير ما حد يعرف فيه عروض بعميل مش موجود ولا لأ. */
+  try {
+    const _o = (d.checks && d.checks.orphans) || {};
+    out.orphans = { status: _o.status || 'unknown', orphan_party_codes: Number(_o.orphan_party_codes || 0), accounts: Number(_o.accounts || 0), orphan_offer_clients: Number(_o.orphan_offer_clients || 0) };
+  } catch (e) { out.orphans = { status: 'unknown', error: String((e && e.message) || e).slice(0, 120) }; }
+  /* ٢٣ ديسمبر 2026 (أمر main): سطور دفتر يدوي بلا أب بتختفي من كل تقرير (gl.entries بيلف على gl_entries).
+     الرقم يبان بدل ما يختفي. الحذف في قاعدة برود محتاج «موافق» من محمد — هنا كشف بس. */
+  try {
+    const _r = (require('./db').db.prepare("SELECT COUNT(*) n, ROUND(COALESCE(SUM(l.debit),0),2) debit, ROUND(COALESCE(SUM(l.credit),0),2) credit FROM gl_lines l LEFT JOIN gl_entries e ON e.id=l.entry_id WHERE e.id IS NULL").get()) || {};
+    out.gl_orphan_lines = { count: Number(_r.n || 0), amount: Number(_r.debit || 0), debit: Number(_r.debit || 0), credit: Number(_r.credit || 0) };
+    if (out.gl_orphan_lines.count > 0) { out.reasons = (out.reasons || []).concat('gl_orphans:' + out.gl_orphan_lines.count); if (out.status === 'ok') out.status = 'degraded'; }
+  } catch (e) { out.gl_orphan_lines = { count: 0, amount: 0, error: String((e && e.message) || e).slice(0, 120) }; }
+
   ctx.send(ctx.res, status === 'down' ? 503 : 200, out, { 'Cache-Control': 'no-store' });
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, quotaCheck, testBypassCheck, partiesTestTaggedCheck } };

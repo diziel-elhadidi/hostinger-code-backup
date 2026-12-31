@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>انضم كمورد — ديزل</title>
-<meta name="description" content="سجّل كمورد نقل في ديزل: شحنات حقيقية، تحصيل منظم، ومتابعة أونلاين لكل رحلة.">
+<meta name="description" content="سجّل كمورد نقل في ديزل: شحنات حقيقية، تحصيل منظم، ومتابعة أونلاين لكل رحلة."
+<link rel="canonical" href="https://diziel.com/partners">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ديزل">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="انضم كمورد — ديزل">
+<meta property="og:description" content="سجّل كمورد نقل في ديزل: شحنات حقيقية، تحصيل منظم، ومتابعة أونلاين لكل رحلة.">
+<meta property="og:url" content="https://diziel.com/partners">>
 <meta name="theme-color" content="#0B2240">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/icons/site-192.png">
@@ -105,7 +112,7 @@ textarea{min-height:76px;resize:vertical}
         </div>
         <div class="field">
           <label for="phone">رقم الموبايل *</label>
-          <input id="phone" name="phone" type="tel" inputmode="numeric" dir="ltr" autocomplete="tel" placeholder="01012345678">
+          <input id="phone" name="phone" type="tel" inputmode="numeric" dir="ltr" autocomplete="tel" placeholder="أدخل رقم الموبايل">
           <small class="hint">11 رقم ويبدأ بـ 01 — هو اسم المستخدم الذي ستدخل به</small>
         </div>
         <div class="field">
@@ -144,6 +151,7 @@ textarea{min-height:76px;resize:vertical}
         <input type="hidden" name="source" value="site-partners">
         <div class="field full">
           <button class="btn" type="submit" id="send">إرسال طلب التسجيل</button>
+          <p style="font-size:12.5px;color:#64748b;margin:8px 0 0">بإرسالك الطلب، أنت موافق على <a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</p>
         </div>
       </div>
       <div class="err" id="err" role="alert"></div>
@@ -197,7 +205,7 @@ textarea{min-height:76px;resize:vertical}
     if (val('name').length < 3) { err.textContent = 'اكتب اسم المورد كاملاً'; return; }
     if (!supplierClass()) { err.textContent = 'اختر نوع المورد: عام أو فرد'; return; }
     var phone = val('phone').replace(/\D/g, '');
-    if (!PHONE.test(phone)) { err.textContent = 'رقم الموبايل لازم 11 رقم ويبدأ بـ 01، مثال: 01012345678'; return; }
+    if (!PHONE.test(phone)) { err.textContent = 'رقم الموبايل لازم يبدأ بـ 01 ويتكوّن من ١١ رقم'; return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('email'))) { err.textContent = 'اكتب إيميل صحيح، مثال: name@gmail.com'; return; }
 
     var body = {
@@ -236,3 +244,4 @@ textarea{min-height:76px;resize:vertical}
 </script>
 </body>
 </html>
+

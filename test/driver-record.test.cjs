@@ -68,15 +68,49 @@ t('384: بتفعيل البوابة — مستند الشاحنة (رخصة/تأ
 });
 
 // ===== ٣) الاعتماد بيفتح: نفس السواق بعد اعتماد المستندات =====
+// 2026-12-22 (أمر main): اللي بيفتح البوابة هو الاعتماد نفسه — مرفق معتمد في مستودع المستندات،
+// ومستند العربية باعتماد شاشة ملف العربية (truck_doc_status) أو review='معتمد' على المرفق.
+// العمود face_ref_doc/face_ref_approved مش دليل لوحده: على برود ٩٩ سواق عندهم مرفق معتمد و١٠ بس عندهم عمود،
+// وقيم العمود DOC-01841..01850 مش موجودة في أي جدول في القاعدة.
+D.db.exec('CREATE TABLE IF NOT EXISTS truck_doc_status (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL, doc_id INTEGER, reason TEXT, reviewed_by TEXT, reviewed_at TEXT, UNIQUE(truck,kind))');
+const idOf = (r) => Number((r && r.lastInsertRowid) || 0);
+const approveTruckDoc = (kind, docId) => D.db.prepare("INSERT INTO truck_doc_status(truck,kind,state,doc_id) VALUES(?,?,?,?) ON CONFLICT(truck,kind) DO UPDATE SET state='approved', doc_id=excluded.doc_id").run(TR, kind, 'approved', docId);
+
 doc('drivers', DR, 'بطاقة / سجل تجاري', 'معتمد');
 doc('drivers', DR, 'تأمين', 'معتمد');
-doc('trucks', TR, 'رخصة عربية', null);
-doc('trucks', TR, 'التأمين', null);
-D.db.prepare('UPDATE drivers SET face_ref_doc=?, face_ref_approved=? WHERE code=?').run('DOC-FACE-1', 'admin:test', DR);
+const faceRow = doc('drivers', DR, 'صورة وجه', 'معتمد');
+const licRow = doc('trucks', TR, 'رخصة عربية', null);
+doc('trucks', TR, 'التأمين', 'معتمد');
+approveTruckDoc('رخصة عربية', idOf(licRow));
 D.bump();
 t('384: بعد اعتماد السجل التجاري والتأمين وصورة الوش ومستندات العربية — النقلة بتعدي', () => {
   const r = LG.check({ truck: TR, driver: DR });
   if (!r.ok) throw new Error('لسه مقفولة: ' + r.issues.map((i) => i.msg).join(' · '));
+});
+
+// 2026-12-22: العمود لوحده مش دليل — نشيل مرفق صورة الوش ونسيب الأعمدة، لازم تتقفل تاني
+t('384: face_ref_doc مسجّل ومفيش مرفق صورة وش معتمد = النقلة بتتقفل', () => {
+  D.db.prepare('UPDATE drivers SET face_ref_doc=?, face_ref_approved=? WHERE code=?').run('DOC-FACE-1', 'admin:test', DR);
+  D.db.prepare('DELETE FROM attachments WHERE id=?').run(idOf(faceRow));
+  D.bump();
+  const r = LG.check({ truck: TR, driver: DR });
+  if (r.ok) throw new Error('العمود لوحده عدّى');
+  if (!has(r, 'doc_face')) throw new Error('مفيش قفل صورة وش');
+  doc('drivers', DR, 'صورة وجه', 'معتمد');
+  D.bump();
+});
+
+// 2026-12-22: مرفق رخصة العربية مرفوع من غير اعتماد = مش مستند
+t('384: مستند رخصة العربية مرفوع من غير اعتماد مش بيكفي', () => {
+  D.db.prepare("DELETE FROM truck_doc_status WHERE truck=? AND kind='رخصة عربية'").run(TR);
+  D.bump();
+  const r = LG.check({ truck: TR, driver: DR });
+  if (r.ok) throw new Error('مرفق غير معتمد عدّى');
+  if (!has(r, 'doc_license')) throw new Error('مفيش قفل رخصة العربية');
+  approveTruckDoc('رخصة عربية', idOf(licRow));
+  D.bump();
+  const back = LG.check({ truck: TR, driver: DR });
+  if (!back.ok) throw new Error('مش رجعت تفتح بعد الاعتماد: ' + back.issues.map((i) => i.msg).join(' · '));
 });
 
 // ===== ٤) مستند مرفوع بس مش معتمد = مش كفاية =====

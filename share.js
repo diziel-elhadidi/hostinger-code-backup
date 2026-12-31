@@ -100,19 +100,14 @@ function logAct(action, s, u, extra) {
   } catch (e) {}
 }
 
-async function route(o) {
-  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = o;
-  if (p[0] !== 'share') return false;
+// UI-013 (٢٨ ديسمبر): تطبيق العميل بيشارك موقعه على نقلته من مساره portal/shipments/:code/share.
+//   نفس جلسات المشاركة الحية (share_sessions) — تنفيذ واحد، والفرق بس في مين مسموح له.
+//   قبل كده المسارين ماكانش لهم handler خالص، فزرار المشاركة في التطبيق ماكانش بيعمل حاجة.
+function startSession(u, b, ip, bad, forbid, nf) {
   ensure();
-  if (!u) throw new (o.HttpErr || Error)(401, 'سجّل الدخول الأول.');
-  const ip = o.ip || '-';
-
-  // ---------- بدء مشاركة ----------
-  if (method === 'POST' && p[1] === 'start') {
-    if (String(u.role || '') === 'portal' || String(u.role || '') === 'applicant') throw forbid('المشاركة الحية لحسابات التشغيل والتطبيقات، لا لحسابات الأطراف.');
-    const b = (await readBody(req, 4096)) || {};
+  b = b || {};
     const cur = activeOf(u.id);
-    if (cur) return send(res, 200, Object.assign(view(cur, u), { ok: true, existing: true })), true;   // جلسة شغالة بالفعل: نرجعها لا نعمل واحدة أخرى
+    if (cur) return Object.assign(view(cur, u), { ok: true, existing: true });   // جلسة شغالة بالفعل: نرجعها لا نعمل واحدة أخرى
     const op = String(b.op || '').trim();
     let row = null;
     if (op) {
@@ -141,7 +136,47 @@ async function route(o) {
     const s = byCode(code);
     logAct('share_start', s, u, { ip, after: { status: 'active', audience, op: op || null } });
     try { D.audit(u.username, 'share_start', 'share_sessions', code, { op: op || null, audience }); } catch (e) {}
-    return send(res, 200, Object.assign(view(s, u), { ok: true })), true;
+    return Object.assign(view(s, u), { ok: true });
+}
+function stopSession(u, b, ip, bad, forbid, nf) {
+  ensure();
+  b = b || {};
+    const s = b.code ? byCode(b.code) : activeOf(u.id);
+    if (!s) throw nf('لا مشاركة فعّالة.');
+    if (s.user_id !== u.id) throw forbid('إيقاف مشاركتك وحدها.');
+    if (s.status === 'stopped') return Object.assign(view(s, u), { ok: true, already: true });
+    const why = String(b.reason || '').trim().slice(0, 300) || null;
+    db.prepare("UPDATE share_sessions SET status='stopped', stopped_at=?, stop_reason=? WHERE id=?").run(now(), why, s.id);
+    const s2 = byCode(s.code);
+    logAct('share_stop', s2, u, { ip, after: { status: 'stopped', reason: why } });
+    try { D.audit(u.username, 'share_stop', 'share_sessions', s.code, { reason: why }); } catch (e) {}
+    return Object.assign(view(s2, u), { ok: true });
+}
+async function route(o) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = o;
+  if (p[0] !== 'share') return false;
+  ensure();
+  const ip = o.ip || '-';
+
+  // ---------- UI-207: لينك مشاركة عام للقراءة فقط (توكن عشوائي، نقلة واحدة) ----------
+  // عام عن قصد: بدون جلسة. التوكن الغلط أو المنتهي أو الملغي = ٤٠٤ (مش ٤٠٣ عشان ما يقولش إن التوكن موجود).
+  const SL = require('./sharelink');
+  const RESERVED = ['start', 'ping', 'stop', 'mine', 'live', 'manage'];
+  if (method === 'GET' && p[1] && !RESERVED.includes(p[1]) && !p[2]) {
+    let d = null;
+    try { d = SL.resolve(p[1], ip); }
+    catch (e) { return send(res, e.status || 400, { error: e.message }), true; }
+    if (!d) return send(res, 404, { error: 'الرابط غير صالح أو انتهى' }), true;
+    return send(res, 200, d, { 'Cache-Control': 'no-store' }), true;
+  }
+
+  if (!u) throw new (o.HttpErr || Error)(401, 'سجّل الدخول الأول.');
+
+  // ---------- بدء مشاركة ----------
+  if (method === 'POST' && p[1] === 'start') {
+    if (String(u.role || '') === 'portal' || String(u.role || '') === 'applicant') throw forbid('المشاركة الحية لحسابات التشغيل والتطبيقات — العميل بيشارك من مسار نقلته.');
+    const b = (await readBody(req, 4096)) || {};
+    return send(res, 200, startSession(u, b, ip, bad, forbid, nf)), true;
   }
 
   // ---------- نبضة موقع ----------
@@ -167,19 +202,9 @@ async function route(o) {
     return send(res, 200, out), true;
   }
 
-  // ---------- إيقاف ----------
   if (method === 'POST' && p[1] === 'stop') {
     const b = (await readBody(req, 4096)) || {};
-    const s = b.code ? byCode(b.code) : activeOf(u.id);
-    if (!s) throw nf('لا مشاركة فعّالة.');
-    if (s.user_id !== u.id) throw forbid('إيقاف مشاركتك وحدها.');
-    if (s.status === 'stopped') return send(res, 200, Object.assign(view(s, u), { ok: true, already: true })), true;
-    const why = String(b.reason || '').trim().slice(0, 300) || null;
-    db.prepare("UPDATE share_sessions SET status='stopped', stopped_at=?, stop_reason=? WHERE id=?").run(now(), why, s.id);
-    const s2 = byCode(s.code);
-    logAct('share_stop', s2, u, { ip, after: { status: 'stopped', reason: why } });
-    try { D.audit(u.username, 'share_stop', 'share_sessions', s.code, { reason: why }); } catch (e) {}
-    return send(res, 200, Object.assign(view(s2, u), { ok: true })), true;
+    return send(res, 200, stopSession(u, b, ip, bad, forbid, nf)), true;
   }
 
   // ---------- المؤشر الثابت ----------
@@ -195,7 +220,20 @@ async function route(o) {
     return send(res, 200, { count: rows.length, rows: rows.map(s => Object.assign(view(s, u), { username: s.username, role: s.role, name: (D.db.prepare('SELECT name FROM users WHERE id=?').get(s.user_id) || {}).name || null })) }), true;
   }
 
+  // ---------- UI-207: إدارة لينك المشاركة (موظف، بفعل صريح) ----------
+  if (p[1] === 'manage' && !p[2]) {
+    const b = method === 'GET' ? {} : ((await readBody(req, 2048)) || {});
+    const op = String(b.operation || url.searchParams.get('operation') || '').trim().toUpperCase();
+    if (!op) throw bad('رقم النقلة مطلوب');
+    const K = require('./compute'); const SC = require('./scope'); const c = K.computeAll();
+    const row = c.maps.ops.get(op); if (!row || !SC.see('operations', row, u, c)) throw nf('النقلة غير موجودة');
+    if (method === 'GET') return send(res, 200, SL.state(op)), true;
+    if (method === 'POST') { try { return send(res, 200, SL.create(op, u, b.days)), true; } catch (e) { throw bad(e.message); } }
+    if (method === 'DELETE') return send(res, 200, SL.revoke(op, u)), true;
+    throw bad('طريقة غير مدعومة');
+  }
+
   throw bad('مسار مشاركة غير معروف.');
 }
 
-module.exports = { route, ensure, activeOf, byCode, canSee, view, STATUS, STALE_MS };
+module.exports = { route, ensure, activeOf, byCode, canSee, view, startSession, stopSession, STATUS, STALE_MS };

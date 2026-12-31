@@ -11,8 +11,11 @@ OK=0; FAIL=0; SKIP=0; BLOCKED=0; OUT=${OUT:-/tmp/sec-audit.txt}
 : > "$OUT"
 for f in $FILES; do
   O=$(DATA_DIR=$D timeout 60 node test/$f 2>&1); RC=$?
-  P=$(printf '%s' "$O" | grep -c "✓"); F=$(printf '%s' "$O" | grep -c "✗")
-  if [ $RC -eq 0 ]; then ST=OK; OK=$((OK+1));
+  # HARNESS-ENGLISH-OK-MARKERS (٢٥ ديسمبر ٢٠٢٦): العدّاد كان بيعد العربي بس، ف٥٤ ملف تيست
+  # بيطبعوا `ok `/`x ` الإنجليزي كانوا بيتسجلوا ✓0 ✗0. والعلامة الإنجليزي بتتعدّ فشل حتى لو rc=0.
+  P=$(printf '%s' "$O" | grep -cE "✓|^ok[[:space:]]"); F=$(printf '%s' "$O" | grep -cE "✗|^x[[:space:]]")
+  if [ $RC -eq 0 ] && [ "$F" -gt 0 ]; then ST=FAIL; FAIL=$((FAIL+1));
+  elif [ $RC -eq 0 ]; then ST=OK; OK=$((OK+1));
   elif [ $RC -eq 2 ]; then ST=SKIP; SKIP=$((SKIP+1));
   elif printf '%s' "$O" | grep -qiE "ENV GUARD|envguard|Cannot find module|EADDRINUSE|under /tmp"; then ST=BLOCKED; BLOCKED=$((BLOCKED+1));
   else ST=FAIL; FAIL=$((FAIL+1)); fi

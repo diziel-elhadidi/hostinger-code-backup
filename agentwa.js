@@ -84,6 +84,7 @@ const digits = (v) => String(v == null ? '' : v).replace(/[^\d+]/g, '');
 const mask = (v) => { const s = digits(v); return s.length <= 4 ? '****' : s.slice(0, 3) + '****' + s.slice(-3); };
 const hash = (v) => require('node:crypto').createHash('sha256').update(digits(v)).digest('hex');
 
+// TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
 function partyOf(code) { try { return D.db.prepare('SELECT * FROM parties WHERE UPPER(code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { return null; } }
 function verifyRow(code) { ensure(); try { return D.db.prepare('SELECT * FROM agent_wa_verify WHERE UPPER(party_code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { return null; } }
 
@@ -171,7 +172,7 @@ function agents(q) {
   ensure();
   const term = String(q || '').trim();
   let rows = [];
-  try { rows = D.db.prepare("SELECT code,name,type,phone,status FROM parties WHERE type IN (" + AGENT_TYPES.map(() => '?').join(',') + ") ORDER BY name LIMIT 500").all(...AGENT_TYPES); } catch (e) { rows = []; }
+  try { rows = D.db.prepare("SELECT code,name,type,phone,status FROM parties WHERE type IN (" + AGENT_TYPES.map(() => '?').join(',') + ")" + D.noTest('parties') + " ORDER BY name LIMIT 500").all(...AGENT_TYPES); } catch (e) { rows = []; }
   const out = rows.filter((r) => !term || String(r.name || '').includes(term) || String(r.code || '').toUpperCase().includes(term.toUpperCase())).map((r) => {
     const st = state(r.code);
     const status = st.ok ? 'verified' : (st.code || 'unverified');
@@ -231,9 +232,24 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send: out, readBody, bad, forbid, nf } = ctx;
   if (!p || p[0] !== 'agent-wa') return false;
   const canWrite = !!u && ['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations'].includes(String(u.role));
-  const canRead = !!u && ['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations', 'accountant', 'data'].includes(String(u.role));
+  // UJ-PRICE-11 (٣٠ ديسمبر ٢٠٢٦ — إثبات حي على برود): حسابات الوكلاء الحقيقية كلها role='portal' (CD-025, 01000000777)،
+  // والدور 'agent' مش موجود في الواقع — فالحارس كان شغال على دور مش موجود. التعريف هنا هو نفسه تعريف السيرفر
+  // (server.js:2698 _agentAcct): صف في agents بـown_party أو code أو user_id. المالك والعميل مالهمش صف → 403 زي ما هم.
+  const isAgentAcct = !!u && (String(u.role) === 'agent' || (String(u.role) === 'portal' && (() => {
+    try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; }
+  })()));
+  const canRead = !!u && (['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations', 'accountant', 'data'].includes(String(u.role)) || isAgentAcct);
   if (method === 'GET') {
     if (!canRead) throw forbid('رسائل الوكلاء للمبيعات والتشغيل والإدارة');
+    // UJ-PRICE-11: الوكيل بيشوف رسايله هو بس — لا قايمة وكلاء ولا ملخص كل الوكلاء ولا معاينة.
+    if (isAgentAcct) {
+      const _mine = String((u && u.party) || '').trim();
+      if (!_mine) throw forbid('حساب الوكيل مش مربوط بطرف');
+      const a0 = p[1] || '';
+      if (a0 === 'log') return out(res, 200, logList({ party: _mine, limit: +url.searchParams.get('limit') })), true;
+      if (a0 === 'state') return out(res, 200, state(_mine)), true;
+      throw forbid('رسايل الوكيل: السجل وحالته بس');
+    }
     const a = p[1] || '';
     if (!a) return out(res, 200, overview()), true;
     if (a === 'log') return out(res, 200, logList({ party: url.searchParams.get('party'), limit: +url.searchParams.get('limit') })), true;

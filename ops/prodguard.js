@@ -14,9 +14,11 @@ const tables = n("SELECT COUNT(*) c FROM sqlite_master WHERE type='table' AND na
 const audit = n('SELECT COUNT(*) c FROM audit');
 const users = n('SELECT COUNT(*) c FROM users');
 const settings = n('SELECT COUNT(*) c FROM settings');
-const tr = n('SELECT COUNT(*) c FROM trucks WHERE is_test=0');
-const op = n('SELECT COUNT(*) c FROM operations WHERE is_test=0');
-const us = n('SELECT COUNT(*) c FROM users WHERE is_test=0');
+const tr = n('SELECT COUNT(*) c FROM trucks WHERE CAST(COALESCE(is_test,0) AS REAL)=0');
+// CANCELLED-TRIP-NOT-FILTERED: مقصود إنه مش مفلتر — ده عدّاد وجود بيانات لبرود،
+// لو استبعدنا الملغاة ممكن الحارس يفتكر القاعدة فاضية. متفلترهوش.
+const op = n('SELECT COUNT(*) c FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0');
+const us = n('SELECT COUNT(*) c FROM users WHERE CAST(COALESCE(is_test,0) AS REAL)=0');
 d.close();
 console.log(`   الحارس: integrity=${ic} tables=${tables} audit=${audit} users=${users} settings=${settings} bytes=${bytes}`);
 console.log(`   تحذير (حدود قديمة): trucks_real=${tr} operations_real=${op} users_real=${us} — الحدود 400/200 مابقتش رفض`);

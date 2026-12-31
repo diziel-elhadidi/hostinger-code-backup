@@ -1,0 +1,21 @@
+'use strict';
+// UI-151: السواق على الويب يقدر يرفع إيصال مصروف طريق بمبلغ (driver/docs بيقبل «مصروفات طريق»).
+const fs = require('fs'), path = require('path');
+let ok = 0, bad = 0;
+const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
+const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const docs = fs.readFileSync(path.join(__dirname, '..', 'docs.js'), 'utf8');
+const i = app.indexOf('function roadExpenseBox(d, t)');
+const box = i >= 0 ? app.slice(i, app.indexOf('\nasync function driverApp()', i)) : '';
+console.log('UI-151 — إيصال مصروف الطريق من ويب السواق');
+t(i >= 0, 'فيه صندوق مصروف طريق في شاشة السواق');
+t(/api\('driver\/docs', \{ method: 'POST'/.test(box), 'بيرفع على driver/docs (نفس المسار اللي بيقبله السيرفر)');
+t(/kind: 'مصروفات طريق'/.test(box), 'النوع «مصروفات طريق» بالحرف زي ما السيرفر بيستقبل');
+t(/amount: \+amt\.value/.test(box), 'المبلغ بيتبعت مع الإيصال');
+t(/code: t\.code/.test(box), 'الإيصال مربوط بالرحلة الجارية');
+t(/accept: 'image\/\*,.pdf/.test(box), 'بيقبل صورة أو PDF');
+t(/اكتب مبلغ المصروف/.test(box), 'مابيبعتش من غير مبلغ');
+t(/roadExpenseBox\(d, t\)/.test(app), 'الصندوق ظاهر في شاشة السواق');
+t(/kind === KIND\.road \? Number\(b\.amount\)/.test(docs), 'السيرفر لسه بيسجل مبلغ المصروف (مفيش ميزة اتشالت)');
+console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
+process.exit(bad ? 1 : 0);

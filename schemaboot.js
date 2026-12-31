@@ -10,15 +10,71 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
+// 2026-12-22 (أمر main): التيست اللي مبيحطش DATA_DIR ميعملش قاعدة جوه شجرة الكود —
+// ياخد مجلد معزول تحت /tmp (dz-test-*). برود والتيست المنشور بيحطوا DATA_DIR بنفسهم فمش متأثرين.
+const _osT = require('node:os');
+const _isTestTree = /\/domains\/test\.diziel\.app\//.test(__dirname + '/') || fs.existsSync(path.join(__dirname, '.dz-test-env'));
+const DATA_DIR = process.env.DATA_DIR || (_isTestTree
+  ? path.join(_osT.tmpdir(), 'dz-test-' + path.basename(__dirname) + '-' + process.pid)
+  : path.join(__dirname, 'data'));
+// حارس 2026-12-22 (أمر main): /tmp مسموح (معزول)؛ الممنوع هو DATA_DIR جوه شجرة برود من كود مش برود.
 // استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
 const { tmpRefusedByGuard } = require('./ops/tmpguard');
 if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
-  throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
+  throw new Error('DATA_DIR inside a prod tree refused: ' + DATA_DIR + ' — tests must not point at prod data (/tmp is fine)');
 }
 
 function q(name) { return '"' + String(name).replace(/"/g, '""') + '"'; }
+
+function splitCreateTables(sql) {
+  const out = [];
+  const kw = 'CREATE TABLE IF NOT EXISTS';
+  let i = sql.toUpperCase().indexOf(kw);
+  while (i >= 0) {
+    const start = i;
+    let j = i + kw.length;
+    while (j < sql.length && /\s/.test(sql[j])) j++;
+    let name = '';
+    if (sql[j] === '"' || sql[j] === '`' || sql[j] === '[') {
+      const q = sql[j] === '[' ? ']' : sql[j]; let k = j + 1;
+      while (k < sql.length && sql[k] !== q) k++;
+      name = sql.slice(j + 1, k); j = k + 1;
+    } else {
+      let k = j; while (k < sql.length && !/[\s(]/.test(sql[k])) k++;
+      name = sql.slice(j, k); j = k;
+    }
+    while (j < sql.length && /\s/.test(sql[j])) j++;
+    if (sql[j] !== '(') { i = sql.toUpperCase().indexOf(kw, start + kw.length); continue; }
+    let depth = 0, end = -1;
+    for (let k = j; k < sql.length; k++) {
+      const ch = sql[k];
+      if (ch === '(') depth++;
+      else if (ch === ')') { depth--; if (depth === 0) { end = k; break; } }
+    }
+    if (end < 0) break;
+    let semi = sql.indexOf(';', end);
+    if (semi < 0) semi = sql.length - 1;
+    out.push({ name: name, sql: sql.slice(start, semi + 1) });
+    i = sql.toUpperCase().indexOf(kw, semi + 1);
+  }
+  return out;
+}
+
+function createMissingTables(db, opts = {}) {
+  const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
+  if (!fs.existsSync(schemaPath)) return { skipped: 'no schema.sql at ' + schemaPath, created: [], failed: [] };
+  const sql = fs.readFileSync(schemaPath, 'utf8');
+  const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => String(r.name)));
+  const out = { created: [], failed: [] };
+  for (const t of splitCreateTables(sql)) {
+    if (have.has(t.name)) continue;
+    try { db.exec(t.sql); out.created.push(t.name); have.add(t.name); }
+    catch (e) { out.failed.push(t.name + ': ' + String((e && e.message) || e)); }
+  }
+  if (out.created.length) console.log('[schemaboot] جداول ناقصة اتعملت (' + out.created.length + '): ' + out.created.join(', '));
+  if (out.failed.length) console.error('[schemaboot] فشل إنشاء جداول ناقصة: ' + out.failed.join(' | '));
+  return out;
+}
 
 function applyOn(db, opts = {}) {
   const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
@@ -50,6 +106,19 @@ function applyOn(db, opts = {}) {
       }
     };
     addMissing();
+    // 2026-12-25 (SILENT-CATCH-MASKS-SCHEMA): الإقلاع كان بيضيف أعمدة بس (schema:false)، فقاعدة
+    // جديدة كانت بتفتقد ~٤٦٠ جدول موجودين في schema.sql. الجداول دي كان الكود بيعملها في ensure()
+    // جوه try/catch بيرجّع null، و ALTER TABLE ... ADD COLUMN is_test عليها كان بيفشل بصمت
+    // («[SCHEMA] جدول ناقص» + procsafe swallowed_write). هنا بنعمل **الجداول الناقصة بس** من
+    // schema.sql (مش الـtriggers/views/full file) عشان مفيش تغيير على قاعدة قديمة كل جداولها موجودة.
+    if (opts.createMissingTables !== false) {
+      try {
+        const mt = createMissingTables(db, { schemaPath });
+        out.createdTables += (mt.created || []).length;
+        if (mt.failed && mt.failed.length) out.failed.push(...mt.failed.map((x) => 'createMissingTables: ' + x));
+      } catch (e) { out.failed.push('createMissingTables: ' + (e && e.message)); }
+      addMissing();
+    }
     if (!skipSchema) db.exec(schema);
     const after = snap();
     for (const k of after) if (!before.has(k)) { if (k.startsWith('table:')) out.createdTables++; else out.createdOther++; }
@@ -84,7 +153,7 @@ function apply(opts = {}) {
   return out;
 }
 
-module.exports = { apply, applyOn, DATA_DIR };
+module.exports = { apply, applyOn, createMissingTables, splitCreateTables, DATA_DIR };
 
 if (require.main === module) {
   const r = apply();

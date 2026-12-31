@@ -39,6 +39,7 @@
 </header>
 <main>
   <div class="err" id="err"></div>
+  <p class="hint" id="agent_comm">جاري التحميل…</p>
 
   <section>
     <h2>الحد الأدنى للسعر</h2>
@@ -87,7 +88,8 @@ async function api(path, opts) {
 }
 function rows(tb, list, cells, emptyText) {
   const el = $(tb);
-  if (!list || !list.length) { el.innerHTML = '<tr><td colspan="' + cells + '" class="empty">' + emptyText + '</td></tr>'; return; }
+  // PRICE-POLICY-ROWS-PRINTS-JS: cells مصفوفة دوال — colspan لازم عددها، مش المصفوفة نفسها (كانت بتطبع كود جافاسكربت).
+  if (!list || !list.length) { const n = Array.isArray(cells) ? cells.length : (Number(cells) || 1); el.innerHTML = '<tr><td colspan="' + n + '" class="empty">' + emptyText + '</td></tr>'; return; }
   el.innerHTML = list.map((x) => '<tr>' + cells.map((f) => '<td>' + f(x) + '</td>').join('') + '</tr>').join('');
 }
 async function loadFloors() {
@@ -116,7 +118,17 @@ $('s_save').onclick = async () => {
     $('err').style.display = 'none'; loadSpecial();
   } catch (e) { fail(e); }
 };
-Promise.all([loadFloors(), loadSpecial(), loadDev()]).catch(fail);
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد): عمولة الوكيل بتتقرا من الإعداد (/api/price-policy/settings) — مفيش رقم مكتوب في الصفحة.
+async function loadAgentComm() {
+  const el = $('agent_comm');
+  try {
+    const j = await api('settings');
+    const a = j && j.agent_commission;
+    if (!a || a.value == null) { el.textContent = 'عمولة الوكيل: —'; return; }
+    el.textContent = 'عمولة الوكيل: ' + a.ar + ' من قيمة النقلة بعد خصم قسط التأمين — ' + (a.note_ar || '');
+  } catch (e) { el.textContent = 'عمولة الوكيل: —'; }
+}
+Promise.all([loadFloors(), loadSpecial(), loadDev(), loadAgentComm()]).catch(fail);
 </script>
 </body>
 </html>

@@ -49,7 +49,15 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS org_actions (
 D.db.exec('CREATE INDEX IF NOT EXISTS org_actions_party ON org_actions(party, at)');
 
 const raw = (u) => { let p = {}; try { p = JSON.parse((u && u.perms) || '{}') || {}; } catch (e) { p = {}; } return p; };
-const isMember = (u) => raw(u).member === true;
+const isMember = (u) => {
+  const m = raw(u).member === true;
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('orgteam', !m, (u && u.username) || '', { member: m });
+  if (g.ok === false) return false;
+  // منع دائم — قرار محمد ٢٥ ديسمبر: في وضع warn كان `m || would_block` بيرجّع true،
+  // يعني غير العضو بيتعامل كعضو فريق (تغيير صلاحية في وضع «تحذير»). التحذير مش بيغيّر العضوية.
+  return m;
+};
 // قرار main (٢٠ ديسمبر): المراجع بيشوف أرقام مجمعة ونقلة بعينها — مش كشف بكل سطر
 const isReviewerOnly = (u) => { const p = raw(u); return p.member === true && p.finance_read === true && p.accountant !== true; };
 
@@ -63,16 +71,107 @@ function roleOf(u) {
 }
 
 // الصلاحيات الفعلية: صاحب الحساب كل حاجة، العضو اللي اتمنح له بس.
+// ---- مفاتيح الحساب من دوره (٢٢ ديسمبر ٢٠٢٦، قرار محمد) --------------------
+// القاعدة القديمة: member !== true = كل الصلاحيات. الغياب كان معناه «كل حاجة»،
+// و٢٦١ حساب من ٢٦٢ على برود كانوا شايفين الخمس مفاتيح. دلوقتي: الدور بيحدد، والغياب معناه «مفيش».
+const PRINCIPAL_ROLES = ['owner', 'partner_owner'];
+function isPrincipal(u) {
+  const p = raw(u);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق مايورثش صاحب الحساب — حتى لو users.perms فيه owner=true
+  // من صف قديم. العضوية بتسبق العلم: عضو = مفاتيح دوره + تفويضه بس (ownerdelegation).
+  if (p.member === true) return false;
+  if (p.owner === true) return true;
+  return PRINCIPAL_ROLES.includes(String((u && u.role) || ''));
+}
+// null = كل المفاتيح. أي دور مش هنا = مفيش مفاتيح (المنع هو الافتراضي).
+const STAFF_KEYS = {
+  admin: null, executive: null, agent: null,
+  operations: ['request', 'approve_shipment', 'finance_read'],
+  ops_mgr: ['request', 'approve_shipment', 'finance_read'],
+  fleet_mgr: ['request', 'approve_shipment', 'finance_read'],
+  accountant: ['accountant', 'finance_read', 'accounts'],
+  acc_mgr: ['accountant', 'finance_read', 'accounts'],
+  reviewer: ['finance_read', 'accounts'],
+  sales: ['request', 'accounts'],
+  sales_mgr: ['request', 'accounts'],
+  data: ['finance_read', 'accounts'],
+  driver: [],                                          // partyroles.MATRIX.driver: ولا مفتاح من الخمسة
+  applicant: ['request'],
+  seed: [],
+  client: ['request', 'accounts'],
+};
+// دور الطرف المرتبط بالحساب (client/supplier/owner/agent/broker) — من parties.type
+function partyRoleFor(u) {
+  const code = String((u && u.party) || '').trim();
+  if (!code) return null;
+  try {
+    const row = D.db.prepare('SELECT code,name,type,status FROM parties WHERE code=?').get(code) || null;
+    return require('./partyroles').partyRoleOf(row);
+  } catch (e) { return null; }
+}
+// مفاتيح الحساب: صاحب الحساب كل حاجة · حساب بوابة = مصفوفة دوره من partyroles (بتحترم منح المفوَّض)
+// · موظف = مفاتيح دوره من STAFF_KEYS · دور مش معروف أو حساب بوابة بلا طرف = مفيش حاجة.
+// الدور بيسبق users.perms عن قصد: المخزّن مابيوسّعش فوق الدور.
+// ٢٢ ديسمبر ٢٠٢٦: «مفيش صلاحية» رفض عادي، لكن «مش عارف الصلاحية» **خطأ** لازم يتسجل —
+// مش يتحول لرفض صامت فمحدش يعرف إن فيه عطل. تسجيل مقيّد (مرة كل ٥ دقايق لكل مستخدم+موضع).
+const _unresolved = new Map();
+function logUnresolved(u, where, detail) {
+  // 2026-12-22: مسجّل الأخطاء ما يرميش أبدًا — حتى قراءة الاسم من كائن تالف (Proxy) بتفشل،
+  // والرمي هنا كان بيطلع من غير try/catch بره الحراس فيتحوّل لعطل بدل ما يتسجل.
+  const W = String(where || '');
+  const pick = (f, d) => { try { const v = f(); return (v === undefined || v === null) ? d : v; } catch (e) { return d; } };
+  try {
+    const name = String(pick(() => u.username, '-') || '-');
+    const key = name + '|' + W;
+    const now = Date.now(); const prev = _unresolved.get(key);
+    if (prev && now - prev < 300000) return false;
+    _unresolved.set(key, now);
+    const d = Object.assign({ where: W || null, role: pick(() => u.role, null), party: pick(() => u.party, null) }, detail || {});
+    try { require('./db').audit(name, 'perm_unresolved', 'perms', W, d); } catch (e) {}
+    try { console.error('[perm] مش قادر أحدد الصلاحية — ' + key + ' ' + JSON.stringify(d)); } catch (e) {}
+    return true;
+  } catch (e) {
+    try { console.error('[perm] فشل تسجيل خطأ الصلاحية (' + String(where || '') + ')'); } catch (_) {}
+    return false;
+  }
+}
+function keysForAccount(u) {
+  const all = Object.keys(LABELS);
+  if (isPrincipal(u)) return all;
+  const p = raw(u);
+  const role = String((u && u.role) || '');
+  if (role === 'portal') {
+    const pr = partyRoleFor(u);
+    if (!pr) { logUnresolved(u, 'keysForAccount:portal', {}); return []; }
+    try {
+      const x = require('./partyroles').permsFor(pr, p);
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مفاتيح عضو الفريق = مفاتيح دوره + اللي المالك فوّضه صراحة
+      // (ownerdelegation — مرة واحدة أو دائم). التفويض بيوسّع في حدود الدور، ومابيعديش المصفوفة.
+      let dk = [];
+      try { dk = require('./ownerdelegation').accountKeys(u); } catch (e2) { dk = []; }
+      return all.filter((k) => x[k] === true || dk.indexOf(k) >= 0);
+    } catch (e) { return []; }
+  }
+  if (Object.prototype.hasOwnProperty.call(STAFF_KEYS, role)) {
+    const set = STAFF_KEYS[role];
+    return set === null ? all : set.slice();
+  }
+  logUnresolved(u, 'keysForAccount', {});   // دور مش معروف = خطأ مسجل + صفر مفاتيح
+  return [];
+}
 function permsOf(u) {
   const p = raw(u);
-  const principal = p.member !== true;
+  const keys = new Set(keysForAccount(u));
   const out = {};
-  for (const k of Object.keys(LABELS)) out[k] = principal ? true : p[k] === true;
+  for (const k of Object.keys(LABELS)) out[k] = keys.has(k);
   out.member = p.member === true;
   out.role = roleOf(u);
   return out;
 }
-const can = (u, key) => !!permsOf(u)[key];
+const can = (u, key) => {
+  try { return permsOf(u)[key] === true; }
+  catch (e) { logUnresolved(u, 'can:' + String(key), { error: String((e && e.message) || e).slice(0, 160) }); return false; }
+};
 
 const ERR = {
   request: 'صلاحية «يطلب شحنة» مش على حسابك. كلّم صاحب الحساب يفعّلها لك من شاشة الفريق.',
@@ -146,7 +245,7 @@ function accountRole(x) {
 // الصلاحيات الفعلية للحساب على الطرف ده (الدور الصح + اللي المفوَّض فعّله للعضو)
 function permsForAccount(u, x) {
   // حساب الوكيل/المالك نفسه (مش عضو فريق) = صاحب الحساب: كل الصلاحيات.
-  if (u && u.role && u.role !== 'portal') return permsOf({ perms: '{}' });
+  if (u && u.role && u.role !== 'portal') return permsOf(u);   // ٢٢ ديسمبر ٢٠٢٦: مفاتيح الموظف من دوره مش «كل حاجة»
   const role = accountRole(x);
   try { return require('./partyroles').permsFor(role, raw(u)); } catch (e) { return permsOf(u); }
 }
@@ -177,4 +276,5 @@ function stampRequester(code, x, partyCode, u) {
 // عرض الأدوار للمفوَّض (شاشة الفريق)
 const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
 
-module.exports = { isReviewerOnly, LABELS, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+module.exports = { logUnresolved, STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+

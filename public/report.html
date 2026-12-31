@@ -37,7 +37,7 @@ button:disabled{opacity:.6}
   <p class="hint">اكتب ما حدث، وسنراجعه ونكلّمك على نفس الرقم. وإن كانت معك صور فارفعها.</p>
   <form id="f" novalidate>
     <label>اسمك<input name="name" autocomplete="name" required></label>
-    <label>رقم الموبايل<input name="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
+    <label>رقم الموبايل<input name="phone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
     <label>نوع البلاغ<select name="type" id="type" required><option value="">اختر النوع…</option></select></label>
     <label>رقم النقلة (لو موجود)<input name="operation" placeholder="OP-2026-000"></label>
     <label>المكان<input name="place" placeholder="المدينة أو العنوان"></label>
@@ -52,7 +52,7 @@ button:disabled{opacity:.6}
     <input class="hp" name="website" tabindex="-1" autocomplete="off">
     <button type="submit" id="btn">إرسال البلاغ</button>
     <p class="fine">سنراجع البلاغ ونرد عليك خلال ٢٤ ساعة على الرقم الذي كتبته.</p>
-    <p class="fine">في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة أو الإسعاف أولًا — هذا البلاغ ليس بديلًا عنهما.</p>
+    <p class="fine">في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة <bdi dir="ltr"><b>122</b></bdi> أو الإسعاف <bdi dir="ltr"><b>123</b></bdi> أولًا — هذا البلاغ ليس بديلًا عنهما.</p>
     <p class="err" id="err"></p>
   </form>
   <div class="done" id="done" hidden>

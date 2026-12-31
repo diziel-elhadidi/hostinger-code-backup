@@ -93,7 +93,7 @@ function lastRun(db) {
 }
 
 function start(dbArg) {
-  const db = dbArg || require('./db').db;
+  const db = dbArg || require('../db').db;
   try { ensure(db); } catch (e) { }
   const tick = () => { try { const r = run(db); console.log('[gpsretention] ' + JSON.stringify(r)); } catch (e) { console.error('[gpsretention] ' + (e && e.message)); } };
   setTimeout(tick, 90 * 1000).unref();                       // أول تشغيل بعد الإقلاع بشوية

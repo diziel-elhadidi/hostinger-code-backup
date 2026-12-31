@@ -63,9 +63,9 @@ function canonical(v) {
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 const sigOf = (sigId) => { ensure(); try { return D.db.prepare('SELECT * FROM contract_signatures WHERE id=?').get(+sigId) || null; } catch (e) { return null; } };
-const rowOfSig = (sigId) => { ensure(); try { return D.db.prepare('SELECT * FROM contract_archive WHERE signature_id=?').get(+sigId) || null; } catch (e) { return null; } };
-const rowOfId = (id) => { ensure(); try { return D.db.prepare('SELECT * FROM contract_archive WHERE id=?').get(+id) || null; } catch (e) { return null; } };
-const listOfContract = (contractId) => { ensure(); try { return D.db.prepare('SELECT * FROM contract_archive WHERE contract_id=? ORDER BY id DESC').all(+contractId); } catch (e) { return []; } };
+const rowOfSig = (sigId) => { ensure(); try { return D.db.prepare('SELECT * FROM contract_archive WHERE signature_id=?').get(+sigId) || null; } catch (e) { require('./schemafail').warn(e, 'contractarchive.rowOfSig'); return null; } };
+const rowOfId = (id) => { ensure(); try { return D.db.prepare('SELECT * FROM contract_archive WHERE id=?').get(+id) || null; } catch (e) { require('./schemafail').warn(e, 'contractarchive.rowOfId'); return null; } };
+const listOfContract = (contractId) => { ensure(); try { return D.db.prepare('SELECT * FROM contract_archive WHERE contract_id=? ORDER BY id DESC').all(+contractId); } catch (e) { require('./schemafail').warn(e, 'contractarchive.listOfContract'); return []; } };
 
 function contractRow(id) { try { return D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(+id) || null; } catch (e) { return null; } }
 

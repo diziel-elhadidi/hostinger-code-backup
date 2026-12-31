@@ -41,7 +41,9 @@ function mark(k, ok, msg, slot) { D.db.prepare('INSERT INTO auto_rules(key,cfg) 
 const skip = (k, slot) => { mark(k, true, '', slot); D.db.prepare('UPDATE auto_rules SET last_run=NULL, last_ok=NULL, last_msg=NULL WHERE key=? AND last_slot=?').run(k, slot); };   // ميعاد اتعدّى من غير تشغيل
 function log(k, ok, sent, detail, test) {
   D.db.prepare('INSERT INTO auto_log(at,rule,ok,sent,detail,test) VALUES(?,?,?,?,?,?)').run(D.now(), k, ok ? 1 : 0, sent || 0, String(detail || '').slice(0, 300), test ? 1 : 0);
-  if (Math.random() < 0.05) try { D.db.prepare('DELETE FROM auto_log WHERE at < ?').run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}
+  if (Math.random() < 0.05) try { D.db.prepare('DELETE FROM auto_log WHERE at < ?').run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) {
+    console.error('[swallow-fixed] automation.js:44 — الكتابة فشلت:', e && e.message);
+}
 }
 
 // ---------- المستلمين والإرسال ----------
@@ -55,7 +57,7 @@ async function deliver(k, channels, msgs) {
   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
   let push = 0, mails = [], blocked = 0; const seenTo = new Set(), seenBad = new Set();
   for (const m of msgs) {
-    if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
+    if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k , type: 'it'}));
     if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) {
       const _to = String(m.user.email).trim().toLowerCase();
       // 2026-12-15: العنوان الذي لا يستلم لا يُحسب «أُرسل»، ولا يُعدّ نجاحًا
@@ -166,7 +168,9 @@ function tasksGateProbe() {
     try {
       D.db.prepare('INSERT INTO tasks(code,title,status,created_at,dept,verified_at,verified_by) VALUES(?,?,?,?,?,?,?)')
         .run('TSK-PROBE-' + Date.now(), 'فحص آلي لبوابة المهام', 'جديدة', t, 'غير مصنّف', t, 'فحص آلي');
-    } finally { try { D.db.exec('ROLLBACK'); } catch (e) {} }
+    } finally { try { D.db.exec('ROLLBACK'); } catch (e) {
+    console.error('[swallow-fixed] automation.js:169 — الكتابة فشلت:', e && e.message);
+} }
     return { ok: true };
   } catch (e) { return { ok: false, why: String((e && e.message) || e).slice(0, 200) }; }
 }
@@ -177,7 +181,7 @@ function tasksGateAlert() {
   try {
     const D = require('./db'); const NT = require('./notify');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((x) => x.id);
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: إنشاء المهام واقع', title_en: 'Alert: task creation is broken', body: 'فحص آلي فشل: ' + r.why, url: '/staff/#/tasks', tag: 'tasksgate' }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: إنشاء المهام واقع', title_en: 'Alert: task creation is broken', body: 'فحص آلي فشل: ' + r.why, url: '/staff/#/tasks', tag: 'tasksgate' , type: 'tasks'}));
   } catch (e) {}
 }
 // 2026-12-20: تنبيه تأكيد درايف — النسخ بتوصل، اللي بيقف هو سكريبت الـack.
@@ -190,7 +194,7 @@ function backupAckAlert() {
     const D = require('./db'), NT = require('./notify');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((x) => x.id);
     const body = 'آخر تأكيد وصول من درايف عمره ' + ackH + ' ساعة' + (freshH != null && freshH < 26 ? ' — والنسخة الليلية طازة (' + freshH + ' ساعة)، يعني الرفع شغال والتأكيد هو المتعطل' : '');
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: تأكيد نسخ درايف قديم', title_en: 'Alert: Drive backup ack is stale', body, url: '/staff/#/settings', tag: 'backupack' }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: تأكيد نسخ درايف قديم', title_en: 'Alert: Drive backup ack is stale', body, url: '/staff/#/settings', tag: 'backupack', silent: true , type: 'settings'}));
     try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'tasksgate-probe.log'), new Date().toISOString() + ' ACK_STALE ' + ackH + 'h fresh=' + freshH + '\n'); } catch (e) {}
   } catch (e) {}
 }

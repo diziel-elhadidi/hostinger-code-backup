@@ -34,7 +34,6 @@ const SENSITIVE = {
   profits: 'الأرباح والهوامش',
   salaries: 'الرواتب',
   custody: 'قيم العهد',
-  client_phones: 'تليفونات العملاء',
   bank_accounts: 'الحسابات البنكية',
   export: 'التنزيل والتصدير',
 };
@@ -192,7 +191,7 @@ function redact(p, g, data) {
     const rows = Array.isArray(data) ? data : [data];
     for (const row of rows) {
       if (!row || typeof row !== 'object') continue;
-      if (!g.sensitive.client_phones && CLIENT_TYPES.includes(row.type)) for (const k of PHONE_KEYS) if (k in row) row[k] = null;
+      if (CLIENT_TYPES.includes(row.type)) for (const k of PHONE_KEYS) if (k in row) row[k] = null;   // WB-05 (2026-12-22): أرقام العملاء بتتمسح دايمًا للشركاء — مفيش صلاحية تفتحها
       if (!g.sensitive.bank_accounts) for (const k of BANK_KEYS) if (k in row) row[k] = null;
     }
   }

@@ -78,15 +78,9 @@ function xlsx(rows, sheetName = 'أسعار النقل الدولي') {   // row
 const HEAD = ['من', 'الدولة', 'إلى', 'نوع الشاحنة', 'السعر', 'العملة', 'ملاحظات'];
 const SAMPLE = [['القاهرة', 'السعودية', 'جدة', 'تريلا ستارة', 3200, 'دولار', 'شامل العبّارة'], ['الإسكندرية', 'ليبيا', 'بنغازي', 'تريلا فرش', 2400, 'دولار', ''], ['أسوان', 'السودان', 'الخرطوم', 'تريلا جوانب', 2800, 'دولار', '']];
 // ---- CSV / لصق من Excel (فاصلة أو ; أو Tab) ----
-function csvRows(text) {
-  text = String(text || '').replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || ''; const sep = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
-  const rows = []; let row = [], cell = '', q = false;
-  for (let i = 0; i < text.length; i++) { const ch = text[i];
-    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
-    if (ch === '"') q = true; else if (ch === sep) { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += ch; }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
+// 2026-12-21: القارئ نفسه اتنقل لـcsvrows.js (من غير require لـdb) عشان الموديولات الجديدة تقرأ CSV
+// في التيستات من غير ما تفتح قاعدة. نفس الدالة بالحرف، والتصدير هنا زي ما هو.
+const csvRows = require('./csvrows').csvRows;
 // الأسطر الخام → أسطر أسعار (يتعرف على العناوين بالعربي أو الإنجليزي، ولو لا عناوين يأخذ الترتيب: من، الدولة، إلى، نوع التريلا، السعر، العملة، ملاحظات)
 function toPrices(raw) {
   raw = raw.map(r => r.map(clean)).filter(r => r.some(Boolean)); if (!raw.length) return { rows: [], errors: ['الشيت فاضي'] };
@@ -139,7 +133,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, ip }
     const extra = [['البضاعة', clean(b.cargo).slice(0, 120)], ['الوزن', b.tons ? clean(b.tons).slice(0, 20) + ' طن' : ''], ['الميعاد', clean(b.date).slice(0, 30)], ['ملاحظات العميل', clean(b.note).slice(0, 400)]].filter(([, v]) => v);
     const notes = [`طلب نقل دولي من الموقع: ${row.from} ← ${row.to} (${row.country})${row.truck ? ' · ' + row.truck : ''}`, `السعر من شيت الأسعار: ${row.price} ${row.currency}`].concat(extra.map(([k, v]) => `${k}: ${v}`)).join('\n');
     const code = D.insert('leads', { name, contact: name, phone, stage: 'جديدة', source: 'الموقع', tag: 'نقل دولي', address: row.from, next_action: 'التواصل مع العميل وتأكيد طلب النقل الدولي', notes }, 'الموقع');
-    try { const N = require('./notify'); N.safe(() => N.notify(N.staff(['sales', 'admin', 'executive']), { title: 'طلب نقل دولي جديد من الموقع', body: `${name} · ${row.from} ← ${row.to} · ${row.price} ${row.currency}`, url: '/staff/#/leads/' + code, tag: 'intl-' + code })); } catch {}
+    try { const N = require('./notify'); N.safe(() => N.notify(N.staff(['sales', 'admin', 'executive']), { title: 'طلب نقل دولي جديد من الموقع', body: `${name} · ${row.from} ← ${row.to} · ${row.price} ${row.currency}`, url: '/staff/#/leads/' + code, tag: 'intl-' + code , type: 'offers'})); } catch {}
     try { require('./site').bump('book_intl'); } catch {}
     return send(res, 200, { ok: true, code }), true;
   }

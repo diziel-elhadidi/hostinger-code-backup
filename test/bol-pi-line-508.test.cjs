@@ -16,7 +16,9 @@ function makeStmt(sql) {
   };
 }
 const fakeHandle = { prepare: (sql) => makeStmt(sql), exec: () => {}, pragma: () => [], transaction: (fn) => fn };
-const fakeDb = { db: fakeHandle, noTest: () => '', getSettings: () => SETTINGS, audit: () => {}, now: () => '2026-12-18T00:00:00.000Z', bump: () => {}, tx: (f) => f() };
+const fakeDb = {
+  // 2026-12-22: bol.js بينادي db.isTestVal — البديل المحلي لازم يطابقه
+  isTestVal: (v) => v === true || Number(v) === 1, db: fakeHandle, noTest: () => '', getSettings: () => SETTINGS, audit: () => {}, now: () => '2026-12-18T00:00:00.000Z', bump: () => {}, tx: (f) => f() };
 const dbPath = require.resolve('../db');
 require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: fakeDb, children: [], paths: [] };
 

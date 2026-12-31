@@ -213,7 +213,12 @@ function mine(partyCode) {
 // ---------- الحسابات ----------
 function queue(status) {
   up();
-  try { expireConfirms(); } catch (e) {}
+  let _exp = 0;
+  try { _exp = expireConfirms(); } catch (e) { _exp = -1; console.error('paytransfer expire tick: ' + ((e && e.message) || e)); }
+  if (_exp === -1) {   // PAYTRANSFER-EXPIRE-ZERO: فشل الفحص بيتسجل تحذير صريح مش بيتبلع
+    try { D.audit('system', 'client_transfer_expire_queue_warn', 'client_transfers', null, { note: 'expireConfirms failed — التحويلات المعلّقة لسه محتاجة فحص', hours: CONFIRM_HOURS() }); } catch (e) { }
+    try { require('./procsafe').note('client_transfer_expire_queue_warn', new Error('expireConfirms failed'), { where: 'paytransfer.queue' }); } catch (e) { }
+  }
   const st = status && status !== 'all' ? String(status) : PENDING;
   const rows = D.db.prepare('SELECT * FROM client_transfers WHERE status=? ORDER BY id ASC LIMIT 200').all(st);
   return rows.map((r) => {
@@ -241,7 +246,12 @@ function confirm(u, id, b, bad, nf, forbid) {
   const info = opInfo(r.operation);
   if (!info) throw nf('الطلب غير موجود');
   const diff = r2(r.amount - info.due);
-  if (Math.abs(diff) > EPS) throw bad('المبلغ غير مطابق للمستحق على الطلب: المستحق ' + info.due + ' ج.م والمبلغ الذي حُوّل ' + r.amount + ' ج.م (الفرق ' + diff + '). راجع التحويل أو ارفضه بسبب مكتوب.');
+  // PARTIAL-PAYMENT-REJECTED (بند 292 · قرار محمد ٢٥ ديسمبر ٢٠٢٦): الدفعة الجزئية تتقبل.
+  // اللي اتدفع فعلًا بيتسجل تحصيل على النقلة بالمبلغ المدفوع، والباقي يفضل مستحق زي ما هو —
+  // مفيش تصفير ولا توزيع ولا أي قاعدة تقسيط/غرامة جديدة. الزيادة عن المستحق لسه مرفوضة (القرار عن الجزئي بس).
+  const partial = diff < -EPS;
+  const remaining = partial ? r2(-diff) : 0;
+  if (diff > EPS) throw bad('المبلغ أكبر من المستحق على الطلب: المستحق ' + info.due + ' ج.م والمبلغ الذي حُوّل ' + r.amount + ' ج.م (الفرق ' + diff + '). راجع التحويل أو ارفضه بسبب مكتوب.');
   // 2026-12-17 (بند 464 — الخيار ب): تأكيد المالك مطلوب فوق السقف أو على حساب بنكي جديد/متغيّر
   { const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: require('./moneyroles').APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const acc = (accounts() || []).find((x) => x.channel === r.channel) || null;
@@ -259,13 +269,13 @@ function confirm(u, id, b, bad, nf, forbid) {
       date: today, type: 'تحصيل من عميل', party: r.party, operation: r.operation,
       net: r.amount, currency: r.cur, method: r.channel, ref_no: r.transfer_ref,
       pay_proof: 'مرجع', pay_by: u.name || u.username, pay_at: today,
-      notes: (r.channel + ' — مرجع التحويل ' + r.transfer_ref + ' · رقم العملية ' + r.ref_no + (r.note ? ' · ' + r.note : '')).slice(0, 400),
+      notes: (r.channel + ' — مرجع التحويل ' + r.transfer_ref + ' · رقم العملية ' + r.ref_no + (partial ? ' · دفعة جزئية — المتبقي ' + remaining + ' ' + r.cur : '') + (r.note ? ' · ' + r.note : '')).slice(0, 400),
     }, u.username);
     D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=?,ledger_code=? WHERE id=?').run(PAID, u.username, now, b.note ? String(b.note).slice(0, 300) : null, ledgerCode, r.id);
-    D.audit(u.username, 'client_transfer_confirm', 'client_transfers', String(r.id), { operation: r.operation, amount: r.amount, ledger: ledgerCode, transfer_ref: r.transfer_ref });
+    D.audit(u.username, 'client_transfer_confirm', 'client_transfers', String(r.id), { operation: r.operation, amount: r.amount, ledger: ledgerCode, transfer_ref: r.transfer_ref, partial: partial, due: info.due, remaining: remaining });
   });
   D.bump();
-  return { ok: true, status: PAID, ledger: ledgerCode, transfer_ref: r.transfer_ref };
+  return { ok: true, status: PAID, ledger: ledgerCode, transfer_ref: r.transfer_ref, partial: partial, due: info.due, paid: r.amount, remaining: remaining };
 }
 
 function reject(u, id, b, bad, nf) {
@@ -419,7 +429,16 @@ function expireConfirms() {
       D.audit('system', 'client_transfer_expired', 'client_transfers', String(r.id), { hours: CONFIRM_HOURS(), requested_at: x.requested_at });
     }
     return rows.length;
-  } catch (e) { return 0; }
+  } catch (e) {
+    // 2026-12-25 (PAYTRANSFER-EXPIRE-SILENT): كان بيرجّع 0 = «صفر تحويلات منتهية» في السكوت،
+    // فتحويلات معلّقة تفضل معلّقة بلا رفض ولا أثر.
+    // ٢٦ ديسمبر ٢٠٢٦ (PAYTRANSFER-EXPIRE-ZERO): الرمي كان بيوقّع المستدعي — بقى -1 = «الفحص نفسه فشل»،
+    // وده مش رقم كدب: 0 = اتنفّذ ومفيش حاجة انتهت · -1 = الفحص وقع. مسجّل في audit وprocsafe وstderr.
+    try { D.audit('system', 'client_transfer_expire_failed', 'client_transfers', null, { error: String((e && e.message) || e).slice(0, 200) }); } catch (x) { }
+    try { require('./procsafe').note('client_transfer_expire_failed', e, { where: 'paytransfer.expireConfirms' }); } catch (x) { }
+    console.error('paytransfer expireConfirms: ' + ((e && e.message) || e));
+    return -1;
+  }
 }
 
 module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, expireConfirms, CONFIRM_HOURS };

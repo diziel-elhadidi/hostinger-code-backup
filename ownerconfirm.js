@@ -102,23 +102,29 @@ function createPayGate(deps) {
       .run(String(entity), String(entityId), Number(amount) || 0, String(cur || 'EGP'), String(reason || ''), String(requester || ''), at, isTest ? 1 : 0);
     audit(requester, 'money_confirm_requested', entity, String(entityId), { amount: Number(amount) || 0, cur: cur || 'EGP', reason: reason || null });
     // 2026-12-17 (قرار محمد): التأكيد لازم يوصل إشعار فعلي للمالك وللأدوار المالية المعتمدة — المبلغ والجهة والنقلة والسبب ولينك مباشر
+    let _notified = false, _nErr = null, _ids = [];
     try {
       const NT = require('./notify');
       const money = (Number(amount) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (cur || 'EGP');
-      const ids = db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','acc_mgr','fin_mgr')").all().map((r) => r.id);
+      _ids = db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','acc_mgr','fin_mgr')").all().map((r) => r.id);
       // 2026-12-17: فلتر النصوص في notify بيشيل أكواد الأطراف (CD-001)، فبنبعت اسم الجهة مش كودها
       let _pname = party || '';
       try { if (_pname) { const pr = db.prepare('SELECT name FROM parties WHERE code=?').get(String(_pname)); if (pr && pr.name) _pname = pr.name; } } catch (e) {}
-      if (ids.length) NT.notify(ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId });
-    } catch (e) {}
-    return { ok: true, status: 'بانتظار تأكيد ثاني', reason: reason || null };
+      if (_ids.length) {
+        NT.notify(_ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId + '-' + Date.now() , type: 'billing'});
+        _notified = true;
+      } else { _nErr = 'مفيش مستلمين نشطين (admin/acc_mgr/fin_mgr)'; }
+    } catch (e) { _nErr = String((e && e.message) || e); }
+    // UJ-NOTIF-01 (2026-12-22): الفشل مايتبلعش — يتسجل في notify_failures ويرجع في الرد
+    if (!_notified) { try { require('./notifyfail').record({ module: 'ownerconfirm', ref: 'mc-' + entity + '-' + entityId, recipients: _ids.length }, _nErr || 'not sent'); } catch (e) {} }
+    return { ok: true, status: 'بانتظار تأكيد ثاني', reason: reason || null, notified: _notified, notify_error: _notified ? null : _nErr };
   }
 
   // التأكيد التاني نفسه.
   function confirm({ entity, entityId, user, role, note, firstSigners, approveRoles }) {
     checkEntity(entity);
     ensure();
-    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
+    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND CAST(COALESCE(is_test,0) AS REAL)=0').get(String(entity), String(entityId));
     if (!row) return { ok: false, reason: 'no_request', msg: 'لا يوجد طلب تأكيد آخر على هذه الحركة.' };
     if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'هذه الحركة تأكدت بالفعل (' + row.confirmed_by + ').' };
     let allow = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : rolesFor(entity);
@@ -142,7 +148,7 @@ function createPayGate(deps) {
 
   function stateOf(entity, entityId) {
     ensure();
-    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
+    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND CAST(COALESCE(is_test,0) AS REAL)=0').get(String(entity), String(entityId));
     if (!row) return { requested: false, confirmed: false };
     return { requested: true, confirmed: !!row.confirmed_by, confirmed_by: row.confirmed_by || null, confirmed_at: row.confirmed_at || null, reason: row.reason || null, amount: row.amount, cur: row.cur };
   }
@@ -154,7 +160,7 @@ function createPayGate(deps) {
   function cancel({ entity, entityId, user, why }) {
     checkEntity(entity);
     ensure();
-    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
+    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND CAST(COALESCE(is_test,0) AS REAL)=0').get(String(entity), String(entityId));
     if (!row) return { ok: true, cancelled: false, reason: 'no_request' };
     if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'الحركة تأكدت بالفعل — الإلغاء غير مسموح.' };
     db.prepare('DELETE FROM money_confirms WHERE id=?').run(row.id);

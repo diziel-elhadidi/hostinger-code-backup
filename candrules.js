@@ -47,14 +47,28 @@ const OPS = ['=', '>=', '<=', 'exists', 'in'];
 const DONE = ['معتمد'];
 
 const nowISO = () => { try { return D.now(); } catch (e) { return new Date().toISOString(); } };
+// SIGNUP-DOC-TITLE-MATCH (٢٩ ديسمبر ٢٠٢٦): الحارس كان بيطابق اسم المستند بالحرف، فخانة اسمها
+// «رخصة العربية» أو «تأمين العربية» أو «رخصة العربية (مالك)» مكانتش بتعدّي شرط «رخصة عربية» / «التأمين».
+// المطابقة بقت على مفتاح موحّد: من غير أقواس، ومن غير «ال» التعريف، وة/ه وى/ي وأ/A موحّدين،
+// ومرادفات صريحة (تأمين العربية = التأمين). مش مطابقة ضبابية — كل اسم ليه مفتاح واحد.
+const DOC_ALIAS = { 'تامين عربيه': 'تامين', 'تامين عربيات': 'تامين', 'تامين السياره': 'تامين' };
+function docKey(x) {
+  let s = String(x == null ? '' : x).trim();
+  s = s.replace(/\([^)]*\)/g, ' ');
+  s = s.replace(/[\u064B-\u0652\u0640]/g, '');
+  s = s.replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647');
+  s = s.replace(/\s+/g, ' ').trim();
+  s = s.split(' ').map((w) => (w.length > 3 && w.indexOf('\u0627\u0644') === 0) ? w.slice(2) : w).join(' ');
+  return DOC_ALIAS[s] || s;
+}
 const docsOf = (signupId) => { try { return D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=? ORDER BY id').all(+signupId); } catch (e) { return []; } };
 
 // ---------- التقييم ----------
 function fact(s, docs, field, value) {
   const norm = (x) => String(x == null ? '' : x).trim();
   switch (field) {
-    case 'doc_ok': return docs.some((d) => norm(d.title) === norm(value) && DONE.includes(norm(d.status)));
-    case 'doc_uploaded': return docs.some((d) => norm(d.title) === norm(value) && !!d.stored);
+    case 'doc_ok': return docs.some((d) => docKey(d.title) === docKey(value) && DONE.includes(norm(d.status)));
+    case 'doc_uploaded': return docs.some((d) => docKey(d.title) === docKey(value) && !!d.stored);
     case 'phone': return /^01[0125]\d{8}$/.test(norm(s.phone));
     case 'email': return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(norm(s.email));
     case 'trucks_count': return Number(s.trucks_count || 0);
@@ -72,7 +86,7 @@ function fact(s, docs, field, value) {
       // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
       try { n += D.db.prepare("SELECT COUNT(*) c FROM drivers WHERE phone=? AND status<>'موقوف' AND code<>?").get(ph, isDrv ? self : '\u0000').c; } catch (e) {}
       // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-      try { n += D.db.prepare("SELECT COUNT(*) c FROM parties WHERE phone=? AND is_test=0 AND status<>'موقوف' AND code<>?").get(ph, norm(s.party_code)).c; } catch (e) {}
+      try { n += D.db.prepare("SELECT COUNT(*) c FROM parties WHERE phone=? AND CAST(COALESCE(is_test,0) AS REAL)=0 AND status<>'موقوف' AND code<>?").get(ph, norm(s.party_code)).c; } catch (e) {}
       return n > 0;
     }
     case 'owner_active': {
@@ -216,4 +230,4 @@ async function route(ctx) {
   throw nf('مسار شروط القبول غير معروف');
 }
 
-module.exports = { LEVELS, FIELDS, OPS, evaluate, canAccept, list, add, toggle, seedDefaults, docsOf, route };
+module.exports = { LEVELS, FIELDS, OPS, evaluate, canAccept, list, add, toggle, seedDefaults, docsOf, docKey, route };

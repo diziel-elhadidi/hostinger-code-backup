@@ -106,7 +106,7 @@ function decisions() {
 
 // ===== EX-000061: مكان مفتاح مزوّد النموذج. المفتاح ميجيش في الكود ولا في git — من متغير بيئة أو صف إعدادات. =====
 const ENVKEY = ['DIZIEL_ASSIST_KEY', 'DIZIEL_ASSIST_API_KEY', 'OPENAI_API_KEY'];
-function setting(k) { try { const r = D.db.prepare('SELECT value FROM settings WHERE key=?').get(k); return r && r.value != null ? String(r.value) : null; } catch (e) { return null; } }
+function setting(k) { try { const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r && r.v != null ? String(r.v) : null; } catch (e) { return null; } }
 function provider() {
   const env = process.env || {};
   const pick = (names) => { for (const n of names) if (env[n]) return env[n]; return null; };

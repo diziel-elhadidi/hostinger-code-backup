@@ -45,7 +45,7 @@ function create({ kind, byCode, body, bad, nf }) {
   D.db.prepare('INSERT INTO external_trips(code,kind,by_party,truck,plate,driver_name,driver_phone,from_place,to_place,cargo,cargo_type,trip_scope,tons,price,currency,start_date,status,ack_text,ack_at,created_at,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, kind, byCode, t.code, t.head_plate || '', dname, dphone || null, from, to, clip(body.cargo, 120) || null, M.DEFAULT_LISTS.cargo_types.includes(body.cargo_type) ? body.cargo_type : (clip(body.cargo_type, 40) || null), scope, tons, price === null ? null : r2(price), clip(body.currency, 12) || 'جنيه', /^\d{4}-\d{2}-\d{2}$/.test(String(body.start_date || '')) ? body.start_date : K.todayISO(), 'pending', c.ack, now, now, clip(body.notes, 300) || null);
   D.audit(byCode, 'external_create', 'external_trips', code, { truck: t.code, from, to });
-  const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, 'operations']), { title: 'رحلة خارجية بتستنى موافقتك', body: `${code}: ${from} ← ${to}`, url: '/staff/#/external', tag: 'ex-' + code }));
+  const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, 'operations']), { title: 'رحلة خارجية بتستنى موافقتك', body: `${code}: ${from} ← ${to}`, url: '/staff/#/external', tag: 'ex-' + code , type: 'agents'}));
   return { code };
 }
 const mine = (kind, byCode, id) => D.db.prepare('SELECT * FROM external_trips WHERE id=? AND kind=? AND by_party=?').get(+id, kind, byCode);
@@ -64,7 +64,7 @@ function decide({ u, id, action, reason, bad, nf }) {
   else if (action === 'reject') { const why = clip(reason, 300); if (why.length < 3) throw bad('اكتب سبب الرفض.'); D.db.prepare("UPDATE external_trips SET status='rejected', reject_reason=?, approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(why, u.username, D.now(), r.id); }
   else throw nf();
   D.audit(u.username, 'external_' + action, 'external_trips', r.code, { reason: clip(reason, 300) || undefined });
-  const NT = require('./notify'); NT.safe(() => { const ids = r.kind === 'agent' ? D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.by_party).map(x => x.id) : NT.party(r.by_party); if (ids.length) NT.notify(ids, { title: action === 'approve' ? 'اتعتمدت الرحلة الخارجية' : 'اترفضت الرحلة الخارجية', body: `${r.code}${action === 'reject' ? ': ' + clip(reason, 120) : ': رابط التتبع جاهز'}`, url: '/', tag: 'ex-' + r.code }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = r.kind === 'agent' ? D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.by_party).map(x => x.id) : NT.party(r.by_party); if (ids.length) NT.notify(ids, { title: action === 'approve' ? 'اتعتمدت الرحلة الخارجية' : 'اترفضت الرحلة الخارجية', body: `${r.code}${action === 'reject' ? ': ' + clip(reason, 120) : ': رابط التتبع جاهز'}`, url: '/', tag: 'ex-' + r.code , type: 'order', url: '/staff/#/requests'}); });
   return { ok: true };
 }
 const listFor = (kind, byCode) => D.db.prepare('SELECT * FROM external_trips WHERE kind=? AND by_party=? ORDER BY id DESC LIMIT 200').all(kind, byCode).map(r => view(r, false));

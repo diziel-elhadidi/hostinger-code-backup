@@ -13,6 +13,7 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS agent_status(
     agent_key TEXT PRIMARY KEY,
     name_ar TEXT,
+    name_en TEXT,
     role TEXT,
     state TEXT,
     current_task TEXT,
@@ -20,6 +21,7 @@ function ensure() {
     updated_by TEXT,
     updated_at TEXT
   )`);
+  try { if (!D.db.prepare('PRAGMA table_info("agent_status")').all().some((c) => c.name === 'name_en')) D.db.exec('ALTER TABLE "agent_status" ADD COLUMN "name_en" TEXT'); } catch (e) { console.error('agent_status.name_en:', e && e.message); }   // UJ-I18N-4 (2026-12-22): كل جدول فيه name_ar لازم فيه name_en
   D.db.exec(`CREATE TABLE IF NOT EXISTS agent_todos(
     agent_key TEXT,
     todo_id TEXT,
@@ -42,14 +44,6 @@ ensure();
 
 function hbToken() {   // توكن AI HQ من خزنة الأسرار (مشفّر ومتسجل الوصول) — باتش مرحلة (د)
   return require('./secrets').get('aihq_hb_token', { actor: 'system', why: 'aihq heartbeat token check' });
-}
-function ensureToken() {
-  let t = hbToken();
-  if (!t) {
-    t = crypto.randomBytes(24).toString('hex');
-    require('./secrets').set('aihq_hb_token', t, { actor: 'system', why: 'auto-generated heartbeat token' });
-  }
-  return t;
 }
 
 function layout() {
@@ -375,4 +369,5 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   return false;
 }
 
-module.exports = { route, payload, ensureToken, hbToken };
+// 2026-12-21: ensureToken كانت اتشالت من الملف وباقية في التصدير → ReferenceError عند التحميل (كل مسارات AI HQ بترجع 500)
+module.exports = { route, payload, hbToken };

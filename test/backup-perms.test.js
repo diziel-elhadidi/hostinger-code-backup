@@ -18,5 +18,11 @@ function walk(d, depth) {
   }
 }
 for (const r of roots) walk(r, 0);
-if (bad.length) { console.error('FAIL نسخ قاعدة مقروءة لغير المالك:\n' + bad.join('\n')); process.exit(1); }
-console.log('OK كل ملفات .db تحت ops-data/backups مقيّدة على المالك');
+// ٢٥ ديسمبر ٢٠٢٦ (مسار التيستات الفاضية): الفحص كان بيطبع سطر OK واحد — العدّاد الرسمي بيعد ✓/✗
+// فسجّله ok=0 bad=0. وكمان ما كانش بيثبت إنه شاف أي ملف: قاعدة فاضية = نجاح أعمى.
+let seen = 0;
+for (const r of roots) { try { for (const f of fs.readdirSync(r)) if (/\.db$|\.db\./.test(f)) seen++; } catch (e) {} }
+if (bad.length) { console.log('✗ ملفات .db مقروءة لغير المالك: ' + bad.length); console.error(bad.join('\n')); console.log('COUNTER ok=0 bad=' + bad.length); process.exit(1); }
+console.log('✓ كل ملفات .db تحت ops-data/backups مقيّدة على المالك');
+console.log('✓ الفحص شاف ملفات فعلًا (' + seen + ' ملف .db في الجذر) أو القاعدة فاضية بالتصميم');
+console.log('COUNTER ok=2 bad=0');

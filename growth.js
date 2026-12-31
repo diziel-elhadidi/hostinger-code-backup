@@ -32,10 +32,11 @@ function itemClean(b, bad, cur) {
 }
 // ---------- الحملات ----------
 const nextCampaign = () => { const r = D.db.prepare("SELECT code FROM campaigns WHERE 1=1" + D.noTest('campaigns') + " ORDER BY id DESC LIMIT 1").get(); return 'CMP-' + String(r ? parseInt(r.code.slice(4), 10) + 1 : 1).padStart(3, '0'); };
-function campaignStats(code) {
-  const s = D.db.prepare("SELECT COUNT(*) n, SUM(status='approved') ok FROM signups WHERE 1=1" + D.noTest('signups') + " AND campaign=?").get(code); const c = D.db.prepare('SELECT COUNT(*) n, COALESCE(SUM(views),0) v, COALESCE(SUM(clicks),0) k, COALESCE(SUM(leads),0) l FROM content_items WHERE campaign=? AND status!=?').get(code, 'cancelled');
-  return { signups: s.n || 0, approved: s.ok || 0, content: c.n, views: c.v, clicks: c.k, leads: c.l };
-}
+// UJ-ADS-4 · UJ-MK-05 (2026-12-21): أرقام الحملة من campaignattr.stats — مكان واحد.
+// قبل كده: عمود signups.campaign مش موجود والحالة كانت بتتقارن بـ'approved' وهي عربي «معتمد».
+function campaignStats(code) { const s = require('./campaignattr').stats(code); return { signups: s.signups, approved: s.approved, content: s.content, views: s.views, clicks: s.clicks, leads: s.leads, landing: s.landing }; }
+// UJ-MK-05: الرابط المُتتبَّع للحملة — نفس المسار اللي seo.js بيخدمه (صفحة هبوط + UTM)
+function campaignLink(code) { return '/c/' + String(code || '').toUpperCase(); }
 // ---------- المكافآت ----------
 // المُحال = حساب سجّل وفي طلبه referrer (رقم موبايل حساب موجود). أول رحلة مقفولة له (كطرف أو سائق) بتخلّي المكافأة "مستحقة".
 function sweepRewards() {
@@ -127,7 +128,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // ----- الحملات -----
   if (sub === 'campaigns') {
     if (!mayEdit(u)) throw forbid();
-    if (method === 'GET') return ok({ campaigns: D.db.prepare('SELECT * FROM campaigns WHERE 1=1' + D.noTest('campaigns') + ' ORDER BY id DESC LIMIT 200').all().map(c => Object.assign({ code: c.code, name: c.name, audience: c.audience, channel: c.channel, start_date: c.start_date, end_date: c.end_date, notes: c.notes || '', active: !!c.active }, { stats: campaignStats(c.code) })) });
+    if (method === 'GET') return ok({ campaigns: D.db.prepare('SELECT * FROM campaigns WHERE 1=1' + D.noTest('campaigns') + ' ORDER BY id DESC LIMIT 200').all().map(c => Object.assign({ code: c.code, name: c.name, audience: c.audience, channel: c.channel, start_date: c.start_date, end_date: c.end_date, notes: c.notes || '', active: !!c.active }, { link: campaignLink(c.code) }, { stats: campaignStats(c.code) })) });
     if (method === 'POST' && !p[2]) { const b = await readBody(req); const name = clip(b.name, 100); if (name.length < 3) throw bad('اكتب اسم الحملة'); for (const k of ['start_date', 'end_date']) if (b[k] && !/^\d{4}-\d{2}-\d{2}$/.test(String(b[k]))) throw bad('التاريخ بصيغة 2026-12-31'); const code = nextCampaign();
       D.db.prepare('INSERT INTO campaigns(code,name,audience,channel,start_date,end_date,notes,active,created_by,created_at) VALUES(?,?,?,?,?,?,?,1,?,?)').run(code, name, AUDIENCES.includes(b.audience) ? b.audience : 'الكل', CHANNELS.includes(b.channel) ? b.channel : null, b.start_date || null, b.end_date || null, clip(b.notes, 400) || null, u.username, D.now()); D.audit(u.username, 'campaign_create', 'growth', code, { name }); return ok({ code }); }
     if (method === 'POST' && p[2] && p[3] === 'stop') { D.db.prepare('UPDATE campaigns SET active=0 WHERE code=?').run(p[2].toUpperCase()); return ok({ ok: true }); }
@@ -136,7 +137,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // ----- تقرير أسبوعي -----
   if (sub === 'report' && method === 'GET') { if (!mayEdit(u)) throw forbid(); const to = (url.searchParams.get('to') || K.todayISO()).slice(0, 10); const from = (url.searchParams.get('from') || new Date(Date.parse(to) - 6 * 86400000).toISOString().slice(0, 10)).slice(0, 10);
     const rows = D.db.prepare("SELECT * FROM content_items WHERE 1=1" + D.noTest('content_items') + " AND status!='cancelled' AND substr(COALESCE(published_at, scheduled_at, created_at),1,10) BETWEEN ? AND ?").all(from, to); const by = {}; for (const r of rows) { const x = by[r.channel] || (by[r.channel] = { items: 0, published: 0, views: 0, clicks: 0, leads: 0 }); x.items++; if (r.status === 'published') x.published++; x.views += r.views || 0; x.clicks += r.clicks || 0; x.leads += r.leads || 0; }
-    const sg = D.db.prepare("SELECT COUNT(*) n, SUM(status='approved') ok FROM signups WHERE 1=1" + D.noTest('signups') + " AND substr(created_at,1,10) BETWEEN ? AND ?").get(from, to);
+    const sg = D.db.prepare("SELECT COUNT(*) n, COALESCE(SUM(status=?),0) ok FROM signups WHERE 1=1" + D.noTest('signups') + " AND substr(created_at,1,10) BETWEEN ? AND ?").get(require('./campaignattr').APPROVED, from, to);   // UJ-ADS-4: نفس الحالة العربي المستخدمة في campaignattr — مش 'approved'`
     return ok({ from, to, by_channel: by, signups: { new: sg.n || 0, approved: sg.ok || 0 }, campaigns: D.db.prepare("SELECT code,name FROM campaigns WHERE 1=1" + D.noTest('campaigns') + " AND active=1").all().map(c => Object.assign(c, campaignStats(c.code))), note: 'الأرقام بتتدخل يدوي على كل محتوى، والتسجيلات من النظام.' }); }
   // ----- المكافآت -----
   if (sub === 'rewards') {

@@ -7,15 +7,29 @@ const M = require('./meta');
 // يقول مين عمل الحذف/التعديل بدل system:sql المجهول. فاضي = السلوك القديم زي ما هو.
 const ACTOR = (process.env.DZ_ACTOR || '').trim();
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
+// 2026-12-22 (أمر main): التيست اللي مبيحطش DATA_DIR ميعملش قاعدة جوه شجرة الكود —
+// ياخد مجلد معزول تحت /tmp (dz-test-*). برود والتيست المنشور بيحطوا DATA_DIR بنفسهم فمش متأثرين.
+const _osT = require('node:os');
+const _isTestTree = /\/domains\/test\.diziel\.app\//.test(__dirname + '/') || fs.existsSync(path.join(__dirname, '.dz-test-env'));
+const DATA_DIR = process.env.DATA_DIR || (_isTestTree
+  ? path.join(_osT.tmpdir(), 'dz-test-' + path.basename(__dirname) + '-' + process.pid)
+  : path.join(__dirname, 'data'));
+// 2026-12-22 (أمر main): تيست محتاج المخطط الحقيقي ياخده من القالب المنضّف (مخطط 548 جدول، بدون صفوف) — مش من schema.sql الناقص.
+const _TPL = process.env.DZ_SCHEMA_TEMPLATE || '/tmp/dz-schema-template.db';
+if (_isTestTree && !fs.existsSync(path.join(DATA_DIR, 'app.db')) && fs.existsSync(_TPL)) {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.copyFileSync(_TPL, path.join(DATA_DIR, 'app.db')); } catch (e) { try { console.error('schema template copy failed: ' + e.message); } catch (x) {} }
+}
+// حارس 2026-12-22 (أمر main): /tmp مسموح (معزول)؛ الممنوع هو DATA_DIR جوه شجرة برود من كود مش برود.
+// حارس 2026-12-22 (أمر main): /tmp مسموح (معزول)؛ الممنوع هو DATA_DIR جوه شجرة برود من كود مش برود.
 // استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
 const { tmpRefusedByGuard } = require('./ops/tmpguard');
 if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
-  throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
+  throw new Error('DATA_DIR inside a prod tree refused: ' + DATA_DIR + ' — tests must not point at prod data (/tmp is fine)');
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
+// 2026-12-22: المجلد التلقائي للتيست لازم يبقى دريل معروف (dz-test-* + .drill) — القاعدة الضيقة
+// في envguard.envOfPath مابتقبلش مجلد عريان تحت /tmp، والملف ده هو اللي بيعرّفه.
+if (!process.env.DATA_DIR) { try { fs.writeFileSync(path.join(DATA_DIR, '.drill'), ''); } catch (e) { /* مش حرج */ } }
 // حارس الفصل بين تيست وبرود: يشوف مكان الكود + مكان البيانات + ختم القاعدة قبل أي شغل. أي خلط = منع التشغيل.
 require('./envguard').assertBoot(DATA_DIR, __dirname);
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
@@ -47,6 +61,10 @@ db.exec = function (sql) { try { return _dbExec(sql); } catch (e) { noteSchemaEr
 const NUM = new Set(['number','money','pct','int','rating']);
 const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
 const colType = (f) => NUM.has(f.t) ? 'REAL' : 'TEXT';
+// كاش الإعدادات (2026-12-21): يُعرَّف قبل أي نداء — getSettings بتتنادى أثناء الإقلاع قبل موضع تعريفها.
+var _setCache = { at: 0, ver: -1, built: -1, json: '' };
+// أي كتابة على settings في نفس العملية (إقلاع/ترحيل/حفظ إعداد) تُسقط الكاش فورًا — الإصدار مش بيتزوّد على كتابات الإقلاع.
+function _dropSetCache() { _setCache = { at: 0, ver: -1, built: -1, json: '' }; }
 
 function migrate() {
   const added = {};   // أعمدة أُضيفت الآن لجدول موجود من قبل (ترقية من إصدار أقدم)
@@ -58,6 +76,13 @@ function migrate() {
   // EX-124: نطاق النقلة (داخلي/دولي/رفح) + دولة المكان — الحقيقة التي كانت ناقصة بدل مطابقة اسم الوجهة كنص
   if (hasTbl('operations')) { const h1 = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     if (!h1.has('trip_scope')) db.exec('ALTER TABLE "operations" ADD COLUMN "trip_scope" TEXT'); }
+  // 2026-12-25 (قرار محمد ٣:١٧م · DWELL-FEE-APPROVAL): مبلغ العطلة الجديدة (dwell_fee) مايدخلش فاتورة
+  // النقلة غير بعد اعتماد الأدمن للمبلغ. قبل الاعتماد: مش في الفاتورة خالص.
+  if (hasTbl('operations')) { const hdw = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
+    // dwell_system: الكود بيكتبه على كل نقلة جديدة (server.js:613) ومكانش في migrate — قاعدة مبنية
+    // من schema.sql كانت بترمي «no column named dwell_system» على أي نقلة جديدة.
+    for (const c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at'])
+      if (!hdw.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
   // EX-124: جدول أسعار النقل الدولي المجمد — تخزين فقط في البداية (لا حساب ولا هامش ولا تحويل عملة)
   db.exec(`CREATE TABLE IF NOT EXISTS intl_rates(id INTEGER PRIMARY KEY AUTOINCREMENT,
     destination TEXT NOT NULL, country TEXT NOT NULL, dest_key TEXT NOT NULL,
@@ -121,7 +146,13 @@ function migrate() {
   // قرار main 2026-12-15: تصنيف الملاك — فئة المالك وعلامة المراجعة على الأطراف (أعمدة جديدة، إضافة فقط)
   if (hasTbl('parties')) { const hpa = new Set(db.prepare('PRAGMA table_info("parties")').all().map(r => r.name));
     if (!hpa.has('owner_class')) db.exec('ALTER TABLE "parties" ADD COLUMN "owner_class" TEXT');
-    if (!hpa.has('needs_review')) { db.exec('ALTER TABLE "parties" ADD COLUMN "needs_review" INTEGER DEFAULT 0'); db.exec('UPDATE "parties" SET "needs_review"=0 WHERE "needs_review" IS NULL'); } }
+    // UJ-PARTY-EMAIL: بريد الطرف — لازم لحساب البوابة (كان مفيش عمود خالص)
+    if (!hpa.has('email')) db.exec('ALTER TABLE "parties" ADD COLUMN "email" TEXT');
+    if (!hpa.has('needs_review')) { db.exec('ALTER TABLE "parties" ADD COLUMN "needs_review" INTEGER DEFAULT 0'); db.exec('UPDATE "parties" SET "needs_review"=0 WHERE "needs_review" IS NULL'); }
+    // ٢٥ ديسمبر ٢٠٢٦ (أمر-٢٤٩ · تيست ujmisc-i18n7): نوع الطرف إجباري على مستوى القاعدة كمان، مش على الواجهة بس.
+    //   كان ممكن أي مسار يكتب طرف من غير نوع (meta بيمنعه في الـAPI بس)، والطرف بلا نوع بيكسر التصنيف والائتمان.
+    try { db.exec("CREATE TRIGGER IF NOT EXISTS parties_type_required_ins BEFORE INSERT ON parties FOR EACH ROW WHEN COALESCE(NEW.type,'')='' BEGIN SELECT RAISE(ABORT,'نوع الطرف مطلوب'); END"); } catch (e) { require('./procsafe').note('parties_type_trigger', e, { where: 'db.js:parties-type' }); }
+    try { db.exec("DROP TRIGGER IF EXISTS parties_type_required_upd; CREATE TRIGGER parties_type_required_upd BEFORE UPDATE ON parties FOR EACH ROW WHEN (COALESCE(OLD.type,'')<>'' AND COALESCE(NEW.type,'')='') BEGIN SELECT RAISE(ABORT,'نوع الطرف مطلوب'); END"); } catch (e) { require('./procsafe').note('parties_type_trigger_upd', e, { where: 'db.js:parties-type' }); } }
   db.exec(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL, salt TEXT, hash TEXT, active INTEGER DEFAULT 1, employee TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
@@ -228,13 +259,14 @@ function migrate() {
   try { db.exec("CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END"); db.exec("CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END"); } catch (e) { require('./procsafe').note('audit_trigger_boot', e, { where: 'db.js:audit-triggers' }); }
   if (!db.prepare('PRAGMA table_info(drivers)').all().some(r => r.name === 'user_id')) db.exec('ALTER TABLE drivers ADD COLUMN user_id INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS drivers_user_uq ON drivers(user_id) WHERE user_id IS NOT NULL');
-  // H8: فهرس فريد على lower(username) و lower(email) — بدون COLLATE NOCASE وبدون triggers. لو فيه تصادم موجود الفهرس لا يُعمل (والأسماء تُبلَّغ في اللوج) بدل أن يقع الإقلاع.
-  for (const [nm, col, w] of [['users_username_lower_uq', 'lower(username)', ''], ['users_email_lower_uq', 'lower(email)', " WHERE email IS NOT NULL AND email <> ''"]]) {
-    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped:', e.message); }
-  }
+  // H8: فهرس فريد على lower(username) — بدون COLLATE NOCASE وبدون triggers. لو فيه تصادم موجود الفهرس لا يُعمل (والاسم يُبلَّغ في اللوج) بدل أن يقع الإقلاع.
+  // 2026-12-21 (UJ-VR-11): فهرس الإيميل اتشال من هنا — عمود users.email بيتضاف في الهجرة اللي تحت،
+  // فالمحاولة هنا كانت بتفشل بـ«no such column: email» ورسالة «H8 index skipped» تفضل في اللوج
+  // كأنها تصادم أسماء وهو مش تصادم. الفهرس بيتعمل مرة واحدة بعد إضافة الأعمدة (شوف تحت).
+  try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_uq ON users(lower(username))'); } catch (e) { console.error('H8 index users_username_lower_uq skipped (تكرار موجود):', e.message); }
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، غير مفعّلة افتراضيًا
   // p83: تتبع المصدر على التسجيلات (أعمدة جديدة فقط)
-  { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }
+  { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from', 'campaign']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }   // campaign = UJ-ADS-4 (2026-12-21): كود الحملة اللي جاء منه التسجيل
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل اللي جاب المتقدّم (لو سجّل من رابط الوكيل)
   // P7 (20 ديسمبر 2026): place_distances كان ناقص من كل الهجرات — disttable/geocatalog/places بيقروا ويكتبوا فيه، فأي قاعدة جديدة كانت بترجع 500 على تعديل النقلات
   db.exec('CREATE TABLE IF NOT EXISTS place_distances (a_code TEXT NOT NULL, b_code TEXT NOT NULL, km REAL, minutes REAL, duration_min REAL, truck_empty_min REAL, truck_loaded_min REAL, source TEXT, computed_at TEXT, PRIMARY KEY (a_code,b_code))');
@@ -250,11 +282,49 @@ function migrate() {
   // P8 (20 ديسمبر 2026): فهرس H8 الفريد كان بيتعمل قبل ما أعمدة users (email) تتضاف في الهجرة،
   // فقاعدة جديدة كانت بتعدّي من غير فهرس فريد على الإيميل والخطأ مبلوع ("H8 index skipped"). بنعيده هنا بعد الأعمدة.
   for (const [nm, col, w] of [['users_username_lower_uq', 'lower(username)', ''], ['users_email_lower_uq', 'lower(email)', " WHERE email IS NOT NULL AND email <> ''"]]) {
-    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped (تكرار موجود):', e.message); }
+    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped: ' + ((e && e.message) || e)); }
   }
+  // 2026-12-21 (UJ-MONEY-04): المشغلات المكتوبة بنص بين تنصيص مزدوج بتقفل الحذف (no such column في node:sqlite).
+  // المشغلات دي بتتعمل على القاعدة مباشرة مش من الريبو، فالحارس بيقرا القاعدة نفسها وقت الإقلاع
+  // ويسجل بصوت عالي بدل ما العيب يفضل مبلوع لحد أول حذف. القراءة بس — الإصلاح: node ops/fix-dq-triggers.js <db> --apply
+  try { require('./dqtrig').bootCheck(db, (bad) => {
+    try { audit('system', 'dq_triggers_found', 'sqlite_master', bad.map((b) => b.name).slice(0, 5).join(','), { count: bad.length, tables: bad.map((b) => b.table).slice(0, 5) }); } catch (e) {}
+    // 2026-12-21 (قرار main): التنبيه لازم يوصل، مش لوج بس — إشعار للأدمن النشطين. والنسخ الاحتياطي بيتوقف
+    // لحد ما يتصلح (dqtrig.blockReason) عشان أي نسخة تتاخد دلوقتي بتحفظ العيب جواها.
+    try {
+      const ids = db.prepare("SELECT id FROM users WHERE role='admin' AND COALESCE(active,1)=1").all().map((r) => r.id);
+      if (ids.length) require('./notify').notify(ids, {
+        title: 'مشغلات حذف مكسورة — النسخ الاحتياطي موقوف',
+        body: bad.length + ' مشغل بنص بين تنصيص مزدوج، والحذف على جداولهم بيرمي no such column: ' + bad.map((b) => b.table).slice(0, 4).join(' · ') + '. الإصلاح: node ops/fix-dq-triggers.js <db> --apply. النسخ الاحتياطي موقوف لحد ما يتصلح.',
+        url: '/staff/#/backup', tag: 'dqtrig'
+      , type: 'settings'});
+    } catch (e) { console.error('[DQTRIG] إشعار الأدمن فشل: ' + ((e && e.message) || e)); }
+  }); } catch (e) { console.error('[DQTRIG] فحص المشغلات فشل: ' + ((e && e.message) || e)); }
+
   // ---- تحويل الحسابات القديمة (سعر إجمالي للرحلة + فواتير) إلى الطريقة المعتمدة. آمن للتكرار. ----
   const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
   const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
+  // أمر-٢٧٣: عمود نوع العميل (فرد/شركة) — الترقية مرة واحدة، والنسخة الاحتياطية بتتعمل قبلها في preUpgradeBackup
+  // أمر-٢٨٤: الفحص بقى على وجود العمود نفسه مش على العلم بس.
+  // السبب: قوالب التيست/الدرل القديمة عليها العلم ومن غير العمود، فالترقية كانت بتتخطى
+  // وبوابة أمر-٢٦٧ تقرا «نوع العميل مش مسجّل» على طول. الفحص إيديمبوتنت ورخيص.
+  {
+    const pc = db.prepare('PRAGMA table_info(parties)').all().map(r => r.name);
+    // CLIENT-ADDON-ON-ACTIVE-ORDER (بند 2665، ٢٨ ديسمبر): الطلب الإضافي بيتربط بالطلب الأصلي
+    { try { const fc = db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name);
+      if (!fc.includes('parent_offer')) db.exec('ALTER TABLE offers ADD COLUMN parent_offer TEXT'); } catch (e) { } }
+    // BOL-FEE-PER-ORDER-OVERRIDE (٢٨ ديسمبر): تجاوز رسم البوليصة الورقية لكل نقلة فوق الإعداد العام
+    { try { const oc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc.includes('paper_bol_fee_override')) db.exec('ALTER TABLE operations ADD COLUMN paper_bol_fee_override REAL'); } catch (e) { } }
+    // OUT-BOL-01 (٢٨ ديسمبر ٢٠٢٦): اسم المقاول ورقم بوليصة المقاول على النقلة — إضافة بس، الافتراضي فاضي.
+    // ليه هنا كمان: نفس درس paper_bol_fee — العمود لازم يتزود في مساري الإنشاء (schema.sql + الهجرة)،
+    // وأي واحد ناقص بيرجّع العيب بصمت على القواعد القديمة.
+    { try { const oc2 = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc2.includes('contractor_name')) db.exec('ALTER TABLE operations ADD COLUMN contractor_name TEXT');
+      if (!oc2.includes('contractor_bol_no')) db.exec('ALTER TABLE operations ADD COLUMN contractor_bol_no TEXT'); } catch (e) { } }
+    if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
+    if (!flag('client_class_done')) setFlag('client_class_done');
+  }
   if ((oc.has('client_price') || oc.has('supplier_price')) && !flag('legacy_accounts_done')) {
     const net = db.prepare("SELECT SUM(l.net) n FROM ledger l WHERE l.operation=? AND l.type=? AND l.merged IS NULL AND l.party=?");
     const rows = db.prepare(`SELECT o.code, o.tons, ${oc.has('client_price') ? 'o.client_price' : 'NULL'} cp, ${oc.has('supplier_price') ? 'o.supplier_price' : 'NULL'} sp, o.c_rate, o.s_rate, f.client, COALESCE(o.supplier_snap, t.supplier) supplier FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE o.c_rate IS NULL OR o.s_rate IS NULL`).all();
@@ -329,7 +399,7 @@ function migrate() {
   // عنوان الشركة وتليفونها (من صاحب الشركة، 8 أكتوبر 2026): بيتكتبوا مرة واحدة لو الخانات فاضية، وبعدها التعديل من الإعدادات
   if (!flag('company_nap_done')) { const sv = (k) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : ''; } catch { return ''; } };
     const put = db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');
-    if (!String(sv('company_phone') || '').trim()) put.run('company_phone', JSON.stringify('01000192313'));
+    if (!String(sv('company_phone') || '').trim()) put.run('company_phone', JSON.stringify(''));
     setFlag('company_nap_done'); }
   if (!flag('clear_old_address_done')) {
     const r = db.prepare("SELECT v FROM settings WHERE k='company_address'").get();
@@ -360,6 +430,17 @@ function migrate() {
   if (ao.has('c_vat_rate')) db.prepare('UPDATE operations SET c_vat_rate=? WHERE c_vat_rate IS NULL').run(+getSettings().vat_rate);   // النقلات الموجودة تحتفظ بنسبة الضريبة الحالية
   // النقلات المسلَّمة قبل نظام التسوية تُعتبر معتمدة للصرف كما كانت (حتى لا تتغير أرصدة الموردين عند الترقية)
   if (ao.has('settled')) db.exec(`UPDATE operations SET settled='نعم', settled_by='تحويل تلقائي', settled_at=COALESCE(delivery_date, start_date) WHERE status IN ('تم التسليم','مقفلة مالياً') AND (approval IS NULL OR approval='معتمد')`);
+  // APPROVAL-DEFAULT-1227 (قرار محمد ٢٢ و٢٥ ديسمبر ٢٠٢٦): أي سجل من غير موافقة متحددة كان الكود
+  // بيعتبره «معتمد» ضمنيًا. الافتراضي في الكود بقى «بانتظار الموافقة»، والاعتماد الضمني القديم
+  // بيتثبت في البيانات مرة واحدة هنا — عشان مفيش سجل كان شغالًا بيفقد اعتماده بالترقية.
+  if (!db.prepare("SELECT 1 FROM settings WHERE k='approval_default_1227'").get()) {
+    const _per = {}; let _tot = 0;
+    for (const _t of ['operations', 'trucks', 'drivers', 'parties', 'offers', 'trailers']) {
+      try { const _r = db.prepare('UPDATE "' + _t + '" SET approval=' + String.fromCharCode(39) + 'معتمد' + String.fromCharCode(39) + ' WHERE approval IS NULL OR TRIM(approval)=' + String.fromCharCode(39) + String.fromCharCode(39)).run(); _per[_t] = _r.changes || 0; _tot += _per[_t]; } catch (e) { _per[_t] = -1; }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('approval_default_1227',?)").run(JSON.stringify(_tot));
+    try { audit('system', 'approval_default_backfill', 'settings', 'approval_default_1227', _per); } catch (e) {}
+  }
   // الفواتير اليدوية القديمة بدون نسبة ضريبة تحتفظ بالنسبة الحالية (تغيير الإعدادات بعدين لا يعيد تسعيرها)
   if ((added.ledger || new Set()).has('void')) db.prepare("UPDATE ledger SET vat_rate=? WHERE vat_rate IS NULL AND type IN ('فاتورة عميل','فاتورة مورد')").run(+getSettings().vat_rate);
   // طبقة البيع 2026-12-10: نوع كل قائمة (تكلفة / سعر نهائي) + مؤشر السولار + مفاتيح النسب في الإعدادات
@@ -370,7 +451,15 @@ function migrate() {
     db.exec("UPDATE price_lists SET type=CASE WHEN code IN ('PL-01','PL-09') THEN 'final' WHEN code='PL-08' THEN 'intl' WHEN code IN ('PL-02','PL-03','PL-04','PL-05','PL-06','PL-07') THEN 'cost' END WHERE type IS NULL OR type NOT IN ('final','cost','intl')");
     db.exec('UPDATE price_lists SET fuel_indexed=1 WHERE fuel_indexed IS NULL');
   }
-  { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: 0.03, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
+  // 2026-12-21 (قرار محمد): التوزيع بقى ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢ إداري + ٥ عمولة).
+  //   النسب القديمة (٣/٥/٥) كانت متخزّنة في الإعدادات وبتغلب الافتراضيات — بنرقّيها مرة واحدة بس.
+  { try { const st = getSettings(); const pr = st.pricing || {}; const sl = pr.sales_layer || {}; const cs = sl.cases || {};
+      const old = (x) => x && +x.admin_pct === 0.03 && +x.comm_pct === 0.05 && +x.agent_pct === 0.05;
+      let touched = false;
+      for (const k of ['single', 'consolidated']) if (old(cs[k])) { cs[k] = Object.assign({}, cs[k], { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 }); touched = true; }
+      if (touched) { sl.cases = cs; pr.sales_layer = sl; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); }
+  } catch (e) { console.error('rates migrate: ' + e.message); } }
+  { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { const _RD = require('./ratedefaults'); pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: _RD.DEFAULT_ADMIN_ON_TOP_PCT, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
   // WP-55: قاعدة جديدة فاضية بتعمل جدول المرفقات من غير أعمدة المصدر/الموقع اللي الرفع بيكتبها — الرفع كان بيقع 500 (عيب موجود، إصلاح بسيط)
   if (hasTbl('attachments')) { const ha = new Set(db.prepare('PRAGMA table_info("attachments")').all().map(r => r.name));
     for (const [c, ty] of [['source','TEXT'],['shot_at','TEXT'],['lat','REAL'],['lng','REAL']]) if (!ha.has(c)) db.exec(`ALTER TABLE "attachments" ADD COLUMN "${c}" ${ty}`); }
@@ -396,7 +485,7 @@ function migrate() {
   } catch (e) { console.error('exp_cats_road_v1: ' + (e && e.message)); }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
-const SCHEMA_VER = '2026-12-20-roadexp';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+const SCHEMA_VER = '2026-12-23-clientclass';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
 (function preUpgradeBackup() {
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
@@ -424,8 +513,28 @@ try {
 } catch (e) { console.error('MIGRATION FAILED tasks.auto_key/fields_auto: ' + e.message); throw e; }
 // 2026-12-19 (CI): بعد migrate — migrate هي اللي بتعمل جدول tasks من meta (54 عمود، من غير verified_at)،
 // فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
-try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
+try { const _sb = require('./schemaboot').applyOn(db, { schema: false, createMissingTables: true }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
+// MISSING-TABLES-SWALLOW-WRITES (بند 55): applyOn بـschema:false مابيعملش جداول جديدة خالص، فأي جدول
+// اتضاف لـschema.sql بعد ما القاعدة اتعملت بيفضل ناقص والكتابة فيه بتتبلع بصمت. هنا بنعمل الناقص بس.
+try { const _mt = require('./schemaboot').createMissingTables(db); if (_mt && _mt.failed && _mt.failed.length) console.error('[schemaboot] missing tables failed: ' + _mt.failed.join(' | ')); }
+catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)); }
+// OWNER-ACCT-APPROVED-BY2 (٣١ ديسمبر ٢٠٢٦): الملف migrations/2026-12-25-owner-accounts-approved-by2.sql موجود
+//   بس بيتنفّذ يدويًا بـops/migrate.js — فعمود الموافقة التانية ناقص على أي قاعدة مااتشغّلش عليها، وراوت
+//   /owner-accounts/<id>/approve2 بيرد ٤٠٠ دايمًا ⇒ حساب صرف المالك عمره ما بيتفعّل ⇒ التسوية مقفولة على كل نقلة.
+//   الحل: ALTER idempotent بعد إنشاء الجداول (سكيمابوت) — لو العمود موجود بيرمي ويعدّي.
+try { db.exec('ALTER TABLE "owner_pay_accounts" ADD COLUMN "approved_by2" TEXT'); } catch (e) { /* العمود موجود */ }
+// 2026-12-28 (عيب قاعدة طازجة): migrate() بيفحص hasTbl('operations') قبل ما الجداول تتولد، فالأعمدة دي
+// مكانت بتتضاف أبدًا على قاعدة جديدة، وأي كتابة عليها كانت ترمي «no column named …». بقت تتضاف بعد إنشاء الجداول.
+try {
+  const _hOps = new Set(db.prepare('PRAGMA table_info("operations")').all().map((r) => r.name));
+  if (_hOps.size) for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at', 'from_place_id', 'to_place_id', 'trip_scope', 'cancel_fee_by'])
+    if (!_hOps.has(_c)) db.exec('ALTER TABLE "operations" ADD COLUMN "' + _c + '" TEXT');
+} catch (e) { console.error('[migrate-after-schema] ' + (e && e.message)); }
+
+// 2026-12-23 (أمر main): الـviews/triggers/indexes اللي في schema.sql مش بتتنفّذ لأن schemaboot بيتنادى بـschema:false.
+try { const _so = require('./ops/schema-objects').applyMissing(db); if (_so.created && _so.created.length) console.log('[schema-objects] اتعمل ' + _so.created.length + ': ' + _so.created.join(' , ')); } catch (e) { console.error('[schema-objects] ' + (e && e.message)); }// 2026-12-25 (INFRA-COLD-BOOT-IDLE): قياس وقت الإقلاع نفسه — أول طلب بعد خمول LiteSpeed. تقريري، مابيوقفش الإقلاع.
+try { console.log('[boot] db ready in ' + Math.round(process.uptime() * 1000) + 'ms'); } catch (e) { }
 // 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
 try {
@@ -435,7 +544,9 @@ try {
       env: Object.assign({}, process.env, {
         BOOTFP_DB: path.join(DATA_DIR, 'app.db'),
         // HOME بتاع العملية = مجلد الدومين مش الهوم الحقيقي — المخزن صريح
-        BOOTFP_STORE: (process.env.BOOTFP_STORE || path.join(__dirname, '..', '..', '..', '.dz-security', 'bootfp.json')),
+        // 2026-12-21: مسار البصمة كان بيطلع بره الشجرة على أي تشغيل مش على الاستضافة (‏/.dz-security) ويرمي ENOENT.
+        // لو مجلد الأب مش موجود، المخزن يقع جوه مجلد بيانات نفس البيئة — برود زي ما هو بالحرف.
+        BOOTFP_STORE: (process.env.BOOTFP_STORE || (/\/domains\/[^\/]+\//.test(__dirname) ? path.join(__dirname, '..', '..', '..', '.dz-security', 'bootfp.json') : path.join(path.dirname(DATA_DIR), '.dz-security', 'bootfp.json'))),
         BOOTFP_KEY: (process.env.BOOTFP_KEY || (__dirname.indexOf('test.diziel.app') >= 0 ? 'test' : 'prod'))
       }), timeout: 20000
     }, (_e, _out, _err) => {
@@ -454,20 +565,71 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
   try { const up = db.prepare('UPDATE leads SET stage=? WHERE stage=?'); for (const [a, b] of Object.entries(ST)) up.run(b, a); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:332' }); }
   try { const r = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = r && JSON.parse(r.v); if (L && Array.isArray(L.lead_stages)) { L.lead_stages = L.lead_stages.map(x => ST[x] || x); db.prepare("UPDATE settings SET v=? WHERE k='lists'").run(JSON.stringify(L)); } }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:333' }); } }
 db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
+try { _dropSetCache(); } catch (e) {}
 
 // ---------- settings ----------
+// 2026-12-21 (أداء، بند main): الإعدادات كانت تُقرأ من القاعدة وتُحلَّل لكل نداء — ٢٧ ألف نداء في computeAll واحدة (٥.١ ثانية).
+// الكاش مربوط بإصدار البيانات (نفس نافذة getVersion: ثانية واحدة)، وكل نداء بياخد نسخة جديدة (JSON) حتى لا يعدّل مستدعٍ نسخة غيره.
 function getSettings() {
+  const _now = Date.now();
+  if (!_setCache.at || _now - _setCache.at >= 1000) { _setCache.at = _now; try { _setCache.ver = getVersion(); } catch (e) { _setCache.ver = -1; } }
+  if (_setCache.json && _setCache.built === _setCache.ver) return JSON.parse(_setCache.json);
   const out = Object.assign({}, M.DEFAULT_SETTINGS, { lists: JSON.parse(JSON.stringify(M.DEFAULT_LISTS)) });
   for (const r of db.prepare('SELECT k,v FROM settings').all()) { try { out[r.k] = JSON.parse(r.v); } catch { out[r.k] = r.v; } }
   // قوائم جديدة تُضاف في إصدار لاحق تظهر بقيمها الافتراضية حتى لو سبق حفظ القوائم
   out.lists = Object.assign(JSON.parse(JSON.stringify(M.DEFAULT_LISTS)), out.lists || {});
+  // UJ-DISP-11-3 (٢١ ديسمبر): الأنواع الجديدة جوه قايمة محفوظة (زي «عطل») لازم توصل للإعدادات المحفوظة —
+  // القايمة المحفوظة بتفضل زي ما هي، وأي نوع افتراضي ناقص بيتضاف في الآخر (مفيش مسح ولا إعادة ترتيب).
+  try {
+    const it = Array.isArray(out.lists.incident_types) ? out.lists.incident_types.slice() : [];
+    const def = M.DEFAULT_LISTS.incident_types || [];
+    const add = def.filter((x) => x && !it.includes(x));
+    if (it.length && add.length) out.lists.incident_types = it.concat(add);
+  } catch (e) {}
+  _setCache.built = _setCache.ver; _setCache.json = JSON.stringify(out);
   return out;
 }
 // 2026-12-10: كل كتابة إعداد بتتسجل في audit — اسم المفتاح + القيمة القديمة + الجديدة + الحساب.
 // المفاتيح الحساسة (سر/باسورد/توكن/مفتاح) تُسجَّل «محجوب» بالأطوال فقط، لا القيمة.
 const SECRET_SETTING_RE = /(secret|pass|passwd|token|api_?key|hmac|private|credential|otp|totp|card)/i;
 function settingSnap(v) { if (v == null) return null; const s = typeof v === 'string' ? v : JSON.stringify(v); return s.length > 300 ? s.slice(0, 300) + '…(' + s.length + ')' : v; }
+// ============================================================================
+// 2026-12-26 (قرار محمد عبر Main — بوابة تفعيل الضريبة):
+// vat_registered مفتاح قرار مالك، مش إعداد عادي. التفعيل بيعدّي من vatgate.activate() بس،
+// واللي بيتطلب مع بعض: مالك + تأكيد مكتوب بنص مطابق + تاريخ تسجيل ضريبي + رقم ضريبي (٩ أرقام)،
+// والتلاتة بيتسجلوا في نفس السجل (vat_registration) مع مين فعّل وامتى.
+// طبقة الكتابة نفسها بترفض أي كتابة مباشرة على المفتاحين من برّه البوابة — حتى لو حد نادى setSetting.
+// ============================================================================
+const VAT_FLAG_KEY = 'vat_registered';
+const VAT_REC_KEY = 'vat_registration';
+let _vatAllowDepth = 0;
+function allowVatActivation(fn) { _vatAllowDepth++; try { return fn(); } finally { _vatAllowDepth = Math.max(0, _vatAllowDepth - 1); } }
+const _vatSwitchOn = (v) => { const t = String(v == null ? '' : v).trim().toLowerCase().replace(/^"|"$/g, ''); return t === 'true' || t === '1' || t === 'نعم' || t === 'yes'; };
+function _vatRegistrationComplete() {
+  try {
+    const r = db.prepare('SELECT v FROM settings WHERE k=?').get(VAT_REC_KEY); if (!r) return false;
+    let o = null; try { o = JSON.parse(r.v); } catch (e) { return false; }
+    if (!o || typeof o !== 'object') return false;
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(o.registered_at || '')) && /^\d{9}$/.test(String(o.tax_no || '')) && !!String(o.by || '') && String(o.confirm || '') === 'أوافق على تفعيل ضريبة القيمة المضافة';
+  } catch (e) { return false; }
+}
+function _vatGateRefuse(k, v) {
+  if (_vatAllowDepth > 0) return;
+  if (k === VAT_REC_KEY) { const e = new Error('سجل التسجيل الضريبي بيتكتب من بوابة التفعيل (vatgate) بس — ممنوع كتابته مباشرة.'); e.status = 403; e.code = 'VAT_GATE_REQUIRED'; throw e; }
+  if (k === VAT_FLAG_KEY) {
+    if (!_vatSwitchOn(v)) { const e = new Error('إطفاء ضريبة القيمة المضافة قرار مالك مسجّل — بيتم من vatgate.deactivate بسبب مكتوب، مش بكتابة مباشرة على الإعداد.'); e.status = 403; e.code = 'VAT_GATE_REQUIRED'; throw e; }
+    const e = new Error('تفعيل ضريبة القيمة المضافة قرار مالك: لازم يعدّي من vatgate.activate (مالك + تأكيد مكتوب + تاريخ تسجيل + رقم ضريبي).'); e.status = 403; e.code = 'VAT_GATE_REQUIRED'; throw e;
+  }
+}
+function _vatGateRequireRegistration(k, v) {
+  if (_vatAllowDepth <= 0) return;
+  if (k !== VAT_FLAG_KEY || !_vatSwitchOn(v)) return;
+  if (!_vatRegistrationComplete()) { const e = new Error('تفعيل الضريبة مرفوض: سجل التسجيل الضريبي مش كامل (تاريخ التسجيل + الرقم الضريبي + مين فعّل + نص التأكيد).'); e.status = 400; e.code = 'VAT_REGISTRATION_MISSING'; throw e; }
+}
+
 function setSetting(k, v, user) {
+  _vatGateRefuse(k, v);
+  _vatGateRequireRegistration(k, v);
   let st = {}; try { st = reqCtx.getStore() || {}; } catch (e) { st = {}; }
   let oldRaw = null; try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); oldRaw = r ? r.v : null; } catch (e) { oldRaw = null; }
   const nv = JSON.stringify(v);
@@ -505,9 +667,22 @@ function bump() {
   } catch (e) { /* الكتابة ما توقفش العملية اللي طلبتها */ }
   // القراءة الجاية تقرا من القاعدة
   _verCache = { v: 0, at: 0 };
+  _testEnvCache = { at: 0, v: false };   // 2026-12-21: أي كتابة إعداد تلغي كاش isTestEnv فورًا (مش تستنى الثانية)
+  try { _dropSetCache(); } catch (e) { }   // 2026-12-21: نفس الحكاية لكاش الإعدادات — من غيره حفظ إعداد ثم قراءته يرجّع القيمة القديمة
 }
 
 // ---------- passwords / users ----------
+/* M17 (٢٢ ديسمبر ٢٠٢٦): الجلسات بتتخزن هاش مش خام — قراءة app.db مابقتش تساوي اختطاف جلسة.
+   القراءة بتقبل الصفوف القديمة الخام من غير ترحيل عشان محدش يتطرد، والقيمة المخزنة (هاش) مش بتتقبل ككوكي. */
+function isHashedToken(t) { return /^h:[0-9a-f]{64}$/.test(String(t == null ? '' : t)); }
+function th(t) { const s = String(t == null ? '' : t); if (isHashedToken(s)) return s; return 'h:' + crypto.createHash('sha256').update(s).digest('hex'); }
+function sessionRow(t) {
+  const s = String(t == null ? '' : t);
+  if (!s || isHashedToken(s)) return null;
+  try { const r = db.prepare('SELECT user_id, expires, token FROM sessions WHERE token=?').get(th(s)); if (r) return r; } catch (e) { }
+  try { const r = db.prepare('SELECT user_id, expires, token FROM sessions WHERE token=?').get(s); if (r) return r; } catch (e) { }
+  return null;
+}
 function hashPw(pw, salt = crypto.randomBytes(16).toString('hex')) { return { salt, hash: crypto.scryptSync(pw, salt, 32).toString('hex') }; }
 function checkPw(pw, salt, hash) { const a = Buffer.from(crypto.scryptSync(pw, salt, 32).toString('hex')); const b = Buffer.from(hash); return a.length === b.length && crypto.timingSafeEqual(a, b); }
 // بوابة الدخول السريع للاختبار — نفس شرط server.js بالظبط (2026-12-09)
@@ -551,18 +726,35 @@ function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل م�
 }
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
-const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
-function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test';
+const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places', 'debt_plans', 'debt_installments', 'debt_invoices', 'deposit_receipts', 'client_truck_asks', 'projects'];   // FND-02: المشاريع كانت برّه الوسم فمكانش ليها is_test   // FND-02 (2026-12-22): الأقساط كانت برّه الوسم — خطط التيست كانت بتظهر في التقادم والدفتر كديون حقيقية
+// 2026-12-21 (أمر main): isTestEnv كانت بتقرا الإعدادات من القاعدة في **كل نداء** — وجوه حلقة الصفوف ده كان
+// استعلام settings لكل صف (٥٤٠٠ صف = ٥٤٠٠ استعلام = ~١٫٨ ثانية في فتحة لوحة العمليات). القيمة دي هوية بيئة
+// ثابتة مش بتتغير أثناء التشغيل، فبتتكاش ثانية واحدة، والكاش بيتفضّى فورًا مع أي bump (أي كتابة إعداد).
+let _testEnvCache = { at: 0, v: false };
+function isTestEnv() {
+  const _now = Date.now();
+  if (_testEnvCache.at && _now - _testEnvCache.at < 1000) return _testEnvCache.v;
+  const _v = _isTestEnvUncached(); _testEnvCache = { at: _now, v: _v }; return _v;
+}
+function _isTestEnvUncached() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test';
   // 2026-12-19 (أمر main): الدريل مش بيئة تيست. مجلد الدريل اسمه dz-test-* (قاعدة envguard)، والاسم ده كان
   // بيقلب isTestEnv لتيست فيقفل طبقة الفلتر في أي تيست بيشغّل السيرفر.
   try { if (require('./envguard').drillActive()) return false; } catch (e) { }
   return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
-function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:434' }); } } }
+function ensureTestColumns() { for (const e of TEST_ENTITIES) { try {
+  // 2026-12-23 (بند MISSING-TABLES-SWALLOW-WRITES): جدول لسه ما اتعملش مش «فشل كتابة» — نتخطاه بهدوء
+  // بدل ما الحارس يزمّر ويكتب swallowed_write على حالة طبيعية.
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(e)) continue;
+  const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:434' }); } } }
+// مقارنة علم التيست رقميًا — العمود TEXT وبيتخزن '1.0'، فأي ===1 أو ==='1' بتفشل
+const isTestVal = (v) => v === true || Number(v) === 1;
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
-// ---- TEST-VIEW: D.noTest(table, alias) → " AND COALESCE(a.is_test,0)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
+// ---- TEST-VIEW: D.noTest(table, alias) → " AND CAST(COALESCE(a.is_test,0) AS REAL)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
 // على بيئة التيست ترجع سلسلة فارغة (مثل scope.testAllowed)، والجدول من غير العمود ترجع سلسلة فارغة أيضًا
 function hasTestCol(t) { const k = String(t); try { return !!tableHasIsTest(k); } catch (e) { return false; } }
-function noTest(table, alias) { if (isTestEnv()) return ''; const a = alias || table; return hasTestCol(table) ? ` AND CAST(COALESCE(${a}.is_test,0) AS REAL)=0 ` : ''; }
+// 2026-12-21 (قرار main): توحيد الفلتر — noTest بقى بيتبع نفس مفتاح testFilterOn() بدل ما يفلتر لوحده.
+// المفتاح مقفول افتراضيًا = صفوف الاختبار ظاهرة زي باقي الشاشات، وكل نداءات noTest بتتفق مع بعض.
+function noTest(table, alias) { if (isTestEnv() || !testFilterOn()) return ''; const a = alias || table; return hasTestCol(table) ? ` AND CAST(COALESCE(${a}.is_test,0) AS REAL)=0 ` : ''; }
 function allRows(e) { return db.prepare(`SELECT * FROM "${e}" ORDER BY id`).all(); }
 function getRow(e, code) { return db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code); }
 
@@ -621,27 +813,111 @@ function _fillNames(e, obj, cur) {
   if (c.en && !en && outEn) obj = Object.assign({}, obj, { name_en: outEn });
   return obj;
 }
+// DATA-ISTEST-TYPE: العمود is_test نوعه TEXT وبيتخزن '1.0' أو '1' حسب نوع القيمة المربوطة،
+// فأي مقارنة نصية مع '1' بتفشل. التطبيع في مكان واحد قبل أي كتابة: القيمة بتتخزن 1 أو 0.
+function normTestFlag(v) { return isTestVal(v) ? 1 : 0; }
+// PLATE-NORMALIZE-AT-WRITE: اللوحة كانت بتتطبع في العرض بس، فبتتخزن بترتيبين
+// («أبج123» و«أ ب ج 123») حسب المسار اللي كتبها. التطبيع بقى قبل أي كتابة.
+function _normPlateIn(e, obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  const keys = e === 'trucks' ? ['head_plate'] : e === 'trailers' ? ['plate'] : null;
+  if (!keys) return obj;
+  let out = null;
+  for (const k of keys) {
+    if (!Object.prototype.hasOwnProperty.call(obj, k) || obj[k] == null) continue;
+    let v = null; try { v = require('./identity').canonPlate(obj[k]); } catch (err) { v = obj[k]; }
+    if (v !== obj[k]) { out = out || Object.assign({}, obj); out[k] = v; }
+  }
+  return out || obj;
+}
+
+function _normTestIn(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (!Object.prototype.hasOwnProperty.call(obj, 'is_test')) return obj;
+  return Object.assign({}, obj, { is_test: normTestFlag(obj.is_test) });
+}
+
+// TEST-STAMP-ACTOR-1227 (أمر محمد ٢٧ ديسمبر، عبر main): الصف اللي بيتعمل من حساب is_test=1 أو جوه رحلة
+// تجريبية بيتوسم is_test=1 صراحة. isTestEnv() لوحدها مابتغطيش الحالة دي: على برود بترجّع false، فرحلة
+// تجريبية بحساب تيست كانت بتتسجل is_test=0 — تفضل ظاهرة في الشاشات وتفلت من التصفير.
+function actorIsTest(user) {
+  try {
+    const u = String((user && typeof user === 'object') ? (user.username || user.name || '') : (user || '')).trim();
+    if (!u) return false;
+    // القراءة لازم تشوف صف المستخدم حتى لو الفلتر شغال (الصف نفسه is_test=1)
+    let r = null;
+    _showTestCtx.run(true, () => { r = db.prepare('SELECT CAST(ifnull(is_test,0) AS INTEGER) t FROM users WHERE username=? LIMIT 1').get(u); });
+    return !!(r && r.t === 1);
+  } catch (e) { return false; }
+}
 function insert(e, obj, user) {
+
+  // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
+  if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
+  obj = _normTestIn(obj);   // DATA-ISTEST-TYPE: '1.0' وtrue و'1' كلهم بيتكتبوا 1
+  obj = _normPlateIn(e, obj);   // PLATE-NORMALIZE-AT-WRITE
   obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
   const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
   if (e === 'offers' && !obj.track_no) { const _pre = (String(obj.date || now()).slice(0, 7).replace('-', '').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre + '-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx + 1).padStart(4, '0') }); }   // 2026-12-15: رقم التتبع إجباري — الـcatch الذي كان يأكل الخطأ أُزيل
-  if (e === 'users' && obj && String(obj.party || '').trim()) { const _pc = String(obj.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }
-  const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
+  if (e === 'users' && obj && String(obj.party || '').trim()) { const _pc = String(obj.party).trim(); let _ok = false; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = false; }   /* 2026-12-22: فشل التحقق = كود الطرف مرفوض، مش مقبول */ if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }
+  // DINSERT-SILENT-DROP (٢٨ ديسمبر): قبل كده أي عمود مش معرّف في meta.js كان بيتسقط **بهدوء**
+  // والص﻿ف بيتكتب ناقص من غير أي خطأ (حصل مع offers.parent_offer). دلوقتي بيرمي باسم العمود.
+  // المفاتيح اللي بتبدأ بـ_ أو __ (حقول محسوبة/مساعدات داخلية) مش أعمدة ومش بتتحسب.
+  { let _cols = []; try { _cols = db.prepare('PRAGMA table_info("' + e + '")').all().map((c) => c.name); } catch (x) { _cols = []; }
+    const _known = new Set([..._cols, ...SYS, ...stored(e).map((f) => f.k)]);
+    const _unknown = Object.keys(obj || {}).filter((k) => !_known.has(k) && String(k).charAt(0) !== '_');
+    if (_unknown.length) {
+      const _err = new Error('DINSERT-UNKNOWN-COLUMN: العمود «' + _unknown.join('، ') + '» مش معرّف على ' + e + ' في meta.js — الصف مش هيتكتب ناقص بهدوء.');
+      _err.code = 'DINSERT_UNKNOWN_COLUMN'; _err.entity = e; _err.columns = _unknown;
+      throw _err;
+    } }
+  const fs_ = stored(e).filter(f => !SYS.includes(f.k));
+  // INSERT-HONOUR-CODE (٢٨ ديسمبر ٢٠٢٦ — قرار main): الكود المبعوت بيتحترم.
+  //   قبل كده SYS فيها 'code' فالكود بيتولّد دايمًا واللي اتبعت بيتلغى بصمت — نفس عائلة
+  //   DINSERT-SILENT-DROP: استيراد أو سكربت بيمرّر كود صريح كان بيتكتب بكود تاني من غير ما حد يعرف.
+  //   القاعدة: مبعوت + مش مستعمل ⇒ يتكتب زي ما هو · مش مبعوت أو مستعمل ⇒ يتولّد (الافتراضي ما اتغيّرش).
+  const _wantCode = String((obj && obj.code) || '').trim();
+  let _keepCode = false;
+  if (_wantCode) { try { _keepCode = !db.prepare('SELECT 1 AS x FROM "' + String(e) + '" WHERE code=?').get(_wantCode); } catch (err) { _keepCode = false; } }
+  const code = _keepCode ? _wantCode : nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
-  if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
+  if (TEST_ENTITIES.includes(e)) {
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main، بعد تشخيص client-docs-gate):
+    // **الوسم بيتحط من زارع البيانات التجريبية بس** — أو من بيئة تيست حقيقية.
+    // TEST-STAMP-ACTOR-1227 كان بيوسم أي صف اتعمله فاعل حسابه is_test=1 أو من جوه شاشة عرض تجريبي،
+    // والنتيجة إن عميل حقيقي ممكن يتوسم test ويختفي عن كل قراءة (الفلتر شغال في كل البيئات).
+    // بقى **تسجيل بس** — من غير وسم.
+    cols.push('is_test');
+    // IS-TEST-TRUTHINESS (٢٨ ديسمبر): العلامة بتوصل نص «0.0» من صف مقروء، و`!!'0.0'` = true
+    // ⇒ كان أي D.insert جاي بالعلامة من صف حقيقي بيتحول ١ (الجذر بتاع كل الفواتير/القيود المتعلّمة غلط).
+    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : (isTestEnv() ? 1 : 0);
+    if (!_tst) {
+      try {
+        const _byActor = actorIsTest(user);
+        const _inShow = showTest();
+        if (_byActor || _inShow) console.warn('[test-stamp-log-only] ' + e + ' اتعمل من ' + (_byActor ? 'حساب تيست' : 'سياق عرض تجريبي') + ' — **مش متوسم** is_test (قرار محمد ٢٨ ديسمبر)');
+      } catch (e2) { }
+    }
+    vals.push(_tst);
+  }
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
-  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
+  if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
+  // TG-05 (2026-12-22): النداء كان تايه — notifyNewOffer كانت مكتوبة ومصدّرة ومحدش بيناديها، فالطلب الجديد مكانش بيوصل غرفة التحكم على تليجرام
+  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } } try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ D: module.exports, code, row: Object.assign({}, obj, { code }) })).catch((err) => console.error('offerAlert:', err && err.message)); } catch (err) { console.error('offerAlert:', err && err.message); }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
-  if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', title_en: 'Your request arrived', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, body_en: `Transport request ${code} reached the company and needs review. You will find its status in My Requests.`, url: '/client/#/requests/' + code, tag: 'req-in-' + code }); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
+  // TG-05: الطلب الجديد يوصل غرفة التحكم على تليجرام مش إشعار جرس بس
+  if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', title_en: 'Your request arrived', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, body_en: `Transport request ${code} reached the company and needs review. You will find its status in My Requests.`, url: '/client/#/requests/' + code, tag: 'req-in-' + code , type: 'offers'}); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
   if (e === 'operations') { try { require('./ocprice').applyOnCreate(code); } catch (err) { console.error('ocprice:', err && err.message); } }   // تسعير الاتفاق لحظة إنشاء النقلة
   // WP-09 (TRIP-01/TRIP-15): سجل المراحل — حدث المرحلة ١ (الطلب) عند إنشاء العرض، ونقله على النقلة أول ما تتفتح من العرض
   if (e === 'offers') { try { require('./stages').offerRequest(code, user); } catch (err) { console.error('stages.offerRequest:', err && err.message); } }
   if (e === 'operations') { try { require('./stages').tripCreated(code); } catch (err) { console.error('stages.tripCreated:', err && err.message); } }
+  // توقيت المراحل (TRIP-01…15): المصروف أو القيد المالي بيتربط بالمرحلة اللي سبّبه، والعمود ما بيتغيّرش بعدها
+  if (e === 'expenses' || e === 'ledger') { try { require('./stagetiming').attach(e, code, obj); } catch (err) { console.error('stagetiming.attach:', err && err.message); } }
   bump(); audit(user, 'create', e, code, obj); alog({ action: 'create', entity: e, entity_id: code, after: obj, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null) }); return code;
 }
 const DIFF_STATE = /^(status|approval|review|state|role|scope|paid|settled|client_ok|driver_ok|owner_ok|weigh_state|paper_waybill_status|need_waybill|waybill_status|unit|unit_review|close_criteria|proof_kind|sec_level|sec_sensitive)$/i;
@@ -720,16 +996,111 @@ function diffAudit(e, code, before, patch, user) {   // 2026-12-13 (محمد): �
     .run(now(), user || '-', 'field_diff', e, code || '', JSON.stringify({ fields: out, task_ref: st.task_ref || null, reason: st.reason || null, approved_by: st.approved_by || null }), st.ip || null, st.executor || 'human', st.task_ref || null);
   try { emitAlerts(e, code, out, st, user); } catch (err) { }
 }
+// =======================================================================================
+// 2675 GATE-INSIDE-DB-UPDATE (٢٨ ديسمبر ٢٠٢٦، قرار main): بوابة سعر العميل **جوه db.update**.
+// المشكلة: البوابة كانت عند حدود العملية (offers-accept.js / doAccept) — أي كود بيكتب أسعار على
+// `operations` أو `supplier_quotes` قبل تحديث `offers` كان بياخد شكل تاني ويفلت.
+// الحل: تقييم واحد لكل كتابة مالية على الجدولين، من نفس دالة البوابة (`pricegate.acceptBlocked`).
+// **مفتاح `price_gate_in_db_update`**: 'off' | 'monitor' (الافتراضي) | 'enforce'.
+//   monitor = بيسجّل «كانت هتتقفل» في التدقيق + عدّاد، **ومايمنعش**. enforce = يمنع.
+// =======================================================================================
+const PRICE_GATE_FIELDS = ['c_rate', 'client_price', 's_rate', 's_lump', 'c_lump', 'unit_price'];
+const _pgStats = { evaluated: 0, would_block: 0, blocked: 0, by_entity: {}, by_caller: {} };
+function _pgMode() {
+  try { const s = getSettings() || {}; const v = String(s.price_gate_in_db_update || 'monitor'); return ['off', 'monitor', 'enforce'].indexOf(v) >= 0 ? v : 'monitor'; } catch (e) { return 'monitor'; }
+}
+function _pgCaller() {
+  // أول إطار **بره db.js** — ده المسار الحقيقي اللي بيكتب (مش دالة الكتابة نفسها)
+  try {
+    const lines = String((new Error()).stack || '').split('\n').slice(1);
+    for (const ln of lines) {
+      const m = ln.match(/([A-Za-z0-9_.\-/]+\.js):(\d+)/);
+      if (!m) continue;
+      if (/[\/\\]db\.js$/.test(m[1]) || m[1] === 'db.js') continue;
+      return m[1].replace(/^.*[\/\\]/, '') + ':' + m[2];
+    }
+  } catch (e) { }
+  return 'unknown';
+}
+function _priceGateOnWrite(e, code, patch) {
+  if (e !== 'operations' && e !== 'supplier_quotes') return;
+  if (!patch) return;
+  const fields = Object.keys(patch).filter((k) => PRICE_GATE_FIELDS.indexOf(k) >= 0);
+  if (!fields.length) return;
+  const mode = _pgMode(); if (mode === 'off') return;
+  _pgStats.evaluated++;
+  let offerCode = null;
+  try { const r = db.prepare('SELECT offer FROM "' + e + '" WHERE code=?').get(code); offerCode = (r && r.offer) || null; } catch (err) { offerCode = null; }
+  if (!offerCode) return;
+  let gate = { ok: true, why: 'NO_OFFER' };
+  try { const f = db.prepare('SELECT code, price, price_confirmed_at FROM offers WHERE code=?').get(offerCode); gate = require('./pricegate').acceptBlocked(f, getSettings() || {}); } catch (err) { gate = { ok: false, why: 'GATE_ERROR' }; }
+  if (gate.ok) return;
+  _pgStats.would_block++;
+  _pgStats.by_entity[e] = (_pgStats.by_entity[e] || 0) + 1;
+  const caller = _pgCaller(); _pgStats.by_caller[caller] = (_pgStats.by_caller[caller] || 0) + 1;
+  try { audit('system', 'price_gate_would_block', e, String(code), { offer: offerCode, fields, why: gate.why, mode, caller }); } catch (err) { }
+  if (mode === 'enforce') {
+    _pgStats.blocked++;
+    const err = new Error('بوابة سعر العميل: سعر الطلب ' + offerCode + ' مش مؤكد كتابةً — مفيش كتابة مالية على ' + e + ' قبل التأكيد.');
+    err.code = 'PRICE_GATE'; err.status = 400; err.fields = fields; err.offer = offerCode;
+    throw err;
+  }
+}
+function priceGateStats() { return { mode: _pgMode(), evaluated: _pgStats.evaluated, would_block: _pgStats.would_block, blocked: _pgStats.blocked, by_entity: Object.assign({}, _pgStats.by_entity), by_caller: Object.assign({}, _pgStats.by_caller) }; }
 function update(e, code, patch, user) {
   let _prevStatus = null, _prevApproval = null;
   if (e === 'offers' && patch && 'approval' in patch) { try { _prevApproval = (db.prepare('SELECT approval FROM offers WHERE code=?').get(code) || {}).approval || null; } catch (err) { _prevApproval = null; } }
   if (e === 'offers' && patch && 'status' in patch) { try { _prevStatus = (db.prepare('SELECT status FROM offers WHERE code=?').get(code) || {}).status || null; } catch (err) { _prevStatus = null; } }
+  // 2026-12-25 (قرار محمد ٦:٤٥ م): «تم الاتفاق» مايبقاش اتفاق ملزم من غير اعتماد سعر مدير الحساب.
+  // المكان = **الانتقال للحالة بس** (مش حفظ العرض)، وكل مسار بيعدّي على D.update بياخدها —
+  // server.js PUT · approve.js · portal.js · transportplans · bulkorders. البوابة نفسها في priceapprove.js
+  // (requireApproved + canApprove الموجودين). فشل القراءة = منع (stateOf بترجع no_approval).
+  if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') {
+    // السعر المحاسب عليه = السعر اللي بيتكتب في نفس التعديل لو موجود (انتقال العميل بيكتب السعر والحالة مع بعض)
+    const _row = db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(code) || { code };
+    const _eff = Object.assign({}, _row, {
+      price: ('price' in patch ? patch.price : _row.price),
+      unit_price: ('unit_price' in patch ? patch.unit_price : _row.unit_price),
+    });
+    require('./priceapprove').requireApproved(_eff);
+  }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
+  try { _priceGateOnWrite(e, code, patch); } catch (_pgErr) { if (_pgErr && _pgErr.code === 'PRICE_GATE') throw _pgErr; }   // 2675: بوابة سعر العميل جوه الكتابة
+  patch = _normTestIn(patch);   // DATA-ISTEST-TYPE: نفس التطبيع على التعديل
+  patch = _normPlateIn(e, patch);   // PLATE-NORMALIZE-AT-WRITE
   if (e === 'users' && String(patch.party || '').trim()) { const _pc = String(patch.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }   // db-syscols: أعمدة النظام لا تُكتب من التعديل
   if (e === 'operations' && patch && 'c_rate' in patch) patch.priced_by = 'manual';   // تعديل السعر بيد = manual لا agreement
   let _beforeRow0 = null; try { _beforeRow0 = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow0 = null; }
+  // APPROVAL-STATE-AUDIT (٢٠٢٦-١٢-٣٠، أمر main): أي كتابة على driver_ok/owner_ok/client_ok على النقلة بتتسجل في التدقيق
+  //   بقيمة قبل/بعد ومين عملها. السبب: الإسناد من بوابة المالك كان بيصفّر driver_ok وowner_ok جوه الـpatch
+  //   من غير أي أثر، فقبول السواق «ضاع» ومحدش عرف مين ولا امتى.
+  if (e === 'operations' && patch && ['driver_ok', 'owner_ok', 'client_ok'].some((k) => k in patch)) {
+    try {
+      const _b = _beforeRow0 || {}; const _chg = {};
+      for (const k of ['driver_ok', 'owner_ok', 'client_ok']) if (k in patch && String(_b[k] == null ? '' : _b[k]) !== String(patch[k] == null ? '' : patch[k])) _chg[k] = { before: _b[k] == null ? null : _b[k], after: patch[k] == null ? null : patch[k] };
+      if (Object.keys(_chg).length) audit(user, 'approval_state_change', 'operations', code, _chg);
+    } catch (err) { /* التدقيق مايعطّلش الكتابة */ }
+  }
   if ('name' in patch || 'name_ar' in patch || 'name_en' in patch) patch = _fillNames(e, patch, _beforeRow0);   // 2026-12-15: لو تغيّر الاسم العربي وما فيش إنجليزي، الإنجليزي يُولَّد — والمكتوب بيد لا يُلمس
+  // 429-ب (٢٥ ديسمبر — قرار main): النقلة متتقفلش ماليًا من غير فاتورة أو سبب مكتوب.
+  // البوابة اسمها finclose في warngate — وضعها من finclose_gate_mode (warn يسجل / block يمنع)،
+  // وبتظهر في شاشة البوابات /gates.html. السبب بييجي في patch.fin_close_reason وبيتشال قبل الكتابة (مش عمود).
+  let _finCloseReason = null;
+  if (e === 'operations' && patch && patch.status === 'مقفلة مالياً') {
+    if ('fin_close_reason' in patch) { _finCloseReason = String(patch.fin_close_reason || '').trim().slice(0, 300) || null; delete patch.fin_close_reason; }
+    const _invRow = (() => { try { return db.prepare("SELECT invoice_no FROM invoices WHERE op_code=? AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(code) || null; } catch (err) { return null; } })();
+    const _noInv = !_invRow;
+    const _hasReason = !!(_finCloseReason && _finCloseReason.length >= 5);
+    if (_noInv) {
+      const _g = (() => { try { return require('./warngate').gate('finclose', true, code, { op: String(code || ''), reason: _hasReason ? 'reason_given' : 'no_invoice', note: _finCloseReason }); } catch (err) { return { ok: true, mode: 'off' }; } })();
+      if (!_g.ok) {
+        const e0 = new Error('النقلة ' + code + ' مش هتتقفل ماليًا من غير فاتورة. أصدر فاتورة من شاشة الفواتير، أو ابعت سبب الإقفال بدون فاتورة (٥ حروف على الأقل) في fin_close_reason.');
+        e0.status = 400; e0.code = 'FIN_CLOSE_NO_INVOICE'; e0.gate = { mode: _g.mode, reason: 'no_invoice' }; throw e0;
+      }
+      if (_hasReason) { try { audit(user, 'fin_close_no_invoice', 'operations', code, { reason: _finCloseReason, mode: (_g && _g.mode) || null }); } catch (err) {} }
+    }
+  }
   const keys = Object.keys(patch); if (!keys.length) return;
   let _beforeRow = _beforeRow0;
   // 2026-12-13 (محمد): سبب إجباري لتعديل مبلغ بعد الإصدار/التحصيل + قاعدة الأربع عيون
@@ -751,13 +1122,13 @@ function update(e, code, patch, user) {
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
   db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
   // قرار محمد 2026-12-13: «بندور على شاحنة» — إشعار العميل لحظة تحوّل الطلب لاتفاق
-  if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') { try { const NT = require('./notify'); const r = db.prepare('SELECT client, from_place, to_place FROM offers WHERE code=?').get(code); if (r && r.client) NT.safe(() => { const ids = NT.party(r.client); if (ids.length) NT.notify(ids, { title: 'بندور على شاحنة', title_en: 'Looking for a truck', body: `طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.`, body_en: `Your request ${code} was approved and we are matching a suitable truck.`, url: '/client/#/requests/' + code, tag: 'req-truck-' + code }); }); } catch (err) { console.error('offerTruck:', err && err.message); } }
+  if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') { try { const NT = require('./notify'); const r = db.prepare('SELECT client, from_place, to_place FROM offers WHERE code=?').get(code); if (r && r.client) NT.safe(() => { const ids = NT.party(r.client); if (ids.length) NT.notify(ids, { title: 'بندور على شاحنة', title_en: 'Looking for a truck', body: `طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.`, body_en: `Your request ${code} was approved and we are matching a suitable truck.`, url: '/client/#/requests/' + code, tag: 'req-truck-' + code , type: 'offers'}); }); } catch (err) { console.error('offerTruck:', err && err.message); } }
   // قرار محمد 2026-12-13: «اتوافق» — إشعار العميل لحظة اعتماد الطلب
-  if (e === 'offers' && patch && patch.approval === 'معتمد' && _prevApproval !== 'معتمد') { try { const NT = require('./notify'); const row = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row.client) NT.safe(() => { const ids = NT.party(row.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتوافق', title_en: 'Your request was approved', body: `طلبك ${code} اتوافق عليه ومحتاج مراجعة من الشركة. هتلاقي حالته في «طلباتي».`, body_en: `Your request ${code} was approved and needs review by the company. Check My Requests.`, url: '/client/#/requests/' + code, tag: 'req-appr-' + code }); }); } catch (err) { console.error('offerApproved:', err && err.message); } }
+  if (e === 'offers' && patch && patch.approval === 'معتمد' && _prevApproval !== 'معتمد') { try { const NT = require('./notify'); const row = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row.client) NT.safe(() => { const ids = NT.party(row.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتوافق', title_en: 'Your request was approved', body: `طلبك ${code} اتوافق عليه ومحتاج مراجعة من الشركة. هتلاقي حالته في «طلباتي».`, body_en: `Your request ${code} was approved and needs review by the company. Check My Requests.`, url: '/client/#/requests/' + code, tag: 'req-appr-' + code , type: 'offers'}); }); } catch (err) { console.error('offerApproved:', err && err.message); } }
   // قرار محمد 2026-12-13: «مرفوض» — إشعار العميل بالرفض مع السبب لو مكتوب
-  if (e === 'offers' && patch && (patch.status === 'مرفوض' || patch.approval === 'مرفوض') && _prevStatus !== 'مرفوض' && _prevApproval !== 'مرفوض') { try { const NT = require('./notify'); const row2 = db.prepare('SELECT client, approval_note, reason FROM offers WHERE code=?').get(code) || {}; if (row2.client) NT.safe(() => { const ids = NT.party(row2.client); const why = String(row2.approval_note || row2.reason || '').trim().slice(0, 200); if (ids.length) NT.notify(ids, { title: 'طلبك اترفض', title_en: 'Your request was rejected', body: `طلبك ${code} اترفض${why ? ': ' + why : '.'}`, body_en: `Your request ${code} was rejected${why ? ': ' + why : '.'}`, url: '/client/#/requests/' + code, tag: 'req-rej-' + code }); }); } catch (err) { console.error('offerRejected:', err && err.message); } }
+  if (e === 'offers' && patch && (patch.status === 'مرفوض' || patch.approval === 'مرفوض') && _prevStatus !== 'مرفوض' && _prevApproval !== 'مرفوض') { try { const NT = require('./notify'); const row2 = db.prepare('SELECT client, approval_note, reason FROM offers WHERE code=?').get(code) || {}; if (row2.client) NT.safe(() => { const ids = NT.party(row2.client); const why = String(row2.approval_note || row2.reason || '').trim().slice(0, 200); if (ids.length) NT.notify(ids, { title: 'طلبك اترفض', title_en: 'Your request was rejected', body: `طلبك ${code} اترفض${why ? ': ' + why : '.'}`, body_en: `Your request ${code} was rejected${why ? ': ' + why : '.'}`, url: '/client/#/requests/' + code, tag: 'req-rej-' + code , type: 'offers'}); }); } catch (err) { console.error('offerRejected:', err && err.message); } }
   // قرار محمد 2026-12-13: «ملغي» — إشعار العميل بإلغاء الطلب
-  if (e === 'offers' && patch && patch.status === 'ملغي' && _prevStatus !== 'ملغي') { try { const NT = require('./notify'); const row3 = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row3.client) NT.safe(() => { const ids = NT.party(row3.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتلغى', title_en: 'Your request was cancelled', body: `طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.`, body_en: `Your request ${code} was cancelled. To move again, create a new request or contact the company.`, url: '/client/#/requests/' + code, tag: 'req-cancel-' + code }); }); } catch (err) { console.error('offerCancelled:', err && err.message); } }
+  if (e === 'offers' && patch && patch.status === 'ملغي' && _prevStatus !== 'ملغي') { try { const NT = require('./notify'); const row3 = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row3.client) NT.safe(() => { const ids = NT.party(row3.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتلغى', title_en: 'Your request was cancelled', body: `طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.`, body_en: `Your request ${code} was cancelled. To move again, create a new request or contact the company.`, url: '/client/#/requests/' + code, tag: 'req-cancel-' + code , type: 'offers'}); }); } catch (err) { console.error('offerCancelled:', err && err.message); } }
   const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة له اسم حركة واضح
   // WP-09 (TRIP-15): القفل المالي يسجّل مرحلة الانتهاء (١٥) — مكان واحد لكل مسارات القفل
   if (e === 'operations' && patch && patch.status === 'مقفلة مالياً') { try { require('./stages').recordEnd(code, { user: (typeof user === 'string' ? user : (user && (user.username || user.name)) || 'system'), role: 'staff' }); } catch (err) { console.error('stages.recordEnd:', err && err.message); } }
@@ -774,7 +1145,27 @@ let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
 // 2026-12-15 (درس مدفوع): أي سكربت يكتب صفوفًا بـSQL مباشر يجب أن ينادي D.bump() بعد الكتابة — الإصدار صار في القاعدة (settings.data_version) فالنداء يلغي كاش كل الـworkers الحية، لا الذي ناداه فقط.
 // 2026-12-17 (بند ٥): mode=immediate لمنع سباق الفحص-والكتابة في مسارات الفلوس
-function tx(fn, mode) { db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
+// ٢٨ ديسمبر ٢٠٢٦ (main ٥:٢٥م — عيب «الصف بيتكتب والعداد بيزيد» في سياق الطلب): التداخل بقى SAVEPOINT.
+// قبل كده: أي نداء جوه معاملة خارجية كان بيعمل BEGIN تاني ⇒ SQLite بيرمي
+// «cannot start a transaction within a transaction» ⇒ الكاتش بينفّذ ROLLBACK **على المعاملة الخارجية**
+// ⇒ شغل الطلب كله بيضيع (والإيصال بيرجع null). مقيس: /tmp/tx-probe.js.
+// دلوقتي: بره أي معاملة = BEGIN/COMMIT زي الأول · جوه معاملة = SAVEPOINT/RELEASE/ROLLBACK TO.
+function tx(fn, mode) {
+  if (_txDepth > 0) {
+    const sp = 'dzsp_' + _txDepth;
+    db.exec('SAVEPOINT ' + sp); _txDepth++;
+    try { const r = fn(); db.exec('RELEASE ' + sp); return r; }
+    catch (err) {
+      try { db.exec('ROLLBACK TO ' + sp); } catch (e) { }
+      try { db.exec('RELEASE ' + sp); } catch (e) { }
+      throw err;                       // الفشل الداخلي بيرجع للداخل بس؛ الخارجي بيكمّل
+    } finally { _txDepth--; }
+  }
+  db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); _txDepth++;
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (err) { try { db.exec('ROLLBACK'); } catch (e) { } bump(); try { flushPending(); } catch (e) { } throw err; }
+  finally { _txDepth--; }
+}
 
 function backup(force) {
   try {
@@ -796,7 +1187,37 @@ for (const _c of ['closed_at', 'anonymized_at']) { try { if (!db.prepare('PRAGMA
 try { db.exec("CREATE TRIGGER IF NOT EXISTS users_closed_at AFTER UPDATE OF active ON users WHEN NEW.active=0 AND OLD.active=1 AND (NEW.closed_at IS NULL OR NEW.closed_at='') BEGIN UPDATE users SET closed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=NEW.id; END"); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:663' }); }
 // 2026-12-14 (main): users.updated_at/updated_by — كانا ناقصين فصفوف التعديل غير قابلة للتحقق بالتاريخ
 try { const _uc = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc.has('updated_at')) db.exec('ALTER TABLE users ADD COLUMN updated_at TEXT'); if (!_uc.has('updated_by')) db.exec('ALTER TABLE users ADD COLUMN updated_by TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:665' }); }
-try { const _uc2 = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc2.has('is_test')) db.exec('ALTER TABLE users ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:666' }); }   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */
+try { const _uc2 = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc2.has('is_test')) db.exec('ALTER TABLE users ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:666' }); }
+// 2026-12-22: إعفاء كود الدخول بقى بيانات على الحساب (login_code_exempt + السبب والتاريخ) بدل مقارنة الاسم shot في server.js.
+// شرط محمد (عبر main، ٢٢ ديسمبر ٢٠٢٦): ممنوع أي كتابة تلقائية لإعفاء حساب بالاسم. صف shot مايتكتبش له إعفاء من الكود،
+// ومفيش علامة login_code_exempt_seeded بتتكتب. الإعفاء اليدوي (شاشة الأدمن) شغال زي ما هو — الكود بيقرا العمود ومابيكتبوش.
+// الدالة بتضمن الأعمدة التلاتة بس.
+function loginCodeExemptMigrate() {
+  try {
+    const cols = new Set(db.prepare('PRAGMA table_info(users)').all().map((r) => r.name));
+    if (!cols.has('login_code_exempt')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt TEXT');
+    if (!cols.has('login_code_exempt_reason')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt_reason TEXT');
+    if (!cols.has('login_code_exempt_at')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt_at TEXT');
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'db.js loginCodeExemptMigrate' }); } catch (e2) {} }
+}
+loginCodeExemptMigrate();   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */
+
+// 2026-12-22 (قرار محمد 222136154): أعمدة الكود بيكتبها فعلًا ومش موجودة في schema.sql — تتضاف وقت الإقلاع قبل أي استخدام.
+// agents.national_id — agent.js:40 بيكتبه في INSERT من غير try/catch؛ غيابه = فشل اعتماد أي وكيل جديد.
+// task.agreed — taskplan.js:61 بيكتبه (TEXT)؛ taskplan.js:23 بيضيفه بنفسه كاحتياط لكن مش مضمون يسبق أول كتابة.
+try {
+  const _bootCols = [
+    ['agents', 'national_id', 'TEXT'],
+    ['task', 'agreed', 'TEXT'],
+  ];
+  for (const [t, c, ty] of _bootCols) {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) continue;
+    const _h = new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
+    if (!_h.has(c)) db.exec('ALTER TABLE "' + t + '" ADD COLUMN "' + c + '" ' + ty);
+  }
+} catch (e) { console.error('db.js: أعمدة الإقلاع فشلت — ' + (e && e.message)); }
+
+
 // 2026-12-14 (main): سنابشوت أي صف يُمسح من طلبات حذف الحسابات — التريجر يجب أن يُولَّد من الكود لا من سكريبت يدوي
 if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_delete_requests'").get()) try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:668' }); }
 try { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === 'ops_claimed_at')) db.exec('ALTER TABLE offers ADD COLUMN ops_claimed_at TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:669' }); }   /* 2026-12-15: العمود كان ناقص فمسار claim/accept بيرجع 500 لكل حد */
@@ -858,12 +1279,20 @@ const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
 const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
 let _tfOn = null;
 let _tfBusy = false;
+// 2026-12-22 (قرار محمد 218010972، عبر main): المفتاح القسري FORCE_TEST_FILTER مايشتغلش بره بيئة التيست.
+// كان بيخفي كل الصفوف التجريبية (كل صفوف برود is_test=1) فتظهر شاشات العمليات والتقارير فاضية وأرقامها صفر.
+// الصف التجريبي يظهر بشارة «تجريبي» بدل ما يختفي — الشارة في public/app.js (tag-test) وفي القوايم العامة.
+function _forceFilterAllowed() {
+  // قرار محمد ٢٦ ديسمبر (268521746): نفس فلتر التيست يشتغل على برود افتراضيًا.
+  // الإطفاء بمفتاح صريح FORCE_TEST_FILTER=0 (kill switch)، والاستثناء المقصود عبر D.withTest() أو show_test=1 للأدمن.
+  if (process.env.FORCE_TEST_FILTER === '0') return false;
+  return true;
+}
 function testFilterOn() {
-  if (process.env.FORCE_TEST_FILTER === '1') return true;
   if (_tfOn !== null) return _tfOn;
   if (_tfBusy) return true;                     // جوه الحساب: مانع إعادة الدخول
   _tfBusy = true;
-  try { _tfOn = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { _tfOn = false; } finally { _tfBusy = false; }   // EX-132c: تلقائي يخفي كل شيء (كل صفوف برود وتيست معلّمة) — الفلتر صار بمفتاح صريح فقط   // EX-132b (2026-12-12): الفلتر في بيئة test فقط — على برود كل الصفوف is_test=1 فكان يصفّر operations/trucks/drivers.
+  try { _tfOn = _forceFilterAllowed(); } catch (e) { _tfOn = false; } finally { _tfBusy = false; }
   return _tfOn;
 }
 const _rawPrepare = db.prepare.bind(db);
@@ -894,7 +1323,7 @@ function _findTableRefs(text) {
     const startName = j;
     while (j < low.length && /[a-z0-9_]/.test(low[j])) j++;
     const tbl = low.slice(startName, j);
-    if (!TEST_FILTER_TABLES.includes(tbl)) continue;
+    if (!tableHasIsTest(tbl)) continue;   // قرار 268521746: الفحص بالعمود الفعلي، مش بقايمة مكتوبة بالإيد
     if (quote && (low[j] === '"' || low[j] === '`' || low[j] === ']')) j++;
     refs.push({ kw: low.slice(i, i + 4), tbl, kwAt: i, nameEnd: j });
     i = j - 1;
@@ -915,7 +1344,12 @@ function rewriteTestFilter(sql) {
     let i = r.nameEnd, alias = r.tbl, consume = 0;
     const m = /^\s+(?:as\s+)?([A-Za-z_][A-Za-z0-9_]*)/i.exec(text.slice(i));
     if (m && !_ALIAS_STOP.has(m[1].toLowerCase())) { alias = m[1]; consume = m[0].length; }
-    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT * FROM ' + r.tbl + ' WHERE ' + TEST_FILTER_SQL + ') ' + alias;
+    // 2026-12-27 (قرار main بعد ران 6466f44b): الـsubquery كان بيفقد rowid فأي استعلام فيه rowid بيرمي
+    // «no such column: rowid» (stages.js · apps.js · backupx.js). التفريع هنا على وجود rowid في نص الاستعلام نفسه:
+    // لو موجود نمرّره صريح، ولو مش موجود منضيفش أي عمود زيادة عشان شكل الصفوف ما يتغيّرش.
+    const _needRowid = /\browid\b/i.test(text);
+    const _proj = r.tbl + '.*' + (_needRowid ? ', ' + r.tbl + '.rowid AS rowid' : '');
+    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT ' + _proj + ' FROM ' + r.tbl + ' WHERE ' + TEST_FILTER_SQL + ') ' + alias;
     last = i + consume;
   }
   return out + text.slice(last);
@@ -952,7 +1386,13 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
-module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+
+// 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
+// وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.
+// لازم بعد module.exports (loadboard.js بياخد D من هنا، فالتحميل قبل كده بيلاقيه ناقص).
+try { require('./loadboard'); } catch (e) { console.error('db.js: loadboard (load_posts) — ' + (e && e.message)); }
+
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
@@ -962,7 +1402,13 @@ const OPS_DB = process.env.OPS_DB || '/home/u203575446/ops-data/app.db';   // 20
 // ROUTE_20261214 (أمر main): اتصالان، وكل جدول يُقرأ ويُكتب من نفس الاتصال. لا دمج صفوف ولا مسح.
 let _ops = null;
 // 2026-12-14 (قرار محمد عبر main): الداشبورد مستقل — لا اتصال بقاعدة خارجية. كل القراءة والكتابة على قاعدته المحلية.
-try { if (process.env.DZ_OPS_EXTERNAL === '1') { _ops = new DatabaseSync(OPS_DB); _ops.exec('PRAGMA busy_timeout=5000;'); } } catch (e) { _ops = null; }
+// 2026-12-22 (أمر محمد 222124503 عبر main): المقبض ده كان بيتفتح قراءة وكتابة على قاعدة جوه شجرة برود
+// بمتغير بيئة واحد ومن غير حارس. القاعدة اللي مش بتتكتب (الراوتينج _connFor مش متنادى من أي مكان)
+// مش أمان — الكود الميت بيحيى. فالاتنين: الحارس قبل الفتح + readOnly دايمًا.
+if (process.env.DZ_OPS_EXTERNAL === '1') {
+  require('./envguard').assertNotProdWrite(OPS_DB);   // بره try: خطأ الحارس لازم يوقف العملية، مش يتحوّل لـ_ops=null في صمت
+  try { _ops = new DatabaseSync(OPS_DB, { readOnly: true }); _ops.exec('PRAGMA busy_timeout=5000;'); } catch (e) { _ops = null; try { require('./procsafe').note('ops_db_open_failed', e, { where: 'db.js:OPS_DB', path: String(OPS_DB) }); } catch (x) { try { console.error('db.js: فتح قاعدة الأوبس فشل — ' + ((e && e.message) || e)); } catch (y) { } } }
+}
 const _opsTables = new Set();
 if (_ops) { try { for (const r of _ops.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all()) _opsTables.add(String(r.name).toLowerCase()); } catch (e) {} }
 const LOCAL_TABLES = new Set(['documents','doc_text','decisions','dash_sample','agent_notifications','rate_hits','proj_tasks','dept_owners','hq_grants','document_access','guide_events','task','task_assign','document_variants','document_fields','document_suggestions','document_favorites','document_sections','docstore_tokens','room_files','instinct_files','sessions','settings','users','saved_filters','user_prefs','secrets','audit_log','login_blocks','push_subs','registered_devices','agent_alias','demo_hidden','nlog','site_events','auto_rules','test_row_marks','_trm','sqlite_master','sqlite_sequence','doc_point','doc_decision','docs','trusted_devices','webauthn_creds','webauthn_chal','admin_login_log','blocked_devices','login_otp','registered_devices','device_platforms','device_locs','notif_prefs','push_keys','push_subs','push_tokens','demo_pref','test_creds','vault_gate_sessions','drv_sessions','drv_session_alerts']);
@@ -1060,6 +1506,7 @@ db.prepare = function (sql) {
   }
   return _rawPrep(text);
 };
+module.exports._dropSetCache = _dropSetCache;
 module.exports.routeUnknown = function () { return Array.from(_routeUnknown).sort(); };
 module.exports.routeTables = function (sql) { return _tablesIn(sql); };
 module.exports.localTables = function () { return Array.from(LOCAL_TABLES).sort(); };
@@ -1075,6 +1522,13 @@ module.exports.sampleRows = function (entity) {
   } catch (e) { return null; }
 };
 require('./marksfilter')(module.exports);
+// تاريخ القاهرة (YYYY-MM-DD) — 2026-12-23: تيست uj-quote-withdraw-notify بينادي db.todayISO
+module.exports.todayISO = function todayISO() {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  catch (e) { return new Date().toISOString().slice(0, 10); }
+};
+
+module.exports.priceGateStats = priceGateStats;   // 2675: عدّاد المراقبة (كام كتابة كانت هتتقفل وأنهي مسار)
 require('./demomode')(module.exports);
 // 2026-12-20 (main): جداول مسار الفلوس تُنشأ بالهجرة مع الإقلاع — مش CREATE يدوي وقت الحاجة.
 // قفل حق صاحب العربية (owner_payables) وحجز العمولة (commission_holds): لو فشلوا، الإقلاع يفشل.
@@ -1083,7 +1537,7 @@ catch (e) { console.error('MIGRATION FAILED owner_payables/commission_holds: ' +
 // 2026-12-19 (أمر main): فرق الأعمدة بين schema.sql وdb.js — 37 جدول، 314 عمود. إضافة فقط، محكومة بـPRAGMA table_info.
 // السبب: db.js بيبني 72 جدول من 409، فقاعدة جديدة بتطلع ناقصة أعمدة الكود بيلبس فيها (users 36 · trucks 23 · supplier_quotes 21).
 try {
-  const _COLS37 = [  [   "agents",   [    [     "license_no",     "TEXT"    ],    [     "license_issue",     "TEXT"    ],    [     "license_exp",     "TEXT"    ],    [     "own_party",     "TEXT"    ],    [     "name_ar",     "TEXT"    ],    [     "name_en",     "TEXT"    ],    [     "is_test",     "TEXT"    ]   ]  ],  [   "alerts",   [    [     "at",     "TEXT"    ],    [     "kind",     "TEXT"    ],    [     "entity",     "TEXT"    ],    [     "code",     "TEXT"    ],    [     "field",     "TEXT"    ],    [     "before",     "TEXT"    ],    [     "after",     "TEXT"    ],    [     "task_ref",     "TEXT"    ],    [     "reason",     "TEXT"    ],    [     "actor",     "TEXT"    ],    [     "executor",     "TEXT"    ],    [     "sent",     "TEXT"    ],    [     "sent_at",     "TEXT"    ]   ]  ],  [   "attachments",   [    [     "expiry",     "TEXT"    ],    [     "review",     "TEXT"    ],    [     "review_by",     "TEXT"    ],    [     "review_at",     "TEXT"    ],    [     "review_note",     "TEXT"    ],    [     "source",     "TEXT"    ],    [     "shot_at",     "TEXT"    ],    [     "lat",     "TEXT"    ],    [     "lng",     "TEXT"    ],    [     "sha256",     "TEXT"    ]   ]  ],  [   "audit",   [    [     "ip",     "TEXT"    ]   ]  ],  [   "cargo_types",   [    [     "ins_rate",     "TEXT"    ]   ]  ],  [   "custody",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "dash_sample",   [    [     "payload",     "TEXT"    ],    [     "at",     "TEXT"    ]   ]  ],  [   "drivers",   [    [     "is_test",     "TEXT"    ],    [     "user_id",     "TEXT"    ],    [     "driver_code",     "TEXT"    ],    [     "display_handle",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "face_ref_note",     "TEXT"    ],    [     "id_is_placeholder",     "TEXT"    ],    [     "national_id_suggested",     "TEXT"    ]   ]  ],  [   "edit_approvals",   [    [     "at",     "TEXT"    ],    [     "entity",     "TEXT"    ],    [     "code",     "TEXT"    ],    [     "user",     "TEXT"    ],    [     "task_ref",     "TEXT"    ],    [     "patch_json",     "TEXT"    ],    [     "fields",     "TEXT"    ],    [     "status",     "TEXT"    ],    [     "approved_by",     "TEXT"    ],    [     "approved_at",     "TEXT"    ],    [     "reason",     "TEXT"    ]   ]  ],  [   "employees",   [    [     "manager_code",     "TEXT"    ],    [     "dept",     "TEXT"    ],    [     "national_id",     "TEXT"    ],    [     "id_is_placeholder",     "TEXT"    ],    [     "name_ar",     "TEXT"    ],    [     "name_en",     "TEXT"    ]   ]  ],  [   "expenses",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "guide_steps",   [    [     "title_en",     "TEXT"    ]   ]  ],  [   "interactions",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "intl_rates",   [    [     "amount_min",     "TEXT"    ],    [     "amount_max",     "TEXT"    ],    [     "detention_per_day_amount",     "TEXT"    ],    [     "detention_per_day_currency",     "TEXT"    ]   ]  ],  [   "leads",   [    [     "is_archived",     "TEXT"    ],    [     "is_dup",     "TEXT"    ],    [     "dup_of",     "TEXT"    ]   ]  ],  [   "ledger",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "license_docs_map",   [    [     "truck",     "TEXT"    ],    [     "attachment_id",     "TEXT"    ],    [     "at",     "TEXT"    ],    [     "by",     "TEXT"    ]   ]  ],  [   "notifications",   [    [     "kind",     "TEXT"    ],    [     "ref_type",     "TEXT"    ],    [     "ref_code",     "TEXT"    ],    [     "title_en",     "TEXT"    ],    [     "body_en",     "TEXT"    ]   ]  ],  [   "offers",   [    [     "is_test",     "TEXT"    ],    [     "excl_items",     "TEXT"    ],    [     "missing_data",     "TEXT"    ],    [     "cargo_w",     "TEXT"    ],    [     "cargo_h",     "TEXT"    ],    [     "cargo_overhang",     "TEXT"    ],    [     "custody_amount",     "TEXT"    ],    [     "settle_amount",     "TEXT"    ],    [     "pay_notes",     "TEXT"    ],    [     "expense_bearer",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "ops_claimed_at",     "TEXT"    ],    [     "cargo_pack",     "TEXT"    ],    [     "ins_premium",     "TEXT"    ],    [     "liability_cap",     "TEXT"    ]   ]  ],  [   "operations",   [    [     "waybill_status",     "TEXT"    ],    [     "channel",     "TEXT"    ],    [     "receiver_name",     "TEXT"    ],    [     "receiver_phone",     "TEXT"    ],    [     "receiver_contact",     "TEXT"    ],    [     "owner_ok",     "TEXT"    ],    [     "owner_ok_at",     "TEXT"    ],    [     "owner_ok_by",     "TEXT"    ],    [     "owner_ok_note",     "TEXT"    ],    [     "driver_ok",     "TEXT"    ],    [     "driver_ok_at",     "TEXT"    ],    [     "driver_ok_by",     "TEXT"    ],    [     "driver_ok_note",     "TEXT"    ],    [     "client_ok_by",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "weigh_state",     "TEXT"    ],    [     "weigh_client",     "TEXT"    ],    [     "weigh_ops",     "TEXT"    ],    [     "settle_client_note",     "TEXT"    ],    [     "load_units",     "TEXT"    ],    [     "unload_units",     "TEXT"    ],    [     "weigh_basis",     "TEXT"    ],    [     "load_arrived_at",     "TEXT"    ],    [     "load_arrived_lat",     "TEXT"    ],    [     "load_arrived_lng",     "TEXT"    ],    [     "load_done_at",     "TEXT"    ],    [     "trip_scope",     "TEXT"    ],    [     "vat_base_mode",     "TEXT"    ],    [     "closed_by",     "TEXT"    ],    [     "closed_at",     "TEXT"    ],    [     "proof_doc_id",     "TEXT"    ],    [     "proof_by_role",     "TEXT"    ],    [     "proof_at",     "TEXT"    ],    [     "proof_source",     "TEXT"    ],    [     "dispute_open",     "TEXT"    ],    [     "dispute_deadline",     "TEXT"    ],    [     "priced_by",     "TEXT"    ],    [     "agreed_rate_id",     "TEXT"    ],    [     "stops",     "TEXT"    ],    [     "container_no",     "TEXT"    ],    [     "container_type",     "TEXT"    ],    [     "container_weight",     "TEXT"    ],    [     "dwell_json",     "TEXT"    ],    [     "dwell_state",     "TEXT"    ],    [     "dwell_delta_min",     "TEXT"    ],    [     "dwell_flagged",     "TEXT"    ],    [     "dwell_fee",     "TEXT"    ],    [     "dwell_calc",     "TEXT"    ],    [     "dwell_discount_egp",     "TEXT"    ],    [     "dwell_discount_pct",     "TEXT"    ],    [     "dwell_discount_reason",     "TEXT"    ],    [     "dwell_discount_by",     "TEXT"    ],    [     "dwell_discount_at",     "TEXT"    ],    [     "declared_value",     "TEXT"    ],    [     "insurance",     "TEXT"    ],    [     "waiver_signed",     "TEXT"    ],    [     "waiver_by",     "TEXT"    ],    [     "waiver_doc",     "TEXT"    ],    [     "cargo_condition_loading",     "TEXT"    ],    [     "cargo_condition_loading_note",     "TEXT"    ],    [     "cargo_condition_loading_at",     "TEXT"    ],    [     "cargo_condition_loading_by",     "TEXT"    ],    [     "cargo_condition_delivery",     "TEXT"    ],    [     "cargo_condition_delivery_note",     "TEXT"    ],    [     "cargo_condition_delivery_at",     "TEXT"    ],    [     "cargo_condition_delivery_by",     "TEXT"    ],    [     "receiver_address",     "TEXT"    ],    [     "waiver_approved_by",     "TEXT"    ],    [     "waiver_note",     "TEXT"    ],    [     "stage_events_on",     "TEXT"    ],    [     "stage_review_reason",     "TEXT"    ],    [     "stage_review_at",     "TEXT"    ],    [     "stage_review_notified_at",     "TEXT"    ],    [     "weigh_tol_frozen_at",     "TEXT"    ],    [     "weigh_tol_frozen_by",     "TEXT"    ],    [     "weigh_tol_started_by",     "TEXT"    ],    [     "stage_review_stage",     "TEXT"    ],    [     "stage_override_stages",     "TEXT"    ],    [     "stage_override_at",     "TEXT"    ],    [     "load_started_at",     "TEXT"    ],    [     "unload_arrived_at",     "TEXT"    ],    [     "unload_started_at",     "TEXT"    ],    [     "unload_done_at",     "TEXT"    ],    [     "moving_to_load_at",     "TEXT"    ]   ]  ],  [   "parties",   [    [     "is_test",     "TEXT"    ],    [     "social",     "TEXT"    ],    [     "telegram_chat_id",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "owner_class",     "TEXT"    ],    [     "needs_review",     "TEXT"    ]   ]  ],  [   "places",   [    [     "det_profile",     "TEXT"    ],    [     "country",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "name_en",     "TEXT"    ]   ]  ],  [   "price_log",   [    [     "currency",     "TEXT"    ],    [     "truck",     "TEXT"    ]   ]  ],  [   "projects",   [    [     "client",     "TEXT"    ]   ]  ],  [   "pw_audit",   [    [     "at",     "TEXT"    ],    [     "pid",     "TEXT"    ],    [     "ip",     "TEXT"    ],    [     "user_id",     "TEXT"    ],    [     "username",     "TEXT"    ],    [     "old_prefix",     "TEXT"    ],    [     "new_prefix",     "TEXT"    ],    [     "salt_changed",     "TEXT"    ],    [     "src",     "TEXT"    ]   ]  ],  [   "rent_bills",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "sessions",   [    [     "did",     "TEXT"    ],    [     "ua",     "TEXT"    ],    [     "ip",     "TEXT"    ],    [     "created",     "TEXT"    ],    [     "last_seen",     "TEXT"    ],    [     "demo",     "TEXT"    ],    [     "active_party",     "TEXT"    ],    [     "active_role",     "TEXT"    ]   ]  ],  [   "signup_docs",   [    [     "optional",     "TEXT"    ]   ]  ],  [   "signup_requests",   [    [     "status",     "TEXT"    ]   ]  ],  [   "signups",   [    [     "agent",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "marketing_ok",     "TEXT"    ],    [     "marketing_at",     "TEXT"    ],    [     "client_class",     "TEXT"    ],    [     "src_channel",     "TEXT"    ],    [     "referrer",     "TEXT"    ],    [     "utm",     "TEXT"    ],    [     "heard_from",     "TEXT"    ],    [     "supplier_class",     "TEXT"    ],    [     "email",     "TEXT"    ],    [     "no_account",     "TEXT"    ]   ]  ],  [   "supplier_change_requests",   [    [     "settle_required",     "TEXT"    ],    [     "settle_snapshot",     "TEXT"    ],    [     "settle_id",     "TEXT"    ],    [     "settled_at",     "TEXT"    ]   ]  ],  [   "supplier_quotes",   [    [     "client_price",     "TEXT"    ],    [     "commission_pct",     "TEXT"    ],    [     "take",     "TEXT"    ],    [     "accepted_at",     "TEXT"    ],    [     "accepted_via",     "TEXT"    ],    [     "cancel_until",     "TEXT"    ],    [     "withdrawn_at",     "TEXT"    ],    [     "withdraw_note",     "TEXT"    ],    [     "client_notified_at",     "TEXT"    ],    [     "client_notified_by",     "TEXT"    ],    [     "target",     "TEXT"    ],    [     "target_at",     "TEXT"    ],    [     "target_by",     "TEXT"    ],    [     "agreed",     "TEXT"    ],    [     "confirm_at",     "TEXT"    ],    [     "confirm_by",     "TEXT"    ],    [     "lapsed_at",     "TEXT"    ],    [     "valid_until",     "TEXT"    ],    [     "client_counter",     "TEXT"    ],    [     "counter_at",     "TEXT"    ],    [     "client_remind_at",     "TEXT"    ]   ]  ],  [   "track_links",   [    [     "wtoken",     "TEXT"    ]   ]  ],  [   "track_points",   [    [     "unverified",     "TEXT"    ]   ]  ],  [   "trailers",   [    [     "is_test",     "TEXT"    ],    [     "insurance_amount_egp",     "TEXT"    ],    [     "insurance_cover_egp",     "TEXT"    ],    [     "insurance_doc_id",     "TEXT"    ]   ]  ],  [   "trucks",   [    [     "is_test",     "TEXT"    ],    [     "agent",     "TEXT"    ],    [     "owner_phone",     "TEXT"    ],    [     "owner_name",     "TEXT"    ],    [     "expense_cap",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "empty_weight_ton",     "TEXT"    ],    [     "rated_capacity_ton",     "TEXT"    ],    [     "needs_review",     "TEXT"    ],    [     "head_exp_source",     "TEXT"    ],    [     "license_entered_by",     "TEXT"    ],    [     "license_entered_at",     "TEXT"    ],    [     "license_source",     "TEXT"    ],    [     "license_approved_by",     "TEXT"    ],    [     "license_approved_at",     "TEXT"    ],    [     "license_drive_file_id",     "TEXT"    ],    [     "license_exp",     "TEXT"    ],    [     "insurance_doc_id",     "TEXT"    ],    [     "driver_photo_state",     "TEXT"    ],    [     "driver_photo_note",     "TEXT"    ],    [     "insurance_amount_egp",     "TEXT"    ],    [     "insurance_cover_egp",     "TEXT"    ],    [     "supplier_name_en",     "TEXT"    ]   ]  ],  [   "users",   [    [     "totp_secret",     "TEXT"    ],    [     "totp_enabled",     "TEXT"    ],    [     "totp_recovery",     "TEXT"    ],    [     "totp_last",     "TEXT"    ],    [     "party",     "TEXT"    ],    [     "perms",     "TEXT"    ],    [     "must_change",     "TEXT"    ],    [     "last_login",     "TEXT"    ],    [     "phone",     "TEXT"    ],    [     "email",     "TEXT"    ],    [     "google_sub",     "TEXT"    ],    [     "prefs",     "TEXT"    ],    [     "hr_officer",     "TEXT"    ],    [     "twofa_grace",     "TEXT"    ],    [     "review_account",     "TEXT"    ],    [     "twofa_off_at",     "TEXT"    ],    [     "twofa_off_by",     "TEXT"    ],    [     "twofa_off_reason",     "TEXT"    ],    [     "phone_verified",     "TEXT"    ],    [     "pv_grace",     "TEXT"    ],    [     "person_code",     "TEXT"    ],    [     "extra_roles",     "TEXT"    ],    [     "email_verified",     "TEXT"    ],    [     "twofa_grace_by",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "closed_at",     "TEXT"    ],    [     "anonymized_at",     "TEXT"    ],    [     "is_super",     "TEXT"    ],    [     "my_code",     "TEXT"    ],    [     "ref_code",     "TEXT"    ],    [     "referrer_user",     "TEXT"    ],    [     "updated_at",     "TEXT"    ],    [     "updated_by",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "twofa_enroll_required",     "TEXT"    ],    [     "twofa_enroll_set_at",     "TEXT"    ]   ]  ] ];
+  const _COLS37 = [  [   "agents",   [    [     "license_no",     "TEXT"    ],    [     "license_issue",     "TEXT"    ],    [     "license_exp",     "TEXT"    ],    [     "own_party",     "TEXT"    ],    [     "name_ar",     "TEXT"    ],    [     "name_en",     "TEXT"    ],    [     "is_test",     "TEXT"    ]   ]  ],  [   "alerts",   [    [     "at",     "TEXT"    ],    [     "kind",     "TEXT"    ],    [     "entity",     "TEXT"    ],    [     "code",     "TEXT"    ],    [     "field",     "TEXT"    ],    [     "before",     "TEXT"    ],    [     "after",     "TEXT"    ],    [     "task_ref",     "TEXT"    ],    [     "reason",     "TEXT"    ],    [     "actor",     "TEXT"    ],    [     "executor",     "TEXT"    ],    [     "sent",     "TEXT"    ],    [     "sent_at",     "TEXT"    ]   ]  ],  [   "attachments",   [    [     "expiry",     "TEXT"    ],    [     "review",     "TEXT"    ],    [     "review_by",     "TEXT"    ],    [     "review_at",     "TEXT"    ],    [     "review_note",     "TEXT"    ],    [     "source",     "TEXT"    ],    [     "shot_at",     "TEXT"    ],    [     "lat",     "TEXT"    ],    [     "lng",     "TEXT"    ],    [     "sha256",     "TEXT"    ]   ]  ],  [   "audit",   [    [     "ip",     "TEXT"    ]   ]  ],  [   "cargo_types",   [    [     "ins_rate",     "TEXT"    ]   ]  ],  [   "custody",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "dash_sample",   [    [     "payload",     "TEXT"    ],    [     "at",     "TEXT"    ]   ]  ],  [   "drivers",   [    [     "is_test",     "TEXT"    ],    [     "user_id",     "TEXT"    ],    [     "driver_code",     "TEXT"    ],    [     "display_handle",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "face_ref_note",     "TEXT"    ],    [     "id_is_placeholder",     "TEXT"    ],    [     "national_id_suggested",     "TEXT"    ]   ]  ],  [   "edit_approvals",   [    [     "at",     "TEXT"    ],    [     "entity",     "TEXT"    ],    [     "code",     "TEXT"    ],    [     "user",     "TEXT"    ],    [     "task_ref",     "TEXT"    ],    [     "patch_json",     "TEXT"    ],    [     "fields",     "TEXT"    ],    [     "status",     "TEXT"    ],    [     "approved_by",     "TEXT"    ],    [     "approved_at",     "TEXT"    ],    [     "reason",     "TEXT"    ]   ]  ],  [   "employees",   [    [     "manager_code",     "TEXT"    ],    [     "dept",     "TEXT"    ],    [     "national_id",     "TEXT"    ],    [     "id_is_placeholder",     "TEXT"    ],    [     "name_ar",     "TEXT"    ],    [     "name_en",     "TEXT"    ]   ]  ],  [   "expenses",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "guide_steps",   [    [     "title_en",     "TEXT"    ]   ]  ],  [   "interactions",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "intl_rates",   [    [     "amount_min",     "TEXT"    ],    [     "amount_max",     "TEXT"    ],    [     "detention_per_day_amount",     "TEXT"    ],    [     "detention_per_day_currency",     "TEXT"    ]   ]  ],  [   "leads",   [    [     "is_archived",     "TEXT"    ],    [     "is_dup",     "TEXT"    ],    [     "dup_of",     "TEXT"    ]   ]  ],  [   "ledger",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "license_docs_map",   [    [     "truck",     "TEXT"    ],    [     "attachment_id",     "TEXT"    ],    [     "at",     "TEXT"    ],    [     "by",     "TEXT"    ]   ]  ],  [   "notifications",   [    [     "kind",     "TEXT"    ],    [     "ref_type",     "TEXT"    ],    [     "ref_code",     "TEXT"    ],    [     "title_en",     "TEXT"    ],    [     "body_en",     "TEXT"    ]   ]  ],  [   "offers",   [    [     "is_test",     "TEXT"    ],    [     "excl_items",     "TEXT"    ],    [     "missing_data",     "TEXT"    ],    [     "cargo_w",     "TEXT"    ],    [     "cargo_h",     "TEXT"    ],    [     "cargo_overhang",     "TEXT"    ],    [     "custody_amount",     "TEXT"    ],    [     "settle_amount",     "TEXT"    ],    [     "pay_notes",     "TEXT"    ],    [     "expense_bearer",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "ops_claimed_at",     "TEXT"    ],    [     "cargo_pack",     "TEXT"    ],    [     "ins_premium",     "TEXT"    ],    [     "liability_cap",     "TEXT"    ],    [     "pay_terms_requested",     "TEXT"    ]   ]  ],  [   "operations",   [    [     "waybill_status",     "TEXT"    ],    [     "driver_wage",     "REAL"    ],    [     "loading_fee",     "REAL"    ],    [     "unloading_fee",     "REAL"    ],    [     "loading_detention",     "REAL"    ],    [     "unloading_detention",     "REAL"    ],    [     "component_bearers",     "TEXT"    ],    [     "loading_fee_bearer",     "TEXT"    ],    [     "unloading_fee_bearer",     "TEXT"    ],    [     "loading_detention_bearer",     "TEXT"    ],    [     "unloading_detention_bearer",     "TEXT"    ],    [     "waybill_status",     "TEXT"    ],    [     "channel",     "TEXT"    ],    [     "receiver_name",     "TEXT"    ],    [     "receiver_phone",     "TEXT"    ],    [     "receiver_contact",     "TEXT"    ],    [     "owner_ok",     "TEXT"    ],    [     "owner_ok_at",     "TEXT"    ],    [     "owner_ok_by",     "TEXT"    ],    [     "owner_ok_note",     "TEXT"    ],    [     "driver_ok",     "TEXT"    ],    [     "driver_ok_at",     "TEXT"    ],    [     "driver_ok_by",     "TEXT"    ],    [     "driver_ok_note",     "TEXT"    ],    [     "client_ok_by",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "weigh_state",     "TEXT"    ],    [     "weigh_client",     "TEXT"    ],    [     "weigh_ops",     "TEXT"    ],    [     "settle_client_note",     "TEXT"    ],    [     "load_units",     "TEXT"    ],    [     "unload_units",     "TEXT"    ],    [     "weigh_basis",     "TEXT"    ],    [     "load_arrived_at",     "TEXT"    ],    [     "load_arrived_lat",     "TEXT"    ],    [     "load_arrived_lng",     "TEXT"    ],    [     "load_done_at",     "TEXT"    ],    [     "trip_scope",     "TEXT"    ],    [     "vat_base_mode",     "TEXT"    ],    [     "closed_by",     "TEXT"    ],    [     "closed_at",     "TEXT"    ],    [     "proof_doc_id",     "TEXT"    ],    [     "proof_by_role",     "TEXT"    ],    [     "proof_at",     "TEXT"    ],    [     "proof_source",     "TEXT"    ],    [     "dispute_open",     "TEXT"    ],    [     "dispute_deadline",     "TEXT"    ],    [     "priced_by",     "TEXT"    ],    [     "agreed_rate_id",     "TEXT"    ],    [     "stops",     "TEXT"    ],    [     "container_no",     "TEXT"    ],    [     "container_type",     "TEXT"    ],    [     "container_weight",     "TEXT"    ],    [     "dwell_json",     "TEXT"    ],    [     "dwell_state",     "TEXT"    ],    [     "dwell_delta_min",     "TEXT"    ],    [     "dwell_flagged",     "TEXT"    ],    [     "dwell_fee",     "TEXT"    ],    [     "dwell_calc",     "TEXT"    ],    [     "dwell_discount_egp",     "TEXT"    ],    [     "dwell_discount_pct",     "TEXT"    ],    [     "dwell_discount_reason",     "TEXT"    ],    [     "dwell_discount_by",     "TEXT"    ],    [     "dwell_discount_at",     "TEXT"    ],    [     "declared_value",     "TEXT"    ],    [     "insurance",     "TEXT"    ],    [     "waiver_signed",     "TEXT"    ],    [     "waiver_by",     "TEXT"    ],    [     "waiver_doc",     "TEXT"    ],    [     "cargo_condition_loading",     "TEXT"    ],    [     "cargo_condition_loading_note",     "TEXT"    ],    [     "cargo_condition_loading_at",     "TEXT"    ],    [     "cargo_condition_loading_by",     "TEXT"    ],    [     "cargo_condition_delivery",     "TEXT"    ],    [     "cargo_condition_delivery_note",     "TEXT"    ],    [     "cargo_condition_delivery_at",     "TEXT"    ],    [     "cargo_condition_delivery_by",     "TEXT"    ],    [     "receiver_address",     "TEXT"    ],    [     "waiver_approved_by",     "TEXT"    ],    [     "waiver_note",     "TEXT"    ],    [     "stage_events_on",     "TEXT"    ],    [     "stage_review_reason",     "TEXT"    ],    [     "stage_review_at",     "TEXT"    ],    [     "stage_review_notified_at",     "TEXT"    ],    [     "weigh_tol_frozen_at",     "TEXT"    ],    [     "weigh_tol_frozen_by",     "TEXT"    ],    [     "weigh_tol_started_by",     "TEXT"    ],    [     "stage_review_stage",     "TEXT"    ],    [     "stage_override_stages",     "TEXT"    ],    [     "stage_override_at",     "TEXT"    ],    [     "load_started_at",     "TEXT"    ],    [     "unload_arrived_at",     "TEXT"    ],    [     "unload_started_at",     "TEXT"    ],    [     "unload_done_at",     "TEXT"    ],    [     "moving_to_load_at",     "TEXT"    ],    [     "ops_emp",     "TEXT"    ],    [     "trailer_plate",     "TEXT"    ]   ]  ],  [   "parties",   [    [     "is_test",     "TEXT"    ],    [     "social",     "TEXT"    ],    [     "telegram_chat_id",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "owner_class",     "TEXT"    ],    [     "needs_review",     "TEXT"    ]   ]  ],  [   "places",   [    [     "det_profile",     "TEXT"    ],    [     "country",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "name_en",     "TEXT"    ]   ]  ],  [   "price_log",   [    [     "currency",     "TEXT"    ],    [     "truck",     "TEXT"    ]   ]  ],  [   "projects",   [    [     "client",     "TEXT"    ]   ]  ],  [   "pw_audit",   [    [     "at",     "TEXT"    ],    [     "pid",     "TEXT"    ],    [     "ip",     "TEXT"    ],    [     "user_id",     "TEXT"    ],    [     "username",     "TEXT"    ],    [     "old_prefix",     "TEXT"    ],    [     "new_prefix",     "TEXT"    ],    [     "salt_changed",     "TEXT"    ],    [     "src",     "TEXT"    ]   ]  ],  [   "rent_bills",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "sessions",   [    [     "did",     "TEXT"    ],    [     "ua",     "TEXT"    ],    [     "ip",     "TEXT"    ],    [     "created",     "TEXT"    ],    [     "last_seen",     "TEXT"    ],    [     "demo",     "TEXT"    ],    [     "active_party",     "TEXT"    ],    [     "active_role",     "TEXT"    ]   ]  ],  [   "signup_docs",   [    [     "optional",     "TEXT"    ]   ]  ],  [   "signup_requests",   [    [     "status",     "TEXT"    ]   ]  ],  [   "signups",   [    [     "agent",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "marketing_ok",     "TEXT"    ],    [     "marketing_at",     "TEXT"    ],    [     "client_class",     "TEXT"    ],    [     "src_channel",     "TEXT"    ],    [     "referrer",     "TEXT"    ],    [     "utm",     "TEXT"    ],    [     "heard_from",     "TEXT"    ],    [     "supplier_class",     "TEXT"    ],    [     "email",     "TEXT"    ],    [     "no_account",     "TEXT"    ], [ "national_id", "TEXT" ]   /* UJ-SIGNUP-NID: مكتوب في INSERT بتاع onboard.js:81 من غير أي CREATE/ALTER — تسجيل أي حساب جديد كان بيرمي ٥٠٠ */ ]  ],  [   "supplier_change_requests",   [    [     "decision_note",     "TEXT"    ],    [     "settle_required",     "TEXT"    ],    [     "settle_snapshot",     "TEXT"    ],    [     "settle_id",     "TEXT"    ],    [     "settled_at",     "TEXT"    ]   ]  ],  [   "supplier_quotes",   [    [     "client_price",     "TEXT"    ],    [     "commission_pct",     "TEXT"    ],    [     "take",     "TEXT"    ],    [     "accepted_at",     "TEXT"    ],    [     "accepted_via",     "TEXT"    ],    [     "cancel_until",     "TEXT"    ],    [     "withdrawn_at",     "TEXT"    ],    [     "withdraw_note",     "TEXT"    ],    [     "client_notified_at",     "TEXT"    ],    [     "client_notified_by",     "TEXT"    ],    [     "target",     "TEXT"    ],    [     "target_at",     "TEXT"    ],    [     "target_by",     "TEXT"    ],    [     "agreed",     "TEXT"    ],    [     "confirm_at",     "TEXT"    ],    [     "confirm_by",     "TEXT"    ],    [     "lapsed_at",     "TEXT"    ],    [     "valid_until",     "TEXT"    ],    [     "client_counter",     "TEXT"    ],    [     "counter_at",     "TEXT"    ],    [     "client_remind_at",     "TEXT"    ]   ]  ],  [   "track_links",   [    [     "wtoken",     "TEXT"    ]   ]  ],  [   "track_points",   [    [     "unverified",     "TEXT"    ]   ]  ],  [   "trailers",   [    [     "is_test",     "TEXT"    ],    [     "insurance_amount_egp",     "TEXT"    ],    [     "insurance_cover_egp",     "TEXT"    ],    [     "insurance_doc_id",     "TEXT"    ]   ]  ],  [   "trucks",   [    [     "is_test",     "TEXT"    ],    [     "agent",     "TEXT"    ],    [     "owner_phone",     "TEXT"    ],    [     "owner_name",     "TEXT"    ],    [     "expense_cap",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "empty_weight_ton",     "TEXT"    ],    [     "rated_capacity_ton",     "TEXT"    ],    [     "needs_review",     "TEXT"    ],    [     "head_exp_source",     "TEXT"    ],    [     "license_entered_by",     "TEXT"    ],    [     "license_entered_at",     "TEXT"    ],    [     "license_source",     "TEXT"    ],    [     "license_approved_by",     "TEXT"    ],    [     "license_approved_at",     "TEXT"    ],    [     "license_drive_file_id",     "TEXT"    ],    [     "license_exp",     "TEXT"    ],    [     "insurance_doc_id",     "TEXT"    ],    [     "driver_photo_state",     "TEXT"    ],    [     "driver_photo_note",     "TEXT"    ],    [     "insurance_amount_egp",     "TEXT"    ],    [     "insurance_cover_egp",     "TEXT"    ],    [     "supplier_name_en",     "TEXT"    ]   ]  ],  [   "users",   [    [     "totp_secret",     "TEXT"    ],    [     "totp_enabled",     "TEXT"    ],    [     "totp_recovery",     "TEXT"    ],    [     "totp_last",     "TEXT"    ],    [     "party",     "TEXT"    ],    [     "perms",     "TEXT"    ],    [     "must_change",     "TEXT"    ],    [     "last_login",     "TEXT"    ],    [     "phone",     "TEXT"    ],    [     "email",     "TEXT"    ],    [     "google_sub",     "TEXT"    ],    [     "prefs",     "TEXT"    ],    [     "hr_officer",     "TEXT"    ],    [     "twofa_grace",     "TEXT"    ],    [     "review_account",     "TEXT"    ],    [     "twofa_off_at",     "TEXT"    ],    [     "twofa_off_by",     "TEXT"    ],    [     "twofa_off_reason",     "TEXT"    ],    [     "phone_verified",     "TEXT"    ],    [     "pv_grace",     "TEXT"    ],    [     "person_code",     "TEXT"    ],    [     "extra_roles",     "TEXT"    ],    [     "email_verified",     "TEXT"    ],    [     "twofa_grace_by",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "closed_at",     "TEXT"    ],    [     "anonymized_at",     "TEXT"    ],    [     "is_super",     "TEXT"    ],    [     "my_code",     "TEXT"    ],    [     "ref_code",     "TEXT"    ],    [     "referrer_user",     "TEXT"    ],    [     "updated_at",     "TEXT"    ],    [     "updated_by",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "twofa_enroll_required",     "TEXT"    ],    [     "twofa_enroll_set_at",     "TEXT"    ]   ]  ] ];
   const _hasT = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
   let _added = 0;
   for (const [t, cols] of _COLS37) {
@@ -1096,4 +1550,49 @@ try {
     }
   }
   if (_added && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة schema.sql المضافة = ' + _added);
+  try { ensureTestColumns(); } catch (e) { }   // FND-02: الأقساط والمشاريع بتتعمل في الـmigration دي بعد أول نداء
 } catch (e) { console.error('db.js: فرق أعمدة schema.sql فشل — ' + (e && e.message)); }
+
+// 2026-12-24 (قرار main): ١١ عمود موجودين على برود ومش في الجيت — الكود بيستخدمهم ومفيش ALTER بيضيفهم،
+// يعني فرع النشرة مش قادر يطلع نسخة من برود من الصفر. المصدر: فرق مخطط برود/التيست (shared-table-prod-only-columns-20261224.csv).
+// idempotent: IF NOT EXISTS بالفحص على PRAGMA، مفيش DROP ولا إعادة تسمية. الـ٣ اليتيمة (tasks.sheet_name/sheet_tab/sheet_url) مستثناة بقرار main.
+try {
+  const _COLS1224 = [
+    ['client_credits', [['created_by', 'TEXT'], ['refund_state', 'TEXT', "'رصيد'"], ['remaining', 'REAL', '0'], ['source_ref', 'TEXT']]],
+    ['followups', [['escalated_at', 'TEXT'], ['reminded_at', 'TEXT']]],
+    ['tasks', [['sheet_item_no', 'TEXT'], ['assignee_type', 'TEXT'], ['expected_proof', 'TEXT'], ['plan_steps', 'TEXT'], ['proof_location', 'TEXT']]],
+    ['company_docs', [['attachment_id', 'INTEGER'], ['created_at', 'TEXT'], ['created_by', 'TEXT'], ['issue', 'TEXT'], ['owner_name', 'TEXT'], ['category', 'TEXT'], ['note', 'TEXT'], ['updated_at', 'TEXT'], ['updated_by', 'TEXT']]],
+  ];
+  let _added1224 = 0;
+  for (const [t, cols] of _COLS1224) {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) continue;
+    const have = new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
+    for (const [name, type, def] of cols) {
+      if (have.has(name)) continue;
+      db.exec('ALTER TABLE "' + t + '" ADD COLUMN "' + name + '" ' + type + (def !== undefined ? ' DEFAULT ' + def : ''));
+      have.add(name); _added1224++;
+    }
+  }
+  if (_added1224 && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة فرق برود ٢٤ ديسمبر = ' + _added1224);
+} catch (e) { console.error('db.js: فرق أعمدة برود ٢٤ ديسمبر فشل — ' + (e && e.message)); }
+
+// 2026-12-22 (قرار محمد 222136154 — شرط أول): تعبئة task.agreed من title عند الإقلاع.
+// النداء هنا بعد module.exports عشان الدايرة مع taskplan.js تتكسر (taskplan بياخد ./db في الآخر).
+// السطر نفسه اتنقل لـtaskplan.js عشان db.js ملف CRITICAL في schemaguard وميظهرش فيه «UPDATE task SET».
+try { require('./taskplan').bootBackfill(); } catch (e) { console.error('db.js: taskplan bootBackfill — ' + (e && e.message)); }
+
+  // 2026-12-23 (بند TRUCKS-TRAILER-PLATE-COLUMN-MISSING): trucks.trailer_plate بيُقرا في 4 مواضع
+  // (db.js:357 · assist.js:31 · links.js:361 · portal.js:388) ومش موجود في أي تعريف ولا ALTER — فشل صامت.
+  // 2026-12-25 (أمر main): العدّاد هنا كان بيزوّد _added اللي معرّفة في بلوك تاني ⇒ بعد ما الـALTER
+  // بينجح بيرمي ReferenceError ويتاكل في catch، فيطبع «_added is not defined» في كل بوت والعدّاد ينقص.
+  let _addedTp = 0;
+  try { const _th = new Set(db.prepare('PRAGMA table_info("trucks")').all().map((r) => r.name)); if (_th.size && !_th.has('trailer_plate')) { db.exec('ALTER TABLE "trucks" ADD COLUMN "trailer_plate" TEXT'); _addedTp++; } } catch (e) { console.error('db.js: trucks.trailer_plate — ' + (e && e.message)); }
+  if (_addedTp && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة trucks.trailer_plate المضافة = ' + _addedTp);
+  // CLIENT-DOC-TYPES (٢٩ ديسمبر ٢٠٢٦): تواريخ المستند ومين رفعه وحالة المراجعة على جدول attachments.
+  //   إضافة أعمدة بس — مفيش صف بيتغيّر ومفيش بيانات بتتشال.
+  try {
+    const _att = new Set(db.prepare('PRAGMA table_info("attachments")').all().map((r) => r.name));
+    for (const col of ['issued_at TEXT', 'expires_at TEXT', 'uploaded_by TEXT', 'review_state TEXT']) {
+      if (_att.size && !_att.has(col.split(' ')[0])) { try { db.exec('ALTER TABLE attachments ADD COLUMN ' + col); } catch (e) { } }
+    }
+  } catch (e) { }

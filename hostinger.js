@@ -51,6 +51,7 @@ setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); require('./activity').s
 // في server.js لا يُنفَّذ أصلًا — أي أنه بدون هذه السطور لا تعمل البوتات الثلاثة أبدًا.
 require('./telegrambot').start(); require('./advisorbot').start(); require('./chatbot').start();
 setInterval(() => require('./payreview').tick().catch(() => {}), 60 * 1000).unref();   // ملخص الدفعات المعلّقة (قرار ٩ ديسمبر ٢٠٢٦)
-try { require('./weighmatch').start(); } catch (e) { console.error('weighmatch start', e.message); }   // القفل التلقائي بعد ٢٤ ساعة بدون تأكيد العميل (قرار محمد ٩ ديسمبر ٢٠٢٦)   // تذكيرات النشاطات والأتمتة كل دقيقة
+try { require('./weighmatch').start(); } catch (e) { console.error('weighmatch start', e.message); }
+try { require('./collect').start(); } catch (e) { console.error('collect start', e.message); }   // 2026-12-19: مسح التحصيل اليومي (تذكير/تأخير/تحذير/إيقاف)   // القفل التلقائي بعد ٢٤ ساعة بدون تأكيد العميل (قرار محمد ٩ ديسمبر ٢٠٢٦)   // تذكيرات النشاطات والأتمتة كل دقيقة
 const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

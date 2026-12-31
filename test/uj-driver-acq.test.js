@@ -52,7 +52,7 @@ D.db.prepare("INSERT INTO drivers(code,name,phone,status,license_no,license_exp,
 
 const P = D.insert('parties', { name: 'عميل سواق', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000503', is_test: 0 }, 'test');
 const TR = D.insert('trucks', { head_plate: 'س ت ق 6001', type: 'تريلا', tons: 30, status: 'متاحة', approval: 'معتمد', is_test: 0 }, 'test');
-const mkOp = (drv, date, status) => D.insert('operations', { client: P, truck: TR, driver: drv, start_date: date, delivery_date: status === 'تم التسليم' ? date : null, status, approval: 'معتمد' }, 'test');
+const mkOp = (drv, date, status) => D.insert('operations', { truck: TR, driver: drv, start_date: date, delivery_date: status === 'تم التسليم' ? date : null, status, approval: 'معتمد' }, 'test');
 const op1 = mkOp(DR1, daysAgo(110), 'تم التسليم');
 mkOp(DR1, daysAgo(50), 'تم التسليم');
 mkOp(DR1, daysAgo(3), 'جاري التنفيذ');

@@ -1,6 +1,9 @@
 /* صفحات الموقع العامة (أسعار، خطوط، مدن، شاحنات، أسئلة): خفيفة وسريعة، نفس هوية ديزل */
 @font-face{font-family:"Tajawal";src:url(/fonts/Tajawal-700-arabic.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Cairo";src:url(/fonts/Cairo-400-arabic.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(/fonts/IBMPlexSansArabic-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(/fonts/IBMPlexSansArabic-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(/fonts/IBMPlexSansArabic-Bold.woff2) format("woff2");font-weight:700 800;font-display:swap}
 @font-face{font-family:"Cairo";src:url(/fonts/Cairo-600-arabic.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{--navy:#0E1330;--accent:#5B4BF5;--accent-ink:#5B4BF5;--silver:#94A3B8;--bg:#F7F8FC;--surf:#FFFFFF;--ink:#0E1330;--mut:#64748B;--line:#E2E8F0;--gold:#5B4BF5}
 *{box-sizing:border-box}
@@ -33,8 +36,8 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
 .sx-faq details{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin:8px 0}
 .sx-faq summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}.sx-faq p{margin:0 0 12px;color:var(--mut)}
 .sx-rel ul{padding-inline-start:20px}
-.sx-foot{background:var(--navy);color:#C9D6DC;padding:28px clamp(16px,4vw,48px);display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between;font-size:14.5px}
-.sx-foot>div{display:flex;flex-direction:column;gap:2px}.sx-foot b{color:#fff;font-size:20px}.sx-foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}.sx-foot a{color:#fff}
+.sx-foot{color:#C9D6DC;font-size:14.5px}
+.sx-foot>.sx-fc{display:flex;flex-direction:column;gap:8px}.sx-foot b{color:#fff;font-size:20px}.sx-foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}.sx-foot a{color:#fff}
 /* المحتوى الجاهز من السيرفر جوه الصفحة الرئيسية قبل ما التطبيق يشتغل */
 .sx-ssr{max-width:1080px;margin:0 auto;padding:28px 18px;font:400 17px/1.85 "Plex Arabic",system-ui,sans-serif}
 /* نفس شكل الموقع (B): شريط علوي فاتح */
@@ -60,7 +63,7 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
    هوية ديزل (نفس ثيم الموقع lx): كحلي #0B2240 + سماوي اللوجو #4AB3CB + أزرق الشعلة #0E5E96
    ==================================================================================== */
 :root{--navy:#0B2240;--deep:#071833;--accent:#4AB3CB;--accent-ink:#16708A;--amber:#4AB3CB;--blue:#0E5E96;--bg:#F3F8FA;--surf:#FFFFFF;--ink:#0B2240;--mut:#5A6B7B;--line:#DCE6EC;--soft:#E4F4F8;--gold:#4AB3CB}
-@media (prefers-color-scheme:dark){:root{--bg:#071A30;--surf:#0F2A44;--ink:#EAF2F7;--mut:#A9BCCB;--line:#1F4262;--accent-ink:#7FD0E2;--soft:#0F3348}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#071A30;--surf:#0F2A44;--ink:#EAF2F7;--mut:#A9BCCB;--line:#1F4262;--accent-ink:#7FD0E2;--soft:#0F3348}}
 @font-face{font-family:"Kufi";src:url(/fonts/NotoKufiArabic-var.woff) format("woff");font-weight:100 900;font-display:swap}
 .sx h1,.sx h2{font-family:"Kufi","Plex Arabic",sans-serif;font-weight:800}
 .sx-btn{background:var(--amber);border-color:var(--amber);color:var(--navy)!important;font-weight:700}
@@ -73,11 +76,18 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
 /* الهيدر */
 .sx-top{position:sticky;top:0;z-index:20;background:var(--surf);color:var(--ink);border-bottom:1px solid var(--line);padding:10px clamp(16px,4vw,48px);gap:10px 20px}
 .sx-logo img{display:block;height:36px;width:auto}.sx-logo .lg-d{display:none}
-@media (prefers-color-scheme:dark){.sx-logo .lg-l{display:none}.sx-logo .lg-d{display:block}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sx-logo .lg-l{display:none}.sx-logo .lg-d{display:block}}
 .sx-nav a{color:var(--ink)!important;font-weight:600}.sx-nav a:hover{color:var(--accent-ink)!important}
 .sx-wa{width:42px;height:42px;border-radius:50%;background:#25D366;color:#fff!important;display:inline-grid;place-items:center;flex-shrink:0;margin-inline-start:auto}
 .sx-wa+.sx-btn{margin-inline-start:0}
-@media (max-width:899px){.sx-nav{display:none}.sx-top{flex-wrap:nowrap}.sx-top .sx-btn{display:none}.sx-wa{margin-inline-start:auto}}
+/* UI-179: قائمة الموبايل — تحت 900px كان مفيش أي طريق للينكات ولا للدخول */
+.sx-menu{display:none;position:relative;margin-inline-start:auto}
+.sx-menu>summary{list-style:none;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:12px;font-size:20px;line-height:1}
+.sx-menu>summary::-webkit-details-marker{display:none}
+.sx-menu-p{position:absolute;inset-inline-end:0;top:52px;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:8px;display:flex;flex-direction:column;z-index:50}
+.sx-menu-p a{padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px}
+.sx-menu-p a:hover{background:rgba(0,0,0,.05)}
+@media (max-width:899px){.sx-nav{display:none}.sx-top{flex-wrap:nowrap}.sx-top .sx-btn{display:none}.sx-wa{margin-inline-start:auto}.sx-menu{display:block}}
 /* شريط عنوان الصفحة */
 .sx-band{background:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.4px) 0 0/20px 20px,radial-gradient(60% 90% at 90% 0%,rgba(74,179,203,.3),transparent 70%),var(--navy);color:#fff;padding:30px 16px 34px}
 .sx-band-in{max-width:1080px;margin:0 auto;padding:0 clamp(0px,2vw,16px)}
@@ -89,7 +99,7 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
 .sx-cta .sx-btn:not(.line){background:var(--amber)}
 /* الفوتر */
 .sx-foot{display:block;padding:0;margin-top:40px;background:radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.4px) 0 0/20px 20px,var(--deep);color:#B9CAD6}
-.sx-foot-in{max-width:1180px;margin:0 auto;padding:40px 16px 26px;display:grid;gap:28px}
+.sx-foot-in{max-width:1180px;margin:0 auto;padding:40px 16px 26px;display:grid;grid-template-columns:1fr;gap:28px;align-items:start}
 .sx-fc{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.sx-fc p{margin:0 0 4px;line-height:1.8}
 .sx-fc h4{margin:0 0 8px;color:#fff;font-size:17px;font-family:"Kufi","Plex Arabic",sans-serif;position:relative;padding-bottom:8px}.sx-fc h4::after{content:"";position:absolute;bottom:0;inset-inline-start:0;width:30px;height:2px;background:var(--accent)}
 .sx .sx-foot a{color:#D3DEE7;text-decoration:none}.sx .sx-foot a:hover{color:var(--accent)}
@@ -133,7 +143,9 @@ body.sx{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 /* ===== p84mob — موبايل 2026-12-05: D2 · D8 · D17 · D18 · D24 ===== */
 /* D2: جدول الأسعار كان 487px جوه شاشة 390 وبيتقص من غير أي إشارة — نخفّف الكثافة ونبيّن إن فيه سكرول */
 @media (max-width:560px){
-  .sx-tw{box-shadow:inset -16px 0 14px -14px rgba(14,19,48,.35);scroll-snap-type:x proximity}
+  /* UI-327 (قرار 2026-12-23): الظل كان على اليمين، والجدول في RTL بيتسحب ناحية الشمال — الإشارة كانت على الجنب الغلط */
+  .sx-tw{box-shadow:inset 16px 0 14px -14px rgba(14,19,48,.35);scroll-snap-type:x proximity}
+  [dir="ltr"] .sx-tw{box-shadow:inset -16px 0 14px -14px rgba(14,19,48,.35)}
   .sx table{font-size:13.5px}
   .sx th,.sx td{padding:9px 10px}
   .sx th{font-size:12.5px}

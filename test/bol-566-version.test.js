@@ -23,10 +23,16 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'bol.js'), 'utf8');
 ok('bol.js never mentions AGR-C-v4', !src.includes('AGR-C-v4'));
 ok('bol.js never mentions AGR-S-v3', !src.includes('AGR-S-v3'));
 ok('no second version number in the print (v${terms_version} gone)', !/v\$\{esc\(s\.terms_version\)\}/.test(src));
-ok('version shown in the strip', /strip-r"><span class="strip-note" dir="ltr">\$\{esc\(C\.agr\)\}/.test(src));
+// PENDING-MSG-ID (قرار محمد عبر main، ٢٢ ديسمبر): الشريط العلوي بيحمل كود المستند BOL-C-v1/BOL-S-v1،
+// وكود الاتفاق AGR-C-v3.1/S-v2.1 فضل في عنوان الشروط وسطر الاتفاق بس.
+ok('doc code shown in the strip', /strip-r"><span class="strip-note" dir="ltr">\$\{esc\(C\.doc\)\}/.test(src));
 ok('version shown in the terms header', /الشروط وبنود الاتفاق · <span dir="ltr"[^>]*>\$\{esc\(C\.agr\)\}/.test(src));
-ok('liability box still there', /class="liab"/.test(src));
-ok('capacity line still there', /class="cap"[\s\S]{0,400}freight broker/i.test(src));
+// 2026-12-21 (قرار محمد عبر main، باتش bol-decisions-no-liab): صندوق حدود المسؤولية اتشال من البوليصة
+ok('liability box removed', !/class="liab"/.test(src));
+// ٢٢ ديسمبر ٢٠٢٦ (TEST-EDIT-CITES-DECISION 222136154 — عبر main): النافذة ٤٠٠ حرف كانت بتقيس المسافة مش وجود السطر.
+// النص المعتمد بقى أطول: الصفة الإنجليزية وقعت على ٤٥٣ حرف في نص b26266b8، و٤٩٩ حرف في النص الحالي المعتمد.
+// الفحص غرضه «سطر الصفة موجود» → النافذة اتوسّعت لـ٩٠٠ (نافذة f59d3c05 + فحص تعارض الكتالوج 083a08bf، الاتنين محفوظين).
+ok('capacity line still there', /class="cap"[\s\S]{0,900}freight broker/i.test(src));
 ok('meta codes updated', /client: 'AGR-C-v3\.1', supplier: 'AGR-S-v2\.1'/.test(src));
 
 console.log('\n566: ' + pass + ' passed, ' + fail + ' failed');

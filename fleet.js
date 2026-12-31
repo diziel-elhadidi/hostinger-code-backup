@@ -3,7 +3,7 @@
 const K = require('./compute'); const D = require('./db');
 const GROUPS = [['heading_to_load','رايحة تحمل'],['loading','في التحميل'],['detention','في التعتيق'],['to_unload','رايحة التفريغ'],['delivered_unsettled','اتسلم — بانتظار التسوية'],['settled','اتحاسب'],['suspended','حساب واقف']];
 const LABEL = {}; for (const [k,v] of GROUPS) LABEL[k]=v;
-const STAGE_NAME = { 1:'طلب',2:'مراجعة الطلب',3:'قبول',4:'تحرك للتحميل',5:'في الطريق للتحميل',6:'وصول للتحميل',7:'تحميل',8:'عهدة',9:'تحرك للتسليم',10:'في الطريق للتسليم',11:'وصول للتفريغ',12:'تسليم',13:'إقفال',14:'أرشفة' };
+const STAGE_NAME = require('./stages').NAMES;   // 2026-12-22: نفس مصدر المراحل (كانت خريطة ١٤ مرحلة قديمة بعد ترحيل ١٥ مرحلة)
 const STAFF = ['admin','ops_mgr','operations','data'];
 function hrs(a,b){ if(!a) return null; const t=Date.parse(a); if(!isFinite(t)) return null; const e=b?Date.parse(b):Date.now(); if(!isFinite(e)) return null; return Math.max(0,(e-t)/3600000); }
 function daysLeft(d){ if(!d) return null; const t=Date.parse(d); if(!isFinite(t)) return null; return Math.round((t-Date.now())/864e5); }
@@ -11,7 +11,7 @@ function prow(c){ try{ return (c&&D.getRow('parties',c))||{}; }catch(e){ return 
 function trow(c){ try{ return (c&&D.getRow('trucks',c))||{}; }catch(e){ return {}; } }
 function setv(k,def){ try{ const r=D.db.prepare('SELECT v FROM settings WHERE k=?').get(k); if(!r||r.v==null||r.v==='') return def; return String(r.v).replace(/^"|"$/g,''); }catch(e){ return def; } }
 function stagesOf(code){ const out={}; try{ for(const r of D.db.prepare('SELECT stage,event_at,by_user,approx FROM op_stage_events WHERE op=? AND void=0 ORDER BY id').all(code)) out[+r.stage]=r; }catch(e){} return out; }
-function stageTimes(code){ const s=stagesOf(code); const at=n=>s[n]?s[n].event_at:null; return {load_arrived:at(6),load_done:at(7),unload_arrived:at(11),delivered:at(12)}; }
+function stageTimes(code){ const s=stagesOf(code); const at=n=>s[n]?s[n].event_at:null; const N=require('./stages').NUM; return {load_arrived:at(N.AT_LOAD),load_done:at(N.LOAD),unload_arrived:at(N.AT_UNLOAD),delivered:at(N.UNLOAD)}; }   // 2026-12-22: الأرقام من NUM — كانت ٦/٧/١١/١٢ (وصول التسليم كان بيتقرا من «في الطريق»)
 function rateFor(partner, type){
   let row=null;
   try{ if(partner) row=D.db.prepare("SELECT * FROM detention_rates WHERE scope='partner' AND ref=?").get(partner); }catch(e){}
@@ -160,4 +160,4 @@ async function route(ctx){
   }
   return false;
 }
-module.exports = { route, stateOf, tripRow, detCost, rateFor, GROUPS };
+module.exports = { route, stateOf, tripRow, detCost, rateFor, GROUPS, stageTimes };

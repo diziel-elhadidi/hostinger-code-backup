@@ -23,7 +23,7 @@ try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, f
 try { const ip = require.resolve('../itperms'); require.cache[ip] = { id: ip, filename: ip, loaded: true, exports: { isOwner: (u) => !!u && String(u.username) === 'owner', adminOwnerReady: () => true } }; } catch (e) { }
 
 const D = require('../db');
-const APP = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 const HttpErr = class extends Error { constructor(status, msg) { super(msg); this.status = status; } };
 const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m);
@@ -54,7 +54,10 @@ ok(/k === 'secrets'\)/.test(APP) && /await pageSecrets\(main\)/.test(APP), 'ال
 ok(/\['docaccess', 'سجل الوصول للمستندات'\]/.test(APP), 'القايمة: سجل الوصول للمستندات');
 ok(/\['privacy', 'خصوصية الأطراف'\]/.test(APP), 'القايمة: خصوصية الأطراف');
 ok(/\['secrets', 'خزنة الأسرار'\]/.test(APP), 'القايمة: خزنة الأسرار');
-ok(/'itperms', 'docaccess', 'privacy', 'secrets'\]\]/.test(APP), 'القايمة: التلاتة مضافين لقسم «الإدارة»');
+// 2026-12-24: الـregex القديم كان بيطلب إن docaccess تكون **آخر** عنصر في جروبها وprivacy/secrets آخر
+// الاتنين — وده أضيق من نص الفحص نفسه («في قسم كذا»). بقى يقيس الانتماء للجروب مش الترتيب،
+// بعد ما اتضاف companydocs بعد docaccess واتغير ترتيب الإدارة.
+ok(/\['المستندات',\s*\[[^\]]*'docaccess'/.test(APP) && /\['الإدارة',\s*\[[^\]]*'privacy',\s*'secrets'/.test(APP), 'القايمة: التلاتة موجودين — docaccess في قسم «المستندات» وprivacy/secrets في قسم «الإدارة»');
 
 // الصلاحيات (زي ما السيرفر بيحكم بالحرف)
 ok(/k === 'docaccess' \? m\.user\.role === 'admin'/.test(APP), 'الصلاحية: سجل الوصول لمدير النظام بس (زي docacl.isAdmin)');

@@ -15,7 +15,7 @@ try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep]
 try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 
 const D = require(path.join(ROOT, 'db'));
-try { D.db.exec(`CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT)`); } catch (e) { }
+try { D.db.exec(`CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, kind TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT)`); } catch (e) { }
 const CS = require(path.join(ROOT, 'contractsign'));
 const CA = require(path.join(ROOT, 'contractarchive'));
 CS.ensure(); CA.ensure();
@@ -28,8 +28,10 @@ const staff = { id: 77, username: 'sales7', role: 'sales' };
 const stranger = { id: 78, username: 'other', role: 'portal', party: 'C-OTHER' };
 
 function newContract(no, price) {
-  const r = D.db.prepare(`INSERT INTO client_contracts(party_code,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,valid_until,price_at,created_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run('C-AR', 'القاهرة', 'أسوان', 'بانتظار العميل', price, 'EGP', 'trip', price, no, '2027-01-31', now, now);
+  // client_contracts.kind عمود NOT NULL في السكيما الحقيقية، وكل كتابات الكود بتحطه
+  // (salesquotes.js:459 · reqquote.js:79 · portal.js:1582 · transportplans.js:448) — الفيكستشر كان ناقصه.
+  const r = D.db.prepare(`INSERT INTO client_contracts(party_code,kind,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,valid_until,price_at,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run('C-AR', 'trip', 'القاهرة', 'أسوان', 'بانتظار العميل', price, 'EGP', 'trip', price, no, '2027-01-31', now, now);
   return r.lastInsertRowid;
 }
 function codeFor(contractId) {

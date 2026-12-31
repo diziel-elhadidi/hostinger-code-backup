@@ -58,7 +58,7 @@ const now = D.now();
   D.db.exec("CREATE TABLE IF NOT EXISTS supplier_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, offer TEXT, supplier TEXT, status TEXT, price REAL, basis TEXT, trucks REAL, take REAL, requested_at TEXT, deadline TEXT, replied_at TEXT, seen_at TEXT, note TEXT, agreed INTEGER, confirm_at TEXT, updated_at TEXT)");
   D.db.exec("CREATE TABLE IF NOT EXISTS offers (code TEXT PRIMARY KEY, client TEXT, status TEXT, from_place TEXT, to_place TEXT, trucks_needed REAL, s_currency TEXT, date TEXT, created_at TEXT)");
   D.db.prepare("INSERT OR REPLACE INTO offers(code,client,status,from_place,to_place,trucks_needed,s_currency,date,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run('OF-1', 'C-1', 'قيد التسعير', 'القاهرة', 'أسوان', 2, 'EGP', '2026-12-20', now);
-  D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,status,requested_at,deadline) VALUES(?,?,?,?,?,?)").run('SQ-1', 'OF-1', 'SUP-1', 'بانتظار الرد', now, '2026-12-22T10:00:00Z');
+  D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,status,requested_at,deadline) VALUES(?,?,?,?,?,?)").run('SQ-1', 'OF-1', 'SUP-1', 'بانتظار الرد', now, new Date(Date.now() + 864e5).toISOString());   // محدّث 22/12: كان تاريخ ثابت عدّى، بقى +٢٤ ساعة من وقت التشغيل
   const _off = new Map([['OF-1', { code: 'OF-1', status: 'قيد التسعير', s_currency: 'EGP', client: 'C-1', trucks_needed: 2 }]]);
   const fakeC = { maps: new Proxy({ off: _off, ops: new Map(), par: new Map(), trk: new Map(), sup: new Map() }, { get: (t, k) => (k in t ? t[k] : new Map()) }),
     R: { operations: [], offers: [], trucks: [], parties: [], drivers: [], shortages: [], incidents: [] }, today: '2026-12-21', S: D.getSettings() };
@@ -122,7 +122,9 @@ const now = D.now();
   ok(old.ok === false && old.reason === 'window' && /واتساب/.test(old.error), 'UJ-CLIENT-15 · بعد ١٠ دقايق مفيش إلغاء ذاتي — بيحوّله للواتساب', old.reason);
   const trip = P.cancelRule({ status: 'قيد التسعير', created_at: new Date().toISOString(), has_open_trip: true });
   ok(trip.ok === false && trip.reason === 'trip_open', 'UJ-CLIENT-15 · بعد ما تتفتح رحلة الإدارة بتحدد المستحق', trip.reason);
-  const agreed = P.cancelRule({ status: 'تم الاتفاق', created_at: new Date().toISOString() });
+  // ٢٨ ديسمبر ٢٠٢٦: بوابة `gates.clientCanCancel` بترجّع «طلب مراجعة» على «تم الاتفاق» **لما يكون فيه عرض مقبول**
+  // (الشرط الموثّق في gates.js: accepted_quotes>0 أو agreed=true). الفيكستشر كان ناقصه العرض المقبول فالطلب عدّى كأنه مش متفق عليه.
+  const agreed = P.cancelRule({ status: 'تم الاتفاق', created_at: new Date().toISOString(), accepted_quotes: 1 });
   ok(agreed.ok === false && agreed.cancel_requested === true, 'UJ-CLIENT-15 · بعد الاتفاق: يتسجل طلب إلغاء ويتحوّل للتشغيل', agreed.reason);
   const closed = P.cancelRule({ status: 'ملغي', created_at: new Date().toISOString() });
   ok(closed.ok === false && closed.reason === 'closed' && closed.code === 400, 'UJ-CLIENT-15 · طلب مقفول مايتلغيش تاني');

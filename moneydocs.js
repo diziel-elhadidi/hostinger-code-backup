@@ -3,7 +3,6 @@
 //   القاعدة: لو فيه صف cap صريح `screen:<doc>:<action>` لنفس الموضوع (الدور أو المستخدم)، هو المرجع.
 //   لو لا صف: نرجع للقائمة المكتوبة في الكود بالحرف — فالذي شغال اليوم يبقى شغالًا بنفس القرار.
 //   أي: المفتاح هذا لا يفتح ولا يقفل صلاحية وحده؛ يسلّم القرار للشاشة فقط لما يسجّل أحد صفًا صريحًا.
-const R = require('./roles');
 const D = require('./db');
 
 const DEFAULT = {
@@ -28,12 +27,15 @@ const DEFAULT = {
 };
 
 function capDecision(u, doc, action) {
+  // 2026-12-21 (تدقيق): كان بينادي R.subjectOf — دالة مش موجودة في roles.js — فالفحص كان بيرمي
+  // ويبلع نفسه (catch) ويرجع null دايمًا، يعني أي صف cap صريح لمستند مالي ماكانش بيتطبّق أصلًا.
+  // الصفوف في caps بتتكتب باسم المستخدم (lowercase) زي ما caps.js.grant بيعمل، والملغى/المنتهي مايتحسبش.
   try {
-    const subj = R.subjectOf(u); if (!subj) return null;
-    const who = String((u && u.username) || '').toLowerCase();
+    const who = String((u && u.username) || '').trim().toLowerCase();
+    if (!who) return null;
     const cap = 'screen:' + doc + ':' + action;
-    const rows = D.db.prepare('SELECT subject FROM caps WHERE cap=? AND subject IN (?,?)').all(cap, subj, who);
-    return rows.length ? true : null;
+    const row = D.db.prepare('SELECT 1 FROM caps WHERE cap=? AND subject=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) LIMIT 1').get(cap, who, new Date().toISOString());
+    return row ? true : null;
   } catch (e) { return null; }
 }
 

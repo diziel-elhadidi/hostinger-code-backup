@@ -1,0 +1,45 @@
+"use strict";
+// ============================================================================
+// CREDIT-NOTES-FAIL-LOUD — فشل قراءة الإشعارات الدائنة مايمسحش فلوس العميل بصمت
+//   compute.creditNoteLedgerRows كان `catch (e) { return out; }` — أي فشل بيرجّع
+//   «مفيش إشعارات» فالإشعارات تختفي من رصيد العميل ومن الدفتر بلا أثر.
+//   القاعدة: جدول لسه مش موجود = مفيش إشعارات (عادي، وبيتسجل). أي فشل تاني = بيطلع.
+//   node test/credit-notes-fail-loud.test.js
+// ============================================================================
+const path = require('node:path');
+const D = require(path.join(__dirname, '..', 'db'));
+const K = require(path.join(__dirname, '..', 'compute'));
+let fails = 0;
+const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + l); };
+
+// (١) جدول مش موجود => مفيش إشعارات، مفيش رمي
+try { D.db.exec('DROP TABLE IF EXISTS credit_notes'); } catch (e) { }
+let rows = null, err1 = null;
+try { rows = K.creditNoteLedgerRows(); } catch (e) { err1 = e; }
+ok(!err1, '(١) جدول مش موجود مابيرميش', err1 && err1.message);
+ok(Array.isArray(rows) && rows.length === 0, '(١) النتيجة فاضية (مفيش إشعارات)', JSON.stringify(rows));
+ok(typeof K.creditNotesSkipped === 'function' && !!K.creditNotesSkipped() && /no such table/i.test(String(K.creditNotesSkipped().message)), '(١) التخطي متسجل للشفافية', typeof K.creditNotesSkipped);
+
+// (٢) فشل حقيقي => بيطلع للمستدعي
+const orig = D.db.prepare.bind(D.db);
+let stubOk = false;
+try { D.db.prepare = (sql) => { if (/credit_notes/.test(String(sql))) throw new Error('SQL logic error: database disk image is malformed'); return orig(sql); }; stubOk = true; } catch (e) { }
+let err2 = null;
+try { K.creditNoteLedgerRows(); } catch (e) { err2 = e; }
+try { D.db.prepare = orig; } catch (e) { }
+ok(stubOk, '(٢) تمكنا نركّب فشل مصطنع');
+ok(!!err2, '(٢) فشل قراءة حقيقي بيطلع — مش بيتاكل', err2 && err2.message);
+
+// (٣) نفس الحكاية في الدفتر
+const J = require(path.join(__dirname, '..', 'journal'));
+let err3 = null;
+try {
+  D.db.prepare = (sql) => { if (/credit_notes/.test(String(sql))) throw new Error('SQL logic error: malformed'); return orig(sql); };
+  try { J.build({}); } catch (e) { err3 = e; }
+  D.db.prepare = orig;
+} catch (e) { try { D.db.prepare = orig; } catch (e2) { } }
+ok(!!err3, '(٣) journal.build بيرمي لو الإشعارات فشلت — الدفتر ماينقصش بصمت', err3 && err3.message);
+
+console.log('');
+if (fails) { console.log('FAILED — ' + fails + ' فحص'); process.exit(1); }
+console.log('OK credit-notes-fail-loud — كل الفحوص خضراء');

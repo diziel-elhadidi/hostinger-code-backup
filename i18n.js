@@ -2,6 +2,106 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (UJ-CORE-02): أسباب إن النقلة ما تدخلش الأرشيف + أعمدة التصدير
+  ops_archive_reasons: {
+    'النقلة مش مقفولة مالياً': ['NOT_CLOSED', 'Trip is not financially closed'],
+    'أحدث من المدة المحددة': ['TOO_NEW', 'Newer than the retention period'],
+    'مؤرشفة بالفعل': ['ARCHIVED', 'Already archived'],
+    'عليها نزاع أو عجز مفتوح': ['OPEN_DISPUTE', 'Open incident or shortage'],
+    'مفيش تاريخ للنقلة': ['NO_DATE', 'Trip has no date'],
+  },
+  // 2026-12-29 (AFTER-HOURS-MONITOR-1229): أنواع التنبيهات ودرجة خطورتها
+  after_hours_kinds: {
+    'حركة عربية خارج الوقت': ['MOVE', 'Truck movement outside hours'],
+    'تغيير حالة خارج الوقت': ['STATUS', 'Status change outside hours'],
+    'إشارة تتبع خارج الوقت': ['PING', 'Tracking ping outside hours'],
+    'عالي': ['HIGH', 'High'],
+    'متوسط': ['MEDIUM', 'Medium'],
+    'منخفض': ['LOW', 'Low'],
+  },
+  // 2026-12-29 (SCALE-INTEGRATION-1229): أسباب قبول أو رفض قراءة الميزان
+  scale_reading_reasons: {
+    'مقبولة': ['OK', 'Accepted'],
+    'القراءة مش مستقرة': ['UNSTABLE', 'Reading is not stable'],
+    'الفارغ أكبر من القائم': ['TARE_OVER_GROSS', 'Tare is greater than gross'],
+    'وحدة الوزن غير معروفة': ['BAD_UNIT', 'Unknown weight unit'],
+    'التذكرة مسجلة قبل كده': ['DUPLICATE', 'Ticket already recorded'],
+    'الفرق عن الوزن المتوقع أكبر من السماح': ['DEVIATION', 'Deviation from expected weight exceeds tolerance'],
+  },
+  // 2026-12-29 (UNLOAD-PLAN-1229): أسباب وحالات تخطيط التفريغ
+  unload_plan_reasons: {
+    'مفيش سعة عند المستقبل': ['NO_CAPACITY', 'No capacity at the receiver'],
+    'المستقبل مش متسجل بمواعيد': ['NO_RECEIVER', 'Receiver has no schedule'],
+    'مفيش وقت وصول': ['UNKNOWN_ETA', 'No ETA'],
+    'متأخرة': ['LATE', 'Late'],
+    'في الميعاد': ['ON_TIME', 'On time'],
+  },
+  // 2026-12-29 (LOAD-PLAN-1229): أسباب النقلة اللي مش لاقية موعد تحميل
+  load_plan_reasons: {
+    'مفيش سعة': ['NO_CAPACITY', 'No free capacity'],
+    'جاهزة بعد آخر ميعاد': ['AFTER_WINDOW', 'Ready after the last slot'],
+    'مفيش بوابة متاحة': ['NO_DOCKS', 'No dock available'],
+    'بيانات النقلة ناقصة': ['BAD_TRIP', 'Trip data is incomplete'],
+  },
+  // 2026-12-29 (CARRIER-SPECIALTY-1229): أنواع تخصص الناقل
+  carrier_specialty_kinds: {
+    'جديد': ['NEW', 'New'],
+    'متخصص خط': ['LANE', 'Lane specialist'],
+    'متخصص بضاعة': ['CARGO', 'Cargo specialist'],
+    'متنوع': ['MIXED', 'Mixed'],
+  },
+  // 2026-12-29 (MATCH-PAY-TERMS-1229): أحكام مطابقة شروط الدفع — الكود إنجليزي ثابت والعربي للعرض
+  pay_term_verdicts: {
+    'مطابق': ['OK', 'Match'],
+    'محتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
+    'مرفوض': ['BLOCKED', 'Blocked'],
+  },
+  // 2026-12-29 (AFTER-HOURS-MONITOR-1229): أنواع التنبيهات ودرجة خطورتها
+  after_hours_kinds: {
+    'حركة عربية خارج الوقت': ['MOVE', 'Truck movement outside hours'],
+    'تغيير حالة خارج الوقت': ['STATUS', 'Status change outside hours'],
+    'إشارة تتبع خارج الوقت': ['PING', 'Tracking ping outside hours'],
+    'عالي': ['HIGH', 'High'],
+    'متوسط': ['MEDIUM', 'Medium'],
+    'منخفض': ['LOW', 'Low'],
+  },
+  // 2026-12-29 (SCALE-INTEGRATION-1229): أسباب قبول أو رفض قراءة الميزان
+  scale_reading_reasons: {
+    'مقبولة': ['OK', 'Accepted'],
+    'القراءة مش مستقرة': ['UNSTABLE', 'Reading is not stable'],
+    'الفارغ أكبر من القائم': ['TARE_OVER_GROSS', 'Tare is greater than gross'],
+    'وحدة الوزن غير معروفة': ['BAD_UNIT', 'Unknown weight unit'],
+    'التذكرة مسجلة قبل كده': ['DUPLICATE', 'Ticket already recorded'],
+    'الفرق عن الوزن المتوقع أكبر من السماح': ['DEVIATION', 'Deviation from expected weight exceeds tolerance'],
+  },
+  // 2026-12-29 (UNLOAD-PLAN-1229): أسباب وحالات تخطيط التفريغ
+  unload_plan_reasons: {
+    'مفيش سعة عند المستقبل': ['NO_CAPACITY', 'No capacity at the receiver'],
+    'المستقبل مش متسجل بمواعيد': ['NO_RECEIVER', 'Receiver has no schedule'],
+    'مفيش وقت وصول': ['UNKNOWN_ETA', 'No ETA'],
+    'متأخرة': ['LATE', 'Late'],
+    'في الميعاد': ['ON_TIME', 'On time'],
+  },
+  // 2026-12-29 (LOAD-PLAN-1229): أسباب النقلة اللي مش لاقية موعد تحميل
+  load_plan_reasons: {
+    'مفيش سعة': ['NO_CAPACITY', 'No free capacity'],
+    'جاهزة بعد آخر ميعاد': ['AFTER_WINDOW', 'Ready after the last slot'],
+    'مفيش بوابة متاحة': ['NO_DOCKS', 'No dock available'],
+    'بيانات النقلة ناقصة': ['BAD_TRIP', 'Trip data is incomplete'],
+  },
+  // 2026-12-29 (CARRIER-SPECIALTY-1229): أنواع تخصص الناقل
+  carrier_specialty_kinds: {
+    'جديد': ['NEW', 'New'],
+    'متخصص خط': ['LANE', 'Lane specialist'],
+    'متخصص بضاعة': ['CARGO', 'Cargo specialist'],
+    'متنوع': ['MIXED', 'Mixed'],
+  },
+  // 2026-12-29 (MATCH-PAY-TERMS-1229): أحكام مطابقة شروط الدفع — الكود إنجليزي ثابت والعربي للعرض
+  pay_term_verdicts: {
+    'مطابق': ['OK', 'Match'],
+    'محتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
+    'مرفوض': ['BLOCKED', 'Blocked'],
+  },
   trip_types: {
     'نقل محلي': ['LOCAL', 'Local haul'],
     'نقل دولي': ['INTL', 'International haul'],
@@ -12,9 +112,58 @@ const T = {
     'جاف': ['DRY', 'Dry'],
     'مبرد': ['CHILLED', 'Chilled'],
     'مجمد': ['FROZEN', 'Frozen'],
+    // 2026-12-19 (قرار محمد): الحاويات والمعدات بقوا نوع بضاعة تحت محلي/دولي
+    'حاويات': ['CONTAINERS', 'Containers'],
+    'معدات': ['EQUIPMENT', 'Heavy equipment'],
   },
   cargo_types: require('./cargotypes').i18nMap(),   // بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): من المصدر الوحيد cargotypes.js
 
+  // 2026-12-24 (أمر محمد عبر main): قوايم كبار العملاء — كل قيمة ليها كود إنجليزي ثابت وترجمة،
+  // زي باقي القوايم. كانت ناقصة وujmisc-i18n5 كان بيوقع عليها.
+  tier_modes: {
+    'آلي': ['AUTO', 'Automatic'],
+    'يدوي': ['MANUAL', 'Manual'],
+  },
+  ka_scopes: {
+    'الحساب كامل': ['FULL_ACCOUNT', 'Full account'],
+    'المبيعات والتحصيل': ['SALES_COLLECTION', 'Sales and collection'],
+    'التشغيل': ['OPERATIONS', 'Operations'],
+  },
+  // 2026-12-24 (أمر محمد عبر main): القوايم اللي كانت من غير ترجمة — كل قيمة بكود إنجليزي ثابت وترجمة.
+  guarantee_kinds: {
+    'لا شيء': ['NONE', 'None'],
+    'ضمان بنكي': ['BANK_GUARANTEE', 'Bank guarantee'],
+    'وديعة نقدية': ['CASH_DEPOSIT', 'Cash deposit'],
+    'كفيل': ['GUARANTOR', 'Guarantor'],
+  },
+  attach_kinds: {
+    'توكيل': ['POA', 'Power of attorney'],
+    'التوكيل': ['POA_SIGNED', 'Power of attorney'],
+    'إثبات ملكية': ['OWNERSHIP_PROOF', 'Proof of ownership'],
+    'صورة العربية — أمامي': ['TRUCK_FRONT_PHOTO', 'Truck photo - front'],
+    'صورة العربية': ['TRUCK_PHOTO', 'Truck photo'],
+    'المؤهل الدراسي': ['EDUCATION_CERT', 'Education certificate'],
+    'عقد العمل': ['EMPLOYMENT_CONTRACT', 'Employment contract'],
+    'إقرار سرية': ['NDA', 'Confidentiality undertaking'],
+    'إقرار استخدام النظام': ['SYSTEM_USE_ACK', 'System use acknowledgement'],
+    'بيانات التأمينات': ['SOCIAL_INSURANCE', 'Social insurance record'],
+    'صورة شخصية': ['PERSONAL_PHOTO', 'Personal photo'],
+    'عقد خدمة موقّع': ['SERVICE_CONTRACT_SIGNED', 'Signed service contract'],
+    'إقرار حد ائتماني': ['CREDIT_LIMIT_ACK', 'Credit limit acknowledgement'],
+    'عقد وكالة موقّع': ['AGENCY_CONTRACT_SIGNED', 'Signed agency contract'],
+    'ملكية العربية / عقد الشراء': ['TRUCK_OWNERSHIP_OR_PURCHASE', 'Truck ownership / purchase contract'],
+    'فحص فني': ['TECH_INSPECTION', 'Technical inspection'],
+    'تصريح ميناء': ['PORT_PERMIT', 'Port permit'],
+    'تصريح معبر': ['CROSSING_PERMIT', 'Crossing permit'],
+    'شهادة تحليل مخدرات': ['DRUG_TEST', 'Drug test certificate'],
+    'فيش جنائي': ['CRIMINAL_RECORD', 'Criminal record certificate'],
+  },
+  incident_types: {
+    'حادث مروري': ['TRAFFIC_ACCIDENT', 'Traffic accident'],
+  },
+  client_report_types: {
+    'حادث مروري': ['TRAFFIC_ACCIDENT', 'Traffic accident'],
+  },
   permit_options: {
     'لا توجد تصاريح': ['NONE', 'No permits required'],
     'مطلوب تصريح نقل': ['TRANSPORT', 'Transport permit required'],
@@ -27,6 +176,9 @@ const T = {
     'متر طولي': ['LNM', 'Linear metre'],
     'عدد': ['PCS', 'Piece'],
     'كيلو': ['KG', 'Kilogram'],
+    // 2026-12-19 (قرار محمد): وحدة الحساب في شاشة الطلب يوم/شهر
+    'يوم': ['DAY', 'Day'],
+    'شهر': ['MONTH', 'Month'],
   },
   pay_methods: {
     'كاش': ['CASH', 'Cash'],

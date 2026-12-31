@@ -2,12 +2,13 @@
 // بيانات ناقصة (2026-12-14 — قرار محمد عبر Main): قائمة السائقين والمركبات الذين توقف تصريح الدخول بسببهم،
 // وقصد كل واحد ما ينقصه بالضبط. قراءة فقط — لا أي كتابة على أي جدول.
 const D = require('./db'); const K = require('./compute');
+const FR = require('./faceref');   // FACE-REF-DEAD-READERS
 const NO_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const ROLES = ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'];
 const today = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim().slice(0, 10));
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 80);
-const TEST = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
+const TEST = (r) => !!(r && require('./db').isTestVal(r.is_test));
 
 function build(c) {
   const t = today();
@@ -25,10 +26,11 @@ function build(c) {
     if (!isDate(dl) || dl < t) miss.push({ key: 'license', label: 'رخصة منتهية/غير مسجَّلة' });
     const nid = String(d.national_id || '').replace(/\s/g, '');
     if (!/^\d{14}$/.test(nid)) miss.push({ key: 'nid', label: 'الرقم القومي غير مسجل' });
-    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) miss.push({ key: 'face', label: 'لا صورة وجه معتمدة' });
+    // FACE-REF-DEAD-READERS (٢٥ ديسمبر ٢٠٢٦): مرجع لمستند محذوف = «لا صورة وجه معتمدة» زي اللي مالوش صورة
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim() || !FR.alive(d.face_ref_doc)) miss.push({ key: 'face', label: 'لا صورة وجه معتمدة' });
     if (String(d.status || '').trim() === 'غير نشط') miss.push({ key: 'account', label: 'حساب موقوف' });
     if (d.approval && d.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
-    if (miss.length) drivers.push({ code, name: d.name || '', phone: d.phone || '', license_exp: d.license_exp || null, national_id: nid ? (nid.slice(0, 6) + '****' + nid.slice(-2)) : null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
+    if (miss.length) drivers.push({ code, name: d.name || '', phone: d.phone || '', license_exp: d.license_exp || null, national_id: nid ? ('••••••••••' + nid.slice(-4)) : null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
   }
   const trucks = [];
   for (const [code, trips] of trkTrips) {
@@ -48,8 +50,8 @@ function build(c) {
       drivers: drivers.length, trucks: trucks.length,
       driver_license: cnt(drivers, 'license'), driver_nid: cnt(drivers, 'nid'), driver_face: cnt(drivers, 'face'), driver_account: cnt(drivers, 'account'),
       truck_license: cnt(trucks, 'truck_license'),
-      drivers_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM drivers WHERE is_test=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
-      trucks_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM trucks WHERE is_test=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
+      drivers_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM drivers WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
+      trucks_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM trucks WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
       trips_blocked: ops.filter((o) => {
         const d = o.driver ? c.maps.drv.get(o.driver) : null; const k = o.truck ? c.maps.trk.get(o.truck) : null;
         const badD = !o.driver || !d || !isDate(String(d.license_exp || '').slice(0, 10)) || String(d.license_exp).slice(0, 10) < t || !/^\d{14}$/.test(String(d.national_id || '').replace(/\s/g, ''));

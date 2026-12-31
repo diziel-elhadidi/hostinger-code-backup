@@ -6,7 +6,7 @@ const os = require('node:os');
 const CI_DATA = process.env.DZ_ENVGUARD_CI === '1' || process.env.CI === 'true';
 const DIR = process.env.SC_DIR || (CI_DATA
   ? path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'dz-test-secrets-cat')
-  : path.join(__dirname, '..', '.scdata'));
+  : path.join(require('node:os').tmpdir(), 'dz-test-scdata-' + process.pid));
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 try { fs.writeFileSync(path.join(DIR, '.drill'), 'drill\n'); } catch (e) {}
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';

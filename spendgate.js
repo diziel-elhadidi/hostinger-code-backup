@@ -44,16 +44,27 @@ function gate() {
 // الحركة دي فلوس بتطلع لصاحب العربية. وبيشتغل قبل مفتاح money_owner_confirm، لأن القفل تصحيح
 // مبلغ مش فلاج تجربة: مينفعش يفضل مطفي لحد ما المفتاح يتفعّل.
 // لو ownerlock لسه مش على الفرع بيرجّع skipped — مفيش تعطيل لمسار شغال بسب موديول ناقص.
+// ٢٦ ديسمبر ٢٠٢٦ (SPENDGATE-409): الحارس ده مش «طلب ناقص» (٤٠٠) — ده تعارض مع حالة الصرف (٤٠٩)،
+// زي بوابة الائتمان (CREDIT_GATE_UNREADABLE). الكود بيحط ٤٠٩ بنفسه مهما كان الـbad اللي المستدعي ممرّره،
+// لأن مسارات الصرف بتمرر bad = ٤٠٠ وده كان بيخلّي الرفض يطلع ٤٠٠.
 function guardEntitlement({ entity, code, amount, operation, user, bad, alreadyPaid }) {
   if (!operation) return { skipped: true, why: 'NO_OPERATION' };
-  let OL; try { OL = require('./ownerlock'); } catch (e) { return { skipped: true, why: 'NO_MODULE' }; }
-  if (!OL || typeof OL.guardPayout !== 'function') return { skipped: true, why: 'NO_GUARD' };
-  try {
-    return OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0) || { ok: true };
-  } catch (e) {
-    const msg = String((e && e.message) || 'الصرف مرفوض: حق صاحب العربية مش مقفول أو المبلغ أكبر من المقفول.');
-    throw bad(msg);
-  }
+  const deny = (msg, why) => {
+    let e = null;
+    try { e = (typeof bad === 'function') ? bad(msg) : null; } catch (x) { e = null; }
+    if (!e || typeof e !== 'object') e = new Error(msg);
+    e.status = 409; e.code = 'OWNERLOCK_' + String(why || 'BLOCKED');
+    return e;
+  };
+  // موديول ناقص = الحارس مش موجود = مفيش صرف (كان skipped = الصرف بيعدّي)
+  let OL; try { OL = require('./ownerlock'); } catch (e) { throw deny('حارس حق صاحب العربية مش محمّل (ownerlock) — الصرف متوقف لحد ما الحارس يرجع.', 'UNREADABLE'); }
+  if (!OL || typeof OL.guardPayout !== 'function') throw deny('حارس حق صاحب العربية مش متاح (guardPayout) — الصرف متوقف.', 'NO_GUARD');
+  let _r;
+  try { _r = OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0); }
+  catch (e) { throw deny(String((e && e.message) || 'الصرف مرفوض: حق صاحب العربية مش مقفول أو المبلغ أكبر من المقفول.'), 'DENIED'); }
+  // الحارس مارجّعش نتيجة = مش معروف إن الصرف مسموح = مفيش صرف (كان `|| { ok: true }` = الصرف بيعدّي)
+  if (!_r || _r.ok !== true) throw deny((_r && (_r.msg || _r.message || _r.why)) || 'حارس حق صاحب العربية مارجّعش نتيجة — الصرف متوقف.', 'NOT_OK');
+  return _r;
 }
 
 // بيرمي bad() لو الحركة محتاجة تأكيد مالك ولسه ما اتأكدتش. بيرجّع {skipped} لو المفتاح مطفي.
@@ -70,7 +81,7 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
   try {
     const m = g.notice({ amount: amount, cur: cur || 'EGP', party: party || null, operation: operation || null, reason: v.reason, threshold: v.threshold });
     const ids = ownerIds();
-    if (ids.length && NT && typeof NT.safe === 'function') NT.safe(() => NT.notify(ids, { title: m.title, body: m.lines.join(' · '), tag: 'spend-' + entity + ':' + code }));   // بادئة spend: مفتاح أولوية الإشعار (UJ-NT-03)
+    if (ids.length && NT && typeof NT.safe === 'function') NT.safe(() => NT.notify(ids, { title: m.title, body: m.lines.join(' · '), tag: 'spend-' + entity + ':' + code , type: 'account', url: '/staff/#/expenses'}));   // بادئة spend: مفتاح أولوية الإشعار (UJ-NT-03)
   } catch (e) { /* الإشعار مش شرط للتحقق — الطلب متسجل في money_confirms */ }
   const why = v.reason === 'above_tier_ceiling' ? 'المبلغ فوق سقف الشريحة العليا (' + Number(v.threshold || 0).toLocaleString('en-US') + ' جنيه) — يلزمه توقيع ثانٍ'
     : v.reason === 'unknown_requester' ? 'منشئ الحركة مش معروف'

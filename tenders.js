@@ -261,12 +261,17 @@ function convert(t, b, u, bad) {
     const made = [];
     for (const x of list) {
       const price = Number(x.awarded_price != null && x.awarded_price !== '' ? x.awarded_price : x.unit_price) || null;
+      // 2026-12-25 (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS): حارس واحد قبل الحفظ.
+      require('./createguard').guard(cl.code, u, x || {}, { value: Number(price) || 0, where: 'tenders.convert' });   // شرط الدفع من سطر المناقصة
       const code = D.insert('offers', {
         date: start, client: cl.code, from_place: x.from_place || null, to_place: x.to_place || null,
         cargo: x.cargo || null, truck_type: x.truck_type || null, tons: x.tons || null,
         trucks_needed: Math.max(1, Math.trunc(Number(x.trips) || 1)),
         unit: 'طن', calc: 'بالوزن (طن)', qty_plan: x.tons || null, weigh_tol: 0.003,
-        price, status: 'تم الاتفاق', open_contract: ocCode, price_basis: 'شامل',
+        // 2026-12-25 (قرار محمد ٦:٤٥ م): العرض بيتعمل ويتحفظ عادي — بس **مش اتفاق ملزم**.
+        // مكان البوابة = الانتقال لـ«تم الاتفاق» (D.update)، فالمولّد من مناقصة بيبدأ «جديد»
+        // وبيمشي على نفس مسار اعتماد السعر + القبول زي أي عرض تاني.
+        price, status: 'جديد', open_contract: ocCode, price_basis: 'شامل',
         notes: 'من مناقصة ' + t.code + ' — ' + (t.title || '') + (t.ref_no ? ' (رقم ' + t.ref_no + ')' : '') + ' — بند ' + (x.seq || '')
       }, u.username);
       made.push(code);

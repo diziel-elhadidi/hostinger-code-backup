@@ -9,6 +9,7 @@
 //   POST /api/truck-maint { truck, kind, at_km, at_date?, note?, cost? }   تسجيل صيانة
 // ============================================================================
 const D = require('./db');
+const PS = require('./permscope');   // PERMS-17: حدود وصول صاحب العربية (UJ-MT-01/02/04)
 
 D.db.exec(`CREATE TABLE IF NOT EXISTS truck_maint (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -90,19 +91,29 @@ function dueList() {
 
 function bad(m) { const e = new Error(m); e.status = 400; return e; }
 
+// PERMS-17 (٣٠ ديسمبر ٢٠٢٦): الصيانة للتشغيل والإدارة والحسابات، ولصاحب العربية على عربيته هو بس.
+const MAINT_STAFF = ['admin', 'executive', 'operations', 'accountant'];
+const isMaintStaff = (u) => !!u && MAINT_STAFF.includes(String(u.role || ''));
+
 async function route(ctx) {
   const { p, method, u, send, readBody, forbid, bad: badFn } = ctx;
   if (p[0] !== 'truck-maint') return false;
   const bad = badFn || ((m) => { throw new Error(m); });
+  // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): الراوت كان بيقرا حالة الصيانة من غير أي تسجيل دخول — الحارس الأول هنا.
+  if (!u) throw forbid('تسجيل الدخول مطلوب');
   if (method === 'GET' && p[1]) {
     const truck = decodeURIComponent(p[1]);
-    return send(res, 200, status(truck)), true;
+    if (!isMaintStaff(u) && !PS.hasTruck(u, truck)) throw forbid('حالة صيانة العربية لصاحبها أو للتشغيل');
+    return send(ctx.res, 200, status(truck)), true;
   }
-  if (method === 'GET' && !p[1]) return send(res, 200, { due: dueList(), intervals: intervals() }), true;
+  if (method === 'GET' && !p[1]) {
+    if (!isMaintStaff(u)) throw forbid('جدول الصيانة المستحقة للتشغيل');
+    return send(ctx.res, 200, { due: dueList(), intervals: intervals() }), true;
+  }
   if (method === 'POST' && !p[1]) {
-    if (!u || !['admin', 'executive', 'operations', 'accountant'].includes(u.role)) throw forbid('تسجيل الصيانة للتشغيل والإدارة والحسابات');
     const b = await readBody(req400(ctx), 4000);
-    return send(res, 200, { ok: true, row: log(b, u.username), status: status(b.truck) }), true;
+    if (!isMaintStaff(u) && !PS.hasTruck(u, b && b.truck)) throw forbid('تسجيل الصيانة للتشغيل والإدارة والحسابات، أو لصاحب العربية على عربيته');
+    return send(ctx.res, 200, { ok: true, row: log(b, u.username), status: status(b.truck) }), true;
   }
   return false;
 }

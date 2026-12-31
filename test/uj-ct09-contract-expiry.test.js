@@ -61,10 +61,10 @@ ok(s2.sent === 0 && s2.already >= 1, 'UJ-CT-09 · الدورة التانية م
 ok(CE.noticesOf('open', 'OC-DUE').length === 1, 'UJ-CT-09 · سجل الإشعارات فيه صف واحد للعقد');
 
 // ---------- عقد موقّع: المهلة من الإعدادات ----------
-try { D.db.exec('CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, contract_no TEXT, valid_until TEXT, status TEXT, price REAL, created_at TEXT)'); } catch (e) { }
-D.db.prepare('INSERT INTO client_contracts(party_code,contract_no,valid_until,status,price,created_at) VALUES(?,?,?,?,?,?)').run('C-EX', 'CTR-EX-9', shift(10), 'موقّع', 20000, now);
-D.db.prepare('INSERT INTO client_contracts(party_code,contract_no,valid_until,status,price,created_at) VALUES(?,?,?,?,?,?)').run('C-EX', 'CTR-EX-FAR', shift(300), 'موقّع', 15000, now);
-D.db.prepare('INSERT INTO client_contracts(party_code,contract_no,valid_until,status,price,created_at) VALUES(?,?,?,?,?,?)').run('C-EX', 'CTR-EX-DRAFT', shift(3), 'مسودة', 9000, now);
+try { D.db.exec('CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, kind TEXT, contract_no TEXT, valid_until TEXT, status TEXT, price REAL, created_at TEXT)'); } catch (e) { }
+D.db.prepare('INSERT INTO client_contracts(party_code,kind,contract_no,valid_until,status,price,created_at) VALUES(?,?,?,?,?,?,?)').run('C-EX', 'trip', 'CTR-EX-9', shift(10), 'موقّع', 20000, now);
+D.db.prepare('INSERT INTO client_contracts(party_code,kind,contract_no,valid_until,status,price,created_at) VALUES(?,?,?,?,?,?,?)').run('C-EX', 'trip', 'CTR-EX-FAR', shift(300), 'موقّع', 15000, now);
+D.db.prepare('INSERT INTO client_contracts(party_code,kind,contract_no,valid_until,status,price,created_at) VALUES(?,?,?,?,?,?,?)').run('C-EX', 'trip', 'CTR-EX-DRAFT', shift(3), 'مسودة', 9000, now);
 D.setSetting('contract_expiry_lead_days', 30);
 ok(CE.leadDays() === 30, 'UJ-CT-09 · المهلة من الإعدادات', CE.leadDays());
 const d2 = CE.due();

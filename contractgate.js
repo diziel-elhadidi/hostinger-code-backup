@@ -21,6 +21,9 @@ function check(row, patch) {
   if (!signing) return { ok: true };
   const state = String((p.review_state != null ? p.review_state : (row && row.review_state)) || '');
   if (state === STATES.OK) return { ok: true };
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const _g = require('./warngate').gate('contractgate', true, (row && row.code) || '', { state: state || STATES.WAIT });
+  if (_g.ok !== false) return { ok: true, mode: _g.mode, would_block: !!_g.would_block };
   throw err(state === STATES.NO
     ? 'العقد مرفوض في المراجعة — مينفعش يتوقّع. راجعه من جديد أو سجّل عقد جديد.'
     : 'مفيش توقيع على عقد قبل المراجعة. العقد لسه «' + (state || STATES.WAIT) + '» — لازم حد يراجعه ويعتمده الأول.', 'CONTRACT_NOT_REVIEWED');

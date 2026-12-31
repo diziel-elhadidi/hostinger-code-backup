@@ -31,13 +31,16 @@ function scopeFor(u, ownerQ, showTest) {
 }
 
 // سطور الكشف: نقلة واحدة = سطر واحد لكل عملة
-const isTest = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
+const isTest = (r) => !!(r && require('./db').isTestVal(r.is_test));
 function buildLines(scope) {
   const c = K.computeAll();
   const trucks = new Set(scope.trucks.map(String));
   const owner = String(scope.owner || '');
   const showTest = !!scope.showTest;
-  const ops = (c.R.operations || []).filter(o => trucks.has(String(o.truck || '')) && (showTest || !isTest(o)));
+  // OWNER-STMT-CANCELLED-COMMISSION: النقلة الملغاة مش مستحقة ولا تحت التسوية — قبل كده كانت بتدخل الكشف
+  //   بسطر وsinv/samt، فالمالك يشوف فلوس على نقلة اتلغت (والرصيد يتضخم). الفلتر هنا هو نفس قاعدة
+  //   approvalstate.dueOfOp و compute.js:419 (status !== 'ملغاة')، بس على مستوى سطور الكشف نفسه.
+  const ops = (c.R.operations || []).filter(o => trucks.has(String(o.truck || '')) && String(o.status || '').trim() !== 'ملغاة' && (showTest || !isTest(o)));
   const offs = new Map(((c && c.R && c.R.offers) || []).map((f) => [String(f.code), f]));   // WP-01: عمولة الوكيل بتتقرا من الطلب
   const byKey = new Map();
   const mk = (code, cur) => {

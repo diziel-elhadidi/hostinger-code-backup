@@ -110,8 +110,23 @@ function loadAll() {
 }
 
 // الفلاج: false (افتراضي) = تحذير والنقلة تعدي · true = منع صريح. البوابة نفسها ثابتة، الذي يتغير هو التطبيق.
+// 2026-12-23 (أمر main): البوابة كانت **بتفتح على العطل** — أي فشل في قراءة الإعدادات كان
+// بيرجّع false، يعني عربية من غير وثائق سارية تعدي. وبوابة المستندات هي الحاجة الوحيدة اللي
+// بتمنع عربية غير جاهزة من الشغل (docscore_approvals فاضي). بقت fail-closed، وبتقرا كل صيغ
+// «شغال» مش `=== true` بس.
+const TRUES = [true, 1, '1', 'true', 'نعم', 'on'];
+const FALSES = [false, 0, '0', 'false', 'لا', 'off', '', null, undefined];
 function enforce() {
-  try { const S = D.getSettings() || {}; return S.docs_gate_enforce === true; } catch (e) { return false; }
+  let v;
+  try { const S = D.getSettings() || {}; v = S.docs_gate_enforce; } catch (e) {
+    // فشل قراءة الإعدادات = مقفول (مش مفتوح)، وبنكتب سبب — مش صمت
+    try { require('./auditfail').write({ action: 'docs_gate_read_failed', entity: 'settings', entity_id: 'docs_gate_enforce' }, e); } catch (x) {}
+    return true;
+  }
+  if (TRUES.some((t) => v === t)) return true;
+  if (FALSES.some((f) => v === f)) return false;
+  try { require('./auditfail').write({ action: 'docs_gate_value_unknown', entity: 'settings', entity_id: 'docs_gate_enforce', value: String(v) }); } catch (x) {}
+  return true;   // قيمة مش مفهومة = مقفول
 }
 
 module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };

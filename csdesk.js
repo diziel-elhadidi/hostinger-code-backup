@@ -69,11 +69,50 @@ function createTicket(b, u) {
   const at = nowIso();
   const code = ticketCode();
   const c = cfg();
+  // UJ-CS-TICKET-OWNER: كل تذكرة لازم يكون لها مالك وميعاد. لو مفيش مالك محدد، المالك هو
+  //   مسؤول خدمة العملاء النشط (أو مدير التشغيل)، ولو مفيش أي حد: منشئ التذكرة نفسه.
+  let assignee = String(b.assignee || '').trim().slice(0, 60);
+  if (!assignee) {
+    try { const q = x.db.prepare("SELECT username FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND role IN ('cs_mgr','ops_mgr','admin') ORDER BY CASE role WHEN 'cs_mgr' THEN 0 WHEN 'ops_mgr' THEN 1 ELSE 2 END, id LIMIT 1").get(); assignee = (q && q.username) || ''; } catch (e) { assignee = ''; }
+    if (!assignee) assignee = String((u && (u.username || u.name)) || 'system').slice(0, 60);
+  }
   x.db.prepare('INSERT INTO cs_tickets(code,party,party_name,operation,subject,category,priority,status,opened_at,opened_by,assignee,due_at,last_update) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(code, party, partyName, operation, subject, category, priority, 'جديد', at, (u && (u.username || u.name)) || '', String(b.assignee || '').slice(0, 60), addHours(at, c.ticket_sla_hours), at);
+    .run(code, party, partyName, operation, subject, category, priority, 'جديد', at, (u && (u.username || u.name)) || '', assignee, addHours(at, c.ticket_sla_hours), at);
   try { require('./db').audit((u && u.username) || 'system', 'ticket_open', 'parties', party || '-', { code, subject }); } catch (e) { }
-  return { ok: true, code, due_at: addHours(at, c.ticket_sla_hours) };
+  return { ok: true, code, assignee, due_at: addHours(at, c.ticket_sla_hours) };
 }
+// UJ-CS-TICKET-OWNER: تصعيد تلقائي — تذكرة مفتوحة من غير مالك بعد ساعة بتاخد مالك فورًا
+//   وبيتبعت تنبيه لمدير خدمة العملاء/التشغيل. تذكرة من غير مالك = تذكرة ضايعة.
+const OPEN_STATES = ['جديد', 'مفتوح', 'شغال', 'بانتظار العميل', 'بانتظار طرف'];
+function escalateUnowned(nowStr) {
+  const x = DB();
+  const now = nowStr || nowIso();
+  let rows = [];
+  try { rows = x.db.prepare("SELECT * FROM cs_tickets WHERE COALESCE(assignee,'')=''").all(); } catch (e) { return { ok: false, reason: 'no_table' }; }
+  const NT = require('./notify');
+  let escalated = 0, skipped = 0;
+  for (const t of rows) {
+    if (OPEN_STATES.indexOf(String(t.status || '')) < 0) continue;
+    const opened = Date.parse(t.opened_at || '') || 0;
+    if (opened && (Date.parse(now) - opened) < 3600e3) continue;
+    const mgrIds = NT.staffExact(['cs_mgr', 'ops_mgr', 'admin']);
+    const pick = (() => { try { const r = x.db.prepare("SELECT username FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND role IN ('cs_mgr','ops_mgr','admin') ORDER BY CASE role WHEN 'cs_mgr' THEN 0 WHEN 'ops_mgr' THEN 1 ELSE 2 END, id LIMIT 1").get(); return (r && r.username) || ''; } catch (e) { return ''; } })();
+    if (!mgrIds.length || !pick) { skipped++; try { require('./db').audit('system', 'notify_skipped_no_recipients', 'cs_tickets', String(t.code), { reason: 'no_cs_owner' }); } catch (e) { } continue; }
+    NT.safe(() => NT.notify(mgrIds, { title: 'تذكرة من غير مالك — اتصعّدت', title_en: 'Unowned ticket escalated', body: 'التذكرة ' + t.code + ' (' + String(t.subject || '').slice(0, 80) + ') كانت من غير مالك، واتسندت لـ' + pick + '.', body_en: 'Ticket ' + t.code + ' had no owner and was escalated.', url: '/staff/#/csdesk/' + encodeURIComponent(String(t.code)), tag: 'cs-unowned-' + t.code, type: 'account', kind: 'cs_escalate', ref_type: 'cs_tickets', ref_code: String(t.code) }));
+    const _due = addHours(String(t.opened_at || now), cfg().ticket_sla_hours);
+    x.db.prepare("UPDATE cs_tickets SET assignee=?, last_update=?, due_at=CASE WHEN COALESCE(due_at,'')='' THEN ? ELSE due_at END WHERE code=?").run(pick, now, _due, t.code);
+    escalated++;
+  }
+  return { ok: true, escalated, skipped };
+}
+let _csTimer = null;
+function startTimer() {
+  if (_csTimer) return _csTimer;
+  _csTimer = setInterval(() => { try { escalateUnowned(); } catch (e) { try { console.error('csdesk escalate:', e && e.message); } catch (x2) { } } }, 30 * 60 * 1000);
+  if (_csTimer.unref) _csTimer.unref();
+  return _csTimer;
+}
+try { startTimer(); } catch (e) { }
 function updateTicket(code, b, u) {
   const x = DB();
   const t = x.db.prepare('SELECT * FROM cs_tickets WHERE code=?').get(code);
@@ -136,9 +175,43 @@ function invite(operation, u) {
   const r = x.db.prepare("SELECT code FROM cs_satisfaction WHERE code LIKE 'CS-%' ORDER BY CAST(substr(code,4) AS INTEGER) DESC LIMIT 1").get();
   const code = 'CS-' + String(r ? parseInt(String(r.code).slice(3), 10) + 1 : 1).padStart(3, '0');
   let party = '', partyName = '';
-  try { const o = x.db.prepare('SELECT o.client, o.client_name FROM operations o WHERE o.code=?' + x.noTest('operations', 'o')).get(op); if (o) { party = o.client || ''; partyName = o.client_name || ''; } } catch (e) { }
+  // 2026-12-21: العميل على العرض (offers) والاسم على parties — كان الاستعلام بيرمي فالدعوة بتتسجل بلا طرف
+  try { const o = x.db.prepare('SELECT f.client, p.name AS client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE o.code=?' + x.noTest('operations', 'o')).get(op); if (o) { party = o.client || ''; partyName = o.client_name || ''; } } catch (e) { }
   x.db.prepare('INSERT INTO cs_satisfaction(code,party,party_name,operation,score,comment,channel,at,by,invited_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(code, party, partyName, op, null, '', 'دعوة', null, (u && (u.username || u.name)) || '', nowIso());
+  // UJ-CS-SAT-INVITE: الدعوة لازم توصل للعميل — كانت بتتسجل صف بس ومحدش بيتبلغ.
+  //   مفيش طرف أو مفيش حساب بوابة: مفيش إرسال + سطر تدقيق (السكوت أأمن من إشعار لطرف غلط).
+  try {
+    const NT = require('./notify');
+    const ids = party ? NT.party(party) : [];
+    if (!ids.length) { try { require('./db').audit((u && u.username) || 'system', 'notify_skipped_no_client', 'cs_satisfaction', code, { operation: op, party: party || null }); } catch (e) { } }
+    else NT.safe(() => NT.notify(ids, { title: 'قيّم خدمتنا', title_en: 'Rate our service', body: 'رحلة ' + op + ': رأيك يهمنا — التقييم دقيقة واحدة.', body_en: 'Trip ' + op + ': tell us how we did.', url: '/client/#/satisfaction?op=' + encodeURIComponent(op), type: 'account', kind: 'cs_invite', ref_type: 'cs_satisfaction', ref_code: code }));
+  } catch (e) { }
   return { ok: true, code, invited: true };
+}
+// UJ-CS-SCORECARD (قرار main 2026-12-22): رقمين منفصلين، مفيش درجة مركّبة.
+//   ١) تقييم العميل/السواق: متوسط ١–٥ على آخر ٢٠ تقييم + عدد التقييمات.
+//      اللي مادّاش تقييم مش محسوب (مش صفر).
+//   ٢) الالتزام: نسبة النقلات اللي وصلت في الموعد — رقم لوحده.
+function scorecard(partyCode, side) {
+  const x = DB();
+  const sd = side === 'driver' ? 'driver' : 'client';
+  let rows = [];
+  try { rows = x.db.prepare('SELECT stars, operation, created_at FROM trip_ratings WHERE ratee_side=? AND ratee_code=? ORDER BY id DESC LIMIT 20').all(sd, String(partyCode)); } catch (e) { rows = []; }
+  const n = rows.length;
+  const avg = n ? Math.round((rows.reduce((a, r) => a + (+r.stars || 0), 0) / n) * 100) / 100 : null;
+  let delivered = 0, onTime = 0;
+  try {
+    // العميل على العرض (offers.client) مش على النقلة — النقلة فيها offer بس
+    const q = sd === 'client'
+      ? x.db.prepare("SELECT COUNT(*) n, SUM(CASE WHEN COALESCE(o.on_time,'')='نعم' THEN 1 ELSE 0 END) ok FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE f.client=? AND COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً')" + x.noTest('operations', 'o')).get(String(partyCode))
+      : x.db.prepare("SELECT COUNT(*) n, SUM(CASE WHEN COALESCE(o.on_time,'')='نعم' THEN 1 ELSE 0 END) ok FROM operations o WHERE o.driver=? AND COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً')" + x.noTest('operations', 'o')).get(String(partyCode));
+    delivered = (q && +q.n) || 0; onTime = (q && +q.ok) || 0;
+  } catch (e) { delivered = 0; onTime = 0; }
+  return {
+    side: sd, code: String(partyCode || ''),
+    rating: { avg, n, window: 20, note: 'متوسط آخر ٢٠ تقييم — اللي مادّاش تقييم مش محسوب، مش صفر' },
+    on_time: { pct: delivered ? Math.round((onTime / delivered) * 1000) / 10 : null, on_time: onTime, delivered, note: 'نسبة النقلات اللي وصلت في الموعد — رقم منفصل عن التقييم' }
+  };
 }
 function satisfaction(month) {
   const x = DB();
@@ -194,4 +267,4 @@ async function route(ctx) {
   if (method === 'POST' && p[1] === 'satisfaction') { const b = await readBody(req); send(res, 200, guard(() => recordSatisfaction(b, u))); return true; }
   return false;
 }
-module.exports = { setDb, ensure, createTicket, updateTicket, tickets, recordSatisfaction, invite, satisfaction, summary, route, STATUSES, CATEGORIES, PRIORITIES };
+module.exports = { setDb, ensure, scorecard, escalateUnowned, startTimer, createTicket, updateTicket, tickets, recordSatisfaction, invite, satisfaction, summary, route, STATUSES, CATEGORIES, PRIORITIES };

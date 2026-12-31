@@ -7,7 +7,7 @@
 //   الكل:          مستندات ملفه هو (الطرف).   الإدارة: كل شيء من نظام الموظفين كما هي.
 //   GET /api/portal/docs  و  GET /api/driver/docs          القائمة متجمّعة
 //   GET /api/portal/docs/:id/file  و  /api/driver/docs/:id/file   الملف نفسه بعد التحقق من الصلاحية
-const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const EX = require('./extras');
+const D = require('./db'); const K = require('./compute'); const DQ = require('./docreqs'); const AP = require('./approve'); const EX = require('./extras');
 
 const KIND = { license: 'ترخيص', dl: 'رخصة قيادة', id: 'بطاقة / سجل تجاري', waybill: 'بوليصة شحن', pod: 'إثبات تسليم (POD)', invoice: 'إيصال / فاتورة', photo: 'صورة', road: 'مصروفات طريق', other: 'أخرى' };
 const SHIPMENT_KINDS = [KIND.waybill, KIND.pod, KIND.photo, KIND.road];    // مستندات الشحنة التي تظهر لأطراف الرحلة (من غير فواتير الأسعار)
@@ -15,12 +15,36 @@ const VEHICLE_KINDS = [KIND.license, KIND.photo];                          // ا
 const SENSITIVE_DRIVER = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];   // مستندات السواق الحساسة: للسواق نفسه وللإدارة فقط، لا لصاحب العربية ولا العميل
 const DRIVER_FOR_CLIENT = [KIND.dl];                                       // السواق للعميل: رخصة القيادة بس
 
-const rows = (entity, codes) => { const c = [...new Set(codes.filter(Boolean))]; if (!c.length) return []; return D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity=? AND ref_code IN (${c.map(() => '?').join(',')}) ORDER BY id DESC`).all(entity, ...c); };
+const rows = (entity, codes) => { const c = [...new Set(codes.filter(Boolean))]; if (!c.length) return []; return D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at, issued_at, expires_at, uploaded_by, review_state FROM attachments WHERE entity=? AND ref_code IN (${c.map(() => '?').join(',')}) ORDER BY id DESC`).all(entity, ...c); };
 const only = (list, kinds) => kinds ? list.filter(a => kinds.includes(a.kind)) : list;
+
+// CLIENT-DOCS-GATE: الطرف بيرفع مستنده على ملفه هو، وكان النوع بيتسجل «أخرى» دايمًا —
+// فمستند الهوية اللي بيرفعه العميل بنفسه مكانش بيسدّ بوابة الطلب. دلوقتي بيختار نوعه من قايمة مسموحة.
+// نفس التلات أنواع اللي بوابة الطلب في reqquote.js بتقبلها — عشان اللي بيرفعه العميل يفتح البوابة
+const SELF_KINDS = [KIND.id, 'بطاقة الرقم القومي', 'السجل التجاري', KIND.other];
+function selfDocKind(b) {
+  // UI-159 (قرار محمد ٢٥ ديسمبر): النوع كان نص حر — «رخصه» أو «رخصة» مش بتتطابق مع أنواع البوابة فالمستند مايتحسبش.
+  //   بنوحّد النص العربي ونحوّله لنوع قياسي واحد قبل ما نقرر «أخرى».
+  const DN = require('./docnorm');
+  const k = String((b && b.kind) || '').trim();
+  // CLIENT-DOC-TYPES: أنواع العميل المعتمدة (بطاقة المسؤول · سجل · ضريبية · رخصة تشغيل · مستند آخر) بتعدي زي ما هي.
+  if (require('./docreqs').isClientKind(k)) return k;
+  const c = DN.canon(k, b && b.note, b && b.name);
+  if (require('./docreqs').isClientKind(c)) return c;
+  if (c && SELF_KINDS.includes(c)) return c;
+  if (c === DN.T.VEH) return KIND.license;
+  if (c === DN.T.DL) return KIND.dl;
+  if (c === DN.T.INS) return DN.T.INS;
+  if (c === DN.T.WAY) return KIND.waybill;
+  if (c === DN.T.POD) return KIND.pod;
+  if (c === DN.T.ROAD) return KIND.road;
+  return SELF_KINDS.includes(k) ? k : KIND.other;
+}
 // مستند الطرف (signup) الذي نُقل كـ«أخرى» وعنوانه في الملاحظة: نعرف نوعه من العنوان
 const looksLike = (a, words) => words.some(w => String(a.note || '').includes(w) || String(a.name || '').includes(w));
-const isDriverLicense = (a) => a.kind === KIND.dl || (a.kind === KIND.other && looksLike(a, ['رخصة قيادة', 'رخصة القيادة']));
-const isVehicleLicense = (a) => a.kind === KIND.license || (a.kind === KIND.other && looksLike(a, ['رخصة', 'ترخيص', 'كارت التشغيل']));
+// UI-159: التطابق بقى بتوحيد النص العربي — «رخصه» = «رخصة» = «ترخيص»، و«رخصه قياده» = «رخصة قيادة»
+const isDriverLicense = (a) => a.kind === KIND.dl || require('./docnorm').canon(a.kind, a.note, a.name) === require('./docnorm').T.DL;
+const isVehicleLicense = (a) => a.kind === KIND.license || require('./docnorm').canon(a.kind, a.note, a.name) === require('./docnorm').T.VEH;
 
 function tripsOf(c, who) {   // الرحلات المعتمدة التي هذا الطرف جزء منها
   const ops = c.R.operations.filter(o => AP.isApproved(o) && o.status !== 'ملغاة');
@@ -87,7 +111,6 @@ function listFor(who) {
   return out;
 }
 
-function canSee(who, id) { return listFor(who).some(a => a.id === +id); }
 // مرحلة (ب): أسماء الرخص بتختفي عن أي حد مالوش طلب موافق عليه (الاسم لوحده بيفضح وجود الرخصة)
 const LIC_KINDS = require('./docacl').LICENSE_KINDS;
 function visibleDocs(who, u) {
@@ -97,7 +120,7 @@ function visibleDocs(who, u) {
   return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id) || require('./docacl').canViewDoc(a, u).ok);   // 2026-12-15 (قرار محمد): القايمة تتبع نفس مصفوفة العارض
 }
 
-function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
+function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code, client_class: p.client_class || null } : null; }
 function driverWho(u) { const c = K.computeAll(); const d = c.maps.drv.get(u.party); return d ? { kind: 'driver', code: d.code } : null; }
 
 async function route(ctx) {
@@ -137,7 +160,7 @@ async function route(ctx) {
             if (ag) ids.add(ag.user_id);
           }
         }
-        NT.notify([...ids], { title: 'مستند جديد على الرحلة', title_en: 'New document on the trip', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, body_en: `Driver uploaded (${kind}) on trip ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
+        NT.notify([...ids], { title: 'مستند جديد على الرحلة', title_en: 'New document on the trip', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, body_en: `Driver uploaded (${kind}) on trip ${o.code}.`, tag: 'doc-' + o.code + '-' + id , type: 'doc', url: '/driver/'});
       });
     }
     return send(res, 200, { ok: true, id }), true;
@@ -147,7 +170,15 @@ async function route(ctx) {
     const b = await readBody(req, 9e6);
     // قرار محمد 2026-12-13: صور البضاعة التي يصوّرها العميل تُربط بالطلب نفسه (كود الطلب في b.code)، لا بملف الطرف
     const ocode = String(b.code || '').trim().toUpperCase();
-    let ent = 'parties', ref = who.code, kind = KIND.other;
+    // CLIENT-DOC-TYPES (٢٩ ديسمبر ٢٠٢٦): النوع من القايمة المعتمدة في docreqs.js، والتواريخ بتتسجل مع الرفع.
+    let ent = 'parties', ref = who.code, kind = selfDocKind(b);
+    const _t = DQ.typeOf(kind);
+    if (_t && _t.label) {
+      const lbl = String(b.label || '').trim().slice(0, 80);
+      if (!lbl) { const e = bad('اكتب اسم المستند الأول.'); e.code = 'DOC_LABEL_REQUIRED'; throw e; }
+      b.note = (lbl + (b.note ? ' • ' + String(b.note).trim() : '')).slice(0, 200);
+    }
+    const _dt = DQ.dates(b, bad);
     if (ocode) {
       const cO = K.computeAll();
       const off = (cO.R.offers || []).find(x => String(x.code).toUpperCase() === ocode && String(x.client || '') === who.code);
@@ -162,9 +193,9 @@ async function route(ctx) {
     if (kind === KIND.photo) { const _raw = String(b.data || ''); const _b64 = _raw.includes(',') ? _raw.slice(_raw.indexOf(',') + 1) : _raw; const _bytes = Math.floor(_b64.length * 3 / 4) - (_b64.endsWith('==') ? 2 : _b64.endsWith('=') ? 1 : 0); if (_bytes > 5 * 1024 * 1024) throw bad('حجم الصورة أكبر من ٥ ميجا. اضغطها قبل الرفع.'); }
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
     const note = String(b.note || '').trim().slice(0, 200) || 'مرفوع من تطبيق العميل';
-    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(ent, ref, kind, f.name, f.mime, f.size, f.stored, note, D.now(), u.username).lastInsertRowid);
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,issued_at,expires_at,uploaded_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(ent, ref, kind, f.name, f.mime, f.size, f.stored, note, D.now(), u.username, _dt.issued_at, _dt.expires_at, 'client').lastInsertRowid);
     D.audit(u.username, 'portal_doc_upload', ent, ref, { id, name: f.name, kind });
-    return send(res, 200, { ok: true, id, entity: ent, code: ref, kind }), true;
+    return send(res, 200, { ok: true, id, entity: ent, code: ref, kind, issued_at: _dt.issued_at, expires_at: _dt.expires_at }), true;
   }
   if (method === 'POST' && isPortal && p[2] && p[3] === 'delete') {   // حذف مستند رفعه الطرف بنفسه
     const a = D.db.prepare("SELECT id,name,created_by FROM attachments WHERE id=? AND entity='parties' AND ref_code=?").get(+p[2], who.code);
@@ -179,7 +210,7 @@ async function route(ctx) {
     let cargoPhotos = [];
     try { const cG = K.computeAll(); const codes = [...(cG.R.offers || []).filter(x => String(x.client || '') === who.code).map(x => x.code), ...(cG.R.operations || []).filter(x => String(x.client || '') === who.code).map(x => x.code)];
       if (codes.length) cargoPhotos = D.db.prepare('SELECT id,entity,ref_code,kind,name,size,created_at FROM attachments WHERE kind=? AND ref_code IN (' + codes.map(() => '?').join(',') + ') ORDER BY id DESC LIMIT 100').all(KIND.photo, ...codes); } catch (e) { cargoPhotos = []; }
-    return send(res, 200, { cargo_photos: cargoPhotos, docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })) }), true; }
+    return send(res, 200, { cargo_photos: cargoPhotos, docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })), types: DQ.TYPES.map(t => ({ ar: t.ar, en: t.en, required: !!t.required, pending_required: !!t.pending_required, expiry: !!t.expiry, label: !!t.label, party: t.party })), party_kind: (who && DQ.partyKindOf(who.client_class)) || null, required: DQ.requiredFor(who && who.client_class) }), true; }
   if (p[3] === 'file') {
     if (!visibleDocs(who, u).some(a => a.id === +p[2])) throw nf('المستند غير موجود');
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[2]); if (!a) throw nf('المستند غير موجود');
@@ -190,4 +221,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, listFor, KIND, SHIPMENT_KINDS, VEHICLE_KINDS, DRIVER_FOR_CLIENT };
+module.exports = { route, listFor, KIND, SELF_KINDS, selfDocKind, SHIPMENT_KINDS, VEHICLE_KINDS, DRIVER_FOR_CLIENT };

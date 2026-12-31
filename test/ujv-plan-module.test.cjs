@@ -1,0 +1,25 @@
+'use strict';
+// UJ-PLAN — موديول خطط النقل: الكيان + راوتات البوابة + الواجهة + الجوب الليلي
+const fs = require('node:fs'), path = require('node:path');
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-PLAN');
+const { boot, PLAN } = require('./ujplan-harness.cjs');
+const { p, db, audited } = boot();
+const tbl = (t) => !!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(t);
+N.ok(tbl('transport_plans') && tbl('transport_plan_templates') && tbl('transport_plan_uses'), 'الكيان: جداول الخطة والقوالب والاستخدام', [tbl('transport_plans'), tbl('transport_plan_templates'), tbl('transport_plan_uses')]);
+N.ok(typeof p.serve === 'function' && typeof p.create === 'function', 'واجهة الموديول فيها راوتات + إنشاء', true);
+const a = p.create('CL01', Object.assign({}, PLAN, { frequency: 'كل أسبوع', next_date: '2026-12-21' }), 'c');
+N.ok(a.id > 0 && a.est_price === 2000, 'إنشاء خطة مسعّرة', a.id);
+const due = p.create('CL01', Object.assign({}, PLAN, { frequency: 'كل أسبوع', next_date: '2026-12-18' }), 'c');
+const rem = p.reminders('2026-12-20');
+N.ok(rem.length === 1 && rem[0].plan === a.id, 'الجوب: تنبيه الموعد شغال', rem);
+const gen = p.generateDue('2026-12-20', 'النظام');
+N.ok(gen.generated.length === 1 && gen.generated[0].from === due.id, 'الجوب: توليد النسخة شغال', gen.generated);
+N.ok(audited.some((x) => x.action === 'plan_generate'), 'التوليد مسجّل في التدقيق زي ما الجوب بيعمل', audited.map((x) => x.action).filter((x) => /plan/.test(x)));
+N.ok(p.templates().length >= 3, 'القوالب موجودة', p.templates().length);
+const uiPlan = path.join(N.ROOT, 'public', 'plan.html');
+const uiApp = path.join(N.ROOT, 'public', 'app.js');
+N.ok(fs.existsSync(uiPlan) && /api\/public\/plan\//.test(fs.readFileSync(uiPlan, 'utf8')), 'واجهة صفحة الخطة العامة موجودة وبتنادي API المشاركة', fs.existsSync(uiPlan));
+N.ok(/\/plans/.test(fs.readFileSync(uiApp, 'utf8')), 'شاشة الخطط في تطبيق البوابة موجودة', true);
+N.ok(p.analyze('CL01').length === 1, 'تحليل الخطوط شغال', true);
+N.done();

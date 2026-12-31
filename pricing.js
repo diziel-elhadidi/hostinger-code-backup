@@ -94,7 +94,7 @@ function floorFor(cfg, tons) {
 }
 
 function defaults() {
-  const types = (D.getSettings().lists.truck_types || []).slice(0, 30);
+  const types = ((D.getSettings().lists.pricing_truck_types && D.getSettings().lists.pricing_truck_types.length) ? D.getSettings().lists.pricing_truck_types : (D.getSettings().lists.truck_types || [])).slice(0, 30);
   return {
     enabled: true, public_on: true, show_tariff: true, base_tons: 30, min_km: 50,
     // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): معادلة التسعير v2 — ٥ شرائح كيلومتر، وسعر الطن/كم في كل شريحة إعداد من شاشة التسعير مش رقم مدفون.
@@ -130,12 +130,12 @@ function defaults() {
     sample: null,   // 2026-12-10: عيّنة الكشوف — أرقامها null لحد ما تتحقق (التحذير بيترسم منها)
     // ---- 2026-12-07 (قواعد محمد): العطلة/الغرامة (demurrage) — كل رقم في الجدول ده بيتعدّل من الشاشة ----
     demurrage: { on: true, rules: [
-      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 500, currency: 'EGP', unit: 'once', unsure: 'unit', note: '٦ ساعات تحميل + ٦ ساعات تفريغ مجانًا' },
-      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 3000, currency: 'EGP', unit: 'once', unsure: 'unit', note: 'زي الفرش بس ٣٠٠٠ ج' },
-      { id: 'gulf', label: 'الخليج (دولي)', match: 'السعودية، الإمارات، الكويت، قطر، البحرين، عمان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 0, amount: 100, currency: 'USD', unit: 'once', unsure: 'unit', note: 'بعد المدة المتفق عليها' },
-      { id: 'sudan', label: 'السودان', match: 'السودان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 15, amount: 1500, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ١٥ يوم من التحميل' },
-      { id: 'libya', label: 'ليبيا', match: 'ليبيا', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 8, amount: 1500, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ٨ أيام من التحميل' },
-      { id: 'rafah', label: 'رفح', match: 'رفح', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 3, amount: 2000, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ٣ أيام من التحميل', origin: 'العريش', origin_free_days: 2 }],
+      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: 500, currency: 'EGP', unit: 'block6', note: '٦ ساعات مجانية بس، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: 750, currency: 'EGP', unit: 'block6', note: 'زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية بس (قرار محمد ٢١ ديسمبر)' },
+      { id: 'gulf', label: 'الخليج (دولي)', match: 'السعودية، الإمارات، الكويت، قطر، البحرين، عمان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 0, amount: 100, currency: 'USD', unit: 'block6', unsure: 'unit', note: 'بعد المدة المتفق عليها' },
+      { id: 'sudan', label: 'السودان', match: 'السودان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 15, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ١٥ يوم من التحميل' },
+      { id: 'libya', label: 'ليبيا', match: 'ليبيا', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 8, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ٨ أيام من التحميل' },
+      { id: 'rafah', label: 'رفح', match: 'رفح', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 3, amount: 2000, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ٣ أيام من التحميل', origin: 'العريش', origin_free_days: 2 }],
       note: 'العدّ من وقت التحميل الفعلي لحد وقت التفريغ الفعلي. اللي عليه «لسه مش متأكد» مستني رد محمد (بالساعة ولا باليوم، وعملة الـ١٥٠٠).' },
     note: 'السعر استرشادي وغير ملزم. السعر النهائي بعد مراجعة فريق ديزل لتفاصيل الشحنة.',
   };
@@ -159,6 +159,23 @@ const get = () => {
   return out;
 };
 
+// UJ-PRICE-20: توحيد شكل شرائح الوزن قبل التحقق — مصفوفة كائنات، أو مصفوفة أزواج [حتى, نسبة]،
+// أو خريطة مفاتيح {"40":{pct}}، أو نص JSON. أي شكل تاني = خطأ صريح بدل حفظ صامت لشرائح فاضية.
+function tierList(v, max) {
+  const err = (m) => Object.assign(new Error(m), { status: 400 });
+  if (v === null || v === undefined || v === '') return [];
+  let src = v;
+  if (typeof src === 'string') { const s = src.trim(); if (!s) return []; try { src = JSON.parse(s); } catch (e) { throw err('شرائح الوزن: النص مش JSON صالح'); } }
+  let arr;
+  if (Array.isArray(src)) arr = src.slice();
+  else if (typeof src === 'object') arr = Object.keys(src).map((k) => { const e = src[k]; if (Array.isArray(e)) return { upto: e[0], pct: e[1] };
+    if (e && typeof e === 'object') return ('upto' in e) ? Object.assign({}, e) : Object.assign({}, e, { upto: k }); return { upto: k, pct: e }; });
+  else throw err('شرائح الوزن: شكل غير مفهوم');
+  arr = arr.filter((x) => x !== null && x !== undefined && x !== '');
+  if (arr.length > max) throw err('شرائح الوزن: ' + max + ' شرائح بحد أقصى');
+  return arr;
+}
+
 // ---------- تنقية وحفظ الإعدادات ----------
 function clean(b, bad) {
   const num = (v, l, min, max) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN); if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: اكتب رقم بين ${min} و ${max}`); return n; };
@@ -171,8 +188,10 @@ function clean(b, bad) {
   let prev = 0; out.tiers = b.tiers.map((t, i) => { const last = i === b.tiers.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
     const upto = open ? null : num(t.upto, `شريحة المسافة ${i + 1} (حتى كم)`, 1, 10000); if (upto !== null && upto <= prev) throw bad(`شريحة المسافة ${i + 1}: نهايتها يجب أن تكون أكبر من نهاية الشريحة السابقة (${prev} كم)`); if (upto !== null) prev = upto;
     return { upto, rate: num(t.rate, `شريحة المسافة ${i + 1} (السعر)`, 0, 1000) }; });
-  const wt = Array.isArray(b.weight_tiers) ? b.weight_tiers : []; if (wt.length > 10) throw bad('شرائح الوزن: 10 شرائح بحد أقصى');
-  prev = out.base_tons; out.weight_tiers = wt.map((t, i) => { const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
+  // UJ-PRICE-20 (2026-12-22): شرائح الوزن كانت بتوصل من الشاشات ككائنات/خريطة/نص JSON، وArray.isArray كان بيرفضها فبتتحفظ فاضية
+  // أو بتطلع «[object Object]» للمستخدم. بنوحّد الشكل هنا قبل التحقق وبنخزن أرقام.
+  const wt = tierList(b.weight_tiers, 10);
+  prev = out.base_tons; out.weight_tiers = wt.map((raw, i) => { const t = Array.isArray(raw) ? { upto: raw[0], pct: raw[1] } : raw; const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
     const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
     return { upto, pct: num(t.pct, `شريحة الوزن ${i + 1} (الزيادة لكل طن)`, 0, 0.2) }; });
   const f = b.fuel || {}; const _fuPrev = (() => { try { return (D.getSettings().pricing || {}).fuel || {}; } catch (e) { return {}; } })();
@@ -285,7 +304,7 @@ function clean(b, bad) {
       const rules = dmIn.rules.map((r, i) => {
         const id = /^[a-z0-9_]{1,24}$/.test(String(r.id || '')) ? String(r.id) : 'r' + (i + 1);
         if (seen.has(id)) throw bad(`العطلة: البند ${id} مكرر`); seen.add(id);
-        const unit = ['once', 'hour', 'day'].includes(r.unit) ? r.unit : 'once';
+        const unit = ['once', 'hour', 'day', 'block6'].includes(r.unit) ? r.unit : 'once';   // 2026-12-21: بلوك ٦ ساعات لازم يعدي من المخزّن كمان مش من الافتراضي بس
         const cur3 = String(r.currency || 'EGP').trim().toUpperCase().slice(0, 4);
         return { id, label: txt(r.label, `العطلة (البند ${i + 1}): الاسم`, 40), match: String(r.match || '').trim().slice(0, 200),
           truck: String(r.truck || '').trim().slice(0, 40),
@@ -470,7 +489,7 @@ function demurrageOf(cfg, o) {
   const base = { on: true, rule_id: r.id, label: r.label, currency: r.currency, unit: r.unit, amount_rate: +r.amount || 0, free_hours: r2(freeH), free_days: freeDays, from_origin: fromOrigin ? r.origin : null, missing: [] };
   if (!loadAt) return Object.assign(base, { missing: ['وقت التحميل الفعلي'], amount: null, hours: null, over_hours: null, provisional: true });
   const endAt = unloadAt || Date.now(); const hours = r2((endAt - loadAt) / 3600000); const over = r2(hours - freeH);
-  const units = over > 0 ? (r.unit === 'hour' ? Math.ceil(over - 1e-9) : r.unit === 'day' ? Math.ceil(over / 24 - 1e-9) : 1) : 0;
+  const units = over > 0 ? (r.unit === 'hour' ? Math.ceil(over - 1e-9) : r.unit === 'day' ? Math.ceil(over / 24 - 1e-9) : r.unit === 'block6' ? Math.ceil(over / 6 - 1e-9) : 1) : 0;   // 2026-12-21 (قرار محمد): بلوك ٦ ساعات — أي جزء من البلوك = بلوك كامل
   return Object.assign(base, { hours, days: r2(hours / 24), over_hours: over > 0 ? over : 0, units, amount: r2(units * (+r.amount || 0)), provisional: !unloadAt, basis: unloadAt ? 'وقت التفريغ الفعلي' : 'حتى الآن (لم يُفرّغ بعد)' });
 }
 // سطر نصي واضح يتحط في عرض السعر وصفحة الطلب قبل الموافقة
@@ -488,7 +507,7 @@ function demurrageTerms(cfg, o) {
   if (+r.free_unload_h) parts.push(hw(+r.free_unload_h) + ' تفريغ');
   if (+r.free_days) parts.push(dw(+r.free_days) + ' من التحميل');
   const free = parts.length ? parts.join(' + ') + ' مجانًا' : 'من أول يوم';
-  const unitTxt = r.unit === 'hour' ? 'لكل ساعة' : r.unit === 'day' ? 'لكل يوم' : 'مرة واحدة';
+  const unitTxt = r.unit === 'hour' ? 'لكل ساعة' : r.unit === 'day' ? 'لكل يوم' : r.unit === 'block6' ? 'لكل بلوك ٦ ساعات' : 'مرة واحدة';
   let txt = `العطلة (${r.label}): ${free}، وبعدها ${r.amount} ${r.currency} ${unitTxt}`;
   if (r.origin && +r.origin_free_days) txt += ` (ولو التحميل من ${r.origin}: ${dw(+r.origin_free_days)} بس)`;
   if (r.unsure === 'unit') txt += ' — وحدة الحساب (ساعة/يوم) ما زالت قيد التأكيد';
@@ -497,14 +516,22 @@ function demurrageTerms(cfg, o) {
 }
 
 // سطر الشروط الافتراضية للعطلة (بيتطبع في عرض السعر والبوليصة) — مبني من نفس جدول الإعدادات
-function demurrageDefaultsText(cfg) {
+// 2026-12-21 (بند 411 — قرار محمد): النص المطبوع لازم يقول كمان «مين يتحمل العطلة» و«إزاي بيتحسب كسر المدة».
+function demurrageDefaultsText(cfg, opts) {
   const dm = cfg.demurrage || {}; if (!dm.on) return '';
+  const o = opts || {};
+  const _bearer = String(o.bearer || '').trim() || 'حسب الاتفاق';
+  const _blockH = +(o.blockHours || 6) || 6;
   const rules = Array.isArray(dm.rules) ? dm.rules : []; if (!rules.length) return '';
   const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const DW_W2 = { 11: 'أحد عشر', 12: 'اثنا عشر', 13: 'ثلاثة عشر', 14: 'أربعة عشر', 15: 'خمسة عشر', 16: 'ستة عشر', 17: 'سبعة عشر', 18: 'ثمانية عشر', 19: 'تسعة عشر', 20: 'عشرون' }; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : (n >= 11 ? `${DW_W2[n] || n} يومًا` : `${n} أيام`);
   const freeOf = (r) => { const p = []; if (+r.free_load_h) p.push(hw(+r.free_load_h) + ' تحميل'); if (+r.free_unload_h) p.push(hw(+r.free_unload_h) + ' تفريغ'); if (+r.free_days) p.push(dw(+r.free_days) + ' من التحميل'); return p.length ? ' بعد ' + p.join(' + ') : ''; };
-  const unitTxt = (r) => r.unit === 'hour' ? ' لكل ساعة' : r.unit === 'day' ? ' لكل يوم' : '';
+  const unitTxt = (r) => r.unit === 'hour' ? ' لكل ساعة' : r.unit === 'day' ? ' لكل يوم' : r.unit === 'block6' ? ' لكل بلوك ٦ ساعات' : '';
   const parts = rules.map(r => `${r.label}: ${r.amount} ${r.currency}${unitTxt(r)}${freeOf(r)}` + (r.origin && +r.origin_free_days ? ` (${dw(+r.origin_free_days)} لو التحميل من ${r.origin})` : ''));
-  return 'العطلة (غرامة التأخير): ' + parts.join(' · ') + '. أي استثناء يُكتب على الطلب ويطغى على الافتراضي.';
+  const _hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`;
+  return 'العطلة (غرامة التأخير): ' + parts.join(' · ') + '.'
+    + ` مين يتحملها: ${_bearer}.`
+    + ` احتساب كسر المدة: كل ${_hw(_blockH)} أو جزء منها يحسب كتلة كاملة.`
+    + ' أي استثناء يُكتب على الطلب ويطغى على الافتراضي.';
 }
 
 // حمولة العربية: من إعدادات «الحد الأدنى للفوترة» لكل نوع، وإلا الوزن الأساسي للجدول
@@ -620,6 +647,9 @@ function quote(cfg, input, bad) {
       if (+axleRow.add) { price += +axleRow.add; lines.push({ label: `المحور: ${axleRow.label}`, detail: `${+axleRow.add > 0 ? '+' : '−'} ${Math.abs(+axleRow.add)} جنيه`, value: r2(price) }); }
     }
   }
+  // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): صف محور موجود بحد = ٠ معناه «الحد مش متقرر»، مش «بلا حد».
+  // الواجهة بتشيل الصف (publicOptions بتفلتر max_tons>0)، فالسيرفر لازم ينبّه بدل ما يعدّي بصمت.
+  const limitUnknown = !!(axleRow && !(+axleRow.max_tons > 0));
   const maxTons = (axleRow && +axleRow.max_tons > 0) ? +axleRow.max_tons : (+policy.max_weight_tons > 0 ? +policy.max_weight_tons : 0);
   if (maxTons > 0 && tons > maxTons) {
     const over = r2(tons - maxTons), why = axleRow ? ` لـ${axleRow.label}` : '';
@@ -638,6 +668,10 @@ function quote(cfg, input, bad) {
     if (_ref && tons > _ref.tons) { const _need = Math.max(1, Math.ceil(tons / _ref.tons));
       out.over_capacity = { tons: r2(tons), cap: r2(_ref.tons), trucks, need: _need, label: _ref.label, basis: _ref.basis };
       out.warn = `الحمل المعلن ${r2(tons)} طن أعلى من ${_ref.why} لـ${_ref.label} (${r2(_ref.tons)} طن) — محتاج ${_need} عربيات، أو العربية هتتحمّل فوق المسموح.`; } }
+  if (limitUnknown) {
+    out.limit_unknown = true;
+    out.limit_unknown_reason = `حد الحمولة لـ${axleRow.label} مش متقرر في الإعدادات (max_tons = 0) — السعر اتحسب من غير فحص وزن.`;
+  }
   if (sp > 0) { out.low = rnd(total * (1 - sp)); out.high = rnd(total * (1 + sp)); }
   if (_fuelMeasured) out.fuel_measured = _fuelMeasured;
   // ---- التكلفة والهامش (بالجنيه والنسبة) ----
@@ -675,7 +709,18 @@ function publicOptions(cfg) {
     axles: (cfg.axles && cfg.axles.on ? (cfg.axles.options || []).filter(o => +o.max_tons > 0).map(o => +o.n) : []),
     tariff: null };
 }
-function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
+function publicQuote(cfg, q) {
+  if (q.on_request) return q;
+  // UI-021 (٢٩ ديسمبر ٢٠٢٦): الحاسبة العامة بتعرض **نطاق** (من/إلى) مش رقم واحد.
+  // النطاق = السعر المحسوب ± نسبة معلنة (public_range_pct من الإعدادات، افتراضي ٨٪) — السعر الداخلي ما بيتغيرش.
+  try {
+    const pct = (() => { const v = Number(cfg && cfg.public_range_pct); return Number.isFinite(v) && v > 0 && v < 50 ? v : 8; })();
+    const price = Number(q.price);
+    if (Number.isFinite(price) && price > 0 && q.low === undefined) {
+      q = Object.assign({}, q, { low: roundMoney(price * (1 - pct / 100)), high: roundMoney(price * (1 + pct / 100)), range_pct: pct });
+    }
+  } catch (e) { /* النطاق مايوقفش التسعير */ }
+  const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; o.price_min = q.low; o.price_max = q.high; if (q.range_pct) o.range_pct = q.range_pct; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.limit_unknown) { o.limit_unknown = true; o.limit_unknown_reason = q.limit_unknown_reason; } if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
 
 
 // 2026-12-10: نفس المصدر (places-extra.js) — مدن جديدة + أسماء بديلة، من غير أي إعادة تسمية للأصل
@@ -696,4 +741,22 @@ function limits() {
 }
 function routeAllowed(km) { const n = Number(km); if (!(n > 0)) return { ok: false, why: 'no_distance' }; const L = limits(); if (n > L.max_operational_km) return { ok: false, why: 'over_operational', limit: L.max_operational_km }; if (n > L.max_route_km) return { ok: false, why: 'over_route', limit: L.max_route_km }; return { ok: true }; }
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS };
+// خصم الحجم التراكمي لكبار العملاء (WP-34). اتنقل هنا من كوميت 1df303eb،
+// وضاع في دمج 7510e25f (wp-34-key-accounts → integ/20261222) لما pricing.js اتحل بالجهة التانية.
+// keyaccounts.js:410 بينادي kaDiscount، فغيابها كان بيرمي TypeError على /api/key-accounts/price-preview.
+// سلوكها الافتراضي بدون شرائح مسجلة: خصم ٠٪ ونص واضح — مفيش قرار تسعير بيتاخد هنا.
+function kaVolumeTiers(list) {
+  const arr = Array.isArray(list) ? list : [];
+  return arr.map((t) => ({ from_egp: Math.max(0, +((t && t.from_egp) || 0)), pct: Math.max(0, Math.min(100, +((t && t.pct) || 0))) }))
+    .sort((a, b) => a.from_egp - b.from_egp);
+}
+function kaDiscount(volumeEgp, tiers) {
+  const list = kaVolumeTiers(tiers);
+  const v = Math.max(0, +volumeEgp || 0);
+  if (!list.length) return { pct: 0, tier: null, tiers: [], note: 'شرائح الحجم مؤجلة بقرار محمد ٢٦ ديسمبر (268427289) — صفر لحد التشغيل، وتتفعّل بعد أول شهر شغل حقيقي بأرقام من التشغيل' };
+  let hit = null; for (const t of list) if (v >= t.from_egp) hit = t;
+  return { pct: hit ? hit.pct : 0, tier: hit, tiers: list, note: hit ? `حجم ${v.toLocaleString('en-US')} ج.م → شريحة من ${hit.from_egp.toLocaleString('en-US')} بخصم ${hit.pct}%` : 'الحجم أقل من أول شريحة — مفيش خصم' };
+}
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS, kaVolumeTiers, kaDiscount };
+
+require('./pricinglimits').install(module.exports);

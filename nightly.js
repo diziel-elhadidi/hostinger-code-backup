@@ -165,9 +165,13 @@ function registerKeypair(user, publicPem, confirmReplace, bad) {
 }
 function weekKey(day) { const d = new Date(day + 'T00:00:00Z'); const w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return d.toISOString().slice(0, 10); }
 function prune() {   // آخر 14 يوم + أقدم نسخة من كل أسبوع لآخر 8 أسابيع
-  let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return 0; } const keep = new Set(fl.slice(0, DAILY)), weeks = new Map();
+  let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return 0; }
+  // 2026-12-21 (أمر محمد عبر main): مفيش مسح لنسخة محلية قبل تحقق فعلي من الرفع.
+  // اللي بيتشال بس: نسخة عندها سطر رفع متحقق (uploaded:true + verified) وعدّت مدة الاحتفاظ.
+  const verifiedNames = (() => { const st = new Set(); try { for (const ln of fs.readFileSync(path.join(D.DATA_DIR, 'nightly-proof.log'), 'utf8').split('\n')) { if (!ln) continue; let j = null; try { j = JSON.parse(ln); } catch { continue; } if (j && j.uploaded === true && j.verified && String(j.verified).trim() && j.name) st.add(j.name); } } catch { } return st; })();
+  const keep = new Set(fl.slice(0, DAILY)), weeks = new Map();
   for (const f of fl.slice().reverse()) { const wk = weekKey(f.match(AUTO_RE)[1]); if (!weeks.has(wk)) weeks.set(wk, f); }
-  [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, WEEKLY).forEach(([, f]) => keep.add(f)); let n = 0; for (const f of fl) if (!keep.has(f)) { try { require('./actionlog').purgeFileSafe(path.join(BX.DIR, f), 'دوران النسخ الأسبوعية — الاحتفاظ بآخر ' + WEEKLY, { by: 'system', role: 'system' }); n++; } catch {} } return n;
+  [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, WEEKLY).forEach(([, f]) => keep.add(f)); let n = 0; for (const f of fl) if (!keep.has(f) && verifiedNames.has(f)) { try { require('./actionlog').purgeFileSafe(path.join(BX.DIR, f), 'دوران النسخ الأسبوعية — الاحتفاظ بآخر ' + WEEKLY, { by: 'system', role: 'system' }); n++; } catch {} } return n;
 }
 let running = false;
 // 2026-12-15 (قرار محمد): مسح الصور المنتهية — dry-run افتراضيًا، وسطر واحد في اللوج بالنتيجة
@@ -221,6 +225,7 @@ let isoDay = '';
 // 2026-12-16: نسخة يومية للقاعدة المخدومة (VACUUM INTO) — مرة كل يوم بتاريخ القاهرة
 let servedDay = '';
 let planDay = '';   // UJ-PLAN-8/9: خطط النقل المتكررة — مرة كل يوم (تنبيه الموعد + توليد نسخة)
+let stallDay = '';   // PROJ-STALL-ALERT: بنود لوحة الموقف اللي موعدها فات — مرة كل يوم
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -248,8 +253,9 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
 }
 // 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
 // لماذا هنا: لا cron على الاستضافة (لا crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
-function servedDbCopy() {
+async function servedDbCopy() {
   const zlib = require('node:zlib');
+  const gzipAsync = require('node:util').promisify(zlib.gzip);
   const SRC = path.join(D.DATA_DIR, 'app.db');
   //   2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — لا معتمد على HOME
   const DIR = path.join(D.DATA_DIR, 'served-copies');
@@ -277,8 +283,10 @@ function servedDbCopy() {
   if (out.integrity !== 'ok') { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db integrity=' + out.integrity); }
   // 2026-12-16 (قرار main): حارس بنيوي ثابت — المخدومة 400 جدول والمتقاعدة 338، فالحد 350
   if (out.tables < 350 || out.tables < 0) { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db wrong-db tables=' + out.tables); }
-  const raw = fs.statSync(base).size;
-  const gz = zlib.gzipSync(fs.readFileSync(base), { level: 9 });
+  const raw = (await fs.promises.stat(base)).size;
+  // 2026-12-22 (أداء أول طلب): gzipSync كان بيقفل الـevent loop ٩.٦ ثانية على قاعدة ٦٠MB.
+  // نفس المستوى (٩) ونفس البايتات الناتجة، بس غير متزامن — فالطلبات التانية بتتخدم أثناء الضغط.
+  const gz = await gzipAsync(await fs.promises.readFile(base), { level: 9 });
   const blob = dzSeal(gz);
   const file = base + '.gz.enc';
   fs.writeFileSync(file, blob, { mode: 0o600 });
@@ -311,7 +319,20 @@ function dzOpen(blob) {
   return Buffer.concat([d.update(b.subarray(34)), d.final()]);
 }
 
-function tick(src) {
+// DOCSCORE-SWEEP-NEVER-CALLED: docscore.sweep() كانت مكتوبة ومصدّرة وصفر نداءات،
+// فنوع إشعار «sweep» ظاهر في الشاشة وعمره ما اتبعت. النداء اليومي بقى من هنا،
+// مع حارس يوم واحد (نفس نمط باقي مهام الليل).
+let dsDay = null;
+function docScoreDaily(day) {
+  const d = String(day || cairo().day);
+  if (dsDay === d) return { skipped: true, day: d };
+  dsDay = d;
+  const o = require('./docscore').sweep();
+  try { D.audit('النظام', 'docscore_sweep', 'settings', d, { expired: (o.expired || []).length, expiring: (o.expiring || []).length, fresh: o.fresh || 0, notified: o.notified || 0 }); } catch (e) {}
+  return o;
+}
+
+async function tick(src) {
   // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit يُكتب بالـtriggers، فغياب الصفوف ليس دليلًا على أن المسار حي.
   try {
     const _last = D.db.prepare("SELECT at FROM action_log WHERE action='fin_audit_tick' ORDER BY id DESC LIMIT 1").get();
@@ -326,34 +347,47 @@ function tick(src) {
   try { const _is = cairo().day; if (isoDay !== _is) { isoDay = _is; try { require('./agentiso').check(); } catch (e) { } } } catch (e) { }
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
-  try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = await servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  try { docScoreDaily(cairo().day); } catch (e) { try { D.audit('النظام', 'docscore_sweep_error', 'settings', 'docscore', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }   // DOCSCORE-SWEEP-NEVER-CALLED
   try { auditPlainBackups(); } catch (e) { try { D.audit('النظام', 'backup_guard_error', 'settings', 'nightly', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }   // حارس النسخ الفاضية
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
   // بند 387 (١٨ ديسمبر ٢٠٢٦): اختبار استرجاع شهري على بيئة منفصلة — أول الشهر مرة واحدة
   try { const _rdd = cairo().day; if (rddDay !== _rdd) { rddDay = _rdd; const _o = require('./restoredrill').maybeRun({ day: _rdd }); if (_o && !_o.skipped) D.audit('النظام', _o.ok ? 'restore_drill_month_ok' : 'restore_drill_month_fail', 'settings', 'restore', { month: String(_rdd).slice(0, 7) }); } } catch (e) { try { D.audit('النظام', 'restore_drill_error', 'settings', 'restore', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
+  // 2026-12-21 (تدقيق): كنس حجوزات الائتمان المنتهية/المقفولة — شغال بس لو بوابة الحجز مفتوحة.
+  try { if (require('./warngate').mode('credithold') !== 'off') { const _n = require('./credit-holds').sweepAll(); if (_n) try { D.audit('النظام', 'credit_holds_swept', 'offers', null, { released: _n }); } catch (e) { } } } catch (e) { }
+  try { const _obr = require('./ownerbackup').reminder(D); if (_obr && _obr.due) { try { const _nx = require('./notify'); const _ids = require('./backupx').ownerNames ? require('./notify').staffExact(['admin']) : []; if (_ids.length) _nx.notify(_ids, { title: 'نسخة المالك المشفرة مستحقة', body: 'آخر تنزيل للنسخة من ' + (_obr.download_age_days == null ? 'مفيش' : _obr.download_age_days + ' يوم') + '. اعمل نسخة من شاشة النسخ.', url: '/owner/#/backup', tag: 'owner-backup-remind', kind: 'backup', ref_type: 'backup' }); } catch (e) { } } } catch (e) { }   // 2026-12-21: تذكير نسخة المالك (بند ١٢٤)
   try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-19 (مراجعة أمنية — بند ٢٦): شيلنا تشغيل سكريبت من برة الريبو (private-backups-diziel/tools/retention.js) — أي حد يكتب في المسار ده كان بياخد تنفيذ كود بصلاحية التطبيق كل يوم
   // UJ-PLAN-8/9 (2026-12-20): خطط النقل المتكررة — تنبيه قبل الموعد + توليد نسخة الموعد اللي فات.
   // الإشعار بيروح على notify.js الموجود (مفيش نظام تنبيه تاني)، مرة واحدة في اليوم بتاريخ القاهرة.
   try { const _pd = cairo().day; if (planDay !== _pd) { planDay = _pd;
     const TP = require('./transportplans').get(); const NT = require('./notify');
     const dueR = TP.reminders(_pd) || []; const gen = TP.generateDue(_pd, 'النظام') || { generated: [] };
-    for (const d of dueR) { try { NT.safe(() => NT.notify(NT.party(d.party, 'request'), { title: 'موعد خطة نقل', body: 'خطة النقل #' + d.plan + ' موعدها ' + d.next_date + (d.days_left === 0 ? ' (النهاردة)' : ' (بعد ' + d.days_left + ' يوم)'), url: '/#/plans', tag: 'plan-' + d.plan + '-' + d.next_date })); } catch (e) {} }
+    for (const d of dueR) { try { NT.safe(() => NT.notify(NT.party(d.party, 'request'), { title: 'موعد خطة نقل', body: 'خطة النقل #' + d.plan + ' موعدها ' + d.next_date + (d.days_left === 0 ? ' (النهاردة)' : ' (بعد ' + d.days_left + ' يوم)'), url: '/#/plans', tag: 'plan-' + d.plan + '-' + d.next_date , type: 'trip'})); } catch (e) {} }
     if (dueR.length || (gen.generated || []).length) D.audit('النظام', 'transport_plans_daily', 'transport_plans', 'tick', { reminders: dueR.length, generated: (gen.generated || []).length });
   } } catch (e) { try { D.audit('النظام', 'transport_plans_daily_error', 'transport_plans', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
+  // PROJ-STALL-ALERT (2026-12-25): بند في لوحة الموقف موعده عدّى وحالته مش «خلص» → تنبيه للإدارة وغرفة العمليات،
+  // مرة واحدة لكل بند/موعد (dash_stall_alerts). اللي فشل إرساله قبل كده بيتحاول تاني في نفس الفحص.
+  try { const _dsd = cairo().day; if (stallDay !== _dsd) { stallDay = _dsd; const _o = require('./dashstall').dueScan(_dsd); if (_o && (_o.sent || _o.pending || _o.error)) D.audit('النظام', 'dash_stall_scan', 'dash_items', 'tick', { sent: _o.sent, pending: _o.pending, error: _o.error || null }); } } catch (e) { try { D.audit('النظام', 'dash_stall_scan_error', 'dash_items', 'tick', { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   D.audit('النظام', 'backup_auto_attempt', 'settings', 'nightly', { src: src || 'timer' });
-  return run(null);
+  return Promise.resolve(run(null)).then((_o) => {
+    // TG-07: رسالة نجاح أسبوعية — الفشل بيوصل، والنجاح كان صامت (nightly.js كان بيكتب audit بس)
+    try { require('./ops/backupweekly').maybeSend({ D, result: _o }).catch(() => {}); } catch (e) { }
+    return _o;
+  });
 }
 function start() { const fire = () => Promise.resolve(tick('timer')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); } catch {} }); setInterval(fire, 60000).unref(); setTimeout(fire, 20000).unref(); }   // أول فحص بعد 20 ثانية من الإقلاع: لو فات الميعاد بيعوّض فورًا
 let lastLight = 0;
 function lightTick() {   // فحص خفيف مع أي طلب مسجّل (حد أقصى كل 5 دقايق) — قرار 51928975: لو الجدولة وقفت مع recycle أي حركة بتلحقها
   try { socialTick(); } catch (e) {}   // UJ-SOC-3: النشر التلقائي (مقفول لحد ما settings.social_auto = true)
   const n = Date.now(); if (n - lastLight < 5 * 60000) return; lastLight = n;
-  Promise.resolve(tick('request')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'request', err: String(e && e.message || e).slice(0, 160) }); } catch {} });
+  // 2026-12-22 (أداء أول طلب): كان بيتنفذ جوه الطلب — أول POST بعد أي restart كان بيستنى نسخة القاعدة اليومية
+  // (VACUUM + integrity + ضغط ٦٠MB) قبل ما الرد يخرج. دلوقتي بيتأجل ثانية بعد الرد، والنسخة بتتعمل زي ما هي.
+  setTimeout(() => { Promise.resolve(tick('request')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'request', err: String(e && e.message || e).slice(0, 160) }); } catch {} }); }, 1000).unref();
 }
 // UJ-SOC-3 (٢٠٢٦-١٢-٢٠): جوب النشر التلقائي على السوشيال.
 //   بيشتغل بس لو settings.social_auto === true (مقفول افتراضيًا)، وبيحاول كل ٥ دقايق على الأكثر.
@@ -383,4 +417,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
 }
 // بند 432: ما فيش password() بعد كده — محدش غير المالك بالخاص بتاعه يقدر يفك كلمة سر أو مفتاح النسخة الليلية.
 // landing.js بقى ليه كلمة سره المستقلة (landing-pw.js)، مش من هنا.
-module.exports = { socialTick, purgeStoredPassword, withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, registerKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { docScoreDaily, socialTick, purgeStoredPassword, withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, registerKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };

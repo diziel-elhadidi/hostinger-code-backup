@@ -485,7 +485,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // 2026-12-15 (main): لو الكتابة فشلت، الفحص في البوابة بيبقى معطّل — فالطلب كله يفشل.
     try { D.db.prepare('UPDATE weigh_tickets SET weight_diff=?, allowed=?, requested_at=? WHERE operation=?').run(d.diff, d.allowed, D.now(), o.code); }
     catch (e) { throw Object.assign(new Error('تعذّر حفظ الفرق المعتمد على التذكرة: ' + String((e && e.message) || e)), { status: 500 }); }
-    NT.safe(() => NT.notify(NT.party(o.client), { title: 'تأكيد كمية رحلتك', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
+    NT.safe(() => NT.notify(NT.party(o.client), { title: 'تأكيد كمية رحلتك', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-confirm' , type: 'trip'}));
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
 
@@ -499,7 +499,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const d = diffOf(o);
     const next = ok ? (d.out ? W.WAIT_OPS : W.OK) : W.CLIENT_REJ;
     setState(o, { weigh_state: next, weigh_client: ok ? 'موافق' : 'مرفوض', weigh_client_at: D.now(), weigh_client_by: me, weigh_client_note: note || null }, me, 'weigh_client_' + (ok ? 'ok' : 'reject'), { diff: d.diff, allowed: d.allowed, out: d.out, note: note || undefined });
-    NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: ok ? (d.out ? 'العميل أكّد الكميات — الفرق محتاج موافقة التشغيل' : 'العميل أكّد كمية الرحلة') : 'العميل اعترض على كمية الرحلة', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن، الفرق ${d.diff} طن (السماح ${d.allowed} طن).${unitsNote(d)}`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
+    NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: ok ? (d.out ? 'العميل أكّد الكميات — الفرق محتاج موافقة التشغيل' : 'العميل أكّد كمية الرحلة') : 'العميل اعترض على كمية الرحلة', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن، الفرق ${d.diff} طن (السماح ${d.allowed} طن).${unitsNote(d)}`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-ops' , type: 'trip'}));
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
 
@@ -515,21 +515,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     setState(o, { weigh_state: ok ? W.OPS_OK : W.OPS_REJ, weigh_ops: ok ? 'موافق' : 'مرفوض', weigh_ops_at: D.now(), weigh_ops_by: me, weigh_ops_note: reason.slice(0, 300) }, me, 'weigh_ops_' + (ok ? 'ok' : 'reject'), { diff: d.diff, allowed: d.allowed, out: d.out, reason: reason.slice(0, 300) });
     const ids = [].concat(NT.party(o.client), NT.party(o.supplier || ''));
     if (o.driver) { const du = D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(o.driver).map(r => r.id); ids.push(...du); }
-    NT.safe(() => NT.notify(ids, { title: ok ? 'التشغيل وافق على فرق كمية الرحلة' : 'التشغيل رفض فرق كمية الرحلة', body: `النقلة ${o.code}: ${reason.slice(0, 160)}`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
+    NT.safe(() => NT.notify(ids, { title: ok ? 'التشغيل وافق على فرق كمية الرحلة' : 'التشغيل رفض فرق كمية الرحلة', body: `النقلة ${o.code}: ${reason.slice(0, 160)}`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-dec' , type: 'trip'}));
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
 
-  // العميل: تعديل نسبة السماح على طلبه — قبل ما النقلة تبدأ بس
+  // 2026-12-19 (قرار محمد عبر main): نسبة السماح بتتحدد وقت إنشاء الطلب وبتتثبت عليه — مفيش تعديل بعد كده من العميل
   if (p[1] === 'tolerance' && method === 'POST') {
-    const b = await readBody(req);
-    if (u.role !== PT.ROLE) throw forbid('تعديل نسبة السماح من حساب العميل');
-    const of_ = offerRow(b.offer); if (!of_) throw nf('الطلب غير موجود');
-    if (String(of_.client || '') !== String(u.party || '')) throw forbid('هذا الطلب ليس لك');
-    const ops = D.db.prepare('SELECT code,status FROM operations WHERE offer=?' + D.noTest('operations')).all(of_.code);
-    if (ops.length) throw forbid('النقلة بدأت بالفعل — ونسبة السماح صارت من حق التشغيل أو الإدارة بسبب مسجل');
-    const v = nn(b.value); if (v == null || !(v > 0) || v > TOL_MAX) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من ' + (TOL_MAX * 100) + '٪');
-    D.tx(() => { D.db.prepare('UPDATE offers SET weigh_tol=? WHERE code=?').run(v, of_.code); D.audit(me, 'weigh_tolerance', 'offers', of_.code, { value: v, pct: pctOf(v) }); });
-    return send(res, 200, { ok: true, offer: of_.code, value: v, pct: pctOf(v) }), true;
+    throw forbid('نسبة السماح بتتحدد وقت إنشاء الطلب وبتتثبت عليه من ساعتها، ومابتتغيرش بعد كده. لو محتاج تغييرها كلّم التشغيل بسبب مسجل.');
   }
 
   throw nf();
@@ -557,7 +549,7 @@ function autoLock(nowMs) {
           D.audit('النظام (مهلة العميل)', 'weigh_client_timeout', 'operations', o.code, { after_hours: Math.round(hours), load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, tol: d.tol });
         });
         done.push(o.code);
-        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل ما ردش — الفرق محتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
+        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل ما ردش — الفرق محتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-noresp' , type: 'trip'}));
       } catch (e) { console.error('weigh client timeout ' + o.code, e && e.message); }
       continue;
     }
@@ -576,7 +568,7 @@ function autoLock(nowMs) {
         D.audit('النظام (قفل تلقائي)', 'weigh_auto_lock', 'operations', o.code, { after_hours: Math.round(hours), load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, tol: d.tol, reason: 'العميل ما ردش على تأكيد الكميات — تعليم: بدون تأكيد العميل' });
       });
       done.push(o.code);
-      NT.safe(() => NT.notify([].concat(NT.party(o.client), NT.staffExact(['operations', 'accountant', 'admin'])), { title: 'قفل تلقائي: بدون تأكيد العميل', body: `النقلة ${o.code} اتقفلت بعد ٢٤ ساعة من غير تأكيد العميل. الفرق ${d.diff} طن جوّه السماح (${d.allowed} طن).`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
+      NT.safe(() => NT.notify([].concat(NT.party(o.client), NT.staffExact(['operations', 'accountant', 'admin'])), { title: 'قفل تلقائي: بدون تأكيد العميل', body: `النقلة ${o.code} اتقفلت بعد ٢٤ ساعة من غير تأكيد العميل. الفرق ${d.diff} طن جوّه السماح (${d.allowed} طن).`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-lock' , type: 'trip'}));
     } catch (e) { console.error('weigh auto lock ' + o.code, e && e.message); }
   }
   return done;
@@ -599,7 +591,7 @@ function notifyStaleReviews(nowMs) {
       D.db.prepare('UPDATE operations SET stage_review_notified_at=? WHERE code=?').run(stamp, o.code);
       D.audit('النظام (مراجعة مرحلة)', 'stage_review_notified', 'operations', o.code, { after_minutes: Math.round(mins), reason: String(o.stage_review_reason || '').slice(0, 300) });
       sent.push(o.code);
-      NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'مرحلة محتاجة قرار من ٣٠ دقيقة', body: `النقلة ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}`, url: '/weigh/?code=' + o.code, tag: 'stage-review-' + o.code }));
+      NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'مرحلة محتاجة قرار من ٣٠ دقيقة', body: `النقلة ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}`, url: '/weigh/?code=' + o.code, tag: 'stage-review-' + o.code , type: 'trip'}));
     } catch (e) { console.error('stage review notify ' + o.code, e && e.message); }
   }
   return sent;

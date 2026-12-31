@@ -13,18 +13,20 @@ function stats() {
   const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a).c || 0; } catch { return 0; } };
   const qs = DONE.map(() => '?').join(',');
   let routes = [];
-  try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' AND is_test=0 GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
+  // 2026-12-21: الخط على العرض (offers) مش على العملية — القسم كان فاضي على الموقع العام
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
+  try { routes = D.db.prepare(`SELECT f.from_place a, f.to_place b, COUNT(*) c FROM operations o JOIN offers f ON f.code=o.offer WHERE o.status IN (${qs}) AND f.from_place IS NOT NULL AND f.to_place IS NOT NULL AND f.from_place<>'' AND f.to_place<>'' AND CAST(COALESCE(o.is_test,0) AS REAL)=0 GROUP BY f.from_place, f.to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
   const _all = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'") };   // 2026-12-14 (أمر المالك): الأرقام المعروضة تستثني بيانات الاختبار — دي أرقام الحقيقة
-  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE is_test=0"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE is_test=0"), routes, with_demo: _all };   // 2026-12-14 (قرار المالك): الاعتماد غير مستخدم في القاعدة، فالعدّاد يعدّ is_test=0 فقط
+  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND CAST(COALESCE(is_test,0) AS REAL)=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE CAST(COALESCE(is_test,0) AS REAL)=0"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE CAST(COALESCE(is_test,0) AS REAL)=0"), routes, with_demo: _all };   // 2026-12-14 (قرار المالك): الاعتماد غير مستخدم في القاعدة، فالعدّاد يعدّ is_test=0 فقط
   // 2026-12-13 (main 18:01Z): expose the truth next to the displayed numbers WITHOUT changing them.
   // The board shows counts that are mostly is_test=1 demo rows. Any UI that renders `trucks`/`drivers`/`delivered`
   // can read `demo` (true while the shown numbers include demo rows) and `real` (is_test=0 only) and label itself.
   // Additive only: existing keys keep their exact values and meaning, so nothing that reads them can break.
   const real = {
-    delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE),
-    trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد' AND is_test=0"),
-    drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد' AND is_test=0"),
-    parties: one("SELECT COUNT(*) c FROM parties WHERE is_test=0"),
+    delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND CAST(COALESCE(is_test,0) AS REAL)=0`, ...DONE),
+    trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد' AND CAST(COALESCE(is_test,0) AS REAL)=0"),
+    drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد' AND CAST(COALESCE(is_test,0) AS REAL)=0"),
+    parties: one("SELECT COUNT(*) c FROM parties WHERE CAST(COALESCE(is_test,0) AS REAL)=0"),
   };
   cache.real = real;
   cache.demo = (real.delivered !== cache.delivered) || (real.trucks !== cache.trucks) || (real.drivers !== cache.drivers);
@@ -108,6 +110,16 @@ function publicAds() {
   return { enabled: !globalOff, slots };
 }
 async function publicRoute({ req, res, p, method, send, readBody, ip }) {
+  // ٢٨ ديسمبر ٢٠٢٦ (بند todo-01M9ZFAV9V3MHCXS418EF0FA7F): مساعد صفحة الطلب بيقرا `/landing-knowledge.json`
+  // وكان ٤٠٤ على برود — الملف في جذر الريبو مش في public/، فمفيش حاجة بتخدمه كـURL.
+  // الراوت بيرجّعه زي ما هو (قراءة بس، مفيش بيانات مستخدمين — ملف معرفة ثابت).
+  if (p[0] === 'landing-knowledge.json' && method === 'GET') {
+    try {
+      const raw = require('node:fs').readFileSync(require('node:path').join(__dirname, 'landing-knowledge.json'), 'utf8');
+      JSON.parse(raw);   // ملف مش JSON سليم = ٥٠٠ واضح، مش ملف مكسور للعميل
+      return send(res, 200, raw, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' }), true;
+    } catch (e) { return send(res, 500, { error: 'ملف معرفة صفحة الطلب غير متاح', error_en: 'Landing knowledge file unavailable' }), true; }
+  }
   if (p[0] === 'public' && p[1] === 'stats' && method === 'GET') return send(res, 200, stats()), true;
   if (p[0] === 'public' && p[1] === 'ads' && method === 'GET') return send(res, 200, publicAds()), true;
   if (p[0] === 'public' && p[1] === 'watch' && p[2] && method === 'GET') {   // 2026-12-08: تتبع بتوكن مشاركة

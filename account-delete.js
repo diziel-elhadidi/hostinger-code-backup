@@ -189,7 +189,7 @@ function blocked(kind, code) {
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?))
         AND COALESCE(cu.void,'')<>'نعم' AND (cu.review IS NULL OR cu.review='' OR cu.review='بانتظار الاعتماد')`, c.party, c.party, c.party, c.party);
     if (n2) out.push({ why: 'عهدة معلّقة', n: n2, kind: 'custody', msg: 'عليك عهدة معلّقة (' + n2 + ') لازم تتقفل وتتراجع الأول.' });
-    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'يوجد نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
+    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي','تم الحل','مغلق بدون حل')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'يوجد نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
     if (hasTable('shortages')) { const n4 = q(`SELECT COUNT(*) n FROM shortages s JOIN operations o ON o.code=s.operation
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?)) AND COALESCE(s.status,'') NOT IN ('مغلق','مقفول','منتهي')`, c.party, c.party, c.party, c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4, kind: 'debt', msg: 'فيه عجز بانتظار قرار (' + n4 + ') لازم يتحدد ويتسدد الأول.' }); }
   }
@@ -234,6 +234,7 @@ function plan(c) {
 }
 
 function deleteAccount(kind, code, opts) {
+  require('./actionlog').healthcheck();   // 2026-12-23: حذف بلا أثر ممنوع — السجل لازم يكتب
   opts = opts || {};
   const c = context(kind, code);
   let blocks = [];
@@ -322,6 +323,7 @@ function deleteAccount(kind, code, opts) {
       for (const [c, v] of [['active', 0], ['closed_at', D.now()], ['anonymized_at', D.now()], ['must_change', 0], ['phone_verified', 0], ['email_verified', 0], ['totp_enabled', 0]]) if (has('users', c)) { sets.push(`"${c}"=?`); vals.push(v); }
       for (const f of ['name', 'email', 'phone', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'last_login', 'hash', 'salt', 'party', 'employee']) if (has('users', f)) { sets.push(`"${f}"=${f === 'name' ? '?' : 'NULL'}`); if (f === 'name') vals.push(TOMB(c.code)); }
       db.prepare(`UPDATE users SET ${sets.join(',')} WHERE id=?`).run(...vals, id);
+      try { require('./sessionkill').killAll(D, id, 'account_delete'); } catch (e) { }   // 2026-12-21: توكنات التحديث تُلغى مع الحساب
       res.users++;
     }
 

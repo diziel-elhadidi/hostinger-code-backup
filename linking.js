@@ -139,7 +139,7 @@ function netBetween(owner, agent, truck) {
     }
   } catch (e) {}
   try {
-    const c = D.db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM custody WHERE COALESCE(void,'')<>'نعم' AND operation IN (SELECT code FROM operations WHERE truck=?)`).get(truck);
+    const c = D.db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM custody WHERE COALESCE(void,'')<>'نعم' AND operation IN (SELECT code FROM operations WHERE truck=? AND ${require('./opsfilter').active()})`).get(truck);   // CANCELLED-TRIP-NOT-FILTERED: عهدة نقلة ملغاة مش مديونية على العربية
     if (c && c.s) { const v = Number(c.s) || 0; by['EGP'] = Math.round(((by['EGP'] || 0) + v) * 100) / 100; items.push({ src: 'custody', net: v, currency: 'EGP' }); }
   } catch (e) {}
   const curs = Object.keys(by).filter((k) => by[k] !== 0);
@@ -376,7 +376,7 @@ function enrichRequests(rows) {
     const staffSide = String(r.side || '') === 'staff';
     const rbType = String(r.requested_by_type || '') || (staffSide ? 'موظف' : (w.role && !['portal', 'driver', 'agent'].includes(String(w.role)) ? 'موظف' : ''));
     return Object.assign({}, r, { party_name: pname(r.from_party), to_party_name: pname(r.to_party), driver_name: dname(r.driver), kind_label: KIND_AR[r.kind] || r.kind || '', head_plate: tinfo(r.truck).head_plate, trailer_plate: tinfo(r.truck).trailer_plate,
-      requested_by_name: rbName, requested_by_type: rbType, requested_by_test: !!(w.is_test === 1 || w.is_test === true || w.is_test === '1'), requested_by: rbName ? (rbName + (rbType ? ' · ' + rbType : '')) : '' });
+      requested_by_name: rbName, requested_by_type: rbType, requested_by_test: require('./db').isTestVal(w.is_test), requested_by: rbName ? (rbName + (rbType ? ' · ' + rbType : '')) : '' });
   });
 }
 function myLinks(user) {
@@ -423,7 +423,11 @@ function ownsTruck(truck, ownerParty) {
 function isOwnerOf(truck, user) {
   if (!user) return false;
   if (['admin', 'executive'].includes(String(user.role || ''))) return true;
-  return !!user.party && ownersOfTruck(truck).includes(String(user.party));
+  const own = !!user.party && ownersOfTruck(truck).includes(String(user.party));
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('linking_owner', !own, String(truck || ''), { user: user.username || '', party: user.party || '' });
+  if (g.ok === false) return false;
+  return own || !!g.would_block;
 }
 // 2026-12-15 (قرار محمد): التفويض باسم المالك فقط — لا سلسلة تفويض، والإزالة فورية.
 function isRealOwner(truck, user) { return !!(user && user.party && ownersOfTruck(truck).includes(String(user.party))); }
@@ -441,6 +445,12 @@ function managerScopes(truck, user) {
       if (r.scope === 'both') { out.add('trips'); out.add('payments'); } else out.add(r.scope);
     }
   } catch (e) {}
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): تفويض المالك على العربية (ownerdelegation) بيفتح نفس النطاقين
+  try {
+    const OD = require('./ownerdelegation');
+    if (OD.canOn(user, 'trip_manage', { truck: truck }).ok) out.add('trips');
+    if (OD.canOn(user, 'accounts_manager', { truck: truck }).ok || OD.canOn(user, 'settle_full', { truck: truck }).ok) out.add('payments');
+  } catch (e) {}
   return [...out];
 }
 function canManage(truck, user, scope) { return managerScopes(truck, user).includes(scope); }
@@ -448,9 +458,15 @@ function canManage(truck, user, scope) { return managerScopes(truck, user).inclu
 function canApprovePayment(trip, user) {
   if (!trip) return { ok: false, why: 'لا رحلة' };
   const dc = driverCodeOf(user);
-  if (dc && String(trip.driver || '') === dc) return { ok: false, why: 'فصل المهام: السواق ما يعتمدش مدفوعاته هو نفسه — القرار للمالك', code: 'self_approval' };
-  if (!canManage(trip.truck, user, 'payments')) return { ok: false, why: 'لست مدير مدفوعات على هذه العربية', code: 'not_manager' };
-  return { ok: true };
+  const self = !!(dc && String(trip.driver || '') === dc);
+  const notMgr = !canManage(trip.truck, user, 'payments');
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('linking_pay', self || notMgr, String(trip.code || trip.truck || ''), { driver: trip.driver || '', user: (user && user.username) || '', self: self, not_manager: notMgr });
+  if (g.ok === false) {
+    if (self) return { ok: false, why: 'فصل المهام: السواق ما يعتمدش مدفوعاته هو نفسه — القرار للمالك', code: 'self_approve' };
+    return { ok: false, why: 'لست مدير مدفوعات على هذه العربية', code: 'not_manager' };
+  }
+  return { ok: true, mode: g.mode, would_block: !!g.would_block };
 }
 // المالك يربط نفسه سائقًا على عربيته من غير موافقة أحد (هو الأصيل). سجل السائق نفسه يُعمل من البوابة.
 function selfDriverLink({ truck, user, ip }) {
@@ -471,11 +487,16 @@ function selfDriverLink({ truck, user, ip }) {
 function grantManager({ truck, manager_party, manager_user_id, manager_name, scope, note, user, ip }) {
   ensure();
   if (!truckOf(truck)) throw Object.assign(new Error('العربية غير موجودة'), { status: 404 });
-  if (!isRealOwner(truck, user)) throw Object.assign(new Error('التفويض من مالك العربية بس'), { status: 403 });
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): المالك أو اللي المالك فوّضه بإدارة العربية كاملة.
+  // عضو الفريق اللي على نفس حساب المالك مش «المالك»: isRealOwner بيطابق كود الطرف، فعضو الفريق
+  // كان بيطابق كمان — والتفويض هو اللي بيديله الصلاحية.
+  const _odTruck = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: truck }).ok; } catch (e) { return false; } })();
+  const _member = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { return false; } })();
+  if ((_member || !isRealOwner(truck, user)) && !_odTruck) throw Object.assign(new Error('التفويض من مالك العربية أو اللي المالك فوّضه بإدارتها'), { status: 403 });
   const sc = ['trips', 'payments', 'both'].includes(String(scope)) ? String(scope) : 'both';
   if (!manager_party && !manager_user_id) throw Object.assign(new Error('حدد المدير (كود طرف أو حساب)'), { status: 400 });
   const at = now();
-  const isT = (D.db.prepare('SELECT is_test FROM trucks WHERE code=?').get(truck) || {}).is_test ? 1 : 0;   // صف تجريبي يبقى معرّفًا من داخل الصف (truckOf يرجع من الكومبيوت من غير العمود)
+  const isT = D.isTestVal((D.db.prepare('SELECT is_test FROM trucks WHERE code=?').get(truck) || {}).is_test) ? 1 : 0;   // IS-TEST-TRUTHINESS: trucks.is_test نص   // صف تجريبي يبقى معرّفًا من داخل الصف (truckOf يرجع من الكومبيوت من غير العمود)
   const id = Number(D.db.prepare(`INSERT INTO truck_manager_links(truck,manager_party,manager_user_id,manager_name,scope,status,granted_by,granted_at,note,created_at,created_by,is_test)
     VALUES(?,?,?,?,?,'نشط',?,?,?,?,?,?)`).run(truck, manager_party || null, manager_user_id || null, String(manager_name || '').slice(0, 80) || null, sc, user.username, at, String(note || '').slice(0, 200), at, user.username, isT).lastInsertRowid);
   logIt({ action: 'truck_manager_grant', entity: 'truck_manager_links', entity_id: String(id), before: null, after: { truck, manager_party: manager_party || null, manager_user_id: manager_user_id || null, scope: sc }, detail: 'تفويض مدير عربية', username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + id });
@@ -486,7 +507,9 @@ function revokeManager({ id, reason, user, ip }) {
   ensure();
   const r = D.db.prepare('SELECT * FROM truck_manager_links WHERE id=?').get(Number(id) || 0);
   if (!r) throw Object.assign(new Error('التفويض غير موجود'), { status: 404 });
-  if (!isRealOwner(r.truck, user)) throw Object.assign(new Error('الشيل من مالك العربية بس'), { status: 403 });
+  const _member2 = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { return false; } })();
+  const _odTruck2 = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: r.truck }).ok; } catch (e) { return false; } })();
+  if ((_member2 || !isRealOwner(r.truck, user)) && !_odTruck2) throw Object.assign(new Error('الشيل من مالك العربية أو اللي المالك فوّضه بإدارتها'), { status: 403 });
   if (r.status !== 'نشط') throw Object.assign(new Error('التفويض غير نشط'), { status: 400 });
   const at = now();
   D.db.prepare("UPDATE truck_manager_links SET status='ملغي', revoked_by=?, revoked_at=? WHERE id=?").run(user.username, at, r.id);
@@ -500,7 +523,10 @@ function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
   const t = truckOf(truck);
   if (!t) throw Object.assign(new Error('العربية غير موجودة'), { status: 404 });
   const ownerSide = [t.owner1, t.owner2].filter(Boolean);
-  if (!ownerSide.includes(user.party) && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('تغيير الوكيل من المالك بس'), { status: 403 });
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق مش المالك — تغيير الوكيل محتاج تفويض «إدارة العربية كاملة».
+  const _mem3 = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { return false; } })();
+  const _od3 = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: truck }).ok; } catch (e) { return false; } })();
+  if ((_mem3 || !ownerSide.includes(user.party)) && !_od3 && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('تغيير الوكيل من المالك أو اللي المالك فوّضه بإدارة العربية'), { status: 403 });
   const oldAgent = activeAgentOf(truck);
   if (!oldAgent) throw Object.assign(new Error('العربية غير مربوطة بوكيل حاليًا'), { status: 400 });
   const net = netBetween(ownerSide[0] || user.party || '', oldAgent, truck);
@@ -558,8 +584,17 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
 }
 
 // ---------- المخالصة بزرين ----------
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): «يصفي تصفية كاملة» — عضو الفريق محتاج تفويض settle_full،
+// وصاحب الحساب مش محتاج. التفويض «مرة واحدة» بيتستهلك عند أول تصفية.
+function settleGate(user, truck, ref) {
+  let p = {}; try { p = JSON.parse((user && user.perms) || '{}') || {}; } catch (e) { p = {}; }
+  if (!user || p.member !== true) return;
+  require('./ownerdelegation').need(user, 'settle_full', { truck: truck, consume: true }, ref);
+}
+
 function createSettlement({ truck, agent_change_id, amount, currency, note, user, ip }) {
   ensure();
+  settleGate(user, truck, 'settlement:' + String(truck || ''));
   const t = truckOf(truck);
   if (!t) throw Object.assign(new Error('العربية غير موجودة'), { status: 404 });
   const owner = t.owner1 || t.owner2 || '';
@@ -588,6 +623,7 @@ function signSettlement({ id, side, note, user, ip }) {
   ensure();
   const s = D.db.prepare('SELECT * FROM settlements WHERE id=?').get(Number(id) || 0);
   if (!s) throw Object.assign(new Error('المخالصة غير موجودة'), { status: 404 });
+  settleGate(user, s.truck, 'settlement-sign:' + String(s.code || s.id));
   if (s.status === 'مخالصة') throw Object.assign(new Error('المخالصة موقّعة من الطرفين بالفعل'), { status: 400 });
   // 2026-12-15: صفة الموقّع من حسابه هو (طرف المالك أو طرف الوكيل). الجانب في الطلب (side) كان بيسمح لأي حساب يوقّع باسم طرف، فبقى للأدمن والمدير التنفيذي بس.
   const _adm = ['admin', 'executive'].includes(user.role);
@@ -734,3 +770,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
 }
 
 module.exports = { enrichRequests, activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
+

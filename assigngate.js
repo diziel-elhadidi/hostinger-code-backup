@@ -89,7 +89,10 @@ const FACE_ANY_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${F
 function faceCheck(d, faceRow, anyUploaded) {
   if (faceRow) return { ok: true, code: 'ok', why: 'معتمدة', doc: faceRow.stored || faceRow.id, kind: faceRow.kind || 'صورة' };
   const doc = String((d && d.face_ref_doc) || '').trim(), appr = String((d && d.face_ref_approved) || '').trim();
-  if (doc && appr) return { ok: true, code: 'ok', why: 'معتمدة (مرجعية قديمة)', doc, kind: 'legacy' };
+  if (doc && appr && require('./faceref').alive(doc)) return { ok: true, code: 'ok', why: 'معتمدة (مرجعية قديمة)', doc, kind: 'legacy' };
+  // FACE-REF-DEAD-READERS (٢٥ ديسمبر ٢٠٢٦): المرجع القديم كان بيعدّي كنص غير فاضي — حتى لو المستند
+  // اتحذف من المستودع. دلوقتي لازم يكون حي، وإلا الحكم «مش موجودة» مش «مستنية اعتماد».
+  if (doc && appr) return { ok: false, code: 'missing', why: 'المرجع القديم مش موجود في مستودع المستندات', doc };
   if (doc) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc };
   if (anyUploaded) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc: null };
   return { ok: false, code: 'missing', why: 'لا توجد صورة مرفوعة', doc: null };
@@ -118,11 +121,17 @@ function hasCompletedTrip(code) {
   try {
     const r = db().db.prepare("SELECT COUNT(*) c FROM operations WHERE driver=? AND status IN ('تم التسليم','مقفلة مالياً')").get(String(code));
     return !!(r && +r.c > 0);
-  } catch (e) { return true; }
+  } catch (e) { return false; }   // 2026-12-22 (أمر main): مش قادرين نتأكد = بنطبّق شرط المستندات، مش بنعدّيه
 }
+// 2026-12-21 (عيب: «التأمين» مش بتتحسب): الشاشة بترفع بأسماء DOC_KINDS («التأمين» · «بطاقة / سجل تجاري»)
+// والبوابة كانت بتدوّر على «تأمين» · «بطاقة / سجل تجاري» بالحرف — فكل تأمين مرفوع ومعتمد عمره ما اتحسب.
+// المطابقة بقت على الشكل المطبَّع (بدون «ال» التعريف وبدون مسافات زايدة)، والاسم الأصلي لسه بيتحفظ زي ما هو.
+const _nk = (s) => String(s || '').replace(/\s+/g, ' ').trim().replace(/^ال/, '');
 function approvedDoc(code, kind) {
   try {
-    return db().db.prepare("SELECT id, expiry, review FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(code), String(kind)) || null;
+    const rows = db().db.prepare("SELECT id, expiry, review, kind FROM attachments WHERE entity='drivers' AND ref_code=? AND COALESCE(review,'')='معتمد' ORDER BY id DESC").all(String(code));
+    const want = _nk(kind);
+    return rows.find((r) => _nk(r.kind) === want) || null;
   } catch (e) { return null; }
 }
 function firstTripDocsCheck(row, today) {
@@ -146,7 +155,7 @@ function gate(row, opt) {
   if (!row) {
     missing.push('driver'); detail.driver = 'غير موجود في سجل السائقين';
   } else {
-    if (String(row.status || '').trim() === 'غير نشط') { missing.push('account'); detail.account = 'الحساب موقوف (غير نشط)'; }
+    if (require('./statuskeys').isInactive(row.status)) { missing.push('account'); detail.account = 'الحساب موقوف (غير نشط)'; }
     const L = licenseCheck(row.license_exp, today); parts.license = L; if (!L.ok) { missing.push('license'); detail.license = L.why; }
     const N = nidCheck(row.national_id); parts.nid = N; if (!N.ok) { missing.push('nid'); detail.nid = N.why; }
     else {

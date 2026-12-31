@@ -61,14 +61,33 @@ function score(row, q) {
 function bestRow(table, q, extraWhere, params) {
   ensure();
   let rows = [];
-  try { rows = D.db.prepare(`SELECT * FROM ${table} WHERE active=1${extraWhere || ''}`).all(...(params || [])); } catch (e) { return null; }
+  try { rows = D.db.prepare(`SELECT * FROM ${table} WHERE active=1${extraWhere || ''}`).all(...(params || [])); } catch (e) { require('./moneyfail').throwMoney('pricepolicy.js:64', e, { table: String(table) }); }   // كان return null: قاع السعر يتبص عليه كأنه مش موجود
   let best = null, bestScore = 0;
   for (const r of rows) { const s = score(r, q); if (s > bestScore) { best = r; bestScore = s; } }
   return best ? Object.assign({}, best, { _score: bestScore }) : null;
 }
 
 // ---------- بند ٤: الحد الأدنى ----------
-function minFor(q) { const r = bestRow('price_floors', q); return r ? { min_price: +r.min_price, unit: r.unit || null, row: r } : null; }
+// MIN-PRICE-PCT (قرار محمد ٢٨ ديسمبر ٧:٤٧م): «الحد الأدنى للسعر نسبة مش رقم ثابت —
+// ٨٥٪ من أقل سعر مسجّل للوجهة، وإعداد قابل للتغيير». الرقم من كلامه، ومفيش رقم مدفون في الكود:
+// النسبة من settings.min_price_pct (الافتراضي ٨٥ من قراره)، والأساس = أقل سعر متفق عليه مسجّل
+// لنفس الوجهة (وأقل سعر مسجّل للعميل الخاص لو موجود). صف price_floors الصريح بيسبق النسبة.
+function minPct() { try { const v = +((D.getSettings() || {}).min_price_pct); return (Number.isFinite(v) && v > 0 && v <= 100) ? v : 85; } catch (e) { return 85; } }
+function lowestRecordedFor(q) {
+  const to = norm(q && q.to_place); if (!to) return null;
+  try {
+    const r = D.db.prepare("SELECT MIN(price) AS mn FROM offers WHERE price > 0 AND lower(trim(to_place))=? AND status='تم الاتفاق'").get(String(q.to_place).trim().toLowerCase());
+    return (r && Number.isFinite(+r.mn) && +r.mn > 0) ? +r.mn : null;
+  } catch (e) { return null; }
+}
+function minFor(q) {
+  const r = bestRow('price_floors', q);
+  if (r) return { min_price: +r.min_price, unit: r.unit || null, row: r, source: 'floor_row' };
+  const low = lowestRecordedFor(q);
+  if (low == null) return null;
+  const pct = minPct();
+  return { min_price: r2(low * pct / 100), unit: q && q.unit ? q.unit : null, source: 'pct_of_lowest', pct: pct, lowest: low };
+}
 
 // ---------- بند ٨: السعر الخاص للعميل ----------
 function specialFor(client, q) {
@@ -263,7 +282,9 @@ async function route(ctx) {
     if (sub === 'client') return send(res, 200, { rows: listClientPrices(url.searchParams.get('client')), can_write: canWrite(u) }), true;
     if (sub === 'approvals') return send(res, 200, { rows: approvalsOf(url.searchParams.get('quote'), url.searchParams.get('line')) }), true;
     if (sub === 'deviation') { const q = url.searchParams; return send(res, 200, deviationReport({ from: q.get('from'), to: q.get('to'), client: q.get('client'), limit: q.get('limit') })), true; }
-    if (sub === 'settings') return send(res, 200, { settings: cfg(), can_write: canWrite(u), note: 'كل الأرقام من الإعدادات: deviation_warn_pct (عتبة تنبيه الانحراف). فاضي = التقرير يعرض الكل بدون عتبة.' }), true;
+    if (sub === 'settings') {   // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد): نسبة عمولة الوكيل بتتقرا من الإعداد هنا كمان — مفيش رقم مكتوب في الصفحة
+      const _ac = require('./pricelayer').agentCommission('single');
+      return send(res, 200, { settings: cfg(), agent_commission: { pct: _ac.pct, value: _ac.value, ar: _ac.ar, en: _ac.en, base: 'trip_price_after_insurance', label_ar: 'عمولة الوكيل', label_en: 'Agent commission', note_ar: 'بتتحملها ديزل من عمولتها، ومش بتتضاف على العميل.', note_en: 'Borne by Dizel out of its own commission; never added to the customer.' }, can_write: canWrite(u), note: 'كل الأرقام من الإعدادات: deviation_warn_pct (عتبة تنبيه الانحراف). فاضي = التقرير يعرض الكل بدون عتبة.' }), true; }
     throw nf();
   }
   if (method !== 'POST') throw nf();
@@ -294,5 +315,5 @@ async function route(ctx) {
 }
 
 ensure();
-module.exports = { ensure, cfg, minFor, specialFor, approvedFor, approvalsOf, approve, revoke, gate, deviationReport,
+module.exports = { ensure, cfg, minFor, minPct, lowestRecordedFor, specialFor, approvedFor, approvalsOf, approve, revoke, gate, deviationReport,
   upsertFloor, upsertClientPrice, listFloors, listClientPrices, canWrite, canRead, route };

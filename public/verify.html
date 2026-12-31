@@ -39,11 +39,11 @@
     <p class="sub">اكتب كود التحقق المطبوع على البوليصة (أو اللي وصلك في رسالة). بنقولك البوليصة موجودة، ورقم نسختها، وهل هي أحدث نسخة.</p>
     <form id="f" autocomplete="off">
       <label for="code">كود التحقق</label>
-      <input id="code" name="code" inputmode="latin" autocapitalize="characters" spellcheck="false" placeholder="مثال: AB12CD34" maxlength="40" required>
+      <input id="code" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="مثال: AB12CD34" maxlength="40" required>
       <button id="go" type="submit">تحقق</button>
     </form>
     <div id="res" class="res"></div>
-    <div class="en">Verify a Diesel bill of lading with its verification code. This page shows only whether the code exists, its version, and whether it is the latest version — no prices or personal data.</div>
+    <div class="en">Verify a Diziel bill of lading with its verification code. This page shows only whether the code exists, its version, and whether it is the latest version — no prices or personal data.</div>
   </div>
 </main>
 <script>
@@ -79,6 +79,9 @@
       .catch(function () { show('bad', 'مش قادرين نوصل للسيرفر', ['اتأكد من الاتصال وجرب تاني.']); })
       .then(function () { go.disabled = false; });
   });
+  // UI-328: الرابط اللي جاي من رسالة/QR فيه ?code= — الصفحة كانت بتتجاهله فيخترع الزائر الكود بإيده
+  var q = new URLSearchParams(location.search).get('code');
+  if (q) { code.value = q; go.click(); }
 })();
 </script>
 </body>

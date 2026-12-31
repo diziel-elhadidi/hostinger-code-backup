@@ -177,7 +177,7 @@ function baseline(D, K, opts) {
   const today = K.todayISO(); const todayM = today.slice(0, 7);
   const win = clamp(opts.window || DEFAULTS.window, 1, 24);
   const from = addM(todayM, -win) + '-01', to = todayM + '-01';
-  const test = opts.include_test ? '' : ' AND (is_test IS NULL OR is_test=0)';
+  const test = opts.include_test ? '' : ' AND (is_test IS NULL OR CAST(COALESCE(is_test,0) AS REAL)=0)';
   let rows = [], firstM = '';
   try {
     rows = D.db.prepare(`SELECT category, SUM(amount) AS total, COUNT(*) AS n FROM expenses

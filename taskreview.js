@@ -4,7 +4,7 @@ const D = require('./db');
 try {
   for (const c of ['reviewer_name TEXT', 'reviewed_at TEXT', 'checklist_result TEXT', 'review_note TEXT', 'review_state TEXT']) { try { D.db.exec('ALTER TABLE tasks ADD COLUMN ' + c); } catch (e) {} }
   D.db.exec("CREATE TABLE IF NOT EXISTS task_review (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, task_id INTEGER, task_code TEXT, reviewer TEXT, checklist_result TEXT, note TEXT, by_user TEXT)");
-  try { D.db.prepare("UPDATE tasks SET review_state='متراجعتش' WHERE COALESCE(review_state,'')=''").run(); } catch (e) {}
+  try { D.db.prepare("UPDATE tasks SET review_state='لم تُراجع' WHERE COALESCE(review_state,'')=''").run(); } catch (e) {}
 } catch (e) { console.error('taskreview migrate:', (e && e.message) || e); }
 // المراجع لا يصح أن يكون صاحب المهمة: من أنشأها أو المكلَّف بها أو نفس المستخدم الذي يسجّل
 function guard(ex, patch, u) {

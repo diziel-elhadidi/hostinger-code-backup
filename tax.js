@@ -5,6 +5,7 @@
 //   POST /api/tax_payments                 { date, period: 'YYYY-MM', amount, method, ref_no?, notes? }   (المسار العام)
 //   POST /api/tax_payments/<code>/void     { reason }
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const SC = require('./scope');
+const PCTX = require('./pct');   // UI-098: مصدر واحد لعرض النسب (كسر في التخزين · نسبة في العرض)
 const { N, round2, blank } = K; const who = (u) => u.name || u.username;
 
 // كل الضريبة المؤكدة (من النقلات، فواتير الإيجار، والمستحقات اليدوية) وكل السداد
@@ -32,9 +33,51 @@ function account(curArg) {
     if (o._periodic) { for (const b of o._bills) if (blank(b.vat)) open.push({ ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party_name: o.client_name, date: b.date, base: b.c_total, would: K.mul(b.c_total, o.c_vat_rate) }); }
     else if (o.status === 'تم التسليم' && blank(o.c_vat) && !o._qty_need) open.push({ ref: o.code, kind: 'نقلة', operation: o.code, party_name: o.client_name, date: o.delivery_date || o.start_date, base: o.client_price, would: K.mul(o.client_price, o.c_vat_rate) }); }
   const payRow = (p) => ({ code: p.code, date: p.date, period: p.period, amount: p.amount, method: p.method || '', ref_no: p.ref_no || '', notes: p.notes || '', review: p.review || '', review_by: p.review_by || '' }); const byDate = (a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id;
+  // 2026-12-21 (قرار محمد): ضريبة المدخلات من فواتير الموردين (نصيب العربية + الوكيل) — وصافي الالتزام = مخرجات − مدخلات.
+  //   ضريبة قسط التأمين سطر منفصل مسمّى ومش محسوب في الصافي لحد ما محمد يقرر.
+  const insVat = round2(its.filter(x => x.kind === 'تأمين').reduce((a, x) => a + N(x.vat), 0));
+  const inputVat = round2(c.R.operations.reduce((a, o) => a + (o._due && !blank(o.c_rate) && o.c_cur === cur ? N(o.s_vat_amt) : 0), 0));
+  const netDue = round2(vat - inputVat);
   return { currency: cur, currencies: curs, wht_out: wht(c, M.WHT_S, counted(allPays.filter(x => kindOf(x) === M.TAX_WHT)), payRow, byDate, cur), wht_in: wht(c, M.WHT_C, counted(allPays.filter(x => kindOf(x) === M.TAX_SETTLE)), payRow, byDate, cur), wht_rates: { client: N(c.S.wht_client_rate), supplier: N(c.S.wht_supplier_rate) },
-    rate: N(c.S.vat_rate), totals: { vat, paid, pending, balance: round2(vat - paid), invoices: its.length }, months: [...months.values()].map(m => Object.assign(m, { remaining: round2(m.vat - m.paid) })).sort((a, b) => b.period.localeCompare(a.period)),
-    items: its.slice(0, 500), payments: pays.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).map(p => ({ code: p.code, date: p.date, period: p.period, amount: p.amount, method: p.method, ref_no: p.ref_no || '', notes: p.notes || '', review: p.review || '', review_by: p.review_by || '' })), open: open.slice(0, 200) };
+    rate: N(c.S.vat_rate), rate_text: PCTX.pctText(N(c.S.vat_rate), 1), totals: { vat, input_vat: inputVat, net_due: netDue, ins_vat: insVat, ins_vat_counted: false, paid, pending, balance: round2(netDue - paid), invoices: its.length }, months: [...months.values()].map(m => Object.assign(m, { remaining: round2(m.vat - m.paid) })).sort((a, b) => b.period.localeCompare(a.period)),
+    items: its.slice(0, 500).map((x) => Object.assign(x, { rate_text: PCTX.pctText(x.rate, 1) })), payments: pays.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).map(p => ({ code: p.code, date: p.date, period: p.period, amount: p.amount, method: p.method, ref_no: p.ref_no || '', notes: p.notes || '', review: p.review || '', review_by: p.review_by || '' })), open: open.slice(0, 200) };
+}
+// ---------------------------------------------------------------- UJ-TX-07: تقرير ضريبي لكل عميل
+// نفس مصدر حساب الضريبة (items) مجمّعًا بالطرف: عدد الحركات · الوعاء · الضريبة · النسبة الفعلية · آخر حركة.
+// مفيش جدول جديد ولا رقم محسوب بشكل تاني — أي رقم هنا هو مجموع صفوف items لنفس الطرف.
+function byParty(arg) {
+  const a = arg || {};
+  const c = K.computeAll();
+  const allIts = items(c);
+  const curs = [...new Set([K.BASE, ...allIts.map((x) => x.cur)])];
+  const cur = curs.includes(a.cur) ? a.cur : K.BASE;
+  const per = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(a.month || '')) ? String(a.month) : '';
+  const monthEnd = (m) => { const y = +m.slice(0, 4), mo = +m.slice(5, 7); return m + '-' + String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, '0'); };
+  const from = per ? per + '-01' : String(a.from || '').slice(0, 10);
+  const to = per ? monthEnd(per) : String(a.to || '').slice(0, 10);
+  const m = new Map();
+  for (const x of allIts) {
+    if (x.cur !== cur) continue;
+    const d = String(x.date || '').slice(0, 10);
+    if (from && d && d < from) continue;
+    if (to && d && d > to) continue;
+    const key = String(x.party || x.party_name || '—');
+    const e = m.get(key) || { party: String(x.party || ''), client: x.party_name || x.party || '—', tax_no: '', invoices: 0, base: 0, vat: 0, last: '', kinds: {} };
+    e.invoices++; e.base = round2(e.base + N(x.base)); e.vat = round2(e.vat + N(x.vat));
+    if (d > e.last) e.last = d;
+    const kd = String(x.kind || 'أخرى'); e.kinds[kd] = (e.kinds[kd] || 0) + 1;
+    m.set(key, e);
+  }
+  const par = c.maps.par || new Map();
+  const rows = [...m.values()].map((e) => {
+    const p = par.get(e.party) || {};
+    // UI-098: العرض من مكان واحد — pct.js. rate_text نسبة مئوية جاهزة، و rate فضلت زي ما هي للتوافق.
+    return Object.assign(e, { tax_no: p.tax_no || p.national_id || '', rate: e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null, rate_text: PCTX.pctText(e.base > 0 ? e.vat / e.base : null, 1) });
+  }).sort((x, y) => y.vat - x.vat);
+  const t = rows.reduce((s, r) => ({ clients: s.clients + 1, invoices: s.invoices + r.invoices, base: round2(s.base + r.base), vat: round2(s.vat + r.vat) }), { clients: 0, invoices: 0, base: 0, vat: 0 });
+  t.rate = t.base > 0 ? Math.round((t.vat / t.base) * 1000) / 10 : null;
+  t.rate_text = PCTX.pctText(t.base > 0 ? t.vat / t.base : null, 1);   // UI-098
+  return { currency: cur, currencies: curs, period: per || null, from: from || null, to: to || null, rows, totals: t };
 }
 // ضريبة الخصم والتحصيل: كل قيد خصم ضريبي في الحسابات (type) مجمّع بالربع، وما اتسدد أو اتسوّى منه (rows). للموردين: مستحق علينا للمصلحة. للعملاء: رصيد لنا عند المصلحة
 const quarter = (d) => { const s = String(d || ''); return /^\d{4}-\d{2}/.test(s) ? `${s.slice(0, 4)}-Q${Math.ceil(+s.slice(5, 7) / 3)}` : ''; };
@@ -68,6 +111,11 @@ function rules(e, out, full, existing, u, bad) {
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] === 'tax' && !p[1] && method === 'GET') { if (!M.FINANCE.includes(u.role)) throw forbid('حساب الضريبة للإدارة والحسابات فقط');    // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
  return send(res, 200, Object.assign(account(url ? url.searchParams.get('cur') : null), { can: { pay: M.entities.tax_payments.create.includes(u.role), void: SC.moneyBoss(u), approve: SC.moneyBoss(u), confirm: M.MONEY.includes(u.role) } })), true; }
+  if (p[0] === 'tax' && p[1] === 'by-party' && method === 'GET') {   // UJ-TX-07: تقرير ضريبي مجمّع لكل عميل
+    if (!M.FINANCE.includes(u.role)) throw forbid('التقرير الضريبي للإدارة والحسابات فقط');
+    const q = url && url.searchParams;
+    return send(res, 200, byParty({ month: q ? q.get('month') : null, from: q ? q.get('from') : null, to: q ? q.get('to') : null, cur: q ? q.get('cur') : null })), true;
+  }
   if (p[0] === 'tax_payments' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!SC.moneyBoss(u)) throw forbid('اعتماد سداد الضريبة لمدير الحسابات ومدير النظام فقط'); const c0 = K.computeAll(); const y = (c0.R.tax_payments || []).find(r => r.code === p[1]); if (!y) throw nf(); if (y._void) throw bad('السداد ملغى'); if (y.review !== 'بانتظار الاعتماد') throw bad('السداد ليس بانتظار اعتماد');
@@ -86,4 +134,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   return false;
 }
-module.exports = { account, items, rules, route };
+module.exports = { account, items, byParty, rules, route };

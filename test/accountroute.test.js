@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // ============================================================================
 // TEST-ACCOUNT-ROUTE — مسار حذف الحساب من جوه التطبيق (بند ٤٧٦/حذف الحساب)
 //   تشغيل: node test/accountroute.test.js
@@ -38,7 +39,16 @@ function ins(t, o) {
 }
 function user(name, role, party, opts) {
   const h = D.hashPw('pw-' + name);
-  return ins('users', Object.assign({ username: name, name: name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@example.com', phone: '0100' + name.length, party: party || null }, opts || {}));
+  const id = ins('users', Object.assign({ username: name, name: name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@example.com', phone: '0100' + name.length, party: party || null }, opts || {}));
+  // ٢٢ ديسمبر ٢٠٢٦: بوابة الموافقة القانونية (server.js:2449) بترفض أي مسار لحساب عليه نصوص
+  // مطلوبة وماوافقش عليها — بيرجع ٤٠٣ «لازم توافق على النصوص القانونية الأول» قبل أي منطق حذف.
+  // الحارس سليم ومقصود؛ الناقص إن حساب الاختبار ماكانش بيسجّل موافقته زي المستخدم الحقيقي عند أول دخول.
+  // بنسجّل الموافقة بنفس مسار المنتج (legal.record) — مفيش استثناء في الحارس ولا تعديل كود.
+  try {
+    const LS = require('../legal'); const uu = { id, username: name, role, party: party || null };
+    LS.record(uu, LS.requiredFor(LS.audienceOfUser(uu)), null, 'test');
+  } catch (e) { console.log('WARN accountroute: تسجيل الموافقة القانونية فشل — ' + (e && e.message)); }
+  return id;
 }
 function sess(uid) { const tok = 'tok-' + uid + '-' + Math.random().toString(36).slice(2); ins('sessions', { token: tok, user_id: uid, expires: Date.now() + 86400000 }); return tok; }
 

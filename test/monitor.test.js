@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // test/monitor.test.js — اختبار مراقبة بند ٣٨٨ (تنبيه + حادثة + جاهزية ٩٩٫٥٪)
 //   node test/monitor.test.js
 // بيشتغل على قاعدة مؤقتة من الصفر — مفيش أي لمس لبرود ولا حتى لملفات المشروع.
@@ -24,6 +25,10 @@ const incidents = require('../monitor/incidents');
 const monitor = require('../monitor');
 
 let pass = 0; const fails = [];
+// ٢٢ ديسمبر (عيب في التيست نفسه): الأقسام الـasync كانت بتتشغل وبعدين finish() بيتنفذ
+// فورًا ويخرج بالعملية قبل ما الوعود تتحل — يعني نص الفحوصات (الفحص والدورة الكاملة)
+// ماكانتش بتتنفذ أصلًا والرقم اللي كان بيتطبع نص الرقم. دلوقتي بنستنى كل الوعود الأول.
+const pending = [];
 const ok = (name, cond, extra) => { if (cond) pass++; else fails.push(name + (extra ? ' :: ' + extra : '')); };
 
 // مستخدم واحد عشان فحص القراءة يعدّي
@@ -75,8 +80,7 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
 })();
 
 // ---------- 2) التنبيه: تسجيل + تهدئة + إغلاق ----------
-(async function alerting() {
-  D.wipeTable('ops_alerts', { reason: 'monitor test' });
+pending.push((async function alerting() {  D.wipeTable('ops_alerts', { reason: 'monitor test' });
   let calls = 0;
   const fakeFetch = async () => { calls++; return { status: 200, json: async () => ({ ok: true }) }; };
   const env = { MONITOR_TELEGRAM_TOKEN: 'T', MONITOR_CHAT_ID: 'C' };
@@ -89,19 +93,22 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
   ok('تنبيه: التكرار اتعدّ في نفس الصف', row.repeats === 1, String(row.repeats));
   ok('تنبيه: التنبيه المسجل فيه وسيلة الإرسال', row.via === 'telegram', String(row.via));
 
+  // 2026-12-22 (APPROVALS-HOURLY-NEW-ROW): المفتاح المفتوح مايتقفلش ويتفتح صف جديد كل ساعة.
   const r3 = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000 + 31 * 60000, env, fetch: fakeFetch });
   ok('تنبيه: بعد التهدئة بيتبعت تاني', r3.sent === true && calls === 2, JSON.stringify(r3));
-  ok('تنبيه: القديم اتقفل والجديد مفتوح', alerts.openAlerts(D).length === 1, String(alerts.openAlerts(D).length));
+  // ALERT-THROTTLE-HOURLY (٢٥ ديسمبر): التذكير بيروح على نفس الصف — الصف المفتوح بيفضل واحد ومابيتقفلش
+  ok('تنبيه: التذكير على نفس الصف مش صف جديد', r3.reminder === true && r3.alert_id === r2.alert_id, JSON.stringify(r3));
+  ok('تنبيه: والصف لسه مفتوح واحد', alerts.openAlerts(D).length === 1, String(alerts.openAlerts(D).length));
 
   const dry = await alerts.send({ D, key: 'monitor:http_page', title: 'عطل ب', body: '', now: 1000000, env: { MONITOR_DRY: '1' }, fetch: fakeFetch });
   ok('تنبيه: DRY بيسجل من غير إرسال', dry.sent === false && dry.via === 'dry', JSON.stringify(dry));
   const noenv = await alerts.send({ D, key: 'monitor:quota', title: 'عطل ج', body: '', now: 1000000, env: {}, fetch: fakeFetch });
   ok('تنبيه: من غير إعداد بيتسجل noenv', noenv.sent === false && noenv.via === 'noenv', JSON.stringify(noenv));
-  ok('تنبيه: الصمت مش مسموح — مفيش تنبيه ضايع', D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c === 4, String(D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c));
+  ok('تنبيه: الصمت مش مسموح — مفيش تنبيه ضايع', D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c === 3, String(D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c));
 
   alerts.close(D, 'monitor:http_page', 2000000);
   ok('تنبيه: الإغلاق بيسيب صفر مفتوح للمفتاح', !alerts.openAlerts(D).some((x) => x.key === 'monitor:http_page'));
-})();
+})());
 
 // ---------- 3) الحادثة: استلام → إصلاح → إغلاق، ووقت الإصلاح ----------
 (function incidentLifecycle() {
@@ -133,7 +140,7 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
 })();
 
 // ---------- 4) الفحص نفسه: سليم وفاشل ----------
-(async function probing() {
+pending.push((async function probing() {
   const goodFetch = async (u) => {
     if (u.endsWith('/api/health')) return { status: 200, headers: { get: () => 'application/json' }, text: async () => JSON.stringify({ status: 'ok' }) };
     if (u.endsWith('/api/meta')) return { status: 401, headers: { get: () => 'application/json' }, text: async () => '{"error":"سجّل الدخول"}' };
@@ -153,10 +160,10 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
   ok('فحص: تسريب الـAPI بينكشف', p2.failed.includes('http_api_guard'), JSON.stringify(p2.failed));
   ok('فحص: صفحة واقعة بينكشف', p2.failed.includes('http_page'), JSON.stringify(p2.failed));
   ok('فحص: كل فحص فاشل ليه تفاصيل', p2.checks.filter((c) => c.ok === false).every((c) => c.detail), JSON.stringify(p2.checks));
-})();
+})());
 
 // ---------- 5) الدورة الكاملة: عطل → تنبيه + حادثة، وبعدها رجوع → إغلاق تلقائي ----------
-(async function fullCycle() {
+pending.push((async function fullCycle() {
   D.wipeTable('monitor_samples', { reason: 'monitor test' }); D.wipeTable('ops_alerts', { reason: 'monitor test' }); D.wipeTable('ops_incidents', { reason: 'monitor test' });
   const badFetch = async () => ({ status: 500, headers: { get: () => 'text/html' }, text: async () => 'down' });
   const goodFetch = async (u) => {
@@ -168,15 +175,21 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
   const sent = [];
   const fakeFetch = async (url, o) => { if (String(url).includes('api.telegram.org')) { sent.push(JSON.parse(o.body)); return { status: 200, json: async () => ({ ok: true }) }; } return badFetch(url); };
 
+  // ٢٢ ديسمبر: تنبيه واحد لكل تحوّل — الفشل لازم يثبت فحصين ورا بعض (MONITOR_FAIL_TICKS=2)
+  const t1 = await monitor.tick({ D, probe: { D, fetch: fakeFetch, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: fakeFetch } });
+  ok('دورة: أول فحص فاشل بيفتح حادثة', t1.ok === false && t1.incident && t1.incident.status === 'open', JSON.stringify(t1.incident));
+  ok('دورة: أول فحص فاشل مابيبعتش تنبيه (لسه بيتأكد)', !!t1.alert && t1.alert.sent === false && sent.length === 0, JSON.stringify(t1.alert));
+
   const r1 = await monitor.tick({ D, probe: { D, fetch: fakeFetch, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: fakeFetch } });
-  ok('دورة: الفحص الفاشل بيفتح حادثة', r1.ok === false && r1.incident && r1.incident.status === 'open', JSON.stringify(r1.incident));
-  ok('دورة: التنبيه اتبعت لغرفة التحكم', sent.length === 1 && /عطل في النظام/.test(sent[0].text), String(sent.length));
+  ok('دورة: التنبيه اتبعت لغرفة التحكم مرة واحدة', sent.length === 1 && /عطل في النظام/.test(sent[0].text), String(sent.length));
   ok('دورة: التنبيه فيه أول خطوة إصلاح', /أول خطوة إصلاح/.test(sent[0].text), sent[0].text.slice(0, 120));
-  ok('دورة: العينة اتسجلت', D.db.prepare('SELECT count(*) c FROM monitor_samples').get().c === 1);
+  ok('دورة: العينة اتسجلت', D.db.prepare('SELECT count(*) c FROM monitor_samples').get().c === 2);
 
   const fakeFetch2 = async (url, o) => { if (String(url).includes('api.telegram.org')) { sent.push(JSON.parse(o.body)); return { status: 200, json: async () => ({ ok: true }) }; } return goodFetch(url); };
+  const r2a = await monitor.tick({ D, probe: { D, fetch: fakeFetch2, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: fakeFetch2 } });
+  ok('دورة: أول فحص سليم مابيقفلش الحادثة (لسه بيتأكد)', r2a.ok === true && r2a.resolved === 0, JSON.stringify(r2a));
   const r2 = await monitor.tick({ D, probe: { D, fetch: fakeFetch2, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: fakeFetch2 } });
-  ok('دورة: الرجوع بيقفل الحادثة تلقائي', r2.ok === true && r2.resolved === 1, JSON.stringify(r2));
+  ok('دورة: الرجوع المؤكد بيقفل الحادثة تلقائي', r2.ok === true && r2.resolved === 1, JSON.stringify(r2));
   ok('دورة: مفيش حادثة مفتوحة بعد الرجوع', incidents.list(D, 'open').length === 0, String(incidents.list(D, 'open').length));
   ok('دورة: التنبيه المفتوح اتقفل', alerts.openAlerts(D).filter((x) => /^monitor:/.test(x.key)).length === 0);
 
@@ -184,7 +197,72 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
   ok('حالة: فيها ٢٤ ساعة و٧ و٣٠ يوم', !!st.availability.h24 && !!st.availability.d7 && !!st.availability.d30);
   ok('حالة: هدف الجاهزية ٩٩٫٥', st.target_pct === 99.5, String(st.target_pct));
   ok('حالة: فيها إحصاء الإصلاح', st.incidents && st.incidents.target_minutes === 120, JSON.stringify(st.incidents && st.incidents.target_minutes));
-})();
+
+  // ---------- 6) ٢٢ ديسمبر: هدف الفحص الدومين · degraded بينبّه · تحوّل واحد = تنبيه واحد ----------
+  // (أ) الفحص بيضرب الدومين. سيرفر مش بيسمع loopback خالص (زي LiteSpeed) ولسه ok=1.
+  {
+    const seen = [];
+    const domainFetch = async (u) => {
+      seen.push(String(u));
+      if (/127\.0\.0\.1|localhost/.test(String(u))) throw new Error('ECONNREFUSED 127.0.0.1');
+      if (String(u).endsWith('/api/health')) return { status: 200, headers: { get: () => 'application/json' }, text: async () => JSON.stringify({ status: 'ok' }) };
+      if (String(u).endsWith('/api/meta')) return { status: 401, headers: { get: () => 'application/json' }, text: async () => '{}' };
+      return { status: 200, headers: { get: () => 'text/html; charset=utf-8' }, text: async () => '<html>' + 'x'.repeat(900) + '</html>' };
+    };
+    const pd = await probe.run({ D, fetch: domainFetch, dir: DIR });
+    ok('دومين: الافتراضي هو الدومين مش اللوكال', pd.base_url === probe.DEFAULT_BASE && seen.length > 0 && seen.every((u) => u.startsWith(probe.DEFAULT_BASE)), pd.base_url + ' · ' + seen.join(','));
+    ok('دومين: مفيش loopback ومع كده ok=1', pd.ok === true && pd.failed.length === 0, JSON.stringify(pd.failed));
+
+    // (ب) degraded مش نجاح — ده اللي كان بيخلّي الكوتة توصل ٨١٫٩ ومحدش يعرف
+    const degFetch = async (u) => {
+      if (String(u).endsWith('/api/health')) return { status: 200, headers: { get: () => 'application/json' }, text: async () => JSON.stringify({ status: 'degraded', note: 'كوتا الحساب: 81.9 من 102 جيجا' }) };
+      if (String(u).endsWith('/api/meta')) return { status: 401, headers: { get: () => 'application/json' }, text: async () => '{}' };
+      return { status: 200, headers: { get: () => 'text/html; charset=utf-8' }, text: async () => '<html>' + 'x'.repeat(900) + '</html>' };
+    };
+    const pg = await probe.run({ D, fetch: degFetch, baseUrl: 'http://x', dir: DIR });
+    ok('degraded: مش نجاح', pg.ok === false && pg.failed.includes('http_health') && pg.health_status === 'degraded', JSON.stringify(pg.failed) + ' · ' + pg.health_status);
+    ok('degraded: السبب مكتوب في التفاصيل', /degraded/.test(String((pg.checks.filter((c) => c.id === 'http_health')[0] || {}).detail || '')), String((pg.checks.filter((c) => c.id === 'http_health')[0] || {}).detail || ''));
+
+    // (ج) ٥ نداءات ورا بعض في حالة degraded → تنبيه واحد بس
+    try { fs.unlinkSync(path.join(DIR, 'monitor-state.json')); } catch (e) { /* أول مرة */ }
+    D.wipeTable('ops_alerts', { reason: 'monitor test' }); D.wipeTable('ops_incidents', { reason: 'monitor test' });
+    const sentD = [];
+    const degAll = async (url, o) => { if (String(url).includes('api.telegram.org')) { sentD.push(JSON.parse(o.body)); return { status: 200, json: async () => ({ ok: true }) }; } return degFetch(url); };
+    const degTicks = [];
+    for (let i = 0; i < 5; i++) degTicks.push(await monitor.tick({ D, probe: { D, fetch: degAll, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: degAll } }));
+    ok('تحوّل: ٥ فحوصات متعثرة = تنبيه واحد', sentD.length === 1, String(sentD.length));
+    ok('تحوّل: نص التنبيه بيقول متعثرة مش «واقع»', /متعثرة/.test(String(sentD[0] && sentD[0].text)) && !/الموقع واقف/.test(String(sentD[0] && sentD[0].text)), String(sentD[0] && sentD[0].text).slice(0, 120));
+    ok('تحوّل: حادثة واحدة مش خمسة', incidents.list(D, 'open').length === 1, String(incidents.list(D, 'open').length));
+    ok('تحوّل: التنبيه لسه مفتوح (مفيش رجوع لسه)', alerts.openAlerts(D).filter((x) => /^monitor:/.test(x.key)).length === 1, JSON.stringify(alerts.openAlerts(D).map((x) => x.key)));
+    ok('جاهزية: الخدمة المتعثرة مش بتتحسب توقف', D.db.prepare('SELECT count(*) c FROM monitor_samples WHERE ok=1').get().c >= 5, String(D.db.prepare('SELECT count(*) c FROM monitor_samples WHERE ok=1').get().c));
+
+    // (د) رجوع الحالة لـok بيمسح التنبيه — وإلا يبقى تنبيه معلّق للأبد
+    const okAll = async (url, o) => { if (String(url).includes('api.telegram.org')) { sentD.push(JSON.parse(o.body)); return { status: 200, json: async () => ({ ok: true }) }; } return goodFetch(url); };
+    await monitor.tick({ D, probe: { D, fetch: okAll, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: okAll } });
+    const rec = await monitor.tick({ D, probe: { D, fetch: okAll, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: okAll } });
+    ok('رجوع: التنبيه اتقفل', alerts.openAlerts(D).filter((x) => /^monitor:/.test(x.key)).length === 0, JSON.stringify(alerts.openAlerts(D).map((x) => x.key)));
+    ok('رجوع: رسالة الرجوع اتبعت مرة واحدة', rec.transition === 'ok' && /رجع سليم/.test(String(sentD[sentD.length - 1] && sentD[sentD.length - 1].text)), String(sentD[sentD.length - 1] && sentD[sentD.length - 1].text).slice(0, 80));
+    ok('رجوع: مفيش حادثة مفتوحة', incidents.list(D, 'open').length === 0, String(incidents.list(D, 'open').length));
+
+    // (ه) وقت التعثر رقم منفصل جنب الجاهزية (قرار main: التعثر مايتخصمش من التوقف)
+    D.wipeTable('monitor_samples', { reason: 'monitor test' });
+    try { fs.unlinkSync(path.join(DIR, 'monitor-state.json')); } catch (e) { /* أول مرة */ }
+    for (let i = 0; i < 5; i++) await monitor.tick({ D, probe: { D, fetch: degAll, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: degAll } });
+    const av = uptime.availability(D, { days: 1, now: Date.now() + 1000 });
+    ok('تعثر: الجاهزية ١٠٠٪ والموقع بيرد', av.uptime_pct_raw === 100 && av.down_minutes === 0, JSON.stringify({ up: av.uptime_pct_raw, down: av.down_minutes }));
+    ok('تعثر: وقت التعثر متسجل كرقم منفصل', av.degraded_pct > 50 && av.degraded_minutes !== null, JSON.stringify({ pct: av.degraded_pct, min: av.degraded_minutes }));
+
+    // (و) الحوادث القديمة الكدّابة: تتقفل بسبب صريح، مش «إغلاق تلقائي» غامض
+    D.wipeTable('ops_incidents', { reason: 'monitor test' });
+    try { fs.unlinkSync(path.join(DIR, 'monitor-state.json')); } catch (e) { /* أول مرة */ }
+    const oldInc = incidents.open(D, { title: 'عطل: فحص الصحة · صفحة الدخول · حماية الـAPI', failed: ['http_health', 'http_page', 'http_api_guard'], at: '2026-12-19T09:00:00Z', severity: 'critical' });
+    const okOne = async (url, o) => { if (String(url).includes('api.telegram.org')) return { status: 200, json: async () => ({ ok: true }) }; return goodFetch(url); };
+    const rl = await monitor.tick({ D, probe: { D, fetch: okOne, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: okOne } });
+    const closed = incidents.list(D).filter((x) => x.id === oldInc.id)[0] || {};
+    ok('قديمة: اتقفلت تلقائي', rl.resolved >= 1 && closed.status === 'resolved', JSON.stringify({ resolved: rl.resolved, st: closed.status }));
+    ok('قديمة: سبب الإغلاق بيقول إنها كانت فحص loopback غلط', /loopback/.test(String(closed.note || '')), String(closed.note || '').slice(0, 140));
+  }
+})());
 
 // 2026-12-19 (أمر main): تنضيف متزامن قبل الخروج — setTimeout كان بينافس الخروج ويسيب الأطلال.
 function finish() {
@@ -193,4 +271,5 @@ function finish() {
   console.log('✓ ' + pass + ' فحص ناجح — monitor (بند ٣٨٨)');
   process.exit(0);
 }
-finish();
+// كل الأقسام الـasync بتتستنى قبل الحكم — مفيش خروج قبل ما الفحوصات تخلص
+Promise.all(pending).then(finish).catch((e) => { fails.push('استثناء في التيست: ' + String((e && e.stack) || e).slice(0, 400)); finish(); });

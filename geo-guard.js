@@ -125,11 +125,8 @@ function allowList() {
   _allow = out; _allowAt = Date.now();
   return out;
 }
-function setAllow(list) {
-  let out = Array.isArray(list) ? list.map((x) => String(x).trim().toUpperCase()) : null;
-  if (out && (out.indexOf('ALL') >= 0 || out.indexOf('*') >= 0)) out = [];
-  _allow = out; _allowAt = Date.now();
-}
+// DEAD-GUARDS-NEVER-WIRED (٢٥ ديسمبر ٢٠٢٦): اتشالت setAllow — صفر نداءات. قايمة الدول
+// المسموحة إعداد ثابت (ALLOW_DEFAULT) ومالهاش واجهة تغيير وقت التشغيل. الإعداد ما اتلمسش.
 
 function projectOnSegment(ll, a, b) {
   const kx = Math.cos(rad(ll[0])) * 111.32;
@@ -161,4 +158,4 @@ function guard(ll, fromLl, toLl, opts) {
   return { ok: false, why: 'النقطة في مياه مفتوحة' + (fromLl && toLl ? ' ومش قريبة من خط الرحلة' : '') };
 }
 
-module.exports = { isLand, countryAt, guard, km, allowList, setAllow, ALLOW_DEFAULT, POLY_POINTS: POLY_EG.length, WORLD_COUNTRIES: WORLD.length };
+module.exports = { isLand, countryAt, guard, km, allowList, ALLOW_DEFAULT, POLY_POINTS: POLY_EG.length, WORLD_COUNTRIES: WORLD.length };

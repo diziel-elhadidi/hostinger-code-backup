@@ -3,6 +3,7 @@
 // القاعدة (قرار محمد عبر main 2026-12-17): مستند تأمين مربوط + تاريخ ساري وقت البدء + مبلغ > 0. ناقص أي واحد = النقلة مبتنطلقش.
 // مفيش مساس بإنشاء الطلب ولا الإسناد.
 const D = require('./db');
+const PS = require('./permscope');   // PERMS-17 / UJ-IN-05: المالك بيقرا تجديدات عربيته
 
 // بند 525 (2026-12-18): رقم وثيقة تأمين الناقل وشركة التأمين — إضافة فقط، NULL على الصفوف القديمة.
 // رقم الوثيقة لازم يطبع على كل بوليصة، فمكانه على الوحدة (عربية/قاطرة) اللي الوثيقة بتاعتها.
@@ -96,10 +97,10 @@ function policyReport() {
   } };
 }
 // مفتاح القفل: مقفول افتراضيًا (قرار محمد ١٨ ديسمبر) — يتفتح بـsettings.insure_policy_gate = 'on' لما البيانات تكتمل.
+// 2026-12-22 (قرار محمد): الغياب = البوابة شغالة (منع) — البوليصة ماتطلعش من غير رقم وثيقة تأمين الناقل.
+// والقيمة بتتقرا boolean مش نص («true»/true/«on» شغالة · «false»/false/«off» مطفية).
 function policyGateOn() {
-  try { const r = D.db.prepare("SELECT v FROM settings WHERE k='insure_policy_gate'").get(); if (!r) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
-    return v === 'on' || v === true || v === 1 || v === '1' || v === 'true'; } catch (e) { return false; }
+  try { const r = D.db.prepare("SELECT v FROM settings WHERE k='insure_policy_gate'").get(); return require('./warngate').flag(r ? r.v : null, true); } catch (e) { return true; }
 }
 
 // ================= UJ-IN-05: تجديد تلقائي للتأمين =================
@@ -207,15 +208,27 @@ function renewalsList(status) {
   try { return status ? D.db.prepare('SELECT * FROM insure_renewals WHERE status=? ORDER BY old_exp').all(String(status)) : D.db.prepare('SELECT * FROM insure_renewals ORDER BY (status=\'pending\') DESC, old_exp').all(); } catch (e) { return []; }
 }
 async function route(ctx) {
-  const { res, url, p, method, u, send, readBody, forbid, nf } = ctx;
-  if (!p || p[0] !== 'insure-renewals') return false;
+  const { req, res, url, p, method, u, send, readBody, forbid, nf } = ctx;
+  if (!p || (p[0] !== 'insure-renewals' && p[0] !== 'insure-sale')) return false;
   const role = String((u && u.role) || '');
-  const canRead = !!u && ['admin', 'executive', 'operations', 'accountant', 'fin_mgr'].includes(role);
+  const STAFF_READ = ['admin', 'executive', 'operations', 'accountant', 'fin_mgr'];
+  const canRead = !!u && (STAFF_READ.includes(role) || PS.isSideAccount(u));   // UJ-IN-05: المالك كان بيجدّد ومش قادر يقرا
   const canWrite = !!u && (['admin', 'executive', 'operations'].includes(role) || (() => { try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } })());
+  if (p[0] === 'insure-sale') {   // بند خارجي ٥: بيع التأمين على النقلة — مقفول بمفتاح insurance_sale_enabled لحد التعاقد
+    const EXT = require('./extgates');
+    const st = EXT.state('INSURANCE_SALE');
+    if (method === 'GET') return send(res, 200, Object.assign({ can_write: canWrite }, st)), true;
+    if (method !== 'POST') throw nf();
+    if (!canWrite) throw forbid('بيع التأمين للعمليات والإدارة');
+    if (!st.available) return send(res, 409, EXT.notAvailable('INSURANCE_SALE')), true;
+    return send(res, 501, { code: 'FEATURE_NOT_BUILT', error: 'التعاقد متسجل والمفتاح مفتوح، لكن مسار إصدار الوثيقة لسه بيتبني.', error_en: 'The contract is recorded and the switch is on, but the policy issuance path is still being built.' }), true;
+  }
   if (method === 'GET') {
     if (!canRead) throw forbid('تجديدات التأمين للعمليات والإدارة والمالية');
-    if (p[1] === 'due') return send(res, 200, renewalsDue()), true;
-    return send(res, 200, { rows: renewalsList(url.searchParams.get('status')), lead_days: renewLeadDays(), can_write: canWrite }), true;
+    const staffRead = STAFF_READ.includes(role);
+    if (p[1] === 'due') { const dd = renewalsDue(); return send(res, 200, staffRead ? dd : (dd || []).filter((r) => PS.hasTruck(u, r && r.unit_code))), true; }
+    const rws = renewalsList(url.searchParams.get('status'));
+    return send(res, 200, { rows: staffRead ? rws : (rws || []).filter((r) => PS.hasTruck(u, r && r.unit_code)), lead_days: renewLeadDays(), can_write: canWrite }), true;
   }
   if (method !== 'POST') throw nf();
   if (!canWrite) throw forbid('تأكيد التجديد للعمليات والإدارة');

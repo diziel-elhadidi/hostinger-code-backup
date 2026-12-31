@@ -9,6 +9,8 @@ const m = src.match(/const KNOWN = \[([\s\S]*?)\];/);
 let fail = 0; const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else console.log('✓ ' + l); };
 ok(!!m, 'لقيت قايمة KNOWN في server.js');
 const keys = m ? (m[1].match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1)) : [];
+// 2026-12-23: حقول الـstepup بتيجي في نفس body الإعدادات — مش إعدادات، فمش محتاجة معالج حفظ.
+const STEPUP_KEYS = ((src.match(/const SETTINGS_STEPUP = \[([^\]]*)\]/) || [null, ''])[1].match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1));
 ok(keys.length >= 60, 'عدد مفاتيح KNOWN معقول', String(keys.length));
 const KNOWN_MISSING = (() => { const mm = src.match(/const SETTINGS_NOT_SAVED = \[([\s\S]*?)\];/); return mm ? (mm[1].match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1)) : []; })();
 function hasHandler(k) {
@@ -20,7 +22,7 @@ function hasHandler(k) {
   }
   return false;
 }
-const unhandled = keys.filter((k) => !hasHandler(k));
+const unhandled = keys.filter((k) => !hasHandler(k) && !STEPUP_KEYS.includes(k));
 const newOnes = unhandled.filter((k) => !KNOWN_MISSING.includes(k));
 ok(newOnes.length === 0, 'كل مفتاح جديد في KNOWN ليه معالج حفظ', newOnes.join(' · '));
 const fixed = KNOWN_MISSING.filter((k) => hasHandler(k));

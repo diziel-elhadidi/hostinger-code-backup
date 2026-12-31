@@ -1,0 +1,25 @@
+// CLIENT-TRANSPORT-PLAN-PAYMENT-MATCH — مطابقة السداد الفعلي بجدول السداد
+const { boot, active } = require("./_cpboot");
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (c) { pass++; console.log("ok " + l); } else { fail++; console.log("FAIL " + l + (x !== undefined ? " — " + String(x).slice(0, 160) : "")); } };
+const { cp } = boot();
+const p = active(cp);
+let r = cp.reconcile("C1", p.id);
+ok(r.total_value === 210000 && r.paid_total === 0 && r.outstanding === 210000, "١) قبل السداد: مستحق ٢١٠٠٠٠", JSON.stringify([r.paid_total, r.outstanding]));
+const pay1 = cp.pay("C1", p.id, { amount: 210000, method: "تحويل بنكي", paid_on: "2027-01-15" }, "client1");
+ok(pay1.ok && pay1.paid === 210000 && pay1.unmatched === 0, "٢) سداد مطابق للموعد والمبلغ", JSON.stringify([pay1.paid, pay1.unmatched]));
+ok(pay1.allocations.length === 1 && pay1.allocations[0].seq === 1, "٣) المبلغ اتخصص على بند الجدول", JSON.stringify(pay1.allocations));
+r = cp.reconcile("C1", p.id);
+ok(r.outstanding === 0 && r.paid.length === 1, "٤) البند بقى «مدفوع» والمستحق صفر", JSON.stringify([r.outstanding, r.paid]));
+const pay2 = cp.pay("C1", p.id, { amount: 5000, method: "نقدي", paid_on: "2027-01-15" }, "client1");
+ok(pay2.unmatched === 5000 && pay2.over === true, "٥) الزيادة عن الجدول بتتسجل غير مطابقة", JSON.stringify([pay2.unmatched]));
+r = cp.reconcile("C1", p.id);
+ok(r.unmatched === 5000 && r.over === true, "٦) reconcile بيعرض غير المطابق", JSON.stringify([r.unmatched]));
+const { cp: cp2 } = boot();
+const p2 = active(cp2);
+const late = cp2.pay("C1", p2.id, { amount: 50000, method: "شيك", paid_on: "2027-03-01" }, "client1");
+ok(late.late === true && late.method_mismatch === true, "٧) سداد متأخر وبطريقة مختلفة بيتعلّم", JSON.stringify([late.late, late.method_mismatch]));
+const r2 = cp2.reconcile("C1", p2.id);
+ok(r2.partial.length === 1 && r2.outstanding === 160000, "٨) سداد جزئي: البند «جزئي» والمستحق ١٦٠٠٠٠", JSON.stringify([r2.partial, r2.outstanding]));
+console.log("\nCLIENT-TRANSPORT-PLAN-PAYMENT-MATCH: " + pass + " ok / " + fail + " fail");
+process.exit(fail ? 1 : 0);

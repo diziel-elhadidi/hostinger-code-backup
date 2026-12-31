@@ -1,3 +1,4 @@
+// بند SEC-FIXES (أ) — بند ٤٧٩: تعطيل الحساب/تغيير كلمة السر بيلغي كل توكناته. متحقق على برود 3c375fa7 كمان.
 'use strict';
 // test/479-revoke-on-disable.test.js — بند ٤٧٩: تعطيل حساب أو تغيير كلمة سره يلغي توكنات التحديث في نفس اللحظة.
 //   قبل: تعطيل الحساب كان بيمسح صفوف sessions بس، وتوكن التحديث يفضل شغّال ويطلّع access token جديد.
@@ -47,7 +48,7 @@ function call(method, url, opt) {
   });
 }
 
-const admin = user('t479-admin', 'admin');
+const admin = user('t479-admin', 'admin', { email_verified: 1 });   // 2026-12-22: الحاجز الجديد بيمنع غير المتحقق من /api/users — الفيكستشر لازم يكون متحقق (التيست عن الإلغاء مش عن التحقق)
 const tokAdmin = sess(admin);
 const adminPw = 'pw-t479-admin';
 
@@ -70,7 +71,7 @@ const adminPw = 'pw-t479-admin';
   const u2 = user('t479-pw', 'operations');
   const rt2 = AT.mintRefresh(u2, 'dev-479c');
   ok(!!rt2, 'توكن تحديث شغال للحساب التاني');
-  const r2 = await call('PUT', '/api/users/' + u2, { cookie: 'sid=' + tokAdmin, body: { password: 'NewPass479!x', account_password: adminPw } });
+  const r2 = await call('PUT', '/api/users/' + u2, { cookie: 'sid=' + tokAdmin, body: { password: 'NewPass479!xyz12', account_password: adminPw } });
   ok(r2.status === 200, 'تغيير كلمة سر من شاشة المستخدمين → ٢٠٠', r2.status + ' ' + r2.body.slice(0, 120));
   const after2 = AT.rotate(rt2, 'dev-479c');
   ok(!!after2.err, 'بعد تغيير كلمة السر: توكن التحديث القديم اترفض', after2);

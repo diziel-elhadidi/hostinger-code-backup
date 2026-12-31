@@ -12,7 +12,9 @@ const iUsers = src.indexOf("async function pageUsers(", iHub);
 const tiles = iTiles < 0 ? "" : src.slice(iTiles, iHub);
 const hub = iHub < 0 ? "" : src.slice(iHub, iUsers > iHub ? iUsers : iHub + 4000);
 ok("المدخل في NAV", src.includes("const NAV = [['admin', 'الإدارة']"));
-ok("المدخل أول مجموعة الإدارة", src.includes("['الإدارة', ['admin', 'hq'"));
+const _gAdm = (src.match(/\['الإدارة',\s*\[([^\]]*)\]/) || [])[1];
+const _kAdm = _gAdm ? _gAdm.split(',').map(x => x.trim().replace(/^'|'$/g, '')) : [];
+ok(_kAdm[0] === 'admin' && _kAdm[1] === 'hq', 'المدخل أول مجموعة الإدارة', _kAdm.slice(0, 4));
 ok("شرط صلاحية للمفتاح الجديد", src.includes("k === 'admin' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role))"));
 ok("التوجيه #/admin", src.includes("else if (k === 'admin') await pageAdminHub(main)"));
 ok("دالة الهَب موجودة", hub.length > 400 && hub.includes("الإدارة"));
@@ -23,7 +25,8 @@ ok("بطاقات القايمة موجودة", tiles.length > 400);
 // 2026-12-19 (DEF-01، قرار محمد): بطاقة «متابعة التنبيهات» اتشالت من الهَب — التيست كان لسه بيطلبها
 ok("بطاقة متابعة التنبيهات اتشالت من الهَب", !tiles.includes("'#/alertfollow'"));
 ok("مفيش مسار الموظفين الملغي", !src.includes("employeesadmin"));
-ok("قاعدة my2fa القديمة ما اتلمستش", src.includes("k === 'my2fa' ? !!(m.user && m.user.is_owner)"));
+// محدّث 22/12 — القاعدة اتغيّرت بقرار محمد 12:06 (UI-005): my2fa مفتوح لأي مستخدم مسجّل على حسابه هو بس.
+ok("my2fa مفتوح لأي مستخدم مسجّل على حسابه (قرار محمد 22/12 12:06، ألغى قفل 462)", src.includes("k === 'my2fa' ? !!(m.user && m.user.id)"));
 ok("S.allowed مربوط زي ما هو", src.includes("S.allowed = allowed;"));
 ok("بقية قواعد allowed زي ما هي", src.includes("k === 'acctdel' ? ['admin', 'executive'].includes(m.user.role)") && src.includes("k === 'sos' ? (!!m.user.is_owner"));
 console.log("");

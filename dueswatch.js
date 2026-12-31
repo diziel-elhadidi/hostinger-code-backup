@@ -6,9 +6,9 @@
 const D = require('./db');
 const M = require('./meta');
 
-const day = (v) => { const s = v ? String(v).slice(0, 10) : ''; return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; };
-const addDays = (iso, n) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + Number(n)); return t.toISOString().slice(0, 10); };
-const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+// 2026-12-21: المعادلة اتنقلت لـduedate.js — نفس الحساب بيستخدمه تذكير السداد الآلي (payremind.js).
+// الدالة dueOf هنا فضلت زي ما هي (نفس الاسم ونفس التصدير) وبتستدعي المصدر الواحد.
+const { day, addDays, num, dueOf } = require('./duedate');
 
 function allowed(u) {
   if (!u) return false;
@@ -20,13 +20,10 @@ function allowed(u) {
   return list.includes(role);
 }
 
-function dueOf(o) {
-  const manual = day(o.pay_due_date);
-  if (manual) return { due: manual, src: 'manual' };
-  const dd = day(o.delivery_date);
-  const cd = num(o.offer_credit_days) || num(o.party_credit_days);
-  if (dd && cd > 0) return { due: addDays(dd, cd), src: 'auto' };
-  return { due: null, src: 'none' };
+// dueOf من duedate.js — الفرق الوحيد إن قايمة التحصيل بتقرأ أيام السماح من اسم عمود مختلف
+function dueOfRow(o) {
+  const r = dueOf({ pay_due_date: o.pay_due_date, delivery_date: o.delivery_date, credit_days: o.offer_credit_days, party_credit_days: o.party_credit_days });
+  return r;
 }
 
 function rows() {
@@ -39,17 +36,17 @@ function rows() {
       "FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer " +
       "LEFT JOIN parties p ON p.code=f.client WHERE b.status='valid'" + D.noTest('bols', 'b') + " ORDER BY b.id DESC LIMIT 2000"
     ).all();
-  } catch (e) { return []; }
+  } catch (e) { throw new Error('dueswatch: قراءة البوالص فشلت — مش هرجّع قايمة فاضية تبان «مفيش مستحقات»: ' + ((e && e.message) || e)); }
   const out = [];
   for (const r of base) {
     let sn = {}; try { sn = JSON.parse(r.snapshot || '{}'); } catch (e) { sn = {}; }
     const total = num((sn.money || sn).client_prevat);
     if (!(total > 0)) continue;
     let paid = 0;
-    try { paid = num(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s); } catch (e) { paid = 0; }
+    try { paid = num(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s); } catch (e) { require('./moneyfail').throwMoney('dueswatch.js:46', e, { bol: r.bol_no, op: r.op_code }); }   // كان paid = 0: المتأخرات كانت تبان أكبر من حقيقتها
     const remaining = Math.round((total - paid) * 100) / 100;
     if (!(remaining > 0)) continue;
-    const d = dueOf(r);
+    const d = dueOfRow(r);
     if (d.due) continue;   // له ميعاد — وليس من عمل هذه القائمة
     out.push({
       bol_no: r.bol_no, op_code: r.op_code, offer_code: r.offer_code,

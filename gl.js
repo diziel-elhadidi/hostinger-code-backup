@@ -14,7 +14,21 @@ const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 // صيغة صفوف الاختبار المعتمدة في النظام: «بيانات اختبار» في آخر البيان (نفس المستخدم في النقلات والأوامر)
 const TST = 'بيانات اختبار';
 // سجل الإجراءات: كل كتابة على القيود اليدوية بتتسجل في action_log زي أي كتابة تانية
-const logAct = (action, e, extra) => { try { const ref = e && (e.no || (e.id != null ? 'gl:' + e.id : '')); require('./actionlog').log(Object.assign({ action, entity: 'gl_entries', entity_id: ref || null, surface: 'system' }, extra || {})); } catch (x) { console.error('gl.alog', x.message); } };
+const logAct = (action, e, extra) => { try { const ref = e && (e.no || (e.id != null ? 'gl:' + e.id : '')); require('./actionlog').log(Object.assign({ action, entity: 'gl_entries', entity_id: ref || null, surface: 'system' }, extra || {})); } catch (x) { console.error('gl.alog', x.message); try { require('./actionlog').fallbackWrite(Object.assign({ action, entity: 'gl_entries', entity_id: (e && (e.no || (e.id != null ? 'gl:' + e.id : ''))) || null, surface: 'system' }, extra || {}), x); } catch (y) { } } };
+
+// 2026-12-25 (بند «سجل تدقيق لكل حركة مالية»): كل كتابة على القيود اليدوية بتتسجل كمان في جدول التدقيق الموحّد `audit`
+// بنفس شكل paytransfer.js/invoices.js: مين · إيه · على أي قيد · القيمة قبل وبعد. فوق action_log — مش بداله
+// (action_log سجل حركة، وaudit سجل التدقيق الموحّد اللي باقي الموديولات بتكتب فيه).
+// فشل كتابة التدقيق مايعطّلش الكتابة الأصلية (نفس قاعدة GOV-003) — بس بيطلع في اللوج وبيتكتب في ملف الطوارئ.
+const auditGl = (u, action, e, detail) => {
+  const code = (e && (e.no || (e.id != null ? 'gl:' + e.id : ''))) || null;
+  const who = (u && u.username) || 'system';
+  try { D.audit(who, action, 'gl_entries', code, detail || null); }
+  catch (x) {
+    console.error('gl.audit ' + action + ' ' + code + ': ' + (x && x.message));
+    try { require('./actionlog').fallbackWrite({ action: 'audit_' + action, entity: 'gl_entries', entity_id: code, surface: 'system' }, x); } catch (y) { }
+  }
+};
 
 // دليل الحسابات الابتدائي: نفس أسماء الحسابات التي يستخدمها الدفتر المشتق،
 // بنفس التجميع (grp) — حتى يجمع ميزان المراجعة الاثنين في سطر واحد.
@@ -173,6 +187,7 @@ function create(body, u) {
   for (const l of lines) ins.run(id, l.seq, l.account_code, l.party_code, l.op_code, l.debit, l.credit, l.note);
   const made = detail(id);
   logAct('create', made, { after: { no: made.no, entry_date: made.entry_date, total: made.total, currency: made.currency, memo: made.memo, is_test: made.is_test, lines: made.lines.length } });
+  auditGl(u, 'create', made, { before: null, after: { no: made.no, entry_date: made.entry_date, total: made.total, currency: made.currency, memo: made.memo, status: made.status, lines: made.lines.length } });
   return made;
 }
 
@@ -185,6 +200,9 @@ function updateEntry(id, body, u) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ لازم يكون بصيغة YYYY-MM-DD');
   if (lockedPeriod(date.slice(0, 7))) throw err(400, 'شهر ' + date.slice(0, 7) + ' مقفول');
   const { lines, total } = cleanLines(body && body.lines);
+  // قبل التعديل: القيمة القديمة كاملة — السطور بتتمسح تحت، فلازم تتقرا قبل الحذف (التدقيق لازم يقول قبل/بعد فعليين، مش نسختين من نفس الكائن)
+  const _oldLines = D.db.prepare('SELECT debit,credit FROM gl_lines WHERE entry_id=?').all(e.id);
+  const beforeSnap = { entry_date: e.entry_date, total: e.total, currency: e.currency, memo: e.memo, ref: e.ref, status: e.status, lines: _oldLines.length, debit: r2(_oldLines.reduce((a, l) => a + N(l.debit), 0)), credit: r2(_oldLines.reduce((a, l) => a + N(l.credit), 0)) };
   D.db.prepare('UPDATE gl_entries SET entry_date=?, memo=?, ref=?, period=?, currency=?, total=? WHERE id=?')
     .run(date, String((body && body.memo) || '').trim().slice(0, 400) || null, String((body && body.ref) || '').trim().slice(0, 80) || null, date.slice(0, 7), String((body && body.currency) || e.currency || BASE), total, e.id);
   D.db.prepare('DELETE FROM gl_lines WHERE entry_id=?').run(e.id);
@@ -192,6 +210,7 @@ function updateEntry(id, body, u) {
   for (const l of lines) ins.run(e.id, l.seq, l.account_code, l.party_code, l.op_code, l.debit, l.credit, l.note);
   const upd = detail(e.id);
   logAct('update', upd, { before: { entry_date: e.entry_date, total: e.total }, after: { entry_date: upd.entry_date, total: upd.total, lines: upd.lines.length } });
+  auditGl(u, 'update', upd, { before: beforeSnap, after: { entry_date: upd.entry_date, total: upd.total, currency: upd.currency, memo: upd.memo, ref: upd.ref, status: upd.status, lines: upd.lines.length, debit: r2(upd.lines.reduce((a, l) => a + N(l.debit), 0)), credit: r2(upd.lines.reduce((a, l) => a + N(l.credit), 0)) } });
   return upd;
 }
 
@@ -226,11 +245,16 @@ function post(id, u) {
       return pend;
     }
   }
-  if (e.status === 'pending' && maker && maker === me) throw err(403, 'اعتماد القيد يجب أن يكون من مستخدم آخر غير الذي أنشأه (الأربع عيون).');
+  // 2026-12-25 (GL-FOUR-EYES-1225): الشرط كان `maker && maker === me` — يعني قيد معلّق بلا منشئ مسجّل (created_by فاضي)
+  // كان بيسقط من الفحص بالكامل، وأي حد يعتمده. الحارس المالي مايسقطش لغياب بيانات: منشئ مجهول = مفيش اعتماد.
+  if (e.status === 'pending') {
+    if (!maker) throw err(403, 'القيد ' + e.no + ' معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).');    if (maker === me) throw err(403, 'اعتماد القيد يجب أن يكون من مستخدم آخر غير الذي أنشأه (الأربع عيون).');
+  }
   D.db.prepare("UPDATE gl_entries SET status='posted', posted_by=?, posted_at=?, approved_by=?, approved_at=? WHERE id=?")
     .run((u && u.username) || null, nowISO(), e.status === 'pending' ? ((u && u.username) || null) : (e.approved_by || null), e.status === 'pending' ? nowISO() : (e.approved_at || null), e.id);
   const done = detail(e.id);
   logAct(e.status === 'pending' ? 'approve' : 'post', done, { before: { status: e.status }, after: { status: 'posted', total: done.total } });
+  auditGl(u, e.status === 'pending' ? 'approve' : 'post', done, { before: { status: e.status, total: e.total }, after: { status: 'posted', total: done.total, posted_by: done.posted_by || null, approved_by: done.approved_by || null } });
   return done;
 }
 
@@ -252,10 +276,11 @@ function reverse(id, u, why) {
   D.db.prepare("UPDATE gl_entries SET status='reversed' WHERE id=?").run(e.id);
   const rev = detail(nid);
   logAct('reverse', e, { after: { reversal_no: rev.no, reversal_of: e.no, reason: why || null, total: rev.total } });
+  auditGl(u, 'reverse', e, { before: { no: e.no, status: 'posted', total: e.total, entry_date: e.entry_date }, after: { status: 'reversed', reversal_no: rev.no, reversal_total: rev.total, reversal_date: rev.entry_date, reason: why ? String(why).slice(0, 200) : null } });
   return rev;
 }
 
-function removeDraft(id) {
+function removeDraft(id, u) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
   if (!e) throw err(404, 'القيد غير موجود');
@@ -263,6 +288,7 @@ function removeDraft(id) {
   D.db.prepare('DELETE FROM gl_lines WHERE entry_id=?').run(e.id);
   D.db.prepare('DELETE FROM gl_entries WHERE id=?').run(e.id);
   logAct('delete', e, { before: { no: e.no, total: e.total, memo: e.memo } });
+  auditGl(u, 'delete', e, { before: { no: e.no, entry_date: e.entry_date, total: e.total, currency: e.currency, memo: e.memo, status: e.status }, after: null });
   return { ok: true, deleted: e.no };
 }
 
@@ -284,7 +310,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     { const _e = detail(p[2]); if (_e && _e.status === 'pending' && !require('./scope').moneyBoss(u)) throw forbid('اعتماد القيود المعلّقة لمسؤول المال'); }
     need(); return send(res, 200, post(p[2], u)), true; }
   if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'reverse') { need(); const b = await readBody(req); return send(res, 200, reverse(p[2], u, b && b.reason)), true; }
-  if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'delete') { need(); return send(res, 200, removeDraft(p[2])), true; }
+  if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'delete') { need(); return send(res, 200, removeDraft(p[2], u)), true; }
   return false;
 }
 

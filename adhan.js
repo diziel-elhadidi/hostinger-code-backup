@@ -115,7 +115,7 @@ function tick(nowMs) { _tickLog('adhan');
         const ev = x.name + '|pre';
         if (!alreadySent(u.id, day, ev)) {
           markSent(u.id, day, ev);
-          NT.safe(() => NT.notify([u.id], { type: 'adhan', title: 'مواقيت الصلاة — ' + x.name, body: 'بعد ' + c.before + ' دقيقة أذان ' + x.name + ' (' + hhmm(x.at, c.tz) + ').', url: appUrl(u), tag: 'adhan-' + x.name }));
+          NT.safe(() => NT.notify([u.id], { type: 'adhan', title: 'مواقيت الصلاة — ' + x.name, body: 'بعد ' + c.before + ' دقيقة أذان ' + x.name + ' (' + hhmm(x.at, c.tz) + ').', url: appUrl(u), tag: 'adhan-' + x.name + '-pre' }));
           sent++;
         }
       }
@@ -123,7 +123,7 @@ function tick(nowMs) { _tickLog('adhan');
         const ev = x.name + '|on';
         if (!alreadySent(u.id, day, ev)) {
           markSent(u.id, day, ev);
-          NT.safe(() => NT.notify([u.id], { type: 'adhan', title: 'مواقيت الصلاة — ' + x.name, body: 'حان الآن وقت أذان ' + x.name + ' (' + hhmm(x.at, c.tz) + ').', url: appUrl(u), tag: 'adhan-' + x.name }));
+          NT.safe(() => NT.notify([u.id], { type: 'adhan', title: 'مواقيت الصلاة — ' + x.name, body: 'حان الآن وقت أذان ' + x.name + ' (' + hhmm(x.at, c.tz) + ').', url: appUrl(u), tag: 'adhan-' + x.name + '-now' }));
           sent++;
         }
       }

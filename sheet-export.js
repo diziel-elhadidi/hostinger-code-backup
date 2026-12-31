@@ -18,9 +18,12 @@ function getKey(create) {
   return k;
 }
 function rotateKey() { try { fs.unlinkSync(KEY_FILE); } catch {} return getKey(true); }
+// UJ-RP-10 (بند 367): المفتاح يتعمل أول تشغيل تلقائيًا. قبل كده كان الملف بيتعمل بس لما المالك يفتح
+// /api/sheet-key، فأي طلب تصدير كان بيرجع 401 حتى بالمفتاح الصح. المفتاح نفسه مايتطبعش في أي رد.
+try { getKey(true); } catch (e) {}
 
 function keyOk(given) {
-  const real = getKey(false); if (!real || typeof given !== 'string' || !given) return false;
+  const real = getKey(false) || getKey(true); if (!real || typeof given !== 'string' || !given) return false;
   const a = crypto.createHash('sha256').update(given).digest(), b = crypto.createHash('sha256').update(real).digest();
   return crypto.timingSafeEqual(a, b);
 }
@@ -42,4 +45,13 @@ function build() {
   return { generated_at: new Date().toISOString(), today: K.todayISO(), tabs };
 }
 
-module.exports = { getKey, rotateKey, keyOk, build, throttled, noteFail };
+// 2026-12-22 (أمر main): عمر المفتاح — آخر تدوير من سجل التدقيق، وتحذير لما يعدّي ٩٠ يوم
+const KEY_MAX_DAYS = 90;
+function keyAge() {
+  let at = null;
+  try { const r = D.db.prepare("SELECT at FROM audit WHERE action='sheet_key_rotate' ORDER BY id DESC LIMIT 1").get(); at = r ? r.at : null; } catch (e) {}
+  const days = at ? Math.floor((Date.now() - (Date.parse(String(at).replace(' ', 'T'))) ) / 864e5) : null;
+  return { changed_at: at, age_days: days, stale: days == null ? false : days >= KEY_MAX_DAYS, max_days: KEY_MAX_DAYS };
+}
+
+module.exports = { getKey, rotateKey, keyOk, build, throttled, noteFail, keyAge, KEY_MAX_DAYS };

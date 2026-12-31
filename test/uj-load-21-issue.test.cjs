@@ -46,16 +46,37 @@ ok(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(b1.verify_code)), 'معاها كود 
 ok(b1.status === 'valid', 'حالتها valid (سارية)', b1.status);
 let dupErr = null; try { B.issue({ opCode: 'OP-2026-9001', woCode: 'WO-9001', snapshot: SNAP, isTest: true }, 'qa21'); } catch (e) { dupErr = e.message; }
 ok(dupErr === 'BOL_EXISTS', 'إصدار تاني على نفس النقلة بيترفض (BOL_EXISTS) مش بيعمل صف تاني', dupErr);
-ok(D.db.prepare("SELECT COUNT(*) c FROM bols WHERE op_code='OP-2026-9001'").get().c === 1, 'في القاعدة بوليصة واحدة بس للنقلة');
+const _bdb = new (require('node:sqlite').DatabaseSync)(require('node:path').join(process.env.DATA_DIR, 'app.db'));
+ok(_bdb.prepare("SELECT COUNT(*) c FROM bols WHERE op_code='OP-2026-9001'").get().c === 1, 'في القاعدة بوليصة واحدة بس للنقلة');
 
 console.log('— سطرين محمد المعتمدين في القالب المطبوع —');
 const html = B.printHtml({ snapshot: JSON.stringify(SNAP), verify_code: b1.verify_code, bol_no: b1.bol_no, signatures: [] }, 'client', {});
-ok(html.includes('ديزل: وسيط شحن مرخّص') && html.includes('وكيلًا بالعمولة للنقل') && html.includes('ولا يباشر النقل بنفسه'), 'سطر الصفة مطبوع: «ديزل وسيط شحن مرخّص … وكيلًا بالعمولة للنقل … ولا يباشر النقل بنفسه»');
-ok(html.includes('Diziel: licensed freight broker'), 'السطر مطبوع بالانجليزي كمان (نفس الصفة)');
-ok(html.includes('حدود المسؤولية:') && html.includes('لا يقل عن ثلث قيمة البضاعة') && html.includes('ولا يزيد على القيمة المعلنة في هذه البوليصة'), 'سطر سقف المسؤولية مطبوع: «لا يقل عن ثلث قيمة البضاعة … ولا يزيد على القيمة المعلنة»');
-ok(html.includes('Limitation of liability:'), 'سقف المسؤولية مطبوع بالانجليزي كمان');
+// 2026-12-22 — قرار محمد 222136154: «نشيل مرخّص ونشيل وكيل بالعمولة ونقول وسيط… وماترجّعش مرخّص ولا المادة ٢٧٣»
+const CAP_AR = 'ديزل وسيط نقل بري وليست ناقلًا';
+const CAP_EN = 'Diziel is a land freight broker and is not a carrier';
+const capM = html.match(/<div class="cap">([\s\S]*?)<\/div>/);
+const capBox = capM ? capM[1] : '';
+ok(capBox.includes(CAP_AR) && capBox.includes('لا يجيز القانون الاتفاق على استبعاده'), 'صندوق الصفة = وسيط نقل بري + ما لا يجيزه القانون — 222136154');
+// 2026-12-24 (أمر-٣٠٥ + تعليمات محمد): نص المسؤولية الموحّد بلا أي سقف — والصندوق لسه بيتطبع قبل مربعات التوقيع.
+const lineM = html.match(/<div class="cap-line">([\s\S]*?)<\/div>/);
+const capLine = lineM ? lineM[1] : '';
+ok(!lineM, 'مفيش سطر سقف بارز فوق التوقيعات — أمر-٣٠٥ (نص المسؤولية بلا سقف)');
+ok(!/مرخّص|وكيل بالعمولة|٢٧٣/.test(capBox), '«مرخّص» و«وكيل بالعمولة» والمادة ٢٧٣ مش في الصندوق — 222136154');
+ok(capBox.includes(CAP_EN), 'الصفة بالإنجليزي بنفس المعنى — 222136154');
+// ١) الصندوق لسه بيتطبع، وبترتيبه: قبل مربعات التوقيع
+ok(html.indexOf('<div class="cap">') > 0, 'صندوق حدود المسؤولية لسه بيتطبع على البوليصة');
+ok(html.indexOf('<div class="cap">') > 0 && html.indexOf('<div class="cap">') < html.indexOf('<div class="sigs">'), 'صندوق حدود المسؤولية بيتطبع قبل مربعات التوقيع');
+// ٢) جوّه الصندوق: البند الموحّد — حق الرجوع على الناقل + ما لا يجيزه القانون، بلا أي سقف
+ok(capBox.includes('تتنازل له ديزل عن حقوقها قبله بقدر ما يلزم'), 'البند الموحّد: حق العميل في الرجوع على الناقل وتنازل ديزل عن حقوقها');
+ok(capBox.includes('ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده'), 'البند الموحّد: لا حد للمسؤولية فيما لا يجيزه القانون');
+ok(capBox.includes('No limitation of liability applies to anything the law does not permit to be excluded'), 'البند الموحّد بالإنجليزي: نفس المعنى بلا سقف');
+// ٣) مفيش سقف ولا «brokerage commission» في أي مكان على الورقة
+ok(html.indexOf('<div class="cap-line">') < 0, 'مفيش cap-line في الورقة خالص — أمر-٣٠٥');
+ok(!/brokerage commission/i.test(html), 'مفيش «brokerage commission» في أي مكان على البوليصة — أمر-٣٠٥');
+ok(!/لا تتجاوز عمولة الوساطة|سقف المسؤولية|سقف عمولة/i.test(html), 'مفيش أي جملة سقف للمسؤولية على الورقة كلها — أمر-٣٠٥');
 const src = fs.readFileSync(path.join(__dirname, '..', 'bol.js'), 'utf8');
-ok(/class="cap"[\s\S]{0,300}وسيط شحن مرخّص/.test(src) && /class="liab"[\s\S]{0,200}حدود المسؤولية/.test(src), 'السطرين في القالب نفسه (cap + liab) مش نص زيادة بره الطباعة');
+// صندوق liab اتشال من البوليصة في 63f7c303 (باتش bol-decisions-no-liab-on-main 0e986c2d) — الحارس على cap بس
+ok(/class="cap"[\s\S]{0,600}وسيط نقل بري/.test(src) && !/class="liab"/.test(src), 'صندوق الصفة في bol.js اسمه cap وبيمسك النص الجديد، وصندوق liab مش موجود');
 
 console.log('\nUJ-LOAD-21: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -114,8 +114,24 @@
       [['block', 'منع (block)'], ['warn', 'تحذير (warn)'], ['off', 'مقفول (off)']].map(function (m) { return h('option', { value: m[0], selected: cfg.service_stop_mode === m[0] ? '' : null }, m[1]); }));
     var msg = h('div', { class: 'col-msg' });
     var save = h('button', { class: 'btn sm', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'حفظ الحدود');
+    // UI-117 (قرار 2026-12-23): التحويل على «منع» بيوقف عملاء عن طلب شغل جديد فورًا.
+    // الحفظ كان بضغطة من غير تأكيد يقول كام عميل هيتوقف.
+    var wouldStop = function () {
+      var d = +days.value || 0, a = +minAmt.value || 0;
+      return (st.clients || []).filter(function (c) {
+        return (+c.overdue || 0) >= a && (+c.oldest_days || 0) >= d && a > 0;
+      }).length;
+    };
     save.onclick = async function () {
-      msg.textContent = ''; save.disabled = true;
+      msg.textContent = ''; if (save.disabled) return;
+      if (mode.value === 'block' && cfg.service_stop_mode !== 'block') {
+        var n = wouldStop();
+        var okGo = await askConfirm('هتحوّل قاعدة إيقاف الخدمة على «منع»؟ ده بيوقف ' + n + ' عميل عن طلب شغل جديد فورًا'
+          + ' (متأخر ≥ ' + (+minAmt.value || 0) + ' وأقدم تأخير ≥ ' + (+days.value || 0) + ' يوم).'
+          + ' الرجوع لـ«تحذير» بعد كده مش بيرجّع الطلبات اللي اترفضت.', 'حوّل على منع');
+        if (!okGo) return;
+      }
+      save.disabled = true;
       try { await api('collect/settings', { method: 'POST', body: { service_stop_days: days.value, service_stop_min_amount: minAmt.value, service_stop_mode: mode.value } }); toast('اتحفظت الحدود'); window.pageCollect(main); }
       catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
     };

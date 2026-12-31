@@ -11,7 +11,7 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 
 // ---------- ١) الدالة بتشتغل صح ----------
 function loadHelper(lang, htmlLang) {
-  const src = fs.readFileSync(path.join(PUB, 'twofa.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'templates', 'twofa.js'), 'utf8');
   const start = src.indexOf("if (typeof window !== 'undefined' && !window.dzErrOf)");
   const m = src.slice(start).match(/^};$/m);
   const code = src.slice(start, start + m.index + 2);
@@ -54,7 +54,10 @@ ok(rawInApp <= 4, 'مفيش استخدام خام لـj.error في app.js غير
 
 // ---------- ٣) باقي صفحات public ----------
 const files = fs.readdirSync(PUB).filter(x => x.endsWith('.js'));
-const withError = files.filter(x => { const s = fs.readFileSync(path.join(PUB, x), 'utf8'); return /\bj\.error\b|\bx\.j\.error\b/.test(s) && !/return \(j && j\.error\) \? String\(j\.error\) : '';/.test(s) && x !== 'app.js'; });
+// 2026-12-21: تعريف الدالة المشتركة نفسه فيه j.error (ده الطبيعي) — بنشيله قبل الفحص.
+// قبل كده كان الاستثناء نص واحد بالحرف، فأي صفحة بتعرّف dzErrOf بشكل تاني كانت بتتحسب مخالفة (chat.js).
+const stripHelper = (s) => s.replace(/window\.dzErrOf = function \(j\) \{[\s\S]*?\n\};/g, '');
+const withError = files.filter(x => { const s = stripHelper(fs.readFileSync(path.join(PUB, x), 'utf8')); return /\bj\.error\b|\bx\.j\.error\b/.test(s) && !/return \(j && j\.error\) \? String\(j\.error\) : '';/.test(s) && x !== 'app.js'; });
 ok(withError.length === 0, 'مفيش صفحة بتعرض j.error من غير dzErrOf', withError.join(' · '));
 const usingHelper = files.filter(x => /dzErrOf/.test(fs.readFileSync(path.join(PUB, x), 'utf8')));
 ok(usingHelper.length >= 20, 'الصفحات بقت بتستخدم الدالة المشتركة', 'العدد: ' + usingHelper.length + ' — ' + usingHelper.slice(0, 6).join(' · '));

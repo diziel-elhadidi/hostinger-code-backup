@@ -33,7 +33,7 @@ function view() {
   const topups = D.db.prepare('SELECT * FROM fuel_topups ORDER BY id DESC LIMIT 60').all();
   const spent7 = D.db.prepare("SELECT COALESCE(SUM(total),0) AS egp FROM fuel_fills WHERE date>=?").get(new Date(Date.parse(today) - 7 * 86400000).toISOString().slice(0, 10)).egp;
   return {
-    wallet: { balance: money(W.balance), balance_at: W.balance_at || null, total_topup: money(W.total_topup), total_spend: money(W.total_spend), price: Number(W.price) || 13.5, spend_7d: money(spent7) },
+    wallet: { balance: money(W.balance), balance_at: W.balance_at || null, total_topup: money(W.total_topup), total_spend: money(W.total_spend), price: Number(W.price) || require('./fuel').priceDefault(), spend_7d: money(spent7) },
     month, truck_count: trucks.length,
     totals: { month_egp: money(trucks.reduce((a, t) => a + t.month_egp, 0)), month_liters: money(trucks.reduce((a, t) => a + t.month_liters, 0)), alerts: alerts.length, pending_topups: topups.filter(t => t.state === 'بانتظار الاعتماد').length },
     trucks, alerts: alerts.map(a => ({ id: a.id, type: a.type, reason: a.reason || '', truck: a.truck || '', value: a.value, threshold: a.threshold, created_at: a.created_at })),
@@ -45,7 +45,7 @@ function addTopup(u, b) {
   ensure();
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw Object.assign(new Error('اكتب مبلغ شحن صحيح'), { status: 400 });
-  if (b.bank_confirmed !== true) throw Object.assign(new Error('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141.'), { status: 400 });
+  if (b.bank_confirmed !== true) throw Object.assign(new Error('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01000192313.'), { status: 400 });
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
   return D.tx(() => {

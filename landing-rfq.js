@@ -62,7 +62,7 @@ function rfqLog(day, ip, phone, ref, leadCode) {
 
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const digits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '');
-const waNumber = () => { const p = digits(D.getSettings().company_phone || '01000192313').replace(/^\+?20?/, '').replace(/^0+/, ''); return '20' + p; };
+const waNumber = () => { const p = digits(D.getSettings().company_phone || '').replace(/^\+?20?/, '').replace(/^0+/, ''); return '20' + p; };
 
 // ---------- مالك الطلب: من فلاج المبيعات (أمر محمد ١٨ ديسمبر) ----------
 // مقفول = الأدمن · مفتوح = مدير المبيعات ثم السيلز ثم الأدمن. الحساب نفسه في salesflag.js
@@ -74,7 +74,7 @@ function notifyStaff(code, name, phone, routeTxt) {
     const N = require('./notify');
     const ids = N.staff(require('./salesflag').leadNotifyRoles());   // المبيعات مش بتستقبل ليد وهي مقفولة
     if (!ids.length) return;
-    N.notify(ids, { title: '📩 طلب عرض سعر من الموقع', body: [name, phone, routeTxt].filter(Boolean).join(' · ').slice(0, 180), url: '/staff/#/leads/' + encodeURIComponent(code), tag: 'rfq-' + code });
+    N.notify(ids, { title: '📩 طلب عرض سعر من الموقع', body: [name, phone, routeTxt].filter(Boolean).join(' · ').slice(0, 180), url: '/staff/#/leads/' + encodeURIComponent(code), tag: 'rfq-' + code , type: 'offers'});
   } catch (e) { /* الإشعار ما يعطّلش تسجيل الطلب */ }
 }
 

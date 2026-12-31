@@ -46,7 +46,7 @@ function check(truck) {
 function all(opts) {
   const o = opts || {};
   let trucks = [];
-  try { trucks = D.db.prepare('SELECT * FROM trucks' + (o.include_test ? '' : " WHERE COALESCE(is_test,0)=0") + ' ORDER BY code').all(); } catch (e) { trucks = []; }
+  try { trucks = D.db.prepare('SELECT * FROM trucks' + (o.include_test ? '' : " WHERE CAST(COALESCE(is_test,0) AS REAL)=0") + ' ORDER BY code').all(); } catch (e) { trucks = []; }
   const rows = trucks.map((t) => check(t));
   const incomplete = rows.filter((r) => !r.ok);
   return { total: rows.length, complete: rows.length - incomplete.length, incomplete: incomplete.length, complete_pct: rows.length ? Math.round((rows.length - incomplete.length) / rows.length * 1000) / 10 : 0, rows: o.only_incomplete ? incomplete : rows };

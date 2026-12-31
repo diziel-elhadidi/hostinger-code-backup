@@ -12,7 +12,9 @@ function ensure() {
   if (ready) return;
   D.db.exec("CREATE TABLE IF NOT EXISTS account_delete_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, party TEXT, status TEXT, note TEXT, at TEXT)");
   const cols = new Set(D.db.prepare('PRAGMA table_info(account_delete_requests)').all().map((r) => r.name));
-  const add = [['source', 'TEXT'], ['contact', 'TEXT'], ['due_at', 'TEXT'], ['verified_at', 'TEXT'], ['appr1', 'TEXT'], ['appr1_at', 'TEXT'], ['appr2', 'TEXT'], ['appr2_at', 'TEXT'], ['executed_at', 'TEXT'], ['backup_path', 'TEXT'], ['warned_at', 'TEXT'], ['err', 'TEXT']];
+  // 2026-12-21 (UJ-PRV-5 · قرار محمد): حساب الأدمن محتاج موافقة المالك فوق الموافقتين — أدمن بيتمسح
+  // بموافقتين من زمايله = تصفية حسابات. المالك نفسه ميتشالش من النظام خالص.
+  const add = [['source', 'TEXT'], ['contact', 'TEXT'], ['due_at', 'TEXT'], ['verified_at', 'TEXT'], ['appr1', 'TEXT'], ['appr1_at', 'TEXT'], ['appr2', 'TEXT'], ['appr2_at', 'TEXT'], ['owner_appr', 'TEXT'], ['owner_appr_at', 'TEXT'], ['executed_at', 'TEXT'], ['backup_path', 'TEXT'], ['warned_at', 'TEXT'], ['err', 'TEXT']];
   for (const [c, t] of add) if (!cols.has(c)) D.db.exec(`ALTER TABLE account_delete_requests ADD COLUMN ${c} ${t}`);
   ready = true;
 }
@@ -30,7 +32,7 @@ const mask = (v) => {
 const plusDays = (iso, n) => new Date(Date.parse(iso) + n * DAY).toISOString();
 
 function notifyManagers(title, body, url) {
-  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url })); } catch (e) {}
+  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url }), { module: 'accountdel', ref: title }); } catch (e) { require('./notifyfail').record({ module: 'accountdel', ref: title }, e); }
 }
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip, u }) {
@@ -44,6 +46,16 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
       if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
       if (r.executed_at) throw bad('نُفِّذ هذا الطلب بالفعل.');
+      // 2026-12-21 (قرار محمد): حساب دوره admin محتاج موافقة المالك صريحة، منفصلة عن موافقتين الموظفين.
+      const _tgt = targetOf(r.user_id);
+      const _isAdminTarget = !!(_tgt && _tgt.user && String(_tgt.user.role) === 'admin');
+      if (_isAdminTarget && isOwnerU(u)) {
+        if (r.owner_appr) throw bad('موافقة المالك مسجّلة على الطلب ده بالفعل.');
+        D.db.prepare('UPDATE account_delete_requests SET owner_appr=?, owner_appr_at=? WHERE id=?').run(u.username, D.now(), r.id);
+        try { require('./actionlog').log({ action: 'account_delete_owner_approve', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'موافقة المالك ' + u.username }); } catch (e) {}
+        D.audit(u.username, 'account_delete_owner_approve', 'account_delete_requests', String(r.id), {});
+        return send(res, 200, { ok: true, id: r.id, slot: 'owner', approvals: [r.appr1, r.appr2].filter(Boolean), owner_appr: u.username }), true;
+      }
       if (String(r.appr1 || '') === String(u.username) || String(r.appr2 || '') === String(u.username)) throw bad('أنت وافقت على هذا الطلب بالفعل — يجب أن تكون الموافقة الثانية من موظف آخر.');
       const slot = !r.appr1 ? 'appr1' : (!r.appr2 ? 'appr2' : null);
       if (!slot) throw bad('هذا الطلب لديه موافقتان بالفعل.');
@@ -72,7 +84,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
       require('./actionlog').log({ action: 'account_delete_cancel', entity: 'account_delete_requests', entity_id: String(r.id), before: { status: r.status, source: r.source }, after: { status: 'ملغي' }, detail: 'إلغاء طلب حذف بواسطة ' + u.username, username: u.username, role: u.role, surface: 'dashboard', ip: ip || '-', request_id: 'accdel-' + r.id });
       D.audit(u.username, 'account_delete_cancel', 'account_delete_requests', String(r.id), { source: r.source });
-      try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id })); } catch (e) {}
+      try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id , type: 'account'})); } catch (e) {}
       return send(res, 200, { ok: true, id: r.id, status: 'ملغي' }), true;
     }
     if (method === 'POST' && p[1] === 'run-job') {
@@ -189,21 +201,61 @@ function targetOf(userId) {
   if (u.role === 'applicant') return { kind: 'applicant', code: u.username, user: u };
   try { const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); if (d && d.code) return { kind: 'driver', code: d.code, user: u }; } catch (e) {}
   try { const a = D.db.prepare('SELECT code FROM agents WHERE user_id=?').get(u.id); if (a && a.code) return { kind: 'agent', code: a.code, user: u }; } catch (e) {}
-  try { const e = D.db.prepare('SELECT code FROM employees WHERE user_id=?').get(u.id); if (e && e.code) return { kind: 'employee', code: e.code, user: u }; } catch (e) {}
+  try { const e = D.db.prepare('SELECT code FROM employees WHERE code=(SELECT employee FROM users WHERE id=?)').get(u.id); if (e && e.code) return { kind: 'employee', code: e.code, user: u }; } catch (e) {}
   return { kind: (u.role === 'applicant' ? 'applicant' : 'employee'), code: u.username, user: u };   // 2026-12-15: حساب ستاف من غير كود موظف يُعامل كموظف لا كمتقدم
 }
 
-function backupNow(tag) {
-  const dir = path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت غير معتمد على HOME (كان يختلف بين الـservice والشل)
-  fs.mkdirSync(dir, { recursive: true });
-  const f = path.join(dir, 'acctdel-' + String(tag).replace(/[^0-9A-Za-z._-]/g, '') + '-' + Date.now() + '.db');
-  D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'"); try { require('fs').chmodSync(f, 0o600); } catch (e) { }
-  const st = fs.statSync(f);
+// 2026-12-25 (أمر main): نسخة واحدة في اليوم (بتوقيت القاهرة) بدل نسخة لكل طلب.
+// السبب: كل نداء كان بيعمل VACUUM INTO كامل (١٦٣ ميجا) ⇒ ١٢٫٢ جيجا في يومين.
+// النسخة اليومية بتاخد أول لحظة في اليوم، فبترجّع الحالة قبل أي حذف اتنفّذ في نفس اليوم.
+const ACCTDEL_KEEP_DAYS = 14;      // للعرض بس — مفيش مسح تلقائي
+function cairoDayNow() {
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())) p[x.type] = x.value;
+  return `${p.year}-${p.month}-${p.day}`;
+}
+function integrityOrThrow(file) {
+  const st = fs.statSync(file);
   if (!st.size || st.size < 65536) throw new Error('backup too small: ' + st.size);
   const { DatabaseSync } = require('node:sqlite');
-  const c = new DatabaseSync(f, { readOnly: true });
-  try { const r = c.prepare('PRAGMA integrity_check').get(); const v = r ? Object.values(r)[0] : null; if (!/^ok$/i.test(String(v))) throw new Error('integrity_check=' + v); } finally { try { c.close(); } catch (e) {} }
+  const c = new DatabaseSync(file, { readOnly: true });
+  try { const r = c.prepare('PRAGMA integrity_check').get(); const v = r ? Object.values(r)[0] : null; if (!/^ok$/i.test(String(v))) throw new Error('integrity_check=' + v); }
+  finally { try { c.close(); } catch (e) {} }
+}
+function acctdelDir() {
+  return process.env.DZ_ACCT_DEL_BACKUP_DIR || path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');
+}
+function backupNow(tag) {
+  const dir = acctdelDir();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const day = cairoDayNow();
+  const f = path.join(dir, 'acctdel-' + day + '.db');           // ← اسم ثابت في اليوم
+  if (fs.existsSync(f)) {                                        // ← نسخة اليوم موجودة: نعيد استخدامها
+    try { integrityOrThrow(f); return f; } catch (e) { /* تالفة ⇒ نعيد البناء */ }
+  }
+  const tmp = f + '.tmp-' + process.pid;
+  try {
+    D.db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
+    try { fs.chmodSync(tmp, 0o600); } catch (e) {}
+    integrityOrThrow(tmp);
+    fs.renameSync(tmp, f);                                       // ← ذرّي: مفيش ملف نص-مكتوب
+  } finally { for (const x of [tmp, tmp + '-wal', tmp + '-shm', tmp + '-journal']) { try { fs.unlinkSync(x); } catch (e) {} } }
   return f;
+}
+// تقرير مسح — مفيش حذف. بيكتب المرشحين في ملف + سطر في لوج الحارس.
+function acctdelPruneReport() {
+  const dir = acctdelDir();
+  const out = { at: new Date().toISOString(), keep_days: ACCTDEL_KEEP_DAYS, candidates: [], total_mb: 0 };
+  let fl = []; try { fl = fs.readdirSync(dir).filter((x) => /^acctdel-\d{4}-\d\d-\d\d\.db$/.test(x)); } catch (e) { return out; }
+  const cut = Date.now() - ACCTDEL_KEEP_DAYS * 86400000;
+  for (const name of fl) {
+    const p = path.join(dir, name); let st; try { st = fs.statSync(p); } catch (e) { continue; }
+    out.total_mb += Math.round(st.size / 1048576);
+    if (st.mtimeMs < cut) out.candidates.push({ name, mb: Math.round(st.size / 1048576), at: new Date(st.mtimeMs).toISOString() });
+  }
+  try { fs.writeFileSync(path.join(dir, 'prune-candidates.json'), JSON.stringify(out)); } catch (e) {}
+  try { fs.appendFileSync(path.join(path.dirname(path.dirname(dir)), 'quota-guard.log'), 'ACCTDEL ' + out.total_mb + 'MB files=' + fl.length + ' candidates=' + out.candidates.length + ' (report only)\n'); } catch (e) {}
+  return out;
 }
 
 function deletedRowRow(o) {
@@ -232,6 +284,7 @@ function warnIfDue(r) {
 }
 
 function executeOne(r, by, opts) {
+  require('./actionlog').healthcheck();   // 2026-12-23 (قرار main): حذف بلا أثر ممنوع — السجل لازم يكتب قبل ما نمسح حاجة
   opts = opts || {};
   const out = { id: r.id, ok: false };
   if (r.executed_at) { out.why = 'already executed'; return out; }
@@ -240,6 +293,9 @@ function executeOne(r, by, opts) {
   const t = targetOf(r.user_id);
   if (!t) { out.why = 'user not found'; return out; }
   if (isOwnerU(t.user) || t.user.id === 4) { out.why = 'owner account protected'; return out; }   // 2026-12-15: المالك الحقيقي (owner_accounts) كان غير محمي — الحماية كانت على id=4 فقط
+  // 2026-12-21 (UJ-PRV-5 · قرار محمد): حساب أدمن = موافقتين + موافقة المالك. أدمن بيتمسح بموافقتين من
+  // زمايله = تصفية حسابات، فموافقة المالك شرط مش اختيار.
+  if (String(t.user.role || '') === 'admin' && !r.owner_appr) { out.why = 'owner approval required for admin accounts'; return out; }
   let backup;
   try { backup = backupNow('req' + r.id); } catch (e) {
     const msg = 'backup failed: ' + (e && e.message);

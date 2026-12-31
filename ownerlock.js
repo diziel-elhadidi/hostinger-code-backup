@@ -92,6 +92,8 @@ function snapshot(o) {
 
 // بيكتب القفل. idempotent: لو فيه قفل ساري مابيكتبش تاني.
 function lock(opCode, user, comp) {
+  // ASSIGNMENT-GATES: settlement lock needs client + owner gates recorded
+  { const _ag = require('./assignmentgates'); let _row = null; try { _row = require('./db').db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')); } catch (e) { _row = null; } if (_row) _ag.need(_row, 'settle'); }
   ensure();
   const code = String(opCode || '');
   const c = comp || require('./compute').computeAll();
@@ -104,6 +106,14 @@ function lock(opCode, user, comp) {
   const version = opened ? N(opened.version) + 1 : 1;
   const s = snapshot(o);
   const who = (user && (user.username || user.name)) || 'system';
+  // 2026-12-25 (OWNER-LOCK-ZERO-AMOUNT): قفل بمبلغ صفر بيقفل حق صاحب العربية على صفر، وبعدها guardPayout
+  // بيمنع أي صرف إلا باستثناء — يعني حساب اتكسر (سعر المورد مش مسجّل أو مساوي للخصومات) بيتحوّل لقفل
+  // دائم على صفر من غير ما حد ياخد باله. مفيش قفل بصفر: بنسجّله في التدقيق ونرجّع سبب واضح، وبنسيب
+  // الحساب مفتوح لحد ما يتظبط. مش بنرمي خطأ عشان التحميل ما يتوقفش (القفل مش بوابة تحميل).
+  if (!(s.amount > 0)) {
+    try { D.audit(who, 'owner_lock_skipped_zero', 'operations', code, { amount: s.amount, supplier_price: s.supplier_price, deductions: s.deductions, currency: s.currency }); } catch (e) {}
+    return { ok: false, why: 'ZERO_AMOUNT', amount: s.amount, currency: s.currency, supplier_price: s.supplier_price, deductions: s.deductions };
+  }
   D.db.prepare(`INSERT INTO owner_payables(operation,version,bol_no,supplier,owners,currency,supplier_price,deductions,amount,basis,status,locked_at,locked_by,created_at,created_by)
     VALUES(?,?,?,?,?,?,?,?,?,?,'مقفول',?,?,?,?)`).run(
     code, version, o.bol_no || null, o.supplier || null,
@@ -119,6 +129,9 @@ function guardChange(opCode, changedFields, u) {
   if (!l) return { ok: true };
   const hit = (changedFields || []).filter((f) => FIELDS.includes(f));
   if (!hit.length) return { ok: true, locked: true, amount: N(l.amount) };
+  // 2026-12-21: warngate — off بيحافظ على السلوك القديم (يرمي)، warn بيسجل وبيعدي، block بيرمي.
+  const _g = require('./warngate').gate('ownerlock', true, opCode, { fields: hit, amount: N(l.amount), currency: l.currency, version: l.version });
+  if (_g.ok !== false) return { ok: true, mode: _g.mode, would_block: !!_g.would_block, locked: true, amount: N(l.amount) };
   throw err('حق صاحب العربية مقفول من التحميل بمبلغ ' + N(l.amount).toLocaleString('en-US') + ' ' + l.currency +
     ' (نسخة ' + l.version + '). التعديل محتاج إعادة فتح بسبب من مدير النظام أو مسؤول الحسابات. الحقول: ' + hit.join('، '),
     400, 'OWNER_LOCKED');
@@ -141,6 +154,15 @@ function reopen(opCode, u, reason) {
 }
 
 // حارس الصرف: مفيش فلوس تطلع لصاحب العربية (أو للمورد على النقلة) قبل ما حقه يتقفل،
+// سعر المورد المسجّل على النقلة (المصدر اللي القفل بيتبني منه). مش معروف = false (مفيش صرف).
+function priceKnown(code) {
+  try {
+    const c = require('./compute').computeAll();
+    const o = c && c.maps && c.maps.ops ? c.maps.ops.get(String(code)) : null;
+    return !!o && N(o.supplier_price) > 0;
+  } catch (e) { return false; }
+}
+
 // ومفيش صرف أكبر من المقفول. alreadyPaid = اللي اتصرف قبله على نفس النقلة.
 function guardPayout(opCode, amount, u, input, alreadyPaid) {
   ensure();
@@ -152,6 +174,17 @@ function guardPayout(opCode, amount, u, input, alreadyPaid) {
   let boss = false; try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
   const who = (u && (u.username || u.name)) || 'system';
   const l = current(code);
+  // 2026-12-25 (OWNER-LOCK-ZERO-AMOUNT): مفيش صف قفل + سعر المورد مش مسجّل (أو صفر) = المبلغ المستحق
+  // غير معروف. في الحالة دي مفيش صرف ومفيش استثناء — مش «دفعة مقدمة»، ده حساب اتكسر. البوابة بتقفل
+  // على الفشل بدل ما تسمح بصرف رقم مش معروف. (القفل نفسه مش بوابة تحميل — التحميل ما بيتوقفش.)
+  const zeroLock = !!l && !(N(l.amount) > 0);   // قفل مكتوب بصفر = مستحق غير معروف حتى لو السعر اتسجل بعدين
+  if (zeroLock || (!l && !priceKnown(code))) {
+    try { D.audit(who, 'owner_payout_blocked_no_price', 'operations', code, { amount: amt, locked: l ? N(l.amount) : null, zero_lock: zeroLock, reason_kind: 'NO_SUPPLIER_PRICE' }); } catch (e) {}
+    const e2 = err('لا يوجد قفل مستحق على النقلة ' + code + ' — ' + (zeroLock ? 'القفل مكتوب بصفر' : 'سعر المورد مش مسجّل') +
+      '، يعني مستحق صاحب العربية غير معروف ومفيش دفع قبل ما الحساب يتظبط. سجّل سعر المورد على النقلة (ولو القفل اتكتب بصفر قبل كده، يتعاد فتحه بسبب ويتقفل تاني) وبعدها الصرف يعدي.', 400, 'NO_SUPPLIER_PRICE');
+    e2.info = { ok: false, why: 'NO_SUPPLIER_PRICE', message: e2.message, zero_lock: zeroLock };
+    throw e2;
+  }
   if (!l) {
     if (boss && why.length >= 5) {
       try { D.audit(who, 'owner_payout_override', 'operations', code, { reason_kind: 'NO_LOCK', amount: amt, reason: why.slice(0, 300) }); } catch (e) {}

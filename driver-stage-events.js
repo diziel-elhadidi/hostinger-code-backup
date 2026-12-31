@@ -219,6 +219,23 @@ function autoOkCheck(db, trip, stage) {
   return { ok: reasons.length === 0, reasons: reasons };
 }
 
+// DRIVER-STAGE-EVENTS-SILENT-CATCH: كان الـcatch بيرمي الخطأ في رد JSON بس
+// (autoOk = { ok:false, error }) — مفيش سجل ولا علم على النقلة، فلو التطبيق تجاهل
+// الحقل ده، مراجعة المرحلة مااتفتحش أبدًا ومحدش يعرف. دلوقتي الخطأ بيتسجل في التدقيق
+// وبيتحط على النقلة كسبب مراجعة (fail-visible).
+function markStageAutoError(db, trip, stage, e) {
+  const msg = String((e && e.message) || e).slice(0, 200);
+  const code = String(trip || '').toUpperCase();
+  let flagged = false;
+  try {
+    db.prepare('UPDATE operations SET stage_review_reason=?, stage_review_at=?, stage_review_stage=? WHERE code=?')
+      .run('فشل الفحص التلقائي للمرحلة: ' + msg, new Date().toISOString(), String(stage || ''), code);
+    flagged = true;
+  } catch (e2) { flagged = false; }
+  try { require('./db').audit('system', 'driver_stage_auto_ok_error', 'operations', code, { stage: stage || null, err: msg, flagged: flagged }); } catch (e3) {}
+  return { ok: false, error: msg, flagged: flagged };
+}
+
 function handleStageEvent(db, body, opts) {
   opts = opts || {};
   const now = opts.now || (() => new Date());
@@ -346,7 +363,7 @@ function handleStageEvent(db, body, opts) {
         autoOk = { ok: false, reasons: chk.reasons };
       }
     } catch (e) {
-      autoOk = { ok: false, error: String((e && e.message) || e) };
+      autoOk = markStageAutoError(db, trip, stage, e);
     }
   }
 
@@ -424,11 +441,19 @@ function defaultOn(db) {
 }
 
 function isActive(db, tripCode) {
-  // 2026-12-15 (main): الفشل مقفول بهدوء — أي خطأ قراءة = المسار غير نشط (الأزرار القديمة).
+  // 2026-12-15 (main): كان «الفشل مقفول بهدوء» — أي خطأ قراءة = المسار غير نشط.
+  // 2026-12-23 (أمر main): ده كان **فتح على العطل**: النقلة تتعامل كأنها على المسار القديم،
+  // فمتطلبات المسار الجديد (صور · عداد · تسلسل المراحل) تتخطى بهدوء. بقت fail-closed:
+  // خطأ القراءة = المسار نشط (منع) + سطر في سجل الحركة بدل الصمت.
   try {
     const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode));
     return !!(o && Number(o.stage_events_on) === 1);
-  } catch (e) { console.error('dse isActive read ' + String(tripCode) + ': ' + (e && e.message)); return false; }
+  } catch (e) {
+    // fail-closed: مش عارفين النقلة على أنهي مسار ⇒ نتعامل معاها كأنها على الجديد (منع)
+    try { require('./auditfail').write({ action: 'stage_path_read_failed', entity: 'operations', entity_id: String(tripCode) }, e); } catch (x) {}
+    try { console.error('dse isActive read ' + String(tripCode) + ': ' + (e && e.message)); } catch (x) {}
+    return true;
+  }
 }
 
 // مسار الأدمن: POST /api/stage-events/activate { code, on } بيضبط operations.stage_events_on على رحلة (أدمن أو مدير تنفيذي بس)
@@ -437,12 +462,26 @@ async function route(ctx) {
   if (p[0] !== 'stage-events') return false;
   if (!u) throw forbid('سجّل الدخول');
   // 2026-12-15 (main، مراجعة): بوابة الدور على الراوتر نفسه. التجاوز وحده يأخذ أدواره الأوسع من داخل فرعه.
-  const isOverrideReq = method === 'POST' && p[1] === 'override';
+  const isOverrideReq = method === 'POST' && (p[1] === 'override' || p[1] === 'driver-weight');
   if (!isOverrideReq && !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
   const D = require('./db'); ensureSchema(D.db);
   /* 2026-12-15 (main، قرار محمد): تجاوز إداري مكتوب بيقفل مرحلة ناقصة.
      مش استثناء صامت: سبب ≥٢٠ حرف + مين وافق + الدور + الوقت + صف في stage_overrides + سطر تدقيق،
      والمرحلة تتحسب منجزة لكن النقلة تفضل معلّمة إنها اتقفلت بتجاوز. */
+  /* DRV-WEIGHT-PENDING (قرار محمد ٢٨ ديسمبر ٢٠٢٦ — «ب»): تأكيد وزن السواق من التشغيل.
+     الكتابة على weigh_tickets.drv_* بحالة pending، والفرق مايتحسبش من وزن السواق قبل التأكيد. */
+  if (method === 'POST' && p[1] === 'driver-weight') {
+    const b = (await readBody(req, 8000)) || {};
+    const code = String(b.code || b.op || '').trim().toUpperCase();
+    if (!code) throw bad('اكتب كود الرحلة');
+    try { return send(res, 200, require('./weigh').decideDriverWeight({ op: code, ok: b.ok === true, note: b.note, user: u })), true; }
+    catch (e) {
+      if (e.status === 404) throw nf(e.message);
+      if (e.status === 403) throw forbid(e.message);
+      if (e.status === 409 || e.status === 400) return send(res, e.status, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true;
+      throw bad(e.message);
+    }
+  }
   if (method === 'POST' && p[1] === 'override') {
     const isOwnerU = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
     if (OVERRIDE_ROLES.indexOf(String(u.role || '')) < 0 && !isOwnerU) throw forbid('تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس');
@@ -506,4 +545,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
+module.exports = { markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };

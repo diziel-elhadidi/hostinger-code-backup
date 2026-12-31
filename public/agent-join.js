@@ -4,7 +4,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
   var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
   if (en && j && j.error_en) return String(j.error_en);
-  return dzErrOf(j) ? dzErrOf(j) : '';
+  return (j && j.error) ? String(j.error) : '';
 };
 
 // صفحة "اصبح وكيل ديزل": حاسبة الدخل التوضيحية + فورم تسجيل الوكيل (بيعمل حساب تحت المراجعة ويدخل على تطبيق الوكلاء لرفع المستندات)
@@ -27,12 +27,14 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if ((v.name || '').trim().length < 3) { err.textContent = 'اكتب الاسم كاملاً'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v.email || '').trim())) { err.textContent = 'اكتب إيميل صحيح، مثال: name@gmail.com'; return; }
     if (!(v.address || '').trim()) { err.textContent = 'اكتب المحافظة والمنطقة التي ستعمل فيها'; return; }
-    if ((v.password || '').length < 16) { err.textContent = 'كلمة المرور 16 حرف على الأقل'; return; }
+    const _pwMin = (window.DZ_PW_MIN && +window.DZ_PW_MIN) || 8;   // PW-POLICY من /api/public
+    if ((v.password || '').length < _pwMin) { err.textContent = 'كلمة المرور ' + _pwMin + ' حرف على الأقل'; return; }
     if (v.password !== v.password2) { err.textContent = 'كلمتا المرور غير متطابقتين'; return; }
+    if (!(v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true)) { err.textContent = 'لازم توافق على شروط الخدمة الأول'; return; }   // 2026-12-19 (بند ١)
     btn.disabled = true; btn.textContent = 'جاري التسجيل…';
     try {
       const r = await fetch('/api/signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },
-        body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email }) });
+        body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email, accept_terms: (v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true) }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(dzErrOf(j) || 'حصل خطأ، حاول تاني');
       if (j.need_email_otp) {   // لا جلسة قبل تأكيد الكود

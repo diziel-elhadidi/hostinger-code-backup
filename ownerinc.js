@@ -74,7 +74,7 @@ function computeMonth(month, opts) {
   const m = /^\d{4}-\d{2}$/.test(String(month || '')) ? String(month) : curMonth();
   const dry = !!(opts && opts.dry);
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-  const owners = (() => { try { return D.db.prepare("SELECT code,name FROM parties WHERE type='مالك فرد' AND is_test=0").all(); } catch (e) { return []; } })();
+  const owners = (() => { try { return D.db.prepare("SELECT code,name FROM parties WHERE type='مالك فرد' AND CAST(COALESCE(is_test,0) AS REAL)=0").all(); } catch (e) { return []; } })();
   const rs = rules(true);
   const out = [];
   for (const o of owners) {

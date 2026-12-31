@@ -104,7 +104,7 @@ function alertStale(days) {
     const NT = require('./notify');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('acc_mgr','admin')").all().map((x) => x.id);
     const total = rows.reduce((a, x) => a + (Number(x.amount) || 0), 0);
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'مراجعة اعتمادات متأخرة', body: rows.length + ' اعتماد من محاسبين مستني مراجعتك (إجمالي ' + total.toLocaleString('en-US') + ' جنيه) — من أكثر من ' + (Number(days) || DEFAULT_DAYS) + ' يوم.', url: '/staff/#/approvals', tag: 'money-review-stale' }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'مراجعة اعتمادات متأخرة', body: rows.length + ' اعتماد من محاسبين مستني مراجعتك (إجمالي ' + total.toLocaleString('en-US') + ' جنيه) — من أكثر من ' + (Number(days) || DEFAULT_DAYS) + ' يوم.', url: '/staff/#/approvals', tag: 'money-review-stale' , type: 'approvals'}));
     D.audit('النظام', 'money_review_stale', 'money_reviews', String(rows.length), { days: Number(days) || DEFAULT_DAYS, total: total });
   } catch (e) { /* التنبيه ليس شرطًا */ }
   return { count: rows.length, total: rows.reduce((a, x) => a + (Number(x.amount) || 0), 0) };

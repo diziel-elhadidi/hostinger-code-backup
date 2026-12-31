@@ -24,7 +24,7 @@ function tick() { _tickLog('activity');
   for (const a of due) {
     const E = ENT[a.ref_e]; let row = null; try { row = D.getRow(a.ref_e, a.ref_code); } catch {}
     const what = row && E ? E.name(row) : a.ref_code;
-    N.safe(() => N.notify([a.remind_to], { title: `تذكير: ${a.kind}`, body: `${E ? E.title + ' ' : ''}${a.ref_code}${what ? ' · ' + what : ''}${a.note ? ' — ' + a.note : ''}`, url: E ? E.url(a.ref_code) : '/staff/', tag: 'act-' + a.id }));
+    N.safe(() => N.notify([a.remind_to], { title: `تذكير: ${a.kind}`, body: `${E ? E.title + ' ' : ''}${a.ref_code}${what ? ' · ' + what : ''}${a.note ? ' — ' + a.note : ''}`, url: E ? E.url(a.ref_code) : '/staff/', tag: 'act-' + a.id, type: 'tasks', kind: 'activity_reminder' }));
     D.db.prepare('UPDATE activities SET notified_at=? WHERE id=?').run(new Date().toISOString(), a.id);
   }
 }

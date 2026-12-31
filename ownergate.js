@@ -26,7 +26,7 @@ function partyOf(code) {
 }
 
 const blank = (v) => v == null || String(v).trim() === '';
-const POA_OK = (v) => { const s = String(v || '').trim(); return s !== '' && s !== 'مستني توكيل'; };
+const POA_OK = (v) => { const s = String(v || '').trim(); return s !== '' && !require('./statuskeys').isPendingPoa(s); };
 
 // فحص صف مركبة (كامل أو سيُكتب) — يرجع كل المخالفات، لا أول واحدة
 function checkPayload(row) {
@@ -51,12 +51,15 @@ function checkTruck(code) {
   const out = checkPayload(row);
   out.truck = row.code;
   out.plate = row.head_plate || '';
-  return out;
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const _g = require('./warngate').gate('ownergate', out.ok === false, row.code, { violations: (out.violations || []).map((v) => v.code) });
+  if (_g.ok === false) return out;
+  return Object.assign({}, out, { mode: _g.mode, would_block: !!_g.would_block, ok: true });
 }
 
 // قايمة العربيات المخالفة للقاعدة — للعرض والمراجعة
 function violationsList(opts) {
-  const A = 'COALESCE(t.is_archived,0)=0' + (opts && opts.include_test ? '' : ' AND COALESCE(t.is_test,0)=0');
+  const A = 'COALESCE(t.is_archived,0)=0' + (opts && opts.include_test ? '' : ' AND CAST(COALESCE(t.is_test,0) AS REAL)=0');
   let rows = [];
   try { rows = D.db.prepare('SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.owner_phone, t.license_owner_name, t.poa_state FROM trucks t WHERE ' + A).all(); } catch (e) { rows = []; }
   const out = [];

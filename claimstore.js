@@ -22,8 +22,15 @@ const STAFF = ['admin', 'executive', 'accountant', 'operations', 'sales'];
 const MANAGERS = ['admin', 'executive', 'accountant'];
 let _ok = false;
 
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-CLAIM-01): الـmemo لوحده كان بيكذب — أول نداء بيعمل الجدول وبيعلّم _ok،
+// وبعد كده لو الجدول مشي (استرجاع قاعدة · حذف) ensure() بترجع فورًا والراوت بيرجّع ٢٠٠ بقايمة فاضية
+// وهو فاكر إنه ضمن الجدول. البوابة بقت تتحقق من الجدول نفسه مش من الذاكرة.
+function hasTable() {
+  try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").get(); } catch (e) { return false; }
+}
+
 function ensure() {
-  if (_ok) return;
+  if (_ok && hasTable()) return;
   D.db.exec(`CREATE TABLE IF NOT EXISTS claims (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT UNIQUE,
@@ -48,7 +55,10 @@ function ensure() {
   try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:48' }); } catch (x) {} }
   try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_status ON claims(status)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:49' }); } catch (x) {} }
   // حقول الحادث اللي المطالبة بتحتاجها — إضافة فقط، NULL على الصفوف القديمة
-  try { D.db.exec('ALTER TABLE claims ADD COLUMN deadline_alert_at TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:51' }); } catch (x) {} }
+  // CLAIMSTORE-DUPLICATE-COLUMN-BOOT (٢٥ ديسمبر ٢٠٢٦): العمود بقى في CREATE TABLE فوق، فالـALTER هنا
+  // للقواعد القديمة بس. كان بيترمي على كل بوت على قاعدة جديدة والـduplicate column بيتبلع في procsafe،
+  // فاللوج مليان «كتابة مبتلعة» مش عيب. الفحص قبل الـALTER زي باقي الملف.
+  try { if (!D.db.prepare('PRAGMA table_info(claims)').all().some((c) => c.name === 'deadline_alert_at')) D.db.exec('ALTER TABLE claims ADD COLUMN deadline_alert_at TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:51' }); } catch (x) {} }
   const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((c) => c.name));
   for (const [c, t] of [['policy_no', 'TEXT'], ['insurer', 'TEXT'], ['claim_amount', 'REAL']]) if (!have.has(c)) { try { D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:53' }); } catch (x) {} } }
   _ok = true;
@@ -117,6 +127,11 @@ function list(q) {
   let rows = D.db.prepare('SELECT * FROM claims ORDER BY id DESC LIMIT 300').all();
   if (o.status) rows = rows.filter((r) => r.status === o.status);
   if (o.incident) rows = rows.filter((r) => String(r.incident) === String(o.incident));
+  // UJ-PAY-08 (2026-12-22): فلتر الطرف والتاريخ (من/إلى) جنب الحالة — القايمة كانت بالحالة بس
+  const dayOf = (r) => String(r.date || r.created_at || '').slice(0, 10);
+  if (o.party) rows = rows.filter((r) => String(r.party || '') === String(o.party));
+  if (o.from) rows = rows.filter((r) => dayOf(r) && dayOf(r) >= String(o.from).slice(0, 10));
+  if (o.to) rows = rows.filter((r) => dayOf(r) && dayOf(r) <= String(o.to).slice(0, 10));
   return rows.map(view);
 }
 
@@ -192,11 +207,44 @@ function alertOverdue(nowIso) {
   return { alerted: list.length, codes: list.map((c) => c.number) };
 }
 
+// ---------------------------------------------------------------- UJ-CP-11: تقرير تعويضات شهري
+// تجميع المطالبات بالشهر بالنوع (نوع الحادث) والطرف والحالة، مع المبالغ والمهل.
+// المصدر جدول claims نفسه (+ incidents.type) — مفيش جدول ولا رقم جديد، ومفيش أي كتابة في الحسابات.
+const CAP = 50000;
+function monthly(month) {
+  ensure();
+  const mm = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(month || '')) ? String(month) : String(D.now()).slice(0, 7);
+  let rows = [];
+  try {
+    rows = D.db.prepare("SELECT c.code, c.incident, c.date, c.party, c.amount, c.insurer, c.status, c.notified_at, c.notify_by, c.created_at, i.type AS incident_type, (SELECT p.name FROM parties p WHERE p.code=c.party) AS party_name FROM claims c LEFT JOIN incidents i ON i.code=c.incident WHERE substr(COALESCE(NULLIF(c.date,''), c.created_at),1,7)=? ORDER BY c.id DESC LIMIT ?" + D.noTest('claims', 'c')).all(mm, CAP);
+  } catch (e) { rows = []; }
+  const nowIso = D.now();
+  const overdueNow = (r) => !r.notified_at && r.notify_by && String(r.notify_by) < nowIso;
+  const bucket = (k) => ({ key: k || '—', claims: 0, amount: 0, open: 0, accepted: 0, rejected: 0, notified: 0, overdue: 0 });
+  const byType = new Map(), byParty = new Map(), byStatus = new Map(), byInsurer = new Map();
+  const add = (m, k, r) => {
+    const e = m.get(k || '—') || bucket(k); m.set(k || '—', e);
+    e.claims++; e.amount = Math.round((e.amount + (Number(r.amount) || 0)) * 100) / 100;
+    if (String(r.status) === 'مقبولة') e.accepted++; else if (String(r.status) === 'مرفوضة') e.rejected++; else e.open++;
+    if (r.notified_at) e.notified++; if (overdueNow(r)) e.overdue++;
+  };
+  for (const r of rows) {
+    add(byType, r.incident_type || 'غير محدد', r);
+    add(byParty, r.party_name || r.party || 'بدون طرف', r);
+    add(byStatus, r.status, r);
+    add(byInsurer, r.insurer || 'بدون شركة', r);
+  }
+  const sort = (m) => [...m.values()].sort((a, b) => b.amount - a.amount);
+  const t = rows.reduce((s, r) => ({ claims: s.claims + 1, amount: Math.round((s.amount + (Number(r.amount) || 0)) * 100) / 100, open: s.open + (String(r.status) === 'مقبولة' || String(r.status) === 'مرفوضة' ? 0 : 1), accepted: s.accepted + (String(r.status) === 'مقبولة' ? 1 : 0), rejected: s.rejected + (String(r.status) === 'مرفوضة' ? 1 : 0), notified: s.notified + (r.notified_at ? 1 : 0), overdue: s.overdue + (overdueNow(r) ? 1 : 0) }), { claims: 0, amount: 0, open: 0, accepted: 0, rejected: 0, notified: 0, overdue: 0 });
+  return { month: mm, totals: t, by_type: sort(byType), by_party: sort(byParty), by_status: sort(byStatus), by_insurer: sort(byInsurer), rows: rows.map((r) => ({ code: r.code, incident: r.incident, date: r.date, party: r.party, party_name: r.party_name || '', amount: Number(r.amount) || 0, insurer: r.insurer || '', type: r.incident_type || '', status: r.status, notified: !!r.notified_at, overdue: overdueNow(r) })) };
+}
+
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'claims') return false;
   if (!u || !STAFF.includes(u.role)) throw forbid('ملف المطالبة للموظفين');
   ensure();
-  if (!p[1] && method === 'GET') return send(res, 200, { ok: true, claims: list({ status: (req.url || '').includes('status=') ? decodeURIComponent(String(req.url).split('status=')[1].split('&')[0]) : null }), due: dueList().length, overdue: overdue().length }), true;
+  if (!p[1] && method === 'GET') return send(res, 200, { ok: true, claims: list((() => { const q = new URL(String(req.url || ''), 'http://x').searchParams; return { status: q.get('status'), party: q.get('party'), from: q.get('from'), to: q.get('to'), incident: q.get('incident') }; })()), due: dueList().length, overdue: overdue().length }), true;
+  if (p[1] === 'monthly' && method === 'GET') { const q = new URLSearchParams(String(req.url || '').split('?')[1] || ''); return send(res, 200, monthly(q.get('month'))), true; }   // UJ-CP-11
   if (p[1] === 'due' && method === 'GET') return send(res, 200, { ok: true, due: dueList(), overdue: overdue() }), true;
   if (p[1] === 'open' && method === 'POST') { const b = await readBody(req) || {}; if (!b.incident) throw bad('حدد الحادث'); return send(res, 200, open(b.incident, u, b)), true; }
   if (p[1] && !p[2] && method === 'GET') { const c = get(decodeURIComponent(p[1])); if (!c) throw nf('المطالبة غير موجودة'); return send(res, 200, { ok: true, claim: c }), true; }
@@ -207,4 +255,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   return false;
 }
 
-module.exports = { ensure, open, get, list, addDoc, markNotified, setStatus, dueList, overdue, alertOverdue, route, view, STAFF, MANAGERS };
+module.exports = { ensure, open, get, list, addDoc, markNotified, setStatus, dueList, overdue, alertOverdue, monthly, route, view, STAFF, MANAGERS };

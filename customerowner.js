@@ -170,4 +170,29 @@ function createCustomerOwner(deps) {
   };
 }
 
-module.exports = { createCustomerOwner, CustomerOwnerError, REASONS };
+// 2026-12-21 (قرار main): التخزين على جدول مستقل مرتبط بـparties — parties مافيهاش عمود مالك،
+// والجدول ده بيحفظ الملكية بتاريخها ومن غيّرها، من غير ما نلمس سكيما الجدول الأساسي.
+function partiesStore(D) {
+  const tbl = () => D.db.exec("CREATE TABLE IF NOT EXISTS dz_customer_owner (customer TEXT PRIMARY KEY, owner TEXT NOT NULL, at TEXT, by TEXT)");
+  return {
+    load: (cid) => { tbl(); const r = D.db.prepare('SELECT owner, at, by FROM dz_customer_owner WHERE customer=?').get(String(cid)); return r ? { ownerId: r.owner, at: r.at, by: r.by } : null; },
+    save: (cid, rec) => { tbl(); D.db.prepare('INSERT INTO dz_customer_owner(customer,owner,at,by) VALUES(?,?,?,?) ON CONFLICT(customer) DO UPDATE SET owner=excluded.owner, at=excluded.at, by=excluded.by').run(String(cid), String(rec.ownerId == null ? '' : rec.ownerId), String(rec.at || ''), String(rec.by || '')); },
+    remove: (cid) => { tbl(); D.db.prepare('DELETE FROM dz_customer_owner WHERE customer=?').run(String(cid)); },
+  };
+}
+async function route(ctx) {
+  const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
+  if (p[0] !== 'customer-owner') return false;
+  if (!u || !['admin', 'executive', 'ops_mgr', 'operations', 'sales_mgr'].includes(String(u.role))) throw forbid('ملكية العميل للإدارة والتشغيل');
+  const D = require('./db');
+  const CO = createCustomerOwner({ store: partiesStore(D) });
+  if (method === 'GET' && p[1] === 'unowned') return send(res, 200, { unowned: CO.unowned(D.db.prepare("SELECT code FROM parties WHERE type LIKE '%عميل%'" + D.noTest('parties') + " ORDER BY code LIMIT 500").all().map((r) => r.code)) }), true;
+  if (method === 'GET' && p[1]) return send(res, 200, { customer: String(p[1]), owner: CO.ownerOf(p[1]), history: CO.history(p[1]) }), true;
+  if (method === 'POST' && p[1]) {
+    const b = await readBody(req, 4096);
+    if (b && b.ownerId) { const r = CO.assign(String(p[1]), String(b.ownerId), { by: u.username }); try { D.audit(u.username, 'customer_owner_set', 'parties', String(p[1]), { owner: String(b.ownerId), changed: !!r.changed }); } catch (e) { } return send(res, 200, r), true; }
+    const r = CO.unassign(String(p[1]), { by: u.username }); try { D.audit(u.username, 'customer_owner_unset', 'parties', String(p[1]), {}); } catch (e) { } return send(res, 200, r), true;
+  }
+  throw nf();
+}
+module.exports = { createCustomerOwner, CustomerOwnerError, REASONS, partiesStore, route };

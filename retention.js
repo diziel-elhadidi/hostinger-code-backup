@@ -11,7 +11,7 @@ const db = D.db;
 const DAY = 86400000;
 const iso = (d) => new Date(d).toISOString();
 const NOW = Date.now();
-const CUT = { d30: iso(NOW - 30 * DAY), d90: iso(NOW - 90 * DAY), d365: iso(NOW - 365 * DAY), d730: iso(NOW - 730 * DAY) };
+const CUT = { d30: iso(NOW - 30 * DAY), d90: iso(NOW - 90 * DAY), d365: iso(NOW - 365 * DAY), d730: iso(NOW - 730 * DAY), d1095: iso(NOW - 1095 * DAY) };   // d1095 = ٣٦ شهر
 
 const ACC_FIELDS = ['name', 'phone', 'email', 'hash', 'salt', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'person_code', 'last_login'];
 const PER_FIELDS = ['name', 'national_id', 'phone', 'address', 'commercial_reg', 'tax_no', 'notes'];
@@ -80,25 +80,76 @@ function corrDue() {
 // TEST-FILTER: الاحتفاظ بيشمل صفوف التيست كمان — دي بيانات بتتمسح مش أرقام بتتحسب
 const TRACK_DAYS = 90;
 const trackCutMs = () => NOW - TRACK_DAYS * DAY;
-function tracksDue() {
+// ٢٢ ديسمبر ٢٠٢٦ (طلب main): النقلة اللي عليها نزاع أو شكوى مفتوحة نقاطها ما تتمسحش — دي الدليل.
+// حادث/شكوى «مفتوح» = حالته مش من قايمة الإغلاق. ومطالبة تأمين مفتوحة بتحجز نقلتها برضه.
+const INCIDENT_CLOSED = ['تم الحل', 'مغلق بدون حل'];
+const CLAIM_CLOSED = ['مقبولة', 'مرفوضة'];
+const hasTable = (t) => { try { return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(String(t)); } catch (e) { return false; } };
+function trackHoldSql() {   // شرط «عليها نزاع مفتوح»
+  const parts = [];
+  if (hasTable('incidents')) parts.push(`EXISTS (SELECT 1 FROM incidents i WHERE i.operation = o.code AND COALESCE(i.status,'') NOT IN ('${INCIDENT_CLOSED.join("','")}'))`);
+  if (hasTable('claims')) parts.push(`EXISTS (SELECT 1 FROM claims c JOIN incidents i2 ON i2.code = c.incident WHERE i2.operation = o.code AND COALESCE(c.status,'مفتوحة') NOT IN ('${CLAIM_CLOSED.join("','")}'))`);
+  return parts.length ? ' AND NOT (' + parts.join(' OR ') + ')' : '';
+}
+const TRACK_BASE = ` FROM track_points t JOIN operations o ON o.code = t.operation
+  WHERE o.delivery_date IS NOT NULL AND o.delivery_date <> '' AND o.delivery_date < ?`;
+function tracksDue() {   // المؤهل فعلًا: قديم ونقلة من غير نزاع مفتوح
   try {
-    return db.prepare(`SELECT t.operation AS operation, COUNT(*) AS n, MIN(t.ts) AS oldest FROM track_points t
-      JOIN operations o ON o.code = t.operation
-      WHERE o.delivery_date IS NOT NULL AND o.delivery_date <> '' AND o.delivery_date < ?
-      GROUP BY t.operation`).all(iso(trackCutMs()).slice(0, 10));
+    return db.prepare(`SELECT t.operation AS operation, COUNT(*) AS n, MIN(t.ts) AS oldest` + TRACK_BASE + trackHoldSql() + ` GROUP BY t.operation`)
+      .all(iso(trackCutMs()).slice(0, 10));
   } catch (e) { return []; }
 }
-function purgeTracks() {
+function tracksHeld() {  // القديم المحجوز: عليه نزاع/مطالبة مفتوحة
   try {
-    const n = db.prepare(`DELETE FROM track_points WHERE operation IN (
-      SELECT code FROM operations WHERE delivery_date IS NOT NULL AND delivery_date <> '' AND delivery_date < ?)`)
-      .run(iso(trackCutMs()).slice(0, 10)).changes;
-    if (n) audit('retention_track_purge', { rule: 'track_points_90d_after_trip_close', deleted: n, days: TRACK_DAYS });
-    return n;
-  } catch (e) { return 0; }
+    const hold = trackHoldSql();
+    if (!hold) return [];
+    return db.prepare(`SELECT t.operation AS operation, COUNT(*) AS n, MIN(t.ts) AS oldest` + TRACK_BASE + hold.replace(' AND NOT (', ' AND (') + ` GROUP BY t.operation`)
+      .all(iso(trackCutMs()).slice(0, 10));
+  } catch (e) { return []; }
 }
+function purgeTracksDetailed(opts) {
+  // دفعات (افتراضي ٥٠٠٠ صف للجملة): الحذف الكبير على قاعدة شغالة ما يتمشّيش في جملة واحدة.
+  const B = Math.max(1, Math.min(50000, Number(opts && opts.batch) || 5000));
+  const due = tracksDue(), held = tracksHeld();
+  const oldest = due.map((r) => r.oldest).filter(Boolean).sort()[0] || null;
+  let deleted = 0, batches = 0;
+  try {
+    const hold = trackHoldSql();
+    for (;;) {
+      const r = db.prepare(`DELETE FROM track_points WHERE id IN (SELECT t.id` + TRACK_BASE + hold + ` LIMIT ${B})`).run(iso(trackCutMs()).slice(0, 10));
+      const n = Number((r && r.changes) || 0);
+      if (!n) break;
+      deleted += n; batches++;
+      if (batches >= 5000) break;   // سقف أمان
+    }
+  } catch (e) { /* بأي خطأ بنوقف ونرجّع اللي اتحذف لحد دلوقتي */ }
+  audit('retention_track_purge', {
+    rule: 'track_points_90d_after_trip_close',
+    deleted: deleted, batches: batches, days: TRACK_DAYS,
+    oldest_point: oldest,
+    held_open_dispute_ops: held.length,
+    held_open_dispute_points: held.reduce((n, r) => n + (+r.n || 0), 0),
+    cutoff: iso(trackCutMs()).slice(0, 10),
+  });
+  return { deleted: deleted, batches: batches, oldest: oldest, held_ops: held.length, held_points: held.reduce((n, r) => n + (+r.n || 0), 0), due_ops: due.length };
+}
+// العقد القديم: purgeTracks بترجّع عدد الصفوف (اختبارات p490 بتستخدمها كرقم). التفاصيل في purgeTracksDetailed.
+function purgeTracks(opts) { return purgeTracksDetailed(opts).deleted; }
 function signupsDue() {
   return db.prepare("SELECT id,status,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND status IN ('بانتظار المراجعة','مرفوض') AND created_at < ?").all(CUT.d90);
+}
+
+// (٧) سجلات التدقيق: ١٢ شهر — RETENTION-AUDIT-LEGAL-NOT-IMPLEMENTED (2026-12-25)
+// سياسة الخصوصية المنشورة بتقول ١٢ شهر للتدقيق و٣٦ شهر لإقرارات المستندات القانونية، ومفيش تنفيذ ليهم في أي مكان
+// (لا في dry/report ولا في run) ⇒ البيانات بتفضل أطول من المعلن. الاتنين بيتحسبوا هنا وبيتنفذوا في run() بس،
+// وrun() نفسها مقفولة على المسار اليدوي (retentiongate) — يعني مفيش حذف تلقائي.
+function auditDue() {
+  try { const r = db.prepare('SELECT COUNT(*) c, MIN(at) oldest FROM audit WHERE at < ?').get(CUT.d365) || {}; return { rule: 'audit_12m', due: Number(r.c || 0), oldest: r.oldest || null, cutoff: CUT.d365 }; }
+  catch (e) { return { rule: 'audit_12m', due: 0, oldest: null, cutoff: CUT.d365, error: String((e && e.message) || e) }; }
+}
+function legalDue() {
+  try { const r = db.prepare('SELECT COUNT(*) c, MIN(at) oldest FROM legal_accept WHERE at < ?').get(CUT.d1095) || {}; return { rule: 'legal_accept_36m', due: Number(r.c || 0), oldest: r.oldest || null, cutoff: CUT.d1095 }; }
+  catch (e) { return { rule: 'legal_accept_36m', due: 0, oldest: null, cutoff: CUT.d1095, error: String((e && e.message) || e) }; }
 }
 
 function dry() {
@@ -111,10 +162,19 @@ function dry() {
   console.log('(2) مستندات مؤهلة:', d.length);
   console.log('(3) مراسلات:', JSON.stringify(corrDue()));
   console.log('(4) طلبات مؤهلة:', s.length);
+  const au = auditDue(), lg = legalDue();
+  console.log('(7) سجلات تدقيق أقدم من ١٢ شهر:', au.due, au.oldest ? ('| أقدم: ' + au.oldest) : '');
+  console.log('(8) إقرارات مستندات أقدم من ٣٦ شهر:', lg.due, lg.oldest ? ('| أقدم: ' + lg.oldest) : '');
+  const tD = tracksDue(), tH = tracksHeld();
+  console.log('(6) نقاط تتبع مؤهلة:', tD.reduce((n, r) => n + (+r.n || 0), 0), 'على', tD.length, 'نقلة | محجوزة بنزاع مفتوح:', tH.reduce((n, r) => n + (+r.n || 0), 0), 'على', tH.length, 'نقلة');
   return { a: a.length, p: p.due.length, pk: p.kept.length, d: d.length, s: s.length };
 }
 
-function run() {
+function run(manual) {
+  // 2026-12-21 (بند ٤٩٠ + قرار محمد): الحذف التلقائي مقفول دايمًا. المسار اليدوي بس: مالك + سبب مكتوب + نسخة احتياطية حديثة.
+  const _rg = require('./retentiongate');
+  if (manual) { const _g = _rg.manualAllowed(manual); if (!_g.ok) throw new Error('الحذف اليدوي مرفوض: ' + _g.why.join(' · ')); }
+  else if (!_rg.enforceOn(D.getSettings())) throw new Error('الحذف التلقائي مقفول (قرار المالك: أرشفة نعم، حذف لأ). الحذف اليدوي بس، بموافقة المالك وسبب ونسخة احتياطية.');
   const a = accountsDue();
   const p = personsDue();   // لازم قبل مسح الحسابات: المسح بيفضّي users.person_code فالربط يضيع
   for (const u of a) {
@@ -153,16 +213,24 @@ function run() {
   for (const [t] of c) { try { cn += db.prepare(`DELETE FROM "${t}" WHERE at < ?`).run(CUT.d730).changes; } catch (e) {} }
   if (cn) audit('retention_corr_purge', { rule: 'correspondence_24m', deleted: cn });
 
-  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, tracks: tn, corr: cn }));
+  // (٧) و(٨) — RETENTION-AUDIT-LEGAL-NOT-IMPLEMENTED: المدد اللي في سياسة الخصوصية ومفيش لها تنفيذ.
+  // نفس قواعد run التانية: تنفيذ في المسار اليدوي المعتمد بس (retentiongate)، وكل حذف بيتسجل في التدقيق.
+  let an = 0, ln = 0;
+  try { an = Number(db.prepare('DELETE FROM audit WHERE at < ?').run(CUT.d365).changes || 0); } catch (e) { an = 0; }
+  if (an) audit('retention_audit_purge', { rule: 'audit_12m', deleted: an, cutoff: CUT.d365.slice(0, 10) });
+  try { ln = Number(db.prepare('DELETE FROM legal_accept WHERE at < ?').run(CUT.d1095).changes || 0); } catch (e) { ln = 0; }
+  if (ln) audit('retention_legal_purge', { rule: 'legal_accept_36m', deleted: ln, cutoff: CUT.d1095.slice(0, 10) });
+
+  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, tracks: tn, corr: cn, audit: an, legal: ln }));
 }
 
 function report() {   // الوضع الليلي: عدّ فقط + تسجيل الأرقام في الـaudit
-  const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue(), t = tracksDue();
-  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c,
-    tracks_due_ops: t.length, tracks_due_points: t.reduce((n, r) => n + (+r.n || 0), 0), tracks_days: TRACK_DAYS, cutoffs: CUT };
+  const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue(), t = tracksDue(), th = tracksHeld();
+  const au = auditDue(), lg = legalDue();
+  const out = { mode: 'dry', audit_due: au.due, legal_accept_due: lg.due, accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c,
+    tracks_due_ops: t.length, tracks_due_points: t.reduce((n, r) => n + (+r.n || 0), 0), tracks_held_ops: th.length, tracks_held_points: th.reduce((n, r) => n + (+r.n || 0), 0), tracks_days: TRACK_DAYS, cutoffs: CUT };
   try { audit('retention_dryrun', out); } catch (e) {}
   return out;
 }
-const mode = process.argv[2] || 'dry';
-if (mode === 'dry') dry(); else if (mode === 'run') run(); else console.log('usage: retention.js dry|run');
-module.exports = { dry, run, report, accountsDue, personsDue, docsDue, signupsDue, corrDue, tracksDue, purgeTracks, TRACK_DAYS, ACC_FIELDS, PER_FIELDS };
+if (require.main === module) { const mode = process.argv[2] || 'dry'; if (mode === 'dry') dry(); else if (mode === 'run') run(); else console.log('usage: retention.js dry|run'); }
+module.exports = { dry, run, report, auditDue, legalDue, accountsDue, personsDue, docsDue, signupsDue, corrDue, tracksDue, tracksHeld, purgeTracks, purgeTracksDetailed, TRACK_DAYS, ACC_FIELDS, PER_FIELDS };

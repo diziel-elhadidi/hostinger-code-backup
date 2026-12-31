@@ -6,14 +6,23 @@
 # الحل: العلامة تُشتق من المحتوى — نقارن الشجرة الحيّة بأصل الفرع، ولو المحتوى مطابق
 # نكتب الـsha، ولو فيه فرق بنفشل ونطبع الفرق. مش معتمد على أي سكربت نشر.
 #
-# الاستخدام:  ops/deployed-sha.sh [ref]        (افتراضي origin/colloquial-v3)
+# الاستخدام:  ops/deployed-sha.sh [ref]        (افتراضي origin/release)
 # متغيّرات:   DZ_TREE (الشجرة الحيّة) · DZ_SRC_REPO (مستودع الفرع)
 set -u
 
-REF="${1:-origin/colloquial-v3}"
+# 2026-12-22 (WEB-DEPLOY-MANUAL): الافتراضي كان origin/colloquial-v3 — فرع قديم مش اللي بينشر.
+REF="${1:-origin/release}"
 TREE="${DZ_TREE:-$(cd "$(dirname "$0")/.." && pwd)}"
 SRC="${DZ_SRC_REPO:-/home/u203575446/work/src-publish}"
 MARK="$TREE/.deployed_sha"
+# 2026-12-22 (WEB-DEPLOY-MANUAL): مؤشر النشر بيتكتب في ملفين — .deployed_sha (اللي الأدوات بتقرا)
+# و.deployed-commit (اللي حارس البصمات بيقرا). السكربت ده كان بيكتب الأول بس.
+mark_both() {
+  printf '%s\n' "$1" > "$2/.deployed_sha.tmp" && chmod 644 "$2/.deployed_sha.tmp" && mv -f "$2/.deployed_sha.tmp" "$2/.deployed_sha" || return 1
+  printf '%s\n' "$1" > "$2/.deployed-commit.tmp" && chmod 644 "$2/.deployed-commit.tmp" && mv -f "$2/.deployed-commit.tmp" "$2/.deployed-commit" || return 1
+  [ "$(cat "$2/.deployed_sha" 2>/dev/null)" = "$1" ] && [ "$(cat "$2/.deployed-commit" 2>/dev/null)" = "$1" ] || return 1
+  return 0
+}
 
 [ -d "$TREE" ] || { echo "TREE_NOT_FOUND $TREE"; exit 2; }
 [ -d "$SRC/.git" ] || [ -f "$SRC/.git" ] || { echo "SRC_REPO_NOT_FOUND $SRC"; exit 2; }
@@ -43,6 +52,5 @@ if [ "$DIFFERING" -ne 0 ] || [ "$MISSING" -ne 0 ]; then
   exit 1
 fi
 
-printf '%s\n' "$SHA" > "$MARK.tmp" && chmod 644 "$MARK.tmp" && mv -f "$MARK.tmp" "$MARK" || { echo "MARK_WRITE_FAIL"; exit 4; }
-[ "$(cat "$MARK" 2>/dev/null)" = "$SHA" ] || { echo "MARK_VERIFY_FAIL"; exit 4; }
-echo "DEPLOYED_SHA_WRITTEN $SHA tree=$TREE"
+mark_both "$SHA" "$TREE" || { echo "MARK_WRITE_FAIL"; exit 4; }
+echo "DEPLOYED_SHA_WRITTEN $SHA tree=$TREE commit_mark=written"

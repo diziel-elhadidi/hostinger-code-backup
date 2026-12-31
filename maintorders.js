@@ -14,6 +14,7 @@
 // ============================================================================
 const D = require('./db');
 const K = require('./compute');
+const PS = require('./permscope');   // PERMS-17 / UJ-MT-03: صاحب العربية على عربيته
 
 const OPEN = ['مفتوح', 'قيد التنفيذ', 'بانتظار الاعتماد'];
 const ALL = OPEN.concat(['منتهي', 'ملغي']);
@@ -48,6 +49,10 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS maint_orders (
   updated_at TEXT
 )`);
 D.db.exec('CREATE INDEX IF NOT EXISTS maint_orders_truck ON maint_orders(truck, status)');
+// UJ-DISP-11-3 (٢١ ديسمبر): أمر الصيانة بيتفتح من الحادث/العطل نفسه — العمود بيربط الاتنين
+try { if (!D.db.prepare('PRAGMA table_info(maint_orders)').all().some((c) => c.name === 'incident')) D.db.exec('ALTER TABLE maint_orders ADD COLUMN incident TEXT'); } catch (e) {
+    console.error('[swallow-fixed] maintorders.js:52 — الكتابة فشلت:', e && e.message);
+}
 D.db.exec(`CREATE TABLE IF NOT EXISTS maint_order_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at TEXT NOT NULL,
   kind TEXT NOT NULL, from_status TEXT, to_status TEXT, note TEXT, by TEXT, by_name TEXT
@@ -67,7 +72,7 @@ function nextCode() {
   return 'MO-' + String(n).padStart(4, '0');
 }
 function truckExists(code) {
-  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + 'AND  code=?').get(String(code || '')); } catch (e) { return false; }
+  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(code || '')); } catch (e) { return false; }
 }
 function log(code, kind, from, to, note, u) {
   D.db.prepare('INSERT INTO maint_order_events(code,at,kind,from_status,to_status,note,by,by_name) VALUES(?,?,?,?,?,?,?,?)')
@@ -96,6 +101,39 @@ function create(b, u) {
   log(code, 'open', null, 'مفتوح', clip(b && b.description, 200), u);
   try { D.audit((u && u.username) || 'system', 'maint_order_open', 'trucks', truck, { code, kind, total }); } catch (e) { }
   return get(code);
+}
+
+// UJ-DISP-11-3: العربية اتخبطت أو اتعطلت — أمر الصيانة بيتفتح من الحادث، والعربية بتتجاب منه
+// (من النقلة المرتبطة، أو من لوحة العربية، أو تتحدد بإيد). مفيش أمر مكرر مفتوح على نفس الحادث.
+function fromIncident(incidentCode, b, u) {
+  const code = clip(incidentCode, 40);
+  let inc = null; try { inc = D.db.prepare('SELECT * FROM incidents WHERE code=?').get(code) || null; } catch (e) { inc = null; }
+  if (!inc) throw nf('الحادث غير موجود');
+  let truck = clip(b && b.truck, 40);
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
+  if (!truck && inc.operation) { try { const o = D.db.prepare('SELECT truck FROM operations WHERE code=?').get(String(inc.operation)); truck = clip(o && o.truck, 40); } catch (e) {} }
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
+  if (!truck && inc.plate) { try { const t = D.db.prepare('SELECT code FROM trucks WHERE head_plate=?').get(String(inc.plate)); truck = clip(t && t.code, 40); } catch (e) {} }
+  if (!truck) throw err('حدد العربية — الحادث مش مربوط بعربية ولا بنقلة');
+  if (!truckExists(truck)) throw err('العربية ' + truck + ' مش موجودة في الأسطول');
+  const open = D.db.prepare("SELECT code FROM maint_orders WHERE incident=? AND status IN ('مفتوح','قيد التنفيذ','بانتظار الاعتماد') ORDER BY id DESC LIMIT 1").get(code);
+  if (open) throw err('فيه أمر صيانة مفتوح على الحادث ده (' + open.code + ')');
+  const kind = clip(b && b.kind, 80) || (String(inc.type || '') === 'حادث' ? 'حادث' : 'عطل');
+  const desc = clip(b && b.description, 500) || [inc.title, inc.details].filter(Boolean).join(' — ').slice(0, 500) || ('حادث ' + code);
+  const order = create(Object.assign({}, b, { truck, kind, description: desc, opened_at: clip(inc.date, 10) || undefined }), u);
+  D.db.prepare('UPDATE maint_orders SET incident=? WHERE code=?').run(code, order.code);
+  log(order.code, 'from_incident', null, 'مفتوح', code, u);
+  try { D.audit((u && u.username) || 'system', 'maint_order_from_incident', 'incidents', code, { order: order.code, truck }); } catch (e) { }
+  return Object.assign({}, get(order.code), { incident: code });
+}
+
+// مدة توقف العربية على الأمر: من فتحه لحد قفله (أو لحد دلوقتي لو لسه مفتوح)
+function downtimeHours(r) {
+  if (!r || !r.opened_at) return null;
+  const from = Date.parse(String(r.opened_at).length === 10 ? r.opened_at + 'T00:00:00Z' : r.opened_at);
+  const to = r.closed_at ? Date.parse(String(r.closed_at).length === 10 ? r.closed_at + 'T00:00:00Z' : r.closed_at) : Date.now();
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return null;
+  return Math.round(((to - from) / 3600000) * 10) / 10;
 }
 
 function move(code, action, b, u) {
@@ -157,6 +195,21 @@ function list(q) {
   return rows;
 }
 
+// يوم/ثانية القاهرة لأي ختم وقت — عشان نقارن يوم الفتح (يوم قاهرة) بختم الاعتماد (UTC)
+function cairoDaySec(v) {
+  const d = new Date(v);
+  if (!Number.isFinite(d.getTime())) return null;
+  try {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d).reduce((a, x) => (a[x.type] = x.value, a), {});
+    return { day: p.year + '-' + p.month + '-' + p.day, sec: ((+p.hour % 24) * 3600) + (+p.minute * 60) + (+p.second) };
+  } catch (e) { return null; }
+}
+function daysBetween(a, b) {
+  const A = Date.parse(String(a).slice(0, 10) + 'T00:00:00Z'), B = Date.parse(String(b).slice(0, 10) + 'T00:00:00Z');
+  if (!Number.isFinite(A) || !Number.isFinite(B)) return 0;
+  return Math.round((B - A) / 86400000);
+}
+
 // تقرير: تكلفة لكل عربية، متوسط زمن القفل (من الفتح للاعتماد)، والأنواع الأكثر
 function report(q) {
   const o = q || {};
@@ -172,7 +225,12 @@ function report(q) {
     t.orders++;
     if (OPEN.includes(String(r.status))) { t.open++; open++; } else if (r.status === 'منتهي') { closed++; t.cost = Math.round((t.cost + (Number(r.total_cost) || 0)) * 100) / 100; cost = Math.round((cost + (Number(r.total_cost) || 0)) * 100) / 100; }
     if (r.status === 'منتهي' && r.approved_at && r.opened_at) {
-      const h = (Date.parse(r.approved_at) - Date.parse(String(r.opened_at) + 'T00:00:00Z')) / 3600000;
+      // 2026-12-21: opened_at يوم قاهرة ('YYYY-MM-DD') وapproved_at ختم UTC — الطرح المباشر بينهم
+      // بيدي ساعات سالبة لأي اعتماد بين ١٠ م و١٢ م UTC (١٢–٢ ص القاهرة)، فالمؤشر كان null.
+      // بنحوّل الاعتماد ليوم/ثانية القاهرة ونقيس من منتصف يوم الفتح.
+      const cp = cairoDaySec(r.approved_at);
+      const open = String(r.opened_at).slice(0, 10);
+      const h = cp ? ((daysBetween(open, cp.day) * 86400) + cp.sec) / 3600 : NaN;
       if (Number.isFinite(h) && h >= 0) { hours += h; hoursN++; }
     }
     if (r.status === 'منتهي') { const k = byKind[r.kind] || (byKind[r.kind] = { kind: r.kind, n: 0, cost: 0 }); k.n++; k.cost = Math.round((k.cost + (Number(r.total_cost) || 0)) * 100) / 100; }
@@ -190,17 +248,31 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'maint-orders') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
-  if (!READ_ROLES.includes(u.role)) throw forbid('أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
-  if (method === 'GET' && p[1] === 'report') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }
+  // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): صاحب العربية (الدور في الشيت: مالك) بيقرا أوامر عربيته ويفتح أمر عليها.
+  //   تحريك الأمر واعتماد تكلفته يفضل للتشغيل والحسابات — الاعتماد المالي مش بيتفتح للطرف.
+  const side = PS.isSideAccount(u);
+  if (!READ_ROLES.includes(u.role) && !side) throw forbid('أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
+  if (method === 'GET' && p[1] === 'report') {
+    if (side && !READ_ROLES.includes(u.role)) throw forbid('تقرير أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
+    send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true;
+  }
   if (method === 'GET' && !p[1]) {
     const q = ctx.url && ctx.url.searchParams;
-    send(ctx.res, 200, { rows: list({ status: q && q.get('status'), truck: q && q.get('truck'), open: q && q.get('open') === '1' }) });
+    let rows = list({ status: q && q.get('status'), truck: q && q.get('truck'), open: q && q.get('open') === '1' });
+    if (side && !READ_ROLES.includes(u.role)) rows = rows.filter((r) => PS.hasTruck(u, r.truck));   // أوامر عربيته بس
+    send(ctx.res, 200, { rows });
     return true;
   }
-  if (method === 'GET' && p[1]) { const r = get(decodeURIComponent(p[1])); if (!r) throw nf('أمر الصيانة غير موجود'); send(ctx.res, 200, Object.assign(r, { events: events(r.code) })); return true; }
-  if (method === 'POST' && !p[1]) {
+  if (method === 'GET' && p[1]) { const r = get(decodeURIComponent(p[1])); if (!r) throw nf('أمر الصيانة غير موجود'); if (side && !READ_ROLES.includes(u.role) && !PS.hasTruck(u, r.truck)) throw forbid('أمر صيانة عربية مش بتاعتك'); send(ctx.res, 200, Object.assign(r, { events: events(r.code), downtime_hours: downtimeHours(r) })); return true; }
+  if (method === 'POST' && p[1] === 'from-incident' && p[2]) {   // UJ-DISP-11-3: أمر صيانة من الحادث
     if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
-    send(ctx.res, 200, create(await readBody(ctx.req), u)); return true;
+    send(ctx.res, 200, fromIncident(decodeURIComponent(p[2]), await readBody(ctx.req), u)); return true;
+  }
+  if (method === 'POST' && !p[1]) {
+    const b = await readBody(ctx.req);
+    if (side && !WRITE_ROLES.includes(u.role)) { if (!PS.hasTruck(u, b && b.truck)) throw forbid('فتح أمر صيانة لعربية مش بتاعتك'); }
+    else if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
+    send(ctx.res, 200, create(b, u)); return true;
   }
   if (method === 'POST' && p[1] && p[2]) {
     if (!WRITE_ROLES.includes(u.role)) throw forbid('تحريك أمر صيانة للتشغيل والأسطول');
@@ -209,4 +281,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { create, move, get, list, report, events, nextCode, OPEN, ALL, MONEY_ROLES, route };
+module.exports = { create, fromIncident, downtimeHours, move, get, list, report, events, nextCode, OPEN, ALL, MONEY_ROLES, route };

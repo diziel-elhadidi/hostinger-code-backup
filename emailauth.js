@@ -47,14 +47,43 @@ const userByPhone = (phone) => { const p = String(phone || '').replace(/[^\d]/g,
 const maskEmail = (e) => OTP.mask(e);
 
 async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession }) {
+  // SIGNUP-EMAIL-VERIFY (٢٩ ديسمبر ٢٠٢٦): /api/signup/email/verify اسم صريح لنفس تحقق كود التسجيل.
+  if (p[0] === 'signup' && p[1] === 'email' && p[2] === 'verify') { p[0] = 'signup'; p[1] = 'verify'; p.length = 2; }
+  // ---------- تسجيل بالإيميل وحده (٢٩ ديسمبر ٢٠٢٦، قرار محمد) ----------
+  //   إدخال الإيميل بس ⇒ حساب ناقص (من غير اسم/موبايل) + كود على الإيميل + جلسة بعد التحقق.
+  //   الاسم والموبايل بيتطلبوا قبل أول طلب نقل، ومش شرط للتسجيل ولا للتصفح.
+  if (p[0] === 'signup' && p[1] === 'email' && !p[2] && method === 'POST') {
+    if (limited('se|' + ip, 20, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
+    const b = await readBody(req);
+    const email = norm(b.email);
+    if (!okMail(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
+    let u = userByEmail(email);
+    if (u && !u.active) throw new HttpErr(403, 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.');
+    if (!u) {
+      const OB = require('./onboard');
+      const uname = 'em' + require('node:crypto').randomBytes(6).toString('hex');
+      const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,1,0,?)').run(uname, '', OB.ROLE, null, null, null, null, email, D.now()).lastInsertRowid);
+      u = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
+      D.audit(uname, 'signup_email_only', 'users', uname, { email });
+    }
+    const rr = await issueAndDeliver(u, 'كود الدخول — ديزل', OTP.bindOf(req).did);
+    if (rr.via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
+    if (rr.via === 'cooldown') return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email), cooldown: true }), true;
+    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email) }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;
+  }
+
   // ---------- تأكيد كود التسجيل ----------
   if (p[0] === 'signup' && p[1] === 'verify' && !p[2] && method === 'POST') {
     if (limited('sv|' + ip, 60, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
     const b = await readBody(req);
     const u = userByPhone(b.phone) || userByEmail(b.email);
     if (!u) throw bad('لا يوجد حساب بهذه البيانات. ابدأ التسجيل من الأول.');
-    if (!u.active) throw new HttpErr(403, 'الحساب معطّل. تواصل مع الشركة.');
-    if (u.role !== require('./onboard').ROLE) throw bad('هذا الحساب مؤكَّد بالفعل — سجّل الدخول بكود البريد.');
+    if (!u.active) throw new HttpErr(403, 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.');
+    // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): عميل بيسجل بإيميل دوره بيتحوّل «بوابة» في التسجيل،
+    //   فشرط «الدور لازم متقدم» كان بيرفض كوده ويقفل عليه مسار الكود بالإيميل. الشرط الصحيح:
+    //   مفيش كود منتظر على الحساب ⇒ الحساب مؤكَّد بالفعل. لو فيه كود، التحقق نفسه (nonce + الكود) هو البوابة.
+    const _otpWaiting = !!D.db.prepare('SELECT 1 FROM login_otp WHERE user_id=?').get(u.id);
+    if (u.role !== require('./onboard').ROLE && !_otpWaiting) throw bad('هذا الحساب مؤكَّد بالفعل — سجّل الدخول بكود البريد.');
     if (!OTP.verify(u, digits(b.code), OTP.bindOf(req))) { D.audit(u.username, 'signup_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
     D.db.prepare('UPDATE users SET email_verified=1, last_login=? WHERE id=?').run(D.now(), u.id);
     D.audit(u.username, 'signup_email_verified', 'users', u.username);
@@ -79,9 +108,22 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     const u = userByEmail(email);
     let cooldown = false;
     let otpCookie = null;
-    if (u && u.active) { const rr = await issueAndDeliver(u, 'كود الدخول — ديزل', OTP.bindOf(req).did); const via = rr.via; otpCookie = rr.cookie; cooldown = via === 'cooldown'; if (via !== 'cooldown') D.audit(u.username, 'login_email_otp_sent', 'users', u.username, { via }); }
+    // OTP-SILENT-FALSE-SUCCESS (٢٥ ديسمبر ٢٠٢٦): كان بيرد «اتبعت» حتى لو الإيميل اترفض فعليًا،
+    // والعميل يقعد مستني كود مش جاي. الإصلاح بجزئين بدون ما نكسر قرار «رد عام لا يسرب وجود الإيميل»:
+    //   ١) إرسال فاشل للحساب ده → صف الكود بيتشال، فمفيش كولداون والعميل يقدر يجرّب تاني فورًا.
+    //   ٢) إيميل النظام نفسه مش متظبط (فشل عام مش خاص بحساب) → رد فيه delivery:'unavailable' للكل،
+    //      وده ما بيسربش حاجة لأن الحالة واحدة لكل الطلبات.
+    let _mailDown = false;
+    if (u && u.active) {
+      const rr = await issueAndDeliver(u, 'كود الدخول — ديزل', OTP.bindOf(req).did); const via = rr.via; otpCookie = rr.cookie; cooldown = via === 'cooldown';
+      if (via === 'failed') { try { D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); } catch (e) { } }
+      if (via !== 'cooldown') D.audit(u.username, 'login_email_otp_sent', 'users', u.username, { via });
+    }
+    try { _mailDown = !require('./mail').config(); } catch (e) { _mailDown = true; }
     //     رد عام في الحالتين: لا تسريب لوجود الإيميل من عدمه
-    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email), cooldown }, otpCookie ? { 'Set-Cookie': otpCookie } : undefined), true;
+    const _body = { ok: true, need_email_otp: true, email: maskEmail(email), cooldown };
+    if (_mailDown) { _body.delivery = 'unavailable'; _body.note = 'إيميل النظام مش متظبط — الكود مش بيتبعت لحد ما الإدارة تظبطه'; }
+    return send(res, 200, _body, otpCookie ? { 'Set-Cookie': otpCookie } : undefined), true;
   }
   // ---------- تأكيد كود الدخول ----------
   if (p[0] === 'login' && p[1] === 'email' && p[2] === 'verify' && method === 'POST') {
@@ -96,7 +138,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
       const _did = DV2.validDid(_didOld) ? _didOld : DV2.newDid();
       const G = require('./guards').loginGuard(u, { did: _did, ua: req.headers['user-agent'], ip, req, agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' });
       if (G && G.status) { try { D.audit(u.username, G.action || 'login_blocked_email_otp', 'users', u.username, { via: 'email_otp' }); } catch (e) {} throw new HttpErr(G.status, G.msg); } }
-    if (EX.FEATURES.twofa && u.totp_enabled) {
+    if (D.getSettings().twofa_login_required === true && EX.FEATURES.twofa && u.totp_enabled) {   // 2026-12-21: التحقق الثنائي مقفول في الدخول
       if (!b.code2fa) return send(res, 401, { error: 'أدخل كود تطبيق الأكواد أيضًا', need2fa: true }), true;
       if (!EX.check2fa(u, String(b.code2fa))) { D.audit(u.username, 'login_2fa_fail', 'users', u.username); return send(res, 401, { error: 'كود تطبيق الأكواد غير صحيح', need2fa: true }), true; }
     }

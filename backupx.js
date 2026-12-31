@@ -35,14 +35,39 @@ const log = (user, dest, ok, bytes, sha, note, name, counts, fp) => D.db.prepare
 // بصمة المحتوى: هاش لصفوف الجداول الفعلية (من غير الجلسات والتدقيق وسجلات النسخ وأجهزة الدخول). لأن الملف المشفر بيتغير كل مرة (ملح عشوائي) فالمقارنة بتتم على المحتوى. قرار المالك 51265574 عبر Main: ممنوع تكرار نسخة مطابقة
 const cairoT = (iso) => { try { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)).reduce((o, x) => (o[x.type] = x.value, o), {}); return `${f.year}-${f.month}-${f.day} ${f.hour === '24' ? '00' : f.hour}:${f.minute}`; } catch { return String(iso).slice(0, 16); } };
 const FP_SKIP = /^(sqlite_|audit$|backup_|sessions$|trusted_devices$|login_otp$|push_|blocked_devices$|device_|registered_devices$|sec_|landing_|rate_|login_)/;
+// 2026-12-27 (قرار main): بصمة ناقصة ممنوع تمنع نسخة. لو أي جدول اتخطى، البصمة ترجع null صريح
+// (findDup بتتعامل معاها كنسخة جديدة) ونسجّل تحذير واحد باسم الجداول. النسخ نفسه مايفشلش بسبب البصمة.
 function fingerprint() { const h = crypto.createHash('sha256'); const ts = D.db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(r => r.name).filter(n => !FP_SKIP.test(n));
-  for (const t of ts) { h.update('\n#' + t + '\n'); try { const q = t === 'users' ? 'SELECT id,username,name,role,active,email,employee,hr_officer FROM users ORDER BY id' : `SELECT * FROM "${t}" ORDER BY rowid`; for (const r of D.db.prepare(q).iterate()) h.update(JSON.stringify(r) + '\n'); } catch { } } return h.digest('hex'); }
+  const skipped = [];
+  for (const t of ts) { h.update('\n#' + t + '\n'); try { const q = t === 'users' ? 'SELECT id,username,name,role,active,email,employee,hr_officer FROM users ORDER BY id' : `SELECT * FROM "${t}" ORDER BY rowid`; for (const r of D.db.prepare(q).iterate()) h.update(JSON.stringify(r) + '\n'); } catch (e) { skipped.push(t); } }
+  if (skipped.length) { try { console.warn('BACKUP_FP_SKIPPED tables=' + skipped.length + ' ' + skipped.join(',')); } catch (e) { } return null; }
+  return h.digest('hex'); }
 function findDup(fp, kind) { const rows = D.db.prepare("SELECT ts,name,dest FROM backup_log WHERE ok=1 AND fp=? ORDER BY id DESC LIMIT 20").all(fp); for (const r of rows) { const auto = /^Diziel-backup-auto-/.test(r.name || ''); if (kind === 'auto' ? !auto : (auto || r.dest !== kind)) continue; if (r.dest === 'server' && !fs.existsSync(path.join(DIR, r.name))) continue; return { name: r.name, at: r.ts }; } return null; }
 const SUPER = () => String(process.env.DIZIEL_SUPERADMIN || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);   // لو محدد: النسخ للمالك (السوبر أدمن) بالاسم فقط. لو غير محدد: أي أدمن (حتى دور السوبر أدمن)
 D.db.exec('CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT)');
 try { const OE = 'diziel.eg@gmail.com'; const ow = D.db.prepare("SELECT id,email FROM users WHERE LOWER(username)='elhadidi'").get(); if (ow && !String(ow.email || '').trim() && !D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(OE)) { D.db.prepare('UPDATE users SET email=? WHERE id=?').run(OE, ow.id); D.audit('النظام', 'owner_email_set', 'users', 'elhadidi', { email: OE, decision: '50878893 (عبر Main)' }); } } catch (e) { }   // قرار المالك 50878893: إيميل المالك للدخول بجوجل. بيتسجل بس لو فاضي ومش مستخدم — بند 435: اتشال شرط role='admin': البحث ده بالاسم مش بالدور، ومفيش سبب يخلي الباتش يفشل بصمت لو دور الحساب مش 'admin' حرفيًا
 const adminNames = () => D.db.prepare("SELECT username FROM users WHERE role='admin'").all().map(r => String(r.username).toLowerCase());
-const ownerNames = () => { const ad = adminNames(), dbn = D.db.prepare('SELECT username FROM owner_accounts').all().map(r => String(r.username).toLowerCase()), e = SUPER(); return [...new Set([...dbn, ...e])].filter(n => ad.includes(n)); };   // حساب المالك: الذي علّمه المالك من النظام + env، بشرط أن يكون أدمن موجودًا فعلًا
+// OWNER-EXEMPT-SINGLE-POINT (2026-12-25): نقطة فشل واحدة للمالك. ownerNames() بتقرا القاعدة في كل نداء، وأي خطأ فيها
+// (قاعدة مشغولة/مقفولة/الجدول مش موجود) كان بيرمي استثناء عند ~٢٠ مستدعي، وكل واحد بيتعامل مع الفشل بطريقته
+// (البعض false والبعض true) — يعني المالك بيفقد استثناءاته في كل المواضع مرة واحدة. دلوقتي الدالة مبترميش استثناء
+// أبدًا: بترجّع آخر قايمة سليمة لمدة أقصاها OWNER_STALE_MS (١٠ دقايق)، وبعدها [] — فشل مقفول، مفيش امتداد
+// لاستثناءات مالك اتشال. الفشل بيتسجّل في procsafe مرة كل دقيقة (مش في كل نداء)، والتدقيق مش صالح هنا لأن
+// اللي بيفشل هو القاعدة نفسها.
+const OWNER_STALE_MS = (() => { const v = process.env.DIZIEL_OWNER_STALE_MS; const n = v === undefined ? 600000 : Number(v); return Number.isFinite(n) && n >= 0 ? n : 600000; })();
+let _ownersGood = null, _ownersAt = 0, _ownersNoteAt = 0;
+function _ownerNote(err) { const now = Date.now(); if (now - _ownersNoteAt < 60000) return; _ownersNoteAt = now; try { require('./procsafe').note('owner_names_failed', err, { stale_used: !!(_ownersGood && now - _ownersAt <= OWNER_STALE_MS) }); } catch (e) { } }
+function _ownerCacheClear() { _ownersGood = null; _ownersAt = 0; }   // بعد أي تغيير فعلي: ممنوع نخدم قايمة قبل التغيير
+const ownerNames = () => {   // حساب المالك: الذي علّمه المالك من النظام + env، بشرط أن يكون أدمن موجودًا فعلًا
+  try {
+    const ad = adminNames(), dbn = D.db.prepare('SELECT username FROM owner_accounts').all().map(r => String(r.username).toLowerCase()), e = SUPER();
+    const out = [...new Set([...dbn, ...e])].filter(n => ad.includes(n));
+    _ownersGood = out; _ownersAt = Date.now(); return out.slice();
+  } catch (err) {
+    _ownerNote(err);
+    if (_ownersGood && Date.now() - _ownersAt <= OWNER_STALE_MS) return _ownersGood.slice();
+    return [];
+  }
+};
 const isOwner = (u) => { if (!u || u.role !== 'admin') return false; const sn = ownerNames(); return sn.length > 0 && sn.includes(String(u.username).toLowerCase()); };   // فشل مقفول (9 ديسمبر 2026): لو لا يوجد حساب مالك مطابق لأدمن موجود، لا يوجد سوبر أدمن — لا أي أدمن
 function createOwner(user, b, bad) {   // إنشاء حساب المالك (مثلًا elhadidi) بكلمة سر يحددها المالك بنفسه. لا وكيل يحدد كلمة سر ولا يملك الحساب
   const dec = require('./devplan').decisionOf(b, bad), name = String(b.new_username || '').trim().toLowerCase(), full = String(b.new_name || '').trim().replace(/\s+/g, ' ').slice(0, 60), pw = String(b.new_password || '');
@@ -56,6 +81,7 @@ function createOwner(user, b, bad) {   // إنشاء حساب المالك (مث
   if (D.db.prepare('SELECT 1 FROM users WHERE LOWER(username)=?').get(name)) throw bad('اسم المستخدم هذا موجود بالفعل: علّمه كمالك من القائمة أعلاه');
   const { salt, hash } = D.hashPw(pw);
   D.db.exec('BEGIN'); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,email,created_at) VALUES(?,?,?,?,?,?,?)').run(name, full, 'admin', salt, hash, em || null, new Date().toISOString()); D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(name, dec.txt, user, new Date().toISOString()); D.db.exec('COMMIT'); } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { } throw bad('تعذر إنشاء الحساب'); }
+  _ownerCacheClear();
   D.audit(user, 'owner_account_create', 'users', name, { decision: dec.txt }); return { ok: true, username: name, owners: ownerNames() };
 }
 function ownerInfo(u) { return { owners: ownerNames(), env: SUPER(), env_unmatched: SUPER().filter(n => !adminNames().includes(n)), admins: adminNames(), me: u ? String(u.username) : '' }; }
@@ -66,12 +92,17 @@ function setOwner(user, b, bad, nf, on) {   // تعليم/إلغاء حساب ا
     if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)');
     D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(row.username, dec.txt, user, new Date().toISOString()); }
   else { if (!D.db.prepare('SELECT 1 FROM owner_accounts WHERE LOWER(username)=?').get(name)) throw bad('الحساب غير معلَّم كحساب مالك'); D.db.prepare('DELETE FROM owner_accounts WHERE LOWER(username)=?').run(name); }
+  _ownerCacheClear();
   D.audit(user, on ? 'owner_account_set' : 'owner_account_unset', 'settings', row.username, { decision: dec.txt }); return { ok: true, owners: ownerNames() };
 }
 const COUNT_T = [['operations', 'عمليات'], ['ledger', 'قيود'], ['expenses', 'مصروفات'], ['parties', 'أطراف'], ['leads', 'عملاء محتملين'], ['users', 'مستخدمين'], ['trucks', 'شاحنات'], ['drivers', 'سائقين'], ['employees', 'موظفين'], ['attachments', 'مرفقات']];
 function counts() { const o = {}; for (const [t, l] of COUNT_T) { try { o[l] = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} } return o; }
 let last = 0;
 async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf? } أو { ok:false, error } · opts.format = 'dzbk' (افتراضي) | 'zip'
+  // 2026-12-21 (UJ-MONEY-04 · قرار main): نسخة بتتاخد والمشغلات المكسورة جواها بتحفظ العيب، وأي استرجاع ليها
+  // بيرجّعه. النسخ بيتوقف بصوت عالي لحد ما الإصلاح اليدوي يتنفذ — مش يتخطى بصمت.
+  const _dqb = require('./dqtrig').blockReason(D.db);
+  if (_dqb) { try { D.audit(user, 'backup_blocked_dqtriggers', 'settings', dest, { reason: _dqb.slice(0, 300) }); } catch (e) {} return { ok: false, error: _dqb }; }
   if (!DESTS[dest] || !DESTS[dest].on) return { ok: false, error: 'هذه الوجهة مجهَّزة ومقفولة حاليًا' };
   if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة يجب ألا تقل عن ${MIN_PW} حرفًا. احتفظ بها في مكان آمن: إن ضاعت فلن تُفتح النسخة أبدًا.` };
   const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
@@ -149,7 +180,14 @@ function delFile(user, name) {
 }
 function previewRestore(user, name, pw) {   // قراءة فقط: يفك النسخة بكلمة سرها في ملف مؤقت ويقارن عدد صفوف كل جدول بالحالي. لا أي كتابة على قاعدة اللايف
   if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة غير موجودة' };
-  let raw; try { const buf = fs.readFileSync(f); raw = buf.readUInt32LE(0) === 0x04034b50 ? require('./zipaes').decryptZip(buf, String(pw || '')) : zlib.gunzipSync(decrypt(buf, String(pw || ''))); } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  let raw; try { const buf = fs.readFileSync(f); if (buf.readUInt32LE(0) === 0x04034b50) { raw = require('./zipaes').decryptZip(buf, String(pw || '')); }
+    else {
+      // 2026-12-21: decrypt() بيرجّع ملف SQLite خام — الـgunzip كان بيتمسّح على نسخة سليمة ويرمي
+      // 'incorrect header check'، فالباك أب كان بيبان مش قابل للفتح وهو سليم. بنقبل الصيغتين (خام أو gzip).
+      const d = decrypt(buf, String(pw || '')); const b = Buffer.from(d);
+      raw = (b[0] === 0x1f && b[1] === 0x8b) ? zlib.gunzipSync(b) : b;
+    }
+  } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzprev-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try { const { DatabaseSync } = require('node:sqlite'); const b = new DatabaseSync(tmp, { readOnly: true }); const names = b.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name), rows = [];
     for (const t of names) { let nb = null, nc = null; try { nb = b.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} try { nc = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} rows.push({ table: t, backup: nb, current: nc, protected: PROTECTED.test(t) }); } b.close();
@@ -162,7 +200,14 @@ function restoreTables(user, name, pw, tables) {
   if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة غير موجودة' };
   const want = [...new Set((Array.isArray(tables) ? tables : []).map(String))]; if (!want.length) return { ok: false, error: 'اختر جدولاً واحداً على الأقل' }; if (want.length > 80) return { ok: false, error: 'عدد الجداول كبير' };
   for (const t of want) { if (!/^[A-Za-z0-9_]+$/.test(t)) return { ok: false, error: 'اسم جدول غير صالح' }; if (PROTECTED.test(t)) return { ok: false, error: `الجدول ${t} محمي ومينفعش يتسترجع (المستخدمين والإعدادات والجلسات وسجلات التدقيق والنسخ)` }; }
-  let raw; try { const buf = fs.readFileSync(f); raw = buf.readUInt32LE(0) === 0x04034b50 ? require('./zipaes').decryptZip(buf, String(pw || '')) : zlib.gunzipSync(decrypt(buf, String(pw || ''))); } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  let raw; try { const buf = fs.readFileSync(f); if (buf.readUInt32LE(0) === 0x04034b50) { raw = require('./zipaes').decryptZip(buf, String(pw || '')); }
+    else {
+      // 2026-12-21: decrypt() بيرجّع ملف SQLite خام — الـgunzip كان بيتمسّح على نسخة سليمة ويرمي
+      // 'incorrect header check'، فالباك أب كان بيبان مش قابل للفتح وهو سليم. بنقبل الصيغتين (خام أو gzip).
+      const d = decrypt(buf, String(pw || '')); const b = Buffer.from(d);
+      raw = (b[0] === 0x1f && b[1] === 0x8b) ? zlib.gunzipSync(b) : b;
+    }
+  } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzrest-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try {
     const ck = new DatabaseSync(tmp, { readOnly: true }); const plan = [];

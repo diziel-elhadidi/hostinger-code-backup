@@ -12,7 +12,7 @@ const { clientIp } = require('./netip');
 const D = require('./db');
 
 const WINDOW_DAYS = 14;      // مدة إتاحة التقييم بعد التسليم
-const EDIT_HOURS = 48;       // مدة تعديل التقييم بعد أول إرسال
+const EDIT_HOURS = 0;        // UJ-TWOWAY-FINAL: مفيش تعديل — التقييم نهائي بعد التسليم
 const NEG_MAX = 2;           // 1 أو 2 نجمة = تقييم سالب → سجل تشغيل
 const CREDIT_MIN = 3;        // أقل عدد تقييمات تدخل الجدارة الائتمانية
 const CREDIT_DAYS = 180;     // const CREDIT_DAYS = 180;     // نافذة التقييمات التي تدخل الجدارة
@@ -104,9 +104,12 @@ function state(u, code) {
   const dl = deadlineOf(t); const closed = !dl || todayISO() > dl;
   const ratee = me ? rateeOf(t, me.side) : '';
   const onTrip = !!me && (me.side === 'client' ? String(t.client || '') === me.code : String(t.driver || '') === me.code);
+  // UJ-TWOWAY-ISO (2026-12-22): الفحص ده كان محسوب وما كانش بيوقف حاجة — أي عميل أو سواق كان يكتب كود نقلة
+  // حد تاني وياخد حالتها واسم الطرف المقابل. الطرف اللي مش على النقلة → مفيش حالة (الراوت بيرجّع ٤٠٤).
+  if (me && !onTrip) return null;   // الستاف (me=null) زي ما هو — شاشات داخلية
   const eligible = !!me && onTrip && isDelivered(t) && !closed && !!ratee;
-  const canEdit = !!(mine && eligible && (Date.now() - Date.parse(mine.created_at || '') <= EDIT_HOURS * 3600e3));
-  const canRate = eligible && (!mine || canEdit);
+  const canEdit = false;   // UJ-TWOWAY-FINAL: التقييم نهائي بعد الإرسال
+  const canRate = eligible && !mine;
   const revealed = (!!mine && !!other) || closed;
   const out = {
     code: t.code, status: t.status, side: me ? me.side : null,
@@ -140,7 +143,9 @@ function submit(u, body, req) {
   if (!rateeCode) { const e = new Error('الطرف الآخر غير مسجّل على الرحلة'); e.status = 400; throw e; }
   const rateeSide = me.side === 'client' ? 'driver' : 'client';
   const prev = D.db.prepare('SELECT * FROM trip_ratings WHERE operation=? AND side=?').get(t.code, me.side) || null;
-  if (prev && (Date.now() - Date.parse(prev.created_at || '') > EDIT_HOURS * 3600e3)) { const e = new Error('تعديل التقييم متاح ' + EDIT_HOURS + ' ساعة من أول إرسال بس'); e.status = 400; throw e; }
+  // UJ-TWOWAY-FINAL (قرار 2026-12-22): التقييم نهائي — مفيش تعديل ولا نافذة ٤٨ ساعة.
+  //   أي محاولة تعديل بترجع 409 برسالة واضحة، والاعتراض طريقه شكوى منفصلة.
+  if (prev) { const e = new Error('التقييم نهائي ومش هيتعدل. لو عندك اعتراض على التقييم، افتح شكوى من شاشة الشكاوى.'); e.status = 409; e.code = 'RATING_FINAL'; throw e; }
   const now = D.now();
   const ip = clientIp(req, 60);
   const ua = String(req && req.headers['user-agent'] || '').slice(0, 200) || null;
@@ -190,7 +195,7 @@ function submit(u, body, req) {
         body: 'التقييم بيتفتح بعد ما تقيّم أنت كمان أو تنتهي مدة التقييم.',
         url: rateeSide === 'client' ? '/client/#/shipment/' + encodeURIComponent(t.code) : '/driver/',
         tag: 'rate-' + t.code
-      }));
+      , type: 'trip'}));
     }
     if (caseCode) {
       const opsIds = NT.staff(['admin', 'operations']);
@@ -199,7 +204,7 @@ function submit(u, body, req) {
         body: (SIDE_LBL[rateeSide] + ' ' + who + ' خد ' + stars + '/5 على رحلة ' + t.code).slice(0, 160),
         url: '/staff/#/incidents/' + encodeURIComponent(caseCode),
         tag: 'ratecase-' + caseCode
-      }));
+      , type: 'incident'}));
     }
   } catch (e) { console.error('twoway notify', e && e.message); }
 

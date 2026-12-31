@@ -15,8 +15,8 @@
 //   POST /api/capacity/reservations/<code>      {status:'ملغي'} يلغي الحجز
 //   GET  /api/capacity/fleet?month=             تقرير استخدام الأسطول
 // ============================================================================
-let _x = null;
-function setDb(x) { _x = x; return module.exports; }
+let _x = null, _injected = false;
+function setDb(x) { _x = x; _injected = true; return module.exports; }
 function DB() {
   if (_x) return _x;
   const d = require('./db');
@@ -51,17 +51,33 @@ function cfg() {
   const s = (DB().getSettings() || {}).kpi || {};
   return Object.assign({}, CFG_DEF, s);
 }
-const routeKey = (o) => (String(o.from_place || '?') + ' → ' + String(o.to_place || '?')).slice(0, 160);
+const routeKey = (o) => (String(o.offer_from || o.from_place || '?') + ' → ' + String(o.offer_to || o.to_place || '?')).slice(0, 160);   // 2026-12-21: الخط من العرض لما يكون موجود
 const isCancelled = (o) => String(o.status || '') === 'ملغاة';
 
 function opsRows(from, to) {
   const x = DB();
+  // 2026-12-21 (دليل السلوك): نفس محرك الحساب اللي الشاشات بتقرا منه — الأعمدة المحسوبة
+  // (سعر العميل/المورد، الهامش، العميل، الخط) مش موجودة على جدول operations، فكانت الإيرادات والهوامش بترجع صفر.
+  if (!_injected) {
+    try {
+      const R = (require('./compute').computeAll() || {}).R || {};
+      if (Array.isArray(R.operations) && R.operations.length) {
+        return R.operations
+          .filter((o) => { const d = String(o.start_date || o.delivery_date || '').slice(0, 10); return !!d && d >= from && d <= to; })
+          .sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')));
+      }
+    } catch (e) { /* نكمل بالاستعلام المباشر */ }
+  }
   const w = x.noTest('operations', 'o');
-  return x.db.prepare("SELECT o.* FROM operations o WHERE COALESCE(NULLIF(o.start_date,''), o.delivery_date) >= ? AND COALESCE(NULLIF(o.start_date,''), o.delivery_date) <= ?" + w + ' ORDER BY o.start_date').all(from, to);
+  // 2026-12-21 (دليل السلوك): الخط والعميل على العرض (offers) مش على صف العملية —
+  // operations ملهاش أعمدة from_place/to_place/client، فكانت كل النقلات بتتجمع في «? → ?» وكل العملاء في «—».
+  return x.db.prepare("SELECT o.*, f.from_place AS offer_from, f.to_place AS offer_to, f.client AS offer_client, p.name AS offer_client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE COALESCE(NULLIF(o.start_date,''), o.delivery_date) >= ? AND COALESCE(NULLIF(o.start_date,''), o.delivery_date) <= ?" + w + ' ORDER BY o.start_date').all(from, to);
 }
 function truckRows() {
   const x = DB();
-  try { return x.db.prepare('SELECT code,status,tons,base_place,work_areas,type FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { return []; }
+  // 2026-12-21 (دليل السلوك): كان الاستعلام من غير alias «t» والـnoTest بيشاور على t.is_test → «no such column: t.is_test»
+  // → الاستعلام بيرمي ويرجع [] → كل أرقام الشاشة صفر. الـalias بقى موجود.
+  try { return x.db.prepare('SELECT t.code,t.status,t.tons,t.base_place,t.work_areas,t.type FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { return []; }
 }
 function busySet(from, to) {
   const x = DB();
@@ -139,13 +155,13 @@ function allocation(month) {
   const byClient = new Map(), byRoute = new Map();
   let totalOps = 0, totalTons = 0, totalRev = 0;
   for (const o of rows) {
-    const k = String(o.client_name || o.client || '—');
-    const e = byClient.get(k) || { client: k, code: String(o.client || ''), ops: 0, tons: 0, revenue: 0, trucks: new Set(), routes: new Set() };
-    e.ops++; e.tons += N(o.qty) || N(o.tons); e.revenue += N(o.c_amt) || N(o.agreed_price) || N(o.client_price);
+    const k = String(o.offer_client_name || o.client_name || o.offer_client || o.client || '—');   // 2026-12-21: العميل من العرض
+    const e = byClient.get(k) || { client: k, code: String(o.offer_client || o.client || ''), ops: 0, tons: 0, revenue: 0, trucks: new Set(), routes: new Set() };
+    e.ops++; e.tons += N(o.qty) || N(o.tons); e.revenue += N(o.client_price) || N(o.agreed_price) || N(o.c_amt);
     if (o.truck) e.trucks.add(String(o.truck)); e.routes.add(routeKey(o));
     byClient.set(k, e);
     const rk = routeKey(o); byRoute.set(rk, (byRoute.get(rk) || 0) + 1);
-    totalOps++; totalTons += N(o.qty) || N(o.tons); totalRev += N(o.c_amt) || N(o.agreed_price) || N(o.client_price);
+    totalOps++; totalTons += N(o.qty) || N(o.tons); totalRev += N(o.client_price) || N(o.agreed_price) || N(o.c_amt);
   }
   const clients = [...byClient.values()].map((e) => ({ client: e.client, code: e.code, ops: e.ops, tons: R2(e.tons), revenue: R2(e.revenue), trucks: e.trucks.size, routes: e.routes.size, ops_share: pct(e.ops, totalOps), tons_share: pct(e.tons, totalTons), revenue_share: pct(e.revenue, totalRev) })).sort((a, b) => b.ops - a.ops);
   const routesOut = [...byRoute.entries()].map(([k, n]) => ({ route: k, ops: n, share: pct(n, totalOps) })).sort((a, b) => b.ops - a.ops);
@@ -221,7 +237,7 @@ function fleet(month) {
     if (isCancelled(o) || !o.truck) continue;
     const k = String(o.truck); if (!map.has(k)) map.set(k, { code: k, status: '', tons: 0, base_place: '', type: '', busy: new Set(), trips: 0, revenue: 0, margin: 0 });
     const e = map.get(k); e.trips++;
-    const rev = N(o.c_amt) || N(o.agreed_price) || N(o.client_price), cst = N(o.s_payable) || N(o.samt) || N(o.supplier_price);
+    const rev = N(o.client_price) || N(o.agreed_price) || N(o.c_amt), cst = (o.supplier_price != null && o.supplier_price !== '' ? N(o.supplier_price) : (N(o.s_payable) || N(o.samt)));
     e.revenue += rev; e.margin += (o.margin != null && o.margin !== '' ? N(o.margin) : rev - cst);
     const a = day(o.start_date) || day(o.delivery_date), b = day(o.delivery_date) || day(o.start_date) || a;
     if (!a) continue;

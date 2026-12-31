@@ -287,7 +287,9 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     created_by: 'easykash',
   };
   store.insert(row);
-  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), fee, shortfall, row };
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): base لازم ترجع مع fee — اللي بيقرا النتيجة محتاج يعرف
+  // المبلغ الأساسي والرسم كل واحد لوحده. من غيرها الرسم كان بيتحسب مرتين أو بيتوه.
+  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), base, fee, shortfall, row };
 }
 
 async function inquire({ apiKey, customerReference, fetchImpl }) {
@@ -316,7 +318,6 @@ async function inquire({ apiKey, customerReference, fetchImpl }) {
 const ACCOUNT_ENABLED_OPTIONS = Object.freeze([1, 2, 4, 6, 8, 9, 10, 17, 21, 22, 31, 33, 34, 35]);
 const INSTALLMENT_OPTIONS = Object.freeze([3, 8, 9, 10, 17, 18, 19, 20, 21, 22, 24, 26, 27, 28]);
 const MIN_INSTALLMENTS_AMOUNT = 2000;
-const MIN_WITHDRAWAL = 500;
 
 // Installments cost the merchant 6% / 11% / 15% (contract table for NBE), so they stay
 // off small links unless the price already covers the fee.
@@ -325,9 +326,6 @@ function paymentOptionsFor({ amount, installmentsMinAmount = MIN_INSTALLMENTS_AM
   return enabled.filter((id) => !INSTALLMENT_OPTIONS.includes(id) || value >= installmentsMinAmount);
 }
 
-function canRequestWithdrawal(amount) {
-  return Number(amount) >= MIN_WITHDRAWAL;
-}
 
 // ---------------------------------------------------------------------------
 // Settlement clock, straight from the contract:
@@ -452,11 +450,10 @@ module.exports = {
   ACCOUNT_ENABLED_OPTIONS,
   INSTALLMENT_OPTIONS,
   MIN_INSTALLMENTS_AMOUNT,
-  MIN_WITHDRAWAL,
   paymentOptionsFor,
   milestoneDue,
   allocate,
-  canRequestWithdrawal,
+
   settlementEta,
   nextTransferDay,
   addBusinessDays,

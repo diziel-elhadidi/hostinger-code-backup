@@ -102,7 +102,8 @@ function recommend(req) {
     if (why.noDriver) bits.push(`${why.noDriver} شاحنة مستبعدة لعدم وجود سائق`);
     none = bits.length ? 'لا شاحنة مناسبة: ' + bits.join('، ') : 'لا شاحنات مسجلة مطابقة لنوع البضاعة هذا';
   }
-  return { rows: out.slice(0, 15), total: out.length, needs_driver: need.slice(0, 10), total_needs_driver: need.length, needs_driver_note: need.length ? `${need.length} شاحنة مستبعدة لعدم وجود سائق (لن تعمل من دونه) — أنزلناها أدناه في قسم منفصل` : '', cargo: { code: cargo.code, name: cargo.name_ar }, from: from ? { code: from.code, name: from.name } : null, to: to ? { code: to.code, name: to.name } : null, tons, none, distance_note: 'المسافات تقريبية بالخط المستقيم («حوالي») لحد ما محرك التوجيه يركب.' };
+  let priority = null; try { priority = require('./keyaccounts').priorityOf(req.client); } catch (e) { priority = null; }   // WP-34 (UJ-KA-3): أولوية الإسناد لكبار العملاء — ضاعت في دمج 7510e25f واترجعت
+  return { rows: out.slice(0, 15), total: out.length, priority, needs_driver: need.slice(0, 10), total_needs_driver: need.length, needs_driver_note: need.length ? `${need.length} شاحنة مستبعدة لعدم وجود سائق (لن تعمل من دونه) — أنزلناها أدناه في قسم منفصل` : '', cargo: { code: cargo.code, name: cargo.name_ar }, from: from ? { code: from.code, name: from.name } : null, to: to ? { code: to.code, name: to.name } : null, tons, none, distance_note: 'المسافات تقريبية بالخط المستقيم («حوالي») لحد ما محرك التوجيه يركب.' };
 }
 
 async function route(ctx) {
@@ -125,7 +126,16 @@ async function route(ctx) {
     return send(res, 200, { ok: true }), true;
   }
   if (method === 'GET') {   // سجل الطلبات (لحساب نسبة القبول)
-    const rows = D.db.prepare('SELECT * FROM rec_requests ORDER BY id DESC LIMIT 200').all();
+    const _raw = D.db.prepare('SELECT * FROM rec_requests ORDER BY id DESC LIMIT 200').all();
+    // 2026-12-22: أولوية الإسناد — طلب العميل الكبير قبل الأصغر في سجل الطلبات.
+    //   isKey/orderForAssignment من keyaccounts (كانوا ضاعوا في دمج 7510e25f ورجعوا).
+    //   أي فشل في التصنيف مابيوقفش الشاشة: الصفوف تفضل بترتيبها الأصلي بلا ka.
+    let rows = _raw;
+    try {
+      const KA = require('./keyaccounts');
+      const withKa = _raw.map((r) => Object.assign({}, r, { ka: KA.isKey(r.client) }));
+      rows = KA.orderForAssignment(withKa, (r) => r.client);
+    } catch (e) { rows = _raw; }
     const asked = rows.length, chosen = rows.filter(r => r.chosen).length;
     return send(res, 200, { rows, asked, chosen, rate: asked ? Math.round(100 * chosen / asked) : null }), true;
   }

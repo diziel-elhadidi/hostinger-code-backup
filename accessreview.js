@@ -62,7 +62,7 @@ function quarterly() {
   try {
     const NT = require('./notify');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((r) => r.id);
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'مراجعة صلاحيات الربع جاهزة', body: rep.users_with_caps + ' حساب بقدرات · ' + rep.flagged + ' عليهم ملاحظات — راجع الشاشة واشطب غير المستخدم.', url: '/staff/#/itperms', tag: 'access-review-' + q }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'مراجعة صلاحيات الربع جاهزة', body: rep.users_with_caps + ' حساب بقدرات · ' + rep.flagged + ' عليهم ملاحظات — راجع الشاشة واشطب غير المستخدم.', url: '/staff/#/itperms', tag: 'access-review-' + q , type: 'it'}));
   } catch (e) { /* الإشعار ليس شرطًا للتقرير */ }
   return { skipped: false, quarter: q, report: rep };
 }

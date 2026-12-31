@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ديزل — التحقق من إثبات التسليم</title>
+<style>
+  :root{--bg:#f6f8fa;--card:#fff;--line:#e3e8ee;--ink:#111a24;--mut:#6b7a8c;--ok:#1f7a4d;--okbg:#e7f5ee;--bad:#a3301f;--badbg:#fdeceb;--warn:#8a6410;--warnbg:#fdf3da;--brand:#1f5fd0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Segoe UI",Tahoma,Arial,sans-serif}
+  header{padding:14px 20px;background:#1B2A31;color:#fff;display:flex;align-items:center;gap:10px}
+  header b{font-size:17px}
+  header span{color:#b9c7d1;font-size:13px}
+  main{max-width:640px;margin:28px auto;padding:0 16px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  h1{font-size:20px;margin:0 0 6px}
+  p.sub{color:var(--mut);margin:0 0 18px;font-size:13.5px}
+  label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+  input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;direction:ltr;text-align:start;letter-spacing:.5px}
+  button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:9px;background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  button[disabled]{opacity:.6;cursor:default}
+  .res{margin-top:16px;padding:14px;border-radius:10px;border:1px solid transparent;display:none}
+  .res.show{display:block}
+  .ok{background:var(--okbg);color:var(--ok);border-color:#bfe3d1}
+  .bad{background:var(--badbg);color:var(--bad);border-color:#f3c9c4}
+  .warn{background:var(--warnbg);color:var(--warn);border-color:#f0dda8}
+  .res b{display:block;margin-bottom:4px;font-size:15px}
+  .num{direction:ltr;display:inline-block;font-variant-numeric:tabular-nums}
+  .en{direction:ltr;text-align:left;font-size:13px;color:var(--mut);margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<header><b>ديزل</b><span>التحقق من إثبات التسليم · Delivery proof verification</span></header>
+<main>
+  <div class="card">
+    <h1>التحقق من إثبات تسليم</h1>
+    <p class="sub">اكتب كود التحقق المطبوع على تقرير إثبات التسليم. بنقولك التقرير صادر ولا لأ، ورقم النقلة وتاريخ الإصدار — من غير مبالغ ولا بيانات شخصية.</p>
+    <form id="f" autocomplete="off">
+      <label for="code">كود التحقق</label>
+      <input id="code" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="مثال: AB12-CD34" maxlength="40" required>
+      <button id="go" type="submit">تحقق</button>
+    </form>
+    <div id="res" class="res"></div>
+    <div class="en">Verify a Diziel delivery proof (proof of delivery report) with its verification code. This page shows only whether the code exists, the trip number and the issue date — no prices or personal data.</div>
+  </div>
+</main>
+<script>
+(function () {
+  var f = document.getElementById('f'), code = document.getElementById('code'), go = document.getElementById('go'), res = document.getElementById('res');
+  function show(cls, title, lines) {
+    res.className = 'res show ' + cls;
+    res.textContent = '';
+    var b = document.createElement('b'); b.textContent = title; res.appendChild(b);
+    (lines || []).forEach(function (t) { var d = document.createElement('div'); d.textContent = t; res.appendChild(d); });
+  }
+  function run(c) {
+    if (!c) return;
+    go.disabled = true;
+    show('warn', 'بنتحقق…', []);
+    fetch('/api/pod-verify/' + encodeURIComponent(c), { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.s === 200 && x.j && x.j.verify_code) {
+          show('ok', 'التقرير صادر — إثبات تسليم موثّق', ['رقم النقلة: ' + (x.j.operation || '—'), 'تاريخ الإصدار: ' + (x.j.issued_at || '—')]);
+        } else if (x.s === 404) {
+          show('bad', 'مفيش تقرير بالكود ده', ['راجع الكود من التقرير الأصلي. لو الكود صح، اتصل بديزل.']);
+        } else if (x.s === 429) {
+          show('warn', 'محاولات كتير في وقت قصير', ['استنى دقيقة وجرب تاني.']);
+        } else {
+          show('bad', 'مش قادرين نتحقق دلوقتي', ['حاول تاني بعد شوية.']);
+        }
+      })
+      .catch(function () { show('bad', 'مش قادرين نوصل للسيرفر', ['اتأكد من الاتصال وجرب تاني.']); })
+      .then(function () { go.disabled = false; });
+  }
+  f.addEventListener('submit', function (ev) { ev.preventDefault(); run(String(code.value || '').trim()); });
+  var q = new URLSearchParams(location.search).get('code');
+  if (q) { code.value = q; run(String(q).trim()); }
+})();
+</script>
+</body>
+</html>

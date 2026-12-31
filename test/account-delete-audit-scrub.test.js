@@ -23,13 +23,16 @@ process.env.DATA_DIR = DIR;
 process.env.NODE_ENV = 'test';
 
 { const { tmpRefusedByGuard } = require('../ops/tmpguard');
-  if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }
+  if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } console.log('FAIL(بيئة):'+' حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(1); } }
 
 const T = { pass: 0, fail: [] };
 const ok = (n, c, x) => { if (c) { T.pass++; console.log('✓ ' + n); } else { T.fail.push(n + (x !== undefined ? ' :: ' + x : '')); console.log('✗ ' + n + (x !== undefined ? ' :: ' + x : '')); } };
 
-if (!fs.existsSync(SRC_DB)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } console.log('SKIP: no source db — ' + SRC_DB); process.exit(0); }
+if (!fs.existsSync(SRC_DB)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } console.log('FAIL(بيئة): no source db — ' + SRC_DB); process.exit(1); }
 
+// 2026-12-22 (أمر main): run-all بيحط app.db جاهز في مجلد الدريل قبل التيست، وVACUUM INTO بيرفض
+// لو الملف الهدف موجود ("output file already exists"). بنمسح الهدف الأول — الملف اللي التيست بيكتبه هو ده.
+try { for (const _f of ['app.db', 'app.db-wal', 'app.db-shm']) fs.rmSync(path.join(DIR, _f), { force: true }); } catch (e) { }
 // نسخة مضغوطة من القاعدة الحقيقية (بدون WAL) في مجلد التدريب
 try { execFileSync(process.execPath, ['-e', `
   const { DatabaseSync } = require('node:sqlite');
@@ -37,7 +40,7 @@ try { execFileSync(process.execPath, ['-e', `
   s.exec("VACUUM INTO " + ${JSON.stringify("'" + path.join(DIR, "app.db") + "'")});
   s.close();
 `], { stdio: 'inherit' }); }
-catch (e) { console.log('SKIP: تعذّر نسخ قاعدة المصدر — ' + (e && e.message)); process.exit(0); }
+catch (e) { console.log('FAIL(بيئة): تعذّر نسخ قاعدة المصدر — ' + (e && e.message)); process.exit(1); }
 
 const D = require('../db');
 const db = D.db;

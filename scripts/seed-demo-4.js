@@ -1,4 +1,5 @@
 'use strict';
+// TEST-FILTER-ALL: سكربت زرع — بيقرا ويكتب بيانات تجريبية بطبيعته
 // ============================================================================
 // scripts/seed-demo-4.js — بذر بيانات «تجريبي» للبنود 153 · 235 · 240 · 303
 //
@@ -22,7 +23,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // ---------- 0) المتاح في القاعدة ----------
 const client = one("SELECT code, name FROM parties WHERE type IN ('عميل مباشر','عميل باطن') ORDER BY id DESC LIMIT 1");
 const dist = one('SELECT a_code, b_code, km FROM place_distances WHERE COALESCE(km,0) > 0 ORDER BY km DESC LIMIT 1');
-const truck = one('SELECT code, plate FROM trucks ORDER BY id DESC LIMIT 1');
+const truck = one('SELECT code, head_plate FROM trucks ORDER BY id DESC LIMIT 1');
 const driver = one('SELECT code, name FROM drivers ORDER BY id DESC LIMIT 1');
 
 log('— المتاح في القاعدة —');
@@ -89,6 +90,7 @@ log('303 · عرض:', made.offer, '· نقلة:', made.op, '· السعر الم
 log('235/240 · بلاغات:', made.incidents.join(' · '));
 log('153 · النقلة', made.op, 'مراحلها مفعّلة (stage_events_on=1) — الصور بتترفع من تطبيق السواق');
 log('\nتحقق سريع:');
+// TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
 const gp = all("SELECT code, agreed_price FROM operations WHERE COALESCE(agreed_price,0) > 0 AND COALESCE(is_test,0)=1 ORDER BY id DESC LIMIT 3");
 log('  نقلات تجريبية بسعر متفق:', gp.map((x) => x.code + '=' + x.agreed_price).join(' · ') || 'مفيش');
 const ic = all("SELECT code, type, status FROM incidents WHERE COALESCE(is_test,0)=1 ORDER BY id DESC LIMIT 5");

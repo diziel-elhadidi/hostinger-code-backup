@@ -84,4 +84,34 @@ const fullRole = (u) => String((u && (u.role_full || u.role)) || '');
 const DISABLED_ROLES = ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr'];
 const isDisabledRole = (r) => DISABLED_ROLES.includes(clean(r));
 
-module.exports = { DISABLED_ROLES, isDisabledRole, fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
+// H12 (مأخوذ من 6ea81b00 — كان على dev-37 ومحدش دمجه): الصلاحيات من الدور الأصلي (role_full) لمدير القسم،
+// والدور المحوَّل (role) للسلوك التشغيلي بس. متحكّم فيه بإعداد perm_by_role_full (الافتراضي مقفول).
+function gateOn() { try { return require('./db').getSettings().perm_by_role_full === true; } catch (e) { return false; } }
+function gateRole(u, on) {
+  const v = view(u);
+  // ٢٢ ديسمبر ٢٠٢٦: مفيش دور = مفيش صلاحية (رفض)، بس «مش قادر أحدد» بيتسجل كخطأ مش كرفض صامت.
+  if (!v) { try { require('./orgteam').logUnresolved(u, 'gateRole:null', {}); } catch (e) {} return ''; }
+  // ٢٢ ديسمبر ٢٠٢٦: view() بترجّع كائن دائمًا، فالحالة الحقيقية «الدور اتحوّل لسلسلة فاضية» = مش قادر أحدد.
+  // صاحب الحساب مستثنى (بيعدّي من isPrincipal مش من الدور) عشان ما يتسجلش خطأ كل نداء.
+  if (!v.role) {
+    let principal = false;
+    try { principal = require('./orgteam').isPrincipal(u) === true; } catch (e) {}
+    if (!principal) { try { require('./orgteam').logUnresolved(u, 'gateRole', {}); } catch (e) {} }
+    return '';
+  }
+  return (v.lead && (on === undefined ? gateOn() : on)) ? clean(v.role_full) : v.role;
+}
+// H12: الحارس الوحيد لصلاحيات الكيانات. مقفول = نفس السلوك القديم. شغّال = مدير القسم بدوره الكامل،
+// والمنحة بتفتح العرض (read) أو التعديل (update) بس — الإنشاء والحذف مفيش منحة ليهم.
+// ٢٢ ديسمبر ٢٠٢٦: server.js بينادي roles.allows في قرار الأقساط (بند ٤١٤) وهي ما كانتش موجودة هنا
+// → TypeError = ٥٠٠ على POST /api/offers/<code>/installment-decision على برود.
+function allows(u, def, action) {
+  const list = (def && def[action]) || []; const on = gateOn();
+  if (list.includes(gateRole(u, on))) return true;
+  const v = view(u); if (!on || !v || !v.lead) return false;
+  const cap = action === 'read' ? 'view' : action === 'update' ? 'edit' : null; if (!cap) return false;
+  const E = require('./meta').entities; const k = Object.keys(E).find(x => E[x] === def);
+  return !!k && require('./perms').can(u, k, cap);
+}
+
+module.exports = { allows, gateRole, gateOn, DISABLED_ROLES, isDisabledRole, fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };

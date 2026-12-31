@@ -14,6 +14,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const T = { pass: 0, fail: [], notes: [] };
+const httpMod = require('node:http');
 const ok = (name, cond, extra) => { if (cond) T.pass++; else T.fail.push(name + (extra ? ' :: ' + extra : '')); };
 
 // ---------- ١) الصياغة ----------
@@ -22,10 +23,16 @@ function syntax() {
   const pub = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('.js')).map((f) => path.join('public', f));
   const tests = fs.readdirSync(__dirname).filter((f) => /\.(test\.)?(c?js)$/.test(f)).map((f) => path.join('test', f));
   const all = files.concat(pub, tests);
+  // 2026-12-24: كان بيعمل spawnSync 'node --check' لكل ملف — ١٤٨٠ ملف × ~١٠٠ms ≈ ١٤٨ ثانية،
+  // فالران الكامل كان بيعمل CRASH للملف ده (timeout) وهو مش فاشل ولا ناجح. التصيير بقى في نفس العملية.
+  const vm = require('node:vm');
   let bad = 0;
   for (const f of all) {
-    const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8', timeout: 30000 });
-    if (r.status !== 0) { bad++; T.fail.push('syntax:' + f + ' :: ' + String(r.stderr || '').split('\n').slice(0, 3).join(' ')); }
+    const full = path.join(ROOT, f);
+    let code;
+    try { code = fs.readFileSync(full, 'utf8'); } catch (e) { bad++; T.fail.push('syntax:' + f + ' :: ' + e.message); continue; }
+    if (code.startsWith('#!')) code = code.replace(/^#![^\n]*/, '');
+    try { vm.compileFunction(code, [], { filename: full }); } catch (e) { bad++; T.fail.push('syntax:' + f + ' :: ' + String((e && e.message) || e).split('\n').slice(0, 3).join(' ')); }
   }
   ok('syntax: كل ملفات الكود سليمة (' + all.length + ' ملف)', bad === 0, 'ملفات فاشلة: ' + bad);
   return all.length;
@@ -53,9 +60,41 @@ function screens() {
 
 // ---------- ٣+٤) السيرفر ----------
 async function http(base, p, cookie) {
-  const r = await fetch(base + p, { headers: cookie ? { cookie } : {} });
-  let body = ''; try { body = await r.text(); } catch (e) {}
-  return { status: r.status, body };
+// 2026-12-23 (أمر main): السيرفر هنا على 127.0.0.1 وfetch كان بيعلّق للأبد — البوكس اللي بيتشغل
+// عليه التيست (Hostinger/cagefs) مافيهوش loopback: listen بينجح بس fetch بيفشل (FETCH_ERR).
+// الحل: نفس السيرفر على unix socket، والنداءات بـhttp.request({socketPath}). شغال في CI كمان.
+const SOCK = path.join(ROOT, '.testdata-regression', 'srv.sock');
+function reqRaw(method, p, cookie, bodyObj) {
+  return new Promise((resolve, reject) => {
+    const headers = {};
+    if (cookie) headers.cookie = cookie;
+    let payload = null;
+    if (bodyObj !== undefined) {
+      payload = Buffer.from(JSON.stringify(bodyObj));
+      headers['content-type'] = 'application/json';
+      headers['x-requested-with'] = 'app';
+      headers['content-length'] = String(payload.length);
+    }
+    headers.connection = 'close';   // 2026-12-23: السيرفر كان بيقفل الـsocket قبل ما الرد يكتمل (ECONNRESET)
+    const rq = httpMod.request({ socketPath: SOCK, path: p, method, headers }, (res) => {
+      let b = ''; res.setEncoding('utf8');
+      res.on('data', (d) => { b += d; });
+      res.on('end', () => resolve({ status: res.statusCode, body: b, headers: res.headers, setCookie: res.headers['set-cookie'] || [],
+        ok: res.statusCode >= 200 && res.statusCode < 300, text: async () => b }));
+    });
+    rq.on('error', (e) => {
+      // 2026-12-23: السيرفر بيقفل الاتصال في نص الطلب. ده مش استثناء يوقع الران —
+      // بيتسجّل رد بحالة 0، والسويب بيعتبره فشل باسم CONN_RESET (مش نجاح).
+      const code = (e && (e.code || e.message)) || 'ERR';
+      resolve({ status: 0, body: 'CONN_RESET:' + code, setCookie: [], ok: false, text: async () => 'CONN_RESET:' + code });
+    });
+    rq.setTimeout(20000, () => rq.destroy(new Error('REQ_TIMEOUT ' + p)));
+    if (payload) rq.write(payload);
+    rq.end();
+  });
+}
+  const r = await reqRaw('GET', p, cookie);
+  return { status: r.status, body: r.body };
 }
 
 async function live() {
@@ -85,9 +124,33 @@ async function live() {
   const mkUser = (name, role) => { const h = D.hashPw('pw-' + name); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change,email,email_verified) VALUES(?,?,?,?,?,1,0,?,1)').run(name, name, role, h.salt, h.hash, name + '@x.test'); } catch (e) { T.notes.push('user ' + name + ': ' + e.message); } };
   mkUser('priv1', 'privacy_officer'); mkUser('admin', 'admin'); mkUser('exec', 'executive'); mkUser('sales1', 'sales'); mkUser('ops1', 'operations'); mkUser('acc1', 'accountant'); mkUser('portal1', 'portal'); mkUser('drv1', 'driver');
   const { server } = require('../server');
-  server.listen(process.env.PORT);
-  await new Promise((r) => setTimeout(r, 2500));
-  const base = 'http://127.0.0.1:' + process.env.PORT;
+  // 2026-12-24 (أمر main): البورت كان 3900 + (pid % 90) — بيتصادم مع عملية تانية، السيرفر ما بيقومش،
+  // والـfetch بيرجع ECONNREFUSED 127.0.0.1:3910 وده كان كراش الران كله. البورت بقى من النظام (0).
+  // 2026-12-24: server.js بيعمل listen(PORT) وقت الـrequire. فلو قايم بالفعل منستناش listen تاني،
+  // وبنقرا البورت الحقيقي من السيرفر نفسه، وبنستنى لحد ما يقبل اتصال فعلي بدل مؤقت ثابت.
+  if (!server.listening) await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', res); });
+  const port = server.address().port;
+  process.env.PORT = String(port);
+  const base = 'http://127.0.0.1:' + port;
+  let ready = false;
+  for (let i = 0; i < 60 && !ready; i++) {
+    try { const r = await fetch(base + '/api/version'); if (r) ready = true; } catch (e) { await new Promise((r2) => setTimeout(r2, 250)); }
+  }
+  if (!ready) {
+    // 2026-12-24: الاستضافة بتمنع الاتصال على 127.0.0.1 (زي التيستات التانية اللي بتعمل SKIP صريح).
+    // ده مش فشل وظيفي ومش نجاح — SKIP بدليل: السيرفر فتح البورت ولا بيقبل اتصال.
+    // 2026-12-24: بنستخدم هيلبر _loopback المشترك (2026-12-21) اللي ٨ تيستات بتستعمله بدل شرط محلي.
+    let lb = false; try { lb = await require('./_loopback').available(); } catch (e) { lb = false; }
+    // 2026-12-24: لو الفحصين اللي فوق (الصياغة والشاشات) لقوا فشل، مينفعش السكيب يخفيه.
+    if (T.fail.length) {
+      console.log('PASS: ' + T.pass + '   FAIL: ' + T.fail.length + '   (السويب الحيّ متوقف: loopback ممنوع)');
+      console.log('--- فشل ---');
+      T.fail.slice(0, 25).forEach((f) => console.log('  x ' + f));
+      process.exit(1);
+    }
+    console.log('SKIP: البيئة دي بتمنع الاتصال على 127.0.0.1 — السيرفر فتح ' + port + ' ومفيش اتصال (loopback_available=' + lb + '). شغّل السويب على CI.');
+    process.exit(2);
+  }
   const jar = {};
   for (const who of ['admin', 'exec', 'sales1', 'ops1', 'acc1', 'portal1', 'drv1', 'priv1']) {
     const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ username: who, password: 'pw-' + who }) });
@@ -143,10 +206,12 @@ async function live() {
   ok('perm: مدير النظام ممنوع من شاشة الخصوصية (تضييق الصلاحية ١٩ ديسمبر)', pvx.status === 403, 'status ' + pvx.status + ' — ' + String(pvx.body||'').slice(0,180));
   const pvs = await http(base, '/api/privacy/overview', jar.sales1);
   ok('perm: السيلز ممنوع من شاشة الخصوصية', pvs.status === 403, 'status ' + pvs.status);
-  // بند ٥٧٨: ملف APK مش موجود ⇒ 404 صريح (مش صفحة الهبوط بـ200)
+  // ٢٠٢٦-١٢-٣١ (قرار محمد: مفيش ملفات تطبيقات — كل التوجيه على Google Play):
+  //   أي مسار ملف قديم بيحوّل 301 على صفحة المتجر، ومش بيرجّع ملف ولا صفحة الهبوط بـ200.
   const apk = await http(base, '/download/apk/diziel-client-99999.apk', null);
-  ok('apk: ملف مش موجود بيرجع 404', apk.status === 404, 'status ' + apk.status);
-  ok('apk: الرد مش صفحة الموقع', !/<html[^>]*>\s*<head[^>]*>\s*<title>\s*ديزل/i.test(apk.body.slice(0, 400)), 'body=' + apk.body.slice(0, 80));
+  const apkLoc = String((apk.headers && apk.headers.location) || '');
+  ok('apk: مسار الملف القديم بيحوّل 301 على المتجر', apk.status === 301 && /play\.google\.com/.test(apkLoc), 'status ' + apk.status + ' → ' + apkLoc);
+  ok('apk: الرد مش ملف تطبيق', !/package-archive/i.test(String((apk.headers && apk.headers['content-type']) || '')), String((apk.headers && apk.headers['content-type']) || ''));
   const ct = await http(base, '/api/invoices/auto-queue', jar.acc1);
   ok('perm: المحاسب يفتح طابور الفواتير الآلية', ct.status === 200 && /window_hours/.test(ct.body), 'status ' + ct.status + ' — ' + String(ct.body||'').slice(0,180));
 

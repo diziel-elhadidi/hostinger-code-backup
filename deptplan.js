@@ -29,7 +29,25 @@ function explain(row, u, note) {
   return { explained_at: require('./dzday').today(), explained_by: who, explain_note: why.slice(0, 300) };
 }
 
-// كل الصفوف اللي محتاجة تفسير (لتنبيه الأسبوع)
-function pending(list) { return (list || []).filter(needsExplanation); }
+// بند DEPT-PLAN-ALERT (2026-12-25): عمود explained_at مش موجود على برود، فكل صف كان بيتحسب
+// «مش مفسّر» والتنبيه يفضل شغال على نفس الصفوف للأبد. بنفرّق بين «الصف مش مفسّر» و«تتبّع التفسير
+// مش متثبّت في القاعدة». تتبّع مش متثبّت ⇒ مفيش تنبيه كاذب، وبنقولها صريحة في status().
+function trackingOn(db) {
+  try {
+    const cols = db.prepare('PRAGMA table_info(dept_plans)').all().map((c) => c.name);
+    return cols.indexOf('explained_at') >= 0;
+  } catch (e) { return false; }
+}
+function status(db) {
+  try {
+    const n = db.prepare('SELECT count(*) c FROM dept_plans').get().c;
+    return { table: true, tracking: trackingOn(db), rows: Number(n) || 0 };
+  } catch (e) { return { table: false, tracking: false, rows: 0 }; }
+}
+// كل الصفوف اللي محتاجة تفسير (لتنبيه الأسبوع) — بس لو التتبّع متثبّت
+function pending(list, db) {
+  if (db && !trackingOn(db)) return [];
+  return (list || []).filter(needsExplanation);
+}
 
-module.exports = { variance, needsExplanation, explain, pending };
+module.exports = { variance, needsExplanation, explain, pending, trackingOn, status };

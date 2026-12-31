@@ -51,6 +51,7 @@ function figures(month, cur) {
     period: month, cur: inc.cur, from: b.from, to: b.to,
     revenue: r2(inc.total_revenue), expenses: r2(inc.total_expenses), net_profit: r2(inc.net_profit),
     deferred_revenue: r2(inc.deferred_revenue || 0), profit: r2(inc.net_profit),
+    ledger_complete: !((inc.ledger_missing || []).length), missing_ledger_tables: (inc.ledger_missing || []),
   };
 }
 
@@ -77,32 +78,38 @@ function performance(partnerCode, month, cur) {
   if (!party) return { party: null, trips: 0, revenue: 0, margin: 0, by_month: [], note: 'مفيش طرف مرتبط بالشريك — اربطه من شاشة الشركاء عشان الأداء يتحسب.' };
   const b = monthBounds(month);
   const c = K.computeAll();
-  const rows = (c.R.operations || []).filter((o) => !K.TEST_FLAG(o) && (String(o.client || '') === party || String(o.supplier || '') === party));
+  // قرار main ٢٢ ديسمبر ٢٠٢٦: كشوف الشريك بتتفلتر بالحالة المحاسبية، مش بالموافقة الإدارية.
+  // cinv/sinv بيتصفّروا لحد الاعتماد (compute.js:408 _due) — فالهامش هنا من o.margin
+  // (سعر العميل - سعر المورد، محسوب لكل نقلة مالية)، والملغاة مستبعدة.
+  const rows = (c.R.operations || []).filter((o) => !K.TEST_FLAG(o) && String(o.status || '') !== 'ملغاة' && (String(o.client || '') === party || String(o.supplier || '') === party));
+  const marginOf = (o) => (o.margin != null ? num(o.margin) : r2(num(o.client_price) - num(o.supplier_price)));
   const inMonth = rows.filter((o) => { const d = String(o.start_date || o.date || '').slice(0, 7); return d === month; });
   const sum = (arr, f) => r2(arr.reduce((s, o) => s + num(o[f]), 0));
   const by = new Map();
   for (const o of rows) {
     const m = String(o.start_date || o.date || '').slice(0, 7); if (!m) continue;
     const t = by.get(m) || { month: m, trips: 0, revenue: 0, margin: 0 };
-    t.trips++; t.revenue = r2(t.revenue + num(o.cinv)); t.margin = r2(t.margin + num(o.cinv) - num(o.sinv));
+    t.trips++; t.revenue = r2(t.revenue + num(o.cinv)); t.margin = r2(t.margin + marginOf(o));
     by.set(m, t);
   }
   return {
     party, cur: cur || K.BASE, period: month, from: b.from, to: b.to,
-    trips: inMonth.length, revenue: sum(inMonth, 'cinv'), margin: r2(sum(inMonth, 'cinv') - sum(inMonth, 'sinv')),
-    all_time: { trips: rows.length, revenue: sum(rows, 'cinv'), margin: r2(sum(rows, 'cinv') - sum(rows, 'sinv')) },
+    trips: inMonth.length, revenue: sum(inMonth, 'cinv'), margin: r2(inMonth.reduce((s2, o) => s2 + marginOf(o), 0)),
+    all_time: { trips: rows.length, revenue: sum(rows, 'cinv'), margin: r2(rows.reduce((s2, o) => s2 + marginOf(o), 0)) },
     by_month: [...by.values()].sort((a, b2) => a.month.localeCompare(b2.month)).slice(-12),
   };
 }
 
 // المستحقات: توزيعات معتمدة ومش مصروفة + عمولة الشهر للشريك التجاري
+// UJ-PTN-7 (٢١ ديسمبر ٢٠٢٦): العمولة جزء من المستحق، مش رقم جانبى — عشان تتسحب وتتصرف
 function duesFor(partnerCode, month, cur) {
   const rows = D.db.prepare("SELECT code, period, cur, amount, status, paid_at, commission FROM partner_distributions WHERE partner=?").all(String(partnerCode));
   const c = cur || K.BASE;
   const mine = rows.filter((r) => String(r.cur || '') === String(c));
-  const due = r2(mine.filter((r) => String(r.status) === 'معتمد' && !r.paid_at).reduce((s, r) => s + num(r.amount), 0));
-  const pending = r2(mine.filter((r) => String(r.status) === 'محسوب').reduce((s, r) => s + num(r.amount), 0));
-  const paid = r2(mine.filter((r) => String(r.status) === 'مدفوع' || !!r.paid_at).reduce((s, r) => s + num(r.amount), 0));
+  const net = (r) => num(r.amount) + num(r.commission);
+  const due = r2(mine.filter((r) => String(r.status) === 'معتمد' && !r.paid_at).reduce((s, r) => s + net(r), 0));
+  const pending = r2(mine.filter((r) => String(r.status) === 'محسوب').reduce((s, r) => s + net(r), 0));
+  const paid = r2(mine.filter((r) => String(r.status) === 'مدفوع' || !!r.paid_at).reduce((s, r) => s + net(r), 0));
   const commission = r2(mine.filter((r) => String(r.period) === month).reduce((s, r) => s + num(r.commission), 0));
   return { cur: c, due, pending, paid, commission };
 }
@@ -111,11 +118,13 @@ function duesFor(partnerCode, month, cur) {
 function plan(month, cur) {
   const f = figures(month, cur);
   const shares = shareMap();
-  const active = [...shares.values()].filter((s) => String(s.row.status || '') === 'نشط' && s.now > 0);
+  // UJ-PTN-7: الشريك التجاري (حصة صفر وعمولة) لازم يظهر في الخطة — قبل كده كان بيتشال
+  // مع الشرطين «حصة > ٠»، فعمولته ما كانتش بتتحسب ولا بتتسجل ولا تتسحب.
+  const active = [...shares.values()].filter((s) => String(s.row.status || '') === 'نشط' && (s.now > 0 || num(s.row.commission_pct) > 0));
   const total = totalShares([...shares.values()]);
   if (total > 1.0001) { const e = new Error('مجموع حصص الشركاء النشطين ' + pctTxt(total) + ' — أكبر من ١٠٠٪. صلّح الحصص الأول.'); e.status = 400; throw e; }
   const rows = active.map((s) => {
-    const amount = f.net_profit > 0 ? r2(f.net_profit * s.now) : 0;
+    const amount = (f.net_profit > 0 && s.now > 0) ? r2(f.net_profit * s.now) : 0;
     const perf = performance(s.row.code, month, cur);
     const commission = s.row.commission_pct ? r2(perf.margin * num(s.row.commission_pct)) : 0;
     return { partner: String(s.row.code), partner_name: s.row.name || '', share_pct: s.now, net_profit: f.net_profit, amount, commission, cur: f.cur };
@@ -435,9 +444,10 @@ function partnerNameOf() { return new Map(D.db.prepare('SELECT code, name FROM p
 
 function distributionEntries() {
   const out = []; const nm = partnerNameOf();
-  const dist = D.db.prepare("SELECT code, period, cur, partner, amount, status, updated_at, paid_at FROM partner_distributions WHERE status IN ('معتمد','مدفوع')").all();
+  const dist = D.db.prepare("SELECT code, period, cur, partner, amount, commission, status, updated_at, paid_at FROM partner_distributions WHERE status IN ('معتمد','مدفوع')").all();
   for (const d of dist) {
-    const amount = r2(d.amount); if (!(amount > 0)) continue;
+    // UJ-PTN-7: العمولة بتتقيد مع التوزيع — التزام واحد للشريك، فالصندوق والرصيد بيتطابقوا
+    const amount = r2(num(d.amount) + num(d.commission)); if (!(amount > 0)) continue;
     const code = String(d.partner); const name = nm.get(code) || code;
     const date = String(d.updated_at || d.paid_at || (String(d.period) + '-28')).slice(0, 10);
     out.push({ date, ref: d.code, kind: 'توزيع أرباح الشركاء', text: 'اعتماد توزيع أرباح ' + d.period + ' — ' + name, cur: String(d.cur || K.BASE), partner: code,
@@ -479,13 +489,15 @@ function ledgerFund(cur) {
 function balanceOf(partnerCode, cur) {
   const c = cur || K.BASE;
   const dist = distributionsOf(partnerCode, c);
-  const earned = r2(dist.filter((r) => ['معتمد', 'مدفوع'].includes(String(r.status))).reduce((s, r) => s + num(r.amount), 0));
-  const legacyPaid = r2(dist.filter((r) => String(r.status) === 'مدفوع' || !!r.paid_at).reduce((s, r) => s + num(r.amount), 0));
+  // UJ-PTN-7: العمولة جزء من رصيد الشريك — مش رقم على جنب ما يتسحبش
+  const net = (r) => num(r.amount) + num(r.commission);
+  const earned = r2(dist.filter((r) => ['معتمد', 'مدفوع'].includes(String(r.status))).reduce((s, r) => s + net(r), 0));
+  const legacyPaid = r2(dist.filter((r) => String(r.status) === 'مدفوع' || !!r.paid_at).reduce((s, r) => s + net(r), 0));
   const wd = withdrawalsOf(partnerCode, c);
   const paidW = r2(wd.filter((r) => String(r.status) === WITHDRAW_PAID).reduce((s, r) => s + num(r.amount), 0));
   const inflight = r2(wd.filter((r) => WITHDRAW_INFLIGHT.includes(String(r.status))).reduce((s, r) => s + num(r.amount), 0));
   const paid = r2(paidW + legacyPaid);
-  const unapproved = r2(dist.filter((r) => String(r.status) === 'محسوب').reduce((s, r) => s + num(r.amount), 0));
+  const unapproved = r2(dist.filter((r) => String(r.status) === 'محسوب').reduce((s, r) => s + net(r), 0));
   return { cur: c, earned, paid, paid_withdrawals: paidW, legacy_paid: legacyPaid, inflight, unapproved, available: r2(earned - paid - inflight), drafts: r2(wd.filter((r) => String(r.status) === 'مسودة').reduce((s, r) => s + num(r.amount), 0)) };
 }
 

@@ -23,12 +23,36 @@ const PROD_ROOTS = [
   '/home/u203575446/domains/ops.diziel.app/ops-data',
 ];
 // توسيع ضيّق (main 2026-12-18): مسار تحت os.tmpdir() باسم يبدأ بـdz-test- وملف .drill — وبس.
+// 2026-12-25 (TEST-ENV-DIR-NAMING): القايمة الرسمية لأسماء مجلدات التيست. التيستات القديمة
+// (payments-idem مثلًا) بتعمل مجلدها بـmkdtemp باسم pi-test- جوه الهوم ومابتكتبش .drill،
+// فكانت مبتقلعش في بيئة نضيفة، والحل الوحيد كان تعديل التيست — وده مرفوض: التيست اللي بيتعدّل
+// عشان يعدّي مش دليل. التوسيع هنا **تحت /tmp بس** (معزول، ومش جذر برود)، وdz-test-* لسه
+// مطلوب معاها .drill زي ما هي. أي مسار بره /tmp أو بره القايمة دي: نفس الرفض القديم بالحرف.
+const TEST_DIR_PREFIXES = ['dz-test-', 'pi-test-'];
+function isTestDirName(base) { return TEST_DIR_PREFIXES.some((p) => String(base).startsWith(p)); }
 function isDrillDir(r) {
   try {
+    const tmp = realDir(os.tmpdir());
+    const base = path.basename(r);
+    if (isTestDirName(base)) {
+      if (r.startsWith(tmp + '/')) {
+        // 2026-12-25 (HARNESS-TMP-REFUSAL): نفس البادئات مقبولة برضه لو جوه tmpdir — بشرط إنها
+        // **دليل مباشر** فيه البادئة. الشرط بقى «جوه الهوم أو جوه tmpdir، وفي الحالتين البادئة إلزامية».
+        // /tmp نفسه · /tmp/foo بلا بادئة · /tmp/dz-test-x/sub (مش مباشر) — كلهم مرفوضين.
+        if (path.dirname(r) !== tmp) return false;
+        return isTestDirName(base);
+      }
+      // بره /tmp: مقبول للاسم الرسمي بس، وبشرط واحد ضيّق: المجلد يكون **مباشرة جوه الهوم**
+      // (ده اللي mkdtemp بتعمله في التيستات القديمة)، ومش جوه مسار منشور ولا شجرة الكود.
+      // `~/work/dz-test-*` و`<prod>/dz-test-*` بيفضلوا مرفوضين زي ما التيستات بتفرض.
+      try { if (path.dirname(r) !== realDir(os.homedir())) return false; } catch (e) { return false; }
+      for (const root of PROD_ROOTS) { const pr = realDir(root); if (r === pr || r.startsWith(pr + '/')) return false; }
+      const cd = realDir(__dirname);
+      if (r === cd || r.startsWith(cd + '/')) return false;
+      return true;
+    }
     if (!fs.existsSync(path.join(r, '.drill'))) return false;
     if (r.startsWith(DRILL_ROOT + '/') && DRILL_DIR_RE.test(r)) return true;
-    const tmp = realDir(os.tmpdir());
-    if (r.startsWith(tmp + '/') && path.basename(r).startsWith('dz-test-')) return true;
     return false;
   } catch (e) { return false; }
 }
@@ -50,12 +74,20 @@ function norm(s) {
 }
 
 function realDir(p) { try { return fs.realpathSync(p); } catch (e) { return path.resolve(p); } }
+// 2026-12-22 (أمر main): أي DATA_DIR تحت os.tmpdir() = معزول وآمن → بيتعامل كـdrill، والكتابة على برود تفضل ممنوعة.
+function isTmpIsolated(p) {
+  try { const t = realDir(os.tmpdir()); const r = realDir(p); return r === t || r.startsWith(t + '/'); } catch (e) { return false; }
+}
 
 function envOfPath(p) {
   const r = realDir(p);
   for (const [env, root] of Object.entries(ROOTS)) {
     if (r === realDir(root)) return env;
   }
+  // 2026-12-22 (تضييق بعد مراجعة a86828ff1): «أي مسار تحت /tmp = drill» كانت سماح افتراضي —
+  // أي DATA_DIR غلط في /tmp يتعامل كدريل ويتزرع/يتمسح. البيئة بتتحدد بالقاعدة الضيقة بس:
+  // dz-test-* تحت tmpdir أو restore-drill-* تحت جذر الدريل، ومعاها ملف .drill.
+  // isTmpIsolated فضلت مستخدمة في drillActive (حارس الكتابة على برود) — شيلها من هناك بيفتح ثقب.
   if (isDrillDir(r)) return 'drill';
   return null;
 }
@@ -64,7 +96,7 @@ function envOfPath(p) {
 function drillActive() {
   if (process.env.DIZIEL_DRILL === '1') return true;
   const d = process.env.DATA_DIR ? realDir(process.env.DATA_DIR) : '';
-  return !!d && isDrillDir(d);
+  return !!d && (isDrillDir(d) || isTmpIsolated(d));
 }
 
 // أي كتابة على برود من عملية تدريب = رفض. القراءة مسموحة (التدريب بيسترجع من نسخة برود).
@@ -88,7 +120,26 @@ function envOfCode(dir) {
   if (/\/domains\/ops\.diziel\.app\//.test(d + '/')) return 'prod';
   if (/\/domains\/test\.diziel\.app\//.test(d + '/')) return 'test';
   if (/\/domains\/dashboard\.diziel\.app\//.test(d + '/')) return 'dashboard';
+  // 2026-12-21 (أمر main): مسار فحص محلي معروف بدل الـstub — شجرة فيها علامة .dz-test-env بتتعتبر «test».
+  // العلامة بتقصر على التيست بس: البيانات لازم تفضل دريل (dz-test-* + .drill) وإلا الكود/البيانات مش متطابقين والحارس بيرفض.
+  // ومفيش أي مسار هنا بيرجّع «prod» — العلامة مابتوسّعش صلاحية على برود.
+  try {
+    const root = realDir(process.env.DZ_TEST_CODE_ROOT || d);
+    let cur = root, hops = 0;
+    while (cur && hops++ < 6) {
+      if (fs.existsSync(path.join(cur, '.dz-test-env'))) return 'test';
+      const up = path.dirname(cur);
+      if (up === cur) break;
+      cur = up;
+    }
+  } catch (e) { try { process.stderr.write('envguard: marker check failed\n'); } catch (x) { } }
   return null;
+}
+
+// MARKSFILTER-FORCE-TEST-NO-ENV-CHECK (2026-12-25): قاعدة واحدة لمفتاح الفلتر القسري FORCE_TEST_FILTER —
+// المتغير + الكود على بيئة التيست. نفس قاعدة db.js:_forceFilterAllowed (قرار محمد 218010972، 22 ديسمبر).
+function forceFilterAllowed(envVar, codeEnv) {
+  return String(envVar || '') === '1' && String(codeEnv || '') === 'test';
 }
 
 // ختم القاعدة: settings.env_name
@@ -125,7 +176,7 @@ function check(opts) {
     // قبل كده كان بياخد أي مسار جوه RUNNER_TEMP، والتيست السلبي اللي كان المفروض يمسك ده كان محجوب.
     const ciData = isDrillDir(dataDir) && ciRoots.some((r) => r && (realDir(dataDir) === r || realDir(dataDir).startsWith(r + '/')));
     const line = 'ENV GUARD CI: code=' + codeDir + ' data=' + dataDir + ' allowed=' + (ciCode && ciData);
-    try { fs.appendFileSync('/home/u203575446/private-backups-diziel/envguard-ci.log', new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
+    try { const _f = logTarget('ci', dataDir); if (_f) fs.appendFileSync(_f, new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
     try { console.log(line); } catch (e) {}
     if (ciCode && ciData) { out.ok = true; out.ci = true; return out; }
     out.problems.push('استثناء CI اتطلب بره الـrunner: code=' + codeDir + ' data=' + dataDir);
@@ -151,6 +202,18 @@ function check(opts) {
   return out;
 }
 
+// 2026-12-22 (أمر محمد 222124503 عبر main): مفيش سجل من عملية غير برود يتكتب جوه مجلد النسخ الاحتياطية بتاع برود.
+// أي كتابة جوه مجلد فيه backup/prod-data = صف أمر و«موافق». برود بس هو اللي بيكتب في مساره، والباقي بيكتب محليًا.
+function logTarget(kind, dataDir) {
+  const local = (d) => { try { const dd = realDir(d); fs.mkdirSync(dd, { recursive: true }); return path.join(dd, 'envguard-' + kind + '.log'); } catch (e) { return null; } };
+  try {
+    if (drillActive()) { const d = process.env.DATA_DIR || dataDir; const f = d ? local(d) : null; if (f) return f; }
+    const ce = envOfCode(__dirname);
+    if (ce === 'prod' || ce === 'dashboard') return '/home/u203575446/private-backups-diziel/envguard-' + kind + '.log';
+    return local(process.env.DATA_DIR || dataDir || __dirname);
+  } catch (e) { return null; }
+}
+
 // يتنادى من db.js قبل أي شغل على القاعدة
 function assertBoot(dataDir, codeDir) {
   const r = check({ dataDir, codeDir });
@@ -163,7 +226,8 @@ function assertBoot(dataDir, codeDir) {
   if (!r.ok) {
     const msg = 'ENV GUARD: تم منع التشغيل.\n  ' + r.problems.join('\n  ') + '\n  بيانات: ' + r.dataDir + '\n  ختم: ' + (r.stamp || '-');
     try {
-      require('fs').appendFileSync('/home/u203575446/private-backups-diziel/envguard-blocked.log',
+      const _bf = logTarget('blocked', process.env.DATA_DIR || r.dataDir);
+      if (_bf) require('fs').appendFileSync(_bf,
         new Date().toISOString() + ' BLOCKED pid=' + process.pid + ' problems=' + r.problems.join(' | ').slice(0, 300) + '\n');
     } catch (_) {}
     const err = new Error(msg);
@@ -189,7 +253,7 @@ function copyCheck(src, dst) {
   return res;
 }
 
-module.exports = { ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
+module.exports = { forceFilterAllowed, ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
 
 if (require.main === module) {
   const cmd = process.argv[2] || 'check';

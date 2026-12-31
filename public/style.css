@@ -61,7 +61,7 @@ td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
 .bars div{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bars .b{height:10px;background:var(--accent);border-radius:5px;min-width:2px}.bars .t{width:130px;flex-shrink:0}
 .mini td,.mini th{padding:4px 6px;font-size:12px}
 .mini th{background:#eef1f8;color:var(--txt);position:static;cursor:default}
-#toast{position:fixed;bottom:72px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+#toast{position:fixed;bottom:110px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:100000}
 #toast div{background:var(--navy);color:var(--id-on-brand);padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#toast div.e{background:#b3261e}
 .stm-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
 .printonly{display:none}
@@ -77,6 +77,7 @@ td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
 .crm{margin:18px 0 6px}.crm h3{margin:0 0 10px}
 .btn.wa{background:var(--id-good-solid);display:inline-block;text-decoration:none;color:var(--id-on-brand)}.btn.wa:hover{background:#178a45}
 a.btn{text-decoration:none;display:inline-block}
+.btn.google{background:#fff;color:#1f2a44;border:1px solid #dadce0;font-weight:700;display:inline-flex;align-items:center;justify-content:center;width:100%;max-width:320px;padding:10px 14px;border-radius:10px}.btn.google:hover{background:#f6f8fc}
 .sos{margin-top:16px;text-align:center}.sos .btn{width:100%}
 .sosnav{padding:10px 16px 0}.sosnav .btn{display:block;text-align:center}
 .att h4{display:flex;align-items:center;gap:8px}
@@ -91,9 +92,9 @@ a.btn{text-decoration:none;display:inline-block}
 .card.txt .n{font-size:17px;line-height:1.5}
 .cols.wide{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
 @media (max-width:520px){.cols.wide{grid-template-columns:1fr}.hfac{min-width:0}.hfac .t{width:100%}}
-.asst-fab{position:fixed;bottom:18px;left:18px;z-index:40;pointer-events:auto;background:var(--accent);color:var(--id-on-brand);border:0;border-radius:24px;padding:11px 20px;font-weight:700;box-shadow:0 6px 18px rgba(31,42,68,.3)}
+.asst-fab{position:fixed;bottom:18px;left:18px;z-index:55;pointer-events:auto;background:var(--accent);color:var(--id-on-brand);border:0;border-radius:24px;padding:11px 20px;font-weight:700;box-shadow:0 6px 18px rgba(31,42,68,.3)}
 .asst-fab:hover{filter:brightness(1.08)}
-.asst{position:fixed;bottom:18px;left:18px;z-index:40;width:min(430px,calc(100vw - 24px));height:min(640px,calc(100vh - 36px));background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(15,22,40,.32);display:flex;flex-direction:column;overflow:hidden}
+.asst{position:fixed;bottom:18px;left:18px;z-index:56;width:min(430px,calc(100vw - 24px));height:min(640px,calc(100vh - 36px));background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(15,22,40,.32);display:flex;flex-direction:column;overflow:hidden}
 .asst[hidden],.asst-fab[hidden]{display:none}
 .asst-h{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--navy);color:var(--id-on-brand)}.asst-h small{color:#cdd5e6;font-size:11px}.asst-h .sp{flex:1}
 .asst-s{padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -1443,11 +1444,11 @@ body.dz-gopen .sys-body,body.dz-gopen .dz-wrap{padding-inline-start:380px}
 @font-face{font-family:'Tajawal';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/Tajawal-700-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:'Tajawal';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/Tajawal-700-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF,U+FFFD}
 @font-face{font-family:'Tajawal';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/Tajawal-800-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/Cairo-400-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/Cairo-400-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF,U+FFFD}
-@font-face{font-family:'Cairo';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/Cairo-500-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/Cairo-600-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/Cairo-700-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/Cairo-400-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/Cairo-400-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/Cairo-500-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/Cairo-600-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/Cairo-700-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 
 .lx-site{font-family:DZFrank,DZReadex,system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden}
 .lx-site h1,.lx-site h2,.lx-site h3,.lx-site h4{font-family:DZReadex,DZFrank,system-ui,sans-serif;color:var(--ink)}
@@ -1623,7 +1624,13 @@ table.tbl{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrollin
 @media (max-width:480px){.kboard,.kboard.kb-slim{grid-template-columns:1fr!important}}
 
 /* أرقام كاملة في الجداول والكشوف: تلف السطر بدل ما تتقطع، والكروت المختصرة ما فيهاش تقطيع ولا سكرول أفقي */
-.tbl td.num,.tblin td.num{white-space:normal;overflow-wrap:anywhere}.card .n,.dk b{overflow-wrap:anywhere;max-width:100%}
+.tbl td.num,.tblin td.num{white-space:nowrap;overflow-wrap:normal}
+/* DEF-020 (٣١ ديسمبر ٢٠٢٦): كارت المبلغ في كشف الحساب — الرقم والعملة مايتكسروش في النص.
+   السبب الأصلي: .card .n كان فيه overflow-wrap:anywhere، فـ«70,745.55 EGP» طلعت «E 70,745.55 GP» في كارت ١٧٠px. */
+.card .n .money{display:inline-block;max-width:100%;overflow-wrap:normal;word-break:keep-all}
+.card .n .numv{white-space:nowrap;unicode-bidi:isolate;direction:ltr;font-variant-numeric:tabular-nums;overflow-wrap:normal;word-break:keep-all}
+.card .n .curv{white-space:nowrap;unicode-bidi:isolate;margin-inline-start:.16em;font-size:.72em;font-weight:600;color:var(--mut)}
+/* UI-289-NUMBER-WRAP: الأرقام الطويلة كانت بتتقطع سطرين («45,935.94» و«GP» تحت) — خلية الرقم مش بتتكسر */.card .n,.dk b{overflow-wrap:anywhere;max-width:100%}
 
 .live-tag{display:inline-block;margin-inline-start:6px;padding:1px 6px;border-radius:8px;background:#E8EAF6;color:#3B3F8F;font-size:.72em;font-weight:700}
 .dash-period{margin:0 0 14px}
@@ -2824,7 +2831,8 @@ html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn:not(
 .dz-ptrow{display:flex;gap:6px;align-items:center}
 .dz-ptrow>input{flex:1 1 auto;min-width:0}
 .dz-ptrow .pt-btns{margin-top:0;flex:0 0 auto;display:flex;gap:4px}
-.dz-ptrow .pt-ico{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}
+.dz-ptrow .pt-ico{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}   /* UI-226: مساحة لمس 44px */
+.dz-ptrow .pt-ico svg{width:18px;height:18px}   /* UI-226: أيقونة SVG ثابتة بدل الإيموجي */
 
 /* 2026-12-07 (محمد): الزرار الثابت ما يغطيش آخر خانة */
 .dz-req-modal .modal-b{padding-bottom:calc(96px + env(safe-area-inset-bottom))}

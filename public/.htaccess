@@ -13,9 +13,34 @@
 </IfModule>
 
 # قاعدة المستخدم (2026-12-05): ممنوع كاش على أصول الواجهة — النسخة القديمة متعيشش في كاش المتصفح أو الـCDN
+# APPJS-CACHE-RULE-MISS (٢٣ ديسمبر ٢٠٢٦): القاعدة القديمة كانت بتطابق الاسم المجرد بس، فأي طلب
+# /app.js?v=<بصمة> كان بيرجع no-cache ⇒ 623KB بينزلوا مع كل شاشة. الـ?v اللي بيحطه assetV()
+# بصمة sha1 من محتوى الملف، فهو عنوان محتوى: يتكاش سنة، والملف لو اتغيّر البصمة تتغيّر والـURL يبقى جديد.
+# الاسم المجرد (من غير بصمة) يفضل no-cache عشان مايتخزنش للأبد بنسخة قديمة.
+<IfModule mod_setenvif.c>
+  SetEnvIf Query_String "(^|&)v=[A-Za-z0-9._-]{6,}(&|$)" DZ_ASSET_VERSIONED=1
+</IfModule>
 <IfModule mod_headers.c>
   <FilesMatch "^(app|tour)\.js$">
-    Header always set Cache-Control "no-cache, must-revalidate, max-age=0"
+    Header always set Cache-Control "public, max-age=31536000, immutable" env=DZ_ASSET_VERSIONED
+# APPJS-CACHE-RULE-MISS (٢٣ ديسمبر ٢٠٢٦): القاعدة القديمة كانت بتطابق الاسم المجرد بس، فأي طلب
+# /app.js?v=<بصمة> كان بيرجع no-cache ⇒ 623KB بينزلوا مع كل شاشة. الـ?v اللي بيحطه assetV()
+# بصمة sha1 من محتوى الملف، فهو عنوان محتوى: يتكاش سنة، والملف لو اتغيّر البصمة تتغيّر والـURL يبقى جديد.
+# الاسم المجرد (من غير بصمة) يفضل no-cache عشان مايتخزنش للأبد بنسخة قديمة.
+<IfModule mod_setenvif.c>
+  SetEnvIf Query_String "(^|&)v=[A-Za-z0-9._-]{6,}(&|$)" DZ_ASSET_VERSIONED=1
+</IfModule>
+    Header always set Cache-Control "public, max-age=31536000, immutable" env=DZ_ASSET_VERSIONED
+    Header always set Cache-Control "no-cache, must-revalidate, max-age=0" env=!DZ_ASSET_VERSIONED
+    Header unset Expires
+  </FilesMatch>
+  <FilesMatch "^app\.[a-f0-9]{6,40}\.js$">
+    Header always set Cache-Control "public, max-age=31536000, immutable"
+env=!DZ_ASSET_VERSIONED
+    Header unset Expires
+  </FilesMatch>
+  <FilesMatch "^app\.[a-f0-9]{6,40}\.js$">
+    Header always set Cache-Control "public, max-age=31536000, immutable"
     Header unset Expires
   </FilesMatch>
 </IfModule>
@@ -28,3 +53,14 @@
 # 2026-12-15 (قرار محمد «أمن نفسك مظبوط»): مفيش مستند عربية في مسار عام.
 # /downloads/ بيفضل بيخدم صفحات HTML التوثيقية بس — أي ملف مستند (PDF/صورة/Office) تحته بيرجع 403.
 RedirectMatch 403 ^/downloads/.*\.(pdf|PDF|jpe?g|JPE?G|png|PNG|webp|WEBP|gif|GIF|heic|HEIC|bmp|BMP|tiff?|TIFF?|docx?|DOCX?|xlsx?|XLSX?|pptx?|PPTX?|txt|TXT|csv|CSV|rtf|RTF|odt|ODT)$
+
+# PUBLIC-PAGES-EXPOSED-9-NO-XFRAME (٢٥ ديسمبر ٢٠٢٦): الويب سيرفر بيخدم public/ ستاتيك قبل Node،
+# فشرط PRIV_PAGES في server.js مبيتقيّمش، و٩ صفحات بترجع ٢٠٠ لزائر مجهول من غير X-Frame-Options.
+# الحل على مستوى الويب سيرفر: الهيدر يتثبت لكل التسعة (وكمان منع الكاش والكشف عن النوع).
+<IfModule mod_headers.c>
+  <FilesMatch "^(hq|staff-reports|control|assistant|room|chat|mock-req|pricing-calc|docscore)\.html$">
+    Header always set X-Frame-Options "DENY"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+  </FilesMatch>
+</IfModule>

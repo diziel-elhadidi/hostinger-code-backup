@@ -3,7 +3,13 @@
 //   المحفظة عند بترو اب، والعقل هنا: كل تعبئة تتسجل، تتوزع على الشاحنة والسواق والرحلة، وتتحول مصروف على الشاحنة.
 //   نفس الجداول تستقبل بيانات الـAPI بعدين، فمفيش شغل هيتلغي.
 const D = require('./db'); const K = require('./compute');
-const PRICE_DEFAULT = 13.5;   // سعر اللتر الافتراضي (ملف محطات بترو اب 19 يناير 2025 — قديم، بيتعدل في كل تسجيل)
+// 2026-12-21 (توجيه main): مفيش رقم سعر مكتوب بإيد. الافتراضي من الإعداد settings.pricing.fuel.price،
+// والـ13.5 القديم احتياطي أخير بس لو الإعداد فاضي (سعر ملف بترو اب يناير ٢٠٢٥).
+const LEGACY_PRICE_DEFAULT = 13.5;
+function priceDefault() {
+  try { const c = (D.getSettings() || {}).pricing || {}; const v = Number((c.fuel || {}).price); if (Number.isFinite(v) && v > 0) return v; } catch (e) {}
+  return LEGACY_PRICE_DEFAULT;
+}
 
 let _ready = false;
 function ensureTables() {
@@ -20,22 +26,24 @@ function ensureTables() {
   try { D.db.prepare('CREATE INDEX IF NOT EXISTS ix_fuel_alerts_state ON fuel_alerts(state)').run(); } catch (e) {}
   try { const tc = D.db.prepare("SELECT name FROM pragma_table_info('fuel_topups')").all().map(r => r.name); if (!tc.includes('state')) D.db.exec('ALTER TABLE fuel_topups ADD COLUMN state TEXT'); } catch (e) {}
   const w = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
-  if (!w) D.db.prepare('INSERT INTO fuel_wallets(code,balance,balance_at,total_topup,total_spend,alert_min,price,note,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run('WALLET', 0, null, 0, 0, null, PRICE_DEFAULT, 'محفظة بترو اب — المرحلة اليدوية', D.now(), D.now());
+  if (!w) D.db.prepare('INSERT INTO fuel_wallets(code,balance,balance_at,total_topup,total_spend,alert_min,price,note,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run('WALLET', 0, null, 0, 0, null, priceDefault(), 'محفظة بترو اب — المرحلة اليدوية', D.now(), D.now());
   _ready = true;
 }
 try { setImmediate(() => { try { ensureTables(); } catch (e) {} }); } catch (e) {}
 
 const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, '')); return Number.isFinite(n) ? n : NaN; };
-const wallet = () => { ensureTables(); return D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { balance: 0, price: PRICE_DEFAULT }; };
+const wallet = () => { ensureTables(); return D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { balance: 0, price: priceDefault() }; };
 
 // عربيات الطرف: المالك بملكيته، والمورد بمورده (نفس قاعدة بوابة المصروفات)
 function myTrucks(c, party, kind) {
+  if (!party) return (c.R.trucks || []).filter(t => !t.is_archived);   // 2026-12-21: مسار الموظفين (fueladmin/fills) — كل العربيات، والصلاحية isStaff في السيرفر
   return (c.R.trucks || []).filter(t => kind === 'supplier' ? t.supplier === party.code : require('./linking').ownsTruck(t.code, party.code));
 }
 function mine(c, party, kind, code) {
   const t = (c.maps.trk || new Map()).get(String(code || '').toUpperCase());
   if (!t) return null;
+  if (!party) return t;   // 2026-12-21: الموظف مسموح له بأي عربية (المسار محمي بـisStaff)
   const ok = kind === 'supplier' ? t.supplier === party.code : require('./linking').ownsTruck(t.code, party.code);
   return ok ? t : null;
 }
@@ -131,11 +139,11 @@ function home(c, party, kind, perms) {
   });
   const fills = D.db.prepare('SELECT * FROM fuel_fills ORDER BY date DESC, id DESC LIMIT 40').all().filter(f => trucks.some(t => t.code === f.truck));
   const alerts = refreshAlerts(c, party, kind, withWallet).filter(a => !a.truck || trucks.some(t => t.code === a.truck));
-  const out = { price: Number(W.price) || PRICE_DEFAULT, month, trucks, alerts,
+  const out = { price: Number(W.price) || priceDefault(), month, trucks, alerts,
     fills: fills.map(f => ({ code: f.code, date: f.date, truck: f.truck, station: f.station || '', liters: f.liters, price: f.price, total: f.total, odometer: f.odometer, off_network: !!f.off_network, operation: f.operation || null, expense: f.expense_code || null, driver: f.driver || null, note: f.note || '' })),
     statement: statement(c, party, kind, month), can_wallet: withWallet };
   if (withWallet) {
-    out.wallet = { balance: money(W.balance), balance_at: W.balance_at || null, total_topup: money(W.total_topup), total_spend: money(W.total_spend), alert_min: W.alert_min == null ? null : money(W.alert_min), price: Number(W.price) || PRICE_DEFAULT };
+    out.wallet = { balance: money(W.balance), balance_at: W.balance_at || null, total_topup: money(W.total_topup), total_spend: money(W.total_spend), alert_min: W.alert_min == null ? null : money(W.alert_min), price: Number(W.price) || priceDefault() };
     out.topups = D.db.prepare('SELECT * FROM fuel_topups ORDER BY date DESC, id DESC LIMIT 20').all().map(t => ({ code: t.code, date: t.date, amount: t.amount, method: t.method || '', ref: t.transfer_ref || '', confirmed_by: t.bank_confirmed_by || '', note: t.note || '' }));
   }
   return out;
@@ -148,7 +156,7 @@ function addFill(ctx, u, party, kind, c, b) {
   if (require('./track').tooMany('fuelfill|' + u.id, 40)) throw ctx.bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const liters = num(b.liters); const price = num(b.price);
-  const W = wallet(); const pr = Number.isFinite(price) && price > 0 ? price : (Number(W.price) || PRICE_DEFAULT);
+  const W = wallet(); const pr = Number.isFinite(price) && price > 0 ? price : (Number(W.price) || priceDefault());
   if (!(liters > 0) || liters > 2000) throw ctx.bad('اكتب عدد لتر صحيح (أكبر من صفر)');
   if (!(pr > 0) || pr > 1000) throw ctx.bad('اكتب سعر لتر صحيح');
   const calc = money(liters * pr);
@@ -156,6 +164,10 @@ function addFill(ctx, u, party, kind, c, b) {
   if (!Number.isFinite(total) || total <= 0) throw ctx.bad('اكتب إجمالي صحيح');
   if (Math.abs(total - calc) > 1) throw ctx.bad('الإجمالي لازم يساوي اللتر × السعر (' + calc + ' ج.م). الفرق المسموح جنيه واحد.');
   total = calc;
+  // 2026-12-27 (FUEL-WALLET-INSUFFICIENT-GUARD): تعبئة أكبر من رصيد المحفظة كانت بتتسجل والرصيد مش بيتغطّاها.
+  // القاعدة: مفيش صرف أكبر من الرصيد المتاح — مرفوض برسالة فيها المتاح والمطلوب، ومفيش صف بيتسجل.
+  const _bal = money(Number(W.balance) || 0);
+  if (total > _bal + 0.005) throw ctx.bad('رصيد المحفظة مش كفاية: المتاح ' + _bal + ' ج.م والمطلوب ' + money(total) + ' ج.م. اشحن المحفظة الأول.');
   // العداد لازم يزيد عن آخر قراءة لنفس العربية
   const lf = lastFill(t.code); const odo = b.odometer == null || b.odometer === '' ? null : num(b.odometer);
   if (odo != null) {
@@ -195,7 +207,9 @@ function addFill(ctx, u, party, kind, c, b) {
     if (b.name && b.data) { const EX = require('./extras'); const f = EX.storeUpload(b.name, b.data, ctx.bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
       photoId = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('fuel_fills', code, 'فاتورة تعبئة', f.name, f.mime, f.size, f.stored, 'إيصال تعبئة من البوابة', D.now(), u.username).lastInsertRowid; }
     D.db.prepare('INSERT INTO fuel_fills(code,date,truck,driver,operation,station,liters,price,total,odometer,off_network,source,match_state,expense_code,photo_id,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, date, t.code, driver, operation, station, liters, pr, total, odo, offNet ? 1 : 0, 'يدوي', (deferNote ? ('مصروف مؤجل — ' + deferNote).slice(0, 160) : 'مسجّل يدوي'), exCode, photoId, String(b.note || '').slice(0, 200), u.username, D.now());
-    D.db.prepare('UPDATE fuel_wallets SET total_spend=?, updated_at=? WHERE id=?').run(money((Number(W.total_spend) || 0) + total), D.now(), W.id);
+    // 2026-12-27 (FUEL-WALLET-BALANCE-DECREMENT): التعبئة كانت بتزوّد total_spend بس، والرصيد بيفضل زي ما هو
+    // ⇒ الرقم اللي على الشاشة كذب. الرصيد = إيداع معتمد − تعبئات، فكل تعبئة بتنقصه بالمبلغ.
+    D.db.prepare('UPDATE fuel_wallets SET total_spend=?, balance=?, balance_at=?, updated_at=? WHERE id=?').run(money((Number(W.total_spend) || 0) + total), money((Number(W.balance) || 0) - total), date, D.now(), W.id);
     D.audit(u.username, 'fuel_fill_add', 'fuel_fills', code, { truck: t.code, liters, total, expense: exCode, off_network: offNet, deferred: deferNote || null });
     if (!exCode) { try { D.db.prepare('INSERT OR IGNORE INTO fuel_alerts(akey,truck,type,reason,value,threshold,state,created_at) VALUES(?,?,?,?,?,?,?,?)').run('defer:' + code, t.code, 'مصروف وقود مؤجل', 'تعبئة ' + date + ' على ' + t.code + ' اتسجلت بس مصروفها ما اتسجلش: ' + deferNote, total, null, 'مفتوح', D.now()); } catch (e2) {} }
     return { code, expense: exCode, total };
@@ -208,7 +222,7 @@ function addFill(ctx, u, party, kind, c, b) {
 function addTopup(ctx, u, party, kind, c, b) {
   ensureTables();
   if (!(ctx.perms && ctx.perms.fuel_wallet)) throw ctx.forbid('تسجيل شحن المحفظة محتاج صلاحية محفظة الوقود.');
-  if (b.bank_confirmed !== true) throw ctx.bad('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141. علّم على التأكيد أولًا.');
+  if (b.bank_confirmed !== true) throw ctx.bad('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.');
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw ctx.bad('اكتب مبلغ شحن صحيح');
   const date = String(b.date || K.todayISO()).slice(0, 10);
@@ -264,4 +278,4 @@ function seenAlert(ctx, u, id) {
   D.bump(); return { ok: true };
 }
 
-module.exports = { ensureTables, home, statement, addFill, addTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, PRICE_DEFAULT };
+module.exports = { ensureTables, home, statement, addFill, addTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, priceDefault };

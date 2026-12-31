@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // 2026-12-19 (قرار المستخدم): الأقسام الـ١٧ مصدر عدّ واحد — كل بلوك في شاشة المقر من tasks.dept، ومجموع البلوكات = عدد المهام.
 const fs = require('node:fs'); const path = require('node:path');
 let fails = 0; const ok = (c, l) => { if (!c) { fails++; console.log('✗ ' + l); } else console.log('✓ ' + l); };

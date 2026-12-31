@@ -14,9 +14,10 @@ fs.mkdirSync(DIR, { recursive: true });
 const DBF = path.join(DIR, 'test.db');
 
 let pass = 0, fail = 0;
+// ٢٥ ديسمبر ٢٠٢٦ (مسار التيستات الفاضية): كان بيطبع YES/NO — العدّاد الرسمي بيعد ✓/✗ فسجّله صفر.
 function ok(cond, label, extra) {
-  if (cond) { pass++; console.log('YES ' + label); }
-  else { fail++; console.log('NO  ' + label + (extra !== undefined ? ' -> ' + JSON.stringify(extra) : '')); }
+  if (cond) { pass++; console.log('✓ ' + label); }
+  else { fail++; console.log('✗ ' + label + (extra !== undefined ? ' -> ' + JSON.stringify(extra) : '')); }
 }
 
 function fresh() {
@@ -122,5 +123,6 @@ try {
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {}
   console.log('');
   console.log('RESULT ' + (fail ? 'FAIL' : 'PASS') + ' ' + pass + '/' + (pass + fail));
+  console.log('COUNTER ok=' + pass + ' bad=' + fail);
   process.exit(fail ? 1 : 0);
 }

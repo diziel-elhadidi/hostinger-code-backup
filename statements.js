@@ -10,6 +10,7 @@ const GTYPE = {
   'الموردين': 'liability', [A.hold]: 'liability', [A.vat]: 'liability', [A.wht_out]: 'liability', [A.tax_settle]: 'liability', [A.wo]: 'liability',
   [A.ins_rev]: 'revenue', [A.ins_cost]: 'expense', [A.ins_pay]: 'liability', [A.rev]: 'revenue', [A.comm]: 'revenue', [A.other_rev]: 'revenue',
   [A.cost]: 'expense', [A.other_cost]: 'expense', [A.exp]: 'expense',
+  'مصروف الإهلاك': 'expense', 'مجمع إهلاك الأصول': 'asset',   // ٢٨ ديسمبر ٢٠٢٦: الإهلاك مصروف، والمجمع أصل سالب
   // أرباح الشركاء (WP-27): مستحق للشركاء = خصم، والتوزيع = حقوق ملكية سالبة
   'أرباح موزعة مستحقة للشركاء': 'liability', 'توزيعات أرباح الشركاء': 'equity',
 };
@@ -19,9 +20,13 @@ const TYPE_AR = { asset: 'الأصول', liability: 'الخصوم', equity: 'ح�
 // تجميع قيود دفتر اليومية لعملة واحدة خلال فترة، على مستوى المجموعة والحساب
 function aggregate(cur, from, to, showTest) {
   const all = JR.build(showTest ? { showTest: true } : undefined); const base = K.BASE; cur = cur || base;
+  const _missingLedger = (typeof JR.missingLedger === 'function') ? JR.missingLedger() : [];
   let rows = all.filter(e => e.cur === cur);
   if (from) rows = rows.filter(e => e.date >= from);
   if (to) rows = rows.filter(e => e.date <= to);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): الإهلاك مصروف في قائمة الدخل. قيوده في gl_entries (مصدر واحد للحساب
+  // في depreciation.js) وبتتضاف هنا كقيود دفتر — من غير ما تغيّر أي مبلغ مدفوع فعلاً.
+  try { const DEP = require('./depreciation'); rows = rows.concat(DEP.entriesFor(from, to).filter(e => (e.cur || K.BASE) === cur)); } catch (e) { /* القوائم تكمل حتى لو الإهلاك لسه مش مبني */ }
   const G = new Map(), Acc = new Map();
   for (const e of rows) for (const l of e.lines) {
     const t = typeOf(l.group);
@@ -32,25 +37,25 @@ function aggregate(cur, from, to, showTest) {
   }
   const groups = [...G.values()].map(g => ({ ...g, balance: round2(g.debit - g.credit) })).sort((a, b) => a.group.localeCompare(b.group, 'ar'));
   const accounts = [...Acc.values()].map(a => ({ ...a, balance: round2(a.debit - a.credit) })).sort((a, b) => a.group.localeCompare(b.group, 'ar') || a.account.localeCompare(b.account, 'ar'));
-  return { cur, currencies: [...new Set([base, ...all.map(e => e.cur)])], groups, accounts };
+  return { cur, currencies: [...new Set([base, ...all.map(e => e.cur)])], groups, accounts, ledger_missing: _missingLedger };
 }
 
 // ميزان المراجعة: أرصدة كل الحسابات حتى تاريخ (تراكمي)
-function trialBalance(cur, to, showTest) {
-  const { groups, accounts, currencies } = aggregate(cur, null, to, showTest);
+function trialBalance(cur, to, showTest, from) {
+  const { groups, accounts, currencies } = aggregate(cur, from || null, to, showTest);
   const dr = round2(groups.reduce((s, g) => s + g.debit, 0)), crd = round2(groups.reduce((s, g) => s + g.credit, 0));
-  return { cur: cur || K.BASE, currencies, to: to || null, groups: groups.map(g => ({ ...g, type_ar: TYPE_AR[g.type] })), accounts, total_debit: dr, total_credit: crd, balanced: Math.abs(dr - crd) < 0.01 };
+  return { cur: cur || K.BASE, currencies, from: from || null, to: to || null, groups: groups.map(g => ({ ...g, type_ar: TYPE_AR[g.type] })), accounts, total_debit: dr, total_credit: crd, diff: round2(dr - crd), balanced: Math.abs(dr - crd) < 0.01 };
 }
 
 // قائمة الدخل: الإيرادات − المصروفات والتكاليف عن الفترة
 function incomeStatement(cur, from, to, showTest) {
-  const { groups, currencies } = aggregate(cur, from, to, showTest);
+  const { groups, currencies, ledger_missing } = aggregate(cur, from, to, showTest);
   const rev = groups.filter(g => g.type === 'revenue').map(g => ({ group: g.group, amount: round2(g.credit - g.debit) })).filter(x => x.amount);
   const exp = groups.filter(g => g.type === 'expense').map(g => ({ group: g.group, amount: round2(g.debit - g.credit) })).filter(x => x.amount);
   const tR = round2(rev.reduce((s, x) => s + x.amount, 0)), tE = round2(exp.reduce((s, x) => s + x.amount, 0));
   // الإيراد المؤجل: رصيد حساب الإيراد المؤجل (لم يُعترف به بعد) — يظهر كسطر منفصل عن الإيراد المعترف به
   const wo = groups.find(g => g.group === A.wo); const deferred = wo ? round2(wo.credit - wo.debit) : 0;
-  return { cur: cur || K.BASE, currencies, from: from || null, to: to || null, revenue: rev, expenses: exp, total_revenue: tR, total_expenses: tE, recognized_revenue: tR, deferred_revenue: deferred, total_invoiced_revenue: round2(tR + deferred), net_profit: round2(tR - tE) };
+  return { cur: cur || K.BASE, currencies, from: from || null, to: to || null, ledger_missing: (typeof ledger_missing !== 'undefined' ? ledger_missing : []), revenue: rev, expenses: exp, total_revenue: tR, total_expenses: tE, recognized_revenue: tR, deferred_revenue: deferred, total_invoiced_revenue: round2(tR + deferred), net_profit: round2(tR - tE) };
 }
 
 // المركز المالي: الأصول = الخصوم + حقوق الملكية (الأرباح المحتجزة) حتى تاريخ
@@ -87,7 +92,7 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('القوائم المالية للإدارة والحسابات فقط');
   require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
   const q = url.searchParams; const cur = q.get('cur') || null, from = q.get('from') || null, to = q.get('to') || null;
-  if (method === 'GET' && p[1] === 'trial-balance') return send(res, 200, Object.assign(trialBalance(cur, to, u.role === 'admin' && q.get('show_test') === '1'), (u.role === 'admin' && q.get('show_test') === '1') ? { demo_included: true } : {})), true;   // 2026-12-14: الأدمن يقدر يشوف صفوف الاختبار في الميزان (زي الدفتر وقائمة الدخل)
+  if (method === 'GET' && p[1] === 'trial-balance') return send(res, 200, Object.assign(trialBalance(cur, to, u.role === 'admin' && q.get('show_test') === '1', from), (u.role === 'admin' && q.get('show_test') === '1') ? { demo_included: true } : {})), true;   // 2026-12-14: الأدمن يقدر يشوف صفوف الاختبار في الميزان (زي الدفتر وقائمة الدخل)
   if (method === 'GET' && p[1] === 'income') return send(res, 200, Object.assign(incomeStatement(cur, from, to, u.role === 'admin' && q.get('show_test') === '1'), u.role === 'admin' && q.get('show_test') === '1' ? { demo_included: true } : {})), true;   // وضع بيانات العرض (50408590): للأدمن فقط وقائمة الدخل بس
   if (method === 'GET' && p[1] === 'balance-sheet') return send(res, 200, balanceSheet(cur, to)), true;
   if (method === 'GET' && p[1] === 'cashbook') return send(res, 200, cashbook(cur, from, to)), true;

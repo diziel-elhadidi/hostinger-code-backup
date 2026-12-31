@@ -125,6 +125,8 @@ async function loadLog() {
   }).join('');
 }
 window.verifyParty = async (code) => {
+  // UI-119 (قرار 2026-12-23): تأكيد رقم طرف بضغطة من غير سؤال — الرقم بعدها بيبقى معتمد للواتساب
+  if (!window.confirm('تأكّد رقم الطرف ' + code + '؟ بعد التأكيد الرقم يبقى معتمد لإرسال واتساب عليه.')) return;
   try { await api('verify', { method: 'POST', body: { party_code: code } }); good('الرقم اتأكد للطرف ' + code); loadAgents(); }
   catch (e) { fail(e); }
 };
@@ -138,8 +140,12 @@ $('cfg_save').onclick = async () => {
   } catch (e) { fail(e); }
 };
 $('flush').onclick = async () => {
+  // UI-119 (قرار 2026-12-23): «إرسال الطابور» بيبعت واتساب خارجي لكل الطابور بضغطة — تأكيد + قفل الزرار
+  if (!window.confirm('تبعت كل رسايل الطابور دلوقتي؟ ده إرسال واتساب حقيقي لأطراف بره النظام، ومش بيتلغى بعد ما يتبعت.')) return;
+  const _fb = $('flush'); if (_fb.disabled) return; _fb.disabled = true;
   try { const r = await api('flush', { method: 'POST', body: {} }); good('الطابور: اتبعت ' + r.sent + (r.skipped ? ' · ' + r.skipped : '') + ' · اتزامن ' + r.synced); loadCfg(); loadLog(); }
   catch (e) { fail(e); }
+  finally { _fb.disabled = false; }
 };
 $('search').onclick = () => loadAgents().catch(fail);
 $('s_preview').onclick = async () => {

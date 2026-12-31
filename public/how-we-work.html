@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>كيف نعمل معك — ديزل</title>
 <meta name="description" content="أربع خطوات من الطلب للتسليم، ونموذج تأهيل بياخد دقيقتين: الاسم والموبايل وعدد الشاحنات والبضاعة والخط.">
-<link rel="canonical" href="https://diziel.app/how-we-work">
+<link rel="canonical" href="https://diziel.com/how-we-work">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ديزل">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="كيف نعمل معك — ديزل">
+<meta property="og:description" content="أربع خطوات من الطلب للتسليم، ونموذج تأهيل بياخد دقيقتين: الاسم والموبايل وعدد الشاحنات والبضاعة والخط.">
+<meta property="og:url" content="https://diziel.com/how-we-work">
 <meta name="theme-color" content="#0E1330">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/style.css">
@@ -26,8 +32,8 @@
       <a href="/download">تحميل التطبيقات</a>
     </nav>
     <span class="sp"></span>
-    <a class="btn line dz-login-btn" href="/#login">تسجيل الدخول</a>
-    <a class="btn gold dz-signup-btn" href="/#signup">اطلب رحلة</a>
+    <a class="btn line dz-login-btn" href="/index.html#login">تسجيل الدخول</a>
+    <a class="btn gold dz-signup-btn" href="/index.html#signup">اطلب رحلة</a>
   </header></div>
   <main class="sp-main">
   <div class="sp-hero">
@@ -51,7 +57,7 @@
       <li>كل مستند بيدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.</li>
       <li>بيانات العربية والسواق بتتراجع قبل الإسناد، مش بعد التحميل.</li>
       <li>التسوية بتتكتب بعد إثبات التسليم على نفس الرحلة.</li>
-      <li>ديزل وسيط شحن مرخّص: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.</li>
+      <li>ديزل وسيط نقل: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.</li>
     </ul>
   </section>
   <section class="sp-sec">
@@ -66,7 +72,7 @@
     <div class="sp-qf-r"><label for="qf-route">الخط (من ← إلى) <b>*</b></label><input id="qf-route" name="route" placeholder="القاهرة ← الإسكندرية" required></div>
     <p class="sp-qf-err" id="qf-err" role="alert" hidden></p>
     <button class="btn purple" type="submit">أرسل التأهيل على واتساب</button>
-    <p class="sp-qf-note">بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
+    <p class="sp-qf-note" id="qf-note">بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
   </form>
   <script>(function(){var f=document.getElementById('qf');if(!f)return;
 f.addEventListener('submit',function(e){e.preventDefault();
@@ -83,11 +89,20 @@ if(msg){err.textContent=msg;err.hidden=false;return;}
 err.hidden=true;
 var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('
 ');
-window.open('https://wa.me/201000192313?text='+encodeURIComponent(t),'_blank','noopener');});})();</script>
+// UI-195 (قرار محمد ٢٥ ديسمبر): الزرار مكتوب عليه «واتساب» وكان بيفتح إيميل (mailto). بقى يفتح واتساب فعلًا،
+//   ولو مفيش رقم واتساب مضبوط في الإعدادات بيقولها صريحة ويحوّل على الإيميل بدل ما يضحك على الزائر.
+fetch('/api/public').then(function(r){return r.json();}).then(function(j){
+  var n=String((j&&(j.emergency_whatsapp||j.company_phone))||'').replace(/\D/g,'');
+  if(n.indexOf('0')===0)n='2'+n;
+  if(n.length>=10){ window.location.href='https://wa.me/'+n+'?text='+encodeURIComponent(t); return; }
+  var b=document.querySelector('#qf button[type=submit]'); if(b) b.textContent='أرسل التأهيل على الإيميل';
+  var nt=document.getElementById('qf-note'); if(nt) nt.textContent='مفيش رقم واتساب مضبوط دلوقتي — بنبعت على الإيميل. مفيش بيانات بتتحفظ على الموقع.';
+  window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);
+}).catch(function(){ window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t); });});})();</script>
   </section>
   <section class="sp-sec">
     <h2>أسئلة سريعة</h2>
-    <div class="sp-q"><b>محتاج أسجل عشان أطلب؟</b><span>لأ. تقدر تطلب من <a href="/quote">نموذج الطلب</a> من غير حساب، والحساب بيفيدك في متابعة الرحلات والفواتير.</span></div>
+    <div class="sp-q"><b>محتاج أسجل عشان أطلب؟</b><span>أيوه — الطلب من <a href="/index.html#signup">حساب</a>. التسجيل دقيقتين، والحساب هو اللي بيخليك تتابع رحلاتك ومستنداتك وفواتيرك.</span></div>
     <div class="sp-q"><b>بتشتغلوا فين؟</b><span>بين محافظات مصر، ونقل دولي لمحطات محددة. التفاصيل في <a href="/international">النقل الدولي</a>.</span></div>
     <div class="sp-q"><b>السعر بيظهر إمتى؟</b><span>التقدير الفوري على <a href="/calculator">الحاسبة</a> استرشادي؛ السعر النهائي في عرض مكتوب بعد مراجعة الشحنة.</span></div>
   </section>
@@ -100,7 +115,7 @@ window.open('https://wa.me/201000192313?text='+encodeURIComponent(t),'_blank','n
     <nav class="lx-fc" aria-label="روابط مهمة"><h4>روابط مهمة</h4>
       <a href="/partners.html">انضم كمورد</a><a href="/apps">التطبيقات</a><a href="/download">تحميل التطبيقات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/faq">أسئلة شائعة</a><a href="/how-we-work">كيف نعمل معك</a><a href="/terms">الشروط والأحكام</a><a href="/privacy">سياسة الخصوصية</a></nav>
     <div class="lx-fc"><h4>واجهات ديزل</h4><p>أربع واجهات من نفس الحساب: للعميل والسائق/الشريك والوكيل والمالك.</p><a href="/apps">افتح صفحة التطبيقات</a></div>
-    <div class="lx-disc">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.</div>
+    <div class="lx-disc">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.</div>
     <div class="lx-copy"><span>© 2026 ديزل. كل الحقوق محفوظة.</span></div>
   </div></footer>
 </div>

@@ -28,6 +28,8 @@ function boot(extra) {
     saveSetting: (k, v) => { settings[k] = v; },
     audit: (by, action, entity, id, detail) => audited.push({ by, action, id, detail }),
     pricing, truckcap,
+    // حَمالة على قاعدة في الميموري: البوابة الحقيقية بتقرا قاعدة التطبيق، فبنجرّب بوابتنا هنا
+    guard: () => ({ ok: true }),
     insertOffer: (row, by) => {
       const code = 'OF' + (++seq); offers.push(row);
       db.prepare('INSERT INTO offers (code,client,from_place,to_place,cargo,truck_type,tons,trucks_needed,status,source,notes,date,plan_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')

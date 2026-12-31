@@ -13,7 +13,7 @@ const U = (v) => String(v || '').toUpperCase();
 // قرار محمد 2026-12-15: is_test يُحدَّد من الفاعل (الحساب أو الطرف) لا من جسم الطلب —
 // حتى لا يستطيع أحد إنشاء صف تيست أو تهريب صف حقيقي. أي is_test في الجسم يُتجاهل.
 const testActor = (u, partyCode) => {
-  try { if (u && (u.is_test === 1 || u.is_test === '1' || u.is_test === true)) return 1; } catch (e) {}
+  try { if (u && require('./db').isTestVal(u.is_test)) return 1; } catch (e) {}
   try {
     const p = D.db.prepare('SELECT is_test FROM parties WHERE UPPER(code)=?').get(String(partyCode || '').toUpperCase());
     if (p && Number(p.is_test) === 1) return 1;
@@ -104,7 +104,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
         .run(code2, myParty, cargo, from, to, tm, nd, clip(b.notes, 500) || null, 'new', now, u.username, now, u.username, testActor(u, myParty));
       D.bump(); D.audit(u.username, 'open_contract_request_create', 'open_contract_requests', code2, { cargo, from, to, trips_month: tm, notice_days: nd });
       alog({ action: 'create', entity: 'open_contract_requests', entity_id: code2, after: rowOf(code2), username: u.username, role: u.role, detail: 'طلب عقد تشغيل من العميل ' + myParty });
-      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['sales', 'admin', 'executive', 'ops_mgr']), { title: 'طلب عقد تشغيل جديد', body: (partyName(myParty) || myParty) + ': ' + cargo + ' — ' + from + ' ← ' + to + (tm ? ' • ' + tm + ' نقلة/شهر' : ''), url: '/staff/#/contractrequests', tag: 'ocr-' + code2 })); } catch (e) { }
+      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['sales', 'admin', 'executive', 'ops_mgr']), { title: 'طلب عقد تشغيل جديد', body: (partyName(myParty) || myParty) + ': ' + cargo + ' — ' + from + ' ← ' + to + (tm ? ' • ' + tm + ' نقلة/شهر' : ''), url: '/staff/#/contractrequests', tag: 'ocr-' + code2 , type: 'contract'}), { module: 'ocrequests', ref: 'ocr-' + code2 }); } catch (e) { require('./notifyfail').record({ module: 'ocrequests', ref: 'ocr-' + code2 }, e); }
       return send(res, 200, { ok: true, code: code2, row: clientView(rowOf(code2)) }), true;
     }
     throw nf('المسار غير موجود على طلبات العقود');

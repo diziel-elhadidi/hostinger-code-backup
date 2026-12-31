@@ -15,20 +15,50 @@ const D = require('./db');
 const MATRIX = {
   client: { driver_phone: true, map: true, request: true, approve_truck: true, fleet: false, quote: false, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
   owner: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: false, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  // UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦): المورد كان ساقط من المصفوفة، فكان بيرجع لمصفوفة العميل
+  // وfleet=false — يعني مايقدرش يضيف عربية ولا سواق. الصف ده بيرجّع له صلاحيات الأسطول اللي كانت شغالة على برود،
+  // من غير صلاحيات العميل (approve_truck / offers)، والاعتماد مربوط بالعربية في opsaccept.approveAuthority.
+  supplier: { driver_phone: false, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
   agent: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: true, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
   broker: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: false, quote: true, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
   driver: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
 };
-const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
+const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, supplier: { ar: 'مورد', en: 'Supplier' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
 // أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
-const roleHas = (role, key) => { const m = MATRIX[role]; if (!m) return false; if (key in m) return m[key] === true; return key === 'accounts' || key === 'trusted' || key === 'owner'; };
+// ٢٢ ديسمبر ٢٠٢٦: الـfallback القديم كان بيرجّع true لـaccounts/trusted/owner لأي دور —
+// يعني roleHas('driver','accounts') === true. المفاتيح دي على مستوى الحساب مش الدور.
+const ACCOUNT_LEVEL = {
+  accounts: { client: true, owner: true, supplier: true, agent: true, broker: true, driver: false },
+  trusted: { client: true },
+  owner: { owner: true, agent: true },
+};
+const roleHas = (role, key) => {
+  const m = MATRIX[role]; if (!m) return false;
+  if (key in m) return m[key] === true;
+  const a = ACCOUNT_LEVEL[key]; return !!(a && a[role] === true);
+};
 
 // الصلاحيات الفعلية = افتراضي الدور، وملف الحساب (users.perms) بيقفل أو يفتح في حدود الدور.
 // العضو (member) بياخد اللي المفوَّض فعّله له بس، ومش أكتر من الدور. صاحب الحساب بياخد افتراضي الدور إلا اللي متقفّل صريح.
+// ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): الدور اللي مش معروف = صفر صلاحية، مش «عميل» بالافتراضي.
+// ده كان أخطر fail-open في الملف: `MATRIX[role] ? role : 'client'` كان بيدي أي دور جديد صلاحيات عميل كاملة.
+function denyPerms(p) {
+  const out = {};
+  for (const k of Object.keys(MATRIX.client)) out[k] = false;
+  out.accounts = false; out.trusted = false; out.owner = false;
+  out.member = !!(p && p.member === true); out.pending = !!(p && p.pending === true); out.role = null;
+  return out;
+}
+const EXPLICIT_GRANT = ['offers', 'fleet'];   // مع accounts: التلاتة اللي مش بتتفتح بالافتراضي
 function permsFor(role, raw) {
-  const p = raw || {}; const r = MATRIX[role] ? role : 'client'; const member = p.member === true; const base = MATRIX[r]; const out = {};
+  const p = raw || {}; if (!MATRIX[role]) return denyPerms(p); const r = role; const member = p.member === true; const base = MATRIX[r]; const out = {};
   for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
-  out.accounts = p.accounts === true && r !== 'driver';   // 2026-12-17 (قرار محمد): الفلوس صريحة — الغياب = ممنوع
+  // OWN-SCOPE-MONEY (٢٩ ديسمبر ٢٠٢٦، أمر main): صاحب حساب العميل بيشوف بياناته هو بالملكية — مش بصلاحية مؤسسة.
+  //   صلاحية «الحسابات والأسعار» بتحكم بيانات غيره/موظفيه المفوَّضين. الموظف (member) والمنع الصريح لسه ممنوعين.
+  out.accounts = r !== 'driver' && (p.accounts === true || (r === 'client' && member !== true && p.accounts !== false));
+  // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): offers وfleet منح صريح لصاحب الحساب كمان، مش افتراضي من المصفوفة.
+  // مع accounts دول التلاتة اللي بيقفلوا افتراضيًا على الكل: سعر الطلب · إضافة عربية · الكشف.
+  for (const k of EXPLICIT_GRANT) out[k] = p[k] === true && base[k] === true;
   out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
   out.owner = !member && p.owner !== false;
   out.member = member; out.pending = p.pending === true; out.role = r;
@@ -142,4 +172,4 @@ function roleOfUser(u) {
   try { const p = partyOf(u && u.party); return p ? partyRoleOf(p) : null; } catch (e) { return null; }
 }
 
-module.exports = { ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view, roleOfUser, permsFor, roleHas, MATRIX, ROLE_LABELS };
+module.exports = { EXPLICIT_GRANT, denyPerms, ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view, roleOfUser, permsFor, roleHas, MATRIX, ROLE_LABELS };

@@ -101,7 +101,7 @@ function backfill(by) {
     }
   } catch (e) { }
   try {
-    const sg = D.db.prepare('SELECT id, user_id, status FROM signups WHERE 1=1' + D.noTest('signups') + 'AND  user_id IS NOT NULL').all();
+    const sg = D.db.prepare('SELECT id, user_id, status FROM signups WHERE 1=1' + D.noTest('signups') + ' AND  user_id IS NOT NULL').all();
     for (const s of sg) {
       const st = /معتمد|مقبول|نشط/.test(String(s.status || '')) ? 'verified' : (/مرفوض|ملغى/.test(String(s.status || '')) ? 'rejected' : 'pending');
       add(s.user_id, 'identity', st, 'signups:' + s.id, 'طلب تسجيل ' + s.status);

@@ -14,7 +14,7 @@ const H = 3600000;
 function range(from, to) {
   const a = String(from || '').slice(0, 10) || '1970-01-01';
   const b = String(to || '').slice(0, 10) || '2999-12-31';
-  const rows = D.db.prepare("SELECT o.code,o.offer,o.truck,o.tons,o.s_rate,o.c_rate,o.km_loaded,o.km_empty,o.assigned_at,o.assigned_by,o.assigned_source,o.created_at AS op_at,f.created_at AS off_at,f.date AS off_date FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE COALESCE(o.is_test,0)=0 AND date(COALESCE(o.assigned_at,o.created_at)) BETWEEN date(?) AND date(?)").all(a, b);
+  const rows = D.db.prepare("SELECT o.code,o.offer,o.truck,o.tons,o.s_rate,o.c_rate,o.km_loaded,o.km_empty,o.assigned_at,o.assigned_by,o.assigned_source,o.created_at AS op_at,f.created_at AS off_at,f.date AS off_date FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE CAST(COALESCE(o.is_test,0) AS REAL)=0 AND date(COALESCE(o.assigned_at,o.created_at)) BETWEEN date(?) AND date(?) AND " + require('./opsfilter').active('o') + "").all(a, b);   // CANCELLED-TRIP-NOT-FILTERED: النقلة الملغاة مش شغل منفذ
   let covN = 0, covSum = 0, covMin = null, covMax = null, covEst = 0;
   const covEx = { in_window: rows.length, no_offer: 0, no_assigned_at: 0, real_negative_duration: 0, estimated_not_comparable: 0, info_assigned_before_offer_date: 0 };
   const covCmp = { assigned_at: 'operations.assigned_at (لحظة الإسناد)', offer_request_at: 'offers.created_at (لحظة دخول الطلب)', note: 'المقارنة على لحظة دخول الطلب — offers.date هو تاريخ النقلة ومش داخل أي حساب' };
@@ -39,4 +39,25 @@ function range(from, to) {
     cost_per_ton_km: { sample: tkN, avg: tkN ? +(tkCost / tkTons).toFixed(2) : null, currency: 'EGP', note: tkN ? 'متوسط تكلفة المورد للطن-كيلومتر' : 'لا عيّنة: يحتاج نقلة فيها كيلومترات + طن + سعر مورد' }
   };
 }
-module.exports = { ensure, range };
+// ============================================================================
+// UJ-TRUCK-08 — حفظ الإسناد: العربية والسواق لما يتحفظوا على النقلة، وقت الإسناد ومين أسند
+// لازم يتكتبوا. قبل كده كان الوقت بيتكتب بس لما العربية تتغير؛ لو العربية كانت متسجلة والسواق
+// هو اللي اتسند، الحقول كانت تفضل فاضية والنقلة تبان من غير إسناد في معايير القياس.
+// القاعدة: العربية اتغيرت = ختم جديد. ولا يوجد ختم أصلًا والعربية والسواق بقوا على النقلة = ختم.
+// والختم الموجود ما يتكتبش عليه (الوقت الحقيقي للإسناد ما يتزحلقش).
+function assignStamp(existing, full, user, nowISO) {
+  const e = existing || null;
+  const f = full || {};
+  const truckNow = String(f.truck == null ? (e && e.truck) || '' : f.truck).trim();
+  const driverNow = String(f.driver == null ? (e && e.driver) || '' : f.driver).trim();
+  const truckChanged = !!truckNow && (!e || truckNow !== String(e.truck || '').trim());
+  const noStamp = !(e && String(e.assigned_at || '').trim());
+  const bothOnTrip = !!truckNow && !!driverNow;
+  if (!truckChanged && !(noStamp && bothOnTrip)) return null;
+  const at = String(nowISO || '').trim() || new Date().toISOString();
+  const by = String((user && (user.username || user.name)) || '').trim();
+  const src = String((e && e.assigned_source) || '').trim();
+  return { assigned_at: at, assigned_by: by, assigned_source: src || 'staff' };
+}
+
+module.exports = { ensure, range, assignStamp };

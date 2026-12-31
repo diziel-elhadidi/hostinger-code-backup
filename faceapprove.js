@@ -13,11 +13,35 @@ const ADD = ['admin', 'executive', 'data'];   // تسجيل/استبدال ال�
 const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const stateOf = (r) => (!String(r.face_ref_doc || '').trim() ? 'none' : !String(r.face_ref_approved || '').trim() ? 'pending' : 'approved');
 
+// FACE-REF-NOT-LINKED: صورة الوجه المعتمدة من «مستندات السواق» ماكانتش بتربط بصف السواق
+// (drivers.face_ref_doc / face_ref_approved)، فبوابة الوجه ونسبة التوثيق بيقولوا «مفيش صورة»
+// وهي معتمدة فعلًا. الدالة دي بتزامن الصف من المرفق المعتمد — عيب ربط مش امتثال.
+function linkApprovedFaces() {
+  let n = 0;
+  try {
+    const rows = D.db.prepare(
+      "SELECT a.ref_code AS code, a.id AS id, a.review_by AS review_by, a.review_at AS review_at " +
+      "FROM attachments a JOIN drivers d ON d.code = a.ref_code " +
+      "WHERE a.entity='drivers' AND a.kind IN ('صورة','صورة وجه','وش') AND COALESCE(a.review,'')='معتمد' " +
+      "AND (d.face_ref_doc IS NULL OR TRIM(d.face_ref_doc)='' OR d.face_ref_approved IS NULL OR TRIM(d.face_ref_approved)='') " +
+      "GROUP BY a.ref_code"
+    ).all();
+    for (const r of rows) {
+      const by = 'اعتماد من مستندات السواق — ' + String(r.review_by || 'admin') + ' ' + String(r.review_at || '').slice(0, 10);
+      D.db.prepare("UPDATE drivers SET face_ref_doc=?, face_ref_approved=COALESCE(NULLIF(TRIM(face_ref_approved),''), ?) WHERE code=?").run(String(r.id), by, r.code);
+      try { D.audit('system', 'face_ref_linked', 'drivers', r.code, { attachment_id: r.id, by: by }); } catch (e) {}
+      n++;
+    }
+  } catch (e) { return 0; }
+  return n;
+}
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'face-approvals') return false;
   if (!SEE.includes(u.role)) throw forbid('شاشة اعتماد صور الوجه للإدارة والأسطول');
   if (method === 'GET' && !p[1]) {
+    try { linkApprovedFaces(); } catch (e) {}   // FACE-REF-NOT-LINKED: مصالحة الربط قبل العرض
     const st = String(url.searchParams.get('st') || '');
     const rows = D.db.prepare('SELECT code,name,phone,status,license_exp,national_id,face_ref_doc,face_ref_approved,face_ref_note FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0 ORDER BY name').all()
       .map((r) => Object.assign({}, r, { state: stateOf(r) }));
@@ -35,7 +59,8 @@ async function route(ctx) {
       if (!ADD.includes(u.role)) throw forbid('تسجيل صورة الوجه للإدارة والأسطول');
       const b = await readBody(req); const doc = String((b && b.doc) || '').trim().slice(0, 120);
       if (!doc) throw bad('رقم مستند الصورة مطلوب — ارفع الصورة الأول');
-      { let okDoc = true; try { okDoc = !!D.db.prepare('SELECT 1 FROM documents WHERE code=? AND deleted_at IS NULL').get(doc); } catch (e) { okDoc = true; } if (!okDoc) throw bad('رقم المستند غير موجود في مستودع المستندات: ' + doc); }   // الصورة لازم تكون في المستودع فعلاً
+      // 2026-12-22 (أمر main): الحارس بيفشل مقفول — أي خطأ في الاستعلام = «مش موجود»، مش «مقبول».
+      if (!require('./docref').docRefExists(doc)) throw bad('رقم المستند غير موجود في مستودع المستندات: ' + doc);
       D.db.prepare('UPDATE drivers SET face_ref_doc=?, face_ref_approved=NULL, face_ref_note=NULL WHERE code=?').run(doc, code);
       D.audit(u.username, 'face_doc', 'drivers', code, { doc }); D.bump();
       return send(res, 200, { ok: true, state: 'pending', doc }), true;
@@ -62,4 +87,4 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, stateOf };
+module.exports = { route, stateOf, linkApprovedFaces };

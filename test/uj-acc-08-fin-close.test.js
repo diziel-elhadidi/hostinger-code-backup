@@ -39,7 +39,7 @@ const t = (label, fn) => { try { fn(); console.log('✓ ' + label); pass++; } ca
 const ok = (c, m) => { if (!c) throw new Error(m || 'شرط مش متحقق'); };
 
 const ROOT = path.join(__dirname, '..');
-const APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 
@@ -70,7 +70,11 @@ t('UJ-ACC-08 التجاوز للمالك/مدير النظام بس وبسبب �
 });
 
 t('UJ-ACC-08 السيرفر نفسه بيمنع الإقفال قبل الشروط (مش الشاشة بس)', () => {
-  ok(/if \(to === 'مقفلة مالياً' && !FIN_CLOSE_ROLES\.includes\(r\) && r !== 'operations'\) throw forbid\('القفل المالي للحسابات أو الإدارة فقط'\)/.test(SRV), 'مفيش بوابة دور على السيرفر');
+  // 2026-12-22: الحارس موجود على السيرفر، بس الصيغة القديمة (اللي كانت بتسمح لدور operations يقفل ماليًا)
+  // اتشالت في UJ-CLOSE-06-1. الفحص بقى على القاعدة الصح: البوابة موجودة، وoperations مش من أدوار القفل.
+  ok(/if \(to === 'مقفلة مالياً' && !FIN_CLOSE_ROLES\.includes\(r\)\)/.test(SRV), 'مفيش بوابة دور على السيرفر');
+  ok(!/const FIN_CLOSE_ROLES = \[[^\]]*'operations'/.test(SRV), 'دور التشغيل جوه أدوار القفل المالي — البوابة مكسورة');
+  ok(/UJ-CLOSE-06-1/.test(SRV), 'سبب شيل operations من أدوار القفل مش مسجل في الكود');
   ok(/const miss = finCloseMissing\(ex, full\)/.test(SRV), 'السيرفر مش بيفحص الشروط');
   ok(/function finCloseMissing\(ex, full\)/.test(SRV), 'دالة فحص الشروط مش موجودة');
   ok(/stepup\(u, input\)/.test(SRV), 'القفل المالي مش بيتطلب تأكيد خطوة إضافية');

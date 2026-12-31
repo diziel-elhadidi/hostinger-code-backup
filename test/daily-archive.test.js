@@ -10,7 +10,7 @@ try {
   fs.writeFileSync(path.join(D, '.drill'), '');
   // 2026-12-18 (أمر main): لو مفيش قاعدة مصدر (زي الـCI) — skip واضح بدل ENOENT.
 const SRC_DB = process.env.DZ_SRC_DB || path.join(ROOT, '..', 'ops-data', 'app.db');   // 2026-12-19: مسار الـCI
-if (!fs.existsSync(SRC_DB)) { console.log('SKIP: no source db — ' + SRC_DB); process.exit(0); }
+if (!fs.existsSync(SRC_DB)) { console.log('FAIL(بيئة): no source db — ' + SRC_DB); process.exit(1); }
 fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
   fs.writeFileSync(path.join(D, 'files', 'x.txt'), 'hello');
   process.env.DATA_DIR = D;

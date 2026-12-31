@@ -62,7 +62,7 @@ function summary({ side, code, truck, from, to, group }) {
     let dz = 0, trips = 0, ded = 0;
     for (const o of c.R.operations) {
       if (o.truck !== t.code || !AP.isApproved(o) || o.status === 'ملغاة' || !o._due || o.s_cur !== M.BASE_CUR || !inRange(o.delivery_date || o.start_date, from, to)) continue;
-      const own = side === 'agent' && L.ownParty(code) && (o.supplier === L.ownParty(code) || o._o1 === L.ownParty(code) || o._o2 === L.ownParty(code)); const sp = L.splitOf(c, o); const mine = own ? N(o.sinv) : side === 'agent' ? (sp.agent === code ? sp.parts.agent.due : 0) : (o.supplier === code || o._o1 === code || o._o2 === code ? N(o.sinv) - sp.parts.agent.due : 0);
+      const own = side === 'agent' && L.ownParty(code) && (o.supplier === L.ownParty(code) || o._o1 === L.ownParty(code) || o._o2 === L.ownParty(code)); const sp = L.splitOf(c, o); const mine = own ? N(o.sinv) : side === 'agent' ? (sp.agent === code ? sp.parts.agent.due : 0) : (o.supplier === code || o._o1 === code || o._o2 === code ? N(o.sinv) : 0)   // 2026-12-21 (قرار محمد): عمولة الوكيل فوق النولون — المالك مايتخصمش منه;
       if (!mine) continue; trips++; dz += mine; if (side === 'owner') ded += N(o._sded);
     }
     const ex = D.db.prepare("SELECT COALESCE(SUM(price),0) s, COUNT(*) n FROM external_trips WHERE truck=? AND kind=? AND by_party=? AND status IN ('approved','done') AND price IS NOT NULL AND start_date BETWEEN ? AND ?").get(t.code, side === 'agent' ? 'agent' : 'owner', code, from || '0000-01-01', to || '9999-12-31');

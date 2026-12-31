@@ -26,20 +26,75 @@ const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 try { const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name)); if (!cols.has('track_no')) D.db.exec('ALTER TABLE operations ADD COLUMN track_no TEXT'); } catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; }
 try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ix_ops_track_no ON operations(track_no) WHERE track_no IS NOT NULL'); } catch (e) { if (!/already exists/i.test(String(e.message))) throw e; }
 const newTrackNo = () => 'DZ' + Array.from(crypto.randomBytes(10)).map((b) => ALPHA[b % ALPHA.length]).join('');
+function _opTrackRow(code) {
+  // 2026-12-22: الرقم بيتخزن على العرض لو موجود، وإلا على النقلة نفسها — قبل كده UPDATE على صفر صفوف
+  // كان بيرجّع رقم مش متخزن أصلًا: الرقم بيتغير كل نداء واللينك اللي بيتبعت للعميل بيرد ٤٠٤.
+  // UJ-TRACK-PUB: فلتر is_test العام بيشيل النقلة التجريبية من القراءة، والقرار (١٨ ديسمبر)
+  // إن النقلات التجريبية بتتتبع عادي — فالسؤال هنا بيتشغّل بـwithTest عشان الصف يبان.
+  const q = () => D.db.prepare('SELECT o.code, o.track_no AS op_track, f.track_no AS offer_track FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(code));
+  try { return (typeof D.withTest === 'function') ? D.withTest(q) : q(); } catch (e) { return null; }
+}
+// UJ-TRACK-PUB (٢٨ ديسمبر): الرقم اللي بيتسلّم للعميل لازم يكون هو اللي اللينك العام بيقبله.
+// قبل كده ensureTrackNo كان بيرجّع offers.track_no المقروء (YYMM-0001) على إنه رقم التتبع العام،
+// والـAPI بيرفضه بالـregex (DZ + ١٠) ⇒ العميل بيدخل رقمه فياخد ٤٠٤.
+// القاعدة دلوقتي: الرقم العام هو الـDZ بس، وبيتخزن على النقلة (operations.track_no) — ورقم
+// العرض المقروء ما بيتكتبش عليه ومحدش بياخده كلينك عام.
+const isPublicNo = (no) => /^DZ[A-Z0-9]{10}$/.test(String(no || '').trim().toUpperCase());
 function ensureTrackNo(opCode) {
   const code = String(opCode || ''); if (!code) return null;
-  const row = (() => { try { return D.db.prepare('SELECT track_no FROM operations WHERE code=?').get(code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
-  if (row && row.track_no) return row.track_no;
+  const row = _opTrackRow(code);
+  if (row) {
+    if (isPublicNo(row.op_track)) return String(row.op_track).trim().toUpperCase();
+    if (isPublicNo(row.offer_track)) return String(row.offer_track).trim().toUpperCase();
+  }
   for (let i = 0; i < 8; i++) {
     const no = newTrackNo();
-    try { D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code); return no; } catch (e) { if (!/UNIQUE/i.test(String(e.message))) return null; }
+    let ch = 0;
+    // لو العرض عنده رقم مقروء، الرقم العام بيتكتب على النقلة؛ ولو مفيش أي رقم، بيتكتب على العرض
+    const onOp = !!(row && row.offer_track);
+    try {
+      ch = onOp
+        ? Number(D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code).changes) || 0
+        : Number(D.db.prepare('UPDATE offers SET track_no=? WHERE code=(SELECT offer FROM operations WHERE code=?)').run(no, code).changes) || 0;
+    } catch (e) { if (/UNIQUE/i.test(String(e.message))) continue; ch = 0; }
+    if (!ch) {
+      try { ch = Number(D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code).changes) || 0; }
+      catch (e) { if (/UNIQUE/i.test(String(e.message))) continue; ch = 0; }
+    }
+    if (ch) return no;
   }
   return null;
+}
+// TRACK-LINK-NO-REVOKE (٢٨ ديسمبر): رقم التتبع العام كان مش قابل للإلغاء — «إيقاف» بيكدب واللينك بيفضل شغال.
+//   الإلغاء بيتسجل على الرقم نفسه، وbyTrackNo بيرجّع null بعده (يعني الـAPI بيرد ٤٠٤ «رابط متوقف»).
+function ensureRevocations() { try { D.db.exec('CREATE TABLE IF NOT EXISTS track_revocations(track_no TEXT PRIMARY KEY, at TEXT, by TEXT)'); } catch (e) { } }
+function isRevoked(no) {
+  ensureRevocations();
+  const t = String(no || '').trim().toUpperCase(); if (!t) return false;
+  try { return !!D.db.prepare('SELECT 1 FROM track_revocations WHERE track_no=?').get(t); } catch (e) { return false; }
+}
+function revoke(no, by) {
+  ensureRevocations();
+  const t = String(no || '').trim().toUpperCase();
+  if (!/^DZ[A-Z0-9]{10}$/.test(t)) return { ok: false, error: 'رقم تتبع غير صالح' };
+  try { D.db.prepare('INSERT INTO track_revocations(track_no,at,by) VALUES(?,?,?) ON CONFLICT(track_no) DO NOTHING').run(t, D.now(), String(by || 'system')); }
+  catch (e) { return { ok: false, error: e.message }; }
+  try { D.audit(by || 'system', 'track_revoke', 'operations', t); } catch (e) { }
+  return { ok: true, track_no: t };
+}
+// رقم التتبع العام لنقلة — الرقم اللي بيتعرض للعميل هو نفسه اللي اللينك بيفتحه
+function trackNoOf(code) {
+  const no = ensureTrackNo(code);
+  return no || '';
 }
 function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
-  try { return D.db.prepare('SELECT * FROM operations WHERE UPPER(track_no)=?').get(t) || null; } catch (e) { return { err: String(e.message) }; }
+  if (isRevoked(t)) return null;   // TRACK-LINK-NO-REVOKE: رقم ملغي = ٤٠٤
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
+  // UJ-TRACK-PUB: نفس السبب — التتبع العام بيشوف النقلة التجريبية كمان (مفيش فلوس في الرد).
+  const q = () => D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null;
+  try { return (typeof D.withTest === 'function') ? D.withTest(q) : q(); } catch (e) { return { err: String(e.message) }; }
 }
 
 function payload(token) {
@@ -53,7 +108,7 @@ function payload(token) {
   const remaining_km = last && dest ? hav(last.lat, last.lng, dest.lat, dest.lng) : null;
   const eta_minutes = remaining_km != null ? Math.max(1, Math.round((remaining_km / 50) * 60)) : null;   // ٥٠ كم/س متوسط تشغيلي
   const out = {
-    track_no: o0.track_no,
+    track_no: String(token || '').trim().toUpperCase(),
     code: o.code,
     status: o.status || '',
     stage: STAGE[String(o.status || '')] || '',
@@ -65,6 +120,26 @@ function payload(token) {
     eta_at: eta_minutes != null ? new Date(Date.now() + eta_minutes * 60000).toISOString() : null,
     updated_at: new Date().toISOString(),
   };
+  // UI-187 (قرار محمد ٢٥ ديسمبر): الصفحة كانت بتعرض «مراحل الرحلة» فاضية والخريطة بتقول «الموقع متاح من رابط التتبع»
+  //   رغم إن الرد فيه last_position وeta_at. بقى الرد فيه stages وlive وpath بنفس شكل ما الصفحة بتقرا.
+  const SEQ = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];
+  const curIdx = SEQ.indexOf(String(o.status || ''));
+  out.stages = SEQ.map((st, i) => ({ key: st, label: STAGE[st] || st, done: curIdx >= 0 && i <= curIdx, current: i === curIdx }));
+  out.live = last ? { lat: last.lat, lng: last.lng, at: last.at, minutes_ago: last.minutes_ago, state: 'live' } : null;
+  // UI-189: كارت السائق — اسم أول فقط + لوحة العربية، بدون رقم تليفون (بيانات شخصية ما تطلعش برقم تتبع)
+  // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد ٢٨٢٠١٦٣٤١ — عبر main ٢٨ ديسمبر): لوحة العربية ما تطلعش
+  //   في رد التتبع العام قبل «تم الاتفاق». قبل كده كانت بتطلع مع أول نقطة موقع مهما كانت حالة العرض.
+  const AGREED_STATES = ['تم الاتفاق', 'مقفول', 'مقفلة مالياً', 'تم التسليم'];
+  const agreed = AGREED_STATES.includes(String(o.offer_status || ''));
+  try {
+    const drv = o.driver ? D.db.prepare('SELECT name FROM drivers WHERE code=?').get(o.driver) : null;
+    const first = drv && drv.name ? String(drv.name).trim().split(/\s+/)[0] : '';
+    out.driver = first ? (agreed ? { name: first, truck_plate: o.truck ? String(o.truck) : null } : { name: first }) : null;
+  } catch (e) { out.driver = null; }
+  try {
+    out.path = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? AND lat IS NOT NULL AND lng IS NOT NULL ORDER BY ts ASC, id ASC LIMIT 300').all(o.code)
+      .map((r) => ({ lat: Number(r.lat), lng: Number(r.lng), at: new Date(Number(r.ts)).toISOString() }));
+  } catch (e) { out.path = []; }
   for (const k of Object.keys(out)) if (money.has(k)) delete out[k];
   return out;
 }
@@ -113,4 +188,4 @@ async function pageRoute({ req, res, p, method, ip }) {
   return true;
 }
 
-module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE };
+module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE, revoke, isRevoked, trackNoOf, isPublicNo };

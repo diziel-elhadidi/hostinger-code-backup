@@ -66,11 +66,12 @@
 
   window.pageKpi = async function (main) {
     css();
+    if (window.__kpiTab) { TAB = String(window.__kpiTab); window.__kpiTab = null; }   // UJ-RP-12: بطاقة «الوكيل والوقود» في شاشة التقارير تفتح التبويب ده
     var month = MONTH || new Date().toISOString().slice(0, 7);
     MONTH = month;
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المؤشرات والتقارير'), h('span', { class: 'sp' }), monthInput(month, function (v) { MONTH = v; window.pageKpi(main); })));
     var tabs = h('div', { class: 'kpi-tabs' });
-    [['board', 'لوحة المؤشرات'], ['sales', 'المبيعات'], ['tasks', 'المهام'], ['report', 'التقرير الشهري'], ['targets', 'الأهداف']].forEach(function (t) {
+    [['board', 'لوحة المؤشرات'], ['sales', 'المبيعات'], ['tasks', 'المهام'], ['agentfuel', 'الوكيل والوقود'], ['report', 'التقرير الشهري'], ['targets', 'الأهداف']].forEach(function (t) {
       tabs.append(h('button', { class: 'chip' + (TAB === t[0] ? ' on' : ''), onclick: function () { TAB = t[0]; window.pageKpi(main); } }, t[1]));
     });
     main.append(tabs);
@@ -79,6 +80,7 @@
       if (TAB === 'board') await board(body, month);
       else if (TAB === 'sales') await sales(body, month);
       else if (TAB === 'tasks') await tasks(body, month);
+      else if (TAB === 'agentfuel') await agentFuel(body, month);
       else if (TAB === 'report') await report(body, month);
       else await targets(body);
     } catch (e) { body.append(h('div', { class: 'kpi-msg' }, e.message)); }
@@ -88,7 +90,7 @@
     var d = await api('kpi?month=' + encodeURIComponent(month));
     var grid = h('div', { class: 'kpi-grid' });
     d.cards.forEach(function (c) {
-      var val = c.unit === '%' ? pctTxt(c.value) : (c.key === 'revenue' ? money(c.value) : nf(c.value, 0));
+      var val = (c.key === 'on_time' && c.value == null) ? 'محتاج تسجيل ميعاد التسليم على العرض' : (c.unit === '%' ? pctTxt(c.value) : (c.key === 'revenue' ? money(c.value) : nf(c.value, 0)));
       grid.append(h('div', { class: 'kpi-c ' + c.status },
         h('div', { class: 'l' }, c.label + (c.target != null ? ' · الهدف ' + c.target + c.unit : '')),
         h('div', { class: 'n' }, val),
@@ -144,6 +146,27 @@
       table(['الموظف', 'مهام', 'منجزة', 'مفتوحة', 'متأخرة', 'في الموعد', 'نسبة الإنجاز', 'متوسط التأخير (يوم)'], t.rows.map(function (x) {
         return h('tr', {}, h('td', {}, x.name), h('td', { class: 'n' }, nf(x.total, 0)), h('td', { class: 'n' }, nf(x.done, 0)), h('td', { class: 'n' }, nf(x.open, 0)), h('td', { class: 'n' }, nf(x.overdue, 0)), h('td', { class: 'n' }, pctTxt(x.on_time_pct)), h('td', { class: 'n' }, pctTxt(x.done_pct)), h('td', { class: 'n' }, nf(x.avg_delay_days, 1)));
       })), t.rows.length ? null : h('div', { class: 'muted' }, 'مفيش مهام في الشهر ده.')));
+  }
+
+  // UJ-RP-12: تقرير الوكيل والوقود — كل وكيل بشهره مع استهلاك الوقود على العربيات اللي بيديرها
+  async function agentFuel(body, month) {
+    var d = await api('kpi/agent-fuel?month=' + encodeURIComponent(month));
+    var t = d.totals || {};
+    body.append(h('div', { class: 'kpi-grid' },
+      h('div', { class: 'kpi-c' }, h('div', { class: 'l' }, 'وكلاء في التقرير'), h('div', { class: 'n' }, nf(t.agents, 0))),
+      h('div', { class: 'kpi-c' }, h('div', { class: 'l' }, 'نقلات الشهر'), h('div', { class: 'n' }, nf(t.month_trips, 0))),
+      h('div', { class: 'kpi-c' }, h('div', { class: 'l' }, 'عمولة الشهر'), h('div', { class: 'n' }, money(t.month_commission))),
+      h('div', { class: 'kpi-c' }, h('div', { class: 'l' }, 'وقود الشهر (جنيه)'), h('div', { class: 'n' }, money(t.fuel_egp)), h('div', { class: 'h' }, nf(t.fuel_liters, 0) + ' لتر · ' + nf(t.fuel_fills, 0) + ' تعبئة')),
+      h('div', { class: 'kpi-c' }, h('div', { class: 'l' }, 'وقود لكل نقلة'), h('div', { class: 'n' }, money(t.fuel_per_trip))),
+      h('div', { class: 'kpi-c' + (t.no_agent_egp > 0 ? ' warn' : '') }, h('div', { class: 'l' }, 'وقود على عربيات بلا وكيل'), h('div', { class: 'n' }, money(t.no_agent_egp)))));
+    body.append(h('div', { class: 'panel' }, h('h4', {}, 'الوكيل والوقود — ' + fmtM(d.month)),
+      table(['الوكيل', 'نسبة', 'نقلات الشهر', 'عمولة الشهر', 'عربيات', 'وقود (لتر)', 'وقود (جنيه)', 'وقود/نقلة', 'نصيب من الوقود', 'رصيد مستحق'], (d.rows || []).map(function (x) {
+        return h('tr', {}, h('td', {}, x.name + ' '), h('td', { class: 'n' }, pctTxt(x.trip_pct)), h('td', { class: 'n' }, nf(x.month_trips, 0)), h('td', { class: 'n' }, money(x.month_commission)),
+          h('td', { class: 'n' }, nf(x.trucks, 0)), h('td', { class: 'n' }, nf(x.fuel_liters, 0)), h('td', { class: 'n' }, money(x.fuel_egp)), h('td', { class: 'n' }, money(x.fuel_per_trip)),
+          h('td', { class: 'n' }, pctTxt(x.fuel_share_pct)), h('td', { class: 'n' }, money(x.balance)));
+      })), (d.rows || []).length ? null : h('div', { class: 'muted' }, 'مفيش وكلاء مسجلين في التقرير.')));
+    body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'النقلات والعمولة من نفس أرقام غرفة الوكلاء. الوقود من تعبئات الشهر على العربيات المرتبطة بالوكيل (ربط نشط). «وقود على عربيات بلا وكيل» إجمالي الشهر كله ' + money(t.all_egp) + ' جنيه، منه ' + money(t.no_agent_egp) + ' على عربيات مش مرتبطة بأي وكيل.'));
+    body.append(h('div', { class: 'dz-acts', style: 'margin-top:10px' }, h('button', { class: 'btn ghost', onclick: function () { window.print(); } }, 'طباعة')));
   }
 
   async function report(body, month) {

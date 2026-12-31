@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // test/trip-stage-notify-4.test.cjs — بند ٤ (باتش ٢٠): إشعار على تغيّر حالة النقلة نفسها (تحميل/طريق/تسليم).
 const path = require('node:path'); const fs = require('node:fs');
 const EXT = process.env.DATA_DIR || null;
@@ -42,12 +43,13 @@ ok(NT.party('CL-4').includes(uClient), 'حساب العميل بيتحدد كط�
 ok(!n.some((x) => x.user_id === uActor), 'اللي عمل التغيير ما بيوصلهوش إشعار على نفسه');
 ok(n.every((x) => /stage-OP-4-في الطريق/.test(String(x.tag || ''))) === true, 'التاج مربوط بالنقلة والمرحلة (مفيش تكرار)');
 
-// ---- ٢) الإقفال المالي شأن داخلي: الطرف ما يتبعتلهوش ----
+// ---- ٢) UJ-CLOSE-08: الإقفال بيوصل للعميل بنص العميل، والنص المالي الداخلي للستاف بس ----
 db.prepare('DELETE FROM notifications WHERE user_id>0').run();   // مسح مشروط: الحذف الكامل ممنوع في db.js
 NT.tripStage('OP-4', 'مقفلة مالياً', { id: uActor });
 n = notes();
 ok(n.some((x) => x.user_id === uOps), 'الإقفال المالي بيوصل للستاف');
-ok(!n.some((x) => x.user_id === uClient), 'الإقفال المالي ما بيوصلش للعميل (شأن داخلي)');
+ok(!n.some((x) => x.user_id === uClient && /مالي/.test(String(x.title || ''))), 'UJ-CLOSE-08: العميل ما بياخدش النص المالي الداخلي', JSON.stringify(n.filter((x) => x.user_id === uClient).map((x) => x.title)));
+// إشعار العميل نفسه على الإقفال بيتغطى في test/uj-close-08-client-notified.test.js (فيه طرف عميل موصول بالنقلة)
 
 // ---- ٣) مرحلة غير معروفة = مفيش إشعار ----
 db.prepare('DELETE FROM notifications WHERE user_id>0').run();   // مسح مشروط: الحذف الكامل ممنوع في db.js

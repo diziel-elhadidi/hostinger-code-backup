@@ -52,9 +52,11 @@ function call(method, url, opt) {
   try { D.setSetting('vat_rate', 0.14); } catch (e) {}
   try { D.setSetting('admin_fee_pct', 0.05); } catch (e) {}
   try { D.setSetting('vat_base_by_service', { trip_lump: 'total' }); } catch (e) {}
-  ins('parties', { code: 'CD-001', type: 'عميل مباشر', name: 'العميل', status: 'نشط', created_at: now });
+  ins('parties', { code: 'CD-001', type: 'عميل مباشر', client_class: 'شركة', name: 'العميل', status: 'نشط', created_at: now });   // 2677: التصنيف إجباري قبل أي عملية فلوس
   ins('offers', { code: 'OF-1', date: '2026-12-01', client: 'CD-001', from_place: 'القاهرة', to_place: 'الإسكندرية', status: 'جديد', price: 10000, tons: 30, pay_terms: 'on_delivery', created_at: now });
-  ins('operations', { code: 'OP-1', offer: 'OF-1', status: 'تم التسليم', start_date: '2026-12-01', truck: 'TR-001', cargo: 'حديد', tons: 30, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', delivery_date: '2026-12-05', created_at: now, is_test: 0 });
+  // approval معتمد: من ٢٢ ديسمبر إصدار الفاتورة بيرفض سعر غير معتمد (INVOICE_PRICE_NOT_APPROVED)
+  // — الفاتورة الصادرة حدث محاسبي وبتتقيد في الدفتر، فسعر غير معتمد كان هيبقى مستحق بدون موافقة.
+  ins('operations', { code: 'OP-1', offer: 'OF-1', status: 'تم التسليم', start_date: '2026-12-01', truck: 'TR-001', cargo: 'حديد', tons: 30, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', delivery_date: '2026-12-05', created_at: now, is_test: 0, approval: 'معتمد' });
   const uAdm = user('b3-admin', 'admin'); const tAdm = sess(uAdm);
   const uAcc = user('b3-acc', 'accountant'); const tAcc = sess(uAcc);
 

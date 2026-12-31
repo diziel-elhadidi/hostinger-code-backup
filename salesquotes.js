@@ -22,7 +22,7 @@ const KIND = 'عرض سعر للعميل', KIND_OK = 'عرض سعر مقبول';
 const WRITE = ['admin', 'executive', 'sales'];
 const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب لا يرى عروض أسعار العملاء
 const BRANDS = {
-  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transportian', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
+  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transport', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
   DZ: { prefix: 'DZ-Q', label: 'ديزل', name: 'ديزل', short: 'Diziel', en: 'Diziel Land Transport', phone: '', slogan: 'نقل بري ونقل ثقيل' },
 };
 // بيانات البراند وقت العرض: ديزل يأخذ الاسم والتليفون من إعدادات الشركة
@@ -98,7 +98,7 @@ function lists() {
   const uniq = (a) => { const seen = new Set(); return a.filter(x => { const k = norm(x); if (!x || seen.has(k)) return false; seen.add(k); return true; }); };
   const used = (col) => D.db.prepare(`SELECT DISTINCT ${col} v FROM price_log WHERE side=? AND kind IN (?,?) AND ${col} IS NOT NULL`).all(PL.CLI, KIND, KIND_OK).map(r => r.v);
   const places = uniq([...PR.PLACES.map(p => p[0]), ...extra('place'), ...used('from_place'), ...used('to_place')]).sort((a, b) => a.localeCompare(b, 'ar'));
-  const trucks = uniq([...(D.getSettings().lists.truck_types || []).filter(t => t !== 'أخرى'), ...EXTRA_TRUCKS, ...extra('truck'), ...used('truck')]);
+  const trucks = uniq([...((D.getSettings().lists.pricing_truck_types && D.getSettings().lists.pricing_truck_types.length) ? D.getSettings().lists.pricing_truck_types : (D.getSettings().lists.truck_types || [])).filter(t => t !== 'أخرى'), ...EXTRA_TRUCKS, ...extra('truck'), ...used('truck')]);
   return { places, trucks };
 }
 
@@ -122,7 +122,7 @@ function lookup(u, from, to, truck, currency, basis, client, dry, margin, size) 
   try { const Q = PLL.quotePrice({ to_place: to, origin: from, price: null, client_id: client || null, currency: cur, dry: dry === '1' || dry === 'true', intl_margin_usd: +margin > 0 ? +margin : null, size: size || null, basis: bs });
     if (!Q.skipped && Q.matched && !Q.ambiguous) floor = { list: Q.list, type: Q.type, unit: Q.unit, currency: Q.currency, origin: Q.origin, client_type: Q.client_type || null, floor_price: Q.floor_price, quoted_price: Q.quoted_price, code: Q.code || 'OK', official: Q.official != null ? Q.official : null, dry: Q.dry === true, truck_deduction: Q.truck_deduction || 0, margin_usd: Q.margin_usd != null ? Q.margin_usd : null, margin_local: Q.margin_local != null ? Q.margin_local : null, reason: Q.reason || null, sizes: Q.sizes || null };
     else if (!Q.skipped && Q.matched) floor = { list: Q.list || null, code: Q.code, lists: Q.lists || null, origins: Q.origins || null, sizes: Q.sizes || null, reason: Q.reason || null };
-  } catch (e) { floor = null; }
+  } catch (e) { require('./moneyfail').throwMoney('salesquotes.js:125', e, { from: from, to: to }); }   // كان floor = null: العرض يطلع تحت قاع القايمة
   return { same, other, calc, supplier, floor };
 }
 
@@ -334,7 +334,7 @@ async function route(ctx) {
       D.db.prepare('UPDATE sales_quotes SET status=?, info=?, updated_at=? WHERE code=?').run(ST.review, JSON.stringify(info), D.now(), r.code);
       D.audit(u.username, 'review_request', 'sales_quotes', r.code, { lines: mis.length, reason: reason || undefined });
     });
-    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code })); } catch (e) {}
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code , type: 'offers'}), { module: 'salesquotes', ref: 'sqrev-' + r.code }); } catch (e) { require('./notifyfail').record({ module: 'salesquotes', ref: 'sqrev-' + r.code }, e); }
     D.bump(); return send(res, 200, { ok: true, status: ST.review, lines: mis.length }), true;
   }
   if (act === '') {
@@ -362,7 +362,16 @@ async function route(ctx) {
       const ld = q.lead && D.getRow('leads', q.lead); const stages = D.getSettings().lists.lead_stages || M.FIXED.lead_stages || []; const sent = 'تم إرسال العرض';
       if (ld && stages.includes(sent) && stages.indexOf(ld.stage) > -1 && stages.indexOf(ld.stage) < stages.indexOf(sent)) D.update('leads', ld.code, { stage: sent }, u.username);
     });
-    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, round_543: _rchg.length ? _rchg : undefined, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined }); D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
+    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, round_543: _rchg.length ? _rchg : undefined, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined });     // UJ-NOTIF-08: العميل بيتبلغ إن عرض السعر طلع — والعميل هو client العرض/الطلب، مش أي حد تاني.
+    //   لو مفيش عميل محدد: مفيش إشعار خالص، وبنسجل إنه اتخطى (السكوت أأمن من إشعار لطرف غلط).
+    try {
+      const NT = require('./notify');
+      const cli = String(r.client || q.client || '').trim();
+      const ids = cli ? NT.party(cli) : [];
+      if (!cli || !ids.length) { try { D.audit(u.username, 'notify_skipped_no_client', 'sales_quotes', r.code, { no, client: cli || null, reason: cli ? 'no_portal_user' : 'no_client' }); } catch (e) { } }
+      else NT.safe(() => NT.notify(ids, { title: 'وصل عرض سعرك', title_en: 'Your quote is ready', body: 'عرض السعر ' + no + ' جاهز. افتحه من حسابك للتفاصيل.', body_en: 'Quote ' + no + ' is ready. Open it from your account.', url: '/client/#/quotes/' + encodeURIComponent(String(no || r.code)), type: 'offers', kind: 'quote_sent', ref_type: 'sales_quotes', ref_code: r.code }));
+    } catch (e) { }
+    D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
   }
   if (act === 'decide') {
     if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات. أي تغيير بيبقى على الطلبات نفسها.');
@@ -476,7 +485,9 @@ function convert(ctx, u, r, b) {
   D.tx(() => {
     q.lines.forEach((l, i) => {
       const body = { date: today(), client, from_place: l.from, to_place: l.to, truck_type: l.truck || null, cargo: q.info.cargo || null, tons, trucks_needed: 1,
-        currency: l.currency || M.BASE_CUR, status: 'تم الاتفاق', notes: 'من عرض السعر ' + q.no + ' (خط ' + (i + 1) + ')' + (l.note ? ' • ' + l.note : '') };
+        // 2026-12-25 (قرار محمد ٦:٤٥ م): العرض بيتعمل ويتحفظ عادي — بس **مش اتفاق ملزم**.
+        // مكان البوابة = الانتقال لـ«تم الاتفاق»، فالعروض المولّدة من عرض سعر مكسب بتبدأ «جديد».
+        currency: l.currency || M.BASE_CUR, status: 'جديد', notes: 'من عرض السعر ' + q.no + ' (خط ' + (i + 1) + ')' + (l.note ? ' • ' + l.note : '') };
       if (per) Object.assign(body, { calc: M.CALCS[0], qty_plan: tons, unit_price: l.price }); else body.price = l.price;
       if (det) Object.assign(body, { det_on: M.DET_PLACES ? M.DET_PLACES[0] : 'التحميل والتعتيق', det_free_load: q.info.det_load, det_free_unload: q.info.det_unload, det_rate: q.info.det_rate });
       let code; try { code = ctx.createOffer(body); } catch (e) { e.message = 'الخط ' + (i + 1) + ' (' + l.from + ' ← ' + l.to + '): ' + e.message; throw e; }
@@ -491,7 +502,9 @@ const caps = (u) => READ.includes(u.role) ? { write: WRITE.includes(u.role) } : 
 // بند 492 (2026-12-17): حارس السعر اليدوي — ممنوع خصم تحت القاع إلا للتنفيذي أو المالك، وبسبب مكتوب بيتسجل في التدقيق
 const OVERRIDE_ROLES = ['executive'];
 function manualPriceGuard(q, price, u, reason) {
-  let r; try { r = gateCheck(q); } catch (e) { return { ok: true, code: 'GATE_ERROR', message: String((e && e.message) || e) }; }
+  // ٢٢ ديسمبر ٢٠٢٦: كان catch → {ok:true} — يعني أي بياع يسعّر تحت القاع لما البوابة تقع.
+  // fail-closed: الفشل = رفض صريح، مش استثناء صامت.
+  let r; try { r = gateCheck(q); } catch (e) { return { ok: false, code: 'GATE_ERROR', floor: null, message: 'بوابة السعر وقعت (' + String((e && e.message) || e).slice(0, 160) + ') — السعر مرفوض لحد ما تتراجع. مفيش حفظ من غير فحص القاع.' }; }
   const b = ((r && r.blocks) || []).filter((x) => ['BELOW_FLOOR', 'BELOW_FINAL', 'BELOW_ADMIN'].includes(x.code));
   if (!b.length) return { ok: true };
   const m = b[0];

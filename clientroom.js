@@ -21,6 +21,9 @@ const DONE = ['تم التسليم', 'مقفلة مالياً'];
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const safe = (sql, ...args) => { try { return D.db.prepare(sql).all(...args); } catch (e) { return []; } };
 
+// ٢٢ ديسمبر ٢٠٢٦: فشل فحص الاعتماد = النقلة متظهرش. «غير معتمدة» معناها مش جاهزة تتقري،
+// والفشل مش دليل اعتماد. (كان catch → true.)
+const approvedFilter = (o) => { try { return require('./approve').isApproved(o); } catch (e) { return false; } };
 function scope(u) {
   if (!u || u.role !== 'portal' || !u.party) return null;
   const c = K.computeAll();
@@ -33,7 +36,7 @@ function scope(u) {
   try { perms = PT.permsOf(u) || perms; } catch (e) { perms = { accounts: false }; }
   const AP = require('./approve');
   const ops = c.R.operations
-    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return true; } })
+    .filter(approvedFilter)
     .filter((o) => o.client === p.code)
     .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || b.id - a.id);
   return { c, p, kind, perms, ops };
@@ -43,7 +46,7 @@ function staffFromReq(req) {
   try {
     const ck = {}; String((req && req.headers && req.headers.cookie) || '').split(';').forEach((x) => { const i = x.indexOf('='); if (i > 0) ck[x.slice(0, i).trim()] = decodeURIComponent(x.slice(i + 1).trim()); });
     const t = ck.sid; if (!t) return null;
-    const r = D.db.prepare('SELECT u.id,u.username,u.role,u.active,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(t);
+    const r = D.db.prepare('SELECT u.id,u.username,u.role,u.active,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token IN (?,?)').get(D.th(t), t);
     if (!r || !r.active) return null;
     { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   /* 2026-12-11: نفس عيب sessUser */
     return r;
@@ -60,7 +63,7 @@ function scopeFor(code) {
   if (PT.kindOf(p) !== 'client') return null;
   const AP = require('./approve');
   const ops = c.R.operations
-    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return true; } })
+    .filter(approvedFilter)
     .filter((o) => o.client === p.code)
     .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || b.id - a.id);
   return { c, p, kind: 'client', perms: { accounts: true }, ops };
@@ -106,6 +109,15 @@ function docRows(code) {
 
 async function route(ctx) {
   const { res, p, method, u, send, forbid, nf } = ctx;
+  // UI-012 + UI-172 (2026-12-23): تطبيق العميل وتطبيق الشريك المنشورين بينادوا
+  // `GET portal/referral`، والمسار الموجود `portal/client-room/referral`.
+  // alias بيرد نفس الرد بالحرف — المسار الأصلي زي ما هو.
+  if (p[0] === 'portal' && p[1] === 'referral' && !p[2]) {
+    if (method !== 'GET') throw forbid('شاشة العميل للقراءة بس');
+    if (!u) throw forbid('سجّل الدخول الأول');
+    const host = String(((ctx && ctx.req && ctx.req.headers) || {}).host || 'test.diziel.app');
+    return send(res, 200, require('./referral').myView(u.id, 'https://' + host)), true;
+  }
   if (p[0] !== 'portal' || p[1] !== 'client-room') return false;
   if (method !== 'GET') throw forbid('شاشة العميل للقراءة بس');
   // 2026-12-11 (EX-000041): كود الإحالة الخاص بالحساب — لأي حساب داخل (عميل/وكيل/مالك/سائق)
@@ -166,4 +178,4 @@ async function route(ctx) {
   }), true;
 }
 
-module.exports = { route };
+module.exports = { approvedFilter, route, staffFromReq };

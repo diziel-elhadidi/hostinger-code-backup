@@ -2,7 +2,7 @@
 // ============================================================================
 // docscore.js — نسبة توثيق الكيان: الحساب، البوابات، المستندات الاختيارية،
 // مين بيشوف النسبة، نسبة المشروع، تقرير النواقص، والاعتماد قبل الاحتساب.
-// البنود: UJ-SCORE-03 · 03-1 · 03-2 · 04 · 05 · 05-1 · 06 · 07 · 08
+// البنود: UJ-SCORE-01 · 01-4 · 02 · 03 · 03-1 · 03-2 · 04 · 05 · 05-1 · 06 · 07 · 08
 // ----------------------------------------------------------------------------
 // القواعد:
 //  • كل وزن وكل حد أدنى وكل مدة من الإعدادات (settings.docscore) — مفيش رقم محسوب مكتوب هنا.
@@ -23,17 +23,17 @@ const DEFAULTS = {
   requirements: {
     trucks: [
       { k: 'insurance', ar: 'التأمين', en: 'Insurance', w: 30, req: true, any: [{ kind: 'التأمين' }, { field: 'insurance_exp', valid: 'future' }] },
-      { k: 'licence', ar: 'رخصة العربية', en: 'Truck licence', w: 25, req: true, any: [{ kind: 'رخصة عربية' }, { kind: 'رخصة العربية' }, { field: 'head_exp', valid: 'future' }] },
+      { k: 'truck_licence', ar: 'رخصة العربية', en: 'Truck licence', w: 25, req: true, any: [{ kind: 'رخصة عربية' }, { kind: 'رخصة العربية' }, { field: 'head_exp', valid: 'future' }] },
       { k: 'ownership', ar: 'إثبات الملكية أو التوكيل', en: 'Ownership or power of attorney', w: 15, req: true, any: [{ kind: 'إثبات ملكية' }, { kind: 'توكيل' }] },
       { k: 'photos', ar: 'صور العربية', en: 'Truck photos', w: 10, req: true, any: [{ kind: 'صورة العربية — أمامي' }] },
       { k: 'gps', ar: 'جهاز التتبع', en: 'GPS device', w: 10, req: false, any: [{ field: 'gps_no', valid: 'filled' }] },
       { k: 'trailer_licence', ar: 'رخصة المقطورة', en: 'Trailer licence', w: 10, req: false, any: [{ kind: 'رخصة مقطورة' }, { kind: 'رخصة المقطورة' }] }
     ],
     drivers: [
-      { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }] },
-      { k: 'licence', ar: 'رخصة القيادة', en: 'Driving licence', w: 25, req: true, any: [{ kind: 'رخصة قيادة' }, { kind: 'رخصة القيادة' }, { field: 'license_no', valid: 'filled' }] },
+      { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }, { kind: 'بطاقة / سجل تجاري' }] },   // PERMS/DOC-17: النوع اللي رفع السواق بيقبله فعلًا لازم يعدّي البند — من غير ما نخلط السجل التجاري بالرقم القومي في attachkinds
+      { k: 'driver_licence', ar: 'رخصة القيادة', en: 'Driving licence', w: 25, req: true, any: [{ kind: 'رخصة قيادة' }, { kind: 'رخصة القيادة' }, { field: 'license_no', valid: 'filled' }] },
       { k: 'face', ar: 'صورة الوش المعتمدة', en: 'Approved face photo', w: 20, req: true, any: [{ field: 'face_ref_approved', valid: 'filled' }] },
-      { k: 'licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
+      { k: 'driver_licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
       { k: 'criminal', ar: 'صحيفة الحالة الجنائية', en: 'Criminal record', w: 10, req: false, any: [{ kind: 'صحيفة الحالة الجنائية' }] },
       { k: 'medical', ar: 'الفحص الطبي', en: 'Medical check', w: 5, req: false, any: [{ kind: 'فحص طبي' }] }
     ],
@@ -61,6 +61,11 @@ function cfg() {
     approval: Object.assign({}, DEFAULTS.approval, cur.approval || {})
   };
   if (!cur.requirements || !cur.gates || !cur.visibility) { try { d.setSetting(KEY, Object.assign({}, DEFAULTS, cur, out)); } catch (e) {} }
+  // DOCS-GATE-MIN-SETTING (٣٠ ديسمبر، أمر محمد عبر main): الحد من الإعدادات بدل ثابت في الكود.
+  // الافتراضي يفضل ٧٠/٦٠ — مفتاح غايب أو غير رقمي = الافتراضي، مفيش تغيير سلوك.
+  const _mt = Number(st.docs_gate_min_trucks), _md = Number(st.docs_gate_min_drivers);
+  if (Number.isFinite(_mt) && _mt >= 0) out.gates.trucks = Object.assign({}, out.gates.trucks, { min: _mt });
+  if (Number.isFinite(_md) && _md >= 0) out.gates.drivers = Object.assign({}, out.gates.drivers, { min: _md });
   return out;
 }
 
@@ -103,7 +108,8 @@ function fieldOk(row, f) {
   return !!String(v == null ? '' : v).trim();
 }
 function stateOf(req, row, atts, appr) {
-  const mine = atts.filter((a) => req.any.some((s) => s.kind && String(a.kind || '') === s.kind));
+  const _CK = (k) => { try { return require('./attachkinds').canonKind(k, null) || String(k || ''); } catch (e) { return String(k || ''); } };   // ٢٢ ديسمبر: تطبيع نوع المرفق قبل المطابقة
+  const mine = atts.filter((a) => req.any.some((s) => s.kind && _CK(a.kind) === _CK(s.kind)));
   const apOf = (a) => appr.filter((p) => Number(p.attachment_id) === Number(a.id)).sort((x, y) => String(y.at).localeCompare(String(x.at)) || (Number(y.id) || 0) - (Number(x.id) || 0))[0] || null;   // نفس المللي ثانية: الأحدث رقمًا هو الأخير
   const approved = mine.map((a) => ({ a, p: apOf(a) })).filter((x) => x.p && x.p.state === 'معتمد');
   const expired = approved.filter((x) => x.p.expires_at && (daysTo(x.p.expires_at) == null || daysTo(x.p.expires_at) < 0));
@@ -115,6 +121,30 @@ function stateOf(req, row, atts, appr) {
   const fieldExpired = req.any.some((s) => s.field && s.valid === 'future' && daysTo(row && row[s.field]) != null && daysTo(row[s.field]) < 0);
   if (fieldExpired) return { state: 'expired', how: 'field', field: req.any.find((s) => s.field && s.valid === 'future').field };
   return { state: 'missing', how: null };
+}
+
+// ---------- الشارات الأربعة (UJ-SCORE-02) ----------
+// قرار محمد ١٩ ديسمبر ٣:٠٧م: أقل من ٥٠ ضعيف · ٥٠–٧٩ مقبول · ٨٠–٩٩ موثق · ١٠٠ موثق بالكامل.
+// الحدود نفسها من الإعدادات (settings.docscore.badges) — مفيش رقم مكتوب هنا.
+const BADGES = [
+  { min: 100, ar: 'موثق بالكامل', en: 'Fully documented', tone: 'ok' },
+  { min: 80, ar: 'موثق', en: 'Documented', tone: 'ok' },
+  { min: 50, ar: 'مقبول', en: 'Acceptable', tone: 'warn' },
+  { min: 0, ar: 'ضعيف', en: 'Weak', tone: 'bad' }
+];
+function badgeList() {
+  const cur = (D().getSettings && D().getSettings() || {})[KEY] || {};
+  const list = Array.isArray(cur.badges) && cur.badges.length ? cur.badges : BADGES;
+  return list.map((b) => ({ min: Number(b.min) || 0, ar: String(b.ar || ''), en: String(b.en || ''), tone: String(b.tone || 'warn') }))
+    .sort((a, b) => b.min - a.min);
+}
+function badge(score) {
+  if (score == null || score === '') return { ar: '—', en: '—', tone: 'bad', min: null };   // نسبة مش معروفة — مفيش شارة
+  const s = Number(score);
+  if (!Number.isFinite(s)) return { ar: '—', en: '—', tone: 'bad', min: null };
+  const list = badgeList();
+  const b = list.find((x) => s >= x.min) || list[list.length - 1] || { ar: '—', en: '—', tone: 'bad', min: null };
+  return { ar: b.ar, en: b.en, tone: b.tone, min: b.min };
 }
 
 // ---------- النسبة ----------
@@ -134,17 +164,27 @@ function compute(kind, code, opts) {
   const allMax = (maxReq + optMax) || 1;
   const score = Math.min(100, Math.round(((gotReq + optGot) / allMax) * 1000) / 10);
   const missing = items.filter((i) => i.state !== 'ok' && i.req).map((i) => i.ar);
+  const missing_codes = items.filter((i) => i.state !== 'ok' && i.req).map((i) => i.k);
   const pending = items.filter((i) => i.state === 'pending').map((i) => i.ar);
   const expired = items.filter((i) => i.state === 'expired').map((i) => ({ ar: i.ar, en: i.en, field: i.field, attachment_id: i.attachment_id }));
-  const soon = items.filter((i) => i.state === 'ok' && i.expires_at && daysTo(i.expires_at) != null && daysTo(i.expires_at) <= Number(c.approval.expiry_warn_days)).map((i) => ({ ar: i.ar, en: i.en, expires_at: i.expires_at, days: daysTo(i.expires_at) }));
+  // القرب من الانتهاء: مستند معتمد بتاريخ انتهاء، أو تاريخ مسجّل في الكيان نفسه (زي انتهاء الرخصة)
+  const warnN = Number(c.approval.expiry_warn_days);
+  const soonOf = (i) => {
+    const fv = i.field ? String(row[i.field] == null ? '' : row[i.field]) : '';
+    const d = i.expires_at ? daysTo(i.expires_at) : (/^\d{4}-\d{2}-\d{2}/.test(fv) ? daysTo(fv) : null);   // تاريخ فعلي بس، مش رقم رخصة
+    if (d == null || d > warnN) return null;
+    return { ar: i.ar, en: i.en, expires_at: i.expires_at || String(row[i.field] || '').slice(0, 10), days: d };
+  };
+  const soon = items.filter((i) => i.state === 'ok').map(soonOf).filter(Boolean);
   const out = {
     entity: kind, entity_ar: KIND_AR[kind], entity_en: KIND_EN[kind], code: String(code),
     name: String(row.name || row.head_plate || row.code || code),
-    score, items, missing, pending, expired, expiring_soon: soon,
+    score, items, missing, missing_codes, pending, expired, expiring_soon: soon,
     required_done: reqItems.filter((i) => i.state === 'ok').length, required_total: reqItems.length,
     optional_done: optItems.filter((i) => i.state === 'ok').length, optional_total: optItems.length, optional_max: optMax,
     approved_required: c.approval.require, at: new Date().toISOString()
   };
+  out.badge = badge(score); out.badge_ar = out.badge.ar; out.badge_en = out.badge.en;
   const g = c.gates[kind];
   if (g) { out.gate = { min: Number(g.min) || 0, ok: score >= (Number(g.min) || 0) }; out.gate_ar = out.gate.ok ? 'العدّاد مفتوح' : 'العدّاد مقفول'; out.gate_en = out.gate.ok ? 'Gate open' : 'Gate closed'; }
   return out;
@@ -159,6 +199,24 @@ function gate(kind, code) {
     why: g.ok ? '' : 'نسبة التوثيق ' + c.score + '٪ أقل من الحد ' + g.min + '٪ — الناقص: ' + (c.missing.join('، ') || 'مستندات مستنية اعتماد'),
     why_en: g.ok ? '' : 'Documentation score ' + c.score + '% is below the minimum ' + g.min + '%' };
 }
+// DOCSGATE-CATCH-OPENS-GATE: server.js كان بيلفّ نداء البوابة في try/catch فاضي
+// (`catch (e) { return; }`) — أي خطأ في حساب التوثيق كان بيفتح البوابة ويسيب الإسناد يعدي.
+// دلوقتي الخطأ بيقفلها: بيتسجل في التدقيق والطلب بيترفض برسالة مفهومة.
+// impl اختياري للحقن في التيست.
+function gateStrict(kind, code, impl) {
+  const c = String(code == null ? '' : code).trim();
+  if (!c) return null;
+  const f = typeof impl === 'function' ? impl : gate;
+  try { return f(kind, c); }
+  catch (e) {
+    try { D().audit('system', 'docgate_error', kind, c, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {}
+    const who = kind === 'trucks' ? 'العربية' : kind === 'drivers' ? 'السواق' : 'السجل';
+    const x = new Error('تعذر حساب توثيق ' + who + ' ' + c + ' — الإسناد متوقف لحد ما المشكلة تتصلح. (' + String((e && e.message) || e).slice(0, 120) + ')');
+    x.status = 400; x.code = 'DOCGATE_ERROR';
+    throw x;
+  }
+}
+
 function assertGate(kind, code) {
   const g = gate(kind, code);
   if (!g.ok) throw Object.assign(new Error(g.why || 'البوابة مقفولة'), { status: 400, gate: g });
@@ -170,7 +228,7 @@ function projectScore(code) {
   const d = D();
   let ops = [];
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-  try { ops = d.db.prepare('SELECT * FROM operations WHERE project=?').all(String(code)); } catch (e) { ops = []; }
+  try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.project=?').all(String(code)); } catch (e) { ops = []; }
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
   if (!ops.length) { try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN tasks t ON t.operation=o.code WHERE t.project=?').all(String(code)); } catch (e) { ops = []; } }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
@@ -204,7 +262,7 @@ function report(opts) {
       const s = compute(kind, r.code); if (!s) continue;
       if (s.score >= 100) continue;
       if (below != null && s.score >= below) continue;
-      rows.push({ entity: kind, entity_ar: KIND_AR[kind], code: s.code, name: s.name, score: s.score, missing: s.missing, pending: s.pending, expired: s.expired.map((e) => e.ar), gate_min: s.gate ? s.gate.min : null, gate_ok: s.gate ? s.gate.ok : null });
+      rows.push({ entity: kind, entity_ar: KIND_AR[kind], code: s.code, name: s.name, score: s.score, badge: s.badge, missing: s.missing, pending: s.pending, expired: s.expired.map((e) => e.ar), gate_min: s.gate ? s.gate.min : null, gate_ok: s.gate ? s.gate.ok : null });
       byKind[kind] = byKind[kind] || { label: KIND_AR[kind], count: 0, sum: 0 };
       byKind[kind].count++; byKind[kind].sum += s.score;
       for (const m of s.missing.concat(s.pending)) byDoc[m] = (byDoc[m] || 0) + 1;
@@ -223,20 +281,92 @@ function canSee(role) { return levelOf(role) !== 'none'; }
 function view(role, c) {
   const lvl = levelOf(role);
   if (!c || lvl === 'none') return null;
-  const base = { entity: c.entity, entity_ar: c.entity_ar, entity_en: c.entity_en, code: c.code, name: c.name, score: c.score, missing: c.missing, gate: c.gate || null, at: c.at };
+  const base = { entity: c.entity, entity_ar: c.entity_ar, entity_en: c.entity_en, code: c.code, name: c.name, score: c.score, missing: c.missing, badge: c.badge || badge(c.score), gate: c.gate || null, at: c.at };
   if (lvl === 'score') return Object.assign(base, { pending: c.pending, required_done: c.required_done, required_total: c.required_total, optional_done: c.optional_done, optional_total: c.optional_total });
   if (lvl === 'own' || lvl === 'own_truck') return Object.assign(base, { items: c.items.map((i) => ({ ar: i.ar, en: i.en, state: i.state, req: i.req })) });
   return c;   // full
+}
+
+// ---------- نسبة توثيق الحساب (قرار محمد 282241170 — ٢٨ ديسمبر ٢٠٢٦) ----------
+// «كل الحسابات تاخد نسبة توثيق» · الإعفاء من العربون = فئة «شركة» + بيانات كاملة، و١٠٠٪ بس تعفي.
+// القايمة من قراره بالحرف: الشركة/المقاول/المكتب = السجل التجاري · البطاقة الضريبية · العنوان · تليفون موثّق · عقد موقّع.
+// الفرد = الرقم القومي · تليفون موثّق. النسبة بتتحسب من المخزَّن، مفيش إدخال يدوي ومفيش اعتماد بشري في الطريق.
+const _filled = (v) => !!String(v == null ? '' : v).trim();
+function _phoneVerified(party) {
+  if (!_filled(party.phone)) return false;                       // الرقم نفسه لازم يكون مكتوب على الحساب
+  try {
+    const rows = D().db.prepare("SELECT id, phone_verified FROM users WHERE party=? AND COALESCE(active,1)=1").all(String(party.code));
+    for (const u of rows) {
+      const v = String(u.phone_verified == null ? '' : u.phone_verified).trim().toLowerCase();
+      if (v === '1' || v === 'true' || v === 'yes' || v === 'نعم') return true;
+      try { const pv = D().db.prepare('SELECT status FROM phone_verify WHERE user_id=?').get(u.id); if (pv && String(pv.status) === 'used') return true; } catch (e) {}
+    }
+  } catch (e) {}
+  return false;
+}
+function _signedContract(code) {
+  try {
+    const r = D().db.prepare("SELECT id FROM client_contracts WHERE party_code=? AND signed_at IS NOT NULL AND TRIM(COALESCE(signed_at,''))<>'' LIMIT 1").get(String(code || ''));
+    return !!r;
+  } catch (e) { return false; }
+}
+const PARTY_FIELDS = {
+  company: [
+    { k: 'commercial_reg', ar: 'السجل التجاري', en: 'Commercial register' },
+    { k: 'tax_card', ar: 'البطاقة الضريبية', en: 'Tax card' },
+    { k: 'address', ar: 'العنوان', en: 'Address' },
+    { k: 'phone_verified', ar: 'تليفون موثّق', en: 'Verified phone' },
+    { k: 'signed_contract', ar: 'عقد موقّع', en: 'Signed contract' }
+  ],
+  individual: [
+    { k: 'national_id', ar: 'الرقم القومي', en: 'National ID' },
+    { k: 'phone_verified', ar: 'تليفون موثّق', en: 'Verified phone' }
+  ]
+};
+function _partyHas(party, k) {
+  switch (k) {
+    case 'commercial_reg': return _filled(party.commercial_reg);
+    case 'tax_card': return _filled(party.tax_no);
+    case 'address': return _filled(party.address);
+    case 'phone_verified': return _phoneVerified(party);
+    case 'signed_contract': return _signedContract(party.code);
+    case 'national_id': return /^\d{14}$/.test(String(party.national_id || '').trim());
+    default: return false;
+  }
+}
+// المجموعة من الفئة: فرد = الفردي · شركة/مقاول/مكتب = مجموعة الشركة · أي فئة تانية أو فاضية = مجموعة الشركة (والإعفاء مستحيل لأنها مش «شركة»)
+function partyGroup(party) { return String((party && party.client_class) || '').trim() === 'فرد' ? 'individual' : 'company'; }
+function partyScore(party) {
+  const p = party || {};
+  const group = partyGroup(p);
+  const need = PARTY_FIELDS[group];
+  const items = need.map((f) => ({ k: f.k, ar: f.ar, en: f.en, ok: _partyHas(p, f.k) }));
+  const done = items.filter((i) => i.ok).length, total = items.length || 1;
+  // floor: ٤ من ٥ = ٨٠٪ ومستحيل تقرّب لـ١٠٠ — «١٠٠٪ بس تعفي» مايصحّش يتكسر بالتقريب
+  const pct = Math.floor((done / total) * 100);
+  const missing = items.filter((i) => !i.ok);
+  const cls = String(p.client_class || '').trim();
+  return {
+    code: String(p.code || ''), group, class: cls, pct, done, total,
+    missing: missing.map((i) => i.ar), missing_codes: missing.map((i) => i.k), items,
+    exempt: cls === 'شركة' && pct === 100,          // الإعفاء: فئة شركة + ١٠٠٪ — مفيش استثناء
+    exempt_reason: cls !== 'شركة' ? (cls ? 'الفئة «' + cls + '» مش معفية' : 'مفيش فئة مكتوبة') : (pct === 100 ? '' : 'ناقص ' + (missing.map((i) => i.ar).join('، ') || 'بيانات'))
+  };
+}
+function partyScoreOf(code) {
+  try { const r = D().getRow('parties', String(code || '')); return r ? partyScore(r) : null; } catch (e) { return null; }
 }
 
 // ---------- العميل يشوف نسبة العربية المسندة له (UJ-SCORE-05-1) ----------
 function clientView(partyCode) {
   const d = D(); let ops = [];
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-  try { ops = d.db.prepare("SELECT * FROM operations WHERE client=? ORDER BY id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
+  try { ops = d.db.prepare("SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.client=? ORDER BY o.id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
-  const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
-  return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.' };
+  // الناقص بيتبعت بالكود كمان (missing_codes) — التطبيق بيترجمه من قاموسه، والنص العربي فاضل زي ما هو للتوافق.
+  const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, missing_codes: c.missing_codes, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
+  // الملاحظة: نص عربي للتوافق + كود ومعاملات للتطبيق (الواجهة الإنجليزية مش بتعرض نص عربي جاهز).
+  return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.', note_code: 'client_truck_score', note_params: { trucks: out.length, trips: ops.length } };
 }
 
 // ---------- الاعتماد قبل الاحتساب (UJ-SCORE-08) ----------
@@ -245,11 +375,19 @@ function approve(o) {
   const entity = String(o.entity || ''), code = String(o.code || ''), kind = String(o.kind || '');
   if (!KINDS.includes(entity) || !code || !kind) throw Object.assign(new Error('نوع أو كود أو مستند ناقص'), { status: 400 });
   if (!rowOf(entity, code)) throw Object.assign(new Error('السجل غير موجود'), { status: 404 });
-  const attId = o.attachment_id == null ? null : Number(o.attachment_id);
-  if (attId != null) { const own = attachmentsOf(entity, code).find((a) => Number(a.id) === attId); if (!own) throw Object.assign(new Error('المرفق مش تابع للسجل ده'), { status: 400 }); }
+  // ٢٢ ديسمبر ٢٠٢٦: كان بيقبل اعتماد من غير attachment_id — يتخزن بـNULL، وstateOf بيطابق بالمرفق،
+  // فالصف يفضل معلّق للأبد بعد ما الرد يقول «معتمد». الشاشة بتقول خلصت والمستند مااتعتمدش.
+  if (o.attachment_id == null || String(o.attachment_id).trim() === '') throw Object.assign(new Error('رقم المرفق (attachment_id) مطلوب لاعتماد المستند — من غيره الاعتماد ما بيربطش بمستند.'), { status: 400 });
+  const attId = Number(o.attachment_id);
+  if (!Number.isInteger(attId) || attId <= 0) throw Object.assign(new Error('رقم المرفق غير صالح'), { status: 400 });
+  { const own = attachmentsOf(entity, code).find((a) => Number(a.id) === attId); if (!own) throw Object.assign(new Error('المرفق غير موجود على السجل ده'), { status: 404 }); }
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'معتمد', o.expires_at || null, String(o.by || ''), at, String(o.note || '').slice(0, 300));
+  // DOC-SINGLE-SOURCE (٣٠ ديسمبر ٢٠٢٦): الاعتماد كان بيتكتب في docscore_approvals بس، وحارس الإسناد
+  // (assigngate: FACE_SQL / approvedDoc) بيقرا attachments.review — فمستند معتمد كان بيبان «مستني اعتماد».
+  // المصدر واحد دلوقتي: نفس المرفق بيتكتب فيه الحكم، وصف docscore_approvals يفضل أثر التدقيق.
+  try { D().db.prepare("UPDATE attachments SET review='معتمد', review_by=?, review_at=?, review_note=? WHERE id=?").run(String(o.by || ''), at, String(o.note || '').slice(0, 200) || null, attId); D().bump(); } catch (e) { }
   try { D().audit(String(o.by || ''), 'doc_approved', entity, code, { kind, attachment_id: attId, expires_at: o.expires_at || null }); } catch (e) {}
   return { ok: true, entity, code, kind, attachment_id: attId, state: 'معتمد', at, score: compute(entity, code) };
 }
@@ -261,16 +399,59 @@ function reject(o) {
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'مرفوض', null, String(o.by || ''), at, String(o.note || '').slice(0, 300));
+  // DOC-SINGLE-SOURCE: الرفض كذلك — الحارس بيقرا attachments.review، فالحكم لازم يوصله.
+  if (attId) { try { D().db.prepare("UPDATE attachments SET review='مرفوض', review_by=?, review_at=?, review_note=? WHERE id=?").run(String(o.by || ''), at, String(o.note || '').slice(0, 200) || null, attId); D().bump(); } catch (e) { } }
   try { D().audit(String(o.by || ''), 'doc_rejected', entity, code, { kind, attachment_id: attId, note: String(o.note || '').slice(0, 300) }); } catch (e) {}
   return { ok: true, entity, code, kind, state: 'مرفوض', at, score: compute(entity, code) };
 }
+
+// ---------- التحديث التلقائي (UJ-SCORE-01-4) ----------
+// النسبة نفسها بتتحسب لحظة القراءة، فمفيش رقم قديم مخزّن. اللي ناقص هو الإشعار:
+// المستند قرّب ينتهي أو انتهى، حد لازم يعرف قبل ما البوابة تقفل على النقلة.
+// إشعار واحد في اليوم لكل مستند (مفتاح في الإعدادات) — مفيش تكرار.
+const SWEEP_KEY = 'docscore_sweep';
+function sweep(opts) {
+  const o = opts || {};
+  const c = cfg();
+  const warnDays = Number(o.warn_days != null ? o.warn_days : c.approval.expiry_warn_days) || 30;
+  const st = (D().getSettings && D().getSettings() || {})[SWEEP_KEY] || {};
+  const day = todayISO();
+  const seen = (st.day === day ? st.seen : {}) || {};
+  const out = { at: new Date().toISOString(), day, warn_days: warnDays, expiring: [], expired: [], notified: 0 };
+  for (const kind of KINDS) {
+    let list = [];
+    try { list = D().db.prepare('SELECT * FROM "' + kind + '"').all(); } catch (e) { list = []; }
+    for (const r of list) {
+      if (r.is_archived) continue;
+      const s = compute(kind, r.code); if (!s) continue;
+      for (const e of s.expired) out.expired.push({ entity: kind, entity_ar: s.entity_ar, code: s.code, name: s.name, doc: e.ar, expires_at: e.expires_at || null, score: s.score, badge: s.badge });
+      for (const e of s.expiring_soon) if (Number(e.days) <= warnDays) out.expiring.push({ entity: kind, entity_ar: s.entity_ar, code: s.code, name: s.name, doc: e.ar, expires_at: e.expires_at, days: e.days, score: s.score, badge: s.badge });
+    }
+  }
+  const fresh = out.expired.map((x) => ({ x, why: 'expired' })).concat(out.expiring.map((x) => ({ x, why: 'soon' })))
+    .filter(({ x, why }) => !seen[x.entity + ':' + x.code + ':' + x.doc + ':' + why]);
+  if (fresh.length && !o.dry) {
+    const NT = NT_();
+    const ids = NT && NT.staff ? NT.staff(['admin', 'operations', 'data']) : [];
+    for (const { x, why } of fresh) {
+      const title = why === 'expired' ? 'مستند منتهي: ' + x.doc : 'مستند قرّب ينتهي: ' + x.doc;
+      const body = (x.entity_ar || x.entity) + ' ' + (x.name || x.code) + ' — ' + x.doc + ' — ' + (why === 'expired' ? 'انتهى في ' : 'بينتهي في ') + (x.expires_at || '—') + ' · النسبة ' + x.score + '% (' + (x.badge ? x.badge.ar : '') + ')';
+      if (NT && NT.notify && ids.length) { try { NT.notify(ids, { type: 'doc_expiry', title, body, url: '/docscore', kind: 'docscore', ref_type: 'doc', ref_code: x.code, tag: 'docscore-' + x.entity + '-' + x.code }); out.notified++; } catch (e) { } }
+      seen[x.entity + ':' + x.code + ':' + x.doc + ':' + why] = 1;
+    }
+    try { D().setSetting(SWEEP_KEY, { day, seen, at: out.at }); } catch (e) { }
+  }
+  out.fresh = fresh.length;
+  return out;
+}
+function NT_() { try { return ENV.NT || require('./notify'); } catch (e) { return null; } }
 
 // ---------- المسارات ----------
 const STAFF = ['admin', 'executive', 'data', 'operations', 'accountant', 'fin_mgr', 'sales', 'reviewer'];
 const CAN_APPROVE = ['admin', 'executive', 'data', 'operations'];
 
 async function route(ctx) {
-  const { res, url, p, method, u, send, readBody, nf } = ctx;
+  const { req, res, url, p, method, u, send, readBody, nf } = ctx;
   if (p[0] !== 'docscore') return false;
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const forbid = (m) => Object.assign(new Error(m), { status: 403 });
@@ -307,4 +488,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { compute, gate, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
+module.exports = { partyScore, partyScoreOf, partyGroup, PARTY_FIELDS, badge, badgeList, BADGES, sweep, compute, gate, gateStrict, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };

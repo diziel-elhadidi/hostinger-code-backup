@@ -247,7 +247,9 @@ async function apiCall(pth, key) {
   console.log('\n— الربط بقائمة الدخل الحقيقية —');
   restore();
   const M2 = '2026-12';
-  D.insert('expenses', { date: M2 + '-05', category: 'إيجار', amount: 12000, status: 'معتمد', payee: 'مكتب' }, 'test');
+  // 2026-12-24: السجل بيتحط is_test=0 صريح — db.insert بيعلم أي صف جديد في بيئة التيست كبيانات اختبار،
+  // والتقارير بتستثني بيانات الاختبار بقرار محمد (K.dropTest). التيست كان بيقيس عكس القرار.
+  D.insert('expenses', { date: M2 + '-05', category: 'إيجار', amount: 12000, status: 'معتمد', payee: 'مكتب', is_test: 0 }, 'test');
   const realF = P.figures(M2, 'EGP');
   ok(realF.expenses >= 12000, 'المصروف المعتمد ظهر في قائمة الدخل اللي التوزيع بيقرا منها', realF.expenses);
   const plReal = P.plan(M2, 'EGP');

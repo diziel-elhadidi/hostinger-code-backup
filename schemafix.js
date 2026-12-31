@@ -4,7 +4,24 @@
 // آمنة للتكرار: CREATE TABLE IF NOT EXISTS + ALTER محروس بفحص وجود العمود.
 // المصدر لكل بند: مكان استخدامه في الكود (مكتوب جنبه). مفيش تخمين.
 
+// 2026-12-21 (توجيه main): كل حساب جديد بدور إلزامي لازم ياخد مهلة 2FA تلقائيًا — مفيش null.
+//   تريجر على مستوى القاعدة بيغطي كل مسارات الإنشاء (الشاشة · التسجيل · السكربتات) بدل ما نلمس كل مسار لوحده.
+function twofaGraceTrigger(db) {
+  try {
+    db.exec(`CREATE TRIGGER IF NOT EXISTS trg_users_twofa_grace AFTER INSERT ON users
+      WHEN NEW.twofa_grace IS NULL
+      BEGIN
+        UPDATE users SET twofa_grace = date('now', '+' || COALESCE((SELECT CAST(REPLACE(v,'"','') AS INTEGER) FROM settings WHERE k='twofa_grace_days'), 3) || ' days')
+        WHERE id = NEW.id AND twofa_grace IS NULL;
+      END`);
+    return true;
+  } catch (e) { return false; }
+}
+
 function ensure(db) {
+  twofaGraceTrigger(db);
+  // 2026-12-21: fin_audit + تريجراته المالية — كانت على برود بس ومش في مسار البناء.
+  try { require('./fin-audit-schema').ensure(db); } catch (e) { try { console.error('fin-audit-schema: ' + (e && e.message)); } catch (x) {} }
   const hasT = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
   const cols = (t) => new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name));
   const add = (t, c, ty) => {
@@ -71,7 +88,7 @@ function ensure(db) {
   db.exec("CREATE TABLE IF NOT EXISTS email_log ( id INTEGER PRIMARY KEY AUTOINCREMENT, by_user TEXT, to_addr TEXT, subject TEXT, entity TEXT, ref TEXT, marketing INTEGER DEFAULT 0, status TEXT, error TEXT, at TEXT )");   // email_log
   db.exec("CREATE TABLE IF NOT EXISTS detention_rates(id INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, ref TEXT NOT NULL, per_block REAL, block_hours REAL, currency TEXT, free_hours REAL, bearer TEXT, note TEXT, created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT)");   // detention_rates
   db.exec("CREATE TABLE IF NOT EXISTS followups (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, party TEXT, owner TEXT, last_action TEXT, last_action_at TEXT, next_step TEXT, due_date TEXT, status TEXT NOT NULL DEFAULT 'مفتوح', evidence TEXT, created_at TEXT, updated_at TEXT)");   // followups
-  db.exec("CREATE TABLE IF NOT EXISTS fx_rates ( id INTEGER PRIMARY KEY AUTOINCREMENT, currency TEXT NOT NULL, rate_date TEXT NOT NULL, rate_to_egp REAL NOT NULL CHECK (rate_to_egp > 0), set_by TEXT NOT NULL, set_at TEXT NOT NULL DEFAULT (datetime('now')), note TEXT, is_test INTEGER NOT NULL DEFAULT 1, UNIQUE(currency, rate_date), CHECK (UPPER(currency) <> 'EGP' AND currency <> 'جنيه') )");   // fx_rates
+  db.exec("CREATE TABLE IF NOT EXISTS fx_rates ( id INTEGER PRIMARY KEY AUTOINCREMENT, currency TEXT NOT NULL, rate_date TEXT NOT NULL, rate_to_egp REAL NOT NULL CHECK (rate_to_egp > 0), set_by TEXT NOT NULL, set_at TEXT NOT NULL DEFAULT (datetime('now')), note TEXT, is_test INTEGER NOT NULL DEFAULT 0, UNIQUE(currency, rate_date), CHECK (UPPER(currency) <> 'EGP' AND currency <> 'جنيه') )");   // fx_rates
   db.exec("CREATE TABLE IF NOT EXISTS content_items ( id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, channel TEXT, audience TEXT, kind TEXT, status TEXT, scheduled_at TEXT, published_at TEXT, link TEXT, campaign TEXT, owner TEXT, body TEXT, notes TEXT, views INTEGER DEFAULT 0, clicks INTEGER DEFAULT 0, leads INTEGER DEFAULT 0, created_at TEXT , is_test INTEGER NOT NULL DEFAULT 0)");   // content_items
   db.exec("CREATE TABLE IF NOT EXISTS campaigns ( id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT, audience TEXT, channel TEXT, start_date TEXT, end_date TEXT, notes TEXT, active INTEGER DEFAULT 1, created_by TEXT, created_at TEXT , is_test INTEGER NOT NULL DEFAULT 0)");   // campaigns
   db.exec("CREATE TABLE IF NOT EXISTS intake_requests(id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, telegram_message_id TEXT, chat_id TEXT, sender TEXT, text TEXT, sent_at TEXT, kind TEXT, status TEXT, task_code TEXT, missing TEXT, link TEXT, created_at TEXT, created_by TEXT)");   // intake_requests
@@ -82,12 +99,20 @@ function ensure(db) {
   db.exec("CREATE TABLE IF NOT EXISTS legal_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, audience TEXT NOT NULL DEFAULT 'all', version INTEGER NOT NULL DEFAULT 1, title TEXT, body TEXT, status TEXT NOT NULL DEFAULT 'draft', required INTEGER NOT NULL DEFAULT 1, note TEXT, created_by TEXT, created_at TEXT, published_by TEXT, published_at TEXT, title_ar TEXT, title_en TEXT, body_ar TEXT, body_en TEXT)");   // legal_docs
   db.exec("CREATE TABLE IF NOT EXISTS fx_exchanges ( id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, from_treasury TEXT, to_treasury TEXT, amount_out REAL, cur_out TEXT, amount_in REAL, cur_in TEXT, rate REAL, ref_no TEXT, evidence TEXT, note TEXT, by_user TEXT, at TEXT, void INTEGER DEFAULT 0, void_reason TEXT, void_by TEXT, void_at TEXT )");   // fx_exchanges
   db.exec("CREATE TABLE IF NOT EXISTS schema_migrations ( name TEXT PRIMARY KEY, file_md5 TEXT, applied_at TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('applied', 'already-applied')), applied_by TEXT, note TEXT )");   // schema_migrations
+  // SETTINGS-CREATE-TABLE-IN-ROUTE (صف ٢٤٥٠) + PAY_SCHED_HISTORY-STORES-OLD-VALUES (صف ٢٤٤٩):
+  //   جدول تاريخ جدول السداد مكانه هنا مش جوّه راوت الحفظ، وبيسجّل القيم القديمة **والجديدة**.
+  db.exec("CREATE TABLE IF NOT EXISTS pay_sched_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_user TEXT, deposit REAL, after_load REAL, before_unload REAL, new_deposit REAL, new_after_load REAL, new_before_unload REAL, note TEXT)");
+  for (const c of ['new_deposit', 'new_after_load', 'new_before_unload']) { try { db.exec('ALTER TABLE pay_sched_history ADD COLUMN ' + c + ' REAL'); } catch (e) {} }
   db.exec("CREATE TABLE IF NOT EXISTS contract_pay_terms (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, code TEXT, name TEXT, deposit_pct REAL DEFAULT 10, after_load_pct REAL DEFAULT 60, before_unload_pct REAL DEFAULT 30, active INTEGER DEFAULT 1, notes TEXT, created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT)");   // contract_pay_terms
   db.exec("CREATE TABLE IF NOT EXISTS pay_channels ( id INTEGER PRIMARY KEY AUTOINCREMENT, owner_user_id INTEGER NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('bank','wallet','cash','other')), label TEXT, number TEXT, holder TEXT, active INTEGER NOT NULL DEFAULT 1, created_by TEXT NOT NULL, created_at TEXT NOT NULL, updated_by TEXT, updated_at TEXT , \"note\" TEXT)");   // pay_channels
   db.exec("CREATE TABLE IF NOT EXISTS persons ( code TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'فرد', name TEXT NOT NULL, national_id TEXT, phone TEXT, email TEXT, address TEXT, commercial_reg TEXT, tax_no TEXT, responsible_person_code TEXT, missing_national_id INTEGER NOT NULL DEFAULT 0, notes TEXT, created_at TEXT NOT NULL, updated_at TEXT , \"id_is_placeholder\" INTEGER DEFAULT 0)");   // persons
   db.exec("CREATE TABLE IF NOT EXISTS person_links ( id INTEGER PRIMARY KEY AUTOINCREMENT, person_code TEXT NOT NULL, entity_type TEXT NOT NULL, entity_code TEXT NOT NULL, role TEXT, created_at TEXT NOT NULL, UNIQUE(entity_type, entity_code) )");   // person_links
   db.exec("CREATE TABLE IF NOT EXISTS task_proofs ( id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, task_code TEXT, kind TEXT NOT NULL, ref TEXT, note TEXT, by TEXT, at TEXT NOT NULL , screen_no TEXT, button_no TEXT)");   // task_proofs
+  add("agents", "national_id", "TEXT");
+  add("signups", "national_id", "TEXT");   // 2026-12-22 (UJ-VR-06): الرقم القومي لازم يتحفظ مع طلب التسجيل نفسه   // 2026-12-22 (UJ-VR-06): الوكلاء كانوا خارج قاعدة الرقم القومي
   add("tasks", "verify_note", "TEXT");
+  add("agent_status", "name_en", "TEXT");   // UJ-I18N-4 (2026-12-22): كل جدول فيه name_ar لازم فيه name_en
+  add("cargo_safety", "name_en", "TEXT");
   add("signups", "provider_specialty", "TEXT");
   add("operations", "reopen_reason", "TEXT");
   add("operations", "reopened_at", "TEXT");
@@ -112,7 +137,58 @@ function ensure(db) {
   add("offers", "agent_code", "TEXT");
   add("offers", "agent_pct", "REAL");
 
+
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر محمد عبر main — SCHEMA_GUARD_STRICT صارم افتراضيًا): الأعمدة اللي الكود
+  // بيستخدمها وماكانتش بتتعمل في الهجرة. الوضع الصارم بيوقع الإقلاع على أي عمود ناقص،
+  // فبتتعمل هنا مرة واحدة وبتبقى جزء من السكيما.
+  add("users", "terms_need", "TEXT");
+  add("audit", "executor", "TEXT");
+  add("audit", "task_ref", "TEXT");
+  add("drivers", "training_state", "TEXT");
+  add("drivers", "training_score", "REAL");
+  add("drivers", "training_at", "TEXT");
+  add("tasks", "verify_note", "TEXT");
+  add("signups", "provider_specialty", "TEXT");
+  add("operations", "dwell_fee_review", "TEXT");
+  add("operations", "dwell_fee_approved_egp", "REAL");
+  add("operations", "dwell_fee_approved_by", "TEXT");
+  add("operations", "dwell_fee_approved_at", "TEXT");
+  add("operations", "odocs_method", "TEXT");
+  add("operations", "odocs_ref", "TEXT");
+  add("operations", "odocs_holder", "TEXT");
+  add("operations", "odocs_state", "TEXT");
+  add("operations", "odocs_at", "TEXT");
+  add("operations", "odocs_history", "TEXT");
+  add("operations", "c_docs_fee", "TEXT");
+  add("operations", "plate", "TEXT");
+  add("operations", "driver_name", "TEXT");
+  add("operations", "provider_pct", "REAL");
+  add("operations", "provider_amt", "REAL");
+  add("operations", "provider_party", "TEXT");
+  add("operations", "agree_hash", "TEXT");
+  add("operations", "agree_at", "TEXT");
+  add("operations", "agree_by", "TEXT");
+  add("operations", "agree_device", "TEXT");
+  add("operations", "agree_total", "REAL");
+  add("operations", "agree_lines", "TEXT");
+  add("incidents", "ins_filed_at", "TEXT");
+  add("incidents", "ins_settled_at", "TEXT");
+  add("incidents", "ins_note", "TEXT");
+  add("incidents", "sc_json", "TEXT");
+  add("incidents", "sc_police_no", "TEXT");
+  add("incidents", "sc_det_days", "INTEGER");
+  add("incidents", "sc_det_authority", "TEXT");
+  add("incidents", "sc_det_released_at", "TEXT");
+  add("incidents", "sc_saved_at", "TEXT");
+  add("incidents", "sc_saved_by", "TEXT");
+
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر محمد عبر main): تريجرات تدقيق على الدفتر — تسجّل مش تمنع.
+  // بتتعمل هنا عشان تشتغل مع كل إقلاع من غير ما نلمس server.js.
+  try { require('./tripagree').ensure(); done.push('tripagree'); } catch (e) { console.error('[tripagree] ' + (e && e.message)); }
+  try { require('./weigh').ensure(); done.push('weigh'); } catch (e) { console.error('[tripagree] ' + (e && e.message)); }
+  try { require('./glaudit').ensure(db); done.push('glaudit'); } catch (e) { console.error('[glaudit] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
+
   return done;
 }
 
-module.exports = { ensure };
+module.exports = { twofaGraceTrigger, ensure };

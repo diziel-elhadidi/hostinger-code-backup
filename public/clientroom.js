@@ -161,7 +161,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       h('div', { class: 'rv-kpi' }, h('b', {}, String(s.bols || 0)), h('span', {}, 'بوليصة صادرة')),
       d.money ? h('div', { class: 'rv-kpi' }, h('b', {}, money(s.invoiced)), h('span', {}, 'إجمالي المسلَّم')) : null,
       d.money ? h('div', { class: 'rv-kpi' }, h('b', {}, money(s.paid)), h('span', {}, 'مدفوع')) : null,
-      d.money ? h('div', { class: 'rv-kpi' }, h('b', {}, money(s.balance)), h('span', {}, 'المتبقي')) : null,
+      d.money ? h('a', { class: 'rv-kpi', href: '#/account', title: 'كشف الحساب' }, h('b', {}, money(s.balance)), h('span', {}, 'المتبقي')) : null,   // UI-289: الرقم لينك لكشف الحساب مش كشف تاني
       h('div', { class: 'rv-kpi' }, h('b', {}, String(s.docs || 0)), h('span', {}, 'مستند')));
 
     // 2026-12-11 (EX-000041): كارت كود الإحالة — الكود محفوظ على الحساب نفسه في السيرفر

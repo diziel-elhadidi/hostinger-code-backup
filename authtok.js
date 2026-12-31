@@ -6,6 +6,7 @@ const H = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const iso = (ms) => new Date(ms).toISOString();
 const ACCESS_MIN = 30, REFRESH_DAYS = 60;
 const rnd = (n) => crypto.randomBytes(n).toString('hex');
+const REUSE_GRACE_MS = 60000;   // 2026-12-22: نافذة سماح لإعادة المحاولة العادية قبل اعتبار التوكن الملغي مسروقًا
 
 // 2026-12-16: الأعمدة التي يكتب فيها الكود. الجدول على برود أُنشئ بنسخة قديمة
 // (created_at بدل created، ومن غير replaced_by/last_used)، و`CREATE TABLE IF NOT
@@ -25,7 +26,7 @@ function ensure(db) {
 // توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser تعمل به مثل الكوكي بالحرف
 function accessToken(userId, device) {
   const tok = rnd(32), exp = iso(Date.now() + ACCESS_MIN * 60000), now = iso(Date.now());
-  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(tok, userId, exp, now, now);
+  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(D.th(tok), userId, exp, now, now);   /* M17: هاش مش خام */
   return { token: tok, expires: exp };
 }
 function mintRefresh(userId, device) {
@@ -40,7 +41,19 @@ function rotate(token, device) {
   const t = String(token || '').trim(); if (!t) return { err: 'missing' };
   const row = D.db.prepare("SELECT * FROM auth_tokens WHERE hash=? AND kind='refresh'").get(H(t));
   if (!row) return { err: 'invalid' };
-  if (row.revoked_at) return { err: 'revoked', user_id: row.user_id };
+  if (row.revoked_at) {
+    // 2026-12-22 (أمر main): كشف إعادة استخدام توكن التحديث — التوكن الملغي اللي بيترجع تاني بعد التبديل.
+    // جوه ٦٠ ثانية = إعادة محاولة عادية (الرد العادي، ومنقفلش حاجة). بعدها = سرقة: بنقفل كل عيلة التوكنات.
+    const _when = Date.parse(row.last_used || row.revoked_at || row.created_at) || 0;
+    const _age = Date.now() - _when;
+    if (row.replaced_by && _age > REUSE_GRACE_MS) {
+      try { revokeAll(row.user_id); } catch (e) {}
+      try { D.audit('system', 'refresh_reuse_detected', 'auth_tokens', String(row.user_id), { age_sec: Math.round(_age / 1000), token_id: row.id, replaced_by: row.replaced_by, device: String(row.device || '').slice(0, 40) }); } catch (e) {}
+      try { const NT = require('./notify'); NT.safe(() => NT.notify([row.user_id], { title: 'اتقفلت جلساتك لأسباب أمان', body: 'فيه محاولة استخدام لتوكن دخول قديم بعد ما اتجدد. قفلنا كل الجلسات. سجّل دخول تاني، ولو مش إنت كلّم الدعم فورًا.', url: '/staff/', tag: 'reuse-' + row.user_id, type: 'auth' })); } catch (e) {}
+      return { err: 'reuse', user_id: row.user_id };
+    }
+    return { err: 'revoked', user_id: row.user_id };
+  }
   if (!(Date.parse(row.expires) > Date.now())) return { err: 'expired', user_id: row.user_id };
   // 2026-12-17 (بند 479): الحساب المعطّل أو المحذوف مش بيعمل جلسة جديدة — حتى لو توكن التحديث نفسه لسه صالح.
   // قبل كده: تعطيل الحساب كان بيمسح sessions بس، وتوكن التحديث يفضل شغال ويطلّع access token جديد.
@@ -71,4 +84,4 @@ function activeCount(userId) {
   ensure();
   return D.db.prepare("SELECT COUNT(*) c FROM auth_tokens WHERE user_id=? AND kind='refresh' AND revoked_at IS NULL AND expires > ?").get(userId, iso(Date.now())).c;
 }
-module.exports = { ensure, COLUMNS, mintRefresh, rotate, endSessions, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { ensure, COLUMNS, mintRefresh, rotate, endSessions, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, REUSE_GRACE_MS, H };

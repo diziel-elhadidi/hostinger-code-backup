@@ -140,6 +140,7 @@ async function routeInner({ req, res, url, p, method, u, send, readBody }) {
   const need = (roles) => { if (!u || !roles.includes(u.role)) throw err(403, 'FORBIDDEN'); };
   if (p.length === 2 && method === 'POST') {
     need(C.createRoles);
+    { const EXT = require('./extgates'); if (!EXT.enabled('WALLET_PAYOUT')) return send(res, 409, EXT.notAvailable('WALLET_PAYOUT')), true; }   // بند خارجي ٨: محفظة السواق والدفع الفوري محتاجة شريك دفع وترخيص
     require('./finpermit').check(u, 'paylink');
     const b = await readBody(req);
     const out = await create({ key: b.bol || b.bol_id || b.bol_no, milestone: b.milestone, amount: b.amount, user: u, cfgv: C });

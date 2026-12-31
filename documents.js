@@ -49,8 +49,9 @@ fs.mkdirSync(DIR, { recursive: true });
 fs.mkdirSync(TMP, { recursive: true });
 
 const MB = 1024 * 1024;
-const LIMIT_NORMAL = 25 * MB;   // صور / PDF / Word / Excel / نص / أرشيف
-const LIMIT_VIDEO = 250 * MB;   // فيديو
+const UL = require('./uploadlimits');   // مصدر واحد لحدود الرفع (ADMIN-UPLOAD-LIMIT-MISMATCH)
+const LIMIT_NORMAL = UL.NORMAL;   // صور / PDF / Word / Excel / نص / أرشيف
+const LIMIT_VIDEO = UL.VIDEO;   // فيديو
 const MAX_IMG_SIDE = 1600;          // أقصى ضلع للصورة بعد الضغط (قرار محمد 6/12: صور 1600 بكسل / ~300 كيلو)
 const MAX_IMG_BYTES = 400 * 1024;   // سقف أمان للصورة بعد الضغط (الواجهة بتضغط لحد ~300 كيلو)
 const SHIPMENT_SECTIONS = ['waybill', 'pod', 'shipment_photos', 'truck_driver'];
@@ -391,6 +392,8 @@ const canSection = (u, key) => !!u && (u.role === 'admin' || rolesOf(key).includ
 const uploadRolesOf = (key) => { const s = sectionOf(key); return s ? String(s.upload_roles || '').split(',').map((x) => x.trim()).filter(Boolean) : []; };
 const canUploadSec = (u, key) => !!u && (u.role === 'admin' || uploadRolesOf(key).includes(u.role));
 const canDeleteDoc = (u) => !!u && u.role === 'admin';   // الحذف أدمن بس في كل الأقسام
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الحذف مقفول بقرار المالك 110220055 — الأرشفة هي البديل، وبرضه أدمن بس.
+const canArchiveDoc = (u) => !!u && u.role === 'admin';
 const visibleSections = (u) => sections().filter((s) => canSection(u, s.key)).map((s) => s.key);
 
 const normIp = (ip) => String(ip || '').replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1');
@@ -420,6 +423,8 @@ const row = (r) => r && Object.assign({}, r, {
   review: r.review || DEF_REVIEW, review_by: r.review_by || null, review_at: r.review_at || null, review_note: r.review_note || null,
   roles: String(r.visible_roles || '').split(',').filter(Boolean),
 });
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الأرشفة بديل الحذف — عمود مستقل، مش deleted_at.
+try { D.db.exec('ALTER TABLE documents ADD COLUMN archived_at TEXT'); } catch (e) { /* العمود موجود */ }
 const getDoc = (id) => D.db.prepare('SELECT * FROM documents WHERE id=? AND deleted_at IS NULL').get(+id);
 
 // ---------- اقتراح الحقول (قراءة آلية — اقتراحات فقط، لا كتابة على السجل) ----------
@@ -584,7 +589,16 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   try { fs.chmodSync(dest, 0o600); } catch {}
   // نفس الملف بالظبط؟ نرجّع الموجود بدل التكرار
   const dup = D.db.prepare('SELECT * FROM documents WHERE sha256=? AND deleted_at IS NULL').get(sha);
-  if (dup) { try { fs.unlinkSync(dest); } catch {} return send(res, 200, { ok: true, duplicate: true, doc: row(dup) }), true; }
+  if (dup) {
+    try { fs.unlinkSync(dest); } catch {}
+    // الرد لازم يقول الحقيقة: الملف موجود، والقسم ما اتغيّرش حتى لو الطلب طلب قسم تاني.
+    // النقل الحقيقي من PATCH /api/documents/:id — الرفع التاني مش طلب نقل واضح.
+    const wantSec = forcedSection && sectionOf(forcedSection) ? forcedSection : null;
+    const secRow = sectionOf(dup.section) || {};
+    return send(res, 200, { ok: true, duplicate: true, doc: row(dup),
+      current_section: dup.section, current_section_title: secRow.title || dup.section,
+      section_unchanged: !!(wantSec && wantSec !== dup.section) }), true;
+  }
   const desc = dec(req.headers['x-doc-desc']).trim().slice(0, MAX_DESC) || null;
   const tags = cleanTags(dec(req.headers['x-doc-tags']));
   const info = D.db.prepare(`INSERT INTO documents(code,name,mime,ext,kind,size,stored,sha256,orig_stored,orig_sha256,orig_size,orig_mime,orig_ext,orig_name,section,section_by,shipment_ref,classify_note,description,tags,visible_roles,uploaded_by,uploaded_by_name,uploaded_at,updated_at)
@@ -655,7 +669,7 @@ try {
 } catch (e) {}
 
 // ---------- البحث والقائمة ----------
-function query(u, params) {
+function query(u, params, onlySections) {
   const q = String(params.get('q') || '').trim().slice(0, 120);
   const section = String(params.get('section') || '').trim();
   const shipment = String(params.get('shipment') || '').trim().slice(0, 60);
@@ -668,9 +682,13 @@ function query(u, params) {
   const review = String(params.get('review') || '').trim();   // doc-review: فلتر حالة المراجعة
   const limit = Math.min(200, Math.max(1, +params.get('limit') || 60));
   const offset = Math.max(0, +params.get('offset') || 0);
-  const vis = visibleSections(u);
+  // نطاق التوكن (إن وُجد) بيدخل من هنا بدل نطاق الدور — فالصفوف والعدّاد والحجم والوسوم
+  // والمفضلة كلهم بيتحسبوا على نفس النطاق، مش على كل المستودع.
+  const vis = Array.isArray(onlySections) && onlySections.length ? onlySections.filter((k) => sectionOf(k)) : visibleSections(u);
   if (!vis.length) return { rows: [], total: 0, sections: [], hidden: true };
   const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
+  // ٢٥ ديسمبر ٢٠٢٦: المؤرشف بيتشال من القائمة الافتراضية، وبيظهر بـ?archived=1
+  if (String(params.get('archived') || '') !== '1') where.push('d.archived_at IS NULL');
   const args = [...vis];
   if (section) { if (!vis.includes(section)) return { rows: [], total: 0, sections: [], forbidden: true }; where.push('d.section=?'); args.push(section); }
   if (review && REVIEW_STATES.includes(review)) { where.push('COALESCE(d.review,?) = ?'); args.push(DEF_REVIEW, review); }
@@ -688,7 +706,11 @@ function query(u, params) {
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { where.push('d.uploaded_at >= ?'); args.push(from + 'T00:00:00.000Z'); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { where.push('d.uploaded_at <= ?'); args.push(to + 'T23:59:59.999Z'); }
-  const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC' : sort === 'name' ? 'd.name COLLATE NOCASE ASC' : sort === 'size' ? 'd.size DESC' : 'd.uploaded_at DESC, d.id DESC';
+  // الترتيب لازم يبقى حاسم: الترقيم بـ LIMIT/OFFSET بلا ترتيب حاسم بيخلي الصفوف تكرر أو تضيع بين الصفحات.
+  const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC'
+    : sort === 'name' ? 'd.name COLLATE NOCASE ASC, d.id ASC'
+      : sort === 'size' ? 'd.size DESC, d.id DESC'
+        : 'd.uploaded_at DESC, d.id DESC';
   // 2026-12-14: فلتر عزل المستندات المربوطة بنقلة — داخل نفس شرط الـSQL حتى يعدّ العدّاد بعد الفلتر
   try {
     const _SC = require('./scope');
@@ -822,7 +844,8 @@ async function route(ctx) {
 
   // الرفع
   if (p[1] === 'upload' && method === 'POST') {
-    const forced = String(req.headers['x-doc-section'] || '').trim();
+    // القسم يتفرض من الهيدر، ولو مش موجود من ?section= — الهيدر له الأولوية.
+    const forced = String(req.headers['x-doc-section'] || url.searchParams.get('section') || '').trim();
     return doUpload({ req, res, u, send, ip, forcedSection: forced });
   }
 
@@ -1106,9 +1129,19 @@ async function route(ctx) {
       logAccess({ docId: d.id, action: 'update', u, ip, detail: keys.join(',') });
       return send(res, 200, { ok: true, doc: row(getDoc(d.id)) }), true;
     }
+    if (p[2] === 'archive' && (method === 'POST' || method === 'DELETE')) {
+      if (!canArchiveDoc(u)) throw forbid('أرشفة المستندات لمدير النظام بس.');
+      const at = method === 'POST' ? now() : null;
+      D.db.prepare('UPDATE documents SET archived_at=?, updated_at=? WHERE id=?').run(at, now(), d.id);
+      try { D.audit(u.username, at ? 'doc_archive' : 'doc_unarchive', 'documents', d.code, { name: d.name, section: d.section }); } catch {}
+      logAccess({ docId: d.id, action: at ? 'archive' : 'unarchive', u, ip });
+      return send(res, 200, { ok: true, archived_at: at }), true;
+    }
     if (method === 'DELETE') {
-      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');   // قرار محمد 6/12
-      D.db.prepare('UPDATE documents SET deleted_at=?, updated_at=? WHERE id=?').run(now(), now(), d.id);
+      // ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الحذف العام مقفول بقرار المالك 110220055، والقفل ماكانش واصل للمستندات
+      //   لأن ليها راوت حذف خاص (كان بيسمح للأدمن يمسح أي مستند من أي قسم). مفيش deleted_at ومفيش مسح ملفات.
+      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');
+      throw forbid('حذف المستندات مقفول بقرار المالك 110220055 — استخدم الأرشفة بدل الحذف (POST /api/documents/:id/archive)، والأرشيف بيتشاف بـ?archived=1.');
       try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.stored))), 'حذف مستند', { by: 'system', role: 'system' }); } catch {}
       if (d.orig_stored && d.orig_stored !== d.stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.orig_stored))), 'حذف نسخة أصلية لمستند', { by: 'system', role: 'system' }); } catch {} }
       for (const v of D.db.prepare('SELECT stored FROM document_variants WHERE doc_id=?').all(d.id)) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(v.stored))), 'حذف نسخة مستند', { by: 'system', role: 'system' }); } catch {} }
@@ -1151,10 +1184,9 @@ async function agentRoute(ctx) {
 
   if ((p[1] === 'search' || p[1] === 'list') && method === 'GET') {
     const sp = new URLSearchParams(url.searchParams);
-    const out = query({ role: 'admin' }, sp);
-    out.rows = out.rows.filter((r) => scope.includes(r.section));
-    out.total = out.rows.length;
-    out.sections = out.sections.filter((s) => scope.includes(s.key));
+    // النطاق بيدخل في الاستعلام نفسه: الصفوف والعدّاد والحجم والوسوم والمفضلة كلهم
+    // بيتحسبوا على أقسام التوكن بس، و LIMIT/OFFSET بيتطبقوا بعد الفلترة (مش قبلها).
+    const out = query({ role: 'admin' }, sp, scope);
     logAccess({ docId: null, action: 'agent_' + p[1], u: actor, ip, kind: 'agent', detail: JSON.stringify({ q: sp.get('q') || '', section: sp.get('section') || '', type: sp.get('type') || '', n: out.rows.length }) });
     return send(res, 200, Object.assign(out, { token: tok.name })), true;
   }

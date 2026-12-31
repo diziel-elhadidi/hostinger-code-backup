@@ -1,4 +1,5 @@
 'use strict';
+const AP = require('./approval');
 // تقييم القوة والالتزام للعملاء والموردين والسائقين: درجة من 100 مبنية على حركة النظام نفسها، مع سبب كل عامل.
 //   العامل الذي لا بيانات كافية عليه يُستبعد من المتوسط (لا يُحسب صفرًا)، والذي ليس له أي حركة يبقى من غير تقييم.
 //   العميل : السداد 35 + حجم الشغل 20 + تحويل العروض 15 + الاستمرارية 10 + المشاكل 10 + تعطيل السيارات 10
@@ -49,7 +50,7 @@ function fill(c, h) {
     } else if (p.type === 'مورد') {
       const mine = (bySupplier.get(p.code) || []).filter(o => o._due); const ot = onTime(mine);
       if (ot.n) fac.push({ k: 'ontime', l: 'الالتزام بالميعاد', w: 30, v: pct(ot.ok, ot.n), why: `${ot.ok} من ${ot.n} نقلة في الميعاد` });
-      const ts = (trucksBy.get(p.code) || []).filter(t => (t.approval || 'معتمد') === 'معتمد' && t.status !== 'خارج الخدمة'), ready = ts.filter(t => t.license_status !== 'منتهي');
+      const ts = (trucksBy.get(p.code) || []).filter(t => AP.isApproved(t) && t.status !== 'خارج الخدمة'), ready = ts.filter(t => t.license_status !== 'منتهي');
       if (ts.length || mine.length) fac.push({ k: 'capacity', l: 'القدرة (الشاحنات الجاهزة)', w: 20, v: steps(ready.length, [[10, 100], [4, 80], [2, 60], [1, 40]]), why: `${ready.length} شاحنة جاهزة بترخيص ساري` + (ts.length > ready.length ? `، و${ts.length - ready.length} شاحنة ترخيصها منتهي` : '') });   // السائق ليس تابعًا لمورد، فالقدرة بالشاحنات فقط
       if (mine.length) { const n = prob.supplier.get(p.code) || 0; fac.push({ k: 'problems', l: 'المشاكل', w: 20, v: probV(n), why: probWhy(n) }); }
       const q = sq.get(p.code); if (q && q.asked >= 2) fac.push({ k: 'quotes', l: 'الرد على طلبات الأسعار', w: 15, v: Math.max(0, pct(q.replied, q.asked) - 20 * q.withdrew), why: `ردّ على ${q.replied} طلب من ${q.asked}` + (q.withdrew ? `، وانسحب بعد القبول ${q.withdrew} مرة` : '') });

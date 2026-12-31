@@ -8,12 +8,32 @@ const nidOk = (row) => { const NG = require('./nidguard'); return /^\d{14}$/.tes
 //   POST /api/approvals/<entity>/<code>/approve|reject
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const OB = require('./onboard'); const SC = require('./scope');
 
-const PENDING = 'بانتظار الموافقة', OK = 'معتمد', NO = 'مرفوض';
+const AS = require('./approvalstate');   // مصدر واحد لحالة الاعتماد (approvalstate.js)
+const PENDING = AS.PENDING, OK = AS.OK, NO = AS.NO;
 const ENTS = Object.keys(M.entities).filter(e => M.entities[e].approvable);
 const MASTER = ['parties', 'trucks', 'drivers'];            // بيانات أساسية: يجوز أن ترتبط ببعضها وهي معلّقة (شاحنة جديدة لمورد جديد)
-const isApproved = (row) => !row || !row.approval || row.approval === OK;     // السجلات الأقدم من نظام الموافقات معتمدة
+const isApproved = AS.isApproved;     // السجلات الأقدم من نظام الموافقات معتمدة
 const DUALW = (row) => { const m = String(row && row.approval_note || ''); if (!m.startsWith('DUAL|')) return null; const done = m.slice(5).split(',').filter(Boolean); return { done, left: ['exec', 'admin'].filter(x => !done.includes(x)) }; };
 const DLAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
+// UJ-MGR-8 (2026-12-22): التفويض كان بيتحفظ ويتلغي وخلاص — mgrdesk.can/canApproveAmount مكانوش
+// متناديين من أي مكان، فالمفوَّض ماكانش بياخد أي صلاحية فعلية. هنا بقى التفويض بيتنفّذ:
+// المفوَّض بياخد صلاحية مديره بالظبط (نفس canApprove) وبسقف التفويض، وجوه الفترة، ومش على سجل عمله هو.
+const MG = (() => { try { return require('./mgrdesk'); } catch (e) { return null; } })();
+function delegationFor(u, e, r) {
+  try {
+    if (!MG || !u || !u.username) return null;
+    if (r && r.created_by && (String(r.created_by) === String(u.username) || String(r.created_by) === String(u.name))) return null;   // منع الاعتماد الذاتي بيفضل شغال
+    const act = MG.activeFor(u.username);
+    if (!act.scopes.includes('approvals')) return null;
+    const mgrRow = D.db.prepare('SELECT * FROM users WHERE username=? AND active=1').get(String(act.manager || ''));
+    if (!mgrRow) return null;
+    if (!SC.canApprove(mgrRow, e, r)) return null;   // صلاحية مديره بالظبط، مش أكتر
+    const amt = Number(r && (r.client_price != null ? r.client_price : r.c_amt != null ? r.c_amt : r.agreed_price != null ? r.agreed_price : r.c_amount != null ? r.c_amount : r.cinv != null ? r.cinv : r.c_rate != null ? r.c_rate : r.s_amt != null ? r.s_amt : r.amount != null ? r.amount : 0)) || 0;
+    const chk = MG.canApproveAmount(u, amt);
+    if (!chk.ok) return null;
+    return { manager: act.manager, cap: chk.cap == null ? null : chk.cap, amount: amt };
+  } catch (e2) { return null; }
+}
 const NAMES = { parties: 'طرف', trucks: 'شاحنة', drivers: 'سائق', offers: 'طلب / عرض', operations: 'عملية' };
 // ===== استبعاد البيانات التجريبية (قرار main 2026-12-07): لا حذف — تُخفى من القوائم والعدادات وتظهر في فلتر «تجريبي» بزر رجوع
 D.db.exec("CREATE TABLE IF NOT EXISTS demo_hidden (entity TEXT NOT NULL, code TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 1, by TEXT, at TEXT, PRIMARY KEY(entity,code))");
@@ -60,7 +80,9 @@ function pending(u) {
   const WHO = { offers: 'الإدارة العليا أو مدير المبيعات', operations: 'مدير التشغيل أو الإدارة العليا', parties: 'مدير المبيعات (للعملاء) أو الأوبريشن (للموردين)', trucks: 'مسؤول البيانات أو الإدارة العليا', trailers: 'مسؤول البيانات أو الإدارة العليا', drivers: 'مسؤول البيانات أو الإدارة العليا' };
   const readonly = [];   // 2026-12-11 (EX-000022): البنود المعلّقة التي ليست من صلاحية الموظف — تظهر للقراءة فقط ومعها من يعتمدها
   for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && !SC.canApprove(u, e, r) && !require('./roles').isUnknown(u) && M.entities[e].read.includes(u.role)) { const dd = describe(e, r); readonly.push({ entity: e, kind: NAMES[e], code: r.code, label: dd.label, sub: dd.sub, by: r.created_by || '', at: r.created_at || '', who: WHO[e] || 'الإدارة العليا' }); }
-  for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && SC.canApprove(u, e, r)) { const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
+  for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && SC.canApprove(u, e, r)) { const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', delegated: false, waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
+  // UJ-MGR-8: المفوَّض بيشوف اللي يقدر يعتمده هو كمان — بس اللي جوه سقف التفويض
+  for (const e of ENTS) for (const r of c.R[e]) { if (r.approval !== PENDING || SC.canApprove(u, e, r)) continue; const dg = delegationFor(u, e, r); if (!dg) continue; const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', delegated: true, delegated_from: dg.manager, waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
   records.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   const restored = restoredKeys();
   const R = splitTest(records, 'records', r => r.entity + ':' + r.code, r => [r.label, r.sub, r.by].join(' '), restored);
@@ -75,11 +97,51 @@ function pending(u) {
 }
 const count = (u) => { const p = pending(u); return p.records.length + p.signups.length + (p.team || []).length; };   // العداد من غير البيانات التجريبية
 
+// UJ-OWNER-13-4: الصور الإجبارية قبل الاعتماد — العربية ما تتاعتمدش وصورها الناقصة معروفة بالاسم.
+// الأدمن بس يقدر يتجاوز بسبب مكتوب (٥ أحرف على الأقل) بيتسجل في التدقيق، عشان شغل قايم ما يتقفلش بالغلط.
+function photoBlock(r, b, u, bad, entity) {
+  const TP = require('./truckphotos');
+  const e = entity === 'trailers' ? 'trailers' : 'trucks';
+  if (!TP.enforce()) return null;   // المفتاح مقفول (الافتراضي): الشاشة بتوري الناقص وتحذّر، والاعتماد مفتوح. محمد بيفتحه من الإعدادات
+  const gate = TP.approvalGate(e, r && r.code);
+  if (gate.ok) return true;
+  const why = String((b && b.photo_override) || '').trim();
+  if (u && u.role === 'admin' && why.length >= 5) {
+    try { D.audit(u.username, 'truck_photos_override', e, r.code, { reason: why.slice(0, 300), missing: gate.missing }); } catch (e) {}
+    return true;
+  }
+  const hint = u && u.role === 'admin' ? ' — أو اكتب سبب تجاوز (٥ أحرف على الأقل) في photo_override' : '';
+  throw bad(gate.why + hint);
+}
+
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'approvals') return false;
-  if (!SC.approves(u)) throw forbid('الموافقات للإدارة ومديري الأقسام');
+  // UJ-MGR-8: المفوَّض بيدخل باب الموافقات لو عنده تفويض اعتمادات شغّال — وبعدها كل سجل بيتفلتر لوحده
+  const _delegOk = (() => { try { return !!(MG && u && MG.activeFor(u.username).scopes.includes('approvals')); } catch (e) { return false; } })();
+  if (!SC.approves(u) && !_delegOk) throw forbid('الموافقات للإدارة ومديري الأقسام');
   if (method === 'GET' && p[1] === 'count') return send(res, 200, { count: count(u) }), true;
   if (method === 'GET' && !p[1]) return send(res, 200, pending(u)), true;
+  if (method === 'POST' && p[1] === 'team' && p[2] && ['approve', 'reject'].includes(p[3])) {
+    // UJ-PROJ-03-3 (٢١ ديسمبر ٢٠٢٦): تفعيل حساب الموظف — الحساب بيفضل «بانتظار التفعيل» لحد ما الإدارة
+    // العليا تقرر. قبل كده الحساب كان بيظهر في قايمة المراجعة من غير أي إجراء يفعّله (المفوَّض نفسه ممنوع يفعّله).
+    if (!EX.isMgr(u)) throw forbid('تفعيل حسابات الموظفين للإدارة العليا');
+    const id = Number(p[2]); if (!id) throw bad('رقم الحساب مطلوب');
+    const t = D.db.prepare('SELECT * FROM users WHERE id=? AND role=?').get(id, require('./portal').ROLE);
+    if (!t) throw nf('الحساب غير موجود');
+    let perms = {}; try { perms = JSON.parse(t.perms || '{}') || {}; } catch (e) { perms = {}; }
+    if (perms.member !== true) throw bad('ده صاحب الحساب مش عضو فريق');
+    if (perms.pending !== true) throw bad('الحساب مش في انتظار التفعيل');
+    const yes = p[3] === 'approve';
+    perms.pending = false; perms.rejected = !yes; perms.decided_by = u.username; perms.decided_at = D.now();
+    D.tx(() => {
+      D.db.prepare('UPDATE users SET active=?, perms=? WHERE id=?').run(yes ? 1 : 0, JSON.stringify(perms), id);
+      D.audit(u.username, yes ? 'team_approve' : 'team_reject', 'users', t.username, { party: t.party, name: t.name });
+      if (!yes) { try { require('./sessionkill').killAll(D, id, 'team_reject'); } catch (e) { /* مفيش جلسات */ } }   // بند إبطال جلسات عضو الفريق (رسالة محمد 281724836): الرفض بيسدّ الجلسات ويلغي توكنات التحديث ويسجل session_kill
+    });
+    D.bump();
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.party(t.party), { title: yes ? 'حساب موظف اتفعّل' : 'حساب موظف اترفض', body: (t.name || t.username) + (yes ? ' — الحساب اتفعّل.' : ' — الشركة رفضت الحساب.'), tag: 'team-' + id , type: 'account', url: '/staff/#/users'})); } catch (e) { /* الإشعار مش شرط */ }
+    return send(res, 200, { ok: true, id, active: yes }), true;
+  }
   if (method === 'POST' && p[1] === 'demo') {   // استبعاد/إرجاع بيانات تجريبية (لا حذف)
     if (!EX.isMgr(u)) throw forbid('الاستبعاد للإدارة العليا');
     const b = await readBody(req); const r = setDemoHidden(String(b.list || ''), String(b.key || ''), !!b.hidden, u.username);
@@ -87,7 +149,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, r), true;
   }
   if (method === 'POST' && ENTS.includes(p[1]) && p[2] && ['approve', 'reject'].includes(p[3])) {
-    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); if (!SC.canApprove(u, e, r)) throw forbid('اعتماد هذا السجل ليس من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
+    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); const _del = SC.canApprove(u, e, r) ? null : delegationFor(u, e, r); if (!SC.canApprove(u, e, r) && !_del) throw forbid('اعتماد هذا السجل ليس من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
+    if (_del) { try { D.audit(u.username, 'approve_as_delegate', e, r.code, { manager: _del.manager, amount: _del.amount, cap: _del.cap }); } catch (e9) {} }
     const b = await readBody(req); const patch = { approval_by: u.name || u.username, approval_at: K.todayISO() };
     const dw = e === 'operations' && p[3] === 'approve' ? DUALW(r) : null; let partial = false;
     if (p[3] === 'approve') {
@@ -99,10 +162,15 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       }
       if (!partial) Object.assign(patch, { approval: OK, approval_note: null });
       if (e === 'trucks') {   // المستندات المطلوبة حسب نوع المركبة (قابلة للتعديل من الإعدادات)، والافتراضي: الترخيص
-        const map = D.getSettings().vehicle_required_docs || {}; const need = map[r.type] || map['*'] || ['ترخيص'];
-        const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind)); const miss = need.filter(k => !have.has(k));
+        const map = D.getSettings().vehicle_required_docs || {}; const needRaw = map[r.type] || map['*'] || ['ترخيص'];
+        // INFRA-ENFORCE-CONFLICT: نفس تطبيع نوع المرفق اللي بيحصل عند الرفع (uploads.js CANON).
+        // من غير كده المطلوب الافتراضي «ترخيص» كان بيتقارن بـ«رخصة عربية» المخزَّنة فالشرط ما يتحققش أبدًا.
+        const _UP = require('./attachkinds');
+        const need = [...new Set(needRaw.map((k) => _UP.canonKind(k, null) || String(k)))];
+        const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => _UP.canonKind(x.kind, null) || String(x.kind))); const miss = _UP.missingDocs(need, [...have]);
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
-        if (String(r.poa_state || '') === 'مستني توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
+        if (require('./vocab').isPoaWaiting(r.poa_state)) throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
+        photoBlock(r, b, u, bad, 'trucks');   // UJ-OWNER-13-4: صور العربية الإجبارية قبل الاعتماد (بمفتاح settings.truck_photos_required)
         // DEV-260: لا يمكن اعتماد مركبة ترخيصها أو تأمينها غير مسجل أو منتهي — الترخيص الفارغ = غير مرخص
         const _liss = require('./licgate').truckIssues(r.code);
         if (_liss.length) throw bad('مينفعش اعتماد الشاحنة: ' + _liss.map((x) => x.msg).join(' · '));
@@ -113,6 +181,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
           const _miss = _def.steps.filter((x) => !x[1](_row)).map((x) => x[0]);
           if (_miss.length >= 1) throw bad('مينفعش اعتماد الشاحنة: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }
       }
+      if (e === 'trailers') photoBlock(r, b, u, bad, 'trailers');   // UJ-OWNER-13-4: نفس طقم الزوايا للمقطورة
       if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (١٤ رقمًا)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || em.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }
       if (e === 'trucks' && b.ops_emp) { const em = c.maps.emp.get(String(b.ops_emp)); if (!em || em.role !== 'أوبريشن') throw bad('موظف الأوبريشن غير صحيح'); patch.ops_emp = em.code; }
@@ -123,12 +192,15 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     }
     if (e === 'offers' && p[3] === 'approve' && !partial && r.status === 'تم الاتفاق' && !r.exec_code && r.client) patch.exec_code = D.reserveExecCode(String(r.date || '').slice(0, 4) || undefined);
     D.tx(() => { D.update(e, r.code, patch, u.username); D.audit(u.username, partial ? 'approval_partial' : 'approval_' + p[3], e, r.code, p[3] === 'reject' ? { note: patch.approval_note } : null); });
-    if (e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) { try { require('./notify').opDual(r, partial ? 'partial' : p[3] === 'approve' ? 'done' : 'rejected', u, patch.approval_note); } catch {} }
+    // ORDER-FLOW-2026-12-29 (قرار محمد ٢٩ ديسمبر): الطلب المعتمد بيتوزّع على المبيعات فورًا —
+    // موظف السيلز المسجل على العميل لو موجود، وإلا الطلب بيفضل في طابور توزيع المبيعات.
+    if (e === 'offers' && p[3] === 'approve' && !partial) { try { require('./orderflow').autoAssign(r.code, u); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'approve.js:autoAssign' }); } }
+    if (e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) { try { require('./notify').opDual(r, partial ? 'partial' : p[3] === 'approve' ? 'done' : 'rejected', u, patch.approval_note); } catch (e2) { require('./notifyfail').record({ module: 'approve.opDual', ref: String(r.code || '') }, e2); } }
     if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }
     // من أرسل الطلب من تطبيقه (عميل أو مورد) يصله قرار الشركة
     // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل
-    if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : r.supplier; const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
-      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: 'apr-' + r.code })); }   // بادئة apr: مفتاح أولوية الإشعار (UJ-NT-03)
+    if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : (r.supplier || r.owner1 || '');   // UJ-OWNER-04: عربية المالك مالها supplier — الإشعار بيروح للمالك (owner1) const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
+      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: 'apr-' + r.code , type: 'offers'})); }   // بادئة apr: مفتاح أولوية الإشعار (UJ-NT-03)
     // قرار Main 01:12: قرار الاعتماد/الرفض يصل لصاحب السجل (غير الحالتين أعلاه)
     if (!(e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) && !(r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e))) {
       try { const NT = require('./notify'); const cr = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(r.created_by); const okd = p[3] === 'approve';
@@ -138,4 +210,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
-module.exports = { pending, DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO };
+module.exports = { pending, DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO, photoBlock };

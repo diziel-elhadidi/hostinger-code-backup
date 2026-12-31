@@ -10,6 +10,39 @@
 const D = require('./db');
 const NT = require('./notify');
 
+// 2026-12-25 (أمر main): pylibs/PIL مبني لـcpython-39، وpython 3.9 مش على PATH على السيرفر.
+// دوّر على 3.9 صريح، وDIZIEL_PYTHON بيفضّل على الكل. لو مفيش: السلوك القديم ('/usr/bin/python3') زي ما هو.
+// 2026-12-25 (أمر main): pylibs/PIL المبندل مبني لـcpython-39، ومفيش python 3.9 على السيرفر.
+// الحل: نختار (مفسّر + مجلد مكتبات) كزوج متوافق:
+//   DIZIEL_PYTHON/DIZIEL_PYLIB لو متسابين ⇒ الأولوية
+//   3.9 + pylibs المبندل (الوضع الأصلي)
+//   3.11 + pylibs311 (pillow من PyPI لـcp311)
+//   وإلا: السلوك القديم '/usr/bin/python3' + pylibs
+let _pyPair = null;
+function pyPair() {
+  if (_pyPair) return _pyPair;
+  const envBin = process.env.DIZIEL_PYTHON || '';
+  const envLib = process.env.DIZIEL_PYLIB || '';
+  if (envBin) return (_pyPair = { bin: envBin, pylib: envLib || require('path').join(__dirname, 'pylibs') });
+  const home = process.env.HOME || '';
+  const pairs = [
+    { bin: '/opt/alt/python39/bin/python3.9', pylib: require('path').join(__dirname, 'pylibs') },
+    { bin: '/usr/bin/python3.9', pylib: require('path').join(__dirname, 'pylibs') },
+    { bin: '/usr/local/bin/python3.9', pylib: require('path').join(__dirname, 'pylibs') },
+    { bin: '/opt/alt/python311/bin/python3.11', pylib: home + '/pylibs311' }
+  ];
+  const fsx = require('fs');
+  for (const c of pairs) {
+    try {
+      fsx.accessSync(c.bin, fsx.constants.X_OK);
+      fsx.accessSync(require('path').join(c.pylib, 'PIL'), fsx.constants.R_OK);
+      return (_pyPair = c);
+    } catch (e) { }
+  }
+  return (_pyPair = { bin: '/usr/bin/python3', pylib: require('path').join(__dirname, 'pylibs') });
+}
+function pyBin() { return pyPair().bin; }
+
 // 2026-12-15: أنواع ملف العربية الأربعة (قرار محمد)
 // 2026-12-15: الصيغتان بأداة وبدونها — التسجيل يكتب «رخصة القيادة» والقائمة القديمة كانت «رخصة قيادة» فالمسار المحكوم لم يكن يتطابق
 // 2026-12-15 (قرار محمد): صورة الرقم القومي بقت مستند محكوم زي الرخصة
@@ -73,14 +106,17 @@ const CLIENT_KINDS = ['رخصة قيادة', 'رخصة القيادة', 'رخص�
 const OPEN_TRIP = (op) => !!op && !op.closed_at && ['', 'جاري التنفيذ'].includes(String(op.status || ''));
 function truckParties(truck) {
   const out = { owners: [], agents: [] };
-  try { const t = D.db.prepare('SELECT owner1,owner2 FROM trucks WHERE truck=?').get(String(truck)) || {}; for (const x of [t.owner1, t.owner2]) if (x) out.owners.push(String(x)); } catch (e) {}
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
+  try { const t = D.db.prepare('SELECT owner1,owner2 FROM trucks WHERE code=?').get(String(truck)) || {}; for (const x of [t.owner1, t.owner2]) if (x) out.owners.push(String(x)); } catch (e) {}
   try { for (const r of D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(String(truck))) if (r.owner_party) out.owners.push(String(r.owner_party)); } catch (e) {}
   try { for (const r of D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status='نشط'").all(String(truck))) if (r.agent_party) out.agents.push(String(r.agent_party)); } catch (e) {}
   return out;
 }
 function driverParties(code) {
   const out = { owners: [], agents: [] };
-  try { const d = D.db.prepare('SELECT party,agent FROM drivers WHERE code=?').get(String(code)) || {}; if (d.party) out.owners.push(String(d.party)); if (d.agent) out.agents.push(String(d.agent)); } catch (e) {}
+  // 2026-12-21: drivers ملهاش عمود party — الملاك بيتقروا من driver_links تحت، والوكيل من drivers.agent
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
+  try { const d = D.db.prepare('SELECT agent FROM drivers WHERE code=?').get(String(code)) || {}; if (d.agent) out.agents.push(String(d.agent)); } catch (e) {}
   try { for (const r of D.db.prepare("SELECT party FROM driver_links WHERE driver=? AND status='active'").all(String(code))) if (r.party) out.owners.push(String(r.party)); } catch (e) {}
   return out;
 }
@@ -147,15 +183,20 @@ function legacyGate({ u, a, ip, forbid, send, res }) {
 const ROLE_AR = { admin: 'مدير النظام', executive: 'مدير تنفيذي', operations: 'عمليات', ops_mgr: 'مدير عمليات', accountant: 'محاسب', acc_mgr: 'مدير حسابات', fleet_mgr: 'مدير أسطول', sales: 'مبيعات', sales_mgr: 'مدير مبيعات', portal: 'عميل', driver: 'سائق', agent: 'وكيل', data: 'بيانات', partner_owner: 'شريك' };
 
 // ختم الرخصة وتقديمها: النص = المستخدم • الدور • الوقت (القاهرة) • رقم الطلب
-function sendMarked({ res, u, a, requestId, send, reply }) {
-  const fs = require('node:fs'), px = require('node:path'), os = require('node:os'), cp = require('node:child_process');
+function stampText(u, requestId) {
   const who = D.db.prepare('SELECT username, name, role FROM users WHERE id=?').get(u.id) || { username: 'user' + u.id, name: '', role: u.role };
   const iso = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
   const cairo = iso.slice(0, 10).replace(/-/g, '.') + ' الساعة ' + iso.slice(11, 16);
   const nm = String(who.name || who.username || ('user' + u.id)).trim();
   const ro = String(ROLE_AR[who.role] || who.role || '');
   const dupRole = !!ro && nm.split(/[\s،,.·\-—–]+/).includes(ro);
-  const text = nm + (dupRole ? '' : '، ' + ro) + '، ' + cairo + ' القاهرة، طلب رقم ' + requestId;
+  return nm + (dupRole ? '' : '، ' + ro) + '، ' + cairo + ' القاهرة، طلب رقم ' + requestId;
+}
+
+// 2026-12-22: الختم نفسه اتفصل عن الإرسال — نفس المسار بيرجع بايتس للعارض المحمي (صفحة HTML) وللمسار القديم (inline).
+function stampBytes({ u, a, requestId }) {
+  const fs = require('node:fs'), px = require('node:path'), cp = require('node:child_process');
+  const text = stampText(u, requestId);
   const src = px.join(D.DATA_DIR, 'files', String(a.stored || ''));
   const tmpOut = px.join(D.DATA_DIR, 'files', 'marked-' + requestId + '-' + Date.now() + '.png');   // ليس os.tmpdir: Passenger يعطي TMPDIR غير قابل للكتابة
   const script = px.join(__dirname, 'docmark.py');
@@ -173,38 +214,107 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
     const pdfScript = px.join(__dirname, 'docmark_pdf.py');
     let r = null;
     try {
-      r = cp.spawnSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [pdfScript, src, pdfOut, text, '0.35', maskArg, String(PDF_MAX)], { timeout: 180000, encoding: 'utf-8', env: Object.assign({}, process.env, { PYTHONPATH: px.join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
+      r = cp.spawnSync(pyBin(), [pdfScript, src, pdfOut, text, '0.35', maskArg, String(PDF_MAX)], { timeout: 180000, encoding: 'utf-8', env: Object.assign({}, process.env, { PYTHONPATH: pyPair().pylib, PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
     } catch (e) { r = { status: -1, stderr: String(e && e.message) }; }
     const outTxt = String((r && r.stdout) || '');
     if (r && r.status === 4 && outTxt.indexOf('TOO_MANY') === 0) {
       const parts = outTxt.trim().split(/\s+/);
       const pages = +parts[1] || null;
       logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'too_large' });
-      return reply(422, { error: 'المستند ' + (pages || '') + ' صفحة والحد ' + PDF_MAX + ' صفحة للختم. افتحه من المسار المحمي بدل العارض، أو اطلب نسخة مختومة من الإدارة.', error_en: 'The document is ' + (pages || '') + ' pages and the stamping limit is ' + PDF_MAX + '. Open it from the protected path instead, or ask the admin for a stamped copy.', stamped: false, pages, max_pages: PDF_MAX, protected_path: '/api/docs/' + a.id + '/file' });
+      return { ok: false, status: 422, body: { error: 'المستند ' + (pages || '') + ' صفحة والحد ' + PDF_MAX + ' صفحة للختم. افتحه من المسار المحمي بدل العارض، أو اطلب نسخة مختومة من الإدارة.', error_en: 'The document is ' + (pages || '') + ' pages and the stamping limit is ' + PDF_MAX + '. Open it from the protected path instead, or ask the admin for a stamped copy.', stamped: false, pages, max_pages: PDF_MAX, protected_path: '/api/docs/' + a.id + '/file' } };
     }
     const okPdf = r && r.status === 0 && fs.existsSync(pdfOut) && fs.statSync(pdfOut).size > 1024;
     if (!okPdf) {
       try { console.error('docmark_pdf fail: status=' + (r && r.status) + ' | ' + String((r && r.stderr) || '').slice(0, 300)); } catch (e) {}
       logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' });
       try { if (fs.existsSync(pdfOut)) fs.unlinkSync(pdfOut); } catch (e) {}
-      return reply(500, { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' });
+      return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' } };
     }
     const bufP = fs.readFileSync(pdfOut); try { fs.unlinkSync(pdfOut); } catch (e) {}
-    logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
-    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': bufP.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="doc-marked.pdf"', 'X-Content-Type-Options': 'nosniff' });
-    res.end(bufP);
-    return true;
+    return { ok: true, mime: 'application/pdf', buf: bufP };
   }
   let ok = false;
   try {
-    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
+    cp.execFileSync(pyBin(), [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: pyPair().pylib, PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
     ok = fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 1024;
   } catch (e) { try { console.error('docmark fail: ' + String(e.message).slice(0, 120) + ' | ' + String((e.stderr || '')).slice(0, 300)); } catch {} }
-  if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return reply(500, { error: 'تعذر ختم المستند. بلّغ الإدارة.' }); }
-  logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
+  if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. بلّغ الإدارة.' } }; }
   const buf = fs.readFileSync(tmpOut); try { fs.unlinkSync(tmpOut); } catch {}
-  res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': buf.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="license-marked.png"', 'X-Content-Type-Options': 'nosniff' });
-  res.end(buf);
+  return { ok: true, mime: 'image/png', buf };
+}
+
+function sendMarked({ res, u, a, requestId, send, reply }) {
+  const r = stampBytes({ u, a, requestId });
+  if (!r.ok) return reply(r.status, r.body);
+  logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
+  const fn = r.mime === 'application/pdf' ? 'doc-marked.pdf' : 'license-marked.png';
+  res.writeHead(200, { 'Content-Type': r.mime, 'Content-Length': r.buf.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="' + fn + '"', 'X-Content-Type-Options': 'nosniff' });
+  res.end(r.buf);
+  return true;
+}
+
+// 2026-12-22 — العارض المحمي: المستند يفتح جوه النظام، بدون تنزيل، وبقناع يمنع تصوير الشاشة، وكل فتح بيتسجل.
+//   الفكرة: الصورة المختومة بتتحقن data: URL (مفيش رابط ينزّل)، والصفحة بتتقفل لو الشاشة فقدت التركيز أو اتحاولت تطبع.
+function viewerHtml({ u, a, requestId, mime, b64, stampText: txt }) {
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isPdf = /pdf/i.test(String(mime || ''));
+  const src = 'data:' + mime + ';base64,' + b64;
+  const wm = esc(txt || '');
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
+    + '<title>مستند محمي — ' + esc(a.kind || 'مستند') + '</title>'
+    + '<style>'
+    + 'html,body{margin:0;height:100%;background:#0b1216;color:#e8f1f6;font-family:"Segoe UI",Tahoma,Arial,sans-serif}'
+    + '.bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#10202a;border-bottom:1px solid #1d3644;font-size:13px}'
+    + '.bar b{font-weight:700}.bar .sp{flex:1}.bar .lock{background:#7a1d1d;color:#fff;border-radius:6px;padding:3px 9px;font-size:12px}'
+    + '.wrap{position:relative;height:calc(100% - 42px);display:flex;align-items:center;justify-content:center;overflow:auto;padding:10px;box-sizing:border-box}'
+    + 'img,iframe{max-width:100%;max-height:100%;border:0;background:#fff;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:none}'
+    + '.wm{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.16}'
+    + '.wm span{position:absolute;white-space:nowrap;font-size:15px;font-weight:700;color:#fff;transform:rotate(-24deg);transform-origin:center}.wm span.b{transform:rotate(26deg);opacity:.85;font-size:13px}'
+    + '.mask{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1216;z-index:5;text-align:center;padding:24px;line-height:1.9}'
+    + '.mask.on{display:flex}'
+    + '@media print{body{display:none!important}.mask{display:flex!important;position:fixed;inset:0}}'
+    + '</style></head><body>'
+    + '<div class="bar"><b>' + esc(a.kind || 'مستند') + '</b><span>' + esc(a.name || '') + '</span><span class="sp"></span><span class="lock">محتوى محمي — ممنوع التصوير أو التنزيل</span></div>'
+    + '<div class="wrap" id="wrap">'
+    + (isPdf ? '<iframe id="doc" src="' + src + '" title="مستند محمي"></iframe>' : '<img id="doc" alt="مستند محمي" src="' + src + '">')
+    + '<div class="wm" id="wm" aria-hidden="true"></div>'
+    + '<div class="mask" id="mask"><div><div style="font-size:44px">🔒</div><div>المستند اتقفل مؤقتًا.</div><div class="mut" style="opacity:.75;font-size:13px">الرجوع للنافذة يفتحه تاني. المحاولة دي مسجلة باسمك ووقتها.</div></div></div>'
+    + '</div>'
+    + '<script>(function(){'
+    + 'var W=' + JSON.stringify(wm) + ';'
+    + 'var wm=document.getElementById("wm");'
+    + 'for(var i=0;i<9;i++){var s=document.createElement("span");s.textContent=W;s.style.left=(6+(i%3)*33)+"%";s.style.top=(8+Math.floor(i/3)*30)+"%";wm.appendChild(s);}for(var j=0;j<9;j++){var s2=document.createElement("span");s2.className="b";s2.textContent=W;s2.style.left=(2+(j%3)*33)+"%";s2.style.top=(18+Math.floor(j/3)*30)+"%";wm.appendChild(s2);}'
+    + 'var mask=document.getElementById("mask"),wrap=document.getElementById("wrap");'
+    + 'function hide(){mask.classList.add("on");var d=document.getElementById("doc");if(d)d.style.filter="blur(18px)";}'
+    + 'function show(){mask.classList.remove("on");var d=document.getElementById("doc");if(d)d.style.filter="none";}'
+    + 'window.addEventListener("blur",hide);document.addEventListener("visibilitychange",function(){if(document.hidden)hide();else show();});'
+    + 'window.addEventListener("beforeprint",function(e){hide();try{e.preventDefault();}catch(x){}});'
+    + 'window.addEventListener("afterprint",show);'
+    + 'document.addEventListener("contextmenu",function(e){e.preventDefault();});'
+    + 'document.addEventListener("dragstart",function(e){e.preventDefault();});'
+    + 'document.addEventListener("selectstart",function(e){e.preventDefault();});'
+    + 'document.addEventListener("keydown",function(e){var k=(e.key||"");if(k==="PrintScreen"||((e.ctrlKey||e.metaKey)&&(k==="p"||k==="s"))){hide();try{e.preventDefault();}catch(x){}}});'
+    + 'window.addEventListener("focus",show);'
+    + '})();</script></body></html>';
+}
+
+function viewerPage({ res, u, a, requestId, ip }) {
+  const r = stampBytes({ u, a, requestId });
+  if (!r.ok) { res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(r.body)); return true; }
+  logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed', platform: 'viewer', ip: ip || null });
+  const html = viewerHtml({ u, a, requestId, mime: r.mime, b64: r.buf.toString('base64'), stampText: stampText(u, requestId) });
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': Buffer.byteLength(html),
+    'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+    'Pragma': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; img-src data:; frame-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+  });
+  res.end(html);
   return true;
 }
 
@@ -224,18 +334,20 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       if (reason.length > 500) throw bad('السبب طويل جداً (٥٠٠ حرف كحد أقصى)');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(attId);
       if (!a || !isLic(a)) {
-        NT.safe(() => NT.notify(adminIds(), { title: 'طلب على رخصة غير مرفوعة', title_en: 'Request on a missing licence', body: `مستند ${attId} على النقلة ${opId} — لا رخصة مرفوعة.`, body_en: `Document ${attId} on trip ${opId} — no licence uploaded.`, tag: 'docnone-' + attId + '-' + opId }));
+        NT.safe(() => NT.notify(adminIds(), { title: 'طلب على رخصة غير مرفوعة', title_en: 'Request on a missing licence', body: `مستند ${attId} على النقلة ${opId} — لا رخصة مرفوعة.`, body_en: `Document ${attId} on trip ${opId} — no licence uploaded.`, tag: 'docnone-' + attId + '-' + opId , type: 'doc', url: '/staff/#/documents'}));
         throw nf('الرخصة غير مرفوعة على النظام — الإدارة اتبلغت');
       }
       const op = D.db.prepare('SELECT * FROM operations WHERE id=?' + D.noTest('operations')).get(opId);
-      if (!op) throw nf('النقلة غير موجودة');
-      if (!onTripUser(u, op)) { logRow({ user_id: u.id, role: u.role, attachment_id: attId, owner_ref: String(a.ref_code || ''), action: 'denied', ip }); throw forbid('هذه النقلة ليست لك'); }
-      if (!onTripDoc(op, a)) throw bad('هذا المستند ليس تابعًا لهذه النقلة');
+      // UJ-SEC-DOCEXIST: نفس الرد بالظبط لـ«النقلة مش موجودة» و«مش بتاعتك» و«المستند مش تابع» —
+      // الرسائل المختلفة كانت أوراكل: أي حد يجرّب أرقام يعرف منها النقلة موجودة ولا لأ ومين صاحبها.
+      if (!op) throw nf('الطلب غير متاح');
+      if (!onTripUser(u, op)) { logRow({ user_id: u.id, role: u.role, attachment_id: attId, owner_ref: String(a.ref_code || ''), action: 'denied', ip }); throw nf('الطلب غير متاح'); }
+      if (!onTripDoc(op, a)) throw nf('الطلب غير متاح');
       if (D.db.prepare("SELECT id FROM document_access_requests WHERE requester_id=? AND attachment_id=? AND status IN ('pending','approved')").get(u.id, attId)) return reply(409, { error: 'يوجد طلب مفتوح على هذه الرخصة بالفعل' });
       const ow = ownerOf(a);
       const id = Number(D.db.prepare('INSERT INTO document_access_requests(operation_id,attachment_id,doc_kind,requester_id,requester_role,reason) VALUES(?,?,?,?,?,?)').run(opId, attId, String(a.kind || ''), u.id, String(u.role || ''), reason).lastInsertRowid);
       logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: attId, owner_ref: ow.ref, action: 'requested', ip });
-      NT.safe(() => NT.notify(adminIds(), { title: 'طلب فتح رخصة', title_en: 'Licence access request', body: `${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}.`, body_en: `${u.name || u.username} asked to open (${a.kind}) on trip ${op.code}.`, tag: 'docreq-' + id }));
+      NT.safe(() => NT.notify(adminIds(), { title: 'طلب فتح رخصة', title_en: 'Licence access request', body: `${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}.`, body_en: `${u.name || u.username} asked to open (${a.kind}) on trip ${op.code}.`, tag: 'docreq-' + id , type: 'doc', url: '/staff/#/documents'}));
       return reply(200, { ok: true, id });
     }
     if (method === 'GET') {
@@ -268,26 +380,39 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
         const ow = a ? ownerOf(a) : { driver: '' };
         const ids = new Set([r.requester_id]);
         if (ow.driver) for (const x of D.db.prepare("SELECT id FROM users WHERE party=? AND role IN ('driver','portal')").all(ow.driver)) ids.add(x.id);
-        NT.safe(() => NT.notify([...ids], { title: 'تمت الموافقة على فتح رخصة', title_en: 'Licence access approved', body: `الطلب #${id} اتوافق عليه لمدة ${hours} ساعة.`, body_en: `Request #${id} was approved for ${hours} hours.`, tag: 'docapp-' + id }));
+        NT.safe(() => NT.notify([...ids], { title: 'تمت الموافقة على فتح رخصة', title_en: 'Licence access approved', body: `الطلب #${id} اتوافق عليه لمدة ${hours} ساعة.`, body_en: `Request #${id} was approved for ${hours} hours.`, tag: 'docapp-' + id , type: 'doc', url: '/staff/#/documents'}));
         return reply(200, { ok: true, id, status: 'approved', expires_at: exp, hours });
       }
       if (act === 'reject') {
         if (r.status !== 'pending') throw bad('الطلب غير معلَّق');
         D.db.prepare("UPDATE document_access_requests SET status='rejected', decided_by=?, decided_at=datetime('now'), decision_note=? WHERE id=?").run(u.id, b.note ? String(b.note).slice(0, 300) : null, id);
         logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'rejected', ip });
-        NT.safe(() => NT.notify([r.requester_id], { title: 'طلب الرخصة اترفض', title_en: 'Licence request rejected', body: `الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, body_en: `Request #${id} was rejected${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, tag: 'docrej-' + id }));
+        NT.safe(() => NT.notify([r.requester_id], { title: 'طلب الرخصة اترفض', title_en: 'Licence request rejected', body: `الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, body_en: `Request #${id} was rejected${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, tag: 'docrej-' + id , type: 'doc', url: '/staff/#/documents'}));
         return reply(200, { ok: true, id, status: 'rejected' });
       }
       if (act === 'revoke') {
         if (!['approved', 'pending'].includes(r.status)) throw bad('الطلب غير مفتوح');
         D.db.prepare("UPDATE document_access_requests SET status='revoked', revoked_by=?, revoked_at=datetime('now') WHERE id=?").run(u.id, id);
         logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'revoked', ip });
-        NT.safe(() => NT.notify([r.requester_id], { title: 'تم سحب إذن فتح الرخصة', title_en: 'Licence access revoked', body: `الطلب #${id} اتسحب.`, body_en: `Request #${id} was revoked.`, tag: 'docrev-' + id }));
+        NT.safe(() => NT.notify([r.requester_id], { title: 'تم سحب إذن فتح الرخصة', title_en: 'Licence access revoked', body: `الطلب #${id} اتسحب.`, body_en: `Request #${id} was revoked.`, tag: 'docrev-' + id , type: 'doc', url: '/staff/#/documents'}));
         return reply(200, { ok: true, id, status: 'revoked' });
       }
       throw nf();
     }
     throw nf();
+  }
+
+  // 2026-12-22 — العارض المحمي (UJ-AR-06): صفحة HTML مختومة، بدون تنزيل، وكل فتح سطر في document_access_log
+  if (p[0] === 'doc-viewer' && p[1] && method === 'GET') {
+    const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]);
+    if (!a) throw nf('المستند غير موجود');
+    if (!isLic(a)) throw bad('العارض المحمي للرخص والمستندات المحكومة بس');
+    const v = canViewDoc(a, u);
+    if (!v.ok) {
+      logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'denied', platform: 'viewer', ip });
+      throw forbid(String(v.why || '') === 'restricted' ? 'هذا المستند للأدمن والتنفيذي والتشغيل فقط.' : 'هذه الرخصة تحتاج طلب موافقة. اطلبها من شاشة الرحلات وسيُرسل الطلب إلى الإدارة.');
+    }
+    return viewerPage({ res, u, a, requestId: 'viewer-' + a.id + '-u' + u.id, ip });
   }
 
   if (p[0] === 'doc-view' && p[1] && method === 'GET') {

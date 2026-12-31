@@ -205,8 +205,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, made), true;
   }
   if (method === 'GET' && p[1] === 'statements' && !p[2]) {
-    const acc = +String((req.url || '').match(/account=(\d+)/) || [0, 0])[1];
-    const rows = D.db.prepare('SELECT * FROM bank_statements' + (acc ? ' WHERE account_id=' + acc : '') + ' ORDER BY id DESC LIMIT 100').all();
+    // 2026-12-22 (أمر main): الفلتر إجباري — account فاضي أو مش رقم = ٤٠٠، ومش «كل الكشوف».
+    // (قبل كده كان بيرجّع كل الحسابات لما الفلتر يبقى غلط — تسريب بيانات مالية.)
+    const _m = String(req.url || '').match(/[?&]account=(\d+)(?:&|$)/);
+    if (!_m) throw bad('اكتب رقم الحساب في الفلتر (account) — الكشوف بتتعرض لحساب واحد في المرة.');
+    const acc = Number(_m[1]);
+    const rows = D.db.prepare('SELECT * FROM bank_statements WHERE account_id=? ORDER BY id DESC LIMIT 100').all(acc);
     return send(res, 200, { statements: rows.map((s) => ({ id: s.id, account_id: s.account_id, period_from: s.period_from, period_to: s.period_to, opening: s.opening, closing: s.closing, status: s.status, imported_at: s.imported_at, summary: summary(s) })) }), true;
   }
   if (method === 'GET' && p[1] === 'statement' && p[2]) { const v = statementView(p[2]); if (!v) throw nf('الكشف غير موجود'); return send(res, 200, v), true; }
@@ -226,7 +230,7 @@ function reconProblems(month) {
   const BR = require('./bankrecon');
   let accounts = [], statements = [], lines = [];
   try { accounts = D.db.prepare('SELECT id,code,label,active FROM bank_accounts').all(); } catch (e) { accounts = []; }
-  try { statements = D.db.prepare('SELECT id,account_id,period_from,period_to,imported_at,created_at,status FROM bank_statements').all(); } catch (e) { statements = []; }
+  try { statements = D.db.prepare('SELECT id,account_id,period_from,period_to,imported_at,status FROM bank_statements').all(); } catch (e) { statements = []; }
   try { lines = D.db.prepare('SELECT statement_id,match_status FROM bank_statement_lines').all(); } catch (e) { lines = []; }
   return BR.problems({ accounts, statements, lines, month });
 }

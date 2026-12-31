@@ -33,7 +33,13 @@ const head = (def) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(def.title)}</title>
 <meta name="description" content="${esc(def.desc)}">
-<link rel="canonical" href="https://diziel.app/${def.slug}">
+<link rel="canonical" href="https://diziel.com/${def.slug}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ديزل">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="${esc(def.title)}">
+<meta property="og:description" content="${esc(def.desc)}">
+<meta property="og:url" content="https://diziel.com/${def.slug}">
 <meta name="theme-color" content="#0E1330">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/style.css">
@@ -50,8 +56,8 @@ const header = (slug) => `<body class="brand lx">
 ${NAV.map(([h, t]) => `      <a href="${h}"${h === '/' + slug ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('\n')}
     </nav>
     <span class="sp"></span>
-    <a class="btn line dz-login-btn" href="/#login">تسجيل الدخول</a>
-    <a class="btn gold dz-signup-btn" href="/#signup">اطلب رحلة</a>
+    <a class="btn line dz-login-btn" href="https://dashboard.diziel.app/index.html#login">تسجيل الدخول</a>
+    <a class="btn gold dz-signup-btn" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
   </header></div>`;
 
 const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
@@ -62,7 +68,7 @@ const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
     <nav class="lx-fc" aria-label="روابط مهمة"><h4>روابط مهمة</h4>
       <a href="/partners.html">انضم كمورد</a><a href="/apps">التطبيقات</a><a href="/download">تحميل التطبيقات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/faq">أسئلة شائعة</a><a href="/how-we-work">كيف نعمل معك</a><a href="/terms">الشروط والأحكام</a><a href="/privacy">سياسة الخصوصية</a></nav>
     <div class="lx-fc"><h4>واجهات ديزل</h4><p>أربع واجهات من نفس الحساب: للعميل والسائق/الشريك والوكيل والمالك.</p><a href="/apps">افتح صفحة التطبيقات</a></div>
-    <div class="lx-disc">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.</div>
+    <div class="lx-disc">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.</div>
     <div class="lx-copy"><span>© ${new Date().getFullYear()} ديزل. كل الحقوق محفوظة.</span></div>
   </div></footer>
 </div>
@@ -71,7 +77,7 @@ const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
 `;
 
 const cta = (extra) => `  <div class="sp-cta">
-    <a class="btn purple" href="/#signup">اطلب رحلة</a>
+    <a class="btn purple" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
     <a class="btn line" href="/calculator">احسب السعر</a>${extra ? '\n    ' + extra : ''}
   </div>`;
 
@@ -99,8 +105,8 @@ const qf = () => `  <form class="sp-qf" id="qf" novalidate>
     <div class="sp-qf-r"><label for="qf-cargo">نوع البضاعة <b>*</b></label><input id="qf-cargo" name="cargo" required></div>
     <div class="sp-qf-r"><label for="qf-route">الخط (من ← إلى) <b>*</b></label><input id="qf-route" name="route" placeholder="القاهرة ← الإسكندرية" required></div>
     <p class="sp-qf-err" id="qf-err" role="alert" hidden></p>
-    <button class="btn purple" type="submit">أرسل التأهيل على واتساب</button>
-    <p class="sp-qf-note">بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
+    <button class="btn purple" type="submit">أرسل التأهيل على الإيميل</button>
+    <p class="sp-qf-note">بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
   </form>
   <script>(function(){var f=document.getElementById('qf');if(!f)return;
 f.addEventListener('submit',function(e){e.preventDefault();
@@ -116,7 +122,7 @@ else if(!rt)msg='اكتب الخط.';
 if(msg){err.textContent=msg;err.hidden=false;return;}
 err.hidden=true;
 var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('\n');
-window.open('https://wa.me/201000192313?text='+encodeURIComponent(t),'_blank','noopener');});})();</script>`;
+window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);});})();</script>`;
 
 // ======================= المحتوى =======================
 const CARGO = [
@@ -339,7 +345,7 @@ const PAGES = {
         'كل مستند بيدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.',
         'بيانات العربية والسواق بتتراجع قبل الإسناد، مش بعد التحميل.',
         'التسوية بتتكتب بعد إثبات التسليم على نفس الرحلة.',
-        'ديزل وسيط شحن مرخّص: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.'
+        'ديزل وسيط نقل: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.'
       ])),
       sec('نموذج التأهيل', `    <p>لو بتشحن بشكل متكرر، املا البيانات دي وهنكلّمك على نفس الرقم.</p>
 ` + qf()),
@@ -386,7 +392,7 @@ ${header('404')}
       <a class="btn line" href="/track">تتبع شحنة</a>
       <a class="btn line" href="/faq">أسئلة شائعة</a>
     </div>
-    <p style="margin-top:18px">لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على <a href="https://wa.me/201000192313">واتساب</a> وهنصلحه.</p>
+    <p style="margin-top:18px">لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على <a href="mailto:diziel.eg@gmail.com">الإيميل</a> وهنصلحه.</p>
   </div>
   </main>
 ${footer()}`;

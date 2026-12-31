@@ -3,6 +3,7 @@
 // لكل نقلة لوحدها، بيانات بس (من غير QR ولا نسخة مطبوعة)، ومربوط بالنقلة والسواق والعربية وجهة التحميل.
 // ليست تصاريح الطريق الرسمية (permit_req / permit_no) — هذا تصريح دخول من العميل لجهة التحميل.
 const D = require('./db'); const K = require('./compute');
+const FR = require('./faceref');   // FACE-REF-DEAD-READERS
 // 2026-12-14 (قاعدة محمد): التخزين إنجليزي والعرض عربي
 const STATUS = ['active', 'cancelled', 'expired'];
 const LABEL = { active: 'ساري', cancelled: 'ملغي', expired: 'منتهي' };
@@ -67,7 +68,8 @@ function checks(opCode, c) {
     const nid = String(d.national_id || '').replace(/\s/g, '');
     if (!/^\d{14}$/.test(nid)) blockers.push('الرقم القومي للسائق غير مسجَّل (١٤ رقمًا)');
     if (String(d.status || '').trim() === 'غير نشط') warnings.push('حساب السواق موقوف/غير نشط');
-    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) warnings.push('لا صورة وجه مرجعية معتمدة للسائق');
+    // FACE-REF-DEAD-READERS (٢٥ ديسمبر ٢٠٢٦): مرجع لمستند محذوف = نفس تحذير «مفيش صورة معتمدة»
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim() || !FR.alive(d.face_ref_doc)) warnings.push('لا صورة وجه مرجعية معتمدة للسائق');
     if (d.approval && d.approval !== 'معتمد') warnings.push('بيانات السائق غير معتمدة (' + (d.approval || '') + ')');
   }
   if (t) {
@@ -111,7 +113,7 @@ function notifyDriver(o, code, site) {
   try {
     const u = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(o.driver || ''));
     if (!u || !u.user_id) return;
-    require('./notify').notify([u.user_id], { title: 'تصريح دخول' + (require('./notifytext').tripLabel(o).has_route ? ' — ' + require('./notifytext').tripLabel(o).ar : ''), body: 'العميل أصدر تصريح دخول رقم ' + code + ' لجهة ' + site + '. اعرضه عند الدخول.', url: '/driver/#/trip/' + o.code, tag: 'ep-' + code, kind: 'entry_permit', ref_type: 'operations', ref_code: o.code });
+    require('./notify').notify([u.user_id], { title: 'تصريح دخول' + (require('./notifytext').tripLabel(o).has_route ? ' — ' + require('./notifytext').tripLabel(o).ar : ''), body: 'العميل أصدر تصريح دخول رقم ' + code + ' لجهة ' + site + '. اعرضه عند الدخول.', url: '/driver/#/trip/' + o.code, tag: 'ep-' + code + '-issue', kind: 'entry_permit', ref_type: 'operations', ref_code: o.code });
   } catch (e) { console.error('entryPermit notify:', e && e.message); }
 }
 

@@ -125,6 +125,21 @@ function build(prev) {
     stats.enums++;
   }
 
+  // 2026-12-22 (قرار محمد 222136154): فحص التعارض جوّه الكتالوج نفسه.
+  // قبل كده الفحص كان على النصوص الجديدة وقت الإضافة بس (put)، فأي تعارض قديم جوه الكتالوج
+  // كان بيعدّي من غير ما يتبلّغ — وطلع لايف في فوتر كل صفحة إنجليزية (ui.60241 / ui.91515).
+  const arSeen = new Map();
+  for (const [id, e] of Object.entries(entries)) {
+    if (!e || !e.ar || String(id).startsWith('enum.')) continue;
+    const ar = String(e.ar);   // من غير trim: المفتاح في i18n-en.js هو العربي بالحرف، فالتطابق لازم يكون بالحرف
+    const first = arSeen.get(ar);
+    if (!first) { arSeen.set(ar, id); continue; }
+    const a = entries[first];
+    if (a && a.en && e.en && a.en !== e.en) {
+      conflicts.push({ ar: ar.slice(0, 60), kept: a.en, dropped: e.en, id: first, dup_id: id, scope: 'catalog' });
+    }
+  }
+
   const catalog = {
     meta: {
       version: 1,
@@ -149,10 +164,17 @@ function webBuild(catalog) {
     'window.I18N_EN={'
   ];
   const rows = [];
+  // I18N-DUPLICATE-KEYS-132: نص عربي واحد بيتكتب مرة واحدة. قبل كده كان مفتاحين في القاموس
+  // بنفس العربي (ids مختلفة، نفس الترجمة) بيكتبوا السطر مرتين — ١٣٢ مفتاح مكرر في الملف الناتج.
+  const seenAr = new Set(); const seenKey = new Set();
   for (const [id, e] of Object.entries(catalog.entries)) {
     if (!e.ar || !e.en) continue;
-    if (e.src === 'enum') continue;
-    rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en));
+    // 2026-12-24 (أمر محمد عبر main): قيم القوايم (enum) كانت بتترمي من كتالوج الواجهة —
+    // القاعدة إن كل كلمة في النظام ليها عربي وإنجليزي، فبتتخرج زي أي نص تاني.
+    // I18N-DUPLICATE-KEYS-132 (release): نفس العربي بيتكتب مرة واحدة — مفيش مفتاح مكرر في الملف الناتج.
+    if (!seenAr.has(e.ar)) { seenAr.add(e.ar); rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en)); }
+    // مفاتيح صريحة (dash.* · ctx:*) — الشاشات اللي بتنادي بالمفتاح مش بالنص العربي
+    if (e.key && !seenKey.has(e.key)) { seenKey.add(e.key); rows.push('  ' + JSON.stringify(e.key) + ':' + JSON.stringify(e.en)); }
   }
   lines.push(rows.join(',\n'));
   lines.push('};');
@@ -181,6 +203,13 @@ function main() {
       const cur = fs.readFileSync(WEB_CAT_PATH, 'utf8');
       if (cur !== web) { console.error('public/i18n-en.js مش متزامن مع القاموس — شغّل scripts/i18n-build.js'); bad = 1; }
     } catch (e) { console.error('public/i18n-en.js مش موجود'); bad = 1; }
+    // 2026-12-22 (قرار محمد 222136154): --check كمان بيمسك تعارض الكتالوج نفسه،
+    // مش بس عدم تطابق الملفات — عشان البايپلاين يقع بدل ما نص غلط يوصل لايف.
+    const catConf = conflicts.filter((c) => c.scope === 'catalog');
+    if (catConf.length) {
+      console.error('تعارض في الكتالوج: ' + catConf.length + ' نص عربي بترجمتين — أولها ' + catConf[0].id + ' / ' + catConf[0].dup_id);
+      bad = 1;
+    }
     process.exit(bad ? 1 : 0);
   }
 
@@ -193,7 +222,7 @@ function main() {
     added: stats.added,
     reused: stats.reused,
     by_source: catalog.meta.counts,
-    conflicts: conflicts.slice(0, 5),
+    conflicts: conflicts.slice().sort((x, y) => (x.scope === 'catalog' ? 0 : 1) - (y.scope === 'catalog' ? 0 : 1)).slice(0, 5),
     conflict_count: conflicts.length
   }, null, 1));
 }

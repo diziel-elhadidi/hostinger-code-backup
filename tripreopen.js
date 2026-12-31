@@ -7,18 +7,24 @@ const D = require('./db');
 
 try {
   const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name));
-  for (const [n, t] of [['reopen_reason', 'TEXT'], ['reopened_at', 'TEXT'], ['reopened_by', 'TEXT'], ['reopen_count', 'INTEGER DEFAULT 0']]) if (!have.has(n)) D.db.exec(`ALTER TABLE operations ADD COLUMN ${n} ${t}`);
+  // 2026-12-21 (قرار main): reopen_count مش عمود مخزّن — بيتشتق COUNT من أحداث إعادة الفتح في التدقيق.
+  // reopen_reason/reopened_at/reopened_by موجودين في schema.sql + schema-cols.json (والسطر ده شبكة أمان لقاعدة قديمة).
+  for (const [n, t] of [['reopen_reason', 'TEXT'], ['reopened_at', 'TEXT'], ['reopened_by', 'TEXT']]) if (!have.has(n)) D.db.exec(`ALTER TABLE operations ADD COLUMN ${n} ${t}`);
 } catch (e) { /* الجدول لسه ما اتعملش */ }
 
 const CLOSED = ['مقفلة مالياً'];
 const N = (x) => (x == null || x === '' ? 0 : Number(x) || 0);
 
+function reopenCount(opCode) {
+  try { return D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='trip_reopen' AND entity='operations' AND code=?").get(String(opCode || '')).c || 0; } catch (e) { return 0; }
+}
 function state(opCode) {
-  const o = D.db.prepare('SELECT code,status,reopen_reason,reopened_at,reopened_by,reopen_count FROM operations WHERE code=?').get(String(opCode || ''));
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
+  const o = D.db.prepare('SELECT code,status,reopen_reason,reopened_at,reopened_by FROM operations WHERE code=?').get(String(opCode || ''));
   if (!o) return null;
   let invoices = [];
   try { invoices = D.db.prepare("SELECT invoice_no,status,total FROM invoices WHERE op_code=? AND COALESCE(status,'')<>'ملغاة'").all(o.code); } catch (e) { invoices = []; }
-  return { code: o.code, status: o.status, closed: CLOSED.includes(String(o.status || '')), reopen_reason: o.reopen_reason || null, reopened_at: o.reopened_at || null, reopened_by: o.reopened_by || null, reopen_count: N(o.reopen_count), invoices, can_reopen: CLOSED.includes(String(o.status || '')) && invoices.length === 0 };
+  return { code: o.code, status: o.status, closed: CLOSED.includes(String(o.status || '')), reopen_reason: o.reopen_reason || null, reopened_at: o.reopened_at || null, reopened_by: o.reopened_by || null, reopen_count: reopenCount(o.code), invoices, can_reopen: CLOSED.includes(String(o.status || '')) && invoices.length === 0 };
 }
 
 function reopen({ opCode, reason, user }) {
@@ -32,10 +38,12 @@ function reopen({ opCode, reason, user }) {
   if (inv.length) { const e = new Error('على النقلة فاتورة ' + inv.map((x) => x.invoice_no + ' (' + x.status + ')').join('، ') + ' — ألغي/تراجع الفاتورة الأول، وبعدها افتح النقلة.'); e.status = 409; e.invoices = inv; throw e; }
   const at = new Date().toISOString(), by = String((user && (user.name || user.username)) || 'system');
   D.tx(() => {
-    D.db.prepare("UPDATE operations SET status='تم التسليم', reopen_reason=?, reopened_at=?, reopened_by=?, reopen_count=COALESCE(reopen_count,0)+1 WHERE code=?").run(why.slice(0, 400), at, by, o.code);
+    D.db.prepare("UPDATE operations SET status='تم التسليم', reopen_reason=?, reopened_at=?, reopened_by=? WHERE code=?").run(why.slice(0, 400), at, by, o.code);
     try { D.audit((user && user.username) || 'system', 'trip_reopen', 'operations', o.code, { from: o.status, to: 'تم التسليم', reason: why.slice(0, 200) }); } catch (e) {}
+    // UJ-MONEY-EV-01 (2026-12-22): القفل المالي اتفتح — حدث المرحلة ١٥ بيتلغى (void) عشان السجل ما يقولش «مقفولة» والقفل التاني يتسجل.
+    try { require('./stages').voidStage(o.code, 15, { user: by, reason: why }); } catch (e) { console.error('reopen voidStage ' + o.code + ': ' + (e && e.message)); }
   });
-  return { ok: true, code: o.code, from: o.status, to: 'تم التسليم', reason: why, by, at, reopen_count: N(o.reopen_count) + 1 };
+  return { ok: true, code: o.code, from: o.status, to: 'تم التسليم', reason: why, by, at, reopen_count: reopenCount(o.code) };
 }
 
 async function route({ req, res, p, method, u, send, readBody, forbid, bad, nf }) {
@@ -47,4 +55,4 @@ async function route({ req, res, p, method, u, send, readBody, forbid, bad, nf }
   throw nf();
 }
 
-module.exports = { CLOSED, state, reopen, route };
+module.exports = { CLOSED, state, reopen, reopenCount, route };

@@ -1286,6 +1286,13 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "name_en",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "agent_todos": [
@@ -4247,6 +4254,34 @@
     "notnull": 1,
     "dflt": "0",
     "pk": 0
+   },
+   {
+    "name": "valid_until",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "issue_mode",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "stall_stage",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "stall_reason",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "campaigns": [
@@ -4534,6 +4569,13 @@
     "type": "INTEGER",
     "notnull": 0,
     "dflt": "0",
+    "pk": 0
+   },
+   {
+    "name": "name_en",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
     "pk": 0
    }
   ],
@@ -13377,6 +13419,13 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "stage",
+    "type": "INTEGER",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "external_trips": [
@@ -19089,6 +19138,13 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "stage",
+    "type": "INTEGER",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "legal_accept": [
@@ -21160,6 +21216,10 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "pay_terms_requested",
+    "type": "TEXT"
    }
   ],
   "op_agent": [
@@ -22963,6 +23023,20 @@
     "pk": 0
    },
    {
+    "name": "cancel_fee_state",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "cancel_fee_basis",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
     "name": "load_arrived_at",
     "type": "TEXT",
     "notnull": 0,
@@ -23437,6 +23511,66 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "odo_start",
+    "type": "REAL",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "odo_end",
+    "type": "REAL",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "reopen_reason",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "reopened_at",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "reopened_by",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "odo_km",
+    "type": "REAL",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "gps_km",
+    "type": "REAL",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "odo_flag",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "trailer_plate",
+    "type": "TEXT"
    }
   ],
   "owner_accounts": [
@@ -34911,6 +35045,13 @@
     "name": "hr_officer",
     "type": "INTEGER",
     "notnull": 0,
+    "dflt": "0",
+    "pk": 0
+   },
+   {
+    "name": "it_officer",
+    "type": "INTEGER",
+    "notnull": 1,
     "dflt": "0",
     "pk": 0
    },

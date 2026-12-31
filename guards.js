@@ -40,9 +40,52 @@ function loginGuard(u, ctx, deps) {
     if (oa) return { status: 403, action: 'login_device_other_account', msg: 'الجهاز ده مستخدم بحساب تاني حاليًا. سجّل خروج من الحساب التاني أو كلم مدير النظام.', extra: { other: oa } };
   }
 
-  const blk = PG.loginBlockReason(u) || PT.loginBlockReason(u) || (!u.active ? (OB.loginBlockReason(u) || 'الحساب معطّل. تواصل مع الشركة.') : null);
+  const blkSignup = OB.loginBlockReason(u);
+  const blk = PG.loginBlockReason(u) || PT.loginBlockReason(u) || blkSignup || (!u.active ? 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.' : null);   // ٢٢ ديسمبر: منع طلب التسجيل المعلّق/المرفوض بيمشي على الحساب النشط كمان (كان جوه شرط !u.active فماكانش بيشتغل)
+  if (blkSignup && u) { try { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_signup', 'users', String(u.id || ''), { role: u.role, msg: String(blkSignup).slice(0, 120) }); } catch (e) { } }   // ٢٢ ديسمبر: لو حد اتقفل نعرف ليه
   if (blk) return { status: 403, action: null, msg: blk };   // زي الأصل: وقف الشريك/الحساب المعطّل ما كانش بيكتب سطر تدقيق
 
   return og && og.ok ? { status: 0, action: og.action, msg: og.msg || null } : null;
 }
-module.exports = { loginGuard, defaultLockdownOn, defaultIsLockOwner };
+// 2026-12-21 (قرار محمد عبر main): التحقق لا يمنع الدخول — يمنع العمليات الحساسة بس.
+// «متحقق» = إيميل مؤكد أو موبايل مؤكد. غير كده: تحويل فلوس · صرف مورد · اعتماد/إقفال · تعديل مالي · صلاحيات.
+// UJ-AUTH-05 (2026-12-22): الحاجز مش على أول مقطع بس. كل فعل حساس بيتطابق في مكانه في المسار
+// (أول مقطع أو آخره: operations/OP-1/settle · ledger/5/approve · expenses/EX-1/pay)، والوحدات
+// الحساسة كلها (caps · itperms · users · pricing · partnergrants) محجوزة لأي كتابة.
+// والحاجز نفسه بيتنادى أول سطر في موزّع /api في server.js، فمفيش راوت جديد بيعدّي بالسهو.
+const VERIFY_SENSITIVE = {   // فعل حساس → الطرق اللي بتغيّر
+  wallet: ['POST', 'PUT', 'DELETE'], payout: ['POST', 'PUT'], transfer: ['POST', 'PUT'],
+  settle: ['POST', 'PUT'], unsettle: ['POST', 'PUT'],   // 2026-12-22: عكس التسوية نفس خطورتها
+  approve: ['POST', 'PUT'], reject: ['POST', 'PUT'], close: ['POST', 'PUT'],
+  pay: ['POST', 'PUT'], refund: ['POST', 'PUT'], writeoff: ['POST', 'PUT'],
+  grant: ['POST', 'PUT', 'DELETE'], revoke: ['POST', 'PUT', 'DELETE'],
+  void: ['POST', 'PUT', 'DELETE'],   // UJ-AUTH-05: إبطال مستند/دفعة زي التسوية
+};
+const VERIFY_MODULES = {   // شاشة كل كتابة فيها حساسة
+  caps: ['POST', 'PUT', 'DELETE'], itperms: ['POST', 'PUT', 'DELETE'],
+  users: ['POST', 'PUT', 'DELETE'], pricing: ['PUT'], partnergrants: ['POST', 'PUT', 'DELETE'],
+};
+const VERIFY_MSG = 'لازم تأكيد حسابك الأول (إيميل أو موبايل) قبل العملية دي. افتح «حسابي» واضغط «تأكيد الحساب».';
+function isVerified(u) {
+  if (!u) return true;
+  return Number(u.email_verified) === 1 || Number(u.phone_verified) === 1;
+}
+function verifyGate(u, p, method) {
+  // UJ-GUARD-NOUSER (٢٥ ديسمبر ٢٠٢٦): كان `if (!u ...) return null` — أي طلب من غير مستخدم
+  // بيعدّي الحاجز. الحاجز بيتنادى في server.js:1357 قبل أي راوت وقبل حارس الدخول،
+  // فطلب مجهول على شاشة محمية (caps/itperms/users/pricing/partnergrants) كان بيعدّي منه.
+  // الرفض للمجهول على الشاشات بس. الأفعال الحساسة (approve/pay/settle...) فيها مسارات
+  // عامة مقصودة (لينك اعتماد بالإيميل وwebhook دفع) — تتقرر بعد قايمة المسارات العامة.
+  if (u && isVerified(u)) return null;
+  const segs = (p || []).map((x) => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean);
+  if (!segs.length) return null;
+  const m = String(method || '').toUpperCase();
+  const first = segs[0], last = segs[segs.length - 1];
+  const act = (k) => Array.isArray(VERIFY_SENSITIVE[k]) && VERIFY_SENSITIVE[k].includes(m);
+  const mod = (k) => Array.isArray(VERIFY_MODULES[k]) && VERIFY_MODULES[k].includes(m);
+  if (!u) return mod(first) ? { need_verify: true, msg: VERIFY_MSG } : null;   // UJ-GUARD-NOUSER
+  const hit = mod(first) || act(first) || act(last);
+  return hit ? { need_verify: true, msg: VERIFY_MSG } : null;
+}
+
+module.exports = { loginGuard, verifyGate, isVerified, VERIFY_MSG, VERIFY_SENSITIVE, VERIFY_MODULES, defaultLockdownOn, defaultIsLockOwner };

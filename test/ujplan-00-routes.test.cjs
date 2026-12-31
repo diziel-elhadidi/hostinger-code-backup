@@ -1,6 +1,5 @@
 'use strict';
 // UJ-PLAN — الراوتات: /api/portal/plans/* (التوصيل والصلاحيات وشكل الردود)
-const fs = require('node:fs'); const path = require('node:path');
 const { boot, ok, throws, finish, PLAN } = require('./ujplan-harness.cjs');
 const { p } = boot();
 
@@ -26,9 +25,9 @@ throws(() => p.serve(['portal', 'plans', '9999'], 'GET', Object.assign({}, ctxCl
 throws(() => p.serve(['portal', 'plans'], 'GET', Object.assign({}, ctxSupplier, { b: null })), 'مورد ممنوع من راوتات الخطط');
 ok(p.serve(['portal', 'other'], 'GET', ctxClient) === false, 'أي راوت تاني بيسيب البوابة تكمل');
 
-const PORTAL = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
-ok(/transportplans'\)\.serve\(p, method, \{ u, b: \(typeof b !== 'undefined' \? b : null\)/.test(PORTAL), 'موديول الخطط متسجل في portal.js');
-ok((PORTAL.match(/transportplans'\)\.serve\(/g) || []).length === 2, 'متسجل في مساري GET و POST');
-const SERVER = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/p\[0\] === 'public' && p\[1\] === 'plan' && p\[2\]/.test(SERVER), 'راوت عام لمشاركة الخطة في server.js');
+// UJ-PLAN-00: الحكم من السلوك مش من شكل الكود — الراوت بيخدم GET و POST وبيشاركوا نفس المخزن
+ok(p.serve(['portal', 'plans'], 'GET', Object.assign({}, ctxClient, { b: null })) === true, 'GET بيرد على نفس الموديول');
+const listed = (last.body.plans || []).map(x => x.id);
+ok(listed.includes(id), 'الخطة اللي اتعملت بـPOST ظاهرة في GET — نفس المخزن', JSON.stringify(listed));
+ok(p.serve(['portal', 'plans', String(id)], 'GET', Object.assign({}, ctxClient, { b: null })) === true && last.body && last.body.id === id, 'GET بخطة واحدة بيرجّع نفس الخطة');
 finish();

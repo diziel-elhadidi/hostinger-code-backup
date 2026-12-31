@@ -23,8 +23,9 @@ function isTestAccount(u) {
     if (!u) return false;
     if (isTestPhone(u.phone) || isTestPhone(u.username)) return true;
     if (u.party && typeof D.isTestRow === 'function' && (D.isTestRow('parties', u.party) || D.isTestRow('drivers', u.party))) return true;
-    const s = D.db.prepare('SELECT is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id);
-    if (s && s.is_test) return true;
+    // الفلتر العادي بيخفي صفوف is_test — وده بالظبط اللي بندوّر عليه هنا، فبنقرا بwithTest
+    const s = (typeof D.withTest === 'function' ? D.withTest : (fn) => fn())(() => D.db.prepare('SELECT is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id));
+    if (s && D.isTestVal(s.is_test)) return true;   // IS-TEST-TRUTHINESS: signups.is_test نص
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:28' }); } catch (x) {} }
   return false;
 }
@@ -170,18 +171,27 @@ function attach(uid, o) {
   const raw = String((o && o.code) || '').trim();
   if (!raw) return null;
   const c = norm(raw);
-  if (c.length < 4) throw bad(GENERIC);
+  // UJ-RF-7.1: حدود محاولات على كود الإحالة — من غيرها أي حد يجرّب أكواد على التسجيل ويخمّن أكواد غيره
+  const RT = require('./rate');
+  const _rk = 'refattach|' + String((o && o.ip) || '-') + '|' + String((o && o.phone) || '-');
+  const _win = 15 * 60 * 1000;
+  if (RT.failed(_rk, 8)) throw bad('محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.');
+  if (c.length < 4) { RT.hit(_rk, _win); throw bad(GENERIC); }
   const owner = D.db.prepare('SELECT id, username, name FROM users WHERE my_code=?').get(c);
   if (owner) {
     if (+owner.id === +uid) throw bad('لا يمكنك إحالة نفسك.');
     D.db.prepare('UPDATE users SET ref_code=?, referrer_user=? WHERE id=?').run(c, owner.id, +uid);
+    RT.clear(_rk);
     log('attach', c, +uid, owner.id, { via: 'personal' });
     notifyReferrer(owner.id, 'حساب جديد دخل بكودك', 'حساب جديد اتسجل بكود الإحالة بتاعك. مكافأتك بتتحسب على كل نقلة مقفولة ليه.', 'ref-join-' + uid);
     return { code: c, referrer_user: owner.id, referrer_name: owner.name || owner.username, via: 'personal' };
   }
   // كود مُصدر من الشركة (مرة واحدة، مربوط بنوع التسجيل والرقم)
   const CD = require('./codes');
-  const r = CD.verify({ code: c, phone: o.phone, kind: o.kind, ip: o.ip, HttpErr: o.HttpErr, bad });
+  let r;
+  try { r = CD.verify({ code: c, phone: o.phone, kind: o.kind, ip: o.ip, HttpErr: o.HttpErr, bad }); }
+  catch (e) { RT.hit(_rk, _win); throw e; }   // UJ-RF-7.1: الكود الغلط بيتحسب — ٨ محاولات في الربع ساعة وبعدها وقف
+  RT.clear(_rk);
   CD.consume(r.id, { phone: o.phone });
   let ru = null;
   if (r.agent) { const a = D.db.prepare('SELECT user_id FROM agents WHERE code=?').get(r.agent); if (a && a.user_id) ru = a.user_id; }
@@ -202,8 +212,11 @@ function closedSnapshot() {
 }
 // بوابة الدفع (paygate.js) — فحص تاني على نفس النقلة، من غير أي رقم جديد: لو شايفة ناقص، المكافأة تتسجل blocked للمراجعة.
 function payGateCheck(opCode, comp) {
-  if (!comp) return { checked: false, ok: true };
-  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: true }; }
+  // ٢٢ ديسمبر ٢٠٢٦: كان الفشل (مفيش snapshot أو بوابة وقعت) بيرجّع ok:true — المكافأة تتسجل سليمة
+  // من غير فحص. الـcaller بيعمل reason «للمراجعة» وpayblocked++ لما ok=false، فالفشل بقى يدخل
+  // نفس المسار اللي التعليق فوق وعده: blocked للمراجعة، مش مدفوعة ومش مرفوضة نهائي.
+  if (!comp) return { checked: false, ok: false, why: 'NO_SNAPSHOT' };
+  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: false, why: 'GATE_ERROR', error: String((e && e.message) || e).slice(0, 120) }; }
 }
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const tripDate = (o) => String((o && (o.delivery_date || o.end_date || o.start_date)) || '');
@@ -307,6 +320,7 @@ function ensureRewardCols() {
   try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:228' }); } catch (x) {} }
 }
 function expireSweep() {
+  ensureRewardCols();   // 2026-12-21: كانت بتشتغل قبل الترحيل فبترمي وترجع صفر
   const today = new Date().toISOString().slice(0, 10);
   try { return D.db.prepare("UPDATE rewards SET status='expired' WHERE status='eligible' AND expires_at IS NOT NULL AND expires_at<>'' AND expires_at < ?").run(today).changes; } catch (e) { return 0; }
 }
@@ -481,4 +495,4 @@ function start() {
 ensure();
 start();
 
-module.exports = { ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, closedOps, closedSnapshot, payGateCheck, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };
+module.exports = { payGateCheck, ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, closedOps, closedSnapshot, payGateCheck, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };

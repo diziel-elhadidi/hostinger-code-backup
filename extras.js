@@ -72,7 +72,7 @@ function canSeeRow(e, row, u) {
     if (!ent || !code) return true;   //     لا مصدر محدد: الدور كافٍ
     const def = M.entities[ent]; if (!def) return true;
     if (!(def.read || []).includes(u.role)) return false;   //     ممنوع أن يرى الكيان أصلًا → المهمة أيضًا
-    let src = null; try { src = D.getRow(ent, code); } catch (err) { return true; }
+    let src = null; try { src = D.getRow(ent, code); } catch (err) { return false; }   // ٢٢ ديسمبر ٢٠٢٦: كان true — مهمة تظهر لحد مش من حقه يشوفها أسوأ من مهمة متظهرش لحد من حقه
     return src ? canSeeRow(ent, src, u) : true;   // نفس قاعدة رؤية المصدر
   }
   if (e === 'expenses') return isFin(u) || row.created_by === u.username;
@@ -140,11 +140,16 @@ function removeAttachmentsFor(e, code) {
 function check2fa(userRow, code) {
   const step = T.verify(userRow.totp_secret, code, userRow.totp_last);
   if (step !== null) { D.db.prepare('UPDATE users SET totp_last=? WHERE id=?').run(step, userRow.id); return true; }
-  const rec = JSON.parse(userRow.totp_recovery || '[]'); const h = T.hashCode(code); const i = rec.indexOf(h);
-  if (String(code || '').replace(/[\s-]/g, '').length === 10 && i >= 0) { rec.splice(i, 1); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rec), userRow.id); D.audit(userRow.username, '2fa_recovery_used', 'users', userRow.username); return true; }
+  // 2026-12-22 (أمر main): الأكواد الاحتياطية اتشالت من هنا — كانت sha256 بدون ملح وبدون أي عدّاد محاولات،
+  // فكانت بتتخطى قفل recovery.verify بالكامل. كل الأكواد الاحتياطية (القديمة والجديدة) بتتفحص في recovery.verify بس.
   return false;
 }
 
+// 2026-12-22: فحص «كود حالي» في شاشات 2FA — TOTP أو كود استرجاع (بالقفل الموحّد)
+function check2faOrRecovery(userRow, code, ip) {
+  if (check2fa(userRow, code)) return true;
+  try { return !!require('./recovery').verify(userRow.id, code, ip).ok; } catch (e) { return false; }
+}
 // كل ما يخص طرفاً واحداً حسب صلاحيات المستخدم (تستخدمها صفحة الطرف والمساعد)
 function partyOverview(pcode, u, visibleRow, canSeeFin) {
   const c = K.computeAll(); const pa = c.maps.par.get(pcode); if (!pa || !canSeeRow('parties', pa, u)) return null; const fin = canSeeFin(u); const R = c.R; const code = pa.code;
@@ -179,6 +184,70 @@ async function route(ctx) {
   }
 
   // ---- المرفقات ----
+  // ---- مستندات الأطراف: المالك والسواق (قرار محمد ٢٨ ديسمبر ٢٠٢٦ عبر main) ----
+  // الـentity والملكية من الحساب نفسه (partydocs.target)، والنوع اقتراح مش اعتماد،
+  // والاعتماد من التشغيل بس — والرفض بيفضل ظاهر لصاحبه بسببه.
+  if (p[0] === 'party-docs') {
+    const PD = require('./partydocs');
+    try {
+      if (method === 'GET') {
+        let truck = null, qs = null;
+        try { const sp = new URL(String(req.url || ''), 'http://x').searchParams; truck = sp.get('truck'); qs = sp.get('review'); } catch (e) { truck = null; qs = null; }
+        if (p[1] === 'queue') return send(res, 200, PD.queue({ u, review: qs })), true;   // طابور التشغيل
+        return send(res, 200, PD.mine({ u, truck })), true;
+      }
+      const b = (await readBody(req, 12e6)) || {};
+      if (p[1] === 'kind') return send(res, 200, PD.setKind({ u, id: p[2] || b.id, kind: b.kind })), true;
+      if (p[1] === 'decide') return send(res, 200, PD.decide({ u, id: p[2] || b.id, ok: b.ok === true, reason: b.reason })), true;
+      return send(res, 200, await PD.upload({ u, body: b })), true;
+    } catch (e) {
+      if (e && e.status) { const body = { error: e.message }; if (e.code) body.code = e.code; return send(res, e.status, body), true; }
+      throw e;
+    }
+  }
+  // ---- جهات الاتصال (CONTACTS-MANAGEMENT — ٢٩ ديسمبر ٢٠٢٦) ----
+  // دفتر على حساب الطرف نفسه: إضافة/تعديل/حذف/استيراد/تصدير. الملكية من الجلسة (contacts.partyOf).
+  if (p[0] === 'contacts') {
+    const CT = require('./contacts');
+    try {
+      if (method === 'GET' && p[1] === 'export') return send(res, 200, CT.exportAll({ u })), true;
+      if (method === 'GET') return send(res, 200, CT.list({ u })), true;
+      if (method === 'POST' && p[1] === 'import') return send(res, 200, CT.importMany({ u, body: (await readBody(req, 12e6)) || {} })), true;
+      if (method === 'POST') return send(res, 200, CT.add({ u, body: (await readBody(req, 2e6)) || {} })), true;
+      if (method === 'PUT' && p[1]) return send(res, 200, CT.edit({ u, id: p[1], body: (await readBody(req, 2e6)) || {} })), true;
+      if (method === 'DELETE' && p[1]) return send(res, 200, CT.remove({ u, id: p[1] })), true;
+    } catch (e) {
+      if (e && e.status) { const body = { error: e.message }; if (e.code) body.code = e.code; return send(res, e.status, body), true; }
+      throw e;
+    }
+    throw nf();
+  }
+  // ---- مستندات ديزل على العميل (شاشة الأوبس — ٢٩ ديسمبر ٢٠٢٦) ----
+  // الاتجاه هنا عكس party-docs: التشغيل بيرفع ورق من ديزل على العميل، والملف بيظهر في «مستنداتي» عنده.
+  if (p[0] === 'client-docs') {
+    const CD = require('./clientdocs');
+    try {
+      if (method === 'GET' && p[1] === 'parties') {
+        let q = ''; try { q = new URL(String(req.url || ''), 'http://x').searchParams.get('q') || ''; } catch (e) { q = ''; }
+        return send(res, 200, CD.searchParties({ u, q })), true;
+      }
+      if (method === 'GET' && ((p[1] === 'file' && p[2]) || (p[1] && p[2] === 'file'))) {
+        const f = CD.file({ u, id: p[1] === 'file' ? p[2] : p[1] });
+        require('./extras').sendStored(res, new URL(String(url || req.url || ''), 'http://x'), f.stored, f.name, nf);
+        return true;
+      }
+      if (method === 'GET') {
+        let party = ''; try { party = new URL(String(req.url || ''), 'http://x').searchParams.get('party') || ''; } catch (e) { party = ''; }
+        return send(res, 200, CD.list({ u, party })), true;
+      }
+      if (method === 'DELETE' && p[1]) return send(res, 200, CD.remove({ u, id: p[1] })), true;
+      if (method === 'POST') return send(res, 200, CD.upload({ u, body: (await readBody(req, 12e6)) || {} })), true;
+    } catch (e) {
+      if (e && e.status) { const body = { error: e.message }; if (e.code) body.code = e.code; return send(res, e.status, body), true; }
+      throw e;
+    }
+    throw nf();
+  }
   if (p[0] === 'attachments') {
     const access = (entity, code) => {
       if (!M.ATTACH_ENTITIES.includes(entity)) throw bad('نوع السجل لا يقبل مرفقات'); const def = M.entities[entity]; if (!def.read.includes(u.role)) throw forbid();
@@ -260,6 +329,10 @@ async function route(ctx) {
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
       const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من ٨ ميجابايت'); e.code = 'FILE_TOO_LARGE'; throw e; }
       if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
+      // STAFF-UPLOAD-REASON (٣٠ ديسمبر ٢٠٢٦): الستاف اللي بيرفع بدل حد لازم يكتب السبب — العميل والسواق
+      // بيرفعوا ورَقهم بنفسهم، والسبب بالنسبة لهم بلا معنى. الرفع من المكتب بسبب مكتوب + سطر تدقيق بالسبب.
+      const _staffReason = portalAttach ? null : String(b.reason || b.note || '').trim();
+      if (!portalAttach && _staffReason.length < 3) { const _e = bad('الرفع من المكتب محتاج سبب مكتوب (٣ حروف على الأقل) في reason — بيقول ليه بترفع بدل صاحب المستند.'); _e.code = 'UPLOAD_REASON_REQUIRED'; throw _e; }
       let kind;
       if (portalAttach) kind = 'صورة';
       else {
@@ -278,6 +351,8 @@ async function route(ctx) {
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
       const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat == null ? geoLat : _sm.lat, _sm.lng == null ? geoLng : _sm.lng).lastInsertRowid;
       D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length, lat: geoLat, lng: geoLng }); D.bump();
+      // STAFF-UPLOAD-REASON: أثر مستقل باسم الحدث والسبب — يتقرأ لوحده في التدقيق (مش مدفون في حقل).
+      if (!portalAttach) { try { D.audit(u.username, 'attach_staff_reason', b.entity, row.code, { id: Number(id), kind, reason: _staffReason.slice(0, 300) }); } catch (e) { } }
       const _out = { id: Number(id) }; IDM.save(u.id, 'attachments', _ik, _out); return send(res, 200, _out), true;
     }
     if (method === 'DELETE' && p[1]) {
@@ -338,7 +413,7 @@ async function route(ctx) {
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('expenses', x, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }), true; }
     D.tx(() => { D.update('expenses', x.code, Object.assign({ status: p[2] === 'approve' ? 'معتمد' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO(), decision_note: note || null }, pp.patch), u.username); D.audit(u.username, p[2] === 'approve' ? 'expense_approve' : 'expense_reject', 'expenses', x.code, { amount: x.amount ?? null, category: x.category || null, payee: x.payee || null, note: note || null }); });
     NT.expenseFlow(x.code, x, p[2] === 'approve' ? 'approved' : 'rejected', u);   // التوسعة: قرار المصروف للطالب
-    if (p[2] === 'approve') require('./moneyreview').addIfNeeded({ entity: 'expenses', code: x.code, amount: x.amount, cur: 'EGP', user: u, isTest: !!x.is_test });   // 2026-12-18: اعتماد محاسب يدخل مراجعة المدير
+    if (p[2] === 'approve') require('./moneyreview').addIfNeeded({ entity: 'expenses', code: x.code, amount: x.amount, cur: 'EGP', user: u, isTest: D.isTestVal(x.is_test) });   // 2026-12-18: اعتماد محاسب يدخل مراجعة المدير
     return send(res, 200, { ok: true }), true;
   }
 
@@ -358,7 +433,7 @@ async function route(ctx) {
   // ---- التحقق بخطوتين (إعداد / تفعيل / إيقاف) ----
   if (p[0] === '2fa' && (FEATURES.twofa || (u && require('./otp').enforced(u.id)))) {
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp'); const required = !!D.getSettings().require_2fa || OTP.staffRole(row.role);
-    if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required, enforced: OTP.enforced(u.id), grace_until: OTP.graceOf(u.id), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null, recovery_left: (() => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } })() }), true;
+    if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required, enforced: OTP.enforced(u.id), grace_until: OTP.graceOf(u.id), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null, recovery_left: (() => { try { const RC = require('./recovery'); return RC.status(u.id).unused + RC.status(u.id).legacy_unused; } catch (e) { return 0; } })(), recovery_legacy: (() => { try { return require('./recovery').status(u.id).legacy_unused; } catch (e) { return 0; } })(), recovery_legacy_deadline: (() => { try { return require('./recovery').legacyDeadline(); } catch (e) { return null; } })() }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[1] === 'setup') {
       if (row.totp_enabled) throw bad('التحقق بخطوتين مفعّل بالفعل'); if (!D.checkPw(String(b.password || ''), row.salt, row.hash)) throw bad('اكتب كلمة المرور الحالية قبل إعداد مفتاح جديد.'); const secret = T.newSecret();
@@ -367,15 +442,15 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[1] === 'enable') {
       if (row.totp_enabled) throw bad('مفعّل بالفعل'); if (!row.totp_secret) throw bad('ابدأ الإعداد أولاً'); const step = T.verify(row.totp_secret, b.code, null); if (step === null) throw bad('الكود غير صحيح. تأكد من الوقت في موبايلك وجرّب الكود الحالي.');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=? WHERE id=?').run(step, JSON.stringify(rc.hashes), u.id);
-      D.audit(u.username, '2fa_enable', 'users', u.username); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=NULL WHERE id=?').run(step, u.id);
+      D.audit(u.username, '2fa_enable', 'users', u.username); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'recovery') {   // تجديد أكواد الطوارئ من شاشة الموظف (شاشة التحقق الدائمة)
       if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
-      if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rc.hashes), u.id);
+      if (!check2faOrRecovery(row, b.code, (req && req.socket && req.socket.remoteAddress) || null)) throw bad('كود التحقق غير صحيح');
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null);
       D.audit(u.username, '2fa_recovery_regen', 'users', u.username, { via: 'my2fa_screen' });
-      return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {
       if (!row.totp_enabled) throw bad('غير مفعّل'); if (required && b.acknowledge_risk !== true) throw bad('التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.');
@@ -390,7 +465,7 @@ async function route(ctx) {
     const BX = require('./backupx');
     if (!BX.isOwner(u)) throw forbid('شاشة إدارة التحقق بخطوتين لحساب المالك بس');
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp');
-    const recLeft = () => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } };
+    const recLeft = () => { try { const RC = require('./recovery'); const st = RC.status(u.id); return st.unused + st.legacy_unused; } catch (e) { return 0; } };
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required: !!D.getSettings().require_2fa, grace_until: OTP.graceOf(u.id), enforced: OTP.enforced(u.id), recovery_left: recLeft(), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[1] === 'setup') {
@@ -402,20 +477,20 @@ async function route(ctx) {
     if (method === 'POST' && p[1] === 'enable') {
       if (row.totp_enabled) throw bad('مفعّل بالفعل'); if (!row.totp_secret) throw bad('ابدأ الإعداد الأول: اضغط «إعداد مفتاح جديد»');
       const step = T.verify(row.totp_secret, b.code, null); if (step === null) throw bad('الكود غير صحيح. تأكد من الوقت في موبايلك وجرّب الكود الحالي.');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=? WHERE id=?').run(step, JSON.stringify(rc.hashes), u.id);
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=NULL WHERE id=?').run(step, u.id);
       D.audit(u.username, '2fa_enable', 'users', u.username, { via: 'owner_screen' }); if (dropMeta) dropMeta(u.id);
-      return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'recovery') {   // تجديد أكواد الطوارئ: لازم كود حالي من التطبيق
       if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
       if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rc.hashes), u.id);
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null);
       D.audit(u.username, '2fa_recovery_regen', 'users', u.username, { via: 'owner_screen' });
-      return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {   // الإيقاف: كلمة السر أو كود حالي
       if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
-      const okPw = !!(b.password && D.checkPw(String(b.password), row.salt, row.hash)); const okCode = !!(b.code && check2fa(row, b.code));
+      const okPw = !!(b.password && D.checkPw(String(b.password), row.salt, row.hash)); const okCode = !!(b.code && check2faOrRecovery(row, b.code, (req && req.socket && req.socket.remoteAddress) || null));
       if (!okPw && !okCode) throw bad('اكتب كلمة السر أو كود التحقق الحالي');
       D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL WHERE id=?').run(u.id);
       D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(u.id);

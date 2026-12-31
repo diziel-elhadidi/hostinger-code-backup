@@ -27,7 +27,9 @@ const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const WA = fs.readFileSync(path.join(ROOT, 'webauthn.js'), 'utf8');
 
 // ١) server.js: wrongApp بقت مُصدَّرة (كانت دالة محلية بس قبل كده)
-ok(/module\.exports\s*=\s*\{\s*server,\s*wrongApp\s*\}/.test(SRV), 'server.js بيصدّر wrongApp بجانب server');
+// 2026-12-22: التصدير زاد visibleRow (تقنيع الرقم القومي، 222124503) — wrongApp لسه مصدَّرة جنب server،
+// فالفحص بيقبل أسماء زيادة بعدها بدل ما يشترط إنها آخر اسم.
+ok(/module\.exports\s*=\s*\{[^}]*\bserver\b[^}]*\bwrongApp\b/.test(SRV), 'server.js بيصدّر wrongApp بجانب server');
 
 // ٢) webauthn.js: loginFinish بقى بيتحقق من wrongApp قبل الحارس العام (guards.loginGuard)
 const lfIdx = WA.indexOf('async function loginFinish');

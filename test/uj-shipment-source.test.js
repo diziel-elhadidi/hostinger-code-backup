@@ -141,6 +141,14 @@ const reqBody = () => ({
   await t('UJ-ORDER-20 النقلة في شاشة العمليات بتورّث مصدر الطلب وشروطه', async () => {
     const TR = D.insert('trucks', { head_plate: 'س ح ن 2001', type: 'تريلا ستارة', body_type: 'ستائر', tons: 30, supplier: AGP, status: 'متاحة', approval: 'معتمد', is_test: 0 }, 'test');
     const DR = D.insert('drivers', { name: 'سواق شحن', phone: '01000000803', status: 'نشط', approval: 'معتمد', license_no: 'L-1', license_exp: '2030-01-01', national_id: '29001011234567', is_test: 0 }, 'test');
+    // ٢٥ ديسمبر ١١:١٧م: شروط الطلب على الصف من مسار إداري (PUT /api/offers/:code ⇒ prepare)، مش من body العميل.
+    const SRV = require('../server');
+    const ADM = { id: 1, username: 'qa-adm', name: 'QA Admin', role: 'admin' };
+    const _of = D.db.prepare('SELECT * FROM offers WHERE code=?').get(agentCode);
+    const _pr = SRV.prepare('offers', { pay_terms: 'on_delivery', date: _of.date || require('../compute').todayISO() }, ADM, _of);
+    D.update('offers', agentCode, _pr.out, 'qa-adm'); D.bump();
+    const _pt = D.db.prepare('SELECT pay_terms FROM offers WHERE code=?').get(agentCode);
+    ok(_pt && _pt.pay_terms === 'on_delivery', 'شروط السداد اتكتبت من المسار الإداري مش بإيد التيست: ' + JSON.stringify(_pt));
     const OP = D.insert('operations', { offer: agentCode, truck: TR, driver: DR, start_date: K.todayISO(), status: 'جاري التنفيذ' }, 'test');
     const c = K.computeAll();
     const o = c.R.operations.find((x) => x.code === OP);
@@ -151,7 +159,9 @@ const reqBody = () => ({
   });
 
   await t('UJ-ORDER-20 عرض العميل العادي لسه بيتقال عليه «عميل»', async () => {
-    const CL = D.insert('parties', { name: 'عميل شحن', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000804', is_test: 0 }, 'test');
+    // نوع العميل بيتكتب من مسار التسجيل (test/party-client-class-path.test.js) — هنا بيانات تحضير بس.
+    const CL = D.insert('parties', { name: 'عميل شحن', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000804', client_class: 'فرد', national_id: '29001011234550', is_test: 0 }, 'test');
+    try { D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,review,created_at,created_by) VALUES('parties',?,?,?,?,?,?,?,?,?)").run((CL.code || CL), 'بطاقة الرقم القومي', 'id.pdf', 'application/pdf', 1, 'test/id.pdf', 'معتمد', '2026-12-20', 'ops'); } catch (e) { console.log('ATT_ERR', e.message); }
     const uCl = mk('cl-ship', CL, {});
     const r = await call(uCl, ['requests'], 'POST', reqBody());
     ok(r.code === 200 && r.out.code, 'طلب العميل ما اتعملش: ' + JSON.stringify(r).slice(0, 200));

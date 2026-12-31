@@ -51,7 +51,9 @@ ins('agents', { code: 'AG-001', user_id: null, name: 'وكيل ديزل', phone:
 ins('trucks', { code: 'TK-1', type: 'تريلا', supplier: 'OW-1', owner1: 'OW-1', status: 'متاحة', approval: 'معتمد', head_plate: 'ط ب ج 1234', head_exp: '2028-12-31', insurance_exp: '2028-12-31', tons: 40 });
 // الطلب اللي الوكيل عمله بنفسه: عليه كوده ونسبته وقت الطلب (زي ما portal.js بيكتبهم)
 ins('offers', { code: 'ORD-1', status: 'تم الاتفاق', client: 'AG-1', agent_code: 'AG-001', agent_pct: 2, source: 'تطبيق (وكيل)' });
-ins('operations', { code: 'OP-1', offer: 'ORD-1', truck: 'TK-1', status: 'مقفلة مالياً', start_date: today, date: today, s_rate: 1000, s_cur: 'EGP', from_place: 'PL-1', to_place: 'PL-2', is_test: 0 });
+// ٢٢ ديسمبر ٢٠٢٦ (أمر main): العمولة بتستحق بعد اعتماد النقلة — عمولة على شغل غير معتمد = فلوس على شغل مفتوح.
+//   APPROVAL-DEFAULT (83969b82) خلّى النقلة الجديدة «بانتظار الموافقة»، فالتيست بيعتمد نقلته قبل ما يقيس كشف الوكيل.
+ins('operations', { approval: 'معتمد', code: 'OP-1', offer: 'ORD-1', truck: 'TK-1', status: 'مقفلة مالياً', start_date: today, date: today, s_rate: 1000, s_cur: 'EGP', from_place: 'PL-1', to_place: 'PL-2', is_test: 0 });
 try { ins('attachments', { entity: 'operations', ref_code: 'OP-1', kind: K.POD_KIND, name: 'pod.pdf', mime: 'application/pdf', size: 1, stored: 'pod-store', created_at: D.now(), created_by: 'test' }); } catch (e) {}
 D.bump();
 

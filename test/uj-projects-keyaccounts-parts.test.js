@@ -20,7 +20,7 @@ try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, f
 try { const ip = require.resolve('../itperms'); require.cache[ip] = { id: ip, filename: ip, loaded: true, exports: { isOwner: (u) => !!u && String(u.username) === 'owner', adminOwnerReady: () => true } }; } catch (e) { }
 
 const D = require('../db');
-const APP = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 const HttpErr = class extends Error { constructor(s, m) { super(m); this.status = s; } };
 const forbid = (m = 'غير مسموح') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m), bad = (m) => new HttpErr(400, m);
@@ -45,7 +45,9 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
   ok(/k === 'parts'\) await pageParts\(main\)/.test(APP), 'الراوت: #/parts');
 
   ok(/\['projects', 'المشاريع'\]/.test(APP) && /\['keyaccounts', 'كبار العملاء'\]/.test(APP) && /\['parts', 'قطع الغيار'\]/.test(APP), 'القايمة: التلاتة مسجلين');
-  ok(/'workorders', 'projects', 'operations', 'parts'/.test(APP) && /'clients', 'keyaccounts', 'leads'/.test(APP), 'القايمة: المشاريع وقطع الغيار تحت التشغيل، وكبار العملاء تحت المبيعات');
+const _opsK = ((APP.match(/\['التشغيل',\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(x => x.trim().replace(/^'|'$/g, ''));
+  const _salK = ((APP.match(/\['المبيعات والعملاء',\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(x => x.trim().replace(/^'|'$/g, ''));
+  ok(_opsK.slice(0, 4).join('|') === 'workorders|projects|operations|parts' && _salK.slice(0, 3).join('|') === 'clients|keyaccounts|leads', 'القايمة: المشاريع وقطع الغيار تحت التشغيل، وكبار العملاء تحت المبيعات', { ops: _opsK.slice(0, 4), sales: _salK.slice(0, 3) });
   ok(/k === 'keyaccounts' \? \(!!m\.user\.is_owner \|\| \['admin', 'executive', 'sales'/.test(APP), 'الصلاحية: كبار العملاء زي canRead في keyaccounts.js');
   ok(/k === 'parts' \? \(!!m\.user\.is_owner \|\| \['admin', 'executive', 'operations'/.test(APP), 'الصلاحية: قطع الغيار زي canRead في parts.js');
 
@@ -61,14 +63,14 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
 
   let rep = KA.report();
   ok(Array.isArray(rep.rows) && rep.rows.length === 0 && rep.tiers.length === 0, 'كبار العملاء: مفيش تصنيفات → تقرير فاضي (مش أصفار مضللة)', { rows: rep.rows.length, tiers: rep.tiers });
-  ok(KA.priorityRank('CL-K1') === 999, 'كبار العملاء: من غير تصنيفات مفيش عميل كبير (٩٩٩)', KA.priorityRank('CL-K1'));
+  ok(KA.priorityRank('CL-K1') === 9, 'كبار العملاء: من غير تصنيفات مفيش عميل كبير (٩ — عقد priorityOf)', KA.priorityRank('CL-K1'));
 
   await KA.route(ctx(['key-accounts', 'tiers'], 'POST', { username: 'owner', role: 'admin' }, { name: 'VIP', priority: 1 }));   // المالك بيعرّف التصنيف
   rep = KA.report();
   ok(rep.tiers.includes('VIP'), 'كبار العملاء: التصنيف اتضاف من مسار الشاشة', rep.tiers);
   ok(rep.rows.length === 1 && rep.rows[0].client === 'CL-K1', 'كبار العملاء: العميل المتصنّف بس هو اللي في التقرير', rep.rows.map(r => r.client));
   ok(rep.totals.clients === 1, 'كبار العملاء: الإجماليات متطابقة مع الصفوف', rep.totals);
-  ok(KA.priorityRank('CL-K1') === 1 && KA.priorityRank('CL-N1') === 999, 'كبار العملاء: أولوية الإسناد ١ للكبير و٩٩٩ للعادي', [KA.priorityRank('CL-K1'), KA.priorityRank('CL-N1')]);
+  ok(KA.priorityRank('CL-K1') === 1 && KA.priorityRank('CL-N1') === 9, 'كبار العملاء: أولوية الإسناد ١ للكبير و٩ للعادي', [KA.priorityRank('CL-K1'), KA.priorityRank('CL-N1')]);
   const ord = KA.orderForAssignment([{ client: 'CL-N1' }, { client: 'CL-K1' }], (r) => r.client);
   ok(ord[0].client === 'CL-K1', 'كبار العملاء: طابور الإسناد بيبدأ بالكبير', ord.map(r => r.client));
 
@@ -83,16 +85,19 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
   const P = require('../parts');
   P.ensure();
   const store = { username: 'store', role: 'operations' };
-  P.saveItem({ code: 'FLT-01', name: 'فلتر زيت', unit: 'قطعة', min_qty: 5, reorder_qty: 10 }, store);
-  ok(P.itemOf('FLT-01') && P.stockOf('FLT-01').qty === 0, 'قطع الغيار: الصنف اتسجل والرصيد صفر (مفيش رصيد مكتوب بإيد)', P.stockOf('FLT-01'));
-  P.move({ item: 'FLT-01', kind: 'in', qty: 4, unit_cost: 120 }, store);
-  ok(P.stockOf('FLT-01').qty === 4, 'قطع الغيار: التوريد زوّد الرصيد لـ٤', P.stockOf('FLT-01').qty);
+  // 2026-12-24: الصنف والحركة بقوا لازم يتبعوا مخزن (parts.js:183 و208) — التيست بيزرع المخزن الأول
+  P.saveWarehouse({ code: 'WH-01', name: 'المخزن الرئيسي', owner: 'ديزل' }, store);
+  const whId = P.warehouses()[0].id;
+  P.saveItem({ code: 'FLT-01', name: 'فلتر زيت', unit: 'قطعة', min_qty: 5, reorder_qty: 10, warehouse_id: whId }, store);
+  ok(P.itemOf(whId, 'FLT-01') && P.stockOf(whId, 'FLT-01').qty === 0, 'قطع الغيار: الصنف اتسجل والرصيد صفر (مفيش رصيد مكتوب بإيد)', P.stockOf(whId, 'FLT-01'));
+  P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'in', qty: 4, unit_cost: 120 }, store);
+  ok(P.stockOf(whId, 'FLT-01').qty === 4, 'قطع الغيار: التوريد زوّد الرصيد لـ٤', P.stockOf(whId, 'FLT-01').qty);
   ok(P.items({})[0].below_min === true && P.reorderList().length === 1, 'قطع الغيار: ٤ ≤ الحد ٥ → ظهر في قايمة إعادة الطلب', P.reorderList());
-  let thrown = null; try { P.move({ item: 'FLT-01', kind: 'out', qty: 9 }, store); } catch (e) { thrown = e; }
+  let thrown = null; try { P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'out', qty: 9 }, store); } catch (e) { thrown = e; }
   ok(!!thrown && /الرصيد المتاح/.test(thrown.message), 'قطع الغيار: صرف أكبر من الرصيد مرفوض', thrown && thrown.message);
-  const mv = P.move({ item: 'FLT-01', kind: 'out', qty: 2, truck: 'TR-1', operation: 'OP-1' }, store);
+  const mv = P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'out', qty: 2, truck: 'TR-1', operation: 'OP-1' }, store);
   ok(mv.stock === 2 && mv.below_min === true, 'قطع الغيار: الصرف قلّل الرصيد ولسه تحت الحد', mv);
-  const moves = P.movesOf('FLT-01', 10);
+  const moves = P.movesOf(whId, 'FLT-01', 10);
   ok(moves.length === 2 && moves[0].by === 'store', 'قطع الغيار: الحركة مسجّلة باسم اللي صرف', moves.map(m => m.by));
 
   r = await call(P.route, ctx(['parts'], 'GET', { username: 'd', role: 'driver' }));
@@ -106,7 +111,7 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
 
   // تنبيه إعادة الطلب كان بيوّدي على /parts.html اللي بياخد ٤٠٤ لأي مستخدم مسجل — بقى يوّدي على الشاشة الجديدة
   const PARTS_SRC = fs.readFileSync(path.join(__dirname, '..', 'parts.js'), 'utf8');
-  ok(/url: '\/staff\/#\/parts'/.test(PARTS_SRC) && !/url: '\/parts\.html'/.test(PARTS_SRC), 'قطع الغيار: تنبيه حد إعادة الطلب بيفتح #/parts مش /parts.html');
+  ok(/\/staff\/#\/parts/.test(PARTS_SRC) && /\/portal\/#\/parts/.test(PARTS_SRC) && !/url: '\/parts\.html'/.test(PARTS_SRC), 'قطع الغيار: تنبيه حد إعادة الطلب بيفتح #/parts مش /parts.html');
 
   // ============ ٤) المشاريع — المسار بيرجع صفوف ============
   ok(/\bprojects\b/.test(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')), 'المشاريع: جدول projects موجود في الـschema');

@@ -35,6 +35,49 @@ function pathOf(op) {
   const rows = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? ORDER BY ts, id').all(op); const step = Math.ceil(rows.length / PATH_MAX) || 1;
   return rows.filter((r, i) => i % step === 0 || i === rows.length - 1).map(r => [r.lat, r.lng]);
 }
+// ---------- CLIENT-TRIP-ODOMETER (منقولة من instinct/client-items-1228-plan5 — نفس الكود بالحرف) ----------
+const R_EARTH_KM = 6371.0088;
+const rad = (d) => (Number(d) * Math.PI) / 180;
+function haversineKm(a, b) {
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R_EARTH_KM * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+function agreedKmOf(op) {
+  try {
+    const r = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(op));
+    if (r) {
+      if (r.distance_km != null && String(r.distance_km).trim() !== '' && Number(r.distance_km) > 0) return Number(r.distance_km);
+      const sum = (Number(r.km_loaded) || 0) + (Number(r.km_empty) || 0);
+      if (sum > 0) return sum;
+      if (r.offer) {
+        const o = D.db.prepare('SELECT distance_km FROM offers WHERE code=?').get(String(r.offer));
+        if (o && Number(o.distance_km) > 0) return Number(o.distance_km);
+      }
+    }
+  } catch (e) { /* أعمدة ناقصة على قاعدة قديمة — العدّاد يشتغل من غير إجمالي */ }
+  return null;
+}
+function odometerOf(op, totalKm) {
+  let rows = [];
+  try { rows = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? ORDER BY ts, id').all(String(op)); } catch (e) { rows = []; }
+  let done = 0;
+  for (let i = 1; i < rows.length; i++) done += haversineKm(rows[i - 1], rows[i]);
+  const total = totalKm != null && Number(totalKm) > 0 ? Number(totalKm) : agreedKmOf(op);
+  const doneR = Math.round(done * 100) / 100;
+  const over = total != null ? doneR > total : false;
+  return {
+    points: rows.length,
+    done_km: doneR,
+    total_km: total == null ? null : Math.round(total * 100) / 100,
+    remaining_km: total == null ? null : Math.round(Math.max(0, total - doneR) * 100) / 100,
+    pct: total ? Math.min(100, Math.round((doneR / total) * 100)) : null,
+    over,
+    over_km: over ? Math.round((doneR - total) * 100) / 100 : 0,
+    last_at: rows.length ? new Date(Number(rows[rows.length - 1].ts)).toISOString() : null,
+  };
+}
+
 function prune() {   // حذف النقاط الأقدم من مدة الاحتفاظ — يرجع عدد الصفوف المحذوفة
   try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - KEEP_DAYS * 86400000); return r.changes || 0; } catch (e) { return 0; }
 }
@@ -81,8 +124,16 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   const c = K.computeAll(); const o = c.maps.ops.get(L.operation); if (!o) return gone();
   const active = ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد');
   if (method === 'GET') {
-    return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY,
-      trip: { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map(w => w[0] + '.').join(' ') } }), true;   // اسم السواق مقنّع في الصفحة العامة
+    // TRACK-PUBLIC-LINK-DECISION (قرار محمد 285597417: «يفضل» — اللينك العام بيفضل من غير دخول):
+    // نفس قايمة الحقول المحظورة على النقلة والخط الزمني بتتطبق هنا: مفيش سعر عربية/مورد،
+    // ولا تأمين، ولا تليفون سواق، ولا هامش، ولا عمولة. واللوحة مستخبية لحد «تم الاتفاق».
+    const _agreedPub = (() => {
+      try { const f = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((f && f.status) || '') === 'تم الاتفاق'; } catch (e) { return false; }
+    })();
+    const _pubTrip = { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '',
+      driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0] + '.').join(' ') };   // اسم السواق مقنّع
+    if (_agreedPub) _pubTrip.plate = o.plate || '';
+    return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY, trip: _pubTrip }), true;
   }
   if (method === 'POST') {
     if (!active) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
@@ -97,7 +148,19 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
 function summary(o, c, u) {
   const seePhone = u.role === 'admin';   // الرقم الحقيقي للإدارة فقط (بند كود السائق)
   const d = c.maps.drv.get(o.driver); const active = ACTIVE.includes(o.status); const L = linkOf(o.code);
-  return { code: o.code, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: (d && d.display_handle) || o.driver_name || '', driver_code: (d && d.driver_code) || o.driver || '', driver_phone: seePhone && d ? (d.phone || '') : '',
+  // بند ٢٤٥: شاشة التتبع للموظف كانت بتعرض آخر موقع والسرعة بس. بنحسب وقت الوصول المتوقع من آخر نقطة
+  // لموقع الوصول (متوسط ٥٠ كم/س زي رابط العميل بالحرف)، والميعاد من delivery_date (آخر لحظة في اليوم).
+  const _dest = (() => { const n = String(o.to_place || '').trim(); if (!n) return null;
+    try { const r = D.db.prepare('SELECT lat,lng FROM places WHERE name=? LIMIT 1').get(n); return r && isFinite(Number(r.lat)) && isFinite(Number(r.lng)) ? { lat: Number(r.lat), lng: Number(r.lng) } : null; } catch (e) { return null; } })();
+  const _lp = lastPoint(o.code);
+  const _km = (_lp && _dest && isFinite(Number(_lp.lat)) && isFinite(Number(_lp.lng)))
+    ? (() => { const R = 6371, r = (x) => x * Math.PI / 180, dLat = r(_dest.lat - Number(_lp.lat)), dLng = r(_dest.lng - Number(_lp.lng));
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(Number(_lp.lat))) * Math.cos(r(_dest.lat)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(2 * R * Math.asin(Math.sqrt(a)) * 10) / 10; })() : null;
+  const _etaMin = _km != null ? Math.max(1, Math.round((_km / 50) * 60)) : null;
+  const _etaAt = _etaMin != null ? new Date(Date.now() + _etaMin * 60000).toISOString() : null;
+  const _dueAt = o.delivery_date ? (() => { const t = Date.parse(String(o.delivery_date).slice(0, 10) + 'T23:59:00'); return isFinite(t) ? new Date(t).toISOString() : null; })() : null;
+  return { code: o.code, remaining_km: _km, eta_minutes: _etaMin, eta_at: _etaAt, due_at: _dueAt, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: (d && d.display_handle) || o.driver_name || '', driver_code: (d && d.driver_code) || o.driver || '', driver_phone: seePhone && d ? (d.phone || '') : '',
     status: o.status, active, has_link: !!L, has_app: !!D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=? AND active=1").get(o.driver || ''), started: !!(L && L.first_at), live: live(o.code, active) };
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -151,4 +214,4 @@ function ensureLink(opCode, byUser = 'system') {
   }
   return L;
 }
-module.exports = { route, publicRoute, live, pathOf, savePoints, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };
+module.exports = { route, publicRoute, live, pathOf, savePoints, odometerOf, agreedKmOf, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };

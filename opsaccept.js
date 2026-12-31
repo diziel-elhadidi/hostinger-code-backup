@@ -15,6 +15,16 @@ const PAST_START = ['تم التحميل', 'في الطريق', 'تم التسل
 const YES = 'نعم';
 const NO = 'لا';
 const WAIT_PRICE = 'بانتظار موافقة المورد على السعر';   // EX-102: وضع السعر الذي يوقف النقلة حتى موافقة المورد
+// بند PRICE-MODE-BRANCH-ON-LABEL (٢٠٢٥-١٢-٢٥): المقارنة كانت على **النص الظاهر** بالحرف، وقايمة
+// `price_modes` قابلة للتعديل من الإعدادات — فأي إعادة صياغة كانت بتكسر بوابة المورد في السكوت.
+// بنطابق بالمعنى: أي وضع فيه «انتظار» = بانتظار موافقة المورد، مع تطبيع عربي (همزات · ة/ه · مسافات).
+const _normPm = (v) => String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
+function isWaitPrice(v) {
+  const s = _normPm(v);
+  if (!s) return false;
+  if (s === _normPm(WAIT_PRICE)) return true;
+  return /انتظار/.test(s);
+}
 
 const COLS = [
   ['owner_ok', 'TEXT'], ['owner_ok_at', 'TEXT'], ['owner_ok_by', 'TEXT'], ['owner_ok_note', 'TEXT'],
@@ -50,6 +60,8 @@ function truckOf(code) {
 }
 // 2026-12-15 (إصلاح عطل لايف): sidesOf كانت تنادي ownersOfTruck وهي غير موجودة → /api/portal/home يرجع 500
 // لأي حساب طرف عنده نقلة. المصدر واحد: أعمدة العربية + جدول روابط المالك النشطة.
+// 2026-12-15 (إصلاح عطل لايف): sidesOf كانت بتنادي ownersOfTruck وهي مش موجودة → /api/portal/home بيرجع 500
+// لأي حساب طرف عنده نقلة. المصدر واحد: أعمدة العربية + جدول روابط المالك النشطة.
 function ownersOfTruck(code) {
   const out = new Set();
   const t = truckOf(code);
@@ -65,6 +77,35 @@ function sidesOf(t) {
 }
 function isThirdParty(truckCode) { return sidesOf(truckOf(truckCode)).length > 0; }
 
+// UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦) — بوابة واحدة لاعتماد شحنة العربية:
+//   ١) الاعتماد من مالك العربية نفسه أو مسؤول التشغيل اللي هو عيّنه — مش من أي حد عنده دور «مالك»، ومش أي موظف.
+//      «مسؤول التشغيل» = عضو فريق على نفس حساب الطرف بصلاحية «يوافق على الشحنة» (orgteam) — مفيش دور جديد.
+//   ٢) عربية مسجلة باسم الشركة (مفيش مالك ولا مورد عليها) — ديزل هي اللي بتعتمدها بمسار الشركة، مش مالك خارجي.
+//   ٣) الاعتماد مربوط بالعربية: الطرف لازم تكون العربية على اسمه (مالك أو المورد اللي سجّلها).
+// كل مسار بيعتمد أو يبدأ شحنة لازم يعدي من هنا — مش فحص صلاحية مكتوب بالإيد في الراوت.
+// UJ-ORG-17 (قرار محمد ٢١ ديسمبر ٢٠٢٦): صلاحية «يوافق على الشحنة» على مستوى الحساب لا العربية —
+//   صاحب الحساب بيمنحها لعضو بعينه (orgteam) وطلب الشحنة صلاحية تانية خالص، والاتنين ما يتخلطوش.
+//   وعربية مسجّلة باسم ديزل نفسها (مفيش مالك ولا مورد عليها) اعتمادها بيد ديزل، مش من بوابة مالك.
+const DIESEL_APPROVE_ROLES = ['admin', 'executive', 'operations', 'ops_mgr'];
+function shipmentApproval(u) {
+  const OT = require('./orgteam');
+  return { allowed: OT.can(u, 'approve_shipment') === true, role: OT.roleOf(u), member: OT.isMember(u), why: OT.ERR.approve_shipment };
+}
+function approveAuthority(u, partyCode, truckCode) {
+  const t = truckOf(truckCode);
+  if (!t) return { ok: false, code: 'no_truck', why: 'العربية غير موجودة' };
+  const sides = sidesOf(t);
+  // عربية الشركة: مفيش مالك ولا مورد عليها — الاعتماد بيد ديزل (التشغيل/الإدارة)، وأي حد تاني ممنوع
+  if (!sides.length) {
+    if (u && DIESEL_APPROVE_ROLES.includes(String(u.role || ''))) return { ok: true, truck: String(t.code), code: 'company', by: 'diesel' };
+    return { ok: false, code: 'company', why: 'هذه العربية مسجلة باسم الشركة — اعتماد شحنتها بيد ديزل (التشغيل أو الإدارة)، مش من بوابة مالك' };
+  }
+  if (sides.indexOf(String(partyCode || '')) < 0) return { ok: false, code: 'not_yours', why: 'هذه الشحنة ليست على حسابك — الاعتماد على عربياتك أنت فقط' };
+  const OT = require('./orgteam');
+  if (OT.isMember(u) && shipmentApproval(u).allowed !== true) return { ok: false, code: 'not_designated', why: OT.ERR.approve_shipment };
+  return { ok: true, truck: String(t.code) };
+}
+
 // الحالة الحالية للرحلة
 function stateOf(o) {
   if (!o) return 'accepted';
@@ -74,7 +115,7 @@ function stateOf(o) {
   if (st === 'ملغاة') return 'canceled';
   if (PAST_START.includes(st)) return 'accepted';   //   بدأت بالفعل — تجاوزت الخطوتين
   if (!isThirdParty(o.truck)) return 'accepted';     //   مركبة الشركة: لا مالك مختلف
-  if (String(o.price_mode || '').trim() === WAIT_PRICE && o.owner_ok !== YES) return 'pending_owner';   // EX-102: بوابة المورد بتتحقق في وضع «بانتظار» بس
+  if (isWaitPrice(o.price_mode) && o.owner_ok !== YES) return 'pending_owner';   // EX-102: بوابة المورد بتتحقق في وضع «بانتظار» بس
   if (o.driver_ok !== YES) return 'pending_driver';
   return 'accepted';
 }
@@ -85,7 +126,7 @@ function startBlock(o) {
   if (!o) return null;
   if (PAST_START.includes(String(o.status || ''))) return null;
   if (String(o.driver_ok || '') === NO) return 'أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.';
-  if (String(o.price_mode || '').trim() === WAIT_PRICE && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.';
+  if (isWaitPrice(o.price_mode) && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.';
   if (String(o.driver_ok || '') !== YES) return 'لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
   return null;
 }
@@ -132,17 +173,22 @@ function notifyClientRefused(code) {
 // موافقة/رفض المالك (من بوابة المورد أو المالك)
 function decideOwner(u, partyCode, opCode, ok, note) {
   const o = get(opCode);
-  const sides = sidesOf(truckOf(o.truck));
-  if (!sides.length) throw err(400, 'هذه الشاحنة ملك الشركة — لا تحتاج موافقة مالك');
-  if (!sides.includes(String(partyCode || ''))) throw err(403, 'هذه الشاحنة ليست على حسابك');
+  const auth = approveAuthority(u, partyCode, o.truck);   // UJ-SEC-PARTYROLES: مالك العربية أو مسؤول التشغيل اللي عيّنه، وعلى عربيته هو بس
+  if (!auth.ok) throw err(auth.code === 'company' ? 400 : 403, auth.why);
   const st = stateOf(o);
-  if (st !== 'pending_owner') throw err(400, st === 'pending_driver' || st === 'accepted' ? 'الرحلة عدّت مرحلة موافقة المالك' : 'الرحلة ' + label(st));
+  require('./assignmentgates').need(o, 'owner');   // ASSIGNMENT-GATES: owner needs client first
+  // OWNER-GATE-MESSAGE-TRUTH (٣٠/١٢/٢٠٢٦): الرسالة كانت بتقول «عدّت مرحلة موافقة المالك» لأي حالة مش pending_owner،
+  //   حتى لو البوابة مش مطبّقة أصلًا لأن وضع السعر مش «بانتظار موافقة المورد». الرسالة بقت تقول السبب الحقيقي.
+  if (st !== 'pending_owner') throw err(400, (st === 'pending_driver' || st === 'accepted')
+    ? (isWaitPrice(o.price_mode) ? 'الرحلة عدّت مرحلة موافقة المالك' : 'موافقة المالك مش مطلوبة في وضع السعر الحالي (' + String(o.price_mode || '—') + ') — البوابة بتتحقق في وضع «بانتظار موافقة المورد على السعر»')
+    : 'الرحلة ' + label(st));
   const why = String(note || '').trim().slice(0, 300);
   if (!ok && !why) throw err(400, 'اكتب سبب الرفض');
   const at = D.now(), by = u.name || u.username || 'المالك';
+  if (ok) require('./assignmentgates').pass(o, 'owner', u.username);   // ASSIGNMENT-GATES
   const patch = ok
     ? { owner_ok: YES, owner_ok_at: at, owner_ok_by: by, owner_ok_note: null }
-    : { owner_ok: NO, owner_ok_at: at, owner_ok_by: by, owner_ok_note: why, status: 'ملغاة', cancel_reason: 'رفض المالك: ' + why };
+    : { owner_ok: NO, owner_ok_at: at, owner_ok_by: by, owner_ok_note: why, status: 'قيد التفاوض', cancel_reason: 'رفض المالك: ' + why };
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_owner_ok' : 'op_owner_reject', 'operations', o.code, { by, truck: o.truck, driver: o.driver, at, note: why || undefined });
@@ -169,7 +215,7 @@ function decideDriver(u, driverCode, opCode, ok, note) {
   const at = D.now(), by = u.name || u.username || 'السائق';
   const patch = ok
     ? { driver_ok: YES, driver_ok_at: at, driver_ok_by: by, driver_ok_note: null }
-    : { driver_ok: NO, driver_ok_at: at, driver_ok_by: by, driver_ok_note: why, status: 'ملغاة', cancel_reason: 'رفض السواق: ' + why };
+    : { driver_ok: NO, driver_ok_at: at, driver_ok_by: by, driver_ok_note: why, status: 'قيد التفاوض', cancel_reason: 'رفض السواق: ' + why };
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_driver_accept' : 'op_driver_reject', 'operations', o.code, { by, driver: o.driver, truck: o.truck, at, note: why || undefined });
@@ -196,4 +242,4 @@ function view(o, side, code) {
   };
 }
 
-module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, PAST_START, startBlock };
+module.exports = { ensure, isWaitPrice, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, approveAuthority, shipmentApproval, DIESEL_APPROVE_ROLES, PAST_START, startBlock };

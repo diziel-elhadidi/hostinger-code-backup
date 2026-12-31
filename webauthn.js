@@ -2,10 +2,14 @@
 // 2026-12-12 (أمر main): تسجيل مرة واحدة وإنت داخل، بعدها دخول بالبصمة، وكلمة المرور تفضل البديل.
 // لا سر هنا: المفتاح العام فقط يُخزَّن، والـcredential_id مفتاح أساسي.
 const crypto = require('crypto');
+// 2026-12-22: الحزمة اختيارية — غيابها مايقفلش مسار المستخدمين. غيابها = 503 «البصمة مش مفعّلة».
+const _SW = require('./optionaldep').tryRequire('@simplewebauthn/server');
 const {
   generateRegistrationOptions, verifyRegistrationResponse,
   generateAuthenticationOptions, verifyAuthenticationResponse
-} = require('@simplewebauthn/server');
+} = _SW || {};
+const available = () => !!_SW;
+const UNAVAILABLE_MSG = 'التحقق بالبصمة مش مفعّل على السيرفر ده. استخدم كلمة المرور.';
 
 const RP_NAME = 'Diziel';
 const ORIGIN = process.env.WEBAUTHN_ORIGIN || 'https://test.diziel.app';
@@ -44,6 +48,11 @@ function putChallenge(D, key, userId, challenge, kind) {
   D.db.prepare('INSERT INTO webauthn_chal(key,user_id,challenge,expires,kind) VALUES(?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET user_id=excluded.user_id, challenge=excluded.challenge, expires=excluded.expires, kind=excluded.kind')
     .run(key, userId || null, challenge, Date.now() + CHALLENGE_TTL, kind);
 }
+// 2026-12-22 (أمر main): كشف استنساخ البصمة — العدّاد لازم يزيد مع كل دخول.
+// صفر = الجهاز مش بيدعم العدّاد (مسموح، وبيتسجل مرة واحدة). القديم والجديد مش صفر والجديد <= القديم = بصمة مستنسخة.
+const counterClone = (oldC, newC) => Number(oldC) > 0 && Number(newC) > 0 && Number(newC) <= Number(oldC);
+const counterUnsupported = (newC) => Number(newC) === 0;
+
 function takeChallenge(D, key, kind) {
   const r = D.db.prepare('SELECT user_id, challenge, expires, kind FROM webauthn_chal WHERE key=?').get(key);
   if (!r || r.kind !== kind || Date.now() > r.expires) return null;
@@ -141,7 +150,9 @@ async function loginFinish(ctx, D, newSession, SECURE) {
   { const G = require('./guards').loginGuard(u, { did, ua: req.headers['user-agent'], ip, req, agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' });
     if (G && G.status) { try { D.audit(u.username, G.action, 'users', u.username, { via: 'passkey' }); } catch (e) {} throw new HttpErr(G.status, G.msg); }
     if (G && G.action) { try { D.audit(u.username, G.action, 'users', u.username, { via: 'passkey' }); } catch (e) {} } }
-  const st = takeChallenge(D, 'log:' + u.id, 'log') || takeChallenge(D, 'log:anon:' + '', 'log');
+  // 2026-12-22: الفرع القديم `takeChallenge('log:anon:')` كان ميت — المفتاح المجهول بيتولد 'anon:<random>'
+  // عند البدء، فمستحيل يتطابق هنا. الدخول بالبصمة بيبدأ باسم المستخدم، فالتحدي مربوط بالحساب دايمًا.
+  const st = takeChallenge(D, 'log:' + u.id, 'log');
   const stAny = st || null;
   if (!stAny) throw new HttpErr(400, 'الطلب انتهت صلاحيته. اضغط «دخول بالبصمة» تاني.');
   let v;
@@ -154,8 +165,18 @@ async function loginFinish(ctx, D, newSession, SECURE) {
     });
   } catch (e) { throw new HttpErr(401, 'البصمة ما اتطابقتش: ' + String(e.message || e).slice(0, 120)); }
   if (!v.verified) throw new HttpErr(401, 'البصمة ما اتطابقتش.');
+  // 2026-12-22 (أمر main): بصمة مستنسخة = العدّاد رجع لورا → الدخول مرفوض + تدقيق + تنبيه لصاحب الحساب
+  const _newCnt = Number((v.authenticationInfo && v.authenticationInfo.newCounter) || 0);
+  if (counterClone(row.sign_count, _newCnt)) {
+    try { D.audit(u.username, 'webauthn_clone_suspected', 'users', u.username, { credential: String(credId).slice(0, 12), old: row.sign_count, new: _newCnt, ip: String(ip || '').slice(0, 40) }); } catch (e) {}
+    try { const NT = require('./notify'); NT.safe(() => NT.notify([u.id], { title: 'محاولة دخول بالبصمة اترفضت', body: 'عدّاد البصمة رجع لورا — ممكن تكون نسخة مستنسخة من مفتاحك. سجّل دخول بكلمة السر، وراجع أجهزتك، واربط بصمة جديدة لو محتاج.', url: '/staff/', tag: 'waclon-' + String(credId).slice(0, 12), type: 'auth' })); } catch (e) {}
+    throw new HttpErr(401, 'البصمة دي مش مقبولة: عدّاد الأمان رجع لورا (بصمة مستنسخة محتملة). سجّل دخول بكلمة السر واربط بصمة جديدة.');
+  }
+  if (counterUnsupported(_newCnt)) {   // جهاز مش بيدعم العدّاد: مسموح، وبيتسجل مرة واحدة بس
+    try { const seen = D.db.prepare("SELECT 1 FROM audit WHERE action='webauthn_counter_zero' AND code=?").get(String(credId).slice(0, 12)); if (!seen) D.audit(u.username, 'webauthn_counter_zero', 'users', u.username, { credential: String(credId).slice(0, 12), note: 'authenticator بيرجّع صفر — العدّاد مش مدعوم' }); } catch (e) {}
+  }
   D.db.prepare('UPDATE webauthn_creds SET sign_count=?, last_used=? WHERE credential_id=?')
-    .run((v.authenticationInfo && v.authenticationInfo.newCounter) || row.sign_count, new Date().toISOString(), row.credential_id);
+    .run(_newCnt > 0 ? _newCnt : row.sign_count, new Date().toISOString(), row.credential_id);
   try { D.audit(u.username, 'webauthn_login', 'users', u.username, { credential: String(credId).slice(0, 12), ip: String(ip || '').slice(0, 40) }); } catch (e) {}
   const ckName = typeof ctx.ckNameFor === 'function' ? ctx.ckNameFor(u.id) : 'sid';
   const days = DV.validDid(didOld) ? (ctx.SESSION_DAYS_KNOWN || 90) : (ctx.SESSION_DAYS || 14);
@@ -166,7 +187,7 @@ async function loginFinish(ctx, D, newSession, SECURE) {
   return send(ctx.res, 200, { ok: true, user: { username: u.username, name: u.name, role: u.role } }, { 'Set-Cookie': out });
 }
 
-module.exports = { ensure, registerBegin, registerFinish, loginBegin, loginFinish, RP_ID, ORIGIN };
+module.exports = { ensure, registerBegin, registerFinish, loginBegin, loginFinish, counterClone, counterUnsupported, RP_ID, ORIGIN, available, UNAVAILABLE_MSG };
 
 // ---- wrappers للراوتر ----
 async function clientError(ctx, D) {   // 2026-12-12: خطأ المتصفح يصل للسيرفر بدليل — لا تخمين
@@ -178,9 +199,15 @@ async function clientError(ctx, D) {   // 2026-12-12: خطأ المتصفح يص
   return send(ctx.res, 200, { ok: true });
 }
 
+// UI-144: مسار تسجيل البصمة بيوصل من server.js من غير HttpErr في الـctx، فأي فشل تحقق كان بيرمي
+// TypeError (HttpErr is not a constructor) ⇒ ٥٠٠ بدل ٤٠٠. بنحط بديل محلي بنفس الشكل لو مش موجود.
+class DzHttpErr extends Error { constructor(status, message) { super(message); this.status = status; this.code = 'HTTP_' + status; } }
+function withHttpErr(ctx) { if (typeof ctx.HttpErr !== 'function') ctx.HttpErr = DzHttpErr; return ctx; }
 async function route(ctx) {
+  withHttpErr(ctx);
   const { p, method, u } = ctx;
   if (p[0] !== 'webauthn' || method !== 'POST') return false;
+  if (!available()) { ctx.send(ctx.res, 503, { error: UNAVAILABLE_MSG, error_en: 'Passkey verification is not enabled on this server.', code: 'WEBAUTHN_UNAVAILABLE' }); return true; }
   const act = String(p[1] || '');
   const D = require('./db');
   if (act === 'register-begin') { await registerBegin({ ...ctx, user: () => u }, D); return true; }
@@ -189,9 +216,11 @@ async function route(ctx) {
 }
 
 async function publicRoute(ctx) {
+  withHttpErr(ctx);
   const { p, method, newSession } = ctx;
   if (p[0] !== 'webauthn' || method !== 'POST') return false;
   const act = String(p[1] || '');
+  if (!available() && act !== 'client-error') { ctx.send(ctx.res, 503, { error: UNAVAILABLE_MSG, error_en: 'Passkey verification is not enabled on this server.', code: 'WEBAUTHN_UNAVAILABLE' }); return true; }
   const D = require('./db');
   if (act === 'client-error') { await clientError(ctx, D); return true; }
   if (act === 'login-begin') { await loginBegin(ctx, D); return true; }

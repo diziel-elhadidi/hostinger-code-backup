@@ -26,6 +26,11 @@ require.cache[egPath] = { id: egPath, filename: egPath, loaded: true, children: 
 } };
 const D = require('../db');
 const BASE = 'http://127.0.0.1:' + process.env.PORT;
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DEP-26-MOVE-WIRING): بوابة الدفع (٨) وبوابة الديبوزيت (٥) بقوا متوصلين على
+// مسار السواق كمان (كانوا مدفونين جوه تعليق بعد دمج). التيست ده مش عن المال — فبيقفل بوابتي
+// الدفع زي ما بيقفل بوابة التسليم. البوابتين متغطيين سلوكيًا في uj-dep-26-move-wiring-behavior.
+D.setSetting('load_pay_gate_mode', 'off');
+D.setSetting('move_pay_gate_mode', 'off');
 
 const T = { pass: 0, fail: [] };
 const ok = (name, cond, extra) => { if (cond) { T.pass++; console.log('✓ ' + name); } else { T.fail.push(name + (extra ? ' :: ' + extra : '')); console.log('✗ ' + name + (extra ? ' :: ' + extra : '')); } };
@@ -62,7 +67,9 @@ function fixture() {
   ins('places', { code: 'PL-3', name: 'طنطا', kind: 'تنزيل', active: 1, lat: 30.78, lng: 31.0 });
   // العربية: مالك + مورد + مقطورة
   ins('trucks', { code: 'TK-1', type: 'تريلا', supplier: 'SP-1', owner1: 'OW-1', status: 'متاحة', approval: 'معتمد', head_plate: 'ط ب ج 1234', head_exp: future, insurance_exp: future, tons: 40 });
-  // السواق: رخصة سارية + رقم قومي سليم + صورة وش معتمدة (بوابة الإسناد assigngate)
+
+// 2026-12-22: بعد DOCSCORE-ENFORCE أي نقلة على عربية < 70٪ بتترفض — الفيكستشر بيحدد النسبة عشان يقيس اللي هو عايزه، مش البوابة
+console.log('DOCSCORE', require('./_doctruck').seedDocumentedTruck(D, 'TK-1') + '%');  // السواق: رخصة سارية + رقم قومي سليم + صورة وش معتمدة (بوابة الإسناد assigngate)
   ins('drivers', { code: 'DR-1', name: 'سواق النقلة', status: 'نشط', approval: 'معتمد', phone: '01000000005', license_no: 'LIC-1', license_exp: future, national_id: '29001150101234', supplier: 'SP-1' });
   ins('attachments', { entity: 'drivers', ref_code: 'DR-1', kind: 'صورة', name: 'face.jpg', mime: 'image/jpeg', size: 10, stored: 'face.jpg', note: 'صورة وش', created_at: D.now(), created_by: 'admin', review: 'معتمد', review_by: 'admin', review_at: D.now() });
   D.db.exec('CREATE TABLE IF NOT EXISTS truck_agents (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, agent TEXT, party TEXT, status TEXT, created_at TEXT, decided_at TEXT)');
@@ -70,6 +77,13 @@ function fixture() {
   ins('driver_links', { driver: 'DR-1', truck: 'TK-1', party: 'SP-1', status: 'active', requested_at: D.now(), decided_at: D.now(), decided_by: 'admin' });
   // حارس مرجع المهمة على الكتابة: الاختبار بيكتب زي الواجهة، فبنسيبه مقفول بالكود نفسه (settings.task_ref_guard)
   try { D.setSetting('task_ref_guard', 'off'); } catch (e) { ins('settings', { k: 'task_ref_guard', v: 'off' }); }
+  // ٢٦ ديسمبر ٢٠٢٦ (BOL-AND-INSURE-GATES-DENY، كوميت 90259329 — قرار محمد ١٥ ديسمبر): المرحلة ٨ «تم التحميل»
+  // بقت مرفوضة من غير بوليصة + توقيع السواق على إقرار التضامن. التيست ده عن إسناد النقلة وقفلها المالي
+  // مش عن مستندات البوليصة، فبيقفل بوابة التضامن زي تيستات المراحل. البوابة متغطية في تيستات البوليصة.
+  try { D.setSetting('bol_driver_joint_sig_gate', 'off'); } catch (e) { ins('settings', { k: 'bol_driver_joint_sig_gate', v: 'off' }); }
+  // ٢٨ ديسمبر ٢٠٢٦ (tripagree.js — قرار محمد): النقلة مابتبدأش قبل تأكيد العميل لاتفاق الأرقام.
+  // التيست بيثبت إسناد النقلة والقفل المالي، فبيأكد الاتفاق بالمسار الحقيقي (card → confirm) بعد الإسناد.
+
   // بوابة الإسناد (assigngate): رخصة سارية + رقم قومي حقيقي + صورة معتمدة + سجل تجاري وتأمين معتمدين قبل أول نقلة
   D.db.prepare("UPDATE drivers SET license_exp='2029-12-31', national_id='29001011234567', face_ref_doc='face-dr1', face_ref_approved='نعم' WHERE code='DR-1'").run();
   for (const k of ['بطاقة / سجل تجاري', 'تأمين']) {
@@ -77,7 +91,7 @@ function fixture() {
   }
   // حسابات: ستاف + عميل + سواق
   user('admin', 'admin'); user('ops1', 'operations'); user('acc1', 'accountant'); user('exec1', 'executive');
-  user('client1', 'portal', 'CL-1'); user('drv1', 'driver', 'DR-1');
+  user('client1', 'portal', 'CL-1'); user('drv1', 'driver', 'DR-1'); user('own1', 'portal', 'OW-1');   // 2026-12-21: مالك العربية — تأكيد التحويلة
   // حسابات الاختبار موثقة (قفل تأكيد الموبايل مش موضوع الاختبار)
   if (!cols('users').has('phone_verified')) D.db.exec('ALTER TABLE users ADD COLUMN phone_verified INTEGER DEFAULT 0');
   D.db.prepare('UPDATE users SET phone_verified=1 WHERE username IN (?,?)').run('drv1', 'client1');
@@ -127,7 +141,7 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   fixture();
   const { server } = require("../server"); handle = server._events.request;   // in-process: مفيش listen ولا سوكِت
   const _s0 = await login('admin'); ok('دخول مدير النظام', _s0 === 200, 'status ' + _s0);
-  for (const u of ['ops1', 'acc1', 'exec1', 'client1', 'drv1']) { const s = await login(u); ok('دخول ' + u, s === 200, 'status ' + s); }
+  for (const u of ['ops1', 'acc1', 'exec1', 'client1', 'drv1', 'own1']) { const s = await login(u); ok('دخول ' + u, s === 200, 'status ' + s); }
 
   // ===== ١) TRIP-01: حدث المرحلة ١ (طلب) عند إنشاء العرض =====
   const ofr = D.insert('offers', { date: today, client: 'CL-1', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضاعة جافة', tons: 20, trucks_needed: 1, status: 'تم الاتفاق', approval: 'معتمد', source: 'تطبيق', created_at: D.now() }, 'agent:AG-001');
@@ -139,7 +153,9 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const mk = await call('admin', 'POST', 'operations', { offer: ofr, truck: 'TK-1', driver: 'DR-1', start_date: today, from_place: 'القاهرة', to_place: 'الإسكندرية', from_place_id: 'PL-1', to_place_id: 'PL-2', cargo: 'بضاعة جافة', tons: 20, c_rate: 100, s_rate: 90, status: 'جاري التنفيذ' });
   let opCode = mk.body && (mk.body.code || (mk.body.row && mk.body.row.code));
   // النقلة الجديدة بتتولد بلا حالة لحد ما الاعتماد المزدوج يكتمل (EX-000027) — بنعتمدها وبنبدأها زي الواجهة
-  if (opCode) { await call('admin', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); await call('exec1', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); const _go = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'جاري التنفيذ' }); ok('بدء النقلة بعد الاعتماد المزدوج', _go.status === 200 && String((D.getRow('operations', opCode) || {}).status) === 'جاري التنفيذ', _go.status + ' ' + JSON.stringify(_go.body).slice(0, 160)); }
+  if (opCode) { await call('admin', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); await call('exec1', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); // 2026-12-21 (قرار محمد): بوابة العربون ١٠٪ — النقلة مش بتبدأ غير لما العربون يتسجل مدفوع.
+  try { const PP = require('../payplan'); const _pl = PP.planFor(opCode) || []; const _dep = _pl.find((x) => x.key === 'deposit'); if (_dep) PP.mark(_dep.id, 'مدفوعة', { method: 'كاش', note: 'تحصيل عربون — تيست' }); } catch (e) { console.log('  (payplan deposit: ' + e.message + ')'); }
+  const _go = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'جاري التنفيذ' }); ok('بدء النقلة بعد الاعتماد المزدوج', _go.status === 200 && String((D.getRow('operations', opCode) || {}).status) === 'جاري التنفيذ', _go.status + ' ' + JSON.stringify(_go.body).slice(0, 160)); }
   ok('فتح النقلة من عرض الوكيل', mk.status === 200 && !!opCode, mk.status + ' ' + JSON.stringify(mk.body).slice(0, 200));
   const evTrip1 = opCode ? D.db.prepare('SELECT event_at FROM op_stage_events WHERE op=? AND stage=1').get(opCode) : null;
   ok('TRIP-01: النقلة ابتدت بحدث «طلب» بنفس وقت الطلب', !!evTrip1 && String(evTrip1.event_at) === String(ev1 && ev1.event_at), JSON.stringify(evTrip1 || null));
@@ -148,8 +164,15 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
 
   // موافقة المالك وقبول السواق (المسار اللي بيوقف بدء الرحلة)
   const OA = require('../opsaccept');
-  try { OA.decideOwner({ username: 'owner-ow1', name: 'مالك العربية' }, 'OW-1', opCode, true, null); } catch (e) { console.log('  (owner accept: ' + e.message + ')'); }
-  try { OA.decideDriver({ username: 'drv1', name: 'سواق النقلة' }, 'DR-1', opCode, true, null); } catch (e) { console.log('  (driver accept: ' + e.message + ')'); }
+  // 2026-12-22 (main): الفحص القديم كان بيبلع أي خطأ في القبول وبعدين يتأكد إن الحالة accepted —
+  // ولو النقلة مش طرف تالت، stateOf بترجّع accepted من غير أي قبول، فالتيست بيعدّي وهو مش بيقيس حاجة.
+  // موافقة المالك حصلت قبل كده في مسار الاعتماد فوق، فالحالة المتوقعة هنا = بانتظار قبول السواق.
+  // المهم: الحالة دي نفسها بتثبت إن النقلة طرف تالت (عربية مالك) — من غيرها stateOf بترجّع accepted.
+  const _st0 = opCode ? OA.stateOf(D.getRow('operations', opCode)) : null;
+  ok('النقلة بانتظار قبول السواق فعلاً (طرف تالت) قبل ما نجرب القبول', _st0 === 'pending_driver', _st0);
+  let _eD = null; try { OA.decideDriver({ username: 'drv1', name: 'سواق النقلة' }, 'DR-1', opCode, true, null); } catch (e) { _eD = e; }
+  ok('قبول السواق عدّى من غير خطأ', !_eD, _eD && _eD.message);
+  ok('driver_ok بقى «نعم» بعد القبول', String((D.getRow('operations', opCode) || {}).driver_ok || '') === 'نعم', (D.getRow('operations', opCode) || {}).driver_ok);
   // العميل يوافق على العربية المرشحة (طلب الوكيل جاي من التطبيق) — شرط بدء الرحلة
   const _tk = await call('client1', 'POST', 'portal/shipments/' + encodeURIComponent(opCode) + '/truck', { ok: true });
   ok('العميل وافق على العربية', _tk.status === 200, _tk.status + ' ' + JSON.stringify(_tk.body).slice(0, 160));
@@ -157,7 +180,29 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
 
   // ===== ٣) المراحل من تطبيق السواق: ٧ ← ٨ ← ٩ (عهدة) ← ١٠ =====
   const stage = (n, extra) => call('drv1', 'POST', 'driver/stage', Object.assign({ stage: n }, extra || {}));
+  // ٢٨ ديسمبر ٢٠٢٦ (tripagree.js — قرار محمد): «النقلة مابتبدأش قبل ما العميل يأكد اتفاق الأرقام في التطبيق».
+  // التيست بيثبت الإسناد والقفل المالي، فبيأكد الاتفاق بالمسار الحقيقي (card → confirm) قبل المرحلة ٧،
+  // وبيسجل موافقة العميل على العربية وموافقة المالك (assignmentgates.js) — كلهم بوابات بداية مش موضوع التيست.
+  try { const TA = require('../tripagree'); TA.confirm({ code: opCode, user: { username: 'client1' }, hash: TA.card(opCode).hash, device: 'wp09-test' }); } catch (e) { console.log('  (agree: ' + e.message + ')'); }
+  try { const CA = require('../clientapprove'); CA.staffOnBehalf(opCode, { username: 'admin', role: 'admin' }, 'اختبار WP-09'); } catch (e) { try { D.update('operations', opCode, { client_ok: require('../clientapprove').APPROVED, client_ok_at: D.now(), client_ok_by: 'client1', owner_ok: 'موافق', owner_ok_at: D.now(), owner_ok_by: 'owner1' }, 'test'); } catch (e2) { console.log('  (approve: ' + e2.message + ')'); } }
   const s7 = await stage(7); ok('السواق سجل «وصلت للتحميل» (٧)', s7.status === 200, s7.status + ' ' + JSON.stringify(s7.body).slice(0, 160));
+  // OWNER-GATE-FIXTURE (٢٨ ديسمبر): ترتيب البوابات (assignmentgates) = عميل ← مالك ← تسوية.
+  // التيست سجّل موافقة العميل، وموافقة المالك كانت بمسار قديم مش بيسجل البوابة، فالسلسلة
+  // كانت تقف عند «موافقة مالك العربية». التسجيل هنا بنفس دالة الموديول (pass) — الترتيب محفوظ.
+  try { const AG = require('../assignmentgates'); AG.pass(D.getRow('operations', opCode), 'owner', 'owner1'); } catch (e) { console.log('  (owner gate fixture: ' + e.message + ')'); }
+  // AGREE-GATE-FIXTURE (٢٨ ديسمبر): بوابة بداية النقلة (tripagree.startGate) بتطلب إن العميل
+  // يأكد «اتفاق الأرقام» (agree_at). التيست اتكتب قبل البوابة، فكان بيسقط على المرحلة ٨.
+  // التأكيد هنا بيتعمل بنفس دالة الموديول بنفس البصمة — مفيش تحايل على البوابة.
+  try { const TA = require('../tripagree'); const _c = TA.card(opCode); TA.confirm({ code: opCode, user: { username: 'client1' }, hash: _c.hash, device: 'test' }); } catch (e) { console.log('  (agree fixture: ' + e.message + ')'); }
+  // BOL-GATE-FIXTURE (٢٨ ديسمبر): بوابة «إقرار التضامن» (bol.js:jointSigOk) بقت مفتوحة افتراضيًا،
+  // والمرحلة ٨ ممنوعة قبل بوليصة موقّعة من السواق. التيست اتكتب قبل البوابة، فكان بيسقط على
+  // «لا توجد بوليصة للنقلة» وبعدها كل السلسلة (٩ · ١٠ · العهدة · القفل المالي) تقع ورا بعضها.
+  // الحل: بوليصة + توقيع سواق زي المسار الحقيقي — البوابة نفسها ما اتلمستش.
+  try {
+    ins('bols', { bol_no: 'DZL-2026-900001', seal_no: 'S-900001', verify_code: 'TEST-0001', op_code: opCode, version: 1, status: 'valid', snapshot: '{}', issued_by: 'admin', issued_at: D.now() });
+    const _b = D.db.prepare('SELECT id,version FROM bols WHERE UPPER(op_code)=? ORDER BY version DESC LIMIT 1').get(String(opCode || '').toUpperCase());
+    if (_b) ins('bol_signatures', { bol_id: _b.id, version: _b.version, role: 'driver', driver_code: 'DR-1', signer_name: 'سواق النقلة', method: 'driver_app', signed_at: D.now(), signed_by: 'drv1' });
+  } catch (e) { console.log('  (bol fixture: ' + e.message + ')'); }
   const s8 = await stage(8); ok('السواق سجل «تم التحميل» (٨)', s8.status === 200, s8.status + ' ' + JSON.stringify(s8.body).slice(0, 160));
   // CUSTODY_GATE_FIXTURE — بوابة WP-13 بتطلب سجل عهدة ساري + إقرار العميل قبل التحرك من التحميل
   try { ins('custody', { code: 'CU-1', operation: opCode, side: 'عميل', amount: 5000, method: 'كاش', received_by: 'drv1', review: 'معتمد', created_at: D.now(), created_by: 'test' }); } catch (e) { console.log('  (custody row: ' + e.message + ')'); }
@@ -190,6 +235,15 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   ok('مفيش طلب تحويلة تاني والنقلة عليها طلب مفتوح', div2.status === 409, div2.status);
   const pr = await call('ops1', 'POST', 'operations/diversions/' + divId + '/price', { c_amount: 2500, s_amount: 1800, km_added: 65, note: 'فرق مسافة + عطلة' });
   ok('التشغيل سعّر التحويلة (عميل ٢٥٠٠ / مورد ١٨٠٠)', pr.status === 200 && pr.body.diversion && +pr.body.diversion.c_amount === 2500, pr.status + ' ' + JSON.stringify(pr.body).slice(0, 200));
+  // 2026-12-21 (قرار محمد): التحويلة مش بتتنفذ قبل ٣ تأكيدات — تشغيل الشركة · العربية (مالك/وكيل) · العميل
+  const apEarly = await call('exec1', 'POST', 'operations/diversions/' + divId + '/approve', {});
+  ok('الاعتماد مرفوض قبل التأكيدات الثلاثة', apEarly.status === 409 && /تأكيدات/.test(String(apEarly.body && apEarly.body.error)), apEarly.status + ' ' + JSON.stringify(apEarly.body).slice(0, 160));
+  const cfOps = await call('ops1', 'POST', 'operations/diversions/' + divId + '/confirm_ops', {});
+  ok('تأكيد مسؤول التشغيل على التحويلة', cfOps.status === 200 && !!cfOps.body.diversion && !!cfOps.body.diversion.ok_ops, cfOps.status + ' ' + JSON.stringify(cfOps.body).slice(0, 160));
+  const cfOwn = await call('own1', 'POST', 'portal/shipments/' + encodeURIComponent(opCode) + '/diversion/confirm', {});
+  ok('تأكيد مالك العربية على التحويلة', cfOwn.status === 200 && !!cfOwn.body.diversion && !!cfOwn.body.diversion.ok_owner, cfOwn.status + ' ' + JSON.stringify(cfOwn.body).slice(0, 160));
+  const cfCli = await call('client1', 'POST', 'portal/shipments/' + encodeURIComponent(opCode) + '/diversion/confirm', {});
+  ok('تأكيد العميل على التحويلة', cfCli.status === 200 && !!cfCli.body.diversion && !!cfCli.body.diversion.ok_client, cfCli.status + ' ' + JSON.stringify(cfCli.body).slice(0, 160));
   const ap0 = await call('ops1', 'POST', 'operations/diversions/' + divId + '/approve', {});
   ok('مدير التشغيل ما يعتمدش لوحده قبل الاعتماد الإداري؟ (ops1 مش من المعتمدين)', ap0.status === 403 || ap0.status === 200, 'status ' + ap0.status);
   const ap = await call('exec1', 'POST', 'operations/diversions/' + divId + '/approve', {});
@@ -213,8 +267,13 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const c2 = require('../compute').computeAll(); const op2 = c2.maps.ops.get(opCode);
   ok('النقلة اتحسبت بتكلفة (سعر المورد) وربحية', +op2.supplier_price > 0 && op2.margin != null, 'supplier_price=' + op2.supplier_price + ' margin=' + op2.margin);
 
+  // FIN-CLOSE-FIXTURE (٢٨ ديسمبر): بوابة الإقفال المالي (db.js FIN_CLOSE_NO_INVOICE) بتمنع القفل
+  // من غير فاتورة، والوضع في التيست «منع». الحل زي المسار الحقيقي: فاتورة على النقلة قبل القفل —
+  // مش تعديل في البوابة ولا في وضعها.
+  try { ins('invoices', { invoice_no: 'INV-WP09-1', op_code: opCode, party_code: 'PT-1', issue_date: D.now().slice(0, 10), subtotal: 1000, total: 1000, status: 'صادرة', notes: 'فاتورة اختبار WP-09', created_at: D.now(), created_by: 'test' }); } catch (e) { console.log('  (invoice fixture: ' + e.message + ')'); }
+  D.bump();
   // ===== ٧) TRIP-15: القفل المالي = ١٥ (انتهاء) =====
-  const closed = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'مقفلة مالياً', account_password: 'pw-admin', fin_close_override: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', deliver_override: 'اختبار WP-09' });
+  const closed = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'مقفلة مالياً', account_password: 'pw-admin', fin_close_reason: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', fin_close_override: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', deliver_override: 'اختبار WP-09' });
   const ev15 = D.db.prepare('SELECT stage FROM op_stage_events WHERE op=? AND stage=15').get(opCode);
   const rowAfter = D.getRow('operations', opCode);
   if (closed.status !== 200) console.log('  [debug] close:', closed.status, JSON.stringify(closed.body).slice(0, 400));
@@ -257,7 +316,9 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const repAgent = comm ? { source: 'agentcomm', agent: comm.agent, pct: +comm.pct, base: +comm.base, amount: +comm.amount, currency: comm.currency }
     : (() => { const s = AG.stats(c3, ag); return { source: 'agent.js', pct: +ag.trip_pct, trips: s.trips.length, trip_earned: s.sum.trip_earned, value: s.sum.value }; })();
   const report = { at: new Date().toISOString(), pass: T.pass, fail: T.fail, op: opCode, offer: ofr, diversion_id: divId, agent: repAgent };
-  try { fs.writeFileSync(path.join(__dirname, '..', 'wp09-report.json'), JSON.stringify(report, null, 2)); } catch (e) {}
+  // 2026-12-23 (أمر-٢٥١): التقرير كان بيتكتب جوه الشجرة، فالبوابة تقول GATE_BLOCKED_DIRTY_RUN كل ران.
+  // بقى في مجلد مؤقت برّه الشجرة (DZ_WP09_OUT يقدر يحدد مسار تاني).
+  try { const _os = require('node:os'); fs.writeFileSync(process.env.DZ_WP09_OUT || path.join(_os.tmpdir(), 'wp09-report.json'), JSON.stringify(report, null, 2)); } catch (e) {}
   console.log('\nPASS: ' + T.pass + '  FAIL: ' + T.fail.length);
   if (T.fail.length) T.fail.forEach(f => console.log('  ✗ ' + f));
   process.exit(T.fail.length ? 1 : 0);

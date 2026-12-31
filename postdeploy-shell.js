@@ -24,8 +24,10 @@ const BUNDLE = process.env.DZ_SHELL_BUNDLE || [
   path.join(__dirname, '..', 'dashboard-shell-modules-20261209'),
 ].find((p) => { try { return fs.existsSync(path.join(p, 'files')); } catch (_) { return false; } }) || path.join(USERHOME, 'dashboard-shell-modules-20261209');
 const LOG_DIR = (() => { try { return path.join(USERHOME, 'dashboard-shell-modules-20261209'); } catch (_) { return '/tmp'; } })();
-const FILES = ['agentroom.js', 'clientroom.js', 'ownerroom.js', 'liccalc.js', 'deficitview.js',
-  'prayer.js', 'tech-table.js', 'tech-table.css', 'roomview.css'];
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد 263318277): النسخ للجذر بس للملفات اللي لسه موجودة في الجذر.
+// اللي الريبو نقله أو شاله مابيتنسخش تاني: deficitview.js · roomview.css · tech-table.js · tech-table.css
+// بقوا في public/ (والسيرفر بيخدمهم من هناك)، و prayer.js بقى في templates/prayer.js.
+const FILES = ['agentroom.js', 'clientroom.js', 'ownerroom.js', 'liccalc.js'];
 const HEAD = [
   ['roomview.css', '<link rel="stylesheet" href="/roomview.css?v=1">'],
   ['tech-table.css', '<link rel="stylesheet" href="/tech-table.css?v=c064d3ed">'],
@@ -40,7 +42,7 @@ const POST_APP = [
   ['liccalc.js', '<script src="/liccalc.js?v=1"></script>'],
   ['deficitview.js', '<script src="/deficitview.js?v=093ea27ab3"></script>'],
 ];
-const END = [['prayer.js', '<script src="/prayer.js?pv=4" defer></script>']];
+const END = [['prayer.js', '<script src="/prayer.js?v=4" defer></script>']];
 const ALL = HEAD.concat(PRE_APP, POST_APP, END);
 
 const present = (s, name) => new RegExp('(?:src|href)="[^"]*/' + name.replace(/\./g, '\\.') + '(?:\\?[^"]*)?"').test(s);
