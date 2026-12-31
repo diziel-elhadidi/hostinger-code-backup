@@ -115,6 +115,32 @@ function approveOp(opCode, u, reason) {
   return { ok: true, op: code, approval: 'معتمد', by, at };
 }
 
+// DISPUTE-ON-TRIP (قرار محمد ٣١ ديسمبر ٢٠٢٦): نزاع/حادث على النقلة نفسها — مش disputeins (تلف بضاعة/تأمين).
+// بيتسجل في جدول incidents (اللي tripproblems.js بيقراه فبيظهر كشارة على كارت النقلة فورًا)،
+// ملاحظة إجبارية ≥١٠ حروف، ونوع من قايمة محددة. النزاع مايقفلش دورة الحياة — النقلة بتكمل.
+const DISPUTE_KINDS = ['عطل', 'حادث', 'نزاع مع العميل', 'نزاع مع المالك', 'أخرى'];
+function openDispute(opCode, u, b) {
+  const code = String(opCode || '').trim().toUpperCase();
+  const row = D.getRow('operations', code) || D.db.prepare('SELECT * FROM operations WHERE code=?').get(code);
+  if (!row) throw mk(404, 'النقلة غير موجودة');
+  const kind = String((b && b.kind) || '').trim();
+  if (!DISPUTE_KINDS.includes(kind)) throw mk(400, 'نوع النزاع مطلوب: ' + DISPUTE_KINDS.join(' · '));
+  const note = String((b && (b.note || b.details)) || '').trim();
+  if (note.length < 10) throw mk(400, 'ملاحظة النزاع مطلوبة (١٠ حروف على الأقل) — بتتسجل في التدقيق وعلى النقلة.');
+  const by = String((u && (u.name || u.username)) || 'system');
+  const at = D.now();
+  let seq = 1;
+  try { const r = D.db.prepare("SELECT COUNT(*) c FROM incidents").get(); seq = (+(r && r.c) || 0) + 1; } catch (e) { seq = 1; }
+  const incCode = 'INC-' + String(new Date().getFullYear()) + '-' + String(seq).padStart(4, '0');
+  D.db.prepare(`INSERT INTO incidents(code,date,type,severity,status,title,operation,details,lat,lng,reported_by,created_at,created_by)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(incCode, at.slice(0, 10), kind, 'متوسط', 'مفتوح', kind + ' على النقلة ' + code, code,
+    note.slice(0, 600) + (b && b.photo ? ' · صورة: ' + String(b.photo).slice(0, 120) : ''),
+    b && b.lat != null && b.lat !== '' ? +b.lat : null, b && b.lng != null && b.lng !== '' ? +b.lng : null, by, at, by);
+  try { D.audit(by, 'op_dispute_open', 'operations', code, { incident: incCode, kind, note: note.slice(0, 300), location: (b && b.location) || null, photo: (b && b.photo) || null }); } catch (e) { }
+  try { D.bump(); } catch (e) { }
+  return { ok: true, incident: incCode, operation: code, kind, status: 'مفتوح', status_op: row.status || null, note: note.slice(0, 300) };
+}
+
 function mk(status, msg) { const e = new Error(msg); e.status = status; return e; }
 
 async function route(ctx) {
@@ -125,6 +151,13 @@ async function route(ctx) {
     if (!u || !['admin', 'executive'].includes(String(u.role || ''))) throw forbid('اعتماد النقلة للإدارة (أدمن أو تنفيذي) بس.');
     let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { b = {}; }
     return send(res, 200, approveOp(p[1], u, b.reason)), true;
+  }
+  // POST /api/operations/<code>/dispute — نزاع/حادث على النقلة (التشغيل والإدارة)
+  if (p[0] === 'operations' && p[1] && p[2] === 'dispute') {
+    if (method !== 'POST') return false;
+    if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(String(u.role || ''))) throw forbid('تسجيل النزاع للتشغيل والإدارة بس.');
+    let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { b = {}; }
+    return send(res, 200, openDispute(p[1], u, b)), true;
   }
   if (p[0] !== 'ops-accept') return false;
   if (!u || !ROLES.includes(String(u.role || ''))) throw forbid('تجاوز الموافقات للتشغيل والإدارة فقط.');
@@ -142,4 +175,4 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, apply, approveOp, enabled, setEnabled, WHO, KEY, ROLES, NEGOTIATING };
+module.exports = { route, apply, approveOp, openDispute, DISPUTE_KINDS, enabled, setEnabled, WHO, KEY, ROLES, NEGOTIATING };

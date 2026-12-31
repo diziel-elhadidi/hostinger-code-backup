@@ -188,6 +188,23 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
       detail: 'ops=' + bad.status + ' admin=' + good.status + ' again=' + S(again) + ' · ' + JSON.stringify(row || null) + ' · audit=' + (aud && aud.c) };
   });
 
+  await step('C05', 'نزاع على النقلة من غير ملاحظة = ٤٠٠', async () => {
+    const r = await H.call('POST', '/api/operations/' + op.code + '/dispute', { cookie: OPS, body: { kind: 'حادث', note: 'حادث' } });
+    const inc = D.db.prepare('SELECT COUNT(*) c FROM incidents WHERE operation=?').get(op.code);
+    return { ok: r.status === 400 && inc && +inc.c === 0, detail: S(r) + ' · incidents=' + (inc && inc.c) };
+  });
+
+  await step('C06', 'نزاع بملاحظة = يتسجل على النقلة + تدقيق + النقلة ماوقفتش', async () => {
+    const before = D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code);
+    const r = await H.call('POST', '/api/operations/' + op.code + '/dispute', { cookie: OPS, body: { kind: 'عطل', note: 'عطل في العربية على الطريق — تم إبلاغ الورشة' } });
+    try { D.bump(); } catch (e) {}
+    const inc = D.db.prepare("SELECT code,status,details FROM incidents WHERE operation=?").get(op.code);
+    const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE entity='operations' AND code=? AND action='op_dispute_open'").get(op.code);
+    const after = D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code);
+    return { ok: r.status === 200 && inc && /الورشة/.test(String(inc.details || '')) && aud && +aud.c === 1 && after && before && after.status === before.status,
+      detail: S(r) + ' · incident=' + JSON.stringify(inc || null) + ' · audit=' + (aud && aud.c) + ' · status=' + (after && after.status) };
+  });
+
   console.log('\nالنتيجة: نجح ' + PASS + ' · فشل ' + FAILS.length);
   if (FAILS.length) { console.log('FAILS:'); for (const f of FAILS) console.log('  - ' + f); }
   process.exit(FAILS.length ? 1 : 0);

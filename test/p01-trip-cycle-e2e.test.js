@@ -278,11 +278,28 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: r.status === 200, detail: S(r) + ' · status=' + (st && st.status) };
   });
 
+  await step('A16b', 'سداد باقي إجمالي الفاتورة (لتحصيل كامل قبل القفل)', async () => {
+    const inv = D.db.prepare('SELECT invoice_no,total FROM invoices WHERE op_code=? ORDER BY id DESC').get(tripCode);
+    let got2 = 0; try { const c3 = require('./../compute').computeAll().maps.ops.get(tripCode); got2 = Number(c3 && c3.camt) || 0; } catch (e) { got2 = 0; }
+    const rest = Math.max(0, Math.round((Number(inv && inv.total) || 0) - got2));
+    if (!rest) return { ok: true, detail: 'مفيش فرق — المحصل يغطي إجمالي الفاتورة (' + (inv && inv.total) + ')' };
+    const r = rest > 0 ? await pay(tripCode, rest, 'PAY-C1-VAT') : { status: 200, body: 'already paid' };
+    try { D.bump(); } catch (e) {}
+    return { ok: r.status === 200, detail: 'total=' + (inv && inv.total) + ' collected=' + got2 + ' rest=' + rest + ' · ' + S(r) };
+  });
+
   await step('A15b', 'اعتماد الإدارة للنقلة (approval=معتمد)', async () => {
     const r = await H.call('POST', '/api/operations/' + tripCode + '/approve', { cookie: ADMIN, body: { reason: 'اعتماد إداري لدورة حياة النقلة' } });
     try { D.bump(); } catch (e) {}
     const row = D.db.prepare('SELECT approval FROM operations WHERE code=?').get(tripCode);
     return { ok: r.status === 200 && row && row.approval === 'معتمد', detail: S(r) + ' · ' + JSON.stringify(row) };
+  });
+
+  await step('A15c', 'موافقة العميل على التسوية من بورتاله', async () => {
+    const r = await H.call('POST', '/api/portal/shipments/' + encodeURIComponent(tripCode) + '/settle-ok', { cookie: CLIENT_U, body: { ok: true } });
+    try { D.bump(); } catch (e) {}
+    const row = D.db.prepare('SELECT settle_client_ok,settle_client_by FROM operations WHERE code=?').get(tripCode);
+    return { ok: r.status === 200 && row && row.settle_client_ok === 'موافق', detail: S(r) + ' · ' + JSON.stringify(row || null) };
   });
 
   await step('A16', 'فاتورة العميل من النقلة', async () => {
@@ -292,18 +309,18 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: r.status === 200 && !!inv, detail: S(r) + ' · ' + JSON.stringify(inv || null) };
   });
 
-  await step('A18', 'القفل المالي للنقلة', async () => {
-    const r = await H.call('PUT', '/api/operations/' + tripCode, { cookie: ACC, body: { status: 'مقفلة مالياً' } });
-    try { D.bump(); } catch (e) {}
-    const row = D.db.prepare('SELECT status FROM operations WHERE code=?').get(tripCode);
-    return { ok: r.status === 200 && row && row.status === 'مقفلة مالياً', detail: S(r) + ' · status=' + (row && row.status) };
-  });
-
   await step('A19', 'تسوية المورد (settle)', async () => {
     const r = await H.call('POST', '/api/operations/' + tripCode + '/settle', { cookie: ACC, body: { reason: 'تسوية دورة حياة النقلة' } });
     try { D.bump(); } catch (e) {}
     const row = D.db.prepare('SELECT settled,settled_by FROM operations WHERE code=?').get(tripCode);
     return { ok: r.status === 200, detail: S(r) + ' · ' + JSON.stringify(row || null) };
+  });
+
+  await step('A18', 'القفل المالي للنقلة', async () => {
+    const r = await H.call('PUT', '/api/operations/' + tripCode, { cookie: ACC, body: { status: 'مقفلة مالياً' } });
+    try { D.bump(); } catch (e) {}
+    const row = D.db.prepare('SELECT status FROM operations WHERE code=?').get(tripCode);
+    return { ok: r.status === 200 && row && row.status === 'مقفلة مالياً', detail: S(r) + ' · status=' + (row && row.status) };
   });
 
   await step('A20', 'كشف حساب العميل', async () => {
@@ -377,9 +394,14 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
         return { ok: cx.status === 200 && row && /ملغ/.test(String(row.status)), detail: detail + ' · cancel=' + S(cx) + ' · status=' + (row && row.status) };
       }
       if (key === 'dispute') {
-        const dp = await H.call('POST', '/api/operations/' + op.code + '/dispute', { cookie: OPS, body: { kind: 'حادث', note: 'حادث تجريبي لدورة النقلة' } });
-        const row = D.db.prepare('SELECT dispute_open FROM operations WHERE code=?').get(op.code);
-        return { ok: dp.status === 200 && row && Number(row.dispute_open) === 1, detail: detail + ' · dispute=' + S(dp) + ' · ' + JSON.stringify(row) };
+        // النزاع على النقلة (راوت جديد): نوع + ملاحظة ≥١٠ حروف، بيتسجل في incidents، ومايقفلش دورة الحياة
+        const before = D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code);
+        const dp = await H.call('POST', '/api/operations/' + op.code + '/dispute', { cookie: OPS, body: { kind: 'حادث', note: 'حادث تجريبي على النقلة — اختبار دورة الحياة', location: 'طريق أسيوط' } });
+        const inc = D.db.prepare("SELECT code,status,operation FROM incidents WHERE operation=? AND status='مفتوح'").get(op.code);
+        const after = D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code);
+        const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE entity='operations' AND code=? AND action='op_dispute_open'").get(op.code);
+        return { ok: dp.status === 200 && !!inc && aud && +aud.c > 0 && after && before && after.status === before.status,
+          detail: detail + ' · dispute=' + S(dp) + ' · incident=' + JSON.stringify(inc || null) + ' · status=' + (after && after.status) };
       }
       if (['invoiced', 'paid', 'overdue', 'closed'].includes(key)) {
         const inv = await H.call('POST', '/api/invoices/from-op', { cookie: ACC, body: { op_code: op.code } });
