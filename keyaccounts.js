@@ -376,14 +376,24 @@ async function route(ctx) {
     return send(res, 200, { rows, count: rows.length }), true;
   }
 
-  if (method === 'POST' && sub === 'credit-review') {
+  // KA-CREDIT-REVIEW-DECIDE (٣١ ديسمبر ٢٠٢٦ · P02-NOTE-KA-DEAD-ROUTE): مسار القرار كان **كود ميت** —
+  //   فرع «credit-review» اللي تحته كان بيمسك أي POST (حتى /:id/decide) فبينشئ مراجعة جديدة بدل ما يحسم القايمة.
+  //   القرار بقى الأول، وبمعرّف من المسار (/:id/decide) أو من الجسم (id) للشكل القديم /credit-review/decide.
+  if (method === 'POST' && sub === 'credit-review' && (p[3] === 'decide' || p[2] === 'decide')) {
+    const b = (await readBody(req, 4000)) || {};
+    if (role !== approver() && role !== 'admin') throw forbid('اعتماد مراجعة السقف لمعتمد شروط العميل الكبير (' + approver() + ')');
+    const id = Number(b.id || (p[3] === 'decide' ? p[2] : 0)) || 0;
+    if (!id) throw bad('معرّف طلب المراجعة مطلوب');
+    const r = decideReview(id, b.approve === true || b.approve === 'true', b.note, u.username);
+    return send(res, 200, r), true;
+  }
+
+  if (method === 'POST' && sub === 'credit-review' && !p[2]) {
     need(ASSIGN_ROLES, 'مراجعة السقف تطلبها الإدارة أو المبيعات');
     const b = (await readBody(req, 8000)) || {};
     const r = createReview(b.party, b, u.username);
     return send(res, 200, r), true;
   }
-
-  if (method === 'POST' && sub === 'credit-review' && p[2] === 'decide') { /* unreachable */ }
   if (method === 'POST' && sub === 'decide') {
     const b = (await readBody(req, 4000)) || {};
     if (role !== approver() && role !== 'admin') throw forbid('اعتماد مراجعة السقف لمعتمد شروط العميل الكبير (' + approver() + ')');
