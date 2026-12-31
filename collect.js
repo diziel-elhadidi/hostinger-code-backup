@@ -93,7 +93,8 @@ function unavailable(where, err) {
   e.code = 'COLLECT_UNAVAILABLE';
   e.where = String(where || '');
   e.detail = String((err && err.message) || err || '');
-  try { require('./procsafe').note('collect_read_failed', err, { where: String(where || '') }); } catch (x) { }
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة الفلوس — صفر بلع صامت): لو التسجيل نفسه وقع، ده آخر سطر بيفضل — مش سكوت.
+  try { require('./procsafe').note('collect_read_failed', err, { where: String(where || '') }); } catch (x) { console.error('collect: تسجيل فشل قراءة الدفتر وقع كمان — ' + String((x && x.message) || x)); }
   return e;
 }
 function invoices(from, to) {
