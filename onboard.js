@@ -367,6 +367,19 @@ function needsApprovalBeforeOrder(u) {
   const st = String(s.status || '');
   return st === '' || st === ST.pending;
 }
+// EMAIL-VERIFY-GATE (٣١ ديسمبر ٢٠٢٦ — قرار محمد «المنع المشروط»): الدخول مسموح،
+// وأول عملية (طلب/عرض/إسناد) بتتقفل لحد ما يثبت إن البريد بتاعه.
+// الحساب اللي مالوش إيميل خالص مش داخل هنا — ده بيتحكم فيه needsApprovalBeforeOrder.
+function needsEmailVerify(u) {
+  if (!u || !u.id) return false;
+  const row = D.db.prepare('SELECT role, email, email_verified FROM users WHERE id=?').get(u.id) || {};
+  const em = String(row.email || '').trim();
+  if (!em) return false;                       // مفيش إيميل ⇒ مش القاعدة دي
+  if (row.email_verified) return false;        // متحقق ⇒ عدّي
+  const role = String(row.role || u.role || '');
+  return ['portal', ROLE, 'agent', 'applicant'].includes(role);
+}
+
 function loginBlockReason(userRow) {
   const s = signupOf(userRow.id); if (!s) return null;
   if (s.status === ST.no) return `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}. للاستفسار تواصل مع الشركة.`;
@@ -603,4 +616,4 @@ async function route(ctx) {
 function listRow(s) { const docs = docsOf(s.id); return Object.assign(signupView(s), { docs_total: docs.length, docs_uploaded: docs.filter(d => d.stored).length, docs_approved: docs.filter(d => d.status === DOC.ok).length, docs_waiting: docs.filter(d => d.status === DOC.up).length }); }
 const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending).map(listRow);
 
-module.exports = { TERMS_VERSION, TERMS_URL, DEFAULT_DOCS, route, publicRoute, loginBlockReason, needsApprovalBeforeOrder, phoneNorm, kindOfUser, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };
+module.exports = { TERMS_VERSION, TERMS_URL, DEFAULT_DOCS, route, publicRoute, loginBlockReason, needsApprovalBeforeOrder, needsEmailVerify, phoneNorm, kindOfUser, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };

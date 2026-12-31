@@ -2836,6 +2836,19 @@ async function pageAssets(main) {
 
 // UNLOAD-PERMIT (٣١ ديسمبر ٢٠٢٦): شاشة إذن التفريغ — مستند بالنقلة بأثر (مين فتح · مين وقّع · امتى).
 // كل الأرقام والأكواد من الـAPI — مفيش حساب في الواجهة.
+
+// EMAIL-VERIFY-GATE (٣١ ديسمبر ٢٠٢٦): تأكيد بريد الحساب من غير ما يعيد الدخول.
+async function verifyMyEmail() {
+  const em = String((S.meta && S.meta.user && S.meta.user.email) || '').trim();
+  if (!em) { toast('مفيش بريد مسجل على حسابك — كلّم الدعم يضيفه', true); return; }
+  try { await api('auth/otp/send', { method: 'POST', body: { email: em } }); } catch (e) { toast(tr(e.message), true); return; }
+  const code = await askCode('بعتنالك كود على ' + em + ' — اكتبه هنا (صالح ٥ دقايق)', 'تأكيد', async () => { await api('auth/otp/send', { method: 'POST', body: { email: em } }); });
+  if (code === null) return;
+  try { await api('auth/otp/verify', { method: 'POST', body: { email: em, code: String(code || '').trim() } }); toast('اتأكد بريدك — تقدر تطلب دلوقتي'); await boot(); }
+  catch (e) { toast(tr(e.message), true); }
+}
+window.verifyMyEmail = verifyMyEmail;
+
 async function pageUnloadPermits(main) {
   main.textContent = '';
   let d = null;
@@ -12405,6 +12418,11 @@ function portalHomeClient() {
   };
   drawReqs();
   // PENDING-REVIEW-BANNER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): شريط واضح إن الحساب لسه تحت المراجعة.
+  // EMAIL-VERIFY-GATE (٣١ ديسمبر ٢٠٢٦): بريد غير متحقق = أول طلب مقفول. الشريط بيقولها
+  // وفيه الزرار اللي بيبعت الكود — مش العميل يكتشفها لما الإرسال يترفض.
+  const emailBar = hm.email_unverified ? h('div', { class: 'panel', id: 'dz-email-verify', style: 'margin:0 0 12px;border:1px solid #c98b00;background:#fff4e0;color:#7a4b00;font-weight:700;padding:10px;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+    h('span', {}, 'بريدك (' + String(hm.account_email || '') + ') لسه مش متأكد — أول طلب محتاج تأكيده.'),
+    h('button', { class: 'btn sm gold', onclick: () => verifyMyEmail() }, 'أرسل كود التحقق')) : null;
   const reviewBar = hm.pending_review ? h('div', { class: 'panel', id: 'dz-pending-review', style: 'margin:0 0 12px;border:1px solid #f0c36d;background:#fff8e6;color:#7a5b00;font-weight:700;padding:10px 12px;border-radius:10px' },
     tr(hm.pending_review_msg || 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.')) : null;
   // PAY-TERMS-ACCEPT-AT-ORDER (٢٩ ديسمبر ٢٠٢٦): البانر كان متركّب في الهوم العام بس، وهوم العميل الحالي
@@ -12416,7 +12434,7 @@ function portalHomeClient() {
       h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
       h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق'))));
   }).catch(() => {});
-  portalShell('home', termsBox, ...(reviewBar ? [reviewBar] : []),
+  portalShell('home', termsBox, ...(emailBar ? [emailBar] : []), ...(reviewBar ? [reviewBar] : []),
     h('h1', { class: 'dz-h1' }, 'الطلبات والمدفوعات'),
     h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ابعت طلبك وتابع حالته من هنا.`),
     h('div', { class: 'dz-hero2' },   // 2026-12-07 (محمد): أول حاجة في الرئيسية — اطلب الآن / احجز موعداً
