@@ -15,7 +15,7 @@ const D = require('./db');
 
 const CLOSERS = ['admin', 'executive', 'accountant'];
 const CLOSED = 'مقفولة', OPEN = 'مفتوحة';
-const PAID = ['مدفوعة', 'paid', 'مسددة', 'ملغاة'];
+const PAID = ['مدفوعة', 'paid', 'مسددة', 'ملغاة', 'مرفوضة', 'مصححة'];
 const ACC_PAYABLE = '1110', ACC_SETTLE = '1120';
 
 const err = (m) => { const e = new Error(m); e.status = 400; return e; };
