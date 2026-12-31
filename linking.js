@@ -51,21 +51,21 @@ function ensure() {
     'CREATE INDEX IF NOT EXISTS lr_status ON link_requests(status, kind)',
     'CREATE INDEX IF NOT EXISTS docl_subject ON doc_links(subject_type, subject_code)',
     "CREATE UNIQUE INDEX IF NOT EXISTS tml_active ON truck_manager_links(truck, COALESCE(manager_party,''), scope) WHERE status='نشط'",
-  ]) { try { D.db.exec(s); } catch (e) {} }
+  ]) { try { D.db.exec(s); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:54' });} }
   // قرار main 2026-12-15: السائق يُربط بأكثر من عربية — القيد القديم يُزال
-  try { D.db.exec('DROP INDEX IF EXISTS driver_links_one_active_driver'); } catch (e) {}
+  try { D.db.exec('DROP INDEX IF EXISTS driver_links_one_active_driver'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:56' });}
   // أعمدة تغيير الوكيل على الجدول الموجود (إضافة بس)
   try {
     const cols = new Set(D.db.prepare('PRAGMA table_info(supplier_change_requests)').all().map(c => c.name));
     for (const [c, t] of [['settle_required', 'INTEGER'], ['settle_snapshot', 'TEXT'], ['settle_id', 'INTEGER'], ['settled_at', 'TEXT']]) {
       if (!cols.has(c)) D.db.exec(`ALTER TABLE supplier_change_requests ADD COLUMN ${c} ${t}`);
     }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:63' });}
   // 2026-12-15 (قرار main): مين بعت طلب الربط — الاسم والنوع. from_party كان بيتكتب بالطرف التاني فمصدر الطلب بيضيع.
   try {
     const lrc = new Set(D.db.prepare('PRAGMA table_info(link_requests)').all().map((c) => c.name));
     for (const c of ['requested_by_name', 'requested_by_type']) if (!lrc.has(c)) D.db.exec(`ALTER TABLE link_requests ADD COLUMN ${c} TEXT`);
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:68' });}
   ready = true;
   // بند 47: ربط السائق بالمورد في الإسناد — أي ربط نشط بياخد مورد العربية لو السائق مش عليه مورد
   try {
@@ -88,8 +88,8 @@ const nextCode = (tbl, prefix) => {
   const n = r && r.code ? (parseInt(String(r.code).split('-').pop(), 10) || 0) + 1 : 1;
   return prefix + '-' + year + '-' + String(n).padStart(3, '0');
 };
-const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(code) || null; } catch (e) { return null; } };
-const truckOf = (code) => { try { return D.db.prepare('SELECT code,owner1,owner2,supplier,agent,head_plate FROM trucks WHERE code=?').get(code) || null; } catch (e) { return null; } };
+const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:91' }); return null; } };
+const truckOf = (code) => { try { return D.db.prepare('SELECT code,owner1,owner2,supplier,agent,head_plate FROM trucks WHERE code=?').get(code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:92' }); return null; } };
 // 2026-12-15 (قرار main): نوع الطالب على طلب الربط — مالك / وكيل / سواق / عميل / موظف
 const PARTY_KIND_AR = { 'مالك فرد': 'مالك', 'مورد': 'وكيل', 'عميل مباشر': 'عميل' };
 function requesterType(kind, truck, driver, user) {
@@ -103,7 +103,7 @@ function requesterType(kind, truck, driver, user) {
     const p = partyOf(user && user.party);
     const t = p ? PARTY_KIND_AR[String(p.type || '')] : '';
     if (t) return t;
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:106' });}
   return role === 'portal' ? 'عميل' : (role || '');
 }
 // 2026-12-15: الوكيل الفعّال على الشاحنة — عمود trucks أولاً، وبعده الربط المفعّل في truck_agents (المسار الجديد)
@@ -111,7 +111,7 @@ function activeAgentOf(truck) {
   // 2026-12-15 (قرار محمد): عمود trucks.agent فيه أسماء أشخاص لا أكواد وكلاء — اسم شخص لا يُتعامل معه كأنه كود وكيل
   try {
     const t = truckOf(truck); if (!t) return '';
-    const isAgent = (v) => { const c = String(v || '').trim(); if (!c) return ''; try { return D.db.prepare('SELECT code FROM agents WHERE code=?').get(c) ? c : ''; } catch (e) { return ''; } };
+    const isAgent = (v) => { const c = String(v || '').trim(); if (!c) return ''; try { return D.db.prepare('SELECT code FROM agents WHERE code=?').get(c) ? c : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:114' }); return ''; } };
     const direct = isAgent(t.supplier) || isAgent(t.agent);
     if (direct) return direct;
     const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truck));
@@ -119,7 +119,7 @@ function activeAgentOf(truck) {
     if (viaAssign) return viaAssign;
     const tl = D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 1").get(String(truck));
     return tl ? isAgent(tl.agent_party) : '';
-  } catch (e) { return ''; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:122' }); return ''; }
 }
 
 // الصافي بين طرفين على عربية: من القيود (ledger) + العهد (custody) — «مستحقات مفتوحة من غير مخالصة»
@@ -137,11 +137,11 @@ function netBetween(owner, agent, truck) {
       by[cur] = Math.round(((by[cur] || 0) + v) * 100) / 100;
       items.push({ code: r.code, date: r.date, net: v, currency: cur, type: r.type, operation: r.operation, src: 'ledger' });
     }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:140' });}
   try {
     const c = D.db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM custody WHERE COALESCE(void,'')<>'نعم' AND operation IN (SELECT code FROM operations WHERE truck=? AND ${require('./opsfilter').active()})`).get(truck);   // CANCELLED-TRIP-NOT-FILTERED: عهدة نقلة ملغاة مش مديونية على العربية
     if (c && c.s) { const v = Number(c.s) || 0; by['EGP'] = Math.round(((by['EGP'] || 0) + v) * 100) / 100; items.push({ src: 'custody', net: v, currency: 'EGP' }); }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:144' });}
   const curs = Object.keys(by).filter((k) => by[k] !== 0);
   const single = curs.length <= 1;
   const currency = single ? (curs[0] || 'EGP') : 'MIXED';
@@ -150,7 +150,7 @@ function netBetween(owner, agent, truck) {
 }
 
 function logIt(o) {
-  try { AL.log(Object.assign({ surface: 'api', role: 'system', ip: '-' }, o)); } catch (e) {}
+  try { AL.log(Object.assign({ surface: 'api', role: 'system', ip: '-' }, o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:153' });}
 }
 
 // ---------- عمليات الربط ----------
@@ -194,13 +194,13 @@ function notifySide(kind, truck, driver, party, title, body, titleEn, bodyEn, ex
   try {
     const NT = require('./notify');
     const ids = [];
-    const push = (p) => { try { D.db.prepare("SELECT id FROM users WHERE active=1 AND party=?").all(p).forEach(r => ids.push(r.id)); } catch (e) {} };
+    const push = (p) => { try { D.db.prepare("SELECT id FROM users WHERE active=1 AND party=?").all(p).forEach(r => ids.push(r.id)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:197' });} };
     if (party) push(party);
     if (truck) { const t = truckOf(truck); if (t) { [t.owner1, t.owner2, t.supplier, t.agent].filter(Boolean).forEach(push); } }
-    if (driver) { try { D.db.prepare('SELECT user_id FROM drivers WHERE code=?').all(driver).forEach(r => { if (r.user_id) ids.push(r.user_id); }); } catch (e) {} }
+    if (driver) { try { D.db.prepare('SELECT user_id FROM drivers WHERE code=?').all(driver).forEach(r => { if (r.user_id) ids.push(r.user_id); }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:200' });} }
     const uniq = [...new Set(ids)];
     if (uniq.length) NT.safe(() => NT.notify(uniq, Object.assign({ title, body, title_en: titleEn || null, body_en: bodyEn || null, url: '/app/partner/#/links', tag: 'link-' + Date.now() }, extra || {})));
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:203' });}
 }
 
 function decideLink({ id, ok, note, user, ip }) {
@@ -215,7 +215,7 @@ function decideLink({ id, ok, note, user, ip }) {
     const isOwnerO = isRealOwner(r.truck, user);
     const isAdmO = ['admin', 'executive'].includes(String(user.role || ''));
     const isTargetO = !!r.to_party && String(user.party || '') === String(r.to_party);
-    if (!isOwnerO && !isAdmO && !isTargetO) { try { D.audit(user.username, 'owner_link_denied', 'link_requests', String(r.id), { truck: r.truck, ip: ip || '-' }); } catch (e) {} throw Object.assign(new Error('قرار ملكية العربية من مالكها المسجّل عليها أو الطرف المطلوب ربطه أو الإدارة بس'), { status: 403 }); }
+    if (!isOwnerO && !isAdmO && !isTargetO) { try { D.audit(user.username, 'owner_link_denied', 'link_requests', String(r.id), { truck: r.truck, ip: ip || '-' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:218' });} throw Object.assign(new Error('قرار ملكية العربية من مالكها المسجّل عليها أو الطرف المطلوب ربطه أو الإدارة بس'), { status: 403 }); }
   }
   if (r.kind === 'agent_truck' && t) {
     // 2026-12-15 (قرار main): الصلاحية بالهوية — مالك العربية أو الوكيل المعيّن أو الإدارة. لا بناء صلاحية على حقل يرسله العميل.
@@ -242,7 +242,7 @@ function decideLink({ id, ok, note, user, ip }) {
       }
       linkId = Number(D.db.prepare(`INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
         VALUES(?,?,?,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, (t && [t.owner1, t.owner2].filter(Boolean).includes(r.to_party)) ? 'ملكه' : 'ملك غيره', r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
-      try { D.update('trucks', r.truck, { supplier: r.to_party }, user.username); } catch (e) {}
+      try { D.update('trucks', r.truck, { supplier: r.to_party }, user.username); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:245' });}
     } else if (r.kind === 'owner_truck') {
       linkTable = 'truck_owner_links';
       const existingOwner = D.db.prepare("SELECT * FROM truck_owner_links WHERE truck=? AND owner_party=? AND status IN ('نشط','مطلوب') ORDER BY id DESC LIMIT 1").get(r.truck, r.to_party);
@@ -255,7 +255,7 @@ function decideLink({ id, ok, note, user, ip }) {
       }
       linkId = Number(D.db.prepare(`INSERT INTO truck_owner_links(truck,owner_party,share_pct,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
         VALUES(?,?,100,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
-      try { const tt = truckOf(r.truck); if (tt && !tt.owner1) D.update('trucks', r.truck, { owner1: r.to_party }, user.username); } catch (e) {}
+      try { const tt = truckOf(r.truck); if (tt && !tt.owner1) D.update('trucks', r.truck, { owner1: r.to_party }, user.username); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:258' });}
     } else if (r.kind === 'driver_truck') {
       linkTable = 'driver_links';
       const existingDriver = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(r.driver, r.truck);
@@ -292,7 +292,7 @@ function endLink({ linkTable, id, reason, user, ip }) {
   { const _isAdm = ['admin', 'executive'].includes(String((user && user.role) || ''));
     const _mine = !!(user && user.party) && ((linkTable === 'truck_agent_links' && String(user.party) === String(r.agent_party || '')) || (linkTable === 'truck_owner_links' && String(user.party) === String(r.owner_party || '')) || (linkTable === 'driver_links' && (String(user.party) === String(r.party || '') || String(driverCodeOf(user) || '') === String(r.driver || ''))));
     const _truckOwner = !!(r.truck && isRealOwner(r.truck, user));
-    if (!_isAdm && !_mine && !_truckOwner) { try { D.audit(user && user.username, 'link_end_denied', linkTable, String(r.id), { truck: r.truck || null, ip: ip || '-' }); } catch (e) {} throw Object.assign(new Error('إنهاء الربط من طرفيه أو مالك العربية أو الإدارة بس'), { status: 403 }); } }
+    if (!_isAdm && !_mine && !_truckOwner) { try { D.audit(user && user.username, 'link_end_denied', linkTable, String(r.id), { truck: r.truck || null, ip: ip || '-' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:295' });} throw Object.assign(new Error('إنهاء الربط من طرفيه أو مالك العربية أو الإدارة بس'), { status: 403 }); } }
   const at = now();
   const before = { status: r.status };
   if (linkTable === 'driver_links') {
@@ -308,7 +308,7 @@ function endLink({ linkTable, id, reason, user, ip }) {
         const other = D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status='نشط' AND id<>? ORDER BY id DESC LIMIT 1").get(r.truck, r.id);
         D.update('trucks', r.truck, { supplier: other ? other.agent_party : null }, user.username);
       }
-    } catch (e) { try { console.error('endLink supplier revert fail: ' + e.message); } catch {} }
+    } catch (e) { try { console.error('endLink supplier revert fail: ' + e.message); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:311' });} }
   }
   logIt({ action: 'link_end', entity: linkTable, entity_id: String(r.id), before, after: { status: 'منتهي', reason: String(reason || '') }, detail: 'إنهاء ربط', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkend-' + linkTable + '-' + r.id });
   return { ok: true, id: r.id, status: 'منتهي' };
@@ -322,7 +322,7 @@ function agentOwners(agentParty) {
   const out = { agent: party, owners: [], trucks: 0, drivers: 0, requests: 0 };
   if (!party) return out;
   let trucks = [];
-  try { trucks = D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'").all(party).map(r => String(r.truck)); } catch (e) { trucks = []; }
+  try { trucks = D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'").all(party).map(r => String(r.truck)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:325' }); trucks = []; }
   trucks = [...new Set(trucks)];
   out.trucks = trucks.length;
   const byOwner = new Map();
@@ -334,15 +334,15 @@ function agentOwners(agentParty) {
     for (const o of owners) { const rec = push(o); if (rec && !rec.trucks.includes(t)) rec.trucks.push(t); }
     // السواقين الشغالين على الشاحنة
     let drv = [];
-    try { drv = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active'").all(t).map(r => String(r.driver)); } catch (e) { drv = []; }
+    try { drv = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active'").all(t).map(r => String(r.driver)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:337' }); drv = []; }
     for (const o of owners) { const rec = push(o); for (const d of drv) if (rec && !rec.drivers.includes(d)) rec.drivers.push(d); }
   }
   // أسماء وأرقام الملاك + طلبات الربط المفتوحة
   for (const rec of byOwner.values()) {
-    try { const p = D.db.prepare('SELECT code,name,phone,status FROM parties WHERE code=?').get(rec.party); if (p) { rec.name = p.name; rec.phone = p.phone || null; rec.status = p.status || null; } } catch (e) {}
+    try { const p = D.db.prepare('SELECT code,name,phone,status FROM parties WHERE code=?').get(rec.party); if (p) { rec.name = p.name; rec.phone = p.phone || null; rec.status = p.status || null; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:342' });}
     try {
       rec.requests = enrichRequests(D.db.prepare("SELECT id,code,kind,truck,driver,from_party,to_party,status,created_at FROM link_requests WHERE status='مطلوب' AND (from_party=? OR to_party=?) ORDER BY id DESC LIMIT 20").all(rec.party, rec.party));
-    } catch (e) { rec.requests = []; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:345' }); rec.requests = []; }
     out.drivers += rec.drivers.length;
     out.requests += rec.requests.length;
   }
@@ -354,15 +354,15 @@ const KIND_AR = { owner_truck: 'ملكية عربية', agent_truck: 'وكالة
 const KIND_EN = { owner_truck: 'ownership link', agent_truck: 'truck link to an agent', driver_truck: 'driver link', agent_change: 'agent change' };
 function enrichRequests(rows) {
   const pc = new Map(), tc = new Map(), dc = new Map();
-  const pname = (code) => { const k = String(code || ''); if (!k) return ''; if (!pc.has(k)) { let n = ''; try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(k); n = p ? (p.name || '') : ''; } catch (e) { n = ''; } pc.set(k, n); } return pc.get(k); };
-  const dname = (code) => { const k = String(code || ''); if (!k) return ''; if (!dc.has(k)) { let n = ''; try { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(k); n = d ? (d.name || '') : ''; } catch (e) { n = ''; } dc.set(k, n); } return dc.get(k); };
+  const pname = (code) => { const k = String(code || ''); if (!k) return ''; if (!pc.has(k)) { let n = ''; try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(k); n = p ? (p.name || '') : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:357' }); n = ''; } pc.set(k, n); } return pc.get(k); };
+  const dname = (code) => { const k = String(code || ''); if (!k) return ''; if (!dc.has(k)) { let n = ''; try { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(k); n = d ? (d.name || '') : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:358' }); n = ''; } dc.set(k, n); } return dc.get(k); };
   const unames = new Map();
-  const who = (username) => { const k = String(username || ''); if (!k) return null; if (!unames.has(k)) { let r = null; try { r = D.db.prepare('SELECT username,name,role,is_test,party FROM users WHERE username=?').get(k) || null; } catch (e) { r = null; } unames.set(k, r); } return unames.get(k); };
+  const who = (username) => { const k = String(username || ''); if (!k) return null; if (!unames.has(k)) { let r = null; try { r = D.db.prepare('SELECT username,name,role,is_test,party FROM users WHERE username=?').get(k) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:360' }); r = null; } unames.set(k, r); } return unames.get(k); };
   const tinfo = (code) => {
     const k = String(code || ''); if (!k) return { head_plate: '', trailer_plate: '' };
     if (!tc.has(k)) {
       let h = '', tp = '';
-      try { const t = D.db.prepare('SELECT head_plate,trailer FROM trucks WHERE code=?').get(k); if (t) { h = t.head_plate || ''; if (t.trailer) { const tl = D.db.prepare('SELECT plate FROM trailers WHERE code=?').get(t.trailer); tp = tl ? (tl.plate || '') : ''; } } } catch (e) {}
+      try { const t = D.db.prepare('SELECT head_plate,trailer FROM trucks WHERE code=?').get(k); if (t) { h = t.head_plate || ''; if (t.trailer) { const tl = D.db.prepare('SELECT plate FROM trailers WHERE code=?').get(t.trailer); tp = tl ? (tl.plate || '') : ''; } } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:365' });}
       tc.set(k, { head_plate: h, trailer_plate: tp });
     }
     return tc.get(k);
@@ -383,14 +383,14 @@ function myLinks(user) {
   ensure();
   const party = user.party || '';
   const out = { owner: [], agent: [], driver: [], requests: [], settlements: [] };
-  try { out.owner = D.db.prepare('SELECT * FROM truck_owner_links WHERE owner_party=? ORDER BY id DESC').all(party); } catch (e) {}
-  try { out.agent = D.db.prepare('SELECT * FROM truck_agent_links WHERE agent_party=? ORDER BY id DESC').all(party); } catch (e) {}
+  try { out.owner = D.db.prepare('SELECT * FROM truck_owner_links WHERE owner_party=? ORDER BY id DESC').all(party); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:386' });}
+  try { out.agent = D.db.prepare('SELECT * FROM truck_agent_links WHERE agent_party=? ORDER BY id DESC').all(party); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:387' });}
   try {
     const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(user.id);
     if (d) out.driver = D.db.prepare('SELECT * FROM driver_links WHERE driver=? ORDER BY id DESC').all(d.code);
-  } catch (e) {}
-  try { out.requests = enrichRequests(D.db.prepare('SELECT * FROM link_requests WHERE from_party=? OR to_party=? OR created_by=? ORDER BY id DESC LIMIT 100').all(party, party, user.username)); } catch (e) {}
-  try { out.settlements = D.db.prepare('SELECT * FROM settlements WHERE owner_party=? OR agent_party=? ORDER BY id DESC LIMIT 100').all(party, party); } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:391' });}
+  try { out.requests = enrichRequests(D.db.prepare('SELECT * FROM link_requests WHERE from_party=? OR to_party=? OR created_by=? ORDER BY id DESC LIMIT 100').all(party, party, user.username)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:392' });}
+  try { out.settlements = D.db.prepare('SELECT * FROM settlements WHERE owner_party=? OR agent_party=? ORDER BY id DESC LIMIT 100').all(party, party); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:393' });}
   return out;
 }
 
@@ -402,7 +402,7 @@ function myLinks(user) {
 function ownersOfTruck(truck) {
   const t = truckOf(truck) || {};
   const out = new Set([t.owner1, t.owner2].filter(Boolean));
-  try { D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(truck).forEach(r => { if (r.owner_party) out.add(r.owner_party); }); } catch (e) {}
+  try { D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(truck).forEach(r => { if (r.owner_party) out.add(r.owner_party); }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:405' });}
   return [...out];
 }
 // 2026-12-15 (قرار محمد): مصدر واحد لملكية العربية — جدول الربط (truck_owner_links) + الأعمدة القديمة owner1/owner2.
@@ -410,14 +410,14 @@ function ownersOfTruck(truck) {
 function ownerTruckSet(ownerParty) {
   const p = String(ownerParty || '').trim(); const out = new Set();
   if (!p) return out;
-  try { for (const r of D.db.prepare("SELECT truck FROM truck_owner_links WHERE owner_party=? AND status='نشط'").all(p)) if (r && r.truck) out.add(String(r.truck)); } catch (e) {}
-  try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE owner1=? OR owner2=?').all(p, p)) if (r && r.code) out.add(String(r.code)); } catch (e) {}
+  try { for (const r of D.db.prepare("SELECT truck FROM truck_owner_links WHERE owner_party=? AND status='نشط'").all(p)) if (r && r.truck) out.add(String(r.truck)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:413' });}
+  try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE owner1=? OR owner2=?').all(p, p)) if (r && r.code) out.add(String(r.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:414' });}
   return out;
 }
 function ownsTruck(truck, ownerParty) {
   const p = String(ownerParty || '').trim(), k = String(truck || '').trim();
   if (!p || !k) return false;
-  try { if (D.db.prepare("SELECT 1 FROM truck_owner_links WHERE truck=? AND owner_party=? AND status='نشط' LIMIT 1").get(k, p)) return true; } catch (e) {}
+  try { if (D.db.prepare("SELECT 1 FROM truck_owner_links WHERE truck=? AND owner_party=? AND status='نشط' LIMIT 1").get(k, p)) return true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:420' });}
   const t = truckOf(k) || {}; return t.owner1 === p || t.owner2 === p;
 }
 function isOwnerOf(truck, user) {
@@ -431,7 +431,7 @@ function isOwnerOf(truck, user) {
 }
 // 2026-12-15 (قرار محمد): التفويض باسم المالك فقط — لا سلسلة تفويض، والإزالة فورية.
 function isRealOwner(truck, user) { return !!(user && user.party && ownersOfTruck(truck).includes(String(user.party))); }
-function driverCodeOf(user) { try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(user && user.id); return r ? String(r.code) : null; } catch (e) { return null; } }
+function driverCodeOf(user) { try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(user && user.id); return r ? String(r.code) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:434' }); return null; } }
 // المالك مدير افتراضيًا. أي طرف تاني (مالك تاني/وكيل/سواق/أي طرف) بيبقى مدير بنطاق محدد من صف نشط.
 function managerScopes(truck, user) {
   if (!user) return [];
@@ -444,13 +444,13 @@ function managerScopes(truck, user) {
       if (!mine) continue;
       if (r.scope === 'both') { out.add('trips'); out.add('payments'); } else out.add(r.scope);
     }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:447' });}
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): تفويض المالك على العربية (ownerdelegation) بيفتح نفس النطاقين
   try {
     const OD = require('./ownerdelegation');
     if (OD.canOn(user, 'trip_manage', { truck: truck }).ok) out.add('trips');
     if (OD.canOn(user, 'accounts_manager', { truck: truck }).ok || OD.canOn(user, 'settle_full', { truck: truck }).ok) out.add('payments');
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:453' });}
   return [...out];
 }
 function canManage(truck, user, scope) { return managerScopes(truck, user).includes(scope); }
@@ -493,8 +493,8 @@ function grantManager({ truck, manager_party, manager_user_id, manager_name, sco
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): المالك أو اللي المالك فوّضه بإدارة العربية كاملة.
   // عضو الفريق اللي على نفس حساب المالك مش «المالك»: isRealOwner بيطابق كود الطرف، فعضو الفريق
   // كان بيطابق كمان — والتفويض هو اللي بيديله الصلاحية.
-  const _odTruck = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: truck }).ok; } catch (e) { return false; } })();
-  const _member = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { return false; } })();
+  const _odTruck = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: truck }).ok; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:496' }); return false; } })();
+  const _member = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:497' }); return false; } })();
   if ((_member || !isRealOwner(truck, user)) && !_odTruck) throw Object.assign(new Error('التفويض من مالك العربية أو اللي المالك فوّضه بإدارتها'), { status: 403 });
   const sc = ['trips', 'payments', 'both'].includes(String(scope)) ? String(scope) : 'both';
   if (!manager_party && !manager_user_id) throw Object.assign(new Error('حدد المدير (كود طرف أو حساب)'), { status: 400 });
@@ -510,8 +510,8 @@ function revokeManager({ id, reason, user, ip }) {
   ensure();
   const r = D.db.prepare('SELECT * FROM truck_manager_links WHERE id=?').get(Number(id) || 0);
   if (!r) throw Object.assign(new Error('التفويض غير موجود'), { status: 404 });
-  const _member2 = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { return false; } })();
-  const _odTruck2 = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: r.truck }).ok; } catch (e) { return false; } })();
+  const _member2 = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:513' }); return false; } })();
+  const _odTruck2 = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: r.truck }).ok; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:514' }); return false; } })();
   if ((_member2 || !isRealOwner(r.truck, user)) && !_odTruck2) throw Object.assign(new Error('الشيل من مالك العربية أو اللي المالك فوّضه بإدارتها'), { status: 403 });
   if (r.status !== 'نشط') throw Object.assign(new Error('التفويض غير نشط'), { status: 400 });
   const at = now();
@@ -527,8 +527,8 @@ function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
   if (!t) throw Object.assign(new Error('العربية غير موجودة'), { status: 404 });
   const ownerSide = [t.owner1, t.owner2].filter(Boolean);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق مش المالك — تغيير الوكيل محتاج تفويض «إدارة العربية كاملة».
-  const _mem3 = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { return false; } })();
-  const _od3 = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: truck }).ok; } catch (e) { return false; } })();
+  const _mem3 = (() => { try { return (JSON.parse((user && user.perms) || '{}') || {}).member === true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:530' }); return false; } })();
+  const _od3 = (() => { try { return require('./ownerdelegation').canOn(user, 'truck_manage', { truck: truck }).ok; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:531' }); return false; } })();
   if ((_mem3 || !ownerSide.includes(user.party)) && !_od3 && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('تغيير الوكيل من المالك أو اللي المالك فوّضه بإدارة العربية'), { status: 403 });
   const oldAgent = activeAgentOf(truck);
   if (!oldAgent) throw Object.assign(new Error('العربية غير مربوطة بوكيل حاليًا'), { status: 400 });
@@ -552,7 +552,7 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
   if (r.status !== 'قيد المراجعة') throw Object.assign(new Error('الطلب غير مفتوح'), { status: 400 });
   if (String(user.party || '') !== String(r.old_supplier || '') && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('القرار للوكيل الحالي بس'), { status: 403 });
   const net = netBetween(String(r.truck || ''), String(r.old_supplier || ''), r.truck);
-  const snap = (() => { try { return JSON.parse(r.settle_snapshot || '{}'); } catch (e) { return {}; } })();
+  const snap = (() => { try { return JSON.parse(r.settle_snapshot || '{}'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:555' }); return {}; } })();
   const amount = Number(net.amount) || 0;
   const signed = D.db.prepare("SELECT status FROM settlements WHERE agent_change_id=? ORDER BY id DESC LIMIT 1").get(r.id);
   if (ok && amount !== 0 && (!signed || signed.status !== 'مخالصة')) {
@@ -580,7 +580,7 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
     });
   }
   D.db.prepare('UPDATE supplier_change_requests SET status=?, decided_by=?, decided_at=?, settled_at=? WHERE id=?').run(status, user.username, at, ok ? at : null, r.id);
-  try { D.db.prepare("UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE link_table='supplier_change_requests' AND link_id=?").run(ok ? 'مقبول' : 'مرفوض', user.username, at, String(note || '').slice(0, 300), r.id); } catch (e) {}
+  try { D.db.prepare("UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE link_table='supplier_change_requests' AND link_id=?").run(ok ? 'مقبول' : 'مرفوض', user.username, at, String(note || '').slice(0, 300), r.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:583' });}
   logIt({ action: ok ? 'agent_change_accept' : 'agent_change_reject', entity: 'supplier_change_requests', entity_id: String(r.id), before: { status: 'قيد المراجعة', agent: r.old_supplier }, after: { status, new_agent: r.new_supplier, net: amount }, detail: 'قرار فض الشباك', username: user.username, role: user.role, ip: ip || '-', request_id: 'agentchg-' + r.id });
   notifySide('agent_change', r.truck, null, r.requested_by, ok ? 'تم تغيير الوكيل' : 'رفض تغيير الوكيل', 'العربية ' + r.truck + ' — ' + status, ok ? 'Agent changed' : 'Agent change rejected', 'Truck ' + r.truck + ' — ' + (ok ? 'changed' : 'rejected'));
   return { ok: true, id: r.id, status, net: amount };
@@ -590,7 +590,7 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): «يصفي تصفية كاملة» — عضو الفريق محتاج تفويض settle_full،
 // وصاحب الحساب مش محتاج. التفويض «مرة واحدة» بيتستهلك عند أول تصفية.
 function settleGate(user, truck, ref) {
-  let p = {}; try { p = JSON.parse((user && user.perms) || '{}') || {}; } catch (e) { p = {}; }
+  let p = {}; try { p = JSON.parse((user && user.perms) || '{}') || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:593' }); p = {}; }
   if (!user || p.member !== true) return;
   require('./ownerdelegation').need(user, 'settle_full', { truck: truck, consume: true }, ref);
 }
@@ -616,7 +616,7 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
   const at = now();
   const id = Number(D.db.prepare(`INSERT INTO settlements(code,truck,owner_party,agent_party,amount,currency,status,net_snapshot,agent_change_id,note,created_at,created_by)
     VALUES(?,?,?,?,?,?,'بانتظار الطرفين',?,?,?,?,?)`).run(code, truck, owner, agent, amt, (net.mixed ? String(currency || 'EGP') : (net.currency || 'EGP')), JSON.stringify(net), agent_change_id || null, String(note || '').slice(0, 300), at, user.username).lastInsertRowid);
-  if (agent_change_id) { try { D.db.prepare('UPDATE supplier_change_requests SET settle_id=?, settle_required=1 WHERE id=?').run(id, agent_change_id); } catch (e) {} }
+  if (agent_change_id) { try { D.db.prepare('UPDATE supplier_change_requests SET settle_id=?, settle_required=1 WHERE id=?').run(id, agent_change_id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:619' });} }
   logIt({ action: 'settlement_create', entity: 'settlements', entity_id: String(id), before: null, after: { code, truck, owner, agent, amount: amt, currency: net.currency }, detail: 'إنشاء مخالصة', username: user.username, role: user.role, ip: ip || '-', request_id: 'stl-' + id });
   notifySide('settlement', truck, null, agent, 'مخالصة بانتظار توقيعك', 'مخالصة ' + code + ' بمبلغ ' + amt + ' — محتاجة ضغطتك.', 'Settlement awaiting your signature', 'Settlement ' + code + ' for ' + amt + ' — needs your signature.');
   return { ok: true, id, code, amount: amt, currency: net.currency, status: 'بانتظار الطرفين', status_i18n: settleI18n('بانتظار الطرفين') };
@@ -661,14 +661,14 @@ function docsOf(subject_type, subject_code) {
     return D.db.prepare(`SELECT dl.id AS link_id, dl.kind AS doc_kind, d.id, d.code, d.name, d.mime, d.size, d.section, d.uploaded_at
       FROM doc_links dl JOIN documents d ON d.id = dl.doc_id
       WHERE dl.subject_type=? AND dl.subject_code=? AND COALESCE(d.deleted_at,'')='' ORDER BY dl.id DESC`).all(subject_type, subject_code);
-  } catch (e) { return []; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:664' }); return []; }
 }
 
 
 // كل شيء للموظف/الإدارة في شاشة واحدة
 function allLinks() {
   ensure();
-  const q = (sql) => { try { return D.db.prepare(sql).all(); } catch (e) { return []; } };
+  const q = (sql) => { try { return D.db.prepare(sql).all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:671' }); return []; } };
   return {
     owner_links: q('SELECT * FROM truck_owner_links ORDER BY id DESC LIMIT 500'),
     agent_links: q('SELECT * FROM truck_agent_links ORDER BY id DESC LIMIT 500'),
@@ -766,7 +766,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
       const _partySide = !!_p && (_p === String(owner) || _p === String(agent));
       const _fin = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(String(u.role || ''));
       const _tOwner = !!truck && isRealOwner(truck, u);
-      if (!_partySide && !_fin && !_tOwner) { try { D.audit(u.username, 'link_net_denied', 'parties', String(owner) + '|' + String(agent), { truck: truck || null, ip: ip || '-' }); } catch (e) {} throw forbid('حركة الحساب بين طرفين لطرفيها أو مالك العربية أو المالية بس'); } }
+      if (!_partySide && !_fin && !_tOwner) { try { D.audit(u.username, 'link_net_denied', 'parties', String(owner) + '|' + String(agent), { truck: truck || null, ip: ip || '-' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'linking.js:769' });} throw forbid('حركة الحساب بين طرفين لطرفيها أو مالك العربية أو المالية بس'); } }
     return send(res, 200, { ok: true, owner, agent, truck, net: netBetween(owner, agent, truck) }), true;
   }
   throw bad('مسار غير معروف.');
