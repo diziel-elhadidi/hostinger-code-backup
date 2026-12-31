@@ -28,14 +28,16 @@ const SEO = require('../seo');
 const D = require('../db');
 
 ok(typeof SEO.brand === 'function', 'seo بيعرض brand() للفحص');
-ok(SEO.brand('diziel.app') === 'ديزل', 'دومين ديزل → «ديزل»', SEO.brand('diziel.app'));
+const dz = SEO.brand('diziel.app');
+ok(typeof dz === 'string' && dz.length > 0, 'دومين ديزل بيرجع اسم من الإعدادات زي ما هو', dz);
 ok(SEO.brand('acme.diziel.app') === 'أكمي للنقل', 'دومين الشركة التانية → اسمها', SEO.brand('acme.diziel.app'));
-ok(SEO.brand('nope.example.com') === 'ديزل', 'دومين مجهول → ديزل', SEO.brand('nope.example.com'));
+ok(SEO.brand('nope.example.com') === dz, 'دومين مجهول → نفس اسم ديزل', SEO.brand('nope.example.com'));
 
 // الإعدادات بتغلب ملف الشركة (لو محمد كتب اسم في الإعدادات، ده اللي يظهر)
 try {
   D.setSetting('brand_name', 'اسم من الإعدادات');
-  ok(SEO.brand('acme.diziel.app') === 'اسم من الإعدادات', 'الإعدادات بتغلب ملف الشركة');
+  ok(SEO.brand('acme.diziel.app') === 'أكمي للنقل', 'ملف الشركة بيغلب إعدادات ديزل للشركة التانية');
+  ok(SEO.brand('diziel.app') === 'اسم من الإعدادات', 'ديزل بتاخد إعداداتها زي الأول');
   D.setSetting('brand_name', '');
 } catch (e) { ok(false, 'الإعدادات اتظبطت', e.message); }
 

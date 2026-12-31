@@ -43,11 +43,11 @@ const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-US');
 let _host = '';   // ٢٠٢٦-١٢-٣١ (تحضير التأجير): دومين الطلب — عشان اسم الشركة ييجي من ملف الشركة لما الإعدادات مافيهاش اسم
 const brand = (h) => {
-  const S = D.getSettings();
-  const own = String(S.brand_name || '').trim() || String(S.company_name || '').trim().split(/\s+/)[0];
-  if (own) return own;
+  // شركة مستأجرة: اسمها من ملفها (هو تعريفها، والإعدادات جوّاه قاعدة كل شركة لوحدها).
   try { const T = require('./tenant'); const t = T.current({ host: h != null ? h : _host }); if (t && t.id !== T.DEFAULT_ID && t.brand && t.brand.name_ar) return t.brand.name_ar; } catch (e) {}
-  return 'ديزل';
+  // ديزل: نفس الترتيب القديم بالحرف — إعدادات الاسم، وإلا شركة، وإلا «ديزل».
+  const S = D.getSettings();
+  return String(S.brand_name || '').trim() || String(S.company_name || '').trim().split(/\s+/)[0] || 'ديزل';
 };
 const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
 const legal = () => String(D.getSettings().company_name || '').trim();
