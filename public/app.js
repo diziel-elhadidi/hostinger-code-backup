@@ -845,7 +845,7 @@ const PARTY_VIEWS = { clients: { title: 'العملاء', is: (t) => String(t ||
   sup_indiv: { title: 'مورد فرد', is: (t) => String(t || '') === 'مورد', row: (r) => String(r.supplier_class || '') === 'فرد' },
   sup_none: { title: 'بدون تصنيف', is: (t) => String(t || '') === 'مورد', row: (r) => !String(r.supplier_class || '').trim() } };   // 2026-12-17: الموردين القدام بدون تصنيف يبانوا لحد ما يتصنفوا
 // هل المستخدم يعتمد السجل ده؟ الإدارة العليا تعتمد الكل، ومدير القسم يعتمد شغل قسمه
-const canApproveUI = (key, row) => { const ap = S.meta.user.approves; if (!ap) return false; if (ap.all) return true; const v = ap[key]; if (!v) return false; if (key !== 'parties') return true; const cl = String((row && row.type) || '').startsWith('عميل'); return v === 'clients' ? cl : !cl; };
+const canApproveUI = (key, row) => { const ap = (S.meta && S.meta.user && S.meta.user.approves) || null; if (!ap) return false;   if (ap.all) return true; const v = ap[key]; if (!v) return false; if (key !== 'parties') return true; const cl = String((row && row.type) || '').startsWith('عميل'); return v === 'clients' ? cl : !cl; };
 const partyNav = (type) => PARTY_VIEWS.clients.is(type) ? 'clients' : 'suppliers';
 // شؤون الموظفين: قسم لوحده في القائمة، منفصل عن المستخدمين (حسابات الدخول والصلاحيات تحت الإدارة)
 // ORDER-FLOW: بند «مسار الطلبات» بيتضاف من public/orderflow.js نفسه — مايظهرش على برود
@@ -14401,6 +14401,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const stepMissing = (n) => { const all = validate(1); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
   const reviewNodes = () => {
+    ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
     const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
     add('نوع الطلب', (w.truck_type && w.truck_type.value) || '');
     add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
@@ -14421,7 +14422,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     return [
       h('div', { class: 'dz-sec-h' }, 'مراجعة الطلب'),
       h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.'),
-      ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', {}, k + ': '), h('b', {}, v)))
+      ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', {}, k + ': '), h('b', {}, v))),
+      termsNode()   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: شروط الدفع جوه المراجعة نفسها
     ];
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
