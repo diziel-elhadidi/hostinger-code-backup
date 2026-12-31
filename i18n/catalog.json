@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94115,
+   "ui": 94136,
    "enum": 1
   },
   "counts": {
-   "total": 19739,
+   "total": 19760,
    "error": 2089,
-   "ui": 17348,
+   "ui": 17369,
    "enum": 148
   }
  },
@@ -98868,6 +98868,111 @@
   "ui.94114": {
    "ar": "حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.",
    "en": "Your account is waiting for the company's approval before your first order, because you signed up without an email. We'll call the number you registered once it's approved — you don't need to do anything.",
+   "src": "ui"
+  },
+  "ui.94115": {
+   "ar": "سجل الإصدارات",
+   "en": "Releases",
+   "src": "ui"
+  },
+  "ui.94116": {
+   "ar": "بحسب سجل الإصدارات…",
+   "en": "Reading the release log…",
+   "src": "ui"
+  },
+  "ui.94117": {
+   "ar": "كل نشرة صف: الكوميت · البوابات · مين وافق · النتيجة · حكم المطابقة. النسخة الشغالة والملف بيتقروا لحظة العرض.",
+   "en": "One row per release: commit, gates, approver, result and the parity verdict. The running version and the log are read at the moment the screen opens.",
+   "src": "ui"
+  },
+  "ui.94118": {
+   "ar": "البيئة",
+   "en": "Environment",
+   "src": "ui"
+  },
+  "ui.94119": {
+   "ar": "النسخة الشغالة",
+   "en": "Running version",
+   "src": "ui"
+  },
+  "ui.94120": {
+   "ar": "آخر نشرة مسجّلة",
+   "en": "Last recorded release",
+   "src": "ui"
+  },
+  "ui.94121": {
+   "ar": "المطابقة برود/تيست",
+   "en": "Prod/test parity",
+   "src": "ui"
+  },
+  "ui.94122": {
+   "ar": "انحراف",
+   "en": "Drift",
+   "src": "ui"
+  },
+  "ui.94123": {
+   "ar": "نشرة مش مسجّلة — ",
+   "en": "A release is not recorded — ",
+   "src": "ui"
+  },
+  "ui.94124": {
+   "ar": "الشجرة الحية = آخر نشرة مسجّلة",
+   "en": "The live tree matches the last recorded release",
+   "src": "ui"
+  },
+  "ui.94125": {
+   "ar": "مش متاح — ",
+   "en": "Not available — ",
+   "src": "ui"
+  },
+  "ui.94126": {
+   "ar": "مفيش نشرة مسجّلة للبيئة دي.",
+   "en": "No release recorded for this environment yet.",
+   "src": "ui"
+  },
+  "ui.94127": {
+   "ar": "مفيش نشرة مسجّلة",
+   "en": "No release recorded",
+   "src": "ui"
+  },
+  "ui.94128": {
+   "ar": "نشرة",
+   "en": "releases",
+   "src": "ui"
+  },
+  "ui.94129": {
+   "ar": "البوابات:",
+   "en": "Gates:",
+   "src": "ui"
+  },
+  "ui.94130": {
+   "ar": "· مين وافق:",
+   "en": "· Approved by:",
+   "src": "ui"
+  },
+  "ui.94131": {
+   "ar": "· المطابقة:",
+   "en": "· Parity:",
+   "src": "ui"
+  },
+  "ui.94132": {
+   "ar": "مختلف",
+   "en": "Differs",
+   "src": "ui"
+  },
+  "ui.94133": {
+   "ar": " (مش متحقق إنها العملية الشغالة)",
+   "en": " (not verified as the running process)",
+   "src": "ui"
+  },
+  "ui.94134": {
+   "ar": "سجل الإصدارات رفض الصف:",
+   "en": "The release log rejected the row:",
+   "src": "ui"
+  },
+  "ui.94135": {
+   "ar": "صف غير صالح",
+   "en": "invalid row",
    "src": "ui"
   }
  }
