@@ -528,6 +528,12 @@ function prepare(e, input, u, existing, opts = {}) {
       }
     }
   }   // after(code): يُنفَّذ داخل نفس معاملة الحفظ
+  // UJ-PAY-04: أوراق التفريغ — القيم القديمة ('ورق' · 'واتساب') بتتحوّل للمفردات الرسمية قبل الفاليديشن
+  // (poldeliv.canon) عشان الطلبات والواجهات القديمة ما تتكسرش، والقيمة الغريبة تفضل مرفوضة.
+  if ((e === 'offers' || e === 'operations') && input && input.unload_papers != null && String(input.unload_papers).trim() !== '') {
+    const _pdCanon = require('./poldeliv').canon(input.unload_papers);
+    if (_pdCanon && _pdCanon !== String(input.unload_papers).trim()) input = Object.assign({}, input, { unload_papers: _pdCanon });
+  }
   // بند CARGO-FREE-TEXT (2026-12-25): نص البضاعة حر، فـ«بضاعة عامة» و«بضائع عامة» كانوا نوعين بحرف واحد.
   // بنوحّد الكتابة المعروفة للنوع الرسمي، والنص اللي مش معروف بيفضل زي ما هو (حر)، والتوحيد بيتسجل بكود الطلب.
   if (e === 'offers' && input && input.cargo != null && String(input.cargo).trim() !== '') {
@@ -1242,7 +1248,10 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'projects' && !existing) out.created_by_name = u.name || u.username;
   // 2026-12-21 (قرار main): عميل جديد من غير مالك — بوابة warngate (warn افتراضيًا).
   if (e === 'parties' && !existing && /عميل/.test(String(out.type || input.type || ''))) {
-    const _g = require('./warngate').gate('customerowner', !String(out.owner || input.owner_id || '').trim(), String(out.code || input.code || input.phone || ''), { type: String(out.type || input.type || '') });
+    // CREATE-CLIENT-500: «المسؤول» على الطرف هو account_manager (مدير الحساب) — مفيش عمود اسمه owner في parties،
+    // فالبوابة كانت بتشوف فاضي دايمًا وتمنع إنشاء أي عميل من الـAPI/الشاشة.
+    const _own = String(out.account_manager || out.sales_emp || out.owner || input.owner_id || '').trim();
+    const _g = require('./warngate').gate('customerowner', !_own, String(out.code || input.code || input.phone || ''), { type: String(out.type || input.type || '') });
     if (_g.ok === false) throw bad('عميل جديد من غير مسؤول — حدد المسؤول الأول (بند ٣٨٥).');
   }
   // 2026-12-21 (قرار محمد): بوابة العربون ١٠٪ — النقلة ماتتحركش قبل تسجيل التحصيل.
@@ -1338,6 +1347,19 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   // WP-27: قواعد حوكمة الشركاء (حصص، اتفاقيات، نصاب) على مسار الحفظ نفسه — مش على الشاشة بس
   if (e === 'partners' || e === 'partner_shares' || e === 'partner_meetings' || e === 'partner_withdrawals') require('./partners').checkRow(e, out, full, existing, bad);
+  // UJ-PAY-04: «المستندات الأصلية مع العربية» — أوراق التفريغ بتتسجل بعنوان إرسالها وبعمولتها من الإعدادات.
+  //   unload_papers_addr حقل noform (مش في الفورم العام) فكان بيتشال قبل الحفظ ومستحيل يتسجل من الـAPI/البوابة.
+  if ((e === 'offers' || e === 'operations') && out && out.unload_papers) {
+    const PDx = require('./poldeliv');
+    const _addr = String((input && input.unload_papers_addr) || '').trim();
+    if (_addr) out.unload_papers_addr = _addr;
+    if (PDx.needsAddr(out.unload_papers)) {
+      if (_addr) out.unload_papers_cost = PDx.fee(out.unload_papers, D.getSettings());
+      else if (!existing) { try { D.audit((u && u.username) || 'system', 'unload_papers_addr_missing', e, String(out.code || ''), { papers: out.unload_papers }); } catch (e9) { } }
+    } else out.unload_papers_cost = 0;
+    if (out.unload_papers_addr) full.unload_papers_addr = out.unload_papers_addr;
+    full.unload_papers_cost = out.unload_papers_cost;
+  }
   return { out, full, after, creditWarn };
 }
 
@@ -4785,7 +4807,7 @@ const SETTINGS_NOT_SAVED = [];
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
       if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
     }
-    const { out, full, after, creditWarn } = prepare(e, b, u, null);
+    let { out, full, after, creditWarn } = prepare(e, b, u, null);   // CREATE-CLIENT-500: out بيتعاد إسناده في persons.enforceEntity (سطر ٤٨١٤) — const كان بيرمي «Assignment to constant variable» → ٥٠٠ على إنشاء طرف/سائق/وكيل
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
     if (e === 'expenses' && !String(out.bearer || '').trim()) out.bearer = require('./expbearer').defaultFor(out.category);   // UJ-EXP-07: المسؤول الافتراضي لكل نوع مصروف — بيتثبت وقت التسجيل، فتغيير الافتراضي بعد كده مايغيّرش مصاريف قديمة
     // 2026-12-15 (قرار محمد): السند القانوني قبل أي التزام تعاقدي أو مالي — نقلة أو تحصيل

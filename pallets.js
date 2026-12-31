@@ -38,7 +38,7 @@ const day = (v) => { const s = v ? String(v).slice(0, 10) : ''; return /^\d{4}-\
 const today = () => new Date().toISOString().slice(0, 10);
 const WHO = (u) => String((u && (u.username || u.name)) || 'system');
 
-function add(input, user) {
+function addPallets(input, user) {
   const x = DB(); ensure();
   input = input || {};
   const count = Math.max(1, Math.min(500, Math.floor(Number(input.count) || 1)));
@@ -58,7 +58,7 @@ function add(input, user) {
 
 function get(code) { const x = DB(); ensure(); return x.db.prepare('SELECT * FROM pallets WHERE code=?').get(String(code || '').trim()) || null; }
 
-function send(input, user) {
+function sendPallets(input, user) {
   const x = DB(); ensure();
   input = input || {};
   const p = get(input.code);
@@ -75,7 +75,7 @@ function send(input, user) {
   return { ok: true, code: p.code, client, due_at: due, state: 'عند العميل' };
 }
 
-function receive(input, user) {
+function receivePallets(input, user) {
   const x = DB(); ensure();
   input = input || {};
   const p = get(input.code);
@@ -142,10 +142,12 @@ async function route(ctx) {
   if (method === 'GET' && p[1] === 'overdue') return send(res, 200, overdue(url.searchParams.get('date') || '')), true;
   if (method === 'GET' && p[1] === 'operation') return send(res, 200, returnsForOperation(url.searchParams.get('code') || '')), true;
   if (method === 'GET' && !p[1]) { const rows = list({ state: url.searchParams.get('state'), client: url.searchParams.get('client') }); return send(res, 200, { count: rows.length, rows }), true; }
-  if (method === 'POST' && p[1] === 'add') { if (!WRITE.includes(role)) throw forbid('إضافة بالتات للتشغيل'); const b = await readBody(req); return send(res, 200, add(b, u)), true; }
-  if (method === 'POST' && p[1] === 'send') { if (!WRITE.includes(role)) throw forbid('خروج بالتات للتشغيل'); const b = await readBody(req); return send(res, 200, send(b, u)), true; }
-  if (method === 'POST' && p[1] === 'receive') { if (!WRITE.includes(role)) throw forbid('رجوع بالتات للتشغيل'); const b = await readBody(req); return send(res, 200, receive(b, u)), true; }
+  if (method === 'POST' && p[1] === 'add') { if (!WRITE.includes(role)) throw forbid('إضافة بالتات للتشغيل'); const b = await readBody(req); return send(res, 200, addPallets(b, u)), true; }
+  if (method === 'POST' && p[1] === 'send') { if (!WRITE.includes(role)) throw forbid('خروج بالتات للتشغيل'); const b = await readBody(req); return send(res, 200, sendPallets(b, u)), true; }
+  if (method === 'POST' && p[1] === 'receive') { if (!WRITE.includes(role)) throw forbid('رجوع بالتات للتشغيل'); const b = await readBody(req); return send(res, 200, receivePallets(b, u)), true; }
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, setDb, ensure, add, send, receive, list, scan, balance, overdue, returnsForOperation };
+module.exports = { route, setDb, ensure, add: addPallets, send: sendPallets, receive: receivePallets, list, scan, balance, overdue, returnsForOperation };
+// ملاحظة UJ-NEW-29: أسماء الدوال اتغيّرت لـ addPallets/sendPallets/receivePallets لأن route بتاخد send من الـctx (رد HTTP)،
+// فكان استدعاء send(b,u) بينده الرد بدل الدالة → ٥٠٠ على POST /api/pallets/send و/receive. الأسماء القديمة لسه مصدّرة كأسماء بديلة.
