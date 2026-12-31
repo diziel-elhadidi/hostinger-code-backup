@@ -38,6 +38,9 @@ function cfg(over, settings) {
     admin: pctOk(o.admin != null ? o.admin : S.admin_fee_pct, RD.DEFAULT_ADMIN_ON_TOP_PCT),                  // إداري على سعر العميل (فوقه)
     agent: pctOk(o.agent != null ? o.agent : S.agent_commission_pct, RD.DEFAULT_AGENT_PCT),                  // وكيل من سعر العربية
     ins_reserve: pctOk(o.ins_reserve != null ? o.ins_reserve : S.insurance_reserve_pct, RD.DEFAULT_INSURANCE_RESERVE_PCT),   // تأمينات من سعر العربية
+    // مفتاح التأمين (settings.insurance_premium · الافتراضي مقفول — قرار محمد ٢٨ ديسمبر).
+    // مقفول ⇒ احتياطي التأمين صفر ومفيش أي خصم من نصيب ديزل.
+    ins_on: (() => { const v = o.ins_on != null ? o.ins_on : S.insurance_premium; const t = String(v == null ? 'off' : v).trim().toLowerCase(); return t === 'on' || t === 'true' || t === '1' || t === 'yes' || t === 'نعم'; })(),
     vat: pctOk(o.vat != null ? o.vat : S.vat_rate, RD.DEFAULT_VAT_RATE),
     // ٢٩ ديسمبر ٢٠٢٦ (شرط محمد 302647849): التأمينات نسبة أو مبلغ ثابت لكل نقلة.
     ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',
@@ -74,7 +77,7 @@ function build(truckPrice, opts) {
   const diff = r2(truck * c.markup);                  // الفرق اللي بيتوزع
   const clientPrice = r2(truck + diff);               // سعر العميل قبل الإداري
   // التأمينات: وضع percent = نسبة من سعر العربية · وضع fixed = مبلغ ثابت بالجنيه (شرط محمد 302647849)
-  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(truck * c.ins_reserve);
+  const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(truck * c.ins_reserve));
   const agent = hasAgent ? r2(truck * c.agent) : 0;   // وكيل — من سعر العربية
   const diesel = r2(diff - insuranceReserve - agent); // عمولة ديزل = الباقي (بالطرح — المجموع بيقفل)
   const admin = r2(clientPrice * c.admin);            // إداري فوق سعر العميل
@@ -89,7 +92,8 @@ function build(truckPrice, opts) {
   const _expDiesel = r2(truck * c.diesel);
   if (Math.abs(_expDiesel - diesel) > 0.01) warnings.push('عمولة ديزل ' + diesel + ' مختلفة عن النسبة المتوقعة ' + Math.round(c.diesel * 100) + '٪ (' + _expDiesel + ') — الباقي هو الشغال، والفرق من وضع التأمينات');
   if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(truck * c.agent) + ') اتحوّل لعمولة ديزل');
-  if (+c.ins_reserve === 0) warnings.push('التأمينات المحجوزة صفر — مفيش حجز على سعر العربية');
+  if (!c.ins_on) warnings.push('مفتاح التأمين مقفول (insurance_premium=off): احتياطي التأمين صفر ومفيش خصم من ديزل');
+  else if (+c.ins_reserve === 0) warnings.push('التأمينات المحجوزة صفر — مفيش حجز على سعر العربية');
   if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير markup ومن غير إداري');
 
   // اختبار الإقفال: العربية + تأمينات + وكيل + ديزل = سعر العميل · والضريبة على (سعر العميل + الإداري + الإضافات)
@@ -131,7 +135,7 @@ function split(clientPrice, truckPrice, opts) {
   const client = r2(P), truck = r2(X);
   const diff = r2(client - truck);
   const ruleDiff = r2(truck * c.markup);
-  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(truck * c.ins_reserve);
+  const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(truck * c.ins_reserve));
   const agent = hasAgent ? r2(truck * c.agent) : 0;
   const diesel = r2(diff - insuranceReserve - agent);
   const admin = r2(client * c.admin);
