@@ -34,6 +34,11 @@ const r2 = (x) => Math.round(x * 100) / 100;
   assert.ok(cr, 'دائن على مستحق لشركات التأمين');
   assert.strictEqual(r2(dr.debit), 13000, 'المدين ١٣٬٠٠٠ — الفعلي ' + dr.debit);
   assert.strictEqual(r2(cr.credit), 13000, 'الدائن ١٣٬٠٠٠ — الفعلي ' + cr.credit);
+  // القيد مستقل: نوعه لوحده ومش مدموج في قيد الفاتورة، ومش متكرر على نفس النقلة
+  assert.strictEqual(String(e0.kind || ''), 'تأمين محجوز', 'نوع القيد «تأمين محجوز» مش «فاتورة عميل» — الفعلي ' + e0.kind);
+  assert.strictEqual(ent.length, 1, 'قيد واحد بس على النقلة (مفيش إضافة مرتين) — الفعلي ' + ent.length);
+  const invEntries = rows.filter((e) => String(e.kind || '') === 'فاتورة عميل' && String(e.ref || e.code || '') === 'OP-IJ');
+  assert.ok(!invEntries.some((e) => (e.lines || []).some((l) => /مستحق لشركات التأمين/.test(String(l.account || '')))), 'قيد الفاتورة مافيهوش سطر التأمين المحجوز');
 
   // تجاوز نسبة التأمين لنقلة: ١٠٪ بدل ١٣٪ ⇒ المحجوز ١٠٬٠٠٠
   TS.setOverride('OP-IJ', { insurance_reserve_pct: 10, reason: 'اتفاق خاص مع المالك على التأمين' }, { username: 'tester' });
