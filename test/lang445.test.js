@@ -1,9 +1,11 @@
+// SITE-PREVIEW-V1-REMOVED (٣١ ديسمبر ٢٠٢٦): مجلد public/site-preview-v1 اتشال بقرار main.
+// المسار اتغيّر من site-preview-v1 لـsite-preview — نفس الفحوص.
 'use strict';
 // بند ٤٤٥: اكتشاف لغة + زر تبديل ظاهر + الاختيار اليدوي يكسب ويتحفظ.
 const fs = require('fs'), path = require('path');
 let pass = 0, fail = 0;
 const ok = (n, c, e) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (e ? ' :: ' + e : '')); } };
-const base = path.join(__dirname, '..', 'public', 'site-preview-v1');
+const base = path.join(__dirname, '..', 'public', 'site-preview');
 const js = fs.readFileSync(path.join(base, 'lang-445.js'), 'utf8');
 ok('detects from navigator.language', /navigator\.language/.test(js));
 ok('saves the manual choice', /localStorage\.setItem\(KEY, v\)/.test(js) && /dz_lang=/.test(js));

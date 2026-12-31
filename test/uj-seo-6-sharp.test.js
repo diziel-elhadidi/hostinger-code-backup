@@ -1,3 +1,5 @@
+// SITE-PREVIEW-V1-REMOVED (٣١ ديسمبر ٢٠٢٦): مجلد public/site-preview-v1 اتشال بقرار main.
+// المسار اتغيّر من site-preview-v1 لـsite-preview — نفس الفحوص.
 'use strict';
 // uj-seo-6-sharp.test.js — UJ-SEO-6 «بيانات منظمة (Schema)»: كل صفحة prerender فيها JSON-LD سليم —
 // Organization موحّد + BreadcrumbList بترتيب صحيح + FAQPage بأسئلة وأجوبة على صفحة الأسئلة.
@@ -17,7 +19,7 @@ const D = require(path.join(ROOT, 'db'));
 
 
 const done = () => { console.log('\n' + pass + ' ✓ / ' + fail + ' ✗'); fs.rmSync(DIR, { recursive: true, force: true }); process.exit(fail ? 1 : 0); };
-const dir = path.join(ROOT, 'public/site-preview-v1/prerender');
+const dir = path.join(ROOT, 'public/site-preview/prerender');
 ok(fs.existsSync(dir), 'فيه صفحات prerender', dir);
 const pages = fs.readdirSync(dir).filter((f) => f.endsWith('.html'));
 ok(pages.length >= 5, 'فيه ٥ صفحات على الأقل', pages.length);

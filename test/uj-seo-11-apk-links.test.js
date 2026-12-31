@@ -1,3 +1,5 @@
+// SITE-PREVIEW-V1-REMOVED (٣١ ديسمبر ٢٠٢٦): مجلد public/site-preview-v1 اتشال بقرار main.
+// المسار اتغيّر من site-preview-v1 لـsite-preview — نفس الفحوص.
 'use strict';
 // test/uj-seo-11-apk-links.test.js — UJ-SEO-11
 //
@@ -37,9 +39,9 @@ for (const f of files) {
   if (/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.(client|staff|partner)/.test(t)) storePages.push(path.relative(ROOT, f));
 }
 ok(storePages.length >= 8, 'صفحات التطبيقات بتوجّه على Google Play', 'count=' + storePages.length);
-ok(storePages.some((f) => /site-preview-v1[\\/]prerender[\\/]ar[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات العربية من ضمنهم');
-ok(storePages.some((f) => /site-preview-v1[\\/]prerender[\\/]en[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات الإنجليزية من ضمنهم');
-ok(fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/prerender/ar/apps.html'), 'utf8').indexOf('https://play.google.com/store/apps/details?id=app.diziel.client') > 0, 'لينك العميل على المتجر');
+ok(storePages.some((f) => /site-preview[\\/]prerender[\\/]ar[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات العربية من ضمنهم');
+ok(storePages.some((f) => /site-preview[\\/]prerender[\\/]en[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات الإنجليزية من ضمنهم');
+ok(fs.readFileSync(path.join(ROOT, 'public/site-preview/prerender/ar/apps.html'), 'utf8').indexOf('https://play.google.com/store/apps/details?id=app.diziel.client') > 0, 'لينك العميل على المتجر');
 
 console.log(fail ? '\nFAILED: ' + fail : '\nALL OK');
 process.exit(fail ? 1 : 0);

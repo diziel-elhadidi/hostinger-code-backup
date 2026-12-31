@@ -1,3 +1,5 @@
+// SITE-PREVIEW-V1-REMOVED (٣١ ديسمبر ٢٠٢٦): مجلد public/site-preview-v1 اتشال بقرار main.
+// المسار اتغيّر من site-preview-v1 لـsite-preview — نفس الفحوص.
 // بند SEO-CANON-FIX — PUBLIC_HOST/PUBLIC على سطر مستقل والكانونيكال على diziel.com (seo.js:580-583). متحقق على برود 3c375fa7 كمان.
 'use strict';
 // test/uj-seo-canon-01.test.js — 2026-12-22 · UJ-SEO-CANON-01
@@ -39,7 +41,7 @@ for (const f of files) {
 ok(bad.length === 0, 'مفيش أي https://diziel.app في public', bad.slice(0, 5).join(', '));
 
 // ---- ٣) canonical/hreflang على .com في عيّنات ----
-for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'public/site-preview-v1/index.html', 'public/site-preview-v1/prerender/ar.html']) {
+for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'public/site-preview/index.html', 'public/site-preview/prerender/ar.html']) {
   let t = ''; try { t = fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (e) { t = ''; }
   if (!t) { ok(true, rel + ' مش موجود — متخطى'); continue; }
   const m = t.match(/<link rel="canonical" href="([^"]+)"/);
@@ -48,7 +50,7 @@ for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'pu
 
 // ---- ٤) لينكات التطبيقات (٢٠٢٦-١٢-٣١: مفيش ملفات تطبيقات — كل التوجيه على Google Play) ----
 // الفحص بقى عكسيًا: صفحة التطبيقات فيها لينكات المتجر، ومفيش أي لينك ملف .apk.
-const anyHtml = fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/index.html'), 'utf8');
+const anyHtml = fs.readFileSync(path.join(ROOT, 'public/site-preview/index.html'), 'utf8');
 const storeLinks = [...anyHtml.matchAll(/https:\/\/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.[a-z]+/g)].map((m) => m[0]);
 const apks = [...anyHtml.matchAll(/https?:\/\/[^"'\s]*\.apk/g)].map((m) => m[0]);
 ok(apks.length === 0, 'مفيش أي لينك ملف تطبيق في الصفحة', apks.join(' '));

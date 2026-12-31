@@ -1,3 +1,5 @@
+// SITE-PREVIEW-V1-REMOVED (٣١ ديسمبر ٢٠٢٦): مجلد public/site-preview-v1 اتشال بقرار main.
+// المسار اتغيّر من site-preview-v1 لـsite-preview — نفس الفحوص.
 'use strict';
 // ============================================================================
 // LEGAL-CONTACT-EMAIL-UNIFY (2026-12-22) — قرار main: info@diziel.com الأول،
@@ -22,14 +24,14 @@ const PAGES = [
   'templates/legal/terms.html',
   'templates/legal/preview/site-preview/privacy/index.html',
   'templates/legal/preview/site-preview/account-deletion/index.html',
-  'templates/legal/preview/site-preview-v1/privacy/index.html',
-  'templates/legal/preview/site-preview-v1/account-deletion/index.html',
+  'templates/legal/preview/site-preview/privacy/index.html',
+  'templates/legal/preview/site-preview/account-deletion/index.html',
   'public/en/privacy.html',
   'public/account-deletion-en.html',
   'public/site-preview/privacy/en/index.html',
-  'public/site-preview-v1/privacy/en/index.html',
+  'public/site-preview/privacy/en/index.html',
   'public/site-preview/account-deletion/en/index.html',
-  'public/site-preview-v1/account-deletion/en/index.html',
+  'public/site-preview/account-deletion/en/index.html',
 ];
 
 for (const p of PAGES) {

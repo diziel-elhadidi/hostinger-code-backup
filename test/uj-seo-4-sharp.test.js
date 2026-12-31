@@ -1,3 +1,5 @@
+// SITE-PREVIEW-V1-REMOVED (٣١ ديسمبر ٢٠٢٦): مجلد public/site-preview-v1 اتشال بقرار main.
+// المسار اتغيّر من site-preview-v1 لـsite-preview — نفس الفحوص.
 'use strict';
 // uj-seo-4-sharp.test.js — UJ-SEO-4 «خريطة الموقع وrobots»: خريطة كاملة لكل صفحات الموقع على الدومين الرسمي،
 // وrobots بيسمح بالزحف ويشاور على نفس الخريطة.
@@ -17,7 +19,7 @@ const D = require(path.join(ROOT, 'db'));
 
 
 const done = () => { console.log('\n' + pass + ' ✓ / ' + fail + ' ✗'); fs.rmSync(DIR, { recursive: true, force: true }); process.exit(fail ? 1 : 0); };
-const SM = path.join(ROOT, 'public/site-preview-v1/sitemap.xml'), RB = path.join(ROOT, 'public/site-preview-v1/robots.txt');
+const SM = path.join(ROOT, 'public/site-preview/sitemap.xml'), RB = path.join(ROOT, 'public/site-preview/robots.txt');
 ok(fs.existsSync(SM), 'فيه sitemap.xml', SM);
 ok(fs.existsSync(RB), 'وفيه robots.txt', RB);
 const sm = fs.readFileSync(SM, 'utf8');

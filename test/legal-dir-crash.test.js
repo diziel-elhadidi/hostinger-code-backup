@@ -1,3 +1,5 @@
+// SITE-PREVIEW-V1-REMOVED (٣١ ديسمبر ٢٠٢٦): مجلد public/site-preview-v1 اتشال بقرار main.
+// المسار اتغيّر من site-preview-v1 لـsite-preview — نفس الفحوص.
 'use strict';
 // test/legal-dir-crash.test.js — ٢٣ ديسمبر ٢٠٢٦ · محدَّث ٢٥ ديسمبر ٢٠٢٦
 // الإصلاح: LEGAL_DIR اتنقل لمستوى الموديول + المسارات الأربعة اتشالت من pvExempt
@@ -11,7 +13,7 @@ fs.rmSync(ROOTDIR, { recursive: true, force: true }); fs.mkdirSync(ROOTDIR, { re
 const SOCK = path.join('/var/tmp', 'dz-legal-' + process.pid + '.sock');
 try { fs.unlinkSync(SOCK); } catch (e) {}
 const APP = path.resolve(__dirname, '..');
-const PATHS = ['/guide/privacy/', '/site-preview/privacy/', '/site-preview-v1/account-deletion/', '/preview/account-deletion/'];
+const PATHS = ['/guide/privacy/', '/site-preview/privacy/', '/site-preview/account-deletion/', '/preview/account-deletion/'];
 const CONTROL = '/site-preview/';
 const fails = [];
 let out = '', alive = true, done = false;
