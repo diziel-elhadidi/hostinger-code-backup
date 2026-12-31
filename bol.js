@@ -216,6 +216,18 @@ function get(id) {
 // بتتلقط وتكمل بالصف الخام ⇒ بوليصة بمبالغ ناقصة أو صفر. الفشل الصامت في مستند مالي
 // أسوأ من ٥٠٠: المستند بيطلع ويتبعت للعميل. القاعدة: أي فشل قراءة ⇒ ٥٠٠ عربي + swallowed_read.
 // ============================================================================
+// قيمة إعداد ممكن تكون متخزنة JSON string ("231450" بالعلامات) أو رقم أو نص عادي.
+// الحارس بيقارن القيمة النضيفة، مش شكل التخزين.
+function cleanSetting(v) {
+  let x = v;
+  if (typeof x === 'string') {
+    const t = x.trim();
+    if (/^".*"$/.test(t)) { try { x = JSON.parse(t); } catch (e) { x = t.slice(1, -1); } }
+    else { x = t; }
+  }
+  return String(x == null ? '' : x).replace(/^"+|"+$/g, '').trim();
+}
+
 function readFailed(where, e, extra) {
   const detail = { where: where, error: (e && e.message) || String(e || ''), at: now() };
   try { require('./procsafe').alert('swallowed_read', e || new Error(where), Object.assign({ where: where }, extra || {})); } catch (e2) {}
@@ -1709,10 +1721,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const st = {};
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { throw readFailed('الإعدادات الضريبية (company_tax_id · company_cr)', e, { bol_no: row.bol_no, op: row.op_code }); }
     // البوليصة ما تخرجش ناقصة: من غير رقم ضريبي أو سجل تجاري المستند مش صالح ⇒ ٥٠٠ برسالة مفهومة
-    if (!String(st.company_tax_id || '').trim() || !String(st.company_cr || '').trim()) {
+    // BOL-SETTINGS-JSON-QUOTES (٣١ ديسمبر ٢٠٢٦): القيم على برود مخزّنة كـJSON string ("231450" بالعلامات).
+    //   المقارنة بتشيل العلامات والفاضي — عشان الحارس ما يرفضش قيمة موجودة بسبب شكل التخزين.
+    const _cleanSet = cleanSetting;
+    const _tax = cleanSetting(st.company_tax_id), _cr = cleanSetting(st.company_cr);
+    if (!_tax || !_cr) {
       const _m = new Error('البوليصة مش هتطبع ناقصة: الرقم الضريبي أو السجل التجاري للشركة مش متسجل في الإعدادات. اظبطهم من شاشة الإعدادات وبعدين اطبع.');
       _m.status = 500; _m.code = 'BOL_COMPANY_DATA_MISSING';
-      try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), (u && u.username) || 'anon', 'bol_print_blocked_company_data', 'bols', row.bol_no, JSON.stringify({ tax: !!String(st.company_tax_id || '').trim(), cr: !!String(st.company_cr || '').trim() }), null); } catch (e2) {}
+      try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), (u && u.username) || 'anon', 'bol_print_blocked_company_data', 'bols', row.bol_no, JSON.stringify({ tax: !!_tax, cr: !!_cr, raw_tax: st.company_tax_id == null ? null : typeof st.company_tax_id, raw_cr: st.company_cr == null ? null : typeof st.company_cr }), null); } catch (e2) {}
       throw _m;
     }
     const _gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
@@ -1725,7 +1741,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     }
     const sigs = (row.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, by: x.signed_by || null, method: (x.method === 'driver_app' || x.method === 'app') ? 'من التطبيق' : 'كود على الإيميل' }));
     const host = String((req && req.headers && req.headers.host) || 'diziel.app').replace(/[^\w.:-]/g, '');
-    const html = printHtml(Object.assign({}, row, { signatures: sigs }), copy, { gate: true, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code), fontPath: '/fonts', baseUrl: 'https://' + host, live: liveExtras(row.op_code, row.snapshot, row.id, sigs) });
+    const html = printHtml(Object.assign({}, row, { signatures: sigs }), copy, { gate: true, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(_tax && _cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code), fontPath: '/fonts', baseUrl: 'https://' + host, live: liveExtras(row.op_code, row.snapshot, row.id, sigs) });
     // قرار محمد ١٠ ديسمبر: وضع warn ما يرجّعش ٢٠٠ ساكت وهو مخبّي البوليصة. الرد بيقول إن الطباعة مقفولة، والحالة ٤٠٩.
     const _closed = _gr.length > 0 && !_isPrev;
     // 2026-12-15 (قرار main): الطباعة الناجحة كانت ساكتة — بقى ليها صف في audit زي الرفض
@@ -1841,4 +1857,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { publicLinkAlive, jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { publicLinkAlive, jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, cleanSetting, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};

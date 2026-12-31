@@ -20,6 +20,17 @@ ok(/BOL_COMPANY_DATA_MISSING/.test(printSlice), 'بيانات الشركة ال�
 ok(/BOL_READ_FAILED/.test(BOLSRC) && /swallowed_read/.test(BOLSRC), 'في كود خطأ وأثر swallowed_read');
 ok(/catch \(e\) \{ throw readFailed\('حساب النقلة \(computeAll\)'/.test(BOLSRC), 'فشل computeAll ⇒ readFailed مش صف خام');
 
+// ١ب) BOL-SETTINGS-JSON-QUOTES: القيم على برود متخزنة JSON string ("231450") — الحارس بيشيل العلامات
+const BOLMOD = require('../bol');
+const CS = BOLMOD.cleanSetting;
+ok(CS('"231450"') === '231450', 'السجل المتخزن JSON string بيتقرا 231450', CS('"231450"'));
+ok(CS('762692901') === '762692901', 'الرقم الضريبي المتخزن JSON string بيتقرا 762692901', CS('762692901'));
+ok(CS(762692901) === '762692901', 'الرقم المتخزن كرقم بيتقرا صح', CS(762692901));
+ok(CS('  "231450"  ') === '231450', 'المسافات حوالين القيمة مابتأثرش', CS('  "231450"  '));
+ok(CS('') === '' && CS(null) === '' && CS('""') === '', 'الفاضي بيفضل فاضي (ده اللي بيقفل الطباعة)', [CS(''), CS(null), CS('""')]);
+ok(/const _tax = cleanSetting\(st\.company_tax_id\)/.test(BOLSRC) && /if \(!_tax \|\| !_cr\)/.test(BOLSRC), 'الحارس بيقارن القيمة النضيفة مش شكل التخزين');
+ok(/broker_reg_ready: !!\(_tax && _cr\)/.test(BOLSRC), 'بوابة السجل والضريبي بتقرا القيمة النضيفة كمان');
+
 // ٢) سلوكي: computeAll لو رمى، إعادة بناء البوليصة بترمي ٥٠٠ عربي وبتسجّل الأثر
 const D = require('../db');
 let op = null;
