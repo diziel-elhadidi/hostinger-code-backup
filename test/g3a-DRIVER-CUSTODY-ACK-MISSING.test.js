@@ -30,8 +30,10 @@ const H = require('./_evharness').boot('g3a-drvcust');
   const gate2 = CF.gate('OP-DM');
   N.ok(!(gate2.blocked || []).some((x) => /إقرار/.test(String(x))), 'بوابة التحرك مابقاش فيها شرط إقرار ناقص', gate2.blocked);
   const DRV = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'driver.js'), 'utf8');
-  // نص البند بيطلب «يرجع يمنع»، بس أمر-١٩٣/١ (محمد، ٢٣ ديسمبر ٢٠٢٦ ٢:٠٠ ص) حوّل القفل لـ warn.
-  // التيست بيثبت الحالة الفعلية + يوثّق التعارض، والحكم النهائي عند main.
-  N.ok(/policy: 'warn'/.test(DRV), 'السلوك الحالي warn زي أمر-١٩٣/١ (التعارض مع نص البند مرفوع لـ main)', 'مفيش warn');
+  // نص البند بيطلب «يرجع يمنع». أمر-١٩٣/١ المزعوم (warn) غير متحقق — مفيش نص ولا مرجع؛ السلوك المثبت `block` بقرار main ٣١ ديسمبر ٢٠٢٦.
+  // العهدة شرط مش تحذير: التحذير بيسمح بالنقلة وبيسيب الأثر بعدها.
+  N.ok(/policy: 'block'/.test(DRV) && /custody_ack_block_move/.test(DRV),
+    'السلوك المثبت: منع التحرك (block) + أثر باسم custody_ack_block_move',
+    /policy: 'block'/.test(DRV) ? 'block موجود بدون أثر' : 'مفيش block');
   N.done();
 })();
