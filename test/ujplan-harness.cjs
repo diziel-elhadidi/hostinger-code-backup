@@ -16,6 +16,11 @@ function boot(extra) {
   const audited = []; const offers = []; let seq = 0;
   db.exec("CREATE TABLE price_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, side TEXT, kind TEXT, party TEXT, party_name TEXT, offer TEXT, ref TEXT, from_place TEXT, to_place TEXT, cargo TEXT, tons REAL, trucks INTEGER, price REAL, basis TEXT, per_truck REAL, per_ton REAL, via TEXT, by TEXT, final INTEGER, currency TEXT)");
   db.exec("CREATE TABLE offers (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, client TEXT, from_place TEXT, to_place TEXT, cargo TEXT, truck_type TEXT, tons REAL, trucks_needed INTEGER, status TEXT, source TEXT, notes TEXT, date TEXT, plan_id INTEGER)");
+  // UJ-PLAN-18.1.1 (٣١ ديسمبر ٢٠٢٦): الحَمالة كانت بتعمل جداول الخطط بس، والب gateway الحقيقية لطلب النقل
+  // (reqquote) بتقرا العميل من parties — فطلب CL01 كان بيرجع «العميل مش موجود» والتيست يفشل لما يتشغّل لوحده.
+  // بنزرع الطرف بنوع حساب معتمد عشان البوابة الحقيقية تعدّي من غير stub.
+  db.exec("CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, type TEXT, client_class TEXT, status TEXT, approval TEXT, phone TEXT)");
+  try { db.prepare("INSERT OR IGNORE INTO parties(code,name,type,client_class,status,approval) VALUES('CL01','عميل خطة النقل','عميل مباشر','شركة','نشط','معتمد')").run(); } catch (e) { }
   db.exec("CREATE TABLE client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, kind TEXT, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT)");
   const pricing = {
     get: () => ({ enabled: true }),
