@@ -52,7 +52,7 @@ const trial = () => {
   ok(bal('1110', 'VD-1') === -5000, '٠) رصيد المورد ٥٠٠٠ مستحق', bal('1110', 'VD-1'));
 
   // ١) غير الستاف ممنوع
-  const rCli = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: cli, body: { party: 'VD-1', amount: 100, reason: 'طلب عميل' } });
+  const rCli = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: cli, body: { party: 'VD-1', amount: 100, direction: 'out', reason: 'طلب عميل' } });
   ok(rCli.status === 403, '١) العميل ميعملش استرداد — ٤٠٣', rCli.status);
   const rNoAuth = await H.call('POST', '/api/vendor-admin/refunds/reverse', { body: { entry_id: e1.id, reason: 'بدون جلسة' } });
   ok(rNoAuth.status === 401 || rNoAuth.status === 403, '١) بدون جلسة ⇒ مرفوض', rNoAuth.status);
@@ -84,7 +84,7 @@ const trial = () => {
 
   // ٦) رد جزئي ١٠٠٠ على مستحق جديد ٥٠٠٠
   const e2 = mk(5000, 'مستحق تاني');
-  const rP = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 1000, reason: 'رد جزئي عن نقلة ملغية' } });
+  const rP = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 1000, direction: 'out', reason: 'رد جزئي عن نقلة ملغية' } });
   ok(rP.status === 200, '٦) الرد الجزئي ٢٠٠', rP.status + ' ' + String(rP.body).slice(0, 200));
   const pv = rP.json || {};
   const pe = D.db.prepare('SELECT * FROM gl_entries WHERE no=?').get(pv.entry_no) || {};
@@ -92,23 +92,34 @@ const trial = () => {
   ok(pe.status === 'posted', '٦) قيد الرد مرحّل (مش مسودة سايبة)', pe.status);
   ok(sumDr(pe.id) === sumCr(pe.id), '٦) قيد الرد متوازن', sumDr(pe.id) + '/' + sumCr(pe.id));
   ok(bal('1110', 'VD-1') === -4000, '٦) مستحق المورد نقص ١٠٠٠ (باقي ٤٠٠٠)', bal('1110', 'VD-1'));
-  ok(bal('1010', 'VD-1') === 1000, '٦) النقدية زادت ١٠٠٠', bal('1010', 'VD-1'));
+  const _peLines = D.db.prepare('SELECT account_code,debit,credit FROM gl_lines WHERE entry_id=?').all(pe.id);
+  const _cashL = _peLines.find((l) => l.account_code === '1010') || {};
+  const _payL = _peLines.find((l) => l.account_code === '1110') || {};
+  ok(_cashL.credit === 1000 && _cashL.debit === 0, '٦) اتجاه out: النقدية دائن (فلوس خارجة)', JSON.stringify(_cashL));
+  ok(_payL.debit === 1000 && _payL.credit === 0, '٦) اتجاه out: المستحق مدين (بيقل)', JSON.stringify(_payL));
   ok(trial() === 0, '٦) الدفتر بيقفل بعد الرد الجزئي', trial());
 
   // ٧) رد أكتر من المستحق — المفروض يترفض
   const beforeOver = bal('1110', 'VD-1');
-  const rOver = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 9000, reason: 'رد أكبر من المستحق' } });
+  const rOver = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 9000, direction: 'out', reason: 'رد أكبر من المستحق' } });
   const afterOver = bal('1110', 'VD-1');
   ok(rOver.status >= 400 && rOver.status < 500, '٧) رد ٩٠٠٠ على مستحق ٤٠٠٠ ⇒ مرفوض', rOver.status + ' · رصيد المورد بقى ' + afterOver);
   ok(afterOver >= 0 || rOver.status >= 400, '٧) مستحق المورد مبيقلبش سالب', 'قبل ' + beforeOver + ' · بعد ' + afterOver);
 
   // ٨) رد لنفس المبلغ مرتين — هل فيه حارس تكرار؟
-  const r1 = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 500, reason: 'رد أول لنفس النقلة' } });
-  const r2 = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 500, reason: 'رد أول لنفس النقلة' } });
+  const r1 = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 500, direction: 'out', reason: 'رد أول لنفس النقلة' } });
+  const r2 = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 500, direction: 'out', reason: 'رد أول لنفس النقلة' } });
   ok(r2.status >= 400 && r2.status < 500, '٨) نفس الرد مرتين ⇒ التاني مرفوض (حارس تكرار)', 'الأول ' + r1.status + ' · التاني ' + r2.status + ' · رصيد ' + bal('1110', 'VD-1'));
 
+  // ٨ب) اتجاه مش محدد ⇒ مرفوض
+  const rNoDir = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 100, reason: 'بدون اتجاه محدد' } });
+  ok(rNoDir.status >= 400 && rNoDir.status < 500 && /اتجاه/.test(String(rNoDir.body)), '٨ب) رد بلا اتجاه ⇒ مرفوض برسالة الاتجاه', rNoDir.status + ' ' + String(rNoDir.body).slice(0, 140));
+  // ٨ج) اتجاه in على مزود إحنا مدينين له ⇒ مرفوض (مفيش فلوس راجعة من حد ليه عندنا)
+  const rIn = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-1', amount: 100, direction: 'in', reason: 'استرداد في اتجاه غلط' } });
+  ok(rIn.status >= 400 && rIn.status < 500, '٨ج) in على مزود ليه عندنا ⇒ مرفوض', rIn.status + ' ' + String(rIn.body).slice(0, 140));
+
   // ٩) مورد بلا أي رصيد — استرداد من العدم
-  const rZero = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-ZERO', amount: 2000, reason: 'رد من مورد بلا رصيد' } });
+  const rZero = await H.call('POST', '/api/vendor-admin/refunds/refund', { cookie: acc, body: { party: 'VD-ZERO', amount: 2000, direction: 'out', reason: 'رد من مورد بلا رصيد' } });
   ok(rZero.status >= 400 && rZero.status < 500, '٩) رد من مورد رصيده صفر ⇒ مرفوض', rZero.status + ' · رصيده بقى ' + bal('1110', 'VD-ZERO'));
 
   // ١٠) التقرير بيطابق الصفوف

@@ -88,17 +88,24 @@ function refundCash(body, u) {
   }
   const dup = D.db.prepare("SELECT * FROM vendor_refunds WHERE party=? AND kind=? AND amount=? AND reason=? AND substr(COALESCE(at,''),1,10)=substr(?,1,10)").get(party, KIND_REFUND, r2(amount), reason, D.now());
   if (dup) throw err('الرد ده اتسجل قبل كده لنفس المزود بنفس المبلغ والسبب (' + dup.refund_entry_no + ')');
-  // السقف: الرد مبيعديش المستحق الفعلي على المزود
-  const owed = payableBalance(party);
-  if (!(owed > 0.009)) throw err('مفيش مستحق على المزود ' + party + ' — مفيش حاجة تترد');
-  if (r2(amount) > r2(owed + 0.009)) throw err('مبلغ الرد ' + r2(amount) + ' أكبر من المستحق ' + owed + ' — عدّل المبلغ');
+  // الاتجاه صريح — القيد مبيتخمّنش من إشارة المبلغ
+  const direction = String((body && body.direction) || '').trim();
+  if (direction !== 'in' && direction !== 'out') throw err('اتجاه الاسترداد مطلوب: in (فلوس راجعة من المزود) أو out (رد فلوس للمزود) — القيد مش بيتخمّن');
   const GL = require('./gl');
+  // السقف حسب الاتجاه: in بيخفّض اللي للمزود علينا (رصيد مدين) · out بيخفّض اللي ليه علينا (رصيد دائن)
+  const net = payableBalance(party);            // موجب = ليه عندنا · سالب = علينا له
+  const room = direction === 'in' ? r2(-net) : r2(net);
+  if (!(room > 0.009)) throw err(direction === 'in'
+    ? 'مفيش مستحق للمزود ' + party + ' (رصيده مش مدين) — مفيش حاجة تترد'
+    : 'مفيش مستحق على المزود ' + party + ' — مفيش حاجة تترد');
+  if (r2(amount) > r2(room + 0.009)) throw err('مبلغ الرد ' + r2(amount) + ' أكبر من المستحق ' + room + ' — عدّل المبلغ');
   const je = GL.create({
-    entry_date: String(D.now()).slice(0, 10), memo: 'استرداد من مزود — ' + party, ref: 'VR-' + party + '-' + Date.now(),
-    lines: [
-      { account_code: ACC_CASH, party_code: party, debit: r2(amount), credit: 0, note: 'نقدية مستردة' },
-      { account_code: ACC_PAYABLE, party_code: party, debit: 0, credit: r2(amount), note: 'تخفيض مستحق المزود' },
-    ],
+    entry_date: String(D.now()).slice(0, 10), memo: (direction === 'in' ? 'استرداد من مزود — ' : 'رد إلى مزود — ') + party, ref: 'VR-' + party + '-' + Date.now(),
+    lines: direction === 'in'
+      ? [{ account_code: ACC_CASH, party_code: party, debit: r2(amount), credit: 0, note: 'نقدية مستردة' },
+         { account_code: ACC_PAYABLE, party_code: party, debit: 0, credit: r2(amount), note: 'تخفيض مديونية المزود لنا' }]
+      : [{ account_code: ACC_CASH, party_code: party, debit: 0, credit: r2(amount), note: 'نقدية مردودة' },
+         { account_code: ACC_PAYABLE, party_code: party, debit: r2(amount), credit: 0, note: 'تخفيض مستحق المزود' }],
   }, u);
   // القيد لازم يترحّل — مسودة ساكتة معناها نقدية خرجت ودفتر مش مرحّل
   try { GL.post(je.id, u); } catch (e) { throw Object.assign(new Error('قيد الاسترداد ' + je.no + ' اتعمل وماترحّلش: ' + (e && e.message || e)), { status: 400 }); }

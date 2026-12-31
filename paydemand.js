@@ -62,6 +62,9 @@ function open(input, u) {
   const cur = b.currency ? String(b.currency).slice(0, 12) : null;
   const amount = b.amount == null || b.amount === '' ? outstanding(party, cur) : r2(b.amount);
   if (!(amount > 0)) throw Object.assign(new Error('مفيش مبلغ مستحق على العميل ده — اكتب المبلغ لو المطالبة بمبلغ معين'), { status: 400 });
+  // السقف: المطالبة مبيعديش المبلغ المستحق فعليًا على العميل
+  const owed = outstanding(party, cur);
+  if (r2(amount) > r2(owed + 0.009)) throw Object.assign(new Error('المطالبة ' + r2(amount) + ' أكبر من المستحق على العميل ' + r2(owed) + ' — عدّل المبلغ'), { status: 400 });
   const code = nextCode();
   const at = D.now();
   D.tx(() => {
