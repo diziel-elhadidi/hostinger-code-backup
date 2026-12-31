@@ -314,9 +314,11 @@ function buildPrice(input, ctx) {
 function fromOperation(o, ctx) {
   const op = o || {};
   const c = ctx || {};
-  let adminPct = null;
-  // pct.admin_fee_pct كسر (0.03) زي ما pricelayer بيرجّعه — مفيش قسمة على ١٠٠ هنا
-  try { const rv = require('./tripsplit').resolve(op.code); adminPct = (+rv.pct.admin_fee_pct || 0); } catch (e) { adminPct = null; }
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش مسارين): نسبة الإداري من adminfee.rateFor — البيت الواحد.
+  //   قبل كده: tripsplit.resolve(op.code).pct.admin_fee_pct، وtripsplit مثبّت على الحالة 'single'
+  //   بينما adminfee بيمشي على default_case. دلوقتي الاتنين بيتبعوا نفس الإعداد.
+  //   الوحدة كسر (0.03) زي ما rateFor بترجّعه — مفيش قسمة على ١٠٠.
+  const adminPct = require('./adminfee').rateFor(op.code);
   return buildPrice({
     supplier_price: op.supplier_price != null ? +op.supplier_price : null,
     client_rate: op.client_rate != null ? +op.client_rate : (op.c_rate != null ? +op.c_rate : null),
