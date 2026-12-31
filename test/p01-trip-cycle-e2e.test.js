@@ -22,6 +22,10 @@ const EXEC = sess('executive'); const SALES = sess('sales', { employee: 'EMP-C1'
 const CLIENT_U = sess('portal', { party: 'CD-001' });
 const FIN = sess('fin_mgr');
 const OWNER_U = sess('portal', { party: 'OW-C1' });
+const OWNER_STAFF = sess('accountant', { party: 'OW-C1' });
+// الموافقة التانية على حساب صرف المالك: المالك نفسه أو حد عنده منحة owneracct:approve2 بالاسم (ownacct.js)
+const APPROVER2 = sess('accountant', {});
+try { H.ins('caps', { subject: String(APPROVER2.username || APPROVER2.user || 'c1_accountant_x'), cap: 'owneracct:approve2', granted_at: now }); } catch (e) {}
 // سواق مربوط بحساب مستخدم — مراحل ٨ (تحميل) و١٣ (تسليم) بيكتبها السواق بس، مش المكتب
 const DRV_A_UID = H.user('c1_drv_a', 'driver', { phone_verified: 1, party: 'DR-C1-A' });
 const DRV_A = H.sess(DRV_A_UID);
