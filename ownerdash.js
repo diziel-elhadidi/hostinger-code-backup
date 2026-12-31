@@ -207,7 +207,9 @@ function team() {
 
 /* ----------------------------- نبض التشغيل ------------------------------- */
 function pulse() {
-  const rows = safeAll("SELECT code, status, start_date, truck, driver FROM operations ORDER BY COALESCE(start_date, created_at) DESC, id DESC LIMIT 10");
+  // OPS-CANCELLED-UNFILTERED-READS (٣١ ديسمبر ٢٠٢٦): «آخر النقلات» على لوحة المالك كانت بتعدّ الملغاة ضمن الشغل.
+  // الفلتر من المصدر الواحد (opsfilter) — «ملغاة» و«ملغي» مع بعض.
+  const rows = safeAll("SELECT code, status, start_date, truck, driver FROM operations WHERE " + require('./opsfilter').active('') + " ORDER BY COALESCE(start_date, created_at) DESC, id DESC LIMIT 10");
   return { available: true, source_code: 'السيرفر · operations', rows: rows.map((r) => ({ code: r.code, state: r.status || '', at: r.start_date || '', truck: r.truck || '', driver: r.driver || '' })) };
 }
 

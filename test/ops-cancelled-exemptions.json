@@ -435,6 +435,31 @@
    "file": "pubtrack.js",
    "reason": "تتبع عام برقم الشحنة: الشحنة الملغاة لازم تتفتح وتظهر حالتها «اتلغت» للعميل — الفلتر هنا بيمنع التتبع مش بيحمي رقم",
    "count": 1
+  },
+  "opsarchive.js|FROM operations o`;": {
+   "file": "opsarchive.js",
+   "reason": "dueRows: اللي مستحق للأرشفة — النقلة الملغاة محتاجة تتأرشف زي غيرها؛ الفلتر هنا بيخلّي الأرشيف ناقص",
+   "count": 1
+  },
+  "opsarchive.js|FROM operations o LEFT JOIN offers op ON op.code = o.offer": {
+   "file": "opsarchive.js",
+   "reason": "archivedRows: الأرشيف سجل تاريخي — حجب الملغاة بيخلّي التاريخ ناقص. أي إجمالي في العرض لازم يستثنيها لوحده",
+   "count": 1
+  },
+  "orderflow.js|let rows = []; try { rows = D.db.prepare(\"SELECT code,status,start_date,delivery_date,truck FROM operations WHERE driver": {
+   "file": "orderflow.js",
+   "reason": "نقلات السواق: لازم يشوف نقلة اتلغيت وهو مسنّد عليها (بتأثر على مستحقاته) — والحالة معروضة في الصف",
+   "count": 1
+  },
+  "ownerdash.js|const late = safeGet(\"SELECT COUNT(*) AS n FROM operations WHERE status IN ('جاري التنفيذ','في الطريق') AND start_date I": {
+   "file": "ownerdash.js",
+   "reason": "مفلترة بقايمة حالات شغالة من نفسها (جاري التنفيذ/في الطريق) — «ملغاة» مش في القايمة",
+   "count": 1
+  },
+  "server.js|const _op = D.db.prepare('SELECT o.code, o.status, o.driver, f.client FROM operations o LEFT JOIN offers f ON f.code=o.o": {
+   "file": "server.js",
+   "reason": "قراءة صف واحد بكوده (lookup) لعرض حالته — مش عدّاد ولا إجمالي، وبتعرض الحالة زي ما هي",
+   "count": 1
   }
  }
 }
