@@ -554,6 +554,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // قرار محمد 2026-12-19: قسط التأمين بيتخصم من السعر **قبل** التوزيع. القسط غير المسعّر = صفر،
   // فالحساب شغال من أول يوم، وبيبقى صح لوحده لما القسط يتحط على النقلة.
   const ins = +(insurance) > 0 ? +(+insurance).toFixed(2) : 0;
+  // مفتاح التأمين (settings.insurance_premium — قرار محمد ٢٨ ديسمبر، وتأكيد ٣١ ديسمبر):
+  // مقفول ⇒ الاحتياطي صفر ومفيش خصم من نصيب ديزل في أي فرع من فروع التوزيع.
+  const _insOn = insuranceOn();
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102 عبر main): ترتيب الحساب —
@@ -609,8 +612,8 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     cost_budget = +(base - agent).toFixed(2);
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط بيتخصم من نصيب ديزل في كل الحالات،
     // والعقد مش استثناء — العميل بيدفع القسط مدفونًا، وديزل هي اللي بتستحمله.
-    dizel_take = c == null ? null : +(base - c - agent - (+ins || 0)).toFixed(2);
-    _insReservedOut = +ins > 0 ? +(+ins).toFixed(2) : null;
+    dizel_take = c == null ? null : +(base - c - agent - (_insOn ? (+ins || 0) : 0)).toFixed(2);
+    _insReservedOut = (_insOn && +ins > 0) ? +(+ins).toFixed(2) : null;
   } else {
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — قاعدة ٨٠/٢/١٨): النسب من **سعر العميل**، والإداري ٣٪ **فوقهم**.
     //   نصيب العربية ٨٠٪ · الوكيل ٢٪ · ديزل ١٨٪ · الإداري ٣٪ فوقهم ⇒ (عربية + وكيل + ديزل) = سعر العميل،
@@ -648,7 +651,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     //   لو النقلة عليها قسط تأمين مسجّل برقم ⇒ ده اللي يتحسب (مش ١٣٪ × P) · مفيش قسط مسجّل ⇒ ١٣٪ × P.
     //   في الحالتين التأمين بيتخصم من حساب العربية وميتضافش كبند على فاتورة العميل — سعر العميل
     //   مايتغيّرش بسبب القسط (كان قبل كده بيتجاهل القسط المكتوب ويحسب ١٣٪ دايمًا).
-    const _insReserved = ins > 0 ? ins : +(_insPct * P).toFixed(2);
+    const _insReserved = !_insOn ? 0 : (ins > 0 ? ins : +(_insPct * P).toFixed(2));
     // ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨م (محمد، عبر main): النموذج النهائي — client_price = P + إداري ٣٪ ·
     //   المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل · والتأمين **مش بند على العميل**:
     //   بيتخصم من حساب العربية (المالك). مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · ديزل ١٬٠٠٠.
@@ -658,7 +661,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       // السعر − نسبة ديزل − التأمين (صيغة قديمة بتدي رقم مختلف عن نفس الموديل).
       const _ownerBase = +(P * _truckPct).toFixed(2);
       cost_budget = _ownerBase;
-      _insReservedOut = ins > 0 ? ins : +(_insPct * P).toFixed(2);
+      _insReservedOut = _insOn ? (ins > 0 ? ins : +(_insPct * P).toFixed(2)) : 0;
       if (_insReservedOut < 0) _insReservedOut = 0;
       dizel_take = +((P + admin) - cost_budget - _insReservedOut - agent).toFixed(2);
     }
@@ -700,7 +703,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       //   من سعر المورد، والإداري ٣٪ فوق سعر العميل، وديزل = الباقي. الهوية: مجموع التوزيع = العميل + الإداري.
       const _ownerPct = _truckPct;                                  // ٠٫٨٠ افتراضيًا
       cost_budget = +(_sup * _ownerPct).toFixed(2);
-      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2));
+      _insReservedOut = !_insOn ? 0 : (ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2)));
       if (_insReservedOut < 0) _insReservedOut = 0;
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
       // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل

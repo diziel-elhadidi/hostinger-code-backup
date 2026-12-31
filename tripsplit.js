@@ -58,7 +58,8 @@ function ensure() {
 // النسب الحالية للنقلة الفردية — من pricelayer
 function cfg() {
   const r = PL.ratesFor('single');
-  let insPct = 0.13; try { insPct = +PL.insuranceReservePct(); } catch (e) { }
+  // مفتاح التأمين مقفول ⇒ نسبة الاحتياطي صفر (قرار محمد ٢٨ ديسمبر، تأكيد ٣١ ديسمبر)
+  let insPct = 0; try { insPct = PL.insuranceOn() ? +PL.insuranceReservePct() : 0; } catch (e) { insPct = 0; }
   return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct, insurance_reserve_pct: insPct };
 }
 

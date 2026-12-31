@@ -105,5 +105,20 @@ if (sp.ok) {
   ok(sp.diesel >= 0, '١٠) ديزل split مش سالب', sp.diesel);
 }
 
+
+// ١٢) الزيادة فوق الحد الأدنى ⇒ كلها لديزل (قرار محمد ٣١ ديسمبر)
+const base = MR.build(16400, { settings: ON });
+const higher = r2(base.client_price * 1.15);
+const spH = MR.split(higher, 16400, { settings: ON });
+ok(spH.ok === true, '١٢) split على سعر أعلى من الحد الأدنى', JSON.stringify(spH).slice(0, 140));
+ok(spH.truck === base.truck, '١٢) نصيب العربية زي الحد الأدنى بالظبط', spH.truck + ' / ' + base.truck);
+ok(spH.agent === base.agent, '١٢) نصيب الوكيل زي الحد الأدنى بالظبط', spH.agent + ' / ' + base.agent);
+ok(spH.insurance_reserve === base.insurance_reserve, '١٢) احتياطي التأمين زي الحد الأدنى', spH.insurance_reserve + ' / ' + base.insurance_reserve);
+ok(r2(spH.diesel - base.diesel) === r2(higher - base.client_price), '١٢) الفرق كله راح لديزل', (spH.diesel - base.diesel) + ' / ' + r2(higher - base.client_price));
+ok(r2(r2(r2(spH.truck + spH.insurance_reserve) + spH.agent) + spH.diesel) === spH.client_price, '١٢) ولسه بيقفل', '');
+const spL = MR.split(r2(base.client_price * 0.9), 16400, { settings: ON });
+ok(spL.truck === base.truck && spL.agent === base.agent, '١٢) سعر أقل من الحد الأدنى: العربية والوكيل ما بيتحركوش', spL.truck + ' · ' + spL.agent);
+ok(spL.diesel < base.diesel, '١٢) والنقص بيتخصم من ديزل', spL.diesel + ' < ' + base.diesel);
+
 console.log('\n— ' + (checks - fails) + '/' + checks + ' فحص · فشل ' + fails);
 process.exit(fails ? 1 : 0);

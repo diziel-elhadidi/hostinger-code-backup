@@ -8,6 +8,9 @@
 // ============================================================================
 const H = require('./_evharness').boot('inswins');
 const _ok0 = H.ok.bind(H); H.ok = (c, l, x) => _ok0(c, 'INSURANCE-PREMIUM-WINS: ' + l, x);
+// ٣١ ديسمبر ٢٠٢٦: الاحتياطي بقى متقيّد بمفتاح التأمين (insurance_premium). التيست ده بيقيس
+// «القسط المكتوب يكسب على النسبة»، فالمفتاح لازم يكون مفتوح — وإلا مفيش احتياطي أصلاً.
+try { require('../db').setSetting('insurance_premium', 'on'); } catch (e) { console.log('WARN switch: ' + e.message); }
 const PL = require('../pricelayer');
 const TS = require('../tripsplit');
 

@@ -73,11 +73,14 @@ const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBa
 ok(r2(sSupplier.comm) === r2(sSupplier.base - sSupplier.cost_budget - sSupplier.agent - sSupplier.insurance_reserved), '(٢) نفس الرقم مهما كان الأساس — ديزل = الباقي', r2(sSupplier.comm));
 ok(sSupplier.comm_base_kind === 'supplier' && r2(sSupplier.comm_base) === 80000, '(٢) الأساس المسجّل ٨٠٬٠٠٠ ونوعه supplier', { kind: sSupplier.comm_base_kind, base: r2(sSupplier.comm_base) });
 
+// ٣١ ديسمبر ٢٠٢٦: الاحتياطي بقى متقيّد بمفتاح التأمين — القسم ده بيقيس «القسط المكتوب يكسب»، فالمفتاح مفتوح هنا بس.
+D.setSetting('insurance_premium', 'on');
 const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
 // ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): «القسط المكتوب يكسب» — القسط ٥٬٠٠٠ بيلغي ١٣٪ × ٨٠٬٠٠٠ (١٠٬٤٠٠).
 // ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمين مكتوب ٥٬٠٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١٦٬٤٠٠.
 ok(r2(sIns.comm) === r2(sIns.base - sIns.cost_budget - sIns.agent - sIns.insurance_reserved), '(٢) القسط المكتوب ٥٬٠٠٠ يكسب ⇒ ديزل = الوعاء − العربية − الوكيل − ٥٬٠٠٠', r2(sIns.comm));
 ok(r2(sIns.insurance_reserved) === 5000, '(٢) والتأمين المحجوز ٥٬٠٠٠ (مش ١٣٪ ١٠٬٤٠٠)', r2(sIns.insurance_reserved));
+D.setSetting('insurance_premium', 'off');
 
 const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
 // قاعدة ٢٨ ديسمبر (main ٣:٣٢م): العمولة باقي ⇒ ١٨٬٠٠٠ مهما كان الأساس
@@ -222,11 +225,13 @@ if (eo) {
   // ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): التأمين بقى المكتوب على النقلة (١٬٥٠٠) مش ١٣٪ × ٤٨٬٠٠٠ (٦٬٢٤٠).
   // القاعدة: ديزل = (سعر العميل + الإداري) − سعر المورد − التأمين المكتوب − الوكيل.
   const _agentTake = r2(eo.agent_take || 0);
-  const _dizelRule = r2(r2(cprice + admin) - r2(48000 * 0.8) - r2(ins) - _agentTake);
+  // ٣١ ديسمبر ٢٠٢٦: الاحتياطي بيتقيد بمفتاح التأمين — التوقع بيتحسب من المفتاح الحالي مش من رقم ثابت.
+  const _insApplied = (() => { try { const v = String((D.getSettings() || {}).insurance_premium == null ? 'off' : (D.getSettings() || {}).insurance_premium).trim().toLowerCase(); return (v === 'on' || v === 'true' || v === '1' || v === 'yes') ? r2(ins) : 0; } catch (e) { return 0; } })();
+  const _dizelRule = r2(r2(cprice + admin) - r2(48000 * 0.8) - _insApplied - _agentTake);
   // ⚠️ عيب مفتوح (٢٨ ديسمبر ٢٠٢٦): pricelayer بيحسب الإداري ٣٪ على **السعر كله** (١٬٨٤٥ على ٦١٬٥٠٠)،
   // وclientprice بيحسبه ٣٪ على **النولون بس** (١٬٨٠٠ على ٦٠٬٠٠٠) ⇒ التقسيم بيطلع ٦٣٬٣٤٥ والفاتورة ٦٣٬٣٠٠،
   // فرق ٤٥ = ٣٪ × الإضافات ١٬٥٠٠. الفحص ده بيحرس العيب ومش بيعدّيه — بيتقفل لما الإداري يبقى وعاء واحد.
-  ok(_sp2 === _dizelRule, '(٦ب) ديزل = (٦١٥٠٠ + ١٨٠٠) − ٤٨٬٠٠٠ − تأمين ١٬٥٠٠ − وكيل ' + _agentTake + ' = ' + _dizelRule + ' (عيب مفتوح: فرق ٤٥ بين التقسيم والفاتورة)', { dizel: _sp2, rule: _dizelRule });
+  ok(_sp2 === _dizelRule, '(٦ب) ديزل = (٦١٥٠٠ + ١٨٠٠) − ٤٨٬٠٠٠ − تأمين ' + _insApplied + ' − وكيل ' + _agentTake + ' = ' + _dizelRule + ' (عيب مفتوح: فرق ٤٥ بين التقسيم والفاتورة)', { dizel: _sp2, rule: _dizelRule });
   // مصاريف التحميل: مفيش خانة ليها على النقلة لحد الآن — لازم تتسجل كصفر صريح مش تتخفي
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): الأربع خانات اتضافت على النقلة، وكل واحدة ليها «على مين»
   let bearCols = []; try { bearCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'component_bearers'].includes(n)); } catch (e) { bearCols = []; }
