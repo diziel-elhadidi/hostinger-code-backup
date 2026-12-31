@@ -115,4 +115,26 @@ for (const [type, code] of [['agent', 'AG-W1'], ['owner', 'OW-W1'], ['driver', '
   seen[type] = l && l.account_code;
 }
 N.ok(seen.agent === '1160' && seen.owner === '1170' && seen.driver === '1180' && seen.supplier === '1110' && seen.truck === '1190', 'كل نوع طرف بيتقيد على حسابه (وكيل ١١٦٠ · مالك ١١٧٠ · سائق ١١٨٠ · مورد ١١١٠ · عربية ١١٩٠)', JSON.stringify(seen));
+// ---- التحصيل: المحفظة سجل فرعي بيشاور على ledger (مش سجل تاني) ----
+const L1 = D.insert('ledger', { type: 'تحصيل من عميل', date: '2026-12-30', party: 'CD-W1', operation: 'OP-W1', currency: 'جنيه', net: 1000, review: 'معتمد' }, 'acc1');
+const balBefore = W.balance(c.id);
+const colBefore = D.db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(review,'')='معتمد' AND COALESCE(void,'')<>'نعم'").get().s;
+const w1 = W.postFromLedger(L1);
+N.ok(!!w1 && w1.ref_type === 'تحصيل' && String(w1.ref_code) === String(L1), 'التحصيل عمل حركة محفظة مربوطة بصف الدفتر', JSON.stringify({ ref: w1 && w1.ref_code, code: L1 }));
+N.ok(W.balance(c.id) === balBefore + 1000, 'والرصيد زاد بمبلغ التحصيل بالحرف', { before: balBefore, after: W.balance(c.id) });
+let dup = null; try { W.postFromLedger(L1); } catch (e) { dup = e; }
+N.ok(!!dup, 'نفس صف التحصيل مايعملش حركة تانية (UNIQUE على المرجع)', dup && dup.message);
+N.ok(D.db.prepare("SELECT COUNT(*) c FROM wallet_entries WHERE ref_type='تحصيل' AND ref_code=?").get(String(L1)).c === 1, 'حركة تحصيل واحدة بس', L1);
+// تحصيل ملغي/غير معتمد: مفيش حركة
+const L2 = D.insert('ledger', { type: 'تحصيل من عميل', date: '2026-12-30', party: 'CD-W1', currency: 'جنيه', net: 500, review: 'بانتظار' }, 'acc1');
+let nope = null; try { W.postFromLedger(L2); } catch (e) { nope = e; }
+N.ok(!!nope && /معتمد/.test(nope.message), 'التحصيل غير المعتمد مابيعملش حركة', nope && nope.message);
+// ---- الشحن: نوع «شحن محفظة» ومش تحصيل ----
+const tu = W.topUp(c.id, { amount: 300, channel: 'bank', ref_code: 'TOP-1', by: 'acc1' });
+N.ok(!!tu && tu.ref_type === 'شحن', 'الشحن عمل حركة محفظة', JSON.stringify(tu && tu.ref_type));
+const led = D.db.prepare("SELECT * FROM ledger WHERE code=?").get(String(tu.ledger_code));
+N.ok(!!led && led.type === 'شحن محفظة' && Number(led.net) === 300, 'واتسجل صف دفتر واحد نوعه «شحن محفظة»', JSON.stringify(led && [led.type, led.net]));
+const colAfter = D.db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(review,'')='معتمد' AND COALESCE(void,'')<>'نعم'").get().s;
+N.ok(Math.abs(Number(colAfter) - Number(colBefore)) < 0.01, 'الشحن مادخلش في مجموع التحصيل (كان ' + colBefore + '، بقى ' + colAfter + ')', { colBefore, colAfter });
+N.ok(W.balance(c.id) === balBefore + 1000 + 300, 'الرصيد = تحصيل + شحن', W.balance(c.id));
 N.done();
