@@ -65,13 +65,39 @@
       try { r = await api('client-docs?party=' + encodeURIComponent(party.code)); }
       catch (e) { panel.replaceChildren(h('div', { class: 'err' }, e.message)); return; }
       const docs = r.docs || [];
+      // 2026-12-31: الاعتماد جنب المستند نفسه — نفس API الاعتماد (docscore.approve) بنفس الأدوار.
+      // أوراق الطرف بترفع «مستنية مراجعة»، ومحدش بيقدر يعتمد من غير دور الاعتماد (السيرفر بيرفض بـ403 كمان).
+      const reviewCell = (d) => {
+        const rv = String(d.review || '');
+        if (rv === 'معتمد') return badge('معتمد', '#D4EDDA');
+        if (rv === 'مرفوض') return badge('مرفوض', '#F8D7DA');
+        return badge('مستني اعتماد', '#FFE699');
+      };
+      const approveBtn = (d) => {
+        if (!r || !r.can_approve || !d.needs_review) return null;
+        return h('span', { style: 'display:inline-flex;gap:4px' },
+          h('button', { class: 'btn sm', onclick: async (ev) => {
+            ev.target.disabled = true;
+            try { await api('docscore/approve', { method: 'POST', body: { entity: 'parties', code: party.code, kind: d.kind, attachment_id: d.id } }); toast('الورقة اتعتمدت — التسعير مفتوح'); drawParty(); }
+            catch (e) { toast(e.message); ev.target.disabled = false; }
+          } }, 'اعتماد'),
+          h('button', { class: 'btn danger sm', onclick: async (ev) => {
+            const why = prompt('سبب الرفض (بيظهر لصاحب الورقة)'); if (why == null) return;
+            if (String(why).trim().length < 3) { toast('اكتب سبب الرفض'); return; }
+            ev.target.disabled = true;
+            try { await api('docscore/reject', { method: 'POST', body: { entity: 'parties', code: party.code, kind: d.kind, attachment_id: d.id, note: String(why).trim() } }); toast('اترفضت بسببها'); drawParty(); }
+            catch (e) { toast(e.message); ev.target.disabled = false; }
+          } }, 'رفض'));
+      };
       const rows = docs.map((d) => h('tr', {},
         h('td', {}, d.kind || ''),
         h('td', {}, h('a', { href: '/api/client-docs/' + d.id + '/file', target: '_blank', rel: 'noopener' }, d.name || 'الملف')),
+        h('td', {}, reviewCell(d)),
         h('td', {}, d.expiry ? (d.expired ? badge('منتهي', '#F8D7DA') : badge(d.expiry, '#D4EDDA')) : '—'),
         h('td', {}, d.note || ''),
         h('td', {}, d.by || ''),
         h('td', {}, d.at || ''),
+        h('td', {}, approveBtn(d)),
         h('td', {}, h('button', { class: 'btn danger sm', onclick: async () => {
           if (!confirm('حذف المستند من عند العميل؟')) return;
           try { await api('client-docs/' + d.id, { method: 'DELETE' }); toast('اتشال'); drawParty(); }
@@ -82,7 +108,7 @@
           h('h4', { style: 'margin:0 0 6px' }, 'مستندات ديزل على: ' + (party.name || party.code)),
           docs.length
             ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-              h('thead', {}, h('tr', {}, ['النوع', 'الملف', 'الانتهاء', 'الملاحظة', 'رفعه', 'الوقت', ''].map((x) => h('th', {}, x)))),
+              h('thead', {}, h('tr', {}, ['النوع', 'الملف', 'الاعتماد', 'الانتهاء', 'الملاحظة', 'رفعه', 'الوقت', '', ''].map((x) => h('th', {}, x)))),
               h('tbody', {}, rows)))
             : h('p', { class: 'muted' }, 'مفيش مستندات من ديزل على العميل ده لسه.')),
         uploadForm(r.kinds || []));
@@ -91,7 +117,7 @@
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
     main.replaceChildren(
       h('h3', { style: 'margin:0 0 4px' }, 'مستندات ديزل على العميل'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'ورق الشركة اللي بيتسلّم للعميل: عقد موقّع · فاتورة · إشعار دائن · كشف حساب · بوليصة · تصريح دخول · شهادة تأمين. الرفع للتشغيل والماليات، والعميل بيشوفها في «مستنداتي» بعلامة إنها من ديزل.'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'ورق الشركة اللي بيتسلّم للعميل: عقد موقّع · فاتورة · إشعار دائن · كشف حساب · بوليصة · تصريح دخول · شهادة تأمين — وأوراق الطرف نفسه: السجل التجاري · البطاقة الضريبية · البطاقة الوطنية. الرفع للتشغيل والماليات، والعميل بيشوفها في «مستنداتي» بعلامة إنها من ديزل. أوراق الطرف بتترفع «مستني اعتماد» ولازم اعتماد من الإدارة/التشغيل قبل ما العرض يتسعّر.'),
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, q, h('button', { class: 'btn ghost', onclick: search }, 'ابحث')),
       results,
       panel,
