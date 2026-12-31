@@ -1064,6 +1064,13 @@ function update(e, code, patch, user) {
     });
     require('./priceapprove').requireApproved(_eff);
   }
+  // 2026-12-31 (قرار محمد): أي مصروف لازم صورة إيصال + اعتماد من حد تاني غير اللي صرفه.
+  // البوابة في exprules.js — بترمي قبل ما الحالة تتحول لـ«معتمد»، فمفيش اعتماد ناقص بيدخل الحساب.
+  if (e === 'expenses' && patch && String(patch.status || '') === 'معتمد') {
+    require('./exprules').guardApprove(code, user);
+    if (!('decided_by' in patch)) patch.decided_by = user || null;
+    if (!('decided_at' in patch)) patch.decided_at = now();
+  }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
   try { _priceGateOnWrite(e, code, patch); } catch (_pgErr) { if (_pgErr && _pgErr.code === 'PRICE_GATE') throw _pgErr; }   // 2675: بوابة سعر العميل جوه الكتابة

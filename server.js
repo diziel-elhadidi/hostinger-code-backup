@@ -1885,6 +1885,7 @@ async function apiInner(req, res, url) {
   }
   if (await require('./trucklicence').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./dwellalert').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;   // DWELL-ALERT (2954)
+  if (await require('./exprules').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // EXPENSE-RECEIPT (قرار محمد ٣١/١٢)
   if (await require('./licservice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LIC-SERVICE (2884+2887)
   if (await require('./tripcost').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;   // TRIP-COST (3031) — داخلي فقط
   if (await require('./truckauthority').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
