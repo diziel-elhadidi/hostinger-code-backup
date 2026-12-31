@@ -4900,7 +4900,11 @@ const SETTINGS_NOT_SAVED = [];
       // معتمدة والشحنة مسلّمة ومفيش نزاع مفتوح — القرار في gates.canCloseSettlement، مش بمقارنة نص هنا.
       { const _CL = require('./gates').canCloseSettlement({ approved: 'معتمد', remainder: 0, dispute_open: false }, o);
         if (!_CL.ok) { const _e = bad(_CL.message_ar); _e.code = _CL.code; throw _e; } }
-      D.tx(() => { D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO() }, u.username); D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
+      D.tx(() => { // SETTLE-NO-AUTO-CLOSE (قرار محمد ٣١ ديسمبر ٢٠٢٦): اعتماد التسوية هو آخر خطوة مالية في النقلة،
+        // فالقفل المالي بيحصل معاه **آليًا** في نفس المعاملة — مش تعديل حالة منفصل بيد المستخدم.
+        D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO(), status: 'مقفلة مالياً', closed_by: u.name || u.username, closed_at: D.now() }, u.username);
+        D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv });
+        D.audit(u.username, 'fin_close_via_settle', 'operations', o.code, { amount: o.sinv, status: 'مقفلة مالياً' }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
       NT.settled(o.code, o, u);   // التوسعة: التسوية اتقفلت — للمورد + المالية
       return send(res, 200, { ok: true, amount: o.sinv });
     }

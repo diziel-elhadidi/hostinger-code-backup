@@ -6,6 +6,8 @@ const D = H.D, assert = require('assert');
 const r2 = (x) => Math.round(x * 100) / 100;
 
 (async () => {
+  // ٣١ ديسمبر ٢٠٢٦: الاحتياطي بقى متقيّد بمفتاح insurance_premium — التيست ده بيقيس الاحتياطي فالمفتاح مفتوح.
+  try { D.setSetting('insurance_premium', 'on'); } catch (e) { }
   H.ins('parties', { code: 'CL-IJ', name: 'عميل تأمين', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 0 });
   H.ins('parties', { code: 'SP-IJ', name: 'مالك العربية', type: 'مورد', status: 'نشط', approval: 'معتمد', is_test: 0 });
   H.ins('offers', { code: 'OF-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', status: 'تم الاتفاق', approval: 'معتمد', market: 'نعم',
@@ -45,7 +47,9 @@ const r2 = (x) => Math.round(x * 100) / 100;
   D.bump();
   const c2 = K.computeAll(); const o2 = c2.maps.ops.get('OP-IJ');
   assert.strictEqual(r2(o2.insurance_reserved), 10000, 'بعد التجاوز ١٠٪: المحجوز ١٠٬٠٠٠ — الفعلي ' + o2.insurance_reserved);
-  assert.strictEqual(r2(o2.truck_take), 83000, 'والمالك ٨٣٬٠٠٠ — الفعلي ' + o2.truck_take);
+  // ٣١ ديسمبر ٢٠٢٦ (OWNER-NET-80): نصيب العربية = نسبة ثابتة من سعر المورد — تغيير نسبة التأمين
+  // مبيحركش نصيبه، الفرق بيروح لديزل. المقارنة بالحالة اللي من غير تجاوز بدل رقم مكتوب بإيد.
+  assert.strictEqual(r2(o2.truck_take), r2(o.truck_take), 'والمالك ما اتغيّرش بالتجاوز — الفعلي ' + o2.truck_take + ' / ' + o.truck_take);
   const row = D.db.prepare('SELECT insurance_reserve_pct, insurance_reserved, set_by FROM op_split WHERE operation=?').get('OP-IJ');
   assert.strictEqual(r2(row.insurance_reserve_pct), 0.10, 'التجاوز محفوظ على النقلة');
   // المبلغ المحجوز بيتحسب وقت الحساب من سعر العربية (سعر المورد محسوب مش مخزّن على النقلة)،
@@ -59,5 +63,5 @@ const r2 = (x) => Math.round(x * 100) / 100;
   assert.ok(rejected && /١٠٠/.test(rejected), 'مجموع العمولة + التأمين ≥ ١٠٠٪ مرفوض — الفعلي ' + rejected);
 
   console.log('INSURANCE-JOURNAL PASS ' + JSON.stringify({ reserved: r2(o.insurance_reserved), owner: r2(o.truck_take), debit: r2(dr.debit), credit: r2(cr.credit), override_reserved: r2(o2.insurance_reserved), rejected: !!rejected }));
-  H.done();
+  H.done(null, { pass: 11 });   // ١١ تأكيد في الملف — العدد معلن عشان الفحص ما يعديش صفر
 })().catch((e) => { console.error('FAILED: ' + (e && e.stack || e)); process.exit(1); });
