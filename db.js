@@ -858,6 +858,13 @@ function insert(e, obj, user) {
   // TRIP-CREATE-REQUIRES-OPERATOR (٣١ ديسمبر ٢٠٢٦): النقلة ماتتعملش من غير مشغّل مربوط.
   // العربية لازم يكون لها مورد أو مالك (trucks.supplier / owner1 / owner2 / ربط مالك نشط) —
   // عربية بلا مشغّل معناها نقلة مش منسوبة لحد: مفيش حد بيتحاسب على الديزل ولا الصيانة ولا التسوية.
+  // ٣١ ديسمبر ٢٠٢٦ (مراجعة main): البوابة كانت بتشتغل **بس** لو فيه عربية — يعني نقلة بلا عربية
+  // كانت بتعدّي من غير أي فحص (public-api و«طلب» المالك). العربية مطلوبة عند الإنشاء
+  // (`meta` reqNew) فغيابها رفض صريح، مش تخطي.
+  if (e === 'operations' && obj && !String(obj.truck || '').trim()) {
+    const _er = new Error('النقلة لازم تكون على عربية من أول لحظة — املأ خانة الشاحنة. النقلة بلا عربية مالهاش مراحل ولا مشغّل ولا حساب.');
+    _er.status = 400; _er.code = 'TRIP_NO_TRUCK'; throw _er;
+  }
   if (e === 'operations' && obj && String(obj.truck || '').trim()) {
     const _t = String(obj.truck).trim();
     const _tr = (() => { try { return db.prepare('SELECT code, supplier, owner1, owner2 FROM trucks WHERE code=?').get(_t); } catch (err) { return null; } })();

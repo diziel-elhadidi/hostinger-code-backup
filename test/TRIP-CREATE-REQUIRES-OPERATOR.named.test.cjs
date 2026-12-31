@@ -37,4 +37,9 @@ try { D.db.prepare("INSERT INTO truck_owner_links(truck,owner_party,status,creat
 const e5 = tryIt(() => D.insert('operations', mk('OP-LINK', { truck: 'TR-LINK' }), 'ops1'));
 H.ok('TRIP-OPERATOR · ربط مالك نشط بيكفي', !e5 && !!D.db.prepare("SELECT 1 FROM operations WHERE code='OP-LINK'").get(), e5 && e5.message);
 
+// ٦) نقلة بلا عربية أصلًا ⇒ مرفوضة (كانت بتعدّي من غير أي فحص)
+const e6 = tryIt(() => D.insert('operations', mk('OP-NOTRUCK'), 'ops1'));
+H.ok('TRIP-OPERATOR · نقلة بلا عربية ⇒ ٤٠٠ TRIP_NO_TRUCK', e6 && e6.status === 400 && e6.code === 'TRIP_NO_TRUCK', e6 && e6.code);
+H.ok('TRIP-OPERATOR · مفيش نقلة بلا عربية اتسجلت', !D.db.prepare("SELECT 1 FROM operations WHERE code='OP-NOTRUCK'").get());
+
 H.done();
