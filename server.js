@@ -5638,7 +5638,7 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
     res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
     return res.end(swSrc);
   }
-  const longLived = appVFile ? 'public, max-age=31536000, immutable' : url.searchParams.has('v') && /\.(js|css)$/.test(f) ? 'public, max-age=31536000, immutable' : /^\/(vendor|fonts|icons)\//.test(f) ? 'public, max-age=604800' : null;   // ملف برقم نسخة: يتخزن في المتصفح سنة. خطوط وأيقونات ومكتبة الخريطة: أسبوع
+  const longLived = appVFile ? 'public, max-age=31536000, immutable' : /^\/(vendor|fonts|icons)\//.test(f) ? 'public, max-age=604800' : null;   // APPJS-CACHE-RULE-MISS: الـ?v= مبقاش يخلي أي ملف ثابت immutable — الاسم الثابت لازم يتعمل revalidate   // ملف برقم نسخة: يتخزن في المتصفح سنة. خطوط وأيقونات ومكتبة الخريطة: أسبوع
   const ccApp = /^\/app\/[^?]*\.[a-z0-9]+$/i.test(pth) && !/\.html?$/i.test(pth) && !longLived ? (/\.wasm$/i.test(pth) ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=0, s-maxage=3600') : longLived;   // 2026-12-08: أصول تطبيقات Flutter (js/wasm/json) تتكاش على إيدج hcdn ساعة، والمتصفح يعمل revalidate بالـETag
   const hdrs = Object.assign(SEC(driver), webapp ? { 'Content-Security-Policy': webappCsp() } : {}, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }, ccApp ? { 'Cache-Control': ccApp } : {}, f === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {});
   if (f === '/twofa.html') {   // أمر (2026-12-23): بصمة البناء على twofa.js — الملف ستاتيك ومابيعديش على stampV، و?v=<hash> ثابت بيفضل قديم بعد أي نشر

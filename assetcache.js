@@ -17,11 +17,14 @@ const NO_CACHE = 'no-cache, must-revalidate, max-age=0';
 // بصمة صالحة: ٦ خانات على الأقل من [a-z0-9._-] — نفس شكل assetV (١٠ خانات hex)
 function hasVersion(hasV) { return hasV === true; }
 
+// APPJS-CACHE-RULE-MISS (قرار ٣١ ديسمبر ٢٠٢٦): اسم الملف ثابت ⇒ **ممنوع immutable وممنوع max-age > ٦٠٠**،
+// بالـ?v= أو من غيره. الـ?v مش عنوان محتوى موثوق (أي شاشة أو fallback ممكن يحط بصمة قديمة)،
+// والاسم ما بيتغيّرش فالتحديث لازم يوصل. القاعدة: no-cache + ETag قوي، والمتصفح يرجع ٣٠٤ لما مفيش تغيير.
 function forPath(pth, hasV) {
   const p = String(pth || '');
-  if (/^\/app\.[a-f0-9]{6,40}\.js$/.test(p)) return IMMUTABLE;   // نسخة مفلترة في المسار
-  if (/^\/(app|tour)\.js$/i.test(p)) return hasVersion(hasV) ? IMMUTABLE : NO_CACHE;
-  if (/^\/style\.css$/i.test(p)) return hasVersion(hasV) ? IMMUTABLE : REVALIDATE;
+  if (/^\/app\.[a-f0-9]{6,40}\.js$/.test(p)) return IMMUTABLE;   // نسخة مفلترة في المسار (الاسم نفسه بيغيّر مع المحتوى)
+  if (/^\/(app|tour)\.js$/i.test(p)) return NO_CACHE;
+  if (/^\/style\.css$/i.test(p)) return NO_CACHE;
   return null;
 }
 
