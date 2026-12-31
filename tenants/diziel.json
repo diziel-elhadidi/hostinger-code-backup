@@ -1,0 +1,47 @@
+{
+  "_note": "ملف الشركة رقم ١ (ديزل). القيم هنا منقولة بالحرف من الكود الحالي على release — مفيش قيمة جديدة ومفيش رقم فلوس. أي شركة جديدة = ملف زي ده في نفس المجلد.",
+  "id": "diziel",
+  "status": "active",
+  "brand": {
+    "name_ar": "ديزل",
+    "name_en": "Diziel",
+    "domains": [
+      "diziel.com",
+      "diziel.app",
+      "dashboard.diziel.app",
+      "test.diziel.app",
+      "ops.diziel.app"
+    ],
+    "logo": {
+      "type": "text-mark",
+      "css_class": "dz-logo",
+      "mark_text": "DIZIEL",
+      "assets_dir": "public/img"
+    },
+    "colors": {
+      "navy": "#1F2A44",
+      "gold": "#B8892B",
+      "bg": "#F4F6FA",
+      "line": "#DDE2EC"
+    },
+    "support_email": "info@diziel.com",
+    "notify_email": "notify@diziel.app"
+  },
+  "paths": {
+    "home": "/home/u203575446",
+    "data_dir": "/home/u203575446/domains/dashboard.diziel.app/ops-data",
+    "env_roots": {
+      "test": "/home/u203575446/domains/test.diziel.app/ops-data",
+      "dashboard": "/home/u203575446/domains/dashboard.diziel.app/ops-data",
+      "prod": "/home/u203575446/ops-data"
+    },
+    "env_roots_note": "prod = المسار القديم /home/<user>/ops-data (مش domains/ops.diziel.app) — مطابق لـenvguard.js وdocs/HOSTING.md"
+  },
+  "settings_defaults": {},
+  "settings_defaults_note": "فاضي بقصد. الـ174 مفتاح إعداد (منها العمولة والضريبة والتأمين) تفضل في جدول settings زي ما هي — الطبقة دي مابتكتبش ولا بتعرّف أي قيمة مالية.",
+  "licence": {
+    "type": "owner",
+    "expires_at": null,
+    "note": "ديزل مالك المنصة — الترخيص مابينتهيش. أي شركة مستأجرة: type=subscription + expires_at."
+  }
+}

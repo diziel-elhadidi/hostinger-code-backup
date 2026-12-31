@@ -5414,6 +5414,9 @@ function serveStatic(req, res, url) {
   // EX-135 (2026-12-12): قراءة ملف بترمي (ELOOP/EACCES/ENOENT) مايصحّش تكسر العملية — 404 نضيف
   const sendFile = (p, hdrs) => {
     let body = null; try { body = fs.readFileSync(p, 'utf8'); } catch (e) { body = null; }
+    // ٢٠٢٦-١٢-٣١ (تحضير التأجير): رموز العلامة في الصفحات الثابتة بتتقدّم من tenant.js
+    // وقت التقديم. ملف مفيش فيه رموز بيرجع زي ما هو بالحرف، وأي خطأ في الطبقة مابيكسرش الصفحة.
+    if (body != null && require('./brandpage').needsRender(body, { host: String((req.headers && req.headers.host) || '') })) { try { body = require('./brandpage').render(body, { host: String((req.headers && req.headers.host) || ''), path: p }); } catch (e) {} }
     if (body == null) { if (!res.headersSent) res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); }
     res.writeHead(200, hdrs); return res.end(body);
   };
@@ -5503,7 +5506,7 @@ function serveStatic(req, res, url) {
 
   // 2026-12-23 (أمر main): صفحات private/ بتتخدم بـsendFile من غير stampV، فكل ?v= فيها متجمّد
   // والمتصفح بيفضل ياخد النسخة القديمة لحد أسبوع. بنبصمها وقت التقديم بنفس بصمة الأصول.
-  const sendHtmlStamped = (fp, hdrs) => { try { const h = stampV(fs.readFileSync(fp, 'utf8')); const hh = Object.assign({}, hdrs); delete hh['Content-Length']; res.writeHead(200, hh); return res.end(h); } catch (e) { return sendFile(fp, hdrs); } };  const SPA_META = {
+  const sendHtmlStamped = (fp, hdrs) => { try { const h = require('./brandpage').render(stampV(fs.readFileSync(fp, 'utf8')), { host: String((req.headers && req.headers.host) || ''), path: fp }); const hh = Object.assign({}, hdrs); delete hh['Content-Length']; res.writeHead(200, hh); return res.end(h); } catch (e) { return sendFile(fp, hdrs); } };  const SPA_META = {
     '/track': ['تتبع شحنتك مباشرة | Diziel - ديزل', 'تابع شحنتك برقم النقلة بدون تسجيل دخول: المراحل السبع، الخريطة المباشرة، وبيانات السائق وإثبات التسليم.'],
     '/calculator': ['حاسبة سعر النقل | Diziel - ديزل', 'احسب سعر النقل البري بين محافظات مصر بالأسعار المعلنة وشرائح المسافة والوزن قبل ما تتصل.'],
     '/apps': ['تطبيقات ديزل — أربع واجهات من نفس الحساب | Diziel - ديزل', 'افتح واجهة العميل، السائق/الشريك، الوكيل، أو المالك من المتصفح أو ثبّت الـ PWA على موبايلك.'],
@@ -5672,6 +5675,25 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       hdrs['ETag'] = _et; hdrs['Cache-Control'] = require('./assetcache').forPath(pth, url.searchParams.has('v')) || 'public, max-age=3600, must-revalidate';   // APPJS-CACHE-RULE-MISS: ?v بصمة محتوى = immutable، والاسم المجرد no-cache
       if (String(req.headers['if-none-match'] || '') === _et) { res.writeHead(304, hdrs); return res.end(); }
     } catch (e) { /* الملف مش موجود — يكمل للـ404 العادي */ }
+  }
+  // ٢٠٢٦-١٢-٣١ (تحضير التأجير): الصفحة اللي فيها رموز علامة بتتقدّم بعد التقديم، وبتتخطى كاش الضغط.
+  if (/\.html?$/i.test(path.extname(full))) {
+    let _pt = null; try { _pt = fs.readFileSync(full, 'utf8'); } catch (e) { _pt = null; }
+    if (_pt != null && require('./brandpage').needsRender(_pt, { host: String((req.headers && req.headers.host) || '') })) {
+      let _ph = _pt; try { _ph = require('./brandpage').render(_ph, { host: String((req.headers && req.headers.host) || ''), path: pth }); } catch (e) {}
+      res.writeHead(200, hdrs); return res.end(_ph);
+    }
+  }
+  // ٢٠٢٦-١٢-٣١: أسطح JS/CSS — لشركة غير ديزل بس، والـETag بيتحسب من النص المقدَّم مش من الملف.
+  if (/\.(js|css)$/i.test(path.extname(full)) && require('./brandpage').nonDefaultTenant({ host: String((req.headers && req.headers.host) || '') })) {
+    let _jt = null; try { _jt = fs.readFileSync(full, 'utf8'); } catch (e) { _jt = null; }
+    if (_jt != null) {
+      try { const _tn = require('./tenant').current({ host: String((req.headers && req.headers.host) || '') }); _jt = require('./brandpage').substituteLiterals(_jt, _tn.brand); } catch (e) {}
+      const _et = 'W/"' + require('node:crypto').createHash('sha1').update(_jt).digest('hex').slice(0, 16) + '"';
+      const _hh = Object.assign({}, hdrs, { ETag: _et });
+      if (String(req.headers['if-none-match'] || '') === _et) { res.writeHead(304, _hh); return res.end(); }
+      res.writeHead(200, _hh); return res.end(_jt);
+    }
   }
   const ae = String(req.headers['accept-encoding'] || ''), ext = path.extname(full);
   if (/^\.(js|css|html|json|svg|txt)$/.test(ext) && /\b(br|gzip)\b/.test(ae)) {   // ضغط الملفات الكبيرة (app.js حوالي 900KB): بيتضغط مرة واحدة ويتخزن في الذاكرة
