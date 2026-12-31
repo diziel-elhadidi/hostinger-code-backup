@@ -57,6 +57,13 @@ RedirectMatch 403 ^/downloads/.*\.(pdf|PDF|jpe?g|JPE?G|png|PNG|webp|WEBP|gif|GIF
 # PUBLIC-PAGES-EXPOSED-9-NO-XFRAME (٢٥ ديسمبر ٢٠٢٦): الويب سيرفر بيخدم public/ ستاتيك قبل Node،
 # فشرط PRIV_PAGES في server.js مبيتقيّمش، و٩ صفحات بترجع ٢٠٠ لزائر مجهول من غير X-Frame-Options.
 # الحل على مستوى الويب سيرفر: الهيدر يتثبت لكل التسعة (وكمان منع الكاش والكشف عن النوع).
+#
+# SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): ده مش الحل — ده حزام أمان بس. الإصلاح الحقيقي إن نسخ الصفحات
+# الداخلية اتشالت من public/ خلاص (بقت في private/ وبتتخدم من Node بعد فحص الجلسة والدور)، فالملفات
+# دي مش موجودة هنا تاني والبلوك ده مش بيطابق حاجة. سايبينه لأنه لو أي نسخة رجعت لـpublic/ بالغلط
+# (زي ما حصل ٢١ ديسمبر) على الأقل ترجع بهيدرز مقفولة مش مفتوحة.
+# وممنوع نحط هنا Require/Redirect للرفض: الويب سيرفر بيرد قبل Node، فالرفض هنا هيقفل الصفحة على
+# الموظف المصرح كمان. الحراسة مكانها PRIV_PAGES في server.js.
 <IfModule mod_headers.c>
   <FilesMatch "^(hq|staff-reports|control|assistant|room|chat|mock-req|pricing-calc|docscore)\.html$">
     Header always set X-Frame-Options "DENY"

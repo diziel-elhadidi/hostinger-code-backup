@@ -25,7 +25,8 @@ const iPr = SRC.indexOf("test(pth)) hdrs['Cache-Control']");
 ok(iLong > 0 && iPr > iLong, 'القاعدة بعد longLived (بتلغي الكاش الطويل)', { iLong, iPr });
 
 // ٣) مرجع الملف في الصفحات لسه ?pv= (مش ?v= ثابت — ده هيدخل فرع immutable)
-const pages = ['public/room.html', 'private/room.html'];
+// SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): room.html بقت في private/ بس — نسخة public/ اتشالت
+const pages = ['private/room.html'];
 for (const p of pages) {
   const h = fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
   ok(/\/prayer\.js\?pv=/.test(h), p + ': المرجع لسه ?pv= (مش ?v= ثابت)');

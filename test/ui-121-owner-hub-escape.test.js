@@ -6,7 +6,8 @@ const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
-for (const f of ['public/owner-hub/index.html', 'private/owner-hub/index.html']) {
+// SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): النسخة الشغالة بقت private/owner-hub/index.html بس (شيلنا نسخة public/)
+for (const f of ['private/owner-hub/index.html']) {
   const SRC = fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(/const esc = \(/.test(SRC), f + ': دالة esc موجودة');
   ok(/&amp;/.test(SRC) && /&lt;/.test(SRC) && /&quot;/.test(SRC), f + ': esc بتغطي & < "');

@@ -5689,6 +5689,11 @@ function serveStatic(req, res, url) {
     if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$))/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
   // 2026-12-11 (خط الإغلاق، قرار المالك عبر Main): صفحات الستاف انتقلت إلى private/ ولم تعد موجودة في public/.
   // تُقدَّم من Node بعد التحقق من الجلسة فقط. القايمة المفتوحة (PUBLIC_HTML) طبقة تانية للمسارات النضيفة.
+  // SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): القاعدة الحاكمة — أي ملف موجود تحت public/ بيتخدم ستاتيك من سيرفر
+  // الويب قبل ما الطلب يوصل لـNode، فالفرع اللي تحت مبيتقيّمش خالص ويرجع ٢٠٠ لمجهول. يعني: ممنوع وجود
+  // نسخة من أي مسار في PRIV_PAGES تحت public/. التيست test/sec-priv-pages-guard.test.js بيحرس القاعدة دي.
+  // والقايمة دي هي حراسة الدور الوحيدة — مفيش .htaccess بيمنع، لأن المنع على مستوى الويب سيرفر
+  // بيمنع الموظف المصرح كمان (Node مش هيشوف الطلب).
   { const PRIV_PAGES = { '/owner-hub/index.html': 1, '/agent-acq/index.html': 1, '/manager/index.html': 1, '/defects/index.html': 1, '/cand-rules/index.html': 1, '/docscore.html': 1, '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/room.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/trackpub.html': 1, '/chat.html': 1, '/notiftypes.html': 1 };
 const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how-we-work.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/verify.html', '/faq.html', '/cargo.html', '/heavy-transport-egypt.html', '/international.html', '/trucks.html', '/prices.html', '/routes.html', '/pod-verify.html']);   // UI-325: صفحات الموقع التعريفية كانت بتطلب تسجيل دخول
     const bn = String(f);
@@ -5698,7 +5703,10 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       const anyUser = bn === '/chat.html';   // شات الرحلة يستخدمه السواق والعميل أيضًا — جلسة فقط وليست ستاف
       if (!pu || (!anyUser && EXT_ROLES_P.includes(String(pu.role)))) {
         const msg = pu ? 'هذه الصفحة لحسابات الستاف فقط.' : 'سجّل الدخول الأول.';
-        res.writeHead(pu ? 403 : 401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
+        // SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧، أمر main): الزائر المجهول والجلسة اللي دورها مش ستاف الاتنين ٤٠٣.
+        // كان ٤٠١ للمجهول — ومفيش WWW-Authenticate في الرد، فـ٤٠١ كان بيوعد بتحدي مش موجود؛ والفحص المطلوب
+        // على برود بيقيس ٤٠٣. الرسالة زي ما هي (سجّل الدخول الأول / الصفحة للستاف بس).
+        res.writeHead(403, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
         return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', raw: true, bodyAr: msg, bodyEn: (pu ? 'This page is for staff accounts only.' : 'Please sign in first.') }));
       }
       const pf = path.join(__dirname, 'private', bn.slice(1));

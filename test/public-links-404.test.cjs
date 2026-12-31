@@ -22,7 +22,8 @@ t.ok(fs.existsSync(path.join(__dirname, '..', 'private', 'manager', 'index.html'
 t.ok(/'\/manager\/index\.html': 1/.test(srv), 'شاشة المدير متسجلة في صفحات الستاف المحمية (PRIV_PAGES)', '');
 
 // ٤) OWNER-HUB-SCREEN-EMPTY — الشاشة موجودة والـiframe بيحمّلها
-t.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'owner-hub', 'index.html')), 'صفحة مركز الملاك موجودة (public/owner-hub/index.html)', '');
+// SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): النسخة بقت في private/ بس — أي نسخة تحت public/ بتتخدم ستاتيك قبل Node = ٢٠٠ مجهول
+ t.ok(fs.existsSync(path.join(__dirname, '..', 'private', 'owner-hub', 'index.html')), 'صفحة مركز الملاك موجودة (private/owner-hub/index.html)', '');
 t.ok(/iframe'?\s*,\s*\{\s*src: '\/owner-hub\/'/.test(H.read('public/app.js')) || /src:'\/owner-hub\/'/.test(H.read('public/app.js')), 'شاشة #/owner-hub بتحمّل الصفحة في iframe', '');
 
 // ٥) PROJECTS-SCREEN-STUCK-LOADING — مفيش انتظار مفتوح لنداء المهام
