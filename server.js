@@ -5535,7 +5535,11 @@ function serveStatic(req, res, url) {
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
   { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy/': ['privacy.html', 'https://diziel.com/privacy/', 1] }[(pth.replace(/\/+$/, '') || '/')];
     if (req.method === 'GET' && _lg) {
-      const _fp = (() => { const _a = path.join(LEGAL_DIR, _lg[0]); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _lg[0]); })();   // PROD-STATIC-LEGAL-BYPASS
+      // LEGAL-SINGLE-SOURCE (٣١ ديسمبر ٢٠٢٦): القوالب القانونية بتتخدم من مكان واحد بس (templates/legal).
+    //   الرجوع لـpublic/ اتشال: كان بيخلي أي نسخة قديمة بنفس الاسم في public/ تبقى لايف بصمت
+    //   في اللحظة اللي القالب فيها مش موجود — وده اللي خدم صفحة شروط ميتة. القالب الناقص = 404 ظاهر،
+    //   مش نسخة قديمة. الحارس في test/legal-single-source.test.js بيمنع رجوع السطر ده.
+    const _fp = path.join(LEGAL_DIR, _lg[0]);
       if (fs.existsSync(_fp)) {
         let _h = addrFill(fs.readFileSync(_fp, 'utf8'));
         const _c = '<link rel="canonical" href="' + _lg[1] + '">';
@@ -5559,7 +5563,8 @@ function serveStatic(req, res, url) {
   const cleanPth = pth.replace(/\/+$/, '') || '/';
   // UI-194: /en/account-deletion كان 404 — المتاجر والمراجع بتستخدمه. الـalias بيوصل لنفس ملف الإنجليزي.
   if (req.method === 'GET' && (cleanPth === '/account-deletion' || cleanPth === '/account-deletion-en' || cleanPth === '/en/account-deletion')) {   // 2026-12-14 (متطلب Google Play): رابط نضيف لصفحة حذف الحساب
-    const fdel = (() => { const _n = (cleanPth === '/account-deletion-en' || cleanPth === '/en/account-deletion') ? 'account-deletion-en.html' : 'account-deletion.html'; const _a = path.join(LEGAL_DIR, _n); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _n); })();   // PROD-STATIC-LEGAL-BYPASS
+    // LEGAL-SINGLE-SOURCE: صفحة حذف الحساب من القوالب بس — النسخة الإنجليزية اتنقلت لـtemplates/legal/account-deletion-en.html.
+    const fdel = path.join(LEGAL_DIR, (cleanPth === '/account-deletion-en' || cleanPth === '/en/account-deletion') ? 'account-deletion-en.html' : 'account-deletion.html');
     if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(addrFill(fs.readFileSync(fdel, 'utf8'))); }   // UJ-LEGAL-ADDR-01: كان بيبعت الملف خام فـ__ADDR__ ظهر حرفيًا على صفحة حية
   }
   if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; let H = require('./apkpage').page(_dlLang, req); const _dlBase = SEO.baseOf(req); const _dlCanon = '<link rel="canonical" href="' + _dlBase + '/download">'; H = H.indexOf('rel="canonical"') >= 0 ? H.replace(/<link rel="canonical"[^>]*>/, _dlCanon) : H.replace('</head>', _dlCanon + '\n</head>'); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل مش متاحة دلوقتي', titleEn: 'Download page unavailable', bodyAr: 'جرّب تاني بعد شوية. لو استمرت المشكلة، التطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار

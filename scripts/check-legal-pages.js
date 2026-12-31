@@ -28,8 +28,8 @@ const LOCAL_FILES = {
   '/terms/ar': 'templates/legal/terms.html',
   '/privacy/ar': 'templates/legal/privacy.html',
   '/account-deletion': 'templates/legal/account-deletion.html',
-  '/account-deletion-en': 'public/account-deletion-en.html',
-  '/en/privacy': 'public/en/privacy.html',
+  '/account-deletion-en': 'templates/legal/account-deletion-en.html',
+  '/en/privacy': 'templates/legal/en/privacy.html',
 };
 
 const NAME_AR = 'الشبكة العنكبوتية للنقل البري';
