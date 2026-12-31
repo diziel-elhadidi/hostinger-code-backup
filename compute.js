@@ -1010,6 +1010,9 @@ function dashboard(Rv, opts) {
 
 // ---------- التنبيهات: تُحسب من البيانات الحالية لكل مستخدم حسب دوره ----------
 function alerts(u, Rv) {
+  // COMPUTE-ALERTS-S (٣١ ديسمبر ٢٠٢٦): `S.alert_days` كان اسم حر جوه alerts (S معرّف في computeAll بس)
+  // ⇒ ReferenceError عند أول ناقل بـ`supplier_class = عام` ⇒ كل التنبيهات تقع.
+  const S = D.getSettings();
   const c = computeAll(); const { today } = c; const R = Rv || c.R; const out = []; const mgr = M.MANAGERS.includes(u.role); const fin = M.FINANCE.includes(u.role) || u.role === 'sales';
   const month = today.slice(0, 7); const mineSales = (p) => !!Rv || u.role !== 'sales' || !u.employee || p.sales_emp === u.employee;   // Rv متفلترة بالفعل على شغل المستخدم
   const add = (key, kind, level, title, detail, link, extra) => out.push(Object.assign({ key, kind, level, title, detail: detail || '', link: link || null }, extra || {}));
@@ -1052,7 +1055,10 @@ function alerts(u, Rv) {
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
     let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { _plans = []; }
     if (_plans.length) { const DP = require('./deptplan');
-      for (const r of DP.pending(_plans, D.db)) {   // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب const v = DP.variance(r.target, r.actual);
+      // COMPUTE-DEPT-VARIANCE (٣١ ديسمبر ٢٠٢٦): التعريف كان جوه تعليق `//` (بيبلع اللي بعده) والاستخدام
+      // تحت `${v.diff}` ⇒ ReferenceError جوه alerts ⇒ التنبيهات كلها تقع. التعريف رجع كود.
+      for (const r of DP.pending(_plans, D.db)) {   // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب
+        const v = DP.variance(r.target, r.actual);
         add('dept:' + (r.month || '') + ':' + (r.department || '') + ':' + (r.metric || ''), 'خطط الأقسام', 'warn', `فرق مش مفسّر: ${r.department || ''} — ${r.metric || ''}`, `الخطة ${N(r.target)} والفعلي ${N(r.actual)} (فرق ${v.diff}) — القسم المسؤول يفسّر الفرق`, '#/dashboard'); } }
   }
   // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.

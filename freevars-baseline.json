@@ -1,20 +1,6 @@
 {
-  "generated_at": "2026-12-31T04:56:03.179Z",
+  "generated_at": "2026-12-31T05:06:28.345Z",
   "bad": [
-    {
-      "file": "compute.js",
-      "name": "S",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 1032
-    },
-    {
-      "file": "compute.js",
-      "name": "v",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 1056
-    },
     {
       "file": "portal.js",
       "name": "b",

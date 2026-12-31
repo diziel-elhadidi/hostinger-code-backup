@@ -24,7 +24,9 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
     const txt = await r.text();
     ok('١) المالك مش بيرجع ٥٠٠ على driver_pct', r.status !== 500, 'status=' + r.status + ' ' + String(txt).slice(0, 80));
     ok('٢) الرد ٢٠٠', r.status === 200, 'status=' + r.status);
-    const got = Number((await read()).driver_pct);
+    // القيمة من القاعدة مباشرة (GET /api/settings مش بالضرورة بيرجّع كل المفاتيح)
+    let got = NaN;
+    try { got = Number((s.D.getSettings() || {}).driver_pct); } catch (e) { got = NaN; }
     ok('٣) القيمة اتخزنت فعلًا', got === want, 'want=' + want + ' got=' + got);
 
     // (٤) قيم خارج المدى بترجع ٤٠٠ مش ٥٠٠ (التحقق شغال مش متخطي)
