@@ -384,6 +384,16 @@ async function route(ctx) {
     send(ctx.res, 200, { ok: true, alert: ackAlert(code, u) });
     return true;
   }
+  // DEF-239 (٣١ ديسمبر ٢٠٢٦): قالب طباعة المحضر/البلاغ — ورق بيتسلّم لجهة رسمية
+  if (method === 'GET' && p[1] === 'print' && p[2]) {
+    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!READ.includes(u.role)) throw forbid('ملف سيناريوهات التشغيل للموظفين');
+    const code = decodeURIComponent(p[2]);
+    const html = require('./incidentprint').printHtml(code);
+    ctx.res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    ctx.res.end(html);
+    return true;
+  }
   if (p[1] === 'hold-decision' && p[2] && method === 'POST') {
     if (!u) throw forbid('محتاج تسجيل دخول');
     if (!MGMT.includes(u.role)) throw forbid('قرار الإيقاف أو الاستمرار للإدارة');
