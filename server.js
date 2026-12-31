@@ -4836,18 +4836,19 @@ const SETTINGS_NOT_SAVED = [];
     const _ins = _trk ? (() => { try { const r = require('./insure').startCheck({ truck: _trk, trailer_code: String(url.searchParams.get('trailer') || '').trim() }); return { ok: r.ok, why: r.why, warning_only: true }; } catch (e) { return { ok: null, why: ['تعذّر فحص التأمين'], warning_only: true }; } })() : null;
     return send(res, 200, { insurance: _ins, driver: code, name: d.name || '', ok: !!g.ok, missing: g.missing, why: g.why, is_test: !!NG.IS_TEST, allows_placeholder: !!NG.allowsPlaceholder(), nid_placeholder: NG.isPh(d) ? 1 : 0, nid_shown: NG.shown(d), license_exp: d.license_exp || '', face: !!(String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()), gate_on: !!DG.applies(code) });
   }
+  // ASSIGN-GATE-CHECK-500 (٣١ ديسمبر ٢٠٢٦): الدالة دي كانت معرّفة **جوه** بلوك /assign-gate/report
+  // ومستخدمة في /assign-gate/check كمان ⇒ ReferenceError: _maskGateNid is not defined ⇒ ٥٠٠ دايمًا
+  // وبوابة أوراق الإسناد مش قابلة للفحص من الشاشة. التعريف بقى قبل الفرعين (نفس نطاق الدالة).
+  const _maskGateNid = (o) => {
+    try {
+      if (!o || typeof o !== 'object') return o;
+      const NGm = require('./nidguard');
+      const full = NGm.canSeeFull(u);
+      return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
+    } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
+  };
   if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وجه) والناقص عنده
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
-    // NATIONAL-ID-EXPOSURE (٣٠/١٢/٢٠٢٦): بوابة الإسناد كانت بترجّع الرقم القومي الخام لأي حد عنده drivers.view
-    // (موظف التشغيل كمان). بنمرّره على نفس nidguard اللي /api/drivers بيستخدمه: كامل للأدمن/HR · مقنّع لغيره.
-    const _maskGateNid = (o) => {
-      try {
-        if (!o || typeof o !== 'object') return o;
-        const NGm = require('./nidguard');
-        const full = NGm.canSeeFull(u);
-        return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
-      } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
-    };
     const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
     const _agrOut = Object.assign({}, _agr, {
       rows: (Array.isArray(_agr && _agr.rows) ? _agr.rows : []).map((r) => Object.assign({}, r, { nid: _maskGateNid(r && r.nid) })),
