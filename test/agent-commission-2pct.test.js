@@ -41,6 +41,15 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   // ---------- ٣) /terms/ من الإعداد ----------
   // 2026-12-25: على شجرة test.diziel.app البوابة بتقفل المسارات غير العامة (DATA_DIR جوه الدومين)،
   // فبنفحص نفس العقد من legaladdr.fill على نفس القالب بدل ما نعدّي الفحص بالسكوت.
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322853570 «خلي أي كلام عن الفلوس عائم مش واضح»): نص العمولة في الشروط
+  // مابيذكرش أي نسبة ولا رقم — الجملة المعتمدة نص ثابت، فمفيش حاجة تتغيّر مع الإعداد.
+  const AGREE = 'العميل مابيدفعش عمولة الوكيل: ديزل بتتحملها من نصيبها، وبتتحسب على القيمة الأساسية للنقلة قبل الإضافات والرسوم الإدارية.';
+  const paraNoNum = (body) => {
+    const i = String(body).indexOf(AGREE);
+    if (i < 0) return false;
+    const tail = String(body).slice(i, String(body).indexOf('</p>', i));
+    return !/[٪%]/.test(tail) && !/[٠-٩0-9]/.test(tail);
+  };
   const _tplHtml = () => fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'terms.html'), 'utf8');
   const _filled = () => require(path.join(ROOT, 'legaladdr')).fill(_tplHtml(), '', '');
   const _locked = (r) => r.status === 401 && /مقفولة/.test(String(r.body || ''));
@@ -48,7 +57,8 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const t0 = await termsBody();
   ok(t0.status === 200, '/terms/ بيرد 200', t0.status);
   ok(t0.body.indexOf('__AGENT_COMM_PCT__') < 0, 'مفيش علامة خام في صفحة الشروط (اتستبدلت)');
-  ok(t0.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة بعد خصم قسط التأمين') > 0, '/terms/ بيعرض ٢٪ من الإعداد');
+  ok(t0.body.indexOf(AGREE) > 0, '/terms/ فيه نص العمولة المعتمد (عائم، بدون نسبة)', t0.body.indexOf(AGREE));
+  ok(paraNoNum(t0.body), 'الفقرة مفيهاش أي رقم ولا نسبة');
 
   // ---------- ٢) تغيير الإعداد لـ٣٪ ----------
   const own = H.user('own1', 'admin');
@@ -64,8 +74,9 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
     'نفس النقلة بقت ٣٪ من الأساس B (أكبر من ٢٪)', calc3 && calc3.agent_commission);
 
   const t3 = await termsBody();
-  ok(t3.body.indexOf('ونسبتها الحالية ٣٪ من قيمة النقلة') > 0, '/terms/ اتحرّك مع الإعداد (٣٪) — مش نص ثابت');
-  ok(t3.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة') < 0, 'مفيش ٢٪ قديمة سايبة في الصفحة');
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد): الصفحة مابقتش تعرض نسبة — فالنص ثابت مهما تغيّر الإعداد.
+  ok(t3.body.indexOf(AGREE) > 0 && paraNoNum(t3.body), '/terms/ فضل عائم بعد تغيير الإعداد (٣٪) — مفيش رقم بيتحرك');
+  ok(t3.body.indexOf('ونسبتها الحالية ٢٪') < 0 && t3.body.indexOf('ونسبتها الحالية ٣٪') < 0, 'مفيش أي نسبة عمولة قديمة سايبة في الصفحة');
 
   // ---------- ٥) override لكل رحلة ----------
   H.ins('operations', { code: 'OP-AC-1', status: 'جاري التنفيذ' });
@@ -88,7 +99,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const put2 = await H.call('PUT', '/api/settings', { cookie: ckO, body: { agent_commission_pct: 0.02 } });
   ok(put2.status === 200, 'الرجوع لـ٢٪', put2.status);
   const t4 = await termsBody();
-  ok(t4.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة') > 0, '/terms/ رجع ٢٪ مع الإعداد');
+  ok(t4.body.indexOf(AGREE) > 0 && paraNoNum(t4.body), '/terms/ لسه عائم — مفيش نسبة بتتغيّر مع الإعداد');
   const calc2 = TS.calc(10000, null, 0);
   ok(calc2 && r2(calc2.agent_commission) === r2(B(calc2) * PL.ratesFor('single').agent_pct) && r2(calc2.agent_commission) === r2(calc0.agent_commission), 'الحساب رجع لنسبة ٢٪ من الأساس B');
 
@@ -101,7 +112,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   noNum('public/app.js');
   noNum('pricepolicy.js');
   const tpl = fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'terms.html'), 'utf8');
-  ok(/__AGENT_COMM_PCT__/.test(tpl) && !/نسبتها الحالية\s*[٠-٩\d]+\s*٪/.test(tpl), 'قالب الشروط بياخد الرقم من الإعداد مش من نص');
+  ok(!/__AGENT_COMM_PCT__/.test(tpl) && tpl.indexOf(AGREE) > 0 && !/[٪%]/.test(tpl.slice(tpl.indexOf(AGREE), tpl.indexOf('</p>', tpl.indexOf(AGREE)))), 'قالب الشروط مفيهوش أي نسبة عمولة ولا علامة فارغة');
 
   H.done();
 })().catch((e) => { console.log('FAIL exception: ' + (e && e.stack || e)); process.exit(1); });
