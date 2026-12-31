@@ -39,5 +39,33 @@ const D = H.D;
     }
   } catch (e) { N.ok(false, 'UI-026 CSP وقع', String((e && e.message) || e)); }
 
+  // ===== 2018 · UJ-DRV-10 — فصل المهام: السواق مايعتمدش مدفوعاته =====
+  // نفس السواق على النقلة ⇒ ممنوع (حتى لو عنده بوابة دور) · سواق تاني مش مدير ⇒ ممنوع · مدير مدفوعات ⇒ مسموح.
+  try {
+    const LK = require(path.join(ROOT, 'linking'));
+    H.ins('parties', { code: 'P-SOD', name: 'مالك العربية', type: 'مالك', status: 'نشط', reg_date: '2026-12-31' });
+    H.ins('trucks', { code: 'TR-SOD', head_plate: 'س ط د 2018', owner_party: 'P-SOD', status: 'نشط' });
+    const uD = H.user('qa-driver-sod', 'driver');
+    const uM = H.user('qa-mgr-sod', 'portal');
+    const uO = H.user('qa-other-sod', 'driver');
+    H.ins('drivers', { code: 'DRV-SOD', name: 'سواق النقلة', user_id: uD });
+    H.ins('drivers', { code: 'DRV-OTHER', name: 'سواق تاني', user_id: uO });
+    H.ins('truck_manager_links', { truck: 'TR-SOD', manager_user_id: uM, scope: 'payments', status: 'نشط' });
+    const trip = { code: 'OP-SOD', driver: 'DRV-SOD', truck: 'TR-SOD' };
+    const me = { id: uD, username: 'qa-driver-sod', role: 'driver' };
+    const mgr = { id: uM, username: 'qa-mgr-sod', role: 'portal' };
+    const other = { id: uO, username: 'qa-other-sod', role: 'driver' };
+    const self = LK.canApprovePayment(trip, me);
+    N.ok(self && self.ok === false && self.code === 'self_approve', 'السواق مايعتمدش مدفوعات نقلته (self_approve)', JSON.stringify(self).slice(0, 120));
+    const selfRole = LK.canApprovePayment(trip, me, { authority: 'role' });
+    N.ok(selfRole && selfRole.ok === false && selfRole.code === 'self_approve', 'وحتى ببوابة دور على الفلوس ⇒ لسه ممنوع (فصل المهام بيفضل)', JSON.stringify(selfRole).slice(0, 120));
+    const otherDrv = LK.canApprovePayment(trip, other);
+    N.ok(otherDrv && otherDrv.ok === false && otherDrv.code === 'not_manager', 'سواق تاني مش مدير مدفوعات ⇒ ممنوع', JSON.stringify(otherDrv).slice(0, 120));
+    const byMgr = LK.canApprovePayment(trip, mgr);
+    N.ok(byMgr && byMgr.ok === true, 'مدير المدفوعات على العربية ⇒ مسموح', JSON.stringify(byMgr).slice(0, 120));
+    const mgrSelf = LK.canApprovePayment({ code: 'OP-SOD2', driver: 'DRV-OTHER', truck: 'TR-SOD' }, other);
+    N.ok(mgrSelf && mgrSelf.ok === false, 'سواق تاني على نفس العربية برضه ممنوع (مش مدير)', JSON.stringify(mgrSelf).slice(0, 110));
+  } catch (e) { N.ok(false, 'UJ-DRV-10 وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
