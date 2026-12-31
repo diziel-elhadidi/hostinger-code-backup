@@ -2743,6 +2743,7 @@ async function apiInner(req, res, url) {
   if (await require('./vendortrucklinks').route(ctx)) return;   // P40 VENDOR-TRUCK-LINK-HISTORY: تاريخ ربط العربية بالمزود + نقل/فك
   if (await require('./vendorsettle').route(ctx)) return;   // P40 VENDOR-MONTH-END-SETTLEMENT: قفل تسوية آخر الشهر + قيد + كشف حساب
   if (await require('./vendorcatalog').route(ctx)) return;   // P40 VENDOR-CATALOG-SELF-UPDATE: كتالوج المزود + تدقيق تغييرات السعر
+  if (await require('./vendorprice').route(ctx)) return;   // P40 VENDOR-PRICE-BY-REGION-CUSTOMER: قوايم أسعار المزود بأولوية معلنة
   if (await require('./drvtraining').route(ctx)) return;   // تدريب واختبار السواقين
   if (await require('./expsplit').route(ctx)) return;   // UJ-EXPS-8: مصروف على أكتر من نقلة
   if (await require('./veriflog').route(ctx)) return;   // UJ-VR-10: سجل التحقق لكل حساب
