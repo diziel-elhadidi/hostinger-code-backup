@@ -174,9 +174,9 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
 
   await step('S2', 'طلب من البوابة بدون مستلم = ٤٠٠ باسم الحقل', async () => {
     const c2 = await makeClient('CD-D2', '29001019999902', '01000009902');
-    const r = await H.call('POST', '/api/offers', { cookie: SALES, body: { client: c2.code, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', deliver_by: '2027-01-05' } });
+    const r = await H.call('POST', '/api/offers', { cookie: SALES, body: { __noReceiver: true, client: c2.code, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', deliver_by: '2027-01-05' } });
     const full = { client: c2.code, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, date: '2026-12-30', deliver_by: '2027-01-05', status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', weigh_tol: 0.003, unit: 'طن', qty_plan: 20, pay_method: 'كاش', pay_terms: 'كاش', cargo_type: 'بضائع عامة' };
-    const r2 = await H.call('POST', '/api/offers', { cookie: SALES, body: full });
+    const r2 = await H.call('POST', '/api/offers', { cookie: SALES, body: Object.assign({ __noReceiver: true }, full) });
     const err = String((r2.json || {}).error || '');
     return { ok: r2.status === 400 && /المستلم/.test(err), detail: 'بدون حقول: ' + S(r).slice(0, 110) + ' || من غير مستلم: ' + r2.status + ' ' + err.slice(0, 90) };
   });
