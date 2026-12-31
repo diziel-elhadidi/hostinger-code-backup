@@ -683,6 +683,12 @@ function prepare(e, input, u, existing, opts = {}) {
   // 2026-12-31 (قرار محمد 319276076 «ضيف»): عربية حالتها «موقوف» (وقف وثائق) ما تتسندش على نقلة.
   // الفحص قبل أي بوابة تانية في مسار الإسناد، والرسالة واحدة: «العربية موقوفة — راجع الوثائق»،
   // والرفض بيتسجل في التدقيق بسبب. العربية اللي عليها نقلة شغالة واتوقفت بعد الإسناد ما بتتقفلش (truckgate.js).
+  // TRIP-HOURS-EMPTY-ON-EDIT (٣١ ديسمبر ٢٠٢٦): نقلة بمسافة وساعات صفر ⇒ سعر المعادلة صفر.
+  // البوابة على مسار الحفظ نفسه: ترفض بصفر، وبتعبّي تلقائيًا من وقت التحميل/التفريغ لو موجود.
+  if (e === 'operations') {
+    try { const _h = require('./opshours').enforce(full, existing); if (_h && _h.auto) full.trip_hours = _h.hours; }
+    catch (_oh) { if (_oh && _oh.status === 400) throw bad(_oh.message); throw _oh; }
+  }
   if (e === 'operations' && String(full.truck || '').trim()) {
     try { require('./truckgate').assertAssign(full.truck, existing ? existing.truck : null, { user: u && u.username, op: (existing && existing.code) || null }); }
     catch (_tg) { if (_tg && _tg.status === 400) throw bad(_tg.message); throw _tg; }
