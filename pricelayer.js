@@ -765,7 +765,8 @@ function insuranceGuard(op, price) {
 function netSplit(price, caseKey, insurance) {
   const s = splitPrice(price, caseKey, null, insurance);
   if (!s.ok) return s;
-  return { ok: true, price: s.price, admin_pct: s.admin_pct, take: +(s.admin + s.comm).toFixed(2), cost_budget: s.cost_budget, split: s };
+  // P02 (٣١/١٢): take = نصيب ديزل الفعلي (شامل الإداري) — مش admin + comm
+  return { ok: true, price: s.price, admin_pct: s.admin_pct, take: +(s.dizel_take != null ? s.dizel_take : (s.admin + s.comm)).toFixed(2), cost_budget: s.cost_budget, split: s };
 }
 // أقل سعر للعميل يغطي تكلفة معينة بنسب الحالة دي
 function minPriceForCost(cost, caseKey, insurance) {
