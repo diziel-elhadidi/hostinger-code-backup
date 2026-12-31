@@ -48,6 +48,7 @@ const JOBS = [
   { name: 'quotes.lapse', mod: './quotes', fn: 'lapseDue' },
   { name: 'quotes.remind', mod: './quotes', fn: 'remindDue' },
   { name: 'nightly.run', mod: './nightly', fn: 'run' },
+  { name: 'dwellalert.sweep', mod: '../dwellalert', fn: 'sweep' },   // DWELL-ALERT (2954)
   { name: 'dailyreport.run', mod: './monitor/daily-report', fn: 'run' },
 ];
 

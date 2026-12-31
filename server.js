@@ -1884,7 +1884,9 @@ async function apiInner(req, res, url) {
     return res.end(body), true;
   }
   if (await require('./trucklicence').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
+  if (await require('./dwellalert').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;   // DWELL-ALERT (2954)
   if (await require('./licservice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LIC-SERVICE (2884+2887)
+  if (await require('./tripcost').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;   // TRIP-COST (3031) — داخلي فقط
   if (await require('./truckauthority').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./entrypermits').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./datagaps').route({ req, res, p, method, u: getUser(req), send, forbid })) return;   // بيانات ناقصة: السواقين والعربيات المتوقفة (2026-12-14) // تصاريح الدخول من العميل (2026-12-14) // العقود المفتوحة: إغلاق بإخطار إجباري + ربط الطلبات + حساب العقد (2026-12-14)
