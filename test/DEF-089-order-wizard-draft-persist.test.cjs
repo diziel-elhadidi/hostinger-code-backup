@@ -51,5 +51,18 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
   const d2 = await H.call('POST', '/api/portal/requests/draft', { cookie: ck, body: step2 });
   H.ok(d2.status === 200 && String((d2.json || {}).code) === String(code), '١٦) المسودة واحدة لكل حساب — نفس الكود مش مسودة جديدة', String((d2.json || {}).code));
 
+  // ٦) DEF-089-REUSE-DROPS-FIELDS (٣١ ديسمبر ٢٠٢٦): الحالة اللي كانت بتكسر العميل فعلًا —
+  //    حساب عنده مسودة مفتوحة، بيكمّل خطوة تانية، والراوت كان بيرجّع المسودة **قبل** الحفظ فالحقول تضيع.
+  const step3 = { truck_type: 'جامبو', from_place: 'الجيزة', to_place: 'المنيا', tons: 12, cargo: 'رمل', calc: 'بالوزن (طن)', deliver_by: day(9), pay_terms: 'آجل', special_terms: 'تحميل من الميناء' };
+  const d3 = await H.call('POST', '/api/portal/requests/draft', { cookie: ck, body: step3 });
+  H.ok(d3.status === 200 && String((d3.json || {}).code) === String(code), '١٧) إعادة الإرسال على مسودة مفتوحة بترجّع نفس الكود', d3.status + ' ' + String(d3.body).slice(0, 200));
+  H.ok((d3.json || {}).reused === true, '١٨) ومعلّمة reused:true', JSON.stringify(d3.json || {}));
+  const row3 = H.D.db.prepare('SELECT * FROM offers WHERE code=?').get(code) || {};
+  H.ok(String(row3.from_place || '') === 'الجيزة', '١٩) from_place الجديد اتحفظ على المسودة المفتوحة', String(row3.from_place));
+  H.ok(String(row3.to_place || '') === 'المنيا', '٢٠) to_place الجديد اتحفظ', String(row3.to_place));
+  H.ok(String(row3.cargo || '') === 'رمل', '٢١) cargo الجديد اتحفظ', String(row3.cargo));
+  H.ok(Number(row3.tons) === 12, '٢٢) tons الجديد اتحفظ', String(row3.tons));
+  H.ok(String(row3.special_terms || '') === 'تحميل من الميناء', '٢٣) special_terms الجديد اتحفظ', String(row3.special_terms));
+
   H.done();
 })().catch((e) => { console.error('FAIL', e && e.stack || e); process.exit(1); });
