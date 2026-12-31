@@ -33,5 +33,26 @@ ok(depositWarn.can_move === true, 'وضع warn بيسجل بس — مبيوقف�
 const failClosed = MG.readiness(Object.assign({}, base, { deposit: { mode: 'block', error: 'فحص العربون وقع' } }));
 ok(failClosed.can_move === false, 'فحص العربون لو وقع ⇒ مقفول (fail-closed)', failClosed.blockers);
 
+
+// ===== الجزء الثاني: البوابة على بيانات حقيقية — moveReadyOf بتقرا الموافقات من صف النقلة =====
+// ٣٠ ديسمبر ٢٠٢٦ الإصلاح موجود في stages.js:164–168 (دفاع: أي صف ناقص أعمدة الموافقات بيتقرا تاني من القاعدة).
+// الفحص ده بيثبت الفرق: صف ناقص الأعمدة ⇒ stateOf «مستنية قبول السواق»، والصف الكامل ⇒ accepted، والبوابة بتشوف المسجل.
+const H = require('./_ujops');
+const { D } = H.boot('movegate-ready');
+const seed = H.seed(D);
+try { D.update('trucks', seed.truck, { owner1: 'OWN-1' }, 'test'); } catch (e) { console.log('truck update: ' + e.message); }
+try { D.update('operations', seed.op, { owner_ok: 'نعم', driver_ok: 'نعم', price_mode: 'wait', client_ok: 'موافق' }, 'test'); } catch (e) { console.log('op update: ' + e.message); }
+try { D.bump && D.bump(); } catch (e) { }
+const ST = require('../stages');
+const OA = require('../opsaccept');
+const fullRow = D.db.prepare('SELECT * FROM operations WHERE code=?').get(seed.op);
+const narrowRow = D.db.prepare('SELECT code,truck,driver,client_ok,status,created_at FROM operations WHERE code=?').get(seed.op);
+ok(OA.isThirdParty(seed.truck) === true, 'العربية طرف تالت (مالك مسجل) — الشرط اللي البوابة بتفرّق بيه', OA.isThirdParty(seed.truck));
+ok(OA.stateOf(fullRow) === 'accepted', 'الصف الكامل: الموافقتان «نعم» ⇒ accepted', OA.stateOf(fullRow));
+ok(OA.stateOf(narrowRow) === 'pending_driver', 'الصف الناقص (من غير owner_ok/driver_ok) ⇒ pending_driver — ده العيب اللي الإصلاح بيمنعه', OA.stateOf(narrowRow));
+const ready = ST.moveReadyOf(seed.op);
+const accCond = ready && (ready.conditions || []).find((c) => c.key === 'accept');
+ok(accCond && accCond.ok === true, 'moveReadyOf بيقرا الأعمدة صح ⇒ شرط القبول مفتوح رغم إن الصف الجاي ناقص', accCond);
+
 console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);
