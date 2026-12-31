@@ -40,6 +40,35 @@ function _notifyTyped(to, n, type) {
 }
 
 const ROLE = 'portal';
+
+// UI-288 (٣١ ديسمبر ٢٠٢٦): كشف الحساب كان بيتنزّل HTML والعميل يبعته لجهة ومايتفتحش صح على الموبايل.
+// الحل المختار (قرار main): صفحة طباعة جاهزة — المتصفح بيحوّلها PDF حقيقي (على الموبايل كمان)
+// من غير أي مكتبة PDF. الراوت بيرجّع HTML نضيف بس: كشف + ترويسة + @media print + زرار طباعة.
+function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function statementPrintHtml(s, x) {
+  const rows = (s.lines || []).map((l) => '<tr><td>' + escHtml(l.date || '') + '</td><td>' + escHtml(l.description || l.desc || '') + '</td><td>' + (l.invoice != null && +l.invoice ? escHtml(+l.invoice) : '') + '</td><td>' + (l.payment != null && +l.payment ? escHtml(+l.payment) : '') + '</td><td>' + (l.balance != null ? escHtml(+l.balance) : '') + '</td></tr>').join('');
+  const t = s.totals || {};
+  const party = (x && x.p && (x.p.name || x.p.code)) || s.party_name || '';
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>كشف حساب — ' + escHtml(party) + '</title><style>'
+    + 'body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;margin:24px;color:#111}'
+    + 'h1{font-size:20px;margin:0 0 4px}.meta{color:#555;font-size:13px;margin-bottom:16px}'
+    + 'table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:right}'
+    + 'th{background:#f4f4f4}.tot{margin-top:14px;font-size:14px}.tot b{display:inline-block;min-width:120px}'
+    + '.noprint{margin-bottom:14px}'
+    + '@media print{.noprint{display:none}body{margin:0}thead{display:table-header-group}}'
+    + '</style></head><body>'
+    + '<div class="noprint"><button onclick="window.print()">طباعة / حفظ PDF</button></div>'
+    + '<h1>كشف حساب — ' + escHtml(party) + '</h1>'
+    + '<div class="meta">العملة: ' + escHtml(s.currency || '') + ' · تاريخ الطباعة: ' + escHtml(new Date().toISOString().slice(0, 10)) + '</div>'
+    + '<table><thead><tr><th>التاريخ</th><th>البيان</th><th>فاتورة</th><th>مدفوع</th><th>الرصيد</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    + '<div class="tot"><div><b>إجمالي الفواتير</b> ' + escHtml(t.invoiced != null ? t.invoiced : '') + '</div>'
+    + '<div><b>إجمالي المدفوع</b> ' + escHtml(t.paid != null ? t.paid : '') + '</div>'
+    + '<div><b>المستحق</b> ' + escHtml(t.balance != null ? t.balance : '') + '</div></div>'
+    + '<script>window.addEventListener("load",function(){setTimeout(function(){try{window.print()}catch(e){}},150)});</script>'
+    + '</body></html>';
+}
+
 // NO_PARTY (٢٢ ديسمبر ٢٠٢٦، أمر main): حساب بوابة بلا طرف مش «غير موجود».
 //   التسجيل بيعمل حساب active=1 من غير party (الربط بيجي مع الموافقة)، فكل مسار طرف
 //   كان بيرجع 404 «مش موجود» لحساب شغال. دلوقتي: 409 + كود NO_PARTY + رسالة تقول إنه مستني ربط.
@@ -4193,6 +4222,15 @@ async function route(ctx) {
       const curPm = (up.pay_method && methods.includes(up.pay_method)) ? up.pay_method : null;
       return send(res, 200, { methods, current: curPm, saved: up.pay_method || null }), true;
     }
+    if (p[1] === 'statement' && p[2] === 'print' && method === 'GET') {   // UI-288: صفحة طباعة/PDF للكشف
+      const xs = context(u); if (!xs) throw noParty();
+      if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const sp = statement(u, url.searchParams.get('cur'));
+      if (!sp) throw forbid('غير مسموح');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+      res.end(statementPrintHtml(sp, xs));
+      return true;
+    }
     if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
     throw nf();
   }
@@ -4238,7 +4276,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { PERM_KINDS, statementPrintHtml, bolPublic, bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {

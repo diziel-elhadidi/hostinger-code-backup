@@ -326,8 +326,16 @@ function buildSnapshot(trip, extra) {
   let _distFromOffer = false;   // المسافة قادمة من عرض السعر لا من النقلة — لتُطبع بتسميتها
   let _OF = null;               // BOL-RECEIVER-FIELDS-EMPTY: صف العرض نفسه — المستلم والوكيل بياناتهم الحقيقية عليه
   let _offerFail = null;        // بند BOL-QUOTE-SILENT: فشل قراءة العرض بيتعلّم على المستند مش بيتسكت
+  let _offerMissing = null;     // BOL-OFFER-MISSING-ROW-SILENT: العرض نفسه مش موجود — برضه مايتسكتش
   try {
-    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;
+    // BOL-OFFER-MISSING-ROW-SILENT (٣١ ديسمبر ٢٠٢٦): النقلة مربوطة بعرض والعرض نفسه مش موجود في الجدول
+    // (كود غلط/صف اتشال) — كان بيمشي في السكوت والبوليصة تطبع من غير شاحن ولا مسار ولا صنف.
+    // بقى يتعلّم في الناقص زي فشل القراءة، والطباعة تتقفل بدل مستند ناقص.
+    if (!OF && trip && trip.offer) {
+      _offerMissing = String(trip.offer);
+      try { require('./procsafe').note('bol_offer_row_missing', new Error('عرض غير موجود: ' + trip.offer), { where: 'bol.buildSnapshot', trip: (trip && (trip.code || trip.id)) || null }); } catch (x) { }
+    }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (OF) { _OF = OF; const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
   } catch (e) {
@@ -338,6 +346,7 @@ function buildSnapshot(trip, extra) {
   }
   const missing = [];
   if (_offerFail) missing.push('عرض السعر: فشلت قراءته — تعذّرت قراءة العرض (أرقام وشروط ناقصة) — البوليصة ماتتطبعش بأرقام ناقصة');
+  if (_offerMissing) missing.push('عرض السعر: الصف مش موجود (' + _offerMissing + ') — النقلة مربوطة بعرض مش في جدول العروض (اسم الشاحن والمسار والصنف ناقصين) — البوليصة ماتتطبعش ناقصة');
   const look = (table, code) => {
     if (!code) return null;
     if (extra[table]) return extra[table];
@@ -1320,13 +1329,24 @@ function printHtmlRaw(bol, copyKey, opts) {
     .sec{margin:.5mm 6mm}
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
+    /* UJ-PRINT-01: الجداول الكبيرة (المسار/المواعيد/الأجرة) كانت بتنزل كتلة واحدة لصفحة ٢
+       وتسيب نص صفحة ١ فاضي — بقت تتكمّل بين الصفحتين وكل صف لوحده مايتقطعش. */
+    table.t{break-inside:auto;page-break-inside:auto}
     table.t th,table.t td{padding:.35mm 2mm;font-size:9.2px}
-    .terms{column-count:1;column-gap:0}
-    .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
-    .term p{line-height:1.8}
+    .terms{column-count:1;column-gap:0}   /* UJ-PRINT-01: عمود واحد — بعد ما الصفحات بقت حسب المحتوى، العمودين كانوا بيسيبوا نص صفحة ٢ فاضي */
+    /* UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦): A4 كان بيطلع صفحة تالتة فيها سطر المحامي بس (المستند نفسه بيقول
+       «صفحة ٢ من ٢»)، لأن بنود الاتفاق بحجمها القديم بتعدّي حد الصفحة. الحجم اتظبط شوية
+       (١٢٫٨ ⇒ ١٢٫٢ والارتفاع ١٫٨ ⇒ ١٫٦٢) فالمستند كله بيقعد في صفحتين والمحامي جوّه التانية. */
+    .term{font-size:11.6px;line-height:1.6;margin-bottom:1.2mm}
+    .term p{line-height:1.62}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
-    .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
-    .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
+    /* UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦): الأقسام كانت break-inside:avoid فصفحة ١ تطلع نصها فاضي
+       والقسم اللي بعدها ينطّ لصفحة ٢ — مستند قانوني بفراغ كبير بيبان ناقص. الأقسام بقت تكمّل
+       بين الصفحتين، وكل صف/توقيع/بند لسه مايتقطعش (table.t tr, .sigs>div, .term). */
+    .sec{break-inside:auto;page-break-inside:auto;position:static;overflow:visible}
+    /* UJ-PRINT-01: min-height:297mm كان بيخلّي كل .page بيمسك صفحة كاملة حتى لو محتواه أقل
+       ⇒ نص صفحة ١ فاضي. الارتفاع بقى حسب المحتوى، والفوتر بيفضل ملزوق بآخر المحتوى. */
+    .page{height:auto !important;min-height:0;overflow:visible;position:relative;break-after:auto;page-break-after:auto;padding-bottom:8mm}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
     .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
     .sec-h{break-after:avoid;page-break-after:avoid}
@@ -1595,7 +1615,15 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _stallReason = String((b && b.reason) || '').trim();
     const _manualOk = !!(_stallStage && _stallReason.length >= 10);   // v4: الإصدار اليدوي لما النقلة واقفة — بمرحلة وسبب مسجلين
     if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_issue_blocked', 'bols', opCode, JSON.stringify({ reasons: reasons, mode: gateMode(), is_test: !!isTest, skipped: false, source: 'route' }), null); } catch (e) {} }
-    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) return send(res, 400, { error: 'PRINT_GATE', warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
+    // BOL-566-WINDOW-400 (٣١ ديسمبر ٢٠٢٦): «إصدار بوليصة ٥٦٦ بيفشل بنافذة 400» — الرد كان error:'PRINT_GATE'
+    // وده كود إنجليزي، والواجهة بتعرض j.error زي ما هو، فالنافذة كانت تطلع بكود فاضي من غير أي سبب مقروء.
+    // الكود فضل في code (لأي أداة بتفحصه)، والنص المقروء بقى في error/error_en مع أول أسباب القفل.
+    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) {
+    const _why3 = reasons.slice(0, 3).join(' · ') + (reasons.length > 3 ? ' · …' : '');
+    const _errAr = 'الطباعة مقفولة — ' + reasons.length + ' شرط ناقص: ' + _why3;
+    const _errEn = 'Print gate closed — ' + reasons.length + ' missing condition(s): ' + reasons.slice(0, 3).join(' · ') + (reasons.length > 3 ? ' · …' : '');
+    return send(res, 400, { error: _errAr, error_en: _errEn, code: 'PRINT_GATE', message: _errAr, warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
+    }
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest, issueMode: _manualOk ? 'manual_stalled' : 'auto', stallStage: _stallStage || null, stallReason: _stallReason || null }, u.username); }
     catch (e) { if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true; throw e; }
