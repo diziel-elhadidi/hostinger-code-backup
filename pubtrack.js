@@ -188,4 +188,19 @@ async function pageRoute({ req, res, p, method, ip }) {
   return true;
 }
 
-module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE, revoke, isRevoked, trackNoOf, isPublicNo };
+// DEF-382 (٣١ ديسمبر ٢٠٢٦): رابط «المتابعة» /w/<token> كان بيتولّد في server.js ومفيش مسار بيخدمه
+// (بيرجع 404 زي أي مسار عشوائي). المسار هنا قراءة بس: توكن صالح → نفس صفحة التتبع العامة المقيّدة،
+// ومفيش أي حقل زيادة عليها. التوكن الملغي أو الغلط = 404.
+async function watchRoute({ req, res, p, method, ip }) {
+  if (p[0] !== 'w' || !p[1] || p[2] || method !== 'GET') return false;
+  const html = (code, body) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); res.end(body); return true; };
+  if (TR.tooMany('pubwatch|' + String(ip || '-'), PER_MIN)) return html(429, '<h1>محاولات كثيرة، انتظر دقيقة</h1>');
+  let row = null;
+  try { row = TR.watchOf(String(p[1])); } catch (e) { row = null; }
+  let tn = null;
+  if (row && !row.revoked && row.operation) { try { tn = ensureTrackNo(row.operation); } catch (e) { tn = null; } }
+  const good = !!(tn && payload(tn));
+  return html(good ? 200 : 404, good ? page(tn) : '<h1>رابط غير صالح</h1>');
+}
+
+module.exports = { watchRoute, apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE, revoke, isRevoked, trackNoOf, isPublicNo };
