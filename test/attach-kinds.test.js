@@ -9,7 +9,8 @@ const PDF = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n1 0 obj<<>>e
   const u = H.user('qa-ak-admin', 'admin', { email_verified: 1 });
   const ck = H.sess(u);
   H.ins('trucks', { code: 'TRK-A1', plate: 'A-1', status: 'نشط' });
-  const up = (kind) => H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: 'TRK-A1', kind, name: 'doc.pdf', data: PDF } });
+  // ATTACH-KINDS: قاعدة «الرفع من المكتب محتاج سبب مكتوب (reason)» اتضافت بعد التيست — الفيكستشر بيبعت سبب.
+  const up = (kind) => H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: 'TRK-A1', kind, name: 'doc.pdf', data: PDF, reason: 'رفع اختبار — فحص أنواع المستندات' } });
 
   for (const k of ['إثبات ملكية', 'توكيل', 'صورة العربية — أمامي']) {
     const r = await up(k);
