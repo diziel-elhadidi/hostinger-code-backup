@@ -80,7 +80,7 @@ function commissionBaseCfg() {
   return 'client';   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الأساس = سعر العميل المتفق قبل الضريبة
 }
 // نسبة العمولة الافتراضية من إعداد المالك — لو مش متسجلة بنرجع ٧٪ (قرار محمد ٣١ ديسمبر ٢٠٢٦)
-const DEFAULT_DIESEL_PCT = 0.07;
+const DEFAULT_DIESEL_PCT = 0.08;   // ٣١ ديسمبر ٢٠٢٦ (قرار محمد النهائي): ديزل ٨٪ من سعر العميل (كان ٧٪)
 function settingsCommissionPct() {
   try {
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨): المفتاح الرسمي بقى `diesel_pct` (١٨٪ من سعر العميل).
@@ -709,15 +709,24 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 319043947 — النهائي، بيعدّل OWNER-NET-80):
       //   المالك = سعر عربيته **صافي** · ديزل = ٣٪ من سعر العميل + ٧٪ من سعر العربية − الوكيل · وكيل ٢٪.
       //   على 100,000/80,000 ⇒ مالك 80,000 · ديزل 7,000 · وكيل 1,600. الـ٨٠٪ اتلغت.
-      const _ownerPct = 1;                                          // المالك بياخد سعر العربية كامل
-      cost_budget = +(_sup * _ownerPct).toFixed(2);
-      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2));
+      // ============================================================
+      // ٣١ ديسمبر ٢٠٢٦ (قرار محمد النهائي عبر main — الجدول اللي بعته، تنفيذ بالحرف مفيش اجتهاد):
+      //   النسب كلها من **سعر العميل P قبل الـ٣٪**: العربية ٨٠٪ · ديزل ٨٪ · الوكيل ٢٪ · التأمين ١٣٪ · والعميل بيدفع +٣٪.
+      //   على 100,000 ⇒ عربية 80,000 · ديزل 8,000 · وكيل 2,000 · تأمين 13,000 · العميل بيدفع 103,000.
+      //   على 60,000  ⇒ عربية 48,000 · ديزل 4,800 · وكيل 1,200 · تأمين 7,800  · العميل بيدفع 61,800.
+      //   الهوية: ٨٠+٨+٢+١٣ = ١٠٣٪ ⇒ مجموع الأنصبة الأربعة = الفاتورة بالظبط.
+      //   الإداري هو الـ٣٪ دي **نفسها** (الفرق بين الـ١٠٣٪ والـ١٠٠٪)، مش بند خامس بيتدفع لوحده —
+      //   لو اتحسب كمان، الهوية بتزيد ٣٪ ومحدش بيدفعها. ده كان مصدر الفرق اللي كنا بندور عليه.
+      //   سعر العربية المسجّل بقى **للتشخيص** (SPLIT-BELOW-SUPPLIER: ٨٠٪ أقل من المورد ⇒ تنبيه)، مش أساس القسمة.
+      // ============================================================
+      const _ownerPct = numSettingPct('truck_pct', RD.DEFAULT_TRUCK_PCT);
+      const _dieselPct = numSettingPct('diesel_pct', DEFAULT_DIESEL_PCT);
+      const _agentPct = numSettingPct('agent_commission_pct', RD.DEFAULT_AGENT_PCT);
+      cost_budget = +(P * _ownerPct).toFixed(2);
+      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(P * (_insPct || _resPct || 0.13)).toFixed(2));
       if (_insReservedOut < 0) _insReservedOut = 0;
-      const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
-      // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
-      // ٣١ ديسمبر ٢٠٢٦ (نفس القرار): ديزل = ٣٪ من سعر العميل + ٧٪ من سعر العربية − الوكيل.
-      //   التأمين المحجوز بيتقرا كبند لوحده (مش بيتخصم من ديزل تاني) — محمد حط نسبته في القرار.
-      dizel_take = +((P * 0.03) + (_sup * _commPct0) - _agentSup).toFixed(2);
+      const _agentSup = +(P * _agentPct).toFixed(2);
+      dizel_take = +(P * _dieselPct).toFixed(2);
       agent_override = _agentSup;
     }
     if (_costKnown == null) _insReservedOut = _insReserved;
