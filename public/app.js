@@ -16793,7 +16793,9 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 // شريط الأزرار تحت الشاشة على الموبايل: أهم 4 حاجات في متناول الصباع
 // WB-06: خارج النطاق — رقم الشركة المعلن على صفحة عامة، مش وسيلة تعامل مع السواق.
 // UI-196: مفيش روابط tel: — الدالة بترجع الرقم كنص للعرض بس
-const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d) : ''; };
+// UI-002 (٣١ ديسمبر ٢٠٢٦): الرقم بيتنضف صح — علامة + في النص مكانش بتتشال فكان ممكن يطلع tel:+1+2،
+// والرقم القصير/الفاضي كان بيطلع رابط مكالمة فاضي. دلوقتي: + واحدة في الأول بس، ٧ أرقام على الأقل، وإلا ''.
+const telHref = (v) => { const raw = arDigits(String(v || '')).trim(); const plus = raw.startsWith('+'); let d = raw.replace(/[^\d]/g, ''); if (!d || d.length < 7) return ''; return (plus || !d.startsWith('0')) ? (plus ? '+' : '') + d : '+2' + d; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
   // WB-02 (قرار main ٢٨ ديسمبر): مفيش أي رابط مكالمة في الدوك — ولا بناء tel: من متغير. التواصل واتساب أو من داخل المحادثة.
