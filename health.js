@@ -127,7 +127,12 @@ function memCheck() {
   } catch (e) { /* مفيش /proc: نعتمد على ذاكرة العملية بس */ }
   const pct = (total && avail != null) ? (avail / total) * 100 : null;
   const heapPct = mu.heapTotal > 0 ? (mu.heapUsed / mu.heapTotal) * 100 : 0;
-  return { status: pct == null ? 'ok' : lvl(pct >= TH.mem_warn_pct, pct >= TH.mem_down_pct), sys_avail_pct: pct == null ? null : r1(pct), rss_mb: Math.round(mu.rss / 1048576), heap_used_mb: Math.round(mu.heapUsed / 1048576), heap_pct: Math.round(heapPct) };
+  // HEALTH-MEM-HEAP (٣١ ديسمبر ٢٠٢٦): heap_pct كان بيتحسب ومش بيتستخدم — عملية بنسبة ٩٢٪ من الـheap
+  // كانت بتطلع ok لو النظام عنده ذاكرة فاضية. الحالة بقت الأسوأ من الاتنين.
+  const sys = pct == null ? 'ok' : lvl(pct >= TH.mem_warn_pct, pct >= TH.mem_down_pct);
+  const heap = heapPct >= 95 ? 'down' : (heapPct >= 85 ? 'warn' : 'ok');
+  const worst = (sys === 'down' || heap === 'down') ? 'down' : ((sys === 'warn' || heap === 'warn') ? 'warn' : 'ok');
+  return { status: worst, sys_avail_pct: pct == null ? null : r1(pct), rss_mb: Math.round(mu.rss / 1048576), heap_used_mb: Math.round(mu.heapUsed / 1048576), heap_pct: Math.round(heapPct) };
 }
 
 function dbCheck(D) {
@@ -167,7 +172,9 @@ function backupCheck(D) {
   } catch (e) {}
   if (!last) return { status: 'warn', age_days: null, source: null, note: 'لا نسخة احتياطية ناجحة مسجلة' };
   const days = Math.floor((Date.now() - Date.parse(last)) / 86400000);
-  return { status: lvl(days <= TH.backup_ok_days, days <= TH.backup_warn_days), age_days: days, last, source };
+  // HEALTH-BACKUP-NOT-DOWN (٣١ ديسمبر ٢٠٢٦): نسخة قديمة = تحذير مش عطل. down كانت بتوقّع الـAPI كله
+  // لمجرد إن آخر نسخة أقدم من ٧ أيام. down بس لما مفيش نسخة خالص.
+  return { status: days <= TH.backup_ok_days ? 'ok' : 'warn', age_days: days, last, source };
 }
 
 function procsCheck(appDir) {
@@ -193,11 +200,15 @@ function orphansCheck(D) {
     const hasDrivers = !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='drivers'").get().n;
     const roleCol = hasRole ? 'u.role' : "''";
     const driverGuard = (hasRole && hasDrivers) ? " AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party))" : '';
+    // HEALTH-ORPHAN-PER-ROLE (٣١ ديسمبر ٢٠٢٦): الفحص كان بيقارن بـparties بس ويسأل عن كل الأدوار.
+    // الوكيل صفّه في agents والسواق في drivers — مش في parties. على برود طلع «١٦٩ يتيم» كلهم بجدولهم الصح.
+    const hasAgents = !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='agents'").get().n;
+    const agentGuard = (hasRole && hasAgents) ? " AND NOT (u.role='agent' AND EXISTS (SELECT 1 FROM agents a WHERE a.code=u.party))" : '';
     // 2026-12-31: الفحص ده كان بيعتمد على قراءة parties المفلترة (is_test=0)، فحساب طرفه اتوسم تيست
     //   كان يظهر «يتيم» وهو مش يتيم — طرف موجود بس مخفي بالفلتر. القراءة بقت بwithTest: كل الأطراف ظاهرة،
     //   واليتيم الحقيقي هو اللي مفيش له صف طرف خالص.
     const _all = (typeof D.withTest === "function") ? D.withTest : ((f) => f());
-    const rows = _all(() => D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.active,1)=1 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all());
+    const rows = _all(() => D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.active,1)=1 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + agentGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all());
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
     return { status: (rows.length || offers) ? 'warn' : 'ok', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
   } catch (e) {
@@ -268,7 +279,13 @@ function serve(ctx) {
   // ?fresh=1 بيتخطى الكاش الداخلي (١٥ ثانية) — أي تحقق نشر لازم يقدر يقرأ الحالة الحقيقية
   const fresh = !!(ctx.url && /^(1|true|yes)$/i.test(String(ctx.url.searchParams.get('fresh') || '')));
   if (fresh || !cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
-  const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
+  const d = cache.data;
+  // HEALTH-SPLIT-WARNINGS (٣١ ديسمبر ٢٠٢٦، قرار main): تحذيرات الداتا (orphans · parties_test_tagged · alerts)
+  // كانت بتقلب حالة النظام كله لـdegraded، فالمراقبة الخارجية بتتبص على حاجة مش عطل.
+  // الحالة بقت من الصحة بس؛ والباقي في warnings منفصلة.
+  const CRITICAL = ['db', 'disk', 'memory', 'files', 'quota'];
+  const _ent = Object.entries(d.checks);
+  const st = _ent.filter(([k]) => CRITICAL.includes(k)).map(([, c]) => c && c.status);
   let status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
   // قرار main 2026-12-25: تصادم اسم أرشيف اتنين في ٢٤ ساعة = كرون مكرر — تحذير ظاهر، مش صف في التدقيق وبس
   let _ac = null; try { _ac = require('./backuparchive').collisionAlert(); } catch (e) { _ac = null; }
@@ -279,7 +296,10 @@ function serve(ctx) {
   const out = { ok: status !== 'down', status, sha: (function () { const v = liveSha(); return v ? String(v).slice(0, 10) : null; })(), ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
     started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {}, archive_name_collisions: (_ac && _ac.alert) ? _ac : undefined };
   // 2026-12-23 (aeacdf3b): السبب بيبقى مقروء من بره — orphans:warn:<n>/<m> أو orphans:warn:err بدل 'warn' المبهمة.
-  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
+  // التحذيرات غير الحرجة — ظاهرة للمراقبة لكن مش بتغيّر status
+  out.warnings = _ent.filter(([k, c]) => !CRITICAL.includes(k) && c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
+    + (c && c.err ? ':err' : (k === 'orphans' && typeof c.orphan_party_codes === 'number' ? ':' + c.orphan_party_codes + '/' + c.accounts : '')));
+  if (status !== 'ok') out.reasons = _ent.filter(([k]) => CRITICAL.includes(k)).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
     + (c && c.err ? ':err' : (k === 'orphans' && typeof c.orphan_party_codes === 'number' ? ':' + c.orphan_party_codes + '/' + c.accounts : '')));
   // 2026-12-23 (أمر main): إعداد اتخزن غلط والحارس استخدم الافتراضي بداله — لازم يبان، مش يفضل صامت.
   // المصدر setaudit (وكيل الفلوس): noteFallback بيسجّل، وkeys() بترجّع المفاتيح اللي وقعت.
