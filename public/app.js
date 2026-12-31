@@ -6749,6 +6749,27 @@ function weatherCard(s) {
     h('div', { class: 'grid g2' }, row('الرياح أعلى من (كم/س)', wind), row('الأمطار أعلى من (مم/ساعة)', rain), row('الحرارة أعلى من (°)', hi), row('الحرارة أقل من (°)', lo)),
     err, h('div', { style: 'margin-top:8px' }, save));
 }
+// SETTINGS-PASSWORD-POLICY (بند: «مفيش حقل لسياسة كلمة المرور في شاشة الإعدادات»): الأرقام بتتقرا
+// من settings.password_policy في pwpolicy.js — الشاشة كانت ناقصة، فالأدمن مش قادر يغيّرها من الواجهة.
+function pwPolicyCard(s) {
+  const p = (s && s.password_policy) || {};
+  const num = (v, d) => (Number.isFinite(+v) && +v >= 6 && +v <= 128 ? Math.trunc(+v) : d);
+  const partner = h('input', { type: 'number', min: '6', max: '128', step: '1', value: String(num(p.partner, 8)), 'aria-label': 'حد كلمة المرور للعملاء والشركاء' });
+  const staff = h('input', { type: 'number', min: '6', max: '128', step: '1', value: String(num(p.staff, 16)), 'aria-label': 'حد كلمة المرور للستاف' });
+  const err = h('div', { class: 'err' });
+  const save = h('button', { type: 'button', class: 'btn', onclick: async () => {
+    err.textContent = '';
+    try {
+      await api('settings', { method: 'PUT', body: { password_policy: { partner: +arDigits(partner.value), staff: +arDigits(staff.value) } } });
+      S.meta = await api('meta'); toast('اتحفظت سياسة كلمة المرور');
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+  } }, 'حفظ سياسة كلمة المرور');
+  return h('div', { class: 'panel' },
+    h('h4', {}, 'سياسة طول كلمة المرور'),
+    h('p', { class: 'muted', style: 'font-size:12px;line-height:1.8' }, 'الحد الأدنى لعدد الحروف. العملاء والشركاء (مالك · سواق · وكيل · مورد) رقم، والستاف والأدمن رقم تاني. الأرقام دي هي اللي بيتحقق بيها عند التسجيل وتغيير كلمة المرور.'),
+    h('div', { class: 'grid g2' }, h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:12px' }, 'العملاء والشركاء', partner), h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:12px' }, 'الستاف والأدمن', staff)),
+    err, h('div', { style: 'margin-top:8px' }, save));
+}
 function pageSettings(main) {
   const s = S.meta.settings; const L = S.meta.lists; const err = h('div', { class: 'err' });
   const vat = h('input', { type: 'number', step: '0.01', value: s.vat_rate }), whtC = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_client_rate ?? 0 }), whtS = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_supplier_rate ?? 0 }), alert = h('input', { type: 'number', value: s.alert_days }), warn = h('input', { type: 'number', step: '0.05', value: s.credit_warn }), idle = h('input', { type: 'number', value: s.idle_days ?? 30 }), co = h('input', { value: s.company_name }), bn = h('input', { value: s.brand_name || '' }), sos = h('input', { value: s.emergency_whatsapp || '', placeholder: 'أدخل رقم الموبايل', inputmode: 'tel', dir: 'ltr' }), sosPhone = h('input', { value: s.sos_phone || '', placeholder: 'مثال: +201xxxxxxxxx', inputmode: 'tel', dir: 'ltr' }), gid = h('input', { value: s.google_client_id || '', placeholder: 'xxxxxxxx.apps.googleusercontent.com', dir: 'ltr' }); const isAdmin = S.meta.user.role === 'admin';
@@ -6835,7 +6856,8 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(custodyAckCard(s));
   if (isAdmin) main.appendChild(loadGateCard(s));
   if (isAdmin) main.appendChild(lateRulesCard(s));
-  if (isAdmin) main.appendChild(weatherCard(s));   // UJ-NOTIF-11: عتبات تنبيه الطقس   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
+  if (isAdmin) main.appendChild(weatherCard(s));
+  if (isAdmin) main.appendChild(pwPolicyCard(s));   // SETTINGS-PASSWORD-POLICY: الأرقام بتتحفظ في settings.password_policy   // UJ-NOTIF-11: عتبات تنبيه الطقس   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
