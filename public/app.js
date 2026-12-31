@@ -14241,7 +14241,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
   // UI-127-STEPS (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282219607): الطلب ٦ خطوات.
   // مفيش حقل جديد ومفيش حقل ضايع: نفس العناصر بتتنقل بين حاويات الخطوات، والإرسال بيقرا من نفس العناصر زي الأول.
-  stepType.append(secAppt, intlBox, typeWrap);              // نوع الطلب (محلي/دولي · نوع الشاحنة) + الميعاد والتاريخ
+  // STEP1-TRUCK-TYPE-WRONG-STEP (٣١ ديسمبر ٢٠٢٦، قرار محمد): «بتحمل إيه» و«في أنهي عربية» سؤال واحد —
+  // بلوك الشاحنة كله (نوع النقل · نوع الشاحنة · وصفها · حقولها التفصيلية) اتنقل للخطوة ٣، والخطوة ١ نوع الطلب وتاريخه بس.
+  stepType.append(secAppt, intlBox);                        // نوع الطلب + الميعاد والتاريخ
   stepPlace.append(secPlace);
   {   // UI-144: نقاط متعددة (تحميل/تسليم إضافية) — اختياري، وبالسيرفر نفس الحدود (١٢ نقطة)
     const OS = (typeof window !== 'undefined') ? window.dzOrderStops : null;
@@ -14272,8 +14274,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'نوع النقطة'), stType), h('div', { class: 'field' }, h('label', {}, 'المكان'), stPlace)),
       addBtn, stErr, listBox));
   }                                // من / إلى + النقط على الخريطة + المسافة
-  [...secTruck.children].forEach((n) => stepPlace.append(n));   // نوع ووصف الشاحنة والسفتي
-  stepGoods.append(secGoods, insWrap);                       // البضاعة والوزن + التأمين وقيمة الشحنة
+  [...secTruck.children].forEach((n) => stepGoods.append(n));   // وصف الشاحنة والسفتي — مع البضاعة (خطوة ٣)
+  stepGoods.append(secGoods, typeWrap, insWrap);             // البضاعة والوزن + نوع الشاحنة + التأمين وقيمة الشحنة
   {   // أول عنصرين في paneB = الدفع (طريقة السداد + شروطه) — الباقي (عطلة · تصاريح · بوليصة · ملاحظات · مستلم) خطوة التحميل
     const kids = [...paneB.children];
     kids.slice(0, 2).forEach((n) => stepPay.append(n));
@@ -14392,8 +14394,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // STEP1-TRUCK (٢٩ ديسمبر ٢٠٢٦): «محلي/دولي ونوع الشاحنة» بيتحققوا في خطوة ٢ (العربية والمكان) —
     //   الحقل نفسه متحوّل هناك (secTruck → stepPlace). وجودهم في خطوة ١ كان بيقفل «التالي» للأبد.
     1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم'],
-    2: ['وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة', 'مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'العدد'],
-    3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة'],
+    2: ['مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'العدد'],
+    3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة', 'وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة'],
     4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر'],
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
@@ -14597,8 +14599,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     reviewPane.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'راجع بياناتك. يمكنك تعديل أي خطوة قبل الإرسال، والباقي يبقى كما هو.'),
       sec(1, REQ_STEPS[0], [['من', w.from_place.value], ['إلى', w.to_place.value], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
       (mis.from || mis.to) ? h('div', { class: 'dz-pinwarn', role: 'alert', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }, MIS_TXT + ' — ' + [mis.from ? 'التحميل (' + mis.from + ' كم)' : '', mis.to ? 'التسليم (' + mis.to + ' كم)' : ''].filter(Boolean).join(' و ') + '. يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.') : '',
-      sec(2, REQ_STEPS[1], [['نوع النقل', w.truck_type.value], ['وصف الشاحنة', w.truck_desc.value], ['العدد الكلي', tons.value + ' ' + (w.calc.value || '')], ['عدد الشاحنات', trucks.value]]),
-      sec(3, REQ_STEPS[2], [['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]),
+      sec(2, REQ_STEPS[1], [['العدد الكلي', tons.value + ' ' + (w.calc.value || '')], ['عدد الشاحنات', trucks.value]]),
+      sec(3, REQ_STEPS[2], [['نوع النقل', w.truck_type.value], ['وصف الشاحنة', w.truck_desc.value], ['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]),
       termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
   const render = () => {
