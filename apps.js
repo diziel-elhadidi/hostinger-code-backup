@@ -28,7 +28,7 @@ const SEED = {
   partner: { 6: ['شغال', 'على محمد: بند «رفع تطبيقات ديزل على Google Play»'] },
   win: {},
 };
-const stat = (rel) => { if (!rel) return null; try { const st = fs.statSync(path.join(PUB, rel)); return { at: st.mtime.toISOString().slice(0, 10), mb: Math.round(st.size / 1048576 * 10) / 10 }; } catch { return null; } };
+const stat = (rel) => { if (!rel) return null; try { const st = fs.statSync(path.join(PUB, rel)); return { at: st.mtime.toISOString().slice(0, 10), mb: Math.round(st.size / 1048576 * 10) / 10 }; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'apps.js:31' }); } catch (x) {} return null;} };
 module.exports = (D) => {
   function ensureApps() {
     D.db.exec('CREATE TABLE IF NOT EXISTS apps(key TEXT PRIMARY KEY, name TEXT NOT NULL, owner_agent TEXT, owner_human TEXT, project_code TEXT, status TEXT DEFAULT \'نشط\', created_at TEXT, updated_at TEXT)');
@@ -104,7 +104,7 @@ module.exports = (D) => {
   function items(appKey) {
     ensure(); ensureItems();
     ensureProofCol();
-    const byRef = (ir) => { try { return D.db.prepare('SELECT id,kind,title,url,name FROM dev_plan_proof WHERE item_ref=? ORDER BY id DESC').all(ir).map((x) => ({ id: x.id, kind: x.kind, title: x.title || x.name || '', url: x.kind === 'link' ? x.url : (x.kind === 'note' ? '' : ('/api/devplan/proof/' + x.id)), review: '' })); } catch (e) { return []; } };
+    const byRef = (ir) => { try { return D.db.prepare('SELECT id,kind,title,url,name FROM dev_plan_proof WHERE item_ref=? ORDER BY id DESC').all(ir).map((x) => ({ id: x.id, kind: x.kind, title: x.title || x.name || '', url: x.kind === 'link' ? x.url : (x.kind === 'note' ? '' : ('/api/devplan/proof/' + x.id)), review: '' })); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'apps.js:107' }); } catch (x) {} return [];} };
     const rows = D.db.prepare('SELECT src,ref FROM app_items WHERE app_key=? ORDER BY src,ref').all(appKey);
     const out = [];
     for (const r of rows) {

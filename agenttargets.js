@@ -53,7 +53,7 @@ function setTarget(agent, period, targetValue, bonusPct, user, note) {
 
 function targetOf(agent, period) {
   ensure();
-  try { return D.db.prepare('SELECT * FROM agent_targets WHERE agent=? AND period=?').get(String(agent || ''), String(period || '')) || null; } catch (e) { require('./schemafail').warn(e, 'agenttargets.targetOf'); return null; }
+  try { return D.db.prepare('SELECT * FROM agent_targets WHERE agent=? AND period=?').get(String(agent || ''), String(period || '')) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agenttargets.js:56' }); } catch (x) {} require('./schemafail').warn(e, 'agenttargets.targetOf'); return null;}
 }
 
 // حالة الشهر: الهدف + المحقق + النسبة + الزيادة + المكافأة المستحقة (حساب فقط)
@@ -92,7 +92,7 @@ function refer(agent, kind, refCode, user, at, note) {
 
 function referralsOf(agent) {
   ensure();
-  try { return D.db.prepare('SELECT * FROM agent_referrals WHERE agent=? ORDER BY id DESC').all(String(agent || '')); } catch (e) { return []; }
+  try { return D.db.prepare('SELECT * FROM agent_referrals WHERE agent=? ORDER BY id DESC').all(String(agent || '')); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agenttargets.js:95' }); } catch (x) {} return [];}
 }
 function referralsTotal(agent) {
   ensure();

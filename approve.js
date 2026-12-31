@@ -18,7 +18,7 @@ const DLAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
 // UJ-MGR-8 (2026-12-22): التفويض كان بيتحفظ ويتلغي وخلاص — mgrdesk.can/canApproveAmount مكانوش
 // متناديين من أي مكان، فالمفوَّض ماكانش بياخد أي صلاحية فعلية. هنا بقى التفويض بيتنفّذ:
 // المفوَّض بياخد صلاحية مديره بالظبط (نفس canApprove) وبسقف التفويض، وجوه الفترة، ومش على سجل عمله هو.
-const MG = (() => { try { return require('./mgrdesk'); } catch (e) { return null; } })();
+const MG = (() => { try { return require('./mgrdesk'); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'approve.js:21' }); } catch (x) {} return null;} })();
 function delegationFor(u, e, r) {
   try {
     if (!MG || !u || !u.username) return null;
@@ -32,7 +32,7 @@ function delegationFor(u, e, r) {
     const chk = MG.canApproveAmount(u, amt);
     if (!chk.ok) return null;
     return { manager: act.manager, cap: chk.cap == null ? null : chk.cap, amount: amt };
-  } catch (e2) { return null; }
+  } catch (e2) { try { require('./procsafe').note('silent_empty_read', e2, { where: 'approve.js:35' }); } catch (x) {} return null;}
 }
 const NAMES = { parties: 'طرف', trucks: 'شاحنة', drivers: 'سائق', offers: 'طلب / عرض', operations: 'عملية' };
 // ===== استبعاد البيانات التجريبية (قرار main 2026-12-07): لا حذف — تُخفى من القوائم والعدادات وتظهر في فلتر «تجريبي» بزر رجوع

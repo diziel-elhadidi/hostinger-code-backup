@@ -128,7 +128,7 @@ function knowledge(u) {
     }));
     const whoSees = (k.screens || []).map(s => ({ title: s.title, path: s.path, roles: s.roles || [] }));
     return { version: k.version || '', screens: screens.slice(0, 60), whoSees, states: (k.states || []).slice(0, 40) };
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist-voice.js:131' }); } catch (x) {} return null;}
 }
 function hits(u, ctx, q) {
   try {
@@ -136,17 +136,17 @@ function hits(u, ctx, q) {
     const x = AS.ctxOf(u, { canSeeFin: ctx.canSeeFin });
     const r = AS.ask(x, String(q || '').slice(0, 200)) || {};
     const guides = (r.guides || []).slice(0, 2).map(g => {
-      try { const d = AS.guide(x, g.id); return d ? { title: d.title, steps: (d.steps || []).slice(0, 8), go: (d.go && d.go.link) || '', score: g.score || 0 } : null; } catch (e) { return null; }
+      try { const d = AS.guide(x, g.id); return d ? { title: d.title, steps: (d.steps || []).slice(0, 8), go: (d.go && d.go.link) || '', score: g.score || 0 } : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist-voice.js:139' }); } catch (x) {} return null;}
     }).filter(Boolean);
     const answers = (r.questions || []).slice(0, 2).map(qq => {
-      try { const a = AS.answer(x, qq.id); return a ? { title: a.title, columns: a.columns || [], rows: (a.rows || []).slice(0, 5).map(w => w.cells), total: a.total, score: qq.score || 0 } : null; } catch (e) { return null; }
+      try { const a = AS.answer(x, qq.id); return a ? { title: a.title, columns: a.columns || [], rows: (a.rows || []).slice(0, 5).map(w => w.cells), total: a.total, score: qq.score || 0 } : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist-voice.js:142' }); } catch (x) {} return null;}
     }).filter(Boolean);
     return {
       results: (r.results || []).slice(0, 8).map(v => ({ code: v.code, label: v.label, kind: v.kind, sub: v.sub, link: v.link })),
       guides, answers,
       questions: (r.questions || []).slice(0, 6).map(v => v.q)
     };
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist-voice.js:149' }); } catch (x) {} return null;}
 }
 
 function sysPrompt(u, pc, kn, h) {

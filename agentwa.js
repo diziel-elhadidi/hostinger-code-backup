@@ -85,8 +85,8 @@ const mask = (v) => { const s = digits(v); return s.length <= 4 ? '****' : s.sli
 const hash = (v) => require('node:crypto').createHash('sha256').update(digits(v)).digest('hex');
 
 // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-function partyOf(code) { try { return D.db.prepare('SELECT * FROM parties WHERE UPPER(code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { return null; } }
-function verifyRow(code) { ensure(); try { return D.db.prepare('SELECT * FROM agent_wa_verify WHERE UPPER(party_code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { return null; } }
+function partyOf(code) { try { return D.db.prepare('SELECT * FROM parties WHERE UPPER(code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agentwa.js:88' }); } catch (x) {} return null;} }
+function verifyRow(code) { ensure(); try { return D.db.prepare('SELECT * FROM agent_wa_verify WHERE UPPER(party_code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agentwa.js:89' }); } catch (x) {} return null;} }
 
 // حالة الرقم: متحقق؟ ولا اتغيّر بعد التحقق (قديم)؟
 function state(code) {

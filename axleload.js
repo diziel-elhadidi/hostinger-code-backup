@@ -193,7 +193,7 @@ function all() {
 }
 function labels() { return all().map(r => r.code + ' · ' + r.printed_tons + ' طن'); }
 // 2026-12-15: قائمة الاختيار في فورم الشاحنة تُولَّد من نفس الجدول (مصدر واحد، لا قائمة موازية)
-function optionNames() { try { ensure(); return all().map(r => r.code + ' — ' + r.title + ' (' + r.printed_tons + ' طن)'); } catch (e) { return []; } }
+function optionNames() { try { ensure(); return all().map(r => r.code + ' — ' + r.title + ' (' + r.printed_tons + ' طن)'); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'axleload.js:196' }); } catch (x) {} return [];} }
 function resolve(v) {
   if (v == null || v === '') return null;
   const m = String(v).trim().match(/^A\d{2}/i); const code = m ? m[0].toUpperCase() : null;
@@ -201,7 +201,7 @@ function resolve(v) {
   return (code && rows.find(r => r.code === code)) || rows.find(r => String(v).trim() === r.title) || null;
 }
 function ofTruck(truckCode) {
-  try { const t = D.getRow('trucks', String(truckCode || '')); return t ? resolve(t.axle_config) : null; } catch (e) { return null; }
+  try { const t = D.getRow('trucks', String(truckCode || '')); return t ? resolve(t.axle_config) : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'axleload.js:204' }); } catch (x) {} return null;}
 }
 function seqText(cfg) { return cfg && cfg.axles ? cfg.axles.join(' + ') : ''; }
 // محرّك واحد للسلّم والغرامة (2026-12-15، قرار محمد): الأساس over_legal — الغرامة على كل طن فوق الحد،
@@ -261,7 +261,7 @@ function gateOp(full, u, bad, opts) {
   if (!full || !full.truck) return null;
   applySettings();
   let cfg = ofTruck(full.truck), cfgSrc = 'truck';
-  const _tk = (() => { try { return D.getRow('trucks', String(full.truck)); } catch (e) { return null; } })();
+  const _tk = (() => { try { return D.getRow('trucks', String(full.truck)); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'axleload.js:264' }); } catch (x) {} return null;} })();
   if (!cfg) { const _dc = defaultCfg(_tk); if (_dc) { cfg = _dc; cfgSrc = _dc.default_source || 'settings'; } }   // 2026-12-21: مفيش تكوين = إعداد المالك، وإلا اشتقاق من عدد المحاور — تحذير مش رفض
   // الحد الإجمالي من الرخصة (كجم ← طن). payload_tons حمولة لا حد إجمالي — لا يمكن وضعها مكان الحد.
   const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
@@ -286,7 +286,7 @@ function gateWeigh(op, weight, me, bad, opts) {
   if (!op || !op.truck) return null;
   applySettings();
   let cfg = ofTruck(op.truck), cfgSrc = 'truck';
-  const _tk = (() => { try { return D.getRow('trucks', String(op.truck)); } catch (e) { return null; } })();
+  const _tk = (() => { try { return D.getRow('trucks', String(op.truck)); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'axleload.js:289' }); } catch (x) {} return null;} })();
   if (!cfg) { const _dc = defaultCfg(_tk); if (_dc) { cfg = _dc; cfgSrc = _dc.default_source || 'settings'; } }   // 2026-12-21: نفس الترتيب — إعداد المالك ثم الاشتقاق
   const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
   const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;

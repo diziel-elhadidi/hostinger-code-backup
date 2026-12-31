@@ -31,7 +31,7 @@ const hashOf = (u, ref, code, salt) => sha(`${salt}|${u.id}|${ref}|${code}`);
 const maskTo = (v) => { const s = String(v || ''); if (s.includes('@')) { const [a, b] = s.split('@'); return String(a).slice(0, 2) + '•••@' + b; } const d = s.replace(/\D/g, ''); return '••••••' + d.slice(-3); };
 const nowISO = () => new Date().toISOString();
 
-function channels() { try { return require('./channels'); } catch (e) { return null; } }
+function channels() { try { return require('./channels'); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agreement.js:34' }); } catch (x) {} return null;} }
 function emailOf(u) { return String((u && (u.email || u.contact_email)) || '').trim(); }
 
 // إصدار كود لاتفاق بعينه. بيرجع {sent, channel, to, expires_in} — الكود نفسه ما بيرجعش أبدًا.
@@ -39,7 +39,7 @@ async function issue({ ref, user, ip }) {
   const r = String(ref || '').trim();
   if (!REF_RE.test(r)) { const e = new Error('مرجع الاتفاق غير صالح'); e.status = 400; throw e; }
   if (!user || !user.id) { const e = new Error('لازم تسجيل دخول'); e.status = 401; throw e; }
-  const last = (() => { try { return D.db.prepare('SELECT created_at FROM agreement_codes WHERE ref=? AND user_id=? ORDER BY id DESC LIMIT 1').get(r, user.id); } catch (e) { return null; } })();
+  const last = (() => { try { return D.db.prepare('SELECT created_at FROM agreement_codes WHERE ref=? AND user_id=? ORDER BY id DESC LIMIT 1').get(r, user.id); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agreement.js:42' }); } catch (x) {} return null;} })();
   if (last && Date.now() - Date.parse(last.created_at) < COOLDOWN_MS) { const e = new Error('استنى شوية قبل ما تطلب كود جديد (٣٠ ثانية).'); e.status = 429; throw e; }
   const code = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(12).toString('hex');
@@ -66,7 +66,7 @@ function verify({ ref, user, code, ip }) {
   if (!REF_RE.test(r)) { const e = new Error('مرجع الاتفاق غير صالح'); e.status = 400; throw e; }
   if (!user || !user.id) { const e = new Error('لازم تسجيل دخول'); e.status = 401; throw e; }
   const c = String(code || '').replace(/\D/g, '');
-  const row = (() => { try { return D.db.prepare('SELECT * FROM agreement_codes WHERE ref=? AND user_id=? AND used_at IS NULL ORDER BY id DESC LIMIT 1').get(r, user.id); } catch (e) { return null; } })();
+  const row = (() => { try { return D.db.prepare('SELECT * FROM agreement_codes WHERE ref=? AND user_id=? AND used_at IS NULL ORDER BY id DESC LIMIT 1').get(r, user.id); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agreement.js:69' }); } catch (x) {} return null;} })();
   if (!row) { const e = new Error('مفيش كود موافقة شغال للاتفاق ده. اطلب كود جديد.'); e.status = 400; throw e; }
   if (Date.now() > Number(row.expires)) { const e = new Error('الكود انتهت صلاحيته. اطلب كود جديد.'); e.status = 400; throw e; }
   if (Number(row.attempts) >= MAX_TRIES) { const e = new Error('محاولات كتير على الكود ده. اطلب كود جديد.'); e.status = 429; throw e; }
@@ -90,7 +90,7 @@ function verify({ ref, user, code, ip }) {
 function status(ref) {
   const r = String(ref || '').trim();
   if (!REF_RE.test(r)) return { ref: r, approved: false, invalid_ref: true };
-  const a = (() => { try { return D.db.prepare('SELECT ref,user_id,username,approved_at,channel FROM agreement_approvals WHERE ref=? ORDER BY id DESC LIMIT 1').get(r); } catch (e) { return null; } })();
+  const a = (() => { try { return D.db.prepare('SELECT ref,user_id,username,approved_at,channel FROM agreement_approvals WHERE ref=? ORDER BY id DESC LIMIT 1').get(r); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agreement.js:93' }); } catch (x) {} return null;} })();
   return { ref: r, approved: !!a, approval: a || null };
 }
 

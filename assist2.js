@@ -10,7 +10,7 @@
 // ============================================================================
 let ENV = {};
 function D() { return ENV.D || require('./db'); }
-function NT() { try { return ENV.NT || require('./notify'); } catch (e) { return null; } }
+function NT() { try { return ENV.NT || require('./notify'); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist2.js:13' }); } catch (x) {} return null;} }
 
 const KEY = 'assist';
 const DEFAULTS = {
@@ -49,7 +49,7 @@ function logEvent(u, kind, o) {
   try {
     D().db.prepare('INSERT INTO assist_log(at,user_id,username,role,kind,q,ref,title,rows_n,ok,err) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
       .run(at, (u && u.id) || null, (u && u.username) || '', (u && u.role) || '', String(kind || ''), String((o && o.q) || '').slice(0, 500), String((o && o.ref) || ''), String((o && o.title) || '').slice(0, 200), (o && o.rows_n) == null ? null : Number(o.rows_n), (o && o.ok === false) ? 0 : 1, (o && o.err) ? String(o.err).slice(0, 300) : null);
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist2.js:52' }); } catch (x) {} return null;}
   return at;
 }
 function prune() {
@@ -60,7 +60,7 @@ function prune() {
 function history(u, limit) {
   ensure();
   const n = Math.max(1, Math.min(200, Number(limit) || 50));
-  try { return D().db.prepare('SELECT at, kind, q, ref, title, rows_n, ok FROM assist_log WHERE user_id=? ORDER BY id DESC LIMIT ?').all((u && u.id) || -1, n); } catch (e) { return []; }
+  try { return D().db.prepare('SELECT at, kind, q, ref, title, rows_n, ok FROM assist_log WHERE user_id=? ORDER BY id DESC LIMIT ?').all((u && u.id) || -1, n); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist2.js:63' }); } catch (x) {} return [];}
 }
 function logList(q) {
   ensure();
@@ -70,7 +70,7 @@ function logList(q) {
   if (q && q.kind) { where.push('kind=?'); args.push(String(q.kind)); }
   if (q && q.from) { where.push('at>=?'); args.push(String(q.from)); }
   const sql = 'SELECT at, user_id, username, role, kind, q, ref, title, rows_n, ok, err FROM assist_log' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY id DESC LIMIT ' + n;
-  try { return D().db.prepare(sql).all(...args); } catch (e) { return []; }
+  try { return D().db.prepare(sql).all(...args); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'assist2.js:73' }); } catch (x) {} return [];}
 }
 
 // ---------- UJ-AI-6.1: الحدود ----------
@@ -220,7 +220,7 @@ function actionRun(x, id, params, confirm) {
 // ---------- UJ-AI-5: تقرير لكل دور ----------
 function report(x) {
   const sec = []; const push = (title, title_en, lines, link) => { if (lines.length) sec.push({ title, title_en, link: link || null, lines }); };
-  const rows = (e) => { try { return x.can(e) ? x.rows(e) : []; } catch (err) { return []; } };
+  const rows = (e) => { try { return x.can(e) ? x.rows(e) : []; } catch (err) { try { require('./procsafe').note('silent_empty_read', err, { where: 'assist2.js:223' }); } catch (x) {} return [];} };
   const role = String((x.u && x.u.role) || '');
   const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
   if (['admin', 'executive', 'operations', 'sales', 'accountant', 'fin_mgr'].includes(role)) {

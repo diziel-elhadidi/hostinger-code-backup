@@ -105,7 +105,7 @@ async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf?
   if (_dqb) { try { D.audit(user, 'backup_blocked_dqtriggers', 'settings', dest, { reason: _dqb.slice(0, 300) }); } catch (e) {} return { ok: false, error: _dqb }; }
   if (!DESTS[dest] || !DESTS[dest].on) return { ok: false, error: 'هذه الوجهة مجهَّزة ومقفولة حاليًا' };
   if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة يجب ألا تقل عن ${MIN_PW} حرفًا. احتفظ بها في مكان آمن: إن ضاعت فلن تُفتح النسخة أبدًا.` };
-  const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
+  const fp = (() => { try { return fingerprint(); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'backupx.js:108' }); } catch (x) {} return null;} })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
   if (dup) { D.audit(user, 'backup_duplicate_skipped', 'settings', dup.name, { dest }); return { ok: true, duplicate: true, name: dup.name, at: dup.at, msg: `نسخة مطابقة موجودة بالفعل: ${dup.name} (${cairoT(dup.at)} بتوقيت القاهرة)` }; }
   if (Date.now() - last < 60000) return { ok: false, error: 'انتظر دقيقة بين كل نسخة والأخرى' };
   last = Date.now();
@@ -128,7 +128,7 @@ const fileShaCache = new Map();
 function releaseFiles() {
   const names = []; const addDir = (dir, pre, re) => { let l = []; try { l = fs.readdirSync(dir); } catch {} for (const f of l.sort()) if (re.test(f) && !/\.bak/.test(f)) names.push(pre + f); };
   addDir(ROOT, '', /\.(js|json)$/); addDir(path.join(ROOT, 'public'), 'public/', /\.(js|css|html)$/);
-  return names.map(n => { let st; try { st = fs.statSync(path.join(ROOT, n)); } catch { return null; } const key = n + '|' + st.size + '|' + st.mtimeMs; let sha = fileShaCache.get(key); if (!sha) { sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, n))).digest('hex'); fileShaCache.set(key, sha); }
+  return names.map(n => { let st; try { st = fs.statSync(path.join(ROOT, n)); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'backupx.js:131' }); } catch (x) {} return null;} const key = n + '|' + st.size + '|' + st.mtimeMs; let sha = fileShaCache.get(key); if (!sha) { sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, n))).digest('hex'); fileShaCache.set(key, sha); }
     const wip = REL.wip && REL.wip[n]; return { name: n, kind: KIND(n), bytes: st.size, sha, last_patch: (REL.files && REL.files[n]) || 'أساس (قبل p50)', status: wip ? 'بيتجهز وعليه شغل (' + wip + ')' : 'موجود على لايف حاليا', group: ((REL.groups_of || {})[n]) || 'system' }; }).filter(Boolean);
 }
 

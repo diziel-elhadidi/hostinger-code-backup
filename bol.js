@@ -342,7 +342,7 @@ function buildSnapshot(trip, extra) {
     if (!code) return null;
     if (extra[table]) return extra[table];
     try { return db.prepare('SELECT * FROM ' + table + ' WHERE code=?').get(code) || null; }
-    catch (e) { return null; }
+    catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:345' }); } catch (x) {} return null;}
   };
   const client = look('parties', trip.client);
   // 2026-12-07: operations مفيهاش عمود supplier — فيه supplier_snap (كود أو اسم). بنجرّبه كود الأول وبعدين كاسم.
@@ -350,19 +350,19 @@ function buildSnapshot(trip, extra) {
   if (!trip.supplier && trip.supplier_snap) trip.supplier = trip.supplier_snap;
   const driver = look('drivers', trip.driver);
   const truck = look('trucks', trip.truck);
-  const agent = truck && truck.agent ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(truck.agent)); } catch (e) { return null; } })() : null;
+  const agent = truck && truck.agent ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(truck.agent)); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:353' }); } catch (x) {} return null;} })() : null;
   // BOL-AGENT-MISSING (٢٩ ديسمبر ٢٠٢٦): الوكيل كان بيتقرا من truck.agent بس. لو العربية من غير وكيل
   // يبقى الطرف فاضي، مع إن كود الوكيل متسجل على العرض (offers.agent_code — بيكتبه portal.js).
   // الترتيب: truck.agent ← offers.agent_code ← parties.agent (الوكيل المسجّل على طرف العميل).
   const _agentCode = (truck && truck.agent) || (_OF && _OF.agent_code) || (client && client.agent) || null;
-  const _agentRow = _agentCode ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(_agentCode)) || look('parties', _agentCode); } catch (e) { return null; } })() : null;
+  const _agentRow = _agentCode ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(_agentCode)) || look('parties', _agentCode); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:358' }); } catch (x) {} return null;} })() : null;
   const agentP = _agentRow;
   const setv = (k) => { try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); if (!r || r.v == null) return null; let v = r.v; try { v = JSON.parse(r.v); } catch (e) {} return v == null ? null : (String(v).trim() || null); } catch (e) { return null; } };
   const brTax = setv('company_tax_id'), brCr = setv('company_cr');
   const req = (v, label) => { if (v == null || v === '') missing.push(label); return v == null || v === '' ? null : v; };
   // 2026-12-14 (طلب محمد عبر main): 249 نقلة مستوردة عندها from_place_id/to_place_id من غير نص المكان،
   // فالبوليصة كانت بتقول «مكان التحميل ناقص» وهي مربوطة بمكان مسجّل. بنقرا الاسم من جدول الأماكن.
-  const placeNameOf = (id) => { if (!id) return null; try { const p = db.prepare('SELECT name FROM places WHERE code=? OR id=?').get(String(id), +id || -1); return (p && p.name) ? String(p.name) : null; } catch (e) { return null; } };
+  const placeNameOf = (id) => { if (!id) return null; try { const p = db.prepare('SELECT name FROM places WHERE code=? OR id=?').get(String(id), +id || -1); return (p && p.name) ? String(p.name) : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:365' }); } catch (x) {} return null;} };
   // 2026-12-15 (مواصفة main): النص الحر يكسب — لكن إن كان كود مكان موجودًا، نطبع اسمه لا الكود
   const placeText = (txt, id) => { const t = String(txt == null ? '' : txt).trim(); if (t) return placeNameOf(t) || t; return placeNameOf(id); };
 
@@ -375,7 +375,7 @@ function buildSnapshot(trip, extra) {
   // النولون = السعر/0.93 والإدارية 3% والهامش: حسابات داخلية للنظام فقط، ما تتطبعش على نسخة العميل ولا المشغّلة.
   const cRate = (trip.c_rate != null && trip.c_rate !== '') ? +trip.c_rate : ((trip.price != null && trip.price !== '') ? +trip.price : null);
   // 2026-12-22: الكمية اللي سعر الوحدة بيتضرب فيها — للعرض على سطر قيمة النقل
-  const _qty = (() => { try { const q = require('./compute').calcQty(trip).qty; return q == null ? null : q; } catch (e) { return null; } })();
+  const _qty = (() => { try { const q = require('./compute').calcQty(trip).qty; return q == null ? null : q; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:378' }); } catch (x) {} return null;} })();
   if (cRate == null) missing.push('money.c_rate (السعر المتفق عليه مع العميل — من العرض)');
   //   2026-12-11 (EX-000030): تحذير خسارة — سعر المورد أعلى من سعر العميل. يُحسب على الإجمالي لو موجود، وعلى سعر الوحدة وإلا فلا.
   try {
@@ -423,8 +423,8 @@ function buildSnapshot(trip, extra) {
   const suppTotal = (trip.sinv != null && +trip.sinv > 0) ? r2m(+trip.sinv) : (C == null ? null : r2m(C));   // EX-000033: C فيه s_road — لا + permits (هذا رسم طريق العميل)   // 2026-12-09 (F2): إجمالي المورد من sinv
   const margin = (clientPreVat == null || suppTotal == null) ? null : r2m(clientPreVat - suppTotal);
 
-  const profOf = (raw) => { if (!raw) return null; try { return JSON.parse(raw); } catch (e) { return null; } };
-  const placeProf = (pid) => { if (!pid) return null; try { const r = db.prepare('SELECT det_profile FROM places WHERE code=? OR id=?').get(String(pid), +pid || -1); return profOf(r && r.det_profile); } catch (e) { return null; } };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  const profOf = (raw) => { if (!raw) return null; try { return JSON.parse(raw); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:426' }); } catch (x) {} return null;} };
+  const placeProf = (pid) => { if (!pid) return null; try { const r = db.prepare('SELECT det_profile FROM places WHERE code=? OR id=?').get(String(pid), +pid || -1); return profOf(r && r.det_profile); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:427' }); } catch (x) {} return null;} };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   const profL = placeProf(trip.from_place_id), profU = placeProf(trip.to_place_id);   // بروفايل عطلة كل مكان (places.det_profile) — العملة والبنود بتيجي منه
   const profC = profOf(client && client.det_profile_c);   // بروفايل العميل: يحدد المبلغ فقط، لا العملة
   const profTerms = [...new Set([profL, profU].filter(Boolean).map(p => p.terms).filter(t => t && String(t).trim()))];
@@ -487,7 +487,7 @@ function buildSnapshot(trip, extra) {
         return { distance_km: null, distance_source: null };
       })(),
       // 2026-12-15: خط مستقيم — للشاشة الداخلية بس، وميتطبعش على أي مستند
-      straight_line_km: (function () { try { const DT = require('./disttable'); const pf = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(trip.from_place_id || '')); const pt = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(trip.to_place_id || '')); return DT.straightKm(pf, pt); } catch (e) { return null; } })(),
+      straight_line_km: (function () { try { const DT = require('./disttable'); const pf = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(trip.from_place_id || '')); const pt = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(trip.to_place_id || '')); return DT.straightKm(pf, pt); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:490' }); } catch (x) {} return null;} })(),
       load: { arrived_at: trip.load_arrived_at || null, started_at: trip.load_started_at || null, done_at: trip.load_done_at || null, source: trip.load_time_source || null, allowed_h: trip.det_free_load != null ? trip.det_free_load : null },
       unload: { arrived_at: trip.unload_arrived_at || null, started_at: trip.unload_started_at || null, done_at: trip.unload_done_at || null, source: trip.unload_time_source || null, allowed_h: trip.det_free_unload != null ? trip.det_free_unload : null },
     },
@@ -495,7 +495,7 @@ function buildSnapshot(trip, extra) {
       // قرار محمد ٢٥ ديسمبر: التخزين كود واللافتة للعرض. القراية بتحوّل النص القديم بكود معياري
       // (بدون migration وبدون تعديل أي صف على برود) — و«اللي مش متطابق» يفضل نص حر زي ما هو.
       desc: (function () { try { const r = require('./cargotypes').resolve(trip.cargo); return req(r.ar || r.raw || null, 'cargo.desc'); } catch (e) { return req(trip.cargo, 'cargo.desc'); } })(),
-      code: (function () { try { return require('./cargotypes').resolve(trip.cargo).code; } catch (e) { return null; } })(),
+      code: (function () { try { return require('./cargotypes').resolve(trip.cargo).code; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:498' }); } catch (x) {} return null;} })(),
       safety: (function () {
         try {
           const r = require('./cargotypes').resolve(trip.cargo);
@@ -513,7 +513,7 @@ function buildSnapshot(trip, extra) {
       requirements: trip.cargo_requirements || null,
       // بند BOL-PRINT-FIELDS (2026-12-25): حقول موجودة في الداتا ومكانتش بتوصل للمستند
       container: { no: trip.container_no || null, type: trip.container_type || null, weight: trip.container_weight != null ? trip.container_weight : null },
-      stops: (function () { try { const v = trip.stops ? (typeof trip.stops === 'string' ? JSON.parse(trip.stops) : trip.stops) : null; return Array.isArray(v) ? v.slice(0, 12) : []; } catch (e) { return []; } })(),
+      stops: (function () { try { const v = trip.stops ? (typeof trip.stops === 'string' ? JSON.parse(trip.stops) : trip.stops) : null; return Array.isArray(v) ? v.slice(0, 12) : []; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:516' }); } catch (x) {} return [];} })(),
       intl: { country: trip.country || null, customs_port: trip.customs_port || null, customs_bearer: trip.customs_bearer || null },
       // BOL-PRINT-FIELDS (٢٩ ديسمبر ٢٠٢٦): التصاريح — المصدر كيان offers (permit_req/type/no/exp)، ومفيش صف إلا لما فيه قيمة
       permit: { req: trip.permit_req || null, type: trip.permit_type || null, no: trip.permit_no || null, exp: trip.permit_exp || null },
@@ -538,11 +538,11 @@ function buildSnapshot(trip, extra) {
       amount_c: trip.det_amount_c != null ? trip.det_amount_c : (trip.c_det != null ? +trip.c_det : null),
       client_decision: trip.det_client || null,
       // 2026-12-18 (بند ٤١١ و١٦٧): مين يتحمل العطلة والسعر وكسر المدة — من عرض سعر النقلة، ولو مش محدد من الإعدادات
-      bearer: (() => { try { const f = trip.offer ? db.prepare('SELECT det_bearer FROM offers WHERE code=?').get(trip.offer) : null; return (f && f.det_bearer) || String((D.getSettings() || {}).det_rate_bearer || '').trim() || null; } catch (e) { return null; } })(),
-      rate_c: (() => { try { const f = trip.offer ? db.prepare('SELECT det_rate FROM offers WHERE code=?').get(trip.offer) : null; const v = f && f.det_rate; return v != null && v !== '' ? +v : null; } catch (e) { return null; } })(),
-      rate_s: (() => { try { const f = trip.offer ? db.prepare('SELECT det_rate_s FROM offers WHERE code=?').get(trip.offer) : null; const v = f && f.det_rate_s; return v != null && v !== '' ? +v : null; } catch (e) { return null; } })(),
-      free_load_h: (() => { try { const f = trip.offer ? db.prepare('SELECT det_free_load FROM offers WHERE code=?').get(trip.offer) : null; const d = f && f.det_free_load; return d != null && d !== '' ? +d * 24 : null; } catch (e) { return null; } })(),
-      free_unload_h: (() => { try { const f = trip.offer ? db.prepare('SELECT det_free_unload FROM offers WHERE code=?').get(trip.offer) : null; const d = f && f.det_free_unload; return d != null && d !== '' ? +d * 24 : null; } catch (e) { return null; } })(),
+      bearer: (() => { try { const f = trip.offer ? db.prepare('SELECT det_bearer FROM offers WHERE code=?').get(trip.offer) : null; return (f && f.det_bearer) || String((D.getSettings() || {}).det_rate_bearer || '').trim() || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:541' }); } catch (x) {} return null;} })(),
+      rate_c: (() => { try { const f = trip.offer ? db.prepare('SELECT det_rate FROM offers WHERE code=?').get(trip.offer) : null; const v = f && f.det_rate; return v != null && v !== '' ? +v : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:542' }); } catch (x) {} return null;} })(),
+      rate_s: (() => { try { const f = trip.offer ? db.prepare('SELECT det_rate_s FROM offers WHERE code=?').get(trip.offer) : null; const v = f && f.det_rate_s; return v != null && v !== '' ? +v : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:543' }); } catch (x) {} return null;} })(),
+      free_load_h: (() => { try { const f = trip.offer ? db.prepare('SELECT det_free_load FROM offers WHERE code=?').get(trip.offer) : null; const d = f && f.det_free_load; return d != null && d !== '' ? +d * 24 : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:544' }); } catch (x) {} return null;} })(),
+      free_unload_h: (() => { try { const f = trip.offer ? db.prepare('SELECT det_free_unload FROM offers WHERE code=?').get(trip.offer) : null; const d = f && f.det_free_unload; return d != null && d !== '' ? +d * 24 : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:545' }); } catch (x) {} return null;} })(),
       block_hours: (() => { try { const v = (D.getSettings() || {}).det_block_hours; return v != null && v !== '' ? +v : 6; } catch (e) { return 6; } })(),
     },
     money: {
@@ -574,7 +574,7 @@ function buildSnapshot(trip, extra) {
     // 2026-12-18 (بند ١٧٠): سطر الإحالة على البوليصة — وكيل ديزل اللي سجّل العميل
     ref_line: (() => { try { return require('./refline').refLine(client && client.agent, client && client.ref_code); } catch (e) { return ''; } })(),
     // 2026-12-18 (بند ٤١٩): الشروط الخاصة على الطلب توصل للبوليصة
-    special_terms: (() => { try { const f = trip.offer ? db.prepare('SELECT special_terms FROM offers WHERE code=?').get(trip.offer) : null; return f && f.special_terms ? String(f.special_terms).trim().slice(0, 300) : null; } catch (e) { return null; } })(),
+    special_terms: (() => { try { const f = trip.offer ? db.prepare('SELECT special_terms FROM offers WHERE code=?').get(trip.offer) : null; return f && f.special_terms ? String(f.special_terms).trim().slice(0, 300) : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:577' }); } catch (x) {} return null;} })(),
     delivery: { status: trip.qty_status || null, received: trip.unload_weight || trip.qty || null, short: trip.c_short || null, notes: trip.qty_review_note || null, pod: trip.pod || null },
     signatures: [],
   };
@@ -888,7 +888,7 @@ function docData(s) {
     // القراءة بقت تقبل الشكلين، والوقفات بتتقبل نص JSON زي ما بتتقبل مصفوفة.
     CG: { type: g(CG, 'type') || g(CG, 'desc'), code: g(CG, 'code'), safety: g(CG, 'safety'),
       container: { no: g(CG.container || {}, 'no') || g(CG, 'container_no'), type: g(CG.container || {}, 'type') || g(CG, 'container_type'), weight: g(CG.container || {}, 'weight') != null ? g(CG.container || {}, 'weight') : g(CG, 'container_weight') },
-      stops: (function () { try { const v = Array.isArray(CG.stops) ? CG.stops : (typeof CG.stops === 'string' ? JSON.parse(CG.stops) : null); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
+      stops: (function () { try { const v = Array.isArray(CG.stops) ? CG.stops : (typeof CG.stops === 'string' ? JSON.parse(CG.stops) : null); return Array.isArray(v) ? v : []; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:891' }); } catch (x) {} return [];} })(),
       permit: { req: g(CG.permit || {}, 'req'), type: g(CG.permit || {}, 'type'), no: g(CG.permit || {}, 'no'), exp: g(CG.permit || {}, 'exp') },
       permits: { company: g(CG.permits || {}, 'company') || g(CG, 'company_permit'), contractor: g(CG.permits || {}, 'contractor') || g(CG, 'contractor_permit') },
       intl: { country: g(CG.intl || {}, 'country') || g(CG, 'country') || g(CG, 'origin_country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port') || g(CG, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
@@ -1382,7 +1382,7 @@ function liveExtras(opCode, snapRaw, bolId, sigs) {
   const op = String(opCode || '');
   const r2 = (x) => Math.round(x * 100) / 100;
   const sumL = (type) => { try { return +(db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND operation=? AND type=? AND COALESCE(void,0)=0").get(op, type).s || 0); } catch (e) { return 0; } };
-  const rowsL = (type) => { try { return db.prepare("SELECT date,method,ref_no,net,currency FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND operation=? AND type=? AND COALESCE(void,0)=0 ORDER BY date").all(op, type); } catch (e) { return []; } };
+  const rowsL = (type) => { try { return db.prepare("SELECT date,method,ref_no,net,currency FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND operation=? AND type=? AND COALESCE(void,0)=0 ORDER BY date").all(op, type); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:1385' }); } catch (x) {} return [];} };
   const cPaid = sumL('تحصيل من عميل'), sPaid = sumL('سداد لمورد');
   const cReq = M.client_total != null ? +M.client_total : null, sReq = M.supplier_total != null ? +M.supplier_total : null;
   const live = {
@@ -1530,7 +1530,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   if (method === 'POST' && p[1] && p[2] === 'payments') {
     if (!u || !PAY_WRITE.includes(u.role)) throw forbid('تسجيل الدفعة من البوليصة للحسابات والإدارة');
     const key = String(decodeURIComponent(p[1]));
-    const row = (function () { try { return db.prepare('SELECT * FROM bols WHERE bol_no=? OR id=?').get(key, Number(key) || 0); } catch (e) { return null; } })();
+    const row = (function () { try { return db.prepare('SELECT * FROM bols WHERE bol_no=? OR id=?').get(key, Number(key) || 0); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:1533' }); } catch (x) {} return null;} })();
     if (!row) throw nf('البوليصة غير موجودة');
     const b = (await readBody(req)) || {};
     const body = paymentBody(row, String(b.side || 'client'), b);
@@ -1765,7 +1765,7 @@ function gateMode() {
   return 'block';   // قرار محمد ٢٥ ديسمبر: bol_gate بوابة دفع ⇒ منع. فرع DATA_DIR اتشال (كان بيسلّك برود على warn بالسكوت)
 }
 function gateStatus() {   // عدّاد البوابة: الأرقام التي تتحرك حتى تصل صفرًا
-  const one = (q) => { try { const r = db.prepare(q).get(); return r ? r.n : null; } catch (e) { return null; } };   // null = العمود غير موجود على هذه القاعدة
+  const one = (q) => { try { const r = db.prepare(q).get(); return r ? r.n : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bol.js:1768' }); } catch (x) {} return null;} };   // null = العمود غير موجود على هذه القاعدة
   const tr = termsReview();
   return {
     mode: gateMode(),
