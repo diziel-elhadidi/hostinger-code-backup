@@ -81,7 +81,13 @@ function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, d
   return n; }
 const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx,time_source FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));
 // المرحلة الحالية: الأبعد بين الأحداث والحالة — لا نقلة تظهر واقفة على «طلب» خطأً
+// TRIP-STAGE-LOG-EMPTY (٣١ ديسمبر ٢٠٢٦): المرحلة كانت بتتقرا من الحالة كمان (Math.max مع STATUS_STAGE)،
+// فنقلة «تم التسليم» بلا أي حدث كانت بتظهر مرحلة ١٣ في التايم لاين والـ٢→١٥ «لم تبدأ» — يعني السجل بيكدب.
+// القاعدة: **سجل الأحداث هو المصدر**، والحالة مؤشر بس (stageIndicatorOf). مفيش أحداث = مرحلة ١ (الطلب).
 function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(stage) m FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(o.code); ev = r && r.m ? +r.m : 0; } catch (e) {}
+  return ev > 0 ? ev : NUM.CREATE; }
+// مؤشر مش مصدر: أقل مرحلة بتقولها الحالة — للشاشات اللي بتعرض «فين المفروض تكون»، مش لتايم لاين النقلة.
+function stageIndicatorOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(stage) m FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(o.code); ev = r && r.m ? +r.m : 0; } catch (e) {}
   return Math.max(ev, STATUS_STAGE[o.status] || NUM.CREATE); }   // 2026-12-20: مفيش تحويل «مقفلة مالياً» لـ«تم التسليم» — المقفلة = الانتهاء (١٥)
 // ---- WP-09: مرحلة الطلب (١) تبتدي من العرض ----------------
 // العرض بيتسجل عليه حدث المرحلة ١ وقت إنشائه (مفتاح السجل = كود العرض)، وأول ما تتفتح منه نقلة
@@ -411,5 +417,5 @@ function importDates(opCode, row, user) {
   }
   return n;
 }
-module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
