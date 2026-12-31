@@ -18,3 +18,9 @@ body { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; margin: 0; backgr
 .vempty { color: #5c5c66; }
 .vreason { display: flex; gap: 8px; width: 100%; }
 .vreason input { flex: 1; padding: 7px 10px; border: 1px solid #cfcfd6; border-radius: 8px; font: inherit; }
+.vbar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.vbar input { padding: 7px 10px; border: 1px solid #cfcfd6; border-radius: 8px; font: inherit; min-width: 220px; }
+.vstate { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid #cfcfd6; }
+.vstate.ok { background: #e8f6ec; border-color: #12692b; color: #12692b; }
+.vstate.soon { background: #fff6e5; border-color: #a1730f; color: #a1730f; }
+.vstate.exp { background: #fdeaea; border-color: #a11313; color: #a11313; }
