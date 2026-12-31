@@ -502,9 +502,23 @@ async function route(ctx) {
       if (s.status !== ST.pending) throw bad('لا يمكن التعديل بعد قرار الإدارة'); const b = await readBody(req); const set = {};
       if ('name' in b) { const n = clip(b.name, 120); if (n.length < 3) throw bad('اكتب الاسم كاملاً'); set.name = n; }
       if ('phone' in b) { const ph = phoneNorm(b.phone); if (!ph) throw bad('رقم الموبايل غير صحيح'); if (D.db.prepare('SELECT 1 FROM users WHERE (username=? OR phone=?) AND id<>?').get(ph, ph, u.id)) throw bad('هذا الرقم مسجل على حساب آخر'); set.phone = ph; }
+      // SIGNUP-EMAIL-AFTER-THE-FACT (٣١ ديسمبر ٢٠٢٦): الإيميل ماقداش يتضاف بعد التسجيل خالص — المسار ده
+      //   ماكانش بيقبل `email`، فالمتقدم اللي سجّل بالموبايل بس كان لازم يعمل **حساب جديد** عشان يحط إيميل،
+      //   والطلب الأصلي يفضل بلا إيميل والتفعيل يرفض. بقى الإيميل بيتضاف على نفس الصف ونفس المستخدم.
+      if ('email' in b) {
+        const _em = String(b.email || '').trim().toLowerCase().slice(0, 120);
+        if (_em) {
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_em)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
+          const _dup = D.db.prepare('SELECT username FROM users WHERE lower(email)=? AND id<>?').get(_em, u.id);
+          if (_dup) throw bad('الإيميل ' + _em + ' مستخدم على حساب تاني (' + (_dup.username || '—') + ') — استخدم إيميل مختلف.');
+          const _dupS = D.db.prepare('SELECT id FROM signups WHERE lower(email)=? AND id<>?').get(_em, s.id);
+          if (_dupS) throw bad('الإيميل ده مقدم بيه طلب تسجيل تاني — استخدم إيميل مختلف.');
+          set.email = _em;
+        } else set.email = null;
+      }
       for (const k of ['contact', 'address', 'note']) if (k in b) set[k] = clip(b[k], k === 'note' ? 500 : 200) || null;
       if ('trucks_count' in b) { const tc = Math.trunc(+b.trucks_count); set.trucks_count = Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null; }
-      const keys = Object.keys(set); if (keys.length) { D.db.prepare(`UPDATE signups SET ${keys.map(k => `"${k}"=?`).join(',')} WHERE id=?`).run(...keys.map(k => set[k]), s.id); if (set.phone) D.db.prepare('UPDATE users SET phone=? WHERE id=?').run(set.phone, u.id); if (set.name) D.db.prepare('UPDATE users SET name=? WHERE id=?').run(set.name, u.id); }
+      const keys = Object.keys(set); if (keys.length) { D.db.prepare(`UPDATE signups SET ${keys.map(k => `"${k}"=?`).join(',')} WHERE id=?`).run(...keys.map(k => set[k]), s.id); if ('email' in set) { try { D.db.prepare('UPDATE users SET email=?, email_verified=0 WHERE id=?').run(set.email, u.id); } catch (e) { throw bad('الإيميل ده مستخدم على حساب تاني — استخدم إيميل مختلف.'); } } if (set.phone) D.db.prepare('UPDATE users SET phone=? WHERE id=?').run(set.phone, u.id); if (set.name) D.db.prepare('UPDATE users SET name=? WHERE id=?').run(set.name, u.id); }
       return send(res, 200, { ok: true }), true;
     }
     if (p[1] === 'requests') {
