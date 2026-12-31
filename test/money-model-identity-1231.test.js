@@ -25,8 +25,9 @@ function check(clientPrice, ownerPrice, want) {
   ok(Math.abs(r2(s.owner + s.agent + s.diesel + s.insurance_reserve) - r2(s.pre_vat)) < 0.005, 'مفيش جنيه ضايع ولا زيادة', { sum, pre_vat: r2(s.pre_vat) });
 }
 
-check(100000, 80000, { client: 103000, owner: 80000, agent: 2000, ins: 13000, diesel: 8000 });
-check(61500, 49500, { client: 63345, owner: 49500, agent: 1230, ins: 7995, diesel: 4620 });
+check(100000, 80000, { client: 103000, owner: 80000, agent: 2000, ins: 13000, diesel: 8000 });  // B = 100,000
+// B = 49,500 ÷ 0.8 = 61,875 ⇒ تأمين 8,043.75 · وكيل 1,237.50 · إداري 1,856.25 · ديزل = الباقي
+check(61500, 49500, { client: 63356.25, owner: 49500, agent: 1237.5, ins: 8043.75, diesel: 4575 });
 
 console.log('money-model-identity-1231: ' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

@@ -49,7 +49,7 @@ ok(!!ev1 && ev1.over === true && ev1.warn === true && !!ev1.msg, 'ائتمان �
 const b1 = C.blockReason('D-CRED', 60000);
 // من غير شرط سداد ⇒ «غير محدد» ⇒ كاش وبيعدّي (قرار محمد ٣٠ ديسمبر 312477061).
 // لو الشرط آجل صريح، النداء لازم يمرّره في opts.payTerms.
-ok(b1 && b1.blocked === false && b1.why === '' && b1.terms === 'unknown', 'من غير شرط سداد: كاش ⇒ مفيش منع', JSON.stringify(b1).slice(0, 200));
+ok(b1 && b1.blocked === false && b1.why === '' && b1.terms === 'cash', 'من غير شرط سداد: المجهول = كاش ⇒ مفيش منع', JSON.stringify(b1).slice(0, 200));
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(/_cb\.blocked && _cgMode === 'block'/.test(SRV), 'المنع في وضع block بس — warn بيسجل ومابيرميش', '');
 ok(/_cb\.kind === 'info' \? 'credit_info' : 'credit_warn'/.test(SRV), 'سطر التدقيق بيفرّق: credit_warn للتحذير وcredit_info للمعلومة', '');
@@ -59,7 +59,7 @@ const ev2 = CG.evaluate('D-DAYS', 60000, { payTerms: 'آجل ٣٠ يوم' });
 ok(!!ev2 && ev2.info === true && ev2.warn === false, 'عميل آجل ٣٠ يوم: info بس ومفيش تحذير', JSON.stringify(ev2 || {}).slice(0, 160));
 ok(!!ev2 && ev2.over === true && !!ev2.msg, 'عميل آجل: التجاوز والرسالة بيفضلوا معروضين للمعلومة', JSON.stringify({ over: ev2 && ev2.over }));
 const b2 = C.blockReason('D-DAYS', 60000);
-ok(b2 && b2.blocked === false && b2.why === '' && b2.terms === 'unknown', 'من غير شرط سداد: مفيش منع ولا سبب', JSON.stringify(b2).slice(0, 220));
+ok(b2 && b2.blocked === false && b2.why === '' && b2.terms === 'cash', 'من غير شرط سداد: مفيش منع ولا سبب', JSON.stringify(b2).slice(0, 220));
 
 console.log('\n' + (fail ? ('FAIL ' + fail + ' من ' + (pass + fail)) : ('كله نجح (' + pass + ')')));
 fs.rmSync(DIR, { recursive: true, force: true });

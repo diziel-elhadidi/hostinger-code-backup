@@ -68,10 +68,39 @@ function guardEntitlement({ entity, code, amount, operation, user, bad, alreadyP
 }
 
 // بيرمي bad() لو الحركة محتاجة تأكيد مالك ولسه ما اتأكدتش. بيرجّع {skipped} لو المفتاح مطفي.
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد «نفذ»): سقف اعتماد المصاريف.
+//   المصدر الوحيد للرقم: meta.DEFAULT_SETTINGS.expense_approval_cap (٥٠٠٠).
+//   تجاوز العربية: trucks.expense_cap لو مسجّل. فوق السقف ⇒ **اعتماد أعلى**، مش رفض.
+function expenseCap(operation) {
+  try {
+    if (operation) {
+      const op = D.getRow('operations', String(operation)) || {};
+      const truck = String(op.truck || '').trim();
+      if (truck) {
+        const t = D.getRow('trucks', truck) || {};
+        const own = +(t.expense_cap);
+        if (Number.isFinite(own) && own > 0) return own;
+      }
+    }
+  } catch (e) { /* قراءة العربية مش شرط — بنرجع للسقف العام */ }
+  try {
+    const v = +((D.getSettings() || {}).expense_approval_cap);
+    if (Number.isFinite(v) && v > 0) return v;
+  } catch (e) { /* ignore */ }
+  try { return +require('./meta').DEFAULT_SETTINGS.expense_approval_cap || 5000; } catch (e) { return 5000; }
+}
+
 function check({ entity, code, amount, cur, requester, party, operation, user, bad, NT, payout, alreadyPaid }) {
   if (payout === true) guardEntitlement({ entity: entity, code: code, amount: amount, operation: operation, user: user, bad: bad, alreadyPaid: alreadyPaid });
   if (!on(typeof D.getSettings === 'function' ? (D.getSettings() || {}) : {})) return { skipped: true };
   const g = gate();
+  // سقف اعتماد المصاريف: فوقه ⇒ طلب اعتماد أعلى (الصف يفضل بانتظار الاعتماد).
+  if (entity === 'expenses' && +amount > expenseCap(operation)) {
+    if (g.isConfirmed(entity, code)) return { needed: true, confirmed: true };
+    g.request({ entity: entity, entityId: code, amount: amount, cur: cur || 'EGP', reason: 'expense_over_cap', requester: requester || null });
+    const cap = expenseCap(operation);
+    throw bad('المصروف ' + Number(amount || 0).toLocaleString('en-US') + ' فوق سقف الاعتماد ' + Number(cap).toLocaleString('en-US') + ' — محتاج اعتماد أعلى، والصف فاضل بانتظار الاعتماد.');
+  }
   const v = g.evaluate({ amount: amount, requester: requester || null, entity: entity });
   if (!v.needed) return { needed: false };
   if (g.isConfirmed(entity, code)) return { needed: true, confirmed: true };

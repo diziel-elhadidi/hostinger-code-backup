@@ -237,7 +237,7 @@ const DEFAULT_SETTINGS = {
   // جزاء تأخير التسليم (قرار المالك 54765421): ٠٫٥٪ من النولون لكل يوم · سقف ١٠٪ · سماح ٤ ساعات.
   // الوحدة نسبة مئوية (٠٫٥ = ٠٫٥٪).
   late_delivery: { pct_per_day: 0.5, cap_pct: 10, grace_hours: 4 },
-  quote_valid_days: 15, unit_rate_max: 5000000, trip_total_max: 50000000, pay_sched_deposit: 10, pay_sched_contract: 10, pay_sched_after_load: 50, pay_sched_before_unload: 40,
+  quote_valid_days: 15, unit_rate_max: 5000000, trip_total_max: 50000000, pay_sched_deposit: 10, pay_sched_after_load: 50, pay_sched_before_unload: 40,
   // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: رقم واحد في DEFAULT_SETTINGS): النسب الفعّالة كانت في ratedefaults
   //   ومش مزروعة في الإعدادات، فأي قراءة من getSettings كانت بترجع فاضي. البذرة هنا بتقرا من ratedefaults.
   truck_pct: RD.DEFAULT_TRUCK_PCT, insurance_reserve_pct: RD.DEFAULT_INSURANCE_RESERVE_PCT,

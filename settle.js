@@ -5,6 +5,7 @@
 //   الرياضة **هي نفسها** رياضة pricelayer.splitPrice (مفيش معادلة جديدة)؛ اللي اتوحّد المدخل والمخرج:
 //   النسب من rates.resolveFor (نقلة ← عقد ← عميل ← إعدادات) ومصدر كل نسبة بيرجع معاها.
 const D = require('./db');
+const SK = require('./statuskeys');
 const PL = require('./pricelayer');
 const RATES = require('./rates');
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
@@ -14,7 +15,8 @@ function numSetting(k, d) { try { const v = +((D.getSettings() || {})[k]); retur
 // هل العميل طلب البوليصة الورقية على النقلة دي؟
 function wantsPaperBol(op) {
   const v = op && (op.paper_bol != null ? op.paper_bol : op.paper_bol_requested);
-  return v === true || v === 1 || String(v || '').trim() === 'نعم' || String(v || '').trim() === '1';
+  // ٣١ ديسمبر ٢٠٢٦: النسخة اليدوية كانت ناقصة 'yes' — المصدر الوحيد statuskeys.isYes.
+  return SK.isYes(v);
 }
 
 function settle(opCode, opts) {

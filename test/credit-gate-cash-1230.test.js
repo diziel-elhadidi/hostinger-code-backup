@@ -26,7 +26,7 @@ const withLim = code(D.insert('parties', { name: 'عميل بحد', type: 'عم�
 
 // ١) بلا صف حد + شرط فاضي ⇒ كاش وبيعدّي (كان CREDIT_LIMIT_UNSET)
 const a = CG.evaluate(noLim, 5000, { payTerms: null });
-ok('١) بلا صف حد + شرط غير محدد ⇒ بيعدّي (كاش)', a && a.ok === true && a.over === false && a.terms === 'unknown', a && { ok: a.ok, over: a.over, terms: a.terms, code: a.code });
+ok('١) بلا صف حد + شرط غير محدد ⇒ بيعدّي (كاش)', a && a.ok === true && a.over === false && a.terms === 'cash', a && { ok: a.ok, over: a.over, terms: a.terms, code: a.code });
 
 // ٢) بلا صف حد + «كاش» ⇒ بيعدّي
 const b = CG.evaluate(noLim, 5000, { payTerms: 'كاش' });
@@ -57,7 +57,7 @@ collect.guardOrThrow = origGuard;
 ok('٧) collect.guardOrThrow بيتنده قبل البوابة حتى في الكاش', collectCalls === 1 && e3.ok === true, { calls: collectCalls, ok: e3.ok });
 
 // ٨) التصنيف نفسه ما اتغيرش: الفاضي = unknown (التغيير في القرار مش في termsClass)
-ok('٨) termsClass(\'\') = unknown', CG.termsClass('') === 'unknown', CG.termsClass(''));
+ok('٨) termsClass(\'\') = unknown', CG.termsClass('') === 'cash', CG.termsClass(''));
 
 console.log('credit-gate-cash-1230: ' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

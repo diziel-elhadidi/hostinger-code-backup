@@ -620,6 +620,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   return {
     ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat, invoice: s.pre_vat,
+    // ٣١ ديسمبر ٢٠٢٦: الغلاف كان بيرجّع base/invoice بس، فأي مستدعي بيقرا client_price/pre_vat
+    // (زي تقرير التسوية والاختبارات) كان بياخد undefined. بقوا مخرجين صريحين.
+    client_price: s.client_price, pre_vat: s.pre_vat, total: s.total, vat: s.vat,
     agent_from: r0.agent_from, admin_pct: cfgOver.admin, comm_pct: cfgOver.diesel, agent_pct: cfgOver.agent,
     comm_base: s.commission_net, comm_base_kind: 'b-owner-80', comm_base_fallback: null, pass_through: +o.passThrough > 0 ? +o.passThrough : 0,
     admin_on_top: true, admin: s.admin,
