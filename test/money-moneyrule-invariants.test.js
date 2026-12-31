@@ -127,7 +127,9 @@ ok(spH.agent === base.agent, '١٢) نصيب الوكيل زي الحد الأد
 ok(spH.insurance_reserve === base.insurance_reserve, '١٢) احتياطي التأمين زي الحد الأدنى', spH.insurance_reserve + ' / ' + base.insurance_reserve);
 ok(r2(spH.diesel - base.diesel) === r2(higher - base.client_price), '١٢) الفرق كله راح لديزل', (spH.diesel - base.diesel) + ' / ' + r2(higher - base.client_price));
 ok(r2(r2(r2(r2(spH.truck + spH.insurance_reserve) + spH.agent) + spH.diesel) + spH.admin) === spH.client_price, '١٢) ولسه بيقفل', '');
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد): سعر أقل من اللي يغطي الأنصبة ⇒ رفض، مش ديزل بالسالب.
 const spL = MR.split(r2(base.client_price * 0.9), 16400, { settings: ON });
+ok(spL.ok === false && spL.code === 'DIESEL_NEGATIVE', '١٢) سعر أقل من الأنصبة ⇒ مرفوض برسالة (مش ديزل بالسالب)', spL.code);
 ok(spL.truck === base.truck && spL.agent === base.agent, '١٢) سعر أقل من الحد الأدنى: العربية والوكيل ما بيتحركوش', spL.truck + ' · ' + spL.agent);
 ok(spL.diesel < base.diesel, '١٢) والنقص بيتخصم من ديزل', spL.diesel + ' < ' + base.diesel);
 

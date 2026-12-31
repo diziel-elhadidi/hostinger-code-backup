@@ -97,8 +97,9 @@ for (const r of rows) {
 const agreed = MR.split(12875, 12500, { cfg: { ins_on: false } });   // عميل دفع ١٢٬٨٧٥ على عربية ١٢٬٥٠٠ — ٣٪ فوق سعرها بس (من غير تأمين)
 // ٣١ ديسمبر ٢٠٢٦: الإداري بقى بيتخصم من نصيب ديزل، فالسعر المتفق لو قريب أوي من سعر المالك ممكن يخلي
 // ديزل الصافية بالسالب. المطلوب مش إنها تفضل موجبة — المطلوب إنها **ماتعديش بالسكوت**.
-ok(r2(agreed.diesel) >= 0 || (agreed.warnings || []).some((w) => /بالسالب/.test(w)),
-  'COMMISSION-NEGATIVE: ديزل الصافية لو نزلت تحت الصفر بتطلع بتحذير مش بالسكوت', { diesel: agreed.diesel, client: agreed.client_price, truck: agreed.truck, warn: (agreed.warnings || []).length });
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: «ديزل ماتدفعش من جيبها»): نصيب ديزل السالب **مرفوض**، مش تحذير ويمشي.
+ok(agreed.ok === false && agreed.code === 'DIESEL_NEGATIVE',
+  'COMMISSION-NEGATIVE: سعر متفق مايغطيش الأنصبة ⇒ مرفوض برسالة واضحة', { code: agreed.code, shortfall: agreed.shortfall, msg: String(agreed.message || '').slice(0, 80) });
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗ — الحارس ده بقى أخضر بعد توحيد المحرك على moneyrule (٣١ ديسمبر ٢٠٢٦).');
 fs.rmSync(DIR, { recursive: true, force: true });

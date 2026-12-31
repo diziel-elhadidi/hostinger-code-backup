@@ -588,8 +588,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // على السعر كله ⇒ فرق ٣٪ × الإضافات بين التقسيم والفاتورة (٤٥ جنيه على ١٬٥٠٠ إضافات).
   // النداء اللي عارف أجر النقل بيمرره في _o.adminBase؛ من غيره (مفيش إضافات) الأساس = السعر زي ما كان.
   const _adminBase = +((opts || {}).adminBase) > 0 ? +(+((opts || {}).adminBase)).toFixed(2) : P;
-  const admin = +((_adminBase * r.admin_pct)).toFixed(2);
-  const base = +(P + admin).toFixed(2);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري بقى بند جوّه نصيب ديزل — let عشان الغلاف يضبطه من المحرك.
+  let admin = +((_adminBase * r.admin_pct)).toFixed(2);
+  let base = +(P + admin).toFixed(2);
+  let _adminInside = false;
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦: العمولة (هامش ديزل) بتتحسب على **سعر المورد**، وسعر العميل = سعر المورد + الهامش.
   // والرسوم اللي بتعدّي على العميل زي ما هي (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة**.
   // من غير سعر مورد (cost) بنرجع للقاعدة القديمة: السعر − التأمين − الرسوم المارّة.
@@ -737,12 +739,16 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
         const _st = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
         _mr = require('./moneyrule').split(P, _sup, { settings: _st });
       } catch (e) { _mr = null; }
+      // ٣١ ديسمبر ٢٠٢٦: رفض المحرك (زي DIESEL_NEGATIVE) بيتنقل للشاشة زي ما هو — ممنوع نرجع لحساب قديم يخفيه.
+      if (_mr && _mr.ok === false && _mr.code) return _mr;
       if (_mr && _mr.ok !== false && _mr.owner_net != null) {
         cost_budget = +(+_mr.owner_net).toFixed(2);
         _insReservedOut = +(+(_mr.insurance_reserve || 0)).toFixed(2);
         if (_insReservedOut < 0) _insReservedOut = 0;
-        dizel_take = +(+(_mr.diesel || 0)).toFixed(2);
-        agent_override = +(+(_mr.agent || 0)).toFixed(2);
+        dizel_take = +(+_mr.diesel || 0).toFixed(2);
+        agent_override = +(+_mr.agent || 0).toFixed(2);
+        // الإداري جوّه نصيب ديزل: سعر العميل مايزيدش بيه، والفاتورة = سعر العميل.
+        if (_mr.admin != null) { admin = +(+_mr.admin).toFixed(2); base = +P.toFixed(2); _adminInside = true; }
       } else {
         cost_budget = +(_sup * _ownerPct).toFixed(2);
         _insReservedOut = !_insOn ? 0 : (ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2)));

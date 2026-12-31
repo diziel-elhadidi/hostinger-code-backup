@@ -210,7 +210,21 @@ function split(clientPrice, truckPrice, opts) {
   const vat = r2(preVat * c.vat);
   const warnings = [];
   if (r2(ruleDiff - diff) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + diff + ' والقاعدة ' + ruleDiff + ' (فرق ' + r2(diff - ruleDiff) + ')');
-  if (diesel < 0) warnings.push('نصيب ديزل بالسالب (' + diesel + ') — الفرق أقل من التأمينات + الوكيل');
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد المسجلة: «ممنوع نسبة وكيل أكبر من نسبة العمولة — ديزل ماتدفعش من جيبها»):
+  //   نصيب ديزل ممنوع يبقى سالب — الحالة دي **مرفوضة برسالة واضحة**، مش تحذير ويمشي.
+  if (diesel < -0.005) {
+    return {
+      ok: false, code: 'DIESEL_NEGATIVE', client_price: client, truck, freight_price: freight,
+      owner_net: ownerNet, insurance_reserve: insuranceReserve, agent, admin, extras,
+      diesel_gross: dieselGross, diesel, shortfall: r2(-diesel),
+      message: 'سعر العميل ' + client + ' مش مغطي الأنصبة: بعد المالك ' + ownerNet + ' والتأمين ' + insuranceReserve
+        + ' والوكيل ' + agent + ' والإداري ' + admin + ' نصيب ديزل بيطلع ' + diesel
+        + ' — ديزل ماتدفعش من جيبها. ارفع سعر العميل ' + r2(-diesel) + ' أو عدّل النسب.',
+      message_en: 'Client price ' + client + ' does not cover the shares: after owner ' + ownerNet + ', insurance '
+        + insuranceReserve + ', agent ' + agent + ' and admin ' + admin + ', the diesel share is ' + diesel
+        + ' — diesel never pays out of pocket. Raise the price by ' + r2(-diesel) + ' or change the rates.',
+    };
+  }
   return {
     ok: true, truck, diff, rule_diff: ruleDiff, deviation: r2(diff - ruleDiff),
     client_price: client, freight_price: freight, owner_net: ownerNet, insurance_reserve: insuranceReserve, agent, diesel, diesel_rule: dieselRule,

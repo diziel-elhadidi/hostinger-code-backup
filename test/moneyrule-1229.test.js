@@ -138,19 +138,23 @@ eq(r2(mk30.client_price), r2(mk20.client_price), 'client_markup_pct مابيغي
 eq(r2(mk30.pct.markup_effective), 0.2875, 'الزيادة الفعلية المعروضة ٢٨٫٧٥٪');
 
 // ---------------------------------------------------------------------------
-console.log('\n== ٨) سعر متفق عليه بالفعل: مايتغيّرش، والفرق كله على ديزل');
-const ag = MR.split(50000, 46500, { settings: { insurance_premium: 'on' } });
+console.log('\n== ٨) سعر متفق عليه بالفعل: المتفق بيقفل، وأقل من القاعدة بيترفض');
 const agWant = oracle(46500);
-eq(ag.client_price, 50000.00, 'سعر العميل المتفق عليه ٥٠٬٠٠٠ زي ما هو');
+const agAtModel = r2(agWant.client);
+const ag = MR.split(agAtModel, 46500, { settings: { insurance_premium: 'on' } });
+ok(ag.ok === true, '٨) سعر متفق = سعر القاعدة ⇒ القسمة بتشتغل', ag.ok);
+eq(ag.client_price, agAtModel, 'سعر العميل المتفق عليه زي ما هو');
 eq(ag.insurance_reserve, agWant.ins, 'التأمين ١٣٪ من الأساس (المالك ÷ ٠٫٨٠)');
 eq(ag.agent, agWant.agent, 'الوكيل ٢٪ من الأساس');
-eq(r2(ag.diesel), r2(50000 - 46500 - agWant.ins - agWant.agent - agWant.admin), 'ديزل الصافية = الباقي بعد المالك والتأمين والوكيل والإداري');
-eq(ag.diff, 3500.00, 'الفرق الحقيقي ٣٬٥٠٠');
-eq(r2(ag.rule_diff), r2(agWant.client - 46500), 'القاعدة كانت تقول فرق = سعر العميل بالقاعدة − المالك');
-eq(r2(ag.deviation), r2(ag.diff - ag.rule_diff), 'الانحراف = الفرق الحقيقي − فرق القاعدة');
+eq(r2(ag.diesel), r2(agWant.diesel), 'ديزل الصافية ٥٪ من الأساس (٨٪ − إداري ٣٪)');
+eq(ag.admin, agWant.admin, 'الإداري ٣٪ من الأساس — جوّه نصيب ديزل');
+eq(r2(ag.diff), r2(agWant.client - 46500), 'الفرق الحقيقي = سعر العميل − المالك');
 ok(r2(r2(r2(r2(ag.owner_net + ag.insurance_reserve) + ag.agent) + ag.diesel) + ag.admin) === r2(ag.client_price), 'split بيقفل على سعر العميل المتفق');
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: ديزل ماتدفعش من جيبها): سعر أقل من اللي يغطي الأنصبة = رفض برسالة
+const agLow = MR.split(50000, 46500, { settings: { insurance_premium: 'on' } });
+ok(agLow.ok === false && agLow.code === 'DIESEL_NEGATIVE', '٨) سعر متفق أقل من الأنصبة ⇒ مرفوض برسالة', agLow.code);
+ok(agLow.shortfall > 0 && /ديزل ماتدفعش/.test(String(agLow.message)), '٨) والرسالة بتقول الناقص صريح', agLow.shortfall);
 
-// ---------------------------------------------------------------------------
 console.log('\n== ٩) حالات مرفوضة');
 const noPrice = MR.build(0, {});
 ok(noPrice.ok === false && noPrice.code === 'NO_TRUCK_PRICE', 'من غير سعر عربية: مرفوض بصريح العبارة', noPrice);

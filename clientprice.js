@@ -231,6 +231,8 @@ function buildPrice(input, ctx) {
     // ٢٩ ديسمبر ٢٠٢٦: سعر متفق عليه بالفعل مايتغيّرش — بس بنقيسه على القاعدة ونعلّم الفرق للمراجعة
     try {
       const _chk = MR.split(beforeAdmin - extrasSum, supplier, { hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
+      // ٣١ ديسمبر ٢٠٢٦: لو القاعدة رفضت السعر المتفق (ديزل سالبة) الرسالة بتظهر كتحذير واضح على العرض.
+      if (_chk && _chk.ok === false && _chk.code === 'DIESEL_NEGATIVE') warnings.push(_chk.message);
       if (_chk && _chk.ok) {
         moneyRule = _chk;
         insuranceReserve = _chk.insurance_reserve;

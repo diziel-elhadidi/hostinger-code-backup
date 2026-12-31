@@ -342,6 +342,8 @@ function calc(price, pct, insurance, basis, operation) {
   if (_isTripOverride && _frac(p.diesel_margin_pct) != null) _cfgOver.diesel = _frac(p.diesel_margin_pct);
   if (ins > 0) { _cfgOver.ins_mode = 'fixed'; _cfgOver.ins_fixed = ins; }
   const m = MR.split(P, _truck, { cfg: _cfgOver });
+  // ٣١ ديسمبر ٢٠٢٦: رفض القاعدة (نصيب ديزل سالب) بيرجع للشاشة برسالته — مش null صامت.
+  if (m && m.ok === false && m.code) return m;
   if (!m || !m.ok) return null;
   // نمرر النتيجة بشكل pricelayer لـcalcFromSplit عشان الشكل والنسب المعروضة تفضل مكان واحد.
   const s = {
