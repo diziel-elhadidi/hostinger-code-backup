@@ -4363,6 +4363,15 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     if (!creating && key === 'operations' && row.settle_status === 'جاهز للتسوية' && (me_.acct_approve || me_.money_boss)) acts.push(actBtn('اعتماد تسوية المورد', 'gold', `operations/${row.code}/settle`, { confirm: `اعتماد صرف مستحق المورد عن الرحلة ${row.code}${row.sinv != null ? ' (' + moneyC(row.sinv, row.s_cur, 2) + ')' : ''}؟ بعد الاعتماد حساب المورد على الرحلة يتقفل.`, done: 'تم اعتماد التسوية — الرحلة مستحقة للصرف' }));
     if (!creating && key === 'operations' && row.settle_status === 'ناقص البوليصة') acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); waybillDoc(row); } }, 'إصدار البوليصة'));
     if (!creating && key === 'operations' && row.settle_status === 'معتمد للصرف' && me_.role === 'admin') acts.push(actBtn('إلغاء اعتماد التسوية', 'ghost', `operations/${row.code}/unsettle`, { ask: 'سبب إلغاء اعتماد التسوية:', required: true, done: 'تم إلغاء اعتماد التسوية' }));
+    // 3139 (٣١ ديسمبر ٢٠٢٦): الإلغاء كان متاح من لوحة العمليات بس، ومش من شاشة النقلة.
+    // الزرار بيمشي على نفس مسار الحفظ (PUT operations/<code>) بنفس شرط السيرفر: الإدارة فقط + سبب إجباري.
+    if (!creating && key === 'operations' && ['admin', 'executive'].includes(me_.role) && !['ملغاة', 'مقفلة مالياً'].includes(String(row.status || ''))) acts.push(h('button', {
+      class: 'btn danger', onclick: async () => {
+        const why = await askText('سبب إلغاء النقلة (إجباري — بيتسجل على النقلة، والنقلة مش بتتشال):', '', { required: true });
+        if (!why) return;
+        try { await api('operations/' + encodeURIComponent(row.code), { method: 'PUT', body: { status: 'ملغاة', cancel_reason: why } }); toast('النقلة اتلغت — السبب متسجل'); invalidate(); route(); } catch (e) { fail(e); }
+      }
+    }, 'إلغاء النقلة'));
     if (!creating && key === 'operations' && row.status === 'تم التسليم' && FIN_CLOSE_UI.includes(me_.role)) acts.push(h('button', { class: 'btn gold', onclick: () => finCloseDialog(row) }, 'القفل المالي'));
     if (key === 'offers' && me_.sees_prices && canEdit && inputs.price) acts.push(h('button', { class: 'btn ghost', onclick: () => offerPriceHelp(inputs) }, 'سعر استرشادي'));
     if (!creating && key === 'ledger' && row.state === 'بانتظار الاعتماد' && me_.money_boss && row.created_by !== me_.username) acts.push(approveBtn('اعتماد القيد وترحيله', `ledger/${row.code}/approve`, `اعتماد القيد ${row.code} وترحيله للحسابات؟`, 'تم اعتماد القيد وترحيله'), actBtn('رفض القيد', 'danger', `ledger/${row.code}/reject`, { ask: 'سبب رفض القيد:', required: true, done: 'تم رفض القيد' }));
@@ -11305,7 +11314,7 @@ async function pageBoard(main, key) {
     return h('div', { class: 'opb-card', draggable: can ? 'true' : null, 'data-st': o[cfg.st], 'data-code': o.code, onclick: can ? (e) => { if (e && e.target && e.target.closest && e.target.closest('select,a')) return; tapCard = o; const mv = box.querySelector('.opb-move'); if (mv) { mv.hidden = false; const lb = mv.querySelector('.opb-move-l'); if (lb) lb.textContent = 'الكارت المعلَّم: ' + o.code; } } : null, ondragstart: (e) => { e.dataTransfer.setData('text/plain', o.code); e.dataTransfer.effectAllowed = 'move'; } },
       h('a', { href: url(o), class: 'opb-code' }, o.code), h('div', {}, cfg.name(o) || '—'), h('small', {}, cfg.sub(o) || ''), cfg.date ? h('small', {}, o[cfg.date] || '') : null, lateBadge(o),
       bolOf(o) ? h('a', { href: '#/bol/' + encodeURIComponent(bolOf(o)), style: 'font-size:.78em;display:inline-block;margin:2px 0;font-weight:700' }, 'بوليصة ' + bolOf(o)) : null,
-      can ? h('select', { class: 'opb-mv', title: 'نقل إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; move(o, v); } }, h('option', { value: '' }, 'نقل إلى…'), ...STS.filter(s => s !== o[cfg.st]).map(s => h('option', { value: s }, s))) : null);
+      can ? h('select', { class: 'opb-mv', title: 'نقل إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; move(o, v); } }, h('option', { value: '' }, 'نقل إلى…'), ...STS.filter(s => s !== o[cfg.st] && !(s === 'ملغاة' && key === 'operations' && !['admin', 'executive'].includes(me_.role))).map(s => h('option', { value: s }, s))) : null);
   }
   function draw() {
     const list = filtered(), fks = cfg.fk ? [...new Set(rows.map(o => o[cfg.fk]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ar')) : [];
