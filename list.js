@@ -193,7 +193,11 @@ function search(u, q, comp, M) {
       sql: "SELECT code, name, contact, phone, email, stage, address FROM leads WHERE " + SQ('code') + " LIKE ?2 OR " + SQ('name') + " LIKE ?2 OR " + SQ('contact') + " LIKE ?2 OR " + SQ('phone') + " LIKE ?2 OR lower(COALESCE(email,'')) LIKE ?1 LIMIT 5",
       row: (r) => ({ code: r.code, title: r.name || r.code, sub: [r.code, r.contact, r.phone, r.stage, r.address].filter(Boolean).join(' • '), link: '#/leads/' + encodeURIComponent(r.code) }) },
     { entity: 'documents', label: 'المستندات', roles: ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'],
+      // ٣١ ديسمبر ٢٠٢٦ (2964 DOC-META-LEAK): البحث العام كان بيرجّع اسم/قسم/وسوم/رقم نقلة أي مستند
+      //   لأي دور مسموح له بالمستندات — يعني موظف مبيعات كان بيشوف عناوين «الورق الرسمي» اللي مش من حقه.
+      //   الفلتر بقى على أقسام المستخدم نفسه (نفس canSection بتاع المستودع) — الأقسام بتتضاف كـ ?2,?3…
       sql: "SELECT code, name, tags, section, shipment_ref FROM documents WHERE COALESCE(deleted_at,'') = '' AND (lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(name,'')) LIKE ?1 OR lower(COALESCE(tags,'')) LIKE ?1) LIMIT 5",
+      scoped: true,
       row: (r) => ({ code: r.code, title: r.name || r.code, sub: [r.code, r.section, r.tags, r.shipment_ref].filter(Boolean).join(' • '), link: '#/documents' }) },
     { entity: 'tasks', label: 'المهام', roles: ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'],
       sql: "SELECT code, title, status, assignee, project FROM tasks WHERE lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(title,'')) LIKE ?1 LIMIT 5",
@@ -209,7 +213,17 @@ function search(u, q, comp, M) {
   for (const g of dzExtra) {
     try {
       if (!dzCanSee(u, M, g.entity, g.roles)) continue;
-      const found = g.entity === 'leads' ? D.db.prepare(g.sql).all(dzQ, dzQf) : D.db.prepare(g.sql).all(dzQ);
+      // 2964: المجموعات المعلّمة scoped بتتحصر في أقسام المستخدم — مفيش قسم مسموح ⇒ مفيش نتايج خالص
+      let sql = g.sql, args;
+      if (g.scoped) {
+        const vis = require('./documents').visibleSections(u);
+        if (!vis.length) continue;
+        sql = g.sql.replace(/\s+LIMIT\s+5\s*$/i, ' AND section IN (' + vis.map((_, i) => '?' + (i + 2)).join(',') + ') LIMIT 5');
+        args = [dzQ].concat(vis);
+      } else {
+        args = g.entity === 'leads' ? [dzQ, dzQf] : [dzQ];
+      }
+      const found = D.db.prepare(sql).all(...args);
       if (found.length) groups.push({ entity: g.entity, label: g.label, rows: found.map(g.row) });
     } catch { }
   }
