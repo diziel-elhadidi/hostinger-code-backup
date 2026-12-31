@@ -40,7 +40,14 @@ function cfg(over, settings) {
     ins_reserve: pctOk(o.ins_reserve != null ? o.ins_reserve : S.insurance_reserve_pct, RD.DEFAULT_INSURANCE_RESERVE_PCT),   // تأمينات من سعر العربية
     // مفتاح التأمين (settings.insurance_premium · الافتراضي مقفول — قرار محمد ٢٨ ديسمبر).
     // مقفول ⇒ احتياطي التأمين صفر ومفيش أي خصم من نصيب ديزل.
-    ins_on: (() => { const v = o.ins_on != null ? o.ins_on : S.insurance_premium; const t = String(v == null ? 'off' : v).trim().toLowerCase(); return t === 'on' || t === 'true' || t === '1' || t === 'yes' || t === 'نعم'; })(),
+    // المفتاح: تجاوز صريح (o.ins_on) > الإعدادات الممررة (S) > إعدادات القاعدة. cfg صريح من غير settings
+    // كان بيقرا المفتاح كأنه مقفول دايمًا — ده كان بيخلي نفس النقلة تطلع برقمين.
+    ins_on: (() => {
+      let v = o.ins_on != null ? o.ins_on : S.insurance_premium;
+      if (v == null) { try { v = (require('./db').getSettings() || {}).insurance_premium; } catch (e) { v = 'off'; } }
+      const t = String(v == null ? 'off' : v).trim().toLowerCase();
+      return t === 'on' || t === 'true' || t === '1' || t === 'yes' || t === 'نعم';
+    })(),
     vat: pctOk(o.vat != null ? o.vat : S.vat_rate, RD.DEFAULT_VAT_RATE),
     // ٢٩ ديسمبر ٢٠٢٦ (شرط محمد 302647849): التأمينات نسبة أو مبلغ ثابت لكل نقلة.
     ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',

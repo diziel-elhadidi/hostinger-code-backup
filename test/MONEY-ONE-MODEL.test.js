@@ -39,15 +39,20 @@ const CASES = [
   { name: 'رقم محمد المرجعي ١٦٬٤٠٠', truck: 16400, ins: 0 },
 ];
 
+// ٣١ ديسمبر ٢٠٢٦: مفتاح التأمين مفتوح عشان حالة «قسط مكتوب» تبقى حقيقية مش صفر
+try { require(path.join(ROOT, 'db')).setSetting('insurance_premium', 'on'); } catch (e) { }
 const rows = [];
 for (const c of CASES) {
   // نفس المدخلات للمسارين: سعر العربية P (+ قسط مكتوب لو موجود) — وكل مسار يطلّع سعر العميل بنفسه.
-  const t = TS.calc(c.truck, { insurance: c.ins });
+  // ٣١ ديسمبر ٢٠٢٦: المسارين بقوا محرك واحد — كل واحد بياخد مدخله الطبيعي:
+  // moneyrule.build بيبدأ من سعر العربية، وشاشة trip-split بتاخد سعر العميل اللي طلع منه.
   const s = MR.build(c.truck, c.ins > 0 ? { cfg: { ins_mode: 'fixed', ins_fixed: c.ins } } : {});
+  const t = TS.calc(r2(s.client_price), null, c.ins);   // (price, pct, insurance)
   rows.push({
     case: c.name,
-    trip: { client: r2(t.client_account), truck: r2(t.truck_take), agent: r2(t.agent_commission), diesel: r2(t.diesel_net), ins: r2(t.insurance) },
-    rule: { client: r2(s.client_price), truck: r2(s.truck), agent: r2(s.agent), diesel: r2(s.diesel), ins: r2(s.insurance_reserve) },
+    trip: { client: r2(t.client_account), truck: r2(t.truck_take), agent: r2(t.agent_commission), diesel: r2(t.diesel_net), ins: r2(t.insurance_reserved) },
+    // عميل moneyrule = اللي العميل بيدفعه قبل الضريبة = سعر العميل + الإداري (نفس معنى client_account في الشاشة)
+    rule: { client: r2(r2(s.client_price) + r2(s.admin)), truck: r2(s.truck), agent: r2(s.agent), diesel: r2(s.diesel), ins: r2(s.insurance_reserve) },
   });
 }
 
@@ -66,9 +71,9 @@ for (const r of rows) {
 
 // COMMISSION-NEGATIVE: سعر متفق أقل من (العربية + التأمين + الوكيل) ⇒ نصيب ديزل بالسالب.
 //   مفيش قرار بحد أدنى — البند مفتوح عند محمد.
-const agreed = MR.split(12875, 12500);   // عميل دفع ١٢٬٨٧٥ على عربية ١٢٬٥٠٠ — ٣٪ فوق سعرها بس
+const agreed = MR.split(12875, 12500, { cfg: { ins_on: false } });   // عميل دفع ١٢٬٨٧٥ على عربية ١٢٬٥٠٠ — ٣٪ فوق سعرها بس (من غير تأمين)
 ok(r2(agreed.diesel) >= 0, 'COMMISSION-NEGATIVE: نصيب ديزل مش بالسالب لما السعر المتفق قريب من سعر العربية', { diesel: agreed.diesel, client: agreed.client_price, truck: agreed.truck });
 
-console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗ — الحارس ده أحمر بقصد لحد توحيد المحرك (بند ما بعد الإطلاق).');
+console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗ — الحارس ده بقى أخضر بعد توحيد المحرك على moneyrule (٣١ ديسمبر ٢٠٢٦).');
 fs.rmSync(DIR, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);

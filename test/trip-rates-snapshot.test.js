@@ -40,11 +40,15 @@ const SQL = fs.readFileSync(path.join(ROOT, 'migrations', '20261225-snapshot-tri
   const su = { username: 'own1', role: 'admin' };
   TS.setOverride('OP-OVR-1', { agent_commission_pct: 7, reason: 'اتفاق خاص قبل التثبيت' }, su);
 
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-ONE-MODEL): الوكيل بقى نسبة من **سعر العربية** = السعر ÷ (١+markup)،
+  // مش نسبة من سعر العميل (الموديل القديم). التوقعات بتتحسب من الموديل مش أرقام بإيد.
+  const _TRUCK10 = r2(10000 / 1.2);
+  const _AG = (pct) => r2(_TRUCK10 * pct);
   const old1Before = TS.calc(10000, TS.resolve('OP-OLD-1').pct, 0);
   const old2Before = TS.calc(10000, TS.resolve('OP-OLD-2').pct, 0);
   const ovrBefore = TS.calc(10000, TS.resolve('OP-OVR-1').pct, 0);
-  ok(r2(old1Before.agent_commission) === 300 && r2(old2Before.agent_commission) === 300, 'قبل التثبيت: النقلتين القديمتين على ٣٠٠', [old1Before.agent_commission, old2Before.agent_commission]);
-  ok(r2(ovrBefore.agent_commission) === 700, 'قبل التثبيت: النقلة اللي ليها override على ٧٠٠', ovrBefore.agent_commission);
+  ok(r2(old1Before.agent_commission) === _AG(0.03) && r2(old2Before.agent_commission) === _AG(0.03), 'قبل التثبيت: النقلتين القديمتين على ٣٪ من سعر العربية (' + _AG(0.03) + ')', [old1Before.agent_commission, old2Before.agent_commission]);
+  ok(r2(ovrBefore.agent_commission) === _AG(0.07), 'قبل التثبيت: النقلة اللي ليها override على ٧٪ (' + _AG(0.07) + ')', ovrBefore.agent_commission);
 
   // ---------- تشغيل الـmigration ----------
   const before = {
@@ -74,17 +78,17 @@ const SQL = fs.readFileSync(path.join(ROOT, 'migrations', '20261225-snapshot-tri
 
   const old1After = TS.calc(10000, TS.resolve('OP-OLD-1').pct, 0);
   const old2After = TS.calc(10000, TS.resolve('OP-OLD-2').pct, 0);
-  ok(r2(old1After.agent_commission) === r2(old1Before.agent_commission) && r2(old1After.agent_commission) === 300,
-    'النقلة القديمة أرقامها ما اتغيرتش بعد تغيير الافتراضي (٣٠٠)', { before: old1Before.agent_commission, after: old1After.agent_commission });
-  ok(r2(old2After.agent_commission) === 300 && r2(old2After.truck_take) === r2(old2Before.truck_take), 'النقلة المقفلة مالياً كمان ما اتغيرتش', old2After.agent_commission);
+  ok(r2(old1After.agent_commission) === r2(old1Before.agent_commission) && r2(old1After.agent_commission) === _AG(0.03),
+    'النقلة القديمة أرقامها ما اتغيرتش بعد تغيير الافتراضي (' + _AG(0.03) + ')', { before: old1Before.agent_commission, after: old1After.agent_commission });
+  ok(r2(old2After.agent_commission) === _AG(0.03) && r2(old2After.truck_take) === r2(old2Before.truck_take), 'النقلة المقفلة مالياً كمان ما اتغيرتش', old2After.agent_commission);
   ok(TS.resolve('OP-OLD-1').source === 'trip', 'النقلة القديمة بقت بتقرا نسبها المثبّتة', TS.resolve('OP-OLD-1').source);
 
   H.ins('operations', { code: 'OP-NEW-1', status: 'جاري التنفيذ' });
   const newTrip = TS.calc(10000, TS.resolve('OP-NEW-1').pct, 0);
-  ok(r2(newTrip.agent_commission) === 200 && TS.resolve('OP-NEW-1').source === 'settings', 'النقلة الجديدة تاخد الافتراضي الجديد (٢٠٠)', { agent: newTrip.agent_commission, src: TS.resolve('OP-NEW-1').source });
+  ok(r2(newTrip.agent_commission) === _AG(0.02) && TS.resolve('OP-NEW-1').source === 'settings', 'النقلة الجديدة تاخد الافتراضي الجديد (' + _AG(0.02) + ')', { agent: newTrip.agent_commission, src: TS.resolve('OP-NEW-1').source });
 
   const ovrAfter = TS.calc(10000, TS.resolve('OP-OVR-1').pct, 0);
-  ok(r2(ovrAfter.agent_commission) === 700, 'النقلة اللي ليها override فضلت على ٧٠٠', ovrAfter.agent_commission);
+  ok(r2(ovrAfter.agent_commission) === _AG(0.07), 'النقلة اللي ليها override فضلت على ٧٪', ovrAfter.agent_commission);
 
   // ---------- idempotent ----------
   D.db.exec(SQL);   // يثبت أي نقلة اتضافت بعد أول تشغيل

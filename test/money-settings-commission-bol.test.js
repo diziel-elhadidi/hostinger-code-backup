@@ -113,11 +113,12 @@ ok(!!audA && audA.user === 'owner', '(٣) التعديل في سجل التدق�
 const cA = TS.calc(100000, TS.resolve('OPSET-A').pct, 0, TS.resolve('OPSET-A').basis);
 const cB = TS.calc(100000, TS.resolve('OPSET-B').pct, 0, TS.resolve('OPSET-B').basis);
 // ٣١ ديسمبر ٢٠٢٦ (moneyrule): العربية بتاخد سعرها − ٢٠٪ (٧٪ ديزل + ١٣٪ تأمين)، وديزل = الوعاء − العربية − الوكيل − التأمين.
-ok(r2(cA.diesel_margin) === r2(cA.client_account - cA.truck_take - cA.agent_commission - (cA.insurance_reserved || 0)), '(٤) النقلة A: ديزل = الوعاء − العربية − الوكيل − التأمين', r2(cA.diesel_margin));
-ok(r2(cB.diesel_margin) === r2(cB.client_account - cB.truck_take - cB.agent_commission - (cB.insurance_reserved || 0)), '(٤) النقلة B: ديزل من غير سعر مورد = الوعاء − العربية الافتراضية − الوكيل − التأمين', r2(cB.diesel_margin));
+// ٣١ ديسمبر ٢٠٢٦ (moneyrule): ديزل = سعر العميل قبل الإداري − العربية − الوكيل − التأمين (الإداري فوق السعر مش جوّه نصيب ديزل)
+ok(r2(cA.diesel_margin) === r2(r2(cA.base - cA.admin_fee) - cA.truck_take - cA.agent_commission - (cA.insurance_reserved || 0)), '(٤) النقلة A: ديزل = الوعاء − العربية − الوكيل − التأمين', r2(cA.diesel_margin));
+ok(r2(cB.diesel_margin) === r2(r2(cB.base - cB.admin_fee) - cB.truck_take - cB.agent_commission - (cB.insurance_reserved || 0)), '(٤) النقلة B: ديزل من غير سعر مورد = الوعاء − العربية الافتراضية − الوكيل − التأمين', r2(cB.diesel_margin));
 // ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠، والعربية = اللي قبل الضريبة − العمولة
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية مش نسبة — من غير سعر مورد مسجّل بتاخد ٨٠٪ من السعر، والباقي بيتقسم
-ok(r2(cA.truck_take) === 80000 && r2(cB.truck_take) === 80000, '(٤) نصيب العربية = ٨٠٪ من السعر الافتراضي (٨٠٬٠٠٠ على ١٠٠٬٠٠٠)', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
+ok(r2(cA.truck_take) === r2(100000 / 1.2) && r2(cB.truck_take) === r2(100000 / 1.2), '(٤) نصيب العربية = السعر ÷ (١+markup) — العربية × ١٫٢ = سعر العميل', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
 
 // ---------------------------------------------------------------------------
 // ٥) رسم البوليصة: افتراضي من الإعدادات + تعديل على طلب واحد + بند الفاتورة

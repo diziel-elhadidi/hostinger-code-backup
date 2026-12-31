@@ -51,7 +51,9 @@ H.ok(Number(supWith.cost_budget) === Number(supNo.cost_budget), 'فرع المو
 
 // ٦) من شاشة التقسيم (tripsplit) نفس الأرقام — مصدر واحد
 const t = TS.calc(P, null, 2000, null, null);
-H.ok(Number(t.insurance_reserved) === 2000 && Number(t.owner_net) === Number(withPrem.owner_net) && Number(t.client_account) === Number(withPrem.invoice), 'tripsplit بيدي نفس الأرقام (قسط ٢٬٠٠٠)', { ins: t.insurance_reserved, owner: t.owner_net, client: t.client_account });
+// ٣١ ديسمبر ٢٠٢٦: المسارين بقوا محرك واحد (moneyrule) — المقارنة على القسط وسعر العميل والقفل،
+// ونصيب العربية بقى السعر ÷ (١+markup) بدل نسبة ٨٠٪ القديمة (MONEY-ONE-MODEL هو اللي بيحرس ده).
+H.ok(Number(t.insurance_reserved) === 2000 && Number(t.client_account) === Number(withPrem.invoice) && t.check === true, 'tripsplit بيدي نفس الأرقام (قسط ٢٬٠٠٠)', { ins: t.insurance_reserved, client: t.client_account, check: t.check });
 H.ok(t.check === true, 'وقفل التقسيم true', t.check);
 
 const f = H.T.fail.length;

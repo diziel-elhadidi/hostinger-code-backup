@@ -292,9 +292,33 @@ function calc(price, pct, insurance, basis, operation) {
   if (!(P > 0)) return null;
   const p = pct || cfg();
   const ins = +(insurance) > 0 ? +insurance : 0;
-  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct }, { commissionBase: basis, operation: operation || null });
-  if (!s || !s.ok) return null;
-  return calcFromSplit(s, p);
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-ONE-MODEL — طلب محمد): المحرك الوحيد هو moneyrule.
+  // سعر العربية = السعر ÷ (١ + markup) — نفس قاعدة build، فالنتيجة مطابقة بالقرش.
+  const MR = require('./moneyrule');
+  const _truck = MR.truckFromClient(P);
+  // النسب الخاصة بالنقلة/الشاشة بتتمرر للمحرك الواحد — مش محرك تاني
+  const _cfgOver = {};
+  if (p && Number.isFinite(+p.admin_fee_pct)) _cfgOver.admin = +p.admin_fee_pct;
+  if (p && Number.isFinite(+p.agent_commission_pct)) _cfgOver.agent = +p.agent_commission_pct;
+  if (p && Number.isFinite(+p.diesel_margin_pct)) _cfgOver.diesel = +p.diesel_margin_pct;
+  if (ins > 0) { _cfgOver.ins_mode = 'fixed'; _cfgOver.ins_fixed = ins; }
+  const m = MR.split(P, _truck, { cfg: _cfgOver });
+  if (!m || !m.ok) return null;
+  // نمرر النتيجة بشكل pricelayer لـcalcFromSplit عشان الشكل والنسب المعروضة تفضل مكان واحد.
+  const s = {
+    ok: true, price: m.client_price, insurance: ins, base: r2(m.client_price + m.admin), admin: m.admin,
+    invoice: r2(m.client_price + m.admin), dizel_take: r2(m.diesel + m.admin), comm: r2(m.diesel + m.admin),
+    cost_budget: m.truck, owner_insurance: 0, owner_net: m.truck, insurance_pct: 0, insurance_base: 'trip',
+    agent: m.agent, insurance_reserved: m.insurance_reserve, insurance_bearer: ins > 0 ? 'dizel' : null,
+    admin_pct: m.pct.admin, comm_pct: m.pct.diesel, agent_pct: m.pct.agent,
+    comm_base_kind: basis || null, comm_base: null, comm_base_fallback: null, warn: null, warn_min_diesel: null,
+  };
+  const out = calcFromSplit(s, p);
+  // ديزل من moneyrule = الباقي بعد العربية والتأمين والوكيل (الإداري فوق السعر، مش جوّه نصيب ديزل)
+  out.diesel_net = r2(m.diesel);
+  out.diesel_margin = r2(m.diesel);
+  out.check = r2(r2(m.truck) + r2(m.insurance_reserve) + r2(m.diesel) + r2(m.agent)) === r2(m.client_price);
+  return out;
 }
 
 // سطور العرض بالترتيب، بعربي وإنجليزي — كلها خصم من سعر العميل النهائي
