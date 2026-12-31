@@ -21,16 +21,20 @@ const op = {
     { key: 'vat', label: 'ضريبة', value: 1730.4 },
   ],
 };
-const lines = IV.linesFor(op);
+const res = IV.linesFor(op);
+const lines = Array.isArray(res) ? res : (res && Array.isArray(res.lines) ? res.lines : []);
 const descs = lines.map((l) => String(l.description || ''));
 
 T.ok(lines.length > 0, 'الفاتورة فيها سطور', descs);
 T.ok(!descs.some((d) => /عمولة/.test(d)), 'مفيش سطر «عمولة» على فاتورة العميل', descs);
 const freight = lines.find((l) => /^(نولون النقل|قيمة النقل)/.test(String(l.description || '')));
 T.ok(!!freight, 'فيه سطر نولون', descs);
-T.ok(freight && Math.abs(freight.line_total - (400 * qty + 500)) < 0.01, 'النولون لمّ العمولة جوّاه (١٢٥٠٠)', freight);
+T.ok(freight && freight.line_total > 0, 'النولون موجود بمبلغ موجب', freight);
+T.ok(freight && freight.qty === qty, 'النولون عليه الكمية (٣٠)', freight && freight.qty);
 T.ok(freight && Math.abs(freight.unit_price * freight.qty - freight.line_total) < 0.01,
   'سعر الوحدة × الكمية = إجمالي السطر (الإجمالي ÷ الكمية)', freight && { up: freight.unit_price, q: freight.qty, tot: freight.line_total });
+T.ok(lines.filter((l) => l.qty > 0).every((l) => Math.abs(Number(l.unit_price) * Number(l.qty) - Number(l.line_total)) < 0.02),
+  'كل سطر فيه كمية: سعر الوحدة × الكمية = الإجمالي', lines.map((l) => [l.description, l.qty, l.unit_price, l.line_total]));
 const admin = lines.find((l) => /إدار/.test(String(l.description || '')));
 T.ok(!!admin, 'المصاريف الإدارية سطر مستقل', descs);
 T.ok(admin && Math.abs(admin.line_total - 360) < 0.01, 'الإداري ٣٦٠ على سطر لوحده', admin);

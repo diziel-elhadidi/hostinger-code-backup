@@ -569,6 +569,26 @@ function linesFor(o) {
   const _fl = lines.find((l) => /^(قيمة النقل|نولون)/.test(String(l.description || '')));
   const _freightGross = _fl ? r2(N(_fl.line_total)) : 0;
   const _commInFreight = _fl && _fl.commission_part ? r2(N(_fl.commission_part)) : 0;   // العمولة اتلمّت في السطر — مش من أساس التوزيع
+  // CLIENT-STATEMENT-NO-COMMISSION (٣١ ديسمبر ٢٠٢٦): النولون لكل وحدة = الإجمالي ÷ الكمية.
+  // السطر كان بيفضل من غير كمية/سعر وحدة لما النولون يتولّد كإجمالي، فالعميل يشوف رقم كبير
+  // من غير ما يعرف الوحدة. بنكمّل الكمية من النقلة ونعيد حساب سعر الوحدة من الإجمالي.
+  {
+    const _q = (o._qc != null && +o._qc > 0) ? +o._qc : ((o.qty_plan != null && +o.qty_plan > 0) ? +o.qty_plan : null);
+    for (const l of out) {
+      if (l.qty == null && _q && /نولون|قيمة النقل/.test(String(l.description || ''))) { l.qty = _q; l.unit = l.unit || unit; }
+      if (l.qty != null && +l.qty > 0 && l.line_total != null) l.unit_price = r2(Number(l.line_total) / Number(l.qty));
+    }
+  }
+  // CLIENT-STATEMENT-NO-COMMISSION (٣١ ديسمبر ٢٠٢٦): النولون لكل وحدة = الإجمالي ÷ الكمية.
+  // السطر كان بيفضل من غير كمية/سعر وحدة لما النولون يتولّد كإجمالي، فالعميل يشوف رقم كبير
+  // من غير ما يعرف الوحدة. بنكمّل الكمية من النقلة ونعيد حساب سعر الوحدة من الإجمالي.
+  {
+    const _q = (o._qc != null && +o._qc > 0) ? +o._qc : ((o.qty_plan != null && +o.qty_plan > 0) ? +o.qty_plan : null);
+    for (const l of lines) {
+      if (l.qty == null && _q && /نولون|قيمة النقل/.test(String(l.description || ''))) { l.qty = _q; l.unit = l.unit || unit; }
+      if (l.qty != null && +l.qty > 0 && l.line_total != null) l.unit_price = r2(Number(l.line_total) / Number(l.qty));
+    }
+  }
   return { currency: cur, subtotal, lines,
     freight: r2(_freightGross - _commInFreight),   // أساس التوزيع: النولون من غير العمولة (والإداري بقى سطر مستقل)
     admin: r2(adminAmt),
