@@ -139,6 +139,11 @@ function insuranceReservePct() {
   return RD.DEFAULT_INSURANCE_RESERVE_PCT;
 }
 
+// LEGAL-FRESH-RATES (أمر main ٣١ ديسمبر ٢٠٢٦): صفحة قانونية عامة لازم تعرض الرقم الشغال **دلوقتي**.
+// كاش الإعدادات في db.js ثانية واحدة (أداء)، فقارئ الصفحة القانونية بينادي النسخة دي اللي بتصفّر
+// الكاش الأول — نفس الحساب بالحرف، مفيش نسبة مكتوبة ولا منطق تاني.
+function ratesForFresh(caseKey) { try { require('./db').dropSetCache(); } catch (e) { } return ratesFor(caseKey); }
+
 function ratesFor(caseKey) {
   const l = layerCfg(), cs = casesCfg();
   const key = DEFAULT_CASES[caseKey] ? caseKey : (cs[defaultCaseKey()] ? defaultCaseKey() : 'single');
@@ -879,4 +884,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct , ratesForFresh };

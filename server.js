@@ -5423,9 +5423,15 @@ function serveStatic(req, res, url) {
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
   const addrFill = (htm) => { try { const _s = D.getSettings() || {}; return require('./legaladdr').fill(htm, _s.company_address, _s.company_phone); } catch (e) { return htm; } };
   // LEGAL-DIR-CRASH (2026-12-23): التعريف اتنقل لمستوى الموديول قبل servePreview — كان جوّه الهاندلر فكان بيكسرها.   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): قوالب القانون بره الجذر الاستاتيكي   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
+  // TERMS-NUMBER-FROM-SETTINGS (أمر main ٣١ ديسمبر ٢٠٢٦): صفحة الشروط العامة كانت بتتخدم من
+  // public/terms/index.html — نسخة استاتيكية فيها «٢٪» مكتوبة، والسيرفر الاستاتيكي بيقدمها قبل Node،
+  // فالصفحة كانت بتقول للعميل رقم غير اللي في الإعدادات. الصفحة اتنقلت لـtemplates/legal/terms-index.html
+  // بالعلامة __AGENT_COMM_PCT__ وبتتخدم من هنا بالاستبدال — نفس مصدر النسبة الشغالة.
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
-    const ft = path.join(LEGAL_DIR, 'terms.html');   // PROD-STATIC-LEGAL-BYPASS
-    if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
+    const ft = path.join(LEGAL_DIR, 'terms-index.html');   // PROD-STATIC-LEGAL-BYPASS
+    const ftOld = path.join(LEGAL_DIR, 'terms.html');
+    const _ft = fs.existsSync(ft) ? ft : ftOld;
+    if (fs.existsSync(_ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(_ft, 'utf8'))); }
   }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.

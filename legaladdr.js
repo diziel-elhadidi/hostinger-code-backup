@@ -17,11 +17,19 @@
 // بنستخدم الافتراضي من ratedefaults.js — نفس الرقم، مش رقم تاني.
 let agentPctProvider = null;
 function setAgentPctProvider(fn) { agentPctProvider = typeof fn === 'function' ? fn : null; }
+// TERMS-NUMBER-FROM-SETTINGS (أمر main ٣١ ديسمبر ٢٠٢٦): رقم على صفحة قانونية عامة مايتكتبش في HTML
+// ومايجيش من الافتراضي المكتوب في الكود — بيتقرا من الإعداد الشغال. قبل كده الصفحة كانت بتطبع
+// الافتراضي ٢٪ دايمًا حتى لو الإعداد ٣٪ (setAgentPctProvider مكانش بيتنادى من أي مكان).
+function liveAgentPctText() {
+  try { const PL = require('./pricelayer'); return require('./ratedefaults').fmt(PL.ratesForFresh('single').agent_pct).ar; }
+  catch (e) { return require('./ratedefaults').fmt(require('./ratedefaults').DEFAULT_AGENT_PCT).ar; }
+}
+
 function agentPctText() {
   try {
-    const v = agentPctProvider ? agentPctProvider() : require('./ratedefaults').fmt(require('./ratedefaults').DEFAULT_AGENT_PCT).ar;
+    const v = agentPctProvider ? agentPctProvider() : liveAgentPctText();
     return String(v == null ? '' : v).trim();
-  } catch (e) { return require('./ratedefaults').fmt(require('./ratedefaults').DEFAULT_AGENT_PCT).ar; }
+  } catch (e) { return liveAgentPctText(); }
 }
 
 function fill(htm, address, phone) {
