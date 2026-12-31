@@ -10,7 +10,7 @@ const B = N.req('bol');
 const SRC = N.read('portal.js');
 
 N.ok(/searchParams\.get\('copy'\)/.test(SRC), '١) مسار طباعة البوابة بيقرا ?copy=');
-N.ok(/_reqCopy === 'client' && \['client', 'owner', 'supplier'\]\.includes\(x\.kind\)/.test(SRC), '٢) المالك والوكيل مسموح لهم يطلبوا نسخة العميل');
+N.ok(/_reqCopy === 'client' && \['client', 'owner', 'supplier'(, 'agent')?\]\.includes\(x\.kind\)/.test(SRC), '٢) المالك والوكيل (والوكيل الوسيط) مسموح لهم يطلبوا نسخة العميل');
 N.ok(/copy: _copyKey/.test(SRC), '٣) السجل بيسجل النسخة اللي اتطبعِت فعلًا (مش «client» ثابتة)');
 N.ok(!/copy: 'client', preview: false, source: 'portal-print'/.test(SRC), '٤) مفيش تسجيل ثابت على «client»');
 

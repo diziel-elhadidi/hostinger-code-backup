@@ -66,7 +66,10 @@ const full = B.issue({ opCode: 'OP-PF-5', snapshot: {
 const h5 = B.printHtml(B.get(full.id), 'client', { gate: false }) || '';
 N.ok(h5.includes('تصريح الشركة') && h5.includes('PRM-778'), '١٩) تصريح الشركة بيتطبع');
 N.ok(h5.includes('تصريح المقاول') && h5.includes('PRM-C-99'), '٢٠) تصريح المقاول بيتطبع');
-N.ok(h5.includes('0100111222'), '٢١) هاتف السائق بيتطبع (كان «—» بالثابت)');
+// ٢٨ ديسمبر (قرار محمد): هاتف السائق مابين أطراف مقدّمي الخدمة بس — بيظهر في نسخة الناقل، مش نسخة العميل.
+  const h5c = B.printHtml(B.get(full.id), 'carrier', { gate: false }) || '';
+  N.ok(h5c.includes('0100111222'), '٢١) هاتف السائق بيتطبع في نسخة الناقل');
+  N.ok(!h5.includes('0100111222'), '٢١ب) وهاتف السائق مش ظاهر في نسخة العميل');
 N.ok(h5.includes('TAX-555'), '٢٢) الرقم الضريبي للوسيط بيتطبع');
 N.ok(h5.includes('CR-777'), '٢٣) السجل التجاري للوسيط بيتطبع');
 N.ok(!empty.includes('تصريح الشركة') && !empty.includes('تصريح المقاول'), '٢٤) من غير تصاريح: مفيش سطور تصاريح');

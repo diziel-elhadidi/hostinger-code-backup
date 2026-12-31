@@ -24,13 +24,15 @@ try {
   N.ok(snap.parties.agent && snap.parties.agent.code === 'PT-AG2', '١) كود الوكيل في اللقطة', snap.parties.agent);
   N.ok(snap.parties.agent && snap.parties.agent.name === 'وكيل أسيوط', '٢) اسم الوكيل بيتقرأ من parties لو مش في agents', snap.parties.agent);
   N.ok(snap.parties.agent && snap.parties.agent.phone === '0100777888', '٣) هاتف الوكيل في اللقطة');
-  N.ok(snap.parties.agent && snap.parties.agent.ref === 'PT-AG2', '٤) المرجع في اللقطة هو مرجع الوكيل مش كود العملية', snap.parties.agent.ref);
+  // ٣١ ديسمبر (DEF-383): خانة المرجع بقت **مرجع العملية** (مرجع العميل/أمر الشراء أو كود النقلة)،
+  // وكود الوكيل مكانه `code`. قبل كده كانت الخانة بتتعبّى بكود الوكيل نفسه.
+  N.ok(snap.parties.agent && snap.parties.agent.code === 'PT-AG2' && snap.parties.agent.ref === 'OP-AG2', '٤) كود الوكيل في code، والمرجع = مرجع العملية (كود النقلة)', snap.parties.agent);
 
   const bol = B.issue({ opCode: 'OP-AG2', snapshot: snap, isTest: true }, 'mohamed');
   const full = B.get(bol.id);
   for (const copy of ['client', 'carrier', 'agent', 'staff', 'internal', 'receiver']) {
     const html = B.printHtml(full, copy, { gate: false });
-    N.ok(html.includes('الوكيل') && html.includes('وكيل أسيوط') && html.includes('مرجع الوكيل: PT-AG2'), '٥) صف الوكيل ظاهر على نسخة ' + copy);
+    N.ok(html.includes('الوكيل') && html.includes('وكيل أسيوط') && html.includes('مرجع العملية: OP-AG2'), '٥) صف الوكيل ظاهر على نسخة ' + copy);
   }
 
   db.prepare("INSERT INTO trucks(code,head_plate,supplier,is_test) VALUES(?,?,?,?)").run('TRK-AG3', 'ط ظ ك 789', 'PT-SU2', 0);
@@ -40,7 +42,7 @@ try {
   N.ok(!s3.parties.agent.name, '٦) من غير وكيل: اللقطة مفيهاش اسم وكيل', s3.parties.agent);
   const b3 = B.issue({ opCode: 'OP-AG3', snapshot: s3, isTest: true }, 'mohamed');
   const h3 = B.printHtml(B.get(b3.id), 'client', { gate: false });
-  N.ok(!h3.includes('مرجع الوكيل:') && !/الوكيل<\/td>/.test(h3), '٧) من غير وكيل: مفيش صف «الوكيل» فاضي');
+  N.ok(!h3.includes('مرجع العملية:') && !/الوكيل<\/td>/.test(h3), '٧) من غير وكيل: مفيش صف «الوكيل» فاضي');
 
   try {
     db.prepare("INSERT INTO agents(code,name,phone,is_test) VALUES(?,?,?,?)").run('AG-9', 'وكيل جدول', '0100999000', 0);

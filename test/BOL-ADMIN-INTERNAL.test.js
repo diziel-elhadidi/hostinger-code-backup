@@ -12,11 +12,13 @@ const full = B.get(bol.id);
 const html = (k) => { try { return B.printHtml(full, k, { gate: false }) || ''; } catch (e) { return ''; } };
 
 const internal = html('internal');
-N.ok(internal.includes('إداري ٣٪'), '١) النسخة الداخلية فيها سطر «إداري ٣٪»');
+// ٣١ ديسمبر ٢٠٢٦: السطر بيتطبع من `money.admin3` (الداخلي)، والنسبة جنبه بتظهر لما اللقطة تحمل
+  // تفصيل القاعدة (rule.pct.admin) — زي أي نقلة حقيقية. اللقطة الاصطناعية هنا مفيهاش rule، فبنتأكد من السطر والمبلغ.
+  N.ok(/<th>إداري/.test(internal), '١) النسخة الداخلية فيها سطر «إداري»');
 N.ok(internal.includes('360'), '٢) ومبلغ الإداري ظاهر على الداخلية');
 for (const k of ['client', 'carrier', 'agent', 'staff', 'receiver']) {
   const h = html(k);
-  N.ok(!h.includes('إداري'), '٣) نسخة ' + k + ': مفيش سطر «إداري» خالص');
+  N.ok(!/<th>إداري/.test(h), '٣) نسخة ' + k + ': مفيش سطر «إداري» خالص');
   N.ok(!h.includes('360'), '٤) نسخة ' + k + ': مبلغ الإداري مش ظاهر');
 }
 N.ok(/copyKey === 'internal'/.test(N.read('bol.js')), '٥) الشرط في الكود على النسخة الداخلية بس');

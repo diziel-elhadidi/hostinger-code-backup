@@ -37,8 +37,8 @@ for (const [key, doc, label, color] of WANT) {
   N.ok(html.includes(bol.bol_no), key + ': رقم البوليصة على النسخة');
   const pages = (html.match(/<div class="page/g) || []).length;
   N.ok(pages === 2, key + ': ورقتين', 'صفحات: ' + pages);
-  const hasAdmin = html.includes('إداري ٣٪');
-  N.ok(key === 'internal' ? hasAdmin : !hasAdmin, key + (key === 'internal' ? ': سطر «إداري ٣٪» موجود' : ': مفيش سطر «إداري ٣٪»'));
+  const hasAdmin = /<th>إداري/.test(html);   // ٣١ ديسمبر: السطر والمبلغ (النسبة لما اللقطة تحمل rule)
+  N.ok(key === 'internal' ? hasAdmin : !hasAdmin, key + (key === 'internal' ? ': سطر «إداري» موجود' : ': مفيش سطر «إداري»'));
 }
 
 // الستة موجودين في COPIES ومختلفين في الكود واللون
