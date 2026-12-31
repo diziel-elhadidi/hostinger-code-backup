@@ -263,7 +263,7 @@ const PORTAL_FIELDS_EDIT = new Set([
 ]);
 // ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
 // ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
 // DEF-039 (٣١ ديسمبر ٢٠٢٦): إقرار التأمين (FM-12) كان بيترفض ٤٠٠ «حقل غير معروف» عند بوابة حقول الطلب،
 // ثم — لو عدّى — الفلتر تحت بيمسحه قبل ما يوصل لـpersistOnOffer في السطر ٢٨٩٨. يعني إفصاح التأمين
 // ماكانش ممكن يتسجل من البوابة أبدًا. الحقل مسموح للعميل ومحتواه بيتحقق في reqsteps.validateInsurance.
@@ -2274,7 +2274,7 @@ async function route(ctx) {
         // HAZARDOUS-CLIENT-ONLY: مسار التعديل كان بيبلّع hazardous صامت (prepare بيرميه لأنه مش حقل في meta).
         // الرفض الصريح أحسن من السكوت: العميل مايفتكرش إنه أعلن مواد خطرة ومحصلش حاجة.
         if (b.hazardous !== undefined) require('./hazmat').assertAllowed(b.hazardous, bad);
-        const _known = new Set(['custody_amount', 'settle_amount', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm', 'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'].concat(D.stored('offers').map(f => f.k), [...PORTAL_ALLOW]));   // UJ-CLIENT-06: أي حقل في قايمة سماح العميل مقبول — كانت cargo_w/cargo_h بترجع ٤٠٠ «حقل غير معروف»   /* UJ-HAZ-01: hazardous كان بيترفض «حقل غير معروف» مع إن التطبيق بيبعته */   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
+        const _known = new Set(['custody_amount', 'settle_amount', 'pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm', 'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'].concat(D.stored('offers').map(f => f.k), [...PORTAL_ALLOW]));   // UJ-CLIENT-06: أي حقل في قايمة سماح العميل مقبول — كانت cargo_w/cargo_h بترجع ٤٠٠ «حقل غير معروف»   /* UJ-HAZ-01: hazardous كان بيترفض «حقل غير معروف» مع إن التطبيق بيبعته */   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
         // UJ-PORTAL-FIELDS-01 (قرار محمد 2026-12-22): قايمة حقول البوابة = قايمة سماح العميل.
         //   ممنوع يكتب قرار داخلي أو سعر أو مسافة أو نسبة: سعر يوم العطلة · المسافة (السيرفر بيحسبها) ·
         //   أيام السماح في العطلة · نسبة سماح مطابقة الكمية (سياسة ديزل — الافتراضي من compute).
@@ -2829,9 +2829,8 @@ async function route(ctx) {
         // بند 413 (2026-12-17 — قرار محمد): شروط الآجل والتقسيط مش من جسم طلب العميل — القيمة من سجل العميل على السيرفر بس
         delete b.credit_kind; delete b.installment_count; delete b.credit_days;
         // 2026-12-17 (قرار محمد): العميل يطلب عدد أقساط — بيتسجل كطلب مش كقيمة نافذة، وميتفعّلش أي حاجة مالية بسببه
-        { const _irq = Math.trunc(Number(b.installment_request) || 0);
-          if (_irq > 0) { if (_irq > 24) throw bad('عدد الأقساط المطلوب كبير — الحد 24.'); b.installment_request = _irq; b.installment_request_at = D.now(); b.installment_decision = ''; }
-          else { delete b.installment_request; delete b.installment_request_at; } }
+        // ٣١ ديسمبر ٢٠٢٦ (قرار محمد «ايوا مايظهرش ميزه ليه»): العميل مابيطلبش تقسيط.
+        //   حقل الطلب اتشال من البوابة — التقسيط بيتفتح من الشركة وشروطه في إعدادات الطلب.
         {   // ميعاد الدفع إجباري قبل التسعير (محمد 10:00)
           // 2026-12-14 (قرار محمد): ميعاد السداد بيقبل العربي أو الكود، ووسيلة السداد من القايمة، وعدد الأقساط للآجل
           const PT_MAP = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };   // فوري = دفع كامل فوري، ومقدم (advance) ما زال مقبولًا للحالات القديمة
@@ -2860,7 +2859,8 @@ async function route(ctx) {
             const _pmv = String(b.pay_method || b._pay_method_raw || '').trim(); delete b._pay_method_raw;
             if (_pmv) { if (!_pms.includes(_pmv) && !payMethodOk(_pmv)) throw bad('وسيلة السداد غير معروفة — اختار من: ' + _pms.join(' · ')); b.pay_method = _pmv; }
             if (pt === 'credit') {
-              const _plans = (Array.isArray(_LS.installment_plans) && _LS.installment_plans.length ? _LS.installment_plans : ['2', '3', '4', '6', '12']).map(Number).filter((x) => x > 0);
+              // ٣١ ديسمبر ٢٠٢٦: القايمة دي كانت بتتحسب ومابتتقراش — عدد الأقساط تحدده الشركة على الطلب،
+              //   والكتالوج (installment_plans في الداتابيز) مجرد خطط متاحة للإدارة. اتشالت.
               b.installment_count = 0;   // بند 413: عدد الأقساط تحدده الشركة، مش العميل
             } else { b.installment_count = 0; } }
           // ٢٥ ديسمبر ٢٠٢٦ (PORTAL-PRICE-FIELDS-WRITABLE — قرار main ١٠:٤٠م): نسبة المقدم مايتاخدش من مدخل العميل.
