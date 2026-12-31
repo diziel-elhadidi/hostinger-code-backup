@@ -45,16 +45,18 @@ const M = require(path.join(ROOT, 'meta'));
 // ---------------------------------------------------------------------------
 D.setSetting('commission_pct', 0.15);
 D.setSetting('commission_base', 'supplier');
-ok(PL.settingsCommissionPct() === 0.15, '(١) نسبة العمولة المحفوظة بتتقرا من الإعدادات', PL.settingsCommissionPct());
+// ٣١ ديسمبر ٢٠٢٦: نسبة ديزل بقت **مقفولة** — ديزل = الباقي (rates.js: «diesel_margin_pct مقفول»).
+//   فالإعداد القديم commission_pct مابقاش بيدخل الحساب، والافتراضي هو اللي بيطلع.
+ok(PL.settingsCommissionPct() === 0.08, '(١) نسبة ديزل مقفولة على الافتراضي (٨٪) والإعداد القديم ما بيدخلش', PL.settingsCommissionPct());
 ok(PL.commissionBaseCfg() === 'supplier', '(١) أساس العمولة المحفوظ بيتقرا من الإعدادات', PL.commissionBaseCfg());
-ok(PL.ratesFor('single').comm_pct === 0.15, '(١) الحساب بياخد نسبة الإعداد مش النسبة المدفونة', PL.ratesFor('single').comm_pct);
+ok(PL.ratesFor('single').comm_pct === 0.08, '(١) الحساب بياخد نسبة ديزل المقفولة (٨٪) مش الإعداد القديم', PL.ratesFor('single').comm_pct);
 ok(PL.ratesFor('contract').comm_pct === 0, '(١) «عقد» افتراضه ٠٪ مابيتأثرش بالإعداد العام', PL.ratesFor('contract').comm_pct);
 
 // قيم مرفوضة أو مجهولة مابتغيّرش الحساب (والسيرفر بيرفضها بـ400 قبل الكتابة)
 D.setSetting('commission_base', 'anything-else');
 ok(PL.commissionBaseCfg() === 'client', '(١) أساس مجهول بيرجع للافتراضي «سعر العميل المتفق» (قرار محمد ٢٨ ديسمبر) — مفيش تخمين', PL.commissionBaseCfg());
 D.setSetting('commission_pct', 0.9);
-ok(PL.settingsCommissionPct() === null, '(١) نسبة أكبر من ٥٠٪ بتترفض — مفيش رقم غريب بيدخل الحساب', PL.settingsCommissionPct());
+ok(PL.settingsCommissionPct() === 0.08, '(١) نسبة كبيرة في الإعداد القديم ماتأثرش — الحساب على النسبة المقفولة', PL.settingsCommissionPct());
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨ — الأحدث): النسب من **سعر العميل**، فالأساس الافتراضي «سعر العميل».
 ok(M.DEFAULT_SETTINGS.commission_base === 'client', '(١) الافتراضي في meta = «سعر العميل» (قاعدة ٨٠/٢/١٨ — ٢٨ ديسمبر)', M.DEFAULT_SETTINGS.commission_base);
 

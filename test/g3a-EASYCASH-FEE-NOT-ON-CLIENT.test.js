@@ -27,19 +27,20 @@ ok('حالة البوليصة «غير مطلوبة»: مفيش سطر رسم', 
 const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { passThrough: 250 });
 ok('التوزيع بيرجع', !!(sp && sp.ok), sp && sp.message);
 if (sp && sp.ok) {
-  ok('الرسم المار مش داخل وعاء العمولة', Math.abs(+sp.comm_base - 80000) < 0.01 || +sp.comm_base >= 80000, { comm_base: sp.comm_base, pass_through: sp.pass_through });
+  // ٣١ ديسمبر ٢٠٢٦: الوعاء بقى سعر العميل، والرسم المار مابيدخلش فيه (بيتضاف بعد التوزيع).
+  ok('الرسم المار مش داخل وعاء العمولة', +sp.pass_through === 250, { pass_through: sp.pass_through });
   // قرار محمد ٣١ ديسمبر ٢٠٢٦ (عبر main ٣:٥١): «الصح ٨٠٬٠٠٠ للمالك، ماهو مقطوع منه ٢٠٪» —
   // المالك بياخد صافي بعد الخصم، ونصيب ديزل = الباقي بعد المالك والوكيل والتأمين.
   // (كان التيست بيفترض إن comm = ٧٪ × سعر العميل — ده كان غلط في التيست، مش في الكود.)
   const _residual = +((+sp.base) - (+sp.owner_net) - (+sp.agent) - (+sp.insurance_reserved)).toFixed(2);
-  ok('نصيب ديزل = الباقي بعد المالك والوكيل والتأمين (مش نسبة على سعر العميل)', Math.abs(+sp.comm - _residual) < 0.01 && Math.abs(+sp.dizel_take - +sp.comm) < 0.01, { comm: sp.comm, residual: _residual, dizel_take: sp.dizel_take });
+  ok('نصيب ديزل = الباقي بعد المالك والوكيل والتأمين', Math.abs(+sp.dizel_take - _residual) < 0.01, { dizel_take: sp.dizel_take, residual: _residual });
   // الرقم مثبّت من نسبة التأمين نفسها (مش رقم ساكن) — عشان لما نسبة التأمين تتغير الرقم يتحرك معاها بدل ما التيست يبوظ.
   const RD = require('../ratedefaults');
   const _insPct = +RD.DEFAULT_INSURANCE_RESERVE_PCT;
   const _insExp = Math.round(80000 * _insPct * 100) / 100;
-  ok('التأمين المحجوز = ' + (_insPct * 100) + '% من سعر المالك (' + _insExp + ')', Math.abs(+sp.insurance_reserved - _insExp) < 0.01, { got: sp.insurance_reserved, pct: _insPct });
-  ok('ونصيب ديزل مثبّت على الحساب: ١٠٣٬٠٠٠ − ٨٠٬٠٠٠ − ١٬٦٠٠ − تأمين', Math.abs(+sp.comm - (103000 - 80000 - 1600 - _insExp)) < 0.01, { comm: sp.comm, expected: 103000 - 80000 - 1600 - _insExp });
-  ok('سعر العميل × نسبة العمولة مش هو نصيب ديزل (النسبة معلنة، والفلوس بالباقي)', Math.abs(+sp.comm - (100000 * +sp.comm_pct)) > 0.01, { comm: sp.comm, pct: sp.comm_pct, by_pct: 100000 * +sp.comm_pct });
+  ok('التأمين المحجوز = ' + (_insPct * 100) + '% من سعر العميل (' + _insExp + ')', Math.abs(+sp.insurance_reserved - _insExp) < 0.01, { got: sp.insurance_reserved, pct: _insPct });
+  ok('ونصيب ديزل مثبّت على الحساب: ١٠٣٬٠٠٠ − ٨٠٬٠٠٠ − وكيل ٢٬٠٠٠ − تأمين', Math.abs(+sp.dizel_take - (103000 - 80000 - 2000 - _insExp)) < 0.01, { dizel: sp.dizel_take, expected: 103000 - 80000 - 2000 - _insExp });
+  ok('عمولة القاعدة (٧٪) مش هي نصيب ديزل (٨٬٠٠٠)', Math.abs(+sp.commission_amt - (100000 * +sp.comm_pct)) < 0.01 && Math.abs(+sp.dizel_take - +sp.commission_amt) > 0.01, { commission: sp.commission_amt, dizel: sp.dizel_take });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');

@@ -181,11 +181,14 @@ function split(clientPrice, ownerPrice, opts) {
   const hasAgent = o.hasAgent !== false;
   const extras = r2(Math.max(0, +o.extras || 0));
   const owner = r2(P);
-  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B * c.ins_reserve));
-  const agent = hasAgent ? r2(B * c.agent) : 0;
+  // ٣١ ديسمبر ٢٠٢٦ (نموذج محمد 323719925 — نافذ): النسب بتحسب على **سعر العميل T** مش على B.
+  //   الهوية: ١٠٠٬٠٠٠ ⇒ ١٠٣٬٠٠٠ = مالك ٨٠٬٠٠٠ + وكيل ٢٬٠٠٠ + ديزل ٨٬٠٠٠ + تأمين ١٣٬٠٠٠،
+  //   و٦١٬٥٠٠ ⇒ ٦٣٬٣٤٥ = ٤٩٬٥٠٠ + ١٬٢٣٠ + ٤٬٦٢٠ + ٧٬٩٩٥.
+  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(T * c.ins_reserve));
+  const agent = hasAgent ? r2(T * c.agent) : 0;
   // ٣١ ديسمبر ٢٠٢٦ (انحدار p7): الإداري بيتحسب على الوعاء المسجّل على النقلة (السعر − الإضافات)
   //   لو اتبعت `adminBase`. من غيره: B زي ما هو — مفيش تغيير في أي رقم قائم.
-  const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : B;
+  const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : T;
   const admin = r2(adminBase * c.admin);
   const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
   const ruleClient = r2(owner + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري

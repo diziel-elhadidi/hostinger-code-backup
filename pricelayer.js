@@ -622,7 +622,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     comm_base: s.commission_net, comm_base_kind: 'b-owner-80', comm_base_fallback: null, pass_through: +o.passThrough > 0 ? +o.passThrough : 0,
     admin_on_top: true, admin: s.admin,
     // comm = صافي العمولة بعد التأمين المحجوز فعلاً (القسط المكتوب بيكسب على النسبة)
-    comm: ins > 0 ? +(dieselTotal - s.admin).toFixed(2) : s.commission_net, agent: s.agent, dizel_take: dieselTotal,
+    // ٣١ ديسمبر ٢٠٢٦ (انحدار rates-3-5-2): مع قسط مكتوب، dieselTotal هو الباقي بعد المالك
+    // والقسط والوكيل **بعد** ما الإداري اتضاف للسعر — فخصم الإداري تاني كان بيدّي −٢٠٠ بدل ١٠٠.
+    comm: ins > 0 ? dieselTotal : s.commission_net, agent: s.agent, dizel_take: dieselTotal,
+    // ٣١ ديسمبر ٢٠٢٦ (قرار main): عمولة القاعدة (النسبة × سعر العميل) منفصلة عن صافي ديزل.
+    commission_amt: r2(P * cfgOver.diesel),
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,
     insurance_reserved: insReserved, insurance_bearer: insReserved > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net,

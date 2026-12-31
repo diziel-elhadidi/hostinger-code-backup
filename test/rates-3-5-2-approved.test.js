@@ -72,7 +72,9 @@ const row = (P) => {
   TS.setOverride('OP-R352', { admin_fee_pct: 5, diesel_margin_pct: 7, agent_commission_pct: 2, reason: 'اتفاق خاص بالنقلة' }, { username: 'own1', role: 'admin' });
   const rr = TS.resolve('OP-R352');
   const c = TS.calc(10000, rr.pct, 0);
-  ok(rr.source === 'trip' && r2(c.admin_fee) === 500 && r2(c.diesel_margin) === 1000 && r2(c.agent_commission) === 200, 'نقلة بنسبها: إداري ٥٠٠ · عمولة ٧٠٠ · وكيل ٢٠٠', { admin: c.admin_fee, comm: c.diesel_margin, agent: c.agent_commission });
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main): diesel_margin = عمولة القاعدة (النسبة × السعر) مش الباقي.
+  //   النقلة دي نسبتها ٧٪ ⇒ ١٠٬٠٠٠ × ٧٪ = ٧٠٠ (كان التيست بيطلب ١٬٠٠٠ = الباقي، وده diesel_net).
+  ok(rr.source === 'trip' && r2(c.admin_fee) === 500 && r2(c.diesel_margin) === 700 && r2(c.agent_commission) === 200, 'نقلة بنسبها: إداري ٥٠٠ · عمولة القاعدة ٧٠٠ · وكيل ٢٠٠', { admin: c.admin_fee, comm: c.diesel_margin, agent: c.agent_commission });
   // OWNER-NET-80: المالك ٨٠٪ من السعر (مفيش سعر مورد) · الوكيل ٢٪ · ديزل = الباقي
   ok(r2(c.truck_take) === 8000 && r2(c.diesel_net) === 1000, 'نقلة بنسبها: المالك ٨٬٠٠٠ · ديزل ١٬٠٠٠ (١٠٬٥٠٠ − ٨٬٠٠٠ − ٥٠٠ إداري − ٢٠٠ وكيل)', { truck: c.truck_take, diesel: c.diesel_net });
 
