@@ -34,5 +34,14 @@ const b = HC.backupCheck(D);
 ok(b.status !== 'down', 'نسخة من ٣٠ يوم = مش down', b.status);
 ok(b.status === 'warn', 'النسخة القديمة تحذير', b.status);
 
+// HEALTH-TEST-TAGGED-REAL-ACTIVITY: عرض متوسم test مش «نشاط حقيقي»
+H.ins('parties', { code: 'CD-H2', name: 'طرف متوسم', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 1 });
+H.ins('offers', { code: 'OF-H2T', client: 'CD-H2', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-01', is_test: 1 });
+const pt1 = HC.partiesTestTaggedCheck(D);
+ok(pt1.parties_test_tagged_with_activity === 0, 'طرف متوسم وعليه عرض متوسم = مش نشاط حقيقي', pt1.parties_test_tagged_with_activity);
+H.ins('offers', { code: 'OF-H2R', client: 'CD-H2', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-02', is_test: 0 });
+const pt2 = HC.partiesTestTaggedCheck(D);
+ok(pt2.parties_test_tagged_with_activity === 1, 'أول ما يبقى فيه عرض غير متوسم ⇒ بيتحسب', pt2.parties_test_tagged_with_activity);
+
 console.log('النتيجة: نجح ' + pass + ' · فشل ' + fail);
 process.exit(fail ? 1 : 0);

@@ -228,15 +228,18 @@ function partiesTestTaggedCheck(D) {
     const run = (fn) => (typeof D.withTest === 'function' ? D.withTest(fn) : fn());
     const has = (t) => !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name=?").get(t).n;
     if (!has('parties')) return { status: 'ok', parties_test_tagged_with_activity: 0 };
-    const offers = has('offers') ? " OR EXISTS (SELECT 1 FROM offers o WHERE o.client=p.code)" : '';
-    const invoices = has('invoices') ? " OR EXISTS (SELECT 1 FROM invoices i WHERE i.party_code=p.code)" : '';
+    // HEALTH-TEST-TAGGED-REAL-ACTIVITY (٣١ ديسمبر ٢٠٢٦): الفحص كان بيعدّ «أي عرض» حتى لو العرض نفسه
+    // متوسم test — فكان بيسأل سؤال غير اللي اسمه بيقوله، والرقم ماكانش بينزل بعد وسم العرض.
+    // المطلوب: طرف متوسم test وعليه **نشاط غير متوسم** — ده اللي بيكشف طرف شغال مخفي فعلًا.
+    const offers = has('offers') ? " OR EXISTS (SELECT 1 FROM offers o WHERE o.client=p.code AND CAST(ifnull(o.is_test,0) AS INTEGER)=0)" : '';
+    const invoices = has('invoices') ? " OR EXISTS (SELECT 1 FROM invoices i WHERE i.party_code=p.code AND CAST(ifnull(i.is_test,0) AS INTEGER)=0)" : '';
     const n = run(() => D.db.prepare(
       'SELECT COUNT(*) AS n FROM parties p WHERE CAST(ifnull(p.is_test,0) AS INTEGER)=1' +
       ' AND (1=0' + offers + invoices + ')'
     ).get().n);
     const c = Number(n) || 0;
     return { status: c > 0 ? 'warn' : 'ok', parties_test_tagged_with_activity: c,
-      note: c > 0 ? ('عملاء متوسمين test وعليهم نشاط حقيقي: ' + c + ' — الوسم بيخفيهم عن كل قراءة (فلتر is_test)') : '' };
+      note: c > 0 ? ('أطراف متوسمة test وعليهم نشاط غير متوسم: ' + c + ' — الوسم بيخفيهم عن كل قراءة (فلتر is_test)') : '' };
   } catch (e) { return { status: 'warn', err: true, error: 'parties_test_tagged: ' + ((e && e.message) || e) }; }
 }
 
