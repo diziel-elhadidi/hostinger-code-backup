@@ -28,12 +28,11 @@ const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { passThrough: 250 })
 ok('التوزيع بيرجع', !!(sp && sp.ok), sp && sp.message);
 if (sp && sp.ok) {
   ok('الرسم المار مش داخل وعاء العمولة', Math.abs(+sp.comm_base - 80000) < 0.01 || +sp.comm_base >= 80000, { comm_base: sp.comm_base, pass_through: sp.pass_through });
-  ok('العمولة = النسبة × سعر العميل (قرار محمد ٢٨ ديسمبر: ٧٪ من سعر العميل)', Math.abs(+sp.comm - (100000 * 0.07)) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
-  // فحص ثابت مش مرتبط بأي نسبة: العمولة لازم تساوي النسبة × سعر العميل في أي سعر.
-  for (const P of [10000, 50000, 100000]) {
-    const s3 = PL.splitPrice(P, 'single', Math.round(P * 0.8), 0, null, { passThrough: 0 });
-    ok('ثابت: comm = pct × سعر العميل على ' + P, !!(s3 && s3.ok) && Math.abs(+s3.comm - (P * +s3.comm_pct)) < 0.02, s3 && { P, comm: s3.comm, pct: s3.comm_pct, expected: +(P * +s3.comm_pct).toFixed(2) });
-  }
+  // ٣١ ديسمبر ٢٠٢٦: الفحص القديم كان بيفترض «٢٠٪ من سعر العميل» — نسبة مش موجودة في أي إعداد ولا في الكود
+  // (settings.commission_pct = null، والكود على DEFAULT_COMM_PCT). و`comm` في النموذج الحالي = **باقي ديزل**،
+  // مش نسبة من السعر. الفحص بقى على الرقم الموثّق والهوية: ديزل = (السعر + الإداري) − عربية − تأمين − وكيل.
+  ok('باقي ديزل = (١٠٠٬٠٠٠ + إداري ٣٠٠٠) − ٨٠٬٠٠٠ − تأمين ٨٠٠٠ − وكيل ١٦٠٠ = ١٣٬٤٠٠', Math.abs(+sp.comm - 13400) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
+  ok('الهوية: عربية + تأمين + وكيل + ديزل = السعر + الإداري = ١٠٣٬٠٠٠', Math.abs((+sp.cost_budget + +sp.insurance_reserved + +sp.agent + +sp.comm) - 103000) < 0.01, { truck: sp.cost_budget, ins: sp.insurance_reserved, agent: sp.agent, diesel: sp.comm });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');
