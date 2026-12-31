@@ -550,15 +550,8 @@ function computeAll(opts) {
       const _tf = _hasTf ? +S.truck_type_factor[_tt] : 1;
       o.calc_price_state = !_tt ? 'نوع غير محدد — السعر غير مؤكد' : (_hasTf ? '' : 'نوع غير مسعر — السعر غير مؤكد');
       const _k = (S.pricing_factor != null && Number.isFinite(+S.pricing_factor)) ? +S.pricing_factor : 1;
-      // PRICING-MARKET-PRESSURE-FACTOR (٣١ ديسمبر ٢٠٢٦): معامل ضغط السوق (عام × نوع عربية × خط)
-      // بيدخل المعادلة كسطر مستقل، وبيظهر في تفصيل السعر — مفيش أثر لو كل القيم ١.
-      let _pf = { global: 1, type: 1, route: 1, total: 1 };
-      try { _pf = require('./pricelayer').pressureFor(o); } catch (e) { _pf = { global: 1, type: 1, route: 1, total: 1 }; }
-      o.pricing_pressure = _pf;
-      const _kAll = Math.round(_k * _pf.total * 10000) / 10000;
-      o.calc_price = Math.round(_km * _hh * _tf * _kAll * 100) / 100;
-      o.calc_price_formula = _km + ' كم × ' + _hh + ' ساعة × ' + _tf + ' (' + (_tt || 'نوع غير محدد') + ') × ' + _k
-        + (_pf.total !== 1 ? (' × ضغط السوق ' + _pf.total + ' (عام ' + _pf.global + ( _pf.type !== 1 ? ' · نوع ' + _pf.type : '') + (_pf.route !== 1 ? ' · خط ' + _pf.route : '') + ')') : ''); } o.client_ok_state = o._client_ok ? 'موافق' : 'ناقص موافقة العميل'; o.pod = o._pod ? `مرفوع (${o._pod})` : (o._fin ? 'ناقص' : '');
+      o.calc_price = Math.round(_km * _hh * _tf * _k * 100) / 100;
+      o.calc_price_formula = _km + ' كم × ' + _hh + ' ساعة × ' + _tf + ' (' + (_tt || 'نوع غير محدد') + ') × ' + _k; } o.client_ok_state = o._client_ok ? 'موافق' : 'ناقص موافقة العميل'; o.pod = o._pod ? `مرفوع (${o._pod})` : (o._fin ? 'ناقص' : '');
     o.vat_status = !hasC || !o._due ? '' : periodic ? (o._bills.length && o._bills.every(b => b.vat === 'نعم') ? M.VAT_YES : o._bills.some(b => blank(b.vat)) || !o._bills.length ? M.VAT_OPEN : o._bills.some(b => b.vat === 'نعم') ? M.VAT_YES : M.VAT_NO) : o.c_vat === 'نعم' ? M.VAT_YES : o.c_vat === 'لا' ? M.VAT_NO : M.VAT_OPEN;
     o._settled = o._due && o.settled === 'نعم'; o._spay = o._settled || (periodic && o._due);   // _spay: مستحق المورد داخل رصيده (تسوية معتمدة، أو إيجار دوري بفواتيره المعتمدة)
     if (periodic) { o._rent_due = o._due && o.status !== 'مقفلة مالياً' && !o._rent_wait && !!o._rent_next && o._rent_next.due; o.rent_status = !o._due ? '' : o._rent_wait ? M.RENT_WAIT : o._rent_due ? M.RENT_DUE : o._bills.length ? M.RENT_OK : M.RENT_NONE; }

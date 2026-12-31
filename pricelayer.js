@@ -879,30 +879,4 @@ function supplierCost(q) {
   return null;
 }
 
-// ============================================================================
-// PRICING-MARKET-PRESSURE-FACTOR (٣١ ديسمبر ٢٠٢٦): معامل ضغط السوق في معادلة التسعير —
-// رقم واحد من الإعدادات، بيتعدّل عام أو لكل نوع عربية أو لكل خط، وبيظهر في تفصيل السعر
-// كسطر مستقل (الحقل pricing_pressure في النقلة المحسوبة + نص المعادلة).
-//   settings.pricing_pressure = { global: 1, by_type: { 'تريلا': 1.1 }, by_route: { 'Cairo>Assiut': 0.95 } }
-//   الترتيب: عام × نوع × خط. أي قيمة مش موجبة أو مش رقم = 1 (مفيش أثر).
-// ============================================================================
-function pressureCfg() {
-  let S = {};
-  try { S = require('./db').getSettings() || {}; } catch (e) { S = {}; }
-  let _raw = S && S.pricing_pressure;
-  if (typeof _raw === 'string') { try { _raw = JSON.parse(_raw); } catch (e) { _raw = null; } }   // الإعدادات ممكن تتخزن نص JSON
-  const P = (_raw && typeof _raw === 'object') ? _raw : {};
-  const okNum = (v) => (v != null && Number.isFinite(+v) && +v > 0) ? +v : 1;
-  return { global: okNum(P.global), by_type: (P.by_type && typeof P.by_type === 'object') ? P.by_type : {}, by_route: (P.by_route && typeof P.by_route === 'object') ? P.by_route : {} };
-}
-function pressureFor(op) {
-  const c = pressureCfg();
-  const o = op || {};
-  const okNum = (v) => (v != null && Number.isFinite(+v) && +v > 0) ? +v : 1;
-  const typeKey = String(o.truck_type || '').trim();
-  const routeKey = (o.from_place && o.to_place) ? (String(o.from_place) + '>' + String(o.to_place)) : '';
-  const t = typeKey && c.by_type[typeKey] != null ? okNum(c.by_type[typeKey]) : 1;
-  const r = routeKey && c.by_route[routeKey] != null ? okNum(c.by_route[routeKey]) : 1;
-  return { global: c.global, type: t, route: r, total: Math.round(c.global * t * r * 10000) / 10000, type_key: typeKey || null, route_key: routeKey || null };
-}
-module.exports = { pressureCfg, pressureFor,  insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
