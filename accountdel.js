@@ -88,6 +88,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       return send(res, 200, { ok: true, id: r.id, status: 'ملغي' }), true;
     }
     if (method === 'POST' && p[1] === 'run-job') {
+      // UI-116 (٣١ ديسمبر ٢٠٢٦): run-job كان بيسمح للتنفيذي ينفّذ كل الطلبات المستحقة مرة واحدة
+      //   (تعمية نهائية مالهاش رجوع) — نفس البوابة اللي على execute الفردي لازم تبقى عليه.
+      if (!(String(u.role || '') === 'admin' || isOwnerU(u))) throw forbid('تنفيذ حذف الحساب للمالك أو مدير النظام بس — المدير التنفيذي بيشوف الطابور من غير تنفيذ.');
       const out = runJob({ by: u.username });
       return send(res, 200, { ok: true, job: out }), true;
     }
