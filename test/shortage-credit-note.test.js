@@ -27,7 +27,10 @@ try { D.db.prepare("DELETE FROM settings WHERE k='vat_registered'").run(); } cat
 D.setSetting('vat_rate', 0.14);
 D.setSetting('vat_base_by_service', { trip_lump: 'total' });
 // الرسوم الإدارية ٣٪ بتتضاف على النولون — بنطفيها في التيست عشان المثال يطلع بأرقام محمد بالحرف (١٠٬٠٠٠ + ١٤٪)
-D.setSetting('pricing', { sales_layer: { admin_pct: 0 } });
+// 2026-12-31 (SETUP-FIX): أمر-276 شال sales_layer.admin_pct من حساب الرسوم الإدارية نهائيًا؛
+// المصدر الوحيد بقى settings.admin_fee_pct (pricelayer.js:56-62). الفيكستشر كان بيطفي المفتاح القديم
+// فالفواتير كانت بتطلع +٣٪ (10300/1442/11742) وكل أرقام محمد تنزاح — مش عيب في إشعار العجز.
+D.setSetting('admin_fee_pct', 0);
 D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vat_registered',?)").run(JSON.stringify('true'));
 D.bump();
 
