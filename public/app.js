@@ -2830,6 +2830,32 @@ async function pageAssets(main) {
   await draw();
 }
 
+/*DZ-STAFF-ROUTES-START*/
+// 2026-12-31 (4375 STAFF-ROUTES-404): known screens must not say "page not found".
+//   Standalone page => redirect. Known screen without permission => permission card. Unknown hash only => 404.
+const EXT_SCREENS = { changelog: '/changelog.html', 'price-policy': '/price-policy.html', mgrdesk: '/private/manager/index.html', twofaadmin: '/twofa.html' };
+function screenList() {
+  const keys = new Set();
+  for (const g of (typeof NAV_GROUPS !== 'undefined' ? NAV_GROUPS : [])) for (const kk of ((g && g[1]) || [])) keys.add(String(kk));
+  for (const r of (typeof NAV !== 'undefined' ? NAV : [])) if (Array.isArray(r)) for (const kk of r) keys.add(String(kk));
+  for (const r of (typeof ADMIN_NAV !== 'undefined' ? ADMIN_NAV : [])) if (Array.isArray(r)) keys.add(String(r[0]));
+  for (const kk of Object.keys(typeof PARTY_VIEWS !== 'undefined' ? PARTY_VIEWS : {})) keys.add(String(kk));
+  return Array.from(keys);
+}
+function screenVerdict(k, list) {
+  const key = String(k || '');
+  if (EXT_SCREENS[key]) return 'redirect';
+  const all = (list && list.length) ? list : screenList();
+  return all.indexOf(key) >= 0 ? 'perm' : '404';
+}
+function noPermCard(k) {
+  try {
+    const main = $('#main'); if (!main) return false;
+    main.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('مش عندك صلاحية على الشاشة دي') + ' — ' + String(k || '')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')))));
+    return true;
+  } catch (e) { return false; }
+}
+/*DZ-STAFF-ROUTES-END*/
 async function route() {
   closeOverlay(); S.routeN = (S.routeN || 0) + 1; recEl = null;
   if (!S.meta || S.meta.user.must_change || S.meta.applicant || S.meta.driver || S.meta.agent) return; clearInterval(trkTimer); if (S.meta.portal) return portalRoute(); pillsOwner();
@@ -2838,6 +2864,7 @@ async function route() {
   shell();
   if (_navScroll != null) { try { const el = document.querySelector('.side'); if (el) el.scrollTop = _navScroll; } catch (e) {} }
   const parts = location.hash.replace(/^#\//, '').split('?')[0].split('/'); const k = parts[0] || 'dashboard'; const main = $('#main'); dzLoadFrame(main, k);
+  if (EXT_SCREENS[k]) { location.replace(EXT_SCREENS[k]); return; }   // 4375: standalone page instead of 404
   if (DZ_SAMPLE_API[k]) { let __st = 0; const __tick = async () => { try { const m = $('#main'); if (!m || m !== main) return; if (!window.__dzSample) window.__dzSample = await api('sample-status'); const n = ((window.__dzSample || {}).screens || {})[DZ_SAMPLE_API[k]] || 0; if (n > 0 && !m.querySelector('.dz-sample')) m.prepend(dzSampleBadge()); } catch (e) { } if (++__st < 8) setTimeout(__tick, 700); }; setTimeout(__tick, 900); }
   if (DZ_EMPTY_NOTE.includes(k)) setTimeout(() => { try { const m = $('#main'); if (!m || m !== main) return; if (m.querySelector('table tbody tr') || m.querySelector('.kcard')) return; const tx = (m.innerText || ''); if (/مفيش|لا توجد|لسه/.test(tx)) return; m.prepend(h('p', { class: 'muted', style: 'padding:12px 6px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:8px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل مسجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيتضاف، هيظهر هنا فورًا. مفيش أرقام وهمية ولا بيانات مزروعة.')); } catch (e) { } }, 1700);   // h55: الفلتر في الرابط بعد ? مش جزء من المسار
   // 2026-12-14 (قاعدة محمد عبر main): الشاشة الفاضية ما تتشالش — صفوف أمثلة بشارة واضحة
@@ -3168,6 +3195,7 @@ async function route() {
     else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
     else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
     else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); if (k === 'offers' && parts[1]) indicativeBox(main, parts[1]); }
+    else if (screenVerdict(k, screenList()) === 'perm' && noPermCard(k)) { }   // 4375: known screen without permission
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
     // UJ-CORE-03: شريط تصدير Excel فوق أي شاشة فيها جدول
