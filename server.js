@@ -2193,6 +2193,13 @@ async function apiInner(req, res, url) {
   //   الموديول كان موجود ومكتوب ومحدش بيروّته — كل نداء `/api/ops-accept/<كود>/onbehalf` كان بيرجع ٤٠٤،
   //   فالنقلة كانت تقف على «موافقة العميل على الشاحنة» ومفيش طريق للمكتب. الراوت اتوصّل هنا.
   if (p[0] === 'ops-accept' || (p[0] === 'operations' && (p[2] === 'approve' || p[2] === 'dispute'))) { if (await require('./opsaccept-onbehalf').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return; }
+  // PARTNERDESK-DEAD-ROUTE (٣١ ديسمبر ٢٠٢٦): مساحة إدارة المالك والوكيل (`partnerdesk.js` — طلب محمد
+  //   ٢٠ ديسمبر: «إدارات كاملة للوكيل والمالك») كانت مكتوبة ومختبرة **وبتتنادى من التيست مباشرة**،
+  //   ومحدش وصّلها بالسيرفر: `GET /api/portal/manage` و`GET /api/agent/manage` كانوا ٤٠٤ في التشغيل.
+  //   الراوت اتوصّل هنا — العزل والفلترة على السيرفر جوه الموديول نفسه.
+  if ((p[0] === 'portal' && p[1] === 'manage') || (p[0] === 'agent' && p[1] === 'manage')) {
+    if (await require('./partnerdesk').route({ res, p, method, u: getUser(req), send, forbid })) return;
+  }
   // UJ-SC-02 (٢٥ ديسمبر ٢٠٢٦): موظفي العميل على السيرفر — /api/client-employees (إضافة · تعديل · تعطيل · عرض)
   if (p[0] === 'client-employees') { if (await require('./clientemployees').route({ req, res, p, method, u: getUser(req), send, forbid, bad, nf, readBody })) return; }
   // UJ-TX-07 (2026-12-22): تقرير ضريبي لكل عميل — موديول منفصل (taxclients.js) عشان tax.js يفضل نسخة release بالظبط
