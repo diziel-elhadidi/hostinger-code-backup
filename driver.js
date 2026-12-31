@@ -121,9 +121,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (o2.load_arrived_at) return send(res, 200, { ok: true, already: true, load_arrived_at: o2.load_arrived_at }), true;
       const _at = new Date().toISOString();
       // UI-017 (2026-12-25): كان بيكتب load_time_source — عمود مش على برود ولا في schema.sql ⇒ 500 لكل ضغطة «وصلت للتحميل»
-      D.tx(() => D.update('operations', _code, { load_arrived_at: _at }, u.username));
-      try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
-      return send(res, 200, { ok: true, load_arrived_at: _at }), true;
+      // DEF-031: العمود load_time_source بقى موجود على operations (فرق الأعمدة في db.js) — بنكتب مصدر الوقت مع الوقت نفسه
+      // عشان حساب العطلة والبوليسة يعرفوا الوقت ده ساعة مين. كان اتشال ٢٥/١٢ لأن العمود ماكانش موجود ⇒ ٥٠٠.
+      D.tx(() => D.update('operations', _code, { load_arrived_at: _at, load_time_source: 'driver_web' }, u.username));
+      try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, source: 'driver_web', lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
+      return send(res, 200, { ok: true, load_arrived_at: _at, load_time_source: 'driver_web' }), true;
     }
     if (p[1] === 'sos' && p[2] === 'ping' && method === 'POST') {   // 2026-12-15: تحديث موقع التنبيه كل دقيقة لحد الإقفال
       if (TR.tooMany('drvsos-ping|' + u.id, 90)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة وحاول مرة أخرى' }), true;
