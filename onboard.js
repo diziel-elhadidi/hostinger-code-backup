@@ -233,7 +233,6 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد' && scls !== 'خدمة') throw bad('اختر نوع المورد: عام أو فرد أو خدمة');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر لا من الفورم فقط — بند ٦٤٩ ضاف «خدمة»
     const pspec = clip(b.provider_specialty, 20); if (kind === 'supplier' && scls === 'خدمة' && !PROVIDER_SPECIALTIES.includes(pspec)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)');   // بند ٦٤٩
     const ccls = clip(b.client_class, 10); if (kind === 'client' && ccls !== 'فرد' && ccls !== 'شركة') throw bad('اختار نوع العميل: فرد أو شركة');
-
     // UJ-CLIENT-01 (٣١ ديسمبر ٢٠٢٦): الرقم القومي إجباري لكل شخص طبيعي — قاعدة محمد (persons.js، قرار ٢٠٢٦-١٢-١٠).
     //   العميل الفرد: رقمه هو، ولازم ١٤ رقم قبل ما الحساب يتعمل. العميل الشركة: الشخص الاعتباري مش شخص طبيعي
     //   (نفس قاعدة أمر-180 في persons.js)، وبطاقة المسؤول مستند إجباري بعد التسجيل في idverify — فمش بنفرض
@@ -252,11 +251,14 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       contact = String(b.contact);
     }
     const MLm = require('./mail'); const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
-    // EMAIL-OPTIONAL (قرار محمد ٢٥٧٩٢٩٧٣٩ · ٢٦ ديسمبر): الإيميل اختياري للعميل والشريك في التسجيل.
-    // لو اتبعت لازم يكون شكله صح؛ لو مش موجود الحساب بيتعمل من غير كود بريد (الدخول بالموبايل).
-    // الستاف والأدمن ليهم مسار تاني (POST /api/users) والإيميل لسه إجباري فيه.
-    if (email && !MLm.EMAIL_RE.test(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.');
-    if (email && D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(email)) throw bad('هذا الإيميل مستخدم على حساب آخر. اكتب إيميلًا آخر أو سجّل الدخول.');
+    // قرار محمد ٣١ ديسمبر ٢٠٢٦: **الإيميل إجباري في التسجيل** — بيقفل SIGNUP-NO-EMAIL-FIELD والبندين التابعين له.
+    //   كان اختياري بقرار ٢٥٧٩٢٩٧٣٩ (٢٦ ديسمبر)، والنتيجة إن الناس بتسجّل بلا إيميل وتتوقف عند التفعيل
+    //   (onboard بيرفض التفعيل من غير إيميل) وتعمل حساب تاني عشان تحط إيميل. مسار إضافة الإيميل بعد كده
+    //   من «بياناتي» سايب زي ما هو للحسابات القديمة. الستاف ليهم مسار تاني (POST /api/users).
+    if (!email) throw bad('الإيميل مطلوب — كود التحقق بيتابعت عليه.');
+    if (!MLm.EMAIL_RE.test(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
+    if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(email)) throw bad('هذا الإيميل مستخدم على حساب آخر. اكتب إيميلًا آخر أو سجّل الدخول.');
+    if (D.db.prepare('SELECT 1 FROM signups WHERE lower(email)=? AND status=?').get(email, ST.pending)) throw bad('فيه طلب تسجيل بالإيميل ده مستني المراجعة.');
     const tc = Math.trunc(+b.trucks_count);
     if (noPw) {   // طلب انضمام مورد: سجل بانتظار المراجعة من غير حساب، والحساب يُعمل وقت الموافقة
       const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,provider_specialty,email,no_account) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(0, kind, name, phone, contact, clip(b.address, 200), clip(b.note, 500), Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ST.pending, D.now(), ip || null, agent || null, null, scls, scls === 'خدمة' ? pspec : null, email, 1).lastInsertRowid);
@@ -279,7 +281,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     // كود الإحالة (2026-12-11): تطبيق العميل بيبعته في خانة agent، والتسجيل الصريح في ref_code/code. كود غلط = الحساب ما بيتعملش.
     let refCode = clip(b.ref_code || b.code, 30); if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
     const h = D.hashPw(String(b.password));
-    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, national_id: nid || b.national_id, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: kind === 'client' ? ccls : null, supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
+    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, email, contact, national_id: nid || b.national_id, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: kind === 'client' ? ccls : null, supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
     if (_termsOk) recordTerms(uid, (signupOf(uid) || {}).id, kind, b, req, ip, 'web');
     else { try { D.db.prepare('UPDATE users SET terms_need=1 WHERE id=?').run(uid); } catch (e) { require('./procsafe').note('terms_need_flag', e); } }
     trackSignup(uid, b, req);
