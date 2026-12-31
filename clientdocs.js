@@ -17,7 +17,12 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const D = require('./db');
 
-const KINDS = ['عقد موقّع', 'فاتورة', 'إشعار دائن', 'كشف حساب', 'بوليصة', 'تصريح دخول', 'شهادة تأمين', 'مستند آخر'];
+// 2026-12-31 (PARTY-DOCS-STAFF): أوراق الطرف نفسها (السجل التجاري · البطاقة الضريبية · البطاقة الوطنية)
+// كانت ناقصة من القايمة، فبوابة التسعير (orderflow.docsInfo) بتطلب أنواع مفيش طريق لرفعها من شاشة الموظفين
+// ⇒ كل عرض كان بيقف DOCS_NOT_PASSED. الأنواع دي بتترفع **مستنية مراجعة** ومحتاجة اعتماد من docscore
+// (POST /api/docscore/approve بصلاحيات الإدارة/التشغيل) — مش اعتماد تلقائي زي مستندات ديزل على العميل.
+const PARTY_KINDS = ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي'];
+const KINDS = ['عقد موقّع', 'فاتورة', 'إشعار دائن', 'كشف حساب', 'بوليصة', 'تصريح دخول', 'شهادة تأمين', 'مستند آخر'].concat(PARTY_KINDS);
 const ROLES = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'fin_mgr', 'sales', 'sales_mgr', 'followup'];
 const APPROVED = 'معتمد';
 const SOURCE = 'ops';
@@ -84,12 +89,17 @@ function upload({ u, body }) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, stored), buf, { mode: 0o600 });
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
+  // أوراق الطرف بتترفع «مستنية مراجعة» — الاعتماد مش من نفس اللي رفعها (docscore.approve)
+  const _isPartyDoc = PARTY_KINDS.indexOf(kind) >= 0;
+  const _review = _isPartyDoc ? '' : APPROVED;
+  const _reviewBy = _isPartyDoc ? null : String(u.username || '');
+  const _reviewAt = _isPartyDoc ? null : D.now();
   const id = Number(D.withTest(() => D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,sha256,review,review_by,review_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run('parties', String(p.code), kind, name, TYPE_EXT[ext], buf.length, stored, note, D.now(), String(u.username || ''), SOURCE, sha, APPROVED, String(u.username || ''), D.now())).lastInsertRowid);
+    .run('parties', String(p.code), kind, name, TYPE_EXT[ext], buf.length, stored, note, D.now(), String(u.username || ''), SOURCE, sha, _review, _reviewBy, _reviewAt)).lastInsertRowid);
   try { D.audit(String(u.username || ''), 'client_doc_upload', 'attachments', String(id), { party: p.code, kind, name, expiry, sha256: sha }); } catch (e) { }
   try { D.bump(); } catch (e) { }
   const row = D.withTest(() => D.db.prepare('SELECT id, kind, name, note, expiry, created_at, created_by, size, mime FROM attachments WHERE id=?').get(id));
-  return { ok: true, party: { code: p.code, name: p.name }, doc: decorate(row || {}), message: 'المستند اترفع على العميل وبيظهر في «مستنداتي» عنده.' };
+  return { ok: true, party: { code: p.code, name: p.name }, doc: decorate(row || {}), needs_review: _isPartyDoc, message: _isPartyDoc ? 'الورقة اترفعت على الطرف — مستنية اعتماد من الإدارة/التشغيل قبل ما تسعّر.' : 'المستند اترفع على العميل وبيظهر في «مستنداتي» عنده.' };
 }
 
 // حذف مستند رفعه التشغيل (خطأ رفع) — بيتسجل، والملف بيتشال
@@ -116,4 +126,4 @@ function file({ u, id }) {
   return { ok: true, path: full, stored: a.stored, name: a.name || 'doc', mime: a.mime || 'application/octet-stream' };
 }
 
-module.exports = { KINDS, ROLES, SOURCE, MAX_BYTES, canOps, searchParties, list, upload, remove, file };
+module.exports = { KINDS, PARTY_KINDS, ROLES, SOURCE, MAX_BYTES, canOps, searchParties, list, upload, remove, file };
