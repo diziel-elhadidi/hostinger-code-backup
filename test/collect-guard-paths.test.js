@@ -94,10 +94,16 @@ function mkUser(name, role, party) {
   require('../compute').computeAll();
 
   // (١) حفظ عرض من الستاف
-  const a = await call('cg_admin', 'POST', 'offers', { client: s.client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 5, truck_type: 'جامبو', deliver_by: '2027-06-30', cargo: 'بضاعة', weigh_tol: 0.003, unit: 'طن', calc: 'بالنقلة (مبلغ مقطوع)', __p: 'offers' });
+  const a = await call('cg_admin', 'POST', 'offers', { client: s.client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 5, truck_type: 'جامبو', deliver_by: '2027-06-30', cargo: 'بضاعة', weigh_tol: 0.003, pay_terms: 'كاش', unit: 'طن', calc: 'بالنقلة (مبلغ مقطوع)', __p: 'offers' });
   H.ok('مسار حفظ العرض بيتنادى عليه الحارس', a.text.includes(SENTINEL), JSON.stringify({ s: a.status, t: a.text.slice(0, 160) }));
 
-  // (٢) فتح نقلة على عرض
+  // (٢) فتح نقلة على عرض — بعربية **فاضية**: عربية الزرع مشغولة بنقلة نشطة، والباب بيرفض قبل الحارس (٤٠٩ «مشغولة»)
+  // عربية الزرع مشغولة بنقلة نشطة ⇒ الباب بيرفض ٤٠٩ قبل الحارس. بنقفل نقلة الزرع (الحارس نفسه متبدّل بـstub
+  // فوق، فحالة النقلة مش بتأثر على الفحص) وبنحرّر العربية.
+  try { D.db.prepare("UPDATE operations SET status='تم التسليم' WHERE code=?").run(s.op); } catch (e) { /* لا */ }
+  try { D.db.prepare("UPDATE trucks SET status='متاحة' WHERE code=?").run(s.truck); } catch (e) { /* لا */ }
+  try { D.bump(); } catch (e) { /* لا */ }
+
   const b = await call('cg_admin', 'POST', 'operations', { offer: ofCode, truck: s.truck, driver: 'DR-2', status: 'جاري التنفيذ', start_date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', from_place_id: 'PL-1', to_place_id: 'PL-2', cargo: 'بضاعة', tons: 10, c_rate: 100, s_rate: 90, __p: 'operations' });
   H.ok('مسار فتح النقلة بيتنادى عليه الحارس', b.text.includes(SENTINEL), JSON.stringify({ s: b.status, t: b.text.slice(0, 160) }));
 
