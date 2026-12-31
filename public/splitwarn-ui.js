@@ -17,6 +17,8 @@
   const STYLE = {
     DIESEL_BELOW_MIN: { bg: '#FDECEA', bd: '#E74C3C', fg: '#7B241C', icon: '⚠' },
     BELOW_SUPPLIER: { bg: '#FFF4E5', bd: '#E67E22', fg: '#7E4A00', icon: '⚠' },
+    // ٣١ ديسمبر ٢٠٢٦: مسار احتياطي (مفيش سعر مورد) — معلومة، مش خطر
+    FALLBACK_NO_SUPPLIER: { bg: '#EAF2FB', bd: '#2E6DA4', fg: '#1B3E63', icon: 'ⓘ' },
     _default: { bg: '#FFF8E1', bd: '#C8861A', fg: '#6B4A00', icon: '⚠' },
   };
   const styleOf = (code) => STYLE[String(code || '')] || STYLE._default;

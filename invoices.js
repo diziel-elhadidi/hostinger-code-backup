@@ -569,7 +569,13 @@ function linesFor(o) {
   const _fl = lines.find((l) => /^(قيمة النقل|نولون)/.test(String(l.description || '')));
   const _freightGross = _fl ? r2(N(_fl.line_total)) : 0;
   const _commInFreight = _fl && _fl.commission_part ? r2(N(_fl.commission_part)) : 0;   // العمولة اتلمّت في السطر — مش من أساس التوزيع
-  return { currency: cur, subtotal, lines,
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main): النقلة اللي ملهاش سعر مورد مسجل — الفاتورة بتقول بالنص
+  // إن القسمة على المسار الاحتياطي. الحساب مايتوقفش، والسكوت هو اللي بيعمل رقم غلط محدش شافه.
+  const notes = [];
+  if (!(N(o.supplier_price) > 0)) {
+    notes.push('مسار احتياطي: مفيش سعر مورد مسجل على النقلة — نصيب المالك محسوب ٨٠٪ من سعر العميل، مش من التكلفة. سجّل سعر المورد لتصحيح القسمة.');
+  }
+  return { currency: cur, subtotal, lines, notes,
     freight: r2(_freightGross - _commInFreight),   // أساس التوزيع: النولون من غير العمولة (والإداري بقى سطر مستقل)
     admin: r2(adminAmt),
     pass_through: r2(subtotal - _freightGross - adminAmt) };  // عطلة + مصاريف + بوليصة — مش من حق حد
@@ -754,7 +760,12 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   const dup = db.prepare("SELECT invoice_no FROM invoices WHERE op_code=? AND status='صادرة'").get(opCode);
   if (dup) { const e = new Error('توجد فاتورة صادرة بالفعل لهذه النقلة: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
   assertMoneyAllowed(o.client);   // بوابة تصنيف الطرف (unknown ⇒ ممنوع)
-  const { currency, subtotal, lines, freight: _freightLine, admin: _adminLine, pass_through: _passThroughLine } = linesFor(o);
+  const { currency, subtotal, lines, notes: _fallbackNotes, freight: _freightLine, admin: _adminLine, pass_through: _passThroughLine } = linesFor(o);
+  // ٣١ ديسمبر ٢٠٢٦: ملاحظة المسار الاحتياطي بتتكتب على سجل الفاتورة (مش على الشاشة بس)
+  if (Array.isArray(_fallbackNotes) && _fallbackNotes.length) {
+    notes = [String(notes || '').trim(), ..._fallbackNotes].filter(Boolean).join(' · ');
+    try { audit(user, 'invoice_no_supplier_price', opCode, { note: _fallbackNotes.join(' · ') }); } catch (e) { }
+  }
   if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب — لن تُولَّد الفاتورة على رقم غير موجود'); e.status = 400; throw e; }
   // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي (بتتقيد في الدفتر)، فمينفعش تطلع
   // على سعر لسه بانتظار الموافقة الإدارية — وإلا الدفتر هيعترف بمستحق غير معتمد.

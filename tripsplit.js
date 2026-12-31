@@ -396,6 +396,26 @@ function warningsOf(operation) {
     const s = splitOf(o, r);
     if (!s || !s.ok) return out;
     if (s.warn_min_diesel) out.push(Object.assign({}, s.warn_min_diesel, { code: 'DIESEL_BELOW_MIN' }));
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main): مسار احتياطي **صريح** — النقلة ملهاش سعر مورد مسجل.
+    //   الحساب مايتوقفش، بس المستخدم لازم يشوف إن القسمة مبنية على سعر العميل مش على التكلفة،
+    //   والواقعة تتسجل في التدقيق مرة واحدة في اليوم لكل نقلة (مش كل فتحة شاشة).
+    if (!(N(o.supplier_price) > 0)) {
+      const _owner = s.truck_take != null ? r2(N(s.truck_take)) : (s.cost_budget != null ? r2(N(s.cost_budget)) : null);
+      const _w = {
+        code: 'FALLBACK_NO_SUPPLIER',
+        operation: o.code,
+        price: N(o.client_price),
+        owner_take: _owner,
+        message: 'النقلة مالهاش سعر مورد مسجل — القسمة ماشية على المسار الاحتياطي: نصيب المالك ' + (_owner != null ? _owner : '—') + ' (٨٠٪ من سعر العميل، مش من التكلفة). سجّل سعر المورد عشان القسمة تبقى على التكلفة الحقيقية.',
+        message_en: 'No supplier price recorded on this trip — the split is on the fallback path: owner share ' + (_owner != null ? _owner : '—') + ' (80% of the client price, not of cost). Record the supplier price so the split follows real cost.'
+      };
+      out.push(_w);
+      try {
+        const _D = require('./db');
+        const _seen = _D.db.prepare("SELECT 1 FROM audit WHERE action='split_no_supplier' AND code=? AND date(at)=date('now') LIMIT 1").get(String(o.code));
+        if (!_seen) _D.audit('system', 'split_no_supplier', 'operations', String(o.code), { owner_take: _owner, price: _w.price, note: 'fallback_no_supplier' });
+      } catch (e) { try { require('./procsafe').note('split_warnings', e, { where: 'tripsplit.warningsOf' }); } catch (x) {} }
+    }
     // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٣:٢٨م): BELOW_SUPPLIER **مش** تحذير للشاشة — المقارنة (٨٠٪ × P مقابل سعر المورد)
     // قاعدة ملغية، والعربية بتاخد سعرها المسجّل. بيفضل صف معلومات في اللوج (split_below_supplier) بس.
   } catch (e) { try { require('./procsafe').note('split_warnings', e, { where: 'tripsplit.warningsOf' }); } catch (x) {} }
