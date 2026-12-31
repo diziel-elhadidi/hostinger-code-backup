@@ -65,7 +65,7 @@ function seed(opts) {
     const drivers = [1, 2, 3, 4, 5, 6].map((i) => ins('drivers', T({ name: 'سائق زرع تشغيل ' + i, phone: '0100000022' + i, license_no: 'SEED-DL-' + i, license_class: 'مهنية أولى', status: 'نشط', supplier: suppliers[i % 3] })));
     const trucks = [];
     for (let t = 0; t < p.trucks; t++) {
-      const code = ins('trucks', T({ head_plate: 'زرع تشغيل ' + (9000 + t), type: ['تريلا ستارة', 'تريلا مفتوحة', 'قلاب', 'براد'][t % 4], status: t % 9 === 0 ? 'متاحة' : 'في عملية', tons: 20 + (t % 5) * 5, supplier: suppliers[t % 3], driver: drivers[t % 6] }));
+      const code = ins('trucks', T({ head_plate: 'زرع تشغيل ' + (9000 + t), type: ['تريلا ستارة', 'تريلا مفتوحة', 'قلاب', 'براد'][t % 4], status: t % 9 === 0 ? 'متاحة' : 'في عملية', tons: 20 + (t % 5) * 5, supplier: suppliers[t % 3] }));   // JOURNEY-36-100: مفيش عمود driver على trucks في meta.js — السواق بيربط بالنقلة (operations.driver) مش بالعربية
       trucks.push(code);
     }
     out.codes.trucks = trucks;
