@@ -59,7 +59,14 @@ ins.run('TX-57-PEND', '2026-12-30', 'تحصيل من عميل', 'QA2-CL1', OP, 1
 ok('قيد بانتظار الاعتماد مش داخل في المتحصل', PG.paidFor(comp, OP).collected === 22145, PG.paidFor(comp, OP).collected);
 
 console.log('== ٤) الكود: سقف ١٠٠٪ ومصدر واحد ==');
-ok('سقف التحصيل قبل التسليم = ١٠٠٪ من مستحق العميل', /_cap = Math\.round\(\(\(require\('\.\/paygate'\)\.clientTotalDue\(o\)\) \+ Number\.EPSILON\) \* 100\) \/ 100;/.test(SRC));
+// ٣١/١٢/٢٠٢٦: السقف اتنقل لدالة واحدة (paygate.collectCapCheck) بتستخدمها المسارات التلاتة
+// (تسجيل القيد · اعتماده · فحص الدليل). الفحص بقى على المصدر الواحد بدل التعبير المتكرر.
+ok('سقف التحصيل قبل التسليم = ١٠٠٪ من مستحق العميل', (() => {
+  const PG = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
+  const inHelper = /function collectCapCheck[\s\S]*?clientTotalDue\(o\)[\s\S]*?return \{ ok:/.test(PG);
+  const wired = /collectCapCheck\(o\.code, full\.net, null\)/.test(SRC);
+  return inHelper && wired;
+})());
 ok('السقف مش محسوب على client_price الخام', !/\(\+o\.client_price \|\| 0\) \* \(\(\+_ps\[0\]/.test(SRC));
 // ٣٠/١٢/٢٠٢٦ (DELIVERY-GATE-ON-PRICE): القرار اتغيّر — بوابة التسليم على سعر العميل (price) مش cinv
 ok('بوابة التسليم بتقارن على سعر العميل (price)', /const due = r2\(num\(o\.client_price\) \|\| require\('\.\/paygate'\)\.clientTotalDue\(o\)\);/.test(DGSRC));

@@ -8,8 +8,10 @@ const S = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 ok(/DELIVERY-GATE-REQUIRES-FULL-SETTLEMENT-BEFORE-POD/.test(S), '١) البند معلَّم');
 ok(!/if \(!existing && isCl && !o\._pod\) throw bad\(/.test(S), '٢) مفيش منع مطلق للتحصيل قبل POD');
 // ٣٠/١٢/٢٠٢٦ (DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS): السقف اتغيّر بقرار — ١٠٠٪ من مستحق العميل بدل ٦٠٪ من سعر النقلة
-ok(/_cap = Math\.round\(\(\(require\('\.\/paygate'\)\.clientTotalDue\(o\)\) \+ Number\.EPSILON\) \* 100\) \/ 100;/.test(S), '٣) السقف = ١٠٠٪ من مستحق العميل');
-ok(/_new > _cap \+ 0\.009/.test(S), '٤) المنع بقى لما التحصيل يعدي السقف');
+// ٣١/١٢/٢٠٢٦: الحكم اتنقل لدالة واحدة (paygate.collectCapCheck) — السقف جواها = clientTotalDue
+const PG = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
+ok(/function collectCapCheck[\s\S]*?clientTotalDue\(o\)/.test(PG), '٣) السقف = ١٠٠٪ من مستحق العميل');
+ok(/if \(!_ccNew\.ok\) throw bad\('العملية '/.test(S), '٤) المنع بقى لما التحصيل يعدي السقف');
 ok(/أي مبلغ فوق المستحق محتاج تصحيح أو POD/.test(S), '٥) الرسالة بتقول المبلغ فوق المستحق محتاج تصحيح أو POD');
 ok(/if \(!existing && isCl && !o\._pod\) \{/.test(S), '٦) الشرط لسه مربوط بغياب POD بس مش بمنع كامل');
 console.log('\nالنتيجة: نجح ' + n + ' · فشل ' + bad);

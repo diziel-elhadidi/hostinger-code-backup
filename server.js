@@ -1208,12 +1208,12 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!existing && isCl && !o._pod) {
         // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS (٣٠/١٢/٢٠٢٦): السقف بقى ١٠٠٪ من مستحق العميل (كان ٦٠٪ = عربون + بعد
         //   التحميل، ومحسوب على client_price قبل الإداري). سياسة محمد: ١٠٪ + ٥٠٪ + ٤٠٪ كلها قبل التفريغ، والـPOD للقفل النهائي.
-        const _cap = Math.round(((require('./paygate').clientTotalDue(o)) + Number.EPSILON) * 100) / 100;
-        // مصدر واحد للتحصيل: ليدجر معتمد + bol_payments (كان هنا ليدجر بس، فدفعة مسجلة في bol_payments ماكانتش بتتخصم من السقف)
-        let _paid = 0;
-        try { _paid = Number(require('./paygate').paidFor(comp, o.code).collected) || 0; } catch (e) { _paid = 0; }
-        const _new = _paid + (Number(full.net) || 0);
-        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — أي مبلغ فوق المستحق محتاج تصحيح أو POD.');
+        // مصدر واحد للحكم: paygate.collectCapCheck — بيعدّ المعتمد **وبانتظار الاعتماد** (الإيصال فلوس اتحصلت
+        // وقت ما بيتكتب، مش وقت الاعتماد)، ويستثني المرفوض والملغى. نفس الدالة بتحكم وقت الاعتماد كمان.
+        const _ccNew = require('./paygate').collectCapCheck(o.code, full.net, null);
+        const _paid = _ccNew.done;
+        const _cap = _ccNew.cap;
+        if (!_ccNew.ok) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (المستحق على العميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — أي مبلغ فوق المستحق محتاج تصحيح أو POD.');
       }
       // دفعات المورد على النقلة مسموحة من أول ما السيارة تتضاف (دفعة مقدمة / تحت الحساب / آخر دفعة): قبل اعتماد التسوية بتبان في كشفه رصيد مدين لحد ما فاتورته تتعتمد
       if (full.offer && full.offer !== o.offer) throw bad(`النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}`);
@@ -4747,7 +4747,18 @@ const SETTINGS_NOT_SAVED = [];
     require('./payduty').assertNotSelf(r, u);
     { const _mt = require('./moneytiers').check(u, (r.net != null ? r.net : r.total)); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد
     const b = await readBody(req); if (p[2] === 'approve') stepup(u, b); const note = String(b.note || b.reason || '').trim().slice(0, 300); if (p[2] === 'reject' && note.length < 3) throw bad('اكتب سبب الرفض');
-    if (p[2] === 'approve' && r.operation && (r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type))) { const o = K.computeAll().maps.ops.get(r.operation); if (o && !o._pod) throw bad(`العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن اعتماد تحصيل أو خصم من حساب العميل عليها قبل رفعه.`); }   // PH-04: دفاع إضافي وقت الاعتماد، للقيود اللي اتسجلت قبل الحارس ده
+    // COLLECTION-ALLOWED-WITHOUT-POD-BEFORE-CLOSE (٣١/١٢/٢٠٢٦): البوابة هنا كانت بتمنع اعتماد **أي** تحصيل
+    //   على نقلة بدون POD — وده كان بيقفل نفس الدورة اللي اتفتحت على مسار التسجيل في ٣٠/١٢: التسجيل مسموح
+    //   لحد المستحق بدون POD، والاعتماد ممنوع كله ⇒ التحصيل المسموح عمره ما يبقى فلوس معتمدة، والـPOD بيجي
+    //   بعد التسليم اللي هو نفسه محتاج قفل. القاعدة بقت واحدة على المسارين: لحد المستحق على العميل بدون POD،
+    //   وفوق المستحق POD. القفل النهائي شرطه POD زي ما هو (podpolicy.guardClose).
+    if (p[2] === 'approve' && r.operation && (r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type))) {
+      const o = K.computeAll().maps.ops.get(r.operation);
+      if (o && !o._pod) {
+        const _ccA = require('./paygate').collectCapCheck(o.code, (r.net != null ? r.net : r.total), r.code);
+        if (!_ccA.ok) throw bad(`العملية ${o.code} بدون إثبات تسليم (POD): اعتماد التحصيل مسموح لحد ${_ccA.cap.toLocaleString('en-US')} (المستحق على العميل)، والمتحصل ${_ccA.done.toLocaleString('en-US')} — المبلغ فوق المستحق محتاج POD.`);
+      }
+    }   // PH-04: دفاع إضافي وقت الاعتماد، للقيود اللي اتسجلت قبل الحارس ده
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('ledger', r, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }); }
     const ok = p[2] === 'approve'; D.tx(() => { D.update('ledger', r.code, Object.assign({ review: ok ? 'معتمد' : 'مرفوض', review_by: u.name || u.username, review_at: K.todayISO(), review_note: ok ? null : note }, pp.patch), u.username); D.audit(u.username, ok ? 'ledger_approve' : 'ledger_reject', 'ledger', r.code, { type: r.type, party: r.party, net: r.net, note: ok ? null : note, proof: pp.patch.pay_proof || undefined }); });
     NT.safe(() => { const cr = D.db.prepare('SELECT id FROM users WHERE username=?').get(r.created_by); if (cr) NT.notify([cr.id], { title: ok ? 'القيد اتعتمد' : 'القيد اترفض', body: `${r.code} (${r.type}): ${ok ? 'اتعتمد واترحّل.' : 'اترفض. ' + note}`, url: '/staff/#/ledger', tag: 'ledrev-' + r.code , type: 'billing'}); });

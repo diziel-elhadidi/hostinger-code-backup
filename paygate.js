@@ -367,4 +367,28 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { clientTotalDue, moneyBreakdown, mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, clientCollectionDue, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
+// COLLECT-WITHOUT-POD-CAP (٣١/١٢/٢٠٢٦): سياسة محمد — «التحصيل مسموح بدون POD لحد النسبة المستحقة للمرحلة،
+//   والـPOD شرط للقفل النهائي بس». الدالة دي هي المصدر الواحد للحكم ده: بتقيس إجمالي التحصيل على النقلة
+//   (معتمد + بانتظار الاعتماد، من غير المرفوض والملغى) + المبلغ الجديد، وتقول مسموح ولا محتاج POD.
+//   المستخدمة في تلات مسارات: تسجيل القيد (server.js)، اعتماده (server.js)، وفحص الدليل (payproof.js) —
+//   قبل كده كل مسار كان بيحكم لوحده وواحد منهم كان بيمنع التحصيل كله قبل POD.
+function collectCapCheck(opCode, extra, excludeCode) {
+  const code = String(opCode || '').trim();
+  if (!code) return { ok: true, cap: 0, done: 0, total: 0, pod: false };
+  let o = null;
+  try { o = K.computeAll().maps.ops.get(code) || null; } catch (e) { o = null; }
+  // نقلة مش موجودة في الحساب = الحكم القديم (محتاج POD) — الفشل بيقفل، مش بيفتح
+  if (!o) return { ok: false, cap: 0, done: 0, total: r2(Number(extra) || 0), pod: false, op_missing: true };
+  const cap = r2(clientTotalDue(o));
+  const types = ['فاتورة عميل'].concat(require('./meta').PAY_C);
+  let done = 0;
+  try {
+    const q = () => D.db.prepare("SELECT SUM(ifnull(net,0)) s FROM ledger WHERE operation=? AND type IN (" + types.map(() => '?').join(',') + ") AND ifnull(review,'')<>'مرفوض' AND ifnull(void,'')<>'نعم' AND code<>?").get(code, ...types, String(excludeCode || ''));
+    const row = (typeof D.withTest === 'function') ? D.withTest(q) : q();
+    done = r2(Number(row && row.s) || 0);
+  } catch (e) { done = 0; try { require('./procsafe').note('collect_cap_check_failed', e, { where: 'paygate.collectCapCheck', op: code }); } catch (x) { } }
+  const total = r2(done + (Number(extra) || 0));
+  return { ok: total <= cap + 0.009, cap, done, total, pod: !!o._pod };
+}
+
+module.exports = { clientTotalDue, moneyBreakdown, mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, clientCollectionDue, status, route, MODES, KEY, MOVE_KEY, DEF_MODE, collectCapCheck };

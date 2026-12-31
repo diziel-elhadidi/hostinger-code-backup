@@ -25,7 +25,14 @@ function receiverSig(opCode) {
 }
 function proofOf(entity, row, verified, u) {
   if (!needs(entity, row)) return { patch: {} };
-  if (entity === 'ledger' && String(row.type || '') === 'تحصيل من عميل' && String(row.operation || '').trim() && !hasPod(row.operation)) return { missing: true, msg: MSG_POD, need_pod: true };
+  // COLLECTION-ALLOWED-WITHOUT-POD-BEFORE-CLOSE (٣١/١٢/٢٠٢٦): كان أي تحصيل بدون POD = دليل ناقص، وده كان
+  //   بيمنع اعتماد التحصيل المسموح أصلًا قبل التسليم (سياسة محمد: الـPOD شرط للقفل النهائي بس). الحكم بقى
+  //   نفس حكم السقف المستخدم في التسجيل والاعتماد: لحد المستحق على العميل مسموح، وفوق المستحق محتاج POD.
+  if (entity === 'ledger' && String(row.type || '') === 'تحصيل من عميل' && String(row.operation || '').trim() && !hasPod(row.operation)) {
+    let _ccp = { ok: true };
+    try { _ccp = require('./paygate').collectCapCheck(row.operation, (row.net != null ? row.net : row.total), row.code); } catch (e) { _ccp = { ok: true }; }
+    if (!_ccp.ok) return { missing: true, msg: MSG_POD, need_pod: true };
+  }
   if (entity === 'ledger' && String(row.type || '') === 'سداد لمورد' && isFardSupplier(row)) {
     const hasReceipt = () => !!D.db.prepare("SELECT 1 FROM attachments WHERE entity=? AND ref_code=? AND kind='إيصال / فاتورة' LIMIT 1").get(entity, row.code);
     if (CASH(row.method)) return hasReceipt() ? { patch: { pay_proof: 'إيصال' } } : { missing: true, msg: MSG_CASH };
