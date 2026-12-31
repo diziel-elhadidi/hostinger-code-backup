@@ -230,8 +230,27 @@ function setRole({ username, party, role, by, extra }) {
   for (const [k, v] of Object.entries(extra || {})) if (keys.includes(k)) next[k] = !!v;
   if (next.accountant) next.finance_read = true;
   D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(next), t.id);
-  log({ party, u: { username: by || 'system', name: by || 'system' }, action: 'team_role', ref_type: 'users', ref_code: un, detail: { role: r, perms: next } });
-  return { ok: true, username: un, role: r, perms: next };
+  // ٢٠٢٦-١٢-٣١ (277 SESSION-REVOKE-ON-MEMBER-REMOVAL): تغيير الصلاحيات لازم يقفل الجلسات القديمة —
+  //   من غير كده العضو بيفضل شغال بالجلسة القديمة وصلاحياته القديمة لحد ما يقفل بنفسه.
+  const killed = (() => { try { return require('./sessionkill').killAll(D, t.id, 'team_role_change'); } catch (e) { return null; } })();
+  log({ party, u: { username: by || 'system', name: by || 'system' }, action: 'team_role', ref_type: 'users', ref_code: un, detail: { role: r, perms: next, sessions_killed: (killed && killed.sessions) || 0 } });
+  return { ok: true, username: un, role: r, perms: next, sessions_killed: (killed && killed.sessions) || 0 };
+}
+
+// ٢٠٢٦-١٢-٣١ (277): **شيل عضو** — ماكانش له مسار خالص. التعطيل مش الحذف: بنشيل العضوية والصلاحيات
+//   وبنوقف الحساب (active=0) وبنقفل كل جلساته وتوكناته، وبنسجّل الحدث. صاحب الحساب نفسه مبيتشالش.
+function removeMember({ username, party, by }) {
+  const un = String(username || '').toLowerCase();
+  const t = D.db.prepare("SELECT * FROM users WHERE username=? AND role='portal' AND party=?").get(un, String(party || ''));
+  if (!t) return { err: 'العضو مش موجود في فريق المؤسسة' };
+  const cur = raw(t);
+  if (cur.member !== true) return { err: 'ده صاحب الحساب نفسه — مبيتشالش' };
+  const next = Object.assign({}, cur, { member: false });
+  for (const k of Object.keys(LABELS)) next[k] = false;
+  D.db.prepare('UPDATE users SET perms=?, active=0 WHERE id=?').run(JSON.stringify(next), t.id);
+  const killed = (() => { try { return require('./sessionkill').killAll(D, t.id, 'team_remove'); } catch (e) { return null; } })();
+  log({ party, u: { username: by || 'system', name: by || 'system' }, action: 'team_remove', ref_type: 'users', ref_code: un, detail: { active: 0, sessions_killed: (killed && killed.sessions) || 0 } });
+  return { ok: true, username: un, active: 0, sessions_killed: (killed && killed.sessions) || 0 };
 }
 
 // دور الحساب الحقيقي من الطرف نفسه (مش من نوع الطرف المختصر).
@@ -276,5 +295,5 @@ function stampRequester(code, x, partyCode, u) {
 // عرض الأدوار للمفوَّض (شاشة الفريق)
 const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
 
-module.exports = { logUnresolved, STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+module.exports = { logUnresolved, STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, removeMember, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
 
