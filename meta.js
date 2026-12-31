@@ -241,6 +241,11 @@ const DEFAULT_SETTINGS = {
   // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: رقم واحد في DEFAULT_SETTINGS): النسب الفعّالة كانت في ratedefaults
   //   ومش مزروعة في الإعدادات، فأي قراءة من getSettings كانت بترجع فاضي. البذرة هنا بتقرا من ratedefaults.
   truck_pct: RD.DEFAULT_TRUCK_PCT, insurance_reserve_pct: RD.DEFAULT_INSURANCE_RESERVE_PCT,
+  // ٣١ ديسمبر ٢٠٢٦ (p39): الوضع صريح بدل ما يكون ضمني — «percent» هو السلوك القائم،
+  // وفرع «fixed» بقى قابل للتنفيذ من الإعدادات بدل ما يكون ميت.
+  insurance_mode: 'percent',
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد «نفذ»): سقف اعتماد المصاريف — المصدر الوحيد للرقم.
+  expense_approval_cap: 5000,
   admin_on_top_pct: RD.DEFAULT_ADMIN_ON_TOP_PCT, agent_commission_pct: RD.DEFAULT_AGENT_PCT,
   diesel_pct: RD.DEFAULT_COMM_PCT, client_markup_pct: RD.DEFAULT_CLIENT_MARKUP_PCT,
   sales_commission_pct: 0.25, referral_pct: 5, unit_rate_max_factor: 10,

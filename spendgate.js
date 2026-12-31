@@ -92,15 +92,18 @@ function expenseCap(operation) {
 
 function check({ entity, code, amount, cur, requester, party, operation, user, bad, NT, payout, alreadyPaid }) {
   if (payout === true) guardEntitlement({ entity: entity, code: code, amount: amount, operation: operation, user: user, bad: bad, alreadyPaid: alreadyPaid });
+  // سقف اعتماد المصاريف **قبل** مفتاح التأكيد: السقف شغال دايمًا، مش مربوط بمفتاح money_owner_confirm.
+  if (entity === 'expenses') {
+    const cap = expenseCap(operation);
+    if (+amount > cap) {
+      const g0 = gate();
+      if (g0.isConfirmed(entity, code)) return { needed: true, confirmed: true };
+      g0.request({ entity: entity, entityId: code, amount: amount, cur: cur || 'EGP', reason: 'expense_over_cap', requester: requester || null });
+      throw bad('المصروف ' + Number(amount || 0).toLocaleString('en-US') + ' فوق سقف الاعتماد ' + Number(cap).toLocaleString('en-US') + ' — محتاج اعتماد أعلى، والصف فاضل بانتظار الاعتماد.');
+    }
+  }
   if (!on(typeof D.getSettings === 'function' ? (D.getSettings() || {}) : {})) return { skipped: true };
   const g = gate();
-  // سقف اعتماد المصاريف: فوقه ⇒ طلب اعتماد أعلى (الصف يفضل بانتظار الاعتماد).
-  if (entity === 'expenses' && +amount > expenseCap(operation)) {
-    if (g.isConfirmed(entity, code)) return { needed: true, confirmed: true };
-    g.request({ entity: entity, entityId: code, amount: amount, cur: cur || 'EGP', reason: 'expense_over_cap', requester: requester || null });
-    const cap = expenseCap(operation);
-    throw bad('المصروف ' + Number(amount || 0).toLocaleString('en-US') + ' فوق سقف الاعتماد ' + Number(cap).toLocaleString('en-US') + ' — محتاج اعتماد أعلى، والصف فاضل بانتظار الاعتماد.');
-  }
   const v = g.evaluate({ amount: amount, requester: requester || null, entity: entity });
   if (!v.needed) return { needed: false };
   if (g.isConfirmed(entity, code)) return { needed: true, confirmed: true };
