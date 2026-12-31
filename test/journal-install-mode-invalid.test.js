@@ -5,6 +5,12 @@
 //   = جدول سداد مختلف عن اللي حد قصده، بلا أي أثر.
 //   node test/journal-install-mode-invalid.test.js
 // ============================================================================
+// ٣١ ديسمبر ٢٠٢٦: الاختبار بيعمل بيئته بنفسه. ENV GUARD بيرفض أي DATA_DIR بره نمط الدريل
+//   (/tmp/dz-test-*) — وده شرط الحماية نفسه، مش عيب في الاختبار. قبل كده كان بيقف على الحارس
+//   ومابيقيسش حاجة، و«مش بيقف» كان بيتحسب أخضر.
+if (!process.env.DATA_DIR) {
+  process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'dz-test-jimi-'));
+}
 const path = require('node:path');
 let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + l); };
