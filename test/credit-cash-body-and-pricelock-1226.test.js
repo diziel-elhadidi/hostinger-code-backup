@@ -27,11 +27,13 @@ const run = (u, body, opts) => { try { return { ok: true, r: CG.guard('C-ZERO', 
 // ===== (١) شرط الدفع من العميل =====
 {
   const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit' });
-  ok(r.ok === false && r.status === 409 && r.code === 'CREDIT_LIMIT', '١أ) عميل حده صفر كتب «كاش» في الجسم ⇒ ٤٠٩ (الجسم مالوش صوت)', r);
+  // قرار محمد ٣٠ ديسمبر ٢٠٢٦: «شرط الدفع غير المحدد = كاش» والكاش مالوش حد ائتماني ⇒ بيعدّي.
+  // المبدأ اللي التيست بيحميه لسه زي ما هو: **الجسم مالوش صوت** — «كتب كاش» و«ماكتبش» نفس النتيجة.
+  ok(r.ok === true, '١أ) عميل حده صفر كتب «كاش» في الجسم ⇒ كاش ⇒ بيعدّي (قرار ٣٠ ديسمبر)', r);
 }
 {
   const r = run(PORTAL, {}, { value: 5000, where: 'portal.request_submit' });
-  ok(r.ok === false && r.status === 409, '١ب) نفس العميل من غير شرط ⇒ ٤٠٩ (زي الأول — مفيش فرق بين «كتب» و«ماكتبش»)', r);
+  ok(r.ok === true, '١ب) نفس العميل من غير شرط ⇒ نفس النتيجة (مفيش فرق بين «كتب» و«ماكتبش»)', r);
 }
 {
   const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit', payTerms: 'immediate' });
