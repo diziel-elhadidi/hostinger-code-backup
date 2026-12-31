@@ -72,4 +72,34 @@ N.ok(inv2.violations.some((v) => v.rule === 'ENTRY_CHANNEL_REF'), 'حركة بم
 D.db.prepare("UPDATE wallet_accounts SET allow_negative=0, max_debit=0 WHERE id=?").run(cred.id);
 const inv3 = W.invariants();
 N.ok(inv3.violations.some((v) => v.rule === 'NO_NEGATIVE_BALANCE'), 'رصيد سالب في محفظة ممنوع عليها بيتلقط', JSON.stringify(inv3.violations.map((v) => v.rule)));
+// ---- WALLET-GL: كل حركة معتمدة بتولّد قيد في gl_entries بمرجعها ----
+const glRows = () => D.db.prepare("SELECT * FROM gl_entries WHERE ref LIKE 'WALLET-%' ORDER BY id").all();
+const approved = D.db.prepare("SELECT * FROM wallet_entries WHERE status='approved' AND COALESCE(void,0)=0").all();
+// الحركة اللي اتزرعت SQL خام في فحص الثبات (مبلغ صفر) مابتعدّيش على post، فمش داخلة المقارنة
+const viaModule = approved.filter((e) => Number(e.amount) > 0);
+N.ok(glRows().length === viaModule.length, 'قيد لكل حركة معتمدة عدّت على الدفتر (والمعلّقة مالهاش قيد)', { gl: glRows().length, approved: viaModule.length });
+N.ok(viaModule.every((e) => !!e.gl_entry_id), 'كل حركة معتمدة عليها رقم قيدها', JSON.stringify(viaModule.map((e) => [e.id, e.gl_entry_id])));
+const e1 = approved[0];
+const g1 = D.db.prepare("SELECT * FROM gl_entries WHERE ref=?").get('WALLET-' + e1.id);
+N.ok(!!g1, 'القيد مربوط بمرجع الحركة نفسه WALLET-<id>', e1.id);
+const lines1 = D.db.prepare('SELECT * FROM gl_lines WHERE entry_id=? ORDER BY seq').all(g1.id);
+N.ok(lines1.length === 2, 'قيد من سطرين (قناة + طرف)', JSON.stringify(lines1.length));
+const debit = lines1.reduce((s, l) => s + Number(l.debit), 0), credit = lines1.reduce((s, l) => s + Number(l.credit), 0);
+N.ok(Math.abs(debit - credit) < 0.01 && Math.abs(debit - Number(e1.amount)) < 0.01, 'القيد متوازن وبمبلغ الحركة', { debit, credit, amount: e1.amount });
+N.ok(lines1.some((l) => l.account_code === W.CHANNEL_GL[e1.channel]), 'سطر القناة على حساب القناة الصح', JSON.stringify(lines1.map((l) => l.account_code)));
+N.ok(lines1.some((l) => l.account_code === W.PARTY_GL[e1.party_type || 'client'] || l.party_code === 'CD-W1'), 'وسطر الطرف على حسابه', JSON.stringify(lines1.map((l) => [l.account_code, l.party_code])));
+// حركة معلّقة جديدة: مالهاش قيد لحد الاعتماد، وبعد الاعتماد بيجيلها قيد واحد
+const pe = W.post(c.id, { direction: 'in', amount: 70, channel: 'instapay', ref_type: 'شحن', ref_code: 'CH-P1' });
+N.ok(!D.db.prepare("SELECT 1 FROM gl_entries WHERE ref=?").get('WALLET-' + pe.id), 'الحركة المعلّقة مالهاش قيد', pe.id);
+const glBefore = glRows().length;
+W.approve(pe.id, 'acc2');
+N.ok(glRows().length === glBefore + 1, 'وبعد الاعتماد اتولد قيد واحد بس', { before: glBefore, after: glRows().length });
+N.ok(!!D.db.prepare("SELECT gl_entry_id FROM wallet_entries WHERE id=?").get(pe.id).gl_entry_id, 'ورقم القيد متسجل على الحركة', pe.id);
+// ---- الترحيل: dry-run بورقة، صفر كتابة ----
+const sheet = W.migrationSheet();
+N.ok(sheet.dry_run === true && Array.isArray(sheet.rows), 'ورقة الترحيل dry-run', JSON.stringify({ d: sheet.dry_run, n: sheet.count }));
+const walletsBefore = D.db.prepare('SELECT COUNT(*) c FROM wallet_accounts').get().c;
+const entriesBefore = D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c;
+W.migrationSheet();
+N.ok(D.db.prepare('SELECT COUNT(*) c FROM wallet_accounts').get().c === walletsBefore && D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c === entriesBefore, 'dry-run مابيكتبش ولا صف', { walletsBefore, entriesBefore });
 N.done();

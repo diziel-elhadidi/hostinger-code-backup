@@ -22,6 +22,11 @@ const OWNER_TYPES = ['client', 'agent', 'owner', 'supplier', 'driver', 'truck'];
 // أكواد القنوات: القايمة المعروضة عند محمد بالعربي (walletrules) والأكواد دي للتخزين
 const CHANNELS = { cash: 'كاش', bank: 'تحويل بنكي', instapay: 'إنستاباي', ewallet: 'محفظة إلكترونية' };
 const DIRECTIONS = ['in', 'out'];
+// WALLET-GL (٣١ ديسمبر ٢٠٢٦ — موافقة محمد): كل حركة محفظة **معتمدة** بتولّد قيد في gl_entries بمرجعها.
+// حسابات القنوات من دليل الحسابات الموجود (gl.js SEED): 1010 كاش · 1020 بنكي · 1030 إنستاباي · 1050 محفظة إلكترونية.
+const CHANNEL_GL = { cash: '1010', bank: '1020', instapay: '1030', ewallet: '1050' };
+// حساب الطرف المقابل: العميل مدينون (1100)، والباقي أرصدة مستحقة (1110). الخريطة دي قابلة للتعديل من محمد.
+const PARTY_GL = { client: '1100', agent: '1110', owner: '1110', supplier: '1110', driver: '1110', truck: '1110' };
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS wallet_accounts(
@@ -135,6 +140,8 @@ function post(walletId, e) {
     throw err;
   }
   try { D.audit(e.by || 'system', 'wallet_entry', 'wallet_entries', String(id), { wallet: w.id, owner_type: w.owner_type, owner_code: w.owner_code, direction: e.direction, amount: amt, channel: e.channel, ref_type: e.ref_type, ref_code: e.ref_code || undefined, status }); } catch (err) { }
+  const saved = D.db.prepare('SELECT * FROM wallet_entries WHERE id=?').get(id);
+  if (saved.status === 'approved') { try { glFor(w, saved, e.by); } catch (err2) { try { require('./procsafe').note('wallet_gl_failed', err2, { entry: id }); } catch (e2) { } } }
   return D.db.prepare('SELECT * FROM wallet_entries WHERE id=?').get(id);
 }
 
@@ -152,6 +159,8 @@ function approve(entryId, by) {
   }
   D.db.prepare("UPDATE wallet_entries SET status='approved', approved_by=?, approved_at=? WHERE id=?").run(by || null, D.now(), +entryId);
   try { D.audit(by || 'system', 'wallet_entry_approve', 'wallet_entries', String(entryId), { wallet: w.id, amount: en.amount }); } catch (e) { }
+  const done = D.db.prepare('SELECT * FROM wallet_entries WHERE id=?').get(+entryId);
+  try { glFor(w, done, by); } catch (e) { try { require('./procsafe').note('wallet_gl_failed', e, { entry: entryId }); } catch (e2) { } }
   return D.db.prepare('SELECT * FROM wallet_entries WHERE id=?').get(+entryId);
 }
 
@@ -170,6 +179,52 @@ function opening(walletId, amount, src) {
   return post(walletId, { direction: Number(amount) >= 0 ? 'in' : 'out', amount: Math.abs(Number(amount) || 0), channel: s.channel || 'cash',
     ref_type: 'opening', ref_code: String(s.ref_code || 'OPENING').slice(0, 60), status: 'approved', by: s.by || 'migration',
     note: 'رصيد افتتاحي — المصدر: ' + String(s.source || 'غير مذكور').slice(0, 120) });
+}
+
+// قيد المحفظة: مدين حساب القناة / دائن حساب الطرف عند الدخول، والعكس عند الخروج.
+// المرجع على القيد = WALLET-<id> — مصدر واحد يربط الحركة بقيدها (ومفيش قيد مرتين: gl_entry_id محفوظ على الحركة).
+function glFor(w, en, by) {
+  if (en.gl_entry_id) return en.gl_entry_id;
+  const GL = require('./gl');
+  const amt = Math.round(Number(en.amount) * 100) / 100;
+  const cash = CHANNEL_GL[en.channel] || '1010';
+  const party = PARTY_GL[w.owner_type] || '1110';
+  const isIn = en.direction === 'in';
+  const made = GL.create({
+    entry_date: String(en.at || D.now()).slice(0, 10),
+    memo: 'حركة محفظة #' + en.id + ' — ' + en.ref_type + (en.ref_code ? ' ' + en.ref_code : '') + ' — ' + w.owner_type + ':' + w.owner_code,
+    ref: 'WALLET-' + en.id,
+    currency: w.currency,
+    lines: [
+      { seq: 1, account_code: cash, party_code: null, op_code: en.ref_type === 'نقلة' ? (en.ref_code || null) : null, debit: isIn ? amt : 0, credit: isIn ? 0 : amt, note: 'قناة ' + en.channel },
+      { seq: 2, account_code: party, party_code: w.owner_code, op_code: en.ref_type === 'نقلة' ? (en.ref_code || null) : null, debit: isIn ? 0 : amt, credit: isIn ? amt : 0, note: 'محفظة ' + w.owner_type },
+    ],
+  }, { username: by || 'wallet' });
+  try { GL.post(made.id, { username: by || 'wallet' }); } catch (e) { /* القيد بيتسجل؛ الترحيل لدفتر الأستاذ مسؤولية الحسابات لو الفترة مقفولة */ }
+  D.db.prepare('UPDATE wallet_entries SET gl_entry_id=? WHERE id=?').run(made.id, en.id);
+  try { D.audit(by || 'system', 'wallet_gl_entry', 'wallet_entries', String(en.id), { gl: made.id, no: made.no }); } catch (e) { }
+  return made.id;
+}
+
+// ترحيل client_wallet — **dry run**: ورقة بكل محفظة ورصيدها، صفر كتابة.
+function migrationSheet(opts) {
+  ensure();
+  const o = opts || {};
+  const rows = [];
+  let legacy = [];
+  try { legacy = D.db.prepare('SELECT * FROM client_wallet ORDER BY id').all(); } catch (e) { legacy = []; }
+  const seen = new Set();
+  for (const r of legacy) {
+    const code = String(r.client || r.party || r.code || '').trim();
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    let bal = 0;
+    try { bal = D.db.prepare('SELECT COALESCE(SUM(CASE WHEN direction=? THEN amount ELSE -amount END),0) b FROM client_wallet WHERE client=?').get('in', code).b; } catch (e) { bal = Number(r.balance) || 0; }
+    const existing = D.db.prepare("SELECT * FROM wallet_accounts WHERE owner_type='client' AND owner_code=? AND currency=?").get(code, 'جنيه');
+    const current = existing ? balance(existing.id) : null;
+    rows.push({ owner_type: 'client', owner_code: code, currency: 'جنيه', legacy_balance: Math.round((Number(bal) || 0) * 100) / 100, wallet_id: existing ? existing.id : null, wallet_balance: current, opening_amount: existing ? Math.round(((Number(bal) || 0) - (Number(current) || 0)) * 100) / 100 : Math.round((Number(bal) || 0) * 100) / 100, action: existing ? (Math.abs((Number(bal) || 0) - (Number(current) || 0)) > 0.009 ? 'تسوية افتتاحية' : 'مفيش فرق') : 'فتح محفظة + حركة افتتاحية' });
+  }
+  return { dry_run: true, at: D.now(), source: 'client_wallet', count: rows.length, rows };
 }
 
 function entries(walletId) { ensure(); return D.db.prepare('SELECT * FROM wallet_entries WHERE wallet_id=? ORDER BY id').all(+walletId); }
@@ -200,4 +255,4 @@ function invariants() {
   return out;
 }
 
-module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants };
+module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, CHANNEL_GL, PARTY_GL, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants, glFor, migrationSheet };
