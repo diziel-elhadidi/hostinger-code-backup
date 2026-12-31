@@ -107,5 +107,55 @@ const D = H.D;
     N.ok(PR.permsFor('client', { member: true, accounts: true }).accounts === true, 'وبالمنح الصريح للموظف ⇒ بيشوفه', '');
   } catch (e) { N.ok(false, 'UJ-ORG-13 وقع', String((e && e.message) || e)); }
 
+  // ===== المناقصات: 2065 UJ-TN-1 · 2064 UJ-TN-4 · 2069 UJ-TN-5 · 2066 UJ-TN-6 · 2070 UJ-TN-9 · 2061 UJ-TN-8 =====
+  try {
+    const cookie = H.sess(H.user('qa-tenders', 'admin'));
+    // 2065 — تسجيل المناقصة كفرصة (كيان مستقل)
+    const cr = await H.call('POST', '/api/tenders', { cookie, body: { code: 'TN-1', title: 'مناقصة نقل', issuer: 'شركة الطرق', deadline: '2027-01-15', status: 'جديدة' } });
+    N.ok(cr.status === 200 || cr.status === 201, '2065 تسجيل مناقصة جديدة ⇒ ٢٠٠', cr.status + ' ' + String(cr.body).slice(0, 110));
+    const T = String((cr.json || {}).code || '');
+    N.ok(/^TN-/.test(T), '2065 السيرفر ولّد رقم المناقصة', T);
+    const t1 = D.db.prepare('SELECT * FROM tenders WHERE code=?').get(T) || {};
+    N.ok(t1.code === T && t1.status === 'جديدة', '2065 المناقصة اتسجلت ككيان بحالة «جديدة»', JSON.stringify({ c: t1.code, s: t1.status }));
+    // 2064 — تسعيرها ومراجعتها
+    const it = await H.call('POST', '/api/tenders/' + T + '/items', { cookie, body: { from_place: 'القاهرة', to_place: 'الإسكندرية', unit_price: 1000, cost_price: 800, trips: 2 } });
+    N.ok(it.status === 200, '2064 إضافة بند تسعير ⇒ ٢٠٠', it.status + ' ' + String(it.body).slice(0, 110));
+    const card = await H.call('GET', '/api/tenders/' + T + '/card', { cookie });
+    N.ok(Number((card.json || {}).price_total) === 2000, '2064 إجمالي العرض = ١٠٠٠ × ٢ نقلة = ٢٠٠٠', JSON.stringify((card.json || {}).price_total));
+    const rq = await H.call('POST', '/api/tenders/' + T + '/review', { cookie, body: { action: 'request' } });
+    N.ok(rq.status === 200 && (rq.json || {}).status === 'قيد المراجعة', '2064 طلب مراجعة التسعير ⇒ «قيد المراجعة»', rq.status + ' ' + String(rq.body).slice(0, 100));
+    const rv = await H.call('POST', '/api/tenders/' + T + '/review', { cookie, body: { action: 'approve' } });
+    N.ok(rv.status === 200, '2064 اعتماد المراجعة ⇒ ٢٠٠', rv.status + ' ' + String(rv.body).slice(0, 100));
+    // 2069 — تقديمها ومين قدّمها
+    H.ins('tenders', { code: 'TN-2', title: 'مناقصة تانية', issuer: 'جهة تانية', deadline: '2027-02-01', status: 'جديدة' });
+    const sb0 = await H.call('POST', '/api/tenders/TN-2/submit', { cookie, body: { by: 'محمد' } });
+    N.ok(sb0.status === 400 && /بنود/.test(String(sb0.body)), '2069 تقديم من غير تسعير ⇒ ٤٠٠', sb0.status + ' ' + String(sb0.body).slice(0, 100));
+    const sb = await H.call('POST', '/api/tenders/' + T + '/submit', { cookie, body: { by: 'محمد الصعيدي', ref: 'SUB-9' } });
+    N.ok(sb.status === 200 && (sb.json || {}).submitted_by === 'محمد الصعيدي', '2069 التقديم بيسجل مين قدّم', sb.status + ' ' + String(sb.body).slice(0, 110));
+    const t1b = D.db.prepare('SELECT status,submitted_at FROM tenders WHERE code=?').get(T) || {};
+    N.ok(t1b.status === 'تم التقديم' && !!t1b.submitted_at, '2069 والحالة بقت «تم التقديم» بتاريخ', JSON.stringify(t1b));
+    // 2066 — متابعة النتيجة
+    const w0 = await H.call('POST', '/api/tenders/' + T + '/result', { cookie, body: { result: 'win' } });
+    N.ok(w0.status === 400, '2066 فوز من غير قيمة ترسية ⇒ ٤٠٠', w0.status + ' ' + String(w0.body).slice(0, 100));
+    const w = await H.call('POST', '/api/tenders/' + T + '/result', { cookie, body: { result: 'win', award_value: 5000 } });
+    N.ok(w.status === 200 && (w.json || {}).status === 'فايزة', '2066 تسجيل الفوز ⇒ «فايزة»', w.status + ' ' + String(w.body).slice(0, 100));
+    // 2070 — الخسارة وسببها
+    const l0 = await H.call('POST', '/api/tenders/TN-2/result', { cookie, body: { result: 'lose' } });
+    N.ok(l0.status === 400 && /سبب/.test(String(l0.body)), '2070 خسارة بلا سبب ⇒ ٤٠٠', l0.status + ' ' + String(l0.body).slice(0, 100));
+    const l = await H.call('POST', '/api/tenders/TN-2/result', { cookie, body: { result: 'lose', lose_reason: 'السعر أعلى من المنافس', lost_to: 'شركة أخرى' } });
+    N.ok(l.status === 200, '2070 خسارة بسبب ⇒ ٢٠٠', l.status + ' ' + String(l.body).slice(0, 100));
+    const t2 = D.db.prepare("SELECT status,lose_reason,lost_to FROM tenders WHERE code='TN-2'").get() || {};
+    N.ok(t2.status === 'خاسرة' && /السعر/.test(String(t2.lose_reason)) && t2.lost_to === 'شركة أخرى', '2070 الحالة «خاسرة» والسبب والفايز مسجلين', JSON.stringify(t2));
+    // 2061 — التحويل لعقد ونقلات
+    const cv0 = await H.call('POST', '/api/tenders/TN-2/convert', { cookie });
+    N.ok(cv0.status === 400, '2061 تحويل مناقصة خاسرة ⇒ ٤٠٠', cv0.status + ' ' + String(cv0.body).slice(0, 100));
+    H.ins('parties', { code: 'P-TN', name: 'شركة الطرق', type: 'عميل مباشر', status: 'نشط', reg_date: '2026-12-31' });
+    D.db.prepare("UPDATE tenders SET issuer_party='P-TN' WHERE code=?").run(T);
+    const cv = await H.call('POST', '/api/tenders/' + T + '/convert', { cookie });
+    N.ok(cv.status === 200 && !!(cv.json || {}).contract, '2061 تحويل الفايزة ⇒ كود عقد مفتوح', cv.status + ' ' + String(cv.body).slice(0, 140));
+    const oc = cv.json && cv.json.contract ? D.db.prepare('SELECT code FROM open_contracts WHERE code=?').get(cv.json.contract) : null;
+    N.ok(!!oc, '2061 العقد موجود فعلًا في open_contracts', JSON.stringify(cv.json && cv.json.contract));
+  } catch (e) { N.ok(false, 'المناقصات وقعت', String((e && e.message) || e)); }
+
   N.done();
 })();
