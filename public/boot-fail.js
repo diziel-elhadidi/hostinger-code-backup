@@ -48,3 +48,18 @@ window.addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='
   function auto() { var b = document.getElementById('dz-offline-game'); if (b) mount(b); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();
+
+// CSP-INLINE-HANDLERS: تحويل on*="…" لتفويض حدث واحد
+(function(){
+const H = {
+  1: function(event){ this.onerror=null;var s=document.createElement('script');s.src=this.src.replace(/\/app\.[a-f0-9]{6,40}\.js/,'/app.js');document.head.appendChild(s) },
+};
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onclick]') : null;
+  if(!el) return; const n=el.getAttribute('data-onclick'); if(H[n]) H[n].call(el,e);
+});
+document.addEventListener('change', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onchange]') : null;
+  if(!el) return; const n=el.getAttribute('data-onchange'); if(H[n]) H[n].call(el,e);
+});
+})();

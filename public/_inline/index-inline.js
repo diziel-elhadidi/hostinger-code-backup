@@ -1,0 +1,5 @@
+(function(){try{var p=JSON.parse(localStorage.getItem('dz-prefs')||'{}').theme;var m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;var t=(p==='light'||p==='dark')?p:(p==='system'?(m?'dark':'light'):'dark');document.documentElement.setAttribute('data-theme','light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+;
+/* 2026-12-08: تنضيف مرة واحدة لأي Service Worker قديم عالق — بعدها الصفحة بتسجل نسخة اليوم */(function(){try{var K='dz-sw-purge-2026-12-08';if(localStorage.getItem(K))return;localStorage.setItem(K,'1');if(!('serviceWorker' in navigator))return;navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return caches.keys()}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){})}catch(e){}})();
+;
+if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})})}

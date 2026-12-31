@@ -847,3 +847,14 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     boot();
   });
 })();
+
+// CSP-INLINE-HANDLERS (دفعة ٣)
+(function(){
+const H2 = {
+  1: function(event){ history.length>1?history.back():location.href='/' },
+};
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onclick]') : null;
+  if(!el) return; const n=el.getAttribute('data-onclick'); if(H2[n]) H2[n].call(el,e);
+});
+})();
