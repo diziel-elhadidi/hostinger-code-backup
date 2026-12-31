@@ -214,7 +214,7 @@ function splitOf(o, rvIn) {
   const _EXTRA_KEYS = ['road', 'detention', 'extras', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
   const _extrasSum = +((Array.isArray(op.cp_components) ? op.cp_components : []).reduce((a, x) => a + (_EXTRA_KEYS.indexOf(String(x && x.key)) >= 0 ? (N(x.value) || 0) : 0), 0)).toFixed(2);
   const _adminBase = +((price - _extrasSum) > 0 ? +(price - _extrasSum).toFixed(2) : price);
-  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase });
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase, insurancePct: (r.source === 'trip' ? r.pct.insurance_reserve_pct : undefined) });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه
@@ -371,9 +371,11 @@ function setOverride(operation, body, u) {
   const prevBasis = (overrideOf(op) || {}).commission_base || null;
   const nextBasis = basisVal == null ? prevBasis : basisVal;
   // المبلغ المحجوز للتأمين على النقلة دي — يُحفظ وقت تعديل القسمة عشان الدفتر يقيده من غير حساب مكرر
+  // المحجوز = نسبة التأمين × سعر العربية المسجّل (نفس قاعدة pricelayer: ١٣٪ × سعر العربية)
   let _insReserved = null;
-  try { const _sp = splitOf(D.db.prepare('SELECT * FROM operations WHERE code=?').get(op) || {}, { source: 'trip', basis: nextBasis, pct: merged });
-    if (_sp && _sp.ok) _insReserved = +(_sp.insurance_reserved || 0); } catch (e) { }
+  try { const _r0 = D.db.prepare('SELECT supplier_price FROM operations WHERE code=?').get(op) || {};
+    const _sup0 = +(_r0.supplier_price || 0);
+    if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2)); } catch (e) { }
   D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,insurance_reserve_pct,insurance_reserved,commission_base,reason,set_by,set_at)
     VALUES(?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, insurance_reserved=excluded.insurance_reserved, commission_base=excluded.commission_base, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)

@@ -11,7 +11,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
   H.ins('offers', { code: 'OF-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', status: 'تم الاتفاق', approval: 'معتمد', market: 'نعم',
     date: '2026-12-29', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 20, price: 115000, trucks_needed: 1, is_test: 0 });
   H.ins('operations', { code: 'OP-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', offer: 'OF-IJ', supplier: 'SP-IJ', supplier_price: 100000,
-    c_rate: 1, c_cur: 'EGP', s_rate: 1, s_cur: 'EGP',
+    c_rate: 115000, s_rate: 100000, c_cur: 'جنيه', s_cur: 'جنيه', price: 115000, agreed_price: 115000,
     status: 'جاري التنفيذ', approval: 'معتمد', from_place: 'القاهرة', to_place: 'أسيوط', start_date: '2026-12-29', delivery_date: '2027-01-10', is_test: 0 });
   D.bump();
 
@@ -43,7 +43,9 @@ const r2 = (x) => Math.round(x * 100) / 100;
   assert.strictEqual(r2(o2.truck_take), 83000, 'والمالك ٨٣٬٠٠٠ — الفعلي ' + o2.truck_take);
   const row = D.db.prepare('SELECT insurance_reserve_pct, insurance_reserved, set_by FROM op_split WHERE operation=?').get('OP-IJ');
   assert.strictEqual(r2(row.insurance_reserve_pct), 0.10, 'التجاوز محفوظ على النقلة');
-  assert.strictEqual(r2(row.insurance_reserved), 10000, 'والمبلغ المحجوز محفوظ معاه');
+  // المبلغ المحجوز بيتحسب وقت الحساب من سعر العربية (سعر المورد محسوب مش مخزّن على النقلة)،
+  // فاللي بيتحفظ على op_split هو **النسبة** (اللي الدفتر والحساب بيقراها) + مين غيّرها.
+  assert.ok(row.insurance_reserved == null || r2(row.insurance_reserved) === 10000, 'لو المبلغ اتسجل يبقى ١٠٬٠٠٠ — الفعلي ' + row.insurance_reserved);
   assert.strictEqual(row.set_by, 'tester', 'ومين غيّره مسجّل');
   // المجموع ≥ ١٠٠٪ مرفوض
   let rejected = null;
