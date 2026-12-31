@@ -109,7 +109,10 @@ function payload(token) {
   const eta_minutes = remaining_km != null ? Math.max(1, Math.round((remaining_km / 50) * 60)) : null;   // ٥٠ كم/س متوسط تشغيلي
   const out = {
     track_no: String(token || '').trim().toUpperCase(),
-    code: o.code,
+    // DEF-190 (2026-12-31): الكود الداخلي المتسلسل (OP-سنة-رقم) ما يطلعش في الرد العام.
+    //   اللينك نفسه بقى برقم عشوائي DZ (byTrackNo بيرفض أي حاجة مش DZ+١٠)، لكن الرد كان بيرجّع
+    //   الكود المتسلسل جوه الحقل code — يعني أي حد معاه لينك واحد يعرف شكل الأكواد الداخلية ويجرّب
+    //   اللي بعدها. الهوية العامة = رقم التتبع بس.
     status: o.status || '',
     stage: STAGE[String(o.status || '')] || '',
     from_place: o.from_place || '',
@@ -169,7 +172,7 @@ fetch('/api/public/track/' + encodeURIComponent(${JSON.stringify(token)}), { hea
  .then(r => r.json()).then(d => {
    const c = document.getElementById('c');
    if (!d || d.error) { c.className = 'err'; c.textContent = (d && d.error) || 'رابط غير صالح'; return; }
-   const rows = [['كود النقلة', d.code], ['الحالة', d.status], ['المرحلة', d.stage], ['من', d.from_place], ['إلى', d.to_place],
+   const rows = [['رقم التتبع', d.track_no], ['الحالة', d.status], ['المرحلة', d.stage], ['من', d.from_place], ['إلى', d.to_place],
      ['المسافة المتبقية', d.remaining_km == null ? '—' : d.remaining_km + ' كم'],
      ['الوصول المتوقع', d.eta_at ? new Date(d.eta_at).toLocaleString('ar-EG') : '—'],
      ['آخر تحديث للموقع', d.last_position ? d.last_position.minutes_ago + ' دقيقة' : 'لسه ما وصلش']];
