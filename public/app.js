@@ -8412,9 +8412,25 @@ async function pageSalesQuote(main, code) {
   const val = inp('validity', { type: 'number', attrs: { min: 1, max: 180 } });
   // تفاصيل الشحنة والعطلة (اختيارية): الحاجات اللي كانت في نموذج الطلب القديم ومش موجودة في الخطوط
   const iIn = (k, o = {}) => { const el = h(o.ta ? 'textarea' : 'input', Object.assign({ value: q.info[k] ?? '', disabled: ro, oninput: () => { q.info[k] = el.value; dirty = true; } }, o.ta ? { rows: 2 } : { type: 'text', inputmode: o.num ? 'decimal' : null }, o.attrs || {})); return el; };
+  // UI-TRUCK-TAXONOMY (٣١ ديسمبر ٢٠٢٦): اختيارين منفصلين — نوع الشاحنة ونوع البضاعة. قايمتين مختلفتين،
+  //   وحقل واحد مايعبّيش الاتنين. القيم القديمة المكتوبة نص حر بتفضل مقبولة ومحفوظة زي ما هي عبر «تاني».
+  const listSel = (k, list, o = {}) => {
+    const cur = String(q.info[k] == null ? '' : q.info[k]).trim();
+    const opts = (list || []).map((x) => String((x && x.label) || x || '').trim()).filter(Boolean);
+    const inList = !cur || opts.includes(cur);
+    const free = h('input', { type: 'text', value: inList ? '' : cur, placeholder: o.ph || 'اكتب النوع', disabled: ro, style: 'margin-top:4px', oninput: () => { q.info[k] = free.value; dirty = true; } });
+    free.hidden = inList;
+    const sel = h('select', { disabled: ro, 'aria-label': o.label || k, onchange: () => {
+      if (sel.value === '__other') { free.hidden = false; q.info[k] = free.value; free.focus(); } else { free.hidden = true; q.info[k] = sel.value; }
+      dirty = true; } },
+      h('option', { value: '' }, '— اختر —'),
+      opts.map((x) => h('option', { value: x, selected: cur === x }, x)),
+      h('option', { value: '__other', selected: !inList }, 'تاني (اكتبه)'));
+    return h('span', {}, sel, free);
+  };
   const basisSel = h('select', { disabled: ro, onchange: async (e) => { q.info.basis = e.target.value; dirty = true; await Promise.all(lines.map(refresh)); drawLines(); } }, (m.bases || ['للرحلة', 'للطن']).map(b => h('option', { value: b, selected: q.info.basis === b }, b === 'للطن' ? 'للطن' : (b === 'للبالتة' ? 'للبالتة' : 'للرحلة (للسيارة)'))));
   const chanSel = h('select', { disabled: ro, onchange: (e) => { q.info.channel = e.target.value || null; dirty = true; } }, h('option', { value: '' }, '—'), (m.channels || []).map(c => h('option', { value: c, selected: q.info.channel === c }, c)));
-  const hasInfo = ['cargo', 'tons', 'det_load', 'det_unload', 'det_rate', 'channel', 'notes'].some(k => q.info[k] != null && q.info[k] !== '') || q.info.basis === 'للطن';
+  const hasInfo = ['cargo', 'truck_type', 'tons', 'det_load', 'det_unload', 'det_rate', 'channel', 'notes'].some(k => q.info[k] != null && q.info[k] !== '') || q.info.basis === 'للطن';
   const brandBox = h('div', { class: 'chips' }); const drawBrand = () => brandBox.replaceChildren(Object.entries(m.brands).map(([k, b]) => h('button', { type: 'button', class: 'chip' + (q.brand === k ? ' on' : ''), disabled: ro, onclick: () => { q.brand = k; dirty = true; drawBrand(); } }, b.label || k))); drawBrand();
   // ---- الخطوط ----
   const box = h('div', { class: 'sq-lines' });
@@ -8523,7 +8539,9 @@ async function pageSalesQuote(main, code) {
       fld('يصدر باسم', brandBox, h('small', { class: 'muted' }, 'التصميم والألوان والشعار وترقيم العرض حسب العلامة التجارية')),
       fld('تاريخ العرض', inp('date', { type: 'date' })), fld('صلاحية العرض (أيام)', val)),
       h('details', { class: 'sq-more-d', open: hasInfo || null }, h('summary', {}, 'تفاصيل الشحنة والعطلة (اختياري)'),
-        h('div', { class: 'grid' }, fld('نوع البضاعة', iIn('cargo', { attrs: { placeholder: 'مثلاً: حديد، أسمدة، بالتات' } })), fld('الحمولة للرحلة (طن) — استرشادي للتحميل، ولا تدخل في السعر', iIn('tons', { attrs: { placeholder: 'مثلاً: 30 أو 30–40' } })), fld('السعر محسوب', basisSel),
+        h('div', { class: 'grid' }, fld('نوع البضاعة', listSel('cargo', (S.meta.lists && S.meta.lists.cargo_types) || [], { label: 'نوع البضاعة', ph: 'مثلاً: حديد، أسمدة، بالتات' })),
+          fld('نوع الشاحنة', listSel('truck_type', (S.meta.lists && S.meta.lists.truck_types) || [], { label: 'نوع الشاحنة', ph: 'مثلاً: تريلا، قلاب' })),
+          fld('الحمولة للرحلة (طن) — استرشادي للتحميل، ولا تدخل في السعر', iIn('tons', { attrs: { placeholder: 'مثلاً: 30 أو 30–40' } })), fld('السعر محسوب', basisSel),
           fld('أيام السماح في التحميل', iIn('det_load', { num: true })), fld('أيام السماح في التعتيق', iIn('det_unload', { num: true })), fld('سعر يوم العطلة', iIn('det_rate', { num: true }), h('small', { class: 'muted' }, 'تظهر كشرط في العرض')),
           fld('وسيلة الإرسال', chanSel)), fld('ملاحظات داخلية (لا تظهر للعميل)', iIn('notes', { ta: true })))),
     h('section', { class: 'panel' }, h('h4', {}, '2. الخطوط والأسعار'), box, h('div', { class: 'sq-legend' }, h('span', {}, h('i', { style: 'background:var(--good,#16794A)' }), 'آخر سعر من السجل'), h('span', {}, h('i', { style: 'background:var(--info-fg,#1E5A9A)' }), 'خط جديد: سعر من حاسبة التسعير'), h('span', {}, h('i', { style: 'background:var(--gold,#C6952D)' }), 'سعر معدّل يدوياً'))),
