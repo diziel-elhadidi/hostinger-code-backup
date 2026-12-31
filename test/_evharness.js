@@ -167,6 +167,13 @@ function boot(tag) {
       // PROOF-BATCH-A: العدّاد بياخد extPass كمان، فبنستخدم pass (أعلى من T.pass وextPass) بدل T.pass.
       console.log('\nOK ' + (tag || '') + (pass > 0 ? ' — ' + pass + ' فحص ناجح' : ' — الفحوص معدودة في الملف نفسه') + (extra ? ' · ' + extra : ''));
     }
+    // ٣١ ديسمبر ٢٠٢٦ (أمر main): **صفر فحوص = دليل غير صالح**. تيست بيطبع ٠/٠ ويخرج بنجاح
+    // بيدي دليل وهمي. التيستات اللي بتعدّ بـassert لازم تعلن عددها: H.done(null, { pass: N }).
+    const declared = !!(counter && (counter.pass != null || counter.passes != null));
+    if (!fails && pass === 0 && !declared) {
+      console.log('ZERO_CHECKS — صفر فحوص = دليل غير صالح. لو التيست بيستخدم assert أعلن العدد: H.done(null, { pass: N })');
+      process.exit(1);
+    }
     console.log('النتيجة: نجح ' + pass + ' · فشل ' + fails);
     process.exit(fails ? 1 : 0);
   }
