@@ -1424,7 +1424,7 @@ function termsGate(j) {
   const btn = h('button', { class: 'btn', disabled: true, onclick: async () => {
     err.textContent = ''; btn.disabled = true;
     try { await api('terms/accept', { method: 'POST', body: { accept: true, source: 'first-login' } }); toast('سُجّلت موافقتك على شروط الخدمة'); setTimeout(() => location.reload(), 900); }
-    catch (e) { err.textContent = tr(e.message); btn.disabled = false; }
+    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); btn.disabled = false; }
   } }, 'أوافق على شروط الخدمة');
   okBox.onchange = () => { btn.disabled = !okBox.checked; };
   const body = h('div', {},
@@ -9788,7 +9788,7 @@ async function shareLinkDialog(row) {
     let st; try { st = await api('share/manage?operation=' + encodeURIComponent(row.code)); } catch (e) { box.replaceChildren(h('div', { class: 'muted' }, 'مش قادر أقرا الحالة: ' + tr(e.message))); return; }
     if (!st.active) {
       box.replaceChildren(h('p', { class: 'muted' }, 'مفيش لينك ساري. اللينك بيعرض: من/إلى، الحالة، التاريخ، رقم النقلة، ومراحل الرحلة — من غير مستندات ولا أسعار ولا أرقام أشخاص.'),
-        h('button', { class: 'btn gold', onclick: async () => { try { await api('share/manage', { method: 'POST', body: { operation: row.code } }); toast('اتعمل لينك المشاركة'); draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'اعمل لينك مشاركة (٧ أيام)'));
+        h('button', { class: 'btn gold', onclick: async () => { try { await api('share/manage', { method: 'POST', body: { operation: row.code } }); toast('اتعمل لينك المشاركة'); draw(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'اعمل لينك مشاركة (٧ أيام)'));
       return;
     }
     const link = location.origin + st.url;
@@ -9797,7 +9797,7 @@ async function shareLinkDialog(row) {
       h('div', { class: 'muted' }, 'بينتهي: ' + fmtDate(String(st.expires_at || '').slice(0, 10)) + ' · اتفتح ' + (st.views || 0) + ' مرة'),
       h('div', { class: 'dz-acts' },
         h('button', { class: 'btn ghost sm', onclick: () => copyText(link) }, 'نسخ اللينك'),
-        h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm('تلغي لينك المشاركة؟')) return; try { await api('share/manage', { method: 'DELETE', body: { operation: row.code } }); toast('اللينك اتلغى'); draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء اللينك')));
+        h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm('تلغي لينك المشاركة؟')) return; try { await api('share/manage', { method: 'DELETE', body: { operation: row.code } }); toast('اللينك اتلغى'); draw(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إلغاء اللينك')));
   };
   modal(trf('لينك مشاركة — {v}', { v: row.code }), h('div', { class: 'panel' }, box, err), [h('button', { class: 'btn', onclick: () => closeModal() }, 'قفل')], 560);
   draw();
@@ -11701,7 +11701,7 @@ async function pageCargoTypes() {
   const btn = h('button', { class: 'btn', onclick: async () => {
     err.textContent = ''; btn.disabled = true;
     try { await api('portal/cargo-types', { method: 'POST', body: { name } }); inp.value = ''; name = ''; toast(tr('اتحفظ')); await draw(); }
-    catch (e) { err.textContent = tr(e.message); }
+    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     btn.disabled = false;
   } }, tr('أضف'));
   const draw = async () => {
@@ -11781,7 +11781,7 @@ async function pageFindTrucks() {
       await api('portal/search-requests', { method: 'POST', body });
       toast(tr('وصل طلبك للتشغيل'));
       await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     btn.disabled = false;
   } }, tr('ابعت الطلب للتشغيل'));
   const draw = async () => {
@@ -11925,7 +11925,7 @@ async function portalCreditAckPage() {
   const btn = h('button', { class: 'dz-btn', onclick: async () => {
     btn.disabled = true; err.textContent = '';
     try { await api('portal/credit-ack', { method: 'POST', body: { accept: true } }); await portalCreditAckPage(); }
-    catch (e) { err.textContent = tr(e.message); btn.disabled = false; }
+    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); btn.disabled = false; }
   } }, 'أوقّع الإقرار');
   const signed = m.ack ? h('div', { class: 'panel' }, 'الإقرار ساري — موقّع في ' + String(m.ack.signed_at || '').slice(0, 10) + ' على حد ' + Number(m.ack.limit_egp || 0) + ' جنيه و' + Number(m.ack.days || 0) + ' يوم') : null;
   const need = (!(Number(m.limit_egp) > 0)) ? h('p', { class: 'err' }, 'مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.') : null;
@@ -17363,7 +17363,7 @@ function inviteContactDialog() {
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
           h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { try { navigator.clipboard.writeText(link); toast(CI.t(L, 'copy')); } catch (e) { toast(CI.t(L, 'copy'), true); } } }, CI.t(L, 'copy')),
           h('a', { class: 'btn ghost sm', href: waLink(phone.value, txt), target: '_blank', rel: 'noopener' }, CI.t(L, 'share')))));
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     go.disabled = false;
   } }, CI.t(L, 'send'));
   modal(CI.t(L, 'title'), h('div', {}, pick,
@@ -17396,7 +17396,7 @@ async function portalContacts() {
       const full = /^https?:/i.test(link) ? link : (location.origin + link);
       try { await navigator.clipboard.writeText(full); toast('لينك الدعوة اتنسخ'); } catch (e) { toast('لينك الدعوة: ' + full); }
       await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
   const editOne = (c) => {
     const n2 = h('input', { class: 'dlg-in', value: c.name }), p2 = h('input', { class: 'dlg-in', value: c.phone, dir: 'ltr' }), e2 = h('input', { class: 'dlg-in', value: c.email || '', dir: 'ltr' }), er2 = h('div', { class: 'err' });
@@ -17411,7 +17411,7 @@ async function portalContacts() {
     if (!await askConfirm('تمسح «' + c.name + '» من دفترك؟')) return;
     err.textContent = '';
     try { await api('contacts/' + c.id, { method: 'DELETE' }); toast('اتمسحت'); await draw(); }
-    catch (e) { err.textContent = tr(e.message); }
+    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
   const draw = async () => {
     let d;
@@ -17439,7 +17439,7 @@ async function portalContacts() {
       name.value = ''; phone.value = ''; email.value = ''; note.value = '';
       toast('اتضافت');
       await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     addBtn.disabled = false;
   };
   const impBtn = h('button', { type: 'button', class: 'btn ghost' }, 'استورد من جهازك');
@@ -17454,7 +17454,7 @@ async function portalContacts() {
       const r = await api('contacts/import', { method: 'POST', body: { contacts: payload } });
       toast('اتضاف ' + r.added + ' · اتخطى ' + r.skipped + ' مكرر');
       await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
   filter.oninput = () => draw();
   box.append(
@@ -17536,7 +17536,7 @@ async function portalEntryPermits() {
         await api('portal/entry-permits/' + encodeURIComponent(p.code) + '/cancel', { method: 'POST', body: { reason: String(why || '').trim() } });
         toast('التصريح اتلغى');
         await draw();
-      } catch (e) { err.textContent = tr(e.message); }
+      } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     } }, 'إلغاء التصريح'));
     box.append(
       h('div', { class: 'panel' },
