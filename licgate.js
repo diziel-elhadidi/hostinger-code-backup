@@ -33,8 +33,8 @@ function daysLeft(exp, today) {   // null = غير مسجل أو صيغة خطأ
   return Math.round((a - b) / 86400000);
 }
 
-const driverOf = (code) => { try { return D.db.prepare('SELECT code,name,license_no,license_exp,status,created_at,user_id FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(code)) || null; } catch { return null; } };
-const truckOf = (code) => { try { return D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp,status FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(code)) || null; } catch { return null; } };
+const driverOf = (code) => { try { return D.db.prepare('SELECT code,name,license_no,license_exp,status,created_at,user_id FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(code)) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:36' }); return null; } };
+const truckOf = (code) => { try { return D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp,status FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(code)) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:37' }); return null; } };
 const driverName = (d) => String((d && d.name) || '').trim();
 
 // فحص ناقل واحد: يرجع مشكلة أو null
@@ -62,7 +62,7 @@ function truckIssues(code, today) {
 // قايمة السماح اليدوية (الإعدادات) — تُضاف فوق التلقائي، لا بدلًا منه
 function allowSet() {
   let v = [];
-  try { v = D.getSettings().licgate_allow; } catch { v = []; }
+  try { v = D.getSettings().licgate_allow; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:65' }); v = []; }
   if (typeof v === 'string') v = v.split(/[\s,]+/);
   return new Set((Array.isArray(v) ? v : []).map((x) => String(x == null ? '' : x).trim()).filter(Boolean));
 }
@@ -73,7 +73,7 @@ let _impLoggedOnce = false;
 function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أول مرة فقط، حتى يظهر أي استيراد مستقبلي بنفس المصدر
   if (_impLoggedOnce) return false;
   _impLoggedOnce = true;
-  try { D.audit(user || 'النظام', 'op_license_exempt_imported', 'operations', String(code || ''), { source: String(src || ''), note: 'أول تخطٍّ لبوابة التراخيص بسبب دفعة الاستيراد التاريخية 2026-12-14' }); } catch (e) {}
+  try { D.audit(user || 'النظام', 'op_license_exempt_imported', 'operations', String(code || ''), { source: String(src || ''), note: 'أول تخطٍّ لبوابة التراخيص بسبب دفعة الاستيراد التاريخية 2026-12-14' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:76' });}
   return true;
 }
 
@@ -82,7 +82,7 @@ function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أ�
 function tripLastMap() {
   const m = new Map();
   let rows = [];
-  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>'' AND COALESCE(status,'')<>'ملغاة'" + D.noTest('operations')).all(); } catch { return m; }
+  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>'' AND COALESCE(status,'')<>'ملغاة'" + D.noTest('operations')).all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:85' }); return m; }
   for (const r of rows) {
     const d = isoDate(r.delivery_date) || isoDate(r.start_date) || isoDate(r.created_at);
     if (!isDay(d)) continue;
@@ -129,7 +129,7 @@ function check(o) {
   }
   if (tcode) { if (manual.has(tcode)) waived.push({ kind: 'truck', code: tcode, why: 'manual', reason: 'في قايمة السماح اليدوية' }); else for (const i of truckIssues(tcode, today)) issues.push(i); }
   if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا لا في server.js
-    try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
+    try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:132' });}
   }
   for (const i of docsIssues(tcode, dcode, ccode)) issues.push(i);   // بوابة المستندات التلاتة (رخصة · تأمين · وش السواق)
   return { ok: issues.length === 0, issues, today, driver: dcode || null, truck: tcode || null, client: ccode || null, waived, allow_count: auto.size + manual.size };
@@ -165,9 +165,9 @@ const ID_KINDS = ['بطاقة الرقم القومي', 'بطاقة / سجل ت�
 const REG_KINDS = ['السجل التجاري', 'سجل تجاري'];
 const TAX_KINDS = ['البطاقة الضريبية', 'بطاقة ضريبية'];
 
-function cacheEnsure() { try { D.db.exec('CREATE TABLE IF NOT EXISTS docs_gate_approved (entity TEXT NOT NULL, code TEXT NOT NULL, kind TEXT NOT NULL, at TEXT, PRIMARY KEY (entity, code, kind))'); return true; } catch (e) { return false; } }
-function cacheRemember(entity, code, kind) { try { cacheEnsure(); D.db.prepare('INSERT OR REPLACE INTO docs_gate_approved(entity,code,kind,at) VALUES(?,?,?,?)').run(String(entity), String(code), String(kind), new Date().toISOString()); } catch (e) {} }
-function cacheKnows(entity, code, kinds) { const want = (Array.isArray(kinds) ? kinds : [kinds]).map(normKind); try { return D.db.prepare('SELECT kind FROM docs_gate_approved WHERE entity=? AND code=?').all(String(entity), String(code)).some((r) => want.indexOf(normKind(r.kind)) >= 0); } catch (e) { return false; } }
+function cacheEnsure() { try { D.db.exec('CREATE TABLE IF NOT EXISTS docs_gate_approved (entity TEXT NOT NULL, code TEXT NOT NULL, kind TEXT NOT NULL, at TEXT, PRIMARY KEY (entity, code, kind))'); return true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:168' }); return false; } }
+function cacheRemember(entity, code, kind) { try { cacheEnsure(); D.db.prepare('INSERT OR REPLACE INTO docs_gate_approved(entity,code,kind,at) VALUES(?,?,?,?)').run(String(entity), String(code), String(kind), new Date().toISOString()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:169' });} }
+function cacheKnows(entity, code, kinds) { const want = (Array.isArray(kinds) ? kinds : [kinds]).map(normKind); try { return D.db.prepare('SELECT kind FROM docs_gate_approved WHERE entity=? AND code=?').all(String(entity), String(code)).some((r) => want.indexOf(normKind(r.kind)) >= 0); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:170' }); return false; } }
 
 // مرفق معتمد: { ok, down }. down = المخزن مش مقروء، ووقتها الحكم على ذاكرة الاعتماد مش على الصمت.
 function approvedDocState(entity, code, kinds) {
@@ -175,7 +175,7 @@ function approvedDocState(entity, code, kinds) {
   if (!String(code || '').trim()) return { ok: false, down: false };
   let rows;
   try { rows = D.db.prepare("SELECT kind FROM attachments WHERE entity=? AND ref_code=? AND COALESCE(review,'')='معتمد'").all(String(entity), String(code).trim()); }
-  catch (e) { rows = null; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:178' }); rows = null; }
   if (!Array.isArray(rows)) return { ok: cacheKnows(entity, code, kinds), down: true };
   const hit = rows.filter((r) => want.indexOf(normKind(r.kind)) >= 0);
   if (hit.length) { cacheRemember(entity, code, hit[0].kind); return { ok: true, down: false }; }
@@ -188,8 +188,8 @@ function alertStoreDown(entity, code, field) {
   const k = String(entity) + '|' + String(code) + '|' + String(field || '');
   if (_storeDown.has(k)) return;
   _storeDown.add(k);
-  try { D.audit('النظام', 'docs_gate_store_down_pass', String(entity), String(code || ''), { field: field || null, note: 'مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه' }); } catch (e) {}
-  try { const NT = require('./notify'); NT.notify(NT.staffExact(STAFF), { title: 'مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين', body: String(entity) + ' ' + String(code) + ': عدّى على اعتماد قديم (' + String(field || '') + ') والمخزن مش مقروء. راجع مستودع المستندات.', url: '/licgate.html', tag: 'docsstore-' + String(entity) + '-' + String(code), kind: 'license' }); } catch (e) {}
+  try { D.audit('النظام', 'docs_gate_store_down_pass', String(entity), String(code || ''), { field: field || null, note: 'مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:191' });}
+  try { const NT = require('./notify'); NT.notify(NT.staffExact(STAFF), { title: 'مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين', body: String(entity) + ' ' + String(code) + ': عدّى على اعتماد قديم (' + String(field || '') + ') والمخزن مش مقروء. راجع مستودع المستندات.', url: '/licgate.html', tag: 'docsstore-' + String(entity) + '-' + String(code), kind: 'license' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:192' });}
 }
 
 // تصنيف العميل — نفس قاعدة reqquote.clientClass (الحكم من client_class على الطرف)
@@ -206,7 +206,7 @@ function clientDocIssues(clientCode) {
   const code = String(clientCode || '').trim();
   if (!code) return [];
   let p = null;
-  try { p = D.db.prepare('SELECT code,name,client_class FROM parties WHERE code=?').get(code); } catch (e) { p = null; }
+  try { p = D.db.prepare('SELECT code,name,client_class FROM parties WHERE code=?').get(code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:209' }); p = null; }
   if (!p) return [];                        // طرف مش موجود = مش شغل البوابة دي
   const kind = clientKind(p.client_class);
   if (!kind) return [];                     // نوع غير مسجّل: مايتقفلش هنا — بيتحسب في تقرير العدد
@@ -228,13 +228,13 @@ function truckDocStateApproved(code, kinds) {
   try {
     const rows = D.db.prepare("SELECT s.kind FROM truck_doc_status s JOIN attachments a ON a.id=s.doc_id WHERE UPPER(s.truck)=UPPER(?) AND s.state='approved' AND a.entity='trucks'").all(String(code).trim());
     return rows.some((r) => want.indexOf(normKind(r.kind)) >= 0);
-  } catch (e) { return false; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:231' }); return false; }
 }
 function licenceScreenApproved(code) {
-  try { const r = D.db.prepare('SELECT status FROM truck_licences WHERE UPPER(truck)=UPPER(?) ORDER BY version DESC, id DESC LIMIT 1').get(String(code || '').trim()); return !!(r && String(r.status) === 'approved'); } catch (e) { return false; }
+  try { const r = D.db.prepare('SELECT status FROM truck_licences WHERE UPPER(truck)=UPPER(?) ORDER BY version DESC, id DESC LIMIT 1').get(String(code || '').trim()); return !!(r && String(r.status) === 'approved'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:234' }); return false; }
 }
 function insuranceLinkedApproved(code) {
-  try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(String(code || '').trim()); const id = Number((r && r.insurance_doc_id) || 0); if (!(id > 0)) return false; const a = D.db.prepare("SELECT review FROM attachments WHERE id=? AND entity='trucks'").get(id); return !!(a && require('./gates').isApprovedDoc(a)); } catch (e) { return false; }   // GATES-KEYED-ON-FREE-TEXT: اعتماد المستند بمفتاح حالة
+  try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(String(code || '').trim()); const id = Number((r && r.insurance_doc_id) || 0); if (!(id > 0)) return false; const a = D.db.prepare("SELECT review FROM attachments WHERE id=? AND entity='trucks'").get(id); return !!(a && require('./gates').isApprovedDoc(a)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:237' }); return false; }   // GATES-KEYED-ON-FREE-TEXT: اعتماد المستند بمفتاح حالة
 }
 // رخصة العربية: مرفق معتمد، أو رخصة معتمدة من شاشة الرخصة (truck_licences)، أو مستند معتمد في ملف العربية
 function truckLicenceState(code) {
@@ -258,7 +258,7 @@ function driverFaceState(code) {
     const d = D.db.prepare('SELECT face_ref_doc, face_ref_approved FROM drivers WHERE code=?').get(String(code || '').trim());
     const ref = String((d && d.face_ref_doc) || '').trim(), appr = String((d && d.face_ref_approved) || '').trim();
     if (ref && appr && D.db.prepare('SELECT 1 FROM documents WHERE code=? LIMIT 1').get(ref)) { cacheRemember('drivers', code, DRV_FACE_KINDS[0]); return { ok: true, down: false }; }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:261' });}
   return st;
 }
 const truckLicenceApproved = (code) => truckLicenceState(code).ok;
@@ -267,7 +267,7 @@ const driverFaceApproved = (code) => driverFaceState(code).ok;
 
 function docsIssues(truckCode, driverCode, clientCode) {
   const out = [];
-  try { if (!require('./docsgate').enforce()) return out; } catch (e) { return out; }
+  try { if (!require('./docsgate').enforce()) return out; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:270' }); return out; }
   const t = String(truckCode || '').trim(), d = String(driverCode || '').trim();
   const push = (kind, code, field, label, st) => {
     if (st.ok) { if (st.down) alertStoreDown(kind === 'truck' ? 'trucks' : 'drivers', code, field); return; }
@@ -294,7 +294,7 @@ function assert(o) {
     // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد عبر main): بوابة المستندات بترفض بـ٤٠٣ مش ٤٠٠ — المستند الناقص منع جاهزية،
     // مش طلب غلط. والرد بيتسجل بكوده DOCS_GATE_BLOCKED عشان يبان في التدقيق.
     if (_docs.length) {
-      try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver || o.client) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, client: (o && o.client) || null, missing: _docs.map((x) => x.msg), code: 'DOCS_GATE_BLOCKED' }); } catch (e) {}
+      try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver || o.client) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, client: (o && o.client) || null, missing: _docs.map((x) => x.msg), code: 'DOCS_GATE_BLOCKED' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:297' });}
       const e = new Error('النقلة لن تُفتح — المستندات الناقصة: ' + _docs.map((x) => x.msg).join(' · ') + ' — ارفع المستند واعتمده الأول، أو اختار ناقل/عربية/عميل تاني.');
       e.status = 403; e.code = 'DOCS_GATE_BLOCKED'; e.docs = _docs; e.license = r;
       throw e;
@@ -310,7 +310,7 @@ function report(today) {
   const day = today || cairoToday(), manual = allowSet(), lastMap = tripLastMap(), auto = autoSet(day, lastMap);
   const allow = [], grace = [], blocked = [];
   let rows = [];
-  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0 ORDER BY code').all(); } catch { rows = []; }
+  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0 ORDER BY code').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:313' }); rows = []; }
   for (const d of rows) {
     const lic = driverIssue(d.code, day), g = graceOf(d.code, day);
     const base = { code: d.code, name: driverName(d), license_exp: isoDate(d.license_exp) || null, last_trip: lastMap.get(d.code) || null, grace_end: g ? g.end : null };
@@ -341,19 +341,19 @@ function scan(today) {   // كل الكيانات التي تحتاج إشعار
     if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهٍ من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
     else if (ALERT_DAYS.includes(dl)) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'warn', msg: `${label} باقي ${dl} يوم (${isoDate(exp)})` });
   };
-  try { for (const d of D.db.prepare('SELECT code,name,license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all()) push('driver', d.code, 'license_exp', `رخصة الناقل ${d.code}${d.name ? ' (' + d.name + ')' : ''}`, d.license_exp); } catch {}
+  try { for (const d of D.db.prepare('SELECT code,name,license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all()) push('driver', d.code, 'license_exp', `رخصة الناقل ${d.code}${d.name ? ' (' + d.name + ')' : ''}`, d.license_exp); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:344' });}
   try { for (const t of D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND COALESCE(is_archived,0)=0').all()) {
     const p = t.head_plate ? ` (${t.head_plate})` : '';
     push('truck', t.code, 'head_exp', `ترخيص العربية ${t.code}${p}`, t.head_exp);
     push('truck', t.code, 'insurance_exp', `تأمين العربية ${t.code}${p}`, t.insurance_exp);
-  } } catch {}
+  } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:349' });}
   return { day, items: out };
 }
 // تنبيهات مهلة السواق الجديد: ٣ أيام، يوم، وآخر يوم/الانتهاء — لمحمد وللسواق
 function graceScan(today) {
   const day = today || cairoToday(), out = [];
   let rows = [];
-  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at,user_id FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all(); } catch { return out; }
+  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at,user_id FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:356' }); return out; }
   for (const d of rows) {
     if (daysLeft(d.license_exp, day) !== null) continue;              // عنده رخصة مسجلة — المهلة غير شغالة عليه
     const g = graceOf(d.code, day); if (!g) continue;
@@ -369,19 +369,19 @@ function run(today) {   // مرة في اليوم
   ensureTable();
   const { items } = scan(day), gitems = graceScan(day);
   let seen = new Set();
-  try { seen = new Set(D.db.prepare('SELECT kind,code,field FROM license_alert_log WHERE day=?').all(day).map((r) => r.kind + '|' + r.code + '|' + (r.field || ''))); } catch {}
+  try { seen = new Set(D.db.prepare('SELECT kind,code,field FROM license_alert_log WHERE day=?').all(day).map((r) => r.kind + '|' + r.code + '|' + (r.field || ''))); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:372' });}
   const fresh = items.filter((x) => !seen.has(x.kind + '|' + x.code + '|' + x.field));
   const gfresh = gitems.filter((x) => !seen.has(x.kind + '|' + x.code + '|' + (x.field || '')));
-  if (!fresh.length && !gfresh.length) { try { D.audit('النظام', 'license_scan_ok', 'settings', day, { due: items.length, sent: 0, grace: gitems.length }); } catch {} return { ok: true, day, due: items.length, sent: 0, grace: 0 }; }
+  if (!fresh.length && !gfresh.length) { try { D.audit('النظام', 'license_scan_ok', 'settings', day, { due: items.length, sent: 0, grace: gitems.length }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:375' });} return { ok: true, day, due: items.length, sent: 0, grace: 0 }; }
   const ins = D.db.prepare('INSERT OR REPLACE INTO license_alert_log(day,kind,code,field,days,exp,level,at) VALUES(?,?,?,?,?,?,?,?)');
   const at = new Date().toISOString();
-  for (const x of fresh.concat(gfresh)) { try { ins.run(day, x.kind, x.code, x.field, x.days, x.exp, x.level, at); } catch {} }
+  for (const x of fresh.concat(gfresh)) { try { ins.run(day, x.kind, x.code, x.field, x.days, x.exp, x.level, at); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:378' });} }
   const NT = require('./notify');
   // ١) الستاف: الرخصة + مهل السواقين
   const all = [...fresh, ...gfresh], bad = all.filter((x) => x.level === 'bad'), warn = all.filter((x) => x.level === 'warn');
   const body = [...bad, ...warn].slice(0, 12).map((x) => '• ' + x.msg).join('\n') + (all.length > 12 ? `\n… و${all.length - 12} كمان` : '');
   const title = bad.length ? `تراخيص/مهل منتهية: ${bad.length} — النقلات عليها مقفولة` : `تراخيص ومهل قربت تنتهي: ${warn.length}`;
-  try { NT.notify(NT.staffExact(STAFF), { title, body, url: '/licgate.html', tag: 'lic-' + day, kind: 'license' }); } catch (e) { try { D.audit('النظام', 'license_alert_notify_fail', 'settings', day, { err: String(e && e.message || e).slice(0, 160) }); } catch {} }
+  try { NT.notify(NT.staffExact(STAFF), { title, body, url: '/licgate.html', tag: 'lic-' + day, kind: 'license' }); } catch (e) { try { D.audit('النظام', 'license_alert_notify_fail', 'settings', day, { err: String(e && e.message || e).slice(0, 160) }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:384' });} }
   //   ٢) كل سائق في مهلة: إشعاره هو أيضًا
   for (const g of gfresh) {
     try {
@@ -389,19 +389,19 @@ function run(today) {   // مرة في اليوم
       if (g.user_id) ids.push(Number(g.user_id));
       const d = driverOf(g.code);
       if (!ids.length && d && d.user_id) ids.push(Number(d.user_id));
-      if (!ids.length) { try { ids.push(...NT.party(g.code)); } catch {} }
+      if (!ids.length) { try { ids.push(...NT.party(g.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:392' });} }
       if (ids.length) NT.notify(ids, { title: 'مهلة الرخصة', body: g.msg, url: '/staff/#/drivers/' + encodeURIComponent(g.code), tag: 'grace-' + g.code + '-' + day, kind: 'license' });
-      else try { D.audit('النظام', 'license_driver_no_account', 'drivers', g.code, { day }); } catch {}
-    } catch {}
+      else try { D.audit('النظام', 'license_driver_no_account', 'drivers', g.code, { day }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:394' });}
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:395' });}
   }
-  try { D.audit('النظام', 'license_alert_sent', 'settings', day, { bad: bad.length, warn: warn.length, grace: gfresh.length, codes: all.map((x) => x.kind + ':' + x.code) }); } catch {}
+  try { D.audit('النظام', 'license_alert_sent', 'settings', day, { bad: bad.length, warn: warn.length, grace: gfresh.length, codes: all.map((x) => x.kind + ':' + x.code) }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:397' });}
   return { ok: true, day, due: items.length + gitems.length, sent: fresh.length + gfresh.length, bad: bad.length, warn: warn.length, grace: gfresh.length };
 }
 
 let lastDay = null;
 function tick() {
   try { const day = cairoToday(); if (lastDay === day) return; lastDay = day; run(day); }
-  catch (e) { try { D.audit('النظام', 'license_alert_error', 'settings', 'licgate', { err: String(e && e.message || e).slice(0, 160) }); } catch {} }
+  catch (e) { try { D.audit('النظام', 'license_alert_error', 'settings', 'licgate', { err: String(e && e.message || e).slice(0, 160) }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:404' });} }
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
@@ -423,7 +423,7 @@ module.exports = { assignMsg, truckAssignIssues, docsIssues, clientDocIssues, cl
 const MS = ALERT_DAYS;   // توافق مع النسخة التانية (٣٠/١٥/٧/١)
 function cfg() {
   let S = {};
-  try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  try { S = D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'licgate.js:426' }); S = {}; }
   const v = S.licgate_enabled;
   return { on: v === true || v === 1 || v === '1' || v === 'true' };
 }
