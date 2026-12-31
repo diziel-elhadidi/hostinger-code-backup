@@ -13,7 +13,12 @@ const LUMP = (META.match(/const CALC_LUMP = '([^']+)'/) || [])[1];
 const ALL = CALCS.concat(LUMP ? [LUMP] : []);
 
 ok(!/calcFromUnit/.test(SRC), 'calcFromUnit القديمة (اللي كانت بتحوّل شهري/بالنقلة لبالعدد) مش موجودة');
-ok(/b\.calc = String\(unitSel\.value \|\| ''\);/.test(SRC), 'calc بيتبعت زي ما اختاره المستخدم');
+// ٣١ ديسمبر ٢٠٢٦: القيمة بقت canonical (WIZ-CALC-CANON) — CALC_CANON(unitSel.value) — مش نص الخانة الخام.
+// الفحص بقى: الشاشة بتبعت اختيار المستخدم عبر CALC_CANON، ومخرجات CALC_CANON كلها من قايمة السيرفر.
+ok(/b\.calc = CALC_CANON\(unitSel\.value\)/.test(SRC), 'calc بيتبعت من اختيار المستخدم عبر CALC_CANON');
+const _canon = (SRC.match(/const CALC_CANON = \(v\) => \{([\s\S]{0,1200}?)\n  \};/) || [])[1] || '';
+const _outs = [..._canon.matchAll(/return "([^"]+)"/g)].map((m) => m[1]);
+ok(_outs.length > 0 && _outs.every((x) => ALL.includes(x)), 'مخرجات CALC_CANON كلها من قايمة السيرفر', _outs.filter((x) => !ALL.includes(x)));
 ok(/b\.unit = unitFromCalc\(\);/.test(SRC), 'unit بيتشتق من القايمة الصح');
 
 const iA = SRC.indexOf('const PRICE_UNITS = [');

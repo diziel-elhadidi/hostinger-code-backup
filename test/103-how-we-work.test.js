@@ -37,7 +37,11 @@ for (const id of ['qf-name', 'qf-phone', 'qf-co', 'qf-trucks', 'qf-cargo', 'qf-r
   ok(html.indexOf('id="' + id + '"') > 0, 'حقل موجود: ' + id);
 }
 ok(/type="number"[^>]*min="1"[^>]*max="500"/.test(html), 'عدد الشاحنات من ١ لـ٥٠٠');
-ok(html.indexOf('201000192313') === -1 && html.indexOf('mailto:diziel.eg@gmail.com') > 0, 'الإرسال بيفتح الإيميل — ومفيش رقم شخصي');
+// ٣١ ديسمبر ٢٠٢٦ (UI-195 + أمر main): الزرار بقى «واتساب» وبيفتح واتساب فعلًا برقم من /api/public،
+// ولو مفيش رقم بيحوّل على info@diziel.com. الفحص بقى: مفيش رقم شخصي مكتوب + السلوك من الإعداد + بديل بريدي.
+ok(html.indexOf('201000192313') === -1 && html.indexOf('01000192313') === -1, 'مفيش رقم شخصي مكتوب في الصفحة');
+ok(/api\/public/.test(html) && /wa\.me\//.test(html), 'الإرسال بيجيب رقم الواتساب من الإعدادات ويفتح واتساب');
+ok(/info@diziel\.com/.test(html), 'وفيه بديل بريدي لو الرقم مش مضبوط');
 ok(/name\.length<3/.test(html), 'تحقق الاسم');
 ok(/\^1\[0125\]\[0-9\]\{8\}\$/.test(html), 'تحقق الموبايل المصري');
 ok(/Number\(tr\)>=1&&Number\(tr\)<=500/.test(html), 'تحقق عدد الشاحنات');
