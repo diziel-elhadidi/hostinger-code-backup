@@ -16,27 +16,30 @@ const D = H.D;
   //   يعني المسار بيعتمد على حالة ربط حقيقية مش على صف مزروع. الحكم النهائي لازم يكون بفحص على برود بتوكن حقيقي.
   //   مش بحوّله لعيب ولا لنجاح من هنا — ده بند مفتوح.
 
-  // ===== 652 · UI-026 — CSP مقابل السكربتات الجوّه =====
-  // لو الـCSP بيقول script-src 'self' من غير unsafe-inline، يبقى ممنوع يكون في الصفحة سكربت جوّه HTML.
+  // ===== 652 · UI-026 — CSP مقابل السكربتات الجوّه (كل الصفحات العامة) =====
+  // سياسة الموقع script-src 'self' من غير unsafe-inline ⇒ أي سكربت تنفيذي جوّه الصفحة مابيشتغلش.
+  //   index.html نضيفة، لكن offline/reset/recover/verify لسه فيهم بلوك جوّه الصفحة ⇒ الزرار مابيشتغلش.
+  //   (ld+json / template / text/plain مش سكربتات تنفيذية — مستثنيين.)
   try {
-    const r = await H.call('GET', '/');
-    const csp = String(((r.headers || {})['content-security-policy']) || ((r.headers || {})['Content-Security-Policy']) || '');
-    N.ok(r.status === 200, 'الصفحة الرئيسية بتفتح ٢٠٠', r.status);
-    N.ok(csp.length > 0, 'في CSP header على الصفحة', csp.slice(0, 90));
+    const root = await H.call('GET', '/');
+    const csp = String(((root.headers || {})['content-security-policy']) || ((root.headers || {})['Content-Security-Policy']) || '');
     const m = csp.match(/script-src([^;]*)/i);
-    const scriptSrc = m ? m[1] : '';
-    const inlineAllowed = /unsafe-inline/.test(scriptSrc);
-    const html = String(r.body || '');
-    // السكربتات غير القابلة للتنفيذ (ld+json · template) مش بتتأثر بالـCSP — بنستثنيها قبل الحكم.
-    const inline = (html.match(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]{0,2000}?<\/script>/gi) || []).filter((s) => {
-      if (/type\s*=\s*["'](application\/ld\+json|application\/json|text\/template|text\/plain)["']/i.test(s)) return false;
-      return s.replace(/<script[^>]*>|<\/script>/gi, '').trim().length > 0;
-    });
-    N.ok(inlineAllowed || inline.length === 0, inlineAllowed ? 'CSP بيسمح بالـinline فمفيش تعارض' : 'CSP من غير unsafe-inline ومفيش سكربت جوّه الصفحة (كان بيبوّظ ٤ سكربتات)', JSON.stringify({ inline_allowed: inlineAllowed, inline_blocks: inline.length, script_src: scriptSrc.slice(0, 60) }));
-    if (!inlineAllowed) {
-      const ext = (html.match(/<script[^>]*\bsrc=/gi) || []).length;
-      N.ok(ext > 0, 'والسكربتات بتيجي من ملفات (src) مش جوّه الصفحة', String(ext));
+    const inlineAllowed = /unsafe-inline/.test(m ? m[1] : '');
+    N.ok(root.status === 200 && csp.length > 0, 'الصفحة الرئيسية بتفتح وفيها CSP', csp.slice(0, 80));
+    const pages = ['/', '/offline', '/reset', '/recover', '/verify', '/join'];
+    const bad = []; const skipped = [];
+    for (const pth of pages) {
+      const r = await H.call('GET', pth);
+      if (r.status !== 200) { skipped.push(pth + '⇒' + r.status); continue; }
+      const html = String(r.body || '');
+      const blocks = html.match(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]{0,4000}?<\/script>/gi) || [];
+      const exec = blocks.filter((b2) => {
+        if (/type\s*=\s*["'](application\/ld\+json|application\/json|text\/template|text\/plain)["']/i.test(b2)) return false;
+        return b2.replace(/<script[^>]*>|<\/script>/gi, '').trim().length > 0;
+      });
+      if (!inlineAllowed && exec.length > 0) bad.push(pth + ' (' + exec.length + ')');
     }
+    N.ok(bad.length === 0, 'مفيش سكربت تنفيذي جوّه أي صفحة عامة والـCSP مابيسمحش بالـinline', bad.join(' · ') + (skipped.length ? ' | مسارات مش مقاسة: ' + skipped.join(' ') : ''));
   } catch (e) { N.ok(false, 'UI-026 CSP وقع', String((e && e.message) || e)); }
 
   // ===== 2018 · UJ-DRV-10 — فصل المهام: السواق مايعتمدش مدفوعاته =====

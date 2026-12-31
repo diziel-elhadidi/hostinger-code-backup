@@ -194,5 +194,31 @@ const D = H.D;
     N.ok(fsx.existsSync(path.join(ROOT, 'public')), 'مجلد النشر موجود واتفحص (مش فحص فاضي)', 'public');
   } catch (e) { N.ok(false, 'STALE-BACKUP-FILES وقع', String((e && e.message) || e)); }
 
+  // ===== 2019 · UJ-DRV-1 — طلب السواق للربط بعربية =====
+  // الطلب بيتسجل «بانتظار» · لوحة غلط ⇒ ٤٠٤ · طلب قائم ⇒ ٤٠٠ · عربية مشغولة بسواق تاني ⇒ ٤٠٠.
+  try {
+    H.ins('parties', { code: 'P-DRV1', name: 'مالك العربية', type: 'مالك', status: 'نشط', reg_date: '2026-12-31' });
+    H.ins('trucks', { code: 'TR-DRV1', head_plate: 'د ر 1019', owner_party: 'P-DRV1', approval: 'معتمد', status: 'نشط' });
+    H.ins('trucks', { code: 'TR-DRV2', head_plate: 'د ر 2019', owner_party: 'P-DRV1', approval: 'معتمد', status: 'نشط' });
+    const uD = H.user('qa-drv-2019', 'driver', { phone: '01099002019', phone_verified: 1 });
+    const uD2 = H.user('qa-drv-2019b', 'driver', { phone: '01099002020', phone_verified: 1 });
+    H.ins('drivers', { code: 'DRV-2019', name: 'سواق طالب', user_id: uD, approval: 'معتمد', status: 'نشط' });
+    H.ins('drivers', { code: 'DRV-2019B', name: 'سواق تاني', user_id: uD2, approval: 'معتمد', status: 'نشط' });
+    const c1 = H.sess(uD), c2 = H.sess(uD2);
+    const nf = await H.call('POST', '/api/driver/link', { cookie: c1, body: { truck: 'مش-موجودة-9999' } });
+    N.ok(nf.status === 404, 'لوحة مش موجودة ⇒ ٤٠٤', nf.status + ' ' + String(nf.body).slice(0, 90));
+    const r1 = await H.call('POST', '/api/driver/link', { cookie: c1, body: { truck: 'د ر 1019', note: 'عايز أشتغل عليها' } });
+    N.ok(r1.status === 200 && (r1.json || {}).ok === true && !!(r1.json || {}).id, 'الطلب اتقبل وبيرجع رقمه', r1.status + ' ' + String(r1.body).slice(0, 110));
+    const row = D.db.prepare("SELECT * FROM driver_links WHERE driver='DRV-2019'").get() || {};
+    N.ok(row.status === 'pending' && String(row.truck) === 'TR-DRV1' && !!row.requested_by, 'صف الطلب في driver_links بحالة pending وباسم مقدّمه', JSON.stringify({ s: row.status, t: row.truck, by: row.requested_by }));
+    const dup = await H.call('POST', '/api/driver/link', { cookie: c1, body: { truck: 'د ر 2019' } });
+    N.ok(dup.status === 400 && /قائم|اسحب/.test(String(dup.body)), 'طلب تاني وعنده طلب قائم ⇒ ٤٠٠', dup.status + ' ' + String(dup.body).slice(0, 100));
+    H.ins('driver_links', { driver: 'DRV-2019B', truck: 'TR-DRV2', status: 'active', requested_by: 'qa-drv-2019b', requested_at: D.now() });
+    const uD3 = H.user('qa-drv-2019c', 'driver', { phone: '01099002021', phone_verified: 1 });
+    H.ins('drivers', { code: 'DRV-2019C', name: 'سواق تالت', user_id: uD3, approval: 'معتمد', status: 'نشط' });
+    const busy = await H.call('POST', '/api/driver/link', { cookie: H.sess(uD3), body: { truck: 'د ر 2019' } });
+    N.ok(busy.status === 400 && /سائق آخر|مرتبطة/.test(String(busy.body)), 'عربية مرتبطة بسواق تاني ⇒ ٤٠٠', busy.status + ' ' + String(busy.body).slice(0, 100));
+  } catch (e) { N.ok(false, 'UJ-DRV-1 وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
