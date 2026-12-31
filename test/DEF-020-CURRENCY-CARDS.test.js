@@ -27,7 +27,7 @@ const baseStmt = () => ({
   currency: 'EGP', direction: 'المستحق عليك للشركة',   // لابل السيرفر الحقيقي
   credit_limit: null, credit_status: null,
   lines: [], currencies: [], extra_label: '',
-  totals: { invoiced: 70745.55, paid: 0, balance: 51999.55, overdue: 51999.55, pending: 0 },
+  totals: { invoiced: 70745.55, paid: 18746.00, balance: 51999.55, overdue: 51999.55, pending: 0 },   // متسقة: balance = invoiced − paid
 });
 const BOOT = `S.meta = { settings: { company_name: 'ديزل' }, user: { name: 'عميل تجربة', role: 'client' } };
   PORTAL.home = { kind: 'client', party: { name: 'عميل تجربة', code: 'CD-1' },
@@ -90,8 +90,14 @@ if (!process.env.DZ_SCENARIO) (async () => {
 
   // ── قرار محمد ٣١/١٢ (317780703): كارت «حالة الائتمان» بحد ائتماني وبمن غيره ──
   ok(!labelsOf(cardsA).some((l) => /حالة الائتمان|حد ائتماني/.test(l)), '١٩) مفيش حد ائتماني (الحالة الافتراضية) ⇒ الكارت مش موجود خالص', labelsOf(cardsA).join(' | '));
-  ok(labelsOf(cardsA).filter((l) => l === 'المطلوب سداده').length === 1, '٢٠) مفيش كارتين بنفس اللابل «المطلوب سداده»', labelsOf(cardsA).join(' | '));
-  ok(labelsOf(cardsA).some((l) => /المستحق عليك للشركة/.test(l)), '٢١) كارت الرصيد لابلته «المستحق عليك للشركة» (لابل السيرفر)', labelsOf(cardsA).join(' | '));
+  ok(!labelsOf(cardsA).some((l) => /المطلوب سداده/.test(l)), '٢٠) لابل «المطلوب سداده» اتشال من الشاشة', labelsOf(cardsA).join(' | '));
+  ok(labelsOf(cardsA).filter((l) => /إجمالي الفواتير/.test(l)).length === 1, '٢١) الفواتير لابلها «إجمالي الفواتير»', labelsOf(cardsA).join(' | '));
+  ok(labelsOf(cardsA).some((l) => /المستحق عليك للشركة/.test(l)), '٢٢) كارت الرصيد لابلته «المستحق عليك للشركة» (لابل السيرفر)', labelsOf(cardsA).join(' | '));
+  // ٢٣) الأرقام المعروضة لازم تحقق balance = invoiced − paid (نفس أرقام المحرّك، مفيش رقم مش مفسّر)
+  const numOf = (re) => { const c = cardsA.find((x) => re.test((x.querySelector('.l') || {}).textContent || '')); const n = c && c.querySelector('.n .numv'); return n ? Number(String(n.textContent).replace(/,/g, '')) : null; };
+  const vInv = numOf(/إجمالي الفواتير/), vPaid = numOf(/إجمالي الدفعات/), vBal = numOf(/المستحق عليك للشركة/);
+  ok(vInv === 70745.55 && vPaid === 18746 && vBal === 51999.55, '٢٣) الأرقام المعروضة = رد السيرفر بالحرف', [vInv, vPaid, vBal].join(' / '));
+  ok(Math.abs((vInv - vPaid) - vBal) < 0.005, '٢٤) الرصيد المعروض = إجمالي الفواتير − إجمالي الدفعات (مفيش فرق مش مفسّر)', (vInv - vPaid) + ' مقابل ' + vBal);
   try { A.dom.window.close(); } catch (e) { }
 
   // ── عميل ديزل حددت له حد ائتمان ── (سيناريو تاني في عملية لوحده: app.js بيمسك حالة عامة)
