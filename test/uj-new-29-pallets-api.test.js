@@ -23,7 +23,10 @@ try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, f
 try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 
 const D = require('../db');
+const { DatabaseSync } = require('node:sqlite');
 const { server } = require('../server');
+// القراءة من ملف الـDB باتصال جديد — تثبت إن اللي الـAPI رجّعه اتخزن فعلًا مش رد فاضي
+function rowFromFile(sql, ...a) { const ro = new DatabaseSync(path.join(DIR, 'app.db')); try { return ro.prepare(sql).get(...a); } finally { try { ro.close(); } catch (e) { } } }
 function user(name, role) { const h = D.hashPw('pw-' + name); return D.db.prepare('INSERT INTO users (username,name,role,salt,hash,active,must_change,email) VALUES (?,?,?,?,?,1,0,?)').run(name, name, role, h.salt, h.hash, name + '@diziel-staff.com').lastInsertRowid; }
 function sess(uid) { const tok = 'tok-' + uid + '-' + Math.random().toString(36).slice(2); D.db.prepare('INSERT INTO sessions (token,user_id,expires) VALUES (?,?,?)').run(tok, uid, Date.now() + 86400000); return 'sid=' + tok; }
 
@@ -61,6 +64,10 @@ function call(method, url, opt) {
   const codes = (add.json && add.json.codes) || [];
   ok(codes.length === 3 && /^PLT-\d{6}$/.test(codes[0]), 'الكود هو نفسه محتوى الـQR (PLT-000001)', codes[0]);
 
+  // ١-ب) الكود اللي رجع من الـAPI موجود فعلًا في جدول البالتات (مش رد فاضي)
+  const stored = rowFromFile('SELECT code,state FROM pallets WHERE code=?', codes[0]);
+  ok(!!stored && stored.code === codes[0] && stored.state === 'في المخزن', 'البالتة اللي رجعت من الـAPI متخزنة فعلًا في ملف الـDB', stored);
+
   // ٢) خروج للعميل بميعاد رجوع فات
   const send1 = await call('POST', '/api/pallets/send', { cookie: opsCookie, body: { code: codes[0], client: 'CD-001', operation: 'OP-2026-101', due_at: '2020-01-10' } });
   ok(send1.status === 200 && send1.json && send1.json.state === 'عند العميل', 'الخروج للعميل بيسجل الحالة والعميل', send1.status + ' ' + String(send1.body).slice(0, 160));
@@ -87,6 +94,10 @@ function call(method, url, opt) {
   const scan = await call('GET', '/api/pallets/scan?code=' + encodeURIComponent(codes[0]), { cookie: opsCookie });
   ok(scan.status === 200 && scan.json && scan.json.pallet && scan.json.pallet.state === 'عند العميل', 'مسح الكود بيرجّع البالتة وحالتها', scan.status);
   ok(scan.json && Array.isArray(scan.json.moves) && scan.json.moves.length >= 2 && scan.json.moves[0].kind === 'خروج', 'وتاريخ الحركة (إضافة + خروج)', scan.json && scan.json.moves && scan.json.moves.map(m => m.kind));
+
+  // ٧-ب) الحالة بعد الخروج متخزنة على القرص كمان
+  const stored2 = rowFromFile('SELECT state,client,due_at FROM pallets WHERE code=?', codes[0]);
+  ok(!!stored2 && stored2.state === 'عند العميل' && stored2.client === 'CD-001', 'الخروج للعميل متخزن على البالتة في الملف', stored2);
 
   // ٨) الرجوع التالف بيفصل عن السليم
   const rec = await call('POST', '/api/pallets/receive', { cookie: opsCookie, body: { code: codes[0], condition: 'تلف — ضلع مكسور' } });
