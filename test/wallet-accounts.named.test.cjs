@@ -134,6 +134,8 @@ const tu = W.topUp(c.id, { amount: 300, channel: 'bank', ref_code: 'TOP-1', by: 
 N.ok(!!tu && tu.ref_type === 'شحن', 'الشحن عمل حركة محفظة', JSON.stringify(tu && tu.ref_type));
 const led = D.db.prepare("SELECT * FROM ledger WHERE code=?").get(String(tu.ledger_code));
 N.ok(!!led && led.type === 'شحن محفظة' && Number(led.net) === 300, 'واتسجل صف دفتر واحد نوعه «شحن محفظة»', JSON.stringify(led && [led.type, led.net]));
+const manualTypes = (require('../meta').DEFAULT_LISTS && require('../meta').DEFAULT_LISTS.ledger_types) || [];
+N.ok(!manualTypes.includes('شحن محفظة'), '«شحن محفظة» مش في قايمة الأنواع اليدوية (يتعمل من مسار المحفظة بس)', JSON.stringify(manualTypes));
 const colAfter = D.db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(review,'')='معتمد' AND COALESCE(void,'')<>'نعم'").get().s;
 N.ok(Math.abs(Number(colAfter) - Number(colBefore)) < 0.01, 'الشحن مادخلش في مجموع التحصيل (كان ' + colBefore + '، بقى ' + colAfter + ')', { colBefore, colAfter });
 N.ok(W.balance(c.id) === balBefore + 1000 + 300, 'الرصيد = تحصيل + شحن', W.balance(c.id));
