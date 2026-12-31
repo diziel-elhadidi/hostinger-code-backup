@@ -18,6 +18,7 @@ const H = require('./_evharness').boot('agentcomm2');
 const ok = H.ok;
 const ROOT = path.join(__dirname, '..');
 const PL = require(path.join(ROOT, 'pricelayer'));
+const RD = require(path.join(ROOT, 'ratedefaults'));
 const TS = require(path.join(ROOT, 'tripsplit'));
 
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
@@ -30,8 +31,12 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const ac = PL.agentCommission('single');
   ok(ac.value === 2 && ac.ar === '٢٪' && ac.en === '2%', 'نص النسبة عربي وإنجليزي من نفس المصدر', ac);
 
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): الوكيل نسبة من الأساس B = المالك ÷ نسبة المالك،
+  // مش من سعر النقلة — فالتوقع بيتحسب من النسبة الحالية والأساس اللي رجع من نفس الحساب.
+  const B = (c) => r2(c.owner_net / RD.DEFAULT_TRUCK_PCT);
   const calc0 = TS.calc(10000, null, 0);
-  ok(calc0 && r2(calc0.agent_commission) === 200, 'حساب النقلة على ١٠٬٠٠٠: عمولة الوكيل ٢٠٠', calc0 && calc0.agent_commission);
+  ok(calc0 && r2(calc0.agent_commission) === r2(B(calc0) * PL.ratesFor('single').agent_pct),
+    'حساب النقلة على ١٠٬٠٠٠: عمولة الوكيل = ٢٪ من الأساس B', calc0 && calc0.agent_commission);
 
   // ---------- ٣) /terms/ من الإعداد ----------
   // 2026-12-25: على شجرة test.diziel.app البوابة بتقفل المسارات غير العامة (DATA_DIR جوه الدومين)،
@@ -55,7 +60,8 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const ts1 = await H.call('GET', '/api/trip-split/settings', { cookie: ckO });
   ok(ts1.json && ts1.json.settings && ts1.json.settings.agent_commission_pct === 0.03, 'الإعداد رجع ٣٪ من /api/trip-split/settings', ts1.json && ts1.json.settings);
   const calc3 = TS.calc(10000, null, 0);
-  ok(calc3 && r2(calc3.agent_commission) === 300, 'نفس النقلة بقت ٣٠٠ بعد ما الإعداد بقى ٣٪', calc3 && calc3.agent_commission);
+  ok(calc3 && r2(calc3.agent_commission) === r2(B(calc3) * PL.ratesFor('single').agent_pct) && r2(calc3.agent_commission) > r2(calc0.agent_commission),
+    'نفس النقلة بقت ٣٪ من الأساس B (أكبر من ٢٪)', calc3 && calc3.agent_commission);
 
   const t3 = await termsBody();
   ok(t3.body.indexOf('ونسبتها الحالية ٣٪ من قيمة النقلة') > 0, '/terms/ اتحرّك مع الإعداد (٣٪) — مش نص ثابت');
@@ -84,7 +90,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const t4 = await termsBody();
   ok(t4.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة') > 0, '/terms/ رجع ٢٪ مع الإعداد');
   const calc2 = TS.calc(10000, null, 0);
-  ok(calc2 && r2(calc2.agent_commission) === 200, 'الحساب رجع ٢٠٠');
+  ok(calc2 && r2(calc2.agent_commission) === r2(B(calc2) * PL.ratesFor('single').agent_pct) && r2(calc2.agent_commission) === r2(calc0.agent_commission), 'الحساب رجع لنسبة ٢٪ من الأساس B');
 
   // ---------- مفيش رقم ٢ مكتوب بره pricelayer ----------
   const noNum = (f, why) => {

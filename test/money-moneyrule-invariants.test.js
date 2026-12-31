@@ -17,6 +17,8 @@ const RD = require('../ratedefaults');
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 240) : '')); } else console.log('✓ ' + l); };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+// ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): الأساس B = سعر المالك ÷ نسبة المالك — التأمين والوكيل والديزل نسب منه.
+const Bof = (x) => r2(x.truck / x.pct.truck_pct);
 
 const DEF = {
   markup: RD.DEFAULT_CLIENT_MARKUP_PCT, admin: RD.DEFAULT_ADMIN_ON_TOP_PCT,
@@ -36,10 +38,11 @@ ok(b.pct.ins_reserve === DEF.ins_reserve, '١) تأمين من ratedefaults', b.
 const offB = MR.build(16400, { settings: OFF });
 const onB = MR.build(16400, { settings: ON });
 ok(offB.insurance_reserve === 0, '١ب) المفتاح مقفول ⇒ احتياطي التأمين صفر', offB.insurance_reserve);
-ok(onB.insurance_reserve === r2(onB.truck * onB.pct.ins_reserve), '١ب) المفتاح مفتوح ⇒ الاحتياطي = النسبة من سعر العربية', onB.insurance_reserve + ' vs ' + r2(onB.truck * onB.pct.ins_reserve));
+ok(onB.insurance_reserve === r2(Bof(onB) * onB.pct.ins_reserve), '١ب) المفتاح مفتوح ⇒ الاحتياطي = النسبة من الأساس B', onB.insurance_reserve + ' vs ' + r2(Bof(onB) * onB.pct.ins_reserve));
 ok(onB.insurance_reserve > 0, '١ب) والمفتوح مش صفر', onB.insurance_reserve);
-ok(r2(offB.diesel - onB.diesel) === onB.insurance_reserve, '١ب) الفرق بين الحالتين = الاحتياطي بالظبط (ديزل مبيتحملش حاجة والمفتاح مقفول)', (offB.diesel - onB.diesel) + ' / ' + onB.insurance_reserve);
-ok(offB.client_price === onB.client_price, '١ب) سعر العميل مااتغيرش من المفتاح', offB.client_price + ' / ' + onB.client_price);
+// ٣١ ديسمبر ٢٠٢٦ (الموديل ١٠٣): الديزل ٨٪ من الأساس ومابيتحركش من المفتاح — الاحتياطي بيدخل في سعر العميل.
+ok(r2(offB.diesel) === r2(onB.diesel), '١ب) نصيب ديزل مااتغيرش من المفتاح (٨٪ من الأساس)', offB.diesel + ' / ' + onB.diesel);
+ok(r2(offB.client_price) === r2(onB.client_price - onB.insurance_reserve), '١ب) والعميل قل بمقدار الاحتياطي بالظبط', offB.client_price + ' / ' + onB.client_price + ' · ' + onB.insurance_reserve);
 const _cl = (x) => r2(r2(r2(x.truck + x.insurance_reserve) + x.agent) + x.diesel) === x.client_price;
 ok(_cl(offB) && _cl(onB), '١ب) الحالتين بيقفلوا', '');
 ok(MR.build(16400, { settings: {} }).insurance_reserve === 0, '١ب) الافتراضي (مفيش إعداد) = مقفول = صفر', MR.build(16400, { settings: {} }).insurance_reserve);
@@ -67,7 +70,8 @@ ok(negDiesel === 0, '٣) الديزل مبيبقاش سالب في أي سعر',
 const na = MR.build(16400, { settings: ON, hasAgent: false });
 ok(na.agent === 0, '٤) hasAgent=false ⇒ نصيب الوكيل صفر', na.agent);
 ok(closes(na), '٤) ولسه بيقفل', [na.truck, na.insurance_reserve, na.agent, na.diesel, na.client_price].join(' + '));
-ok(r2(na.diesel - b.diesel) === r2(b.agent), '٤) نصيب الوكيل اتحوّل للديزل بالظبط', (na.diesel - b.diesel) + ' / ' + b.agent);
+ok(r2(na.diesel) === r2(b.diesel), '٤) نصيب ديزل مااتغيرش (٨٪ من الأساس) — الوكيل بيتشال من سعر العميل', na.diesel + ' / ' + b.diesel);
+ok(r2(na.client_price) === r2(b.client_price - b.agent), '٤) والعميل قل بمقدار نصيب الوكيل بالظبط', na.client_price + ' / ' + b.client_price + ' · ' + b.agent);
 ok(na.warnings.some((w) => /مفيش وكيل/.test(w)), '٤) وتحذير «مفيش وكيل» ظاهر', JSON.stringify(na.warnings).slice(0, 140));
 
 // ٥) وضع التأمين الثابت بالجنيه
@@ -77,8 +81,9 @@ ok(fx.insurance_reserve === 1500, '٥) التأمين = المبلغ الثاب�
 ok(closes(fx), '٥) وبيقفل', [fx.truck, fx.insurance_reserve, fx.agent, fx.diesel, fx.client_price].join(' + '));
 
 // ٦) التأمين والوكيل من سعر العربية مش من سعر العميل
-ok(b.insurance_reserve === r2(b.truck * b.pct.ins_reserve), '٦) التأمين نسبة من سعر العربية', b.insurance_reserve + ' vs ' + r2(b.truck * b.pct.ins_reserve));
-ok(b.agent === r2(b.truck * b.pct.agent), '٦) الوكيل نسبة من سعر العربية', b.agent);
+ok(b.insurance_reserve === r2(Bof(b) * b.pct.ins_reserve), '٦) التأمين نسبة من الأساس B (المالك ÷ ٠٫٨٠)', b.insurance_reserve + ' vs ' + r2(Bof(b) * b.pct.ins_reserve));
+ok(b.agent === r2(Bof(b) * b.pct.agent), '٦) الوكيل نسبة من الأساس B', b.agent + ' vs ' + r2(Bof(b) * b.pct.agent));
+ok(b.client_price === r2(b.truck + b.insurance_reserve + b.diesel + b.agent), '٦) والعميل = المالك + الأنصبة بالقرش', b.client_price);
 
 // ٧) الإداري فوق سعر العميل، والضريبة على (العميل + الإداري + الإضافات)
 ok(b.admin === r2(b.client_price * b.pct.admin), '٧) الإداري على سعر العميل', b.admin);

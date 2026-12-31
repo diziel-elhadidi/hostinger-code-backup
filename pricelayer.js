@@ -96,6 +96,20 @@ function settingsCommissionPct() {
   return DEFAULT_DIESEL_PCT;
 }
 
+// ٣١ ديسمبر ٢٠٢٦: نسبة الوكيل من **نفس الإعداد** اللي moneyrule بيقرا منه (settings.agent_commission_pct).
+// قبل كده ratesFor كانت بتقرا sales_layer.cases[..].agent_pct — فتغيير الإعداد من الشاشة يغيّر
+// الحساب (moneyrule) ويسيب النسبة المعروضة على ٢٪ ⇒ مصدرين لنفس الرقم.
+function settingsAgentPct() {
+  try {
+    const _S = D.getSettings() || {};
+    const raw = _S.agent_commission_pct;
+    if (raw == null || raw === '') return null;
+    const n = +raw;
+    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
+  } catch (e) { /* الافتراضي */ }
+  return null;
+}
+
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش أي زيادة في النسبة عند التفاوض.
 // ثابت في الكود (صفر) ومش إعداد ظاهر — إعداد بقيمة صفر بيبقى فخ للي بعده.
 function negotiationStepPct() { return 0; }
@@ -159,7 +173,8 @@ function ratesFor(caseKey) {
   // مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام. لو الإعداد مش متسجل، السلوك القديم بالحرف.
   const _sComm = settingsCommissionPct();
   const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.comm_pct, base.comm_pct);
-  const agent_v = pct(c.agent_pct, base.agent_pct);
+  const _sAgent = settingsAgentPct();
+  const agent_v = (_sAgent != null && _def.agent_pct === DEFAULT_AGENT_PCT) ? _sAgent : pct(c.agent_pct, base.agent_pct);
   const from = l.agent_from === 'price' ? 'price' : 'dizel_share';   // ٢٥ ديسمبر ٢٠٢٦: الافتراضي بقى من نصيب ديزل (قرار محمد)
   return {
     key, label: c.label || base.label,
@@ -910,4 +925,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct, settingsAgentPct };
