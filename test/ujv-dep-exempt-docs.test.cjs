@@ -35,4 +35,4 @@ r = move(c, 'شركة');
 assert.strictEqual(r.ok, true, 'شركة كاملة = معفية');
 assert.strictEqual(r.why, 'CLIENT_EXEMPT', 'السبب إعفاء — الفعلي ' + r.why);
 console.log('UJ-DEP-EXEMPT-DOCS PASS', JSON.stringify({ cases: n }));
-H.done();
+H.done(null, { pass: 5 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

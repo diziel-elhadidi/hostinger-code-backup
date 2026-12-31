@@ -38,4 +38,4 @@ try { IV.createFromOp({ opCode: 'OP-UNK', user: 'tester' }); unkInv = D.db.prepa
 assert.strictEqual(unkInvErr, null, 'فاتورة الطرف unknown طلعت — ' + (unkInvErr && unkInvErr.message));
 assert.ok(unkInv && Number(unkInv.total) > 0, 'الفاتورة مكتوبة بإجمالي > ٠ — ' + (unkInv && unkInv.total));
 console.log('UJ-PARTY-CLASS-GATE PASS ' + JSON.stringify({ known: r2(inv.total), unknown_invoice_total: unkInv && Number(unkInv.total), warns: warnAud, blocked: false }));
-H.done();
+H.done(null, { pass: 7 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

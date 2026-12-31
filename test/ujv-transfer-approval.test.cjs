@@ -21,4 +21,4 @@ const b = trip('B', true);
 assert.strictEqual(Number(b.client_price), PRICE + DIV, 'بموافقة: سعر العميل = ٦٤٥٠٠ — الفعلي ' + b.client_price);
 assert.strictEqual(Number(b.c_div_pending), 0, 'مفيش اقتراح معلّق بعد الموافقة — الفعلي ' + b.c_div_pending);
 console.log('UJ-TRANSFER-APPROVAL PASS ' + JSON.stringify({ unapproved_client_price: Number(a.client_price), pending: Number(a.c_div_pending), approved_client_price: Number(b.client_price) }));
-H.done();
+H.done(null, { pass: 4 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

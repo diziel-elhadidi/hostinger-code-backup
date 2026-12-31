@@ -53,4 +53,4 @@ const expAfter = linesAfter.filter((l) => /تفريغ/.test(String(l.description
 assert.strictEqual(String(expAfter[0].description).indexOf('في انتظار تأكيد المبلغ') < 0, true, 'العلامة اتشالت بعد التأكيد: ' + expAfter[0].description);
 assert.notStrictEqual(String(after.fingerprint), fpBefore, 'البصمة اتغيّرت بعد التأكيد — قبل ' + fpBefore + ' بعد ' + after.fingerprint);
 console.log('UJ-EXPENSES-ON-INVOICE PASS ' + JSON.stringify({ control: { subtotal: Number(c.inv.subtotal), total: Number(c.inv.total) }, customer_expense: { subtotal: Number(a.inv.subtotal), vat: Number(a.inv.vat_amount), total: Number(a.inv.total), admin: 1845, line: expLine[0].description }, company_expense: { total: Number(b.inv.total) }, fingerprint: { before: fpBefore, after: String(after.fingerprint) } }));
-H.done();
+H.done(null, { pass: 19 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

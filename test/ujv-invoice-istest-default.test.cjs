@@ -21,4 +21,4 @@ const row = raw.prepare("SELECT is_test FROM invoices WHERE invoice_no='T-ISTEST
 raw.close();
 assert.strictEqual(Number(row && row.is_test), 0, 'القراءة الخام: is_test = 0 — الفعلي ' + (row && row.is_test));
 console.log('UJ-INVOICE-ISTEST-DEFAULT PASS ' + JSON.stringify({ dflt: String(col.dflt_value), wrapper: Number(viaWrapper.is_test), raw: Number(row.is_test) }));
-H.done();
+H.done(null, { pass: 4 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

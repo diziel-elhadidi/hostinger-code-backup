@@ -43,4 +43,4 @@ const none = C.testBypassCheck();
 assert.strictEqual(none.status, 'ok', 'من غير مفاتيح ⇒ ok — الفعلي ' + none.status);
 for (const k of Object.keys(saved)) { if (saved[k] == null) delete process.env[k]; else process.env[k] = saved[k]; }
 console.log('HEALTH-FALSE-DOWN PASS ' + JSON.stringify({ steps: steps.length, missing: 0, quota: results.quota.status, test_bypass_env: results.test_bypass_env.status, outside: 'warn', inside: 'ok' }));
-H.done();
+H.done(null, { pass: 10 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

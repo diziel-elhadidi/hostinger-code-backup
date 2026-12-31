@@ -45,4 +45,4 @@ assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'إدا�
 assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'إداري بس: مجموع السطور = الإجمالي قبل الضريبة');
 out.admin_only = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
 console.log('UJ-CINV-INVOICE-PARITY PASS ' + JSON.stringify(out));
-H.done();
+H.done(null, { pass: 15 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

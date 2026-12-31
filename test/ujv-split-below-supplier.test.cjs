@@ -30,4 +30,4 @@ assert.strictEqual(okSp.warn_below_supplier, null, 'مورد ٤٥٠٠٠ أقل �
 const after = D.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='split_below_supplier'").get().n;
 assert.strictEqual(Number(after), Number(before), 'ومفيش صف تدقيق جديد — ' + before + '⇒' + after);
 console.log('UJ-SPLIT-BELOW-SUPPLIER PASS ' + JSON.stringify({ truck_pct_share: r2(sp.warn_below_supplier.truck_share), supplier: r2(sp.warn_below_supplier.supplier), shortfall: r2(sp.warn_below_supplier.shortfall), audit_rows: Number(after), actual_truck: r2(sp.cost_budget) }));
-H.done();
+H.done(null, { pass: 13 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

@@ -38,4 +38,4 @@ assert.strictEqual(r.lines.some((l) => /تأمين/.test(String(l.description)))
 assert.strictEqual(r.lines[0].line_total, 64845, 'مفتوح: سطر النقل = ٦١٥٠٠ + ١٥٠٠ (مدفون) + إداري ١٨٤٥ = ٦٤٨٤٥ — الفعلي ' + r.lines[0].line_total);
 assert.strictEqual(r.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند — الإداري متلمّ جوّه سطر النقل');
 console.log('UJ-INSURANCE-SWITCH PASS ' + JSON.stringify({ off: { total: Number(run('OFF2', false).inv.total) }, on: { total: Number(run('ON2', true).inv.total) } }));
-H.done();
+H.done(null, { pass: 15 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

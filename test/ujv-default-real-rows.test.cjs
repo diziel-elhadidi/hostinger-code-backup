@@ -15,4 +15,4 @@ D.db.prepare("INSERT INTO fx_rates(currency, rate_date, rate_to_egp, set_by) VAL
 const fx = D.db.prepare("SELECT COUNT(*) c FROM fx_rates WHERE currency='USD'").get().c;
 assert.strictEqual(fx, 1, 'سعر العملة ظاهر في قراءة مفلترة — الفعلي ' + fx);
 console.log('UJ-DEFAULT-REAL-ROWS PASS ' + JSON.stringify({ invoices_default: String(dInv.v), fx_default: String(dFx.v), invoice_visible: seen, fx_visible: fx }));
-H.done();
+H.done(null, { pass: 4 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص
