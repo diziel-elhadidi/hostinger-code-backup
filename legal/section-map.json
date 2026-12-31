@@ -1,0 +1,222 @@
+{
+  "_meta": {
+    "note": "خريطة أقسام المستندات القانونية. العربي هو المصدر، والإنجليزي لازم يطابقه قسم بقسم. أي قسم مرقّم في العربي مالوش مقابل هنا = الحارس بيفشل. العناوين الإنجليزية لحذف الحساب مأخوذة من الصفحة الحية نفسها (المستند ده متطابق بالفعل).",
+    "source_language": "ar",
+    "updated": "2026-12-31"
+  },
+  "terms": {
+    "ar_sections": 19,
+    "map": [
+      {
+        "n": 1,
+        "ar": "الأطراف والتعريفات",
+        "en": "Parties and definitions"
+      },
+      {
+        "n": 2,
+        "ar": "طبيعة الخدمة",
+        "en": "Nature of the service"
+      },
+      {
+        "n": 3,
+        "ar": "تسجيل الحساب والتحقق",
+        "en": "Account registration and verification"
+      },
+      {
+        "n": 4,
+        "ar": "واجبات العميل",
+        "en": "Customer obligations"
+      },
+      {
+        "n": 5,
+        "ar": "واجبات الناقل",
+        "en": "Carrier obligations"
+      },
+      {
+        "n": 6,
+        "ar": "الأسعار والسداد",
+        "en": "Prices and payment"
+      },
+      {
+        "n": 7,
+        "ar": "البوليصة وإثبات التسليم",
+        "en": "The waybill and proof of delivery"
+      },
+      {
+        "n": 8,
+        "ar": "العطلة والانتظار والتأخير",
+        "en": "Breakdown, waiting and delay"
+      },
+      {
+        "n": 9,
+        "ar": "الإلغاء",
+        "en": "Cancellation"
+      },
+      {
+        "n": 10,
+        "ar": "المسؤولية وحدودها",
+        "en": "Liability and its limits"
+      },
+      {
+        "n": 11,
+        "ar": "التأمين",
+        "en": "Insurance"
+      },
+      {
+        "n": 12,
+        "ar": "الشكاوى والمطالبات",
+        "en": "Complaints and claims"
+      },
+      {
+        "n": 13,
+        "ar": "حماية البيانات",
+        "en": "Data protection"
+      },
+      {
+        "n": 14,
+        "ar": "الملكية الفكرية",
+        "en": "Intellectual property"
+      },
+      {
+        "n": 15,
+        "ar": "تعديل الشروط وإصداراتها",
+        "en": "Changes to the terms and their versions"
+      },
+      {
+        "n": 16,
+        "ar": "القانون والاختصاص",
+        "en": "Governing law and jurisdiction"
+      },
+      {
+        "n": 17,
+        "ar": "سطر الإحالة",
+        "en": "Referral line"
+      },
+      {
+        "n": 18,
+        "ar": "التواصل",
+        "en": "Contact"
+      },
+      {
+        "n": 19,
+        "ar": "حذف الحساب",
+        "en": "Account deletion"
+      }
+    ]
+  },
+  "privacy": {
+    "ar_sections": 14,
+    "map": [
+      {
+        "n": 1,
+        "ar": "من نحن",
+        "en": "Who we are"
+      },
+      {
+        "n": 2,
+        "ar": "نطاق هذه السياسة",
+        "en": "Scope of this policy"
+      },
+      {
+        "n": 3,
+        "ar": "البيانات التي نجمعها",
+        "en": "Data we collect"
+      },
+      {
+        "n": 4,
+        "ar": "صلاحيات التطبيق",
+        "en": "App permissions"
+      },
+      {
+        "n": 5,
+        "ar": "لماذا نجمع البيانات",
+        "en": "Why we use your data"
+      },
+      {
+        "n": 6,
+        "ar": "الأساس القانوني",
+        "en": "Legal basis"
+      },
+      {
+        "n": 7,
+        "ar": "مع من نشارك البيانات",
+        "en": "Who we share data with"
+      },
+      {
+        "n": 8,
+        "ar": "نقل البيانات خارج مصر",
+        "en": "Transfers outside Egypt"
+      },
+      {
+        "n": 9,
+        "ar": "مدة الاحتفاظ",
+        "en": "How long we keep it"
+      },
+      {
+        "n": 10,
+        "ar": "حقوقك",
+        "en": "Your rights"
+      },
+      {
+        "n": 11,
+        "ar": "الأمان",
+        "en": "Security"
+      },
+      {
+        "n": 12,
+        "ar": "الأطفال",
+        "en": "Children"
+      },
+      {
+        "n": 13,
+        "ar": "التعديلات على السياسة",
+        "en": "Changes to this policy"
+      },
+      {
+        "n": 14,
+        "ar": "التواصل معنا",
+        "en": "Contact us"
+      }
+    ]
+  },
+  "account_deletion": {
+    "ar_sections": 7,
+    "map": [
+      {
+        "n": 1,
+        "ar": "إزاي تطلب الحذف",
+        "en": "How to request deletion"
+      },
+      {
+        "n": 2,
+        "ar": "إيه اللي بيحصل لما تطلب الحذف",
+        "en": "What happens when you request deletion"
+      },
+      {
+        "n": 3,
+        "ar": "إيه اللي بيحصل وقت التنفيذ",
+        "en": "What happens at execution"
+      },
+      {
+        "n": 4,
+        "ar": "إيه اللي بيفضل في النظام وليه",
+        "en": "What stays in the system and why"
+      },
+      {
+        "n": 5,
+        "ar": "اللي مش موجود",
+        "en": "What does not exist"
+      },
+      {
+        "n": 6,
+        "ar": "حقوقك التانية",
+        "en": "Your other rights"
+      },
+      {
+        "n": 7,
+        "ar": "التواصل",
+        "en": "Contact"
+      }
+    ]
+  }
+}

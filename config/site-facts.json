@@ -1,0 +1,184 @@
+{
+  "_meta": {
+    "version": 1,
+    "updated": "2026-12-31",
+    "owner": "Mohamed Elhadidi",
+    "note": "المصدر الوحيد لكل حقيقة بتتقال للجمهور. أي سطح بيقول حاجة عن ديزل بيقرا من هنا. ممنوع أي قيمة مكتوبة بالإيد في أي ملف تاني.",
+    "decided_by": [
+      "قرار ٢٢ ديسمبر ٢٠٢٦: company_phone يفضل فاضي (سارٍ)",
+      "قرار ٣١ ديسمبر ٢٠٢٦ (الأحدث): الرقم الرسمي هو 01000192313 / +201000192313 — ألغى منع الرقم الشخصي",
+      "قرار ٣١ ديسمبر ٢٠٢٦: كلمة «مرخّص» تتشال من وصف الشركة",
+      "قرار ٣١ ديسمبر ٢٠٢٦: الوصف «وسيط شحن» مش «منصة نقل»",
+      "قرار ٣١ ديسمبر ٢٠٢٦: الاسم الإنجليزي Diziel وبس",
+      "قرار ٣١ ديسمبر ٢٠٢٦: ساعات العمل ٢٤ ساعة"
+    ],
+    "supersedes": [
+      "قرار ٢٢ ديسمبر «الرقم الشخصي ممنوع في أي صفحة» — ملغي. الرقم الشخصي بقى الرقم الرسمي."
+    ]
+  },
+  "brand": {
+    "ar": "ديزل",
+    "en": "Diziel"
+  },
+  "legal_entity": {
+    "name_ar": "شركة الشبكة العنكبوتية للنقل البري",
+    "name_en": "Diziel",
+    "name_en_status": "محسوم — Diziel وبس في كل مكان إنجليزي",
+    "relationship": "company",
+    "relationship_note": "«ديزل» هو الاسم التجاري للشركة نفسها. ممنوع «إحدى خدمات…» أو «a service of…».",
+    "name_ar_note": "الاسم المسجل بيظهر في المستندات القانونية بس (الشروط/الخصوصية/حذف الحساب) كجهة مسؤولة عن البيانات. الفوتر العام بيقول «ديزل»."
+  },
+  "contact": {
+    "phone": "+201000192313",
+    "phone_display_ar": "01000192313",
+    "phone_display_en": "+20 100 019 2313",
+    "whatsapp": "201000192313",
+    "email_primary": "info@diziel.com",
+    "email_secondary": "diziel.eg@gmail.com",
+    "email_secondary_note": "للإدارة الداخلية و security.txt. مش بديل عن info@ في أي صفحة جمهور.",
+    "company_phone_internal": "",
+    "company_phone_internal_note": "يفضل فاضي للأبد (قرار ٢٢ ديسمبر). الفواتير والبوليصة بتطبع الإيميل مش التليفون.",
+    "other_numbers_not_public": [
+      "+20233367605",
+      "02 33367605",
+      "01068817128",
+      "+201068817128"
+    ],
+    "other_numbers_note": "أرقام ظهرت في أماكن ومش رسمية. لو ظهرت في أي صفحة جمهور = فشل."
+  },
+  "address": {
+    "public_ar": "مصر",
+    "public_en": "Egypt",
+    "street_ar": null,
+    "street_en": null,
+    "floor": null,
+    "city": null,
+    "postal_code": null,
+    "status": "مفتوح — القرار المسجل ٢٢ ديسمبر إن العنوان القديم ممنوع والقيمة الرسمية «مصر». لو محمد عايز عنوان المكتب الجديد، بيتحط هنا وبيظهر في كل مكان أوتوماتيك.",
+    "banned_old_address": [
+      "جامعة الدول",
+      "Gameat El Dowal",
+      "Mohandessin",
+      "المهندسين"
+    ]
+  },
+  "hours": {
+    "value": "24/7",
+    "jsonld_opens": "00:00",
+    "jsonld_closes": "23:59",
+    "days": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ],
+    "display_ar": "مفتوح ٢٤ ساعة طوال أيام الأسبوع",
+    "display_en": "Open 24 hours, 7 days a week",
+    "status": "محسوم"
+  },
+  "social": {
+    "linkedin": "https://www.linkedin.com/company/dizielapp",
+    "facebook": null,
+    "instagram": null,
+    "tiktok": null,
+    "youtube": null,
+    "x": null,
+    "status": "مفتوح — لينكدإن بس مؤكد. الباقي null ومش بيتعرض لحد ما يتحط."
+  },
+  "apps": {
+    "store_base": "https://play.google.com/store/apps/details?id=",
+    "client": "app.diziel.client",
+    "partner": "app.diziel.partner",
+    "staff": "app.diziel.staff",
+    "names_ar": {
+      "client": "تطبيق العميل",
+      "partner": "تطبيق التشغيل (السواق والشريك)",
+      "staff": "تطبيق الموظفين"
+    },
+    "names_en": {
+      "client": "Client app",
+      "partner": "Partner app",
+      "staff": "Staff app"
+    },
+    "ios": null,
+    "ios_status": "مفيش نسخة App Store — الصفحة بتقول «نسخة الويب» لحد ما تتنشر."
+  },
+  "claims": {
+    "capacity_ar": "وسيط شحن",
+    "capacity_en": "freight broker",
+    "description_ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم.",
+    "description_en": "Diziel, Spider Network Transport, is a freight broker and contracts in its own name for the customer's account as a commission agent for carriage. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery.",
+    "banned_phrases": [
+      "وسيط شحن مرخّص",
+      "وسيط نقل مرخّص",
+      "مرخّص من وزارة",
+      "licensed freight broker",
+      "licensed broker",
+      "منصة لوجستيات",
+      "منصة نقل",
+      "logistics technology platform",
+      "إحدى خدمات الشبكة العنكبوتية",
+      "a service of the Spider Web",
+      "أسطول"
+    ],
+    "allowed_contexts": [
+      "شاحنة مرخّصة",
+      "رخصة القيادة",
+      "رخصة المركبة",
+      "licensed vehicle",
+      "driver licence"
+    ]
+  },
+  "numbers": {
+    "max_payload_tonnes": 40,
+    "min_billable_km": 50,
+    "offer_window_hours": 24,
+    "coverage_ar": "كل محافظات مصر",
+    "coverage_status": "مفتوح — بروفايل جوجل بيقول ٣ أماكن بس (الشرقية، القاهرة، الجيزة). لازم يبقوا نفس الكلام.",
+    "international_lines_ar": [
+      "الخليج",
+      "السعودية",
+      "السودان",
+      "ليبيا",
+      "منفذ رفح"
+    ]
+  },
+  "legal_docs": {
+    "terms": {
+      "version": 8,
+      "updated": "2026-12-31",
+      "source_language": "ar",
+      "note": "النسخة العربية هي المصدر. الإنجليزي ترجمة منها بنفس الرقم والتاريخ. الإصدار الحالي على الموقع: عربي ٧ / إنجليزي ٣ — لازم يتوحّدوا."
+    },
+    "privacy": {
+      "version": 2,
+      "updated": "2026-12-31",
+      "source_language": "ar",
+      "note": "الموقع عليه عربي ٥ ديسمبر وإنجليزي ٧ ديسمبر v1.0."
+    },
+    "account_deletion": {
+      "version": 2,
+      "updated": "2026-12-17",
+      "source_language": "ar",
+      "note": "متسق عربي/إنجليزي."
+    },
+    "paths": {
+      "terms_ar": "/terms/",
+      "terms_en": "/terms/en/",
+      "privacy_ar": "/privacy/",
+      "privacy_en": "/privacy/en/",
+      "account_deletion_ar": "/account-deletion/",
+      "account_deletion_en": "/account-deletion/en/"
+    },
+    "link_from_footer": true
+  },
+  "_open_decisions": [
+    "العنوان (٤ صور مختلفة)",
+    "النسخ القانونية عربي/إنجليزي",
+    "نطاق التغطية مقابل بروفايل جوجل",
+    "قنوات السوشيال الفعلية"
+  ]
+}
