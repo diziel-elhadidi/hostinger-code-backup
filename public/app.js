@@ -18523,7 +18523,9 @@ function openAccount() { if (!/^#\//.test(location.hash)) history.replaceState(n
     // PH-15: على دومين النظام (dashboard.*) الجذر / بيفتح شاشة الدخول الأول، ولو الشخص مسجّل بيدخل صفحة دوره. الحاسبة والتتبع والشروط والخصوصية والتطبيقات تفضل مفتوحة بروابطها المباشرة.
     if (LOGIN_FIRST && (location.pathname.replace(/\/+$/, '') || '/') === '/' && !S.after) { if (S.account) return openAccount(); history.replaceState(null, '', '/#login'); return showLogin(); }
     return showEntry(); }
-  try { await boot(); } catch (e) { try { console.error('[boot]', (e && (e.stack || e.message)) || e); } catch (_) { } if (e && e.message === '\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644') { try { if (!/^#\/?login/.test(location.hash)) location.hash = '#/login'; } catch (_) { } try { showLogin(); } catch (_) { } } else { try { bootFail(e); } catch (_) { try { showEntry(); } catch (_) { } } } } } catch (eOuter) { try { console.error('[boot-outer]', (eOuter && (eOuter.stack || eOuter.message)) || eOuter); } catch (_) { } try { await boot(); } catch (e2) { try { showLogin(); } catch (_) { } } } })();
+  // STAFF-APP-IGNORES-NEXT-AFTER-LOGIN (٣١ ديسمبر ٢٠٢٦): لو الموظف فاتح لينك فيه ?next وهو **مسجّل دخول أصلاً**
+  // (أشهر حالة: بيضغط لينك من رسالة/إيميل)، الـboot كان بيقف عند شل العميل وdzLoginNext() ما كانتش بتتنادى خالص.
+  try { await boot(); dzLoginNext(); } catch (e) { try { console.error('[boot]', (e && (e.stack || e.message)) || e); } catch (_) { } if (e && e.message === '\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644') { try { if (!/^#\/?login/.test(location.hash)) location.hash = '#/login'; } catch (_) { } try { showLogin(); } catch (_) { } } else { try { bootFail(e); } catch (_) { try { showEntry(); } catch (_) { } } } } } catch (eOuter) { try { console.error('[boot-outer]', (eOuter && (eOuter.stack || eOuter.message)) || eOuter); } catch (_) { } try { await boot(); dzLoginNext(); } catch (e2) { try { showLogin(); } catch (_) { } } } })();
 
 // شبكة أمان (2026-12-07): لو الشاشة فضلت فاضية بعد التحميل، بنفتح الدخول بدل ما المستخدم يقعد على السبلاش.
 setTimeout(function () {
