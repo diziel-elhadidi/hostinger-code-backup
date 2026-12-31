@@ -12,7 +12,7 @@ const ADMIN_PCT = 0.03, INS_PCT = 0.13, AGENT_PCT = 0.02;
 const ADMIN = r2(P * ADMIN_PCT);
 const INS = r2(SUP * INS_PCT);
 const AGENT = r2(SUP * AGENT_PCT);
-const TRUCK = r2(SUP - INS);
+const TRUCK = SUP;                       // ميزانية المالك = سعر المورد (التأمين محجوز جوه)
 const DIESEL = r2(P + ADMIN - SUP - AGENT);
 const SUBTOTAL = r2(P + ADMIN);
 const VAT_RATE = +((D.getSettings() || {}).vat_rate) || 0.14;
@@ -29,7 +29,8 @@ const a = S.settle('OP-S1', { by: 'tester' });
 const PL = require('../pricelayer');
 const sp = PL.splitPrice(P, 'single', SUP, 0, null, { operation: 'OP-S1' });
 assert.strictEqual(r2(a.price), P, 'السعر ٦١٥٠٠');
-assert.strictEqual(r2(a.truck), TRUCK, 'العربية = سعر المورد ٤٩٥٠٠ − تأمين ٦٤٣٥ = ٤٣٠٦٥ — الفعلي ' + a.truck);
+assert.strictEqual(r2(a.truck), TRUCK, 'ميزانية العربية = سعر المورد ٤٩٥٠٠ — الفعلي ' + a.truck);
+assert.strictEqual(r2(a.truck - a.insurance_reserved), 43065, 'صافي المالك بعد التأمين ٤٣٠٦٥ — الفعلي ' + (a.truck - a.insurance_reserved));
 assert.strictEqual(r2(a.agent), AGENT, 'الوكيل = ٢٪ × سعر المورد = ٩٩٠ — الفعلي ' + a.agent);
 assert.strictEqual(r2(a.insurance_reserved), INS, 'التأمين المحجوز = ١٣٪ × سعر المورد = ٦٤٣٥ — الفعلي ' + a.insurance_reserved);
 assert.strictEqual(r2(a.admin), ADMIN, 'الإداري = ٣٪ × P = ١٨٤٥ — الفعلي ' + a.admin);
@@ -37,7 +38,7 @@ assert.strictEqual(r2(a.diesel), DIESEL, 'ديزل = (P + الإداري) − س
 assert.strictEqual(r2(a.subtotal), SUBTOTAL, 'قبل الضريبة = P + الإداري = ٦٣٣٤٥ (التأمين مش على العميل) — الفعلي ' + a.subtotal);
 assert.strictEqual(r2(a.vat), VAT, 'الضريبة = ١٤٪ × ٦٣٣٤٥ = ' + VAT + ' — الفعلي ' + a.vat);
 assert.strictEqual(r2(a.total), r2(SUBTOTAL + VAT), 'الإجمالي ٧٢٢١٣٫٣٠ — الفعلي ' + a.total);
-assert.strictEqual(a.check, true, 'القفل: الأنصبة + التأمين = P + الإداري والفاتورة = قبل الضريبة + ضريبة');
+assert.strictEqual(a.check, true, 'القفل: عربية + وكيل + ديزل = P + الإداري (التأمين محجوز جوه العربية) والفاتورة = قبل الضريبة + ضريبة');
 // المصدر واحد فعلًا: نفس أرقام splitPrice بالحرف
 assert.strictEqual(r2(a.truck), r2(sp.cost_budget), 'العربية نفس رقم splitPrice');
 assert.strictEqual(r2(a.agent), r2(sp.agent), 'الوكيل نفس رقم splitPrice');

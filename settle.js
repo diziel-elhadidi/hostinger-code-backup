@@ -70,7 +70,7 @@ function settle(opCode, opts) {
     diesel, admin, paper_bol_fee: bolFee, subtotal: r2(subtotal), vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
     diesel_share: dieselShare, rates, sources: Object.fromEntries(Object.entries(rates).filter(([k]) => k !== '__contract_source').map(([k, x]) => [k, x && x.source])),
     contract_source: rates.__contract_source || null, warnings,
-    check: r2(r2(truck) + r2(agent) + r2(diesel) + r2(insuranceReserved)) === r2(P + admin) && r2(subtotal + vat) === r2(total)
+    check: r2(r2(truck) + r2(agent) + r2(diesel)) === r2(P + admin) && r2(subtotal + vat) === r2(total)   // التأمين محجوز جوه نصيب المالك، مش سطر خامس
   };
 }
 function v(x) { return x && x.value != null ? x.value : null; }
