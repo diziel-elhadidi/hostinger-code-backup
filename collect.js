@@ -438,7 +438,18 @@ function creditMode() {
 // الأرقام والسبب — مش بترمي. reason = null يعني مسموح.
 function creditCheck(clientCode, order, opts) {
   const CG = require('./credit-gate');
-  const ev = CG.evaluate(clientCode, order, opts || {});
+  // CREDIT-GATE-UNKNOWN-TERMS (٣١ ديسمبر ٢٠٢٦): اللي بينادي blockReason من غير payTerms كان بياخد
+  // «غير المحدد = كاش» (قرار محمد ٣٠/١٢ · 312477061) ⇒ بوابة الائتمان مابتتفتحش خالص.
+  // الحل هنا مش في evaluate: العميل اللي عنده حد ائتماني أو أيام آجل **عميل آجل**، فشروطه تتقرا
+  // من سجله بدل ما نفترض كاش. العميل اللي مالوش أي سجل ائتماني يفضل «غير محدد = كاش» زي القرار.
+  let _opts = opts || {};
+  if (_opts.payTerms == null || String(_opts.payTerms).trim() === '') {
+    try {
+      const _p = DB().db.prepare('SELECT credit_limit, credit_days FROM parties WHERE code=?').get(String(clientCode || '')) || {};
+      if (Number(_p.credit_limit) > 0 || Number(_p.credit_days) > 0) _opts = Object.assign({}, _opts, { payTerms: 'آجل' });
+    } catch (e) { }
+  }
+  const ev = CG.evaluate(clientCode, order, _opts);
   if (!ev) return { reason: null, unknown: true, limit: null, open: null, order: null, after: null, terms: null, warn: false, info: false, note: '' };
   // عميل آجل بأيام متفق عليها: معلومة بس — over بيفضل رقم حقيقي للعرض، بس مش سبب منع ولا تحذير.
   const over = ev.info === true ? false : ev.over === true;
