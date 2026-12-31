@@ -52,7 +52,8 @@ const SPLITS = {
   INSTALLMENTS: { advance: 0, load: 0, unload: 0, days: 30 },
 };
 
-const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v, d) => { const n = NI.toNum(v); return n == null ? d : n; };
 const pct = (v, d) => { const n = num(v, d); return Math.round(Math.max(0, Math.min(100, n)) * 100) / 100; };
 
 function termCode(v) {

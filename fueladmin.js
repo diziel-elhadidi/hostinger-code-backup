@@ -2,7 +2,8 @@
 // شاشة الوقود للإدارة: كل عربيات الشركة، التنبيهات مجمّعة، واعتماد الشحن.
 //   المحفظة عند بترو اب، وديزل هي التي تشحن وتعتمد وتتابع. والشحن لا يُحسب في الرصيد إلا بعد اعتماد الإدارة.
 const D = require('./db'); const K = require('./compute');
-const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const money = (n) => { const v = NI.toMoney(n); return v == null ? 0 : v; };
 const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : NaN; };
 
 function isStaff(u) { return !!u && !['portal', 'driver', 'agent', 'applicant'].includes(String(u.role || '')); }

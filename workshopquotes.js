@@ -35,7 +35,8 @@ const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 const PS = require('./permscope');   // PERMS-17 / UJ-MT-05 · UJ-NOTIF-09
 const need = (u, roles, msg) => { if (!u || !roles.includes(u.role)) throw forbid(msg); };
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 300);
-const num = (v) => { if (v === '' || v == null) return 0; const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { if (v === '' || v == null) return 0; const n = NI.toMoney(v); return n == null ? NaN : n; };
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 
 D.db.exec(`CREATE TABLE IF NOT EXISTS workshop_requests (

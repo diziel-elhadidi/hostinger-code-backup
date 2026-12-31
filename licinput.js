@@ -4,6 +4,7 @@
 // الاعتماد ليس شرطًا للحفظ (المسودة مسموحة)، لكن الحاسبة تبقى مقفولة حتى يقول docsgate إن doc_ok.
 
 const D = require('./db');
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
 const ID = require('./identity');
 const M = require('./meta');
 
@@ -53,14 +54,14 @@ function validate(b) {
   }
   const num = (k, ar) => {
     if (b[k] === undefined || b[k] === null || String(b[k]).trim() === '') return;
-    const v = Number(b[k]);
-    if (!isFinite(v) || v <= 0) { errs.push(ar + ' لازم رقم أكبر من صفر'); return; }
+    const v = NI.toNum(b[k]);   // «١٥٬٠٠٠» كجم بأرقام عربية كانت بتترفض كـ«مش رقم»
+    if (v == null || v <= 0) { errs.push(ar + ' لازم رقم أكبر من صفر'); return; }
     out[k] = Math.round(v);
   };
   num('gross_kg', 'الوزن الإجمالي');
   num('empty_kg', 'الوزن الفارغ');
   if (b.axles !== undefined && b.axles !== null && String(b.axles).trim() !== '') {
-    const v = Number(b.axles);
+    const v = NI.toNum(b.axles);
     if (!(v >= 1 && v <= 12)) errs.push('عدد المحاور لازم بين ١ و١٢');
     else out.axles = Math.round(v);
   }

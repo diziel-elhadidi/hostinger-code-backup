@@ -22,7 +22,8 @@ const DEF_MODE = 'block';
 const KEY = 'load_pay_gate_mode';
 const MOVE_KEY = 'move_pay_gate_mode';   // UJ-DEP-26: بوابة الديبوزيت قبل التحرك (مرحلة ٥)
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
-const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? 0 : n; };
 
 function mode() {
   const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص

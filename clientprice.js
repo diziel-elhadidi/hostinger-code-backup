@@ -58,7 +58,8 @@ function ensure() {
   ready = true;
 }
 
-const num = (v) => (v == null || v === '' || !Number.isFinite(+v)) ? null : +v;
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 
 function settingsDefaults() {
   try {

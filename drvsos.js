@@ -55,7 +55,8 @@ function ensure() {
 try { ensure(); } catch (e) { console.error('drvsos ensure:', e && e.message); }
 
 const iso = (ms) => new Date(ms).toISOString();
-const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const geoOk = (lat, lng) => lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
 const clean = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 300);
 

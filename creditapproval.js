@@ -28,7 +28,8 @@ function ensure(db) {
   try { db.exec('CREATE INDEX IF NOT EXISTS ix_credit_approvals_offer ON credit_approvals(offer, status)'); } catch (e) {}
 }
 
-const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const day = (s) => String(s || '').slice(0, 10);
 const addDays = (iso, d) => { const t = Date.parse(String(iso || '') + 'T00:00:00Z'); if (!Number.isFinite(t)) return null; return new Date(t + (Number(d) || 0) * 864e5).toISOString().slice(0, 10); };
 

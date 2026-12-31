@@ -93,7 +93,8 @@ let autoTimer = null; function start() { if (autoTimer) return; autoTimer = setI
 const isoIn = (v, l, bad) => { const t = Date.parse(String(v || '')); if (!v || Number.isNaN(t)) throw bad(`${l}: الوقت غير صحيح`); if (t > Date.now() + 60e3) throw bad(`${l}: مينفعش وقت في المستقبل`); return new Date(t).toISOString(); };
 const span = (a, b) => dayN(b) - dayN(a) + 1;
 const overlap = (a1, a2, b1, b2) => { const s = a1 > b1 ? a1 : b1, e = a2 < b2 ? a2 : b2; return s <= e ? span(s, e) : 0; };
-const num = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(+v) ? +v : NaN;
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? NaN : n; };
 
 // ---------- الصلاحيات ----------
 const top = (u) => SC.top(u);

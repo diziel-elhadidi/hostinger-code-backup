@@ -30,7 +30,8 @@ function ensure() {
   return true;
 }
 
-function num(v, dflt) { const n = Number(v); return Number.isFinite(n) ? n : dflt; }
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+function num(v, dflt) { const n = NI.toNum(v); return n == null ? dflt : n; }
 function cfg() {
   let s = {};
   try { s = (D.getSettings() || {})[KEY] || {}; } catch (e) { s = {}; }

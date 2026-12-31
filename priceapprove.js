@@ -22,7 +22,8 @@ function ensure() {
   D.db.exec('CREATE TABLE IF NOT EXISTS quote_price_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, quote TEXT NOT NULL, price REAL, by TEXT, at TEXT, note TEXT, revoked_at TEXT, revoked_by TEXT)');
   D.db.exec('CREATE INDEX IF NOT EXISTS ix_qpa_quote ON quote_price_approvals(quote, id)');
 }
-function num(v) { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; }
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+function num(v) { return NI.toMoney(v); }
 function valueOf(f) { return { price: num(f && f.price), unit_price: num(f && f.unit_price) }; }
 function stateOf(f) {
   const empty = { approved: false, price: null, unit_price: null, by: null, at: null, note: null, reason: 'no_approval' };

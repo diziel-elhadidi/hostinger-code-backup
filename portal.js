@@ -11,6 +11,7 @@ const { ST: STG } = require('./statuses');   // GATES-KEYED-ON-FREE-TEXT: حال
 const crypto = require('node:crypto');
 const PD = require('./poldeliv');   // UJ-ORDER-13: اختيارات تسليم البوليصة
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const TR = require('./track'); const AP = require('./approve');
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة (بند الأرقام العربية)
 const FUEL = require('./fuel');   // وحدة الوقود (بترو اب): تسجيل التعبئة والشحن والحدود والتنبيهات
 const OT = require('./orgteam');   // UJ-ORG-16..22: أدوار فريق الوكيل والمالك وصلاحياتهم وسجل تدقيقهم
 try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:transportplans' }); }
@@ -780,7 +781,7 @@ function offerExpiry(f, S) {
 // القيم من صف الطلب زي ما هي — مفيش أي حساب فلوس هنا، ومفيش حقول داخلية (اعتماد · هامش · سعر مورد).
 function offerTerms(f, S) {
   const pt = String((f && f.pay_terms) || '').trim();
-  const num = (v) => (v == null || v === '' ? null : Number(v));
+  const num = (v) => NI.toNum(v);
   return Object.assign(offerExpiry(f, S), {
     code: f.code,
     pay_terms: pt || null,
@@ -2682,7 +2683,7 @@ async function route(ctx) {
         }
         {   // 2026-12-06 (تليجرام 67290944 + 67266404 — مرحلة 1): العنوان المكتوب + نقطة على الخريطة للتحميل والتسليم، ووصف العربية — إجباريين
           const has = (v) => v != null && String(v).trim() !== '';
-          const num = (v, lo, hi) => { if (!has(v)) return null; const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+          const num = (v, lo, hi) => { const n = NI.toNum(v); return (n != null && n >= lo && n <= hi) ? n : null; };
           const fl = num(b.from_lat, -90, 90), fg = num(b.from_lng, -180, 180), tl = num(b.to_lat, -90, 90), tg = num(b.to_lng, -180, 180);
           if (fl == null || fg == null) throw bad('حدد نقطة التحميل على الخريطة — إجبارية.');
           if (tl == null || tg == null) throw bad('حدد نقطة التسليم على الخريطة — إجبارية.');

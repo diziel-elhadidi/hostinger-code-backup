@@ -178,7 +178,8 @@ function tierList(v, max) {
 
 // ---------- تنقية وحفظ الإعدادات ----------
 function clean(b, bad) {
-  const num = (v, l, min, max) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN); if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: اكتب رقم بين ${min} و ${max}`); return n; };
+  const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة (بند الأرقام العربية)
+  const num = (v, l, min, max) => { const n = NI.toNum(v); if (n == null || n < min || n > max) throw bad(`${l}: اكتب رقم بين ${min} و ${max}`); return n; };
   const txt = (v, l, max) => { const s = String(v ?? '').trim(); if (!s) throw bad(`${l}: مطلوب`); if (s.length > max) throw bad(`${l}: أطول من ${max} حرف`); return s; };
   if (!b || typeof b !== 'object') throw bad('بيانات التسعير غير صحيحة');
   const out = { enabled: !!b.enabled, public_on: !!b.public_on, show_tariff: !!b.show_tariff };

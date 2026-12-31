@@ -47,7 +47,8 @@ for (const c of ['ok_ops', 'ok_owner', 'ok_client']) {
 }
 
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
-const num = (v) => { const n = +String(v == null ? '' : v).replace(/,/g, ''); return Number.isFinite(n) ? n : 0; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? 0 : n; };
 const rowOf = (id) => D.db.prepare('SELECT * FROM op_diversions WHERE id=?').get(+id);
 // اسم المكان من جدول الأماكن (المصدر المخزَّن هو to_place_id؛ الاسم عمود محسوب مش مضمون وجوده في كل قاعدة)
 const placeName = (id, fallback) => { const k = String(id || '').trim(); if (k) { try { const p = D.db.prepare('SELECT name FROM places WHERE code=?').get(k); if (p && p.name) return String(p.name); } catch (e) {} } return fallback ? String(fallback) : ''; };

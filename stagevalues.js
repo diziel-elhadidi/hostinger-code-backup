@@ -44,7 +44,8 @@ function create(o) {
     if (!Number.isFinite(n)) return NaN;
     return Math.round(n * 100) / 100;
   };
-  const money = (v) => (v == null ? null : Math.round(Number(v) * 100) / 100);
+  const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+  const money = (v) => NI.toMoney(v);
 
   let ready = false;
   function ensure() {

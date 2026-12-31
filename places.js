@@ -53,7 +53,8 @@ function nextCode() {
   let n = 0; for (const r of rows) { const m = /^PL-(\d+)$/.exec(String(r.code || '')); if (m) n = Math.max(n, +m[1]); }
   return 'PL-' + String(n + 1).padStart(3, '0');
 }
-const num = (v) => (v === null || v === undefined || v === '' ? null : (isFinite(+v) ? +v : null));
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const dayOf = (v) => String(v || '').slice(0, 10);
 function expiryOf(doc, today) {
   if (!doc.expires_at) return { state: 'غير محدد', days: null };

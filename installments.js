@@ -56,7 +56,8 @@ function t(key) {
 }
 
 const DAY = 86400000;
-const num = (v) => (v === '' || v == null || isNaN(+v)) ? null : +v;
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const r2 = (v) => Math.round(v * 100) / 100;
 const iso = (d) => d.toISOString().slice(0, 10);
 const todayISO = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC

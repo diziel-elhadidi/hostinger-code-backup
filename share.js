@@ -34,7 +34,8 @@ function ensure() {
 }
 
 const now = () => D.now();
-const num = (v) => (v == null || v === '' || !Number.isFinite(+v)) ? null : +v;
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const geoOk = (lat, lng) => lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
 function nextCode() {

@@ -9,7 +9,8 @@ const D = require('./db'); const K = require('./compute'); const M = require('./
 
 const FIN_ROLES = ['admin', 'executive', 'fin_mgr', 'acc_mgr', 'accountant'];
 const WRITE_ROLES = ['admin', 'executive', 'fin_mgr'];
-const num = (v) => { const n = Number(String(v == null ? 0 : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : 0; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? 0 : n; };
 const r2 = (v) => Math.round(num(v) * 100) / 100;
 const blank = (v) => v == null || String(v).trim() === '';
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;

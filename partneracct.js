@@ -5,7 +5,8 @@
 //   والقيود اليدوية تُقرأ فقط عندما لا يكون المالك هو المورد على النقلة (وإلا فذلك حساب مرتين لنفس المال).
 const D = require('./db'); const K = require('./compute'); const LK = require('./linking');
 const BASE = () => String(K.BASE || 'EGP');
-const num = (v) => { const n = Number(String(v == null ? 0 : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : 0; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? 0 : n; };
 const r2 = (v) => Math.round(num(v) * 100) / 100;
 const ADMINS = ['admin', 'executive'];
 

@@ -5,10 +5,11 @@
 
 const DEFAULTS = { threshold: 50000, newAccountDays: 7 };
 
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
 function num(v, fallback) {
   if (v == null || v === '') return fallback;
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? n : fallback;
+  const n = NI.toNum(v);   // أرقام عربية/فواصل: «٥٠٬٠٠٠» = 50000، مش fallback
+  return (n != null && n >= 0) ? n : fallback;
 }
 
 // سقف التأكيد الإضافي. غياب الإعداد = 50000. صفر صريح = البند مقفول (مفيش تأكيد إضافي).

@@ -164,8 +164,25 @@ function depositPaid(opCode) {
   ensure();
   const rows = planFor(opCode);
   const d = rows.find((x) => x.key === 'deposit');
-  return !!d && d.status === ST.paid;
+  if (d && d.status === ST.paid) return true;
+  // OFFICE-GATE-READS-PLAN-ONLY (بند 3164): نفس قاعدة canStart — الدفترين متساويين في القرار،
+  // وإلا الشاشة تقول «مش مدفوع» والبوابة تعدّي.
+  const amt = N(d && d.amount);
+  return amt > 0 && bolPaid(opCode) + 0.009 >= amt;
 }
+// OFFICE-GATE-READS-PLAN-ONLY (٣١ ديسمبر ٢٠٢٦ · بند 3164): خطة الدفع والدفعات في دفترين.
+//   الدفعات بتتسجل من POST /api/payments في bol_payments، وصفوف الخطة (dz_trip_payplan) ما بتتحركش،
+//   فبوابة المكتب كانت تمنع نقلة عربونها متحصل فعلًا. بنقرا دفتر الدفعات كمان — **مقارنة بس**:
+//   صفر كتابة، صفر تغيير في الخطة، وصفر خصم. نفس منطق paygate.paidFor (PAYMENTS-TO-LEDGER ٣٠/١٢/٢٠٢٦).
+function bolPaid(opCode) {
+  try {
+    const rows = D.db.prepare('SELECT amount, cur, status FROM bol_payments WHERE operation=?').all(String(opCode || ''));
+    let sum = 0;
+    for (const r of rows) if (String(r.status || '').trim() === 'مدفوعة') sum += N(r.amount);
+    return r2(sum);
+  } catch (e) { return 0; }   // غياب الجدول = صفر (نفس سلوك paygate عند غياب الدفعات)
+}
+
 // 2026-12-21 (قرار محمد): ترحيل لمرة واحدة — النقلات الشغالة وقت الترحيل تتعلّم grandfathered وتعدي،
 // وأي نقلة جديدة بعد الترحيل لازم عربونها يبقى مسجل. الترحيل بمعرّف دفعة ووقت وسجل تدقيق، ومابيتكررش.
 function grandfatherTable() {
@@ -243,6 +260,13 @@ function canStart(opCode, opts) {
   if (!rows.length) return { ok: true, mode: md, why: 'مفيش خطة — مش بنمنع' };
   const dep = rows.find((x) => x.key === 'deposit');
   if (dep && dep.status === ST.paid) return { ok: true, mode: md };
+  // OFFICE-GATE-READS-PLAN-ONLY (بند 3164): الدفعة قد تكون مسجلة في دفتر البوليصة ومش في الخطة.
+  //   المقارنة على مبلغ العربون نفسه؛ مفيش كتابة ولا تحويل بين الدفترين هنا.
+  const depAmt = N(dep && dep.amount);
+  if (depAmt > 0) {
+    const bol = bolPaid(code);
+    if (bol + 0.009 >= depAmt) return { ok: true, mode: md, why: 'العربون متحصل — مسجل في دفتر الدفعات (bol_payments)', collected: r2(bol), deposit: depAmt, source: 'bol_payments' };
+  }
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   const op = (() => { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
   // استثناء مسؤول مالي بسبب مكتوب ≥٥ حروف — بيتسجل في التدقيق باسمه. مفيش استثناء صامت.
@@ -293,4 +317,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { tripClientTotal, rebuild, route, ensure, planFor, mark, canStart, isTrustedCompany, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
+module.exports = { bolPaid, tripClientTotal, rebuild, route, ensure, planFor, mark, canStart, isTrustedCompany, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };

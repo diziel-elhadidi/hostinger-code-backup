@@ -43,7 +43,8 @@ const approver = () => String(cfg().approver || 'admin');
 function criteriaSet() { const c = criteria(); return TIERS.some((t) => c[t] && typeof c[t] === 'object' && Object.keys(c[t]).length > 0); }
 function slaSet() { const s = slaCfg(); return TIERS.some((t) => s[t] && (num(s[t].resp_hours) > 0 || num(s[t].exec_days) > 0)); }
 
-const num = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? 0 : n; };
 const r2 = (v) => Math.round(v * 100) / 100;
 const day = (v) => String(v || '').slice(0, 10);
 const today = () => { try { return K.todayISO(); } catch (e) { return new Date().toISOString().slice(0, 10); } };   // تاريخ القاهرة (نفس تاريخ النظام في compute) — مش UTC

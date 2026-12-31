@@ -14,8 +14,9 @@ const D = require('./db');
 
 const TZ = 'Africa/Cairo';
 const ISO = (ms) => new Date(ms).toISOString();
-const num = (v) => (Number.isFinite(+v) ? +v : 0);
-const money = (v) => Math.round((+v || 0) * 100) / 100;
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? 0 : n; };
+const money = (v) => { const n = NI.toMoney(v); return n == null ? 0 : n; };
 
 // ترتيب البناء اللي محمد حدده: التسعير → التحصيل → الحركة → الإسناد → المتابعة → الوصول
 const AGENTS = {

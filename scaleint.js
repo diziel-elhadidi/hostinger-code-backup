@@ -25,7 +25,8 @@ const LABELS = {
   },
 };
 
-const num = (v) => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(/[,\s]/g, '')); return Number.isFinite(n) ? n : null; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
 const UNITS = { KG: 'KG', TON: 'TON' };

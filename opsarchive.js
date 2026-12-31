@@ -29,7 +29,8 @@ const LABELS = {
   },
 };
 
-const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v, d) => { const n = NI.toNum(v); return n == null ? d : n; };
 
 // تاريخ قبل عدد شهور (UTC) بصيغة YYYY-MM-DD
 function monthsAgo(nowIso, months) {

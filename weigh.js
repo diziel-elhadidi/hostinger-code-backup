@@ -23,7 +23,8 @@ function ensure() {
   ready = true;
 }
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/[,\s]/g, '')); return Number.isFinite(n) ? n : null; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const SIDES = { load: 'تحميل', unload: 'تفريغ' };
 

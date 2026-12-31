@@ -18,7 +18,8 @@ const OPEN = ['جديدة', 'قيد التسعير', 'قيد المراجعة', 
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 const today = () => K.todayISO();
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 300);
-const num = (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => NI.toNum(v);
 const daysBetween = (a, b) => Math.round((Date.parse(String(b).slice(0, 10) + 'T00:00:00Z') - Date.parse(String(a).slice(0, 10) + 'T00:00:00Z')) / 86400000);
 const who = (u) => (u && (u.name || u.username)) || '';
 

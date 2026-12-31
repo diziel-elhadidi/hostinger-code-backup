@@ -11,7 +11,8 @@
 const D = require('./db');
 
 const DEF = { pct_per_day: 0.5, cap_pct: 10, grace_hours: 4 };
-const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const NI = require('./numinput');   // أرقام عربية/فواصل — قراءة آمنة
+const num = (v) => { const n = NI.toNum(v); return n == null ? 0 : n; };
 const round2 = (n) => Math.round((num(n) + Number.EPSILON) * 100) / 100;
 
 function cfg() {
