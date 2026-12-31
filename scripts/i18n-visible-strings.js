@@ -209,7 +209,9 @@ if (args.includes('--write-baseline')) {
     console.error('✗ خط الأساس بيقصر بس — فيه ' + wouldAdd.length + ' نص جديد هيضاف. اترفض.');
     for (const m of wouldAdd.slice(0, 20)) console.error('  + ' + m.text.slice(0, 90) + '  @ ' + m.files[0]);
     console.error('  غطّيهم بترجمة، أو استخدم --force بقرار موثّق من main.');
-    process.exit(1);
+    // DEF-075 (٣١/١٢/٢٠٢٦): process.exit(1) كان بيمنع flush الـstdout ⇒ --json بيرجع JSON مقطوع لو المخرجات pipe.
+    process.exitCode = 1;
+    return;
   }
   const entries = res.missing.map((m) => m.text).sort((a, b) => a.localeCompare(b));
   if (args.includes('--dry-run')) {
