@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T04:43:32.989Z",
+  "generated_at": "2026-12-31T04:44:56.006Z",
   "bad": [
     {
       "file": "bank.js",
@@ -105,13 +105,6 @@
       "kind": "undeclared",
       "severity": "block",
       "line": 1558
-    },
-    {
-      "file": "taskplan.js",
-      "name": "esc",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 185
     }
   ]
 }

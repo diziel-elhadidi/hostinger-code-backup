@@ -152,6 +152,10 @@ function seedTasks() {
 
 // ---------- صفحة ----------
 
+// TASKPLAN-ESC (٣١ ديسمبر ٢٠٢٦): `esc` كان **معرّف جوه نص HTML** (سطر ١٩٦ جوه القالب) مش في الكود،
+// والقالب بينادي `${esc(k)}` على السيرفر ⇒ ReferenceError ⇒ صفحة جدول المهام بترجع ٥٠٠ للمالك والأدمن.
+// التعريف هنا (نطاق الموديول) بيخدم الرسم على السيرفر؛ نسخة المتصفح جوه القالب زي ما هي.
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function page(deptLabels) {
   const rows = list();
   const data = JSON.stringify(rows).replace(/</g, '\\u003e');
