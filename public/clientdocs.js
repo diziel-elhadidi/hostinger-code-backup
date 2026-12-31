@@ -35,7 +35,8 @@
       const file = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.heic', class: 'dlg-in' });
       const exp = h('input', { type: 'date', class: 'dlg-in' });
       const note = h('input', { class: 'dlg-in', placeholder: 'ملاحظة تظهر للعميل (اختياري)' });
-      const er = h('div', { class: 'err' });
+      // DEF-012: رسالة الخطأ بتتكتب بعد الإرسال — لازم تتعلن لقارئ الشاشة
+      const er = h('div', { class: 'err', role: 'status', 'aria-live': 'polite' });
       const btn = h('button', { class: 'btn', onclick: async (ev) => {
         const f = file.files[0];
         if (!f) { er.textContent = 'اختار الملف الأول'; return; }

@@ -37,7 +37,7 @@
     var doneCount = STAGES.filter(function (st) { return (byKey[st.key] || {}).at; }).length;
     return '<div class="tl" dir="rtl">' +
       '<div class="tl-head"><h2>رحلة الطلب ' + esc(d.code || '') + '</h2>' +
-      '<div class="tl-sub">' + esc(d.status || '') + ' · ' + doneCount + ' من ' + STAGES.length + ' مراحل</div></div>' +
+      '<div class="tl-sub" role="status" aria-live="polite">' + esc(d.status || '') + ' · ' + doneCount + ' من ' + STAGES.length + ' مراحل</div></div>' +
       '<ol class="tl-list">' + rows + '</ol>' +
       '<div class="tl-foot">كل المراحل من مصدر واحد — نفس الترتيب اللي بيشوفه فريق ديزل.</div>' +
       '</div>';

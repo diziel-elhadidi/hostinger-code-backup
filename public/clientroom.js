@@ -104,7 +104,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
   /* ---- النسخة 2: مهمة واحدة + كروت ناعمة + خط زمني ---- */
   function tripCard(t) {
     return h('div', { class: 'rv-card' + (ACTIVE.indexOf(t.status) >= 0 ? ' on' : '') },
-      h('div', { class: 'rv-card-top' }, h('b', { class: 'mono', dir: 'ltr' }, t.code), badge(t.status, stTone(t.status))),
+      h('div', { class: 'rv-card-top', role: 'status', 'aria-live': 'polite' }, h('b', { class: 'mono', dir: 'ltr' }, t.code), badge(t.status, stTone(t.status))),
       h('div', { class: 'rv-card-sub' }, (t.from || '—') + ' ← ' + (t.to || '—') + (t.cargo ? ' · ' + t.cargo : '')),
       h('div', { class: 'rv-card-nums' },
         h('div', {}, h('b', {}, day(t.date)), h('span', {}, 'التحميل')),
