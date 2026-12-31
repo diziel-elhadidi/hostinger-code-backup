@@ -277,7 +277,12 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       return send(res, 200, { ok: true, pending: true, id: sid, name, supplier_class: scls, provider_specialty: scls === 'خدمة' ? pspec : undefined }), true;
     }
     // كود الإحالة (2026-12-11): تطبيق العميل بيبعته في خانة agent، والتسجيل الصريح في ref_code/code. كود غلط = الحساب ما بيتعملش.
-    let refCode = clip(b.ref_code || b.code, 30); if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
+    // REFERRAL-CAPTURE (٣١ ديسمبر ٢٠٢٦، أمر main): لينك الإحالة بيوصل `?ref=CODE` (وكمان `ref` في الجسم)،
+    //   والمسار كان بيقرا `ref_code`/`code` بس ⇒ كل تسجيل جاي من لينك مشاركة كان بيتسجل من غير مُحيل.
+    //   بقى بيقرا ref كمان، ومن الكويري سترينج لو الجسم مفيهوش.
+    let refCode = clip(b.ref_code || b.code || b.ref, 30);
+    if (!refCode) { try { const _q = new URL(String(req && req.url || '/'), 'http://x').searchParams.get('ref'); refCode = clip(_q || '', 30); } catch (e) { } }
+    if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
     const h = D.hashPw(String(b.password));
     const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, national_id: nid || b.national_id, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: kind === 'client' ? ccls : null, supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
     if (_termsOk) recordTerms(uid, (signupOf(uid) || {}).id, kind, b, req, ip, 'web');
