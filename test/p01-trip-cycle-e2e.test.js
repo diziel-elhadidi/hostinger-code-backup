@@ -20,6 +20,8 @@ const ADMIN = sess('admin'); const OPS = sess('operations'); const ACC = sess('a
 // موافقة السجلات بتحتاج شخص تاني غير اللي أنشأ (منع الاعتماد الذاتي — scope.js:173)
 const EXEC = sess('executive'); const SALES = sess('sales', { employee: 'EMP-C1' });
 const CLIENT_U = sess('portal', { party: 'CD-001' });
+const FIN = sess('fin_mgr');
+const OWNER_U = sess('portal', { party: 'OW-C1' });
 // سواق مربوط بحساب مستخدم — مراحل ٨ (تحميل) و١٣ (تسليم) بيكتبها السواق بس، مش المكتب
 const DRV_A_UID = H.user('c1_drv_a', 'driver', { phone_verified: 1, party: 'DR-C1-A' });
 const DRV_A = H.sess(DRV_A_UID);
