@@ -594,12 +594,16 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
         // مفيش سعر مالك مسجّل: نبني من الأساس B = P بالمالك = B × نسبة المالك
         const c = MR.cfg(cfgOver);
         const own = +((B * c.owner)).toFixed(2);
-        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0 });
+        // ٣١ ديسمبر ٢٠٢٦: مفيش سعر مالك مسجّل ⇒ الأساس B مشتق من سعر العميل (P ÷ مجموع النسب)،
+        // فالرقم المحسوب own هنا مش «سعر مسجّل» ومش بيتثبت عليه (anchorOwner:false).
+        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, anchorOwner: false, extras: +o.passThrough > 0 ? +o.passThrough : 0 });
       })();
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
   const insReserved = ins > 0 ? ins : s.insurance_reserve;
-  const dieselTotal = ins > 0 ? +((P + s.admin) - s.owner - ins - s.agent).toFixed(2) : s.diesel;
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main ٧:٠٣م): ديزل = ٨٪ × B **دايمًا**، حتى لو على النقلة قسط مكتوب.
+  //   الفرع القديم (ديزل = الباقي) كان بيخالف النموذج النهائي وبيغيّر الرقم حسب القسط.
+  const dieselTotal = s.diesel;
   const oi = ownerInsuranceCfg();
   const cargoValue = +((o.cargoValue) > 0 ? +o.cargoValue : 0);
   const oiBaseAmt = oi.base === 'cargo' ? cargoValue : s.pre_vat;
@@ -628,7 +632,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // comm = صافي العمولة بعد التأمين المحجوز فعلاً (القسط المكتوب بيكسب على النسبة)
     // ٣١ ديسمبر ٢٠٢٦ (انحدار rates-3-5-2): مع قسط مكتوب، dieselTotal هو الباقي بعد المالك
     // والقسط والوكيل **بعد** ما الإداري اتضاف للسعر — فخصم الإداري تاني كان بيدّي −٢٠٠ بدل ١٠٠.
-    comm: ins > 0 ? dieselTotal : s.commission_net, agent: s.agent, dizel_take: dieselTotal,
+    comm: s.commission_net, agent: s.agent, dizel_take: dieselTotal,
     // ٣١ ديسمبر ٢٠٢٦ (قرار main): عمولة القاعدة (النسبة × سعر العميل) منفصلة عن صافي ديزل.
     commission_amt: r2(P * cfgOver.diesel),
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,

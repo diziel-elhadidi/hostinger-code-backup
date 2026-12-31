@@ -41,8 +41,8 @@ const supBasis = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { commission
 ok(supBasis.commission_amt === +(CLIENT * 0.08).toFixed(2), '(ب) عمولة القاعدة ٨٪ من سعر العميل مهما كان الأساس', { comm: supBasis.commission_amt });
 
 ok(newWay.pass_through === FEE, '(ج) الرسم المار متسجل', newWay.pass_through);
-ok(newWay.admin === +(CLIENT * r.admin_pct).toFixed(2), '(ج) الإداري على السعر الكامل', newWay.admin);
-ok(newWay.agent === +(CLIENT * r.agent_pct).toFixed(2), '(ج) الوكيل على السعر الكامل', newWay.agent);
+ok(newWay.admin === +(newWay.base_b * r.admin_pct).toFixed(2), '(ج) الإداري = النسبة × B (مش على السعر الكامل) — قاعدة ٣١ ديسمبر', { admin: newWay.admin, b: newWay.base_b });
+ok(newWay.agent === +(newWay.cost_budget * r.agent_pct).toFixed(2), '(ج) الوكيل = ٢٪ × حساب العربية (مش السعر الكامل)', { agent: newWay.agent, owner: newWay.cost_budget });
 const noCost = PL.splitPrice(CLIENT, 'single', null, 0, null, { passThrough: FEE, commissionBase: 'client' });
 ok(noCost.commission_amt === +(CLIENT * r.comm_pct).toFixed(2), '(ج) من غير سعر مورد: الرسم المار مابيغيّرش العمولة', noCost.commission_amt);
 ok(Math.abs(+(FEE * 0.08).toFixed(2) - 20) < 0.01, '(ج) الرسم 250 لو كان داخل القاعدة كان هيزوّد عمولة ٢٠', +(FEE * 0.08).toFixed(2));

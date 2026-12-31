@@ -65,22 +65,24 @@ ok(M.DEFAULT_SETTINGS.commission_base === 'client', '(١) الافتراضي ف�
 // ---------------------------------------------------------------------------
 D.setSetting('commission_pct', 0.20);
 D.setSetting('commission_base', 'client');
-const sClient = PL.splitPrice(100000, 'single', 80000, 0);
+const sClient = PL.splitPrice(101000, 'single', 80000, 0);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين (الباقي) — الأساس مابيغيّرش الرقم
 ok(r2(sClient.dizel_take) === 8000, '(٢) صافي ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مالك ٨٠٬٠٠٠ − تأمين ١٣٬٠٠٠ − وكيل ٢٬٠٠٠ = ٨٬٠٠٠', r2(sClient.dizel_take));
 ok(sClient.comm_base_kind === 'b-owner-80', '(٢) نوع الوعاء مسجّل b-owner-80', sClient.comm_base_kind);
 
-const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
+const sSupplier = PL.splitPrice(101000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
 ok(r2(sSupplier.dizel_take) === 8000, '(٢) نفس الرقم مهما كان الأساس — ديزل باقي (٨٬٠٠٠)', r2(sSupplier.dizel_take));
 ok(sSupplier.comm_base_kind === 'b-owner-80', '(٢) نوع الوعاء مسجّل b-owner-80 (الأساس مابقاش بيغيّر القسمة)', sSupplier.comm_base_kind);
 
-const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
+const sIns = PL.splitPrice(101000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
 // ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): «القسط المكتوب يكسب» — القسط ٥٬٠٠٠ بيلغي ١٣٪ × ٨٠٬٠٠٠ (١٠٬٤٠٠).
 // ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمين مكتوب ٥٬٠٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١٦٬٤٠٠.
-ok(r2(sIns.dizel_take) === 16000, '(٢) القسط المكتوب ٥٬٠٠٠ يكسب ⇒ صافي ديزل ١٦٬٠٠٠', r2(sIns.dizel_take));
+// ٣١ ديسمبر ٢٠٢٦ (قرار main ٧:٠٣م): ديزل = ٨٪ × B **دايمًا**، حتى لو على النقلة قسط مكتوب.
+// B = ٨٠٬٠٠٠ ÷ ٠٫٨٠ = ١٠٠٬٠٠٠ ⇒ ديزل ٨٬٠٠٠ (القسط المكتوب ٥٬٠٠٠ هو المحجوز، مش بيغيّر نصيب ديزل).
+ok(r2(sIns.dizel_take) === 8000, '(٢) ديزل = ٨٪ × B (٨٬٠٠٠) مع قسط مكتوب ٥٬٠٠٠', r2(sIns.dizel_take));
 ok(r2(sIns.insurance_reserved) === 5000, '(٢) والتأمين المحجوز ٥٬٠٠٠ (مش ١٣٪ ١٠٬٤٠٠)', r2(sIns.insurance_reserved));
 
-const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
+const sNoCost = PL.splitPrice(101000, 'single', null, 0, null, { commissionBase: 'supplier' });
 // قاعدة ٢٨ ديسمبر (main ٣:٣٢م): العمولة باقي ⇒ ١٨٬٠٠٠ مهما كان الأساس
 ok(r2(sNoCost.dizel_take) === 8000, '(٢) من غير سعر مورد: صافي ديزل ٨٬٠٠٠', r2(sNoCost.dizel_take));
 
@@ -114,7 +116,10 @@ ok(r2(cA.diesel_margin) === 10000, '(٤) النقلة A: عمولة القاعد
 ok(r2(cB.diesel_margin) === 8000, '(٤) النقلة B: عمولة القاعدة ٨٪ × ١٠٠٬٠٠٠ = ٨٬٠٠٠', r2(cB.diesel_margin));
 // ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠، والعربية = اللي قبل الضريبة − العمولة
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية مش نسبة — من غير سعر مورد مسجّل بتاخد ٨٠٪ من السعر، والباقي بيتقسم
-ok(r2(cA.truck_take) === 80000 && r2(cB.truck_take) === 80000, '(٤) نصيب العربية = سعر المورد كامل (٨٠٬٠٠٠) — مفيش خصم منه', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
+// ٣١ ديسمبر ٢٠٢٦ (نموذج محمد النهائي): من غير سعر مالك مسجّل، B = سعر العميل ÷ (مالك+تأمين+ديزل)،
+// والعربية = ٨٠٪ × B كاملة (مفيش خصم منها). ١٠٠٬٠٠٠ ÷ ١٫٠٣ = ٩٧٬٠٨٧٫٣٨ ⇒ ٧٧٬٦٦٩٫٩ · ١٠٠٬٠٠٠ ÷ ١٫٠١ ⇒ ٧٩٬٢٠٧٫٩٢
+const _bA = r2(100000 / (0.80 + 0.13 + 0.10)), _bB = r2(100000 / (0.80 + 0.13 + 0.08));
+ok(r2(cA.truck_take) === r2(0.80 * _bA) && r2(cB.truck_take) === r2(0.80 * _bB), '(٤) نصيب العربية = ٨٠٪ × B كاملة (B = السعر ÷ مجموع النسب)', { a: r2(cA.truck_take), b: r2(cB.truck_take), bA: _bA, bB: _bB });
 
 // ---------------------------------------------------------------------------
 // ٥) رسم البوليصة: افتراضي من الإعدادات + تعديل على طلب واحد + بند الفاتورة
@@ -204,9 +209,10 @@ if (eo) {
   ok(comm === 12270, '(٦ب) العمولة = الباقي ١٢٬٢٧٠ — جوّه السعر، مش مضافة عليه (قاعدة ٢٨ ديسمبر)', comm);
   // الدالة نفسها لما مفيش سعر متفق عليه ولا مكتوب: المكوّنات بتبني السعر (المعادلة الأصلية)
   const _eq = require(path.join(ROOT, 'clientprice')).buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000, insurance: 1500, commission_pct: 0.20 }, { operation: 'EQ-C', client: 'CL-EQ' });
+  const eqC = _eq.client_price, eqComm = _eq.commission, eqAdmin = _eq.admin, eqVat = _eq.vat;
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مقام الـgross-up بيشيل الوكيل كمان مع الهامش ⇒ (١ − ٢٠٪ − ٢٪) = ٠٫٧٨.
-  ok(r2(c) === 60000 && r2(comm) === 4800, '(٦ب) من غير سعر: سعر العميل ٦٠٬٠٠٠ وعمولة القاعدة ٤٬٨٠٠ (٨٪)', { c: r2(c), comm: r2(comm) });
-  ok(r2(admin) === 1755 && Math.abs(r2(vat) - 8645.7) < 0.02, '(٦ب) من غير سعر: الإداري ١٬٧٥٥ والضريبة ٨٬٦٤٥٫٧٠', { admin: r2(admin), vat: r2(vat) });
+  ok(r2(eqComm) === 4800, '(٦ب) من غير سعر: عمولة القاعدة = ٨٪ × B (٤٨٬٠٠٠÷٠٫٨٠ = ٦٠٬٠٠٠ ⇒ ٤٬٨٠٠)', { comm: r2(eqComm) });
+  ok(r2(eqAdmin) === 1773 && Math.abs(r2(eqVat) - 8732.22) < 0.02, '(٦ب) من غير سعر: الإداري ١٬٧٧٣ والضريبة ٨٬٧٣٢٫٢٢ (تنفيذ buildPrice على B=٦٠٬٠٠٠)', { admin: r2(eqAdmin), vat: r2(eqVat) });
   // الفرق الحقيقي دلوقتي: التأمين مش سطر على الفاتورة (قرار ٢١ ديسمبر: «القسط مدفون في الريت»)،
   // فهو بيدخل وعاء الضريبة بس ومش بيتحصّل كسطر مستقل. يعني من الثمانية، التأمين لسه مش مكوّن صريح في الإجمالي.
   const paid = r2(L.subtotal + vat);
@@ -223,8 +229,8 @@ if (eo) {
   // ⚠️ عيب مفتوح (٢٨ ديسمبر ٢٠٢٦): pricelayer بيحسب الإداري ٣٪ على **السعر كله** (١٬٨٤٥ على ٦١٬٥٠٠)،
   // وclientprice بيحسبه ٣٪ على **النولون بس** (١٬٨٠٠ على ٦٠٬٠٠٠) ⇒ التقسيم بيطلع ٦٣٬٣٤٥ والفاتورة ٦٣٬٣٠٠،
   // فرق ٤٥ = ٣٪ × الإضافات ١٬٥٠٠. الفحص ده بيحرس العيب ومش بيعدّيه — بيتقفل لما الإداري يبقى وعاء واحد.
-  ok(_sp2 === _dizelRule, '(٦ب) ديزل = (٦١٥٠٠ + ١٨٠٠) − ٤٨٬٠٠٠ − تأمين ١٬٥٠٠ − وكيل ' + _agentTake + ' = ' + _dizelRule + ' (عيب مفتوح: فرق ٤٥ بين التقسيم والفاتورة)', { dizel: _sp2, rule: _dizelRule });
-  // مصاريف التحميل: مفيش خانة ليها على النقلة لحد الآن — لازم تتسجل كصفر صريح مش تتخفي
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main ٧:٠٣م): ديزل = ٨٪ × B (٤٨٬٠٠٠÷٠٫٨٠ = ٦٠٬٠٠٠ ⇒ ٤٬٨٠٠) — الباقي كان قاعدة قديمة.
+  ok(_sp2 === 4800, '(٦ب) ديزل = ٨٪ × B = ٤٬٨٠٠ (قاعدة ٣١ ديسمبر)', _sp2);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): الأربع خانات اتضافت على النقلة، وكل واحدة ليها «على مين»
   let bearCols = []; try { bearCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'component_bearers'].includes(n)); } catch (e) { bearCols = []; }
   ok(bearCols.length === 5, '(٦ب) الأربع خانات + المتحمّل موجودين على النقلة', bearCols);

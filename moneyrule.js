@@ -208,7 +208,14 @@ function split(clientPrice, ownerPrice, opts) {
   //   ⇒ الأساس B = السعر النهائي ÷ (نسبة المالك + التأمين + ديزل). ١٠١٬٠٠٠ ÷ (٠٫٨٠+٠٫١٣+٠٫٠٨) = ١٠٠٬٠٠٠.
   const gross = r2(T - extras);
   const _denom = c.owner + (c.ins_mode === 'fixed' || c.ins_off ? 0 : c.ins_reserve) + c.diesel;
-  const B2 = _denom > 0 ? r2(gross / _denom) : 0;
+  // ٣١ ديسمبر ٢٠٢٦ (OWNER-PRICE-ANCHORED — قرار main ٧:٠٣م): لو فيه **سعر مالك مسجّل**،
+  //   الأساس B بيتثبت عليه: B = سعر المالك ÷ نسبته، والمالك بياخد سعره **بالحرف**.
+  //   قبل كده B كان بيتاشتق من سعر العميل، فأي فرق بين السعرين كان بيتخصم من نصيب العربية
+  //   (مثال: عميل ٦١٬٥٠٠ ومورد ٤٨٬٠٠٠ ⇒ العربية كانت تاخد ٥٥٬٩٠٩ بدل ٤٨٬٠٠٠).
+  //   سعر العميل مش مطابق ⇒ تحذير بالفرق، مش خصم من المالك.
+  const _denomOwner = c.owner > 0 ? c.owner : 0;
+  const _bFromOwner = (_denomOwner > 0 && o.anchorOwner !== false) ? r2(P / _denomOwner) : 0;
+  const B2 = _bFromOwner > 0 ? _bFromOwner : (_denom > 0 ? r2(gross / _denom) : 0);
   const owner = r2(B2 * c.owner);
   const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B2 * c.ins_reserve));
   const agent = hasAgent ? r2(owner * c.agent) : 0;   // ٢٪ من حساب العربية
