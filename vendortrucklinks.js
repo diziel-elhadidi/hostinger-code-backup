@@ -13,10 +13,13 @@ const D = require('./db');
 
 const ADMINS = ['admin', 'executive', 'data', 'operations'];
 const ACTIVE = 'نشط', ENDED = 'منتهي';
+// نفس قايمة الحالات الفعّالة في assist.js:17 — مصدر واحد معناها
+const ACTIVE_TRIP = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 
 const err = (m) => { const e = new Error(m); e.status = 400; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 const nf = (m) => { const e = new Error(m); e.status = 404; return e; };
+const conflict = (m) => { const e = new Error(m); e.status = 409; return e; };
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 
 D.db.exec(`CREATE TABLE IF NOT EXISTS vendor_truck_links (
@@ -38,9 +41,22 @@ function truckRow(code) { return D.db.prepare('SELECT code,head_plate,supplier F
 function activeOf(truck) { return D.db.prepare("SELECT * FROM vendor_truck_links WHERE truck=? AND status=? ORDER BY id DESC LIMIT 1").get(clip(truck, 40), ACTIVE) || null; }
 function historyOf(truck) { return D.db.prepare('SELECT * FROM vendor_truck_links WHERE truck=? ORDER BY id DESC').all(clip(truck, 40)); }
 
+// VENDOR-TRUCK-UNLINK-TRANSFER-API: حارس «العربية مش في خدمة» قبل أي ربط/فك.
+// قاعدتان موجودتان بالفعل، بنفس المصدر: حالة العربية من قايمة meta.js:27
+// (فيها «في عملية» = في خدمة) والحالات الفعّالة للنقلات من assist.js:17.
+const IN_SERVICE_STATUS = ['في عملية'];
+function inService(code) {
+  const t = D.db.prepare('SELECT code,status FROM trucks WHERE code=?').get(clip(code, 40)) || null;
+  if (t && IN_SERVICE_STATUS.includes(String(t.status || ''))) return 'العربية في خدمة (حالة: ' + t.status + ')';
+  const ph = ACTIVE_TRIP.map(() => '?').join(',');
+  const row = D.db.prepare('SELECT code,status FROM operations WHERE truck=? AND status IN (' + ph + ') LIMIT 1').get(clip(code, 40), ...ACTIVE_TRIP);
+  return row ? 'العربية في خدمة (رحلة ' + row.code + ' — ' + row.status + ')' : null;
+}
+
 function linkTruck(code, body, u) {
   if (!u || !ADMINS.includes(u.role)) throw forbid('ربط/نقل العربية بين المزودين للتشغيل أو الإدارة');
   const t = truckRow(code); if (!t) throw nf('عربية غير موجودة: ' + clip(code, 40));
+  const busy = inService(t.code); if (busy) throw conflict(busy);
   const supplier = clip(body && body.supplier, 40);
   if (!supplier) throw err('كود المزود مطلوب');
   const sp = D.db.prepare("SELECT code,name FROM parties WHERE code=? AND type=?").get(supplier, 'مورد');
@@ -61,6 +77,7 @@ function linkTruck(code, body, u) {
 function unlinkTruck(code, body, u) {
   if (!u || !ADMINS.includes(u.role)) throw forbid('فك ربط العربية للمزود للتشغيل أو الإدارة');
   const t = truckRow(code); if (!t) throw nf('عربية غير موجودة: ' + clip(code, 40));
+  const busy = inService(t.code); if (busy) throw conflict(busy);
   const cur = activeOf(t.code); if (!cur) throw nf('العربية مش مربوطة بمزود');
   const reason = clip(body && body.reason, 200);
   if (reason.length < 3) throw err('سبب فك الربط إلزامي');
@@ -94,4 +111,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, linkTruck, unlinkTruck, historyOf, activeOf, report, ADMINS, ACTIVE, ENDED };
+module.exports = { route, linkTruck, unlinkTruck, historyOf, activeOf, report, inService, ADMINS, ACTIVE, ENDED, ACTIVE_TRIP };
