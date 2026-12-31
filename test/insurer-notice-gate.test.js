@@ -9,6 +9,7 @@ const IN = require('../insnotice');
 let pass = 0, fail = 0;
 const t = (l, f) => { try { f(); console.log('✓ ' + l); pass++; } catch (e) { console.log('✗ ' + l + ' — ' + e.message); fail++; } };
 IN.ensure();
+D.setSetting('insurance_premium', 'on', 'test');   // وحدة التأمين مفعّلة — البوابة مالهاش موضوع وهي مطفية
 H.ins('operations', { code: 'OP-INS1', status: 'جاري التنفيذ', ins_price: 500, ins_company: 'شركة تأمين تجريبية', cargo_value: 100000, c_cur: 'EGP', created_at: D.now() });
 H.ins('operations', { code: 'OP-INS2', status: 'جاري التنفيذ', ins_price: 0, created_at: D.now() });
 
@@ -32,6 +33,13 @@ t('الإخطار بيسجل تدقيق بمين وامتى', () => {
 t('الإخطار محفوظ ببياناته (شركة · وثيقة · ملاحظة)', () => {
   const r = IN.latest('OP-INS1');
   if (!r || r.policy_no !== 'POL-1' || r.insurer !== 'شركة تأمين تجريبية') throw new Error(JSON.stringify(r));
+});
+t('وحدة التأمين مطفية = مفيش شرط حتى لو فيه ins_price محسوب', () => {
+  D.setSetting('insurance_premium', 'off', 'test');
+  const r = IN.check('OP-INS1');
+  if (!r.ok || r.skipped !== 'no_insurance') throw new Error('البوابة لسه شغالة والوحدة مطفية: ' + JSON.stringify(r));
+  D.setSetting('insurance_premium', 'on', 'test');
+  if (!IN.check('OP-INS1').ok) throw new Error('البوابة مفتحتش تاني بعد ما الوحدة رجعت on');
 });
 console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
 process.exit(fail ? 1 : 0);

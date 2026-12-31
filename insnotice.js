@@ -17,9 +17,15 @@ function ensure() {
   ready = true;
 }
 const opRow = (code) => { try { return D.getRow('operations', String(code || '').trim()); } catch (e) { return null; } };
-// الشحنة عليها تأمين معلن؟ (مبلغ تأمين أو شركة تأمين على النقلة)
+// الشحنة عليها تأمين معلن؟ — **بس لما وحدة التأمين مفعّلة**.
+// قرار main ٣١ ديسمبر: `ins_price` بيتحسب احتياطي على النقلات في موديل الفلوس، فلو البوابة اشتغلت
+// بمجرد وجود الرقم هتمنع كل بوليصة على برود لحد ما حد يسجل إخطار = وقف تشغيل.
+// المفتاح: `insurance_premium` = on (نفس مفتاح pricelayer.insuranceOn).
 function insured(o) {
   if (!o) return false;
+  let on = false;
+  try { on = require('./pricelayer').insuranceOn(); } catch (e) { on = false; }
+  if (!on) return false;
   const p = Number(o.ins_price) || 0;
   return p > 0 || !!String(o.ins_company || '').trim();
 }
