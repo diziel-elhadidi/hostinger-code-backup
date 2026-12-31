@@ -35,7 +35,10 @@ const EXPIRED = 'منتهية';
 const MAX_BYTES = 8 * 1024 * 1024;   // سقف واضح للمستند — واللي فوقه بيترفض برسالة
 const KINDS = ['رخصة عربية', 'رخصة سواق', 'بطاقة الرقم القومي', 'عقد', 'بوليصة', 'فاتورة', OTHER];
 const TYPE_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.pdf': 'application/pdf' };
-const REVIEW_ROLES = ['operations', 'ops_mgr', 'admin', 'executive'];
+// STAFF-PARTY-DOCS (٣١ ديسمبر ٢٠٢٦): المحاسب والبيانات بيراجعوا أوراق الأطراف كمان (قرار main)،
+// ورفع الستاف للطرف من المكتب بقى متاح في target() — عشان عميل جديد يتفتح له ملف من غير حساب بوابة.
+const REVIEW_ROLES = ['operations', 'ops_mgr', 'accountant', 'data', 'admin', 'executive'];
+const STAFF_UPLOAD_ROLES = ['operations', 'ops_mgr', 'accountant', 'data', 'admin', 'executive'];
 
 function filesDir() { return path.join(D.DATA_DIR, 'files'); }
 function err(status, msg, code) { const e = new Error(msg); e.status = status; if (code) e.code = code; return e; }
@@ -43,8 +46,17 @@ function driverCode(u) { try { const r = D.db.prepare('SELECT code FROM drivers 
 function trucksOf(party) { try { return D.db.prepare('SELECT code, head_plate FROM trucks WHERE owner1=? OR owner2=? OR supplier=? ORDER BY code').all(String(party), String(party), String(party)); } catch (e) { return []; } }
 
 // مين صاحب الرفع؟ (الملكية من الحساب، والاختيار مطلوب لو أكتر من عربية)
-function target(u, truckCode) {
+function target(u, truckCode, partyCode) {
   const role = String((u && u.role) || '');
+  // STAFF-PARTY-DOCS (٣١ ديسمبر ٢٠٢٦): الستاف المختص بيرفع ورق الطرف من المكتب — الهدف كود طرف في جسم
+  // الطلب (مش من الحساب، لأن حساب الستاف مالوش party). مين رفع بيتسجل في created_by والتدقيق.
+  // مش فتح عام: قايمة أدوار محددة بس، وكود الطرف لازم يكون موجود.
+  if (STAFF_UPLOAD_ROLES.includes(role) && String(partyCode || '').trim()) {
+    const pc = String(partyCode).trim();
+    const prow = D.db.prepare('SELECT code, name FROM parties WHERE code=?').get(pc);
+    if (!prow) throw err(404, 'الطرف غير موجود — راجع الكود.', 'PARTY_NOT_FOUND');
+    return { entity: 'parties', code: prow.code, label: prow.name || prow.code, staff: true };
+  }
   if (role === 'driver') {
     const c = driverCode(u);
     if (!c) throw err(403, 'حسابك مش مربوط بسجل سواق — كلّم التشغيل.', 'NOT_A_DRIVER');
@@ -98,7 +110,7 @@ function ownRow(u, id) {
 // رفع مستند: بيرجع الاقتراح + القايمة، والحالة «مستني اعتماد»
 async function upload({ u, body, suggestFn }) {
   const b = body || {};
-  const t = target(u, b.truck || b.truck_code);
+  const t = target(u, b.truck || b.truck_code, b.party || b.party_code || b.client);
   if (t.needs_choice) return { ok: false, needs_choice: true, choices: t.choices, message: 'عندك أكتر من عربية — اختار العربية الأول.' };
   const name = path.basename(String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150);
   const ext = path.extname(name).toLowerCase();
@@ -121,7 +133,7 @@ async function upload({ u, body, suggestFn }) {
   const _exp = String(b.expiry || (sug && sug.expiry) || '').trim().slice(0, 10);
   const expiry = /^\d{4}-\d{2}-\d{2}$/.test(_exp) ? _exp : null;
   const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,sha256,review,expiry) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(t.entity, t.code, kind, name, TYPE_EXT[ext], buf.length, stored, 'رفع من ' + (String(u.role) === 'driver' ? 'تطبيق السواق' : 'تطبيق الشريك'), D.now(), String(u.username || ''), String(u.role) === 'driver' ? 'driver_app' : 'owner_app', sha, PENDING, expiry).lastInsertRowid);
+    .run(t.entity, t.code, kind, name, TYPE_EXT[ext], buf.length, stored, 'رفع من ' + (t.staff ? ('المكتب — ' + String(u.role || '')) : (String(u.role) === 'driver' ? 'تطبيق السواق' : 'تطبيق الشريك')), D.now(), String(u.username || ''), t.staff ? 'staff_upload' : (String(u.role) === 'driver' ? 'driver_app' : 'owner_app'), sha, PENDING, expiry).lastInsertRowid);
   try { D.audit(String(u.username || ''), 'party_doc_upload', 'attachments', String(id), { entity: t.entity, ref: t.code, suggested: sug ? sug.title : null, suggested_key: sug ? sug.key : null, chosen: chosen || null, kind, auto: false, sha256: sha }); } catch (e) {}
   try { D.bump(); } catch (e) {}
   return { ok: true, id, entity: t.entity, ref_code: t.code, label: t.label, kind, review: PENDING, suggested_kind: sug ? sug.title : null, suggested_key: sug ? sug.key : null, suggested_expiry: (sug && sug.expiry) || null, expiry, kinds: ALLOWED, max_mb: 8, sha256: sha, needs_kind_confirm: !chosen, message: chosen ? 'المستند اترفع ومستني اعتماد التشغيل.' : (sug ? 'النوع المقترح: ' + sug.title + ' — أكّده أو غيّره.' : 'مش عارفين نوع المستند — اختار النوع من القايمة.') };
@@ -157,6 +169,14 @@ function decide({ u, id, ok, reason }) {
     if (why.length < 5) throw err(400, 'سبب الرفض إجباري (٥ حروف على الأقل) — صاحب المستند لازم يعرف يصلح إيه.', 'REASON_REQUIRED');
     D.db.prepare('UPDATE attachments SET review=?, review_by=?, review_at=?, review_note=? WHERE id=?').run(REJECTED, String(u.username || ''), D.now(), why.slice(0, 300), a.id);
   }
+  // DOC-SINGLE-SOURCE (٣١ ديسمبر ٢٠٢٦): الاعتماد من الطابور كان بيكتب على attachments بس، وdocscore_approvals
+  // (اللي بوابة وثائق الطرف بتقرا منه) يفضل فاضي ⇒ العميل «وثائقه ما عدّتش» رغم إن أوراقه معتمدة.
+  // دلوقتي بنمرّ على docscore.approve/reject — نفس المصدر الواحد.
+  try {
+    const DS = require('./docscore');
+    if (ok === true) DS.approve({ entity: a.entity, code: a.ref_code, kind: a.kind, attachment_id: a.id, by: String(u.username || ''), expires_at: a.expiry || null });
+    else DS.reject({ entity: a.entity, code: a.ref_code, kind: a.kind, attachment_id: a.id, by: String(u.username || ''), note: String(reason || '').slice(0, 300) });
+  } catch (e) { try { D.audit(String(u.username || ''), 'party_doc_docscore_sync_failed', 'attachments', String(a.id), { err: String((e && e.message) || e).slice(0, 200) }); } catch (x) {} }
   try { D.audit(String(u.username || ''), ok === true ? 'party_doc_approve' : 'party_doc_reject', 'attachments', String(a.id), { entity: a.entity, ref: a.ref_code, reason: ok === true ? null : String(reason || '').slice(0, 300) }); } catch (e) {}
   try { D.bump(); } catch (e) {}
   return { ok: true, id: a.id, review: ok === true ? APPROVED : REJECTED, reason: ok === true ? null : String(reason || '').trim().slice(0, 300) };
@@ -166,7 +186,9 @@ function decide({ u, id, ok, reason }) {
 function queue({ u, review }) {
   const role = String((u && u.role) || '');
   if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'طابور المستندات للتشغيل بس.', 'ROLE_NOT_ALLOWED');
-  const want = String(review || PENDING);
+  // review=1 (أو فاضي) = «مستني اعتماد» — الطابور كان بياخد "1" كنص حالة فبيرجّع صفر صفوف.
+  const _rq = String(review == null ? '' : review).trim();
+  const want = (!_rq || _rq === '1' || _rq === 'pending') ? PENDING : _rq;
   const rows = D.db.prepare("SELECT id, entity, ref_code, kind, name, review, review_note, created_at, expiry, created_by FROM attachments WHERE entity IN ('drivers','trucks','parties') AND COALESCE(NULLIF(review,''),?) = ? ORDER BY id DESC LIMIT 200").all(PENDING, want);
   const today = D.now().slice(0, 10);
   return {

@@ -17,7 +17,9 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const D = require('./db');
 
-const KINDS = ['عقد موقّع', 'فاتورة', 'إشعار دائن', 'كشف حساب', 'بوليصة', 'تصريح دخول', 'شهادة تأمين', 'مستند آخر'];
+// STAFF-PARTY-DOCS (٣١ ديسمبر ٢٠٢٦): أوراق الطرف نفسها (رقم قومي · سجل تجاري · بطاقة ضريبية) كانت
+// مرفوضة هنا بـKIND_NOT_ALLOWED، فالتشغيل ماكانش يقدر يرفع أوراق عميل جديد من المكتب.
+const KINDS = ['عقد موقّع', 'فاتورة', 'إشعار دائن', 'كشف حساب', 'بوليصة', 'تصريح دخول', 'شهادة تأمين', 'مستند آخر', 'بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية'];
 const ROLES = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'fin_mgr', 'sales', 'sales_mgr', 'followup'];
 const APPROVED = 'معتمد';
 const SOURCE = 'ops';
