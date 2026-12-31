@@ -217,12 +217,19 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const offer = D.db.prepare('SELECT * FROM installment_offers WHERE code=?').get(String(b.offer || ''));
     if (!offer) throw bad(t('installments.offer_not_found'));
     const cash = num(b.cash);
-    const q = quote({ cash, feePct: offer.fee_pct, months: offer.tenor_months, method: offer.calc_method || 'gross_up' });
+    // ٣١ ديسمبر ٢٠٢٦ (INSTALLMENTS-ON-ORDER): قواعد التقسيط بتتكتب على الطلب (opinstall).
+    //   كتالوج العروض بقى قالب افتراضي بس، والطلب بيغلب. والعميل مالوش مسار — الفتح من المالية/الإدارة.
+    const OPINST = require('./opinstall');
+    const opc = b.operation ? OPINST.cfgOf(b.operation) : { found: false, allowed: false };
+    if (b.operation && opc.found && !opc.allowed) throw forbid('التقسيط مقفول على الطلب ' + b.operation + ' — افتحه من إعدادات الطلب الأول');
+    const planMonths = (opc.allowed && opc.count) ? opc.count : offer.tenor_months;
+    const planFeePct = (opc.allowed && opc.feePct != null) ? opc.feePct : offer.fee_pct;
+    const q = quote({ cash, feePct: planFeePct, months: planMonths, method: offer.calc_method || 'gross_up' });
     //     2026-12-10: إدراج مباشر — الجدول غير موجود في meta.js فـ D.insert يرمي TypeError 500
     const code = nextPlanCode();
     D.db.prepare(`INSERT INTO installment_plans (code, customer, customer_name, offer, provider, method, tenor_months, fee_pct, calc_method, late_fee_pct, late_fee_grace, cash_amount, financed_total, monthly_amount, operation, invoice_no, status, created_at, updated_at, created_by, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       code, customer, b.customer_name || null, offer.code, offer.provider || null, offer.method || null,
-      offer.tenor_months ?? null, offer.fee_pct ?? null, offer.calc_method || null,
+      planMonths ?? null, planFeePct ?? null, offer.calc_method || null,
       offer.late_fee_pct ?? C.lateFeePct, offer.late_fee_grace ?? C.lateFeeGrace,
       q.cash, q.total, q.monthly, b.operation || null, b.invoice_no || null, 'مسودة',
       D.now(), D.now(), u.username, u.username);
