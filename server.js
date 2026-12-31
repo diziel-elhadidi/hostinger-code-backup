@@ -5359,6 +5359,13 @@ function internalPath(req, res, url) {
   if (!INTERNAL_PATH.test(d) || isStaffReq(req)) return false;
   return sendErr(res, 401, 'سجّل الدخول الأول.', 'Sign in first.'), true;
 }
+// PAGE-FILL (أمر main ٣١ ديسمبر ٢٠٢٦): كل HTML بيتخدم من Node بيمر على استبدال واحد —
+// زرار الواتساب (contactfill) + العنوان/التليفون/الأرقام (legaladdr.fill). مكان واحد لكل العلامات.
+function addrFill2(html, S) {
+  try { const out = require('./contactfill').fill(html); return require('./legaladdr').fill(out, (S || {}).company_address, (S || {}).company_phone); }
+  catch (e) { return html; }
+}
+
 function serveStatic(req, res, url) {
   if (hiddenPath(req, res, url) || internalPath(req, res, url)) return;
   let pth = url.pathname; const seg = pth.split('/')[1];
@@ -5676,9 +5683,10 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
   if (/\.html?$/i.test(path.extname(full))) {
     try {
       const _raw = fs.readFileSync(full, 'utf8');
-      if (_raw.indexOf(require('./contactfill').PLACE) >= 0) {
+      if (_raw.indexOf('__') >= 0) {
+        const _s = D.getSettings() || {};
         res.writeHead(200, Object.assign(hdrs, { 'Content-Type': MIME['.html'] || 'text/html; charset=utf-8' }));
-        return res.end(require('./contactfill').fill(_raw));
+        return res.end(addrFill2(_raw, _s));
       }
     } catch (e) { /* مش مقروء — يكمل للسلوك العادي */ }
   }
@@ -6070,7 +6078,7 @@ async function handle(req, res) {
         if (_di.indexOf(PUB + path.sep) === 0 && fs.existsSync(_di)) {
           let _body = null; try { _body = fs.readFileSync(_di, 'utf8'); } catch (e) { _body = null; }
           // CONTACT-WHATSAPP-FROM-SETTINGS: زرار واتساب في صفحات المجلدات بيتقرا من الإعدادات (كان رقم مكتوب بإيد)
-          if (_body != null) { try { _body = require('./contactfill').fill(_body); } catch (e) { } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' })); return res.end(_body); }
+          if (_body != null) { try { _body = addrFill2(_body, D.getSettings() || {}); } catch (e) { } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' })); return res.end(_body); }
         }
       }
       serveStatic(req, res, url);

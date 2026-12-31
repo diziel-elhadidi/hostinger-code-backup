@@ -50,10 +50,16 @@ function fill(htm, address, phone) {
   const ph = String(phone == null ? '' : phone).trim();
   // PROD-PERSONAL-PHONE (2026-12-22): رقم الشركة من الإعدادات؛ company_phone فاضي للأبد
   // فبلوك التليفون بيتشال بالكامل (مش بيسيب خانة فاضية ولا فاصل معلّق).
-  const s = ph
+  let s = ph
     ? s0.replace(/__PHONE_BLOCK_OPEN__/g, '').replace(/__PHONE_BLOCK_CLOSE__/g, '').replace(/__PHONE__/g, ph)
     : s0.replace(/__PHONE_BLOCK_OPEN__[\s\S]*?__PHONE_BLOCK_CLOSE__/g, '').replace(/__PHONE__/g, '');
   const addr = String(address == null ? '' : address).trim();
+  // ADDRESS-FROM-SETTINGS (أمر main ٣١ ديسمبر ٢٠٢٦): العنوان في JSON-LD (PostalAddress) بقى من الإعداد.
+  // الإعداد فاضي ⇒ الكائن كله يتشال (عنوان غلط في PostalAddress بيوصل لجوجل — أسوأ من عنوان ناقص).
+  s = s.replace(/__ADDR_JSONLD__/g, addr ? '"address": {"@type": "PostalAddress", "streetAddress": ' + JSON.stringify(addr) + ', "addressCountry": "EG"}' : '')
+    // الفاصلة اللي قبل الكائن لازم تتشال معاه، وإلا JSON-LD بيبقى `, ,` أو `, }` — بنضّفها هنا
+    .replace(/,\s*,\s*/g, ', ')
+    .replace(/,\s*}/g, '}');
   if (addr) return s.replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr);
   return s
     .replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '')
