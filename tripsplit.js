@@ -291,7 +291,12 @@ function calc(price, pct, insurance, basis, operation) {
   if (!(P > 0)) return null;
   const p = pct || cfg();
   const ins = +(insurance) > 0 ? +insurance : 0;
-  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct }, { commissionBase: basis, operation: operation || null });
+  // ٣١ ديسمبر ٢٠٢٦ (CALC-VIA-ENGINE): المدخل سعر عميل — المالك بيتشتق من المحرك (ownerFromClient)
+  //   مش بنحسب هنا. قبل كده كان بيتبعت null فالمحرك يفترض إن السعر هو الأساس ويخترع مالك.
+  const MR = require('./moneyrule');
+  const _owner = MR.ownerFromClient(P, { admin: p.admin_fee_pct, diesel: p.diesel_margin_pct, agent: p.agent_commission_pct });
+  if (!(_owner > 0)) return null;
+  const s = PL.splitPrice(P, 'single', _owner, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct }, { commissionBase: basis, operation: operation || null });
   if (!s || !s.ok) return null;
   return calcFromSplit(s, p);
 }

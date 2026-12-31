@@ -211,7 +211,9 @@ function buildPrice(input, ctx) {
   // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر القاعدة (سعر العربية + ٢٠٪ + الإضافات)
   const beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
-    : (_mr && _mr.ok ? _mr.client_price : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2));
+    // ٣١ ديسمبر ٢٠٢٦ (NO-SUPPLIER-NO-PRICE): مفيش سعر مورد ⇒ مفيش سعر. القسمة على (١ − الهامش)
+    //   كانت بتخترع رقماً من مفيش (قرار main: النقلة اللي مالهاش سعر مورد تترفض).
+    : (_mr && _mr.ok ? _mr.client_price : 0);
   let commission, commRate = rate, adminIncluded = false;
   let insuranceReserve = 0, moneyRule = null;
   if (agreedTotal != null) {
@@ -238,13 +240,10 @@ function buildPrice(input, ctx) {
     for (const w of (_mr.warnings || [])) if (!/إضافات مارّة/.test(w)) warnings.push(w);
   } else {
     // مفيش سعر مورد ⇒ القاعدة مش قادرة تشتغل: نرجع للـgross-up القديم بتحذير صريح
-    const costBase = +(supplier + extrasSum + 0).toFixed(2);
-    const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
+    // ٣١ ديسمبر ٢٠٢٦ (NO-SUPPLIER-NO-PRICE): مفيش سعر مورد ومفيش سعر متفق ⇒ مفيش تسعير خالص.
     commission = 0;
-    const clientTotal = +((costBase + adminOnCost) / _denom).toFixed(2);
-    commission = +(clientTotal * rate).toFixed(2);
     adminIncluded = true;
-    warnings.push('سعر مبني بالـgross-up: الإداري ' + adminOnCost + ' جوّه سعر العميل — مش سطر زيادة على الفاتورة');
+    warnings.push('مفيش سعر مورد مسجّل على النقلة — مفيش تسعير. سجّل سعر المالك (سعر المورد) الأول.');
   }
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin

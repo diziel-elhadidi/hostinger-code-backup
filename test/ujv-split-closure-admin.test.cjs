@@ -8,17 +8,22 @@ const TS = require('../tripsplit');
 const D = H.D, assert = require('assert');
 const r2 = (x) => Math.round(x * 100) / 100;
 // ١) المثال المرجعي بأسعار صريحة: ٤٪ إداري · ٧٪ هامش · ٢٪ وكيل
+// قاعدة (قرار main ٣١ ديسمبر ٢٠٢٦): أي تيست بيستخدم الموديل القديم بيتحوّل للموديل الحالي —
+//   مفيش تيست بيتشال عشان «بقى قديم». الفحص بيفضل، الأرقام بس اللي بتتغيّر.
+// ٣١ ديسمبر ٢٠٢٦ (CALC-VIA-ENGINE): TS.calc بقى بيشتق المالك من المحرك، والهوية بقت
+//   «مالك + تأمين + وكيل + ديزل = سعر العميل» (الإداري جوّه ديزل). القديم: عميل ١٠٬٤٠٠ ومالك ٨٬٠٠٠
+//   وديزل ١٬٨٠٠ · الجديد: عميل ١٠٬٠٠٠ ومالك ٧٬٠٧٩٫٦٥ وديزل ١٬٥٩٢٫٩٢.
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨): ٨٠٪ عربية · ٢٪ وكيل · ١٨٪ ديزل من سعر العميل، والإداري ٤٪ فوقهم.
 const a = TS.calc(10000, { admin_fee_pct: 0.04, diesel_margin_pct: 0.18, agent_commission_pct: 0.02 });
-const sumA = r2(a.truck_take + a.agent_commission + a.diesel_net + a.admin_fee);
-assert.strictEqual(a.client_account, 10400, 'حساب العميل ١٠٤٠٠ — الفعلي ' + a.client_account);
-assert.strictEqual(sumA, a.client_account, 'مورد + وكيل + ديزل + إداري = اللي العميل بيدفعه — ' + sumA + ' مقابل ' + a.client_account);
+const sumA = r2(a.truck_take + a.agent_commission + a.diesel_net + a.insurance_reserved);
+assert.strictEqual(a.client_account, 10000, 'حساب العميل = سعر العميل ١٠٬٠٠٠ — الفعلي ' + a.client_account);
+assert.strictEqual(sumA, a.client_account, 'مالك + تأمين + وكيل + ديزل = اللي العميل بيدفعه — ' + sumA + ' مقابل ' + a.client_account);
 assert.strictEqual(a.check, true, 'الحساب مقفول (check = true) — كان false على كل نقلة');
-assert.strictEqual(a.truck_take, 8000, 'نصيب العربية ٨٠٪ = ٨٠٠٠ — الفعلي ' + a.truck_take);
-assert.strictEqual(a.diesel_net, 1800, 'نصيب ديزل ١٨٪ = ١٨٠٠ — الفعلي ' + a.diesel_net);
+assert.strictEqual(a.truck_take, 7079.65, 'نصيب المالك من المحرك = ٧٬٠٧٩٫٦٥ — الفعلي ' + a.truck_take);
+assert.strictEqual(a.diesel_net, 1592.92, 'نصيب ديزل = ١٬٥٩٢٫٩٢ — الفعلي ' + a.diesel_net);
 // ٢) نفس الشيء بالافتراضيات (٣٪ إداري · ٧٪ هامش · ٢٪ وكيل)
 const b = TS.calc(10000);
-const sumB = r2(b.truck_take + b.agent_commission + b.diesel_net + b.admin_fee);
+const sumB = r2(b.truck_take + b.agent_commission + b.diesel_net + b.insurance_reserved);
 assert.strictEqual(sumB, b.client_account, 'بالافتراضيات: الأربعة = حساب العميل — ' + sumB + ' مقابل ' + b.client_account);
 assert.strictEqual(b.check, true, 'بالافتراضيات: الحساب مقفول');
 // ٣) نقلة حقيقية من قاعدة: نفس القفل على مسار splitOf
@@ -31,7 +36,7 @@ const o = require('../compute').computeAll().maps.ops.get('OP-CC') || {};
 const raw = TS.splitOf(o);
 assert.strictEqual(raw.ok, true, 'التقسيم اتحسب');
 const s = TS.calcFromSplit(raw);
-assert.strictEqual(r2(Number(s.truck_take) + Number(s.agent_commission) + Number(s.diesel_net) + Number(s.admin_fee)), Number(s.client_account), 'نقلة حقيقية: الأربعة = ٦٣٣٤٥ — ' + JSON.stringify({ truck: s.truck_take, agent: s.agent_commission, diesel: s.diesel_net, admin: s.admin_fee, client: s.client_account }));
+assert.strictEqual(r2(Number(s.truck_take) + Number(s.agent_commission) + Number(s.diesel_net) + Number(s.insurance_reserved)), Number(s.client_account), 'نقلة حقيقية: مالك + تأمين + وكيل + ديزل = سعر العميل — ' + r2(Number(s.truck_take) + Number(s.agent_commission) + Number(s.diesel_net) + Number(s.insurance_reserved)) + ' مقابل ' + s.client_account);
 assert.strictEqual(s.check, true, 'نقلة حقيقية: الحساب مقفول');
 console.log('SPLIT-CLOSURE-ADMIN PASS ' + JSON.stringify({ example: { client: a.client_account, sum4: sumA, check: a.check }, defaults: { client: b.client_account, sum4: sumB, check: b.check }, real_trip: { client: Number(s.client_account), truck: Number(s.truck_take), agent: Number(s.agent_commission), diesel: Number(s.diesel_net), admin: Number(s.admin_fee), check: s.check } }));
 H.done();

@@ -167,10 +167,18 @@ function build(ownerPrice, opts) {
 // من سعر عميل معروف لسعر المالك: B = (سعر النقل − الإداري) ⇒ المالك = B × نسبة المالك.
 // ---------------------------------------------------------------------------
 function ownerFromClient(clientPrice, over) {
-  const c = over ? cfg(over) : cfgFromDb();
+  // ٣١ ديسمبر ٢٠٢٦ (OWNER-FROM-CLIENT): سعر العميل = الأساس B × مجموع الأنصبة، فالعكس =
+  //   B = العميل ÷ مجموع الأنصبة، والمالك = B × نسبة المالك. المعادلة القديمة (T ÷ (1+إداري))
+  //   كانت بتفترض إن الإداري هو الفرق الوحيد — غلط بعد ما التأمين والعمولة والوكيل بقوا من B.
+  const c = over ? cfg(over) : cfgFromDb(over);
   const T = +clientPrice;
   if (!(T > 0)) return null;
-  const B = r2(T / (1 + c.admin));
+  const insPct = c.ins_mode === 'fixed' ? 0 : (c.ins_off ? 0 : c.ins_reserve);
+  //   الإداري جوّه نسبة ديزل — فمجموع الأنصبة = مالك + تأمين + ديزل + وكيل (مش + إداري كمان).
+  const sum = c.owner + insPct + c.diesel + c.agent;
+  if (!(sum > 0)) return null;
+  const fixedIns = c.ins_mode === 'fixed' ? c.ins_fixed : 0;
+  const B = r2((T - fixedIns) / sum);
   return r2(B * c.owner);
 }
 
