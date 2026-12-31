@@ -1,6 +1,12 @@
+const path = require('node:path');
 'use strict';
 // UJ-PLAN-18.1.1: تصاريح الخطة بتقرا رخصة العربية بعد الإسناد وتنبّه لو منتهية (موديول الخطط على قاعدة في الذاكرة).
 const N = require('./_named')('UJ-PLAN-18.1.1');
+// DOCS-GATE-STUB (٣١ ديسمبر ٢٠٢٦): بوابة أوراق العميل اللي TRIP-01 ضافها على «اطلب بضغطة» بتقرا قاعدة
+// التطبيق الحقيقية (reqquote.clientDocs)، والحَمالة دي قاعدة في الذاكرة من غير عميل ولا مستندات — فالطلب
+// كان بيسقط قبل ما أي فحص من فحوص الخطة يشتغل. البوابة نفسها ليها تيست بتاعها، وهنا بنعزلها عشان الفحص
+// يفضل على اللي بيتقيس فعلًا: تصاريح الخطة ورخصة العربية.
+try { const _rq = require.resolve(path.join(__dirname, '..', 'reqquote')); require.cache[_rq] = { id: _rq, filename: _rq, loaded: true, exports: { assertClientDocs: () => ({ ok: true }), clientDocs: () => ({ kind: 'person', why: '', need: [], missing: [], unapproved: [], ok: true }) } }; } catch (e) { }
 const { boot, PLAN } = require('./ujplan-harness.cjs');
 const { p, db } = boot();
 db.exec('CREATE TABLE IF NOT EXISTS trucks (code TEXT PRIMARY KEY, license_exp TEXT, insurance_exp TEXT)');
