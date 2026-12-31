@@ -13025,7 +13025,10 @@ async function portalAccount(cur) {
     quick,
     curTabs(st, (c) => portalAccount(c)),
     h('div', { class: 'cards' }, mcard('إجمالي الفواتير', pM(t.invoiced)), mcard('إجمالي الدفعات', pM(t.paid)), creditCard, mcard(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), mcard('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? mcard('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
-    h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
+    h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }),
+      // DEF-021 (UI-270): تصدير Excel/CSV — نفس المسار وبنفس صلاحية الكشف، والأعمدة نفس اللي على الشاشة.
+      h('button', { class: 'btn gold', onclick: () => { location.href = '/api/portal/statement?format=csv' + (cur ? '&cur=' + encodeURIComponent(cur) : ''); } }, 'تصدير Excel/CSV'),
+      h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c, { hideTotal: true }));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
 // بند العطلات كما يراه العميل أو المورد أو السائق: الشرط، وسعر اليوم لو مسموح له
@@ -17479,7 +17482,10 @@ function portalNav() {
   if (hm && hm.kind === 'client') {   // تطبيق العميل: أربع أقسام بس (قرار محمد 2026-12-06)
     const items = [['home', 'الطلبات', 'req', hm.summary.offers_open], ['trips', 'الرحلات', 'doc', hm.summary.active], ['bols', 'البوالص', 'bol'], ['projects', 'المشاريع', 'proj'], ['team', 'الموظفين', 'user'], ['pay', 'الدفع', 'acct']];
     if (hm.wallet && hm.wallet.available) items.push(['wallet', 'المحفظة', 'acct']);   // CLIENT-WALLET: رصيد العميل وشحنه ودفعه واسترجاعه
-    const acctItem = hm.perms.accounts ? ['account', 'كشف الحساب', 'acct'] : null;
+    // DEF-021 (UI-270): «الشاشة مش ظاهرة في الشريط الجانبي فوق الطية» — كانت بتتحط بعد <hr> في آخر القايمة.
+    //   بقت جوه القايمة نفسها بعد «الدفع» مباشرة، وacctItem فضل null للعميل عشان مايتكررش تحت.
+    if (hm.perms.accounts && !items.some(([k]) => k === 'account')) items.push(['account', 'كشف الحساب', 'acct']);
+    const acctItem = null;
     if (hm.requests) items.push(['requests', 'طلباتي', 'list', hm.summary.offers_open]);
     const offN = (hm.requests || []).reduce((a, x) => a + (x.market ? x.market.offers.filter(o => o.can_choose).length : 0), 0);
     items.push(['offers', 'العروض الواردة', 'list', offN]);
