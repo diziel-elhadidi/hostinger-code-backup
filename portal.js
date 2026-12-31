@@ -4303,7 +4303,7 @@ const UI_LISTS = {
   unit: (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units) ? M.DEFAULT_LISTS.price_units.slice() : ['طن', 'كيلو', 'متر', 'م3', 'لتر', 'عربية', 'بالتة']),
   cargo: ['حاوية مغلقه', 'بطاطس', 'دريس', 'تبن', 'قش', 'قمح', 'ذرة', 'بنجر', 'اعلاف', 'كيماوي', 'اسمنت شكاير', 'اسمنت سايب', 'مواد غذائية معبئة', 'مهيات', 'معدات ثقيلة', 'معدات خفيفة', 'سيراميك', 'مواد محجرية سائبة', 'رخام', 'مواد بترولية', 'فاكهه وخضروات', 'لحم مجمده', 'منظفات وزيوت', 'طوب', 'اخري']
 };
-const UI_TITLES = { car_brand: 'ماركة السيارة', trailer_brand: 'ماركة المقطورة', safety: 'سفتي (تجهيزات أمان)', equipment: 'تجهزات تشغيل الشاحنة', unit: 'وحدة الحساب', cargo: 'البضاعة' };
+const UI_TITLES = { car_brand: 'ماركة السيارة', trailer_brand: 'ماركة المقطورة', safety: 'تجهيزات أمان', equipment: 'تجهزات تشغيل الشاحنة', unit: 'وحدة الحساب', cargo: 'البضاعة' };
 function seedUiLists() {
   try {
     D.db.prepare('CREATE TABLE IF NOT EXISTS ui_lists (key TEXT PRIMARY KEY, title TEXT, items TEXT NOT NULL, updated_at TEXT)').run();

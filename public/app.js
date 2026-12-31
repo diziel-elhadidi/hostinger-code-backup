@@ -14000,7 +14000,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     wrap.__paint = paint;
     return wrap;
   };
-  const equipIn = multiSheet('تجهزات تشغيل الشاحنة', L('equipment')), safetyIn = multiSheet('سفتي / مهمات أمان (مجانية)', L('safety'));
+  const equipIn = multiSheet('تجهزات تشغيل الشاحنة', L('equipment')), safetyIn = multiSheet('تجهيزات أمان', L('safety'));
   const unitSel = h('select', {}, h('option', { value: '' }, '— اختر وحدة الحساب —'), L('unit', calcOpts).map((x) => h('option', { value: x }, x)));
   const unitPriceIn = h('input', { inputmode: 'decimal', placeholder: 'سعر الوحدة', dir: 'ltr' });
   const piecesIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'العدد' });
@@ -14085,7 +14085,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // من مكانه الأصلي (ttSel) ويظهر بيكر نوع مكرر تحت عنوان تاني. اتشال — بيكر واحد للنوع جوه حقل «نوع الشاحنة».
     jumboWrap,
     h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', tDescSel)), typeBox,
-    h('div', { class: 'field full' }, h('label', {}, '7. سفتي / مهمات أمان (مجانية)'), safetyIn));
+    h('div', { class: 'field full' }, h('label', {}, '7. تجهيزات أمان (مجانية)'), safetyIn));
   // TDZ-FIX (٢٩ ديسمبر ٢٠٢٦): التعريفات دي كانت تحت استخدامها بـ١٣٤ سطر — requestForm كانت بترمي
   // «Cannot access 'rcvName' before initialization» والفورم مكانش بيفتح خالص. التعريف قبل الاستخدام.
   const rcvName = h('input', { type: 'text', maxlength: '120', 'aria-label': 'اسم المستلم' });
@@ -14232,7 +14232,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       btn.onclick = () => { const on = btn.dataset.on !== '1'; btn.dataset.on = on ? '1' : '0'; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); els.forEach((e) => { e.style.display = on ? '' : 'none'; }); btn.textContent = on ? 'إخفاء التفاصيل الإضافية' : 'تفاصيل إضافية'; };
       els[0].parentNode.insertBefore(btn, els[0]);
     };
-    fold(['سفتي', 'العدد', 'طول المقطورة'], stepPlace);
+    fold(['تجهيزات أمان', 'العدد', 'طول المقطورة'], stepPlace);
     fold(['مدة الرحلة', 'نوع التصريح', 'رقم التصريح', 'صلاحية التصريح', 'المشروع', 'ملاحظات (تفاصيل التحميل'], stepOps);
   }
   // UI-127 (٢٨ ديسمبر ٢٠٢٦): أسطر المصروف (نوع + مبلغ) اتنقلت لفورم التشغيل — مش في فورم العميل.
@@ -14278,7 +14278,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'نوع النقطة'), stType), h('div', { class: 'field' }, h('label', {}, 'المكان'), stPlace)),
       addBtn, stErr, listBox));
   }                                // من / إلى + النقط على الخريطة + المسافة
-  [...secTruck.children].forEach((n) => stepGoods.append(n));   // وصف الشاحنة والسفتي — مع البضاعة (خطوة ٣)
+  [...secTruck.children].forEach((n) => stepGoods.append(n));   // وصف الشاحنة وتجهيزات الأمان — مع البضاعة (خطوة ٣)
   stepGoods.append(typeWrap, secGoods, insWrap);             // نوع الشاحنة الأول (في أنهي عربية) وبعدها البضاعة والوزن والتأمين
   {   // أول عنصرين في paneB = الدفع (طريقة السداد + شروطه) — الباقي (عطلة · تصاريح · بوليصة · ملاحظات · مستلم) خطوة التحميل
     const kids = [...paneB.children];
@@ -14398,7 +14398,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // STEP1-TRUCK (٢٩ ديسمبر ٢٠٢٦): «محلي/دولي ونوع الشاحنة» بيتحققوا في خطوة ٢ (العربية والمكان) —
     //   الحقل نفسه متحوّل هناك (secTruck → stepPlace). وجودهم في خطوة ١ كان بيقفل «التالي» للأبد.
     1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم'],
-    2: ['مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'العدد'],
+    2: ['مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'تجهيزات أمان', 'العدد'],
     3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة', 'وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة'],
     4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر'],
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
