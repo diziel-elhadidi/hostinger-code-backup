@@ -13,6 +13,9 @@ module.exports = function seed(name) {
   const DIR = path.join(os.homedir(), '.dz-test-' + String(name).replace(/[^a-z0-9_-]/gi, ''));
   fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
   process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
+  // ٣١ ديسمبر ٢٠٢٦ (UJ-CLOSE-01 · UJ-LOAD-08): البذرة بتدخل صفوف بعلامة تيست، وطبقة الفلتر بتخفيها،
+  // فالكود اللي بيقرا النقلة (podpolicy/weigh) كان بيرمي «النقلة غير موجودة». الدرِل كله تيست — الفلتر مقفول.
+  process.env.FORCE_TEST_FILTER = '0';
   stubEnv();
   const D = require('../db');
   const code = (x) => (typeof x === 'string' ? x : (x && x.code));
