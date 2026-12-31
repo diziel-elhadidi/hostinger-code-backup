@@ -4543,24 +4543,9 @@ const SETTINGS_NOT_SAVED = [];
     return send(res, 200, { code });
   }
 
-  // ---- بند 414: العميل طلب عدد أقساط — قرار الستاف (2026-12-17، قرار محمد) ----
-  if (p[0] === 'offers' && p[1] && p[2] === 'installment-decision' && method === 'POST') {
-    const def = M.entities.offers; if (!require('./roles').allows(u, def, 'update')) throw forbid();
-    const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
-    const b = await readBody(req); const dec = String(b.decision || '');
-    if (!['approve', 'reject'].includes(dec)) throw bad('القرار لازم يكون approve أو reject');
-    const reqd = Math.trunc(Number(of_.installment_request) || 0);
-    if (!(reqd > 0)) throw bad('العميل لم يطلب أقساطًا على هذا الطلب');
-    if (String(of_.installment_decision || '').trim()) throw bad('طلب الأقساط حُسم من قبل: ' + of_.installment_decision);
-    const at = new Date().toISOString();
-    D.tx(() => {
-      const patch = { installment_decision: dec === 'approve' ? 'موافق' : 'مرفوض', installment_decided_by: u.name || u.username, installment_decided_at: at };
-      if (dec === 'approve') patch.installment_count = reqd;
-      D.update('offers', of_.code, patch, u.username);
-      D.audit(u.username, 'installment_decision', 'offers', of_.code, { decision: dec, requested: reqd });
-    });
-    return send(res, 200, { ok: true, code: of_.code, installment_request: reqd, installment_decision: dec === 'approve' ? 'موافق' : 'مرفوض', installment_count: dec === 'approve' ? reqd : 0, decided_by: u.name || u.username, decided_at: at });
-  }
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322XXXXXX «ايوا مايظهرش ميزه ليه»): الباب اللي كان بيخلي العميل
+  //   يطلب تقسيط (installment_request ← installment-decision) اتشال. التقسيط بيتفتح من الشركة،
+  //   وشروطه بتتكتب في إعدادات الطلب. أي طلب على المسار القديم بقى 404 زي أي مسار مش موجود.
 
   // OFFER-IS-TEST-NO-UI (بند الشيت ٢٩ ديسمبر ٢٠٢٦): تعليم الطلب كتيست من الواجهة — إدارة فقط وبسبب مكتوب.
   // العلامة كانت موجودة في الداتابيز والقراءات، بس مفيش مسار من الشاشة بيعلّمها.
