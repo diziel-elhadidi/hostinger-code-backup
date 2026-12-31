@@ -54,11 +54,6 @@ body{font-family:'Noto Sans Arabic','Segoe UI',sans-serif;background:var(--bg);c
 .opt .t{font-weight:700;font-size:15px}
 .opt .d{font-size:12.5px;color:var(--muted);margin-top:2px}
 
-/* كارت مدة التقسيط */
-.tenor{border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:#fff}
-.tenor.sel{border-color:var(--brand);background:var(--brand-tint);box-shadow:0 0 0 3px rgba(46,143,168,.12)}
-.tenor .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.tenor .m{font-weight:800;font-size:15px}
 .pill{background:var(--brand-soft);color:var(--brand);font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}
 .k{font-size:11px;color:var(--muted)}
