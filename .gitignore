@@ -10,7 +10,7 @@ node_modules/
 *.zip
 # تطبيقات أندرويد بتترفع على السيرفر مباشرة (كبيرة)
 public/download/*.apk
-public/app/
+# public/app/ — ٣١ ديسمبر ٢٠٢٦: اتشال من التجاهل — build الشريك/الستاف لازم يبقى في الريبو (مصدر واحد)
 !public/app/.htaccess
 .gemini-key
 .easykash-key
