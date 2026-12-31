@@ -42,7 +42,10 @@ for (const c of CASES) {
   ok(!!sp && sp.ok, c.name + ' — splitPrice رجعت نتيجة صالحة', sp && sp.code);
   ok(r2(sp.invoice) === r2(L.freight + L.admin), c.name + ' — إجمالي الدالة = النولون + الإداري (مفيش ٣٪ زيادة)', { inv: sp.invoice, expect: r2(L.freight + L.admin) });
   ok(r2(sp.admin) === c.admin, c.name + ' — الإداري جوّه الدالة = ' + c.admin + ' (مااتحسبش مرتين)', sp.admin);
-  ok(r2(sp.cost_budget) === 40000, c.name + ' — نصيب العربية = سعر المورد 40,000', sp.cost_budget);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد): المالك بياخد سعر العربية **− ٢٠٪** (٧٪ عمولة ديزل + ١٣٪ تأمين pass-through)،
+  //   مش سعر المورد كامل. التوقع بيتحسب من النسب السارية، مش رقم مكتوب.
+  const _ownPct = r2((PL.ratesFor('single').comm_pct + (+PL.insuranceReservePct ? +PL.insuranceReservePct() : 0.13)));
+  ok(r2(sp.cost_budget) === r2(40000 * (1 - _ownPct)), c.name + ' — نصيب العربية = سعر المورد − ' + Math.round(_ownPct * 100) + '٪ = ' + r2(40000 * (1 - _ownPct)), sp.cost_budget);
   ok(r2((sp.invoice || 0) + (L.pass_through || 0)) === c.subtotal, c.name + ' — الدالة + المارّة = إجمالي الفاتورة', { fromFn: r2((sp.invoice || 0) + (L.pass_through || 0)), subtotal: c.subtotal });
 
   // ٣) الضابط: تمرير السعر **بالإداري جوّه** (العيب القديم) لازم يطلع أغلى ٣٪ — فالفحص بيمسك الحالة
