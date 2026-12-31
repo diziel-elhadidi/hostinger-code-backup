@@ -13,12 +13,10 @@
     const body = { c: q.get('c') || '', n: q.get('n') || '', src: q.get('utm_campaign') || '' };
     for (const k of ['name', 'phone', 'from', 'to', 'cargo', 'trucks', 'date', 'note', 'website']) body[k] = v(k);
     body.ins = insEl.value;
-    btn.disabled = true; btn.textContent = 'بيتبعت…';
-    try {
-      const r = await fetch('/api/quote-request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || 'تعذر إرسال الطلب، جرّب تاني');
-      $('card').innerHTML = '<div class="ok"><b>✓ وصلنا طلبك</b>فريق ديزل هيتواصل معاك على رقمك في أقرب وقت بالسعر ونوع العربية المناسبة.<br><b>السعر استرشادي — السعر النهائي بعد تأكيد كتابي.</b><br><a class="wa" href="mailto:diziel.eg@gmail.com">لو مستعجل: ابعتلنا إيميل</a></div>';
-    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'ابعت الطلب'; }
+    // قرار محمد ٣١ ديسمبر ٢٠٢٦: مفيش طلب من غير حساب. الزائر بيملأ الطلب، ولحظة الإرسال بنحفظ
+    // بياناته وبنحوّله للتسجيل (مجاني) — مش رسالة خطأ. البيانات محفوظة عشان مايكتبهاش تاني.
+    try { sessionStorage.setItem('dz_qf_draft', JSON.stringify(body)); } catch (e) { }
+    btn.disabled = true; btn.textContent = 'بنحوّلك للتسجيل…';
+    location.href = '/index.html#signup?from=quote';
   });
 })();
