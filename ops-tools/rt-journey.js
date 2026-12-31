@@ -26,7 +26,8 @@ let lastStage = '—';
 let failed = null;
 
 async function call(method, path, body) {
-  const opt = { method, headers: { 'content-type': 'application/json' }, redirect: 'manual' };
+  // RT-01 على برود (٣١/١٢): كل نداء لازم الهيدرين دول وإلا ٤٠٣ «طلب غير صالح» حتى على /api/login
+  const opt = { method, headers: { 'content-type': 'application/json', 'x-requested-with': 'app', origin: BASE, referer: BASE + '/' }, redirect: 'manual' };
   if (cookie) opt.headers.cookie = cookie;
   if (body !== undefined) opt.body = JSON.stringify(body);
   const res = await fetch(BASE + path, opt);
@@ -71,11 +72,21 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   let client = null, offer = null, op = null;
 
   // ---- العميل
+  let EMP = String(process.env.DZ_EMP || '').trim();
+  await step('C0', 'كود موظف المسؤول (بند ٣٨٥ — عميل من غير مسؤول = ٤٠٠)', async () => {
+    if (EMP) return { ok: true, status: 200, path: 'env', note: 'من DZ_EMP' };
+    const r = await call('GET', '/api/employees');
+    const arr = Array.isArray(j(r)) ? j(r) : (j(r).rows || j(r).employees || []);
+    const first = (arr || []).find((x) => x && x.code && String(x.status || 'نشط').includes('نشط')) || (arr || [])[0];
+    EMP = first && first.code ? String(first.code) : '';
+    return EMP ? { ok: true, status: r.status, path: '/api/employees', note: EMP } : { ok: false, status: r.status, path: '/api/employees', note: 'مفيش موظفين — ابعت DZ_EMP' };
+  });
+
   await step('C1', 'إنشاء عميل TEST', async () => {
     const r = await call('POST', '/api/parties', {
       name: 'عميل ' + ref, type: 'عميل مباشر', status: 'نشط', client_class: 'شركة', phone, national_id: nid,
       address: 'القاهرة — عنوان اختبار', contact: 'مسؤول ' + ref, commercial_reg: 'CR-' + stamp, tax_no: '700-' + stamp,
-      is_test: 1, notes: ref,
+      is_test: 1, notes: ref, owner_id: EMP, sales_emp: EMP, owner: EMP,
     });
     client = codeOf(r);
     return ok2('/api/parties', r, { client });
@@ -87,6 +98,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
       client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, date: new Date().toISOString().slice(0, 10),
       status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', pay_method: 'كاش', pay_terms: 'كاش',
       cargo_type: 'بضائع عامة', receiver_name: 'مستلم ' + ref, receiver_phone: phone, client_ref: ref, is_test: 1,
+      deliver_by: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), unit: 'طن', qty_plan: 20, weigh_tol: 0.003,
     });
     offer = codeOf(r);
     return ok2('/api/offers', r, { offer });

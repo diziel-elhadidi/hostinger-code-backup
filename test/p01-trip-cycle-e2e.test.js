@@ -204,6 +204,22 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: row && row.client_ok && row.owner_ok === 'نعم' && row.driver_ok === 'نعم', detail: 'onbehalf=' + c1.status + ' · ' + JSON.stringify(row) + ' · move-ready=' + String(ready.body || '').slice(0, 120) };
   });
 
+  await step('A05d', 'حساب مالك معتمد: من غير منحة ٤٠٣ · بمنحة يتفعّل', async () => {
+    const NOCAP = H.sess(H.user('c1_ap2nocap', 'accountant', {}));
+    const OKU = H.sess(H.user('c1_ap2ok', 'accountant', {}));
+    H.ins('caps', { subject: 'c1_ap2ok', cap: 'owneracct:approve2', granted_at: now });
+    const c1 = await H.call('POST', '/api/owner-accounts', { cookie: ADMIN, body: { owner_code: 'OW-C1', label: 'حساب مالك تجريبي', bank: 'بنك تجريبي', account_no: '1234567890' } });
+    const id = (c1.json && c1.json.id) || null;
+    if (!id) return { ok: false, detail: 'إنشاء حساب المالك: ' + S(c1) };
+    const neg = await H.call('POST', '/api/owner-accounts/' + id + '/approve2', { cookie: NOCAP, body: {} });
+    const pos = await H.call('POST', '/api/owner-accounts/' + id + '/approve2', { cookie: OKU, body: {} });
+    try { D.bump(); } catch (e) {}
+    const row = D.db.prepare('SELECT owner_code,active FROM owner_pay_accounts WHERE id=?').get(+id);
+    const payOwners = D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map((r) => r.owner_code);
+    return { ok: neg.status === 403 && pos.status === 200 && row && Number(row.active) === 1 && payOwners.includes('OW-C1'),
+      detail: 'create=' + c1.status + ' noGrant=' + neg.status + ' granted=' + pos.status + ' · active=' + (row && row.active) + ' · payOwners=' + JSON.stringify(payOwners) };
+  });
+
   await step('A06', 'بوابة الأوراق قبل الإسناد (assign-gate)', async () => {
     const r = await H.call('GET', '/api/assign-gate/check?driver=DR-C1-A', { cookie: OPS });
     return { ok: r.status === 200, detail: S(r) };
