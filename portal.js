@@ -540,8 +540,16 @@ const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس �
   // (على برود بوليصتين كده) مع إن العميل متسجل على النقلة نفسها. المطابقة بقت TRIM على الطرفين،
   // (operations مفيهاش عمود client — العميل على العرض بس، فالعرض من غير عميل بوليصة بلا صاحب.)
   const _pc = String(x.p.code || '').trim().toUpperCase();
-  const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer WHERE 1=1 AND UPPER(b.bol_no)=? AND TRIM(UPPER(COALESCE(f.client,''))) = ?").get(code, _pc);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تُفلتر من القوائم وليس من تحقق صاحب البوليصة
-  if (!own) { const ex = D.db.prepare('SELECT 1 FROM bols WHERE 1=1 AND UPPER(bol_no)=?').get(code); const e = new Error(ex ? 'هذه البوليصة ليست على حسابك' : 'البوليصة غير موجودة'); e.status = ex ? 403 : 404; throw e; }
+  // BOL-PRINT-403-CHAIN (٣١ ديسمبر ٢٠٢٦، بيانات برود: ORD-2026-000178 → 'CD-014' نضيف): المطابقة
+  // كانت بتفشل حتى بالقيمة النضيفة لأن سلسلة الربط نفسها حرفية: b.op_code = o.code و o.offer = f.code.
+  // أي مسافة/حالة حروف في أي حلقة (op_code · operations.offer · bol_no) = 403 لصاحب البوليصة.
+  // الربط والمقارنة كلهم بقوا TRIM+UPPER، والرفض بيسجّل السلسلة في audit للتشخيص من البيانات.
+  const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON TRIM(UPPER(o.code))=TRIM(UPPER(b.op_code)) LEFT JOIN offers f ON TRIM(UPPER(f.code))=TRIM(UPPER(COALESCE(o.offer,''))) WHERE 1=1 AND TRIM(UPPER(b.bol_no))=? AND TRIM(UPPER(COALESCE(f.client,''))) = ?").get(code, _pc);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تُفلتر من القوائم وليس من تحقق صاحب البوليصة
+  if (!own) {
+    const chain = (() => { try { return D.db.prepare("SELECT b.bol_no, b.op_code, o.code AS op_found, o.offer AS offer_on_op, f.code AS offer_found, f.client AS offer_client FROM bols b LEFT JOIN operations o ON TRIM(UPPER(o.code))=TRIM(UPPER(b.op_code)) LEFT JOIN offers f ON TRIM(UPPER(f.code))=TRIM(UPPER(COALESCE(o.offer,''))) WHERE TRIM(UPPER(b.bol_no))=?").get(code) || null; } catch (e) { return null; } })();
+    try { require('./db').audit(x && x.p && x.p.code, 'bol_print_denied', 'bols', code, { party: _pc, chain: chain || null }); } catch (e) {}
+    const e = new Error(chain ? 'هذه البوليصة ليست على حسابك' : 'البوليصة غير موجودة'); e.status = chain ? 403 : 404; throw e;
+  }
   const _b = require('./bol').getByNo(code);
   // 2026-12-15 (قرار main): العميل يفتح البوليصة السارية فقط — الملغاة 410 وليس 200
   if (_b && _b.status !== 'valid') { const e = new Error('هذه البوليصة ملغاة وغير متاحة على حسابك'); e.status = 410; e.code = 'BOL_NOT_VALID'; throw e; }

@@ -56,5 +56,22 @@ const url = (no) => '/api/portal/bols/' + encodeURIComponent(no) + '/print';
   T.ok(e.status === 409 && /غير جاهزة/.test(String(e.body)), '٥ · كود نظيف (CD-014): المالك عدّى (409 بوابة)', e.status);
   const f = await B.call('GET', url(NO3), { cookie: CK2 });
   T.ok(f.status === 403, '٦ · نفس البوليصة لعميل تاني: 403', f.status);
+
+  // (٧) سلسلة الربط فيها مسافة: operations.offer = 'ORD-CLEAN ' (نفس عيب الإدخال اليدوي)
+  B.D.db.prepare('UPDATE operations SET offer=? WHERE code=?').run('ORD-CLEAN ', 'OP-CLEAN');
+  const g = await B.call('GET', url(NO3), { cookie: CK });
+  T.ok(g.status === 409 && /غير جاهزة/.test(String(g.body)), '٧ · operations.offer فيه مسافة زيادة: المالك لسه بيوصل (409 مش 403)', g.status);
+
+  // (٨) كود النقلة على البوليصة بحالة حروف مختلفة
+  B.D.db.prepare('UPDATE bols SET op_code=? WHERE bol_no=?').run('op-clean', NO3);
+  const h = await B.call('GET', url(NO3), { cookie: CK });
+  T.ok(h.status === 409 && /غير جاهزة/.test(String(h.body)), '٨ · bol.op_code بحالة حروف مختلفة: المالك لسه بيوصل', h.status);
+  B.D.db.prepare('UPDATE bols SET op_code=? WHERE bol_no=?').run('OP-CLEAN', NO3);
+
+  // (٩) الرفض بيسجّل السلسلة في التدقيق (تشخيص من البيانات)
+  await B.call('GET', url(NO3), { cookie: CK2 });
+  const au = B.D.db.prepare("SELECT * FROM audit WHERE action='bol_print_denied' ORDER BY id DESC LIMIT 1").get();
+  T.ok(!!au, '٩ · رفض الطباعة بيتسجل في التدقيق', au && au.action);
+  T.ok(au && /ORD-CLEAN/.test(String(au.detail || '')), 'والسجل فيه سلسلة الربط (العرض والعميل)', au && String(au.detail || '').slice(0, 160));
   T.done();
 })();
