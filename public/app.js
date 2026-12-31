@@ -11426,7 +11426,19 @@ async function logout() { if (DRV.sharing) drvStop(true); try { const sub = awai
 // ---------- بوابة الأطراف (عميل / مورد / مالك / بروكر) ----------
 const PORTAL = { home: null, timer: null, filter: 'all', q: '' };
 const PSTATUS = { 'جاري التنفيذ': '#BDD7EE', 'تم التحميل': '#FFE699', 'في الطريق': '#F8CBAD', 'تم التسليم': '#C6EFCE', 'ملغاة': '#D9D9D9' };
-const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + (cur && cur !== BASE_CUR ? '\u00A0' + cur : '\u00A0ج.م');   // المبلغ بعملته (الجنيه مختصر)
+// DEF-020 (٣١ ديسمبر ٢٠٢٦): عملة واحدة معروضة — EGP/جنيه/ج.م كلهم «ج.م» في العربي و«EGP» في الإنجليزي،
+// عشان كارت كشف الحساب مايطلعش بـ٣ صيغ مختلفة على نفس الشاشة.
+const CUR_AR = 'ج.م', CUR_EN = 'EGP';
+const isBaseCur = (c) => { const s = String(c == null ? '' : c).trim(); return !s || s === BASE_CUR || s === 'ج.م' || /^EGP$/i.test(s) || /^LE$/i.test(s); };
+const curLabel = (c) => isBaseCur(c) ? ((typeof L10N !== 'undefined' && L10N.lang === 'en') ? CUR_EN : CUR_AR) : String(c == null ? '' : c).trim();
+const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + '\u00A0' + curLabel(cur);   // المبلغ بعملته (الجنيه مختصر)
+// DEF-020: قيمة الكارت المالي = رقم في وحدة مش بتتكسر + عملة في وحدة تانية — الكسر بينهم بس،
+// فمستحيل يطلع «E 70,745.55 GP» زي ما كان بيحصل مع overflow-wrap:anywhere على .card .n.
+function moneyCardNode(v) {
+  const s = String(v == null ? '' : v); const i = s.lastIndexOf('\u00A0');
+  const num = i > 0 ? s.slice(0, i) : s, cur = i > 0 ? s.slice(i + 1) : '';
+  return h('span', { class: 'money' }, h('span', { class: 'numv', dir: 'ltr' }, num), cur ? h('span', { class: 'curv' }, cur) : null);
+}
 const pTime = (iso) => fmtCairo(iso);
 // 2026-12-14 (قرار محمد): توقيت مستقل لكل مرحلة + مصدره — من جدول op_stage_events
 
@@ -12914,6 +12926,7 @@ async function portalShipment(code) {
 async function portalAccount(cur) {
   let st = await api('portal/statement' + (cur ? '?cur=' + encodeURIComponent(cur) : '')); if (!cur && !st.lines.length) { const fx = (st.currencies || []).find(x => x.cur !== st.currency && (x.invoiced || x.paid)); if (fx) st = await api('portal/statement?cur=' + encodeURIComponent(fx.cur)); }
   const t = st.totals; const pM = (v) => pMoney(v, st.currency); const card = (l, v, w) => h('div', { class: 'card' + (w ? ' warn' : '') }, h('div', { class: 'n' }, v), h('div', { class: 'l' }, l));
+  const mcard = (l, v, w) => h('div', { class: 'card' + (w ? ' warn' : '') }, h('div', { class: 'n' }, moneyCardNode(v)), h('div', { class: 'l' }, l));   // DEF-020: كارت مبلغ — الرقم والعملة وحدتين
   // بند ٥٣٠ (قرار محمد 2026-12-17): جوه حساب المالك/الوكيل، روابط سريعة للإدارات الأربع (صيانة/طلبات/أسطول/مالية) —
   // الأربعة موجودين كأقسام في النظام بالفعل، هنا بس بيتجمعوا تحت «حسابي». مش بتظهر لتطبيق العميل.
   const hm = PORTAL.home;
@@ -12929,7 +12942,7 @@ async function portalAccount(cur) {
   portalShell('account', latinizeDigits(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`))),
     quick,
     curTabs(st, (c) => portalAccount(c)),
-    h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card('حالة الائتمان', tr(st.credit_status || (st.account && st.account.credit_status) || 'لا يوجد حد ائتماني')), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
+    h('div', { class: 'cards' }, mcard('المطلوب سداده', pM(t.invoiced)), mcard('إجمالي الدفعات', pM(t.paid)), card('حالة الائتمان', tr(st.credit_status || (st.account && st.account.credit_status) || 'لا يوجد حد ائتماني')), mcard(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), mcard('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? mcard('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c, { hideTotal: true }));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
