@@ -1060,7 +1060,7 @@ function prepare(e, input, u, existing, opts = {}) {
         if (miss.length) { const why = String(input.fin_close_override || '').trim();
           if (!(FIN_CLOSE_SUPER.includes(r) && why.length >= 5)) throw bad('لا يمكن القفل المالي قبل: ' + miss.join(' + ') + (FIN_CLOSE_SUPER.includes(r) ? ' — أو اكتب سبب التجاوز (5 أحرف على الأقل) في (fin_close_override).' : '.'));
           D.audit(u.username, 'op_fin_close_override', 'operations', existing ? existing.code : '', { missing: miss, reason: why.slice(0, 300) }); } }
-      if (existing && to === 'ملغاة' && !EX.isMgr(u)) throw forbid('إلغاء الرحلة للإدارة فقط');
+      if (existing && to === 'ملغاة' && !(EX.isMgr(u) || u.role === 'ops_mgr')) throw forbid('إلغاء الرحلة للإدارة أو مدير التشغيل فقط');   // قرار محمد ٣١ ديسمبر ٢٠٢٦
       if (existing && to === 'جاري التنفيذ' && r !== 'admin' && !(String(existing.status || '') === '' && AP.isApproved(existing))) throw forbid('إرجاع الرحلة لأول مرحلة لمدير النظام فقط');   // 2026-12-11 (EX-000028): نقلة معتمدة حالتها فارغة = بداية وليست رجوعًا
       if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
     // الطلب الذي بدأه العميل من تطبيقه: يجب أن يوافق العميل على كل سيارة قبل بدء الرحلة. وتغيير السيارة أو السائق يرجعه إلى موافقته.
@@ -1144,6 +1144,10 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-09: حالة الرحلة لازم تكون واحدة من الستة — الحالة الفاضية كانت بتتخزن وتلغي حالة النقلة
     if ('status' in out && !['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(out.status || '').trim())) throw bad('اختار حالة صحيحة للرحلة');
     if (full.status === 'ملغاة' && (!existing || existing.status !== 'ملغاة')) {
+      // DEF-LATE-01 (٣١ ديسمبر ٢٠٢٦): السبب كان بيتوه — الحارس بيقرا full.cancel_reason وهي فاضية
+      // لأن الحقل بيتفلتر قبل الدمج. بنقراه من الطلب نفسه ومن الصف ومن الدمج، وبنثبته على الصف.
+      const _cr = String((input && (input.cancel_reason || input.reason)) || out.cancel_reason || full.cancel_reason || '').trim();
+      if (_cr) { full.cancel_reason = _cr; out.cancel_reason = _cr; }
       // UJ-LOAD-34: شروط إلغاء النقلة في الطريق — في opcancel.js عشان تتختبر لوحدها
       const _oc = require('./opcancel').check(full, ex);
       if (!_oc.ok) throw bad(_oc.msg);

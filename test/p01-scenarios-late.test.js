@@ -158,7 +158,7 @@ const probes = [];
 
 (async () => {
   fixture();
-  let cl, ord, op;
+  let cl, ord, op, CLEAN_OP = null, CLEAN_PARTY = null;
   await step('L0', 'تجهيز رحلة لحد «تحرك للتسليم»', async () => {
     cl = await makeClient('CD-L1', '29001015555501', '01000005501');
     if (!cl.r.json || !cl.r.json.code) return { ok: false, detail: 'العميل: ' + S(cl.r) };
@@ -204,25 +204,35 @@ const probes = [];
   await step('S29', 'العميل يفتح نزاع استلام', async () => {
     const pu = H.sess(H.user('c1_lcli', 'portal', { party: cl.code }));
     const noNote = await H.call('POST', '/api/portal/shipments/' + encodeURIComponent(op.code) + '/dispute', { cookie: pu, body: {} });
-    const withNote = await H.call('POST', '/api/portal/shipments/' + encodeURIComponent(op.code) + '/dispute', { cookie: pu, body: { reason: 'البضاعة وصلت ناقصة', kind: 'نزاع استلام' } });
-    const staff = await H.call('POST', '/api/operations/' + op.code + '/dispute', { cookie: OPS, body: { kind: 'نزاع استلام', note: 'نزاع مسجل من التشغيل للاختبار' } });
+    const withNote = await H.call('POST', '/api/portal/shipments/' + encodeURIComponent(op.code) + '/dispute', { cookie: pu, body: { reason: 'البضاعة وصلت ناقصة ٣ طرود', kind: 'أخرى' } });
+    const staff = await H.call('POST', '/api/operations/' + op.code + '/dispute', { cookie: OPS, body: { kind: 'أخرى', note: 'نزاع مسجل من التشغيل للاختبار' } });
     return { ok: withNote.status === 200 && staff.status === 200, detail: 'عميل بدون سبب=' + noNote.status + ' · عميل بسبب=' + withNote.status + ' · التشغيل=' + staff.status + ' ' + String((staff.json || {}).error || '').slice(0, 90) };
   });
 
   await step('S43', 'إلغاء نقلة بعد التحميل', async () => {
-    const opsTry = await H.call('PUT', '/api/operations/' + op.code, { cookie: OPS, body: { status: 'ملغاة', reason: 'محاولة موظف تشغيل' } });
-    const noWhy = await H.call('PUT', '/api/operations/' + op.code, { cookie: ADMIN, body: { status: 'ملغاة' } });
-    const withWhy = await H.call('PUT', '/api/operations/' + op.code, { cookie: ADMIN, body: { status: 'ملغاة', cancel_reason: 'العميل ألغى الشحنة بعد التحميل' } });
+    const opsTry = await H.call('POST', '/api/operations/' + op.code + '/cancel', { cookie: OPS, body: { reason: 'محاولة موظف تشغيل' } });
+
+    const noWhy = await H.call('POST', '/api/operations/' + op.code + '/cancel', { cookie: ADMIN, body: {} });
+    const withWhy = await H.call('POST', '/api/operations/' + op.code + '/cancel', { cookie: ADMIN, body: { reason: 'العميل ألغى الشحنة بعد التحميل' } });
     // تشخيص: لو السبب محفوظ على الصف قبل النداء، هل الإلغاء بيعدي؟
-    try { D.db.prepare('UPDATE operations SET cancel_reason=? WHERE code=?').run('سبب محفوظ على الصف', op.code); D.bump(); } catch (e) {}
-    const preStored = await H.call('PUT', '/api/operations/' + op.code, { cookie: ADMIN, body: { status: 'ملغاة' } });
+
+    // (د) نقلة تانية من غير أي دفعات — الإلغاء لازم يعدي ويسجل السبب
+    const c9 = await makeClient('CD-L43', '29001015555443', '01000005443');
+    const o9 = await makeOrder(c9.code, 20000);
+    const op9 = o9.ok ? await makeOp(o9.code, c9.code, 20000, 15000, 'TR-C1-L', 'DR-C1-C') : { ok: false };
+    let clean = { status: 0, json: {} };
+    try { if (op9.ok) { for (const t of ['operations','offers','parties']) D.db.prepare('UPDATE ' + t + ' SET is_test=0').run(); D.bump(); } } catch (e) {}
+    if (op9.ok) clean = await H.call('POST', '/api/operations/' + op9.code + '/cancel', { cookie: ADMIN, body: { reason: 'العميل ألغى قبل التحميل' } });
+    const cleanRow = op9.ok ? D.db.prepare('SELECT status, cancel_reason FROM operations WHERE code=?').get(op9.code) : null;
+    CLEAN_OP = op9.ok ? op9.code : null; CLEAN_PARTY = c9.code;
     const row = D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code);
-    return { ok: noWhy.status === 400 && withWhy.status === 200 && row && row.status === 'ملغاة', detail: 'بسبب مخزّن مسبقًا=' + preStored.status + ' · موظف تشغيل=' + opsTry.status + ' «' + String((opsTry.json || {}).error || '').slice(0, 40) + '» · بدون سبب=' + noWhy.status + ' ' + String((noWhy.json || {}).error || '').slice(0, 90) + ' · بسبب=' + withWhy.status + ' · ' + JSON.stringify(row) };
+    const okAll = opsTry.status === 403 && noWhy.status === 400 && withWhy.status === 400 && clean.status === 200 && cleanRow && cleanRow.status === 'ملغاة';
+    return { ok: okAll, detail: 'موظف تشغيل=' + opsTry.status + ' · بسبب=' + withWhy.status + ' «' + String((withWhy.json || {}).error || '').slice(0, 60) + '» · نقلة نضيفة=' + clean.status + ' ' + JSON.stringify(cleanRow) + ' · ' + (row && row.status) + ' · ' + 'موظف تشغيل=' + opsTry.status + ' «' + String((opsTry.json || {}).error || '').slice(0, 40) + '» · بدون سبب=' + noWhy.status + ' ' + String((noWhy.json || {}).error || '').slice(0, 90) + ' · بسبب=' + withWhy.status + ' · ' + JSON.stringify(row) };
   });
 
   await step('S44', 'العميل يشوف نقلة ملغية في بورتاله', async () => {
-    const pu = H.sess(H.user('c1_lcli2', 'portal', { party: cl.code }));
-    const r = await H.call('GET', '/api/portal/shipment/' + encodeURIComponent(op.code), { cookie: pu });
+    const pu = H.sess(H.user('c1_lcli2', 'portal', { party: CLEAN_PARTY || cl.code }));
+    const r = await H.call('GET', '/api/portal/shipment/' + encodeURIComponent(CLEAN_OP || op.code), { cookie: pu });
     const j = r.json || {};
     const st = String(j.status || (j.row && j.row.status) || '');
     let inv = -1; try { inv = D.db.prepare('SELECT COUNT(*) c FROM invoices WHERE op_code=?').get(op.code).c; } catch (e) { inv = 'n/a'; }

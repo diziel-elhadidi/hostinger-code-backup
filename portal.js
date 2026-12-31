@@ -1807,6 +1807,16 @@ async function route(ctx) {
       try { D.bump(); } catch (e) {}
       return send(res, 200, { ok: true, decision: _dec, status: _patch.status, counter_price: _cp }), true;
     }
+    // DEF-LATE-02 (٣١ ديسمبر ٢٠٢٦، أمر main): العميل يفتح نزاع على نقلة من بورتاله — كان فيه مسار التشغيل بس.
+    if (p[1] === 'shipments' && p[2] && p[3] === 'dispute' && method === 'POST') {
+      const _xd = context(u); if (!_xd) throw noParty();
+      if (_xd.kind !== 'client') throw forbid('نزاع العميل من حساب العميل صاحب النقلة بس.');
+      const _bd = (await readBody(req, 8000)) || {};
+      const _note = String(_bd.reason || _bd.note || '').trim();
+      if (_note.length < 10) throw bad('ملاحظة النزاع مطلوبة (١٠ حروف على الأقل) — اكتب المشكلة.');
+      const _kind = String(_bd.kind || 'نزاع مع العميل').trim();
+      return send(res, 200, require('./opsaccept-onbehalf').openDispute(decodeURIComponent(p[2]), u, { kind: _kind, note: _note, location: _bd.location || null, photo: _bd.photo || null })), true;
+    }
     if (p[1] === 'tenders' && !p[2] && method === 'POST') {   // TENDER-CREATE-MISSING: العميل ينشئ مناقصة بنفسه
       const _xtc = context(u); if (!_xtc) throw noParty();
       if (_xtc.kind !== 'client') throw forbid('إنشاء مناقصة من حساب العميل بس.');
