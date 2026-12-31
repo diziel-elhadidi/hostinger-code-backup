@@ -141,8 +141,13 @@ function defaults() {
   };
 }
 const get = () => {
-  const s = D.getSettings().pricing; if (!(s && typeof s === 'object' && Array.isArray(s.tiers))) return defaults();
+  // UI-022 (٣١ ديسمبر ٢٠٢٦): كان أي إعداد تسعير من غير مصفوفة `tiers` بيترمي بالكامل ويرجع الافتراضي
+  //   (`enabled: true, public_on: true`) — يعني قفل الحاسبة من الإعدادات كان بيتجاهَل والسعر يفضل يظهر.
+  //   القاعدة: الإعداد المخزّن بيتدمج مع الافتراضي، والناقص بس هو اللي بيتكمّل.
+  const s = D.getSettings().pricing; if (!(s && typeof s === 'object')) return defaults();
   const d = defaults(); const out = Object.assign({}, d, s);
+  if (!Array.isArray(out.tiers) || !out.tiers.length) out.tiers = d.tiers;
+  if (!Array.isArray(out.weight_tiers) || !out.weight_tiers.length) out.weight_tiers = d.weight_tiers;
   // 2026-12-10: المرجع وتاريخه من fuel-ref.js — مكان واحد، وبيتبعت للواجهة بدل ما تتكتب في app.js
   out.fuel = Object.assign({}, out.fuel || {}, { ref: FUEL_REF, ref_date: FUEL_REF_DATE, price_date: FUEL_PRICE_DATE, ref_note: FUEL_REF_NOTE });
   // 2026-12-07: إعدادات قديمة (قبل المحاور/التكلفة/الهامش/العملات) تُكمَّل من الافتراضي، حتى لا تقع الشاشة والحاسبة
