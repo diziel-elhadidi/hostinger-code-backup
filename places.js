@@ -4,7 +4,7 @@
 //   - وصف العنوان بالعربي إلزامي (الإحداثيات وحدها لا تكفي).
 //   - مستندات المكان: تصريح دخول / تفويض سيارة وسائق / متطلبات سلامة، بنوع ورقم وجهة مصدرة وتواريخ وملف.
 //   - تحذيرات قبل التشغيل: مستند منتهي أو ناقص، أو شاحنة من غير مقطورة/سائق (بتظهر في شاشة الشحنة).
-//   - canSeeOpDocs: مكان واحد لقرار مين يشوف مستندات الشحنة والمكان.
+//   - رؤية مستندات النقلة ملك docacl (اتشالت النسخة الميتة canSeeOpDocs ٣١/١٢/٢٠٢٦).
 const fs = require('node:fs'); const path = require('node:path');
 const D = require('./db'); const EX = require('./extras'); const K = require('./compute'); const M = require('./meta');
 
@@ -98,25 +98,9 @@ function opWarnings(op, today) {
   return out;
 }
 
-// ===== الرؤية: مكان واحد لقرار مين يشوف مستندات الشحنة والمكان =====
-// المكتب والإدارة دايماً. السواق والعميل/المورد بس طول ما العملية مفتوحة وهم معنيين بيها.
-// بعد إقفال العملية: يرجع للصلاحيات العادية (السواق ما يفضلش شايف مستندات عميل تاني).
-function canSeeOpDocs(u, op) {
-  if (!u || !op) return false;
-  if (['admin', 'executive', 'operations', 'accountant', 'data', 'sales'].includes(u.role)) return true;
-  const open = ACTIVE_OPS.includes(op.status);
-  let allow = false;
-  if (open) {
-    if (u.role === 'driver') allow = String(op.driver || '') === String(u.party || '');
-    else if (u.role === 'portal') { const p = String(u.party || ''); allow = !!p && (String(op.client || '') === p || String(op.supplier || '') === p); }
-  }
-  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
-  const g = require('./warngate').gate('places_docs', !allow, String(op.code || ''), { role: u.role, party: u.party || '', status: op.status || '' });
-  if (g.ok === false) return false;
-  return allow || !!g.would_block;
-}
-
-
+// ٣١ ديسمبر ٢٠٢٦ (DEADGUARDS، حكم بالاسم): اتشالت canSeeOpDocs — نسخة تانية من قاعدة رؤية
+//   مستندات النقلة، والمالك الحيّ للقاعدة دي هو docacl (docacl.js:86-95) اللي بيتنادى فعليًا من
+//   بوابة المرفقات (server.js:2907 → docacl.legacyGate). نسختين لقاعدة صلاحيات = واحدة بتتغير والتانية لأ.
 // ===== شاشة المقر/الفروع: كل الأرقام من مفاتيح حقيقية (الشاحنة.base_place / المهمة.place_id / العملية.from_place_id,to_place_id / العهدة ← العملية) =====
 const sees = (u, e, row) => { const d = M.entities[e]; return !!d && d.read.includes(u.role) && EX.canSeeRow(e, row, u); };
 function hubData(u) {
@@ -322,4 +306,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, canSeeOpDocs, opWarnings, placeWarnings, docsOf, placeOf, DOC_KINDS, KINDS, SITE_TYPES };
+module.exports = { route, opWarnings, placeWarnings, docsOf, placeOf, DOC_KINDS, KINDS, SITE_TYPES };

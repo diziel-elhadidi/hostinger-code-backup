@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T05:39:23.042Z",
+  "generated_at": "2026-12-31T05:42:59.419Z",
   "note": "خط أساس الحراس الميتين — أي ميت جديد يفشل الفحص. قلّل القايمة بالتوصل أو الشيل، متزوّدهاش.",
   "dead": [
     {
@@ -111,12 +111,6 @@
       "calls": 0
     },
     {
-      "file": "drvgate.js",
-      "name": "logStart",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "dwell.js",
       "name": "feeProposal",
       "guardFile": false,
@@ -191,12 +185,6 @@
     {
       "file": "mcp.js",
       "name": "_unsign",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "meta.js",
-      "name": "detBlockCharge",
       "guardFile": false,
       "calls": 0
     },
@@ -287,12 +275,6 @@
     {
       "file": "perms.js",
       "name": "roleScreens",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "places.js",
-      "name": "canSeeOpDocs",
       "guardFile": false,
       "calls": 0
     },

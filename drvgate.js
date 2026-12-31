@@ -9,9 +9,6 @@ try {
   const cols = new Set(D.db.prepare('PRAGMA table_info(drivers)').all().map((r) => r.name));
   if (!cols.has('face_ref_doc')) D.db.exec('ALTER TABLE drivers ADD COLUMN face_ref_doc TEXT');          // رقم المستند في المستودع
   if (!cols.has('face_ref_approved')) D.db.exec('ALTER TABLE drivers ADD COLUMN face_ref_approved TEXT'); // مين وامتى اعتمدها
-  D.db.exec(`CREATE TABLE IF NOT EXISTS driver_verify_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, driver TEXT, at TEXT NOT NULL,
-    lat REAL, lon REAL, selfie_doc TEXT, face_ref_doc TEXT, matched TEXT, by_user TEXT, note TEXT)`);
 } catch (e) { /* أول تشغيل */ }
 
 const TRIP_ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
@@ -27,7 +24,6 @@ const WHY = {
   insurance: 'لا يوجد تأمين معتمد — يرفعه السواق من مستنداته ويعتمده الأدمن',
 };
 // مطابقة الوجه الآلية — مؤجلة بقرار محمد. null = غير متاحة؛ البوابة تعتمد على الصورة المرجعية المعتمدة.
-function faceMatch(_selfieDoc, _refDoc) { return null; }
 const today = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 // 2026-12-15 (قرار محمد عبر main): صورة الوش بتتقرا من مرفقات السواق المعتمدة — مش رقم مستند بيتكتب بإيد.
 // المرفق المعتمد اللي نوعه «صورة» (أو «صورة وش»/«وش»). ولو مفيش، بنقبل رقم المستند المعتمد المسجّل على السجل (توافق مع القديم).
@@ -78,15 +74,9 @@ function assert(o, c) {
   if (!g.ok) { const e = new Error('لن تبدأ النقلة قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
   return g;
 }
-// سجل بدء النقلة: سيلفي (مستند في المستودع) + الوقت + الإحداثيات
-function logStart(o, { lat, lon, selfieDoc, byUser } = {}) {
-  const cc = require('./compute').computeAll();
-  const d = o && o.driver ? (cc.maps.drv.get(String(o.driver)) || {}) : {};
-  D.db.prepare('INSERT INTO driver_verify_log(op,driver,at,lat,lon,selfie_doc,face_ref_doc,matched,by_user,note) VALUES(?,?,?,?,?,?,?,?,?,?)')
-    .run(String(o.code), String(o.driver || ''), new Date().toISOString(), lat == null ? null : +lat, lon == null ? null : +lon,
-      selfieDoc ? String(selfieDoc).slice(0, 200) : null, String(d.face_ref_doc || '') || null,
-      faceMatch(selfieDoc, d.face_ref_doc) || 'pending', String(byUser || ''), 'بدء نقلة');
-}
+// ٣١ ديسمبر ٢٠٢٦ (DEADGUARDS، حكم بالاسم): اتشال logStart (وfaceMatch معاه) — كان بيكتب صفوف في
+//   جدول driver_verify_log اللي مفيش أي شاشة أو مسار بيقراه، ومطابقة الوجه كانت stub بيرجّع null.
+//   يعني سجل تحقق عمره ما اترصد ولا أثر على أي قرار: مش حارس فلوس ولا صلاحيات — بيتشال.
 // مفتاح التشغيل (قرار محمد عبر Main 2026-12-08): البوابة بتتفعل وتتقفل من إعدادات الشركة من غير نشر.
 // drvgate_enabled = المفتاح (مقفول افتراضيًا)، drvgate_drivers = قايمة أكواد سواقين. فاضية = البوابة على كل السواقين،
 // وفيه أكواد = البوابة تعمل على هؤلاء السائقين فقط (تجربة على سائق واحد دون إغلاق الباقي).
@@ -103,4 +93,4 @@ function applies(driver) {
   if (!list.length) return true;
   return list.includes(String(driver || ''));
 }
-module.exports = { gate, assert, logStart, faceMatch, faceDoc, applies, cfg, TRIP_ACTIVE, WHY };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه
+module.exports = { gate, assert, faceDoc, applies, cfg, TRIP_ACTIVE, WHY };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه

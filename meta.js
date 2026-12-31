@@ -290,13 +290,9 @@ function billableQty(f, S) {
   const min = truckMinTons(f.truck_type, S);
   return min > qp ? min : qp;
 }
-// عطلة بالبلوك: أي جزء من البلوك يُحسب بلوك كامل (سقف للأعلى)
-function detBlockCharge(hours, S) {
-  const c = S || {}; const block = +String(c.det_block_hours || 6) || 6; const amount = +(c.det_rate_amount != null && String(c.det_rate_amount).trim() !== '' ? c.det_rate_amount : 500);
-  const h = +hours || 0; if (!(h > 0)) return { blocks: 0, amount: 0, block, rate: amount };
-  const blocks = Math.ceil(h / block);
-  return { blocks, amount: Math.round(blocks * amount * 100) / 100, block, rate: amount };
-}
+// ٣١ ديسمبر ٢٠٢٦ (DEADGUARDS، حكم بالاسم): اتشال detBlockCharge — معادلة عطلة قديمة «بالبلوك»
+//   (det_block_hours/det_rate_amount) ومفتاحيها مش موجودين في أي مكان في الريبو، والمعادلة الحيّة
+//   هي بالساعات (detHoursAmount/detHourly فوق) — سايبين معادلة فلوس تانية ميتة = دعوة لتباعد الأرقام.
 const DET_KINDS = ['جامبو', 'تريلا'];
 // العطلة بالساعات استرشادية: بعد اعتماد التشغيل بتستنى موافقة العميل قبل ما تدخل الحساب
 const DET_CWAIT = 'بانتظار موافقة العميل', DET_CNO = 'رفضها العميل', DETC_WAIT = 'بانتظار العميل', DETC_OK = 'وافق', DETC_NO = 'رفض';
@@ -895,4 +891,4 @@ const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({
 // ومش معلّم كتيست. سكربتات البذور بتتنادى بحساب موظف حقيقي (server.js: /api/demo action:'seed')،
 // فمش محتاجة دور عام. أي حاجة محتاجة 'seed' بعد كده تتكتب بقايمة صريحة وقت الاستخدام.
 
-module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
+module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
