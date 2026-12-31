@@ -28,7 +28,7 @@ const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { passThrough: 250 })
 ok('التوزيع بيرجع', !!(sp && sp.ok), sp && sp.message);
 if (sp && sp.ok) {
   ok('الرسم المار مش داخل وعاء العمولة', Math.abs(+sp.comm_base - 80000) < 0.01 || +sp.comm_base >= 80000, { comm_base: sp.comm_base, pass_through: sp.pass_through });
-  ok('العمولة على سعر العميل من غير الرسم (قرار ٢٥ ديسمبر: ٢٠٪ من سعر العميل)', Math.abs(+sp.comm - (100000 * +sp.comm_pct)) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
+  ok('العمولة على سعر العميل من غير الرسم (قرار محمد ٢٥ ديسمبر: ٣٪ من العميل · ٧٪ من العربية)', Math.abs(+sp.comm - (100000 * 0.03)) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');
