@@ -99,11 +99,25 @@ const CODES = ['immediate', 'advance', 'on_delivery', 'credit'];
 const LABELS = { immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' };
 const ALIASES = {
   immediate: 'immediate', 'فوري': 'immediate', فورى: 'immediate',
+  // TERMS-ONE-LIST: القيم اللي كانت في القايمتين القديمتين ومالهاش مقابل هنا — بتتحول لكود موجود
+  cash: 'immediate', 'كاش': 'immediate', 'نقدي': 'immediate',
   advance: 'advance', 'مقدم': 'advance',
   on_delivery: 'on_delivery', 'بعد التفريغ': 'on_delivery', 'عند التفريغ': 'on_delivery', delivery: 'on_delivery',
+  'عند التسليم': 'on_delivery', 'دفع عند التسليم': 'on_delivery',
   credit: 'credit', 'آجل بعدد أيام': 'credit', 'آجل': 'credit', 'اجل': 'credit', 'credit30': 'credit', credit60: 'credit', credit90: 'credit',
 };
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').toLowerCase();
+
+// TERMS-ONE-LIST (٣١ ديسمبر ٢٠٢٦): تصنيف واحد لكل النظام — كاش · آجل · غير معروف.
+//   قبل كده كان فيه قايمتين مختلفتين: credit-gate.js:10 وinvoices.js:737.
+//   «immediate» كانت كاش في الأولى وغير معروفة في التانية، فطلب «فوري» كان بيدخل بوابة الائتمان.
+//   أي حد محتاج يصنّف شرط دفع بيسأل الدالة دي — مفيش قايمة تانية في الكود.
+const CASH_CODES = ['immediate', 'advance', 'on_delivery'];
+function classify(value) {
+  const c = codeOf(value);
+  if (!c) return 'unknown';
+  return CASH_CODES.includes(c) ? 'cash' : 'credit';
+}
 
 // بيرجّع الكود القانوني أو null لو مش معروف (مفيش تخمين)
 function codeOf(value) {
@@ -125,4 +139,4 @@ function labelOf(value) { const c = codeOf(value); return c ? LABELS[c] : null; 
 function isCredit(value) { return codeOf(value) === 'credit'; }
 function isKnown(value) { return codeOf(value) !== null; }
 
-module.exports = { route, currentVersion, termsText, record, accepted, gate, mode, MODES, DEFAULT_VERSION, CODES, LABELS, ALIASES, codeOf, labelOf, isCredit, isKnown };
+module.exports = { CASH_CODES, classify, route, currentVersion, termsText, record, accepted, gate, mode, MODES, DEFAULT_VERSION, CODES, LABELS, ALIASES, codeOf, labelOf, isCredit, isKnown };
