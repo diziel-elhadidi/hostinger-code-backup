@@ -53,19 +53,25 @@ function cfg(over, settings) {
     }
     return n;
   };
-  const pick = (k, ov) => need(k, ov);
+  // ٣١ ديسمبر ٢٠٢٦ (FRESH-DB-CRASH): على قاعدة جديدة مفيش نسب مسجّلة، والمحرك كان بيرمي RATE_NOT_SET
+  //   فكل حساب فلوس بيقع. الافتراضي المعلن في ratedefaults.js هو المكان الوحيد للأرقام — بنستخدمه
+  //   بدل ما نقع، وبرضه بنرفض لو مفيش إعداد ولا افتراضي معلن.
+  const pick = (k, ov, def) => {
+    if (ov == null && (S[k] == null || String(S[k]).trim() === '') && def != null) return def;
+    return need(k, ov);
+  };
   return {
     owner: pick('truck_pct', o.owner, RD.DEFAULT_TRUCK_PCT),                  // نصيب المالك من B
     ins_reserve: pick('insurance_reserve_pct', o.ins_reserve, RD.DEFAULT_INSURANCE_RESERVE_PCT),
     // نسبة ديزل: مفتاح واحد مقروء بترتيب — diesel_pct (الرسمي) ثم commission_pct ثم diesel_commission_pct القديم.
     //   التلاتة كانوا موجودين في الكود بنسب مختلفة (٠٫٠٧ / ٠٫٠٧ / ٠٫٠٨) — أي واحد مسجّل في الإعدادات بيفضل شغال.
-    diesel: need('diesel_pct', o.diesel != null ? o.diesel
+    diesel: pick('diesel_pct', o.diesel != null ? o.diesel
       : (S.diesel_pct != null ? S.diesel_pct
       : (S.commission_pct != null ? S.commission_pct
-      : (S.diesel_commission_pct != null ? S.diesel_commission_pct : o.comm)))),
+      : (S.diesel_commission_pct != null ? S.diesel_commission_pct : o.comm))), RD.DEFAULT_COMM_PCT),
     agent: pick('agent_commission_pct', o.agent, RD.DEFAULT_AGENT_PCT),
     admin: pick('admin_fee_pct', o.admin, RD.DEFAULT_ADMIN_ON_TOP_PCT),
-    vat: pick('vat_rate', o.vat),
+    vat: pick('vat_rate', o.vat, RD.DEFAULT_VAT_RATE),
     // التأمينات نسبة أو مبلغ ثابت لكل نقلة.
     ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',
     ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
@@ -129,7 +135,10 @@ function build(ownerPrice, opts) {
   const agent = hasAgent ? agentShare : 0;
   // سعر النقل قبل الإداري = المالك + التأمين + العمولة الصافية + الوكيل — ثابت في الحالتين
   const clientFreight = r2(owner + insuranceReserve + commissionNet + agent);
-  const preVat = r2(clientFreight + admin + extras);           // اللي العميل بيدفعه قبل الضريبة
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main): client_price = اللي العميل بيدفعه فعلاً قبل الضريبة — الإداري والتأمين جوّاه.
+  //   سعر النقل قبل الإداري ليه حقل لوحده (freight_price) — مفيش اسم واحد لرقمين.
+  const clientPrice = r2(clientFreight + admin);
+  const preVat = r2(clientPrice + extras);
   const vat = r2(preVat * c.vat);
   const total = r2(preVat + vat);
 
@@ -139,12 +148,12 @@ function build(ownerPrice, opts) {
   if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير إداري ومن غير نسبة');
 
   // الإقفال: المالك + التأمين + ديزل (الإجمالي، فيه الإداري) + الوكيل = اللي العميل بيدفعه قبل الضريبة
-  const closes = r2(r2(r2(owner + insuranceReserve) + dieselTotal) + agent) === r2(clientFreight + admin + extras);
+  const closes = r2(r2(r2(owner + insuranceReserve) + dieselTotal) + agent) === preVat;
 
   return {
     ok: true, closes, model: 'b-owner-80',
-    truck: owner, owner, base_b: B, diff: r2(clientFreight + admin - owner),
-    client_price: clientFreight, insurance_reserve: insuranceReserve,
+    truck: owner, owner, base_b: B, diff: r2(clientPrice - owner),
+    client_price: clientPrice, freight_price: clientFreight, insurance_reserve: insuranceReserve,
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
     admin, diesel_plus_admin: dieselTotal,
     agent, extras, pre_vat: preVat, vat, total,
@@ -185,17 +194,28 @@ function split(clientPrice, ownerPrice, opts) {
   const agent = hasAgent ? r2(B * c.agent) : 0;
   const admin = r2(B * c.admin);
   const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
-  const ruleClient = r2(owner + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
-  const commissionNet = r2(T - owner - insuranceReserve - agent);   // العمولة الصافية = الباقي بعد المالك والتأمين والوكيل
+  // ٣١ ديسمبر ٢٠٢٦ (DEF-ADMIN-DOUBLE): T هو اللي العميل بيدفعه وفيه الإداري — بنشيله من الباقي مش بنضيفه فوقه.
+  const ruleClient = r2(r2(owner + insuranceReserve + _ruleNet + agent) + admin);
+  const commissionNet = r2(r2(T - owner - insuranceReserve - agent) - admin);
   const dieselTotal = r2(commissionNet + admin);                    // اللي ديزل بتقبضه (فيه الإداري)
-  const preVat = r2(T + admin + extras);
+  const preVat = r2(T + extras);
   const vat = r2(preVat * c.vat);
   const warnings = [];
   if (r2(ruleClient - T) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + r2(T - owner) + ' والقاعدة ' + r2(ruleClient - owner) + ' (فرق ' + r2(T - ruleClient) + ')');
-  if (commissionNet < 0) warnings.push('العمولة الصافية بالسالب (' + commissionNet + ') — الفرق أقل من التأمين والوكيل والإداري');
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): ديزل بالسالب = رفض صريح، مش تحذير. الحد الأدنى صفر.
+  if (commissionNet < 0) {
+    return {
+      ok: false, code: 'DIESEL_NEGATIVE', client_price: T, truck: owner, base_b: B,
+      rule_client: ruleClient, deviation: r2(T - ruleClient),
+      insurance_reserve: insuranceReserve, agent, admin,
+      diesel: 0, diesel_net: commissionNet, commission_net: commissionNet,
+      shortfall: r2(-commissionNet), extras,
+      message: 'نصيب ديزل بالسالب (' + commissionNet + ') — السعر المتفق عليه أقل من المالك + التأمين + الوكيل + الإداري بـ ' + r2(-commissionNet) + ' جنيه. ارفع السعر أو عدّل النسب.',
+    };
+  }
   return {
     ok: true, model: 'b-owner-80', truck: owner, owner, base_b: B,
-    client_price: T, rule_client: ruleClient, deviation: r2(T - ruleClient),
+    client_price: T, freight_price: r2(T - admin), rule_client: ruleClient, deviation: r2(T - ruleClient),
     insurance_reserve: insuranceReserve, agent, admin,
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
     diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat, total: r2(preVat + vat),

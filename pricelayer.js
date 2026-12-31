@@ -59,6 +59,9 @@ const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5)
 // الحالات اللي افتراضها مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام.
 // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش احتياطي مخفي): كل نسبة بتتقرا من الإعدادات، والناقص = رفض صريح.
 //   getSettings() بيرجّع DEFAULT_SETTINGS مدمجة، فالبذر بيغطي القاعدة الجديدة.
+// ٣١ ديسمبر ٢٠٢٦ (FRESH-DB-CRASH): الافتراضي المعلن في ratedefaults.js هو المكان الوحيد للأرقام —
+//   بدل ما نرمي RATE_NOT_SET على قاعدة جديدة مالهاش إعدادات مسجّلة.
+const _withDefault = (v, def) => (v != null && String(v).trim() !== '') ? v : def;
 function _rateOrRefuse(key, v, label) {
   const n = +v;
   if (v == null || String(v).trim() === '' || !Number.isFinite(n) || n < 0 || n >= 1) {
@@ -70,7 +73,7 @@ function _rateOrRefuse(key, v, label) {
 
 function settingsAdminPct() {
   try {
-    return _rateOrRefuse('admin_fee_pct', (D.getSettings() || {}).admin_fee_pct, 'الإداري');
+    return _rateOrRefuse('admin_fee_pct', _withDefault((D.getSettings() || {}).admin_fee_pct, RD.DEFAULT_ADMIN_ON_TOP_PCT), 'الإداري');
   } catch (e) { if (e && e.code === 'RATE_NOT_SET') throw e; }
   throw Object.assign(new Error('الإداري مش مسجّل — سجّل settings.admin_fee_pct'), { code: 'RATE_NOT_SET', key: 'admin_fee_pct' });
 }
@@ -100,7 +103,11 @@ function settingsCommissionPct() {
     const _S = D.getSettings() || {};
     const raw = (_S.diesel_pct != null && _S.diesel_pct !== '') ? _S.diesel_pct
       : ((_S.commission_pct != null && _S.commission_pct !== '') ? _S.commission_pct : _S.diesel_commission_pct);
-    return _rateOrRefuse('diesel_pct', raw, 'نسبة ديزل');
+    // ٣١ ديسمبر ٢٠٢٦ (FRESH-DB-CRASH): الثابت DEFAULT_DIESEL_PCT كان معرّف ومش مستخدم — على قاعدة
+    //   جديدة مفيش إعداد مسجّل فالمحرك كان بيرمي RATE_NOT_SET وكل حساب بيقع. الافتراضي المعلن في
+    //   ratedefaults.js هو المكان الوحيد للأرقام: بنستخدمه بدل ما نقع.
+    const _raw = (raw != null && String(raw).trim() !== '') ? raw : DEFAULT_DIESEL_PCT;
+    return _rateOrRefuse('diesel_pct', _raw, 'نسبة ديزل');
   } catch (e) { if (e && e.code === 'RATE_NOT_SET') throw e; }
   throw Object.assign(new Error('نسبة ديزل مش مسجّلة — سجّل settings.diesel_pct'), { code: 'RATE_NOT_SET', key: 'diesel_pct' });
 }
@@ -142,7 +149,7 @@ function dieselCommissionPct() {
 }
 function insuranceReservePct() {
   try {
-    return _rateOrRefuse('insurance_reserve_pct', (D.getSettings() || {}).insurance_reserve_pct, 'التأمين');
+    return _rateOrRefuse('insurance_reserve_pct', _withDefault((D.getSettings() || {}).insurance_reserve_pct, RD.DEFAULT_INSURANCE_RESERVE_PCT), 'التأمين');
   } catch (e) { if (e && e.code === 'RATE_NOT_SET') throw e; }
   throw Object.assign(new Error('نسبة التأمين مش مسجّلة — سجّل settings.insurance_reserve_pct'), { code: 'RATE_NOT_SET', key: 'insurance_reserve_pct' });
 }
@@ -571,7 +578,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const _S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
   const cfgOver = {
     // نسبة المالك من الإعدادات (truck_pct) — هي اللي بتعرّف الأساس B = سعر المالك ÷ نسبته
-    owner: _rateOrRefuse('truck_pct', _S.truck_pct, 'نسبة المالك'),
+    owner: _rateOrRefuse('truck_pct', _withDefault(_S.truck_pct, RD.DEFAULT_TRUCK_PCT), 'نسبة المالك'),
     admin: (ratesOverride && ratesOverride.admin_pct != null) ? ratesOverride.admin_pct : settingsAdminPct(),
     diesel: (ratesOverride && ratesOverride.comm_pct != null) ? ratesOverride.comm_pct : settingsCommissionPct(),
     agent: (ratesOverride && ratesOverride.agent_pct != null) ? ratesOverride.agent_pct : r0.agent_pct,
