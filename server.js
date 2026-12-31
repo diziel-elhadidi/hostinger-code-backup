@@ -5031,8 +5031,8 @@ const SETTINGS_NOT_SAVED = [];
     // DEAL-KIND (٣١ ديسمبر ٢٠٢٦، قرار محمد): «مباشر/باطن» صفة للعملية — بتتحدد من نوع العميل وتبقى قابلة للتعديل
     if (e === 'operations' && !String(out.deal_kind || '').trim()) {
       try {
-        let _c = out.client || (existing && existing.client) || null;
-        const _of = out.offer || (existing && existing.offer);
+        let _c = out.client || null;
+        const _of = out.offer || null;
         if (!_c && _of) { const _o = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(_of)); _c = _o && _o.client; }
         const _p = _c ? D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(_c)) : null;
         const _t = String((_p && _p.type) || '').trim();

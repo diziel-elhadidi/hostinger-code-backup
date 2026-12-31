@@ -36,24 +36,31 @@ const err = (x) => x.status + ' ' + String(x.body || '').slice(0, 150);
   const ow = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'مالك فرد ت', type: 'مالك فرد', national_id: '29501011235104', phone: '01000008904' } });
   H.ok(!!code(cl) && !!code(ag) && !!code(ow), '٣) العميل والوكيل والمالك اتعملوا', err(cl) + ' | ' + err(ag) + ' | ' + err(ow));
 
+  const pAp = [];
+  for (const pc of [code(cl), code(ag), code(ow)]) pAp.push(await approve('parties', pc));
+  H.ok(pAp.every((x) => x.status === 200), '٣ب) الأطراف الثلاثة اتعتمدوا (شرط اعتماد السائق/العربية/النقلة)', pAp.map(err).join(' | ') + ' :: ' + [code(cl), code(ag), code(ow)].map((c) => { const r = H.db.prepare('SELECT approval,approval_note FROM parties WHERE code=?').get(c) || {}; return c + '=' + r.approval + '/' + (r.approval_note || ''); }).join(' , '));
+
   // ٤) سائق + اعتماده من الإدارة
   const dr = await H.call('POST', '/api/drivers', { cookie: ck, body: { name: 'سائق ت', national_id: '29501011235103', phone: '01000008903', license_no: 'L1', license_exp: '2028-01-01', face_ref_approved: 'نعم', supplier: code(ag) } });
   const drCode = code(dr);
   H.ok(!!drCode, '٤) السائق اتعمل', err(dr));
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n').toString('base64');
+  // بوابة الإسناد (assigngate): صورة وجه مرفوعة ومعتمدة + بطاقة/سجل تجاري + تأمين للسائق قبل أول نقلة
+  for (const kd of ['صورة', 'بطاقة / سجل تجاري', 'تأمين']) {
+    const a = await H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'drivers', code: drCode, kind: kd, name: 'drv-' + kd.length + '.pdf', data: PDF, reason: 'توثيق السائق للفحص', source: 'camera' } });
+    const id = j(a).id;
+    if (a.status === 200 && id) await H.call('POST', '/api/docscore/approve', { cookie: ck2, body: { entity: 'drivers', code: drCode, kind: kd, attachment_id: id } });
+  }
   const ap = await approve('drivers', drCode);
   const drRow = drCode ? H.db.prepare('SELECT approval FROM drivers WHERE code=?').get(drCode) : null;
   H.ok(ap.status === 200 && drRow && drRow.approval === 'معتمد', '٥) السائق اتعتمد من أدمن تاني', err(ap) + ' ' + JSON.stringify(drRow));
 
   // ٥) عربية بمواصفات
-  const pAp = [];
-  for (const pc of [code(cl), code(ag), code(ow)]) pAp.push(await approve('parties', pc));
-  H.ok(pAp.every((x) => x.status === 200), '٣ب) الأطراف الثلاثة اتعتمدوا (شرط اعتماد السائق/العربية/النقلة)', pAp.map(err).join(' | ') + ' :: ' + [code(cl), code(ag), code(ow)].map((c) => { const r = H.db.prepare('SELECT approval,approval_note FROM parties WHERE code=?').get(c) || {}; return c + '=' + r.approval + '/' + (r.approval_note || ''); }).join(' , '));
   const tr = await H.call('POST', '/api/trucks', { cookie: ck, body: { head_plate: 'ط ب ج 4321', type: 'جامبو', body_type: 'تريلا ستارة', head_exp: '2027-06-01', insurance_exp: '2027-06-01', owner1: code(ow), tons: 25, payload_allowed: 25 } });
   const trCode = code(tr);
   H.ok(!!trCode, '٦) العربية اتعملت', err(tr));
   // بوابة توثيق العربية (٧٠٪): التأمين والرخصة من الحقول = ٥٥٪، والباقي إثبات الملكية (١٥٪)
-  const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n').toString('base64');
-  const att = await H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: trCode, kind: 'إثبات ملكية', name: 'ownership.pdf', data: PDF, reason: 'توثيق العربية للفحص' } });
+    const att = await H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: trCode, kind: 'إثبات ملكية', name: 'ownership.pdf', data: PDF, reason: 'توثيق العربية للفحص' } });
   H.ok(att.status === 200, '٦ب) إثبات ملكية العربية اترفع (بوابة التوثيق)', err(att));
   const attId = j(att).id;
   // باقي مستندات الشاحنة المطلوبة للاعتماد (رخصة عربية · تأمين · صورة أمامية)
