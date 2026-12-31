@@ -518,9 +518,11 @@ function linesFor(o) {
   // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): لو سعر العميل جاي من الدالة الواحدة، الإداري هو اللي حسبته الدالة
   // (نسبة على سعر العميل نفسه) — مفيش حساب موازي بنسبة على نولون قديم.
   const afp = adminRateFor(o && o.code);
-  // CINV-INVOICE-PARITY: نفس مصدر الإداري اللي cinv بيستخدمه (cp_admin أو مسار c_rate) — وعاء = سعر العميل + التأمين
-  const _premForAdmin = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
-  const adminAmt = (o && o.cp_admin != null) ? r2(N(o.cp_admin)) : (afp > 0 ? r2(r2(base + _premForAdmin) * afp) : 0);
+  // ADMIN-BASE-ONE (٣١ ديسمبر ٢٠٢٦): وعاء الإداري واحد في المسارين — سعر النقل قبل الضريبة، من غير قسط التأمين.
+  //   القسط مش بند على العميل (قرار ٢١ ديسمبر)، فمايدخلش وعاء الإداري. نفس الوعاء في pricelayer.splitPrice و moneyrule.build.
+  //   قبل كده المسار القديم (نقلة من غير cp_admin) كان بيزوّد القسط على الوعاء ⇒
+  //   الإداري في الفاتورة أكبر من الإداري في التقسيم على أي نقلة عليها قسط.
+  const adminAmt = (o && o.cp_admin != null) ? r2(N(o.cp_admin)) : (afp > 0 ? r2(r2(base) * afp) : 0);
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
