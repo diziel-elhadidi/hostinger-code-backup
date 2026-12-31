@@ -199,16 +199,17 @@ function buildPrice(input, ctx) {
   // وإلا الوكيل بيتخصم من نصيب العربية (كان (١ − ١٨٪) بس ⇒ العربية بتطلع أقل من سعرها بـ٢٤١ جنيه).
   const _agentRate = (() => { try { return +(require('./pricelayer').ratesFor('single').agent_pct) || 0; } catch (e) { return 0; } })();
   const _denom = Math.max(0.01, 1 - rate - _agentRate);
-  // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
-  //   من غير سعر متفق عليه: سعر العميل = سعر العربية × (١ + ٢٠٪) — **مش gross-up** بالهامش القديم.
-  //   والفرق بيتوزع: تأمينات محجوزة ١٠٪ من الفرق · وكيل ٢٪ من سعر العربية · والباقي عمولة ديزل.
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103 — قرار محمد 322853570): من غير سعر متفق عليه، سعر العميل
+  //   بييجي من moneyrule.build على الموديل: المالك + تأمين ١٣٪ + ديزل ٨٪ + وكيل ٢٪ على الأساس
+  //   (المالك ÷ ٠٫٨٠) = المالك × ١٫٢٨٧٥، **والمصاريف جوّاه**. الزيادة ٢٠٪ القديمة اتلغت.
+  //   الإداري ٣٪ على أجر النقل بس (سعر العميل ناقص المصاريف).
   const MR = require('./moneyrule');
   const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value };
   // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،
   // وإلا الحساب كان بياخد الافتراضي بدل اللي في شاشة الإعدادات.
   const _mrSettings = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
   const _mr = agreedTotal != null ? null : MR.build(supplier, { extras: extrasSum, hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
-  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر القاعدة (سعر العربية + ٢٠٪ + الإضافات)
+  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر الموديل ١٠٣ (والمصاريف جوّاه)
   const beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
     : (_mr && _mr.ok ? _mr.client_price : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2));
@@ -219,11 +220,19 @@ function buildPrice(input, ctx) {
     //   العمولة = P − العربية − الوكيل − التأمين = الباقي اللي ديزل بتاخده. الـ١٨٪ **مش أساس** على المسار ده.
     //   بيستخدمه: ownerBase (حالة price_minus_commission) · dizelAndAgent · وعاء الضريبة لما الأساس «عمولة» ·
     //   حجز العمولة (commissionhold) · حصص الشركاء اللي بتقرا commission_amt.
-    commission = +(beforeAdmin - (+supplier || 0) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
+    // COMMISSION-WITHOUT-SUPPLIER (٣١ ديسمبر ٢٠٢٦، main): «الباقي» معناها اللي فاضل بعد نصيب العربية.
+    //   من غير سعر عربية مفيش «باقي» — فيه مجهول. الكود كان بيحط المجهول كله للديزل (٩٨٪ من الفاتورة)
+    //   والمالك بياخد null. الحالة دي مالهاش قرار، فبنرجع للنسبة: العمولة = النسبة × سعر العميل
+    //   (النسبة من مستوياتها — نقلة/عميل/إعدادات — مش رقم في الكود). لما سعر العربية يتسجل، الحساب يرجع للباقي.
+    commission = (+supplier > 0)
+      ? +(beforeAdmin - (+supplier) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2)
+      : +(beforeAdmin * rate).toFixed(2);
     commRate = rate;
     // ٢٩ ديسمبر ٢٠٢٦: سعر متفق عليه بالفعل مايتغيّرش — بس بنقيسه على القاعدة ونعلّم الفرق للمراجعة
     try {
       const _chk = MR.split(beforeAdmin - extrasSum, supplier, { hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
+      // ٣١ ديسمبر ٢٠٢٦: لو القاعدة رفضت السعر المتفق (ديزل سالبة) الرسالة بتظهر كتحذير واضح على العرض.
+      if (_chk && _chk.ok === false && _chk.code === 'DIESEL_NEGATIVE') warnings.push(_chk.message);
       if (_chk && _chk.ok) {
         moneyRule = _chk;
         insuranceReserve = _chk.insurance_reserve;
@@ -249,9 +258,11 @@ function buildPrice(input, ctx) {
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746 «الإداري جوّه الـ٨٠٠»): الإداري ٣٪ من الأساس بند جوّه نصيب ديزل —
+  // مش سطر بيتضاف على سعر العميل. الفاتورة = سعر العميل، والضريبة عليه.
   const _freightOnly = +(beforeAdmin - extrasSum).toFixed(2);
-  const admin = adminIncluded ? 0 : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2);
-  const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
+  const admin = adminIncluded ? 0 : (moneyRule && moneyRule.admin != null ? +(+(+moneyRule.admin).toFixed(2)) : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2));
+  const invoiceBeforeVat = +(+beforeAdmin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
   //   'exclusive': الأساس = سعر العميل قبل الإداري + التأمين، والضريبة فوقه، والإجمالي = الفاتورة + الضريبة.
   //   'inclusive': الأساس = الفاتورة + التأمين، والإجمالي = الأساس ÷ (1 − النسبة) — اللي أرقامه بتقفل بيه.

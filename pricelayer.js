@@ -96,6 +96,20 @@ function settingsCommissionPct() {
   return DEFAULT_DIESEL_PCT;
 }
 
+// ٣١ ديسمبر ٢٠٢٦: نسبة الوكيل من **نفس الإعداد** اللي moneyrule بيقرا منه (settings.agent_commission_pct).
+// قبل كده ratesFor كانت بتقرا sales_layer.cases[..].agent_pct — فتغيير الإعداد من الشاشة يغيّر
+// الحساب (moneyrule) ويسيب النسبة المعروضة على ٢٪ ⇒ مصدرين لنفس الرقم.
+function settingsAgentPct() {
+  try {
+    const _S = D.getSettings() || {};
+    const raw = _S.agent_commission_pct;
+    if (raw == null || raw === '') return null;
+    const n = +raw;
+    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
+  } catch (e) { /* الافتراضي */ }
+  return null;
+}
+
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش أي زيادة في النسبة عند التفاوض.
 // ثابت في الكود (صفر) ومش إعداد ظاهر — إعداد بقيمة صفر بيبقى فخ للي بعده.
 function negotiationStepPct() { return 0; }
@@ -127,11 +141,16 @@ function insuranceMode() {
 function insuranceFixedAmount() {
   try { const v = +((D.getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { return 0; }
 }
+// ٣١ ديسمبر ٢٠٢٦ (MONEY-SINGLE-ENGINE · خطوة ١): قراءة الإعدادات من مصدر واحد — moneyrule.cfgFromDb.
+// نفس المفاتيح ونفس الافتراضيات بالحرف، فمفيش أي رقم بيتغيّر — بس مفيش قراءتين لنفس الإعداد.
+function _mrCfg() { try { return require('./moneyrule').cfgFromDb(); } catch (e) { return null; } }
 function dieselCommissionPct() {
+  const c = _mrCfg(); if (c && Number.isFinite(c.diesel) && c.diesel >= 0 && c.diesel < 0.9) return c.diesel;
   try { const v = +((D.getSettings() || {}).diesel_commission_pct); if (Number.isFinite(v) && v >= 0 && v < 0.9) return v; } catch (e) { }
   return RD.DEFAULT_DIESEL_COMMISSION_PCT;
 }
 function insuranceReservePct() {
+  const c = _mrCfg(); if (c && Number.isFinite(c.ins_reserve) && c.ins_reserve >= 0 && c.ins_reserve < 0.9) return c.ins_reserve;
   try {
     const v = +((D.getSettings() || {}).insurance_reserve_pct);
     if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;
@@ -154,7 +173,8 @@ function ratesFor(caseKey) {
   // مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام. لو الإعداد مش متسجل، السلوك القديم بالحرف.
   const _sComm = settingsCommissionPct();
   const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.comm_pct, base.comm_pct);
-  const agent_v = pct(c.agent_pct, base.agent_pct);
+  const _sAgent = settingsAgentPct();
+  const agent_v = (_sAgent != null && _def.agent_pct === DEFAULT_AGENT_PCT) ? _sAgent : pct(c.agent_pct, base.agent_pct);
   const from = l.agent_from === 'price' ? 'price' : 'dizel_share';   // ٢٥ ديسمبر ٢٠٢٦: الافتراضي بقى من نصيب ديزل (قرار محمد)
   return {
     key, label: c.label || base.label,
@@ -554,6 +574,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // قرار محمد 2026-12-19: قسط التأمين بيتخصم من السعر **قبل** التوزيع. القسط غير المسعّر = صفر،
   // فالحساب شغال من أول يوم، وبيبقى صح لوحده لما القسط يتحط على النقلة.
   const ins = +(insurance) > 0 ? +(+insurance).toFixed(2) : 0;
+  // مفتاح التأمين (settings.insurance_premium — قرار محمد ٢٨ ديسمبر، وتأكيد ٣١ ديسمبر):
+  // مقفول ⇒ الاحتياطي صفر ومفيش خصم من نصيب ديزل في أي فرع من فروع التوزيع.
+  const _insOn = insuranceOn();
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102 عبر main): ترتيب الحساب —
@@ -565,8 +588,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // على السعر كله ⇒ فرق ٣٪ × الإضافات بين التقسيم والفاتورة (٤٥ جنيه على ١٬٥٠٠ إضافات).
   // النداء اللي عارف أجر النقل بيمرره في _o.adminBase؛ من غيره (مفيش إضافات) الأساس = السعر زي ما كان.
   const _adminBase = +((opts || {}).adminBase) > 0 ? +(+((opts || {}).adminBase)).toFixed(2) : P;
-  const admin = +((_adminBase * r.admin_pct)).toFixed(2);
-  const base = +(P + admin).toFixed(2);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري بقى بند جوّه نصيب ديزل — let عشان الغلاف يضبطه من المحرك.
+  let admin = +((_adminBase * r.admin_pct)).toFixed(2);
+  let base = +(P + admin).toFixed(2);
+  let _adminInside = false;
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦: العمولة (هامش ديزل) بتتحسب على **سعر المورد**، وسعر العميل = سعر المورد + الهامش.
   // والرسوم اللي بتعدّي على العميل زي ما هي (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة**.
   // من غير سعر مورد (cost) بنرجع للقاعدة القديمة: السعر − التأمين − الرسوم المارّة.
@@ -609,8 +634,8 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     cost_budget = +(base - agent).toFixed(2);
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط بيتخصم من نصيب ديزل في كل الحالات،
     // والعقد مش استثناء — العميل بيدفع القسط مدفونًا، وديزل هي اللي بتستحمله.
-    dizel_take = c == null ? null : +(base - c - agent - (+ins || 0)).toFixed(2);
-    _insReservedOut = +ins > 0 ? +(+ins).toFixed(2) : null;
+    dizel_take = c == null ? null : +(base - c - agent - (_insOn ? (+ins || 0) : 0)).toFixed(2);
+    _insReservedOut = (_insOn && +ins > 0) ? +(+ins).toFixed(2) : null;
   } else {
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — قاعدة ٨٠/٢/١٨): النسب من **سعر العميل**، والإداري ٣٪ **فوقهم**.
     //   نصيب العربية ٨٠٪ · الوكيل ٢٪ · ديزل ١٨٪ · الإداري ٣٪ فوقهم ⇒ (عربية + وكيل + ديزل) = سعر العميل،
@@ -643,12 +668,19 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
 
     // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد ٣:٠٧–٣:١٠م): التأمين نسبة × P في **بند محجوز لوحده** — مش على العربية ولا على ديزل.
     //   صفر في التشغيل التجريبي (insurance_pct = 0)، ولو مش متسجل بيرجع لمبلغ النقلة القديم (ins_price).
-    const _insPct = numSettingPct('insurance_pct', 0.13);   // ٢٨ ديسمبر ٩:١٠م (محمد): تأمين بضاعة ١٣٪ من حساب العربية — إعداد
+    // ٣١ ديسمبر ٢٠٢٦ (INS-OVERRIDE-IGNORED): تجاوز النقلة (op_split.insurance_reserve_pct اللي بيوصل في
+    // opts.insurancePct) كان بيتكتب ومش بيتقرأ هنا — الفرع كان بياخد الإعداد العام على طول، فالمحجوز
+    // يطلع ١٣٬٠٠٠ بدل ١٠٬٠٠٠. الترتيب بقى: تجاوز النقلة > الإعداد > الافتراضي (نفس ترتيب _resPct0).
+    const _insPct = (() => {
+      const ov = +(_o.insurancePct);
+      if (Number.isFinite(ov) && ov >= 0 && ov < 1) return ov;
+      return numSettingPct('insurance_pct', 0.13);
+    })();   // ٢٨ ديسمبر ٩:١٠م (محمد): تأمين بضاعة ١٣٪ من حساب العربية — إعداد
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main ١٠:١٥م — الحالة (ب)): **القسط المكتوب يكسب**.
     //   لو النقلة عليها قسط تأمين مسجّل برقم ⇒ ده اللي يتحسب (مش ١٣٪ × P) · مفيش قسط مسجّل ⇒ ١٣٪ × P.
     //   في الحالتين التأمين بيتخصم من حساب العربية وميتضافش كبند على فاتورة العميل — سعر العميل
     //   مايتغيّرش بسبب القسط (كان قبل كده بيتجاهل القسط المكتوب ويحسب ١٣٪ دايمًا).
-    const _insReserved = ins > 0 ? ins : +(_insPct * P).toFixed(2);
+    const _insReserved = !_insOn ? 0 : (ins > 0 ? ins : +(_insPct * P).toFixed(2));
     // ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨م (محمد، عبر main): النموذج النهائي — client_price = P + إداري ٣٪ ·
     //   المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل · والتأمين **مش بند على العميل**:
     //   بيتخصم من حساب العربية (المالك). مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · ديزل ١٬٠٠٠.
@@ -658,7 +690,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       // السعر − نسبة ديزل − التأمين (صيغة قديمة بتدي رقم مختلف عن نفس الموديل).
       const _ownerBase = +(P * _truckPct).toFixed(2);
       cost_budget = _ownerBase;
-      _insReservedOut = ins > 0 ? ins : +(_insPct * P).toFixed(2);
+      _insReservedOut = _insOn ? (ins > 0 ? ins : +(_insPct * P).toFixed(2)) : 0;
       if (_insReservedOut < 0) _insReservedOut = 0;
       dizel_take = +((P + admin) - cost_budget - _insReservedOut - agent).toFixed(2);
     }
@@ -699,13 +731,39 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       //   المالك **٨٠٪ من سعر المورد** (مش سعر المورد كامل — ده قرار قديم اتلغى)، والتأمين ١٣٪ والوكيل ٢٪
       //   من سعر المورد، والإداري ٣٪ فوق سعر العميل، وديزل = الباقي. الهوية: مجموع التوزيع = العميل + الإداري.
       const _ownerPct = _truckPct;                                  // ٠٫٨٠ افتراضيًا
-      cost_budget = +(_sup * _ownerPct).toFixed(2);
-      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2));
-      if (_insReservedOut < 0) _insReservedOut = 0;
-      const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
-      // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
-      dizel_take = +((P + admin) - cost_budget - _insReservedOut - _agentSup).toFixed(2);
-      agent_override = _agentSup;
+      // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103 — الغلاف): القسمة بقت من moneyrule.split، محرك واحد.
+      //   الأساس B = سعر المالك ÷ ٠٫٨٠ · تأمين ١٣٪ · ديزل ٨٪ · وكيل ٢٪ من B · المالك بياخد الباقي.
+      //   على مالك ٨٠٬٠٠٠ وعميل ١٠٣٬٠٠٠: مالك ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠.
+      let _mr = null;
+      try {
+        const _st = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+        // ٣١ ديسمبر ٢٠٢٦ (INS-WRITTEN-IGNORED): القسط المكتوب على النقلة لازم يوصل للمحرك — قبل كده الغلاف
+        // كان بينده من غير `insurance` فالمحرك يحسب ١٣٪ من الأساس ويتجاهل القسط المسجّل.
+        const _insOv = (+insurance > 0) ? { ins_mode: 'fixed', ins_fixed: +(+insurance).toFixed(2) } : {};
+        // ٣١ ديسمبر ٢٠٢٦ (INS-PCT-OVERRIDE-IGNORED): تجاوز نسبة التأمين على النقلة (opts.insurancePct) كان بيضيع في الغلاف.
+        const _insPctOv = +((opts || {}).insurancePct);
+        if (!(+insurance > 0) && Number.isFinite(_insPctOv) && _insPctOv >= 0 && _insPctOv < 1) { _insOv.ins_mode = 'percent'; _insOv.ins_reserve = _insPctOv; }
+        _mr = require('./moneyrule').split(P, _sup, { settings: _st, cfg: _insOv });
+      } catch (e) { _mr = null; }
+      // ٣١ ديسمبر ٢٠٢٦: رفض المحرك (زي DIESEL_NEGATIVE) بيتنقل للشاشة زي ما هو — ممنوع نرجع لحساب قديم يخفيه.
+      if (_mr && _mr.ok === false && _mr.code) return _mr;
+      if (_mr && _mr.ok !== false && _mr.owner_net != null) {
+        cost_budget = +(+_mr.owner_net).toFixed(2);
+        _insReservedOut = +(+(_mr.insurance_reserve || 0)).toFixed(2);
+        if (_insReservedOut < 0) _insReservedOut = 0;
+        dizel_take = +(+_mr.diesel || 0).toFixed(2);
+        agent_override = +(+_mr.agent || 0).toFixed(2);
+        // الإداري جوّه نصيب ديزل: سعر العميل مايزيدش بيه، والفاتورة = سعر العميل.
+        if (_mr.admin != null) { admin = +(+_mr.admin).toFixed(2); base = +P.toFixed(2); _adminInside = true; }
+      } else {
+        cost_budget = +(_sup * _ownerPct).toFixed(2);
+        _insReservedOut = !_insOn ? 0 : (ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2)));
+        if (_insReservedOut < 0) _insReservedOut = 0;
+        const _agentSup0 = +(_sup * (+r.agent_pct || 0)).toFixed(2);
+        // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
+        dizel_take = +((P + admin) - cost_budget - _insReservedOut - _agentSup0).toFixed(2);
+        agent_override = _agentSup0;
+      }
     }
     if (_costKnown == null) _insReservedOut = _insReserved;
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي نفسه.
@@ -879,4 +937,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct, settingsAgentPct };

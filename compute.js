@@ -465,7 +465,9 @@ function computeAll(opts) {
     // قرار محمد ٢٨ ديسمبر: الوعاء الضريبي = سعر العميل + الإداري (بدون أي قسط تأمين)
     // EXPENSES-ON-INVOICE (قرار محمد ٢٨ ديسمبر 285218500): مصاريف الطلب اللي على العميل جوّه الوعاء الضريبي — زي سطورها على الفاتورة
     const _cexp = (() => { try { const r = require('./db').db.prepare("SELECT COALESCE(SUM(amount),0) s FROM request_expenses WHERE offer_code=? AND lower(trim(bearer))='customer'").get(o.offer || ''); return round2(+((r && r.s) || 0)); } catch (e) { return 0; } })();
-    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _adminVat + _cexp);
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري جوّه سعر العميل — الوعاء الضريبي = سعر العميل + مصاريف
+    // العميل، ومفيش إداري بيتضاف فوقه (كان بيتحسب مرتين: جوّه السعر وزيادة عليه).
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _cexp);
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات
@@ -559,7 +561,8 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + N(require('./adminfee').feeOf(o)) + _cexp) : 0;   // + مصاريف الطلب اللي على العميل (285218500) — الفاتورة هي المرجع   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    // ٣١ ديسمبر ٢٠٢٦: التأمين جوّه سعر العميل (موديل ١٠٣) — مابيتضافش على cinv تاني.
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + _cexp) : 0;   // الإداري جوّه سعر العميل (قرار محمد ٣١ ديسمبر 322895746) — مفيش إضافة فوقه
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
@@ -569,6 +572,14 @@ function computeAll(opts) {
         // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): التوزيع بيتحسب في مكان واحد — tripsplit.splitOf —
         // نفس الدالة اللي /api/trip-split بينده عليها، فمفيش رقمين لنفس النقلة حسب المسار.
         const _sp = require('./tripsplit').splitOf(o, _rv);
+        // ٣١ ديسمبر ٢٠٢٦: لو القاعدة رفضت النقلة (نصيب ديزل سالب) بنسجّل الرفض على الصف —
+        //   الشاشة تعرض السبب بدل خانات فاضية (undefined) وتقارير تطلع ناقصة.
+        if (_sp && _sp.ok === false) {
+          o.split_error = _sp.message || 'النقلة مش قابلة للقسمة';
+          o.split_error_code = _sp.code || 'SPLIT_REJECTED';
+          o.split_shortfall = _sp.shortfall != null ? _sp.shortfall : null;
+          if (o.insurance_reserved == null) o.insurance_reserved = 0;
+        }
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
           // ٣١ ديسمبر ٢٠٢٦ (قرار محمد: التأمين pass-through): المحجوز بيوصل للدفتر من هنا — مصدر واحد (tripsplit.splitOf)
           o.insurance_reserved = round2(_sp.insurance_reserved || 0); o.owner_net = round2(_sp.owner_net != null ? _sp.owner_net : _sp.cost_budget);
@@ -1010,6 +1021,9 @@ function dashboard(Rv, opts) {
 
 // ---------- التنبيهات: تُحسب من البيانات الحالية لكل مستخدم حسب دوره ----------
 function alerts(u, Rv) {
+  // COMPUTE-ALERTS-S (٣١ ديسمبر ٢٠٢٦): `S.alert_days` كان اسم حر جوه alerts (S معرّف في computeAll بس)
+  // ⇒ ReferenceError عند أول ناقل بـ`supplier_class = عام` ⇒ كل التنبيهات تقع.
+  const S = D.getSettings();
   const c = computeAll(); const { today } = c; const R = Rv || c.R; const out = []; const mgr = M.MANAGERS.includes(u.role); const fin = M.FINANCE.includes(u.role) || u.role === 'sales';
   const month = today.slice(0, 7); const mineSales = (p) => !!Rv || u.role !== 'sales' || !u.employee || p.sales_emp === u.employee;   // Rv متفلترة بالفعل على شغل المستخدم
   const add = (key, kind, level, title, detail, link, extra) => out.push(Object.assign({ key, kind, level, title, detail: detail || '', link: link || null }, extra || {}));
@@ -1052,7 +1066,10 @@ function alerts(u, Rv) {
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
     let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { _plans = []; }
     if (_plans.length) { const DP = require('./deptplan');
-      for (const r of DP.pending(_plans, D.db)) {   // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب const v = DP.variance(r.target, r.actual);
+      // COMPUTE-DEPT-VARIANCE (٣١ ديسمبر ٢٠٢٦): التعريف كان جوه تعليق `//` (بيبلع اللي بعده) والاستخدام
+      // تحت `${v.diff}` ⇒ ReferenceError جوه alerts ⇒ التنبيهات كلها تقع. التعريف رجع كود.
+      for (const r of DP.pending(_plans, D.db)) {   // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب
+        const v = DP.variance(r.target, r.actual);
         add('dept:' + (r.month || '') + ':' + (r.department || '') + ':' + (r.metric || ''), 'خطط الأقسام', 'warn', `فرق مش مفسّر: ${r.department || ''} — ${r.metric || ''}`, `الخطة ${N(r.target)} والفعلي ${N(r.actual)} (فرق ${v.diff}) — القسم المسؤول يفسّر الفرق`, '#/dashboard'); } }
   }
   // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.
