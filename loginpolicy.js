@@ -1,21 +1,24 @@
 'use strict';
-// سياسة أول دخول (قرار المالك — عبر Main، 2026-12-06): إيميل واحد بس مسموح له ياخد حساب مدير النظام/المالك من أول دخول.
-// أي إيميل آخر لا يأخذ أدمن من أول دخول، ولا يُضاف إيميل آخر إلى القائمة إلا بتعديل صريح لهذا الملف.
-// الملف: <DATA_DIR>/login-policy.json — سطر لكل إيميل مسموح في bootstrap_emails.
-const fs = require('node:fs'), path = require('node:path');
-const D = require('./db');
-const FILE = path.join(D.DATA_DIR, 'login-policy.json');
-const DEFAULT = { bootstrap_emails: ['diziel.eg@gmail.com'], note: 'تعديل هذا الملف = الموافقة الصريحة الوحيدة لإضافة إيميل. سطر واحد لكل إيميل في bootstrap_emails.', updated_at: null };
-function read() {
-  try {
-    const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-    const list = (Array.isArray(j.bootstrap_emails) ? j.bootstrap_emails : []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
-    if (list.length) return Object.assign({}, DEFAULT, j, { bootstrap_emails: list });
-  } catch (e) { }
-  return DEFAULT;
+// loginpolicy.js — قرار واحد لكود الدخول، في مكان واحد يبان ويتختبر.
+// قرار محمد 2026-12-31 (عبر main): «حساب المراجعة يطلب كود الدخول زيه زي أي حساب تاني».
+//   قبل كده كان فيه استثناء لحسابات review_account (غير الأدوار المالية، أو مراجع) — اتشال.
+// اللي فاضل معفيين:
+//   ١) الحساب اللي عليه إعفاء مسجّل (users.login_code_exempt + السبب والتاريخ) — قرار موثّق على الحساب نفسه.
+//   ٢) موظف أضاف إيميله في نفس الدخول (justAddedEmail) — الكود اتحقق منه في خطوة إضافة الإيميل.
+// علامة review_account لوحدها مش سبب إعفاء، ولا الدور، ولا الأدوار المالية.
+
+const EXEMPT_FALSE = ['', '0', 'false'];
+
+function isExemptFlag(v) {
+  return !!(v && !EXEMPT_FALSE.includes(String(v).trim().toLowerCase()));
 }
-function ensure() { try { if (!fs.existsSync(FILE)) fs.writeFileSync(FILE, JSON.stringify(Object.assign({}, DEFAULT, { created_at: new Date().toISOString() }), null, 2)); } catch (e) { } }
-ensure();
-const list = () => read().bootstrap_emails;
-const ok = (email) => { const e = String(email || '').trim().toLowerCase(); return !!e && list().includes(e); };
-module.exports = { FILE, read, ensure, list, ok, bootstrapOk: ok };
+
+// u: صف المستخدم · justAddedEmail: bool · staffRole: (role) => bool
+function skipLoginCode(u, justAddedEmail, staffRole) {
+  if (isExemptFlag(u && u.login_code_exempt)) return { skip: true, why: 'login_code_exempt' };
+  const staff = typeof staffRole === 'function' ? !!staffRole(u && u.role) : false;
+  if (justAddedEmail && !staff) return { skip: true, why: 'just_added_email' };
+  return { skip: false, why: (u && u.review_account) ? 'review_account_needs_code' : '' };
+}
+
+module.exports = { skipLoginCode, isExemptFlag, EXEMPT_FALSE };
