@@ -15,7 +15,7 @@ const SWEEP_EVERY_MS = 30 * 60 * 1000;
 
 const norm = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const rand = () => { const b = crypto.randomBytes(6); let o = ''; for (let i = 0; i < 6; i++) o += ALPHABET[b[i] % 32]; return o; };
-const has = (tb, c) => { try { return D.db.prepare(`PRAGMA table_info(${tb})`).all().some((x) => x.name === c); } catch (e) { return false; } };
+const has = (tb, c) => { try { return D.db.prepare(`PRAGMA table_info(${tb})`).all().some((x) => x.name === c); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:18' }); return false; } };
 // حساب تيست؟ (أرقام التجربة 0100000xxx، أو طرف/سائق متعلّم، أو تسجيل is_test) — حتى لا يخلط التقرير أرقام تجربة بأرقام حقيقية
 const isTestPhone = (v) => /^0100000/.test(String(v || ''));
 function isTestAccount(u) {
@@ -26,17 +26,17 @@ function isTestAccount(u) {
     // الفلتر العادي بيخفي صفوف is_test — وده بالظبط اللي بندوّر عليه هنا، فبنقرا بwithTest
     const s = (typeof D.withTest === 'function' ? D.withTest : (fn) => fn())(() => D.db.prepare('SELECT is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id));
     if (s && D.isTestVal(s.is_test)) return true;   // IS-TEST-TRUTHINESS: signups.is_test نص
-  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:28' }); } catch (x) {} }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:28' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:29' });} }
   return false;
 }
-const log = (action, code, userId, referrerUser, detail) => { try { D.db.prepare('INSERT INTO referral_log(at,action,code,user_id,referrer_user,detail) VALUES(?,?,?,?,?,?)').run(D.now(), action, code || null, userId || null, referrerUser || null, detail ? JSON.stringify(detail) : null); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:31' }); } catch (x) {} } };
+const log = (action, code, userId, referrerUser, detail) => { try { D.db.prepare('INSERT INTO referral_log(at,action,code,user_id,referrer_user,detail) VALUES(?,?,?,?,?,?)').run(D.now(), action, code || null, userId || null, referrerUser || null, detail ? JSON.stringify(detail) : null); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:31' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:32' });} } };
 
 // ---------- بند UJ-RF-7: منع التحايل ----------
 // الفحص بيمنع تسجيل المكافأة (الحالة blocked) ويسجّل السبب — مابيمسحش حساب ولا بيصرف فلوس.
 // الأنماط المفحوصة: إحالة النفس · نفس رقم التليفون/الحساب/الإيميل · حلقة إحالة (A→B→A) · نفس IP التسجيل ·
 // تكرار نفس الرقم في أكتر من حساب مُحال لنفس المُحيل · مكافأة على نفس الحساب.
 const digits = (v) => { let s = String(v == null ? '' : v).replace(/[^\d]/g, ''); if (s.startsWith('0020')) s = '0' + s.slice(4); else if (s.startsWith('20') && s.length > 10) s = '0' + s.slice(2); return s; };
-const signupOf = (uid) => { try { const r = D.db.prepare('SELECT id, phone, ip, src_channel, utm, heard_from, referrer, kind, is_test FROM signups WHERE 1=1' + D.noTest('signups') + ' AND user_id=? ORDER BY id DESC LIMIT 1').get(+uid); return r || null; } catch (e) { return null; } };
+const signupOf = (uid) => { try { const r = D.db.prepare('SELECT id, phone, ip, src_channel, utm, heard_from, referrer, kind, is_test FROM signups WHERE 1=1' + D.noTest('signups') + ' AND user_id=? ORDER BY id DESC LIMIT 1').get(+uid); return r || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:39' }); return null; } };
 const FRAUD_TEXT = {
   self: 'الحساب بيحيل نفسه',
   same_phone: 'نفس رقم تليفون المُحيل',
@@ -50,7 +50,7 @@ const FRAUD_TEXT = {
 function fraudReason(u, ref) {
   if (!u || !u.referrer_user) return null;
   if (+u.referrer_user === +u.id) return 'self';
-  const r = ref || (() => { try { return D.db.prepare('SELECT id, username, name, phone, email, referrer_user, my_code FROM users WHERE id=?').get(+u.referrer_user); } catch (e) { return null; } })();
+  const r = ref || (() => { try { return D.db.prepare('SELECT id, username, name, phone, email, referrer_user, my_code FROM users WHERE id=?').get(+u.referrer_user); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:53' }); return null; } })();
   if (!r) return null;
   if (+r.id === +u.id) return 'same_referrer_referred';
   const up = digits(u.phone || u.username), rp = digits(r.phone);
@@ -64,21 +64,21 @@ function fraudReason(u, ref) {
     try {
       const sibs = D.db.prepare('SELECT id, username, phone FROM users WHERE referrer_user=? AND id<>?').all(+r.id, +u.id) || [];
       for (const s2 of sibs) if (digits(s2.phone || s2.username) === up) return 'duplicate_phone';
-    } catch (e) { }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:67' }); }
   }
   return null;
 }
 function fraudScan() {
   let rows = [];
-  try { rows = D.db.prepare('SELECT id, username, name, role, party, phone, email, ref_code, referrer_user, created_at, active FROM users WHERE referrer_user IS NOT NULL ORDER BY id').all(); } catch (e) { rows = []; }
+  try { rows = D.db.prepare('SELECT id, username, name, role, party, phone, email, ref_code, referrer_user, created_at, active FROM users WHERE referrer_user IS NOT NULL ORDER BY id').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:73' }); rows = []; }
   const flagged = [];
   for (const u of rows) {
     const why = fraudReason(u);
     if (why) flagged.push({ user_id: u.id, username: u.username, name: u.name || null, referrer_user: u.referrer_user, code: u.ref_code || null, reason: why, text: FRAUD_TEXT[why] || why, joined: u.created_at || null });
   }
   let selfRewards = [];
-  try { selfRewards = D.db.prepare('SELECT id, referrer_user, referred_user, trip, amount, status FROM rewards WHERE referrer_user=referred_user').all() || []; } catch (e) { selfRewards = []; }
-  const blocked = (() => { try { return D.db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM rewards WHERE status='blocked'").get(); } catch (e) { return { n: 0, s: 0 }; } })();
+  try { selfRewards = D.db.prepare('SELECT id, referrer_user, referred_user, trip, amount, status FROM rewards WHERE referrer_user=referred_user').all() || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:80' }); selfRewards = []; }
+  const blocked = (() => { try { return D.db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM rewards WHERE status='blocked'").get(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:81' }); return { n: 0, s: 0 }; } })();
   return { checked: rows.length, flagged, self_rewards: selfRewards, blocked_rewards: { count: blocked.n || 0, value: r2(blocked.s || 0) },
     rule: 'أي حساب بيتحايل بيتوقف تسجيل مكافأته (blocked) — الحساب نفسه ما بيتقفلش، والقرار لمحمد.' };
 }
@@ -86,7 +86,7 @@ function fraudScan() {
 function notifyReferrer(uid, title, body, tag) {
   try { const NT = require('./notify'); if (!uid || !NT || !NT.notify) return 0;
     return NT.notify([+uid], { title, body, url: '/client/#/referral', tag, kind: 'referral', type: 'referral', ref_type: 'referral', ref_code: String(tag || '').slice(0, 40) }) || 0;
-  } catch (e) { return 0; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:89' }); return 0; }
 }
 
 // ---------- التجهيز ----------
@@ -131,7 +131,7 @@ function kindOf(u) {
   const role = String((u && u.role) || '');
   if (role === 'driver') return 'driver';
   if (role === 'agent') return 'agent';
-  if (u && u.party) { try { const p = D.db.prepare('SELECT type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(u.party)); if (p && String(p.type) === 'مورد') return 'supplier'; } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:75' }); } catch (x) {} } }
+  if (u && u.party) { try { const p = D.db.prepare('SELECT type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(u.party)); if (p && String(p.type) === 'مورد') return 'supplier'; } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:75' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:134' });} } }
   return 'client';
 }
 
@@ -160,7 +160,7 @@ function backfill() {
     const rows = D.db.prepare('SELECT id FROM users WHERE my_code IS NULL AND COALESCE(active,1)=1 LIMIT 2000').all();
     for (const r of rows) myCode(r.id);
     return rows.length;
-  } catch (e) { return 0; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:163' }); return 0; }
 }
 
 // ---------- ربط الكود بالحساب وقت التسجيل ----------
@@ -205,10 +205,10 @@ function attach(uid, o) {
 // UJ-RF-4: مفيش مكافأة على حساب لسه ما خلّصش أول نقلة — الاستحقاق بيبدأ من النقلة المكتملة.
 // UJ-RF-4.1: النقلة لازم تكون «مقفلة مالياً» (الحالة اللي بيحطها حارس الإقفال المالي: تحصيل كامل + تسوية المورد + إثبات تسليم).
 function closedOps() {
-  try { const K = require('./compute'); const c = K.computeAll(); return (c && c.R && c.R.operations) || []; } catch (e) { return []; }
+  try { const K = require('./compute'); const c = K.computeAll(); return (c && c.R && c.R.operations) || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:208' }); return []; }
 }
 function closedSnapshot() {
-  try { const K = require('./compute'); const c = K.computeAll(); return { ops: (c && c.R && c.R.operations) || [], comp: c }; } catch (e) { return { ops: [], comp: null }; }
+  try { const K = require('./compute'); const c = K.computeAll(); return { ops: (c && c.R && c.R.operations) || [], comp: c }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:211' }); return { ops: [], comp: null }; }
 }
 // بوابة الدفع (paygate.js) — فحص تاني على نفس النقلة، من غير أي رقم جديد: لو شايفة ناقص، المكافأة تتسجل blocked للمراجعة.
 function payGateCheck(opCode, comp) {
@@ -216,7 +216,7 @@ function payGateCheck(opCode, comp) {
   // من غير فحص. الـcaller بيعمل reason «للمراجعة» وpayblocked++ لما ok=false، فالفشل بقى يدخل
   // نفس المسار اللي التعليق فوق وعده: blocked للمراجعة، مش مدفوعة ومش مرفوضة نهائي.
   if (!comp) return { checked: false, ok: false, why: 'NO_SNAPSHOT' };
-  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: false, why: 'GATE_ERROR', error: String((e && e.message) || e).slice(0, 120) }; }
+  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:219' }); return { checked: false, ok: false, why: 'GATE_ERROR', error: String((e && e.message) || e).slice(0, 120) }; }
 }
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const tripDate = (o) => String((o && (o.delivery_date || o.end_date || o.start_date)) || '');
@@ -266,7 +266,7 @@ function sweep(opsArg, compArg) {
         if (ins.changes) {
           added++;
           if (!fraud && !pay.ok) payblocked++;   // UJ-RF-4.1: صف متوقف للمراجعة بسبب بوابة الدفع
-          try { D.audit('system', fraud ? 'reward_blocked' : 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days), fraud: fraud || null }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:audit' }); } catch (x) {} }
+          try { D.audit('system', fraud ? 'reward_blocked' : 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days), fraud: fraud || null }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:audit' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:269' });} }
           log(fraud ? 'reward_blocked' : 'reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, side, value: cap.amount, fraud: fraud || null });
           if (status === 'eligible') notifyReferrer(ref.id, 'مكافأة إحالة مستحقة', 'حساب دخل بكودك خلّص نقلة ' + t.code + ' — المكافأة ' + cap.amount + ' ج.م مستحقة.', 'ref-reward-' + t.code + '-' + side);
         }
@@ -306,7 +306,7 @@ function expiresAt(days) {
 function ensureRewardCols() {
   const cols = [['side', "TEXT NOT NULL DEFAULT 'referrer'"], ['beneficiary_user', 'INTEGER'], ['expires_at', 'TEXT'], ['redeemed_at', 'TEXT'], ['redeemed_by', 'TEXT'], ['redeemed_ref', 'TEXT'], ['payout_mode', 'TEXT'], ['capped', 'INTEGER NOT NULL DEFAULT 0']];
   const have = new Set(D.db.prepare('PRAGMA table_info(rewards)').all().map((c) => c.name));
-  for (const [c, t] of cols) if (!have.has(c)) { try { D.db.exec('ALTER TABLE rewards ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:217' }); } catch (x) {} } }
+  for (const [c, t] of cols) if (!have.has(c)) { try { D.db.exec('ALTER TABLE rewards ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:217' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:309' });} } }
   // التفرّد بقى على (النقلة + الناحية) — مكافأة للمُحيل ومكافأة للمُحال على نفس النقلة مسموحتين
   try {
     const idx = D.db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND name='rewards_trip'").get();
@@ -315,14 +315,14 @@ function ensureRewardCols() {
       D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS rewards_trip_side ON rewards(trip, side) WHERE trip IS NOT NULL");
       log('rewards_index_migrated', null, null, null, { from: 'trip', to: 'trip+side' });
     }
-  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:226' }); } catch (x) {} }
-  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_status ON rewards(status)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:227' }); } catch (x) {} }
-  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:228' }); } catch (x) {} }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:226' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:318' });} }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_status ON rewards(status)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:227' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:319' });} }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:228' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:320' });} }
 }
 function expireSweep() {
   ensureRewardCols();   // 2026-12-21: كانت بتشتغل قبل الترحيل فبترمي وترجع صفر
   const today = new Date().toISOString().slice(0, 10);
-  try { return D.db.prepare("UPDATE rewards SET status='expired' WHERE status='eligible' AND expires_at IS NOT NULL AND expires_at<>'' AND expires_at < ?").run(today).changes; } catch (e) { return 0; }
+  try { return D.db.prepare("UPDATE rewards SET status='expired' WHERE status='eligible' AND expires_at IS NOT NULL AND expires_at<>'' AND expires_at < ?").run(today).changes; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:325' }); return 0; }
 }
 // صرف المكافأة: رصيد دائن على حساب الطرف (أو خصم على أول فاتورة = نفس القيد لكن بوسم مختلف).
 // مفيش صرف كاش ومفيش تغيير حالة نصي من غير قيد: الصرف لازم ينتج صف في client_credits.
@@ -355,11 +355,11 @@ function redeem(id, u, opts) {
     try {
       const INV = require('./invoices');
       credit = INV.addCredit({ party, amount: cap.amount, source: 'مكافأة إحالة', ref, user: { username: who }, note: 'مكافأة رقم ' + r.id + ' — ' + (mode === 'discount' ? 'خصم على أول فاتورة' : 'رصيد دائن') });
-    } catch (e) { credit = null; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:358' }); credit = null; }
     if (!credit) credit = require('./credits')(D).add({ party, amount: cap.amount, ref, bolNo: null });
     if (!credit) throw Object.assign(new Error('مفيش قيد رصيد اتعمل — المكافأة رجعت مستحقة'), { status: 500 });
   });
-  try { D.audit(who, 'reward_redeem', 'rewards', String(r.id), { amount: cap.amount, party, mode, ref, capped: cap.capped }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:269' }); } catch (x) {} }
+  try { D.audit(who, 'reward_redeem', 'rewards', String(r.id), { amount: cap.amount, party, mode, ref, capped: cap.capped }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:269' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:362' });} }
   return { ok: true, id: r.id, status: 'redeemed', amount: cap.amount, capped: cap.capped, party, mode, ref, credit: credit || null };
 }
 function rewardsSummary() {
@@ -413,15 +413,15 @@ function myView(uid, origin) {
 const chanKey = (v) => { const s = String(v == null ? '' : v).trim(); return s ? s.slice(0, 40) : null; };
 function channelOf(u) {
   const s = signupOf(u.id);
-  let utm = null; try { utm = s && s.utm ? (typeof s.utm === 'string' ? JSON.parse(s.utm) : s.utm) : null; } catch (e) { utm = null; }
+  let utm = null; try { utm = s && s.utm ? (typeof s.utm === 'string' ? JSON.parse(s.utm) : s.utm) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:416' }); utm = null; }
   const raw = (s && (s.src_channel || (utm && (utm.source || utm.medium)) || s.heard_from)) || null;
   let via = null;
-  try { const l = D.db.prepare("SELECT detail FROM referral_log WHERE user_id=? AND action='attach' ORDER BY id DESC LIMIT 1").get(+u.id); if (l && l.detail) { try { via = (JSON.parse(l.detail) || {}).via || null; } catch (e) { via = null; } } } catch (e) { via = null; }
+  try { const l = D.db.prepare("SELECT detail FROM referral_log WHERE user_id=? AND action='attach' ORDER BY id DESC LIMIT 1").get(+u.id); if (l && l.detail) { try { via = (JSON.parse(l.detail) || {}).via || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:419' }); via = null; } } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:419' }); via = null; }
   return { channel: chanKey(raw) || 'غير مسجّل', via: via || 'غير مسجّل', utm_source: chanKey(utm && utm.source), kind: kindOf(u) };
 }
 function byChannel() {
   let rows = [];
-  try { rows = D.db.prepare('SELECT id, username, name, role, party, phone, ref_code, referrer_user, created_at FROM users WHERE referrer_user IS NOT NULL ORDER BY id').all(); } catch (e) { rows = []; }
+  try { rows = D.db.prepare('SELECT id, username, name, role, party, phone, ref_code, referrer_user, created_at FROM users WHERE referrer_user IS NOT NULL ORDER BY id').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:424' }); rows = []; }
   const ops = closedOps();
   const map = new Map();
   for (const u of rows) {
@@ -436,7 +436,7 @@ function byChannel() {
     try {
       const m = D.db.prepare("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN status IN ('eligible','paid') THEN amount ELSE 0 END),0) s, COALESCE(SUM(CASE WHEN status='blocked' THEN 1 ELSE 0 END),0) b FROM rewards WHERE referred_user=?").get(u.id);
       g.reward_count += m.n || 0; g.reward_value += +(m.s || 0); g.blocked += +(m.b || 0);
-    } catch (e) { }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:439' }); }
   }
   const rowsOut = [...map.values()].map((g) => Object.assign(g, { reward_value: r2(g.reward_value) })).sort((a, b) => b.accounts - a.accounts);
   return { rows: rowsOut, totals: rowsOut.reduce((a, x) => ({ accounts: a.accounts + x.accounts, test: a.test + x.test, active: a.active + x.active, trips: a.trips + x.trips, reward_count: a.reward_count + x.reward_count, reward_value: r2(a.reward_value + x.reward_value), blocked: a.blocked + x.blocked }), { accounts: 0, test: 0, active: 0, trips: 0, reward_count: 0, reward_value: 0, blocked: 0 }),
@@ -477,17 +477,17 @@ function removalItem() {
     if (!cur) {
       D.db.prepare('INSERT INTO sys_decisions(decided_on,msg_no,source,title,details,area,status,code,decider,lifecycle,entry_type,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run('2026-12-11', DEC_MSG, 'تيليجرام', title, details, 'الإحالة', 'ساري', DEC_CODE, 'محمد', 'مفتوح', 'قرار', 'instinct', D.now());
-      try { D.audit('system', 'referral_removal_item', 'sys_decisions', DEC_CODE, { msg_no: DEC_MSG }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:350' }); } catch (x) {} }
+      try { D.audit('system', 'referral_removal_item', 'sys_decisions', DEC_CODE, { msg_no: DEC_MSG }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:350' }); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:480' });} }
     }
     return { code: DEC_CODE, decided_on: '2026-12-11', msg_no: DEC_MSG, title, status: 'ساري', lifecycle: 'مفتوح', removed_after: 'أول عميل حقيقي' };
-  } catch (e) { return { code: DEC_CODE, decided_on: '2026-12-11', msg_no: DEC_MSG, title, error: e.message }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:483' }); return { code: DEC_CODE, decided_on: '2026-12-11', msg_no: DEC_MSG, title, error: e.message }; }
 }
 
 // ---------- المؤقّت: التنظيف يحدث هنا لا وقت القراءة ----------
 let timer = null, first = null;
 function start() {
   if (timer) return;
-  const run = () => { try { sweep(); } catch (e) { try { console.error('referral sweep:', e.message); } catch (x) { } } };
+  const run = () => { try { sweep(); } catch (e) { try { console.error('referral sweep:', e.message); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'referral.js:490' }); } } };
   first = setTimeout(run, 30000); if (first.unref) first.unref();
   timer = setInterval(run, SWEEP_EVERY_MS); if (timer.unref) timer.unref();
 }
