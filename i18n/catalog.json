@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2144,
-   "ui": 94216,
+   "ui": 94285,
    "enum": 1
   },
   "counts": {
-   "total": 19910,
+   "total": 19979,
    "error": 2090,
-   "ui": 17383,
+   "ui": 17452,
    "enum": 217
   }
  },
@@ -99796,6 +99796,351 @@
    "src": "enum",
    "category": "truck_types",
    "code": "TRACTOR"
+  },
+  "ui.94216": {
+   "ar": "نسبة عائد الإحالة % (من صافي ديزل)",
+   "en": "Referral return rate % (of Diziel's net)",
+   "src": "ui"
+  },
+  "ui.94217": {
+   "ar": "مش عندك صلاحية على الشاشة دي",
+   "en": "You do not have permission on this screen",
+   "src": "ui"
+  },
+  "ui.94218": {
+   "ar": "مبلغ التأمين",
+   "en": "Insurance amount",
+   "src": "ui"
+  },
+  "ui.94219": {
+   "ar": "تغطية التأمين",
+   "en": "Insurance coverage",
+   "src": "ui"
+  },
+  "ui.94220": {
+   "ar": "المالك أعاد تعيين كلمة سرك. افتح اللينك ده وحط كلمة سر جديدة بنفسك (صالح ٣٠ دقيقة، مرة واحدة):",
+   "en": "The owner reset your password. Open this link and set a new password yourself (valid 30 minutes, one time):",
+   "src": "ui"
+  },
+  "ui.94221": {
+   "ar": "إيصال ديبوزيت",
+   "en": "Deposit receipt",
+   "src": "ui"
+  },
+  "ui.94222": {
+   "ar": "المالك أعاد تعيين كلمة سرك في نظام ديزل.\\nافتح اللينك ده وحط كلمة سر جديدة بنفسك (صالح ٣٠ دقيقة، ومرة واحدة):\\n",
+   "en": "The owner reset your password in Diziel.\nOpen this link and set a new password yourself (valid 30 minutes, one time):",
+   "src": "ui"
+  },
+  "ui.94223": {
+   "ar": "القناة المطلوبة مش متاحة — الكود بيتبعت بالإيميل",
+   "en": "The requested channel is not available — the code is sent by email",
+   "src": "ui"
+  },
+  "ui.94224": {
+   "ar": "المبلغ أكبر من المتبقي (",
+   "en": "The amount is more than the remaining (",
+   "src": "ui"
+  },
+  "ui.94225": {
+   "ar": "المبلغ مايكونش سالب",
+   "en": "The amount must not be negative",
+   "src": "ui"
+  },
+  "ui.94226": {
+   "ar": "حساب المُحيل مطلوب",
+   "en": "The referrer's account is required",
+   "src": "ui"
+  },
+  "ui.94227": {
+   "ar": "اسم المستفيد مطلوب",
+   "en": "The beneficiary's name is required",
+   "src": "ui"
+  },
+  "ui.94228": {
+   "ar": "نسبة المستفيد لازم أكبر من صفر ولا تزيد عن ١٠٠",
+   "en": "The beneficiary's share must be above zero and no more than 100",
+   "src": "ui"
+  },
+  "ui.94229": {
+   "ar": "اكتب سبب إيقاف المستفيد",
+   "en": "Enter the reason for suspending the beneficiary",
+   "src": "ui"
+  },
+  "ui.94230": {
+   "ar": "النقلة مش موجودة أو مش محسوبة:",
+   "en": "The trip is missing or not settled:",
+   "src": "ui"
+  },
+  "ui.94231": {
+   "ar": "توزيع النقلة",
+   "en": "Trip distribution",
+   "src": "ui"
+  },
+  "ui.94232": {
+   "ar": "مش متاح:",
+   "en": "Not available:",
+   "src": "ui"
+  },
+  "ui.94233": {
+   "ar": "مدخلات ناقصة",
+   "en": "Missing inputs",
+   "src": "ui"
+  },
+  "ui.94234": {
+   "ar": "عائد إحالة",
+   "en": "Referral return",
+   "src": "ui"
+  },
+  "ui.94235": {
+   "ar": "المنح في النظام لحساب مش لدور — القايمة دي الحسابات الفعلية اللي عليها المنح.",
+   "en": "Grants in the system are per account, not per role — this list is the actual accounts holding grants.",
+   "src": "ui"
+  },
+  "ui.94236": {
+   "ar": "مش هتقدر تشيل نفسك من الفريق",
+   "en": "You cannot remove yourself from the team",
+   "src": "ui"
+  },
+  "ui.94237": {
+   "ar": "فاضل وقت قليل على الرد على طلب العرض",
+   "en": "There is little time left to answer the quote request",
+   "src": "ui"
+  },
+  "ui.94238": {
+   "ar": "تم إلغاء قبول عرضك",
+   "en": "Your offer acceptance was cancelled",
+   "src": "ui"
+  },
+  "ui.94239": {
+   "ar": "الطلب مؤمَّن من",
+   "en": "The request is insured by",
+   "src": "ui"
+  },
+  "ui.94240": {
+   "ar": "الدخول بخطوتين (2FA) مش مفعّل في النسخة دي — الإعداد ده مش بيتحفظ.",
+   "en": "Two-step login (2FA) is not enabled in this version — this setting is not saved.",
+   "src": "ui"
+  },
+  "ui.94241": {
+   "ar": "بيتم بـPUT على /api/",
+   "en": "is done with PUT on /api/",
+   "src": "ui"
+  },
+  "ui.94242": {
+   "ar": "— الطريقة PATCH مش مدعومة.",
+   "en": "— the PATCH method is not supported.",
+   "src": "ui"
+  },
+  "ui.94243": {
+   "ar": "الرابط غير صالح أو انتهت صلاحيته",
+   "en": "The link is invalid or has expired",
+   "src": "ui"
+  },
+  "ui.94244": {
+   "ar": "الإعداد ده مش بيتحفظ لسه:",
+   "en": "This setting is not saved yet:",
+   "src": "ui"
+  },
+  "ui.94245": {
+   "ar": "أصل غير مسموح بهذا التطبيق",
+   "en": "Origin not allowed for this app",
+   "src": "ui"
+  },
+  "ui.94246": {
+   "ar": "تصنيف البند لازم يكون:",
+   "en": "The item category must be:",
+   "src": "ui"
+  },
+  "ui.94247": {
+   "ar": "تصنيف غير معروف:",
+   "en": "Unknown category:",
+   "src": "ui"
+  },
+  "ui.94248": {
+   "ar": "party مطلوب للموظف",
+   "en": "party is required for the employee",
+   "src": "ui"
+  },
+  "ui.94249": {
+   "ar": "البند مطلوب",
+   "en": "The item is required",
+   "src": "ui"
+  },
+  "ui.94250": {
+   "ar": "نوع الطلب لازم يكون:",
+   "en": "The request type must be:",
+   "src": "ui"
+  },
+  "ui.94251": {
+   "ar": "العربية مطلوبة — طلب الشراء مربوط بعربية",
+   "en": "The truck is required — the purchase request is linked to a truck",
+   "src": "ui"
+  },
+  "ui.94252": {
+   "ar": "الكمية ما تكونش سالبة",
+   "en": "The quantity must not be negative",
+   "src": "ui"
+  },
+  "ui.94253": {
+   "ar": "رقم الطلب مطلوب",
+   "en": "The request number is required",
+   "src": "ui"
+  },
+  "ui.94254": {
+   "ar": "الطلب اتقرر فيه خلاص (",
+   "en": "The request is already decided (",
+   "src": "ui"
+  },
+  "ui.94255": {
+   "ar": "سعر العرض مطلوب عند القبول",
+   "en": "The offer price is required on acceptance",
+   "src": "ui"
+  },
+  "ui.94256": {
+   "ar": "سبب الرفض إلزامي",
+   "en": "The rejection reason is mandatory",
+   "src": "ui"
+  },
+  "ui.94257": {
+   "ar": "نوع صاحب المحفظة غير معروف:",
+   "en": "Unknown wallet owner type:",
+   "src": "ui"
+  },
+  "ui.94258": {
+   "ar": "— المقبول:",
+   "en": "— accepted:",
+   "src": "ui"
+  },
+  "ui.94259": {
+   "ar": "كود صاحب المحفظة مطلوب",
+   "en": "The wallet owner code is required",
+   "src": "ui"
+  },
+  "ui.94260": {
+   "ar": "اتجاه الحركة لازم in أو out",
+   "en": "The entry direction must be in or out",
+   "src": "ui"
+  },
+  "ui.94261": {
+   "ar": "مبلغ الحركة لازم أكبر من صفر",
+   "en": "The entry amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.94262": {
+   "ar": "قناة الحركة مطلوبة — المقبول:",
+   "en": "The entry channel is required — accepted:",
+   "src": "ui"
+  },
+  "ui.94263": {
+   "ar": "نوع المرجع مطلوب على كل حركة (نقلة · فاتورة · شحن · افتتاحي)",
+   "en": "A reference type is required on every entry (trip · invoice · top-up · opening)",
+   "src": "ui"
+  },
+  "ui.94264": {
+   "ar": "عملة الحركة لازم تكون عملة المحفظة (",
+   "en": "The entry currency must be the wallet currency (",
+   "src": "ui"
+  },
+  "ui.94265": {
+   "ar": "المحفظة غير موجودة",
+   "en": "The wallet was not found",
+   "src": "ui"
+  },
+  "ui.94266": {
+   "ar": "وقت الحركة مش تاريخ صحيح",
+   "en": "The entry time is not a valid date",
+   "src": "ui"
+  },
+  "ui.94267": {
+   "ar": "الرصيد بعد الحركة",
+   "en": "The balance after the entry",
+   "src": "ui"
+  },
+  "ui.94268": {
+   "ar": "أقل من الحد المسموح",
+   "en": "Below the allowed limit",
+   "src": "ui"
+  },
+  "ui.94269": {
+   "ar": "— الرصيد السالب ممنوع على المحفظة دي",
+   "en": "— a negative balance is not allowed on this wallet",
+   "src": "ui"
+  },
+  "ui.94270": {
+   "ar": "الحركة دي متسجلة بالفعل (نفس المفتاح) — مفيش تكرار",
+   "en": "This entry is already recorded (same key) — no duplicates",
+   "src": "ui"
+  },
+  "ui.94271": {
+   "ar": "الحركة ملغية",
+   "en": "The entry is cancelled",
+   "src": "ui"
+  },
+  "ui.94272": {
+   "ar": "— الاعتماد مرفوض",
+   "en": "— the approval was rejected",
+   "src": "ui"
+  },
+  "ui.94273": {
+   "ar": "اكتب سبب إلغاء الحركة",
+   "en": "Enter the reason for cancelling the entry",
+   "src": "ui"
+  },
+  "ui.94274": {
+   "ar": "كود صف الدفتر مطلوب",
+   "en": "The ledger row code is required",
+   "src": "ui"
+  },
+  "ui.94275": {
+   "ar": "صف الدفتر غير موجود:",
+   "en": "The ledger row was not found:",
+   "src": "ui"
+  },
+  "ui.94276": {
+   "ar": "الحركة دي مش تحصيل من عميل (",
+   "en": "This entry is not a client collection (",
+   "src": "ui"
+  },
+  "ui.94277": {
+   "ar": ") — المحفظة بتستقبل التحصيل بس",
+   "en": ") — the wallet only receives collections",
+   "src": "ui"
+  },
+  "ui.94278": {
+   "ar": "التحصيل غير معتمد أو ملغي — مفيش حركة محفظة",
+   "en": "The collection is unapproved or cancelled — no wallet entry",
+   "src": "ui"
+  },
+  "ui.94279": {
+   "ar": "التحصيل مش مربوط بطرف",
+   "en": "The collection is not linked to a party",
+   "src": "ui"
+  },
+  "ui.94280": {
+   "ar": "مبلغ التحصيل صفر",
+   "en": "The collection amount is zero",
+   "src": "ui"
+  },
+  "ui.94281": {
+   "ar": "رصيد افتتاحي — المصدر:",
+   "en": "Opening balance — source:",
+   "src": "ui"
+  },
+  "ui.94282": {
+   "ar": "قناة",
+   "en": "Channel",
+   "src": "ui"
+  },
+  "ui.94283": {
+   "ar": "محفظة",
+   "en": "Wallet",
+   "src": "ui"
+  },
+  "ui.94284": {
+   "ar": "من صف الدفتر",
+   "en": "From the ledger row",
+   "src": "ui"
   }
  }
 }
