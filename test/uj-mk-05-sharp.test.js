@@ -151,7 +151,9 @@ async function callGrowth(p, qs, role) {
   await t('UJ-ADS-4 تسجيل حقيقي من المسار: utm_campaign في الطلب بيوصل لعمود الحملة', async () => {
     const OB = require('../onboard');
     let out = null, code = 200;
-    const body = { kind: 'client', name: 'شركة اختبار', phone: '01012345678', password: 'a'.repeat(20), email: 'qa' + Date.now() + '@example.com', utm: { campaign: 'CMP-001' }, accept_terms: true, marketing: false };
+    // UJ-CLIENT-01 (٣١ ديسمبر ٢٠٢٦): التسجيل بقى بيطلب نوع العميل (فرد/شركة) — الفرد كمان رقم قومي ١٤ رقم.
+    // التيست ده عن كود الحملة، فبنسجّل «شركة» (نوع صحيح من غير رقم قومي) عشان نوصل للي بيتقاس.
+    const body = { kind: 'client', client_class: 'شركة', name: 'شركة اختبار', phone: '01012345678', password: 'a'.repeat(20), email: 'qa' + Date.now() + '@example.com', utm: { campaign: 'CMP-001' }, accept_terms: true, marketing: false };
     const ctx = {
       req: { url: '/api/signup', headers: { 'x-requested-with': 'app' }, socket: {} }, res: {}, url: new URL('http://x/api/signup'), p: ['signup'], method: 'POST',
       send: (r, c, b) => { out = b; code = c; }, readBody: async () => body,

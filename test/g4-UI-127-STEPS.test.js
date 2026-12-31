@@ -23,10 +23,13 @@ const uniq = [...new Set(keys)];
 const lost = BASELINE.filter((k) => uniq.indexOf(k) < 0);
 const added = uniq.filter((k) => BASELINE.indexOf(k) < 0);
 ok(lost.length === 0, 'UI-127-STEPS · مفيش مفتاح ضاع من الفورم', lost);
-ok(added.length === 0, 'UI-127-STEPS · مفيش مفتاح جديد اتضاف', added);
+// ٣١ ديسمبر ٢٠٢٦: خانتين التصريح (permit_no · permit_exp) اتضافوا للفورم بقرار (REQ-PERMIT-FIELDS) —
+// مش حقل ضايع ولا مكرر، فبندخلهم في الأساس بدل ما الفحص يعدّهم «جديد».
+const EXPECTED_ADDED = ['permit_no', 'permit_exp'];
+ok(added.filter((k) => EXPECTED_ADDED.indexOf(k) < 0).length === 0, 'UI-127-STEPS · مفيش مفتاح جديد غير خانتين التصريح', added);
 const dup = keys.filter((k, i) => keys.indexOf(k) !== i);
 ok(dup.length === 0, 'UI-127-STEPS · مفيش مفتاح متكرر في أكتر من مكان', [...new Set(dup)]);
-ok(keys.length === 36, 'UI-127-STEPS · عدد الحقول زي ما كان بالظبط (٣٦)', keys.length);
+ok(keys.length === 38, 'UI-127-STEPS · عدد الحقول ٣٨ (٣٦ + خانتين التصريح)', keys.length);
 
 // ٣) التوزيع: كل مجموعة في خطوتها
 ok(/stepType\.append\(secAppt, intlBox, typeWrap\)/.test(A), 'UI-127-STEPS · خطوة ١ = نوع الطلب + الميعاد');
@@ -54,7 +57,8 @@ ok(/stepOps\.addEventListener\('change', \(e\) => \{ const needAuth/.test(A), 'U
 ok(/const stepMissing = \(n\) => \{ const all = validate\(1\);/.test(A), 'UI-127-STEPS · stepMissing بتفحص حقول الخطوة');
 ok(/const next = async \(\) => \{[\s\S]{0,160}?const miss = stepMissing\(step\);/.test(A), 'UI-127-STEPS · «التالي» بيستخدم فحص الخطوة');
 ok(/const back = \(\) => \{ step--; snapshot\(\); render\(\);/.test(A), 'UI-127-STEPS · الرجوع مفتوح ومش بيتفحص');
-ok(/for \(const n of \[1, 2\]\) \{ const m2 = validate\(n\);/.test(A), 'UI-127-STEPS · الإرسال النهائي لسه بيفحص الكل');
+// ٣١ ديسمبر ٢٠٢٦: خطوة التصريح (٤) بقت جزء من الفحص النهائي — كان [1, 2] وبقى [1, 2, 4]
+ok(/for \(const n of \[1, 2, 4\]\) \{ const m2 = validate\(n\);/.test(A), 'UI-127-STEPS · الإرسال النهائي بيفحص الخطوات الإجبارية (١ · ٢ · ٤)');
 const words = (A.match(/const STEP_WORDS = \{[\s\S]*?\n  \};/) || [''])[0];
 ok(!!words && [1, 2, 3, 4, 5, 6].every((n) => new RegExp('\\n    ' + n + ': \\[').test(words)), 'UI-127-STEPS · لكل خطوة كلمات فحص');
 
