@@ -19,6 +19,11 @@ const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
 ok(fs.existsSync(PAGE), 'الصفحة موجودة: public/how-we-work.html');
 const html = fs.existsSync(PAGE) ? fs.readFileSync(PAGE, 'utf8') : '';
+// ٣١ ديسمبر ٢٠٢٦ (TEST-103-EXPECTATION-STALE): الفحص كان بيقارن الملف المرفوع بمخرج المولّد بايت ببايت،
+//   والفحوص بتدوّر على تحقق النموذج جوه الـHTML. الاتنين بقوا غلط بعد CSP (سكربت الصفحة بقى
+//   public/_inline/public--how-we-work-1.js) وبعد UI-195 (الزرار بيفتح واتساب مش إيميل).
+//   القاعدة: أي فحص UI بيقرا الـHTML لازم يقرا _inline كمان — عبر test/_page.js.
+const PAGEALL = require('./_page').readPage('public/how-we-work.html');
 
 const tmp = require('./_drill').mk('hww103-');
 const run = spawnSync(process.execPath, [GEN], { env: Object.assign({}, process.env, { SP_OUT: tmp }), encoding: 'utf8' });
@@ -26,7 +31,12 @@ ok(run.status === 0, 'المولّد اشتغل', (run.stderr || '').slice(0, 20
 let gen = '';
 try { gen = fs.readFileSync(path.join(tmp, 'how-we-work.html'), 'utf8'); } catch (e) {}
 ok(gen.length > 0, 'المولّد بيطلع how-we-work.html');
-ok(gen === html, 'الملف المرفوع مطابق للمولّد (مفيش تعديل بالإيد)');
+// بدل المقارنة بايت ببايت (مستحيلة بعد خطوة الـ_inline واللينكات المطلقة): كل ما المولّد بيعرّفه لازم يكون في الصفحة
+{
+  const ids = [...gen.matchAll(/id="(qf-[a-z]+)"/g)].map((m) => m[1]);
+  const missing = ids.filter((id) => html.indexOf('id="' + id + '"') < 0);
+  ok(ids.length >= 6 && missing.length === 0, 'كل حقول النموذج اللي المولّد بيعرّفها موجودة في الصفحة', missing.join(','));
+}
 
 ok(/<h1>[^<]*كيف نعمل معك/.test(html), 'عنوان الصفحة «كيف نعمل معك»');
 ok((html.match(/class="sp-card"/g) || []).length >= 4, 'أربع خطوات');
@@ -37,11 +47,15 @@ for (const id of ['qf-name', 'qf-phone', 'qf-co', 'qf-trucks', 'qf-cargo', 'qf-r
   ok(html.indexOf('id="' + id + '"') > 0, 'حقل موجود: ' + id);
 }
 ok(/type="number"[^>]*min="1"[^>]*max="500"/.test(html), 'عدد الشاحنات من ١ لـ٥٠٠');
-ok(html.indexOf('201000192313') === -1 && html.indexOf('mailto:diziel.eg@gmail.com') > 0, 'الإرسال بيفتح الإيميل — ومفيش رقم شخصي');
-ok(/name\.length<3/.test(html), 'تحقق الاسم');
-ok(/\^1\[0125\]\[0-9\]\{8\}\$/.test(html), 'تحقق الموبايل المصري');
-ok(/Number\(tr\)>=1&&Number\(tr\)<=500/.test(html), 'تحقق عدد الشاحنات');
-ok(html.indexOf('مفيش بيانات بتتحفظ على الموقع') > 0, 'الصفحة بتقول إن مفيش بيانات بتتحفظ');
+// UI-195 (قرار محمد ٢٥ ديسمبر): الزرار بيفتح واتساب، ولو مفيش رقم مضبوط بيرجع للإيميل — ومفيش رقم شخصي في الصفحة
+ok(PAGEALL.indexOf('201000192313') === -1, 'مفيش رقم موبايل شخصي في الصفحة ولا سكربتها');
+ok(html.indexOf('أرسل التأهيل على واتساب') > 0, 'الزرار مكتوب عليه واتساب');
+ok(PAGEALL.indexOf('wa.me/') > 0, 'الإرسال بيفتح واتساب فعلًا');
+ok(/mailto:info@diziel\.com/.test(PAGEALL), 'ولو مفيش رقم واتساب في الإعدادات بيرجع للإيميل (مش بيضحك على الزائر)');
+ok(/name\.length<3/.test(PAGEALL), 'تحقق الاسم');
+ok(/\^1\[0125\]\[0-9\]\{8\}\$/.test(PAGEALL), 'تحقق الموبايل المصري');
+ok(/Number\(tr\)>=1&&Number\(tr\)<=500/.test(PAGEALL), 'تحقق عدد الشاحنات');
+ok(PAGEALL.indexOf('مفيش بيانات بتتحفظ') > 0, 'الصفحة بتقول إن مفيش بيانات بتتحفظ');
 
 for (const w of ['أسطول', 'شاحناتنا', 'أسرع', 'خلال ٢٤', 'أرخص']) {
   ok(html.indexOf(w) < 0, 'مفيش «' + w + '»');
