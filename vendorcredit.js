@@ -15,7 +15,7 @@ const D = require('./db');
 
 const ADMINS = ['admin', 'executive'];
 const NO_LIMIT = 'بدون سقف', INSIDE = 'داخل السقف', NEAR = 'قرب السقف', OVER = 'تجاوز';
-const PAID = ['مدفوعة', 'paid', 'مسددة', 'ملغاة'];
+const PAID = ['مدفوعة', 'paid', 'مسددة', 'ملغاة', 'مرفوضة', 'مصححة'];
 
 const err = (m) => { const e = new Error(m); e.status = 400; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
