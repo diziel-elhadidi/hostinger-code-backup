@@ -66,6 +66,54 @@ function tripExpenses(code) {
   };
 }
 
+// ---- UJ-EXP-09-1: المصروف الفعلي مقابل العهدة ----
+// البند (٣١ ديسمبر ٢٠٢٦): العهدة والمصروف الفعلي الاتنين متسجلين، ومفيش مكان بيقارنهم — فالرقم موجود
+// ومحدش بيشوفه. الدالة دي بتطلع المقارنة من نفس مصادر القراءة (operations + tripExpenses)، من غير أي
+// حساب من عندها: العهدة من عمود النقلة، والمصروف من كشف مصاريف النقلة.
+function custodyRecon(code) {
+  const op = String(code || '').trim().toUpperCase();
+  const row = (() => { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(op); } catch (e) { return null; } })();
+  if (!row) return null;
+  const d = tripExpenses(op) || { totals: {}, by_category: {}, expenses: [] };
+  const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
+  const r2 = (v) => Math.round(N(v) * 100) / 100;
+  // العهدة مصدرها جدول custody (نفس اللي compute بيقرا منه) — مش عمود على النقلة
+  let custC = 0, custS = 0, custWait = 0;
+  try {
+    const rows = D.db.prepare("SELECT side, amount, review, void FROM custody WHERE operation=?").all(op);
+    for (const x of rows) {
+      const _void = String(x.void || '') === 'نعم';
+      const _wait = !_void && String(x.review || '') === 'بانتظار الاعتماد';
+      const _no = !_void && String(x.review || '') === 'مرفوضة';
+      if (_wait) { custWait++; continue; }
+      if (_void || _no) continue;
+      const amt = N(x.amount);
+      if (x.side !== 'المورد فقط') custC += amt;
+      if (x.side !== 'العميل فقط') custS += amt;
+    }
+  } catch (e) { /* مفيش جدول عهدة = صفر */ }
+  const cust = { client: r2(custC), supplier: r2(custS) };
+  const custTotal = r2(cust.client + cust.supplier);
+  const spent = { all: r2(d.totals.all), approved: r2(d.totals.approved), pending: r2(d.totals.pending) };
+  // العهدة بتتصرف من الطرف اللي عليها: مصاريف «على الشركة» هي اللي بتتخصم من العهدة، والباقي على العميل/المورد
+  const onCompany = (() => { try { return r2((d.by_bearer && d.by_bearer['على الشركة'] && d.by_bearer['على الشركة'].approved) || 0); } catch (e) { return 0; } })();
+  const diff = r2(custTotal - spent.approved);
+  const state = custTotal === 0 && spent.approved === 0 ? 'مفيش عهدة ولا مصروف'
+    : custTotal === 0 ? 'مصروف من غير عهدة'
+    : diff === 0 ? 'مطابق'
+    : diff > 0 ? 'باقي عهدة مش مصروفة'
+    : 'مصروف أكتر من العهدة';
+  return {
+    operation: op, truck: row.truck || null, status: row.status || null,
+    currency: { client: row.c_cur || null, supplier: row.s_cur || null },
+    custody: { client: cust.client, supplier: cust.supplier, total: custTotal, pending_review: custWait },
+    spent: { all: spent.all, approved: spent.approved, pending: spent.pending, on_company: onCompany },
+    diff, state,
+    by_category: d.by_category || {},
+    rule: 'العهدة من عمود النقلة · المصروف من كشف مصاريف النقلة (المعتمد بس في الفرق) · مفيش صرف تلقائي.',
+  };
+}
+
 // ---- كشف مصاريف العربية: شهور (سولار · جنيه · كم · لتر/١٠٠كم) + مصاريف العربية + الفرق عن الشهر السابق ----
 function monthFuel(truck, month) {
   try {
@@ -116,6 +164,17 @@ async function route(ctx) {
     const d = tripExpenses(_code); if (!d) throw nf('النقلة غير موجودة');
     return send(res, 200, d), true;
   }
+  // UJ-EXP-09-1: مقارنة العهدة بالمصروف الفعلي على النقلة — نفس صلاحيات كشف المصاريف
+  if (p[0] === 'operations' && p[1] && p[2] === 'custody-recon' && method === 'GET') {
+    const _code = decodeURIComponent(p[1]);
+    if (!isStaff(u)) {
+      const _my = String((u && (u.party || u.driver)) || '').trim();
+      let _op = null; try { _op = D.db.prepare('SELECT driver FROM operations WHERE code=?').get(_code); } catch (e) { _op = null; }
+      if (!(_my && _op && String(_op.driver || '') === _my)) throw forbid('مقارنة العهدة بالمصروف للتشغيل والحسابات، أو لسواق النقلة');
+    }
+    const r = custodyRecon(_code); if (!r) throw nf('النقلة غير موجودة');
+    return send(res, 200, r), true;
+  }
   if (p[0] === 'trucks' && p[1] && p[2] === 'expenses' && method === 'GET') {
     if (!isFinance(u) && !isStaff(u)) throw forbid('كشف مصاريف العربية للحسابات والتشغيل');
     const months = url && url.searchParams ? url.searchParams.get('months') : null;
@@ -132,4 +191,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ROAD_CATS, BEARERS, OPEN_STATUS, cfg, validateNew, tripExpenses, truckStatement, monthFuel, route };
+module.exports = { ROAD_CATS, BEARERS, OPEN_STATUS, cfg, validateNew, tripExpenses, truckStatement, monthFuel, custodyRecon, route };
