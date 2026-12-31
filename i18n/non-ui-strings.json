@@ -155,6 +155,132 @@
    "ar": "۰۱۲۳۴۵۶۷۸۹",
    "kind": "data",
    "reason": "مجموعة أرقام عربية-هندية/فارسية للتحويل الرقمي في الكود — مش نص معروض"
+  },
+  {
+   "ar": "ا",
+   "kind": "letter",
+   "reason": "حرف واحد — جزء من تعبير برمجي، مش نص واجهة.",
+   "file": "server.js",
+   "line": 503
+  },
+  {
+   "ar": "ه",
+   "kind": "letter",
+   "reason": "حرف واحد — جزء من تعبير برمجي، مش نص واجهة.",
+   "file": "server.js",
+   "line": 503
+  },
+  {
+   "ar": "SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 963
+  },
+  {
+   "ar": "\" WHERE lower(trim(COALESCE(doc_no,\\'\\'))) = lower(?) AND lower(trim(COALESCE(void,\\'\\'))) <> \\'نعم\\'",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 1319
+  },
+  {
+   "ar": "SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة' AND ref<>?",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 1738
+  },
+  {
+   "ar": "SELECT code,title,status,dept,priority,assignee,due FROM tasks WHERE status NOT IN ('مكتملة','ملغاة') AND COALESCE(review_state,'') <> 'سجل آلي' ORDER BY id DESC",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 1926
+  },
+  {
+   "ar": "SELECT code,title,status,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver FROM tasks WHERE status IN ('جديدة','قيد التنفيذ','بانتظار الاعتماد')",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 2491
+  },
+  {
+   "ar": "SELECT id,at,entity,code,user,task_ref,fields,status,approved_by,approved_at FROM edit_approvals WHERE status='معلق' ORDER BY id DESC LIMIT 100",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 2506
+  },
+  {
+   "ar": "UPDATE edit_approvals SET status='مرفوض', approved_by=?, approved_at=datetime('now') WHERE id=?",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 2509
+  },
+  {
+   "ar": "SELECT assignee, COUNT(*) n, SUM(CASE WHEN due IS NOT NULL AND substr(due,1,10) < date('now') THEN 1 ELSE 0 END) late FROM tasks WHERE status != 'منفذ' GROUP BY assignee ORDER BY n DESC LIMIT 12",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 2862
+  },
+  {
+   "ar": "SELECT code,title,assignee,due,status FROM tasks WHERE status != 'منفذ' AND due IS NOT NULL AND substr(due,1,10) < date('now') ORDER BY due LIMIT 8",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 2863
+  },
+  {
+   "ar": "SELECT o.code, o.status, (SELECT COUNT(*) FROM incidents i WHERE i.operation = o.code AND i.status = 'مفتوح') inc_n, (SELECT COUNT(*) FROM shortages s WHERE s.operation = o.code AND s.status NOT IN ('معتمد','ملغى')) sh_n FROM operations o WHERE o.status NOT IN ('مقفلة مالياً','ملغاة') AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND COALESCE(o.is_archived,0)=0 ORDER BY (inc_n + sh_n) DESC LIMIT 40",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 2868
+  },
+  {
+   "ar": "\"),\\'\\'),\\'(بلا حالة)\\') v, COUNT(*) c FROM tasks",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 3551
+  },
+  {
+   "ar": "SELECT COUNT(*) c FROM tasks t WHERE t.status='مكتملة' AND EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code=t.code)",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 3558
+  },
+  {
+   "ar": "SELECT COUNT(*) c FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 4109
+  },
+  {
+   "ar": "SELECT COUNT(*) c FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق') AND COALESCE(is_archived,0)=0",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 4115
+  },
+  {
+   "ar": "SELECT COALESCE(SUM(net),0) n FROM ledger WHERE operation=? AND type='سداد لمورد' AND COALESCE(void,'')<>'نعم'",
+   "kind": "sql-literal",
+   "reason": "جملة SQL جوه server.js — نص استعلام لقاعدة البيانات، مش نص بيظهر لمستخدم.",
+   "file": "server.js",
+   "line": 4523
+  },
+  {
+   "ar": "\\n=== تم إنشاء مستخدم admin ===\\nمقدرناش نكتب ملف كلمة المرور. عيّن كلمة مرور من لينك تعيين.\\n",
+   "kind": "console",
+   "reason": "رسالة على شاشة الأوامر (console) وقت إنشاء مستخدم admin — مش نص بيظهر في الواجهة.",
+   "file": "server.js",
+   "line": 5773
   }
  ]
 }
