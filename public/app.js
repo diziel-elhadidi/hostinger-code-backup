@@ -12703,7 +12703,7 @@ async function transferReceiptBox() {
 async function portalPay(which) {   // 2026-12-06 (قرار #36): قسم الدفع = الدفع + كشف الحساب + إدارة المدفوعات (التقسيط)
   const hm = PORTAL.home || {}; const tab = which || PORTAL.payTab || 'pay'; PORTAL.payTab = tab;
   const sub = (k, l) => h('button', { type: 'button', class: 'chip' + (tab === k ? ' on' : ''), 'data-k': k, onclick: () => { PORTAL.payTab = k; portalPay(k); } }, l);
-  const head = h('div', { class: 'chips dz-pay-tabs', role: 'tablist' }, sub('pay', 'الدفع'), h('a', { class: 'chip', href: '#/account' }, 'كشف الحساب'), ...(hm.installments_per_entity ? [sub('admin', 'إدارة المدفوعات')] : []));   // UI-289: كشف الحساب مكانه واحد — ده لينك
+  const head = h('div', { class: 'chips dz-pay-tabs', role: 'tablist' }, sub('pay', 'الدفع'), h('a', { class: 'chip', href: '#/account' }, 'كشف الحساب'));   // UI-289: كشف الحساب مكانه واحد — ده لينك
   let body;
   if (tab === 'admin') {
     let d = { available: false, plans: [] };
@@ -12715,7 +12715,7 @@ async function portalPay(which) {   // 2026-12-06 (قرار #36): قسم الد�
         h('div', { class: 'info' }, h('div', {}, h('span', {}, 'الإجمالي'), pMoney(pl.total || 0)), h('div', {}, h('span', {}, 'المدفوع'), pMoney(pl.paid || 0)), h('div', {}, h('span', {}, 'المتبقي'), pMoney(pl.remaining != null ? pl.remaining : 0))),
         pl.lines && pl.lines.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['#', 'الاستحقاق', 'المبلغ', 'الحالة'].map(x => h('th', {}, x)))),
           h('tbody', {}, pl.lines.map(q => h('tr', { style: 'cursor:default' }, h('td', {}, q.seq), h('td', {}, fmtDate(q.due)), h('td', { class: 'num' }, fmtNum(q.amount)), h('td', {}, q.paid_at ? 'مدفوع' : (q.status || 'مستحق'))))))) : null))
-      : h('div', { class: 'panel muted' }, d.available ? 'مفيش أقساط على حسابك دلوقتي.' : 'خدمة التقسيط لسه مش مفعّلة على النظام، ومفيش أقساط مسجلة على حسابك.');
+      : h('div', { class: 'panel muted' }, 'مفيش أقساط مسجلة على حسابك.');
   } else {
     let d = { methods: [], current: null };
     try { d = await api('portal/pay-method'); } catch (e) { return portalShell('pay', h('h1', { class: 'dz-h1' }, 'الدفع'), head, h('p', { class: 'err' }, e.message)); }
@@ -12727,7 +12727,7 @@ async function portalPay(which) {   // 2026-12-06 (قرار #36): قسم الد�
         d.current ? h('div', { class: 'asst-chk ok' }, h('span', {}, trf('طريقتك الحالية: {v}', { v: d.current }))) : h('div', { class: 'muted' }, 'لم تختر طريقة دفع بعد.')),
       h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: save }, 'حفظ طريقة الدفع'))];
   }
-  portalShell('pay', h('h1', { class: 'dz-h1' }, 'الدفع'), h('div', { class: 'muted dz-hello' }, 'طريقة دفعك، كشف حسابك، وأقساطك في مكان واحد.'), head, body);
+  portalShell('pay', h('h1', { class: 'dz-h1' }, 'الدفع'), h('div', { class: 'muted dz-hello' }, 'طريقة دفعك وكشف حسابك في مكان واحد.'), head, body);
 }
 function portalTeam() {
   const hm = PORTAL.home;
