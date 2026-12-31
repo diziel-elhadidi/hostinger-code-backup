@@ -140,16 +140,21 @@ async function route({ req, res, url }) {
     if (String(b.sig || '') !== sigOf(u.token, t.id)) { H(403, page('الرابط غير صالح', '<div class="err">افتح الصفحة من جديد من الداشبورد.</div>')); return true; }
     // REAUTH قبل أي تغيير: كلمة مرور المالك نفسه
     if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية غير صحيحة. اكتبها صحيحة لتأكيد الإجراء.')); return true; }
-    // 2026-12-21 (قرار محمد): كلمة السر بتتولّد هنا ومابتظهرش للمالك ولا في الشاشة. القناة: إشعار للحساب نفسه + إيميله لو مسجل.
-    const tempPw = genTempPw();
+    // ٢٠٢٦-١٢-٣١ (بند 2808 TEMP-PW-IN-NOTIFICATION): **مفيش باسورد في أي إشعار ولا بريد**.
+    //   الباسورد بيبقى عشوائي **محدش يعرفه** (الحساب مقفول عمليًا)، والتسليم بيتم بتوكن لمرة واحدة
+    //   صالح ٣٠ دقيقة: لينك /reset?t=<token> — صاحبه هو اللي يكتب باسورده بنفسه.
+    const RP = require('./resetpw');
+    const tempPw = genTempPw();   // باسورد عشوائي مبيتبعتش لحد — بيتحط على الحساب عشان يقفل
     const h = D.hashPw(tempPw);
     try { D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); }
     catch (e) { console.error('[adminpw] must_change غير متاح: ' + ((e && e.message) || e)); D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id); }
     const killed = (() => { try { return require('./sessionkill').killAll(D, t.id, 'owner_password_reset'); } catch (e) { try { return require('./authtok').endSessions(t.id); } catch (e2) { return null; } } })();
     fails.delete(fk);
     const ip = clientIp(req);
+    const tk = RP.issue(t.id);
+    const link = '/reset?t=' + encodeURIComponent(tk.token);
     const deliver = { inapp: false, email: false, email_to: null };
-    try { require('./notify').notify([t.id], { title: 'كلمة سر مؤقتة', body: 'المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة: ' + tempPw + ' — غيّرها فورًا بعد الدخول.', url: '/#/account' , type: 'account'}); deliver.inapp = true; } catch (e) { }
+    try { require('./notify').notify([t.id], { title: 'إعادة تعيين كلمة السر', body: 'المالك أعاد تعيين كلمة سرك. افتح اللينك ده وحط كلمة سر جديدة بنفسك (صالح ٣٠ دقيقة، مرة واحدة): ' + link, url: link, type: 'account' }); deliver.inapp = true; } catch (e) { }
     let to = null; try { to = D.db.prepare('SELECT email FROM users WHERE id=?').get(t.id); } catch (e) { to = null; }
     const mailTo = to && to.email ? String(to.email) : null;
     if (mailTo) {
@@ -157,15 +162,15 @@ async function route({ req, res, url }) {
       Promise.resolve().then(async () => {
         try {
           const ML = require('./mail');
-          await ML.send([{ to: mailTo, subject: 'كلمة سر مؤقتة — ديزل', text: 'المالك أعاد تعيين كلمة سرك في نظام ديزل.\nكلمة السر المؤقتة: ' + tempPw + '\nلازم تغيّرها أول ما تدخل.\nلو مش انت اللي طلبت ده، كلّم الإدارة فورًا.' }]);
+          await ML.send([{ to: mailTo, subject: 'إعادة تعيين كلمة السر — ديزل', text: 'المالك أعاد تعيين كلمة سرك في نظام ديزل.\nافتح اللينك ده وحط كلمة سر جديدة بنفسك (صالح ٣٠ دقيقة، ومرة واحدة):\n' + link + '\nلو مش انت اللي طلبت ده، كلّم الإدارة فورًا.' }]);
           deliver.email = true;
-          try { D.audit('النظام', 'password_reset_delivered', 'users', t.username, { channel: 'email' }); } catch (e) { }
+          try { D.audit('النظام', 'password_reset_delivered', 'users', t.username, { channel: 'email', link_only: true }); } catch (e) { }
         } catch (e) { try { D.audit('النظام', 'password_reset_delivery_failed', 'users', t.username, { channel: 'email', error: String((e && e.message) || e).slice(0, 120) }); } catch (e2) { } }
       });
     }
-    try { D.audit(u.username, 'password_reset', 'users', t.username, { via: 'owner-page', ip: ip, target_role: t.role, sessions_killed: killed && killed.sessions, tokens_revoked: killed && killed.tokens, must_change: true, inapp: deliver.inapp, email: deliver.email, email_to: deliver.email_to }); } catch { /* التدقيق مش بيعطّل */ }
+    try { D.audit(u.username, 'password_reset', 'users', t.username, { via: 'owner-page', ip: ip, target_role: t.role, sessions_killed: killed && killed.sessions, tokens_revoked: killed && killed.tokens, must_change: true, reset_token: true, token_expires_min: 30, inapp: deliver.inapp, email: deliver.email, email_to: deliver.email_to }); } catch { /* التدقيق مش بيعطّل */ }
     try { D.bump(); } catch { /* */ }
-    H(200, page('تم', `<div class="ok">اتغيرت كلمة سر <b>${esc(t.username)}</b>، وكل جلساته وتوكناته اتقفلت. كلمة السر المؤقتة اتبعتت للحساب صاحبه${deliver.email_to ? ' على إيميله ' + esc(deliver.email_to) : ' على إشعاراته جوه النظام'}، ومش هتظهر هنا ولا في أي شاشة. لازم يغيّرها أول دخول.</div><p><a href="/admin/password">إعادة تعيين حساب تاني</a></p>`));
+    H(200, page('تم', `<div class="ok">اتغيرت كلمة سر <b>${esc(t.username)}</b>، وكل جلساته وتوكناته اتقفلت. لينك تعيين كلمة سر (صالح ٣٠ دقيقة ومرة واحدة) اتبعت للحساب صاحبه${deliver.email_to ? ' على إيميله ' + esc(deliver.email_to) : ' على إشعاراته جوه النظام'}، ومفيش أي باسورد في أي رسالة. الحساب مقفول لحد ما يحط كلمة سر بنفسه من اللينك.</div><p><a href="/admin/password">إعادة تعيين حساب تاني</a></p>`));
   }
   H(405, page('غير مسموح', '<div class="err">هذه الطريقة غير مدعومة.</div>')); return true;
 }
