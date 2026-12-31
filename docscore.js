@@ -111,11 +111,21 @@ function stateOf(req, row, atts, appr) {
   const _CK = (k) => { try { return require('./attachkinds').canonKind(k, null) || String(k || ''); } catch (e) { return String(k || ''); } };   // ٢٢ ديسمبر: تطبيع نوع المرفق قبل المطابقة
   const mine = atts.filter((a) => req.any.some((s) => s.kind && _CK(a.kind) === _CK(s.kind)));
   const apOf = (a) => appr.filter((p) => Number(p.attachment_id) === Number(a.id)).sort((x, y) => String(y.at).localeCompare(String(x.at)) || (Number(y.id) || 0) - (Number(x.id) || 0))[0] || null;   // نفس المللي ثانية: الأحدث رقمًا هو الأخير
-  const approved = mine.map((a) => ({ a, p: apOf(a) })).filter((x) => x.p && x.p.state === 'معتمد');
-  const expired = approved.filter((x) => x.p.expires_at && (daysTo(x.p.expires_at) == null || daysTo(x.p.expires_at) < 0));
+  // DOCSCORE-REVIEW-IS-APPROVAL (٣١ ديسمبر ٢٠٢٦، أمر main: «الاعتماد واحد والمصدر واحد»):
+  //   المرفق اللي اتعتمد من مسار المراجعة (attachments.review = «معتمد») كان بيتحسب **صفر** هنا
+  //   لحد ما يتعمل له سطر تاني في docscore_approvals — يعني نفس المستند «معتمد» عند بوابة الطلب
+  //   (reqquote.clientDocs) و«ناقص» في النسبة، والحساب اللي ورفه مكتمل يبان «٢ من ٤».
+  //   القاعدة دلوقتي: سطر docscore_approvals لو موجود هو الحاكم (الأخص والأحدث)، ومن غيابه
+  //   اعتماد المراجعة كافي. اعتماد واحد، ومصدر واحد، ومفيش عدّ مزدوج.
+  const REVIEW_OK = 'معتمد';
+  const revOf = (x) => String((x.a && x.a.review) == null ? '' : (x.a && x.a.review)).trim();
+  const apOk = (x) => (x.p ? String(x.p.state) === 'معتمد' : revOf(x) === REVIEW_OK);
+  const expOf = (x) => (x.p && x.p.expires_at) || (x.a && x.a.expiry) || null;
+  const approved = mine.map((a) => ({ a, p: apOf(a) })).filter(apOk);
+  const expired = approved.filter((x) => { const e = expOf(x); return e && (daysTo(e) == null || daysTo(e) < 0); });
   const live = approved.filter((x) => expired.indexOf(x) < 0);
-  if (live.length) return { state: 'ok', how: 'attachment', attachment_id: live[0].a.id, expires_at: live[0].p.expires_at || null };
-  if (expired.length) return { state: 'expired', how: 'attachment', attachment_id: expired[0].a.id, expires_at: expired[0].p.expires_at || null };
+  if (live.length) return { state: 'ok', how: 'attachment', attachment_id: live[0].a.id, expires_at: expOf(live[0]) };
+  if (expired.length) return { state: 'expired', how: 'attachment', attachment_id: expired[0].a.id, expires_at: expOf(expired[0]) };
   for (const s of req.any) if (s.field && fieldOk(row, s)) return { state: 'ok', how: 'field', field: s.field };
   if (mine.length) return { state: 'pending', how: 'attachment', attachment_id: mine[0].id, waiting: mine.length };
   const fieldExpired = req.any.some((s) => s.field && s.valid === 'future' && daysTo(row && row[s.field]) != null && daysTo(row[s.field]) < 0);
