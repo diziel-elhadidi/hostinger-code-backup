@@ -273,6 +273,14 @@ function writeAck(op, party, d) {
   // والأول يفضل زي ما هو بالحرف. (نفس حماية custodyack.clientAck — مصدر واحد للقاعدة.)
   // الاستبدال المتعمد بس بـ d.replace === true (مسار إداري صريح)، وبيسجل سبب.
   if (prev && d.replace !== true) {
+    // DEF-042 (UJ-EXP-01-5، ٣١ ديسمبر ٢٠٢٦): الضغطة المتكررة بنفس الإقرار (نفس التوقيع/المرحلة/الطريقة)
+    // كانت بترجع ٤٠٩ «فيه إقرار ساري بالفعل» بدل ما تتعامل مع التكرار. التكرار المطابق بقى idempotent
+    // (بيرجّع الإقرار الموجود زي ما هو، ومفيش كتابة جديدة)، والإقرار المختلف لسه ٤٠٩ — الحماية ما اتضعفتش.
+    const same = String(prev.mode || '') === String(row.mode || '')
+      && String(prev.signer_kind || '') === String(row.signer_kind || '')
+      && String(prev.signer_name || '') === String(row.signer_name || '')
+      && String(prev.stage || '') === String(row.stage || '');
+    if (same) return Object.assign({}, prev, { existing: true, ok: true });
     const e = new Error('فيه إقرار ساري بالفعل للطرف «' + party + '» على النقلة ' + code + ' بتاريخ ' + (prev.at || '—') + '. الإقرار الموقّع مايتغيّرش — لو محتاج تصحيح، لازم استبدال صريح بموافقة.');
     e.status = 409; e.code = 'CUSTODY_ACK_EXISTS'; throw e;
   }
