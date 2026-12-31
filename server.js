@@ -5905,6 +5905,7 @@ async function handle(req, res) {
   }
   // 2026-12-21 (قرار محمد): صفحة إعادة تعيين كلمة السر — المالك وحده، كلمة السر بتتولّد وبتتبعت للحساب صاحبه ومابتظهرش على الشاشة.
   if ((req.method === 'GET' || req.method === 'POST') && /^\/admin\/password\/?$/.test(url.pathname)) { if (await require('./adminpw').route({ req, res, url })) return; }
+  if ((req.method === 'GET' || req.method === 'POST') && /^\/reset\/?$/.test(url.pathname)) { if (await require('./resetpw').route({ req, res, url })) return; }   // 2808: توكن تعيين كلمة سر لمرة واحدة (مفيش باسورد في أي رسالة)
   if (require('./paylink').publicRoute({ req, res, url })) return;   // صفحة نتيجة الدفع (عامة بالتوكن، من غير جلسة)
   // STAFF-DASHBOARD-LINK-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): لينك /staff/ على برود كان بيروح /download
   // (لوحة الموظفين اختفت من المسار اللي الناس بتستخدمه). المسار بيفضل هو، والتحويل بيروح للتطبيق نفسه.
