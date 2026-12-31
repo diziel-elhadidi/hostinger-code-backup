@@ -44,4 +44,5 @@ ok(sh2 && sh2.status === 'معتمد', '(ب) والعجز فاضل «معتمد�
 const fails = T.filter((x) => !x).length;
 console.log('\n' + (fails ? '✗ فشل ' + fails : 'SHORTAGE-CREDITNOTE-PATH: كل الفحوص نجحت'));
 H.done(null, { pass: T.length - fails });
-process.exit(0);
+// DEF-146 (٣١ ديسمبر ٢٠٢٦): التيست كان بيطبع «✗ فشل» ويخرج ٠ — العدّاد بياخد كود الخروج، فكان بيتسجل ناجح.
+process.exit(fails ? 1 : 0);
