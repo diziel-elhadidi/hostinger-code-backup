@@ -2,7 +2,9 @@
 // PRICE-POLICY-ROWS-PRINTS-JS — rows() في /price-policy.html بيطبع كود جافاسكربت نص في الجدول
 // (خانة colspan بتاخد مصفوفة الدوال بدل رقم). المطلوب: الجدول الفاضي بيطلع نص بس، من غير كود.
 const fs = require('node:fs'), path = require('node:path');
-const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'price-policy.html'), 'utf8');
+// ٣١ ديسمبر ٢٠٢٦: سكربت الصفحة اتحوّل لملف public/_inline/public--price-policy-1.js — القراءة من الـHTML
+// لوحده بقت بتقول «الدالة مش موجودة» وهي شغالة. readPage بيقرا الـinline كمان (قاعدة P06).
+const HTML = require('./_page').readPage('public/price-policy.html');
 let pass = 0, fail = 0;
 const ok = (l, c, x) => { if (c) { pass++; console.log('ok PRICE-POLICY-ROWS-PRINTS-JS: ' + l); } else { fail++; console.log('x PRICE-POLICY-ROWS-PRINTS-JS: ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } };
 const iA = HTML.indexOf('function rows(tb, list, cells, emptyText) {');
