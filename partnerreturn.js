@@ -281,6 +281,18 @@ function backfillSheet(opts) {
       if (!firstCompletedTrip(ref.party)) continue;   // قاعدة أول نقلة مكتملة
       const ben = beneficiaries(ref.referrer_user);
       const done = D.db.prepare("SELECT COUNT(*) c FROM wallet_entries WHERE ref_type=? AND ref_code=?").get(TYPE, r.code).c || 0;
+      // UJ-SET-01/REFERRAL-RETURN (٤:٥٩): مُحيل من غير مستفيد مسجل **مايتخبّاش** من الورقة —
+      // كان بيتشال خالص فالورقة تقول صفر والمستحق موجود. دلوقتي بيظهر بسطر «مفيش مستفيد مسجل».
+      if (!ben.rows.length) {
+        const w0 = walletOf({}, ref.referrer);
+        rows.push({ trip: r.code, side: ref.side, party: ref.party, referrer_user: ref.referrer_user,
+          referrer_name: (ref.referrer && (ref.referrer.name || ref.referrer.username)) || null,
+          beneficiary: '(مفيش مستفيد مسجل)', source: 'none', share_pct: 0,
+          diesel_net: diesel, amount: amount,
+          wallet: w0 ? (w0.owner_type + ':' + w0.owner_code) : null, new_wallet: 0, already_posted: 0,
+          action: 'بيتخطى — مفيش مستفيد مسجل للمُحيل' });
+        continue;
+      }
       for (const b of ben.rows) {
         const share = r2(amount * (Number(b.share_pct) || 0) / 100);
         const exists = D.db.prepare('SELECT id FROM wallet_entries WHERE idem_key=?').get(TYPE + '|' + r.code + '|' + ref.referrer_user + '|' + b.id);
