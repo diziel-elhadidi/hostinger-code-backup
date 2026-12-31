@@ -1,3 +1,4 @@
+// ITEM: SEC-BANK-FILTER
 // بند SEC-BANK-FILTER — كشوف البنك: account إجباري (فاضي/مش رقم/حقن = ٤٠٠) والحساب الغلط = قايمة فاضية مش كل الحسابات. متحقق على برود 3c375fa7 كمان.
 'use strict';
 // test/bank-statements.test.js — كشوف البنك: الفلتر إجباري (٢٢ ديسمبر ٢٠٢٦، أمر main):

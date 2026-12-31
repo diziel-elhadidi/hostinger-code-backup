@@ -1,3 +1,4 @@
+// ITEM: UJ-SIGNUP-NID
 'use strict';
 // test/signups-national-id-column.test.js — 2026-12-22 · UJ-SIGNUP-NID
 // onboard.js:81 بيكتب national_id في INSERT على signups، والعمود مكانش موجود في أي CREATE ولا ALTER

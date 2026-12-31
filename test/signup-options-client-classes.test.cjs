@@ -1,3 +1,4 @@
+// ITEM: APP-CLIENT-SIGNUP-CLIENT-CLASS
 'use strict';
 // APP-CLIENT-SIGNUP-CLIENT-CLASS (سلوك): GET /api/signup/options لازم يرجّع client_classes
 // بنفس شكل supplier_classes (key عربي + ar + en) — التطبيق بياخد كل القوايم من الرد ده.

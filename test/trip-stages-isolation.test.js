@@ -1,3 +1,4 @@
+// ITEM: TRIP-11
 'use strict';
 (async () => {
 // test/trip-stages-isolation.test.js — إثبات العزل بين المراحل والأدوار (TRIP-01 … TRIP-15)
