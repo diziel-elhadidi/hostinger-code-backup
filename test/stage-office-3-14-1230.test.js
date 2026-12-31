@@ -40,5 +40,5 @@ ok(S.syncFromStatus('OP-STG1', { user: 'ops1', role: 'operations' }) === 0, 'م�
 D.db.prepare("UPDATE operations SET status='في الطريق' WHERE code=?").run('OP-STG1');
 ok(S.syncFromStatus('OP-STG1', {}) === 10 && S.has('OP-STG1', 10), 'حالة «في الطريق» كتبت المرحلة ١٠');
 console.log(fail ? 'FAILED ' + fail : 'PASS ' + pass);
-H.done();
+H.done(null, { pass, fail });   // ZERO_CHECKS: الفحص بيعدّ بنفسه — لازم يعلن عدده
 process.exit(fail ? 1 : 0);
