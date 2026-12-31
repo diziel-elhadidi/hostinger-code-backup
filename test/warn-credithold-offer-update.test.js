@@ -21,7 +21,7 @@ const W = require('../warngate');
   H.ins('parties', { code: 'CL-API', name: 'عميل API', type: 'عميل مباشر', kind: 'client', status: 'نشط', approval: 'معتمد', pay_terms: 'آجل ٣٠ يوم', credit_days: 30, phone: '01000000221', credit_limit: 100000 });
   H.ins('parties', { code: 'CL-OTH', name: 'عميل تاني', type: 'عميل مباشر', kind: 'client', status: 'نشط', approval: 'معتمد', pay_terms: 'آجل ٣٠ يوم', credit_days: 30, phone: '01000000222' });
   // وحدة الحساب «طن» إجبارية: من غيرها OFFER-BASIS بيرفض بـ٤٠٠ قبل ما الطلب يوصل لبوابة الائتمان خالص.
-  const ofId = H.ins('offers', { code: 'OF-API', client: 'CL-API', status: 'جديد', approval: 'معتمد', date: today, from_place: 'القاهرة', to_place: 'أسيوط', price: 5000, currency: 'EGP', unit: 'طن', pay_terms: 'آجل ٣٠ يوم' });
+  const ofId = H.ins('offers', { code: 'OF-API', client: 'CL-API', status: 'جديد', approval: 'معتمد', date: today, from_place: 'القاهرة', to_place: 'أسيوط', price: 5000, currency: 'EGP', unit: 'طن', pay_terms: 'آجل ٣٠ يوم', pay_method: 'كاش' });
   // جدول حجز الائتمان بيتعمل من الموديول نفسه — نستدعي ensure بأمان قبل الإدخال
   try { require('../credit-holds').ensure(); } catch (e) { }
   H.ins('api_credit_holds', { offer_id: ofId, offer: 'OF-API', party: 'CL-API', amount: 5000, created_at: new Date().toISOString(), hold_expires_at: later });

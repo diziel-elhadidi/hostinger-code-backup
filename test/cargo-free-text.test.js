@@ -15,7 +15,8 @@ const CT = require('../cargotypes');
   const uid = H.user('adm-cargo', 'admin');
   const cookie = H.sess(uid);
   H.ins('parties', { code: 'CL-CG', name: 'عميل البضاعة', type: 'عميل مباشر', tax_class: 'شركة' });
-  const base = { client: 'CL-CG', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22' };
+  // ٣١ ديسمبر ٢٠٢٦: شروط السداد ووسيلتها بقوا إجباريين على العرض (بند 2241) — البند المقيس هنا مش الإجبار.
+  const base = { pay_terms: 'immediate', pay_method: 'كاش', client: 'CL-CG', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22' };
   const codeOf = (r) => (r.json && (r.json.code || (r.json.row && r.json.row.code) || (r.json.offer && r.json.offer.code))) || null;
   const cargoOf = (code) => { try { return (D.db.prepare('SELECT cargo FROM offers WHERE code=?').get(String(code)) || {}).cargo; } catch (e) { return null; } };
   const audits = (action) => { try { return D.db.prepare('SELECT code, detail FROM audit WHERE action=? ORDER BY at DESC').all(action); } catch (e) { return []; } };

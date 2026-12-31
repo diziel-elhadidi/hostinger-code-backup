@@ -12,7 +12,14 @@ const nowISO = () => new Date().toISOString();
 const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 const logAct = (action, entity, id, extra) => { try { require('./actionlog').log(Object.assign({ action, entity, entity_id: id || null, surface: 'system' }, extra || {})); } catch (x) { console.error('payfields.alog', x.message); } };
 // قائمة الوسائل المعتمدة (نفس المسميات التي تستخدمها المحاسبة في التحصيل)
-const METHODS = ['كاش', 'تحويل بنكي', 'إنستاباي', 'شيك', 'محفظة إلكترونية', 'بطاقة'];
+// PAY-METHODS-TWO-LISTS (قرار محمد ٣١ ديسمبر ٢٠٢٦): مصدر واحد — meta.DEFAULT_LISTS.pay_methods.
+// كانت هنا قايمة تانية («محفظة إلكترونية» بدل «محفظة إيزي كاش»، وناقصة «شيك» ترتيبًا) فبقى في قايمتين متعارضتين.
+const METHODS = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.pay_methods) || ['كاش', 'تحويل بنكي', 'إنستاباي', 'محفظة إيزي كاش', 'شيك', 'بطاقة'];
+// القايمة الفعّالة: لو المالك عدّل settings.lists.pay_methods نستخدمها، وإلا الافتراضية من meta
+const liveMethods = () => {
+  try { const L = (D.getSettings() || {}).lists || {}; if (Array.isArray(L.pay_methods) && L.pay_methods.length) return L.pay_methods; } catch (e) {}
+  return METHODS;
+};
 
 let _ready = false;
 function col(table, name, ddl) {
@@ -53,7 +60,7 @@ function updateInvoice(no, body, u) {
   const inv = D.db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(String(no || ''));
   if (!inv) throw err(404, 'الفاتورة غير موجودة');
   const method = body && body.method !== undefined ? String(body.method || '').trim() : inv.method;
-  if (method && METHODS.indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method + ' — المسموح: ' + METHODS.join(' / '));
+  if (method && liveMethods().indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method + ' — المسموح: ' + METHODS.join(' / '));
   const terms = body && body.pay_terms !== undefined ? String(body.pay_terms || '').trim().slice(0, 300) : inv.pay_terms;
   const cd = body && body.credit_days !== undefined ? (body.credit_days === '' || body.credit_days == null ? null : Math.max(0, Math.round(N(body.credit_days)))) : inv.credit_days;
   D.db.prepare('UPDATE invoices SET method=?, pay_terms=?, credit_days=? WHERE invoice_no=?').run(method || null, terms || null, cd, inv.invoice_no);
@@ -81,7 +88,7 @@ function setLine(table, id, body, u) {
   const l = D.db.prepare('SELECT * FROM ' + table + ' WHERE id=?').get(+id);
   if (!l) throw err(404, 'سطر القسط غير موجود');
   const method = body && body.method !== undefined ? String(body.method || '').trim() : l.method;
-  if (method && METHODS.indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method);
+  if (method && liveMethods().indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method);
   const ref = body && body.reference !== undefined ? String(body.reference || '').trim().slice(0, 80) : l.reference;
   D.db.prepare('UPDATE ' + table + ' SET method=?, reference=? WHERE id=?').run(method || null, ref || null, l.id);
   logAct('update', table, table + ':' + l.id, { before: { method: l.method, reference: l.reference }, after: { method: method || null, reference: ref || null } });
@@ -147,7 +154,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   const showTest = role === 'admin' && String((req && req.url) || '').includes('show_test=1');
   const qs = new URL(String((req && req.url) || ''), 'http://x').searchParams;
 
-  if (method === 'GET' && p[1] === 'methods' && !p[2]) return send(res, 200, { methods: METHODS }), true;
+  if (method === 'GET' && p[1] === 'methods' && !p[2]) return send(res, 200, { methods: liveMethods() }), true;
   if (method === 'GET' && p[1] === 'invoices' && !p[2]) return send(res, 200, { invoices: invoiceList({ showTest }) }), true;
   if (method === 'GET' && p[1] === 'invoice' && p[2]) { const v = invoice(decodeURIComponent(p[2])); if (!v) throw nf('الفاتورة غير موجودة'); return send(res, 200, v), true; }
   if (method === 'POST' && p[1] === 'invoice' && p[2]) { need(); return send(res, 200, updateInvoice(decodeURIComponent(p[2]), await readBody(req), u)), true; }
@@ -160,4 +167,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   return false;
 }
 
-module.exports = { ensure, route, METHODS, invoice, invoiceList, updateInvoice, plans, setLine, terms, saveTerms, clientMethods, nextDue };
+module.exports = { ensure, route, METHODS, liveMethods, invoice, invoiceList, updateInvoice, plans, setLine, terms, saveTerms, clientMethods, nextDue };

@@ -1,6 +1,8 @@
 'use strict';
 // P04 · OFFER-SAVE-SILENT-FAIL — «حفظ» في فورم العرض مش بيحفظ تغيير الحالة ومفيش رسالة خطأ.
 // القياس: تغيير حالة العرض من الـAPI الحقيقي وقراءة اللي اتخزن فعلًا.
+// ملاحظة (٣١ ديسمبر ٢٠٢٦): شروط السداد ووسيلتها بقوا إجباريين على العرض (بند 2241)،
+// فصف البداية هنا بيتزرع بيهم — البند اللي بنقيسه هو حفظ تغيير الحالة، مش الإجبار.
 const H = require('./_browserharness.js');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  [' + x + ']' : '')); } else { pass++; console.log('  ok   ' + l + (x ? '  [' + x + ']' : '')); } };
@@ -9,7 +11,7 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
   const s = await H.start('p04offersave');
   const now = new Date().toISOString();
   s.D.db.prepare("INSERT INTO parties(code,name,type,phone,credit_limit,credit_days,created_at,updated_at) VALUES('CL-OS','عميل حفظ العرض','عميل','01000001414',500000,30,?,?)").run(now, now);
-  s.D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,cargo,tons,unit,calc,qty_plan,price,status,approval,created_at,updated_at) VALUES('OF-OS','2026-12-31','CL-OS','القاهرة','أسوان','جاف',20,'طن','بالوزن',20,5000,'جديد',NULL,?,?)").run(now, now);
+  s.D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,cargo,tons,unit,calc,qty_plan,price,status,approval,pay_terms,pay_method,created_at,updated_at) VALUES('OF-OS','2026-12-31','CL-OS','القاهرة','أسوان','جاف',20,'طن','بالوزن',20,5000,'جديد',NULL,'immediate','كاش',?,?)").run(now, now);
 
   const put = async (b) => { const r = await fetch(s.base + '/api/offers/OF-OS', { method: 'PUT', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-requested-with': 'app', 'x-edit-reason': 'P04 status check' }, body: JSON.stringify(b) }); return { st: r.status, t: (await r.text()).slice(0, 160) }; };
 

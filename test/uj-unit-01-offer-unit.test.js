@@ -15,7 +15,7 @@ const D = H.D;
   const cookie = H.sess(uid);
   H.ins('parties', { code: 'CL-U1', name: 'عميل الوحدة', type: 'عميل مباشر', tax_class: 'شركة' });
 
-  const base = { client: 'CL-U1', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22' };
+  const base = { pay_terms: 'immediate', pay_method: 'كاش', client: 'CL-U1', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22' };   // شروط السداد إجبارية من ٣١ ديسمبر (بند 2241)
   const post = (body) => H.call('POST', '/api/offers', { cookie, body });
   const unitOf = (code) => { try { return D.db.prepare('SELECT unit, calc FROM offers WHERE code=?').get(String(code)); } catch (e) { return null; } };
   const codeOf = (r) => (r.json && (r.json.code || (r.json.row && r.json.row.code) || (r.json.offer && r.json.offer.code))) || null;

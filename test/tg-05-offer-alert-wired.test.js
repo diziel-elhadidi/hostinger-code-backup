@@ -18,7 +18,7 @@ const orig = OA.notifyNewOffer;
   const cookie = H.sess(uid);
   H.ins('parties', { code: 'CL-TG5', name: 'عميل تنبيه', type: 'عميل مباشر', tax_class: 'شركة' });
 
-  const base = { client: 'CL-TG5', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 20, trucks_needed: 1, deliver_by: '2027-02-01', weigh_tol: 0.003, start_date: '2026-12-25', calc: 'بالوزن (طن)', unit: 'طن' };
+  const base = { pay_terms: 'immediate', pay_method: 'كاش', client: 'CL-TG5', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 20, trucks_needed: 1, deliver_by: '2027-02-01', weigh_tol: 0.003, start_date: '2026-12-25', calc: 'بالوزن (طن)', unit: 'طن' };   // شروط السداد إجبارية من ٣١ ديسمبر (بند 2241)
   const post = (body) => H.call('POST', '/api/offers', { cookie, body });
   const codeOf = (r) => (r.json && (r.json.code || (r.json.row && r.json.row.code) || (r.json.offer && r.json.offer.code))) || null;
 

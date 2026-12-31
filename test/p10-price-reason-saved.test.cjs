@@ -12,7 +12,7 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
   try { s.D.db.prepare("INSERT INTO owner_accounts(username) VALUES('melhadidi')").run(); } catch (e) { }
   const now = new Date().toISOString();
   s.D.db.prepare("INSERT INTO parties(code,name,type,phone,created_at,updated_at) VALUES('CL-PR','عميل سبب السعر','عميل','01000000222',?,?)").run(now, now);
-  s.D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,cargo,tons,unit,calc,qty_plan,price,status,created_at,updated_at) VALUES('OF-PR','2026-12-31','CL-PR','القاهرة','الإسكندرية','جاف',20,'طن','بالوزن',20,5000,'جديد',?,?)").run(now, now);
+  s.D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,cargo,tons,unit,calc,qty_plan,price,status,pay_terms,pay_method,created_at,updated_at) VALUES('OF-PR','2026-12-31','CL-PR','القاهرة','الإسكندرية','جاف',20,'طن','بالوزن',20,5000,'جديد','immediate','كاش',?,?)").run(now, now);
 
   try { s.D.setSetting('credit_gate_mode', 'off'); } catch (e) { }
   const put = async (body) => { const r = await fetch(s.base + '/api/offers/OF-PR', { method: 'PUT', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify(body) }); return { st: r.status, t: (await r.text()).slice(0, 200) }; };
