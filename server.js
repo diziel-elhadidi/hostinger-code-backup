@@ -5137,7 +5137,8 @@ const SETTINGS_NOT_SAVED = [];
       // 2026-12-23 (قرار محمد): «نعم» على العهدة = سجل عهدة يتخلق تلقائي (من غير مبلغ) — الإقرار بيفضل بإيد السواق
       if (e === 'operations' && String(out.has_custody || '') === 'نعم' && !cust) { try { require('./custodyflow').ensureRecord(c, u); } catch (e2) { D.audit('system', 'custody_record_auto_failed', 'operations', c, { error: String((e2 && e2.message) || e2) }); } }
     if (e === 'tasks' && String(out.status || '') === 'بانتظار الاعتماد') NT.taskFlow(code, Object.assign({}, out), 'review', u);   // مهمة اتسجلت وهي مستنية اعتماد
-    if (e === 'offers' && nz(out.price)) { try { require('./priceguard').record({ offer: code, price: out.price, from_place: out.from_place, to_place: out.to_place, truck_type: out.truck_type, tons: out.tons, by: u.username }); } catch (e2) { } }
+    // PRICEGUARD-WIRING: nz مش في النطاق هنا — فحص مباشر بدل ما ننده دالة مش معرّفة
+    if (e === 'offers' && out.price != null && out.price !== '' && Number(out.price) > 0) { try { require('./priceguard').record({ offer: code, price: out.price, from_place: out.from_place, to_place: out.to_place, truck_type: out.truck_type, tons: out.tons, by: u.username }); } catch (e2) { } }
     if (e === 'offers' && String(out.status || '') === 'جديد') NT.offerTask('new', code, out, u);   // مهمة من الشغل الحقيقي: طلب جديد لمسؤول العمليات
     if (e === 'offers' && String(out.status || '') === 'مرسل للعميل') NT.offerTask('sent', code, out, u);   // عرض سعر مبعوت: مهمة متابعة
     if (e === 'ledger') NT.payment(code, out, u);   // المرحلة ١: دفعة مسجلة — الطرف المعني + المالية (المعلقة لا تُرسل للطرف)
