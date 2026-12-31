@@ -32,7 +32,7 @@ const ar = String(A.page('ar', { url: '/download' }));
 for (const k of ['client', 'staff', 'partner']) {
   ok(ar.indexOf(URL[k]) > -1, 'صفحة /download (عربي) فيها لينك Google Play لتطبيق ' + k);
 }
-ok(count(ar, 'متاح على Google Play') === 3, 'التلات كروت بيعرضوا «متاح على Google Play» (٣ مرات)', 'count=' + count(ar, 'متاح على Google Play'));
+ok(count(ar, 'افتح Google Play') === 3, 'التلات كروت بيعرضوا زرار «افتح Google Play» (٣ مرات)', 'count=' + count(ar, 'افتح Google Play'));
 ok(ar.indexOf('ليس على Google Play بعد') === -1, 'مفيش أي كارت بيقول «ليس على Google Play بعد»');
 ok(ar.indexOf('app.diziel.partner') > -1 && count(ar, 'play.google.com/store/apps/details') === 3, 'عدد أزرار المتجر = ٣ بالظبط', 'count=' + count(ar, 'play.google.com/store/apps/details'));
 
@@ -41,21 +41,14 @@ const en = String(A.page('en', { url: '/download' }));
 for (const k of ['client', 'staff', 'partner']) {
   ok(en.indexOf(URL[k]) > -1, 'صفحة /download (إنجليزي) فيها لينك المتجر لتطبيق ' + k);
 }
-ok(count(en, 'Available on Google Play') === 3, 'التلات كروت (إنجليزي) بيعرضوا «Available on Google Play»', 'count=' + count(en, 'Available on Google Play'));
+ok(count(en, 'Open Google Play') === 3, 'التلات كروت (إنجليزي) بيعرضوا زرار «Open Google Play»', 'count=' + count(en, 'Open Google Play'));
 ok(en.indexOf('Not on Google Play yet') === -1, 'مفيش «Not on Google Play yet» في النسخة الإنجليزية');
 
-// ---- ٣) سجل بناء ملفه مش موجود: التحذير بيتكلم عن نسخة الموقع بس، والمتجر بيفضل معروض ----
-// بنحقن صف بناء لملف مش موجود على الديسك — ده اللي بيولّع رسالة «مش متاحة حاليًا».
-const D = require(path.join(ROOT, 'db'));
-A.ensure();
-D.db.prepare("INSERT INTO app_builds (app_key, name, version, build_number, file_path, size_bytes, sha256, built_at, created_at, is_test) VALUES ('partner','تطبيق التشغيل (السواق والشريك)','0.0.0-test',1,'/download/apk/partner/not-on-disk.apk',1,'x','2026-12-28','2026-12-28',0)").run();
-const reg = A.registry().apps.find((a) => a.key === 'partner');
-ok(reg && reg.latest && reg.latest.available === false, 'السجل بيعتبر الملف غير متاح (latest.available=false) لما الملف مش على الديسك');
-const ar2 = String(A.page('ar', { url: '/download' }));
-const partnerCard = ar2.slice(ar2.indexOf('تطبيق التشغيل'), ar2.indexOf('تطبيق الموظفين'));
-ok(partnerCard.indexOf('النسخة المرفوعة على الموقع مش متاحة حاليًا') > -1, 'التحذير بيقول إن نسخة الموقع هي اللي مش متاحة، مش إن التطبيق مش منشور');
-ok(partnerCard.indexOf(URL.partner) > -1, 'مع التحذير، لينك Google Play لسه معروض (مفيش طريق مسدود)');
-ok(partnerCard.indexOf('النسخة الرسمية على Google Play') > -1, 'نص التحذير بيوجّه للمتجر كنسخة رسمية');
+// ---- ٣) ٢٠٢٦-١٢-٣١: مفيش ملفات تطبيقات على السيرفر — مفيش سجل بناء ولا زرار ملف، والمتجر هو الطريق الوحيد ----
+ok(ar.indexOf('.apk') === -1 && en.indexOf('.apk') === -1, 'الصفحتين بريئتين من أي ملف تطبيق');
+const reg = A.registry();
+ok(reg && Array.isArray(reg.apps) && reg.apps.length === 3, 'السجل بيرجّع التلات تطبيقات');
+ok(reg.apps.every((a) => !('latest' in a) && a.play && a.play.on), 'السجل فيه حالة المتجر بس (مفيش إصدارات ملفات)');
 
 // ---- ٤) ورقة التطبيقات في public/app.js: البنية (مش سلوك متصفح) ----
 // (فحص نصي/بنية — مقصود: app.js بيتنفّذ في المتصفح، والسلوك المُثبت فوق هو سلوك السيرفر)

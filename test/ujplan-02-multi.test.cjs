@@ -1,5 +1,7 @@
 'use strict';
 // UJ-PLAN-2 — أكثر من خطة واختيار خطة عند الطلب
+// ٣١ ديسمبر ٢٠٢٦ (وكيل فحص P01): عزل بوابة أوراق العميل — الفحص عن تعدد الخطط مش عن مستندات العميل.
+{ const _p = require.resolve('../reqquote'); require.cache[_p] = { id: _p, filename: _p, loaded: true, exports: { assertClientDocs() { }, assertClientDocsApproved() { }, clientDocs: () => ({ ok: true, kind: 'شركة', need: [], missing: [], unapproved: [] }), clientClass: () => ({ kind: 'company' }) } }; }
 const { boot, ok, finish, PLAN } = require('./ujplan-harness.cjs');
 const { p, offers } = boot();
 

@@ -52,7 +52,6 @@ function tripsOf(c, who) {   // الرحلات المعتمدة التي هذا 
   if (who.kind === 'supplier') return ops.filter(o => o.supplier === who.code);
   if (who.kind === 'owner') return ops.filter(o => o._o1 === who.code || o._o2 === who.code);
   if (who.kind === 'driver') return ops.filter(o => o.driver === who.code);
-  if (who.kind === 'agent') return ops.filter(o => o.agent === who.code);   // 2026-12-30: رحلات الوكيل — بند (ب) من أمر main
   return [];
 }
 
@@ -65,7 +64,6 @@ function listFor(who) {
   const trips = tripsOf(c, who);
   // ملفي أنا
   if (who.kind === 'driver') push('مستنداتي', rows('drivers', [who.code]));
-  else if (who.kind === 'agent') push('مستنداتي', rows('agents', [who.code]).concat(rows('parties', [who.code])));   // 2026-12-30: مستندات الوكيل على سجله هو
   else push('مستنداتي', rows('parties', [who.code]).filter(a => a.kind !== 'إيصال تحويل من العميل' || who.kind === 'client'));
   // أسطولي (صاحب العربية)
   if (who.kind === 'supplier' || who.kind === 'owner') {
@@ -124,10 +122,6 @@ function visibleDocs(who, u) {
 
 function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code, client_class: p.client_class || null } : null; }
 function driverWho(u) { const c = K.computeAll(); const d = c.maps.drv.get(u.party); return d ? { kind: 'driver', code: d.code } : null; }
-// 2026-12-30 (أمر main): الوكيل والسواق ليهم مستندات برضه — قبل كده docs.js كان بيرفضهم 403.
-function agentWho(u) { try { const pc = String((u && u.party) || '').trim(); const row = D.db.prepare('SELECT code FROM agents WHERE code=? OR own_party=? OR user_id=? ORDER BY id LIMIT 1').get(pc, pc, (u && u.id) || 0); return row && row.code ? { kind: 'agent', code: row.code } : null; } catch (e) { return null; } }
-// قرار الدور: مين صاحب المستندات على المسار ده. الوكيل والسواق بيدخلوا من مسار البوابة كمان (تطبيق واحد).
-function resolveWho(u, isPortal, H) { const h = H || { partyWho, driverWho, agentWho }; if (!u) return null; const byRole = (r) => (r === 'portal' ? h.partyWho(u) : (r === 'agent' ? h.agentWho(u) : (r === 'driver' ? h.driverWho(u) : null))); return isPortal ? byRole(u.role) : (u.role === 'driver' ? h.driverWho(u) : (u.role === 'agent' ? h.agentWho(u) : (u.role === 'portal' ? h.partyWho(u) : null))); }
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, nf, forbid } = ctx;
@@ -136,7 +130,7 @@ async function route(ctx) {
   if (await require('./appapi').route(ctx)) return true;
   const isPortal = p[0] === 'portal' && p[1] === 'docs', isDriver = p[0] === 'driver' && p[1] === 'docs';
   if (!isPortal && !isDriver) return false;
-  const who = resolveWho(u, isPortal);
+  const who = isPortal ? (u.role === 'portal' ? partyWho(u) : null) : (u.role === 'driver' ? driverWho(u) : null);
   if (!who) throw forbid('المستندات لحسابات الأطراف والسواقين');
   // السواق يرفع من رحلته: صور الشحنة، والبوليصة، وإيصالات مصروفات الطريق
   if (method === 'POST' && isDriver && !p[2]) {
@@ -227,4 +221,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, listFor, resolveWho, agentWho, tripsOf, KIND, SELF_KINDS, selfDocKind, SHIPMENT_KINDS, VEHICLE_KINDS, DRIVER_FOR_CLIENT };
+module.exports = { route, listFor, KIND, SELF_KINDS, selfDocKind, SHIPMENT_KINDS, VEHICLE_KINDS, DRIVER_FOR_CLIENT };

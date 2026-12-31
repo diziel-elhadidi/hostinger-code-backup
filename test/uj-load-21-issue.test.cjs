@@ -46,7 +46,8 @@ ok(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(b1.verify_code)), 'معاها كود 
 ok(b1.status === 'valid', 'حالتها valid (سارية)', b1.status);
 let dupErr = null; try { B.issue({ opCode: 'OP-2026-9001', woCode: 'WO-9001', snapshot: SNAP, isTest: true }, 'qa21'); } catch (e) { dupErr = e.message; }
 ok(dupErr === 'BOL_EXISTS', 'إصدار تاني على نفس النقلة بيترفض (BOL_EXISTS) مش بيعمل صف تاني', dupErr);
-ok(D.db.prepare("SELECT COUNT(*) c FROM bols WHERE op_code='OP-2026-9001'").get().c === 1, 'في القاعدة بوليصة واحدة بس للنقلة');
+const _bdb = new (require('node:sqlite').DatabaseSync)(require('node:path').join(process.env.DATA_DIR, 'app.db'));
+ok(_bdb.prepare("SELECT COUNT(*) c FROM bols WHERE op_code='OP-2026-9001'").get().c === 1, 'في القاعدة بوليصة واحدة بس للنقلة');
 
 console.log('— سطرين محمد المعتمدين في القالب المطبوع —');
 const html = B.printHtml({ snapshot: JSON.stringify(SNAP), verify_code: b1.verify_code, bol_no: b1.bol_no, signatures: [] }, 'client', {});

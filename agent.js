@@ -31,40 +31,11 @@ function agentOfUser(u) {
     return row || null;
   } catch (e) { return null; }
 }
-// AGENT-CODE-COLLISION (٢٩ ديسمبر ٢٠٢٦): الكود كان بيتولّد من «أكبر رقم + ١» — أي كود غير رقمي أو فجوة
-// كانت بتخلي الكود الجديد يصطدم بـ UNIQUE(agents.code) والاعتماد يرجع «القيمة مكررة». بقى بيدوّر على أول كود فاضي.
-function nextCode() {
-  // AGENT-CODE-ISTEST (٢٩ ديسمبر ٢٠٢٦): الترقيم كان بيقرأ agents من الطبقة المفلترة (is_test=0)، فصف فحص مخفي بكود AG-005
-  // كان بيخلي الترقيم يختار AG-005 تاني، والـUNIQUE على code يرفض اعتماد تسجيل الوكيل. القراءة بقت من الجدول الخام شامل صفوف الاختبار.
-  const taken = new Set(D.withTest(() => D.db.prepare('SELECT code FROM agents').all()).map((r) => String(r.code || '').toUpperCase()));
-  let n = 1;
-  for (const c of taken) { const m = /^AG-(\d+)$/.exec(c); if (m) n = Math.max(n, parseInt(m[1], 10) + 1); }
-  let code = 'AG-' + String(n).padStart(3, '0');
-  while (taken.has(code.toUpperCase())) { n++; code = 'AG-' + String(n).padStart(3, '0'); }
-  return code;
-}
+function nextCode() { const r = D.db.prepare("SELECT code FROM agents ORDER BY CAST(substr(code, 4) AS INTEGER) DESC LIMIT 1").get(); return 'AG-' + String(r ? parseInt(r.code.slice(3), 10) + 1 : 1).padStart(3, '0'); }
 
 // إنشاء الوكيل من طلب تسجيل معتمد (بيتنادى من onboard.convert جوه نفس المعاملة)
 function createFromSignup(s, user, b, admin, bad) {
-  const d = defaults();
-  // AGENT-REUSE (٢٩ ديسمبر ٢٠٢٦ — عطل اعتماد تسجيل الوكيل): لو فيه سجل وكيل بالفعل لنفس الحساب أو نفس الرقم،
-  // الاعتماد بيكمّل عليه بدل ما ينشئ سجل تاني. قبل كده كان ممكن يطلع وكيلين لنفس الشخص أو يصطدم بالكود.
-  const _ph = String(s.phone || '').trim();
-  const _ex = D.db.prepare('SELECT * FROM agents WHERE user_id=? OR (phone IS NOT NULL AND phone=?) ORDER BY id LIMIT 1').get(user.id, _ph || null);
-  if (_ex) {
-    const _patch = { name: s.name || _ex.name, phone: _ph || _ex.phone || null, area: s.address || _ex.area || null };
-    if (TRACKS.includes(s.contact) && !_ex.track) _patch.track = s.contact;
-    if (b && b.reg_fee !== undefined && b.reg_fee !== '') _patch.reg_fee = money(b.reg_fee, bad, 'عمولة التسجيل');
-    if (b && b.trip_pct !== undefined && b.trip_pct !== '') _patch.trip_pct = pctOk(b.trip_pct, bad);
-    // agents ماعندهاش updated_at/updated_by — التحديث بأعمدة الجدول الحقيقية بس
-    const _cols = Object.keys(_patch).filter((k) => _patch[k] !== undefined);
-    if (_cols.length) D.db.prepare('UPDATE agents SET ' + _cols.map((k) => k + '=?').join(',') + ' WHERE code=?').run(..._cols.map((k) => _patch[k]), _ex.code);
-    D.db.prepare('UPDATE users SET role=?, party=?, perms=NULL WHERE id=?').run(ROLE, _ex.code, user.id);
-    try { require('./persons').onAccountCreated({ username: user.username, entity: 'agents', entity_code: _ex.code, role: 'وكيل' }); } catch (e) { }
-    D.audit(admin.username, 'agent_reuse', 'agents', _ex.code, { signup: s.id, name: s.name });
-    return _ex.code;
-  }
-  const code = nextCode();
+  const d = defaults(); const code = nextCode();
   const fee = b.reg_fee !== undefined && b.reg_fee !== '' ? money(b.reg_fee, bad, 'عمولة التسجيل') : d.reg_fee; const pct = b.trip_pct !== undefined && b.trip_pct !== '' ? pctOk(b.trip_pct, bad) : d.trip_pct;
   const _nid = require('./persons').normNid((b && b.national_id) || s.national_id);
   D.db.prepare('INSERT INTO agents(code,user_id,name,phone,area,track,status,reg_fee,trip_pct,join_date,notes,created_at,created_by,national_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')

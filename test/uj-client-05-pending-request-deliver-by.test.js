@@ -46,10 +46,10 @@ const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', t
 
 (async () => {
   const P_PEND = 'CD-UJ05P', P_OK = 'CD-UJ05A';
-  ins('parties', { client_class: 'فرد', code: P_PEND, name: 'عميل بانتظار الموافقة', type: 'عميل مباشر', status: 'نشط', approval: 'بانتظار الموافقة', phone: '01000000501', is_test: 0 });
+  ins('parties', { client_class: 'فرد', national_id: '29001011234540', code: P_PEND, name: 'عميل بانتظار الموافقة', type: 'عميل مباشر', status: 'نشط', approval: 'بانتظار الموافقة', phone: '01000000501', is_test: 0 });
   D.db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(P_PEND);
   ins('attachments', { entity: 'parties', ref_code: P_PEND, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
-  ins('parties', { client_class: 'فرد', code: P_OK, name: 'عميل معتمد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000502', is_test: 0 });
+  ins('parties', { client_class: 'فرد', national_id: '29001011234541', code: P_OK, name: 'عميل معتمد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000502', is_test: 0 });
   ins('attachments', { entity: 'parties', ref_code: P_OK, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   const perms = JSON.stringify({ owner: true, request: true });
   const uPend = user('ujc05_pend', 'portal', P_PEND, { perms });

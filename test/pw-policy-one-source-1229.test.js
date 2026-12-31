@@ -30,10 +30,10 @@ server.listen(0, '127.0.0.1', async () => {
     ok(pub.json.pw_min === 6 && pub.json.pw_min_staff === 12, '٤) القيم من الإعداد ٦/١٢', pub.json.pw_min + '/' + pub.json.pw_min_staff);
 
     // ٦ حروف يتقبل فعلًا في التسجيل
-    const six = await call(port, 'POST', '/api/signup', { kind: 'client', name: 'عميل ستة', phone: '01001112220', password: 'Abc123', client_class: 'فرد', accept_terms: true });
+    const six = await call(port, 'POST', '/api/signup', { kind: 'client', name: 'عميل ستة', phone: '01001112220', password: 'Abc123', client_class: 'فرد', national_id: '29001011234525', accept_terms: true });
     ok(six.status === 200, '٥) كلمة سر ٦ حروف بتتقبل في /api/signup', six.status + ' ' + six.body.slice(0, 70));
     // ٥ حروف يترفض
-    const five = await call(port, 'POST', '/api/signup', { kind: 'client', name: 'عميل خمسة', phone: '01001112221', password: 'Abc12', client_class: 'فرد', accept_terms: true });
+    const five = await call(port, 'POST', '/api/signup', { kind: 'client', name: 'عميل خمسة', phone: '01001112221', password: 'Abc12', client_class: 'فرد', national_id: '29001011234526', accept_terms: true });
     ok(five.status === 400, '٦) كلمة سر ٥ حروف بتترفض', five.status + ' ' + five.body.slice(0, 80));
     ok(/6/.test(five.body), '٧) رسالة الرفض بتقول الحد الأدنى الصح (٦)', five.body.slice(0, 90));
 

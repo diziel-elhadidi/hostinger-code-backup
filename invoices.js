@@ -667,10 +667,9 @@ function creditOf(partyCode, cur) {
   if (!r) return 0;
   return r2(r.s);
 }
-function addCredit({ party, cur, amount, source, ref, user, note, spendable }) {
+function addCredit({ party, cur, amount, source, ref, user, note }) {
   const amt = r2(N(amount)); if (!(amt > 0)) return null;
-  // spendable: رصيد قابل للاستخدام مهما كان المبلغ — شحن المحفظة (قرار محمد ٢٩/١٢: الـ٥٠٠٠ مش حد للمحفظة).
-  const state = (spendable === true) ? 'رصيد' : (amt >= CREDIT_REFUND_MIN ? 'رد مطلوب' : 'رصيد');
+  const state = amt >= CREDIT_REFUND_MIN ? 'رد مطلوب' : 'رصيد';
   // created_at مكتوب هنا كمان: على برود العمود ده NOT NULL من المخطط القديم ومش بياخد default،
   // فلو الـINSERT ممررهوش بيرمي "NOT NULL constraint failed" — ده اللي كان بيخلي إضافة الرصيد تفشل.
   const at = now();

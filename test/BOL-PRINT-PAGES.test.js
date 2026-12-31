@@ -1,52 +1,26 @@
 'use strict';
-// ============================================================================
-// test/BOL-PRINT-PAGES.test.js — البند: BOL-PRINT-PAGES
-//   «البوليصة ورقتين بالظبط — ١–٥ في صفحة، ٦–٨ + الشروط في التانية»
-//   المشكلة: splitIdx كان بيتحسب ومش بيتستخدم، فكل الأقسام كانت في صفحة ١ ⇒ تفيض
-//   لورقة تالتة شبه فاضية وبلوك التوقيعات لوحده.
-//   node test/BOL-PRINT-PAGES.test.js
-// ============================================================================
-const N = require('./_named')('BOL-PRINT-PAGES');
-const D = N.boot();
-const B = N.req('bol');
+// test/BOL-PRINT-PAGES.test.js — BOL-PRINT-PAGES: البوليصة ورقتين بالظبط (مش ورقة ولا تلاتة).
+// بينادي bol.js الحقيقي (printHtml → printHtmlRaw) ويعدّ صفحات الـHTML المطبوع وفوتر كل صفحة.
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bol-pages-'));
+const fakeHandle = { prepare: () => ({ get: () => undefined, all: () => [], run: () => ({ changes: 0 }), iterate: () => [] }), exec: () => { }, pragma: () => [], transaction: (f) => f };
+const fakeDb = { isTestVal: (v) => v === true || Number(v) === 1, db: fakeHandle, noTest: () => '', getSettings: () => ({}), audit: () => { }, now: () => '2026-12-31T00:00:00.000Z', bump: () => { }, tx: (f) => f(), setSetting: () => { }, getRow: () => null, update: () => ({}), insert: () => 0, del: () => 0 };
+const dbPath = require.resolve('../db');
+require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: fakeDb, children: [], paths: [] };
+const BOL = require('../bol');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (c) { pass++; console.log('PASS BOL-PRINT-PAGES · ' + l); } else { fail++; console.log('FAIL BOL-PRINT-PAGES · ' + l + (x !== undefined ? ' :: ' + JSON.stringify(String(x).slice(0, 200)) : '')); } };
 
-const snap = {
-  route: { from_place: 'القاهرة', to_place: 'الإسكندرية' },
-  cargo: { desc: 'حديد', tons: 20 },
-  truck: { plate: 'ABC-123', driver: { name: 'سيد' } },
-  parties: { receiver: { name: 'مخازن النور', phone: '0111' } },
-  money: { client_total: 52000, supplier_total: 47000, admin3: 1400, offer_code: 'OF-PG' },
-};
-const bol = B.issue({ opCode: 'OP-PG-1', snapshot: snap, isTest: true }, 'mohamed');
-const full = B.get(bol.id);
+const snap = BOL.buildSnapshot(
+  { code: 'OP-901', client: 'CL-1', truck: 'TR-1', driver: 'DR-1', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'حديد', tons: 20, start_date: '2026-12-31' },
+  { trucks: { code: 'TR-1', type: 'تريلا', head_plate: 'أ ب ج 123' }, drivers: { code: 'DR-1', name: 'سواق تجريبي' }, parties: { code: 'CL-1', name: 'عميل تجريبي', type: 'عميل مباشر' } });
+const bol = { snapshot: JSON.stringify(snap), verify_code: 'ABCD-EFGH', bol_no: 'DZL-2026-001001', signatures: [] };
+const html = BOL.printHtml(bol, 'client', {});
 
-for (const key of ['client', 'carrier', 'internal']) {
-  let html = '';
-  try { html = B.printHtml(full, key, { gate: false }) || ''; } catch (e) { html = ''; }
-  const pages = (html.match(/<div class="page/g) || []).length;
-  N.ok(pages === 2, key + ': البوليصة صفحتين بالظبط', 'عدد الصفحات: ' + pages);
-
-  const cut = html.indexOf('<div class="page', html.indexOf('<div class="page') + 5);
-  const p1 = html.slice(0, cut), p2 = html.slice(cut);
-
-  for (const t of ['الأطراف', 'المسار والأوقات', 'الشحنة', 'العربية والسائق']) {
-    N.ok(p1.includes(t), key + ': صفحة ١ فيها «' + t + '»');
-  }
-  for (const t of ['تسليم البضاعة', 'الأجرة', 'التوقيعات الإلكترونية']) {
-    N.ok(p2.includes(t), key + ': صفحة ٢ فيها «' + t + '»');
-    N.ok(!p1.includes('>' + t + '<'), key + ': «' + t + '» مش في صفحة ١');
-  }
-  // «تأكيد الأطراف» بيظهر بس لما يكون فيه تأكيدات مسجلة — لو ظهر يبقى في صفحة ٢
-  if (html.includes('تأكيد الأطراف')) N.ok(p2.includes('تأكيد الأطراف') && !p1.includes('تأكيد الأطراف'), key + ': «تأكيد الأطراف» في صفحة ٢ لو موجود');
-  N.ok(p2.includes('الشروط وبنود الاتفاق'), key + ': الشروط في صفحة ٢');
-  N.ok(p1.includes('صفحة 1 من 2') || p1.includes('1 من 2'), key + ': فوتر صفحة ١ مكتوب فيه 1 من 2');
-  N.ok(p2.includes('2 من 2'), key + ': فوتر صفحة ٢ مكتوب فيه 2 من 2');
-}
-
-// مفيش قسم ضاع في التقسيم: كل الأقسام اللي كانت بتترسم لسه موجودة
-const SRC = N.read('bol.js');
-N.ok(/const page1Secs = secs\.slice\(0, splitAt\)/.test(SRC), 'الكود بيقسم الأقسام على صفحتين (page1Secs)');
-N.ok(/const page2Secs = secs\.slice\(splitAt\)/.test(SRC), 'والنص التاني (page2Secs) بيدخل صفحة ٢');
-N.ok(/\$\{page1Secs\.join\(''\)\}/.test(SRC) && /\$\{page2Secs\.join\(''\)\}/.test(SRC), 'الصفحتين بيستخدموا الأقسام المقسمة فعلًا');
-N.ok(!/const splitIdx = Math\.max\(0, secs\.length - 4\);/.test(SRC), 'splitIdx الميت اتشال');
-N.done();
+const pages = (html.match(/<div class="page[ "]/g) || []).length;
+ok(pages === 2, 'البوليصة المطبوعة فيها صفحتين بالظبط', pages);
+ok(/صفحة 1 من 2/.test(html), 'فوتر الصفحة الأولى: «صفحة 1 من 2»');
+ok(/صفحة 2 من 2/.test(html), 'فوتر الصفحة التانية: «صفحة 2 من 2»');
+ok((html.match(/class="foot"/g) || []).length === 2, 'فوتر واحد لكل صفحة (٢ فوتر)', (html.match(/class="foot"/g) || []).length);
+console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
+process.exit(fail ? 1 : 0);

@@ -109,33 +109,6 @@ function driverPct() {
   return DEFAULT_DRIVER_PCT;
 }
 
-// ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js): النسبتين الجديدتين من الإعدادات، والافتراضي في ratedefaults.
-//   client_markup_pct = الفرق اللي بيتزود على سعر العربية · insurance_reserve_pct = المحجوز تأمينات من سعر العربية.
-function clientMarkupPct() {
-  try {
-    const v = +((D.getSettings() || {}).client_markup_pct);
-    if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;
-  } catch (e) { /* الافتراضي */ }
-  return RD.DEFAULT_CLIENT_MARKUP_PCT;
-}
-function insuranceMode() {
-  try { return String((D.getSettings() || {}).insurance_mode || '').trim() === 'fixed' ? 'fixed' : 'percent'; } catch (e) { return 'percent'; }
-}
-function insuranceFixedAmount() {
-  try { const v = +((D.getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { return 0; }
-}
-function dieselCommissionPct() {
-  try { const v = +((D.getSettings() || {}).diesel_commission_pct); if (Number.isFinite(v) && v >= 0 && v < 0.9) return v; } catch (e) { }
-  return RD.DEFAULT_DIESEL_COMMISSION_PCT;
-}
-function insuranceReservePct() {
-  try {
-    const v = +((D.getSettings() || {}).insurance_reserve_pct);
-    if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;
-  } catch (e) { /* الافتراضي */ }
-  return RD.DEFAULT_INSURANCE_RESERVE_PCT;
-}
-
 function ratesFor(caseKey) {
   const l = layerCfg(), cs = casesCfg();
   const key = DEFAULT_CASES[caseKey] ? caseKey : (cs[defaultCaseKey()] ? defaultCaseKey() : 'single');
@@ -658,16 +631,8 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     if (_costKnown != null) {
       const _sup = +_costKnown;
       cost_budget = +_sup.toFixed(2);
-      // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
-      //   التأمينات المحجوزة بقت **١٠٪ من سعر العربية** (تصحيح محمد ٢٩ ديسمبر: مش من الفرق) بدل ١٣٪.
-      //   العربية بتاخد سعرها كامل، والوكيل ٢٪ من سعر العربية، والباقي لديزل. النسب من الإعدادات.
-      //   القسط المكتوب على النقلة (ins) بيفضل هو المحجوز لو موجود — زي ما كان.
-      // ٢٩ ديسمبر ٢٠٢٦ (شرط محمد 302647849): التأمينات نسبة من سعر العربية أو مبلغ ثابت بالجنيه — إعداد.
-      const _resPct = (() => { try { const v = +((require('./db').getSettings() || {}).insurance_reserve_pct); return Number.isFinite(v) && v >= 0 && v < 0.9 ? v : RD.DEFAULT_INSURANCE_RESERVE_PCT; } catch (e) { return RD.DEFAULT_INSURANCE_RESERVE_PCT; } })();
-      const _resFixed = (() => { try { const v = +((require('./db').getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { return 0; } })();
-      const _resMode = (() => { try { return String((require('./db').getSettings() || {}).insurance_mode || '').trim() === 'fixed' ? 'fixed' : 'percent'; } catch (e) { return 'percent'; } })();
-      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * _resPct).toFixed(2));
-      if (_insReservedOut < 0) _insReservedOut = 0;
+      // نفس القرار على فرع سعر المورد المسجّل: القسط المكتوب يكسب، وإلا ١٣٪ × سعر المورد.
+      _insReservedOut = ins > 0 ? ins : +(_insPct * _sup).toFixed(2);   // ٢٨ ديسمبر ١١:٤٤م — كان ٠٫١٣ مكتوبة في الكود؛ بقت من الإعدادات (insurance_pct) زي الفرع التاني
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
       dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
       agent_override = _agentSup;
@@ -844,4 +809,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { insuranceOn, driverPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };

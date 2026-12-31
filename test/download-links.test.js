@@ -1,9 +1,12 @@
 'use strict';
 // ============================================================================
-// أزرار تحميل التطبيقات — بند «متسيبش زرار بيدّي صفحة HTML» (أمر main ١٨ ديسمبر)
+// أزرار تحميل التطبيقات — بند «متسيبش زرار بيدّي صفحة HTML»
+//
+// ٢٠٢٦-١٢-٣١ (قرار محمد عبر Main: «مش عاوز ملفات الـapk، كل التوجيه على جوجل بلاي»):
+// الصفحة مابقاش فيها ملف تطبيق ولا زرار تحميل مباشر — كل تطبيق له زرار واحد على صفحته في المتجر،
+// والتلات تطبيقات منشورة فعلًا على Google Play (تحقق حي: app.diziel.client · .staff · .partner).
+//
 //   node test/download-links.test.js
-// بيتأكد إن: المتجر اللي منشور فعلًا بيظهر، واللي مش منشور بياخد ملف شغّال،
-// ومفيش زرار بيشاور على مسار APK مش موجود على السيرفر.
 // ============================================================================
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,49 +28,41 @@ const APK = require('../apkpage');
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const SRC = fs.readFileSync(path.join(ROOT, 'apkpage.js'), 'utf8');
 
+const STORE = {
+  client: 'https://play.google.com/store/apps/details?id=app.diziel.client',
+  staff: 'https://play.google.com/store/apps/details?id=app.diziel.staff',
+  partner: 'https://play.google.com/store/apps/details?id=app.diziel.partner',
+};
+
 // ---------- حالة المتجر مطابقة للحقيقة ----------
-ok(/app\.diziel\.client/.test(SRC) && /client: \{ on: true/.test(SRC), 'تطبيق العميل مربوط بجوجل بلاي (منشور فعلًا)');
-ok(/app\.diziel\.staff/.test(SRC) && /staff: \{ on: true/.test(SRC), 'تطبيق الموظفين مربوط بجوجل بلاي (منشور فعلًا)');
-// 2026-12-28: الشريك بقى منشور على المتجر (تحقق حي: صفحته بترد 200 ومطوّرها Diziel Co.) — الفحص القديم كان بيثبّت حقيقة بايتت
-ok(/app\.diziel\.partner/.test(SRC) && /partner: \{ on: true/.test(SRC), 'تطبيق الشريك مربوط بجوجل بلاي (منشور فعلًا)');
+for (const k of Object.keys(STORE)) {
+  ok(new RegExp(k + ": \\{ on: true, url: '" + STORE[k].replace(/[.?]/g, (c) => '\\' + c) + "'").test(SRC), 'تطبيق ' + k + ' مربوط بصفحة Google Play (منشور فعلًا)');
+}
 
 // ---------- الصفحة الفعلية ----------
 let ar = '', en = '';
 try { ar = APK.page('ar', { headers: {} }); en = APK.page('en', { headers: {} }); } catch (e) { console.log('✗ توليد الصفحة فشل — ' + e.message); }
-ok(ar.length > 1000, 'صفحة التحميل العربية بتتولد', String(ar.length));
-ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.client/.test(ar), 'العميل: زرار المتجر ظاهر');
-ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.staff/.test(ar), 'الموظفين: زرار المتجر ظاهر');
-ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.partner/.test(ar), 'الشريك: زرار المتجر ظاهر (منشور)');
-ok(/diziel\.com\/download\/diziel-partner\.apk/.test(ar), 'الشريك: زرار على الملف الشغّال على موقع الشركة');
-
-// كل روابط APK الداخلية لازم تكون لملفات موجودة فعلًا
-const hrefs = [...ar.matchAll(/href="([^"]*apk[^"]*)"/g)].map((m) => m[1]);
-const internal = hrefs.filter((h) => h.indexOf('/download/apk/') === 0);
-ok(internal.length === 0, 'مفيش زرار داخلي على مسار APK غير موجود (قاعدة main: مفيش زرار بيودّي صفحة HTML)', internal.join(' · '));
-const external = hrefs.filter((h) => /^https:\/\/diziel\.com\/download\/.+\.apk$/.test(h));
-ok(external.length >= 1, 'روابط الملفات الخارجية بالمسار المتحقق منه', external.join(' · '));
-
-// ---------- الأيقونات: أي صورة في الصفحة لازم تكون ملف موجود فعلًا ----------
-const imgs = [...ar.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]);
-ok(imgs.length >= 1, 'صفحة التحميل فيها أيقونات للتطبيقات', String(imgs.length));
-for (const src of imgs) {
-  const rel = src.split('?')[0];
-  const file = path.join(ROOT, 'public', rel.replace(/^\/+/, ''));
-  ok(rel.indexOf('/download/apk/') === 0, 'الأيقونة من مسار الموقع: ' + rel);
-  ok(fs.existsSync(file), 'ملف الأيقونة موجود: ' + rel);
-  if (fs.existsSync(file)) { const b = fs.readFileSync(file); ok(b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, 'الأيقونة PNG صالحة: ' + rel); }
+ok(ar.length > 800, 'صفحة التطبيقات العربية بتتولد', String(ar.length));
+ok(en.length > 800, 'صفحة التطبيقات الإنجليزية بتتولد', String(en.length));
+for (const k of Object.keys(STORE)) {
+  ok(ar.indexOf(STORE[k]) > -1, 'عربي: زرار المتجر لتطبيق ' + k);
+  ok(en.indexOf(STORE[k]) > -1, 'إنجليزي: زرار المتجر لتطبيق ' + k);
 }
-ok(!/noicon/.test(ar) || imgs.length >= 1, 'بديل الأيقونة بيظهر بس لما الملف مش موجود');
+ok(ar.indexOf('.apk') === -1 && en.indexOf('.apk') === -1, 'مفيش أي ملف تطبيق أو امتداد .apk في الصفحة');
+ok(ar.indexOf('/download/apk') === -1 && en.indexOf('/download/apk') === -1, 'مفيش مسار تحميل ملفات في الصفحة');
+const hrefs = [...ar.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+const dl = hrefs.filter((h) => /\.(apk|aab)($|\?)/i.test(h) || h.indexOf('/download/apk') === 0);
+ok(dl.length === 0, 'مفيش ولا لينك تحميل ملف في الصفحة', dl.join(' · '));
+const storeLinks = hrefs.filter((h) => /^https:\/\/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.(client|staff|partner)$/.test(h));
+ok(storeLinks.length === 3, 'تلات أزرار متجر بالظبط (واحد لكل تطبيق)', 'count=' + storeLinks.length);
 
-// النسخة الإنجليزية كذلك
-ok(/Available on Google Play|play\.google\.com/.test(en), 'النسخة الإنجليزية فيها زرار المتجر');
-ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.partner/.test(en), 'النسخة الإنجليزية فيها متجر الشريك');
-
-// ---------- السيرفر: فشل صفحة التحميل مايرجعش صفحة الهبوط ----------
+// ---------- السيرفر: صفحة /download لسه بتتولد، والملفات القديمة بتحوّل على المتجر ----------
 const dlRoute = (SRV.match(/cleanPth === '\/download'\)[^\n]*/) || [''])[0];
-ok(/catch \(e\)[\s\S]{0,400}writeHead\(503/.test(dlRoute) || /writeHead\(503/.test(dlRoute), 'لو توليد صفحة التحميل فشل بيرد 503 واضح مش صفحة الهبوط', dlRoute.slice(0, 80));
+ok(/catch \(e\)[\s\S]{0,400}writeHead\(503/.test(dlRoute) || /writeHead\(503/.test(dlRoute), 'لو توليد الصفحة فشل بيرد 503 واضح مش صفحة الهبوط', dlRoute.slice(0, 80));
 ok(dlRoute.indexOf('return res.end(H)') > 0, 'المسار لسه بيرد الصفحة عند النجاح');
+ok(/download\\\/diziel-\(client\|partner\|staff\)[\s\S]{0,400}writeHead\(301/.test(SRV), 'الروابط القديمة للملفات بتحوّل 301 (مش بتخدم ملف)', '');
+ok(SRV.indexOf('dlalias') === -1, 'مفيش alias بيرجّع ملف تطبيق من السيرفر');
 
 fs.rmSync(DIR, { recursive: true, force: true });
-console.log(fails ? '\nFAILED download — ' + fails + '/' + checks : '\nOK download — ' + checks + '/' + checks + ' فحص: التلات تطبيقات على المتجر المنشور، ومفيش زرار بيودّي صفحة HTML');
+console.log(fails ? '\nFAILED download — ' + fails + '/' + checks : '\nOK download — ' + checks + '/' + checks + ' فحص: كل التطبيقات على Google Play، ومفيش ملف تحميل مباشر');
 process.exit(fails ? 1 : 0);

@@ -212,25 +212,6 @@ function splitOf(o, rvIn) {
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه
 function calcFromSplit(s, pctObj) {
   const p = pctObj || cfg();
-  // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس): النسب الفعلية = المبلغ ÷ سعر العميل. هي دي اللي الشاشة بتعرضها،
-  // مش النسب القديمة (٣٪/٧٪/٢٪) اللي بقت مجرد إعدادات مش وصفة للقسمة.
-  const _pr = +s.price > 0 ? +s.price : 0;
-  const _pctOf = (v) => (_pr > 0 ? Math.round((+v || 0) / _pr * 10000) / 100 : 0);
-  let _mk = null, _ins = null, _insMode = 'percent', _insFixed = 0;
-  try { _insMode = require('./pricelayer').insuranceMode(); _insFixed = require('./pricelayer').insuranceFixedAmount(); } catch (e) { }
-  try { _mk = Math.round(+require('./pricelayer').clientMarkupPct() * 10000) / 100; } catch (e) { _mk = null; }
-  try { _ins = Math.round(+require('./pricelayer').insuranceReservePct() * 10000) / 100; } catch (e) { _ins = null; }
-  const _tr = +s.cost_budget > 0 ? +s.cost_budget : 0;
-  const _pctOfTruck = (v) => (_tr > 0 ? Math.round((+v || 0) / _tr * 10000) / 100 : 0);
-  const eff = {
-    markup_pct: _mk, ins_reserve_pct: _ins, insurance_mode: _insMode, insurance_fixed_amount: _insFixed,
-    admin_pct: _pctOf(s.admin),
-    agent_setting_pct: _pctOfTruck(s.agent),          // نسبة الوكيل من سعر العربية (زي القاعدة)
-    truck_pct: _pctOf(s.cost_budget),
-    diesel_pct: _pctOf((+s.comm || 0) - (+s.admin || 0)),   // عمولة ديزل وحدها (s.comm = صافي ديزل شامل الإداري)
-    diesel_plus_admin_pct: _pctOf(s.dizel_take),      // اللي ديزل بتقبضه فعلًا
-    insurance_pct: _pctOf(s.insurance_reserved || 0),
-  };
   return {
     price: r2(s.price),
     insurance: r2(s.insurance),
@@ -255,12 +236,8 @@ function calcFromSplit(s, pctObj) {
     insurance_bearer: s.insurance_bearer || null,
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
     commission_base: s.comm_base_kind || null, commission_base_amount: s.comm_base != null ? r2(s.comm_base) : null, commission_base_fallback: s.comm_base_fallback || null,
-    // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تصحيح محمد 302543473 · 302548727): النص بقى وصف القاعدة الشغالة.
-    //   مفيش تسميات قديمة (٣٪/٧٪/٢٪) — النسب المعروضة هي الفعلية من المبالغ نفسها.
-    rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMode === 'fixed' ? 'مبلغ ثابت ' + _insFixed + ' ج.م' : eff.ins_reserve_pct + '٪ من سعر العربية') + ' · وكيل ' + eff.agent_setting_pct + '٪ من سعر العربية · والباقي عمولة ديزل · الإداري ' + eff.admin_pct + '٪ فوق سعر العميل',
-    rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insurance ' + eff.ins_reserve_pct + '% of the truck price · agent ' + eff.agent_setting_pct + '% of the truck price · the rest is Diesel commission · admin ' + eff.admin_pct + '% on top of the client price',
-    // النسب الفعلية من المبالغ (مش من إعدادات قديمة) — الشاشة تقرا من هنا
-    effective: eff,
+    rule: 'العميل بيدفع السعر + المصاريف الإدارية · التأمين بيتخصم قبل التوزيع · العربية بتاخد السعر − التأمين − العمولة · الوكيل بيتخصم من نصيب ديزل · صافي ديزل = الإداري + العمولة − الوكيل',
+    rule_en: 'Customer pays the price + admin fee · insurance deducted before the split · truck takes price − insurance − commission · agent is deducted from Diesel share · Diesel net = admin + commission − agent',
     // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري بقى جوّه اللي قبل الضريبة، فالقفل = مجموع الأنصبة
     // (العربية + الوكيل + ديزل) يساوي اللي قبل الضريبة نفسه — مفيش طرح تأمين (التأمين مابيدخلش أي وعاء).

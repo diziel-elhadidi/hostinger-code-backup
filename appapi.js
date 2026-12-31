@@ -134,7 +134,7 @@ function quotesView(a) {
 }
 
 // ---------- الوكيل ----------
-const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'link-requests', 'changes', 'prices', 'fleet', 'quotes', 'own-trucks', 'car-account', 'car-entries', 'owners', 'tracking'];
+const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'link-requests', 'changes', 'prices', 'fleet', 'quotes', 'own-trucks', 'car-account', 'car-entries', 'owners'];
 async function agentRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare } = ctx;
   const a = myAgent(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط');
@@ -220,19 +220,6 @@ async function agentRoutes(ctx) {
   if (p1 === 'fleet' && method === 'GET') return send(res, 200, fleetView(a)), true;
   // 2026-12-15: الملّاك الذين تحت وكالة الوكيل
   if (p1 === 'owners' && method === 'GET') return send(res, 200, require('./linking').agentOwners(a.code)), true;
-  // 2026-12-30 (أمر main، بند ج): GET /api/agent/tracking — مواقع عربيات الوكيل في الرحلات الجارية.
-  //   نفس مصدر الموقع اللي البوابة بتستخدمه (track.live) — مفيش حساب موقع تاني.
-  if (p1 === 'tracking' && method === 'GET') {
-    // 2026-12-30 (أمر main): كاش ١٢ ثانية — الشاشة بتتحدث كل ١٥ ثانية، وcomputeAll+fleetView تقيلين (٣.٢ ثانية).
-    //   المفتاح = كود الوكيل، والقيمة نفس الرد بالحرف. أقدم موقع ممكن تشوفه = ١٢ ثانية.
-    const _hit = _trkCache.get(a.code);
-    if (_hit && (Date.now() - _hit.at) < TRK_TTL_MS) return send(res, 200, _hit.data), true;
-    const c = K.computeAll(); const fv = fleetView(a);
-    const codes = [...new Set([...(fv.own || []), ...(fv.managed || [])].map(x => String((x && x.code) || '')).filter(Boolean))];
-    const _data = trackingView(c, codes); _trkCache.set(a.code, { at: Date.now(), data: _data });
-    if (_trkCache.size > 500) { const _k = _trkCache.keys().next().value; _trkCache.delete(_k); }
-    return send(res, 200, _data), true;
-  }
   if (p1 === 'quotes' && method === 'GET') return send(res, 200, { quotes: quotesView(a) }), true;
   //   عربية باسم الوكيل نفسه: تُسجَّل على طرف المورد الخاص به وتنتظر اعتماد الإدارة كأي عربية
   if (p1 === 'own-trucks' && method === 'POST') {
@@ -427,24 +414,6 @@ function adminChangeRoutes(ctx) {
   throw nf();
 }
 
-// trackingView: نقي وقابل للاختبار — بياخد computeAll + أكواد عربيات الوكيل.
-const _trkCache = new Map(); const TRK_TTL_MS = 12000;   // كاش مسارات التتبع (أمر main ٣٠ ديسمبر)
-const TRACK_STATE_LABEL = { live: { ar: 'مباشر', en: 'Live' }, stale: { ar: 'إشارة قديمة', en: 'Stale' }, no_signal: { ar: 'مفيش إشارة', en: 'No signal' } };
-function trackingView(c, codes) {
-  const TR = require('./track'); const ACT = TR.ACTIVE || []; const set = new Set((codes || []).map(String));
-  const ops = ((c && c.R && c.R.operations) || []).filter(o => set.has(String(o.truck || '')) && ACT.includes(String(o.status || '')));
-  const items = []; const counts = { live: 0, stale: 0, no_signal: 0 };
-  for (const o of ops) {
-    let lv = null; try { lv = TR.live(o.code, true); } catch (e) { lv = null; }
-    const st = !lv ? 'no_signal' : (lv.state === 'live' ? 'live' : 'stale');
-    counts[st] = (counts[st] || 0) + 1;
-    const t = (c.maps && c.maps.trk && c.maps.trk.get(String(o.truck))) || {};
-    const it = { op_code: o.code, truck: o.truck || null, plate: t.head_plate || null, driver: o.driver || null, status: o.status || null, state: st, state_label: TRACK_STATE_LABEL[st] };
-    if (lv) { it.lat = lv.lat; it.lng = lv.lng; it.at = lv.at; it.age_min = lv.age_min; }
-    items.push(it);
-  }
-  return { counts, total: items.length, items };
-}
 async function route(ctx) {
   const { p, u } = ctx; if (!u) return false;
   ensureTables();
@@ -469,4 +438,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, ensureTables, fleetView, quotesView, trackingView };
+module.exports = { route, ensureTables, fleetView, quotesView };

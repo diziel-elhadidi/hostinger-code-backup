@@ -30,7 +30,7 @@ const row = (c) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(c) || {
 const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', tons: 3, trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
 (async () => {
   const P = 'C-OJ02';
-  ins('parties', { code: P, name: 'عميل من وإلى', type: 'عميل مباشر', client_class: 'فرد', status: 'نشط', approval: 'معتمد', phone: '01000000119', email: 'oj02@x.co', is_test: 0 });
+  ins('parties', { code: P, name: 'عميل من وإلى', type: 'عميل مباشر', client_class: 'فرد', national_id: '29001011234547', status: 'نشط', approval: 'معتمد', phone: '01000000119', email: 'oj02@x.co', is_test: 0 });
   ins('attachments', { entity: 'parties', ref_code: P, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   ins('places', { code: 'PL-1', name: 'القاهرة', kind: 'تحميل', active: 1, lat: 30.04, lng: 31.23 });
   ins('places', { code: 'PL-2', name: 'أسيوط', kind: 'تنزيل', active: 1, lat: 27.18, lng: 31.18 });

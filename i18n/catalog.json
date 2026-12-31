@@ -3,15 +3,15 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2143,
-   "ui": 94288,
+   "err": 2144,
+   "ui": 94145,
    "enum": 1
   },
   "counts": {
-   "total": 19945,
-   "error": 2089,
-   "ui": 17348,
-   "enum": 181
+   "total": 19770,
+   "error": 2090,
+   "ui": 17378,
+   "enum": 148
   }
  },
  "entries": {
@@ -98871,927 +98871,159 @@
    "src": "ui"
   },
   "ui.94115": {
-   "ar": "بعد التسجيل بيوصلك",
-   "en": "After you sign up you'll get"
+   "ar": "سجل الإصدارات",
+   "en": "Releases",
+   "src": "ui"
   },
   "ui.94116": {
-   "ar": "كود من ٦ أرقام على إيميلك",
-   "en": "a 6-digit code on your email"
+   "ar": "بحسب سجل الإصدارات…",
+   "en": "Reading the release log…",
+   "src": "ui"
   },
   "ui.94117": {
-   "ar": "لتأكيد الحساب، وبعدها بتدخل بكلمة المرور دي.",
-   "en": "to confirm the account, then you sign in with this password."
+   "ar": "كل نشرة صف: الكوميت · البوابات · مين وافق · النتيجة · حكم المطابقة. النسخة الشغالة والملف بيتقروا لحظة العرض.",
+   "en": "One row per release: commit, gates, approver, result and the parity verdict. The running version and the log are read at the moment the screen opens.",
+   "src": "ui"
   },
   "ui.94118": {
-   "ar": "اختار…",
-   "en": "Choose…"
+   "ar": "البيئة",
+   "en": "Environment",
+   "src": "ui"
   },
   "ui.94119": {
-   "ar": "المحافظة",
-   "en": "Governorate"
+   "ar": "النسخة الشغالة",
+   "en": "Running version",
+   "src": "ui"
   },
   "ui.94120": {
-   "ar": "المنطقة / المركز اللي هتشتغل فيه",
-   "en": "Area / district you'll work in"
+   "ar": "آخر نشرة مسجّلة",
+   "en": "Last recorded release",
+   "src": "ui"
   },
   "ui.94121": {
-   "ar": "6 أحرف على الأقل",
-   "en": "6 characters minimum"
+   "ar": "المطابقة برود/تيست",
+   "en": "Prod/test parity",
+   "src": "ui"
   },
   "ui.94122": {
-   "ar": "مثال: الشرقية",
-   "en": "Example: Sharqia"
+   "ar": "انحراف",
+   "en": "Drift",
+   "src": "ui"
   },
   "ui.94123": {
-   "ar": "مثال: العاشر من رمضان وبلبيس",
-   "en": "Example: 10th of Ramadan and Bilbeis"
+   "ar": "نشرة مش مسجّلة — ",
+   "en": "A release is not recorded — ",
+   "src": "ui"
   },
   "ui.94124": {
-   "ar": "الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات",
-   "en": "Request recorded — the balance increases after Accounts confirms"
+   "ar": "الشجرة الحية = آخر نشرة مسجّلة",
+   "en": "The live tree matches the last recorded release",
+   "src": "ui"
   },
   "ui.94125": {
-   "ar": "طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات",
-   "en": "Refund request recorded — needs Accounts approval"
+   "ar": "مش متاح — ",
+   "en": "Not available — ",
+   "src": "ui"
   },
   "ui.94126": {
-   "ar": "تعذّر تحميل بيانات الحساب",
-   "en": "Couldn't load the account data"
+   "ar": "مفيش نشرة مسجّلة للبيئة دي.",
+   "en": "No release recorded for this environment yet.",
+   "src": "ui"
   },
   "ui.94127": {
-   "ar": "إيزي كاش — دفع أونلاين",
-   "en": "EasyKash — pay online"
+   "ar": "مفيش نشرة مسجّلة",
+   "en": "No release recorded",
+   "src": "ui"
   },
   "ui.94128": {
-   "ar": "تحويل بنكي — ارفع صورة الإيصال",
-   "en": "Bank transfer — upload the receipt image"
+   "ar": "نشرة",
+   "en": "releases",
+   "src": "ui"
   },
   "ui.94129": {
-   "ar": "المتبقي على البوليصة {v}",
-   "en": "Remaining on the waybill {v}"
+   "ar": "البوابات:",
+   "en": "Gates:",
+   "src": "ui"
   },
   "ui.94130": {
-   "ar": "الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.",
-   "en": "Online payment isn't enabled right now — use a bank transfer."
+   "ar": "· مين وافق:",
+   "en": "· Approved by:",
+   "src": "ui"
   },
   "ui.94131": {
-   "ar": "تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.",
-   "en": "Bank transfer: send to the company account and upload the receipt image. The payment is recorded as pending confirmation until Accounts reviews it."
+   "ar": "· المطابقة:",
+   "en": "· Parity:",
+   "src": "ui"
   },
   "ui.94132": {
-   "ar": "مصاريف إدارية (حساب بعملتها)",
-   "en": "Admin fee (account in its own currency)"
+   "ar": "مختلف",
+   "en": "Differs",
+   "src": "ui"
   },
   "ui.94133": {
-   "ar": "عروض الموردين على طلباتك، بسعر الشاحنة شاملاً المصاريف الإدارية (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
-   "en": "Supplier offers on your requests, at the truck price including the admin fee (excluding VAT where applicable). Accept the offer that suits you or reject it."
+   "ar": " (مش متحقق إنها العملية الشغالة)",
+   "en": " (not verified as the running process)",
+   "src": "ui"
   },
   "ui.94134": {
-   "ar": "كل نوع بيفتح فورم مختلف — العميل بيشحن، والمورد عنده شاحنات.",
-   "en": "Each type opens a different form — a client ships, a supplier has trucks."
+   "ar": "سجل الإصدارات رفض الصف:",
+   "en": "The release log rejected the row:",
+   "src": "ui"
   },
   "ui.94135": {
-   "ar": "موظف في ديزل؟ حسابك بيتعمل من إدارة الشركة — كلّمنا على واتساب.",
-   "en": "Work at Diziel? Your account is created by company admin — message us on WhatsApp."
+   "ar": "صف غير صالح",
+   "en": "invalid row",
+   "src": "ui"
   },
   "ui.94136": {
-   "ar": "صفتك: شركة أم فرد؟",
-   "en": "Your capacity: company or individual?"
+   "ar": "تطبيقات ديزل على Google Play",
+   "en": "Diziel apps on Google Play",
+   "src": "ui"
   },
   "ui.94137": {
-   "ar": "محفظتي",
-   "en": "My wallet"
+   "ar": "تطبيقات ديزل التلاتة — العميل، الشريك، والموظفين — على Google Play. التثبيت من المتجر بس.",
+   "en": "The three Diziel apps — client, partner, and staff — are on Google Play. Install from the store only.",
+   "src": "ui"
   },
   "ui.94138": {
-   "ar": "المتاح في المحفظة",
-   "en": "Available in the wallet"
+   "ar": "نزّل كل تطبيق من المتجر: ده المصدر الوحيد للتثبيت.",
+   "en": "Get each app from the store: it is the only way to install.",
+   "src": "ui"
   },
   "ui.94139": {
-   "ar": "الحد الائتماني",
-   "en": "Credit limit"
+   "ar": "افتح Google Play",
+   "en": "Open Google Play",
+   "src": "ui"
   },
   "ui.94140": {
-   "ar": "ديزل مش بتموّل — الائتمان صفر إلا لشركات موثوقة بحد يحدده الأدمن. اللي في المحفظة فلوسك انت.",
-   "en": "Diziel doesn't lend — credit is zero except for trusted companies with a limit set by the admin. What's in the wallet is your own money."
+   "ar": "قريبًا على Google Play",
+   "en": "Coming soon to Google Play",
+   "src": "ui"
   },
   "ui.94141": {
-   "ar": "شحن مستني تأكيد الحسابات:",
-   "en": "Top-ups awaiting Accounts confirmation:"
+   "ar": "التطبيق ده لسه مش منشور على المتجر — هيظهر هنا أول ما ينشر.",
+   "en": "This app is not published on the store yet — it will show here as soon as it is.",
+   "src": "ui"
   },
   "ui.94142": {
-   "ar": "استرجاع مستني الاعتماد:",
-   "en": "Refunds awaiting approval:"
+   "ar": "التطبيقات بتتثبت من Google Play بس.",
+   "en": "Apps install from Google Play only.",
+   "src": "ui"
   },
   "ui.94143": {
-   "ar": "مفيش حركة لسه.",
-   "en": "No transactions yet."
+   "ar": "دوس «جوجل بلاي» ونزّل التطبيق من المتجر. ولو مش عايز تثبيت خالص، استخدم «نسخة الويب» على طول.",
+   "en": "Tap Google Play and install the app from the store. If you would rather not install anything, use the web version.",
+   "src": "ui"
   },
   "ui.94144": {
-   "ar": "بانتظار الحسابات",
-   "en": "Awaiting Accounts"
-  },
-  "ui.94145": {
-   "ar": "مفيش طلبات معلّقة.",
-   "en": "No pending requests."
-  },
-  "ui.94146": {
-   "ar": "رقم العملية / مرجع التحويل",
-   "en": "Transaction number / transfer reference"
-  },
-  "ui.94147": {
-   "ar": "اطلب شحن",
-   "en": "Request top-up"
-  },
-  "ui.94148": {
-   "ar": "سبب الاسترجاع",
-   "en": "Reason for the refund"
-  },
-  "ui.94149": {
-   "ar": "اطلب استرجاع",
-   "en": "Request refund"
-  },
-  "ui.94150": {
-   "ar": "حوّل الفلوس الأول، وبعدها اكتب رقم العملية — الرصيد مايتحركش غير لما الحسابات تأكد.",
-   "en": "Send the money first, then enter the transaction number — the balance doesn't move until Accounts confirms."
-  },
-  "ui.94151": {
-   "ar": "استرجاع من المحفظة",
-   "en": "Refund from the wallet"
-  },
-  "ui.94152": {
-   "ar": "الاسترجاع محتاج اعتماد الحسابات، وبيخصم من المتاح بس.",
-   "en": "A refund needs Accounts approval and is deducted from the available balance only."
-  },
-  "ui.94153": {
-   "ar": "سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.",
-   "en": "We recorded your account-link request; Operations will review and link it to your account. You don't need to resend — once it's linked, your screens open right away."
-  },
-  "ui.94154": {
-   "ar": "بانتظار الربط",
-   "en": "Awaiting link"
-  },
-  "ui.94155": {
-   "ar": "الكود اللي كتبته",
-   "en": "The code you entered"
-  },
-  "ui.94156": {
-   "ar": "وقت الطلب",
-   "en": "Request time"
-  },
-  "ui.94157": {
-   "ar": "استفسار عن ربط حسابي (",
-   "en": "Enquiry about linking my account ("
-  },
-  "ui.94158": {
-   "ar": "CD-001 (لو معاك)",
-   "en": "CD-001 (if you have it)"
-  },
-  "ui.94159": {
-   "ar": "اسم الشركة اللي بتتعامل بيها مع ديزل، أو أي تفصيل يساعدنا نلاقي حسابك",
-   "en": "The company name you deal with Diziel under, or any detail that helps us find your account"
-  },
-  "ui.94160": {
-   "ar": "ابعت طلب الربط",
-   "en": "Send the link request"
-  },
-  "ui.94161": {
-   "ar": "حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.",
-   "en": "Your account is registered and you're signed in, but it isn't linked to the company account you deal with Diziel under — so no requests or invoices appear here. Send this request and Operations will link it as soon as possible."
-  },
-  "ui.94162": {
-   "ar": "كود حسابك في ديزل (اختياري)",
-   "en": "Your Diziel account code (optional)"
-  },
-  "ui.94163": {
-   "ar": "الكود بيبدأ بـ CD- أو SP- — لو مش معاك سيبه فاضي.",
-   "en": "The code starts with CD- or SP- — leave it empty if you don't have it."
-  },
-  "ui.94164": {
-   "ar": "رقم الموبايل المسجّل عندنا",
-   "en": "The mobile number registered with us"
-  },
-  "ui.94165": {
-   "ar": "ملاحظة للتشغيل",
-   "en": "Note for Operations"
-  },
-  "ui.94166": {
-   "ar": "مستعجل؟",
-   "en": "Urgent?"
-  },
-  "ui.94167": {
-   "ar": "كلّم الشركة على واتساب",
-   "en": "Message the company on WhatsApp"
-  },
-  "ui.94168": {
-   "ar": "بنفسجي · نسخة الوكيل",
-   "en": "Purple · agent copy"
-  },
-  "ui.94169": {
-   "ar": "مرجع العملية مطبوع عليها",
-   "en": "The transaction reference is printed on it"
-  },
-  "ui.94170": {
-   "ar": "أزرق · نسخة مالك العربية",
-   "en": "Blue · truck owner copy"
-  },
-  "ui.94171": {
-   "ar": "لمتابعة النقلة على عربيته",
-   "en": "to follow the trip on his truck"
-  },
-  "ui.94172": {
-   "ar": "برتقالي · نسخة السائق",
-   "en": "Orange · driver copy"
-  },
-  "ui.94173": {
-   "ar": "تتوقّع من السائق في تطبيقه قبل التحرك",
-   "en": "expected from the driver in his app before departure"
-  },
-  "ui.94174": {
-   "ar": "رمادي · نسخة ديزل الداخلية",
-   "en": "Grey · Diziel internal copy"
-  },
-  "ui.94175": {
-   "ar": "للملف الداخلي فقط — لا تُسلَّم لطرف خارجي",
-   "en": "For the internal file only — do not hand to an outside party"
-  },
-  "ui.94176": {
-   "ar": "أخضر · نسخة الستاف",
-   "en": "Green · staff copy"
-  },
-  "ui.94177": {
-   "ar": "لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي",
-   "en": "for internal operations follow-up — not handed to an outside party"
-  },
-  "ui.94178": {
-   "ar": "تعذّر الاتصال — حاول تاني.",
-   "en": "Connection failed — try again."
-  },
-  "ui.94179": {
-   "ar": "اكتب خط سير واحد على الأقل (من وإلى).",
-   "en": "Enter at least one route (from and to)."
-  },
-  "ui.94180": {
-   "ar": "خط السير رقم",
-   "en": "Route number"
-  },
-  "ui.94181": {
-   "ar": "ناقص — لازم من وإلى.",
-   "en": "Incomplete — from and to are required."
-  },
-  "ui.94182": {
-   "ar": "مناقصة جديدة من عميل",
-   "en": "New tender from a client"
-  },
-  "ui.94183": {
-   "ar": "أنشأ مناقصة",
-   "en": "Created a tender"
-  },
-  "ui.94184": {
-   "ar": "طلب شحن محفظة",
-   "en": "Wallet top-up request"
-  },
-  "ui.94185": {
-   "ar": "). راجعه واعتمده بعد وصول الفلوس.",
-   "en": ")). Review and approve it after the money arrives."
-  },
-  "ui.94186": {
-   "ar": "طلب استرجاع من محفظة",
-   "en": "Wallet refund request"
-  },
-  "ui.94187": {
-   "ar": "طلب استرجاع",
-   "en": "Refund request"
-  },
-  "ui.94188": {
-   "ar": "من محفظته.",
-   "en": "from his wallet."
-  },
-  "ui.94189": {
-   "ar": "استخدم GET لقراءة المحفظة.",
-   "en": "Use GET to read the wallet."
-  },
-  "ui.94190": {
-   "ar": "استخدم POST لطلب الشحن.",
-   "en": "Use POST to request a top-up."
-  },
-  "ui.94191": {
-   "ar": "استخدم POST لإلغاء الطلب.",
-   "en": "Use POST to cancel the request."
-  },
-  "ui.94192": {
-   "ar": "استخدم POST للدفع من المحفظة.",
-   "en": "Use POST to pay from the wallet."
-  },
-  "ui.94193": {
-   "ar": "استخدم POST لطلب الاسترجاع.",
-   "en": "Use POST to request a refund."
-  },
-  "ui.94194": {
-   "ar": "الرحلة والتتبع",
-   "en": "Trip and tracking"
-  },
-  "ui.94195": {
-   "ar": "الاعتمادات",
-   "en": "Approvals"
-  },
-  "ui.94196": {
-   "ar": "الشحنة متأخرة عن تاريخ التسليم",
-   "en": "The shipment is past its delivery date"
-  },
-  "ui.94197": {
-   "ar": "آخر موقع للعربية قديم (",
-   "en": "The truck's last position is stale ("
-  },
-  "ui.94198": {
-   "ar": "المسافة للوجهة زادت",
-   "en": "The distance to the destination increased"
-  },
-  "ui.94199": {
-   "ar": "دليل نزاع",
-   "en": "Dispute evidence"
-  },
-  "ui.94200": {
-   "ar": "نولون النقل",
-   "en": "Freight charge"
-  },
-  "ui.94201": {
-   "ar": "الحد الائتماني محدد من غير عدد أيام سداد — كلّم الشركة الأول.",
-   "en": "A credit limit is set without a payment term in days — talk to the company first."
-  },
-  "ui.94202": {
-   "ar": "استخدم POST لإرسال طلب الربط.",
-   "en": "Use POST to send the link request."
-  },
-  "ui.94203": {
-   "ar": "حسابك مربوط بالفعل — مفيش حاجة تتربط.",
-   "en": "Your account is already linked — nothing to link."
-  },
-  "ui.94204": {
-   "ar": "اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.",
-   "en": "Enter the company code or the mobile number you deal with Diziel under, or a short note — so we can find your account."
-  },
-  "ui.94205": {
-   "ar": "طلب ربط حساب طرف",
-   "en": "Party account-link request"
-  },
-  "ui.94206": {
-   "ar": "عايز يتربط بطرف",
-   "en": "wants to be linked to a party"
-  },
-  "ui.94207": {
-   "ar": "تعذّر تسجيل الاستلام",
-   "en": "Couldn't record the receipt"
-  },
-  "ui.94208": {
-   "ar": "رابط المستلم",
-   "en": "Receiver link"
-  },
-  "ui.94209": {
-   "ar": "لينك للمستلم يفتحه من غير تسجيل دخول ويقرأ البوليصة ويسجل الاستلام — صالح ٧ أيام.",
-   "en": "A receiver link opens without sign-in: it shows the BOL and records the receipt. Valid for 7 days."
-  },
-  "ui.94210": {
-   "ar": "انسخ اللينك من الخانة",
-   "en": "Copy the link from the field"
-  },
-  "ui.94211": {
-   "ar": "اكتب الوقت بصيغة HH:MM",
-   "en": "Enter the time as HH:MM"
-  },
-  "ui.94212": {
-   "ar": "اكتب التاريخ بصيغة YYYY-MM-DD",
-   "en": "Enter the date as YYYY-MM-DD"
-  },
-  "ui.94213": {
-   "ar": "اكتب كود العرض",
-   "en": "Enter the offer code"
-  },
-  "enum.AFTER_HOURS_KINDS.MOVE": {
-   "ar": "حركة عربية خارج الوقت",
-   "en": "Truck movement outside hours",
-   "src": "enum",
-   "category": "after_hours_kinds",
-   "code": "MOVE"
-  },
-  "enum.AFTER_HOURS_KINDS.STATUS": {
-   "ar": "تغيير حالة خارج الوقت",
-   "en": "Status change outside hours",
-   "src": "enum",
-   "category": "after_hours_kinds",
-   "code": "STATUS"
-  },
-  "enum.AFTER_HOURS_KINDS.PING": {
-   "ar": "إشارة تتبع خارج الوقت",
-   "en": "Tracking ping outside hours",
-   "src": "enum",
-   "category": "after_hours_kinds",
-   "code": "PING"
-  },
-  "enum.AFTER_HOURS_KINDS.HIGH": {
-   "ar": "عالي",
-   "en": "High",
-   "src": "enum",
-   "category": "after_hours_kinds",
-   "code": "HIGH"
-  },
-  "enum.AFTER_HOURS_KINDS.MEDIUM": {
-   "ar": "متوسط",
-   "en": "Medium",
-   "src": "enum",
-   "category": "after_hours_kinds",
-   "code": "MEDIUM"
-  },
-  "enum.AFTER_HOURS_KINDS.LOW": {
-   "ar": "منخفض",
-   "en": "Low",
-   "src": "enum",
-   "category": "after_hours_kinds",
-   "code": "LOW"
-  },
-  "enum.SCALE_READING_REASONS.OK": {
-   "ar": "مقبولة",
-   "en": "Accepted",
-   "src": "enum",
-   "category": "scale_reading_reasons",
-   "code": "OK"
-  },
-  "enum.SCALE_READING_REASONS.UNSTABLE": {
-   "ar": "القراءة مش مستقرة",
-   "en": "Reading is not stable",
-   "src": "enum",
-   "category": "scale_reading_reasons",
-   "code": "UNSTABLE"
-  },
-  "enum.SCALE_READING_REASONS.TARE_OVER_GROSS": {
-   "ar": "الفارغ أكبر من القائم",
-   "en": "Tare is greater than gross",
-   "src": "enum",
-   "category": "scale_reading_reasons",
-   "code": "TARE_OVER_GROSS"
-  },
-  "enum.SCALE_READING_REASONS.BAD_UNIT": {
-   "ar": "وحدة الوزن غير معروفة",
-   "en": "Unknown weight unit",
-   "src": "enum",
-   "category": "scale_reading_reasons",
-   "code": "BAD_UNIT"
-  },
-  "enum.SCALE_READING_REASONS.DUPLICATE": {
-   "ar": "التذكرة مسجلة قبل كده",
-   "en": "Ticket already recorded",
-   "src": "enum",
-   "category": "scale_reading_reasons",
-   "code": "DUPLICATE"
-  },
-  "enum.SCALE_READING_REASONS.DEVIATION": {
-   "ar": "الفرق عن الوزن المتوقع أكبر من السماح",
-   "en": "Deviation from expected weight exceeds tolerance",
-   "src": "enum",
-   "category": "scale_reading_reasons",
-   "code": "DEVIATION"
-  },
-  "enum.UNLOAD_PLAN_REASONS.NO_CAPACITY": {
-   "ar": "مفيش سعة عند المستقبل",
-   "en": "No capacity at the receiver",
-   "src": "enum",
-   "category": "unload_plan_reasons",
-   "code": "NO_CAPACITY"
-  },
-  "enum.UNLOAD_PLAN_REASONS.NO_RECEIVER": {
-   "ar": "المستقبل مش متسجل بمواعيد",
-   "en": "Receiver has no schedule",
-   "src": "enum",
-   "category": "unload_plan_reasons",
-   "code": "NO_RECEIVER"
-  },
-  "enum.UNLOAD_PLAN_REASONS.UNKNOWN_ETA": {
-   "ar": "مفيش وقت وصول",
-   "en": "No ETA",
-   "src": "enum",
-   "category": "unload_plan_reasons",
-   "code": "UNKNOWN_ETA"
-  },
-  "enum.UNLOAD_PLAN_REASONS.LATE": {
-   "ar": "متأخرة",
-   "en": "Late",
-   "src": "enum",
-   "category": "unload_plan_reasons",
-   "code": "LATE"
-  },
-  "enum.UNLOAD_PLAN_REASONS.ON_TIME": {
-   "ar": "في الميعاد",
-   "en": "On time",
-   "src": "enum",
-   "category": "unload_plan_reasons",
-   "code": "ON_TIME"
-  },
-  "enum.LOAD_PLAN_REASONS.NO_CAPACITY": {
-   "ar": "مفيش سعة",
-   "en": "No free capacity",
-   "src": "enum",
-   "category": "load_plan_reasons",
-   "code": "NO_CAPACITY"
-  },
-  "enum.LOAD_PLAN_REASONS.AFTER_WINDOW": {
-   "ar": "جاهزة بعد آخر ميعاد",
-   "en": "Ready after the last slot",
-   "src": "enum",
-   "category": "load_plan_reasons",
-   "code": "AFTER_WINDOW"
-  },
-  "enum.LOAD_PLAN_REASONS.NO_DOCKS": {
-   "ar": "مفيش بوابة متاحة",
-   "en": "No dock available",
-   "src": "enum",
-   "category": "load_plan_reasons",
-   "code": "NO_DOCKS"
-  },
-  "enum.LOAD_PLAN_REASONS.BAD_TRIP": {
-   "ar": "بيانات النقلة ناقصة",
-   "en": "Trip data is incomplete",
-   "src": "enum",
-   "category": "load_plan_reasons",
-   "code": "BAD_TRIP"
-  },
-  "enum.CARRIER_SPECIALTY_KINDS.NEW": {
-   "ar": "جديد",
-   "en": "New",
-   "src": "enum",
-   "category": "carrier_specialty_kinds",
-   "code": "NEW"
-  },
-  "enum.CARRIER_SPECIALTY_KINDS.LANE": {
-   "ar": "متخصص خط",
-   "en": "Lane specialist",
-   "src": "enum",
-   "category": "carrier_specialty_kinds",
-   "code": "LANE"
-  },
-  "enum.CARRIER_SPECIALTY_KINDS.CARGO": {
-   "ar": "متخصص بضاعة",
-   "en": "Cargo specialist",
-   "src": "enum",
-   "category": "carrier_specialty_kinds",
-   "code": "CARGO"
-  },
-  "enum.CARRIER_SPECIALTY_KINDS.MIXED": {
-   "ar": "متنوع",
-   "en": "Mixed",
-   "src": "enum",
-   "category": "carrier_specialty_kinds",
-   "code": "MIXED"
-  },
-  "enum.PAY_TERM_VERDICTS.OK": {
-   "ar": "مطابق",
-   "en": "Match",
-   "src": "enum",
-   "category": "pay_term_verdicts",
-   "code": "OK"
-  },
-  "enum.PAY_TERM_VERDICTS.NEEDS_APPROVAL": {
-   "ar": "محتاج موافقة",
-   "en": "Needs approval",
-   "src": "enum",
-   "category": "pay_term_verdicts",
-   "code": "NEEDS_APPROVAL"
-  },
-  "enum.PAY_TERM_VERDICTS.BLOCKED": {
-   "ar": "مرفوض",
-   "en": "Blocked",
-   "src": "enum",
-   "category": "pay_term_verdicts",
-   "code": "BLOCKED"
-  },
-  "ui.94214": {
-   "ar": "مسار الطلبات",
-   "en": "Order flow"
-  },
-  "ui.94215": {
-   "ar": "الطلب بيمشي: مراجعة ← توزيع مبيعات ← مراجعة وثائق ← تسعير. كل دور بيشوف طابوره هو بس.",
-   "en": "The request moves: review → sales assignment → document review → pricing. Each role sees only its own queue."
-  },
-  "ui.94216": {
-   "ar": "مفيش طابور متاح لحسابك.",
-   "en": "No queue is available for your account."
-  },
-  "ui.94217": {
-   "ar": "راجعها: ",
-   "en": "Reviewed by: "
-  },
-  "ui.94218": {
-   "ar": "الطلب بقى عليك",
-   "en": "The request is now yours"
-  },
-  "ui.94219": {
-   "ar": "خده لنفسي",
-   "en": "Claim it"
-  },
-  "ui.94220": {
-   "ar": "اعتماد الوثائق",
-   "en": "Approve documents"
-  },
-  "ui.94221": {
-   "ar": "سبب رفض الوثائق (العميل بيشوفه):",
-   "en": "Reason for rejecting the documents (the client sees it):"
-  },
-  "ui.94222": {
-   "ar": "سبب التسعير",
-   "en": "Pricing reason"
-  },
-  "ui.94223": {
-   "ar": "اكتب سعر أكبر من صفر",
-   "en": "Enter a price greater than zero"
-  },
-  "ui.94224": {
-   "ar": "اكتب سبب التسعير (٥ حروف على الأقل)",
-   "en": "Enter a pricing reason (at least 5 characters)"
-  },
-  "ui.94225": {
-   "ar": "تم تسعير الطلب",
-   "en": "The request has been priced"
-  },
-  "ui.94226": {
-   "ar": "سعّر",
-   "en": "Price it"
-  },
-  "ui.94227": {
-   "ar": "افتح المراجعة",
-   "en": "Open review"
-  },
-  "ui.94228": {
-   "ar": "الشاحنة اتقبلت",
-   "en": "Truck accepted"
-  },
-  "ui.94229": {
-   "ar": "سبب رفض الشاحنة:",
-   "en": "Reason for rejecting the truck:"
-  },
-  "ui.94230": {
-   "ar": "الشاحنة اترفضت",
-   "en": "Truck rejected"
-  },
-  "ui.94231": {
-   "ar": "الوثائق اتاعتمدت — الطلب راح طابور التسعير",
-   "en": "Documents approved — the request moved to the pricing queue"
-  },
-  "ui.94232": {
-   "ar": "الوثائق اترفضت",
-   "en": "Documents rejected"
-  },
-  "ui.94233": {
-   "ar": "راجعها",
-   "en": "Reviewed by"
-  },
-  "ui.94234": {
-   "ar": "الطابور فاضي.",
-   "en": "The queue is empty."
-  },
-  "ui.94235": {
-   "ar": "الوثائق",
-   "en": "Documents"
-  },
-  "ui.94236": {
-   "ar": "مسؤول المبيعات",
-   "en": "Sales owner"
-  },
-  "ui.94237": {
-   "ar": "طابوري — ",
-   "en": "My queue — "
-  },
-  "ui.94238": {
-   "ar": "مفيش شغل في طابورك دلوقتي.",
-   "en": "Nothing in your queue right now."
-  },
-  "ui.94239": {
-   "ar": "توزيع المبيعات",
-   "en": "Sales assignment"
-  },
-  "ui.94240": {
-   "ar": "مراجعة الوثائق",
-   "en": "Document review"
-  },
-  "ui.94241": {
-   "ar": "قبول الشاحنات",
-   "en": "Truck acceptance"
-  },
-  "ui.94242": {
-   "ar": "ORDER-FLOW-2026-12-29: بيتحدد من طابور توزيع المبيعات — كود موظف السيلز.",
-   "en": "ORDER-FLOW-2026-12-29: set from the sales distribution queue — the sales rep code."
-  },
-  "ui.94243": {
-   "ar": "طلب جديد على مكتبك",
-   "en": "A new request on your desk"
-  },
-  "ui.94244": {
-   "ar": "اتوزّع عليك — راجع وثائق العميل وسعّره من طابور التسعير.",
-   "en": "Assigned to you — review the client documents and price it from the pricing queue."
-  },
-  "ui.94245": {
-   "ar": "حسابك مش مربوط بموظف مبيعات — اختار الموظف من القايمة.",
-   "en": "Your account is not linked to a sales rep — pick the rep from the list."
-  },
-  "ui.94246": {
-   "ar": "مسؤول المبيعات:",
-   "en": "Sales rep:"
-  },
-  "ui.94247": {
-   "ar": "مفيش موظف مبيعات محدد للعميل — الطلب في طابور المبيعات",
-   "en": "No sales rep is set for the client — the request is in the sales queue"
-  },
-  "ui.94248": {
-   "ar": "سعر العربية المتفق عليه مش مسجّل — القاعدة محتاجة رقم موجب",
-   "en": "The agreed truck price is not recorded — the rule needs a positive number"
-  },
-  "ui.94249": {
-   "ar": "سعر العميل وسعر العربية لازم يكونوا موجبين",
-   "en": "The client price and the truck price must both be positive"
-  },
-  "ui.94250": {
-   "ar": "وضع التأمينات: percent (نسبة) أو fixed (مبلغ ثابت)",
-   "en": "Insurance mode: percent or fixed amount"
-  },
-  "ui.94251": {
-   "ar": "مبلغ التأمينات الثابت: رقم من 0 لـ 1,000,000 جنيه",
-   "en": "Fixed insurance amount: a number from 0 to 1,000,000 EGP"
-  },
-  "ui.94252": {
-   "ar": "نسبة ديزل: اكتب نسبة من 0 لـ 0.9 (مثال 0.08 يعني 8%)",
-   "en": "Diziel share: a ratio from 0 to 0.9 (0.08 means 8%)"
-  },
-  "ui.94253": {
-   "ar": "الفرق على سعر العربية: اكتب نسبة من 0 لـ 0.9 (مثال 0.20 يعني 20%)",
-   "en": "Markup on the truck price: a ratio from 0 to 0.9 (0.20 means 20%)"
-  },
-  "ui.94254": {
-   "ar": "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)",
-   "en": "Reserved insurance: a ratio from 0 to 0.9 (0.10 means 10%)"
-  },
-  "ui.94255": {
-   "ar": "مربوط بحساب تاني (",
-   "en": "already linked to another account ("
-  },
-  "ui.94256": {
-   "ar": ") — راجع التشغيل قبل الاعتماد.",
-   "en": ") — check operations before approving."
-  },
-  "ui.94257": {
-   "ar": "مستخدم على حساب تاني (",
-   "en": "is used by another account ("
-  },
-  "ui.94258": {
-   "ar": ") — اطلب من المتقدم إيميل مختلف.",
-   "en": ") — ask the applicant for a different email."
-  },
-  "ui.94259": {
-   "ar": "الاعتماد مش قادر يكتب السجل — القيمة في (",
-   "en": "Approval could not write the record — the value in ("
-  },
-  "ui.94260": {
-   "ar": ") مستخدمة بالفعل. راجع بيانات الطلب أو اربطه بسجل موجود بدل إنشاء جديد.",
-   "en": ") is already in use. Check the request data or link it to an existing record instead of creating a new one."
-  },
-  "ui.94261": {
-   "ar": "مفيش تغيير اتحفظ — عدّل حاجة الأول",
-   "en": "Nothing to save — change something first"
-  },
-  "ui.94262": {
-   "ar": "الطلب بقى معلَّم كتيست",
-   "en": "Order marked as test"
-  },
-  "ui.94263": {
-   "ar": "اتشالت علامة التيست",
-   "en": "Test flag removed"
-  },
-  "ui.94264": {
-   "ar": "سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق):",
-   "en": "Reason for marking the order as test (recorded in the audit log):"
-  },
-  "ui.94265": {
-   "ar": "سبب شيل علامة التيست عن الطلب:",
-   "en": "Reason for removing the test flag from the order:"
-  },
-  "ui.94266": {
-   "ar": "علّم كتيست",
-   "en": "Mark as test"
-  },
-  "ui.94267": {
-   "ar": "شيل العلامة",
-   "en": "Remove flag"
-  },
-  "ui.94268": {
-   "ar": "شيل علامة التيست",
-   "en": "Remove test flag"
-  },
-  "ui.94269": {
-   "ar": "أقل طول لكلمة المرور — عميل/شريك",
-   "en": "Minimum password length — client/partner"
-  },
-  "ui.94270": {
-   "ar": "الحد الأدنى لحسابات العملاء والشركاء (سواق · مالك · وكيل · مورد). من ٦ لـ١٢٨ حرف.",
-   "en": "Minimum for client and partner accounts (driver · owner · agent · supplier). From 6 to 128 characters."
-  },
-  "ui.94271": {
-   "ar": "أقل طول لكلمة المرور — ستاف/أدمن",
-   "en": "Minimum password length — staff/admin"
-  },
-  "ui.94272": {
-   "ar": "الحد الأدنى لحسابات الموظفين والإدارة. من ٦ لـ١٢٨ حرف.",
-   "en": "Minimum for staff and admin accounts. From 6 to 128 characters."
-  },
-  "ui.94273": {
-   "ar": "لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره.",
-   "en": "Must be set before the order goes to pricing. The registered schedule for individual clients: 10% deposit · 50% after loading · 40% before unloading — credit can change it."
-  },
-  "ui.94274": {
-   "ar": "رقم التصريح (لو التصريح مطلوب)",
-   "en": "Permit number (if a permit is required)"
-  },
-  "ui.94275": {
-   "ar": "إجباري لما تختار «تصريح مطلوب».",
-   "en": "Required when you choose «Permit required»."
-  },
-  "ui.94276": {
-   "ar": "سبب الرجوع للإعداد العام مطلوب (٥ حروف على الأقل)",
-   "en": "Reason for reverting to the general setting is required (at least 5 characters)"
-  },
-  "ui.94277": {
-   "ar": "صفر = رجوع للإعداد العام",
-   "en": "Zero = revert to the general setting"
-  },
-  "ui.94278": {
-   "ar": "BOL-INS-POLICY-FIELDS-NO-ENTRY: بتظهر على بوليصة النقل في سطر «تأمين الناقل».",
-   "en": "BOL-INS-POLICY-FIELDS-NO-ENTRY: shown on the waybill in the «carrier insurance» line."
-  },
-  "ui.94279": {
-   "ar": "BOL-INS-POLICY-FIELDS-NO-ENTRY: رقم الوثيقة اللي بيطبع على البوليصة — كان في اللقطة ومفيش شاشة بتكتبه.",
-   "en": "BOL-INS-POLICY-FIELDS-NO-ENTRY: the document number printed on the BOL — it was in the snapshot but no screen wrote it."
-  },
-  "ui.94280": {
-   "ar": "بتنزل لوحدها من سجل المقطورة المربوطة. اكتبها هنا لو الرحلة اشتغلت بمقطورة مش مسجّلة.",
-   "en": "Filled automatically from the linked trailer record. Enter it here if the trip used an unregistered trailer."
-  },
-  "ui.94281": {
-   "ar": "عملة غير صالحة في «",
-   "en": "Invalid currency in «"
-  },
-  "ui.94282": {
-   "ar": "» — اكتب اسم العملة (مثال: جنيه) مش اسم الحقل",
-   "en": "» — enter the currency name (e.g. EGP), not the field name"
-  },
-  "ui.94283": {
-   "ar": "اكتب سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق)",
-   "en": "Enter the reason for marking the order as test (recorded in the audit log)"
-  },
-  "enum.OPS_ARCHIVE_REASONS.NOT_CLOSED": {
-   "ar": "النقلة مش مقفولة مالياً",
-   "en": "Trip is not financially closed",
-   "src": "enum",
-   "category": "ops_archive_reasons",
-   "code": "NOT_CLOSED"
-  },
-  "enum.OPS_ARCHIVE_REASONS.TOO_NEW": {
-   "ar": "أحدث من المدة المحددة",
-   "en": "Newer than the retention period",
-   "src": "enum",
-   "category": "ops_archive_reasons",
-   "code": "TOO_NEW"
-  },
-  "enum.OPS_ARCHIVE_REASONS.ARCHIVED": {
-   "ar": "مؤرشفة بالفعل",
-   "en": "Already archived",
-   "src": "enum",
-   "category": "ops_archive_reasons",
-   "code": "ARCHIVED"
-  },
-  "enum.OPS_ARCHIVE_REASONS.OPEN_DISPUTE": {
-   "ar": "عليها نزاع أو عجز مفتوح",
-   "en": "Open incident or shortage",
-   "src": "enum",
-   "category": "ops_archive_reasons",
-   "code": "OPEN_DISPUTE"
-  },
-  "enum.OPS_ARCHIVE_REASONS.NO_DATE": {
-   "ar": "مفيش تاريخ للنقلة",
-   "en": "Trip has no date",
-   "src": "enum",
-   "category": "ops_archive_reasons",
-   "code": "NO_DATE"
-  },
-  "ui.94284": {
-   "ar": "المدى الاسترشادي للرحلة",
-   "en": "Indicative trip range"
-  },
-  "ui.94285": {
-   "ar": "اطلب نقلة بالسعر ده",
-   "en": "Order a trip at this price"
-  },
-  "ui.94286": {
-   "ar": "مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.",
-   "en": "Indicative range for the trip before you order — distance, duration and range from operating data. The final price is confirmed in the quote."
-  },
-  "ui.94287": {
-   "ar": "المدة بالشهور بين ١ و٦٠",
-   "en": "Retention in months must be between 1 and 60"
+   "ar": "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. التثبيت من المتجر، ومفيش ملفات تحميل مباشرة.",
+   "en": "All three apps are on Google Play: client, service provider, and staff. Install from the store; there are no direct download files.",
+   "src": "ui"
+  },
+  "err.2143": {
+   "ar": "رفع ملفات التطبيقات اتوقف — التطبيقات بتتنشر على Google Play.",
+   "en": "App file uploads are closed — apps ship through Google Play only.",
+   "src": "error"
   }
  }
 }

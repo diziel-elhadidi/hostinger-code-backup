@@ -86,10 +86,7 @@ const B = { id: 802, username: 'tnd-b', role: 'portal', party: 'PT-TND-B' };
   ok('مفيش هامش', !/margin_value|margin/i.test(blob), blob.slice(0, 160));
   ok('مفيش قيمة تقديرية داخلية', !/estimated_value/.test(blob), blob.slice(0, 160));
   ok('مفيش سعر مورد', !/supplier_price|s_rate|s_cost/.test(blob), blob.slice(0, 160));
-  // ٢٩ ديسمبر ٢٠٢٦ (OWN-SCOPE-MONEY): صاحب حساب العميل بيشوف بياناته هو بالملكية — وقيمة مناقصته
-  // اللي هو نفسه جهة إصدارها بتظهرله. اللي ممنوع هو فلوس داخلية (تكلفة/هامش/سعر مورد) — فوق.
-  ok('قيمة مناقصته هو بتظهر لصاحب الحساب (مش فلوس داخلية)', /price_total/.test(blob), blob.slice(0, 160));
-  ok('وبطاقة التفاصيل من غير أي أرقام فلوس', !/price_total|cost_total|margin/.test(JSON.stringify(c1.payload || {})), JSON.stringify(c1.payload).slice(0, 160));
+  ok('حتى price_total مش بيتبعت من غير صلاحية الأرقام', !/price_total/.test(blob), blob.slice(0, 160));
 
   console.log('== ٦) عميل بلا مناقصات ==');
   D.db.prepare('INSERT INTO parties(code,name,type,status,client_class,created_at) VALUES(?,?,?,?,?,?)').run('PT-TND-C', 'عميل بلا مناقصات', 'عميل مباشر', 'نشط', 'فرد', t);

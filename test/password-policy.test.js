@@ -20,9 +20,9 @@ const signup = async (body, ip) => {
   H.ok('PW-POLICY · الافتراضي: شريك ٨ · ستاف ١٦', !!PP && PP.minFor('client') === 8 && PP.minFor('admin') === 16 && PP.minFor('driver') === 8 && PP.minFor('owner') === 8, PP ? JSON.stringify(PP.cfg()) : 'pwpolicy مش موجود');
 
   // ١) عميل بـ٨ يعدّي · بـ٧ يترفض
-  const c8 = await signup({ kind: 'client', name: 'عميل باسورد ٨', phone: '01011110001', password: 'Abcd1234', email: 'p8@example.com', client_class: 'فرد' });
+  const c8 = await signup({ kind: 'client', name: 'عميل باسورد ٨', phone: '01011110001', password: 'Abcd1234', email: 'p8@example.com', client_class: 'فرد', national_id: '29001011234520' });
   H.ok('PW-POLICY · عميل بـ٨ حروف بيعدّي', c8.code === 200, c8.code + ' ' + JSON.stringify(c8.out).slice(0, 140));
-  const c7 = await signup({ kind: 'client', name: 'عميل باسورد ٧', phone: '01011110002', password: 'Abcd123', email: 'p7@example.com', client_class: 'فرد' }, '10.1.0.10');
+  const c7 = await signup({ kind: 'client', name: 'عميل باسورد ٧', phone: '01011110002', password: 'Abcd123', email: 'p7@example.com', client_class: 'فرد', national_id: '29001011234521' }, '10.1.0.10');
   H.ok('PW-POLICY · عميل بـ٧ حروف بيترفض ٤٠٠', c7.code === 400 && /8 حرف/.test(String(c7.out && c7.out.error)), c7.code + ' ' + String((c7.out || {}).error).slice(0, 120));
 
   // ٢) ستاف: إنشاء بـ٨ يترفض · بـ١٦ يعدّي
@@ -43,7 +43,7 @@ const signup = async (body, ip) => {
 
   // ٤) الإعداد بيغيّر الرقم: شريك ١٢ ⇒ عميل بـ٨ يترفض
   H.D.setSetting('password_policy', { partner: 12, staff: 16 });
-  const c12 = await signup({ kind: 'client', name: 'عميل بعد الإعداد', phone: '01011110003', password: 'Abcd1234', email: 'p12@example.com', client_class: 'فرد' }, '10.1.0.11');
+  const c12 = await signup({ kind: 'client', name: 'عميل بعد الإعداد', phone: '01011110003', password: 'Abcd1234', email: 'p12@example.com', client_class: 'فرد', national_id: '29001011234522' }, '10.1.0.11');
   H.ok('PW-POLICY · بعد ما الإعداد بقى ١٢: عميل بـ٨ يترفض', c12.code === 400 && /12 حرف/.test(String(c12.out && c12.out.error)), c12.code + ' ' + String((c12.out || {}).error).slice(0, 120));
 
   H.done();

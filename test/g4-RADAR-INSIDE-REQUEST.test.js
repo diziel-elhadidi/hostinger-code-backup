@@ -26,7 +26,7 @@ const ins = (t, o) => { const have = cols(t); const k = Object.keys(o).filter((x
 
 // ---- الفيكستشر بنفس نمط تستات البوابة الشغالة (uj-portal-fields-01): طرف نشط + مستخدم مربوط ----
 const P = 'CD-RIR';
-ins('parties', { code: P, name: 'عميل الرادار', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000399', client_class: 'فرد' });
+ins('parties', { code: P, name: 'عميل الرادار', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000399', client_class: 'فرد', national_id: '29001011234517' });
 try { db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(P); } catch (e) { }
 const UID = Number(ins('users', { username: 'rir_client', name: 'عميل الرادار', role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: P }));
 db.exec('CREATE TABLE IF NOT EXISTS driver_links (truck TEXT, driver TEXT, status TEXT)');

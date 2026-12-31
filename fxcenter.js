@@ -65,16 +65,7 @@ function viewsExist() {
   } catch (e) { return false; }
 }
 
-// MULTI-CURRENCY-PER-DOC (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مصدر السعر بيتحفظ مع السعر (البنك المركزي افتراضيًا).
-// بيتنادى عند الإقلاع وعند أي كتابة سعر — قاعدة قديمة (زي برود) لازم تاخد العمود قبل أول إدخال.
-function ensureCols() {
-  try {
-    const cols = D.db.prepare('PRAGMA table_info(fx_rates)').all().map((c) => c.name);
-    if (cols.length && !cols.includes('source')) D.db.exec('ALTER TABLE fx_rates ADD COLUMN source TEXT');
-  } catch (e) { try { console.error('fxcenter: fx_rates.source — ' + e.message); } catch (x) { } }
-}
 function ensure() {
-  ensureCols();
   const out = { created: [], already: viewsExist(), failed: [] };
   if (out.already) return out;
   for (const ddl of VIEW_DDL) {
@@ -197,28 +188,22 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   if (p[2] === 'rate' && method === 'POST') {
     const SC = require('./scope');
-    // قرار محمد ٢٩/١٢: الحسابات هي اللي بتدخّل سعر البنك المركزي يوميًا (مش الأدمن بس).
-    const RULES = require('./walletrules');
-    const _role = String((u && u.role) || '');
-    if (!SC.top(u) && !RULES.fxEntryRoles().includes(_role)) throw forbid('تسجيل سعر الصرف للحسابات والمالية والإدارة بس');
+    if (!SC.top(u)) throw forbid('تسجيل سعر إقفال للإدارة بس');
     let body = {};
     try { body = await readBody(req); } catch (e) { throw bad('جسم الطلب غير مقروء'); }
     const cur = String((body && body.currency) || '').trim().toUpperCase();
     const rateDate = iso(body && body.rate_date);
     const rate = Number(body && body.rate_to_egp);
     const note = body && body.note ? String(body.note).slice(0, 300) : null;
-    // المصدر: قرار محمد — سعر البنك المركزي، وبيتحفظ مع السعر عشان أي مراجعة تعرف مصدره.
-    const src = String((body && body.source) || '').trim().slice(0, 80) || require('./walletrules').fxSource();
-    ensureCols();
     if (!cur) throw bad('العملة مطلوبة');
     if (EGP_SET.map((x) => x.toUpperCase()).includes(cur)) throw bad('الجنيه دائماً ١ ولا يُسجَّل في fx_rates');
     if (!rateDate) throw bad('تاريخ السعر مطلوب بصيغة YYYY-MM-DD');
     if (!Number.isFinite(rate) || rate <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
     const dup = D.db.prepare('SELECT id FROM fx_rates WHERE currency = ? AND rate_date = ?').get(cur, rateDate);
     if (dup) { const e = new Error('يوجد سعر مسجَّل بالفعل للعملة ' + cur + ' بتاريخ ' + rateDate); e.status = 409; throw e; }
-    D.db.prepare('INSERT INTO fx_rates (currency, rate_date, rate_to_egp, set_by, note, source, is_test) VALUES (?,?,?,?,?,?,?)').run(cur, rateDate, rate, u.username, note, src, isTest);
-    try { D.audit(u.username, 'fx_rate_set', 'fx_rates', cur + '@' + rateDate, { rate, note, source: src, is_test: isTest }); } catch (e) {}
-    return send(res, 200, { ok: true, currency: cur, rate_date: rateDate, rate_to_egp: rate, source: src, set_by: u.username, is_test: isTest }), true;
+    D.db.prepare('INSERT INTO fx_rates (currency, rate_date, rate_to_egp, set_by, note, is_test) VALUES (?,?,?,?,?,?)').run(cur, rateDate, rate, u.username, note, isTest);
+    try { D.audit(u.username, 'fx_rate_set', 'fx_rates', cur + '@' + rateDate, { rate, note, is_test: isTest }); } catch (e) {}
+    return send(res, 200, { ok: true, currency: cur, rate_date: rateDate, rate_to_egp: rate, set_by: u.username, is_test: isTest }), true;
   }
 
   if (method !== 'GET') return false;
