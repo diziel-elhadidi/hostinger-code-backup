@@ -104,7 +104,8 @@ function mine(u, q) {
   const isStaff = STAFF.includes(u.role);
   const party = isStaff ? clip(q && q.get('party'), 40) : clip(u.party, 40);
   if (!isStaff && (u.role !== 'portal' || !party)) throw forbid('فواتير المزود لحساب المزود أو للموظف');
-  if (!party) throw err('party مطلوب للموظف');
+  // DEV-DEBUG-TEXT-TO-USER: «party مطلوب للموظف» اسم عمود في القاعدة — العميل مش عارف يعني إيه طرف.
+  if (!party) { try { console.warn('[vendorinvoice] missing party for staff user'); } catch (e) { } throw err('اختار الطرف الأول.'); }
   const st = clip(q && q.get('status'), 20);
   let sql = 'SELECT invoice_no,party_code,issue_date,total,status,notes FROM invoices WHERE party_code=?';
   const a = [party];
