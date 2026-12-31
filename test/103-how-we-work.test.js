@@ -51,7 +51,7 @@ ok(/type="number"[^>]*min="1"[^>]*max="500"/.test(html), 'عدد الشاحنا�
 ok(PAGEALL.indexOf('201000192313') === -1, 'مفيش رقم موبايل شخصي في الصفحة ولا سكربتها');
 ok(html.indexOf('أرسل التأهيل على واتساب') > 0, 'الزرار مكتوب عليه واتساب');
 ok(PAGEALL.indexOf('wa.me/') > 0, 'الإرسال بيفتح واتساب فعلًا');
-ok(/mailto:info@diziel\.com/.test(PAGEALL), 'ولو مفيش رقم واتساب في الإعدادات بيرجع للإيميل (مش بيضحك على الزائر)');
+ok(/mailto:info@diziel\.com/.test(PAGEALL), 'ولينك info@diziel.com موجود كمان (محمد أكد الاتنين: واتساب + إيميل)');
 ok(/name\.length<3/.test(PAGEALL), 'تحقق الاسم');
 ok(/\^1\[0125\]\[0-9\]\{8\}\$/.test(PAGEALL), 'تحقق الموبايل المصري');
 ok(/Number\(tr\)>=1&&Number\(tr\)<=500/.test(PAGEALL), 'تحقق عدد الشاحنات');
