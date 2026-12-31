@@ -3048,6 +3048,7 @@ function pillsBody(u) {
     if (method === 'POST' && p[1] === 'revoke') { const r = IT.revoke(u.username, b.id); if (r.err) throw bad(r.err); return send(res, 200, r); }
     if (method === 'POST') { const r = IT.grant(u.username, b.username, b.section, b.days); if (r.err) throw bad(r.err); return send(res, 200, r); }
   }
+  if (await require('./permchange').route({ req, res, p, method, u, send, readBody, bad, forbid })) return;   // UJ-ORG-7: رئيس القسم يقترح تغيير صلاحية، والأدمن/المالك يعتمد
   if (p[0] === 'partner-grants') {   // مصفوفة الشركاء (قرار 50289457/50300692 + اعتماد 8:04 م، تنفيذ p54h18): للمالك فقط
     if (!require('./itperms').isOwner(u)) throw forbid('شاشة الشركاء للمالك فقط');
     if (method === 'GET') return send(res, 200, PG.list());
