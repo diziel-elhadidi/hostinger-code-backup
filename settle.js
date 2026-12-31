@@ -55,7 +55,10 @@ function settle(opCode, opts) {
   const vatApplies = o.vat != null ? !!o.vat : (String(op.c_vat || '').trim() === 'نعم');
   const vatBase = vatMode === 'commission' ? diesel : subtotal;
   const vat = vatApplies ? r2(vatBase * vatRate) : 0;
-  const total = r2(subtotal + vat);
+  // ٣١ ديسمبر ٢٠٢٦ (INVOICE-SUBTOTAL-GT-TOTAL): التأمين المحجوز بيتحصّل من العميل، فهو **جوّه الإجمالي**.
+  //   قبل كده كان بيتضاف على subtotal المُرجع بس، فـsubtotal > total (فرق = التأمين). مستحيل يبقى صح.
+  const subtotalOut = r2(subtotal + insuranceReserved);
+  const total = r2(subtotalOut + vat);
   // تحذير الحد الأدنى: (الإداري + الباقي بعد العربية والوكيل والتأمين) ≥ min_diziel_pct × P — تحذير مش منع
   const minPct = v(rates.min_diziel_pct);
   const dieselShare = r2(diesel + admin);
@@ -69,10 +72,10 @@ function settle(opCode, opts) {
   }
   return {
     ok: true, operation: op.code || String(opCode || ''), price: P, truck, truck_source: truckSource, agent, insurance_reserved: insuranceReserved,
-    diesel, admin, paper_bol_fee: bolFee, subtotal: r2(subtotal + insuranceReserved), vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
+    diesel, admin, paper_bol_fee: bolFee, subtotal: subtotalOut, vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
     diesel_share: dieselShare, rates, sources: Object.fromEntries(Object.entries(rates).filter(([k]) => k !== '__contract_source').map(([k, x]) => [k, x && x.source])),
     contract_source: rates.__contract_source || null, warnings,
-    check: r2(r2(truck) + r2(agent) + r2(diesel) + r2(insuranceReserved)) === r2(P) && r2(subtotal + vat) === r2(total)
+    check: r2(r2(truck) + r2(agent) + r2(diesel) + r2(insuranceReserved)) === r2(P) && r2(subtotalOut + vat) === r2(total) && r2(subtotalOut) >= r2(vat) && r2(total) >= r2(subtotalOut)
   };
 }
 function v(x) { return x && x.value != null ? x.value : null; }

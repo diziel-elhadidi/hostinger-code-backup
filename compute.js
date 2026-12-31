@@ -467,7 +467,12 @@ function computeAll(opts) {
     // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300111282): قاعدة الضريبة **سؤال إجباري على كل طلب** — «إجمالي» أو «عمولة».
     //   مفيش افتراضي تلقائي: طلب من غير اختيار يفضل null مع vat_base_unset=true، وبوابات الطباعة (بوليصة/فاتورة) بترفض.
     //   الحساب نفسه بيفضل على الإجمالي زي قبل كده عشان الأرقام ماتتحركش قبل القرار.
-    const _vbm = (_vbmRaw === 'commission' || _vbmRaw === 'العمولة فقط' || _vbmRaw === 'عمولة') ? 'commission' : (_vbmRaw ? 'value' : null);   // 2026-12-14 (قرار محمد عبر main): وعاءان بس — value و commission. أي قيمة تانية (ومنها القيمة القديمة الملغاة) بتترجم لـ value.
+    // ٣١ ديسمبر ٢٠٢٦ (قرار main): وعاء النقلة هو الحاكم، والـNULL بياخد الإعداد العام.
+    //   'total' كانت بتسقط على 'value' بالصدفة — بقت مرادف صريح في القايمة.
+    //   مفيش رقم بيتغيّر: value و'total' نفس النتيجة، والـNULL بياخد الإعداد ('total') ⇒ 'value'.
+    const _VBM_VALUE = ['value', 'total', 'الإجمالي', 'اجمالي'];
+    const _VBM_COMM = ['commission', 'العمولة فقط', 'عمولة'];
+    const _vbm = _VBM_COMM.includes(_vbmRaw) ? 'commission' : (_VBM_VALUE.includes(_vbmRaw) ? 'value' : (_vbmRaw ? 'value' : null));   // 2026-12-14 (قرار محمد عبر main): وعاءان بس — value و commission. أي قيمة تانية (ومنها القيمة القديمة الملغاة) بتترجم لـ value.
     o.vat_base_mode = _vbm; o.vat_base_unset = !_vbm;
     o._vat_base_missing = !!(o._vat && _vbm === 'commission' && !(N(o.commission_amt) > 0));
     // قرار محمد ٢١ ديسمبر: أساس الضريبة = الريت + قسط التأمين (القسط جزء من إجمالي العميل قبل الضريبة)
