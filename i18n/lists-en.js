@@ -90,6 +90,7 @@ module.exports = {
     'ملغي': ['CANCELLED', 'Cancelled'],
   },
   op_status: {
+    'مسودة': ['DRAFT', 'Draft'],
     'جاري التنفيذ': ['IN_PROGRESS', 'In progress'],
     'تم التحميل': ['LOADED', 'Loaded'],
     'في الطريق': ['IN_TRANSIT', 'In transit'],

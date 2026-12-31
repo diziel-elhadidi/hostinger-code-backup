@@ -666,6 +666,11 @@ function prepare(e, input, u, existing, opts = {}) {
   // WIZARD-DRAFT-PLACES (٢٩ ديسمبر ٢٠٢٦، أمر main): معالج الطلب بيحفظ خطوة بخطوة، والمسودة لازم تنحفظ قبل ما
   // الأماكن تتحدد (المكان في خطوة ٢). الشرط بيتطبق على العرض الجاهز مش على المسودة.
   const _draftOffer = e === 'offers' && String(full.status || '').trim() === 'مسودة';
+  // OP-CREATE-FORCES-ASSIGN (٣١ ديسمبر ٢٠٢٦): المكتب بينشئ نقلة مسودة من غير سواق ولا عربية.
+  // الإسناد بيتجبر عند أول انتقال لحالة نشطة (تحت)، مش عند الإنشاء — فمافيش نقلة بتتولد «جاري التنفيذ» وهي بلا إسناد.
+  const _opDraftKeys = ['driver', 'truck'];
+  const _draftOp = e === 'operations' && !existing && (!String(out.driver || '').trim() || !String(out.truck || '').trim());
+  if (_draftOp) { out.status = 'مسودة'; full.status = 'مسودة'; }
   if (e === 'offers' && !_draftOffer && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
   if (e === 'offers' && !_draftOffer && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
   if ((e === 'offers' || e === 'operations') && String(full.from_place || '').trim() && String(full.from_place || '').trim() === String(full.to_place || '').trim()) throw bad('نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.');
@@ -678,7 +683,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (!existing) for (const f of def.fields) if (!f.computed && !f.auto && !f.noform && !(f.k in out) && f.def !== undefined && f.def !== null && ((f.edit || def.editDefault || def.create).includes(u.role) || !require('./fieldgate').canWriteField(f, u, def, existing, opts))) { out[f.k] = f.def === 'today' ? K.todayISO() : f.def; full[f.k] = out[f.k]; }   // UJ-PORTAL-FIELDS-01: حقل مطلوب له افتراضي والدور مش بيكتبه (زي «تاريخ العرض» من البوابة) بياخد افتراضيه بدل ما الإنشاء يقع بـ«مطلوب»
   // WIZ-DRAFT-REQ (٢٩ ديسمبر ٢٠٢٦): مسودة المعالج بتتحفظ قبل ما خطوة ١ تكمّل (تاريخ التسليم وغيره)، فالتحقق
   // الإجباري بيتأجل لحد الإرسال الفعلي. نفس منطق _draftOffer اللي فوق في مكان التحميل/التفريغ.
-  for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && !_draftOffer && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
+  for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && !_draftOffer && !(_draftOp && _opDraftKeys.includes(f.k)) && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
   ID.check(e, full, existing, comp, bad);   // ممنوع تكرار الموبايلات واللوحات والأرقام القومية وأسماء الشركات
   // بند 10: السائق مايمسكش رحلتين نشطين في نفس الوقت — رفض من السيرفر على كل مسارات الحفظ (إنشاء/تعديل/إسناد جماعي)
   // 2026-12-09 (I1): تأمين البضاعة — مبلغ التأمين مرفوض من غير شركة تأمين مسجلة على النقلة
@@ -958,6 +963,8 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!existing && of_ && of_.trucks_needed && mine >= of_.trucks_needed) throw bad(`العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل`);
     if (!existing && !full.status) out.status = full.status = 'جاري التنفيذ';   // أي عملية جديدة تبدأ من أول مرحلة مهما كان دور من سجّلها
     const act = ['جاري التنفيذ', 'تم التحميل', 'في الطريق']; const isAct = act.includes(full.status);
+    // OP-CREATE-FORCES-ASSIGN: المسودة مابتتقدمش لحالة نشطة من غير إسناد — الحالة بتفضل مسودة والرد ٤٠٠ بالسبب.
+    if (act.includes(String(full.status || '')) && (!String(full.driver || '').trim() || !String(full.truck || '').trim())) throw bad('النقلة مسودة: لازم سائق وعربية قبل ما تبدأ (' + (!String(full.driver || '').trim() ? 'السائق ناقص' : 'الشاحنة ناقصة') + ')');
     const ex = existing ? comp.maps.ops.get(existing.code) : null;   // السجل الحالي بقيمه المحسوبة (المورد، الدفعات، التسوية)
     if (['defer_reason', 'defer_at'].some(k => k in out)) { out.defer_by = full.defer_by = u.name || u.username; D.audit(u.username, 'op_defer_approve', 'operations', existing ? existing.code : '', { reason: full.defer_reason || '', at: full.defer_at || '' }); }   // الاعتماد الآجل: يُسجل من اعتمده ومتى
     if (['spay_defer_reason', 'spay_defer_at'].some(k => k in out)) { out.spay_defer_by = full.spay_defer_by = u.name || u.username; D.audit(u.username, 'op_spay_defer_approve', 'operations', existing ? existing.code : '', { reason: full.spay_defer_reason || '', at: full.spay_defer_at || '' }); }   // الأجل على تسوية المورد: يُسجل من اعتمده ومتى
@@ -1044,7 +1051,8 @@ function prepare(e, input, u, existing, opts = {}) {
           D.audit(u.username, 'op_fin_close_override', 'operations', existing ? existing.code : '', { missing: miss, reason: why.slice(0, 300) }); } }
       if (existing && to === 'ملغاة' && !EX.isMgr(u)) throw forbid('إلغاء الرحلة للإدارة فقط');
       if (existing && to === 'جاري التنفيذ' && r !== 'admin' && !(String(existing.status || '') === '' && AP.isApproved(existing))) throw forbid('إرجاع الرحلة لأول مرحلة لمدير النظام فقط');   // 2026-12-11 (EX-000028): نقلة معتمدة حالتها فارغة = بداية وليست رجوعًا
-      if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
+      // OP-CREATE-FORCES-ASSIGN: النقلة الجديدة من غير إسناد بتتولد «مسودة» — وهي الحالة الوحيدة المسموحة للإنشاء غير النشط
+      if (!existing && to !== 'جاري التنفيذ' && to !== 'مسودة') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ) أو (مسودة)'); }
     // الطلب الذي بدأه العميل من تطبيقه: يجب أن يوافق العميل على كل سيارة قبل بدء الرحلة. وتغيير السيارة أو السائق يرجعه إلى موافقته.
     const byClient = of_ && of_.source === 'تطبيق';
     // UJ-DEP-27-1 (2026-12-22): الشرط كان محصور في النقلة الجاية من تطبيق العميل،
@@ -1124,7 +1132,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (nz(full.commission) && nz(full.commission_pct)) throw bad('اكتب العمولة مبلغًا أو نسبة من النولون، وليس الاثنين معًا');
     // الإلغاء بسبب، ولا إلغاء وعلى النقلة فلوس
     // 2026-12-09: حالة الرحلة لازم تكون واحدة من الستة — الحالة الفاضية كانت بتتخزن وتلغي حالة النقلة
-    if ('status' in out && !['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(out.status || '').trim())) throw bad('اختار حالة صحيحة للرحلة');
+    if ('status' in out && !['مسودة', 'جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(out.status || '').trim())) throw bad('اختار حالة صحيحة للرحلة');   // OP-CREATE-FORCES-ASSIGN: «مسودة» حالة مشروعة للنقلة
     if (full.status === 'ملغاة' && (!existing || existing.status !== 'ملغاة')) {
       // UJ-LOAD-34: شروط إلغاء النقلة في الطريق — في opcancel.js عشان تتختبر لوحدها
       const _oc = require('./opcancel').check(full, ex);
