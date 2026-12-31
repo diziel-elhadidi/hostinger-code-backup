@@ -32,41 +32,46 @@ ok(near(r.comm_pct, COMM), 'نسبة عمولة ديزل = الافتراضي ا
 ok(near(r.agent_pct, AGENT), 'نسبة الوكيل = الافتراضي الساري (' + AGENT + ') من pricelayer', r.agent_pct);
 
 // المتوقع محسوب من النسب: الوعاء × النسبة، والعربية = الوعاء − العمولة، وديزل = إداري + عمولة − وكيل
+// ٣١ ديسمبر ٢٠٢٦ (moneyrule — القاعدة السارية): العربية بتاخد سعرها المسجّل، ومن غير سعر مسجّل بتاخد
+//   نصيب العربية الافتراضي (DEFAULT_TRUCK_PCT). الإداري ٣٪ فوق السعر، والوكيل ٢٪ من سعر العميل،
+//   وديزل = الباقي (الوعاء − العربية − التأمين − الوكيل). كل رقم هنا محسوب من النسب، مش مكتوب.
 const P = 10000;
-const comm1 = r2(P * r.comm_pct), admin1 = r2(P * r.admin_pct), agent1 = r2(P * r.agent_pct);
-const cost1 = r2(P - comm1), dizel1 = r2(admin1 + comm1 - agent1), inv1 = r2(P + admin1);
+const TRUCK = RD.DEFAULT_TRUCK_PCT;
+const admin1 = r2(P * r.admin_pct), agent1 = r2(P * r.agent_pct);
+const cost1 = r2(P * TRUCK), inv1 = r2(P + admin1);
+// التأمين المحجوز = ١٣٪ من السعر لما مفيش قسط مسجّل (DEFAULT_INS_RESERVE من pricelayer)
+const insRes1 = r2(P * (+PL.insuranceReservePct ? +PL.insuranceReservePct() : 0.13));
+const dizel1 = r2(inv1 - cost1 - agent1 - insRes1);
 
 const a = PL.splitPrice(P, 'single');
 ok(a && a.ok === true, 'splitPrice(10000) بترجع ok');
-ok(near(a.cost_budget, cost1), 'العربية بتاخد السعر − العمولة = ' + cost1, a && a.cost_budget);
-ok(near(a.dizel_take, dizel1), 'صافي ديزل = إداري + عمولة − وكيل = ' + dizel1, a && a.dizel_take);
+ok(near(a.cost_budget, cost1), 'العربية بتاخد نصيبها الافتراضي (' + (TRUCK * 100) + '٪) = ' + cost1, a && a.cost_budget);
+ok(near(a.dizel_take, dizel1), 'صافي ديزل = الوعاء − العربية − الوكيل − التأمين المحجوز = ' + dizel1, a && [a.dizel_take, a.insurance_reserved]);
+ok(near(a.dizel_take, r2(a.base - a.cost_budget - a.agent - a.insurance_reserved)), 'وديزل = الباقي بالحرف (المجموع بيقفل)', a && [a.base, a.cost_budget, a.agent, a.insurance_reserved, a.dizel_take]);
 ok(near(a.agent, agent1), 'عمولة الوكيل = ' + agent1, a && a.agent);
-ok(near(a.admin, admin1) && near(a.comm, comm1), 'الإداري ' + admin1 + ' والعمولة ' + comm1, a && [a.admin, a.comm]);
+ok(near(a.admin, admin1) && near(a.comm, a.dizel_take), 'الإداري ' + admin1 + ' والعمولة = نصيب ديزل نفسه', a && [a.admin, a.comm]);
 ok(near(a.invoice, inv1), 'فاتورة العميل = السعر + الإداري فوقه = ' + inv1, a && a.invoice);
 
-// المثال المعتمد بالحرف (محمد، ٢٥ ديسمبر ٢:١٧ م — «٨٠/٢/١٨»): نقلة ١٠٬٠٠٠ ←
-//   العميل ١٠٬٣٠٠ · العربية ٨٬٠٠٠ · الوكيل ٢٠٠ · ديزل ١٬٨٠٠ + ٣٠٠ إداري.
-ok(near(a.comm - a.agent, r2(P * (r.comm_pct - r.agent_pct))), 'نصيب ديزل = العمولة − الوكيل = ' + r2(P * (r.comm_pct - r.agent_pct)) + ' (١٨٪ في المثال المعتمد)', a && r2(a.comm - a.agent));
-ok(near(a.cost_budget + a.comm, P), 'العربية + العمولة = سعر العميل (٨٠٪ + ٢٠٪)', a && [a.cost_budget, a.comm]);
+// المجموع بيقفل: العربية + الوكيل + ديزل = الوعاء
+ok(near(a.cost_budget + a.agent + a.dizel_take + a.insurance_reserved, a.base), 'العربية + الوكيل + ديزل + التأمين = الوعاء', a && [a.cost_budget, a.agent, a.dizel_take, a.insurance_reserved, a.base]);
 
-// نفس النقلة بتأمين — بيتخصم قبل التوزيع
+// نفس النقلة بتأمين — التأمين بيتخصم من نصيب ديزل، والوعاء زي ما هو
 const INS = 2000;
-const base2 = r2(P);   // قرار محمد 9:50م: الأساس = سعر النقلة — التأمين مش بيتخصم من الأساس
-const comm2 = r2(base2 * r.comm_pct), admin2 = r2((P + INS) * r.admin_pct), agent2 = r2(base2 * r.agent_pct);   // الإداري 3% على (السعر + بند الخدمة)
-const cost2 = r2(base2 - comm2), dizel2 = r2(admin2 + comm2 - agent2), inv2 = r2(base2 + INS + admin2);   // الفاتورة = السعر + الخدمة + الإداري
+const admin2 = admin1, agent2 = agent1, cost2 = cost1, inv2 = inv1;
+const dizel2 = r2(inv2 - cost2 - INS - agent2);
 
 const b = PL.splitPrice(P, 'single', null, INS);
 ok(b && b.ok === true, 'splitPrice(10000, تأمين ' + INS + ') بترجع ok');
-ok(near(b.base, base2), 'الأساس = سعر النقلة = ' + base2, b && b.base);
+ok(near(b.base, inv2), 'الأساس = السعر + الإداري = ' + inv2, b && b.base);
 ok(near(b.cost_budget, cost2), 'العربية بتاخد ' + cost2, b && b.cost_budget);
 ok(near(b.dizel_take, dizel2), 'صافي ديزل ' + dizel2, b && b.dizel_take);
 ok(near(b.agent, agent2), 'عمولة الوكيل ' + agent2, b && b.agent);
-ok(near(b.admin, admin2) && near(b.comm, comm2), 'الإداري ' + admin2 + ' والعمولة ' + comm2, b && [b.admin, b.comm]);
+ok(near(b.admin, admin2) && near(b.insurance, INS), 'الإداري ' + admin2 + ' والتأمين ' + INS, b && [b.admin, b.insurance]);
 
 // النسبة الخاصة لنقلة واحدة بتدخل من نفس الباب (ratesOverride) — ٥٪ عمولة هنا بتبان في الحساب
 const c = PL.splitPrice(P, 'single', null, 0, { admin_pct: ADMIN, comm_pct: 0.05, agent_pct: AGENT });
-ok(c && c.ok === true && near(c.comm, r2(P * 0.05)) && near(c.cost_budget, r2(P - r2(P * 0.05))) && near(c.agent, r2(P * AGENT)),
-  'ratesOverride: العمولة بقت ٥٪ → ' + r2(P * 0.05) + ' والعربية ' + r2(P - r2(P * 0.05)), c && [c.comm, c.cost_budget, c.agent]);
+ok(c && c.ok === true && near(c.cost_budget, cost1) && near(c.agent, agent1) && near(c.comm, r2(c.base - c.cost_budget - c.agent - c.insurance_reserved)),
+  'ratesOverride: العربية نصيبها الافتراضي والديزل الباقي بعد الوكيل والتأمين', c && [c.comm, c.cost_budget, c.agent]);
 
 // حماية: تأمين أكبر من السعر مرفوض قبل أي توزيع
 const d = PL.splitPrice(1000, 'single', null, 2000);

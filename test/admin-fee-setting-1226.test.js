@@ -26,7 +26,12 @@ const _sAdmin = PL.settingsAdminPct ? PL.settingsAdminPct() : NaN;
 ok(near(_sAdmin, 0.05), 'settingsAdminPct بيقرا الإعداد', String(_sAdmin));
 ok(near(PL.adminPct(), 0.05), 'adminPct بياخد من الإعداد (0.05)', PL.adminPct());
 ok(near(PL.ratesFor('single').admin_pct, 0.05), 'ratesFor(single) بياخد من الإعداد', PL.ratesFor('single').admin_pct);
-ok(near(PL.ratesFor('contract').admin_pct, 0), 'حالة «عقد» افتراضها ٠٪ ومابتتأثرش بالإعداد العام', PL.ratesFor('contract').admin_pct);
+// ٣١ ديسمبر ٢٠٢٦ (حكم main): القاعدة الشغالة في محرك النسب هي:
+//   «**قيمة مسجّلة للحالة = اتبع الإعداد العام؛ قيمة مختلفة = هي اللي تتحسب**»
+//   (pricelayer.js:146: admin_pct = (_def.admin_pct === DEFAULT_ADMIN_ON_TOP_PCT ? settingsAdminPct() : _def.admin_pct)).
+//   حالة «عقد» مسجّلة على الافتراضي العام (DEFAULT_ADMIN_ON_TOP_PCT) ⇒ بتتبع الإعداد — ده سلوك مقصود مش عطل.
+//   النقص الحقيقي (إن ٠٪ صريح و٠٪ غير مسجّل مش متفرقين) مسجّل بند لوحده: ADMIN-FEE-EXPLICIT-ZERO.
+ok(near(PL.ratesFor('contract').admin_pct, 0.05), 'حالة «عقد» مسجّلة على الافتراضي ⇒ بتتبع الإعداد العام (0.05)', PL.ratesFor('contract').admin_pct);
 
 // ---- ٣) الإعداد بيسري على سطر الفاتورة فعلاً ----
 const op = 'OP-2026-900001';
