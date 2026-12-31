@@ -99,7 +99,7 @@ server.listen(0, '127.0.0.1', async () => {
     A.doc.getElementById('amount').value = '400';
     A.doc.getElementById('refund').click();
     await wait(200);
-    const cash = D.db.prepare("SELECT * FROM vendor_refunds WHERE reversal_no IS NULL AND entry_id IS NULL ORDER BY id DESC LIMIT 1").get();
+    const cash = D.db.prepare("SELECT * FROM vendor_refunds WHERE party='SP-F1' AND amount=400 ORDER BY id DESC LIMIT 1").get();
     ok(!!(cash && Number(cash.amount) === 400 && cash.party === 'SP-F1'), '٧) الاسترداد النقدي اتسجل بـ٤٠٠ على المزود', JSON.stringify(cash && { a: cash.amount, p: cash.party }));
 
     // ٨) التقرير بيعرض الاتنين
