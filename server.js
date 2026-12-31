@@ -196,7 +196,16 @@ function getUser(req, area) {
   // D38 (2026-12-09): النطاق يُحدد من الجلسة نفسها وليس من هيدر العميل. كوكي csid = حساب بوابة، sid = حساب ستاف.
   // إن وُجد الاثنان على المتصفح نفسه فالأضيق (حساب البوابة) هو الذي يأخذ الأولوية — والهيدر لم يعد يوسّع الصلاحية أبدًا.
   const extA = a && EXT_ROLES_CK.includes(a.role) ? a : null, extB = b && EXT_ROLES_CK.includes(b.role) ? b : null;
-  const r = extB || extA || (a && !EXT_ROLES_CK.includes(a.role) ? a : null);   // args area لم يعد مؤثرًا على اختيار الجلسة
+  // SESSION-SURFACE-CROSSTALK (٣١ ديسمبر ٢٠٢٦): جلسة البوابة (csid) كانت بتاخد الأولوية على جلسة الموظف (sid)
+  //   **بغض النظر عن السطح** — فبمجرد ما سواق/عميل يدخل على نفس المتصفح، شاشة الموظف بتقلب على حسابه
+  //   (طلب تشغيلي بيرجع ٤٠٣، و/api/meta بيرجّع حساب السواق). الفصل بين الكوكيز حصل، بس الأولوية هي اللي كانت بتكسر.
+  //   القاعدة: **السطح هو اللي بيحدد الجلسة** — مسارات/مناطق الأطراف تاخد csid، وغيرها تاخد sid،
+  //   والرجوع للتاني بس لو الأول مش موجود (زي ما كان).
+  const _staffSess = a && !EXT_ROLES_CK.includes(a.role) ? a : null;
+  const _extSess = extB || extA;
+  const _areaExt = ['client', 'supplier', 'driver', 'agent', 'portal'].includes(String(area || '').toLowerCase());
+  const _pathExt = /^\/(api\/)?(portal|driver|agent|me|app\/(partner|client))([\/?#]|$)/.test(String((req && req.url) || ''));
+  const r = (_areaExt || _pathExt) ? (_extSess || _staffSess) : (_staffSess || _extSess);
   if (!r) { req._dzUser = null; return null; } const _dzTA = _dzProf() && req._dzT0 ? process.hrtime.bigint() : null; try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); if (_dzTA) { req._dzAuthMs = _dzMs(req._dzT0); req._dzTouchMs = _dzMs(_dzTA); } try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
 // h58: ضغط ردود JSON الكبيرة (meta حوالي 250KB بتيجي مع كل شاشة) — نفس فكرة ضغط الملفات الثابتة
