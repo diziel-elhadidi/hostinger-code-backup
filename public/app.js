@@ -5404,6 +5404,9 @@ async function pagePaymentReceipts(main) {
 // نموذج إيصال جديد: عميل · مبلغ · طريقة · مرجع · تاريخ · نقلة (اختياري) · مرفق · ملاحظة
 function paymentReceiptForm(done) {
   const err = h('div', { class: 'err' });
+  // PAYMENT-IDEMPOTENCY: مفتاح واحد للنموذج — إعادة المحاولة (شبكة · دوسة تانية · تابين) بنفس المفتاح
+  // = نفس الإيصال عند السيرفر، مش إيصال تاني. المفتاح بيتولد مع فتح النموذج، مش مع كل دوسة.
+  const idemKey = (() => { try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { } return 'pr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10); })();
   const client = h('input', { placeholder: 'كود العميل (مثال: C-001)', dir: 'ltr', style: 'width:180px' });
   const amount = h('input', { type: 'number', step: '0.01', min: '0', dir: 'ltr', placeholder: '0.00' });
   const method = h('select', {}, PR_METHODS.map(([k, l]) => h('option', { value: k }, l)));
@@ -5418,7 +5421,7 @@ function paymentReceiptForm(done) {
     if (['bank_transfer', 'cheque', 'instapay'].includes(method.value) && String(reference.value).trim().length < 2) { err.textContent = 'رقم المرجع إجباري للتحويل والشيك والإنستاباي'; return; }
     save.disabled = true;
     try {
-      await api('payment-receipts', { method: 'POST', body: { client_id: String(client.value).trim(), amount: amount.value, method: method.value, reference: reference.value, received_at: receivedAt.value, operation: operation.value, note: note.value } });
+      await api('payment-receipts', { method: 'POST', body: { idempotency_key: idemKey, client_id: String(client.value).trim(), amount: amount.value, method: method.value, reference: reference.value, received_at: receivedAt.value, operation: operation.value, note: note.value } });
       toast('اتسجّل الإيصال — مستني الاعتماد'); done();
     } catch (e) { err.textContent = tr((e && e.data && e.data.error) || e.message); }
     finally { save.disabled = false; }
