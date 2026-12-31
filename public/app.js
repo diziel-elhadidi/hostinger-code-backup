@@ -3186,7 +3186,15 @@ async function boot() {
   try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) { if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (APP === 'client') { S.meta = null; showEntry(); return; } location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
-  if (up.lang && up.lang !== L10N.lang) { savePref('lang', up.lang); location.reload(); return; } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
+  if (up.lang && up.lang !== L10N.lang) {
+    // UI-RELOAD-LOOP (٣١ ديسمبر ٢٠٢٦): كان بيعمل savePref ثم reload على طول. لو التخزين المحلي مقفول
+    // (متصفح خاص · كوكيز مقفولة · webview) الكتابة بتفشل بصمت، فبعد الـreload الشرط بيتكرر ⇒ حلقة تحميل
+    // مستمرة: الصفحة بتفضل تعيد تحميل نفسها وما بتخلصش. الحل: نتأكد إن التفضيل اتخزن فعلًا قبل الـreload.
+    savePref('lang', up.lang);
+    let _stuck = false; try { _stuck = ((JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}).lang === up.lang); } catch (e) { _stuck = false; }
+    if (!_stuck) { try { console.warn('pref lang not persisted — reload skipped to avoid a loop'); } catch (e) {} }
+    else { location.reload(); return; }
+  } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
   // كل حساب يفتح في مكانه: الموظف في /staff والسائق في /driver، والعميل والمورد يفضلوا في الموقع أو في تطبيقهم
   // BOOT-KEEP-CLIENT-PORTAL (٢٩ ديسمبر ٢٠٢٦): جلسة مش عميل فاتحة بوابة العميل تفضل في البوابة على شاشة الدخول
   //   وممنوع تتقذف على /app/staff/ — ده اللي كان بيخلي /client/ تفتح تطبيق الستاف بدل بوابة العميل.
