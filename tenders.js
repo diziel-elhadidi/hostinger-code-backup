@@ -237,6 +237,17 @@ function result(t, b, u, bad) {
 }
 
 // ---------- التحويل لعقد مفتوح وطلبات (UJ-TN-8) ----------
+// ٣١ ديسمبر ٢٠٢٦ (DEF-087 · CREATEGUARD): شرط الدفع بيتقرا من عقد العميل، مش افتراضي «كاش».
+// نفس منطق transportplans.js:410-418 بالحرف — مصدر واحد للقاعدة.
+function payTermsFor(partyCode) {
+  try {
+    const _c = D.db.prepare("SELECT pay_terms FROM client_contracts WHERE UPPER(COALESCE(party_code,''))=UPPER(?) AND COALESCE(status,'')<>'ملغى' ORDER BY id DESC LIMIT 1").get(String(partyCode));
+    if (_c && String(_c.pay_terms || '').trim()) return String(_c.pay_terms).trim();
+    const _p = D.db.prepare('SELECT credit_days FROM parties WHERE code=?').get(String(partyCode));
+    return (+(_p && _p.credit_days) || 0) > 0 ? 'آجل' : 'كاش';
+  } catch (e) { return null; }
+}
+
 function nextContractCode() {
   const y = new Date().getFullYear(); const pre = 'OC-' + y + '-';
   const r = D.db.prepare('SELECT code FROM open_contracts WHERE code LIKE ? ORDER BY code DESC LIMIT 1').get(pre + '%');
@@ -262,7 +273,10 @@ function convert(t, b, u, bad) {
     for (const x of list) {
       const price = Number(x.awarded_price != null && x.awarded_price !== '' ? x.awarded_price : x.unit_price) || null;
       // 2026-12-25 (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS): حارس واحد قبل الحفظ.
-      require('./createguard').guard(cl.code, u, x || {}, { value: Number(price) || 0, where: 'tenders.convert' });   // شرط الدفع من سطر المناقصة
+      // ٣١ ديسمبر ٢٠٢٦ (DEF-087 · CREATEGUARD): الحارس كان بيتنادى من غير شرط الدفع ⇒ بيرجع للافتراضي
+      // («كاش») فيعدّي أي مبلغ حتى لعميل آجل بحد ائتمان. شرط الدفع بيتقرا من عقد العميل زي
+      // transportplans.js:410-418 بالحرف — مصدر واحد، مش تخمين.
+      require('./createguard').guard(cl.code, u, x || {}, { value: Number(price) || 0, where: 'tenders.convert', payTerms: payTermsFor(cl.code) });
       const code = D.insert('offers', {
         date: start, client: cl.code, from_place: x.from_place || null, to_place: x.to_place || null,
         cargo: x.cargo || null, truck_type: x.truck_type || null, tons: x.tons || null,
@@ -353,4 +367,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, start, board, card, items, recalc, dueList, remindOnce, convert, submit, result, review, OPEN, CLOSED, WRITE, READ, REVIEW, DECIDE };
+module.exports = { route, start, board, card, items, recalc, dueList, remindOnce, convert, submit, result, review, OPEN, CLOSED, WRITE, READ, REVIEW, DECIDE, payTermsFor };
