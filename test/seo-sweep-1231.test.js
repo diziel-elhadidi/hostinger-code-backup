@@ -108,7 +108,7 @@ t('الجذر /trucks و/cargo بيوحّدوا على النسخة العربي
 
 t('/ar/cargo/ ٢٠ نوع بوصف مختلف مش فاضي', () => {
   const h = read(path.join(ROOT, 'ar/cargo/index.html'));
-  const cards = [...h.matchAll(/<h3><a href="\/ar\/cargo\/([^/"]+)\/">([^<]+)<\/a><\/h3><p>([^<]*)<\/p>/g)];
+  const cards = [...h.matchAll(/<a class="sp-card" href="\/ar\/cargo\/([^/"]+)\/"><b>([^<]+)<\/b><span>([^<]*)<\/span><\/a>/g)];
   assert.ok(cards.length >= 20, 'عدد الكروت: ' + cards.length);
   assert.deepStrictEqual(cards.filter(c => c[3].trim().length < 30).map(c => c[1]), [], 'كروت من غير وصف');
   assert.strictEqual(new Set(cards.map(c => c[3].trim())).size, cards.length, 'وصف متكرر بين الكروت');

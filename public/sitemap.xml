@@ -206,13 +206,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/prices/"/>
   </url>
   <url>
-    <loc>https://diziel.com/ar/privacy/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/privacy/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/privacy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/privacy/"/>
-  </url>
-  <url>
     <loc>https://diziel.com/ar/quote/</loc>
     <lastmod>2026-12-30</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/quote/"/>
@@ -606,12 +599,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/privacy/"/>
   </url>
   <url>
-    <loc>https://diziel.com/privacy/en/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/privacy/en/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/privacy/en/"/>
-  </url>
-  <url>
     <loc>https://diziel.com/routes/</loc>
     <lastmod>2026-12-30</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/routes/"/>
@@ -728,12 +715,6 @@
     <lastmod>2026-12-31</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/account-deletion-en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/account-deletion-en/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/track</loc>
-    <lastmod>2026-12-31</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/track"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/track"/>
   </url>
   <url>
     <loc>https://diziel.com/international</loc>
