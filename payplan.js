@@ -284,12 +284,15 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   ensure();
   if (!u) throw Object.assign(new Error('سجّل الدخول الأول.'), { status: 401 });
   const READ = ['admin', 'reviewer', 'executive', 'accountant', 'fin_mgr', 'operations', 'ops_mgr', 'sales_mgr'];
-  const WRITE = ['admin', 'accountant', 'fin_mgr'];
+  // PAYPLAN-OWNER-ONLY (قرار محمد ١٣ ديسمبر — أُكِّد ٣١/١٢): تعديل جدول السداد للمالك وحده.
+  // كان admin/accountant/fin_mgr بيعدّلوا. المالك = perms.isOwner (نفس تعريف باقي الموديولات).
+  const _owner = (() => { try { return require('./perms').isOwner(u); } catch (e) { return false; } })();
+  const WRITE = _owner ? ['admin', 'accountant', 'fin_mgr'] : [];   // القايمة بتتفضّى لغير المالك — والفحص تحت بيقول ليه
   const role = String(u.role || '');
   if (method === 'GET' && p[1]) { if (!READ.includes(role)) throw forbid('ليس من صلاحيتك.'); return send(res, 200, { ok: true, plan: planFor(p[1]), can_start: canStart(p[1]), gate_mode: mode(), warn_count: warnCount() }), true; }
-  if (method === 'POST' && p[1] === 'build') { const b = await readBody(req, 4096); if (!WRITE.includes(role) && !READ.includes(role)) throw forbid('ليس من صلاحيتك.'); const _r = rebuild(String(b.op_code || '')); return send(res, 200, { ok: true, rebuilt: _r.rebuilt, why: _r.why || null, plan: _r.plan }), true; }
-  if (method === 'POST' && p[1] === 'mark') { const b = await readBody(req, 4096); if (!WRITE.includes(role)) throw forbid('تحصيل الدفعات للمحاسبة والمالية بس.'); return send(res, 200, { ok: true, line: mark(b.id, String(b.status || ST.paid), b) }), true; }
-  if (method === 'POST' && p[1] === 'cancel') { const b = await readBody(req, 4096); if (!WRITE.includes(role)) throw forbid('قرار الإلغاء للمحاسبة والمالية بس.'); return send(res, 200, Object.assign({ ok: true }, cancel(String(b.op_code || ''), b))), true; }
+  if (method === 'POST' && p[1] === 'build') { const b = await readBody(req, 4096); if (!_owner) throw forbid('تعديل جدول السداد للمالك وحده — كلم صاحب الحساب.'); const _r = rebuild(String(b.op_code || '')); return send(res, 200, { ok: true, rebuilt: _r.rebuilt, why: _r.why || null, plan: _r.plan }), true; }
+  if (method === 'POST' && p[1] === 'mark') { const b = await readBody(req, 4096); if (!_owner) throw forbid('تحصيل الدفعات وتعديل الجدول للمالك وحده — كلم صاحب الحساب.'); return send(res, 200, { ok: true, line: mark(b.id, String(b.status || ST.paid), b) }), true; }
+  if (method === 'POST' && p[1] === 'cancel') { const b = await readBody(req, 4096); if (!_owner) throw forbid('قرار إلغاء جدول السداد للمالك وحده — كلم صاحب الحساب.'); return send(res, 200, Object.assign({ ok: true }, cancel(String(b.op_code || ''), b))), true; }
   throw bad('مسار غير معروف.');
 }
 
