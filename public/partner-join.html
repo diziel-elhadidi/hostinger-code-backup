@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ديزل شريك — تسجيل مزود خدمة</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --ink:#12232e; --muted:#5b6b76;
+    --brand:#0e7c66; --brand-dark:#0a5c4c; --line:#dfe5ea; --err:#b3261e; --ok:#0e7c66;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Tahoma",system-ui,sans-serif;font-size:16px;line-height:1.7}
+  .wrap{max-width:460px;margin:0 auto;padding:20px 16px 40px}
+  header{text-align:center;padding:18px 0 10px}
+  header .logo{display:inline-block;background:var(--brand);color:#fff;font-weight:700;border-radius:14px;padding:10px 18px;font-size:20px;letter-spacing:.2px}
+  header p{margin:12px 0 0;color:var(--muted);font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(18,35,46,.05)}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid #b9e3d8;border-color:var(--brand)}
+  .kinds{display:flex;gap:10px;margin-top:6px}
+  .kind{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:center;cursor:pointer;font-weight:600;font-size:14px;background:#fff}
+  .kind input{display:none}
+  .kind.on{border-color:var(--brand);background:#e9f6f2;color:var(--brand-dark)}
+  .hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+  button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:12px;background:var(--brand);color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+  .msg{margin-top:14px;border-radius:10px;padding:12px;font-size:14.5px;display:none}
+  .msg.err{display:block;background:#fdecea;color:var(--err);border:1px solid #f7c8c2}
+  .msg.ok{display:block;background:#e9f6f2;color:var(--ok);border:1px solid #bfe6da}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="logo">ديزل شريك</span>
+    <p>سجّل بياناتك، ونتواصل معاك خلال يوم عمل.</p>
+  </header>
+
+  <div class="card">
+    <h1>تسجيل مزود خدمة</h1>
+    <p class="sub">قطع غيار · سولار · زيوت · كروت · كاوتش · تأمين</p>
+
+    <form id="f" novalidate>
+      <label>نوع الحساب</label>
+      <div class="kinds">
+        <label class="kind on" id="k-provider"><input type="radio" name="kind" value="مزود خدمة" checked>مزود خدمة</label>
+        <label class="kind" id="k-client"><input type="radio" name="kind" value="عميل">عميل</label>
+      </div>
+
+      <label for="name">اسم المزود</label>
+      <input id="name" name="name" type="text" placeholder="مثال: ورشة النور" autocomplete="organization">
+
+      <label for="phone">رقم التليفون</label>
+      <input id="phone" name="phone" type="tel" inputmode="numeric" dir="ltr" placeholder="01000000000" autocomplete="tel">
+
+      <label for="specialty">التخصص</label>
+      <select id="specialty" name="specialty"><option value="">اختر التخصص</option></select>
+
+      <label for="city">المدينة أو المنطقة</label>
+      <input id="city" name="city" type="text" placeholder="مثال: الإسكندرية">
+
+      <label for="note">ملاحظة (اختياري)</label>
+      <textarea id="note" name="note" rows="3" placeholder="أي تفاصيل تحب تضيفها"></textarea>
+
+      <button id="send" type="submit">أرسل التسجيل</button>
+      <div class="msg" id="msg"></div>
+      <p class="hint">بياناتك بتتسجل للمتابعة بس. التسجيل مش اعتماد مورد، والمبيعات هتتواصل معاك.</p>
+    </form>
+  </div>
+
+  <footer>ديزل · نقل أذكى</footer>
+</div>
+
+<script>
+(function(){
+  var msg = document.getElementById('msg');
+  function show(kind, text){ msg.className = 'msg ' + kind; msg.textContent = text; }
+
+  // التخصصات من نفس مصدر السيرفر — مفيش قايمة مكتوبة في الصفحة
+  fetch('/api/partner/join', { credentials: 'omit' })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var sel = document.getElementById('specialty');
+      (d.specialties || []).forEach(function(s){
+        var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o);
+      });
+    })
+    .catch(function(){ /* القايمة مش حرجة — السيرفر بيرفض التخصص الغلط برسالة */ });
+
+  document.querySelectorAll('.kind').forEach(function(el){
+    el.addEventListener('click', function(){
+      document.querySelectorAll('.kind').forEach(function(x){ x.classList.remove('on'); });
+      el.classList.add('on');
+      el.querySelector('input').checked = true;
+    });
+  });
+
+  document.getElementById('f').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var body = {
+      name: document.getElementById('name').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      specialty: document.getElementById('specialty').value,
+      city: document.getElementById('city').value.trim(),
+      note: document.getElementById('note').value.trim()
+    };
+    if (!body.name || body.name.length < 3) { return show('err', 'اكتب اسم المزود (٣ حروف على الأقل).'); }
+    if (!/^\+?\d{7,15}$/.test(body.phone.replace(/[\s-]/g, ''))) { return show('err', 'رقم التليفون لازم يكون من ٧ لـ١٥ رقم.'); }
+    if (!body.specialty) { return show('err', 'اختر التخصص.'); }
+
+    var btn = document.getElementById('send');
+    btn.disabled = true; show('ok', 'بنرسل التسجيل...');
+    fetch('/api/partner/join', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(res){
+        btn.disabled = false;
+        if (!res.ok) { return show('err', (res.j && (res.j.message || res.j.error)) || 'التسجيل ماحصلش — جرّب تاني.'); }
+        show('ok', 'تم استلام تسجيلك — كود المتابعة: ' + res.j.code);
+        document.getElementById('f').reset();
+      })
+      .catch(function(){ btn.disabled = false; show('err', 'مفيش اتصال — جرّب تاني.'); });
+  });
+})();
+</script>
+</body>
+</html>
