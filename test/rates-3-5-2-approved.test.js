@@ -34,7 +34,7 @@ const row = (P) => {
 
 (async () => {
   const r = PL.ratesFor('single');
-  ok(r.admin_pct === 0.03 && r.comm_pct === 0.07 && r.agent_pct === 0.02, 'الافتراضي: ٣٪ إداري · ٧٪ عمولة ديزل · ٢٪ وكيل', { a: r.admin_pct, c: r.comm_pct, g: r.agent_pct });
+  ok(r.admin_pct === 0.03 && r.comm_pct === 0.08 && r.agent_pct === 0.02, 'الافتراضي: ٣٪ إداري · ٨٪ عمولة ديزل (قرار ٣١ ديسمبر) · ٢٪ وكيل', { a: r.admin_pct, c: r.comm_pct, g: r.agent_pct });
   ok(r.agent_from === 'dizel_share', 'الوكيل بيتخصم من نصيب ديزل (مش من العربية ومش بند مستقل)', r.agent_from);
 
   // OWNER-NET-80 (قرار محمد ٣١ ديسمبر ٢٠٢٦): من غير سعر مورد مسجّل بتتطبق نفس النسب على السعر —
