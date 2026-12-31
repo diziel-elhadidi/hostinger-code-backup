@@ -38,12 +38,17 @@ function fill(htm, address, phone) {
     .replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '')
     .replace(/\.\s*__ADDR__\./g, '.')
     // PROD-TERMS-NO-ADDRESS (2026-12-22): فاصل معلّق « · » حوالين __ADDR__ (فوتر /terms)
+    .replace(/\s*[·|•]\s*__ADDR__\s*[·|•]\s*/g, ' ')
     .replace(/__ADDR__\s*·\s*/g, '')
     .replace(/\s*·\s*__ADDR__/g, '')
     // 2026-12-22 (الفرع): الفاصل ممكن يكون | أو • كمان، وممكن يكون على الناحيتين حوالين __ADDR__.
-    .replace(/\s*[·|•]\s*__ADDR__\s*[·|•]\s*/g, ' · ')
     .replace(/\s*[·|•]\s*__ADDR__/g, '')
     .replace(/__ADDR__\s*[·|•]\s*/g, '')
-    .replace(/__ADDR__/g, '');
+    .replace(/__ADDR__/g, '')
+    // ADDRESS-CLEANUP-DONE (31 Dec 2026): an empty address must not leave a bare label or a dangling separator.
+    //   'المقر: __ADDR__' => used to render 'المقر: ' ; 'ديزل · __ADDR__ · مصر' => used to render 'ديزل · مصر'.
+    .replace(/^[^\n:]{0,40}:\s*$/gm, '')
+    .replace(/^\s*[·|•]\s*|\s*[·|•]\s*$/gm, '')
+    .replace(/[ \t]+$/gm, '');
 }
 module.exports = { fill, setAgentPctProvider };
