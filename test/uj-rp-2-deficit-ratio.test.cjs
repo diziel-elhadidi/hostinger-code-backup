@@ -9,8 +9,8 @@ K.setDb({ db: D.db, getSettings: D.getSettings, setSetting: D.setSetting, noTest
 
 const s = H.seed(D);
 D.db.prepare("UPDATE operations SET status='تم التسليم', delivery_date='2026-12-20', load_weight=30000, unload_weight=29500 WHERE code=?").run(s.op);
-const op2 = D.insert('operations', { client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-21', delivery_date: '2026-12-21', c_rate: 5000, s_rate: 4000, c_cur: 'جنيه', s_cur: 'جنيه' }, 'test');
-const op3 = D.insert('operations', { client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-22', delivery_date: '2026-12-22', c_rate: 5000, s_rate: 4000, c_cur: 'جنيه', s_cur: 'جنيه', load_weight: 20000, unload_weight: 20000 }, 'test');
+const op2 = D.insert('operations', { offer: s.offer, truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-21', delivery_date: '2026-12-21', c_rate: 5000, s_rate: 4000, c_cur: 'جنيه', s_cur: 'جنيه' }, 'test');
+const op3 = D.insert('operations', { offer: s.offer, truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-22', delivery_date: '2026-12-22', c_rate: 5000, s_rate: 4000, c_cur: 'جنيه', s_cur: 'جنيه', load_weight: 20000, unload_weight: 20000 }, 'test');
 D.db.prepare("INSERT INTO shortages(date,operation,c_amount,status,details) VALUES('2026-12-21',?,500,'بانتظار القرار','فرق وزن')").run(op2);
 D.db.prepare("INSERT INTO shortages(date,operation,c_amount,status,details) VALUES('2026-12-22',?,900,'مرفوض','بلاغ مرفوض')").run(op3);
 

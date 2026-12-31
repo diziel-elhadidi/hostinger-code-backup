@@ -186,7 +186,10 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   // بيتولد مرة واحدة ويتكتب على البوليصة. أي فشل هنا مايمنعش إصدار البوليصة (ملحق مش شرط).
   try { require('./shipmentno').attachBol(opCode, bolNo, now()); } catch (e) {}
   // 2653: العميل بيوصله إشعار «بوليصة جديدة» على الجرس برابط البوليصة
-  try { const _op = db.prepare('SELECT client FROM operations WHERE code=?').get(String(opCode || '')); if (_op && _op.client) require('./notifbell').bolIssued({ code: opCode, client: _op.client, bol_no: bolNo }); } catch (e) {}
+  // UJ-RP-2 (٣١ ديسمبر): كان `SELECT client FROM operations` — والعمود مش موجود على الجدول أصلًا
+  // (العميل محسوب من العرض: C في meta.js). الاستعلام كان بيرمي، والـcatch بيبلع، فالإشعار مابيوصلش أبدًا.
+  // العميل بيتقري من العرض زي باقي الموديولات (collect.js:143 · capacity.js:74 · stagetiming.js:163).
+  try { const _op = db.prepare('SELECT f.client AS client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(opCode || '')); if (_op && _op.client) require('./notifbell').bolIssued({ code: opCode, client: _op.client, bol_no: bolNo }); } catch (e) { try { require('./procsafe').note('bol_bell_failed', e, { where: 'bol.js:189', op: opCode }); } catch (x) { console.error('bol: إشعار البوليصة فشل — ' + String((e && e.message) || e)); } }
   try { require('./db').bump(); } catch (e) {}   // D21: bols يُكتب بالـSQL مباشرة — يجب إبطال كاش compute حتى يرى settle_status البوليصة
   return get(id);
 }
