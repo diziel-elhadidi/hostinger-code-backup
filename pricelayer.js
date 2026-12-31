@@ -634,7 +634,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       // نفس القرار على فرع سعر المورد المسجّل: القسط المكتوب يكسب، وإلا ١٣٪ × سعر المورد.
       _insReservedOut = ins > 0 ? ins : +(_insPct * _sup).toFixed(2);   // ٢٨ ديسمبر ١١:٤٤م — كان ٠٫١٣ مكتوبة في الكود؛ بقت من الإعدادات (insurance_pct) زي الفرع التاني
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
-      dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
+      dizel_take = +((P + admin) - _sup - _agentSup).toFixed(2);   // P02-INSURANCE-OWNER (٣١/١٢، أمر main): التأمين مش على ديزل — محجوز على المالك في insurance_reserved · ميزانية المالك = سعر المورد بالظبط
       agent_override = _agentSup;
     }
     if (_costKnown == null) _insReservedOut = _insReserved;
