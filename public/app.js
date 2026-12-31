@@ -10709,7 +10709,9 @@ async function pagePlaces(main) {
     const phoneCell = (r) => {
       const ph = String(r.contact_phone || '').trim();
       if (!ph) return h('span', {}, r.contact_name || '—');
-      const digits = ph.replace(/[^+\d]/g, '');
+      // UI-002 (٣١ ديسمبر ٢٠٢٦): الأرقام العربية-الهندية (٠١٠…) كانت بتتشال بالـregex ده فيطلع tel: فاضي.
+      // بنستخدم telHref اللي بتطبّع الأرقام الأول — نفس المصدر لكل روابط المكالمة.
+      const digits = telHref(ph).replace(/^tel:/, '');
       // ٢٦ ديسمبر ٢٠٢٦ (UI-247): رقم جهة الاتصال في شاشة الأماكن رابط tel: — ده رقم جهة/عميل، مش رقم ديزل.
       // قرار «مفيش مكالمات» (UI-196) خاص برقم الشركة، والرقم هنا بينضّف قبل ما يتبني الرابط.
       return h('span', {}, [r.contact_name ? h('span', {}, r.contact_name + ' • ') : null,
