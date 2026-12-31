@@ -14471,6 +14471,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
   const syncDates = () => { try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
+  // UI-291 (٣١ ديسمبر ٢٠٢٦): مفيش تعطيل أثناء إرسال الطلب — دوسة تانية بتبعت تاني.
+  // حارس إعادة دخول + رسالة «جاري الإرسال» طول ما الطلب في السكة.
+  let _sendingReq = false;
   const next = async () => {
     syncDates();
     const miss = stepMissing(step);
@@ -14591,11 +14594,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // السيرفر بيفرضها في وضع enforce؛ هنا بنمنع النداء أصلًا ونفتح شروط الدفع بنفس نص الرفض.
     { let _pt = null; try { _pt = await api('pay-terms'); } catch (e) {}
       if (_pt && _pt.accepted === false) { err.textContent = tr('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); payTermsSheet(_pt); return; } }
+    if (_sendingReq) return;
+    _sendingReq = true; toast('جاري إرسال الطلب…');
     try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
     // ACCOUNT-PENDING-BLOCKS-FIRST-ORDER-SILENTLY (٣١ ديسمبر ٢٠٢٦): الرفض كان بيتكتب في
     // عنصر الخطأ بس، ولو العنصر مش في الخطوة المعروضة العميل مايشوفش حاجة — «رفض بصمت».
     // التنبيه بقى إجباري: توست + نص الخطأ، مهما كانت الخطوة.
     catch (e) { const _m = dzSilent(e) ? '' : tr(e.message || ''); err.textContent = _m; if (_m) toast(_m, true); }
+    finally { _sendingReq = false; }
   };
   let maxStep = step;
   const toTop = () => { const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
