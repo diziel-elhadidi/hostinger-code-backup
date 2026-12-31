@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T04:55:30.182Z",
+  "generated_at": "2026-12-31T04:56:03.179Z",
   "bad": [
     {
       "file": "compute.js",
@@ -63,13 +63,6 @@
       "kind": "undeclared",
       "severity": "block",
       "line": 334
-    },
-    {
-      "file": "server.js",
-      "name": "errCk",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 2265
     },
     {
       "file": "server.js",
