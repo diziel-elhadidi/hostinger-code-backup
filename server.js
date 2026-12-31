@@ -613,6 +613,28 @@ function prepare(e, input, u, existing, opts = {}) {
     if (e === 'offers' && 'pay_method' in out) require('./paymethod').assert(out.pay_method);
     // TRUCK-TYPE (قرار main ٢٢ ديسمبر ٢٠٢٦): نوع الشاحنة نوع معروف — و«تريلا» قيمة صحيحة (كود trailer).
     if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type);
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main — TRIP-INCOMPLETE): النقلة لازم يكون ليها مالك/عربية · سواق ·
+    // عميل · موافقة أدمن. الجديد بيتفحص قبل الحفظ. والمعدّل: لو حد **شال** شرط من الأربعة ⇒ رفض،
+    // لو **بدّله** بواحد تاني ⇒ بيعدي (تبديل مش نقص). القديم اللي ناقص أصلًا ⇒ تحذير مسجّل مش منع.
+    if (e === 'operations') {
+      const _effT = (k) => (k in out ? out[k] : (existing ? existing[k] : null));
+      const _rowT = { code: (existing && existing.code) || out.code || '', supplier: _effT('supplier'), truck: _effT('truck'), driver: _effT('driver'), client: _effT('client'), approved_by: _effT('approved_by'), approved_at: _effT('approved_at') };
+      if (!existing) {
+        require('./tripcomplete').assertComplete(_rowT, { where: 'operations.create', code: _rowT.code });
+      } else {
+        const _was = require('./tripcomplete').missingOf({ supplier: existing.supplier, truck: existing.truck, driver: existing.driver, client: existing.client, approved_by: existing.approved_by, approved_at: existing.approved_at }).map((m) => m.key);
+        const _now = require('./tripcomplete').missingOf(_rowT).map((m) => m.key);
+        const _removed = _was.filter((k) => !_now.includes(k) === false && !_was.includes(k) === false).filter(() => false); // لا شيء: المقارنة تحت
+        const _newlyMissing = _now.filter((k) => !_was.includes(k));
+        if (_newlyMissing.length) {
+          const e2 = new Error('النقلة ناقصة بعد التعديل: ' + _newlyMissing.join(' · ') + ' — النقلة مينفعش تفضل موجودة ناقصة');
+          e2.status = 400; e2.code = 'TRIP_INCOMPLETE'; e2.missing = _newlyMissing;
+          try { D.audit(u && u.username, 'trip_incomplete_blocked', 'operations', String(existing.code || ''), { missing: _newlyMissing, where: 'operations.update' }); } catch (x) { }
+          throw e2;
+        }
+        if (_was.length) require('./tripcomplete').warnOnly(_rowT, { where: 'operations.update.legacy' });
+      }
+    }
     if (e === 'custody') {
       // كان !existing بس: العهدة بتتسقّف وهي بتتعمل، وبعدين تتعدّل بـPUT لأي مبلغ — نفس السقف بيتلف من الباب الخلفي.
       const _eff = (k) => (k in out ? out[k] : (existing ? existing[k] : null));

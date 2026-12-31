@@ -23571,6 +23571,20 @@
    {
     "name": "trailer_plate",
     "type": "TEXT"
+   },
+   {
+    "name": "approved_by",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "approved_at",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "owner_accounts": [
