@@ -16,7 +16,12 @@ AddType application/json .json
   Header unset Expires
   Header unset Pragma
   <FilesMatch "\.(html|js|css|json)$">
-    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    # APP-CACHE-REVALIDATE (31 Dec 2026, main): the Flutter partner bundle is 3.9 MB compressed and was
+    #   re-downloaded on every open because no-store forbids the browser keeping any copy. Dropping
+    #   no-store keeps no-cache: the browser stores a copy and revalidates, and the server answers 304
+    #   (zero bytes) when the file is unchanged. No max-age because these filenames are not hashed —
+    #   a long max-age would pin an old app build on the user device.
+    Header always set Cache-Control "no-cache, must-revalidate, max-age=0"
   </FilesMatch>
 </IfModule>
 
