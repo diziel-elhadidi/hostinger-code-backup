@@ -114,6 +114,13 @@ function submit(partyCode) {
 function persistOnOffer(code, decl) {
   const v = validateInsurance(decl);
   if (!v.ok) return v;
+  // DEF-038 (UJ-ORDER-11، ٣١ ديسمبر ٢٠٢٦): طلب مؤمَّن من غير قيمة بضاعة معلنة كان بيعدّي،
+  // والبوليصة بعد كده ملهاش قيمة تتطالب بيها. المؤمَّن (عميل/ناقل) لازم cargo_value > 0 على الطلب.
+  if (v.by === 'client' || v.by === 'carrier') {
+    let cv = null;
+    try { const r = D.db.prepare('SELECT cargo_value FROM offers WHERE code=?').get(String(code)); cv = r ? Number(r.cargo_value) : null; } catch (e) { cv = null; }
+    if (!(cv > 0)) return { ok: false, code: 'INSURED_VALUE_REQUIRED', message: 'الطلب مؤمَّن من ' + (v.label || v.by) + ' ⇒ لازم تكتب قيمة البضاعة المعلنة على الطلب قبل الإرسال (البوليصة بتتطالب بالقيمة).' };
+  }
   try {
     // ٢٨ ديسمبر ٢٠٢٦ (قرار main): الأعمدة الأربعة بقت في schema.sql — مفيش ALTER عند التشغيل.
     // السبب: السكيما تتصلح لوحدها = انحراف بيبان في الفحص الصارم (g4-GLAUDIT-SCHEMA-STRICT) ومبيتعرفش.
