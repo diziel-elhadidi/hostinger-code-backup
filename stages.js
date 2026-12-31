@@ -69,7 +69,10 @@ function ensureAssigned(code) { try {
 } catch (e) { return false; } }
 // تعبئة تقريبية من audit للنقلات القديمة (وقت التسجيل لا الفعلي، معلّمة approx)
 // TEST-FILTER: تعبئة تقريبية للنقلات القديمة من سجل التدقيق — وظيفة تشغيل تعمل على كل الصفوف بقصد
-function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, driver, truck, assigned_at FROM operations').all();
+// STAGES-BACKFILL-DUP (٣١ ديسمبر ٢٠٢٦): كان فيه تعريفين لـbackfill — ده واللي تحت (backfill(o)) —
+// والتعريف التاني بيطغى على الأول، فالنسخة دي كانت كود ميت، ونداء الإقلاع backfill() بينفّذ نسخة
+// الـo بـundefined ويرمي «كود الرحلة مطلوب» كل مرة. الاسم بقى مستقل: backfillFromAudit.
+function backfillFromAudit() { let n = 0; const ops = D.db.prepare('SELECT code, offer, driver, truck, assigned_at FROM operations').all();
   for (const o of ops) { if (D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=? LIMIT 1').get(o.code)) continue;
     const t = {}; const q = D.db.prepare("SELECT at FROM audit WHERE entity='offers' AND action='create' AND code=? ORDER BY id LIMIT 1").get(o.offer || ''); if (q) t[1] = q.at;
     for (const r of D.db.prepare("SELECT at, action, detail FROM audit WHERE entity='operations' AND code=? ORDER BY id").all(o.code)) { let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch {}
@@ -456,5 +459,5 @@ function importDates(opCode, row, user) {
   }
   return n;
 }
-module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
-try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
+module.exports = { backfillFromAudit, officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+try { const n = backfillFromAudit(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
