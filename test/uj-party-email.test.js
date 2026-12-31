@@ -17,7 +17,9 @@ ok(/ALTER TABLE "parties" ADD COLUMN "email" TEXT/.test(DB), 'db.js: ميجري�
 // ٢) الكارت بيعرض البريد
 const pp = APP.slice(APP.indexOf('async function pageParty'), APP.indexOf('async function pageParty') + 6000);
 const cardLine = (pp.match(/h\('p', \{ class: 'muted' \}, \[p\.phone[^\n]*/) || [''])[0];
-ok(/p\.email \? ' • بريد: ' \+ p\.email/.test(cardLine), 'كارت الطرف بيعرض «بريد: …»', cardLine.slice(0, 120));
+// DEF-072 (٣١ ديسمبر ٢٠٢٦): الكود بقى بيستخدم قالب الترجمة trf(' • بريد: {v}') بدل الجمع الحرفي —
+// النص الظاهر هو نفسه «• بريد: …»، فالتوقع القديم كان بيقيس شكل الكود مش النتيجة.
+ok(/p\.email \? ' • بريد: ' \+ p\.email/.test(cardLine) || /p\.email \? trf\(' • بريد: \{v\}', \{ v: p\.email \}\)/.test(cardLine), 'كارت الطرف بيعرض «بريد: …»', cardLine.slice(0, 140));
 
 // ٣) نموذج حساب البوابة: خانة بريد متعبّاة من الطرف
 const acc = APP.slice(APP.indexOf('function portalAccountsBox'), APP.indexOf('function portalAccountsBox') + 4000);
