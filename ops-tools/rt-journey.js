@@ -16,7 +16,7 @@ const BASE = String(process.env.DZ_BASE || 'https://dashboard.diziel.app').repla
 const USER = String(process.env.DZ_USER || '').trim();
 const PASS = String(process.env.DZ_PASS || '');
 const TAG = String(process.argv[2] || 'RT-01').trim().toUpperCase();
-const KEEP = process.env.DZ_KEEP === '1';
+const KEEP = process.env.DZ_KEEP !== '0';   // افتراضيًا يكمّل بعد الفشل عشان تشوف كل الحواجز مرة واحدة
 
 if (!USER || !PASS) { console.error('لازم DZ_USER و DZ_PASS في متغيرات البيئة.'); process.exit(2); }
 
@@ -73,11 +73,14 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
 
   // ---- العميل
   let EMP = String(process.env.DZ_EMP || '').trim();
-  await step('C0', 'كود موظف المسؤول (بند ٣٨٥ — عميل من غير مسؤول = ٤٠٠)', async () => {
+  await step('C0', 'كود موظف سيلز للمسؤول (بند ٣٨٥) — لو مفيش، الحقل يتبعت فاضي', async () => {
     if (EMP) return { ok: true, status: 200, path: 'env', note: 'من DZ_EMP' };
     const r = await call('GET', '/api/employees');
     const arr = Array.isArray(j(r)) ? j(r) : (j(r).rows || j(r).employees || []);
-    const first = (arr || []).find((x) => x && x.code && String(x.status || 'نشط').includes('نشط')) || (arr || [])[0];
+    // ممنوع نأخد «أول موظف»: مدير النظام مثلاً وظيفته إدارة والبوابة بترفضه كموظف سيلز.
+    const isSales = (x) => /سيلز|مبيعات|sales/i.test(String((x && (x.role || x.job || x.dept || x.title)) || ''));
+    const active = (arr || []).filter((x) => x && x.code && !/موقوف|منتهي|غير نشط/.test(String(x.status || '')));
+    const first = active.find(isSales) || null;   // لو مفيش سيلز: نسيب الحقل فاضي (اختياري) بدل قيمة مخترعة
     EMP = first && first.code ? String(first.code) : '';
     return EMP ? { ok: true, status: r.status, path: '/api/employees', note: EMP } : { ok: false, status: r.status, path: '/api/employees', note: 'مفيش موظفين — ابعت DZ_EMP' };
   });
@@ -86,7 +89,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
     const r = await call('POST', '/api/parties', {
       name: 'عميل ' + ref, type: 'عميل مباشر', status: 'نشط', client_class: 'شركة', phone, national_id: nid,
       address: 'القاهرة — عنوان اختبار', contact: 'مسؤول ' + ref, commercial_reg: 'CR-' + stamp, tax_no: '700-' + stamp,
-      is_test: 1, notes: ref, owner_id: EMP, sales_emp: EMP, owner: EMP,
+      is_test: 1, notes: ref, ...(EMP ? { owner_id: EMP, sales_emp: EMP, owner: EMP } : {}),
     });
     client = codeOf(r);
     return ok2('/api/parties', r, { client });
