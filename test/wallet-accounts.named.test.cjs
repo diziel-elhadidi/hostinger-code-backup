@@ -1,0 +1,75 @@
+'use strict';
+// WALLET-CHANNELS · WALLET-TRUCK · WALLET-SINGLE-LEDGER · WALLET-PARTY-TYPES · WALLET-INVARIANTS
+// (٣١ ديسمبر ٢٠٢٦ — قرار محمد على خطة الحساب): محفظة لكل طرف ولكل عربية، دفتر واحد لكل محفظة،
+// الرصيد مشتق من الحركات، القنوات على الحركة، والسالب ممنوع افتراضيًا. الفحص بينادي wallet.js الحقيقي.
+const N = require('./_named')('WALLET-INVARIANTS');
+const H = require('./_ujops');
+const { D } = H.boot('wallet');
+const W = require('../wallet');
+
+// ---- WALLET-PARTY-TYPES: محفظة لكل نوع طرف ----
+const c = W.account('client', 'CD-W1');
+const a = W.account('agent', 'AG-W1');
+const o = W.account('owner', 'OW-W1');
+const t = W.account('truck', 'TR-W1');
+N.ok(!!c.id && !!a.id && !!o.id && !!t.id, 'محفظة لكل نوع (عميل · وكيل · مالك · عربية)', [c.id, a.id, o.id, t.id].join(','));
+N.ok(W.account('client', 'CD-W1').id === c.id, 'نفس الطرف مايفتحش محفظتين', c.id);
+let badType = null; try { W.account('bank', 'X'); } catch (e) { badType = e; }
+N.ok(!!badType, 'نوع صاحب محفظة غريب مرفوض', badType && badType.message);
+
+// ---- WALLET-CHANNELS: القناة على الحركة ----
+let noCh = null; try { W.post(c.id, { direction: 'in', amount: 100, ref_type: 'شحن', status: 'approved' }); } catch (e) { noCh = e; }
+N.ok(!!noCh && /قناة/.test(noCh.message), 'حركة من غير قناة مرفوضة', noCh && noCh.message);
+let badCh = null; try { W.post(c.id, { direction: 'in', amount: 100, channel: 'فيزا', ref_type: 'شحن' }); } catch (e) { badCh = e; }
+N.ok(!!badCh && /قناة/.test(badCh.message), 'قناة مش في القايمة (فيزا) مرفوضة', badCh && badCh.message);
+for (const ch of ['cash', 'bank', 'instapay', 'ewallet']) {
+  W.post(c.id, { direction: 'in', amount: 100, channel: ch, ref_type: 'شحن', ref_code: 'CH-' + ch, status: 'approved' });
+}
+N.ok(W.balance(c.id) === 400, 'أربع قنوات اتسجلوا والرصيد ٤٠٠', W.balance(c.id));
+
+// ---- WALLET-SINGLE-LEDGER: الرصيد مشتق من الدفتر، مفيش رصيد مخزّن ----
+const cols = new Set(D.db.prepare('PRAGMA table_info(wallet_accounts)').all().map((r) => r.name));
+N.ok(!cols.has('balance') && !cols.has('balance_egp'), 'جدول المحافظ مفيهوش عمود رصيد مخزّن', [...cols].join(','));
+const ens = W.entries(c.id);
+const sum = ens.filter((e) => e.status === 'approved' && !Number(e.void)).reduce((s, e) => s + (e.direction === 'in' ? Number(e.amount) : -Number(e.amount)), 0);
+N.ok(Math.abs(sum - W.balance(c.id)) < 0.01, 'مجموع الحركات = الرصيد بالحرف', { sum, balance: W.balance(c.id) });
+W.post(c.id, { direction: 'out', amount: 50, channel: 'cash', ref_type: 'نقلة', ref_code: 'OP-W1' });
+N.ok(W.balance(c.id) === 400, 'الحركة المعلّقة (لسه ما اعتمدتش) مابتنقصش الرصيد', W.balance(c.id));
+const pend = W.entries(c.id).find((e) => e.status === 'pending');
+W.approve(pend.id, 'acc1');
+N.ok(W.balance(c.id) === 350, 'بعد الاعتماد الرصيد بقى ٣٥٠', W.balance(c.id));
+
+// ---- السالب ممنوع افتراضيًا، ومسموح بحد أقصى لما يتسمح ----
+let neg = null; try { W.post(c.id, { direction: 'out', amount: 1000, channel: 'cash', ref_type: 'نقلة', ref_code: 'OP-W2', status: 'approved' }); } catch (e) { neg = e; }
+N.ok(!!neg && /السالب/.test(neg.message), 'السحب اللي يخلي الرصيد سالب مرفوض افتراضيًا', neg && neg.message);
+N.ok(W.balance(c.id) === 350, 'والرصيد ما اتغيّرش بعد الرفض', W.balance(c.id));
+const cred = W.account('agent', 'AG-W2', { allow_negative: true, max_debit: 500 });
+W.post(cred.id, { direction: 'out', amount: 300, channel: 'bank', ref_type: 'نقلة', ref_code: 'OP-W3', status: 'approved' });
+N.ok(W.balance(cred.id) === -300, 'محفظة مسموح لها بالسالب لحد ٥٠٠ نزلت لـ-٣٠٠', W.balance(cred.id));
+let over = null; try { W.post(cred.id, { direction: 'out', amount: 400, channel: 'bank', ref_type: 'نقلة', ref_code: 'OP-W4', status: 'approved' }); } catch (e) { over = e; }
+N.ok(!!over, 'تجاوز الحد الأقصى للسالب مرفوض', over && over.message);
+
+// ---- حساب العربية كامل: حق صاحب العربية + مصاريفها في نفس الدفتر ----
+W.post(t.id, { direction: 'in', amount: 5000, channel: 'bank', ref_type: 'نقلة', ref_code: 'OP-T1', status: 'approved', note: 'حق صاحب العربية' });
+W.post(t.id, { direction: 'out', amount: 1200, channel: 'cash', ref_type: 'وقود', ref_code: 'FUEL-1', status: 'approved' });
+W.post(t.id, { direction: 'out', amount: 800, channel: 'cash', ref_type: 'صيانة', ref_code: 'MAINT-1', status: 'approved' });
+N.ok(W.balance(t.id) === 3000, 'حساب العربية = حق + مصاريف في دفتر واحد (٥٠٠٠ − ١٢٠٠ − ٨٠٠ = ٣٠٠٠)', W.balance(t.id));
+
+// ---- الترحيل: حركة افتتاحية واحدة موثقة المصدر ----
+const op2 = W.account('supplier', 'SP-W1');
+W.opening(op2.id, 750, { source: 'client_wallet القديم — ترحيل ٣١/١٢', ref_code: 'MIG-001' });
+const oe = W.entries(op2.id);
+N.ok(oe.length === 1 && oe[0].ref_type === 'opening' && W.balance(op2.id) === 750, 'الترحيل حركة افتتاحية واحدة والرصيد ٧٥٠', JSON.stringify(oe.map((x) => x.ref_type)));
+
+// ---- WALLET-INVARIANTS: الأربعة ----
+const inv = W.invariants();
+N.ok(inv.wallets >= 6 && inv.entries >= 10, 'الفحص شاف المحافظ والحركات', { w: inv.wallets, e: inv.entries });
+N.ok(inv.violations.length === 0, 'مفيش أي مخالفة ثبات على الدفتر السليم', JSON.stringify(inv.violations));
+// كل قاعدة بتلقط مخالفتها لما تتحق
+D.db.prepare("INSERT INTO wallet_entries(wallet_id,at,direction,amount,currency,channel,ref_type,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run(c.id, D.now(), 'in', 0, c.currency, 'cash', 'شحن', 'approved', D.now());
+const inv2 = W.invariants();
+N.ok(inv2.violations.some((v) => v.rule === 'ENTRY_CHANNEL_REF'), 'حركة بمبلغ صفر بتتلقط', JSON.stringify(inv2.violations.map((v) => v.rule)));
+D.db.prepare("UPDATE wallet_accounts SET allow_negative=0, max_debit=0 WHERE id=?").run(cred.id);
+const inv3 = W.invariants();
+N.ok(inv3.violations.some((v) => v.rule === 'NO_NEGATIVE_BALANCE'), 'رصيد سالب في محفظة ممنوع عليها بيتلقط', JSON.stringify(inv3.violations.map((v) => v.rule)));
+N.done();
