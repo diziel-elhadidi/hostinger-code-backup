@@ -495,7 +495,11 @@ async function route(ctx) {
 
   // ---- المتقدّم نفسه ----
   if (p[0] === 'me') {
-    if (u.role !== ROLE) throw forbid(); const s = signupOf(u.id); if (!s) throw nf('طلب التسجيل غير موجود');
+    // ٣١ ديسمبر ٢٠٢٦ (3274 CLIENT-DOC-UPLOAD-403): أول ما الحساب يتحوّل من applicant لـ portal (تفعيل أو ربط)
+    //   وهو لسه تسجيله pending، كان بيرمي ٤٠٣ فيقفل رفع مستندات التسجيل. البوابة بقت مسموحة بنفس الشرط.
+    const _sg = signupOf(u.id);
+    const _portalPending = u.role === require('./portal').ROLE && !!_sg && String(_sg.status || '') === String(ST.pending);
+    if (u.role !== ROLE && !_portalPending) throw forbid(); const s = _sg; if (!s) throw nf('طلب التسجيل غير موجود');
     const S = D.getSettings();
     if (p[1] === 'onboarding' && method === 'GET') return send(res, 200, { signup: signupView(s), docs: docsOf(s.id).map(docView), company: S.company_name, whatsapp: S.emergency_whatsapp || '', needs_phone: !s.phone, can_request: s.kind === 'client' && s.status === ST.pending, requests: s.kind === 'client' ? reqsOf(s.id) : [], max_requests: MAX_TRIAL }), true;
     if (p[1] === 'onboarding' && method === 'PUT') {
