@@ -161,8 +161,17 @@ function overrideOf(operation) {
 function resolve(operation) {
   const base = cfg();
   const ov = overrideOf(operation);
-  const out = { source: ov ? 'trip' : 'settings', operation: String(operation || '') || null, override: null, pct: {} };
-  for (const k of KEYS) out.pct[k] = ov && ov[k] != null ? +ov[k] : base[k];
+  const out = { source: ov ? 'trip' : 'settings', operation: String(operation || '') || null, override: null, pct: {}, defaulted: [] };
+  // ٣١ ديسمبر ٢٠٢٦ (RATES-FREEZE-NO-AGENT): نسب متجمّدة قديمة ممكن تكون ناقصة أو صفر في مفتاح،
+  // فالنقلة كانت بتطلع نصيب صفر للأبد. لو القيمة مش موجودة أو صفر والافتراضي الحالي أكبر منها،
+  // بناخد الافتراضي **وبنسجّل إننا استعملناه** — من غير ما نغيّر الصف المتجمّد نفسه.
+  for (const k of KEYS) {
+    const has = ov && ov[k] != null && ov[k] !== '';
+    const v = has ? +ov[k] : null;
+    if (has && Number.isFinite(v) && !(v === 0 && +base[k] > 0)) { out.pct[k] = v; continue; }
+    out.pct[k] = +base[k];
+    if (+base[k] > 0) out.defaulted.push(k);
+  }
   Object.defineProperty(out.pct, '__source', { value: out.source, enumerable: false });
   out.pct_text = Object.fromEntries(KEYS.map((k) => [k, pct100(out.pct[k])]));
   // أساس العمولة: تجاوز النقلة (لو متسجل وقيمة معروفة) > إعداد المالك في شاشة الإعدادات
@@ -199,6 +208,10 @@ function splitOf(o, rvIn) {
   if (!op.code) return { ok: false, code: 'NO_OPERATION', message: 'التوزيع محتاج نقلة محسوبة (كود النقلة ناقص)' };
   if (!(N(op.client_price) > 0)) return { ok: false, code: 'NO_CLIENT_PRICE', message: 'النقلة ' + op.code + ' مالهاش سعر عميل محسوب — التوزيع مابيتحسبش بمدخلات ناقصة' };
   const r = rvIn || resolve(op.code);
+  // سطر تدقيق لما نستخدم نسبة افتراضية بدل نسبة ناقصة/صفر في النقلة (RATES-FREEZE-NO-AGENT)
+  if (r && Array.isArray(r.defaulted) && r.defaulted.length) {
+    try { D.audit('system', 'split_pct_defaulted', 'operations', op.code, { keys: r.defaulted, source: r.source }); } catch (e) { }
+  }
   const basis = r.basis || 'client';
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): التأمين مابيدخلش أي وعاء — السعر هو سعر العميل المتفق زي ما هو،
   // والقسط بيتعدى لوحده كمعامل (مدفون في السعر، مش مضاف عليه).
