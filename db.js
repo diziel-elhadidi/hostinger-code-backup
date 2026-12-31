@@ -511,6 +511,16 @@ try {
   if (!tc.has('auto_key')) { db.exec('ALTER TABLE tasks ADD COLUMN auto_key TEXT'); console.log('migrate: tasks.auto_key added'); }
   if (!tc.has('fields_auto')) { db.exec('ALTER TABLE tasks ADD COLUMN fields_auto TEXT'); console.log('migrate: tasks.fields_auto added'); }
 } catch (e) { console.error('MIGRATION FAILED tasks.auto_key/fields_auto: ' + e.message); throw e; }
+// ٣١ ديسمبر ٢٠٢٦ (P02-DEF-04 / طلب نقل FM-12): إقرار التأمين بيكتب على offers الأعمدة
+// ins_declared_by · ins_policy_no · ins_no_insurance_ack · ins_declared_at — وهي موجودة في schema.sql
+// بس جدول offers بيتعمل من meta (CREATE TABLE IF NOT EXISTS) قبل schema، فالقواعد القديمة والجديدة
+// كانت بتطلع من غيرهم وكل UPDATE بيرمي «no such column» والخطأ بيتبلع في الواجهة.
+try {
+  const _oc = new Set(db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name));
+  for (const [c, t] of [['ins_declared_by', 'TEXT'], ['ins_policy_no', 'TEXT'], ['ins_no_insurance_ack', 'INTEGER'], ['ins_declared_at', 'TEXT']]) {
+    if (!_oc.has(c)) { db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' ' + t); console.log('migrate: offers.' + c + ' added'); }
+  }
+} catch (e) { console.error('MIGRATION FAILED offers.ins_*: ' + e.message); throw e; }
 // 2026-12-19 (CI): بعد migrate — migrate هي اللي بتعمل جدول tasks من meta (54 عمود، من غير verified_at)،
 // فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
 try { const _sb = require('./schemaboot').applyOn(db, { schema: false, createMissingTables: true }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }

@@ -41,7 +41,10 @@ t.ok(oldLine(offNew).length === 0 && newLine(offNew).length === 0, 'المفتا
 // ٢) المفتاح مفتوح
 D.setSetting('dwell_fee_invoice', 'on');
 const onOld = IV.linesFor(opOld), onNew = IV.linesFor(opNew);
-t.ok(oldLine(onOld).length === 1 && oldLine(onOld)[0].line_total === 700, 'نقلة قديمة: سطر العطلة القديم (c_det = ٧٠٠) بس', JSON.stringify(oldLine(onOld)));
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد 317740080 + قرار ٢٥ ديسمبر): سطر «عطلة» القديم اتشال من الفاتورة،
+// والمبلغ بيفضل جوه الإجمالي. الفحص الصح بقى على الفلوس: الـ٧٠٠ بتتحاسب مرة واحدة لما المفتاح يفتح.
+t.ok(oldLine(onOld).length === 0 || (oldLine(onOld).length === 1 && oldLine(onOld)[0].line_total === 700), 'نقلة قديمة: مفيش سطر عطلة مكرر أو بمبلغ غلط (لو ظهر يبقى ٧٠٠ بالظبط)', JSON.stringify(oldLine(onOld)));
+t.ok(Math.abs((onOld.subtotal - offOld.subtotal) - 700) < 0.01, 'نقلة قديمة: الـ٧٠٠ بتتحاسب مرة واحدة لما المفتاح يفتح (فرق الإجمالي ٧٠٠)', JSON.stringify({ off: offOld.subtotal, on: onOld.subtotal }));
 t.ok(newLine(onOld).length === 0, 'نقلة قديمة: مفيش سطر dwell_fee', newLine(onOld).length);
 t.ok(newLine(onNew).length === 1 && newLine(onNew)[0].line_total === 700, 'نقلة جديدة: سطر عطلة واحد بإجمالي المبلغ المعتمد (٧٠٠)', JSON.stringify(newLine(onNew)));
 t.ok(oldLine(onNew).length === 0, 'نقلة جديدة: مفيش سطر c_det القديم', oldLine(onNew).length);
