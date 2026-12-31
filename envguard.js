@@ -22,6 +22,24 @@ const ROOTS = (() => {
   } catch (e) { return Object.assign({}, ROOTS_HARD); }
 })();
 
+// ٢٠٢٦-١٢-٣١ (تحضير التأجير): مجلدات بيانات كل الشركات المعلنة، مش ديزل بس.
+// المصدر ملفات الشركات عن طريق tenantpaths. ديزل بتفضل من ROOTS بالحرف فوق، وأي شركة
+// تانية مساراتها لازم تكون **معلنة في ملفها** — ملف ناقص أو مسار مش مطلق = الشركة مش داخلة
+// القايمة، فالحارس بيفضل يرفض مجلدها (fail-closed).
+const TENANT_ROOTS = (() => {
+  try {
+    const all = require('./tenantpaths').allRoots() || {};
+    const out = [];
+    for (const [id, roots] of Object.entries(all)) {
+      if (id === 'diziel') continue;
+      for (const [env, p] of Object.entries(roots || {})) {
+        if (typeof p === 'string' && p.startsWith('/')) out.push({ id, env, path: p });
+      }
+    }
+    return out;
+  } catch (e) { return []; }
+})();
+
 // تدريب استرجاع: بيئة اسمها drill، مقفولة على مجلد واحد جوه مجلد التيست + ملف .drill
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DRILL_DIR_RE = /\/restore-drill(-[a-z0-9_-]+)?$/;
@@ -94,6 +112,14 @@ function envOfPath(p) {
   for (const [env, root] of Object.entries(ROOTS)) {
     if (r === realDir(root)) return env;
   }
+  // شركة مستأجرة: مسارها المعلن في ملفها. مسار برود ديزل مرفوض حتى لو شركة كتبته في ملفها.
+  for (const t of TENANT_ROOTS) {
+    if (r !== realDir(t.path)) continue;
+    let inProd = false;
+    for (const pr of PROD_ROOTS) { const p2 = realDir(pr); if (r === p2 || r.startsWith(p2 + '/')) inProd = true; }
+    if (inProd) return null;
+    return t.env;
+  }
   // 2026-12-22 (تضييق بعد مراجعة a86828ff1): «أي مسار تحت /tmp = drill» كانت سماح افتراضي —
   // أي DATA_DIR غلط في /tmp يتعامل كدريل ويتزرع/يتمسح. البيئة بتتحدد بالقاعدة الضيقة بس:
   // dz-test-* تحت tmpdir أو restore-drill-* تحت جذر الدريل، ومعاها ملف .drill.
@@ -127,6 +153,13 @@ function assertNotProdWrite(p) {
 // البيئة التي يعمل الكود نفسه داخلها (لا من env — من مكان الملف، حتى يستحيل نسيانه)
 function envOfCode(dir) {
   const d = realDir(dir || __dirname);
+  // كود شركة مستأجرة: نفس مجلد الدومين بتاع مسارها المعلن (…/domains/<host>/ops-data ⇒ …/domains/<host>)
+  for (const t of TENANT_ROOTS) {
+    const m = String(t.path).match(/^(.*\/domains\/[^\/]+)\//);
+    if (!m) continue;
+    const dom = realDir(m[1]);
+    if (d === dom || d.startsWith(dom + '/')) return t.env;
+  }
   if (/\/domains\/ops\.diziel\.app\//.test(d + '/')) return 'prod';
   if (/\/domains\/test\.diziel\.app\//.test(d + '/')) return 'test';
   if (/\/domains\/dashboard\.diziel\.app\//.test(d + '/')) return 'dashboard';
@@ -263,7 +296,7 @@ function copyCheck(src, dst) {
   return res;
 }
 
-module.exports = { forceFilterAllowed, ROOTS, ROOTS_HARD, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
+module.exports = { forceFilterAllowed, ROOTS, ROOTS_HARD, TENANT_ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
 
 if (require.main === module) {
   const cmd = process.argv[2] || 'check';
