@@ -48,7 +48,7 @@ function set(k, v) { if (D.setSetting) return D.setSetting(k, v); D.db.prepare('
 // ٣١ ديسمبر ٢٠٢٦ (custody-wp13): الحارس بيمنع إقرار تاني ساري على نفس النقلة والطرف — وده سلوك صح.
 // الفحص هنا عن الإعدادات/الشروط مش عن التكرار، فبنفضّي الإقرار السابق بنفس علامة الحارس (void=1)
 // قبل كل محاولة. الحارس نفسه ما اتلمسش — الفيكستشر بس هو اللي اتظبط.
-const ackFresh = () => D.db.prepare("UPDATE custody_acks SET void=1 WHERE operation='OP-1' AND party='client'").run();
+const ackFresh = () => { try { CF.voidAck('OP-1', 'client', { reason: 'استبدال بإقرار أحدث (فحص)', by_user: 'qa' }); } catch (e) { } };
 function del(k) { D.db.prepare('DELETE FROM settings WHERE k=?').run(k); }
 function resetCfg() { ['custody_client_ack_mode', 'custody_client_ack_signer', 'custody_client_ack_gate', 'custody_client_ack_decided'].forEach(del); }
 
