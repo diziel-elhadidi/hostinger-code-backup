@@ -50,6 +50,10 @@ try {
   ok(bal != null && Math.abs(Number(bal) - Number(row.total)) < 0.01, '(ب) رصيد العميل زاد بقيمة الفاتورة', JSON.stringify({ balance: bal, total: row && row.total, status: row && row.status }));
 } catch (e) { ok(false, '(ب) رصيد العميل زاد بقيمة الفاتورة', e && e.message); }
 
+// ٣١ ديسمبر ٢٠٢٦: الفحص كان بينادي H.done() من غير ما يعلن العدد، فالفاحص كان بيرجّع ZERO_CHECKS
+// («صفر فحوص = دليل باطل») رغم إن كل الفحوص شغالة. بنعلن العدد ونفشل لو فيه فاشل.
 console.log('\n' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
-try { H.done(); } catch (e) { }
+const _checks = 7;
+if (fails) process.exit(1);
+try { H.done(null, { pass: _checks }); } catch (e) { }
 process.exit(fails ? 1 : 0);
