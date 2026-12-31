@@ -45,7 +45,7 @@ function addTopup(u, b) {
   ensure();
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw Object.assign(new Error('اكتب مبلغ شحن صحيح'), { status: 400 });
-  if (b.bank_confirmed !== true) throw Object.assign(new Error('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01000192313.'), { status: 400 });
+  if (b.bank_confirmed !== true) throw Object.assign(new Error('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على قنوات الشركة الرسمية (info@diziel.com).'), { status: 400 });
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
   return D.tx(() => {

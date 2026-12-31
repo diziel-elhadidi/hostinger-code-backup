@@ -151,9 +151,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   sendBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>';
   foot.appendChild(sendBtn);
 
-  var waLine = document.createElement('div'); waLine.className = 'wa';
-  waLine.innerHTML = '<a href="https://wa.me/' + WA + '" target="_blank" rel="noopener">كلّمنا على واتساب</a>';
-  panel.appendChild(waLine);
+  // 2026-12-31 (قرار main): مفيش رقم واتساب رسمي ⇒ السطر مايتعرضش خالص
+  // (قبل كده كان بيبني https://wa.me/ فاضي ويدوس على صفحة غلط).
+  if (WA) {
+    var waLine = document.createElement('div'); waLine.className = 'wa';
+    waLine.innerHTML = '<a href="https://wa.me/' + WA + '" target="_blank" rel="noopener">كلّمنا على واتساب</a>';
+    panel.appendChild(waLine);
+  }
 
   /* ------------------------------ الحالة ------------------------------ */
   var S = { open: false, token: '', host: null, thread: [], busy: false, needId: false, pending: '', timer: null, touched: false };
