@@ -131,11 +131,11 @@ function hasFirstPayment(operation, dbh) {
 function freezeRates(operation, opts) {
   ensure();
   const o = opts || {};
-  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { return null; } })();
+  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'tripsplit.js:134' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} })();
   if (!op) return { ok: false, reason: 'no-operation' };
   if (!(Number(op.c_rate) > 0 || Number(op.agreed_price) > 0)) return { ok: true, skipped: 'no-price' };
   // النسب المتجمّدة ماتتعادش قراءتها أبدًا: لو فيه صف، مفيش أي كتابة (تغيير السعر بيغيّر المبالغ بس).
-  const ex = (() => { try { return D.db.prepare('SELECT id FROM op_split WHERE operation=?').get(String(op.code)); } catch (e) { return null; } })();
+  const ex = (() => { try { return D.db.prepare('SELECT id FROM op_split WHERE operation=?').get(String(op.code)); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'tripsplit.js:138' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} })();
   if (ex) return { ok: true, skipped: 'exists' };
   const c = cfg();
   // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٥٩م): «ديزل ٧٪ · الوكيل ٣٪ · المنفّذ ٩٠٪». عمولة الوكيل بتتجمّد **صفر**
@@ -152,7 +152,7 @@ function freezeRates(operation, opts) {
 
 function overrideOf(operation) {
   ensure();
-  try { return D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(String(operation || '')) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(String(operation || '')) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'tripsplit.js:155' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;}
 }
 
 // النسب الفعلية للنقلة: الـoverride لو موجود، وإلا pricelayer
@@ -185,7 +185,7 @@ function computedOp(operation) {
     const C = require('./compute');
     const maps = (C.computeAll() || {}).maps;
     return (maps && maps.ops && maps.ops.get(op)) || null;
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'tripsplit.js:188' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;}
 }
 
 // توزيع النقلة من مدخلاتها المحسوبة — نداء واحد لـpricelayer، مفيش حساب فلوس هنا.

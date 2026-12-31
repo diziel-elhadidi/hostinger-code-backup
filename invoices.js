@@ -403,7 +403,7 @@ function customerExpenses(o) {
     if (!offer) return [];
     return db.prepare('SELECT id, kind, bearer, amount, confirmed FROM request_expenses WHERE offer_code=? ORDER BY id').all(offer)
       .filter((r) => String(r.bearer || '').trim().toLowerCase() === 'customer');
-  } catch (e) { return []; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'invoices.js:406' }); } catch (x) { /* التسجيل نفسه وقع */ } return [];}
 }
 // بصمة الفاتورة: sha256 على المحتوى اللي العميل بيشوفه (رقم · قبل الضريبة · ضريبة · إجمالي · السطور)
 function invoiceFingerprint(invoiceNo) {
@@ -416,7 +416,7 @@ function invoiceFingerprint(invoiceNo) {
 }
 // تأكيد مبلغ مصروف: العلامة تتشال من سطر الفاتورة القائمة، والبصمة تتغيّر.
 function confirmExpense(id, by) {
-  const row = (() => { try { return db.prepare('SELECT * FROM request_expenses WHERE id=?').get(id); } catch (e) { return null; } })();
+  const row = (() => { try { return db.prepare('SELECT * FROM request_expenses WHERE id=?').get(id); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'invoices.js:419' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} })();
   if (!row) return { ok: false, code: 'NOT_FOUND', message: 'مصروف رقم ' + id + ' مش موجود' };
   try {
     db.prepare('UPDATE request_expenses SET confirmed=1, confirmed_at=?, confirmed_by=? WHERE id=?').run(new Date().toISOString(), by || null, id);
@@ -445,7 +445,7 @@ function confirmExpense(id, by) {
 // التوصيل هنا في مسارات الفلوس: إصدار الفاتورة والديبوزيت. الموديول مش موجود على الفرع ده لحد دلوقتي،
 // فبننده عليه لو موجود (lazy) وبيرجع ممنوع ⇒ بنرفض العملية بكوده. لو الموديول مش موجود ⇒ مفيش منع (زي الأول).
 function partyMoneyBlock(partyCode) {
-  const party = (() => { try { return db.prepare('SELECT * FROM parties WHERE code=?').get(String(partyCode || '')); } catch (e) { return null; } })() || { code: String(partyCode || '') };
+  const party = (() => { try { return db.prepare('SELECT * FROM parties WHERE code=?').get(String(partyCode || '')); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'invoices.js:448' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} })() || { code: String(partyCode || '') };
   // ١) موديول الواجهة هو المرجع لو موجود
   try {
     const pc = require('./partyclass');
@@ -616,7 +616,7 @@ function paidOf(invoiceNo) {
 }
 // تحصيل شيك: بيفتح المستحق. أي وسيلة تانية مش محتاجة النداء ده.
 function collectCheque(paymentId, at, by) {
-  const p = (() => { try { return db.prepare('SELECT * FROM invoice_payments WHERE id=?').get(paymentId); } catch (e) { return null; } })();
+  const p = (() => { try { return db.prepare('SELECT * FROM invoice_payments WHERE id=?').get(paymentId); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'invoices.js:619' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} })();
   if (!p) return { ok: false, code: 'NOT_FOUND', message: 'دفعة رقم ' + paymentId + ' مش موجودة' };
   if (String(p.voided_at || '')) return { ok: false, code: 'VOIDED', message: 'الدفعة ملغية — مش ممكن تتحصّل' };
   if (!isCheque(p.method)) return { ok: false, code: 'NOT_CHEQUE', message: 'الوسيلة «' + (p.method || '') + '» مش شيك — بتتقفل عند التسجيل' };

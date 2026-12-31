@@ -204,7 +204,7 @@ function sync(op) {
 // عهدة ساري» وهو مش عارف إنه لازم يعمل سجل تاني.
 function ensureRecord(op, u) {
   const code = String(op || '').trim().toUpperCase(); if (!code) return null;
-  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, from_place_id FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, from_place_id FROM operations WHERE code=?').get(code); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'custodyflow.js:207' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} })();
   if (!o || String(o.has_custody || '') !== 'نعم') return null;
   let rows = []; try { rows = custodyRows(code); } catch (e) { rows = []; }
   if (rows.length) return null;   // فيه سجل ساري — مفيش حاجة نضيفها
@@ -228,7 +228,7 @@ function ensureRecord(op, u) {
 // ---- الإقرارات ----
 function ackOf(op, party) {
   const code = String(op || '').trim().toUpperCase();
-  try { return D.db.prepare('SELECT * FROM custody_acks WHERE operation=? AND party=? AND void=0 ORDER BY id DESC LIMIT 1').get(code, party) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT * FROM custody_acks WHERE operation=? AND party=? AND void=0 ORDER BY id DESC LIMIT 1').get(code, party) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'custodyflow.js:231' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;}
 }
 function acksOf(op) {
   const code = String(op || '').trim().toUpperCase();
@@ -239,7 +239,7 @@ function acksOf(op) {
 function paperRequest(op) {
   const code = String(op || '').trim().toUpperCase();
   if (!code) return null;
-  try { ensure(); return D.db.prepare('SELECT * FROM custody_paper_requests WHERE operation=? AND COALESCE(void,0)=0 ORDER BY id DESC LIMIT 1').get(code) || null; } catch (e) { return null; }
+  try { ensure(); return D.db.prepare('SELECT * FROM custody_paper_requests WHERE operation=? AND COALESCE(void,0)=0 ORDER BY id DESC LIMIT 1').get(code) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'custodyflow.js:242' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;}
 }
 function requestPaper(op, o) {
   o = o || {};
@@ -405,7 +405,7 @@ function gate(op) {
   const code = String(op || '').trim().toUpperCase();
   // ملاحظة: c_custody / s_custody أعمدة محسوبة مش مخزّنة — العهدة بتتقرا من سجلها (custodyRows).
   // TEST-FILTER: صف النقلة الواحدة بكودها (بوابة التحرك) — مش قايمة ولا عدّاد
-  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody FROM operations WHERE code=?').get(code); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'custodyflow.js:408' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} })();
   if (!o) return { ok: false, required: false, conditions: [], blocked: ['النقلة غير موجودة'], code: 'no_operation' };
   const rows = custodyRows(code);
   // CUSTODYFLOW-STRING-FALSE: المقارنة الحرفية === 'نعم' كانت بترجّع false لأي قيمة تانية
@@ -540,7 +540,7 @@ function M_canView(u) { try { const M = require('./meta'); const e = M.entities 
 function clientOwnsTrip(u, code) {
   try { const K = require('./compute'); const c = K.computeAll(); const x = c.maps.ops.get(String(code || '').trim().toUpperCase()); return !!x && String(x.client || '') === String((u && u.party) || ''); } catch (e) { return false; }
 }
-function clientIp(req) { try { return require('./netip').clientIp(req); } catch (e) { return null; } }
+function clientIp(req) { try { return require('./netip').clientIp(req); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'custodyflow.js:543' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} }
 
 module.exports = {
   DEFAULTS, MODES, SIGNERS, MODE_AR, SIGNER_AR, CUST_STAGES, DECISION,

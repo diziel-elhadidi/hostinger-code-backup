@@ -37,7 +37,7 @@ const FALLBACK_AR = {
   'installments.installment_already_paid': 'القسط مسدد بالفعل.',
   'installments.rate_high_warning': 'النسبة الشهرية مرتفعة: إجمالي التقسيط يتجاوز ضعف السعر النقدي. راجع النسبة الشهرية أو المدة.'
 };
-const TEXTS_FILE = () => { try { return path.join(D.DATA_DIR, 'texts', 'installments.json'); } catch (e) { return null; } };
+const TEXTS_FILE = () => { try { return path.join(D.DATA_DIR, 'texts', 'installments.json'); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'installments.js:40' }); } catch (x) { /* التسجيل نفسه وقع */ } return null;} };
 let _cat = null, _catAt = -1; const _missing = Object.create(null);
 function catalog() {
   try {
