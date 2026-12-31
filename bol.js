@@ -209,6 +209,22 @@ function get(id) {
   return b;
 }
 
+
+// ============================================================================
+// BOL-READ-FAIL-CLOSED (٣١ ديسمبر ٢٠٢٦): البوليصة مستند وفلوس — ما تخرجش ناقصة.
+// قبل كده: قراءة الإعدادات الضريبية كانت `catch {}` (تفضل فاضية)، و`computeAll` كانت
+// بتتلقط وتكمل بالصف الخام ⇒ بوليصة بمبالغ ناقصة أو صفر. الفشل الصامت في مستند مالي
+// أسوأ من ٥٠٠: المستند بيطلع ويتبعت للعميل. القاعدة: أي فشل قراءة ⇒ ٥٠٠ عربي + swallowed_read.
+// ============================================================================
+function readFailed(where, e, extra) {
+  const detail = { where: where, error: (e && e.message) || String(e || ''), at: now() };
+  try { require('./procsafe').alert('swallowed_read', e || new Error(where), Object.assign({ where: where }, extra || {})); } catch (e2) {}
+  try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), 'system', 'swallowed_read', 'bols', (extra && extra.bol_no) || null, JSON.stringify(detail), null); } catch (e3) {}
+  const err = new Error('تعذّر تجهيز البوليصة: قراءة ' + where + ' فشلت — مفيش طباعة بمستند ناقص. جرّب تاني، ولو تكرر كلّم الدعم.');
+  err.status = 500; err.code = 'BOL_READ_FAILED'; err.swallowed_read = detail;
+  return err;
+}
+
 const getByNo = (bolNo) => { const r = db.prepare('SELECT id FROM bols WHERE bol_no=?').get(bolNo); return r ? get(r.id) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 const listByOp = (opCode) => db.prepare("SELECT id,bol_no,version,status,issued_at FROM bols WHERE 1=1" + D.noTest('bols') + " AND op_code=? AND status<>'canceled' ORDER BY id DESC").all(opCode);   // EX-000032: البوليصة الملغية لا تمنع إصدار واحدة جديدة
 
@@ -240,7 +256,7 @@ function reviseFromLive(bolNo, user, note) {
   const raw = db.prepare('SELECT * FROM operations WHERE code=?').get(String(b.op_code || ''));   // TEST-FILTER: قراءة نقلة واحدة بالكود
   if (!raw) { const e = new Error('TRIP_NOT_FOUND'); e.status = 404; throw e; }
   let trip = raw;
-  try { const cr = require('./compute').computeAll().maps.ops.get(String(b.op_code || '')); if (cr) trip = Object.assign({}, raw, cr); } catch (e) {}
+  try { const cr = require('./compute').computeAll().maps.ops.get(String(b.op_code || '')); if (cr) trip = Object.assign({}, raw, cr); } catch (e) { throw readFailed('حساب النقلة (computeAll)', e, { bol_no: b.bol_no, op: b.op_code }); }
   const snap = buildSnapshot(trip, {});
   return bumpVersion(b.id, { snapshot: snap, changeNote: note || 'إعادة بناء من بيانات النقلة الحية' }, user);
 }
@@ -1691,7 +1707,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     // 2026-12-15 (قرار main): بوليصة ملغاة لا تُطبع — مسار الطباعة لم يكن يفحص الحالة أصلًا
     if (row.status !== 'valid') { send(res, 409, { error: 'BOL_NOT_VALID', status: row.status, bol_no: row.bol_no }); return true; }
     const st = {};
-    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { throw readFailed('الإعدادات الضريبية (company_tax_id · company_cr)', e, { bol_no: row.bol_no, op: row.op_code }); }
+    // البوليصة ما تخرجش ناقصة: من غير رقم ضريبي أو سجل تجاري المستند مش صالح ⇒ ٥٠٠ برسالة مفهومة
+    if (!String(st.company_tax_id || '').trim() || !String(st.company_cr || '').trim()) {
+      const _m = new Error('البوليصة مش هتطبع ناقصة: الرقم الضريبي أو السجل التجاري للشركة مش متسجل في الإعدادات. اظبطهم من شاشة الإعدادات وبعدين اطبع.');
+      _m.status = 500; _m.code = 'BOL_COMPANY_DATA_MISSING';
+      try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), (u && u.username) || 'anon', 'bol_print_blocked_company_data', 'bols', row.bol_no, JSON.stringify({ tax: !!String(st.company_tax_id || '').trim(), cr: !!String(st.company_cr || '').trim() }), null); } catch (e2) {}
+      throw _m;
+    }
     const _gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
     const _gr = gateReasons(row.snapshot, Object.assign({}, _gopts, { reprint: true }));   // إعادة طباعة بوليصة موجودة متتقفلش ببوابة القيمة المعلنة
     const _isPrev = /[?&]preview=1/.test(String((req && req.url) || ''));   // المعاينة داخل الكونسول بتفضل 200 HTML
