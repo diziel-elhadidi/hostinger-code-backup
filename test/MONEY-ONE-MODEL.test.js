@@ -50,9 +50,9 @@ for (const c of CASES) {
   const t = TS.calc(r2(s.client_price), null, c.ins);   // (price, pct, insurance)
   rows.push({
     case: c.name,
-    trip: { client: r2(t.client_account), truck: r2(t.truck_take), agent: r2(t.agent_commission), diesel: r2(t.diesel_net), ins: r2(t.insurance_reserved) },
+    trip: { client: r2(t.client_account), truck: r2(t.owner_net), agent: r2(t.agent_commission), diesel: r2(t.diesel_net), ins: r2(t.insurance_reserved) },
     // عميل moneyrule = اللي العميل بيدفعه قبل الضريبة = سعر العميل + الإداري (نفس معنى client_account في الشاشة)
-    rule: { client: r2(r2(s.client_price) + r2(s.admin)), truck: r2(s.truck), agent: r2(s.agent), diesel: r2(s.diesel), ins: r2(s.insurance_reserve) },
+    rule: { client: r2(r2(s.client_price) + r2(s.admin)), truck: r2(s.owner_net), agent: r2(s.agent), diesel: r2(s.diesel), ins: r2(s.insurance_reserve) },
   });
 }
 
@@ -66,7 +66,18 @@ for (const r of rows) {
 // الحارس: كل حالة لازم المسارين يتفقوا على الخمس أرقام
 for (const r of rows) {
   const same = ['client', 'truck', 'agent', 'diesel', 'ins'].every((k) => r2(r.trip[k]) === r2(r.rule[k]));
-  ok(same, 'MONEY-ONE-MODEL: ' + r.case + ' — المسارين متفقين على (عميل · عربية · وكيل · ديزل · تأمين)', { trip: r.trip, rule: r.rule });
+  ok(same, 'MONEY-ONE-MODEL: ' + r.case + ' — المسارين متفقين على (عميل · مالك · وكيل · ديزل · تأمين)', { trip: r.trip, rule: r.rule });
+}
+
+// الحالة المرجعية اللي محمد قالها (٣١ ديسمبر): نقلة ١٠٠٬٠٠٠ — تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠ · مالك ٧٧٬٠٠٠
+{
+  const ref = MR.split(100000, 80000, { settings: { insurance_premium: 'on' } });
+  ok(r2(ref.insurance_reserve) === 13000 && r2(ref.diesel) === 8000 && r2(ref.agent) === 2000 && r2(ref.owner_net) === 77000,
+    'MONEY-ONE-MODEL: الحالة المرجعية ١٠٠٬٠٠٠ — ١٣٬٠٠٠ / ٨٬٠٠٠ / ٢٬٠٠٠ / ٧٧٬٠٠٠', { ins: ref.insurance_reserve, diesel: ref.diesel, agent: ref.agent, owner: ref.owner_net });
+  ok(r2(ref.owner_net + ref.insurance_reserve + ref.agent + ref.diesel) === r2(ref.client_price), 'MONEY-ONE-MODEL: والمجموع = ١٠٠٬٠٠٠ بالقرش', '');
+  const t = TS.calc(100000, null, 0);
+  ok(r2(t.insurance_reserved) === 13000 && r2(t.diesel_net) === 8000 && r2(t.agent_commission) === 2000 && r2(t.owner_net) === 77000,
+    'MONEY-ONE-MODEL: وشاشة trip-split بتطلع نفس الأربعة', { ins: t.insurance_reserved, diesel: t.diesel_net, agent: t.agent_commission, owner: t.owner_net });
 }
 
 // COMMISSION-NEGATIVE: سعر متفق أقل من (العربية + التأمين + الوكيل) ⇒ نصيب ديزل بالسالب.

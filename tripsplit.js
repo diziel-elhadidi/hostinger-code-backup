@@ -57,10 +57,17 @@ function ensure() {
 
 // النسب الحالية للنقلة الفردية — من pricelayer
 function cfg() {
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-SINGLE-ENGINE): النسب الافتراضية من محرك الفلوس الواحد (moneyrule/ratedefaults)،
+  // مش من ratesFor القديم — عشان الشاشة والحساب مايختلفوش.
+  let c = null; try { c = require('./moneyrule').cfgFromDb(); } catch (e) { c = null; }
   const r = PL.ratesFor('single');
-  // مفتاح التأمين مقفول ⇒ نسبة الاحتياطي صفر (قرار محمد ٢٨ ديسمبر، تأكيد ٣١ ديسمبر)
-  let insPct = 0; try { insPct = PL.insuranceOn() ? +PL.insuranceReservePct() : 0; } catch (e) { insPct = 0; }
-  return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct, insurance_reserve_pct: insPct };
+  let insPct = 0; try { insPct = PL.insuranceOn() ? (c ? c.ins_reserve : +PL.insuranceReservePct()) : 0; } catch (e) { insPct = 0; }
+  return {
+    admin_fee_pct: c ? c.admin : r.admin_pct,
+    diesel_margin_pct: c ? c.diesel : r.comm_pct,
+    agent_commission_pct: c ? c.agent : r.agent_pct,
+    insurance_reserve_pct: insPct,
+  };
 }
 
 // تعديل النسب من شاشة trip-split بيكتب في نفس مكان pricelayer (pricing.sales_layer.cases.single)
@@ -310,7 +317,7 @@ function calc(price, pct, insurance, basis, operation) {
   const s = {
     ok: true, price: m.client_price, insurance: ins, base: r2(m.client_price + m.admin), admin: m.admin,
     invoice: r2(m.client_price + m.admin), dizel_take: r2(m.diesel + m.admin), comm: r2(m.diesel + m.admin),
-    cost_budget: m.truck, owner_insurance: 0, owner_net: m.truck, insurance_pct: 0, insurance_base: 'trip',
+    cost_budget: m.owner_net, owner_insurance: 0, owner_net: m.owner_net, insurance_pct: 0, insurance_base: 'trip',
     agent: m.agent, insurance_reserved: m.insurance_reserve, insurance_bearer: ins > 0 ? 'dizel' : null,
     admin_pct: m.pct.admin, comm_pct: m.pct.diesel, agent_pct: m.pct.agent,
     comm_base_kind: basis || null, comm_base: null, comm_base_fallback: null, warn: null, warn_min_diesel: null,
