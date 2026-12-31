@@ -215,7 +215,25 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرحلة، لا تقدّم مزدوج
       // 2026-12-15: الرحلة على مسار الأحداث الجديد = مرحلة واحدة يُكتب عليها. الطلبات القديمة والطابور القديم يُرَدّان بكود ثابت حتى يتركها التطبيق.
       if (cur) { let _act = true; try { _act = require('./driver-stage-events').isActive(D.db, cur.code); } catch (e2) { _act = true; try { require('./auditfail').write({ action: 'stage_path_check_failed', entity: 'operations', entity_id: cur.code }, e2); } catch (x) {} }
-        if (_act) return send(res, 409, { error: 'هذه الرحلة على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.', error_en: 'This trip uses the new stage-event flow. Update the app and record stages from the new screen.', code: 'STAGE_EVENTS_ACTIVE' }), true; }
+        if (_act) {
+          // UI-149 (٣١ ديسمبر ٢٠٢٦): الويب مفيهوش شاشة المسار الجديد. لو الضغطة ليها **نفس** المرحلة
+          // في المسار الجديد (تم التحميل ⇒ load_end · تم التسليم ⇒ unload_end) بنسجّل نفس حدث المرحلة
+          // بدل ما السواق يتعطل بـ٤٠٩ «حدّث التطبيق» — مفيش حدث مخترع ولا مصدر تاني للحقيقة.
+          // اللي مالوش مكافئ حرفي بيرجع ٤٠٩ زي ما هو.
+          const _DSE = require('./driver-stage-events');
+          const _stMap = _DSE.legacyStatusStage(STAGES[STAGES.indexOf(cur.status) + 1]);
+          if (_stMap) {
+            let _evOut;
+            try {
+              _evOut = _DSE.handleStageEvent(D.db, { client_event_id: 'web-' + _ik, trip_code: cur.code, stage: _stMap, kind: 'stage', action: 'ok', captured_at: new Date().toISOString() }, { actor: u.username });
+            } catch (e3) { _evOut = null; try { require('./auditfail').write({ action: 'web_stage_map_failed', entity: 'operations', entity_id: cur.code, detail: { stage: _stMap } }, e3); } catch (x) { } }
+            if (_evOut) {
+              try { D.audit(u.username, 'stage_event', 'operations', cur.code, { stage: _stMap, kind: 'stage', action: 'ok', via: 'web_legacy_status' }); D.bump(); } catch (e4) { }
+              return send(res, _evOut.status, _evOut.json), true;
+            }
+          }
+          return send(res, 409, { error: 'هذه الرحلة على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.', error_en: 'This trip uses the new stage-event flow. Update the app and record stages from the new screen.', code: 'STAGE_EVENTS_ACTIVE' }), true;
+        } }
       if (!cur) throw bad('لا توجد رحلة جارية'); const b = await readBody(req); const i = STAGES.indexOf(cur.status); const to = STAGES[i + 1];
       //       موجة ١: المرحلة تتغير على النقلة التي في يد السائق فقط — كود خطأ = رفض
       const asked = String(b.code || '').trim();

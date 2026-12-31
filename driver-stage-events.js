@@ -545,4 +545,13 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
+// UI-149 (٣١ ديسمبر ٢٠٢٦): مكافئ حرفي بين حالة المسار القديم ومرحلة المسار الجديد.
+// الويب مفيهوش شاشة المسار الجديد، فالضغطة اللي ليها **نفس** المرحلة بالحرف بتتحول لحدث مرحلة.
+// اللي مالوش مكافئ حرفي (زي «في الطريق» — مش مرحلة في المسار الجديد) بيرجع null ⇒ ٤٠٩ زي دلوقتي، مفيش حدث مخترع.
+const LEGACY_STATUS_STAGE = { 'تم التحميل': 'load_end', 'تم التسليم': 'unload_end' };
+function legacyStatusStage(status) {
+  const st = String(status == null ? '' : status).trim();
+  return LEGACY_STATUS_STAGE[st] || null;
+}
+
+module.exports = { markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, legacyStatusStage, LEGACY_STATUS_STAGE, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
