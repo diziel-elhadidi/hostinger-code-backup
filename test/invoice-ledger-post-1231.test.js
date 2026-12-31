@@ -45,4 +45,30 @@ const fresh2 = new (require('node:sqlite').DatabaseSync)(path.join(process.env.D
 const n2 = fresh2.prepare("SELECT count(*) c FROM ledger WHERE type='فاتورة عميل' AND doc_no=?").get(inv && inv.invoice_no);
 try { fresh2.close(); } catch (e) { }
 H.ok(n2 && +n2.c === 1, 'مفيش قيد مكرر بعد محاولة الإصدار التانية', n2 && n2.c);
+// ---------- السيناريو المركّب: عطلة معتمدة جوّه الفاتورة والقيد ----------
+const DW = require(path.join(__dirname, '..', 'dwell'));
+DW.ensure();
+D.setSetting('dwell_fee_invoice', 'on');
+ins('operations', { code: 'OP-LPD', offer: 'OF-LP', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-LP', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
+D.db.prepare('UPDATE operations SET dwell_system=?, c_det_rate=? WHERE code=?').run('dwell_fee', 700, 'OP-LPD');
+D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?')
+  .run(JSON.stringify({ marks: { load_arrived: { at: '2026-12-20T00:00:00Z' }, load_done: { at: '2026-12-21T00:00:00Z' } } }), 'OP-LPD');
+DW.approveFee({ op: 'OP-LPD', egp: 700, user: { username: 'test-dwell' } });
+try { D.bump(); } catch (e) { }
+let err3 = null;
+try { IN.createFromOp({ opCode: 'OP-LPD', dueDays: null, user: 'admin', notes: 'عطلة معتمدة' }); } catch (e) { err3 = e; }
+H.ok(!err3, 'الفاتورة بالعطلة طلعت', err3 && err3.message);
+const f3 = new (require('node:sqlite').DatabaseSync)(path.join(process.env.DATA_DIR, 'app.db'), { readOnly: true });
+const inv3 = f3.prepare("SELECT * FROM invoices WHERE op_code='OP-LPD'").get();
+const lines3 = f3.prepare("SELECT * FROM invoice_lines WHERE invoice_no=?").all(inv3 && inv3.invoice_no);
+const lg3 = f3.prepare("SELECT * FROM ledger WHERE type='فاتورة عميل' AND doc_no=?").all(inv3 && inv3.invoice_no);
+try { f3.close(); } catch (e) { }
+const dwellLine = (lines3 || []).filter((l) => /عطلة/.test(String(l.description)));
+H.ok(dwellLine.length === 1, 'سطر العطلة جوّه الفاتورة', dwellLine.length);
+H.ok(dwellLine[0] && Math.abs((+dwellLine[0].line_total || 0) - 700) < 0.005, 'قيمة سطر العطلة ٧٠٠', dwellLine[0] && dwellLine[0].line_total);
+const sumLines = (lines3 || []).reduce((a, l) => a + (+l.line_total || 0), 0);
+H.ok(inv3 && Math.abs(sumLines - (+inv3.subtotal || 0)) < 0.005, 'مجموع السطور (بالعطلة) = قبل الضريبة', [sumLines, inv3 && inv3.subtotal]);
+H.ok(lg3.length === 1, 'قيد الدفتر اترحّل مرة واحدة مع العطلة', lg3.length);
+H.ok(lg3[0] && Math.abs((+lg3[0].net || 0) - (+inv3.subtotal || 0)) < 0.005, 'القيد = الإجمالي قبل الضريبة (شامل العطلة)', lg3[0] && [lg3[0].net, inv3.subtotal]);
+
 H.done();
