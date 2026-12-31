@@ -17,11 +17,11 @@ const d = (n) => { const t = new Date('2026-12-20T00:00:00Z'); t.setUTCDate(t.ge
 // عميل (أ): متأخر بأقساطه بس — مفيش فاتورة متأخرة
 ins('parties', { code: 'CL-INST', type: 'عميل مباشر', name: 'قسط متأخر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
 ins('debt_plans', { code: 'DP-1', party: 'CL-INST', status: 'ساري', total: 20000, count: 4, is_test: 0 });
-ins('debt_installments', { plan: 'DP-1', seq: 1, amount: 5000, paid_amount: 0, due_date: d(30), status: 'متأخر', is_test: 0 });
+ins('debt_installments', { plan: 'DP-1', seq: 1, amount: 5000, paid_amount: 0, due_date: d(50), status: "متأخر", is_test: 0 });
 
 // عميل (ب): فاتورة متأخرة (السلوك القديم لازم يفضل شغال)
 ins('parties', { code: 'CL-INV', type: 'عميل مباشر', name: 'فاتورة متأخرة', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
-ins('invoices', { invoice_no: 'INV-1', party_code: 'CL-INV', party_name: 'فاتورة متأخرة', issue_date: d(40), due_date: d(30), total: 8000, status: 'صادرة', created_at: '2026-11-01', is_test: 0 });
+ins('invoices', { invoice_no: 'INV-1', party_code: 'CL-INV', party_name: 'فاتورة متأخرة', issue_date: d(60), due_date: d(50), total: 8000, status: 'صادرة', created_at: '2026-11-01', is_test: 0 });
 
 // عميل (ج): مفيش أي تأخير
 ins('parties', { code: 'CL-OK', type: 'عميل مباشر', name: 'نضيف', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
