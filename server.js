@@ -345,12 +345,17 @@ function visibleRow(e, row, u) {
 const PREFS = { lang: ['ar', 'en'], theme: ['light', 'dark', 'system'] };
 function prefsOf(u) { let p = {}; try { p = JSON.parse(u.prefs || '{}') || {}; } catch {} const o = {}; for (const [k, ok] of Object.entries(PREFS)) if (ok.includes(p[k])) o[k] = p[k]; return o; }
 // منطقة الحساب الصح: client/supplier/driver للخارجيين، والموظف والوكيل staff/agent. بنرفض بس لو الترويسة معروفة ومختلفة؛ الفاضي أو المجهول يعدّي
-const KNOWN_AREAS = ['client', 'supplier', 'driver', 'staff', 'agent'];
+// ١ يناير ٢٠٢٧ (قرار محمد — OWNER-HAS-NO-APP-AREA، الخيار ١): `owner` منطقة معروفة بتطبيق.
+//   المالك (PARTY_OWNER_INDIV) كان بيتحسب supplier فيدخل بوابة المورد — ومكانه الطبيعي تطبيق الشريك.
+const KNOWN_AREAS = ['client', 'supplier', 'driver', 'staff', 'agent', 'owner'];
 function acctArea(u) {
   if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const k = pa ? PT.kindOf(pa) : 'client';
     // 2026-12-15 (عطل حقيقي): حساب طرف نوعه «مورد» وله سجل وكيل كان يُحسب supplier فقط، فكان يأخذ 403 على /api/agent/*
     let isAg = false; try { isAg = !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { isAg = false; }
     if (isAg) return { home: 'agent', ok: ['agent', 'supplier'] };
+    // ١ يناير ٢٠٢٧ (OWNER-HAS-NO-APP-AREA): المالك منطقة مستقلة — بيدخل تطبيق الشريك، مش بوابة المورد.
+    // ok فيها supplier كمان: تطبيق الشريك بيبعت المنطقة دي للمالكين الحاليين — مانكسرش اللي شغال.
+    if (k === 'owner') return { home: 'owner', ok: ['owner', 'supplier'] };
     return { home: k !== 'client' ? 'supplier' : 'client', ok: [k !== 'client' ? 'supplier' : 'client'] }; }
   if (u.role === DR.ROLE) return { home: 'driver', ok: ['driver'] };
   if (u.role === OB.ROLE) { const kk = OB.kindOfUser(u); const k = ['driver', 'agent', 'supplier', 'staff'].includes(kk) ? kk : 'client'; return { home: k, ok: k === 'agent' ? ['agent', 'supplier'] : k === 'staff' ? ['staff', 'agent'] : [k] }; }   // متقدّم الطلب: منطقته حسب نوع تسجيله؛ ومتقدّم الوكيل يقدر يشوف حالة طلبه من تطبيق الموردين
@@ -6429,7 +6434,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
 }
 warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow };   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
+module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow, acctArea, KNOWN_AREAS };   // acctArea/KNOWN_AREAS للاختبار: نفس الحارس اللي المسار بينده   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
