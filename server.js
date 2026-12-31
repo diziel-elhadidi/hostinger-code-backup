@@ -662,6 +662,14 @@ function prepare(e, input, u, existing, opts = {}) {
     const _tl = require('./licgate').truckAssignIssues(full.truck, existing ? existing.truck : null, K.todayISO());
     if (_tl.length) throw bad(truckAssignMsg(_tl));
   }
+
+  // TRIP-CREATE-REQUIRES-OPERATOR (٣١ ديسمبر ٢٠٢٦، قرار main): النقلة ما تتعملش من غير مورد مربوط.
+  // من غير مورد مفيش سعر عربية ⇒ مفيش نصيب مالك ومفيش تسعير. لو المورد لسه مش معروف، النقلة تفضل
+  // «محتاجة عربية» في الطابور — مش تتسجل بمورد فاضي. مفيش استثناء (ديزل وسيط ومعندهاش عربيات).
+  if (e === 'operations' && !existing) {
+    const _op = require('./tripop').check(comp.R.trucks, full.truck);
+    if (!_op.ok) throw bad(require('./tripop').MSG);
+  }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
   // WIZARD-DRAFT-PLACES (٢٩ ديسمبر ٢٠٢٦، أمر main): معالج الطلب بيحفظ خطوة بخطوة، والمسودة لازم تنحفظ قبل ما
   // الأماكن تتحدد (المكان في خطوة ٢). الشرط بيتطبق على العرض الجاهز مش على المسودة.
