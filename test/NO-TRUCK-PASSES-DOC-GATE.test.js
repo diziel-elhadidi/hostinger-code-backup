@@ -45,7 +45,7 @@ ok(missKinds.indexOf(required[0]) >= 0, 'مستند مرفوض مايتحسبش 
 D.db.prepare("UPDATE attachments SET review=NULL WHERE entity='trucks' AND ref_code='TR-DOC-1'").run();
 const s3 = DG.stateOf('TR-DOC-1');
 const miss3 = ((s3 && s3.missing_docs) || []).map((x) => (x && x.kind) || x);
-ok(miss3.indexOf(required[0]) < 0, 'مرفق review فاضي (لسه ما اتعتمدش) بيتحسب موجود — مش بيقفل العربية', JSON.stringify({ الناقص: miss3 }));
+ok(miss3.indexOf(required[0]) >= 0, 'مرفق review فاضي = **مش معتمد** ⇒ ناقص (نفس قاعدة licgate/drvgate/assigngate)', JSON.stringify({ الناقص: miss3 }));
 D.db.prepare("UPDATE attachments SET review='معتمد' WHERE entity='trucks' AND ref_code='TR-DOC-1'").run();
 const s4 = DG.stateOf('TR-DOC-1');
 const miss4 = ((s4 && s4.missing_docs) || []).map((x) => (x && x.kind) || x);
