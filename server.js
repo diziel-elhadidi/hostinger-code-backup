@@ -2942,6 +2942,7 @@ async function apiInner(req, res, url) {
   if (await require('./docsen').route(ctx)) return;   // UJ-I18N-7: نسخة إنجليزية للمستند
   if (await require('./opproject').route(ctx)) return;   // بند ٤٩: نقلات المشروع وفلوسه (GET /api/projects/<code>/trips)
   if (await require('./maintorders').route(ctx)) return;   // UJ-MT-03: أمر صيانة
+  if (await require('./truckstatement').route(ctx)) return;   // UJ-GAP-09: كشف حساب العربية (نقلات · وقود · صيانة · عهدة · صافي)
   // 2026-12-21 (بناء ٦ بنود): كل موديول بيرجّع false لو المسار مش بتاعه
   if (await require('./loadboard').route(ctx)) return;   // لوحة أحمال للملاك: حمل متاح + أخذ بموافقة
   if (await require('./tendersfeed').route(ctx)) return;   // ربط مناقصات حكومية تلقائي: مصدر + مطابقة مسارات
