@@ -1076,9 +1076,11 @@ function printHtmlRaw(bol, copyKey, opts) {
     secs.push(section(N(), 'نقاط الرحلة', `<table class="t"><tr><th>#</th><th>النوع</th><th>المكان</th>${_stHasDate ? '<th>التاريخ</th>' : ''}<th>ملاحظات</th></tr>${_stRows}</table>`));
   }
 
+  // DEF-373: قرار محمد ٢٨ ديسمبر — هاتف السائق مابين أطراف مقدّمي الخدمة بس. الكومنت هنا بره الـtemplate؛
+  // أي كومنت جوه الـtemplate بيتطبع على نسخة العميل (كان بيحصل فعلًا).
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
-    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')}${LAY === 'carrier' ? ' · الهاتف: ' + esc((T.driver && T.driver.phone) || '—') : ''}`)}   // قرار محمد ٢٨ ديسمبر: هاتف السائق مابين أطراف مقدّمي الخدمة بس
+    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')}${LAY === 'carrier' ? ' · الهاتف: ' + esc((T.driver && T.driver.phone) || '—') : ''}`)}
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
     ${T.traffic_dept ? row2('وحدة المرور', esc(T.traffic_dept), '', '') : ''}
     ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
