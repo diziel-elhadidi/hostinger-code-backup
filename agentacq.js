@@ -86,10 +86,14 @@ function continuity(code, months, kind) {
   const trips = tripsOf(code, kind).filter((t) => t.executed && t.date);
   const today = todayISO();
   const buckets = {};
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(today + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i);
-    buckets[d.toISOString().slice(0, 7)] = 0;
-  }
+  // UJ-AQD-6 (٣١ ديسمبر ٢٠٢٦): بناء الشهور كان بطرح شهور من تاريخ النهارده — ولو النهارده ٢٩/٣٠/٣١
+  // الشهر بيطفح للشهر اللي بعده (٣١ سبتمبر = ١ أكتوبر)، فشهور بتختفي من العدّ والاستمرارية تطلع أقل من الحقيقة.
+  // بقى البناء على أول الشهر بحساب (سنة، شهر) مباشرة.
+  { const t0 = new Date(today + 'T00:00:00Z');
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth() - i, 1));
+      buckets[d.toISOString().slice(0, 7)] = 0;
+    } }
   for (const t of trips) { const m = t.date.slice(0, 7); if (m in buckets) buckets[m]++; }
   const active = Object.values(buckets).filter((v) => v > 0).length;
   const last = trips.length ? trips[trips.length - 1].date : null;
