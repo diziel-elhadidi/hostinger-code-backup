@@ -502,8 +502,17 @@ function reqPlaces(e, out) {
   if (e !== 'offers') return;
   const a = String(out.from_place == null ? '' : out.from_place).trim();
   const b = String(out.to_place == null ? '' : out.to_place).trim();
-  if (!a) throw bad('مكان التحميل مطلوب');
-  if (!b) throw bad('مكان التفريغ مطلوب');
+  if ('from_place' in out && !a) throw bad('مكان التحميل مطلوب');
+  if ('to_place' in out && !b) throw bad('مكان التفريغ مطلوب');
+  // OFFER-PLACES-FREE-TEXT (٣١ ديسمبر ٢٠٢٦، أمر main): المكان لازم يكون من كتالوج الأماكن المعتمد.
+  //   قبل كده PUT /api/offers/<code> كان بيقبل أي نص حر («مكان-وهمي-٩٩٩») ويخزّنه ⇒ عروض على أماكن
+  //   مش موجودة، ومسافات/أسعار بتتحسب على مكان وهمي. الفحص هنا — مكان واحد لكل مسارات كتابة العرض.
+  const GC = require('./geocatalog');
+  for (const [k, v, label] of [['from_place', a, 'مكان التحميل'], ['to_place', b, 'مكان التفريغ']]) {
+    if (!(k in out) || !v) continue;
+    let hit = null; try { hit = GC.resolveName(v); } catch (err) { hit = null; }
+    if (!hit) throw bad(label + ' «' + v + '» مش في قائمة الأماكن المعتمدة — اختار مكان من القايمة');
+  }
 }
 // 2026-12-22 (UJ-UNIT-01): «وحدة الحساب» في الفورم بتيجي من قايمة calc_units (طرق الحساب)،
 // وخانة unit في السيرفر قايمتها price_units (طن/كيلو/متر/م3/لتر/عربية/بالتة). calc وunit حاجتين مختلفين:
@@ -5117,6 +5126,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && String(b.status || '') === 'مقفلة مالياً' && !FIN_CLOSE_ROLES.includes(String(u.role || ''))) throw forbid('القفل المالي للحسابات أو الإدارة فقط');
     if (e === 'operations') docGateOp(b, ex);   // DOCSCORE-ENFORCE: إسناد عربية/سواق تحت الحد = مرفوض
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
+    reqPlaces(e, out);   // OFFER-PLACES-FREE-TEXT: نفس فحص المكان على مسار التعديل (كان على الإنشاء بس)
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
     // GPS-NUMBER-BY-OPS (٣٠ ديسمبر ٢٠٢٦): رقم جهاز التتبع بيتغيّر من المكتب بسبب مكتوب + سطر تدقيق.
     // القيمة بتغذّي نسبة التوثيق وبوابة الإسناد (docscore: gps_no)، فالتغيير لازم يكون مكتوب ومُسجَّل.
