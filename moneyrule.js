@@ -194,11 +194,22 @@ function split(clientPrice, ownerPrice, opts) {
   const ruleClient = r2(owner + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
   const commissionNet = r2(T - owner - insuranceReserve - agent);   // العمولة الصافية = الباقي بعد المالك والتأمين والوكيل
   const dieselTotal = r2(commissionNet + admin);                    // اللي ديزل بتقبضه (فيه الإداري)
-  const preVat = r2(T + admin + extras);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main): الإداري مصدره `build` — `split` مابيعيدش حسابه.
+  //   لو النداء مرّر سعرًا **بعد** الإداري (زي ١٠٣٬٠٠٠) الإداري مايتضافش تاني.
+  //   بنعرف ده من فرق السعر عن (المالك + التأمين + الوكيل + العمولة): لو الفرق ≈ admin
+  //   يبقى السعر داخل فيه الإداري بالفعل.
+  const _adminAlreadyIn = Math.abs(r2(T - (owner + insuranceReserve + agent + r2(B * c.diesel)))) < 0.01 && admin > 0;
+  const preVat = r2(T + (_adminAlreadyIn ? 0 : admin) + extras);
   const vat = r2(preVat * c.vat);
   const warnings = [];
   if (r2(ruleClient - T) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + r2(T - owner) + ' والقاعدة ' + r2(ruleClient - owner) + ' (فرق ' + r2(T - ruleClient) + ')');
   if (commissionNet < 0) warnings.push('العمولة الصافية بالسالب (' + commissionNet + ') — الفرق أقل من التأمين والوكيل والإداري');
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main): نقلة تحت التكلفة **ممنوعة** — مش تحذير وok:true.
+  if (commissionNet < 0) {
+    return { ok: false, code: 'BELOW_COST', client_price: T, owner, insurance_reserve: insuranceReserve,
+      agent, admin, diesel: dieselTotal, commission_net: commissionNet, warnings,
+      message: 'النقلة تحت التكلفة: الباقي لديزل بالسالب (' + commissionNet + ') — السعر أقل من (المالك + التأمين + الوكيل + الإداري)' };
+  }
   return {
     ok: true, model: 'b-owner-80', truck: owner, owner, base_b: B,
     client_price: T, rule_client: ruleClient, deviation: r2(T - ruleClient),
