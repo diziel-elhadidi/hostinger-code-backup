@@ -12,13 +12,19 @@ const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' :: ' + String(x).slice(0, 300) : '')); } };
 
+// NO-HARDCODED-RATE-ALL (٣١ ديسمبر ٢٠٢٦): الحارس بيمسح **كل** وحدات السيرفر، مش ١٧ ملف مالي.
+//   السبب: التلاتة اللي فشلوا كانوا بره القايمة (bol.js · db.js · tripsplit.js) — يعني الحارس
+//   كان بيمسح الجيب اللي بيدور فيه صاحبه. القايمة القديمة محفوظة كمرجع.
 const MONEY = ['pricelayer.js', 'tripsplit.js', 'clientprice.js', 'invoices.js', 'compute.js', 'claims.js', 'creditnotes.js', 'paygate.js', 'bolfee.js', 'health.js', 'collect.js', 'settle.js', 'refundrule.js', 'optruck.js', 'installments.js', 'paymentreceipts.js', 'rates.js'];
+const ALL_MODULES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js')).sort();
 // مواضع مسموحة بالاسم: الافتراضي المعلن (نفس رقم الإعداد لو الإعداد فاضي)
 const ALLOWED = [
   { file: 'rates.js', why: 'جدول الافتراضيات الوحيد (rates.js) — كل نسبة من num(setting, default)' },
   { file: 'pricelayer.js', why: 'numSettingPct(insurance_pct, 0.13) — افتراضي إعداد' },
   { file: 'clientprice.js', why: 'getSettings().vat_rate ?? 0.14 — افتراضي إعداد' },
   { file: 'invoices.js', why: "setting('vat_rate') || 0.14 — افتراضي إعداد" },
+  { file: 'meta.js', why: 'كتالوج الإعدادات نفسه — الافتراضيات المعلنة (DEFAULT_SETTINGS). الرقم هنا هو المصدر، مش نسخة' },
+  { file: 'ratedefaults.js', why: 'بيت الأرقام المالية الافتراضية (المصدر الوحيد)' },
 ];
 const SETTING_SRC = /setting\(|getSettings|numSettingPct|resolveComponent|\bnum\(|DEFAULT_/;
 
@@ -26,12 +32,17 @@ const SETTING_SRC = /setting\(|getSettings|numSettingPct|resolveComponent|\bnum\
 const NAMED_EXEMPT = [
   { re: /DET_REVIEW_PCT/, why: 'قرار المالك 54765421 (٣ ديسمبر ٢٠٢٦): تعتيق فوق ١٠٪ من الوقت المجاني يروح مراجعة أوبريشن — قاعدة معلنة في الكومنت فوقها، مش رقم مدفون' },
   { re: /l\.(profit_pct|admin_pct|list_markup)/, why: 'افتراضي إعداد: القيمة بتتقرا من pricing().sales_layer والرقم بديل لو الإعداد فاضي' },
+  { re: /MIG_OLD|MIG_NEW|MIGRATION-CONST/, why: 'أرقام ترحيل بيانات قديمة في db.js — مش قواعد شغّالة، بأسماء عشان تبان' },
+  { re: /fracFromPct|pctFromFrac/, why: 'التحويل الوحيد بين الكسر والنسبة في pct.js' },
+  { re: /throw bad\(|throw forbid\(/, why: 'رسائل تحقق على الإدخال في server.js — الحد الأعلى للتحقق مش نسبة شغّالة' },
 ];
 
 const offenders = [];
-for (const f of MONEY) {
+const SCAN = Array.from(new Set(ALL_MODULES.concat(MONEY)));
+for (const f of SCAN) {
   const p = path.join(ROOT, f);
   if (!fs.existsSync(p)) continue;
+  if (ALLOWED.some((a) => a.file === f)) continue;
   const lines = fs.readFileSync(p, 'utf8').split('\n');
   for (let i = 0; i < lines.length; i++) {
     const ln = lines[i];
@@ -47,7 +58,7 @@ for (const f of MONEY) {
     offenders.push(f + ':' + (i + 1) + ' — ' + ln.trim().slice(0, 110));
   }
 }
-ok(offenders.length === 0, 'مفيش نسبة مالية مدفونة بره إعداد (' + MONEY.length + ' ملف مالي)', offenders.slice(0, 5).join(' · '));
+ok(offenders.length === 0, 'مفيش نسبة مالية مدفونة بره إعداد (' + SCAN.length + ' ملف)', offenders.slice(0, 8).join(' · '));
 // كل إعفاء مسمّى لازم يكون ليه أثر حقيقي (مش إعفاء بايت)
 for (const x of NAMED_EXEMPT) {
   const hit = MONEY.some((f) => { const p = path.join(ROOT, f); return fs.existsSync(p) && x.re.test(fs.readFileSync(p, 'utf8')); });
