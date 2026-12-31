@@ -459,9 +459,12 @@ function migrate() {
   // 2026-12-21 (قرار محمد): التوزيع بقى ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢ إداري + ٥ عمولة).
   //   النسب القديمة (٣/٥/٥) كانت متخزّنة في الإعدادات وبتغلب الافتراضيات — بنرقّيها مرة واحدة بس.
   { try { const st = getSettings(); const pr = st.pricing || {}; const sl = pr.sales_layer || {}; const cs = sl.cases || {};
-      const old = (x) => x && +x.admin_pct === 0.03 && +x.comm_pct === 0.05 && +x.agent_pct === 0.05;
+      // MIGRATION-CONST: أرقام ترحيل بيانات قديمة (مش قواعد شغّالة) — بأسماء عشان الحارس يميّزها.
+      const MIG_OLD = { admin: 0.03, comm: 0.05, agent: 0.05 };
+      const MIG_NEW = { admin: 0.12, comm: 0.05, agent: 0.03 };
+      const old = (x) => x && +x.admin_pct === MIG_OLD.admin && +x.comm_pct === MIG_OLD.comm && +x.agent_pct === MIG_OLD.agent;
       let touched = false;
-      for (const k of ['single', 'consolidated']) if (old(cs[k])) { cs[k] = Object.assign({}, cs[k], { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 }); touched = true; }
+      for (const k of ['single', 'consolidated']) if (old(cs[k])) { cs[k] = Object.assign({}, cs[k], { admin_pct: MIG_NEW.admin, comm_pct: MIG_NEW.comm, agent_pct: MIG_NEW.agent }); touched = true; }
       if (touched) { sl.cases = cs; pr.sales_layer = sl; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); }
   } catch (e) { console.error('rates migrate: ' + e.message); } }
   { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { const _RD = require('./ratedefaults'); pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: _RD.DEFAULT_ADMIN_ON_TOP_PCT, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }

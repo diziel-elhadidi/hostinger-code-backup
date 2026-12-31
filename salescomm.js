@@ -3,7 +3,9 @@
 // الأساس الافتراضي = سعر العميل للشاحنة (operations.price) — بيتغير برقم واحد لو محمد قال غير كده.
 // ملاحظة: النقلات الملغاة مستثناة. العمولة بتتحسب للعرض (read-only) لحد ما يبقى فيه ترحيل محاسبي معتمد.
 const D = require('./db');
+// PCT-ONE-UNIT: الرقم ده **نسبة** (٠٫٢٥٪) زي ما بيتخزن في الإعداد، والتحويل للكسر من pct.js وحده.
 const DEFAULT_PCT = 0.25;
+const P = require('./pct');
 const r2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 function pct() { try { const s = D.getSettings() || {}; const v = Number(s.sales_commission_pct); return Number.isFinite(v) && v >= 0 ? v : DEFAULT_PCT; } catch (e) { return DEFAULT_PCT; } }
 
@@ -22,7 +24,7 @@ function forMonth(month) {
   for (const r of rows) {
     const emp = String(r.emp || '').trim(); if (!emp) continue;
     const base = Number(r.price || 0);
-    const amt = r2(base * p / 100);
+    const amt = r2(base * P.fracFromPct(p));
     if (!by[emp]) by[emp] = { emp, trips: 0, base: 0, commission: 0 };
     by[emp].trips += 1; by[emp].base = r2(by[emp].base + base); by[emp].commission = r2(by[emp].commission + amt);
   }

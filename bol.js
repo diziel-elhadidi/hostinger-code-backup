@@ -796,11 +796,12 @@ function vatBaseCheck(snap, opCode) {
   let comm = 0;
   try { const o = require('./compute').computeAll().maps.ops.get(opCode); comm = o ? (+o.commission_amt || 0) : 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:797' }); comm = 0; }
   if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:798' });} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
-  const onTotal = total == null ? null : r2(total * 0.14);
-  const onComm = comm > 0 ? r2(comm * 0.14) : null;
+  // NO-HARDCODED-RATE: نفس النسبة المقروءة فوق (rate) — مفيش ٠٫١٤ مكتوبة هنا.
+  const onTotal = total == null ? null : r2(total * rate);
+  const onComm = comm > 0 ? r2(comm * rate) : null;
   const out = { key: 'vat_base', rate: rate, vat: vat, on_total: onTotal, on_commission: onComm, commission: comm };
   if (vat == null) return Object.assign(out, { ok: false, why: 'الضريبة غير محسوبة على البوليصة' });
-  if (Math.abs(rate - 0.14) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% ليست ١٤٪' });
+  if (Math.abs(rate - require('./ratedefaults').DEFAULT_VAT_RATE) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% مش نسبة النظام (' + r2(require('./ratedefaults').DEFAULT_VAT_RATE * 100) + '%)' });
   const okT = onTotal != null && Math.abs(vat - onTotal) <= 0.01;
   const okC = onComm != null && Math.abs(vat - onComm) <= 0.01;
   const _m = String(m.vat_base_mode || 'value');

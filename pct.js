@@ -56,4 +56,10 @@ function parsePctInput(raw) {
   return { ok: true, value, note: (Number.isInteger(n) ? String(n) : String(n)) + PCT + ' = ' + value };
 }
 
-module.exports = { pctText, parsePctInput, arDigits, PCT, PCT_EN };
+// PCT-ONE-UNIT (٣١ ديسمبر ٢٠٢٦): التحويل بين الكسر والنسبة في مكان واحد.
+//   القاعدة: التخزين والحساب **كسر** (0.03 = ٣٪). اللي بيتخزن نسبة (sales_commission_pct · referral_pct
+//   وshare_pct) بيتحول من هنا — مفيش /100 أو *100 في أي حساب فلوس تاني.
+const fracFromPct = (p) => { const n = Number(p); return Number.isFinite(n) ? round(n / 100, 6) : 0; };
+const pctFromFrac = (f) => { const n = Number(f); return Number.isFinite(n) ? round(n * 100, 6) : 0; };
+
+module.exports = { pctText, parsePctInput, arDigits, PCT, PCT_EN, fracFromPct, pctFromFrac };

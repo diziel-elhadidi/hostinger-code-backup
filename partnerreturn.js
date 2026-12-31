@@ -23,6 +23,8 @@ const DEFAULT_PCT = 5;
 const KINDS = ['named', 'heir'];
 const PARTY_WALLET = { 'عميل': 'client', 'عميل مباشر': 'client', 'مورد': 'supplier', 'مالك فرد': 'owner', 'مالك': 'owner', 'وكيل': 'agent', 'سائق': 'driver' };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+// PCT-ONE-UNIT: النسبة بتتخزن رقم مئوي (٥ = ٥٪) والتحويل للكسر من pct.js وحده.
+const P = require('./pct');
 const bad = (m, code) => { const e = new Error(m); e.status = 400; if (code) e.code = code; return e; };
 const ar2en = (v) => String(v == null ? '' : v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
 
@@ -176,7 +178,7 @@ function preview(tripCode, opts) {
   const pct = o.pct != null ? r2(Number(ar2en(o.pct))) : c.pct;
   const { op, sp } = splitOf(tripCode);
   const diesel = r2(sp.dizel_take);
-  const amount = pct > 0 ? r2(diesel * pct / 100) : 0;
+  const amount = pct > 0 ? r2(diesel * P.fracFromPct(pct)) : 0;
   const refs = referrersOfTrip(tripCode);
   const lines = refs.map((r) => {
     const ben = beneficiaries(r.referrer_user);
@@ -184,7 +186,7 @@ function preview(tripCode, opts) {
       side: r.side, party: r.party, referrer_user: r.referrer_user,
       referrer_name: (r.referrer && (r.referrer.name || r.referrer.username)) || null,
       beneficiary_source: ben.source,
-      shares: ben.rows.map((b) => ({ id: b.id, name: b.name, kind: b.kind, share_pct: Number(b.share_pct) || 0, amount: r2(amount * (Number(b.share_pct) || 0) / 100) })),
+      shares: ben.rows.map((b) => ({ id: b.id, name: b.name, kind: b.kind, share_pct: Number(b.share_pct) || 0, amount: r2(amount * P.fracFromPct(Number(b.share_pct) || 0)) })),
     };
   });
   const total = r2(lines.reduce((sum, l) => sum + l.shares.reduce((x, y) => x + y.amount, 0), 0));
@@ -224,7 +226,7 @@ function post(tripCode, opts) {
   const refs = referrersOfTrip(trip);
   if (!refs.length) { out.reason = 'مفيش طرف على النقلة جاي بإحالة'; return out; }
   const diesel = r2(sp.dizel_take);
-  const amount = r2(diesel * pct / 100);
+  const amount = r2(diesel * P.fracFromPct(pct));
   out.diesel_net = diesel; out.amount_per_referrer = amount; out.referrers = refs.length;
   if (!(amount > 0)) { out.reason = 'صافي ديزل النقلة ' + diesel + ' — العائد صفر'; return out; }
   for (const r of refs) {
@@ -233,7 +235,7 @@ function post(tripCode, opts) {
     if (!firstCompletedTrip(r.party)) { line.skipped++; line.reason = 'الطرف لسه ماكمّلش أول نقلة'; out.skipped++; out.lines.push(line); continue; }
     if (!ben.rows.length) { line.skipped++; line.reason = 'مفيش مستفيد مسجل'; out.skipped++; out.lines.push(line); continue; }
     for (const b of ben.rows) {
-      const share = r2(amount * (Number(b.share_pct) || 0) / 100);
+      const share = r2(amount * P.fracFromPct(Number(b.share_pct) || 0));
       if (!(share > 0)) { line.skipped++; out.skipped++; line.entries.push({ beneficiary: b.name, skipped: 'نصيب صفر' }); continue; }
       const w = walletOf(b, r.referrer);
       if (!w) { line.skipped++; out.skipped++; line.entries.push({ beneficiary: b.name, skipped: 'مفيش محفظة محددة للمستفيد' }); continue; }
@@ -276,7 +278,7 @@ function backfillSheet(opts) {
     const refs = referrersOfTrip(r.code);
     if (!refs.length) continue;
     const diesel = r2(sp.sp.dizel_take);
-    const amount = pct > 0 ? r2(diesel * pct / 100) : 0;
+    const amount = pct > 0 ? r2(diesel * P.fracFromPct(pct)) : 0;
     for (const ref of refs) {
       if (!firstCompletedTrip(ref.party)) continue;   // قاعدة أول نقلة مكتملة
       const ben = beneficiaries(ref.referrer_user);
@@ -294,7 +296,7 @@ function backfillSheet(opts) {
         continue;
       }
       for (const b of ben.rows) {
-        const share = r2(amount * (Number(b.share_pct) || 0) / 100);
+        const share = r2(amount * P.fracFromPct(Number(b.share_pct) || 0));
         const exists = D.db.prepare('SELECT id FROM wallet_entries WHERE idem_key=?').get(TYPE + '|' + r.code + '|' + ref.referrer_user + '|' + b.id);
         const w = walletOf(b, ref.referrer);
         let newWallet = 0;
