@@ -174,5 +174,25 @@ const D = H.D;
     N.ok(r2.status !== 0 && !r2.timeout, 'كتابة تانية على نفس المسار ماعلّقتش كمان', JSON.stringify({ s: r2.status }));
   } catch (e) { N.ok(false, 'UJ-PORTAL-35 وقع', String((e && e.message) || e)); }
 
+  // ===== 3113 · STALE-BACKUP-FILES-IN-PUBLIC-HTML =====
+  // مفيش ملف نسخة احتياطية (.bak/.old/.orig/~/.copy/.save) جوّه اللي بيتنشر على الموقع.
+  try {
+    const fsx = require('node:fs');
+    const bad = [];
+    const walk = (dir, depth) => {
+      if (depth > 4) return;
+      let ents = []; try { ents = fsx.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+      for (const en of ents) {
+        if (en.name === 'node_modules' || en.name.startsWith('.')) continue;
+        const fp = path.join(dir, en.name);
+        if (en.isDirectory()) { walk(fp, depth + 1); continue; }
+        if (/\.(bak|old|orig|copy|save|swp)$|~$|\.(js|html|css)\.\d+$/.test(en.name)) bad.push(fp.replace(ROOT + '/', ''));
+      }
+    };
+    for (const d of ['public', 'public_html']) { const fp = path.join(ROOT, d); if (fsx.existsSync(fp)) walk(fp, 0); }
+    N.ok(bad.length === 0, 'مفيش ملف نسخة احتياطية في المجلد المنشور', bad.slice(0, 5).join(' · '));
+    N.ok(fsx.existsSync(path.join(ROOT, 'public')), 'مجلد النشر موجود واتفحص (مش فحص فاضي)', 'public');
+  } catch (e) { N.ok(false, 'STALE-BACKUP-FILES وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
