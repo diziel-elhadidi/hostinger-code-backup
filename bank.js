@@ -204,6 +204,23 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     logAct('create', 'bank_accounts', made.code, { after: { code: made.code, label: made.label, bank: made.bank, gl_account: made.gl_account, currency: made.currency } });
     return send(res, 200, made), true;
   }
+  // ٣١ ديسمبر ٢٠٢٦ (BTN-BANK-LINE-404): أفعال مطابقة سطر الكشف (تسوية/تجاهل/مطابقة/فك) كانت **مكتوبة كدوال**
+  // (settle · setMatch · unmatch) ومش موصولة بأي راوت — أزرار الشاشة كانت بترمي ٤٠٤ «مسار غير موجود».
+  // الوصل هنا بس؛ المنطق والتدقيق موجودين ومش متغيّرين.
+  if (p[1] === 'line' && p[2] && /^\d+$/.test(String(p[2])) && p[3] && !p[4]) {
+    const _lid = +p[2];
+    if (method === 'POST' && p[3] === 'settle') { need(); const b = await readBody(req) || {}; return send(res, 200, settle(_lid, u, b)), true; }
+    if (method === 'POST' && p[3] === 'match') { need(); const b = await readBody(req) || {}; const _kind = String(b.kind || '').trim(), _ref = String(b.ref || '').trim(); if (!_kind || !_ref) throw bad('المطابقة محتاجة نوع ومرجع الحركة'); return send(res, 200, setMatch(_lid, _kind, _ref, b.amount, u, 'manual')), true; }
+    if (method === 'POST' && p[3] === 'unmatch') { need(); return send(res, 200, unmatch(_lid, u)), true; }
+    if (method === 'POST' && p[3] === 'ignore') {
+      need(); const _l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(_lid);
+      if (!_l) throw nf('السطر غير موجود');
+      if (_l.match_status === 'settled') throw bad('السطر متسوّى بقيد — مفيش تجاهل');
+      D.db.prepare("UPDATE bank_statement_lines SET match_status='ignored', match_type='manual', matched_by=?, matched_at=? WHERE id=?").run((u && u.username) || 'system', D.now(), _lid);
+      try { logAct('ignore', 'bank_statement_lines', lineRef(_l), { after: { status: 'ignored' } }); } catch (e) { }
+      return send(res, 200, D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(_lid)), true;
+    }
+  }
   if (method === 'GET' && p[1] === 'statements' && !p[2]) {
     // 2026-12-22 (أمر main): الفلتر إجباري — account فاضي أو مش رقم = ٤٠٠، ومش «كل الكشوف».
     // (قبل كده كان بيرجّع كل الحسابات لما الفلتر يبقى غلط — تسريب بيانات مالية.)
