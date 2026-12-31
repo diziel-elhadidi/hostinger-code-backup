@@ -13005,7 +13005,7 @@ async function portalAccount(cur) {
     quick,
     curTabs(st, (c) => portalAccount(c)),
     h('div', { class: 'cards' }, mcard('إجمالي الفواتير', pM(t.invoiced)), mcard('إجمالي الدفعات', pM(t.paid)), creditCard, mcard(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), mcard('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? mcard('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
-    h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
+    h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.open('/api/portal/statement/print' + (cur ? '?cur=' + encodeURIComponent(cur) : ''), '_blank') }, 'طباعة / حفظ PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c, { hideTotal: true }));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
 // بند العطلات كما يراه العميل أو المورد أو السائق: الشرط، وسعر اليوم لو مسموح له
