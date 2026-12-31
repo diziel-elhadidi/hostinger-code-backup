@@ -11,9 +11,29 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
 const CALCS = JSON.parse(META.match(/const CALCS = (\[[^\]]*\])/)[1].replace(/'/g, '"').replace(/,CALC_LUMP/, ''));
 const LUMP = (META.match(/const CALC_LUMP = '([^']+)'/) || [])[1];
 const ALL = CALCS.concat(LUMP ? [LUMP] : []);
+// WIZ-CALC-CANON (٣١ ديسمبر ٢٠٢٦): التيست كان بيقيس **سطر** `b.calc = String(unitSel.value||'')`.
+// الكود بقى يبعت القيمة بعد CALC_CANON (قرار WIZ-CALC-CANON) — فالفحص بقى سلوكي على الدالة الحقيقية:
+// كل قيمة من القايمة لازم ترجع زي ما هي (يعني اللي المستخدم اختاره هو اللي بيتبعت).
+function calcCanon() {
+  const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const i = src.indexOf('const CALC_CANON = (v) => {');
+  if (i < 0) throw new Error('CALC_CANON مش موجودة');
+  let d = 0, j = src.indexOf('{', i);
+  for (let k = j; k < src.length; k++) { const c = src[k]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) { j = k; break; } } }
+  const body = src.slice(i, j + 1) + '; CALC_CANON;';
+  return vm.runInNewContext(body, { String, RegExp, Array, Math, JSON });
+}
+
 
 ok(!/calcFromUnit/.test(SRC), 'calcFromUnit القديمة (اللي كانت بتحوّل شهري/بالنقلة لبالعدد) مش موجودة');
-ok(/b\.calc = String\(unitSel\.value \|\| ''\);/.test(SRC), 'calc بيتبعت زي ما اختاره المستخدم');
+try {
+  const canon = calcCanon();
+  const bad = ALL.filter((v) => canon(v) !== v);
+  ok(bad.length === 0, 'calc بيتبعت زي ما اختاره المستخدم (CALC_CANON ما بتغيّرش أي قيمة من القايمة)', bad);
+  ok(canon('') === '', 'والفاضي بيفضل فاضي');
+  ok(canon('شحنة سيارة') === 'بالنقلة (مبلغ مقطوع)', 'والصيغة القديمة بتتوحّد للقانوني (مش بتتبعث خام)', canon('شحنة سيارة'));
+} catch (e) { ok(false, 'calc بيتبعت زي ما اختاره المستخدم', e.message); }
 ok(/b\.unit = unitFromCalc\(\);/.test(SRC), 'unit بيتشتق من القايمة الصح');
 
 const iA = SRC.indexOf('const PRICE_UNITS = [');
