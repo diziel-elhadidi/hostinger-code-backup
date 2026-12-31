@@ -33,7 +33,8 @@ if (typeof fn === 'function') {
 const calls = (SRC.match(/_notifyTyped\(/g) || []).length;
 // ٢٨ ديسمبر ٢٠٢٦ — قرار main: إشعار «طلب إضافي» اتضاف فعلًا (نداءين)، والعدّاد الصح ٢٨ مش ٢٧.
 // التيست بيتحدّث للسلوك الحالي؛ الكود مش بيتغيّر عشان عدّاد.
-ok(calls === 28, '٢٥ نداء + الهيلبر + إشعار ٢٦٦٥ «طلب إضافي» (نداءين) = ٢٨', calls);
+// ٣٠ ديسمبر ٢٠٢٦ — TRUCK-CHANGE-CLIENT-NOTIFY: إشعار «تغيير عربية في نقلتك» للعميل (نداء واحد مصنّف) ⇒ العدّاد ٢٩.
+ok(calls === 29, '٢٥ نداء + الهيلبر + إشعار ٢٦٦٥ «طلب إضافي» (نداءين) + إشعار تغيير العربية = ٢٩', calls);
 const ALLOWED = ['trip', 'account', 'contract', 'offers', 'approvals', 'incident', 'drivers'];
 const types = (SRC.match(/, '(trip|account|contract|offers|approvals|incident|drivers)'\)/g) || []).map((s) => s.slice(3, -2));
 ok(types.length === 26, '٢٥ نداء مصنّف', types.length);

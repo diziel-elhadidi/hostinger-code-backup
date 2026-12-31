@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2143,
-   "ui": 94136,
+   "err": 2144,
+   "ui": 94145,
    "enum": 1
   },
   "counts": {
-   "total": 19760,
-   "error": 2089,
-   "ui": 17369,
+   "total": 19770,
+   "error": 2090,
+   "ui": 17378,
    "enum": 148
   }
  },
@@ -98974,6 +98974,56 @@
    "ar": "صف غير صالح",
    "en": "invalid row",
    "src": "ui"
+  },
+  "ui.94136": {
+   "ar": "تطبيقات ديزل على Google Play",
+   "en": "Diziel apps on Google Play",
+   "src": "ui"
+  },
+  "ui.94137": {
+   "ar": "تطبيقات ديزل التلاتة — العميل، الشريك، والموظفين — على Google Play. التثبيت من المتجر بس.",
+   "en": "The three Diziel apps — client, partner, and staff — are on Google Play. Install from the store only.",
+   "src": "ui"
+  },
+  "ui.94138": {
+   "ar": "نزّل كل تطبيق من المتجر: ده المصدر الوحيد للتثبيت.",
+   "en": "Get each app from the store: it is the only way to install.",
+   "src": "ui"
+  },
+  "ui.94139": {
+   "ar": "افتح Google Play",
+   "en": "Open Google Play",
+   "src": "ui"
+  },
+  "ui.94140": {
+   "ar": "قريبًا على Google Play",
+   "en": "Coming soon to Google Play",
+   "src": "ui"
+  },
+  "ui.94141": {
+   "ar": "التطبيق ده لسه مش منشور على المتجر — هيظهر هنا أول ما ينشر.",
+   "en": "This app is not published on the store yet — it will show here as soon as it is.",
+   "src": "ui"
+  },
+  "ui.94142": {
+   "ar": "التطبيقات بتتثبت من Google Play بس.",
+   "en": "Apps install from Google Play only.",
+   "src": "ui"
+  },
+  "ui.94143": {
+   "ar": "دوس «جوجل بلاي» ونزّل التطبيق من المتجر. ولو مش عايز تثبيت خالص، استخدم «نسخة الويب» على طول.",
+   "en": "Tap Google Play and install the app from the store. If you would rather not install anything, use the web version.",
+   "src": "ui"
+  },
+  "ui.94144": {
+   "ar": "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. التثبيت من المتجر، ومفيش ملفات تحميل مباشرة.",
+   "en": "All three apps are on Google Play: client, service provider, and staff. Install from the store; there are no direct download files.",
+   "src": "ui"
+  },
+  "err.2143": {
+   "ar": "رفع ملفات التطبيقات اتوقف — التطبيقات بتتنشر على Google Play.",
+   "en": "App file uploads are closed — apps ship through Google Play only.",
+   "src": "error"
   }
  }
 }

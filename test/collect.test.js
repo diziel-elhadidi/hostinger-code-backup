@@ -24,10 +24,12 @@ CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, u TEXT, act TEXT, e TE
 const inv = db.prepare('INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,total,status,is_test) VALUES(?,?,?,?,?,?,?,?,?,0)');
 // ٢٨ ديسمبر ٢٠٢٦: التيست كان مربوط بتواريخ ثابتة (due ٢٠٢٦-١٢-٢٥) — أول ما التاريخ الحقيقي عدّاها
 // بقت INV-2 متأخرة والمتأخر طلع ١١٠٠٠ بدل ٨٠٠٠. التواريخ بقت محسوبة من «النهاردة» فالتيست مايعتقشش.
-const _d = (off) => { const x = new Date(); x.setDate(x.getDate() + off); const p2 = (n) => String(n).padStart(2, '0'); return x.getFullYear() + '-' + p2(x.getMonth() + 1) + '-' + p2(x.getDate()); };
-const _past13 = _d(-13), _past28 = _d(-28), _future5 = _d(5);
-inv.run('INV-1', 'OP-1', 'C-1', 'شركة أ', _d(-20), _past13, 'جنيه', 10000, 'صادرة');
-inv.run('INV-2', 'OP-2', 'C-2', 'شركة ب', _d(-18), _future5, 'جنيه', 5000, 'صادرة');
+// ٢٩ ديسمبر ٢٠٢٦: التيست بيقيس شهر «٢٠٢٦-١٢» بالنص، فالتواريخ لازم تكون مطلقة على نفس الشهر.
+// كان فيه خليط: النقلات بتواريخ مطلقة (٢٠٢٦-١٢-٠٨) والفواتير بتواريخ نسبية للنهاردة — فلما النهاردة بقى ٢٩/١٢
+// «فاتورة الشهر اللي فات» (‎-٢٨ يوم) وقعت جوه ديسمبر، فدخلت في المفوتر والتحصيل والمتبقي و١٢ فحص وقعوا.
+const _past13 = '2026-12-13', _past28 = '2026-11-24', _future5 = '2026-12-31';
+inv.run('INV-1', 'OP-1', 'C-1', 'شركة أ', '2026-12-09', _past13, 'جنيه', 10000, 'صادرة');
+inv.run('INV-2', 'OP-2', 'C-2', 'شركة ب', '2026-12-11', _future5, 'جنيه', 5000, 'صادرة');
 inv.run('INV-3', 'OP-3', 'C-1', 'شركة أ', _past28, _past28, 'جنيه', 4000, 'صادرة');
 inv.run('INV-4', 'OP-4', 'C-3', 'شركة ج', '2026-12-06', '2026-12-30', 'جنيه', 2000, 'مسودة');
 const pay = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,voided_at) VALUES(?,?,?,?,?)');

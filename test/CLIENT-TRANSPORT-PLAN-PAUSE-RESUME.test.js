@@ -1,0 +1,22 @@
+// CLIENT-TRANSPORT-PLAN-PAUSE-RESUME — إيقاف واستئناف من داخل الخطة
+const { boot, active } = require("./_cpboot");
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (c) { pass++; console.log("ok " + l); } else { fail++; console.log("FAIL " + l + (x !== undefined ? " — " + String(x).slice(0, 160) : "")); } };
+const rej = (fn, l, code) => { try { fn(); fail++; console.log("FAIL " + l + " — مفيش رفض"); } catch (e) { if (code && e.status !== code) { fail++; console.log("FAIL " + l + " — رفض " + e.status + " مش " + code); } else { pass++; console.log("ok " + l + " (" + e.message + ")"); } } };
+const { cp } = boot();
+const p = active(cp);
+cp.generate("C1", p.id, { count: 2, date: "2027-02-01" }, "ops1");
+const before = cp.meter("C1", p.id);
+rej(() => cp.pause("C1", p.id, "س", "client1"), "١) إيقاف من غير سبب واضح مرفوض", 400);
+const pa = cp.pause("C1", p.id, "العميل طلب وقف مؤقت", "client1");
+ok(pa.paused === true && pa.status === "شغالة", "٢) الخطة اتوقفت مؤقتًا وفضلت شغالة", JSON.stringify([pa.paused, pa.status]));
+rej(() => cp.generate("C1", p.id, { count: 1, date: "2027-02-01" }, "ops1"), "٣) مفيش توليد واقفة", 409);
+const after = cp.meter("C1", p.id);
+ok(after.total_qty === before.total_qty && after.committed === before.committed, "٤) الكمية والطلبات المتولدة مااتأثرتش", JSON.stringify([after.total_qty, after.committed]));
+ok(cp.view(cp.rowOf("C1", p.id)).end_date === "2027-03-31", "٥) الجدول الزمني مااتلمسش", "");
+const re = cp.resume("C1", p.id, "client1");
+ok(re.paused === false, "٦) الاستئناف رجّعها", re.paused);
+const g = cp.generate("C1", p.id, { count: 1, date: "2027-02-01" }, "ops1");
+ok(!!g, "٧) التوليد اشتغل تاني بعد الاستئناف", "");
+console.log("\nCLIENT-TRANSPORT-PLAN-PAUSE-RESUME: " + pass + " ok / " + fail + " fail");
+process.exit(fail ? 1 : 0);

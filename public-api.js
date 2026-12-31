@@ -219,10 +219,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   try {
     if (method === 'GET' && p[1] === 'openapi.json') { kauth(null); return done(200, openapi('https://' + String(req.headers.host || 'test.diziel.app'))), true; }
 
-    if (p[1] === 'apps' && p[2] === 'file' && method === 'POST') {   // /api/v1/apps/file   // 2026-12-15: رفع APK/AAB بمفتاح API (لوكيل البناء)
-      const k = kauth('write:builds');
-      const out = await require('./apkpage').uploadFile({ req, actor: 'api:' + (k.prefix || '') });
-      return done(200, out), true;
+    if (p[1] === 'apps' && p[2] === 'file' && method === 'POST') {   // /api/v1/apps/file
+      // ٢٠٢٦-١٢-٣١ (قرار محمد عبر Main): مفيش رفع ملفات تطبيقات — التوزيع على Google Play بس.
+      kauth('write:builds');
+      throw new HttpErr(410, 'رفع ملفات التطبيقات اتوقف — التطبيقات بتتنشر على Google Play.');
     }
     if (method === 'GET' && p[1] === 'lookups') {
       kauth('read:lookups');

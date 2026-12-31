@@ -168,10 +168,14 @@ function utilization(rows, from, to) {
   // 2026-12-21: نفس عيب الـalias في capacity.js — الاستعلام كان بيرمي ويرجع [] (العربيات بتتضاف من النقلات بس)
   try { trucks = x.db.prepare('SELECT t.code,t.status,t.tons,t.base_place,t.work_areas FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { trucks = []; }
   const byTruck = new Map();
-  for (const t of trucks) byTruck.set(String(t.code), { code: t.code, status: t.status || '', busy: new Set(), trips: 0, revenue: 0, margin: 0 });
+  const fleet = new Set();
+  for (const t of trucks) { byTruck.set(String(t.code), { code: t.code, status: t.status || '', busy: new Set(), trips: 0, revenue: 0, margin: 0 }); fleet.add(String(t.code)); }
+  // 2026-12-30: كود عربية على نقلة ومش في جدول الشاحنات = «عربية غير معروفة»، مش عربية في الأسطول.
+  // قبل كده كانت بتتضاف للقايمة فالمقام يكبر (٧ من ٧٧ بدل ٧ من ٦٠) — نفس رقم لوحة التحكم.
+  const unknownTrucks = new Set();
   for (const o of rows) {
     if (isCancelled(o) || !o.truck) continue;
-    const k = String(o.truck); if (!byTruck.has(k)) byTruck.set(k, { code: k, status: '', busy: new Set(), trips: 0, revenue: 0, margin: 0 });
+    const k = String(o.truck); if (!byTruck.has(k)) { byTruck.set(k, { code: k, status: '', busy: new Set(), trips: 0, revenue: 0, margin: 0 }); unknownTrucks.add(k); }
     const e = byTruck.get(k); e.trips++;
     e.revenue += revenue(o); e.margin += marginOf(o);
     const a = day(o.start_date) || day(o.delivery_date), b = day(o.delivery_date) || day(o.start_date);
@@ -183,7 +187,8 @@ function utilization(rows, from, to) {
   const list = [...byTruck.values()].map((e) => ({ code: e.code, status: e.status, trips: e.trips, busy_days: e.busy.size, days, pct: pct(e.busy.size, days), revenue: R2(e.revenue), margin: R2(e.margin), idle: e.status === c.available_truck_status && e.trips === 0 })).sort((a, b) => (b.pct || 0) - (a.pct || 0));
   const used = list.filter((r) => r.trips > 0);
   const busyAll = used.reduce((a, r) => a + r.busy_days, 0);
-  return { days, trucks: list.length, used: used.length, idle: list.filter((r) => r.idle).length, busy_days: busyAll, pct: pct(busyAll, used.length * days), rows: list };
+  // trucks = عربيات الأسطول (نفس رقم لوحة التحكم) · trucks_unknown = أكواد على نقلات ومش في الأسطول
+  return { days, trucks: fleet.size, trucks_unknown: unknownTrucks.size, trucks_on_trips: list.filter((r) => r.trips > 0).length, used: used.length, idle: list.filter((r) => r.idle).length, busy_days: busyAll, pct: pct(busyAll, used.length * days), rows: list };
 }
 
 function summary(month) {

@@ -19572,5 +19572,15 @@ window.I18N_EN={
   "مختلف":"Differs",
   " (مش متحقق إنها العملية الشغالة)":" (not verified as the running process)",
   "سجل الإصدارات رفض الصف:":"The release log rejected the row:",
-  "صف غير صالح":"invalid row"
+  "صف غير صالح":"invalid row",
+  "تطبيقات ديزل على Google Play":"Diziel apps on Google Play",
+  "تطبيقات ديزل التلاتة — العميل، الشريك، والموظفين — على Google Play. التثبيت من المتجر بس.":"The three Diziel apps — client, partner, and staff — are on Google Play. Install from the store only.",
+  "نزّل كل تطبيق من المتجر: ده المصدر الوحيد للتثبيت.":"Get each app from the store: it is the only way to install.",
+  "افتح Google Play":"Open Google Play",
+  "قريبًا على Google Play":"Coming soon to Google Play",
+  "التطبيق ده لسه مش منشور على المتجر — هيظهر هنا أول ما ينشر.":"This app is not published on the store yet — it will show here as soon as it is.",
+  "التطبيقات بتتثبت من Google Play بس.":"Apps install from Google Play only.",
+  "دوس «جوجل بلاي» ونزّل التطبيق من المتجر. ولو مش عايز تثبيت خالص، استخدم «نسخة الويب» على طول.":"Tap Google Play and install the app from the store. If you would rather not install anything, use the web version.",
+  "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. التثبيت من المتجر، ومفيش ملفات تحميل مباشرة.":"All three apps are on Google Play: client, service provider, and staff. Install from the store; there are no direct download files.",
+  "رفع ملفات التطبيقات اتوقف — التطبيقات بتتنشر على Google Play.":"App file uploads are closed — apps ship through Google Play only."
 };

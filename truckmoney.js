@@ -12,6 +12,7 @@
 //  • كل نص عربي وإنجليزي.
 // ============================================================================
 const M = require('./meta');
+const PS = require('./permscope');   // PERMS-17 / UJ-TRUCK-05: نولون عربية الوكيل والمالك
 const D = require('./db');
 const TS = require('./tripsplit');
 
@@ -64,7 +65,8 @@ function lines(code, u) {
   const o = c.maps.ops.get(String(code));
   if (!o) return null;
   const out = { code: o.code, truck: o.truck || null, plate: o.plate || null, status: o.status || null, currency: o.c_cur || M.BASE_CUR, hidden: [], at: new Date().toISOString() };
-  const freight = canSeeFreight(u);
+  // PERMS-17 / UJ-TRUCK-05: صاحب العربية والوكيل بيشوفوا نولون عربيتهم هم (الربحية تفضل للإدارة — UJ-TRUCK-06 قرار).
+  const freight = canSeeFreight(u) || (PS.isSideAccount(u) && PS.hasTruck(u, o.truck));
   const profit = canSeeProfit(u);
   const base = nz(o.c_rate) != null && nz(o.qty) != null ? r2(+o.c_rate * +o.qty) : nz(o.client_price);
   // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): التوزيع بيتاخد من النقلة المحسوبة نفسها (نفس مسار compute)،
@@ -126,11 +128,13 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'truck-money') return false;
   if (!u) throw forbid('تسجيل الدخول مطلوب');
-  if (!canSeeFreight(u)) throw forbid('سطور النولون للأوبرشن والإدارة والحسابات');
+  const sideAcct = PS.isSideAccount(u);
+  if (!canSeeFreight(u) && !sideAcct) throw forbid('سطور النولون للأوبرشن والإدارة والحسابات، أو لصاحب العربية والوكيل على عربياتهم');
   if (method === 'GET') {
     if (!p[1]) throw nf();
     const v = lines(p[1], u);
     if (!v) throw nf('النقلة غير موجودة');
+    if (sideAcct && !canSeeFreight(u) && !PS.hasTruck(u, v.truck)) throw forbid('نولون نقلة على عربية مش بتاعتك');
     return send(res, 200, v), true;
   }
   if (method !== 'POST') throw nf();

@@ -54,7 +54,10 @@ function check(opCode, comp, deps) {
     out.credit_text_only = true;   // آجل مكتوب بس الفئة مش مسموح لها بالآجل
     out.client_class = cls0 || null;
   }
-  const due = r2(num(o.cinv) || num(o.client_price));
+  // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS (٣٠/١٢/٢٠٢٦): نفس دالة المستحق الواحدة في paygate (cinv، ولو مفيش فاتورة سعر النقلة + الإداري)
+  // DELIVERY-GATE-ON-PRICE (٣٠/١٢/٢٠٢٦، قرار محمد عبر main): بوابة التسليم بتقارن على **سعر العميل المتفق عليه** (price)،
+  //   مش على cinv. الرسم الإداري ٣٪ (٦٤٥) هامش ديزل مش بند بيدفعه العميل عند التسليم — بيتحصل في مرحلة ١٤ (تحصيل).
+  const due = r2(num(o.client_price) || require('./paygate').clientTotalDue(o));
   out.due = due;
   if (!(due > 0)) { out.why = 'NO_PRICE'; out.message = 'سعر العميل مش محسوب على النقلة — مفيش مبلغ نقفله.'; return out; }
   let paid = null;

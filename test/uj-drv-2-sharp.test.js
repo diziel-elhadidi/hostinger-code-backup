@@ -14,11 +14,11 @@ try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp]
 const D = require(path.join(ROOT, 'db'));
 const Q = require(path.join(ROOT, 'drvreq'));
 D.db.exec('CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, status TEXT)');
-D.db.exec('CREATE TABLE IF NOT EXISTS parties(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT)');
+D.db.exec('CREATE TABLE IF NOT EXISTS parties(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, type TEXT)');
 D.db.exec('CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, head_plate TEXT, owner1 TEXT, owner2 TEXT, supplier TEXT, agent TEXT)');
 D.db.prepare("INSERT INTO drivers(code,name,status) VALUES('DRV-1','سواق نشط','نشط')").run();
 D.db.prepare("INSERT INTO drivers(code,name,status) VALUES('DRV-2','سواق موقوف','موقوف')").run();
-D.db.prepare("INSERT INTO parties(code,name) VALUES('OWN-1','مالك أول')").run();
+D.db.prepare("INSERT INTO parties(code,name,type) VALUES('OWN-1','مالك أول','owner')").run();
 D.db.prepare("INSERT INTO trucks(code,head_plate,owner1) VALUES('TR-1','ن ق ل 4521','OWN-1')").run();
 const bad = (m) => { const e = new Error(m); e.status = 400; throw e; };
 const nf = (m) => { const e = new Error(m); e.status = 404; throw e; };
