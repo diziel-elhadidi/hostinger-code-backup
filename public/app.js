@@ -2879,17 +2879,20 @@ async function route() {
   if (DZ_SAMPLE_API[k]) { let __st = 0; const __tick = async () => { try { const m = $('#main'); if (!m || m !== main) return; if (!window.__dzSample) window.__dzSample = await api('sample-status'); const n = ((window.__dzSample || {}).screens || {})[DZ_SAMPLE_API[k]] || 0; if (n > 0 && !m.querySelector('.dz-sample')) m.prepend(dzSampleBadge()); } catch (e) { } if (++__st < 8) setTimeout(__tick, 700); }; setTimeout(__tick, 900); }
   if (DZ_EMPTY_NOTE.includes(k)) setTimeout(() => { try { const m = $('#main'); if (!m || m !== main) return; if (m.querySelector('table tbody tr') || m.querySelector('.kcard')) return; const tx = (m.innerText || ''); if (/مفيش|لا توجد|لسه/.test(tx)) return; m.prepend(h('p', { class: 'muted', style: 'padding:12px 6px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:8px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل مسجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيتضاف، هيظهر هنا فورًا. مفيش أرقام وهمية ولا بيانات مزروعة.')); } catch (e) { } }, 1700);   // h55: الفلتر في الرابط بعد ? مش جزء من المسار
   // 2026-12-14 (قاعدة محمد عبر main): الشاشة الفاضية ما تتشالش — صفوف أمثلة بشارة واضحة
+  // SAMPLE-NO-FAKE-MONEY (٣١ ديسمبر ٢٠٢٦، أمر main): صفوف الأمثلة تفضل (قاعدة محمد ١٤ ديسمبر)،
+  // **بس مفيش رقم فلوس وهمي على شاشة فلوس**. عميل يفتح كشف حسابه ويلاقي ١٨٬٠٠٠ مش بتاعته = كارثة ثقة.
+  // كل خانة فلوس بقت «—»، والملاحظة فوق الجدول بتقول «مثال — مش بياناتك».
   const DZ_SAMPLE_TBL = {
-    contracts: { h: ['الحالة', 'العميل', 'المسار', 'السعر'], r: [['بانتظار تسعير', 'شركة الدلتا للنقل', 'العاشر من رمضان ← الإسكندرية', '12,500 ج.م'], ['متسعّر', 'مصنع النيل', 'القاهرة ← بورسعيد', '9,800 ج.م']] },
+    contracts: { h: ['الحالة', 'العميل', 'المسار', 'السعر'], r: [['بانتظار تسعير', 'شركة الدلتا للنقل', 'العاشر من رمضان ← الإسكندرية', '—'], ['متسعّر', 'مصنع النيل', 'القاهرة ← بورسعيد', '—']] },
     reviews: { h: ['التقرير', 'المدقق', 'التاريخ', 'الحالة'], r: [['مراجعة مخزون أكتوبر', 'مراجع مستقل', '2026-10-31', 'محفوظ'], ['مراجعة عقد مورد', 'مراجع مستقل', '2026-11-15', 'محفوظ']] },
-    statement: { h: ['التاريخ', 'البيان', 'مدين', 'دائن'], r: [['2026-11-02', 'نقلة OP-2026-101', '18,000', ''], ['2026-11-09', 'تحصيل', '', '10,000'], ['2026-11-20', 'نقلة OP-2026-118', '22,500', '']] }
+    statement: { h: ['التاريخ', 'البيان', 'مدين', 'دائن'], r: [['2026-11-02', 'نقلة OP-2026-101', '—', ''], ['2026-11-09', 'تحصيل', '', '—'], ['2026-11-20', 'نقلة OP-2026-118', '—', '']] }
   };
   if (DZ_SAMPLE_TBL[k]) setTimeout(function () { try { const m = $('#main'); if (!m || m !== main) return; if (m.querySelector('.dz-sample-tbl')) return;
     const t = DZ_SAMPLE_TBL[k];
     const head = h('tr', {}, t.h.map(function (x) { return h('th', {}, x); }));
     const body = t.r.map(function (r) { return h('tr', { style: 'cursor:default' }, r.map(function (c) { return h('td', {}, c); })); });
     const tbl = h('table', { class: 'mini' }, h('thead', {}, head), h('tbody', {}, body));
-    const note = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, dzSampleBadge(), h('small', { class: 'muted' }, 'الشاشة فارغة فعلًا — هذه صفوف أمثلة لعرض شكلها، وليست بيانات حقيقية ولا تُحفظ.'));
+    const note = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, dzSampleBadge(), h('small', { class: 'muted' }, 'مثال — مش بياناتك. الشاشة فارغة فعلًا، ودي صفوف لعرض الشكل بس، مش حقيقية ومش بتتحفظ، وأرقام الفلوس فيها مسحوبة.'));
     const wrap = h('div', { class: 'dz-sample-tbl', style: 'margin:10px 0;border:2px dashed #C6952D;border-radius:10px;padding:10px' }, note, h('div', { class: 'tbl', style: 'margin-top:8px' }, tbl));
     m.prepend(wrap);
   } catch (e) { } }, 1500);
