@@ -28,7 +28,13 @@ const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { passThrough: 250 })
 ok('التوزيع بيرجع', !!(sp && sp.ok), sp && sp.message);
 if (sp && sp.ok) {
   ok('الرسم المار مش داخل وعاء العمولة', Math.abs(+sp.comm_base - 80000) < 0.01 || +sp.comm_base >= 80000, { comm_base: sp.comm_base, pass_through: sp.pass_through });
-  ok('العمولة على سعر العميل من غير الرسم (قرار ٢٥ ديسمبر: ٢٠٪ من سعر العميل)', Math.abs(+sp.comm - (100000 * +sp.comm_pct)) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
+  // قرار محمد ٣١ ديسمبر ٢٠٢٦ (عبر main ٣:٥١): «الصح ٨٠٬٠٠٠ للمالك، ماهو مقطوع منه ٢٠٪» —
+  // المالك بياخد صافي بعد الخصم، ونصيب ديزل = الباقي بعد المالك والوكيل والتأمين.
+  // (كان التيست بيفترض إن comm = ٧٪ × سعر العميل — ده كان غلط في التيست، مش في الكود.)
+  const _residual = +((+sp.base) - (+sp.owner_net) - (+sp.agent) - (+sp.insurance_reserved)).toFixed(2);
+  ok('نصيب ديزل = الباقي بعد المالك والوكيل والتأمين (مش نسبة على سعر العميل)', Math.abs(+sp.comm - _residual) < 0.01 && Math.abs(+sp.dizel_take - +sp.comm) < 0.01, { comm: sp.comm, residual: _residual, dizel_take: sp.dizel_take });
+  ok('والرقم مثبّت: ١٣٬٤٠٠ على ١٠٠٬٠٠٠ سعر عميل و٨٠٬٠٠٠ للمالك', Math.abs(+sp.comm - 13400) < 0.01, { comm: sp.comm });
+  ok('سعر العميل × نسبة العمولة مش هو نصيب ديزل (النسبة معلنة، والفلوس بالباقي)', Math.abs(+sp.comm - (100000 * +sp.comm_pct)) > 0.01, { comm: sp.comm, pct: sp.comm_pct, by_pct: 100000 * +sp.comm_pct });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');
