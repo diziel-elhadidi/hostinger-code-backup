@@ -4988,6 +4988,22 @@ const SETTINGS_NOT_SAVED = [];
     // PH-07-F16: عهدة تُسجل مع فتح النقلة في المعاملة نفسها. وإن فشلت العهدة فلا تُفتح النقلة (لا نقلة ولا عهدة معلقة)
     const cust = e === 'operations' && b.custody_new && typeof b.custody_new === 'object' ? b.custody_new : null; if (e === 'operations') delete b.custody_new;
     if (cust && !M.entities.custody.create.includes(u.role)) throw forbid('لا تملك صلاحية تسجيل العهدة');
+    // OFFER-ONE-TRIP-ONLY + TRIP-MULTIPLE-ACTIVE-PER-TRUCK (٣١ ديسمبر ٢٠٢٦، أمر main):
+    //   عرض «تم الاتفاق» كان بيقبل نقلتين (عدّاد النقلات على العرض = ٢)، وعربية واحدة كانت بتاخد ٣ نقلات
+    //   نشطة في نفس الوقت. القاعدتين هنا — مكان واحد لكل مسارات إنشاء النقلة.
+    if (e === 'operations') {
+      const FREE = ['مقفلة مالياً', 'ملغاة', 'تم التسليم', 'مرفوضة من المورد'];
+      const offerCode = String((b && b.offer) || '').trim();
+      if (offerCode) {
+        const dup = D.db.prepare("SELECT code, status FROM operations WHERE offer=? AND COALESCE(status,'') NOT IN ('مقفلة مالياً','ملغاة','مرفوضة من المورد') LIMIT 1").get(offerCode);
+        if (dup) throw Object.assign(new Error('العرض ' + offerCode + ' عليه نقلة بالفعل (' + dup.code + ') — عرض واحد = نقلة واحدة. استخدم النقلة الموجودة أو ألغها الأول.'), { status: 409, code: 'OFFER_ONE_TRIP' });
+      }
+      const truckCode = String((b && b.truck) || '').trim();
+      if (truckCode) {
+        const busy = D.db.prepare("SELECT code, status FROM operations WHERE truck=? AND COALESCE(status,'') NOT IN ('مقفلة مالياً','ملغاة','تم التسليم','مرفوضة من المورد') ORDER BY id DESC LIMIT 1").get(truckCode);
+        if (busy) throw Object.assign(new Error('العربية ' + truckCode + ' مشغولة بنقلة نشطة (' + busy.code + ' — ' + busy.status + '). اقفل النقلة دي الأول أو اختار عربية تانية.'), { status: 409, code: 'TRIP_TRUCK_BUSY' });
+      }
+    }
     if (e === 'operations') docGateOp(b, null);   // DOCSCORE-ENFORCE: نقلة على عربية/سواق تحت الحد = مرفوضة
     if (e === 'operations' && b && b.offer) {   // 2026-12-10: لا نقلة على عرض لم يُتفق عليه بعد
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
