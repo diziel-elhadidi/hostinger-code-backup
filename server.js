@@ -4876,7 +4876,11 @@ const SETTINGS_NOT_SAVED = [];
   if (_revMoney) { try { D.audit(u.username, 'reviewer_money_read', e, '', { path: 'server' }); } catch (er) {} }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
   if (!def.read.includes(RL.gateRole(u)) && !_revMoney && !(method === 'GET' && RL.gateOn() && require('./perms').can(u, e, 'view'))) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');   // H12
-  if (method !== 'GET' && !(def.create || []).includes(u.role) && !(def.update || []).includes(u.role)) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');
+  // EX-092 (٣١ ديسمبر ٢٠٢٦): الحارس العام للكيان كان بيرفض دور operations قبل ما يوصل للمسار الضيق
+  // اللي بيسموح بخطوة واحدة (تحويل عرض معتمد لأمر شغل — شوف PUT تحت). الفتح هنا لـPUT على offers بس،
+  // والمسار الضيق نفسه بيفرض: مفتاح واحد = status = «تم الاتفاق» والطلب معتمد — أي حاجة تانية ٤٠٣.
+  const _opsOfferConv = (e === 'offers' && u.role === 'operations' && method === 'PUT');
+  if (method !== 'GET' && !_opsOfferConv && !(def.create || []).includes(u.role) && !(def.update || []).includes(u.role)) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
   const prow = require('./partners').rowFilter(u, e);   // WP-27: حساب الشريك يشوف صفوفه هو بس (فلتر سيرفر)
