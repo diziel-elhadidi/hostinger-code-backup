@@ -506,7 +506,12 @@ const bolDecision = (bolNo, version) => { try { return D.db.prepare('SELECT deci
 const bolDecLabel = (dec, canDecide) => dec ? (dec.decision === 'approved' ? 'موافق عليها' : 'تحت المراجعة') : (canDecide ? 'مستني ردك' : '');   // 2026-12-06 (تليجرام 67182741)
 const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس — أي بوليصة تانية 403
   const code = String(bolNo || '').trim().toUpperCase();
-  const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1 AND UPPER(b.bol_no)=? AND UPPER(COALESCE(f.client,''))=UPPER(?)").get(code, x.p.code);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تُفلتر من القوائم وليس من تحقق صاحب البوليصة
+  // BOL-PRINT-403-CLIENT (٣١ ديسمبر ٢٠٢٦، بيانات برود DZL-2026-000163 · CD-014): المطابقة كانت
+  // UPPER(f.client)=UPPER(party) — بتفشل لو الكود فيه مسافة زيادة، وبتفشل خالص لو العرض من غير عميل
+  // (على برود بوليصتين كده) مع إن العميل متسجل على النقلة نفسها. المطابقة بقت TRIM على الطرفين،
+  // (operations مفيهاش عمود client — العميل على العرض بس، فالعرض من غير عميل بوليصة بلا صاحب.)
+  const _pc = String(x.p.code || '').trim().toUpperCase();
+  const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer WHERE 1=1 AND UPPER(b.bol_no)=? AND TRIM(UPPER(COALESCE(f.client,''))) = ?").get(code, _pc);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تُفلتر من القوائم وليس من تحقق صاحب البوليصة
   if (!own) { const ex = D.db.prepare('SELECT 1 FROM bols WHERE 1=1 AND UPPER(bol_no)=?').get(code); const e = new Error(ex ? 'هذه البوليصة ليست على حسابك' : 'البوليصة غير موجودة'); e.status = ex ? 403 : 404; throw e; }
   const _b = require('./bol').getByNo(code);
   // 2026-12-15 (قرار main): العميل يفتح البوليصة السارية فقط — الملغاة 410 وليس 200
