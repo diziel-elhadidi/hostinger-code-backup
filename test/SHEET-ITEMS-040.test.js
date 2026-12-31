@@ -7,6 +7,13 @@
 // الفحص سلوكي على المسار الحقيقي: بنحسب نفس المسار اللي health.js بيحسبه، وبنقيس
 //   الرقم اللي liveSha بترجعه فعلًا مقابل HEAD المحلي.
 //   node test/SHEET-ITEMS-040.test.js
+//
+// تأكيد من على السيرفر (وكيل النشر، ٣١ ديسمبر ٢٠٢٦):
+//   • path.resolve(__dirname,'../../../.deployed_sha') ⇒ .../dashboard.diziel.app/.deployed_sha — مش موجود.
+//   • الملف الحقيقي في hbuilds/.deployed_sha = 279f8c6c11636b112ef8e65a534006d00a0e7b57
+//   • liveSha() فرعه الأول بيفشل دايمًا، وبيروح على git rev-parse في مجلد مالوش .git ⇒ null
+//   • اللي بيشتغل فعلًا server.js:5290 اللي بيقرا hbuilds/.deployed_commit، وعشان كده /api/version صح
+//   الحكم: عيب حقيقي — الإصلاح سطر واحد في health.js:16 ('../../.deployed_sha'). مش «متحقق».
 // ============================================================================
 const fs = require('node:fs'); const path = require('node:path'); const cp = require('node:child_process');
 const { boot } = require('./_evharness');
