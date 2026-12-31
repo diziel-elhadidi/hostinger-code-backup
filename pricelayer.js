@@ -646,10 +646,14 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     //   المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل · والتأمين **مش بند على العميل**:
     //   بيتخصم من حساب العربية (المالك). مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · ديزل ١٬٠٠٠.
     if (_costKnown == null) {
-      const _ownerBase = +(P - (P * (+r.comm_pct || 0))).toFixed(2);
-      cost_budget = +(_ownerBase - _insReserved).toFixed(2);
-      dizel_take = +((P + admin) - _ownerBase - agent).toFixed(2);
-      _insReservedOut = _insReserved;
+      // OWNER-NET-80 (٣١ ديسمبر ٢٠٢٦): نفس الموديل لما مفيش سعر مورد مسجّل — المالك ٨٠٪ من السعر،
+      // التأمين ١٣٪، الوكيل ٢٪، الإداري ٣٪ فوق سعر العميل، وديزل = الباقي. قبل كده كان المالك =
+      // السعر − نسبة ديزل − التأمين (صيغة قديمة بتدي رقم مختلف عن نفس الموديل).
+      const _ownerBase = +(P * _truckPct).toFixed(2);
+      cost_budget = _ownerBase;
+      _insReservedOut = ins > 0 ? ins : +(_insPct * P).toFixed(2);
+      if (_insReservedOut < 0) _insReservedOut = 0;
+      dizel_take = +((P + admin) - cost_budget - _insReservedOut - agent).toFixed(2);
     }
     // ديزل = الباقي بعد العربية والتأمين المحجوز (عمولة الوكيل بتتخصم من ديزل نفسه، مش من العربية)
     // ٢٨ ديسمبر ٢٠٢٦ ٩:١٢م (محمد عبر main — الفرع (أ)): التأمين ١٣٪ × P بيتخصم من **حساب العربية**
