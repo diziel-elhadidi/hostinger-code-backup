@@ -219,7 +219,13 @@ function buildPrice(input, ctx) {
     //   العمولة = P − العربية − الوكيل − التأمين = الباقي اللي ديزل بتاخده. الـ١٨٪ **مش أساس** على المسار ده.
     //   بيستخدمه: ownerBase (حالة price_minus_commission) · dizelAndAgent · وعاء الضريبة لما الأساس «عمولة» ·
     //   حجز العمولة (commissionhold) · حصص الشركاء اللي بتقرا commission_amt.
-    commission = +(beforeAdmin - (+supplier || 0) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
+    // COMMISSION-WITHOUT-SUPPLIER (٣١ ديسمبر ٢٠٢٦، main): «الباقي» معناها اللي فاضل بعد نصيب العربية.
+    //   من غير سعر عربية مفيش «باقي» — فيه مجهول. الكود كان بيحط المجهول كله للديزل (٩٨٪ من الفاتورة)
+    //   والمالك بياخد null. الحالة دي مالهاش قرار، فبنرجع للنسبة: العمولة = النسبة × سعر العميل
+    //   (النسبة من مستوياتها — نقلة/عميل/إعدادات — مش رقم في الكود). لما سعر العربية يتسجل، الحساب يرجع للباقي.
+    commission = (+supplier > 0)
+      ? +(beforeAdmin - (+supplier) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2)
+      : +(beforeAdmin * rate).toFixed(2);
     commRate = rate;
     // ٢٩ ديسمبر ٢٠٢٦: سعر متفق عليه بالفعل مايتغيّرش — بس بنقيسه على القاعدة ونعلّم الفرق للمراجعة
     try {
