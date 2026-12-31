@@ -70,8 +70,9 @@ ok(negDiesel === 0, '٣) الديزل مبيبقاش سالب في أي سعر',
 const na = MR.build(16400, { settings: ON, hasAgent: false });
 ok(na.agent === 0, '٤) hasAgent=false ⇒ نصيب الوكيل صفر', na.agent);
 ok(closes(na), '٤) ولسه بيقفل', [na.truck, na.insurance_reserve, na.agent, na.diesel, na.client_price].join(' + '));
-ok(r2(na.diesel) === r2(b.diesel), '٤) نصيب ديزل مااتغيرش (٨٪ من الأساس) — الوكيل بيتشال من سعر العميل', na.diesel + ' / ' + b.diesel);
-ok(r2(na.client_price) === r2(b.client_price - b.agent), '٤) والعميل قل بمقدار نصيب الوكيل بالظبط', na.client_price + ' / ' + b.client_price + ' · ' + b.agent);
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): «من غير وكيل: العميل بيدفع زي ما هو، والـ٢٠٠ بتروح لديزل».
+ok(r2(na.client_price) === r2(b.client_price), '٤) سعر العميل مااتغيرش لما مفيش وكيل', na.client_price + ' / ' + b.client_price);
+ok(r2(na.diesel) === r2(b.diesel + b.agent), '٤) ونصيب الوكيل اتحوّل لديزل بالظبط', na.diesel + ' / ' + (b.diesel + b.agent));
 ok(na.warnings.some((w) => /مفيش وكيل/.test(w)), '٤) وتحذير «مفيش وكيل» ظاهر', JSON.stringify(na.warnings).slice(0, 140));
 
 // ٥) وضع التأمين الثابت بالجنيه

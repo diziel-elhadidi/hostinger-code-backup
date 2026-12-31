@@ -113,7 +113,9 @@ function build(truckPrice, opts) {
   const ownerNet = r2(truck);
   const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(_base * c.ins_reserve));
   const agent = hasAgent ? r2(_base * c.agent) : 0;
-  const diesel = r2(_base * c.diesel);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): «من غير وكيل: العميل بيدفع زي ما هو، والـ٢٠٠ بتروح لديزل».
+  //   يعني نصيب الوكيل بيتحوّل لعمولة ديزل — سعر العميل **ماينزلش** لما النقلة تبقى من غير وكيل.
+  const diesel = r2(_base * c.diesel + (hasAgent ? 0 : r2(_base * c.agent)));
   // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322853570 «والمصاريف تدخل»): مصاريف الطريق والإضافات **جوّه سعر العميل**،
   // مش بند مارّ بيتضاف بعدين. كانت ناقصة ١٬٥٠٠ في المثال: العميل بيدفع الموديل + المصاريف.
   const freightPrice = r2(ownerNet + insuranceReserve + diesel + agent);
@@ -134,7 +136,7 @@ function build(truckPrice, opts) {
   // النسبة المتوقعة (diesel_commission_pct) للفحص بس — الرقم الشغال هو الباقي
   const _expDiesel = r2(_base * c.diesel);   // ٣١ ديسمبر ٢٠٢٦: ٨٪ من الأساس B مش من سعر المالك
   if (Math.abs(_expDiesel - diesel) > 0.01) warnings.push('عمولة ديزل ' + diesel + ' مختلفة عن النسبة المتوقعة ' + Math.round(c.diesel * 100) + '٪ (' + _expDiesel + ') — الباقي هو الشغال، والفرق من وضع التأمينات');
-  if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(_base * c.agent) + ') اتشال من سعر العميل');
+  if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(_base * c.agent) + ') اتحوّل لعمولة ديزل — سعر العميل مااتغيرش');
   if (!c.ins_on) warnings.push('مفتاح التأمين مقفول (insurance_premium=off): احتياطي التأمين صفر ومفيش خصم من ديزل');
   else if (+c.ins_reserve === 0) warnings.push('التأمينات المحجوزة صفر — مفيش حجز على سعر العربية');
   if (extras > 0) warnings.push('مصاريف/إضافات ' + extras + ' جوّه سعر العميل: عليها ضريبة، ومن غير إداري (الإداري على أجر النقل بس)');

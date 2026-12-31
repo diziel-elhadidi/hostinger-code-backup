@@ -35,7 +35,8 @@ function oracle(owner, o) {
   const B = owner / x.truck_pct;
   const ins = !x.ins_on ? 0 : (x.ins_mode === 'fixed' ? x.ins_fixed : r2(B * x.ins_reserve));
   const agent = x.hasAgent ? r2(B * x.agent) : 0;
-  const diesel = r2(B * x.diesel);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): من غير وكيل، نصيبه بيتحوّل لديزل وسعر العميل ماينزلش.
+  const diesel = r2(B * x.diesel + (x.hasAgent ? 0 : r2(B * x.agent)));
   // ٣١ ديسمبر ٢٠٢٦ (قرار محمد «والمصاريف تدخل»): المصاريف جوّه سعر العميل، والإداري على أجر النقل بس.
   const freight = r2(owner + ins + diesel + agent);
   const client = r2(freight + x.extras);
@@ -84,11 +85,13 @@ for (const owner of [1000, 16400, 48000, 100000, 250000]) {
 }
 
 // ---------------------------------------------------------------------------
-console.log('\n== ٣) من غير وكيل: نصيب الوكيل بيتشال من سعر العميل (مش بيتحوّل لديزل)');
+console.log('\n== ٣) من غير وكيل: العميل بيدفع زي ما هو، ونصيب الوكيل بيروح لديزل (قرار محمد 322895746)');
 const na = MR.build(16400, { settings: { insurance_premium: 'on' }, hasAgent: false });
+const withAgent = MR.build(16400, { settings: { insurance_premium: 'on' } });
 same(na, oracle(16400, { hasAgent: false }), 'مفيش وكيل — كل الأرقام مطابقة للمعادلة');
 eq(na.agent, 0, 'نصيب الوكيل صفر');
-eq(r2(na.diesel), r2(t80.diesel > 0 ? MR.build(16400, { settings: { insurance_premium: 'on' } }).diesel : 0), 'ديزل ٨٪ من الأساس زي ما هو');
+eq(r2(na.client_price), r2(withAgent.client_price), 'سعر العميل مااتغيرش');
+eq(r2(na.diesel), r2(withAgent.diesel + withAgent.agent), 'نصيب الوكيل اتحوّل لديزل بالظبط');
 ok(na.warnings.some((w) => /مفيش وكيل/.test(w)), 'تحذير واضح إن مفيش وكيل', na.warnings);
 
 // ---------------------------------------------------------------------------
