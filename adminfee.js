@@ -11,7 +11,11 @@ function rateFor(opCode) {
       const v = +rv.pct.admin_fee_pct;
       if (Number.isFinite(v) && v >= 0) return v;
     }
-  } catch (e) { /* النسبة من الإعدادات */ }
+  } catch (e) {
+    // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش مسارين): التدقيق انتقل هنا من invoices.js — البيت الواحد بيسجل وقوعه.
+    //   التدقيق مش قاعدة بديلة: بيسجل إن حاجة وقعت، مش بيحسب بدالها.
+    try { require('./db').audit('system', 'invoice_admin_rate_failed', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { }
+  }
   return +(require('./pricelayer').adminPct() || 0);
 }
 function baseOf(op) {

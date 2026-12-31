@@ -319,16 +319,10 @@ function _vatRateOrRefuse(o) {
   }
   return n;
 }
-function adminRateFor(opCode) {
-  try {
-    const rv = require('./tripsplit').resolve(opCode);
-    if (rv && rv.source === 'trip' && rv.pct && rv.pct.admin_fee_pct != null) {
-      const v = +rv.pct.admin_fee_pct;
-      if (Number.isFinite(v) && v >= 0) return v;
-    }
-  } catch (e) { try { audit('system', 'invoice_admin_rate_failed', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
-  return +require('./pricelayer').adminPct() || 0;
-}
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش مسارين): النسخة المحلية من قاعدة الإداري اتشالت.
+//   كانت نسخة طبق الأصل من adminfee.rateFor — نفس tripsplit.resolve ونفس الـfallback.
+//   دلوقتي نداء واحد، والتدقيق بقى جوه adminfee (البيت الواحد).
+function adminRateFor(opCode) { return require('./adminfee').rateFor(opCode); }
 
 // ---------- قراءة النقلة المحسوبة ----------
 // ٢٨ ديسمبر ٢٠٢٦: عمود is_test مخزّن نص («0.0» / «1») في بعض الصفوف — و«0.0» نص حقيقي في JS،
