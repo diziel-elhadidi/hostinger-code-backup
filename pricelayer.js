@@ -714,13 +714,29 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       //   المالك **٨٠٪ من سعر المورد** (مش سعر المورد كامل — ده قرار قديم اتلغى)، والتأمين ١٣٪ والوكيل ٢٪
       //   من سعر المورد، والإداري ٣٪ فوق سعر العميل، وديزل = الباقي. الهوية: مجموع التوزيع = العميل + الإداري.
       const _ownerPct = _truckPct;                                  // ٠٫٨٠ افتراضيًا
-      cost_budget = +(_sup * _ownerPct).toFixed(2);
-      _insReservedOut = !_insOn ? 0 : (ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2)));
-      if (_insReservedOut < 0) _insReservedOut = 0;
-      const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
-      // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
-      dizel_take = +((P + admin) - cost_budget - _insReservedOut - _agentSup).toFixed(2);
-      agent_override = _agentSup;
+      // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103 — الغلاف): القسمة بقت من moneyrule.split، محرك واحد.
+      //   الأساس B = سعر المالك ÷ ٠٫٨٠ · تأمين ١٣٪ · ديزل ٨٪ · وكيل ٢٪ من B · المالك بياخد الباقي.
+      //   على مالك ٨٠٬٠٠٠ وعميل ١٠٣٬٠٠٠: مالك ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠.
+      let _mr = null;
+      try {
+        const _st = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+        _mr = require('./moneyrule').split(P, _sup, { settings: _st });
+      } catch (e) { _mr = null; }
+      if (_mr && _mr.ok !== false && _mr.owner_net != null) {
+        cost_budget = +(+_mr.owner_net).toFixed(2);
+        _insReservedOut = +(+(_mr.insurance_reserve || 0)).toFixed(2);
+        if (_insReservedOut < 0) _insReservedOut = 0;
+        dizel_take = +(+(_mr.diesel || 0)).toFixed(2);
+        agent_override = +(+(_mr.agent || 0)).toFixed(2);
+      } else {
+        cost_budget = +(_sup * _ownerPct).toFixed(2);
+        _insReservedOut = !_insOn ? 0 : (ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2)));
+        if (_insReservedOut < 0) _insReservedOut = 0;
+        const _agentSup0 = +(_sup * (+r.agent_pct || 0)).toFixed(2);
+        // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
+        dizel_take = +((P + admin) - cost_budget - _insReservedOut - _agentSup0).toFixed(2);
+        agent_override = _agentSup0;
+      }
     }
     if (_costKnown == null) _insReservedOut = _insReserved;
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي نفسه.

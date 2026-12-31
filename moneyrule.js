@@ -160,7 +160,11 @@ function split(clientPrice, truckPrice, opts) {
   const ownerNet = r2(truck);
   const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(_base * c.ins_reserve));
   const agent = hasAgent ? r2(_base * c.agent) : 0;
-  const diesel = r2(_base * c.diesel);
+  // ٣١ ديسمبر ٢٠٢٦: ديزل = الباقي (العميل − المالك − التأمين − الوكيل). لما سعر العميل يطلع من
+  // المعادلة بالظبط (مالك × ١٫٢٨٧٥) الباقي = ٨٪ من الأساس بالقرش؛ ولما السعر المتفق يبعد عن
+  // المعادلة (فوق أو تحت) الفرق كله بيروح لديزل — قاعدة محمد: «أي فرق بعد الوكيل يفضل مع ديزل».
+  const dieselRule = r2(_base * c.diesel);
+  let diesel = r2(client - ownerNet - insuranceReserve - agent);
   const admin = r2(client * c.admin);
   const extras = r2(Math.max(0, +o.extras || 0));
   const preVat = r2(client + admin + extras);
@@ -170,7 +174,7 @@ function split(clientPrice, truckPrice, opts) {
   if (diesel < 0) warnings.push('نصيب ديزل بالسالب (' + diesel + ') — الفرق أقل من التأمينات + الوكيل');
   return {
     ok: true, truck, diff, rule_diff: ruleDiff, deviation: r2(diff - ruleDiff),
-    client_price: client, owner_net: ownerNet, insurance_reserve: insuranceReserve, agent, diesel,
+    client_price: client, owner_net: ownerNet, insurance_reserve: insuranceReserve, agent, diesel, diesel_rule: dieselRule,
     diesel_plus_admin: r2(diesel + admin), admin, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
     pct: { markup: c.markup, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
     insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed,
