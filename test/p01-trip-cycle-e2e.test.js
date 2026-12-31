@@ -274,7 +274,9 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   await step('A17', 'سداد باقي الفاتورة', async () => {
     const r = await pay(tripCode, 20000, 'PAY-C1');
     try { D.bump(); } catch (e) {}
-    return { ok: r.status === 200, detail: S(r) };
+    const led = D.db.prepare('SELECT type,party,net,cur,operation FROM ledger WHERE operation=?').all(tripCode);
+    let cm = null; try { cm = require('./../compute').computeAll().maps.ops.get(tripCode); } catch (e) {}
+    return { ok: r.status === 200, detail: S(r) + ' · ledger=' + JSON.stringify(led) + ' · camt=' + (cm && cm.camt) + ' client=' + (cm && cm.client) };
   });
 
   await step('A14a', 'رفع مستند POD على النقلة (المسار الحقيقي)', async () => {
