@@ -9,6 +9,8 @@
 //     await H.api(page, '/api/meta');            // fetch من جوه الصفحة بنفس الجلسة
 //     await H.shot(page, '/downloads/x.png');
 //     await s.close();
+//   متطلب محلي: puppeteer (مش في package.json عن قصد — أداة قياس مش اعتماد منتج):
+//     npm i --no-save puppeteer && npx puppeteer browsers install chrome
 const path = require('node:path'), crypto = require('node:crypto'), fs = require('node:fs');
 const U = require('./_uiharness.js');
 
