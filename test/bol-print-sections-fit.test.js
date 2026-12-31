@@ -14,6 +14,10 @@ ok(/\.page\{width:210mm;min-height:290mm;/.test(src), '.page بقى min-height')
 ok(!/\.page\{width:210mm;min-height:290mm;[^}]*overflow:hidden/.test(src), 'مفيش overflow:hidden على .page');
 ok(/\.page\{width:210mm;min-height:290mm;[^}]*overflow:visible\}/.test(src), 'overflow:visible على .page');
 // الطباعة لسه بتفصل صفحات
-ok(src.indexOf('break-after:page;page-break-after:always') >= 0, 'كل صفحة لسه بتفتح ورقة جديدة في الطباعة');
-ok(src.indexOf('break-inside:avoid') >= 0, 'الأقسام لسه مايتقطعوش');
+// UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦) غيّر النية: مفيش «ورقة جديدة لكل صفحة» — الأقسام تكمّل بين الصفحتين،
+//   واللي لسه محمي من التقطيع: صفوف الجداول والتوقيعات والبنود.
+ok(!/break-after:page;page-break-after:always/.test(src), 'الطباعة: مفيش فتح ورقة جديدة لكل صفحة (UJ-PRINT-01)');
+ok(/\.page\{height:auto !important;min-height:0;[^}]*break-after:auto;page-break-after:auto/.test(src), '.page في الطباعة ارتفاعه حسب المحتوى');
+ok(/table\.t tr,\.money tr,\.sigs>div\{break-inside:avoid/.test(src), 'الصفوف والتوقيعات لسه مايتقطعوش');
+ok(src.indexOf('break-inside:avoid') >= 0, 'الأقسام الحسّاسة لسه مايتقطعوش');
 console.log('PASS bol-print-sections-fit (' + n + ' checks)');

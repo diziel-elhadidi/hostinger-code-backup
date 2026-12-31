@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2144,
-   "ui": 94212,
+   "err": 2153,
+   "ui": 94230,
    "enum": 1
   },
   "counts": {
-   "total": 19870,
-   "error": 2090,
-   "ui": 17379,
+   "total": 19897,
+   "error": 2099,
+   "ui": 17397,
    "enum": 181
   }
  },
@@ -99524,6 +99524,123 @@
    "ar": "العربية موقوفة — راجع الوثائق",
    "en": "Truck suspended — review its documents",
    "src": "ui"
+  },
+  "ui.94213": {
+   "ar": "اكتب الوجهة الجديدة.",
+   "en": "Type the new destination."
+  },
+  "ui.94214": {
+   "ar": "إرسال طلب تحويلة إلى «",
+   "en": "Send a diversion request to «"
+  },
+  "ui.94215": {
+   "ar": "»؟ الوجهة مش بتتغير على طول: الطلب بيفضل «بانتظار التسعير» وبعدين اعتماد، والفرق بيتحسب على الرحلة.",
+   "en": "»? The destination does not change at once: the request stays \"awaiting pricing\" then approval, and the difference is calculated on the trip."
+  },
+  "ui.94216": {
+   "ar": "مسدد بالكامل — وفيه زيادة مسجلة {v} ج.م. كلّم الحسابات لو محتاج ترجيعها.",
+   "en": "Fully paid — with a recorded overpayment of {v} EGP. Contact accounting if you need it refunded."
+  },
+  "ui.94217": {
+   "ar": "4. نوع الشاحنة *",
+   "en": "4. Truck type *"
+  },
+  "ui.94218": {
+   "ar": "7. تجهيزات أمان (مجانية)",
+   "en": "7. Safety equipment (free)"
+  },
+  "ui.94219": {
+   "ar": "لازم توافق على شروط الدفع قبل الإرسال.",
+   "en": "You must accept the payment terms before sending."
+  },
+  "ui.94220": {
+   "ar": "شروط الدفع",
+   "en": "Payment terms"
+  },
+  "ui.94221": {
+   "ar": "مطلوب قبل الإرسال",
+   "en": "Required before sending"
+  },
+  "ui.94222": {
+   "ar": "موافق على الإصدار",
+   "en": "Accept this version"
+  },
+  "ui.94223": {
+   "ar": "اقرأ نص شروط الدفع (إصدار",
+   "en": "Read the payment terms text (version"
+  },
+  "ui.94224": {
+   "ar": "قرأت شروط الدفع (إصدار",
+   "en": "I have read the payment terms (version"
+  },
+  "ui.94225": {
+   "ar": ") وموافق عليها.",
+   "en": ") and accept them."
+  },
+  "ui.94226": {
+   "ar": "الأصل · أبيض · نسخة العميل",
+   "en": "Original · white · client copy"
+  },
+  "ui.94227": {
+   "ar": "أصفر · نسخة الناقل",
+   "en": "Yellow · carrier copy"
+  },
+  "ui.94228": {
+   "ar": "أخضر · نسخة الموظف",
+   "en": "Green · staff copy"
+  },
+  "ui.94229": {
+   "ar": "الموظف المسؤول عن متابعة العميل من ناحية المبيعات.",
+   "en": "The employee responsible for following up with the client on the sales side."
+  },
+  "ui.94230": {
+   "ar": "الموظف المسؤول عن العميل — بوابة «عميل من غير مسؤول» (بند ٣٨٥) بتقرا الحقل ده.",
+   "en": "The employee responsible for the client — the \"client without an owner\" gate (item 385) reads this field."
+  },
+  "err.2145": {
+   "ar": "مقدرناش نسجل الطلب — جرّب تاني.",
+   "en": "We could not record the request — try again.",
+   "src": "error"
+  },
+  "err.2146": {
+   "ar": "لازم توافق على شروط الدفع قبل الإرسال — الإقرار موجود في خطوة المراجعة.",
+   "en": "You must accept the payment terms before sending — the acknowledgement is on the review step.",
+   "src": "error"
+  },
+  "err.2147": {
+   "ar": "نوع المقطورة إجباري — اختار النوع قبل الحفظ.",
+   "en": "Trailer type is required — choose the type before saving.",
+   "src": "error"
+  },
+  "err.2148": {
+   "ar": "«تم الفوز» بتسجّل المرحلة بس ومش بتنشئ عميل. لو عايز تحوّله لعميل استخدم زر «تحويل إلى عميل» (أو ابعت convert:true مع client_type).",
+   "en": "\"Won\" only records the stage and does not create a client. To convert it use the \"Convert to client\" button (or send convert:true with client_type).",
+   "src": "error"
+  },
+  "err.2149": {
+   "ar": "نوع المقطورة إجباري — مش ينفع يتشال.",
+   "en": "Trailer type is required — it cannot be removed.",
+   "src": "error"
+  },
+  "err.2150": {
+   "ar": "لازم «${NAMES[PREV[st]]}» تتسجل الأول. لو دي نقلة قديمة من غير سجل مراحل: ابعت backfill=true مع سبب مكتوب (١٠ حروف على الأقل) — التسجيل هيتحفظ بأثر رجعي.",
+   "en": "\"${NAMES[PREV[st]]}\" must be recorded first. If this is an old trip with no stage log: send backfill=true with a written reason (at least 10 characters) — the record is saved retroactively.",
+   "src": "error"
+  },
+  "err.2151": {
+   "ar": "نوع العربية مطلوب: جامبو · تريلا · جرار.",
+   "en": "Truck type is required: jumbo · trailer · tractor.",
+   "src": "error"
+  },
+  "err.2152": {
+   "ar": "نوع العربية لازم يكون جامبو أو تريلا أو جرار. «",
+   "en": "Truck type must be jumbo, trailer or tractor. «",
+   "src": "error"
+  },
+  "err.2153": {
+   "ar": "مفيش تشغيل من غير سائق — الوحدة التشغيلية قاطرة + مقطورة + سائق.",
+   "en": "No operation without a driver — the operating unit is tractor + trailer + driver.",
+   "src": "error"
   }
  }
 }

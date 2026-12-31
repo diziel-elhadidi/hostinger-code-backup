@@ -12,7 +12,8 @@ ok(/fld\('unload_papers', 'البوليصة: إزاي تتسلم\؟ \*'/.test(A)
 
 // ٢) بيتحقق في خطوة ٤ مش خطوة ١
 const i = A.indexOf('const STEP_WORDS = {');
-const sw = i < 0 ? '' : A.slice(i, i + 600);
+const _end = i < 0 ? -1 : A.indexOf('};', i);
+const sw = i < 0 ? '' : A.slice(i, _end + 2);   // 2026-12-31: البلوك كبر بالتعليقات — القص على نهايته مش ٦٠٠ حرف
 const s1 = (sw.match(/\n\s*1: \[([^\]]*)\]/) || ['', ''])[1];
 const s4 = (sw.match(/\n\s*4: \[([^\]]*)\]/) || ['', ''])[1];
 ok(s1.indexOf('البوليصة') < 0, '٢) خطوة ١ مش بتطلب البوليصة', s1.slice(0, 60));

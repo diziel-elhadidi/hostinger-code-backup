@@ -7,9 +7,15 @@ const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) { pass++; console.log('✓ ' + n); } else { fail++; console.log('✗ ' + n + (x !== undefined ? ' — ' + x : '')); } };
 // ١) خطوة ١ ما تطلبش نوع الشاحنة (الحقل في خطوة ٢)
-const sw = app.slice(app.indexOf('const STEP_WORDS = {'), app.indexOf('const STEP_WORDS = {') + 500);
+const _swi = app.indexOf('const STEP_WORDS = {');
+const _swe = _swi < 0 ? -1 : app.indexOf('};', _swi);
+const sw = _swi < 0 ? '' : app.slice(_swi, _swe + 2);
+// 2026-12-31 (UI-TRUCK-TAXONOMY): بلوك الشاحنة كله (نوع الشاحنة · وصفها · محلي/دولي) اتنقل لخطوة ٣
+//   (public/app.js: stepGoods.append(typeWrap, secGoods, insWrap)) — الحاجز فضل: خطوة ١ ما بتطلبهوش،
+//   والطلب لازم يقع في نفس الخطوة اللي فيها الحقل.
 ok(!/1: \[[^\]]*نوع الشاحنة/.test(sw), '١) [بنيوي] خطوة ١ مش بتطلب «نوع الشاحنة»');
-ok(/2: \[[^\]]*نوع الشاحنة/.test(sw), '٢) [بنيوي] خطوة ٢ هي اللي بتطلبه (مكان الحقل)');
+ok(!/2: \[[^\]]*نوع الشاحنة/.test(sw), '٢) [بنيوي] خطوة ٢ مش بتطلبه (اتنقل مع الحقل)');
+ok(/3: \[[^\]]*نوع الشاحنة/.test(sw), '٣) [بنيوي] خطوة ٣ هي اللي بتطلبه — نفس خطوة الحقل');
 // ٢) نسخة البوليصة في الرد
 ok(/version: row\.version/.test(portal), '٣) [بنيوي] رد البوليصة للعميل فيه version (مفيش «إصدار undefined»)');
 // ٣) مسار الطباعة مسموح للعميل مع تحقق الملكية

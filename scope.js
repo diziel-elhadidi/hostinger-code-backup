@@ -101,7 +101,13 @@ const RULES = {
     if (!inProject(u, c, projOfOpRow(o, c))) return false;   // WP-06: شغل مشروع مش من مشاريعه = مش شايفه
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: كشوف الحساب محتاجة النقلات
     if (u.role === 'accountant') return true;
-    if (u.role === 'sales') return see('parties', c.maps.par.get(o.client), u, c);
+    // DEF-SALES-OPS (٣١ ديسمبر ٢٠٢٦): operations مفيهاش عمود client — العميل على offers.offer.client.
+    //   قبل كده كان بيقرا o.client (undefined) فكل مندوب مبيعات كان بيشوف صفر نقلات.
+    if (u.role === 'sales') {
+      const _f = o && o.offer ? c.maps.off.get(o.offer) : null;
+      const _cl = _f && _f.client ? c.maps.par.get(_f.client) : null;
+      return !!_cl && see('parties', _cl, u, c);
+    }
     if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات بدون موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
     return false;
   },
