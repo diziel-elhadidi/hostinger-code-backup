@@ -166,8 +166,11 @@ function legalLimit(o, S, M) {
   const light = isLightType(typeName);
   let sp = null; try { sp = (M.truckSpecs(S.lists) || {})[typeName] || null; } catch (e) { sp = null; }
   // 2026-12-15 (قرار محمد عبر main): الوزن الفارغ الافتراضي — تريلا/جرار ٢٢٠٠٠، جامبو ٣٠٠٠. الجامبو ليس تقديرًا: قرار.
-  const DEFAULT_EMPTY = [['تريلا', 22000], ['جرار', 22000], ['جامبو', 3000]];
-  const defaultEmpty = (name) => { const t = String(name || '').trim(); for (const [k, v] of DEFAULT_EMPTY) if (t.indexOf(k) >= 0) return v; return null; };
+  // DEF-391 (BR-12): الوزن الفارغ الافتراضي بيتحدد بـ**وحدة التشغيل** من meta.unitOfType —
+  //   مش بمطابقة نصية محلية هنا. نفس الأرقام بالحرف (تريلا/جرار ٢٢٠٠٠ · جامبو ٣٠٠٠ · لوبيد مفيش افتراضي).
+  const DEFAULT_EMPTY_BY_UNIT = { 'تريلا': 22000, 'جرار': 22000, 'جامبو': 3000 };
+  const defaultEmpty = (name) => { const u = (() => { try { return require('./meta').unitOfType(name); } catch (e) { return null; } })();
+    return u && Object.prototype.hasOwnProperty.call(DEFAULT_EMPTY_BY_UNIT, u) ? DEFAULT_EMPTY_BY_UNIT[u] : null; };
   let empty = null, empty_src = null;
   if (tr && Number(tr.empty_kg) > 0) { empty = Number(tr.empty_kg); empty_src = 'truck'; }
   else if (sp && Number(sp.empty_kg) > 0) { empty = Number(sp.empty_kg); empty_src = 'type_spec'; }

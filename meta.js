@@ -295,11 +295,31 @@ function detBlockCharge(hours, S) {
   const blocks = Math.ceil(h / block);
   return { blocks, amount: Math.round(blocks * amount * 100) / 100, block, rate: amount };
 }
+// DEF-391 (BR-12 — ٣١ ديسمبر ٢٠٢٦): **وحدة التشغيل** — التصنيف اللي التسعير والعطلة والوزن بيتكلموا بيه.
+//   العيب: أسماء الوحدات (جامبو · تريلا · جرار · لوبيد) كانت مكتوبة بالحرف في أماكن التسعير
+//   (detKindOf هنا · weigh.js DEFAULT_EMPTY · compute.js) من غير قايمة معرّفة، فالنظام كان بيمشي
+//   بتصنيفين متخلطين: أنواع الشاحنات (تريلا ستارة · جامبو NPR 7000 …) ووحدات التشغيل. دلوقتي
+//   القايمة والتحويل من النوع للوحدة في مكان واحد، وأي كود بيسأل «العربية دي وحدة إيه؟» بيسأل هنا.
+//   نوع مش من الوحدات الأربعة = null (مفيش تخمين) — دينا/ربع/فرداني/رأس/ديل/ونش/أخرى مالهاش وحدة معرّفة.
+const OPERATING_UNITS = ['جامبو', 'تريلا', 'جرار', 'لوبيد'];
+// ترتيب الفحص مقصود: «تريلا لوبد» مقطورة تريلا (وحدتها تريلا)، و«لوبيد» لوحدها وحدة مستقلة.
+function unitOfType(type) {
+  const t = String(type || '').trim();
+  if (!t) return null;
+  if (t.indexOf('تريلا') === 0) return 'تريلا';
+  if (t.indexOf('جامبو') >= 0) return 'جامبو';
+  if (t.indexOf('جرار') >= 0) return 'جرار';
+  if (t.indexOf('لوبيد') >= 0 || t.indexOf('لوبد') >= 0) return 'لوبيد';
+  return null;
+}
+// العطلة ليها سعر لوحدتين بس من الأربعة — DET_KINDS مجموعة جزئية من OPERATING_UNITS، مش تصنيف تاني.
 const DET_KINDS = ['جامبو', 'تريلا'];
 // العطلة بالساعات استرشادية: بعد اعتماد التشغيل بتستنى موافقة العميل قبل ما تدخل الحساب
 const DET_CWAIT = 'بانتظار موافقة العميل', DET_CNO = 'رفضها العميل', DETC_WAIT = 'بانتظار العميل', DETC_OK = 'وافق', DETC_NO = 'رفض';
 // نوع العربية في العطلة من نوع الشاحنة في سجلها. أي نوع ليس تريلا ولا جامبو (دينا، ربع، ونش…) = null (ناقص، لا نخمّن)
-const detKindOf = (t) => { t = String(t || '').trim(); return t.startsWith('تريلا') ? 'تريلا' : t.includes('جامبو') ? 'جامبو' : null; };
+// DEF-391: من النوع للوحدة (unitOfType)، وبعدين للوحدة اللي ليها سعر عطلة. النتيجة زي الأول بالحرف:
+// تريلا* → تريلا · *جامبو* → جامبو · جرار/لوبيد/دينا/ربع… → null (مفيش سعر عطلة، مفيش تخمين).
+const detKindOf = (t) => { const u = unitOfType(t); return u && DET_KINDS.includes(u) ? u : null; };
 const DET_HOURLY = { free_hours: 4, band1_end: 6, band2_end: 12, rate: { 'جامبو': 320, 'تريلا': 330 }, cap: { 'جامبو': 640, 'تريلا': 1320 }, night: 2000 };
 function detHourly(S) { const c = Object.assign({}, DET_HOURLY, (S && typeof S.det_hourly === 'object' && S.det_hourly) || {}); c.rate = Object.assign({}, DET_HOURLY.rate, c.rate || {}); c.cap = Object.assign({}, DET_HOURLY.cap, c.cap || {}); return c; }
 // التحقق من إعداد العطلة بالساعات قبل حفظه. بيرجّع رسالة الخطأ أو null
@@ -893,4 +913,4 @@ const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({
 // ومش معلّم كتيست. سكربتات البذور بتتنادى بحساب موظف حقيقي (server.js: /api/demo action:'seed')،
 // فمش محتاجة دور عام. أي حاجة محتاجة 'seed' بعد كده تتكتب بقايمة صريحة وقت الاستخدام.
 
-module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
+module.exports = { OPERATING_UNITS, unitOfType, isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
