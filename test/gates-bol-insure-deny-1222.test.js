@@ -22,11 +22,11 @@ const t = (l, f) => { try { f(); console.log('✓ ' + l); pass++; } catch (e) { 
 const set = (k, v) => D.setSetting(k, v, 'test');
 const clear = (k) => { try { D.db.prepare('DELETE FROM settings WHERE k=?').run(k); } catch (e) {} };
 
-D.db.exec('CREATE TABLE IF NOT EXISTS operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, driver TEXT, status TEXT)');
+D.db.exec('CREATE TABLE IF NOT EXISTS operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, driver TEXT, status TEXT, declared_value REAL)');   // ٣١/١٢: بوابة القيمة المعلنة بقت قبل بوابة وثيقة التأمين — الفيكستشر لازم يحمل قيمة معلنة
 D.db.exec('CREATE TABLE IF NOT EXISTS bols (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT UNIQUE NOT NULL, seal_no TEXT UNIQUE NOT NULL, verify_code TEXT UNIQUE NOT NULL, op_code TEXT NOT NULL, wo_code TEXT, version INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT \'valid\', snapshot TEXT NOT NULL, lawyer_draft INTEGER NOT NULL DEFAULT 1, issued_by TEXT NOT NULL, issued_at TEXT NOT NULL, is_test INTEGER NOT NULL DEFAULT 0)');
 D.db.exec('CREATE TABLE IF NOT EXISTS bol_signatures (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_id INTEGER NOT NULL, version INTEGER NOT NULL, role TEXT NOT NULL, signer_name TEXT NOT NULL, method TEXT NOT NULL, signed_at TEXT NOT NULL, UNIQUE(bol_id, version, role))');
 const OP = 'OP-JS1';
-D.db.prepare('INSERT INTO operations(code,driver,status) VALUES(?,?,?)').run(OP, 'DR-JS1', 'جاري التنفيذ');
+D.db.prepare('INSERT INTO operations(code,driver,status,declared_value) VALUES(?,?,?,?)').run(OP, 'DR-JS1', 'جاري التنفيذ', 500000);
 const mkBol = (op) => {
   const r = D.db.prepare("INSERT INTO bols(bol_no,seal_no,verify_code,op_code,version,status,snapshot,issued_by,issued_at) VALUES(?,?,?,?,1,'valid','{}','t',?)")
     .run('DZL-2026-' + Math.floor(Math.random() * 900000 + 100000), 'S-' + Math.floor(Math.random() * 900000 + 100000), 'V-' + Math.floor(Math.random() * 900000 + 100000), op, D.now());
@@ -64,15 +64,18 @@ t('نص "true" = شغالة (منع) — النص بيتقرا مش بيتجاه
 
 // ===== ٢) رقم وثيقة تأمين الناقل اختياري (INS-POLICY-OPTIONAL — ٢٦ ديسمبر ٢٠٢٦) =====
 const OPEN_OPTS = () => ({ lawyer_draft: false, broker_reg_ready: true, vat_base: { ok: true } });
+// ٣١/١٢ (ترتيب البوابات — قرار main): القيمة المعلنة بتتفحص قبل وثيقة التأمين، فأي سنابشوت
+// في القسم ده لازم يحمل قيمة معلنة — وإلا البوابة تسبق وتظهر سبب مش بتاع الوثيقة.
+const SNAP = (over) => Object.assign({ truck: {}, cargo: { declared_value: 500000 } }, over || {});
 const INS_REASON = (r) => r.some((x) => /تأمين الناقل/.test(String(x)));
 clear('insure_policy_gate');
 t('من غير رقم وثيقة الناقل = مفيش منع (الرقم اختياري)', () => {
-  const r = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
+  const r = BOL.gateReasons(SNAP(), OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('لسه بيمنع بسبب الرقم: ' + JSON.stringify(r));
   if (r.length !== 0) throw new Error('أسباب تانية ظهرت والشروط كلها مقفولة: ' + JSON.stringify(r));
 });
 t('برقم وثيقة مسجّل = برضه مفيش منع (الرقم بيتكتب لو موجود)', () => {
-  const r = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
+  const r = BOL.gateReasons(SNAP({ truck: { ins_policy_no: 'POL-2026-9' } }), OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('السبب ظهر والرقم مسجّل');
   if (r.length !== 0) throw new Error('أسباب تانية ظهرت: ' + JSON.stringify(r));
 });
@@ -80,18 +83,18 @@ t('قيمة المفتاح مالهاش أي تأثير: غياب / off / false 
   const seen = [];
   for (const v of ['__absent__', 'off', false, 'true', true]) {
     if (v === '__absent__') clear('insure_policy_gate'); else set('insure_policy_gate', v);
-    const no = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
-    const yes = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
+    const no = BOL.gateReasons(SNAP(), OPEN_OPTS());
+    const yes = BOL.gateReasons(SNAP({ truck: { ins_policy_no: 'POL-2026-9' } }), OPEN_OPTS());
     if (INS_REASON(no) || INS_REASON(yes)) seen.push(String(v));
   }
   if (seen.length) throw new Error('المفتاح لسه بيمنع عند: ' + JSON.stringify(seen));
 });
 t('المفتاح شغّال: بند «رقم الوثيقة» بيظهر في قايمة العرض بس، ومش سطر منع في gateReasons', () => {
   set('insure_policy_gate', 'true');
-  const conds = BOL.gateConditions({ truck: {} }, OPEN_OPTS());
+  const conds = BOL.gateConditions(SNAP(), OPEN_OPTS());
   const has = conds.some((c) => c.key === 'insure_policy' && c.ok === false);
   if (!has) throw new Error('بند insure_policy مش ظاهر في قايمة العرض مع المفتاح شغّال: ' + JSON.stringify(conds.map((c) => c.key)));
-  const reasons = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
+  const reasons = BOL.gateReasons(SNAP(), OPEN_OPTS());
   if (INS_REASON(reasons)) throw new Error('المفتاح شغّال ورجّع سطر منع للتحميل — المفروض عرض بس: ' + JSON.stringify(reasons));
   clear('insure_policy_gate');
 });
