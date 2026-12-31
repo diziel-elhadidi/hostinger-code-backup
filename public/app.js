@@ -10633,7 +10633,7 @@ function assistInit() {
   const input = h('input', { type: 'search', id: 'asst-q', placeholder: 'ابحث باسم أو كود أو لوحة، أو اكتب سؤالك…', autocomplete: 'off', oninput: () => { clearTimeout(AST.t); AST.t = setTimeout(assistAsk, 280); } });
   const panel = h('div', { id: 'asst', class: 'asst', hidden: true }, h('div', { class: 'asst-h' }, h('b', {}, 'المساعد'), h('small', {}, 'بحث • أسئلة جاهزة • خطوات'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost sm', onclick: () => assistToggle(false) }, 'إغلاق')), h('div', { class: 'asst-s' }, input), h('div', { class: 'asst-b', id: 'asst-b' }));
   const big = !!(S.meta && S.meta.driver);   // p54h48: في تطبيق السائق الزر كبير وواضح بإيد واحدة
-  document.body.append(h('button', { id: 'asst-fab', class: 'asst-fab' + (big ? ' big' : ''), title: 'المساعد', onclick: () => assistToggle() }, big ? 'اسأل المساعد' : 'المساعد'), panel);
+  document.body.append(h('button', { id: 'asst-fab', class: 'asst-fab' + (big ? ' big' : ''), title: tr('المساعد'), onclick: () => assistToggle() }, tr(big ? 'اسأل المساعد' : 'المساعد')), panel);
 }
 function asstFit(p) {   // 2026-12-06: المساعد جوّه حدود الشاشة المرئية (كان بطلع فوق الشاشة على الموبايل)
   try {
