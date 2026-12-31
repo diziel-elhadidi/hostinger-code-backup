@@ -21,9 +21,10 @@ ok('عنصر المحفظة في التنقل', /items\.push\(\['wallet', 'ال�
 ok('العنصر مربوط بعلامة السيرفر (hm.wallet.available)', /hm\.wallet && hm\.wallet\.available/.test(app), 'missing guard');
 ok('راوت #/wallet للعميل', /k === 'wallet' && hm\.kind === 'client'\) return await portalWallet\(\)/.test(app), 'missing route');
 ok('شاشة المحفظة موجودة', /async function portalWallet\(\)/.test(app), 'missing function');
-ok('الشاشة بتقرا من /wallet', /api\('wallet'\)/.test(app), 'missing api call');
-ok('الشحن بيروح wallet/topup', /api\('wallet\/topup'/.test(app), 'missing topup call');
-ok('الاسترجاع بيروح wallet/refund', /api\('wallet\/refund'/.test(app), 'missing refund call');
+// المسار بقى تحت بادئة البوابة (/api/portal/wallet — portal.js:1707)، والفحص كان بيدوّر على المسار القديم.
+ok('الشاشة بتقرا من /wallet', /api\('portal\/wallet'\)/.test(app), 'missing api call');
+ok('الشحن بيروح wallet/topup', /api\('portal\/wallet\/topup'/.test(app), 'missing topup call');
+ok('الاسترجاع بيروح wallet/refund', /api\('portal\/wallet\/refund'/.test(app), 'missing refund call');
 ok('تحذير إن الرصيد بعد تأكيد الحسابات', /بعد تأكيد الحسابات/.test(app), 'missing warning');
 ok('مفيش فيزا في الشاشة', !/فيزا/.test(app.slice(app.indexOf('async function portalWallet'), app.indexOf('async function portalWallet') + 6000)), 'visa found');
 
