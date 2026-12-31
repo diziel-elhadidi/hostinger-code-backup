@@ -405,7 +405,7 @@ function convert(s, b, admin, bad) {
       const CLS = ['عام', 'فرد', 'خدمة']; const v = b.supplier_class == null ? '' : String(b.supplier_class).trim(); if (v && !CLS.includes(v)) throw bad('تصنيف المورد غير صالح (عام أو فرد أو خدمة)'); sclass = v || null;
       if (sclass === 'خدمة') { const pv = b.provider_specialty == null ? '' : String(b.provider_specialty).trim(); if (!PROVIDER_SPECIALTIES.includes(pv)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)'); pspecv = pv; }
     }
-    let sales = null; if (s.kind === 'client' && b.sales_emp) { const e = c.maps.emp.get(String(b.sales_emp)); if (!e || e.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); sales = e.code; }
+    let sales = null; if (s.kind === 'client' && b.sales_emp) { const e = c.maps.emp.get(String(b.sales_emp)); if (!e || !['سيلز', 'مبيعات', 'مدير مبيعات'].includes(String(e.role || '').trim())) throw bad('موظف السيلز غير صحيح'); sales = e.code; }   // CLIENT-CREATE: «مبيعات» وظيفة حقيقية على برود
     // SIGNUP-PARTY-REUSE-BY-PHONE (٢٩ ديسمبر ٢٠٢٦ — عطل اعتماد التسجيل): التسجيل بيعمل طرف بحالة «بانتظار الموافقة»،
     // والاعتماد كان بيعيد استخدامه **بس** لو حالته لسه pending — أي حالة تانية كانت بتخليه ينشئ طرف تاني،
     // والنتيجة «القيمة مكررة» أو تسجيل بيفضل «تحت المراجعة» للأبد.
