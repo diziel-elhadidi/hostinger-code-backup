@@ -458,3 +458,19 @@ function importDates(opCode, row, user) {
 }
 module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
+
+// DEF-PLACES-BUSY-COUNTER (٣١ ديسمبر ٢٠٢٦): توصيل حالة العربية بدورة حياة النقلة.
+// rec() هو المسار اللي بيسجل أي مرحلة، وsyncFromStatus() هو اللي بيترجم تغيير الحالة لمرحلة.
+// بنلف الاتنين عشان أي حركة على النقلة تحرّك العربية معاها — الشرط نفسه في truckstate.js.
+try {
+  const _recOrig = rec;
+  rec = function (op, stage, o) { const r = _recOrig(op, stage, o); try { require('./truckstate').syncForOp(op); } catch (e) { } return r; };
+  if (typeof module.exports.rec === 'function') module.exports.rec = rec;
+} catch (e) { }
+try {
+  if (typeof syncFromStatus === 'function') {
+    const _syncOrig = syncFromStatus;
+    syncFromStatus = function (opCode, st, o) { const r = _syncOrig(opCode, st, o); try { require('./truckstate').syncForOp(opCode); } catch (e) { } return r; };
+    if (typeof module.exports.syncFromStatus === 'function') module.exports.syncFromStatus = syncFromStatus;
+  }
+} catch (e) { }
