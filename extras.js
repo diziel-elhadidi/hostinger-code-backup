@@ -329,6 +329,10 @@ async function route(ctx) {
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
       const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من ٨ ميجابايت'); e.code = 'FILE_TOO_LARGE'; throw e; }
       if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
+      // STAFF-UPLOAD-REASON (٣٠ ديسمبر ٢٠٢٦): الستاف اللي بيرفع بدل حد لازم يكتب السبب — العميل والسواق
+      // بيرفعوا ورَقهم بنفسهم، والسبب بالنسبة لهم بلا معنى. الرفع من المكتب بسبب مكتوب + سطر تدقيق بالسبب.
+      const _staffReason = portalAttach ? null : String(b.reason || b.note || '').trim();
+      if (!portalAttach && _staffReason.length < 3) { const _e = bad('الرفع من المكتب محتاج سبب مكتوب (٣ حروف على الأقل) في reason — بيقول ليه بترفع بدل صاحب المستند.'); _e.code = 'UPLOAD_REASON_REQUIRED'; throw _e; }
       let kind;
       if (portalAttach) kind = 'صورة';
       else {
@@ -347,6 +351,8 @@ async function route(ctx) {
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
       const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat == null ? geoLat : _sm.lat, _sm.lng == null ? geoLng : _sm.lng).lastInsertRowid;
       D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length, lat: geoLat, lng: geoLng }); D.bump();
+      // STAFF-UPLOAD-REASON: أثر مستقل باسم الحدث والسبب — يتقرأ لوحده في التدقيق (مش مدفون في حقل).
+      if (!portalAttach) { try { D.audit(u.username, 'attach_staff_reason', b.entity, row.code, { id: Number(id), kind, reason: _staffReason.slice(0, 300) }); } catch (e) { } }
       const _out = { id: Number(id) }; IDM.save(u.id, 'attachments', _ik, _out); return send(res, 200, _out), true;
     }
     if (method === 'DELETE' && p[1]) {

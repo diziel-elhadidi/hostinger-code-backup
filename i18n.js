@@ -2,6 +2,106 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (UJ-CORE-02): أسباب إن النقلة ما تدخلش الأرشيف + أعمدة التصدير
+  ops_archive_reasons: {
+    'النقلة مش مقفولة مالياً': ['NOT_CLOSED', 'Trip is not financially closed'],
+    'أحدث من المدة المحددة': ['TOO_NEW', 'Newer than the retention period'],
+    'مؤرشفة بالفعل': ['ARCHIVED', 'Already archived'],
+    'عليها نزاع أو عجز مفتوح': ['OPEN_DISPUTE', 'Open incident or shortage'],
+    'مفيش تاريخ للنقلة': ['NO_DATE', 'Trip has no date'],
+  },
+  // 2026-12-29 (AFTER-HOURS-MONITOR-1229): أنواع التنبيهات ودرجة خطورتها
+  after_hours_kinds: {
+    'حركة عربية خارج الوقت': ['MOVE', 'Truck movement outside hours'],
+    'تغيير حالة خارج الوقت': ['STATUS', 'Status change outside hours'],
+    'إشارة تتبع خارج الوقت': ['PING', 'Tracking ping outside hours'],
+    'عالي': ['HIGH', 'High'],
+    'متوسط': ['MEDIUM', 'Medium'],
+    'منخفض': ['LOW', 'Low'],
+  },
+  // 2026-12-29 (SCALE-INTEGRATION-1229): أسباب قبول أو رفض قراءة الميزان
+  scale_reading_reasons: {
+    'مقبولة': ['OK', 'Accepted'],
+    'القراءة مش مستقرة': ['UNSTABLE', 'Reading is not stable'],
+    'الفارغ أكبر من القائم': ['TARE_OVER_GROSS', 'Tare is greater than gross'],
+    'وحدة الوزن غير معروفة': ['BAD_UNIT', 'Unknown weight unit'],
+    'التذكرة مسجلة قبل كده': ['DUPLICATE', 'Ticket already recorded'],
+    'الفرق عن الوزن المتوقع أكبر من السماح': ['DEVIATION', 'Deviation from expected weight exceeds tolerance'],
+  },
+  // 2026-12-29 (UNLOAD-PLAN-1229): أسباب وحالات تخطيط التفريغ
+  unload_plan_reasons: {
+    'مفيش سعة عند المستقبل': ['NO_CAPACITY', 'No capacity at the receiver'],
+    'المستقبل مش متسجل بمواعيد': ['NO_RECEIVER', 'Receiver has no schedule'],
+    'مفيش وقت وصول': ['UNKNOWN_ETA', 'No ETA'],
+    'متأخرة': ['LATE', 'Late'],
+    'في الميعاد': ['ON_TIME', 'On time'],
+  },
+  // 2026-12-29 (LOAD-PLAN-1229): أسباب النقلة اللي مش لاقية موعد تحميل
+  load_plan_reasons: {
+    'مفيش سعة': ['NO_CAPACITY', 'No free capacity'],
+    'جاهزة بعد آخر ميعاد': ['AFTER_WINDOW', 'Ready after the last slot'],
+    'مفيش بوابة متاحة': ['NO_DOCKS', 'No dock available'],
+    'بيانات النقلة ناقصة': ['BAD_TRIP', 'Trip data is incomplete'],
+  },
+  // 2026-12-29 (CARRIER-SPECIALTY-1229): أنواع تخصص الناقل
+  carrier_specialty_kinds: {
+    'جديد': ['NEW', 'New'],
+    'متخصص خط': ['LANE', 'Lane specialist'],
+    'متخصص بضاعة': ['CARGO', 'Cargo specialist'],
+    'متنوع': ['MIXED', 'Mixed'],
+  },
+  // 2026-12-29 (MATCH-PAY-TERMS-1229): أحكام مطابقة شروط الدفع — الكود إنجليزي ثابت والعربي للعرض
+  pay_term_verdicts: {
+    'مطابق': ['OK', 'Match'],
+    'محتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
+    'مرفوض': ['BLOCKED', 'Blocked'],
+  },
+  // 2026-12-29 (AFTER-HOURS-MONITOR-1229): أنواع التنبيهات ودرجة خطورتها
+  after_hours_kinds: {
+    'حركة عربية خارج الوقت': ['MOVE', 'Truck movement outside hours'],
+    'تغيير حالة خارج الوقت': ['STATUS', 'Status change outside hours'],
+    'إشارة تتبع خارج الوقت': ['PING', 'Tracking ping outside hours'],
+    'عالي': ['HIGH', 'High'],
+    'متوسط': ['MEDIUM', 'Medium'],
+    'منخفض': ['LOW', 'Low'],
+  },
+  // 2026-12-29 (SCALE-INTEGRATION-1229): أسباب قبول أو رفض قراءة الميزان
+  scale_reading_reasons: {
+    'مقبولة': ['OK', 'Accepted'],
+    'القراءة مش مستقرة': ['UNSTABLE', 'Reading is not stable'],
+    'الفارغ أكبر من القائم': ['TARE_OVER_GROSS', 'Tare is greater than gross'],
+    'وحدة الوزن غير معروفة': ['BAD_UNIT', 'Unknown weight unit'],
+    'التذكرة مسجلة قبل كده': ['DUPLICATE', 'Ticket already recorded'],
+    'الفرق عن الوزن المتوقع أكبر من السماح': ['DEVIATION', 'Deviation from expected weight exceeds tolerance'],
+  },
+  // 2026-12-29 (UNLOAD-PLAN-1229): أسباب وحالات تخطيط التفريغ
+  unload_plan_reasons: {
+    'مفيش سعة عند المستقبل': ['NO_CAPACITY', 'No capacity at the receiver'],
+    'المستقبل مش متسجل بمواعيد': ['NO_RECEIVER', 'Receiver has no schedule'],
+    'مفيش وقت وصول': ['UNKNOWN_ETA', 'No ETA'],
+    'متأخرة': ['LATE', 'Late'],
+    'في الميعاد': ['ON_TIME', 'On time'],
+  },
+  // 2026-12-29 (LOAD-PLAN-1229): أسباب النقلة اللي مش لاقية موعد تحميل
+  load_plan_reasons: {
+    'مفيش سعة': ['NO_CAPACITY', 'No free capacity'],
+    'جاهزة بعد آخر ميعاد': ['AFTER_WINDOW', 'Ready after the last slot'],
+    'مفيش بوابة متاحة': ['NO_DOCKS', 'No dock available'],
+    'بيانات النقلة ناقصة': ['BAD_TRIP', 'Trip data is incomplete'],
+  },
+  // 2026-12-29 (CARRIER-SPECIALTY-1229): أنواع تخصص الناقل
+  carrier_specialty_kinds: {
+    'جديد': ['NEW', 'New'],
+    'متخصص خط': ['LANE', 'Lane specialist'],
+    'متخصص بضاعة': ['CARGO', 'Cargo specialist'],
+    'متنوع': ['MIXED', 'Mixed'],
+  },
+  // 2026-12-29 (MATCH-PAY-TERMS-1229): أحكام مطابقة شروط الدفع — الكود إنجليزي ثابت والعربي للعرض
+  pay_term_verdicts: {
+    'مطابق': ['OK', 'Match'],
+    'محتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
+    'مرفوض': ['BLOCKED', 'Blocked'],
+  },
   trip_types: {
     'نقل محلي': ['LOCAL', 'Local haul'],
     'نقل دولي': ['INTL', 'International haul'],

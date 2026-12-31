@@ -26,9 +26,20 @@ function baseUrl() {   // أساس اللينك في إيميل الاسترجا
 }
 const hashOf = (u, code, salt) => crypto.createHash('sha256').update(`${salt || ''}|${u.id}|${u.salt || ''}|${code}`).digest('hex');
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
+// PWRESET-FINDUSER (٢٩ ديسمبر ٢٠٢٦): الشرط كان `lower(username)=? OR lower(email)=? OR phone=? AND active=1`
+// — الـAND كان لازق في فرع الموبايل بس، فحساب غير نشط بنفس اسم المستخدم كان بيتاخد قبل الحساب النشط،
+// والكود يتولد على صف والتحقق يدوّر في صف تاني ⇒ «الكود غير صحيح» على طول. بقى: الأقواس صح،
+// والحساب النشط أولًا، وأي صيغة للموبايل (‎+20 / 0 / بدون) بتتوحّد.
 function findUser(key) {
-  const k = String(key || '').trim().toLowerCase(); if (!k || k.length > 120) return null;
-  return D.db.prepare('SELECT * FROM users WHERE (lower(username)=? OR lower(email)=? OR phone=?) AND active=1').get(k, k, k) || null;
+  const k = String(key || '').trim(); if (!k || k.length > 120) return null;
+  const low = k.toLowerCase();
+  const ph = String(k).replace(/[^\d]/g, '');
+  const phVariants = [];
+  if (ph) { phVariants.push(ph); if (ph.startsWith('20') && ph.length > 10) phVariants.push('0' + ph.slice(2)); if (ph.startsWith('0')) phVariants.push('20' + ph.slice(1)); }
+  const row = D.db.prepare("SELECT * FROM users WHERE (lower(username)=? OR lower(email)=? OR phone IN (" + phVariants.map(() => '?').join(',') + ")) AND active=1 ORDER BY (CASE WHEN lower(username)=? THEN 0 WHEN lower(email)=? THEN 1 ELSE 2 END) LIMIT 1").get(low, low, ...phVariants, low, low);
+  if (row) return row;
+  if (!phVariants.length) return null;
+  return D.db.prepare("SELECT * FROM users WHERE phone IN (" + phVariants.map(() => '?').join(',') + ") AND active=1 ORDER BY id LIMIT 1").get(...phVariants) || null;
 }
 async function mailTo(u, subject, lines, echoTag) {
   if (process.env.DIZIEL_OTP_ECHO_FILE) { const m0 = echoTag || ((lines.join(' ').match(/\b\d{6}\b/) || [''])[0]); require('./otpecho').append(u.username, m0); return true; }
@@ -42,7 +53,7 @@ async function request(key) {
   // قرار المالك (10 ديسمبر 2026): الحساب الذي ليس له إيميل يرى «الحساب ده مالوش إيميل — كلّم الدعم» بدل شاشة كود مستحيلة
   if (!ML.EMAIL_RE.test(em)) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'no_email' }); return { msg: GENERIC, no_email: true, support: NO_EMAIL_MSG }; }
   if (MANUAL_ONLY.includes(u.username)) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'manual_only' }); return { msg: GENERIC, no_email: true, support: MANUAL_MSG }; }
-  const now = Date.now(); const row = D.db.prepare('SELECT * FROM pw_reset WHERE user_id=?').get(u.id);
+  const now = Date.now(); const row = D.db.prepare('SELECT * FROM pw_reset WHERE user_id=?').get(u.id); const _prev = row ? Object.assign({}, row) : null;   // PWRESET-KEEP-CODE: نسخة من الكود القديم قبل أي استبدال
   if (row && now - row.sent_at < COOLDOWN) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'cooldown' }); return { msg: GENERIC }; }
   if (row && now - row.req_window < 3600000 && row.req_count >= MAX_REQ_HOUR) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'hourly_cap' }); return { msg: GENERIC }; }
   const code = String(crypto.randomInt(100000, 1000000));
@@ -52,7 +63,12 @@ async function request(key) {
   D.db.prepare('INSERT OR REPLACE INTO pw_reset(user_id,hash,expires,attempts,sent_at,req_count,req_window,verified,rtoken,csalt,ltoken,lexp) VALUES(?,?,?,?,?,?,?,0,NULL,?,?,?)').run(u.id, hashOf(u, code, csalt), now + TTL, 0, now, cnt, now, csalt, sha(lt), now + LINK_TTL);
   const link = baseUrl() + '/reset.html?t=' + lt;
   const ok = await mailTo(u, 'استرجاع كلمة المرور — ديزل', [`افتح هذا الرابط وحدد كلمة مرور جديدة: ${link}`, 'الرابط صالح 30 دقيقة ويُستخدم مرة واحدة.', `أو اكتب الكود: ${code} (صالح 10 دقايق).`, 'لو ما طلبتش استرجاع كلمة المرور، تجاهل الرسالة وكلمة مرورك زي ما هي.']);
-  D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: ok, why: ok ? 'sent' : 'mail_failed' });
+  // PWRESET-KEEP-CODE (٢٩ ديسمبر ٢٠٢٦): لو الإيميل ماطلعش، الصف الجديد كان بيفضل مكان القديم — يعني الكود
+  // اللي وصل المستخدم في الإيميل القديم بيتلغي والجديد مابيوصلش، ويقعد يقول «الكود غير صحيح» للأبد.
+  // دلوقتي: فشل الإرسال = نرجّع الكود القديم زي ما كان (لو كان لسه في صلاحيته).
+  if (!ok && _prev) D.db.prepare('INSERT OR REPLACE INTO pw_reset(user_id,hash,expires,attempts,sent_at,req_count,req_window,verified,rtoken,csalt,ltoken,lexp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(_prev.user_id, _prev.hash, _prev.expires, _prev.attempts, _prev.sent_at, _prev.req_count, _prev.req_window, _prev.verified, _prev.rtoken, _prev.csalt || null, _prev.ltoken || null, _prev.lexp || null);
+  D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: ok, why: ok ? 'sent' : 'mail_failed', kept_previous: !ok && !!_prev });
   return { msg: GENERIC };
 }
 // 2) التحقق من الكود: يرجّع reset_token صالح لنفس مدة الكود، أو نفس الخطأ العام في كل حالات الفشل.
