@@ -164,8 +164,10 @@ function submit(u, body, req) {
 
   // التقييم السالب: سجل في النزاعات والحوادث على طول — ما يختفيش
   let caseCode = prev ? (prev.case_code || null) : null;
+  // TWOWAY-WHO-SCOPE (٣١ ديسمبر ٢٠٢٦): `who` كان معرّف جوه بلوك `stars <= NEG_MAX` وبيتستخدم
+  // بره البلوك في إشعار مسؤولي التشغيل (سطر ٢٠٤) ⇒ ReferenceError جوه NT.safe ⇒ الإشعار بيتبلع.
+  const who = nameOf(rateeSide, rateeCode);
   if (stars <= NEG_MAX) {
-    const who = nameOf(rateeSide, rateeCode);
     const bits = [`تقييم ${stars} من 5 من ${SIDE_LBL[me.side]} على الرحلة ${t.code}.`];
     if (tags.length) bits.push('الملاحظات المختارة: ' + tags.join(' / ') + '.');
     if (note) bits.push('كلامه: ' + note);

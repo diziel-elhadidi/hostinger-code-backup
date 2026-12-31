@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T04:42:31.603Z",
+  "generated_at": "2026-12-31T04:43:32.989Z",
   "bad": [
     {
       "file": "bank.js",
@@ -112,13 +112,6 @@
       "kind": "undeclared",
       "severity": "block",
       "line": 185
-    },
-    {
-      "file": "twoway.js",
-      "name": "who",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 204
     }
   ]
 }
