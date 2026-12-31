@@ -552,7 +552,12 @@ const BASE_CUR = 'جنيه'; const CUR_FIELD_KEYS = ['c_cur', 's_cur', 'k_cur', 
 // فحص وكيل النشر ٢٩ ديسمبر: صفر صف على برود فيه اسم حقل متخزن كعملة — مفيش تلويث داتا.
 // الحاجز هنا: أي قيمة = اسم حقل عملة بتتعرض كعملة الأساس، والكتابة الجديدة بترفض القيمة دي على السيرفر.
 const _isCurKey = (v) => CUR_FIELD_KEYS.includes(String(v == null ? '' : v).trim());
-const curOf = (v) => (v && !_isCurKey(v) ? v : BASE_CUR); const curSfx = (c) => (c && !_isCurKey(c) && c !== BASE_CUR ? ' ' + c : ''); const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curOf(cur);   // PH-MONEYNBSP
+const curOf = (v) => (v && !_isCurKey(v) ? v : BASE_CUR);
+// DEF-013 (٣١ ديسمبر ٢٠٢٦، قرار main): **دالة تنسيق عملة واحدة للعرض** — عربي «ج.م» وإنجليزي «EGP».
+// القيمة المخزّنة ما بتتغيّرش: BASE_CUR يفضل 'جنيه' للمقارنات والحسابات، والتبديل في العرض بس.
+const CUR_LABEL = { ar: 'ج.م', en: 'EGP' };
+const dzCurLang = () => { try { const l = String((typeof window !== 'undefined' && (window.__dzLang || (document.documentElement && document.documentElement.lang))) || 'ar'); return /^en/i.test(l) ? 'en' : 'ar'; } catch (e) { return 'ar'; } };
+const curText = (v) => { const c = curOf(v); return c === BASE_CUR ? CUR_LABEL[dzCurLang()] : c; }; const curSfx = (c) => (c && !_isCurKey(c) && c !== BASE_CUR ? ' ' + c : ''); const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curText(cur);   // PH-MONEYNBSP
 
 // UI-199: نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر (نفس قاعدة pricelabel.js)
 function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };
@@ -2080,7 +2085,7 @@ async function pageTruckMaint(main) {
   const kindSel = h('select', { 'aria-label': 'نوع الصيانة', style: 'min-width:160px' });
   const iKm = h('input', { type: 'number', min: '0', step: '1', placeholder: 'عدّاد العربية وقت الصيانة (كم)', style: 'width:210px' });
   const iDate = h('input', { type: 'date', 'aria-label': 'تاريخ الصيانة', style: 'width:150px' });
-  const iCost = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'التكلفة (جنيه) — اختياري', style: 'width:190px' });
+  const iCost = h('input', { type: 'number', min: '0', step: '0.01', placeholder: ('التكلفة (' + curText() + ') — اختياري'), style: 'width:190px' });
   const iNote = h('input', { type: 'text', maxlength: '400', placeholder: 'ملاحظة — اختياري', style: 'min-width:200px;flex:1' });
   main.append(
     h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:8px;align-items:center' },
@@ -2725,7 +2730,7 @@ async function pageAxleLoads(main) {
     const pct = Math.round((gross - lim) / lim * 10000) / 100, over = Math.round((gross - lim) * 100) / 100;
     const g = pv('grace_pct', 5), b = pv('block_pct', 30), f = pv('fine_egp_per_ton', 35);
     const bandTxt = pct <= 0 ? 'داخل الحد' : pct <= g ? 'سماح بدون رسوم' : pct <= b ? 'غرامة' : 'ممنوع — مخالفة مرور + منع من الكباري';
-    const feeTxt = pct <= 0 ? 'لا توجد رسوم' : pct <= g ? 'لا توجد رسوم' : pct <= b ? Math.round(over * f) + trf(' جنيه ({v1} طن × {v2})', { v1: over, v2: f }) : 'غير مسموح';
+    const feeTxt = pct <= 0 ? 'لا توجد رسوم' : pct <= g ? 'لا توجد رسوم' : pct <= b ? Math.round(over * f) + trf(' {c} ({v1} طن × {v2})', { c: curText(), v1: over, v2: f }) : 'غير مسموح';
     out.textContent = trf('الإجمالي {v1} طن · الحد {v2} طن · الزيادة {v3} · {v4} · {v5}', { v1: gross, v2: lim, v3: (pct > 0 ? pct + '%' : '0%'), v4: bandTxt, v5: feeTxt });
   };
   [sel, iTare, iLoad].forEach(x => x.addEventListener('input', calc));
@@ -3396,8 +3401,8 @@ function offerInsights(rows, ui, draw) {
   const recent = rows.filter(r => { const d = daysAgo(r.date); return d != null && d <= 90; }), won = recent.filter(r => r.status === 'تم الاتفاق'), lost = recent.filter(r => OFFER_LOST.includes(r.status)); const rate = won.length + lost.length ? Math.round(won.length / (won.length + lost.length) * 100) : null;
   const why = new Map(); for (const r of lost) { const k = String(r.reason || '').trim(); if (k) why.set(k, (why.get(k) || 0) + 1); } const top = [...why.entries()].sort((x, y) => y[1] - x[1])[0];
   const card = (k, n, l, sub, warn) => h('button', { class: 'card ins' + (ui.only === k ? ' on' : '') + (warn ? ' warn' : ''), type: 'button', 'aria-pressed': ui.only === k ? 'true' : 'false', onclick: () => { ui.only = ui.only === k ? '' : k; draw(); } }, h('div', { class: 'n' }, n), h('div', { class: 'l' }, l), sub ? h('small', {}, sub) : null);
-  return h('div', { class: 'cards ins-row' }, card('open', open.length, 'عروض مفتوحة', seeP && val(open) ? ['بقيمة', ' ', fmtNum(val(open)), ' ', 'جنيه'] : null),
-    card('wait', wait.length, 'مستنية رد العميل', seeP && val(wait) ? ['بقيمة', ' ', fmtNum(val(wait)), ' ', 'جنيه'] : null),
+  return h('div', { class: 'cards ins-row' }, card('open', open.length, 'عروض مفتوحة', seeP && val(open) ? ['بقيمة', ' ', fmtNum(val(open)), ' ', curText()] : null),
+    card('wait', wait.length, 'مستنية رد العميل', seeP && val(wait) ? ['بقيمة', ' ', fmtNum(val(wait)), ' ', curText()] : null),
     card('stale', stale.length, 'محتاجة متابعة', 'من غير حركة من يومين أو أكتر', stale.length > 0),
     pend.length ? card('pend', pend.length, 'بانتظار موافقة الإدارة', null, true) : null,
     h('div', { class: 'card' }, h('div', { class: 'n' }, rate == null ? '—' : rate + '%'), h('div', { class: 'l' }, 'نسبة التحويل لأمر شغل (آخر 90 يوم)'), h('small', {}, [String(won.length), ' ', 'اتفقنا', ' • ', String(lost.length), ' ', 'خسرنا'])),
@@ -4009,7 +4014,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
       canStage && stOpts.length ? h('select', { style: 'width:auto;min-width:180px', onchange: async (e) => { const st = e.target.value; e.target.value = ''; if (!st || !await askConfirm(`نقل ${sel.size} سجل إلى مرحلة «${st}»؟`)) return; await bulkRun('نقل حالة', (c) => api(`${key}/${c}`, { method: 'PUT', body: { [stF.k]: st } })); } }, h('option', { value: '' }, 'نقل المحدد إلى حالة…'), stOpts.map(o => h('option', { value: o }, o))) : null,
       h('button', { class: 'btn ghost sm', onclick: () => { sel.clear(); draw(); } }, 'إلغاء التحديد')) : null;
     const tfoot = tfootCols.length && slice.length ? (() => { const fm = cols.findIndex(f => f.t === 'money'), st = Math.max(fm, 1), tot = (f) => h('td', { class: 'num' }, f.t === 'money' ? fmtNum(slice.reduce((s, r) => s + (f.cur && curOf(r[f.cur]) !== BASE_CUR ? 0 : (+r[f.k] || 0)), 0), 0) : '');   // p54h37: خلية «المجموع» بتاخد colspan لحد أول عمود إجمالي (كانت 48px بعرض عمود التشيك بوكس فبتتكسر حرف حرف)
-      return h('tfoot', {}, h('tr', {}, h('td', { class: 'tf-lbl', colspan: (bulk ? 1 : 0) + st }, list.some(isFx) ? 'المجموع (بالجنيه فقط)' : 'المجموع'), ...cols.slice(st).map(tot))); })() : null;
+      return h('tfoot', {}, h('tr', {}, h('td', { class: 'tf-lbl', colspan: (bulk ? 1 : 0) + st }, list.some(isFx) ? ('المجموع (ب' + curText() + ' فقط)') : 'المجموع'), ...cols.slice(st).map(tot))); })() : null;
     const pagerNode = h('div', { class: 'pager' }, h('span', {}, `${slice.length} من ${totalN} سجل`), pages > 1 ? [h('button', { class: 'btn ghost sm', disabled: ui.page === 0, onclick: () => { ui.page--; reload(); } }, 'السابق'), `صفحة ${ui.page + 1} من ${pages}`, h('button', { class: 'btn ghost sm', disabled: ui.page >= pages - 1, onclick: () => { ui.page++; reload(); } }, 'التالي')] : null);
     // UI-064: عطل التحميل (pageData.err) مش «قسم فاضي» — نفس الرسالة وزرار «إعادة المحاولة» على الكمبيوتر
     // والموبايل. قبل كده الموبايل كان بيقول «تعذر تحميل البيانات» والكمبيوتر بيقول «لا توجد بيانات بعد».
