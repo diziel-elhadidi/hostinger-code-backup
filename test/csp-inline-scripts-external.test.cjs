@@ -23,8 +23,13 @@ function htmlFiles() {
 }
 function bigInline(file) {
   const s = fs.readFileSync(file, 'utf8');
-  const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g; let m, n = 0;
-  while ((m = re.exec(s))) if (m[1].length > 500) n++;
+  // أي <script> بلا src وبلا نوع بيانات (application/json / ld+json) = هيتحجب بالـCSP
+  const re = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g; let m, n = 0;
+  while ((m = re.exec(s))) {
+    const attrs = m[1] || '', body = m[2] || '';
+    if (/type\s*=\s*["'](application\/ld\+json|application\/json|text\/template)["']/i.test(attrs)) continue;
+    if (body.trim()) n++;
+  }
   return n;
 }
 
@@ -32,11 +37,10 @@ function bigInline(file) {
   const bad_pages = [];
   for (const f of htmlFiles()) {
     const rel = path.relative(ROOT, f);
-    if (rel === path.join('public', 'index.html')) continue;   // فيه placeholders سيرفر جوّه السكربت
     const n = bigInline(f);
     if (n) bad_pages.push(rel + ' (' + n + ')');
   }
-  ok('مفيش سكربت inline كبير في أي صفحة', bad_pages.length === 0, bad_pages.slice(0, 6).join(' · ') || 'نضيف');
+  ok('مفيش أي سكربت inline قابل للتنفيذ في أي صفحة', bad_pages.length === 0, bad_pages.slice(0, 6).join(' · ') || 'نضيف');
 
   const s = await H.start('cspinline');
   const { browser, page } = await H.open(s, '/owner-hub', { settle: 2500 });
