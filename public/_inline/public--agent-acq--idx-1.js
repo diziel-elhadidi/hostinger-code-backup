@@ -61,3 +61,19 @@ async function load() {
 }
 const _k = new URLSearchParams(location.search).get('kind');
 if (_k === 'driver') switchKind('driver'); else load();
+
+// CSP-INLINE-HANDLERS: تحويل on*="…" لتفويض حدث واحد
+(function(){
+const H = {
+  1: function(event){ switchKind('agent') },
+  2: function(event){ switchKind('driver') },
+};
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onclick]') : null;
+  if(!el) return; const n=el.getAttribute('data-onclick'); if(H[n]) H[n].call(el,e);
+});
+document.addEventListener('change', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onchange]') : null;
+  if(!el) return; const n=el.getAttribute('data-onchange'); if(H[n]) H[n].call(el,e);
+});
+})();

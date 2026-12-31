@@ -159,3 +159,18 @@ scrSel.onchange=e=>{filter.screen=e.target.value;render()};
 window.addEventListener('hashchange',route);
 if(location.search.includes('embed=1'))document.body.classList.add('embed');
 route();
+
+// CSP-INLINE-HANDLERS: تحويل on*="…" لتفويض حدث واحد
+(function(){
+const H = {
+  1: function(event){ closeSheet() },
+};
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onclick]') : null;
+  if(!el) return; const n=el.getAttribute('data-onclick'); if(H[n]) H[n].call(el,e);
+});
+document.addEventListener('change', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onchange]') : null;
+  if(!el) return; const n=el.getAttribute('data-onchange'); if(H[n]) H[n].call(el,e);
+});
+})();

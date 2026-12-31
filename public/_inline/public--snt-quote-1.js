@@ -108,3 +108,18 @@ var _d = null;
 try { _d = JSON.parse(localStorage.getItem("snt_quote") || "null"); } catch (e) {}
 renderQuote(_d || DEMO);
 if (location.search.indexOf("auto=1") >= 0) setTimeout(function () { window.print(); }, 700);
+
+// CSP-INLINE-HANDLERS: تحويل on*="…" لتفويض حدث واحد
+(function(){
+const H = {
+  1: function(event){ window.print() },
+};
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onclick]') : null;
+  if(!el) return; const n=el.getAttribute('data-onclick'); if(H[n]) H[n].call(el,e);
+});
+document.addEventListener('change', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onchange]') : null;
+  if(!el) return; const n=el.getAttribute('data-onchange'); if(H[n]) H[n].call(el,e);
+});
+})();
