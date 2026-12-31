@@ -66,9 +66,10 @@ server.listen(0, '127.0.0.1', async () => {
     const change = await call('POST', '/api/quotes/Q-LOW/accept', { cookie: ck, body: {} });
     const mid2 = D.db.prepare("SELECT status FROM supplier_quotes WHERE code='Q-MID'").get();
     const low2 = D.db.prepare("SELECT status FROM supplier_quotes WHERE code='Q-LOW'").get();
-    // ٤) تغيير القرار مسموح (٢٠٠) — وده بيسيب العرضين «مقبول» على نقلة محتاجة عربية واحدة.
-    //    البند ده مسجّل للمراجعة (QUOTE-DECISION-CHANGE-LEAVES-TWO-ACCEPTED) مش بيتصلح في تيست.
-    ok(change.status === 200 && low2.status === 'مقبول', '٤) تغيير القرار مسموح (٢٠٠) والعرض الجديد بقى مقبول', change.status + ' ' + JSON.stringify({ low: low2.status, mid: mid2.status }));
+    // ٤) تغيير القرار: العرض الجديد «مقبول» واللي قبله اتلغى قبوله **بسبب مسجّل** — مفيش عرضين مقبولين
+    const midRow = D.db.prepare("SELECT status,decision_note,revoked_reason FROM supplier_quotes WHERE code='Q-MID'").get();
+    ok(change.status === 200 && low2.status === 'مقبول' && midRow.status !== 'مقبول' && !!midRow.revoked_reason,
+      '٤) تغيير القرار: الجديد مقبول والقديم اتلغى قبوله بسبب مسجّل', JSON.stringify({ low: low2.status, mid: midRow }));
   } catch (e) { fail++; console.log('✗ استثناء: ' + (e && e.stack || e)); }
   console.log('RESULT VENDOR-QUOTE-COMPARE-CHOOSE-HTTP pass=' + pass + ' fail=' + fail);
   try { server.close(); } catch (e) { }
