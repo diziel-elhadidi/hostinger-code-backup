@@ -76,11 +76,13 @@ function ensure() {
     idem_key TEXT,
     note TEXT,
     gl_entry_id INTEGER,
+    ledger_code TEXT,
     created_at TEXT NOT NULL,
     created_by TEXT
   );
   CREATE INDEX IF NOT EXISTS wallet_entries_wallet ON wallet_entries(wallet_id, status, void);
-  CREATE UNIQUE INDEX IF NOT EXISTS wallet_entries_idem ON wallet_entries(idem_key) WHERE idem_key IS NOT NULL;`);
+  CREATE UNIQUE INDEX IF NOT EXISTS wallet_entries_idem ON wallet_entries(idem_key) WHERE idem_key IS NOT NULL;
+  CREATE UNIQUE INDEX IF NOT EXISTS wallet_entries_ref ON wallet_entries(ref_type, ref_code) WHERE ref_code IS NOT NULL AND ref_type IN ('تحصيل','شحن');`);
 }
 
 const bad = (m, code) => { const e = new Error(m); e.status = 400; if (code) e.code = code; return e; };
@@ -221,6 +223,46 @@ function glFor(w, en, by) {
   return made.id;
 }
 
+// WALLET-FROM-LEDGER (٣١ ديسمبر ٢٠٢٦ — قرار main): التحصيل مسجَّل أصلاً في ledger، فالمحفظة **سجل فرعي**
+// بيشاور عليه — مش سجل تاني. كل حركة مربوطة بـref_code واحد، وUNIQUE على (ref_type,ref_code) بيمنع الازدواج.
+// collect.js مابيتلمسش: بيفضل يقرا ledger زي ما هو.
+function postFromLedger(ledgerCode, opts) {
+  ensure();
+  const o = opts || {};
+  const code = String(ledgerCode || '').trim();
+  if (!code) throw bad('كود صف الدفتر مطلوب');
+  const row = D.db.prepare('SELECT * FROM ledger WHERE code=?').get(code);
+  if (!row) throw bad('صف الدفتر غير موجود: ' + code);
+  if (String(row.type || '') !== 'تحصيل من عميل') throw bad('الحركة دي مش تحصيل من عميل (' + String(row.type || '—') + ') — المحفظة بتستقبل التحصيل بس');
+  if (String(row.void || '') === 'نعم' || String(row.review || '') !== 'معتمد') throw bad('التحصيل غير معتمد أو ملغي — مفيش حركة محفظة');
+  const party = String(row.party || '').trim();
+  if (!party) throw bad('التحصيل مش مربوط بطرف');
+  const w = account('client', party, { currency: row.currency || 'جنيه' });
+  const amt = Math.round((Number(row.net) || 0) * 100) / 100;
+  if (!(amt > 0)) throw bad('مبلغ التحصيل صفر');
+  return post(w.id, { direction: 'in', amount: amt, channel: o.channel || 'cash', ref_type: 'تحصيل', ref_code: code,
+    status: o.status === 'pending' ? 'pending' : 'approved', by: o.by || 'ledger', note: 'من صف الدفتر ' + code });
+}
+
+// شحن المحفظة: **مش تحصيل**. النوع الجديد «شحن محفظة» مايدخلش في أي مجموع تحصيل (قرار main ٣١/١٢):
+// ده رصيد مقدّم للطرف = التزام علينا، بيتقيد على حساب القناة مقابل حساب الطرف.
+function topUp(walletId, t) {
+  ensure();
+  t = t || {};
+  const w = walletById(walletId);
+  if (!w) throw bad('المحفظة غير موجودة');
+  const en = post(w.id, { direction: 'in', amount: t.amount, channel: t.channel, ref_type: 'شحن', ref_code: String(t.ref_code || '').trim() || null,
+    status: t.status === 'pending' ? 'pending' : 'approved', by: t.by || null, note: t.note || 'شحن محفظة' });
+  if (en.status !== 'approved') return en;   // المعلّق مايتسجلش في الدفتر لحد الاعتماد
+  try {
+    const code = D.insert('ledger', { date: String(en.at).slice(0, 10), type: 'شحن محفظة', party: w.owner_code, net: Number(en.amount),
+      currency: w.currency, method: CHANNELS[en.channel] || null, review: 'معتمد',
+      notes: 'شحن محفظة #' + en.id + (t.ref_code ? ' — ' + t.ref_code : '') }, t.by || 'wallet');
+    D.db.prepare('UPDATE wallet_entries SET ledger_code=? WHERE id=?').run(String(code), en.id);
+    return D.db.prepare('SELECT * FROM wallet_entries WHERE id=?').get(en.id);
+  } catch (e) { try { require('./procsafe').note('wallet_topup_ledger', e, { entry: en.id }); } catch (e2) { } return en; }
+}
+
 // ترحيل client_wallet — **dry run**: ورقة بكل محفظة ورصيدها، صفر كتابة.
 function migrationSheet(opts) {
   ensure();
@@ -270,4 +312,4 @@ function invariants() {
   return out;
 }
 
-module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, CHANNEL_GL, PARTY_GL, PARTY_GL_NAMES, ensurePartyAccounts, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants, glFor, migrationSheet };
+module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, CHANNEL_GL, PARTY_GL, PARTY_GL_NAMES, ensurePartyAccounts, postFromLedger, topUp, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants, glFor, migrationSheet };
