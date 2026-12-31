@@ -45,6 +45,10 @@ const results = [];
 function ok(name, cond, extra) { results.push({ name, pass: !!cond }); console.log((cond ? '  ✓ ' : '  ✗ ') + name + (cond ? '' : '  ' + (extra || ''))); }
 
 function set(k, v) { if (D.setSetting) return D.setSetting(k, v); D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); }   // 2026-12-21: الكتابة الخام كانت بتسيب كاش الإعدادات قديم فـCF.cfg بيرجع القيمة القديمة
+// ٣١ ديسمبر ٢٠٢٦ (custody-wp13): الحارس بيمنع إقرار تاني ساري على نفس النقلة والطرف — وده سلوك صح.
+// الفحص هنا عن الإعدادات/الشروط مش عن التكرار، فبنفضّي الإقرار السابق بنفس علامة الحارس (void=1)
+// قبل كل محاولة. الحارس نفسه ما اتلمسش — الفيكستشر بس هو اللي اتظبط.
+const ackFresh = () => D.db.prepare("UPDATE custody_acks SET void=1 WHERE operation='OP-1' AND party='client'").run();
 function del(k) { D.db.prepare('DELETE FROM settings WHERE k=?').run(k); }
 function resetCfg() { ['custody_client_ack_mode', 'custody_client_ack_signer', 'custody_client_ack_gate', 'custody_client_ack_decided'].forEach(del); }
 
@@ -121,14 +125,14 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
   ok('القرار متقرر ومش «مؤقت»', c.decided === true && c.temporary === false && c.pending_decision === null, JSON.stringify({ decided: c.decided, temporary: c.temporary }));
   ok('نص القرار متسجل في العرض', !!c.decision && /إلكتروني/.test(c.decision.text) && /يطلبه/.test(c.decision.text), c.decision);
   set('custody_client_ack_mode', 'paper');
-  let threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'حد' }); } catch (e) { threw = e.message; }
+ackFresh(); let threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'حد' }); } catch (e) { threw = e.message; }
   ok('الإقرار الإلكتروني مابقاش بيتقفل بإعداد المسار (الورقي مش شرط)', !threw, threw);
-  threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
+ackFresh(); threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
   ok('الإقرار الورقي من غير مستند مرفوض', !!threw && /مستند|يطلبه/.test(threw), threw);
-  threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' }); } catch (e) { threw = e.message; }
+ackFresh(); threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' }); } catch (e) { threw = e.message; }
   ok('الورقي من غير طلب مسجّل من العميل مرفوض (مابقاش بديل دائم)', !!threw && /يطلبه/.test(threw), threw);
   CF.requestPaper('OP-1', { requested_by: 'أحمد — المشتريات', user: 'client1', source: 'client-app' });
-  const pack = CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' });
+ackFresh(); const pack = CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' });
   ok('الورقي بعد طلب العميل وبرقم المستند اتسجل', pack.mode === 'paper' && pack.doc_no === 'PAP-2026-77');
   ok('البوابة مفتوحة على الورقي المطلوب', gateOf('OP-1').ok === true);
   set('custody_client_ack_mode', 'both');
@@ -136,9 +140,9 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
 
   console.log('== بند ٣: تفويض بالنيابة ==');
   resetCfg(); set('custody_client_ack_signer', 'delegate');
-  threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
+ackFresh(); threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
   ok('لما الإعداد «المفوَّض بس» إقرار العميل نفسه مرفوض', !!threw && /المفوَّض/.test(threw), threw);
-  const dack = CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'delegate', signer_name: 'منى', signer_role: 'محاسبة العميل' });
+ackFresh(); const dack = CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'delegate', signer_name: 'منى', signer_role: 'محاسبة العميل' });
   ok('إقرار المفوَّض اتسجل', dack.signer_kind === 'delegate');
   g = gateOf('OP-1');
   ok('من غير تفويض مكتوب: الشرط الرابع ✗', cond(g, 'delegation').ok === false, JSON.stringify(cond(g, 'delegation')));

@@ -174,9 +174,17 @@ function creditNoteLedgerRows() {
   // أي فشل تاني = الأرقام غلط => بيطلع للمستدعي مش بيتاكل.
   try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
   catch (e) {
-    if (!/no such table/i.test(String((e && e.message) || e || ''))) throw e;
-    _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e && e.message) || '').slice(0, 120) };
-    return out;
+    // ٣١ ديسمبر ٢٠٢٦ (LAZY-TABLES-SILENT-EMPTY): «الجدول مش موجود» مش معناه «مفيش إشعارات» —
+    // الجداول بتتعمل كسول، فكانت إشعارات دائنة بتختفي من الدفتر بصمت لحد أول فتح للشاشة.
+    // بنعمل الجدول بنفس مسار المنتج (creditnotes.ensure) ونقرا تاني مرة واحدة. فشل تاني = ملاحظة مسجّلة.
+    try { require('./creditnotes').ensure(); } catch (e2) { try { require('./procsafe').note('credit_notes ensure: ' + String((e2 && e2.message) || e2)); } catch (e3) { } }
+    try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
+    catch (e4) {
+      // أي فشل تاني (عمود ناقص مثلًا): الدفتر مايتكسرش، بس الفشل **بيتسجل بصوت** في procsafe — مش بلع.
+      _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e4 && e4.message) || e4 || '').slice(0, 120) };
+      try { require('./procsafe').note('credit_notes: ' + _cnSkipped.message); } catch (e5) { }
+      return out;
+    }
   }
   for (const n of rows) {
     out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
