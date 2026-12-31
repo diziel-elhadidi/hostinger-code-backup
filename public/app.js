@@ -12381,18 +12381,21 @@ async function portalTrack() {   // 2026-12-06 (قرار محمد — تليجر
   const tab = PORTAL.trackTab || 'all'; PORTAL.trackTab = tab;
   let projects = PORTAL.projects || null;
   if (!projects) { try { const d = await api('portal/projects'); projects = d.projects || []; PORTAL.projects = projects; } catch (e) { projects = []; } }
-  const all = (hm.shipments || []).filter(x => x.live);
+  // TRIPS-MOVING-COUNT-CONTRADICTION (٣١ ديسمبر ٢٠٢٦): القايمة كانت «اللي بيبعت موقع بس» — فرحلة جارية من غير إشارة
+  //   كانت بتختفي والشاشة تقول مفيش شاحنات. بقت كل رحلة جارية (track_state) والموقع بيبان للي بيبعت بس.
+  const isRunning = (x) => (x.track_state ? x.track_state !== 'finished' : !!x.live);
+  const all = (hm.shipments || []).filter(isRunning);
   const sel = PORTAL.trackProj || (projects[0] && projects[0].code) || '';
   const rows = tab === 'projects' ? all.filter(x => sel && x.project === sel) : all;
   const chip = (k, l, n) => h('button', { type: 'button', class: 'chip' + (tab === k ? ' on' : ''), onclick: () => { PORTAL.trackTab = k; portalTrack(); } }, l, n != null ? h('small', {}, n) : null);
   const mapEl = h('div', { class: 'map dz-trackmap', dir: 'ltr' }), note = h('div', { class: 'muted dz-mapnote' });
   const list = h('div', { class: 'p-list' }, rows.length ? rows.map(x => h('a', { class: 'ship', href: '#/shipment/' + encodeURIComponent(x.code) },
-    h('div', { class: 'ship-h' }, h('b', {}, x.code), h('span', { class: 'badge live' }, x.live.state === 'live' ? 'بيبعت موقع الآن' : 'آخر موقع'), x.plate ? h('span', { class: 'badge' }, x.plate) : null),
-    h('div', { class: 'muted' }, [x.from_place && x.to_place ? x.from_place + ' ← ' + x.to_place : '', x.driver_name || '', x.live.at ? 'آخر تحديث ' + fmtCairo(x.live.at) : ''].filter(Boolean).join(' • ')))) : [h('div', { class: 'panel muted' }, tab === 'projects' ? (sel ? 'مفيش شاحنات بتبعت موقع في المشروع ده دلوقتي.' : 'مفيش مشاريع على حسابك دلوقتي.') : 'لا توجد شاحنات ترسل موقعها الآن.')]);
+    h('div', { class: 'ship-h' }, h('b', {}, x.code), h('span', { class: 'badge' + (x.live ? ' live' : '') }, !x.live ? 'جارية — لسه ما بعتش موقع' : (x.live.state === 'live' ? 'بيبعت موقع الآن' : 'آخر موقع')), x.plate ? h('span', { class: 'badge' }, x.plate) : null),
+    h('div', { class: 'muted' }, [x.from_place && x.to_place ? x.from_place + ' ← ' + x.to_place : '', x.driver_name || '', (x.live && x.live.at) ? 'آخر تحديث ' + fmtCairo(x.live.at) : ''].filter(Boolean).join(' • ')))) : [h('div', { class: 'panel muted' }, tab === 'projects' ? (sel ? 'مفيش رحلات جارية في المشروع ده دلوقتي.' : 'مفيش مشاريع على حسابك دلوقتي.') : 'مفيش رحلات جارية على حسابك دلوقتي — أول ما تبدأ رحلة هتظهر هنا.')]);
   const projPick = tab === 'projects' ? h('div', { class: 'field' }, h('label', {}, 'المشروع'), h('select', { onchange: (e) => { PORTAL.trackProj = e.target.value; portalTrack(); } },
     projects.length ? projects.map(p => h('option', { value: p.code, selected: p.code === sel }, p.name)) : h('option', { value: '' }, 'لا توجد مشاريع'))) : null;
   portalShell('track', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'التتبع'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost sm', href: '#/trips' }, 'رجوع للرحلات')),
-    h('div', { class: 'muted dz-hello' }, 'مواقع شاحناتك التي ترسل موقعها الآن، على الخريطة.'),
+    h('div', { class: 'muted dz-hello' }, 'رحلاتك الجارية على الخريطة — اللي بيبعت موقع بيظهر مكانه، واللي لسه ما بعتش بيبان بالحالة.'),
     h('div', { class: 'chips' }, chip('all', 'الكل', all.length), chip('projects', 'مشاريع', projects.length)),
     projPick,
     h('div', { class: 'panel dz-map' }, h('h4', {}, icon(IC.pin, 18), ' خريطة التتبع'), mapEl, note),
@@ -12402,7 +12405,7 @@ async function portalTrack() {   // 2026-12-06 (قرار محمد — تليجر
     const map = makeMap(mapEl);
     const PAL = ['#F5B301', '#1fa855', '#2f80ed', '#b3261e', '#8e44ad', '#0f9b8e', '#e67e22', '#607d8b'];   // 2026-12-08: خط سير كل عربية بلون مختلف عشان الاتجاهات تبان
     const allPts = [];
-    rows.forEach((x, i) => {
+    rows.filter(x => x.live).forEach((x, i) => {   // على الخريطة اللي بيبعت موقع بس — الجارية من غير إشارة بتفضل في القايمة
       const col = PAL[i % PAL.length];
       const pth = Array.isArray(x.path) ? x.path.map(p => [p[0], p[1]]) : [];
       if (pth.length > 1) { L.polyline(pth, { color: col, weight: 5, opacity: .9 }).addTo(map); pth.forEach(p => allPts.push(p)); }
