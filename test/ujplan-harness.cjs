@@ -1,5 +1,9 @@
 'use strict';
 // حَمالة اختبارات موديول خطط النقل (UJ-PLAN-*) — قاعدة في الميموري وتبعيات بديلة، من غير سيرفر.
+// DEF-333: البوابة الحقيقية (reqquote.assertClientDocs) بتقرا قاعدة التطبيق مش قاعدة الهارنس.
+// الفيكستشر بيعمل طرف CL01 معتمد الأوراق قبل تحميل أي موديول بيقرا القاعدة.
+const CD = require('./_clientdocs-harness.cjs');
+const CLIENT = CD.setup({ code: 'CL01', cls: 'شركة', tag: 'ujplan' });
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const TP = require(path.join(__dirname, '..', 'transportplans'));
