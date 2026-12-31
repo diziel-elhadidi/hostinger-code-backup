@@ -46,11 +46,11 @@
 </header>
 
 <div class="tabs">
-  <button class="tab on" data-tab="req" onclick="go('req')">طلبات السواقين</button>
-  <button class="tab" data-tab="inc" onclick="go('inc')">حوافز الملاك</button>
-  <button class="tab" data-tab="cac" onclick="go('cac')">تكلفة الاكتساب</button>
-  <button class="tab" data-tab="ref" onclick="go('ref')">المراجعات</button>
-  <button class="tab" data-tab="pho" onclick="go('pho')">صور العربية</button>
+  <button class="tab on" data-tab="req" data-onclick="1">طلبات السواقين</button>
+  <button class="tab" data-tab="inc" data-onclick="2">حوافز الملاك</button>
+  <button class="tab" data-tab="cac" data-onclick="3">تكلفة الاكتساب</button>
+  <button class="tab" data-tab="ref" data-onclick="4">المراجعات</button>
+  <button class="tab" data-tab="pho" data-onclick="5">صور العربية</button>
 </div>
 
 <main>
@@ -71,7 +71,7 @@
   </section>
 
   <section class="panel" id="p-inc" style="display:none">
-    <div class="bar"><label>الشهر <input id="inc-month" class="num" placeholder="YYYY-MM" style="width:110px"></label><button class="act" onclick="loadInc()">اعرض</button><span class="mut" id="inc-total"></span></div>
+    <div class="bar"><label>الشهر <input id="inc-month" class="num" placeholder="YYYY-MM" style="width:110px"></label><button class="act" data-onclick="6">اعرض</button><span class="mut" id="inc-total"></span></div>
     <table>
       <thead><tr><th>المالك</th><th>نقلات مسلّمة</th><th>عربيات</th><th>الحافز</th><th>المبلغ</th><th>الحالة</th></tr></thead>
       <tbody id="inc-rows"><tr><td colspan="6" class="empty">بيحمّل…</td></tr></tbody>
@@ -80,7 +80,7 @@
   </section>
 
   <section class="panel" id="p-cac" style="display:none">
-    <div class="bar"><label>الشهر <input id="cac-month" class="num" placeholder="YYYY-MM" style="width:110px"></label><button class="act" onclick="loadCac()">اعرض</button></div>
+    <div class="bar"><label>الشهر <input id="cac-month" class="num" placeholder="YYYY-MM" style="width:110px"></label><button class="act" data-onclick="7">اعرض</button></div>
     <table>
       <thead><tr><th>القناة</th><th>المصروف</th><th>عملاء جداد</th><th>تكلفة العميل</th></tr></thead>
       <tbody id="cac-rows"><tr><td colspan="4" class="empty">بيحمّل…</td></tr></tbody>

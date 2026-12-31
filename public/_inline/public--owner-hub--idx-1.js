@@ -153,3 +153,24 @@ function go(tab) {
   const h = String(location.hash || '').replace('#', '');
   go(LOADERS[h] ? h : 'req');
 })();
+
+// CSP-INLINE-HANDLERS: تحويل on*="…" لتفويض حدث واحد
+(function(){
+const H = {
+  1: function(event){ go('req') },
+  2: function(event){ go('inc') },
+  3: function(event){ go('cac') },
+  4: function(event){ go('ref') },
+  5: function(event){ go('pho') },
+  6: function(event){ loadInc() },
+  7: function(event){ loadCac() },
+};
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onclick]') : null;
+  if(!el) return; const n=el.getAttribute('data-onclick'); if(H[n]) H[n].call(el,e);
+});
+document.addEventListener('change', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onchange]') : null;
+  if(!el) return; const n=el.getAttribute('data-onchange'); if(H[n]) H[n].call(el,e);
+});
+})();

@@ -39,8 +39,8 @@ async function loadReq() {
       const st = ST[x.status] || { ar: x.status, c: '' };
       const lic = x.driver_license_ok ? '<span class="pill p-ok">سارية</span>' : '<span class="pill p-bad">غير سارية</span>';
       const btn = x.status === 'accepted'
-        ? `<button class="ghost" onclick="unlinkReq(${x.id})">فك الربط</button>`
-        : x.status === 'pending' ? `<button class="ghost" onclick="cancelReq(${x.id})">إلغاء</button>` : '—';
+        ? `<button class="ghost" data-unlink="${x.id}">فك الربط</button>`
+        : x.status === 'pending' ? `<button class="ghost" data-cancel="${x.id}">إلغاء</button>` : '—';
       return `<tr>
         <td>${dashE(x.driver_name)}<div class="mut" style="font-size:12px">${dashE(x.driver_phone)}</div></td>
         <td>${lic}</td><td>${dashE(x.plate)}</td><td>${dashE(x.party_name)}</td>
@@ -113,7 +113,7 @@ async function loadRef() {
       <td>${r.last_at ? fmtDate(r.last_at) : '—'}</td>
       <td class="num">${r.days_since === null ? '—' : r.days_since + ' يوم'}</td>
       <td>${r.due ? '<span class="pill p-warn">' + (r.reasons[0] || 'مستحقة') + '</span>' : '—'}</td>
-      <td>${r.due ? `<button class="act" onclick="markRef('${r.party}')">تمت المراجعة</button>` : '—'}</td></tr>`).join('')
+      <td>${r.due ? `<button class="act" data-markref="${r.party}">تمت المراجعة</button>` : '—'}</td></tr>`).join('')
       : '<tr><td colspan="7" class="empty">مفيش ملاك مسجلين</td></tr>';
   } catch (e) { err(e.message); }
 }
@@ -153,3 +153,24 @@ function go(tab) {
   const h = String(location.hash || '').replace('#', '');
   go(LOADERS[h] ? h : 'req');
 })();
+
+// CSP-INLINE-HANDLERS: onclick= ممنوع بالسياسة — الهاندلرز اتحوّلوا لتفويض حدث واحد
+const __H = {
+  1: function(event){ go('req') },
+  2: function(event){ go('inc') },
+  3: function(event){ go('cac') },
+  4: function(event){ go('ref') },
+  5: function(event){ go('pho') },
+  6: function(event){ loadInc() },
+  7: function(event){ loadCac() },
+};
+document.addEventListener('click', function(e){
+  const t = e.target;
+  const el = t && t.closest ? t.closest('[data-onclick],[data-unlink],[data-cancel],[data-markref]') : null;
+  if (!el) return;
+  if (el.hasAttribute('data-unlink')) return unlinkReq(el.getAttribute('data-unlink'));
+  if (el.hasAttribute('data-cancel')) return cancelReq(el.getAttribute('data-cancel'));
+  if (el.hasAttribute('data-markref')) return markRef(el.getAttribute('data-markref'));
+  const n = el.getAttribute('data-onclick'); const fn = __H[n];
+  if (fn) fn.call(el, e);
+});
