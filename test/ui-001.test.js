@@ -8,10 +8,13 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 200) : '')); } };
 
-ok(!/const DZ_SAMPLE_TBL = \{/.test(SRC), 'جدول الصفوف الوهمية (DZ_SAMPLE_TBL) اتشال من الكود');
-ok(!/DZ_SAMPLE_TBL\[k\]/.test(SRC), 'مفيش أي كود بيقرا منه');
-ok(!/dz-sample-tbl/.test(SRC.replace(/\/\/[^\n]*/g, '')), 'مفيش عنصر .dz-sample-tbl بيترسم');
-ok(!/الشاشة فارغة فعلًا/.test(SRC.replace(/\/\/[^\n]*/g, '')), 'جملة «الشاشة فارغة فعلًا» مش بتتعرض');
+// ٣١ ديسمبر ٢٠٢٦ (قرار main): الصفوف **تفضل** — دي قاعدة محمد ١٤ ديسمبر («الشاشة الفاضية ما تتشالش —
+//   صفوف أمثلة بشارة واضحة»). اللي كان عيب هو **الجملة الكاذبة**: الشاشة بتقول «فارغة فعلًا» وهي مش فاضية.
+//   الفحص بقى يفحص الصدق مش وجود الجدول: الجدول موجود بشارة واضحة، والجملة الكاذبة مش موجودة.
+ok(/const DZ_SAMPLE_TBL = \{/.test(SRC), 'صفوف الأمثلة موجودة (قرار محمد ١٤ ديسمبر)');
+ok(/dzSampleBadge\(\)/.test(SRC), 'الصفوف معاها شارة واضحة إنها غير حقيقية');
+ok(/صفوف أمثلة — مفيش بيانات حقيقية بعد/.test(SRC), 'النص بيقول الحقيقة: صفوف أمثلة ومفيش بيانات حقيقية بعد');
+ok(!/الشاشة فارغة فعلًا/.test(SRC.replace(/\/\/[^\n]*/g, '')), 'الجملة الكاذبة «الشاشة فارغة فعلًا» مش بتتعرض');
 ok(!/(contracts|reviews|statement): \[\[/.test(SRC), 'خريطة صفوف المثال (contracts/reviews/statement) اتشالت');
 // الحالة الفاضية الحقيقية لازم تفضل
 ok(/DZ_EMPTY_NOTE/.test(SRC), 'الحالة الفاضية الحقيقية لسه موجودة (DZ_EMPTY_NOTE)');
