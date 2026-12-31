@@ -2374,6 +2374,9 @@ async function apiInner(req, res, url) {
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // لا نُنشئ جلسة ولا كود دخول لحساب في تطبيق خاطئ
     try { LLF.resetAccount(D, _akey); } catch (e) {}   // كلمة السر صح = تصفير عدّاد الحساب
     const _didHdr = String((req.headers && req.headers['x-device-id']) || '').trim().toLowerCase(), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(_didHdr) ? _didHdr : (DV.validDid(didOld) ? didOld : DV.newDid()); const didCk = !(DV.validDid(_didHdr) || DV.validDid(didOld)) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} } const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; const sendL = (st, body, ck2) => { const cks = [didCk, ck2].filter(Boolean); return send(res, st, body, cks.length ? { 'Set-Cookie': cks } : {}); };   // DF-014: هوية الجهاز تُثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; };   // p54h19 (بند أ): الكوكي بيتثبت من أول رد عشان محاولات نفس الجهاز تتجمع في صف واحد
+    // DEVICE-CODE-VERIFY (٣١ ديسمبر ٢٠٢٦): `devices.verifyDeviceCode` كان مبني ومش موصول —
+    // الدخول من جهاز جديد بيطلب كود ٦ أرقام، والكود بيتخزن، ومفيش أي مسار بيتحقق منه ⇒ المستخدم بيتقفل.
+    if (b && b.device_code) { try { require('./devices').verifyDeviceCode(u.id, did, b.device_code); } catch (e2) { } }
     { const G = require('./guards').loginGuard(u, { did, ua: req.headers['user-agent'], ip, req, device_code: String((b && b.device_code) || ''), agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' }, { lockdownOn, isLockOwner });   // بند 477: الحارس الواحد
       if (G && G.status) { if (G.action) D.audit(u.username, G.action, 'users', u.username, G.extra); if (G.notify) NT.safe(() => NT.notify([u.id], { title: 'طلب جهاز جديد الدخول إلى حسابك', body: G.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) , type: 'offers'})); throw errCk(new HttpErr(G.status, G.msg, G.need_device_code ? { need_device_code: true } : undefined)); }
       if (G && G.action) D.audit(u.username, G.action, 'users', u.username); }
@@ -4745,6 +4748,12 @@ const SETTINGS_NOT_SAVED = [];
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة'); const b = await readBody(req); stepup(u, b);   // PH-14-F05: اعتماد الصرف
     if (p[2] === 'settle') {
       if (!SC.acctApprove(u)) throw forbid('اعتماد التسوية للمحاسب ومدير الحسابات ومدير النظام فقط');
+      {   // P04 · LINKING-SELF-APPROVE (٣١ ديسمبر ٢٠٢٦): فصل المهام على الفلوس —
+        //   canApprovePayment كانت مكتوبة ونداءاتها صفر، فسواق بدور «محاسب» كان بيقفل حسابه بإيده.
+        //   الدور ملك البوابة اللي فوق؛ اللي هنا بيمنع اعتماد اللي سايق النقلة لصرفه هو نفسه.
+        const _AP = require('./linking').canApprovePayment(o, u, { authority: 'role' });
+        if (!_AP.ok) { const _e = forbid(_AP.why); _e.code = _AP.code || 'approve_denied'; throw _e; }
+      }
       if (o._periodic) throw bad('هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.');
       if (o._settled) throw bad('النقلة معتمدة للصرف بالفعل'); if (!o._due) throw bad('النقلة ملغاة أو غير معتمدة من الإدارة بعد');
       { const pm = K.pendingMsg(o); if (pm) throw bad(pm); }   // فحص موحّد: كل البنود المعلّقة بتمنع التسوية، الرسالة بتسمي كل بند ومين مستنياه

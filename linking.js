@@ -455,11 +455,14 @@ function managerScopes(truck, user) {
 }
 function canManage(truck, user, scope) { return managerScopes(truck, user).includes(scope); }
 // فصل المهام: السواق المفوّض مدير مدفوعات ما يعتمدش مدفوعاته هو نفسه — القرار بيروح للمالك.
-function canApprovePayment(trip, user) {
+function canApprovePayment(trip, user, opts) {
   if (!trip) return { ok: false, why: 'لا رحلة' };
   const dc = driverCodeOf(user);
   const self = !!(dc && String(trip.driver || '') === dc);
-  const notMgr = !canManage(trip.truck, user, 'payments');
+  // ٣١ ديسمبر ٢٠٢٦: المسار اللي عنده بوابة دور عامة على الفلوس (scope.acctApprove) بيمرر authority:'role' —
+  //   ساعتها «لازم أكون مدير مدفوعات على العربية» ملك البوابة، واللي هنا بيفضل فصل المهام: السواق مايعتمدش نفسه.
+  const roleAuth = !!(opts && opts.authority === 'role');
+  const notMgr = !roleAuth && !canManage(trip.truck, user, 'payments');
   // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
   const g = require('./warngate').gate('linking_pay', self || notMgr, String(trip.code || trip.truck || ''), { driver: trip.driver || '', user: (user && user.username) || '', self: self, not_manager: notMgr });
   if (g.ok === false) {
