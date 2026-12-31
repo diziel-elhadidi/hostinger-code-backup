@@ -42,6 +42,17 @@ const emp = (u) => u.employee || null;
 // WP-06 (2026-12-20): نطاق المشاريع للستاف — الموظف اللي متسند على مشاريع في project_members
 // بيتقفل على شغل المشاريع دي (نقلات وأوامر شغل). مفيش صفوف = زي الأول (من غير تقييد).
 // ده اللي بيخلي «ربط الموظف بصلاحية على مشروع معين» قاعدة واحدة في السيرفر مش في الشاشة.
+// DEF-097 (٣١ ديسمبر ٢٠٢٦) — الصلاحية = دور + نطاق. النطاق المعلن على ملف الموظف
+// (employees.scope: «كل الأقسام» / «قسم واحد» / «مشاريع محددة») كان متسجّل في الشاشة
+// ومش مقروء في أي فحص وصول، فموظف نطاقه «مشاريع محددة» ومن غير صفوف ربط كان بيشوف كل المشاريع.
+function empScope(u) {
+  if (!u || !u.employee) return null;
+  try {
+    const r = D.db.prepare('SELECT scope FROM employees WHERE code=?').get(String(u.employee));
+    const v = r ? String(r.scope || '').trim() : ''; return v || null;
+  } catch (e) { return null; }
+}
+
 function projectScope(u, c) {
   if (!u || !u.username) return null;
   c = c || K.computeAll();
@@ -53,6 +64,9 @@ function projectScope(u, c) {
     const rows = D.db.prepare("SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم')<>'لا'").all(key);
     if (rows.length) { s = new Set(rows.map((r) => String(r.project || '')).filter(Boolean)); if (!s.size) s = null; }
   } catch (e) { s = null; }
+  // DEF-097: «مشاريع محددة» من غير صفوف ربط = ولا مشروع (fail-closed)، مش وصول مفتوح.
+  // غير كده («كل الأقسام» / «قسم واحد» / مفيش نطاق) زي الأول: مفيش صفوف = من غير تقييد.
+  if (!s && empScope(u) === 'مشاريع محددة') s = new Set();
   c._projScope.set(key, s); return s;
 }
 const projOfOpRow = (o, c) => { const f = o && o.offer && c && c.maps && c.maps.off ? c.maps.off.get(o.offer) : null; return f ? (f.project || null) : null; };
