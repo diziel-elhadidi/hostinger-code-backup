@@ -136,6 +136,20 @@ function insuranceReservePct() {
   return RD.DEFAULT_INSURANCE_RESERVE_PCT;
 }
 
+// AGENT-PCT-CONFIG (٣١ ديسمبر ٢٠٢٦ · أمر main): نسبة الوكيل بقت إعداد للمالك (settings.agent_commission_pct)
+// + تجاوز لكل نقلة (op_split.agent_commission_pct)، بنفس آلية العمولة والتأمين:
+// القيمة المخصوصة (النقلة) تكسب على الإعداد، والإعداد يكسب على افتراضي الحالة، وكل تجاوز بيتسجل في التدقيق.
+function settingsAgentPct() {
+  try {
+    const _S = D.getSettings() || {};
+    const raw = _S.agent_commission_pct;
+    if (raw == null || raw === '') return null;
+    const n = +raw;
+    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
+  } catch (e) { /* الافتراضي */ }
+  return null;
+}
+
 function ratesFor(caseKey) {
   const l = layerCfg(), cs = casesCfg();
   const key = DEFAULT_CASES[caseKey] ? caseKey : (cs[defaultCaseKey()] ? defaultCaseKey() : 'single');
@@ -151,7 +165,9 @@ function ratesFor(caseKey) {
   // مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام. لو الإعداد مش متسجل، السلوك القديم بالحرف.
   const _sComm = settingsCommissionPct();
   const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.comm_pct, base.comm_pct);
-  const agent_v = pct(c.agent_pct, base.agent_pct);
+  // AGENT-PCT-CONFIG: إعداد المالك فوق نسبة الحالة — بس للحالات اللي افتراضها النسبة العامة (زي العمولة بالحرف)
+  const _sAgent = settingsAgentPct();
+  const agent_v = (_sAgent != null && _def.agent_pct === DEFAULT_AGENT_PCT) ? _sAgent : pct(c.agent_pct, base.agent_pct);
   const from = l.agent_from === 'price' ? 'price' : 'dizel_share';   // ٢٥ ديسمبر ٢٠٢٦: الافتراضي بقى من نصيب ديزل (قرار محمد)
   return {
     key, label: c.label || base.label,
@@ -547,6 +563,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     comm_pct: pct(ratesOverride.comm_pct, r0.comm_pct),
     agent_pct: pct(ratesOverride.agent_pct, r0.agent_pct)
   }) : r0;
+  // AGENT-PCT-CONFIG: تجاوز نسبة الوكيل لنقلة بعينها بيتسجل (مين · النقلة · من إيه لإيه)
+  if (ratesOverride && ratesOverride.agent_pct != null && +ratesOverride.agent_pct !== +r0.agent_pct) {
+    try {
+      require('./db').audit(String((opts || {}).by || (opts || {}).user || 'system'), 'agent_pct_override', 'operations', String((opts || {}).operation || ''),
+        { from: +r0.agent_pct, to: +r.agent_pct, price: +price });
+    } catch (e) { /* التدقيق مايوقفش الحساب */ }
+  }
   if (!(P > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
   // قرار محمد 2026-12-19: قسط التأمين بيتخصم من السعر **قبل** التوزيع. القسط غير المسعّر = صفر،
   // فالحساب شغال من أول يوم، وبيبقى صح لوحده لما القسط يتحط على النقلة.
@@ -673,10 +696,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       //   النسبتين من الإعدادات (diesel_pct/comm_pct · insurance_reserve_pct) أو تجاوز النقلة (op_split).
       // ============================================================
       const _commPct0 = +r.comm_pct || 0;
+      const _agentPct0 = +r.agent_pct || 0;
       const _ownerCut = +((_commPct0 + _resPct0).toFixed(6));
-      if (_ownerCut >= 1) return { ok: false, code: 'OWNER_CUT_OVER_100', price: P, supplier: _sup,
-        comm_pct: _commPct0, insurance_pct: _resPct0,
-        message: 'مجموع العمولة والتأمين ' + (_ownerCut * 100) + '% ≥ ١٠٠٪ — مش ممكن، صحّح النسب (إعدادات أو تجاوز النقلة)' };
+      // AGENT-PCT-CONFIG: الوكيل كمان بيتخصم من سعر العربية ⇒ مجموع (عمولة + تأمين + وكيل) لازم يفضل تحت ١٠٠٪
+      const _totalCut = +((_commPct0 + _resPct0 + _agentPct0).toFixed(6));
+      if (_totalCut >= 1) return { ok: false, code: 'OWNER_CUT_OVER_100', price: P, supplier: _sup,
+        comm_pct: _commPct0, insurance_pct: _resPct0, agent_pct: _agentPct0,
+        message: 'مجموع العمولة والتأمين والوكيل ' + (_totalCut * 100) + '% ≥ ١٠٠٪ — مش ممكن، صحّح النسب (إعدادات أو تجاوز النقلة)' };
       cost_budget = +(_sup * (1 - _ownerCut)).toFixed(2);
       // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
       //   التأمينات المحجوزة بقت **١٠٪ من سعر العربية** (تصحيح محمد ٢٩ ديسمبر: مش من الفرق) بدل ١٣٪.
