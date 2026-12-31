@@ -1,24 +1,27 @@
 'use strict';
 // perms-coverage.test.js — بوابة الـCI لبند «الصلاحيات مقفولة افتراضيًا»
 //
-// القاعدة: كل مسار API في كود السيرفر لازم يكون **معلن** في perms.js،
-// أو موجود في perms.baseline.json (المسارات القديمة قبل البوابة).
-// مسار جديد مش معلن ومش في الـbaseline ⇒ الاختبار يفشل ⇒ البناء يفشل.
+// بيغطي ٤ حاجات:
+//   ١) كل مسار في الكود لازم يكون في REGISTRY أو في routeperms.pending.json (ratchet).
+//   ٢) مسار مش معلن ومش في الـpending ⇒ **مرفوض** (403).
+//   ٣) مسار معلن ودوره مسموح ⇒ **مسموح** (200).
+//   ٤) مسار معلن ودور مش مسموح ⇒ **مرفوض**.
 //
 // التشغيل: node test/perms-coverage.test.js
-// إعادة توليد الـbaseline بعد مراجعة الفروق: node test/perms-coverage.test.js --record
+// إعادة توليد قايمة الـpending بعد مراجعة الفروق: --record  (بترجع تنقص بس، مبتزيدش)
 const fs = require('node:fs');
 const path = require('node:path');
 const P = require('../routeperms');
 
 const ROOT = path.join(__dirname, '..');
-const BASELINE = path.join(ROOT, 'perms.baseline.json');
-const SKIP = ['test', 'public', 'ops-tools', 'docs', '.github', 'app-private', 'migrations', 'node_modules', '.git'];
-const ROUTE = /['"](\/api\/[A-Za-z0-9_\-/.:]*)['"]/g;
+const PENDING = path.join(ROOT, 'routeperms.pending.json');
+const SKIP = new Set(['test', 'public', 'ops-tools', 'docs', '.github', 'app-private', 'migrations', 'node_modules', '.git', 'tmp-money2', 'zf-run']);
+const P0 = /p\[0\]\s*===\s*'([a-z0-9\-]+)'(?:\s*&&\s*p\[1\]\s*===\s*'([a-z0-9\-]+)')?/g;
+const QUOTED = /['"](\/api\/[A-Za-z0-9_\-/.:]*)['"]/g;
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.includes(e.name)) continue;
+    if (SKIP.has(e.name)) continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p, out);
     else if (e.name.endsWith('.js') && !e.name.endsWith('.test.js')) out.push(p);
@@ -32,43 +35,62 @@ function routesInCode() {
     let src = '';
     try { src = fs.readFileSync(file, 'utf8'); } catch { continue; }
     let m;
-    ROUTE.lastIndex = 0;
-    while ((m = ROUTE.exec(src))) {
-      const r = m[1].replace(/\/+$/, '');
-      if (r && r !== '/api') set.add(r);
-    }
+    P0.lastIndex = 0;
+    while ((m = P0.exec(src))) set.add('/api/' + m[1] + (m[2] ? '/' + m[2] : ''));
+    QUOTED.lastIndex = 0;
+    while ((m = QUOTED.exec(src))) { const r = m[1].replace(/\/+$/, ''); if (r && r !== '/api') set.add(r); }
   }
   return set;
+}
+
+let failures = 0;
+function ok(name, cond, extra) {
+  if (cond) { console.log('  ✓ ' + name); return; }
+  failures++; console.log('  ✗ ' + name + (extra ? ' — ' + extra : ''));
 }
 
 function main() {
   const code = [...routesInCode()].sort();
   const record = process.argv.includes('--record');
-  const baseline = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : { routes: [] };
-  const known = new Set([...(baseline.routes || []), ...Object.keys(P.REGISTRY), ...P.PUBLIC]);
+  const pending = JSON.parse(fs.readFileSync(PENDING, 'utf8'));
+  const pendingSet = new Set(pending.routes || []);
 
   if (record) {
-    fs.writeFileSync(BASELINE, JSON.stringify({ generated_at: new Date().toISOString(), note: 'مسارات موجودة قبل بوابة الصلاحيات — تقلّل بالمراجعة، متزيدش.', routes: code }, null, 2) + '\n');
-    console.log('baseline written: ' + code.length + ' routes');
+    const keep = code.filter((r) => pendingSet.has(r) || Object.keys(P.REGISTRY).includes(r));
+    fs.writeFileSync(PENDING, JSON.stringify({ ...pending, generated_at: new Date().toISOString(), routes: keep }, null, 2) + '\n');
+    console.log('pending: ' + (pending.routes || []).length + ' ⇒ ' + keep.length);
     return 0;
   }
 
-  const unmapped = code.filter((r) => !known.has(r));
-  const stale = [...known].filter((r) => !code.includes(r) && !P.PUBLIC.includes(r));
+  console.log('مسارات في الكود: ' + code.length + ' · معلنة في REGISTRY: ' + Object.keys(P.REGISTRY).length + ' · pending: ' + pendingSet.size);
 
-  console.log('routes in code: ' + code.length);
-  console.log('declared in perms.js: ' + Object.keys(P.REGISTRY).length);
-  console.log('baseline (pre-gate): ' + (baseline.routes || []).length);
-  console.log('UNMAPPED (new, undeclared): ' + unmapped.length);
-  if (unmapped.length) {
-    console.log('\nمسارات جديدة من غير إعلان صلاحية:');
-    for (const r of unmapped.slice(0, 40)) console.log('  ' + r);
-    console.log('\nالحل: ضيفها في perms.js بالصلاحية الصح، أو اكتب صف في الشيت لو محتاجة قرار.');
-    return 1;
-  }
-  if (stale.length) console.log('\nتنبيه (مش فشل): ' + stale.length + ' مسار معلن/مسجل مش موجود في الكود — راجعه وامسحه.');
-  console.log('\nOK: كل مسار جديد معلن.');
-  return 0;
+  console.log('\n١) ratchet — كل مسار في الكود معلن أو في الـpending:');
+  const unmapped = code.filter((r) => !pendingSet.has(r) && !P.lookup(r) && !P.isPublic(r));
+  ok('مفيش مسار جديد من غير إعلان', unmapped.length === 0, unmapped.slice(0, 5).join(', '));
+
+  console.log('\n٢) مسار غير معلن ⇒ مرفوض:');
+  const d1 = P.decide('/api/zzz-undeclared-route', { role: 'admin' });
+  ok('unmapped مرفوض للأدمن كمان', d1.allow === false && d1.reason === 'unmapped_denied', JSON.stringify(d1));
+
+  console.log('\n٣) مسار معلن ودوره مسموح ⇒ مسموح:');
+  P.REGISTRY['/api/__perm_test__'] = { roles: ['admin', 'operations'] };
+  const d2 = P.decide('/api/__perm_test__', { role: 'operations' });
+  ok('declared + role مسموح', d2.allow === true && d2.reason === 'declared', JSON.stringify(d2));
+
+  console.log('\n٤) مسار معلن ودور مش مسموح ⇒ مرفوض:');
+  const d3 = P.decide('/api/__perm_test__', { role: 'portal' });
+  ok('declared + role غلط مرفوض', d3.allow === false && d3.reason === 'role_denied', JSON.stringify(d3));
+  delete P.REGISTRY['/api/__perm_test__'];
+
+  console.log('\n٥) المسارات العامة مفتوحة:');
+  for (const r of ['/api/login', '/api/health', '/api/version']) ok(r + ' مفتوح', P.decide(r, null).allow === true);
+
+  console.log('\n٦) مسارات الـpending مسموحة مؤقتًا ومسجلة:');
+  const sample = [...pendingSet].slice(0, 3);
+  for (const r of sample) { const d = P.decide(r, { role: 'sales' }); ok(r + ' (' + d.reason + ')', d.allow === true && (d.reason === 'pending' || d.reason === 'public')); }
+
+  console.log('\n' + (failures ? 'فشل ' + failures + ' شرط' : 'كله تمام: ' + code.length + ' مسار، الافتراضي منع.'));
+  return failures ? 1 : 0;
 }
 
 process.exit(main());

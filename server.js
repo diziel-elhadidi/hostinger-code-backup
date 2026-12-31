@@ -1651,15 +1651,18 @@ async function apiInner(req, res, url) {
     } }
   {   // perm-shadow (2026-12-12): تسجيل مين بيوصل راوتات صف (أ) وهل can() هتسمح له — بدون أي تغيير في السلوك
     try { const _pu = getUser(req); if (_pu) { require('./permshadow').note(p, method, _pu); require('./viewlog').note(_pu, p, method); } } catch (e) {}
-  // ROUTEPERMS-LOG (2026-12-31، بند «الصلاحيات مقفولة افتراضيًا»): تسجيل قرار سجل المسارات.
-  //   log (افتراضي): بيسجل بس — مفيش منع خالص. enforce: بيرمي 403 للمسار غير المعلن أو غير المسموح.
-  //   الرجوع سطر واحد: PERM_ENFORCE غير معيّن = log.
+  // ROUTEPERMS-GATE (2026-12-31، بند «الصلاحيات مقفولة افتراضيًا»): **الافتراضي منع**.
+  //   REGISTRY ⇒ أدوار معلنة · PENDING ⇒ استثناء مكتوب مؤقت (بيتسجل) · PUBLIC ⇒ مفتوح بطبيعته · غير كده ⇒ 403.
+  //   الاستثناء الوحيد: لو السجل نفسه وقع (خطأ داخلي) بنسمح ونسجل routeperm_error — القاعدة الجديدة ما توقعش الموقع.
   { let _rd = null;
-    try { _rd = require('./routeperms').decide(String((url && url.pathname) || ''), (() => { try { return getUser(req); } catch (e) { return null; } })()); } catch (e) { _rd = null; }
-    if (_rd && (!_rd.mapped || !_rd.allow)) {
-      try { const _ru = (() => { try { return getUser(req); } catch (e) { return null; } })(); D.audit(_ru && _ru.username, _rd.mapped ? 'routeperm_denied' : 'routeperm_unmapped', 'perm', String((url && url.pathname) || ''), { role: _ru && _ru.role, mode: _rd.mode, method: method }); } catch (e) {}
-      if (_rd.mode === 'enforce') throw forbid('غير مسموح');
-    } }   // UJ-SC-06: «من شاف إيه» — تسجيل قراءة السجلات الحساسة (قراءة بس: سطر تدقيق view_record، ومفيش أي كتابة على البيانات)
+    const _rp = String((url && url.pathname) || '');
+    const _ru = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    try { _rd = require('./routeperms').decide(_rp, _ru); } catch (e) { _rd = null; try { D.audit(_ru && _ru.username, 'routeperm_error', 'perm', _rp, { err: String((e && e.message) || e).slice(0, 120) }); } catch (e2) {} }
+    if (_rd && !_rd.allow) {
+      try { D.audit(_ru && _ru.username, 'routeperm_denied', 'perm', _rp, { reason: _rd.reason, role: _ru && _ru.role, method: method }); } catch (e) {}
+      throw forbid('غير مسموح');
+    }
+    if (_rd && _rd.reason === 'pending') { try { D.audit(_ru && _ru.username, 'routeperm_pending', 'perm', _rp, { role: _ru && _ru.role }); } catch (e) {} } }   // UJ-SC-06: «من شاف إيه» — تسجيل قراءة السجلات الحساسة (قراءة بس: سطر تدقيق view_record، ومفيش أي كتابة على البيانات)
   }
   // SEC-REVIEWER-GATE-BYPASS (2026-12-25، أمر محمد 253221122): بوابة المراجع المستقل اتنقلت هنا — قبل أي راوت موديول.
   // قبل كده كانت عند سطر ٢١٦٧ جوه apiInner بعد ٧٤ راوتر، فمسارات كتابة (links · weigh · agreements · truck-licences · agent-targets · staff) كانت بتعدّيها.

@@ -2,29 +2,40 @@
 // routeperms.js — سجل صلاحيات المسارات (بند «الصلاحيات مقفولة افتراضيًا»)
 //
 // ⚠️ ده مش بديل perms.js. perms.js هو نظام الصلاحيات القائم (perm_grant · view/edit/approve · «الشاشة غير
-// المسجلة = مقفولة»). الملف ده بيغطي الحاجة الناقصة: **ربط كل مسار API بصلاحية معلنة**، عشان أي مسار جديد
-// ما يبقاش مفتوح في السكوت.
+// المسجلة = مقفولة»). الملف ده بيغطي الناقصة: **ربط كل مسار API بصلاحية معلنة**.
 //
-//   • أي مسار مش معلن هنا ⇒ 403 في وضع enforce، وlog في وضع log.
-//   • الشكل: '/api/<group>[/<sub>]': { roles: [...] }  أو  { screen: '<screen>', action: 'view'|'edit'|'approve' }
-//   • الأدوار الفعلية بعد التحويل (sales_mgr ⇒ sales …) — roles.js:7
-//   • الاستثناءات العامة تتكتب صريحة في PUBLIC — مفيش استثناء مخفي.
+// القاعدة (2026-12-31): **الافتراضي منع.**
+//   • مسار في REGISTRY ⇒ يُسمح بس للأدوار المعلنة.
+//   • مسار في PENDING (routeperms.pending.json) ⇒ مسموح مؤقتًا + يتسجل routeperm_pending.
+//     دي قايمة استثناءات مكتوبة (٣٥٨ مسار) بتيجي من الكود قبل البوابة — **بتقل، مبتزيدش**.
+//   • مسار في PUBLIC ⇒ مفتوح بطبيعته (دخول · صحة · نسخة · عرض عام).
+//   • أي مسار تاني ⇒ **رفض**.
 //
-// مرحلي: PERM_ENFORCE = 'log' (افتراضي) | 'enforce'. الرجوع سطر واحد، ومفيش نشر.
-// ⚠️ متفعّلش enforce والسجل فاضي: كل مسار غير معلن هيبقى 403. enforce بعد ما REGISTRY يتعبّى، مش قبله.
-// ملاحظة: الملف ده **ما بيحمّلش db** — عشان يقدر يستخدمه اختبار الـCI من غير ما يفتح قاعدة.
+// ما بيحمّلش db — عشان اختبار الـCI يشتغل من غيره.
+// ⚠️ routeperms.pending.json هو الاستثناء الوحيد: أي مسار جديد مش فيه ومش في REGISTRY ⇒ مرفوض.
 
-const MODE = () => String(process.env.PERM_ENFORCE || 'log').toLowerCase() === 'enforce';
+const fs = require('node:fs');
+const path = require('node:path');
 
-// مسارات مفتوحة بطبيعتها (دخول · صحة · نسخة · عرض عام). القايمة دي هي الاستثناء الوحيد.
+// مسارات مفتوحة بطبيعتها. القايمة دي هي الاستثناء العام الوحيد.
 const PUBLIC = [
   '/api/login', '/api/logout', '/api/health', '/api/version', '/api/meta', '/api/public',
   '/api/auth/otp', '/api/portal', '/api/notify', '/api/chat', '/api/legal', '/api/links',
   '/api/account-deletion-self', '/api/devicepos', '/api/places',
 ];
 
-// السجل — بيتبني تدريجيًا. الفاضي هنا معناه: كل حاجة لسه في الـbaseline (log فقط).
+// السجل — بيتبني تدريجيًا بالمراجعة.
 const REGISTRY = Object.create(null);
+
+let _pending = null;
+function pendingSet() {
+  if (_pending) return _pending;
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'routeperms.pending.json'), 'utf8'));
+    _pending = new Set(j.routes || []);
+  } catch (e) { _pending = new Set(); }
+  return _pending;
+}
 
 function norm(pathname) {
   const s = String(pathname || '').split('?')[0];
@@ -53,13 +64,13 @@ function allows(rule, u) {
   return false;
 }
 
-// decide — بيرجع { mapped, allow, mode }. مفيش رمي استثناء هنا: القرار للمتصل.
+// decide — { mapped, allow, mode, reason }. مفيش رمي استثناء: القرار للمتصل.
 function decide(pathname, u) {
-  const mode = MODE() ? 'enforce' : 'log';
-  if (isPublic(pathname)) return { mapped: true, allow: true, mode, public: true };
+  if (isPublic(pathname)) return { mapped: true, allow: true, reason: 'public' };
   const hit = lookup(pathname);
-  if (!hit) return { mapped: false, allow: !MODE(), mode };
-  return { mapped: true, allow: allows(hit.rule, u), mode };
+  if (hit) return { mapped: true, allow: allows(hit.rule, u), reason: allows(hit.rule, u) ? 'declared' : 'role_denied', key: hit.key };
+  if (pendingSet().has(norm(pathname))) return { mapped: false, allow: true, reason: 'pending' };
+  return { mapped: false, allow: false, reason: 'unmapped_denied' };
 }
 
-module.exports = { REGISTRY, PUBLIC, decide, isPublic, lookup, allows, MODE };
+module.exports = { REGISTRY, PUBLIC, decide, isPublic, lookup, allows, pendingSet };
