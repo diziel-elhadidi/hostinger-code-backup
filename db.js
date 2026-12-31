@@ -855,6 +855,21 @@ function insert(e, obj, user) {
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
+  // TRIP-CREATE-REQUIRES-OPERATOR (٣١ ديسمبر ٢٠٢٦): النقلة ماتتعملش من غير مشغّل مربوط.
+  // العربية لازم يكون لها مورد أو مالك (trucks.supplier / owner1 / owner2 / ربط مالك نشط) —
+  // عربية بلا مشغّل معناها نقلة مش منسوبة لحد: مفيش حد بيتحاسب على الديزل ولا الصيانة ولا التسوية.
+  if (e === 'operations' && obj && String(obj.truck || '').trim()) {
+    const _t = String(obj.truck).trim();
+    const _tr = (() => { try { return db.prepare('SELECT code, supplier, owner1, owner2 FROM trucks WHERE code=?').get(_t); } catch (err) { return null; } })();
+    if (!_tr) { const _er = new Error('العربية ' + _t + ' مش موجودة في الأسطول — اربطها الأول'); _er.status = 400; _er.code = 'TRIP_TRUCK_UNKNOWN'; throw _er; }
+    const _op = String(_tr.supplier || '').trim() || String(_tr.owner1 || '').trim() || String(_tr.owner2 || '').trim();
+    let _linked = false;
+    if (!_op) { try { _linked = !!db.prepare("SELECT 1 FROM truck_owner_links WHERE truck=? AND status='نشط' LIMIT 1").get(_t); } catch (err) { _linked = false; } }
+    if (!_op && !_linked) {
+      const _er = new Error('العربية ' + _t + ' مالهاش مورد ولا مالك مربوط — اربطها قبل ما تعمل نقلة. النقلة بلا مشغّل مالهاش حد يتحاسب على ديزلها ولا صيانتها ولا تسويتها.');
+      _er.status = 400; _er.code = 'TRIP_NO_OPERATOR'; throw _er;
+    }
+  }
   // 2026-12-31: نفس بوابة المصروف على **الإنشاء** كمان — مصروف بيتولد «معتمد» من غير صورة
   // أو بيتولد معتمد من نفس اللي صرفه كان بيعدّي من غير ما حد يشوفه.
   if (e === 'expenses' && obj && String(obj.status || '') === 'معتمد') {
