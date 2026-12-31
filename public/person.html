@@ -40,67 +40,7 @@
 <body>
 <div class="top"><div style="flex:1"><div class="t" id="nm">شغل الشخص</div><div class="sub" id="sub">بيحمّل…</div></div><span id="bell" class="pill" style="cursor:pointer" title="إشعارات">🔔</span><a class="pill" href="/staff/#/hq">المقر</a></div>
 <div class="wrap" id="root"><div class="card">بيحمّل…</div></div>
-<script>
-(function(){
-  var code = new URLSearchParams(location.search).get('code') || '';
-  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function pill(s){var c=/منفذ|مكتمل/.test(s)?'done':/قيد التنفيذ/.test(s)?'run':/انتظار|اعتماد/.test(s)?'wait':'';return '<span class="pill '+c+'">'+esc(s||'—')+'</span>';}
-  fetch('/api/aihq/hq',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-    var org=(d&&d.org)||[], me=null;
-    for(var i=0;i<org.length;i++) if(org[i].code===code) me=org[i];
-    var list=((d&&d.tasks_by_person)||{})[code]||[];
-    if(!me){ document.getElementById('nm').textContent='مفيش موظف بالكود ده';
-      document.getElementById('sub').textContent=code||'—';
-      document.getElementById('root').innerHTML='<div class="card empty">مفيش حد بالكود '+esc(code)+'. ارجع للمقر واختار اسم من كروت الأقسام.</div>'; return; }
-    document.getElementById('nm').textContent=me.name;
-    document.getElementById('sub').textContent=me.role+(me.dept?(' • '+me.dept):'')+' • '+me.code;
-    document.title='ديزل — '+me.name;
-    var total=me.tasks||0, done=me.done||0, open=total-done, pct=total?Math.round(done/total*100):0;   // النسبة = منفذ ÷ مسند (لا متوسط pct)
-    var h='<div class="card"><div class="grid">'
-      +'<div class="cell"><div class="k">مهام مسندة</div><div class="v">'+total+'</div></div>'
-      +'<div class="cell"><div class="k">مفتوحة</div><div class="v">'+open+'</div></div>'
-      +'<div class="cell"><div class="k">منفذة</div><div class="v">'+done+'</div></div>'
-      +'<div class="cell"><div class="k">نسبة الإنجاز</div><div class="v">'+(total?pct+'%':'—')+'</div></div>'
-      +'</div><div class="bar"><i style="width:'+(total?pct:0)+'%"></i></div>'
-      +'<div class="sub" style="font-size:11.5px">'+(total?('النسبة = المنفذ ('+done+') ÷ المسند ('+total+')'):'0 مهام مسندة في النظام')+'</div></div>';
-    if(list.length){
-      h+='<div class="card"><table><thead><tr><th>الكود</th><th>المهمة</th><th>الحالة</th><th>الأولوية</th><th>الموعد</th><th>المشروع</th></tr></thead><tbody>'
-        +list.map(function(t){return '<tr><td dir="ltr">'+esc(t.code)+'</td><td>'+esc(t.title)+'</td><td>'+pill(t.status)+'</td><td>'+esc(t.priority||'—')+'</td><td dir="ltr">'+esc(String(t.due||'—').slice(0,10))+'</td><td>'+esc(t.project||'—')+'</td></tr>';}).join('')
-        +'</tbody></table></div>';
-    } else { h+='<div class="card empty">مفيش مهام مسندة للشخص ده في النظام.</div>'; }
-    document.getElementById('root').innerHTML=h;
-  }).catch(function(e){ document.getElementById('root').innerHTML='<div class="card empty">مش قادر أجيب البيانات.</div>'; });
-})();
-</script>
+<script defer src="/_inline/public--person-1.js"></script>
 
-<script>
-(function(){
-  var code=new URLSearchParams(location.search).get('code')||'';
-  function paint(){
-    fetch('/api/aihq/notifs',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-      var mine=(d.notifications||[]).filter(function(n){return String(n.agent_code||'')===code;});
-      var un=mine.filter(function(n){return !n.read_at;}).length;
-      var b=document.getElementById('bell'); if(!b) return;
-      b.textContent='\uD83D\uDD14'+(un?(' '+un):'');
-      b.onclick=function(){
-        var ov=document.createElement('div');
-        ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2000;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px';
-        var k=document.createElement('div');
-        k.style.cssText='background:var(--card,#fff);border:1px solid var(--line,#E4E8EB);border-radius:16px;padding:14px;max-width:520px;width:100%;max-height:75vh;overflow:auto;text-align:start';
-        var hd=document.createElement('div'); hd.style.cssText='font-weight:900;font-size:14px;margin-bottom:8px'; hd.textContent='إشعارات '+code+' — '+un+' غير مقروء'; k.appendChild(hd);
-        mine.slice(0,40).forEach(function(n){
-          var r=document.createElement('div'); r.style.cssText='padding:6px 8px;border:1px solid var(--line,#E4E8EB);border-radius:9px;margin:3px 0';
-          var a=document.createElement('div'); a.style.cssText='font-size:11.5px;font-weight:700'; a.textContent=String(n.text||''); r.appendChild(a);
-          var m=document.createElement('div'); m.style.cssText='font-size:10px;color:var(--muted,#6b7a86)'; m.textContent=String(n.type||'')+' • '+String(n.created_at||'').slice(0,16); r.appendChild(m);
-          k.appendChild(r);
-        });
-        var cl=document.createElement('div'); cl.style.cssText='margin-top:10px;text-align:center;padding:8px;border:1px solid var(--line,#E4E8EB);border-radius:10px;font-size:12px;font-weight:800;cursor:pointer'; cl.textContent='إغلاق';
-        cl.onclick=function(){ov.remove();}; k.appendChild(cl);
-        ov.appendChild(k); document.body.appendChild(ov);
-      };
-    }).catch(function(e){ console.error('person bell', e&&e.message); });
-  }
-  paint();
-})();
-</script>
+<script defer src="/_inline/public--person-2.js"></script>
 </body></html>
