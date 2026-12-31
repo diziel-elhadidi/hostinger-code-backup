@@ -80,7 +80,7 @@ t('الصفحات اللي ولّدتها مش نسخة حرفية من صفحة
     const b = s.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<head[\s\S]*?<\/head>/gi, '');
     return crypto.createHash('sha1').update(b.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).digest('hex');
   };
-  const mine = ['/ar/trucks/index.html', '/ar/cargo/index.html', '/download/index.html'];
+  const mine = ['/ar/trucks/index.html', '/ar/cargo/index.html'];
   const others = pub.filter(x => !mine.includes(x.rel));
   const bad = [];
   for (const r of mine) {
@@ -93,7 +93,7 @@ t('الصفحات اللي ولّدتها مش نسخة حرفية من صفحة
 });
 
 t('الصفحات الجديدة مولّدة وموجودة في الخريطة بعنوانها الصح', () => {
-  for (const u of ['/ar/trucks/', '/ar/cargo/', '/download/']) {
+  for (const u of ['/ar/trucks/', '/ar/cargo/']) {
     const f = path.join(ROOT, u, 'index.html');
     assert.ok(fs.existsSync(f), 'الصفحة مش موجودة: ' + u);
     assert.strictEqual(canonicalOf(read(f)), SITE + u, 'canonical غلط في ' + u);
@@ -118,12 +118,13 @@ t('/ar/cargo/ ٢٠ نوع بوصف مختلف مش فاضي', () => {
     assert.ok(!grid.includes(w), 'نص نافيجيشن جوه الكروت: ' + w);
 });
 
-t('/download/ بيربط ملفات APK موجودة فعلًا + جوجل بلاي', () => {
-  const h = read(path.join(ROOT, 'download/index.html'));
-  const apks = [...h.matchAll(/href="(\/download\/apk\/[^"]+\.apk)"/g)].map(m => m[1]);
-  assert.ok(apks.length >= 3, 'روابط APK: ' + apks.length);
-  for (const a of apks) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(a))), 'ملف مش موجود: ' + a);
-  assert.ok(/play\.google\.com\/store\/apps\/details\?id=/.test(h), 'رابط جوجل بلاي ناقص');
+t('/download/ مبيتمنعش من الراوت الحقيقي (apkpage) — مفيش ملف بيغطّيه', () => {
+  // قرار محمد ٢٠٢٦-١٢-٣١: مفيش ملفات APK خالص — كل التوجيه على جوجل بلاي، و/downoad بيتبني من apkpage.js
+  assert.ok(!fs.existsSync(path.join(ROOT, 'download/index.html')), 'فيه ملف بيغطّي راوت /download');
+  assert.ok(locs.map(norm).includes(norm(SITE + '/download')), '/download مش في sitemap');
+  const apk = read(path.join(__dirname, '..', 'apkpage.js'));
+  assert.ok(!/\.apk["'?]/.test(apk), 'apkpage بيعرض ملف APK — قرار محمد: جوجل بلاي بس');
+  assert.ok(/play\.google\.com\/store\/apps\/details/.test(apk), 'apkpage مفيهوش لينكات جوجل بلاي');
 });
 
 let fail = 0;
