@@ -623,7 +623,14 @@ function collectCheque(paymentId, at, by) {
   try {
     db.prepare('UPDATE invoice_payments SET collected_at=?, collected_by=? WHERE id=?').run(at || new Date().toISOString().slice(0, 10), by || null, paymentId);
   } catch (e) { return { ok: false, code: 'COLLECT_FAILED', message: String((e && e.message) || e) }; }
-  try { D.bump(); } catch (e) {}
+  // UJ-SILENT-CATCH-MONEY (٣١ ديسمبر): كان catch فاضي — لو bump فشل الكاش بيفضل قديم والمستحق المقفول
+  // مش بيبان لحد، والفلوس بتتحصّل في السكوت. الدفعة بتتحصّل برضه (التحديث فوق نجح)، بس الفشل بيتسجل.
+  try { D.bump(); } catch (e) {
+    const _bm = String((e && e.message) || e);
+    try { require('./procsafe').note('bump_failed', e, { where: 'invoices.js:626', invoice_no: p.invoice_no }); } catch (x) { console.error('invoices: procsafe.note فشل — ' + String((x && x.message) || x)); }
+    console.error('invoices: D.bump() فشل بعد تحصيل شيك — الكاش ممكن يكون قديم: ' + _bm);
+    try { D.audit('system', 'invoices_bump_failed', 'invoices', String(p.invoice_no || ''), { payment: paymentId, error: _bm.slice(0, 200) }); } catch (x) { console.error('invoices: تدقيق فشل الـbump فشل — ' + String((x && x.message) || x)); }
+  }
   return { ok: true, id: paymentId, invoice_no: p.invoice_no, collected_at: at || new Date().toISOString().slice(0, 10) };
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }
