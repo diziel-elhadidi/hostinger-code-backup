@@ -623,7 +623,8 @@ function collectCheque(paymentId, at, by) {
   try {
     db.prepare('UPDATE invoice_payments SET collected_at=?, collected_by=? WHERE id=?').run(at || new Date().toISOString().slice(0, 10), by || null, paymentId);
   } catch (e) { return { ok: false, code: 'COLLECT_FAILED', message: String((e && e.message) || e) }; }
-  try { D.bump(); } catch (e) {}
+  // MONEY-CATCHES (٣١ ديسمبر ٢٠٢٦): فشل bump = كاش حساب قديم على الفواتير — مايصحّش يضيع بصمت.
+  try { D.bump(); } catch (e) { require('./procsafe').note('invoices_bump_failed', e, { where: 'invoices.js:626' }); }
   return { ok: true, id: paymentId, invoice_no: p.invoice_no, collected_at: at || new Date().toISOString().slice(0, 10) };
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }

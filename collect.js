@@ -323,7 +323,8 @@ function saveSettings(body, u) {
     if (body[k] != null && body[k] !== '') { const v = +body[k]; if (Number.isFinite(v) && v >= 0) next[k] = v; }
   }
   x.setSetting('collect', next);
-  try { require('./db').audit((u && u.username) || 'system', 'collect_settings', 'settings', 'collect', next); } catch (e) { }
+  // MONEY-CATCHES (٣١ ديسمبر ٢٠٢٦): كان catch فاضي — فشل تدقيق تعديل إعدادات التحصيل كان بيضيع بصمت.
+  try { require('./db').audit((u && u.username) || 'system', 'collect_settings', 'settings', 'collect', next); } catch (e) { require('./procsafe').note('collect_settings_audit_failed', e, { where: 'collect.js:collect_settings' }); }
   return { ok: true, settings: next };
 }
 
