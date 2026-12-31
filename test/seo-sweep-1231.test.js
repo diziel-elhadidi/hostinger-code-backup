@@ -132,6 +132,18 @@ t('/download/ = stub تحويل لـ/download — مش صفحة محتوى ول�
   assert.ok(/play\.google\.com\/store\/apps\/details/.test(apk), 'apkpage مفيهوش لينكات جوجل بلاي');
 });
 
+t('/en/cargo/ مفيهوش وصف مكرر حرفيًا على كل الكروت', () => {
+  const h = read(path.join(ROOT, 'en/cargo/index.html'));
+  const cards = [...h.matchAll(/<a class="sp-card" href="\/en\/cargo\/([^/"]+)\/"><b>([^<]+)<\/b>/g)];
+  assert.ok(cards.length >= 20, 'عدد الكروت: ' + cards.length);
+  const grid = h.split('<div class="sp-grid">')[1].split('</div>')[0];
+  const spans = [...grid.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1].trim());
+  assert.strictEqual(spans.length, 0, 'فيه ' + spans.length + ' وصف مكرر على الكروت');
+  const titles = cards.map(c => c[2].trim());
+  assert.strictEqual(new Set(titles).size, titles.length, 'عناوين كروت مكررة');
+  for (const c of cards) assert.ok(fs.existsSync(path.join(ROOT, 'en/cargo', c[1], 'index.html')), 'صفحة مش موجودة: ' + c[1]);
+});
+
 t('النسخ الإنجليزي موجودة ومربوطة بالعربي بـhreflang', () => {
   for (const [en, ar] of [['/en/trucks/', '/ar/trucks/'], ['/en/cargo/', '/ar/cargo/']]) {
     const f = path.join(ROOT, en, 'index.html');
