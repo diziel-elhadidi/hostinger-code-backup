@@ -4193,7 +4193,27 @@ async function route(ctx) {
       const curPm = (up.pay_method && methods.includes(up.pay_method)) ? up.pay_method : null;
       return send(res, 200, { methods, current: curPm, saved: up.pay_method || null }), true;
     }
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح');
+      // DEF-021 (UI-270): «مفيش تصدير Excel/CSV، طباعة PDF بس» — التصدير على نفس مسار الكشف وبنفس صلاحيته،
+      //   بنفس أعمدة الجدول اللي على الشاشة. BOM في الأول عشان العربي يفتح صح في Excel، والتنسيق CSV (Excel بيفتحه مباشرة).
+      const _fmt = String((url && url.searchParams.get('format')) || '').toLowerCase();
+      if (_fmt === 'csv' || _fmt === 'xlsx') {
+        const x0 = context(u) || {};
+        const q = (v) => { const t = (v == null ? '' : String(v)); return /[",\n\r;]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const head = ['التاريخ', 'البيان', 'العملية', 'النوع', 'الكمية', 'النولون', 'بياتات', 'عطلات', 'رسوم طريق', 'إكرامية', 'الإجمالي', 'الضريبة', 'عهدة', 'دفعة', 'القيمة النهائية', 'الرصيد', 'ملاحظات'];
+        const rows = [head.map(q).join(',')];
+        for (const l of (s.lines || [])) {
+          const isPay = l.kind === 'pay';
+          const label = isPay ? [l.type, l.method, l.doc_no, l.operation ? ('على ' + l.operation) : ''].filter(Boolean).join(' • ') : '';
+          rows.push([String(l.date || '').slice(0, 10), label, l.operation || '', l.type || '', isPay ? '' : l.qty, isPay ? '' : l.rate, isPay ? '' : l.overnight, isPay ? '' : l.detention, isPay ? '' : l.road, isPay ? '' : l.tip, isPay ? '' : l.total, isPay ? '' : l.vat, isPay ? '' : l.custody, isPay ? l.payment : '', isPay ? '' : l.invoice, l.balance, l.notes || ''].map(q).join(','));
+        }
+        const _fn = 'statement-' + String((x0 && x0.p && x0.p.code) || 'party').replace(/[^A-Za-z0-9_-]/g, '') + '-' + D.now().slice(0, 10) + '.csv';
+        res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + _fn + '"', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.end('\ufeff' + rows.join('\r\n') + '\r\n');
+        try { D.audit(u.username, 'statement_export', 'parties', String((x0 && x0.p && x0.p.code) || ''), { format: 'csv', lines: (s.lines || []).length, cur: s.currency || null }); } catch (e) {}
+        return true;
+      }
+      return send(res, 200, s), true; }
     throw nf();
   }
 
