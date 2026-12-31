@@ -42,18 +42,22 @@ const CHILD = [
 function run(codeEnv, force) {
   const env = Object.assign({}, process.env, { DATA_DIR: TMP, NODE_ENV: 'test', DIZIEL_KEEP_ALIVE_ON_REJECTION: '1' });
   if (codeEnv) env.SCM_CODE_ENV = codeEnv; else delete env.SCM_CODE_ENV;
-  if (force) env.FORCE_TEST_FILTER = '1'; else delete env.FORCE_TEST_FILTER;
+  if (force === '0') env.FORCE_TEST_FILTER = '0'; else if (force) env.FORCE_TEST_FILTER = '1'; else delete env.FORCE_TEST_FILTER;
   const out = execFileSync(process.execPath, ['-e', CHILD], { cwd: ROOT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   const m = String(out).match(/@@TF132@@([\s\S]*?)@@END@@/);
   if (!m) throw new Error('مفيش مخرَج من العملية الابنة: ' + String(out).slice(-200));
   return JSON.parse(m[1]);
 }
 
-// الإصلاح نفسه: على برود المفتاح القسري مايشتغلش، فالصفوف التجريبية تفضل ظاهرة (بشارة) مش مختفية
+// ٣١ ديسمبر ٢٠٢٦ (تصحيح تست): القاعدة اتغيّرت بقرار محمد ٢٦/١٢ (268521746) — فلتر التيست شغال
+// على برود افتراضيًا، والإطفاء بمفتاح صريح FORCE_TEST_FILTER=0. الفحص بقى بيقيس القاعدة الجديدة.
 const prod = run('dashboard', true);
-ok(prod.tf === false, 'برود + FORCE_TEST_FILTER=1: الفلتر مقفول', 'testFilterOn()=' + prod.tf);
-ok(prod.noTest === '', 'برود: noTest(operations) بيرجّع فراغ', JSON.stringify(prod.noTest));
-ok(prod.noTestParties === '', 'برود: noTest(parties) بيرجّع فراغ', JSON.stringify(prod.noTestParties));
+ok(prod.tf === true, 'برود + FORCE_TEST_FILTER=1: الفلتر شغال (قرار ٢٦/١٢)', 'testFilterOn()=' + prod.tf);
+ok(/is_test/.test(String(prod.noTest)), 'برود: noTest(operations) بيرجّع شرط is_test', JSON.stringify(prod.noTest));
+ok(/is_test/.test(String(prod.noTestParties)), 'برود: noTest(parties) بيرجّع شرط is_test', JSON.stringify(prod.noTestParties));
+const off = run('dashboard', '0');
+ok(off.tf === false, 'برود + FORCE_TEST_FILTER=0: الفلتر مقفول (مفتاح الإطفاء)', 'testFilterOn()=' + off.tf);
+ok(off.noTest === '', 'برود + الإطفاء: noTest بيرجّع فراغ', JSON.stringify(off.noTest));
 
 // وبيئة التيست لسه بتقدر تشغّله قسرًا للتجربة
 const tst = run('test', true);
@@ -62,10 +66,11 @@ ok(tst.tf === true, 'تيست + FORCE_TEST_FILTER=1: الفلتر شغال', 'te
 ok(tst.isTestEnv === true && tst.noTest === '', 'تيست: isTestEnv()=true فـnoTest بترجّع فراغ بالتصميم', JSON.stringify({ isTestEnv: tst.isTestEnv, noTest: tst.noTest }));
 
 const plain = run('dashboard', false);
-ok(plain.tf === false, 'برود من غير المفتاح: الفلتر مقفول', 'testFilterOn()=' + plain.tf);
+ok(plain.tf === true, 'برود من غير المفتاح: الفلتر شغال افتراضيًا (قرار ٢٦/١٢)', 'testFilterOn()=' + plain.tf);
 
 const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
-ok(/r\.is_test === 1 \|\| r\.is_test === true/.test(app) && /tag-test/.test(app) && /تجريبي/.test(app), 'public/app.js بيرسم شارة «تجريبي» على صفوف is_test في القايمة العامة');
+// ٣١ ديسمبر ٢٠٢٦ (تصحيح تست): الشارة موجودة، بس الشرط بقى isTestVal(r.is_test) بدل المقارنة المباشرة.
+ok(/isTestVal\(r\.is_test\)/.test(app) && /tag-test/.test(app) && /تجريبي/.test(app), 'public/app.js بيرسم شارة «تجريبي» على صفوف is_test في القايمة العامة');
 
 console.log('\n' + (fails ? 'FAILED' : 'ALL PASS') + ': ok' + passes + ' xx' + fails);
 console.log('COUNTER ok=' + passes + ' bad=' + fails);
