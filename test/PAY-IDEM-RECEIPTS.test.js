@@ -81,5 +81,19 @@ const n = (sql, ...a) => { try { const q = () => D.db.prepare(sql).get(...a); co
   ok(n("SELECT COUNT(*) c FROM audit WHERE action='payment_receipt_possible_duplicate'") >= 1, '٨) والاحتمال متسجل في سجل التدقيق', 'audit');
   ok(n("SELECT COUNT(*) c FROM payment_receipts WHERE client_id='CL-ID2'") === 3, '٨) الصفين الاتنين موجودين (مفيش حذف صامت)', 'rows=3');
 
+  // ── ٦) البوابة (الموبايل): نفس المفتاح على تسجيل الشيك ⇒ شيك واحد ──────────
+  const ckClient = H.sess(H.user('idem_client', 'portal', { party: 'CL-ID1', perms: JSON.stringify({ owner: true }) }));
+  const CHQ = { 'x-app-area': 'client' };
+  const chqBody = (k) => ({ amount: 900, cheque_no: 'CHQ-IDEM-1', bank: 'بنك مصر', cheque_date: today, idempotency_key: k });
+  const p1 = await H.call('POST', '/api/portal/cheques', { cookie: ckClient, headers: CHQ, body: chqBody('PORTAL-K1') });
+  ok(p1.status === 200, '٩) البوابة: تسجيل شيك ٢٠٠', p1.status + ' ' + String(p1.body).slice(0, 160));
+  const pno1 = (p1.json || {}).receipt_no;
+  const p2 = await H.call('POST', '/api/portal/cheques', { cookie: ckClient, headers: CHQ, body: chqBody('PORTAL-K1') });
+  ok(p2.status === 200 && (p2.json || {}).receipt_no === pno1, '٩) نفس المفتاح ⇒ نفس الإيصال', p2.status + ' ' + (p2.json || {}).receipt_no);
+  ok((p2.json || {}).duplicate === true, '٩) ومعلّم duplicate:true', JSON.stringify((p2.json || {}).duplicate));
+  ok(n("SELECT COUNT(*) c FROM payment_receipts WHERE client_id='CL-ID1' AND method='cheque'") === 1, '١٠) شيك واحد بس في الداتابيز', 'rows');
+  const p3 = await H.call('POST', '/api/portal/cheques', { cookie: ckClient, headers: CHQ, body: { amount: 900, cheque_no: 'CHQ-IDEM-1', bank: 'بنك مصر', cheque_date: today, idempotency_key: 'PORTAL-K2' } });
+  ok(p3.status === 200 && (p3.json || {}).receipt_no !== pno1, '١٠) مفتاح تاني من البوابة ⇒ شيك جديد (مفيش دمج زيادة)', p3.status + ' ' + (p3.json || {}).receipt_no);
+
   H.done(null, { pass: checks - fails, fail: fails });
 })().catch((e) => { console.log('✗ استثناء — ' + (e && e.stack || e)); H.done(null, { pass: checks - fails, fail: fails + 1 }); });

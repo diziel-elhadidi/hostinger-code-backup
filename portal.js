@@ -1669,6 +1669,17 @@ function _assignOp(xa, u, o, ba) {
   return { ok: true, truck: tk.code, driver: dcode, from: oldA, at: atA };
 }
 
+// PAYMENT-IDEMPOTENCY: مفتاح الطلب من العميل (هيدر Idempotency-Key أو idempotency_key في البودي).
+//   نفس المفتاح = نفس الطلب. البوابة بتتمرر على paymentreceipts.create() اللي بيعمل الـreplay بنفسه.
+const idemOf = (req, b) => {
+  try {
+    const hs = (req && req.headers) || {};
+    for (const k of Object.keys(hs)) { const lk = k.toLowerCase(); if (lk === 'idempotency-key' || lk === 'x-idempotency-key') { const v = String(hs[k] || '').trim(); if (v) return v.slice(0, 120); } }
+  } catch (e) { }
+  const v2 = (b && b.idempotency_key != null) ? String(b.idempotency_key).trim() : '';
+  return v2 ? v2.slice(0, 120) : null;
+};
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   // CLIENT-WALLET (٢٩ ديسمبر ٢٠٢٦ — بنود CLIENT-WALLET · -CORE · -TOPUP · -PAY-TRIP · -REFUND):
@@ -2202,11 +2213,16 @@ async function route(ctx) {
         //   والصف بيتسجل بعلامة التيست الصح بدل ما يتكتب كصف «حقيقي» جوه بيئة تيست.
         const received = receivedAt || D.now().slice(0, 10);
         // منع رفع نفس الإيصال مرتين: نفس العميل + نفس الطريقة + نفس المرجع + نفس المبلغ ولسه pending
-        const dup = D.withTest ? D.withTest(() => D.db.prepare("SELECT receipt_no FROM payment_receipts WHERE client_id=? AND method=? AND ifnull(reference,'')=? AND amount=? AND status='pending'").get(party.code, method, reference, amount)) : null;
-        if (dup) throw bad('الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني');
+        // مع مفتاح طلب: الـreplay في create() هو اللي بيقرر (نفس المفتاح = نفس الإيصال)، والفحص
+        //   الطبيعي بيتخطّى عشان إعادة الإرسال ترجّع الإيصال بدل ما ترفضه.
+        const _idemTr = idemOf(req, b);
+        if (!_idemTr) {
+          const dup = D.withTest ? D.withTest(() => D.db.prepare("SELECT receipt_no FROM payment_receipts WHERE client_id=? AND method=? AND ifnull(reference,'')=? AND amount=? AND status='pending'").get(party.code, method, reference, amount)) : null;
+          if (dup) throw bad('الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني');
+        }
         const rec = PR.create({ client_id: party.code, amount, method, reference, received_at: received, status: 'pending',
           note: String(b.note || '').trim().slice(0, 500), attachment_doc_id: aid,
-          cheque_no: method === 'cheque' ? chequeNo : null, bank: method === 'cheque' ? bank : null }, { username: 'portal:' + u.username });
+          cheque_no: method === 'cheque' ? chequeNo : null, bank: method === 'cheque' ? bank : null }, { username: 'portal:' + u.username }, _idemTr);
         const no = rec && rec.receipt_no;
         if (!no) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
         return send(res, 200, { ok: true, receipt: rec }), true;
@@ -3106,12 +3122,13 @@ async function route(ctx) {
         let opc = String(bb.operation || '').trim();
         if (opc && !mineOps(c, party.code, kind).some(r => r.code === opc)) opc = '';
         let v;
+        const _idemChq = idemOf(req, bb);
         try {
           v = PRq.create({
             client_id: xq.p.code, amount: bb.amount, method: 'cheque', reference: bb.cheque_no,
             cheque_no: bb.cheque_no, bank: bb.bank, cheque_date: bb.cheque_date,
             received_at: bb.received_at, note: bb.note, operation: opc || undefined, status: 'pending',
-          }, u);
+          }, u, _idemChq);
         } catch (e) { throw bad(e && e.message ? e.message : 'تعذر تسجيل الشيك'); }
         try { const NT6 = require('./notify'); _notifyTyped(NT6.staff(M.MANAGERS.concat(['accountant'])), { title: 'شيك جديد من ' + (party.name || xq.p.code), body: `إيصال ${v.receipt_no} — ${v.amount} — بنك ${v.bank || ''} — استحقاق ${v.cheque_date || ''}`, url: '/staff/#/paymentreceipts', tag: 'cheque-' + v.receipt_no }, 'money'); } catch (e) {}
         return send(res, 200, v), true;
