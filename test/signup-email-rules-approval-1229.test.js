@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================================
 // test/signup-email-rules-approval-1229.test.js — قرار محمد ٢٩ ديسمبر ٢٠٢٦ (٥:٢١م)
-//   (١) الإيميل **اختياري** لتسجيل العميل/الشريك، ولو اتبعت: صيغته صح ومش مكرر.
+//   (١) الإيميل **إجباري** لتسجيل العميل/الشريك (قرار محمد ٣١ ديسمبر ٢٠٢٦ — قلب قرار ٢٩ ديسمبر)، وصيغته صح ومش مكرر.
 //   (٢) اللي بيسجل بإيميل بيدخل بكود على الإيميل (مسار الكود).
 //   (٣) اللي من غير إيميل حسابه **يستنى اعتماد الشركة قبل أول طلب**.
 //   (٤) الموظفين: الإيميل إجباري (مسار POST /api/users).
@@ -62,36 +62,23 @@ const codeFor = (phone) => { try { const lines = fs.readFileSync(ECHO, 'utf8').s
   r = await signup({ phone: '01000000703', email: 'CLIENT.ONE@example.com' }, '10.9.9.12');
   N.ok(r.status === 400 && /مستخدم/.test(String(r.body)), '(١) إيميل مكرر (بحروف كبيرة) ⇒ ٤٠٠', r.status + ' ' + String(r.body).slice(0, 160));
 
-  // ---------- (٣) من غير إيميل: يدخل، بس مفيش طلب قبل الاعتماد ----------
+  // ---------- (٣) من غير إيميل: التسجيل نفسه مرفوض (قرار محمد ٣١ ديسمبر ٢٠٢٦) ----------
   const P3 = '01000000704';
   r = await signup({ phone: P3 }, '10.9.9.13');
-  N.ok(r.status === 200 && (r.json || {}).no_email === true, '(٣) تسجيل من غير إيميل ⇒ ٢٠٠ + no_email', r.status + ' ' + String(r.body).slice(0, 160));
-  const u3 = H.db.prepare('SELECT id, role, party, email FROM users WHERE phone=?').get(P3) || {};
-  N.ok(u3.role === 'portal', '(٣) الحساب دوره «بوابة» (يقدر يدخل)', JSON.stringify(u3.role));
-  const s3 = H.db.prepare('SELECT status FROM signups WHERE phone=?').get(P3) || {};
-  N.ok(s3.status === 'بانتظار المراجعة', '(٣) صف التسجيل «بانتظار المراجعة» (مفيش اعتماد تلقائي)', JSON.stringify(s3));
-  N.ok(OB.needsApprovalBeforeOrder(u3) === true, '(٣) الحارس بيقول: محتاج اعتماد قبل أول طلب', String(OB.needsApprovalBeforeOrder(u3)));
-  try { H.db.prepare('UPDATE parties SET is_test=0').run(); } catch (e) { }   // سياق التيست: الطرف بيتكتب is_test=1 وقراءة البوابة بتستثنيه
-  let li = await login(P3, PW);
-  N.ok(li.status === 200, '(٣) الدخول بيمشي (الدخول مش مربوط بالاعتماد)', li.status + ' ' + String(li.body).slice(0, 140));
-  const C3 = ck(li);
-  r = await order(C3);
-  N.ok(r.status === 400 || r.status === 403, '(٣) أول طلب قبل الاعتماد ⇒ مرفوض', r.status + ' ' + String(r.body).slice(0, 200));
-  N.ok(/اعتماد الشركة/.test(String(r.body)), '(٣) والرسالة بتقول «مستني اعتماد الشركة»', String(r.body).slice(0, 220));
-  const noOrders = H.db.prepare('SELECT COUNT(*) n FROM offers WHERE client=?').get(String(u3.party || '')) || {};
-  N.ok(Number(noOrders.n) === 0, '(٣) ومفيش نقلة اتكتبت للطرف', JSON.stringify(noOrders));
-
-  // ---------- (٣ب) بعد اعتماد الشركة: الطلب بيمشي ----------
-  H.D.withTest(() => H.db.prepare('UPDATE signups SET status=? WHERE user_id=?').run('معتمد', u3.id));
+  N.ok(r.status === 400 && /الإيميل مطلوب/.test(String(r.body)), '(٣) تسجيل من غير إيميل ⇒ ٤٠٠ برسالة صريحة', r.status + ' ' + String(r.body).slice(0, 160));
+  const u3none = H.db.prepare('SELECT COUNT(*) n FROM users WHERE phone=?').get(P3) || {};
+  N.ok(Number(u3none.n) === 0, '(٣) ومفيش حساب اتعمل للرقم ده', JSON.stringify(u3none));
+  // الحارس لسه بيغطي الحسابات القديمة اللي اتعملت قبل القرار (من غير إيميل) — فحص على الدالة نفسها
+  // الحارس نفسه لسه بيغطي الحسابات القديمة اللي اتعملت قبل القرار (من غير إيميل) — على صف حقيقي في القاعدة
+  const u1row = H.db.prepare('SELECT id FROM users WHERE phone=?').get(P1) || {};
+  N.ok(OB.needsApprovalBeforeOrder({ id: u1row.id }) === false, '(٣) حساب بإيميل مش محجوز', String(u1row.id));
+  H.D.withTest(() => H.db.prepare('UPDATE users SET email=NULL WHERE id=?').run(u1row.id));
+  H.D.withTest(() => H.db.prepare('UPDATE signups SET status=? WHERE user_id=?').run('بانتظار المراجعة', u1row.id));
   H.D.bump();
-  const u3b = H.db.prepare('SELECT * FROM users WHERE id=?').get(u3.id) || {};
-  N.ok(OB.needsApprovalBeforeOrder(u3b) === false, '(٣) بعد الاعتماد الحارس بيقفل', String(OB.needsApprovalBeforeOrder(u3b)));
-  // بوابة أوراق العميل (CLIENT-DOCS-GATE) حارس تاني مستقل: بنسدّها هنا عشان الفحص يقيس بوابة الاعتماد بس
-  const IV = require(path.join(N.ROOT, 'idverify'));
-  for (const k of IV.requirements('client', 'شركة')) H.D.withTest(() => H.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('parties',?,?,?,?,?,?,?,?)").run(String(u3.party || ''), k, k + '.pdf', 'application/pdf', 1024, 'test/' + encodeURIComponent(k) + '.pdf', String(Date.now()), 'test'));
+  N.ok(OB.needsApprovalBeforeOrder({ id: u1row.id }) === true, '(٣) حساب قديم من غير إيميل + تسجيل بانتظار المراجعة ⇒ محتاج اعتماد قبل أول طلب', '');
+  H.D.withTest(() => H.db.prepare('UPDATE users SET email=? WHERE id=?').run('client.one@example.com', u1row.id));
   H.D.bump();
-  r = await order(C3, 'أسوان');
-  N.ok(r.status === 200 || r.status === 201, '(٣) بعد الاعتماد الطلب بيمشي (٢٠٠/٢٠١)', r.status + ' ' + String(r.body).slice(0, 220));
+  N.ok(OB.needsApprovalBeforeOrder({ id: u1row.id }) === false, '(٣) رجّعنا الإيميل ⇒ الحارس بيقفل', '');
 
   // ---------- (٣ج) اللي عنده إيميل: مش متأثر بالحارس ----------
   const u1b = H.db.prepare('SELECT * FROM users WHERE phone=?').get(P1) || {};

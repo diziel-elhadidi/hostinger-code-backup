@@ -3,10 +3,14 @@
 //   العميل الجديد: الدور portal فورًا، والطرف «نشط» لكن اعتماده «بانتظار الموافقة»، والتسجيل «بانتظار المراجعة».
 //   المهم: الحساب بيدخل ويطلب وهو بانتظار المراجعة — مفيش «الحساب موقوف» ومفيش قفل دخول.
 const N = require('./_named')('CLIENT-AUTO-APPROVE');
+// SIGNUP-EMAIL-REQUIRED (31 Dec 2026): signup now demands an email, so the OTP sender needs a sink.
+const _os = require('node:os');
+process.env.DIZIEL_OTP_ECHO_FILE = require('node:path').join(_os.tmpdir(), 'dz-autoapprove-' + process.pid + '.log');
+try { require('node:fs').writeFileSync(process.env.DIZIEL_OTP_ECHO_FILE, ''); } catch (e) { }
 const H = require('./_evharness').boot('cauto');
 (async () => {
   const phone = '01000000977';
-  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل تلقائي', phone, password: 'secret123', client_class: 'فرد', national_id: '29001011234509', accept_terms: true } });
+  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل تلقائي', phone, email: 'qa.autoapprove+' + Date.now() + '@diziel.com', password: 'secret123', client_class: 'فرد', national_id: '29001011234509', accept_terms: true } });
   N.ok(r.status === 200, 'التسجيل رجع 200', r.status + ' ' + String(r.body).slice(0, 240));
   const row = H.db.prepare('SELECT id, role, party FROM users WHERE phone=?').get(phone) || {};
   N.ok(!!row.party, 'الحساب اتربط بطرف', String(row.party));
