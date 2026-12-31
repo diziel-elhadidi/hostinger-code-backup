@@ -114,8 +114,19 @@ function boot(tag) {
   }
   function sess(uid) { const tok = 'ev-' + uid + '-' + Math.random().toString(36).slice(2); ins('sessions', { token: tok, user_id: uid, expires: Date.now() + 86400000 }); return 'sid=' + tok; }
 
+  // DEF-DOC-01 (٣١ ديسمبر ٢٠٢٦): المستلم بقى إلزامي على أي عرض جديد/معدّل في السيرفر.
+  // فيكسشرات التيستات القديمة بتعمل عروض من غير مستلم لأنها بتختبر حاجة تانية، فبنحط مستلم افتراضي
+  // على نداءات /api/offers في الـharness. التيست اللي بيختبر الرفض نفسه بيمرر __noReceiver: true.
+  function _withReceiver(method, url, opt) {
+    if (!opt || !opt.body || typeof opt.body !== 'object') return opt;
+    if (!/^\/api\/offers(\/|$)/.test(String(url || ''))) return opt;
+    if (!['POST', 'PUT', 'PATCH'].includes(String(method || '').toUpperCase())) return opt;
+    const b = opt.body; if (b.__noReceiver) { const c = Object.assign({}, b); delete c.__noReceiver; return Object.assign({}, opt, { body: c }); }
+    if (b.receiver_name || b.receiver_phone) return opt;
+    return Object.assign({}, opt, { body: Object.assign({ receiver_name: 'مستلم اختبار', receiver_phone: '01000000999' }, b) });
+  }
   function call(method, url, opt) {
-    opt = opt || {};
+    opt = _withReceiver(method, url, opt);
     return new Promise((resolve) => {
       const req = new EventEmitter();
       req.method = method; req.url = url;

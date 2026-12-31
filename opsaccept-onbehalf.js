@@ -82,6 +82,18 @@ function apply(code, who, u, input) {
       catch (e) { if (!e || e.status !== 409) throw e; }
     }
   } catch (e) { }
+  // DEF-OPS-01 (٣١ ديسمبر ٢٠٢٦): الموافقة بالنيابة كانت بتسجّل الأعلام بس وماتحرّكش حالة النقلة —
+  // فالنقلة تفضل بلا حالة، وتطبيق السواق بيقول «لا توجد رحلة جارية» ومفيش مرحلة تتسجل.
+  // نفس اللي بيعمله قبول المورد من البوابة (pflow.accept): النقلة اللي حالتها فاضية بتبدأ «جاري التنفيذ».
+  let started = null;
+  try {
+    const cur = D.getRow('operations', opCode) || {};
+    if (!String(cur.status || '').trim()) {
+      D.update('operations', opCode, { status: 'جاري التنفيذ' }, by);
+      started = 'جاري التنفيذ';
+      D.audit(by, 'op_start_onbehalf', 'operations', opCode, { status: started, who: list.join(','), reason: reason.slice(0, 300) });
+    }
+  } catch (e) { }
   try {
     D.audit(by, 'ops_accept_onbehalf', 'operations', opCode, {
       who: list.join(','), reason: reason.slice(0, 300), changes,
@@ -91,7 +103,7 @@ function apply(code, who, u, input) {
   try { D.bump(); } catch (e) { }
   const after = D.getRow('operations', opCode) || {};
   let state = null; try { state = require('./opsaccept').stateOf(after); } catch (e) { state = null; }
-  return { ok: true, op: opCode, applied: changes, client_ok: after.client_ok || null, owner_ok: after.owner_ok || null, driver_ok: after.driver_ok || null, state };
+  return { ok: true, op: opCode, applied: changes, started, client_ok: after.client_ok || null, owner_ok: after.owner_ok || null, driver_ok: after.driver_ok || null, state };
 }
 
 // REJECT-REASON-AND-NEGOTIATION (قرار محمد ٣١ ديسمبر ٢٠٢٦ — 318130306): الرفض لازم سبب مكتوب،
@@ -159,6 +171,15 @@ async function route(ctx) {
     let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { b = {}; }
     return send(res, 200, openDispute(p[1], u, b)), true;
   }
+  // POST /api/operations/<code>/cancel { reason } — DEF-LATE-01 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main)
+  // مسار حفظ النقلة كان بيفلتر cancel_reason قبل الحارس، فالإلغاء كان بيرفض دايمًا «سبب الإلغاء مطلوب»
+  // حتى والسبب مبعوت. المسار ده بياخد السبب من الطلب نفسه ويعدي على نفس شروط opcancel.check.
+  if (p[0] === 'operations' && p[1] && p[2] === 'cancel') {
+    if (method !== 'POST') return false;
+    if (!u || !['admin', 'executive', 'ops_mgr'].includes(String(u.role || ''))) throw forbid('إلغاء الرحلة للإدارة أو مدير التشغيل فقط');
+    let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { b = {}; }
+    return send(res, 200, cancelOp(p[1], u, b)), true;
+  }
   if (p[0] !== 'ops-accept') return false;
   if (!u || !ROLES.includes(String(u.role || ''))) throw forbid('تجاوز الموافقات للتشغيل والإدارة فقط.');
   if (p[1] === 'settings') {
@@ -175,4 +196,25 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, apply, approveOp, openDispute, DISPUTE_KINDS, enabled, setEnabled, WHO, KEY, ROLES, NEGOTIATING };
+
+// إلغاء النقلة بسبب مكتوب — نفس شروط opcancel.check (مفيش دفعات · مفيش تسوية معتمدة · مفيش إيجار مفتوح · مفيش عُهد)
+function cancelOp(code, u, b) {
+  const opCode = String(code || '').trim();
+  const reason = String((b && (b.reason || b.cancel_reason)) || '').trim();
+  if (reason.length < 5) throw mk(400, 'سبب الإلغاء مطلوب (٥ حروف على الأقل) — مفيش إلغاء صامت.');
+  const row = D.getRow('operations', opCode); if (!row) throw mk(404, 'النقلة غير موجودة.');
+  if (String(row.status || '') === 'ملغاة') throw mk(400, 'النقلة ملغاة بالفعل.');
+  let ex = null; try { ex = require('./compute').computeAll().maps.ops.get(opCode) || null; } catch (e) { ex = null; }
+  const full = Object.assign({}, row, { status: 'ملغاة', cancel_reason: reason });
+  const chk = require('./opcancel').check(full, ex);
+  if (!chk.ok) throw mk(400, chk.msg);
+  const who = String((u && (u.username || u.name)) || 'system');
+  D.tx(() => {
+    D.db.prepare('UPDATE operations SET status=?, cancel_reason=?, updated_at=? WHERE code=?').run('ملغاة', reason.slice(0, 300), D.now(), opCode);
+    try { D.audit(who, 'op_cancel', 'operations', opCode, { reason: reason.slice(0, 300), from: row.status || null }); } catch (e) {}
+  });
+  try { D.bump(); } catch (e) {}
+  return { ok: true, code: opCode, status: 'ملغاة', reason: reason.slice(0, 300) };
+}
+
+module.exports = { route, apply, approveOp, openDispute, cancelOp, DISPUTE_KINDS, enabled, setEnabled, WHO, KEY, ROLES, NEGOTIATING };

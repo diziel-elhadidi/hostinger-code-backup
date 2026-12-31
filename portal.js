@@ -504,21 +504,7 @@ const bolDecLabel = (dec, canDecide) => dec ? (dec.decision === 'approved' ? 'م
 const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس — أي بوليصة تانية 403
   const code = String(bolNo || '').trim().toUpperCase();
   const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1 AND UPPER(b.bol_no)=? AND UPPER(COALESCE(f.client,''))=UPPER(?)").get(code, x.p.code);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تُفلتر من القوائم وليس من تحقق صاحب البوليصة
-  if (!own) {
-    // BOL-PRINT-403-CLIENT (٣١ ديسمبر ٢٠٢٦): رسالة واحدة لتلات أسباب مختلفة كانت بتبعت اللي
-    // بيشتكي في اتجاه غلط. كل سبب بقى ليه رسالته وحالته.
-    const _b0 = D.db.prepare('SELECT op_code FROM bols WHERE 1=1 AND UPPER(bol_no)=?').get(code);
-    if (!_b0) { const e = new Error('البوليصة غير موجودة'); e.status = 404; e.code = 'BOL_NOT_FOUND'; throw e; }
-    const _op = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(_b0.op_code || ''));
-    if (!_op || !String(_op.offer || '').trim()) {
-      const e = new Error('البوليصة دي مش مربوطة بعرض — مفيش عميل متسجل عليها. كلّم التشغيل يربطوها.'); e.status = 409; e.code = 'BOL_NO_OFFER'; throw e;
-    }
-    const _of = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(_op.offer));
-    if (!_of || !String(_of.client || '').trim()) {
-      const e = new Error('العرض اللي عليه البوليصة مالهوش عميل متسجل — كلّم التشغيل يظبطو.'); e.status = 409; e.code = 'BOL_OFFER_NO_CLIENT'; throw e;
-    }
-    const e = new Error('هذه البوليصة ليست على حسابك'); e.status = 403; e.code = 'BOL_NOT_YOURS'; throw e;
-  }
+  if (!own) { const ex = D.db.prepare('SELECT 1 FROM bols WHERE 1=1 AND UPPER(bol_no)=?').get(code); const e = new Error(ex ? 'هذه البوليصة ليست على حسابك' : 'البوليصة غير موجودة'); e.status = ex ? 403 : 404; throw e; }
   const _b = require('./bol').getByNo(code);
   // 2026-12-15 (قرار main): العميل يفتح البوليصة السارية فقط — الملغاة 410 وليس 200
   if (_b && _b.status !== 'valid') { const e = new Error('هذه البوليصة ملغاة وغير متاحة على حسابك'); e.status = 410; e.code = 'BOL_NOT_VALID'; throw e; }
@@ -874,7 +860,18 @@ function shipment(c, o, kind, perms) {
   if (perms.accounts && kind === 'client') {
     try {
       const _iv = D.db.prepare('SELECT invoice_no,subtotal,vat_rate,vat_amount,total,currency FROM invoices WHERE op_code=? ORDER BY id DESC LIMIT 1').get(o.code);
-      if (_iv) s.invoice = { invoice_no: _iv.invoice_no, currency: _iv.currency, subtotal: _iv.subtotal, vat_rate: _iv.vat_rate, vat_amount: _iv.vat_amount, total: _iv.total, paid: o.camt, remaining_total: Math.max(0, Math.round((Number(_iv.total) || 0) - (Number(o.camt) || 0))), note: 'المتبقي شامل الضريبة (' + (_iv.subtotal ?? '') + ' + ضريبة ' + (_iv.vat_amount ?? '') + ')' };
+      if (_iv) {
+        // INVOICE-LINES-CLIENT (قرار محمد ٣١ ديسمبر ٢٠٢٦): العميل بيدفع فرق ومش عارف هو إيه. بنبعت بنود الفاتورة
+        //   زي ما هي من invoice_lines (مفيش عمود جديد ومفيش حساب جديد) + الضريبة والإجمالي والمتبقي.
+        let _lines = [];
+        try { _lines = D.db.prepare('SELECT line_no,description,qty,unit,unit_price,line_total FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(_iv.invoice_no); } catch (e) { _lines = []; }
+        s.invoice = {
+          invoice_no: _iv.invoice_no, currency: _iv.currency, subtotal: _iv.subtotal, vat_rate: _iv.vat_rate, vat_amount: _iv.vat_amount,
+          total: _iv.total, paid: o.camt, remaining_total: Math.max(0, Math.round((Number(_iv.total) || 0) - (Number(o.camt) || 0))),
+          lines: (_lines || []).map((l) => ({ n: l.line_no, desc: l.description, qty: l.qty, unit: l.unit, price: l.unit_price, total: l.line_total })),
+          note: 'المتبقي شامل الضريبة (' + (_iv.subtotal ?? '') + ' + ضريبة ' + (_iv.vat_amount ?? '') + ')',
+        };
+      }
     } catch (e) { /* مفيش فاتورة = مفيش تفصيل */ }
   }
   if (perms.accounts && kind === 'supplier') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });
@@ -1180,10 +1177,7 @@ function home(u, q) {
   const _pendingMsg = _needsApproval
     ? 'حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'
     : (_pendingReview ? 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.' : null);
-  // EMAIL-VERIFY-GATE: العميل يشوف إن بريده لسه مش متحقق قبل ما يحاول يطلب
-  const _emailUnverified = (() => { try { return require('./onboard').needsEmailVerify(u); } catch (e) { return false; } })();
   const out = { pending_review: _pendingReview, pending_review_msg: _pendingMsg, needs_approval: _needsApproval,
-    email_unverified: _emailUnverified, account_email: String(u.email || ''),
     party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
     tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
     // CLIENT-WALLET: علامة المحفظة في الرئيسية — رصيد المتاح وطلبات الشحن المعلّقة (قراءة بس)
@@ -1335,6 +1329,8 @@ function oneShipment(u, code) {
   const x = context(u); if (!x) return null; const _sc = projectScopeOf(u); const o = mineOps(x.c, x.p.code, x.kind).find(r => r.code === code); if (!o) return null;
   if (_sc && !inProj(_sc, projOfOp(x.c, o))) return null;   // WP-06: نقلة مشروع تاني متتقراش لموظف متقفل على مشاريعه
   const s = shipment(x.c, o, x.kind, x.perms); if (s.live) s.path = TR.pathOf(o.code);
+  // DEF-LATE-03 (٣١ ديسمبر ٢٠٢٦، أمر main): النقلة الملغاة تبان للعميل بحالتها وسبب الإلغاء
+  if (String(o.status || '') === 'ملغاة') { s.cancelled = true; s.cancel_reason = o.cancel_reason || null; }
   if (x.perms.accounts && (x.kind === 'client' || x.kind === 'supplier')) {   // تفاصيل حساب النقلة لصاحبها فقط (جانبه هو)
     const cl = x.kind === 'client'; const has = cl ? o.c_rate != null : o.s_rate != null; const n = (v) => +v || 0;
     if (has) s.breakdown = [[K.calcBasis(o) ? `الكمية المحتسبة (${K.calcUnit(o)})` : 'الوزن / العدد', (cl ? o._qc : o._qs) ?? null, 'num'], ['النولون', n(cl ? (n(o.c_rate) + (o._kx ? 0 : n(o.commission_amt))) : o.s_rate)]   /* UJ-CLIENT-08: العمولة متضمّنة في نولون العميل — مفيش سطر عمولة ومفيش فجوة تتطرح */, ['بياتات', n(cl ? o.c_overnight : o.s_overnight)], [o._det_hours_hit ? `عطلات (التحميل ${+o.det_load_hours || 0} ساعة، التعتيق ${+o.det_unload_hours || 0} ساعة)` : o._det_on && (cl ? o.det_days : o.det_days_s) ? `عطلات (${cl ? o.det_days : o.det_days_s} يوم)` : 'عطلات', n(cl ? o.c_det : o.s_det)], ...(o._det_hours_hit ? (cl ? (o._det_cx || []) : (o._det_sx || [])).map(g => [`عطلات (بعملة مكان العطلة — ${g.cur})`, n(g.amt)]) : []), ['رسوم طريق', n(cl ? o.c_road : o.s_road)], ...(cl && n(o.c_div) ? [['فرق التحويلة', n(o.c_div)]] : []),   /* فرق التحويلة جوّه client_price — لازم يبان عشان البنود تجمع للإجمالي */ ...(cl && n(o.s_tip) && o.c_cur === o.s_cur ? [['إكرامية (محصّلة من العميل)', n(o.s_tip)]] : []), ['الإجمالي', cl ? K.round2(o.client_price + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.supplier_price, 'sum'],
@@ -1788,6 +1784,41 @@ async function route(ctx) {
       // TRIP-STAGES-WITH-VALUES: قراءة مراحل النقلة وتسجيل قيمة المرحلة من العميل/الوكيل صاحب النقلة
       // PORTAL-ACCOUNT-NOT-LINKED-DEADEND: حساب بلا طرف كان بيضرب TypeError هنا (500) بدل ما المسار يرفض بـNO_PARTY
       if (SV_STAGES && SV_STAGES.serve(p, method, { party: (context(u) || { p: {} }).p.code, b: _pb, res, send, forbid })) return true; }
+    // DEF-ORD-01 (٣١ ديسمبر ٢٠٢٦، أمر main): قرار العميل على سعر عرض قايم — قبول / تفاوض / رفض بسبب إلزامي.
+    // قبل كده قرار السعر كان موجود جوه مسار إنشاء طلب من التطبيق بس، فحساب البوابة ماكانش يقدر يوافق ولا يرفض.
+    if (p[1] === 'offers' && p[2] && p[3] === 'price' && method === 'POST') {
+      const _xq = context(u); if (!_xq) throw noParty();
+      if (!['client', 'agent'].includes(String(_xq.kind || ''))) throw forbid('قرار السعر من حساب العميل صاحب العرض بس.');
+      const _bq = (await readBody(req, 8000)) || {};
+      const _dec = String(_bq.decision || _bq.pricing_state || '').trim().toLowerCase();
+      if (!['accepted', 'counter', 'rejected'].includes(_dec)) throw bad('حدد قرار السعر: accepted أو counter أو rejected.');
+      const _code = decodeURIComponent(p[2]);
+      const _row = D.getRow('offers', _code); if (!_row) throw nf('العرض غير موجود');
+      if (String(_row.client || '') !== String(_xq.p.code || '')) throw forbid('العرض مش على حسابك.');
+      const _why = String(_bq.reason || _bq.note || '').trim();
+      if (_dec === 'rejected' && _why.length < 5) throw bad('سبب رفض السعر مطلوب (٥ حروف على الأقل) — مفيش رفض صامت.');
+      const _cp = _dec === 'counter' ? Number(_bq.counter_price) : null;
+      if (_dec === 'counter' && !(_cp > 0)) throw bad('السعر اللي اقترحته: اكتب رقم أكبر من صفر.');
+      const _who = u.username || u.name || 'client';
+      const _patch = _dec === 'accepted' ? { pricing_state: 'accepted', status: 'تم الاتفاق', reason: _why || null }
+        : _dec === 'counter' ? { pricing_state: 'counter', status: 'قيد التفاوض', counter_price: _cp, reason: _why || null }
+          : { pricing_state: 'rejected', status: 'قيد التفاوض', reason: _why };
+      D.update('offers', _code, _patch, _who);
+      try { D.audit(_who, 'client_price_' + _dec, 'offers', _code, { reason: _why.slice(0, 300) || undefined, counter_price: _cp, party: _xq.p.code }); } catch (e) {}
+      try { const _ids = [].concat(require('./notify').party(_row.sales_emp || '') || []); require('./notify').safe(() => require('./notify').notify(_ids, { title: _dec === 'accepted' ? 'العميل وافق على السعر' : _dec === 'counter' ? 'العميل اقترح سعر' : 'العميل رفض السعر', body: 'العرض ' + _code + (_why ? ': ' + _why.slice(0, 160) : ''), url: '/staff/#/offers/' + _code, tag: 'price-' + _code, type: 'offer' })); } catch (e) {}
+      try { D.bump(); } catch (e) {}
+      return send(res, 200, { ok: true, decision: _dec, status: _patch.status, counter_price: _cp }), true;
+    }
+    // DEF-LATE-02 (٣١ ديسمبر ٢٠٢٦، أمر main): العميل يفتح نزاع على نقلة من بورتاله — كان فيه مسار التشغيل بس.
+    if (p[1] === 'shipments' && p[2] && p[3] === 'dispute' && method === 'POST') {
+      const _xd = context(u); if (!_xd) throw noParty();
+      if (_xd.kind !== 'client') throw forbid('نزاع العميل من حساب العميل صاحب النقلة بس.');
+      const _bd = (await readBody(req, 8000)) || {};
+      const _note = String(_bd.reason || _bd.note || '').trim();
+      if (_note.length < 10) throw bad('ملاحظة النزاع مطلوبة (١٠ حروف على الأقل) — اكتب المشكلة.');
+      const _kind = String(_bd.kind || 'نزاع مع العميل').trim();
+      return send(res, 200, require('./opsaccept-onbehalf').openDispute(decodeURIComponent(p[2]), u, { kind: _kind, note: _note, location: _bd.location || null, photo: _bd.photo || null })), true;
+    }
     if (p[1] === 'tenders' && !p[2] && method === 'POST') {   // TENDER-CREATE-MISSING: العميل ينشئ مناقصة بنفسه
       const _xtc = context(u); if (!_xtc) throw noParty();
       if (_xtc.kind !== 'client') throw forbid('إنشاء مناقصة من حساب العميل بس.');
@@ -1841,19 +1872,28 @@ async function route(ctx) {
       try { owns3 = require('./linking').ownsTruck(truck3, xo3.p.code); } catch (e) { owns3 = false; }
       if (!owns3) throw forbid('العربية ' + truck3 + ' مش على حسابك — المالك ينشئ نقلات على عربيته بس.');
       // الحقول المسموحة للمالك: بيانات الرحلة بس. مفيش أسعار ولا عميل ولا مورد ولا أي مبلغ.
+      // OWNER-TRIP-NEEDS-OFFER (٣١ ديسمبر ٢٠٢٦، قرار main): نقلة المالك لازم تكون على عرض/عميل —
+      // نقلة من غير offer/client مالهاش سعر ولا حساب ولا دورة حياة. لو مفيش عرض، مفيش نقلة.
+      const offer3 = String(b3.offer || b3.offer_code || '').trim();
+      if (!offer3) throw bad('نقلة المالك لازم تكون على عرض قايم (offer) — اطلب من المكتب يعمل العرض الأول، وبعدها أنشئ النقلة عليه.');
+      const of3 = (() => { try { return D.getRow('offers', offer3); } catch (e) { return null; } })();
+      if (!of3) throw bad('العرض ' + offer3 + ' مش موجود.');
+      if (!String(of3.client || '').trim()) throw bad('العرض ' + offer3 + ' من غير عميل — مينفعش تنشئ عليه نقلة.');
+      if (String(of3.truck || '').trim() && String(of3.truck) !== truck3) throw bad('العرض ' + offer3 + ' على عربية تانية (' + of3.truck + ').');
+      // «client» و«from_place» و«to_place» مش أعمدة على operations (بيتجابوا من العرض) — كتابتهم
+      // كانت بتوقع DINSERT-UNKNOWN-COLUMN وترجع ٥٠٠ على كل ضغطة «إنشاء نقلة» من حساب المالك.
       const row3 = {
+        offer: offer3,
         truck: truck3,
         driver: String(b3.driver || '').trim() || null,
-        from_place: String(b3.from_place || '').trim() || null,
-        to_place: String(b3.to_place || '').trim() || null,
         cargo: String(b3.cargo || '').trim() || null,
         tons: b3.tons != null && b3.tons !== '' ? +b3.tons : null,
         start_date: String(b3.start_date || '').trim() || null,
-        status: 'طلب'
+        status: 'جاري التنفيذ'   // زي باقي مسارات الإنشاء — «طلب» مش من حالات النقلة الست
       };
       const code3 = D.insert('operations', row3, u.username);
       try { require('./stages').rec(code3, 1, { user: u.username, role: 'owner' }); } catch (e) { }
-      try { D.audit(u.username, 'owner_create_trip', 'operations', code3, { truck: truck3, party: xo3.p.code }); } catch (e) { }
+      try { D.audit(u.username, 'owner_create_trip', 'operations', code3, { truck: truck3, party: xo3.p.code, offer: offer3, reason: 'إنشاء المالك' }); } catch (e) { }
       return send(res, 200, { ok: true, code: code3, truck: truck3 }), true;
     }
     if (p[1] === 'ops' && p[2] && p[3] === 'assign') {
@@ -2182,8 +2222,6 @@ async function route(ctx) {
         // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): اللي سجّل من غير إيميل مايعملش أول طلب قبل ما الشركة تعتمده.
         // الحارس مركزي في onboard.needsApprovalBeforeOrder (عنده إيميل ⇒ مفيش انتظار · من غير إيميل وصف التسجيل لسه بانتظار ⇒ مفيش طلب).
         { const _ne = require('./onboard').needsApprovalBeforeOrder(u); if (_ne) throw bad('حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'); }
-        // EMAIL-VERIFY-GATE (٣١ ديسمبر ٢٠٢٦): الدخول مسموح، وأول عملية مقفولة لحد ما البريد يتحقق.
-        { const _ev = require('./onboard').needsEmailVerify(u); if (_ev) throw bad('أول طلب محتاج تأكيد بريدك الإلكتروني — اضغط «أرسل كود التحقق» في حسابك، وبعدها ابعته عادي. البريد المسجل: ' + String(u.email || '')); }
         require('./reqquote').assertClientDocs(x, bad);
         // TERMS-ACCEPT-RECORD-V1 / بند فلوس ٥: بوابة شروط الدفع على إرسال الطلب — الوضع من الإعدادات
         // (off · warn · enforce). في enforce مفيش طلب قبل قبول مسجل على الإصدار الحالي.
@@ -2440,12 +2478,7 @@ async function route(ctx) {
           if (!c) throw nf('العقد غير موجود'); if (c.status !== require('./terms').T.PRICED) throw bad('العقد لم يُسعّر بعد — انتظر تسعير العمليات');
           const dupWin = new Date(Date.now() - 120000).toISOString();   // 2026-12-07: ضغطة مكررة على «اطلب نقلة» ما تعملش طلبين
           const dupRow = D.db.prepare('SELECT code FROM offers WHERE 1=1' + D.noTest('offers') + ' AND client=? AND notes LIKE ? AND created_at > ? ORDER BY id DESC LIMIT 1').get(party.code, '%من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + '%', dupWin);
-          // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦): الرد ده كان `200 ok` من غير أي رسالة،
-          // فشاشة كانت بتقول «اتعمل طلب» وهو نفس الطلب القديم — العميل يفتكر إنه عمل طلب ومعملش.
-          // الرسالة بقت في الرد نفسه، وكل شاشة بتعرضها.
-          if (dupRow) return send(res, 200, { ok: true, code: dupRow.code, duplicate: true,
-            message: 'الطلب ده اتسجل قبل كده — رقم ' + dupRow.code + '. مفيش طلب جديد اتعمل.',
-            existing_url: '/client/#/requests/' + dupRow.code }), true;
+          if (dupRow) return send(res, 200, { ok: true, code: dupRow.code, duplicate: true }), true;
           require('./createguard').guard(party.code, u, b || {}, { value: Number(c.price) || Number(c.client_price) || 0, where: 'portal.contract_order', payTerms: c.pay_terms || null });   // ٢٦ ديسمبر (بند ١): شرط الدفع من العقد (الشركة) مش من جسم العميل   // CREATE-GUARD-PATHS: بعد فحص التكرار وقبل أي كتابة
           const code = D.insert('offers', { date: K.todayISO(), client: party.code, from_place: c.from_place, to_place: c.to_place, cargo: c.cargo || 'حسب العقد', truck_type: c.truck_type || null, tons: Number(b.tons) > 0 ? Number(b.tons) : null, trucks_needed: Math.max(1, Number(b.trucks_needed) || 1), status: 'جديد', ins_type: c.ins_type || 'uninsured', cargo_value: c.cargo_value || null, pay_terms: c.pay_terms || null, advance_pct: c.pay_terms === 'advance' ? (c.advance_pct || null) : null, credit_days: c.pay_terms === 'credit' && c.pay_days > 0 ? c.pay_days : null, notes: 'من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + (c.price ? ' — سعر متفق ' + c.price + ' ' + (c.price_cur || 'EGP') : ''), source: 'تطبيق' }, u.username);
           D.audit(u.username, 'contract_order', 'client_contracts', String(c.id), { offer: code });

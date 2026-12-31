@@ -19,7 +19,7 @@ const crypto = require('node:crypto');
 let ready = false;
 function ensure() {
   if (ready) return;
-  const cols = [['agree_hash', 'TEXT'], ['agree_at', 'TEXT'], ['agree_by', 'TEXT'], ['agree_device', 'TEXT'], ['agree_total', 'REAL'], ['agree_lines', 'TEXT']];
+  const cols = [['agree_hash', 'TEXT'], ['agree_at', 'TEXT'], ['agree_by', 'TEXT'], ['agree_device', 'TEXT'], ['agree_total', 'REAL'], ['agree_lines', 'TEXT'], ['agree_reject_reason', 'TEXT'], ['agree_reject_by', 'TEXT'], ['agree_reject_at', 'TEXT']];
   try { const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) { /* قاعدة قديمة/مقفولة — القراءة هتفشل بسبب مكتوب */ }
   ready = true;
 }
@@ -121,6 +121,23 @@ async function route(ctx) {
     return send(res, 200, wrap(() => confirm({ code: decodeURIComponent(p[2]), user: u, hash: b.agree_hash || b.hash, device: b.device, ip: (req.socket && req.socket.remoteAddress) || null }))), true;
   }
   // الستاف: GET /api/ops/<code>/agreement
+  // DEF-ORD-02 (٣١ ديسمبر ٢٠٢٦، أمر main): العميل يرفض اتفاق الأرقام بسبب مكتوب.
+  // كان فيه تأكيد بس — العميل اللي الأرقام غلط عنده ماكانش قادر يقول ليه، والتشغيل بيشوف نقلة واقفة بلا تفسير.
+  if (p[0] === 'portal' && p[1] === 'shipments' && p[2] && p[3] === 'agreement' && p[4] === 'reject' && method === 'POST') {
+    if (!clientOwnsTrip(u, p[2])) throw forbid('رفض الاتفاق من حق صاحب النقلة بس.');
+    const b = (await readBody(req, 4000)) || {};
+    const reason = String((b && (b.reason || b.note)) || '').trim();
+    if (reason.length < 5) throw bad('سبب رفض الاتفاق مطلوب (٥ حروف على الأقل) — مفيش رفض صامت.');
+    const code = norm(p[2]);
+    const r0 = rawRow(code); if (!r0) throw err(404, 'النقلة غير موجودة');
+    if (r0.agree_at) throw bad('الاتفاق متأكد بالفعل — مفيش رفض بعد التأكيد.');
+    const who = (u && (u.username || u.name)) || 'client';
+    D.db.prepare('UPDATE operations SET agree_reject_reason=?, agree_reject_by=?, agree_reject_at=? WHERE code=?').run(reason.slice(0, 300), who, D.now(), code);
+    try { D.audit(who, 'trip_agree_reject', 'operations', code, { reason: reason.slice(0, 300) }); } catch (e) {}
+    try { const o2 = opOf(code) || {}; const ids = [].concat(require('./notify').party(o2.supplier || '') || []); require('./notify').safe(() => require('./notify').notify(ids, { title: 'العميل رفض اتفاق أرقام الرحلة', body: 'النقلة ' + code + ': ' + reason.slice(0, 160), url: '/staff/#/operations/' + code, tag: 'agree-rej-' + code, type: 'trip' })); } catch (e) {}
+    try { D.bump(); } catch (e) {}
+    return send(res, 200, { ok: true, rejected: true, reason: reason.slice(0, 300) }), true;
+  }
   if (p[0] === 'ops' && p[1] && p[2] === 'agreement' && method === 'GET') {
     if (!isStaff(u)) throw forbid('غير مسموح');
     return send(res, 200, wrap(() => card(decodeURIComponent(p[1])))), true;

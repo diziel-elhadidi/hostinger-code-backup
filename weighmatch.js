@@ -29,6 +29,20 @@ const TOL_MAX = 0.1;            // سقف منطقي ١٠٪ — حماية من 
 const AUTO_HOURS = 24;
 const OPS_ROLES = ['operations', 'accountant', 'admin', 'executive'];
 const r2 = (n) => Math.round(n * 100) / 100;
+// الحمولة المسموحة للعربية بالطن: payload_tons لو مسجلة، وإلا (الإجمالي − الفارغ) بالكيلو ÷ ١٠٠٠
+function payloadOf(truck) {
+  if (!truck) return null;
+  try {
+    const t = D.db.prepare('SELECT payload_tons, gross_kg, empty_kg FROM trucks WHERE code=?').get(String(truck));
+    if (!t) return null;
+    const p = Number(t.payload_tons);
+    if (Number.isFinite(p) && p > 0) return Math.round(p * 1000) / 1000;
+    const g = Number(t.gross_kg), e = Number(t.empty_kg);
+    if (Number.isFinite(g) && Number.isFinite(e) && g > e) return Math.round((g - e) / 10) / 100;   // كجم → طن بمقاربة سنت
+    return null;
+  } catch (err) { return null; }
+}
+
 const nn = (v) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const pctOf = (v) => Math.round(Number(v) * 100000) / 1000;   // 0.003 → 0.3
 const today = () => K.todayISO();
@@ -350,6 +364,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       throw bad('سجّل إما قائم وفارغ، أو الصافي لوحده');
     }
     if (!(v > 0 && v <= 500)) throw bad('صافي الوزن غير صحيح');
+    // DEF-OPS-02 (٣١ ديسمبر ٢٠٢٦، أمر main): سقف حمولة العربية بيتفرض على مسار الميزان نفسه —
+    // كان بيتفرض على التسعير (pricing.js) ومسار النقلة بس، فتذكرة ميزان بـ٣٣ طن على عربية حمولتها ٢٨ كانت بتتسجل.
+    { const _cap = payloadOf(o.truck);
+      if (_cap != null && v > _cap + 1e-9) throw bad('الوزن الصافي ' + v + ' طن أكبر من حمولة العربية المسموحة ' + _cap + ' طن (' + (o.truck || 'بدون عربية') + '). عدّل الوزن أو غيّر العربية.');
+    }
     if (!b.name || !b.data) throw bad('صورة الميزان إجبارية مع كل وزن');
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']);
     const kind = side === 'load' ? KIND_LOAD : KIND_UNLOAD;

@@ -6,7 +6,7 @@
 // ============================================================================
 const D = require('./db');
 
-const DEFAULTS = { partner: 8, staff: 16 };
+const DEFAULTS = { partner: 6, staff: 12 };   // DEF-398 (قرار محمد ١٧ ديسمبر): ١٢ للموظفين و٦ للمستخدمين العاديين
 const PARTNER_KINDS = ['client', 'driver', 'agent', 'supplier', 'owner'];
 
 function cfg() {

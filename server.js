@@ -668,6 +668,12 @@ function prepare(e, input, u, existing, opts = {}) {
   const _draftOffer = e === 'offers' && String(full.status || '').trim() === 'مسودة';
   if (e === 'offers' && !_draftOffer && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
   if (e === 'offers' && !_draftOffer && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
+  // DEF-DOC-01 (٣١ ديسمبر ٢٠٢٦، أمر main): المستلم إلزامي على العرض — إنشاء وتعديل، مش على مسار الرحلة بس.
+  // البضاعة بتتسلم بتوقيع مستلم وإثبات تسليم، فالعرض من غير اسم/تليفون مستلم كان بيولّد نقلة ناقصة بيانات التسليم.
+  if (e === 'offers' && !_draftOffer) {
+    if (!String(full.receiver_name || '').trim()) throw bad('اسم المستلم مطلوب — اكتب اسم اللي هيستلم البضاعة قبل الحفظ');
+    if (!String(full.receiver_phone || '').trim()) throw bad('تليفون المستلم مطلوب — اكتب رقم اللي هيستلم البضاعة قبل الحفظ');
+  }
   if ((e === 'offers' || e === 'operations') && String(full.from_place || '').trim() && String(full.from_place || '').trim() === String(full.to_place || '').trim()) throw bad('نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.');
   if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
     if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }
@@ -951,6 +957,18 @@ function prepare(e, input, u, existing, opts = {}) {
     const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
     if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
+    // DEF-OPS-04 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): النقلة بتولد بنفس أساس العرض المسعّر —
+    // طريقة الحساب والكمية المتفق عليها ووحدة الحساب. من غيرهم calc بيطلع فاضي، وcompute مايعتبرش
+    // الكمية أساس حساب، فمسار «اعتماد الكمية الفعلية» وبنود الفاتورة بالكمية مايشتغلوش أصلًا.
+    if (!existing && of_) {
+      // «calc» بينسخ دايمًا. «qty_plan» و«weigh_tol» بينسخوا بس لما العرض نفسه ليه طريقة حساب —
+      // عروض الإجمالي المقطوع (calc فاضي) الكمية المتفق عليها مش أساس حساب فيها، ونسخها بيغيّر إجمالي النقلة.
+      // ملاحظة: «unit» مش عمود على operations — نسخه بيرمي DINSERT-UNKNOWN-COLUMN.
+      const _copy = ['calc'].concat(String(of_.calc || '').trim() ? ['qty_plan', 'weigh_tol'] : []);
+      for (const _k of _copy) {
+        if ((full[_k] == null || full[_k] === '') && of_[_k] != null && of_[_k] !== '') { out[_k] = full[_k] = of_[_k]; }
+      }
+    }
     if (!existing && of_) { // UJ-PAY-01-3 (2026-12-22): إعداد «إيقاف الخدمة عند التأخر» كان مكتوب في collect.js ومش متنادي من أي مسار،
     // فمالوش أثر. الحارس بيتنادى هنا عند فتح عملية جديدة للعميل: block = يرمي 400 بالسبب، warn = يسجل في التدقيق، off = مفيش فحص.
     // 2026-12-25 (أمر محمد · رسالة 253497027): الراوت بيلف النداء بـguardOrThrow — فشل قراءة الحالة
@@ -1045,7 +1063,7 @@ function prepare(e, input, u, existing, opts = {}) {
         if (miss.length) { const why = String(input.fin_close_override || '').trim();
           if (!(FIN_CLOSE_SUPER.includes(r) && why.length >= 5)) throw bad('لا يمكن القفل المالي قبل: ' + miss.join(' + ') + (FIN_CLOSE_SUPER.includes(r) ? ' — أو اكتب سبب التجاوز (5 أحرف على الأقل) في (fin_close_override).' : '.'));
           D.audit(u.username, 'op_fin_close_override', 'operations', existing ? existing.code : '', { missing: miss, reason: why.slice(0, 300) }); } }
-      if (existing && to === 'ملغاة' && !EX.isMgr(u)) throw forbid('إلغاء الرحلة للإدارة فقط');
+      if (existing && to === 'ملغاة' && !(EX.isMgr(u) || u.role === 'ops_mgr')) throw forbid('إلغاء الرحلة للإدارة أو مدير التشغيل فقط');   // قرار محمد ٣١ ديسمبر ٢٠٢٦
       if (existing && to === 'جاري التنفيذ' && r !== 'admin' && !(String(existing.status || '') === '' && AP.isApproved(existing))) throw forbid('إرجاع الرحلة لأول مرحلة لمدير النظام فقط');   // 2026-12-11 (EX-000028): نقلة معتمدة حالتها فارغة = بداية وليست رجوعًا
       if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
     // الطلب الذي بدأه العميل من تطبيقه: يجب أن يوافق العميل على كل سيارة قبل بدء الرحلة. وتغيير السيارة أو السائق يرجعه إلى موافقته.
@@ -1129,6 +1147,10 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-09: حالة الرحلة لازم تكون واحدة من الستة — الحالة الفاضية كانت بتتخزن وتلغي حالة النقلة
     if ('status' in out && !['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(out.status || '').trim())) throw bad('اختار حالة صحيحة للرحلة');
     if (full.status === 'ملغاة' && (!existing || existing.status !== 'ملغاة')) {
+      // DEF-LATE-01 (٣١ ديسمبر ٢٠٢٦): السبب كان بيتوه — الحارس بيقرا full.cancel_reason وهي فاضية
+      // لأن الحقل بيتفلتر قبل الدمج. بنقراه من الطلب نفسه ومن الصف ومن الدمج، وبنثبته على الصف.
+      const _cr = String((input && (input.cancel_reason || input.reason)) || out.cancel_reason || full.cancel_reason || '').trim();
+      if (_cr) { full.cancel_reason = _cr; out.cancel_reason = _cr; }
       // UJ-LOAD-34: شروط إلغاء النقلة في الطريق — في opcancel.js عشان تتختبر لوحدها
       const _oc = require('./opcancel').check(full, ex);
       if (!_oc.ok) throw bad(_oc.msg);
@@ -2776,6 +2798,7 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true, changed: true, prefs: cur });
   }
   if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;
+  if (await require('./insnotice').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // DEF-044: إخطار شركة التأمين
   if (await require('./drvsos').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./iceservers').route({ res, p, method, u, send, forbid })) return;   // TURN/STUN: اعتماد مؤقت للعميل — السر من البيئة بس
   if (await require('./share').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr, ip: clientIp(req) })) return;   // 2026-12-15 (عقد المشاركة): share/start · ping · stop · mine · live   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
@@ -5140,7 +5163,21 @@ const SETTINGS_NOT_SAVED = [];
     }
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): قفل حق صاحب العربية بيتسأل عند أي تعديل على النقلة.
     // warngate('ownerlock') افتراضي off ⇒ السلوك النهاردة بالحرف لحد ما المفتاح يتفتح.
-    if (e === 'operations' && Object.keys(patch).length) require('./ownerlock').guardChange(p[1], Object.keys(patch), u);
+    // DEF-OPS-03: تسجيل الكمية الفعلية بعد التفريغ — لازم سبب مكتوب لو مفيش تذكرة ميزان مسجلة.
+    if (e === 'operations' && 'tons' in patch) {
+      let _hasTicket = false;
+      try { _hasTicket = !!(D.db.prepare('SELECT 1 FROM weigh_tickets WHERE operation=? AND unload_weight IS NOT NULL').get(p[1])); } catch (e2) { _hasTicket = false; }
+      const _qr = String(b.reason || b.qty_reason || '').trim();
+      // القاعدة بتتطبق على النقلة اللي حق صاحب عربيتها مقفول (بعد التحميل) — قبل كده السلوك القديم زي ما هو
+      const _locked = (() => { try { return require('./ownerlock').isLocked(p[1]); } catch (e2) { return false; } })();
+      if (_locked && !_hasTicket && _qr.length < 5) throw bad('تسجيل الكمية الفعلية بإيد محتاج سبب مكتوب (٥ حروف على الأقل) — أو سجّل تذكرة ميزان التفريغ');
+      try { D.audit(u.username, 'qty_actual_record', 'operations', p[1], { tons: patch.tons, source: _hasTicket ? 'weigh_ticket' : 'manual', reason: _qr.slice(0, 300) }); } catch (e2) {}
+      // نفس منطق مسار التعديل القديم (server.js:1102): الكمية اللي سجلها غير صاحب الاعتماد تنتظر اعتماد
+      // مدير التشغيل/الحسابات/الإدارة — من غيره «اعتماد الكمية» مايتوصلش ليه أبدًا من المسار ده.
+      if (_locked) { const _boss = qtyBoss(u, Object.assign({}, ex, patch)); const _who = u.name || u.username;
+        Object.assign(patch, { qty_review: _boss ? M.QTY_OK : M.QTY_WAIT, qty_by: _who, qty_at: D.now(), qty_review_by: _boss ? _who : null, qty_review_at: _boss ? K.todayISO() : null, qty_review_note: null }); }
+    }
+    if (e === 'operations' && Object.keys(patch).length) require('./ownerlock').guardChange(p[1], Object.keys(patch), u, { reason: String(b.reason || b.qty_reason || b.override_reason || '') });
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): فحص بيانات مالك العربية وقت إسناد عربية جديدة أو مختلفة.
     // warngate('ownergate') افتراضي off ⇒ checkTruck بيرجع ok:true فمفيش منع.
     if (e === 'operations' && patch.truck && String(patch.truck) !== String(ex.truck || '')) {
@@ -5240,7 +5277,7 @@ function manifest(app) {
 const SITE_MANIFEST_TAG = '<link rel="manifest" href="/app-manifest/site.json">';
 const SEC = (driver) => ({ 'Strict-Transport-Security': 'max-age=31536000', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': driver ? 'no-referrer' : 'strict-origin-when-cross-origin', 'Permissions-Policy': 'geolocation=(self)',
   // الخريطة تحمّل صورها من OpenStreetMap، وزر الدخول بجوجل يحمَّل من accounts.google.com
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: blob: " + tileCsp() + "; media-src 'self' blob: data:" });
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://www.googletagmanager.com;   /* ANALYTICS-CSP-BLOCKED (٣١/١٢): gtag كان ممنوع بـscript-src 'self' فالتحليلات ميتة */ style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://www.google-analytics.com https://region1.google-analytics.com; img-src 'self' data: blob: " + tileCsp() + "; media-src 'self' blob: data:" });
 // نسخ الويب من التطبيقات (/app/client/ و /app/partner/): Flutter يحتاج wasm، وخطوط جوجل للعربي، وبلاطات الخريطة بـ fetch
 let TILE_CSP_AT = 0, TILE_CSP_V = 'https://tile.openstreetmap.org https://*.tile.openstreetmap.org';
 function tileCsp() {   // p54h46: مزود الخرائط من إعدادات السيرفر (كاش 60 ثانية، فتغيير المزود لا يحتاج إصدارًا)

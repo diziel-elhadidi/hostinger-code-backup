@@ -124,10 +124,19 @@ function lock(opCode, user, comp) {
 }
 
 // حارس التعديل: بيرمي 400 لو فيه قفل ساري والحقول المطلوبة بتغيّر المبلغ
-function guardChange(opCode, changedFields, u) {
+function guardChange(opCode, changedFields, u, opts) {
   const l = current(opCode);
   if (!l) return { ok: true };
   const hit = (changedFields || []).filter((f) => FIELDS.includes(f));
+  // DEF-OPS-03 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): الكمية الفعلية بعد التفريغ مصدرها تذكرة الميزان،
+  // ولو مفيش تذكرة الأوبريشن بيسجّلها بإيد بسبب مكتوب — من غير ما يتفتح حق صاحب العربية.
+  // القفل بيفضل زي ما هو (المبلغ المتسجل وقت التحميل هو المرجع)، والتعديل بيتسجل في التدقيق.
+  const _why = String((opts && (opts.reason || opts.override_reason)) || '').trim();
+  const _onlyQty = hit.length > 0 && hit.every((f) => f === 'tons' || f === 'qty_plan');
+  if (_onlyQty && _why.length >= 5) {
+    try { D.audit((u && (u.username || u.name)) || 'system', 'qty_actual_manual', 'operations', String(opCode || ''), { fields: hit, reason: _why.slice(0, 300), owner_locked_amount: N(l.amount), version: l.version }); } catch (e) {}
+    return { ok: true, locked: true, amount: N(l.amount), qty_manual: true };
+  }
   if (!hit.length) return { ok: true, locked: true, amount: N(l.amount) };
   // 2026-12-21: warngate — off بيحافظ على السلوك القديم (يرمي)، warn بيسجل وبيعدي، block بيرمي.
   const _g = require('./warngate').gate('ownerlock', true, opCode, { fields: hit, amount: N(l.amount), currency: l.currency, version: l.version });

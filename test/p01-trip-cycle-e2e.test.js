@@ -448,6 +448,13 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   // -------------------------------------------------------------------------
   console.log('\n===== جدول الخطوات =====');
   for (const [id, name, res, detail] of STEPS) console.log(id + '\t' + res + '\t' + name + '\t' + String(detail).slice(0, 160));
+  await step('A23', 'تفصيل الضريبة ظاهر للعميل في بورتاله', async () => {
+    const r = await H.call('GET', '/api/portal/shipment/' + encodeURIComponent(tripCode), { cookie: CLIENT_U });
+    const inv = (r.json && r.json.invoice) || null;
+    return { ok: r.status === 200 && !!inv && inv.vat_amount != null && inv.total != null && inv.subtotal != null && Array.isArray(inv.lines) && inv.lines.length > 0 && /شامل الضريبة/.test(String(inv.note || '')),
+      detail: 'status=' + r.status + ' · invoice=' + JSON.stringify(inv) };
+  });
+
   console.log('\nالنتيجة: نجح ' + PASS + ' · فشل ' + FAILS.length);
   if (FAILS.length) console.log('FAILS:\n' + FAILS.map((f) => '  - ' + f).join('\n'));
   H.done(null, { pass: PASS, fail: FAILS.length });

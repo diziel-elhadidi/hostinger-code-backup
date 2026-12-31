@@ -118,6 +118,14 @@ const newVerifyCode = () => {
 // إصدار بوليصة لنقلة. snapshot يتبنى في الراوت من بيانات النقلة الحية + الحقول الجديدة.
 function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallReason }, username) {
   if (!opCode || !snapshot) throw new Error('MISSING_FIELDS');
+  // DEF-044 · INSURER-NOTICE-GATE (٣١ ديسمبر ٢٠٢٦): شحنة عليها تأمين ومفيش إخطار مسجّل لشركة التأمين = مفيش إصدار.
+  try {
+    const _in = require('./insnotice').check(opCode);
+    if (!_in.ok) {
+      const _g = require('./warngate').gate('insurer_notice', true, opCode, { code: _in.code });
+      if (_g.ok === false) { const e = new Error(_in.code + ': ' + _in.why); e.code = _in.code; e.status = 400; throw e; }
+    }
+  } catch (e) { if (e && (e.code === 'INSURER_NOTICE_REQUIRED' || e.code === 'INSURER_NOTICE_NOT_ACTIVE')) throw e; }
   // 2026-12-15 (مواصفة main v2 — قسم ٧): الإصدار من داخل issue() ممنوع بلقطة مسار ناقصة، وكل رفض يُسجَّل
   const _rt = (snapshot && snapshot.route) || {};
   const _tk = (snapshot && snapshot.truck) || {};

@@ -252,6 +252,17 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
       const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? b.start_date : D.now().slice(0, 10);
+      // API-TRIP-NEEDS-TRUCK (٣١ ديسمبر ٢٠٢٦، قرار main): مفيش نقلة «جارية» من غير عربية وسواق.
+      // كان الـinsert بينشئ عملية بحالة «جاري التنفيذ» من غير truck/driver — بتظهر في عدّاد النقلات
+      // الجارية وفي الرادار ومش على أي عربية، ومرحلة الإسناد (٤) عمرها ما بتتسجل.
+      const _truck = clip(b.truck || b.truck_code, 40).trim();
+      const _driver = clip(b.driver || b.driver_code, 40).trim();
+      if (!_truck) throw bad('رقم/كود العربية (truck) مطلوب — مفيش شحنة من غير عربية.');
+      if (!_driver) throw bad('كود السواق (driver) مطلوب — مفيش شحنة من غير سواق.');
+      { const _t = D.db.prepare('SELECT code,status FROM trucks WHERE code=?').get(_truck);
+        if (!_t) throw bad('العربية ' + _truck + ' مش موجودة في الأسطول.');
+        const _d = D.db.prepare('SELECT code,status FROM drivers WHERE code=?').get(_driver);
+        if (!_d) throw bad('السواق ' + _driver + ' مش موجود في السواقين.'); }
       require('./createguard').guard(k.party, { username: 'api:' + k.name }, b || {}, { value: 0, where: 'public-api.shipments' });   // CREATE-GUARD-PATHS: قبل أي كتابة
       // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
       const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
@@ -269,7 +280,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             try { D.audit('api:' + k.name, 'credit_hold_would_reject', 'offers', offerCode, { error: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { }
           }
         } }
-      const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
+      const opCode = D.insert('operations', { offer: offerCode, truck: _truck, driver: _driver, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
       try { require('./stages').rec(opCode, 1, { user: 'api:' + k.name, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
       const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
       D.db.prepare('INSERT INTO api_idem(key_id,idem_key,endpoint,response,at) VALUES(?,?,?,?,?)').run(k.id, idem, endpoint, JSON.stringify(resp), D.now());

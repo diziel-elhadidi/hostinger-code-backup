@@ -15,9 +15,11 @@ const D = H.D;
 (async () => {
   const uid = H.user('adm-pr', 'admin');
   const cookie = H.sess(uid);
-  H.ins('parties', { code: 'CL-PR', name: 'عميل سبب السعر', type: 'عميل مباشر', tax_class: 'شركة' });
+  H.ins('employees', { code: 'EMP-PR', name: 'سيلز سبب السعر', role: 'سيلز', status: 'نشط', created_at: D.now() });
+  H.ins('parties', { code: 'CL-PR', name: 'عميل سبب السعر', type: 'عميل مباشر', tax_class: 'شركة', client_class: 'شركة', national_id: '29001013333311', tax_no: '700-123-456', address: 'القاهرة', contact: 'مسؤول', phone: '01000003311', approval: 'معتمد', status: 'نشط', created_at: D.now() });
   D.setSetting('credit_gate_mode', 'off'); D.setSetting('credit_gate_off', true);   // البند عن سبب السعر مش عن بوابة الائتمان — البوابة مقفولة في الفيكستشر
-  const base = { client: 'CL-PR', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22', calc: 'بالوزن (طن)', unit: 'طن', credit_override: 'استثناء إداري معتمد من المالك' };
+  // بوابة توزيع المبيعات (٢٩ ديسمبر): العرض لازم يكون موزّع على مبيعات قبل تعديل سعره
+  const base = { client: 'CL-PR', sales_emp: 'EMP-PR', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22', calc: 'بالوزن (طن)', unit: 'طن', credit_override: 'استثناء إداري معتمد من المالك' };
   const codeOf = (r) => (r.json && (r.json.code || (r.json.row && r.json.row.code) || (r.json.offer && r.json.offer.code))) || null;
   const offerRow = (c) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(c)) || {};
   const priceRows = (c) => D.db.prepare('SELECT price, reason FROM offer_prices WHERE offer=? ORDER BY id').all(String(c));
@@ -25,6 +27,14 @@ const D = H.D;
   // ---------- ١) أول سعر: مفيش سبب مطلوب، ومفيش null بيتكتب بالغلط ----------
   const r1 = await H.call('POST', '/api/offers', { cookie, body: Object.assign({}, base, { price: 3000 }) });
   const c1 = codeOf(r1);
+  // sales_emp حقل noform — مش بيتكتب من الـAPI، فبيتحدد على الصف مباشرة (زي طابور التوزيع)
+  if (c1) { try { D.db.prepare("UPDATE offers SET sales_emp='EMP-PR' WHERE code=?").run(String(c1)); D.bump(); } catch (e) {} }
+  // وثائق العميل معتمدة — بوابة التسعير بتقرا docscore
+  for (const kind of ['بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية']) {
+    const aid = H.ins('attachments', { entity: 'parties', ref_code: 'CL-PR', kind, name: 'd.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد', created_at: D.now() });
+    try { H.ins('docscore_approvals', { entity: 'parties', ref_code: 'CL-PR', kind, attachment_id: aid, state: 'معتمد', by_user: 'acc', at: D.now() }); } catch (e) {}
+  }
+  try { D.bump(); } catch (e) {}
   H.ok('١) العرض اتعمل', (r1.status === 200 || r1.status === 201) && !!c1, r1.status + ' · ' + String(r1.body).slice(0, 160));
   H.ok('١) أول سعر بيتسجل في سجل التفاوض', priceRows(c1).length === 1, JSON.stringify(priceRows(c1)));
 
