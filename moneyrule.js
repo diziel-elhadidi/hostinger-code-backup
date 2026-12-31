@@ -105,18 +105,20 @@ function build(ownerPrice, opts) {
   }
 
   const owner = r2(P);
-  const dieselTotal = r2(B * c.diesel);                       // اللي ديزل بتقبضه (فيه الإداري)
+  const agentShare = r2(B * c.agent);
+  // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه **بيتحول لديزل** وسعر العميل ما بينزلش.
+  const dieselTotal = r2(B * c.diesel + (hasAgent ? 0 : agentShare));   // اللي ديزل بتقبضه (فيه الإداري)
   const admin = r2(B * c.admin);                              // جزء من اللي ديزل بتقبضه
-  const commissionNet = r2(dieselTotal - admin);              // العمولة الصافية
-  const agent = hasAgent ? r2(B * c.agent) : 0;
-  // سعر النقل قبل الإداري = المالك + التأمين + العمولة الصافية + الوكيل (مش B × ١٫٠٣ لو مفيش وكيل)
+  const commissionNet = r2(dieselTotal - admin);              // العمولة الصافية (فيها نصيب الوكيل لو مفيش وكيل)
+  const agent = hasAgent ? agentShare : 0;
+  // سعر النقل قبل الإداري = المالك + التأمين + العمولة الصافية + الوكيل — ثابت في الحالتين
   const clientFreight = r2(owner + insuranceReserve + commissionNet + agent);
   const preVat = r2(clientFreight + admin + extras);           // اللي العميل بيدفعه قبل الضريبة
   const vat = r2(preVat * c.vat);
   const total = r2(preVat + vat);
 
   const warnings = [];
-  if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(B * c.agent) + ') مش بيتحسب على العميل — سعر النقل أقل بيه');
+  if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + agentShare + ') اتحوّل لديزل — سعر العميل ما اتغيّرش');
   if (commissionNet < 0) warnings.push('العمولة الصافية بالسالب (' + commissionNet + '): الإداري أكبر من إجمالي نصيب ديزل — راجع النسب');
   if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير إداري ومن غير نسبة');
 
