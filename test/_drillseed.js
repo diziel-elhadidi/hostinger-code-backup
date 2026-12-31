@@ -6,7 +6,10 @@
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 
-const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
+// DEF-138 (٣١ ديسمبر ٢٠٢٦): المسار كان مثبّت على سيرفر الاختبار، فخارج السيرفر `ensureTemplate` بيفشل
+//   بـ«unable to open database file» والفحص الرابع في schema-gaps بيدور على قاعدة مش موجودة ويعتبره نجاح.
+//   بقى قابل للتغيير من البيئة، والافتراضي زي ما هو على السيرفر.
+const DRILL_ROOT = process.env.DZ_DRILL_ROOT || '/home/u203575446/domains/test.diziel.app';
 const TEMPLATE = path.join(DRILL_ROOT, 'restore-drill-seed-template.db');
 const MAX_TEMPLATE_AGE_MS = 60 * 60 * 1000;
 
@@ -195,6 +198,7 @@ function buildFromTestSchema(target) {
 
 function ensureTemplate(opts) {
   const o = opts || {};
+  try { fs.mkdirSync(DRILL_ROOT, { recursive: true }); } catch (e) { }   // DEF-138: المجلد مش موجود = القالب عمره ما يتبني
   // ٢٦ ديسمبر ٢٠٢٦: إعادة الاستخدام مشروطة كمان إن القالب اتبنى بنفس قايمة الترحيلات الحالية —
   // قالب قديم (<ساعة) بقايمة قديمة كان هيتعاد استخدامه بصمت ويرجّعنا لنفس الغلط.
   try {

@@ -35,9 +35,14 @@ ok(sec && typeof sec.sessions === 'number' && sec.sessions >= 1, '٣) تقرير
 
 // ٤) SCHEMA-SCAN-GATE — الماسح نفسه كبوابة: أي عمود ناقص = فشل
 let scan = '', scanErr = '';
-let tplDb = path.join(DIR, 'app.db');
-try { const tpl = require('./_drillseed').ensureTemplate({}); if (tpl && tpl.template) tplDb = tpl.template; } catch (e) {}
-try { scan = execFileSync(process.execPath, [path.join(__dirname, '..', 'ops', 'sql-cols-scan.js'), path.join(__dirname, '..'), tplDb], { encoding: 'utf8', timeout: 180000 }); } catch (e) { scanErr = String(e.message || e); }
+// DEF-138 (٣١ ديسمبر ٢٠٢٦): كان بياخد قالب الاسترجاع (مبني من `prod-schema-1226.sql` + ترحيلات قديمة)،
+//   فالفحص بيقيس مخطط **قديم** مش مخطط الكود الحالي — و`execFileSync` بيرمي على exit!=0 فيضيع الـstdout
+//   ويبقى عندنا «فشل» بلا رقم. الصح: قاعدة مبنية من الكود الحالي (DIR/app.db) + قراءة الـstdout حتى مع الفشل.
+const tplDb = path.join(DIR, 'app.db');
+// القاعدة دي لازم تكون قاعدة **بعد إقلاع كامل** (كل الموديولات عملت جداولها) — `require('../db')` لوحده
+//   بيسيب جداول كتير مش متعملة فيطلع «ناقص» كذاب. فبنعمل إقلاع كامل في عملية منفصلة على نفس المجلد.
+try { execFileSync(process.execPath, ['-e', "require(" + JSON.stringify(path.join(__dirname, '_evharness')) + ").boot('sgapscan').done()"], { encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: DIR }) }); } catch (e) { }
+try { scan = execFileSync(process.execPath, [path.join(__dirname, '..', 'ops', 'sql-cols-scan.js'), path.join(__dirname, '..'), tplDb], { encoding: 'utf8', timeout: 180000 }); } catch (e) { scan = String((e && e.stdout) || ''); scanErr = String(e.message || e); }
 const probs = /PROBLEMS=(\d+)/.exec(scan);
 ok(probs && probs[1] === '0', '٤) بوابة الماسح: صفر عمود/جدول ناقص', probs ? 'PROBLEMS=' + probs[1] : scanErr.slice(0, 120));
 

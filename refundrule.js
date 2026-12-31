@@ -63,7 +63,10 @@ function movedOf(opCodeOrRow) {
     if (dr && +dr.moving_sec > 0) return { moved: true, why: 'جلسة قيادة سجّلت حركة (' + Math.round(+dr.moving_sec / 60) + ' دقيقة)' };
   } catch (e) { }
   try {
-    const pd = D.db.prepare('SELECT COUNT(*) n FROM pods WHERE op_code=?').get(code);
+    // DEF-138 (٣١ ديسمبر ٢٠٢٦): كان بيقرا جدول `pods` — الجدول ده مش موجود في النظام أصلاً، والخطأ
+    //   كان بيتاكل في catch، فالنتيجة دايمًا «مفيش إثبات تسليم» حتى لو الإثبات مرفوع. المصدر الحقيقي
+    //   هو نفس اللي `compute.js` بيستخدمه: مرفقات النقلة بنوع «إثبات تسليم (POD)».
+    const pd = D.db.prepare("SELECT COUNT(*) n FROM attachments WHERE entity='operations' AND ref_code=? AND kind='إثبات تسليم (POD)'").get(code);
     if (pd && +pd.n > 0) return { moved: true, why: 'إثبات تسليم مسجل' };
   } catch (e) { }
   return { moved: false, why: 'مفيش أي حركة مسجلة على النقلة' };

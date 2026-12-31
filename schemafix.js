@@ -182,6 +182,27 @@ function ensure(db) {
   add("incidents", "sc_saved_at", "TEXT");
   add("incidents", "sc_saved_by", "TEXT");
 
+  // DEF-138 (٣١ ديسمبر ٢٠٢٦): اللي الماسح `ops/sql-cols-scan.js` طلّعه بعد ما الـensure بقى شغّال.
+  //   كل سطر جنبه مكان استخدامه في الكود — مفيش تخمين.
+  add("audit", "ref_code", "TEXT");                 // afterhours.js:152
+  add("bol_decisions", "by_user", "TEXT");          // controlcenter.js:49
+  add("bol_payments", "at", "TEXT");                // controlcenter.js:58 · dbol.js:234
+  add("bol_payments", "method", "TEXT");            // controlcenter.js:58 · dbol.js:234
+  add("payment_receipts", "bank", "TEXT");          // paymentreceipts.js:205
+  add("payment_receipts", "cheque_date", "TEXT");   // paymentreceipts.js:205
+  add("bol_payments", "bol_no", "TEXT");            // controlcenter.js:58
+  add("operations", "custody_driver_ack", "TEXT");  // custodyflow.js:325
+  add("operations", "custody_client_ack", "TEXT");  // custodyflow.js:366
+  add("trucks", "trailer_exp", "TEXT");             // db.js:394
+  add("payment_receipts", "cheque_no", "TEXT");     // paymentreceipts.js:205
+  add("bols", "receiver_name", "TEXT");             // portal.js:1009
+  add("offers", "price_rounds", "TEXT");            // priceapprove.js:93 · 103
+  add("weigh_tickets", "drv_weight", "REAL");       // weigh.js:87
+  add("weigh_tickets", "drv_weight_state", "TEXT"); // weigh.js:111
+  // جدول قديم (مش بديل المحفظة): wallet.js بيقراه في ورقة الترحيل، وقراءته فاشلة = صفر أرصدة قديمة.
+  //   بينشأ فاضي عشان القراءة تنجح وترجّع صفر بدل ما ترمي — مش بديل لـ wallet_accounts.
+  try { if (!hasT('client_wallet')) { db.exec('CREATE TABLE IF NOT EXISTS client_wallet (id INTEGER PRIMARY KEY AUTOINCREMENT, client TEXT, party TEXT, code TEXT, direction TEXT, amount REAL, balance REAL, currency TEXT, note TEXT, at TEXT)'); done.push('client_wallet (legacy)'); } } catch (e) { console.error('[schemafix] client_wallet: ' + (e && e.message)); }
+
   // ٢٨ ديسمبر ٢٠٢٦ (أمر محمد عبر main): تريجرات تدقيق على الدفتر — تسجّل مش تمنع.
   // بتتعمل هنا عشان تشتغل مع كل إقلاع من غير ما نلمس server.js.
   try { require('./tripagree').ensure(); done.push('tripagree'); } catch (e) { console.error('[tripagree] ' + (e && e.message)); }

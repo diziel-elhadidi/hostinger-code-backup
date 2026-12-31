@@ -6169,6 +6169,11 @@ function warmNow() {
 // فالتسخين بيتنفّذ هنا مع تحميل الموديول (زي startBackground)، وده قبل أي listen في أي مسار إقلاع.
 // لو فشل: سطر في اللوج وبس — الإقلاع بيكمّل و__dzWarm.ok=false.
 try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
+// DEF-138 (٣١ ديسمبر ٢٠٢٦): P9 (`schemafix.ensure`) كان **جوه** `require.main` — وعلى برود المدخل
+//   `hostinger-test.js` فـ`require.main !== module`، يعني الـ٢٢ إصلاح عمرهم ما اشتغلوا على برود.
+//   الماسح `ops/sql-cols-scan.js` طلّع ٢٢ فرق بين الكود والمخطط رغم إن الإصلاحات مكتوبة في schemafix.
+//   التنفيذ بقى هنا مع تحميل الموديول، قبل أي listen وفي أي مسار إقلاع.
+try { require('./schemafix').ensure(D.db); } catch (e) { try { console.error('[schemafix-load] ' + ((e && e.message) || e)); } catch (e2) { } }
 
 if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
