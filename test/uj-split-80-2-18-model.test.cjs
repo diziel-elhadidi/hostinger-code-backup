@@ -51,4 +51,4 @@ const a2 = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, { operation: 'OP-A2
 assert.strictEqual(r2(a2.admin), r2(PRICE * 0.04), 'تغيير admin_fee_pct لـ٤٪ بيمشي على الفرع (أ) = ٢٤٦٠ — الفعلي ' + a2.admin);
 D.setSetting('admin_fee_pct', 0.03); D.bump();
 console.log('UJ-SPLIT-80-2-18 PASS ' + JSON.stringify({ a: { owner: r2(a.cost_budget), ins: r2(a.insurance_reserved), agent: r2(a.agent), dizel: r2(a.dizel_take), admin: r2(a.admin) }, b: { owner: r2(b.cost_budget), ins: r2(b.insurance_reserved), agent: r2(b.agent), dizel: r2(b.dizel_take) } }));
-H.done();
+H.done(null, { pass: 14 });

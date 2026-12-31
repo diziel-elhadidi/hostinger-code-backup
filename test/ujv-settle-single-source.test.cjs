@@ -73,4 +73,4 @@ assert.strictEqual(d.warnings.length, 1, 'تحذير واحد — الفعلي '
 assert.strictEqual(d.warnings[0].code, 'DIESEL_BELOW_MIN', 'كود التحذير');
 assert.strictEqual(d.check, true, 'الطلب بيكمل — مفيش منع');
 console.log('UJ-SETTLE-SINGLE-SOURCE PASS ' + JSON.stringify({ ref: { truck: TRUCK, agent: AGENT, ins: INS, admin: ADMIN, diesel: DIESEL, subtotal: SUBTOTAL, vat: VAT, total: r2(SUBTOTAL + VAT) }, same_as_pricelayer: true, min_diesel: { supplier: SUP_HI, diesel: DIESEL_HI } }));
-H.done();
+H.done(null, { pass: 21 });
