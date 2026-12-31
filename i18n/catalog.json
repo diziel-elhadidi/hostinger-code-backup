@@ -8,10 +8,10 @@
    "enum": 1
   },
   "counts": {
-   "total": 19770,
+   "total": 19803,
    "error": 2090,
    "ui": 17378,
-   "enum": 148
+   "enum": 181
   }
  },
  "entries": {
@@ -99024,6 +99024,237 @@
    "ar": "رفع ملفات التطبيقات اتوقف — التطبيقات بتتنشر على Google Play.",
    "en": "App file uploads are closed — apps ship through Google Play only.",
    "src": "error"
+  },
+  "enum.OPS_ARCHIVE_REASONS.NOT_CLOSED": {
+   "ar": "النقلة مش مقفولة مالياً",
+   "en": "Trip is not financially closed",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "NOT_CLOSED"
+  },
+  "enum.OPS_ARCHIVE_REASONS.TOO_NEW": {
+   "ar": "أحدث من المدة المحددة",
+   "en": "Newer than the retention period",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "TOO_NEW"
+  },
+  "enum.OPS_ARCHIVE_REASONS.ARCHIVED": {
+   "ar": "مؤرشفة بالفعل",
+   "en": "Already archived",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "ARCHIVED"
+  },
+  "enum.OPS_ARCHIVE_REASONS.OPEN_DISPUTE": {
+   "ar": "عليها نزاع أو عجز مفتوح",
+   "en": "Open incident or shortage",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "OPEN_DISPUTE"
+  },
+  "enum.OPS_ARCHIVE_REASONS.NO_DATE": {
+   "ar": "مفيش تاريخ للنقلة",
+   "en": "Trip has no date",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "NO_DATE"
+  },
+  "enum.AFTER_HOURS_KINDS.MOVE": {
+   "ar": "حركة عربية خارج الوقت",
+   "en": "Truck movement outside hours",
+   "src": "enum",
+   "category": "after_hours_kinds",
+   "code": "MOVE"
+  },
+  "enum.AFTER_HOURS_KINDS.STATUS": {
+   "ar": "تغيير حالة خارج الوقت",
+   "en": "Status change outside hours",
+   "src": "enum",
+   "category": "after_hours_kinds",
+   "code": "STATUS"
+  },
+  "enum.AFTER_HOURS_KINDS.PING": {
+   "ar": "إشارة تتبع خارج الوقت",
+   "en": "Tracking ping outside hours",
+   "src": "enum",
+   "category": "after_hours_kinds",
+   "code": "PING"
+  },
+  "enum.AFTER_HOURS_KINDS.HIGH": {
+   "ar": "عالي",
+   "en": "High",
+   "src": "enum",
+   "category": "after_hours_kinds",
+   "code": "HIGH"
+  },
+  "enum.AFTER_HOURS_KINDS.MEDIUM": {
+   "ar": "متوسط",
+   "en": "Medium",
+   "src": "enum",
+   "category": "after_hours_kinds",
+   "code": "MEDIUM"
+  },
+  "enum.AFTER_HOURS_KINDS.LOW": {
+   "ar": "منخفض",
+   "en": "Low",
+   "src": "enum",
+   "category": "after_hours_kinds",
+   "code": "LOW"
+  },
+  "enum.SCALE_READING_REASONS.OK": {
+   "ar": "مقبولة",
+   "en": "Accepted",
+   "src": "enum",
+   "category": "scale_reading_reasons",
+   "code": "OK"
+  },
+  "enum.SCALE_READING_REASONS.UNSTABLE": {
+   "ar": "القراءة مش مستقرة",
+   "en": "Reading is not stable",
+   "src": "enum",
+   "category": "scale_reading_reasons",
+   "code": "UNSTABLE"
+  },
+  "enum.SCALE_READING_REASONS.TARE_OVER_GROSS": {
+   "ar": "الفارغ أكبر من القائم",
+   "en": "Tare is greater than gross",
+   "src": "enum",
+   "category": "scale_reading_reasons",
+   "code": "TARE_OVER_GROSS"
+  },
+  "enum.SCALE_READING_REASONS.BAD_UNIT": {
+   "ar": "وحدة الوزن غير معروفة",
+   "en": "Unknown weight unit",
+   "src": "enum",
+   "category": "scale_reading_reasons",
+   "code": "BAD_UNIT"
+  },
+  "enum.SCALE_READING_REASONS.DUPLICATE": {
+   "ar": "التذكرة مسجلة قبل كده",
+   "en": "Ticket already recorded",
+   "src": "enum",
+   "category": "scale_reading_reasons",
+   "code": "DUPLICATE"
+  },
+  "enum.SCALE_READING_REASONS.DEVIATION": {
+   "ar": "الفرق عن الوزن المتوقع أكبر من السماح",
+   "en": "Deviation from expected weight exceeds tolerance",
+   "src": "enum",
+   "category": "scale_reading_reasons",
+   "code": "DEVIATION"
+  },
+  "enum.UNLOAD_PLAN_REASONS.NO_CAPACITY": {
+   "ar": "مفيش سعة عند المستقبل",
+   "en": "No capacity at the receiver",
+   "src": "enum",
+   "category": "unload_plan_reasons",
+   "code": "NO_CAPACITY"
+  },
+  "enum.UNLOAD_PLAN_REASONS.NO_RECEIVER": {
+   "ar": "المستقبل مش متسجل بمواعيد",
+   "en": "Receiver has no schedule",
+   "src": "enum",
+   "category": "unload_plan_reasons",
+   "code": "NO_RECEIVER"
+  },
+  "enum.UNLOAD_PLAN_REASONS.UNKNOWN_ETA": {
+   "ar": "مفيش وقت وصول",
+   "en": "No ETA",
+   "src": "enum",
+   "category": "unload_plan_reasons",
+   "code": "UNKNOWN_ETA"
+  },
+  "enum.UNLOAD_PLAN_REASONS.LATE": {
+   "ar": "متأخرة",
+   "en": "Late",
+   "src": "enum",
+   "category": "unload_plan_reasons",
+   "code": "LATE"
+  },
+  "enum.UNLOAD_PLAN_REASONS.ON_TIME": {
+   "ar": "في الميعاد",
+   "en": "On time",
+   "src": "enum",
+   "category": "unload_plan_reasons",
+   "code": "ON_TIME"
+  },
+  "enum.LOAD_PLAN_REASONS.NO_CAPACITY": {
+   "ar": "مفيش سعة",
+   "en": "No free capacity",
+   "src": "enum",
+   "category": "load_plan_reasons",
+   "code": "NO_CAPACITY"
+  },
+  "enum.LOAD_PLAN_REASONS.AFTER_WINDOW": {
+   "ar": "جاهزة بعد آخر ميعاد",
+   "en": "Ready after the last slot",
+   "src": "enum",
+   "category": "load_plan_reasons",
+   "code": "AFTER_WINDOW"
+  },
+  "enum.LOAD_PLAN_REASONS.NO_DOCKS": {
+   "ar": "مفيش بوابة متاحة",
+   "en": "No dock available",
+   "src": "enum",
+   "category": "load_plan_reasons",
+   "code": "NO_DOCKS"
+  },
+  "enum.LOAD_PLAN_REASONS.BAD_TRIP": {
+   "ar": "بيانات النقلة ناقصة",
+   "en": "Trip data is incomplete",
+   "src": "enum",
+   "category": "load_plan_reasons",
+   "code": "BAD_TRIP"
+  },
+  "enum.CARRIER_SPECIALTY_KINDS.NEW": {
+   "ar": "جديد",
+   "en": "New",
+   "src": "enum",
+   "category": "carrier_specialty_kinds",
+   "code": "NEW"
+  },
+  "enum.CARRIER_SPECIALTY_KINDS.LANE": {
+   "ar": "متخصص خط",
+   "en": "Lane specialist",
+   "src": "enum",
+   "category": "carrier_specialty_kinds",
+   "code": "LANE"
+  },
+  "enum.CARRIER_SPECIALTY_KINDS.CARGO": {
+   "ar": "متخصص بضاعة",
+   "en": "Cargo specialist",
+   "src": "enum",
+   "category": "carrier_specialty_kinds",
+   "code": "CARGO"
+  },
+  "enum.CARRIER_SPECIALTY_KINDS.MIXED": {
+   "ar": "متنوع",
+   "en": "Mixed",
+   "src": "enum",
+   "category": "carrier_specialty_kinds",
+   "code": "MIXED"
+  },
+  "enum.PAY_TERM_VERDICTS.OK": {
+   "ar": "مطابق",
+   "en": "Match",
+   "src": "enum",
+   "category": "pay_term_verdicts",
+   "code": "OK"
+  },
+  "enum.PAY_TERM_VERDICTS.NEEDS_APPROVAL": {
+   "ar": "محتاج موافقة",
+   "en": "Needs approval",
+   "src": "enum",
+   "category": "pay_term_verdicts",
+   "code": "NEEDS_APPROVAL"
+  },
+  "enum.PAY_TERM_VERDICTS.BLOCKED": {
+   "ar": "مرفوض",
+   "en": "Blocked",
+   "src": "enum",
+   "category": "pay_term_verdicts",
+   "code": "BLOCKED"
   }
  }
 }

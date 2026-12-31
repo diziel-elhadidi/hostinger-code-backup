@@ -11747,7 +11747,7 @@ async function portalRoute() {
     if (k === 'pre-publish' && parts[1]) return await pagePrePublish(decodeURIComponent(parts[1]));   // UI-DESIGN-PRE-PUBLISH: شاشة قبل النشر
     if (k === 'find-trucks' && hm.kind === 'client') return await pageFindTrucks();
     if (k === 'radar' && hm.kind === 'client') return await pageClientRadar();   // RADAR-CLIENT-SCREEN: شاشة الرادار للعميل   // طلب بحث عن عربيات (الخيار أ)
-    if (k === 'cargo-types' && hm.kind === 'client') return await pageCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
+    if (k === 'cargo-types' && hm.kind === 'client') return await portalCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
     if (k === 'verification' && hm.kind === 'client') return await pageVerification();   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
@@ -11778,7 +11778,10 @@ async function pageVerification() {
 // ---------- CLIENT-CARGO-TYPES-SAVED (٢٨ ديسمبر ٢٠٢٦): دفتر أنواع البضاعة على حساب العميل ----------
 // السيرفر كان جاهز من ٢٠٢٦-١٢-٠٧ (portal.js: cargo-types — GET/POST وdelete وrename، جدول client_cargo_types).
 // الناقص كان شاشة: إضافة/حذف أنواع بيشحنها العميل من حسابه. الشاشة بتقرا `custom` من الرد زي ما هو.
-async function pageCargoTypes() {
+// DEF-062 (٣١ ديسمبر ٢٠٢٦): كان فيه تعريفين للاسم pageCargoTypes — واحد للستاف (فوق) وواحد لبوابة العميل (هنا)،
+// والتاني كان بيغطي على الأول في أي مكان بينادي pageCargoTypes(main) ⇒ شاشة الستاف كانت بتفتح شاشة العميل.
+// العميل بقى له اسمه الخاص.
+async function portalCargoTypes() {
   const box = h('div', {});
   let name = '';
   const inp = h('input', { class: 'inp', placeholder: tr('اكتب نوع البضاعة (مثال: حديد · أسمنت · مواد غذائية)'), oninput: (e) => { name = e.target.value; } });
