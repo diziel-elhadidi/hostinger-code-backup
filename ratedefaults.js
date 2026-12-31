@@ -50,6 +50,9 @@ const DEFAULT_INSURANCE_RESERVE_PCT = 0.13;
 const DEFAULT_VAT_RATE = 0.14;                  // ضريبة القيمة المضافة
 const DEFAULT_DIESEL_COMMISSION_PCT = 0.08;     // مرادف قديم لـDEFAULT_COMM_PCT — اتساب للتوافق، مفيش فحص «نسبة متوقعة» خلاص
 const DEFAULT_INSURANCE_MODE = 'percent';       // percent = نسبة من سعر العربية · fixed = مبلغ ثابت بالجنيه
+// ٣١ ديسمبر ٢٠٢٦ (OFFER-EXPIRY-1231 · قرار main): عمر العرض بالساعات قبل ما يترفض قبوله.
+//   الإعداد `offer_expiry_hours` بيغلب ده — الرقم هنا افتراضي بس، وممنوع رقم مكتوب في منطق القبول.
+const DEFAULT_OFFER_EXPIRY_HOURS = 24;
 
 // 0.02 → { pct: 0.02, value: 2, ar: '٢٪', en: '2%' }
 function fmt(pct) {
@@ -58,4 +61,4 @@ function fmt(pct) {
   return { pct: +pct || 0, value: val, ar: num.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) + '٪', en: num + '%' };
 }
 
-module.exports = { DEFAULT_TRUCK_PCT, DEFAULT_DRIVER_PCT, DEFAULT_COMM_NEGOTIATION_STEP_PCT, DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, DEFAULT_CLIENT_MARKUP_PCT, DEFAULT_INSURANCE_RESERVE_PCT, DEFAULT_VAT_RATE, DEFAULT_DIESEL_COMMISSION_PCT, DEFAULT_INSURANCE_MODE, fmt };
+module.exports = { DEFAULT_TRUCK_PCT, DEFAULT_DRIVER_PCT, DEFAULT_COMM_NEGOTIATION_STEP_PCT, DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, DEFAULT_CLIENT_MARKUP_PCT, DEFAULT_INSURANCE_RESERVE_PCT, DEFAULT_VAT_RATE, DEFAULT_DIESEL_COMMISSION_PCT, DEFAULT_INSURANCE_MODE, DEFAULT_OFFER_EXPIRY_HOURS, fmt };

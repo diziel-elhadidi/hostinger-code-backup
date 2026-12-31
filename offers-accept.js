@@ -8,6 +8,35 @@
 // كل محاولة (نجحت أو اترفضت) بتتكتب في audit — مطلب Main 2026-12-10
 const D = require('./db');
 const M = require('./meta');
+const RD = require('./ratedefaults');
+
+// ---------------------------------------------------------------------------
+// OFFER-EXPIRY-1231 (قرار main ٣١ ديسمبر): العرض بيقفل بعد `offer_expiry_hours` ساعة.
+//   الفحص **وقت القبول** (lazy) — مش وظيفة مجدولة، عشان الإقفال يحصل في اللحظة اللي بتفرق
+//   ومفيش مهمة بتلف في الخلفية محدش بيراقبها. الرقم من الإعدادات، والافتراضي من ratedefaults.
+// ---------------------------------------------------------------------------
+const OFFER_TIME_FIELDS = ['market_at', 'date'];
+function offerIssuedAt(row) {
+  for (const f of OFFER_TIME_FIELDS) {
+    const v = row && row[f];
+    if (!v) continue;
+    const str = String(v).trim();
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(str) ? str + 'T00:00:00Z' : str;
+    const t = Date.parse(iso);
+    if (!Number.isNaN(t)) return t;
+  }
+  return null;
+}
+function offerExpiryHours(settings) {
+  const v = +(settings || {}).offer_expiry_hours;
+  return v > 0 ? v : RD.DEFAULT_OFFER_EXPIRY_HOURS;
+}
+function isOfferExpired(row, settings, nowMs) {
+  const t = offerIssuedAt(row);
+  if (t == null) return false;                       // مفيش وقت إصدار ⇒ مش بنخترع رفض
+  const now = nowMs == null ? Date.now() : +nowMs;
+  return (now - t) > offerExpiryHours(settings) * 3600000;
+}
 
 const OPEN_STATUSES = ['جديد', 'قيد التسعير', 'مرسل للعميل'];
 
@@ -36,7 +65,7 @@ async function route(ctx) {
   try { body = (await readBody(req)) || {}; } catch (e) { body = {}; }
   const action = String(body.action || '');
   if (!['claim', 'accept', 'reject'].includes(action)) { deny('offers_accept_denied', 'action', { action: action }); throw bad('action لازم تكون claim أو accept أو reject'); }
-  const row = D.db.prepare('SELECT code,status,ops_owner,pay_terms FROM offers WHERE code=?').get(code);   // pay_terms: بوابة OFFERS-EMPTY-PAY-TERMS بتقراه من الصف ده   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  const row = D.db.prepare('SELECT code,status,ops_owner,pay_terms,market_at,date FROM offers WHERE code=?').get(code);   // pay_terms: بوابة OFFERS-EMPTY-PAY-TERMS بتقراه من الصف ده   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   if (!row) { deny('offers_accept_denied', 'notfound'); throw nf('الطلب غير موجود'); }
   if (!OPEN_STATUSES.includes(String(row.status || ''))) { deny('offers_accept_denied', 'status', { status: row.status }); throw bad('الطلب ليس في حالة مفتوحة (' + row.status + ')'); }
   const at = D.now();
@@ -56,6 +85,13 @@ async function route(ctx) {
   if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب ليس ماسكًا له — خذه لنفسك أولًا'); }
 
   if (action === 'accept') {
+    // OFFER-EXPIRY-1231: عرض فات عمره ⇒ مرفوض قبل أي كتابة، بكود صريح.
+    if (isOfferExpired(row, D.getSettings(), Date.now())) {
+      deny('offers_accept_denied', 'expired', { hours: offerExpiryHours(D.getSettings()), issued_at: row.market_at || row.date || null });
+      const _e = bad('العرض انتهت مدته (' + offerExpiryHours(D.getSettings()) + ' ساعة من تاريخ إصداره) — اطلب عرض جديد.');
+      _e.extra = { code: 'OFFER_EXPIRED', hours: offerExpiryHours(D.getSettings()), issued_at: row.market_at || row.date || null };
+      throw _e;
+    }
     // UJ-DEP-17 (أمر main 2026-12-28): نفس قاعدة العميل — مفيش قبول قبل موافقة مدير الحساب على سعر العميل.
     // البوابة قبل أي كتابة؛ ولو رفضت بنفكّ الحجز اللي اتعمل في claim عشان مايفضلش أثر.
     try {
@@ -157,4 +193,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { route };
+module.exports = { route, offerIssuedAt, offerExpiryHours, isOfferExpired };
