@@ -802,7 +802,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
       ? N(require('./bolfee').feeFor(o.code).fee) : 0;
     let _basisAudit = null;
     try { _basisAudit = require('./tripsplit').resolve(opCode).basis; } catch (e) { _basisAudit = null; }
-    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _passThroughLine, commissionBase: _basisAudit });
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد ٢٨ ديسمبر ٩:٠٨م: «النقلة بـ١٠٬٠٠٠ هنضيف ٣٪ إدارية يبقى الإجمالي ١٠٬٣٠٠» — الإداري على
+    // أجر النقل بس، والمصروفات/الإضافات مارّة): المقارنة بقت بتمرر أجر النقل كأساس للإداري، زي مسار الفاتورة بالظبط.
+    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _passThroughLine, commissionBase: _basisAudit, adminBase: _freightLine });
     if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, {
       subtotal: subtotal, freight: _freightLine, admin_line: _adminLine, pass_through: _passThroughLine,
       split_invoice: _split.invoice, split_owner: _split.cost_budget, split_admin: _split.admin, split_agent: _split.agent, split_diesel: _split.dizel_take,

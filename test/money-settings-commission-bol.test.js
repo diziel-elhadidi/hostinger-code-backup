@@ -232,6 +232,13 @@ if (eo) {
   // وclientprice بيحسبه ٣٪ على **النولون بس** (١٬٨٠٠ على ٦٠٬٠٠٠) ⇒ التقسيم بيطلع ٦٣٬٣٤٥ والفاتورة ٦٣٬٣٠٠،
   // فرق ٤٥ = ٣٪ × الإضافات ١٬٥٠٠. الفحص ده بيحرس العيب ومش بيعدّيه — بيتقفل لما الإداري يبقى وعاء واحد.
   ok(_sp2 === _dizelRule, '(٦ب) ديزل = (٦١٥٠٠ + ١٨٠٠) − ٤٨٬٠٠٠ − تأمين ' + _insApplied + ' − وكيل ' + _agentTake + ' = ' + _dizelRule + ' (عيب مفتوح: فرق ٤٥ بين التقسيم والفاتورة)', { dizel: _sp2, rule: _dizelRule });
+  // ٣١ ديسمبر ٢٠٢٦: فرق الـ٤٥ اتقفل — الإداري على أجر النقل بس (قرار محمد ٢٨ ديسمبر ٩:٠٨م:
+  // «النقلة بـ١٠٬٠٠٠ هنضيف ٣٪ إدارية يبقى الإجمالي ١٠٬٣٠٠»)، والإضافات مارّة مش عليها إداري.
+  const _freightOnly = r2(cprice - 1500);
+  const _admSplit = PL.splitPrice(cprice, 'single', 48000, 1500, null, { adminBase: _freightOnly });
+  ok(r2(_admSplit.admin) === r2(admin), '(٦ب) الإداري على أجر النقل بس — التقسيم = الفاتورة (فرق الـ٤٥ اتقفل)', { split: _admSplit.admin, invoice: admin });
+  ok(r2(_admSplit.invoice) === r2(r2(cprice) + r2(admin)), '(٦ب) وإجمالي التقسيم = النولون + الإضافات + الإداري', { split: _admSplit.invoice, expected: r2(r2(cprice) + r2(admin)) });
+
   // مصاريف التحميل: مفيش خانة ليها على النقلة لحد الآن — لازم تتسجل كصفر صريح مش تتخفي
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): الأربع خانات اتضافت على النقلة، وكل واحدة ليها «على مين»
   let bearCols = []; try { bearCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'component_bearers'].includes(n)); } catch (e) { bearCols = []; }
