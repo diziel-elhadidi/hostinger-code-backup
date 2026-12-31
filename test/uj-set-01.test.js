@@ -147,7 +147,19 @@ const stored = (k) => (D.getSettings() || {})[k];
   const writeAt = SRCX.indexOf('setSetting', routeAt) >= 0 ? SRCX.indexOf('setSetting', routeAt) : SRCX.indexOf('INSERT OR REPLACE INTO settings', routeAt);
   await t('قايمة SETTINGS_NOT_SAVED موجودة في server.js', () => { ok(routeAt > 0, 'مش موجودة'); });
   await t('في بوابة بترفض المفاتيح دي', () => { ok(guardAt > routeAt, 'مفيش بوابة'); });
-  await t('البوابة بترفض قبل أي كتابة (مفيش نص حفظ ثم رفض)', () => { ok(writeAt > guardAt, 'guard=' + guardAt + ' write=' + writeAt); });
+  // DEF-096 (٣١ ديسمبر ٢٠٢٦): التأكيد ده كان بيقارن مواضع نصوص في server.js (writeAt > guardAt)
+  // فبقى بيرسب لما الكود اتعاد ترتيبه — تيست قديم. بقى بيقيس السلوك نفسه: مفتاح مش معروف ⇒ ٤٠٠ ومفيش كتابة.
+  await t('أي مفتاح مش معروف بيترفض ٤٠٠ (مفيش حفظ صامت)', async () => {
+    const r = await put({ zz_not_a_setting_def096: 'x' });
+    ok(r.status === 400, 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 120));
+    const row = D.db.prepare("SELECT v FROM settings WHERE k='zz_not_a_setting_def096'").get();
+    ok(!row, 'اتكتب صف للمفتاح المش معروف');
+  });
+  // DEF-096: المفتاح اللي في KNOWN ومفيش له معالج ⇒ ٤٠٠ صريحة، مش ٢٠٠ كاذبة وقيمة مش متحفظة.
+  await t('DEF-096: مفتاح معروف من غير معالج بيرد ٤٠٠ صريحة ومش بيوعد بحفظ', async () => {
+    const r = await put({ expense_approve_limit: 5000 });
+    ok(r.status === 400, 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 140));
+  });
   await t('الرفض برسالة صريحة «الإعداد ده مش بيتحفظ لسه»', () => { const gg = SRCX.slice(guardAt - 600, guardAt + 400); ok(/bad\(/.test(gg) && /مش بيتحفظ/.test(gg), 'الصياغة اتغيرت'); });
   await t('كل رفض بيتسجل في التدقيق (settings_not_saved)', () => { ok(/audit\([^)]*settings_not_saved/.test(SRCX), 'مفيش صف تدقيق'); });
   await t('الـ١٣ مفتاح اللي اتعمل لهم معالج فعلاً ليهم معالج', () => {
