@@ -25,6 +25,10 @@ function pcts() {
   return out;
 }
 
+// LEGAL-FRESH-PCTS (أمر main ٣١ ديسمبر ٢٠٢٦): صفحة الشروط لازم تعرض نسب السداد الشغالة دلوقتي،
+// والكاش هنا ٣٠ ثانية. الدالة دي بتصفّره الأول — نفس الحساب بالحرف، مفيش نسبة مكتوبة برّه.
+function pctsFresh() { _cache = null; _at = 0; return pcts(); }
+
 function base(f) {
   if (!f) return null;
   // ٢٥ ديسمبر ٢٠٢٦ ١١:٠٠م (قرار محمد): الأساس = إجمالي اللي العميل بيدفعه (السعر + الخدمة + الإداري)،
@@ -64,4 +68,4 @@ function schedule(f) {
   };
 }
 
-module.exports = { schedule, pcts };
+module.exports = { schedule, pcts, pctsFresh };
