@@ -317,7 +317,10 @@ function linesFor(operation, price, insurance) {
   ];
   if (c.insurance > 0) rows.push({ k: 'insurance', label: LABELS.insurance, pct: null, amount: c.insurance, sign: -1 });
   rows.push(
-    { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
+    // MONEY-ADMIN-FEE-DOUBLE / UI-ADMIN-3PCT-NOT-IN-TOTAL (٣١ ديسمبر ٢٠٢٦): سطر «الأساس» كان بيعرض
+    // base = السعر + الإداري، وبعده سطر admin_fee بـ+1 ⇒ مجموع السطور الظاهرة = السعر + ٢×الإداري،
+    // والعميل يشوف رقم أكبر من اللي عليه. الأساس = سعر العميل (c.price)، والإداري سطر واحد فوقه.
+    { k: 'base', label: LABELS.base, pct: null, amount: c.price, sign: 0, total: c.insurance > 0 },
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
     { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
     { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },

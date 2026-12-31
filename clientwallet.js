@@ -23,6 +23,28 @@ const S = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 
 function fail(status, msg, code) { const e = new Error(msg); e.status = status; if (code) e.code = code; return e; }
 
+// CLIENT-WALLET-ACCOUNTING (٣١ ديسمبر ٢٠٢٦): كل حركة محفظة ليها قيد مزدوج في اليومية —
+// الالتزام على ديزل (1130) مقابل النقدية/البنك (1010–1050) عند الشحن والاسترجاع،
+// ومقابل حساب العميل (1100) عند الدفع من الرصيد. القيد بيتسجل draft ويتعتمد من الحسابات،
+// ومابيوقفش الحركة لو فشل (الحركة والرصيد أهم) — الفشل بيتسجل في procsafe.
+const CASH_BY_METHOD = { 'كاش': '1010', 'تحويل بنكي': '1020', 'إنستاباي': '1030', 'شيك': '1040', 'محفظة إلكترونية': '1050' };
+const WALLET_LIAB = '1130';
+function journalMove(o) {
+  try {
+    const amt = r2(o && o.amount);
+    if (!(amt > 0)) return null;
+    const GL = require('./gl');
+    const cash = CASH_BY_METHOD[S(o.method, 40)] || '1010';
+    const contra = o.direction === 'in' ? cash : (o.contra === 'receivable' ? '1100' : cash);
+    const note = S(o.note, 200) || S(o.kind, 80) || null;
+    const lines = o.direction === 'in'
+      ? [{ seq: 1, account_code: cash, debit: amt, credit: 0, note }, { seq: 2, account_code: WALLET_LIAB, party_code: o.party, debit: 0, credit: amt, note }]
+      : [{ seq: 1, account_code: WALLET_LIAB, party_code: o.party, debit: amt, credit: 0, note }, { seq: 2, account_code: contra, party_code: o.party, debit: 0, credit: amt, note }];
+    const e = GL.create({ entry_date: new Date().toISOString().slice(0, 10), memo: (S(o.kind, 80) || 'حركة محفظة') + ' — ' + S(o.party, 40), ref: S(o.ref, 80) || null, currency: CUR, lines }, { username: S(o.by, 60) || 'wallet' });
+    return (e && e.no) ? e.no : null;
+  } catch (err2) { try { require('./procsafe').note('wallet_journal_failed', err2, { party: o && o.party, ref: o && o.ref }); } catch (e3) { } return null; }
+}
+
 let _ready = false;
 function ensure() {
   if (_ready) return;
@@ -191,7 +213,8 @@ function topupDecide(u, id, accept, note) {
   D.db.prepare("UPDATE wallet_topups SET status='مؤكد', decided_at=?, decided_by=?, decision_note=?, credit_id=? WHERE id=?").run(at, by, S(note, 300) || null, credit.id, row.id);
   D.db.prepare('INSERT INTO wallet_moves(party_code,currency,kind,amount,direction,ref,idem,status,topup_id,note,at,by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(row.party_code, row.currency || CUR, 'شحن محفظة', r2(row.amount), 'in', 'WALLET-TOPUP-' + row.id, 'topup-' + row.id, 'منفذة', row.id, S(note, 200) || null, at, by);
-  try { D.audit(by, 'wallet_topup_confirm', 'wallet_topups', String(row.id), { amount: r2(row.amount), credit_id: credit.id, state: credit.state }); } catch (e) { }
+  const _je1 = journalMove({ party: row.party_code, amount: r2(row.amount), method: row.method, direction: 'in', kind: 'شحن محفظة', ref: 'WALLET-TOPUP-' + row.id, by, note: S(note, 200) });
+  try { D.audit(by, 'wallet_topup_confirm', 'wallet_topups', String(row.id), { amount: r2(row.amount), credit_id: credit.id, state: credit.state, journal: _je1 }); } catch (e) { }
   return { ok: true, status: 'مؤكد', credit_state: credit.state, available_after: balance(row.party_code).available };
 }
 
@@ -235,7 +258,8 @@ function payTrip(u, party, b) {
   const at = D.now();
   D.db.prepare('INSERT INTO wallet_moves(party_code,currency,kind,amount,direction,ref,idem,status,invoice_no,op_code,note,at,by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, inv.currency || CUR, 'دفع من المحفظة', used, 'out', 'INV-' + inv.invoice_no, idem, 'منفذة', inv.invoice_no, inv.op_code || null, S(b && b.note, 200) || null, at, S(u && u.username, 60));
-  try { D.audit(S(u && u.username, 60), 'wallet_pay_trip', 'invoices', String(inv.invoice_no), { amount: used, op_code: inv.op_code || null, idem }); } catch (e) { }
+  const _je2 = journalMove({ party: code, amount: used, direction: 'out', contra: 'receivable', kind: 'دفع من المحفظة', ref: 'INV-' + inv.invoice_no, by: S(u && u.username, 60) });
+  try { D.audit(S(u && u.username, 60), 'wallet_pay_trip', 'invoices', String(inv.invoice_no), { amount: used, op_code: inv.op_code || null, idem, journal: _je2 }); } catch (e) { }
   return { ok: true, paid: used, invoice_no: inv.invoice_no, remaining_on_invoice: r2(INV().outstandingOf(inv)), available_after: balance(code).available };
 }
 
@@ -316,7 +340,8 @@ function refundDecide(u, id, accept, note) {
   D.db.prepare("UPDATE wallet_refunds SET status='تم الاسترجاع', decided_at=?, decided_by=?, decision_note=?, channel=COALESCE(channel,?) WHERE id=?").run(at, by, S(note, 300) || null, chan, row.id);
   D.db.prepare('INSERT INTO wallet_moves(party_code,currency,kind,amount,direction,ref,idem,status,refund_id,note,at,by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(row.party_code, row.currency || CUR, 'استرجاع من المحفظة', r2(row.amount), 'out', 'WALLET-REFUND-' + row.id, 'refund-' + row.id, 'منفذة', row.id, S(note, 200) || null, at, by);
-  try { D.audit(by, 'wallet_refund_approve', 'wallet_refunds', String(row.id), { amount: r2(row.amount), channel: chan }); } catch (e) { }
+  const _je3 = journalMove({ party: row.party_code, amount: r2(row.amount), method: chan, direction: 'out', kind: 'استرجاع من المحفظة', ref: 'WALLET-REFUND-' + row.id, by, note: S(note, 200) });
+  try { D.audit(by, 'wallet_refund_approve', 'wallet_refunds', String(row.id), { amount: r2(row.amount), channel: chan, journal: _je3 }); } catch (e) { }
   return { ok: true, status: 'تم الاسترجاع', channel: chan, available_after: balance(row.party_code).available };
 }
 
@@ -387,4 +412,4 @@ function serve(p, method, ctx) {
   return false;
 }
 
-module.exports = { CUR, RULES, ensure, balance, view, moves, tab, topupCreate, topupCancel, topupDecide, payTrip, refundCreate, refundDecide, pending, serve };
+module.exports = { CUR, RULES, journalMove, ensure, balance, view, moves, tab, topupCreate, topupCancel, topupDecide, payTrip, refundCreate, refundDecide, pending, serve };
