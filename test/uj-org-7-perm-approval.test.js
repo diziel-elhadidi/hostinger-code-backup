@@ -93,6 +93,15 @@ const target = mk('staff_target', 'operations');
   const lh = await call(['perm-changes'], 'GET', head);
   ok('رئيس القسم يشوف اللي اقترحه ومش بيقرر', lh.status === 200 && lh.payload.rows.every((r) => r.proposed_by === 'dept_head1') && lh.payload.can_decide === false, JSON.stringify(lh.payload && { n: lh.payload.rows.length, d: lh.payload.can_decide }));
 
+  // ٩) الشاشة: البطاقة موجودة، جوه #/itperms، ومربوطة بالمسارات الحقيقية
+  const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  ok('بطاقة تغيير الصلاحيات موجودة في الواجهة', APP.indexOf('function permChangesCard') > 0);
+  ok('البطاقة بترسم جوه #/itperms', /main\.appendChild\(permChangesCard\(\)\);/.test(APP));
+  ok('البطاقة بتبعت الاقتراح على perm-changes', /api\('perm-changes', \{ method: 'POST'/.test(APP));
+  ok('البطاقة بتعتمد وترفض على المسارين', /perm-changes\/' \+ r\.id \+ '\/approve'/.test(APP) && /perm-changes\/' \+ r\.id \+ '\/reject'/.test(APP));
+  ok('الراوتر بيفتح الشاشة لمدراء الأقسام مش للمالك بس', /k === 'itperms' && \(S\.meta\.user\.is_owner \|\| \['admin', 'executive'\]\.includes\(S\.meta\.user\.role\) \|\| PERM_MGRS\.includes/.test(APP));
+  ok('القايمة بترجّع الأقسام القابلة للاقتراح', Array.isArray(la.payload.sections) && la.payload.sections.length > 0 && la.payload.sections.every((x) => !x.owner_only), JSON.stringify(la.payload.sections && la.payload.sections.slice(0, 2)));
+
   console.log('\nUJ-ORG-7: ' + pass + ' ok / ' + fail + ' bad');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('CRASH :: ' + (e && e.stack || e)); process.exit(1); });

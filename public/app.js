@@ -3077,7 +3077,7 @@ async function route() {
     else if (k === 'audit' && ['admin','reviewer'].includes(S.meta.user.role)) await pageAudit(main);
     else if (k === 'actlog' && ['admin','reviewer'].includes(S.meta.user.role)) await pageActlog(main);
     else if (k === 'security' && S.meta.user.role === 'admin') await pageSecurity(main);
-    else if (k === 'itperms' && S.meta.user.is_owner) await pageItPerms(main);
+    else if (k === 'itperms' && (S.meta.user.is_owner || ['admin', 'executive'].includes(S.meta.user.role) || PERM_MGRS.includes(S.meta.user.role))) await pageItPerms(main);   // UJ-ORG-7: رئيس القسم يفتح البطاقة
     else if (k === 'partnerships' && S.meta.entities.partners) await pageEntity(main, 'partners');
     else if (k === 'partnerfinance') await pagePartnerFinance(main);
     else if (k === 'partner_shares' && S.meta.entities.partner_shares) await pageEntity(main, 'partner_shares');
@@ -7386,7 +7386,70 @@ async function pageAudit(main) {
   await load();
 }
 
+// UJ-ORG-7 (قرار محمد ٢١ ديسمبر): رئيس القسم بيقترح تغيير صلاحية، والأدمن/المالك بيعتمد.
+// المسار في permchange.js — البطاقة دي بتملاه: اقتراح · قايمة «بانتظار الاعتماد» · اعتماد/رفض بسبب.
+const PERM_MGRS = ['ops_mgr', 'sales_mgr', 'fleet_mgr', 'acc_mgr'];
+function permChangesCard() {
+  const box = h('div', { class: 'panel' });
+  const err = h('div', { class: 'err' });
+  const me = (S.meta && S.meta.user) || {};
+  const draw = async () => {
+    box.textContent = '';
+    let d = null;
+    try { d = await api('perm-changes'); } catch (e) { box.append(h('p', { class: 'err' }, tr(e.message))); return; }
+    const rows = (d && d.rows) || [];
+    const pend = rows.filter((r) => r.status === 'بانتظار الاعتماد');
+    box.append(h('h4', {}, 'طلبات تغيير الصلاحيات'),
+      h('p', { class: 'muted', style: 'font-size:12px;line-height:1.8' }, 'رئيس القسم بيقترح، والأدمن أو المالك بيعتمد. الاقتراح مش منحة — الصلاحية بتتفعّل وقت الاعتماد بس، واللي بيقترح مايعتمدش لنفسه.'));
+
+    if (d && d.can_propose) {
+      const un = h('input', { placeholder: 'اسم الحساب', dir: 'ltr', style: 'min-width:160px' });
+      const secSel = h('select', { 'aria-label': 'القسم' }, [h('option', { value: '' }, '— القسم —')].concat(
+        ((d && d.sections) || []).map((x) => h('option', { value: x.key }, x.label))));
+      const days = h('input', { type: 'number', min: '1', max: '365', value: '30', style: 'width:90px' });
+      const note = h('input', { placeholder: 'سبب الطلب', style: 'flex:1;min-width:200px' });
+      const send = h('button', { type: 'button', class: 'btn gold', onclick: async () => {
+        err.textContent = '';
+        try { await api('perm-changes', { method: 'POST', body: { username: un.value.trim(), section: secSel.value, days: +days.value, note: note.value } }); toast('راح للأدمن للاعتماد'); await draw(); }
+        catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+      } }, 'ابعت الاقتراح');
+      box.append(h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0' }, un, secSel, days, note, send), err);
+    }
+
+    if (!rows.length) { box.append(h('p', { class: 'muted' }, 'مفيش طلبات تغيير صلاحية لسه.')); return; }
+    const badge = (st) => h('span', { class: 'badge', style: 'background:' + (st === 'معتمد' ? '#1e7d32' : st === 'مرفوض' ? '#b3261e' : '#8a6d00') + ';color:#fff' }, st);
+    const trs = rows.slice(0, 60).map((r) => {
+      const acts = h('td', { style: 'white-space:normal' });
+      if (d.can_decide && r.status === 'بانتظار الاعتماد') {
+        const why = h('input', { placeholder: 'سبب الرفض (لو هترفض)', style: 'min-width:160px' });
+        acts.append(h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center' }, why,
+          h('button', { type: 'button', class: 'btn gold sm', onclick: async () => {
+            try { await api('perm-changes/' + r.id + '/approve', { method: 'POST', body: { note: why.value } }); toast('اتعتمد واتفعّلت'); await draw(); }
+            catch (e) { toast(tr(e.message), true); }
+          } }, 'اعتمد'),
+          h('button', { type: 'button', class: 'btn danger sm', onclick: async () => {
+            if (!String(why.value || '').trim()) return toast('اكتب سبب الرفض', true);
+            try { await api('perm-changes/' + r.id + '/reject', { method: 'POST', body: { note: why.value } }); toast('اترفض'); await draw(); }
+            catch (e) { toast(tr(e.message), true); }
+          } }, 'ارفض')));
+      } else {
+        acts.append(h('small', { class: 'muted' }, r.decided_by ? ('قرره: ' + r.decided_by + (r.decision_note ? ' — ' + r.decision_note : '')) : '—'));
+      }
+      return h('tr', {}, h('td', {}, r.username), h('td', {}, r.section), h('td', {}, String(r.days || '')),
+        h('td', {}, badge(r.status)), h('td', {}, r.proposed_by), h('td', {}, fmtDate(r.proposed_at)), acts);
+    });
+    box.append(h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, ['الحساب', 'القسم', 'أيام', 'الحالة', 'مين اقترح', 'التاريخ', 'إجراء'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, trs))),
+      pend.length && d.can_decide ? h('p', { class: 'muted', style: 'font-size:12px' }, 'مستني قرارك: ' + pend.length) : null);
+  };
+  draw();
+  return box;
+}
 async function pageItPerms(main) {   // صلاحيات IT التفصيلية (p54h18، قرار 50293499 + اعتماد 8:03 م): مصفوفة للمالك، المنحة 30 يوم
+  main.appendChild(permChangesCard());   // UJ-ORG-7: طلبات تغيير الصلاحية (اقتراح رئيس القسم → اعتماد الأدمن/المالك)
+  // مين مش مالك (رئيس قسم) بيفتح الشاشة للبطاقة دي بس — مصفوفة الصلاحيات نفسها للمالك، وapi('it-perms') بيرفض له.
+  if (!S.meta.user.is_owner) return;
   const d = await api('it-perms'); const box = h('div', {});
   const fmt = (x) => x ? new Date(x).toLocaleString(dzLoc()) : '-';
   const draw = () => { box.textContent = '';

@@ -46,7 +46,9 @@ function list(u) {
   const rows = canDecide(u)
     ? D.db.prepare('SELECT * FROM perm_change_requests ORDER BY id DESC LIMIT 300').all()
     : D.db.prepare('SELECT * FROM perm_change_requests WHERE proposed_by=? ORDER BY id DESC LIMIT 300').all(String(u.username));
-  return { rows, can_decide: canDecide(u), can_propose: !!(canDecide(u) || isMgr(u)), pending: rows.filter((r) => r.status === PENDING).length };
+  const IP = require('./itperms');
+  const sections = Object.entries(IP.SECTIONS).map(([k, v]) => ({ key: k, label: v, owner_only: IP.OWNER_ONLY.includes(k) })).filter((x) => !x.owner_only);
+  return { rows, sections, can_decide: canDecide(u), can_propose: !!(canDecide(u) || isMgr(u)), pending: rows.filter((r) => r.status === PENDING).length };
 }
 
 function propose(u, b, bad) {
