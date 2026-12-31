@@ -14554,7 +14554,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (ptCode()) { o.pay_terms = ptCode(); if (o.pay_terms === 'advance') o.advance_pct = String(toN(advIn.value)); if (o.pay_terms === 'credit') o.pay_days = String(toN(credIn.value)); }
         return o;
       })();
-      try { const d = await api('portal/requests/draft', { method: 'POST', body: _draftBody }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message);
+      try { const d = await api('portal/requests/draft', { method: 'POST', body: _draftBody }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message);
         // ORDER-DRAFT-LOCKOUT: رسالة حد المسودات لازم يكون معاها طريق — لينكات مسوداته نفسه.
         const _ds = (e && e.data && Array.isArray(e.data.drafts)) ? e.data.drafts : [];
         if (_ds.length) { const _box = h('div', { style: 'margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center' }, h('span', { class: 'muted' }, 'مسوداتك:')); for (const _c of _ds) _box.append(h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(_c) + '/edit' }, _c)); err.append(_box); }
@@ -14654,7 +14654,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { let _pt = null; try { _pt = await api('pay-terms'); } catch (e) {}
       if (_pt && _pt.accepted === false) { err.textContent = tr('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); payTermsSheet(_pt); return; } }
     try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
-    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
+    // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
+    // dzOrderErr بيكتب في العنصر لو معروض، وبيرفع توست بره المودال لو مش معروض.
+    catch (e) { if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
   let maxStep = step;
   const toTop = () => { const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
