@@ -86,10 +86,13 @@ function build(truckPrice, opts) {
   // التأمينات: وضع percent = نسبة من سعر العربية · وضع fixed = مبلغ ثابت بالجنيه (شرط محمد 302647849)
   // ٣١ ديسمبر ٢٠٢٦ (محمد، عبر main): الأنصبة كلها نسبة من **سعر العميل** — تأمين ١٣٪ · ديزل ٨٪ · وكيل ٢٪
   // — والباقي للمالك. على نقلة ١٠٠٬٠٠٠: تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠ · المالك ٧٧٬٠٠٠.
+  // ٣١ ديسمبر ٢٠٢٦ (محمد، عبر main — بيلغي قرار ٢٠ ديسمبر): «من العربية — يحاسب عليها من عمولة ديزل مش من حساب العربية»
+  //   العربية بتاخد سعرها المتفق · التأمين نسبة من سعر العميل · الوكيل نسبة من **سعر العربية** وبيتحملها **ديزل**
+  //   · وديزل = الباقي (بيقفل بالطرح).
   const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(clientPrice * c.ins_reserve));
-  const agent = hasAgent ? r2(clientPrice * c.agent) : 0;   // وكيل — من قيمة الشحنة (سعر العميل)
-  const diesel = r2(clientPrice * c.diesel);                // ديزل — نسبة من سعر العميل
-  const ownerNet = r2(clientPrice - insuranceReserve - agent - diesel);   // الباقي للمالك
+  const agent = hasAgent ? r2(truck * c.agent) : 0;         // وكيل — ٢٪ من سعر العربية، من نصيب ديزل
+  const ownerNet = r2(truck);                               // العربية بتاخد سعرها المتفق بالظبط
+  const diesel = r2(clientPrice - ownerNet - insuranceReserve - agent);   // ديزل = الباقي
   const admin = r2(clientPrice * c.admin);            // إداري فوق سعر العميل
   const freightBeforeVat = r2(clientPrice + admin);   // أجر النقل شامل الإداري
   const preVat = r2(freightBeforeVat + extras);       // قبل الضريبة (الإضافات مارّة)
@@ -145,11 +148,11 @@ function split(clientPrice, truckPrice, opts) {
   const client = r2(P), truck = r2(X);
   const diff = r2(client - truck);
   const ruleDiff = r2(truck * c.markup);
-  // نفس القاعدة: الأنصبة نسبة من سعر العميل، والباقي للمالك
+  // نفس القاعدة: العربية بسعرها · التأمين نسبة من سعر العميل · الوكيل من سعر العربية ويتحملها ديزل · ديزل = الباقي
   const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(client * c.ins_reserve));
-  const agent = hasAgent ? r2(client * c.agent) : 0;
-  const diesel = r2(client * c.diesel);
-  const ownerNet = r2(client - insuranceReserve - agent - diesel);
+  const agent = hasAgent ? r2(truck * c.agent) : 0;
+  const ownerNet = r2(truck);
+  const diesel = r2(client - ownerNet - insuranceReserve - agent);
   const admin = r2(client * c.admin);
   const extras = r2(Math.max(0, +o.extras || 0));
   const preVat = r2(client + admin + extras);

@@ -71,12 +71,13 @@ for (const r of rows) {
 
 // الحالة المرجعية اللي محمد قالها (٣١ ديسمبر): نقلة ١٠٠٬٠٠٠ — تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠ · مالك ٧٧٬٠٠٠
 {
+  // ٣١ ديسمبر ٢٠٢٦ (محمد): العربية بسعرها المتفق · التأمين ١٣٪ من سعر العميل · الوكيل ٢٪ من سعر العربية ويتحملها ديزل · ديزل = الباقي
   const ref = MR.split(100000, 80000, { settings: { insurance_premium: 'on' } });
-  ok(r2(ref.insurance_reserve) === 13000 && r2(ref.diesel) === 8000 && r2(ref.agent) === 2000 && r2(ref.owner_net) === 77000,
-    'MONEY-ONE-MODEL: الحالة المرجعية ١٠٠٬٠٠٠ — ١٣٬٠٠٠ / ٨٬٠٠٠ / ٢٬٠٠٠ / ٧٧٬٠٠٠', { ins: ref.insurance_reserve, diesel: ref.diesel, agent: ref.agent, owner: ref.owner_net });
+  ok(r2(ref.owner_net) === 80000 && r2(ref.insurance_reserve) === 13000 && r2(ref.agent) === 1600 && r2(ref.diesel) === 5400,
+    'MONEY-ONE-MODEL: الحالة المرجعية ١٠٠٬٠٠٠ — عربية ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · وكيل ١٬٦٠٠ · ديزل ٥٬٤٠٠', { owner: ref.owner_net, ins: ref.insurance_reserve, agent: ref.agent, diesel: ref.diesel });
   ok(r2(ref.owner_net + ref.insurance_reserve + ref.agent + ref.diesel) === r2(ref.client_price), 'MONEY-ONE-MODEL: والمجموع = ١٠٠٬٠٠٠ بالقرش', '');
-  const t = TS.calc(100000, null, 0);
-  ok(r2(t.insurance_reserved) === 13000 && r2(t.diesel_net) === 8000 && r2(t.agent_commission) === 2000 && r2(t.owner_net) === 77000,
+  const t = TS.calc(100000, { __truck: 80000 }, 0);
+  ok(r2(t.insurance_reserved) === 13000 && r2(t.diesel_net) === 5400 && r2(t.agent_commission) === 1600 && r2(t.owner_net) === 80000,
     'MONEY-ONE-MODEL: وشاشة trip-split بتطلع نفس الأربعة', { ins: t.insurance_reserved, diesel: t.diesel_net, agent: t.agent_commission, owner: t.owner_net });
 }
 

@@ -297,7 +297,8 @@ function calc(price, pct, insurance, basis, operation) {
   // ٣١ ديسمبر ٢٠٢٦ (MONEY-ONE-MODEL — طلب محمد): المحرك الوحيد هو moneyrule.
   // سعر العربية = السعر ÷ (١ + markup) — نفس قاعدة build، فالنتيجة مطابقة بالقرش.
   const MR = require('./moneyrule');
-  const _truck = MR.truckFromClient(P);
+  // سعر العربية لو معروف (pct.__truck) — وإلا بنشتقه من سعر العميل بنفس قاعدة الـmarkup
+  const _truck = (p && Number.isFinite(+p.__truck) && +p.__truck > 0) ? +p.__truck : MR.truckFromClient(P);
   // النسب الخاصة بالنقلة/الشاشة بتتمرر للمحرك الواحد — مش محرك تاني
   // النسب بتيجي أحيانًا كنسبة مئوية (٥ = ٥٪) وأحيانًا ككسر (٠٫٠٥) — المحرك بيشتغل بالكسر
   const _frac = (v) => { const x = +v; if (!Number.isFinite(x) || x < 0) return null; return x > 1 ? x / 100 : x; };
