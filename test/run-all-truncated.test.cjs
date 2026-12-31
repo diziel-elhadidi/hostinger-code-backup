@@ -12,6 +12,10 @@ const SRC = fs.readFileSync(path.join(__dirname, 'run-all.js'), 'utf8');
 H.ok(/RUN_DEADLINE_EXCEEDED/.test(SRC), 'فيه مهلة للران كله بقطع صريح', 'مفيش');
 H.ok(/RUN_ALL_DEADLINE_MS/.test(SRC), 'المهلة قابلة للتعديل من البيئة', 'مفيش');
 H.ok(/timeout:\s*180000/.test(SRC), 'لكل ملف تيست مهلة (١٨٠ ثانية)', 'مفيش');
+// ٣١ ديسمبر ٢٠٢٦: أرضية المهلة ١٢٠ ثانية لكل فحص — 41-VAT-SWITCH-TWO-RULES بياخد ٩٣ ثانية،
+// وأي مهلة أقل بتخليه يبان «فاشل» وهو سليم. الفحص بيقرا الرقم من الهارنس ويتحقق من الأرضية.
+const _tmo = (SRC.match(/timeout:\s*(\d{4,})/) || [])[1];
+H.ok(Number(_tmo) >= 120000, 'مهلة الفحص الواحد ≥ ١٢٠ ثانية (٤١-VAT بياخد ٩٣ ثانية)', 'timeout=' + _tmo);
 H.ok(/function summaryLine/.test(SRC), 'فيه سطر ملخص إجباري', 'مفيش');
 // RUN-ALL-NESTED-LOCK: الفحصين دول كانوا بيقيسوا **نص الكود** (توقيع printTotal وترتيب process.exit).
 //   الكود اتغير بقصد (دالة onDeadline مسماة + مهلة من البيئة)، فبنقيس السلوك نفسه: نادى onDeadline
