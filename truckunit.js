@@ -25,7 +25,7 @@ function ensure() {
 }
 
 function truckOf(code) {
-  try { return D.db.prepare('SELECT code, head_plate, type, trailer, status FROM trucks WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT code, head_plate, type, trailer, status, created_at, updated_at FROM trucks WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
 }
 function trailerOf(code) {
   try { return D.db.prepare('SELECT code, plate, type, status FROM trailers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
@@ -120,4 +120,49 @@ function backfillTrailerTypes() {
   return out;
 }
 
-module.exports = { TYPES, NEEDS_TRAILER, canonType, needsTrailer, allowedType, ensure, checkTruck, ensureTrailerType, unitCode, assign, backfillTrailerTypes, truckOf, trailerOf };
+
+// ---------- الإطلاق المرحلي (قرار main ٣١ ديسمبر ٢٠٢٦) ----------
+// قاعدة صح على بيانات ناقصة بتقفل التشغيل. فالبوابة بتنزل مرحلتين:
+//   • منع: لأي عربية **اتسجلت أو اتعدلت** بعد تاريخ تشغيل البوابة (truck_unit_since) — القاعدة تفرض نفسها على الجديد.
+//   • تحذير مسجّل: للعربيات القديمة (اللي بياناتها ناقصة قبل التشغيل) لحد ما تتصلح، وكل تحذير بيتسجل في التدقيق.
+//   • المفتاح truck_unit_mode = block يحوّل القديم كله لمنع بكلمة واحدة. الافتراضي «تحذير».
+const MODES = ['warn', 'block'];
+// قراءة مباشرة من جدول الإعدادات (JSON) — بوابة تاريخ لازم تشوف آخر قيمة مكتوبة مش كاش قديم
+function setting(k) {
+  try {
+    const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get(String(k));
+    if (!r) return '';
+    let v = r.v;
+    try { const j = JSON.parse(v); if (typeof j === 'string') v = j; } catch (e) { }
+    return String(v == null ? '' : v).trim();
+  } catch (e) { return ''; }
+}
+function cfgMode() { const v = setting('truck_unit_mode').toLowerCase(); return MODES.includes(v) ? v : 'warn'; }
+function since(write) {
+  const v = setting('truck_unit_since');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  if (!write) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  try { D.setSetting('truck_unit_since', today, 'system'); } catch (e) { }
+  return today;
+}
+function isPostSince(truck) {
+  const d = String((truck && (truck.created_at || truck.updated_at)) || '').slice(0, 10);
+  const s = since(false);
+  if (!d || !s) return false;   // صف قديم أو مالوش تاريخ ⇒ قديم
+  return d >= s;
+}
+
+// القرار اللي المسارات بتستخدمه: pass · warn (تحذير مسجّل) · block
+function decide(code, opts) {
+  const chk = checkTruck(code);
+  if (chk.ok) return Object.assign({ action: 'pass' }, chk);
+  const post = isPostSince(chk.truck || {});
+  const mode = cfgMode();
+  if (mode === 'block' || post) return Object.assign({ action: 'block' }, chk);
+  const who = (opts && (opts.user && (opts.user.username || opts.user) || opts.user)) || 'system';
+  try { D.audit(String(who), 'truck_unit_warn', 'trucks', String(code || ''), { code: chk.code, type: chk.type || null, why: chk.why, mode: mode, since: since(false) }); } catch (e) { }
+  return Object.assign({ action: 'warn', warning: chk.why }, chk);
+}
+
+module.exports = { decide, cfgMode, since, isPostSince, TYPES, NEEDS_TRAILER, canonType, needsTrailer, allowedType, ensure, checkTruck, ensureTrailerType, unitCode, assign, backfillTrailerTypes, truckOf, trailerOf };

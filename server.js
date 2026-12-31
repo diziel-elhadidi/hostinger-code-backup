@@ -5161,8 +5161,8 @@ const SETTINGS_NOT_SAVED = [];
     // TRUCK-TWO-PLATES-REQUIRED (قرار محمد ٢٩ ديسمبر ٢٠٢٦، ١:١٨ص): الوحدة التشغيلية = قاطرة + مقطورة + سائق.
     // تريلا/جرار من غير مقطورة مربوطة = مفيش تشغيل. جامبو مش محتاج مقطورة.
     if (e === 'operations' && out.truck) {
-      const _tu = require('./truckunit').checkTruck(String(out.truck));
-      if (!_tu.ok) { try { D.audit(u && u.username, 'truck_unit_blocked', 'operations', existing ? existing.code : (out.code || ''), { code: _tu.code, truck: String(out.truck), trailer: String(out.trailer_code || '') }); } catch (e1) { } throw bad(_tu.why); }
+      const _tu = require('./truckunit').decide(String(out.truck), { user: u });
+      if (_tu.action === 'block') { try { D.audit(u && u.username, 'truck_unit_blocked', 'operations', existing ? existing.code : (out.code || ''), { code: _tu.code, truck: String(out.truck), trailer: String(out.trailer_code || ''), mode: require('./truckunit').cfgMode() }); } catch (e1) { } throw bad(_tu.why); }
     }
     if (e === 'operations' && out.truck) {
       const _ogPre = require('./ownergate').checkTruck(String(out.truck));
@@ -5260,8 +5260,8 @@ const SETTINGS_NOT_SAVED = [];
     // TRUCK-TWO-PLATES-REQUIRED على التعديل كمان: تغيير العربية لعربية محتاجة مقطورة ومفيهاش = مرفوض
     if (e === 'operations' && ((patch.truck && String(patch.truck) !== String(ex.truck || '')) || ('trailer_code' in patch))) {
       const _tu = require('./truckunit');
-      const _chk = _tu.checkTruck(String(patch.truck || ex.truck || ''));
-      if (!_chk.ok) { try { D.audit(u.username, 'truck_unit_blocked', 'operations', p[1], { code: _chk.code, truck: String(patch.truck || ex.truck || ''), on: 'patch' }); } catch (e1) { } throw bad(_chk.why); }
+      const _chk = _tu.decide(String(patch.truck || ex.truck || ''), { user: u });
+      if (_chk.action === 'block') { try { D.audit(u.username, 'truck_unit_blocked', 'operations', p[1], { code: _chk.code, truck: String(patch.truck || ex.truck || ''), on: 'patch', mode: _tu.cfgMode() }); } catch (e1) { } throw bad(_chk.why); }
     }
     if (e === 'operations' && patch.truck && String(patch.truck) !== String(ex.truck || '')) {
       const _og = require('./ownergate').checkTruck(String(patch.truck));

@@ -13,20 +13,25 @@ const TU = require('../truckunit');
 
 (async () => {
   // بوابة توثيق العربية (٧٠٪) مش موضوع الحاجز ده — بنخليها صفر عشان الفحص يشوف بوابة الوحدة نفسها
+  // الإطلاق المرحلي: الوضع «منع» للفحص الأساسي (بيمنع الجديد والقديم)، وبعدين بنفحص مسار التحذير لوحده
+  try { B.D.setSetting('truck_unit_mode', 'block', 'qa'); } catch (e) { }
   try { B.D.setSetting('docs_gate_min_trucks', 0, 'qa'); B.D.setSetting('docs_gate_min_drivers', 0, 'qa'); } catch (e) { }
   B.ins('places', { code: 'PL-CAI', name: 'القاهرة', lat: 30.0444, lng: 31.2357, kind: 'مدينة', active: 1 });
   B.ins('places', { code: 'PL-ASY', name: 'أسيوط', lat: 27.1809, lng: 31.1837, kind: 'مدينة', active: 1 });
   B.ins('parties', { code: 'SP-T1', name: 'مورد مقطورات', type: 'مورد', status: 'نشط' });
-  B.ins('drivers', { code: 'DRV-T1', name: 'سواق وحدة', phone: '01000007771', national_id: '29001011234567', license_no: '9', license_exp: '2028-12-31', status: 'نشط', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });
+  B.ins('drivers', { code: 'DRV-T1', name: 'سواق وحدة', phone: '01000007771', national_id: '29001011234567', license_no: '9', license_exp: '2028-12-31', status: 'نشط', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2026-12-31T00:00:00.000Z' });
   // بوابة الإسناد (صورة وجه + سجل تجاري + تأمين) مش موضوع الحاجز ده — بنسجّلها معتمدة عشان الفحص يوصل لبوابة الوحدة
   for (const k of ['صورة', 'بطاقة / سجل تجاري', 'التأمين']) B.ins('attachments', { entity: 'drivers', ref_code: 'DRV-T1', kind: k, name: 'd.jpg', mime: 'image/jpeg', size: 10, stored: 'qa', review: 'معتمد', created_at: new Date().toISOString(), created_by: 'qa' });
   B.ins('trailers', { code: 'TRL-T1', plate: 'م ق ط 1001', type: '', status: 'متاحة' });
   B.ins('trailers', { code: 'TRL-T2', plate: 'م ق ط 1002', type: 'تريلا', status: 'متاحة' });
-  B.ins('trucks', { code: 'TRK-T1', head_plate: 'ن ق ل 2001', type: 'تريلا', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });          // تريلا بلا مقطورة
-  B.ins('trucks', { code: 'TRK-T2', head_plate: 'ن ق ل 2002', type: 'تريلا', status: 'متاحة', trailer: 'TRL-T1', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });    // تريلا بمقطورة نوعها فاضي
-  B.ins('trucks', { code: 'TRK-T3', head_plate: 'ن ق ل 2003', type: 'جامبو', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });          // جامبو
-  B.ins('trucks', { code: 'TRK-T4', head_plate: 'ن ق ل 2004', type: 'جرار', status: 'متاحة', trailer: 'TRL-T2', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });     // جرار بمقطورة
-  B.ins('trucks', { code: 'TRK-T5', head_plate: 'ن ق ل 2005', type: 'قلاب', status: 'متاحة', trailer: 'TRL-T2', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });     // نوع غير معتمد
+  B.ins('trucks', { code: 'TRK-T1', head_plate: 'ن ق ل 2001', type: 'تريلا', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2026-12-31T00:00:00.000Z' });          // تريلا بلا مقطورة
+  B.ins('trucks', { code: 'TRK-T2', head_plate: 'ن ق ل 2002', type: 'تريلا', status: 'متاحة', trailer: 'TRL-T1', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2026-12-31T00:00:00.000Z' });    // تريلا بمقطورة نوعها فاضي
+  B.ins('trucks', { code: 'TRK-T3', head_plate: 'ن ق ل 2003', type: 'جامبو', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2026-12-31T00:00:00.000Z' });          // جامبو
+  B.ins('trucks', { code: 'TRK-T4', head_plate: 'ن ق ل 2004', type: 'جرار', status: 'متاحة', trailer: 'TRL-T2', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2026-12-31T00:00:00.000Z' });     // جرار بمقطورة
+  B.ins('trucks', { code: 'TRK-T7', head_plate: 'ن ق ل 2007', type: 'تريلا', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2020-01-01T00:00:00.000Z' });   // صف قديم قبل التشغيل
+  B.ins('trucks', { code: 'TRK-T5', head_plate: 'ن ق ل 2005', type: 'قلاب', status: 'متاحة', trailer: 'TRL-T2', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2026-12-31T00:00:00.000Z' });     // نوع غير معتمد
+  // كل عربيات الفحص «جديدة» (اتسجلت بعد تاريخ التشغيل) ⇒ القاعدة تمنعها. TRK-T7 قديمة عن قصد.
+  for (const _t of ['TRK-T1', 'TRK-T2', 'TRK-T3', 'TRK-T4', 'TRK-T5', 'TRK-T6']) { try { B.D.db.prepare("UPDATE trucks SET created_at='2026-12-31T00:00:00.000Z' WHERE code=?").run(_t); } catch (e) { } }
   const uid = B.user('qa.ops.tp', 'operations');
   const CK = 'sid=' + B.sess(uid);
 
@@ -70,10 +75,28 @@ const TU = require('../truckunit');
   // ٧) تعبئة نوع المقطورات بالجملة: بتعبّي اللي له قاطرة، وبتتخطى اللي مالهاش
   B.ins('trailers', { code: 'TRL-T3', plate: 'م ق ط 1003', type: '', status: 'متاحة' });
   B.ins('trailers', { code: 'TRL-T4', plate: 'م ق ط 1004', type: '', status: 'متاحة' });
-  B.ins('trucks', { code: 'TRK-T6', head_plate: 'ن ق ل 2006', type: 'جرار', status: 'متاحة', trailer: 'TRL-T4', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });
+  B.ins('trucks', { code: 'TRK-T6', head_plate: 'ن ق ل 2006', type: 'جرار', status: 'متاحة', trailer: 'TRL-T4', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2026-12-31T00:00:00.000Z' });
   const bf = TU.backfillTrailerTypes();
   T.ok(bf.filled >= 1, 'التعبئة بالجملة بتعبّي مقطورات ليها قاطرة', bf.filled);
   T.ok(String((B.D.db.prepare('SELECT type FROM trailers WHERE code=?').get('TRL-T4') || {}).type || '') === 'جرار', 'والمقطورة التانية خدت نوع قاطرتها', (B.D.db.prepare('SELECT type FROM trailers WHERE code=?').get('TRL-T4') || {}).type);
   T.ok(String((B.D.db.prepare('SELECT type FROM trailers WHERE code=?').get('TRL-T3') || {}).type || '') === '', 'والمقطورة اللي مالهاش قاطرة فضلت زي ما هي', 'TRL-T3');
+  // ٨) الإطلاق المرحلي: الوضع الافتراضي «تحذير» — العربية القديمة تعدّي بتحذير مسجّل
+  try { B.D.setSetting('truck_unit_mode', 'warn', 'qa'); } catch (e) { }
+  const r6 = await mk('TRK-T7');
+  T.ok(r6.status === 200, 'عربية قديمة بلا مقطورة ⇒ ٢٠٠ (تحذير مسجّل مش منع)', r6.status + ' ' + String(r6.body).slice(0, 140));
+  const warns = B.D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='truck_unit_warn'").get().c;
+  T.ok(warns >= 1, 'والتحذير اتسجل في التدقيق', warns);
+  // ٩) المفتاح: تحويل الوضع لمنع يمنع القديم كمان
+  B.ins('trucks', { code: 'TRK-T8', head_plate: 'ن ق ل 2008', type: 'تريلا', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31', created_at: '2020-01-01T00:00:00.000Z' });
+  B.D.setSetting('truck_unit_mode', 'block', 'qa');
+  const r7 = await mk('TRK-T8');
+  T.ok(r7.status === 400, 'بعد ما الوضع بقى «منع» ⇒ القديمة كمان مرفوضة', r7.status + ' ' + String(r7.body).slice(0, 140));
+  // ١٠) منطق المرحلتين من الموديول مباشرة: «تحذير» + عربية جديدة = منع · «تحذير» + عربية قديمة = تحذير
+  try { B.D.db.prepare("INSERT INTO settings(k,v) VALUES('truck_unit_since','2025-01-01') ON CONFLICT(k) DO UPDATE SET v='2025-01-01'").run(); B.D.bump(); } catch (e) { }
+  try { B.D.setSetting('truck_unit_mode', 'warn', 'qa'); } catch (e) { }
+  const dNew = TU.decide('TRK-T1');
+  T.ok(dNew.action === 'block', 'وضع «تحذير» + عربية جديدة بعد التشغيل ⇒ منع', dNew.action);
+  const dOld = TU.decide('TRK-T7');
+  T.ok(dOld.action === 'warn', 'وضع «تحذير» + عربية قديمة ⇒ تحذير مسجّل', dOld.action);
   T.done();
 })();
