@@ -2883,7 +2883,8 @@ async function route() {
     else if (k === 'apikeys' && ['admin', 'executive'].includes(S.meta.user.role)) await pageApiKeys(main);
     else if (k === 'projects') { if (parts[1] || /(^|[?&])table=1/.test(location.hash)) await pageEntity(main, 'projects', parts[1]); else await pageProjects(main); }
     else if (k === 'keyaccounts') await pageKeyAccounts(main);
-    else if (k === 'parts') await pageParts(main);
+    // DEF-099 (٣١ ديسمبر ٢٠٢٦): parts/fuel كانوا بيتنفذوا قبل فحص الصلاحية (permCard) فالكارت عمره ما بيظهر.
+    else if (k === 'parts') { if (!allowed('parts')) permCard('parts', main); else await pageParts(main); }
     else if (k === 'bulk-orders') await pageBulkOrders(main);
     else if (k === 'pay-reminders') await pagePayReminders(main);
     else if (k === 'route-index') await pageRouteIndex(main);
@@ -3171,7 +3172,7 @@ async function route() {
       if (!(S.meta && S.meta.user && (S.meta.user.is_owner || ['admin', 'executive'].includes(S.meta.user.role)))) main.append(h('p', { class: 'err' }, tr('غرفة المالك للمالك والإدارة بس.')));
       else { for (let w = 0; w < 60 && typeof window.pageOwnerRoom !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageOwnerRoom === 'function') await window.pageOwnerRoom(main); else main.append(h('p', { class: 'err' }, tr('غرفة المالك لم تُحمّل.'))); } }
     else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
-    else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
+    else if (k === 'fuel' || k === 'fueladmin') { if (!allowed(k)) permCard(k, main); else await pageFuelAdmin(main); }   // DEF-099: فحص الصلاحية قبل الشاشة
     else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); if (k === 'offers' && parts[1]) indicativeBox(main, parts[1]); }
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
