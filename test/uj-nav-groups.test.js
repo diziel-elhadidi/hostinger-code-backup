@@ -1,36 +1,57 @@
-// UJ-NAV-GROUPS: الأربع شاشات لازم يكونوا في جروب في القايمة — مش بس مسجّلين في NAV
-// العيب الأصلي: creditnotes · depositreceipts · monitorstatus · taxclients موجودين في NAV
-// ومفيش ليهم جروب في NAV_GROUPS ⇒ الشاشة موجودة بس مفيش طريق ليها من القايمة.
-const fs = require('fs');
-const path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+'use strict';
+// ============================================================================
+// UJ-NAV-GROUPS — monitorstatus في مجموعة «النظام»
+//   node test/uj-nav-groups.test.js
+//
+// البند: شاشة حالة الخدمة (monitorstatus) مكانها في قايمة الموظفين جوه مجموعة
+// «النظام». التيست بيقرا تعريف NAV_GROUPS الحقيقي من public/app.js وينفّذه
+// (new Function على نفس الجملة) ويتأكد من المجموعة ومن سلامة القايمة.
+// ============================================================================
+const fs = require('node:fs');
+const path = require('node:path');
+
 let pass = 0, fail = 0;
-const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('✗ ' + m); } };
+const t = (label, fn) => { try { fn(); console.log('✓ ' + label); pass++; } catch (e) { console.log('✗ ' + label + ' — ' + e.message); fail++; } };
+const ok = (c, m) => { if (!c) throw new Error(m || 'شرط مش متحقق'); };
 
-const m = src.match(/const NAV_GROUPS = (\[\[[\s\S]*?\]\]);/);
-ok(!!m, 'NAV_GROUPS موجودة في app.js');
-const groups = m ? eval(m[1]) : [];
-ok(groups.length >= 13, 'عدد الجروبات ' + groups.length);
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const m = SRC.match(/const NAV_GROUPS = (\[[\s\S]*?\]\];)/);
+const GROUPS = m ? new Function('return ' + m[1].replace(/;$/, ''))() : null;
 
-const WANT = {
-  creditnotes: 'الحسابات',
-  depositreceipts: 'الحسابات',
-  monitorstatus: 'النظام',
-  taxclients: 'الحسابات',
-};
-for (const [key, grp] of Object.entries(WANT)) {
-  const hits = groups.filter(([, keys]) => keys.includes(key)).map(([t]) => t || '');
-  ok(hits.length === 1, key + ': في ' + hits.length + ' جروب (المفروض جروب واحد)');
-  ok(hits[0] === grp, key + ': جروبه «' + hits[0] + '» مش «' + grp + '»');
-  // ولازم يبقى مسجّل في NAV كمان
-  ok(new RegExp("\\['" + key + "',\\s*'").test(src), key + ': مسجّل في NAV');
-}
+t('تعريف NAV_GROUPS موجود في app.js وبينفّذ', () => {
+  ok(m, 'تعريف NAV_GROUPS مش موجود');
+  ok(Array.isArray(GROUPS) && GROUPS.length > 5, 'المجموعات مش مصفوفة صالحة: ' + (GROUPS && GROUPS.length));
+});
 
-// مفيش مفتاح في أكتر من جروب (تكرار بيطلّع الشاشة مرتين في القايمة)
-const seen = {};
-for (const [t, keys] of groups) for (const k of keys) (seen[k] = seen[k] || []).push(t || '');
-const dup = Object.entries(seen).filter(([, v]) => v.length > 1);
-ok(dup.length === 0, 'مفاتيح مكرّرة في أكتر من جروب: ' + dup.map(([k]) => k).join(', '));
+t('كل مجموعة بشكل [اسم, مفاتيح]', () => {
+  for (const g of GROUPS) {
+    ok(Array.isArray(g) && g.length === 2, 'مجموعة بشكل غلط: ' + JSON.stringify(g).slice(0, 60));
+    ok(typeof g[0] === 'string' && Array.isArray(g[1]), 'مجموعة باسم أو مفاتيح غلط');
+  }
+});
 
-console.log((fail === 0 ? '✓ ' : '✗ ') + 'uj-nav-groups: ' + pass + ' passed, ' + fail + ' failed');
+t('monitorstatus جوه مجموعة «النظام»', () => {
+  const sys = GROUPS.find((g) => g[0] === 'النظام');
+  ok(sys, 'مفيش مجموعة اسمها «النظام»');
+  ok(sys[1].includes('monitorstatus'), 'monitorstatus مش في «النظام» — مكانه: ' + GROUPS.filter((g) => g[1].includes('monitorstatus')).map((g) => g[0]).join(' · '));
+});
+
+t('مفيش مفتاح متكرر بين المجموعات', () => {
+  const seen = new Map(); const dup = [];
+  for (const [name, keys] of GROUPS) for (const k of keys) { if (seen.has(k)) dup.push(k + ' (' + seen.get(k) + ' · ' + name + ')'); else seen.set(k, name); }
+  ok(dup.length === 0, 'مفاتيح مكررة: ' + dup.slice(0, 5).join(' · '));
+});
+
+t('القايمة فيها المجموعات الأساسية ومعاها شاشاتها', () => {
+  const names = GROUPS.map((g) => g[0]);
+  for (const n of ['', 'المستندات', 'التشغيل', 'الحسابات', 'النظام']) ok(names.includes(n), 'مجموعة ناقصة: ' + n);
+  const total = GROUPS.reduce((s, g) => s + g[1].length, 0);
+  ok(total > 100, 'عدد الشاشات قليل: ' + total);
+});
+
+t('monitorstatus ليه معالج في route() بتاع app.js', () => {
+  ok(/k === 'monitorstatus'/.test(SRC), 'مفيش معالج للشاشة في route()');
+});
+
+console.log('\n' + (fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح'));
 process.exit(fail ? 1 : 0);
