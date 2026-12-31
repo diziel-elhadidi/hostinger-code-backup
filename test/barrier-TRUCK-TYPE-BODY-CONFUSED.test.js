@@ -15,8 +15,12 @@ const TU = require('../truckunit');
 const CK = 'sid=' + B.sess(B.user('tt_admin', 'admin'));
 
 // قايمة الأجسام القياسية بتيجي من جدول trailer_types — في قاعدة التيست بنزرع نوعين عشان الفحص يبقى حقيقي
-B.ins('trailer_types', { code: 'CURTAIN', name_ar: 'ستارة', name_en: 'Curtain', active: 1 });
-B.ins('trailer_types', { code: 'FLAT', name_ar: 'فرش (سطحة)', name_en: 'Flat', active: 1 });
+// ٣١ ديسمبر ٢٠٢٦: الجدول بقى مزروع من الـschema boot (CURTAIN/FLAT موجودين) ⇒ إدخال مكرر بيقع
+// على UNIQUE(code) ويكسّر الفحص كله. بنزرع بس اللي مش موجود.
+for (const row of [{ code: 'CURTAIN', name_ar: 'ستارة', name_en: 'Curtain', active: 1 },
+                   { code: 'FLAT', name_ar: 'فرش (سطحة)', name_en: 'Flat', active: 1 }]) {
+  try { if (!B.D.db.prepare('SELECT 1 FROM trailer_types WHERE code=?').get(row.code)) B.ins('trailer_types', row); } catch (e) {}
+}
 
 const post = (body) => B.call('POST', '/api/trucks', { cookie: CK, body });
 

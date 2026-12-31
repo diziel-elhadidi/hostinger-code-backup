@@ -613,6 +613,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     return { ok: false, code: 'OWNER_INSURANCE_OVER_SHARE', case: r0.key, price: P, owner_insurance, cost_budget: s.owner, owner_net,
       message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + s.owner + ' — راجع النسبة أو الأساس قبل أي حساب' };
   }
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main ٧:١٠م): سعر مش مطابق للنموذج **لازم يبان** — تحذير على النقلة، مش عيب ومش رفض.
+  //   deviation = السعر المتفق − مجموع النموذج (مالك + تأمين + ديزل). صفر = مطابق.
+  const price_below_model = (owner != null && Math.abs(+s.deviation || 0) > 0.005) ? {
+    code: 'PRICE_BELOW_MODEL', price: P, model_total: s.pre_vat, deviation: r2(s.deviation),
+    owner: s.owner, insurance: insReserved, diesel: s.diesel,
+    message: 'السعر المتفق ' + P + ' مش مطابق للنموذج ' + s.pre_vat + ' — الفرق ' + r2(s.deviation)
+  } : null;
   let warn = null;
   if (owner != null && s.commission_net < 0) {
     warn = { code: 'PRICE_BELOW_COST', case: r0.key, label: r0.label, operation: (o.operation || null),
@@ -636,7 +643,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // ٣١ ديسمبر ٢٠٢٦ (قرار main): عمولة القاعدة (النسبة × سعر العميل) منفصلة عن صافي ديزل.
     commission_amt: r2(P * cfgOver.diesel),
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,
-    insurance_reserved: insReserved, insurance_bearer: insReserved > 0 ? 'dizel' : null,
+    price_below_model, insurance_reserved: insReserved, insurance_bearer: insReserved > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net,
     base_b: s.base_b, commission_net: s.commission_net, model: 'b-owner-80',
   };
