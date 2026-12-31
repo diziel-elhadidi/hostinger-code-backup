@@ -12999,7 +12999,7 @@ function portalForm(title, path, defs, done, after, req, pre, extraBody) {
     [h('button', { class: 'btn', onclick: async () => { const miss = (req || []).filter(k => !String(w[k].value).trim()).map(k => String(((defs.find(d => d[0] === k) || [])[1] || k)).replace(/\s*\*\s*$/, '')); if (miss.length) { err.textContent = 'لازم تكمل: ' + miss.join('، '); return; } try { const body = {}; for (const [k] of defs) if (w[k].value !== '') body[k] = w[k].value; if (extraBody) Object.assign(body, typeof extraBody === 'function' ? extraBody() : extraBody);
       await api(path, { method: 'POST', body }); closeModal(); toast(done); (after || portalRoute)(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إرسال للمراجعة')], 720);
 }
-const TRUCK_TYPES = () => { const t = PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types; return (t && t.length) ? t : ['تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا قلاب', 'تريلا مبردة', 'دينا', 'جامبو', 'أخرى']; };
+const TRUCK_TYPES = () => { const t = PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types; return (t && t.length) ? t : ['تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا قلاب', 'تريلا مبردة', 'جامبو', 'أخرى']; };
 // 2026-12-07 (محمد): «نوع النقل» = تصنيفات النقل (هو اللي بيتخزن في truck_type ويتفلتر بيه العمليات)
 
 

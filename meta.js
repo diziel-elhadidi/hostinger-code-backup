@@ -132,13 +132,13 @@ const DEFAULT_LISTS = {
     'تريلا لوبد (معدات ثقيلة)': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 30000, needs_confirm: true , is_boxed: false },
     'تريلا صهريج': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
     'تريلا سيارات (ناقلة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
-    'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 6000, needs_confirm: true , is_boxed: false },
-    'جامبو': { axles: 2, gross_kg: 7000, empty_kg: 3000, needs_confirm: false , is_boxed: true },   // 2026-12-15 (قرار محمد): التلات موديلات اتلموا في مفتاح واحد — GVW 7000، فارغ 3000، صافي 4000
-    'دينا': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: true },   // 2026-12-15: النوع هذا كان في القائمة من غير مواصفة — الحد غير مسجل
+    // ٢٠٢٦-١٢-٣١ (قرار محمد): «الجامبو حد أدنى ٤ طن وحد أقصى ٨ طن» — الـ٨ حمولة صافي مش إجمالي.
+    //   الإجمالي = ١١٬٠٠٠ (فارغ ٣٬٠٠٠ + حمولة ٨٬٠٠٠)، والحد الأدنى للفوترة ٤٬٠٠٠ (TRUCK_MIN_TONS_DEFAULT).
+    //   (كان gross_kg = 7000 ⇒ صافي ٤٬٠٠٠ بس، وده اللي كان بيمنع حمولة ٨ طن).
+    'جامبو': { axles: 2, gross_kg: 11000, empty_kg: 3000, needs_confirm: false , is_boxed: true },
     'فرداني': { axles: 2, gross_kg: 20000, empty_kg: 7000, needs_confirm: true , is_boxed: false },
     'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: false },
     'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true , is_boxed: false },
-    'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 0, needs_confirm: true , is_boxed: false },
     'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: null }
   },   // 2026-12-15 (قرار محمد): فرداني ورأس وديل على نفس القائمة — لا قائمة أنواع موازية
   brands: ['مرسيدس','فولفو','سكانيا','مان','إيفيكو','داف','رينو','إيسوزو','هينو','ميتسوبيشي','فورد','ماك','أخرى'],
@@ -258,7 +258,9 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   أول free_hours ساعات سماح • لحد band1_end بسعر الساعة • من band1_end لحد band2_end بنفس سعر الساعة بحد أقصى cap للشريحة دي
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم يعمل كما هو لو سُجلت أيام لا ساعات.
-const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
+// ٢٠٢٦-١٢-٣١ (قرار محمد 2579 + 2573): تريلا ٣٠ طن · جامبو ٤ طن (والأقصى ٨ حمولة صافي).
+//   المفتاح «ترلة» و«تريلا» الاتنين موجودين والمطابقة بالتطبيع — فالإملاءين بيتقابلوا.
+const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'تريلا': 30, 'جامبو': 4 };
 function truckMinTons(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
@@ -299,6 +301,10 @@ const DET_CWAIT = 'بانتظار موافقة العميل', DET_CNO = 'رفض�
 // نوع العربية في العطلة من نوع الشاحنة في سجلها. أي نوع ليس تريلا ولا جامبو (دينا، ربع، ونش…) = null (ناقص، لا نخمّن)
 const detKindOf = (t) => { t = String(t || '').trim(); return t.startsWith('تريلا') ? 'تريلا' : t.includes('جامبو') ? 'جامبو' : null; };
 const DET_HOURLY = { free_hours: 4, band1_end: 6, band2_end: 12, rate: { 'جامبو': 320, 'تريلا': 330 }, cap: { 'جامبو': 640, 'تريلا': 1320 }, night: 2000 };
+// ٢٠٢٦-١٢-٣١ (قرار محمد): «الجامبو اليوم ب ١٠٠٠ ج وله سماح ٢٤ ساعه» — العطلة للجامبو **بالليالي**:
+//   سماح ٢٤ ساعة، وبعدها كل ٢٤ ساعة بدأت = ١٠٠٠ ج (٢٣ س ⇒ ٠ · ٢٥ س ⇒ ١٠٠٠ · ٥٠ س ⇒ ٢٠٠٠).
+//   التريلا لسه على DET_HOURLY (بالساعات) لحد ما محمد يرد على رقمها.
+const DET_DAY = { 'جامبو': { free_hours: 24, day_rate: 1000 } };
 function detHourly(S) { const c = Object.assign({}, DET_HOURLY, (S && typeof S.det_hourly === 'object' && S.det_hourly) || {}); c.rate = Object.assign({}, DET_HOURLY.rate, c.rate || {}); c.cap = Object.assign({}, DET_HOURLY.cap, c.cap || {}); return c; }
 // التحقق من إعداد العطلة بالساعات قبل حفظه. بيرجّع رسالة الخطأ أو null
 function detHourlyError(c) { if (!c || typeof c !== 'object') return 'إعداد العطلة بالساعات يجب أن يكون كائنًا'; const n = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -311,7 +317,14 @@ function detHourlyError(c) { if (!c || typeof c !== 'object') return 'إعداد
 function detProfileError(p, currencies) { const e = detHourlyError(p); if (e) return e; if (p.currency != null && !(currencies || []).includes(p.currency)) return 'العملة لازم تبقى من قايمة العملات'; if (p.intl && !p.currency) return 'المكان الدولي لازم تتحدد عملته'; if (p.terms != null && (typeof p.terms !== 'string' || p.terms.length > 300)) return 'البنود نص لحد 300 حرف'; return null; }
 const detProfileClean = (p) => ({ free_hours: p.free_hours, band1_end: p.band1_end, band2_end: p.band2_end, night: p.night, rate: Object.fromEntries(DET_KINDS.map(k => [k, p.rate[k]])), cap: Object.fromEntries(DET_KINDS.map(k => [k, p.cap[k]])), currency: p.currency || BASE_CUR, intl: !!p.intl, terms: p.terms ? String(p.terms) : '' });
 // عطلة العربية لساعات انتظار في مكان واحد. kind فاضي أو غلط = null (ناقص، ما بنخمّنش)
-function detHoursAmount(hours, kind, cfg) { const c = cfg || DET_HOURLY, h = Number(hours) || 0; if (h <= 0) return { amount: 0, nights: 0 }; const rate = Number(c.rate[kind]), cap = Number(c.cap[kind]); if (!(rate >= 0) || !(cap >= 0)) return null;
+function detHoursAmount(hours, kind, cfg) { const h = Number(hours) || 0; if (h <= 0) return { amount: 0, nights: 0 };
+  // ٢٠٢٦-١٢-٣١: النوع اللي ليه بروفايل بالليالي (DET_DAY) بيتحسب بالليالي — مش بالساعات.
+  const day = DET_DAY[kind] || (cfg && cfg.day_rate != null ? { free_hours: Number(cfg.day_free_hours != null ? cfg.day_free_hours : 24), day_rate: Number(cfg.day_rate) } : null);
+  if (day) { const fr = Number(day.free_hours) || 0, dr = Number(day.day_rate); if (!(dr >= 0)) return null;
+    if (h <= fr) return { amount: 0, nights: 0 };
+    const nights = Math.ceil((h - fr) / 24 - 1e-9);
+    return { amount: Math.round(nights * dr * 100) / 100, nights }; }
+  const c = cfg || DET_HOURLY; const rate = Number(c.rate[kind]), cap = Number(c.cap[kind]); if (!(rate >= 0) || !(cap >= 0)) return null;
   if (h <= c.free_hours) return { amount: 0, nights: 0 };
   const b1 = (Math.min(h, c.band1_end) - c.free_hours) * rate, b2 = h > c.band1_end ? Math.min((Math.min(h, c.band2_end) - c.band1_end) * rate, cap) : 0, nights = h > c.band2_end ? Math.ceil((h - c.band2_end) / 24 - 1e-9) : 0;
   return { amount: Math.round((b1 + b2 + nights * c.night) * 100) / 100, nights }; }
@@ -869,7 +882,7 @@ function tripScopes(lists) {
 
 
 // 2026-12-17: أسماء أنواع الشاحنات بالإنجليزي — القايمة محفوظة عربي في الإعدادات، والواجهة الإنجليزية كانت بتعرضها عربي
-const TRUCK_TYPES_EN = {"تريلا ستارة": "Curtain-side trailer", "تريلا جوانب (صندوق)": "Box-body trailer", "تريلا فرش (سطحة)": "Flatbed trailer", "تريلا قلاب": "Tipper trailer", "تريلا مبردة": "Refrigerated trailer", "تريلا حاويات": "Container trailer", "تريلا لوبد (معدات ثقيلة)": "Low-bed trailer", "تريلا صهريج": "Tanker trailer", "تريلا سيارات (ناقلة)": "Car carrier", "دينا": "Dyna light truck", "جامبو": "Jumbo truck", "ونش / رافعة": "Crane / recovery truck", "أخرى": "Other", "رأس": "Tractor unit", "فرداني": "Single-unit truck"};
+const TRUCK_TYPES_EN = {"تريلا ستارة": "Curtain-side trailer", "تريلا جوانب (صندوق)": "Box-body trailer", "تريلا فرش (سطحة)": "Flatbed trailer", "تريلا قلاب": "Tipper trailer", "تريلا مبردة": "Refrigerated trailer", "تريلا حاويات": "Container trailer", "تريلا لوبد (معدات ثقيلة)": "Low-bed trailer", "تريلا صهريج": "Tanker trailer", "تريلا سيارات (ناقلة)": "Car carrier", "جامبو": "Jumbo truck", "أخرى": "Other", "رأس": "Tractor unit", "فرداني": "Single-unit truck"};
 const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({ name_ar: n, name_en: TRUCK_TYPES_EN[String(n || '').trim()] || String(n || '') }));
 
 // SEED-CLOSED (2026-12-30، قرار محمد عبر main): اتشال منح دور 'seed' التلقائي على الـ١٣ كيان.

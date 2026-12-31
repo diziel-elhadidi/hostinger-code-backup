@@ -1,6 +1,6 @@
 'use strict';
 // H11 (قرار main 2026-12-16): مصدر واحد لحمولة نوع العربية (payload بالطن).
-// المصادر: جامبو 8 (قرار محمد) · فرداني 25/33 (قرار محمد) · تريلا 30 (TRUCK_MIN_TONS_DEFAULT) · دينا 5 (max_load_kg 5000 في truck_type_specs).
+// المصادر: جامبو 8 (قرار محمد) · فرداني 25/33 (قرار محمد) · تريلا 30 (TRUCK_MIN_TONS_DEFAULT).
 // الأنواع غير المسعّرة (رأس · نقل ربع · أي نوع غير معروف) ترجع null — والنداء يرفض، لا 30 كـfallback.
 // TYPECODE (قرار main ٢٢ ديسمبر ٢٠٢٦): الحمل بيتحدد بالكود مش بمطابقة نص جزئية.
 // typecode.js بيحوّل أي صيغة (تسمية القايمة · مرادف قديم زي «تريلا»/«ترلة» · كود) لكود واحد.
@@ -9,7 +9,7 @@ const TC = require('./typecode');
 const TON_BY_CODE = { jumbo: 8, trailer: 30, curtain: 30, box: 30, flatbed: 30, tipper: 30, reefer: 30, container: 30, lowbed: 30, tanker: 30, carcarrier: 30, pickup: 5 };
 const INDIVIDUAL_TON = { 2: 25, 3: 33 };
 const UNPRICED_CODES = ['head', 'quarter', 'crane', 'other'];
-const PAYLOAD_TON = { 'جامبو': 8, 'تريلا': 30, 'ترلة': 30, 'دينا': 5 };   // للتوافق مع اللي بيستوردها
+const PAYLOAD_TON = { 'جامبو': 8, 'تريلا': 30, 'ترلة': 30 };   // ٢٠٢٦-١٢-٣١: دينا اتشالت من التصنيفات   // للتوافق مع اللي بيستوردها
 const UNPRICED = ['رأس', 'نقل ربع', 'ونش', 'أخرى'];
 const norm = TC.norm;
 
