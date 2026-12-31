@@ -192,6 +192,17 @@ const probes = [];
     return { ok: r1.status === 200 && n2 === n1, detail: 'أول إرسال=' + r1.status + ' نقاط=' + n1 + ' · نفس المفتاح=' + r2.status + ' نقاط=' + n2 + ' · مفتاح جديد=' + r3.status + ' نقاط=' + n3 };
   });
 
+  await step('S23', 'المالك يسأل عن موقع عربيته من بورتاله', async () => {
+    let tp = null; try { tp = D.db.prepare('SELECT truck,lat,lng,ts FROM truck_positions WHERE truck=? ORDER BY rowid DESC LIMIT 1').get('TR-C1-M'); } catch (e) { tp = null; }
+    const OWN_ID = H.user('c1_lown', 'portal', { party: 'OW-C1' });
+    try { D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify({ member: true, fleet: true, owner: true, accounts: true }), OWN_ID); D.bump(); } catch (e) {}
+    const own = H.sess(OWN_ID);
+    const cands = ['/api/portal/home', '/api/portal/fleet', '/api/portal/vehicles', '/api/portal/my/trucks', '/api/portal/trucks/live'];
+    const got = [];
+    for (const u2 of cands) { const r = await H.call('GET', u2, { cookie: own }); const j = JSON.stringify(r.json || {}); const hasPos = /"lat"|"lng"/.test(j) && /TR-C1-M/.test(j); got.push(u2.replace('/api/portal', '') + '=' + r.status + (hasPos ? '📍' : '')); }
+    return { ok: !!tp && got.some(x => x.includes('📍')), detail: 'truck_positions=' + JSON.stringify(tp) + ' · البورتال: ' + got.join(' · ') };
+  });
+
   await step('S24', 'شركة تأمين تطلب بيانات حادث', async () => {
     try { H.ins('parties', { code: 'INS-C1', name: 'شركة تأمين فيكستشر', type: 'شركة تأمين', status: 'نشط', approval: 'معتمد', client_class: 'شركة', created_at: now }); } catch (e) {}
     const s = H.sess(H.user('c1_ins', 'portal', { party: 'INS-C1' }));

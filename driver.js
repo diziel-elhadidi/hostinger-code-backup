@@ -174,7 +174,18 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/points', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس الدفعة، لا نقاط مكررة
       if (!cur) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
-      const b = await readBody(req, 20000); const _out = { ok: true, saved: TR.savePoints(cur.code, b.points), every: TR.SEND_EVERY }; IDM.save(u.id, 'driver/points', _ik, _out); return send(res, 200, _out), true;
+      const b = await readBody(req, 20000); const _out = { ok: true, saved: TR.savePoints(cur.code, b.points), every: TR.SEND_EVERY };
+      // DEF-LATE-04 (٣١ ديسمبر ٢٠٢٦): نبضة الموقع كانت بتتحفظ في track_points بس، وradar.save (اللي بيكتب
+      // truck_positions — مصدر «آخر موقع» للمالك والرادار) مكانش بيتنادى من أي مكان. بنوصلها هنا: آخر نقطة في الدفعة.
+      try {
+        const _pts = Array.isArray(b.points) ? b.points : [];
+        const _last = _pts.length ? _pts[_pts.length - 1] : null;
+        if (_last && cur.truck && Number.isFinite(+_last.lat) && Number.isFinite(+_last.lng)) {
+          const _rs = require('./radar').save(cur.truck, cur.driver, { lat: +_last.lat, lng: +_last.lng, acc: _last.acc, speed: _last.speed, source: 'driver_app' });
+          _out.radar = _rs;
+        }
+      } catch (e) { _out.radar_error = String(e && e.message); }
+      IDM.save(u.id, 'driver/points', _ik, _out); return send(res, 200, _out), true;
     }
     // 2026-12-15: أحداث المراحل الستة (العطلة) من تطبيق السواق: مسار جديد جنب driver/status، ومرحلة واحدة بتكتب على الرحلة (STAGE_EVENTS_ACTIVE)
     if (p[1] === 'stage-event' || p[1] === 'stage-times') {
