@@ -80,7 +80,26 @@ function log(o) {
         if (_rec && _rec.ok) { _geoTag = ' · geo=1'; if (_rec.skew != null && Math.abs(_rec.skew) > 300000) _geoTag += ' · geo_ts_skew=' + Math.round(_rec.skew / 1000) + 's'; }
       } else if (_g && (_g.status === 'skipped' || _g.status === 'invalid') && o.entity && o.entity_id != null && !/^(list|read|screen)/.test(_act)) { _geoTag = ' · geo=0'; }
     } catch (e) {}
+    // DEF-SECRETS-IN-DASH-LOG (٣١ ديسمبر ٢٠٢٦): سجل الإجراءات بياخد الصف كامل (before: r) في مسارات
+    // الحذف (actionlog.js:246 · db.js:1515)، والخط الزمني في الداش بيعرض before_json/after_json خام.
+    // فحذف مستخدم/مفتاح/سر كان بيحط salt/hash/token في السجل — والسجل بيتقرا بصلاحيات أوسع من الجدول.
+    // الحل: تنقية على مستوى الكتابة، في مكان واحد، لكل الحقول اللي اسمها بيقول إنها سر.
+    const _SECRET_RE = /^[a-z_]*(hash|salt|token|secret|password|passwd|pass|api_?key|apikey|pin|cvv|otp|refresh|recovery_code|private_key)[a-z_]*$/i;
+    function _redactValue(v, depth) {
+      if (depth > 4 || v == null) return v;
+      if (Array.isArray(v)) return v.map((x) => _redactValue(x, depth + 1));
+      if (typeof v !== 'object') return v;
+      const out = {};
+      for (const k of Object.keys(v)) out[k] = _SECRET_RE.test(k) ? '[REDACTED]' : _redactValue(v[k], depth + 1);
+      return out;
+    }
+    function _redactJson(str) {
+      if (!str) return str;
+      try { return JSON.stringify(_redactValue(JSON.parse(str), 0)); }
+      catch (e) { return String(str).replace(/("(?:[a-z_]*)(?:hash|salt|token|secret|password|api_?key|pin|cvv|otp)[a-z_]*"\s*:\s*)"[^"]*"/gi, '$1"[REDACTED]"'); }
+    }
     let _bj = packJson(o.before), _aj = packJson(o.after);
+    _bj = _redactJson(_bj); _aj = _redactJson(_aj);
     if (!_aj && _act !== 'delete' && o.entity && o.entity_id != null) { const _r = snapEntity(o.entity, o.entity_id); if (_r) _aj = packJson(_r); }
     if (!_bj && (_act === 'update' || _act === 'op_cancel' || /edit|reopen|change/i.test(_act))) _bj = JSON.stringify({ _missing: true, _note: 'no pre-image supplied by caller' });
     if (!_aj && _act === 'delete') _aj = JSON.stringify({ _deleted: true });
@@ -100,7 +119,7 @@ function log(o) {
       clean(o.output_ref || '', 200) || null,
       _bj,
       _aj,
-      (clean(o.detail || '', 500) + _geoTag).trim().slice(0, 500) || null,
+      (clean(o.detail || '', 500) + _geoTag).trim().slice(0, 500).replace(/(Bearer\s+)[A-Za-z0-9._-]{8,}/g, '$1[REDACTED]') || null,
       _rid,
       o.ok === 0 ? 0 : 1,
       clean(o.err || '', 300) || null,
