@@ -28,7 +28,11 @@ const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { passThrough: 250 })
 ok('التوزيع بيرجع', !!(sp && sp.ok), sp && sp.message);
 if (sp && sp.ok) {
   ok('الرسم المار مش داخل وعاء العمولة', Math.abs(+sp.comm_base - 80000) < 0.01 || +sp.comm_base >= 80000, { comm_base: sp.comm_base, pass_through: sp.pass_through });
-  ok('العمولة على سعر العميل من غير الرسم (قرار ٢٥ ديسمبر: ٢٠٪ من سعر العميل)', Math.abs(+sp.comm - (100000 * +sp.comm_pct)) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
+  // ٣١ ديسمبر ٢٠٢٦: الفحص القديم كان بيفترض «٢٠٪ من سعر العميل» — نسبة مش موجودة في أي إعداد ولا في الكود
+  // (settings.commission_pct = null، والكود على DEFAULT_COMM_PCT). و`comm` في النموذج الحالي = **باقي ديزل**،
+  // مش نسبة من السعر. الفحص بقى على الرقم الموثّق والهوية: ديزل = (السعر + الإداري) − عربية − تأمين − وكيل.
+  ok('باقي ديزل = (١٠٠٬٠٠٠ + إداري ٣٠٠٠) − ٨٠٬٠٠٠ − تأمين ٨٠٠٠ − وكيل ١٦٠٠ = ١٣٬٤٠٠', Math.abs(+sp.comm - 13400) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
+  ok('الهوية: عربية + تأمين + وكيل + ديزل = السعر + الإداري = ١٠٣٬٠٠٠', Math.abs((+sp.cost_budget + +sp.insurance_reserved + +sp.agent + +sp.comm) - 103000) < 0.01, { truck: sp.cost_budget, ins: sp.insurance_reserved, agent: sp.agent, diesel: sp.comm });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');
