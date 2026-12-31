@@ -34,6 +34,10 @@ function latest(op) { ensure(); try { return D.db.prepare('SELECT * FROM insurer
 function check(op) {
   const o = opRow(op); if (!o) return { ok: false, why: 'النقلة غير موجودة' };
   if (!insured(o)) return { ok: true, skipped: 'no_insurance' };
+  // DEF-266 (٣١ ديسمبر ٢٠٢٦): قيمة البضاعة المعلنة — مفيش بند بيقراها ولا بيتحقق منها.
+  // التأمين بيدفع على القيمة المعلنة، فشحنة مؤمّنة بقيمة صفر = تعويض صفر لو حصلت كارثة.
+  const _cv = Number(o.cargo_value) > 0 ? Number(o.cargo_value) : Number((() => { try { const of = o.offer ? D.getRow('offers', String(o.offer)) : null; return of && of.cargo_value; } catch (e) { return 0; } })()) || 0;
+  if (!(_cv > 0)) return { ok: false, code: 'CARGO_VALUE_REQUIRED', why: 'قيمة البضاعة المعلنة مطلوبة على الشحنة المؤمّنة (cargo_value) — التأمين بيتحسب عليها. سجّلها قبل الإخطار/إصدار البوليصة.' };
   const n = latest(op);
   if (!n) return { ok: false, code: 'INSURER_NOTICE_REQUIRED', why: 'الشحنة عليها تأمين (' + (Number(o.ins_price) > 0 ? o.ins_price + ' ' + (o.c_cur || 'EGP') : '') + (o.ins_company ? ' — ' + o.ins_company : '') + ') ومفيش إخطار مسجّل لشركة التأمين. سجّل الإخطار الأول (رقم الوثيقة وملاحظة) قبل إصدار البوليصة.' };
   if (String(n.status || '') !== 'مُخطَر') return { ok: false, code: 'INSURER_NOTICE_NOT_ACTIVE', why: 'آخر إخطار لشركة التأمين حالته «' + n.status + '» — لازم إخطار ساري.' };
@@ -57,7 +61,19 @@ function notice(op, u, b) {
   try { D.bump(); } catch (e) {}
   return { ok: true, id, op: code, insurer, policy_no: policy, status: 'مُخطَر', at };
 }
+// قايمة «التأمينات»: كل نقلة عليها تأمين — القيمة المعلنة وحالة الإخطار (لشاشة التأمينات)
+function declaredList(limit) {
+  ensure();
+  const lim = Math.min(500, Math.max(1, +(limit || 200)));
+  const rows = D.db.prepare("SELECT code, offer, ins_price, ins_company, cargo_value, c_cur, status, is_test FROM operations WHERE COALESCE(ins_price,0) > 0 ORDER BY rowid DESC LIMIT " + lim).all().map((o) => { if (!(Number(o.cargo_value) > 0) && o.offer) { try { const of = D.getRow('offers', String(o.offer)); if (of && Number(of.cargo_value) > 0) o.cargo_value = of.cargo_value; } catch (e) {} } return o; });
+  return rows.map((o) => { const n = latest(o.code); return Object.assign({}, o, { declared: Number(o.cargo_value) > 0, missing: Number(o.cargo_value) > 0 ? null : 'قيمة البضاعة المعلنة', noticed: !!n, notice_at: n ? n.at : null, notice_by: n ? n.by : null }); });
+}
 async function route({ req, res, p, method, u, send, readBody, forbid, nf }) {
+  if (p[0] === 'insurance' && p[1] === 'declared' && method === 'GET') {
+    if (!u || !['admin', 'executive', 'operations', 'ops_mgr', 'accountant'].includes(String(u.role || ''))) throw forbid('شاشة التأمينات للتشغيل أو الحسابات أو الإدارة.');
+    const rows = declaredList(0);
+    return send(res, 200, { ok: true, count: rows.length, missing: rows.filter((r) => !r.declared).length, rows }), true;
+  }
   if (p[0] === 'operations' && p[1] && p[2] === 'insurer-notice') {
     if (method === 'GET') { ensure(); const rows = D.db.prepare('SELECT * FROM insurer_notices WHERE op=? ORDER BY id DESC').all(String(p[1])); return send(res, 200, { ok: true, count: rows.length, rows }), true; }
     if (method !== 'POST') return false;
@@ -67,4 +83,4 @@ async function route({ req, res, p, method, u, send, readBody, forbid, nf }) {
   }
   return false;
 }
-module.exports = { ensure, check, notice, latest, insured, route };
+module.exports = { ensure, check, notice, latest, insured, declaredList, route };
