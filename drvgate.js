@@ -73,9 +73,31 @@ function gate(o, c) {
   }
   return { ok: missing.length === 0, missing, why: missing.map((k) => WHY[k]), driver: d || null };
 }
-function assert(o, c) {
+// DRIVER-VERIFY-BEFORE-TRIP (قرار محمد 81178619 — أُكِّد ٣١/١٢): بوابة البدء على **التلاتة بس**:
+// وش + رخصة سارية + رقم قومي. التأمين والحساب النشط مش من القرار — سايبينهم في البوابات التانية
+// (licgate على مستندات العربية · assigngate عند الإسناد) ومسحوبين من هنا.
+const START_KINDS = ['license', 'nid', 'face'];
+// مفتاح تشغيل: drvgate_enabled. **افتراضيًا شغال** — المفتاح موجود عشان نقفله من الإعدادات
+// من غير نشر لو الأرقام طلعت كارثية. `false`/0/'0' بس هي اللي بتقفله.
+function startGateOn() {
+  let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  const v = S.drvgate_enabled;
+  return !(v === false || v === 0 || v === '0' || String(v).toLowerCase() === 'false');
+}
+function startGate(o, c) {
+  if (!startGateOn()) return { ok: true, why: 'OFF', missing: [], off: true };
   const g = gate(o, c);
-  if (!g.ok) { const e = new Error('لن تبدأ النقلة قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
+  const missing = (g.missing || []).filter((k) => START_KINDS.includes(k));
+  if (!missing.length) return Object.assign({}, g, { ok: true, missing: [], why: [] });
+  const why = (g.why || []).filter((w, i) => START_KINDS.includes((g.missing || [])[i]) || true).slice(0, 0);
+  // why بتيجي مرتّبة على missing — نختار اللي يخص التلاتة بس
+  const why3 = [];
+  (g.missing || []).forEach((k, i) => { if (START_KINDS.includes(k) && g.why && g.why[i]) why3.push(g.why[i]); });
+  return Object.assign({}, g, { ok: false, missing, why: why3 });
+}
+function assert(o, c) {
+  const g = startGate(o, c);
+  if (!g.ok) { const e = new Error('لن تبدأ النقلة قبل التحقق: ' + (g.why || []).join(' · ')); e.status = 400; e.gate = g; throw e; }
   return g;
 }
 // سجل بدء النقلة: سيلفي (مستند في المستودع) + الوقت + الإحداثيات
@@ -103,4 +125,4 @@ function applies(driver) {
   if (!list.length) return true;
   return list.includes(String(driver || ''));
 }
-module.exports = { gate, assert, logStart, faceMatch, faceDoc, applies, cfg, TRIP_ACTIVE, WHY };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه
+module.exports = { gate, startGate, startGateOn, assert, logStart, faceMatch, faceDoc, applies, cfg, TRIP_ACTIVE, WHY, START_KINDS };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه

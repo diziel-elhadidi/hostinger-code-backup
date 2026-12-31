@@ -22,7 +22,7 @@ mkDriver('DRV-NOFACE'); mkDoc('DRV-NOFACE', 'تأمين');
 mkDriver('DRV-EXPLIC', { license_exp: past }); mkDoc('DRV-EXPLIC', 'صورة وجه'); mkDoc('DRV-EXPLIC', 'تأمين');
 mkDriver('DRV-NONID', { national_id: '' }); mkDoc('DRV-NONID', 'صورة وجه'); mkDoc('DRV-NONID', 'تأمين');
 
-const g = (code) => DG.gate({ driver: code, code: 'OP-' + code });
+const g = (code) => DG.startGate({ driver: code, code: 'OP-' + code });
 
 // ١) سواق كامل ⇒ جاهز
 const ok = g('DRV-OK');
@@ -51,5 +51,24 @@ H.ok('DRIVER-VERIFY · مسار المراحل بينادي drvgate.assert', /re
 // ٧) والزرار بيتقفل بحالته
 H.ok('DRIVER-VERIFY · الزرار بيتقفل بحالة السواق', /enabled: !!_dv\.ok &&/.test(drv));
 H.ok('DRIVER-VERIFY · الرد فيه سبب القفل بالاسم', /driver_blocked_why: _dvWhy/.test(drv));
+
+// ٨) البوابة على التلاتة بس: سواق ناقصه تأمين **بس** ⇒ بيدخل (التأمين مش من قرار البدء)
+mkDriver('DRV-NOINS'); mkDoc('DRV-NOINS', 'صورة وجه');
+const noIns = g('DRV-NOINS');
+H.ok('DRIVER-VERIFY · التأمين مش من بوابة البدء', noIns.ok === true && !(noIns.missing || []).includes('insurance'), noIns.missing);
+
+// ٩) الحساب الموقوف مش من بوابة البدء كمان
+mkDriver('DRV-INACTIVE', { status: 'موقوف' }); mkDoc('DRV-INACTIVE', 'صورة وجه'); mkDoc('DRV-INACTIVE', 'تأمين');
+const inact = g('DRV-INACTIVE');
+H.ok('DRIVER-VERIFY · الحساب الموقوف مش من بوابة البدء', !(inact.missing || []).includes('account'), inact.missing);
+
+// ١٠) مفتاح التشغيل: افتراضيًا شغال · ويقفل من الإعدادات
+H.ok('DRIVER-VERIFY · المفتاح شغال افتراضيًا', DG.startGateOn() === true);
+D.setSetting('drvgate_enabled', false);
+H.ok('DRIVER-VERIFY · المفتاح بيقفل من الإعدادات', DG.startGateOn() === false);
+const off = DG.startGate({ driver: 'DRV-NOFACE', code: 'OP-Y' });
+H.ok('DRIVER-VERIFY · لما المفتاح مقفول ⇒ مفيش منع', off.ok === true && off.why === 'OFF', off);
+D.setSetting('drvgate_enabled', true);
+H.ok('DRIVER-VERIFY · رجع شغال بعد ما اتفتح', DG.startGateOn() === true && DG.startGate({ driver: 'DRV-NOFACE' }).ok === false);
 
 H.done();

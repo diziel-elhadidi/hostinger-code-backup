@@ -58,7 +58,7 @@ const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; cons
   // أزرار السواق الخمسة من السيرفر (stage/label/done/enabled) — التطبيق يرسمها من الرد بدل ما تكون مكتوبة فيه
   const dno = SG.stageNoOf(o); const _sd = new Set(); try { for (const _r of SG.view(o.code)) _sd.add(_r.stage); } catch (e) {}
   // DRIVER-VERIFY-BEFORE-TRIP: الزرار نفسه يتقفل لو السواق ناقصه عنصر — والرسالة تقول الناقص إيه
-  const _dv = (() => { try { return require('./drvgate').gate(o); } catch (e) { return { ok: false, missing: ['gate_error'], why: ['تعذر فحص بيانات السواق'] }; } })();
+  const _dv = (() => { try { return require('./drvgate').startGate(o); } catch (e) { return { ok: false, missing: ['gate_error'], why: ['تعذر فحص بيانات السواق'] }; } })();
   const _dvWhy = (_dv && _dv.why && _dv.why.length) ? _dv.why : ((_dv && _dv.missing) || []);
   const dlist = SG.DRIVER_STAGES.map((n) => ({ stage: n, name: SG.NAMES[n], label: SG.DRIVER_LABELS[n] || SG.NAMES[n], done: dno >= n || _sd.has(n), recorded: _sd.has(n), current: dno === n, enabled: !!_dv.ok && !_sd.has(n) && dno < n && dno >= (SG.PREV[n] || 1) }));
   const didx = dlist.reduce((a, x, k) => (dno >= x.stage ? k : a), -1);
