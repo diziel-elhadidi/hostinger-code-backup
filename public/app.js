@@ -2889,7 +2889,7 @@ async function route() {
     const head = h('tr', {}, t.h.map(function (x) { return h('th', {}, x); }));
     const body = t.r.map(function (r) { return h('tr', { style: 'cursor:default' }, r.map(function (c) { return h('td', {}, c); })); });
     const tbl = h('table', { class: 'mini' }, h('thead', {}, head), h('tbody', {}, body));
-    const note = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, dzSampleBadge(), h('small', { class: 'muted' }, 'الشاشة فارغة فعلًا — هذه صفوف أمثلة لعرض شكلها، وليست بيانات حقيقية ولا تُحفظ.'));
+    const note = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, dzSampleBadge(), h('small', { class: 'muted' }, 'صفوف أمثلة — مفيش بيانات حقيقية بعد. دي صفوف لعرض شكل الشاشة، ولا تُحفظ.'));
     const wrap = h('div', { class: 'dz-sample-tbl', style: 'margin:10px 0;border:2px dashed #C6952D;border-radius:10px;padding:10px' }, note, h('div', { class: 'tbl', style: 'margin-top:8px' }, tbl));
     m.prepend(wrap);
   } catch (e) { } }, 1500);
