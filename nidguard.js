@@ -31,4 +31,14 @@ const MASK_CH = /[•*\u2022\u25CF]/;
 const isMasked = (v) => { const s = String(v == null ? '' : v); return !!s && MASK_CH.test(s); };
 const stripMasked = (obj) => { if (obj && typeof obj === 'object' && 'national_id' in obj && isMasked(obj.national_id)) { delete obj.national_id; return true; } return false; };
 
-module.exports = { isPh, official, shown, mask, forDisplay, canSeeFull, FULL_ROLES, IS_TEST, allowsPlaceholder, isMasked, stripMasked };
+// NATIONAL-ID-EXPOSURE (٣١ ديسمبر ٢٠٢٦، أمر main): تقنيع ردود بوابة الإسناد من مكان واحد.
+//   بوابة الإسناد بترجّع كائن nid (نتيجة nidCheck) وفيه الرقم الخام — بيتقنّع بنفس forDisplay
+//   اللي /api/drivers بيستخدمه: كامل للأدمن/HR بس، آخر ٤ أرقام لأي حد تاني. birth برضه ما يطلعش لغيره.
+function maskGateNid(o, u) {
+  if (!o || typeof o !== 'object') return o;
+  const out = Object.assign({}, o, { nid: forDisplay(String(o.nid == null ? '' : o.nid), u) });
+  if (!canSeeFull(u)) { out.birth = null; out.check_digit = null; }
+  return out;
+}
+
+module.exports = { isPh, official, shown, mask, forDisplay, canSeeFull, FULL_ROLES, IS_TEST, allowsPlaceholder, isMasked, stripMasked, maskGateNid };

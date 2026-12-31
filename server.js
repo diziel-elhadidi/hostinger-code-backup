@@ -4836,6 +4836,9 @@ const SETTINGS_NOT_SAVED = [];
     const onCo = r2(rows.filter((r) => r.bearer === 'company').reduce((s, r) => s + (+r.amount || 0), 0));
     return send(res, 200, { rows, customer: onC, company: onCo, total: r2(onC + onCo) });
   }
+  // NATIONAL-ID-EXPOSURE (٣١ ديسمبر ٢٠٢٦، أمر main): كل ردود بوابة الإسناد بتتقنّع من مكان واحد.
+  //   كان التعريف محلي جوّه بلوك assign-gate/report، فمسار assign-gate/check كان بيرمي ReferenceError (٥٠٠).
+  const _maskGateNid = (o) => require('./nidguard').maskGateNid(o, u);
   if (p[0] === 'drvgate' && p[1] === 'check' && method === 'GET') {   // 2026-12-09: فحص بوابة السواق من الشاشة (قراءة فقط) — بيثبت إن الرقم المؤقت بيعدّي على تيست وبس
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
     const code = String(url.searchParams.get('driver') || '').trim();
@@ -4849,16 +4852,7 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وجه) والناقص عنده
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
-    // NATIONAL-ID-EXPOSURE (٣٠/١٢/٢٠٢٦): بوابة الإسناد كانت بترجّع الرقم القومي الخام لأي حد عنده drivers.view
-    // (موظف التشغيل كمان). بنمرّره على نفس nidguard اللي /api/drivers بيستخدمه: كامل للأدمن/HR · مقنّع لغيره.
-    const _maskGateNid = (o) => {
-      try {
-        if (!o || typeof o !== 'object') return o;
-        const NGm = require('./nidguard');
-        const full = NGm.canSeeFull(u);
-        return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
-      } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
-    };
+    // NATIONAL-ID-EXPOSURE (٣١/١٢/٢٠٢٦): التقنيع من nidguard.maskGateNid — نفس دالة /api/drivers.
     const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
     const _agrOut = Object.assign({}, _agr, {
       rows: (Array.isArray(_agr && _agr.rows) ? _agr.rows : []).map((r) => Object.assign({}, r, { nid: _maskGateNid(r && r.nid) })),
