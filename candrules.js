@@ -61,7 +61,7 @@ function docKey(x) {
   s = s.split(' ').map((w) => (w.length > 3 && w.indexOf('\u0627\u0644') === 0) ? w.slice(2) : w).join(' ');
   return DOC_ALIAS[s] || s;
 }
-const docsOf = (signupId) => { try { return D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=? ORDER BY id').all(+signupId); } catch (e) { return []; } };
+const docsOf = (signupId) => { try { return D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=? ORDER BY id').all(+signupId); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'candrules.js:64' }); } catch (x) {} return [];} };
 
 // ---------- التقييم ----------
 function fact(s, docs, field, value) {

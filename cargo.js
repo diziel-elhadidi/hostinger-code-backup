@@ -59,7 +59,7 @@ const trailerList = (all) => {
   }
   return (all ? _trlCache.all : _trlCache.active).slice();
 };
-const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { return []; } };   // المركبات المطابقة لنوع بضاعة (فاضية = لا ربط)
+const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'cargo.js:62' }); } catch (x) {} return [];} };   // المركبات المطابقة لنوع بضاعة (فاضية = لا ربط)
 const truckMap = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, truck FROM cargo_trucks').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.truck); return m; };
 const mapOf = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, trailer FROM cargo_trailers').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.trailer); return m; };
 

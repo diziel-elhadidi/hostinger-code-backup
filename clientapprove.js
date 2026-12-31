@@ -49,11 +49,11 @@ function opOf(code) {
     try { const f = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(o.offer || '')); client = (f && f.client) || null; } catch (e) { client = null; }
     o.client = client;
     return o;
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'clientapprove.js:52' }); } catch (x) {} return null;}
 }
 function portalUsers(client) {
   if (!client) return [];
-  try { return D.db.prepare("SELECT id FROM users WHERE role='portal' AND active=1 AND party=?").all(String(client)).map((r) => r.id); } catch (e) { return []; }
+  try { return D.db.prepare("SELECT id FROM users WHERE role='portal' AND active=1 AND party=?").all(String(client)).map((r) => r.id); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'clientapprove.js:56' }); } catch (x) {} return [];}
 }
 // هل النقلة محتاجة طلب موافقة دلوقتي؟ (عربية + سواق + الحالة «بانتظار»)
 // MOVE-GATE-CLIENT-WINDOW-CLOSES: «فاضي» = لسه محتاج موافقة زي «بانتظار» — وإلا النقلة اللي بتتخلق من غير إسناد تفضل نافذتها مقفولة.
@@ -192,7 +192,7 @@ function list(q) {
   const args = [];
   if (o.op) { sql += ' AND op=?'; args.push(String(o.op)); }
   sql += ' ORDER BY id DESC LIMIT ' + (Math.min(Math.max(parseInt(o.limit, 10) || 100, 1), 500));
-  const rows = (() => { try { const st = D.db.prepare(sql); return st.all.apply(st, args); } catch (e) { return []; } })();
+  const rows = (() => { try { const st = D.db.prepare(sql); return st.all.apply(st, args); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'clientapprove.js:195' }); } catch (x) {} return [];} })();
   return { rows: rows.map((r) => ({ id: r.id, op: r.op, client: r.client, truck: r.truck, driver: r.driver, at: r.at, by: r.by, sent: N(r.users) > 0, users: N(r.users), sent_at: r.sent_at || null })), count: rows.length };
 }
 

@@ -77,7 +77,7 @@ function truckRows() {
   const x = DB();
   // 2026-12-21 (دليل السلوك): كان الاستعلام من غير alias «t» والـnoTest بيشاور على t.is_test → «no such column: t.is_test»
   // → الاستعلام بيرمي ويرجع [] → كل أرقام الشاشة صفر. الـalias بقى موجود.
-  try { return x.db.prepare('SELECT t.code,t.status,t.tons,t.base_place,t.work_areas,t.type FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { return []; }
+  try { return x.db.prepare('SELECT t.code,t.status,t.tons,t.base_place,t.work_areas,t.type FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'capacity.js:80' }); } catch (x) {} return [];}
 }
 function busySet(from, to) {
   const x = DB();

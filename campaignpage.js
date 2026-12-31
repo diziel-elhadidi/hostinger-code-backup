@@ -29,7 +29,7 @@ function byCode(code) {
   const c = String(code || '').trim().toUpperCase();
   if (!/^CMP-[A-Z0-9]{1,10}$/.test(c)) return null;
   let row = null;
-  try { row = D.db.prepare('SELECT * FROM campaigns WHERE code=?').get(c); } catch (e) { return null; }
+  try { row = D.db.prepare('SELECT * FROM campaigns WHERE code=?').get(c); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'campaignpage.js:32' }); } catch (x) {} return null;}
   if (!row) return null;
   const today = new Date().toISOString().slice(0, 10);
   const live = !!row.active && (!row.start_date || String(row.start_date).slice(0, 10) <= today) && (!row.end_date || String(row.end_date).slice(0, 10) >= today);

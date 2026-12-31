@@ -149,10 +149,10 @@ function changeLog(limit) {
       let d = null; try { d = r.detail ? JSON.parse(r.detail) : null; } catch (e) { d = null; }
       return { id: r.id, at: r.at, by: r.user || '', action: r.action === 'cap_grant' ? 'منح' : 'سحب', subject: r.code || '', cap: (d && d.cap) || null, until: (d && d.until) || null, reason: (d && d.reason) || null, from: (d && d.from) || null, to: (d && d.to) || null };
     });
-  } catch (e) { return []; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'caps.js:152' }); } catch (x) {} return [];}
 }
 function activeGrants() {
-  try { return D.db.prepare('SELECT subject, cap, granted_by, granted_at, expires_at, note FROM caps WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY id DESC LIMIT 500').all(nowISO()); } catch (e) { return []; }
+  try { return D.db.prepare('SELECT subject, cap, granted_by, granted_at, expires_at, note FROM caps WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY id DESC LIMIT 500').all(nowISO()); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'caps.js:155' }); } catch (x) {} return [];}
 }
 
 // ---- راوت /api/caps: الكتابة للمالك بس · سجل التغييرات قراءة للأدمن والمالك (UJ-ORG-8) ----

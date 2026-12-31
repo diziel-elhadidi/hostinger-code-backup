@@ -38,7 +38,7 @@ function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(
 
 // آخر فحص لكل نوع عند الناقل
 function lastOf(supplier, kind) {
-  try { return D.db.prepare('SELECT * FROM carrier_equipment WHERE supplier=? AND kind=? ORDER BY checked_at DESC, id DESC LIMIT 1').get(String(supplier || ''), String(kind || '')) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT * FROM carrier_equipment WHERE supplier=? AND kind=? ORDER BY checked_at DESC, id DESC LIMIT 1').get(String(supplier || ''), String(kind || '')) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'carrierequip.js:41' }); } catch (x) {} return null;}
 }
 
 // حالة المعدات عند ناقل: كل نوع، العدد، آخر فحص، صالح لحد إمتى، وناقص ولا لأ
@@ -81,7 +81,7 @@ function check(b, by) {
 // كل الناقلين اللي عليهم مشكلة (ناقص أو فحص منتهي)
 function problemList() {
   let sups = [];
-  try { sups = D.db.prepare("SELECT DISTINCT supplier FROM carrier_equipment WHERE supplier IS NOT NULL AND supplier<>''").all().map(r => r.supplier); } catch (e) { return []; }
+  try { sups = D.db.prepare("SELECT DISTINCT supplier FROM carrier_equipment WHERE supplier IS NOT NULL AND supplier<>''").all().map(r => r.supplier); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'carrierequip.js:84' }); } catch (x) {} return [];}
   return sups.map(s => status(s)).filter(x => !x.ok);
 }
 

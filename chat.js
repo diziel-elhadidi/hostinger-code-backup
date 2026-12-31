@@ -310,7 +310,7 @@ function noteTyping(key, uid, role) {
 function typingOf(key, uid) {
   try { const m = TYPING.get(key) || {}; const cut = Date.now() - 6000; const out = [];
     for (const id of Object.keys(m)) { if (+id === +uid) continue; if (m[id].at < cut) continue; out.push({ role: m[id].role, label: LABEL[m[id].role] || m[id].role }); }
-    return out; } catch (e) { return []; }
+    return out; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'chat.js:313' }); } catch (x) {} return [];}
 }
 // تعليم المحادثة غير مقروءة من رسالة معينة (last) — بيمسح علامات المقروء من الرسالة دي وطالع
 function markUnread(code, uid, from) {
@@ -352,8 +352,8 @@ function sys(opCode, text) {
   } catch (e) { return 0; }
 }
 
-function grp(gid) { try { return D.db.prepare('SELECT * FROM trip_chat_groups WHERE id=?').get(+gid) || null; } catch (e) { return null; } }
-function grpMembers(gid) { try { return D.db.prepare('SELECT user_id, role FROM trip_chat_group_members WHERE group_id=?').all(+gid); } catch (e) { return []; } }
+function grp(gid) { try { return D.db.prepare('SELECT * FROM trip_chat_groups WHERE id=?').get(+gid) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'chat.js:355' }); } catch (x) {} return null;} }
+function grpMembers(gid) { try { return D.db.prepare('SELECT user_id, role FROM trip_chat_group_members WHERE group_id=?').all(+gid); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'chat.js:356' }); } catch (x) {} return [];} }
 function grpMemberRole(gid, uid) { try { const m = D.db.prepare('SELECT role FROM trip_chat_group_members WHERE group_id=? AND user_id=?').get(+gid, uid); return m ? m.role : ''; } catch (e) { return ''; } }
 function grpOpen(g) {
   if (!g) return false;
@@ -845,7 +845,7 @@ async function route(ctx) {
       const c = callOf(p[3]);
       if (c.from_user !== u.id && c.to_user !== u.id) throw forbid('المكالمة لأطرافها بس');
       const since = Number(url.searchParams.get('since') || 0) || 0;
-      const sig = D.db.prepare('SELECT id,from_user,kind,payload,created_at FROM trip_call_signals WHERE call_id=? AND id>? ORDER BY id').all(c.id, since).map((x) => ({ id: x.id, from: x.from_user, kind: x.kind, payload: (() => { try { return JSON.parse(x.payload); } catch (e) { return null; } })(), at: x.created_at }));
+      const sig = D.db.prepare('SELECT id,from_user,kind,payload,created_at FROM trip_call_signals WHERE call_id=? AND id>? ORDER BY id').all(c.id, since).map((x) => ({ id: x.id, from: x.from_user, kind: x.kind, payload: (() => { try { return JSON.parse(x.payload); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'chat.js:848' }); } catch (x) {} return null;} })(), at: x.created_at }));
       return send(res, 200, { id: c.id, state: c.state, from: c.from_user, to: c.to_user, at: c.created_at, answered_at: c.answered_at, ended_at: c.ended_at, signals: sig }), true;
     }
     if (p[3] && !p[4] && method === 'POST') {

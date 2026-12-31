@@ -129,7 +129,7 @@ function record(token, body, req) {
   return { ok: true, at, name, capacity: capacity || null, attachment_id: attId, pod: true, photo: !!file };
 }
 
-const opensOf = (token) => { try { return db.prepare('SELECT at,ip,ua,kind FROM bol_recv_opens WHERE token=? ORDER BY id DESC').all(String(token || '')); } catch (e) { return []; } };
+const opensOf = (token) => { try { return db.prepare('SELECT at,ip,ua,kind FROM bol_recv_opens WHERE token=? ORDER BY id DESC').all(String(token || '')); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'bolrecv.js:132' }); } catch (x) {} return [];} };
 const revoke = (token, user) => { const t = String(token || '').trim(); const r = db.prepare('UPDATE bol_recv_links SET revoked_at=? WHERE token=? AND revoked_at IS NULL').run(now(), t); try { D.audit(user || 'system', 'bol_recv_link_revoked', 'bols', t, null); } catch (e) {} return { revoked: !!r.changes }; };
 
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

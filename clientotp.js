@@ -40,7 +40,7 @@ function userFor(email) {
   try {
     const rows = D.db.prepare('SELECT id,username,name,role,active,email,totp_enabled FROM users WHERE lower(trim(email))=?').all(email);
     return rows.find(eligible) || null;
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'clientotp.js:43' }); } catch (x) {} return null;}
 }
 const countIn = (table, email, since) => { try { return D.db.prepare(`SELECT count(*) AS n FROM ${table} WHERE email=? AND ts>?`).get(email, since).n; } catch (e) { return 0; } };
 const prune = (ts) => { try { D.db.prepare('DELETE FROM client_otp_sends WHERE ts<?').run(ts - KEEP); D.db.prepare('DELETE FROM client_otp_tries WHERE ts<?').run(ts - KEEP); D.db.prepare('DELETE FROM client_otp WHERE sent_at<?').run(ts - KEEP); } catch (e) { console.error('clientotp prune:', (e && e.message) || e); } };
