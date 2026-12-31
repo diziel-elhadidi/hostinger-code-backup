@@ -152,7 +152,10 @@ function boot(tag) {
     // counter اختياري: {pass, fail} أو رقم فشل — للتيستات اللي بتعدّ بنفسها
     const c = counter || {};
     const extFail = Number(c.fail != null ? c.fail : (c.fails != null ? c.fails : counter)) || 0;
-    const extPass = Number(c.pass != null ? c.pass : (c.passes || 0)) || 0;
+    let extPass = Number(c.pass != null ? c.pass : (c.passes || 0)) || 0;
+    // ٣١ ديسمبر ٢٠٢٦: عدّاد ujv-harness (N.ok) بيتقرا هنا — كان التيست بيطبع «نجح ٠» وهو طابع ٨ ✓.
+    try { const _u = (typeof global.__ujvCounts === 'function') ? global.__ujvCounts() : null;
+      if (_u) { extPass = Math.max(extPass, Number(_u.pass) || 0); if (Number(_u.fail) > 0) c.fail = Math.max(Number(c.fail) || 0, Number(_u.fail)); } } catch (e) { }
     const fails = Math.max(T.fail.length, extFail, _strayFails());
     const pass = Math.max(T.pass, extPass);
     if (fails) {
