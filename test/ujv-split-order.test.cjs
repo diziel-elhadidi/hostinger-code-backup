@@ -1,3 +1,8 @@
+// قاعدة (قرار main ٣١ ديسمبر ٢٠٢٦): أي تيست بيستخدم الموديل القديم بيتحوّل للموديل الحالي —
+//   مفيش تيست بيتشال عشان «بقى قديم». الفحص بيفضل، الأرقام بس اللي بتتغيّر.
+// ٣١ ديسمبر ٢٠٢٦ (CLIENT-PRICE-SINGLE): الترتيب بقى — سعر العميل فيه الإداري، والإداري ٣٪ × الأساس B
+//   (٤٩٥٠٠ ÷ ٠٫٨٠ = ٦١٨٧٥ ⇒ ١٨٥٦٫٢٥) · الضريبة ١٤٪ × سعر العميل · ومجموع التقسيم = سعر العميل
+//   (ديزل_تي�ك فيه الإداري، فممنوع يتضاف تاني).
 // UJ-SPLIT-ORDER — قرار محمد ٢٨ ديسمبر (285165102): الترتيب من أول لآخر
 // سعر العميل → الإداري ٣٪ × سعر العميل لوحده → الضريبة ١٤٪ × (سعر العميل + الإداري) → الإجمالي
 // وبعدين التقسيم: المورد سعره بالظبط · الوكيل عمولته · ديزل الباقي · الإداري بند مستقل — والأربعة = اللي العميل بيدفعه قبل الضريبة.
@@ -18,17 +23,18 @@ function run(sfx, insOn) {
   const inv = D.db.prepare('SELECT invoice_no, subtotal, vat_amount, total FROM invoices WHERE op_code=?').get('OP-' + sfx);
   const lines = D.db.prepare('SELECT description, line_total FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(inv.invoice_no);
   const sp = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, {});
-  const sum4 = Math.round((Number(sp.cost_budget) + Number(sp.agent) + Number(sp.dizel_take) + Number(sp.admin)) * 100) / 100;
+  // ٣١ ديسمبر ٢٠٢٦: dizel_take فيه الإداري — فالمجموع تلاتة مش أربعة (وإلا الإداري بيتحسب مرتين).
+  const sum4 = Math.round((Number(sp.cost_budget) + Number(sp.agent) + Number(sp.dizel_take)) * 100) / 100;
   return { o, inv, lines, sp, sum4, subtotal: Number(inv.subtotal), vat: Number(inv.vat_amount), total: Number(inv.total) };
 }
 for (const [label, on] of [['المفتاح مقفول', false], ['المفتاح مفتوح', true]]) {
   const r = run(on ? 'ON' : 'OFF', on);
   // ١) الإداري = ٣٪ × سعر العميل بالظبط (مش × (سعر + تأمين))
-  const wantAdmin = Math.round(PRICE * ADMIN_PCT * 100) / 100;
+  const wantAdmin = Math.round((SUPPLIER / 0.80) * ADMIN_PCT * 100) / 100;   // ٣٪ × B = ١٨٥٦٫٢٥
   assert.strictEqual(Number(r.sp.admin), wantAdmin, label + ': الإداري = ٣٪ × ' + PRICE + ' = ' + wantAdmin + ' — الفعلي ' + r.sp.admin);
   assert.strictEqual(Number(r.o.cp_admin), wantAdmin, label + ': الإداري في الحساب = ' + wantAdmin + ' — الفعلي ' + r.o.cp_admin);
   // ٢) الضريبة = ١٤٪ × (سعر العميل + الإداري) — بدون أي قسط تأمين
-  const wantBase = Math.round((PRICE + wantAdmin) * 100) / 100;
+  const wantBase = Math.round(PRICE * 100) / 100;   // الإداري جوّه سعر العميل
   const wantVat = Math.round(wantBase * VAT * 100) / 100;
   assert.strictEqual(Number(r.inv.vat_amount), wantVat, label + ': الضريبة = ١٤٪ × ' + wantBase + ' = ' + wantVat + ' — الفعلي ' + r.inv.vat_amount);
   // ٣) التقسيم: المورد + الوكيل + ديزل + الإداري = اللي العميل بيدفعه قبل الضريبة (بالقرش)
