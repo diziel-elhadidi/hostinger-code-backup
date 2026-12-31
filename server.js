@@ -5151,6 +5151,17 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && custOut && custOut.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${custOut.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(code); return o9 ? (custOut.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${code}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + custCode, tag: custCode , type: 'billing'}));
     return send(res, 200, Object.assign({ code }, creditWarn ? { credit_warn: creditWarn } : {}));   // 2026-12-23: سبب بوابة الائتمان في الرد حتى وهو off/warn
   }
+  // OFFER-WRITE-PATCH-404 (٣١ ديسمبر ٢٠٢٦): PATCH على صف **موجود** كان بيقع على ٤٠٤ «غير موجود» —
+  //   يعني اللي بيكتب بـPATCH بياخد «الحاجة مش موجودة» وهي موجودة، ويدوّر في المكان الغلط.
+  //   الصح: ٤٠٥ Method Not Allowed + ترويسة Allow تسمّي الطريقة الشغالة (PUT).
+  if (method === 'PATCH' && p[1]) {
+    let _exists = false;
+    try { _exists = !!D.getRow(e, p[1]); } catch (err) { _exists = false; }
+    if (_exists) {
+      try { res.setHeader('Allow', 'PUT, GET'); } catch (err) { }
+      throw new HttpErr(405, 'تعديل ' + e + ' بيتم بـPUT على /api/' + e + '/' + p[1] + ' — الطريقة PATCH مش مدعومة.');
+    }
+  }
   if (method === 'PUT' && p[1]) {
     const ex = D.getRow(e, p[1]);
     let b;
