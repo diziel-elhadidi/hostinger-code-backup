@@ -1,48 +1,74 @@
-// UJ-SETTLE-SINGLE-SOURCE — ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): دالة واحدة `settle` تحسب التوزيع كله.
-//   المرجع ٦١٥٠٠/٤٩٥٠٠: عربية ٤٩٥٠٠ · وكيل ١٢٣٠ · ديزل ١٠٧٧٠ · إداري ١٨٤٥ · قبل الضريبة ٦٣٣٤٥ · ضريبة ٨٨٦٨٫٣٠ · إجمالي ٧٢٢١٣٫٣٠.
-//   الوعاء بالحالتين: «الإجمالي» ⇒ ٧٢٢١٣٫٣٠ · «عمولة» ⇒ ٦٤٨٥٢٫٨٠. البوليصة ٢٥٠ بند مستقل لما العميل يطلبها.
+// UJ-SETTLE-SINGLE-SOURCE — نموذج ٣١ ديسمبر ٢٠٢٦ (قرار محمد المنشور 1476f38209): المالك بياخد سعر العربية − ٢٠٪
+//   (٧٪ عمولة ديزل + ١٣٪ تأمين محجوز على المالك)، والوكيل ٢٪ من سعر المورد، والإداري ٣٪ فوق سعر العميل.
+//   DEF-048: دالة واحدة `settle` تحسب التوزيع كله — مفيش معادلة تانية جواها، القسمة من pricelayer.splitPrice.
+//   المرجع ٦١٥٠٠/٤٩٥٠٠: عربية (مالك) ٣٩٬٦٠٠ · تأمين ٦٬٤٣٥ · وكيل ٩٩٠ · إداري ١٬٨٤٥ · ديزل ١٦٬٣٢٠
+//   · قبل الضريبة ٦٣٬٣٤٥ · ضريبة ١٤٪ = ٨٬٨٦٨٫٣٠ · إجمالي ٧٢٬٢١٣٫٣٠.
 const H = require('./_evharness').boot('ujv-settle-single-source');
-const D = H.D, S = require('../settle'), assert = require('assert');
-const r2 = (x) => Math.round(x * 100) / 100;
+const D = H.D, S = require('../settle'), PL = require('../pricelayer'), assert = require('assert');
+const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+const ok = H.ok;
+const P = 61500, SUP = 49500;
+
 H.ins('parties', { code: 'CL-S1', name: 'عميل التسوية', type: 'عميل مباشر', client_class: 'شركة', status: 'نشط', approval: 'معتمد', phone: '+20100077' });
-H.ins('offers', { code: 'OF-S1', client: 'CL-S1', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: 61500, trucks_needed: 1, pay_terms: 'كاش', currency: 'EGP' });
-H.ins('operations', { code: 'OP-S1', offer: 'OF-S1', client: 'CL-S1', supplier: 'SP-1', status: 'تم التسليم', approval: 'معتمد', c_rate: 61500, qty: 1, s_rate: 49500, calc: 'مقطوع', c_vat: 'نعم' });
+H.ins('offers', { code: 'OF-S1', client: 'CL-S1', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: P, trucks_needed: 1, pay_terms: 'كاش', currency: 'EGP' });
+H.ins('operations', { code: 'OP-S1', offer: 'OF-S1', client: 'CL-S1', supplier: 'SP-1', status: 'تم التسليم', approval: 'معتمد', c_rate: P, qty: 1, s_rate: SUP, calc: 'مقطوع', c_vat: 'نعم' });
 if (D.bump) D.bump();
-// ١) المرجع — وضع الوعاء «الإجمالي» (الافتراضي)
+
+// ١) المرجع على نموذج ٣١ ديسمبر
 const a = S.settle('OP-S1', { by: 'tester' });
-assert.strictEqual(r2(a.price), 61500, 'السعر ٦١٥٠٠');
-assert.strictEqual(r2(a.truck), 49500, 'العربية ٤٩٥٠٠ بالظبط — الفعلي ' + a.truck);
-assert.strictEqual(r2(a.agent), 1230, 'الوكيل ١٢٣٠');
-assert.strictEqual(r2(a.diesel), 10770, 'ديزل ١٠٧٧٠');
-assert.strictEqual(r2(a.admin), 1845, 'الإداري ١٨٤٥');
-assert.strictEqual(r2(a.subtotal), 63345, 'قبل الضريبة ٦٣٣٤٥');
-assert.strictEqual(r2(a.vat), 8868.30, 'الضريبة ٨٨٦٨٫٣٠');
-assert.strictEqual(r2(a.total), 72213.30, 'الإجمالي ٧٢٢١٣٫٣٠');
-assert.strictEqual(a.check, true, 'القفل: الأنصبة = P والفاتورة = قبل الضريبة + ضريبة');
-assert.deepStrictEqual(a.warnings, [], 'المرجع: مفيش تحذير (١٢٦١٥ = ٢٠٫٥٪)');
-// ٢) الوعاء «عمولة»: الضريبة على نصيب ديزل
+ok(r2(a.price) === P, 'السعر ٦١٥٠٠ — الفعلي ' + a.price);
+ok(r2(a.truck) === 39600, 'العربية/المالك ٣٩٬٦٠٠ (٨٠٪ من ٤٩٬٥٠٠) — الفعلي ' + a.truck);
+ok(r2(a.insurance_reserved) === 6435, 'التأمين المحجوز ٦٬٤٣٥ (١٣٪ من سعر المورد) — الفعلي ' + a.insurance_reserved);
+ok(r2(a.agent) === 990, 'الوكيل ٩٩٠ (٢٪ من سعر المورد) — الفعلي ' + a.agent);
+ok(r2(a.admin) === 1845, 'الإداري ١٬٨٤٥ (٣٪ فوق سعر العميل) — الفعلي ' + a.admin);
+ok(r2(a.diesel) === 16320, 'ديزل ١٦٬٣٢٠ — الفعلي ' + a.diesel);
+ok(r2(a.subtotal) === 63345, 'قبل الضريبة ٦٣٬٣٤٥ — الفعلي ' + a.subtotal);
+ok(r2(a.vat) === 8868.30, 'الضريبة ٨٬٨٦٨٫٣٠ — الفعلي ' + a.vat);
+ok(r2(a.total) === 72213.30, 'الإجمالي ٧٢٬٢١٣٫٣٠ — الفعلي ' + a.total);
+ok(a.warnings.length === 0, 'المرجع: مفيش تحذير — الفعلي ' + JSON.stringify(a.warnings.map((w) => w.code)));
+
+// ٢) مصدر واحد: كل رقم في settle = نفس الرقم من pricelayer.splitPrice (ده قلب DEF-048)
+const sp = PL.splitPrice(P, 'single', SUP, 0);
+ok(r2(a.truck) === r2(sp.cost_budget), 'العربية = cost_budget من المحرك — الفعلي ' + a.truck + ' / ' + sp.cost_budget);
+ok(r2(a.insurance_reserved) === r2(sp.insurance_reserved), 'التأمين = insurance_reserved — الفعلي ' + a.insurance_reserved + ' / ' + sp.insurance_reserved);
+ok(r2(a.agent) === r2(sp.agent), 'الوكيل = agent — الفعلي ' + a.agent + ' / ' + sp.agent);
+ok(r2(a.admin) === r2(sp.admin), 'الإداري = admin — الفعلي ' + a.admin + ' / ' + sp.admin);
+ok(r2(a.diesel) === r2(sp.dizel_take), 'ديزل = dizel_take — الفعلي ' + a.diesel + ' / ' + sp.dizel_take);
+ok(r2(a.subtotal) === r2(sp.invoice), 'قبل الضريبة = invoice — الفعلي ' + a.subtotal + ' / ' + sp.invoice);
+
+// ٣) القفل: أنصبة المالك (صافي + تأمين) + الوكيل + ديزل = سعر العميل + الإداري
+ok(r2(r2(a.truck) + r2(a.insurance_reserved) + r2(a.agent) + r2(a.diesel)) === r2(P + a.admin), 'مجموع الأنصبة = ' + r2(P + a.admin) + ' — الفعلي ' + r2(r2(a.truck) + r2(a.insurance_reserved) + r2(a.agent) + r2(a.diesel)));
+ok(a.check === true, 'قفل الدالة check = true — الفعلي ' + a.check);
+ok(r2(a.subtotal + a.vat) === r2(a.total), 'قبل الضريبة + الضريبة = الإجمالي');
+
+// ٤) وضع الوعاء «عمولة»: الضريبة على نصيب ديزل
 const b = S.settle('OP-S1', { vatBaseMode: 'commission', by: 'tester' });
-assert.strictEqual(r2(b.vat_base), 10770, 'وعاء «عمولة» = ١٠٧٧٠');
-assert.strictEqual(r2(b.vat), 1507.80, 'الضريبة ١٥٠٧٫٨٠ — الفعلي ' + b.vat);
-assert.strictEqual(r2(b.total), 64852.80, 'الإجمالي ٦٤٨٥٢٫٨٠ — الفعلي ' + b.total);
-assert.strictEqual(r2(b.subtotal), 63345, 'قبل الضريبة نفسه في الحالتين');
-// ٣) البوليصة الورقية: بند مستقل ٢٥٠ لما العميل يطلبها بس
-const c0 = S.settle('OP-S1', { by: 'tester' });
-assert.strictEqual(r2(c0.paper_bol_fee), 0, 'مش طالبها ⇒ ٠');
-// طلب البوليصة بيتسجل كتجاوز على النقلة (المصدر الوحيد bolfee) — مفيش عمود paper_bol في السكيما
+ok(r2(b.vat_base) === 16320, 'وعاء «عمولة» = نصيب ديزل ١٦٬٣٢٠ — الفعلي ' + b.vat_base);
+ok(r2(b.vat) === 2284.80, 'الضريبة ٢٬٢٨٤٫٨٠ — الفعلي ' + b.vat);
+ok(r2(b.total) === 65629.80, 'الإجمالي ٦٥٬٦٢٩٫٨٠ — الفعلي ' + b.total);
+ok(r2(b.subtotal) === 63345, 'قبل الضريبة نفسه في الحالتين — الفعلي ' + b.subtotal);
+
+// ٥) البوليصة الورقية: بند مستقل ٢٥٠ لما العميل يطلبها بس
 require('../bolfee').setOverride('OP-S1', 250, 'العميل طلب البوليصة الورقية', { username: 'tester' }); if (D.bump) D.bump();
 const c1 = S.settle('OP-S1', { by: 'tester' });
-assert.strictEqual(r2(c1.paper_bol_fee), 250, 'طالبها ⇒ ٢٥٠ من الإعدادات — الفعلي ' + c1.paper_bol_fee);
-assert.strictEqual(r2(c1.subtotal), 63595, 'قبل الضريبة ٦٣٥٩٥ — الفعلي ' + c1.subtotal);
-assert.strictEqual(r2(c1.total), 72498.30, 'الإجمالي ٧٢٤٩٨٫٣٠ — الفعلي ' + c1.total);
-// ٤) تحذير الحد الأدنى: (الإداري + الباقي) < ٨٪ × P
+ok(r2(c1.paper_bol_fee) === 250, 'البوليصة ٢٥٠ — الفعلي ' + c1.paper_bol_fee);
+ok(r2(c1.subtotal) === 63595, 'قبل الضريبة ٦٣٬٥٩٥ — الفعلي ' + c1.subtotal);
+ok(r2(c1.total) === 72498.30, 'الإجمالي ٧٢٬٤٩٨٫٣٠ — الفعلي ' + c1.total);
 require('../bolfee').clearOverride('OP-S1', { username: 'tester' });
-D.db.prepare("UPDATE operations SET s_rate=58000 WHERE code='OP-S1'").run(); if (D.bump) D.bump();
-const d = S.settle('OP-S1', { by: 'owner_test' });
-assert.strictEqual(r2(d.diesel), 2270, 'الباقي ٢٢٧٠ — الفعلي ' + d.diesel);
-assert.strictEqual(d.warnings.length, 1, 'تحذير واحد — الفعلي ' + d.warnings.length);
-assert.strictEqual(d.warnings[0].code, 'DIESEL_BELOW_MIN', 'كود التحذير');
-assert.strictEqual(r2(d.warnings[0].dizel_take), 4115, 'النصيب المحسوب ٢٢٧٠ + ١٨٤٥ = ٤١١٥');
-assert.strictEqual(d.check, true, 'الطلب بيكمل — الأنصبة لسه = P');
-console.log('UJ-SETTLE-SINGLE-SOURCE PASS ' + JSON.stringify({ ref: { truck: 49500, agent: 1230, diesel: 10770, admin: 1845, subtotal: 63345, vat: 8868.30, total: 72213.30 }, commission_base: { base: 10770, vat: 1507.80, total: 64852.80 }, paper_bol: { fee: 250, total: 72498.30 }, min_diesel: d.warnings[0] }));
-H.done(null, { pass: 22 });
+
+// ٦) تحذير الحد الأدنى: نصيب ديزل (الباقي + الإداري) < ٨٪ × سعر العميل — تحذير مش منع
+D.db.prepare("UPDATE operations SET s_rate=64000 WHERE code='OP-S1'").run(); if (D.bump) D.bump();
+const d = S.settle('OP-S1', { by: 'tester' });
+const w = (d.warnings || []).find((x) => x.code === 'DIESEL_BELOW_MIN');
+ok(!!w, 'تحذير DIESEL_BELOW_MIN ظاهر — الفعلي ' + JSON.stringify((d.warnings || []).map((x) => x.code)));
+ok(w && r2(w.dizel_take) === 4390, 'نصيب ديزل في التحذير ٤٬٣٩٠ — الفعلي ' + (w && w.dizel_take));
+ok(w && r2(w.min_amount) === 4920, 'الحد الأدنى ٤٬٩٢٠ (٨٪ × ٦١٥٠٠) — الفعلي ' + (w && w.min_amount));
+ok(r2(d.truck) === 51200 && r2(d.diesel) === 2545, 'التوزيع نفسه: مالك ٥١٬٢٠٠ · ديزل ٢٬٥٤٥ — الفعلي ' + d.truck + ' / ' + d.diesel);
+ok(d.check === true, 'القفل سليم حتى مع التحذير — الفعلي ' + d.check);
+
+console.log('UJ-SETTLE-SINGLE-SOURCE 31DEC ' + JSON.stringify({
+  ref: { truck: r2(a.truck), ins: r2(a.insurance_reserved), agent: r2(a.agent), admin: r2(a.admin), diesel: r2(a.diesel), subtotal: r2(a.subtotal), vat: r2(a.vat), total: r2(a.total), check: a.check },
+  same_as_pricelayer: r2(a.diesel) === r2(sp.dizel_take) && r2(a.truck) === r2(sp.cost_budget),
+  min_diesel: { supplier: 64000, share: w && w.dizel_take, min: w && w.min_amount }
+}));
+H.done();
