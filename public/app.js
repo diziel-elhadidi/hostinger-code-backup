@@ -3231,8 +3231,8 @@ async function route() {
     else if (k === 'ownerroom') {   // 2026-12-30: غرفة المالك — المالك والإدارة بس
       if (!(S.meta && S.meta.user && (S.meta.user.is_owner || ['admin', 'executive'].includes(S.meta.user.role)))) main.append(h('p', { class: 'err' }, tr('غرفة المالك للمالك والإدارة بس.')));
       else { for (let w = 0; w < 60 && typeof window.pageOwnerRoom !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageOwnerRoom === 'function') await window.pageOwnerRoom(main); else main.append(h('p', { class: 'err' }, tr('غرفة المالك لم تُحمّل.'))); } }
-    else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
-    else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
+    else if (k === 'bol' && !parts[1]) { if (!isStaffRole(S.meta.user && S.meta.user.role)) permCard(k, main); else await pageBolPicker(main); }   // UI-PERM-ORDER: الكارت الأول · 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
+    else if (k === 'fuel' || k === 'fueladmin') { if (!isStaffRole(S.meta.user && S.meta.user.role)) permCard(k, main); else await pageFuelAdmin(main); }   // UI-PERM-ORDER: الكارت الأول
     else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); if (k === 'offers' && parts[1]) indicativeBox(main, parts[1]); }
     else if (screenVerdict(k, screenList()) === 'perm' && noPermCard(k)) { }   // 4375: known screen without permission
     else if (permCard(k, main)) { }
@@ -20002,8 +20002,15 @@ const ROUTE_PERM = {
   requests: 'مدير النظام أو التنفيذي',
   quotes: 'صلاحية عروض الأسعار', squotes: 'صلاحية عروض البيع',
   ratings: 'صلاحية التقييمات', pricelog: 'صلاحية سجل الأسعار',
-  workorders: 'صلاحية أوامر الشغل'
+  workorders: 'صلاحية أوامر الشغل',
+  bol: 'البوالص', fuel: 'وقود الأسطول', fueladmin: 'وقود الأسطول'   // UI-PERM-ORDER (٣١ ديسمبر ٢٠٢٦): كانوا بره الخريطة فمكانوش بياخدوا كارت صلاحية
 };
+// UI-PERM-ORDER (٣١ ديسمبر ٢٠٢٦، أمر main): شاشات داخلية (البوالص · الوقود) كانت بتترسم قبل أي فحص صلاحية،
+//   فأي حساب ستاف كان بيشوف هيكل الصفحة والـAPI يرد 403. الحارس هنا مطابق للسيرفر بالحرف:
+//   fueladmin.js:8 «function isStaff(u) { return !!u && !['portal','driver','agent','applicant'].includes(String(u.role||'')); }»
+//   ونفس الحارس على /api/bol (server.js:2849). أي شاشة تانية سايبة شرطها في فرعها زي ما هو.
+const STAFF_ROLES_EXCLUDED = ['portal', 'driver', 'agent', 'applicant'];
+const isStaffRole = (r) => !!r && !STAFF_ROLES_EXCLUDED.includes(String(r));
 function permCard(k, main) {
   const need = ROUTE_PERM[k];
   if (!need) return false;
