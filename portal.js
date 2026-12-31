@@ -1435,7 +1435,19 @@ function statement(u, cur) {
   // DEC-317780703 (قرار محمد ٣١/١٢): حد الائتمان وحالته يوصلوا لشاشة العميل — الكارت يظهر بس لو فيه حد محدد
   return { currency: s.currency, currencies: s.currencies, credit_limit: (s.party && s.party.credit_limit) ?? null, credit_status: (s.party && s.party.credit_status) ?? null, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), // DEF-020 (قرار محمد ٣١/١٢): مصدر واحد للأرقام — نفس أرقام المحرّك (compute.statement → s.party)،
   // مش إعادة حساب من الصفوف المعروضة. إعادة الحساب كانت بتخلي رصيد الكشف يختلف عن رصيد الرئيسية.
-  totals: { invoiced: s.party.invoiced, paid: s.party.paid, balance: s.party.balance, overdue: s.party.overdue, pending: s.party.pending ?? null },   /* ٢٩ ديسمبر ٢٠٢٦: الإجمالي من الصفوف اللي على الشاشة — كانت من تجميعة العملة الأساسية فبتطلع صفر لو الفواتير على عملة تانية */
+  // DEF-380 (٣١ ديسمبر ٢٠٢٦): الإجماليات كانت بتتقرا من s.party بس؛ ولما أرقام الطرف المحسوبة تبقى ناقصة/صفر
+  // (طرف لسه مالوش حركة في العملة دي) الشاشة تعرض أصفار رغم إن الكشف فيه صفوف. بنكمّل من صفوف الكشف نفسها
+  // لما رقم الطرف يبقى مش رقم — والقيمة المحسوبة على الطرف تفضل هي الأصل لما تكون موجودة.
+  totals: (() => {
+    const _p = s.party || {};
+    const _num = (v) => (v == null || v === '' || !isFinite(Number(v))) ? null : Number(v);
+    const _sum = (k) => Math.round((s.lines || []).reduce((a, l) => a + (Number(l[k]) || 0), 0) * 100) / 100;
+    const _inv = _num(_p.invoiced), _paid = _num(_p.paid);
+    const inv = _inv == null ? _sum('invoice') : _inv;
+    const paid = _paid == null ? _sum('payment') : _paid;
+    const bal = _num(_p.balance);
+    return { invoiced: inv, paid, balance: bal == null ? Math.round((inv - paid) * 100) / 100 : bal, overdue: _num(_p.overdue) == null ? 0 : _num(_p.overdue), pending: _p.pending ?? null };
+  })(),
     insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: '', lines: s.lines.map(cliLine) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
 }
 
