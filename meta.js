@@ -299,12 +299,27 @@ const DET_KINDS = ['جامبو', 'تريلا'];
 // العطلة بالساعات استرشادية: بعد اعتماد التشغيل بتستنى موافقة العميل قبل ما تدخل الحساب
 const DET_CWAIT = 'بانتظار موافقة العميل', DET_CNO = 'رفضها العميل', DETC_WAIT = 'بانتظار العميل', DETC_OK = 'وافق', DETC_NO = 'رفض';
 // نوع العربية في العطلة من نوع الشاحنة في سجلها. أي نوع ليس تريلا ولا جامبو (دينا، ربع، ونش…) = null (ناقص، لا نخمّن)
-const detKindOf = (t) => { t = String(t || '').trim(); return t.startsWith('تريلا') ? 'تريلا' : t.includes('جامبو') ? 'جامبو' : null; };
+// ٢٠٢٦-١٢-٣١ (قرار محمد): البراد فئة لوحدها (عطلته = الفرش × ١٫٥) — بتتحدد قبل التريلا.
+const detKindOf = (t) => { t = String(t || '').trim(); return (t.includes('مبردة') || t.includes('براد') || t.includes('ثلاجة')) ? 'براد' : t.startsWith('تريلا') ? 'تريلا' : t.includes('جامبو') ? 'جامبو' : null; };
 const DET_HOURLY = { free_hours: 4, band1_end: 6, band2_end: 12, rate: { 'جامبو': 320, 'تريلا': 330 }, cap: { 'جامبو': 640, 'تريلا': 1320 }, night: 2000 };
 // ٢٠٢٦-١٢-٣١ (قرار محمد): «الجامبو اليوم ب ١٠٠٠ ج وله سماح ٢٤ ساعه» — العطلة للجامبو **بالليالي**:
 //   سماح ٢٤ ساعة، وبعدها كل ٢٤ ساعة بدأت = ١٠٠٠ ج (٢٣ س ⇒ ٠ · ٢٥ س ⇒ ١٠٠٠ · ٥٠ س ⇒ ٢٠٠٠).
 //   التريلا لسه على DET_HOURLY (بالساعات) لحد ما محمد يرد على رقمها.
 const DET_DAY = { 'جامبو': { free_hours: 24, day_rate: 1000 } };
+// ٢٠٢٦-١٢-٣١ (قرار محمد — اكتمال العطلة): التريلا **بالبلوكات** (٦ ساعات سماح، وبعدها ٥٠٠ ج لكل ٦ ساعات)،
+//   والجامبو **بالليالي** (٢٤ ساعة سماح، وبعدها ١٠٠٠ ج/يوم). ممنوع الخلط بين الطريقتين.
+//   أي نوع تاني (جرار · لوبيد · …) **مالوش عطلة** لحد قرار محمد ⇒ detHoursAmount بترجّع null (ناقص، مش صفر).
+const DET_RULES = {
+  'تريلا': { mode: 'block', free_hours: 6, block_hours: 6, rate_source: 'settings' },
+  // ٢٠٢٦-١٢-٣١ (قرار محمد): «البراد عطلته تزيد ٥٠٪ عن الفرش» — معامل مش رقم محفور:
+  //   البراد = سعر بلوك الفرش × reefer_detention_factor (افتراضي ١٫٥). لو الفرش اتغير من الإعدادات البراد يتحرك معاه.
+  'براد': { mode: 'block', free_hours: 6, block_hours: 6, rate_source: 'settings_x_factor' },
+  'جامبو': { mode: 'day', free_hours: 24, day_rate: 1000 }
+};
+// سعر بلوك الفرش من الإعدادات (det_rate_amount، افتراضي ٥٠٠) ومعامل البراد (reefer_detention_factor، افتراضي ١٫٥)
+function detBlockBase() { try { const v = +((require('./db').getSettings() || {}).det_rate_amount); return Number.isFinite(v) && v >= 0 ? v : 500; } catch (e) { return 500; } }
+function detReeferFactor() { try { const v = +((require('./db').getSettings() || {}).reefer_detention_factor); return Number.isFinite(v) && v > 0 ? v : 1.5; } catch (e) { return 1.5; } }
+function detBlockRate(kind) { const base = detBlockBase(); return kind === 'براد' ? Math.round(base * detReeferFactor() * 100) / 100 : base; }
 function detHourly(S) { const c = Object.assign({}, DET_HOURLY, (S && typeof S.det_hourly === 'object' && S.det_hourly) || {}); c.rate = Object.assign({}, DET_HOURLY.rate, c.rate || {}); c.cap = Object.assign({}, DET_HOURLY.cap, c.cap || {}); return c; }
 // التحقق من إعداد العطلة بالساعات قبل حفظه. بيرجّع رسالة الخطأ أو null
 function detHourlyError(c) { if (!c || typeof c !== 'object') return 'إعداد العطلة بالساعات يجب أن يكون كائنًا'; const n = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -318,12 +333,18 @@ function detProfileError(p, currencies) { const e = detHourlyError(p); if (e) re
 const detProfileClean = (p) => ({ free_hours: p.free_hours, band1_end: p.band1_end, band2_end: p.band2_end, night: p.night, rate: Object.fromEntries(DET_KINDS.map(k => [k, p.rate[k]])), cap: Object.fromEntries(DET_KINDS.map(k => [k, p.cap[k]])), currency: p.currency || BASE_CUR, intl: !!p.intl, terms: p.terms ? String(p.terms) : '' });
 // عطلة العربية لساعات انتظار في مكان واحد. kind فاضي أو غلط = null (ناقص، ما بنخمّنش)
 function detHoursAmount(hours, kind, cfg) { const h = Number(hours) || 0; if (h <= 0) return { amount: 0, nights: 0 };
-  // ٢٠٢٦-١٢-٣١: النوع اللي ليه بروفايل بالليالي (DET_DAY) بيتحسب بالليالي — مش بالساعات.
-  const day = DET_DAY[kind] || (cfg && cfg.day_rate != null ? { free_hours: Number(cfg.day_free_hours != null ? cfg.day_free_hours : 24), day_rate: Number(cfg.day_rate) } : null);
-  if (day) { const fr = Number(day.free_hours) || 0, dr = Number(day.day_rate); if (!(dr >= 0)) return null;
-    if (h <= fr) return { amount: 0, nights: 0 };
-    const nights = Math.ceil((h - fr) / 24 - 1e-9);
-    return { amount: Math.round(nights * dr * 100) / 100, nights }; }
+  // ٢٠٢٦-١٢-٣١ (قرار محمد): التريلا بالبلوكات (٦ ساعات = ٥٠٠) والجامبو بالأيام (٢٤ ساعة = ١٠٠٠).
+  //   أي نوع تاني مالوش عطلة ⇒ null (ناقص، مش صفر).
+  const rule = DET_RULES[kind] || (cfg && cfg.day_rate != null ? { mode: 'day', free_hours: Number(cfg.day_free_hours != null ? cfg.day_free_hours : 24), day_rate: Number(cfg.day_rate) } : null);
+  if (!rule) return null;
+  if (rule.mode === 'day') { const fr0 = Number(rule.free_hours) || 0, dr = Number(rule.day_rate); if (!(dr >= 0)) return null;
+    if (h <= fr0) return { amount: 0, nights: 0 };
+    const nights0 = Math.ceil((h - fr0) / 24 - 1e-9);
+    return { amount: Math.round(nights0 * dr * 100) / 100, nights: nights0 }; }
+  { const fr0 = Number(rule.free_hours) || 0, bl = Number(rule.block_hours) || 6, rt = Number(rule.rate_source ? detBlockRate(kind) : rule.block_rate); if (!(rt >= 0)) return null;
+    if (h <= fr0) return { amount: 0, nights: 0 };
+    const blocks = Math.ceil((h - fr0) / bl - 1e-9);
+    return { amount: Math.round(blocks * rt * 100) / 100, nights: 0, blocks }; }
   const c = cfg || DET_HOURLY; const rate = Number(c.rate[kind]), cap = Number(c.cap[kind]); if (!(rate >= 0) || !(cap >= 0)) return null;
   if (h <= c.free_hours) return { amount: 0, nights: 0 };
   const b1 = (Math.min(h, c.band1_end) - c.free_hours) * rate, b2 = h > c.band1_end ? Math.min((Math.min(h, c.band2_end) - c.band1_end) * rate, cap) : 0, nights = h > c.band2_end ? Math.ceil((h - c.band2_end) / 24 - 1e-9) : 0;
@@ -890,4 +911,4 @@ const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({
 // ومش معلّم كتيست. سكربتات البذور بتتنادى بحساب موظف حقيقي (server.js: /api/demo action:'seed')،
 // فمش محتاجة دور عام. أي حاجة محتاجة 'seed' بعد كده تتكتب بقايمة صريحة وقت الاستخدام.
 
-module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
+module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, DET_RULES, detKindOf, detBlockRate, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };

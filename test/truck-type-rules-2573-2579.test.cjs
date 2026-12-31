@@ -43,8 +43,20 @@ ok(d(23, 'جامبو').amount === 0, 'جامبو ٢٣ ساعة ⇒ صفر — ا
 ok(d(25, 'جامبو').amount === 1000, 'جامبو ٢٥ ساعة ⇒ ١٠٠٠ — الفعلي ' + d(25, 'جامبو').amount);
 ok(d(50, 'جامبو').amount === 2000, 'جامبو ٥٠ ساعة ⇒ ٢٠٠٠ — الفعلي ' + d(50, 'جامبو').amount);
 ok(d(24, 'جامبو').amount === 0, 'جامبو ٢٤ ساعة بالظبط (آخر لحظة سماح) ⇒ صفر — الفعلي ' + d(24, 'جامبو').amount);
-const trl = M.detHoursAmount(5, 'تريلا', null);
-ok(trl && trl.amount === 330, 'التريلا لسه على جدول الساعات زي ما هو (٥ ساعات ⇒ ٣٣٠) — الفعلي ' + (trl && trl.amount));
+ok(M.detHoursAmount(5, 'تريلا', null).amount === 0, 'تريلا ٥ ساعات ⇒ ٠ (سماح ٦) — الفعلي ' + M.detHoursAmount(5, 'تريلا', null).amount);
+ok(M.detHoursAmount(7, 'تريلا', null).amount === 500, 'تريلا ٧ ساعات ⇒ ٥٠٠ (بلوك ٦ ساعات) — الفعلي ' + M.detHoursAmount(7, 'تريلا', null).amount);
+ok(M.detHoursAmount(13, 'تريلا', null).amount === 1000, 'تريلا ١٣ ساعة ⇒ ١٠٠٠ (بلوكين) — الفعلي ' + M.detHoursAmount(13, 'تريلا', null).amount);
+ok(M.detHoursAmount(19, 'تريلا', null).amount === 1500, 'تريلا ١٩ ساعة ⇒ ١٥٠٠ (٣ بلوكات) — الفعلي ' + M.detHoursAmount(19, 'تريلا', null).amount);
+// البراد = الفرش × ١٫٥ (معامل من الإعدادات، مش رقم محفور)
+ok(M.detKindOf('تريلا مبردة') === 'براد', 'نوع «تريلا مبردة» بيتحول لفئة براد — الفعلي ' + M.detKindOf('تريلا مبردة'));
+ok(M.detHoursAmount(7, 'براد', null).amount === 750, 'براد ٧ ساعات ⇒ ٧٥٠ (٥٠٠ × ١٫٥) — الفعلي ' + M.detHoursAmount(7, 'براد', null).amount);
+ok(M.detHoursAmount(13, 'براد', null).amount === 1500, 'براد ١٣ ساعة ⇒ ١٥٠٠ (بلوكين) — الفعلي ' + M.detHoursAmount(13, 'براد', null).amount);
+try { H.D.setSetting('det_rate_amount', 600); } catch (e) {}
+ok(M.detHoursAmount(7, 'تريلا', null).amount === 600, 'إعداد الفرش ٦٠٠ ⇒ التريلا ٦٠٠ — الفعلي ' + M.detHoursAmount(7, 'تريلا', null).amount);
+ok(M.detHoursAmount(7, 'براد', null).amount === 900, 'وبالتالي البراد ٩٠٠ تلقائيًا (٦٠٠ × ١٫٥) — الفعلي ' + M.detHoursAmount(7, 'براد', null).amount);
+try { H.D.setSetting('det_rate_amount', 500); } catch (e) {}
+ok(M.detHoursAmount(10, 'لوبيد', null) === null, 'اللوبيد مالوش عطلة (null مش صفر) — الفعلي ' + JSON.stringify(M.detHoursAmount(10, 'لوبيد', null)));
+ok(M.detHoursAmount(10, 'جرار', null) === null, 'الجرار مالوش عطلة (null) — الفعلي ' + JSON.stringify(M.detHoursAmount(10, 'جرار', null)));
 
 // ٤) حذف دينا / نقل ربع / ونش من التصنيفات
 const specs = Object.keys(M.DEFAULT_LISTS.truck_type_specs || {});
