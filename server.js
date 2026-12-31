@@ -2384,6 +2384,8 @@ async function apiInner(req, res, url) {
     if (await require('./ownerrecovery').route({ req, res, p, method, u: null, send, readBody, forbid, nf, ip: clientIp(req) })) return true;
   }
   if (!u) { const _e = new HttpErr(401, 'سجّل الدخول'); _e.extra = _hadSess ? { session: 'invalid', reason: sessWhy(_ck0.sid || _ck0.csid) } : { session: 'none' }; throw _e; }
+  // P40 VENDOR-SUSPEND-GATE: مزود موقوف ⇒ ٤٠٣ على كل مساراته (ما عدا الخروج/كلمة السر/النصوص) — بعد حل الجلسة وقبل أي مسار.
+  { const _vs = require('./vendorsuspend').gateUser(u, p); if (_vs) { const _e = new HttpErr(_vs.status, _vs.error); _e.extra = _vs; throw _e; } }
   // بوابة التحقق بخطوتين المبكرة (قرار محمد 2026-12-15): أول بوابة بعد التحقق من الجلسة، قبل أي مسار تاني في السلسلة.
   // مفتاح نجاة: settings.twofa_gate_off = 1 بيوقفها فورًا من غير نشر.
   // مستثنى: الصحة · الدخول العادي وجوجل · الخروج · تحديث التوكن · التسجيل · تسجيل المصادق وتأكيده · كلمة السر · تأكيد الموبايل · شاشة الواجهة (meta/version) حتى تفتح صفحة التسجيل.

@@ -54,6 +54,17 @@ function activeOf(code) {
 // بوابة: أي مسار مزود بيتنادى عليها. true = مسموح، false = موقوف.
 function isSuspended(code) { return !!activeOf(code); }
 
+// VENDOR-SUSPEND-GATE: بوابة الجلسة العامة — بتتنادى مرة واحدة بعد ما السيرفر يحل الجلسة، قبل أي مسار.
+// المسموح للموقوف: الخروج وكلمة السر والنصوص القانونية والإشعارات الأساسية — عشان يقدر يخرج ويعرف سببه.
+const GATE_ALLOW = ['logout', 'password', 'legal', 'terms', 'meta', 'version', 'health'];
+function gateUser(u, p) {
+  if (!u || u.role !== 'portal' || !u.party) return null;
+  if (GATE_ALLOW.includes(String((p && p[0]) || ''))) return null;
+  const s = activeOf(u.party);
+  if (!s) return null;
+  return { code: 'VENDOR_SUSPENDED', status: 403, party: u.party, error: 'تم إيقاف حساب المزود بسبب: ' + (s.reason || '') };
+}
+
 function list(onlyActive) {
   const sql = onlyActive
     ? "SELECT * FROM vendor_suspensions WHERE status=? ORDER BY id DESC"
@@ -115,4 +126,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, suspend, lift, list, activeOf, isSuspended, ADMIN, ACTIVE, LIFTED };
+module.exports = { route, suspend, lift, list, activeOf, isSuspended, gateUser, GATE_ALLOW, ADMIN, ACTIVE, LIFTED };
