@@ -54,8 +54,10 @@ module.exports = {
   },
   truck_status: {
     'متاحة': ['AVAILABLE', 'Available'],
+    'نشط': ['ACTIVE', 'Active'],
     'في عملية': ['ON_TRIP', 'On a trip'],
     'في صيانة': ['IN_MAINTENANCE', 'In maintenance'],
+    'موقوف': ['SUSPENDED', 'Suspended'],
     'خارج الخدمة': ['OUT_OF_SERVICE', 'Out of service'],
   },
   driver_status: {

@@ -113,7 +113,7 @@ function match(offerCode, u, canSeeFin, url_all) {
     const _spOk = !t.supplier || (!!sp && AP.isApproved(sp) && sp.status !== 'غير نشط');
     if (!AP.isApproved(t)) { skipped.pending++; continue; }
     if (!_spOk) { skipped.sup = (skipped.sup || 0) + 1; continue; }
-    if (['في صيانة', 'خارج الخدمة'].includes(t.status)) { skipped.off++; continue; }
+    if (['في صيانة', 'خارج الخدمة', 'موقوف'].includes(t.status)) { skipped.off++; continue; }   // 2026-12-31: الموقوفة (وقف وثائق) مش عربية شغالة
     if (t.license_status === 'منتهي') { skipped.expired++; continue; }
     if (busyTruck.has(t.code)) { skipped.busy++; continue; }
     const why = []; let score = 30; const hist = byTruck.get(t.code) || [];

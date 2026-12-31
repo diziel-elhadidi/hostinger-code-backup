@@ -1646,6 +1646,7 @@ function _assignOp(xa, u, o, ba) {
   const mineT = (xa.kind === 'supplier' && tk.supplier === xa.p.code) || require('./truckmanagers').isManager(tk.code, xa.p.code);
   if (!mineT) throw forbid('هذه العربية ليست على حسابك');
   if (!AP.isApproved(tk)) throw bad('العربية غير معتمدة من الإدارة');
+  { try { require('./truckgate').assertAssign(tk.code, o.truck, { user: u && u.username, op: o.code, path: 'portal' }); } catch (_tg) { if (_tg && _tg.status === 400) throw bad(_tg.message); throw _tg; } }   // 2026-12-31 (قرار محمد 319276076): عربية موقوفة ما تتسندش — الفحص قبل بوابة الرخصة
   { const _tl = require('./licgate').truckAssignIssues(tk.code, o.truck, xa.c.today); if (_tl.length) throw bad('لن تُسند العربية قبل الرخصة: ' + _tl.map(i => i.msg).join(' · ')); }   // 2026-12-20 (أمر main)
   if (['في صيانة', 'خارج الخدمة'].indexOf(String(tk.status || '')) >= 0) throw bad('العربية حالتها «' + tk.status + '» — غيّر حالتها الأول');
   const dcode = String(ba.driver || o.driver || '').toUpperCase();

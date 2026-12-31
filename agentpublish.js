@@ -49,7 +49,7 @@ function ensure() {
 
 // ---------- تأهيل الوكلاء حسب نوع الشاحنة ----------
 const AGENT_TYPES = ['مورد', 'مالك فرد', 'بروكر'];
-const DEAD_STATUS = ['في صيانة', 'خارج الخدمة'];
+const DEAD_STATUS = ['في صيانة', 'خارج الخدمة', 'موقوف'];   // 2026-12-31: «موقوف» = وقف وثائق، مش عربية شغالة
 
 function agentTrucks(agentCode) {
   ensure();
