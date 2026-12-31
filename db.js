@@ -319,6 +319,10 @@ function migrate() {
     // OUT-BOL-01 (٢٨ ديسمبر ٢٠٢٦): اسم المقاول ورقم بوليصة المقاول على النقلة — إضافة بس، الافتراضي فاضي.
     // ليه هنا كمان: نفس درس paper_bol_fee — العمود لازم يتزود في مساري الإنشاء (schema.sql + الهجرة)،
     // وأي واحد ناقص بيرجّع العيب بصمت على القواعد القديمة.
+    // TRIP-EXEC-CODE-500 (٣١ ديسمبر ٢٠٢٦): server.js:907 بينقل exec_code من العرض المتفق عليه للنقلة،
+    // والعمود ماكانش موجود على operations ⇒ DINSERT-UNKNOWN-COLUMN ⇒ 500 على فتح أي نقلة من عرض متفق عليه.
+    { try { const oc3 = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc3.includes('exec_code')) db.exec('ALTER TABLE operations ADD COLUMN exec_code TEXT'); } catch (e) { } }
     { try { const oc2 = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
       if (!oc2.includes('contractor_name')) db.exec('ALTER TABLE operations ADD COLUMN contractor_name TEXT');
       if (!oc2.includes('contractor_bol_no')) db.exec('ALTER TABLE operations ADD COLUMN contractor_bol_no TEXT'); } catch (e) { } }

@@ -261,9 +261,9 @@ function driverFaceState(code) {
   } catch (e) {}
   return st;
 }
-const truckLicenceApproved = (code) => truckLicenceState(code).ok;
-const truckInsuranceApproved = (code) => truckInsuranceState(code).ok;
-const driverFaceApproved = (code) => driverFaceState(code).ok;
+// DEAD-GUARDS-NEVER-WIRED (٣١ ديسمبر ٢٠٢٦): اتشالت truckLicenceApproved / truckInsuranceApproved / driverFaceApproved —
+// كانوا غلاف سطر واحد حوالين *State().ok وصفر نداء في أي مكان. الحماية الحقيقية في docsIssues (سطر 268) اللي
+// بتنادي الـ*State نفسها وبتقفل الإسناد فعلًا — والقياس في test/p04-licgate-assignment-gate.test.cjs.
 
 function docsIssues(truckCode, driverCode, clientCode) {
   const out = [];
@@ -415,7 +415,7 @@ function truckAssignIssues(code, existingTruck, today) {
   return truckIssues(c, today);
 }
 
-module.exports = { assignMsg, truckAssignIssues, docsIssues, clientDocIssues, clientKind, approvedDocState, ID_KINDS, REG_KINDS, TAX_KINDS, approvedDoc, driverFaceApproved, truckLicenceApproved, truckInsuranceApproved, truckDocStateApproved, TRUCK_LIC_KINDS, TRUCK_INS_KINDS, DRV_FACE_KINDS, DRV_REG_KINDS, DRV_INS_KINDS, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { assignMsg, truckAssignIssues, docsIssues, clientDocIssues, clientKind, approvedDocState, ID_KINDS, REG_KINDS, TAX_KINDS, approvedDoc, truckDocStateApproved, TRUCK_LIC_KINDS, TRUCK_INS_KINDS, DRV_FACE_KINDS, DRV_REG_KINDS, DRV_INS_KINDS, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل آخر، نفس اسم الملف): الطرف المورد الذي تصنيفه «عام» يجب أن يكون له رخصة نقل بري سارية =====
 // نفس منطق النسخة الثانية بالحرف: تاريخ فارغ = غير مقفول (يظهر في تقرير النواقص)، تاريخ مضى = مقفول.

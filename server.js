@@ -957,6 +957,17 @@ function prepare(e, input, u, existing, opts = {}) {
     const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
     if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
+    // UJ-RT-5 / DEAD-GUARDS-NEVER-WIRED (٣١ ديسمبر ٢٠٢٦): حارس السعر كان مبني ومحدش بينادي عليه.
+    // قرار محمد: «ترشيح» — تحذير + موافقة مدير، مش منع. النقلة بتفتح، والحارس بيسجل تحذير؛
+    // وفي وضع block (settings.priceguard_trip_mode) النقلة بتستنى موافقة المدير على السعر.
+    if (!existing && of_ && String(of_.code || full.offer || '').trim()) {
+      let _tb = false; try { _tb = require('./priceguard').tripBlocked(String(of_.code || full.offer)); } catch (e) { _tb = false; }
+      if (_tb) {
+        const _g = require('./warngate').gate('priceguard_trip', true, String(of_.code || full.offer), { offer: String(of_.code || full.offer), price: of_.price });
+        if (!_g.ok) throw bad('سعر العرض تحت السعر المرجعي ومحتاج موافقة مدير الحساب قبل فتح النقلة — اطلب الموافقة من شاشة حارس السعر.');
+        try { D.audit(u.username, 'trip_below_reference_warn', 'operations', String(of_.code || full.offer), { mode: _g.mode, price: of_.price, would_block: !!_g.would_block }); } catch (e) {}
+      }
+    }
     if (!existing && of_) { // UJ-PAY-01-3 (2026-12-22): إعداد «إيقاف الخدمة عند التأخر» كان مكتوب في collect.js ومش متنادي من أي مسار،
     // فمالوش أثر. الحارس بيتنادى هنا عند فتح عملية جديدة للعميل: block = يرمي 400 بالسبب، warn = يسجل في التدقيق، off = مفيش فحص.
     // 2026-12-25 (أمر محمد · رسالة 253497027): الراوت بيلف النداء بـguardOrThrow — فشل قراءة الحالة

@@ -1772,6 +1772,7 @@ CREATE TABLE IF NOT EXISTS open_contracts (
 CREATE TABLE IF NOT EXISTS open_decisions (id TEXT PRIMARY KEY, answer TEXT, note TEXT, decided_at TEXT, decided_by TEXT);
 CREATE TABLE IF NOT EXISTS open_items (id INTEGER PRIMARY KEY, payload TEXT, updated_at TEXT, updated_by TEXT, dept TEXT, owner TEXT, due_date TEXT, decision_id TEXT);
 CREATE TABLE IF NOT EXISTS "operations" (
+  "exec_code" TEXT,   -- رقم التنفيذ (ORD-EX-…) اللي بيتحول من العرض المتفق عليه — TRIP-EXEC-CODE-500
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE,
   "offer" TEXT,

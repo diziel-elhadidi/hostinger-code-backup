@@ -33,7 +33,8 @@ const countCalls = (name, skipFile) => {
 };
 
 const KNOWN = [
-  ['closeguard.js', 'canClose'],
+  // ٣١ ديسمبر ٢٠٢٦: canClose بقى موصول (٣ نداءات) — بيتأكد تحت مش في قايمة الأموات
+
   ['drvgate.js', 'logStart'],
   ['geo-guard.js', 'setAllow'],
   ['paygate.js', 'requiredDeposit']
@@ -44,6 +45,12 @@ for (const pair of KNOWN) {
   const src = srcs.get(path.join(ROOT, file)) || '';
   H.ok('١) ' + file + ' بيصدّر ' + name, new RegExp('\\b' + name + '\\b').test(src), 'مصدّر');
   H.ok('١) ' + name + ' صفر نداء من برّه ملفه', countCalls(name, path.join(ROOT, file)) === 0, 'نداءات: ' + countCalls(name, path.join(ROOT, file)));
+}
+
+// canClose اتحوّل من حارس ميت لحارس موصول — البند بقى بيتأكد إنه بيتنادى فعلًا
+{
+  const n = countCalls('canClose', path.join(ROOT, 'closeguard.js'));
+  H.ok('١ب) canClose بقى بيتنادى من برّه ملفه (اتوصل مش مات)', n > 0, 'نداءات: ' + n);
 }
 
 const G = fs.readFileSync(path.join(ROOT, 'guards.js'), 'utf8');
