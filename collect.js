@@ -396,7 +396,9 @@ async function route(ctx) {
   if (method === 'POST' && p[1] === 'settings') { if (!isMoney(u)) throw forbid('حدود إيقاف الخدمة للمالية بس'); const b = await readBody(req);
     // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): وضع إيقاف الخدمة مفتاح بوابة — paygateauth.canChange (٣ و١٥٩) وإلا ٤٠٣ + تدقيق.
     if (b && b.service_stop_mode != null && !require('./paygateauth').canChange(u)) {
-      try { require('./db').audit((u && u.username) || 'system', 'pay_gate_mode_denied', 'settings', 'service_stop_mode', { role: (u && u.role) || null, user_id: Number(u && u.id) || null }); } catch (e) { }
+      // DEF-035 (٣١ ديسمبر ٢٠٢٦): فشل تدقيق محاولة تغيير وضع بوابة الدفع مايتبلعش — بيتسجل في api-errors.log
+      try { require('./db').audit((u && u.username) || 'system', 'pay_gate_mode_denied', 'settings', 'service_stop_mode', { role: (u && u.role) || null, user_id: Number(u && u.id) || null }); }
+      catch (e) { require('./procsafe').note('pay_gate_mode_denied_audit_failed', e, { where: 'collect.route.pay_gate_mode', user: (u && u.username) || null }); }
       throw forbid('وضع إيقاف الخدمة لمحمد أو المصرّح له بس (pay_gate_mode_authorized)');
     } send(res, 200, guardFn(() => saveSettings(b, u))); return true; }
   return false;
