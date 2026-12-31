@@ -266,5 +266,14 @@ function setGateOff(on, user) {
 // السبب: compute.js:408 بيصفّر cinv/sinv لحد الموافقة الإدارية، فالنقلة اللي اتلتزم بيها فعلًا
 // مش بتظهر في balance — وسقف ائتمان مش بيعدّ الالتزام = سقف مش موجود.
 // مش بنعدّ العرض اللي ليه wo_quote لأنه أصلا محسوب في open_wo_value.
-function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'block' || m === 'warn' || m === 'off') ? m : 'block'; }
+// ٣١ ديسمبر ٢٠٢٦ — وضع البوابة من **الإعدادات** زي server.js:1277، والبيئة fallback بس.
+//   كان بيقرا process.env بس، والمفتاح credit_gate_mode موجود في قائمة الإعدادات المسموحة
+//   (server.js:3822) وبيتحفظ (server.js:4063) — يعني تغييره من الشاشة ماكانش بيأثر في البوابة هنا.
+function mode() {
+  const OK = ['block', 'warn', 'off'];
+  let v = '';
+  try { const s = D.getSettings() || {}; v = String(s.credit_gate_mode == null ? '' : s.credit_gate_mode).trim().toLowerCase(); } catch (e) { v = ''; }
+  if (!OK.includes(v)) v = String(process.env.CREDIT_GATE_MODE || '').trim().toLowerCase();
+  return OK.includes(v) ? v : 'block';
+}
 module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate };
