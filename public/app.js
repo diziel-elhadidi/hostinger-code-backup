@@ -2412,11 +2412,11 @@ async function pagePayPlan(main, code0) {
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, by, hrs, why,
           h('button', { class: 'btn danger sm', onclick: async () => {
             if (!String(why.value || '').trim()) return toast('اكتب سبب الإلغاء', true);
-            // UI-009 (قرار محمد): الإلغاء بيرجّع عربون — مفيش POST من غير تأكيد صريح،
+            // UI-009 (قرار محمد): الإلغاء بيرجّع عربون — مفيش POST من غير تأكيد صريح، والتأكيد بيذكر كود النقلة ومين بيلغي
             // والتأكيد بيقول النقلة ومين بيلغي وكام ساعة قبل التحميل.
             const _who = by.value === 'client' ? 'العميل' : 'ديزل';
-            const _ok = await askConfirm(trf('إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. هيتسجل باسمك.', { code: code, who: _who, h: String(hrs.value || '0') }));
-            if (!_ok) return;
+            const okGo = await askConfirm(trf('إلغاء النقلة {code}؟ {who} بيلغي، {h} ساعة قبل التحميل. رد العربون هيتحدد كاش أو رصيد حسب رصيد العميل، والقرار نهائي — مفيش رجوع بعد التسجيل. هيتسجل باسمك.', { code: code, who: _who, h: String(hrs.value || '0') }));
+            if (!okGo) return;
             try {
               const r = await api('payplan/cancel', { method: 'POST', body: { op_code: code, by: by.value, hours_to_load: hrs.value, reason: why.value } });
               toast(trf('اتسجل القرار: {st}', { st: (r.state || '') }));
@@ -2838,21 +2838,6 @@ async function route() {
   const parts = location.hash.replace(/^#\//, '').split('?')[0].split('/'); const k = parts[0] || 'dashboard'; const main = $('#main'); dzLoadFrame(main, k);
   if (DZ_SAMPLE_API[k]) { let __st = 0; const __tick = async () => { try { const m = $('#main'); if (!m || m !== main) return; if (!window.__dzSample) window.__dzSample = await api('sample-status'); const n = ((window.__dzSample || {}).screens || {})[DZ_SAMPLE_API[k]] || 0; if (n > 0 && !m.querySelector('.dz-sample')) m.prepend(dzSampleBadge()); } catch (e) { } if (++__st < 8) setTimeout(__tick, 700); }; setTimeout(__tick, 900); }
   if (DZ_EMPTY_NOTE.includes(k)) setTimeout(() => { try { const m = $('#main'); if (!m || m !== main) return; if (m.querySelector('table tbody tr') || m.querySelector('.kcard')) return; const tx = (m.innerText || ''); if (/مفيش|لا توجد|لسه/.test(tx)) return; m.prepend(h('p', { class: 'muted', style: 'padding:12px 6px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:8px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل مسجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيتضاف، هيظهر هنا فورًا. مفيش أرقام وهمية ولا بيانات مزروعة.')); } catch (e) { } }, 1700);   // h55: الفلتر في الرابط بعد ? مش جزء من المسار
-  // 2026-12-14 (قاعدة محمد عبر main): الشاشة الفاضية ما تتشالش — صفوف أمثلة بشارة واضحة
-  const DZ_SAMPLE_TBL = {
-    contracts: { h: ['الحالة', 'العميل', 'المسار', 'السعر'], r: [['بانتظار تسعير', 'شركة الدلتا للنقل', 'العاشر من رمضان ← الإسكندرية', '12,500 ج.م'], ['متسعّر', 'مصنع النيل', 'القاهرة ← بورسعيد', '9,800 ج.م']] },
-    reviews: { h: ['التقرير', 'المدقق', 'التاريخ', 'الحالة'], r: [['مراجعة مخزون أكتوبر', 'مراجع مستقل', '2026-10-31', 'محفوظ'], ['مراجعة عقد مورد', 'مراجع مستقل', '2026-11-15', 'محفوظ']] },
-    statement: { h: ['التاريخ', 'البيان', 'مدين', 'دائن'], r: [['2026-11-02', 'نقلة OP-2026-101', '18,000', ''], ['2026-11-09', 'تحصيل', '', '10,000'], ['2026-11-20', 'نقلة OP-2026-118', '22,500', '']] }
-  };
-  if (DZ_SAMPLE_TBL[k]) setTimeout(function () { try { const m = $('#main'); if (!m || m !== main) return; if (m.querySelector('.dz-sample-tbl')) return;
-    const t = DZ_SAMPLE_TBL[k];
-    const head = h('tr', {}, t.h.map(function (x) { return h('th', {}, x); }));
-    const body = t.r.map(function (r) { return h('tr', { style: 'cursor:default' }, r.map(function (c) { return h('td', {}, c); })); });
-    const tbl = h('table', { class: 'mini' }, h('thead', {}, head), h('tbody', {}, body));
-    const note = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, dzSampleBadge(), h('small', { class: 'muted' }, 'الشاشة فارغة فعلًا — هذه صفوف أمثلة لعرض شكلها، وليست بيانات حقيقية ولا تُحفظ.'));
-    const wrap = h('div', { class: 'dz-sample-tbl', style: 'margin:10px 0;border:2px dashed #C6952D;border-radius:10px;padding:10px' }, note, h('div', { class: 'tbl', style: 'margin-top:8px' }, tbl));
-    m.prepend(wrap);
-  } catch (e) { } }, 1500);
   try {
     paintPills(); loadPills().catch(() => {});   // الصفحة تتفتح فوراً بآخر عدّادات معروفة، والعدّادات تتحدّث في الخلفية
     if (k === 'assets') { await pageAssets(main); return; }
@@ -3984,7 +3969,9 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const selVals = new Map(cols.map(f => { const fc = (pageData.facets || {})[f.k]; const vals = f.filter === 'select' || f.t === 'select' ? (fc ? Object.keys(fc) : [...new Set(rows.map(r => r[f.k]).filter(x => x != null && x !== ''))]).sort((a, b) => String(a).localeCompare(String(b), 'ar')) : null; return [f.k, vals && vals.length <= 60 ? vals : null]; }));   // قيم الفلاتر من عدّادات السيرفر
     let list = rows.filter(r => (!ui.late || isLate(r)) && (!ui.quick || (ui.quick === '__open' ? !(S.meta.lists.closed_stages || ['تم الفوز', 'مفقودة']).includes(r.stage) : r[quickF.k] === ui.quick)) && (kanban() || !ui.search || pageData.q === ui.search || fields.some(f => matchFilter(f, r[f.k], ui.search))) && (kanban() || cols.every(f => !ui.filters[f.k] || matchFilter(f, r[f.k], ui.filters[f.k], !!selVals.get(f.k)))) && (!ui.supcls || !r.supplier_class));
     list.sort(rowCmp(fields, ui.sort));
-    const per = 100;
+    const per0 = (cols.length > 12 ? 50 : 100);   // UI-003: الجداول العريضة ٥٠ صف والصفحات العادية ١٠٠
+    ui.per = per0;
+    const per = ui.per || 100;
     const totalN = pageData.total || list.length;   // h56: الإجمالي من السيرفر
     const pages = key === 'tasks' ? 1 : Math.max(1, Math.ceil(totalN / per)); if (ui.page >= pages) ui.page = 0;   // 2026-12-19: المهام كلها محمّلة — مفيش تنقّل صفحات
     const slice = list;   // الصفحة نفسها جاية من السيرفر
@@ -16800,7 +16787,7 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 // UI-196: مفيش روابط tel: — الدالة بترجع الرقم كنص للعرض بس
 // UI-002 (٣١ ديسمبر ٢٠٢٦): الرقم بيتنضف صح — علامة + في النص مكانش بتتشال فكان ممكن يطلع tel:+1+2،
 // والرقم القصير/الفاضي كان بيطلع رابط مكالمة فاضي. دلوقتي: + واحدة في الأول بس، ٧ أرقام على الأقل، وإلا ''.
-const telHref = (v) => { const raw = arDigits(String(v || '')).trim(); const plus = raw.startsWith('+'); let d = raw.replace(/[^\d]/g, ''); if (!d || d.length < 7) return ''; return (plus || !d.startsWith('0')) ? (plus ? '+' : '') + d : '+2' + d; };
+const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); const plus = d.startsWith('+'); const dg = d.replace(/[^\d]/g, ''); if (!dg || dg.length < 7) return ''; return (plus || !dg.startsWith('0')) ? (plus ? '+' : '') + dg : '+2' + dg; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
   // WB-02 (قرار main ٢٨ ديسمبر): مفيش أي رابط مكالمة في الدوك — ولا بناء tel: من متغير. التواصل واتساب أو من داخل المحادثة.
@@ -18791,13 +18778,15 @@ async function pageBank(main) {
   const err = h('div', { class: 'err' });
   const accSel = h('select', { 'aria-label': 'الحساب البنكي' }, h('option', { value: '' }, '— اختار الحساب —'), accs.map((a) => h('option', { value: a.id }, a.code + ' — ' + (a.label || '') + (a.bank ? ' · ' + a.bank : ''))));
   const fileIn = h('input', { type: 'text', placeholder: 'مرجع الملف أو اسم الكشف (اختياري)', 'aria-label': 'الملف' });
+  const isAdm = me.role === 'admin' || me.is_owner;   // UI-006: خانة «كشف تجريبي» للأدمن بس
+  const testChk = h('input', { type: 'checkbox', checked: false });
   const paste = h('textarea', { rows: '5', style: 'width:100%;font-family:monospace', placeholder: 'تاريخ,البيان,المرجع,مدين,دائن — سطر لكل حركة', 'aria-label': 'سطور الكشف' });
   const imp = async () => {
     err.textContent = '';
     const lines = String(paste.value || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const c = l.split(',').map((x) => x.trim()); return { value_date: c[0], description: c[1], ref: c[2], debit: glNum(c[3]), credit: glNum(c[4]) }; });
     if (!accSel.value) { err.textContent = 'اختار الحساب الأول'; return; }
     if (!lines.length) { err.textContent = 'الصق سطور الكشف'; return; }
-    try { const v = await api('bank/statements', { method: 'POST', body: { account_id: +accSel.value, file_name: fileIn.value, is_test: 1, lines } }); toast('سُجّل كشف بـ' + v.lines.length + ' سطر'); location.hash = '#/bank/' + v.statement.id; }
+    try { const v = await api('bank/statements', { method: 'POST', body: { account_id: +accSel.value, file_name: fileIn.value, is_test: testChk.checked ? 1 : 0, lines } }); toast('سُجّل كشف بـ' + v.lines.length + ' سطر'); location.hash = '#/bank/' + v.statement.id; }
     catch (e) { err.textContent = dzSilent(e) ? '' : e.message; }
   };
   main.replaceChildren(
@@ -18811,6 +18800,7 @@ async function pageBank(main) {
       canWrite ? h('div', { style: 'margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start' },
         h('div', { style: 'flex:1;min-width:260px' }, accSel, fileIn),
         h('div', { style: 'flex:2;min-width:320px' }, paste),
+        isAdm ? h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:.9em' }, testChk, 'كشف تجريبي (is_test) — للأدمن فقط') : null,
         h('button', { class: 'btn gold', onclick: imp }, 'استورد الكشف'), err) : null));
 }
 
@@ -18913,11 +18903,11 @@ async function pageGLNew(main, editId) {
   const me = (S.meta && S.meta.user) || {};
   if (!(me.finance || me.money_boss)) { main.replaceChildren(h('div', { class: 'panel' }, 'غير مسموح لك بقيود اليومية')); return; }
   const accs = await glAccounts();
-  const st = { entry_date: todayISO(), memo: '', ref: '', currency: 'EGP', is_test: 1, lines: [{ account_code: '', party_code: '', debit: '', credit: '', note: '' }, { account_code: '', party_code: '', debit: '', credit: '', note: '' }] };
+  const st = { entry_date: todayISO(), memo: '', ref: '', currency: 'EGP', is_test: 0, lines: [{ account_code: '', party_code: '', debit: '', credit: '', note: '' }, { account_code: '', party_code: '', debit: '', credit: '', note: '' }] };
   if (editId) {
     try {
       const e = await api('gl/entry/' + editId);
-      Object.assign(st, { entry_date: e.entry_date, memo: e.memo || '', ref: e.ref || '', currency: e.currency || 'EGP', is_test: isTestVal(e.is_test) ? 1 : 0 });
+      Object.assign(st, { entry_date: e.entry_date, memo: e.memo || '', ref: e.ref || '', currency: e.currency || 'EGP', is_test: e.is_test ? 1 : 0 });
       st.lines = (e.lines || []).map((l) => ({ account_code: l.account_code, party_code: l.party_code || '', debit: l.debit || '', credit: l.credit || '', note: l.note || '' }));
     } catch (e) { toast(e.message); }
   }
@@ -18968,7 +18958,7 @@ async function pageGLNew(main, editId) {
     h('div', { class: 'head' }, h('h2', {}, editId ? 'تعديل قيد يدوي' : 'قيد يومية يدوي'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/journal' }, 'رجوع للدفتر')),
     h('div', { class: 'panel' },
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, dateIn, memoIn, refIn, curIn),
-      h('label', { class: 'muted', style: 'display:flex;gap:6px;align-items:center;margin-bottom:10px' }, testIn, 'بيانات اختبار (مخفية عن المستخدمين العاديين)'),
+      (me.role === 'admin' || me.is_owner) ? h('label', { class: 'muted', style: 'display:flex;gap:6px;align-items:center;margin-bottom:10px' }, testIn, 'قيد تجريبي — مخفي عن التقارير الحقيقية') : null,
       rowsBox,
       h('div', { style: 'margin:10px 0' }, totBox),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn gold', onclick: () => save(true) }, 'حفظ وترحيل'), h('button', { class: 'btn ghost', onclick: () => save(false) }, 'حفظ كمسودة'), err),
