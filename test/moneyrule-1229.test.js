@@ -94,7 +94,7 @@ eq(withExtras.total, 24818.26, 'الإجمالي = ٢٤٬٨١٨٫٢٦');
 
 // ---------------------------------------------------------------------------
 console.log('\n== ٥-ب) وضع المبلغ الثابت: ٥٠٠ جنيه تأمينات على عربية ١٦٬٤٠٠');
-const fixed = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_mode: 'fixed', insurance_fixed_amount: 500 } });
+const fixed = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on', insurance_mode: 'fixed', insurance_fixed_amount: 500 } });
 ok(fixed.ok === true && fixed.insurance_mode === 'fixed', 'الوضع fixed اتفعّل', { mode: fixed.insurance_mode });
 eq(fixed.truck, 16400.00, 'سعر العربية ١٦٬٤٠٠');
 eq(fixed.diff, 3280.00, 'الفرق ٣٬٢٨٠');
@@ -109,19 +109,19 @@ ok(fixed.closes === true && r2(fixed.truck + fixed.insurance_reserve + fixed.age
 ok(fixed.warnings.some((w) => /النسبة المتوقعة/.test(w)), 'تحذير إن عمولة ديزل مختلفة عن نسبة ٨٪ المتوقعة (الباقي هو الشغال)', fixed.warnings);
 
 console.log('\n== ٥-ج) وضع المبلغ الثابت أكبر من الفرق: مرفوض بالتحذير مش بالسكوت');
-const fixedBig = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_mode: 'fixed', insurance_fixed_amount: 4000 } });
+const fixedBig = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on', insurance_mode: 'fixed', insurance_fixed_amount: 4000 } });
 eq(fixedBig.diesel, -1048.00, 'ديزل بالسالب = ٣٬٢٨٠ − ٤٬٠٠٠ − ٣٢٨');
 ok(fixedBig.warnings.some((w) => /بالسالب/.test(w)), 'تحذير خسارة ديزل', fixedBig.warnings);
 ok(fixedBig.closes === true, 'الإقفال لسه بيقفل على سعر العميل (الأرقام صادقة حتى لو خسارة)');
 
 console.log('\n== ٥-د) الوضع الافتراضي percent لو مفيش إعداد');
-const defMode = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: {} });
+const defMode = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on' } });
 ok(defMode.insurance_mode === 'percent', 'من غير إعداد الوضع percent', defMode.insurance_mode);
 eq(defMode.insurance_reserve, 1640.00, 'التأمينات ١٠٪ من ١٦٬٤٠٠ = ١٬٦٤٠');
 
 // ---------------------------------------------------------------------------
 console.log('\n== ٥-هـ) مثال محمد ٢٩ ديسمبر: مصاريف ٥٠٠ بسعرها + ضريبة عليها');
-const ex500 = MR.build(16400, { hasAgent: true, extras: 500, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: {} });
+const ex500 = MR.build(16400, { hasAgent: true, extras: 500, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on' } });
 eq(ex500.client_price, 19680.00, 'سعر العميل ١٩٬٦٨٠ (المصاريف برّه — مفيش هامش ٢٠٪ عليها)');
 eq(ex500.admin, 590.40, 'الإداري ٥٩٠٫٤٠ (على أجر النقل بس — المصاريف مش في وعاءه)');
 eq(ex500.extras, 500.00, 'المصاريف ٥٠٠ بسعرها');
@@ -156,7 +156,7 @@ ok(agreed.warnings.some((w) => /مش مطابق للقاعدة/.test(w)), 'تح�
 
 // ---------------------------------------------------------------------------
 console.log('\n== ٨) النسب من الإعدادات مش من الكود');
-const custom = MR.build(10000, { hasAgent: true, settings: { client_markup_pct: 0.30, admin_fee_pct: 0.05, agent_commission_pct: 0.01, insurance_reserve_pct: 0.20, vat_rate: 0.10 } });
+const custom = MR.build(10000, { hasAgent: true, settings: { insurance_premium: 'on', client_markup_pct: 0.30, admin_fee_pct: 0.05, agent_commission_pct: 0.01, insurance_reserve_pct: 0.20, vat_rate: 0.10 } });
 eq(custom.diff, 3000.00, 'markup ٣٠٪ من الإعدادات = ٣٬٠٠٠');
 eq(custom.client_price, 13000.00, 'سعر العميل ١٣٬٠٠٠');
 eq(custom.insurance_reserve, 2000.00, 'تأمينات ٢٠٪ من سعر العربية ١٠٬٠٠٠ = ٢٬٠٠٠');
