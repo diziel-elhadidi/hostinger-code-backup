@@ -189,7 +189,11 @@ function orphansCheck(D) {
     const hasDrivers = !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='drivers'").get().n;
     const roleCol = hasRole ? 'u.role' : "''";
     const driverGuard = (hasRole && hasDrivers) ? " AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party))" : '';
-    const rows = D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.active,1)=1 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all();
+    // 2026-12-31: الفحص ده كان بيعتمد على قراءة parties المفلترة (is_test=0)، فحساب طرفه اتوسم تيست
+    //   كان يظهر «يتيم» وهو مش يتيم — طرف موجود بس مخفي بالفلتر. القراءة بقت بwithTest: كل الأطراف ظاهرة،
+    //   واليتيم الحقيقي هو اللي مفيش له صف طرف خالص.
+    const _all = (typeof D.withTest === "function") ? D.withTest : ((f) => f());
+    const rows = _all(() => D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.active,1)=1 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all());
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
     return { status: (rows.length || offers) ? 'warn' : 'ok', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
   } catch (e) {
