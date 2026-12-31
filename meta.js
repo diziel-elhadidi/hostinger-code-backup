@@ -225,6 +225,7 @@ const DEFAULT_SETTINGS = {
   insurance_pct: 0.13, min_diziel_pct: 0.08,   // ٢٨ ديسمبر ٩:١٠م (محمد): تأمين بضاعة ١٣٪ من حساب العربية — إعداد يحركه المالك
   // LIC-SERVICE-PRICE (بند 2884، ٣١ ديسمبر ٢٠٢٦): سعر خدمة الرخصة معلن للمالك قبل الطلب.
   //   الرسوم الحكومية وأجر ديزل لكل نوع خدمة، من الإعدادات فقط — صفر = غير مسعّرة ⇒ الطلب مرفوض (licservice.js).
+  lic_gov_markup_pct: 0,   // 2026-12-31 (قرار محمد): النسبة على المصروف الحكومي المعتمد — افتراضي ٠
   lic_fee_issue_gov: 0, lic_fee_issue_dizel: 0,
   lic_fee_renew_gov: 0, lic_fee_renew_dizel: 0,
   lic_fee_transfer_gov: 0, lic_fee_transfer_dizel: 0,

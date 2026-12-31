@@ -1,7 +1,8 @@
 'use strict';
 // test/2884-lic-service-price.named.test.cjs — 2884 + 2887: سعر خدمة الرخصة معلن قبل الطلب
-//   القواعد التلاتة اللي لازم تشتغل: (١) السعر من الإعدادات بس (٢) خدمة غير مسعّرة ⇒ ٤٠٩
-//   (٣) السعر بيتجمّد وقت الطلب. كل الفحوص على الراوتر الحقيقي وقاعدة حقيقية.
+//   القواعد (بعد قرار محمد ٣١ ديسمبر): (١) أجر ديزل من الإعدادات، افتراضي ٠
+//   (٢) خدمة غير مسعّرة ⇒ الطلب بيتفتح بـ٠ و«حسب التفاوض» — مفيش رفض ٤٠٩
+//   (٣) الرسوم الحكومية ٠ لحد إيصال معتمد · (٤) السعر بيتجمّد وقت الطلب.
 const H = require('./_evharness').boot('lic2884');
 const D = require('../db');
 const LS = require('../licservice');
@@ -14,6 +15,7 @@ const cO = H.sess(OWNER), cX = H.sess(OTHER);
 const PARTY = 'OW-2884';
 H.ins('parties', { code: PARTY, name: 'مالك 2884', type: 'مالك', status: 'نشط', approval: 'معتمد', phone: '01000002884' });
 H.ins('trucks', { code: 'TR-2884', head_plate: 'س ص ٢٨٨٤', status: 'متاحة', approval: 'معتمد', supplier: PARTY, owner1: PARTY });
+H.ins('trucks', { code: 'TR-2884B', head_plate: 'س ص ٢٨٨٥', status: 'متاحة', approval: 'معتمد', supplier: PARTY, owner1: PARTY });
 
 const call = async (m, url, body, cookie) => {
   let out = null;
@@ -33,18 +35,18 @@ const call = async (m, url, body, cookie) => {
 H.ok('2884 · سعر الخدمة بيقرا من الإعدادات (صفر افتراضي = غير مسعّرة)', LS.quote('renew', { lic_fee_renew_gov: 0, lic_fee_renew_dizel: 0 }).priced === false, JSON.stringify(LS.quote('renew', {})));
 // (فحص «١٥٠٠+٥٠٠=٢٠٠٠» بيتأكد من خلال الراوتر نفسه في فحص الإنشاء تحت — قراءة الإعدادات عند الموديول مكاشة)
 
-// ٢) خدمة غير مسعّرة ⇒ ٤٠٩ (مش صفر مخفي)
+// ٢) خدمة غير مسعّرة ⇒ الطلب بيتفتح بـ٠ و«حسب التفاوض» (قرار محمد ٣١ ديسمبر — بدل الرفض ٤٠٩)
 const unpriced = await call('POST', '/api/lic-service/requests', { truck: 'TR-2884', service: 'renew' }, cO);
-H.ok('2884 · طلب على خدمة غير مسعّرة ⇒ ٤٠٩ مش صفر', unpriced.code === 409, 'code=' + unpriced.code + ' · ' + JSON.stringify(unpriced.out).slice(0, 120));
+H.ok('2884 · خدمة غير مسعّرة ⇒ الطلب بيتفتح بـ٠ و negotiable (مش ٤٠٩)', unpriced.code === 200 && Number(((unpriced.out || {}).request || {}).total) === 0 && (unpriced.out || {}).negotiable === true, 'code=' + unpriced.code + ' · ' + JSON.stringify(unpriced.out).slice(0, 160));
 
-// ٣) السعر بيتجمّد وقت الطلب
+// ٣) السعر بيتجمّد وقت الطلب — والرسوم الحكومية ماتدخلش من الإعداد، الأجر بس
 D.setSetting('lic_fee_renew_gov', 1500); D.setSetting('lic_fee_renew_dizel', 500);
-const req1 = await call('POST', '/api/lic-service/requests', { truck: 'TR-2884', service: 'renew' }, cO);
-H.ok('2884 · إنشاء الطلب بالسعر المعلن (٢٠٠٠)', req1.code === 200 && Number(((req1.out || {}).request || {}).total) === 2000, 'code=' + req1.code + ' · ' + JSON.stringify(req1.out).slice(0, 160));
+const req1 = await call('POST', '/api/lic-service/requests', { truck: 'TR-2884B', service: 'renew' }, cO);
+H.ok('2884 · إنشاء الطلب: أجر ديزل ٥٠٠ من الإعدادات والرسوم الحكومية ٠ (بإيصال معتمد)', req1.code === 200 && Number(((req1.out || {}).request || {}).total) === 500 && Number(((req1.out || {}).request || {}).gov_fee) === 0, 'code=' + req1.code + ' · ' + JSON.stringify(req1.out).slice(0, 200));
 D.setSetting('lic_fee_renew_gov', 2500); D.setSetting('lic_fee_renew_dizel', 900);
 const after = await call('GET', '/api/lic-service/requests', null, cO);
-const row = ((after.out && (after.out.requests || after.out.rows)) || [])[0] || {};
-H.ok('2884 · تغيير الإعداد بعد الطلب مايغيّرش سعره (مجمّد)', Number(row.total) === 2000, 'total=' + row.total + ' · row=' + JSON.stringify(row).slice(0, 140));
+const row = (((after.out && (after.out.requests || after.out.rows)) || []).filter(r => r.truck === 'TR-2884B')[0]) || {};
+H.ok('2884 · تغيير الإعداد بعد الطلب مايغيّرش سعره (مجمّد)', Number(row.total) === 500, 'total=' + row.total + ' · row=' + JSON.stringify(row).slice(0, 140));
 
 H.done();
 
