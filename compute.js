@@ -654,15 +654,19 @@ function computeAll(opts) {
       const docsFee = (o) => N(o.c_docs_fee) > 0 ? N(o.c_docs_fee) : 0;
       const invoiced = round2(sum(lgc, x => x.invoice) + sum(tr, amt) + sum(trips.filter(o => tcur(o) === cur), docsFee) + sum(tipTr, o => N(o.s_tip)) + sum(kt, o => o.kinv) + sum(wos.filter(f => f.currency === cur), f => f.wo_inv) + sum(trips.filter(o => o._due).flatMap(dfx).filter(g => g.cur === cur), g => g.amt)), paid = round2(sum(lgc, x => x.payment));
       const fxPr = trips.filter(o => o._due).flatMap(o => dfx(o).filter(g => g.cur === cur).map(g => [o, g]));   // عطلة بعملة المكان: تدخل كل تجميعات عملتها (متأخرات وتوزيع دفعات)، لا جمع عملتين في رقم واحد
-      const overdue = round2(Math.max(0, sum(lgc.filter(x => x.due && x.due < today), x => x.invoice) + sum([...tr.flatMap(units), ...tipTr.map(o => [o.start_date, N(o.s_tip)]), ...kt.map(o => [o.start_date, o.kinv]), ...fxPr.map(([o, g]) => [(isCl ? o.start_date : (o.settled_at || o.start_date)), g.amt])].filter(([d]) => addDays(d || today, cdays) < today), x => x[1]) - paid));
+      // 3292 (٣١ ديسمبر ٢٠٢٦): رقمين مش رقم واحد — «إجمالي» = اللي عدّى ميعاده قبل خصم أي مدفوعات (حجم المشكلة)،
+      // و«صافي» = بعد خصم المدفوعات (اللي لسه بيتحصّل). نفس الحساب، عرضين — مفيش معادلة اتغيرت.
+      const _odBase = round2(sum(lgc.filter(x => x.due && x.due < today), x => x.invoice) + sum([...tr.flatMap(units), ...tipTr.map(o => [o.start_date, N(o.s_tip)]), ...kt.map(o => [o.start_date, o.kinv]), ...fxPr.map(([o, g]) => [(isCl ? o.start_date : (o.settled_at || o.start_date)), g.amt])].filter(([d]) => addDays(d || today, cdays) < today), x => x[1]));
+      const overdue = round2(Math.max(0, _odBase - paid));
+      const overdue_gross = round2(Math.max(0, _odBase));
       // الدفعات غير المربوطة بنقلة (على الحساب) تُوزَّع للعرض فقط: تسدد المستحقات اليدوية أولاً ثم النقلات من الأقدم للأحدث. الرصيد نفسه لا يتأثر.
       let pool = round2(sum(lgc.filter(x => !x.operation), x => x.payment) - sum(lgc, x => x.invoice)); const parts = [...tr.map(o => [o, 0]), ...kt.map(o => [o, 1]), ...fxPr.map(([o, g]) => [o, 2, g])].sort((x, y) => (x[0].start_date || '').localeCompare(y[0].start_date || '') || x[0].id - y[0].id || x[1] - y[1]);
       for (const [o, k, g] of parts) { if (pool <= 0) break; if (k === 2) { const need2 = round2(g.amt - (g.paid || 0)); if (need2 <= 0) continue; const take2 = Math.min(need2, pool); g.paid = round2((g.paid || 0) + take2); pool = round2(pool - take2); continue; } const need = round2(k ? o.kinv - o._klinked : amt(o) - o[linkedKey]); if (need <= 0) continue; const take = Math.min(need, pool); if (k) o.kamt = round2(o._klinked + take); else o[paidKey] = round2(o[linkedKey] + take); pool = round2(pool - take); }
       const pending = isCl ? null : round2(sum(p._pending.filter(o => o.s_cur === cur), o => o.sinv) + sum(mineT.filter(o => o._periodic && o.s_cur === cur), o => sum(o._rent_all.filter(b => b._wait), b => b.s_total)) + sum(p._pending.flatMap(dfx).filter(g => g.cur === cur), g => g.amt));   // + فواتير الإيجار التي لا تزال بانتظار اعتماد الحسابات + عطلة بعملتها تحت التسوية
-      return { cur, invoiced, paid, balance: round2(invoiced - paid), overdue, pending }; };
+      return { cur, invoiced, paid, balance: round2(invoiced - paid), overdue, overdue_gross, pending }; };
     const curs = new Set([BASE]); for (const x of lg) curs.add(x.cur); for (const f of wos) curs.add(f.currency); for (const o of mineT) { curs.add(tcur(o)); if (isCl && o._kx) curs.add(o.k_cur); for (const g of dfx(o)) curs.add(g.cur); }
     p._cur = new Map(); for (const cur of curs) p._cur.set(cur, figures(cur));
-    { const f0 = p._cur.get(BASE); p.invoiced = f0.invoiced; p.paid = f0.paid; p.balance = f0.balance; p.overdue = f0.overdue; p.pending = f0.pending; }   // الخانات الأساسية بالجنيه، وباقي العملات في fx
+    { const f0 = p._cur.get(BASE); p.invoiced = f0.invoiced; p.paid = f0.paid; p.balance = f0.balance; p.overdue = f0.overdue; p.overdue_gross = f0.overdue_gross; p.pending = f0.pending; }   // الخانات الأساسية بالجنيه، وباقي العملات في fx
     p._fx = [...p._cur.values()].filter(x => x.cur !== BASE && (x.invoiced || x.paid || x.pending)); p.fx_balance = p._fx.filter(x => x.balance).map(x => `${x.balance.toLocaleString('en-US')} ${x.cur}`).join(' • ');
     p.usage = isCl && N(p.credit_limit) > 0 ? p.balance / N(p.credit_limit) : null;
     p.credit_status = !isCl ? '' : N(p.credit_limit) <= 0 ? 'غير محدد' : p.usage > 1 ? 'تجاوز الحد' : p.usage >= S.credit_warn ? 'تحذير' : 'آمن';

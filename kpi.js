@@ -198,6 +198,9 @@ function summary(month) {
   const rows = opsRows(p.from, p.to);
   const done = rows.filter((o) => isDelivered(o) && !isCancelled(o));
   const rev = done.reduce((a, o) => a + revenue(o), 0), cst = done.reduce((a, o) => a + cost(o), 0);
+  // مصروفات الشهر المعتمدة (نفس مصدر المصروفات) — للعرض في «الهامش الصافي» بس
+  let _monthExp = 0; try { for (const e of require('./db').allRows('expenses')) { const st = String(e.status || ''); if (st !== 'معتمد') continue; if (String(e.date || '').slice(0, 7) !== String(p.month || '').slice(0, 7)) continue; _monthExp += Number(e.amount) || 0; } } catch (e) { _monthExp = 0; }
+  _monthExp = R2(_monthExp);
   const ot = onTime(rows), df = deficit(rows, p.from, p.to), ut = utilization(rows, p.from, p.to);
   const lg = legacyKpis(p.month);
   const legacy = {};
@@ -205,7 +208,9 @@ function summary(month) {
   const out = {
     month: p.month, from: p.from, to: p.to, days: p.days,
     ops: rows.length, delivered: done.length, open: rows.filter((o) => !isDelivered(o) && !isCancelled(o)).length, cancelled: rows.filter(isCancelled).length,
+    // 3292 (٣١ ديسمبر ٢٠٢٦): «هامش» بلا صفة رقم ملتبس — بنعرض الاتنين باسمهم. نفس المعادلة، مفيش نسبة اتغيرت.
     revenue: R2(rev), cost: R2(cst), margin: R2(rev - cst), margin_pct: pct(rev - cst, rev),
+    margin_gross: R2(rev - cst), margin_net: R2(rev - cst - _monthExp),
     on_time_pct: ot.pct, on_time: ot, deficit_pct: df.pct_ops, deficit: df, utilization_pct: ut.pct, utilization: ut,
     legacy
   };
@@ -250,6 +255,9 @@ function _dashboardCalc(month) {
     return (invert ? v > target * 2 : v < target * 0.8) ? 'bad' : 'warn';
   };
   const cards = [
+    // 3292 (٣١ ديسمبر ٢٠٢٦): «هامش» بلا صفة رقم ملتبس — بطاقتين، كل واحدة باسمها، ونفس المعادلة
+    { key: 'margin_gross', label: 'هامش إجمالي', unit: 'ج.م', value: cur.margin_gross, target: null, delta: cmp(cur.margin_gross, prev.margin_gross), status: 'none', hint: 'إيراد − تكلفة النقل، قبل مصروفات الشهر' },
+    { key: 'margin_net', label: 'هامش صافي', unit: 'ج.م', value: cur.margin_net, target: null, delta: cmp(cur.margin_net, prev.margin_net), status: 'none', hint: 'بعد مصروفات الشهر المعتمدة' },
     { key: 'on_time', label: 'الالتزام بالمواعيد', unit: '%', value: cur.on_time_pct, target: c.on_time_target, delta: cmp(cur.on_time_pct, prev.on_time_pct), status: flag(cur.on_time_pct, c.on_time_target, false), hint: cur.on_time.rated + ' نقلة مسجلة من ' + cur.on_time.delivered },
     { key: 'deficit', label: 'نسبة العجز', unit: '%', value: cur.deficit_pct, target: c.deficit_target, delta: cmp(cur.deficit_pct, prev.deficit_pct), status: flag(cur.deficit_pct, c.deficit_target, true), hint: cur.deficit.ops + ' نقلة عليها عجز · ' + cur.deficit.amount },
     { key: 'utilization', label: 'استخدام العربيات', unit: '%', value: cur.utilization_pct, target: c.utilization_target, delta: cmp(cur.utilization_pct, prev.utilization_pct), status: flag(cur.utilization_pct, c.utilization_target, false), hint: cur.utilization.used + ' عربية شغالة من ' + cur.utilization.trucks },
