@@ -26,10 +26,10 @@ const PAGES = [
   'templates/legal/preview/site-preview-v1/account-deletion/index.html',
   'public/en/privacy.html',
   'public/account-deletion-en.html',
-  'public/site-preview/privacy/en/index.html',
-  'public/site-preview-v1/privacy/en/index.html',
-  'public/site-preview/account-deletion/en/index.html',
-  'public/site-preview-v1/account-deletion/en/index.html',
+  'archive/site-preview/privacy/en/index.html',
+  'archive/site-preview-v1/privacy/en/index.html',
+  'archive/site-preview/account-deletion/en/index.html',
+  'archive/site-preview-v1/account-deletion/en/index.html',
 ];
 
 for (const p of PAGES) {

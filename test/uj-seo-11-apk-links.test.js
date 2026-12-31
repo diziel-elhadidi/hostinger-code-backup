@@ -39,7 +39,7 @@ for (const f of files) {
 ok(storePages.length >= 8, 'صفحات التطبيقات بتوجّه على Google Play', 'count=' + storePages.length);
 ok(storePages.some((f) => /site-preview-v1[\\/]prerender[\\/]ar[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات العربية من ضمنهم');
 ok(storePages.some((f) => /site-preview-v1[\\/]prerender[\\/]en[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات الإنجليزية من ضمنهم');
-ok(fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/prerender/ar/apps.html'), 'utf8').indexOf('https://play.google.com/store/apps/details?id=app.diziel.client') > 0, 'لينك العميل على المتجر');
+ok(fs.readFileSync(path.join(ROOT, 'archive/site-preview-v1/prerender/ar/apps.html'), 'utf8').indexOf('https://play.google.com/store/apps/details?id=app.diziel.client') > 0, 'لينك العميل على المتجر');
 
 console.log(fail ? '\nFAILED: ' + fail : '\nALL OK');
 process.exit(fail ? 1 : 0);

@@ -17,7 +17,7 @@ const D = require(path.join(ROOT, 'db'));
 
 
 const done = () => { console.log('\n' + pass + ' ✓ / ' + fail + ' ✗'); fs.rmSync(DIR, { recursive: true, force: true }); process.exit(fail ? 1 : 0); };
-const SM = path.join(ROOT, 'public/site-preview-v1/sitemap.xml'), RB = path.join(ROOT, 'public/site-preview-v1/robots.txt');
+const SM = path.join(ROOT, 'archive/site-preview-v1/sitemap.xml'), RB = path.join(ROOT, 'archive/site-preview-v1/robots.txt');
 ok(fs.existsSync(SM), 'فيه sitemap.xml', SM);
 ok(fs.existsSync(RB), 'وفيه robots.txt', RB);
 const sm = fs.readFileSync(SM, 'utf8');

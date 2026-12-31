@@ -39,7 +39,7 @@ for (const f of files) {
 ok(bad.length === 0, 'مفيش أي https://diziel.app في public', bad.slice(0, 5).join(', '));
 
 // ---- ٣) canonical/hreflang على .com في عيّنات ----
-for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'public/site-preview-v1/index.html', 'public/site-preview-v1/prerender/ar.html']) {
+for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'archive/site-preview-v1/index.html', 'archive/site-preview-v1/prerender/ar.html']) {
   let t = ''; try { t = fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (e) { t = ''; }
   if (!t) { ok(true, rel + ' مش موجود — متخطى'); continue; }
   const m = t.match(/<link rel="canonical" href="([^"]+)"/);
@@ -48,7 +48,7 @@ for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'pu
 
 // ---- ٤) لينكات التطبيقات (٢٠٢٦-١٢-٣١: مفيش ملفات تطبيقات — كل التوجيه على Google Play) ----
 // الفحص بقى عكسيًا: صفحة التطبيقات فيها لينكات المتجر، ومفيش أي لينك ملف .apk.
-const anyHtml = fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/index.html'), 'utf8');
+const anyHtml = fs.readFileSync(path.join(ROOT, 'archive/site-preview-v1/index.html'), 'utf8');
 const storeLinks = [...anyHtml.matchAll(/https:\/\/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.[a-z]+/g)].map((m) => m[0]);
 const apks = [...anyHtml.matchAll(/https?:\/\/[^"'\s]*\.apk/g)].map((m) => m[0]);
 ok(apks.length === 0, 'مفيش أي لينك ملف تطبيق في الصفحة', apks.join(' '));

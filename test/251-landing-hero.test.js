@@ -5,9 +5,9 @@ const path = require('node:path');
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } };
 const ROOT = path.join(__dirname, '..');
-const P = (f) => fs.readFileSync(path.join(ROOT, 'public', 'site-preview', 'prerender', f), 'utf8');
+const P = (f) => fs.readFileSync(path.join(ROOT, 'archive', 'site-preview', 'prerender', f), 'utf8');
 const AR = P('ar.html'), EN = P('en.html');
-const CSS = fs.readFileSync(path.join(ROOT, 'public', 'site-preview', 'entry.css'), 'utf8');
+const CSS = fs.readFileSync(path.join(ROOT, 'archive', 'site-preview', 'entry.css'), 'utf8');
 
 for (const [name, h] of [['عربي', AR], ['إنجليزي', EN]]) {
   ok(h.indexOf('<section class="hx') > 0, name + ': قسم الهيرو موجود');

@@ -87,5 +87,20 @@ const KNOWN_DEAD = ['/changelog.html', '/docs.html', '/today-mock.html', '/today
     H.ok('SEC-PRIV-PAGES: ' + a + ' محمي (مجهول ٤٠٣) وبيتفتح للموظف (٢٠٠)', ra.status === 403 && rs.status === 200, 'anon=' + ra.status + ' staff=' + rs.status);
   }
 
+
+  // ---------- ٦) شجرتي المعاينة اتشالوا من النشر (قرار محمد ١ يناير ٢٠٢٧) ----------
+  for (const d of ['public/site-preview', 'public/site-preview-v1']) {
+    H.ok('SEC-PREVIEW-TREES: ' + d + ' مش موجودة في المسار المنشور', !fs.existsSync(path.join(ROOT, d)), 'الشجرة رجعت للنشر');
+  }
+  const GONE = ['/site-preview/hq/index.html', '/site-preview/guide/index.html', '/site-preview/game/index.html',
+    '/site-preview/prerender/ar/cargo/beet.html', '/site-preview-v1/hq/index.html', '/site-preview-v1/prerender/en/prices.html',
+    '/site-preview/index.html', '/site-preview-v1/index.html'];
+  const notGone = [];
+  for (const g of GONE) {
+    const r = await H.call('GET', g, {});
+    if (r.status !== 404) notGone.push(g + '=' + r.status);
+  }
+  H.ok('SEC-PREVIEW-TREES: مسارات المعاينة بترد ٤٠٤ (مفيش صفحة بتتخدم من الشجرة)', notGone.length === 0, notGone.join(' , '));
+
   H.done();
 })().catch((e) => { console.log('FAIL ' + (e && e.stack || e)); process.exit(1); });

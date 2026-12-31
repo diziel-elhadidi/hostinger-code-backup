@@ -17,7 +17,7 @@ const D = require(path.join(ROOT, 'db'));
 
 
 const done = () => { console.log('\n' + pass + ' ✓ / ' + fail + ' ✗'); fs.rmSync(DIR, { recursive: true, force: true }); process.exit(fail ? 1 : 0); };
-const dir = path.join(ROOT, 'public/site-preview-v1/prerender');
+const dir = path.join(ROOT, 'archive/site-preview-v1/prerender');
 ok(fs.existsSync(dir), 'فيه صفحات prerender', dir);
 const pages = fs.readdirSync(dir).filter((f) => f.endsWith('.html'));
 ok(pages.length >= 5, 'فيه ٥ صفحات على الأقل', pages.length);

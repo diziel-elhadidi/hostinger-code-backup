@@ -1,7 +1,7 @@
 'use strict';
 // test/infra-site-nogen.test.js — 2026-12-22 · INFRA-SITE-NOGEN
 //
-// العيب: صفحات public/site-preview-v1 (١٧٩ ملف) اتولدت بأداة مش موجودة في الريبو.
+// العيب: صفحات archive/site-preview-v1 (١٧٩ ملف) اتولدت بأداة مش موجودة في الريبو.
 // الرقم الشخصي اتكنس من الصفحات، بس أي إعادة توليد من برّه هترجّعه — ومفيش حارس يمنع.
 // الإصلاح: حارس على الشجرة المنشورة — رقم محمد الشخصي (وأي صيغة له) ممنوع في public،
 // وكل صفحة في site-preview-v1 ليها عنوان canonical على .com.
@@ -40,7 +40,7 @@ for (const f of files) {
 ok(hits.length === 0, 'رقم محمد الشخصي مش موجود في أي ملف منشور', [...new Set(hits)].slice(0, 5).join(', '));
 
 // ---- ٢) صفحات المعاينة ليها canonical على .com ----
-const preview = files.filter((f) => path.relative(ROOT, f).startsWith(path.join('public', 'site-preview-v1') + path.sep) && f.endsWith('.html'));
+const preview = files.filter((f) => path.relative(ROOT, f).startsWith(path.join('archive', 'site-preview-v1') + path.sep) && f.endsWith('.html'));
 // 2026-12-22 (PROD-STATIC-LEGAL-BYPASS): نسختا الخصوصية/حذف الحساب اتنقلوا لـtemplates/legal/preview
   // (كانوا ١٠١ صفحة، بقوا ٩٩) — العدد لسه محروس عشان أي فقد تاني يبان.
   ok(preview.length >= 99, 'صفحات site-preview-v1', String(preview.length));

@@ -10,7 +10,7 @@ let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } };
 
 const ROOT = path.join(__dirname, '..');
-const ENTRY = fs.readFileSync(path.join(ROOT, 'public/site-preview/entry.js'), 'utf8');
+const ENTRY = fs.readFileSync(path.join(ROOT, 'archive/site-preview/entry.js'), 'utf8');
 
 const START = ";(function(){try{var p=location.pathname";
 const END = "}catch(e){}})();";

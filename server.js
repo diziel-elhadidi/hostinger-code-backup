@@ -5473,7 +5473,7 @@ function hiddenPath(req, res, url) {
 // بند ٤٧ (قرار ج): ملفات داخلية لا تُقدّم إلا بجلسة موظفين. share.html وreport.html شاشات عامة، وليست هنا.
 // SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): proto/client.html اتشال من هنا — بقى في PRIV_PAGES (نفس الحماية،
 // ورد موحد ٤٠٣ للمجهول بدل ٤٠١، والملف نفسه اتنقل private/ فمفيش نسخة ستاتيك بتتخدم قبله).
-const INTERNAL_PATH = /^\/(agents-roster\.json|aihq-agents\.json|plan4\.html|partner-preview\/flutter\.js\.map|site-preview(-v1)?\/hq(\/.*)?)$/i;
+const INTERNAL_PATH = /^\/(agents-roster\.json|aihq-agents\.json|plan4\.html|partner-preview\/flutter\.js\.map)$/i;   // SEC-PREVIEW-TREES-REMOVED: مسارات site-preview/hq اتشالت — مفيش ملفات فبتسقط ٤٠٤
 function isStaffReq(req) { try { const u = getUser(req); return !!u && !EXT_ROLES_CK.includes(String(u.role)); } catch (e) { return false; } }
 // TRIP-STAGES-WITH-VALUES (٢٨ ديسمبر ٢٠٢٦): instance واحدة عند الإقلاع — create() بتعمل DDL جوّاها.
 const SV_STAGES = (() => {
@@ -6211,8 +6211,9 @@ async function handle(req, res) {
   // STAFF-DASHBOARD-LINK-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): لينك /staff/ على برود كان بيروح /download
   // (لوحة الموظفين اختفت من المسار اللي الناس بتستخدمه). المسار بيفضل هو، والتحويل بيروح للتطبيق نفسه.
   if (req.method === 'GET' || req.method === 'HEAD') { if (/^\/staff\/?$/.test(String(url.pathname || ''))) { res.writeHead(302, { Location: '/app/staff/', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); } }
-  if (url.pathname === '/site-preview' || url.pathname.startsWith('/site-preview/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview'); return; }   // معاينة صفحة الهبوط (test بس)
-  if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
+  // SEC-PREVIEW-TREES-REMOVED (١ يناير ٢٠٢٧، قرار محمد): شجرتي المعاينة site-preview وsite-preview-v1
+  // اتشالوا من المسار المنشور (بقوا في archive/ بره public/). الراوتات دي بتسقط على serveStatic = ٤٠٤ حقيقية.
+
   // SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): /guide/ (و/guide و/guide/index.html) بقى صفحة داخلية محمية —
   // بيفضل يمشي لحد serveStatic عشان PRIV_PAGES يفحص الجلسة والدور ويخدمها من private/.
   // باقي مجلد /guide/ (صور وأصول الدليل) زي ما هو من مجلد المعاينة.

@@ -27,7 +27,7 @@ const EN = "Diziel (Spider Network Transport) is a freight broker and contracts 
 const esc = (t) => Array.from(t).map((c) => (c.codePointAt(0) > 126 ? '\\u' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : c)).join('');
 
 // ---------- ١) مصدر الـlayout (الـbundle) ----------
-const ENTRY = rd('public/site-preview/entry.js');
+const ENTRY = rd('archive/site-preview/entry.js');
 ok(ENTRY.indexOf(esc(AR)) > 0, 'entry.js: النص العربي في المصدر (مش في الـprerender بس)');
 ok(ENTRY.indexOf(EN) > 0, 'entry.js: النص الإنجليزي في المصدر');
 ok((ENTRY.match(/className:"dz-disc/g) || []).length === 3, 'entry.js: ٣ مواضع (فوتر · تقدير · تذكرة الطلب)', String((ENTRY.match(/className:"dz-disc/g) || []).length));
@@ -43,7 +43,7 @@ ok(iEstPrice > 0 && iEst > iEstPrice, 'entry.js: فقرة تحت التقدير 
 ok(ENTRY.lastIndexOf('dz-disc dz-disc-inline') > ENTRY.indexOf('Nothing is stored on the site'), 'entry.js: فقرة في تذكرة الطلب (صفحة الحجز)');
 
 // ---------- ٢) CSS: الحجم والتباين ----------
-const CSS = rd('public/site-preview/entry.css');
+const CSS = rd('archive/site-preview/entry.css');
 const discRule = (CSS.match(/\.dz-disc\{[^}]*\}/) || [''])[0];
 ok(/font-size:\s*13\.5px/.test(discRule), 'entry.css: نفس مقاس نص الفوتر (13.5px)');
 ok(/color:color-mix\(in srgb,var\(--inv-ink\) 7[5-9]%/.test(discRule), 'entry.css: تباين زي نص الفوتر (مش باهت)');
@@ -59,7 +59,7 @@ ok(/max-width:none/.test(discRule) && /width:100%/.test(discRule), 'entry.css: �
 ok(/\.dz-dwm\{[^}]*max-width/.test(CSS), 'entry.css: علامة الـprerender (dz-dwm) محدودة العرض');
 
 // ---------- ٣) كل صفحات prerender ----------
-const PDIR = path.join(ROOT, 'public/site-preview/prerender');
+const PDIR = path.join(ROOT, 'archive/site-preview/prerender');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : (e.name.endsWith('.html') ? [path.join(d, e.name)] : []));
 const pages = walk(PDIR);
 let footPages = 0, bad = [];
@@ -110,7 +110,7 @@ ok(/\.q-disc \{[^}]*font-size: 12px/.test(SQ), 'snt-quote: 12px (مش أصغر)'
 const TITLE = 'ديزل | وسيط شحن للبضائع في مصر';
 ok(ENTRY.indexOf('`${W[0]} | ' + esc('وسيط شحن للبضائع في مصر') + '`') > 0, 'entry.js: عنوان الرئيسية «' + TITLE + '»');
 ok(ENTRY.indexOf('\\u062C\\u0627\\u0645\\u0628\\u0648 \\u0648\\u062A\\u0631\\u064A\\u0644\\u0627 \\u0648\\u0644\\u0648\\u0628\\u062F`') < 0, 'entry.js: العنوان القديم (جامبو وتريلا ولوبد) اتشال');
-ok(rd('public/site-preview/prerender/ar.html').indexOf('<title>' + TITLE + '</title>') > 0, 'prerender/ar.html: نفس العنوان');
+ok(rd('archive/site-preview/prerender/ar.html').indexOf('<title>' + TITLE + '</title>') > 0, 'prerender/ar.html: نفس العنوان');
 
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
 console.log(fails ? '\nFAILED 567 — ' + fails + '/' + checks + ' فحص' : '\nOK 567 — ' + checks + '/' + checks + ' فحص: الفقرة في كل فوتر بنصها المعتمد');

@@ -34,7 +34,7 @@ const htmlFiles = fs.readdirSync(path.join(ROOT, 'public'))
   .filter((f) => f.endsWith('.html'));
 const htmlWithTel = htmlFiles.filter((f) => /href\s*=\s*["']?tel:|["']tel:["']/.test(read(path.join('public', f))));
 t(htmlWithTel.length === 0, 'صفحات public/*.html فيها صفر tel:', JSON.stringify(htmlWithTel));
-const previewDirs = ['public/site-preview', 'public/site-preview-v1'];
+const previewDirs = ['archive/site-preview', 'archive/site-preview-v1'];
 const previewWithTel = [];
 for (const d of previewDirs) {
   const abs = path.join(ROOT, d);
