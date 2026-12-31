@@ -9130,7 +9130,19 @@ async function pageLinks(main) {
         h('td', {}, r.code), h('td', { dir: 'ltr' }, r.truck), h('td', {}, r.owner_party + ' ↔ ' + r.agent_party),
         h('td', {}, r.amount + ' ' + r.currency), h('td', {}, r.status),
         h('td', {}, (r.owner_signed_by || '—') + ' / ' + (r.agent_signed_by || '—')),
-        h('td', {}, r.status === 'مخالصة' ? h('span', { class: 'muted' }, 'خلص') : h('button', { class: 'btn sm', onclick: () => act('links/settlement/sign', { id: r.id }, 'اتسجلت ضغطتك') }, 'دوس'))));
+        h('td', {}, r.status === 'مخالصة' ? h('span', { class: 'muted' }, 'خلص') : h('button', {
+          class: 'btn sm',
+          // UI-073 (٣١ ديسمبر ٢٠٢٦): توقيع المخالصة كان بكليك واحد على «دوس» من غير أي تأكيد — والتوقيع
+          // بيتسجل باسم اللي داس ومش بيرجع. بقى بيعرض الكود والعربية والأطراف والمبلغ قبل ما يتسجل.
+          onclick: async () => {
+            const okSign = await askConfirm('تأكيد المخالصة المالية؟\n' + 'الكود: ' + String(r.code || '') + '\n' +
+              'العربية: ' + String(r.truck || '') + '\n' + 'الأطراف: ' + String(r.owner_party || '') + ' ↔ ' + String(r.agent_party || '') + '\n' +
+              'المبلغ: ' + String(r.amount == null ? '' : r.amount) + ' ' + String(r.currency || '') + '\n\n' +
+              'الضغطة دي بتتسجل بتوقيعك على المخالصة، ومفيش رجوع بعدها.');
+            if (!okSign) return;
+            act('links/settlement/sign', { id: r.id }, 'اتسجلت ضغطتك');
+          }
+        }, 'دوس'))));
       box.append(head, h('div', { class: 'card', style: 'padding:10px' }, h('b', {}, 'المخالصات (' + (D0.settlements || []).length + ')'),
         h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'العربية'), h('th', {}, 'الأطراف'), h('th', {}, 'المبلغ'), h('th', {}, 'الحالة'), h('th', {}, 'داس مين'), h('th', {}, ''))), h('tbody', {}, rows))));
       return;
