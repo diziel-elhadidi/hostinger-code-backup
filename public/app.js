@@ -11804,6 +11804,7 @@ async function pageClientRadar() {
       h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, tr('إعادة المحاولة'))));
     return;
   }
+  // SAFE: radar-client.js:9 بيعمّل esc() لكل قيمة جاية من السيرفر (اسم/لوحة/نوع/مسافة) — اللي من غير esc أرقام محسوبة محليًا بس
   host.innerHTML = window.RadarClient.render(d || {});
   try { window.RadarClient.mount(host, d || {}); } catch (e) { }
 }
