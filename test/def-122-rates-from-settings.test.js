@@ -24,7 +24,8 @@ t('مفيش ٨٠/٢/١٨ كقاعدة سارية', !/٨٠\/٢\/١٨/.test(rd) ||
 // ٢) النسب بتتقرا من الإعدادات
 t('المفاتيح معرّفة في مكان واحد', /diesel_pct/.test(rd) && /agent_commission_pct/.test(rd) && /truck_pct/.test(rd));
 t('إعداد ناقص = خطأ صريح مش رقم صامت', /RATES-NOT-CONFIGURED/.test(rd));
-t('readAll بيرجّع الناقص', typeof rd.readAll === 'function');
+const RD = require(path.join(root, 'ratedefaults.js'));
+t('readAll بيرجّع الناقص', typeof RD.readAll === 'function' && Array.isArray(RD.readAll().missing));
 
 // ٣) جدول الفلوس: ٤٨٬٠٠٠ عربية
 const T = rm.table(48000, { truck: 1, diesel: 0.08, agent: 0.02 });
