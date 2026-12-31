@@ -33,10 +33,15 @@ const NID = '29812310101234';   // ١٤ رقم
 server.listen(0, '127.0.0.1', async () => {
   try {
     // ===== ١) التسجيل الكامل: كل الحقول موجودة وبتمشي =====
-    const r = await signup({ kind: 'client', name: 'عميل البند', phone: '01001119001', password: 'Abc12345', client_class: 'فرد', national_id: NID, accept_terms: true });
+    const r = await signup({ kind: 'client', name: 'عميل البند', phone: '01001119001', password: 'Abc12345', client_class: 'فرد', national_id: NID, email: 'ujclient01@example.com', accept_terms: true });
     ok(r.status === 200 && r.json && r.json.ok === true, '١) التسجيل بالحقول الأربعة + الرقم القومي بيرجع ٢٠٠', r.status + ' ' + String(r.body).slice(0, 160));
-    ok(r.json && r.json.no_email === true, '٢) الحساب بيكمل من غير خطأ (مفيش إيميل = مفيش خطوة كود بريد)', r.json && JSON.stringify(r.json));
-    ok(!!(r.headers && r.headers['Set-Cookie']), '٣) التسجيل بيفتح جلسة على طول (مش رجوع للدخول)', r.headers && String(r.headers['Set-Cookie']).slice(0, 40));
+    // قرار محمد ٣١ ديسمبر ٢٠٢٦: الإيميل إجباري — الرد بيطلب كود تأكيد قبل أي جلسة.
+    ok(r.json && r.json.need_email_otp === true, '٢) الرد بيطلب كود تأكيد على الإيميل (الإيميل إجباري — قرار ٣١ ديسمبر)', r.json && JSON.stringify(r.json));
+    const ck = (x) => { const h = (x && x.headers) || {}; const v = h['set-cookie'] || h['Set-Cookie'] || []; return (Array.isArray(v) ? v : [v]).map((c) => String(c).split(';')[0]).join('; '); };
+    const otpCode = (() => { try { const ls = fs.readFileSync(path.join(DIR, 'otp.txt'), 'utf8').split('\n').filter(Boolean); for (let i = ls.length - 1; i >= 0; i--) { const f = ls[i].split(' '); if (f[0] === '01001119001') return f[2]; } } catch (e) { } return null; })();
+    ok(/^\d{6}$/.test(String(otpCode || '')), '٣أ) كود التحقق اتبعت فعلًا على الإيميل (٦ أرقام في سجل الإرسال)', String(otpCode));
+    const vr = await _inproc('POST', '/api/signup/verify', { cookie: ck(r), body: { phone: '01001119001', code: otpCode } });
+    ok(vr.status === 200 && !!ck(vr), '٣) بعد كود الإيميل التسجيل بيفتح جلسة (مش رجوع للدخول)', vr.status + ' ' + String(vr.body).slice(0, 140));
 
     // ===== ٢) نوع الحساب بيتحدد صح =====
     const u = db1('SELECT * FROM users WHERE username=?', '01001119001');
@@ -64,7 +69,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(noNid.status === 400 && /الرقم القومي/.test(String(noNid.body)), '١٥) عميل فرد من غير رقم قومي = ٤٠٠ برسالة بتسمّي الرقم القومي', noNid.status + ' ' + String(noNid.body).slice(0, 120));
     const shortNid = await signup({ kind: 'client', name: 'عميل رقم ناقص', phone: '01001119003', password: 'Abc12345', client_class: 'فرد', national_id: '2981231010123', accept_terms: true });
     ok(shortNid.status === 400 && /١٤/.test(String(shortNid.body)), '١٦) رقم قومي ١٣ رقم = ٤٠٠ برسالة بتقول ١٤', shortNid.status + ' ' + String(shortNid.body).slice(0, 120));
-    const arNid = await signup({ kind: 'client', name: 'عميل أرقام عربية', phone: '01001119004', password: 'Abc12345', client_class: 'فرد', national_id: '٢٩٨١٢٣١٠١٠١٢٣٤', accept_terms: true });
+    const arNid = await signup({ kind: 'client', name: 'عميل أرقام عربية', phone: '01001119004', password: 'Abc12345', client_class: 'فرد', national_id: '٢٩٨١٢٣١٠١٠١٢٣٤', email: 'ujclient01.ar@example.com', accept_terms: true });
     ok(arNid.status === 200, '١٧) الرقم القومي بالأرقام العربية بيتقبل ويتطبع (نفس اللي الشاشة بتبعته)', arNid.status + ' ' + String(arNid.body).slice(0, 120));
     const arRow = db1('SELECT national_id FROM signups WHERE user_id=(SELECT id FROM users WHERE username=?)', '01001119004');
     ok(arRow && arRow.national_id === NID, '١٨) الرقم العربي اتحول لأرقام إنجليزي في القاعدة', arRow && arRow.national_id);
@@ -81,7 +86,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(dupPhone.status === 400 && /حساب بالفعل/.test(String(dupPhone.body)), '٢٣) نفس الموبايل تاني = ٤٠٠ «له حساب بالفعل»', dupPhone.status + ' ' + String(dupPhone.body).slice(0, 100));
 
     // ===== ٥) الشركة: السجل التجاري مش رقم قومي — مفيش فرض للرقم =====
-    const comp = await signup({ kind: 'client', name: 'شركة النقل', phone: '01001119008', password: 'Abc12345', client_class: 'شركة', accept_terms: true });
+    const comp = await signup({ kind: 'client', name: 'شركة النقل', phone: '01001119008', password: 'Abc12345', client_class: 'شركة', email: 'ujclient01.co@example.com', accept_terms: true });
     ok(comp.status === 200, '٢٤) عميل شركة من غير رقم قومي بيسجل (أوراقه سجل تجاري + بطاقة المسؤول بعد كده)', comp.status + ' ' + String(comp.body).slice(0, 120));
 
     // ===== ٦) بوابة الهوية: الفرد محتاج بطاقة الرقم القومي قبل التفعيل =====
