@@ -201,7 +201,7 @@ const DEFAULT_SETTINGS = {
   chat_photo_keep_days: 30,      // نسخة السيرفر المؤقتة لصور المحادثة (تتشال تلقائي)
   chat_photo_device_days: 90,    // نسخة الجهاز (سياسة للتطبيق)
   chat_photo_retention_days: 90, // مدة الاحتفاظ الكاملة لصور المحادثة
-  evidence_retention_years: 5,   // مدة الاحتفاظ بالدليل (مستندات/رخص/إيصالات/بوالص/POD)
+  evidence_retention_years: 1,   // ١ يناير ٢٠٢٧ (قرار محمد): الاحتفاظ بالمستندات ١٢ شهر (كان ٥ سنين) // مدة الاحتفاظ بالدليل (مستندات/رخص/إيصالات/بوالص/POD)
   load_tolerance_pct: 30,   //   load_tolerance_pct: 30,   // 2026-12-15: سقف التجاوز المدفوع في قرار 440 (نافذ) — إعداد لا ثابت
   free_load_hours: 6,
   free_unload_hours: 6,
