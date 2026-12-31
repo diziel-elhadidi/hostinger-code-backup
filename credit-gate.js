@@ -7,8 +7,11 @@ let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 // قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
 // الكاش/الدفع عند التسليم ليس بيعًا بالأجل فلا يُقفل بالسقف (نفس قاعدة invoices.js EX-105).
-const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', 'كاش', 'نقدي', 'عند التسليم', 'دفع عند التسليم', 'بعد التفريغ'];
-function termsClass(v) { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH_TERMS.includes(s) ? 'cash' : 'credit'; }
+// TERMS-ONE-LIST (٣١ ديسمبر ٢٠٢٦): التصنيف من payterms.classify — قايمة واحدة لكل النظام.
+//   قبل كده كانت هنا قايمة وفي invoices.js قايمة تانية، و«immediate» كانت كاش هنا وغير معروفة هناك.
+//   المجهول بيفضل «آجل» هنا: فشل مغلق، مايفتحش آجل بالغلط.
+const PT = require('./payterms');
+function termsClass(v) { const c = PT.classify(v); return c === 'unknown' ? 'credit' : c; }
 const r2 = (v) => Math.round(v * 100) / 100;
 
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — بيلغي أمر ٠٤٦ في النقطة دي): البوابة **شغالة** على قبول العرض (والفاتورة كمان).

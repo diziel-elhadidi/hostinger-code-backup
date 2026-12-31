@@ -736,8 +736,9 @@ function creditCheck(partyCode, addAmount) {
 }
 
 // ---------- إنشاء فاتورة من نقلة ----------
-const CASH_TERMS = ['on_delivery', 'دفع عند التسليم', 'advance', 'كاش', 'نقدي', 'فوري', 'عند التسليم'];
-const CREDIT_TERMS = /آجل|اجل|credit|تقسيط|days/i;
+// TERMS-ONE-LIST (٣١ ديسمبر ٢٠٢٦): مفيش قايمة تانية هنا. التصنيف من payterms.classify
+//   (كاش: immediate · advance · on_delivery — آجل: credit). قبل كده «immediate» كانت
+//   غير معروفة هنا، فالطلب اللي شرطه «فوري» كان بيدخل بوابة الائتمان بدل مسار الكاش.
 function payTermsOf(o) {
   const own = String((o && o.pay_terms) || '').trim();
   let pt = own;
@@ -746,9 +747,7 @@ function payTermsOf(o) {
     try { const r = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE code=?').get(o.client); if (r && (N(r.credit_limit) > 0 || N(r.credit_days) > 0)) pt = 'آجل'; } catch (e) { pt = ''; }
   }
   if (!pt) return 'unknown';
-  if (CASH_TERMS.includes(pt)) return 'cash';
-  if (CREDIT_TERMS.test(pt)) return 'credit';
-  return 'unknown';
+  return require('./payterms').classify(pt);
 }
 function createFromOp({ opCode, dueDays, user, notes }) {
   const o = computedOp(opCode);
