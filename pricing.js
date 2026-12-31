@@ -104,7 +104,7 @@ function defaults() {
     fuel: { on: true, price: 22.5, base: 0, current: 0, mode: 'whole', l_per_100: {} },   // mode: 'whole' = معامل على السعر كله · 'measured' = لترات مقاسة × سعر السولار
     factors: [
       // بند 543: معامل نوع العربية لكل نوع — القلاب لسه قرار محمد مفتوح، فمعامله ١ ومعلّم pending عشان يبان في الشاشة إنه محتاج قرار
-      { id: 'truck', name: 'نوع السيارة', ask: true, options: (types.length ? types : ['تريلا']).map(t => ({ label: t, mult: 1, add: 0, pending: /قلاب/.test(String(t)) || undefined })) },
+      { id: 'truck', name: 'نوع السيارة', ask: true, options: require('./clienttrucktypes').clientTruckTypes(types.length ? types : ['تريلا']).map(t => ({ label: t, mult: 1, add: 0, pending: /قلاب/.test(String(t)) || undefined })) },
       { id: 'road', name: 'حالة الطريق', ask: false, options: [{ label: 'طريق عادي', mult: 1, add: 0 }] },
       { id: 'market', name: 'حالة السوق', ask: false, options: [{ label: 'عادي', mult: 1, add: 0 }] },
       { id: 'kind', name: 'نوع النقل', ask: false, options: [{ label: 'نقل عادي', mult: 1, add: 0 }] },

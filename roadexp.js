@@ -11,7 +11,8 @@
    ============================================================================ */
 const D = require('./db');
 
-const ROAD_CATS = ['كارتة الطريق', 'بوابات', 'موازين'];
+// المصدر الواحد: meta.DEFAULT_LISTS.expense_road_categories (كانت مكتوبة هنا كمان)
+const ROAD_CATS = (() => { try { const l = require('./meta').DEFAULT_LISTS.expense_road_categories; return Array.isArray(l) && l.length ? l.slice() : []; } catch (e) { return []; } })();
 const PETTY_DEFAULT = 'نثريات';
 const BEARERS = ['على العميل', 'على الشركة', 'على المورد'];
 const OPEN_STATUS = 'بانتظار الاعتماد';

@@ -482,7 +482,7 @@ function migrate() {
     if (!flag('exp_cats_road_v1')) {
       const row = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = row && JSON.parse(row.v);
       if (L && Array.isArray(L.expense_categories)) {
-        for (const c of ['كارتة الطريق', 'بوابات', 'موازين', 'نثريات']) if (!L.expense_categories.includes(c)) L.expense_categories.push(c);
+        for (const c of ((require('./meta').DEFAULT_LISTS.expense_road_categories || []).concat(['نثريات']))) if (!L.expense_categories.includes(c)) L.expense_categories.push(c);
         db.prepare("INSERT INTO settings(k,v) VALUES('lists',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(L));
       }
       setFlag('exp_cats_road_v1');
