@@ -39,6 +39,16 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS vendor_suspensions (
 )`);
 D.db.exec('CREATE INDEX IF NOT EXISTS vendor_suspensions_party ON vendor_suspensions(party, status)');
 
+// إشعار المزود: NT.party بيرجّع مستخدمي الطرف، NT.notify هو اللي بيبعت — الاتنين مع بعض.
+function notifyParty(code, title, body, tag) {
+  try {
+    const NT = require('./notify');
+    const ids = NT.party(code) || [];
+    if (ids.length) NT.safe(() => NT.notify(ids, { title, body, tag, type: 'account', url: '/supplier/#/home' }));
+    return ids.length;
+  } catch (e) { return 0; }
+}
+
 function partyRow(code) {
   const c = clip(code, 40);
   if (!c) return null;
@@ -74,7 +84,7 @@ function suspend(body, u) {
   D.db.prepare(`INSERT INTO vendor_suspensions(party,party_name,reason,status,by_user,at,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?)`).run(code, p.name || null, reason, ACTIVE, u.username || u.name || null, now, now, now);
   const row = activeOf(code);
-  try { require('./notify').party(code, 'تم إيقاف حسابك', 'تم إيقاف حساب المزود بسبب: ' + reason); } catch (e) { /* الإشعار مش شرط للنجاح */ }
+  notifyParty(code, 'إيقاف حساب المزود', 'تم إيقاف حساب المزود بسبب: ' + reason, 'vendor-suspend-' + code + '-' + row.id);
   try { D.audit && D.audit('vendor_suspend', 'parties', code, { reason }); } catch (e) { }
   return row;
 }
@@ -88,7 +98,7 @@ function lift(body, u) {
   const now = D.now();
   D.db.prepare('UPDATE vendor_suspensions SET status=?, lifted_by=?, lifted_at=?, lift_reason=?, updated_at=? WHERE id=?')
     .run(LIFTED, u.username || u.name || null, now, clip(body && body.reason, 300) || null, now, row.id);
-  try { require('./notify').party(code, 'تم رفع الإيقاف', 'تم رفع الإيقاف عن حساب المزود'); } catch (e) { }
+  notifyParty(code, 'رفع إيقاف المزود', 'تم رفع الإيقاف عن حساب المزود', 'vendor-lift-' + code + '-' + row.id);
   return activeOf(code) || Object.assign({}, row, { status: LIFTED });
 }
 
