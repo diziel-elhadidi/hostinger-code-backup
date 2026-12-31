@@ -12680,7 +12680,7 @@ window.I18N_EN={
   "رسوم طريق: جنيه لكل كم":"Road fees: EGP per km",
   "رسوم طريق: جنيه لكل رحلة":"Road fees: EGP per trip",
   "عمولة/إداري على السعر %":"Commission/admin on the price %",
-  "٣٪ إداري + ٢٪ وكيل = ٥٪":"3% admin + 2% agent = 5%",
+  "إداري + عمولة الوكيل — النسب من شاشة الإعدادات":"Admin + agent commission — rates come from Settings",
   "معامل السعر النهائي":"Final price factor",
   "١٫٣٤١ = هامش ١٠٪ + ٤٪ إداري ÷ ٠٫٨٥ نصيب السواق":"1.341 = 10% margin + 4% admin ÷ 0.85 driver share",
   "نصيب السائق من السعر %":"Driver share of the price %",
