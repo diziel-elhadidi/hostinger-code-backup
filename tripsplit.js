@@ -214,8 +214,7 @@ function splitOf(o, rvIn) {
   // الإداري يتحسب على النقل بس في المحركين ويقفلوا على نفس الرقم بالقرش.
   const _EXTRA_KEYS = ['road', 'detention', 'extras', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
   const _extrasSum = +((Array.isArray(op.cp_components) ? op.cp_components : []).reduce((a, x) => a + (_EXTRA_KEYS.indexOf(String(x && x.key)) >= 0 ? (N(x.value) || 0) : 0), 0)).toFixed(2);
-  const _adminBase = +((price - _extrasSum) > 0 ? +(price - _extrasSum).toFixed(2) : price);
-  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase, insurancePct: (r.source === 'trip' ? r.pct.insurance_reserve_pct : undefined) });
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, insurancePct: (r.source === 'trip' ? r.pct.insurance_reserve_pct : undefined) });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه

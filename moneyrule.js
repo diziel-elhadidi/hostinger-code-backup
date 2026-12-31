@@ -123,10 +123,13 @@ function build(ownerPrice, opts) {
   const owner = r2(P);
   const agentShare = r2(B * c.agent);
   // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه **بيتحول لديزل** وسعر العميل ما بينزلش.
-  const dieselTotal = r2(B * c.diesel + (hasAgent ? 0 : agentShare));   // اللي ديزل بتقبضه (فيه الإداري)
+  // ٣١ ديسمبر ٢٠٢٦ (DIESEL-NEGATIVE-TWO-PATHS): ديزل = **الباقي** زي split بالحرف — مش نسبة c.diesel.
+  //   قبل كده build كان بيحسب dieselTotal = B × c.diesel، فكان بيطلع أرقام مختلفة عن split لنفس الاقتصاد
+  //   (١٠٢٬٠٠٠ مقابل ١٠٣٬٠٠٠) ومستحيل يرفض نصيب سالب.
   const admin = r2(B * c.admin);                              // جزء من اللي ديزل بتقبضه
-  const commissionNet = r2(dieselTotal - admin);              // العمولة الصافية (فيها نصيب الوكيل لو مفيش وكيل)
   const agent = hasAgent ? agentShare : 0;
+  const commissionNet = r2(B - owner - insuranceReserve - agent);   // العمولة الصافية = الباقي (فيها نصيب الوكيل لو مفيش وكيل)
+  const dieselTotal = r2(commissionNet + admin);              // اللي ديزل بتقبضه (فيه الإداري)
   // سعر النقل قبل الإداري = المالك + التأمين + العمولة الصافية + الوكيل — ثابت في الحالتين
   const clientFreight = r2(owner + insuranceReserve + commissionNet + agent);
   const preVat = r2(clientFreight + admin + extras);           // اللي العميل بيدفعه قبل الضريبة
@@ -134,6 +137,17 @@ function build(ownerPrice, opts) {
   const total = r2(preVat + vat);
 
   const warnings = [];
+  // DIESEL-NEGATIVE-TWO-PATHS (٣١ ديسمبر ٢٠٢٦، قرار main): split() بيرفض نصيب ديزل السالب،
+  //   وbuild() كان بيدّي تحذير ويكمّل ⇒ نقلة تحت التكلفة كانت بتعدي من مسار build. بقى يرفض زي split.
+  if (commissionNet < 0) {
+    return {
+      ok: false, code: 'DIESEL_NEGATIVE', owner, base_b: B, insurance_reserve: insuranceReserve,
+      agent, admin, diesel: 0, diesel_net: commissionNet, commission_net: commissionNet,
+      diesel_total: 0, shortfall: r2(-commissionNet), extras,
+      message: 'نصيب ديزل بالسالب (' + commissionNet + ') — سعر المالك ' + owner + ' + التأمين ' + insuranceReserve
+        + ' + الوكيل ' + agent + ' أكبر من الأساس B ' + B + ' بـ ' + r2(-commissionNet),
+    };
+  }
   if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + agentShare + ') اتحوّل لديزل — سعر العميل ما اتغيّرش');
   if (commissionNet < 0) warnings.push('العمولة الصافية بالسالب (' + commissionNet + '): الإداري أكبر من إجمالي نصيب ديزل — راجع النسب');
   if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير إداري ومن غير نسبة');
@@ -183,28 +197,20 @@ function split(clientPrice, ownerPrice, opts) {
   const extras = r2(Math.max(0, +o.extras || 0));
   // ٣١ ديسمبر ٢٠٢٦ (نموذج محمد النهائي): **المالك = نسبة المالك × الناولون** (٨٠٪ × T).
   //   سعر المورد المسجّل بيان مرجعي مش مبلغ الصرف، وديزل إجمالي = الباقي (٢٠٪ × T).
-  const owner = r2(T * c.owner);
-  // ٣١ ديسمبر ٢٠٢٦ (SHARES-ON-B): التأمين والوكيل زي الإداري — نسبة × **B** (سعر المالك) مش × السعر اللي جاي.
-  //   كلام محمد بالحرف: «نقلة ب ١٠٠٬٠٠٠ · العميل يدفع ١٠٣٬٠٠٠ · الوكيل ٢٬٠٠٠ · ديزل ٨٬٠٠٠ · التأمين ١٣٬٠٠٠»
-  //   ⇒ الوكيل ٢٪ × ١٠٠٬٠٠٠ · ديزل ٨٪ × ١٠٠٬٠٠٠ · التأمين ١٣٪ × ١٠٠٬٠٠٠.
-  //   قبل كده كانوا بيتحسبوا من T: الوكيل والتأمين بيكبروا مع سعر العميل بدل ما يفضلوا على سعر المالك،
-  //   ونفس المدخلات كانت تطلع أرقام مختلفة في `build` (B) و`split` (T).
-  // ٣١ ديسمبر ٢٠٢٦ (نموذج محمد 324132424 + 324153878): النسب كلها على **الناولون P** (أول مدخل)،
-  //   والمالك بياخد سعره المسجّل كامل. التأمين والوكيل بيتخصموا من إجمالي ديزل، مش بيتضافوا على العميل.
-  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(T * c.ins_reserve));
-  const agent = hasAgent ? r2(T * c.agent) : 0;
-  // ٣١ ديسمبر ٢٠٢٦ (انحدار p7): الإداري بيتحسب على الوعاء المسجّل على النقلة (السعر − الإضافات)
-  //   لو اتبعت `adminBase`. من غيره: B زي ما هو — مفيش تغيير في أي رقم قائم.
-  // ٣١ ديسمبر ٢٠٢٦ (ADMIN-BASE-B): أساس الإداري هو الأساس B (سعر المالك) — مش السعر اللي جاي.
-  //   دليل محمد: «نقلة ب ١٠٠٬٠٠٠ · العميل يدفع ١٠٣٬٠٠٠» ⇒ الإداري ٣٪ × سعر المالك.
-  //   قبل كده كان adminBase = T، فأي سعر داخل فيه الإداري كان بيتضاعف (١٠٣٬٠٠٠ ⇒ إداري ٣٬٠٩٠ بدل ٣٬٠٠٠).
-  const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : T;
+  // CLIENT-PRICE-DOUBLE-ADMIN (٣١ ديسمبر ٢٠٢٦، قرار main): T = **السعر النهائي اللي العميل بيدفعه**
+  //   (شامل الإداري، قبل الضريبة). فالأساس B = (T − الإضافات) ÷ (1 + الإداري) — وكل النسب على B.
+  //   قبل كده: owner = T×0.8 و admin = T×0.03 ⇒ الإداري بيتحسب مرتين (١٠٣٬٠٠٠ ⇒ مالك ٨٢٬٤٠٠).
+  const gross = r2(T - extras);
+  const B2 = r2(gross / (1 + c.admin));   // الأساس المشتق من السعر النهائي
+  const owner = r2(B2 * c.owner);
+  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B2 * c.ins_reserve));
+  const agent = hasAgent ? r2(B2 * c.agent) : 0;
+  const adminBase = B2;
   const admin = r2(adminBase * c.admin);
-  const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
-  const ruleClient = r2(owner + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
-  const commissionNet = r2(T - owner - insuranceReserve - agent);   // العمولة الصافية = الباقي بعد المالك والتأمين والوكيل
-  const dieselTotal = r2(commissionNet + admin);                    // اللي ديزل بتقبضه (فيه الإداري)
-  const preVat = r2(T + admin + extras);
+  const commissionNet = r2(B2 - owner - insuranceReserve - agent);   // صافي ديزل — مش من T عشان الإداري مايتحسبش مرتين
+  const dieselTotal = r2(commissionNet + admin);                     // إجمالي ديزل (فيه الإداري)
+  const ruleClient = r2(B2 + admin);                                  // سعر النقل قبل الإضافات
+  const preVat = r2(gross + extras);
   const vat = r2(preVat * c.vat);
   const warnings = [];
   if (r2(ruleClient - T) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + r2(T - owner) + ' والقاعدة ' + r2(ruleClient - owner) + ' (فرق ' + r2(T - ruleClient) + ')');

@@ -67,7 +67,7 @@ const zero = MR.build(8000, { cfg: { ins_reserve: 0 } });
 ok(zero.ok === false && zero.code === 'INSURANCE_ZERO', 'تأمين صفر غير معلن ⇒ الحساب بيقف', zero);
 const declared = MR.build(8000, { cfg: { ins_reserve: 0, ins_off: true } });
 ok(declared.ok === true && declared.insurance_reserve === 0, 'تأمين صفر معلن صريح ⇒ بيكمل', declared);
-eq(declared.pre_vat, 9000.00, 'اللي العميل بيدفعه من غير تأمين = ٩٬٠٠٠');
+eq(declared.pre_vat, 10300.00, 'اللي العميل بيدفعه من غير تأمين = ١٠٬٣٠٠ (ديزل = الباقي بعد الإداري)');
 
 console.log('\n== ٥) الإداري بند واحد: جزء من نصيب ديزل، مش زيادة فوقه');
 eq(ref.diesel_plus_admin, ref.diesel, 'اللي ديزل بتقبضه = ٨٠٠ (الإداري جوّاه)');
@@ -78,7 +78,7 @@ console.log('\n== ٦) العكس: من سعر العميل لسعر المالك
 eq(MR.ownerFromClient(10300), 8000.00, 'سعر عميل ١٠٬٣٠٠ ⇒ مالك ٨٬٠٠٠');
 
 console.log('\n== ٧) التقسيم على سعر متفق عليه (سعر النقل قبل الإداري = ١٠٬٠٠٠)');
-const sp = MR.split(10000, 8000);
+const sp = MR.split(10300, 8000);   // T بقى السعر النهائي اللي العميل بيدفعه (شامل الإداري)
 eq(sp.insurance_reserve, 1300.00, 'التأمين ١٬٣٠٠');
 eq(sp.agent, 200.00, 'الوكيل ٢٠٠');
 eq(sp.admin, 300.00, 'الإداري ٣٠٠');
