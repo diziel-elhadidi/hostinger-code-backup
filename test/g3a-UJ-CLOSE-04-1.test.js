@@ -1,32 +1,55 @@
 'use strict';
-// UJ-CLOSE-04-1 — بنود المنع: اللي بيمنع الإقفال هو المستندات الإجبارية لنوع العربية بس،
-// والمستندات الزيادة والنزاع المفتوح مايمنعوش.
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const ROOT = path.join(__dirname, '..');
-const DIR = path.join(os.homedir(), '.dz-test-g3aclose04-' + process.pid);
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, '.drill'), '1');
-process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
-try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot() { }, assertNotProdWrite() { }, drillActive: () => true, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
-try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert() { }, note() { }, warn() { } } }; } catch (e) { }
-let pass = 0, fail = 0;
-const ok = (l, c, x) => { if (c) { pass++; console.log('ok UJ-CLOSE-04-1: ' + l); } else { fail++; console.log('x UJ-CLOSE-04-1: ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 240) : '')); } };
-const D = require(path.join(ROOT, 'db'));
-const CD = require(path.join(ROOT, 'closedocs'));
-const DG = require(path.join(ROOT, 'docsgate'));
-const code = (x) => (typeof x === 'string' ? x : (x && x.code));
-const truck = code(D.insert('trucks', { head_plate: 'CL-1', type: 'تريلا', status: 'شغالة' }, 'test'));
-const op = code(D.insert('operations', { truck, status: 'تم التسليم', start_date: '2026-12-02' }, 'test'));
-const required = DG.requiredFor('تريلا');
-ok('فيه مستندات إجبارية معرّفة لنوع العربية', Array.isArray(required) && required.length > 0, required);
-const r1 = CD.review(op);
-ok('قبل أي مستند: الإقفال ممنوع', r1.can_close === false, r1.why);
-ok('بنود المنع ظاهرة بالاسم', Array.isArray(r1.blocking) && r1.blocking.length === required.length, r1.blocking);
-for (const k of required) { try { D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('trucks',?,?,'d.pdf','application/pdf',10,'x',?,'test')").run(truck, k, D.now()); } catch (e) { console.log('ATT_ERR', k, e.message); } }
-try { D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('trucks',?,?,'e.pdf','application/pdf',10,'x',?,'test')").run(truck, 'مستند زيادة', D.now()); } catch (e) { console.log('ATT_ERR2', e.message); }
-D.db.prepare("UPDATE operations SET dispute_open=1, dispute_deadline='2026-12-30' WHERE code=?").run(op);
-const r2 = CD.review(op);
-ok('بعد المستندات الإجبارية: الإقفال مسموح', r2.can_close === true, { blocking: r2.blocking, why: r2.why });
-ok('المستند الزيادة مش من بنود المنع', (r2.other || []).includes('مستند زيادة'), r2.other);
-ok('النزاع المفتوح مايمنعش الإقفال', r2.dispute && r2.dispute.open === true && r2.can_close === true, r2.dispute_ar);
-console.log('g3a-UJ-CLOSE-04-1: ' + pass + ' pass, ' + fail + ' fail');
-process.exit(fail ? 1 : 0);
+// UJ-CLOSE-04-1 — الإقفال بيتوقف على المستندات الإجبارية لنوع العربية بس.
+// مستند إضافي (مش من بنود المنع) مايوقفش الإقفال، والنزاع المفتوح مايمنعش الإقفال (UJ-DISP-10-1).
+const DIR = require('./_drill').mk('closedocs-');
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+const H = require('./_evharness').boot('closedocs');
+const CD = require('../closedocs');
+const DG = require('../docsgate');
+let n = 0, bad = 0;
+const ok = (c, m, x) => { n++; if (!c) { bad++; console.log('✗ ' + m + (x !== undefined ? ' :: ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + m); };
+const throws = (fn) => { try { fn(); return null; } catch (e) { return e; } };
+
+try {
+  const TYPE = 'جامبو';
+  H.ins('trucks', { code: 'TRK-CD', head_plate: 'س ص ع 8001', type: TYPE, status: 'متاحة', tons: 25 });
+  H.ins('operations', { code: 'OP-CD1', truck: 'TRK-CD', status: 'تم التسليم', start_date: '2026-12-28', delivery_date: '2026-12-29' });
+  const required = DG.requiredFor(TYPE) || [];
+
+  // ١) من غير مستندات ⇒ ممنوع الإقفال بسبب المستندات الإجبارية
+  const r1 = CD.review('OP-CD1');
+  ok(r1.can_close === false, '١) من غير مستندات: الإقفال ممنوع', JSON.stringify({ can_close: r1.can_close, blocking: r1.blocking }));
+  ok(Array.isArray(r1.blocking) && r1.blocking.length === required.length, '٢) بنود المنع = المستندات الإجبارية لنوع العربية', JSON.stringify({ req: required.length, blocking: r1.blocking.length }));
+  // وضع بوابة closedocs (warngate): «منع» = رمي ٤٠٠ · «تحذير/إيقاف» = نفس النتيجة بعلامة would_block.
+  const e1 = throws(() => CD.assertClose('OP-CD1'));
+  const blockedLoud = !!e1 && e1.status === 400 && /ناقص مستند إجباري/.test(String(e1.message));
+  let blockedSoft = null; try { blockedSoft = CD.assertClose('OP-CD1'); } catch (x) { }
+  ok(blockedLoud || (blockedSoft && blockedSoft.would_block === true), '٣) assertClose بيرفض برسالة واضحة (منع أو would_block)', (e1 && e1.message) || JSON.stringify(blockedSoft && { would_block: blockedSoft.would_block, mode: blockedSoft.mode }));
+
+  // ٢) مستند إضافي مش من بنود المنع مايوقفش الإقفال ولا يكمّل الناقص
+  H.ins('attachments', { entity: 'trucks', ref_code: 'TRK-CD', kind: 'مستند إضافي مش مطلوب', name: 'x.pdf', stored: 'x.pdf' });
+  const r2 = CD.review('OP-CD1');
+  ok(r2.can_close === false, '٤) المستند الإضافي لوحده ما بيفتحش الإقفال', r2.can_close);
+  ok(r2.other.length === 1, '٥) والمستند الإضافي بيتعرض كملاحظة مش كبند منع', JSON.stringify(r2.other));
+
+  // ٣) كل المستندات الإجبارية موجودة ⇒ ينفع نقفل
+  for (const k of required) H.ins('attachments', { entity: 'trucks', ref_code: 'TRK-CD', kind: k, name: k + '.pdf', stored: k + '.pdf' });
+  const r3 = CD.review('OP-CD1');
+  ok(r3.can_close === true && r3.blocking.length === 0, '٦) لما الإجباري كامل: الإقفال مسموح', JSON.stringify(r3.blocking));
+  let a3 = null; try { a3 = CD.assertClose('OP-CD1'); } catch (e) { a3 = { err: e.message }; }
+  ok(a3 && a3.can_close === true, '٧) وassertClose بيعدّي (can_close)', JSON.stringify(a3 && { can_close: a3.can_close, err: a3.err }));
+
+  // ٤) النزاع المفتوح مايمنعش الإقفال
+  H.D.db.prepare('UPDATE operations SET dispute_open=1, dispute_deadline=? WHERE code=?').run('2027-01-15', 'OP-CD1');
+  const r4 = CD.review('OP-CD1');
+  ok(r4.can_close === true, '٨) نزاع مفتوح: الإقفال لسه مسموح', r4.can_close);
+  ok(r4.dispute.open === true && /مابيمنعش الإقفال/.test(String(r4.dispute_ar || '')), '٩) والنزاع ظاهر بالنص إنه مايمنعش', r4.dispute_ar);
+  let a4 = null; try { a4 = CD.assertClose('OP-CD1'); } catch (e) { a4 = { err: e.message }; }
+  ok(a4 && a4.can_close === true, '١٠) وassertClose بيعدّي رغم النزاع', JSON.stringify(a4 && { can_close: a4.can_close, err: a4.err }));
+
+  // ٥) نقلة مش موجودة ⇒ ٤٠٤
+  const e5 = throws(() => CD.review('OP-NONE'));
+  ok(!!e5 && e5.status === 404, '١١) نقلة مش موجودة ⇒ ٤٠٤', e5 && e5.status);
+} catch (e) { bad++; console.log('✗ استثناء: ' + (e && e.message)); }
+try { H.done(null, { pass: n - bad, fail: bad }); } catch (x) { }
+if (bad) process.exitCode = 1;
