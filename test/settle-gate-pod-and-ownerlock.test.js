@@ -37,10 +37,18 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   const mkOffer = (code) => ins('offers', { code: 'OF-' + code, client: P, status: 'تم الاتفاق', approval: 'معتمد', cargo: 'بضاعة', is_test: 0 });
   const mkOp = (code) => { mkOffer(code); return ins('operations', { code, offer: 'OF-' + code, status: 'تم التسليم', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', supplier_price: 1000, client_price: 1500, c_cur: 'جنيه', is_test: 0, approval: 'معتمد' }); };
   const mkPod = (code) => ins('attachments', { entity: 'operations', ref_code: code, kind: K.POD_KIND, name: 'pod.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'ops' });
+  // POD-MISSING-TWO-SOURCES (٣٠/١٢/٢٠٢٦): إثبات التسليم المكتمل = صورة POD **و** توقيع المستلم على البوليصة.
+  // الفيكستشر القديم كان بيحط صورة بس، والبوابة بقى بترفضها صح — فبنبني الإثبات الكامل زي ما الشاشة بتبنيه.
+  const mkSig = (code) => {
+    const bolId = Number(ins('bols', { bol_no: 'DZL-T-' + code, seal_no: 'S-' + code, verify_code: 'V-' + code, op_code: code, version: 1, status: 'valid', snapshot: '{}', issued_by: 'qa', issued_at: new Date().toISOString() }).lastInsertRowid);
+    ins('bol_signatures', { bol_id: bolId, version: 1, role: 'receiver', signer_name: 'مستلم', method: 'email_code', signed_at: new Date().toISOString() });
+  };
+  const mkFullProof = (code) => { mkPod(code); mkSig(code); };
   const mkLock = (code, amount) => ins('owner_payables', { operation: code, version: 1, currency: 'جنيه', supplier_price: 1000, deductions: 0, amount, status: 'مقفول', locked_at: new Date().toISOString(), locked_by: 'ops' });
-  mkOp('OP-SG-A'); mkOp('OP-SG-B'); mkOp('OP-SG-C'); mkOp('OP-SG-D'); mkOp('OP-SG-E');
-  mkPod('OP-SG-B'); mkPod('OP-SG-C'); mkPod('OP-SG-D');
-  mkLock('OP-SG-C', 500); mkLock('OP-SG-D', 0); mkLock('OP-SG-E', 500);
+  mkOp('OP-SG-A'); mkOp('OP-SG-B'); mkOp('OP-SG-C'); mkOp('OP-SG-D'); mkOp('OP-SG-E'); mkOp('OP-SG-F');
+  mkFullProof('OP-SG-B'); mkFullProof('OP-SG-C'); mkFullProof('OP-SG-D');
+  mkPod('OP-SG-F');   // صورة POD من غير توقيع المستلم = إثبات ناقص
+  mkLock('OP-SG-C', 500); mkLock('OP-SG-D', 0); mkLock('OP-SG-E', 500); mkLock('OP-SG-F', 500);
   D.bump();
 
   const go = async (code) => { const r = await call('POST', '/api/portal/shipments/' + code + '/settle-ok', T, { ok: true }); return { s: r.status, j: J(r) }; };
@@ -50,6 +58,8 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ok(x.s === 400 && /حق صاحب العربية/.test(String((x.j && x.j.error) || '')), 'POD موجود وقفل ناقص = ٤٠٠ (حق صاحب العربية)', { s: x.s, e: x.j && x.j.error });
   x = await go('OP-SG-E');
   ok(x.s === 400 && /إثبات تسليم/.test(String((x.j && x.j.error) || '')), 'قفل موجود وPOD ناقص = ٤٠٠ (إثبات التسليم)', { s: x.s, e: x.j && x.j.error });
+  x = await go('OP-SG-F');
+  ok(x.s === 400 && String((x.j || {}).code || '') === 'POD_MISSING', 'صورة POD بلا توقيع مستلم = ٤٠٠ (إثبات ناقص)', { s: x.s, code: x.j && x.j.code });
   x = await go('OP-SG-C');
   ok(x.s === 200 && String((x.j || {}).settle_client_ok) === 'موافق' && !(x.j || {}).owner_warn, 'POD + قفل بمبلغ = ٢٠٠ ومفيش تحذير', { s: x.s, j: x.j });
   x = await go('OP-SG-D');
