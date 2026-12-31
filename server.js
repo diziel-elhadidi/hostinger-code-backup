@@ -2739,6 +2739,7 @@ async function apiInner(req, res, url) {
   if (await require('./vendorsuspend').route(ctx)) return;   // P40 VENDOR-SUSPEND: إيقاف/رفع إيقاف مزود بسبب
   if (await require('./vendorapproval').route(ctx)) return;   // P40 VENDOR-APPROVAL-BEFORE-ACTIVE: اعتماد/رفض مزود + تقرير تحت المراجعة
   if (await require('./vendordocs').route(ctx)) return;   // P40 VENDOR-DOC-EXPIRY-AUTO-SUSPEND: مستندات المزود بحالتها + تسجيل تاريخ الانتهاء + الجوب
+  if (await require('./vendorcredit').route(ctx)) return;   // P40 VENDOR-CREDIT-LIMIT: سقف ائتمان المزود + بوابة التجاوز + تنبيه + تقرير
   if (await require('./drvtraining').route(ctx)) return;   // تدريب واختبار السواقين
   if (await require('./expsplit').route(ctx)) return;   // UJ-EXPS-8: مصروف على أكتر من نقلة
   if (await require('./veriflog').route(ctx)) return;   // UJ-VR-10: سجل التحقق لكل حساب
