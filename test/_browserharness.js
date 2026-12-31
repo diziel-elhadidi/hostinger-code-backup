@@ -22,7 +22,7 @@ async function start(tag, opts) {
   const h = D.hashPw(pw);
   const uid = ins('users', { username: o.username || 'melhadidi', name: 'محمد', role: o.role || 'admin', salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: 'melhadidi@diziel-staff.com' });
   const tok = crypto.randomBytes(24).toString('hex');
-  ins('sessions', { token: D.th(tok), user_id: uid, expires: Date.now() + 86400000 });
+  ins('sessions', { token: tok, user_id: uid, expires: Date.now() + 86400000 });   // sessionRow بيـhash بنفسه — التخزين بالتوكن الخام
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const cookie = 'sid=' + tok;

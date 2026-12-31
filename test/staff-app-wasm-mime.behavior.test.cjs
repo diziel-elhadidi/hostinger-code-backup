@@ -27,7 +27,7 @@ function get(port, p, cookie) {
   const h = D.hashPw('pw-wasm-mime');
   const uid = ins('users', { username: 'melhadidi', name: 'محمد', role: 'admin', salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: 'melhadidi@diziel-staff.com' });
   const tok = crypto.randomBytes(24).toString('hex');
-  ins('sessions', { token: D.th(tok), user_id: uid, expires: Date.now() + 86400000 });
+  ins('sessions', { token: tok, user_id: uid, expires: Date.now() + 86400000 });
   const cookie = 'sid=' + tok;
 
   await new Promise(r => server.listen(0, '127.0.0.1', r));
