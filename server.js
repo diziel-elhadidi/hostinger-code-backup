@@ -155,7 +155,7 @@ function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
   if (!t) return null;
-  const _s = D.sessionRow(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.terms_need,u.prefs,u.hr_officer,u.it_officer,u.email_verified,u.phone_verified,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
+  const _s = D.sessionRow(t); if (!_s) return null; const r = D.withTest(() => D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.terms_need,u.prefs,u.hr_officer,u.it_officer,u.email_verified,u.phone_verified,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id));   // LOGIN-FILTERS-OUT-TEST-USERS (31 Dec 2026): session->user must see is_test rows, else a test-tagged account can never stay signed in if (r) r.expires = _s.expires;
   if (!r || !r.active) return null;
   { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   // 2026-12-11: expires كان ممكن يكون نص -> المقارنة بترجع NaN والجلسة تعيش للأبد
   if ((r.p_id && r.p_status !== 'نشط') || (r.d_id && r.d_status !== 'نشط')) return null;   // 2026-12-10: وقف الحساب = وقف الدخول (whitelist)
@@ -2334,15 +2334,15 @@ async function apiInner(req, res, url) {
     const b = await readBody(req); const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const un = OB.phoneNorm(raw) || raw;   // رقم الموبايل يُقبل بأي صيغة
     if (throttled(ip, un)) { note429(ip, un, 'login'); throw new HttpErr(429, 'محاولات كثيرة، حاول بعد ساعة'); }
     // H8: مقارنة غير حساسة للحالة (فهرس users_username_lower_uq) — من غير UPDATE على أي اسم موجود
-    const DV = require('./devices'); let trustCk = null; let u = D.db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(un);
+    const DV = require('./devices'); let trustCk = null; let u = D.withTest(() => D.db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(un));   // LOGIN-FILTERS-OUT-TEST-USERS: auth lookup sees is_test rows; every other query stays filtered
     // p54h28: الدخول برقم الموبايل لحسابات البوابة (اسمها cd-004 مثلًا): إن لم يوجد username بالرقم فابحث في users.phone ثم parties.phone (للحساب الذي رقمه فارغ). والرد دائمًا عام، والتكرار يُكشف بعد صحة كلمة المرور فقط
     let dupPhone = false;
     if (!u && OB.phoneNorm(raw)) {
       const pw9 = String(b.password || ''), pn9 = OB.phoneNorm(raw), pm9 = {}; for (const r9 of D.db.prepare('SELECT code, phone FROM parties').all()) pm9[String(r9.code || '').toLowerCase()] = OB.phoneNorm(r9.phone);
-      const cand = D.db.prepare("SELECT * FROM users WHERE phone IS NOT NULL AND phone<>'' OR party IS NOT NULL AND party<>''").all().filter((x) => { const up = OB.phoneNorm(x.phone); return up ? up === pn9 : (x.role === PT.ROLE && pm9[String(x.party || '').toLowerCase()] === pn9); }).filter((x) => x.hash && D.checkPw(pw9, x.salt, x.hash));
+      const cand = D.withTest(() => D.db.prepare("SELECT * FROM users WHERE phone IS NOT NULL AND phone<>'' OR party IS NOT NULL AND party<>''").all()).filter((x) => { const up = OB.phoneNorm(x.phone); return up ? up === pn9 : (x.role === PT.ROLE && pm9[String(x.party || '').toLowerCase()] === pn9); }).filter((x) => x.hash && D.checkPw(pw9, x.salt, x.hash));
       if (cand.length === 1) u = cand[0]; else if (cand.length > 1) dupPhone = true;
     }
-    if (!u && raw.indexOf('@') > 0) { try { const _em = D.db.prepare('SELECT * FROM users WHERE lower(email)=?').all(raw); if (_em.length === 1) u = _em[0]; } catch (e) {} }   // الدخول بالإيميل كمعرّف (حساب مراجعة Google Play 2026-12-13)
+    if (!u && raw.indexOf('@') > 0) { try { const _em = D.withTest(() => D.db.prepare('SELECT * FROM users WHERE lower(email)=?').all(raw)); if (_em.length === 1) u = _em[0]; } catch (e) {} }   // الدخول بالإيميل كمعرّف (حساب مراجعة Google Play 2026-12-13)
     // بند 481-ب (2026-12-18): حسابات الـAI/الوكلاء ممنوعة من الدخول التفاعلي. مفاتيح الخدمة والـAPI مش بتمر من هنا.
     if (u) { try { const _AI = require('./aistaff'); if (_AI.isBlocked(u.username)) { D.audit(u.username, 'login_blocked_ai_staff', 'users', String(u.id), failDetail(req, 'ai_staff_blocked')); throw new HttpErr(403, 'هذا الحساب للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.'); } } catch (e) { if (e && e.status === 403) throw e; } }
     // 2026-12-18 (أمر main): حارس الحسابات التجريبية — على أي بيئة مش تيست.

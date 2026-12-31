@@ -892,7 +892,21 @@ function insert(e, obj, user) {
   if (_wantCode) { try { _keepCode = !db.prepare('SELECT 1 AS x FROM "' + String(e) + '" WHERE code=?').get(_wantCode); } catch (err) { _keepCode = false; } }
   const code = _keepCode ? _wantCode : nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
-  const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
+  // INSERT-BIND-NAMED (٣١ ديسمبر ٢٠٢٦): `user` كان بيتبعت خام، فأي `D.insert(e, obj)` من غير فاعل
+  // بيربط undefined في created_by/updated_by ويرمي «Provided value cannot be bound to SQLite parameter N»
+  // برقم غامض مالوش علاقة باسم العمود. الافتراضي بقى 'system'، وأي قيمة مش قابلة للربط بتترمي بخطأ باسم العمود.
+  const _actor = (user == null || user === '') ? 'system' : user;
+  const _rowVals = fs_.map((f) => {
+    const v = (obj && Object.prototype.hasOwnProperty.call(obj, f.k)) ? obj[f.k] : null;
+    if (v === null) return null;
+    if (typeof v === 'string' || typeof v === 'bigint' || Buffer.isBuffer(v)) return v;
+    if (typeof v === 'number' && isFinite(v)) return v;
+    const _e = new Error('DINSERT-BAD-VALUE: القيمة المبعوتة لـ' + e + '.' + f.k + ' من نوع ' +
+      (v === undefined ? 'undefined' : Array.isArray(v) ? 'array' : typeof v) + ' مش قابلة للربط في SQLite — حوّلها لنص أو رقم قبل الإدراج.');
+    _e.code = 'DINSERT_BAD_VALUE'; _e.entity = e; _e.column = f.k; _e.value_type = typeof v;
+    throw _e;
+  });
+  const vals = [code, ..._rowVals, now(), now(), _actor, _actor];
   if (TEST_ENTITIES.includes(e)) {
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main، بعد تشخيص client-docs-gate):
     // **الوسم بيتحط من زارع البيانات التجريبية بس** — أو من بيئة تيست حقيقية.
