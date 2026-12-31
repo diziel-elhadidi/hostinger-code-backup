@@ -1,4 +1,5 @@
 'use strict';
+const TOTP = require('./totp');   // محرك TOTP الموجود (RFC 6238) — مسار التفعيل بيستخدمه، مش نسخة تانية
 // ============================================================================
 // التحقق بخطوتين (TOTP) — سياسة الأدوار + شاشة الإدارة + الاسترداد
 // قرار المالك 66020851 (إجباري على كل حسابات المستخدمين) وتصحيحه 66022046
@@ -301,6 +302,35 @@ async function route(ctx) {
       return send(res, 200, { ok: true, recovery: rc.codes, once: true }), true;
     }
     throw nf();
+  }
+
+  // ٣١ ديسمبر ٢٠٢٦ (BTN-2FA-SETUP-404): شاشة التفعيل كانت بتنادي `2fa/setup` و`2fa/enable` — **مسارات مش موجودة**،
+  // ومحرك TOTP نفسه موجود بالكامل في `totp.js` (RFC 6238 · base32 · أكواد استرجاع). الوصل هنا: مسار واحد
+  // (`twofa/setup` ثم `twofa/enable`) — مفيش مسارين للتحقق بخطوتين، والشاشة بتتنقل عليه.
+  if (p[0] === 'twofa' && (p[1] === 'setup' || p[1] === 'enable') && method === 'POST') {
+    const b = await readBody(req) || {};
+    const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
+    if (!row) throw nf();
+    if (p[1] === 'setup') {
+      if (row.totp_enabled) throw bad('التحقق بخطوتين مفعّل بالفعل على حسابك');
+      // تأكيد الهوية بكلمة المرور الحالية قبل توليد سر جديد (نفس قاعدة تجديد أكواد الطوارئ)
+      if (!(b.password && D.checkPw(String(b.password), row.salt, row.hash))) throw bad('كلمة المرور غير صحيحة');
+      const secret = TOTP.newSecret();
+      D.db.prepare('UPDATE users SET totp_secret=?, totp_enabled=0, totp_last=NULL WHERE id=?').run(secret, row.id);
+      D.audit(u.username, '2fa_setup_started', 'users', row.username, {});
+      const acc = (row.email || row.username || '') + '';
+      return send(res, 200, { ok: true, secret, uri: TOTP.uri(secret, acc, (D.getSettings() || {}).company_name || 'Diziel') }), true;
+    }
+    // enable: يتأكد الكود على السر المتولّد، يفعّل، ويرجّع أكواد الاسترجاع مرة واحدة
+    if (row.totp_enabled) throw bad('التحقق بخطوتين مفعّل بالفعل على حسابك');
+    if (!row.totp_secret) throw bad('ابدأ التفعيل الأول (مفيش سر متولّد على حسابك)');
+    const step = TOTP.verify(row.totp_secret, b.code, null);
+    if (step == null) throw bad('الكود غلط أو انتهت صلاحيته — جرّب الكود اللي في التطبيق دلوقتي');
+    const rc = TOTP.newRecovery();
+    D.db.prepare('UPDATE users SET totp_enabled=1, totp_recovery=?, totp_last=? WHERE id=?').run(JSON.stringify(rc.hashes), step, row.id);
+    D.audit(u.username, '2fa_enabled', 'users', row.username, {});
+    if (dropMeta) dropMeta(row.id);
+    return send(res, 200, { ok: true, recovery: rc.codes, once: true }), true;
   }
 
   // ===== شاشة الإدارة =====
