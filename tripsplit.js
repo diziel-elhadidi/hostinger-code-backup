@@ -64,7 +64,25 @@ function cfg() {
 
 // تعديل النسب من شاشة trip-split بيكتب في نفس مكان pricelayer (pricing.sales_layer.cases.single)
 // — مفيش إعداد تاني للفلوس.
+// ٣١ ديسمبر ٢٠٢٦ (حارس على نسب موجودة — محمد وافق عليه، مفيش رقم جديد ولا نسبة جديدة):
+//   **نسبة الوكيل ≤ نسبة العمولة.** عمولة الوكيل بتطلع من نصيب ديزل، فلو الوكيل أعلى من العمولة
+//   ديزل بتدفع الفرق من جيبها. الكود القديم كان بيرفض السالب و≥٥٠٪ بس — مفيش مقارنة بين الاتنين.
+const DIESEL_GUARD_CODE = 'DIESEL_BELOW_MIN';
+function assertAgentNotAboveDiesel(next) {
+  const a = +((next || {}).agent_commission_pct);
+  const d = +((next || {}).diesel_margin_pct);
+  if (!Number.isFinite(a) || !Number.isFinite(d)) return next;
+  if (a > d + 1e-9) {
+    const e = new Error('نسبة الوكيل ' + (Math.round(a * 10000) / 100) + '٪ أعلى من نسبة العمولة ' + (Math.round(d * 10000) / 100) +
+      '٪ — عمولة الوكيل بتطلع من نصيب ديزل، فالوكيل مايكنش أعلى من العمولة. مفيش أي حاجة اتغيرت.');
+    e.status = 400; e.code = DIESEL_GUARD_CODE;
+    e.agent_pct = a; e.diesel_pct = d;
+    throw e;
+  }
+  return next;
+}
 function saveCfg(pct) {
+  assertAgentNotAboveDiesel(pct);
   const st = D.getSettings() || {};
   const pricing = Object.assign({}, st.pricing || {});
   const layer = Object.assign({}, pricing.sales_layer || {});
@@ -457,4 +475,4 @@ async function route(ctx) {
   return send(res, 200, setOverride(p[1], b, u)), true;
 }
 
-module.exports = { warningsOf, freezeRates, hasFirstPayment, DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, insuranceCfg, saveInsurance, resolve, calc, calcFromSplit, splitOf, computedOp, linesFor, setOverride, clearOverride, overrideOf, route };
+module.exports = { warningsOf, freezeRates, hasFirstPayment, DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, assertAgentNotAboveDiesel, DIESEL_GUARD_CODE, insuranceCfg, saveInsurance, resolve, calc, calcFromSplit, splitOf, computedOp, linesFor, setOverride, clearOverride, overrideOf, route };
