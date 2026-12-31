@@ -47,12 +47,18 @@ function check(opCode, comp, deps) {
   // قرار محمد ٢٢ ديسمبر (الآجل معلومة مش منع) + قرار ١٩ ديسمبر (الفرد يدفع):
   // الآجل بيفتح التسليم للشركة/المصنع/المورد بس. فرد أو فئة فاضية أو مقاول:
   // «آجل» نص على العرض مش سياسة ائتمان معتمدة ⇒ البوابة تفضل تقيس التحصيل (مقفولة).
-  const CREDIT_CLASSES = ['شركة', 'مصنع', 'مورد'];
-  const cls0 = String(o.c_class || '').trim();
+  // ٣١ ديسمبر ٢٠٢٦ (DELIVER-GATE): كان الاستثناء بيتقرا من **عمود النقلة** بس (`o.c_class`)، والعمود ده
+  //   فاضي على النقلات الحقيقية (الفئة بتتسجل على الطرف). فالاستثناء كان موجود في الكود ومابيشتغلش أبدًا،
+  //   وكل عميل آجل كان بيتقفل بـBALANCE_OPEN. بقى يقرا الفئة: النقلة ← الطرف.
+  const cls0 = String(o.c_class || (() => {
+    try { const par = comp && comp.maps && comp.maps.par; const p = par && par.get ? par.get(String(o.client || '')) : null; return (p && (p.client_class || p.type)) || ''; } catch (e) { return ''; }
+  })() || '').trim();
   if (require('./payterms').isCredit(terms)) {
-    if (CREDIT_CLASSES.indexOf(cls0) >= 0) { out.why = 'CREDIT_TERMS'; out.client_class = cls0; return out; }
-    out.credit_text_only = true;   // آجل مكتوب بس الفئة مش مسموح لها بالآجل
-    out.client_class = cls0 || null;
+    // الآجل معلومة مش منع (قرار محمد ٢٢ ديسمبر). الاستثناء الوحيد الباقي: **فرد** مكتوب عليه آجل —
+    //   قرار ١٩ ديسمبر «الفرد يدفع» لسه قايم، والآجل عليه نص مش سياسة ائتمان. أي فئة تانية أو فاضية ⇒ يعدّي.
+    if (cls0 !== 'فرد') { out.why = 'CREDIT_TERMS'; out.client_class = cls0 || null; return out; }
+    out.credit_text_only = true;
+    out.client_class = cls0;
   }
   // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS (٣٠/١٢/٢٠٢٦): نفس دالة المستحق الواحدة في paygate (cinv، ولو مفيش فاتورة سعر النقلة + الإداري)
   // DELIVERY-GATE-ON-PRICE (٣٠/١٢/٢٠٢٦، قرار محمد عبر main): بوابة التسليم بتقارن على **سعر العميل المتفق عليه** (price)،
