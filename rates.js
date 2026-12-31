@@ -16,6 +16,12 @@ const KEYS = {
   vat_base_mode: { scopes: ['trip'], def: () => 'total', text: true },
   paper_bol_fee: { scopes: SCOPES, def: () => num('paper_bol_fee', 250) },
   commission_pct: { scopes: ['contract', 'client'], def: () => 0.18 },
+  // ٣١ ديسمبر ٢٠٢٦ (no-hardcoded-rates): الأرقام اللي كانت مكتوبة في مسارات الفلوس بقت مفاتيح هنا —
+  // المصدر الوحيد للافتراضي، وأي إعداد بيتقدّم عليه.
+  credit_warn_pct: { scopes: ['client'], def: () => num('credit_warn_pct', 0.70) },
+  profit_pct: { scopes: ['trip', 'contract'], def: () => num('profit_pct', 0.07) },
+  list_markup_pct: { scopes: ['trip', 'contract'], def: () => num('list_markup_pct', 0.10) },
+  det_review_pct: { scopes: ['trip'], def: () => num('det_review_pct', 0.10) },
   diesel_margin_pct: { scopes: [], def: () => null, readonly: true }
 };
 
@@ -112,4 +118,6 @@ function resolveFor(opCode, opts) {
   return out;
 }
 function err(code, message) { const e = new Error(message); e.code = code; e.status = 400; return e; }
-module.exports = { SCOPES, KEYS, READONLY, ensure, set, remove, resolve, resolveFor };
+// قيمة مفتاح من المصدر الوحيد (الإعدادات ← الافتراضي) — للنداءات اللي مش محتاجة ترتيب النطاقات
+function value(k) { const s = KEYS[k]; if (!s) throw err('RATE_KEY_UNKNOWN', 'مفتاح نسبة غير معروف: ' + k); return s.def(); }
+module.exports = { SCOPES, KEYS, READONLY, ensure, set, remove, resolve, resolveFor, value };

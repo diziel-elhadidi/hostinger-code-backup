@@ -52,14 +52,14 @@ const parseProf = (v) => { if (!v) return null; try { const p = typeof v === 'st
 let PLACE_PROF = new Map();
 // قرار المالك 54765421 (3 ديسمبر 2026): أي زيادة في وقت التحميل/التعتيق فوق 10% من الوقت المجاني
 // تروح «مراجعة أوبريشن» تلقائيًا. القفل على الفاتورة بس — النقلة نفسها ما تتقفلش.
-const DET_REVIEW_PCT = 0.10;
+const DET_REVIEW_PCT = () => require('./rates').value('det_review_pct');   // مراجعة العطلة — من rates/الإعدادات
 function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par = ctx && ctx.par, trk = ctx && ctx.trk, places = (ctx && ctx.places) || PLACE_PROF;
   const on = detOn(x), miss = [], tk = trk ? trk.get(x.truck) : null, auto = tk ? M.detKindOf(tk.type) : null, kind = M.DET_KINDS.includes(x.det_kind) ? x.det_kind : auto;
   if (!kind) miss.push(tk ? `نوع الشاحنة (${tk.type || 'فاضي'}) ليس جامبو ولا شاحنة` : 'نوع العربية ناقص');
   const local = Object.assign(M.detHourly(S), { currency: BASE, intl: false, src: 'المحلي الافتراضي' });
   const sites = []; for (const [k, l, h, pl] of [['load', 'التحميل', x.det_load_hours, x.from_place_id], ['unload', 'التعتيق', x.det_unload_hours, x.to_place_id]]) { if (!on.includes(l) || !(N(h) > 0)) continue;
     const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; const _fh = N(prof.free_hours), _ov = _fh > 0 ? (N(h) - _fh) / _fh : null;   // prof = بروفايل المكان أو المحلي
-    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && Math.round(_ov * 1e6) / 1e6 > DET_REVIEW_PCT, place: pl || null, prof }); }
+    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && Math.round(_ov * 1e6) / 1e6 > DET_REVIEW_PCT(), place: pl || null, prof }); }
   // عملة العطلة = عملة مكان العطلة نفسه (قرار المالك 55275840): تُحسب وتُعرض بعملة المكان، من غير أي تحويل ومن غير أي مقارنة بعملة حساب المورد أو العميل
   // بروفايل العميل يحدد مبلغه هو فقط، لا العملة. لو مكانان بعملتين: كل مكان بند مستقل بعملته (groups)، ولا رفض بسبب اختلاف العملة
   const pty = par ? par.get(x.client) : null, ov = pty ? parseProf(pty.det_profile_c) : null, cProf = ov ? Object.assign(M.detHourly({ det_hourly: ov }), { currency: ov.currency || BASE, src: 'بروفايل العميل' }) : null;   // بروفايل العميل بيحدد المبلغ بس وبعملته هو — ما ينفعش يتطبق على مكان بعملة تانية

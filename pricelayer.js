@@ -24,7 +24,7 @@ const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبال�
 //   الأرقام دي افتراضية بس — الشغّال هو اللي في الإعدادات (pricing.sales_layer.cases)
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): مفتاح stacking **اتشال خالص** — العمولة دايمًا جوه السعر، والإداري دايمًا فوقه.
 // agent_from: price (بند مستقل من السعر) أو dizel_share (خصم من نصيب ديزل)
-const DEFAULT_ADMIN_PCT = 0.03;
+const DEFAULT_ADMIN_PCT = () => require('./rates').value('admin_fee_pct');   // مفيش رقم هنا — المصدر rates/الإعدادات
 // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد ٩:٤٢ص): عمولة الوكيل إعداد واحد افتراضيه ٢٪.
 // الأرقام نفسها في ratedefaults.js مرة واحدة بس — tripsplit والشاشات والصفحات كلها بتقرا من هنا.
 const RD = require('./ratedefaults');
@@ -201,9 +201,9 @@ function layer() {
   const l = pricing().sales_layer || {};
   return {
     enabled: l.enabled === true,
-    profit_pct: l.profit_pct == null ? 0.07 : +l.profit_pct,
-    admin_pct: l.admin_pct == null ? 0.03 : +l.admin_pct,
-    list_markup: l.list_markup == null ? 0.10 : +l.list_markup,
+    profit_pct: l.profit_pct == null ? require('./rates').value('profit_pct') : +l.profit_pct,
+    admin_pct: l.admin_pct == null ? require('./rates').value('admin_fee_pct') : +l.admin_pct,
+    list_markup: l.list_markup == null ? require('./rates').value('list_markup_pct') : +l.list_markup,
     fuel_on: l.fuel_on !== false,
     final_price: l.final_price !== false,                                  // القاعدة الجديدة شغالة (سعر نهائي من فوق لتحت)
     admin_applies_to: l.admin_applies_to === 'direct' ? 'direct' : 'all',  // النطاق: كل الصفقات أو المباشر بس — من الإعدادات

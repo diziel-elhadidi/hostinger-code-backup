@@ -139,7 +139,7 @@ try {
   }
 } catch (e) { console.error('invoices migrate request_expenses:', e.message); }
 
-const CREDIT_WARN = 0.7;
+function CREDIT_WARN() { return require('./rates').value('credit_warn_pct'); }   // نسبة تحذير الائتمان — من rates/الإعدادات
 
 // 2026-12-12 (قرار محمد): الوعاء يُحدَّد بنوع الخدمة، لا إعداد واحد للكل.
 // settings.vat_base_by_service = { "<service_code>": "total" | "commission" | "exempt" }
@@ -737,7 +737,7 @@ function creditCheck(partyCode, addAmount) {
     has_limit: !!lim, limit, currency: (lim && lim.currency) || 'جنيه',
     outstanding, after,
     pct: pct === Infinity ? null : Math.round(pct * 1000) / 10,
-    warn: limit > 0 && pct >= CREDIT_WARN,
+    warn: limit > 0 && pct >= CREDIT_WARN(),
     block: after > limit,
     opened_by: lim && lim.set_by ? lim.set_by : null,
     opened_at: lim && lim.set_at ? lim.set_at : null
