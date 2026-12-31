@@ -4904,14 +4904,21 @@ const SETTINGS_NOT_SAVED = [];
         // فالقفل المالي بيحصل معاه **آليًا** في نفس المعاملة — مش تعديل حالة منفصل بيد المستخدم.
         D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO(), status: 'مقفلة مالياً', closed_by: u.name || u.username, closed_at: D.now() }, u.username);
         D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv });
-        D.audit(u.username, 'fin_close_via_settle', 'operations', o.code, { amount: o.sinv, status: 'مقفلة مالياً' }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
+        D.audit(u.username, 'fin_close_via_settle', 'operations', o.code, { amount: o.sinv, status: 'مقفلة مالياً', prev_status: o.status || 'تم التسليم' }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
       NT.settled(o.code, o, u);   // التوسعة: التسوية اتقفلت — للمورد + المالية
       return send(res, 200, { ok: true, amount: o.sinv });
     }
     if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط'); if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
     const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب إلغاء اعتماد التسوية');
     if (o._slinked > 0) throw bad('فيه دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
-    D.tx(() => { D.update('operations', o.code, { settled: null, settled_by: null, settled_at: null }, u.username); D.audit(u.username, 'unsettle', 'operations', o.code, { reason }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'unsettle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'إلغاء اعتماد التسوية: ' + reason }); } catch (e1) {} });
+    // SETTLE-NO-AUTO-CLOSE (قرار محمد ٣١ ديسمبر): إلغاء اعتماد التسوية بيفتح النقلة تاني —
+    // القفل اللي اتعمل آلي بيتشال بنفس الآلية، والحالة بترجع للي كانت قبل القفل (مسجلة في سطر التدقيق).
+    let _prevStatus = 'تم التسليم';
+    try {
+      const _fc = D.db.prepare("SELECT detail FROM audit WHERE entity='operations' AND code=? AND action='fin_close_via_settle' ORDER BY id DESC LIMIT 1").get(o.code);
+      if (_fc && _fc.detail) { const _d = JSON.parse(_fc.detail); if (_d && _d.prev_status) _prevStatus = String(_d.prev_status); }
+    } catch (e1) { }
+    D.tx(() => { D.update('operations', o.code, { settled: null, settled_by: null, settled_at: null, status: _prevStatus, closed_by: null, closed_at: null }, u.username); D.audit(u.username, 'unsettle', 'operations', o.code, { reason, reopened_to: _prevStatus }); D.audit(u.username, 'fin_close_via_settle_undo', 'operations', o.code, { reason, reopened_to: _prevStatus }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'unsettle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'إلغاء اعتماد التسوية: ' + reason }); } catch (e1) {} });
     return send(res, 200, { ok: true });
   }
 
