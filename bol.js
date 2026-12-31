@@ -21,8 +21,10 @@ const _mustRead = (where, fn, Err) => {
   try { return fn(); }
   catch (e) {
     _bolReadNote(where, e);
-    const E = Err || Error;
-    const err = new E('تعذر إصدار البوليصة (' + where + '): ' + ((e && e.message) || e));
+    const msg = 'تعذر إصدار البوليصة (' + where + '): ' + ((e && e.message) || e);
+    // ⚠️ HttpErr توقيعه (code, msg) — `new HttpErr('نص')` بيحط النص في status ويسيب message فاضي،
+    //   فالعميل كان بياخد ٥٠٠ من غير أي رسالة. لازم (500, msg).
+    const err = Err ? new Err(500, msg) : new Error(msg);
     err.status = 500; err.code = 'BOL_READ_FAILED'; err.where = String(where);
     throw err;
   }
