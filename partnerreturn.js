@@ -19,7 +19,9 @@ const W = require('./wallet');
 
 const TYPE = 'عائد إحالة';
 const PCT_KEY = 'referral_pct';
-const DEFAULT_PCT = 5;
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد): البذرة في meta.DEFAULT_SETTINGS.referral_pct، والإعداد الناقص = رفض صريح
+//   بدل صفر صامت (كان بيرجّع ٠ ويحسب مكافأة صفر من غير ما حد يعرف).
+const DEFAULT_PCT = (() => { try { const d = require('./meta').DEFAULT_SETTINGS || {}; return +d.referral_pct; } catch (e) { return NaN; } })();
 const KINDS = ['named', 'heir'];
 const PARTY_WALLET = { 'عميل': 'client', 'عميل مباشر': 'client', 'مورد': 'supplier', 'مالك فرد': 'owner', 'مالك': 'owner', 'وكيل': 'agent', 'سائق': 'driver' };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
@@ -58,8 +60,16 @@ function cfg() {
   let S = {};
   try { S = D.getSettings() || {}; } catch (e) { S = {}; }
   const raw = ar2en(S[PCT_KEY]);
-  const n = raw === '' ? DEFAULT_PCT : Number(raw);
-  const pct = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0;
+  if (raw == null || raw === '') {
+    const e = new Error('نسبة المكافأة (referral_pct) مش مسجّلة — سجّلها في الإعدادات الأول');
+    e.code = 'REFERRAL_PCT_NOT_SET'; throw e;
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 100) {
+    const e = new Error('نسبة المكافأة غير صالحة (' + raw + ') — من صفر لـ١٠٠');
+    e.code = 'REFERRAL_PCT_INVALID'; throw e;
+  }
+  const pct = Math.min(n, 100);
   return { pct: r2(pct), key: PCT_KEY, default_pct: DEFAULT_PCT, configured: pct > 0, raw: raw === '' ? null : raw };
 }
 

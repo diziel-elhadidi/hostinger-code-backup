@@ -4,10 +4,22 @@
 // ملاحظة: النقلات الملغاة مستثناة. العمولة بتتحسب للعرض (read-only) لحد ما يبقى فيه ترحيل محاسبي معتمد.
 const D = require('./db');
 // PCT-ONE-UNIT: الرقم ده **نسبة** (٠٫٢٥٪) زي ما بيتخزن في الإعداد، والتحويل للكسر من pct.js وحده.
-const DEFAULT_PCT = 0.25;
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد): مفيش احتياطي مخفي. البذرة في meta.DEFAULT_SETTINGS
+//   (sales_commission_pct = ٠٫٢٥ معناها **٠٫٢٥٪** — الحساب بيقسم على ١٠٠)، والإعداد الناقص = رفض صريح.
+const DEFAULT_PCT = (() => { try { const d = require('./meta').DEFAULT_SETTINGS || {}; return +d.sales_commission_pct; } catch (e) { return NaN; } })();
 const P = require('./pct');
 const r2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
-function pct() { try { const s = D.getSettings() || {}; const v = Number(s.sales_commission_pct); return Number.isFinite(v) && v >= 0 ? v : DEFAULT_PCT; } catch (e) { return DEFAULT_PCT; } }
+function pct() {
+  let s = null;
+  try { s = D.getSettings() || {}; } catch (e) { s = null; }
+  const raw = s ? s.sales_commission_pct : null;
+  const v = Number(raw);
+  if (raw == null || raw === '' || !Number.isFinite(v) || v < 0) {
+    const e = new Error('عمولة المبيعات مش مسجّلة — سجّل settings.sales_commission_pct (٠٫٢٥ = ٠٫٢٥٪) الأول');
+    e.code = 'SALES_COMMISSION_NOT_SET'; throw e;
+  }
+  return v;
+}
 
 function forMonth(month) {
   const mm = /^\d{4}-\d{2}$/.test(String(month || '')) ? String(month) : new Date().toISOString().slice(0, 7);

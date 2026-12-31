@@ -1,4 +1,6 @@
 'use strict';
+// مصدر أرقام النسب الوحيد هو ratedefaults — البذرة تحت بتقرا منه، مفيش رقم مكرر هنا.
+const RD = require('./ratedefaults');
 // تعريف الكيانات والحقول والصلاحيات. كل شيء في الواجهة والـ API يتولد من هنا.
 const BASE_ROLES = { privacy_officer:'مسؤول الخصوصية', admin:'مدير النظام', executive:'مدير تنفيذي', sales:'المبيعات', operations:'العمليات', accountant:'محاسب', fin_mgr:'المدير المالي', data:'مسؤول بيانات الأسطول', followup:'مسؤول المتابعة', reports:'مسؤول التقارير', office:'مساعدة المكتب', infosec:'مديرة أمن المعلومات',   // 253/254/255/256
 };
@@ -235,7 +237,13 @@ const DEFAULT_SETTINGS = {
   // جزاء تأخير التسليم (قرار المالك 54765421): ٠٫٥٪ من النولون لكل يوم · سقف ١٠٪ · سماح ٤ ساعات.
   // الوحدة نسبة مئوية (٠٫٥ = ٠٫٥٪).
   late_delivery: { pct_per_day: 0.5, cap_pct: 10, grace_hours: 4 },
-  quote_valid_days: 15, unit_rate_max: 5000000, trip_total_max: 50000000, pay_sched_deposit: 10, pay_sched_contract: 10, pay_sched_after_load: 50, pay_sched_before_unload: 40, unit_rate_max_factor: 10,
+  quote_valid_days: 15, unit_rate_max: 5000000, trip_total_max: 50000000, pay_sched_deposit: 10, pay_sched_contract: 10, pay_sched_after_load: 50, pay_sched_before_unload: 40,
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: رقم واحد في DEFAULT_SETTINGS): النسب الفعّالة كانت في ratedefaults
+  //   ومش مزروعة في الإعدادات، فأي قراءة من getSettings كانت بترجع فاضي. البذرة هنا بتقرا من ratedefaults.
+  truck_pct: RD.DEFAULT_TRUCK_PCT, insurance_reserve_pct: RD.DEFAULT_INSURANCE_RESERVE_PCT,
+  admin_on_top_pct: RD.DEFAULT_ADMIN_ON_TOP_PCT, agent_commission_pct: RD.DEFAULT_AGENT_PCT,
+  diesel_pct: RD.DEFAULT_COMM_PCT, client_markup_pct: RD.DEFAULT_CLIENT_MARKUP_PCT,
+  sales_commission_pct: 0.25, referral_pct: 5, unit_rate_max_factor: 10,
   // 1718 FM-12 / INSURANCE-DECLARATION-REQUIRED-FM12: إقرار التأمين إجباري على الإفصاح (مش على الشراء).
   //   محمد لو طلب تخفيفه: المفتاح ده بيتحوّل false — والمنطق كله في reqsteps.js (مكان واحد).
   req_insurance_required: true,
