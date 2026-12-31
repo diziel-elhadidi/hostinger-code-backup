@@ -11,6 +11,11 @@ const K = require('../compute');
 const IV = require('../invoices');
 const DW = require('../dwell');
 DW.ensure();
+// 2026-12-31 (SETUP-FIX): قرار ٢٨ ديسمبر بقى «مفيش بلوك مجاني» — السماح الافتراضي بقى صفر،
+// واللي عايز سماح بيكتبه صريح في det_free_hours_*. السيناريو هنا «٢٤ انتظار − ٦ سماح»،
+// فالفيكستشر لازم يقول الـ٦ صريح بدل ما يتوقعها افتراضي.
+D.setSetting('det_free_hours_load', 6);
+D.setSetting('det_free_hours_unload', 6);
 
 // عطلة حقيقية من علامات السواق: ٢٤ ساعة انتظار على التحميل (سماح ٦) = ١٨ ساعة بلوكات = يوم واحد
 D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?')
@@ -48,7 +53,9 @@ t.ok(Math.abs((on.subtotal - off.subtotal) - 700) < 0.01, 'الفرق بين ا�
 t.ok(dwellLines(off).length <= 1 && dwellLines(on).length <= 1, 'مفيش أي حالة يطلع فيها أكتر من سطر عطلة', JSON.stringify({ off: dwellLines(off).length, on: dwellLines(on).length }));
 
 // ٤) نقلة من غير عطلة: المفتاح مفتوح برضه = صفر سطور
-const op2 = H.code(D.insert('operations', { offer: s.offer, client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه', has_custody: 'لا' }, 'test'));
+// 2026-12-31 (SETUP-FIX): operations مفيهاش عمودي client/supplier — العميل والمورد بيتقروا من العرض
+// (offer)، والحقن بيهم كان بيرمي DINSERT-UNKNOWN-COLUMN قبل أي فحص. اتشالوا من الفيكستشر.
+const op2 = H.code(D.insert('operations', { offer: s.offer, truck: s.truck, driver: s.driver, status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه', has_custody: 'لا' }, 'test'));
 t.ok(dwellLines(IV.linesFor(Object.assign({}, K.computeAll().maps.ops.get(op2), { c_det: 0 }))).length === 0, 'نقلة بدون عطلة: مفيش سطر عطلة حتى لو المفتاح مفتوح', '');
 
 // ٥) صلاحية المفتاح: مالك أو مفوّض بالاسم — الأدمن لأ (قاعدة أمر-٢٧٧)

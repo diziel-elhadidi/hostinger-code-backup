@@ -1,4 +1,8 @@
 'use strict';
+// TEST-FIXTURE-FILTER-OFF-1231: التيست بيعمل صفوفه بنفسه (والدرّيل اسمه dz-test-* فبيتوسم is_test)،
+// وفلتر القراءة شغال افتراضيًا زي برود — فلازم يتقفل جوه الملف ده بس عشان يقدر يقرا اللي عمله.
+// نفس نمط test/uj-36-ar01-archive.test.js (TEST-FIXTURE-FILTER-OFF-1227).
+process.env.FORCE_TEST_FILTER = '0';
 // test/uj-261-load08-weigh-photo.test.js — بند ٢٦١ (UJ-LOAD-08): صورة تذكرة الميزان مع كل وزن.
 //   node test/uj-261-load08-weigh-photo.test.js
 const fs = require('node:fs'), path = require('node:path');
