@@ -798,6 +798,9 @@ function prepare(e, input, u, existing, opts = {}) {
     if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200');
     if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: لازم يكون بين 1 و 20');
   }
+  // DEF-005 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): أي رقم قومي راجع مقنّع من الشاشة يتجاهل تمامًا —
+  // ممنوع يتكتب في القاعدة. الحارس صريح (nidguard.isMasked) ومش معتمد على فشل التحقق بالصدفة.
+  if (out && typeof out === 'object' && require('./nidguard').stripMasked(out)) { if (full && typeof full === 'object') delete full.national_id; }
   if (e === 'drivers') {
     if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
@@ -4394,6 +4397,9 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./backup').route({ req, res, url, p, method, u, send, forbid })) return;
   if (await require('./rent').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, visibleRow })) return;
   if (await AS.route({ req, res, url, p, method, u, send, nf, bad, forbid, readBody, canSeeFin })) return;   // المساعد الداخلي: بحث / أسئلة جاهزة / دليل خطوات + إجراءات وتقرير وسجل ومصادر (assist2)
+  // OPS-ACCEPT-ONBEHALF (٣١ ديسمبر ٢٠٢٦، قرار محمد ٣:٣٨ص): المكتب يوافق بدل العميل/المالك/السواق
+  // بسبب مكتوب + تدقيق + مفتاح إعدادات ops_accept_override. مسار واحد للتلاتة.
+  if (await require('./opsaccept-onbehalf').route({ req, res, p, method, u, send, readBody, forbid, bad })) return;
   if (await require('./docscore').route({ req, res, url, p, method, u, send, readBody, nf })) return;   // نسبة التوثيق: البوابات · النواقص · المشروع · الاعتماد قبل الاحتساب
   if (await require('./notiftypes').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return;   // أنواع الإشعارات: سجل واحد + عدّاد (UJ-NT-02)
   if (await require('./closedocs').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return;   // مراجعة مستندات الإقفال + أثر النزاع (UJ-CLOSE-04-2 · UJ-DISP-10-1)
@@ -4727,7 +4733,12 @@ const SETTINGS_NOT_SAVED = [];
       // معتمدة والشحنة مسلّمة ومفيش نزاع مفتوح — القرار في gates.canCloseSettlement، مش بمقارنة نص هنا.
       { const _CL = require('./gates').canCloseSettlement({ approved: 'معتمد', remainder: 0, dispute_open: false }, o);
         if (!_CL.ok) { const _e = bad(_CL.message_ar); _e.code = _CL.code; throw _e; } }
-      D.tx(() => { D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO() }, u.username); D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
+      // SETTLE-AUTO-CLOSE (قرار محمد ٣١ ديسمبر ٢٠٢٦): القفل المالي بيتم جوه مسار التسوية نفسه.
+      //   قبل كده: القفل بيطلب تسوية معتمدة (finCloseMissing → _spay)، والتسوية المعتمدة بتمنع أي تعديل
+      //   على النقلة بحارس server.js:1138 ⇒ القفل المالي كان مستحيل على أي نقلة مسوّاة (دورة مقفولة).
+      //   دلوقتي: بعد اعتماد التسوية بنقفل النقلة مالياً كخطوة أخيرة آلية، والتدقيق بيسجل إن ده من مسار التسوية.
+      D.tx(() => { D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO(), status: 'مقفلة مالياً', closed_by: u.username, closed_at: K.todayISO() }, u.username);
+        try { D.audit(u.username, 'fin_close_via_settle', 'operations', o.code, { amount: o.sinv, note: 'قفل مالي تلقائي بعد اعتماد التسوية' }); } catch (e) { } D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
       NT.settled(o.code, o, u);   // التوسعة: التسوية اتقفلت — للمورد + المالية
       return send(res, 200, { ok: true, amount: o.sinv });
     }
@@ -4834,18 +4845,18 @@ const SETTINGS_NOT_SAVED = [];
     const _ins = _trk ? (() => { try { const r = require('./insure').startCheck({ truck: _trk, trailer_code: String(url.searchParams.get('trailer') || '').trim() }); return { ok: r.ok, why: r.why, warning_only: true }; } catch (e) { return { ok: null, why: ['تعذّر فحص التأمين'], warning_only: true }; } })() : null;
     return send(res, 200, { insurance: _ins, driver: code, name: d.name || '', ok: !!g.ok, missing: g.missing, why: g.why, is_test: !!NG.IS_TEST, allows_placeholder: !!NG.allowsPlaceholder(), nid_placeholder: NG.isPh(d) ? 1 : 0, nid_shown: NG.shown(d), license_exp: d.license_exp || '', face: !!(String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()), gate_on: !!DG.applies(code) });
   }
+  // ASSIGN-GATE-CHECK-500 (٣١ ديسمبر ٢٠٢٦): _maskGateNid كانت معرّفة جوه بلوك report ومستخدمة في check كمان
+  // ⇒ ReferenceError ⇒ ٥٠٠ دايمًا. التعريف بقى قبل الفرعين (نفس نطاق الدالة). نفس إصلاح cc9df205d.
+  const _maskGateNid = (o) => {
+    try {
+      if (!o || typeof o !== 'object') return o;
+      const NGm = require('./nidguard');
+      const full = NGm.canSeeFull(u);
+      return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
+    } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
+  };
   if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وجه) والناقص عنده
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
-    // NATIONAL-ID-EXPOSURE (٣٠/١٢/٢٠٢٦): بوابة الإسناد كانت بترجّع الرقم القومي الخام لأي حد عنده drivers.view
-    // (موظف التشغيل كمان). بنمرّره على نفس nidguard اللي /api/drivers بيستخدمه: كامل للأدمن/HR · مقنّع لغيره.
-    const _maskGateNid = (o) => {
-      try {
-        if (!o || typeof o !== 'object') return o;
-        const NGm = require('./nidguard');
-        const full = NGm.canSeeFull(u);
-        return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
-      } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
-    };
     const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
     const _agrOut = Object.assign({}, _agr, {
       rows: (Array.isArray(_agr && _agr.rows) ? _agr.rows : []).map((r) => Object.assign({}, r, { nid: _maskGateNid(r && r.nid) })),
@@ -4887,7 +4898,7 @@ const SETTINGS_NOT_SAVED = [];
   // brief لوحده بس هو اللي بيتفعّل؛ مع أي باراميتر تاني (per/page/q/f./sort/flt) الرد زي ما هو بالحرف.
   const BRIEF_COLS = { operations: ['id', 'code', 'status', 'client', 'client_name', 'client_type', 'sales_emp_name', 'ops_emp_name', 'from_place', 'to_place', 'start_date', 'date', 'truck', 'trailer_code', 'plate', 'driver', 'driver_name', 'supplier', 'supplier_name', 'cargo', 'tons', 'client_price', 'is_test', '_arch'] };
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
-    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
+    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign(visibleRow(e, r, u), { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
@@ -4928,6 +4939,15 @@ const SETTINGS_NOT_SAVED = [];
     const buf = IP.xlsx([inFields.map(f => f.l), inFields.map(f => smp[f.k] ?? (f.def === 'today' ? K.todayISO() : f.def ?? ''))], def.title);
     res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${e}-template.xlsx"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.end(buf); return true;
+  }
+  // DEF-005 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): مسار واحد بس بيرجّع الرقم القومي كامل،
+  // وللصلاحية الكاملة بس (admin/executive/hr/officer/owner/super) — أي حد تاني ٤٠٣، والقراءة تتسجل في التدقيق.
+  if (method === 'GET' && p[2] === 'full-id' && (e === 'drivers' || e === 'parties' || e === 'agents')) {
+    const NG = require('./nidguard');
+    if (!NG.canSeeFull(u)) throw forbid('الرقم القومي الكامل مش من صلاحيتك — اطلبه من الإدارة أو الـHR');
+    const _fr = comp.R[e].find(x => x.code === p[1]); if (!_fr || hideRowP(_fr)) throw nf();
+    try { D.audit(u.username, 'nid_full_read', e, p[1], {}); } catch (e1) {}
+    return send(res, 200, { code: _fr.code, national_id: String(_fr.national_id || '') });
   }
   if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
   if (method === 'POST' && p[1] === 'import') {
@@ -5301,6 +5321,26 @@ function serveStatic(req, res, url) {
     const _d = PTp.payload(_tk);
     res.writeHead(_d ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
     return res.end(_d ? PTp.page(_tk) : '<h1>رابط غير صالح</h1>');
+  }
+  // WATCH-LINK-404 (٣١ ديسمبر ٢٠٢٦ — عيب من عمود مفتوح أ): /api/track-share بيبعت للعميل لينك /w/<wtoken>
+  // والسيرفر مكانش بيخدم المسار خالص ⇒ ٤٠٤ مطابق لأي مسار عشوائي. الوصل هنا: نفس صفحة التتبع العامة،
+  // والتوكن بيتحقق من track_links (والمشيَّر بيتقفل). مفيش بيانات جديدة بتتفتح — نفس حقول /t/ المحظورة.
+  if (req.method === 'GET' && /^\/w\/[A-Za-z0-9_-]{20,64}\/?$/.test(pth)) {
+    const _TRw = require('./track');
+    if (_TRw.tooMany('watchp|' + String((req.socket && req.socket.remoteAddress) || ''), 60)) {
+      res.writeHead(429, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '60', 'X-Robots-Tag': 'noindex, nofollow' });
+      return res.end('<h1>محاولات كثيرة، انتظر دقيقة</h1>');
+    }
+    const _Lw = _TRw.watchOf(pth.split('/')[2]);
+    const _PTw = require('./pubtrack');
+    const _tkw = (_Lw && !_Lw.revoked) ? _PTw.ensureTrackNo(_Lw.operation) : null;
+    res.writeHead(_tkw ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    return res.end(_tkw ? _PTw.page(_tkw) : '<h1>رابط غير صالح</h1>');
+  }
+  // PORTAL-404 (نفس العيب): /portal مكانش متسجل أصلاً فكان بيرجع ٤٠٤. بيوجّه على بوابة العميل الشغالة.
+  if (req.method === 'GET' && /^\/portal\/?$/.test(pth)) {
+    res.writeHead(302, Object.assign(SEC(false), { Location: '/app/client/', 'Cache-Control': 'no-store' }));
+    return res.end();
   }
   if (req.method === 'GET' && /^\/r\/[A-Za-z0-9_-]{20,64}\/?$/.test(pth)) {   // BOL-RECEIVER-LINK (٢٩ ديسمبر ٢٠٢٦، قرار محمد): نسخة المستلم بلينك عام — من غير تسجيل دخول، وبينتهي مع قفل الصرف
     if (TR.tooMany('bolr|' + clientIp(req), 60)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } });

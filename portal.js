@@ -855,6 +855,14 @@ function shipment(c, o, kind, perms) {
     } catch (e) { s.truck = null; }
   }
   if (perms.accounts && kind === 'client') Object.assign(s, { currency: o.c_cur, price: o.client_price ?? null, invoiced: o.cinv, paid: o.camt, remaining: o.crem, pay_status: o.cst }, o._kx ? { commission: { currency: o.k_cur, invoiced: o.kinv, paid: o.kamt, remaining: o.krem } } : {});
+  // VAT-BREAKDOWN-CLIENT (قرار محمد ٣١ ديسمبر ٢٠٢٦): العميل كان بيشوف «المطلوب» شامل الضريبة من غير ما يشوف إن
+  //   منه ضريبة، فكان يدفع «المتبقي» اللي فاكره ويتبقى عليه فرق. عرض بس — من غير أي تغيير في أي حساب.
+  if (perms.accounts && kind === 'client') {
+    try {
+      const _iv = D.db.prepare('SELECT invoice_no,subtotal,vat_rate,vat_amount,total,currency FROM invoices WHERE op_code=? ORDER BY id DESC LIMIT 1').get(o.code);
+      if (_iv) s.invoice = { invoice_no: _iv.invoice_no, currency: _iv.currency, subtotal: _iv.subtotal, vat_rate: _iv.vat_rate, vat_amount: _iv.vat_amount, total: _iv.total, paid: o.camt, remaining_total: Math.max(0, Math.round((Number(_iv.total) || 0) - (Number(o.camt) || 0))), note: 'المتبقي شامل الضريبة (' + (_iv.subtotal ?? '') + ' + ضريبة ' + (_iv.vat_amount ?? '') + ')' };
+    } catch (e) { /* مفيش فاتورة = مفيش تفصيل */ }
+  }
   if (perms.accounts && kind === 'supplier') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });
   if (kind === 'client' || kind === 'supplier' || kind === 'owner') { const dv = K.detView(o, kind === 'client' ? 'client' : 'supplier', !!perms.accounts && kind !== 'owner'); if (dv) s.det = dv; }
   if (kind !== 'broker') { const cv = K.calcView(o); if (cv) s.calc = cv; }

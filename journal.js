@@ -10,10 +10,12 @@ const M = require('./meta'); const K = require('./compute'); const D = require('
 const { N, round2, blank } = K;
 const ACC = { ins_rev: 'إيرادات تأمين بضاعة', ins_cost: 'تكلفة تأمين بضاعة', ins_pay: 'مستحق لشركات التأمين', comm: 'إيرادات عمولات', wht_in: 'ضرائب مخصومة من العملاء (لنا عند المصلحة)', wht_out: 'ضرائب خصم وتحصيل (مستحقة للمصلحة)', tax_settle: 'تسويات ضريبية', rev: 'إيرادات النقل', vat: 'ضريبة القيمة المضافة', cost: 'تكلفة النقل', hold: 'موردين تحت التسوية', other_rev: 'إيرادات أخرى', other_cost: 'تكاليف موردين أخرى', exp: 'مصروفات عامة', wait: 'عُهد على نقلات غير مسعّرة', wo: 'إيرادات أوامر شغل لم تُنفذ بعد' };
 const KIND = { wht: 'خصم ضريبي', vat: 'ضريبة مؤكدة', tax: 'سداد ضريبة', cinv: 'فاتورة عميل', sinv: 'فاتورة مورد', shold: 'فاتورة مورد (تحت التسوية)', cust: 'عهدة', recog: 'اعتراف إيراد', recv: 'تحصيل من عميل', pay: 'سداد لمورد', charge: 'مستحق يدوي', exp: 'مصروف عام' };
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد: قيد التأمين مستقل): نوع قيد لوحده عشان مايتحطّش جوه قيد الفاتورة
+KIND.ins_hold = 'تأمين محجوز';
 KIND.inst_inv = 'فاتورة أقساط'; KIND.inst_due = 'استحقاق قسط'; KIND.inst_pay = 'سداد قسط';
 KIND.inst_cn = 'إشعار دائن أقساط'; KIND.inst_dn = 'إشعار مدين أقساط';
 KIND.cn = 'إشعار دائن';   // UJ-CP-6.1: إشعار دائن للعميل (مستند credit_notes)
-const ORDER = [KIND.inst_inv, KIND.inst_cn, KIND.inst_dn, KIND.inst_due, KIND.inst_pay, KIND.cn, KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
+const ORDER = [KIND.ins_hold, KIND.inst_inv, KIND.inst_cn, KIND.inst_dn, KIND.inst_due, KIND.inst_pay, KIND.cn, KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
 
 // UJ-INSTALL-LEDGER (2026-12-22): قيود الأقساط في الدفتر حسب إعداد install_ledger_mode.
 //   off = مفيش قيود (الافتراضي — السلوك القديم بالحرف)
@@ -156,6 +158,14 @@ function build(opts) {
     const _cVat = _vatApplies ? N(o.c_vat_amt) : 0, _kVat = _vatApplies ? N(o.k_vat_amt) : 0;
     const _bVat = (b) => (_vatApplies ? N(b.c_vat) : 0);
     if (o._kx && o.kinv) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, _kVat]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318108472 · 318119615): التأمين المحجوز من قسمة النقلة **pass-through** —
+    // بيتحصّل ويتدفع للمؤمن، مش تكلفة على ديزل ولا على المالك. القيد على حساب مستقل:
+    // من ح/ إيرادات النقل → إلى ح/ مستحق لشركات التأمين. (كان بيفضل مدفون جوه عمولة ديزل.)
+    if (N(o.insurance_reserved) > 0) {
+      add(o.start_date, o.code, KIND.ins_hold, `تأمين محجوز على النقلة ${o.code} (مستحق لشركات التأمين)`,
+        [[g(ACC.rev), N(o.insurance_reserved), 0], [g(ACC.ins_pay), 0, N(o.insurance_reserved)]],
+        { cur: o.c_cur, operation: o.code, route: route(o) });
+    }
     if ((N(o.ins_price) || N(o.ins_cost)) && (D.getSettings().insurance_approval || {}).ok) { const ip = N(o.ins_price), ic = N(o.ins_cost), ex = { cur: o.c_cur, operation: o.code, route: route(o) };   // تأمين البضاعة: بيع للعميل (إيراد) وشراء من شركة التأمين (تكلفة ومستحق)، والفرق ربح الخدمة
       if (ip && hasC) add(o.start_date, o.code, KIND.cinv, `تأمين بضاعة على النقلة ${o.code} (مُحاسب على العميل)`, [[cl(o.client), ip, 0], [g(ACC.ins_rev), 0, ip]], ex);
       if (ic) add(o.start_date, o.code, KIND.sinv, `تأمين بضاعة على النقلة ${o.code} (مستحق لشركة التأمين)`, [[g(ACC.ins_cost), ic, 0], [g(ACC.ins_pay, o.ins_company || 'غير محدد'), 0, ic]], ex); }

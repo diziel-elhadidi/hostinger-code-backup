@@ -78,7 +78,16 @@ for (const t of TPL) {
     for (const f of walk(root)) {
       if (!/\.(html|js)$/i.test(f)) continue;
       let t = ''; try { t = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
-      if (/(واتساب|WhatsApp)[^<]{0,30}@[a-z0-9.-]+\.[a-z]{2,}/i.test(t)) hits.push(path.relative(ROOT, f));
+      // DEF-032 (٣١ ديسمبر ٢٠٢٦): النمط القديم كان بيمسك «كلّم الشركة على واتساب أو الإيميل info@…»
+      // — وده نص سليم (قناتين منفصلتين)، مش «واتساب على إيميل». بنستبعد الفصل الصريح بقناتين.
+      const re = /(واتساب|WhatsApp)([^<]{0,30})@[a-z0-9.-]+\.[a-z]{2,}/gi;
+      let mm, bad = false;
+      while ((mm = re.exec(t))) {
+        const seg = String(mm[2] || '');
+        if (/(^|\s)(أو|or)(\s|$)/i.test(seg)) continue;   // قناتين منفصلتين: «واتساب أو الإيميل …» / «on WhatsApp or at …»
+        bad = true; break;
+      }
+      if (bad) hits.push(path.relative(ROOT, f));
     }
   }
   ok(hits.length === 0, 'مفيش «واتساب على إيميل» في أي صفحة', hits.join(', '));

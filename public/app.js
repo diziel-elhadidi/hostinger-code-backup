@@ -578,7 +578,9 @@ function partyNaturalPersonErr(body) {
 }
 function cell(ent, f, v, row) {
   v = txt(v);   // 2026-12-19: خلية الجدول نص دايمًا — كائن = عنوانه
-  if (f && f.k === 'national_id' && row && (row.nid_placeholder || row.id_is_placeholder)) return String(v || '').slice(0, 4) + '***' + String(v || '').slice(-2);   // الرقم المؤقت مقنّع في القوايم كمان (2026-12-09)
+  if (f && f.k === 'national_id' && row && (row.nid_placeholder || row.id_is_placeholder)) return String(v || '').slice(0, 4) + '***' + String(v || '').slice(-2);
+  // DEF-005 (٣١ ديسمبر ٢٠٢٦): طبقة عرض تانية — الرقم القومي مقنّع في كل القوايم لكل من مش من صلاحية الأرقام الكاملة
+  if (f && f.k === 'national_id' && row) { try { const _role = String((S.me && (S.me.role || (S.me.user && S.me.user.role))) || ''); if (window.DZNid && !window.DZNid.canSeeFull(_role)) { const _m = window.DZNid.maskNid(v); if (_m !== v) return _m; } } catch (e) {} }   // الرقم المؤقت مقنّع في القوايم كمان (2026-12-09)
   if (v && f.t === 'date' && /(^|_)(exp|expiry)$|^expires_at$|^expiry$/.test(String(f.k || ''))) return expChip(v);   // أي تاريخ انتهاء: أصفر قبل 30 يوم وأحمر بعده
   let cellTxt = fmt(f, v); if (cellTxt && f.cur && row) cellTxt += curSfx(row[f.cur]);   // 2026-12-19 (عطل TDZ): الاسم كان txt وظلّل الدالة العامة
   const map = f.badge || (f.k === 'status' || f.k === 'type' ? ent.badge_status : null);

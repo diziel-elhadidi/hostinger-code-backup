@@ -24,4 +24,11 @@ const canSeeFull = (u) => !!(u && (FULL_ROLES.includes(String(u.role || '')) || 
 const mask = (v) => { const d = String(v == null ? '' : v).replace(/[^0-9]/g, ''); if (!d || d.length <= 4) return v == null ? '' : String(v); return '••••••••••' + d.slice(-4); };
 const forDisplay = (v, u) => (canSeeFull(u) ? v : mask(v));
 const shown = (row, u) => (isPh(row) ? 'مؤقت — قيد الاستكمال' : forDisplay(String((row && row.national_id) || ''), u));
-module.exports = { isPh, official, shown, mask, forDisplay, canSeeFull, FULL_ROLES, IS_TEST, allowsPlaceholder };
+
+// DEF-005 (٣١ ديسمبر ٢٠٢٦): قاعدة محمد عبر main — أي قيمة مقنّعة راجعة من الشاشة في أي update
+// تتجاهل تمامًا وممنوع تتكتب في القاعدة. الحارس هنا صريح بدل ما نعتمد على فشل التحقق بالصدفة.
+const MASK_CH = /[•*\u2022\u25CF]/;
+const isMasked = (v) => { const s = String(v == null ? '' : v); return !!s && MASK_CH.test(s); };
+const stripMasked = (obj) => { if (obj && typeof obj === 'object' && 'national_id' in obj && isMasked(obj.national_id)) { delete obj.national_id; return true; } return false; };
+
+module.exports = { isPh, official, shown, mask, forDisplay, canSeeFull, FULL_ROLES, IS_TEST, allowsPlaceholder, isMasked, stripMasked };
