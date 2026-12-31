@@ -296,11 +296,6 @@
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
    "count": 1
   },
-  "pubtrack.js|try { return D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer W": {
-   "file": "pubtrack.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
   "radar.js|const busy = new Set(D.db.prepare(\"SELECT DISTINCT truck FROM operations WHERE COALESCE(truck,'')<>'' AND status NOT IN ": {
    "file": "radar.js",
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
@@ -434,6 +429,36 @@
   "weighmatch.js|const rows = D.db.prepare(\"SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason I": {
    "file": "weighmatch.js",
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+   "count": 1
+  },
+  "opsarchive.js|FROM operations o`;": {
+   "file": "opsarchive.js",
+   "reason": "الأرشيف — الغرض منه عرض النقلات القديمة بما فيها الملغاة (قراءة أرشيف مش قايمة شغل)",
+   "count": 1
+  },
+  "opsarchive.js|FROM operations o LEFT JOIN offers op ON op.code = o.offer": {
+   "file": "opsarchive.js",
+   "reason": "الأرشيف — الغرض منه عرض النقلات القديمة بما فيها الملغاة (قراءة أرشيف مش قايمة شغل)",
+   "count": 1
+  },
+  "ownerdash.js|const late = safeGet(\"SELECT COUNT(*) AS n FROM operations WHERE status IN ('جاري التنفيذ','في الطريق') AND start_date I": {
+   "file": "ownerdash.js",
+   "reason": "مفلترة/معروضة بحالة واضحة على لوحة المالك — الملغاة جزء من سجل المالك مش قايمة شغل جارية",
+   "count": 1
+  },
+  "ownerdash.js|const rows = safeAll(\"SELECT code, status, start_date, truck, driver FROM operations ORDER BY COALESCE(start_date, creat": {
+   "file": "ownerdash.js",
+   "reason": "مفلترة/معروضة بحالة واضحة على لوحة المالك — الملغاة جزء من سجل المالك مش قايمة شغل جارية",
+   "count": 1
+  },
+  "pubtrack.js|const q = () => D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offe": {
+   "file": "pubtrack.js",
+   "reason": "تتبع عام بنقلة واحدة بالكود — لازم يعرض حالة «ملغاة» للعميل بدل ٤٠٤",
+   "count": 1
+  },
+  "server.js|const _op = D.db.prepare('SELECT o.code, o.status, o.driver, f.client FROM operations o LEFT JOIN offers f ON f.code=o.o": {
+   "file": "server.js",
+   "reason": "قراءة نقلة واحدة بالكود (فحص داخلي) — مش قايمة",
    "count": 1
   }
  }

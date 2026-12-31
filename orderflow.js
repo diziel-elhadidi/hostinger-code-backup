@@ -363,7 +363,7 @@ function partyQueue(u) {
   if (role === 'driver') {
     const dc = driverCodeOf(u);
     if (!dc) return { kind: 'driver', kind_ar: KIND_AR.driver, rows: [], why: 'حسابك مش مربوط بسجل سواق' };
-    let rows = []; try { rows = D.db.prepare("SELECT code,status,start_date,delivery_date,truck FROM operations WHERE driver=? ORDER BY id DESC LIMIT 200").all(dc); } catch (e) { rows = []; }
+    let rows = []; try { rows = D.db.prepare("SELECT code,status,start_date,delivery_date,truck FROM operations WHERE driver=? AND COALESCE(status,'') NOT IN ('ملغاة','ملغى','ملغي','ملغيه','ملغات','canceled','cancelled','void') ORDER BY id DESC LIMIT 200").all(dc); } catch (e) { rows = []; }
     return { kind: 'driver', kind_ar: KIND_AR.driver, rows: rows.map((r) => ({ code: r.code, label: r.code, status: r.status || '', date: r.start_date || '', truck: r.truck || '' })) };
   }
   if (role !== 'portal' && role !== 'agent' && role !== 'owner' && role !== 'supplier') {
