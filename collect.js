@@ -23,7 +23,8 @@ function DB() {
 }
 
 // الحدود الافتراضية — بتتحفظ مرة واحدة في settings.collect، وبعدها الكود بيقرا من الإعدادات بس
-const DEFAULTS = { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 0, rate_window_months: 6 };   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): الافتراضي منع مش تحذير
+// ١ يناير ٢٠٢٧ (قرار محمد): إيقاف العميل المتأخر بعد ٤٥ يوم بدل ٣٠.
+const DEFAULTS = { service_stop_mode: 'block', service_stop_days: 45, service_stop_min_amount: 0, rate_window_months: 6 };   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): الافتراضي منع مش تحذير
 const MODES = ['warn', 'block', 'off'];
 // SETTINGS-INVALID-MODE-SILENT-FALLBACK: قيمة مش في MODES كانت بترجع الافتراضي بصمت —
 // يعني إعداد مكتوب غلط بيوقف التحصيل ومحمد مش هيعرف. السقوط للافتراضي بيفضل
