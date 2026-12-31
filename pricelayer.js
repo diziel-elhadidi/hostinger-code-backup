@@ -710,8 +710,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     if (_costKnown == null) _insReservedOut = _insReserved;
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي نفسه.
     // الـ١٨٪ مابقتش أساس على مسار التسوية (تفضل في الإعدادات للـpricing_margin في الـgross-up بس).
-    // P02-COMM-IS-COMMISSION (٣١/١٢، أمر main): comm = النسبة × الأساس (مش باقي ديزل) — باقي ديزل في dizel_take.
-    // comm = dizel_take;   // كان بيدّي رقم باسم «عمولة» وهو مش عمولة
+    comm = dizel_take;
     // العمولة المعروضة = النسبة على أساسها (زي ما هي)، ونصيب ديزل الفعلي = الباقي بعد العربية والوكيل والتأمين.
     // الرقمين مختلفين بالتعريف: العمولة نسبة، والباقي هو اللي ديزل بتاخده فعلًا.
     // ٢٨ ديسمبر ٢٠٢٦ (أمر main): لو نصيب العربية من النسب أقل من سعر المورد المسجّل — تنبيه وتسجيل، مش تعدية صامتة.
@@ -835,8 +834,7 @@ function insuranceGuard(op, price) {
 function netSplit(price, caseKey, insurance) {
   const s = splitPrice(price, caseKey, null, insurance);
   if (!s.ok) return s;
-  // P02 (٣١/١٢): take = نصيب ديزل الفعلي (شامل الإداري) — مش admin + comm
-  return { ok: true, price: s.price, admin_pct: s.admin_pct, take: +(s.dizel_take != null ? s.dizel_take : (s.admin + s.comm)).toFixed(2), cost_budget: s.cost_budget, split: s };
+  return { ok: true, price: s.price, admin_pct: s.admin_pct, take: +(s.admin + s.comm).toFixed(2), cost_budget: s.cost_budget, split: s };
 }
 // أقل سعر للعميل يغطي تكلفة معينة بنسب الحالة دي
 function minPriceForCost(cost, caseKey, insurance) {

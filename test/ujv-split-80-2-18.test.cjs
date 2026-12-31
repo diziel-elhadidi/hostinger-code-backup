@@ -7,6 +7,10 @@
 const H = require('./_evharness').boot('ujv-split-80-2-18');
 const D = H.D, PL = require('../pricelayer'), TS = require('../tripsplit');
 const assert = require('assert');
+// عدّاد فحوص (٣١ ديسمبر ٢٠٢٦، أمر main): الحاجز بيرفض «صفر فحوص» كدليل غير صالح.
+// كل نداء assert.strictEqual بيتحسب — مفيش تغيير في السلوك، تسجيل بس.
+let _checks = 0;
+{ const _se = assert.strictEqual.bind(assert); assert.strictEqual = function (a, b, m) { _checks++; return _se(a, b, m); }; }
 const PRICE = 61500, SUPPLIER = 49500;
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
@@ -47,4 +51,4 @@ assert.strictEqual(r2(sp4.cost_budget + sp4.insurance_reserved + sp4.agent + sp4
 D.setSetting('truck_pct', 0.80); D.bump();
 
 console.log('UJ-SPLIT-80-2-18 PASS ' + JSON.stringify({ ref: { owner: r2(sp.cost_budget), ins: r2(sp.insurance_reserved), agent: r2(sp.agent), admin: r2(sp.admin), diesel: r2(sp.dizel_take), pre_vat: dist, vat, total } }));
-H.done();
+H.done(null, { pass: _checks });
