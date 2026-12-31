@@ -43,7 +43,17 @@ op({ code: 'EV-OP0', offer: 'EV-OF1', truck: 'EV-T1', status: 'تم التسلي
 
 ins('shortages', { code: 'EV-SH1', date: D(3), operation: 'EV-OP1', status: 'معتمد', c_amount: 500, s_amount: 0, is_test: 0 });
 ins('shortages', { code: 'EV-SH2', date: D(8), operation: 'EV-OP3', status: 'مرفوض', c_amount: 900, s_amount: 0, is_test: 0 });
-const task = (code, status, assignee, assigneeName, due, doneAt) => ins('tasks', { code, title: 'مهمة ' + code, status, assignee, assignee_name: assigneeName, due, done_at: doneAt });
+// UJ-SLS-6 / kpi: قاعدة closeguard (مفيش إغلاق من غير دليل معتمد) بتمنع إدخال مهمة «مكتملة» على طول.
+// الفيكستشر بقى بيدخل المهمة مفتوحة، يزرع دليل معتمد في task_proofs، وبعدها يقفلها — زي مسار المنتج.
+const task = (code, status, assignee, assigneeName, due, doneAt) => {
+  const done = status === 'مكتملة';
+  const r = ins('tasks', { code, title: 'مهمة ' + code, status: done ? 'قيد التنفيذ' : status, assignee, assignee_name: assigneeName, due, done_at: done ? '' : doneAt });
+  if (done) {
+    try { ins('task_proofs', { task_code: code, kind: 'file', ref: 'shot-' + code + '.png', note: 'دليل اختبار', by: 'ev-admin', at: doneAt || due }); } catch (e) { }
+    try { db.prepare("UPDATE tasks SET status='مكتملة', done_at=? WHERE code=?").run(doneAt || due, code); } catch (e) { console.log('KPI_CLOSE_ERR ' + code + ': ' + e.message); }
+  }
+  return r;
+};
 task('TK1', 'مكتملة', 'E1', 'أحمد', D(5), D(4));
 task('TK2', 'مكتملة', 'E1', 'أحمد', D(8), D(10));
 task('TK3', 'قيد التنفيذ', 'E2', 'سارة', D(1), '');
