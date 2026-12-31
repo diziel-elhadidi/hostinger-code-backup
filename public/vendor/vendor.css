@@ -1,0 +1,20 @@
+/* شاشات المزودين — تنسيق بسيط موحّد */
+body { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; margin: 0; background: #f7f7f8; color: #1c1c1e; }
+.vhead { padding: 18px 22px; background: #fff; border-bottom: 1px solid #e6e6e9; }
+.vhead h1 { margin: 0 0 6px; font-size: 20px; }
+.vsub { margin: 0; color: #5c5c66; font-size: 14px; }
+.vmsg { margin-top: 10px; font-size: 14px; min-height: 18px; }
+.vmsg.ok { color: #12692b; }
+.vmsg.err { color: #a11313; }
+.vlist { padding: 18px 22px; display: grid; gap: 10px; }
+.vrow { background: #fff; border: 1px solid #e6e6e9; border-radius: 10px; padding: 12px 14px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.vrow .vcode { font-weight: 700; }
+.vrow .vmeta { color: #5c5c66; font-size: 13px; }
+.vrow .vspacer { flex: 1; }
+.vbtn { border: 1px solid #cfcfd6; background: #fff; border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
+.vbtn.primary { background: #12692b; border-color: #12692b; color: #fff; }
+.vbtn.danger { background: #fff; border-color: #a11313; color: #a11313; }
+.vbtn[disabled] { opacity: .5; cursor: not-allowed; }
+.vempty { color: #5c5c66; }
+.vreason { display: flex; gap: 8px; width: 100%; }
+.vreason input { flex: 1; padding: 7px 10px; border: 1px solid #cfcfd6; border-radius: 8px; font: inherit; }
