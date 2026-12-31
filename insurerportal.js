@@ -28,7 +28,7 @@ const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 120);
 
 // جداول المطالبات موجودة في موديولاتها — بنضمن وجودها قبل أي قراءة (مفيش إنشاء هنا)
 try { require('./claimstore').ensure(); } catch (e) { }
-try { require('./insurance'); } catch (e) { }
+try { require('./insurance').ensure(); } catch (e) { }   // جدول ins_claims بيتعمل عند الطلب مش عند التحميل
 
 function partyRow(code) {
   try { return D.db.prepare('SELECT code,name,type,status FROM parties WHERE code=?').get(clip(code, 40)) || null; } catch (e) { return null; }
