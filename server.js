@@ -3855,6 +3855,13 @@ const SETTINGS_NOT_SAVED = [];
       var _knownKeys = KNOWN;   // DEF-096 (٣١ ديسمبر ٢٠٢٦): KNOWN معرّف جوه بلوك — بنرفعه لسكوب الفنكشن عشان فحص «مفتاح من غير معالج» تحت
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — لم يتغير أي شيء.'); }
+      // UJ-ADMIN-03 · DEF-347 (٣١ ديسمبر ٢٠٢٦): «الأدمن لا يُزال من أي قائمة» — القوايم في الإعدادات كمان،
+      //   مش الصلاحيات بس. الأدمن اللي بيشيل نفسه من قايمة أدوار بيقفل النظام على نفسه من غير ما يحس.
+      if (b && b.lists && typeof b.lists === 'object' && !Array.isArray(b.lists)) {
+        try { const _cur = (D.getSettings() || {}).lists || {}; const _g = require('./permguard').listsKeepAdmin(_cur, b.lists);
+          if (!_g.ok) { try { D.audit(u.username, 'settings_admin_list_drop', 'settings', 'lists', { paths: _g.dropped.slice(0, 5) }); } catch (e2) { }
+            throw bad('مينفعش تشيل الأدمن من القايمة: ' + _g.dropped.slice(0, 3).join(' · ')); } } catch (e3) { if (e3 && e3.status) throw e3; }
+      }
       { const _ns = Object.keys(b || {}).filter((k) => SETTINGS_NOT_SAVED.includes(k)); if (_ns.length) { try { D.audit(u.username, 'settings_not_saved', 'settings', _ns.slice(0, 5).join(','), { keys: _ns }); } catch (e) {} throw bad('الإعداد ده مش بيتحفظ لسه — محتاج كود: ' + _ns.join('، ') + '. مفيش أي حاجة اتغيرت.'); } }
       var _beforeSnap = JSON.stringify(D.getSettings());
     }

@@ -73,6 +73,10 @@ function grant({ subject, cap, by, until, note }) {
   const s = String(subject || '').trim().toLowerCase();
   const c = String(cap || '').trim();
   if (!s || !c) throw new Error('التفويض يحتاج مَن وعلى ماذا');
+  // UJ-ADMIN-03 · DEF-347 (٣١ ديسمبر ٢٠٢٦): «ولا أحد يمنح صلاحية لا يملكها».
+  //   كان المنح مفتوح لأي `by` — دلوقتي القرار من permguard (المالك دايمًا، وغيره لازم شايل القدرة).
+  if (by) { const g = require('./permguard').grantAllowed(by, c); if (!g.ok) { const e = new Error(g.message); e.status = 403; e.code = g.code; throw e; }
+    if (g.via === 'actor_unknown') { try { D.audit(by, 'cap_grant_actor_unknown', 'caps', s, { cap: c }); } catch (e2) { } } }
   // UJ-ORG-8 (2026-12-22): السجل بيسجل «من إيه» كمان — المنحة القديمة الشغالة قبل السطر الجديد (لازم قبل الإدخال)
   let _prev = null; try { _prev = D.db.prepare("SELECT granted_at, expires_at FROM caps WHERE subject=? AND cap=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY id DESC LIMIT 1").get(s, c, nowISO()) || null; } catch (e) { _prev = null; }
   D.db.prepare('INSERT INTO caps(subject,cap,granted_by,granted_at,expires_at,note) VALUES(?,?,?,?,?,?)')
@@ -85,6 +89,8 @@ function grant({ subject, cap, by, until, note }) {
 function revoke({ subject, cap, by, reason }) {
   const s = String(subject || '').trim().toLowerCase();
   const c = String(cap || '').trim();
+  // UJ-ADMIN-03 · DEF-347: «الأدمن لا يُزال من أي قائمة» — ولا المالك.
+  { const r = require('./permguard').revokeAllowed(s); if (!r.ok) { const e = new Error(r.message); e.status = 403; e.code = r.code; throw e; } }
   const r = D.db.prepare('UPDATE caps SET revoked_at=?, revoked_by=? WHERE subject=? AND cap=? AND revoked_at IS NULL').run(nowISO(), by || null, s, c);
   try { D.audit(by || 'النظام', 'cap_revoke', 'caps', s, { cap: c, reason: reason || null, rows: r.changes }); } catch (e) {}
   try { D.bump(); } catch (e) {}
@@ -175,9 +181,12 @@ function route(ctx) {
   }
   if (method === 'POST') {
     return readBody(req).then((b) => {
-      if (b.action === 'revoke') { const n = revoke({ subject: b.subject, cap: b.cap, by: u.username, reason: b.reason }); return send(res, 200, { ok: true, revoked: n }); }
-      grant({ subject: b.subject, cap: b.cap, by: u.username, until: b.until || null, note: b.note || null });
-      return send(res, 200, { ok: true });
+      // DEF-347: قرار permguard بيرجع 403 بسبب مكتوب بدل ما يقع في 500
+      try {
+        if (b.action === 'revoke') { const n = revoke({ subject: b.subject, cap: b.cap, by: u.username, reason: b.reason }); return send(res, 200, { ok: true, revoked: n }); }
+        grant({ subject: b.subject, cap: b.cap, by: u.username, until: b.until || null, note: b.note || null });
+        return send(res, 200, { ok: true });
+      } catch (e) { return send(res, e.status || 400, { error: e.message, code: e.code || null }); }
     }), true;
   }
   send(res, 405, { error: 'الطريقة غير مسموحة' }); return true;
