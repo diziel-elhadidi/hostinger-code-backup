@@ -43,14 +43,15 @@ function numSetting(S, keys, dflt) {
 function cfg() {
   const S = D.getSettings() || {};
   return {
-    // أول بلوك مدفوع: السماح الافتراضي صفر (كان ٦)
-    // قرار ٢٨ ديسمبر: مفيش بلوك مجاني. المفتاح القديم free_*_hours (افتراضي ٦) مابيتقريش خلاص —
-    // اللي عايز سماح بيكتبه صريح في det_free_hours_*.
-    free_load: numSetting(S, ['det_free_hours_load'], 0),
-    free_unload: numSetting(S, ['det_free_hours_unload'], 0),
+    // قرار محمد ٣١ ديسمبر ٢٠٢٦ (رسالة 317740080): ٦ ساعات تحميل + ٦ ساعات تفريغ مجانًا — **منفصلين**
+    // (مش ٦ إجمالي)، وبعدها كل ٦ ساعات بلوك: ٥٠٠ ج فرش · ٧٥٠ ج براد.
+    // كان صفر (تعليق ٢٨ ديسمبر) — رجع لـ٦ بقرار ٣١ ديسمبر.
+    free_load: numSetting(S, ['det_free_hours_load'], 6),
+    free_unload: numSetting(S, ['det_free_hours_unload'], 6),
     fee: numSetting(S, ['det_rate_amount', 'dwell_hour_fee_egp'], 500),
     block_hours: numSetting(S, ['det_block_hours', 'dwell_block_hours'], 6),
     block_fee: numSetting(S, ['det_rate_amount', 'dwell_block_fee_egp'], 500),
+    block_fee_reefer: numSetting(S, ['det_rate_reefer_egp', 'dwell_block_fee_reefer_egp'], 750),   // قرار ٣١ ديسمبر: البراد ٧٥٠
     scope: S.dwell_fee_scope || 'per_truck'
   };
 }
@@ -79,7 +80,10 @@ const CLOSED = (o) => !!(o && (o.closed_at || ['تم التسليم', 'مقفل�
 
 function compute(o) {
   const d = parse(o.dwell_json); const marks = d.marks || {}; const c = placeBlockCfg(o);
-  const out = { stages: {}, deltas: {}, flagged: [], review: { needs: false, reasons: [] }, reports: Array.isArray(d.reports) ? d.reports : [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: c.block_fee, basis: 'per_block' };
+  // قرار محمد ٣١ ديسمبر ٢٠٢٦: سعر البلوك حسب نوع العربية — ٥٠٠ فرش · ٧٥٠ براد.
+  const _reefer = (function () { try { const t = D.db.prepare('SELECT type, body_type FROM trucks WHERE code=?').get(String(o.truck || '')); const s = String(((t && t.type) || '') + ' ' + ((t && t.body_type) || '') + ' ' + String(o.truck_type || '')); return /براد|مبردة|reefer/i.test(s); } catch (e) { return false; } })();
+  const _blockFee = _reefer ? c.block_fee_reefer : c.block_fee;
+  const out = { stages: {}, deltas: {}, flagged: [], review: { needs: false, reasons: [] }, reports: Array.isArray(d.reports) ? d.reports : [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: _blockFee, basis: 'per_block', reefer: _reefer };
   // 2026-12-19 (قرار محمد عبر main): مفيش تأكيد عميل لكل علامة. السواق هو اللي بيوثّق، والعميل بيشوف بعدين
   // ولو عنده خلاف بيعمل بلاغ على المرحلة (d.reports). فوقت السواق هو الأساس ومفيش دلتا مع تأكيد عميل.
   for (const st of STAGES) {
@@ -115,7 +119,7 @@ function compute(o) {
     }
   }
   out.billable_blocks = round2(out.blocks.load + out.blocks.unload);
-  out.fee_before_discount = round2(out.billable_blocks * c.block_fee);
+  out.fee_before_discount = round2(out.billable_blocks * _blockFee);
   // 2026-12-15 (طلب محمد): خصم على بند العطلة — مبلغ أو نسبة، بسبب إجباري، والإجمالي مايقلبش سالب
   const dEgp = o.dwell_discount_egp == null ? null : Number(o.dwell_discount_egp);
   const dPct = o.dwell_discount_pct == null ? null : Number(o.dwell_discount_pct);
