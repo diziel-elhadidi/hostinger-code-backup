@@ -89,9 +89,8 @@ if(msg){err.textContent=msg;err.hidden=false;return;}
 err.hidden=true;
 var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('
 ');
-// UI-195 (قرار محمد ٢٥ ديسمبر): الزرار مكتوب عليه «واتساب» وكان بيفتح إيميل (mailto). بقى يفتح واتساب فعلًا،
-//   ولو مفيش رقم واتساب مضبوط في الإعدادات بيقولها صريحة ويحوّل على الإيميل بدل ما يضحك على الزائر.
 fetch('/api/public').then(function(r){return r.json();}).then(function(j){
+  // UI-195 (قرار محمد ٢٥ ديسمبر): الزرار بيفتح واتساب فعلًا، ولو مفيش رقم مضبوط بيقولها ويحوّل على الإيميل.
   var n=String((j&&(j.emergency_whatsapp||j.company_phone))||'').replace(/\D/g,'');
   if(n.indexOf('0')===0)n='2'+n;
   if(n.length>=10){ window.location.href='https://wa.me/'+n+'?text='+encodeURIComponent(t); return; }
@@ -102,7 +101,7 @@ fetch('/api/public').then(function(r){return r.json();}).then(function(j){
   </section>
   <section class="sp-sec">
     <h2>أسئلة سريعة</h2>
-    <div class="sp-q"><b>محتاج أسجل عشان أطلب؟</b><span>أيوه — الطلب من <a href="/index.html#signup">حساب</a>. التسجيل دقيقتين، والحساب هو اللي بيخليك تتابع رحلاتك ومستنداتك وفواتيرك.</span></div>
+    <div class="sp-q"><b>محتاج أسجل عشان أطلب؟</b><span>لأ. تقدر تطلب من <a href="/quote">نموذج الطلب</a> من غير حساب، والحساب بيفيدك في متابعة الرحلات والفواتير.</span></div>
     <div class="sp-q"><b>بتشتغلوا فين؟</b><span>بين محافظات مصر، ونقل دولي لمحطات محددة. التفاصيل في <a href="/international">النقل الدولي</a>.</span></div>
     <div class="sp-q"><b>السعر بيظهر إمتى؟</b><span>التقدير الفوري على <a href="/calculator">الحاسبة</a> استرشادي؛ السعر النهائي في عرض مكتوب بعد مراجعة الشحنة.</span></div>
   </section>
