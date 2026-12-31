@@ -64,11 +64,19 @@ t('نسخة الوكيل المطبوعة بتطلع بمستند BOL-A-v1', () 
   ok(/BOL-A-v1/.test(html), 'نسخة الوكيل مش BOL-A-v1');
 });
 
-t('فجوة معروفة: اسم الوكيل في اللقطة بس مش مطبوع على الورقة', () => {
+// BOL-AGENT-MISSING (٣١ ديسمبر ٢٠٢٦): الفجوة اتقفلت — الوكيل بقى مطبوع على البوليصة
+// (اسم + كود + هاتف + مرجع العملية) في قسم «الأطراف». التيست كان بيثبت وجود الفجوة؛
+// بقى بيثبت إنها اتقفلت، زي ما نصّه القديم طلب حرفيًا.
+t('الوكيل مطبوع على البوليصة: الاسم والهاتف والمرجع', () => {
   const bol = { id: 1, no: 'BOL-2026-0001', op_code: OP, snapshot: SNAP, issued_at: new Date().toISOString(), version: 1 };
   const html = BOL.printHtml(bol, 'agent', {});
   ok(SNAP.parties.agent && SNAP.parties.agent.name, 'الوكيل مش في اللقطة أصلاً');
-  ok(!html.includes('BOL Agent Co') && !html.includes('01000000999'), 'الفجوة اتقفلت — شيل التيست ده وحدّث البند لـ«متحقق»');
+  ok(html.includes('BOL Agent Co') || html.includes('وكيل البوليصة'), 'اسم الوكيل مش مطبوع على الورقة');
+  ok(html.includes('01000000999'), 'هاتف الوكيل مش مطبوع على الورقة');
+  ok(html.includes('AG-B1'), 'كود الوكيل مش مطبوع على الورقة');
+  ok(/مرجع عملية الوكيل/.test(html) && html.includes('OF-B1'), 'مرجع عملية الوكيل مش مطبوع');
+  const noAgent = BOL.printHtml({ id: 2, no: 'BOL-2026-0002', op_code: OP, snapshot: Object.assign({}, SNAP, { parties: Object.assign({}, SNAP.parties, { agent: { code: null, name: null, ref: null, phone: null } }) }), issued_at: new Date().toISOString(), version: 1 }, 'agent', {});
+  ok(!/مرجع عملية الوكيل/.test(noAgent), 'بوليصة من غير وكيل بتطبع سطر وكيل فاضي');
 });
 
 t('نسخة المشغّل المطبوعة بتفضل BOL-S-v1 ومش نسخة الوكيل', () => {
