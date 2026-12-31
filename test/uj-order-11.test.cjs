@@ -17,7 +17,9 @@ t.ok('شاشة الطلب فيها الخانة', /cargo_value/.test(H.read('pub
 
 console.log('== التأمين بيفرض القيمة ==');
 const por = H.read('portal.js');
-t.ok('طلب مؤمَّن من غير قيمة معلنة مرفوض', /if \(it === 'insured'\) \{ if \(!\(cvv > 0\)\) throw bad\('اكتب القيمة المعلنة للبضاعة للتأمين\.'\)/.test(por));
+// ٣١/١٢: الحارس بقى «القيمة المعلنة إجبارية على كل طلب» مش على المؤمَّن بس — والسلوك بيتقاس
+// فعليًا في test/uj-order-11-behavior.test.cjs (POST حقيقي). هنا بنتأكد إن الحارس موجود في مسار الطلب.
+t.ok('طلب من غير قيمة معلنة مرفوض في مسار الطلب', /if \(!\(cvv > 0\)\) throw bad\('اكتب القيمة المعلنة للبضاعة/.test(por));
 
 console.log('== القيمة بتوصل لسجل النزاع ==');
 const offer = H.code(D.insert('offers', { client: s.client, from_place: 'القاهرة', to_place: 'أسوان', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', tons: 20, cargo_value: 500000, ins_type: 'insured' }, 'test'));

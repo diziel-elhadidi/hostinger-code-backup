@@ -73,7 +73,10 @@ ok(iQuoteCall > -1 && iQuoteInsert > iQuoteCall, 'طلب العرض: الحار�
 const readHits = P.split('\n').filter((l) => l.includes(CALL) && /method === 'GET'|export|csv|xlsx|listOf|view\(/.test(l));
 ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قراءة أو تصدير', readHits);
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok(!srv.includes('clienttrucktypes'), 'server.js (التشغيل الداخلي) متلمسش — الحارس على بوابة العميل بس');
+// ٣١/١٢: الفحص القديم كان بيمنع أي ذكر للموديول في server.js — وده غلط: server.js:353 بيستخدم
+// clientTruckTypes (تنقية القايمة اللي بتوصل للعميل) وده سلوك صح ومطلوب. اللي ممنوع فعلًا هو
+// حارس الرفض (assertClientTruckType) على التشغيل الداخلي — لأن القاعدة للعميل بس.
+ok(!srv.includes('assertClientTruckType'), 'server.js (التشغيل الداخلي) مفيهوش حارس رفض أنواع الشاحنات — الحارس على بوابة العميل بس');
 
 
 // ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------
