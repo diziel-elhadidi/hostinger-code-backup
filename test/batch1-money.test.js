@@ -213,5 +213,24 @@ function ensureMoneyConfirms() {
     N.ok(Number(CW.balance('P-W1').available) === 400, '2715 والمتاح فضل ٤٠٠ بعد المحاولة التانية', CW.balance('P-W1').available);
   } catch (e) { N.ok(false, 'محفظة العميل وقعت', String((e && e.message) || e)); }
 
+  // ===== 2710 · FX-RULES =====
+  // سعر الصرف محفوظ بتاريخ العملية، والتحويل للجنيه إجباري · وعملة بلا سعر = مفيش رقم (null) مش صفر.
+  try {
+    const FX = require(path.join(ROOT, 'fxcenter'));
+    FX.ensure();
+    H.ins('fx_rates', { currency: 'USD', rate_date: '2026-12-30', rate_to_egp: 50, is_test: 0, set_by: 'qa-fx' });
+    H.ins('ledger', { code: 'LG-FX-1', date: '2026-12-31', type: 'تحصيل من عميل', party: 'P-FX', net: 100, currency: 'USD', void: 'لا', review: 'معتمد', is_test: 0 });
+    H.ins('ledger', { code: 'LG-FX-2', date: '2026-12-31', type: 'تحصيل من عميل', party: 'P-FX', net: 200, currency: 'EUR', void: 'لا', review: 'معتمد', is_test: 0 });
+    const out = FX.build({ url: '/api/fin/currency?from=2026-12-31&to=2026-12-31' }, 0);
+    const usd = (out.centers || []).find((c) => String(c.currency_code) === 'USD') || {};
+    N.ok(Number(usd.total_egp) === 5000, '١٠٠ دولار × سعر ٥٠ (محفوظ بتاريخ ٣٠ ديسمبر) ⇒ ٥٠٠٠ جنيه', JSON.stringify({ egp: usd.total_egp, orig: usd.total_original }).slice(0, 100));
+    const eur = (out.centers || []).find((c) => String(c.currency_code) === 'EUR') || {};
+    N.ok(eur.total_egp == null, 'يورو بلا سعر ⇒ مفيش رقم (null) مش صفر', JSON.stringify(eur.total_egp));
+    N.ok(out.unified && out.unified.complete === false && !!out.unified.warning, 'الرقم الموحد مابيتعرضش كنهائي لما فيه عملة بلا سعر', JSON.stringify({ complete: out.unified && out.unified.complete }).slice(0, 80));
+    N.ok(String(usd.first_rate_date) === '2026-12-30', 'التحويل استخدم سعر ٣٠ ديسمبر المحفوظ (مش سعر النهارده)', usd.first_rate_date);
+    const eurCenter = (out.centers || []).find((c) => String(c.currency_code) === 'EUR') || {};
+    N.ok(eurCenter.included_in_unified === false, 'مركز اليورو مستبعد من الرقم الموحد', JSON.stringify(eurCenter).slice(0, 110));
+  } catch (e) { N.ok(false, 'FX-RULES وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
