@@ -855,6 +855,16 @@ function insert(e, obj, user) {
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
+  // 2026-12-31: نفس بوابة المصروف على **الإنشاء** كمان — مصروف بيتولد «معتمد» من غير صورة
+  // أو بيتولد معتمد من نفس اللي صرفه كان بيعدّي من غير ما حد يشوفه.
+  if (e === 'expenses' && obj && String(obj.status || '') === 'معتمد') {
+    if (!String(obj.receipt || '').trim()) {
+      const _er = new Error('المصروف محتاج صورة إيصال قبل الاعتماد — ارفع الصورة واكتب المبلغ'); _er.status = 409; _er.code = 'EXP_NO_RECEIPT'; throw _er;
+    }
+    const _sp = String(obj.spent_by || obj.requested_by || '').trim(), _by = String(user || '').trim();
+    if (_sp && _by && _sp === _by) { const _er = new Error('اللي صرف المصروف مايعتمدوش لنفسه — لازم يعتمده حد تاني'); _er.status = 403; _er.code = 'EXP_SELF_APPROVE'; throw _er; }
+    if (!obj.decided_by) obj = Object.assign({}, obj, { decided_by: _by || null, decided_at: now() });
+  }
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   obj = _normTestIn(obj);   // DATA-ISTEST-TYPE: '1.0' وtrue و'1' كلهم بيتكتبوا 1
   obj = _normPlateIn(e, obj);   // PLATE-NORMALIZE-AT-WRITE
