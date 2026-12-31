@@ -186,5 +186,32 @@ function ensureMoneyConfirms() {
     N.ok(utcDay === '2026-12-31', 'وفي UTC لسه ٣١ ديسمبر (يعني الحالتين مختلفتين فعلًا)', utcDay);
   } catch (e) { N.ok(false, 'PAYREMIND-UTC-DAY وقع', String((e && e.message) || e)); }
 
+  // ===== محفظة العميل: 2718 · 2719 · 2708 · 2715 · 2716 =====
+  try {
+    const CW = require(path.join(ROOT, 'clientwallet'));
+    const actor = { username: 'qa-wallet', role: 'admin' };
+    H.ins('parties', { code: 'P-W1', name: 'عميل محفظة', type: 'عميل مباشر', status: 'نشط', reg_date: '2026-12-31' });
+    N.ok(Number(CW.balance('P-W1').available) === 0, '2719 محفظة جديدة ⇒ المتاح صفر', JSON.stringify(CW.balance('P-W1')).slice(0, 90));
+    let e1 = null; try { CW.topupCreate(actor, 'P-W1', { amount: 0, method: 'كاش' }); } catch (e) { e1 = e; }
+    N.ok(!!e1 && e1.status === 400, '2708 شحن بصفر ⇒ ٤٠٠', e1 && e1.status + ' ' + e1.message);
+    let e2 = null; try { CW.topupCreate(actor, 'P-W1', { amount: 1000, method: 'تحويل بنكي' }); } catch (e) { e2 = e; }
+    N.ok(!!e2 && e2.status === 400 && /مرجع|العملية/.test(String(e2.message)), '2708 تحويل بنكي بدون مرجع ⇒ ٤٠٠', e2 && String(e2.message).slice(0, 90));
+    CW.topupCreate(actor, 'P-W1', { amount: 1000, method: 'كاش' });
+    const pend = D.db.prepare("SELECT * FROM wallet_topups WHERE party_code='P-W1' ORDER BY id DESC").get() || {};
+    N.ok(pend.status === 'بانتظار التأكيد', '2708 الشحن اتسجل بانتظار التأكيد', pend.status);
+    N.ok(Number(CW.balance('P-W1').available) === 0, '2718 الشحن المعلّق مش داخل المتاح', CW.balance('P-W1').available);
+    CW.topupDecide({ username: 'qa-acc', role: 'admin' }, pend.id, true, 'إيداع كاش');
+    N.ok(Number(CW.balance('P-W1').available) === 1000, '2718 بعد اعتماد الشحن ⇒ المتاح ١٠٠٠', CW.balance('P-W1').available);
+    let e3 = null; try { CW.refundCreate(actor, 'P-W1', { amount: 5000 }); } catch (e) { e3 = e; }
+    N.ok(!!e3 && e3.status === 400 && /المتاح/.test(String(e3.message)), '2716 استرجاع أكبر من المتاح ⇒ ٤٠٠', e3 && String(e3.message).slice(0, 90));
+    H.ins('invoices', { invoice_no: 'INV-W1', party_code: 'P-W1', party_name: 'عميل محفظة', issue_date: '2026-12-31', currency: 'جنيه', subtotal: 600, vat_rate: 0, vat_amount: 0, total: 600, status: 'صادرة', created_at: D.now() });
+    CW.payTrip(actor, 'P-W1', { invoice_no: 'INV-W1', idem: 'w1-a', amount: 600 });
+    const after = Number(CW.balance('P-W1').available);
+    N.ok(after === 400, '2715 دفع نقلة ٦٠٠ من المحفظة ⇒ المتاح ٤٠٠', after);
+    const dup = CW.payTrip(actor, 'P-W1', { invoice_no: 'INV-W1', idem: 'w1-a', amount: 600 });
+    N.ok(dup && dup.duplicate === true, '2715 نفس مفتاح التكرار ⇒ duplicate مش خصم تاني', JSON.stringify(dup && { dup: dup.duplicate }).slice(0, 80));
+    N.ok(Number(CW.balance('P-W1').available) === 400, '2715 والمتاح فضل ٤٠٠ بعد المحاولة التانية', CW.balance('P-W1').available);
+  } catch (e) { N.ok(false, 'محفظة العميل وقعت', String((e && e.message) || e)); }
+
   N.done();
 })();
