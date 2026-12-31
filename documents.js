@@ -149,7 +149,7 @@ function imgSize(buf) {
       if (t === 'VP8 ') return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
       if (t === 'VP8L') { const b = buf.readUInt32LE(21); return { w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 }; }
     }
-  } catch { /* مش صورة مقروءة */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:152' }); /* مش صورة مقروءة */ }
   return null;
 }
 
@@ -206,13 +206,13 @@ function textOf(ext, buf) {
     while ((m = re.exec(s)) && n < 40) {
       n++;
       let chunk = null;
-      try { chunk = zlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { chunk = null; }
+      try { chunk = zlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:209' }); chunk = null; }
       if (!chunk) continue;
       out += ' ' + (chunk.match(/\((?:\\.|[^()\\]){1,200}\)/g) || []).map((t) => t.slice(1, -1)).join(' ');
       if (out.length > 64 * 1024) break;
     }
     return out;
-  } catch { return ''; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:215' }); return ''; }
 }
 
 // يرجّع { section, confidence, reason, by }
@@ -367,7 +367,7 @@ CREATE TABLE IF NOT EXISTS document_suggestions (
   const ins = D.db.prepare('INSERT OR IGNORE INTO document_sections(key,title,roles,upload_roles,sort) VALUES(?,?,?,?,?)');
   for (const s of DEFAULT_SECTIONS) ins.run(s[0], s[1], s[2], s[3], s[4]);
   // ترقية قواعد قديمة (لو الجداول كانت موجودة قبل قرار الصلاحيات/النقلة)
-  const cols = (t) => { try { return D.db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name); } catch { return []; } };
+  const cols = (t) => { try { return D.db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:370' }); return []; } };
   if (!cols('documents').includes('shipment_ref')) D.db.exec('ALTER TABLE documents ADD COLUMN shipment_ref TEXT');
   // الأصل بالبايت (قرار محمد 7/12): كل ملف جديد بيتخزن زي ما اترفع، والمعاينة المضغوطة نسخة إضافية.
   // الصفوف القديمة orig_stored = NULL معناها إن stored هو نفسه الأصل.
@@ -401,7 +401,7 @@ function logAccess({ docId, action, u, ip, detail, kind }) {
   try {
     D.db.prepare('INSERT INTO document_access(doc_id,action,actor,actor_name,actor_kind,ip,detail,at) VALUES(?,?,?,?,?,?,?,?)')
       .run(docId || null, action, (u && (u.username || u.actor)) || null, (u && (u.name || u.actor_name)) || null, kind || 'user', normIp(ip) || null, detail ? String(detail).slice(0, 400) : null, now());
-  } catch { /* السجل ما يعطّلش العملية */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:404' }); /* السجل ما يعطّلش العملية */ }
 }
 
 const tagsOf = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -424,7 +424,7 @@ const row = (r) => r && Object.assign({}, r, {
   roles: String(r.visible_roles || '').split(',').filter(Boolean),
 });
 // ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الأرشفة بديل الحذف — عمود مستقل، مش deleted_at.
-try { D.db.exec('ALTER TABLE documents ADD COLUMN archived_at TEXT'); } catch (e) { /* العمود موجود */ }
+try { D.db.exec('ALTER TABLE documents ADD COLUMN archived_at TEXT'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:427' }); /* العمود موجود */ }
 const getDoc = (id) => D.db.prepare('SELECT * FROM documents WHERE id=? AND deleted_at IS NULL').get(+id);
 
 // ---------- اقتراح الحقول (قراءة آلية — اقتراحات فقط، لا كتابة على السجل) ----------
@@ -435,17 +435,17 @@ function suggestionOf(id) {
   const r = D.db.prepare('SELECT * FROM document_suggestions WHERE doc_id=?').get(+id);
   if (!r) return { status: 'none', fields: [], notes: [], engine: null, created_at: null };
   let fields = [], notes = [];
-  try { fields = JSON.parse(r.fields || '[]'); } catch { fields = []; }
-  try { notes = JSON.parse(r.notes || '[]'); } catch { notes = []; }
+  try { fields = JSON.parse(r.fields || '[]'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:438' }); fields = []; }
+  try { notes = JSON.parse(r.notes || '[]'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:439' }); notes = []; }
   let docType = null;
-  try { docType = r.doc_type ? JSON.parse(r.doc_type) : null; } catch { docType = null; }
+  try { docType = r.doc_type ? JSON.parse(r.doc_type) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:441' }); docType = null; }
   return { status: r.status, engine: r.engine, doc_type: docType, text_len: r.text_len, fields, notes, created_at: r.created_at, reviewed_at: r.reviewed_at, ocr_engine: r.ocr_engine || null, ocr_conf: r.ocr_conf != null ? r.ocr_conf : null };
 }
 function docText(d) {
   try {
     const full = fs.readFileSync(path.join(DIR, path.basename(String(d.stored || ''))));
     return textOf(d.ext, full) || '';
-  } catch { return ''; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:448' }); return ''; }
 }
 // ينفّذ القراءة ويخزّن الاقتراح كـ pending — لا يمس document_fields أصلًا
 // كل حقل يرجع بـsource (ocr|text) وstate (suggested)، والأرقام القادمة من قراءة آلية
@@ -532,12 +532,12 @@ function receiveToFile(req, limit) {
     let n = 0, failed = false;
     const fail = (err) => {
       if (failed) return; failed = true;
-      try { pt.unpipe(out); } catch {}
-      try { out.destroy(); } catch {}
-      try { fs.unlinkSync(tmp); } catch {}
+      try { pt.unpipe(out); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:535' });}
+      try { out.destroy(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:536' });}
+      try { fs.unlinkSync(tmp); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:537' });}
       reject(err);
     };
-    req.on('data', (c) => { n += c.length; if (n > limit) { fail(Object.assign(new Error('too big'), { tooBig: true })); try { req.destroy(); } catch {} } });
+    req.on('data', (c) => { n += c.length; if (n > limit) { fail(Object.assign(new Error('too big'), { tooBig: true })); try { req.destroy(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:540' });} } });
     req.on('error', fail);
     out.on('error', fail);
     pt.on('error', fail);
@@ -549,10 +549,10 @@ function receiveToFile(req, limit) {
 async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   const rawName = String(req.headers['x-doc-name'] || '').trim();
   let name = '';
-  try { name = decodeURIComponent(rawName); } catch { name = rawName; }
+  try { name = decodeURIComponent(rawName); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:552' }); name = rawName; }
   name = path.basename(String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).trim().slice(0, 180);
   if (!name) return send(res, 400, { error: 'لا يوجد اسم ملف. أرسله في الهيدر x-doc-name.' }), true;
-  const dec = (v) => { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } };
+  const dec = (v) => { try { return decodeURIComponent(String(v || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:555' }); return String(v || ''); } };
   const ext = path.extname(name).toLowerCase();
   if (!TYPES[ext]) return send(res, 400, { error: `نوع الملف (${ext || 'بدون امتداد'}) غير مسموح. المسموح: PDF، صور، Word، Excel، PowerPoint، فيديو، صوت، نص، ZIP.` }), true;
   const limit = limitFor(ext);
@@ -560,7 +560,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   if (cl && cl > limit) return send(res, 413, errTooBig(ext)), true;
   let got;
   try { got = await receiveToFile(req, limit); } catch (e) { if (e && e.tooBig) return send(res, 413, errTooBig(ext)), true; throw e; }
-  const cleanup = () => { try { fs.unlinkSync(got.tmp); } catch {} };
+  const cleanup = () => { try { fs.unlinkSync(got.tmp); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:563' });} };
   if (!got.size) { cleanup(); return send(res, 400, { error: 'الملف فاضي.' }), true; }
   // فحص التوقيع
   const fd = fs.openSync(got.tmp, 'r'); const head = Buffer.alloc(4096); const hn = fs.readSync(fd, head, 0, 4096, 0); fs.closeSync(fd);
@@ -586,11 +586,11 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   const stored = crypto.randomBytes(16).toString('hex') + ext;
   const dest = path.join(DIR, stored);
   try { fs.renameSync(got.tmp, dest); } catch (e) { cleanup(); throw e; }
-  try { fs.chmodSync(dest, 0o600); } catch {}
+  try { fs.chmodSync(dest, 0o600); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:589' });}
   // نفس الملف بالظبط؟ نرجّع الموجود بدل التكرار
   const dup = D.db.prepare('SELECT * FROM documents WHERE sha256=? AND deleted_at IS NULL').get(sha);
   if (dup) {
-    try { fs.unlinkSync(dest); } catch {}
+    try { fs.unlinkSync(dest); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:593' });}
     // الرد لازم يقول الحقيقة: الملف موجود، والقسم ما اتغيّرش حتى لو الطلب طلب قسم تاني.
     // النقل الحقيقي من PATCH /api/documents/:id — الرفع التاني مش طلب نقل واضح.
     const wantSec = forcedSection && sectionOf(forcedSection) ? forcedSection : null;
@@ -619,8 +619,8 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
       const s = await runSuggest(doc0);
       suggested = { status: s.needs_ocr ? 'needs_ocr' : (s.ok ? 'pending' : 'empty'), count: (s.fields || []).length, ocr: s.ocr || null };
     }
-  } catch { suggested = null; }
-  try { D.audit(u.username || u.actor, 'doc_upload', 'documents', code, { name, section: sec, size: got.size, auto: !forcedSection, via: agent ? 'agent' : 'ui' }); } catch {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:622' }); suggested = null; }
+  try { D.audit(u.username || u.actor, 'doc_upload', 'documents', code, { name, section: sec, size: got.size, auto: !forcedSection, via: agent ? 'agent' : 'ui' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:623' });}
   const out = row(getDoc(id));
   return send(res, 200, { ok: true, doc: out, classified: { section: cls.section, reason: cls.reason, confidence: cls.confidence }, forced: !!forcedSection, shipment_ref: shipment,
     original: { stored: true, size: got.size, sha256: sha, mime: TYPES[ext] },
@@ -666,7 +666,7 @@ try {
   for (const [c, t] of [['review', 'TEXT'], ['review_by', 'TEXT'], ['review_at', 'TEXT'], ['review_note', 'TEXT']]) {
     if (!have.has(c)) D.db.exec('ALTER TABLE documents ADD COLUMN ' + c + ' ' + t);
   }
-} catch (e) {}
+} catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:669' });}
 
 // ---------- البحث والقائمة ----------
 function query(u, params, onlySections) {
@@ -719,11 +719,11 @@ function query(u, params, onlySections) {
     const _refs = D.db.prepare("SELECT DISTINCT shipment_ref FROM documents WHERE coalesce(shipment_ref,'')<>'' AND deleted_at IS NULL").all().map((r) => r.shipment_ref).filter((r) => {
       const o = _raw.get(r); if (!o) return false;
       if (!_testEnv && (Number(o.is_test) === 1 || Number(o.is_archived) === 1)) return false;   // صفوف التيست/المؤرشفة لا تظهر لمستخدم حقيقي
-      try { return _SC.seeCode('operations', r, u); } catch (e) { return false; }
+      try { return _SC.seeCode('operations', r, u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:722' }); return false; }
     });
     where.push(`(coalesce(d.shipment_ref,'')='' OR d.shipment_ref IN (${_refs.length ? _refs.map(() => '?').join(',') : "''"}))`);
     args.push(..._refs);
-  } catch (e) { }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:726' }); }
   const w = where.join(' AND ');
   const total = D.db.prepare(`SELECT COUNT(*) n FROM documents d WHERE ${w}`).get(...args).n;
   const rows = D.db.prepare(`SELECT d.* FROM documents d WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, limit, offset).map(row);
@@ -794,7 +794,7 @@ async function route(ctx) {
       D.db.prepare('UPDATE document_sections SET roles=?, title=? WHERE key=?').run(roles.join(','), title, key);
       if (up) D.db.prepare('UPDATE document_sections SET upload_roles=? WHERE key=?').run(up.join(','), key);
       D.db.prepare('UPDATE documents SET visible_roles=? WHERE section=? AND deleted_at IS NULL').run(roles.join(','), key);
-      try { D.audit(u.username, 'doc_section_roles', 'documents', key, { roles, upload_roles: up }); } catch {}
+      try { D.audit(u.username, 'doc_section_roles', 'documents', key, { roles, upload_roles: up }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:797' });}
       return send(res, 200, { ok: true, key, roles, upload_roles: up || uploadRolesOf(key), title }), true;
     }
     throw nf();
@@ -810,13 +810,13 @@ async function route(ctx) {
       const raw = 'dz_doc_' + crypto.randomBytes(24).toString('hex');
       const secs = Array.isArray(b.sections) && b.sections.length ? b.sections.filter((s) => sectionOf(s)).join(',') : 'all';
       D.db.prepare('INSERT INTO docstore_tokens(name,prefix,hash,sections,created_by,created_at) VALUES(?,?,?,?,?,?)').run(name, raw.slice(0, 14), hashTok(raw), secs, u.username, now());
-      try { D.audit(u.username, 'doc_token_create', 'documents', name, { sections: secs }); } catch {}
+      try { D.audit(u.username, 'doc_token_create', 'documents', name, { sections: secs }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:813' });}
       return send(res, 200, { ok: true, token: raw, name, sections: secs, note: 'هذا التوكن يظهر مرة واحدة فقط. احفظه في الخزنة.' }), true;
     }
     if (method === 'DELETE' && p[2]) {
       const t = D.db.prepare('SELECT * FROM docstore_tokens WHERE id=?').get(+p[2]); if (!t) throw nf();
       D.db.prepare('UPDATE docstore_tokens SET revoked_at=? WHERE id=?').run(now(), t.id);
-      try { D.audit(u.username, 'doc_token_revoke', 'documents', t.name, {}); } catch {}
+      try { D.audit(u.username, 'doc_token_revoke', 'documents', t.name, {}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:819' });}
       return send(res, 200, { ok: true }), true;
     }
     throw nf();
@@ -862,7 +862,7 @@ async function route(ctx) {
     if (dec === 'مرفوض' && note.length < 5) throw bad('اكتب سبب الرفض (٥ أحرف على الأقل)');
     D.db.prepare('UPDATE documents SET review=?, review_by=?, review_at=?, review_note=?, updated_at=? WHERE id=?')
       .run(dec, u.username, D.now(), note || null, D.now(), doc.id);
-    try { D.audit(u.username, 'doc_review', 'documents', String(doc.id), { decision: dec, note }); } catch (err) {}
+    try { D.audit(u.username, 'doc_review', 'documents', String(doc.id), { decision: dec, note }); } catch (err) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:865' });}
     D.bump();
     return send(res, 200, { ok: true, review: dec, review_by: u.username, review_at: D.now(), review_note: note || null }), true;
   }
@@ -912,7 +912,7 @@ async function route(ctx) {
       let got;
       try { got = await receiveToFile(req, VARIANT_MAX_BYTES); }
       catch (e) { if (e && e.tooBig) return send(res, 413, { error: `نسخة المقاس أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.` }), true; throw e; }
-      const cleanupV = () => { try { fs.unlinkSync(got.tmp); } catch {} };
+      const cleanupV = () => { try { fs.unlinkSync(got.tmp); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:915' });} };
       if (!got.size) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس فاضية.' }), true; }
       const vfd = fs.openSync(got.tmp, 'r'); const vhead = Buffer.alloc(4096); const vhn = fs.readSync(vfd, vhead, 0, 4096, 0); fs.closeSync(vfd);
       // النسخة يجب أن تكون صورة حقيقية (JPEG أو PNG) — وتُخزَّن بنوعها الحقيقي لا بالامتداد الموجود في الهيدر
@@ -925,14 +925,14 @@ async function route(ctx) {
       if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
       const vstored = 'v-' + crypto.randomBytes(16).toString('hex') + vExt;
       try { fs.renameSync(got.tmp, path.join(DIR, vstored)); } catch (e) { cleanupV(); throw e; }
-      try { fs.chmodSync(path.join(DIR, vstored), 0o600); } catch {}
+      try { fs.chmodSync(path.join(DIR, vstored), 0o600); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:928' });}
       const old = D.db.prepare('SELECT * FROM document_variants WHERE doc_id=? AND preset=?').get(d.id, key);
       D.db.prepare(`INSERT INTO document_variants(doc_id,preset,stored,mime,ext,w,h,size,created_by,created_at)
         VALUES(?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(doc_id,preset) DO UPDATE SET stored=excluded.stored,mime=excluded.mime,ext=excluded.ext,w=excluded.w,h=excluded.h,size=excluded.size,created_by=excluded.created_by,created_at=excluded.created_at`)
         .run(d.id, key, vstored, vMime, vExt, spec.w, spec.h, got.size, u.username || '', now());
-      if (old && old.stored && old.stored !== vstored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(old.stored)), 'استبدال نسخة مستند', { by: 'system', role: 'system' }); } catch {} }
-      try { D.audit(u.username, 'doc_preset', 'documents', d.code, { preset: key, w: spec.w, h: spec.h, size: got.size }); } catch {}
+      if (old && old.stored && old.stored !== vstored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(old.stored)), 'استبدال نسخة مستند', { by: 'system', role: 'system' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:934' });} }
+      try { D.audit(u.username, 'doc_preset', 'documents', d.code, { preset: key, w: spec.w, h: spec.h, size: got.size }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:935' });}
       logAccess({ docId: d.id, action: 'preset', u, ip, detail: `${key} ${spec.w}x${spec.h}` });
       return send(res, 200, { ok: true, preset: key, w: spec.w, h: spec.h, size: got.size, url: `/api/documents/${d.id}/file?preset=${key}`, replaced: !!old }), true;
     }
@@ -944,7 +944,7 @@ async function route(ctx) {
       let got;
       try { got = await receiveToFile(req, VARIANT_MAX_BYTES); }
       catch (e) { if (e && e.tooBig) return send(res, 413, { error: `حجم المعاينة أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.` }), true; throw e; }
-      const cleanP = () => { try { fs.unlinkSync(got.tmp); } catch {} };
+      const cleanP = () => { try { fs.unlinkSync(got.tmp); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:947' });} };
       if (!got.size) { cleanP(); return send(res, 400, { error: 'المعاينة فاضية.' }), true; }
       const pfd = fs.openSync(got.tmp, 'r'); const phead = Buffer.alloc(4096); const phn = fs.readSync(pfd, phead, 0, 4096, 0); fs.closeSync(pfd);
       const pIsJpg = magicOk('.jpg', phead.subarray(0, phn)), pIsPng = magicOk('.png', phead.subarray(0, phn));
@@ -955,12 +955,12 @@ async function route(ctx) {
       const pExt = pIsJpg ? '.jpg' : '.png';
       const pStored = 'p-' + crypto.randomBytes(16).toString('hex') + pExt;
       try { fs.renameSync(got.tmp, path.join(DIR, pStored)); } catch (e) { cleanP(); throw e; }
-      try { fs.chmodSync(path.join(DIR, pStored), 0o600); } catch {}
+      try { fs.chmodSync(path.join(DIR, pStored), 0o600); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:958' });}
       const oldStored = d.stored;
       D.db.prepare('UPDATE documents SET stored=?, mime=?, ext=?, size=?, updated_at=? WHERE id=?')
         .run(pStored, pIsJpg ? 'image/jpeg' : 'image/png', pExt, got.size, now(), d.id);
       // بنشيل ملف العرض القديم بس لو مكانش هو نفسه الأصل
-      if (oldStored && oldStored !== d.orig_stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(oldStored))), 'استبدال الملف الأصلي لمستند', { by: 'system', role: 'system' }); } catch {} }
+      if (oldStored && oldStored !== d.orig_stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(oldStored))), 'استبدال الملف الأصلي لمستند', { by: 'system', role: 'system' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:963' });} }
       logAccess({ docId: d.id, action: 'preview_make', u, ip, detail: `${pDim ? pDim.w + 'x' + pDim.h : ''} ${got.size}` });
       return send(res, 200, { ok: true, preview: { size: got.size, w: pDim && pDim.w, h: pDim && pDim.h, mime: pIsJpg ? 'image/jpeg' : 'image/png' }, original: { size: d.orig_size != null ? d.orig_size : d.size, sha256: d.orig_sha256 || d.sha256 } }), true;
     }
@@ -974,7 +974,7 @@ async function route(ctx) {
         .update(d.id + '|' + pg + '|' + String(d.orig_stored || d.stored || '') + '|' + String(d.updated_at || '')).digest('hex').slice(0, 32);
       const cached = path.join(DIR, 'pg-' + pgHash + '.png');
       let pbuf = null;
-      if (fs.existsSync(cached)) { try { pbuf = fs.readFileSync(cached); } catch { pbuf = null; } }
+      if (fs.existsSync(cached)) { try { pbuf = fs.readFileSync(cached); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:977' }); pbuf = null; } }
       if (!pbuf) {
         const psrc = path.join(DIR, path.basename(String(d.orig_stored || d.stored)));
         const pr = DR.renderPdf(psrc, { dpi: 170, maxPages: pg });
@@ -986,10 +986,10 @@ async function route(ctx) {
           DR.cleanup(pr.pages.map((x) => x.path));
           return send(res, 404, { error: `المستند فيه ${pr.pages.length} صفحة — لا صفحة ${pg}.`, pages: pr.pages.length }), true;
         }
-        try { pbuf = fs.readFileSync(phit.path); } catch { pbuf = null; }
+        try { pbuf = fs.readFileSync(phit.path); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:989' }); pbuf = null; }
         DR.cleanup(pr.pages.map((x) => x.path));
         if (!pbuf) return send(res, 503, { error: 'الرندر طلع من غير ملف صورة.' }), true;
-        try { fs.writeFileSync(cached, pbuf); fs.chmodSync(cached, 0o600); } catch {}
+        try { fs.writeFileSync(cached, pbuf); fs.chmodSync(cached, 0o600); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:992' });}
       }
       logAccess({ docId: d.id, action: 'page_view', u, ip, detail: 'p' + pg });
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': pbuf.length, 'Cache-Control': 'private, max-age=600' });
@@ -1027,7 +1027,7 @@ async function route(ctx) {
         }
         const r = await runSuggest(d);
         logAccess({ docId: d.id, action: 'suggest', u, ip, detail: r.needs_ocr ? 'needs_ocr' : (r.fields || []).length + ' حقل' });
-        if (!r.needs_ocr) { try { D.audit(u.username, 'doc_suggest', 'documents', d.code, { fields: (r.fields || []).length, engine: r.engine }); } catch {} }
+        if (!r.needs_ocr) { try { D.audit(u.username, 'doc_suggest', 'documents', d.code, { fields: (r.fields || []).length, engine: r.engine }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1030' });} }
         return send(res, 200, Object.assign({ doc_id: d.id }, r)), true;
       }
       if (p[2] === 'fields') {
@@ -1036,7 +1036,7 @@ async function route(ctx) {
         if (method === 'DELETE' && p[3]) {
           const k = String(p[3]);
           D.db.prepare('DELETE FROM document_fields WHERE doc_id=? AND key=?').run(d.id, k);
-          try { D.audit(u.username, 'doc_field_delete', 'documents', d.code, { key: k }); } catch {}
+          try { D.audit(u.username, 'doc_field_delete', 'documents', d.code, { key: k }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1039' });}
           logAccess({ docId: d.id, action: 'field_delete', u, ip, detail: k });
           return send(res, 200, { ok: true, fields: fieldsOf(d.id) }), true;
         }
@@ -1085,7 +1085,7 @@ async function route(ctx) {
           const at = now();
           for (const c of clean) up.run(d.id, c.key, c.value, c.conf, c.src, c.ev, u.username, u.name || u.username, at, c.ocrConf);
           D.db.prepare("UPDATE document_suggestions SET status='approved',reviewed_by=?,reviewed_at=? WHERE doc_id=?").run(u.username, at, d.id);
-          try { D.audit(u.username, 'doc_fields_approve', 'documents', d.code, { keys: clean.map((c) => c.key), expiry_ack: b.expiry_ack === true }); } catch {}
+          try { D.audit(u.username, 'doc_fields_approve', 'documents', d.code, { keys: clean.map((c) => c.key), expiry_ack: b.expiry_ack === true }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1088' });}
           logAccess({ docId: d.id, action: 'fields_approve', u, ip, detail: clean.map((c) => c.key).join(',') });
           return send(res, 200, { ok: true, fields: fieldsOf(d.id) }), true;
         }
@@ -1125,7 +1125,7 @@ async function route(ctx) {
       patch.updated_at = now();
       const keys = Object.keys(patch);
       D.db.prepare(`UPDATE documents SET ${keys.map((k) => k + '=?').join(',')} WHERE id=?`).run(...keys.map((k) => patch[k]), d.id);
-      try { D.audit(u.username, 'doc_update', 'documents', d.code, patch); } catch {}
+      try { D.audit(u.username, 'doc_update', 'documents', d.code, patch); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1128' });}
       logAccess({ docId: d.id, action: 'update', u, ip, detail: keys.join(',') });
       return send(res, 200, { ok: true, doc: row(getDoc(d.id)) }), true;
     }
@@ -1133,7 +1133,7 @@ async function route(ctx) {
       if (!canArchiveDoc(u)) throw forbid('أرشفة المستندات لمدير النظام بس.');
       const at = method === 'POST' ? now() : null;
       D.db.prepare('UPDATE documents SET archived_at=?, updated_at=? WHERE id=?').run(at, now(), d.id);
-      try { D.audit(u.username, at ? 'doc_archive' : 'doc_unarchive', 'documents', d.code, { name: d.name, section: d.section }); } catch {}
+      try { D.audit(u.username, at ? 'doc_archive' : 'doc_unarchive', 'documents', d.code, { name: d.name, section: d.section }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1136' });}
       logAccess({ docId: d.id, action: at ? 'archive' : 'unarchive', u, ip });
       return send(res, 200, { ok: true, archived_at: at }), true;
     }
@@ -1142,12 +1142,12 @@ async function route(ctx) {
       //   لأن ليها راوت حذف خاص (كان بيسمح للأدمن يمسح أي مستند من أي قسم). مفيش deleted_at ومفيش مسح ملفات.
       if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');
       throw forbid('حذف المستندات مقفول بقرار المالك 110220055 — استخدم الأرشفة بدل الحذف (POST /api/documents/:id/archive)، والأرشيف بيتشاف بـ?archived=1.');
-      try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.stored))), 'حذف مستند', { by: 'system', role: 'system' }); } catch {}
-      if (d.orig_stored && d.orig_stored !== d.stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.orig_stored))), 'حذف نسخة أصلية لمستند', { by: 'system', role: 'system' }); } catch {} }
-      for (const v of D.db.prepare('SELECT stored FROM document_variants WHERE doc_id=?').all(d.id)) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(v.stored))), 'حذف نسخة مستند', { by: 'system', role: 'system' }); } catch {} }
+      try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.stored))), 'حذف مستند', { by: 'system', role: 'system' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1145' });}
+      if (d.orig_stored && d.orig_stored !== d.stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.orig_stored))), 'حذف نسخة أصلية لمستند', { by: 'system', role: 'system' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1146' });} }
+      for (const v of D.db.prepare('SELECT stored FROM document_variants WHERE doc_id=?').all(d.id)) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(v.stored))), 'حذف نسخة مستند', { by: 'system', role: 'system' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1147' });} }
       D.db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(d.id);
       D.db.prepare('DELETE FROM document_favorites WHERE doc_id=?').run(d.id);
-      try { D.audit(u.username, 'doc_delete', 'documents', d.code, { name: d.name }); } catch {}
+      try { D.audit(u.username, 'doc_delete', 'documents', d.code, { name: d.name }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'documents.js:1150' });}
       logAccess({ docId: d.id, action: 'delete', u, ip });
       return send(res, 200, { ok: true }), true;
     }
