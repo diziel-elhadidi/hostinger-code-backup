@@ -196,7 +196,16 @@ function getUser(req, area) {
   // D38 (2026-12-09): النطاق يُحدد من الجلسة نفسها وليس من هيدر العميل. كوكي csid = حساب بوابة، sid = حساب ستاف.
   // إن وُجد الاثنان على المتصفح نفسه فالأضيق (حساب البوابة) هو الذي يأخذ الأولوية — والهيدر لم يعد يوسّع الصلاحية أبدًا.
   const extA = a && EXT_ROLES_CK.includes(a.role) ? a : null, extB = b && EXT_ROLES_CK.includes(b.role) ? b : null;
-  const r = extB || extA || (a && !EXT_ROLES_CK.includes(a.role) ? a : null);   // args area لم يعد مؤثرًا على اختيار الجلسة
+  // SESSION-SURFACE-CROSSTALK (٣١ ديسمبر ٢٠٢٦): جلسة البوابة (csid) كانت بتاخد الأولوية على جلسة الموظف (sid)
+  //   **بغض النظر عن السطح** — فبمجرد ما سواق/عميل يدخل على نفس المتصفح، شاشة الموظف بتقلب على حسابه
+  //   (طلب تشغيلي بيرجع ٤٠٣، و/api/meta بيرجّع حساب السواق). الفصل بين الكوكيز حصل، بس الأولوية هي اللي كانت بتكسر.
+  //   القاعدة: **السطح هو اللي بيحدد الجلسة** — مسارات/مناطق الأطراف تاخد csid، وغيرها تاخد sid،
+  //   والرجوع للتاني بس لو الأول مش موجود (زي ما كان).
+  const _staffSess = a && !EXT_ROLES_CK.includes(a.role) ? a : null;
+  const _extSess = extB || extA;
+  const _areaExt = ['client', 'supplier', 'driver', 'agent', 'portal'].includes(String(area || '').toLowerCase());
+  const _pathExt = /^\/(api\/)?(portal|driver|agent|me|app\/(partner|client))([\/?#]|$)/.test(String((req && req.url) || ''));
+  const r = (_areaExt || _pathExt) ? (_extSess || _staffSess) : (_staffSess || _extSess);
   if (!r) { req._dzUser = null; return null; } const _dzTA = _dzProf() && req._dzT0 ? process.hrtime.bigint() : null; try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); if (_dzTA) { req._dzAuthMs = _dzMs(req._dzT0); req._dzTouchMs = _dzMs(_dzTA); } try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
 // h58: ضغط ردود JSON الكبيرة (meta حوالي 250KB بتيجي مع كل شاشة) — نفس فكرة ضغط الملفات الثابتة
@@ -5142,6 +5151,17 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && custOut && custOut.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${custOut.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(code); return o9 ? (custOut.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${code}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + custCode, tag: custCode , type: 'billing'}));
     return send(res, 200, Object.assign({ code }, creditWarn ? { credit_warn: creditWarn } : {}));   // 2026-12-23: سبب بوابة الائتمان في الرد حتى وهو off/warn
   }
+  // OFFER-WRITE-PATCH-404 (٣١ ديسمبر ٢٠٢٦): PATCH على صف **موجود** كان بيقع على ٤٠٤ «غير موجود» —
+  //   يعني اللي بيكتب بـPATCH بياخد «الحاجة مش موجودة» وهي موجودة، ويدوّر في المكان الغلط.
+  //   الصح: ٤٠٥ Method Not Allowed + ترويسة Allow تسمّي الطريقة الشغالة (PUT).
+  if (method === 'PATCH' && p[1]) {
+    let _exists = false;
+    try { _exists = !!D.getRow(e, p[1]); } catch (err) { _exists = false; }
+    if (_exists) {
+      try { res.setHeader('Allow', 'PUT, GET'); } catch (err) { }
+      throw new HttpErr(405, 'تعديل ' + e + ' بيتم بـPUT على /api/' + e + '/' + p[1] + ' — الطريقة PATCH مش مدعومة.');
+    }
+  }
   if (method === 'PUT' && p[1]) {
     const ex = D.getRow(e, p[1]);
     let b;
@@ -5918,6 +5938,33 @@ async function handle(req, res) {
     } }
 
   const url = new URL(req.url, 'http://x');
+  // DEF-297 (٣١ ديسمبر ٢٠٢٦): تطبيق السواق/البوابة بيبني على أصل الـAPI، ولو اتقدّم من أصل تاني
+  //   المتصفح بيبعت preflight — وكان بيرجع ٤٠١ من غير أي هيدر CORS، فالتطبيق يقول
+  //   «We can't reach the server» والعدادات فاضية مع إن الجلسة سليمة.
+  //   القاعدة: **أصل محدّد من الإعداد** (مفيش *) · Credentials للأصول المسجّلة بس ·
+  //   OPTIONS من أصل مسجّل ⇒ ٢٠٤، ومن أصل غريب ⇒ ٤٠١ (مش يفتح).
+  {
+    const _org = String(req.headers.origin || '').trim();
+    const _appPath = /^\/api\/(driver|portal|agent|me)(\/|$)/.test(url.pathname);
+    if (_appPath && _org) {
+      let _list = [];
+      try { const _v = (D.getSettings() || {}).app_cors_origins; _list = Array.isArray(_v) ? _v.map(String) : String(_v == null ? '' : _v).split(',').map((x) => x.trim()).filter(Boolean); } catch (e) { _list = []; }
+      const _okOrigin = _list.indexOf(_org) >= 0;
+      if (_okOrigin) {
+        const _h = { 'Access-Control-Allow-Origin': _org, 'Vary': 'Origin', 'Access-Control-Allow-Credentials': 'true',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'authorization, content-type, x-requested-with, idempotency-key, x-idempotency-key, x-app-area',
+          'Access-Control-Max-Age': '600' };
+        for (const _k of Object.keys(_h)) res.setHeader(_k, _h[_k]);
+        if (req.method === 'OPTIONS') { res.writeHead(204, _h); return res.end(); }
+      } else if (req.method === 'OPTIONS') {
+        // أصل غير مسجّل: بنرد ٤٠١ صريح بدل ما نسيب المتصفح يبلع الطلب بصمت
+        try { require('./auditfail').write({ action: 'cors_origin_denied', entity: 'http', entity_id: url.pathname, origin: _org }); } catch (e) { }
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ error: 'أصل غير مسموح بهذا التطبيق', code: 'CORS_ORIGIN_DENIED' }));
+      }
+    }
+  }
   // CORS للنقاط العامة بس (تسعير/عروض): diziel.com وwww بس — ممنوع * على أي نقطة مربوطة بجلسة
   { const _o = String(req.headers.origin || '');
     const _pub = /^\/api\/pricing(\/|$)/.test(url.pathname) || /^\/api\/public(\/|$)/.test(url.pathname);
