@@ -304,12 +304,16 @@ function linesFor(operation, price, insurance) {
     else { const s = splitOf(o, r); if (s && s.ok) c = calcFromSplit(s, r.pct); else why = (s && s.message) || 'مدخلات ناقصة'; }
   }
   if (!c) throw Object.assign(new Error('التوزيع مرفوض للنقلة ' + (String(operation || '') || '—') + ': ' + (why || 'مدخلات ناقصة')), { status: 400, code: 'SPLIT_INPUT_MISSING' });
+  // 2026-12-31 (DEF-079): سطر «الوعاء بعد التأمين» كان بيعرض حساب العميل نفسه (١٠٬٣٠٠) بينما التأمين
+  // بيتخصم في سطر لوحده — الوعاء الحقيقي بعد التأمين = حساب العميل − التأمين. الرقم المعروض بقى هو ده،
+  // ونص التحذير بيقول نفس الرقم (كان بيقول «هيتخصم» ويعرض الرقم قبل الخصم).
+  const baseAfterIns = r2(c.client_account - c.insurance);
   const rows = [
     { k: 'client_account', label: LABELS.client_account, pct: null, amount: c.client_account, sign: 0, total: true },
   ];
   if (c.insurance > 0) rows.push({ k: 'insurance', label: LABELS.insurance, pct: null, amount: c.insurance, sign: -1 });
   rows.push(
-    { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
+    { k: 'base', label: LABELS.base, pct: null, amount: baseAfterIns, sign: 0, total: c.insurance > 0 },
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
     { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
     { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
@@ -322,7 +326,7 @@ function linesFor(operation, price, insurance) {
   }
   rows.push({ k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true });
   // 2026-12-21 (قرار محمد): القسط مدفون في الريت — لازم يبان للمستخدم بالأرقام قبل ما يكتب الريت.
-  const warn = c.insurance > 0 ? ('قسط تأمين ' + c.insurance + ' هيتخصم من الريت — الوعاء بعد الخصم ' + c.base) : '';
+  const warn = c.insurance > 0 ? ('قسط تأمين ' + c.insurance + ' هيتخصم من الريت — الوعاء بعد الخصم ' + baseAfterIns) : '';
   const warn_en = c.insurance > 0 ? ('Insurance ' + c.insurance + ' is deducted from the rate — base after deduction ' + c.base) : '';
   return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, basis: r.basis, basis_source: r.basis_source, lines: rows, calc: c, warn, warn_en };
 }
