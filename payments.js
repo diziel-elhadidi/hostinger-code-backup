@@ -160,6 +160,25 @@ module.exports = function createPayments(D) {
       b.payer ? String(b.payer).trim() : null, inCh, outCh, b.note ? String(b.note) : null, u.username, nowISO());
     const id = Number(r.lastInsertRowid);
     D.audit(u.username, 'create', 'bol_payments', String(id), { amount: r2(amount), cur, ref: b.ref || null, status });
+    // PAYMENTS-LEDGER-SINGLE-SOURCE (٣١ ديسمبر ٢٠٢٦): الدفعة كانت بتتسجل في bol_payments وبس، وcompute.js:571
+    //   بيحسب «المحصّل المعتمد» من ledger ⇒ رقمين مختلفين للتحصيل: بوابة التسليم تشوف مبلغ وصرف المورد يشوف صفر.
+    //   بقى كل دفعة مؤكدة على نقلة بتعمل بند تحصيل في الليدجر (بطرف العميل ونفس العملة)، وbol_payments زي ما هو.
+    try {
+      try { D.audit(u.username, 'payment_ledger_probe', 'bol_payments', String(id), { status: String(status), operation: b.operation || null, cur }); } catch (e0) { }
+      if (status === 'مدفوعة' && b.operation) {
+        const _op = D.db.prepare('SELECT o.code AS code, o.is_test AS is_test, f.client AS client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(b.operation));
+        if (_op && _op.client) {
+          const _lg = D.insert('ledger', {
+            date: nowISO().slice(0, 10), type: 'تحصيل من عميل', party: String(_op.client), operation: String(_op.code),
+            net: r2(amount), currency: cur, ref_no: b.ref ? String(b.ref).trim().slice(0, 80) : null,
+            pay_proof: 'مرجع', pay_by: u.name || u.username, pay_at: nowISO().slice(0, 10), review: 'معتمد',
+            is_test: Number(_op.is_test) ? 1 : 0,
+            notes: ('تحصيل على النقلة ' + _op.code + ' (دفعة ' + id + ')').slice(0, 400),
+          }, u.username);
+          D.audit(u.username, 'payment_ledger', 'bol_payments', String(id), { operation: _op.code, ledger: _lg, amount: r2(amount), cur });
+        }
+      }
+    } catch (e) { try { D.audit(u.username, 'payment_ledger_fail', 'bol_payments', String(id), { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
     return { id };
   }
 

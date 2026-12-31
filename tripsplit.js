@@ -19,7 +19,9 @@ const DEFAULTS = (() => {
   return { admin_fee_pct: pct100(r.admin_pct), diesel_margin_pct: pct100(r.comm_pct), agent_commission_pct: pct100(r.agent_pct) };
 })();
 
-const KEYS = ['admin_fee_pct', 'diesel_margin_pct', 'agent_commission_pct'];
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318119615 «النسب في الإعدادات وأقدر أغير نسب كل نقلة»):
+//   نسبة التأمين بقت جزء من تجاوز النقلة زي العمولة — عشان الـ٢٠٪ (٧٪ + ١٣٪) تتظبط لكل نقلة لوحدها.
+const KEYS = ['admin_fee_pct', 'diesel_margin_pct', 'agent_commission_pct', 'insurance_reserve_pct'];
 const LABELS = {
   base: { ar: 'الوعاء بعد التأمين', en: 'Base after insurance' },
   insurance: { ar: 'قسط التأمين', en: 'Insurance premium' },
@@ -42,6 +44,11 @@ function ensure() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE NOT NULL,
     admin_fee_pct REAL, diesel_margin_pct REAL, agent_commission_pct REAL,
     reason TEXT, set_by TEXT, set_at TEXT)`);
+  // عمود تجاوز نسبة التأمين + المبلغ المحجوز وقت الحفظ (عشان الدفتر يقراه من غير ما يحسب القسمة تاني)
+  try { const c0 = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name));
+    if (!c0.has('insurance_reserve_pct')) D.db.exec('ALTER TABLE op_split ADD COLUMN insurance_reserve_pct REAL');
+    if (!c0.has('insurance_reserved')) D.db.exec('ALTER TABLE op_split ADD COLUMN insurance_reserved REAL');
+  } catch (e) { }
   // COMMISSION-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦): أساس العمولة يتعدل على النقلة كمان،
   // فوق أساس الإعدادات. العمود بيتضاف للجداول اللي اتعملت قبل كده (ALTER آمن ومش بيمسح أي صف).
   try { const cols = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name)); if (!cols.has('commission_base')) D.db.exec('ALTER TABLE op_split ADD COLUMN commission_base TEXT'); } catch (e) { console.error('tripsplit ensure commission_base:', e && e.message); }
@@ -51,7 +58,8 @@ function ensure() {
 // النسب الحالية للنقلة الفردية — من pricelayer
 function cfg() {
   const r = PL.ratesFor('single');
-  return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct };
+  let insPct = 0.13; try { insPct = +PL.insuranceReservePct(); } catch (e) { }
+  return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct, insurance_reserve_pct: insPct };
 }
 
 // تعديل النسب من شاشة trip-split بيكتب في نفس مكان pricelayer (pricing.sales_layer.cases.single)
@@ -197,7 +205,7 @@ function splitOf(o, rvIn) {
   // فسعر المورد بيتمرر دايمًا كتكلفة — التقسيم بيحسب منه نصيب العربية والباقي لديزل.
   const cost = N(op.supplier_price) || null;
   if (basis === 'supplier' && !(cost > 0)) return { ok: false, code: 'NO_SUPPLIER_PRICE', message: 'أساس العمولة «سعر المورد» والنقلة ' + op.code + ' مالهاش سعر مورد — التوزيع مابيتحسبش بمدخلات ناقصة' };
-  const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel_margin_pct, agent_pct: r.pct.agent_commission_pct } : null;
+  const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel_margin_pct, agent_pct: r.pct.agent_commission_pct, insurancePct: r.pct.insurance_reserve_pct } : null;
   const commGiven = (Array.isArray(op.cp_components) && op.cp_components.length && op.commission_amt != null) ? N(op.commission_amt) : null;
   // حالة التأمين من بيانات النقلة: فيه شركة تأمين ⇒ القسط مستحق لها (برّه نصيب ديزل)، مفيش ⇒ تأمين ديزل نفسه.
   const insToInsurer = !!(op.ins_company && String(op.ins_company).trim());
@@ -206,7 +214,7 @@ function splitOf(o, rvIn) {
   const _EXTRA_KEYS = ['road', 'detention', 'extras', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
   const _extrasSum = +((Array.isArray(op.cp_components) ? op.cp_components : []).reduce((a, x) => a + (_EXTRA_KEYS.indexOf(String(x && x.key)) >= 0 ? (N(x.value) || 0) : 0), 0)).toFixed(2);
   const _adminBase = +((price - _extrasSum) > 0 ? +(price - _extrasSum).toFixed(2) : price);
-  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase });
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase, insurancePct: (r.source === 'trip' ? r.pct.insurance_reserve_pct : undefined) });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه
@@ -353,15 +361,25 @@ function setOverride(operation, body, u) {
     basisVal = bb;
   }
   if (KEYS.every((k) => vals[k] == null) && basisVal == null) throw bad('اكتب نسبة واحدة على الأقل');
+  // ٣١ ديسمبر ٢٠٢٦: مجموع العمولة + التأمين لازم يفضل تحت ١٠٠٪ (المالك بياخد الباقي)
+  const _commNext = vals.diesel_margin_pct == null ? cur.diesel_margin_pct : vals.diesel_margin_pct;
+  const _insNext = vals.insurance_reserve_pct == null ? cur.insurance_reserve_pct : vals.insurance_reserve_pct;
+  if (+(_commNext || 0) + (+_insNext || 0) >= 1) throw bad('مجموع العمولة (' + Math.round((_commNext || 0) * 100) + '٪) والتأمين (' + Math.round((+_insNext || 0) * 100) + '٪) لازم يكون أقل من ١٠٠٪ — المالك بياخد الباقي');
   const by = (u && (u.username || u.name)) || 'system';
   const at = D.now();
   const merged = Object.fromEntries(KEYS.map((k) => [k, vals[k] == null ? cur[k] : vals[k]]));
   const prevBasis = (overrideOf(op) || {}).commission_base || null;
   const nextBasis = basisVal == null ? prevBasis : basisVal;
-  D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,commission_base,reason,set_by,set_at)
-    VALUES(?,?,?,?,?,?,?,?)
-    ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, commission_base=excluded.commission_base, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
-    .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, nextBasis, reason, by, at);
+  // المبلغ المحجوز للتأمين على النقلة دي — يُحفظ وقت تعديل القسمة عشان الدفتر يقيده من غير حساب مكرر
+  // المحجوز = نسبة التأمين × سعر العربية المسجّل (نفس قاعدة pricelayer: ١٣٪ × سعر العربية)
+  let _insReserved = null;
+  try { const _r0 = D.db.prepare('SELECT supplier_price FROM operations WHERE code=?').get(op) || {};
+    const _sup0 = +(_r0.supplier_price || 0);
+    if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2)); } catch (e) { }
+  D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,insurance_reserve_pct,insurance_reserved,commission_base,reason,set_by,set_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, insurance_reserved=excluded.insurance_reserved, commission_base=excluded.commission_base, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
+    .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merged.insurance_reserve_pct, _insReserved, nextBasis, reason, by, at);
   try { D.audit(by, 'op_split_set', 'operations', op, { before: Object.assign({}, cur, { commission_base: prevBasis }), after: Object.assign({}, merged, { commission_base: nextBasis }), reason }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
   D.bump();
   return { ok: true, operation: op, pct: merged, commission_base: nextBasis, reason, set_by: by, set_at: at };

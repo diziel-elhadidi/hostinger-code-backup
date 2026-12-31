@@ -163,6 +163,9 @@ function portalOnBehalf(code, u, perms, note) {
 // CLIENT-TRUCK-REJECT (٣٠ ديسمبر): الرفض كان معرّف (REJECTED) ومش مستخدم في أي مكان —
 // يعني العميل/المكتب ماكانوش يقدروا يرفضوا العربية أصلاً. نفس قواعد الموافقة بالنيابة.
 function _stampReject(code, u, who, note) {
+  // REJECT-REASON-REQUIRED (قرار محمد ٣١ ديسمبر ٢٠٢٦): أي رفض لازم سبب مكتوب — حتى رفض الأدمن بالنيابة
+  const _why = String(note || '').trim();
+  if (_why.length < 5) { const e = new Error('سبب الرفض مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق وعلى النقلة.'); e.status = 400; throw e; }
   const o = opOf(code);
   if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
   const cur = String(o.client_ok || '');
@@ -170,7 +173,7 @@ function _stampReject(code, u, who, note) {
   const by = String((u && (u.name || u.username)) || 'system');
   const at = D.now();
   const n = 'رفض بدل العميل — ' + who + (String(note || '').trim() ? ': ' + String(note).trim().slice(0, 250) : '');
-  D.db.prepare('UPDATE operations SET client_ok=?, client_ok_at=?, client_ok_by=?, client_ok_note=? WHERE code=?').run(REJECTED, at, by + ' (بدل العميل)', n, o.code);
+  D.db.prepare('UPDATE operations SET client_ok=?, client_ok_at=?, client_ok_by=?, client_ok_note=?, status=? WHERE code=?').run(REJECTED, at, by + ' (بدل العميل)', n, 'قيد التفاوض', o.code);
   try { D.audit(by, 'client_truck_reject_onbehalf', 'operations', o.code, { truck: o.truck, driver: o.driver, on_behalf_of: o.client || null, who: who, role: (u && u.role) || null, note: String(note || '').slice(0, 250) }); } catch (e) {}
   return { ok: true, op: o.code, client_ok: REJECTED, client_ok_by: by + ' (بدل العميل)', client_ok_at: at, note: n };
 }

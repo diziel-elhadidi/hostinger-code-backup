@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2144,
-   "ui": 94145,
+   "ui": 94149,
    "enum": 1
   },
   "counts": {
@@ -99255,6 +99255,22 @@
    "src": "enum",
    "category": "pay_term_verdicts",
    "code": "BLOCKED"
+  },
+  "ui.94145": {
+   "ar": "مجموع العمولة والتأمين",
+   "en": "Total commission and insurance"
+  },
+  "ui.94146": {
+   "ar": "مجموع العمولة (",
+   "en": "Total commission ("
+  },
+  "ui.94147": {
+   "ar": "تأمين محجوز",
+   "en": "Reserved insurance"
+  },
+  "ui.94148": {
+   "ar": "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)",
+   "en": "Reserved insurance: enter a rate from 0 to 0.9 (e.g. 0.10 means 10%)"
   }
  }
 }
