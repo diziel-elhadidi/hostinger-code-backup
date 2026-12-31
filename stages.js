@@ -119,7 +119,10 @@ function markCustody(opCode, o) { o = o || {}; try {
 // يسجّل) ماكانش ليه تصحيح. القواعد: سبب ≥ ١٠ حروف · وقت في الماضي · approx=1 (يعني مش وقت حقيقي مسجّل
 // لحظة الحدث) · أثر في action_log · بوابات الفلوس (٨ و١٤) بتفضل شغالة — التخطي مسموح، تجاوز الدفع لأ.
 function _bfErr(m) { const e = new Error(m); e.status = 400; return e; }
-function backfill(o) {
+// DUPLICATE-FUNCTION-DEFINITIONS (٣١ ديسمبر ٢٠٢٦): كان فيه `backfill` تاني بنفس الاسم فوق (تعبئة من audit).
+// التعريف التاني ده كان بيغطي الأول (hoisting) — يعني module.exports.backfill بيصدّر المعالج مش التعبئة،
+// والنداء اللي تحت في آخر الملف كان بينادي المعالج بلا بيانات. الاسم بقى `backfillStage`.
+function backfillStage(o) {
   o = o || {};
   const code = String(o.code || '').trim();
   const st = +o.stage;
@@ -341,7 +344,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[0] === 'op-stages' && p[1] === 'backfill' && method === 'POST') {
     if (!(u && ['admin', 'executive'].includes(u.role))) throw forbid('التسجيل بأثر رجعي للإدارة (admin/executive) — مسار التشغيل العادي مايفتحش التخطي.');
     const b = (await readBody(req, 4000)) || {};
-    try { return send(res, 200, backfill(Object.assign({}, b, { user: u.username, role: u.role }))), true; }
+    try { return send(res, 200, backfillStage(Object.assign({}, b, { user: u.username, role: u.role }))), true; }
     catch (e) { throw bad(e && e.message); }
   }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (٢) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
