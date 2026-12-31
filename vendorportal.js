@@ -50,6 +50,14 @@ async function route(ctx) {
   const what = p[2] || 'me';
   // سجل القراءة: الحساب · الطرف · الكيان · المسار — من غير أي قيم بيانات، والفشل مايمنعش القراءة
   const _log = (entity) => RL.note({ user_id: u.id, username: u.username, party: row.code, entity, entity_id: row.code, path: 'portal/vendor/' + what });
+  // المزود بيعدّل كتالوجه هو (البند/السعر/المخزون) — الطرف من الجلسة، والسعر بيمر على تدقيق الموظف
+  if (what === 'catalog' && method === 'POST') {
+    const VC = require('./vendorcatalog');
+    const b = await ctx.readBody(ctx.req);
+    _log('vendor_catalog');
+    send(ctx.res, 200, VC.upsert(Object.assign({}, b || {}, { party: row.code }), u));
+    return true;
+  }
   if (method !== 'GET') throw forbid('المساحة دي للقراءة بس — التعديل من مساحة الموظف');
 
   if (what === 'me') { _log('party'); send(ctx.res, 200, summary(row)); return true; }
@@ -58,6 +66,13 @@ async function route(ctx) {
     _log('vendor_docs');
     const VD = require('./vendordocs');
     send(ctx.res, 200, Object.assign(summary(row), { docs: VD.list(row.code) }));
+    return true;
+  }
+
+  if (what === 'catalog') {
+    const VC = require('./vendorcatalog');
+    _log('vendor_catalog');
+    send(ctx.res, 200, { party: row.code, rows: VC.catalogOf(row.code) });
     return true;
   }
 
