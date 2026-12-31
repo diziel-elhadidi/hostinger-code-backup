@@ -89,7 +89,7 @@ function guard(opCode, u, input, deps) {
   const r = check(opCode, comp, deps);
   if (r.ok) return Object.assign({ mode: m }, r);
   const who = (u && (u.name || u.username)) || 'system';
-  const why = String((input && (input.deliver_override || input.override_reason)) || '').trim().slice(0, 300);
+  const why = String((input && (input.deliver_override || input.override_reason || input.reason)) || '').trim().slice(0, 300);   // DEF-093: مسار المكتب بيبعت `reason`
   let boss = false;
   try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
   if (boss && why.length >= 5) {

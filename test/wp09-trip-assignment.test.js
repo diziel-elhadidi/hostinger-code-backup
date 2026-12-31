@@ -160,7 +160,9 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const evTrip1 = opCode ? D.db.prepare('SELECT event_at FROM op_stage_events WHERE op=? AND stage=1').get(opCode) : null;
   ok('TRIP-01: النقلة ابتدت بحدث «طلب» بنفس وقت الطلب', !!evTrip1 && String(evTrip1.event_at) === String(ev1 && ev1.event_at), JSON.stringify(evTrip1 || null));
   const ev4 = opCode ? D.db.prepare('SELECT stage, reason FROM op_stage_events WHERE op=? AND stage=4').get(opCode) : null;
-  ok('الإسناد (٤) اتسجل أول ما العربية والسواق اتحطوا على النقلة', !!ev4, JSON.stringify(ev4 || null));
+  // DEF-093: القاعدة ٣٠/١٢ — الإسناد (٤) مايتسجلش قبل قبول مسجّل بجد (ensureAssigned بيشترط المرحلة ٣).
+  // فالتأكيد بقى: مفيش إسناد قبل القبول، والإسناد بيتسجل بعد قبول المالك والسواق.
+  ok('الإسناد (٤) مش متسجل قبل القبول (زي القاعدة)', !ev4, JSON.stringify(ev4 || null));
 
   // موافقة المالك وقبول السواق (المسار اللي بيوقف بدء الرحلة)
   const OA = require('../opsaccept');
@@ -259,7 +261,26 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const s12 = await stage(12); ok('«وصلت للتسليم» (١٢)', s12.status === 200, s12.status + ' ' + JSON.stringify(s12.body).slice(0, 160));
   // بوابة إثبات التسليم (stages.deliveryProofOk): مرفق POD على النقلة قبل تسجيل «تم التسليم»
   try { const K = require('../compute'); D.db.prepare("INSERT INTO attachments (entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('operations',?,?,'pod.pdf','application/pdf',1,'pod-store',?,'test')").run(opCode, K.POD_KIND, D.now()); } catch (e) { console.log('  (POD: ' + e.message + ')'); }
-  const s13 = await stage(13); ok('«تم التسليم» (١٣)', s13.status === 200, s13.status + ' ' + JSON.stringify(s13.body).slice(0, 160));
+  // DEF-093 (٣١ ديسمبر ٢٠٢٦): بوابة التسليم (delivergate) بتمنع «تم التسليم» والحساب مفتوح — سلوك مقصود.
+  // التيست القديم كان بيعمل المرحلة ١٣ على طول والمفروض تفشل. بقى بيثبت البوابة نفسها:
+  // (أ) السواق بياخد 400 DELIVER_GATE، (ب) مسؤول مالي بسبب مكتوب بيعمل استثناء بيتسجل في audit.
+  // DEF-093: بوابة إثبات التسليم الكامل (POD + توقيع المستلم على البوليصة) — نفس شرط المسار الحقيقي.
+  try {
+    const _bb = D.db.prepare('SELECT id,version FROM bols WHERE UPPER(op_code)=? ORDER BY version DESC LIMIT 1').get(String(opCode).toUpperCase());
+    if (_bb) ins('bol_signatures', { bol_id: _bb.id, version: _bb.version, role: 'receiver', signer_name: 'مستلم البضاعة', method: 'portal', signed_at: D.now(), signed_by: 'client1' });
+  } catch (e) { console.log('  (receiver sig: ' + e.message + ')'); }
+  D.bump();
+  const _s13drv = await stage(13);
+  ok('DEF-093: بوابة التسليم بتمنع «تم التسليم» والحساب مفتوح (السواق)',
+    _s13drv.status === 400 && /DELIVER_GATE/.test(JSON.stringify(_s13drv.body)),
+    _s13drv.status + ' ' + JSON.stringify(_s13drv.body).slice(0, 200));
+  const _s13ops = await call('ops1', 'POST', 'op-stages', { code: opCode, stage: 13, deliver_override: 'تحصيل مؤجل باتفاق العميل' });
+  ok('DEF-093: موظف تشغيل مش مسؤول مالي مايعملش استثناء تسليم', _s13ops.status === 400, _s13ops.status + ' ' + JSON.stringify(_s13ops.body).slice(0, 200));
+  const s13 = await call('admin', 'POST', 'op-stages', { code: opCode, stage: 13, deliver_override: 'تحصيل مؤجل باتفاق العميل — موافقة مالية' });
+  ok('«تم التسليم» (١٣) باستثناء مسؤول مالي بسبب مكتوب', s13.status === 200, s13.status + ' ' + JSON.stringify(s13.body).slice(0, 200));
+  ok('DEF-093: الاستثناء اتسجل في audit (deliver_pay_gate_override)',
+    !!D.db.prepare("SELECT 1 FROM audit WHERE action='deliver_pay_gate_override' AND entity='operations' AND code=?").get(opCode),
+    'audit deliver_pay_gate_override');
 
   // إثبات التسليم (POD) — لازمة لعمولة الوكيل وللقفل المالي
   ins('attachments', { entity: 'operations', ref_code: opCode, kind: 'إثبات تسليم (POD)', name: 'pod.pdf', mime: 'application/pdf', size: 10, stored: 'pod.pdf', note: 'POD', created_at: D.now(), created_by: 'drv1' });

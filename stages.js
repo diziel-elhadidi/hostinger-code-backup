@@ -11,7 +11,7 @@ const DRIVER_LABELS = { 7: 'وصلت إلى موقع التحميل', 8: 'تم �
 const DRIVER_STAGES = [7, 8, 9, 10, 12, 13];         // ست نقرات للسائق في الرحلة (قرار محمد 66413233 + WP-09)
 const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 10, 13: 12, 14: 13, 15: 14 };   // WP-09: «في الطريق» (١١) علامة داخلية للمكتب — وصول السائق للتسليم (١٢) يتطلب التحرك (١٠) لا ١١ (كان السائق يُقفل فلا يستطيع تسجيل الوصول)
 const OFFICE = ['admin', 'executive', 'operations'];
-const OFFICE_STAGES = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15];   // STAGE-3-OFFICE-UNWRITABLE + STAGE-14-NO-WRITER (٣٠ ديسمبر): ٣ و١٤ بقوا قابلين للتسجيل من المكتب — بشرط في officeStageGate، مش زرار حر   // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب) — WP-09: + العهدة (٩) والانتهاء (١٥) · 2026-12-22: + التحرك للتسليم (١٠) — بوابة العهدة في الشاشة بتبعت ١٠ والسيرفر كان بيرفضها «مرحلة غير صالحة»
+const OFFICE_STAGES = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15];   // DEF-093 (٣١ ديسمبر ٢٠٢٦): ١٣ اتفتحت للمكتب بشرط مسؤول مالي + سبب مكتوب في officeStageGate — الاستثناء اللي delivergate بيعلن عنه كان مالوش أي طريق   // STAGE-3-OFFICE-UNWRITABLE + STAGE-14-NO-WRITER (٣٠ ديسمبر): ٣ و١٤ بقوا قابلين للتسجيل من المكتب — بشرط في officeStageGate، مش زرار حر   // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب) — WP-09: + العهدة (٩) والانتهاء (١٥) · 2026-12-22: + التحرك للتسليم (١٠) — بوابة العهدة في الشاشة بتبعت ١٠ والسيرفر كان بيرفضها «مرحلة غير صالحة»
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
 const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 15 };   // الحالة ← أقل مرحلة مقابلة (الـfallback) — WP-09 (TRIP-15): «مقفلة مالياً» تظهر «انتهاء» (١٥) لا «تم التسليم» (١٣)
 const OFFLINE_MS = 3600e3;
@@ -377,11 +377,18 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 // بس بشروط حقيقية — مش زرار حر، ومفيش تخطي: بوابة PREV تحت المكان ده وبتفضل زي ما هي.
 function officeStageGate(st, o, b, u) {
   b = b || {};
-  const reason = String(b.reason || '').trim();
+  const reason = String(b.reason || b.deliver_override || b.override_reason || '').trim();   // DEF-093: مسار المكتب بيبعت سبب الاستثناء في deliver_override
   if (st === NUM.ACCEPT) {
     let okClient = false;
     try { okClient = !!(o && o.client_ok && require('./statuskeys').isApproved(o.client_ok)); } catch (e) { okClient = false; }
     if (!okClient && reason.length < 5) return 'المرحلة ٣ (قبول) تحتاج موافقة العميل على العربية، أو سبب مكتوب (٥ حروف على الأقل) يتسجل في التدقيق.';
+  }
+  // DEF-093: «تم التسليم» من المكتب = استثناء بوابة التسليم (delivergate) — مسؤول مالي + سبب مكتوب.
+  if (st === 13) {
+    let boss = false;
+    try { boss = !!require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+    if (!boss) return 'المرحلة ١٣ (تم التسليم) من المكتب تحتاج مسؤول مالي (admin أو محاسب مسؤول).';
+    if (reason.length < 5) return 'المرحلة ١٣ (تم التسليم) قبل التحصيل تحتاج سبب مكتوب (٥ حروف على الأقل) يتسجل في التدقيق.';
   }
   if (st === NUM.COLLECT) {
     let paid = false;
