@@ -164,9 +164,15 @@ function evaluate(clientCode, value, opts) {
   // وتعتبره «مفيش حد» وتعدّي كل حاجة). القاعدة المالية ما اتغيّرتش: نفس الحقل ونفس المقارنة.
   if (!p) {
     try {
-      const r = D.db.prepare('SELECT code, name, credit_limit, credit_days, credit_status, balance FROM parties WHERE code=?').get(String(clientCode || ''));
+      // DEF-064 (٣١ ديسمبر ٢٠٢٦): الاستعلام كان بيقرا credit_status وbalance من جدول parties — وهما
+      // مش أعمدة (محسوبين في compute) ⇒ SQL error ⇒ catch يرجّع null ⇒ البوابة تعتبره «مفيش حد» وتعدّي
+      // أي طلب (fail-open). بقى بيقرا الأعمدة الحقيقية بس، والرصيد/الحالة من الكشف المحسوب، ولو الحساب
+      // فشل بنرجع قرار «مش معروف» بدل ما نعدّي بصمت.
+      const r = D.db.prepare('SELECT code, name, credit_limit, credit_days FROM parties WHERE code=?').get(String(clientCode || ''));
       if (!r) return null;
-      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: r.credit_status, balance: r.balance, open_wo_value: 0 };
+      let _bal = 0, _cst = null;
+      try { const _st = K.statement(String(clientCode), null); if (_st && _st.party) { _bal = N(_st.party.balance); _cst = _st.party.credit_status || null; } } catch (e) { _bal = 0; _cst = null; }
+      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: _cst, balance: _bal, open_wo_value: 0 };
     } catch (e) { return null; }
   }
   const limit = N(p.credit_limit);
