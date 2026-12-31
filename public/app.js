@@ -14419,6 +14419,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('ملاحظات', w.notes && w.notes.value);
     add('طريقة الدفع', w.pay_method && w.pay_method.value); add('ميعاد الدفع', w.pay_terms && w.pay_terms.value);
     add('أساس السعر', basisSel && basisSel.value);
+    // ORDER-REVIEW-SHOWS-DISTANCE (٣١ ديسمبر ٢٠٢٦): المسافة كانت غايبة من المراجعة وهي أساس حساب السعر.
+    { let _dk = null, _how = ''; try { if (road && road.km) { _dk = road.km; _how = road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)'; } else { const _d = distKm(); if (_d != null) { _dk = _d; _how = ' (مباشرة)'; } } } catch (e) { }
+      if (_dk != null && isFinite(_dk)) add('المسافة', fmtNum(_dk) + ' كم' + _how); }
     return [
       h('div', { class: 'dz-sec-h' }, 'مراجعة الطلب'),
       h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.'),
