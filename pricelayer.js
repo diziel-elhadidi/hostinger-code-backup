@@ -679,12 +679,17 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       //   ⚠️ ده بيلغي قرار ٢٨ ديسمبر اللي كان بيقول «العربية بتاخد سعرها المورد كامل» — متبنيش عليه تاني.
       //   النسبتين من الإعدادات (diesel_pct/comm_pct · insurance_reserve_pct) أو تجاوز النقلة (op_split).
       // ============================================================
+      // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318958430 — الموديل المعتمد، اختيار «١»):
+      //   المالك = سعر عربيته − ٧٪ · الوكيل = ٢٪ من سعر العربية ·
+      //   ديزل = ٣٪ من سعر العميل + ٧٪ من سعر العربية − الوكيل.
+      //   على 100,000/80,000 ⇒ مالك 74,400 · ديزل 7,000 · وكيل 1,600.
+      //   (الموديل القديم — ٢٠٪ من العربية للمالك وديزل بالباقي — ملغي.)
       const _commPct0 = +r.comm_pct || 0;
-      const _ownerCut = +((_commPct0 + _resPct0).toFixed(6));
+      const _ownerCut = +_commPct0.toFixed(6);
       if (_ownerCut >= 1) return { ok: false, code: 'OWNER_CUT_OVER_100', price: P, supplier: _sup,
         comm_pct: _commPct0, insurance_pct: _resPct0,
         message: 'مجموع العمولة والتأمين ' + (_ownerCut * 100) + '% ≥ ١٠٠٪ — مش ممكن، صحّح النسب (إعدادات أو تجاوز النقلة)' };
-      cost_budget = +(_sup * (1 - _ownerCut)).toFixed(2);
+      cost_budget = +(_sup * (1 - _ownerCut)).toFixed(2);   // المالك = العربية − ٧٪
       // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
       //   التأمينات المحجوزة بقت **١٠٪ من سعر العربية** (تصحيح محمد ٢٩ ديسمبر: مش من الفرق) بدل ١٣٪.
       //   العربية بتاخد سعرها كامل، والوكيل ٢٪ من سعر العربية، والباقي لديزل. النسب من الإعدادات.
@@ -704,7 +709,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       if (_insReservedOut < 0) _insReservedOut = 0;
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
       // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
-      dizel_take = +((P + admin) - cost_budget - _insReservedOut - _agentSup).toFixed(2);
+      // ٣١ ديسمبر ٢٠٢٦ (نفس القرار): ديزل = ٣٪ من سعر العميل + ٧٪ من سعر العربية − الوكيل.
+      //   التأمين المحجوز بيتقرا كبند لوحده (مش بيتخصم من ديزل تاني) — محمد حط نسبته في القرار.
+      dizel_take = +((P * 0.03) + (_sup * _commPct0) - _agentSup).toFixed(2);
       agent_override = _agentSup;
     }
     if (_costKnown == null) _insReservedOut = _insReserved;
