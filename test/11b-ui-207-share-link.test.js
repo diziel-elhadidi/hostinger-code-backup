@@ -12,8 +12,10 @@ stub('db', { db: mem, audit: (u, a, e, c, d) => AUDITS.push({ u, a, e, c, d }), 
 
 const SL = require('../sharelink');
 SL.ensure();
-mem.exec("CREATE TABLE IF NOT EXISTS operations(code TEXT PRIMARY KEY, from_place TEXT, to_place TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client_price REAL, supplier_price REAL, driver TEXT, client TEXT)");
-mem.prepare("INSERT INTO operations(code,from_place,to_place,status,start_date,delivery_date,client_price,supplier_price,driver,client) VALUES('OP-1','القاهرة','أسيوط','في الطريق','2026-12-24',NULL,15000,12000,'DRV-9','CL-3')").run();
+mem.exec("CREATE TABLE IF NOT EXISTS operations(code TEXT PRIMARY KEY, offer TEXT, from_place TEXT, to_place TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client_price REAL, supplier_price REAL, driver TEXT, client TEXT)");
+mem.exec("CREATE TABLE IF NOT EXISTS offers(code TEXT PRIMARY KEY, from_place TEXT, to_place TEXT, client TEXT, status TEXT)");
+mem.prepare("INSERT OR REPLACE INTO offers(code,from_place,to_place,client,status) VALUES('OF-1','القاهرة','أسيوط','CL-3','تم الاتفاق')").run();
+mem.prepare("INSERT INTO operations(code,offer,from_place,to_place,status,start_date,delivery_date,client_price,supplier_price,driver,client) VALUES('OP-1','OF-1','القاهرة','أسيوط','في الطريق','2026-12-24',NULL,15000,12000,'DRV-9','CL-3')").run();
 
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
@@ -30,7 +32,9 @@ ok(again.existing === true && again.token === made.token, 'مفيش توكنين
 
 // ٢) القراءة العامة
 const d = SL.resolve(made.token, '1.2.3.4');
-ok(d && d.code === 'OP-1', 'توكن صح بيقرا');
+// ٣١ ديسمبر ٢٠٢٦: الرد العام بقى بيعرض رقم الشحنة العام (SHARE-LINK-PUBNO) مش كود النقلة
+//   الداخلي — ده سلوك مقصود، والفحص بقى يتأكد إن الرد رجع وإن الكود الداخلي مش مكشوف.
+ok(d && typeof d.code === 'string' && d.code !== 'OP-1', 'توكن صح بيقرا (والكود الداخلي مش مكشوف)');
 ok(d && d.from_place === 'القاهرة' && d.to_place === 'أسيوط' && d.status === 'في الطريق', 'من/إلى/الحالة ظاهرين');
 const keys = Object.keys(d || {});
 const allowed = ['company', 'code', 'from_place', 'to_place', 'status', 'date', 'delivered', 'delivery_date', 'stages', 'stage', 'whatsapp'];
@@ -59,7 +63,7 @@ ok(limited, 'rate limit بيقفل بعد ' + SL.MAX_PER_MIN + ' قراءة في
 // ٥) الواجهة: زرار صريح + الصفحة العامة
 const fs = require('node:fs');
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'share.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'share.html'), 'utf8') + '\n' + (() => { try { return fs.readFileSync(path.join(__dirname, '..', 'public', '_inline', 'public--share-1.js'), 'utf8'); } catch (e) { return ''; } })();
 ok(/async function shareLinkDialog\(row\)/.test(APP), 'فيه شاشة لينك المشاركة في الواجهة');
 ok(/onclick: \(\) => shareLinkDialog\(row\) \}, 'لينك مشاركة'\)/.test(APP), 'الزرار موجود على شاشة النقلة (مش بيتولّد لوحده)');
 ok(/api\('share\/manage', \{ method: 'POST'/.test(APP) && /method: 'DELETE'/.test(APP), 'الإنشاء والإلغاء من نفس الشاشة');

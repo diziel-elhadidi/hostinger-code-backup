@@ -16,11 +16,20 @@ function get(port, p) {
   });
 }
 (async () => {
+  // ٣١ ديسمبر ٢٠٢٦: الفحص كان بيبعت توكن وهمي قصير (testtoken123) ويستنى ٢٠٠ — والتوكنات
+  //   الحقيقية ٤٣ حرف، فالمسار بيرد ٤٠٤ «الرابط غير صالح» وده سلوك صح مش عيب. الفحص بقى
+  //   بيعمل توكن حقيقي من نفس الكود (sharelink.create) ويطلب بيه كزائر مش مسجل.
+  const D = require('../db'); const SL = require('../sharelink');
+  try { D.db.prepare("INSERT INTO operations(code,offer,status,start_date,created_at) VALUES('OP-SHR1','OF-SHR1','تم التسليم','2026-12-01',?)").run(D.now()); } catch (e) {}
+  try { D.db.prepare("INSERT INTO offers(code,client,status) VALUES('OF-SHR1','CL-SHR1','تم الاتفاق')").run(); } catch (e) {}
+  const made = SL.create('OP-SHR1', { username: 'ui207' });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  const r = await get(port, '/api/share/testtoken123');
-  ok('GET /api/share/<tok> بيرد لزائر مش مسجل (مش 401/404)', r.status === 200 || r.status === 410, 'status=' + r.status + ' body=' + r.body.slice(0, 80));
+  const r = await get(port, '/api/share/' + made.token);
+  ok('GET /api/share/<tok> بيرد لزائر مش مسجل بتوكن حقيقي (مش 401/404)', r.status === 200, 'status=' + r.status + ' body=' + r.body.slice(0, 80));
   ok('مش بيرمي على تسجيل الدخول', !/سجّل الدخول|تسجيل الدخول|unauth/i.test(r.body), r.body.slice(0, 80));
+  const badTok = await get(port, '/api/share/' + 'x'.repeat(43));
+  ok('توكن مش موجود ⇒ ٤٠٤ برد مفهوم مش دعوة دخول', badTok.status === 404 && !/سجّل الدخول|تسجيل الدخول/i.test(badTok.body), 'status=' + badTok.status);
   try { server.close(); } catch (e) { }
   console.log('\nنجح ' + pass + ' · فشل ' + bad);
   if (pass + bad === 0) { console.log('صفر فحوص = دليل غير صالح'); process.exit(1); }
