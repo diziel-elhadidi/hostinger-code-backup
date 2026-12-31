@@ -51,7 +51,7 @@ const TS = require('../tripsplit');
   N.ok(!!ow && W.balance(ow.id) === EXPECT2, 'رصيد محفظة المستفيد = العائد (' + EXPECT2 + ')', ow && W.balance(ow.id));
   const gl = ens.length ? H.db.prepare("SELECT l.account_code, l.debit, l.credit, l.party_code FROM gl_lines l JOIN gl_entries e ON e.id=l.entry_id WHERE e.ref=?").all('WALLET-' + ens[0].id) : [];
   const dr = gl.find((l) => Number(l.debit) > 0), cr = gl.find((l) => Number(l.credit) > 0);
-  N.ok(dr && dr.account_code === '6020' && cr && cr.account_code === '1170' && cr.party_code === 'OW-RR', 'القيد: مدين 6020 / دائن 1170 على الطرف', JSON.stringify(gl));
+  N.ok(dr && dr.account_code === '4040' && cr && cr.account_code === '1170' && cr.party_code === 'OW-RR', 'القيد: مدين 4040 / دائن 1170 على الطرف', JSON.stringify(gl));
 
   // إعادة القفل (نفس الحالة) مش بتضاعف
   const r2 = await H.call('PUT', '/api/operations/OP-RR', { cookie: ck, body: Object.assign({ status: 'مقفلة مالياً' }, OVR) });

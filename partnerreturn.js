@@ -148,10 +148,10 @@ function referrersOfTrip(opOrCode) {
   return out;
 }
 
-// محفظة المستفيد: المحفظة المحددة على المستفيد، وإلا محفظة طرف المُحيل نفسه، وإلا مفيش
+// محفظة المستفيد = محفظة **المُحيل** (قرار main ٣:٥٢): العائد بيروح لمحفظة صاحب الكود.
+// محفظة محددة على المستفيد بتستخدم كبديل لما المُحيل نفسه مالوش طرف (زي وريث مش مسجل كطرف).
+// مفيش محفظة = السطر بيتخطى بسبب مكتوب، ومابيتحطش في أي محفظة عشوائية.
 function walletOf(ben, referrer) {
-  const b = ben || {};
-  if (b.wallet_owner_type && b.wallet_owner_code) return { owner_type: String(b.wallet_owner_type), owner_code: String(b.wallet_owner_code), via: 'beneficiary' };
   const ref = referrer || {};
   const party = String(ref.party || '').trim();
   if (party) {
@@ -160,6 +160,8 @@ function walletOf(ben, referrer) {
     const t = p ? PARTY_WALLET[String(p.type || '')] : null;
     if (t) return { owner_type: t, owner_code: party, via: 'referrer_party' };
   }
+  const b = ben || {};
+  if (b.wallet_owner_type && b.wallet_owner_code) return { owner_type: String(b.wallet_owner_type), owner_code: String(b.wallet_owner_code), via: 'beneficiary' };
   return null;
 }
 
@@ -242,9 +244,48 @@ function post(tripCode, opts) {
   return out;
 }
 
+// REFERRAL-RETURN-BACKFILL-SHEET (قرار main ٣:٥٢): ورقة **dry-run** بالنقلات القديمة المستحقة.
+// صفر كتابة: مفيش حركة محفظة ولا قيد ولا تعديل صف. المعاينة بس عشان محمد يقرر.
+function backfillSheet(opts) {
+  ensure();
+  const o = opts || {};
+  const c = cfg();
+  const pct = o.pct != null ? r2(Number(ar2en(o.pct))) : c.pct;
+  let ops = [];
+  try { ops = D.db.prepare("SELECT code FROM operations WHERE status='مقفلة مالياً'" + (o.include_test ? '' : ' AND COALESCE(is_test,0)=0') + ' ORDER BY code').all(); } catch (e) { ops = []; }
+  const rows = [];
+  let total = 0;
+  for (const r of ops) {
+    let sp = null;
+    try { sp = splitOf(r.code); } catch (e) { continue; }
+    const refs = referrersOfTrip(r.code);
+    if (!refs.length) continue;
+    const diesel = r2(sp.sp.dizel_take);
+    const amount = pct > 0 ? r2(diesel * pct / 100) : 0;
+    for (const ref of refs) {
+      const ben = beneficiaries(ref.referrer_user);
+      const done = D.db.prepare("SELECT COUNT(*) c FROM wallet_entries WHERE ref_type=? AND ref_code=?").get(TYPE, r.code).c || 0;
+      for (const b of ben.rows) {
+        const share = r2(amount * (Number(b.share_pct) || 0) / 100);
+        const exists = D.db.prepare('SELECT id FROM wallet_entries WHERE idem_key=?').get(TYPE + '|' + r.code + '|' + ref.referrer_user + '|' + b.id);
+        const w = walletOf(b, ref.referrer);
+        rows.push({ trip: r.code, side: ref.side, party: ref.party, referrer_user: ref.referrer_user,
+          referrer_name: (ref.referrer && (ref.referrer.name || ref.referrer.username)) || null,
+          beneficiary: b.name, source: ben.source, share_pct: Number(b.share_pct) || 0,
+          diesel_net: diesel, amount: share,
+          wallet: w ? (w.owner_type + ':' + w.owner_code) : null,
+          already_posted: exists ? 1 : 0,
+          action: exists ? 'متسجل قبل كده' : (w ? 'يتنزل لو التنفيذ اتوافق' : 'بيتخطى — مفيش محفظة للمُحيل') });
+        if (!exists && w) total = r2(total + share);
+      }
+    }
+  }
+  return { dry_run: true, at: D.now(), pct, count: rows.length, new_total: total, rows };
+}
+
 function entriesOf(tripCode) {
   ensure();
   return D.db.prepare("SELECT * FROM wallet_entries WHERE ref_type=? AND ref_code=? ORDER BY id").all(TYPE, String(tripCode || ''));
 }
 
-module.exports = { TYPE, PCT_KEY, DEFAULT_PCT, KINDS, SIDES, ensure, cfg, beneficiaries, setBeneficiary, stopBeneficiary, referrersOfTrip, walletOf, preview, post, entriesOf, splitOf };
+module.exports = { TYPE, PCT_KEY, DEFAULT_PCT, KINDS, SIDES, ensure, cfg, beneficiaries, setBeneficiary, stopBeneficiary, referrersOfTrip, walletOf, preview, post, entriesOf, splitOf, backfillSheet };
