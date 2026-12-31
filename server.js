@@ -642,6 +642,48 @@ function prepare(e, input, u, existing, opts = {}) {
     // UJ-CUSTODY-CAP: سقف عهدة التشغيل = الأقل بين ٦٠٪ من أجرة النقلة والمتحصّل المعتمد (قرار محمد 2026-12-22)
     // PAY-METHOD-LIST (سيناريو ٦، قرار محمد ٢٢ ديسمبر ٢٠٢٦): وسيلة السداد من القايمة — مش أي نص.
     // الحقل في meta معرّف text مش select، فتحقق القوايم العام (سطر 474) ماكانش بيشتغل عليه.
+    // DEF-360 (٣١ ديسمبر ٢٠٢٦، أمر main): «تصريح ناقص أو منتهي» — الشرط القديم في portal.js:2772 كان بيقارن
+    // permit_req بـ«مطلوب» والقايمة مفيهاش القيمة دي، فماكانش بيتحقق أبدًا (طلب بتصريح منتهي من ٢٠٢٠ كان بيعدي).
+    // القاعدة دلوقتي في مكان واحد: أي قيمة في permit_options غير «لا تصاريح» ⇒ نوع + رقم + صلاحية، والصلاحية >= النهاردة.
+    // التنفيذ بيقع لما حقول التصريح تكون جزء من الكتابة دي أو السجل جديد — عشان تعديل قديم مالوش علاقة بالتصريح مايتقفلش.
+    if (e === 'offers') {
+      const _permitTouched = ['permit_req', 'permit_type', 'permit_no', 'permit_exp'].some((k) => Object.prototype.hasOwnProperty.call(out, k)) || !existing;
+      const _pr = String((out.permit_req != null ? out.permit_req : (existing && existing.permit_req)) || '').trim();
+      if (_permitTouched && _pr && _pr !== 'لا تصاريح') {
+        const _ptype = String((out.permit_type != null ? out.permit_type : (existing && existing.permit_type)) || '').trim();
+        const _pno = String((out.permit_no != null ? out.permit_no : (existing && existing.permit_no)) || '').trim();
+        const _pexp = String((out.permit_exp != null ? out.permit_exp : (existing && existing.permit_exp)) || '').trim().slice(0, 10);
+        const _miss = [];
+        if (!_ptype) _miss.push('نوع التصريح');
+        if (!_pno) _miss.push('رقم التصريح');
+        if (!_pexp) _miss.push('صلاحية التصريح');
+        if (_miss.length) throw bad('التصريح مطلوب (نوع «' + _pr + '»): ناقص ' + _miss.join(' · ') + '.');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(_pexp) && _pexp < K.todayISO()) throw bad('صلاحية التصريح منتهية (' + _pexp + ') — جدّد التصريح قبل الطلب.');
+      }
+    }
+    // DEF-362 (٣١ ديسمبر ٢٠٢٦، أمر main): مادة ممنوعة في نص البضاعة ⇒ **مراجعة التشغيل**، مش رفض تلقائي.
+    // الرفض التلقائي بيمنع شحنات مشروعة؛ فبنعلّم الطلب وبنبلّغ التشغيل ونسجّل، والطلب يفضل ماشي في مساره.
+    if (e === 'offers') {
+      const CG = require('./cargoguard');
+      CG.ensure();
+      const _cargoText = [out.cargo, out.cargo_type_other, (out.cargo_codes != null ? out.cargo_codes : (existing && existing.cargo_codes))]
+        .filter((x) => x != null && String(x).trim() !== '').map((x) => String(x)).join(' ');
+      const _hits = CG.scan(_cargoText);
+      if (_hits.length) {
+        const _mark = CG.markText(_hits);
+        out.cargo_review_reason = _mark.slice(0, 200);
+        if (String(out.notes || '').indexOf(_mark) < 0) out.notes = (_mark + ' — ' + String(out.notes || '')).trim().slice(0, 900);
+        const _prev3 = after;
+        after = (code) => {
+          if (_prev3) _prev3(code);
+          // العمود جديد، وD.insert بياخد أعمدة offers المعروفة وقت التحميل — فبنكتبه مباشرة بعد الإنشاء
+          // (نفس نمط weigh_tol_at_create وhazardous في portal.js).
+          try { D.db.prepare('UPDATE offers SET cargo_review_reason=? WHERE code=?').run(_mark.slice(0, 200), String(code || '')); } catch (e7) { try { require('./procsafe').note('swallowed_write', e7, { where: 'server.js:cargo_review_reason' }); } catch (x) { } }
+          try { D.audit((u && u.username) || 'system', 'offer_cargo_review', 'offers', String(code || ''), { hits: _hits, where: 'prepare' }); } catch (e5) { }
+          try { const NT = require('./notify'); const desk = NT.staff(['operations', 'ops_mgr']); if (desk && desk.length) NT.safe(() => NT.notify(desk, { title: 'طلب ببضاعة محتملة الخطورة — مراجعة', title_en: 'Order with potentially prohibited cargo — review', body: 'الطلب ' + code + ': البضاعة فيها «' + _hits.join(' · ') + '» — راجع قبل التسعير.', body_en: 'Order ' + code + ' mentions ' + _hits.join(' · ') + ' — review before pricing.', url: '/staff/#/offers', type: 'cargo_review', tag: 'cg-' + code }), { module: 'cargoguard.desk', ref: String(code || ''), recipients: desk.length, dept: 'التشغيل' }); } catch (e6) { try { require('./notifyfail').record({ module: 'cargoguard.desk', ref: String(code || ''), recipients: 0, dept: 'التشغيل' }, e6); } catch (x) { } }
+        };
+      }
+    }
     if (e === 'offers' && 'pay_method' in out) require('./paymethod').assert(out.pay_method);
     // TRUCK-TYPE (قرار main ٢٢ ديسمبر ٢٠٢٦): نوع الشاحنة نوع معروف — و«تريلا» قيمة صحيحة (كود trailer).
     if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type);

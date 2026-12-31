@@ -303,7 +303,19 @@ function decide(cc, action, b, u) {
 }
 
 function notifyParty(party, title, titleEn, body, bodyEn) {
-  try { const ids = NT.party(party); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title, title_en: titleEn, body, body_en: bodyEn, url: '/owner/#/loads', type: 'loadboard', tag: 'ldp-' + party }), { module: 'loadboard.party', ref: 'ldp-' + party, recipients: ids.length }); } catch (e) { require('./notifyfail').record({ module: 'loadboard.party', ref: String(party || '') }, e); try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:notifyParty' }); } catch (x) { } }
+  try {
+    const ids = NT.party(party);
+    if (ids && ids.length) return NT.safe(() => NT.notify(ids, { title, title_en: titleEn, body, body_en: bodyEn, url: '/owner/#/loads', type: 'loadboard', tag: 'ldp-' + party }), { module: 'loadboard.party', ref: 'ldp-' + party, recipients: ids.length });
+    // DEF-358 (٣١ ديسمبر ٢٠٢٦، أمر main): مفيش مستخدم بوابة نشط مربوط بالطرف ⇒ الإشعار كان بيتخطى في صمت
+    // (مفيش إشعار · مفيش صف في notifyfail · مفيش تدقيق). السكوت أسوأ من الخطأ المسجل.
+    require('./notifyfail').record({ module: 'loadboard.party', ref: String(party || ''), recipients: 0, dept: 'التشغيل' }, 'no_portal_user: مفيش حساب بوابة نشط مربوط بالطرف — إشعار المالك ماتبعتش');
+    try {
+      const desk = NT.staff(['operations', 'ops_mgr']);
+      if (desk && desk.length) NT.safe(() => NT.notify(desk, { title: 'مالك بلا حساب بوابة — إشعار ما وصلش', title_en: 'Owner without a portal account — notification not delivered', body: (title || '') + ' — الطرف ' + party + ' مالوش حساب بوابة نشط، فالإشعار ماقدروش يستلموه.', body_en: 'Party ' + party + ' has no active portal user, so the owner notification was not delivered.', url: '/staff/#/loads', type: 'loadboard', tag: 'ldp-noportal-' + party }), { module: 'loadboard.party.desk', ref: String(party || ''), recipients: desk.length, dept: 'التشغيل' });
+    } catch (e2) { require('./notifyfail').record({ module: 'loadboard.party.desk', ref: String(party || ''), recipients: 0, dept: 'التشغيل' }, e2); }
+    try { D.audit('system', 'loadboard_party_no_portal', 'load_posts', String(party || ''), { title }); } catch (e3) { }
+    return 0;
+  } catch (e) { require('./notifyfail').record({ module: 'loadboard.party', ref: String(party || '') }, e); try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:notifyParty' }); } catch (x) { } }
 }
 
 // ---------- المسارات ----------
