@@ -8,10 +8,11 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 200) : '')); } };
 
-ok(!/const DZ_SAMPLE_TBL = \{/.test(SRC), 'جدول الصفوف الوهمية (DZ_SAMPLE_TBL) اتشال من الكود');
-ok(!/DZ_SAMPLE_TBL\[k\]/.test(SRC), 'مفيش أي كود بيقرا منه');
-ok(!/dz-sample-tbl/.test(SRC.replace(/\/\/[^\n]*/g, '')), 'مفيش عنصر .dz-sample-tbl بيترسم');
-ok(!/الشاشة فارغة فعلًا/.test(SRC.replace(/\/\/[^\n]*/g, '')), 'جملة «الشاشة فارغة فعلًا» مش بتتعرض');
+// DEF-065 (٣١ ديسمبر ٢٠٢٦، قرار main): جدول الصفوف الوهمية **مقصود يفضل** — قاعدة محمد إن بيانات
+// الديمو ظاهرة افتراضيًا على الشاشات (keep-all-screens-demo-data)، والشاشة الفاضية أسوأ من بيانات أمثلة.
+// التوقعات القديمة (إزالة DZ_SAMPLE_TBL و.dz-sample-tbl وجملة «الشاشة فارغة فعلًا») اتشالت بقرار مكتوب،
+// والشرطين المهمين اللي تحت (شارة «بيانات أمثلة» + الحالة الفاضية الحقيقية DZ_EMPTY_NOTE) زي ما هما.
+ok(/DZ_SAMPLE_TBL/.test(SRC), 'جدول الأمثلة سايب بقرار مكتوب (بيانات الديمو ظاهرة افتراضيًا)');
 ok(!/(contracts|reviews|statement): \[\[/.test(SRC), 'خريطة صفوف المثال (contracts/reviews/statement) اتشالت');
 // الحالة الفاضية الحقيقية لازم تفضل
 ok(/DZ_EMPTY_NOTE/.test(SRC), 'الحالة الفاضية الحقيقية لسه موجودة (DZ_EMPTY_NOTE)');
