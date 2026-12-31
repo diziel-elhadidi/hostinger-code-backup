@@ -52,7 +52,9 @@ for (const [zone, body] of Object.entries(zones)) {
   for (const m of body.matchAll(/\bL\('([^']+)'/g)) links.push([zone, m[1]]);
   for (const m of body.matchAll(/href: '([^']+)'/g)) links.push([zone, m[1]]);
 }
-for (const m of navLine.matchAll(/\['([^']+)',/g)) links.push(['SITE_NAV', m[1]]);
+// ٣١ ديسمبر ٢٠٢٦: SITE_NAV بقى فيه أيقونات (مسارات SVG زي 'M6 2h8l4 4v16H6z') — التحليل النصي كان
+// بيعتبرها لينكات. بناخد بس اللي بيبدأ بـ'/' (مسارات الموقع الحقيقية).
+for (const m of navLine.matchAll(/\['([^']+)',/g)) if (m[1].startsWith('/')) links.push(['SITE_NAV', m[1]]);
 ok(links.length >= 8, 'لينكات الموقع اتجمعت', links.length);
 
 const external = (p) => /^(https?:|tel:|mailto:|#)/.test(p);

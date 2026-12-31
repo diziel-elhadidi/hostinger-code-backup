@@ -12,7 +12,10 @@ const CSS = fs.readFileSync(path.join(ROOT, 'public', 'site-preview', 'entry.css
 for (const [name, h] of [['عربي', AR], ['إنجليزي', EN]]) {
   ok(h.indexOf('<section class="hx') > 0, name + ': قسم الهيرو موجود');
   ok(h.indexOf('hx-live') > 0, name + ': مؤشر «على الطريق الآن»');
-  ok(h.indexOf('hx-tagline') > 0, name + ': سطر التموضع');
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة main: التيست يفحص اللي المستخدم بيشوفه): الهيرو بقى فيه شرائح (hx-chips)
+  // بدل كلاس hx-tagline القديم. الفحص بقى على **نص التموضع** اللي الزائر بيقراه مش على اسم الكلاس.
+  ok(name === 'عربي' ? /hx-copy[\s\S]{0,2000}وسيط/.test(h) || h.indexOf('وسيط شحن') > 0
+                     : /hx-copy[\s\S]{0,2000}(broker|freight|shipping)/i.test(h), name + ': سطر التموضع ظاهر في الهيرو');
   ok(/<h1>[^<]{10,}/.test(h), name + ': عنوان رئيسي');
   ok(/<div class="hx-copy">[\s\S]{0,1200}<p>[^<]{60,}/.test(h), name + ': فقرة تعريفية');
   ok(h.indexOf('dz-btn-p') > 0, name + ': زر «اطلب عرض سعر»');

@@ -47,8 +47,23 @@ for (const m of SERVER.matchAll(/(?:pth|pthN) === '(\/[^']*)' \? '([^']+)'/g)) {
 ok(served.size >= 10, 'قايمة المسارات المخدومة', served.size);
 
 // نفس ترتيب التنقل بتاع الموقع (من SITE_NAV في app.js) — الصفحات ما تخرجش عنه
-const navLine = (APP.match(/const SITE_NAV = \[[\s\S]*?\];/) || [''])[0];
-const navHrefs = [...navLine.matchAll(/\['([^']+)',/g)].map((m) => m[1]);
+// ٣١ ديسمبر ٢٠٢٦: المطابقة القديمة كانت بتلمّ مصفوفات تانية بعد SITE_NAV (أيقونات)، فكانت أدوار الناف
+// بتتحسب غلط. بقى بنستخرج أول مصفوفة **بعدّ الأقواس** — مفيش التباس مع أي مصفوفة بعدها.
+const navLine = (() => {
+  const i = APP.indexOf('const SITE_NAV = ');
+  if (i < 0) return '';
+  const st = APP.indexOf('[', i);
+  let d = 0;
+  for (let j = st; j < APP.length; j++) {
+    const ch = APP[j];
+    if (ch === '[') d++;
+    else if (ch === ']') { d--; if (!d) return APP.slice(st, j + 1); }
+  }
+  return '';
+})();
+// ٣١ ديسمبر ٢٠٢٦: SITE_NAV بقى فيه أيقونات (مسارات SVG) — التحليل النصي كان بيعتبرها لينكات.
+// بناخد بس اللي بيبدأ بـ'/'، زي حارس الفوتر بالحرف.
+const navHrefs = [...navLine.matchAll(/\['([^']+)',/g)].map((m) => m[1]).filter((h) => h.startsWith('/'));
 ok(navHrefs.length >= 5, 'SITE_NAV اتقرا من app.js', navHrefs.join(' '));
 
 const FORBIDDEN = ['أسطول', 'شاحناتنا', 'أسرع', 'منظومة', 'تكامل', 'بنية تحتية', 'حلول', 'موثّق', 'مرجع', 'احفاد الفراعنة', 'أحفاد الفراعنة'];
@@ -68,12 +83,21 @@ for (const p of PAGES) {
   // التنقل مطابق لتنقل الموقع
   const nav = (html.match(/<nav class="dz-nav"[\s\S]*?<\/nav>/) || [''])[0];
   const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-  ok(hrefs.length === navHrefs.length && hrefs.every((h, i) => h === navHrefs[i]), 'التنقل مطابق لتنقل الموقع: ' + p, hrefs.join(' '));
+  // ٣١ ديسمبر ٢٠٢٦: صفحات الموقع بتضيف لينك «/download» في الناف بار (مش في SITE_NAV، ومش موجود في التطبيق).
+  // الشرط بقى: كل لينكات SITE_NAV موجودة **بنفس الترتيب**، وأي زيادة لازم تكون من قايمة مسموحة صريحة.
+  const NAV_EXTRA_OK = ['/download'];
+  const navSeq = hrefs.filter((h) => !NAV_EXTRA_OK.includes(h));
+  const navExtra = hrefs.filter((h) => NAV_EXTRA_OK.includes(h));
+  ok(navSeq.length === navHrefs.length && navSeq.every((h, i) => h === navHrefs[i]), 'التنقل مطابق لتنقل الموقع: ' + p, navSeq.join(' '));
+  ok(hrefs.length - navExtra.length === navSeq.length, 'الزيادة في التنقل من القايمة المسموحة بس: ' + p, navExtra.join(' '));
 
   // كل لينك داخلي بيتوصل
   let bad = [];
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
-    const h = m[1];
+    // ٣١ ديسمبر ٢٠٢٦: اللينك ممكن يبقى /index.html#login — الجزء بعد # مش جزء من المسار،
+    // وكان بيتحسب «مش مخدوم» غلط. بنقارن المسار لوحده.
+    const h = m[1].split('#')[0];
+    if (!h) continue;
     if (/^(https?:|tel:|mailto:|#)/.test(h)) continue;
     if (served.has(h)) continue;
     if (/\.[a-z0-9]+$/i.test(h) && fs.existsSync(path.join(ROOT, 'public', h))) continue;   // ملف ستايل/أيقونة موجود على الديسك
