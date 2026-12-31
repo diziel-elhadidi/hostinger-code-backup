@@ -948,6 +948,8 @@ function insert(e, obj, user) {
   // WP-09 (TRIP-01/TRIP-15): سجل المراحل — حدث المرحلة ١ (الطلب) عند إنشاء العرض، ونقله على النقلة أول ما تتفتح من العرض
   if (e === 'offers') { try { require('./stages').offerRequest(code, user); } catch (err) { console.error('stages.offerRequest:', err && err.message); } }
   if (e === 'operations') { try { require('./stages').tripCreated(code); } catch (err) { console.error('stages.tripCreated:', err && err.message); } }
+  // OWNER-RESERVE (todo-01M9W3TWZ8): حق صاحب العربية بيتحجز لحظة إنشاء النقلة (نقطة الحجز) — قبل التحميل والتفريغ.
+  if (e === 'operations') { try { require('./ownerreserve').reserve(code, user); } catch (err) { console.error('ownerreserve.reserve:', err && err.message); } }
   // توقيت المراحل (TRIP-01…15): المصروف أو القيد المالي بيتربط بالمرحلة اللي سبّبه، والعمود ما بيتغيّرش بعدها
   if (e === 'expenses' || e === 'ledger') { try { require('./stagetiming').attach(e, code, obj); } catch (err) { console.error('stagetiming.attach:', err && err.message); } }
   bump(); audit(user, 'create', e, code, obj); alog({ action: 'create', entity: e, entity_id: code, after: obj, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null) }); return code;
@@ -1169,6 +1171,8 @@ function update(e, code, patch, user) {
   // قرار محمد 2026-12-13: «ملغي» — إشعار العميل بإلغاء الطلب
   if (e === 'offers' && patch && patch.status === 'ملغي' && _prevStatus !== 'ملغي') { try { const NT = require('./notify'); const row3 = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row3.client) NT.safe(() => { const ids = NT.party(row3.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتلغى', title_en: 'Your request was cancelled', body: `طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.`, body_en: `Your request ${code} was cancelled. To move again, create a new request or contact the company.`, url: '/client/#/requests/' + code, tag: 'req-cancel-' + code , type: 'offers'}); }); } catch (err) { console.error('offerCancelled:', err && err.message); } }
   const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة له اسم حركة واضح
+  // OWNER-RESERVE: النقلة الملغاة — الحجز بيتقفل بسبب مكتوب (الصف بيفضل، مفيش حذف)
+  if (e === 'operations' && patch && patch.status === 'ملغاة') { try { require('./ownerreserve').cancel(code, patch.cancel_reason || '', user); } catch (err) { console.error('ownerreserve.cancel:', err && err.message); } }
   // WP-09 (TRIP-15): القفل المالي يسجّل مرحلة الانتهاء (١٥) — مكان واحد لكل مسارات القفل
   if (e === 'operations' && patch && patch.status === 'مقفلة مالياً') { try { require('./stages').recordEnd(code, { user: (typeof user === 'string' ? user : (user && (user.username || user.name)) || 'system'), role: 'staff' }); } catch (err) { console.error('stages.recordEnd:', err && err.message); } }
   // قاعدة ٥: عند الإقفال المالي، العمولة المحجوزة تتحول لمستحق الشركة (release) — مش تفضل معلّقة

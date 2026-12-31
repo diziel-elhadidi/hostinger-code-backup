@@ -120,6 +120,10 @@ function lock(opCode, user, comp) {
     [o._o1, o._o2].filter(Boolean).join(',') || null, s.currency,
     s.supplier_price, s.deductions, s.amount, JSON.stringify(s.basis), now(), who, now(), who);
   try { D.audit(who, 'owner_lock', 'operations', code, { version, amount: s.amount, currency: s.currency, supplier_price: s.supplier_price, deductions: s.deductions }); } catch (e) {}
+  // OWNER-RESERVE (todo-01M9W3TWZ8): الحجز اللي اتكتب عند نقطة الحجز يتحوّل «مقفول» بنفس المبلغ.
+  // لو مش موجود (نقلة قديمة) بيتكتب دلوقتي — الحجز مش بوابة، فمفيش داعي نوقف القفل.
+  try { const _OR = require('./ownerreserve'); if (!_OR.rowOf(code)) _OR.reserve(code, { username: who }); _OR.onLock(code, s.amount, version, { username: who }); }
+  catch (e) { try { console.error('ownerreserve.onLock:', e && e.message); } catch (e2) {} }
   return { ok: true, version, amount: s.amount, currency: s.currency, supplier_price: s.supplier_price, deductions: s.deductions };
 }
 

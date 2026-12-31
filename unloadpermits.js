@@ -94,11 +94,15 @@ function sign(code, opts) {
   if (!r) { const e = new Error('إذن التفريغ مش موجود'); e.status = 404; throw e; }
   if (String(r.status) === ST.cancelled) { const e = new Error('الإذن ملغي — مينفعش يتوقّع'); e.status = 409; throw e; }
   if (String(r.status) === ST.signed) { const e = new Error('الإذن موقّع خلاص — التصحيح بإلغاء وإصدار جديد'); e.status = 409; e.code = 'UP_ALREADY_SIGNED'; throw e; }
+  // OWNER-RESERVE (todo-01M9W3TWZ8): مفيش بضاعة تنزل قبل ما حق صاحب العربية يبقى محجوز.
+  // الحجز بيتكتب لوحده لو ناقص (نقلة قديمة) — مش بوابة توقف التفريغ.
+  let _own = null; try { _own = require('./ownerreserve').beforeUnload(r.op_code, { username: opts.by || 'system' }); } catch (e) { _own = null; }
   const name = clip(opts.signer_name, 120);
   if (name.length < 2) { const e = new Error('اسم المستلم مطلوب للتوقيع'); e.status = 400; throw e; }
   const at = now();
   D.db.prepare("UPDATE unload_permits SET signer_name=?, signer_phone=?, signed_by=?, signed_at=?, sign_method=?, signature_note=?, status=?, updated_at=? WHERE code=?")
     .run(name, clip(opts.signer_phone, 40) || null, clip(opts.by, 60) || null, at, clip(opts.method, 40) || 'في الموقع', clip(opts.note, 300) || null, ST.signed, at, String(code));
+  try { if (_own && _own.state) alog({ username: opts.by, action: 'owner_reserved_before_unload', entity: 'operations', entity_id: r.op_code, item_code: String(code), detail: JSON.stringify({ reservation: _own.state.status, amount_expected: _own.state.amount_expected }) }); } catch (e) { }
   alog({ username: opts.by, action: 'unload_permit_sign', entity: 'operations', entity_id: r.op_code, item_code: String(code), detail: JSON.stringify({ signer: name, method: opts.method || 'في الموقع' }) });
   return { ok: true, permit: view(rowOf(code)) };
 }
