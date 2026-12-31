@@ -143,7 +143,7 @@ ok(closes === checked, 'كل الـ٣٠ سعر بيسكروا على القرش'
 
 // ---------------------------------------------------------------------------
 console.log('\n== ٧) سعر متفق عليه بالفعل: مايتغيّرش، والفرق عن القاعدة يبان');
-const agreed = MR.split(50000, 46500, { hasAgent: true, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0.10, vat: 0.14 } });
+const agreed = MR.split(50000, 46500, { hasAgent: true, settings: { insurance_premium: 'on' }, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0.10, vat: 0.14 } });
 eq(agreed.client_price, 50000.00, 'سعر العميل المتفق عليه ٥٠٬٠٠٠ زي ما هو');
 eq(agreed.diff, 3500.00, 'الفرق الحقيقي ٣٬٥٠٠');
 eq(agreed.rule_diff, 9300.00, 'القاعدة كانت تقول ٩٬٣٠٠');
