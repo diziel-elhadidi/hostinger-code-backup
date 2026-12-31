@@ -504,7 +504,21 @@ const bolDecLabel = (dec, canDecide) => dec ? (dec.decision === 'approved' ? 'م
 const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس — أي بوليصة تانية 403
   const code = String(bolNo || '').trim().toUpperCase();
   const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1 AND UPPER(b.bol_no)=? AND UPPER(COALESCE(f.client,''))=UPPER(?)").get(code, x.p.code);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تُفلتر من القوائم وليس من تحقق صاحب البوليصة
-  if (!own) { const ex = D.db.prepare('SELECT 1 FROM bols WHERE 1=1 AND UPPER(bol_no)=?').get(code); const e = new Error(ex ? 'هذه البوليصة ليست على حسابك' : 'البوليصة غير موجودة'); e.status = ex ? 403 : 404; throw e; }
+  if (!own) {
+    // BOL-PRINT-403-CLIENT (٣١ ديسمبر ٢٠٢٦): رسالة واحدة لتلات أسباب مختلفة كانت بتبعت اللي
+    // بيشتكي في اتجاه غلط. كل سبب بقى ليه رسالته وحالته.
+    const _b0 = D.db.prepare('SELECT op_code FROM bols WHERE 1=1 AND UPPER(bol_no)=?').get(code);
+    if (!_b0) { const e = new Error('البوليصة غير موجودة'); e.status = 404; e.code = 'BOL_NOT_FOUND'; throw e; }
+    const _op = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(_b0.op_code || ''));
+    if (!_op || !String(_op.offer || '').trim()) {
+      const e = new Error('البوليصة دي مش مربوطة بعرض — مفيش عميل متسجل عليها. كلّم التشغيل يربطوها.'); e.status = 409; e.code = 'BOL_NO_OFFER'; throw e;
+    }
+    const _of = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(_op.offer));
+    if (!_of || !String(_of.client || '').trim()) {
+      const e = new Error('العرض اللي عليه البوليصة مالهوش عميل متسجل — كلّم التشغيل يظبطو.'); e.status = 409; e.code = 'BOL_OFFER_NO_CLIENT'; throw e;
+    }
+    const e = new Error('هذه البوليصة ليست على حسابك'); e.status = 403; e.code = 'BOL_NOT_YOURS'; throw e;
+  }
   const _b = require('./bol').getByNo(code);
   // 2026-12-15 (قرار main): العميل يفتح البوليصة السارية فقط — الملغاة 410 وليس 200
   if (_b && _b.status !== 'valid') { const e = new Error('هذه البوليصة ملغاة وغير متاحة على حسابك'); e.status = 410; e.code = 'BOL_NOT_VALID'; throw e; }
