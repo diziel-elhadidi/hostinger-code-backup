@@ -200,4 +200,5 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, state, bothOk, missingSide, clientAck, driverAck, delegate, answer, arrivedAtLoad, custodyRequired, ACK_TEXT, ACK_TEXT_VERSION, ackTextInfo, ackTextHash, checkAckText };
+// save مُصدَّر للقياس: التيست بينادي المسار الحقيقي اللي بيكتب الإقرار + التدقيق في معاملة واحدة
+module.exports = { ensure, route, save, state, bothOk, missingSide, clientAck, driverAck, delegate, answer, arrivedAtLoad, custodyRequired, ACK_TEXT, ACK_TEXT_VERSION, ackTextInfo, ackTextHash, checkAckText };
