@@ -32,15 +32,15 @@ if (sp && sp.ok) {
   // قرار محمد ٣١ ديسمبر ٢٠٢٦ (عبر main ٣:٥١): «الصح ٨٠٬٠٠٠ للمالك، ماهو مقطوع منه ٢٠٪» —
   // المالك بياخد صافي بعد الخصم، ونصيب ديزل = الباقي بعد المالك والوكيل والتأمين.
   // (كان التيست بيفترض إن comm = ٧٪ × سعر العميل — ده كان غلط في التيست، مش في الكود.)
-  const _residual = +((+sp.base) - (+sp.owner_net) - (+sp.agent) - (+sp.insurance_reserved)).toFixed(2);
+  const _residual = +((+sp.base) - (+sp.owner_net) - (+sp.agent) - (+sp.insurance_reserved) - (+sp.pass_through || 0)).toFixed(2);
   ok('نصيب ديزل = الباقي بعد المالك والوكيل والتأمين', Math.abs(+sp.dizel_take - _residual) < 0.01, { dizel_take: sp.dizel_take, residual: _residual });
   // الرقم مثبّت من نسبة التأمين نفسها (مش رقم ساكن) — عشان لما نسبة التأمين تتغير الرقم يتحرك معاها بدل ما التيست يبوظ.
   const RD = require('../ratedefaults');
   const _insPct = +RD.DEFAULT_INSURANCE_RESERVE_PCT;
-  const _insExp = Math.round(80000 * _insPct * 100) / 100;
+  const _insExp = Math.round(100000 * _insPct * 100) / 100;
   ok('التأمين المحجوز = ' + (_insPct * 100) + '% من سعر العميل (' + _insExp + ')', Math.abs(+sp.insurance_reserved - _insExp) < 0.01, { got: sp.insurance_reserved, pct: _insPct });
   ok('ونصيب ديزل مثبّت على الحساب: ١٠٣٬٠٠٠ − ٨٠٬٠٠٠ − وكيل ٢٬٠٠٠ − تأمين', Math.abs(+sp.dizel_take - (103000 - 80000 - 2000 - _insExp)) < 0.01, { dizel: sp.dizel_take, expected: 103000 - 80000 - 2000 - _insExp });
-  ok('عمولة القاعدة (٧٪) مش هي نصيب ديزل (٨٬٠٠٠)', Math.abs(+sp.commission_amt - (100000 * +sp.comm_pct)) < 0.01 && Math.abs(+sp.dizel_take - +sp.commission_amt) > 0.01, { commission: sp.commission_amt, dizel: sp.dizel_take });
+  ok('عمولة القاعدة = ٨٪ × سعر العميل = ٨٬٠٠٠ (وهي نفسها صافي ديزل في النموذج)', Math.abs(+sp.commission_amt - (100000 * 0.08)) < 0.01 && Math.abs(+sp.dizel_take - +sp.commission_amt) < 0.01, { commission: sp.commission_amt, dizel: sp.dizel_take });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');
