@@ -36,20 +36,36 @@ const pctOk = (v, d) => (v == null || v === '' || !Number.isFinite(+v) || +v < 0
 
 // النسب الشغّالة. override بييجي من الإعدادات أو من نداء واحد (شاشة/تيست) — الترتيب: override > الإعدادات > الافتراضي.
 function cfg(over, settings) {
-  const o = over || {}, S = settings || {};
-  const pick = (k, ov, d) => pctOk(ov != null ? ov : S[k], d);
+  const o = over || {};
+  // ٣١ ديسمبر ٢٠٢٦: لو النداء مرّر override جزئي، باقي النسب بتتكمل من الإعدادات (getSettings بيرجّع
+  //   DEFAULT_SETTINGS مدمجة) — مش من رقم مكتوب. قبل كده كان S = {} فالنداء الجزئي بيرفض.
+  const S = settings || (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش احتياطي مخفي): النداء الصريح (override) بيكسب، وبعده الإعداد،
+  //   ومفيش قيمة مكتوبة في الكود. الإعداد الناقص = رفض صريح بدل رقم مخفي.
+  const need = (k, ov) => {
+    const v = ov != null ? ov : S[k];
+    if (v == null || String(v).trim() === '') {
+      const e = new Error('النسبة «' + k + '» مش مسجّلة في الإعدادات — سجّلها الأول'); e.code = 'RATE_NOT_SET'; e.key = k; throw e;
+    }
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || n >= 1) {
+      const e = new Error('النسبة «' + k + '» غير صالحة (' + v + ') — لازم كسر من ٠ لأقل من ١'); e.code = 'RATE_INVALID'; e.key = k; throw e;
+    }
+    return n;
+  };
+  const pick = (k, ov) => need(k, ov);
   return {
     owner: pick('truck_pct', o.owner, RD.DEFAULT_TRUCK_PCT),                  // نصيب المالك من B
     ins_reserve: pick('insurance_reserve_pct', o.ins_reserve, RD.DEFAULT_INSURANCE_RESERVE_PCT),
     // نسبة ديزل: مفتاح واحد مقروء بترتيب — diesel_pct (الرسمي) ثم commission_pct ثم diesel_commission_pct القديم.
     //   التلاتة كانوا موجودين في الكود بنسب مختلفة (٠٫٠٧ / ٠٫٠٧ / ٠٫٠٨) — أي واحد مسجّل في الإعدادات بيفضل شغال.
-    diesel: pctOk(o.diesel != null ? o.diesel
+    diesel: need('diesel_pct', o.diesel != null ? o.diesel
       : (S.diesel_pct != null ? S.diesel_pct
       : (S.commission_pct != null ? S.commission_pct
-      : (S.diesel_commission_pct != null ? S.diesel_commission_pct : o.comm))), RD.DEFAULT_COMM_PCT),
+      : (S.diesel_commission_pct != null ? S.diesel_commission_pct : o.comm)))),
     agent: pick('agent_commission_pct', o.agent, RD.DEFAULT_AGENT_PCT),
     admin: pick('admin_fee_pct', o.admin, RD.DEFAULT_ADMIN_ON_TOP_PCT),
-    vat: pick('vat_rate', o.vat, RD.DEFAULT_VAT_RATE),
+    vat: pick('vat_rate', o.vat),
     // التأمينات نسبة أو مبلغ ثابت لكل نقلة.
     ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',
     ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
