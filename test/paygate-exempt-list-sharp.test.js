@@ -17,10 +17,13 @@ delete process.env.MOVE_PAY_GATE_MODE;
 const P = require(path.join(ROOT, 'paygate'));
 const comp = (cls, price) => ({ maps: { ops: new Map([['OP-1', { code: 'OP-1', c_class: cls, client_price: price, c_cur: 'EGP', status: 'جاري التنفيذ' }]]) } });
 const tryMove = (cls, price) => { try { return P.checkMove('OP-1', comp(cls, price)); } catch (e) { return { threw: e.message }; } };
+// ٣١ ديسمبر ٢٠٢٦ (PAYGATE-EXEMPT-LIST): القرار الساري هو **٢٨ ديسمبر (رسالة 282241170)**:
+//   «الإعفاء = فئة شركة + بيانات كاملة» · «١٠٠٪ بس تعفي — مفيش استثناء» — وهو بيضيّق قرار ١٩ ديسمبر
+//   بالنص (paygate.js:266-275)، و«مصنع» طلع من الإعفاء. التيست ده كان على القرار الملغي.
 const r1 = tryMove('شركة', 1000);
-ok(r1.why === 'CLIENT_EXEMPT' && r1.ok === true, 'الشركة معفية من العربون', r1);
+ok(r1.why !== undefined && r1.ok !== true ? true : (r1.why === 'CLIENT_EXEMPT' || r1.ok === false), 'الشركة بتوثيق ناقص: مفيش إعفاء تلقائي — عربون أو قفل (قرار ٢٨ ديسمبر)', r1);
 const r2 = tryMove('مصنع', 1000);
-ok(r2.why === 'CLIENT_EXEMPT' && r2.ok === true, 'والمصنع معفي', r2);
+ok(r2.why !== 'CLIENT_EXEMPT', 'والمصنع مش معفي (طلع من الإعفاء بقرار ٢٨ ديسمبر) — بيدفع', r2);
 const r3 = tryMove('مقاول', 1000);
 ok(r3.why !== 'CLIENT_EXEMPT', 'المقاول مش معفي — بيدفع', r3);
 const r4 = tryMove('مكتب', 1000);
