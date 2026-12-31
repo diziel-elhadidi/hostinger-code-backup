@@ -129,8 +129,8 @@ fetch('/api/public').then(function(r){return r.json();}).then(function(j){
   if(n.length>=10){ window.location.href='https://wa.me/'+n+'?text='+encodeURIComponent(t); return; }
   var b=document.querySelector('#qf button[type=submit]'); if(b) b.textContent='أرسل التأهيل على الإيميل';
   var nt=document.getElementById('qf-note'); if(nt) nt.textContent='مفيش رقم واتساب مضبوط دلوقتي — بنبعت على الإيميل. مفيش بيانات بتتحفظ على الموقع.';
-  window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);
-}).catch(function(){ window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t); });});})();</script>`;
+  window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);
+}).catch(function(){ window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t); });});})();</script>`;
 
 // ======================= المحتوى =======================
 const CARGO = [
@@ -400,7 +400,7 @@ ${header('404')}
       <a class="btn line" href="/track">تتبع شحنة</a>
       <a class="btn line" href="/faq">أسئلة شائعة</a>
     </div>
-    <p style="margin-top:18px">لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على <a href="mailto:diziel.eg@gmail.com">الإيميل</a> وهنصلحه.</p>
+    <p style="margin-top:18px">لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على <a href="mailto:info@diziel.com">الإيميل</a> وهنصلحه.</p>
   </div>
   </main>
 ${footer()}`;
