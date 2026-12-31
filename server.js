@@ -361,7 +361,9 @@ function wrongApp(req, u) {
   const area = String(req.headers['x-app-area'] || '').toLowerCase(); if (!KNOWN_AREAS.includes(area)) return null;
   const a = acctArea(u); return a.ok.includes(area) ? null : { error: 'هذا الحساب ليس على هذا التطبيق. افتح التطبيق الصحيح.', wrong_app: true, app: a.home };
 }
-function metaFor(u) {
+function metaFor(u, host) {
+  // ٢٠٢٦-١٢-٣١ (تحضير التأجير): اسم الشركة في ردّ /api/meta — الشركة بتتحل من دومين الطلب، وديزل زي ما هي.
+  const _dzHost = String(host || '');
   const mapCfg = (S0) => ({ tile_url: S0.tile_url || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: S0.tile_attribution || '© OpenStreetMap', tile_max_zoom: +S0.tile_max_zoom || 19 });   // p54h46
   if ([PT.ROLE, DR.ROLE, OB.ROLE, AG.ROLE].includes(u.role)) {   // حسابات خارجية: أقل قدر من البيانات
     const S0 = D.getSettings(); const base = { entities: {}, settings: { company_name: S0.company_name, emergency_whatsapp: S0.emergency_whatsapp || '', contact_whatsapp_url: (S0.contact && S0.contact.whatsapp_url) || S0.contact_whatsapp_url || S0.emergency_whatsapp || '' }, features: EX.FEATURES, map: mapCfg(S0) }; base.settings.brand_name = S0.brand_name || S0.company_name; const _NT = require('./notifytext'); const _nm = _NT.cleanName(u.name || u.username); const _nc = (String(u.name || '').match(/[A-Z]{2,4}(?:-[A-Z0-9]{1,6}){1,3}/) || [null])[0];
@@ -370,7 +372,7 @@ function metaFor(u) {
     if (u.role === PT.ROLE) { try { const _S = D.getSettings(); const _ctt = require('./clienttrucktypes').clientTruckTypes((_S.lists && _S.lists.truck_types && _S.lists.truck_types.length) ? _S.lists.truck_types : (M.DEFAULT_LISTS.truck_types || [])); base.lists = Object.assign({}, base.lists || {}, { truck_types: _ctt }); } catch (e) { } }
     if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const kind = pa ? PT.kindOf(pa) : 'client'; return Object.assign(base, { portal: true, app: kind === 'client' ? 'client' : 'supplier', /* crtypes-consume */ lists: Object.assign({}, base.lists || {}, kind === 'client' ? { client_report_types: (D.getSettings().lists || {}).client_report_types || M.DEFAULT_LISTS.client_report_types } : { incident_types: (D.getSettings().lists || {}).incident_types || [] })   /* ٢٩ ديسمبر ٢٠٢٦: دمج مش استبدال — ده كان بيمسح truck_types اللي فوقه */, user: Object.assign(usr, { role_name: 'حساب طرف', party: u.party, kind }) }); }
     if (u.role === DR.ROLE) return Object.assign(base, { driver: true, app: 'driver', user: Object.assign(usr, { role_name: 'سائق', driver: u.party, phone_verified: !!u.phone_verified, phone_masked: require('./codes').pvState(u).phone, pv_locked: require('./codes').pvLocked(u), pv_grace: require('./codes').pvGraceOf(u) }) });
-    if (u.role === AG.ROLE) return Object.assign(base, { agent: true, app: 'agent', user: Object.assign(usr, { role_name: 'وكيل ديزل', agent: u.party }) });
+    if (u.role === AG.ROLE) return Object.assign(base, { agent: true, app: 'agent', user: Object.assign(usr, { role_name: 'وكيل ' + require('./seo').brand(_dzHost), agent: u.party }) });
     const kind = OB.kindOfUser(u); return Object.assign(base, { applicant: true, app: kind, user: Object.assign(usr, { role_name: 'حساب تحت المراجعة', kind }) });
   }
   if (u.role === PG.ROLE) return PG.meta(u, prefsOf(u), optsOf);   // شريك الشركة: الشاشات والأعلام من منح المالك فقط (قرار 50289457/50300692، p54h18)
@@ -2794,7 +2796,7 @@ async function apiInner(req, res, url) {
     const _dzTB = _dzProf() ? process.hrtime.bigint() : null;
     let hit = META_CACHE.get(key);
     const _dzCacheHit = !!hit;
-    if (!hit) { const mm = metaFor(u); if (u.role === 'admin') { try { mm.backup_alert = require('./nightly').alertState(); } catch {} } const str = JSON.stringify(mm); hit = { str, gz: gzSend(str) }; META_CACHE.set(key, hit); if (META_CACHE.size > 80) META_CACHE.clear(); }
+    if (!hit) { const mm = metaFor(u, String((req.headers && req.headers.host) || '')); if (u.role === 'admin') { try { mm.backup_alert = require('./nightly').alertState(); } catch {} } const str = JSON.stringify(mm); hit = { str, gz: gzSend(str) }; META_CACHE.set(key, hit); if (META_CACHE.size > 80) META_CACHE.clear(); }
     if (_dzTB) { req._dzT1 = 1; const _build = _dzMs(_dzTB); try { res.setHeader('X-DZ-T', ['auth=' + (req._dzAuthMs||0).toFixed(1), 'touch=' + (req._dzTouchMs||0).toFixed(1), 'build=' + _build.toFixed(1), 'cache=' + (_dzCacheHit?1:0), 'total=' + _dzMs(req._dzT0).toFixed(1)].join('; ')); } catch (e) {} }
     const ae = (res.req && res.req.headers && res.req.headers['accept-encoding']) || '';
     if (hit.gz && /\bgzip\b/.test(ae)) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': hit.gz.length }); return res.end(hit.gz); }
