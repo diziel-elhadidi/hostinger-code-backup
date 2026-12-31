@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ديزل شريك — تسجيل مزود خدمة</title>
+<title>ديزل شريك · تسجيل مزود خدمة</title>
 <style>
   :root{
     --bg:#f4f6f8; --card:#ffffff; --ink:#12232e; --muted:#5b6b76;
@@ -81,7 +81,7 @@
   var msg = document.getElementById('msg');
   function show(kind, text){ msg.className = 'msg ' + kind; msg.textContent = text; }
 
-  // التخصصات من نفس مصدر السيرفر — مفيش قايمة مكتوبة في الصفحة
+  // التخصصات من نفس مصدر السيرفر · مفيش قايمة مكتوبة في الصفحة
   fetch('/api/partner/join', { credentials: 'omit' })
     .then(function(r){ return r.json(); })
     .then(function(d){
@@ -90,7 +90,7 @@
         var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o);
       });
     })
-    .catch(function(){ /* القايمة مش حرجة — السيرفر بيرفض التخصص الغلط برسالة */ });
+    .catch(function(){ /* القايمة مش حرجة · السيرفر بيرفض التخصص الغلط برسالة */ });
 
   document.querySelectorAll('.kind').forEach(function(el){
     el.addEventListener('click', function(){
@@ -120,11 +120,11 @@
     }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
       .then(function(res){
         btn.disabled = false;
-        if (!res.ok) { return show('err', (res.j && (res.j.message || res.j.error)) || 'التسجيل ماحصلش — جرّب تاني.'); }
-        show('ok', 'تم استلام تسجيلك — كود المتابعة: ' + res.j.code);
+        if (!res.ok) { return show('err', (res.j && (res.j.message || res.j.error)) || 'التسجيل ماحصلش · جرّب تاني.'); }
+        show('ok', 'تم استلام تسجيلك · كود المتابعة: ' + res.j.code);
         document.getElementById('f').reset();
       })
-      .catch(function(){ btn.disabled = false; show('err', 'مفيش اتصال — جرّب تاني.'); });
+      .catch(function(){ btn.disabled = false; show('err', 'مفيش اتصال · جرّب تاني.'); });
   });
 })();
 </script>
