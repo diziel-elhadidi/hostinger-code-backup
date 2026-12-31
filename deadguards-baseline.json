@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T05:24:22.875Z",
+  "generated_at": "2026-12-31T05:30:56.386Z",
   "note": "خط أساس الحراس الميتين — أي ميت جديد يفشل الفحص. قلّل القايمة بالتوصل أو الشيل، متزوّدهاش.",
   "dead": [
     {
@@ -383,12 +383,6 @@
     {
       "file": "trucklicence.js",
       "name": "forTrucks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "twofa.js",
-      "name": "reviewGate",
       "guardFile": false,
       "calls": 0
     },
