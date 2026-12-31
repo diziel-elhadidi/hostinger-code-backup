@@ -12,7 +12,7 @@ let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; } 
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LIVE_MIN = 5;          // const LIVE_MIN = 5;          // آخر موقع أقدم من ذلك = التتبع متوقف
 const MIN_GAP = 8000;        // أقل فاصل بين نقطتين محفوظتين (مللي ثانية)
-const MAX_BATCH = 40, MAX_ACC = 3000, KEEP_DAYS = 30, PATH_MAX = 400, SEND_EVERY = 20;
+const MAX_BATCH = 40, MAX_ACC = 3000, KEEP_DAYS = 90, PATH_MAX = 400, SEND_EVERY = 20;
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
 
 const linkOf = (op) => D.db.prepare('SELECT * FROM track_links WHERE operation=? AND revoked=0 ORDER BY id DESC LIMIT 1').get(op);
