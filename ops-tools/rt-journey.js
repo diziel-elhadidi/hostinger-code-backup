@@ -65,6 +65,21 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   });
   if (failed) return finish();
 
+  // القوايم الفعلية من /api/meta — ممنوع أي قيمة ثابتة (RT-01: «مالك سيارة» و«تريلا ستارة» مش موجودين بالنص ده)
+  let L = {};
+  await step('M0', 'قراءة القوايم من /api/meta', async () => {
+    const r = await call('GET', '/api/meta');
+    L = j(r).lists || {};
+    return { ok: r.status === 200 && !!Object.keys(L).length, status: r.status, path: '/api/meta', note: 'lists=' + Object.keys(L).length };
+  });
+  const pick = (arr, re) => { const a = Array.isArray(arr) ? arr.map(String) : []; return a.find((x) => re.test(x)) || a[0] || null; };
+  const CLIENT_TYPE = pick(L.party_types, /عميل/) || null;
+  const OWNER_TYPE = pick(L.party_types, /مالك|مورد/) || null;
+  const TRUCK_TYPE = pick(L.truck_types, /تريلا|ستار|جامبو/) || null;
+  const BODY_TYPE = pick(L.std_body || L.body_types, /ستار|جامبو/) || null;
+  const TRIP_TYPE = pick(L.trip_types, /محلي/) || null;
+  const PAY_METHOD = pick(L.pay_methods || L.pay_method, /كاش/) || null;
+
   const ref = 'TEST-' + TAG;
   const stamp = String(Date.now()).slice(-6);
   const phone = '0100' + stamp + '1';
@@ -87,7 +102,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
 
   await step('C1', 'إنشاء عميل TEST', async () => {
     const r = await call('POST', '/api/parties', {
-      name: 'عميل ' + ref, type: 'عميل مباشر', status: 'نشط', client_class: 'شركة', phone, national_id: nid,
+      name: 'عميل ' + ref, ...(CLIENT_TYPE ? { type: CLIENT_TYPE } : {}), status: 'نشط', client_class: 'شركة', phone, national_id: nid,
       address: 'القاهرة — عنوان اختبار', contact: 'مسؤول ' + ref, commercial_reg: 'CR-' + stamp, tax_no: '700-' + stamp,
       is_test: 1, notes: ref, ...(EMP ? { owner_id: EMP, sales_emp: EMP, owner: EMP } : {}),
     });
@@ -99,7 +114,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   await step('O1', 'إنشاء طلب نقل TEST', async () => {
     const r = await call('POST', '/api/offers', {
       client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, date: new Date().toISOString().slice(0, 10),
-      status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', pay_method: 'كاش', pay_terms: 'كاش',
+      status: 'جديد', ...(TRIP_TYPE ? { trip_type: TRIP_TYPE } : {}), ...(TRUCK_TYPE ? { truck_type: TRUCK_TYPE } : {}), ...(PAY_METHOD ? { pay_method: PAY_METHOD, pay_terms: PAY_METHOD } : {}),
       cargo_type: 'بضائع عامة', receiver_name: 'مستلم ' + ref, receiver_phone: phone, client_ref: ref, is_test: 1,
       deliver_by: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), unit: 'طن', qty_plan: 20, weigh_tol: 0.003,
     });
@@ -118,13 +133,13 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   // ---- عربية وسواق TEST (قبل تحويل الطلب لنقلة)
   let truck = null, driver = null, owner = null;
   await step('T1', 'مالك عربية TEST', async () => {
-    const r = await call('POST', '/api/parties', { name: 'مالك ' + ref, type: 'مالك سيارة', status: 'نشط', client_class: 'فرد', phone: '0110' + stamp + '1', national_id: '29001012' + stamp.slice(0, 6), is_test: 1, notes: ref });
+    const r = await call('POST', '/api/parties', { name: 'مالك ' + ref, ...(OWNER_TYPE ? { type: OWNER_TYPE } : {}), status: 'نشط', client_class: 'فرد', phone: '0110' + stamp + '1', national_id: '29001012' + stamp.slice(0, 6), is_test: 1, notes: ref });
     owner = codeOf(r);
     return ok2('/api/parties', r, { owner });
   });
   await step('T2', 'عربية TEST', async () => {
     const r = await call('POST', '/api/trucks', {
-      head_plate: 'TEST-' + stamp, type: 'تريلا ستارة', body_type: 'ستائر', status: 'متاحة', owner1: owner,
+      head_plate: 'TEST-' + stamp, ...(TRUCK_TYPE ? { type: TRUCK_TYPE } : {}), ...(BODY_TYPE ? { body_type: BODY_TYPE } : {}), status: 'متاحة', owner1: owner,
       empty_kg: 12000, gross_kg: 40000, is_test: 1, notes: ref,
       insurance_exp: new Date(Date.now() + 300 * 864e5).toISOString().slice(0, 10),
       license_exp: new Date(Date.now() + 300 * 864e5).toISOString().slice(0, 10),
