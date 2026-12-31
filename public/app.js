@@ -14333,7 +14333,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       // WIZ-AUTOLOAD-UNDEF (٢٩ ديسمبر ٢٠٢٦): autoLoad() مالهاش تعريف في أي ملف منشور ⇒ استرجاع أي مسودة كان
       // بيرمي ReferenceError ويقفل المعالج في وش العميل. النداء بقى محروس.
       mode.onchange(); try { if (typeof autoLoad === 'function') autoLoad(); } catch (e) { } maxLoad.value = d0.maxLoad || '';
-      for (const k of Object.keys(d0.w || {})) if (w[k] && d0.w[k] !== '') { w[k].value = d0.w[k]; if (w[k].value !== d0.w[k] && w[k].tagName === 'SELECT') { w[k].append(h('option', { value: d0.w[k] }, d0.w[k])); w[k].value = d0.w[k]; } }
+      // DRAFT-RESTORE-GETTER-CRASH (٣١ ديسمبر ٢٠٢٦): بعض حقول المعالج قيمها getter للقراءة بس (وصف الشاحنة)،
+      // فكتابة value عليهم كانت بترمي TypeError وتقتل المعالج عند أي رجوع/استكمال مسودة. بنكتب اللي بيقبل كتابة بس.
+      for (const k of Object.keys(d0.w || {})) if (w[k] && d0.w[k] !== '') { try { w[k].value = d0.w[k]; } catch (e) { continue; } if (w[k].value !== d0.w[k] && w[k].tagName === 'SELECT') { w[k].append(h('option', { value: d0.w[k] }, d0.w[k])); w[k].value = d0.w[k]; } }
       tfDraft = (d0 && d0.tf) || null;   // UJ-OPS-TF-PRESERVE: القيم بترجع للمفاتيح اللي لسه موجودة في النوع بس
       if (w.truck_type) w.truck_type.dispatchEvent(new Event('change'));
       if (d0.pts) { pts.from = d0.pts.from || null; pts.to = d0.pts.to || null; if (painters.from) painters.from(); if (painters.to) painters.to(); distPaint(); }
