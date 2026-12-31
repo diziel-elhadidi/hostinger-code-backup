@@ -97,7 +97,10 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       + '.dz-list{display:grid;gap:6px;margin:6px 0}'
       + '.dz-list a,.dz-list .it{background:var(--tint);border:1px solid var(--line);border-radius:9px;padding:7px 10px;color:var(--txt);text-decoration:none;display:block;font-size:13px}'
       + '.dz-toast{position:fixed;inset-inline-start:50%;transform:translateX(-50%);bottom:24px;background:var(--tint2);color:var(--txt);border:1px solid var(--line2);border-radius:10px;padding:10px 18px;z-index:9999;box-shadow:var(--sh2,0 8px 24px rgba(0,0,0,.4))}'
-      + '.dz-dept{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}'
+      + '.dz-dept{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;max-height:70vh;overflow-y:auto;padding:2px 6px 2px 2px}'
+      // DEF-001 (٣١ ديسمبر ٢٠٢٦): الشاشة كانت بتعرض ١٢ قسم ومفيش scroll — الباقي بيتقص. القايمة بقت بتسكرول.
+      + '.dz-ent{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;max-height:60vh;overflow-y:auto;padding:2px 6px 2px 2px}'
+      + '.dz-ent .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:var(--card,rgba(0,0,0,.03))}'
       + '.dz-dept .card{display:flex;flex-direction:column;gap:6px}'
       + '.dz-dept .n{font-size:26px;font-weight:800;color:var(--accent-ink,var(--accent))}'
       + '.dz-bar{height:8px;background:var(--tint2);border-radius:999px;overflow:hidden}'
@@ -383,6 +386,41 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
         return;
       }
       host.appendChild(grid);
+      // DEF-001 (٣١ ديسمبر ٢٠٢٦): «١٧ كيان من ٢٩ مالهمش شاشة» — الشاشة كانت بتعرض الأقسام التنظيمية بس،
+      // والكيانات ماكانتش بتظهر خالص (لا اللي ليه شاشة ولا اللي مالوش). القسم ده بيعرض **كل** كيان من
+      // meta (مش قايمة مكتوبة بالإيد) ومعاه حالته: لينك للشاشة لو موجودة، أو «بلا شاشة» بالنص.
+      // DEF-001 (قرار main ٣١ ديسمبر): القسم مايختفيش لو حصل استثناء — بيقول إنه فشل ويعرض السبب.
+      var _entBox = h('div', { class: 'dz-card', style: 'margin-top:12px' });
+      host.appendChild(_entBox);
+      try {
+        var ENTS = (window.S && window.S.meta && window.S.meta.entities) || {};
+        var navKeys = window.DZ_NAV_KEYS || [];
+        var keys = Object.keys(ENTS);
+        if (keys.length) {
+          // كيانات ليها شاشة بمفتاح تاني أو بمسار مباشر — من غير الخريطة دي كانت بتظهر «بلا شاشة» وهي شغالة
+        var SCREEN_AS = { parties: ['clients', 'suppliers'], tax_payments: ['tax'], partner_withdrawals: ['partner_withdrawals'] };
+        var hasScr = function (k) { if (navKeys.indexOf(k) >= 0) return true; var al = SCREEN_AS[k] || []; for (var i = 0; i < al.length; i++) { if (al[i] === k || navKeys.indexOf(al[i]) >= 0) return true; } return false; };
+        var withScr = keys.filter(hasScr);
+          var box = h('div', { class: 'dz-card', style: 'margin-top:12px' },
+            h('div', { class: 'dz-dec-h' }, h('h2', { style: 'font-size:16px;margin:0' }, 'كل الكيانات'),
+              h('span', { class: 'dz-mut', text: keys.length + ' كيان · ' + withScr.length + ' ليه شاشة · ' + (keys.length - withScr.length) + ' بلا شاشة' })));
+          var list = h('div', { class: 'dz-ent' });
+          keys.sort().forEach(function (k) {
+            var e = ENTS[k] || {}; var has = hasScr(k);
+            list.appendChild(h('div', { class: 'row' },
+              has ? h('a', { class: 'dz-btn ghost sm', href: '#/' + k }, (e.title || k))
+                  : h('span', { class: 'dz-mut' }, (e.title || k) + ' — بلا شاشة'),
+              h('span', { class: 'dz-b ' + (has ? 'ok' : 'cancel'), text: has ? 'شاشة' : 'بلا شاشة' })));
+          });
+          box.appendChild(list); _entBox.appendChild(box);
+        } else {
+          _entBox.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'كل الكيانات'),
+            h('div', { class: 'dz-why', text: 'مفيش تعريف كيانات محمّل في الشاشة (meta.entities فاضي) — القسم مش قادر يعرض حاجة.' })));
+        }
+      } catch (e2) {
+        _entBox.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'تعذّر عرض «كل الكيانات»'),
+          h('div', { class: 'dz-why', text: String((e2 && e2.message) || e2) })));
+      }
     }).catch(function (e) { host.textContent = ''; host.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'تعذّر تحميل الأقسام'), h('div', { class: 'dz-why', text: e.message }))); });
   };
 })();
