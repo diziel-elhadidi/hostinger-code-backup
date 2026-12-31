@@ -246,7 +246,11 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     await signWaiver(code);
     if (party) await agreeClient(code, party);
     if (process.env.DBG) { try { console.error('GATES ' + JSON.stringify(D.db.prepare('SELECT client_ok,owner_ok,driver_ok,gates_passed,truck,driver FROM operations WHERE code=?').get(code))); } catch (e) {} }
-    const r = await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code, stage: 8, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } });
+    // ٣١ ديسمبر ٢٠٢٦: المرحلتين ٨ (تم التحميل) و١٣ (تم التسليم) **للسواق بس** — مسار المكتب بيرفضهم
+    // («مرحلة غير صالحة»). الفحص بيسجّلهم من مسار السواق الحقيقي زي ما بيحصل في التشغيل.
+    CUR_TRIP = code;
+    try { D.db.prepare("UPDATE operations SET status='جاري التنفيذ' WHERE code=?").run(code); D.bump(); } catch (e) {}
+    const r = await stageDrv(8, { reason: 'تسجيل السواق — تم التحميل' }, code);
     return { bol: bl.status, stage: r };
   };
 
@@ -264,7 +268,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
 
   for (const [id, n, label, viaDriver] of [['A08', 5, 'تحرك للتحميل', false], ['A09', 7, 'وصول للتحميل', false], ['A10', 8, 'تم التحميل', true], ['A11', 9, 'عهدة', false], ['A12', 10, 'تحرك للتسليم', false], ['A13', 12, 'وصول للتسليم', false]]) {
     await step(id, 'مرحلة ' + n + ' — ' + label, async () => {
-      const r = n === 8 ? (await stage8(tripCode)).stage : (viaDriver ? await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code: tripCode, stage: n, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } }) : await stage(tripCode, n));
+      const r = n === 8 ? (await stage8(tripCode)).stage : (viaDriver ? await H.call('POST', '/api/op-stages', { cookie: OPS, body: { code: tripCode, stage: n, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } }) : await stage(tripCode, n));
       try { D.bump(); } catch (e) {}
       const ev = D.db.prepare('SELECT stage,event_at FROM op_stage_events WHERE op=? AND stage=? AND void=0').get(tripCode, n);
       return { ok: r.status === 200 && !!ev, detail: S(r) };
@@ -296,7 +300,8 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   });
 
   await step('A15', 'إثبات التسليم (POD) ومرحلة ١٣', async () => {
-    const r = await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code: tripCode, stage: 13, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } });
+    CUR_TRIP = tripCode;
+    const r = await stageDrv(13, { reason: 'تسجيل السواق — تم التسليم' }, tripCode);
     try { D.bump(); } catch (e) {}
     const st = D.db.prepare('SELECT status FROM operations WHERE code=?').get(tripCode);
     return { ok: r.status === 200, detail: S(r) + ' · status=' + (st && st.status) };
@@ -399,6 +404,9 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
         const row2 = D.db.prepare('SELECT approval,status FROM offers WHERE code=?').get(ord.code);
         return { ok: rj.status === 200 && row2 && /مرفوض/.test(String(row2.status)), detail: 'reject=' + S(rj) + ' · ' + JSON.stringify(row2) };
       }
+      // ٣١ ديسمبر ٢٠٢٦: كل حالة في الجزء ب بتفتح نقلة على نفس العربية — بنحرّر العربية من اللي قبلها
+      // (كل حالة بتقيس مسار حالتها، مش استمرارية رحلة واحدة). من غير كده الباب بيرفض ٤٠٩ «مشغولة».
+      try { D.db.prepare("UPDATE operations SET status='تم التسليم' WHERE truck='TR-C1-S' AND status NOT IN ('تم التسليم','ملغية')").run(); D.db.prepare("UPDATE trucks SET status='متاحة' WHERE code='TR-C1-S'").run(); D.bump(); } catch (e) { }
       const op = await makeOp(ord.code, cl.code, amount, Math.round(amount * 0.72), 'TR-C1-S', 'DR-C1-B');
       if (!op.ok) return { ok: false, detail: 'النقلة: ' + op.detail };
       detail += ' · op=' + op.code;
