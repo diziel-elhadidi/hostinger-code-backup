@@ -102,4 +102,17 @@ const walletsBefore = D.db.prepare('SELECT COUNT(*) c FROM wallet_accounts').get
 const entriesBefore = D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c;
 W.migrationSheet();
 N.ok(D.db.prepare('SELECT COUNT(*) c FROM wallet_accounts').get().c === walletsBefore && D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c === entriesBefore, 'dry-run مابيكتبش ولا صف', { walletsBefore, entriesBefore });
+// ---- حساب مستقل لكل نوع طرف ----
+const accts = new Set(D.db.prepare('SELECT code FROM gl_accounts').all().map((r) => String(r.code)));
+N.ok(['1100', '1110', '1160', '1170', '1180', '1190'].every((c) => accts.has(c)), 'حسابات الأطراف الستة في الدليل', [...accts].filter((c) => /^11[0-9]0$/.test(c)).join(','));
+N.ok(new Set(Object.values(W.PARTY_GL)).size === 6, 'كل نوع طرف على حسابه المستقل (مفيش نوعين على نفس الحساب)', JSON.stringify(W.PARTY_GL));
+const seen = {};
+for (const [type, code] of [['agent', 'AG-W1'], ['owner', 'OW-W1'], ['driver', 'DR-W9'], ['supplier', 'SP-W1'], ['truck', 'TR-W1']]) {
+  const acc = W.account(type, code);
+  const e = W.post(acc.id, { direction: 'in', amount: 10, channel: 'cash', ref_type: 'شحن', ref_code: 'GL-' + type, status: 'approved', by: 'q1' });
+  const g = D.db.prepare('SELECT * FROM gl_entries WHERE ref=?').get('WALLET-' + e.id);
+  const l = D.db.prepare('SELECT account_code FROM gl_lines WHERE entry_id=? AND party_code=?').get(g.id, code);
+  seen[type] = l && l.account_code;
+}
+N.ok(seen.agent === '1160' && seen.owner === '1170' && seen.driver === '1180' && seen.supplier === '1110' && seen.truck === '1190', 'كل نوع طرف بيتقيد على حسابه (وكيل ١١٦٠ · مالك ١١٧٠ · سائق ١١٨٠ · مورد ١١١٠ · عربية ١١٩٠)', JSON.stringify(seen));
 N.done();
