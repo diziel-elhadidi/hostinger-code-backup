@@ -11577,12 +11577,23 @@ function stageEventsPanel(row) {
     try {
       const d = await api('op-stages/' + encodeURIComponent(row.code));
       const names = d.names || {}; const got = {}; (d.stages || []).forEach((x) => { got[+x.stage] = x; });
+      // STAGE-TIMING-UI (٣١ ديسمبر ٢٠٢٦): السيرفر بيرجّع timing.stages (ميعاد · مهلة · حالة · تأخير)
+      // من stagetiming.js وكانت الشاشة بتتجاهلها. دلوقتي كل مرحلة بتعرض ميعادها وحالتها وتأخيرها.
+      const tm = {}; ((d.timing && d.timing.stages) || []).forEach((x) => { tm[+x.stage] = x; });
       const trs = Object.keys(names).map(Number).sort((a, b) => a - b).map((n) => {
         const e = got[n];
         const src = e ? (e.approx ? 'تقريبي (من السجل)' : (e.by_user || e.by_role || '—')) : '';
+        const T = tm[n] || null;
+        const stCol = T && T.state ? ({ 'في الموعد': 'var(--good,#1b7f3b)', 'داخل المهلة': 'var(--warn-fg,#a15c00)', 'متأخرة': 'var(--bad,#b3261e)' }[T.state] || 'inherit') : 'inherit';
+        const stTxt = T && T.state ? (T.state === 'متأخرة'
+          ? ('متأخرة ' + Math.round(T.late_min || 0) + ' د')
+          : (T.state + (T.remaining_min != null ? ' · باقي ' + Math.round(T.remaining_min) + ' د' : '')))
+          : '';
         return h('tr', {},
           h('td', { style: 'white-space:nowrap' }, h('b', {}, n + '. ' + (names[n] || ''))),
           h('td', { dir: 'ltr', style: 'white-space:nowrap' }, e ? fmtDT(e.event_at) : h('span', { class: 'muted' }, '—')),
+          h('td', { dir: 'ltr', style: 'white-space:nowrap' }, T && T.due_at ? fmtDT(T.due_at) + (T.sla_min ? ' (' + T.sla_min + ' د)' : '') : h('span', { class: 'muted' }, '—')),
+          h('td', { style: 'white-space:nowrap;color:' + stCol }, stTxt || h('span', { class: 'muted' }, '—')),
           h('td', { style: 'white-space:nowrap' }, src),
           h('td', {}, e && e.reason ? e.reason : ''),
           h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت') : null));
@@ -11704,7 +11715,7 @@ function stageEventsPanel(row) {
         h('h4', { style: 'margin:0 0 6px' }, 'توقيت كل مرحلة ومصدره'),
         h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:12px' }, 'الوقت والمصدر يُسجَّلان في جدول أحداث المراحل — لا في سجل التدقيق. «تقريبي» يعني سُحب من السجل القديم.'),
         h('table', { class: 'tbl' },
-          h('thead', {}, h('tr', {}, ['المرحلة', 'الوقت', 'المصدر', 'ملاحظة', ''].map((x) => h('th', {}, x)))),
+          h('thead', {}, h('tr', {}, ['المرحلة', 'الوقت الفعلي', 'الميعاد (SLA)', 'الحالة / التأخير', 'المصدر', 'ملاحظة', ''].map((x) => h('th', {}, x)))),
           h('tbody', {}, trs)));
     } catch (e) { box.replaceChildren(h('div', { class: 'err' }, 'تعذر تحميل المراحل: ' + tr(e.message))); }
   };
