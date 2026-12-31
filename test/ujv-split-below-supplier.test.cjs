@@ -6,15 +6,18 @@ const H = require('./_evharness').boot('ujv-split-below-supplier');
 const D = H.D, PL = require('../pricelayer');
 const assert = require('assert');
 const r2 = (x) => Math.round(x * 100) / 100;
-// ٣١ ديسمبر ٢٠٢٦ (تصحيح فيكستشر): النسبة الافتراضية لنصيب العربية بقت ٩٠٪ (RD.DEFAULT_TRUCK_PCT = 0.9)
-// مش ٨٠٪ اللي كان التيست بيفترضها — عشان كده ٤٩٥٠٠ مكنش نقص أصلًا (٩٠٪ × ٦١٥٠٠ = ٥٥٣٥٠).
-// الأرقام بقت محسوبة من النسبة الحقيقية، والاختبار بيثبّت النسبة كمان عشان تغييرها يبان.
+// ٣١ ديسمبر ٢٠٢٦ (تصحيح فيكستشر — بأمر main «لو ٩٠٪ مش في قرار، ٨٠٪ هي الصح والتيست هو اللي غلط»):
+// التيست كان بيثبّت ٩٠٪ والكود بيرجع ٨٠٪. بحثت في قرارات محمد المسجّلة: **مفيش أي قرار بـ٩٠٪**.
+// المسجّل: ratedefaults.js:29 ⇒ DEFAULT_TRUCK_PCT = 0.80، وتعليق DEF-049 فوقه (٣١ ديسمبر) بيقول
+// إن الـ٠٫٩ كانت **غلط** لأنها بتخلّي نصيب العربية دايمًا أكبر من سعر المورد فالتنبيه عمره ما بيسجل.
+// فالتست هو اللي اتصلح، والكود ماتلمسش. ملاحظة: بعد قرار 319043947 المالك = سعر المورد صافي،
+// فالنسبة دي بقت **تشخيصية بس** (مقارنة التنبيه) — مش هي اللي بتحدد نصيب العربية.
 const RD = require('../ratedefaults');
 const TRUCK_PCT = +RD.DEFAULT_TRUCK_PCT;
 const PRICE = 61500, TRUCK_SHARE = Math.round(PRICE * TRUCK_PCT * 100) / 100, SUPPLIER = TRUCK_SHARE + 500;
 // ١) الحالة اللي فيها نقص: التحذير موجود وبالأرقام
 const sp = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, { operation: 'OP-BELOW' });
-assert.strictEqual(TRUCK_PCT, 0.9, 'نسبة العربية الافتراضية ٩٠٪ — لو اتغيرت راجع القرار وحدّث التيست');
+assert.strictEqual(TRUCK_PCT, 0.8, 'نسبة العربية الافتراضية ٨٠٪ (ratedefaults.js:29، DEF-049) — مفيش قرار بـ٩٠٪؛ لو اتغيرت راجع القرار وحدّث التيست');
 assert.ok(sp.warn_below_supplier, 'فيه تحذير SPLIT-BELOW-SUPPLIER — الفعلي ' + JSON.stringify(sp.warn_below_supplier));
 assert.strictEqual(sp.warn_below_supplier.code, 'SPLIT-BELOW-SUPPLIER', 'كود التحذير');
 assert.strictEqual(r2(sp.warn_below_supplier.truck_share), TRUCK_SHARE, 'نصيب العربية من النسبة = ' + TRUCK_SHARE + ' — الفعلي ' + sp.warn_below_supplier.truck_share);
