@@ -100,4 +100,54 @@ function resolve(v) {
   return hit ? { code: hit.code, ar: hit.ar, raw, canonical: true } : { code: null, ar: null, raw, canonical: false };
 }
 
-module.exports = { CANON, arList, i18nMap, seedRows, byAr, byCode, enOf, canonOf, normAr, resolve, AR };
+// ============================================================================
+// CARGO-TYPE-NO-EN (2026-12-31): قائمة الشيت اللي بتتزرع في جدول cargo_types بأكواد SH* كانت عربي بس،
+//   فـname_en كان فاضي في كل الـ٢٥ صف ⇒ الشاشة الإنجليزية كانت بتعرض «Cargo: قمح».
+//   CANON مش نفس القايمة (٢ من ٢٥ بس بيتطابقوا)، فالإنجليزي هنا مكتوب بالأسماء نفسها.
+//   SH14 «مهيات» سايبها فاضية عن قصد: المصطلح مش واضح (مياه؟ مهيّئات؟) ومحتاج كلمة محمد.
+// ============================================================================
+const SHEET_EN = {
+  'حاوية مغلقه': 'Closed container',
+  'بطاطس': 'Potatoes',
+  'دريس': 'Hay',
+  'تبن': 'Straw',
+  'قش': 'Chaff',
+  'قمح': 'Wheat',
+  'ذرة': 'Corn',
+  'بنجر': 'Sugar beet',
+  'اعلاف': 'Animal feed',
+  'كيماوي': 'Chemicals',
+  'اسمنت شكاير': 'Bagged cement',
+  'اسمنت سايب': 'Bulk cement',
+  'مواد غذائية معبئة': 'Packaged foodstuffs',
+  'مهيات': '',
+  'معدات خفيفة': 'Light equipment',
+  'سيراميك': 'Ceramic',
+  'مواد محجرية سائبة': 'Bulk quarry materials',
+  'رخام': 'Marble',
+  'مواد بترولية': 'Petroleum products',
+  'فاكهه وخضروات': 'Fruits and vegetables',
+  'لحم مجمده': 'Frozen meat',
+  'منظفات وزيوت': 'Detergents and oils',
+  'طوب': 'Bricks',
+  'اخري': 'Other'
+};
+const normName = (s) => String(s == null ? '' : s).replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+const SHEET_EN_NORM = new Map(Object.entries(SHEET_EN).map(([k, v]) => [normName(k), v]));
+// إنجليزي لاسم بضاعة عربي: CANON الأول (أدق) وبعده قايمة الشيت
+function enForName(name) {
+  const canon = enOf(name); if (canon) return canon;
+  const v = SHEET_EN_NORM.get(normName(name));
+  return v ? v : null;
+}
+// تعبئة name_en للصفوف اللي فاضية بس — آمنة ومتكرّرة، ومابتلمسش صف متعبّي
+function backfillEn(db) {
+  let n = 0;
+  try {
+    const rows = db.prepare("SELECT code,name_ar FROM cargo_types WHERE COALESCE(TRIM(name_en),'')=''").all();
+    const up = db.prepare('UPDATE cargo_types SET name_en=? WHERE code=?');
+    for (const r of rows) { const en = enForName(r.name_ar); if (en) { try { up.run(en, r.code); n++; } catch (e) {} } }
+  } catch (e) {}
+  return n;
+}
+module.exports = { CANON, SHEET_EN, arList, i18nMap, seedRows, byAr, byCode, enOf, enForName, backfillEn, canonOf, normAr, resolve, AR };

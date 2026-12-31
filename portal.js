@@ -410,7 +410,28 @@ try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_pay_methods (id INTEGER PR
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_social_checks (party_code TEXT NOT NULL, network TEXT NOT NULL, url TEXT NOT NULL, status TEXT NOT NULL, note TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(party_code, network))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:140' }); }
 const clientAddrs = (code) => { try { return D.db.prepare("SELECT id,label,COALESCE(addr,'') AS line,city,notes,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? AND COALESCE(addr,'')<>'' ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 50").all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:411' }); return []; } };   // placesbook8: من الدفتر الواحد
 const clientPayMethods = (code) => { try { return D.db.prepare('SELECT id,kind,label,details,COALESCE(is_default,0) AS is_default FROM client_pay_methods WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 30').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:412' }); return []; } };
-const clientSocialChecks = (code) => { try { return D.db.prepare('SELECT network,url,status,note,checked_at FROM client_social_checks WHERE party_code=?').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:413' }); return []; } };
+// NOTE-NOT-LOCALIZED (2026-12-31): ملاحظات فحص السوشيال كانت نص عربي جاهز بيتعرض في الشاشة الإنجليزية.
+//   العربي فاضل للتوافق، ومعاه status_code + note_code + note_params عشان الواجهة تترجم من عندها.
+const SOCIAL_STATUS_CODES = { 'موثّق': 'verified', 'غير متحقق': 'unverified', 'مرفوض': 'rejected' };
+const SOCIAL_NOTE_PATTERNS = [
+  [/^اللينك لازم يبدأ بـhttps$/, 'scheme_required', null],
+  [/^الرابط ليس على دومين (.+)$/, 'host_mismatch', (m) => ({ net: m[1] })],
+  [/^الصفحة مردّتش في الوقت$/, 'timeout', null],
+  [/^الرابط يحوّل إلى دومين آخر$/, 'redirect_other_domain', null],
+  [/^الصفحة رجّعت (\d+)$/, 'http_status', (m) => ({ status: m[1] })],
+  [/^لاقينا اسم الشركة في الصفحة$/, 'name_found', null],
+  [/^لاقينا رقم التليفون في الصفحة$/, 'phone_found', null],
+  [/^الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون$/, 'no_match', null],
+  [/^تحويلات كتير$/, 'too_many_redirects', null],
+];
+const socialNoteOf = (note) => {
+  const t = String(note == null ? '' : note).trim();
+  if (!t) return {};
+  for (const [re, code, params] of SOCIAL_NOTE_PATTERNS) { const m = re.exec(t); if (m) return { note_code: code, note_params: params ? params(m) : null }; }
+  return {};
+};
+const socialCodes = (row) => Object.assign({ status_code: SOCIAL_STATUS_CODES[String((row || {}).status || '')] || null }, socialNoteOf((row || {}).note));
+const clientSocialChecks = (code) => { try { return D.db.prepare('SELECT network,url,status,note,checked_at FROM client_social_checks WHERE party_code=?').all(String(code)).map((r) => Object.assign({}, r, socialCodes(r))); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:413' }); return []; } };
 const SOCIAL_HOSTS = { facebook: ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com'], instagram: ['instagram.com', 'www.instagram.com'], linkedin: ['linkedin.com', 'www.linkedin.com'], whatsapp: ['wa.me', 'api.whatsapp.com'] };
 const socialHostOk = (net, u) => { try { const hh = new URL(String(u)).hostname.toLowerCase(); return (SOCIAL_HOSTS[net] || []).includes(hh); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:415' }); return false; } };
 async function socialFetch(u, ms) {
@@ -906,7 +927,7 @@ function shipment(c, o, kind, perms) {
   // المسافة من العدّاد (مقطوعة فعلًا) مقابل المسافة المتفق عليها — **مش مسافة التسعير**.
   if (kind === 'client') { try { s.card = clientTripCard(c, o); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:907' }); } }
 
-  if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
+  if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_code: (require('./statuskeys').resolveStatusKey(o.client_ok) || {}).key || null, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
 }
 // مراحل الرحلة بأوقاتها، من سجل التدقيق
@@ -4337,6 +4358,7 @@ try {   // 2026-12-07 (محمد): قائمة البضاعة في صفحة الط
   const ins = D.db.prepare('INSERT OR IGNORE INTO cargo_types(code,name_ar,active,sort) VALUES(?,?,1,?)');
   (UI_LISTS.cargo || []).forEach((n, i) => { if (!have.has(n)) { try { ins.run('SH' + String(i + 1).padStart(2, '0'), n, 900 + i); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:2368' }); } } });
 } catch (e) { console.error('cargo seed', e.message); }
+try { const _n = require('./cargotypes').backfillEn(D.db); if (_n) console.log('[cargo] name_en اتعمّر لـ' + _n + ' نوع'); } catch (e) { console.error('cargo en backfill', e.message); }
 try {   // 2026-12-07: أعمدة صفحة الطلب الجديدة (الوزن/العدد/البالتات/أساس السعر/سعر الوحدة/شروط خاصة/بنود غير شاملة/ناقص بيانات)
   for (const c of ['weight_kg', 'pieces', 'pallets', 'price_basis', 'unit_price', 'special_terms', 'excl_items', 'missing_data', 'unit', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang']) {
     if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' TEXT');

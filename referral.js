@@ -403,7 +403,7 @@ function myView(uid, origin) {
     closed_trips: accounts.reduce((a, x) => a + x.closed_trips, 0),
     rewards: { value, eligible: r2(money.e), paid: r2(money.p), count: money.n },
     accounts,
-    rule: 'بتاخد ' + value + ' ج.م على كل رحلة مقفولة للعميل الذي أحضرته — لا أول رحلة فقط. ومكافأة واحدة على النقلة مهما كان عدد من أحضروه.',
+    rule: 'بتاخد ' + value + ' ج.م على كل رحلة مقفولة للعميل الذي أحضرته — لا أول رحلة فقط. ومكافأة واحدة على النقلة مهما كان عدد من أحضروه., rule_code: 'client_referral_rule', rule_params: { value },
   };
 }
 

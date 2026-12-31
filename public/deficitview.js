@@ -224,7 +224,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     function paintKpis() {
       var c = count(); var k = [
         ['collection', 'عجز التحصيل', c.collection ? money(c.collection.total) : '—', c.collection ? (c.collection.clients + ' عميل · متأخر ' + money(c.collection.overdue)) : 'غير متاح', c.collection && c.collection.over],
-        ['cargo', 'عجز البضاعة', c.cargo ? nf(c.cargo.pending) : '—', c.cargo ? ('محتاج إجراء · ' + c.cargo.rows + ' سجل') : '', c.cargo && c.cargo.pending],
+        ['cargo', 'عجز البضاعة', c.cargo ? nf(c.cargo.pending) : '—', c.cargo ? (trf('محتاج إجراء · {n} سجل', { n: c.cargo.rows })) : '', c.cargo && c.cargo.pending],
         ['complaints', 'شكاوي مفتوحة', c.complaints ? nf(c.complaints.open) : '—', c.complaints ? c.complaints.rows + ' إجمالي' : '', c.complaints && c.complaints.open],
         ['suggestions', 'اقتراحات جديدة', c.suggestions ? nf(c.suggestions.fresh) : '—', c.suggestions ? c.suggestions.rows + ' إجمالي' : '', c.suggestions && c.suggestions.fresh]
       ];
