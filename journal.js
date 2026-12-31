@@ -41,9 +41,9 @@ function installModeOf() {
   let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { v = ''; }
   // SETTINGS-INVALID-MODE-SILENT-FALLBACK: وضع أقساط مش معروف كان بيرجع للافتراضي بصمت
   // = جدول سداد مختلف عن اللي حد قصده، بلا أي أثر. الافتراضي بيفضل، بس بيتسجل.
-  if (INSTALL_MODES.includes(v)) { try { require('./setaudit').noteSet('install_ledger_mode'); } catch (e) { } return v; }
-  if (v) { try { require('./db').audit('system', 'setting_invalid', 'settings', 'install_ledger_mode', { stored: v.slice(0, 60), used: INSTALL_DEFAULT, allowed: INSTALL_MODES }); } catch (e) { } }
-  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { }
+  if (INSTALL_MODES.includes(v)) { try { require('./setaudit').noteSet('install_ledger_mode'); } catch (e) { try { require('./procsafe').note('catch_silent', e, { where: 'journal.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } return v; }
+  if (v) { try { require('./db').audit('system', 'setting_invalid', 'settings', 'install_ledger_mode', { stored: v.slice(0, 60), used: INSTALL_DEFAULT, allowed: INSTALL_MODES }); } catch (e) { try { require('./procsafe').note('catch_silent', e, { where: 'journal.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
+  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { try { require('./procsafe').note('catch_silent', e, { where: 'journal.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } }
   return INSTALL_DEFAULT;
 }
 
@@ -96,8 +96,8 @@ function noTestSql(tb, alias) {
     if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
     if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
   } catch (e) {
-    try { console.warn('[journal] فحص عمود is_test وقع لـ' + tb + ' — اتطبّق الفلتر الافتراضي'); } catch (x) { }
-    try { require('./procsafe').note('notest_filter_check_failed', e, { where: 'journal.noTestSql', table: String(tb) }); } catch (x) { }
+    try { console.warn('[journal] فحص عمود is_test وقع لـ' + tb + ' — اتطبّق الفلتر الافتراضي'); } catch (x) { try { require('./procsafe').note('catch_silent', x, { where: 'journal.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } }
+    try { require('./procsafe').note('notest_filter_check_failed', e, { where: 'journal.noTestSql', table: String(tb) }); } catch (x) { try { require('./procsafe').note('catch_silent', x, { where: 'journal.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } }
     return fallback();
   }
   // عمود is_test موجود فعلاً؟ لو الجدول نفسه مفيهوش العمود، الفلتر بيتشال (مش يتضاف ويتكسر).
@@ -132,7 +132,7 @@ function build(opts) {
     // أي ضريبة مدفوعة على العميل لازم يكون قدامها سطر على حساب الضريبة، مش مدفونة في الإيراد.
     const _chk = require('./vatguard').checkEntry({ lines: ls });
     const entry = Object.assign({ date: date || c.today, ref, kind, text, lines: ls, cur: K.BASE }, extra || {});   // كل قيد بعملة واحدة، وكل عملة دفترها لوحدها
-    if (!_chk.ok) { entry.vat_violations = _chk.violations; viol.push({ ref, kind, violations: _chk.violations }); try { console.error('[journal] ضريبة مخفية/قيد مش متوازن — ' + ref + ': ' + _chk.violations.map(v => v.msg).join(' · ')); } catch (e) {} }
+    if (!_chk.ok) { entry.vat_violations = _chk.violations; viol.push({ ref, kind, violations: _chk.violations }); try { console.error('[journal] ضريبة مخفية/قيد مش متوازن — ' + ref + ': ' + _chk.violations.map(v => v.msg).join(' · ')); } catch (e) { try { require('./procsafe').note('catch_silent', e, { where: 'journal.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
     out.push(entry);
   };
   const route = (o) => [o.from_place, o.to_place].filter(Boolean).join(' ← ');

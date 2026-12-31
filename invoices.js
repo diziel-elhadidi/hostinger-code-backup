@@ -300,7 +300,7 @@ async function etaProcessInvoice(invNo) {
     });
     return Object.assign({ dryRun: !canGoLive }, result);
   } catch (err) {
-    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) {} }
+    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) { try { require('./procsafe').note('catch_silent', x, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
     return { error: true, message: (err && err.message) || String(err) };
   }
 }
@@ -313,7 +313,7 @@ function adminRateFor(opCode) {
       const v = +rv.pct.admin_fee_pct;
       if (Number.isFinite(v) && v >= 0) return v;
     }
-  } catch (e) { try { audit('system', 'invoice_admin_rate_failed', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
+  } catch (e) { try { audit('system', 'invoice_admin_rate_failed', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { try { require('./procsafe').note('catch_silent', e2, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
   return +require('./pricelayer').adminPct() || 0;
 }
 
@@ -438,7 +438,7 @@ function confirmExpense(id, by) {
     }
   } catch (e) { console.error('confirmExpense:', e.message); }
   // SILENT-CATCH-MONEY: فشل إبطال الكاش بعد تأكيد مصروف/تحصيل معناه أرقام قديمة في كل الشاشات.
-  try { D.bump(); } catch (e) { try { require('./auditfail').write({ action: 'invoices_bump_failed', entity: 'invoices' }, e); } catch (x) {} }
+  try { D.bump(); } catch (e) { try { require('./auditfail').write({ action: 'invoices_bump_failed', entity: 'invoices' }, e); } catch (x) { try { require('./procsafe').note('catch_silent', x, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
   return { ok: true, id, invoices: touched };
 }
 // ٢٨ ديسمبر ٢٠٢٦ (توصيل من وكيل الواجهة): `partyclass.moneyBlock(party)` بترجّع ممنوع لأي طرف تصنيفه unknown.
@@ -466,7 +466,7 @@ function assertMoneyAllowed(partyCode) {
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد، عبر main ٣:٥٦م): بوابة تصنيف الطرف **للتسجيل الجديد بس**.
   // عميل موجود تصنيفه مش معروف مايتقفلش فلوسه — بنسجل تحذير ونكمّل. الفحص الحقيقي على الإنشاء في partyclass.checkCreate.
   const code = b.code || 'PARTY_CLASS_UNKNOWN';
-  try { require('./db').audit('system', 'party_class_warn', 'parties', String(partyCode || ''), { code, note: b.message || null }); } catch (e) { }
+  try { require('./db').audit('system', 'party_class_warn', 'parties', String(partyCode || ''), { code, note: b.message || null }); } catch (e) { try { require('./procsafe').note('catch_silent', e, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } }
 }
 function linesFor(o) {
   const cur = o.c_cur || 'جنيه';
@@ -581,7 +581,7 @@ function migrateVoids() {
   if (_voidMig) return;
   try {
     // سطر action_log جزء من الإلغاء — لازم الجدول يكون موجود قبل ما نعتمد عليه.
-    try { require('./actionlog').ensure(); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) {} }
+    try { require('./actionlog').ensure(); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) { try { require('./procsafe').note('catch_silent', x, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
     const cols = db.prepare('PRAGMA table_info(invoice_payments)').all().map((c) => c.name);
     if (!cols.length) return;
     if (!cols.includes('voided_at')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_at TEXT');
@@ -782,7 +782,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   let _ovp;
   try { _ovp = require('./invoicesplit').resolveOrThrow(opCode); }
   catch (e) {
-    try { audit(user, 'invoice_rates_unreadable', opCode, { err: String((e && e.message) || e).slice(0, 200), code: (e && e.code) || null }); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) {} }
+    try { audit(user, 'invoice_rates_unreadable', opCode, { err: String((e && e.message) || e).slice(0, 200), code: (e && e.code) || null }); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) { try { require('./procsafe').note('catch_silent', x, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
     const err = new Error('نسب النقلة مش مقروءة من الداتابيز — الفاتورة ماتطلعش. النقلة: ' + opCode + ' · السبب: ' + String((e && e.message) || e).slice(0, 160));
     err.status = 409; err.code = 'INVOICE_RATES_UNREADABLE'; err.op_code = opCode; throw err;
   }
@@ -820,10 +820,10 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     if (_split && _split.ok) {
       const _exp = r2((_split.invoice || 0) + (_passThroughLine || 0));
       if (Math.abs(_exp - subtotal) > 0.01 || Math.abs((_split.admin || 0) - _adminLine) > 0.01) {
-        try { audit(user, 'invoice_split_mismatch', opCode, { subtotal: subtotal, from_function: _exp, diff: r2(_exp - subtotal), admin_line: _adminLine, admin_function: _split.admin, freight: _freightLine, pass_through: _passThroughLine }); } catch (e3) { }
+        try { audit(user, 'invoice_split_mismatch', opCode, { subtotal: subtotal, from_function: _exp, diff: r2(_exp - subtotal), admin_line: _adminLine, admin_function: _split.admin, freight: _freightLine, pass_through: _passThroughLine }); } catch (e3) { try { require('./procsafe').note('catch_silent', e3, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } }
       }
     }
-  } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
+  } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { try { require('./procsafe').note('catch_silent', e2, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
   //   وطريقة الدفع إن لم تكن مسجلة أو مفهومة: نقف ونسأل — لا نمر.
   const _terms = payTermsOf(o);
@@ -873,7 +873,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     catch (e) { const er = new Error('تعذّر إصدار إشعار العجز — الفاتورة لم تُصدر: ' + String((e && e.message) || e)); er.status = 400; er.code = 'SHORTAGE_CN_FAILED'; throw er; }
     // 2026-12-18 (بند ١٨٩ — قرار محمد): الرصيد الدائن بيتخصم آليًا من أول فاتورة جديدة للعميل،
     // بحد أقصى إجمالي الفاتورة، وبيدخل كدفعة بطريقة «رصيد دائن».
-    try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.client, currency, Math.min(_c, total), invNo, user); if (_u2 > 0) { if (r2(total - _u2) <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(invNo); } } } catch (e) { try { audit((user && user.username) || 'system', 'client_credit_apply_failed', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }
+    try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.client, currency, Math.min(_c, total), invNo, user); if (_u2 > 0) { if (r2(total - _u2) <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(invNo); } } } catch (e) { try { audit((user && user.username) || 'system', 'client_credit_apply_failed', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) { try { require('./procsafe').note('catch_silent', e2, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } }
   }, 'immediate');
   // بند 465: خطوة ETA بعد ما الفاتورة اتسجلت وخلصت المعاملة (D.tx) — غير متزامنة ومتسامحة مع الفشل،
   // ما بتأخرش ولا بتأثر على رجوع الفاتورة نفسها (raw promise rejection ما توصلش هنا أصلاً: etaProcessInvoice بيمسك كل خطأ جواه).
@@ -1056,7 +1056,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
             notes: ('دفعة على الفاتورة ' + inv.invoice_no + (excess > 0 ? ' — زيادة ' + excess + ' رصيد دائن' : '') + (b && b.note ? ' · ' + String(b.note).slice(0, 120) : '')).slice(0, 400),
           }, u.username);
           audit(u.username, 'invoice_payment_ledger', inv.invoice_no, { ledger: _lg, amount: applied });
-        } catch (e) { try { audit(u.username, 'invoice_payment_ledger_fail', inv.invoice_no, { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} throw e; }
+        } catch (e) { try { audit(u.username, 'invoice_payment_ledger_fail', inv.invoice_no, { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) { try { require('./procsafe').note('catch_silent', e2, { where: 'invoices.js' }); } catch (x) { /* مسار التسجيل نفسه وقع — مفيش طبقة تالتة */ } } throw e; }
         if (excess > 0) creditOut = addCredit({ party: inv.party_code, cur: inv.currency, amount: excess, source: 'دفعة زيادة', ref: inv.invoice_no, user: u, note: 'زيادة على المتبقي في ' + inv.invoice_no });
         const left = r2(cur - applied);
         if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
