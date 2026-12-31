@@ -43,38 +43,39 @@ const build = (c, s) => {
 };
 
 // ---- ١) الحالة الكاملة ----
-const full = { code: 'OP-77', pod: { ok: true, via: 'pod' }, owner: { locked: true, amount: 42000 }, diff: { agreed: 50000, final: 52000, delta: 2000 } };
+const full = { code: 'OP-77', close_ready: true, diff: { agreed: 50000, final: 52000, delta: 2000 } };
 const t1 = flat(build(full, { code: 'OP-77' }));
 ok(t1.includes('النقلة') && t1.includes('OP-77'), 'النقلة ظاهرة بكودها', t1);
 ok(t1.includes('المتفق عليه') && t1.includes('50,000'), 'المتفق عليه ظاهر');
 ok(t1.includes('المستحق النهائي') && t1.includes('52,000'), 'المستحق النهائي (اللي عليه) ظاهر');
 ok(t1.includes('الفرق') && t1.includes('2,000'), 'الفرق ظاهر');
-ok(t1.includes('إثبات التسليم') && t1.includes('موجود'), 'إثبات التسليم ظاهر كـ«موجود»');
-ok(t1.includes('حق صاحب العربية') && t1.includes('محجوز') && t1.includes('42,000'), 'حق صاحب العربية محجوز بالمبلغ');
+ok(t1.includes('جاهزية الإقفال') && t1.includes('جاهز للإقفال'), 'جاهزية الإقفال ظاهرة كـ«جاهز»');
+ok(!t1.includes('حق صاحب العربية') && !t1.includes('42,000'), 'مفيش أي أثر لحق صاحب العربية ولا مبلغه في شاشة العميل', t1);
 ok(!t1.includes('غير متاح'), 'مفيش «غير متاح» في الحالة الكاملة', t1);
 
 // ---- ٢) الحالة الناقصة: كل حاجة «غير متاح» وليست فاضية ----
-const bare = { code: 'OP-78', pod: { ok: false }, owner: { locked: false }, diff: {} };
+const bare = { code: 'OP-78', close_ready: false, diff: {} };
 const t2 = flat(build(bare, { code: 'OP-78' }));
 ok(t2.includes('OP-78'), 'النقلة لسه ظاهرة');
-ok((t2.match(/غير متاح/g) || []).length >= 3, 'المبلغ والفرق وإثبات التسليم = «غير متاح»', (t2.match(/غير متاح/g) || []).length);
-ok(t2.includes('غير محجوز'), 'حق صاحب العربية = «غير محجوز» (مش فاضي)');
+ok((t2.match(/غير متاح/g) || []).length >= 2, 'المبلغ والفرق = «غير متاح»', (t2.match(/غير متاح/g) || []).length);
+ok(t2.includes('لسه مش جاهز'), 'الجاهزية بتقول «لسه مش جاهز» مش فاضية');
 ok(!/\|\s*\|\s*\|/.test(t2), 'مفيش بند فاضي في الشجرة', t2);
 
 // ---- ٣) بوليصة موقّعة بدل POD ----
-const t3 = flat(build({ code: 'OP-79', pod: { ok: true, via: 'bol' }, owner: { locked: true, amount: null }, diff: { final: 1000 } }, {}));
-ok(t3.includes('بوليصة موقّعة'), 'لو الإثبات بوليصة، الشاشة بتقولها');
-ok(t3.includes('محجوز'), 'حق صاحب العربية محجوز حتى لو المبلغ مش متاح');
+const t3 = flat(build({ code: 'OP-79', close_ready: true, diff: { final: 1000 } }, {}));
+ok(t3.includes('جاهز للإقفال'), 'جاهزية الإقفال بتوصل للشاشة');
+ok(!/pod|بوليصة|POD/.test(t3), 'مفيش تفاصيل إثبات تسليم في شاشة العميل', t3);
 
 // ---- ٤) التوصيل في closeBox والسيرفر ----
 ok(/closeFacts\(c, s, mny\)/.test(APP), 'closeBox بتستخدم closeFacts');
 const iFacts = APP.indexOf('closeFacts(c, s, mny)');
 const iItems = APP.indexOf('items, diffBox, docsBox');
 ok(iFacts > -1 && iItems > iFacts, 'الحقائق بترسم قبل بنود الإقفال');
-ok(/pod: _pod,/.test(PORTAL) && /owner: _own,/.test(PORTAL), 'السيرفر بيبعت pod وowner للعميل');
+ok(!/\bpod: _pod,/.test(PORTAL) && !/owner: _own,/.test(PORTAL) && !/owner: \{ locked/.test(PORTAL), 'السيرفر مابيبعتش pod ولا owner للعميل');
+ok(/close_ready: !!\(_pod\.ok && _own\.locked\)/.test(PORTAL), 'السيرفر بيبعت close_ready (حقيقة واحدة) بدالهم');
 ok(/deliveryProofOk\(o\.code\)/.test(PORTAL), 'إثبات التسليم من stages.deliveryProofOk');
 ok(/ownerlock'\)\.isLocked\(o\.code\)|_OL\.isLocked\(o\.code\)/.test(PORTAL), 'قفل حق صاحب العربية من ownerlock.isLocked');
-ok(/code: o\.code,\n\s+pod: _pod,/.test(PORTAL), 'كود النقلة جوّه s.close');
+ok(/s\.close = \{\s*\n\s*code: o\.code,/.test(PORTAL) && /close_ready: !!/.test(PORTAL.slice(PORTAL.indexOf('s.close = {'))), 'كود النقلة جوّه s.close والجاهزية جنبه');
 
 
 // ---- ٥) is_due: «لسه مش مستحق» مش «صفر» (UJ-CLOSE-05-1-FACTS) ----

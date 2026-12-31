@@ -13013,15 +13013,14 @@ function portalTripActions(s) {
 function closeFacts(c, s, mny) {
   const d = c.diff || {};
   const val = (v, f) => (v == null || v === '') ? 'غير متاح' : (f ? f(v) : String(v));
-  const pod = c.pod || {};
-  const own = c.owner || {};
   return h('div', { class: 'info', style: 'margin-top:8px' },
     h('div', {}, h('span', {}, 'النقلة'), val(c.code || (s && s.code))),
     h('div', {}, h('span', {}, 'المتفق عليه'), val(d.agreed, mny)),
     h('div', {}, h('span', {}, 'المستحق النهائي (اللي عليه)'), val(d.final, mny)),
     h('div', {}, h('span', {}, 'الفرق'), val(d.delta, mny)),
-    h('div', {}, h('span', {}, 'إثبات التسليم'), pod.ok === true ? ('موجود' + (pod.via === 'pod' ? ' — مستند POD' : pod.via === 'bol' ? ' — بوليصة موقّعة' : '')) : 'غير متاح'),
-    h('div', {}, h('span', {}, 'حق صاحب العربية'), own.locked === true ? ('محجوز' + (own.amount != null ? ' — ' + mny(own.amount) : '')) : 'غير محجوز'));
+    // CLIENT-NO-INTERNAL-FACTS (٣١ ديسمبر ٢٠٢٦): العميل مش بيستقبل pod ولا owner — بيستقبل حقيقة واحدة.
+    //   اللي ناقص بيوصله في رسالة الرفض لما يوافق، من نفس البوابة على السيرفر.
+    h('div', {}, h('span', {}, 'جاهزية الإقفال'), c.close_ready === true ? 'جاهز للإقفال' : 'لسه مش جاهز — لو وافقت، السيرفر هيقولك الناقص بالاسم'));
 }
 // UI-138 (قرار محمد ٢٥ ديسمبر): العميل كان بيشوف «ناقص إثبات التسليم» ومايقدرش يفتح الصورة/التوقيع من صفحة الرحلة.
 //   الصندوق ده بيجيب مستندات الرحلة من نفس مصدر «غرفتي» (portal/client-room) ويفتحها، ولو الإثبات لسه مرفوعش بيقولها بوضوح.

@@ -1376,10 +1376,11 @@ function oneShipment(u, code) {
     try { const _OL = require('./ownerlock'); _own = { locked: !!_OL.isLocked(o.code), amount: _OL.amountOf(o.code) }; } catch (e) { _own = { locked: false, amount: null, error: true }; }
     s.close = {
       code: o.code,
-      pod: _pod,
-      // CLIENT-SEES-SUPPLIER-SHARE (٣٠/١٢/٢٠٢٦): كان بيتبعت للعميل owner.amount = حق صاحب العربية (١٩٬٥٠٠ = سعر المورد).
-      //   العميل ميشوفش سعر المورد ولا كلمة «محجوز» — يشوف بس إن إثبات التسليم موجود (pod) والفرق.
-      owner: { locked: !!_own.locked },
+      // CLIENT-NO-INTERNAL-FACTS (٣١ ديسمبر ٢٠٢٦، أمر main): `pod` و`owner` كانوا بيتبعتوا للعميل —
+      //   pod كان جواه via وwhy (نص داخلي)، وowner كان بيفضح إن فيه «حجز» على حق صاحب العربية.
+      //   العميل مالوش دعوة بالحقول دي: بياخد حقيقة واحدة مفهومة (close_ready)، والسبب الحقيقي
+      //   بيوصله في رسالة الرفض لما يضغط «موافق» — من نفس البوابة على السيرفر. مفيش فلترة في الواجهة.
+      close_ready: !!(_pod.ok && _own.locked),
       // UJ-CLOSE-05-1-FACTS (أمر main ٢٢ ديسمبر): _due هو نفس المفتاح اللي cinv بيتحسب منه في compute.js:448
       //   (o.cinv = o._due && hasC ? ... : 0). فـ final=0 مع is_due=false معناها «لسه مش مستحق» مش «صفر» —
       //   والتطبيق لازم يفرّق بينهم بالحقل ده، مش يخمّن من الرقم.
