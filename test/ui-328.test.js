@@ -9,8 +9,11 @@ const path = require('node:path');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 
-const V = fs.readFileSync(path.join(__dirname, '..', 'public', 'verify.html'), 'utf8');
-const P = fs.readFileSync(path.join(__dirname, '..', 'public', 'pod-verify.html'), 'utf8');
+// ٣١ ديسمبر ٢٠٢٦: سكربت الصفحتين انتقل لملفات inline منفصلة (public/_inline/…)، والفحص كان
+//   بيقرا الـHTML لوحده فكان بيدوّر على كود مش هناك. بنقرا الصفحة + سكربتها الـinline مع بعض.
+const _rd = (f) => { try { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); } catch (e) { return ''; } };
+const V = _rd('public/verify.html') + '\n' + _rd('public/_inline/public--verify-1.js');
+const P = _rd('public/pod-verify.html') + '\n' + _rd('public/_inline/public--pod-verify-1.js');
 const VALID = ['none', 'text', 'tel', 'url', 'email', 'numeric', 'decimal', 'search'];
 
 ok(!/inputmode="latin"/.test(V + P), 'UI-328: مفيش inputmode="latin" (قيمة غير معرّفة)');
