@@ -19,6 +19,7 @@ const AP = require('./approval');
 //   GET  /api/portal/car-account | /api/portal/car-entries (+ POST, /:id/void)
 //   GET  /api/driver/car-account | /api/driver/car-entries (+ POST, /:id/void)   للوكيل والمالك حسب دور الحساب
 const D = require('./db'); const K = require('./compute'); const L = require('./links'); const CA = require('./caracct');
+const RD = require('./loudread');   // SILENT-READ-LOUD: فشل قراءة مايتحولش لقايمة فاضية بصمت
 const OT = require('./orgteam'); const TD = require('./truckdefects');   // UJ-ORG-19..22 · UJ-TRUCK-17/18
 const SUP_TYPES = ['مورد', 'مالك فرد', 'ورثة', 'قاصر', 'جهة'];
 
@@ -62,7 +63,7 @@ const myAgent = (u) => {
     if (a && a.status === 'نشط') return a;
     if (u.role === 'agent') return null;
     return null;
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:66' }); return null; }
 };
 const myOwner = (u) => { if (u.role !== 'portal') return null; const p = partyRow(u.party); return p && SUP_TYPES.includes(p.type) ? p : null; };
 // عربية باسم الوكيل نفسه (قرار محمد 7 ديسمبر 2026، يُلغي قرار D4 من 28 نوفمبر): كل وكيل له طرف مورد خاص به، يُنشأ أول مرة يحتاجه
@@ -76,7 +77,7 @@ function carSide(u) {
   if (u.role === 'agent') return { side: 'agent', code: u.party };
   if (u.role !== 'portal') return null;
   // ٢٠ ديسمبر ٢٠٢٦: عضو فريق الوكيل حسابه portal — الدور الحقيقي من الطرف مش من role الحساب
-  try { const pr = require('./partyroles').partyRoleOf(partyRow(u.party)); if (pr === 'agent') return { side: 'agent', code: u.party }; } catch (e) {}
+  try { const pr = require('./partyroles').partyRoleOf(partyRow(u.party)); if (pr === 'agent') return { side: 'agent', code: u.party }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:80' });}
   return { side: 'owner', code: u.party };
 }
 // كائن الصلاحيات: orgteam بيقرا الطرف ويطلع الدور الصح (صاحب حساب / محاسب / مراجع / عضو)
@@ -88,7 +89,7 @@ function fleetView(a) {
   let ownCode = L.ownParty(a.code); if (!ownCode) { try { ownCode = ensureOwnParty(a, 'system'); } catch (e) { console.error('ownParty:', e.message); } }
   const c = K.computeAll();
   // 2026-12-15: كتالوج المحاور مرة واحدة في الرد — التطبيق لا يحتاج /api/axle-configs المفتوح للأدوار الداخلية
-  const _CAT = (() => { const o = {}; try { for (const x of require('./axleload').all()) o[x.code] = x; } catch (e) {} return o; })();
+  const _CAT = (() => { const o = {}; try { for (const x of require('./axleload').all()) o[x.code] = x; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:92' });} return o; })();
   const _TL = require('./trucklicence');
   const one = (code, ownerName) => { const t = c.maps.trk.get(code) || D.getRow('trucks', code) || {};
     const v = { code: t.code || code, plate: t.head_plate || '', type: t.type || '', status: t.status || '', approval: AP.of(t), license_status: t.license_status || 'غير مسجل', days_left: t.days_left == null ? null : t.days_left };
@@ -100,9 +101,9 @@ function fleetView(a) {
       v.limit_source = (v.licence && v.licence.limit_source) ? 'licence' : (t.axle_config ? 'catalog' : null);
       v.axle_config_mismatch = _TL.mismatchOf(v.code, _CAT);
       // 2026-12-15 (طلب وكيل التطبيق): ملف العربية لكل عربية — أسوأ حالة + مستند مستند
-      try { v.file = _TL.fileBlock(v.code); } catch (e2) { v.file = { state: 'missing', complete: false, docs: [] }; }
-      try { v.authority = require('./truckauthority').view(v.code); } catch (e3) { v.authority = { basis: 'none', verified: false, state: 'unverified' }; }
-    } catch (e) { v.licence = { status: 'none', status_label: 'غير مسجلة' }; v.payload_allowed_kg = null; v.limit_source = null; v.axle_config_mismatch = null; v.file = { state: 'missing', complete: false, docs: [] }; v.authority = { basis: 'none', verified: false, state: 'unverified' }; }
+      try { v.file = _TL.fileBlock(v.code); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:104' }); v.file = { state: 'missing', complete: false, docs: [] }; }
+      try { v.authority = require('./truckauthority').view(v.code); } catch (e3) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:105' }); v.authority = { basis: 'none', verified: false, state: 'unverified' }; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:106' }); v.licence = { status: 'none', status_label: 'غير مسجلة' }; v.payload_allowed_kg = null; v.limit_source = null; v.axle_config_mismatch = null; v.file = { state: 'missing', complete: false, docs: [] }; v.authority = { basis: 'none', verified: false, state: 'unverified' }; }
     if (ownerName !== undefined) v.owner_name = ownerName; return v; };
   const managed = D.db.prepare("SELECT truck, party FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(a.code);
   const seen = new Set(managed.map(r => r.truck));
@@ -110,7 +111,7 @@ function fleetView(a) {
   // فشاشة agent/trucks كانت بتقول ٧ والـfleet بيقول ٣. المصدر بقى واحد: الاتنين بيتجمعوا من غير تكرار.
   try {
     const _lk = require('./linking');
-    const _ownerOf = (truck) => { try { const os = _lk.ownersOfTruck(truck) || []; if (os.length) return String(os[0]); } catch (e) {} const _t = D.getRow('trucks', truck) || {}; return String(_t.owner1 || ''); };
+    const _ownerOf = (truck) => { try { const os = _lk.ownersOfTruck(truck) || []; if (os.length) return String(os[0]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:114' });} const _t = D.getRow('trucks', truck) || {}; return String(_t.owner1 || ''); };
     for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC").all(a.code)) {
       const k = String(r.truck); if (seen.has(k)) continue; seen.add(k);
       managed.push({ truck: r.truck, party: _ownerOf(r.truck) });
@@ -119,7 +120,7 @@ function fleetView(a) {
   const extra = D.db.prepare("SELECT * FROM trucks WHERE 1=1" + D.noTest('trucks') + " AND agent=? AND owner_phone IS NOT NULL AND owner_phone<>''").all(a.code).filter(t => !seen.has(t.code));
   const ownRows = L.ownTrucks(a.code).map(x => one(x));
   const managedRows = [...managed.map(r => one(r.truck, (partyRow(r.party) || {}).name || '')), ...extra.map(t => one(t.code, t.owner_name || ''))];
-  return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, axle_configs: Object.keys(_CAT).map((k) => ({ code: k, title: _CAT[k].title || k, tons: _CAT[k].printed_tons != null ? _CAT[k].printed_tons : _CAT[k].tons, axles: _CAT[k].axles })), axle_config_mismatch_count: (() => { try { return _TL.mismatchCount(); } catch (e) { return null; } })(), note: 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
+  return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, axle_configs: Object.keys(_CAT).map((k) => ({ code: k, title: _CAT[k].title || k, tons: _CAT[k].printed_tons != null ? _CAT[k].printed_tons : _CAT[k].tons, axles: _CAT[k].axles })), axle_config_mismatch_count: (() => { try { return _TL.mismatchCount(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:123' }); return null; } })(), note: 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
 }
 
 // ---------- طلبات الأسعار على طرف الوكيل الخاص وعلى مركبات الملّاك التي يديرها ----------
@@ -138,7 +139,7 @@ const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'link-reque
 async function agentRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare } = ctx;
   const a = myAgent(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط');
-  const b = async (limit) => { try { return (await readBody(req, limit || 20000)) || {}; } catch (e) { return {}; } };
+  const b = async (limit) => { try { return (await readBody(req, limit || 20000)) || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:142' }); return {}; } };
   const p1 = p[1];
   if (p1 === 'links') {
     if (method === 'GET' && !p[2]) return send(res, 200, { links: L.listFor('agent', a.code) }), true;
@@ -158,20 +159,21 @@ async function agentRoutes(ctx) {
       const pc = L.ownParty(a.code) || '';
       const LK = require('./linking');
       const cleanName = (name, code) => { let n = String(name || '').trim(); const c = String(code || '').trim(); if (!n) return ''; if (c) { n = n.split(c).join(' '); } n = n.replace(/[\u2014\u2013\-|·•]+\s*$/g, '').replace(/\s{2,}/g, ' ').trim(); return n; };
-      const nameOf = (code) => { const c = String(code || ''); if (!c) return ''; try { const p = D.getRow('parties', c); return cleanName(p && p.name, c); } catch (e) { return ''; } };
-      const ownerOf = (truck) => { try { const os = LK.ownersOfTruck(truck) || []; if (os.length) return String(os[0]); const t = D.getRow('trucks', truck) || {}; return String(t.supplier || t.owner1 || ''); } catch (e) { return ''; } };
-      const _enOf = (code) => { try { const p = D.getRow('parties', String(code || '')); return p ? require('./names').disp(p, 'en') : null; } catch (e) { return null; } };
+      const nameOf = (code) => { const c = String(code || ''); if (!c) return ''; try { const p = D.getRow('parties', c); return cleanName(p && p.name, c); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:162' }); return ''; } };
+      const ownerOf = (truck) => { try { const os = LK.ownersOfTruck(truck) || []; if (os.length) return String(os[0]); const t = D.getRow('trucks', truck) || {}; return String(t.supplier || t.owner1 || ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:163' }); return ''; } };
+      const _enOf = (code) => { try { const p = D.getRow('parties', String(code || '')); return p ? require('./names').disp(p, 'en') : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:164' }); return null; } };
       const enrich = (row) => { const oc = ownerOf(row.truck); return Object.assign({}, row, { owner_code: oc || null, owner_name: nameOf(oc) || null, owner_name_en: _enOf(oc) || null }); };
       const all = L.truckAgentsFor('agent', a.code).map(r => Object.assign({}, r, { status: TA_CODE[r.status] || r.status, status_label: TA_LABEL[TA_CODE[r.status] || r.status] || { ar: r.status_label || '', en: '' } }));
       const pending = all.filter(r => r.status === 'pending');
       const rejected = all.filter(r => r.status === 'rejected' || r.status === 'ended');
       const activeAssign = all.filter(r => r.status === 'active');
-      const links = (() => { try { return D.db.prepare("SELECT id,truck,agent_party,kind,status,requested_at,decided_at FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 200").all(pc).map(r => { const t = D.getRow('trucks', r.truck) || {}; return { id: r.id, truck: r.truck, plate: t.head_plate || '', type: t.type || '', ownership: r.kind || '', status: 'active', status_label: LINK_LABEL.active, since: r.decided_at || r.requested_at || '' }; }); } catch (e) { return []; } })();
+      const _errs = [];   // SILENT-READ-LOUD: أخطاء القراءة بتترجع للشاشة بدل ما تختفي
+      const links = RD.tryRead('appapi.agent.trucks.links', () => D.db.prepare("SELECT id,truck,agent_party,kind,status,requested_at,decided_at FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 200").all(pc).map(r => { const t = D.getRow('trucks', r.truck) || {}; return { id: r.id, truck: r.truck, plate: t.head_plate || '', type: t.type || '', ownership: r.kind || '', status: 'active', status_label: LINK_LABEL.active, since: r.decided_at || r.requested_at || '' }; }), [], _errs);
       const seen = new Set(); const managed = [];
       for (const r of links) { const k = String(r.truck); if (seen.has(k)) continue; seen.add(k); managed.push(enrich(r)); }
       for (const r of activeAssign) { const k = String(r.truck); if (seen.has(k)) continue; seen.add(k); const _t = D.getRow('trucks', r.truck) || {}; managed.push(enrich({ id: r.id, truck: r.truck, plate: r.plate || '', type: _t.type || '', ownership: 'تعيين', status: 'active', status_label: LINK_LABEL.active, since: r.created_at || r.decided_at || '' })); }
-      const requests = (() => { try { return D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', status: 'pending', status_label: REQL.pending, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }); } catch (e) { return []; } })();
-      return send(res, 200, { trucks: pending.map(enrich), managed, requests, rejected: rejected.map(enrich), counts: { assignments: pending.length, managed: managed.length, requests: requests.length, rejected: rejected.length } }), true;
+      const requests = RD.tryRead('appapi.agent.trucks.requests', () => D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', status: 'pending', status_label: REQL.pending, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }), [], _errs);
+      return send(res, 200, { trucks: pending.map(enrich), managed, requests, errors: _errs, rejected: rejected.map(enrich), counts: { assignments: pending.length, managed: managed.length, requests: requests.length, rejected: rejected.length } }), true;
     }
     if (p[2] && p[3] === 'managers') {
       // 2026-12-15 17:56 (main، مراجعة مستقلة): الوكيل يرى مديري مركباته هو فقط — مركبة خارج وكالته 403 لا 200.
@@ -279,7 +281,7 @@ function portalClaims(p) {
 async function portalRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   const o = myOwner(u); if (!o) throw forbid('هذه الشاشة لحسابات الموردين والملّاك فقط');
-  const b = async (limit) => { try { return (await readBody(req, limit || 20000)) || {}; } catch (e) { return {}; } };
+  const b = async (limit) => { try { return (await readBody(req, limit || 20000)) || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:284' }); return {}; } };
   const p1 = p[1];
   if (p1 === 'agent-links') {
     if (method === 'GET' && !p[2]) return send(res, 200, { links: L.listFor('owner', o.code) }), true;
@@ -408,7 +410,7 @@ function adminChangeRoutes(ctx) {
   const at = (p[0] === 'staff' ? 2 : 1);
   if (method === 'GET' && !p[at]) return send(res, 200, { changes: L.changesFor('admin') }), true;
   if (method === 'POST' && p[at] && p[at + 1]) {
-    const why = (async () => { try { return (await readBody(ctx.req, 20000)) || {}; } catch (e) { return {}; } })();
+    const why = (async () => { try { return (await readBody(ctx.req, 20000)) || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:413' }); return {}; } })();
     return why.then((x) => { send(res, 200, L.adminDecide({ by: u.username, id: p[at], action: p[at + 1], reason: x.reason, bad, nf })); return true; });
   }
   throw nf();
@@ -418,7 +420,7 @@ async function route(ctx) {
   const { p, u } = ctx; if (!u) return false;
   ensureTables();
   //   2026-12-15 (عطل حقيقي): كان الشرط role='agent' فقط — فوكيل حسابه طرف «مورد» (role=portal) كان يأخذ 403/404 على كل مسارات الوكيل
-  const _isAgentAcct = (() => { if (u.role === 'agent') return true; if (u.role !== 'portal') return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; } })();
+  const _isAgentAcct = (() => { if (u.role === 'agent') return true; if (u.role !== 'portal') return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'appapi.js:423' }); return false; } })();
   if (p[0] === 'agent' && _isAgentAcct && AGENT_CLAIM.includes(p[1])) return agentRoutes(ctx);
   if (portalClaims(p) && u.role === 'portal') return portalRoutes(ctx);
   if (p[0] === 'driver' && (p[1] === 'car-account' || p[1] === 'car-entries')) return carRoutes(ctx);

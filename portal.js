@@ -11,6 +11,7 @@ const { ST: STG } = require('./statuses');   // GATES-KEYED-ON-FREE-TEXT: حال
 const crypto = require('node:crypto');
 const PD = require('./poldeliv');   // UJ-ORDER-13: اختيارات تسليم البوليصة
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const TR = require('./track'); const AP = require('./approve');
+const RD = require('./loudread');   // SILENT-READ-LOUD: فشل قراءة مايتحولش لقايمة فاضية ولا ٤٠٤ كدّاب
 const FUEL = require('./fuel');   // وحدة الوقود (بترو اب): تسجيل التعبئة والشحن والحدود والتنبيهات
 const OT = require('./orgteam');   // UJ-ORG-16..22: أدوار فريق الوكيل والمالك وصلاحياتهم وسجل تدقيقهم
 try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:transportplans' }); }
@@ -33,7 +34,7 @@ function _notifyTyped(to, n, type) {
   const NTm = require('./notify');
   const list = (Array.isArray(to) ? to : (to == null ? [] : [to])).filter((x) => x != null && x !== '' && x !== 0);
   if (!list.length) {
-    try { D.audit('system', 'notify_skipped_no_recipients', 'notifications', String((n && (n.tag || n.url)) || ''), { type, tag: (n && n.tag) || null, url: (n && n.url) || null }); } catch (e) {}
+    try { D.audit('system', 'notify_skipped_no_recipients', 'notifications', String((n && (n.tag || n.url)) || ''), { type, tag: (n && n.tag) || null, url: (n && n.url) || null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:37' });}
     return 0;
   }
   return NTm.safe(() => NTm.notify(list, Object.assign({}, n, { type })));
@@ -105,7 +106,7 @@ function ensureDriverContacts() {   // سجل تواصل العميل مع ال�
   _dcReady = true;
 }
 // الجدول يُنشأ عند التحميل وليس عند أول كتابة (setImmediate = بعد اكتمال تحميل الموديول)
-try { setImmediate(() => { try { ensureDriverContacts(); } catch (e) {} }); } catch (e) {}
+try { setImmediate(() => { try { ensureDriverContacts(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:109' });} }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:109' });}
 // UJ-PORTAL-FIELDS-01 (قرار محمد 2026-12-22): قايمة سماح العميل — allow-list مش deny-list.
 //   أي حقل جديد يتضاف لصلاحيات «sales» بكرة مايدخلش البوابة بالتعريف: لازم يتكتب هنا بالاسم.
 //   ممنوع فيها: أي سعر · مسافة · نسبة · أيام سماح · تفويض حمولة · أي قرار داخلي.
@@ -271,17 +272,17 @@ const PERM_LABELS = { owner: 'شخص مفوَّض: يضيف موظفي مؤسس�
 // أي صلاحية تخص أي نوع طرف (العميل يطلب ويوافق على السيارة، المورد يضيف شاحنات وسائقين)
 const PERM_KINDS = { trusted: ['client'], quote: ['supplier'], offers: ['client'], request: ['client', 'supplier', 'owner'], approve_truck: ['client'], driver_phone: ['client'], fleet: ['supplier', 'owner'], map: ['client', 'supplier', 'owner'], fuel_wallet: ['supplier', 'owner'], accounts: ['client', 'supplier', 'owner', 'broker'], approve_shipment: ['supplier', 'owner'], accountant: ['supplier', 'owner'], finance_read: ['supplier', 'owner'] };   // UJ-ORG-16: «يطلب شحنة» مش مقصورة على نوع حساب العميل   // 2026-12-15 (قرار محمد): المالك بيشوف فلوسه — الكشف بيتقرا لطرفه هو بس
 const permKeysFor = (kind) => Object.keys(PERM_LABELS).filter(k => !PERM_KINDS[k] || PERM_KINDS[k].includes(kind));
-const rawPerms = (u) => { let p = {}; try { p = JSON.parse(u.perms || '{}') || {}; } catch {} return p; };
+const rawPerms = (u) => { let p = {}; try { p = JSON.parse(u.perms || '{}') || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:275' });} return p; };
 // الحسابات التي أنشأتها الشركة أو التسجيل الذاتي هي حساب (المفوَّض) ولها كل صلاحيات التشغيل. وموظف المؤسسة (member) صلاحياته التي حددها المفوَّض فقط.
 // D46-supplier-accounts: نوع طرف الحساب (بكاش بسيط) — المورد بيشوف كشفه افتراضيًا
 const _pkCache = new Map();
 const partyKindOf = (code) => { const k = String(code || ''); if (!k) return null; if (_pkCache.has(k)) return _pkCache.get(k);
-  let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
+  let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:280' }); v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): «صاحب الحساب» = غير عضو. عضو الفريق مايورثش owner من صف users.perms قديم،
 // ومش بيتعامل كمالك في حذف الحساب ولا في جلسات الحساب — مفاتيحه دوره + تفويضه.
 const isAccountHolder = (x) => !!(x && x.perms && x.perms.owner === true && x.perms.member !== true);
-const permsOf = (u, role) => { const p = rawPerms(u); let r = role || null; if (!r) { try { r = require('./partyroles').roleOfUser(u); } catch (e) { r = null; } } return require('./partyroles').permsFor(r, p); };   // ٢٢ ديسمبر ٢٠٢٦: مفيش «client» بالافتراضي — دور مش معروف = صفر صلاحية   // WP-01: الصلاحيات بقت على الدور مش نوع الطرف
+const permsOf = (u, role) => { const p = rawPerms(u); let r = role || null; if (!r) { try { r = require('./partyroles').roleOfUser(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:285' }); r = null; } } return require('./partyroles').permsFor(r, p); };   // ٢٢ ديسمبر ٢٠٢٦: مفيش «client» بالافتراضي — دور مش معروف = صفر صلاحية   // WP-01: الصلاحيات بقت على الدور مش نوع الطرف
 // WP-06 (2026-12-20): نطاق المشاريع لموظف المؤسسة في البوابة.
 // صاحب الحساب والمفوَّض بيشوفوا كل مشاريع طرفهم. الموظف (member) اللي المفوَّض أسنده لمشاريع
 // في project_members بيتقفل على المشاريع دي بس. مفيش صفوف = زي الأول (كل مشاريع الطرف).
@@ -293,9 +294,9 @@ const projectScopeOf = (u) => {
     if (!rows.length) return null;
     const s = new Set(rows.map((r) => String(r.project || '')).filter(Boolean));
     return s.size ? s : null;
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:297' }); return null; }
 };
-const projOfOp = (c, o) => { try { return require('./projagg').projectOfOp(c, o); } catch (e) { return null; } };
+const projOfOp = (c, o) => { try { return require('./projagg').projectOfOp(c, o); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:299' }); return null; } };
 const inProj = (scope, code) => !scope || (!!code && scope.has(String(code)));
 // WP-06 (2026-12-20، أمر main): صلاحيات الموظف على المشروع بقت **مفروضة في السيرفر** مش معروضة بس.
 // صف في project_members بـperms فاضية = كل اللي دوره يسمح بيه. مش عضو = مفيش تقييد.
@@ -305,14 +306,14 @@ const memberPermsOf = (u, code) => {
     if (!row) return null;
     const list = String(row.perms || '').split(',').map((x) => x.trim()).filter(Boolean);
     return list.length ? new Set(list) : null;
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:309' }); return null; }
 };
 const hasMemberPerm = (u, code, key) => { const s = memberPermsOf(u, code); return !s || s.has(key); };
 const scopeOps = (c, u, ops) => { const sc = projectScopeOf(u); return sc ? ops.filter((o) => inProj(sc, projOfOp(c, o))) : ops; };
 const MAX_TEAM = 15;
 // UJ-AGENT-12 · UJ-OWNER-14 (٢٠ ديسمبر ٢٠٢٦): طلب الشحنة من حساب الوكيل والمالك بنفس دورة العميل،
 // وبصلاحية «يطلب شحنة» (UJ-ORG-16) اللي المفوَّض بيمنحها لعضو فريقه — مش من نوع الحساب.
-const REQ_ACCT = (x) => !!x && (x.kind === 'client' || x.role === 'agent' || x.role === 'owner' || (() => { try { const pr = require('./partyroles').partyRoleOf(x.p); return pr === 'agent' || pr === 'owner'; } catch (e) { return false; } })());
+const REQ_ACCT = (x) => !!x && (x.kind === 'client' || x.role === 'agent' || x.role === 'owner' || (() => { try { const pr = require('./partyroles').partyRoleOf(x.p); return pr === 'agent' || pr === 'owner'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:316' }); return false; } })());
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:85' }); }
 // 2026-12-07 (قرار محمد): دفتر «أماكني» للعميل + أنواع البضاعة التي كتبها بنفسه («أخرى»)
@@ -334,7 +335,7 @@ function creditAckValid(party) {
     if (!a) return { ok: false, why: 'مفيش إقرار موقّع' };
     if (Number(a.limit_amount) !== limit || Number(a.credit_days) !== days) return { ok: false, why: 'الإقرار الموقّع على حد قديم' };
     return { ok: true, ack: a };
-  } catch (e) { return { ok: false, why: 'تعذر قراءة الإقرار' }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:338' }); return { ok: false, why: 'تعذر قراءة الإقرار' }; }
 }
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:87' }); }
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(party_code, name))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:88' }); }
@@ -354,10 +355,10 @@ try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PR
 try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) { console.error('portal migrate:', (e && e.message) || e); }   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
 try { for (const c of ['agent_code TEXT', 'agent_pct REAL']) { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === c.split(' ')[0])) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) { console.error('portal migrate:', (e && e.message) || e); }   // WP-01: شروط الوكيل على طلبه (كود الوكيل + نسبته وقت الطلب)
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT NOT NULL, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT NOT NULL)").run(); } catch (e) { console.error('portal migrate:', (e && e.message) || e); }
-const contractsOf = (code) => { try { return D.db.prepare('SELECT * FROM client_contracts WHERE party_code=? ORDER BY id DESC LIMIT 60').all(String(code)); } catch (e) { return []; } };
+const contractsOf = (code) => { try { return D.db.prepare('SELECT * FROM client_contracts WHERE party_code=? ORDER BY id DESC LIMIT 60').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:358' }); return []; } };
 // 2026-12-07 (قرار محمد 71584180): وسائل التواصل الخاصة بالعميل + توثيق الحساب
 try { D.db.exec('ALTER TABLE parties ADD COLUMN social TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:100' }); }
-const socialOf = (p) => { try { const j = JSON.parse((p && p.social) || '{}') || {}; return { facebook: j.facebook || '', instagram: j.instagram || '', linkedin: j.linkedin || '', whatsapp: j.whatsapp || '' }; } catch (e) { return { facebook: '', instagram: '', linkedin: '', whatsapp: '' }; } };
+const socialOf = (p) => { try { const j = JSON.parse((p && p.social) || '{}') || {}; return { facebook: j.facebook || '', instagram: j.instagram || '', linkedin: j.linkedin || '', whatsapp: j.whatsapp || '' }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:361' }); return { facebook: '', instagram: '', linkedin: '', whatsapp: '' }; } };
 try { D.db.exec('ALTER TABLE client_places ADD COLUMN pinned INTEGER DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:102' }); }   // 2026-12-07: تثبيت الأماكن
 // placesbook8-alter: العناوين بقت جوه client_places (دفتر واحد)
 try { D.db.exec('ALTER TABLE client_places ADD COLUMN city TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:104' }); }
@@ -376,13 +377,13 @@ try {   // placesbook8-move: نقل عناوين client_addresses لدفتر ا�
         moved++;
       }
     } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:111' }); }
-    D.db.prepare("INSERT INTO settings(k,v) VALUES('places_book_merged',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: D.now(), moved })); try { D.bump && D.bump(); } catch (e) { }   // 2026-12-21: كاش الإعدادات لازم يتلغى بعد أي كتابة خام
+    D.db.prepare("INSERT INTO settings(k,v) VALUES('places_book_merged',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: D.now(), moved })); try { D.bump && D.bump(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:380' }); }   // 2026-12-21: كاش الإعدادات لازم يتلغى بعد أي كتابة خام
   }
 } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:107' }); }
 // 2026-12-15 (قرار محمد): لا كود مكان على الشاشة — الاسم من جدول places، وإن كانت القيمة اسمًا أصلًا فترجع كما هي
-const placeNameOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; } };
+const placeNameOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:384' }); return x; } };
 // 2026-12-17 (طلب محمد): كل مكان بيتبعت معاه نسخته الإنجليزية جنب العربي — والإنجليزي إنجليزي فعلي، ولو النص حر من العميل يبقى فاضي
-const placeNameEnOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name_en FROM places WHERE code=?').get(x); return (r && r.name_en) ? String(r.name_en).trim() : ''; } catch (e) { return ''; } };
+const placeNameEnOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name_en FROM places WHERE code=?').get(x); return (r && r.name_en) ? String(r.name_en).trim() : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:386' }); return ''; } };
 const placeI18n = (v) => ({ ar: placeNameOf(v), en: placeNameEnOf(v) });
 const KIND_EN = { 'رخصة عربية': 'Vehicle licence', 'التأمين': 'Insurance', 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa', 'بوليصة شحن': 'Waybill', 'مرفقات الطلب': 'Request attachments' };
 const kindI18n = (k) => ({ ar: String(k || ''), en: KIND_EN[String(k || '').trim()] || '' });
@@ -401,17 +402,17 @@ const PAY_TERMS_EN = { 'فوري': 'Immediate', 'مقدم': 'Advance', 'بعد �
 const pairI18n = (map, v) => ({ ar: String(v || ''), en: map[String(v || '').trim()] || '' });
 
 
-const clientBook = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,COALESCE(uses,0) AS uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, COALESCE(pinned,0) DESC, COALESCE(last_used,\'\') DESC, id DESC LIMIT 100').all(String(code)).map(r => ({ id: r.id, label: r.label || '', name: r.name || '', addr: r.addr || '', city: r.city || '', notes: r.notes || '', lat: r.lat, lng: r.lng, uses: r.uses, pinned: r.pinned, is_default: r.is_default, has_point: (r.lat != null && r.lng != null) })); } catch (e) { return []; } };
-const bookRow = (code, id) => { try { return D.db.prepare('SELECT * FROM client_places WHERE id=? AND party_code=?').get(+id, String(code)); } catch (e) { return null; } };
+const clientBook = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,COALESCE(uses,0) AS uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, COALESCE(pinned,0) DESC, COALESCE(last_used,\'\') DESC, id DESC LIMIT 100').all(String(code)).map(r => ({ id: r.id, label: r.label || '', name: r.name || '', addr: r.addr || '', city: r.city || '', notes: r.notes || '', lat: r.lat, lng: r.lng, uses: r.uses, pinned: r.pinned, is_default: r.is_default, has_point: (r.lat != null && r.lng != null) })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:405' }); return []; } };
+const bookRow = (code, id) => { try { return D.db.prepare('SELECT * FROM client_places WHERE id=? AND party_code=?').get(+id, String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:406' }); return null; } };
 // 2026-12-09 (طلب محمد): عناوين محفوظة + طرق دفع محفوظة + توثيق صفحات التواصل في صفحة حساب العميل
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_addresses (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, line TEXT NOT NULL, city TEXT, notes TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:138' }); }
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_pay_methods (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, label TEXT, details TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:139' }); }
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_social_checks (party_code TEXT NOT NULL, network TEXT NOT NULL, url TEXT NOT NULL, status TEXT NOT NULL, note TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(party_code, network))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:140' }); }
-const clientAddrs = (code) => { try { return D.db.prepare("SELECT id,label,COALESCE(addr,'') AS line,city,notes,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? AND COALESCE(addr,'')<>'' ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 50").all(String(code)); } catch (e) { return []; } };   // placesbook8: من الدفتر الواحد
-const clientPayMethods = (code) => { try { return D.db.prepare('SELECT id,kind,label,details,COALESCE(is_default,0) AS is_default FROM client_pay_methods WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 30').all(String(code)); } catch (e) { return []; } };
-const clientSocialChecks = (code) => { try { return D.db.prepare('SELECT network,url,status,note,checked_at FROM client_social_checks WHERE party_code=?').all(String(code)); } catch (e) { return []; } };
+const clientAddrs = (code) => { try { return D.db.prepare("SELECT id,label,COALESCE(addr,'') AS line,city,notes,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? AND COALESCE(addr,'')<>'' ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 50").all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:411' }); return []; } };   // placesbook8: من الدفتر الواحد
+const clientPayMethods = (code) => { try { return D.db.prepare('SELECT id,kind,label,details,COALESCE(is_default,0) AS is_default FROM client_pay_methods WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 30').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:412' }); return []; } };
+const clientSocialChecks = (code) => { try { return D.db.prepare('SELECT network,url,status,note,checked_at FROM client_social_checks WHERE party_code=?').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:413' }); return []; } };
 const SOCIAL_HOSTS = { facebook: ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com'], instagram: ['instagram.com', 'www.instagram.com'], linkedin: ['linkedin.com', 'www.linkedin.com'], whatsapp: ['wa.me', 'api.whatsapp.com'] };
-const socialHostOk = (net, u) => { try { const hh = new URL(String(u)).hostname.toLowerCase(); return (SOCIAL_HOSTS[net] || []).includes(hh); } catch (e) { return false; } };
+const socialHostOk = (net, u) => { try { const hh = new URL(String(u)).hostname.toLowerCase(); return (SOCIAL_HOSTS[net] || []).includes(hh); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:415' }); return false; } };
 async function socialFetch(u, ms) {
   const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), ms);
   try { return await fetch(u, { signal: ac.signal, redirect: 'manual', headers: { 'user-agent': 'DizielLinkCheck/1.0 (+https://diziel.app)' } }); } finally { clearTimeout(tm); }
@@ -422,14 +423,14 @@ async function socialVerify(net, url, partyName, phone) {
   if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net };
   let cur = String(url);
   for (let hop = 0; hop < 3; hop++) {
-    let r; try { r = await socialFetch(cur, 7000); } catch (e) { return { status: 'غير متحقق', note: 'الصفحة مردّتش في الوقت' }; }
+    let r; try { r = await socialFetch(cur, 7000); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:426' }); return { status: 'غير متحقق', note: 'الصفحة مردّتش في الوقت' }; }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
       const nx = new URL(r.headers.get('location'), cur).toString();
       if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوّل إلى دومين آخر' };
       cur = nx; continue;
     }
     if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة رجّعت ' + r.status };
-    let txt = ''; try { txt = (await r.text()).slice(0, 400000).toLowerCase(); } catch (e) { txt = ''; }
+    let txt = ''; try { txt = (await r.text()).slice(0, 400000).toLowerCase(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:433' }); txt = ''; }
     const words = String(partyName || '').trim().split(/\s+/).filter((w) => w.length > 2).slice(0, 2);
     const digits = String(phone || '').replace(/\D/g, '').slice(-8);
     const hitName = words.length ? words.every((w) => txt.includes(w.toLowerCase())) : false;
@@ -439,7 +440,7 @@ async function socialVerify(net, url, partyName, phone) {
   }
   return { status: 'مرفوض', note: 'تحويلات كتير' };
 }
-const clientPlaces = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(pinned,0) DESC, uses DESC, id DESC LIMIT 100').all(String(code)); } catch (e) { return []; } };
+const clientPlaces = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(pinned,0) DESC, uses DESC, id DESC LIMIT 100').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:443' }); return []; } };
 // 2026-12-07 (طلب محمد): الدفع أونلاين للعميل. خلف flag: settings.client_pay_enabled. التنفيذ كله عبر paylink.create (نقطة التكامل الوحيدة مع EasyKash).
 const clientPayEnabled = () => { const S = D.getSettings() || {}; return S.client_pay_enabled === true || S.client_pay_enabled === 1 || S.client_pay_enabled === '1'; };
 const PAY_ERR = { NO_KEY: 'خدمة الدفع الإلكتروني غير متاحة بعد. سنبلغك أول ما تُفعّل.', BOL_NOT_PAYABLE: 'هذه البوليصة غير قابلة للدفع الآن.', NOTHING_DUE: 'لا يوجد مبلغ مستحق على هذه المرحلة.', BAD_MILESTONE: 'مرحلة الدفع غير معروفة.', CREATE_FAILED: 'تعذر إنشاء عملية الدفع. حاول بعد قليل.', BOL_NOT_FOUND: 'البوليصة غير موجودة على حسابك.' };
@@ -448,22 +449,22 @@ function clientDuesFor(code) {
   const rows = D.db.prepare("SELECT b.id,b.bol_no,b.op_code,b.snapshot FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1" + D.noTest('bols','b') + " AND b.status='valid' AND UPPER(COALESCE(f.client,''))=UPPER(?) ORDER BY b.id DESC LIMIT 100").all(String(code));
   const order = ['deposit', 'half', 'balance'], out = [];
   for (const r of rows) {
-    let sn = {}; try { sn = JSON.parse(r.snapshot || '{}'); } catch (e) { sn = {}; }
+    let sn = {}; try { sn = JSON.parse(r.snapshot || '{}'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:452' }); sn = {}; }
     const total = Number((sn.money || sn).client_prevat); if (!(total > 0)) continue;
-    let paid = 0; try { paid = Number(D.db.prepare('SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status=?').get(r.id, require('./terms').T.BOL_PAID).s) || 0; } catch (e) { paid = 0; }
+    let paid = 0; try { paid = Number(D.db.prepare('SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status=?').get(r.id, require('./terms').T.BOL_PAID).s) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:454' }); paid = 0; }
     const ms = order.map(k => ({ k, label: EKm.MILESTONES[k], due: EKm.milestoneDue({ total, paidTotal: paid, milestone: k }) }));
     const next = ms.find(m => m.due > 0) || null;
-    let link = null; try { const l = D.db.prepare('SELECT * FROM bol_pay_links WHERE bol_id=? ORDER BY id DESC LIMIT 1').get(r.id); if (l) link = { state: PLm.stateOf(l), milestone: l.milestone, amount: l.amount, at: l.created_at, token: l.pay_token }; } catch (e) { link = null; }
+    let link = null; try { const l = D.db.prepare('SELECT * FROM bol_pay_links WHERE bol_id=? ORDER BY id DESC LIMIT 1').get(r.id); if (l) link = { state: PLm.stateOf(l), milestone: l.milestone, amount: l.amount, at: l.created_at, token: l.pay_token }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:457' }); link = null; }
     out.push({ bol_no: r.bol_no, op_code: r.op_code, total, paid, remaining: Math.max(0, Math.round((total - paid) * 100) / 100), next, milestones: ms, link });
   }
   return out;
 }
-const clientCargoTypes = (code) => { try { return D.db.prepare('SELECT name FROM client_cargo_types WHERE party_code=? ORDER BY id DESC LIMIT 40').all(String(code)).map(r => r.name); } catch (e) { return []; } };
+const clientCargoTypes = (code) => { try { return D.db.prepare('SELECT name FROM client_cargo_types WHERE party_code=? ORDER BY id DESC LIMIT 40').all(String(code)).map(r => r.name); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:462' }); return []; } };
 // CARGO-TYPES-ARABIC-ONLY (2026-12-25): قايمة أنواع البضاعة كانت بتتبعت بالعربي بس (name_ar AS name)، والتطبيق
 // في الوضع الإنجليزي بيرجع للعربي — فالعميل يشوف ٤٦ نوع بصفر حرف لاتيني. بنبعت الاسم الإنجليزي مع كل صف،
 // وكمان قايمة ليبلات {code, ar, en} بالشكل اللي التطبيقات بتقراه (cargo_types_i18n في dz_option).
-const cargoListRows = () => { try { const CT = require('./cargotypes'); return D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all().map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' })); } catch (e) { return []; } };
-const cargoListI18n = () => { try { return require('./cargotypes').CANON.map(([code, ar, en]) => ({ code, ar, en })); } catch (e) { return []; } };
+const cargoListRows = () => { try { const CT = require('./cargotypes'); return D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all().map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:466' }); return []; } };
+const cargoListI18n = () => { try { return require('./cargotypes').CANON.map(([code, ar, en]) => ({ code, ar, en })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:467' }); return []; } };
 // DEF-RADAR-01 (2026-12-25): نبضة موقع السواق بتتحفظ في truck_positions (رادار العمليات — كل ٥ دقايق)،
 // والرادار هنا كان بيقرا device_locs بس. فنبضة جديدة من غير نقلة مفتوحة ما كانتش بتظهر في نتايج الشريك.
 // بناخد الأحدث من المصدرين، والقِدَم بيتقاس على الأحدث ده.
@@ -486,7 +487,7 @@ function saveClientPlace(code, p) {
     if (hit) { D.db.prepare('UPDATE client_places SET uses=uses+1, last_used=? WHERE id=?').run(D.now(), hit.id); return { id: hit.id, label: hit.label, name: hit.name, addr: hit.addr, lat: hit.lat, lng: hit.lng, uses: (hit.uses || 1) + 1 }; }
     const info = D.db.prepare('INSERT INTO client_places (party_code,label,name,addr,lat,lng,uses,created_at,last_used) VALUES (?,?,?,?,?,?,1,?,?)').run(String(code), label, name, addr, lat, lng, D.now(), D.now());
     return { id: Number(info.lastInsertRowid), label, name, addr, lat, lng, uses: 1 };
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:490' }); return null; }
 }
 // WP-06 (2026-12-20): فريق المشروع — صفوف project_members على مشروع واحد (المفوَّض بيديرها)
 const projectTeam = (code, party) => {
@@ -496,13 +497,13 @@ const projectTeam = (code, party) => {
     return rows.map((r) => ({
       id: r.id, username: r.username, name: r.member_name || '', role: r.role || '',
       perms: String(r.perms || '').split(',').map((s) => s.trim()).filter(Boolean), active: !require('./statuskeys').isYes(r.active), created_at: r.created_at || null }));
-  } catch (e) { return []; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:500' }); return []; }
 };
 // حسابات فريق المؤسسة اللي ينفع تتسند على مشروع (الموظفين بس — صاحب الحساب شايف كل مشاريعه)
 const portalMembers = (party) => {
-  try { return D.db.prepare('SELECT id, username, name, perms FROM users WHERE role=? AND party=? AND active=1').all(ROLE, String(party || '')).filter((r) => rawPerms(r).member === true).map((r) => ({ id: r.id, username: r.username, name: r.name || r.username })); } catch (e) { return []; }
+  try { return D.db.prepare('SELECT id, username, name, perms FROM users WHERE role=? AND party=? AND active=1').all(ROLE, String(party || '')).filter((r) => rawPerms(r).member === true).map((r) => ({ id: r.id, username: r.username, name: r.name || r.username })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:504' }); return []; }
 };
-const bolDecision = (bolNo, version) => { try { return D.db.prepare('SELECT decision,reason,username,at FROM bol_decisions WHERE bol_no=? AND version=? ORDER BY id DESC LIMIT 1').get(bolNo, version) || null; } catch (e) { return null; } };
+const bolDecision = (bolNo, version) => { try { return D.db.prepare('SELECT decision,reason,username,at FROM bol_decisions WHERE bol_no=? AND version=? ORDER BY id DESC LIMIT 1').get(bolNo, version) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:506' }); return null; } };
 const bolDecLabel = (dec, canDecide) => dec ? (dec.decision === 'approved' ? 'موافق عليها' : 'تحت المراجعة') : (canDecide ? 'مستني ردك' : '');   // 2026-12-06 (تليجرام 67182741)
 const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس — أي بوليصة تانية 403
   const code = String(bolNo || '').trim().toUpperCase();
@@ -517,8 +518,8 @@ const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس �
   // الربط والمقارنة كلهم بقوا TRIM+UPPER، والرفض بيسجّل السلسلة في audit للتشخيص من البيانات.
   const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON TRIM(UPPER(o.code))=TRIM(UPPER(b.op_code)) LEFT JOIN offers f ON TRIM(UPPER(f.code))=TRIM(UPPER(COALESCE(o.offer,''))) WHERE 1=1 AND TRIM(UPPER(b.bol_no))=? AND TRIM(UPPER(COALESCE(f.client,''))) = ?").get(code, _pc);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تُفلتر من القوائم وليس من تحقق صاحب البوليصة
   if (!own) {
-    const chain = (() => { try { return D.db.prepare("SELECT b.bol_no, b.op_code, o.code AS op_found, o.offer AS offer_on_op, f.code AS offer_found, f.client AS offer_client FROM bols b LEFT JOIN operations o ON TRIM(UPPER(o.code))=TRIM(UPPER(b.op_code)) LEFT JOIN offers f ON TRIM(UPPER(f.code))=TRIM(UPPER(COALESCE(o.offer,''))) WHERE TRIM(UPPER(b.bol_no))=?").get(code) || null; } catch (e) { return null; } })();
-    try { require('./db').audit(x && x.p && x.p.code, 'bol_print_denied', 'bols', code, { party: _pc, chain: chain || null }); } catch (e) {}
+    const chain = (() => { try { return D.db.prepare("SELECT b.bol_no, b.op_code, o.code AS op_found, o.offer AS offer_on_op, f.code AS offer_found, f.client AS offer_client FROM bols b LEFT JOIN operations o ON TRIM(UPPER(o.code))=TRIM(UPPER(b.op_code)) LEFT JOIN offers f ON TRIM(UPPER(f.code))=TRIM(UPPER(COALESCE(o.offer,''))) WHERE TRIM(UPPER(b.bol_no))=?").get(code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:521' }); return null; } })();
+    try { require('./db').audit(x && x.p && x.p.code, 'bol_print_denied', 'bols', code, { party: _pc, chain: chain || null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:522' });}
     const e = new Error(chain ? 'هذه البوليصة ليست على حسابك' : 'البوليصة غير موجودة'); e.status = chain ? 403 : 404; throw e;
   }
   const _b = require('./bol').getByNo(code);
@@ -529,10 +530,10 @@ const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس �
 // 2026-12-15 (قرار محمد): المالك والوكيل يريان بوالص النقلات التي على عربياتهما فقط
 const bolTruckScope = (x) => {
   const pcode = String(x.p.code || '').trim(); const trucks = new Set(); const ops = new Set();
-  if (x.kind === 'owner') { try { for (const t of require('./linking').ownerTruckSet(pcode)) trucks.add(String(t)); } catch (e) {} }
-  try { for (const r of D.db.prepare('SELECT truck FROM truck_agent_links WHERE agent_party=? AND status=?').all(pcode, STG.PARTY_ACTIVE)) if (r && r.truck) trucks.add(String(r.truck)); } catch (e) {}
-  try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE supplier=?').all(pcode)) if (r && r.code) trucks.add(String(r.code)); } catch (e) {}
-  try { for (const r of D.db.prepare('SELECT code,truck FROM operations').all()) if (trucks.has(String(r.truck || ''))) ops.add(String(r.code)); } catch (e) {}
+  if (x.kind === 'owner') { try { for (const t of require('./linking').ownerTruckSet(pcode)) trucks.add(String(t)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:533' });} }
+  try { for (const r of D.db.prepare('SELECT truck FROM truck_agent_links WHERE agent_party=? AND status=?').all(pcode, STG.PARTY_ACTIVE)) if (r && r.truck) trucks.add(String(r.truck)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:534' });}
+  try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE supplier=?').all(pcode)) if (r && r.code) trucks.add(String(r.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:535' });}
+  try { for (const r of D.db.prepare('SELECT code,truck FROM operations').all()) if (trucks.has(String(r.truck || ''))) ops.add(String(r.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:536' });}
   return ops;
 };
 // 2026-12-15 (قرار main): التنضيف عند المصدر — أي مسار جديد يرجّع الصف ما يسرّبش حقول داخلية
@@ -542,7 +543,7 @@ const bolPublic = (b, forClient) => {
   if (!b) return b;
   delete b.issued_by; delete b.is_test; delete b.lawyer_draft;
   if (Array.isArray(b.versions)) b.versions = b.versions.map((v) => ({ version: v.version, changed_at: v.changed_at }));
-  try { const m = b.snapshot && b.snapshot.money; if (m) { delete m.margin; delete m.nawlon; delete m.admin3; delete m.supplier_total; delete m.C; delete m.rule; if (!forClient) { delete m.client_prevat; delete m.client_total; delete m.admin_client; } } } catch (e) {}
+  try { const m = b.snapshot && b.snapshot.money; if (m) { delete m.margin; delete m.nawlon; delete m.admin3; delete m.supplier_total; delete m.C; delete m.rule; if (!forClient) { delete m.client_prevat; delete m.client_total; delete m.admin_client; } } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:546' });}
   return b;
 };
 const bolReadable = (x, bolNo) => {
@@ -571,7 +572,7 @@ const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/
 // لجمهوره هو؛ لو مفيش نصوص مطلوبة منشورة (الحالة الافتراضية) مابتوقفش حاجة.
 function firstRequestLegalGate(u) {
   let pend = [];
-  try { pend = require('./legal').pendingFor(u); } catch (e) { pend = []; }
+  try { pend = require('./legal').pendingFor(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:575' }); pend = []; }
   if (!pend.length) return null;
   const names = pend.map((d) => String(d.title_ar || d.title || d.kind || '').trim()).filter(Boolean).join(' · ');
   return {
@@ -587,8 +588,8 @@ function firstRequestLegalGate(u) {
 // النص بقى بيخاطب الجمهورين: الجديد يعرف إنه مستني تفعيل ومش محتاج حاجة، والقديم يلاقي قناة تواصل.
 const SUSPENDED_CLIENT_MSG = 'الحساب موقوف حالياً فمش هينفع تدخل. لو لسه مسجّل جديد: حسابك مستني تفعيل الشركة — هنتواصل معاك على الرقم اللي سجّلت بيه، ومش محتاج تعمل حاجة. لو حسابك قديم أو مقفول: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.';
 const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول
-  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isInactive(p.status)) return SUSPENDED_CLIENT_MSG; } } catch (e) {}
-  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isInactive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
+  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isInactive(p.status)) return SUSPENDED_CLIENT_MSG; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:591' });}
+  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isInactive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:592' });}
   return userRow.role === ROLE && rawPerms(userRow).pending === true ? 'الحساب ما زال ينتظر موافقة الشركة. سيُفعّل بمجرد المراجعة.' : null;
 };
 const teamPending = () => D.db.prepare('SELECT * FROM users WHERE role=? AND active=0 ORDER BY id').all(ROLE).filter(r => rawPerms(r).pending === true).map(r => { const pa = D.getRow('parties', r.party || ''); return { id: r.id, username: r.username, name: r.name, party: r.party, party_name: pa ? pa.name : '', by: rawPerms(r).by || '', at: r.created_at }; });
@@ -614,7 +615,7 @@ const DOC_DAYS = (exp, today) => { const d = String(exp || '').slice(0, 10); if 
 const lkDocs = (c, r) => {
   const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.drv.get(r.driver) || {};
   const al = Number((c.S || {}).alert_days) || 30, today = c.today;
-  const g = (() => { try { return require('./drvgate').gate({ driver: r.driver }, c); } catch (e) { return { ok: false, missing: [] }; } })();
+  const g = (() => { try { return require('./drvgate').gate({ driver: r.driver }, c); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:618' }); return { ok: false, missing: [] }; } })();
   const miss = new Set(g.missing || []);
   const dLic = DOC_STATE(dr.license_exp, al, today), dNid = miss.has('nid') ? 'missing' : 'ok', dFace = miss.has('face') ? 'missing' : 'ok';
   const tLic = DOC_STATE(t.head_exp, al, today), tIns = DOC_STATE(t.insurance_exp, al, today);
@@ -637,7 +638,7 @@ const lkView = (c, r) => { const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.
 // 2026-12-15 (قرار محمد): الطرف التجريبي يرى صفوفه التجريبية — صفوفه هو فقط، وليس أي صف تيست في النظام.
 // is_test عموده TEXT: بيتخزن '1.0' مش '1'. المقارنة النصية بترجّع false دايمًا فالحساب التجريبي بيعدّي كأنه حقيقي.
 const isTestFlag = (v) => Number(v) === 1;   // '1.0' · '1' · 1 · true → تجريبي | '0.0' · 0 · '' · null → حقيقي
-const partyIsTest = (code) => { try { return isTestFlag((D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(String(code || '')) || {}).is_test); } catch (e) { return false; } };
+const partyIsTest = (code) => { try { return isTestFlag((D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(String(code || '')) || {}).is_test); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:641' }); return false; } };
 const ownTestOk = (code) => (D.isTestEnv() || partyIsTest(code));
 const mineOps = (c, code, kind) => c.R.operations.filter(o => AP.isApproved(o) && (!K.TEST_FLAG(o) || ownTestOk(code))   /* TEST-FILTER: قرار مقصود — الاستثناء بيشتغل على بيئة التيست بس، على برود الطرف مايشوفش تيست */)   /* testparty-sees-own */.filter(o => kind === 'client' ? o.client === code : kind === 'supplier' ? o.supplier === code : kind === 'owner' ? (o._o1 === code || o._o2 === code) : o.broker === code)
   .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
@@ -722,7 +723,7 @@ function clientStageRead(c, o, perms) {
   if (cv.payer === 'client' && cv.amount != null) { out.custody.amount = cv.amount; out.custody.currency = o.c_cur || null; }
   // ٢) استلام البضاعة: الوزن والكمية وحالة الاستلام + نوع التأمين (النوع بس — مفيش مبلغ)
   let wt = null;
-  try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, scale_ticket_no, load_at, unload_at, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { wt = null; }
+  try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, scale_ticket_no, load_at, unload_at, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:726' }); wt = null; }
   const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
   out.receipt = {
     at: (wt && wt.load_at) || null,
@@ -743,7 +744,7 @@ function clientStageRead(c, o, perms) {
     const P = require('./podreport');
     const row = P.existingFor(o.code);
     if (row) out.report = { available: true, code: row.code, issued_at: row.issued_at || null, status: row.status || null, url: '/client/#/report/' + String(row.code) };
-  } catch (e) { out.report = { available: false }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:747' }); out.report = { available: false }; }
   return out;
 }
 // 2654: كارت النقلة الجارية — أرقام بتتكلم لوحدها، من غير أي تفاصيل فلوس.
@@ -751,7 +752,7 @@ function clientTripCard(c, o) {
   const out = {};
   // ١) الوزن الإجمالي: من تذكرة الميزان، وإلا الوزن المخطط، وإلا وزن الطلب
   let wt = null;
-  try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { wt = null; }
+  try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:755' }); wt = null; }
   const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
   const planned = (o.tons != null ? +o.tons : (of_.load_gross_ton != null ? +of_.load_gross_ton : null));
   const loadedKg = wt && wt.load_weight != null ? +wt.load_weight : null;
@@ -764,7 +765,7 @@ function clientTripCard(c, o) {
   };
   // ٢) المسافة: المقطوع من الإجمالي (العدّاد — مقطوعة فعلًا، مش مسافة التسعير)
   let odo = null;
-  try { odo = require('./track').odometerOf(o.code); } catch (e) { odo = null; }
+  try { odo = require('./track').odometerOf(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:768' }); odo = null; }
   out.distance = {
     done_km: odo && odo.done_km != null ? odo.done_km : null,
     total_km: odo && odo.total_km != null ? odo.total_km : null,
@@ -820,7 +821,7 @@ function bolLinkOf(opCode) {
     const b = list[0] || null;
     if (!b) return empty;
     return { bol_no: b.bol_no, bol_version: b.version == null ? 1 : b.version, bol_status: b.status || null, bol_link: '/portal/bols/' + b.bol_no };
-  } catch (e) { return empty; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:824' }); return empty; }
 }
 
 function shipment(c, o, kind, perms) {
@@ -849,7 +850,7 @@ function shipment(c, o, kind, perms) {
   // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد 282016341): لوحة العربية تظهر للعميل **بعد «تم الاتفاق» بس**.
   // قبل كده الحقل مش موجود خالص (مش null) — والعميل بيشوف الحالة والمرحلة من غير هوية العربية.
   if (kind === 'client') {
-    const _agreed = (() => { try { const of2 = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((of2 && of2.status) || '') === STG.OFFER_AGREED; } catch (e) { return false; } })();
+    const _agreed = (() => { try { const of2 = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((of2 && of2.status) || '') === STG.OFFER_AGREED; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:853' }); return false; } })();
     if (_agreed) { const t2 = o.truck ? c.maps.trk.get(String(o.truck)) : null; s.plate = (t2 && t2.head_plate) || null; }
   }
   // TRIPS-MOVING-COUNT-CONTRADICTION (٣١ ديسمبر ٢٠٢٦): شاشة التتبع (ويب وتطبيق) كانت بتعرض **اللي بيبعت موقع بس**،
@@ -867,7 +868,7 @@ function shipment(c, o, kind, perms) {
   //    فالتحويل هنا في السيرفر مرة واحدة — مفيش حساب سرعة في التطبيق.
   if (s.live && s.live.speed != null && Number.isFinite(+s.live.speed)) s.live.speed_kmh = Math.round(+s.live.speed * 3.6);
   // ٢) المستحق لحد دلوقتي من العطلة — من dwell.compute (نفس محرك الفاتورة)، مش حساب في التطبيق.
-  if (kind === 'client') { try { const _dw = require('./dwell').compute(o); s.dwell_accrued_egp = _dw && _dw.fee_egp != null ? Number(_dw.fee_egp) : 0; s.dwell_state = (_dw && _dw.state) || null; s.dwell_hours = _dw ? _dw.hours : null; } catch (e) { s.dwell_accrued_egp = null; } }
+  if (kind === 'client') { try { const _dw = require('./dwell').compute(o); s.dwell_accrued_egp = _dw && _dw.fee_egp != null ? Number(_dw.fee_egp) : 0; s.dwell_state = (_dw && _dw.state) || null; s.dwell_hours = _dw ? _dw.hours : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:871' }); s.dwell_accrued_egp = null; } }
   // ٣) تحذير قبل انتهاء رخصة/تأمين العربية — نفس مصدر شاشة ربط السواق (DOC_STATE/DOC_DAYS) وبنفس الحقول.
   if (kind === 'client' && o.truck) {
     try {
@@ -877,7 +878,7 @@ function shipment(c, o, kind, perms) {
         license_status: DOC_STATE(_t.head_exp, _al, c.today), insurance_status: DOC_STATE(_t.insurance_exp, _al, c.today),
         days_left: DOC_DAYS(_t.head_exp, c.today), insurance_days_left: DOC_DAYS(_t.insurance_exp, c.today),
         nearest_exp: _t.nearest_exp || null };
-    } catch (e) { s.truck = null; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:881' }); s.truck = null; }
   }
   if (perms.accounts && kind === 'client') Object.assign(s, { currency: o.c_cur, price: o.client_price ?? null, invoiced: o.cinv, paid: o.camt, remaining: o.crem, pay_status: o.cst }, o._kx ? { commission: { currency: o.k_cur, invoiced: o.kinv, paid: o.kamt, remaining: o.krem } } : {});
   // VAT-BREAKDOWN-CLIENT (قرار محمد ٣١ ديسمبر ٢٠٢٦): العميل كان بيشوف «المطلوب» شامل الضريبة من غير ما يشوف إن
@@ -886,24 +887,24 @@ function shipment(c, o, kind, perms) {
     try {
       const _iv = D.db.prepare('SELECT invoice_no,subtotal,vat_rate,vat_amount,total,currency FROM invoices WHERE op_code=? ORDER BY id DESC LIMIT 1').get(o.code);
       if (_iv) s.invoice = { invoice_no: _iv.invoice_no, currency: _iv.currency, subtotal: _iv.subtotal, vat_rate: _iv.vat_rate, vat_amount: _iv.vat_amount, total: _iv.total, paid: o.camt, remaining_total: Math.max(0, Math.round((Number(_iv.total) || 0) - (Number(o.camt) || 0))), note: 'المتبقي شامل الضريبة (' + (_iv.subtotal ?? '') + ' + ضريبة ' + (_iv.vat_amount ?? '') + ')' };
-    } catch (e) { /* مفيش فاتورة = مفيش تفصيل */ }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:890' }); /* مفيش فاتورة = مفيش تفصيل */ }
   }
   if (perms.accounts && kind === 'supplier') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });
   if (kind === 'client' || kind === 'supplier' || kind === 'owner') { const dv = K.detView(o, kind === 'client' ? 'client' : 'supplier', !!perms.accounts && kind !== 'owner'); if (dv) s.det = dv; }
   if (kind !== 'broker') { const cv = K.calcView(o); if (cv) s.calc = cv; }
   if (kind === 'client' || kind === 'supplier') { const rv = require('./rent').partyView(o, kind, !!perms.accounts); if (rv) s.rent = rv; }   // فواتير الإيجار المعتمدة على الرحلة   // طريقة الحساب والكمية (من غير أسعار)
   if (kind === 'supplier') s.pod = o._pod > 0;
-  try { s.docs = docsNeed(o, c); } catch (e) {}
-  try { s.entry_permit = require('./entrypermits').ofOp(o.code); } catch (e) { s.entry_permit = null; }   // تصريح الدخول على النقلة
-  let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
+  try { s.docs = docsNeed(o, c); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:897' });}
+  try { s.entry_permit = require('./entrypermits').ofOp(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:898' }); s.entry_permit = null; }   // تصريح الدخول على النقلة
+  let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:899' });}
   const cuAmt = +(((kind === 'supplier' ? o.s_custody : o.c_custody)) || 0);   // العهدة الفعلية على الرحلة: العلم لوحده كان بيقول «لا» وفي نفس الوقت فيه عهدة مخصومة من الحساب
   const _cv = custodyView(kind, perms, o);   // CUSTODY-PAYER: الدافع والقيمة من مصدر واحد
-  Object.assign(s, { has_custody: (require('./statuskeys').isYes(o.has_custody) || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: _cv.amount, custody_payer: _cv.payer, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (require('./statuskeys').isYes(o.need_waybill) ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
-  if (kind === 'client') { try { s.stages_read = clientStageRead(c, o, perms); } catch (e) { } }   // 2687: شاشة المراحل للقراءة
+  Object.assign(s, { has_custody: (require('./statuskeys').isYes(o.has_custody) || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: _cv.amount, custody_payer: _cv.payer, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:902' }); return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (require('./statuskeys').isYes(o.need_waybill) ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
+  if (kind === 'client') { try { s.stages_read = clientStageRead(c, o, perms); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:903' }); } }   // 2687: شاشة المراحل للقراءة
   // 2654 CLIENT-TRIP-CARD-METRICS (قرار محمد ٢٨ ديسمبر): كارت النقلة الجارية للعميل —
   // الوزن الإجمالي · المسافة المقطوعة من الإجمالي · خطة المراحل والمرحلة الحالية.
   // المسافة من العدّاد (مقطوعة فعلًا) مقابل المسافة المتفق عليها — **مش مسافة التسعير**.
-  if (kind === 'client') { try { s.card = clientTripCard(c, o); } catch (e) { } }
+  if (kind === 'client') { try { s.card = clientTripCard(c, o); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:907' }); } }
 
   if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
@@ -912,9 +913,9 @@ function shipment(c, o, kind, perms) {
 function timeline(code) {
   // 2026-12-14: بأسماء المراحل — أحداث المراحل أولًا، وبعدها تغييرات الحالة التي لم تُسجل كمرحلة بعد
   const out = []; const seen = new Set();
-  try { for (const r of SG.view(code)) { if (seen.has(r.name)) continue; seen.add(r.name); out.push({ status: r.name, at: r.event_at, key: 'stage', stage: r.stage, approx: !!r.approx, params: {} }); } } catch (e) {}
+  try { for (const r of SG.view(code)) { if (seen.has(r.name)) continue; seen.add(r.name); out.push({ status: r.name, at: r.event_at, key: 'stage', stage: r.stage, approx: !!r.approx, params: {} }); } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:916' });}
   for (const r of D.db.prepare("SELECT at, action, detail FROM audit WHERE entity='operations' AND code=? ORDER BY id").all(code)) {
-    let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch {}
+    let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:918' });}
     const st = r.action === 'create' ? (d.status || 'جاري التنفيذ') : ((r.action === 'update' || r.action === 'op_cancel') && d.status ? d.status : null); if (!st) continue;
     if (String(st) === STG.OP_CANCELED) { if (!seen.has('ملغاة')) { seen.add('ملغاة'); out.push({ status: 'ملغاة', at: r.at, key: 'canceled', params: { status: st } }); } continue; }
     const nm = SG.NAMES[SG.STATUS_STAGE[extStatus(st)] || SG.NUM.CREATE]; if (!nm || seen.has(nm)) continue;
@@ -926,7 +927,7 @@ function timeline(code) {
       const lbl = EV_AR[r.kind] || r.kind;
       out.push({ status: lbl, at: r.at, key: 'event', params: { kind: r.kind, role: r.by_role || null } });
     }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:930' });}
   return out.sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
 }
 // طلب النقل كما يراه العميل
@@ -960,7 +961,7 @@ function cancelRule(o) {
     return { ok: false, code: _d.code === 'ALREADY_CLOSED' ? 400 : 409, reason: _reason, cancel_requested: _d.cancel_requested === true, error: _err, gate: _d.code };
   }
   // ORDER-DRAFT-LOCKOUT: المسودة مش مربوطة بنافذة سماح — تتلغي في أي وقت.
-  try { if (require('./statuskeys').resolveStatusKey(x.status).key === 'draft') return { ok: true, left_ms: 0, minutes_left: 0 }; } catch (e) {}
+  try { if (require('./statuskeys').resolveStatusKey(x.status).key === 'draft') return { ok: true, left_ms: 0, minutes_left: 0 }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:964' });}
   const t0 = Date.parse(x.created_at || ''); const left = t0 > 0 ? t0 + CANCEL_MIN * 60000 - (+x.now || Date.now()) : 0;
   if (!(left > 0)) return { ok: false, code: 409, reason: 'window', error: LATE_CANCEL_MSG };
   return { ok: true, left_ms: left, minutes_left: Math.round(left / 60000) };
@@ -979,7 +980,7 @@ function orderBols(f, c) {
   const items = [];
   for (const o of ops) {
     let rows = [];
-    try { rows = B.listByOp(o.code) || []; } catch (e) { rows = []; }
+    try { rows = B.listByOp(o.code) || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:983' }); rows = []; }
     const b = rows[0] || null;
     items.push({
       op_code: o.code,
@@ -1013,22 +1014,22 @@ function reqChildren(f, perms, c) {
   try {
     const q = 'SELECT invoice_no,op_code,total,status,issue_date FROM invoices WHERE op_code IN (' + list.map(() => '?').join(',') + ')';
     for (const r of D.db.prepare(q).all(...list.map((o) => o.code))) invBy.set(r.op_code, r);
-  } catch (e) { /* جدول الفواتير غير موجود في قاعدة قديمة */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1017' }); /* جدول الفواتير غير موجود في قاعدة قديمة */ }
   const seeMoney = !!(perms && perms.accounts);
   return list.sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')) || (a.id - b.id)).map((o) => {
     const canc = o.status === STG.OP_CANCELED; const st = canc ? 'ملغاة' : extStatus(o.status); const sno = canc ? null : stageNoOf(o); const si = canc ? null : clientIdx(sno);
     const row = { code: o.code, status: st, status_code: canc ? 'CANCELLED' : statusCode(st), stage: si, stage_no: sno, stage_name: canc ? 'ملغاة' : (si != null && si >= 0 ? CLIENT_STAGE_LIST[si] : null), stage_i18n: require('./i18n').statePair(canc ? 'ملغاة' : (si != null && si >= 0 ? CLIENT_STAGE_LIST[si] : '')), cancelled: canc, date: o.start_date || null, delivery_date: o.delivery_date || null, plate: o.plate || '', quantity: o._qc != null ? o._qc : null, unit: (K.calcUnit ? K.calcUnit(o) : '') || 'طن' };
     // CLIENT-TRIP-ODOMETER (بند العميل): العدّاد = المسافة المقطوعة فعلاً من نقاط التتبع —
     // **مش مسافة التسعير**. مسافة التسعير مجمّدة على قيمتها وقت الاتفاق، والاسم هنا بيقول كده.
-    row.traveled_km = (() => { try { const _m = require('./track').odometerOf(o.code); return _m && _m.done_km != null ? _m.done_km : null; } catch (e) { return null; } })();
+    row.traveled_km = (() => { try { const _m = require('./track').odometerOf(o.code); return _m && _m.done_km != null ? _m.done_km : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1024' }); return null; } })();
     row.traveled_label = 'مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير';
     // ── إثبات التسليم في قايمة أبناء الطلب (طلب main ٢٨ ديسمبر) ─────────────────────────
     // pod: من stages.deliveryProofOk (POD مرفوع أو بوليصة موقّعة) — نفس الدالة اللي بتستخدمها بوابة التسليم.
     // pod_docs: مستندات الإثبات من attachments (entity=operations · ref_code=النقلة · kind=POD_KIND).
     // received_by: من snapshot البوليصة (bols.receiver_name) — مفيش عمود مستلم على النقلة نفسها، فمفيش عمود جديد.
-    row.pod = (() => { try { const r = require('./stages').deliveryProofOk(o.code); return { ok: !!r.ok, via: r.via || null, why: r.why || null }; } catch (e) { return { ok: false, via: null, why: null }; } })();
-    row.pod_docs = (() => { try { return D.db.prepare("SELECT id, name, created_at FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").all(String(o.code), require('./compute').POD_KIND).map((x) => ({ id: x.id, name: x.name || '', at: x.created_at || null })); } catch (e) { return []; } })();
-    row.received_by = (() => { try { const b = D.db.prepare('SELECT receiver_name FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(String(o.code)); return (b && b.receiver_name) ? String(b.receiver_name) : null; } catch (e) { return null; } })();
+    row.pod = (() => { try { const r = require('./stages').deliveryProofOk(o.code); return { ok: !!r.ok, via: r.via || null, why: r.why || null }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1030' }); return { ok: false, via: null, why: null }; } })();
+    row.pod_docs = (() => { try { return D.db.prepare("SELECT id, name, created_at FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").all(String(o.code), require('./compute').POD_KIND).map((x) => ({ id: x.id, name: x.name || '', at: x.created_at || null })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1031' }); return []; } })();
+    row.received_by = (() => { try { const b = D.db.prepare('SELECT receiver_name FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(String(o.code)); return (b && b.receiver_name) ? String(b.receiver_name) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1032' }); return null; } })();
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
     if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }
@@ -1041,10 +1042,10 @@ function jsonText(v, max) {   // 2026-12-14: الطرود والراجعة بت�
   if (v == null || v === '') return null;
   let t = typeof v === 'string' ? v.trim() : JSON.stringify(v);
   if (!t) return null;
-  try { JSON.parse(t); } catch (e) { return null; }
+  try { JSON.parse(t); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1045' }); return null; }
   return t.length > (max || 8000) ? null : t;
 }
-function parseJson(v) { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function parseJson(v) { try { return v ? JSON.parse(v) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1048' }); return null; } }
 function normalizeCargo(b, bad) {
   if (b.cargo_type != null && !b.cargo_codes) b.cargo_codes = [String(b.cargo_type).trim()];
   let cc = Array.isArray(b.cargo_codes) ? b.cargo_codes : String(b.cargo_codes || '').split(',');
@@ -1065,7 +1066,7 @@ function normalizeCargo(b, bad) {
     const _names = D.db.prepare('SELECT code,name_ar FROM cargo_types WHERE active=1').all();
     if (b.cargo_type_other) b.cargo_type_other = require('./cargotext').canonical(b.cargo_type_other, _names) || b.cargo_type_other;
     b.cargo = require('./cargotext').canonical(b.cargo, _names) || b.cargo;
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1069' });}
   b.cargo_codes = cc.join(',');
   return true;
 }
@@ -1075,8 +1076,8 @@ function cargoInfo(f) {
   let code = codes[0] || null; if (!code && other) code = 'other';
   let label = '', labelEn = '';
   if (code === 'other') { label = other || String(f.cargo || '').trim() || 'أخرى'; labelEn = ''; }
-  else if (code) { try { const r = D.db.prepare('SELECT name_ar, name_en FROM cargo_types WHERE code=?').get(code); label = r ? r.name_ar : code; labelEn = (r && r.name_en) ? r.name_en : ''; } catch (e) { label = code; } }
-  else { label = String(f.cargo || '').trim(); try { const r2 = D.db.prepare('SELECT name_en FROM cargo_types WHERE name_ar=? AND active=1').get(label); labelEn = (r2 && r2.name_en) ? r2.name_en : ''; } catch (e) { labelEn = ''; } }   // 2026-12-17: صفوف قديمة بنص حر — بنطابق النص العربي على قاموس cargo_types
+  else if (code) { try { const r = D.db.prepare('SELECT name_ar, name_en FROM cargo_types WHERE code=?').get(code); label = r ? r.name_ar : code; labelEn = (r && r.name_en) ? r.name_en : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1079' }); label = code; } }
+  else { label = String(f.cargo || '').trim(); try { const r2 = D.db.prepare('SELECT name_en FROM cargo_types WHERE name_ar=? AND active=1').get(label); labelEn = (r2 && r2.name_en) ? r2.name_en : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1080' }); labelEn = ''; } }   // 2026-12-17: صفوف قديمة بنص حر — بنطابق النص العربي على قاموس cargo_types
   // 2026-12-17 (قرار محمد): وصف البضاعة بلغتين — التطبيق يختار، والنص الحر مالوش مقابل إنجليزي فبيرجع فاضي.
   return { cargo_type: code, cargo_type_other: other || null, cargo_type_label: label || null, cargo_type_label_en: labelEn || null };
 }
@@ -1089,11 +1090,11 @@ function isPriced(f) {
   try {
     const q = D.db.prepare('SELECT count(*) c FROM supplier_quotes WHERE offer=? AND price IS NOT NULL AND price > 0 AND status NOT IN (?,?,?)').get(f.code, require('./terms').T.QUOTE_CANCELED, require('./terms').T.QUOTE_EXCUSED, require('./terms').T.QUOTE_UNPICKED);
     if (q && q.c > 0) return true;
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1093' });}
   return false;
 }
 function requestView(f, perms, c, owner) {
-  const _S = (c && c.S) || (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+  const _S = (c && c.S) || (() => { try { return D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1097' }); return {}; } })();
   const st = f.status === STG.OFFER_DRAFT ? STG.OFFER_DRAFT : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة وليست بانتظار الموافقة
   const r = Object.assign(offerExpiry(f, _S), { code: f.code, parent_offer: f.parent_offer || null, is_addon: !!f.parent_offer, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
     receiver_name: f.receiver_name || null, receiver_phone: f.receiver_phone || null, receiver_note: f.receiver_note || null,
@@ -1101,7 +1102,7 @@ function requestView(f, perms, c, owner) {
     weight_kg: f.weight_kg == null ? null : +f.weight_kg, pieces: f.pieces == null ? null : +f.pieces, pallets: f.pallets == null ? null : +f.pallets,
     parcels: parseJson(f.parcels), return_leg: parseJson(f.return_leg),
     stops: parseJson(f.stops) || null, container_no: f.container_no || null, container_type: f.container_type || null, container_weight: f.container_weight == null ? null : +f.container_weight,
-    attachments: (() => { try { return D.db.prepare('SELECT id,name,mime,size FROM attachments WHERE entity=? AND ref_code=? AND kind=? ORDER BY id').all('offers', f.code, require('./terms').T.ATTACH_OFFER_DOCS).map(a => ({ id: a.id, name: a.name, mime: a.mime, size: a.size })); } catch (e) { return []; } })() }, cargoInfo(f));   // EX-125: العميل يرى أن طلبه اعتمد (ومتى) — ومرحلة «تم النشر» لا تختلط بـ«جاري التسعير»
+    attachments: (() => { try { return D.db.prepare('SELECT id,name,mime,size FROM attachments WHERE entity=? AND ref_code=? AND kind=? ORDER BY id').all('offers', f.code, require('./terms').T.ATTACH_OFFER_DOCS).map(a => ({ id: a.id, name: a.name, mime: a.mime, size: a.size })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1105' }); return []; } })() }, cargoInfo(f));   // EX-125: العميل يرى أن طلبه اعتمد (ومتى) — ومرحلة «تم النشر» لا تختلط بـ«جاري التسعير»
   // price-own (2026-12-10): سعر الطلب يظهر لصاحب الطلب نفسه — وصلاحية accounts تمنع أموال غيره، وليس أمواله
   if (perms.accounts && require('./pricevis').visibleToClient(f)) r.price = f.price ?? null;
   { const _pm = String(f.pay_method || '').trim(), _pt = String(f.pay_terms || '').trim(), _apRaw = (f.advance_pct == null || f.advance_pct === '') ? null : Number(f.advance_pct);
@@ -1118,7 +1119,7 @@ function requestView(f, perms, c, owner) {
   if (c && perms.offers && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status)) { const m = require('./quotes').forClient(c, f, D.now()); if (m) { r.market = m; if (m.chosen > 0 && require('./statuskeys').isApproved(f.status)) r.state = m.left > 0 ? 'اتفق جزئيًا — ناقص ' + m.left + ' شاحنة' : 'محجوز'; else if (m.left > 0 && require('./statuskeys').isApproved(f.status) && f.approval !== AP.PENDING && f.approval !== AP.NO) r.state = m.offers.some(o => o.can_choose) ? 'اختار من العروض' : 'بنجمع لك عروض'; } }   // عرض حُجز = الحالة «محجوز» وليس «مستني عروض»
   { const _ops = (c.R.operations || []).filter((o) => String(o.offer || '').toUpperCase() === String(f.code || '').toUpperCase()); r.trips = _ops.filter((o) => o.status !== STG.OP_CANCELED).length; r.trips_total = _ops.length; }   // 2026-12-14 (أمر المالك): trips = النقلات الحية بس، والملغاة بتظهر في children بحالة «ملغاة»
   r.children = reqChildren(f, perms, c);   // أبناء الطلب: كل نقلة بسطورها (كود/حالة/مرحلة/كمية/سعر/فاتورة)
-  try { r.bols = orderBols(f, c); } catch (e) { r.bols = null; }   // ORDER-BOLS-SCREEN: كل بوالص الطلب وحالتها المجمّعة
+  try { r.bols = orderBols(f, c); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1122' }); r.bols = null; }   // ORDER-BOLS-SCREEN: كل بوالص الطلب وحالتها المجمّعة
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب ما زال في فترة السماح؟
   return r;
 }
@@ -1130,12 +1131,12 @@ function agentTermsOf(partyCode) {
     const a = D.db.prepare('SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status=?) DESC, id LIMIT 1').get(code, code, STG.PARTY_ACTIVE);
     if (!a) return null;
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1134' }); return null; }
 }
-function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) {} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
+function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1136' });} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق بياخد كمان اللي المالك فوّضه صراحة (ownerdelegation).
   // owner (صاحب الحساب) ما بيتغيّرش — التفويض بيوسّع العضو في حدود دوره، مش بيخلّيه صاحب حساب.
-  try { const _OD = require('./ownerdelegation'); for (const _k of _OD.accountKeys(u)) _perms[_k] = true; } catch (e) {}
+  try { const _OD = require('./ownerdelegation'); for (const _k of _OD.accountKeys(u)) _perms[_k] = true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1139' });}
   return { c, p, kind: kindOf(p), role: _role || kindOf(p), perms: _perms }; }
 
 // 2684 CLIENT-HOME-TRACKING-SCOPE (قرار محمد ٢٨ ديسمبر): التتبع في الشاشة الرئيسية للعميل —
@@ -1163,7 +1164,7 @@ function clientHomeTracking(c, partyCode, opts) {
     const isActive = ACTIVE.includes(String(o.status || ''));
     let st = 'finished';
     if (isActive) {
-      let lv = null; try { lv = TR.live(o.code, true); } catch (e) { lv = null; }
+      let lv = null; try { lv = TR.live(o.code, true); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1167' }); lv = null; }
       if (!lv) st = (o.driver || o.truck || o.accept_state) ? 'no_signal' : 'not_started';
       else st = (lv.state === 'live') ? 'live' : 'stale';
     }
@@ -1172,7 +1173,7 @@ function clientHomeTracking(c, partyCode, opts) {
     if (scope === 'request' && want && String(o.offer || '').toUpperCase() !== want) continue;
     counts[st] = (counts[st] || 0) + 1;
     const it = { code: o.code, offer: o.offer || null, state: st, state_label: TRACK_STATES[st], truck_plate: plate };
-    if (st === 'live' || st === 'stale') { try { const lv = TR.live(o.code, true); if (lv) { it.lat = lv.lat; it.lng = lv.lng; it.at = lv.at; it.age_min = lv.age_min; } } catch (e) { } }
+    if (st === 'live' || st === 'stale') { try { const lv = TR.live(o.code, true); if (lv) { it.lat = lv.lat; it.lng = lv.lng; it.at = lv.at; it.age_min = lv.age_min; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1176' }); } }
     items.push(it);
   }
   const order = ['live', 'stale', 'no_signal', 'not_started', 'finished'];
@@ -1181,40 +1182,40 @@ function clientHomeTracking(c, partyCode, opts) {
 }
 function home(u, q) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const _scope = projectScopeOf(u); const ops = scopeOps(c, u, mineOps(c, p.code, kind)); const month = c.today.slice(0, 7); const mineTruck = require('./linking').ownerTruckSet(p.code);
-  const _RV = (() => { try { return require('./partyroles').view(u); } catch (e) { return { active_party: p.code, roles: [] }; } })();
+  const _RV = (() => { try { return require('./partyroles').view(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1185' }); return { active_party: p.code, roles: [] }; } })();
   // PENDING-REVIEW-BANNER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): الحساب اللي بانتظار المراجعة يقدر يطلب،
   //   بس لازم يشوف إنه لسه تحت المراجعة. العلم بيتحسب من الطرف نفسه (approval) — مفيش كتابة.
   // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): «بانتظار المراجعة» مش معناها واحد لكل الحسابات —
   //   اللي سجّل بإيميل بيكمّل طلبه الأول، واللي من غير إيميل مستني اعتماد الشركة. الشاشة لازم تقول الحقيقة.
-  const _needsApproval = (() => { try { return require('./onboard').needsApprovalBeforeOrder(u); } catch (e) { return false; } })();
+  const _needsApproval = (() => { try { return require('./onboard').needsApprovalBeforeOrder(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1190' }); return false; } })();
   const _pendingReview = String(p.approval || '') === 'بانتظار الموافقة' || _needsApproval;
   const _pendingMsg = _needsApproval
     ? 'حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'
     : (_pendingReview ? 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.' : null);
   const out = { pending_review: _pendingReview, pending_review_msg: _pendingMsg, needs_approval: _needsApproval,
-    party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
-    tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
+    party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1196' }); return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
+    tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1197' }); return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
     // CLIENT-WALLET: علامة المحفظة في الرئيسية — رصيد المتاح وطلبات الشحن المعلّقة (قراءة بس)
-    wallet: (kind === 'client' ? (() => { try { return require('./clientwallet').tab(p.code); } catch (e) { return { available: false, balance: null, pending_topup: null, currency: 'جنيه' }; } })() : undefined),
-    tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
+    wallet: (kind === 'client' ? (() => { try { return require('./clientwallet').tab(p.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1199' }); return { available: false, balance: null, pending_topup: null, currency: 'جنيه' }; } })() : undefined),
+    tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1200' }); return null; } })() : undefined),
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     // DOCS-MISSING (٢٨ ديسمبر ٢٠٢٦ — أمر main): كل شحنة بتيجي ومعاها مستنداتها الناقصة،
     // عشان تطبيق العميل يبني «مستندات ناقصة» من غير نداء لكل رحلة. حساب واحد على السيرفر،
     // والنتيجة متكاشة لكل عربية جوه نفس الطلب (نقلات كتير بنفس العربية = حساب واحد).
     shipments: (() => {
-      const _ds = (() => { try { return require('./docscore'); } catch (e) { return null; } })();
+      const _ds = (() => { try { return require('./docscore'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1206' }); return null; } })();
       const _cache = new Map();
       const _docsOf = (truck) => {
         if (!_ds || !truck) return { codes: [], ar: [], ready: null };
         const k = String(truck);
         if (_cache.has(k)) return _cache.get(k);
         let v = { codes: [], ar: [], ready: null };
-        try { const cc = _ds.compute('trucks', k); if (cc) v = { codes: cc.missing_codes || [], ar: cc.missing || [], ready: !!cc.ready }; } catch (e) { }
+        try { const cc = _ds.compute('trucks', k); if (cc) v = { codes: cc.missing_codes || [], ar: cc.missing || [], ready: !!cc.ready }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1213' }); }
         _cache.set(k, v); return v;
       };
       return ops.slice(0, 150).map(o => {
         const s = shipment(c, o, kind, perms);
-        if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } }
+        if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1218' }); s.path = []; } }
         const dm = _docsOf(o.truck);
         s.docs_missing = dm.codes;          // أكواد المستندات الناقصة (فاضية = مكتملة)
         s.docs_missing_ar = dm.ar;          // نفس النواقص بالعربي للتوافق مع الشاشات القديمة
@@ -1236,9 +1237,9 @@ function home(u, q) {
     out.account_docs_group = _pds ? _pds.group : null;
     out.account_docs_exempt = _pds ? !!_pds.exempt : false;
     out.account_docs_exempt_reason = _pds ? String(_pds.exempt_reason || '') : '';
-  } catch (e) { out.account_docs_missing = []; out.account_docs_missing_ar = []; out.account_docs_pct = null; out.account_docs_exempt = false; out.account_docs_exempt_reason = ''; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1240' }); out.account_docs_missing = []; out.account_docs_missing_ar = []; out.account_docs_pct = null; out.account_docs_exempt = false; out.account_docs_exempt_reason = ''; }
   out.dwell = { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) };
-  if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { out.agents = []; } }
+  if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1242' }); out.agents = []; } }
   if (perms.accounts) out.account = { currency: K.BASE, fx: (p._fx || []).map(x => ({ cur: x.cur, invoiced: x.invoiced, paid: x.paid, balance: x.balance, overdue: x.overdue, pending: x.pending ?? null })), invoiced: p.invoiced, paid: p.paid, balance: p.balance, overdue: p.overdue, pending: p.pending ?? null, direction: kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), credit_days: p.credit_days ?? null };
   if (kind === 'owner' && perms.accounts) {
     try {
@@ -1247,28 +1248,28 @@ function home(u, q) {
       const tt = PA.totalsOf(PA.buildLines(sc).lines);
       const b0 = tt.find(x => x.cur === K.BASE) || { due: 0, paid: 0, balance: 0, pending: 0, ops: 0 };
       out.account = { currency: K.BASE, fx: tt.filter(x => x.cur !== K.BASE).map(x => ({ cur: x.cur, invoiced: x.due, paid: x.paid, balance: x.balance, overdue: 0, pending: x.pending })), invoiced: b0.due, paid: b0.paid, balance: b0.balance, overdue: 0, pending: b0.pending, direction: 'المستحق لك على الشركة', credit_days: null, basis: 'truck_ownership', ops: b0.ops };
-    } catch (e) {}
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1251' });}
   }
   if (kind === 'supplier' || kind === 'owner') out.trucks = c.R.trucks.filter(t => kind === 'supplier' ? t.supplier === p.code : mineTruck.has(t.code)).map(t => {
     const tl = t.trailer ? c.maps.trl.get(t.trailer) : null;
-    let docs = []; try { docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity='trucks' AND ref_code=? ORDER BY id DESC").all(t.code).map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', mime: a.mime || '', size: a.size || 0, created_at: a.created_at })); } catch (e) { docs = []; }
+    let docs = []; try { docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity='trucks' AND ref_code=? ORDER BY id DESC").all(t.code).map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', mime: a.mime || '', size: a.size || 0, created_at: a.created_at })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1255' }); docs = []; }
     const myOps = ops.filter(o => o.truck === t.code);
     const trips = myOps.slice(0, 5).map(o => ({ code: o.code, date: o.date, from: o.from_place || '', from_name: placeNameOf(o.from_place), to: o.to_place || '', to_name: placeNameOf(o.to_place), status: o.status || '', status_i18n: require('./i18n').statePair(o.status || ''), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place) }));
     return { code: t.code, head_plate: t.head_plate, trailer_plate: t.trailer_plate || '', trailer: tl ? { code: tl.code, plate: tl.plate, type: tl.type || '', license_exp: tl.license_exp || null, license_status: tl.license_status || '', days_left: tl.days_left == null ? null : tl.days_left } : null,
       type: t.type, body_type: t.body_type || '', tons: t.tons == null ? null : t.tons, brand: t.brand || '', model: t.model || '', year: t.year == null ? null : t.year,
       license_owner_name: t.license_owner_name || '', traffic_dept: t.traffic_dept || '', license_start: t.license_start || null, poa_state: t.poa_state || '', axles: t.axles == null ? null : t.axles, len_m: t.len_m == null ? null : t.len_m, cool_brand: t.cool_brand || '', cool_no: t.cool_no || '',
-      work_areas: (() => { try { const a = JSON.parse(t.work_areas || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })(), safety: (() => { try { const o = JSON.parse(t.safety || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })(),
+      work_areas: (() => { try { const a = JSON.parse(t.work_areas || '[]'); return Array.isArray(a) ? a : []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1261' }); return []; } })(), safety: (() => { try { const o = JSON.parse(t.safety || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1261' }); return {}; } })(),
       status: t.status, license_status: t.license_status, head_exp: t.head_exp || null, insurance_exp: t.insurance_exp || null, nearest_exp: t.nearest_exp, days_left: t.days_left, approval: t.approval, approval_note: t.approval_note || '',
       supplier_name: t.supplier_name || '', notes: t.notes || '', docs, trips, trips_count: myOps.length,
       expenses: (() => { try {
         const ex = (c.R.expenses || []).filter(e => e.truck === t.code).sort((a, b2) => String(b2.date || '').localeCompare(String(a.date || '')));
         const codes = ex.slice(0, 60).map(e => e.code);
         let withProof = new Map();
-        if (codes.length) { try { for (const r of D.db.prepare("SELECT id, ref_code FROM attachments WHERE entity='expenses' AND ref_code IN (" + codes.map(() => '?').join(',') + ") ORDER BY id").all(...codes)) withProof.set(r.ref_code, r.id); } catch (e) { withProof = new Map(); } }
+        if (codes.length) { try { for (const r of D.db.prepare("SELECT id, ref_code FROM attachments WHERE entity='expenses' AND ref_code IN (" + codes.map(() => '?').join(',') + ") ORDER BY id").all(...codes)) withProof.set(r.ref_code, r.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1268' }); withProof = new Map(); } }
         const mon = c.today.slice(0, 7);
         return { rows: ex.slice(0, 40).map(e => ({ code: e.code, date: e.date || null, category: e.category || '', amount: e.amount == null ? null : e.amount, details: e.details || '', status: e.status || '', method: e.method || '', proof_id: withProof.get(e.code) || null })), month_total: ex.filter(e => String(e.date || '').startsWith(mon)).reduce((a, e) => a + (+e.amount || 0), 0), total: ex.reduce((a, e) => a + (+e.amount || 0), 0), count: ex.length };
-      } catch (e) { return { rows: [], month_total: 0, total: 0, count: 0 }; } })(),
-      trailer_log: (() => { try { return D.db.prepare("SELECT at,user,action,detail FROM audit WHERE entity='trucks' AND code=? AND action IN ('truck_trailer_link','truck_trailer_unlink','trailer_move') ORDER BY id DESC LIMIT 10").all(t.code).map(r => ({ at: r.at, user: r.user, action: r.action, detail: r.detail })); } catch (e) { return []; } })() };
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1271' }); return { rows: [], month_total: 0, total: 0, count: 0 }; } })(),
+      trailer_log: (() => { try { return D.db.prepare("SELECT at,user,action,detail FROM audit WHERE entity='trucks' AND code=? AND action IN ('truck_trailer_link','truck_trailer_unlink','trailer_move') ORDER BY id DESC LIMIT 10").all(t.code).map(r => ({ at: r.at, user: r.user, action: r.action, detail: r.detail })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1272' }); return []; } })() };
   });
   if (kind === 'supplier' || kind === 'owner') { try { out.fuel = FUEL.home(c, p, kind, perms); } catch (e) { console.error('fuel home:', e && e.message); } }
   if (kind === 'supplier' || kind === 'owner') {
@@ -1277,7 +1278,7 @@ function home(u, q) {
     out.drivers = c.R.drivers.filter(d => linked.has(d.code)).map(d => {
       const lk = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status='active'").get(d.code) || null;
       const tk = lk ? c.maps.trk.get(lk.truck) : null;
-      let nd = 0; try { nd = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='drivers' AND ref_code=?").get(d.code).c; } catch (e) { nd = 0; }
+      let nd = 0; try { nd = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='drivers' AND ref_code=?").get(d.code).c; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1281' }); nd = 0; }
       const dl = d.license_exp ? Math.round((Date.parse(String(d.license_exp).slice(0, 10)) - Date.parse(c.today)) / 86400000) : null;
       const docs_state = dl != null && dl < 0 ? 'منتهي' : (nd === 0 || dl == null) ? 'ناقص' : dl <= 30 ? 'قرب يخلص' : 'سليم';
       return { code: d.code, name: d.name, phone_available: !!d.phone, status: d.status, license_status: d.license_status, license_exp: d.license_exp || null, approval: d.approval, approval_note: d.approval_note || '', docs: nd, docs_state, truck: tk ? { code: tk.code, plate: tk.head_plate || tk.code, type: tk.type || '' } : null, link_id: lk ? lk.id : null };
@@ -1290,7 +1291,7 @@ function home(u, q) {
       const RT = require('./rating'); let me = (c.R.parties || []).find(x => x.code === p.code) || null;
       if (me && !me._power) RT.fill(c, { dayDiff: K.dayDiff || ((a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000)), N: (v) => +v || 0 });
       out.rating = (me && RT.viewOf(me, false)) || { score: null, label: '', factors: [] };
-    } catch (e) { out.rating = { score: null, label: '', factors: [] }; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1294' }); out.rating = { score: null, label: '', factors: [] }; }
     try {
       const mineT = (c.R.trucks || []).filter(t => t.supplier === p.code);
       const expiring = mineT.filter(t => ['منتهي', 'ينتهي قريباً'].includes(t.license_status));
@@ -1301,7 +1302,7 @@ function home(u, q) {
         counts: { trucks: mineT.length, expiring: expiring.length },
         note: 'التجديد مش تلقائي: النظام بيقول اللي داخل على الانتهاء قبلها، والتجديد بيتطلب من ديزل ويتسجل من التشغيل.',
       };
-    } catch (e) { out.renewals = { trucks: [], counts: { trucks: 0, expiring: 0 }, note: '' }; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1305' }); out.renewals = { trucks: [], counts: { trucks: 0, expiring: 0 }, note: '' }; }
   }
   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === require('./terms').T.PENDING_REPLY && q.open).length; }
   // CLIENT-TRUCK-TYPES-SERVER-GUARD (أمر main 2026-12-22): التنقية في المصدر — الويب والتطبيق بياخدو القايمة من هنا
@@ -1310,9 +1311,9 @@ function home(u, q) {
   const _clientTT = _CTT.clientTruckTypes((S.lists && S.lists.truck_types && S.lists.truck_types.length ? S.lists.truck_types : (M.DEFAULT_LISTS.truck_types || [])));
   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.tru), truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع تصل حتى بدون صلاحية أسطول، لكي توضح الشاشة السبب بدل قائمة فارغة
   if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n(S.lists.truck_types), truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes, std_body: S.lists.std_body || M.DEFAULT_LISTS.std_body, trailer_types: S.lists.trailer_types || M.DEFAULT_LISTS.trailer_types };
-  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
-  if (kind === 'client') { const _LPC = (() => { try { return require('./latepenalty').cfg(); } catch (e) { return null; } })(); const _lp = _LPC ? Number(_LPC.pct_per_day) : null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, late_penalty_cap_pct: _LPC ? Number(_LPC.cap_pct) : null, late_penalty_grace_h: _LPC ? Number(_LPC.grace_hours) : null, easykash_pct: _ep }; }   // LATE-PENALTY-ONE-SOURCE: البوابة كانت بتقرا S.late_penalty_pct اللي مش موجود في الإعدادات ⇒ null دايمًا. بقت من latepenalty.cfg() — نفس مصدر الحساب   // 2026-12-07 (74450760): النسب من الإعدادات
-  if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة فقط إن كانت ما زالت مسموحة للحساب
+  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1314' }); return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
+  if (kind === 'client') { const _LPC = (() => { try { return require('./latepenalty').cfg(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1315' }); return null; } })(); const _lp = _LPC ? Number(_LPC.pct_per_day) : null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, late_penalty_cap_pct: _LPC ? Number(_LPC.cap_pct) : null, late_penalty_grace_h: _LPC ? Number(_LPC.grace_hours) : null, easykash_pct: _ep }; }   // LATE-PENALTY-ONE-SOURCE: البوابة كانت بتقرا S.late_penalty_pct اللي مش موجود في الإعدادات ⇒ null دايمًا. بقت من latepenalty.cfg() — نفس مصدر الحساب   // 2026-12-07 (74450760): النسب من الإعدادات
+  if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1316' }); up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة فقط إن كانت ما زالت مسموحة للحساب
   if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
   if (x.role === 'agent') {   // WP-01: الوكيل يشوف طلباته هو (اللي عملها بشخصية العميل) وشروطه
     out.terms = agentTermsOf(p.code);
@@ -1321,7 +1322,7 @@ function home(u, q) {
   }
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, op_stage, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, stage: r.op_stage || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
   { const _codes = out.reports.map((r) => r.code).filter(Boolean); const _ph = {};   // complaint-photos: بلاغات الطرف فقط (أقصاها ٢٠) — لا تحميل لصور عملاء آخرين
-    if (_codes.length) { try { for (const a of D.db.prepare('SELECT id,ref_code FROM attachments WHERE entity=? AND kind=? AND ref_code IN (' + _codes.map(() => '?').join(',') + ') ORDER BY id').all('incidents', require('./terms').T.ATTACH_PHOTO, ..._codes)) { const k = String(a.ref_code || ''); (_ph[k] = _ph[k] || []).push(a.id); } } catch (e) {} }
+    if (_codes.length) { try { for (const a of D.db.prepare('SELECT id,ref_code FROM attachments WHERE entity=? AND kind=? AND ref_code IN (' + _codes.map(() => '?').join(',') + ') ORDER BY id').all('incidents', require('./terms').T.ATTACH_PHOTO, ..._codes)) { const k = String(a.ref_code || ''); (_ph[k] = _ph[k] || []).push(a.id); } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1325' });} }
     out.reports = out.reports.map((r) => Object.assign({}, r, { photos: _ph[r.code] || [] })); }
   { const _RT = (D.getSettings().lists || {});   // report-types-home: القائمة التي يعرضها التطبيق تأتي من الإعدادات وليس من الكود
     const _cr = _RT.client_report_types, _it = _RT.incident_types;
@@ -1332,8 +1333,8 @@ function home(u, q) {
   if (kind === 'client' && (perms.accounts || perms.owner)) out.payments_sent = D.db.prepare('SELECT id, note, created_at FROM attachments WHERE entity=? AND ref_code=? AND kind=? ORDER BY id DESC LIMIT 20').all('parties', p.code, PAY_KIND).map(r => ({ id: r.id, note: r.note || '', at: r.created_at }));
   if (kind === 'client') out.can_cancel = c.R.offers.filter(f => f.client === p.code && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status) && !c.R.operations.some(o => o.offer === f.code && o.status !== STG.OP_CANCELED)).map(f => f.code);
   if (kind === 'client') {   // 2026-12-06 (تليجرام 67220358): أرقام التابات + الملخص السريع في الرئيسية
-    try { out.summary.bols_pending = D.db.prepare("SELECT COUNT(*) c FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer LEFT JOIN bol_decisions d ON d.bol_no=b.bol_no AND d.version=b.version WHERE 1=1" + (ownTestOk(p.code) ? '' : D.noTest('bols','b')) + " AND UPPER(COALESCE(f.client,''))=UPPER(?) AND b.status='valid' AND d.id IS NULL").get(p.code).c; } catch (e) { out.summary.bols_pending = 0; }
-    try { out.summary.projects_open = D.db.prepare("SELECT COUNT(*) c FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?)" + (_scope ? " AND code IN (" + [..._scope].map(() => '?').join(',') + ")" : '')).get(p.code, ...(_scope ? [..._scope] : [])).c; } catch (e) { out.summary.projects_open = 0; }
+    try { out.summary.bols_pending = D.db.prepare("SELECT COUNT(*) c FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer LEFT JOIN bol_decisions d ON d.bol_no=b.bol_no AND d.version=b.version WHERE 1=1" + (ownTestOk(p.code) ? '' : D.noTest('bols','b')) + " AND UPPER(COALESCE(f.client,''))=UPPER(?) AND b.status='valid' AND d.id IS NULL").get(p.code).c; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1336' }); out.summary.bols_pending = 0; }
+    try { out.summary.projects_open = D.db.prepare("SELECT COUNT(*) c FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?)" + (_scope ? " AND code IN (" + [..._scope].map(() => '?').join(',') + ")" : '')).get(p.code, ...(_scope ? [..._scope] : [])).c; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1337' }); out.summary.projects_open = 0; }
     out.summary.requests_active = (out.requests || []).filter(r => !['مرفوض', 'ملغي'].includes(r.state)).length;
   }
   if (out.requests) { out.summary.offers_open = out.requests.filter(r => r.market && r.market.left > 0 && r.market.offers.some(o => o.can_choose)).length; out.summary.offers_gone = out.requests.filter(r => r.market && r.market.withdrawn.length).length; }
@@ -1367,12 +1368,12 @@ function oneShipment(u, code) {
         s.breakdown[_i] = _set(s.breakdown[_i], K.round2(_tot - _other));
       }
     }
-  } catch (e) { /* العرض مش بوابة فلوس — فشل التنسيق مايوقفش الشاشة */ }
-  try { s.docs = docsNeed(o, x.c); } catch (e) { s.docs = { required: [], missing: [], ok: true, error: e && e.message }; }
-  try { s.doc_access = require('./shipdoc').forShipment(x.c, o); } catch (e) { s.doc_access = { error: 'docs_unavailable' }; }   // 2026-12-15: رخص السواق والعربية والرقم القومي للعميل — على نقلته وبعد موافقة السواق   // المطلوب والناقص على النقلة
-  try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1371' }); /* العرض مش بوابة فلوس — فشل التنسيق مايوقفش الشاشة */ }
+  try { s.docs = docsNeed(o, x.c); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1372' }); s.docs = { required: [], missing: [], ok: true, error: e && e.message }; }
+  try { s.doc_access = require('./shipdoc').forShipment(x.c, o); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1373' }); s.doc_access = { error: 'docs_unavailable' }; }   // 2026-12-15: رخص السواق والعربية والرقم القومي للعميل — على نقلته وبعد موافقة السواق   // المطلوب والناقص على النقلة
+  try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1374' });}
   // WP-09 (UJ-LOAD-37): التحويلات على النقلة — المفتوحة والتاريخ — وتقدر تطلب واحدة لو الشحنة اتحركت
-  try { const TD = require('./tripdiversion'); const _op = TD.openOf(o.code); s.diversions = TD.list(o.code).slice(0, 10).map(TD.view); s.diversion_open = TD.view(_op); s.can_diversion = TD.MOVED.includes(String(o.status || '')) && !_op && (kind !== 'client' || !!x.perms.request); } catch (e) { s.diversions = []; s.diversion_open = null; s.can_diversion = false; }
+  try { const TD = require('./tripdiversion'); const _op = TD.openOf(o.code); s.diversions = TD.list(o.code).slice(0, 10).map(TD.view); s.diversion_open = TD.view(_op); s.can_diversion = TD.MOVED.includes(String(o.status || '')) && !_op && (kind !== 'client' || !!x.perms.request); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1376' }); s.diversions = []; s.diversion_open = null; s.can_diversion = false; }
   // UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): العميل بيشوف شاشة موافقة الإقفال — بنود الإقفال والفرق والمستندات.
   //   قبل كده كان بيشوف «تم التسليم» وبس، والراوت (settle-ok) موجود من غير واجهة بتناديه.
   if (x.kind === 'client') {
@@ -1384,8 +1385,8 @@ function oneShipment(u, code) {
     // UJ-CLOSE-05-1-FACTS: العميل بيوافق على الإقفال من غير ما يشوف الشرطين اللي البوابة بتقيسهم.
     // الحقيقتين موجودين في السيرفر ومستخدمين في المنع (stages.deliveryProofOk · ownerlock) — بنبعتهما للعميل.
     let _pod = { ok: false, via: null, why: null }, _own = { locked: false, amount: null };
-    try { const _dp = require('./stages').deliveryProofOk(o.code); _pod = { ok: !!_dp.ok, via: _dp.via || null, why: _dp.why || null }; } catch (e) { _pod = { ok: false, via: null, why: null, error: true }; }
-    try { const _OL = require('./ownerlock'); _own = { locked: !!_OL.isLocked(o.code), amount: _OL.amountOf(o.code) }; } catch (e) { _own = { locked: false, amount: null, error: true }; }
+    try { const _dp = require('./stages').deliveryProofOk(o.code); _pod = { ok: !!_dp.ok, via: _dp.via || null, why: _dp.why || null }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1388' }); _pod = { ok: false, via: null, why: null, error: true }; }
+    try { const _OL = require('./ownerlock'); _own = { locked: !!_OL.isLocked(o.code), amount: _OL.amountOf(o.code) }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1389' }); _own = { locked: false, amount: null, error: true }; }
     s.close = {
       code: o.code,
       pod: _pod,
@@ -1444,7 +1445,7 @@ function statement(u, cur) {
     if (s && !cur) {
       const seen = new Set(s.lines.map(l => String(l._id || l.code || '') + '|' + String(l.date || '')));
       const alias = [];
-      try { for (const k of (x.p._cur ? x.p._cur.keys() : [])) { if (normCur(k) === normCur(s.currency) && String(k) !== String(s.currency)) alias.push(String(k)); } } catch (e) { }
+      try { for (const k of (x.p._cur ? x.p._cur.keys() : [])) { if (normCur(k) === normCur(s.currency) && String(k) !== String(s.currency)) alias.push(String(k)); } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1448' }); }
       for (const a of alias) {
         const s2 = K.statement(x.p.code, a); if (!s2 || !s2.lines) continue;
         for (const l of s2.lines) { const key = String(l._id || l.code || '') + '|' + String(l.date || ''); if (seen.has(key)) continue; seen.add(key); s.lines.push(l); }
@@ -1454,7 +1455,7 @@ function statement(u, cur) {
       if (Array.isArray(s.currencies)) { const m = new Map(); for (const c2 of s.currencies) { const k = normCur(c2.cur); if (!m.has(k)) m.set(k, Object.assign({}, c2, { cur: k })); } s.currencies = [...m.values()]; }
       s.lines = s.lines.map(l => (l.currency ? Object.assign({}, l, { currency: normCur(l.currency) }) : l));
     }
-  } catch (e) { try { require('./procsafe').note('statement_cur_unify', e); } catch (e2) { } }
+  } catch (e) { try { require('./procsafe').note('statement_cur_unify', e); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1458' }); } }
   const sc = projectScopeOf(u);
   if (sc) {
     const keep = (l) => { if (!l.operation) return false; const o = x.c.maps.ops.get(String(l.operation)); return inProj(sc, projOfOp(x.c, o)); };
@@ -1515,7 +1516,7 @@ function llOf(c, name) {
 const kmBetween = (a, b) => { if (!a || !b) return null; const R = 6371, r = (d) => d * Math.PI / 180; const dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const bearBetween = (a, b) => { if (!a || !b) return null; const r = (d) => d * Math.PI / 180; const dLng = r(b[1] - a[1]); const y = Math.sin(dLng) * Math.cos(r(b[0])); const x = Math.cos(r(a[0])) * Math.sin(r(b[0])) - Math.sin(r(a[0])) * Math.cos(r(b[0])) * Math.cos(dLng); return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360); };
 // ---------- حارس المواقع: لا عربية تظهر في البحر أو خارج حدود مصر ----------
-let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }
+let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1519' }); GEO = null; }
 const geoSeen = new Map();
 // 2026-12-07 (محمد 71950262): ميعاد الدفع. أعمدة العقود تُضاف عند أول استخدام لأن الجدول يُعمل في ملف آخر
 const ensureCtPayCols = () => { try { const cols = D.db.prepare("PRAGMA table_info(client_contracts)").all().map(r => r.name); for (const [c, t] of [['pay_terms', 'TEXT'], ['advance_pct', 'REAL']]) if (!cols.includes(c)) D.db.exec('ALTER TABLE client_contracts ADD COLUMN ' + c + ' ' + t); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:634' }); } };
@@ -1524,16 +1525,16 @@ function geoAlert(code, plate, why, ll) {
     const k = code + '|' + why; const now = Date.now();
     if (geoSeen.get(k) && now - geoSeen.get(k) < 10 * 60000) return;   // تنبيه واحد كل ١٠ دقايق لنفس الحالة
     geoSeen.set(k, now);
-  } catch (e) {}
-  try { console.warn('[geo-guard] ' + code + ' | ' + (plate || '') + ' | ' + why + ' | ' + (+ll[0]).toFixed(5) + ',' + (+ll[1]).toFixed(5)); } catch (e) {}
-  try { if (typeof D.audit === 'function') D.audit('system', 'geo_pos_alert', 'operations', code, { why: why, lat: +ll[0], lng: +ll[1], plate: plate || null }); } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1528' });}
+  try { console.warn('[geo-guard] ' + code + ' | ' + (plate || '') + ' | ' + why + ' | ' + (+ll[0]).toFixed(5) + ',' + (+ll[1]).toFixed(5)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1529' });}
+  try { if (typeof D.audit === 'function') D.audit('system', 'geo_pos_alert', 'operations', code, { why: why, lat: +ll[0], lng: +ll[1], plate: plate || null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1530' });}
   try { const NT = require('./notify');
         if (out.status === require('./terms').T.OP_INCOMPLETE) {   // مهمة لمسؤول التشغيل يكمّل البيانات قبل ما الرحلة تتسند لسواق
           try { const asg = NT.opsEmployee(); if (asg) D.insert('tasks', { title: ('ناقص بيانات — ' + code + ' ' + (out.from_place || '') + ' ← ' + (out.to_place || '')).slice(0, 200), assignee: asg, status: 'جديدة', priority: 'عالية', kind: 'مخرج', scope: 'شغل', related: code, party: party.code, link_state: 'مرتبط تلقائي', details: ('الطلب ناقص: ' + out.missing_data + '. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.').slice(0, 600), requested_by: u.username, needs_approval: 'لا' }, u.username); } catch (e) { console.error('missing task', e.message); }
-        } _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code }, 'trip'); } catch (e) {}
+        } _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code }, 'trip'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1534' });}
 }
 function lastRaw(opCode) {
-  try { return D.db.prepare('SELECT lat,lng,acc,speed,ts,unverified FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(opCode) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT lat,lng,acc,speed,ts,unverified FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(opCode) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1537' }); return null; }
 }
 function orderView(u, code) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x;
@@ -1544,12 +1545,12 @@ function orderView(u, code) {
   const ops = mineOps(c, p.code, kind).filter(o => o.offer === code);
   const trucks = ops.map(o => {
     const s = shipment(c, o, kind, perms);
-    const t = { code: o.code, truck: o.truck || null, driver_name: o.driver_name || '', status: o.status, stage: s.stage, cancelled: !!s.cancelled, client_ok: s.client_ok || null, can_decide: !!s.can_decide, live: s.live || null, path: (function () { try { return require('./track').pathOf(o.code); } catch (e) { return []; } })() };
+    const t = { code: o.code, truck: o.truck || null, driver_name: o.driver_name || '', status: o.status, stage: s.stage, cancelled: !!s.cancelled, client_ok: s.client_ok || null, can_decide: !!s.can_decide, live: s.live || null, path: (function () { try { return require('./track').pathOf(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1548' }); return []; } })() };
     // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد 282016341): خريطة الطلب للعميل كمان — اللوحة بعد «تم الاتفاق» بس.
     if (String((f && f.status) || '') === STG.OFFER_AGREED) t.plate = o.plate || null;
     if (t.live) {
       let trail = [];
-      try { trail = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? AND ts>=? ORDER BY ts, id').all(o.code, Date.now() - 10 * 60000).map(r => [r.lat, r.lng]); } catch (e) { trail = []; }
+      try { trail = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? AND ts>=? ORDER BY ts, id').all(o.code, Date.now() - 10 * 60000).map(r => [r.lat, r.lng]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1553' }); trail = []; }
       if (trail.length > 80) { const step = Math.ceil(trail.length / 80); trail = trail.filter((_, i) => i % step === 0); }
       t.trail = trail;
       if (GEO) {
@@ -1653,7 +1654,7 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
 function assignOp(xa, u, o, ba) {
   // 2653: بعد الإسناد، العميل بيوصله إشعار إن عربية مستنية موافقته (يفتح صفحة النقلة)
   const _assignOut = _assignOp(xa, u, o, ba);
-  try { if (o && o.client) require('./notifbell').truckApprovalNeeded({ code: o.code, client: o.client }); } catch (e) {}
+  try { if (o && o.client) require('./notifbell').truckApprovalNeeded({ code: o.code, client: o.client }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1657' });}
   return _assignOut;
 }
 function _assignOp(xa, u, o, ba) {
@@ -1691,22 +1692,22 @@ function _assignOp(xa, u, o, ba) {
     //   والتبليغ يتسجل (مين اتبلغ ومتى). لو التبليغ فشل أو مفيش حساب للعميل بيفضل في «محتاج تبليغ» (activities مفتوح).
     if (_tc) { try {
       const _now = new Date().toISOString();
-      let _cl = ''; try { const _of = o.offer ? D.get('offers', o.offer) : null; _cl = (_of && _of.client) || o.client || ''; } catch (e) {}
-      let _uid = 0; try { const _pt = _cl ? D.get('parties', _cl) : null; _uid = _pt && _pt.user_id ? +_pt.user_id : 0; } catch (e) {}
+      let _cl = ''; try { const _of = o.offer ? D.get('offers', o.offer) : null; _cl = (_of && _of.client) || o.client || ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1695' });}
+      let _uid = 0; try { const _pt = _cl ? D.get('parties', _cl) : null; _uid = _pt && _pt.user_id ? +_pt.user_id : 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1696' });}
       const _msg = 'اتغيرت عربية النقلة ' + o.code + ': من ' + (oldA.truck || '—') + ' إلى ' + tk.code + '. السبب: ' + _why;
       D.insert('activities', { ref_e: 'operation', ref_code: o.code, kind: 'تبليغ تغيير عربية', note: _msg, done: 0, created_at: _now, created_by: u.username });
       if (_uid) { const _n = _notifyTyped([_uid], { title: 'تغيير عربية في نقلتك', body: _msg, url: '#/ops/' + o.code, tag: 'truck_change:' + o.code }, 'truck_change');
-        if (_n) { try { D.run("UPDATE activities SET notified_at=?, done=1 WHERE ref_code=? AND kind='تبليغ تغيير عربية' AND notified_at IS NULL", [_now, o.code]); } catch (e) {} } }
-    } catch (e) {} }
-    if (_why) { try { D.audit(u.username, 'truck_change_reason', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, reason: _why.slice(0, 300), truck_changed: _tc, driver_changed: _dc }); } catch (e) {} } }
+        if (_n) { try { D.run("UPDATE activities SET notified_at=?, done=1 WHERE ref_code=? AND kind='تبليغ تغيير عربية' AND notified_at IS NULL", [_now, o.code]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1700' });} } }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1701' });} }
+    if (_why) { try { D.audit(u.username, 'truck_change_reason', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, reason: _why.slice(0, 300), truck_changed: _tc, driver_changed: _dc }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1702' });} } }
   const atA = D.now();
   D.tx(() => {
     D.update('operations', o.code, { truck: tk.code, driver: dcode, supplier_snap: (tk.supplier || null), assigned_at: atA, assigned_by: u.username, assigned_source: (xa.kind === 'agent' ? 'agent_portal' : 'owner_portal'), client_ok: (String(o.truck || '') !== String(tk.code || '') ? 'بانتظار موافقة العميل' : o.client_ok), client_ok_at: (String(o.truck || '') !== String(tk.code || '') ? null : o.client_ok_at), owner_ok: null, owner_ok_at: null, owner_ok_by: null, owner_ok_note: null, driver_ok: null, driver_ok_at: null, driver_ok_by: null, driver_ok_note: null }, u.username);
     D.audit(u.username, 'op_owner_assign', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, at: atA });
-    try { require('./pflow').event(o.code, 'owner_assign', xa.kind, u.username, null, (oldA.truck || '—') + ' → ' + tk.code + ' · ' + (oldA.driver || '—') + ' → ' + dcode, 'portal'); } catch (e) {}
+    try { require('./pflow').event(o.code, 'owner_assign', xa.kind, u.username, null, (oldA.truck || '—') + ' → ' + tk.code + ' · ' + (oldA.driver || '—') + ' → ' + dcode, 'portal'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1707' });}
   });
-  try { require('./stages').ensureAssigned(o.code); } catch (e) {}
-  try { const NTA = require('./notify'); NTA.notify(NTA.driverUsers(dcode), { title: 'نقلة جديدة عليك', body: 'النقلة ' + o.code + '. افتح التطبيق للتفاصيل.', url: '/driver/#/home', tag: 'drv-assign-' + o.code + '-' + atA, type: 'trip', ref_type: 'trip', ref_code: o.code }); } catch (e) {}
+  try { require('./stages').ensureAssigned(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1709' });}
+  try { const NTA = require('./notify'); NTA.notify(NTA.driverUsers(dcode), { title: 'نقلة جديدة عليك', body: 'النقلة ' + o.code + '. افتح التطبيق للتفاصيل.', url: '/driver/#/home', tag: 'drv-assign-' + o.code + '-' + atA, type: 'trip', ref_type: 'trip', ref_code: o.code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1710' });}
   D.bump();
   return { ok: true, truck: tk.code, driver: dcode, from: oldA, at: atA };
 }
@@ -1785,7 +1786,7 @@ async function route(ctx) {
       D.db.prepare('INSERT INTO party_link_requests(user_id,username,party_code,phone,note,status,created_at,ip) VALUES(?,?,?,?,?,?,?,?)').run(u.id, String(u.username || ''), pc || null, ph || null, note || null, 'بانتظار الربط', D.now(), _ip);
     }
     try { const NT = require('./notify'); const ids = NT.staff(['admin', 'executive', 'ops']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط حساب طرف', title_en: 'Party link request', body: 'حساب ' + String(u.username || '') + ' عايز يتربط بطرف' + (pc ? ' (' + pc + ')' : '') + '.', body_en: 'Account ' + String(u.username || '') + ' asked to be linked to a party' + (pc ? ' (' + pc + ')' : '') + '.', url: '/staff/#/users', tag: 'linkreq-' + u.id, type: 'accounts' })); } catch (e) { require('./procsafe').note('swallowed_notify:linkreq', e, { where: 'portal.js:link-request' }); }
-    try { D.audit(String(u.username || ''), 'portal_link_request', 'users', String(u.id), { party_code: pc || undefined, has_phone: !!ph }); } catch (e) { }
+    try { D.audit(String(u.username || ''), 'portal_link_request', 'users', String(u.id), { party_code: pc || undefined, has_phone: !!ph }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1789' }); }
     return send(res, 200, { ok: true, request: latest() }), true;
   }
 
@@ -1837,7 +1838,7 @@ async function route(ctx) {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
       const xo = context(u); if (!xo) throw noParty();
       if (xo.kind !== 'supplier' && xo.kind !== 'owner') throw forbid('موافقة المالك من حساب المورد أو المالك فقط');
-      let bo = {}; try { bo = (await readBody(req, 4000)) || {}; } catch (e) { bo = {}; }
+      let bo = {}; try { bo = (await readBody(req, 4000)) || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1841' }); bo = {}; }
       // UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦): بوابة الاعتماد الواحدة في opsaccept.approveAuthority —
       // مالك العربية أو مسؤول التشغيل اللي المالك عيّنه، وعلى عربيته هو بس. مفيش فحص تاني هنا عشان تفضل بوابة واحدة.
       try { const rr = OA.decideOwner(u, xo.p.code, String(p[2]).trim(), bo.ok === true, bo.note); OT.log({ party: xo.p.code, u, action: bo.ok === true ? 'ship_approve' : 'ship_reject', ref_type: 'operations', ref_code: String(p[2]).trim(), detail: { note: bo.note || null } }); return send(res, 200, rr), true; }
@@ -1852,7 +1853,7 @@ async function route(ctx) {
       const truck3 = String(b3.truck || '').trim();
       if (!truck3) throw bad('اختر العربية');
       let owns3 = false;
-      try { owns3 = require('./linking').ownsTruck(truck3, xo3.p.code); } catch (e) { owns3 = false; }
+      try { owns3 = require('./linking').ownsTruck(truck3, xo3.p.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1856' }); owns3 = false; }
       if (!owns3) throw forbid('العربية ' + truck3 + ' مش على حسابك — المالك ينشئ نقلات على عربيته بس.');
       // الحقول المسموحة للمالك: بيانات الرحلة بس. مفيش أسعار ولا عميل ولا مورد ولا أي مبلغ.
       const row3 = {
@@ -1866,8 +1867,8 @@ async function route(ctx) {
         status: 'طلب'
       };
       const code3 = D.insert('operations', row3, u.username);
-      try { require('./stages').rec(code3, 1, { user: u.username, role: 'owner' }); } catch (e) { }
-      try { D.audit(u.username, 'owner_create_trip', 'operations', code3, { truck: truck3, party: xo3.p.code }); } catch (e) { }
+      try { require('./stages').rec(code3, 1, { user: u.username, role: 'owner' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1870' }); }
+      try { D.audit(u.username, 'owner_create_trip', 'operations', code3, { truck: truck3, party: xo3.p.code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1871' }); }
       return send(res, 200, { ok: true, code: code3, truck: truck3 }), true;
     }
     if (p[1] === 'ops' && p[2] && p[3] === 'assign') {
@@ -1894,7 +1895,7 @@ async function route(ctx) {
       if (OA.stateOf(op) !== 'accepted') throw forbid('التواصل مع السائق يفتح بعد قبول السواق للرحلة');
       const drv = xc.c.maps.drv.get(op.driver) || {};
       if (!drv.phone) throw bad('تليفون السائق غير مسجل');
-      let bb = {}; try { bb = (await readBody(req, 2000)) || {}; } catch (e) { bb = {}; }
+      let bb = {}; try { bb = (await readBody(req, 2000)) || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1898' }); bb = {}; }
       const ch = bb.channel === 'call' ? 'call' : 'whatsapp';
       ensureDriverContacts();
       const at = D.now();
@@ -1998,7 +1999,7 @@ async function route(ctx) {
       // قرار محمد 2026-12-17: الرفض يصل إلى العميل قبل أي خروج — هذا هو المسار الذي يناديه تطبيق العميل فعلًا.
       { const ADel = require('./account-delete');
         let _blocks = [], _chk = null;
-        try { _blocks = ADel.blocked(x.kind, x.p.code) || []; } catch (e) { _chk = e; _blocks = []; }
+        try { _blocks = ADel.blocked(x.kind, x.p.code) || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2002' }); _chk = e; _blocks = []; }
         // 2026-12-17 (main): سقوط الفحص لا يعني «لا موانع» — الحذف عملية مالية/قانونية، فنجعلها fail-closed.
         if (_chk) {
           try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'app', ip: clientIp(req, 60) }); } catch (e) { console.error('account_delete_check_failed log:', e && e.message); }
@@ -2006,7 +2007,7 @@ async function route(ctx) {
           return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' });
         }
         if (_blocks.length) {
-          try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(_blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'app' }); } catch (e) {}
+          try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(_blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'app' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2010' });}
           D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks: _blocks, surface: 'app' });
           return send(res, 409, { ok: false, blocked: true, blocks: _blocks, messages: _blocks.map((z) => z.msg || z.why), error: ADel.blockMessage(_blocks) || 'الحذف متوقف مؤقتًا.' }), true;
         } }
@@ -2030,9 +2031,9 @@ async function route(ctx) {
           detail: 'طلب حذف من التطبيق — الحساب فضل شغال لحد التنفيذ',
           username: u.username, role: u.role, surface: 'portal', ip: clientIp(req, 60), request_id: 'accdel-' + id
         });
-      } catch (e) {}
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2034' });}
       D.audit(u.username, 'portal_account_delete_request', 'users', u.username, { request: id, party: x.p.code, due_at: due, source: 'app' });
-      try { const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${require('./notifytext').cleanName(x.p.name) || 'حساب'} طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id }, 'account'); } catch (e) {}
+      try { const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${require('./notifytext').cleanName(x.p.name) || 'حساب'} طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id }, 'account'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2036' });}
       return send(res, 200, { ok: true, id, due_at: due }), true;
     }
     // ---- complaint-photos-route: صورة من صور الشكوى — بتتقرا من صاحب البلاغ بس (GET، بره بلوك الكتابة) ----
@@ -2069,7 +2070,7 @@ async function route(ctx) {
       const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
       if (!f) throw nf('الطلب غير موجود');
       if (String(f.client || '').toUpperCase() !== String(xq.p.code).toUpperCase()) {
-        try { D.audit(u.username, 'party_request_other_blocked', 'offers', f.code, { ip: clientIp(req, 60), role: u.role }); } catch (e) {}
+        try { D.audit(u.username, 'party_request_other_blocked', 'offers', f.code, { ip: clientIp(req, 60), role: u.role }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2073' });}
         throw nf('الطلب غير موجود');   // 2026-12-14 (قرار محمد): طلب ليس لك = نفس رد الطلب غير الموجود — لا فرق يكشف لأحد أن هذا الكود موجود
       }
       return send(res, 200, requestView(f, xq.perms, xq.c, xq.p.code)), true;
@@ -2109,21 +2110,22 @@ async function route(ctx) {
       //   كل حاجة scoped على الطرف اللي داخل: كود مش بتاعه = 404 (مش 403، لأن 403 بتقول إن الحاجة موجودة).
       const _xcR = (p[1] === 'claims' || p[1] === 'truck') ? context(u) : null;
       const _partyR = _xcR ? _xcR.p : null, _kindR = _xcR ? _xcR.kind : null;
-      const _cJSON = (v) => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
+      const _cJSON = (v) => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2113' }); return []; } };
       const _cRow = (code, partyCode) => { const r = D.db.prepare('SELECT * FROM claims WHERE code=?').get(String(code || '')); return (r && String(r.party || '').toUpperCase() === String(partyCode || '').toUpperCase()) ? r : null; };
-      const _cType = (incident) => { try { const r = D.db.prepare('SELECT type FROM incidents WHERE code=?').get(String(incident || '')); return (r && r.type) || null; } catch (e) { return null; } };
-      const _cAtts = (code) => { try { return D.db.prepare("SELECT id,name,mime,size,created_at FROM attachments WHERE entity='claims' AND ref_code=? ORDER BY id").all(code); } catch (e) { return []; } };
+      const _cType = (incident) => { try { const r = D.db.prepare('SELECT type FROM incidents WHERE code=?').get(String(incident || '')); return (r && r.type) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2115' }); return null; } };
+      const _cErrs = [];   // SILENT-READ-LOUD: أخطاء قراءة مرفقات المطالبة بترجع للشاشة مع الرد
+      const _cAtts = (code) => RD.tryRead('portal.claims.attachments', () => D.db.prepare("SELECT id,name,mime,size,created_at FROM attachments WHERE entity='claims' AND ref_code=? ORDER BY id").all(code), [], _cErrs);
       if (p[1] === 'claims' && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
         // 2026-12-22 (عيب ستيدج 130d9059): الجدول بيتعمل من claimstore.ensure — لو مفيش مطالبة اتفتحت قبل كده
         // الجدول مش موجود وprepare بيرمي → ٥٠٠ على قايمة فاضية. بنضمن الجدول وبنرجع فاضي بدل ما نقع.
-        try { require('./claimstore').ensure(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:claims.ensure' }); } catch (_) {} }
+        try { require('./claimstore').ensure(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:claims.ensure' }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2121' });} }
         if (!p[2]) {
           let rows = [];
           // 2026-12-22 (مراجعة main): الفشل ميتخفاش. لو الجدول مش موجود بعد ensure → قايمة فاضية (حالة مشروعة).
           // ولو الاستعلام نفسه بيرمي (عمود ناقص/قاعدة مقفولة) → الخطأ بيطلع 500 مش 200 كدّاب.
-          const _hasClaims = (() => { try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").get(); } catch (e) { return false; } })();
+          const _hasClaims = (() => { try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").get(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2126' }); return false; } })();
           if (_hasClaims) rows = D.db.prepare("SELECT * FROM claims WHERE UPPER(COALESCE(party,''))=UPPER(?) ORDER BY id DESC LIMIT 200").all(_partyR.code);
-          else { try { require('./procsafe').note('swallowed_write', new Error('claims table missing after ensure'), { where: 'portal.js:claims.list' }); } catch (_) {} rows = []; }
+          else { try { require('./procsafe').note('swallowed_write', new Error('claims table missing after ensure'), { where: 'portal.js:claims.list' }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2128' });} rows = []; }
           return send(res, 200, { claims: rows.map((r) => {
             const docs = _cJSON(r.docs); const hist = _cJSON(r.history);
             const lastAt = (hist.length && (hist[hist.length - 1].at || hist[hist.length - 1].created_at)) || r.decided_at || r.notified_at || r.created_at || r.date || null;
@@ -2138,7 +2140,7 @@ async function route(ctx) {
           const legacy = _cJSON(row.docs).map((nm, k) => ({ id: 'n:' + k, name: String(nm), mime: null, size: null, uploaded_at: null }));
           const files = _cAtts(row.code).map((a) => ({ id: String(a.id), name: a.name || '', mime: a.mime || null, size: a.size == null ? null : +a.size, uploaded_at: a.created_at || null }));
           return send(res, 200, {
-            code: row.code, type: _cType(row.incident), status: row.status || null,
+            code: row.code, type: _cType(row.incident), status: row.status || null, errors: _cErrs,
             timeline, docs: legacy.concat(files),
             amount: row.amount == null ? null : +row.amount,
             payout: { amount: null, paid_at: null, status: null }   // مفيش صرف مطالبة مسجّل في claims — بيتسجل في الحسابات
@@ -2154,10 +2156,11 @@ async function route(ctx) {
       }
       if (p[1] === 'truck' && p[2] && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
         const t = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(p[2]));
-        const owned = !!t && (() => { try { return require('./linking').ownsTruck(t.code, _partyR.code); } catch (e) { return false; } })();
+        const _tErrs = [];   // SILENT-READ-LOUD: أخطاء قراءة بيانات العربية بترجع للشاشة
+        const owned = !!t && (() => { try { return require('./linking').ownsTruck(t.code, _partyR.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2160' }); return false; } })();
         // 2026-12-22 (عيب ستيدج): العربية المسندة لرحلة العميل مش ملكه — كانت بترجع ٤٠٤ وهي مسندة له فعلًا.
         // نفس مصدر docscore.clientView: عربيات نقلات العميل.
-        const assignedToMe = !!t && (() => { try { return !!D.db.prepare("SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer WHERE o.truck=? AND UPPER(COALESCE(f.client,''))=UPPER(?) LIMIT 1").get(t.code, _partyR.code); } catch (e) { return false; } })();
+        const assignedToMe = !!t && !!RD.tryRead('portal.truck.assigned', () => D.db.prepare("SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer WHERE o.truck=? AND UPPER(COALESCE(f.client,''))=UPPER(?) LIMIT 1").get(t.code, _partyR.code), false, _tErrs);
         const mineT = !!t && (owned || assignedToMe || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
         if (!mineT) throw nf('الشاحنة غير موجودة');   // ٤٠٤ مش ٤٠٣
         if (p[3] === 'photo' && p[4]) {
@@ -2168,9 +2171,8 @@ async function route(ctx) {
         if (p[3]) throw nf();
         const today = K.todayISO();
         const doc = (exp) => { const d = String(exp || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { expires_at: null, ok: null }; return { expires_at: d, ok: d >= today }; };
-        const photos = (() => { try { return D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية') ORDER BY id").all(t.code).map((a) => '/api/portal/truck/' + encodeURIComponent(t.code) + '/photo/' + a.id); } catch (e) { return []; } })();
-        const drv = (() => {
-          try {
+        const photos = RD.tryRead('portal.truck.photos', () => D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية') ORDER BY id").all(t.code).map((a) => '/api/portal/truck/' + encodeURIComponent(t.code) + '/photo/' + a.id), [], _tErrs);
+        const drv = RD.tryRead('portal.truck.driver', () => {
             const op = D.db.prepare('SELECT driver FROM operations WHERE truck=? AND COALESCE(driver,\'\')<>\'\' AND status NOT IN (?,?,?) ORDER BY id DESC LIMIT 1').get(t.code, STG.OP_CANCELED, STG.OP_DELIVERED, STG.OP_FIN_CLOSED);
             if (!op) return null;
             const d = D.db.prepare('SELECT name, phone FROM drivers WHERE code=?').get(String(op.driver));
@@ -2178,12 +2180,11 @@ async function route(ctx) {
             const ph = String(d.phone || '').replace(/\D/g, '');
             // PHONE-MASK-REVEALS-3-DIGITS: قناع كامل — مفيش أي جزء من الرقم (آخر ٣ أرقام كانت بتكشف جزء من رقم السواق).
             return { name: d.name || '', phone_masked: ph ? '*'.repeat(8) : null };
-          } catch (e) { return null; }
-        })();
+        }, null, _tErrs);
         return send(res, 200, {
           code: t.code, plate: t.head_plate || t.plate || null, make_model: [t.brand, t.model].filter(Boolean).join(' ') || null, year: t.year == null ? null : +t.year, status: t.status || null,
           docs: { license: doc(t.license_exp), insurance: doc(t.insurance_exp), inspection: doc(t.inspection_exp) },   // مفيش حقل فحص دوري على العربيات — بيرجع nulls
-          assigned_driver: drv, photos
+          assigned_driver: drv, photos, errors: _tErrs
         }), true;
       }
 
@@ -2192,7 +2193,7 @@ async function route(ctx) {
       // CLIENT-DOCS-GATE: أوراق العميل إجبارية قبل أي طلب نقل من الشاشة (ويب) — نفس بوابة reqquote
       if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[2] && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {   // PORTAL-DRAFT-ROUTE-ALWAYS-400 (٢٨ ديسمبر): المسودة (p[2]='draft') مش طلب — البوابة على الإرسال بس
         // 2653: لو الناقص مستندات، العميل بيوصله إشعار في الجرس بنوعه ورابط صفحة المستندات
-        { try { const _dq = require('./reqquote').clientDocs(party.code); if (_dq && _dq.ok === false && _dq.missing && _dq.missing.length) require('./notifbell').docMissing(party.code, _dq.missing); } catch (e) {} }
+        { try { const _dq = require('./reqquote').clientDocs(party.code); if (_dq && _dq.ok === false && _dq.missing && _dq.missing.length) require('./notifbell').docMissing(party.code, _dq.missing); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2196' });} }
         // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): اللي سجّل من غير إيميل مايعملش أول طلب قبل ما الشركة تعتمده.
         // الحارس مركزي في onboard.needsApprovalBeforeOrder (عنده إيميل ⇒ مفيش انتظار · من غير إيميل وصف التسجيل لسه بانتظار ⇒ مفيش طلب).
         { const _ne = require('./onboard').needsApprovalBeforeOrder(u); if (_ne) throw bad('حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'); }
@@ -2282,7 +2283,7 @@ async function route(ctx) {
         const _unknown = Object.keys(b).filter(k => !_known.has(k));
         if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.');
         // UJ-PORTAL-FIELDS-01: أي مفتاح مش في قايمة سماح العميل بيتشال — حتى لو السيلز مسموح له بيه
-        try { if (b && b.pay_terms != null) b._raw_pay_terms = String(b.pay_terms); } catch (e) {}   // ٢٥ ديسمبر ١١:١٧م: للـتسجيل بس — مش قيمة
+        try { if (b && b.pay_terms != null) b._raw_pay_terms = String(b.pay_terms); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2286' });}   // ٢٥ ديسمبر ١١:١٧م: للـتسجيل بس — مش قيمة
         for (const _ak of Object.keys(b)) if (!PORTAL_ALLOW.has(_ak) && _ak !== '_raw_pay_terms') delete b[_ak];   // أ٤: _raw_pay_terms للتدقيق بس — كان بيتحط قبل الفلتر وبيمسح معاه فسطر الرفض ماكانش بيتكتب
         // بعد الحذف: النسبة افتراضي ديزل على الإنشاء، وبتتشال من تعديل العميل فحق الستاف محفوظ
         if (p[2]) delete b.weigh_tol; else b.weigh_tol = 0.003;
@@ -2304,7 +2305,7 @@ async function route(ctx) {
           if (TR.tooMany('paystart|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.'); }
         const _reuse_pending = (() => {   // 2026-12-09: منع لينكات دفع معلّقة متعددة لنفس البوليصة/المرحلة (عيب دفع زيادة)
           const PLp = require('./paylink');
-          let bid = null; try { const br = D.db.prepare('SELECT id FROM bols WHERE 1=1' + D.noTest('bols') + ' AND bol_no=?').get(String(mine.bol_no || '')); bid = br ? br.id : null; } catch (e) { bid = null; }
+          let bid = null; try { const br = D.db.prepare('SELECT id FROM bols WHERE 1=1' + D.noTest('bols') + ' AND bol_no=?').get(String(mine.bol_no || '')); bid = br ? br.id : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2308' }); bid = null; }
           if (!bid) return { same: null, pending: 0 };
           let same = null, pending = 0;
           try {
@@ -2314,12 +2315,12 @@ async function route(ctx) {
               if (String(r.milestone) === String((mine.next || {}).k) && !same) same = r;
               pending += Number(r.amount || 0);
             }
-          } catch (e) { same = null; pending = 0; }
+          } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2318' }); same = null; pending = 0; }
           return { same, pending };
         })();
         if (_reuse_pending.same) {   // فيه لينك شغال لنفس المرحلة: نرجّعه بدل ما نعمل واحد جديد
           const _l = _reuse_pending.same; let _base = '';
-          try { _base = String(require('./paylink').cfg().redirectBase || process.env.PUBLIC_URL || 'https://test.diziel.app').replace(/\/+$/, ''); } catch (e) { _base = ''; }
+          try { _base = String(require('./paylink').cfg().redirectBase || process.env.PUBLIC_URL || 'https://test.diziel.app').replace(/\/+$/, ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2323' }); _base = ''; }
           return send(res, 200, { ok: true, reused: true, url: _l.redirect_url || null, result_url: _base + '/pay/result?t=' + _l.pay_token, amount: Number(_l.amount || 0), milestone: _l.milestone, bol_no: mine.bol_no, note: 'يوجد رابط دفع شغال على هذه المرحلة — أكمله بدل فتح رابط جديد.' }), true;
         }
         { const _cap = Math.round((Math.round((Number(mine.total) - Number(mine.paid)) * 100) / 100 - _reuse_pending.pending) * 100) / 100;   // السقف = المتبقي ناقص اللينكات المعلّقة
@@ -2336,7 +2337,7 @@ async function route(ctx) {
       if (p[1] === 'pay-method' && !p[2] && kind === 'client') {   // 2026-12-06: حفظ طريقة الدفع على حساب العميل
         const methods = payMethodsFor(u);
         const mv = String(b.method || '').trim(); if (!methods.includes(mv)) throw bad('اختار طريقة دفع من الطرق المتاحة لحسابك');
-        let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; }
+        let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2340' }); up = {}; }
         up.pay_method = mv; D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(up), u.id);
         D.audit(u.username, 'pay_method_set', 'users', String(u.id), { method: mv });
         return send(res, 200, { ok: true, current: mv }), true;
@@ -2352,7 +2353,7 @@ async function route(ctx) {
           D.audit(u.username, ok ? 'bol_approve' : 'bol_object', 'bols', row.bol_no, { version: row.version, decision: dec, reason: ok ? undefined : why.slice(0, 300), party: party.code });
         });
         D.bump();
-        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(M.MANAGERS), { title: ok ? 'العميل وافق على بوليصة' : 'العميل قدّم اعتراض على بوليصة', body: `${row.bol_no} (إصدار ${row.version}) — ${party.name}` + (ok ? '' : ': ' + why.slice(0, 120)), url: '/staff/#/bol/' + encodeURIComponent(row.bol_no), tag: 'boldec-' + row.bol_no }, 'contract'); } catch (e) {}
+        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(M.MANAGERS), { title: ok ? 'العميل وافق على بوليصة' : 'العميل قدّم اعتراض على بوليصة', body: `${row.bol_no} (إصدار ${row.version}) — ${party.name}` + (ok ? '' : ': ' + why.slice(0, 120)), url: '/staff/#/bol/' + encodeURIComponent(row.bol_no), tag: 'boldec-' + row.bol_no }, 'contract'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2356' });}
         // 2026-12-18 (بند ١٧١): التحفظ يوصل للناقل نفسه — مش للمدراء بس
         if (!ok) {
           try {
@@ -2361,7 +2362,7 @@ async function route(ctx) {
             const _op = D.db.prepare('SELECT o.code, COALESCE(NULLIF(o.supplier_snap,\'\'), (SELECT t.supplier FROM trucks t WHERE t.code=o.truck)) AS supplier FROM operations o WHERE o.code=(SELECT op_code FROM bols WHERE bol_no=?)').get(row.bol_no);
             const _ids = _op && _op.supplier ? require('./notify').party(_op.supplier) : [];
             if (_ids.length) { const _n = require('./bolobj').objectionNotice(row.bol_no, why); if (_n) require('./notify').safe(() => require('./notify').notify(_ids, _n)); }
-          } catch (e) {}
+          } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2365' });}
         }
         return send(res, 200, { ok: true, decision: dec, at: D.now() }), true;
       }
@@ -2412,7 +2413,7 @@ async function route(ctx) {
           const _rm = OT.removeMember({ username: p[2], party: party.code, by: u.username });
           if (_rm && _rm.err) { if (_rm.err.indexOf('صاحب الحساب') >= 0) throw forbid(_rm.err); throw bad(_rm.err); }
           D.audit(u.username, 'team_remove', 'parties', party.code, { username: p[2], sessions_killed: _rm.sessions_killed });
-          try { D.bump(); } catch (e) {}
+          try { D.bump(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2416' });}
           return send(res, 200, _rm), true;
         }
         if ((method === 'PUT') !== !!p[2]) throw nf();
@@ -2432,13 +2433,13 @@ async function route(ctx) {
           const username = newUsername(party); const pw = tempPassword(); const hh = D.hashPw(pw); const perms = teamPerms(b.perms, { member: true, pending: true, owner: false, by: u.username });
           const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email) VALUES(?,?,?,?,?,?,?,1,0,?,?)').run(username, name, ROLE, hh.salt, hh.hash, party.code, JSON.stringify(perms), D.now(), em2).lastInsertRowid;
           D.audit(u.username, 'team_create', 'parties', party.code, { username, name, perms }); D.bump();
-          try { require('./persons').onAccountCreated({ username, party: party.code }); } catch (e) { }   // persons-link-hook: عضو الفريق بياخد شخص الطرف
+          try { require('./persons').onAccountCreated({ username, party: party.code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2436' }); }   // persons-link-hook: عضو الفريق بياخد شخص الطرف
           return send(res, 200, { id: Number(id), username, password: pw, pending: true }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
         }
         const t = D.db.prepare('SELECT * FROM users WHERE id=? AND role=? AND party=?').get(+p[2], ROLE, party.code); if (!t || rawPerms(t).member !== true) throw nf('الحساب غير موجود'); const cur = rawPerms(t); const out = { ok: true }; const log = {};
         if ('name' in b && String(b.name).trim().length >= 3) { D.db.prepare('UPDATE users SET name=? WHERE id=?').run(String(b.name).trim().slice(0, 80), t.id); log.name = true; }
         if ('perms' in b) { const np = teamPerms(b.perms, cur); D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(np), t.id); log.perms = np; }
-        if ('active' in b) { if (b.active && cur.pending) throw bad('الحساب ما زال ينتظر موافقة الشركة'); if (b.active && cur.rejected) throw bad('الشركة رفضت هذا الحساب. تواصل مع الشركة.'); D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) { try { log.sessions = require('./sessionkill').killAll(D, t.id, 'team_deactivate'); } catch (e) { try { require('./authtok').endSessions(t.id); } catch (e2) { } } } log.active = !!b.active; }   // بند إبطال جلسات عضو الفريق (رسالة محمد 281724836): تعطيل العضو = إنهاء جلساته وإلغاء توكنات التحديث + صف session_kill في سجل الحركة
+        if ('active' in b) { if (b.active && cur.pending) throw bad('الحساب ما زال ينتظر موافقة الشركة'); if (b.active && cur.rejected) throw bad('الشركة رفضت هذا الحساب. تواصل مع الشركة.'); D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) { try { log.sessions = require('./sessionkill').killAll(D, t.id, 'team_deactivate'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2442' }); try { require('./authtok').endSessions(t.id); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2442' }); } } } log.active = !!b.active; }   // بند إبطال جلسات عضو الفريق (رسالة محمد 281724836): تعطيل العضو = إنهاء جلساته وإلغاء توكنات التحديث + صف session_kill في سجل الحركة
         if (b.reset) { const pw = tempPassword(); const hh = D.hashPw(pw); D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(hh.salt, hh.hash, t.id); require('./authtok').endSessions(t.id); out.password = pw; out.username = t.username; log.reset = true; }
         D.audit(u.username, 'team_update', 'parties', party.code, Object.assign({ username: t.username }, log)); D.bump();
         return send(res, 200, out), true;
@@ -2520,8 +2521,8 @@ async function route(ctx) {
           D.db.prepare('UPDATE client_contracts SET ins_type=?, cargo_value=? WHERE id=?').run(insType, cargoVal, id);
           ensureCtPayCols(); D.db.prepare('UPDATE client_contracts SET pay_terms=?, advance_pct=? WHERE id=?').run(ptm, advPct || null, id);
 
-          try { const NTc = require('./notify'); _notifyTyped(NTc.staffExact(['sales', 'admin', 'executive']), { title: kind2 === 'open' ? 'طلبات متعددة جديدة محتاج تسعير' : 'عقد مفتوح جديد — طلب عرض', body: `${party.name}: ${from} ← ${to} • ${dur}${kind2 === 'open' ? ' • ' + tc + ' عربية' : ''}`, url: '/staff/#/contracts', tag: 'contract-' + id }, 'offers'); } catch (e) {}
-          if (_rejected.length) { try { D.audit(u.username, 'client_payfields_rejected', 'client_contracts', String(id), { fields: _rejected, note: 'العميل بعت شروط دفع/مقدم/أجل — اترفضت واتسجلت، والقيمة بتتحدد من التسعير' }); } catch (e) {} }
+          try { const NTc = require('./notify'); _notifyTyped(NTc.staffExact(['sales', 'admin', 'executive']), { title: kind2 === 'open' ? 'طلبات متعددة جديدة محتاج تسعير' : 'عقد مفتوح جديد — طلب عرض', body: `${party.name}: ${from} ← ${to} • ${dur}${kind2 === 'open' ? ' • ' + tc + ' عربية' : ''}`, url: '/staff/#/contracts', tag: 'contract-' + id }, 'offers'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2524' });}
+          if (_rejected.length) { try { D.audit(u.username, 'client_payfields_rejected', 'client_contracts', String(id), { fields: _rejected, note: 'العميل بعت شروط دفع/مقدم/أجل — اترفضت واتسجلت، والقيمة بتتحدد من التسعير' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2525' });} }
           D.audit(u.username, 'contract_create', 'client_contracts', String(id), { kind: kind2 });
           return send(res, 200, { ok: true, id, contracts: contractsOf(party.code) }), true;
         }
@@ -2661,7 +2662,7 @@ async function route(ctx) {
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
         let _openCode = null;
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
-          const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
+          const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2665' }); } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
           const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
           if (_open && _open.code) _openCode = _open.code; }   // DRAFT-STEP-SAVE-LOST (٣١ ديسمبر ٢٠٢٦): كان return هنا قبل بلوك الحفظ — فكل حقول الخطوة (السداد وغيره) كانت بتضيع على أي حساب عنده مسودة مفتوحة. بقى بيكمّل على نفس المسودة.
         // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
@@ -2678,7 +2679,7 @@ async function route(ctx) {
         if (dcode) {   // DRAFT-STEP-SAVE-LOST: مسودة موجودة ⇒ نحدّث نفس الحقول اللي كانت بتتحفظ عند الإنشاء
           try { const _u = Object.assign({}, dr.out); delete _u.client; delete _u.code; delete _u.status;
             const _c = Object.keys(_u).filter((k) => _u[k] !== undefined && _u[k] !== null);
-            if (_c.length) { D.db.prepare('UPDATE offers SET ' + _c.map((c) => c + '=?').join(', ') + ' WHERE code=?').run(..._c.map((c) => _u[c]), dcode); D.bump(); } } catch (e) { try { require('./procsafe').note('draft_step_update', e); } catch (e2) {} }
+            if (_c.length) { D.db.prepare('UPDATE offers SET ' + _c.map((c) => c + '=?').join(', ') + ' WHERE code=?').run(..._c.map((c) => _u[c]), dcode); D.bump(); } } catch (e) { try { require('./procsafe').note('draft_step_update', e); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2682' });} }
         } else { dcode = D.tx(() => D.insert('offers', dr.out, u.username)); }
         // الحقول اللي prepare مابيسمحش بيها على المسودة (نوع الشجرة · السداد · الميعاد) بتتحفظ هنا بعد تحقق صريح.
         try {
@@ -2737,7 +2738,7 @@ async function route(ctx) {
           if (fl == null || fg == null) throw bad('حدد نقطة التحميل على الخريطة — إجبارية.');
           if (tl == null || tg == null) throw bad('حدد نقطة التسليم على الخريطة — إجبارية.');
           b.from_lat = fl; b.from_lng = fg; b.to_lat = tl; b.to_lng = tg;
-          try { const rk = await require('./geo').roadKm(fl, fg, tl, tg); if (rk) { b.distance_km = rk.km; b.distance_kind = rk.kind; } } catch (e) {}   // 2026-12-07: مسافة الطريق بتتسجل على الطلب
+          try { const rk = await require('./geo').roadKm(fl, fg, tl, tg); if (rk) { b.distance_km = rk.km; b.distance_kind = rk.kind; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2741' });}   // 2026-12-07: مسافة الطريق بتتسجل على الطلب
           // وصف الشاحنة (truck_desc) اتنقل للمرحلة 2 (تليجرام 67324154 + 67327543): هنا اختياري ولو اتبعت بيتراجع طوله بس
           const td = String(b.truck_desc || '').trim();
           if (td.length > 160) throw bad('وصف الشاحنة طويل (أقصى 160 حرف).');   // 2026-12-07: بقى فيه تفاصيل نوع النقل جواه
@@ -2770,7 +2771,7 @@ async function route(ctx) {
             if ((_nn && !_np) || (_np && !_nn)) throw bad('المُخطر الإضافي: الاسم والتليفون الاتنين مع بعض أو سيبهم فاضيين.');
             if (_np && !/^\+?\d{7,15}$/.test(_np)) throw bad('تليفون المُخطر غير صالح.'); b.notify_name = _nn || null; b.notify_phone = _np || null; }
           // mload-order (2026-12-10): العدد الأول (من العميل أو من حمولة نوع الشاحنة)، وبعده max_load = الحمولة الكلية ÷ العدد
-          if (!(Number(b.trucks_needed) > 0) && Number(b.tons) > 0) { try { const _PR = require('./pricing'); const _cap = _PR.capacityOf(_PR.get(), String(b.truck_type || '')); if (_cap > 0) b.trucks_needed = Math.max(1, Math.ceil(Number(b.tons) / _cap)); } catch (e) {} }   // mload-order: العدد من حمولة نوع الشاحنة الأول
+          if (!(Number(b.trucks_needed) > 0) && Number(b.tons) > 0) { try { const _PR = require('./pricing'); const _cap = _PR.capacityOf(_PR.get(), String(b.truck_type || '')); if (_cap > 0) b.trucks_needed = Math.max(1, Math.ceil(Number(b.tons) / _cap)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2774' });} }   // mload-order: العدد من حمولة نوع الشاحنة الأول
           const nT = Math.max(1, Number(b.trucks_needed) || 1);
           if (nT > 1) {
             const ml = Number(b.max_load);
@@ -2793,7 +2794,7 @@ async function route(ctx) {
           const dup = D.db.prepare("SELECT * FROM offers WHERE 1=1" + D.noTest('offers') + " AND client=? AND status=?").all(party.code, STG.OFFER_NEW).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
           if (dup) throw require('./msgs').err('ORDER_ALREADY_SUBMITTED', { code: dup.code }, bad);
         }
-        { const pmList = payMethodsFor(u); if (b.pay_method && !pmList.includes(String(b.pay_method)) && !payMethodOk(String(b.pay_method))) { b._pay_method_raw = String(b.pay_method); delete b.pay_method; } else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) {} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
+        { const pmList = payMethodsFor(u); if (b.pay_method && !pmList.includes(String(b.pay_method)) && !payMethodOk(String(b.pay_method))) { b._pay_method_raw = String(b.pay_method); delete b.pay_method; } else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2797' });} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
         // 2026-12-06 (تليجرام 67385248): بند العطلة والتصريح ومدة الرحلة
         if (b.det_on != null) { const _d = String(b.det_on).trim(); const _no = ['', 'لا', 'لا توجد', '0', 'false', 'off'], _yes = ['نعم', '1', 'true', 'on']; if (_no.includes(_d)) delete b.det_on; else if (_yes.includes(_d)) b.det_on = 'التحميل والتعتيق'; else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.'); else b.det_on = _d; }
         if (b.det_bearer != null) { const _bb = ({ client: 'العميل', company: 'الشركة', 'العميل': 'العميل', 'الشركة': 'الشركة' })[String(b.det_bearer).trim()]; if (!_bb) delete b.det_bearer; else b.det_bearer = _bb; }
@@ -2835,20 +2836,20 @@ async function route(ctx) {
           // 2026-12-14 (قرار محمد): ميعاد السداد بيقبل العربي أو الكود، ووسيلة السداد من القايمة، وعدد الأقساط للآجل
           const PT_MAP = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };   // فوري = دفع كامل فوري، ومقدم (advance) ما زال مقبولًا للحالات القديمة
           // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): ميعاد السداد مايتاخدش من العميل — الافتراضي من إعدادات الشركة، والطلب بيتسجل عادي.
-          { const _st = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+          { const _st = (() => { try { return D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2839' }); return {}; } })();
             const _rejC = [];
             // pay_terms مش بيتشال من b هنا: بيتحول لكود ويستخدمه قرار الطبقة (عميل ⇒ فرض · وكيل/موظف ⇒ زي ما هو).
             // ومش في قايمة السماح فمش بيتسرب للصف من هنا.
             for (const _k of ['advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
               if (b[_k] != null && String(b[_k]) !== '') { _rejC.push(_k); delete b[_k]; }
             if (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '') _rejC.push('pay_terms');   // من الـbody الخام (الفلتر شاله من b)
-            if (_rejC.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: _rejC, where: 'portal.request_create', client: party.code }); } catch (e) {} }
+            if (_rejC.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: _rejC, where: 'portal.request_create', client: party.code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2846' });} }
             // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٦م (قرار محمد عبر main): العميل مايكتبش pay_terms — النظام بيحسبها.
             // فرد ⇒ عربون ١٠٪ (advance) · مؤسسة ⇒ شروط المشروع/الإعدادات، والافتراضي فوري.
             const _def = _st.defaults || {};
             const _isIndiv = require('./gates').isIndividualParty(party);
             const _defPT = PT_MAP[String(_def.pay_terms || '')] || (String(b.project || '').trim() ? 'advance' : (_isIndiv ? 'advance' : 'advance'));   // ٢٥ ديسمبر ١٠:٥٨م: الافتراضي كاش بدفعات ١٠/٥٠/٤٠ = عربون ١٠٪
-            if (b.pay_terms != null && String(b.pay_terms) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(b.pay_terms).slice(0, 40) }); } catch (e) {} }
+            if (b.pay_terms != null && String(b.pay_terms) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(b.pay_terms).slice(0, 40) }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2852' });} }
             // ٢٥ ديسمبر ١١:١٢م: ممنوع نكتب على b.pay_terms هنا — ده كان بيمسح قيمة الطالب قبل قرار الطبقة في سطر ~٢١٧٣.
             b._defPT = _defPT; delete b.advance_pct_x;
             if (_defPT === 'advance') { const _ap = Math.trunc(Number(_def.advance_pct) || 10); b.advance_pct = (_ap >= 1 && _ap <= 99) ? _ap : 10; } }
@@ -2864,7 +2865,7 @@ async function route(ctx) {
             } else { b.installment_count = 0; } }
           // ٢٥ ديسمبر ٢٠٢٦ (PORTAL-PRICE-FIELDS-WRITABLE — قرار main ١٠:٤٠م): نسبة المقدم مايتاخدش من مدخل العميل.
           // العميل يختار «مقدم» كتوقيت، لكن النسبة بتتحدد من الشركة. الرفض بيتسجل.
-          if (b.advance_pct != null && String(b.advance_pct) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', null, { fields: ['advance_pct'], where: 'portal.offer_create' }); } catch (e) {} }
+          if (b.advance_pct != null && String(b.advance_pct) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', null, { fields: ['advance_pct'], where: 'portal.offer_create' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2868' });} }
           delete b.advance_pct;
           if (pt === 'credit') {   // بند 413 (2026-12-18): الآجل بقى متاح للعميل المسجل — شرط parties.trusted اتشال بقرار المالك
             const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل';
@@ -2875,15 +2876,15 @@ async function route(ctx) {
         // 2026-12-15 (قرار محمد): نقاط الرحلة المتعددة وحقول الحاوية — تتحقق قبل أي كتابة
         ensureTripCols(); normalizeStops(b, bad); normalizeContainer(b, bad);
         // UJ-HAZ-01 (2026-12-22): تصريح المواد الخطرة لازم يتسجل على الطلب — التطبيق بيبعته والسيرفر كان بيرفضه كحقل غريب.
-        { try { const _hc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_hc.has('hazardous')) D.db.exec('ALTER TABLE offers ADD COLUMN hazardous TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.col' }); } catch (_) {} }
+        { try { const _hc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_hc.has('hazardous')) D.db.exec('ALTER TABLE offers ADD COLUMN hazardous TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.col' }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2879' });} }
           // HAZARDOUS-CLIENT-ONLY: التطبيق بيرفض المواد الخطرة، والسيرفر كان بيقبلها من الـAPI.
           if (b.hazardous !== undefined) { require('./hazmat').assertAllowed(b.hazardous, bad); b.hazardous = (b.hazardous === true || b.hazardous === 'true' || b.hazardous === 1 || b.hazardous === '1') ? 'نعم' : 'لا';
-            try { D.audit(u.username, require('./statuskeys').isYes(b.hazardous) ? 'request_hazardous_declared' : 'request_hazardous_no', 'offers', null, { ip: clientIp(req, 60), cargo: b.cargo || null, cargo_codes: b.cargo_codes || null }); } catch (e) {} } }
+            try { D.audit(u.username, require('./statuskeys').isYes(b.hazardous) ? 'request_hazardous_declared' : 'request_hazardous_no', 'offers', null, { ip: clientIp(req, 60), cargo: b.cargo || null, cargo_codes: b.cargo_codes || null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2882' });} } }
         // UJ-HAZ-02 (قرار محمد 2026-12-22): تفويض الحمولة (permit_cargo_auth) بيتحط من موظف بعد ما يشوف
         // التصريح الكتابي — مش من العميل. فمش مقبول في جسم طلب البوابة (لا إنشاء ولا تعديل).
-        const { out, after } = ctx.prepare('offers', Object.assign(pick([...PORTAL_FIELDS_CREATE]), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: [...PORTAL_FIELDS_CREATE, 'client', 'status', 'project', 'open_contract'] });
+        const { out, after } = ctx.prepare('offers', Object.assign(pick([...PORTAL_FIELDS_CREATE]), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2885' }); ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: [...PORTAL_FIELDS_CREATE, 'client', 'status', 'project', 'open_contract'] });
         // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٧م: pay_terms مش من العميل ومش من قايمة السماح — النظام بيحسبها ويحطها على الصف.
-        { const _st0 = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+        { const _st0 = (() => { try { return D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2887' }); return {}; } })();
           const _d0 = _st0.defaults || {};
           const _ind = require('./gates').isIndividualParty(party);
           const _PTM = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };
@@ -2897,7 +2898,7 @@ async function route(ctx) {
           out.pay_terms = _clientPT || _fallback;
           // أ٤ (مراجعة كلود ٢٥ ديسمبر): العميل بعت pay_terms والنظام فرض قيمته — الرفض يتسجل، مش يتشال في صمت.
           { const _rawPT = (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '') ? b._raw_pay_terms : ((b.pay_terms != null && String(b.pay_terms) !== '') ? b.pay_terms : null);
-            if (_rawPT != null) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(_rawPT).slice(0, 40), applied: out.pay_terms || null }); } catch (e) {} } }
+            if (_rawPT != null) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(_rawPT).slice(0, 40), applied: out.pay_terms || null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2901' });} } }
           if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; }
           // ٢٥ ديسمبر ١١:٠١م (قرار main): النظام بيملا وسيلة السداد وأيام الأجل كمان — مش العميل.
           // كاش ١٠/٥٠/٤٠ ⇒ pay_method=cash · credit_days=0. شروط المشروع آجل ⇒ pay_method=credit · credit_days من الشروط.
@@ -2907,7 +2908,7 @@ async function route(ctx) {
           else { out.pay_method = 'cash'; out.credit_days = 0; } }
         // WIZ-PAY-REQUESTED: اختيار العميل لجدول السداد يتسجل كطلب على الصف (pay_terms نفسه بيفضل للائتمان).
         try { const _rawPT2 = (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '') ? String(b._raw_pay_terms).trim() : ((b.pay_terms != null && String(b.pay_terms) !== '') ? String(b.pay_terms).trim() : '');
-          if (_rawPT2) D.db.prepare('UPDATE offers SET pay_terms_requested=? WHERE code=?').run(PAY_TERMS_CODE[_rawPT2] || _rawPT2, out.code); } catch (e) { try { require('./procsafe').note('pay_terms_requested_write', e); } catch (e2) {} }
+          if (_rawPT2) D.db.prepare('UPDATE offers SET pay_terms_requested=? WHERE code=?').run(PAY_TERMS_CODE[_rawPT2] || _rawPT2, out.code); } catch (e) { try { require('./procsafe').note('pay_terms_requested_write', e); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2911' });} }
         { try { const _wc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_wc.has('weigh_tol_at_create')) D.db.exec('ALTER TABLE offers ADD COLUMN weigh_tol_at_create TEXT'); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); }
           try { D.db.prepare('UPDATE offers SET weigh_tol_at_create=? WHERE code=?').run(D.now(), out.code); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); } }
         // UJ-HAZ-01: prepare بياخد أعمدة offers المعروفة وقت التحميل، فالعمود الجديد بيتكتب مباشرة بعد الإنشاء
@@ -2954,7 +2955,7 @@ async function route(ctx) {
         if (after) after(code);
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
         // UJ-HAZ-01: hazardous مش حقل في meta فـprepare بيرميه — بيتكتب هنا بعد ما الكود يتولّد
-        if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) {} } }
+        if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2958' });} } }
         // 1718 FM-12: إقرار التأمين (إفصاح إجباري) بيتسجل على الطلب نفسه — مفيش سعر تأمين في الرد
         if (b.ins_declaration) { const _ir = require('./reqsteps').persistOnOffer(code, b.ins_declaration); if (!_ir.ok) throw bad(_ir.message); out.ins_declaration = { by: _ir.by, policy_no: _ir.policy_no || null, ack: !!_ir.ack }; }
         if (_agentTerms) { try { D.db.prepare('UPDATE offers SET agent_code=?, agent_pct=?, source=? WHERE code=?').run(_agentTerms.agent, _agentTerms.trip_pct, 'تطبيق (وكيل)', code); } catch (e) { console.error('portal migrate:', (e && e.message) || e); } try { D.audit(u.username, 'agent_request', 'offers', code, { agent: _agentTerms.agent, trip_pct: _agentTerms.trip_pct }); } catch (e) { console.error('portal migrate:', (e && e.message) || e); } }
@@ -2982,7 +2983,7 @@ async function route(ctx) {
             try {
               const ids = roles.length ? NT.staff(roles) : [];   // أدوار حقيقية + مديري الأقسام (كان ops_mgr ومش دور موجود)
               _notifyTyped(ids, { title: 'طلب محتاج أوراق تفريغ', body: 'الطلب' + (require('./notifytext').offerLabel(code).has_route ? ' ' + require('./notifytext').offerLabel(code).ar : '') + ' محتاج أوراق من التفريغ. العنوان: ' + (addr || '—') + '. تكلفة الإرسال على مدير الشاحنة.', url: '/staff/#/offers/' + code, tag: 'unloadpapers-' + code }, 'offers');
-            } catch (e) {}
+            } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2986' });}
           } else if (ans) { D.tx(() => D.update('offers', code, { unload_papers: ans, unload_papers_addr: null, unload_papers_cost: null }, u.username)); }   // واتساب + توقيع إلكتروني: لا ورق ولا تكلفة
         }
         {   // 2026-12-07 (محمد — 74593402): مصروفات الطلب في جدول مستقل (نوع + مبلغ لكل سطر)
@@ -3002,8 +3003,8 @@ async function route(ctx) {
           } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:1568' }); }
         }
         _notifyTyped(NT.staff(M.MANAGERS), { title: 'طلب نقل جديد من عميل', body: `${party.name}: ${out.from_place} ← ${out.to_place}. محتاج مراجعتك وموافقتك.`, url: '/staff/#/approvals', tag: code }, 'approvals');
-        if (_ik) { try { IDM.save(u.id, 'portal/requests', _ik, { code }); } catch (e) { } }
-        if (out.load_limit_ton != null) { try { require('./actionlog').log({ action: 'create', entity: 'offers', entity_id: code, after: { truck_type: out.truck_type || null, cargo_ton: Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Math.round(Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) * 100) / 100 : null), load_gross_ton: out.load_gross_ton, load_tare_ton: out.load_tare_ton, load_allowed_ton: out.load_limit_ton, load_over_pct: out.load_over_pct, load_confirm_by: out.load_confirm_by || null }, username: u.username, role: u.role, detail: out.load_over_pct > 0 ? ('حمولة أعلى من المسموح بـ' + out.load_over_pct + '% — اتأكدت من ' + (out.load_confirm_by || '') + ' — إجمالي ' + out.load_gross_ton + ' − فارغ ' + out.load_tare_ton + ' = ' + out.load_limit_ton + ' طن') : 'داخل حد الحمولة' }); } catch (e) { } }
+        if (_ik) { try { IDM.save(u.id, 'portal/requests', _ik, { code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3006' }); } }
+        if (out.load_limit_ton != null) { try { require('./actionlog').log({ action: 'create', entity: 'offers', entity_id: code, after: { truck_type: out.truck_type || null, cargo_ton: Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Math.round(Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) * 100) / 100 : null), load_gross_ton: out.load_gross_ton, load_tare_ton: out.load_tare_ton, load_allowed_ton: out.load_limit_ton, load_over_pct: out.load_over_pct, load_confirm_by: out.load_confirm_by || null }, username: u.username, role: u.role, detail: out.load_over_pct > 0 ? ('حمولة أعلى من المسموح بـ' + out.load_over_pct + '% — اتأكدت من ' + (out.load_confirm_by || '') + ' — إجمالي ' + out.load_gross_ton + ' − فارغ ' + out.load_tare_ton + ' = ' + out.load_limit_ton + ' طن') : 'داخل حد الحمولة' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3007' }); } }
         const _terms = _agentTerms || { kind: 'client', role: 'client', pay_terms: out.pay_terms || null, credit_days: out.credit_days || null, trusted: !!party.trusted };   // WP-01: الراوت بيرجّع شروط صاحب الطلب (وكيل أو عميل)
         // ٢٥ ديسمبر ١١:٠٤م (قرار محمد): الرد بيرجّع الشروط اللي اتحفظت فعلًا + رسالة إن الشروط بتتحدد من ديزل — مش اللي العميل بعته.
         return send(res, 200, { code, terms: _terms,
@@ -3036,7 +3037,7 @@ async function route(ctx) {
         { const _rej = [];
           for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
             if (b[_k] != null && String(b[_k]) !== '') _rej.push(_k);
-          if (_rej.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', String(cur.code || ''), { fields: _rej, where: 'portal.request_update' }); } catch (e) {} }
+          if (_rej.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', String(cur.code || ''), { fields: _rej, where: 'portal.request_update' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3040' });} }
           for (const _k of _rej) delete b[_k]; }
         const patch = pick([...PORTAL_FIELDS_EDIT]);
         if (b.note != null && !String(b.notes || '').trim()) patch.notes = String(b.note).trim().slice(0, 500);
@@ -3068,7 +3069,7 @@ async function route(ctx) {
         const keys = Object.keys(out).filter(k => String(out[k] == null ? '' : out[k]) !== String(cur[k] == null ? '' : cur[k]));
         if (!keys.length) throw bad('لا يوجد أي تعديل في الطلب');
         D.tx(() => { D.update('offers', cur.code, out, u.username); D.audit(u.username, 'client_request_edit', 'offers', cur.code, { fields: keys.slice(0, 30) }); });
-        try { const NT3 = require('./notify'); _notifyTyped(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code }, 'offers'); } catch (e) {}
+        try { const NT3 = require('./notify'); _notifyTyped(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code }, 'offers'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3072' });}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, changed: keys }), true;
       }
       // بند 408 (الموانع — شرط ثابت): العميل يأكّد بيانات الطلب نفسه (مش السعر) قبل ما الستاف يبدأ يسعّر.
@@ -3078,7 +3079,7 @@ async function route(ctx) {
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
         if (!['جديد', 'ناقص بيانات', 'قيد التسعير'].includes(String(cur.status || '').trim()) || isPriced(cur)) throw bad('هذا الطلب سُعِّر بالفعل أو خرج من مرحلة تأكيد البيانات.');
         D.tx(() => { D.update('offers', cur.code, { data_confirmed_at: D.now(), data_confirmed_by: (u.name || u.username) + ' (' + party.name + ')' }, u.username); D.audit(u.username, 'client_data_confirm', 'offers', cur.code, {}); });
-        try { const NT5 = require('./notify'); _notifyTyped(NT5.staff(M.MANAGERS.concat(['sales'])), { title: 'العميل أكّد بيانات طلبه', body: `${party.name} راجع وأكّد بيانات الطلب ${cur.code} — جاهز للتسعير.`, url: '/staff/#/offers/' + cur.code, tag: 'dataconfirm-' + cur.code }, 'offers'); } catch (e) {}
+        try { const NT5 = require('./notify'); _notifyTyped(NT5.staff(M.MANAGERS.concat(['sales'])), { title: 'العميل أكّد بيانات طلبه', body: `${party.name} راجع وأكّد بيانات الطلب ${cur.code} — جاهز للتسعير.`, url: '/staff/#/offers/' + cur.code, tag: 'dataconfirm-' + cur.code }, 'offers'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3082' });}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, data_confirmed: true }), true;
       }
       // بند 168 (متطلب مستشار ٤ — الموانع): العميل يأكّد كتابةً السعر النهائي بالظبط، ويتسجل وقت التأكيد
@@ -3092,7 +3093,7 @@ async function route(ctx) {
         const sentPrice = Number(cur.price); if (!(sentPrice > 0)) throw bad('لا يوجد سعر مرسل على هذا الطلب بعد.');
         const given = Number(b.price); if (!Number.isFinite(given) || Math.round(given * 100) !== Math.round(sentPrice * 100)) throw bad('السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (' + sentPrice + '). حدّث الصفحة وأكّد السعر الظاهر فعليًا.');
         D.tx(() => { D.update('offers', cur.code, { price_confirmed_at: D.now(), price_confirmed_by: (u.name || u.username) + ' (' + party.name + ')', pricing_state: 'accepted' }, u.username); D.audit(u.username, 'client_price_confirm', 'offers', cur.code, { price: sentPrice }); });
-        try { const NT4 = require('./notify'); _notifyTyped(NT4.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد السعر', body: `${party.name} أكّد السعر النهائي (${sentPrice}) على الطلب ${cur.code} كتابةً.`, url: '/staff/#/offers/' + cur.code, tag: 'priceconfirm-' + cur.code }, 'offers'); } catch (e) {}
+        try { const NT4 = require('./notify'); _notifyTyped(NT4.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد السعر', body: `${party.name} أكّد السعر النهائي (${sentPrice}) على الطلب ${cur.code} كتابةً.`, url: '/staff/#/offers/' + cur.code, tag: 'priceconfirm-' + cur.code }, 'offers'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3096' });}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, price_confirmed: true }), true;
       }
       if (p[1] === 'requests' && p[2] && p[3] === 'offers' && p[4] && REQ_ACCT(x)) return send(res, 200, (b && b.counter != null ? require('./quotes').clientCounter(ctx, x, p[2], p[4], b) : require('./quotes').clientDecide(ctx, x, p[2], p[4], b)), true);   // العميل: قبول/رفض عرض، أو اقتراح سعر (تفاوض)   // العميل يقبل أو يرفض عرض مورد على طلبه
@@ -3174,7 +3175,7 @@ async function route(ctx) {
             received_at: bb.received_at, note: bb.note, operation: opc || undefined, status: 'pending',
           }, u);
         } catch (e) { throw bad(e && e.message ? e.message : 'تعذر تسجيل الشيك'); }
-        try { const NT6 = require('./notify'); _notifyTyped(NT6.staff(M.MANAGERS.concat(['accountant'])), { title: 'شيك جديد من ' + (party.name || xq.p.code), body: `إيصال ${v.receipt_no} — ${v.amount} — بنك ${v.bank || ''} — استحقاق ${v.cheque_date || ''}`, url: '/staff/#/paymentreceipts', tag: 'cheque-' + v.receipt_no }, 'money'); } catch (e) {}
+        try { const NT6 = require('./notify'); _notifyTyped(NT6.staff(M.MANAGERS.concat(['accountant'])), { title: 'شيك جديد من ' + (party.name || xq.p.code), body: `إيصال ${v.receipt_no} — ${v.amount} — بنك ${v.bank || ''} — استحقاق ${v.cheque_date || ''}`, url: '/staff/#/paymentreceipts', tag: 'cheque-' + v.receipt_no }, 'money'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3178' });}
         return send(res, 200, v), true;
       }
       if (p[1] === 'shipments' && p[2] && p[3] === 'received' && kind === 'client' && method === 'POST') {
@@ -3182,8 +3183,8 @@ async function route(ctx) {
         const at = D.now(); const by = String(u.name || u.username || '').trim().slice(0, 60) || 'العميل';
         const note = String((b && b.note) || '').trim().slice(0, 300) || null;
         D.db.prepare('UPDATE operations SET client_received_at=COALESCE(client_received_at,?), client_received_by=COALESCE(client_received_by,?), client_received_note=COALESCE(?,client_received_note) WHERE code=?').run(at, by, note, o.code);
-        try { D.audit(u.username, 'client_received', 'operations', o.code, { note: note || null, at }); } catch (e) {}
-        try { const NT5 = require('./notify'); _notifyTyped(NT5.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد استلام النقلة ' + o.code, body: `${party.name}: ${o.from_place || ''} ← ${o.to_place || ''}${note ? ' — ' + note : ''}`, url: '/staff/#/operations/' + o.code, tag: 'recv-' + o.code }, 'trip'); } catch (e) {}
+        try { D.audit(u.username, 'client_received', 'operations', o.code, { note: note || null, at }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3186' });}
+        try { const NT5 = require('./notify'); _notifyTyped(NT5.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد استلام النقلة ' + o.code, body: `${party.name}: ${o.from_place || ''} ← ${o.to_place || ''}${note ? ' — ' + note : ''}`, url: '/staff/#/operations/' + o.code, tag: 'recv-' + o.code }, 'trip'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3187' });}
         const row = D.db.prepare('SELECT client_received_at, client_received_by, client_received_note FROM operations WHERE code=?').get(o.code);
         return send(res, 200, { ok: true, code: o.code, client_received_at: row.client_received_at, client_received_by: row.client_received_by, client_received_note: row.client_received_note }), true;
       }
@@ -3193,7 +3194,7 @@ async function route(ctx) {
         if (!no) throw bad('مفيش لينك تتبع متولّد على الرحلة دي');
         const rv = PT.revoke(no, u.username || u.name || 'portal');
         if (!rv.ok) throw bad(rv.error || 'تعذّر إيقاف اللينك');
-        try { require('./notify'); } catch (e) { }
+        try { require('./notify'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3197' }); }
         return send(res, 200, { ok: true, track_no: no, stopped: true }), true;
       }
       // العطلة بالساعات استرشادية: العميل يوافق على مبلغها أو يرفضه بسبب قبل ما تدخل حسابه وحساب المورد
@@ -3212,7 +3213,7 @@ async function route(ctx) {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); // MOVE-GATE-CLIENT-WINDOW-CLOSES (٣٠/١٢/٢٠٢٦): النافذة كانت بتتقفل بمجرد إن client_ok فاضي (أو المالك/السواق وافقوا قبل العميل)،
         //   والعميل كان بياخد ٤٠٠ «مش محتاجة موافقتك» والبوابة مستنية موافقته. النافذة مفتوحة لحد ما مرحلة التحرك تعدي.
         if (require('./statuskeys').isApproved(o.client_ok) || String(o.client_ok || '') === 'مرفوض') throw bad('موافقتك على السيارة مسجلة بالفعل');
-        if (o.status !== STG.OP_IN_PROGRESS || (() => { try { return require('./stages').has(o.code, SG.NUM.MOVE_LOAD); } catch (e) { return false; } })()) throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === STG.CLIENT_APPROVED) throw bad('وافقت على هذه السيارة بالفعل');
+        if (o.status !== STG.OP_IN_PROGRESS || (() => { try { return require('./stages').has(o.code, SG.NUM.MOVE_LOAD); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3216' }); return false; } })()) throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === STG.CLIENT_APPROVED) throw bad('وافقت على هذه السيارة بالفعل');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض لنرشّح سيارة مناسبة');
         // أمر-١٨١: صاحب الحساب = العميل نفسه. عضو فريق عنده = موظف عند العميل مسؤول عن التشغيل،
         // فموافقته بتتسجل «بدل العميل» بالاسم والوقت. والنقلات متقصورة عليه أصلًا (mineOps على طرفه).
@@ -3259,8 +3260,8 @@ async function route(ctx) {
           const _dp = require('./stages').deliveryProofOk(o.code);
           if (!_dp.ok) throw bad(_dp.why);
           const _OL = require('./ownerlock');
-          if (!_OL.isLocked(o.code)) { try { D.audit(u.username, 'settle_client_block_owner', 'operations', o.code, { reason: 'no_owner_lock' }); } catch (e) {} throw bad('حق صاحب العربية مش محجوز على الرحلة — مفيش إقفال قبل ما حقه يتقفل.'); }
-          if (_OL.amountOf(o.code) === 0) { _ownerWarn = 'حق صاحب العربية مقفول بصفر'; try { D.audit(u.username, 'settle_client_owner_zero', 'operations', o.code, { amount: 0 }); } catch (e) {} }
+          if (!_OL.isLocked(o.code)) { try { D.audit(u.username, 'settle_client_block_owner', 'operations', o.code, { reason: 'no_owner_lock' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3263' });} throw bad('حق صاحب العربية مش محجوز على الرحلة — مفيش إقفال قبل ما حقه يتقفل.'); }
+          if (_OL.amountOf(o.code) === 0) { _ownerWarn = 'حق صاحب العربية مقفول بصفر'; try { D.audit(u.username, 'settle_client_owner_zero', 'operations', o.code, { amount: 0 }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3264' });} }
         }
         const _at = D.now();   // UJ-CLOSE-05: نفس الطابع الزمني في القرار وفي الرد
         // موجة ١: نفس المفتاح = قرار تسوية واحد
@@ -3281,7 +3282,7 @@ async function route(ctx) {
         const insA = D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('claims',?,?,?,?,?,?,?,?,?)")
           .run(_cw.code, 'claim_doc', f.name, f.mime, f.size, f.stored, String(b.note || '').slice(0, 300), D.now(), u.username);
         const docId = Number(insA.lastInsertRowid);
-        try { require('./claimstore').addDoc(_cw.code, f.name, u); } catch (e) { /* الاسم في JSON اختياري — الملف هو المصدر */ }
+        try { require('./claimstore').addDoc(_cw.code, f.name, u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3285' }); /* الاسم في JSON اختياري — الملف هو المصدر */ }
         D.audit(u.username, 'claim_doc_client', 'claims', _cw.code, { doc: f.name, size: f.size });
         D.bump();
         return send(res, 200, { ok: true, doc: { id: String(docId), name: f.name } }), true;
@@ -3322,7 +3323,7 @@ async function route(ctx) {
             rejected_csv: rej.length ? BO.rejectedCsv(rej) : '' }), true;
         }
         const out = BO.commit(b, { client: party.code, user: u.username });
-        try { D.audit(u.username, 'client_bulk_order', 'offers', String((out.created[0] || {}).code || ''), { created: out.created.length, failed: out.failed }); } catch (e) {}
+        try { D.audit(u.username, 'client_bulk_order', 'offers', String((out.created[0] || {}).code || ''), { created: out.created.length, failed: out.failed }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3326' });}
         return send(res, 200, { ok: true, created: out.created, rejected: out.rejected, created_count: out.ok, rejected_count: out.failed,
           rejected_csv: out.rejected.length ? require('./bulkorder').rejectedCsv(out.rejected) : '' }), true;
       }
@@ -3349,7 +3350,7 @@ async function route(ctx) {
           // parent_offer مش من حقول meta، وD.insert بيفلتر على الحقول المعروفة — فبيتكتب بتحديث صريح في نفس المعاملة
           if (code2) D.db.prepare('UPDATE offers SET parent_offer=? WHERE code=?').run(parent.code, String(code2));
           D.audit(u.username, 'client_addon_request', 'offers', String(code2 || ''), { parent: parent.code, note: why }); });
-        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(['operations', 'sales', 'admin']), { title: 'طلب إضافي على طلب شغال', body: party.name + ' طلب إضافة على ' + parent.code + ': ' + why, tag: 'addon-' + String(code2 || '') }, 'offers'); } catch (e) {}
+        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(['operations', 'sales', 'admin']), { title: 'طلب إضافي على طلب شغال', body: party.name + ' طلب إضافة على ' + parent.code + ': ' + why, tag: 'addon-' + String(code2 || '') }, 'offers'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3353' });}
         return send(res, 200, { ok: true, code: code2, parent_offer: parent.code }), true;
       }
       if (p[1] === 'search-requests' && !p[2] && REQ_ACCT(x)) {   // طلب بحث عن عربيات: بيتحوّل للتشغيل بإشعار — مفيش قايمة عربيات للعميل
@@ -3399,7 +3400,7 @@ async function route(ctx) {
         if (b.stage != null && String(b.stage).trim() !== '') {
           if (!op) throw bad('اختار الرحلة الأول عشان البلاغ يتربط بالمرحلة');
           const st = Number(b.stage); if (!SG.CLIENT_STAGES.includes(st)) throw bad('المرحلة دي مش من مراحل الشحنة اللي بتشوفها');
-          let rec = false; try { rec = SG.has(op, st); } catch (e) { rec = false; }
+          let rec = false; try { rec = SG.has(op, st); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3403' }); rec = false; }
           if (!rec) throw bad('المرحلة «' + (SG.NAMES[st] || st) + '» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.');
           opStage = st;
         }
@@ -3423,7 +3424,7 @@ async function route(ctx) {
         const code = D.tx(() => D.insert('incidents', { date: K.todayISO(), type, status: 'مفتوح', title: (type + (op ? ' • ' + op : '') + (opStage ? ' • ' + SG.NAMES[opStage] : '') + ' • ' + party.name).slice(0, 120), operation: op, op_stage: opStage, party: party.code, details, reported_by: 'من التطبيق: ' + (u.name || u.username) }, u.username));
         for (const f of phFiles) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('incidents', code, 'صورة', f.name, f.mime, f.size, f.stored, 'صورة من العميل مع البلاغ', D.now(), u.username);   // complaint-photos
         const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, 'operations']), { title: 'بلاغ جديد من ' + (kind === 'client' ? 'عميل' : 'مورد'), body: `${party.name} • ${type}${op ? ' • ' + op : ''}${opStage ? ' • المرحلة: ' + SG.NAMES[opStage] : ''}: ${details.slice(0, 120)}`, url: '/staff/#/incidents', tag: code }, 'incident');
-        if (opStage) { try { require('./pflow').event(op, 'client_report', kind, u.username, null, 'بلاغ العميل على المرحلة «' + SG.NAMES[opStage] + '»: ' + details.slice(0, 120), 'portal'); } catch (e) {} }   // WP-09: البلاغ بيبان في سجل النقلة على مرحلته
+        if (opStage) { try { require('./pflow').event(op, 'client_report', kind, u.username, null, 'بلاغ العميل على المرحلة «' + SG.NAMES[opStage] + '»: ' + details.slice(0, 120), 'portal'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3427' });} }   // WP-09: البلاغ بيبان في سجل النقلة على مرحلته
         { const _o = { code, photos: phFiles.length }; IDM.save(u.id, 'portal/reports', _ik, _o); return send(res, 200, _o), true; }   // complaint-photos
       }
       // ---- العميل يرفع صورة التحويل: تُحفظ على ملفه وتذهب إلى الحسابات لتسجيلها (لا قيد يُعمل تلقائيًا) ----
@@ -3463,15 +3464,15 @@ async function route(ctx) {
           const PTx = require('./paytransfer');
           let _opCode = null;
           if (ref) {
-            try { const _r = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) LIMIT 1').get(ref, party.code); _opCode = _r ? _r.code : null; } catch (e) { _opCode = null; }
-            if (!_opCode) { try { const _r2 = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) ORDER BY o.id DESC LIMIT 1').get(ref, party.code); _opCode = _r2 ? _r2.code : null; } catch (e) { _opCode = null; } }
+            try { const _r = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) LIMIT 1').get(ref, party.code); _opCode = _r ? _r.code : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3467' }); _opCode = null; }
+            if (!_opCode) { try { const _r2 = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) ORDER BY o.id DESC LIMIT 1').get(ref, party.code); _opCode = _r2 ? _r2.code : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3468' }); _opCode = null; } }
           }
           if (_opCode) {
             const _ins = D.db.prepare('INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
               .run(_opCode, party.code, amount, 'EGP', method, 'PORTAL-' + id, 'PT-' + id, PTx.PENDING, note || null, fl.name, fl.mime, fl.size, fl.stored, u.username, D.now());
             D.audit(u.username, 'client_transfer_from_portal', 'client_transfers', String(_ins.lastInsertRowid), { operation: _opCode, amount, method, attachment: id });
           } else { D.audit(u.username, 'client_transfer_unlinked', 'parties', party.code, { amount, method, attachment: id, why: 'الإيصال مش مربوط بنقلة — صف التحويل محتاج نقلة عشان الحسابات تأكّده' }); }
-        } catch (e) { try { D.audit(u.username, 'client_transfer_from_portal_failed', 'parties', party.code, { amount, method, attachment: id, err: String((e && e.message) || e).slice(0, 200) }); } catch (_) {} }
+        } catch (e) { try { D.audit(u.username, 'client_transfer_from_portal_failed', 'parties', party.code, { amount, method, attachment: id, err: String((e && e.message) || e).slice(0, 200) }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3475' });} }
         const NT = require('./notify'); NT.safe(() => _notifyTyped(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }, 'account'));
         return send(res, 200, { ok: true, id }), true;
       }
@@ -3523,7 +3524,7 @@ async function route(ctx) {
           const _amt = Number(inp.amount);
           const _m = String(inp.date || K.todayISO()).slice(0, 7);
           let _used = 0;
-          try { const _r = D.db.prepare('SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND truck=? AND status IN (?,?) AND substr(date,1,7)=?').get(tk.code, require('./terms').T.OP_AWAIT_APPROVAL, STG.APPROVED, _m); _used = Number(_r && _r.c) || 0; } catch (e) { _used = 0; }
+          try { const _r = D.db.prepare('SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND truck=? AND status IN (?,?) AND substr(date,1,7)=?').get(tk.code, require('./terms').T.OP_AWAIT_APPROVAL, STG.APPROVED, _m); _used = Number(_r && _r.c) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3527' }); _used = 0; }
           const _left = Math.round((_cap - _used) * 100) / 100;
           if (!Number.isFinite(_amt) || _amt <= 0) throw bad('اكتب مبلغ المصروف');
           if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
@@ -3691,7 +3692,7 @@ async function route(ctx) {
       const ur = D.db.prepare('SELECT name,username,phone,email,last_login,totp_enabled FROM users WHERE id=?').get(u.id) || {};
       const sess = D.db.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id=? AND expires>?').get(u.id, Date.now()).c;
       // WP-01 (UJ-ORG-11): شاشة الدور النشط والصلاحيات — الأدوار المتاحة، الدور الشغال، وصلاحيات كل دور على نفس الحساب
-      const PRm = require('./partyroles'); const _roles = (() => { try { return PRm.view(u).roles; } catch (e) { return []; } })();
+      const PRm = require('./partyroles'); const _roles = (() => { try { return PRm.view(u).roles; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3695' }); return []; } })();
       const _raw = rawPerms(u);
       return send(res, 200, {
         profile: { name: ur.name || mx.p.name || '', username: ur.username || u.username, phone: ur.phone || mx.p.phone || '', email: ur.email || '', email_verified: !!ur.email_verified, address: mx.p.address || '', contact: mx.p.contact || '' },
@@ -3701,7 +3702,7 @@ async function route(ctx) {
         active_party: mx.p.code,
         permissions: {
           role: mx.role, label: PRm.ROLE_LABELS[mx.role] || null, values: mx.perms,
-          labels: PERM_LABELS, labels_i18n: (() => { try { const i = require('./i18n').permsI18n(); return Object.fromEntries(Object.keys(PERM_LABELS).map((k) => [k, { ar: PERM_LABELS[k], en: (i[k] || {}).en || PERM_LABELS[k] }])); } catch (e) { return null; } })(),
+          labels: PERM_LABELS, labels_i18n: (() => { try { const i = require('./i18n').permsI18n(); return Object.fromEntries(Object.keys(PERM_LABELS).map((k) => [k, { ar: PERM_LABELS[k], en: (i[k] || {}).en || PERM_LABELS[k] }])); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3705' }); return null; } })(),
           by_role: _roles.map((r) => ({ party: r.party, party_role: r.party_role, name: r.name, active: r.active, values: PRm.permsFor(r.party_role, _raw) })),
         },
         social: socialOf(mx.p),
@@ -3725,12 +3726,12 @@ async function route(ctx) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Content-Disposition': `attachment; filename="diziel-data-${encodeURIComponent(x.p.code)}-${D.now().slice(0, 10)}.json"`, 'Cache-Control': 'private, no-store' });
       res.end(body); return true;
     }
-    if (p[1] === 'home') { const _q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return null; } })(); const h = home(u, _q); if (!h) throw noParty();
+    if (p[1] === 'home') { const _q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3729' }); return null; } })(); const h = home(u, _q); if (!h) throw noParty();
       // INSTALMENTS-PER-ENTITY-FLAG: الواجهة تعرف المفتاح من غير طلب زيادة — التبويب مقفول افتراضيًا
-      try { h.installments_per_entity = require('./installments').cfg().perEntity === true; } catch (e) { h.installments_per_entity = false; }
+      try { h.installments_per_entity = require('./installments').cfg().perEntity === true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3731' }); h.installments_per_entity = false; }
       // 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: النواقص والمستنيات بتتبعت **إشعار في الجرس** عند فتح الرئيسية.
       // مفيش كارت ولا تاب ليها — الحساب حي والمنع من التكرار جوه sweep.
-      try { if (h.kind === 'client' && h.party && h.party.code) require('./notifbell').sweep(h.party.code); } catch (e) {}
+      try { if (h.kind === 'client' && h.party && h.party.code) require('./notifbell').sweep(h.party.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3734' });}
       return send(res, 200, h), true; }
     if (p[1] === 'links' && (p[3] !== 'file')) {
       const gx = context(u); if (!gx) throw noParty(); const gc = gx.c, gp = gx.p, gk = gx.kind;
@@ -3876,7 +3877,7 @@ async function route(ctx) {
       if (!c) throw nf('العقد غير موجود');
       const TP = require('./ctrtpl');
       if (method === 'GET') {
-        let votes = []; try { votes = JSON.parse(c.clause_votes || '[]') || []; } catch (e) { votes = []; }
+        let votes = []; try { votes = JSON.parse(c.clause_votes || '[]') || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3880' }); votes = []; }
         return send(res, 200, { id: c.id, status: c.status, template: TP.templateFor(c), votes }), true;
       }
       if (method === 'POST') {
@@ -3899,7 +3900,7 @@ async function route(ctx) {
         const st = changes ? 'بانتظار الإدارة' : 'معتمد';
         D.db.prepare('UPDATE client_contracts SET clause_votes=?, status=?, clause_at=? WHERE id=?').run(JSON.stringify(out), st, D.now(), c.id);
         D.audit(u.username, 'contract_clauses_review', 'client_contracts', String(c.id), { changes, status: st });
-        if (changes) { try { const NTc = require('./notify'); _notifyTyped(NTc.staffExact(['sales', 'admin', 'executive']), { title: 'طلب تعديل بنود عقد #' + c.id, body: `${kc.p.name}: ${changes} بند مطلوب تعديله`, url: '/staff/#/contracts', tag: 'contract-' + c.id }, 'contract'); } catch (e) {} }
+        if (changes) { try { const NTc = require('./notify'); _notifyTyped(NTc.staffExact(['sales', 'admin', 'executive']), { title: 'طلب تعديل بنود عقد #' + c.id, body: `${kc.p.name}: ${changes} بند مطلوب تعديله`, url: '/staff/#/contracts', tag: 'contract-' + c.id }, 'contract'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3903' });} }
         return send(res, 200, { ok: true, status: st, votes: out }), true;
       }
     }
@@ -3977,7 +3978,7 @@ async function route(ctx) {
           const CLOSED = [STG.OFFER_AGREED, 'مرفوض', 'ملغي', 'ملغى', 'منتهي', 'مقفول'];
           const r = D.db.prepare("SELECT code FROM offers WHERE client=? AND ifnull(status,'') NOT IN (" + CLOSED.map(() => '?').join(',') + ") ORDER BY id DESC LIMIT 1").get(String(xr.p.code), ...CLOSED);
           return r ? String(r.code) : null;
-        } catch (e) { return null; }
+        } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3981' }); return null; }
       })();
       if (!_openReq) { const e = forbid('الرادار بيفتح جوه طلب جديد بس — ابدأ طلب الأول وحدد المسار.'); e.code = 'RADAR_NEEDS_REQUEST'; throw e; }
       const q = new URL(req.url, 'https://x').searchParams;
@@ -3990,23 +3991,23 @@ async function route(ctx) {
       const now = Date.now();
       const hav = (a, b, c, d) => { const R = 6371, t = (x) => x * Math.PI / 180; const dLat = t(c - a), dLng = t(d - b); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(dLng / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10; };
       const openTrucks = new Set();
-      try { for (const r of D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND status IN (" + OPEN_ST.map(() => '?').join(',') + ") AND CAST(ifnull(is_test,'0') AS INTEGER)=0").all(...OPEN_ST)) openTrucks.add(String(r.truck)); } catch (e) {}
+      try { for (const r of D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND status IN (" + OPEN_ST.map(() => '?').join(',') + ") AND CAST(ifnull(is_test,'0') AS INTEGER)=0").all(...OPEN_ST)) openTrucks.add(String(r.truck)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3994' });}
       const userOfDriver = (drv) => {
-        try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(drv)); if (d && d.user_id) return Number(d.user_id); } catch (e) {}
-        try { const r = D.db.prepare("SELECT id FROM users WHERE role='driver' AND party=? AND active=1").get(String(drv)); if (r) return Number(r.id); } catch (e) {}
+        try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(drv)); if (d && d.user_id) return Number(d.user_id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3996' });}
+        try { const r = D.db.prepare("SELECT id FROM users WHERE role='driver' AND party=? AND active=1").get(String(drv)); if (r) return Number(r.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3997' });}
         return null;
       };
       let trucks = [];
-      try { trucks = D.db.prepare("SELECT * FROM trucks WHERE CAST(ifnull(is_test,'0') AS INTEGER)=0").all(); } catch (e) { trucks = []; }
+      try { trucks = D.db.prepare("SELECT * FROM trucks WHERE CAST(ifnull(is_test,'0') AS INTEGER)=0").all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4001' }); trucks = []; }
       const out = [];
       for (const t of trucks) {
         if (openTrucks.has(String(t.code))) continue;
         let drv = '';
-        try { const r = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' LIMIT 1").get(String(t.code)); if (r) drv = String(r.driver || ''); } catch (e) {}
+        try { const r = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' LIMIT 1").get(String(t.code)); if (r) drv = String(r.driver || ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4006' });}
         if (!drv) continue;
         const uid = userOfDriver(drv); if (!uid) continue;
-        let devLoc = null; try { devLoc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
-        let tpLoc = null; try { tpLoc = D.db.prepare('SELECT lat,lng,ts FROM truck_positions WHERE truck=?').get(String(t.code)); } catch (e) {}   // DEF-RADAR-01
+        let devLoc = null; try { devLoc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4009' });}
+        let tpLoc = null; try { tpLoc = D.db.prepare('SELECT lat,lng,ts FROM truck_positions WHERE truck=?').get(String(t.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4010' });}   // DEF-RADAR-01
         const loc = radarFresh(devLoc, tpLoc);
         if (!loc) continue;
         const at = loc.at;
@@ -4032,17 +4033,27 @@ async function route(ctx) {
         ? D.db.prepare("SELECT b.bol_no,b.op_code,b.version,b.status,b.issued_at,b.verify_code,b.snapshot FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1" + (ownTestOk(x.p.code) ? '' : D.noTest('bols','b')) + " AND UPPER(COALESCE(f.client,''))=UPPER(?) ORDER BY b.id DESC LIMIT 100").all(x.p.code)
         : (() => { const sc = bolTruckScope(x); return D.db.prepare("SELECT b.bol_no,b.op_code,b.version,b.status,b.issued_at,b.verify_code,b.snapshot FROM bols b WHERE 1=1" + (ownTestOk(x.p.code) ? '' : D.noTest('bols','b')) + " ORDER BY b.id DESC LIMIT 200").all().filter((r) => sc.has(String(r.op_code))); })();
       const _bsc = projectScopeOf(u); const rows2 = _bsc ? rows.filter((r) => inProj(_bsc, projOfOp(x.c, x.c.maps.ops.get(String(r.op_code))))) : rows;   // WP-06: بوالص مشاريعه بس
-      return send(res, 200, { bols: rows2.map(r => { let sn = {}; try { sn = JSON.parse(r.snapshot); } catch (e) { sn = {}; } const rt = sn.route || {}; const cg = sn.cargo || {}; const tr = sn.truck || {}; const dec = bolDecision(r.bol_no, r.version); const canDecide = r.status === 'valid' && x.kind === 'client'; return { bol_no: r.bol_no, op_code: r.op_code, version: r.version, status: ST[r.status] || r.status, issued_at: r.issued_at, verify_code: r.verify_code || '', from_place: rt.from_place || '', from_place_name: placeNameOf(rt.from_place), to_place: rt.to_place || '', to_place_name: placeNameOf(rt.to_place), cargo: cg.desc || '', tons: cg.tons ?? null, plate: tr.plate || '', decision: dec ? dec.decision : null, dec_label: bolDecLabel(dec, canDecide), can_decide: canDecide }; }) }), true;
+      return send(res, 200, { bols: rows2.map(r => { let sn = {}; try { sn = JSON.parse(r.snapshot); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4036' }); sn = {}; } const rt = sn.route || {}; const cg = sn.cargo || {}; const tr = sn.truck || {}; const dec = bolDecision(r.bol_no, r.version); const canDecide = r.status === 'valid' && x.kind === 'client'; return { bol_no: r.bol_no, op_code: r.op_code, version: r.version, status: ST[r.status] || r.status, issued_at: r.issued_at, verify_code: r.verify_code || '', from_place: rt.from_place || '', from_place_name: placeNameOf(rt.from_place), to_place: rt.to_place || '', to_place_name: placeNameOf(rt.to_place), cargo: cg.desc || '', tons: cg.tons ?? null, plate: tr.plate || '', decision: dec ? dec.decision : null, dec_label: bolDecLabel(dec, canDecide), can_decide: canDecide }; }) }), true;
     }
     if (p[1] === 'bols' && p[2] && p[3] === 'print') {   // 2026-12-06: مستند البوليصة للعميل — نفس مستند bol.js الحقيقي (printHtml)
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
       const row = bolReadable(x, p[2]);
       const BOL = require('./bol');
-      const st = {}; try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+      // SILENT-READ-LOUD (٣١ ديسمبر ٢٠٢٦ — أمر main): الضريبي والسجل التجاري بيطلعوا مطبوعين على البوليصة.
+      // فشل قراءتهم كان بيتبلع في catch فاضي، فالبوليصة تطبع ناقصة ومحدش يعرف. بقى يتسجل والطباعة تتوقف.
+      const _bolFail = (where, e) => {
+        try { require('./procsafe').note('swallowed_read', e, { where: String(where) }); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4045' }); }
+        res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(require('./htmlmsg').msgPage(req, { titleAr: 'تعذر فتح البوليصة', titleEn: 'Could not open the waybill', raw: true, bodyStyle: 'font-family:system-ui;padding:48px;text-align:center;font-size:20px', bodyAr: 'تعذر تحميل بيانات البوليصة الآن — حاول تاني أو كلّم ديزل. (مفيش بوليصة ناقصة اتعملت)', bodyEn: 'Could not load the waybill data — try again or contact Diziel. (No incomplete waybill was issued)' }));
+        return true;
+      };
+      const st = {};
+      try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4051' }); st[r.k] = r.v; } } }
+      catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4052' }); return _bolFail('portal.bol.print.settings', e); }
       //       2026-12-15 (قرار main): البوابة تتحقق للعميل أيضًا — رسالة عربية بسيطة من غير كود تقني
       try {
         const BOLc = require('./bol'); const _st2 = {};
-        for (const r2 of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { _st2[r2.k] = JSON.parse(r2.v); } catch (e2) { _st2[r2.k] = r2.v; } }
+        for (const r2 of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { _st2[r2.k] = JSON.parse(r2.v); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4056' }); _st2[r2.k] = r2.v; } }
         const _tr2 = BOLc.termsReview ? BOLc.termsReview() : { approved: true };
         const _g2 = BOLc.gateReasons(row.snapshot, { lawyer_draft: !_tr2.approved, broker_reg_ready: !!(_st2.company_tax_id && _st2.company_cr), vat_base: (_st2.bol_vat_base_ready === true) ? true : (BOLc.vatBaseCheck ? BOLc.vatBaseCheck(row.snapshot, row.op_code) : true) });
         if (_g2.length) {
@@ -4050,7 +4061,7 @@ async function route(ctx) {
           res.end(require('./htmlmsg').msgPage(req, { titleAr: 'البوليصة غير جاهزة', titleEn: 'The waybill is not ready', raw: true, bodyStyle: 'font-family:system-ui;padding:48px;text-align:center;font-size:20px', bodyAr: 'البوليصة غير جاهزة للطباعة الآن — تواصل مع ديزل.', bodyEn: 'This waybill is not ready to print yet — contact Diziel.' }));
           return true;
         }
-      } catch (e) {}
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4064' }); return _bolFail('portal.bol.print.gate', e); }   // فشل فحص البوابة = مفيش طباعة (مستند قانوني)
       const sigs = (row.signatures || []).filter(y => y.version === row.version).map(y => ({ role: y.role, name: y.signer_name, at: y.signed_at, method: y.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
       // BOL-PRINT-BY-ROLE (٢٩ ديسمبر ٢٠٢٦، أمر محمد): النسخة المطبوعة تتبع دور اللي بيطبع — مش 'client' للكل.
       // BOL-PORTAL-PRINT-CLIENT-COPY (٢٩ ديسمبر ٢٠٢٦): المالك/الوكيل لازم يقدروا يطبعوا نسخة العميل
@@ -4062,7 +4073,7 @@ async function route(ctx) {
         return x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : x.kind === 'agent' ? 'agent' : 'carrier';
       })();
       const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), _copyKey, { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
-      try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { }
+      try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4076' }); }
       // 2026-12-15 (إثبات حي): طباعة العميل كانت بلا أي سجل — بقى ليها bol_printed زي الموظف
       try {
         D.db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
@@ -4085,7 +4096,7 @@ async function route(ctx) {
       const out = { available: false, source: null, plans: [] };
       // INSTALMENTS-PER-ENTITY-FLAG (بند ٢٦٤١ — ٢٩ ديسمبر ٢٠٢٦): تبويب «إدارة المدفوعات» مقفول افتراضيًا.
       // المفتاح settings.installments_per_entity مقفول افتراضيًا، ولحد ما يتفتح الخدمة مش معروضة للعميل.
-      const _perEntity = (() => { try { return require('./installments').cfg().perEntity === true; } catch (e) { return false; } })();
+      const _perEntity = (() => { try { return require('./installments').cfg().perEntity === true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4099' }); return false; } })();
       out.per_entity = _perEntity;
       if (!_perEntity) { out.locked = 'per_entity_off'; out.message_ar = 'خدمة التقسيط لكل كيان لسه مقفولة — هتتفتح لما الإدارة تشغّلها من الإعدادات.'; return send(res, 200, out), true; }
       if (has('installment_plans')) {   // موديول التقسيط (provider + schedule)
@@ -4106,7 +4117,7 @@ async function route(ctx) {
           return { code: r.ref, provider: r.provider || '', method: '', tenor: r.n ?? null, fee_pct: r.rate_pct ?? null, cash: r.total ?? null, deposit: r.down_payment ?? null, financed: r.financed_amount ?? null, total: r.total_payable || (Number(r.total) || 0) + (Number(r.interest_amount) || 0), monthly: null, first_due: r.first_due || null, due_day: null, status: r.status || '', operation: null, invoice_no: r.invoice_ref || null, paid, remaining: null, currency: r.currency || null, lines: lines.map(q => ({ seq: q.seq, due: q.due_date, amount: q.amount, paid_at: q.paid_at || null, paid_amount: null, late_fee: null, status: q.status || '' })) };
         });
       }
-        try { out.next_due = require('./payfields').nextDue(xc.p.code); } catch (e) { out.next_due = []; }   // 2026-12-14: القسط الجاي بتاريخه ووسيلته للعميل
+        try { out.next_due = require('./payfields').nextDue(xc.p.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4120' }); out.next_due = []; }   // 2026-12-14: القسط الجاي بتاريخه ووسيلته للعميل
       return send(res, 200, out), true;
     }
     if (p[1] === 'credit' && !p[2] && method === 'GET') {   // رصيد العميل الدائن (عرض بس)
@@ -4122,7 +4133,7 @@ async function route(ctx) {
         _bal = 0; for (const v of _vars) _bal = Math.round((_bal + _IV.creditOf(v.pc, v.cur)) * 100) / 100;
       } catch (e) {
         _bal = null; _why = 'تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.';
-        try { require('./procsafe').alert('portal_credit_read', e, { where: 'portal.js:credit' }); } catch (e2) {}
+        try { require('./procsafe').alert('portal_credit_read', e, { where: 'portal.js:credit' }); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4136' });}
       }
       const _S = require('./credits')(D).summary(xc.p.code);
       return send(res, 200, Object.assign({}, _S, { balance: _bal, unavailable: _bal === null, message_ar: _why, message_en: _bal === null ? 'Could not load the balance — no figure is shown until the read works.' : null })), true;
@@ -4135,7 +4146,7 @@ async function route(ctx) {
         for (const d of clientDuesFor(xc.p.code)) {
           if (!(d.remaining > 0)) continue;
           let off = null;
-          try { off = D.db.prepare("SELECT f.code AS order_code, f.pay_due_date, f.credit_kind, f.credit_days, o.code AS op_code, o.delivery_date FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1" + D.noTest('bols','b') + " AND b.bol_no=? LIMIT 1").get(d.bol_no); } catch (e) { off = null; }
+          try { off = D.db.prepare("SELECT f.code AS order_code, f.pay_due_date, f.credit_kind, f.credit_days, o.code AS op_code, o.delivery_date FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1" + D.noTest('bols','b') + " AND b.bol_no=? LIMIT 1").get(d.bol_no); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4149' }); off = null; }
           const _dd = (off && off.delivery_date) ? String(off.delivery_date).slice(0, 10) : '';   // collections-due-auto: الميعاد = تاريخ التسليم + أيام السماح
           const _cd = Number((off && off.credit_days) || (xc.p && xc.p.credit_days) || 0);   // السماح: من الطلب، وإلا من كارت العميل
           const _auto = (_dd && _cd > 0) ? (() => { const t = new Date(_dd + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + _cd); return t.toISOString().slice(0, 10); })() : null;
@@ -4154,12 +4165,12 @@ async function route(ctx) {
       let decisions = [];
       try {
         decisions = D.db.prepare("SELECT at, user, detail FROM audit WHERE action='credit_change' AND entity='parties' AND code=? ORDER BY id DESC LIMIT 5").all(pc2.code).map((r) => {
-          let dd = {}; try { dd = JSON.parse(r.detail || '{}'); } catch (e) { dd = {}; }
+          let dd = {}; try { dd = JSON.parse(r.detail || '{}'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4168' }); dd = {}; }
           const nm = dd.field === 'credit_limit' ? 'شروط السداد' : dd.field === 'credit_days' ? 'أيام السماح' : (dd.field || '');   // CREDIT-GATE: العميل مايشوفش المصطلح المحظور
           const to = (dd.to == null || dd.to === '') ? 'غير محدد' : Number(dd.to).toLocaleString('en-US');
           return { at: r.at, by: r.user || '', field: dd.field || '', to: dd.to, label: nm + ' ← ' + to + ' — اعتمده ' + (r.user || '-') + ' في ' + String(r.at || '').slice(0, 10) };
         });
-      } catch (e) { decisions = []; }
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4173' }); decisions = []; }
       return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), credit_status: pc2.credit_status || '', status: pc2.credit_status || '', decisions })   // CREDIT-STATUS-KEY: الشاشة بتقرا credit_status), true;
     }
     // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤ — «سداد بالشيكات للشركات والأفراد»):
@@ -4174,7 +4185,7 @@ async function route(ctx) {
     if (p[1] === 'service-providers' && !p[2] && method === 'GET') {   // بند ٦٤٩ (٢٠٢٦-١٢-١٨): دليل مزودي الخدمة المعتمدين — ظاهر لأصحاب العربيات/الموردين بس
       const xsp = context(u); if (!xsp) throw noParty(); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');
       let rows = [];
-      try { rows = D.db.prepare("SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type=? AND supplier_class=? AND approval=? ORDER BY provider_specialty, name").all(STG.PARTY_SUPPLIER, STG.SUPPLIER_SERVICE, STG.APPROVED); } catch (e) { rows = []; }
+      try { rows = D.db.prepare("SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type=? AND supplier_class=? AND approval=? ORDER BY provider_specialty, name").all(STG.PARTY_SUPPLIER, STG.SUPPLIER_SERVICE, STG.APPROVED); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4188' }); rows = []; }
       return send(res, 200, { providers: rows.map(r => ({ code: r.code, name: r.name, specialty: r.provider_specialty || '', phone: r.phone || '', phone2: r.phone2 || '', contact: r.contact || '', address: r.address || '' })) }), true;
     }
     if (p[1] === 'partner-tasks' && !p[2] && method === 'GET') {   // بند ٦٤٣ (٢٠٢٦-١٢-١٨): مهام الشريك — تذكيرات تلقائية + مهام يسندها الستاف (كلاهما باختيار محمد)
@@ -4199,12 +4210,12 @@ async function route(ctx) {
       try {
         const pend = D.db.prepare('SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status=? ORDER BY di.id DESC').all(pt.code, require('./terms').T.PENDING_REPLY);
         for (const r of pend) addRem('inv:' + r.id, 'info', 'دعوة ربط سائق مستنية الرد: ' + (r.driver_name || r.driver), 'ابعت الدعوة تاني للسائق لو مكّنش رد', '#/drivers');
-      } catch (e) {}
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4213' });}
       let tasks = [];
       try {
         tasks = D.db.prepare('SELECT code,title,status,priority,due,details,kind,created_at FROM tasks WHERE party=? AND audience=? ORDER BY id DESC LIMIT 200').all(pt.code, require('./terms').T.AUDIENCE_PARTNER)
           .map(r => ({ code: r.code, title: r.title, status: r.status || '', priority: r.priority || '', due: r.due || null, details: r.details || '', kind: r.kind || '', created_at: r.created_at || '' }));
-      } catch (e) { tasks = []; }
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4218' }); tasks = []; }
       return send(res, 200, { reminders, tasks }), true;
     }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
@@ -4212,13 +4223,13 @@ async function route(ctx) {
       // CLIENT-APP-PAY-START (2680) — سطر التوصيل: ملخّص المستحقات من clientdues.js (موديول وكيل تاني).
       // محمي: لو الموديول لسه ماوصلش في دفعة الدمج، /api/portal/dues يفضل شغال وdues_summary بترجع null.
       const _dues = clientDuesFor(xd.p.code);
-      let _ds = null; try { _ds = require('./clientdues').summary(_dues); } catch (e) { _ds = null; }
+      let _ds = null; try { _ds = require('./clientdues').summary(_dues); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4226' }); _ds = null; }
       return send(res, 200, { enabled: clientPayEnabled(), dues: _dues, dues_summary: _ds }), true;
     }
     if (p[1] === 'pay-method' && !p[2]) {   // 2026-12-06: طرق الدفع المتاحة + اختيار العميل المحفوظ
       const x = context(u); if (!x) throw nf();
       const methods = payMethodsFor(u);
-      let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; }
+      let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4232' }); up = {}; }
       const curPm = (up.pay_method && methods.includes(up.pay_method)) ? up.pay_method : null;
       return send(res, 200, { methods, current: curPm, saved: up.pay_method || null }), true;
     }
@@ -4239,7 +4250,7 @@ async function route(ctx) {
         const _fn = 'statement-' + String((x0 && x0.p && x0.p.code) || 'party').replace(/[^A-Za-z0-9_-]/g, '') + '-' + D.now().slice(0, 10) + '.csv';
         res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + _fn + '"', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
         res.end('\ufeff' + rows.join('\r\n') + '\r\n');
-        try { D.audit(u.username, 'statement_export', 'parties', String((x0 && x0.p && x0.p.code) || ''), { format: 'csv', lines: (s.lines || []).length, cur: s.currency || null }); } catch (e) {}
+        try { D.audit(u.username, 'statement_export', 'parties', String((x0 && x0.p && x0.p.code) || ''), { format: 'csv', lines: (s.lines || []).length, cur: s.currency || null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4253' });}
         return true;
       }
       return send(res, 200, s), true; }
@@ -4266,7 +4277,7 @@ async function route(ctx) {
       const pw = tempPassword(); const h = D.hashPw(pw); const name = String(b.name || party.contact || party.name).trim().slice(0, 80);
       const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email) VALUES(?,?,?,?,?,?,?,1,1,?,?)').run(username, name, ROLE, h.salt, h.hash, party.code, cleanPerms(b.perms), D.now(), em).lastInsertRowid;
       D.audit(u.username, 'portal_account_create', 'parties', party.code, { username, perms: JSON.parse(cleanPerms(b.perms)) });
-      try { require('./persons').onAccountCreated({ username, party: party.code }); } catch (e) {}   // persons-link-hook: المسؤول = من فتح الحساب
+      try { require('./persons').onAccountCreated({ username, party: party.code }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4280' });}   // persons-link-hook: المسؤول = من فتح الحساب
       return send(res, 200, { id: Number(id), username, password: pw }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
     }
     if (method === 'PUT' && p[1]) {
@@ -4278,7 +4289,7 @@ async function route(ctx) {
         if (b.approve) { delete cur.pending; delete cur.rejected; D.db.prepare('UPDATE users SET perms=?, active=1 WHERE id=?').run(JSON.stringify(cur), t.id); log.approved = true; }
         else { const note = String(b.note || '').trim().slice(0, 300); if (!note) throw bad('اكتب سبب الرفض'); delete cur.pending; cur.rejected = true; cur.reject_note = note; D.db.prepare('UPDATE users SET perms=?, active=0 WHERE id=?').run(JSON.stringify(cur), t.id); log.rejected = note; }
         D.bump(); }
-      if ('active' in b && !('approve' in b)) { if (b.active && rawPerms(D.db.prepare('SELECT * FROM users WHERE id=?').get(t.id)).pending) throw bad('الحساب مستني الموافقة. استخدم زر (اعتماد الحساب).'); D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) { try { log.sessions = require('./sessionkill').killAll(D, t.id, 'portal_account_deactivate'); } catch (e) { try { require('./authtok').endSessions(t.id); } catch (e2) { } } } log.active = !!b.active; }   // بند إبطال جلسات عضو الفريق (رسالة محمد 281724836): تعطيل العضو = إنهاء جلساته وإلغاء توكنات التحديث + صف session_kill في سجل الحركة
+      if ('active' in b && !('approve' in b)) { if (b.active && rawPerms(D.db.prepare('SELECT * FROM users WHERE id=?').get(t.id)).pending) throw bad('الحساب مستني الموافقة. استخدم زر (اعتماد الحساب).'); D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) { try { log.sessions = require('./sessionkill').killAll(D, t.id, 'portal_account_deactivate'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4292' }); try { require('./authtok').endSessions(t.id); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4292' }); } } } log.active = !!b.active; }   // بند إبطال جلسات عضو الفريق (رسالة محمد 281724836): تعطيل العضو = إنهاء جلساته وإلغاء توكنات التحديث + صف session_kill في سجل الحركة
       if (b.reset) { const pw = tempPassword(); const h = D.hashPw(pw); D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); require('./authtok').endSessions(t.id); out.password = pw; out.username = t.username; log.reset = true; }
       D.audit(u.username, 'portal_account_update', 'parties', t.party, Object.assign({ username: t.username }, log));
       return send(res, 200, out), true;
@@ -4310,14 +4321,14 @@ function seedUiLists() {
   } catch (e) { console.error('ui_lists seed', e.message); }
 }
 function uiLists() {
-  const o = {}; try { for (const r of D.db.prepare('SELECT key,items FROM ui_lists').all()) { try { o[r.key] = JSON.parse(r.items); } catch (e) {} } } catch (e) {}
+  const o = {}; try { for (const r of D.db.prepare('SELECT key,items FROM ui_lists').all()) { try { o[r.key] = JSON.parse(r.items); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4324' });} } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4324' });}
   // DEF-337: الصف المخزَّن في ui_lists بيتزرع بـINSERT OR IGNORE، فبيفضل بقيمته القديمة على أي قاعدة موجودة.
   // قايمة الوحدة بتتقرا من المصدر الحقيقي — settings.lists.price_units — مش من الصف القديم.
   try {
     const pu = ((D.getSettings() || {}).lists || {}).price_units;
     if (Array.isArray(pu) && pu.length) o.unit = pu.map((x) => String((x && x.label) || x || '').trim()).filter(Boolean);
     else if (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units)) o.unit = M.DEFAULT_LISTS.price_units.slice();
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4331' });}
   return o;
 }
 seedUiLists();
