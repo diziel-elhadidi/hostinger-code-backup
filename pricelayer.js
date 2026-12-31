@@ -634,7 +634,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       // نفس القرار على فرع سعر المورد المسجّل: القسط المكتوب يكسب، وإلا ١٣٪ × سعر المورد.
       _insReservedOut = ins > 0 ? ins : +(_insPct * _sup).toFixed(2);   // ٢٨ ديسمبر ١١:٤٤م — كان ٠٫١٣ مكتوبة في الكود؛ بقت من الإعدادات (insurance_pct) زي الفرع التاني
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
-      dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
+      // ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main): التأمين المحجوز بيتخصم من **نصيب المالك (العربية)** مش من ديزل —
+      // «بتتخصم من مبلغ المالك كسطر منفصل» (قرار ٢٥ ديسمبر). ديزل = (P + الإداري) − سعر المورد − الوكيل.
+      // على ٦١٥٠٠/٤٩٥٠٠: العربية ٤٩٥٠٠ − ٦٤٣٥ = ٤٣٠٦٥ · ديزل ١٢٨٥٥ · العميل زي ما هو.
+      cost_budget = +(_sup - _insReservedOut).toFixed(2);
+      dizel_take = +((P + admin) - _sup - _agentSup).toFixed(2);
       agent_override = _agentSup;
     }
     if (_costKnown == null) _insReservedOut = _insReserved;

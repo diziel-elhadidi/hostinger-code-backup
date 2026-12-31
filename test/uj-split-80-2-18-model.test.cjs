@@ -17,19 +17,20 @@ const ADMIN = r2(PRICE * ADMIN_PCT);
 
 // ===== الفرع (أ): سعر مورد مسجّل =====
 const a = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, { operation: 'OP-A' });
-assert.strictEqual(r2(a.cost_budget), SUPPLIER, 'الفرع (أ): العربية بتاخد سعر المورد ٤٩٥٠٠ بالظبط — الفعلي ' + a.cost_budget);
+assert.strictEqual(r2(a.cost_budget), r2(SUPPLIER - r2(SUPPLIER * INS_PCT)), 'الفرع (أ): العربية = سعر المورد ٤٩٥٠٠ − التأمين ٦٤٣٥ = ٤٣٠٦٥ (التأمين على المالك) — الفعلي ' + a.cost_budget);
 assert.strictEqual(r2(a.admin), ADMIN, 'الإداري = ٣٪ × ٦١٥٠٠ = ١٨٤٥ فوق السعر — الفعلي ' + a.admin);
 assert.strictEqual(r2(a.insurance_reserved), r2(SUPPLIER * INS_PCT), 'التأمين المحجوز = ١٣٪ × سعر المورد ٤٩٥٠٠ = ٦٤٣٥ — الفعلي ' + a.insurance_reserved);
 assert.strictEqual(r2(a.agent), r2(SUPPLIER * AGENT_PCT), 'الوكيل = ٢٪ × سعر المورد ٤٩٥٠٠ = ٩٩٠ (قرار ٣١ ديسمبر) — الفعلي ' + a.agent);
-const aDizel = r2(PRICE + ADMIN - SUPPLIER - r2(SUPPLIER * INS_PCT) - r2(SUPPLIER * AGENT_PCT));
-assert.strictEqual(r2(a.dizel_take), aDizel, 'ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٥٠٠ − ٦٤٣٥ − ٩٩٠ = ' + aDizel + ' — الفعلي ' + a.dizel_take);
+const aDizel = r2(PRICE + ADMIN - SUPPLIER - r2(SUPPLIER * AGENT_PCT));
+assert.strictEqual(r2(a.dizel_take), aDizel, 'ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٥٠٠ − ٩٩٠ = ' + aDizel + ' (التأمين مش على ديزل) — الفعلي ' + a.dizel_take);
 assert.strictEqual(r2(a.cost_budget + a.insurance_reserved + a.agent + a.dizel_take), r2(PRICE + ADMIN), 'الهوية: عربية + تأمين + وكيل + ديزل = ٦٣٣٤٥ = السعر + الإداري');
 
 // ===== الفرع (أ) والقسط المكتوب يكسب على النسبة =====
 const PREM = 1500;
 const ai = PL.splitPrice(PRICE, 'single', SUPPLIER, PREM, null, { operation: 'OP-AI', insuranceToInsurer: true });
 assert.strictEqual(r2(ai.insurance_reserved), PREM, 'القسط المكتوب ١٥٠٠ يكسب على ١٣٪ — الفعلي ' + ai.insurance_reserved);
-assert.strictEqual(r2(ai.dizel_take), r2(PRICE + ADMIN - SUPPLIER - PREM - r2(SUPPLIER * AGENT_PCT)), 'ديزل = ٦٣٣٤٥ − ٤٩٥٠٠ − ١٥٠٠ − ٩٩٠ = ١١٣٥٥ — الفعلي ' + ai.dizel_take);
+assert.strictEqual(r2(ai.dizel_take), r2(PRICE + ADMIN - SUPPLIER - r2(SUPPLIER * AGENT_PCT)), 'ديزل مش بيتأثر بالقسط = ١٢٨٥٥ — الفعلي ' + ai.dizel_take);
+assert.strictEqual(r2(ai.cost_budget), r2(SUPPLIER - PREM), 'العربية = ٤٩٥٠٠ − القسط ١٥٠٠ = ٤٨٠٠٠ — الفعلي ' + ai.cost_budget);
 assert.strictEqual(r2(ai.cost_budget + ai.insurance_reserved + ai.agent + ai.dizel_take), r2(PRICE + ADMIN), 'الهوية ماشية مع القسط المكتوب');
 
 // ===== الفرع (ب): من غير سعر مورد =====

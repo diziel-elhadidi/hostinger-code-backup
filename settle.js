@@ -24,18 +24,18 @@ function settle(opCode, opts) {
   const P = r2(o.price != null ? o.price : (op.c_rate != null ? op.c_rate : op.price));
   if (!(P > 0)) throw mk('SETTLE_NO_PRICE', 'النقلة ' + (opCode || '—') + ' من غير سعر — مفيش توزيع');
   const cost = r2(o.supplier != null ? o.supplier : (op.s_rate != null ? op.s_rate : op.supplier_price));
-  const adminPct = v(rates.admin_fee_pct), agentPct = v(rates.agent_commission_pct), insPct = v(rates.insurance_pct);
-  const admin = r2(P * adminPct);
-  const agent = r2(P * agentPct);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار main): **مفيش معادلة تانية هنا** — القسمة بتيجي من pricelayer.splitPrice نفسها.
+  //   (كان settle بيعيد كتابة القسمة: وكيل ٢٪ من P وتأمين ١٣٪ من P وديزل = P − عربية − وكيل − تأمين،
+  //    فطلع رقمين مختلفين لنفس النقلة. دلوقتي مصدر واحد: الوكيل ٢٪ من سعر المورد، والتأمين على المالك.)
+  const sp = PL.splitPrice(P, 'single', cost > 0 ? cost : null, (o.insurance != null ? o.insurance : (op.ins_price || 0)), null, { operation: op.code || String(opCode || ''), by: o.by || null });
+  const admin = r2(sp.admin);
+  const agent = r2(sp.agent);
   // التأمين المحجوز: نسبة × P لو الإعداد مفعّل، وإلا **قسط النقلة المسجّل** (ins_price) — مش صفر
   // (٢٨ ديسمبر: settle كان بيضيّع القسط المسجّل على النقلة ⇒ الفاتورة أقل من حقها)
-  const _opIns = r2(o.insurance != null ? o.insurance : op.ins_price);
-  const insuranceReserved = insPct > 0 ? r2(P * insPct) : (_opIns > 0 ? _opIns : 0);
-  // العربية: سعرها المسجّل بالظبط؛ من غير سعر مورد ⇒ نسبة احتياطية من الإعدادات
-  const truck = cost > 0 ? cost : r2(P * v(rates.truck_pct));
+  const insuranceReserved = r2(sp.insurance_reserved || 0);
+  const truck = r2(sp.cost_budget);              // العربية = سعر المورد − التأمين المحجوز (التأمين على المالك)
   const truckSource = cost > 0 ? 'supplier_price' : 'truck_pct';
-  // ديزل = الباقي بعد العربية والوكيل والتأمين المحجوز
-  const diesel = r2(P - truck - agent - insuranceReserved);
+  const diesel = r2(sp.dizel_take);              // ديزل = (P + الإداري) − سعر المورد − الوكيل
   // البوليصة الورقية: بند مستقل — بس لو العميل طلبها
   // البوليصة الورقية: المصدر الوحيد bolfee (تجاوز على النقلة أو الإعداد) — وبتتحسب بس لو العميل طلبها.
   // ملاحظة (٢٨ ديسمبر): مفيش عمود «طلب البوليصة» في السكيما؛ التجاوز المسجل على النقلة (op_bol_fee) أو
@@ -67,10 +67,10 @@ function settle(opCode, opts) {
   }
   return {
     ok: true, operation: op.code || String(opCode || ''), price: P, truck, truck_source: truckSource, agent, insurance_reserved: insuranceReserved,
-    diesel, admin, paper_bol_fee: bolFee, subtotal: r2(subtotal + insuranceReserved), vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
+    diesel, admin, paper_bol_fee: bolFee, subtotal: r2(subtotal), vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
     diesel_share: dieselShare, rates, sources: Object.fromEntries(Object.entries(rates).filter(([k]) => k !== '__contract_source').map(([k, x]) => [k, x && x.source])),
     contract_source: rates.__contract_source || null, warnings,
-    check: r2(r2(truck) + r2(agent) + r2(diesel) + r2(insuranceReserved)) === r2(P) && r2(subtotal + vat) === r2(total)
+    check: r2(r2(truck) + r2(agent) + r2(diesel) + r2(insuranceReserved)) === r2(P + admin) && r2(subtotal + vat) === r2(total)
   };
 }
 function v(x) { return x && x.value != null ? x.value : null; }
