@@ -35,7 +35,9 @@ ok(/api\('maint-orders\/' \+ encodeURIComponent\(code\) \+ '\/' \+ action/.test(
 ok(/api\('maint-orders', \{ method: 'POST'/.test(APP), 'الشاشة بتفتح أمر جديد بـPOST /api/maint-orders');
 for (const a of ["action === 'start'", "action === 'submit'", "action === 'approve'", "action === 'cancel'"]) ok(BE.includes(a), 'السيرفر بيفهم الحركة ' + a);
 for (const f of ['b.parts_cost', 'b.labor_cost', 'b.other_cost', 'b.reason']) ok(BE.includes(f), 'السيرفر بيقرا الحقل ' + f);
-for (const f of ['parts_cost: pP.value', 'labor_cost: pL.value', 'other_cost: pO.value', 'reason: why']) ok(APP.includes(f), 'الشاشة بتبعت الحقل ' + f.split(':')[0]);
+// ٣١ ديسمبر ٢٠٢٦: الشاشة بقت تبني الحقول بمكوّن costIn (input جوّاه)، فالنمط القديم pP.value مابقاش موجود.
+// الفحص بقى على مفتاح الحقل نفسه — والقيمة بتتأكد من الـPOST الفعلي في آخر الملف.
+for (const f of ['parts_cost: pP', 'labor_cost: pL', 'other_cost: pO', 'reason: why']) ok(APP.includes(f), 'الشاشة بتبعت الحقل ' + f.split(':')[0]);
 
 // ---------- ٣) الصلاحيات: نفس السيرفر بالحرف ----------
 const grab = (name) => {
@@ -71,6 +73,16 @@ function el(tag, attrs, ...kids) {
     if (this.tag === 'select' && !this.value) { const o = this.children.find(c => c.tag === 'option'); if (o) this.value = o.value; }
     return this;
   };
+  // ٣١ ديسمبر ٢٠٢٦: الشاشة بقت تقرا قيمة الخانة من جوّه الغلاف (costIn → querySelector('input')).
+  // الـDOM المزيّف مكانش فيه querySelector فكان بيرمي TypeError. بقى بيدوّر في الأبناء بنفس التاج،
+  // فالقيمة اللي التيست بيكتبها في الـinput هي اللي الشاشة بتقراها.
+  e.querySelector = function (sel) {
+    const t = String(sel || '').replace(/[^a-zA-Z#.\-]/g, '').toLowerCase();
+    if (!t) return null;
+    const found = walk(this).find((n) => n !== this && String(n.tag || '').toLowerCase() === t);
+    return found || null;
+  };
+  e.querySelectorAll = function (sel) { const one = this.querySelector(sel); return one ? [one] : []; };
   if (kids.length) e.append(...kids);
   return e;
 }
@@ -91,6 +103,8 @@ async function run(role, apiMap) {
     S: { meta: { user: { role } }, data: {} },
     h: el, tr: (x) => x, trf: (t, v) => { let o = String(t == null ? '' : t); if (v) o = o.replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k]))); return o; }, dzCodePicker: (id) => ({ id, value: '', addEventListener() {} }), toast: (m) => toasts.push(String(m)),
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'),
+    // ٣١ ديسمبر ٢٠٢٦: الشاشة بتنادي askConfirm قبل الإلغاء — كان ناقص في السياق فكان بيرمي ReferenceError.
+    askConfirm: async () => true, askPrompt: async () => 'العربية عطلت', askText: async () => 'العربية عطلت', confirm: () => true,
     // 2026-12-25 (أمر main): الشاشة بتستخدم dzCodePicker (UI-080) — وهمية بتكفي للريندر
     dzCodePicker: async (ent) => ({ id: 'dzdl-' + String(ent), dl: null, rows: [] }),
     encodeURIComponent, JSON, Math, Number, String, Object, Array, Promise, Error, console, prompt: () => 'العربية عطلت',
