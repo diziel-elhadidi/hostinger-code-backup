@@ -4,13 +4,13 @@ const H = require('./_evharness').boot('TRIP-INCOMPLETE');
 const assert = require('assert');
 const TC = require('../tripcomplete');
 
-const FULL = { code: 'OP-FULL', supplier: 'SP-1', driver: 'DR-1', client: 'CL-1', approved_by: 'admin', approved_at: '2026-12-31', created_at: '2027-01-02' };
+const FULL = { code: 'OP-FULL', supplier: 'SP-1', driver: 'DR-1', client: 'CL-1', approved_by: 'admin', approved_at: '2026-12-31', cargo: 'حديد', tons: 20, start_date: '2027-01-03', delivery_date: '2027-01-04', created_at: '2027-01-02' };
 
 // ١) الأربعة موجودين ⇒ بيعدي
 assert.strictEqual(TC.assertComplete(FULL, { where: 'create' }).ok, true, 'الأربعة موجودين ⇒ بيعدي');
 
 // ٢) كل شرط ناقص لوحده ⇒ رفض بكوده
-for (const [field, key] of [['client', 'client'], ['driver', 'driver'], ['supplier', 'owner'], ['approved_by', 'approval']]) {
+for (const [field, key] of [['client', 'client'], ['driver', 'driver'], ['supplier', 'owner'], ['approved_by', 'approval'], ['cargo', 'cargo'], ['start_date', 'dates']]) {
   const bad = Object.assign({}, FULL); delete bad[field];
   if (field === 'approved_by') delete bad.approved_at;
   let e = null; try { TC.assertComplete(bad, { where: 'create' }); } catch (x) { e = x; }
@@ -27,12 +27,12 @@ assert.ok(w.missing.indexOf('driver') >= 0 && w.missing.indexOf('client') >= 0, 
 assert.strictEqual(TC.warnOnly(FULL), null, 'الكامل مالوش تحذير');
 
 // ٦) نقلة قديمة (قبل 2026-12-31) بلا موافقة أدمن ⇒ بتعدي، ومفيش تحذير موافقة
-const OLD = { code: 'OP-OLD2', supplier: 'SP-1', driver: 'DR-1', client: 'CL-1', created_at: '2026-11-20' };
+const OLD = { code: 'OP-OLD2', supplier: 'SP-1', driver: 'DR-1', client: 'CL-1', cargo: 'حديد', tons: 20, start_date: '2026-11-20', delivery_date: '2026-11-21', created_at: '2026-11-20' };
 assert.strictEqual(TC.assertComplete(OLD, { where: 'update' }).ok, true, 'نقلة قديمة بلا approved_by ⇒ بتعدي');
 assert.strictEqual(TC.warnOnly(OLD), null, 'ومفيش تحذير موافقة عليها');
 
 // ٧) ونقلة قديمة ناقصة سواق ⇒ تحذير حقيقي (ده اللي يستاهل يبان)
-const OLD2 = { code: 'OP-OLD3', supplier: 'SP-1', client: 'CL-1', created_at: '2026-11-20' };
+const OLD2 = { code: 'OP-OLD3', supplier: 'SP-1', client: 'CL-1', cargo: 'حديد', tons: 20, start_date: '2026-11-20', delivery_date: '2026-11-21', created_at: '2026-11-20' };
 const w2 = TC.warnOnly(OLD2);
 assert.ok(w2 && w2.missing.indexOf('driver') >= 0 && w2.missing.indexOf('approval') < 0, 'التحذير بيسمّي النقص الحقيقي بس — ' + JSON.stringify(w2 && w2.missing));
 

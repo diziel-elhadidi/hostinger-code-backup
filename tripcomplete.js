@@ -10,11 +10,16 @@ const D = require('./db');
 // والجديدة بعده مطالبة. التاريخ ثابت هنا ومحمد يقدر يغيّره.
 const APPROVAL_REQUIRED_FROM = '2026-12-31';
 
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد — البوابة بقت **ستة** شروط):
+//   مالك/عربية · سواق · عميل · موافقة أدمن · حمولة (نوع + وزن) · مواعيد التحميل والتفريغ.
+// «تعتيق» مش معناه عطلة موجودة — معناه المواعيد متسجلة فالعطلة تتحسب حتى لو النتيجة صفر.
 const FIELDS = [
   { key: 'owner', cols: ['supplier', 'truck'], label: 'مالك/عربية' },
   { key: 'driver', cols: ['driver'], label: 'سواق' },
   { key: 'client', cols: ['client'], label: 'عميل' },
   { key: 'approval', cols: ['approved_by', 'approved_at'], label: 'موافقة أدمن' },
+  { key: 'cargo', cols: ['cargo', 'cargo_type'], label: 'حمولة (نوعها)', and: ['tons', 'qty', 'qty_plan'], andLabel: 'وزنها' },
+  { key: 'dates', cols: ['start_date'], and: ['delivery_date'], label: 'مواعيد التحميل والتفريغ' },
 ];
 
 function needsApproval(o) {
@@ -29,7 +34,8 @@ function missingOf(o) {
   for (const f of FIELDS) {
     if (f.key === 'approval' && !needsApproval(row)) continue;
     const has = f.cols.some((c) => String(row[c] == null ? '' : row[c]).trim() !== '');
-    if (!has) miss.push({ key: f.key, label: f.label });
+    const hasAnd = !f.and || f.and.some((c) => String(row[c] == null ? '' : row[c]).trim() !== '' && +row[c] !== 0);
+    if (!has || !hasAnd) miss.push({ key: f.key, label: has && f.and ? f.label + ' · ' + (f.andLabel || f.and.join('/')) : f.label });
   }
   return miss;
 }
