@@ -287,6 +287,16 @@ function serve(ctx) {
     if (_keys.length > 0) { out.reasons = (out.reasons || []).concat('settings_invalid:' + _keys.length); if (out.status === 'ok') out.status = 'degraded'; }
   } catch (e) { out.settings_invalid = { count: 0, keys: [], error: String((e && e.message) || e).slice(0, 120) }; }
 
+  // CLOSEGUARD-VISIBLE (٣١ ديسمبر ٢٠٢٦): حارس `closeguard.installed` كان مبني ومش موصول —
+  // اللي بيقرا الكود يفتكر إن triggers الأرشفة مركّبة. الرقم بقى في /health.
+  try {
+    const _cg = require('./closeguard');
+    const _db = (ctx && ctx.D && ctx.D.db) ? ctx.D.db : require('./db').db;
+    const _n = (typeof _cg.installed === 'function') ? _cg.installed(_db) : null;
+    out.audit_triggers = { installed: _n };
+    if (_n === 0) out.reasons = (out.reasons || []).concat('audit_triggers:none');
+  } catch (e) { out.audit_triggers = { error: String((e && e.message) || e).slice(0, 120) }; }
+
   // NOTIFY-FAIL-VISIBLE (٣١ ديسمبر ٢٠٢٦، أمر main): إشعار بيرمي جوه notify.safe كان بيتبلع صامت
   // (٣ حوادث: معاينة ?as= · إشعار الموافقة · إشعار التقييم السالب). الرقم بقى في /health.
   try {
