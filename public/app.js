@@ -188,6 +188,11 @@ const PROG_OPS = { 'backup-x': { preview: ['جاري فتح النسخة بكل�
 // ---------- إظهار/إخفاء ونسخ كلمات السر (قرار المالك 51164906 عبر Main): من جهة المتصفح فقط. مفيش أي طريقة لاسترجاع كلمة سر متخزنة. ----------
 const dzCopy = async (txt) => { try { await navigator.clipboard.writeText(txt); return true; } catch { try { const t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } catch { return false; } } };
 function dzPwTools(inp) {
+  // LOGIN-PW-TOOLS-LEAK (٣١ ديسمبر ٢٠٢٦): على شاشة الدخول الحقيقية (dashboard.diziel.app/staff/) ظهر
+  // «👁 👁 نسخ» جوّه خانة كلمة السر — الحارس كان بيعتمد على `closest('.login')` وقت الإضافة والحقل
+  // بيتضاف قبل ما يتلوّى في الحاوية. العين بتحوّل type لـtext (القيمة تبان في شجرة الـaccessibility)
+  // وزرار «نسخ» بيقرا القيمة نص صريح. القاعدة بقت على الحقل نفسه مش على مكانه في الشجرة.
+  if (inp.hasAttribute('data-no-pwtools')) return;
   if (inp.closest('.login') && inp.autocomplete === 'current-password') return; /* شاشة الدخول: عين المتصفح بس ومفيش نسخ */ if (inp.dataset.dzEye || !inp.parentNode) return; inp.dataset.dzEye = '1'; const mk = (t, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dz-pwb'; b.textContent = t; b.title = title; b.setAttribute('aria-label', title); b.style.cssText = 'margin-inline-start:4px;padding:2px 8px;font-size:12px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;color:#222'; b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fn(b); }); return b; };
   const wrap = document.createElement('span'); wrap.className = 'dz-pwtools'; wrap.style.cssText = 'display:inline-flex;gap:2px;align-items:center;white-space:nowrap';
   wrap.append(mk('👁', 'إظهار/إخفاء كلمة السر', (b) => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.textContent = show ? '🙈' : '👁'; }), mk('نسخ', 'نسخ كلمة السر', async (b) => { if (!inp.value) { b.textContent = 'فاضي'; setTimeout(() => b.textContent = 'نسخ', 1200); return; } const ok = await dzCopy(inp.value); b.textContent = ok ? 'اتنسخت ✔' : 'تعذر النسخ'; setTimeout(() => b.textContent = 'نسخ', 1500); }));
@@ -694,7 +699,7 @@ function otpSay(el, txt) {
 }
 function showLogin(note) { siteEvent('login'); siteEntryState('#login');
   assistRemove(); const app = APP || 'staff';
-  const err = h('div', { class: 'err' }); const u = h('input', { autocomplete: 'username', autofocus: true, dir: 'auto', inputmode: 'text', autocapitalize: 'off', spellcheck: false }), p = h('input', { type: 'password', autocomplete: 'current-password', 'data-dz-eye': '1' });
+  const err = h('div', { class: 'err' }); const u = h('input', { autocomplete: 'username', autofocus: true, dir: 'auto', inputmode: 'text', autocapitalize: 'off', spellcheck: false }), p = h('input', { type: 'password', autocomplete: 'current-password', 'data-dz-eye': '1', 'data-no-pwtools': '1' });   // LOGIN-PW-TOOLS-LEAK: شاشة الدخول = عين المتصفح بس، مفيش نسخ ومفيش إظهار
   // UI-292: أرقام عربي (٠١٠…) ما كانتش بتتحول — اللي بيكتب رقمه بأرقام عربي كان بيفشل دخول من غير ما يفهم ليه
   const dzDigits = (x) => String(x || '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
   // مراحل الدخول (51835528 + 51845370): بيانات → كود تحقق (إيميل/تطبيق) → أو إضافة إيميل جوجل للموظف اللي مالوش
