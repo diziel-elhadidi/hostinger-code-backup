@@ -183,7 +183,10 @@ function split(clientPrice, ownerPrice, opts) {
   const owner = r2(P);
   const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B * c.ins_reserve));
   const agent = hasAgent ? r2(B * c.agent) : 0;
-  const admin = r2(B * c.admin);
+  // ٣١ ديسمبر ٢٠٢٦ (انحدار p7): الإداري بيتحسب على الوعاء المسجّل على النقلة (السعر − الإضافات)
+  //   لو اتبعت `adminBase`. من غيره: B زي ما هو — مفيش تغيير في أي رقم قائم.
+  const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : B;
+  const admin = r2(adminBase * c.admin);
   const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
   const ruleClient = r2(owner + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
   const commissionNet = r2(T - owner - insuranceReserve - agent);   // العمولة الصافية = الباقي بعد المالك والتأمين والوكيل
@@ -196,7 +199,7 @@ function split(clientPrice, ownerPrice, opts) {
   return {
     ok: true, model: 'b-owner-80', truck: owner, owner, base_b: B,
     client_price: T, rule_client: ruleClient, deviation: r2(T - ruleClient),
-    insurance_reserve: insuranceReserve, agent, admin,
+    insurance_reserve: insuranceReserve, agent, admin, admin_base: adminBase,
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
     diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
     pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },

@@ -581,16 +581,19 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // القسط المكتوب على النقلة بيكسب على النسبة
     ins_off: ins > 0 ? true : undefined,
   };
+  // ٣١ ديسمبر ٢٠٢٦ (انحدار p7 — admin-base-split-vs-invoice-1228): الخيار كان بيتستقبل ويتجاهل.
+  //   tripsplit بتبعته (السعر − الإضافات) عشان الإداري يتحسب على نفس الوعاء في المحرك والفاتورة.
+  const _adminBase = +o.adminBase > 0 ? +(+o.adminBase).toFixed(2) : undefined;
   const hasAgent = +cfgOver.agent > 0 && o.hasAgent !== false;
   const owner = +cost > 0 ? +(+cost).toFixed(2) : null;
   const B = owner != null ? null : P;                       // مفيش سعر مالك: الأساس = سعر النقل
   const s = owner != null
-    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0 })
+    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase })
     : (() => {
         // مفيش سعر مالك مسجّل: نبني من الأساس B = P بالمالك = B × نسبة المالك
         const c = MR.cfg(cfgOver);
         const own = +((B * c.owner)).toFixed(2);
-        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0 });
+        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase });
       })();
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
