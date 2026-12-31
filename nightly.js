@@ -214,7 +214,7 @@ async function run(by) {   // يعمل مرة في اليوم (حسب تاريخ
 }
 // 51928975 (عبر Main): ميعاد مرن — آخر نجاح أقدم من 24 ساعة = النسخة مستحقة، وإعادة كل 30 دقيقة لحد النجاح. نبض كل دقيقة + كل محاولة بتتسجل في التدقيق، ومفيش خطأ بيتبلع.
 const DUE_H = 24, RETRY_MIN = 30;
-const due = (r) => { if (!r || !r.enabled) return false; try { if (!require('./bkkeypair').activeKey()) return false; } catch { return false; } const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
+const due = (r) => { if (!r) return true; if (!r.enabled) return false; try { if (!require('./bkkeypair').activeKey()) return false; } catch { return false; } const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
 let alertDay = '';
 let retDay = '';
 let rddDay = '';   // 2026-12-18 (بند 387): اختبار الاسترجاع الشهري — مرة في اليوم كحد أقصى، والشغل الفعلي أول الشهر
