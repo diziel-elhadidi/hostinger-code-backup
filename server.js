@@ -399,6 +399,9 @@ function coerce(f, v) {
     return n;
   }
   if (f.t === 'date') { const s = String(v).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw bad(`${f.l}: تاريخ غير صحيح`); return s; }
+  // UJ-ORDER-02 (٣١ ديسمبر ٢٠٢٦): حقل نصي بياخد مصفوفة/كائن (زي stops — نقاط التحميل المتعددة) كان بيتحول
+  //   بـString() ⇒ «[object Object],[object Object]» يتخزن مكان البيانات. بيتحول JSON صح.
+  if (typeof v === 'object') { try { return JSON.stringify(v); } catch (e) { throw bad(`${f.l}: قيمة غير صالحة`); } }
   const s = String(v).trim(); if (f.len && s && s.length !== f.len) throw bad(`${f.l}: لازم ${f.len} رقم`); return s || null;
 }
 function checkRef(e, f, code, comp, u, opts) {
@@ -498,7 +501,7 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   return;
 }
 // 2026-12-11 (قرار محمد 94444938): مكان التحميل والتفريغ إجباريان في الطلب اليدوي (offers) — وليس في طلبات البوابة
-function reqPlaces(e, out) {
+function reqPlaces(e, out, body) {
   if (e !== 'offers') return;
   const a = String(out.from_place == null ? '' : out.from_place).trim();
   const b = String(out.to_place == null ? '' : out.to_place).trim();
@@ -512,6 +515,26 @@ function reqPlaces(e, out) {
     if (!(k in out) || !v) continue;
     let hit = null; try { hit = GC.resolveName(v); } catch (err) { hit = null; }
     if (!hit) throw bad(label + ' «' + v + '» مش في قائمة الأماكن المعتمدة — اختار مكان من القايمة');
+  }
+  // UJ-ORDER-02 (٣١ ديسمبر ٢٠٢٦): المدقات — نقاط تحميل/تسليم متعددة على الطلب. الوحدة اللي الشاشة
+  //   بتستخدمها (public/order-stops.js: أقصى ١٢ نقطة، كل نقطة لها نوع ومكان) كانت **من غير تحقق على السيرفر**،
+  //   فأي جسم فيه stops بايظة (نقطة من غير مكان، ٥٠ نقطة، JSON مش مصفوفة) كان بيتخزن زي ما هو.
+  //   التحقق هنا بنفس حدود الوحدة — مكان واحد، مش مكرر في الشاشة وبس.
+  const _rawStops = (body && typeof body === 'object' && 'stops' in body) ? body.stops : out.stops;
+  if (_rawStops != null && String(_rawStops).trim() !== '') {
+    let arr = _rawStops;
+    if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { throw bad('نقاط الطلب (stops) مش JSON صحيح'); } }
+    if (!Array.isArray(arr)) throw bad('نقاط الطلب (stops) لازم تكون قائمة');
+    if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة ١٢ — وانت باعت ' + arr.length);
+    arr.forEach((st, i) => {
+      const o = st || {};
+      const place = String(o.place == null ? '' : o.place).trim();
+      if (!place) throw bad('النقطة رقم ' + (i + 1) + ' من غير مكان');
+      const t = String(o.type == null ? '' : o.type).trim().toLowerCase();
+      if (t && t !== 'load' && t !== 'unload') throw bad('النقطة رقم ' + (i + 1) + ': النوع لازم load أو unload');
+      let hit = null; try { hit = GC.resolveName(place); } catch (err) { hit = null; }
+      if (!hit) throw bad('النقطة رقم ' + (i + 1) + ': المكان «' + place + '» مش في قائمة الأماكن المعتمدة');
+    });
   }
 }
 // 2026-12-22 (UJ-UNIT-01): «وحدة الحساب» في الفورم بتيجي من قايمة calc_units (طرق الحساب)،
@@ -5046,7 +5069,7 @@ const SETTINGS_NOT_SAVED = [];
         out.review_note = 'سداد مورد فوق سقف التأكيد (' + _amt + ') — محتاج اعتماد شخص تاني';
       }
     }
-    reqPlaces(e, out);
+    reqPlaces(e, out, b);
     if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة
     if (e === 'offers') { const _ct2 = require('./creditterms').guardBody(u, out); if (_ct2) throw forbid(_ct2.message); }   // بند ٤١٣: مفيش آجل/قسط من غير صلاحية — حتى وقت الإنشاء
     const ntl = e === 'trucks' ? newTrailerFor(b, u, full) : null; let custOut = null, custCode = null;
@@ -5126,7 +5149,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && String(b.status || '') === 'مقفلة مالياً' && !FIN_CLOSE_ROLES.includes(String(u.role || ''))) throw forbid('القفل المالي للحسابات أو الإدارة فقط');
     if (e === 'operations') docGateOp(b, ex);   // DOCSCORE-ENFORCE: إسناد عربية/سواق تحت الحد = مرفوض
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
-    reqPlaces(e, out);   // OFFER-PLACES-FREE-TEXT: نفس فحص المكان على مسار التعديل (كان على الإنشاء بس)
+    reqPlaces(e, out, b);   // OFFER-PLACES-FREE-TEXT: نفس فحص المكان على مسار التعديل (كان على الإنشاء بس)
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
     // GPS-NUMBER-BY-OPS (٣٠ ديسمبر ٢٠٢٦): رقم جهاز التتبع بيتغيّر من المكتب بسبب مكتوب + سطر تدقيق.
     // القيمة بتغذّي نسبة التوثيق وبوابة الإسناد (docscore: gps_no)، فالتغيير لازم يكون مكتوب ومُسجَّل.
