@@ -16,7 +16,10 @@ const lazy = files.filter((f) => {
 });
 ok(lazy.length > 0, 'فيه موديولات بإنشاء جداول كسول', lazy.length);
 
+// مسارات الفلوس: صفر بلع صامت — الفصل بالمسار مش بتعليق (التعليق بيتنسى، المسار لأ).
+const MONEY = /^(invoices|payments|paygate|pricelayer|moneyrule|tripsplit|settle|commissionhold|custodyflow|collect|journal|dueswatch|ledger|adminfee|credit-?gate|delivergate|installments|refundrule|paysched|easycash|bol)\.js$/i;
 const offenders = [];
+const moneyOffenders = [];
 for (const f of lazy) {
   const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
   const lines = src.split('\n');
@@ -29,10 +32,11 @@ for (const f of lazy) {
     if (/procsafe|console\.(error|warn)|auditfail|throw |note\(/.test(body)) return;
     // استثناء موثّق: تعليق على نفس السطر بيقول إنه قراءة اختيارية/اختياري
     if (/اختياري|best.?effort|optional/i.test(l)) return;
-    offenders.push(f + ':' + (i + 1));
+    (MONEY.test(f) ? moneyOffenders : offenders).push(f + ':' + (i + 1));
   });
 }
-ok(offenders.length === 0, 'مفيش catch بيبلع ويرجّع فاضي في موديول بإنشاء كسول', offenders.join(' · '));
+ok(moneyOffenders.length === 0, 'مسار الفلوس: صفر بلع صامت', moneyOffenders.join(' · '));
+ok(offenders.length === 0, 'باقي الموديولات: كل بلع موثّق بتعليق optional-lookup', offenders.slice(0, 20).join(' · ') + (offenders.length > 20 ? ' …(+' + (offenders.length - 20) + ')' : ''));
 
 // فحص سلوكي: دالة قراءة في موديول كسول لازم ترمي أو تسجل لما الجدول مش موجود
 const probe = (() => {
