@@ -518,7 +518,12 @@ function reqPlaces(e, out) {
 // وخانة unit في السيرفر قايمتها price_units (طن/كيلو/متر/م3/لتر/عربية/بالتة). calc وunit حاجتين مختلفين:
 // calc بيحدد أساس الكمية (وزن/عدد/مقطوع)، وunit بيحدد وحدة سعر الوحدة (unit_price). القيمة بتتحوّل بدل رفض ٤٠٠.
 const UNIT_BY_CALC = { 'بالوزن (طن)': 'طن', 'بالعدد': 'عربية', 'بالنقلة (مبلغ مقطوع)': 'عربية', 'إيجار يومي': 'عربية', 'إيجار شهري': 'عربية' };
-const unitFromCalc = (v) => { const s0 = String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); for (const k of Object.keys(UNIT_BY_CALC)) { const kn = k.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); if (s0 === kn) return UNIT_BY_CALC[k]; } return null; };
+// DEF-337 (٣١ ديسمبر ٢٠٢٦، أمر main): «وحدة الحساب لازم تطابق طريقة الحساب» — calc:'بالعدد' + unit:'طن' مش منطقي.
+// الوحدات المقبولة لكل طريقة حساب: الوزن يقبل طن أو كيلو، وأي طريقة «بالعدد/إيجار/مقطوع» أساسها عربية (لكل شاحنة).
+const UNIT_OK_BY_CALC = { 'بالوزن (طن)': ['طن', 'كيلو'], 'بالعدد': ['عربية'], 'بالنقلة (مبلغ مقطوع)': ['عربية'], 'إيجار يومي': ['عربية'], 'إيجار شهري': ['عربية'] };
+const _unitNorm = (v) => String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
+const unitFromCalc = (v) => { const s0 = _unitNorm(v); for (const k of Object.keys(UNIT_BY_CALC)) { if (s0 === _unitNorm(k)) return UNIT_BY_CALC[k]; } return null; };
+const calcKeyOf = (v) => { const s0 = _unitNorm(v); return Object.keys(UNIT_OK_BY_CALC).find((k) => _unitNorm(k) === s0) || null; };
 function prepare(e, input, u, existing, opts = {}) {
   let creditWarn = null;   // 2026-12-23: سبب بوابة الائتمان في وضع off/warn — بيرجع مع الرد ومش بيتحفظ
   // 2026-12-11 (قرار محمد): ربط تليجرام يُعمل من بوت الموردين بكود تحقق على الرقم فقط — أي محاولة كتابة من الفورم/الـAPI تُرفض وتُسجل
@@ -533,7 +538,10 @@ function prepare(e, input, u, existing, opts = {}) {
     const _allowed = _uf ? optsOf(_uf) : [];
     const _uv = String(input.unit).trim();
     if (_allowed.length && !_allowed.includes(_uv)) {
-      const _fx = unitFromCalc(_uv);
+      // DEF-337: «بالته» (ه) من قايمة الشاشة مقابل «بالتة» (ة) في price_units — نفس الوحدة بحرف مختلف.
+      // بنطابق بالشكل المطبَّع (ة=ه، أ=ا) قبل أي رفض، فالفرق الإملائي مايقفلش طلب عميل.
+      let _fx = unitFromCalc(_uv);
+      if (!_fx) { const _hit = _allowed.find((x) => _unitNorm(x) === _unitNorm(_uv)); if (_hit) _fx = _hit; }
       if (_fx) {
         // بند AUDIT-NO-CODE (2026-12-25): السطر كان بيتكتب قبل إنشاء الطلب فعمود code فاضي،
         // والتحويل مش مربوط بأي طلب — لو غلط مكنتش تعرف على أنهي طلب حصل.
@@ -542,6 +550,21 @@ function prepare(e, input, u, existing, opts = {}) {
         const _prevAfterUnit = after;
         after = (code) => { if (_prevAfterUnit) _prevAfterUnit(code); try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', String(code || ''), _norm); } catch (e3) {} };
         input = Object.assign({}, input, { unit: _fx });
+      }
+    }
+    // DEF-337: بعد تصحيح الإملاء، نتأكد إن الوحدة متوافقة مع طريقة الحساب الفعلية (الجديدة أو المخزّنة).
+    {
+      const _calcNow = String((input.calc != null ? input.calc : (existing && existing.calc)) || '').trim();
+      const _ck = calcKeyOf(_calcNow);
+      const _u2 = String(input.unit == null ? '' : input.unit).trim();
+      if (_ck && _u2) {
+        const _okList = UNIT_OK_BY_CALC[_ck] || [];
+        if (!_okList.some((x) => _unitNorm(x) === _unitNorm(_u2))) {
+          const _canonU = UNIT_BY_CALC[_ck];
+          const _prev2 = after; const _rec2 = { got: _u2, stored: _canonU, why: 'calc_mismatch', calc: _calcNow };
+          after = (code) => { if (_prev2) _prev2(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec2); } catch (e4) {} };
+          input = Object.assign({}, input, { unit: _canonU });
+        }
       }
     }
   }   // after(code): يُنفَّذ داخل نفس معاملة الحفظ
