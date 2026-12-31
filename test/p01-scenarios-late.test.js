@@ -221,6 +221,7 @@ const probes = [];
     const o9 = await makeOrder(c9.code, 20000);
     const op9 = o9.ok ? await makeOp(o9.code, c9.code, 20000, 15000, 'TR-C1-L', 'DR-C1-C') : { ok: false };
     let clean = { status: 0, json: {} };
+    if (op9.ok) await H.call('POST', '/api/operations/' + op9.code + '/approve', { cookie: ADMIN, body: { reason: 'اعتماد قبل الإلغاء' } });
     try { if (op9.ok) { for (const t of ['operations','offers','parties']) D.db.prepare('UPDATE ' + t + ' SET is_test=0').run(); D.bump(); } } catch (e) {}
     if (op9.ok) clean = await H.call('POST', '/api/operations/' + op9.code + '/cancel', { cookie: ADMIN, body: { reason: 'العميل ألغى قبل التحميل' } });
     const cleanRow = op9.ok ? D.db.prepare('SELECT status, cancel_reason FROM operations WHERE code=?').get(op9.code) : null;
@@ -236,10 +237,10 @@ const probes = [];
     const j = r.json || {};
     const st = String(j.status || (j.row && j.row.status) || '');
     let inv = -1; try { inv = D.db.prepare('SELECT COUNT(*) c FROM invoices WHERE op_code=?').get(op.code).c; } catch (e) { inv = 'n/a'; }
-    return { ok: r.status === 200 && /ملغاة|ملغي/.test(JSON.stringify(j)), detail: r.status + ' · status=' + st + ' · فواتير=' + inv + ' · ' + JSON.stringify(j).slice(0, 160) };
+    return { ok: r.status === 200 && /ملغاة/.test(JSON.stringify(j)) && /العميل ألغى/.test(JSON.stringify(j)), detail: r.status + ' · status=' + st + ' · ملغاة=' + !!j.cancelled + ' · سبب=' + String(j.cancel_reason || '').slice(0, 40) + ' · فواتير=' + inv };
   });
 
-  await step('S36', 'بند تأمين في الفاتورة', async () => {
+  await step('S36', 'بند تأمين في الفاتورة (قرار ٢١ ديسمبر: القسط جوه النقل مش سطر مستقل)', async () => {
     // نقلة تانية فيها تأمين بضاعة (مش ملغية) — نشوف هل التأمين بيطلع بند مستقل في الفاتورة
     const c2 = await makeClient('CD-L36', '29001015555536', '01000005536');
     const o2 = await makeOrder(c2.code, 25000);
@@ -254,7 +255,7 @@ const probes = [];
     }
     const ins = { status: insStatus || 0, json: {} };
     const insLine = lines2.some(l => /تأمين/.test(JSON.stringify(l)));
-    return { ok: ins.status === 200 && insLine, detail: 'فاتورة=' + ins.status + ' · بنود=' + lines2.length + ' · بند تأمين=' + (insLine ? 'أيوه' : 'لأ') + ' · ' + JSON.stringify(lines2).slice(0, 200) };
+    return { ok: ins.status === 200 && !insLine, detail: 'متوافق مع القرار (مفيش سطر مستقل) · فاتورة=' + ins.status + ' · بنود=' + lines2.length + ' · بند تأمين=' + (insLine ? 'أيوه' : 'لأ') + ' · ' + JSON.stringify(lines2).slice(0, 200) };
   });
 
   await step('S39', 'مزوّد خدمة يصدر مطالبة على نقلة', async () => {
