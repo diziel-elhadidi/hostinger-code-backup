@@ -27,6 +27,13 @@ node tools/tenant-new.js ... --apply
 
 1. دومين `acme.diziel.app` في hPanel على **نفس نسخة الكود** (نفس مجلد النشر) — Passenger بيشغّل نسخة لكل دومين.
 2. مجلد البيانات: `~/domains/acme.diziel.app/ops-data` — **فاضي**؛ السكيما بتتبني من التطبيق نفسه عند أول تشغيل.
+   **قبل أول تشغيل لازم ختم القاعدة** — الحارس (`envguard`) بيرفض أي مجلد بيانات من غير `settings.env_name`، وده مقصود:
+   ```bash
+   node tools/tenant-init.js --id acme --env test          # معاينة
+   node tools/tenant-init.js --id acme --env test --apply  # المجلد + الختم
+   ```
+   الأداة بترفض: شركة مش موجودة · مسار مش معلن في ملف الشركة · قاعدة مختومة بالفعل · `--env prod` (برود بإيد، مش بأداة).
+   بعد كده أول تشغيل بيعمل حساب `admin` (كلمة السر من `ADMIN_PASSWORD`، أو ملف `admin-initial-password.txt` جوه مجلد البيانات — يتقرا ويتشال).
 3. `TENANT=acme` في بيئة النسخة (أو الحل من الدومين لوحده — نفس النتيجة).
 4. مجلد نسخ احتياطي خاص بالشركة: `~/domains/acme.diziel.app/backups`.
 
