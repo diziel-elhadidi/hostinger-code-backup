@@ -301,12 +301,19 @@ const DET_KINDS = ['جامبو', 'تريلا'];
 const DET_CWAIT = 'بانتظار موافقة العميل', DET_CNO = 'رفضها العميل', DETC_WAIT = 'بانتظار العميل', DETC_OK = 'وافق', DETC_NO = 'رفض';
 // نوع العربية في العطلة من نوع الشاحنة في سجلها. أي نوع ليس تريلا ولا جامبو (دينا، ربع، ونش…) = null (ناقص، لا نخمّن)
 const detKindOf = (t) => { t = String(t || '').trim(); return t.startsWith('تريلا') ? 'تريلا' : t.includes('جامبو') ? 'جامبو' : null; };
-const DET_HOURLY = { free_hours: 4, band1_end: 6, band2_end: 12, rate: { 'جامبو': 320, 'تريلا': 330 }, cap: { 'جامبو': 640, 'تريلا': 1320 }, night: 2000 };
-function detHourly(S) { const c = Object.assign({}, DET_HOURLY, (S && typeof S.det_hourly === 'object' && S.det_hourly) || {}); c.rate = Object.assign({}, DET_HOURLY.rate, c.rate || {}); c.cap = Object.assign({}, DET_HOURLY.cap, c.cap || {}); return c; }
+// قرار محمد ٣١ ديسمبر ٢٠٢٦: ٦ ساعات سماح قبل ما العطلة تبدأ تتحسب (كان ٤)
+const DET_HOURLY = { free_hours: 6, band1_end: 6, band2_end: 12, rate: { 'جامبو': 320, 'تريلا': 330 }, cap: { 'جامبو': 640, 'تريلا': 1320 }, night: 2000 };
+function detHourly(S) {
+  // مصدر واحد للسماح: settings.det_free_hours_load (نفس مفتاح dwell.js). الإعداد الصريح في det_hourly بيكسب،
+  // وبعده مفتاح السماح العام، وبعده الافتراضي في DET_HOURLY.
+  const c = Object.assign({}, DET_HOURLY, (S && typeof S.det_hourly === 'object' && S.det_hourly) || {});
+  const _explicitFree = S && typeof S.det_hourly === 'object' && S.det_hourly && S.det_hourly.free_hours != null;
+  if (!_explicitFree && S && S.det_free_hours_load != null && String(S.det_free_hours_load).trim() !== '' && Number.isFinite(+S.det_free_hours_load)) c.free_hours = +S.det_free_hours_load;
+  c.rate = Object.assign({}, DET_HOURLY.rate, c.rate || {}); c.cap = Object.assign({}, DET_HOURLY.cap, c.cap || {}); return c; }
 // التحقق من إعداد العطلة بالساعات قبل حفظه. بيرجّع رسالة الخطأ أو null
 function detHourlyError(c) { if (!c || typeof c !== 'object') return 'إعداد العطلة بالساعات يجب أن يكون كائنًا'; const n = (v) => typeof v === 'number' && Number.isFinite(v);
   if (![c.free_hours, c.band1_end, c.band2_end, c.night].every(n)) return 'اكتب ساعات السماح ونهاية الشريحتين وسعر البيات أرقام';
-  if (!(c.free_hours >= 0 && c.free_hours < c.band1_end && c.band1_end < c.band2_end && c.band2_end <= 72)) return 'الترتيب يجب أن يكون: السماح أقل من نهاية الشريحة الأولى، وهي أقل من نهاية الشريحة الثانية (72 ساعة كحد أقصى)';
+  if (!(c.free_hours >= 0 && c.free_hours <= c.band1_end && c.band1_end < c.band2_end && c.band2_end <= 72)) return 'الترتيب يجب أن يكون: السماح أقل من نهاية الشريحة الأولى، وهي أقل من نهاية الشريحة الثانية (72 ساعة كحد أقصى)';
   if (!(c.night >= 0)) return 'سعر البيات يجب أن يكون صفرًا أو أكثر';
   for (const k of DET_KINDS) { if (!c.rate || !n(c.rate[k]) || c.rate[k] < 0) return `سعر الساعة لـ${k} يجب أن يكون رقمًا صفرًا أو أكثر`; if (!c.cap || !n(c.cap[k]) || c.cap[k] < 0) return `سقف الشريحة الثانية لـ${k} يجب أن يكون رقمًا صفرًا أو أكثر`; }
   return null; }
