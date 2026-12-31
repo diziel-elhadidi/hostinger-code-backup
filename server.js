@@ -1902,7 +1902,8 @@ async function apiInner(req, res, url) {
   if (await require('./priceapprove').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./orderflow').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // ORDER-FLOW-2026-12-29: طوابير المسار (توزيع مبيعات · وثائق · تسعير · قبول شاحنات) — طابور لكل دور
-  if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
+  if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
+  if (await require('./assets').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // BTN-ASSETS-404: شاشة الأصول والإهلاك (وصل على depreciation.js)   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
   // كاش النسخة: مفيش — أي تحقق نشر لازم يقرأ النسخة الحقيقية من العملية الشغالة (تقرير لوحة القناة ٢٢ ديسمبر)
   if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: (require('./health').liveSha() || BUILD_SHA) || assetV(), assets: assetV() }, { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
   if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام يرجع نسب السداد الثلاثة فقط (لا إعداد آخر) — والصفحة تقرأ منه
