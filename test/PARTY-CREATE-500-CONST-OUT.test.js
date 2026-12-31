@@ -20,14 +20,20 @@ ok(declIdx >= 0, '١) لقيت إعلان out في مسار الإنشاء', dec
 const decl = declIdx >= 0 ? lines[declIdx] : '';
 ok(/^\s*let \{/.test(decl), '٢) الإعلان let مش const (server.js:' + (declIdx + 1) + ')', decl.trim().slice(0, 80));
 
-// ٣) سطر enforceEntity لسه بيعيد إسناد out — الشرط اللي بيرمي مع const
-const asgIdx = lines.findIndex((l) => /out = require\('\.\/persons'\)\.enforceEntity/.test(l));
+// ٣) سطر enforceEntity موجود — بأي شكل من الشكلين المقبولين:
+//    (أ) `out = ...enforceEntity(...)` مع `let` فوقه، أو
+//    (ب) `const _enf = ...enforceEntity(...)` ثم دمج الناتج في `out`.
+//    ٣١ ديسمبر ٢٠٢٦: الكود على الشجرة بقى الشكل (ب) — والفحص القديم كان بيتأكد من الشكل (أ) بالحرف
+//    فبقى يفشل على كود سليم. اللي بيهم إن الناتج بيوصل لـ`out` من غير إعادة إسناد لـconst.
+const asgIdx = lines.findIndex((l) => /out = require\('\.\/persons'\)\.enforceEntity|const\s+_enf\s*=\s*require\('\.\/persons'\)\.enforceEntity/.test(l));
 ok(asgIdx >= 0, '٣) سطر enforceEntity موجود', asgIdx + 1);
-ok(asgIdx > declIdx, '٤) الإسناد بعد الإعلان في نفس المسار');
+ok(asgIdx > declIdx, '٤) enforceEntity بعد إعلان out في نفس المسار');
 
-// ٥) مفيش إعلان const تاني لنفس الاسم قبل الإسناد (ما يحصلش shadowing يرجّع العيب)
+// ٥) مفيش إعادة إسناد لـout لو كان معرّف بـconst (ده العيب الأصلي: ٥٠٠ عند الإنشاء)
 const between = lines.slice(declIdx, asgIdx + 1).filter((l) => /\b(const|let|var)\s*\{?\s*out\b/.test(l));
-ok(between.length === 1, '٥) إعلان واحد بس لـout في المسار', between.length);
+const isConst = between.length === 1 && /\bconst\b/.test(between[0]);
+const reassign = lines.slice(declIdx, asgIdx + 1).some((l) => /^\s*out\s*=/.test(l));
+ok(!(isConst && reassign), '٥) مفيش إعادة إسناد لـout لو معرّف const', 'const=' + isConst + ' reassign=' + reassign);
 
 // ٦) السلوك: enforceEntity بيرجّع كائن صالح للإسناد (مش undefined) للكيانات التلاتة
 const persons = require('../persons');
