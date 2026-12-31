@@ -15395,8 +15395,13 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
       if (_nid && _nid.length !== 14) { err.textContent = tr('الرقم القومي لازم ١٤ رقم — اللي اتكتب ' + _nid.length + ' رقم.'); return; }
     }
     if ((v.password || '').length < _pwMin) { err.textContent = tr(('كلمة المرور ' + _pwMin + ' حرف على الأقل')); return; } if (v.password !== v.password2) { err.textContent = tr('كلمتين المرور مش زي بعض'); return; }
+    // المسودة بتاعت /quote: بترجّع الزائر لطلبه بعد التسجيل (مرة واحدة — المسودة بتتمسح هناك)
+    const qfDraftPending = () => { try { return !!sessionStorage.getItem('dz_qf_draft'); } catch (e) { return false; } };
     try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, accept_terms: v.accept_terms === true, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, national_id: kind === 'client' ? (v.national_id || undefined) : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; // SIGNUP-NO-EMAIL: مفيش خطوة كود بريد في التسجيل — الحساب بيدخل على طول.
-await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
+// قرار محمد ٣١ ديسمبر ٢٠٢٦: الزائر اللي بدأ من /quote واتحوّل للتسجيل بيرجع لطلبه بعد التسجيل —
+    //   **مرة واحدة وبس**، وبشرط إن المسودة موجودة (المسودة بتتمسح في /quote أول ما الفورم يتملى منها).
+    if (qfDraftPending()) { location.href = '/quote'; return; }
+    await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   const draw = () => {
     const biz = kind === 'client' || kind === 'supplier';
     mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
