@@ -58,6 +58,17 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     const email = norm(b.email);
     if (!okMail(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
     let u = userByEmail(email);
+    // SIGNUP-EMAIL-AFTER-THE-FACT (٣١ ديسمبر ٢٠٢٦): قبل ما نعمل حساب جديد — لو الإيميل ده متسجل على طلب
+    //   تسجيل موجود (اتضاف من «حسابي» بعد التسجيل) نربطه بالمستخدم بتاعه بدل ما نعمل حساب تاني لنفس الشخص.
+    if (!u) {
+      try {
+        const _sg = D.db.prepare('SELECT user_id FROM signups WHERE lower(email)=? ORDER BY id DESC LIMIT 1').get(email);
+        if (_sg && _sg.user_id) {
+          const _u2 = D.db.prepare('SELECT * FROM users WHERE id=?').get(_sg.user_id);
+          if (_u2 && !String(_u2.email || '').trim()) { D.db.prepare('UPDATE users SET email=?, email_verified=0 WHERE id=?').run(email, _u2.id); u = D.db.prepare('SELECT * FROM users WHERE id=?').get(_u2.id); }
+        }
+      } catch (e) { }
+    }
     if (u && !u.active) throw new HttpErr(403, 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.');
     if (!u) {
       const OB = require('./onboard');
