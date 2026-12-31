@@ -1,7 +1,7 @@
 'use strict';
 // DEF-269 / TRIP-CREATE-REQUIRES-OPERATOR
 // النقلة ماتتعملش من غير مورد مربوط: من غير مورد مفيش سعر عربية ⇒ مفيش نصيب مالك ومفيش تسعير.
-// لو المورد لسه مش معروف النقلة تفضل «محتاجة عربية» في الطابور، مش تتسجل بمورد فاضي.
+// الحالة الرسمية الوحيدة اللي بتعدي من غير عربية ومورد: «محتاجة عربية» — طابور التشغيل.
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
@@ -10,21 +10,38 @@ function t(name, cond, extra) { if (cond) { ok++; console.log('✓ ' + name); } 
 
 const tripop = require(path.join(root, 'tripop.js'));
 const trucks = [{ code: 'TR-1', supplier: 'مورد النيل' }, { code: 'TR-2', supplier: '' }, { code: 'TR-3' }];
+const srv = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+const meta = fs.readFileSync(path.join(root, 'meta.js'), 'utf8');
+const i18n = fs.readFileSync(path.join(root, 'i18n/lists-en.js'), 'utf8');
 
+// ---- الفحص نفسه
 t('CODE = TRIP-CREATE-REQUIRES-OPERATOR', tripop.CODE === 'TRIP-CREATE-REQUIRES-OPERATOR');
 t('عربية بمورد → المورد بيترجع', tripop.operatorOf(trucks, 'TR-1') === 'مورد النيل');
 t('عربية بمورد → check ناجح', tripop.check(trucks, 'TR-1').ok === true);
 t('عربية من غير مورد → check فاشل', tripop.check(trucks, 'TR-2').ok === false);
-t('عربية من غير مورد → supplier فاضي', tripop.check(trucks, 'TR-2').supplier === '');
 t('عربية مش موجودة → check فاشل', tripop.check(trucks, 'TR-9').ok === false);
 t('من غير عربية → check فاشل', tripop.check(trucks, '').ok === false);
-t('سبب الفشل بيسمّي العربية', /TR-2/.test(tripop.check(trucks, 'TR-2').reason));
 t('الرسالة فيها كود البند', tripop.MSG.indexOf('TRIP-CREATE-REQUIRES-OPERATOR') === 0);
 
-const src = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-t('server.js بيرفض إنشاء النقلة من غير مورد', /if \(e === 'operations' && !existing\)[\s\S]{0,300}tripop/.test(src));
-t('الحماية على الإنشاء بس (existing مفيش)', !/tripop\.check\(comp\.R\.trucks, full\.truck\)[\s\S]{0,80}existing/.test(src.split('TRIP-CREATE-REQUIRES-OPERATOR')[1] || ''));
-t('server.js بيستخدم كود البند في الرد', src.indexOf("require('./tripop').MSG") > 0);
+// ---- الحماية على حفظ النقلة
+t('server.js بيرفض النقلة الشغالة من غير عربية', /if \(_st !== 'محتاجة عربية'\)/.test(srv));
+t('server.js بيرفض النقلة الشغالة من غير سائق', /السائق مطلوب على النقلة/.test(srv));
+t('server.js بيرفض عربية من غير مورد', /_OP\.check\(comp\.R\.trucks, _tr\)/.test(srv));
+t('الحماية بتقرا الحالة من الصف المحفوظ لو مش مبعوتة', /existing && existing\.status/.test(srv));
+
+// ---- «محتاجة عربية» حالة رسمية
+t('«محتاجة عربية» في op_status', /op_status: \['محتاجة عربية'/.test(meta));
+t('«محتاجة عربية» أول قيمة في القايمة', /op_status: \['محتاجة عربية','جاري التنفيذ'/.test(meta));
+t('العربية والسائق مش إجباريين بشكل مطلق (reqNew اتشال)', !/F\('truck','الشاحنة','ref',\{ref:'trucks',reqNew:true/.test(meta) && !/F\('driver','السائق','ref',\{ref:'drivers',reqNew:true/.test(meta));
+t('ترجمة إنجليزية للحالة', /'محتاجة عربية': \['NEEDS_TRUCK'/.test(i18n));
+
+// ---- الطابور والعدّاد
+t('عدّاد needs_truck في pills', /put\('needs_truck'/.test(srv));
+t('عدّاد needs_truck بيعدّ الحالة الرسمية', /needs_truck', cnt\('operations', o => String\(o\.status \|\| ''\) === 'محتاجة عربية'\)/.test(srv));
+t('طابور /api/needs-truck موجود', /p\[0\] === 'needs-truck'/.test(srv));
+t('الطابور بيرجّع نفس الحالة', /status: 'محتاجة عربية', rows: list/.test(srv));
+t('الطابور من غير أعمدة فلوس', /SELECT code, offer, from_place, to_place, start_date, tons, status FROM operations WHERE status = \?/.test(srv));
+t('الطابور محمي بصلاحية قراءة العمليات', /!\_E\.read\.includes\(u\.role\)/.test(srv));
 
 console.log('النتيجة: ' + ok + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);

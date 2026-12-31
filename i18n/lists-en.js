@@ -90,6 +90,7 @@ module.exports = {
     'ملغي': ['CANCELLED', 'Cancelled'],
   },
   op_status: {
+    'محتاجة عربية': ['NEEDS_TRUCK', 'Needs truck'],
     'جاري التنفيذ': ['IN_PROGRESS', 'In progress'],
     'تم التحميل': ['LOADED', 'Loaded'],
     'في الطريق': ['IN_TRANSIT', 'In transit'],

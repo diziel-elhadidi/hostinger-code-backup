@@ -664,11 +664,20 @@ function prepare(e, input, u, existing, opts = {}) {
   }
 
   // TRIP-CREATE-REQUIRES-OPERATOR (٣١ ديسمبر ٢٠٢٦، قرار main): النقلة ما تتعملش من غير مورد مربوط.
-  // من غير مورد مفيش سعر عربية ⇒ مفيش نصيب مالك ومفيش تسعير. لو المورد لسه مش معروف، النقلة تفضل
-  // «محتاجة عربية» في الطابور — مش تتسجل بمورد فاضي. مفيش استثناء (ديزل وسيط ومعندهاش عربيات).
-  if (e === 'operations' && !existing) {
-    const _op = require('./tripop').check(comp.R.trucks, full.truck);
-    if (!_op.ok) throw bad(require('./tripop').MSG);
+  // من غير مورد مفيش سعر عربية ⇒ مفيش نصيب مالك ومفيش تسعير. مفيش استثناء (ديزل وسيط ومعندهاش عربيات).
+  // الحالة الوحيدة اللي بتعدي من غير عربية ومورد: «محتاجة عربية» — نقلة مسجلة في طابور التشغيل مستنية عربية.
+  // أول ما تخرج من الحالة دي، العربية والسائق والمورد لازم يكونوا موجودين.
+  if (e === 'operations') {
+    const _st = String((full.status == null || full.status === '' ? (existing && existing.status) : full.status) || '').trim();
+    if (_st !== 'محتاجة عربية') {
+      const _tr = String(full.truck == null ? '' : full.truck).trim();
+      const _dr = String(full.driver == null ? '' : full.driver).trim();
+      if (!_tr) throw bad('الشاحنة مطلوبة على النقلة — أو خلّي حالتها «محتاجة عربية» لحد ما العربية تتحدد.');
+      if (!_dr) throw bad('السائق مطلوب على النقلة — أو خلّي حالتها «محتاجة عربية» لحد ما العربية تتحدد.');
+      const _OP = require('./tripop');
+      const _op = _OP.check(comp.R.trucks, _tr);
+      if (!_op.ok) throw bad(_OP.MSG);
+    }
   }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
   // WIZARD-DRAFT-PLACES (٢٩ ديسمبر ٢٠٢٦، أمر main): معالج الطلب بيحفظ خطوة بخطوة، والمسودة لازم تنحفظ قبل ما
@@ -3021,6 +3030,14 @@ async function apiInner(req, res, url) {
     if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
     return send(res, 200, out);
   }
+  // DEF-269 (٣١ ديسمبر ٢٠٢٦، قرار main): طابور «محتاجة عربية» — النقلات المسجلة اللي مستنية عربية ومورد.
+  // نفس فلتر التشغيل (?status=محتاجة عربية) من غير أي أعمدة فلوس.
+  if (p[0] === 'needs-truck' && method === 'GET') {
+    const _E = M.entities.operations;
+    if (!_E || !_E.read.includes(u.role)) throw forbid('طابور «محتاجة عربية» للتشغيل');
+    const list = D.db.prepare("SELECT code, offer, from_place, to_place, start_date, tons, status FROM operations WHERE status = ? ORDER BY start_date, code LIMIT 200").all('محتاجة عربية');
+    return send(res, 200, { count: list.length, status: 'محتاجة عربية', rows: list });
+  }
   // بند 239 (18 ديسمبر 2026): حساب أرصدة العملاء المعتمد — نص واحد مشترك بين تقرير «مستحق على العملاء»
 // وبين /api/ledger-summary. صفر SQL جديد وصفر معادلة فلوس جديدة.
 const RECEIVABLE_SQL = "SELECT p.code, p.name, ROUND(SUM(l.net),2) AS bal, '' AS late FROM ledger l JOIN parties p ON p.code = l.party WHERE l.void = 0 AND substr(l.date,1,10) <= ? GROUP BY p.code, p.name HAVING SUM(l.net) > 0 ORDER BY bal DESC LIMIT ";
@@ -3105,6 +3122,8 @@ function pillsBody(u) {
     if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
     if (boss) { put('expenses', cnt('expenses', x => x.status === 'بانتظار الاعتماد')); put('shortages', cnt('shortages', x => x.status === 'بانتظار القرار')); }
     if (mgr) put('incidents', cnt('incidents', x => !['تم الحل', 'مغلق بدون حل'].includes(x.status)));
+    // DEF-269: طابور «محتاجة عربية» — نقلات مسجلة مستنية عربية/مورد
+    if (can('operations')) put('needs_truck', cnt('operations', o => String(o.status || '') === 'محتاجة عربية'));
   return out;
 }
 
