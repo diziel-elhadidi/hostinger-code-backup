@@ -36,9 +36,13 @@ async function start(tag, opts) {
 }
 
 async function open(s, p, o) {
-  const puppeteer = require('puppeteer');
+  // ٣١ ديسمبر ٢٠٢٦ (أمر main): puppeteer-core + كروم النظام — أخف ومش بينزّل متصفح،
+  //   ومسجّل في devDependencies عشان `npm i --no-save` مايمسحهوش.
+  let puppeteer = null;
+  try { puppeteer = require('puppeteer'); } catch (e) { puppeteer = require('puppeteer-core'); }
+  const _exe = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH || '/usr/bin/google-chrome';
   const opt = o || {};
-  const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
+  const browser = await puppeteer.launch({ headless: true, executablePath: _exe, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
   const page = await browser.newPage();
   await page.setViewport({ width: opt.width || 1280, height: opt.height || 900 });
   const errs = [];

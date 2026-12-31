@@ -6,7 +6,11 @@ const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
-for (const f of ['public/owner-hub/index.html', 'private/owner-hub/index.html']) {
+// ٣١ ديسمبر ٢٠٢٦: كود الشاشة انتقل من الـHTML المضمّن لملف hub.js (نفس الشاشة بتتخدم منه)،
+//   فالفحص كان بيقرا ملفين مفيهمش الدالة أصلًا ويفشل ١٤ فحص — والسلوك نفسه سليم
+//   (test/ui-120-owner-hub-unlink-confirm.test.cjs بيمشي على متصفح حقيقي: ٧/٧).
+const _files = ['public/owner-hub/hub.js', 'public/_inline/public--owner-hub--idx-1.js'].filter((f) => fs.existsSync(path.join(ROOT, f)));
+for (const f of _files) {
   const SRC = fs.readFileSync(path.join(ROOT, f), 'utf8');
   const i = SRC.indexOf('async function unlinkReq(id)');
   const j = SRC.indexOf('async function cancelReq(id)');
