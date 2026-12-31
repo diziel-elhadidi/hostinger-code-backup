@@ -40,6 +40,16 @@
     if (!(docs || []).length) list.appendChild(el('p', 'vempty', 'مفيش مستندات مسجّلة للمزود ده.'));
   }
 
+  // حساب المزود: مساحته هو (/api/portal/vendor/docs) — الطرف من الجلسة، مفيش كود بيتكتب
+  function loadOwn() {
+    say('');
+    return api('GET', '/api/portal/vendor/docs').then(function (r) {
+      if (!r.ok) { say((r.body && r.body.error) || 'تعذر تحميل مستنداتك.', 'err'); return; }
+      render(r.body.party, r.body.docs, r.body);
+      var el2 = document.getElementById('party'); if (el2) el2.value = r.body.party || '';
+    });
+  }
+
   function load(party) {
     say('');
     return Promise.all([
@@ -75,5 +85,6 @@
     load(p);
   });
   document.getElementById('sweep').addEventListener('click', sweep);
-  window.__vendorDocs = { load: load, sweep: sweep, saveExpiry: saveExpiry };
+  api('GET', '/api/portal/vendor/me').then(function (r) { if (r.ok) { document.body.setAttribute('data-mode', 'vendor'); loadOwn(); } });
+  window.__vendorDocs = { load: load, loadOwn: loadOwn, sweep: sweep, saveExpiry: saveExpiry };
 })();
