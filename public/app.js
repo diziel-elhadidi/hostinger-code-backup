@@ -524,6 +524,30 @@ function latinizeDigits(node) {
   } catch (e) {}
   return node;
 }
+// UI-067 (٣١ ديسمبر ٢٠٢٦): خانة السعر كانت بتشيل الأرقام العربية — الفلتر اللاتيني /[^\d.]/g بيمسح «١٢٥٠٠»
+// فتتحوّل لخانة فاضية من غير رسالة. التطبيع بقى على مستوى الصفحة كلها (capture) قبل أي مستمع على الخانة نفسها،
+// وبيسيب النص الحر زي ما هو (خانة فيها حروف مش بتتلمس)، وفيه مخرج صريح: data-nodigits.
+const NUMISH = /^[\s\u0660-\u0669\u06F0-\u06F9\d.,\-+]*$/;
+function isNumField(el) {
+  if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return false;
+  if (el.getAttribute && el.getAttribute('data-nodigits') != null) return false;
+  const t = String((el.getAttribute && el.getAttribute('type')) || 'text').toLowerCase();
+  if (t === 'number' || t === 'tel') return true;
+  const im = String((el.getAttribute && el.getAttribute('inputmode')) || el.inputMode || '').toLowerCase();
+  if (im === 'numeric' || im === 'decimal') return true;
+  const v = String(el.value == null ? '' : el.value);
+  return /[0-9\u0660-\u0669\u06F0-\u06F9]/.test(v) && NUMISH.test(v);   // محتواها أرقام بس ⇒ رقم
+}
+function digitsFix(e) {
+  const el = e && e.target; if (!isNumField(el)) return;
+  const before = String(el.value == null ? '' : el.value), after = LAT_DIGITS(before);
+  if (after === before) return;
+  let a = null, b = null;
+  try { a = el.selectionStart; b = el.selectionEnd; } catch (x) {}
+  el.value = after;
+  try { if (a != null) el.setSelectionRange(a, b); } catch (x) {}
+}
+try { document.addEventListener('input', digitsFix, true); document.addEventListener('change', digitsFix, true); } catch (e) {}
 const fmtNum = (v, d = 0) => v == null || v === '' ? '' : (Number(v) < 0 ? '\u200E' : '') + Number(v).toLocaleString(dzLoc(), { minimumFractionDigits: d, maximumFractionDigits: 2 }).replace(/\u061C/g, '');   // علامة السالب تفضل قبل الرقم في النص العربي
 // رقم مختصر للوحة والكروت والجداول الضيقة (قرار المالك 53106112 عبر Main): 1.23م / 1.2ألف. الرقم الكامل يفضل في title وفي الفواتير والكشوف والمطبوع وCSV
 const fmtShort = (v) => { if (v == null || v === '' || isNaN(Number(v))) return v == null ? '' : String(v); const n = Number(v), a = Math.abs(n), en = L10N.lang === 'en', sg = n < 0 ? '\u200E-' : '', t = (x, d) => String(+x.toFixed(d));
