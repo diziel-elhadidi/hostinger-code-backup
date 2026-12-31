@@ -94,10 +94,38 @@ function apply(code, who, u, input) {
   return { ok: true, op: opCode, applied: changes, client_ok: after.client_ok || null, owner_ok: after.owner_ok || null, driver_ok: after.driver_ok || null, state };
 }
 
+// REJECT-REASON-AND-NEGOTIATION (قرار محمد ٣١ ديسمبر ٢٠٢٦ — 318130306): الرفض لازم سبب مكتوب،
+// والنقلة بترجع للتفاوض مش للإلغاء. الحالة الجديدة 'قيد التفاوض' في meta.op_status.
+const NEGOTIATING = 'قيد التفاوض';
+
+// اعتماد الإدارة للنقلة: operations.approval محسوب في meta فمفيش شاشة بتكتبه — الراوت ده هو المسار
+// الوحيد اللي بيحرّكه (approval.js:9 بيقرا العمود ده). من غيره الفاتورة والقفل والتسوية مقفولين.
+function approveOp(opCode, u, reason) {
+  const code = String(opCode || '').trim().toUpperCase();
+  const row = D.getRow('operations', code) || D.db.prepare('SELECT * FROM operations WHERE code=?').get(code);
+  if (!row) throw mk(404, 'النقلة غير موجودة');
+  if (String(row.approval || '') === 'معتمد') return { ok: true, op: code, already: true, approval: 'معتمد', by: row.approval_by || null };
+  const by = String((u && (u.name || u.username)) || 'system');
+  const at = D.now();
+  const why = String(reason || '').trim().slice(0, 300);
+  D.db.prepare('UPDATE operations SET approval=?, approval_by=?, approval_at=?, approval_note=? WHERE code=?')
+    .run('معتمد', by, at, why || null, code);
+  try { D.audit(by, 'op_admin_approve', 'operations', code, { reason: why || null, prev: row.approval || null }); } catch (e) { }
+  try { D.bump(); } catch (e) { }
+  return { ok: true, op: code, approval: 'معتمد', by, at };
+}
+
 function mk(status, msg) { const e = new Error(msg); e.status = status; return e; }
 
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, bad } = ctx;
+  // POST /api/operations/<code>/approve — اعتماد الإدارة للنقلة (admin/executive بس)
+  if (p[0] === 'operations' && p[1] && p[2] === 'approve') {
+    if (method !== 'POST') return false;
+    if (!u || !['admin', 'executive'].includes(String(u.role || ''))) throw forbid('اعتماد النقلة للإدارة (أدمن أو تنفيذي) بس.');
+    let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { b = {}; }
+    return send(res, 200, approveOp(p[1], u, b.reason)), true;
+  }
   if (p[0] !== 'ops-accept') return false;
   if (!u || !ROLES.includes(String(u.role || ''))) throw forbid('تجاوز الموافقات للتشغيل والإدارة فقط.');
   if (p[1] === 'settings') {
@@ -114,4 +142,4 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, apply, enabled, setEnabled, WHO, KEY, ROLES };
+module.exports = { route, apply, approveOp, enabled, setEnabled, WHO, KEY, ROLES, NEGOTIATING };

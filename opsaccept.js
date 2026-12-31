@@ -188,7 +188,7 @@ function decideOwner(u, partyCode, opCode, ok, note) {
   if (ok) require('./assignmentgates').pass(o, 'owner', u.username);   // ASSIGNMENT-GATES
   const patch = ok
     ? { owner_ok: YES, owner_ok_at: at, owner_ok_by: by, owner_ok_note: null }
-    : { owner_ok: NO, owner_ok_at: at, owner_ok_by: by, owner_ok_note: why, status: 'ملغاة', cancel_reason: 'رفض المالك: ' + why };
+    : { owner_ok: NO, owner_ok_at: at, owner_ok_by: by, owner_ok_note: why, status: 'قيد التفاوض', cancel_reason: 'رفض المالك: ' + why };
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_owner_ok' : 'op_owner_reject', 'operations', o.code, { by, truck: o.truck, driver: o.driver, at, note: why || undefined });
@@ -215,7 +215,7 @@ function decideDriver(u, driverCode, opCode, ok, note) {
   const at = D.now(), by = u.name || u.username || 'السائق';
   const patch = ok
     ? { driver_ok: YES, driver_ok_at: at, driver_ok_by: by, driver_ok_note: null }
-    : { driver_ok: NO, driver_ok_at: at, driver_ok_by: by, driver_ok_note: why, status: 'ملغاة', cancel_reason: 'رفض السواق: ' + why };
+    : { driver_ok: NO, driver_ok_at: at, driver_ok_by: by, driver_ok_note: why, status: 'قيد التفاوض', cancel_reason: 'رفض السواق: ' + why };
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_driver_accept' : 'op_driver_reject', 'operations', o.code, { by, driver: o.driver, truck: o.truck, at, note: why || undefined });

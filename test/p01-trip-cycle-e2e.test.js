@@ -255,6 +255,22 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: r.status === 200, detail: S(r) };
   });
 
+  await step('A14a', 'رفع مستند POD على النقلة (المسار الحقيقي)', async () => {
+    const r = await H.call('POST', '/api/attachments', { cookie: OPS, body: { entity: 'operations', code: tripCode, kind: 'إثبات تسليم (POD)', note: 'رفع إثبات التسليم من المكتب — اختبار دورة الحياة', name: 'pod.png', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' } });
+    try { D.bump(); } catch (e) {}
+    const ok = require('./../payproof').hasPod(tripCode);
+    return { ok: r.status === 200 && ok, detail: S(r) + ' · hasPod=' + ok };
+  });
+
+  await step('A14b', 'توقيع المستلم على البوليصة (POD الكامل)', async () => {
+    const bl = D.db.prepare('SELECT bol_no FROM bols WHERE op_code=? ORDER BY version DESC').get(tripCode);
+    if (!bl) return { ok: false, detail: 'مفيش بوليصة' };
+    const r = await H.call('POST', '/api/bol/' + encodeURIComponent(bl.bol_no) + '/sign', { cookie: OPS, body: { role: 'receiver', signerName: 'مستلم تجريبي', method: 'ورقي' } });
+    try { D.bump(); } catch (e) {}
+    const ok = require('./../payproof').receiverSig(tripCode);
+    return { ok: r.status === 200 && ok, detail: S(r) + ' · receiverSig=' + ok };
+  });
+
   await step('A15', 'إثبات التسليم (POD) ومرحلة ١٣', async () => {
     const r = await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code: tripCode, stage: 13, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } });
     try { D.bump(); } catch (e) {}
@@ -263,7 +279,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   });
 
   await step('A15b', 'اعتماد الإدارة للنقلة (approval=معتمد)', async () => {
-    const r = await H.call('PUT', '/api/operations/' + tripCode, { cookie: ADMIN, body: { approval: 'معتمد' } });
+    const r = await H.call('POST', '/api/operations/' + tripCode + '/approve', { cookie: ADMIN, body: { reason: 'اعتماد إداري لدورة حياة النقلة' } });
     try { D.bump(); } catch (e) {}
     const row = D.db.prepare('SELECT approval FROM operations WHERE code=?').get(tripCode);
     return { ok: r.status === 200 && row && row.approval === 'معتمد', detail: S(r) + ' · ' + JSON.stringify(row) };
@@ -345,7 +361,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
       if (!op.ok) return { ok: false, detail: 'النقلة: ' + op.detail };
       detail += ' · op=' + op.code;
       if (key === 'assigned') {
-        const a = await H.call('POST', '/api/optruck/' + op.code + '/truck', { cookie: OPS, body: { truck: 'TR-C1-S', driver: 'DR-C1-B' } });
+        const a = await H.call('POST', '/api/optruck/' + op.code + '/truck', { cookie: OPS, body: { truck: 'TR-C1-S', driver: 'DR-C1-B', reason: 'إسناد عربية وسواق لحالة «مسندة»' } });
         const row = D.db.prepare('SELECT truck,driver FROM operations WHERE code=?').get(op.code);
         return { ok: a.status === 200 && row && row.truck === 'TR-C1-S', detail: detail + ' · ' + S(a) + ' · ' + JSON.stringify(row) };
       }
