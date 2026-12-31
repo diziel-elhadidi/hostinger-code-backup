@@ -36,6 +36,12 @@ ok(u.indicative_min === 10625 && u.indicative_max === 14375, 'التعديل ح�
 
 // ٥) خطة قديمة (نطاقها null) → الطلب يكمّله من غير ما يغيّر السعر
 db.prepare('UPDATE transport_plans SET indicative_min=NULL, indicative_max=NULL WHERE id=?').run(a.id);
+// FIXTURE (٣١ ديسمبر): الطلب بقى بيتأكد إن العميل موجود بنوع حساب (reqquote.assertClientDocs)
+let ADB = null; try { ADB = require(require('node:path').join(__dirname, '..', 'db')).db; } catch (e) { }
+if (ADB) { try { ADB.prepare("INSERT INTO parties(code,name,type,status,client_class) VALUES('CL01','عميل تجريبي','عميل مباشر','نشط','شركة')").run(); } catch (e) { } }
+// أوراق العميل المطلوبة (reqquote.assertClientDocs — قرار ٢٦ ديسمبر) لازم تكون مرفوعة ومعتمدة
+if (ADB) for (const k of ['السجل التجاري', 'بطاقة ضريبية']) { try { ADB.prepare("INSERT INTO attachments(entity,ref_code,kind,name,stored,review) VALUES('parties','CL01',?,'x','x','معتمد')").run(k); } catch (e) { } }
+try { require(require('node:path').join(__dirname, '..', 'db')).bump(); } catch (e) { }
 const o = p.order('CL01', a.id, {}, 't');
 ok(o.plan.indicative_min === 10625 && o.plan.indicative_max === 14375, 'الطلب كمّل النطاق الناقص');
 ok(o.plan.est_price === 12500, 'السعر ما اتغيّرش وقت الطلب', String(o.plan.est_price));

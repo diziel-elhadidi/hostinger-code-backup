@@ -19,7 +19,7 @@ const cols = (t) => { try { return D.db.prepare('PRAGMA table_info(' + t + ')').
 const missing = A.TABLES.filter((t) => cols(t).length && cols(t).indexOf('is_archived') < 0);
 ok(missing.length === 0, 'كل كيان موجود عنده عمود is_archived', missing);
 // الافتراضي غير مؤرشف، والأرشفة بتخلي الصف موجود
-D.db.prepare("INSERT INTO parties(code,name) VALUES('AR-1','طرف للأرشفة')").run();
+D.db.prepare("INSERT INTO parties(code,name,type,status) VALUES('AR-1','طرف للأرشفة','عميل مباشر','نشط')").run();   // نوع الطرف بقى إلزامي (FIXTURE)
 ok(D.db.prepare("SELECT is_archived FROM parties WHERE code='AR-1'").get().is_archived === 0, 'الصف الجديد مش مؤرشف افتراضيًا', 0);
 D.db.prepare("UPDATE parties SET is_archived=1 WHERE code='AR-1'").run();
 const row = D.db.prepare("SELECT code,is_archived FROM parties WHERE code='AR-1'").get();
