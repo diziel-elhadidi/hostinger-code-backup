@@ -9,7 +9,8 @@ function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMi
 // 2026-12-22 (أمر main): SKIP مش نجاح. المسار الغلط = فشل صريح، وصفر فحوص = فشل صريح.
 // 2026-12-22 (أمر main): التدريب يبدأ من نسخة حقيقية منضّفة (548 جدول) مش مجلد فاضي (82).
 const { spawnSync } = require('node:child_process');
-const { countMarks, summarize } = require('./_marks');   // HARNESS-ENGLISH-OK-MARKERS + RUNALL-SUMMARIZE-REPORT (مرحلة ١: قياس بس، مش حكم)
+const M = require('./_marks');   // COUNTER-VERDICT-DEFECTS: الحكم من مصدر واحد
+const { countMarks, summarize } = M;   // HARNESS-ENGLISH-OK-MARKERS + RUNALL-SUMMARIZE-REPORT (مرحلة ١: قياس بس، مش حكم)
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
@@ -116,7 +117,7 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
+let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const failFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
@@ -182,19 +183,15 @@ for (const f of files) {
   checks += pass + fail;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
-  const saidSkip = /^\s*SKIP/m.test(out);
-  // 2026-12-25 (أمر main): كود الخروج هو الحكم الوحيد — مفيش استنتاج من نص التيست.
-  // ملف خرج ٠ وفيه سطر بيبدأ بـ✗ = WARN في تقرير منفصل (تيست بايظ محتاج إصلاح)، مش فشل.
-  const warnMark = r.status === 0 && /^\s*✗/m.test(out);
-  const status = r.status === 0 ? 'OK'
-    : r.status === 1 ? 'FAIL'
-    : (r.status === 2 && saidSkip) ? 'SKIP'
-    : 'CRASH';
+  // COUNTER-VERDICT-DEFECTS (٣١ ديسمبر ٢٠٢٦): الحكم بقى من مصدر واحد — judge في test/_marks.js.
+  // قبل كده run-all.js كان بيعيد بناء الحكم من كود الخروج لوحده، وأي ملف بيطبع ✗ ويخرج ٠
+  // كان بيتسجّل OK ويتحوّل لـ«تحذير» — يعني الفشل يختفي من الحكم. دلوقتي سطر ✗ = FAIL، زي البوابة بالظبط.
+  const j = M.judge(out, r.status);
+  const status = j.status;
   if (status === 'SKIP') skipped++;
-  else if (status === 'OK') { okFiles++; if (warnMark) { warned++; warnFiles.push(f); } }
-  else { bad++; if (status === 'CRASH') crashed++; }
+  else if (status === 'OK') okFiles++;
+  else { bad++; if (status === 'CRASH') crashed++; if (status === 'FAIL') failFiles.push(f); }
   // RUNALL-SUMMARIZE-REPORT (مرحلة ١ — أمر main ٢٥ ديسمبر): تقرير منفصل بحكم summarize() على كل ملف خرج ٠.
-  // قياس بس: كود الخروج والعدّادات مابتتغيّرش هنا. القرار (FAIL ولا لأ) لسه عند main.
   if (r.status === 0) {
     const v = summarize(out, r.status);
     if (v.status === 'FAIL') sumFailExit0.push({ f, arabic: /^\s*✗/m.test(out), latin: /^x[ \t]/m.test(out), pass: v.pass, fail: v.fail });
@@ -217,7 +214,7 @@ if (sumFailExit0.length) {
   console.log('SUMMARIZE-MARK-KIND arabic-only=' + nA + ' latin-x-only=' + nL + ' both=' + nB);
   console.log(top.map((x) => 'SUMMARIZE  ' + String(x.fail).padStart(4) + '✗  ' + x.f.padEnd(36) + (x.arabic ? '✗' : '') + (x.latin ? 'x' : '')).join('\n'));
 }
-if (warnFiles.length) console.log('\nWARN-FILES ' + warned + ' — خرجوا ٠ وفيهم سطر ✗ (تيستات محتاجة إصلاح، مش دليل نجاح):\n' + warnFiles.map((x) => 'WARN  ' + x).join('\n'));
+if (failFiles.length) console.log('\nFAIL-FILES ' + failFiles.length + ' — الحكم عليهم FAIL من judge (سطر ✗ أو عدّاد فشل أو خروج ١):\n' + failFiles.slice(0, 40).map((x) => 'FAIL  ' + x).join('\n'));
 printTotal(null);
 
 // (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».

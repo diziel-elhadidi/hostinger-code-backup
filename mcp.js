@@ -118,8 +118,14 @@ async function oauth(ctx) {
       try {
         const _dd = String(process.env.DATA_DIR || '');
         const _isTestEnv = /test\.diziel\.app/.test(_dd) || String(process.env.DZ_GATE || '') === '1';
-        const _isTestAcct = Number(u.is_test) === 1 || /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
-        if (_isTestAcct && !_isTestEnv) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), {}); return _deny(); }
+        // MCP-USERNAME-TEST-PATTERN (٣١ ديسمبر ٢٠٢٦): الحارس هنا كان بيحكم بالاسم لوحده وبيقرا الفلاج بـNumber()
+        //   — فحساب حقيقي اسمه بيبدأ بـ seed-/clean-/test. كان بيتقفل من MCP للأبد، وفلاج مخزّن '1.0' كان بيعدّي.
+        //   بقى نفس حارس /api/login بالحرف: الفلاج بأنواعه، وحارس الاسم على حساب عمره ما دخل بس، والسبب في التدقيق.
+        const _flagV = String(u.is_test == null ? '' : u.is_test).trim().toLowerCase();
+        const _isTestFlag = _flagV === '1' || _flagV === '1.0' || _flagV === 'true' || _flagV === 'yes' || _flagV === 'on';
+        const _neverLogged = !String(u.last_login || '').trim();
+        const _nameTest = _neverLogged && /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
+        if ((_isTestFlag || _nameTest) && !_isTestEnv) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), { reason: _isTestFlag ? 'is_test_flag' : 'seed_name_never_used', via: 'mcp' }); return _deny(); }
       } catch (e) {}
       try {
         const _blk = require('./loginlock').passwordBlocked(D, 'u' + u.id, ip, { method: 'password' });
