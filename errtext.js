@@ -36,7 +36,7 @@ const MAP = {
 "الطرف ما زال في انتظار موافقة الإدارة":"The party is still awaiting admin approval",
 "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
 "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
-"حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot request transport. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account has no permission to request transport. Contact your organisation's authorised person.",   // DEF-063 (قرار محمد ٣١/١٢): توحيد الترجمة على نسخة ui.9360 — النص العربي ما اتغيّرش
 "حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot manage the fleet. Contact the authorized person at your company.",
 "حسابك لا يملك صلاحية إدارة الأسطول.":"Your account cannot manage the fleet.",
 "حسابك لا يملك صلاحية الأسطول.":"Your account cannot access the fleet.",

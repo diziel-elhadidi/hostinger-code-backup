@@ -564,6 +564,18 @@ const CURK = ['c_cur', 'k_cur', 's_cur']; const inCur = (f) => f.group === 'cur'
 const isFx = (r) => !!r && [r.c_cur, r.s_cur, r.k_cur, r.currency, r.s_currency, r.comm_currency, r.cur].some(c => c && c !== BASE_CUR);
 function curTabs(d, onPick) { const cs = (d.currencies || []).map(x => typeof x === 'string' ? x : x.cur); if (cs.length < 2) return null;   // تبديل العملة في كشف الحساب / اليومية / الضرايب
   return h('div', { class: 'chips cur-tabs' }, h('span', { class: 'muted' }, 'العملة:'), cs.map(c => h('button', { class: 'chip' + (c === d.currency ? ' on' : ''), onclick: () => onPick(c) }, c))); }
+// DEF-061 (٣١ ديسمبر ٢٠٢٦): السيرفر بيرفض أي شخص طبيعي من غير رقم قومي ١٤ رقم (NID_REQUIRED 422)،
+// فالفورم لازم يمنع قبل الإرسال ويقول السبب — بدل ما المستخدم ياخد ٤٢٢ بعد ما يملا كل حاجة.
+function partyNaturalPersonErr(body) {
+  const b = body || {}; const type = String(b.type || '').trim();
+  const isOwnerPerson = type === 'مالك فرد';
+  const isClientPerson = (type === 'عميل مباشر' || type === 'عميل باطن') && String(b.client_class || '').trim() === 'فرد';
+  if (!isOwnerPerson && !isClientPerson) return '';
+  const nid = String(b.national_id || '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[^0-9]/g, '');   // أرقام عربية (٠-٩) بتتحسب
+  if (!nid) return 'الرقم القومي إجباري لـ' + (isOwnerPerson ? '«مالك فرد»' : 'العميل «فرد»') + ' — ١٤ رقم.';
+  if (nid.length !== 14) return 'الرقم القومي لازم ١٤ رقم — اللي اتكتب ' + nid.length + ' رقم.';
+  return '';
+}
 function cell(ent, f, v, row) {
   v = txt(v);   // 2026-12-19: خلية الجدول نص دايمًا — كائن = عنوانه
   if (f && f.k === 'national_id' && row && (row.nid_placeholder || row.id_is_placeholder)) return String(v || '').slice(0, 4) + '***' + String(v || '').slice(-2);   // الرقم المؤقت مقنّع في القوايم كمان (2026-12-09)
@@ -4310,6 +4322,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
 
       if (key === 'offers' && creditOv && creditOv.checked) { const why = (creditOvWhy && creditOvWhy.value || '').trim(); if (why.length < 3) throw new Error('اكتب سبب الموافقة الاستثنائية على الجدارة الائتمانية (3 أحرف على الأقل)'); body.credit_override = true; body.credit_override_reason = why; }   // credit-override-ui
       if (creating && key === 'tasks') {   // 2026-12-19 (قاعدة المالك): مفيش مهمة من غير قسم ومكلّف — خطوة تانية إلزامية
+        if (key === 'parties') { const pe = partyNaturalPersonErr(body); if (pe) { err.textContent = pe; toast(pe, true); return; } }   // DEF-061
         if (!String(body.dept || '').trim()) { err.textContent = 'مفيش مهمة من غير قسم'; toast('مفيش مهمة من غير قسم — اختار القسم', true); return; }
         if (!String(body.assignee || '').trim()) { err.textContent = 'مفيش مهمة من غير المكلّف اللي هيقوم بيها'; toast('مفيش مهمة من غير المكلّف اللي هيقوم بيها', true); return; }
         const what = await askText('انت بتتأكد من إيه بالظبط؟', '', { required: true, ok: 'التالي' });
@@ -11734,7 +11747,7 @@ async function portalRoute() {
     if (k === 'pre-publish' && parts[1]) return await pagePrePublish(decodeURIComponent(parts[1]));   // UI-DESIGN-PRE-PUBLISH: شاشة قبل النشر
     if (k === 'find-trucks' && hm.kind === 'client') return await pageFindTrucks();
     if (k === 'radar' && hm.kind === 'client') return await pageClientRadar();   // RADAR-CLIENT-SCREEN: شاشة الرادار للعميل   // طلب بحث عن عربيات (الخيار أ)
-    if (k === 'cargo-types' && hm.kind === 'client') return await pageCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
+    if (k === 'cargo-types' && hm.kind === 'client') return await portalCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
     if (k === 'verification' && hm.kind === 'client') return await pageVerification();   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
@@ -11765,7 +11778,10 @@ async function pageVerification() {
 // ---------- CLIENT-CARGO-TYPES-SAVED (٢٨ ديسمبر ٢٠٢٦): دفتر أنواع البضاعة على حساب العميل ----------
 // السيرفر كان جاهز من ٢٠٢٦-١٢-٠٧ (portal.js: cargo-types — GET/POST وdelete وrename، جدول client_cargo_types).
 // الناقص كان شاشة: إضافة/حذف أنواع بيشحنها العميل من حسابه. الشاشة بتقرا `custom` من الرد زي ما هو.
-async function pageCargoTypes() {
+// DEF-062 (٣١ ديسمبر ٢٠٢٦): كان فيه تعريفين للاسم pageCargoTypes — واحد للستاف (فوق) وواحد لبوابة العميل (هنا)،
+// والتاني كان بيغطي على الأول في أي مكان بينادي pageCargoTypes(main) ⇒ شاشة الستاف كانت بتفتح شاشة العميل.
+// العميل بقى له اسمه الخاص.
+async function portalCargoTypes() {
   const box = h('div', {});
   let name = '';
   const inp = h('input', { class: 'inp', placeholder: tr('اكتب نوع البضاعة (مثال: حديد · أسمنت · مواد غذائية)'), oninput: (e) => { name = e.target.value; } });
@@ -16780,7 +16796,9 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 // شريط الأزرار تحت الشاشة على الموبايل: أهم 4 حاجات في متناول الصباع
 // WB-06: خارج النطاق — رقم الشركة المعلن على صفحة عامة، مش وسيلة تعامل مع السواق.
 // UI-196: مفيش روابط tel: — الدالة بترجع الرقم كنص للعرض بس
-const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d) : ''; };
+// UI-002 (٣١ ديسمبر ٢٠٢٦): الرقم بيتنضف صح — علامة + في النص مكانش بتتشال فكان ممكن يطلع tel:+1+2،
+// والرقم القصير/الفاضي كان بيطلع رابط مكالمة فاضي. دلوقتي: + واحدة في الأول بس، ٧ أرقام على الأقل، وإلا ''.
+const telHref = (v) => { const raw = arDigits(String(v || '')).trim(); const plus = raw.startsWith('+'); let d = raw.replace(/[^\d]/g, ''); if (!d || d.length < 7) return ''; return (plus || !d.startsWith('0')) ? (plus ? '+' : '') + d : '+2' + d; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
   // WB-02 (قرار main ٢٨ ديسمبر): مفيش أي رابط مكالمة في الدوك — ولا بناء tel: من متغير. التواصل واتساب أو من داخل المحادثة.
