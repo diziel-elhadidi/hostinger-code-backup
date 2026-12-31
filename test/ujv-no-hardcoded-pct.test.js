@@ -15,7 +15,7 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
 // NO-HARDCODED-RATE-ALL (٣١ ديسمبر ٢٠٢٦): الحارس بيمسح **كل** وحدات السيرفر، مش ١٧ ملف مالي.
 //   السبب: التلاتة اللي فشلوا كانوا بره القايمة (bol.js · db.js · tripsplit.js) — يعني الحارس
 //   كان بيمسح الجيب اللي بيدور فيه صاحبه. القايمة القديمة محفوظة كمرجع.
-const MONEY = ['pricelayer.js', 'tripsplit.js', 'clientprice.js', 'invoices.js', 'compute.js', 'claims.js', 'creditnotes.js', 'paygate.js', 'bolfee.js', 'health.js', 'collect.js', 'settle.js', 'refundrule.js', 'optruck.js', 'installments.js', 'paymentreceipts.js', 'rates.js'];
+const MONEY = ['pricelayer.js', 'tripsplit.js', 'clientprice.js', 'invoices.js', 'compute.js', 'claims.js', 'creditnotes.js', 'paygate.js', 'bolfee.js', 'health.js', 'collect.js', 'settle.js', 'refundrule.js', 'optruck.js', 'installments.js', 'paymentreceipts.js', 'rates.js', 'pct.js', 'db.js'];
 const ALL_MODULES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js')).sort();
 // مواضع مسموحة بالاسم: الافتراضي المعلن (نفس رقم الإعداد لو الإعداد فاضي)
 const ALLOWED = [
@@ -25,6 +25,7 @@ const ALLOWED = [
   { file: 'invoices.js', why: "setting('vat_rate') || 0.14 — افتراضي إعداد" },
   { file: 'meta.js', why: 'كتالوج الإعدادات نفسه — الافتراضيات المعلنة (DEFAULT_SETTINGS). الرقم هنا هو المصدر، مش نسخة' },
   { file: 'ratedefaults.js', why: 'بيت الأرقام المالية الافتراضية (المصدر الوحيد)' },
+  { file: 'seed-20-trucks.js', why: 'سيد بيانات تجريبية — إحداثيات الخريطة' },
 ];
 const SETTING_SRC = /setting\(|getSettings|numSettingPct|resolveComponent|\bnum\(|DEFAULT_/;
 
