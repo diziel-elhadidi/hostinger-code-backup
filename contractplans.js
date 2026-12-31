@@ -498,7 +498,8 @@ function create(opts) {
       else { row.unit = 'نقلة'; row.qty_plan = 1; row.unit_price = price; row.price = price; }
       // بوابة الائتمان زي أي مسار إنشاء طلب — بتتحقن في الاختبار، ومفيش تخطي
       if (typeof guard === 'function') guard(String(party), { username: by || null }, row, { value: r2(row.price || 0), where: 'contractplans.generate' });
-      else if (!insertOffer) require('./createguard').guard(String(party), { username: by || null }, row, { value: r2(row.price || 0), where: 'contractplans.generate' });
+      // CREATE-GUARD-ALL-PATHS: كان بيتنفذ بس لو مفيش insertOffer محقون — يعني المسار المحقون كان بيعدّي بلا حارس
+      require('./createguard').guard(String(party), { username: by || null }, row, { value: r2(row.price || 0), where: 'contractplans.generate' });
       let code;
       if (insertOffer) code = insertOffer(row, by);
       else { const D = require('./db'); code = D.insert('offers', row, by); }

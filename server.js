@@ -4386,7 +4386,11 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./workorder').route({ res, p, method, u, send, forbid, nf })) return;            // حساب أمر الشغل + تقرير الربحية للإدارة
   if (await PL.route({ req, res, url, p, method, u, send, forbid, nf })) return;
   if (await SQ.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf,
-    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c);
+    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null);
+      // CREATE-GUARD-ALL-PATHS (٣١ ديسمبر ٢٠٢٦): المسار المركزي لإنشاء الطلب كان بلا حارس
+      // إيقاف الخدمة/الائتمان — الحارس كان على مسارات فرعية بس.
+      require('./createguard').guard(out.client || '', u, out || {}, { value: Number(out.price) || Number(out.client_price) || 0, where: 'server.createOffer', payTerms: out.pay_terms || null });
+      const c = D.insert('offers', out, u.username); if (after) after(c);
       // TG-05 (2026-12-25): تنبيه غرفة التحكم على طلب جديد. الموديول كان موجود (ops/offeralert.js) ومحدش بيناديه،
       // فالطلب ممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. تقريري: فشل التنبيه مايوقفش حفظ الطلب.
       try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ code: c, row: Object.assign({}, out, { code: c }) })).catch(() => { }); } catch (e) { }

@@ -90,6 +90,8 @@ function commit(input, ctx) {
     if (!r.ok) { rejected.push({ row: r.row, errors: r.errors }); continue; }
     let code = null;
     try {
+      // CREATE-GUARD-ALL-PATHS (٣١ ديسمبر ٢٠٢٦): الطلب المجمّع كان بيعمل صفوف في offers بلا حارس
+      require('./createguard').guard(String(c.client || ''), { username: c.user || null }, r.data || {}, { value: 0, where: 'bulkorder.row' });
       code = D.insert('offers', {
         client: c.client, from_place: r.data.from_place, to_place: r.data.to_place,
         date: r.data.date || D.now().slice(0, 10), cargo: r.data.cargo, weight_kg: r.data.weight_kg,
