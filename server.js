@@ -3013,6 +3013,13 @@ async function apiInner(req, res, url) {
     if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
     return send(res, 200, out);
   }
+  // DEF-195 (بند ١٢٦، ٣١ ديسمبر ٢٠٢٦): تقرير أعمار المشاكل — فاتحة من كام يوم · مستنية مين · نوعها.
+  // نفس صفوف computeAll (مفيش SQL جديد): النزاعات المفتوحة + العجوزات اللي بانتظار القرار.
+  if (p[0] === 'problems-aging' && method === 'GET') {
+    const _PA_R = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'];
+    if (!_PA_R.includes(u.role)) throw forbid('تقرير أعمار المشاكل للتشغيل والإدارة والحسابات');
+    return send(res, 200, require('./problemsaging').report(K.computeAll()));
+  }
   // بند 239 (18 ديسمبر 2026): حساب أرصدة العملاء المعتمد — نص واحد مشترك بين تقرير «مستحق على العملاء»
 // وبين /api/ledger-summary. صفر SQL جديد وصفر معادلة فلوس جديدة.
 const RECEIVABLE_SQL = "SELECT p.code, p.name, ROUND(SUM(l.net),2) AS bal, '' AS late FROM ledger l JOIN parties p ON p.code = l.party WHERE l.void = 0 AND substr(l.date,1,10) <= ? GROUP BY p.code, p.name HAVING SUM(l.net) > 0 ORDER BY bal DESC LIMIT ";
