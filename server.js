@@ -150,7 +150,9 @@ function humanSet() { try { const st = new Set(['المالك']); for (const r o
 const isHumanCreated = (v, set) => { const s = String(v || '').trim(); if (!s) return false; if (isAutoCreated(s)) return false; const st = set || humanSet(); return s === 'المالك' || st.has(s.toLowerCase()) || st.has(s); };   // بشري = المالك أو اسم مستخدم حقيقي — غير كده «محتاج مراجعة»
 let _awLogged = false;
 function awLogOnce(e) { if (_awLogged) return; _awLogged = true; try { console.error('adminwatch:', (e && e.message) || e); } catch (x) {} }
-const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), truck_types_i18n: require('./meta').truckTypesI18n((D.getSettings().lists || {}).truck_types || []), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
+// STD-BODY-EMPTY (٣١ ديسمبر ٢٠٢٦): القايمة كانت بترجع فاضية على قاعدة جديدة/تيست ⇒ كل مواصفة عربية مرفوضة
+// و«reqNew» بيطلبها ⇒ مفيش عربية تتعمل. البديل: أسماء المواصفات المعتمدة في truck_type_specs.
+const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: (CG.stdBodyNames().length ? CG.stdBodyNames() : Object.keys(((D.getSettings().lists || {}).truck_type_specs) || M.DEFAULT_LISTS.truck_type_specs || {})), truck_types_i18n: require('./meta').truckTypesI18n((D.getSettings().lists || {}).truck_types || []), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
 function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f.opts] : null); }
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
