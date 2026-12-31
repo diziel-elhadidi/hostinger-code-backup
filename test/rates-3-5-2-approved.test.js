@@ -21,6 +21,10 @@
 // ============================================================================
 const path = require('node:path');
 const H = require('./_evharness').boot('rates352');
+// ٣١ ديسمبر ٢٠٢٦ (تصحيح فيكستشر — بتفويض main): التيست بيقيس احتياطي تأمين ١٣٪، والاحتياطي بقى
+// متقيّد بمفتاح settings.insurance_premium (الافتراضي off). السطر ده بيفتح المفتاح بس — مفيش منطق
+// ومفيش توقع رقمي اتغيّر.
+try { require('../db').setSetting('insurance_premium', 'on'); } catch (e) { }
 const ok = H.ok;
 const ROOT = path.join(__dirname, '..');
 const PL = require(path.join(ROOT, 'pricelayer'));

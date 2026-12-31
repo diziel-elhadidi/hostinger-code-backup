@@ -297,10 +297,12 @@ function calc(price, pct, insurance, basis, operation) {
   const MR = require('./moneyrule');
   const _truck = MR.truckFromClient(P);
   // النسب الخاصة بالنقلة/الشاشة بتتمرر للمحرك الواحد — مش محرك تاني
+  // النسب بتيجي أحيانًا كنسبة مئوية (٥ = ٥٪) وأحيانًا ككسر (٠٫٠٥) — المحرك بيشتغل بالكسر
+  const _frac = (v) => { const x = +v; if (!Number.isFinite(x) || x < 0) return null; return x > 1 ? x / 100 : x; };
   const _cfgOver = {};
-  if (p && Number.isFinite(+p.admin_fee_pct)) _cfgOver.admin = +p.admin_fee_pct;
-  if (p && Number.isFinite(+p.agent_commission_pct)) _cfgOver.agent = +p.agent_commission_pct;
-  if (p && Number.isFinite(+p.diesel_margin_pct)) _cfgOver.diesel = +p.diesel_margin_pct;
+  if (p && _frac(p.admin_fee_pct) != null) _cfgOver.admin = _frac(p.admin_fee_pct);
+  if (p && _frac(p.agent_commission_pct) != null) _cfgOver.agent = _frac(p.agent_commission_pct);
+  if (p && _frac(p.diesel_margin_pct) != null) _cfgOver.diesel = _frac(p.diesel_margin_pct);
   if (ins > 0) { _cfgOver.ins_mode = 'fixed'; _cfgOver.ins_fixed = ins; }
   const m = MR.split(P, _truck, { cfg: _cfgOver });
   if (!m || !m.ok) return null;
