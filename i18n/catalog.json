@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2157,
-   "ui": 100051,
+   "ui": 100076,
    "enum": 1
   },
   "counts": {
-   "total": 25689,
+   "total": 25714,
    "error": 2103,
-   "ui": 22422,
+   "ui": 22447,
    "enum": 148
   }
  },
@@ -127757,6 +127757,131 @@
    "ar": "نسب الصرف لازم تجمع ١٠٠٪ (المجموع الحالي",
    "en": "The payout shares must total 100% (the current total",
    "src": "error"
+  },
+  "ui.100051": {
+   "ar": "بعد التسجيل بيوصلك",
+   "en": "After you register you get",
+   "src": "ui"
+  },
+  "ui.100052": {
+   "ar": "كود من ٦ أرقام على إيميلك",
+   "en": "a 6-digit code on your email",
+   "src": "ui"
+  },
+  "ui.100053": {
+   "ar": "لتأكيد الحساب، وبعدها بتدخل بكلمة المرور دي.",
+   "en": "to confirm the account, then you sign in with this password.",
+   "src": "ui"
+  },
+  "ui.100054": {
+   "ar": "اختار…",
+   "en": "Choose…",
+   "src": "ui"
+  },
+  "ui.100055": {
+   "ar": "المحافظة",
+   "en": "Governorate",
+   "src": "ui"
+  },
+  "ui.100056": {
+   "ar": "المنطقة / المركز اللي هتشتغل فيه",
+   "en": "The area / centre you will work in",
+   "src": "ui"
+  },
+  "ui.100057": {
+   "ar": "6 أحرف على الأقل",
+   "en": "At least 6 characters",
+   "src": "ui"
+  },
+  "ui.100058": {
+   "ar": "مثال: الشرقية",
+   "en": "Example: Sharqia",
+   "src": "ui"
+  },
+  "ui.100059": {
+   "ar": "مثال: العاشر من رمضان وبلبيس",
+   "en": "Example: 10th of Ramadan and Bilbeis",
+   "src": "ui"
+  },
+  "ui.100060": {
+   "ar": "؟ —",
+   "en": "? —",
+   "src": "ui"
+  },
+  "ui.100061": {
+   "ar": "الحد الأدنى لعدد الحروف. العملاء والشركاء (مالك · سواق · وكيل · مورد) رقم، والستاف والأدمن رقم تاني. الأرقام دي هي اللي بيتحقق بيها عند التسجيل وتغيير كلمة المرور.",
+   "en": "The minimum number of characters. Clients and partners (owner · driver · agent · supplier) are a number, staff and admins are another number. These numbers are what is verified at registration and password change.",
+   "src": "ui"
+  },
+  "ui.100062": {
+   "ar": "رئيس القسم بيقترح، والأدمن أو المالك بيعتمد. الاقتراح مش منحة — الصلاحية بتتفعّل وقت الاعتماد بس، واللي بيقترح مايعتمدش لنفسه.",
+   "en": "The department head proposes, and the admin or owner approves. A proposal is not a grant — the permission is activated only on approval, and whoever proposes cannot approve for themselves.",
+   "src": "ui"
+  },
+  "ui.100063": {
+   "ar": "عروض الموردين على طلباتك، بسعر الشاحنة شاملاً المصاريف الإدارية (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
+   "en": "Supplier offers on your requests, priced per truck including administrative fees (excluding VAT where it applies). Choose the suitable offer or reject it.",
+   "src": "ui"
+  },
+  "ui.100064": {
+   "ar": "سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.",
+   "en": "We recorded your account-link request, and operations will review it and link it to your account in the system. You do not need to send it again — once linked, your screens open right away.",
+   "src": "ui"
+  },
+  "ui.100065": {
+   "ar": "استفسار عن ربط حسابي (",
+   "en": "Account link enquiry (",
+   "src": "ui"
+  },
+  "ui.100066": {
+   "ar": "حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.",
+   "en": "Your account is registered and signed in, but it is not yet linked to the company account you deal with through Diziel — so no requests or invoices show here. Send this request and operations will link it as soon as possible.",
+   "src": "ui"
+  },
+  "ui.100067": {
+   "ar": "نولون النقل",
+   "en": "Freight charge",
+   "src": "ui"
+  },
+  "ui.100068": {
+   "ar": "اكتب اسم الحساب اللي بيتغير",
+   "en": "Enter the name of the account being changed",
+   "src": "ui"
+  },
+  "ui.100069": {
+   "ar": "قسم غير معروف:",
+   "en": "Unknown department:",
+   "src": "ui"
+  },
+  "ui.100070": {
+   "ar": "القسم «",
+   "en": "The department «",
+   "src": "ui"
+  },
+  "ui.100071": {
+   "ar": "» للمالك فقط ولا يُقترح ولا يُمنح",
+   "en": "» is for the owner only, it is neither proposed nor granted",
+   "src": "ui"
+  },
+  "ui.100072": {
+   "ar": "لازم حساب شغال",
+   "en": "An active account is required",
+   "src": "ui"
+  },
+  "ui.100073": {
+   "ar": "المالك عنده كل الصلاحيات ولا يحتاج منحة",
+   "en": "The owner has all permissions and needs no grant",
+   "src": "ui"
+  },
+  "ui.100074": {
+   "ar": "فيه اقتراح مفتوح بالفعل للحساب ده على نفس القسم",
+   "en": "This account already has an open proposal on the same department",
+   "src": "ui"
+  },
+  "ui.100075": {
+   "ar": "الاقتراح محسوم بالفعل",
+   "en": "The proposal is already settled",
+   "src": "ui"
   }
  }
 }
