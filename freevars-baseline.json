@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T04:44:56.006Z",
+  "generated_at": "2026-12-31T04:50:16.756Z",
   "bad": [
     {
       "file": "bank.js",
@@ -91,13 +91,6 @@
       "kind": "undeclared",
       "severity": "block",
       "line": 2265
-    },
-    {
-      "file": "server.js",
-      "name": "isOwner",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 3927
     },
     {
       "file": "server.js",

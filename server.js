@@ -3924,7 +3924,7 @@ const SETTINGS_NOT_SAVED = [];
       if (_bfee0 !== raw) { D.setSetting('paper_bol_fee', raw); D.audit(u.username, 'settings_paper_bol_fee', 'settings', 'paper_bol_fee', { before: _bfee0, after: raw }); }
     }
     // COMMISSION-SETTINGS (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦): نسبة العمولة الافتراضية وأساسها — إعدادين للمالك
-    if ('driver_pct' in b) { const v = numIn(b.driver_pct); if (!(v >= 0 && v < 0.5)) throw bad('أجرة السواق: اكتب رقم بين 0 و 0.5 (مثال 0.15).'); if (!isOwner(u)) forbid(); D.setSetting('driver_pct', v); }
+    if ('driver_pct' in b) { const v = numIn(b.driver_pct); if (!(v >= 0 && v < 0.5)) throw bad('أجرة السواق: اكتب رقم بين 0 و 0.5 (مثال 0.15).'); if (!require('./itperms').isOwner(u)) forbid(); D.setSetting('driver_pct', v); }
     if ('commission_pct' in b) {
       if (!require('./itperms').isOwner(u)) throw forbid('نسبة العمولة للمالك فقط');
       const raw = numIn(String(b.commission_pct).replace('%', '').trim());
