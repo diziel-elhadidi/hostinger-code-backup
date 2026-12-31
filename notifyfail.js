@@ -39,4 +39,15 @@ function countSince(iso) {
   ensure();
   try { return _db().db.prepare('SELECT COUNT(*) c FROM notify_failures WHERE at>=?').get(String(iso || '')).c; } catch (e) { return 0; }
 }
-module.exports = { record, list, countSince, ensure };
+// NOTIFY-FAIL-STATS (٣١ ديسمبر ٢٠٢٦): رقم واحد يبان في /health — «إشعارات فشلت» بدل ما تدور في اللوج.
+function stats() {
+  ensure();
+  const db = _db().db;
+  const since24 = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const total = (db.prepare('SELECT COUNT(*) c FROM notify_failures').get() || {}).c || 0;
+  const last24 = (db.prepare('SELECT COUNT(*) c FROM notify_failures WHERE at >= ?').get(since24) || {}).c || 0;
+  const top = db.prepare('SELECT module, COUNT(*) c FROM notify_failures WHERE at >= ? GROUP BY module ORDER BY c DESC LIMIT 5').all(since24);
+  const lastRow = db.prepare('SELECT at, module, error FROM notify_failures ORDER BY at DESC LIMIT 1').get() || null;
+  return { total: total, last_24h: last24, by_module: top.map((r) => ({ module: r.module, count: r.c })), last: lastRow };
+}
+module.exports = { record, list, countSince, ensure, stats };

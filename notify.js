@@ -489,9 +489,18 @@ function notify(userIds, n) {
     throw e;
   }
 }
+// NOTIFY-SAFE-COUNTER (٣١ ديسمبر ٢٠٢٦، أمر main): `safe` بيبلع الفشل عن قصد (الإشعار مايوقّعش العملية)،
+// لكن الصمت ده خلّى ٣ إشعارات تموت من غير ما حد يعرف. العدّاد ده بيطلع في /health.
+const SAFE_STATS = { total: 0, since: new Date().toISOString(), by_module: Object.create(null), last: null };
+const safeStats = () => ({ total: SAFE_STATS.total, since: SAFE_STATS.since, by_module: Object.assign({}, SAFE_STATS.by_module), last: SAFE_STATS.last });
 const safe = (fn, meta) => {
   try { return fn(); }
   catch (e) {
+    try {
+      const _k = String((meta && meta.module) || 'notify.safe');
+      SAFE_STATS.total++; SAFE_STATS.by_module[_k] = (SAFE_STATS.by_module[_k] || 0) + 1;
+      SAFE_STATS.last = { at: new Date().toISOString(), module: _k, message: String((e && e.message) || e).slice(0, 200) };
+    } catch (x) { }
     console.error('notify:', e && e.message);
     // 2026-12-22 (أمر main): الفشل يتسجل بالقسم والمرجع والمستلمين — مش صف مجهول. القسم الافتراضي «الأمن والـIT».
     const _m = Object.assign({ module: 'notify.safe', dept: 'الأمن والـIT', ref: (e && e.ref) || null }, meta || {});
@@ -795,6 +804,6 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
+module.exports = { safeStats, safe, driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
   notifPolicy, validatePolicyPatch, openTarget, retryPush, pushDeliveryStats, enqueueRetry, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };
