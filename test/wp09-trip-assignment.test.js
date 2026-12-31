@@ -259,6 +259,23 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const s12 = await stage(12); ok('«وصلت للتسليم» (١٢)', s12.status === 200, s12.status + ' ' + JSON.stringify(s12.body).slice(0, 160));
   // بوابة إثبات التسليم (stages.deliveryProofOk): مرفق POD على النقلة قبل تسجيل «تم التسليم»
   try { const K = require('../compute'); D.db.prepare("INSERT INTO attachments (entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('operations',?,?,'pod.pdf','application/pdf',1,'pod-store',?,'test')").run(opCode, K.POD_KIND, D.now()); } catch (e) { console.log('  (POD: ' + e.message + ')'); }
+  // DEF-093(ب) (٣١ ديسمبر ٢٠٢٦): بوابة «مفيش تسليم قبل التحصيل» شغالة صح — كان التيست بيسلّم وحساب العميل مفتوح
+  // فالبوابة بترفض ٤٠٠ بحق. بنسجّل تحصيل معتمد بقيمة المطلوب الأول، زي ما شاشة الحسابات بتعمل بالظبط.
+  try {
+    const _op = D.getRow('operations', opCode) || {};
+    const _of = D.db.prepare('SELECT client FROM offers WHERE code=?').get(_op.offer) || {};
+    const _need = Math.max(1, Math.ceil(Number(cc && (cc.client_account || cc.client_price)) || 100));
+    D.insert('ledger', { date: today, type: 'تحصيل من عميل', party: _of.client || _op.client, net: _need, currency: String(_op.c_cur || ''), method: 'كاش', review: 'معتمد', notes: 'تحصيل تيست — بوابة التسليم (DEF-093ب)', operation: opCode }, 'test');
+    try { D.bump(); } catch (e) { }
+    console.log('  (تحصيل قبل التسليم: ' + _need + ' بعملة النقلة «' + String(_op.c_cur || '') + '»)\n');
+  } catch (e) { console.log('  (تحصيل قبل التسليم: ' + e.message + ')'); }
+  // DEF-093(ب) (٣١ ديسمبر ٢٠٢٦): بوابة التسليم بتطلب **صورة POD + توقيع المستلم على البوليصة** — وده صح.
+  // التيست كان بيرفع الصورة بس، فالتسليم بيرد ٤٠٠ بحق. بنسجّل البوليصة وتوقيع المستلم قبل التسليم.
+  try {
+    const _ex = D.db.prepare('SELECT id FROM bols WHERE op_code=? ORDER BY id LIMIT 1').get(opCode);
+    const _bid = _ex ? Number(_ex.id) : Number(D.db.prepare("INSERT INTO bols(bol_no,seal_no,verify_code,op_code,snapshot,issued_by,issued_at) VALUES(?,?,?,?,'{}','test',?)").run('DZL-T-' + Date.now(), 'S-T-' + Date.now(), 'X' + String(Date.now()).slice(-7), opCode, D.now()).lastInsertRowid);
+    if (!D.db.prepare("SELECT 1 FROM bol_signatures WHERE bol_id=? AND role='receiver' LIMIT 1").get(_bid)) D.db.prepare("INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at) VALUES(?,1,'receiver','المستلم','bol',?)").run(_bid, D.now());
+  } catch (e) { console.log('  (توقيع المستلم: ' + e.message + ')'); }
   const s13 = await stage(13); ok('«تم التسليم» (١٣)', s13.status === 200, s13.status + ' ' + JSON.stringify(s13.body).slice(0, 160));
 
   // إثبات التسليم (POD) — لازمة لعمولة الوكيل وللقفل المالي
