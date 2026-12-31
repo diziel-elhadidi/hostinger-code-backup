@@ -139,7 +139,11 @@ function build(ownerPrice, opts) {
   if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير إداري ومن غير نسبة');
 
   // الإقفال: المالك + التأمين + ديزل (الإجمالي، فيه الإداري) + الوكيل = اللي العميل بيدفعه قبل الضريبة
-  const closes = r2(r2(r2(owner + insuranceReserve) + dieselTotal) + agent) === r2(clientFreight + admin + extras);
+  // ١ يناير ٢٠٢٧ (إصلاح علامة التشخيص — MONEY-MODEL-CLOSES-EXTRAS): الإضافات **مارّة** على العميل
+  // (من غير إداري ومن غير نسبة — سطر ١٣٤ فوق)، فمش جزء من التوزيع. المقارنة كانت بتضيفها على طرف
+  // اللي العميل بيدفعه من غير ما تضيفها على طرف الأنصبة ⇒ closes:false مع أي extras > 0.
+  // الإصلاح: نقارن التوزيع باللي بيتوزع فعلًا. **صفر تغيير في أي رقم.**
+  const closes = r2(r2(r2(owner + insuranceReserve) + dieselTotal) + agent) === r2(clientFreight + admin);
 
   return {
     ok: true, closes, model: 'b-owner-80',

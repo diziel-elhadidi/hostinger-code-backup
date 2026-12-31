@@ -6,7 +6,11 @@
 //   الترحيل: صورة ثابتة من حساب الشهر (لا تتغير لو تغيرت البيانات بعدها) والمؤثرات تُقفل عليها. الإلغاء لمدير النظام فقط.
 //   مسؤول شؤون الموظفين (علامة على المستخدم من صفحة المستخدمين): الحضور والانصراف (واعتماد الانصراف المبكر) والإجازات وملفات كل الموظفين، من غير الرواتب والمرتبات.
 //   الإجازات: الموظف يطلب، والموافقة للإدارة العليا أو مدير قسمه أو مسؤول شؤون الموظفين. الإجازة بدون مرتب بتتخصم من الشهر بأجر اليوم (الراتب ÷ 30).
-const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const SC = require('./scope'); const NT = require('./notify');
+const M = require('./meta');
+// ١ يناير ٢٠٢٧ (PERM-ACCOUNTANT-SEES-HR): المحاسب مش من أهل الـHR. `M.ALL` فيها `accountant`
+// فكان بيشوف الـHR كله من غير صلاحية صريحة. قايمة HR خاصة بيه برّه — والصلاحية الصريحة
+// `employees.view` بتفضل تنفعه لو حد ادّاها له.
+const HR_ALL = M.ALL.filter((r) => r !== 'accountant'); const D = require('./db'); const K = require('./compute'); const SC = require('./scope'); const NT = require('./notify');
 const db = D.db; const { round2 } = K;
 
 db.exec(`CREATE TABLE IF NOT EXISTS hr_pay (emp TEXT PRIMARY KEY, salary REAL, comm_basis TEXT, comm_pct REAL, comm_fixed REAL, leave_days REAL, hire_date TEXT, updated_at TEXT, updated_by TEXT);
@@ -106,7 +110,7 @@ const manages = (u, e) => top(u) || hrOff(u) || leadOf(u, e);
 const canView = (u, e) => !!e && (manages(u, e) || fin(u) || u.employee === e.code);
 const canPayView = (u, e) => !!e && (fin(u) || u.employee === e.code);
 function caps(u) {
-  if (!u || !M.ALL.includes(u.role)) return null;
+  if (!u || !HR_ALL.includes(u.role)) return null;
   return { self: !!u.employee, pay: fin(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || fin(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
 }
 
@@ -195,7 +199,7 @@ function geo(b, bad) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx; if (p[0] !== 'hr') return false;
-  if (!M.ALL.includes(u.role) && !require('./perms').can(u, 'employees', 'view')) throw forbid();
+  if (!HR_ALL.includes(u.role) && !require('./perms').can(u, 'employees', 'view')) throw forbid();
   const q = url.searchParams; const me = u.employee && empRow(u.employee) ? u.employee : null;
   const body = method === 'GET' ? {} : await readBody(req);
   const need = (e) => { if (!e) throw nf('الموظف غير موجود'); return e; };
