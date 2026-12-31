@@ -38,17 +38,25 @@ ok(nfBlock.indexOf('index.html') < 0, 'مسار مش موجود مايرجعش �
 // ---------- خرطة المسارات: كل مسار لملفه ----------
 const map = {};
 for (const m of SRV.matchAll(/pth === '([^']+)' \? '([^']+)'/g)) map[m[1]] = m[2];
-const MAP = {
-  '/prices': '/prices.html', '/faq': '/faq.html', '/cargo': '/cargo.html', '/trucks': '/trucks.html',
-  '/routes': '/routes.html', '/international': '/international.html',
-  '/heavy-transport-egypt': '/heavy-transport-egypt.html', '/how-we-work': '/how-we-work.html',
-};
+// 2026-12-31: الصفحات السبعة بقت من seo.js (مصدر واحد) — مفيش ملفات ليها، فمفيش خرائط ليها هنا.
+const MAP = { '/how-we-work': '/how-we-work.html' };
 for (const [route, file] of Object.entries(MAP)) {
   ok(map[route] === file, 'المسار ' + route + ' بيروح لـ' + file, 'الفعلي: ' + map[route]);
   ok(fs.existsSync(path.join(ROOT, 'public', file)), 'الملف موجود: public/' + file);
 }
-ok(map['/prices'] !== '/quote.html', '/prices مش بياخد صفحة العرض');
-ok(map['/faq'] !== '/contact.html' && map['/faq'] !== '/faq-contact.html', '/faq مش بياخد صفحة تواصل');
+// السبعة بقت من seo.js: كل مسار لازم يترد فعلًا من handle() — مش ٤٠٤
+{
+  const os2 = require('node:os');
+  process.env.DATA_DIR = process.env.DATA_DIR || os2.tmpdir() + '/dz-test-404-' + process.pid;
+  try { fs.mkdirSync(process.env.DATA_DIR, { recursive: true }); fs.writeFileSync(path.join(process.env.DATA_DIR, '.drill'), ''); } catch (e) {}
+  process.env.NODE_ENV = 'test';
+  let SEO2 = null; try { SEO2 = require(path.join(ROOT, 'seo')); } catch (e) {}
+  const serves = (u) => { if (!SEO2) return null; let body = ''; const res = { writeHead() {}, end(x) { body = String(x || ''); } }; const req = { headers: { host: 'example.test', 'x-forwarded-proto': 'https', 'user-agent': 'qa' }, socket: {} }; return SEO2.handle(req, res, new URL('https://example.test' + u), () => ({})) ? body : null; };
+  for (const u of ['/prices', '/faq', '/cargo', '/trucks', '/routes', '/international', '/heavy-transport-egypt']) {
+    const h = serves(u);
+    ok(!!h && /<h1[\s>]/.test(h), 'seo.js بيرد ' + u + ' بصفحة فيها عنوان', h ? h.length : 'مفيش رد');
+  }
+}
 
 // ---------- المولّد ----------
 const GEN = fs.readFileSync(path.join(ROOT, 'scripts', 'build-site-pages.js'), 'utf8');

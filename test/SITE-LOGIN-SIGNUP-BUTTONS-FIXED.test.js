@@ -13,7 +13,10 @@ N.ok(deadHash.length === 0, '١) مفيش صفحة على المسار المي�
 const crossHost = html.filter((f) => /dashboard\.diziel\.app\/index\.html#(login|signup)/.test(read(f)));
 N.ok(crossHost.length === 0, '٢) مفيش صفحة بتخرج الزائر لهوست تاني للتسجيل/الدخول', crossHost.join(', '));
 const onIndex = html.filter((f) => /href="\/index\.html#(login|signup)"/.test(read(f)));
-N.ok(onIndex.length >= 8, '٣) صفحات الموقع بتحوّل على /index.html#login|#signup', onIndex.length + ' صفحة: ' + onIndex.slice(0, 6).join(', '));
+// 2026-12-31: الصفحات السبعة بقت من seo.js، فالثابت في الشجرة بقى 404 وhow-we-work
+N.ok(onIndex.length >= 2, '٣) صفحات الموقع الثابتة بتحوّل على /index.html#login|#signup', onIndex.length + ' صفحة: ' + onIndex.slice(0, 6).join(', '));
+const seo = fs.readFileSync(path.join(ROOT, 'seo.js'), 'utf8');
+N.ok(!/dashboard\.diziel\.app\/(index\.html)?#(login|signup)/.test(seo), '٣ب) seo.js (اللي بيخدم الصفحات) مالوش مسار دخول ميت');
 N.ok(onIndex.indexOf('404.html') >= 0 || onIndex.indexOf('cargo.html') >= 0, '٤) صفحات الهبوط الأساسية (404/cargo) ضمن اللي اتصلحت');
 N.ok(fs.existsSync(path.join(dir, 'index.html')), '٥) public/index.html موجود');
 const app = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');

@@ -64,12 +64,6 @@ const STATIC = {
   '/account-deletion-en': 'public/account-deletion-en.html',
   '/partners': 'public/partners.html',
   '/how-we-work': 'public/how-we-work.html',
-  '/cargo': 'public/cargo.html',
-  '/faq': 'public/faq.html',
-  '/prices': 'public/prices.html',
-  '/routes': 'public/routes.html',
-  '/international': 'public/international.html',
-  '/heavy-transport-egypt': 'public/heavy-transport-egypt.html',
   '/guide': 'public/guide/index.html',
   '/en/privacy': 'public/en/privacy.html',
 };

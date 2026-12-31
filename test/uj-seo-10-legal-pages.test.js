@@ -22,7 +22,7 @@ for (const [rel, want] of [['templates/legal/terms.html', 'https://diziel.com/te
 }
 
 // الصفحات القانونية التانية لسه عليها canonical على .com (مش .app)
-for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'public/prices.html']) {
+for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html']) {
   const t = read(rel);
   const m = t.match(/<link rel="canonical" href="([^"]+)"/);
   ok(!m || m[1].indexOf('diziel.com') > 0, rel + ': canonical على .com', m && m[1]);

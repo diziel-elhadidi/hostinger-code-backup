@@ -20,7 +20,8 @@ let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else { console.log('✓ ' + l); } };
 
 const ROOT = path.join(__dirname, '..');
-const PAGES = ['cargo', 'heavy-transport-egypt', 'international', 'trucks', 'prices', 'routes', 'faq'];
+// 2026-12-31: السبعة بقت من seo.js — المولّد بيفضل مسؤول عن how-we-work (+404 والنسخ الإنجليزية)
+const PAGES = ['how-we-work'];
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
@@ -45,6 +46,9 @@ if (meta) for (const m of meta[1].matchAll(/'(\/[a-z-]*)':/g)) served.add(m[1]);
 for (const f of fs.readdirSync(path.join(ROOT, 'public'))) if (/\.html$/.test(f)) served.add('/' + f);
 for (const m of SERVER.matchAll(/(?:pth|pthN) === '(\/[^']*)' \? '([^']+)'/g)) { const t = m[2].replace(/^\//, ''); if ((fs.existsSync(path.join(ROOT, 'public', t)) || fs.existsSync(path.join(ROOT, 'templates', 'legal', t)))) served.add(m[1]); }
 for (const h of [...served]) if (h.length > 1 && h.endsWith('/')) served.add(h.replace(/\/+$/, ''));   // /en/faq/ و/en/faq الاتنين مسار واحد
+// 2026-12-31: الصفحات السبعة بقت من seo.js — مساراتها بتتقرا من handle() نفسه
+{ const SEOSRC = fs.readFileSync(path.join(ROOT, 'seo.js'), 'utf8');
+  for (const m of SEOSRC.matchAll(/if \(p === '(\/[a-z0-9-]+)'\) return html\(/g)) served.add(m[1]); }
 ok(served.size >= 10, 'قايمة المسارات المخدومة', served.size);
 
 // التنقل مصدره واحد: NAV في المولّد (نفس اللي بيتبني بيه الهيدر) — مش SITE_NAV بتاع التطبيق،

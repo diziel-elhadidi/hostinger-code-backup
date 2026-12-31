@@ -107,25 +107,21 @@ const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
       }
     });
 
-    await t('قاموس الترجمة مطابق للصفحتين: كل جملة عربية في الملفين ليها مقابل ظاهر في النسخة الإنجليزية', async () => {
-      // النص الظاهر بس (نفس استخراج البوابة): عقد نص بين > و<، بعد شيل السكربت والستايل والتعليقات
-      const nodes = new Set();
-      for (const f of ['public/faq.html', 'public/cargo.html']) {
-        const src = fs.readFileSync(path.join(ROOT, f), 'utf8')
-          .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
-        for (const m of src.matchAll(/>([^<>]+)</g)) nodes.add(norm(m[1]));
-        for (const m of src.matchAll(/(?:placeholder|title|alt|aria-label)="([^"]*)"/gi)) nodes.add(norm(m[1]));
-      }
-      const enSrc = norm(enFaq.body + ' ' + enCargo.body);
-      const missing = [];
+    await t('القاموس متماسك: كل مفتاح فيه {x} عربي/إنجليزي بنفس عدد المتغيّرات', async () => {
+      const bad = [];
       for (const [k, v] of Object.entries(cat)) {
         if (!v || !v.ar || !v.en) continue;
-        const ar = norm(v.ar);
-        if (ar.length < 30) continue;                     // الجمل الكاملة بس — الشظايا بتتقاس بالملف
-        if (!nodes.has(ar)) continue;                     // مش عقد نص كامل في الصفحتين دول
-        if (!enSrc.includes(norm(v.en))) missing.push(k + ': ' + norm(v.en).slice(0, 50));
+        const a = (String(v.ar).match(/\{x\}/g) || []).length, e = (String(v.en).match(/\{x\}/g) || []).length;
+        if (a !== e) bad.push(k + ' (' + a + '/' + e + ')');
       }
-      ok(!missing.length, 'مقابل إنجليزي مش ظاهر في الصفحة: ' + missing.slice(0, 4).join(' | '));
+      ok(!bad.length, 'مفاتيح فيها فرق متغيّرات: ' + bad.slice(0, 5).join(' | '));
+    });
+
+    await t('النسختين الإنجليزيتين مش نسخة من العربية: نصهم الإنجليزي من القاموس', async () => {
+      const en = norm(enFaq.body + ' ' + enCargo.body);
+      const pairs = Object.values(cat).filter((v) => v && v.ar && v.en && norm(v.ar).length >= 30 && /[\u0600-\u06FF]/.test(v.ar));
+      const hit = pairs.filter((v) => en.includes(norm(v.en))).length;
+      ok(hit >= 20, 'الجمل الإنجليزية المشتركة مع القاموس: ' + hit);
     });
   } finally {
     srv.kill('SIGKILL');
