@@ -269,7 +269,10 @@ function buildPrice(input, ctx) {
   }
 
   // نصيب المالك — قرار محمد 282143390: سعر المورد بالظبط، وأي مكوّن «على المالك» بيتخصم منه
-  const ownerBase = ownerShare === 'supplier_price' ? +supplier.toFixed(2) : +(beforeAdmin - commission).toFixed(2);
+  // OWNER-NET-80 (قرار محمد ٣١ ديسمبر ٢٠٢٦): نصيب المالك = ٨٠٪ من سعر المورد (اللي القاعدة حسبته)،
+  // مش سعر المورد كامل. لو القاعدة مش شغالة (مفيش سعر مورد) بنرجع لسعر المورد زي الأول.
+  const _mrTruck = (moneyRule && moneyRule.ok && moneyRule.truck != null) ? +moneyRule.truck : null;
+  const ownerBase = ownerShare === 'supplier_price' ? (_mrTruck != null ? +_mrTruck.toFixed(2) : +supplier.toFixed(2)) : +(beforeAdmin - commission).toFixed(2);
   const ownerTake = +Math.max(0, ownerBase - ownerBorne).toFixed(2);
   // الباقي لديزل والوكيل = اللي قبل الضريبة − المالك − التأمين (تمرير لشركة التأمين) − اللي ديزل متحمّلة
   // الباقي بيتحسب من نصيب المالك الأصلي (ownerBase): المكوّن اللي على المالك بيتخصم من نصيبه هو، ومابيزوّدش نصيب ديزل

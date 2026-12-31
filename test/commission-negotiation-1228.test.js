@@ -28,20 +28,21 @@ const CP = require(path.join(ROOT, 'clientprice'));
 const TS = require(path.join(ROOT, 'tripsplit'));
 const K = require(path.join(ROOT, 'compute'));
 
-// ١) gross-up على مثال محمد بالحرف: مورد ٤٩٬٥٠٠ + إداري ٣٪ = ٥٠٬٩٨٥ ⇒ سعر العميل ٥٤٬٨٢٢٫٥٨ وعمولة ٣٬٨٣٧٫٥٨
+// ١) موديل (ب) — قرار محمد ٣١ ديسمبر (owner-net-80): سعر المورد ٤٩٬٥٠٠ ⇒ سعر العميل ٤٩٬٥٠٠ × ١٫٢٠ = ٥٩٬٤٠٠
+//    · المالك ٨٠٪ = ٣٩٬٦٠٠ · تأمين ١٣٪ = ٦٬٤٣٥ · وكيل ٢٪ = ٩٩٠ · ديزل = الباقي ١٢٬٣٧٥ · إداري ٣٪ فوقه = ١٬٧٨٢
 const g = CP.buildPrice({ supplier_price: 49500 }, { operation: 'NEG-G', client: 'CL-G' });
 ok(g.source === 'components', '١) مفيش سعر متفق ⇒ المسار components', g.source);
-// ٢٨ ديسمبر ٢٠٢٦ (قاعدة ٨٠/٢/١٨): المقام = ١ − ١٨٪ هامش − ٢٪ وكيل = ٠٫٨٠ (الوكيل كان بيتخصم من العربية قبل التصحيح)
-ok(r2(g.client_price) === 63731.25, '١) سعر العميل = (٤٩٬٥٠٠ + إداري ١٬٤٨٥) ÷ ٠٫٨٠ = ٦٣٬٧٣١٫٢٥', g.client_price);
-ok(r2(g.commission) === 11471.63, '١) العمولة = ١٨٪ × ٦٣٬٧٣١٫٢٥ = ١١٬٤٧١٫٦٣', g.commission);
-ok(r2(g.admin) === 0 && g.admin_included_in_price === true, '١) الإداري جوّه الـgross-up (مفيش سطر زيادة)', { a: g.admin, inc: g.admin_included_in_price });
+ok(r2(g.client_price) === 59400, '١) سعر العميل = ٤٩٬٥٠٠ × ١٫٢٠ = ٥٩٬٤٠٠', g.client_price);
+ok(r2(g.commission) === 12375, '١) نصيب ديزل = ٥٩٬٤٠٠ − مالك ٣٩٬٦٠٠ − تأمين ٦٬٤٣٥ − وكيل ٩٩٠ = ١٢٬٣٧٥', g.commission);
+ok(r2(g.owner_take) === 39600, '١) نصيب المالك ٨٠٪ من سعر المورد = ٣٩٬٦٠٠ (owner-net-80)', g.owner_take);
+ok(r2(g.admin) === 1782 && g.admin_included_in_price === false, '١) الإداري ٣٪ سطر فوق سعر العميل = ١٬٧٨٢ (مش جوّه)', { a: g.admin, inc: g.admin_included_in_price });
 
 // ٢) سعر متفق مسجّل: مقدّس، والعمولة بتتخصم منه
 const a = CP.buildPrice({ supplier_price: 48000, agreed_price: 60000 }, { operation: 'NEG-A', client: 'CL-A' });
 ok(a.source === 'agreed_offer', '٢) السعر المتفق مسجّل كـagreed_offer', a.source);
 ok(r2(a.client_price) === 60000, '٢) سعر العميل = السعر المتفق ٦٠٬٠٠٠ بالحرف', a.client_price);
 ok(r2(a.commission) === 10800, '٢) العمولة ١٨٪ × ٦٠٬٠٠٠ = ١٠٬٨٠٠ — مخصومة من السعر مش مضافة عليه', a.commission);
-ok(r2(a.owner_take) === 48000, '٢) المالك بياخد سعر المورد ٤٨٬٠٠٠ بالظبط', a.owner_take);
+ok(r2(a.owner_take) === 38400, '٢) المالك بياخد ٨٠٪ من سعر المورد = ٣٨٬٤٠٠ (owner-net-80)', a.owner_take);
 
 // ٣) قاعدة التفاوض: تجميد مبلغ ديزل وقت اتفاق السعر، والنسبة تزيد لو السعر نزل
 const code = 'NEG-OP-1';
@@ -51,29 +52,29 @@ D.bump();
 const fr = TS.freezeRates(code, { by: 'elhadidi' });
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282514467): مفيش مبلغ عمولة متجمّد — «العمولة هتتغير مع تغيير السعر».
 // اللي بيتجمّد هو النسب بس (admin/diesel/agent) زي ما كان.
-ok(fr.ok && r2(fr.frozen.diesel_margin_pct) === 0.18 && fr.frozen.commission_target === undefined, '٣) اللي بيتجمّد هو النسبة بس (١٨٪) — مفيش مبلغ مطلق متجمّد', fr.frozen);
+ok(fr.ok && r2(fr.frozen.diesel_margin_pct) === 0.07 && fr.frozen.commission_target === undefined, '٣) اللي بيتجمّد هو النسبة بس (٧٪) — مفيش مبلغ مطلق متجمّد', fr.frozen);
 const c1 = K.computeAll().maps.ops.get(code);
 ok(r2(c1.commission_amt) === 10800 && r2(c1.client_price) === 60000, '٣) قبل التفاوض: عمولة ١٠٬٨٠٠ على سعر ٦٠٬٠٠٠', { c: c1.commission_amt, p: c1.client_price });
 // العميل فاصل: السعر نزل لـ٥٥٬٠٠٠
 D.db.prepare('UPDATE operations SET agreed_price=55000, c_rate=55000 WHERE code=?').run(code); D.bump();
 const c2 = K.computeAll().maps.ops.get(code);
 ok(r2(c2.client_price) === 55000, '٣) السعر الجديد للعميل ٥٥٬٠٠٠ زي ما اتفق', c2.client_price);
-ok(r2(c2.commission_amt) === 9900, '٣) العمولة نزلت مع السعر: ١٨٪ × ٥٥٬٠٠٠ = ٩٬٩٠٠ (مش ١٠٬٨٠٠)', c2.commission_amt);
-ok(r2(c2.commission_pct_eff) === 0.18, '٣) النسبة لسه ١٨٪ — الخطوة إعداد بقيمة صفر لحد ما محمد يبعت الرقم', c2.commission_pct_eff);
-ok(r2(c2.truck_take) === 48000, '٣) المالك لسه بياخد سعر المورد ٤٨٬٠٠٠ — مفيش أي أثر عليه', c2.truck_take);
+ok(r2(c2.commission_amt) === 5900, '٣) نصيب ديزل نزل مع السعر: ٥٥٬٠٠٠ − ٤٨٬٠٠٠ − وكيل ١٬١٠٠ = ٥٬٩٠٠', c2.commission_amt);
+ok(r2(c2.commission_pct_eff) === 0.07, '٣) النسبة ٧٪ — الخطوة إعداد بقيمة صفر لحد ما محمد يبعت الرقم', c2.commission_pct_eff);
+ok(r2(c2.truck_take) === 38400, '٣) المالك ٨٠٪ من سعر المورد = ٣٨٬٤٠٠ — مش بيتأثر بسعر العميل', c2.truck_take);
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش خطوة — ولو حد كتب الإعداد القديم في القاعدة
 // ما بيأثرش على أي رقم، والنسبة تفضل ٧٪.
 D.setSetting('commission_negotiation_step_pct', 0.05);
 const c3 = CP.buildPrice({ supplier_price: 48000, hand_price: 55000, negotiated: true }, { operation: 'NEG-OP-2', client: 'CL-A' });
-ok(r2(c3.commission) === 9900 && r2(c3.commission_pct) === 0.18, '٣) مفيش زيادة: النسبة ١٨٪ والعمولة ٩٬٩٠٠ حتى لو الإعداد القديم مكتوب', { c: c3.commission, r: c3.commission_pct });
+ok(r2(c3.commission) === 5900 && r2(c3.commission_pct) === 0.07, '٣) مفيش زيادة: النسبة ٧٪ ونصيب ديزل ٥٬٩٠٠ حتى لو الإعداد القديم مكتوب', { c: c3.commission, r: c3.commission_pct });
 ok(r2(c3.client_price) === 55000, '٣) والسعر المتفق ما اتغيّرش (٥٥٬٠٠٠)', c3.client_price);
 try { D.db.prepare("DELETE FROM settings WHERE k='commission_negotiation_step_pct'").run(); } catch (e) { }
 
 // ٥) قرار محمد 282544898: «لو فاصل النسبة تفضل ثابتة افتراضيا» — الخطوة صفر افتراضي، والنسبة ٧٪،
 //    والعمولة بتتحرك مع السعر. الفحص ده مقفول على الرقم اللي محمد قاله: ٣٬٨٥٠ على ٥٥٬٠٠٠.
 const n5 = CP.buildPrice({ supplier_price: 48000, hand_price: 55000, negotiated: true }, { operation: 'NEG-OP-5', client: 'CL-A' });
-ok(r2(n5.commission_pct) === 0.18 && r2(n5.commission) === 9900, '٥) تفاوض بسعر أقل ⇒ النسبة لسه ١٨٪ والعمولة نزلت مع السعر (٩٬٩٠٠ على ٥٥٬٠٠٠)', { r: n5.commission_pct, c: n5.commission });
-ok(r2(n5.client_price) === 55000 && r2(n5.owner_take) === 48000, '٥) والسعر ٥٥٬٠٠٠ والمالك ٤٨٬٠٠٠ زي ما هما', { p: n5.client_price, o: n5.owner_take });
+ok(r2(n5.commission_pct) === 0.07 && r2(n5.commission) === 5900, '٥) تفاوض بسعر أقل ⇒ النسبة ٧٪ ونصيب ديزل نزل مع السعر (٥٬٩٠٠ على ٥٥٬٠٠٠)', { r: n5.commission_pct, c: n5.commission });
+ok(r2(n5.client_price) === 55000 && r2(n5.owner_take) === 38400, '٥) والسعر ٥٥٬٠٠٠ والمالك ٣٨٬٤٠٠ (٨٠٪ من المورد)', { p: n5.client_price, o: n5.owner_take });
 
 // ٤) المالك مش بيشوف النسبة: كود كشف المالك/البوابة مابيقراش نسبة عمولة ديزل
 const pd = fs.readFileSync(path.join(ROOT, 'partnerdesk.js'), 'utf8');
