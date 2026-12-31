@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 let pass = 0, fail = 0;
+const skip = (m) => { console.log('skip ' + m); };
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('ok ' + l); } };
 const ROOT = path.join(__dirname, '..');
 
@@ -41,7 +42,7 @@ if (tracked) {
   const untracked = onDisk.filter((p) => !tracked.has(p));
   ok(untracked.length === 0, 'كل ملفات الشاشات متتبَّعة في جيت (مفيش شاشة على السيرفر بس)', untracked.slice(0, 5));
 } else {
-  ok(true, 'git مش متاح هنا — فحص الشاشات اتخطى بمصدره');
+  skip('git مش متاح هنا — فحص الشاشات اتخطى بمصدره (مش نجاح)');
 }
 
 // ٤) التيستات المذكورة في الشيت/التقارير موجودة فعلًا

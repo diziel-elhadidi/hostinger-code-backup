@@ -176,7 +176,7 @@ function custodyRows(op) {
   const code = String(op || '').trim().toUpperCase();
   try {
     return D.db.prepare("SELECT * FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' ORDER BY id").all(code);
-  } catch (e) { throw new Error('custodyflow: قراءة صفوف العهدة فشلت — مش هرجّع فاضي تبان «مفيش عهدة»: ' + ((e && e.message) || e)); }
+  } catch (e) { try { require('./procsafe').note('custody_rows_read_failed', e); } catch (x) {} throw require('./moneyfail').moneyFail('custodyflow.js:179', e); }
 }
 
 /* التعبئة التلقائية: السجل اللي مكانه أو وقته فاضي بياخده من مرحلة الوصول للتحميل.
@@ -232,7 +232,7 @@ function ackOf(op, party) {
 }
 function acksOf(op) {
   const code = String(op || '').trim().toUpperCase();
-  try { return D.db.prepare('SELECT * FROM custody_acks WHERE operation=? AND void=0 ORDER BY party').all(code); } catch (e) { throw new Error('custodyflow: قراءة إقرارات العهدة فشلت — مش هرجّع فاضي تبان «مفيش إقرارات»: ' + ((e && e.message) || e)); }
+  try { return D.db.prepare('SELECT * FROM custody_acks WHERE operation=? AND void=0 ORDER BY party').all(code); } catch (e) { try { require('./procsafe').note('custody_acks_read_failed', e); } catch (x) {} throw require('./moneyfail').moneyFail('custodyflow.js:235', e); }
 }
 
 // ---- طلب الورقي: العميل يطلبه (من التطبيق) أو الستاف يسجّله بعد ما العميل يطلبه ----

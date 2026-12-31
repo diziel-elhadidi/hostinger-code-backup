@@ -12,7 +12,8 @@ if (process.env.FORCE_TEST_FILTER === "0" && !process.env.DZ_FILTER_CHILD) {
 }
 const H = require('./_evharness').boot('testfilterprod');
 const D = H.D;
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skipped = 0;
+const skip = (m) => { skipped++; console.log('skip ' + m); };
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('✗ ' + l + (x ? ' :: ' + x : '')); } };
 
 ok(D.testFilterStats().on === true, 'الفلتر شغال على البيئة دي من غير أي متغير بيئة');
@@ -22,7 +23,7 @@ const made = [];
 for (const t of tables) {
   let cols = [];
   try { cols = D.db.prepare('PRAGMA table_info("' + t + '")').all().map((c) => c.name); } catch (e) { cols = []; }
-  if (!cols.includes('is_test')) { ok(true, t + ': مفيش is_test'); continue; }
+  if (!cols.includes('is_test')) { skip(t + ': مفيش is_test — الفحص مش قادر يجري'); continue; }
   try {
     D.db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (1)').run();
     D.db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (0)').run();
@@ -54,6 +55,6 @@ try {
   D.db.prepare('UPDATE invoices SET is_test=1 WHERE is_test=0').run();
   ok(true, 'الكتابة (UPDATE) شغالة');
 } catch (e) { ok(false, 'UPDATE وقع: ' + e.message); }
-console.log('\n' + pass + ' ok · ' + fail + ' ✗');
+console.log('\n' + pass + ' ok · ' + fail + ' ✗ · skipped=' + skipped);
 H.done();
 process.exit(fail ? 1 : 0);

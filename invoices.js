@@ -623,8 +623,11 @@ function collectCheque(paymentId, at, by) {
   try {
     db.prepare('UPDATE invoice_payments SET collected_at=?, collected_by=? WHERE id=?').run(at || new Date().toISOString().slice(0, 10), by || null, paymentId);
   } catch (e) { return { ok: false, code: 'COLLECT_FAILED', message: String((e && e.message) || e) }; }
-  try { D.bump(); } catch (e) {}
-  return { ok: true, id: paymentId, invoice_no: p.invoice_no, collected_at: at || new Date().toISOString().slice(0, 10) };
+  // ٣١ ديسمبر ٢٠٢٦ (fix-vacuous-passes): كان catch فاضي — تحصيل شيك بيتحفظ والكاش بيفضل قديم في السكوت.
+  //   التحصيل نفسه اتحفظ (مش بنرجّع فشل على كتابة نجحت)، بس الفشل بيتسجل في سجل أخطاء الفواتير وبيتعلم على الرد.
+  let _bumpStale = false;
+  try { D.bump(); } catch (e) { _bumpStale = true; try { require('./auditfail').write({ action: 'invoices_bump_failed', entity: 'invoices', where: 'collectCheque' }, e); } catch (x) { console.error('invoices: D.bump() فشل بعد تحصيل شيك: ' + ((e && e.message) || e)); } }
+  return { ok: true, id: paymentId, invoice_no: p.invoice_no, collected_at: at || new Date().toISOString().slice(0, 10), cache_stale: _bumpStale };
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }
 

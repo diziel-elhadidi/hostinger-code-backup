@@ -36,7 +36,7 @@ function rows() {
       "FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer " +
       "LEFT JOIN parties p ON p.code=f.client WHERE b.status='valid'" + D.noTest('bols', 'b') + " ORDER BY b.id DESC LIMIT 2000"
     ).all();
-  } catch (e) { throw new Error('dueswatch: قراءة البوالص فشلت — مش هرجّع قايمة فاضية تبان «مفيش مستحقات»: ' + ((e && e.message) || e)); }
+  } catch (e) { try { require('./procsafe').note('dueswatch_bols_read_failed', e); } catch (x) {} throw require('./moneyfail').moneyFail('dueswatch.js:39', e); }
   const out = [];
   for (const r of base) {
     let sn = {}; try { sn = JSON.parse(r.snapshot || '{}'); } catch (e) { sn = {}; }

@@ -2,14 +2,15 @@
 // بيفشل على الكود القديم (الفلتر كان على ٦ جداول بس: operations/places/trucks/drivers/offers/parties).
 const D = require('../db');
 const db = D.db;
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skipped = 0;
+const skip = (m) => { skipped++; console.log('skip ' + m); };
 const ok = (c, l) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('✗ ' + l); } };
 const tables = ['operations', 'parties', 'trucks', 'drivers', 'offers', 'users', 'ledger', 'invoices'];
 let made = 0;
 for (const t of tables) {
   let cols = [];
   try { cols = db.prepare('PRAGMA table_info("' + t + '")').all().map((c) => c.name); } catch (e) { cols = []; }
-  if (!cols.includes('is_test')) { ok(true, t + ': مفيش عمود is_test — تخطي'); continue; }
+  if (!cols.includes('is_test')) { skip(t + ': مفيش عمود is_test — الفحص مش قادر يجري'); continue; }
   // صفوف اختبار: واحد is_test=1 وواحد is_test=0 — بنداء كتابة (لازم ما يتلمسش)
   const tag = 'TF-' + t;
   const base = { is_test: 1 };
@@ -17,7 +18,7 @@ for (const t of tables) {
     db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (1)').run();
     db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (0)').run();
     made += 2;
-  } catch (e) { ok(true, t + ': مش قادر يزرع (أعمدة إلزامية) — تخطي'); continue; }
+  } catch (e) { skip(t + ': مش قادر يزرع (أعمدة إلزامية) — الفحص مش قادر يجري: ' + e.message.slice(0,40)); continue; }
   const cnt = () => db.prepare('SELECT COUNT(*) c FROM ' + t).get().c;
   const tst = () => db.prepare('SELECT COUNT(*) c FROM ' + t + ' WHERE CAST(COALESCE(is_test,0) AS REAL)=1').get().c;
   const all = cnt(), testRows = tst();
@@ -38,5 +39,5 @@ try {
   const j = db.prepare('SELECT COUNT(*) c FROM operations o LEFT JOIN offers f ON f.code = o.offer').get().c;
   ok(typeof j === 'number', 'JOIN على جدولين مفلترين بيرجع رقم (' + j + ')');
 } catch (e) { ok(false, 'JOIN وقع: ' + e.message); }
-console.log('\n' + pass + ' ok · ' + fail + ' ✗');
+console.log('\n' + pass + ' ok · ' + fail + ' ✗ · skipped=' + skipped);
 process.exit(fail ? 1 : 0);
