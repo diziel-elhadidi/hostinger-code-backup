@@ -121,20 +121,20 @@ function build(ownerPrice, opts) {
   }
 
   const ownerGross = r2(P);
-  const agentShare = r2(B * c.agent);
-  // AGENT-FROM-OWNER: نصيب الوكيل بيتخصم من نصيب المالك (مش من ديزل)
-  const owner = r2(ownerGross - (hasAgent ? agentShare : 0));
+  const agentShare = r2(ownerGross * c.agent);   // ٢٪ × حساب العربية
+  const owner = ownerGross;                      // المالك بياخد سعره كامل
   // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه **بيتحول لديزل** وسعر العميل ما بينزلش.
   // ٣١ ديسمبر ٢٠٢٦ (DIESEL-NEGATIVE-TWO-PATHS): ديزل = **الباقي** زي split بالحرف — مش نسبة c.diesel.
   //   قبل كده build كان بيحسب dieselTotal = B × c.diesel، فكان بيطلع أرقام مختلفة عن split لنفس الاقتصاد
   //   (١٠٢٬٠٠٠ مقابل ١٠٣٬٠٠٠) ومستحيل يرفض نصيب سالب.
   const admin = r2(B * c.admin);                              // جزء من اللي ديزل بتقبضه
   const agent = hasAgent ? agentShare : 0;
-  const commissionNet = r2(B - owner - insuranceReserve - agent);   // العمولة الصافية = الباقي (فيها نصيب الوكيل لو مفيش وكيل)
-  const dieselTotal = r2(commissionNet + admin);              // اللي ديزل بتقبضه (فيه الإداري)
+  // ٣١ ديسمبر ٢٠٢٦ (نموذج محمد النهائي): ديزل = نسبة ديزل × B (تشمل الإداري)، والوكيل بيتخصم منها.
+  const dieselTotal = r2(B * c.diesel);
+  const commissionNet = r2(dieselTotal - admin - agent);      // صافي ديزل بعد الإداري والوكيل
   // سعر النقل قبل الإداري = المالك + التأمين + العمولة الصافية + الوكيل — ثابت في الحالتين
-  const clientFreight = r2(owner + insuranceReserve + commissionNet + agent);
-  const preVat = r2(clientFreight + admin + extras);           // اللي العميل بيدفعه قبل الضريبة
+  const clientFreight = r2(owner + insuranceReserve + dieselTotal);   // مفيش سطر وكيل على العميل
+  const preVat = r2(clientFreight + extras);                    // الإداري جوّه ديزل — مش سطر زيادة على العميل
   const vat = r2(preVat * c.vat);
   const total = r2(preVat + vat);
 
@@ -202,19 +202,21 @@ function split(clientPrice, ownerPrice, opts) {
   // CLIENT-PRICE-DOUBLE-ADMIN (٣١ ديسمبر ٢٠٢٦، قرار main): T = **السعر النهائي اللي العميل بيدفعه**
   //   (شامل الإداري، قبل الضريبة). فالأساس B = (T − الإضافات) ÷ (1 + الإداري) — وكل النسب على B.
   //   قبل كده: owner = T×0.8 و admin = T×0.03 ⇒ الإداري بيتحسب مرتين (١٠٣٬٠٠٠ ⇒ مالك ٨٢٬٤٠٠).
+  // ٣١ ديسمبر ٢٠٢٦ (نموذج محمد النهائي 324833143 + توضيح main): العميل بيدفع **مالك + تأمين + ديزل**
+  //   (مفيش سطر وكيل على العميل). الوكيل = ٢٪ × **حساب العربية**، وبيتخصم من **ديزل**.
+  //   ⇒ الأساس B = السعر النهائي ÷ (نسبة المالك + التأمين + ديزل). ١٠١٬٠٠٠ ÷ (٠٫٨٠+٠٫١٣+٠٫٠٨) = ١٠٠٬٠٠٠.
   const gross = r2(T - extras);
-  const B2 = r2(gross / (1 + c.admin));   // الأساس المشتق من السعر النهائي
+  const _denom = c.owner + (c.ins_mode === 'fixed' || c.ins_off ? 0 : c.ins_reserve) + c.diesel;
+  const B2 = _denom > 0 ? r2(gross / _denom) : 0;
+  const owner = r2(B2 * c.owner);
   const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B2 * c.ins_reserve));
-  const agent = hasAgent ? r2(B2 * c.agent) : 0;
-  // AGENT-FROM-OWNER (٣١ ديسمبر ٢٠٢٦، قرار محمد 324833143): «ع نصيب العربية… هنخصمها من حساب العربية
-  //   ونضيفها لحسابه» ⇒ الوكيل بيتخصم من نصيب المالك، مش من نصيب ديزل، والعميل مايدفعش زيادة.
-  const owner = r2(B2 * c.owner - agent);
+  const agent = hasAgent ? r2(owner * c.agent) : 0;   // ٢٪ من حساب العربية
   const adminBase = B2;
   const admin = r2(adminBase * c.admin);
-  const commissionNet = r2(B2 - owner - insuranceReserve - agent);   // صافي ديزل — مش من T عشان الإداري مايتحسبش مرتين
-  const dieselTotal = r2(commissionNet + admin);                     // إجمالي ديزل (فيه الإداري)
-  const ruleClient = r2(B2 + admin);                                  // سعر النقل قبل الإضافات
-  const preVat = r2(gross + extras);
+  const dieselTotal = r2(B2 * c.diesel);              // حصة ديزل قبل خصم الوكيل والإداري
+  const commissionNet = r2(dieselTotal - admin - agent);   // صافي ديزل بعد الإداري والوكيل
+  const ruleClient = r2(owner + insuranceReserve + dieselTotal);
+  const preVat = r2(ruleClient + extras);
   const vat = r2(preVat * c.vat);
   const warnings = [];
   if (r2(ruleClient - T) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + r2(T - owner) + ' والقاعدة ' + r2(ruleClient - owner) + ' (فرق ' + r2(T - ruleClient) + ')');
