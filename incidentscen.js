@@ -129,7 +129,7 @@ const num = (v) => {
 let _ready = false;
 function ensure() {
   if (_ready) return;
-  const cols = ['sc_json TEXT', 'sc_police_no TEXT', 'sc_det_days REAL', 'sc_det_authority TEXT', 'sc_det_released_at TEXT', 'sc_saved_at TEXT', 'sc_saved_by TEXT'];
+  const cols = ['sc_json TEXT', 'sc_police_no TEXT', 'sc_det_days REAL', 'sc_det_authority TEXT', 'sc_det_released_at TEXT', 'sc_saved_at TEXT', 'sc_saved_by TEXT', 'drv_decision TEXT', 'drv_decision_reason TEXT', 'drv_decision_by TEXT', 'drv_decision_at TEXT'];   // DEF-228: قرار «السواق يكمل / يتستبدل»
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((c) => c.name));
     if (have.size) for (const c of cols) { const [name, type] = c.split(' '); if (!have.has(name)) D.db.exec('ALTER TABLE incidents ADD COLUMN ' + name + ' ' + type); }
@@ -357,6 +357,27 @@ function save(code, b, u) {
   return view(inc.code);
 }
 
+// DEF-228 (٣١ ديسمبر ٢٠٢٦): قرار «السواق يكمل / يتستبدل» على البلاغ — بسبب مكتوب، ومربوط بالسجل.
+// ده اللي بيحوّل الشكوى من ورقة في الدرج لقرار. القرار بيتسجل في التدقيق وسجل النشاط كمان.
+const DRV_DECISIONS = ['يكمل', 'يتستبدل'];
+function driverDecision(code, b, u) {
+  ensure();
+  const inc = incidentOf(code);
+  if (!inc) throw nf('السجل ' + code + ' غير موجود');
+  if (!MGMT.includes(u.role)) throw forbid('قرار السواق للإدارة');
+  const dec = String((b && b.decision) || '').trim();
+  if (!DRV_DECISIONS.includes(dec)) throw err('القرار لازم يكون: ' + DRV_DECISIONS.join(' أو '));
+  const why = String((b && b.reason) || '').trim();
+  if (why.length < 5) throw err('القرار يحتاج سببًا مكتوبًا (٥ حروف على الأقل).');
+  const at = new Date().toISOString();
+  D.db.prepare('UPDATE incidents SET drv_decision=?, drv_decision_reason=?, drv_decision_by=?, drv_decision_at=? WHERE code=?')
+    .run(dec, why.slice(0, 500), u.username, at, String(code));
+  D.audit(u.username, 'incident_driver_decision', 'incidents', String(code), { decision: dec, reason: why.slice(0, 300) });
+  try { require('./actionlog').log({ surface: 'api', role: u.role, action: 'incident_driver_decision', entity: 'incidents', entity_id: String(code), after: { decision: dec }, detail: why.slice(0, 200) }); } catch (e) { }
+  D.bump();
+  return { ok: true, code: String(code), decision: dec, reason: why, by: u.username, at };
+}
+
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'disputes') return false;
@@ -384,6 +405,12 @@ async function route(ctx) {
     send(ctx.res, 200, { ok: true, alert: ackAlert(code, u) });
     return true;
   }
+  // DEF-228 (٣١ ديسمبر ٢٠٢٦): قرار السواق (يكمل / يتستبدل) على البلاغ
+  if (p[1] === 'driver-decision' && p[2] && method === 'POST') {
+    if (!u) throw forbid('محتاج تسجيل دخول');
+    send(ctx.res, 200, driverDecision(decodeURIComponent(p[2]), await readBody(ctx.req), u));
+    return true;
+  }
   if (p[1] === 'hold-decision' && p[2] && method === 'POST') {
     if (!u) throw forbid('محتاج تسجيل دخول');
     if (!MGMT.includes(u.role)) throw forbid('قرار الإيقاف أو الاستمرار للإدارة');
@@ -394,5 +421,5 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { T, SCEN, MGMT, DECISIONS, ensure, catalog, view, save, checkList, truckOf, weightsOf, agreedQty, alertOf, raiseAlert, ackAlert, decideHold, route };
+module.exports = { driverDecision, DRV_DECISIONS, T, SCEN, MGMT, DECISIONS, ensure, catalog, view, save, checkList, truckOf, weightsOf, agreedQty, alertOf, raiseAlert, ackAlert, decideHold, route };
 try { ensure(); } catch (e) { console.error('incidentscen ensure: ' + (e && e.message)); }
