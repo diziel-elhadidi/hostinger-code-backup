@@ -6,7 +6,10 @@
 //   القايمة اتولّدت من 692582b3:server.js نفسه (٦٩ مفتاح).
 const N = require('./_named')('SETTINGS-PAYLOAD-KEYS');
 const src = N.read('server.js');
-const line = String(src).split('\n').find((l) => l.startsWith('    settings: { insurance_approval')) || '';
+// ٣١ ديسمبر ٢٠٢٦: المرساة بقت على **السطر** مش على أول مفتاح فيه — إضافة truck_pct في أول السطر
+// (c81c63b6) كانت بتخلي الحارس يقول «السطر مش موجود» وهو موجود. الفحص نفسه زي ما هو: كل مفاتيح
+// 692582b3 موجودة في استجابة الإعدادات.
+const line = String(src).split('\n').find((l) => /^\s{4}settings: \{/.test(l) && /insurance_approval/.test(l)) || '';
 N.ok(!!line, '١) سطر كائن settings موجود في server.js');
 
 const BASELINE_692582b3 = ["admin_fee_pct","agent_commission_pct","agreement_terms","ai_staff_block","alert_days","base_currency","brand_name","client_markup_pct","commission_base","commission_bases","commission_pct","company_address","company_cr","company_hours","company_name","company_tax_id","component_bearer_opts","credit_warn","det_block_hours","det_free_hours_load","det_free_hours_unload","det_rate_amount","det_rate_bearer","det_rate_unit","det_round","diesel_commission_pct","driver_pct","drvgate_drivers","drvgate_enabled","dzl_comm_pct","emergency_whatsapp","eta_factor","gl_approve_limit","google_client_id","gps_required_on_pod","idle_days","install_ledger_mode","install_ledger_modes","insurance_approval","insurance_base","insurance_fixed_amount","insurance_mode","insurance_pct","insurance_reserve_pct","ok","otp_breakglass_until","otp_channel","paper_bol_fee","partner","password_policy","price_component_bearers","pricing_factor","quote_cancel_minutes","quote_commission_pct","quote_valid_days","require_2fa","settings","sos_phone","staff","terms_version","terms_version_date","truck_type_factor","truck_type_min_tons","unit_weight_ton","vat_rate","vehicle_required_docs","waybill_terms","wht_client_rate","wht_supplier_rate"];

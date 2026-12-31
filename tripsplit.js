@@ -243,11 +243,15 @@ function calcFromSplit(s, pctObj) {
   let _mk = null, _ins = null, _insMode = 'percent', _insFixed = 0;
   try { _insMode = require('./pricelayer').insuranceMode(); _insFixed = require('./pricelayer').insuranceFixedAmount(); } catch (e) { }
   try { _mk = Math.round(+require('./pricelayer').clientMarkupPct() * 10000) / 100; } catch (e) { _mk = null; }
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): «الزيادة على سعر المالك» المعروضة على الشاشة بقت الفرق
+  // الحقيقي = (سعر العميل − سعر المالك) ÷ سعر المالك = ٢٨٫٧٥٪. إعداد client_markup_pct (٢٠٪) مابيوصفش
+  // القسمة الشغالة — بيتعرض جنبه للعلم بس (markup_setting_pct).
+  const _mkEff = +s.cost_budget > 0 ? Math.round(((+s.price - +s.cost_budget) / +s.cost_budget) * 10000) / 100 : _mk;
   try { _ins = Math.round(+require('./pricelayer').insuranceReservePct() * 10000) / 100; } catch (e) { _ins = null; }
   const _tr = +s.cost_budget > 0 ? +s.cost_budget : 0;
   const _pctOfTruck = (v) => (_tr > 0 ? Math.round((+v || 0) / _tr * 10000) / 100 : 0);
   const eff = {
-    markup_pct: _mk, ins_reserve_pct: _ins, insurance_mode: _insMode, insurance_fixed_amount: _insFixed,
+    markup_pct: _mkEff, markup_setting_pct: _mk, ins_reserve_pct: _ins, insurance_mode: _insMode, insurance_fixed_amount: _insFixed,
     admin_pct: _pctOf(s.admin),
     agent_setting_pct: _pctOfTruck(s.agent),          // نسبة الوكيل من سعر العربية (زي القاعدة)
     truck_pct: _pctOf(s.cost_budget),
@@ -281,8 +285,22 @@ function calcFromSplit(s, pctObj) {
     commission_base: s.comm_base_kind || null, commission_base_amount: s.comm_base != null ? r2(s.comm_base) : null, commission_base_fallback: s.comm_base_fallback || null,
     // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تصحيح محمد 302543473 · 302548727): النص بقى وصف القاعدة الشغالة.
     //   مفيش تسميات قديمة (٣٪/٧٪/٢٪) — النسب المعروضة هي الفعلية من المبالغ نفسها.
-    rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMode === 'fixed' ? 'مبلغ ثابت ' + _insFixed + ' ج.م' : eff.ins_reserve_pct + '٪ من سعر العربية') + ' · وكيل ' + eff.agent_setting_pct + '٪ من سعر العربية · والباقي عمولة ديزل · الإداري ' + eff.admin_pct + '٪ فوق سعر العميل',
-    rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insurance ' + eff.ins_reserve_pct + '% of the truck price · agent ' + eff.agent_setting_pct + '% of the truck price · the rest is Diesel commission · admin ' + eff.admin_pct + '% on top of the client price',
+    // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): نص القاعدة بيوصف الموديل الشغّال — الأنصبة كلها نسبة من
+    // الأساس (سعر المالك ÷ نسبة المالك)، والزيادة المعروضة هي الفرق الحقيقي. الأرقام من الإعدادات مش مكتوبة بإيد.
+    rule: (() => {
+      const _c = (() => { try { return require('./moneyrule').cfgFromDb(); } catch (e) { return null; } })();
+      if (!_c) return 'سعر العميل = سعر المالك + ' + eff.markup_pct + '٪ · الإداري ' + eff.admin_pct + '٪ فوق سعر العميل';
+      const _p = (v) => Math.round(+v * 10000) / 100;
+      const _insTxt = (_insMode === 'fixed') ? 'تأمين مبلغ ثابت ' + _insFixed + ' ج.م' : 'تأمين ' + _p(_c.ins_reserve) + '٪';
+      return 'سعر العميل = سعر المالك + ' + eff.markup_pct + '٪ منه · ' + _insTxt + ' · ديزل ' + _p(_c.diesel) + '٪ · وكيل ' + _p(_c.agent) + '٪ — التلاتة من الأساس (سعر المالك ÷ ' + _p(_c.truck_pct) + '٪) · الإداري ' + eff.admin_pct + '٪ فوق سعر العميل';
+    })(),
+    rule_en: (() => {
+      const _c = (() => { try { return require('./moneyrule').cfgFromDb(); } catch (e) { return null; } })();
+      if (!_c) return 'Client price = owner price + ' + eff.markup_pct + '% · admin ' + eff.admin_pct + '% on top of the client price';
+      const _p = (v) => Math.round(+v * 10000) / 100;
+      const _insTxt = (_insMode === 'fixed') ? 'insurance fixed ' + _insFixed + ' EGP' : 'insurance ' + _p(_c.ins_reserve) + '%';
+      return 'Client price = owner price + ' + eff.markup_pct + '% of it · ' + _insTxt + ' · diesel ' + _p(_c.diesel) + '% · agent ' + _p(_c.agent) + '% — all three on the base (owner price / ' + _p(_c.truck_pct) + '%) · admin ' + eff.admin_pct + '% on top of the client price';
+    })(),
     // النسب الفعلية من المبالغ (مش من إعدادات قديمة) — الشاشة تقرا من هنا
     effective: eff,
     // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
