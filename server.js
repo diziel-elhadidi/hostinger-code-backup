@@ -1045,6 +1045,13 @@ function prepare(e, input, u, existing, opts = {}) {
       if (existing && to === 'ملغاة' && !EX.isMgr(u)) throw forbid('إلغاء الرحلة للإدارة فقط');
       if (existing && to === 'جاري التنفيذ' && r !== 'admin' && !(String(existing.status || '') === '' && AP.isApproved(existing))) throw forbid('إرجاع الرحلة لأول مرحلة لمدير النظام فقط');   // 2026-12-11 (EX-000028): نقلة معتمدة حالتها فارغة = بداية وليست رجوعًا
       if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
+    // REFERRAL-RETURN (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): نقلة العميل اللي جاي بإحالة بتولّد عائد إحالة
+    // لحظة القفل المالي — ٥٪ من صافي ديزل. الحركة واحدة لكل (نقلة + مستفيد)، فإعادة النداء أو إعادة فتح
+    // النقلة وقفلها تاني مش بتضاعف. أي فشل بيتسجل ومابيوقفش القفل (القفل مالوش علاقة بالعائد).
+    if (String(full.status || '') === 'مقفلة مالياً' && (!existing || String(existing.status || '') !== 'مقفلة مالياً')) {
+      const _prvPR = after;
+      after = (code) => { if (_prvPR) _prvPR(code); try { require('./partnerreturn').post(code, { by: u && u.username }); } catch (e2) { try { require('./procsafe').note('swallowed_write', e2, { where: 'server.js:partnerreturn' }); } catch (e3) { } } };
+    }
     // الطلب الذي بدأه العميل من تطبيقه: يجب أن يوافق العميل على كل سيارة قبل بدء الرحلة. وتغيير السيارة أو السائق يرجعه إلى موافقته.
     const byClient = of_ && of_.source === 'تطبيق';
     // UJ-DEP-27-1 (2026-12-22): الشرط كان محصور في النقلة الجاية من تطبيق العميل،

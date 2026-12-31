@@ -25,6 +25,11 @@ const DIRECTIONS = ['in', 'out'];
 // WALLET-GL (٣١ ديسمبر ٢٠٢٦ — موافقة محمد): كل حركة محفظة **معتمدة** بتولّد قيد في gl_entries بمرجعها.
 // حسابات القنوات من دليل الحسابات الموجود (gl.js SEED): 1010 كاش · 1020 بنكي · 1030 إنستاباي · 1050 محفظة إلكترونية.
 const CHANNEL_GL = { cash: '1010', bank: '1020', instapay: '1030', ewallet: '1050' };
+// REFERRAL-RETURN (٣١ ديسمبر ٢٠٢٦): حركة «استحقاق» — مش فلوس دخلت الخزنة، التزام علينا للطرف.
+// القيد: مدين حساب التوزيعات 6020 / دائن حساب الطرف. القناة دي **مش** في CHANNELS، فمحدش يقدر
+// يختارها من الشاشة ولا من مسار عادي: wallet.post بيقبلها بس لما الكود يبعت accrual:true.
+const ACCRUAL = 'استحقاق';
+const ACCRUAL_GL = { 'استحقاق': '6020' };
 // حساب الطرف المقابل: العميل مدينون (1100)، والباقي أرصدة مستحقة (1110). الخريطة دي قابلة للتعديل من محمد.
 // حساب مستقل لكل نوع طرف (قرار main ٣١/١٢): العميل 1100 · الوكيل 1160 · المالك 1170 · السائق 1180 ·
 // العربية 1190 · المورد 1110. الأكواد 1160–1190 جديدة لأن 1110/1120 مشغولين في الدليل بالفعل.
@@ -121,7 +126,7 @@ function checkEntry(w, e) {
   if (!DIRECTIONS.includes(e.direction)) throw bad('اتجاه الحركة لازم in أو out');
   const amt = Math.round((Number(e.amount) || 0) * 100) / 100;
   if (!(amt > 0)) throw bad('مبلغ الحركة لازم أكبر من صفر');
-  if (!Object.prototype.hasOwnProperty.call(CHANNELS, String(e.channel || ''))) throw bad('قناة الحركة مطلوبة — المقبول: ' + Object.keys(CHANNELS).join(' · '));
+  if (!Object.prototype.hasOwnProperty.call(CHANNELS, String(e.channel || '')) && !(e.accrual === true && ACCRUAL_GL[String(e.channel || '')])) throw bad('قناة الحركة مطلوبة — المقبول: ' + Object.keys(CHANNELS).join(' · '));
   if (!String(e.ref_type || '').trim()) throw bad('نوع المرجع مطلوب على كل حركة (نقلة · فاتورة · شحن · افتتاحي)');
   const cur = String(e.currency || w.currency).trim();
   if (cur !== String(w.currency)) throw bad('عملة الحركة لازم تكون عملة المحفظة (' + w.currency + ')');
@@ -204,7 +209,7 @@ function glFor(w, en, by) {
   const GL = require('./gl');
   ensurePartyAccounts();
   const amt = Math.round(Number(en.amount) * 100) / 100;
-  const cash = CHANNEL_GL[en.channel] || '1010';
+  const cash = CHANNEL_GL[en.channel] || ACCRUAL_GL[en.channel] || '1010';
   const party = PARTY_GL[w.owner_type] || '1110';
   const isIn = en.direction === 'in';
   const made = GL.create({
@@ -304,7 +309,7 @@ function invariants() {
     if (bal < floor) out.violations.push({ rule: 'NO_NEGATIVE_BALANCE', wallet: w.id, owner: w.owner_type + ':' + w.owner_code, balance: bal, floor });
     for (const e of ens) {
       // (٣) كل حركة ليها قناة ومرجع ومبلغ موجب
-      if (!CHANNELS[e.channel] || !String(e.ref_type || '').trim() || !(Number(e.amount) > 0)) out.violations.push({ rule: 'ENTRY_CHANNEL_REF', wallet: w.id, entry: e.id, channel: e.channel, ref_type: e.ref_type, amount: e.amount });
+      if ((!CHANNELS[e.channel] && !ACCRUAL_GL[e.channel]) || !String(e.ref_type || '').trim() || !(Number(e.amount) > 0)) out.violations.push({ rule: 'ENTRY_CHANNEL_REF', wallet: w.id, entry: e.id, channel: e.channel, ref_type: e.ref_type, amount: e.amount });
       // (٤) الحركة المعلّقة أو الملغية مايأثرش على الرصيد (بتتحسب بحالة approved وغير ملغية بس)
       if ((e.status !== 'approved' || Number(e.void)) && e.affects === 1) out.violations.push({ rule: 'PENDING_NOT_IN_BALANCE', wallet: w.id, entry: e.id, status: e.status, void: e.void });
     }
@@ -312,4 +317,4 @@ function invariants() {
   return out;
 }
 
-module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, CHANNEL_GL, PARTY_GL, PARTY_GL_NAMES, ensurePartyAccounts, postFromLedger, topUp, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants, glFor, migrationSheet };
+module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, CHANNEL_GL, ACCRUAL, ACCRUAL_GL, PARTY_GL, PARTY_GL_NAMES, ensurePartyAccounts, postFromLedger, topUp, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants, glFor, migrationSheet };
