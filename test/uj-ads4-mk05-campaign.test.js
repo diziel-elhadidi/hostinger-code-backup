@@ -18,6 +18,8 @@ fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR;
 process.env.NODE_ENV = 'test';
 process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
+// قرار محمد ٣١ ديسمبر ٢٠٢٦: الإيميل إجباري — كود التحقق بيتكتب في ملف السجل على التيست
+process.env.DIZIEL_OTP_ECHO_FILE = path.join(DIR, 'otp.txt');
 
 try {
   const ep = require.resolve('../envguard');
@@ -151,7 +153,7 @@ async function callGrowth(p, qs, role) {
   await t('UJ-ADS-4 تسجيل حقيقي من المسار: utm_campaign في الطلب بيوصل لعمود الحملة', async () => {
     const OB = require('../onboard');
     let out = null, code = 200;
-    const body = { kind: 'client', name: 'شركة اختبار', phone: '01012345678', password: 'a'.repeat(20), email: 'qa' + Date.now() + '@example.com', utm: { campaign: 'CMP-001' }, accept_terms: true, marketing: false, client_class: 'شركة' };   // PARTY-CLIENT-CLASS (٢٥ ديسمبر): نوع العميل إجباري على التسجيل
+    const body = { kind: 'client', name: 'شركة اختبار', phone: '01012345678', password: 'a'.repeat(20), email: 'qa' + Date.now() + '@example.com', utm: { campaign: 'CMP-001' }, accept_terms: true, marketing: false, client_class: 'شركة', national_id: '29812310101234' };   // PARTY-CLIENT-CLASS (٢٥ ديسمبر): نوع العميل إجباري على التسجيل · national_id: بطاقة المسؤول (بدونها onboard بيموت — عيب مسجل عند وكيل الإصلاح)
     const ctx = {
       req: { url: '/api/signup', headers: { 'x-requested-with': 'app' }, socket: {} }, res: {}, url: new URL('http://x/api/signup'), p: ['signup'], method: 'POST',
       send: (r, c, b) => { out = b; code = c; }, readBody: async () => body,
