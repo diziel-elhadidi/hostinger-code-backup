@@ -623,7 +623,9 @@ function collectCheque(paymentId, at, by) {
   try {
     db.prepare('UPDATE invoice_payments SET collected_at=?, collected_by=? WHERE id=?').run(at || new Date().toISOString().slice(0, 10), by || null, paymentId);
   } catch (e) { return { ok: false, code: 'COLLECT_FAILED', message: String((e && e.message) || e) }; }
-  try { D.bump(); } catch (e) {}
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة الفلوس — صفر بلع صامت على مسار الفلوس): فشل إبطال الكاش بعد تحصيل شيك
+  // معناه إن الدفعة اتقفلت والشاشات لسه شايفة القديم — بيتسجل في تدقيق الفشل، والتحصيل بيكمّل (اتكتب فعلاً).
+  try { D.bump(); } catch (e) { try { require('./auditfail').write({ action: 'invoices_bump_failed', entity: 'invoices', ref: paymentId }, e); } catch (x) { console.error('invoices: D.bump() فشل بعد تحصيل الشيك ' + paymentId + ' — الكاش ممكن يفضل قديم: ' + ((e && e.message) || e)); } }
   return { ok: true, id: paymentId, invoice_no: p.invoice_no, collected_at: at || new Date().toISOString().slice(0, 10) };
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }
