@@ -16,7 +16,7 @@
 //   POST /api/quotes/<code>/reply            { price, basis, trucks, available_date, note, via } | { decline:true, note }
 //   POST /api/quotes/<code>/accept|reopen|cancel|remind
 //   المورد من تطبيقه: POST /api/portal/quotes/<code>   (نفس حقول reply)
-const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const PL = require('./pricelog'); const NT = require('./notify'); const LG = require('./licgate');
+const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const PL = require('./pricelog'); const NT = require('./notify'); const LG = require('./licgate'); const NP = require('./netpayload');   // DEF-192: سعة المطابقة = الحمولة الصافية
 
 const ST = { wait: 'بانتظار الرد', replied: 'تم الرد', declined: 'اعتذر', accepted: 'مقبول', lost: 'غير مختار', void: 'ملغى', withdrawn: 'انسحب المورد', lapse: 'انتهى ميعاد التأكيد' };
 const OPEN = [ST.wait, ST.replied, ST.declined];                 // رد المورد لا يزال ممكنًا أن يتغير
@@ -172,11 +172,15 @@ function candidates(code, u, bad, nf) {
   const acc = new Set(D.db.prepare("SELECT party FROM users WHERE role='portal' AND active=1 AND party IS NOT NULL").all().map(r => r.party));
   const busy = new Set(c.R.operations.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).map(o => o.truck));
   const reqTons = K.N(f.tons);
+  // DEF-192: بنطابق بسعة العربية الحقيقية (صافي = إجمالي النوع − الفارغ)، مش بالرقم الاسمي المسجّل عليها
+  const specs = NP.specs(D.getSettings().lists); const capOf = (t) => NP.capTons(t, specs);
   const reqType = norm(f.truck_type || '');   // UJ-PRICE-09 (قرار محمد ١٩ ديسمبر): التأهيل بيتقاس بنوع الشاحنة المطلوب على الطلب كمان، مش بالحمولة بس
   const out = c.R.parties.filter(okSupplier).map(sp => {
     const trucks = c.R.trucks.filter(t => t.supplier === sp.code && AP.isApproved(t) && !['في صيانة', 'خارج الخدمة'].includes(t.status));
     const free = trucks.filter(t => !busy.has(t.code) && t.license_status !== 'منتهي');
-    const matched = free.filter(t => !reqTons || !K.N(t.tons) || K.N(t.tons) >= reqTons);
+    const matched = free.filter(t => !reqTons || !capOf(t) || capOf(t) >= reqTons);
+    // عربيات كانت هتعدّي بالاسمي وبتفشل بالصافي — بتتعدّ وتتعرض للموظف، مش بتتشال في السر
+    const netShort = reqTons ? free.filter(t => K.N(t.tons) >= reqTons && capOf(t) && capOf(t) < reqTons).length : 0;
     // UJ-PRICE-09: المؤهلون حسب نوع الشاحنة — عربية بلا نوع مسجّل ما تتقصّاش (بيانات ناقصة مش رفض)،
     // لكن عربية نوعها مختلف عن المطلوب ما تدخلش القايمة المؤهلة.
     const typeOk = reqType ? free.filter(t => typeMatch(t.type, reqType)) : free;
@@ -188,7 +192,7 @@ function candidates(code, u, bad, nf) {
     const prox = !!(from && addr && (addr.includes(from) || from.includes(addr)));
     const st = stats.get(sp.code);
     const cg = LG.carrier(sp);   // بند 526: رخصة النقل البري للناقل — نفس بوابة licgate اللي بتقفل النقلة
-    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, rating: (sp.power == null ? null : sp.power), rating_label: sp.power_label || '', prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, type_trucks: typeOk.length, matched_trucks_type: matchedType.length, trucks_type_unknown: typeUnknown, truck_types: [...new Set(trucks.map(t => t.type).filter(Boolean))].slice(0, 4), trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null, carrier_state: cg.state, carrier_days: cg.days ?? null, carrier_blocked: !cg.ok, carrier_why: cg.why || null };
+    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, rating: (sp.power == null ? null : sp.power), rating_label: sp.power_label || '', prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, net_short: netShort, type_trucks: typeOk.length, matched_trucks_type: matchedType.length, trucks_type_unknown: typeUnknown, truck_types: [...new Set(trucks.map(t => t.type).filter(Boolean))].slice(0, 4), trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null, carrier_state: cg.state, carrier_days: cg.days ?? null, carrier_blocked: !cg.ok, carrier_why: cg.why || null };
     if (seeS(u) && same.length && same[0].supplier_price != null) r.last_route = { total: same[0].supplier_price, date: same[0].start_date }; return r; });
   // DEF-196 (قرار محمد ٣١ ديسمبر): التقييم عامل ترتيب بس — الأعلى يظهر الأول بعد التوفّر، ومفيش استبعاد تحت حد.
   out.sort((a, b) => (a.carrier_blocked - b.carrier_blocked) || (!!a.asked - !!b.asked) || ((b.matched_trucks_type > 0) - (a.matched_trucks_type > 0)) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.rating == null ? -1 : b.rating) - (a.rating == null ? -1 : a.rating)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
