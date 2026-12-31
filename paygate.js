@@ -210,7 +210,7 @@ function guard(opCode, u, input, comp) {
     catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_override', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, reason: why } }, e); } catch (x) {} }
     return Object.assign({ override: true }, r);
   }
-  if (m === 'warn') {
+  if (m === 'warn' && r.why !== 'COMPUTE_FAILED') {   // PAYGATE-FAIL-CLOSED: عطل الحساب مش تحذير — مفيش "warn" على الجهل
     try { D.audit(who, 'load_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, pcts: r.pcts }); } catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_warn', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, role: (u && u.role) || null } }, e); } catch (x) { } }
     return Object.assign({ warn: true }, r);
   }
