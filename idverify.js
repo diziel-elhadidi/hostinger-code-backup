@@ -30,7 +30,10 @@ const FISH = 'فيش جنائي';
 function requirements(kind, cls) {
   const k = String(kind || '');
   const c = String(cls || '');
-  if (k === 'client') return c === 'فرد' ? [NID] : [CR, TAX];
+  // قرار محمد ٣١ ديسمبر ٢٠٢٦ (تليجرام 319420724): «وافق وفيه تحقيق شخصية زودو» — بوابة أول طلب
+  //   بتطلب **تلاتة** للشركة: السجل التجاري + البطاقة الضريبية + تحقيق الشخصية (بطاقة الرقم القومي).
+  //   الفرد زي ما هو (بطاقة الرقم القومي = تحقيق الشخصية أصلًا).
+  if (k === 'client') return c === 'فرد' ? [NID] : [CR, TAX, NID];
   if (k === 'supplier') return c === 'فرد' ? [NID] : [CR, TAX];
   if (k === 'agent') return [CR, TAX];
   if (k === 'driver') return [NID, FISH];
