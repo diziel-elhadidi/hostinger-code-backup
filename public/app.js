@@ -4978,7 +4978,7 @@ function adminHubTiles() {
   const isAdmin = u.role === 'admin', exec = u.role === 'executive', owner = !!u.is_owner;
   const okIt = (k) => !u.it_perms || !!it[k];
   const tiles = [];
-  if (isAdmin || exec) tiles.push(['#/users', 'المستخدمون والموظفون', 'حسابات الموظفين: الدور، التفعيل، التعطيل، كلمة المرور', '👤']);
+  if (isAdmin) tiles.push(['#/users', 'المستخدمون والموظفون', 'حسابات الموظفين: الدور، التفعيل، التعطيل، كلمة المرور', '👤']);   // UJ-ADMIN-03: المسار أدمن بس (app.js:3035) — كانت البلاطة بتظهر للمدير التنفيذي وتفتح شاشة فاضية;
   if (owner) tiles.push(['#/itperms', 'الأدوار والصلاحيات', 'مَن يرى ماذا ومن أين — صلاحيات IT', '🔑']);
   if (isAdmin && okIt('actlog')) tiles.push(['#/audit', 'سجل التدقيق', 'كل حركة على البيانات ومَن قام بها', '📋'], ['#/actlog', 'سجل النشاط', 'دخول وخروج وإجراءات الحسابات', '🧾']);
   if (isAdmin || exec) tiles.push(['#/examarchive', 'أرشيف نتائج الفحص', 'نتائج الفحص المحفوظة — الرجوع إلى أي فحص قديم', '🗂️']);
