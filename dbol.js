@@ -283,9 +283,11 @@ function apiExport(clientCode, opts) {
   if (!code) { const e = new Error('CLIENT_REQUIRED'); e.status = 400; throw e; }
   let ops = [];
   try {
-    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=?`).all(code);
+    // CANCELLED-TRIP-NOT-FILTERED (١ يناير ٢٠٢٧): النقلات الملغاة مايظهرش لها بوليصة في قايمة العميل —
+    // الفلتر من opsfilter.js (مكان واحد) بدل شرط مكتوب هنا.
+    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=? AND ` + require('./opsfilter').active('o')).all(code);
   } catch (e) { ops = []; }
-  if (!ops.length) { try { ops = db.prepare('SELECT code,status,offer FROM operations WHERE UPPER(offer)=?').all(code); } catch (e) { ops = []; } }
+  if (!ops.length) { try { ops = db.prepare('SELECT o.code,o.status,o.offer FROM operations o WHERE UPPER(o.offer)=? AND ' + require('./opsfilter').active('o')).all(code); } catch (e) { ops = []; } }
   const B = require('./bol');
   const items = ops.map((op) => {
     let bl = []; try { bl = B.listByOp(op.code) || []; } catch (e) { bl = []; }
