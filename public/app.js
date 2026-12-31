@@ -11891,6 +11891,8 @@ async function pageClientRadar() {
       h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, tr('إعادة المحاولة'))));
     return;
   }
+  // مفيش نص من السيرفر بيدخل الصفحة خام: RadarClient.render بتمرق كل حقل (لوحة/نوع/اسم/تحديث) على esc()
+  // SAFE: esc() بيهرب & < > " ' — مثبت في test/barrier-PROD-XSS-LIVE.test.js بحقن <img onerror> في كل حقل
   host.innerHTML = window.RadarClient.render(d || {});
   try { window.RadarClient.mount(host, d || {}); } catch (e) { }
 }
