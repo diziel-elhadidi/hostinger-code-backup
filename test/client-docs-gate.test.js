@@ -132,7 +132,8 @@ try {
   // ---------- ١٠) شاشة المستندات في الويب بتبعت النوع ----------
   const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok(APP.indexOf('kind: docKindSelX.value') > 0, '١٠) شاشة «مستنداتي» بتبعت نوع المستند مع الرفع');
-  ok(APP.indexOf("value: 'بطاقة / سجل تجاري'") > 0, '١٠) نوع الهوية متاح في قايمة الشاشة');
+  // الشاشة بقت بتبني قايمة الأنواع من قايمة السيرفر (docKindSelX) مش خيار ثابت بالنص القديم
+  ok(APP.indexOf("docKindSelX = h('select'") > 0 && APP.indexOf("h('option', { value: t.ar }") > 0, '١٠) نوع الهوية متاح في قايمة الشاشة (من قايمة السيرفر)');
 
 } finally {
   cleanup();
