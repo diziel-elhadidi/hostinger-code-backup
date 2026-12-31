@@ -39,5 +39,13 @@ try { D.bump(); } catch (e) {}
   const r2 = await H.call('GET', '/api/operations/OP-E9/custody-recon', { cookie: ADMIN });
   ok(Number(r2.json && r2.json.diff) === -500 && /أكتر/.test(String(r2.json && r2.json.state)), 'مصروف ١٥٠٠ مقابل عهدة ١٠٠٠ = −٥٠٠ وحالة «مصروف أكتر»', JSON.stringify({ d: r2.json && r2.json.diff, s: r2.json && r2.json.state }));
 
+  // الشاشة: البانل متوصل في صفحة النقلة (tripExpensesBox) وبيقرا نفس المسار
+  const fs = require('node:fs'), path = require('node:path');
+  const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const seg = APP.slice(APP.indexOf('function tripExpensesBox('), APP.indexOf('function tripExpensesBox(') + 9000);
+  ok(seg.indexOf("'/custody-recon'") > 0, 'البانل بينادي مسار custody-recon', '');
+  ok(/العهدة مقابل المصروف الفعلي/.test(seg), 'البانل عنوانه «العهدة مقابل المصروف الفعلي»', '');
+  ok(/cr\.custody\.total/.test(seg) && /cr\.spent\.approved/.test(seg) && /cr\.diff/.test(seg), 'البانل بيعرض العهدة والمعتمد والفرق', '');
+
   H.done(null, { pass: PASS.length, fail: FAIL.length });
 })();
