@@ -67,7 +67,7 @@ N.ok(!!owWallet && W.balance(owWallet.id) === EXPECT, 'رصيد محفظة ال�
 const gl = D.db.prepare("SELECT l.account_code, l.debit, l.credit, l.party_code FROM gl_lines l JOIN gl_entries e ON e.id=l.entry_id WHERE e.ref=?").all('WALLET-' + ens[0].id);
 N.ok(gl.length === 2, 'الحركة ولّدت قيد gl_entries بسطرين', JSON.stringify(gl));
 const dr = gl.find((l) => Number(l.debit) > 0), cr = gl.find((l) => Number(l.credit) > 0);
-N.ok(dr && dr.account_code === '6020' && Number(dr.debit) === EXPECT, 'مدين 6020 (توزيعات) بـ' + EXPECT + ' — مش خزنة، لأنه استحقاق', JSON.stringify(dr));
+N.ok(dr && dr.account_code === '4040' && Number(dr.debit) === EXPECT, 'مدين 4040 (توزيعات) بـ' + EXPECT + ' — مش خزنة، لأنه استحقاق', JSON.stringify(dr));
 N.ok(cr && cr.account_code === '1170' && cr.party_code === 'OW-REF1' && Number(cr.credit) === EXPECT, 'دائن 1170 (الملاك) على الطرف المستفيد', JSON.stringify(cr));
 
 // ---- ٥) منع التكرار على نفس النقلة ----
@@ -103,6 +103,15 @@ D.setSetting('referral_pct', 0);
 const rz = PR.post(opLive, { by: 'test' });
 N.ok(rz.posted === 0 && /النسبة صفر/.test(String(rz.reason)), 'النسبة صفر بتقفل العائد تمامًا', JSON.stringify(rz));
 D.setSetting('referral_pct', 5);
+
+// ---- ٨ب) ورقة dry-run للنقلات القديمة: معاينة بس، صفر كتابة ----
+const cntBefore = D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c;
+const sh = PR.backfillSheet({ include_test: true });
+N.ok(sh.dry_run === true && sh.rows.length >= 2, 'الورقة بترجّع سطور المستحق على النقلات القديمة', JSON.stringify({ n: sh.rows.length, total: sh.new_total }));
+N.ok(sh.rows.every((r) => r.action && r.already_posted === 0 ? r.wallet !== null || /بيتخطى/.test(r.action) : true), 'كل سطر بيقول مصيره (يتنزل / متسجل / بيتخطى بسبب)', JSON.stringify(sh.rows.map((r) => r.action)));
+N.ok(sh.rows.some((r) => r.already_posted === 1), 'الورقة بتعرف اللي اتسجل قبل كده ومابتعدّهوش', JSON.stringify(sh.rows.map((r) => r.already_posted)));
+const cntAfter = D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c;
+N.ok(cntAfter === cntBefore, 'الورقة مابتكتبش ولا حركة (dry-run حقيقي)', JSON.stringify({ cntBefore, cntAfter }));
 
 // ---- ٩) الثبات: الرصيد = مجموع الحركات، ومفيش مخالفات ----
 const inv = W.invariants();
