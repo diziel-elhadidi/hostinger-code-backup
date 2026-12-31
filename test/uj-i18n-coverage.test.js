@@ -24,6 +24,9 @@ const ctx = vm.createContext(w);
 vm.runInContext(fs.readFileSync(path.join(PUB, 'i18n-en.js'), 'utf8'), ctx, { filename: 'i18n-en.js' });
 const C = w.I18N_EN;
 const KEYS = Object.keys(C || {});
+// نفس تطبيع المفتاح اللي app.js بيستخدمه وقت التشغيل: ضمّ المسافات + trim.
+const NORMK = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+const NKEYS = new Set(KEYS.map(NORMK));
 
 // UJ-I18N-2 (٣١ ديسمبر ٢٠٢٦): النصوص اللي مش نصوص واجهة مسجّلة بسبب مكتوب لكل واحد
 // في i18n/non-ui-strings.json (regex · url · enum-key · fragment). التيست بيستثنيها
@@ -33,19 +36,15 @@ const NON_UI = (() => {
   catch (e) { return new Map(); }
 })();
 function arLiterals(file) {
-  const src = fs.readFileSync(path.join(PUB, file), 'utf8');
+  // المستخرِج الموحّد: scripts/i18n-scan.js — بيقرا حرف حرف، بيفرّق بين نص وتعليق وregex،
+  // وبيغطي علامات التنصيص التلاتة (' " `). قبل كده كان تعبير نمطي على علامة واحدة بس،
+  // وكان بيقول «صفر» على public/app.js وفيه ١١٩ نص من غير ترجمة في نصوص مزدوجة/backtick.
+  const S = require('../scripts/i18n-scan.js');
   const out = new Set();
-  for (const m of src.matchAll(/'([^'\\\n]{6,120})'/g)) {
-    const s = m[1];
-    if (!AR.test(s)) continue;
-    if (s.includes('${')) continue;      // نص متحرك — مش مفتاح كتالوج
-    // UJ-I18N-EDGE (٣١ ديسمبر ٢٠٢٦): المستخرِج ده تعبير نمطي على النص الخام، فبيمسك قسايم كود
-    // (زي `)}), cta:` و`.split(/[•·]/)`) ويعدّها «نص من غير ترجمة» وهي مش نص واجهة أصلاً.
-    // الفلتر تحت بيستثني شكل الكود بوضوح — مش بيوسّع ولا بيضيّق تغطية النصوص الحقيقية.
-    if (/\)\s*[;,}]|=>|\.split\(|\.length|\.map\(|cta:\s*$|`/.test(s)) continue;
-    if ((s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length) continue;
-    if (NON_UI.has(s)) continue;   // مستثنى بسبب مكتوب في i18n/non-ui-strings.json
-    out.add(s);
+  for (const it of S.literals(fs.readFileSync(path.join(PUB, file), 'utf8'))) {
+    if (!S.isUiText(it.ar)) continue;
+    if (NON_UI.has(it.ar) || NON_UI.has(S.NORM(it.ar))) continue;
+    out.add(it.ar);
   }
   return [...out];
 }
@@ -76,7 +75,7 @@ t('المتغيّرات ({n} · {x}) محفوظة زي ما هي في الترج
 
 t('شاشة /dashboard مغطاة ١٠٠٪', () => {
   const lits = arLiterals('dash-app.js');
-  const miss = lits.filter((s) => !(s in C));
+  const miss = lits.filter((s) => !(s in C) && !NKEYS.has(NORMK(s)));
   ok(lits.length > 5, 'نصوص الشاشة قليلة: ' + lits.length);
   ok(miss.length === 0, 'نصوص من غير ترجمة: ' + miss.slice(0, 3).join(' · '));
 });
@@ -84,7 +83,7 @@ t('شاشة /dashboard مغطاة ١٠٠٪', () => {
 let APP = { total: 0, missing: [] };
 t('شاشة الموظفين (app.js): تغطية ٨٠٪ على الأقل', () => {
   const lits = arLiterals('app.js');
-  const miss = lits.filter((s) => !(s in C));
+  const miss = lits.filter((s) => !(s in C) && !NKEYS.has(NORMK(s)));
   APP = { total: lits.length, missing: miss };
   const cov = 100 * (lits.length - miss.length) / lits.length;
   ok(cov >= 80, 'التغطية ' + cov.toFixed(1) + '% (' + miss.length + ' من ' + lits.length + ' من غير ترجمة)');
@@ -93,7 +92,7 @@ t('شاشة الموظفين (app.js): تغطية ٨٠٪ على الأقل', () 
 let EDGE = { total: 0, missing: [] };
 t('UJ-I18N-EDGE: نصوص الفاصل الطرفي (— · ·) ليها ترجمة', () => {
   const lits = arLiterals('app.js').filter((s) => /—|·/.test(s));
-  const miss = lits.filter((s) => !(s in C));
+  const miss = lits.filter((s) => !(s in C) && !NKEYS.has(NORMK(s)));
   EDGE = { total: lits.length, missing: miss };
   ok(lits.length >= 50, 'عدد نصوص الفاصل قليل: ' + lits.length);
   ok(miss.length === 0, miss.length + ' نص بفاصل من غير ترجمة من ' + lits.length + ' — مثال: ' + miss.slice(0, 3).map((x) => x.slice(0, 40)).join(' · '));

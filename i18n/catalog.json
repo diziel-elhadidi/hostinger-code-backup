@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 95975,
+   "ui": 96094,
    "enum": 1
   },
   "counts": {
-   "total": 21599,
+   "total": 21718,
    "error": 2089,
-   "ui": 18346,
+   "ui": 18465,
    "enum": 148
   }
  },
@@ -107306,6 +107306,601 @@
   "ui.95974": {
    "ar": "طلب",
    "en": "Request",
+   "src": "ui"
+  },
+  "ui.95975": {
+   "ar": "اتنسخت ✔",
+   "en": "Copied ✔",
+   "src": "ui"
+  },
+  "ui.95976": {
+   "ar": "ابعت الكود",
+   "en": "Send the code",
+   "src": "ui"
+  },
+  "ui.95977": {
+   "ar": "الاسم الكامل",
+   "en": "Full name",
+   "src": "ui"
+  },
+  "ui.95978": {
+   "ar": "أرسل الطلب",
+   "en": "Send the request",
+   "src": "ui"
+  },
+  "ui.95979": {
+   "ar": "عملاء وأطراف",
+   "en": "Customers and parties",
+   "src": "ui"
+  },
+  "ui.95980": {
+   "ar": "سواقين",
+   "en": "Drivers",
+   "src": "ui"
+  },
+  "ui.95981": {
+   "ar": "مقطورات",
+   "en": "Trailers",
+   "src": "ui"
+  },
+  "ui.95982": {
+   "ar": "أوامر شغل",
+   "en": "Work orders",
+   "src": "ui"
+  },
+  "ui.95983": {
+   "ar": "موظفين",
+   "en": "Staff",
+   "src": "ui"
+  },
+  "ui.95984": {
+   "ar": "نزاعات",
+   "en": "Disputes",
+   "src": "ui"
+  },
+  "ui.95985": {
+   "ar": "إيجارات",
+   "en": "Rentals",
+   "src": "ui"
+  },
+  "ui.95986": {
+   "ar": "مناقصات",
+   "en": "Tenders",
+   "src": "ui"
+  },
+  "ui.95987": {
+   "ar": "عملاء محتملون",
+   "en": "Prospects",
+   "src": "ui"
+  },
+  "ui.95988": {
+   "ar": "اترجعت الخطوة",
+   "en": "Step reverted",
+   "src": "ui"
+  },
+  "ui.95989": {
+   "ar": " بيلغي، ",
+   "en": "cancelling,",
+   "src": "ui"
+  },
+  "ui.95990": {
+   "ar": "الصوت اتشغل",
+   "en": "Audio played",
+   "src": "ui"
+  },
+  "ui.95991": {
+   "ar": "مكان التوثيق: ",
+   "en": "Verification place:",
+   "src": "ui"
+  },
+  "ui.95992": {
+   "ar": "الدليل المتوقع: ",
+   "en": "Expected evidence:",
+   "src": "ui"
+  },
+  "ui.95993": {
+   "ar": " كارت — اضغط «حمّل الباقي»",
+   "en": "cards — press \"Load the rest\"",
+   "src": "ui"
+  },
+  "ui.95994": {
+   "ar": "(فاضي)",
+   "en": "(empty)",
+   "src": "ui"
+  },
+  "ui.95995": {
+   "ar": "حالة المراجعة = ",
+   "en": "Review status =",
+   "src": "ui"
+  },
+  "ui.95996": {
+   "ar": "بحث = ",
+   "en": "Search =",
+   "src": "ui"
+  },
+  "ui.95997": {
+   "ar": "إجمالي التاب الحالي من /api/taskstats",
+   "en": "Current tab total from /api/taskstats",
+   "src": "ui"
+  },
+  "ui.95998": {
+   "ar": "عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats",
+   "en": "Diagnostic counter: server total against the /api/taskstats counter",
+   "src": "ui"
+  },
+  "ui.95999": {
+   "ar": "لا يوجد تكوين مختار — هيتحسب على الحد الافتراضي من الإعدادات مع تحذير.",
+   "en": "No configuration selected — it will be calculated on the default limit from settings, with a warning.",
+   "src": "ui"
+  },
+  "ui.96000": {
+   "ar": "اختار ميعاد الدفع: كاش / عند التسليم / آجل — مفيش طلب جديد من غير طريقة سداد",
+   "en": "Choose the payment timing: cash / on delivery / credit — no new order without a payment method",
+   "src": "ui"
+  },
+  "ui.96001": {
+   "ar": "اكتب سبب الموافقة الاستثنائية على الجدارة الائتمانية (3 أحرف على الأقل)",
+   "en": "Write the reason for the exceptional creditworthiness approval (at least 3 characters)",
+   "src": "ui"
+  },
+  "ui.96002": {
+   "ar": "تأكيد وتسجيل",
+   "en": "Confirm and record",
+   "src": "ui"
+  },
+  "ui.96003": {
+   "ar": "إلغاء الإشعار",
+   "en": "Cancel the notification",
+   "src": "ui"
+  },
+  "ui.96004": {
+   "ar": "استبدال المرفق (اختياري)",
+   "en": "Replace the attachment (optional)",
+   "src": "ui"
+  },
+  "ui.96005": {
+   "ar": "بدون وكيل",
+   "en": "Without an agent",
+   "src": "ui"
+  },
+  "ui.96006": {
+   "ar": "كلمة السر ضعيفة",
+   "en": "Weak password",
+   "src": "ui"
+  },
+  "ui.96007": {
+   "ar": "كلمة السر هذه تشفر النسخة (AES-256). لا توجد طريقة لفتح النسخة بدونها.",
+   "en": "This password encrypts the copy (AES-256). There is no way to open the copy without it.",
+   "src": "ui"
+  },
+  "ui.96008": {
+   "ar": "بحث: الاسم أو المسلسل (PL-0017 أو 17) أو المشغل أو الملاحظة",
+   "en": "Search: name or serial (PL-0017 or 17), operator or note",
+   "src": "ui"
+  },
+  "ui.96009": {
+   "ar": "اتحفظت سياسة كلمة المرور",
+   "en": "Password policy saved",
+   "src": "ui"
+  },
+  "ui.96010": {
+   "ar": "سياسة طول كلمة المرور",
+   "en": "Password length policy",
+   "src": "ui"
+  },
+  "ui.96011": {
+   "ar": "إجبارية صور العربية والمقطورة قبل الاعتماد",
+   "en": "Vehicle and trailer photos mandatory before approval",
+   "src": "ui"
+  },
+  "ui.96012": {
+   "ar": "محفوظ — سيبه فاضي عشان يفضل زي ما هو",
+   "en": "Saved — leave it empty to keep it as it is",
+   "src": "ui"
+  },
+  "ui.96013": {
+   "ar": "التصفير مفتوح على السيرفر ده (DIZIEL_ALLOW_WIPE=1).",
+   "en": "Wiping is open on this server (DIZIEL_ALLOW_WIPE=1).",
+   "src": "ui"
+  },
+  "ui.96014": {
+   "ar": "إقرار العميل على العهدة (بوابة التحرك من التحميل)",
+   "en": "Customer acknowledgement of custody (the departure-from-loading gate)",
+   "src": "ui"
+  },
+  "ui.96015": {
+   "ar": "إقرار العميل شرط خامس لبوابة التحرك من التحميل",
+   "en": "Customer acknowledgement is a fifth condition for the departure-from-loading gate",
+   "src": "ui"
+  },
+  "ui.96016": {
+   "ar": "آخر نسخة ليلية ناجحة على السيرفر: ",
+   "en": "Last successful nightly build on the server:",
+   "src": "ui"
+  },
+  "ui.96017": {
+   "ar": "فشل تحميل التقرير: ",
+   "en": "Could not load the report:",
+   "src": "ui"
+  },
+  "ui.96018": {
+   "ar": "طلبات تغيير الصلاحيات",
+   "en": "Permission change requests",
+   "src": "ui"
+  },
+  "ui.96019": {
+   "ar": "اسم الحساب",
+   "en": "Account name",
+   "src": "ui"
+  },
+  "ui.96020": {
+   "ar": "سبب الطلب",
+   "en": "Request reason",
+   "src": "ui"
+  },
+  "ui.96021": {
+   "ar": "راح للأدمن للاعتماد",
+   "en": "Went to the admin for approval",
+   "src": "ui"
+  },
+  "ui.96022": {
+   "ar": "سبب الرفض (لو هترفض)",
+   "en": "Rejection reason (if you will reject)",
+   "src": "ui"
+  },
+  "ui.96023": {
+   "ar": "اتعتمد واتفعّلت",
+   "en": "Approved and activated",
+   "src": "ui"
+  },
+  "ui.96024": {
+   "ar": "قرره: ",
+   "en": "Decided by:",
+   "src": "ui"
+  },
+  "ui.96025": {
+   "ar": "منحة مسجّلة (غير مفعّلة)",
+   "en": "Grant recorded (not activated)",
+   "src": "ui"
+  },
+  "ui.96026": {
+   "ar": "حصتي وتوزيع أرباح الشهر",
+   "en": "My share and this month's profit distribution",
+   "src": "ui"
+  },
+  "ui.96027": {
+   "ar": " — صافي الربح ",
+   "en": "— net profit",
+   "src": "ui"
+  },
+  "ui.96028": {
+   "ar": "صافي الربح: ",
+   "en": "Net profit:",
+   "src": "ui"
+  },
+  "ui.96029": {
+   "ar": "عن فترة (2026-11)",
+   "en": "For the period (2026-11)",
+   "src": "ui"
+  },
+  "ui.96030": {
+   "ar": "مرجع الدليل (كوميت / لينك / اسم ملف)",
+   "en": "Evidence reference (commit / link / file name)",
+   "src": "ui"
+  },
+  "ui.96031": {
+   "ar": "طريقة حساب العميل: ",
+   "en": "Customer calculation method:",
+   "src": "ui"
+  },
+  "ui.96032": {
+   "ar": "آخر ميعاد للرد: ",
+   "en": "Last reply date:",
+   "src": "ui"
+  },
+  "ui.96033": {
+   "ar": "مفيش بوليصة بالبحث ده.",
+   "en": "No bill of lading matches this search.",
+   "src": "ui"
+  },
+  "ui.96034": {
+   "ar": ", f.cargo ? 'البضاعة: ' + f.cargo : '', f.tons ? ",
+   "en": ", f.cargo ? 'Cargo: ' + f.cargo : '', f.tons ?",
+   "src": "ui"
+  },
+  "ui.96035": {
+   "ar": " (تقديري)",
+   "en": "(estimated)",
+   "src": "ui"
+  },
+  "ui.96036": {
+   "ar": "فشل تحميل التقرير",
+   "en": "Could not load the report",
+   "src": "ui"
+  },
+  "ui.96037": {
+   "ar": " (محوّل)",
+   "en": "(converted)",
+   "src": "ui"
+  },
+  "ui.96038": {
+   "ar": ": لسه ما أقرش",
+   "en": ": not read yet",
+   "src": "ui"
+  },
+  "ui.96039": {
+   "ar": "التفويض محتاج اسم وصفة",
+   "en": "The authorisation needs a name and a capacity",
+   "src": "ui"
+  },
+  "ui.96040": {
+   "ar": ". المسارين شغالين، والتبديل من الإعدادات بدون كود.",
+   "en": ". Both routes work, and switching is from settings without code.",
+   "src": "ui"
+  },
+  "ui.96041": {
+   "ar": "تعذّر تحميل بيانات الحساب",
+   "en": "Could not load the account data",
+   "src": "ui"
+  },
+  "ui.96042": {
+   "ar": "المتبقي على البوليصة {v}",
+   "en": "Remaining on the bill of lading {v}",
+   "src": "ui"
+  },
+  "ui.96043": {
+   "ar": "من غير عربية",
+   "en": "Without a vehicle",
+   "src": "ui"
+  },
+  "ui.96044": {
+   "ar": " — جاهزة للتحميل",
+   "en": "— ready to download",
+   "src": "ui"
+  },
+  "ui.96045": {
+   "ar": " — ناقصة",
+   "en": "— incomplete",
+   "src": "ui"
+  },
+  "ui.96046": {
+   "ar": "إرسال الاعتراض",
+   "en": "Send the objection",
+   "src": "ui"
+  },
+  "ui.96047": {
+   "ar": " — موافقتك مطلوبة",
+   "en": "— your approval is required",
+   "src": "ui"
+  },
+  "ui.96048": {
+   "ar": "مصاريف إدارية (حساب بعملتها)",
+   "en": "Administrative fee (account in its own currency)",
+   "src": "ui"
+  },
+  "ui.96049": {
+   "ar": "كمّل التسجيل",
+   "en": "Finish signing up",
+   "src": "ui"
+  },
+  "ui.96050": {
+   "ar": "مقدرناش نجيب اسم المكان — اكتب وصف المكان تحت",
+   "en": "Could not get the place name — type the place description below",
+   "src": "ui"
+  },
+  "ui.96051": {
+   "ar": "النقطة اتحددت",
+   "en": "The point is set",
+   "src": "ui"
+  },
+  "ui.96052": {
+   "ar": " (متضافة على إجمالي الطلب)",
+   "en": "(added to the order total)",
+   "src": "ui"
+  },
+  "ui.96053": {
+   "ar": "السعر شامل ولا غير شامل",
+   "en": "Is the price inclusive or exclusive",
+   "src": "ui"
+  },
+  "ui.96054": {
+   "ar": "عهدة مطلوبة: ",
+   "en": "Custody required:",
+   "src": "ui"
+  },
+  "ui.96055": {
+   "ar": " : ''}. الشركة بتجهّز الرحلة وهتلاقيها في رحلاتي.",
+   "en": ": ''}. The company prepares the trip and you will find it in my trips.",
+   "src": "ui"
+  },
+  "ui.96056": {
+   "ar": "بينتهي النهاردة",
+   "en": "Expires today",
+   "src": "ui"
+  },
+  "ui.96057": {
+   "ar": "رقمك متأكد بالفعل",
+   "en": "Your number is already verified",
+   "src": "ui"
+  },
+  "ui.96058": {
+   "ar": "حسابك موقوف لحد ما تتأكد من رقم موبايلك. الخطوات: اطلب كود، الشركة هتبعتهالك على واتساب، واكتبه هنا.",
+   "en": "Your account is on hold until you verify your mobile number. Steps: request a code, the company sends it on WhatsApp, and type it",
+   "src": "ui"
+  },
+  "ui.96059": {
+   "ar": "الكود جاهز",
+   "en": "The code is ready",
+   "src": "ui"
+  },
+  "ui.96060": {
+   "ar": "مستني الكود",
+   "en": "Waiting for the code",
+   "src": "ui"
+  },
+  "ui.96061": {
+   "ar": "الكود انتهى",
+   "en": "The code expired",
+   "src": "ui"
+  },
+  "ui.96062": {
+   "ar": "لسه مطلبتش",
+   "en": "Not requested yet",
+   "src": "ui"
+  },
+  "ui.96063": {
+   "ar": "بعد التحميل",
+   "en": "After loading",
+   "src": "ui"
+  },
+  "ui.96064": {
+   "ar": " · أضافه: ",
+   "en": "· added by:",
+   "src": "ui"
+  },
+  "ui.96065": {
+   "ar": "يوجد طلبات بانتظار تحقق المستندات",
+   "en": "There are orders awaiting document verification",
+   "src": "ui"
+  },
+  "ui.96066": {
+   "ar": "يتم إثبات التسليم برفع إيصال الاستلام الموقع، وأي عجز أو تلف يُثبت كتابةً على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "Proof of delivery is made by uploading the signed receipt, and any shortage or damage is recorded in writing on the transport bill of lading at receipt",
+   "src": "ui"
+  },
+  "ui.96067": {
+   "ar": "رحلات مقفولة",
+   "en": "Closed trips",
+   "src": "ui"
+  },
+  "ui.96068": {
+   "ar": "بانتظار الربط",
+   "en": "Awaiting linking",
+   "src": "ui"
+  },
+  "ui.96069": {
+   "ar": "الكود اللي كتبته",
+   "en": "The code you entered",
+   "src": "ui"
+  },
+  "ui.96070": {
+   "ar": "وقت الطلب",
+   "en": "Request time",
+   "src": "ui"
+  },
+  "ui.96071": {
+   "ar": "CD-001 (لو معاك)",
+   "en": "CD-001 (if you have one)",
+   "src": "ui"
+  },
+  "ui.96072": {
+   "ar": "كود حسابك في ديزل (اختياري)",
+   "en": "Your Diziel account code (optional)",
+   "src": "ui"
+  },
+  "ui.96073": {
+   "ar": "رقم الموبايل المسجّل عندنا",
+   "en": "The mobile number registered with us",
+   "src": "ui"
+  },
+  "ui.96074": {
+   "ar": "ملاحظة للتشغيل",
+   "en": "Note for operations",
+   "src": "ui"
+  },
+  "ui.96075": {
+   "ar": "كلّم الشركة على واتساب",
+   "en": "Talk to the company on WhatsApp",
+   "src": "ui"
+  },
+  "ui.96076": {
+   "ar": "المزيد",
+   "en": "More",
+   "src": "ui"
+  },
+  "ui.96077": {
+   "ar": "مستنداتك اتعمدت وحسابك موثق.",
+   "en": "Your documents are approved and your account is verified.",
+   "src": "ui"
+  },
+  "ui.96078": {
+   "ar": " (كشف تجريبي)",
+   "en": "(trial statement)",
+   "src": "ui"
+  },
+  "ui.96079": {
+   "ar": "كشف تجريبي — بيتسجل كبيانات اختبار ومش بيتحسب في الأرقام",
+   "en": "Trial statement — recorded as test data and not counted in the figures",
+   "src": "ui"
+  },
+  "ui.96080": {
+   "ar": "قيد تجريبي — مش بيتحسب في الأرقام (للأدمن بس)",
+   "en": "Trial entry — not counted in the figures (admin only)",
+   "src": "ui"
+  },
+  "ui.96081": {
+   "ar": " (هيظهر للعميل):",
+   "en": "(will be shown to the customer):",
+   "src": "ui"
+  },
+  "ui.96082": {
+   "ar": "مفيش مشاريع مطابقة للفلتر.",
+   "en": "No projects match the filter.",
+   "src": "ui"
+  },
+  "ui.96083": {
+   "ar": " (متأخر)",
+   "en": "(late)",
+   "src": "ui"
+  },
+  "ui.96084": {
+   "ar": "كبار العملاء = الأطراف اللي تصنيفها موجود في قايمة تصنيفات كبار العملاء. الأرقام من النقلات المسجّلة بس.",
+   "en": "Key accounts = parties whose classification is in the key account classifications list. The figures come from the trips",
+   "src": "ui"
+  },
+  "ui.96085": {
+   "ar": ". الرصيد بيتحسب من الحركات بس، مفيش رصيد بيتكتب بإيد.",
+   "en": ". The balance is calculated from movements only; no balance is ever typed by hand.",
+   "src": "ui"
+  },
+  "ui.96086": {
+   "ar": "مفيش أصناف مطابقة للفلتر.",
+   "en": "No items match the filter.",
+   "src": "ui"
+  },
+  "ui.96087": {
+   "ar": "مستخدم #",
+   "en": "User #",
+   "src": "ui"
+  },
+  "ui.96088": {
+   "ar": "مفيش سجلات بالإجراء المختار.",
+   "en": "No records with the selected action.",
+   "src": "ui"
+  },
+  "ui.96089": {
+   "ar": "تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول تاني.",
+   "en": "Could not reach the server. Check your internet and try again.",
+   "src": "ui"
+  },
+  "ui.96090": {
+   "ar": "فتح المستند",
+   "en": "Open the document",
+   "src": "ui"
+  },
+  "ui.96091": {
+   "ar": "انتهى الإذن",
+   "en": "Permission expired",
+   "src": "ui"
+  },
+  "ui.96092": {
+   "ar": "إلغاء الإذن",
+   "en": "Revoke the permission",
+   "src": "ui"
+  },
+  "ui.96093": {
+   "ar": "ملف تالف",
+   "en": "Corrupted file",
    "src": "ui"
   }
  }
