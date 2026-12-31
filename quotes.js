@@ -292,10 +292,35 @@ function remindDue() {
 let _remindTimer = null;
 function start() {   // تشغيل دوري كل دقيقة — مرة واحدة بس في العملية
   if (_remindTimer) return _remindTimer;
-  _remindTimer = setInterval(() => { try { remindDue(); } catch (e) {} try { lapseDue(); } catch (e) {} try { require('./followups').syncQuotes(); } catch (e) {} }, 60000);   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم — حتى يخرج إشعار العميل في وقته
+  _remindTimer = setInterval(() => { try { remindDue(); } catch (e) {} try { lapseDue(); } catch (e) {} try { supplierRemindDue(); } catch (e) {} try { require('./followups').syncQuotes(); } catch (e) {} }, 60000);   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم — حتى يخرج إشعار العميل في وقته
   if (_remindTimer.unref) _remindTimer.unref();
   return _remindTimer;
 }
+
+// 3217 (P40): تنبيه للمزود قبل ما ميعاد الرد يخلص — مرة واحدة لكل عرض، والفشل مايمنعش أي حاجة.
+// اللي كان: تنبيهات المزود كلها بعد الحدث (اتقبل/انتهى/اقترح العميل سعر) — مفيش تنبيه قبله.
+const SUPPLIER_REMIND_HOURS = 4;
+function supplierRemindDue() {
+  try {
+    if (!D.db.prepare('PRAGMA table_info(supplier_quotes)').all().some((c) => c.name === 'supplier_remind_at')) {
+      D.db.exec('ALTER TABLE supplier_quotes ADD COLUMN supplier_remind_at TEXT');
+    }
+  } catch (e) { }
+  const nowMs = Date.now(); let n = 0;
+  let rows = [];
+  try {
+    rows = D.db.prepare("SELECT * FROM supplier_quotes WHERE status IN (?,?) AND deadline IS NOT NULL AND supplier_remind_at IS NULL AND COALESCE(agreed,0)=0").all(ST.wait, ST.replied);
+  } catch (e) { return { reminded: 0 }; }
+  for (const q of rows) {
+    const leftH = (Date.parse(q.deadline) - nowMs) / 3600000;
+    if (!(leftH > 0 && leftH <= SUPPLIER_REMIND_HOURS)) continue;
+    try { set(q.code, { supplier_remind_at: new Date(nowMs).toISOString() }); } catch (e) { continue; }
+    try { const f = D.getRow('offers', q.offer); if (f) toSupplier(q.supplier, { title: 'فاضل وقت قليل على الرد على طلب العرض', body: routeTxt(f) + ': باقي أقل من ' + Math.max(1, Math.round(leftH)) + ' ساعة على ميعاد الرد. ابعت سعرك أو اعتذر من شاشة العروض.', tag: 'qsremind-' + q.code }); } catch (e) { }
+    n++;
+  }
+  return { reminded: n };
+}
+
 function closeRest(offer, by) { const now = D.now(); let n = 0; const f = D.getRow('offers', offer); for (const x of byOffer(offer)) { if (x.status === ST.replied) { set(x.code, { status: ST.lost, decided_by: by, decided_at: now, decision_note: COVERED }); n++; toSupplier(x.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العدد المطلوب اكتمل من عروض تانية.`, tag: x.code }); } else if (x.status === ST.wait || x.status === ST.declined) { set(x.code, { status: ST.void, decided_by: by, decided_at: now, decision_note: COVERED }); n++; } } return n; }
 function reopenRest(offer) { for (const x of byOffer(offer)) { if (x.decision_note !== COVERED) continue; if (x.status === ST.lost) set(x.code, { status: ST.replied, decided_by: null, decided_at: null, decision_note: null }); else if (x.status === ST.void) set(x.code, { status: x.price != null ? ST.replied : ST.wait, decided_by: null, decided_at: null, decision_note: null }); } }
 // سعر الطلب بعد اختيار العميل = متوسط أسعار العروض المقبولة (موزون بعدد الشاحنات)، ويتسجل في سجل التفاوض
@@ -470,6 +495,7 @@ async function route(ctx) {
     if (p[1] === 'candidates') { if (!REQUESTERS.includes(u.role)) throw forbid('طلب عروض الأسعار للإدارة والتشغيل'); return send(res, 200, candidates(String(url.searchParams.get('offer') || ''), u, bad, nf)), true; }
     if (p[1]) throw nf();
     try { lapseDue(); } catch (e) {}   // أي عرض عدّت مهلة تأكيده يتقفل قبل العرض
+  try { supplierRemindDue(); } catch (e) {}   // 3217: تنبيه المزود قبل ما ميعاد الرد يخلص
     const code = url.searchParams.get('offer');
     if (code) { const c = K.computeAll(); const f = c.maps.off.get(code); if (!f || !require('./scope').see('offers', f, u, c)) throw nf('الطلب غير موجود'); const rows = byOffer(code); const now = D.now();
       return send(res, 200, { offer: offerHead(f, u), can: can(u), closed: OFFER_CLOSED.includes(f.status), rows: rows.map(q => view(q, c, u, now)), summary: summary(rows, f, u, now), basis: BASIS, via: VIA.slice(1), cancel_minutes: cancelMinutes() }), true; }
@@ -551,4 +577,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 // _doAccept: خطاف تست لبند 2675 — نفس الدالة اللي المسارات بتناديها
-module.exports = { cancelMinutes, _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
+module.exports = { supplierRemindDue, cancelMinutes, _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
