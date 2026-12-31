@@ -145,7 +145,8 @@ function routes(month, date) {
     route: r.route, supply: r.supply, expected: r.expected, gap: r.gap,
     text: r.supply === 0 ? 'مفيش عربية متاحة على خط ' + r.route + ' يوم ' + d : 'نقص تغطية على ' + r.route + ': متاح ' + r.supply + ' والمتوقع ' + r.expected
   }));
-  return { month: m.month, date: d, available_total: trucks.filter((t) => truckFree(t, d, busy)).length, trucks_total: trucks.length, routes: out, alerts, forecast_period: m.month };
+  // 3293: trucks_total من المصدر الواحد (fleetcount) — كان بيعدّ صفوف truckRows اللي بتتحمّل للشاشة
+  return { month: m.month, date: d, available_total: trucks.filter((t) => truckFree(t, d, busy)).length, trucks_total: require('./fleetcount').counts(x.db).total, trucks_unknown: require('./fleetcount').counts(x.db).unknown_on_trips, routes: out, alerts, forecast_period: m.month };
 }
 
 // CAP-5

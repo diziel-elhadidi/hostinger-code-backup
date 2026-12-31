@@ -188,7 +188,9 @@ function utilization(rows, from, to) {
   const used = list.filter((r) => r.trips > 0);
   const busyAll = used.reduce((a, r) => a + r.busy_days, 0);
   // trucks = عربيات الأسطول (نفس رقم لوحة التحكم) · trucks_unknown = أكواد على نقلات ومش في الأسطول
-  return { days, trucks: fleet.size, trucks_unknown: unknownTrucks.size, trucks_on_trips: list.filter((r) => r.trips > 0).length, used: used.length, idle: list.filter((r) => r.idle).length, busy_days: busyAll, pct: pct(busyAll, used.length * days), rows: list };
+  // 3293: عدد الأسطول من المصدر الواحد (fleetcount) — مش من حجم الـSet المحلي
+  const _fc = require('./fleetcount').counts(x.db);
+  return { days, trucks: _fc.total, trucks_unknown: _fc.unknown_on_trips, trucks_on_trips: list.filter((r) => r.trips > 0).length, used: used.length, idle: list.filter((r) => r.idle).length, busy_days: busyAll, pct: pct(busyAll, used.length * days), rows: list };
 }
 
 function summary(month) {
