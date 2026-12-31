@@ -33,6 +33,15 @@ const a = K.alerts(ADM).items.find((x) => x.key.startsWith('dept:2026-12:الن�
 ok(a && /فرق 7/.test(a.detail), 'نص التنبيه فيه الفرق', a && a.detail);
 const SALES = { id: 2, username: 's1', role: 'sales', name: 's1' };
 ok(!K.alerts(SALES).items.some((x) => x.key.startsWith('dept:')), 'السيلز مش بياخد تنبيه خطط الأقسام');
+// DEF-DEPT353-V-UNDEFINED (٣١ ديسمبر ٢٠٢٦): الكراش كان ReferenceError: v is not defined —
+//   سطر `const v = DP.variance(...)` كان ملزوق في تعليق آخر نفس السطر، فالـfor بقت من غير v.
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'compute.js'), 'utf8');
+const loopLine = SRC.split('\n').find((l) => l.includes('DP.pending(_plans')) || '';
+ok(!/\/\/[^\n]*const v\s*=/.test(loopLine), 'تعريف v مش ملزوق في تعليق', loopLine.slice(0, 120));
+ok(/const v = DP\.variance\(/.test(SRC), 'v متعرّف من DP.variance قبل الاستخدام');
+let threw = null; try { K.alerts(ADM); } catch (e) { threw = e; }
+ok(!threw, 'alerts() بتشتغل من غير كراش والجدول موجود', threw && threw.message);
+
 console.log('\n' + pass + ' pass · ' + fail + ' fail');
 if (OWN) fs.rmSync(DIR, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);
