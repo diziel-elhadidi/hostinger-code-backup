@@ -37,7 +37,7 @@ function treeState() {
     if (!st.isDirectory()) return { ok: false, why: 'APPS_DIR مش مجلد: ' + APPS };
     return { ok: true, how: 'APPS_DIR=' + APPS };
   } catch (e) {
-    return { ok: false, why: 'شجرة التطبيقات مش موجودة: ' + APPS + ' — الريبو diziel-elhadidi/diziel-apps مالوش وصول من التوكن الحالي (403)' };
+    return { ok: false, why: 'شجرة التطبيقات مش محمّلة محليًا: ' + APPS + ' — الريبو diziel-elhadidi/diziel-apps بيتقرا بالتكامل (tools github get-file-content) لكن مفيش نسخة على القرص للتشغيل' };
   }
 }
 
