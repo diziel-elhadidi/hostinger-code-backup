@@ -20,6 +20,12 @@ ok(APP.indexOf('النسب من شاشة الإعدادات') > 0, '٢) النص
 const EN = rd('public/i18n-en.js');
 ok(EN.indexOf('٣٪ إداري + ٢٪ وكيل') < 0, '٣) الترجمة القديمة اتشالت');
 
+// ١ب) نصوص تانية كانت فيها أرقام إعدادات
+ok(APP.indexOf('٤٪ إداري') < 0, '١ب) مفيش «٤٪ إداري» (الإداري في الإعدادات ٣٪)');
+ok(APP.indexOf('حتى ٥٪ مسموح بدون غرامة') < 0 && APP.indexOf('وحتى ٢٥٪') < 0, '١ج) حدود الحمولة مابتقولش ٥٪/٢٥٪ مكتوبين');
+ok(APP.indexOf('٠٫٥٪ يوميًا بسقف ١٠٪') < 0, '١د) غرامة التأخير مابتقولش ٠٫٥٪/١٠٪ مكتوبين');
+ok(/axle_grace_pct|داخل السماح/.test(APP), '١هـ) نص الحمولة بيشاور على السماح من الإعدادات');
+
 // ٢) الصفحات القانونية: مفيش رقم نسبة مكتوب في النص الظاهر
 const LEGAL = ['templates/legal/terms-index.html', 'templates/legal/privacy-index.html', 'templates/legal/account-deletion-index.html', 'templates/legal/terms.html'];
 for (const f of LEGAL) {
