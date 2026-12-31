@@ -15,13 +15,18 @@ const OPEN_OFFER = ['جديد', 'قيد التسعير', 'مرسل للعميل'
 const CANCELLED_OP = ['ملغاة', 'مرفوضة من المورد'];
 const ACTIVE_TRUCK = ['نشط', 'في عملية'];
 const UNKNOWN = 'غير محدد';
+const NO_CODE = 'صفوف بلا كود';   // 3294: بتتحسب في الإجمالي، فلازم يبقى ليها دلو
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const N = (v) => (v == null || v === '' || isNaN(+v) ? 0 : +v);
 
 // دلاء أي قايمة حالات: القايمة الرسمية + دلو «غير محدد» لأي قيمة برّه القايمة — عشان المجموع يساوي العدد دايمًا
 function statusBuckets(rows0, list, key) {
   const k = key || 'status';
-  const rows = (rows0 || []).filter((t) => t && (t.code || t.id));
+  // 3294 OFFER-COUNT-INTERNAL (٣١ ديسمبر ٢٠٢٦): كان الصفوف اللي بلا كود/معرّف بتتشال من التوزيع
+  // وهي محسوبة في الإجمالي ⇒ «الإجمالي ٥٧ ومجموع الحالات ٥١». دلوقتي ليها دلو صريح، والمجموع = الإجمالي.
+  const all = (rows0 || []).filter(Boolean);
+  const rows = all.filter((t) => t.code || t.id);
+  const skipped = all.length - rows.length;
   const labels = (list || []).slice();
   const counts = new Map(labels.map((l) => [l, 0]));
   let unknown = 0;
@@ -32,8 +37,9 @@ function statusBuckets(rows0, list, key) {
   }
   const buckets = labels.map((l) => ({ label: l, n: counts.get(l) || 0 }));
   if (unknown) buckets.push({ label: UNKNOWN, n: unknown });
+  if (skipped) buckets.push({ label: NO_CODE, n: skipped });
   const sum = buckets.reduce((a, b) => a + b.n, 0);
-  return { buckets, total: rows.length, sum, unknown, ok: sum === rows.length };
+  return { buckets, total: all.length, sum, unknown, skipped, ok: sum === all.length };
 }
 
 // توافق للخلف: نفس الدالة على عمود الحالة

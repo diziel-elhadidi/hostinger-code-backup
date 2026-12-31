@@ -950,11 +950,15 @@ function dashboard(Rv, opts) {
     const exOk = R.expenses.filter(x => x.status === 'معتمد' && inR(x.date)), exTot = round2(sum(exOk, x => x.amount)), prof = round2(sum(opsR, o => profitIn(o, BASE)));
     return { range: key, from, to, revenue_recognized: rec, revenue_deferred: def, costs: exTot, net_profit: round2(prof - exTot), trips: opsR.length, new_leads: R.leads.filter(l => inR(l.created_at)).length }; })();
   // 2026-12-15 (main): عدّادات التوزيع بتعد الصفوف الحقيقية بس — نفس قاعدة FLEET والتوتالز
+  // 3294 OFFER-COUNT-INTERNAL (٣١ ديسمبر ٢٠٢٦): الإجمالي والتوزيع من **نفس النداء** — وبنطلع مجموع الدلاء
+  // وعدّاد «حالة برّه القايمة» معاهم، فأي شاشة بتحسب المجموع بنفسها مابقاش ينفع يطلع رقم مختلف بصمت.
+  const _obRaw = require('./owner-room-kpis').statusBuckets(RT.offers, M.FIXED.offer_status);
+  const _ob = { offers_buckets: _obRaw.buckets, offers_sum: _obRaw.sum, offers_ok: _obRaw.ok, offers_unknown: _obRaw.unknown + (Number(_obRaw.skipped) || 0) };
   return {
     period: per,
     totals: { test_excluded: testExcluded, trucks: RT.trucks.length, drivers: RT.drivers.length, parties: RT.parties.length, clients: cnt(RT.parties, p => String(p.type || _noteNoType(p)).startsWith('عميل')), suppliers: cnt(RT.parties, p => !String(p.type || _noteNoType(p)).startsWith('عميل')), offers: RT.offers.length, operations: RT.operations.length, trucks_incomplete: cnt(RT.trucks, t => t.missing > 0), drivers_incomplete: cnt(RT.drivers, d => d.missing > 0), alerts_offers: cnt(RT.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(RT.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(RT.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(RT.incidents, x => x._open) },
     // 2026-12-30: مجموع حالات العروض لازم يساوي عدد العروض — أي حالة برّه القايمة بتقع في «غير محدد»
-    offers_by_status: require('./owner-room-kpis').statusBuckets(RT.offers, M.FIXED.offer_status).buckets, ops_by_status: byKey(RT.operations, 'status', M.FIXED.op_status),
+    offers_by_status: _ob.offers_buckets, offers_by_status_sum: _ob.offers_sum, offers_by_status_ok: _ob.offers_ok, offers_unknown_status: _ob.offers_unknown, ops_by_status: byKey(RT.operations, 'status', M.FIXED.op_status),
     // 2026-12-30: كل عربية في دلو واحد بالظبط + دلو «غير محدد» لو الحالة برّه القايمة — المجموع = عدد العربيات
     trucks_by_status: require('./owner-room-kpis').truckBuckets(RT.trucks, M.FIXED.truck_status).buckets,
     trucks_by_type: byKey(RT.trucks, 'type', c.S.lists.truck_types).filter(x => x.n), trucks_by_license: byKey(RT.trucks, 'license_status', ['ساري', 'ينتهي قريباً', 'منتهي', 'غير مسجل']),
