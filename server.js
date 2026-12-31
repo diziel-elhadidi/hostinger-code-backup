@@ -1349,7 +1349,7 @@ function prepare(e, input, u, existing, opts = {}) {
       const _why = String((_ovRaw === true ? (input.credit_override_reason || '') : (_ovRaw || '')) || '').trim();
       const _minWhy = _ovRaw === true ? 3 : 5;
       const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
-      if (!(_boss && _why.length >= _minWhy)) throw bad('الحد الائتماني (الجدارة الائتمانية): العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
+      if (!(_boss && _why.length >= _minWhy)) throw bad('الجدارة الائتمانية: العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
       const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
     }
   }

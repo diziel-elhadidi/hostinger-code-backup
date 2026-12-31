@@ -1733,7 +1733,7 @@ async function route(ctx) {
       // CLIENT-CREDIT-ACK (٢٩ ديسمبر ٢٠٢٦ — قرار محمد): الائتمان الافتراضي **صفر**، والإقرار لازم يشتغل
       // على الصفر كوضع عادي (الدفع كاش/قبل التحميل) مش يترفض كأنه «مفيش حد». الحد الموجب هو اللي محتاج أيام.
       const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
-      if (limit > 0 && !(days >= 1)) throw bad('الحد الائتماني محدد من غير عدد أيام سداد — كلّم الشركة الأول.');
+      if (limit > 0 && !(days >= 1)) throw bad('مفيش عدد أيام سداد محدد لحسابك — كلّم الشركة الأول.');
       // CLIENT-CREDIT-ACK (٢٩ ديسمبر ٢٠٢٦): `ip` مش موجود في نطاق route (كان ReferenceError ⇒ الإقرار عمره ما اتسجل).
       const _ipAck = String((req && req.socket && req.socket.remoteAddress) || '');
       D.db.prepare('INSERT INTO credit_acks(party,limit_amount,credit_days,version,at,by,ip) VALUES(?,?,?,?,?,?,?)')
