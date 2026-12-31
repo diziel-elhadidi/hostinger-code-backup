@@ -1,52 +1,10 @@
 {
-  "generated_at": "2026-12-31T04:41:45.055Z",
+  "generated_at": "2026-12-31T05:21:16.819Z",
   "note": "خط أساس الحراس الميتين — أي ميت جديد يفشل الفحص. قلّل القايمة بالتوصل أو الشيل، متزوّدهاش.",
   "dead": [
     {
-      "file": "accessreview.js",
-      "name": "quarterly",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "accessreview.js",
-      "name": "quarterOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "account-delete.js",
       "name": "TOMB",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "accountdel.js",
-      "name": "executeOne",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "acqcost.js",
-      "name": "addSpend",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "acqcost.js",
-      "name": "cac",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "acqcost.js",
-      "name": "newClients",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "acqcost.js",
-      "name": "series",
       "guardFile": false,
       "calls": 0
     },
@@ -59,12 +17,6 @@
     {
       "file": "actionlog.js",
       "name": "isProtectedPath",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "actionlog.js",
-      "name": "mustLog",
       "guardFile": false,
       "calls": 0
     },
@@ -100,19 +52,7 @@
     },
     {
       "file": "adhan.js",
-      "name": "qibla",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "adhan.js",
       "name": "times",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "adminpw.js",
-      "name": "genTempPw",
       "guardFile": false,
       "calls": 0
     },
@@ -154,12 +94,6 @@
     },
     {
       "file": "afterhours.js",
-      "name": "inWindow",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "afterhours.js",
       "name": "localParts",
       "guardFile": false,
       "calls": 0
@@ -167,18 +101,6 @@
     {
       "file": "agent-actions.js",
       "name": "logRead",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agentacq.js",
-      "name": "continuity",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agentacq.js",
-      "name": "firstTrip",
       "guardFile": false,
       "calls": 0
     },
@@ -196,19 +118,7 @@
     },
     {
       "file": "agentpublish.js",
-      "name": "publishList",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agentpublish.js",
       "name": "qualified",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agentpublish.js",
-      "name": "qualifiedFor",
       "guardFile": false,
       "calls": 0
     },
@@ -221,36 +131,6 @@
     {
       "file": "agentrules.js",
       "name": "profileOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agenttargets.js",
-      "name": "cancelReferral",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agenttargets.js",
-      "name": "refer",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agenttargets.js",
-      "name": "referralsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agenttargets.js",
-      "name": "referralsTotal",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agenttargets.js",
-      "name": "setTarget",
       "guardFile": false,
       "calls": 0
     },
@@ -274,12 +154,6 @@
     },
     {
       "file": "agentwa.js",
-      "name": "sentLastHour",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agentwa.js",
       "name": "setCfg",
       "guardFile": false,
       "calls": 0
@@ -287,12 +161,6 @@
     {
       "file": "agreement.js",
       "name": "maskTo",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agreementcode.js",
-      "name": "confirmationOf",
       "guardFile": false,
       "calls": 0
     },
@@ -310,12 +178,6 @@
     },
     {
       "file": "aiclose.js",
-      "name": "dailyRun",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "aiclose.js",
       "name": "readReport",
       "guardFile": false,
       "calls": 0
@@ -323,18 +185,6 @@
     {
       "file": "aiclose.js",
       "name": "reportText",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "aistaff.js",
-      "name": "parseList",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "analysis.js",
-      "name": "liveTrips",
       "guardFile": false,
       "calls": 0
     },
@@ -353,18 +203,6 @@
     {
       "file": "appapi.js",
       "name": "quotesView",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "approve.js",
-      "name": "photoBlock",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "archivemeta.js",
-      "name": "diffMeta",
       "guardFile": false,
       "calls": 0
     },
@@ -399,50 +237,8 @@
       "calls": 0
     },
     {
-      "file": "assigngate.js",
-      "name": "faceCheck",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "assigngate.js",
-      "name": "licenseCheck",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "assigngate.js",
-      "name": "nidCheck",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "assigngate.js",
-      "name": "toMarkdown",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "assignmentgates.js",
-      "name": "before",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "assist-voice.js",
       "name": "answerFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "assist-voice.js",
-      "name": "cleanSay",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "assist-voice.js",
-      "name": "dayCount",
       "guardFile": false,
       "calls": 0
     },
@@ -455,18 +251,6 @@
     {
       "file": "assist-voice.js",
       "name": "overDaily",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "assist2.js",
-      "name": "_use",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "assist2.js",
-      "name": "actionRun",
       "guardFile": false,
       "calls": 0
     },
@@ -490,12 +274,6 @@
     },
     {
       "file": "assist2.js",
-      "name": "hardBlocked",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "assist2.js",
       "name": "logEvent",
       "guardFile": false,
       "calls": 0
@@ -514,19 +292,7 @@
     },
     {
       "file": "astscan.js",
-      "name": "callCount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "astscan.js",
       "name": "isFnNode",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "authtok.js",
-      "name": "activeCount",
       "guardFile": false,
       "calls": 0
     },
@@ -562,37 +328,13 @@
     },
     {
       "file": "axleload.js",
-      "name": "decree",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "axleload.js",
-      "name": "defaultCfg",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "axleload.js",
       "name": "defaultLimitTons",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "axleload.js",
-      "name": "derivedLimitTons",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "axleload.js",
       "name": "feeFromBrackets",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "axleload.js",
-      "name": "labels",
       "guardFile": false,
       "calls": 0
     },
@@ -609,12 +351,6 @@
       "calls": 0
     },
     {
-      "file": "axleload.js",
-      "name": "tonEquivalent",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "backup-now.js",
       "name": "lastBackupInfo",
       "guardFile": false,
@@ -627,12 +363,6 @@
       "calls": 0
     },
     {
-      "file": "backup-now.js",
-      "name": "restore",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "backup.js",
       "name": "fileList",
       "guardFile": false,
@@ -641,30 +371,6 @@
     {
       "file": "backup.js",
       "name": "script",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "backuparchive.js",
-      "name": "archiveName",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "backuparchive.js",
-      "name": "reserveName",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "backuparchive.js",
-      "name": "scanDuplicates",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "backuparchive.js",
-      "name": "sourceManifest",
       "guardFile": false,
       "calls": 0
     },
@@ -705,18 +411,6 @@
       "calls": 0
     },
     {
-      "file": "bank.js",
-      "name": "statementView",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bankrecon.js",
-      "name": "covers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "bkcrypto.js",
       "name": "peekKey2",
       "guardFile": false,
@@ -730,37 +424,7 @@
     },
     {
       "file": "bol.js",
-      "name": "bolValidDays",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bol.js",
-      "name": "gateConditions",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bol.js",
-      "name": "gateMode",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bol.js",
       "name": "gateStatus",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bol.js",
-      "name": "paymentBody",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bol.js",
-      "name": "piLine",
       "guardFile": false,
       "calls": 0
     },
@@ -772,37 +436,7 @@
     },
     {
       "file": "bol.js",
-      "name": "reviseFromLive",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bol.js",
       "name": "versions",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bolrecv.js",
-      "name": "opensOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bulkorders.js",
-      "name": "rowsFromInput",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bulkorders.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "bulkorders.js",
-      "name": "templateCsv",
       "guardFile": false,
       "calls": 0
     },
@@ -825,62 +459,14 @@
       "calls": 0
     },
     {
-      "file": "campaignlink.js",
-      "name": "link",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "campaignpage.js",
       "name": "ctaUrl",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "candrules.js",
-      "name": "docKey",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "capacity.js",
-      "name": "allocation",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "capacity.js",
-      "name": "cancelReservation",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "capacity.js",
-      "name": "fleet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "capacity.js",
       "name": "reservations",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "capacity.js",
-      "name": "routes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "capacity.js",
-      "name": "saveForecast",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "capacity.js",
-      "name": "setDb",
       "guardFile": false,
       "calls": 0
     },
@@ -899,12 +485,6 @@
     {
       "file": "caracct.js",
       "name": "agentCodeOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "caracct.js",
-      "name": "cats",
       "guardFile": false,
       "calls": 0
     },
@@ -951,50 +531,8 @@
       "calls": 0
     },
     {
-      "file": "cargotypes.js",
-      "name": "byAr",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "carrierequip.js",
-      "name": "checkDays",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "carrierequip.js",
-      "name": "problemList",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "carrierspecialty.js",
       "name": "aggregateRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "carrierspecialty.js",
-      "name": "laneOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "carrierspecialty.js",
-      "name": "rankForLane",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "cashproj.js",
-      "name": "computePlan",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "cashproj.js",
-      "name": "deleteItem",
       "guardFile": false,
       "calls": 0
     },
@@ -1007,12 +545,6 @@
     {
       "file": "cashproj.js",
       "name": "monthLabel",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "cashproj.js",
-      "name": "openLines",
       "guardFile": false,
       "calls": 0
     },
@@ -1036,37 +568,7 @@
     },
     {
       "file": "chat.js",
-      "name": "cleanupOrphans",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "chat.js",
-      "name": "ensureChannels",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "chat.js",
-      "name": "gList",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "chat.js",
       "name": "scrub",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "chat.js",
-      "name": "startOrphanTimer",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "chat.js",
-      "name": "whoami",
       "guardFile": false,
       "calls": 0
     },
@@ -1078,25 +580,7 @@
     },
     {
       "file": "claimfile.js",
-      "name": "assertNoLiability",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "claimfile.js",
       "name": "openClaim",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "claims.js",
-      "name": "postClaim",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "claimstore.js",
-      "name": "markNotified",
       "guardFile": false,
       "calls": 0
     },
@@ -1114,31 +598,7 @@
     },
     {
       "file": "clientapprove.js",
-      "name": "portalOnBehalf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientapprove.js",
       "name": "portalUsers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientapprove.js",
-      "name": "rejectOnBehalf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientapprove.js",
-      "name": "sendAsk",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientapprove.js",
-      "name": "staffOnBehalf",
       "guardFile": false,
       "calls": 0
     },
@@ -1161,44 +621,8 @@
       "calls": 0
     },
     {
-      "file": "clientotp.js",
-      "name": "validEmail",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "clientplans.js",
       "name": "activeSubs",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientplans.js",
-      "name": "packages",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientplans.js",
-      "name": "reportsFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientplans.js",
-      "name": "savePackage",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientplans.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientplans.js",
-      "name": "sortByPriority",
       "guardFile": false,
       "calls": 0
     },
@@ -1210,37 +634,13 @@
     },
     {
       "file": "clientprice.js",
-      "name": "buildPrice",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientprice.js",
       "name": "resolveComponent",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "clientprice.js",
-      "name": "setDefaults",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientprice.js",
       "name": "settingsDefaults",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientprice.js",
-      "name": "vatSplit",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "clientroom.js",
-      "name": "approvedFilter",
       "guardFile": false,
       "calls": 0
     },
@@ -1299,36 +699,6 @@
       "calls": 0
     },
     {
-      "file": "clientwallet.js",
-      "name": "topupDecide",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "closedocs.js",
-      "name": "assertClose",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "closeguard.js",
-      "name": "hasImage",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "closeguard.js",
-      "name": "installed",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "closeguard.js",
-      "name": "reopenUnproven",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "codes.js",
       "name": "pvMask",
       "guardFile": false,
@@ -1341,44 +711,8 @@
       "calls": 0
     },
     {
-      "file": "collect.js",
-      "name": "isMissingTable",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "collect.js",
-      "name": "rate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "collect.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "collect.js",
-      "name": "skippedReads",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "collect.js",
-      "name": "supplierPayDecision",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "combination.js",
       "name": "canAttach",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "combination.js",
-      "name": "detach",
       "guardFile": false,
       "calls": 0
     },
@@ -1389,50 +723,8 @@
       "calls": 0
     },
     {
-      "file": "companydocs.js",
-      "name": "canSave",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "compapprove.js",
-      "name": "assertApprover",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "compapprove.js",
-      "name": "setApprovers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "compcaps.js",
-      "name": "checkAmount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "comppolicy.js",
-      "name": "saveDraft",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "compute.js",
       "name": "calcTerms",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "compute.js",
-      "name": "creditNoteLedgerRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "compute.js",
-      "name": "creditNotesSkipped",
       "guardFile": false,
       "calls": 0
     },
@@ -1456,49 +748,13 @@
     },
     {
       "file": "compute.js",
-      "name": "mergeInstallmentAging",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "compute.js",
       "name": "parseProf",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "compute.js",
-      "name": "periodRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "compute.js",
       "name": "rentNext",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "conflicts.js",
-      "name": "assertNoConflict",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "conflicts.js",
-      "name": "hasConflict",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "contractarchive.js",
-      "name": "listOfContract",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "contractarchive.js",
-      "name": "rowOfSig",
       "guardFile": false,
       "calls": 0
     },
@@ -1533,38 +789,8 @@
       "calls": 0
     },
     {
-      "file": "contractexpiry.js",
-      "name": "showDate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "contractgate.js",
-      "name": "isReviewed",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "contractsign.js",
       "name": "canStaff",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "contractsign.js",
-      "name": "currentHash",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "contractsign.js",
-      "name": "exportLog",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "contractsign.js",
-      "name": "isSigned",
       "guardFile": false,
       "calls": 0
     },
@@ -1576,26 +802,8 @@
     },
     {
       "file": "convo.js",
-      "name": "nav",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "convo.js",
       "name": "provider",
       "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "convo.js",
-      "name": "screens",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "credit-gate.js",
-      "name": "gateOff",
-      "guardFile": true,
       "calls": 0
     },
     {
@@ -1666,151 +874,13 @@
     },
     {
       "file": "creditterms.js",
-      "name": "canSet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "creditterms.js",
       "name": "gatedFields",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "createTicket",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "escalateUnowned",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "recordSatisfaction",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "satisfaction",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "scorecard",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "tickets",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "csdesk.js",
-      "name": "updateTicket",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ctrtpl.js",
-      "name": "defaultTpl",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "ctrtpl.js",
       "name": "tplRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyack.js",
-      "name": "ackTextHash",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyack.js",
-      "name": "arrivedAtLoad",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyack.js",
-      "name": "clientAck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "acksOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "arrival",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "custodyGate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "custodyRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "paperRequest",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "recordDelegation",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "requestPaper",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "custodyflow.js",
-      "name": "voidAck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "customerowner.js",
-      "name": "createCustomerOwner",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "customerowner.js",
-      "name": "partiesStore",
       "guardFile": false,
       "calls": 0
     },
@@ -1840,25 +910,7 @@
     },
     {
       "file": "db.js",
-      "name": "ensureTestColumns",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "db.js",
       "name": "localTables",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "db.js",
-      "name": "loginCodeExemptMigrate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "db.js",
-      "name": "normTestFlag",
       "guardFile": false,
       "calls": 0
     },
@@ -1877,12 +929,6 @@
     {
       "file": "db.js",
       "name": "pendingApproval",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "db.js",
-      "name": "priceGateStats",
       "guardFile": false,
       "calls": 0
     },
@@ -1923,69 +969,9 @@
       "calls": 0
     },
     {
-      "file": "db.js",
-      "name": "testFilterStats",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "apiExport",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "approvals",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "archive",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "attachProof",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "disputes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "finance",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "proofs",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dbol.js",
-      "name": "sendOtp",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "dbol.js",
       "name": "verifyOtp",
       "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "deadguards.js",
-      "name": "callCount",
-      "guardFile": true,
       "calls": 0
     },
     {
@@ -1998,24 +984,6 @@
       "file": "deadguards.js",
       "name": "isFunctionExport",
       "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "deadguards.js",
-      "name": "saveBaseline",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "debtplans.js",
-      "name": "cancelPlan",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "debtplans.js",
-      "name": "contract",
-      "guardFile": false,
       "calls": 0
     },
     {
@@ -2032,25 +1000,7 @@
     },
     {
       "file": "debtplans.js",
-      "name": "exposureOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "debtplans.js",
-      "name": "invoicesOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "debtplans.js",
       "name": "issueNote",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "debtplans.js",
-      "name": "refreshOverdue",
       "guardFile": false,
       "calls": 0
     },
@@ -2079,54 +1029,6 @@
       "calls": 0
     },
     {
-      "file": "depositnotice.js",
-      "name": "depositOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "depositnotice.js",
-      "name": "listNotices",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "depositnotice.js",
-      "name": "notifyFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "depositreceipts.js",
-      "name": "collectWhy",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "depositreceipts.js",
-      "name": "pickable",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "depreciation.js",
-      "name": "totalFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "deptplan.js",
-      "name": "explain",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "detline.js",
-      "name": "fmtH",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "devdocs.js",
       "name": "autoPct",
       "guardFile": false,
@@ -2141,12 +1043,6 @@
     {
       "file": "devices.js",
       "name": "hintOs",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "devices.js",
-      "name": "trimPending",
       "guardFile": false,
       "calls": 0
     },
@@ -2170,31 +1066,13 @@
     },
     {
       "file": "devplan.js",
-      "name": "seedRisks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "devplan.js",
       "name": "unfreeze",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "disputeguide.js",
-      "name": "playbookFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "disputeguide.js",
       "name": "settingsTypes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "disputeguide.js",
-      "name": "undo",
       "guardFile": false,
       "calls": 0
     },
@@ -2211,26 +1089,8 @@
       "calls": 0
     },
     {
-      "file": "docacl.js",
-      "name": "isLic",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docacl.js",
-      "name": "logRow",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "doccenter.js",
       "name": "checkHttp",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "doccenter.js",
-      "name": "primeHttpLinks",
       "guardFile": false,
       "calls": 0
     },
@@ -2265,12 +1125,6 @@
       "calls": 0
     },
     {
-      "file": "docnorm.js",
-      "name": "expiryRequired",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "dococr.js",
       "name": "binCandidates",
       "guardFile": false,
@@ -2290,31 +1144,7 @@
     },
     {
       "file": "docprint.js",
-      "name": "custodyHtml",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docprint.js",
       "name": "lockedHtml",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docprint.js",
-      "name": "permitHtml",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docprint.js",
-      "name": "podHtml",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docprint.js",
-      "name": "podLock",
       "guardFile": false,
       "calls": 0
     },
@@ -2337,36 +1167,6 @@
       "calls": 0
     },
     {
-      "file": "docs.js",
-      "name": "selfDocKind",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docscore.js",
-      "name": "_use",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docscore.js",
-      "name": "assertGate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docscore.js",
-      "name": "badgeList",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docscore.js",
-      "name": "levelOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "docscore.js",
       "name": "partyGroup",
       "guardFile": false,
@@ -2375,12 +1175,6 @@
     {
       "file": "docscore.js",
       "name": "partyScore",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docscore.js",
-      "name": "projectScore",
       "guardFile": false,
       "calls": 0
     },
@@ -2452,25 +1246,7 @@
     },
     {
       "file": "docverify.js",
-      "name": "checkCommercialReg",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docverify.js",
-      "name": "checkTaxNo",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docverify.js",
       "name": "lastResult",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "docverify.js",
-      "name": "nameSimilar",
       "guardFile": false,
       "calls": 0
     },
@@ -2478,42 +1254,6 @@
       "file": "docverify.js",
       "name": "verifyRecord",
       "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dqtrig.js",
-      "name": "assertClean",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dqtrig.js",
-      "name": "fixedSql",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "driver-stage-events.js",
-      "name": "markStageAutoError",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "driver-stage-events.js",
-      "name": "stageExtras",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "driver.js",
-      "name": "driverMe",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvgate.js",
-      "name": "faceDoc",
-      "guardFile": true,
       "calls": 0
     },
     {
@@ -2547,30 +1287,6 @@
       "calls": 0
     },
     {
-      "file": "drvreq.js",
-      "name": "inbox",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvreq.js",
-      "name": "unlink",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvrequests.js",
-      "name": "driverCard",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvsos.js",
-      "name": "ack",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "drvsos.js",
       "name": "escCfg",
       "guardFile": false,
@@ -2579,24 +1295,6 @@
     {
       "file": "drvsos.js",
       "name": "points",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvtraining.js",
-      "name": "attemptsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvtraining.js",
-      "name": "createModule",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvtraining.js",
-      "name": "grade",
       "guardFile": false,
       "calls": 0
     },
@@ -2613,26 +1311,8 @@
       "calls": 0
     },
     {
-      "file": "drvtraining.js",
-      "name": "publicQuestions",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "drvtraining.js",
-      "name": "summaryFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "dwell.js",
       "name": "applyDiscount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dwell.js",
-      "name": "approveFee",
       "guardFile": false,
       "calls": 0
     },
@@ -2644,31 +1324,13 @@
     },
     {
       "file": "dwell.js",
-      "name": "driverView",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dwell.js",
       "name": "feeProposal",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "dwell.js",
-      "name": "invoiceLines",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dwell.js",
       "name": "placeBlockCfg",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "dwell.js",
-      "name": "rejectFee",
       "guardFile": false,
       "calls": 0
     },
@@ -2733,18 +1395,6 @@
       "calls": 0
     },
     {
-      "file": "easykashfee.js",
-      "name": "feeLines",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "easykashfee.js",
-      "name": "shortfallOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "email.js",
       "name": "deadDomains",
       "guardFile": false,
@@ -2793,30 +1443,6 @@
       "calls": 0
     },
     {
-      "file": "envguard.js",
-      "name": "envOfPath",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "envguard.js",
-      "name": "isDrillDir",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "escalation.js",
-      "name": "currentPeriod",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "escalation.js",
-      "name": "setPlan",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "escalation.js",
       "name": "weekOf",
       "guardFile": false,
@@ -2843,48 +1469,6 @@
     {
       "file": "executive.js",
       "name": "listTasks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "expbearer.js",
-      "name": "burden",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "expbearer.js",
-      "name": "setDefault",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "expbearer.js",
-      "name": "transfersOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "exportkit.js",
-      "name": "entitiesFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "exportkit.js",
-      "name": "fieldsFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "expsplit.js",
-      "name": "byOperation",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "expsplit.js",
-      "name": "unallocated",
       "guardFile": false,
       "calls": 0
     },
@@ -2919,12 +1503,6 @@
       "calls": 0
     },
     {
-      "file": "faceapprove.js",
-      "name": "linkApprovedFaces",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "featurecat.js",
       "name": "featsOf",
       "guardFile": false,
@@ -2937,32 +1515,14 @@
       "calls": 0
     },
     {
-      "file": "fieldmarks.js",
-      "name": "matchLabels",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "finpermit.js",
       "name": "grantedBy",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "fintestkey.js",
-      "name": "activate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "fleet.js",
       "name": "detCost",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "followups.js",
-      "name": "addLog",
       "guardFile": false,
       "calls": 0
     },
@@ -2986,55 +1546,13 @@
     },
     {
       "file": "followups.js",
-      "name": "ensureLog",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "followups.js",
-      "name": "logRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "followups.js",
       "name": "quoteFollowupValues",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "freevars.js",
-      "name": "checkFile",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "fuel.js",
       "name": "myTrucks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "fuel.js",
-      "name": "refreshAlerts",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "fueldev.js",
-      "name": "openAlerts",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "fueldev.js",
-      "name": "saveAlerts",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "fueldev.js",
-      "name": "setDb",
       "guardFile": false,
       "calls": 0
     },
@@ -3051,38 +1569,8 @@
       "calls": 0
     },
     {
-      "file": "fxcenter.js",
-      "name": "viewsExist",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "gatefail.js",
       "name": "gateFail",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "gates.js",
-      "name": "hasOpenTrip",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "gates.js",
-      "name": "hasStartedTrip",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "gates.js",
-      "name": "isApprovedOrLater",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "gates.js",
-      "name": "orderHasBlockingTrip",
       "guardFile": true,
       "calls": 0
     },
@@ -3100,12 +1588,6 @@
     },
     {
       "file": "gl.js",
-      "name": "detail",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "gl.js",
       "name": "removeDraft",
       "guardFile": false,
       "calls": 0
@@ -3113,18 +1595,6 @@
     {
       "file": "gl.js",
       "name": "updateEntry",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "govmeetings.js",
-      "name": "addDecision",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "govmeetings.js",
-      "name": "decisionsOf",
       "guardFile": false,
       "calls": 0
     },
@@ -3171,38 +1641,8 @@
       "calls": 0
     },
     {
-      "file": "hazmat.js",
-      "name": "isHazardous",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "hosting.js",
       "name": "cmpVer",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "hosting.js",
-      "name": "dataDirForCodePath",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "hosting.js",
-      "name": "envOfCodePath",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "hosting.js",
-      "name": "inventory",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "hosting.js",
-      "name": "spec",
       "guardFile": false,
       "calls": 0
     },
@@ -3215,12 +1655,6 @@
     {
       "file": "hr.js",
       "name": "cairoISO",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "hrv1.js",
-      "name": "__isoDay",
       "guardFile": false,
       "calls": 0
     },
@@ -3250,43 +1684,13 @@
     },
     {
       "file": "hrv1.js",
-      "name": "punch",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "hrv1.js",
       "name": "setTask",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "hrv1.js",
-      "name": "tasks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "i18n.js",
-      "name": "pairs",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "i18nlists.js",
-      "name": "labelsMap",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "i18nlists.js",
       "name": "listsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "i18nlists.js",
-      "name": "uiPairs",
       "guardFile": false,
       "calls": 0
     },
@@ -3298,19 +1702,7 @@
     },
     {
       "file": "identity.js",
-      "name": "canonPhone",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "identity.js",
       "name": "COMPANY",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "idverify.js",
-      "name": "docsFromEntity",
       "guardFile": false,
       "calls": 0
     },
@@ -3340,12 +1732,6 @@
     },
     {
       "file": "incidentscen.js",
-      "name": "ackAlert",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "incidentscen.js",
       "name": "agreedQty",
       "guardFile": false,
       "calls": 0
@@ -3364,12 +1750,6 @@
     },
     {
       "file": "incidentscen.js",
-      "name": "decideHold",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "incidentscen.js",
       "name": "raiseAlert",
       "guardFile": false,
       "calls": 0
@@ -3377,60 +1757,6 @@
     {
       "file": "incidentscen.js",
       "name": "weightsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "installments.js",
-      "name": "addMonthsSameDay",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "installments.js",
-      "name": "buildSchedule",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "installments.js",
-      "name": "lateFee",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "insurance.js",
-      "name": "canMove",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "insurance.js",
-      "name": "deadlineState",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "insurance.js",
-      "name": "sweepDeadlines",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "insure.js",
-      "name": "renewalsDue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "insure.js",
-      "name": "renewalsList",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "insure.js",
-      "name": "renewalSweep",
       "guardFile": false,
       "calls": 0
     },
@@ -3459,18 +1785,6 @@
       "calls": 0
     },
     {
-      "file": "invaccess.js",
-      "name": "assertCanSeeNumbers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invaccess.js",
-      "name": "canSeeNumbers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "invites.js",
       "name": "byNumber",
       "guardFile": false,
@@ -3478,55 +1792,7 @@
     },
     {
       "file": "invites.js",
-      "name": "phoneOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invites.js",
       "name": "todayOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "adminRateFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "autoCandidates",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "autoGenerateDrafts",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "collectCheque",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "confirmExpense",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "createDraftFromOp",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "createFromOp",
       "guardFile": false,
       "calls": 0
     },
@@ -3544,19 +1810,7 @@
     },
     {
       "file": "invoices.js",
-      "name": "dwellInvoiceLine",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
       "name": "dwellSystemOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
-      "name": "etaBuyerFromParty",
       "guardFile": false,
       "calls": 0
     },
@@ -3574,19 +1828,7 @@
     },
     {
       "file": "invoices.js",
-      "name": "issueDraft",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "invoices.js",
       "name": "partyMoneyBlock",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "iscore-client.js",
-      "name": "band",
       "guardFile": false,
       "calls": 0
     },
@@ -3609,24 +1851,6 @@
       "calls": 0
     },
     {
-      "file": "journal.js",
-      "name": "installmentEntries",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "journal.js",
-      "name": "installModeOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "journal.js",
-      "name": "noTestSql",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "keyaccounts.js",
       "name": "criteriaSet",
       "guardFile": false,
@@ -3640,31 +1864,7 @@
     },
     {
       "file": "keyaccounts.js",
-      "name": "managerOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "keyaccounts.js",
       "name": "metricsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "keyaccounts.js",
-      "name": "myReport",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "keyaccounts.js",
-      "name": "normTier",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "keyaccounts.js",
-      "name": "priorityRank",
       "guardFile": false,
       "calls": 0
     },
@@ -3693,24 +1893,6 @@
       "calls": 0
     },
     {
-      "file": "keyvault.js",
-      "name": "getOrCreate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "keyvault.js",
-      "name": "migrateFromDataDir",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "kpi.js",
-      "name": "agentFuel",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "kpi.js",
       "name": "deficit",
       "guardFile": false,
@@ -3718,37 +1900,7 @@
     },
     {
       "file": "kpi.js",
-      "name": "inline",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "kpi.js",
-      "name": "salesBoard",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "kpi.js",
       "name": "salesByEmployee",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "kpi.js",
-      "name": "saveTargets",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "kpi.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "kpi.js",
-      "name": "taskProductivity",
       "guardFile": false,
       "calls": 0
     },
@@ -3779,12 +1931,6 @@
     {
       "file": "legal.js",
       "name": "audienceOfKind",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "legal.js",
-      "name": "audienceOfUser",
       "guardFile": false,
       "calls": 0
     },
@@ -3821,12 +1967,6 @@
     {
       "file": "licgate.js",
       "name": "clientKind",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "licgate.js",
-      "name": "docsIssues",
       "guardFile": true,
       "calls": 0
     },
@@ -3880,19 +2020,7 @@
     },
     {
       "file": "linking.js",
-      "name": "createSettlement",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "linking.js",
       "name": "enrichRequests",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "linking.js",
-      "name": "grantManager",
       "guardFile": false,
       "calls": 0
     },
@@ -3905,12 +2033,6 @@
     {
       "file": "linking.js",
       "name": "linkDoc",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "linking.js",
-      "name": "managerScopes",
       "guardFile": false,
       "calls": 0
     },
@@ -3941,18 +2063,6 @@
     {
       "file": "linking.js",
       "name": "selfDriverLink",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "linking.js",
-      "name": "signSettlement",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "links.js",
-      "name": "agentTruckSet",
       "guardFile": false,
       "calls": 0
     },
@@ -4012,12 +2122,6 @@
     },
     {
       "file": "loadboard.js",
-      "name": "boardFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "loadboard.js",
       "name": "claims",
       "guardFile": false,
       "calls": 0
@@ -4029,44 +2133,8 @@
       "calls": 0
     },
     {
-      "file": "loadboard.js",
-      "name": "matchTruck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "loadplan.js",
-      "name": "planLoads",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "loginlock.js",
-      "name": "accountLockedFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "loginlock.js",
-      "name": "dayFails",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "loginlock.js",
-      "name": "lockedFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "loginlock.js",
       "name": "netOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "loginlock.js",
-      "name": "policyFor",
       "guardFile": false,
       "calls": 0
     },
@@ -4085,18 +2153,6 @@
     {
       "file": "mail.js",
       "name": "mailDown",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "maintorders.js",
-      "name": "downtimeHours",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "maintorders.js",
-      "name": "fromIncident",
       "guardFile": false,
       "calls": 0
     },
@@ -4126,25 +2182,7 @@
     },
     {
       "file": "mgrdesk.js",
-      "name": "delegationsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "mgrdesk.js",
       "name": "deptOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "mgrdesk.js",
-      "name": "followTeam",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "mgrdesk.js",
-      "name": "reports",
       "guardFile": false,
       "calls": 0
     },
@@ -4163,24 +2201,6 @@
     {
       "file": "moneyfail.js",
       "name": "moneyFail",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "moneyreview.js",
-      "name": "alertStale",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "moneyreview.js",
-      "name": "markReviewed",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "moneyreview.js",
-      "name": "needsReview",
       "guardFile": false,
       "calls": 0
     },
@@ -4233,6 +2253,54 @@
       "calls": 0
     },
     {
+      "file": "monitor/daily-report.js",
+      "name": "cairoNow",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "monitor/daily-report.js",
+      "name": "count5xx",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "monitor/daily-report.js",
+      "name": "lastBackup",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "monitor/daily-report.js",
+      "name": "lastTests",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "monitor/index.js",
+      "name": "INTERVAL_MS",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "monitor/status.js",
+      "name": "errorsBlock",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "monitor/status.js",
+      "name": "notifyBlock",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "monitor/status.js",
+      "name": "watchdogBlock",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
       "file": "mytodo.js",
       "name": "canAct",
       "guardFile": false,
@@ -4240,26 +2308,8 @@
     },
     {
       "file": "names.js",
-      "name": "translit",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "names.js",
       "name": "word",
       "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "nidguard.js",
-      "name": "isMasked",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "nidguard.js",
-      "name": "official",
-      "guardFile": true,
       "calls": 0
     },
     {
@@ -4300,12 +2350,6 @@
     },
     {
       "file": "nightly.js",
-      "name": "purgeStoredPassword",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "nightly.js",
       "name": "rotateLogs",
       "guardFile": false,
       "calls": 0
@@ -4318,18 +2362,6 @@
     },
     {
       "file": "nightly.js",
-      "name": "setup",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "nightly.js",
-      "name": "socialTick",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "nightly.js",
       "name": "unsealForTest",
       "guardFile": false,
       "calls": 0
@@ -4337,18 +2369,6 @@
     {
       "file": "nightly.js",
       "name": "weekKey",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notifbell.js",
-      "name": "closeApprovalNeeded",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notifbell.js",
-      "name": "counter",
       "guardFile": false,
       "calls": 0
     },
@@ -4366,25 +2386,7 @@
     },
     {
       "file": "notify.js",
-      "name": "inQuiet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
       "name": "noLoginDaily",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
-      "name": "openTarget",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
-      "name": "pushDeliveryStats",
       "guardFile": false,
       "calls": 0
     },
@@ -4396,31 +2398,7 @@
     },
     {
       "file": "notify.js",
-      "name": "recentKeys",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
-      "name": "releaseHeld",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
       "name": "rentFlow",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
-      "name": "resolvePriority",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
-      "name": "retryPush",
       "guardFile": false,
       "calls": 0
     },
@@ -4433,12 +2411,6 @@
     {
       "file": "notify.js",
       "name": "tagKey",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "notify.js",
-      "name": "unread",
       "guardFile": false,
       "calls": 0
     },
@@ -4485,9 +2457,153 @@
       "calls": 0
     },
     {
-      "file": "opproject.js",
-      "name": "setDb",
+      "file": "ops/agent_roster.js",
+      "name": "auditPass",
       "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/agent_roster.js",
+      "name": "keeperTask",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/agent_roster.js",
+      "name": "lineWhere",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/agent_roster.js",
+      "name": "reviewerFor",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/agent_roster.js",
+      "name": "reviewerOf",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/agent_roster.js",
+      "name": "reviewPass",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/approvalsdigest.js",
+      "name": "pendingByEntity",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/ci-gate.js",
+      "name": "readOutcomes",
+      "guardFile": true,
+      "calls": 0
+    },
+    {
+      "file": "ops/cleanup-guard.js",
+      "name": "domainsRoot",
+      "guardFile": true,
+      "calls": 0
+    },
+    {
+      "file": "ops/cleanup-guard.js",
+      "name": "symlinkTargets",
+      "guardFile": true,
+      "calls": 0
+    },
+    {
+      "file": "ops/deadfiles.js",
+      "name": "listJs",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/offsite-push.js",
+      "name": "archiveDir",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/offsite-push.js",
+      "name": "dataDir",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/offsite-push.js",
+      "name": "latestArchive",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/offsite-push.js",
+      "name": "proofLog",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/offsite-push.js",
+      "name": "readProof",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/offsite-push.js",
+      "name": "sha256File",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/roster_roles.js",
+      "name": "accessReview",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/roster_roles.js",
+      "name": "executive",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/roster_roles.js",
+      "name": "moneyReviewsWatch",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/schema-objects.js",
+      "name": "statements",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/schema-objects.js",
+      "name": "viewDefs",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ops/tmpguard.js",
+      "name": "isProdPath",
+      "guardFile": true,
+      "calls": 0
+    },
+    {
+      "file": "ops/tmpguard.js",
+      "name": "isTmp",
+      "guardFile": true,
+      "calls": 0
+    },
+    {
+      "file": "ops/tmpguard.js",
+      "name": "under",
+      "guardFile": true,
       "calls": 0
     },
     {
@@ -4497,116 +2613,8 @@
       "calls": 0
     },
     {
-      "file": "opsaccept.js",
-      "name": "isWaitPrice",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsaccept.js",
-      "name": "shipmentApproval",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "capHit",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "opsagents.js",
       "name": "cfgNum",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "collectDraft",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "collectReason",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "etaFrom",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "followDraft",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "havKm",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "isOn",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "listSuggestions",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "logRun",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "offLineKm",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "priceOne",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "putSuggestion",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "registerAgent",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "runAgent",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "setOn",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsagents.js",
-      "name": "stopSpan",
       "guardFile": false,
       "calls": 0
     },
@@ -4624,19 +2632,7 @@
     },
     {
       "file": "opsarchive.js",
-      "name": "csvCell",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsarchive.js",
       "name": "dueRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsarchive.js",
-      "name": "monthsAgo",
       "guardFile": false,
       "calls": 0
     },
@@ -4647,56 +2643,8 @@
       "calls": 0
     },
     {
-      "file": "opsarchive.js",
-      "name": "selectDue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsarchive.js",
-      "name": "toCsv",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "opsfilter.js",
-      "name": "onlyActive",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "optask.js",
       "name": "deptOfRef",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "optruck.js",
-      "name": "cancelOp",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "optruck.js",
-      "name": "changeTruck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "optruck.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
-      "name": "acceptTruck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
-      "name": "docsInfo",
       "guardFile": false,
       "calls": 0
     },
@@ -4708,55 +2656,13 @@
     },
     {
       "file": "orderflow.js",
-      "name": "partyQueue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
-      "name": "priceOffer",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
       "name": "pricingBlocker",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "orderflow.js",
-      "name": "queueRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
-      "name": "rejectTruck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
-      "name": "reviewDocs",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
       "name": "salesPool",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
-      "name": "stageOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orderflow.js",
-      "name": "visible",
       "guardFile": false,
       "calls": 0
     },
@@ -4769,30 +2675,6 @@
     {
       "file": "orgteam.js",
       "name": "partyRoleFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "orgteam.js",
-      "name": "setRole",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "origdocs.js",
-      "name": "isPhysical",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "origdocs.js",
-      "name": "setDoc",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownacct.js",
-      "name": "needsSecond",
       "guardFile": false,
       "calls": 0
     },
@@ -4815,18 +2697,6 @@
       "calls": 0
     },
     {
-      "file": "ownerconfirm.js",
-      "name": "createPayGate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerdash.js",
-      "name": "decisionsBlock",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "ownerdash.js",
       "name": "full",
       "guardFile": false,
@@ -4835,12 +2705,6 @@
     {
       "file": "ownerdash.js",
       "name": "health",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerdash.js",
-      "name": "plansBlock",
       "guardFile": false,
       "calls": 0
     },
@@ -4887,30 +2751,6 @@
       "calls": 0
     },
     {
-      "file": "ownerinc.js",
-      "name": "addRule",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerinc.js",
-      "name": "awardsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerinc.js",
-      "name": "computeMonth",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerinc.js",
-      "name": "toggleRule",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "ownerlock.js",
       "name": "openRow",
       "guardFile": false,
@@ -4924,25 +2764,7 @@
     },
     {
       "file": "ownerrecovery.js",
-      "name": "backupEmail",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerrecovery.js",
-      "name": "genCodes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerrecovery.js",
       "name": "remainingCodes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ownerrecovery.js",
-      "name": "setBackupEmail",
       "guardFile": false,
       "calls": 0
     },
@@ -4965,32 +2787,8 @@
       "calls": 0
     },
     {
-      "file": "pallets.js",
-      "name": "receive",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pallets.js",
-      "name": "returnsForOperation",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pallets.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "partnerdesk.js",
       "name": "agentContext",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnerdesk.js",
-      "name": "agentDesk",
       "guardFile": false,
       "calls": 0
     },
@@ -5007,56 +2805,8 @@
       "calls": 0
     },
     {
-      "file": "partnerdesk.js",
-      "name": "ownerDesk",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnergrants.js",
-      "name": "redact",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnergrants.js",
-      "name": "rowFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnerreturn.js",
-      "name": "backfillSheet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnerreturn.js",
-      "name": "beneficiaries",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnerreturn.js",
-      "name": "entriesOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnerreturn.js",
-      "name": "firstCompletedTrip",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "partnerreturn.js",
       "name": "referrersOfTrip",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnerreturn.js",
-      "name": "setBeneficiary",
       "guardFile": false,
       "calls": 0
     },
@@ -5074,127 +2824,7 @@
     },
     {
       "file": "partners.js",
-      "name": "approvePeriod",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "approveWithdrawal",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "balanceOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "cancelWithdrawal",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "fund",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
       "name": "ledgerFund",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "movements",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "payWithdrawal",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "quorumFromAttendees",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "requestWithdrawal",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partners.js",
-      "name": "totalShares",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partnershares.js",
-      "name": "setShares",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "movesOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "notifyReorder",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "reorderList",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "saveWarehouse",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "stockOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "warehouseOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "warehouses",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "parts.js",
-      "name": "warehouseTrucks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partyclass.js",
-      "name": "checkConversion",
       "guardFile": false,
       "calls": 0
     },
@@ -5212,18 +2842,6 @@
     },
     {
       "file": "partyclass.js",
-      "name": "isKnown",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partyclass.js",
-      "name": "markUnknown",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partyclass.js",
       "name": "validFor",
       "guardFile": false,
       "calls": 0
@@ -5235,38 +2853,8 @@
       "calls": 0
     },
     {
-      "file": "partydocs.js",
-      "name": "target",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "partyroles.js",
       "name": "denyPerms",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partyroles.js",
-      "name": "roleHas",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "partytype.js",
-      "name": "installed",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paydemand.js",
-      "name": "outstanding",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payduty.js",
-      "name": "approveBlocked",
       "guardFile": false,
       "calls": 0
     },
@@ -5314,18 +2902,6 @@
     },
     {
       "file": "paygate.js",
-      "name": "clientCollectionDue",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "paygate.js",
-      "name": "moneyBreakdown",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "paygate.js",
       "name": "required",
       "guardFile": true,
       "calls": 0
@@ -5343,50 +2919,14 @@
       "calls": 0
     },
     {
-      "file": "paygateauth.js",
-      "name": "modeOf",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "paygateauth.js",
-      "name": "setMode",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "paylink.js",
       "name": "inquire",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "paymentreceipts.js",
-      "name": "voidReceipt",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payoutgate.js",
-      "name": "collectedFor",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "payoutgate.js",
       "name": "payoutOf",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "payoutgate.js",
-      "name": "saveMode",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "payoutgate.js",
-      "name": "setDb",
       "guardFile": true,
       "calls": 0
     },
@@ -5398,19 +2938,7 @@
     },
     {
       "file": "payplan.js",
-      "name": "isGrandfathered",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payplan.js",
       "name": "isTrustedCompany",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payplan.js",
-      "name": "tripClientTotal",
       "guardFile": false,
       "calls": 0
     },
@@ -5422,25 +2950,7 @@
     },
     {
       "file": "payplan.js",
-      "name": "warnCount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payplan.js",
       "name": "warnLog",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payremind.js",
-      "name": "receivables",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payremind.js",
-      "name": "setDb",
       "guardFile": false,
       "calls": 0
     },
@@ -5453,36 +2963,6 @@
     {
       "file": "payremind.js",
       "name": "templateOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payremind.js",
-      "name": "tierFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payremind.js",
-      "name": "tiers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payremind.js",
-      "name": "todayCairo",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payterms.js",
-      "name": "accepted",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "payterms.js",
-      "name": "currentVersion",
       "guardFile": false,
       "calls": 0
     },
@@ -5500,31 +2980,7 @@
     },
     {
       "file": "paytermsmatch.js",
-      "name": "carrierTermsOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytermsmatch.js",
       "name": "normalizeCarrierTerm",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytermsmatch.js",
-      "name": "normalizeClientTerm",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytermsmatch.js",
-      "name": "rankCarriers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytermsmatch.js",
-      "name": "scoreFit",
       "guardFile": false,
       "calls": 0
     },
@@ -5542,55 +2998,13 @@
     },
     {
       "file": "paytransfer.js",
-      "name": "clientPermsOk",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytransfer.js",
-      "name": "CONFIRM_HOURS",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytransfer.js",
-      "name": "expireConfirms",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytransfer.js",
       "name": "nextRef",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "paytransfer.js",
-      "name": "numbers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytransfer.js",
       "name": "receipt",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "paytransfer.js",
-      "name": "saveAccount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pct.js",
-      "name": "arDigits",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pct.js",
-      "name": "parsePctInput",
       "guardFile": false,
       "calls": 0
     },
@@ -5685,18 +3099,6 @@
       "calls": 0
     },
     {
-      "file": "planflow.js",
-      "name": "allowedActions",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "planflow.js",
-      "name": "inReviewQueue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "planops.js",
       "name": "advisors",
       "guardFile": false,
@@ -5734,18 +3136,6 @@
     },
     {
       "file": "podpolicy.js",
-      "name": "addAlt",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "podpolicy.js",
-      "name": "altRows",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "podpolicy.js",
       "name": "alts",
       "guardFile": false,
       "calls": 0
@@ -5759,12 +3149,6 @@
     {
       "file": "podpolicy.js",
       "name": "exception",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "podpolicy.js",
-      "name": "issueCode",
       "guardFile": false,
       "calls": 0
     },
@@ -5817,30 +3201,6 @@
       "calls": 0
     },
     {
-      "file": "poldeliv.js",
-      "name": "fee",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "poldeliv.js",
-      "name": "needsAddr",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "portal.js",
-      "name": "bolLinkOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "portal.js",
-      "name": "cancelRule",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "portal.js",
       "name": "custodyView",
       "guardFile": false,
@@ -5848,31 +3208,7 @@
     },
     {
       "file": "portal.js",
-      "name": "home",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "portal.js",
       "name": "isPriced",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "portal.js",
-      "name": "labelEn",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "portal.js",
-      "name": "orderBols",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "priceapprove.js",
-      "name": "approveQuote",
       "guardFile": false,
       "calls": 0
     },
@@ -5891,12 +3227,6 @@
     {
       "file": "priceapprove.js",
       "name": "stateOfQuote",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricelabel.js",
-      "name": "priceLabel",
       "guardFile": false,
       "calls": 0
     },
@@ -5920,12 +3250,6 @@
     },
     {
       "file": "pricelayer.js",
-      "name": "netSplit",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricelayer.js",
       "name": "usdPer",
       "guardFile": false,
       "calls": 0
@@ -5937,12 +3261,6 @@
       "calls": 0
     },
     {
-      "file": "pricelog.js",
-      "name": "reference",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "pricepolicy.js",
       "name": "approvedFor",
       "guardFile": false,
@@ -5950,55 +3268,7 @@
     },
     {
       "file": "pricepolicy.js",
-      "name": "deviationReport",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricepolicy.js",
       "name": "listClientPrices",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricepolicy.js",
-      "name": "listFloors",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricepolicy.js",
-      "name": "lowestRecordedFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricepolicy.js",
-      "name": "minPct",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricepolicy.js",
-      "name": "specialFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricepolicy.js",
-      "name": "upsertClientPrice",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricepolicy.js",
-      "name": "upsertFloor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricevis.js",
-      "name": "marketVisible",
       "guardFile": false,
       "calls": 0
     },
@@ -6010,37 +3280,7 @@
     },
     {
       "file": "pricing.js",
-      "name": "demurrageOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricing.js",
       "name": "dtRuleFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricing.js",
-      "name": "kaVolumeTiers",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricing.js",
-      "name": "routeAllowed",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricinglimits.js",
-      "name": "applyClean",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pricinglimits.js",
-      "name": "applyLimits",
       "guardFile": false,
       "calls": 0
     },
@@ -6052,31 +3292,7 @@
     },
     {
       "file": "privacy.js",
-      "name": "maskPII",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "privacy.js",
-      "name": "maskRow",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "privacy.js",
       "name": "maskValue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "privacy.js",
-      "name": "parties",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "privacy.js",
-      "name": "reveal",
       "guardFile": false,
       "calls": 0
     },
@@ -6089,30 +3305,6 @@
     {
       "file": "procsafe.js",
       "name": "logFile",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "projaccess.js",
-      "name": "assertCan",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "projaccess.js",
-      "name": "clientProjects",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "projaccess.js",
-      "name": "isolate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "projagg.js",
-      "name": "moneyOf",
       "guardFile": false,
       "calls": 0
     },
@@ -6130,32 +3322,8 @@
     },
     {
       "file": "pubtrack.js",
-      "name": "byTrackNo",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pubtrack.js",
-      "name": "isPublicNo",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pubtrack.js",
       "name": "isRevoked",
       "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "pubtrack.js",
-      "name": "newTrackNo",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "quotaguard.js",
-      "name": "backupFootprint",
-      "guardFile": true,
       "calls": 0
     },
     {
@@ -6178,18 +3346,6 @@
     },
     {
       "file": "quotaguard.js",
-      "name": "isCleanable",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "quotaguard.js",
-      "name": "isProtectedName",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "quotaguard.js",
       "name": "isPushed",
       "guardFile": true,
       "calls": 0
@@ -6197,12 +3353,6 @@
     {
       "file": "quotaguard.js",
       "name": "openPaths",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "quotaguard.js",
-      "name": "realBytes",
       "guardFile": true,
       "calls": 0
     },
@@ -6219,30 +3369,6 @@
       "calls": 0
     },
     {
-      "file": "quotaguard.js",
-      "name": "shouldClean",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "quotes.js",
-      "name": "_doAccept",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "quotes.js",
-      "name": "cancelMinutes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "quotes.js",
-      "name": "candidates",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "quotes.js",
       "name": "clientRateFor",
       "guardFile": false,
@@ -6250,19 +3376,7 @@
     },
     {
       "file": "quotes.js",
-      "name": "commOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "quotes.js",
       "name": "confirmQuote",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "quotes.js",
-      "name": "lapseDue",
       "guardFile": false,
       "calls": 0
     },
@@ -6279,42 +3393,6 @@
       "calls": 0
     },
     {
-      "file": "quotes.js",
-      "name": "supplierStats",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "quotes.js",
-      "name": "withdraw",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "radar.js",
-      "name": "clientOpts",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "radar.js",
-      "name": "emptyTrucks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "radar.js",
-      "name": "emptyTrucksRoad",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "radar.js",
-      "name": "radii",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "radar.js",
       "name": "truckOfDriver",
       "guardFile": false,
@@ -6323,12 +3401,6 @@
     {
       "file": "radar.js",
       "name": "truckTypes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "radar.js",
-      "name": "withRoad",
       "guardFile": false,
       "calls": 0
     },
@@ -6352,31 +3424,7 @@
     },
     {
       "file": "receipttext.js",
-      "name": "isVoided",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "receipttext.js",
-      "name": "normLang",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "receipttext.js",
-      "name": "order",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "receipttext.js",
       "name": "statusWord",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "recommend.js",
-      "name": "recommend",
       "guardFile": false,
       "calls": 0
     },
@@ -6400,18 +3448,6 @@
     },
     {
       "file": "referral.js",
-      "name": "byChannel",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "capAmount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
       "name": "closedOps",
       "guardFile": false,
       "calls": 0
@@ -6430,67 +3466,7 @@
     },
     {
       "file": "referral.js",
-      "name": "ensureRewardCols",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "expireSweep",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "fraudReason",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "fraudScan",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "isTestAccount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "notifyReferrer",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "payGateCheck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "rcfg",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
       "name": "removalItem",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "rewardsSummary",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "referral.js",
-      "name": "shareLink",
       "guardFile": false,
       "calls": 0
     },
@@ -6507,12 +3483,6 @@
       "calls": 0
     },
     {
-      "file": "reftariff.js",
-      "name": "spread",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "refundrule.js",
       "name": "ensurePenalties",
       "guardFile": false,
@@ -6520,43 +3490,7 @@
     },
     {
       "file": "releases.js",
-      "name": "parity",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "releases.js",
-      "name": "readAll",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "releases.js",
       "name": "sha7",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "reportblock.js",
-      "name": "blocksOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "reqquote.js",
-      "name": "clientClass",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "reqquote.js",
-      "name": "listOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "reqsteps.js",
-      "name": "disclosureRequired",
       "guardFile": false,
       "calls": 0
     },
@@ -6568,19 +3502,7 @@
     },
     {
       "file": "reqsteps.js",
-      "name": "validateInsurance",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "reqsteps.js",
       "name": "validateShipment",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "resetpw.js",
-      "name": "hashToken",
       "guardFile": false,
       "calls": 0
     },
@@ -6591,32 +3513,8 @@
       "calls": 0
     },
     {
-      "file": "restoredrill.js",
-      "name": "doneThisMonth",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "restoredrill.js",
-      "name": "lastDrill",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "restoredrill.js",
-      "name": "latestBackup",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "retention.js",
       "name": "accountsDue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "retention.js",
-      "name": "auditDue",
       "guardFile": false,
       "calls": 0
     },
@@ -6634,31 +3532,7 @@
     },
     {
       "file": "retention.js",
-      "name": "dry",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "retention.js",
-      "name": "legalDue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "retention.js",
       "name": "personsDue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "retention.js",
-      "name": "purgeTracks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "retention.js",
-      "name": "purgeTracksDetailed",
       "guardFile": false,
       "calls": 0
     },
@@ -6669,50 +3543,14 @@
       "calls": 0
     },
     {
-      "file": "retention.js",
-      "name": "tracksDue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "retention.js",
-      "name": "tracksHeld",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "retentiongate.js",
       "name": "freshBackup",
       "guardFile": true,
       "calls": 0
     },
     {
-      "file": "retentiongate.js",
-      "name": "summarize",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "reviewgate.js",
-      "name": "isPlayReview",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "roadexp.js",
       "name": "monthFuel",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "roadexp.js",
-      "name": "tripExpenses",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "roadexp.js",
-      "name": "truckStatement",
       "guardFile": false,
       "calls": 0
     },
@@ -6742,49 +3580,7 @@
     },
     {
       "file": "routeindex.js",
-      "name": "buildIndex",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "routeindex.js",
-      "name": "emailText",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "routeindex.js",
-      "name": "isSubscriber",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "routeindex.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "routeindex.js",
       "name": "subsOn",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "routeindex.js",
-      "name": "weekOfDate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "routeindex.js",
-      "name": "weekRange",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "s14plates.js",
-      "name": "integrity",
       "guardFile": false,
       "calls": 0
     },
@@ -6820,18 +3616,6 @@
     },
     {
       "file": "salesconfirmlink.js",
-      "name": "createQuoteConfirmLink",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "salesconfirmlink.js",
-      "name": "makeRoute",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "salesconfirmlink.js",
       "name": "quoteFromDb",
       "guardFile": false,
       "calls": 0
@@ -6844,19 +3628,7 @@
     },
     {
       "file": "salesquotes.js",
-      "name": "gateCheck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "salesquotes.js",
       "name": "priceGate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "salesquotes.js",
-      "name": "toContracts",
       "guardFile": false,
       "calls": 0
     },
@@ -6867,32 +3639,8 @@
       "calls": 0
     },
     {
-      "file": "scaleint.js",
-      "name": "parseReading",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "scaleint.js",
-      "name": "unitCode",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "schemaboot.js",
       "name": "splitCreateTables",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "schemafail.js",
-      "name": "isSchema",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "schemafix.js",
-      "name": "twofaGraceTrigger",
       "guardFile": false,
       "calls": 0
     },
@@ -6909,104 +3657,50 @@
       "calls": 0
     },
     {
-      "file": "scope.js",
-      "name": "reviewerSee",
+      "file": "scripts/check-query-concat.js",
+      "name": "setStrict",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "sec2fa.js",
-      "name": "breakglassActive",
+      "file": "scripts/dup-scan.js",
+      "name": "isStd",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "sec2fa.js",
-      "name": "emailGate",
+      "file": "scripts/dup-scan.js",
+      "name": "stdLabels",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "sec2fa.js",
-      "name": "enforcedNow",
+      "file": "scripts/dup-scan.js",
+      "name": "toks",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "sec2fa.js",
-      "name": "graceDaysFor",
-      "guardFile": false,
+      "file": "scripts/gate-baseline.js",
+      "name": "parseOrderLines",
+      "guardFile": true,
       "calls": 0
     },
     {
-      "file": "sec2fa.js",
-      "name": "isSensitive",
-      "guardFile": false,
+      "file": "scripts/gate-baseline.js",
+      "name": "parseRows",
+      "guardFile": true,
       "calls": 0
     },
     {
-      "file": "sec2fa.js",
-      "name": "setBreakglass",
-      "guardFile": false,
+      "file": "scripts/gate-baseline.js",
+      "name": "shaMatches",
+      "guardFile": true,
       "calls": 0
     },
     {
       "file": "secrets.js",
       "name": "isEnc",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "secrets.js",
-      "name": "setMeta",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "seedfleet.js",
-      "name": "assertFleet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "seedfleet.js",
-      "name": "checkFleet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "seo.js",
-      "name": "truckPage",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "seo.js",
-      "name": "urls",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "seo.js",
-      "name": "vehicleLd",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "server.js",
-      "name": "creditGate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "server.js",
-      "name": "warmNow",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "setaudit.js",
-      "name": "_reset",
       "guardFile": false,
       "calls": 0
     },
@@ -7059,38 +3753,8 @@
       "calls": 0
     },
     {
-      "file": "shipmentno.js",
-      "name": "forTrip",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "site.js",
       "name": "publicWatch",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "sla.js",
-      "name": "escalate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "sla.js",
-      "name": "hoursLeft",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "sla.js",
-      "name": "policies",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "sla.js",
-      "name": "setPolicy",
       "guardFile": false,
       "calls": 0
     },
@@ -7113,44 +3777,8 @@
       "calls": 0
     },
     {
-      "file": "socialauto.js",
-      "name": "publishOne",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "sop.js",
-      "name": "compliance",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "sop.js",
-      "name": "saveDef",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "sop.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "sosalarm.js",
       "name": "mapsUrl",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "speed.js",
-      "name": "budget",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "speed.js",
-      "name": "measure",
       "guardFile": false,
       "calls": 0
     },
@@ -7173,50 +3801,8 @@
       "calls": 0
     },
     {
-      "file": "stageguard.js",
-      "name": "chainOf",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "stages.js",
-      "name": "moveGate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "stages.js",
-      "name": "moveGateOverrideOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "stages.js",
-      "name": "moveGateSince",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "stages.js",
-      "name": "moveReadyOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "stages.js",
-      "name": "officeStageGate",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "stages.js",
       "name": "stageBackfill",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "stages.js",
-      "name": "stageIndicatorOf",
       "guardFile": false,
       "calls": 0
     },
@@ -7227,62 +3813,14 @@
       "calls": 0
     },
     {
-      "file": "stagetiming.js",
-      "name": "stageAt",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "stagetiming.js",
-      "name": "timingOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "statements.js",
-      "name": "balanceSheet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "states.js",
       "name": "nextOf",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "statuskeys.js",
-      "name": "oneOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "swcache.js",
-      "name": "version",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "taskplan.js",
-      "name": "proof",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "taskplan.js",
       "name": "seedTasks",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tasksync.js",
-      "name": "deptFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "taxclients.js",
-      "name": "clientsCsv",
       "guardFile": false,
       "calls": 0
     },
@@ -7342,49 +3880,13 @@
     },
     {
       "file": "tenders.js",
-      "name": "remindOnce",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tenders.js",
       "name": "result",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tendersfeed.js",
-      "name": "ingest",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tendersfeed.js",
-      "name": "lanes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tendersfeed.js",
-      "name": "pull",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "termscontent.js",
-      "name": "lintTerms",
       "guardFile": false,
       "calls": 0
     },
     {
       "file": "termsfilter.js",
       "name": "isBrokerCapPoint",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "termsfilter.js",
-      "name": "stripBrokerCap",
       "guardFile": false,
       "calls": 0
     },
@@ -7396,19 +3898,13 @@
     },
     {
       "file": "tires.js",
-      "name": "setDb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tires.js",
-      "name": "truckOdo",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tires.js",
       "name": "warnKm",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "tools/sheet-guard/sa.js",
+      "name": "getToken",
       "guardFile": false,
       "calls": 0
     },
@@ -7421,18 +3917,6 @@
     {
       "file": "totp.js",
       "name": "b32encode",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "totp.js",
-      "name": "hotp",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "totp.js",
-      "name": "stepNow",
       "guardFile": false,
       "calls": 0
     },
@@ -7455,12 +3939,6 @@
       "calls": 0
     },
     {
-      "file": "tripdiversion.js",
-      "name": "price",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "tripproblems.js",
       "name": "forOp",
       "guardFile": false,
@@ -7469,24 +3947,6 @@
     {
       "file": "tripproblems.js",
       "name": "notifyIssue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tripreopen.js",
-      "name": "reopen",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tripreopen.js",
-      "name": "reopenCount",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tripsplit.js",
-      "name": "calcFromSplit",
       "guardFile": false,
       "calls": 0
     },
@@ -7563,18 +4023,6 @@
       "calls": 0
     },
     {
-      "file": "trucklicence.js",
-      "name": "reviewDoc",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "truckmaint.js",
-      "name": "odoOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "truckmanagers.js",
       "name": "addManager",
       "guardFile": false,
@@ -7600,12 +4048,6 @@
     },
     {
       "file": "truckmoney.js",
-      "name": "canSeeFreight",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "truckmoney.js",
       "name": "canSeeProfit",
       "guardFile": false,
       "calls": 0
@@ -7618,12 +4060,6 @@
     },
     {
       "file": "truckphotos.js",
-      "name": "canUpload",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "truckphotos.js",
       "name": "sidesOfUnit",
       "guardFile": false,
       "calls": 0
@@ -7631,24 +4067,6 @@
     {
       "file": "truckphotos.js",
       "name": "subjectOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "trucktype.js",
-      "name": "allowedCodes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "trucktype.js",
-      "name": "allowedLabels",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "twofa.js",
-      "name": "enforcedRow",
       "guardFile": false,
       "calls": 0
     },
@@ -7672,31 +4090,7 @@
     },
     {
       "file": "twofa.js",
-      "name": "SENSITIVE_ROLES",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "twofa.js",
-      "name": "sensitiveWrite",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "twofa.js",
       "name": "userView",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "unloadplan.js",
-      "name": "etaOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "unloadplan.js",
-      "name": "planUnloads",
       "guardFile": false,
       "calls": 0
     },
@@ -7707,18 +4101,6 @@
       "calls": 0
     },
     {
-      "file": "uploadlimits.js",
-      "name": "mb",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "vatgate.js",
-      "name": "allowedRoles",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
       "file": "vatgate.js",
       "name": "openInvoicesWithVat",
       "guardFile": true,
@@ -7726,25 +4108,7 @@
     },
     {
       "file": "vatguard.js",
-      "name": "bolChoice",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "vatguard.js",
-      "name": "checkTotal",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "vatguard.js",
       "name": "parseSwitch",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "vatguard.js",
-      "name": "vatOn",
       "guardFile": true,
       "calls": 0
     },
@@ -7779,18 +4143,6 @@
       "calls": 0
     },
     {
-      "file": "vendorcredit.js",
-      "name": "warnIfNear",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "vendordocs.js",
-      "name": "setExpiry",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "vendorinvoice.js",
       "name": "correctInvoice",
       "guardFile": false,
@@ -7805,12 +4157,6 @@
     {
       "file": "vendorprice.js",
       "name": "removeRule",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "vendorprice.js",
-      "name": "rulesOf",
       "guardFile": false,
       "calls": 0
     },
@@ -7839,26 +4185,8 @@
       "calls": 0
     },
     {
-      "file": "vendorsuspend.js",
-      "name": "lift",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "vendortrucklinks.js",
-      "name": "historyOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "vendortrucklinks.js",
       "name": "unlinkTruck",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "viewlog.js",
-      "name": "isRecordRead",
       "guardFile": false,
       "calls": 0
     },
@@ -7882,36 +4210,6 @@
     },
     {
       "file": "wallet.js",
-      "name": "invariants",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "wallet.js",
-      "name": "migrationSheet",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "wallet.js",
-      "name": "opening",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "wallet.js",
-      "name": "postFromLedger",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "wallet.js",
-      "name": "topUp",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "wallet.js",
       "name": "walletById",
       "guardFile": false,
       "calls": 0
@@ -7929,39 +4227,9 @@
       "calls": 0
     },
     {
-      "file": "walletrules.js",
-      "name": "reportCurrency",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "warngate.js",
       "name": "auditAllowlist",
       "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "weather.js",
-      "name": "checkTrip",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "weather.js",
-      "name": "fetchForecast",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "webauthn.js",
-      "name": "counterClone",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "webauthn.js",
-      "name": "counterUnsupported",
-      "guardFile": false,
       "calls": 0
     },
     {
@@ -7990,43 +4258,7 @@
     },
     {
       "file": "weigh.js",
-      "name": "addPart",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "weigh.js",
       "name": "driverDecide",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "weigh.js",
-      "name": "driverWeight",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "weigh.js",
-      "name": "propose",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "weigh.js",
-      "name": "syncTicket",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "weigh.js",
-      "name": "ticketOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "weigh.js",
-      "name": "totals",
       "guardFile": false,
       "calls": 0
     },
@@ -8051,30 +4283,6 @@
     {
       "file": "wipeops.js",
       "name": "smoke",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "wipeops.js",
-      "name": "wipeOpsTx",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "workshopquotes.js",
-      "name": "quotesOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "workshopquotes.js",
-      "name": "rankQuotes",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "workshopquotes.js",
-      "name": "select",
       "guardFile": false,
       "calls": 0
     }

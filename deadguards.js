@@ -91,14 +91,18 @@ function isFunctionExport(code, name) {
   return pats.some((r) => r.test(code));
 }
 
-function walk(root, acc) {
+// WALK-REL-ROOT (٣١ ديسمبر ٢٠٢٦): `rel` كان بيتحسب نسبةً لمستوى التكرار الحالي مش لجذر الريبو
+// ⇒ كل الملفات بتطلع بأسماء من غير مسارها، والمفاتيح بتتصادم في Map (٣٦٣١ ملف ⇒ ٦٩٦ مفتاح)،
+// و`test/` مكانش بيتستثنى ولا بيتقرا صح. الفاحص بقى بيمشي على المسار الكامل من الجذر.
+function walk(root, acc, base) {
+  const top = base || root;
   let ents = [];
   try { ents = fs.readdirSync(root, { withFileTypes: true }); } catch (e) { return acc; }
   for (const it of ents) {
     const p = path.join(root, it.name);
-    if (it.isDirectory()) { if (!SKIP_DIRS.has(it.name)) walk(p, acc); continue; }
+    if (it.isDirectory()) { if (!SKIP_DIRS.has(it.name)) walk(p, acc, top); continue; }
     if (!/\.(js|cjs)$/.test(it.name)) continue;
-    const rel = path.relative(root, p).split(path.sep).join('/');
+    const rel = path.relative(top, p).split(path.sep).join('/');
     if (SKIP_FILES.test(rel)) continue;
     acc.push(rel);
   }
@@ -111,36 +115,36 @@ const GUARD_FILE = /(gate|guard)/i;
 function scan(root, opts) {
   const o = opts || {};
   const files = walk(root, []);
-  const all = new Map();      // rel -> { code (stripped، للاحتياط), ast | null }
+  // مروة واحدة لكل ملف: بنحسب التصديرات ونداءات الأسماء **ونرمي الشجرة** فورًا.
+  // (الإصدار اللي كان بيحتفظ بكل الـASTs كان بيموت Out of memory على ٣٥٤٠ ملف.)
+  const all = new Map();      // rel -> { exports: [{name,fn}], calls: Map|null, code: string|null }
   for (const rel of files) {
     try {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
       const p = A.parse(src);
-      // strip غالي — بنعمله بس للملفات اللي مش بتتفهم (احتياط)، مش لكل ملف
-      all.set(rel, { src: src, code: p.ok ? null : strip(src), ast: p.ok ? p.ast : null });
+      if (p.ok) {
+        all.set(rel, { exports: A.exports(p.ast), calls: A.calleeCounts(p.ast), code: null });
+      } else {
+        const code = strip(src);
+        all.set(rel, { exports: [...exportNames(code)].map((n) => ({ name: n, fn: isFunctionExport(code, n) })), calls: null, code: code });
+      }
     } catch (e) { }
   }
-  // عدّ النداءات: مروة واحدة لكل ملف (اسم ⇒ عدد) — الـAST بيتحلّل مرة واحدة، والاستعلام O(ملفات)
-  const perFile = new Map();
-  for (const [f, v] of all) perFile.set(f, v.ast ? A.calleeCounts(v.ast) : null);
   const callsOf = (name, skipFile) => {
     let n = 0;
     for (const [f, v] of all) {
       if (f === skipFile) continue;
-      const m = perFile.get(f);
-      if (m) { n += m.get(name) || 0; continue; }
+      if (v.calls) { n += v.calls.get(name) || 0; continue; }
       n += (v.code.match(new RegExp('\\b' + name.replace(/\$/g, '\\$') + '\\s*\\(', 'g')) || []).length;
     }
     return n;
   };
   const dead = [];
   for (const [rel, v] of all) {
-    if (rel.startsWith('test/')) continue;
+    if (rel.startsWith('test/')) continue;          // الاختبارات بتعدّ نداءات بس، مش بتعرّف حراس
     const isGuardFile = GUARD_FILE.test(path.basename(rel));
-    // التصديرات: من الـAST (نوع الدالة معروف) أو من النص لو الملف مش اتفسّر
-    const exps = v.ast ? A.exports(v.ast) : [...exportNames(v.code)].map((n) => ({ name: n, fn: isFunctionExport(v.code, n) }));
-    for (const ex of exps) {
-      if (!ex.fn) continue;   // الثوابت مش حراس
+    for (const ex of v.exports) {
+      if (!ex.fn) continue;                          // الثوابت مش حراس
       if (callsOf(ex.name, rel) === 0) dead.push({ file: rel, name: ex.name, guardFile: isGuardFile, calls: 0 });
     }
   }

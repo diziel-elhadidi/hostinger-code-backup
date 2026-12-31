@@ -151,7 +151,10 @@ function checkFile(rel, src) {
 }
 
 function scan(root) {
-  const files = walk(root, []).filter((f) => !f.startsWith('test/'));
+  // FREEVARS-SCOPE (٣١ ديسمبر ٢٠٢٦): الفاحص للسيرفر — كود المتصفح (`public/`) و`templates/` و`vendor/`
+  // ليهم سطح globals مختلف (window، مكتبات) فبيدوا إيجابيات كاذبة (~٤٠٠). النطاق: موديولات السيرفر.
+  const SKIP_SCOPE = ['test/', 'public/', 'templates/', 'vendor/', 'ops/', 'scripts/', 'app-private/'];
+  const files = walk(root, []).filter((f) => !SKIP_SCOPE.some((p2) => f.startsWith(p2)));
   const out = [];
   for (const rel of files) {
     let src = ''; try { src = fs.readFileSync(path.join(root, rel), 'utf8'); } catch (e) { continue; }
