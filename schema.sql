@@ -1743,7 +1743,8 @@ CREATE TABLE IF NOT EXISTS "offers" (
   "installment_request_at" TEXT,
   "plan_id" INTEGER,
   "price_confirmed_at" TEXT,
-  "price_confirmed_by" TEXT
+  "price_confirmed_by" TEXT,
+  pay_terms_requested TEXT
 );
 CREATE TABLE IF NOT EXISTS op_agent (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE, agent TEXT, party TEXT, pct REAL, status TEXT, reason TEXT, created_at TEXT, decided_at TEXT, set_by TEXT);
 CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
@@ -2045,7 +2046,8 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "reopened_by" TEXT,
   "s_div" REAL,
   "s_vat" TEXT,
-  "track_no" TEXT
+  "track_no" TEXT,
+  trailer_plate TEXT
 );
 CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS owner_pay_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_code TEXT, label TEXT, bank TEXT, account_no TEXT, iban TEXT, active INTEGER DEFAULT 1, approved_by TEXT, approved_at TEXT, created_by TEXT, created_at TEXT, changed_by TEXT, changed_at TEXT);
@@ -5219,4 +5221,200 @@ CREATE TABLE IF NOT EXISTS pay_terms_acceptances (
   ua TEXT,
   UNIQUE (user_id, version)
 );
+
+-- 2026-12-29 (MATCH-PAY-TERMS-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS pay_term_matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer TEXT NOT NULL,
+  carrier TEXT NOT NULL,
+  score INTEGER,
+  verdict TEXT,
+  reasons TEXT,
+  client_term TEXT,
+  carrier_term TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS pay_term_matches_offer ON pay_term_matches(offer);
+
+-- 2026-12-29 (CARRIER-SPECIALTY-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS carrier_specialty (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  supplier TEXT NOT NULL UNIQUE,
+  kind TEXT,
+  value TEXT,
+  trips INTEGER,
+  share REAL,
+  confidence REAL,
+  detail TEXT,
+  computed_at TEXT
+);
+
+-- 2026-12-29 (LOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS load_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  dock TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  tons REAL,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS load_plans_day ON load_plans(day, dock);
+
+-- 2026-12-29 (UNLOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS unload_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  receiver TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  eta TEXT,
+  tons REAL,
+  late INTEGER DEFAULT 0,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS unload_plans_day ON unload_plans(day, receiver);
+
+-- 2026-12-29 (SCALE-INTEGRATION-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS scale_readings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket TEXT NOT NULL UNIQUE,
+  operation TEXT,
+  side TEXT,
+  gross REAL,
+  tare REAL,
+  net_ton REAL,
+  unit TEXT,
+  stable INTEGER DEFAULT 1,
+  at TEXT,
+  source TEXT,
+  accepted INTEGER DEFAULT 0,
+  reason TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS scale_readings_op ON scale_readings(operation, side);
+
+-- 2026-12-29 (AFTER-HOURS-MONITOR-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS after_hours_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  kind TEXT,
+  severity TEXT,
+  count INTEGER,
+  first_at TEXT,
+  last_at TEXT,
+  off_hours_minutes INTEGER,
+  detail TEXT,
+  day TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS after_hours_alerts_day ON after_hours_alerts(day, severity);
 CREATE INDEX IF NOT EXISTS pay_terms_acc_party ON pay_terms_acceptances(party);
+
+-- BATCH-2 1229 (paytermsmatch/carrierspecialty/loadplan/scale/afterhours)
+
+-- 2026-12-29 (MATCH-PAY-TERMS-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS pay_term_matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer TEXT NOT NULL,
+  carrier TEXT NOT NULL,
+  score INTEGER,
+  verdict TEXT,
+  reasons TEXT,
+  client_term TEXT,
+  carrier_term TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS pay_term_matches_offer ON pay_term_matches(offer);
+
+-- 2026-12-29 (CARRIER-SPECIALTY-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS carrier_specialty (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  supplier TEXT NOT NULL UNIQUE,
+  kind TEXT,
+  value TEXT,
+  trips INTEGER,
+  share REAL,
+  confidence REAL,
+  detail TEXT,
+  computed_at TEXT
+);
+
+-- 2026-12-29 (LOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS load_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  dock TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  tons REAL,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS load_plans_day ON load_plans(day, dock);
+
+-- 2026-12-29 (UNLOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS unload_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  receiver TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  eta TEXT,
+  tons REAL,
+  late INTEGER DEFAULT 0,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS unload_plans_day ON unload_plans(day, receiver);
+
+-- 2026-12-29 (SCALE-INTEGRATION-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS scale_readings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket TEXT NOT NULL UNIQUE,
+  operation TEXT,
+  side TEXT,
+  gross REAL,
+  tare REAL,
+  net_ton REAL,
+  unit TEXT,
+  stable INTEGER DEFAULT 1,
+  at TEXT,
+  source TEXT,
+  accepted INTEGER DEFAULT 0,
+  reason TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS scale_readings_op ON scale_readings(operation, side);
+
+-- 2026-12-29 (AFTER-HOURS-MONITOR-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS after_hours_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  kind TEXT,
+  severity TEXT,
+  count INTEGER,
+  first_at TEXT,
+  last_at TEXT,
+  off_hours_minutes INTEGER,
+  detail TEXT,
+  day TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS after_hours_alerts_day ON after_hours_alerts(day, severity);

@@ -62,7 +62,7 @@ const inProject = (u, c, code) => { const s = projectScope(u, c); return !s || (
 function opsSet(u, c) {
   const key = 'ops:' + u.id + ':' + (u.employee || ''); c._scope = c._scope || new Map(); let s = c._scope.get(key); if (s) return s;
   s = { trucks: new Set(), parties: new Set(), trailers: new Set() };
-  for (const t of c.R.trucks) if ((emp(u) && t.ops_emp === emp(u)) || mine(t, u)) { s.trucks.add(t.code); for (const k of [t.supplier, t.owner1, t.owner2]) if (k) s.parties.add(k); if (t.trailer) s.trailers.add(t.trailer); }
+  for (const t of c.R.trucks) if ((emp(u) && t.ops_emp === emp(u)) || !t.ops_emp || mine(t, u)) { s.trucks.add(t.code); for (const k of [t.supplier, t.owner1, t.owner2]) if (k) s.parties.add(k); if (t.trailer) s.trailers.add(t.trailer); }
   for (const o of c.R.operations) if ((emp(u) && o.ops_emp === emp(u)) || mine(o, u)) { for (const k of [o.supplier, o.broker]) if (k) s.parties.add(k); }
   c._scope.set(key, s); return s;
 }
@@ -80,7 +80,7 @@ const RULES = {
     if (!inProject(u, c, f.project)) return false;   // WP-06: أوامر شغل مشاريعه بس
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
     if (u.role === 'operations') return true;                                             // أوامر الشغل وطلبات عروض الموردين (من غير أسعار العميل)
-    if (u.role === 'sales') return mine(f, u) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));
+    if (u.role === 'sales') return mine(f, u) || (!!emp(u) && String(f.sales_emp || '') === emp(u)) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));   // ORDER-FLOW-2026-12-29: الطلب المسند لموظف السيلز يظهر له حتى لو موظف العميل حد تاني
     return false;
   },
   operations(o, u, c) {

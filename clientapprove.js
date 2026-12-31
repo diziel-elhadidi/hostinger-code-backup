@@ -56,7 +56,8 @@ function portalUsers(client) {
   try { return D.db.prepare("SELECT id FROM users WHERE role='portal' AND active=1 AND party=?").all(String(client)).map((r) => r.id); } catch (e) { return []; }
 }
 // هل النقلة محتاجة طلب موافقة دلوقتي؟ (عربية + سواق + الحالة «بانتظار»)
-function needsAsk(o) { return !!(o && o.truck && o.driver && String(o.client_ok || '') === PENDING); }
+// MOVE-GATE-CLIENT-WINDOW-CLOSES: «فاضي» = لسه محتاج موافقة زي «بانتظار» — وإلا النقلة اللي بتتخلق من غير إسناد تفضل نافذتها مقفولة.
+function needsAsk(o) { return !!(o && o.truck && o.driver && (String(o.client_ok || '') === PENDING || String(o.client_ok || '') === '')); }
 
 // بيتنادى بعد حفظ النقلة (server.js: after(code)) — بيولّد سطر الطلب مرة واحدة لكل (نقلة/عربية/سواق)
 function afterAssign(code, u) {
@@ -64,6 +65,13 @@ function afterAssign(code, u) {
   const o = opOf(code);
   if (!o) return { ok: false, code: 'NOT_FOUND' };
   if (!o.truck || !o.driver) return { ok: false, code: 'NOT_ASSIGNED' };
+  // CLIENT-APPROVAL-PENDING-SET (٣٠ ديسمبر): مفيش أي حاجة كانت بتحط «بانتظار موافقة العميل» —
+  // afterAssign كان بيطلب PENDING مش بيكتبها، فالمسار كله كان ميت و client_ok فاضي على كل النقلات.
+  if (String(o.client_ok || '') === '') {
+    D.db.prepare('UPDATE operations SET client_ok=? WHERE code=?').run(PENDING, o.code);
+    o.client_ok = PENDING;
+    try { D.audit((u && (u.username || u.name)) || 'system', 'client_truck_ask_pending', 'operations', o.code, { truck: o.truck, driver: o.driver }); } catch (e) {}
+  }
   if (String(o.client_ok || '') !== PENDING) return { ok: false, code: 'NOT_PENDING', client_ok: o.client_ok || null };
   const ex = D.db.prepare('SELECT * FROM client_truck_asks WHERE op=? AND truck=? AND driver=?').get(o.code, o.truck, o.driver);
   if (ex) return { ok: true, already: true, id: ex.id, at: ex.at, sent: N(ex.users) > 0 };
@@ -129,8 +137,16 @@ function _stampOnBehalf(code, u, who, note) {
 }
 // (١) أدمن ديزل
 function staffOnBehalf(code, u, note) {
-  if (!isDzAdmin(u)) { const e = new Error('الموافقة بدل العميل من أدمن ديزل بس — موظفي التشغيل مايوقعوش مكان العميل'); e.status = 403; throw e; }
-  return _stampOnBehalf(code, u, 'أدمن ديزل', note);
+  // أدمن ديزل: صاحب القرار — يوافق من غير سبب.
+  if (isDzAdmin(u)) return _stampOnBehalf(code, u, 'أدمن ديزل', note);
+  // STAGE-8-CLIENT-OK-OPS (٣٠ ديسمبر، أمر محمد): مكتب التشغيل يقدر يسجّل موافقة العميل بالنيابة
+  // بسبب مكتوب إجباري + سطر تدقيق — من غير ما يبقى مسار تاني بيكتب نفس الأعمدة.
+  if (String((u && u.role) || '') !== 'operations') { const e = new Error('الموافقة بدل العميل: أدمن ديزل أو مكتب التشغيل بس'); e.status = 403; throw e; }
+  const why = String(note || '').trim();
+  if (why.length < 5) { const e = new Error('سبب الموافقة بالنيابة مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.'); e.status = 400; throw e; }
+  const out = _stampOnBehalf(code, u, 'مكتب التشغيل — بسبب مكتوب', why);
+  try { D.audit((u && u.username) || 'system', 'client_approve_on_behalf', 'operations', code, { reason: why.slice(0, 250), role: String(u && u.role || '') }); } catch (e) {}
+  return out;
 }
 // (٢) موظف عند العميل مسؤول عن التشغيل — على نقلات شركته بس. صاحب الحساب بيرجع null (ده العميل نفسه).
 function portalOnBehalf(code, u, perms, note) {
@@ -142,6 +158,31 @@ function portalOnBehalf(code, u, perms, note) {
   const party = String((u && u.party) || '');
   if (!party || String(o.client || '') !== party) { const e = new Error('الموافقة بالنيابة على نقلات شركتك بس'); e.status = 403; throw e; }
   return _stampOnBehalf(code, u, 'موظف عند العميل مسؤول عن التشغيل', note);
+}
+
+// CLIENT-TRUCK-REJECT (٣٠ ديسمبر): الرفض كان معرّف (REJECTED) ومش مستخدم في أي مكان —
+// يعني العميل/المكتب ماكانوش يقدروا يرفضوا العربية أصلاً. نفس قواعد الموافقة بالنيابة.
+function _stampReject(code, u, who, note) {
+  // REJECT-REASON-REQUIRED (قرار محمد ٣١ ديسمبر ٢٠٢٦): أي رفض لازم سبب مكتوب — حتى رفض الأدمن بالنيابة
+  const _why = String(note || '').trim();
+  if (_why.length < 5) { const e = new Error('سبب الرفض مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق وعلى النقلة.'); e.status = 400; throw e; }
+  const o = opOf(code);
+  if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
+  const cur = String(o.client_ok || '');
+  if (cur !== PENDING) { const e = new Error('النقلة مش بانتظار موافقة العميل (' + (cur || 'فاضي') + ') — مفيش رفض يتسجل'); e.status = 409; throw e; }
+  const by = String((u && (u.name || u.username)) || 'system');
+  const at = D.now();
+  const n = 'رفض بدل العميل — ' + who + (String(note || '').trim() ? ': ' + String(note).trim().slice(0, 250) : '');
+  D.db.prepare('UPDATE operations SET client_ok=?, client_ok_at=?, client_ok_by=?, client_ok_note=?, status=? WHERE code=?').run(REJECTED, at, by + ' (بدل العميل)', n, 'قيد التفاوض', o.code);
+  try { D.audit(by, 'client_truck_reject_onbehalf', 'operations', o.code, { truck: o.truck, driver: o.driver, on_behalf_of: o.client || null, who: who, role: (u && u.role) || null, note: String(note || '').slice(0, 250) }); } catch (e) {}
+  return { ok: true, op: o.code, client_ok: REJECTED, client_ok_by: by + ' (بدل العميل)', client_ok_at: at, note: n };
+}
+function rejectOnBehalf(code, u, note) {
+  if (isDzAdmin(u)) return _stampReject(code, u, 'أدمن ديزل', note);
+  if (String((u && u.role) || '') !== 'operations') { const e = new Error('رفض العربية بدل العميل: أدمن ديزل أو مكتب التشغيل بس'); e.status = 403; throw e; }
+  const why = String(note || '').trim();
+  if (why.length < 5) { const e = new Error('سبب الرفض بالنيابة مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.'); e.status = 400; throw e; }
+  return _stampReject(code, u, 'مكتب التشغيل — بسبب مكتوب', why);
 }
 
 function list(q) {
@@ -171,6 +212,11 @@ async function route(ctx) {
     if (!SEND.includes(role)) throw forbid('إرسال طلب الموافقة للتشغيل والإدارة');
     return send(res, 200, sendAsk(decodeURIComponent(p[1]), u)), true;
   }
+  // CLIENT-TRUCK-REJECT: رفض العربية بدل العميل — نفس قواعد الموافقة
+  if (method === 'POST' && p[1] && p[2] === 'reject-onbehalf') {
+    let b2 = {}; try { b2 = (ctx.readBody && ctx.req) ? await ctx.readBody(ctx.req) : {}; } catch (e) { b2 = {}; }
+    return send(res, 200, rejectOnBehalf(decodeURIComponent(p[1]), u, (b2 && (b2.note || b2.reason)) || '')), true;
+  }
   // أمر-١٨١: الموافقة بدل العميل من مسار الموظفين — أدمن ديزل بس (الصلاحية جوه staffOnBehalf)
   if (method === 'POST' && p[1] && p[2] === 'onbehalf') {
     let b = {}; try { b = (ctx.readBody && ctx.req) ? await ctx.readBody(ctx.req) : {}; } catch (e) { b = {}; }
@@ -179,4 +225,4 @@ async function route(ctx) {
   throw nf('مسار طلبات الموافقة غير موجود');
 }
 
-module.exports = { ensure, afterAssign, sendAsk, list, route, needsAsk, portalUsers, PENDING, REJECTED, APPROVED, READ, SEND, isDzAdmin, staffOnBehalf, portalOnBehalf };
+module.exports = { ensure, afterAssign, sendAsk, list, route, needsAsk, portalUsers, PENDING, REJECTED, APPROVED, READ, SEND, isDzAdmin, staffOnBehalf, portalOnBehalf, rejectOnBehalf };

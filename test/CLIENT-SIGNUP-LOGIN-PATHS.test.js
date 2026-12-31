@@ -27,7 +27,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(l1.status !== 401, '٣) الرقم السري الصح مش بيترفض', l1.status);
 
     // المسار التاني: إيميل + كود (السيرفر)
-    const e = await _inproc('POST', '/api/signup', { body: { kind: 'client', name: 'عميل إيميل', phone: '01001119402', password: 'Abc12345', email: 'login.paths.1229@gmail.com', client_class: 'فرد', accept_terms: true } });
+    const e = await _inproc('POST', '/api/signup', { body: { kind: 'client', name: 'عميل إيميل', phone: '01001119402', password: 'Abc12345', email: 'login.paths.1229@gmail.com', client_class: 'فرد', national_id: '29001011234504', accept_terms: true } });
     ok(e.status === 200 && e.json && e.json.need_email_otp === true, '٤) المسار التاني: تسجيل بإيميل بيطلب كود تحقق', e.status);
     const send = await _inproc('POST', '/api/auth/otp/send', { body: { email: 'login.paths.1229@gmail.com' } });
     ok(send.status === 200, '٥) مسار «إيميل + كود» للدخول شغال على السيرفر (auth/otp/send)', send.status + ' ' + String(send.body).slice(0, 100));

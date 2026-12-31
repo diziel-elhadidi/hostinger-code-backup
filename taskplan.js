@@ -93,7 +93,7 @@ const SEED = [
   ['landing', 'نموذج طلب على الموقع', 'منفذ', 2, 'landing-rfq.js — طلب من الموقع بيسجّل عميل محتمل', 1],
   ['landing', 'صفحة لكل ميزة', 'مخطط', 4, '', 1],
   ['landing', 'فحص المدخلات وحد الطلبات', 'مخطط', 4, '', 1],
-  ['provider_app', 'تطبيق الشريك (APK)', 'منفذ', 4, 'public/download/diziel-partner.apk موجود', 1],
+  ['provider_app', 'تطبيق الشريك على Google Play', 'منفذ', 4, 'https://play.google.com/store/apps/details?id=app.diziel.partner', 1],
   ['provider_app', 'قطع غيار', 'مخطط', 4, '', 2],
   ['provider_app', 'سولار', 'مخطط', 4, '', 2],
   ['provider_app', 'زيوت', 'مخطط', 4, '', 2],

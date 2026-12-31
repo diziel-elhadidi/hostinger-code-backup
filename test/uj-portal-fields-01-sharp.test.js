@@ -29,7 +29,7 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ب�
 (async () => {
   const P = 'C-PF1S';
   // ٢٥ ديسمبر ٢٠٢٦ (PARTY-CLIENT-CLASS): البوابة بترفض أي طلب نقل قبل ما نوع العميل (فرد/شركة) يتسجل على الطرف.
-  ins('parties', { code: P, name: 'عميل سماح', type: 'عميل مباشر', client_class: 'فرد', status: 'نشط', approval: 'معتمد', phone: '01000000117', email: 'pf1s@x.co', is_test: 0 });
+  ins('parties', { code: P, name: 'عميل سماح', type: 'عميل مباشر', client_class: 'فرد', national_id: '29001011234549', status: 'نشط', approval: 'معتمد', phone: '01000000117', email: 'pf1s@x.co', is_test: 0 });
   ins('attachments', { entity: 'parties', ref_code: P, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   const U = Number(ins('users', { username: 'pf1s_u', name: 'عميل سماح', role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: P, email: 'pf1s@x.co', perms: JSON.stringify({ accounts: true, request: true }) }).lastInsertRowid);
   const tok = 'tok-pf1s-' + Math.random().toString(36).slice(2);

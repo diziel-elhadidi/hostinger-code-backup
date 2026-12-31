@@ -9,7 +9,7 @@ const N = require('./_named')('CLIENT-AUTO-APPROVAL-ON-SIGNUP');
 const H = require('./_evharness').boot('autoappr');
 (async () => {
   const phone = '01001119801';
-  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل تلقائي', phone, password: 'secret123', client_class: 'فرد', accept_terms: true } });
+  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل تلقائي', phone, password: 'secret123', client_class: 'فرد', national_id: '29001011234501', accept_terms: true } });
   N.ok(r.status === 200, '١) التسجيل بينجح', r.status + ' ' + String(r.body).slice(0, 120));
   const u = H.db.prepare('SELECT id,role,party,active FROM users WHERE phone=?').get(phone) || {};
   N.ok(u.role === 'portal' && Number(u.active) === 1, '٢) الحساب بقى portal ونشط فورًا', JSON.stringify(u));

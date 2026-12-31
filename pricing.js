@@ -94,7 +94,7 @@ function floorFor(cfg, tons) {
 }
 
 function defaults() {
-  const types = (D.getSettings().lists.truck_types || []).slice(0, 30);
+  const types = ((D.getSettings().lists.pricing_truck_types && D.getSettings().lists.pricing_truck_types.length) ? D.getSettings().lists.pricing_truck_types : (D.getSettings().lists.truck_types || [])).slice(0, 30);
   return {
     enabled: true, public_on: true, show_tariff: true, base_tons: 30, min_km: 50,
     // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): معادلة التسعير v2 — ٥ شرائح كيلومتر، وسعر الطن/كم في كل شريحة إعداد من شاشة التسعير مش رقم مدفون.

@@ -51,7 +51,7 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
 
 (async () => {
   const PA = 'C-BIDA', PS = 'S-BID1';
-  ins('parties', { client_class: 'فرد', code: PA, name: 'عميل عروض', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000041', email: 'ba@x.co', is_test: 0 });
+  ins('parties', { client_class: 'فرد', national_id: '29001011234539', code: PA, name: 'عميل عروض', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000041', email: 'ba@x.co', is_test: 0 });
   D.db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(PA);
   ins('attachments', { entity: 'parties', ref_code: PA, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   ins('parties', { code: PS, name: 'مورد عروض', type: 'مورد', status: 'نشط', approval: 'معتمد', phone: '01000000042', email: 'bs@x.co', is_test: 0 });

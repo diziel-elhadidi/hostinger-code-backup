@@ -28,7 +28,7 @@ const signup = async (body, ip) => {
   const bad = (m) => { const e = new Error(m); e.isBad = true; throw e; };
 
   // ١) عميل «فرد» من مسار التسجيل الحقيقي
-  const r1 = await signup({ kind: 'client', name: 'عميل فرد للاختبار', phone: '01098765432', password: 'StrongPass!23456', email: 'qa-cc-ind@example.com', client_class: 'فرد' });
+  const r1 = await signup({ kind: 'client', name: 'عميل فرد للاختبار', phone: '01098765432', password: 'StrongPass!23456', email: 'qa-cc-ind@example.com', client_class: 'فرد', national_id: '29001011234518' });
   H.ok('PARTY-CLIENT-CLASS · تسجيل العميل «فرد» عدّى', r1.code === 200 || r1.code === 201, r1.code + ' ' + JSON.stringify(r1.out).slice(0, 160));
   const u1 = H.db.prepare('SELECT * FROM users WHERE phone=?').get('01098765432');
   const p1 = u1 && u1.party ? H.db.prepare('SELECT * FROM parties WHERE code=?').get(u1.party) : null;
@@ -69,7 +69,7 @@ const signup = async (body, ip) => {
   // ٥) المسار الإداري: تعديل التصنيف من فورم الطرف (prepare) — العمود بقى حقل في schema الطرف
   const SRV = require('../server');
   const p2row = H.db.prepare('SELECT * FROM parties WHERE code=?').get(u2.party);
-  const pr = SRV.prepare('parties', { client_class: 'فرد' }, admin, p2row);
+  const pr = SRV.prepare('parties', { client_class: 'فرد', national_id: '29001011234519' }, admin, p2row);
   H.db.prepare('UPDATE parties SET client_class=? WHERE code=?').run(pr.out.client_class, u2.party);
   const p2c = H.db.prepare('SELECT client_class FROM parties WHERE code=?').get(u2.party);
   H.ok('PARTY-CLIENT-CLASS · الإداري بيغيّر التصنيف من مسار prepare', p2c && p2c.client_class === 'فرد', JSON.stringify(p2c));

@@ -15,6 +15,14 @@ function hasPod(opCode) {
   if (!opCode) return false;
   try { return !!D.db.prepare("SELECT 1 FROM attachments WHERE entity='operations' AND ref_code=? AND kind=? LIMIT 1").get(String(opCode), K.POD_KIND); } catch (e) { return false; }
 }
+// POD-MISSING-TWO-SOURCES (٣٠/١٢/٢٠٢٦): نص توقيع المستلم على البوليصة — نص إثبات التسليم المكتمل مع صورة POD.
+function receiverSig(opCode) {
+  if (!opCode) return false;
+  try {
+    const r = D.db.prepare("SELECT COUNT(*) c FROM bol_signatures s JOIN bols b ON b.id=s.bol_id WHERE b.op_code=? AND s.role IN ('receiver','client','shipper')").get(String(opCode));
+    return !!(r && +r.c > 0);
+  } catch (e) { return false; }
+}
 function proofOf(entity, row, verified, u) {
   if (!needs(entity, row)) return { patch: {} };
   if (entity === 'ledger' && String(row.type || '') === 'تحصيل من عميل' && String(row.operation || '').trim() && !hasPod(row.operation)) return { missing: true, msg: MSG_POD, need_pod: true };
@@ -29,4 +37,4 @@ function proofOf(entity, row, verified, u) {
   return { missing: true };
 }
 const MSG = 'العملية دي من غير رقم مرجع ولا إيصال مرفوع. اكتب المرجع، أو ارفع الإيصال، أو أكّد إنك تحققت من الدفع بنفسك (هيتسجل بعلامة "تحقق محاسب").';
-module.exports = { proofOf, MSG, MSG_CASH, MSG_REF, MSG_POD, PAY_LEDGER, hasPod };
+module.exports = { receiverSig, proofOf, MSG, MSG_CASH, MSG_REF, MSG_POD, PAY_LEDGER, hasPod };
