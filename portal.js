@@ -1439,11 +1439,14 @@ function statement(u, cur) {
     let bal = 0; const lines = s.lines.filter(keep).map((l) => { bal = Math.round((bal + (Number(l.invoice) || 0) - (Number(l.payment) || 0)) * 100) / 100; return Object.assign({}, l, { balance: bal }); });
     const invoiced = Math.round(lines.reduce((a, l) => a + (Number(l.invoice) || 0), 0) * 100) / 100;
     const paid = Math.round(lines.reduce((a, l) => a + (Number(l.payment) || 0), 0) * 100) / 100;
-    return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), scoped: true,
+    return { currency: s.currency, currencies: s.currencies, credit_limit: (s.party && s.party.credit_limit) ?? null, credit_status: (s.party && s.party.credit_status) ?? null, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), scoped: true,
       totals: { invoiced, paid, balance: Math.round((invoiced - paid) * 100) / 100, overdue: 0, pending: null },
       insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: '', lines: lines.map(cliLine) };
   }
-  return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), totals: (() => { const _r2 = (v) => Math.round((Number(v) || 0) * 100) / 100; const _inv = _r2(s.lines.reduce((a, l) => a + (Number(l.invoice) || 0), 0)); const _pay = _r2(s.lines.reduce((a, l) => a + (Number(l.payment) || 0), 0)); return { invoiced: _inv, paid: _pay, balance: _r2(_inv - _pay), overdue: s.party.overdue, pending: s.party.pending ?? null }; })(),   /* ٢٩ ديسمبر ٢٠٢٦: الإجمالي من الصفوف اللي على الشاشة — كانت من تجميعة العملة الأساسية فبتطلع صفر لو الفواتير على عملة تانية */
+  // DEC-317780703 (قرار محمد ٣١/١٢): حد الائتمان وحالته يوصلوا لشاشة العميل — الكارت يظهر بس لو فيه حد محدد
+  return { currency: s.currency, currencies: s.currencies, credit_limit: (s.party && s.party.credit_limit) ?? null, credit_status: (s.party && s.party.credit_status) ?? null, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), // DEF-020 (قرار محمد ٣١/١٢): مصدر واحد للأرقام — نفس أرقام المحرّك (compute.statement → s.party)،
+  // مش إعادة حساب من الصفوف المعروضة. إعادة الحساب كانت بتخلي رصيد الكشف يختلف عن رصيد الرئيسية.
+  totals: { invoiced: s.party.invoiced, paid: s.party.paid, balance: s.party.balance, overdue: s.party.overdue, pending: s.party.pending ?? null },   /* ٢٩ ديسمبر ٢٠٢٦: الإجمالي من الصفوف اللي على الشاشة — كانت من تجميعة العملة الأساسية فبتطلع صفر لو الفواتير على عملة تانية */
     insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: '', lines: s.lines.map(cliLine) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
 }
 
@@ -2619,7 +2622,7 @@ async function route(ctx) {
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
           const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
-          const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT && !K.TEST_FLAG(r))[0];
+          const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
           if (_open && _open.code) return send(res, 200, { code: _open.code, status: _open.status || 'مسودة', reused: true }), true; }
         // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
         // الشاشة تعرضها بلينك مباشر بدل ما يقف عند سدّ من غير مخرج.
@@ -2644,6 +2647,8 @@ async function route(ctx) {
           if (_drIn.pickup_at) put('pickup_at', String(_drIn.pickup_at).trim().slice(0, 40));
           if (_drIn.calc) put('calc', String(_drIn.calc).trim().slice(0, 40));
           if (_drIn.tons && Number(_drIn.tons) > 0) put('tons', Number(_drIn.tons));
+          if (_drIn.cargo) put('cargo', String(_drIn.cargo).trim().slice(0, 200));   // DEF-089 (٣١ ديسمبر ٢٠٢٦): cargo كان بيتوه — prepare بيرمي أي حقل مش في allowFields، والحفظ الصريح ده كان ناسيه
+          if (_drIn.special_terms) put('special_terms', String(_drIn.special_terms).trim().slice(0, 500));   // DEF-089: نفس السبب — الشروط الخاصة كانت بتضيع من المسودة
           if (sets.length) { vals.push(dcode); D.db.prepare('UPDATE offers SET ' + sets.join(', ') + ' WHERE code=?').run(...vals); D.bump(); }
         } catch (e) { if (e && e.status === 400) throw e; }
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
