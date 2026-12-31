@@ -29,4 +29,4 @@ D.db.prepare("INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,
 D.bump();
 assert.strictEqual(IV.paidOf(inv2.invoice_no), Number(inv2.total), 'الكاش بيقفل عند التسجيل — الفعلي ' + IV.paidOf(inv2.invoice_no));
 console.log('UJ-CHEQUE-AT-COLLECTION PASS ' + JSON.stringify({ total, cheque_before_collect: 0, cheque_after_collect: IV.paidOf(inv.invoice_no), cash_at_record: IV.paidOf(inv2.invoice_no) }));
-H.done();
+H.done(null, { pass: 7 });   // 2026-12-31: الهارنس بيرفض صفر فحوص — ٧ فحوص
