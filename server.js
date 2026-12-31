@@ -1850,6 +1850,8 @@ async function apiInner(req, res, url) {
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
   if (await require('./report').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
   if (await require('./disputeguide').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;
+  // UJ-DISP-13-13 (DEF-232، ٣١ ديسمبر ٢٠٢٦): كتالوج إجراءات النظام الأوتوماتيكية (قراءة).
+  if (await require('./disputeguide').routeAuto({ res, p, method, u: getUser(req), send, forbid })) return;
   if (await require('./docprint').route({ req, res, p, method, u: getUser(req), send, bad, forbid })) return;
   if (await require('./claimstore').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./speed').route({ req, res, p, method, u: getUser(req), send, forbid, bad })) return;   // UJ-SEO-5: قياس سرعة الصفحات العامة المسجّل   // UJ-CLOSE-03: ملف مطالبة التأمين — مستند مش فلوس (صفر قيود مالية)   // UJ-CLOSE-03: طباعة إثبات التسليم وتصريح الدخول وسند العهدة   // UJ-DISP-13: دليل الاستجابة السريعة لكل نوع نزاع/حادث — خطوات مرتّبة + تنفيذ مسجّل   // البلاغ العام: /report بدون تسجيل دخول + صندوق مراجعة للموظفين   // طلب عرض سعر من صفحة /quote (إيميلات الحملة)   // أسعار النقل الدولي من الشيت + الحجز من الموقع   // أرقام الموقع الحقيقية + عدّاد الاستخدام
