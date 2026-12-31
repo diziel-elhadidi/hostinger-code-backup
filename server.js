@@ -5712,6 +5712,23 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
     const hit = ZC.get(key);
     if (hit && hit.buf) { res.writeHead(_is404 ? 404 : 200, Object.assign(hdrs, { 'Content-Encoding': enc, 'Vary': 'Accept-Encoding', 'Content-Length': hit.buf.length })); return res.end(hit.buf); }
     if (st.size > 4096) zcompress(full, key, enc);   // أول طلب بعد التشغيل: يتبعت عادي، والضغط بيجري في الخلفية من غير ما يحجز السيرفر
+    // APP-LOGIN-16S/17S (٣١ ديسمبر ٢٠٢٦): الملفات الكبيرة (main.dart.js لتطبيقات فلاتر — ١٦٫٤ ميجا
+    //   للشريك) كانت أول زيارة بعد كل تشغيل تاخد الملف خام: ١٦ ميجا على الموبايل = ١٦ ثانية صفحة بيضا.
+    //   الضغط في الخلفية ما بيساعدش أول زائر. هنا بنضغط **بث** (stream) للطلب ده نفسه: أول بايت
+    //   بيطلع فورًا، والمتصفح بيستقبل ~٤ ميجا بدل ١٦.
+    if (!hit && st.size > 4e6) {
+      try {
+        const zlib = require('zlib');
+        const stream = enc === 'br'
+          ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: st.size } })
+          : zlib.createGzip({ level: 1 });
+        res.writeHead(_is404 ? 404 : 200, Object.assign(hdrs, { 'Content-Encoding': enc, 'Vary': 'Accept-Encoding', 'Cache-Control': hdrs['Cache-Control'] || 'public, max-age=86400' }));
+        const src = fs.createReadStream(full);
+        src.on('error', () => { try { res.destroy(); } catch (e) {} });
+        stream.on('error', () => { try { res.destroy(); } catch (e) {} });
+        return src.pipe(stream).pipe(res);
+      } catch (e) { /* أي عطل في البث — نكمل بالمسار العادي تحت */ }
+    }
   }
   res.writeHead(_is404 ? 404 : 200, hdrs);
   const _stm = fs.createReadStream(full);
@@ -5725,7 +5742,7 @@ function zcompress(full, key, enc) {
   fs.readFile(full, (e, raw) => { if (e) return ZC.delete(key); const cb = (er, out) => { if (er) ZC.delete(key); else ZC.set(key, { buf: out }); };
     if (enc === 'br') require('zlib').brotliCompress(raw, { params: { [require('zlib').constants.BROTLI_PARAM_QUALITY]: 5, [require('zlib').constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, cb); else require('zlib').gzip(raw, { level: 6 }, cb); });
 }
-function zprewarm() { for (const f of ['app.js', 'style.css', 'i18n-en.js', 'adv.js', 'index.html']) { try { const full = path.join(PUB, f), st = fs.statSync(full); for (const enc of ['br', 'gzip']) zcompress(full, enc + '|' + full + '|' + st.mtimeMs + '|' + st.size, enc); } catch {} } }
+function zprewarm() { for (const f of ['app.js', 'style.css', 'i18n-en.js', 'adv.js', 'index.html', 'app/partner/main.dart.js', 'app/client/main.dart.js', 'app/staff/main.dart.js']) { try { const full = path.join(PUB, f), st = fs.statSync(full); for (const enc of ['br', 'gzip']) zcompress(full, enc + '|' + full + '|' + st.mtimeMs + '|' + st.size, enc); } catch {} } }
 // العروض بتمشي مع مرحلة العميل المحتمل: تم إرسال العرض ← مرسل للعميل، قيد التفاوض ← تفاوض، تم الفوز ← تم الاتفاق (أمر شغل)، مفقودة ← مرفوض.
 // لقدام بس (العرض ما بيرجعش لورا لو المرحلة رجعت)، والعروض المقفولة (تم الاتفاق / مرفوض / ملغي) ما بتتلمسش. كل نقل بيعدّي على نفس قواعد حفظ العرض (موافقة الإدارة وغيرها)،
 // وإن كان عرض لا يمكن نقله يرجع تنبيه بالسبب دون أن يوقف نقل العميل المحتمل.
@@ -5965,7 +5982,30 @@ async function handle(req, res) {
         const st = fs.statSync(full); if (!st.isFile()) throw new Error('notfile');
         const ext = path.extname(full).toLowerCase();
         const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.map': 'application/json' , '.wasm': 'application/wasm', '.otf': 'font/otf', '.apk': 'application/vnd.android.package-archive', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+        // APP-LOGIN-16S/17S (٣١ ديسمبر ٢٠٢٦): بندل فلاتر (main.dart.js = ١٦٫٤ ميجا للشريك) كان بيتخدم
+        //   خام وبـno-store: كل فتح للتطبيق بينزّل ١٦ ميجا من الأول، والموبايل ياخد ١٦ ثانية صفحة بيضا.
+        //   الحل هنا: ضغط بث (br/gzip) للنصوص + كاش طويل للأصول المبصومة (main.dart.js وassets)
+        //   وno-store لملفات الإقلاع اللي بتتغير (index.html · flutter_bootstrap.js · service worker).
+        const ae = String(req.headers['accept-encoding'] || '');
+        const isText = /\.(js|mjs|json|css|html|txt|wasm|symbols)$/.test(ext);
+        const bootFile = /(^|\/)(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|flutter\.js|version\.json)$/i.test(rel);
+        const cc = bootFile ? 'no-store' : 'public, max-age=604800, must-revalidate';
+        const hdrs = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cc, 'X-Robots-Tag': 'noindex, nofollow' };
+        if (!bootFile) { try { hdrs['ETag'] = 'W/"' + st.size.toString(16) + '-' + Math.round(st.mtimeMs).toString(16) + '"'; if (String(req.headers['if-none-match'] || '') === hdrs['ETag']) { res.writeHead(304, hdrs); return res.end(); } } catch (e) {} }
+        if (isText && st.size > 4096 && /\b(br|gzip)\b/.test(ae)) {
+          const zlib = require('zlib');
+          const enc = /\bbr\b/.test(ae) ? 'br' : 'gzip';
+          hdrs['Content-Encoding'] = enc; hdrs['Vary'] = 'Accept-Encoding';
+          res.writeHead(200, hdrs);
+          if (req.method === 'HEAD') return res.end();
+          const stream = enc === 'br' ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: st.size } }) : zlib.createGzip({ level: 1 });
+          const src = fs.createReadStream(full);
+          src.on('error', () => { try { res.destroy(); } catch (e) {} });
+          stream.on('error', () => { try { res.destroy(); } catch (e) {} });
+          return src.pipe(stream).pipe(res);
+        }
+        hdrs['Content-Length'] = st.size;
+        res.writeHead(200, hdrs);
         if (req.method === 'HEAD') return res.end();
         return fs.createReadStream(full).pipe(res);
       } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
@@ -6193,7 +6233,7 @@ if (require.main === module) {
   try { require('./schemaguard').checkAtBoot(D.db); } catch (e) { console.error('[schemaguard] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
   // COLD-START-23S: التسخين قبل فتح البورت — لو فشل بنكمل عادي (بنطبع الخطأ بس).
   try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
-  server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
+  server.listen(PORT, () => { console.log(`Server on :${PORT}  data=${D.DATA_DIR}`); try { setImmediate(() => { try { zprewarm(); } catch (e) {} }); } catch (e) {} });
   // UJ-PERF-01 (2026-12-22): تسخين موديولات اللوحة عند الإقلاع.
   // ليه: أول /api/home بارد كان بيدفع ~9-12 ثانية، وأغلبها تحميل كسول لـ341 موديول جوه الطلب.
   // LiteSpeed بيعيد تشغيل التطبيق بعد 5 دقايق خمول، فالتكلفة دي كان أول مستخدم بيدفعها.
