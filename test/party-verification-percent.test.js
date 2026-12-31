@@ -16,7 +16,7 @@ let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + String(x).slice(0, 240) : '')); } else console.log('✓ ' + l); };
 
 (async () => {
-  // شركة كاملة البيانات (٥ من ٥) · شركة ناقصة · فرد
+  // شركة كاملة البيانات (٢ من ٢ — PARTY-DOCS-ARE-TWO) · شركة ناقصة · فرد
   H.ins('parties', { code: 'CL-VF', name: 'شركة موثقة', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة', commercial_reg: 'CR-1', tax_no: 'TX-1', address: 'القاهرة', phone: '01000000111' });
   H.ins('parties', { code: 'CL-VP', name: 'شركة ناقصة', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة', commercial_reg: 'CR-2', address: 'الجيزة', phone: '01000000222' });
   H.ins('parties', { code: 'CL-VI', name: 'فرد كامل', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', national_id: '29001010101010', phone: '01000000333' });
@@ -31,7 +31,9 @@ const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + 
   ok(r1.status === 200, '١) رئيسية الشركة ٢٠٠', r1.status);
   const j1 = r1.json || {};
   ok(j1.account_docs_pct === 100, '١) النسبة ١٠٠', j1.account_docs_pct);
-  ok(j1.account_docs_done === 5 && j1.account_docs_total === 5, '١) ٥ من ٥', JSON.stringify({ d: j1.account_docs_done, t: j1.account_docs_total }));
+  // PARTY-DOCS-ARE-TWO (قرار محمد ٣١ ديسمبر ٢٠٢٦، عبر main): ورق الشركة المطلوب = ٢ (السجل التجاري + البطاقة
+  // الضريبية) — نفس قايمة بوابة الطلب. كان ٥ قبل القرار، والفحص ده كان مثبّت الـ٥.
+  ok(j1.account_docs_done === 2 && j1.account_docs_total === 2, '١) ٢ من ٢', JSON.stringify({ d: j1.account_docs_done, t: j1.account_docs_total }));
   ok((j1.account_docs_missing_ar || []).length === 0, '١) مفيش ناقص', JSON.stringify(j1.account_docs_missing_ar));
   ok(j1.account_docs_exempt === true, '١) معفي من الديبوزيت', j1.account_docs_exempt);
   ok(String(j1.account_docs_exempt_reason || '') === '', '١) ومن غير سبب منع', j1.account_docs_exempt_reason);

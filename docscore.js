@@ -37,12 +37,17 @@ const DEFAULTS = {
       { k: 'criminal', ar: 'صحيفة الحالة الجنائية', en: 'Criminal record', w: 10, req: false, any: [{ kind: 'صحيفة الحالة الجنائية' }] },
       { k: 'medical', ar: 'الفحص الطبي', en: 'Medical check', w: 5, req: false, any: [{ kind: 'فحص طبي' }] }
     ],
+    // PARTY-DOCS-ARE-TWO (قرار محمد ٣١ ديسمبر ٢٠٢٦، عبر main): ورق العميل المطلوب = **٢ بس**:
+    //   السجل التجاري + البطاقة الضريبية — ودي نفس القايمة اللي بوابة الطلب بتمنع عليها فعلًا
+    //   (idverify.requirements('client','شركة') = [CR, TAX] · reqquote.clientDocs). البوابة كانت صح،
+    //   والتقرير والشاشة كانوا غلط (٤ و٥). «بطاقة الممثل القانوني» و«عقد التوريد الموقّع» بقوا **اختياريين**:
+    //   لسه بيتحسبوا لو موجودين ومعتمدين (بيزودوا النسبة)، بس مابيمنعوش الطلب ومش في «الناقص».
     parties: [
-      { k: 'commercial_reg', ar: 'السجل التجاري', en: 'Commercial register', w: 25, req: true, any: [{ kind: 'السجل التجاري' }, { field: 'commercial_reg', valid: 'filled' }] },
-      { k: 'tax', ar: 'البطاقة الضريبية', en: 'Tax card', w: 25, req: true, any: [{ kind: 'البطاقة الضريبية' }, { field: 'tax_no', valid: 'filled' }] },
-      { k: 'id', ar: 'بطاقة الممثل القانوني', en: 'Legal representative ID', w: 20, req: true, any: [{ kind: 'صورة البطاقة' }, { field: 'national_id', valid: 'national_id' }] },
-      { k: 'contract', ar: 'عقد التوريد الموقّع', en: 'Signed supply contract', w: 20, req: true, any: [{ kind: 'عقد توريد' }, { kind: 'عقد' }] },
-      { k: 'bank_letter', ar: 'خطاب بنكي', en: 'Bank letter', w: 10, req: false, any: [{ kind: 'خطاب بنكي' }] }
+      { k: 'commercial_reg', ar: 'السجل التجاري', en: 'Commercial register', w: 40, req: true, any: [{ kind: 'السجل التجاري' }, { field: 'commercial_reg', valid: 'filled' }] },
+      { k: 'tax', ar: 'البطاقة الضريبية', en: 'Tax card', w: 40, req: true, any: [{ kind: 'البطاقة الضريبية' }, { field: 'tax_no', valid: 'filled' }] },
+      { k: 'id', ar: 'بطاقة الممثل القانوني', en: 'Legal representative ID', w: 10, req: false, any: [{ kind: 'صورة البطاقة' }, { field: 'national_id', valid: 'national_id' }] },
+      { k: 'contract', ar: 'عقد التوريد الموقّع', en: 'Signed supply contract', w: 10, req: false, any: [{ kind: 'عقد توريد' }, { kind: 'عقد' }] },
+      { k: 'bank_letter', ar: 'خطاب بنكي', en: 'Bank letter', w: 0, req: false, any: [{ kind: 'خطاب بنكي' }] }
     ]
   },
   gates: { trucks: { min: 70 }, drivers: { min: 60 } },
@@ -320,23 +325,27 @@ function _signedContract(code) {
     return !!r;
   } catch (e) { return false; }
 }
+// PARTY-DOCS-ARE-TWO (قرار محمد ٣١ ديسمبر ٢٠٢٦، عبر main): نسبة توثيق حساب الشركة بتتحسب من **نفس الورقين**
+//   اللي البوابة بتمنع عليهم: السجل التجاري + البطاقة الضريبية. العنوان/التليفون الموثّق/العقد الموقّع
+//   خرجوا من «المطلوب» (كانوا بيلزّموا الشاشة بـ«٠ من ٥» على حساب ورفه مكتمل).
 const PARTY_FIELDS = {
   company: [
     { k: 'commercial_reg', ar: 'السجل التجاري', en: 'Commercial register' },
-    { k: 'tax_card', ar: 'البطاقة الضريبية', en: 'Tax card' },
-    { k: 'address', ar: 'العنوان', en: 'Address' },
-    { k: 'phone_verified', ar: 'تليفون موثّق', en: 'Verified phone' },
-    { k: 'signed_contract', ar: 'عقد موقّع', en: 'Signed contract' }
+    { k: 'tax_card', ar: 'البطاقة الضريبية', en: 'Tax card' }
   ],
   individual: [
     { k: 'national_id', ar: 'الرقم القومي', en: 'National ID' },
     { k: 'phone_verified', ar: 'تليفون موثّق', en: 'Verified phone' }
   ]
 };
-function _partyHas(party, k) {
+// PARTY-DOCS-ARE-TWO: الورق المرفوع والمعتمد على الطرف بيتحسب زي الحقل المسجّل بالظبط.
+//   قبل كده الشاشة كانت بتقرا حقول parties بس، فحساب ورفه مرفوع ومعتمد كان يبان «٠ من ٢»
+//   والبوابة بتعدّيه — مصدرين بيتخالفوا على نفس الحساب.
+const _approvedKinds = (atts, kinds) => (atts || []).some((a) => kinds.indexOf(String((a && a.kind) || '').trim()) > -1 && String((a && a.review) || '').trim() === 'معتمد');
+function _partyHas(party, k, atts) {
   switch (k) {
-    case 'commercial_reg': return _filled(party.commercial_reg);
-    case 'tax_card': return _filled(party.tax_no);
+    case 'commercial_reg': return _filled(party.commercial_reg) || _approvedKinds(atts, ['السجل التجاري', 'سجل تجاري']);
+    case 'tax_card': return _filled(party.tax_no) || _approvedKinds(atts, ['البطاقة الضريبية', 'بطاقة ضريبية']);
     case 'address': return _filled(party.address);
     case 'phone_verified': return _phoneVerified(party);
     case 'signed_contract': return _signedContract(party.code);
@@ -346,11 +355,13 @@ function _partyHas(party, k) {
 }
 // المجموعة من الفئة: فرد = الفردي · شركة/مقاول/مكتب = مجموعة الشركة · أي فئة تانية أو فاضية = مجموعة الشركة (والإعفاء مستحيل لأنها مش «شركة»)
 function partyGroup(party) { return String((party && party.client_class) || '').trim() === 'فرد' ? 'individual' : 'company'; }
-function partyScore(party) {
+function partyScore(party, attsIn) {
   const p = party || {};
   const group = partyGroup(p);
   const need = PARTY_FIELDS[group];
-  const items = need.map((f) => ({ k: f.k, ar: f.ar, en: f.en, ok: _partyHas(p, f.k) }));
+  let atts = attsIn;
+  if (!atts) { try { atts = attachmentsOf('parties', p.code); } catch (e) { atts = []; } }
+  const items = need.map((f) => ({ k: f.k, ar: f.ar, en: f.en, ok: _partyHas(p, f.k, atts) }));
   const done = items.filter((i) => i.ok).length, total = items.length || 1;
   // floor: ٤ من ٥ = ٨٠٪ ومستحيل تقرّب لـ١٠٠ — «١٠٠٪ بس تعفي» مايصحّش يتكسر بالتقريب
   const pct = Math.floor((done / total) * 100);
