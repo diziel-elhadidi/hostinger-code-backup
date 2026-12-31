@@ -219,7 +219,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (method === 'POST' && p[1] === 'line' && p[2] && p[3] === 'match') { need(); const b = await readBody(req); return send(res, 200, setMatch(p[2], String(b.kind || 'ledger'), String(b.ref || ''), N(b.amount), u, 'manual')), true; }
   if (method === 'POST' && p[1] === 'line' && p[2] && p[3] === 'unmatch') { need(); return send(res, 200, unmatch(p[2], u)), true; }
   if (method === 'POST' && p[1] === 'line' && p[2] && p[3] === 'settle') { need(); return send(res, 200, settle(p[2], u, await readBody(req))), true; }
-  if (method === 'POST' && p[1] === 'line' && p[2] && p[3] === 'ignore') { need(); D.db.prepare("UPDATE bank_statement_lines SET match_status='ignored', matched_by=?, matched_at=? WHERE id=?").run((u && u.username) || null, nowISO(), +p[2]); const ig = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+p[2]); logAct('ignore', 'bank_statement_lines', lineId(ig), {}); return send(res, 200, { ok: true }), true; }
+  if (method === 'POST' && p[1] === 'line' && p[2] && p[3] === 'ignore') { need(); D.db.prepare("UPDATE bank_statement_lines SET match_status='ignored', matched_by=?, matched_at=? WHERE id=?").run((u && u.username) || null, nowISO(), +p[2]); const ig = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+p[2]); logAct('ignore', 'bank_statement_lines', lineRef(ig), {}); return send(res, 200, { ok: true }), true; }
   return false;
 }
 
