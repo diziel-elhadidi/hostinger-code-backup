@@ -52,7 +52,7 @@ say('٢) العربية: ' + JSON.stringify(truckCode) + ' → ' + JSON.stringif
 // ٣) العرض — بيربط العميل بالنقلة
 const offerCode = D.insert('offers', {
   date: now.slice(0, 10), client: partyCode, channel: 'ديمو',
-  from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضاعة ديمو', tons: 20,
+  from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'قمح', cargo_codes: 'SH06', tons: 20,
   trucks_needed: 1, unit_price: 20000, status: 'منفذ', approval: 'معتمد', is_test: 0,
 }, 'بذر ديمو — بوابة العميل');
 say('٣) العرض: ' + JSON.stringify(one('SELECT code,client,status FROM offers WHERE code=?', offerCode)));
