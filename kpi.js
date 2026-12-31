@@ -124,7 +124,9 @@ function isDelivered(o) { return cfg().delivered_statuses.includes(String(o.stat
 function isCancelled(o) { return String(o.status || '') === 'ملغاة'; }
 // 2026-12-21: الإيراد والتكلفة من أعمدة حقيقية: agreed_price المتفق عليه، وإلا clientTotal/supplierTotal من compute.js
 // (اللي بيحسب من c_rate/s_rate والكمية وبنود العطلات). c_amt/s_payable مش أعمدة على operations.
-const revenue = (o) => N(o.agreed_price) || N(CT(o)) || 0;
+// REVENUE-ONE-SOURCE (٣١ ديسمبر ٢٠٢٦): الإيراد من revsource.of — نفس دالة الفوترة (compute.clientTotal).
+// كان agreed_price بيسبق client_price، فالشاشة تعرض رقم غير اللي بيتحصّل.
+const revenue = (o) => require('./revsource').of(o);
 const cost = (o) => N(o.samt) || N(ST(o)) || 0;
 const marginOf = (o) => {
   if (o.margin != null && o.margin !== '') return N(o.margin);
@@ -210,6 +212,8 @@ function summary(month) {
     ops: rows.length, delivered: done.length, open: rows.filter((o) => !isDelivered(o) && !isCancelled(o)).length, cancelled: rows.filter(isCancelled).length,
     // 3292 (٣١ ديسمبر ٢٠٢٦): «هامش» بلا صفة رقم ملتبس — بنعرض الاتنين باسمهم. نفس المعادلة، مفيش نسبة اتغيرت.
     revenue: R2(rev), cost: R2(cst), margin: R2(rev - cst), margin_pct: pct(rev - cst, rev),
+    // REVENUE-ONE-SOURCE: اسم النطاق صريح في الـAPI — الرقم ده «المسلّمة» على تاريخ التسليم
+    revenue_scope: 'delivered', revenue_basis: 'clientTotal',
     margin_gross: R2(rev - cst), margin_net: R2(rev - cst - _monthExp),
     on_time_pct: ot.pct, on_time: ot, deficit_pct: df.pct_ops, deficit: df, utilization_pct: ut.pct, utilization: ut,
     legacy

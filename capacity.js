@@ -158,16 +158,16 @@ function allocation(month) {
   for (const o of rows) {
     const k = String(o.offer_client_name || o.client_name || o.offer_client || o.client || '—');   // 2026-12-21: العميل من العرض
     const e = byClient.get(k) || { client: k, code: String(o.offer_client || o.client || ''), ops: 0, tons: 0, revenue: 0, trucks: new Set(), routes: new Set() };
-    e.ops++; e.tons += N(o.qty) || N(o.tons); e.revenue += N(o.client_price) || N(o.agreed_price) || N(o.c_amt);
+    e.ops++; e.tons += N(o.qty) || N(o.tons); e.revenue += require('./revsource').of(o);
     if (o.truck) e.trucks.add(String(o.truck)); e.routes.add(routeKey(o));
     byClient.set(k, e);
     const rk = routeKey(o); byRoute.set(rk, (byRoute.get(rk) || 0) + 1);
-    totalOps++; totalTons += N(o.qty) || N(o.tons); totalRev += N(o.client_price) || N(o.agreed_price) || N(o.c_amt);
+    totalOps++; totalTons += N(o.qty) || N(o.tons); totalRev += require('./revsource').of(o);
   }
   const clients = [...byClient.values()].map((e) => ({ client: e.client, code: e.code, ops: e.ops, tons: R2(e.tons), revenue: R2(e.revenue), trucks: e.trucks.size, routes: e.routes.size, ops_share: pct(e.ops, totalOps), tons_share: pct(e.tons, totalTons), revenue_share: pct(e.revenue, totalRev) })).sort((a, b) => b.ops - a.ops);
   const routesOut = [...byRoute.entries()].map(([k, n]) => ({ route: k, ops: n, share: pct(n, totalOps) })).sort((a, b) => b.ops - a.ops);
   const top = clients[0];
-  return { month: m.month, totals: { ops: totalOps, tons: R2(totalTons), revenue: R2(totalRev), clients: clients.length, routes: routesOut.length }, clients, routes: routesOut, concentration: top ? top.ops_share : null };
+  return { month: m.month, totals: { ops: totalOps, tons: R2(totalTons), revenue: R2(totalRev), revenue_scope: 'active', revenue_basis: 'clientTotal', clients: clients.length, routes: routesOut.length }, clients, routes: routesOut, concentration: top ? top.ops_share : null };
 }
 
 // CAP-7
@@ -238,7 +238,7 @@ function fleet(month) {
     if (isCancelled(o) || !o.truck) continue;
     const k = String(o.truck); if (!map.has(k)) map.set(k, { code: k, status: '', tons: 0, base_place: '', type: '', busy: new Set(), trips: 0, revenue: 0, margin: 0 });
     const e = map.get(k); e.trips++;
-    const rev = N(o.client_price) || N(o.agreed_price) || N(o.c_amt), cst = (o.supplier_price != null && o.supplier_price !== '' ? N(o.supplier_price) : (N(o.s_payable) || N(o.samt)));
+    const rev = require('./revsource').of(o), cst = (o.supplier_price != null && o.supplier_price !== '' ? N(o.supplier_price) : (N(o.s_payable) || N(o.samt)));
     e.revenue += rev; e.margin += (o.margin != null && o.margin !== '' ? N(o.margin) : rev - cst);
     const a = day(o.start_date) || day(o.delivery_date), b = day(o.delivery_date) || day(o.start_date) || a;
     if (!a) continue;
