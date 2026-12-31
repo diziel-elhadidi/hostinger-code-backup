@@ -1,4 +1,8 @@
 'use strict';
+// TEST-FIXTURE-FILTER-OFF-1231: التيست بيعمل صفوفه بنفسه (والدرّيل اسمه dz-test-* فبيتوسم is_test)،
+// وفلتر القراءة شغال افتراضيًا زي برود — فلازم يتقفل جوه الملف ده بس عشان يقدر يقرا اللي عمله.
+// نفس نمط test/uj-36-ar01-archive.test.js (TEST-FIXTURE-FILTER-OFF-1227).
+process.env.FORCE_TEST_FILTER = '0';
 // test/uj-249-close01-docs.test.js — بند ٢٤٩ (UJ-CLOSE-01-1): أنواع المرفقات على النقلة.
 //   بوليصة · إثبات تسليم · صور التحميل · تذكرة ميزان تحميل · تذكرة ميزان تفريغ · توقيع عميل بديل · كود عميل بديل
 //   node test/uj-249-close01-docs.test.js
