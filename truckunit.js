@@ -15,6 +15,23 @@ const canonType = (v) => { const n = norm(v); if (n === norm('جامبو')) retu
 const needsTrailer = (type) => NEEDS_TRAILER.map(norm).includes(norm(canonType(type)));
 const allowedType = (type) => TYPES.map(norm).includes(norm(canonType(type)));
 
+// TRUCK-TYPE-BODY-CONFUSED (٣١ ديسمبر ٢٠٢٦): الـ١٢ عربية على برود مسجلين بأنواع أجسام
+// (ستائر · جوانب · مسطح · مبردة) في خانة «نوع العربية». قرار محمد: النوع = جامبو · تريلا · جرار،
+// والجسم في حقل الجسم. الدالة دي بتفحص أي نوع جاي من شاشة/API وبترفض الجسم في خانة النوع.
+const BODY_WORDS = ['ستائر', 'ستارة', 'جوانب', 'مسطح', 'مبردة', 'مبرد', 'حاوية', 'حاويات', 'صندوق', 'قلاب', 'لوبد', 'فرش', 'صهريج', 'ناقلة', 'سيارات', 'مفتوحة', 'مفتوح'];
+function typeGuard(v) {
+  const raw = String(v == null ? '' : v).trim();
+  if (!raw) return { ok: false, code: 'TYPE_REQUIRED', message: 'نوع العربية مطلوب: جامبو · تريلا · جرار.' };
+  const c = canonType(raw);
+  if (allowedType(c)) return { ok: true, type: c, value: raw };
+  // قيم مركبة قديمة بتبدأ بنوع معتمد («تريلا فرش (سطحة)») — مسموحة، النوع هو الجزء الأول
+  const first = norm(raw).split(' ')[0];
+  if (TYPES.map(norm).includes(first)) return { ok: true, type: canonType(first), value: raw, composite: true };
+  const isBody = BODY_WORDS.some((w) => norm(raw).includes(norm(w)));
+  if (isBody) return { ok: false, code: 'TYPE_IS_BODY', message: 'نوع العربية لازم يكون جامبو أو تريلا أو جرار. «' + raw + '» ده نوع جسم — سجّله في خانة الجسم (body_type) مش في النوع.' };
+  return { ok: false, code: 'TYPE_UNKNOWN', message: 'نوع العربية «' + raw + '» مش معتمد. المسموح: جامبو · تريلا · جرار.' };
+}
+
 let _ready = false;
 function ensure() {
   if (_ready) return;
@@ -168,4 +185,4 @@ function decide(code, opts) {
   return Object.assign({ action: 'warn', warning: chk.why }, chk);
 }
 
-module.exports = { decide, cfgMode, since, isPostSince, TYPES, NEEDS_TRAILER, canonType, needsTrailer, allowedType, ensure, checkTruck, ensureTrailerType, unitCode, assign, backfillTrailerTypes, truckOf, trailerOf };
+module.exports = { decide, cfgMode, since, isPostSince, TYPES, NEEDS_TRAILER, canonType, needsTrailer, allowedType, typeGuard, ensure, checkTruck, ensureTrailerType, unitCode, assign, backfillTrailerTypes, truckOf, trailerOf };

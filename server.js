@@ -741,6 +741,10 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   // ---- business rules ----
   // المقطورة: بتتربط بقاطرة واحدة. لو مربوطة بقاطرة تانية فاضية بتتنقل، ولو القاطرة التانية في رحلة جارية ممنوع.
+  if (e === 'trucks' && ('type' in out) && String(out.type || '') !== String((existing && existing.type) || '')) {
+    const _tg2 = require('./truckunit').typeGuard(out.type);
+    if (!_tg2.ok) throw bad(_tg2.message);
+  }
   if (e === 'trucks' && 'trailer' in out && out.trailer && (!existing || existing.trailer !== out.trailer)) {
     const other = comp.R.trucks.find(t => t.trailer === out.trailer && (!existing || t.code !== existing.code));
     if (other) { if (comp.R.operations.some(o => o.truck === other.code && ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status))) throw bad(`المقطورة مربوطة بالقاطرة ${other.code} (${other.head_plate}) وهي في رحلة جارية`);
@@ -5171,6 +5175,12 @@ const SETTINGS_NOT_SAVED = [];
     // تريلا/جرار من غير مقطورة مربوطة = مفيش تشغيل. جامبو مش محتاج مقطورة.
     // TRAILER-TYPE-MANDATORY (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مقطورة بلا نوع = رفض عند التسجيل.
     if (e === 'trailers' && !String(out.type || '').trim()) throw bad('نوع المقطورة إجباري — اختار النوع قبل الحفظ.');
+    // TRUCK-TYPE-BODY-CONFUSED (٣١ ديسمبر ٢٠٢٦): نوع العربية لازم يكون نوع، مش جسم.
+    // الجسم مكانه body_type. المنع على الإنشاء، وعلى التعديل لما النوع نفسه يتغيّر بس.
+    if (e === 'trucks' && out.type != null && String(out.type).trim()) {
+      const _tg = require('./truckunit').typeGuard(out.type);
+      if (!_tg.ok) throw bad(_tg.message);
+    }
     if (e === 'operations' && out.truck) {
       const _tu = require('./truckunit').decide(String(out.truck), { user: u });
       if (_tu.action === 'block') { try { D.audit(u && u.username, 'truck_unit_blocked', 'operations', existing ? existing.code : (out.code || ''), { code: _tu.code, truck: String(out.truck), trailer: String(out.trailer_code || ''), mode: require('./truckunit').cfgMode() }); } catch (e1) { } throw bad(_tu.why); }
