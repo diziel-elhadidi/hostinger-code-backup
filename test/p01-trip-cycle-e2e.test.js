@@ -234,7 +234,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   // البوابة (bol.js:1593 PRINT_GATE) بتسمح بالإصدار اليدوي لما النقلة واقفة: stall_stage + سبب ١٠ حروف على الأقل
   const issueBol = async (code) => {
     let r = await H.call('POST', '/api/bol/issue', { cookie: ADMIN, body: { op_code: code } });
-    if (r.status === 400 && r.json && r.json.error === 'PRINT_GATE') {
+    if (r.status === 400 && r.json && (r.json.code === 'PRINT_GATE' || r.json.error === 'PRINT_GATE')) {
       r = await H.call('POST', '/api/bol/issue', { cookie: ADMIN, body: { op_code: code, stall_stage: 'أخرى', reason: 'نقلة اختبار دورة حياة — إصدار البوليصة قبل التحميل' } });
     }
     return r;

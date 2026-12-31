@@ -326,8 +326,16 @@ function buildSnapshot(trip, extra) {
   let _distFromOffer = false;   // المسافة قادمة من عرض السعر لا من النقلة — لتُطبع بتسميتها
   let _OF = null;               // BOL-RECEIVER-FIELDS-EMPTY: صف العرض نفسه — المستلم والوكيل بياناتهم الحقيقية عليه
   let _offerFail = null;        // بند BOL-QUOTE-SILENT: فشل قراءة العرض بيتعلّم على المستند مش بيتسكت
+  let _offerMissing = null;     // BOL-OFFER-MISSING-ROW-SILENT: العرض نفسه مش موجود — برضه مايتسكتش
   try {
-    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;
+    // BOL-OFFER-MISSING-ROW-SILENT (٣١ ديسمبر ٢٠٢٦): النقلة مربوطة بعرض والعرض نفسه مش موجود في الجدول
+    // (كود غلط/صف اتشال) — كان بيمشي في السكوت والبوليصة تطبع من غير شاحن ولا مسار ولا صنف.
+    // بقى يتعلّم في الناقص زي فشل القراءة، والطباعة تتقفل بدل مستند ناقص.
+    if (!OF && trip && trip.offer) {
+      _offerMissing = String(trip.offer);
+      try { require('./procsafe').note('bol_offer_row_missing', new Error('عرض غير موجود: ' + trip.offer), { where: 'bol.buildSnapshot', trip: (trip && (trip.code || trip.id)) || null }); } catch (x) { }
+    }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (OF) { _OF = OF; const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
   } catch (e) {
@@ -338,6 +346,7 @@ function buildSnapshot(trip, extra) {
   }
   const missing = [];
   if (_offerFail) missing.push('عرض السعر: فشلت قراءته — تعذّرت قراءة العرض (أرقام وشروط ناقصة) — البوليصة ماتتطبعش بأرقام ناقصة');
+  if (_offerMissing) missing.push('عرض السعر: الصف مش موجود (' + _offerMissing + ') — النقلة مربوطة بعرض مش في جدول العروض (اسم الشاحن والمسار والصنف ناقصين) — البوليصة ماتتطبعش ناقصة');
   const look = (table, code) => {
     if (!code) return null;
     if (extra[table]) return extra[table];
@@ -1606,7 +1615,15 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _stallReason = String((b && b.reason) || '').trim();
     const _manualOk = !!(_stallStage && _stallReason.length >= 10);   // v4: الإصدار اليدوي لما النقلة واقفة — بمرحلة وسبب مسجلين
     if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_issue_blocked', 'bols', opCode, JSON.stringify({ reasons: reasons, mode: gateMode(), is_test: !!isTest, skipped: false, source: 'route' }), null); } catch (e) {} }
-    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) return send(res, 400, { error: 'PRINT_GATE', warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
+    // BOL-566-WINDOW-400 (٣١ ديسمبر ٢٠٢٦): «إصدار بوليصة ٥٦٦ بيفشل بنافذة 400» — الرد كان error:'PRINT_GATE'
+    // وده كود إنجليزي، والواجهة بتعرض j.error زي ما هو، فالنافذة كانت تطلع بكود فاضي من غير أي سبب مقروء.
+    // الكود فضل في code (لأي أداة بتفحصه)، والنص المقروء بقى في error/error_en مع أول أسباب القفل.
+    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) {
+    const _why3 = reasons.slice(0, 3).join(' · ') + (reasons.length > 3 ? ' · …' : '');
+    const _errAr = 'الطباعة مقفولة — ' + reasons.length + ' شرط ناقص: ' + _why3;
+    const _errEn = 'Print gate closed — ' + reasons.length + ' missing condition(s): ' + reasons.slice(0, 3).join(' · ') + (reasons.length > 3 ? ' · …' : '');
+    return send(res, 400, { error: _errAr, error_en: _errEn, code: 'PRINT_GATE', message: _errAr, warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
+    }
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest, issueMode: _manualOk ? 'manual_stalled' : 'auto', stallStage: _stallStage || null, stallReason: _stallReason || null }, u.username); }
     catch (e) { if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true; throw e; }
