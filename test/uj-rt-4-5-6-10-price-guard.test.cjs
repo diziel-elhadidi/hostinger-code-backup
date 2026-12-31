@@ -28,8 +28,13 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
   const rec = PG.record({ offer: 'OF-P10', price: 10000, from_place: 'الصالحية الجديدة', to_place: 'مسطرد', truck_type: 'تريلا فرش (سطحة)', tons: 30, by: 'melhadidi' });
   ok(rec.state === 'below_pending', 'التسجيل بيدخل «مستني موافقة»', rec.state);
 
+  // نعزل حارس السعر عن بوابة الدفع (بوابة الدفع بند تاني) — الوضع off للدريل بس
+  try { s.D.setSetting('load_pay_gate_mode', 'off'); } catch (e) { }
+  try { s.D.setSetting('truck_photos_required', 'off'); } catch (e) { }
   // UJ-RT-5: النقلة مش بتكمل قبل الموافقة، والبيع نفسه مش بيترفض
   s.D.db.prepare("INSERT INTO operations(code,offer,status,c_rate,created_at,updated_at) VALUES('OP-P10','OF-P10','جاري التنفيذ',10000,?,?)").run(now, now);
+  // صورة تحميل — بوابة مستقلة عن حارس السعر، بنسجّلها عشان نعزل الحارس
+  try { s.D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at) VALUES('operations','OP-P10','صور التحميل','load.jpg','image/jpeg',10,'seed',?)").run(now); } catch (e) { console.log('  (attachment seed: ' + String(e.message).slice(0, 60) + ')'); }
   const put = async (body) => { const r = await fetch(s.base + '/api/operations/OP-P10', { method: 'PUT', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify(body) }); return { st: r.status, t: (await r.text()).slice(0, 200) }; };
   const blocked = await put({ status: 'تم التحميل', start_date: '2026-12-31' });
   ok(blocked.st === 400 && /موافقة مدير/.test(blocked.t), 'النقلة مبتكملش قبل موافقة المدير', 'status=' + blocked.st + ' ' + blocked.t.slice(0, 90));
@@ -37,7 +42,7 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
   const appr = await fetch(s.base + '/api/price-guard/OF-P10/approve', { method: 'POST', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ reason: 'منافسة على نفس المسار — وافقت' }) });
   ok(appr.status === 200, 'موافقة المدير اتحفظت', 'status=' + appr.status + ' ' + (await appr.text()).slice(0, 100));
   const after = await put({ status: 'تم التحميل', start_date: '2026-12-31' });
-  ok(after.status === 200, 'بعد الموافقة النقلة بتكمل', 'status=' + after.status + ' ' + after.t.slice(0, 80));
+  ok(after.st === 200, 'بعد الموافقة النقلة بتكمل', 'status=' + after.st + ' ' + after.t.slice(0, 80));
 
   // UJ-RT-6: تقرير الانحراف
   const rep = await fetch(s.base + '/api/price-guard/report', { headers: { cookie: s.cookie, 'x-requested-with': 'app' } });
