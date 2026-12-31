@@ -5,8 +5,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-let fails = 0;
-const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
+let fails = 0, passes = 0;   // ZERO-CHECKS: العدّاد كان بيعرف الفشل بس، فالملخص كان «ALL PASS» بلا رقم
+const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { passes++; console.log('✓ ' + l); } };
 
 const DIR = require('./_drill').mk('claimtruck-');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
@@ -60,6 +60,6 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ok(n >= 1, 'الخطأ اتسجل في client_errors', n);
   r = await call('POST', '/api/client-errors', null, { kind: 'api', message: 'anon' });
   ok(r.status === 401 || r.status === 403, 'من غير جلسة = مرفوض', r.status);
-  console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
+  console.log(fails ? ('\nFAILED=' + fails + ' · نجح ' + passes) : ('\nALL PASS — نجح ' + passes + ' · فشل 0'));
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

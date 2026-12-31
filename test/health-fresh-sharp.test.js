@@ -2,6 +2,9 @@
 // test/health-fresh-sharp.test.js — HEALTH-FRESH (دليل أحدّ)
 // التلات عيوب: كاش ١٥ ثانية (حالة من ذكرى)، مفيش started_at/uptime_s، وdegraded بلا سبب.
 // الأب: c2a1ebe^ (CACHE_MS=15000، مفيش started_at/uptime_s) · البناء: c2a1ebe.
+// HEALTH-FRESH-CONTRACT (٣١ ديسمبر ٢٠٢٦، قرار main): الكاش ١٥ ثانية **سلوك مقصود** — الإندبوينت عام
+// وكاش قصير بيحميه من الإغراق (health.js:8). العقد الصح: قراءة عادية = من الكاش (نفس اللقطة)،
+// و`?fresh=1` = حالة جديدة فورًا. التيست بيقيس الاتنين، مش بيطلب من الكاش يبقى ثانية.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -35,8 +38,13 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   await new Promise((r) => setTimeout(r, 1300));
   const b = await call('GET', '/api/health');
   const j2 = J(b) || {};
-  ok(String(j2.ts) !== String(j.ts), 'القراءة التانية بعد ١.٣ ثانية بتجيب حالة جديدة (الكاش ثانية مش ١٥)', { first: j.ts, second: j2.ts });
-  ok(Number(j2.cache_age_ms) <= 1300, 'cache_age_ms صغير (مش ذكرى ١٥ ثانية)', j2.cache_age_ms);
+  ok(String(j2.ts) === String(j.ts), 'القراءة العادية بعد ١.٣ ثانية بترجع نفس اللقطة (كاش ١٥ ثانية مقصود)', { first: j.ts, second: j2.ts });
+  ok(Number(j2.cache_age_ms) >= 1200, 'cache_age_ms بيعكس عمر اللقطة (مش صفر مزيف)', j2.cache_age_ms);
+  // و`fresh=1` لازم يكسر الكاش فورًا — ده العقد اللي بيمنع «حالة من ذكرى» لما حد بيشخّص
+  const c = await call('GET', '/api/health?fresh=1');
+  const j3 = J(c) || {};
+  ok(String(j3.ts) !== String(j.ts), '?fresh=1 بيرجّع حالة جديدة فورًا', { cached: j.ts, fresh: j3.ts });
+  ok(Number(j3.cache_age_ms) === 0 || j3.cache_age_ms == null, '?fresh=1 مابيرجعش عمر كاش قديم', j3.cache_age_ms);
 
   console.log('\nHEALTH-FRESH: ' + pass + ' passed, ' + fail + ' failed');
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {}
