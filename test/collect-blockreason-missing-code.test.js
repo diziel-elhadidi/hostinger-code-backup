@@ -43,7 +43,10 @@ const setMode = async (m) => { D.setSetting('credit_gate_mode', m, 'test'); try 
   H.ok(nb.blocked === true && String(nb.why || '').length > 5, 'COLLECT-BLOCKREASON-MISSING: العميل غير الآجل بيتمنع بسبب مكتوب', JSON.stringify(nb));
   H.ok(/\d/.test(String(nb.why || '')), 'COLLECT-BLOCKREASON-MISSING: السبب فيه الأرقام', String(nb.why || '').slice(0, 140));
   const r1 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, BODY, { client: 'CL-NB' }) });
-  H.ok(r1.status === 400 && /الحد الائتماني|موقوف/.test(r1.body), 'COLLECT-BLOCKREASON-MISSING: طلب جديد فوق الحد بيترفض بالسبب', r1.status + ' ' + r1.body.slice(0, 200));
+  // COLLECT-BLOCKREASON-ORDER (٣١ ديسمبر ٢٠٢٦): المسار فيه بوابتين ائتمان — بوابة الجدارة الائتمانية في راوت
+  // العروض بتسبق collect.blockReason، فبترد برسالتها هي («على حد ائتمان …»). الفحص بيقيس **المنع بسبب مكتوب**
+  // مش صياغة رسالة بوابة معينة؛ وصياغة بوابة collect نفسها مقيسة فوق مباشرة من C.blockReason.
+  H.ok(r1.status === 400 && /الحد الائتماني|حد ائتمان|الجدارة الائتمانية|موقوف/.test(r1.body), 'COLLECT-BLOCKREASON-MISSING: طلب جديد فوق الحد بيترفض بالسبب', r1.status + ' ' + r1.body.slice(0, 200));
   const shortReason = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, BODY, { client: 'CL-NB', credit_override: 'خ' }) });
   H.ok(shortReason.status === 400, 'COLLECT-BLOCKREASON-MISSING: سبب قصير (أقل من ٥ حروف) مش استثناء — لسه مرفوض', shortReason.status + ' ' + shortReason.body.slice(0, 200));
   const r2 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, BODY, { client: 'CL-NB', credit_override: 'استثناء إداري معتمد من المالك' }) });
