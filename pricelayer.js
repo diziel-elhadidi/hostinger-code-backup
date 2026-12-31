@@ -657,7 +657,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     //   على مورد ٤٩٬٥٠٠ وسعر متفق ٦١٬٥٠٠: تأمين ٦٬٤٣٥ · وكيل ٩٩٠ · ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٥٠٠ − ٦٤٣٥ − ٩٩٠ = ٦٬٤٢٠.
     if (_costKnown != null) {
       const _sup = +_costKnown;
-      cost_budget = +_sup.toFixed(2);
+      // OWNER-NET-80 (قرار محمد ٣١ ديسمبر ٢٠٢٦، عبر main): المالك ٨٠٪ من سعر المورد **دايمًا** —
+      // مفيش pass-through. التأمين المحجوز ١٣٪ والوكيل ٢٪ من سعر المورد، والإداري ٣٪ فوق سعر العميل،
+      // وديزل = الباقي. مثال القرار: مورد ٩٬٠٠٠ وعميل ١٠٬٠٠٠ ⇒ مالك ٧٬٢٠٠ · تأمين ١٬١٧٠ · وكيل ١٨٠
+      // · إداري ٣٠٠ · ديزل = (١٠٠٠٠+٣٠٠) − ٧٢٠٠ − ١١٧٠ − ١٨٠ = ١٬٧٥٠ (منهم ٣٠٠ الإداري).
+      const _ownerPct = (() => { try { const v = +((require('./db').getSettings() || {}).truck_pct); return Number.isFinite(v) && v > 0 && v < 1 ? v : RD.DEFAULT_TRUCK_PCT; } catch (e) { return RD.DEFAULT_TRUCK_PCT; } })();
+      cost_budget = +(_sup * _ownerPct).toFixed(2);
       // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
       //   التأمينات المحجوزة بقت **١٠٪ من سعر العربية** (تصحيح محمد ٢٩ ديسمبر: مش من الفرق) بدل ١٣٪.
       //   العربية بتاخد سعرها كامل، والوكيل ٢٪ من سعر العربية، والباقي لديزل. النسب من الإعدادات.
@@ -669,7 +674,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * _resPct).toFixed(2));
       if (_insReservedOut < 0) _insReservedOut = 0;
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
-      dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
+      dizel_take = +((P + admin) - cost_budget - _insReservedOut - _agentSup).toFixed(2);   // OWNER-NET-80: الباقي بعد نصيب المالك (٨٠٪ من المورد)
       agent_override = _agentSup;
     }
     if (_costKnown == null) _insReservedOut = _insReserved;

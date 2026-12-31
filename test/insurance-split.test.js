@@ -87,11 +87,13 @@ test('نصيب ديزل موجب دايمًا على تلات أسعار (٥٬٠
   }
 });
 
-test('توافق pricelayer مع settle: ٦١٥٠٠ / ٤٩٥٠٠ / قسط مكتوب ١٬٥٠٠', () => {
+test('توافق pricelayer مع settle — موديل owner-net-80: ٦١٥٠٠ / ٤٩٥٠٠ / قسط مكتوب ١٬٥٠٠', () => {
+  // قرار محمد ٣١ ديسمبر: المالك ٨٠٪ من سعر المورد دايمًا (مفيش pass-through)، والتأمين والوكيل من المورد،
+  // والقسط المكتوب على النقلة بيكسب لو موجود.
   const s = PL.splitPrice(61500, 'single', 49500, 1500);
-  assert.equal(r2(s.cost_budget), 49500);            // العربية بتستلم سعر المورد كامل
-  assert.equal(r2(s.insurance_reserved), 1500);      // القسط المكتوب يكسب (مش ١٣٪ × ٤٩٬٥٠٠)
+  assert.equal(r2(s.cost_budget), 39600);            // ٨٠٪ × ٤٩٬٥٠٠
+  assert.equal(r2(s.insurance_reserved), 1500);      // القسط المكتوب يكسب
   assert.equal(r2(s.agent), 990);                    // ٢٪ × ٤٩٬٥٠٠
-  assert.equal(r2(s.dizel_take), 11355);             // (٦١٥٠٠ + ١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠
+  assert.equal(r2(s.dizel_take), 21255);             // (٦١٥٠٠+١٨٤٥) − ٣٩٦٠٠ − ١٥٠٠ − ٩٩٠
   assert.equal(r2(r2(s.cost_budget) + r2(s.insurance_reserved) + r2(s.dizel_take) + r2(s.agent)), r2(s.invoice));
 });
