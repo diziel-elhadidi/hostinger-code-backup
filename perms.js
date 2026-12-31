@@ -102,8 +102,92 @@ function seedOwner(screens) {
   return n;
 }
 
+
+// PERM-MATRIX (٣١ ديسمبر ٢٠٢٦، أمر main): شاشة «مصفوفة الصلاحيات» في public/adv.js كانت بتندي
+// /api/permissions و/permissions/reset ومالهمش راوت ⇒ ٤٠٤. الراوت هنا **فوق نفس الجداول**:
+// القراءة من caps (نفس اللي can() بيقرا منه) والكتابة عبر grant/revoke في الملف ده — مفيش نموذج تالت.
+// المنح في النظام ده **لحساب** مش لدور، فالشاشة بتعرض الحسابات (mode='users') بصدق بدل ما تدّعي أدوار.
+const MATRIX_ACTIONS = [
+  { key: 'view', label: 'عرض' }, { key: 'edit', label: 'تعديل' }, { key: 'approve', label: 'اعتماد' },
+  { key: 'del', label: 'حذف', default: [] },
+];
+function matrixSubjects() {
+  try {
+    return D.db.prepare("SELECT username, name, role FROM users WHERE COALESCE(active,1)=1 ORDER BY role, username").all()
+      .map((r) => ({ key: String(r.username || '').toLowerCase(), label: (r.name || r.username) + (r.role ? ' — ' + r.role : '') }));
+  } catch (e) { return []; }
+}
+function matrixScreens() {
+  try {
+    const M = require('./meta');
+    return Object.keys(M.entities || {}).filter((k) => !(M.entities[k] || {}).hidden).map((k) => ({ key: k, title: (M.entities[k] || {}).l || k }));
+  } catch (e) { return []; }
+}
+function capsOf(screen, action) {
+  try {
+    return D.db.prepare("SELECT subject FROM caps WHERE cap=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>=?)").all('screen:' + screen + ':' + action, new Date().toISOString()).map((r) => String(r.subject || '').toLowerCase());
+  } catch (e) { return []; }
+}
+function permissionsMatrix() {
+  ensure();
+  const subjects = matrixSubjects();
+  const screens = matrixScreens();
+  const entities = screens.map((e) => {
+    const actions = {};
+    for (const a of MATRIX_ACTIONS) {
+      const roles = capsOf(e.key, a.key);
+      actions[a.key] = { roles, default: a.default || [] };
+    }
+    return { key: e.key, title: e.title, actions, changed: MATRIX_ACTIONS.some((a) => capsOf(e.key, a.key).length > 0), locked: false };
+  });
+  return { mode: 'users', note: 'المنح في النظام لحساب مش لدور — القايمة دي الحسابات الفعلية اللي عليها المنح.', roles: subjects, actions: MATRIX_ACTIONS, entities };
+}
+function setPermissions({ actor, entity, action, roles }) {
+  ensure();
+  if (!isOwner(actor)) { const e = new Error('مصفوفة الصلاحيات للمالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }
+  const sc = String(entity || '').trim(), act = String(action || '').trim();
+  if (!sc || !MATRIX_ACTIONS.some((a) => a.key === act)) { const e = new Error('الشاشة أو نوع الصلاحية غير معروف'); e.status = 400; throw e; }
+  if (act === 'del') { const e = new Error('الحذف ما بيتوسّعش من الشاشة دي.'); e.status = 400; throw e; }
+  const want = new Set((Array.isArray(roles) ? roles : []).map((x) => String(x || '').toLowerCase()).filter(Boolean));
+  const have = new Set(capsOf(sc, act));
+  let granted = 0, revoked = 0;
+  for (const un of want) if (!have.has(un)) { grant({ actor, username: un, screen: sc, action: act, reason: 'مصفوفة الصلاحيات' }); granted++; }
+  for (const un of have) if (!want.has(un)) { revoke({ actor, username: un, screen: sc, action: act, reason: 'مصفوفة الصلاحيات' }); revoked++; }
+  return { ok: true, entity: sc, action: act, granted, revoked, roles: [...want] };
+}
+function resetPermissions({ actor, entity }) {
+  ensure();
+  if (!isOwner(actor)) { const e = new Error('مصفوفة الصلاحيات للمالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }
+  const sc = String(entity || '').trim();
+  if (!sc) { const e = new Error('الشاشة مطلوبة'); e.status = 400; throw e; }
+  let n = 0;
+  for (const a of MATRIX_ACTIONS) for (const un of capsOf(sc, a.key)) { revoke({ actor, username: un, screen: sc, action: a.key, reason: 'رجوع للافتراضي' }); n++; }
+  try { D.audit(actor.username, 'perm_reset', 'caps', sc, { revoked: n }); } catch (e) { }
+  return { ok: true, entity: sc, revoked: n };
+}
+
 function route(ctx) { return routeInner(ctx).catch((e) => { const st = (e && Number.isInteger(e.status) && e.status >= 400 && e.status < 600) ? e.status : 500; try { ctx.send(ctx.res, st, { error: String((e && e.message) || 'PERM_ERROR'), code: (e && e.code) || null }); } catch (x) {} return true; }); }
 async function routeInner({ req, res, p, method, u, send, readBody, forbid, bad }) {
+  // PERM-MATRIX: /api/permissions — نفس الجداول، من غير نموذج تالت
+  if (p[0] === 'permissions') {
+    ensure();
+    if (!u) return send(res, 401, { error: 'سجّل الدخول' }), true;
+    if (p.length === 1 && method === 'GET') {
+      const m = permissionsMatrix();
+      return send(res, 200, Object.assign(m, { can_edit: isOwner(u), supers: ownerNames().map((x) => ({ username: x, name: x })) })), true;
+    }
+    if (p.length === 1 && method === 'PUT') {
+      const b2 = await readBody(req);
+      try { return send(res, 200, setPermissions({ actor: u, entity: b2.entity, action: b2.action, roles: b2.roles })), true; }
+      catch (e) { if (e && e.status === 403) throw forbid(e.message); throw bad(e.message); }
+    }
+    if (p[1] === 'reset' && method === 'POST') {
+      const b2 = await readBody(req);
+      try { return send(res, 200, resetPermissions({ actor: u, entity: b2.entity })), true; }
+      catch (e) { if (e && e.status === 403) throw forbid(e.message); throw bad(e.message); }
+    }
+    return false;
+  }
   if (p[0] !== 'perm-grants') return false;
   ensure();
   if (!u) return send(res, 401, { error: 'سجّل الدخول' }), true;
@@ -206,4 +290,4 @@ function roleLimits(role) {
 }
 
 function depts() { ensureDept(); return D.db.prepare('SELECT key,label,parent,active FROM dept ORDER BY rowid').all(); }
-module.exports = { can, grant, revoke, list, ensure, isOwner, unregistered, seedOwner, ACTIONS, route, seedDepts, depts, ROLE_SCREENS, roleScreens, roleLimits };
+module.exports = { can, grant, revoke, list, ensure, isOwner, unregistered, seedOwner, ACTIONS, route, seedDepts, depts, ROLE_SCREENS, roleScreens, roleLimits, permissionsMatrix, setPermissions, resetPermissions, MATRIX_ACTIONS };

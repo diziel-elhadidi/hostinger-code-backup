@@ -39,7 +39,6 @@ const ALLOW = {
   interactions: 'كيان عام عبر راوتر الكيانات (e = interactions) — موجود في meta.entities',
   states: 'نداء قديم في adv.js ملفوف بـcatch(() => null) — مش مستخدم في العرض',
   'finance-params': 'نداء قديم في adv.js ملفوف بـcatch(() => null) — مش مستخدم في العرض',
-  permissions: 'مفتوح: /api/permissions مالوش راوت على السيرفر — شاشة الصلاحيات في adv.js. محتاج قرار: بناء الراوت أو شيل الشاشة',
 };
 
 const unmatched = {};
