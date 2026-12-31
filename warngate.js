@@ -110,13 +110,22 @@ function list() { return NAMES.map((n) => ({ name: n, mode: mode(n), warns: coun
 function screen() {
   const S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
   const sv = (k) => (S[k] == null || S[k] === '' ? null : String(S[k]));
-  const gates = list().map((g) => Object.assign({}, g, { setting: sv(key(g.name)), source: sv(key(g.name)) ? 'settings' : (HARD[g.name] ? 'code_hard' : 'code_default') }));
+  const named = list().map((g) => Object.assign({}, g, { setting: sv(key(g.name)), source: sv(key(g.name)) ? 'settings' : (HARD[g.name] ? 'code_hard' : 'code_default') }));
   const fam = {};
   try { const pg = require('./paygate'); fam.load_move = { load: pg.mode(), move: pg.moveMode(), code_default: pg.DEF_MODE, load_setting: sv('load_pay_gate_mode'), move_setting: sv('move_pay_gate_mode') }; }
   catch (e) { fam.load_move = { error: String((e && e.message) || e).slice(0, 140) }; }
   try { fam.credit = { mode: require('./credit-gate').mode() }; }
   catch (e) { fam.credit = { error: String((e && e.message) || e).slice(0, 140) }; }
-  const all = gates.map((g) => g.mode).concat([fam.load_move.load, fam.load_move.move, fam.credit.mode]).filter(Boolean);
+  // GATES-SCREEN-17-OF-20 (٣١ ديسمبر ٢٠٢٦): الشاشة كانت بتعرض ١٧ صف في الجدول وفوقهم «٢٠ إجمالي»
+  // لأن بوابات العائلات التلاتة (التحميل/التحرك/الائتمان) كانت بتتحسب في الرقم ومش صفوف في الجدول.
+  // اللي بيبص بياخد رقم ناقص. دلوقتي بقت صفوف زيها زي غيرها بنفس المفاتيح، والعدّ من نفس القايمة.
+  const famRows = [
+    { name: 'load_pay_gate', label: 'بوابة التحميل (paygate)', mode: fam.load_move && fam.load_move.load, setting: sv('load_pay_gate_mode'), source: sv('load_pay_gate_mode') ? 'settings' : 'code_default', family: true },
+    { name: 'move_pay_gate', label: 'بوابة التحرك (paygate)', mode: fam.load_move && fam.load_move.move, setting: sv('move_pay_gate_mode'), source: sv('move_pay_gate_mode') ? 'settings' : 'code_default', family: true },
+    { name: 'credit_gate', label: 'بوابة الائتمان (credit-gate)', mode: fam.credit && fam.credit.mode, setting: sv('credit_gate_mode'), source: sv('credit_gate_mode') ? 'settings' : 'code_default', family: true }
+  ].filter((g) => !!g.mode);
+  const gates = named.concat(famRows);
+  const all = gates.map((g) => g.mode).filter(Boolean);
   return {
     gates, families: fam, code_default: DEF_MODE,
     counts: { total: all.length, blocking: all.filter((m) => m === 'block').length, warning: all.filter((m) => m === 'warn').length, off: all.filter((m) => m === 'off').length },

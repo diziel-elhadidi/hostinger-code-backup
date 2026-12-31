@@ -17,9 +17,10 @@
         var lm = f.load_move || {}, cr = f.credit || {};
         el('fam').innerHTML = 'بوابة التحميل: <b>' + esc(AR[lm.load] || lm.load || lm.error || '—') + '</b> · بوابة التحرك: <b>' + esc(AR[lm.move] || lm.move || '—') + '</b> · بوابة الائتمان: <b>' + esc(AR[cr.mode] || cr.mode || cr.error || '—') + '</b>';
         var rows = (d.gates || []).map(function (g) {
-          return '<tr><td>' + esc(g.name) + '</td><td><span class="pill ' + esc(g.mode) + '">' + esc(AR[g.mode] || g.mode) + '</span></td><td class="muted">' + esc(g.source) + '</td><td class="muted">' + esc(g.setting || '—') + '</td><td>' + esc(g.warns == null ? '—' : g.warns) + '</td></tr>';
+          return '<tr><td>' + esc(g.label || g.name) + '</td><td><span class="pill ' + esc(g.mode) + '">' + esc(AR[g.mode] || g.mode) + '</span></td><td class="muted">' + esc(g.source) + '</td><td class="muted">' + esc(g.setting || '—') + '</td><td>' + esc(g.warns == null ? '—' : g.warns) + '</td></tr>';
         }).join('');
         el('rows').innerHTML = rows || '<tr><td colspan="5" class="muted">مفيش بوابات</td></tr>';
+        var _t = document.getElementById('rowsTitle'); if (_t) _t.textContent = 'البوابات (' + (d.gates || []).length + ')';
       })
       .catch(function (e) { el('msg').innerHTML = '<span class="err">' + esc(e && e.message || 'خطأ') + '</span>'; });
   }
