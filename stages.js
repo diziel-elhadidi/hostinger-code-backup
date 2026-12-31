@@ -260,6 +260,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === NUM.UNLOAD) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} }
     if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} }
     return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }
+  if (p[0] === 'op-stages' && p[1] === 'office' && method === 'POST') {
+    if (!(u && OFFICE.includes(u.role))) throw forbid('تسجيل المرحلة من المكتب للتشغيل والإدارة.');
+    const b = await readBody(req, 4000);
+    return send(res, 200, officeStageOverride(b.code, b.stage, u, b)), true;
+  }
   // UJ-DEP-27 (2026-12-21): شروط «تحرك للتحميل» — كل الشروط بتظهر (المتحقق والناقص)، والزر يظهر لما تتحقق كلها
   if (p[0] === 'op-stages' && p[1] && p[2] === 'move-ready' && method === 'GET') {
     const code = decodeURIComponent(p[1]);
@@ -405,5 +410,54 @@ function importDates(opCode, row, user) {
   }
   return n;
 }
-module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+
+// ============================================================================
+// OFFICE-STAGE-8-13 (قرار محمد ٣١ ديسمبر ٢٠٢٦، عبر main): مرحلة «تم التحميل» (٨) و«تم التسليم» (١٣)
+// كانت بتتسجل من مسار السواق بس — فأي سواق مش مسجل دخول، أو نقلة في بيئة تيست (noTest بيمنعها)،
+// مابتوصلش التسليم أبدًا. المكتب بقى يقدر يسجلهم بنفس شروط المسار العادي + سبب مكتوب + تدقيق،
+// والمفتاح office_stage_override في الإعدادات يقفلها لما السواقين ياخدوا على المنصة.
+const OFFICE_OVERRIDE_KEY = 'office_stage_override';
+const OFFICE_OVERRIDE_STAGES = [8, 13];
+function officeOverrideEnabled() {
+  let v = null; try { v = (D.getSettings() || {})[OFFICE_OVERRIDE_KEY]; } catch (e) { v = null; }
+  if (v == null || v === '') return true;
+  const t = String(v).trim().toLowerCase();
+  return !['off', '0', 'false', 'no', 'مقفول', 'إيقاف'].includes(t);
+}
+function officeStageOverride(code, stage, u, b) {
+  b = b || {};
+  const st = +stage;
+  if (!OFFICE_OVERRIDE_STAGES.includes(st)) throw Object.assign(new Error('المراحل المسموحة من المكتب في المسار ده: ٨ (تم التحميل) و١٣ (تم التسليم) بس.'), { status: 400 });
+  if (!officeOverrideEnabled()) throw Object.assign(new Error('تسجيل المرحلة من المكتب مقفول من الإعدادات (' + OFFICE_OVERRIDE_KEY + ').'), { status: 403 });
+  const reason = String(b.reason || '').trim();
+  if (reason.length < 5) throw Object.assign(new Error('سبب مكتوب إجباري (٥ حروف على الأقل) لتسجيل المرحلة من المكتب.'), { status: 400 });
+  const o = D.db.prepare('SELECT code,status,client_ok,has_custody FROM operations WHERE code=?').get(String(code || ''));
+  if (!o) throw Object.assign(new Error('الرحلة غير موجودة'), { status: 404 });
+  if (has(code, st)) throw Object.assign(new Error('المرحلة مسجلة بالفعل.'), { status: 400 });
+  if (PREV[st] && !has(code, PREV[st])) throw Object.assign(new Error('لازم «' + NAMES[PREV[st]] + '» تتسجل الأول.'), { status: 400 });
+  // نفس بوابات المسار العادي — مفيش تجاوز لأي شرط عمل
+  if (st === 8) {
+    const j = require('./bol').jointSigOk(code); if (!j.ok) throw Object.assign(new Error(j.why), { status: 400 });
+    const p = clientPriceOk(code); if (!p.ok) throw Object.assign(new Error(p.why), { status: 400 });
+    require('./paygate').guard(code, u, b);
+    const ag = require('./tripagree').startGate(code); if (!ag.ok) throw Object.assign(new Error(ag.reason), { status: 400 });
+  }
+  if (st === 13) {
+    require('./delivergate').guard(code, u, b);
+    const dp = deliveryProofOk(code); if (!dp.ok) throw Object.assign(new Error(dp.why), { status: 400 });
+    const wb = weightBlock(code); if (!wb.ok) throw Object.assign(new Error(wb.why), { status: 400 });
+  }
+  if ((st === 13) && !require('./gates').hasCompletePod(code)) throw Object.assign(new Error(require('./gates').POD_MSG), { status: 400 });
+  const at = new Date().toISOString();
+  const to = STATUS_OF[st];
+  D.tx(() => {
+    rec(code, st, { user: (u && u.username) || 'system', role: (u && u.role) || 'office', event_at: at, reason: reason.slice(0, 300) });
+    if (to) D.update('operations', code, { status: to }, (u && u.username) || 'system');
+  });
+  try { D.audit((u && u.username) || 'system', 'office_stage_override', 'operations', String(code), { stage: st, name: NAMES[st], reason: reason.slice(0, 300) }); } catch (e) { }
+  try { D.bump(); } catch (e) { }
+  return { ok: true, code, stage: st, status: to || o.status, stages: view(code) };
+}
+
+module.exports = { officeStageOverride, officeOverrideEnabled, OFFICE_OVERRIDE_STAGES, officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
