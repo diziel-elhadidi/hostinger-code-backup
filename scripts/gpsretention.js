@@ -39,7 +39,10 @@ function openOps(db) {
 
 function run(db, opts) {
   opts = opts || {};
-  const days = opts.days == null ? DAYS : +opts.days;
+  // DEF-397: المدة من الإعداد (gpskeep) — نفس المصدر اللي track.js بيقراه. opts.days بتفضل تسبق (للتجارب)
+  let _cfgDays = DAYS;
+  try { _cfgDays = require('../gpskeep').days(); } catch (e) { _cfgDays = DAYS; }
+  const days = opts.days == null ? _cfgDays : +opts.days;
   const cutoff = Date.now() - days * MS;
   const out = { days: days, cutoff: new Date(cutoff).toISOString(), track_points: 0, device_locs: 0, kept: 0 };
   ensure(db);

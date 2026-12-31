@@ -12,7 +12,7 @@ let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; } 
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LIVE_MIN = 5;          // const LIVE_MIN = 5;          // آخر موقع أقدم من ذلك = التتبع متوقف
 const MIN_GAP = 8000;        // أقل فاصل بين نقطتين محفوظتين (مللي ثانية)
-const MAX_BATCH = 40, MAX_ACC = 3000, KEEP_DAYS = 90, PATH_MAX = 400, SEND_EVERY = 20;
+const MAX_BATCH = 40, MAX_ACC = 3000, PATH_MAX = 400, SEND_EVERY = 20;   // DEF-397: مدة الاحتفاظ بقت إعداد — شوف gpskeep.js
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
 
 const linkOf = (op) => D.db.prepare('SELECT * FROM track_links WHERE operation=? AND revoked=0 ORDER BY id DESC LIMIT 1').get(op);
@@ -79,7 +79,9 @@ function odometerOf(op, totalKm) {
 }
 
 function prune() {   // حذف النقاط الأقدم من مدة الاحتفاظ — يرجع عدد الصفوف المحذوفة
-  try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - KEEP_DAYS * 86400000); return r.changes || 0; } catch (e) { return 0; }
+  // DEF-397: نفس المصدر اللي الجوب بيقراه (gpskeep) — مفيش رقم مكتوب هنا
+  const _days = require('./gpskeep').days();
+  try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - _days * 86400000); return r.changes || 0; } catch (e) { return 0; }
 }
 // التقليم مرة واحدة في اليوم (قرار أداء): أول تنفيذ بعد ٥ دقائق من التشغيل وبعدها كل ٢٤ ساعة — لا مع كل رحلة
 let pruneTimer = null;
@@ -214,4 +216,4 @@ function ensureLink(opCode, byUser = 'system') {
   }
   return L;
 }
-module.exports = { route, publicRoute, live, pathOf, savePoints, odometerOf, agreedKmOf, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };
+module.exports = { route, publicRoute, live, pathOf, savePoints, odometerOf, agreedKmOf, tooMany, ensureLink, ensureWatch, watchOf, linkOf, prune, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };   // DEF-397: prune مصدّرة عشان تتختبر
