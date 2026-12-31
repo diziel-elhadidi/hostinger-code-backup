@@ -32,7 +32,7 @@ if (typeof activePane === 'function') {
   ok(activePane(0) === 'PANE_A' && activePane(99) === 'PANE_A', '٨) خطوة صفر أو أكبر من العدد مابتكسرش الرسم');
 }
 
-try { new Function(src); ok(true, '٩) public/app.js بيتحلل بدون أخطاء'); }
+try { new Function(src); console.log('SKIP:', '٩) public/app.js بيتحلل بدون أخطاء'); }
 catch (e) { ok(false, '٩) خطأ تحليل', e.message); }
 
 console.log(fail ? '\nFAILED: ' + fail : '\nPASSED');

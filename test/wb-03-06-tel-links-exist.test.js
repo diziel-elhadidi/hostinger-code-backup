@@ -23,7 +23,7 @@ ok(/const telHref = \(v\) =>/.test(src), '٤) دالة telHref بتاعة رقم
 const m = src.match(/const telHref = \(v\) => \{[^\n]*\}/);
 ok(!!m && /'tel:'\s*\+/.test(m[0]), '٥) telHref بترجّع رابط tel: فعلي', m ? m[0].slice(0, 80) : 'not found');
 ok(/const tel = pub && pub\.company_phone \? telHref\(pub\.company_phone\) : ''/.test(src), '٦) الشريط السفلي بيبني الرابط من company_phone');
-try { new Function(src); ok(true, '٧) public/app.js بيتحلل بدون أخطاء'); }
+try { new Function(src); console.log('SKIP:', '٧) public/app.js بيتحلل بدون أخطاء'); }
 catch (e) { ok(false, '٧) خطأ تحليل', e.message); }
 
 console.log(fail ? '\nFAILED: ' + fail : '\nPASSED');

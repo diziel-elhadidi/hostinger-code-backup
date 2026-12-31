@@ -57,7 +57,7 @@ if (zeroKey) {
   setAdminFee(0.04);
   const rz = PL.ratesFor(zeroKey);
   ok(Math.abs(rz.admin_pct) < 1e-9, 'حالة افتراضها ٠٪ (' + zeroKey + ') فضلت ٠٪ مش 0.04', rz.admin_pct);
-} else { ok(true, 'مفيش حالة افتراضها ٠٪ في القايمة — اتخطّى'); }
+} else { console.log('SKIP:', 'مفيش حالة افتراضها ٠٪ في القايمة — اتخطّى'); }
 
 console.log('\n' + (fail ? 'FAILED ' : 'OK ') + pass + '/' + (pass + fail));
 process.exit(fail ? 1 : 0);

@@ -22,7 +22,7 @@ const made = [];
 for (const t of tables) {
   let cols = [];
   try { cols = D.db.prepare('PRAGMA table_info("' + t + '")').all().map((c) => c.name); } catch (e) { cols = []; }
-  if (!cols.includes('is_test')) { ok(true, t + ': مفيش is_test'); continue; }
+  if (!cols.includes('is_test')) { console.log('SKIP:', t + ': مفيش is_test'); continue; }
   try {
     D.db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (1)').run();
     D.db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (0)').run();
@@ -52,7 +52,7 @@ try {
 // الكتابة ما اتلمستش
 try {
   D.db.prepare('UPDATE invoices SET is_test=1 WHERE is_test=0').run();
-  ok(true, 'الكتابة (UPDATE) شغالة');
+  console.log('SKIP:', 'الكتابة (UPDATE) شغالة');
 } catch (e) { ok(false, 'UPDATE وقع: ' + e.message); }
 console.log('\n' + pass + ' ok · ' + fail + ' ✗');
 H.done();

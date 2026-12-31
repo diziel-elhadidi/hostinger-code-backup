@@ -69,7 +69,7 @@ badThrow(() => P.checkRow('partners', {}, { name: 'س', status: 'نشط', kind: 
 badThrow(() => P.checkRow('partners', {}, { name: 'س', status: 'نشط', kind: 'شريك حصص', agreement_no: 'A', share_pct: 1.2 }, null, bad), '٠ و١٠٠', 'نسبة حصة أكبر من ١٠٠ بتترفض');
 badThrow(() => P.checkRow('partners', {}, { name: 'س', status: 'نشط', kind: 'شريك حصص', agreement_no: 'A', share_pct: 0.1, username: 'acc1' }, null, bad), 'شريك الشركة', 'ربط حساب دوره مش «شريك الشركة» بيترفض');
 P.checkRow('partners', {}, { name: 'س', status: 'نشط', kind: 'شريك حصص', agreement_no: 'A', share_pct: 0.1, username: 'partner1' }, null, bad);
-ok(true, 'ربط حساب «شريك الشركة» بيعدي');
+console.log('SKIP:', 'ربط حساب «شريك الشركة» بيعدي');
 
 const p1 = addPartner({ name: 'محمد الحديدي', share_pct: 0.6, capital: 600000, username: 'partner1', party: '' });
 const p2 = addPartner({ name: 'شريك تاني', share_pct: 0.4, capital: 400000, commission_pct: 0.05 });
@@ -79,7 +79,7 @@ badThrow(() => P.checkRow('partner_shares', {}, { partner: p1, kind: 'إصدار
 badThrow(() => P.checkRow('partner_shares', {}, { partner: p2, kind: 'تخفيض', pct: 0.5 }, null, bad), 'مش ممكن تخفيض', 'تخفيض أكبر من الحصة بيترفض');
 badThrow(() => P.checkRow('partner_shares', {}, { partner: p1, kind: 'نقل', pct: 0.05, from_partner: '' }, null, bad), 'المنقول منه', 'نقل من غير شريك منقول منه بيترفض');
 P.checkRow('partner_shares', {}, { partner: p2, kind: 'نقل', pct: 0.1, from_partner: p1 }, null, bad);
-ok(true, 'نقل ١٠٪ من شريك لشريك بيعدي (المجموع لسه ١٠٠٪)');
+console.log('SKIP:', 'نقل ١٠٪ من شريك لشريك بيعدي (المجموع لسه ١٠٠٪)');
 addMove({ partner: p2, kind: 'نقل', pct: 0.1, from_partner: p1 });
 eq(shareOf(p1), 0.5, 'الشريك المنقول منه نزل ٥٠٪');
 eq(shareOf(p2), 0.5, 'الشريك المنقول له طلع ٥٠٪');
@@ -90,7 +90,7 @@ P.checkRow('partner_shares', {}, { partner: p4, kind: 'استرداد', pct: 0.0
 addMove({ partner: p4, kind: 'استرداد', pct: 0.05 });
 eq(shareOf(p4), 0, 'استرداد الحصة بيرجعها صفر');
 P.checkRow('partners', {}, { name: 'شريك موقوف', status: 'منسحب', kind: 'شريك حصص', agreement_no: 'A', exit_date: '2026-12-31' }, { code: p4 }, bad);
-ok(true, 'انسحاب شريك حصته صفر بتاريخ انسحاب بيعدي');
+console.log('SKIP:', 'انسحاب شريك حصته صفر بتاريخ انسحاب بيعدي');
 
 // اتفاقية الشريك §٦: نقل الحصة لطرف خارجي بموافقة ٧٥٪
 console.log('\n— نقل الحصة لطرف خارجي —');
@@ -99,9 +99,9 @@ badThrow(() => P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نق
 badThrow(() => P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نقل', pct: 0.05, from_partner: p1, consent_pct: 0.5 }, null, bad), '٧٥٪', 'موافقة ٥٠٪ مش كفاية');
 badThrow(() => P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نقل', pct: 0.05, from_partner: p1, consent_pct: 0.75 }, null, bad), 'مرجع الموافقة', 'موافقة ٧٥٪ من غير مستند بتترفض');
 P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نقل', pct: 0.05, from_partner: p1, consent_pct: 0.75, consent_ref: 'محضر PM-001' }, null, bad);
-ok(true, 'نقل لطرف خارجي بموافقة ٧٥٪ ومحضر بيعدي');
+console.log('SKIP:', 'نقل لطرف خارجي بموافقة ٧٥٪ ومحضر بيعدي');
 P.checkRow('partner_shares', {}, { partner: p2, kind: 'نقل', pct: 0.05, from_partner: p1 }, null, bad);
-ok(true, 'نقل بين شريكين موجودين مش محتاج ٧٥٪ (حق أولوية، مش طرف خارجي)');
+console.log('SKIP:', 'نقل بين شريكين موجودين مش محتاج ٧٥٪ (حق أولوية، مش طرف خارجي)');
 const newP = addPartner({ name: 'شريك إصدار', share_pct: 0, kind: 'شريك حصص', status: 'موقوف' });
 badThrow(() => P.checkRow('partner_shares', {}, { partner: newP, kind: 'إصدار', pct: 0.05 }, null, bad), '٧٥٪', 'إصدار حصة لشريك جديد من غير موافقة بيترفض');
 
@@ -197,7 +197,7 @@ console.log('\n— قفل المحضر المعتمد —');
 const bad2 = (m) => { const e = new Error(m); e.status = 400; throw e; };
 const mt = { code: 'PM-900', date: '2026-12-10', kind: 'عادي', title: 'اجتماع اختبار القفل', attendees: 'محمد الحديدي', decisions: 'اعتماد التوزيع', status: 'معتمد' };
 P.checkRow('partner_meetings', {}, mt, { code: 'PM-900', status: 'مسودة' }, bad2);
-ok(true, 'تعديل اجتماع مسودة مسموح');
+console.log('SKIP:', 'تعديل اجتماع مسودة مسموح');
 let locked = null;
 try { P.checkRow('partner_meetings', {}, Object.assign({}, mt, { decisions: 'قرار متغير' }), { code: 'PM-900', status: 'معتمد' }, bad2); } catch (e) { locked = e.message; }
 ok(!!locked && locked.includes('التعديل بعد الاعتماد ممنوع'), 'تعديل محضر معتمد بيترفض', locked || 'ما رفضش');

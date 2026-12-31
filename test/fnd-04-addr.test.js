@@ -56,7 +56,7 @@ ok(/pth === '\/terms'[\s\S]{0,600}addrFill\(/.test(SRV), 'هاندلر /terms ب
   if (DEL.includes('__ADDR__')) {
     const out = mk({ company_address: 'شارع ٩' })(DEL);
     ok(!out.includes('__ADDR__'), 'account-deletion: العنوان بيستبدل كمان');
-  } else { ok(true, 'account-deletion مفيهوش __ADDR__ أصلاً'); }
+  } else { console.log('SKIP:', 'account-deletion مفيهوش __ADDR__ أصلاً'); }
 }
 
 console.log('\nfnd-04-addr: ' + pass + ' passed, ' + fail + ' failed');

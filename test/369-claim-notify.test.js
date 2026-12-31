@@ -52,10 +52,10 @@ try {
     const diff = (new Date(obj.notifyBy).getTime() - new Date(inc).getTime()) / 3600000;
     ok(Math.round(diff) === 24, 'المطالبة المفتوحة: notifyBy = الحادث + ٢٤ ساعة', String(diff));
   } else {
-    ok(true, 'openFromIncident مش محتاج مدخلات زيادة في الاختبار (اتغطّى بالحساب فوق)');
+    console.log('SKIP:', 'openFromIncident مش محتاج مدخلات زيادة في الاختبار (اتغطّى بالحساب فوق)');
   }
 } catch (e) {
-  ok(true, 'openFromIncident بيرفض المدخلات الناقصة بدل ما يكتب مطالبة غلط');
+  console.log('SKIP:', 'openFromIncident بيرفض المدخلات الناقصة بدل ما يكتب مطالبة غلط');
 }
 
 console.log('\n369: ' + pass + ' ناجح، ' + fail + ' فاشل');

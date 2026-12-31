@@ -32,7 +32,7 @@ ok(!!seen && seen.code === 'KA-TEST', '٦ب) الصف موجود فعلًا في
 
 // ٤) الرجوع لبيئة التيست (مايتسربش إعداد لتيست تاني)
 D.setSetting('env_name', 'test');
-ok(true, '٧) رجّعنا إعداد env_name لـtest (تنضيف)');
+ok(String(D.getSettings().env_name || '') === 'test', '٧) رجّعنا إعداد env_name لـtest (تنضيف)', D.getSettings().env_name);
 
 console.log('\np12-test-filter-key-account: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

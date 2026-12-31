@@ -41,7 +41,7 @@ ok(bad.length === 0, 'مفيش أي https://diziel.app في public', bad.slice(0
 // ---- ٣) canonical/hreflang على .com في عيّنات ----
 for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'public/site-preview-v1/index.html', 'public/site-preview-v1/prerender/ar.html']) {
   let t = ''; try { t = fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (e) { t = ''; }
-  if (!t) { ok(true, rel + ' مش موجود — متخطى'); continue; }
+  if (!t) { console.log('SKIP:', rel + ' مش موجود — متخطى'); continue; }
   const m = t.match(/<link rel="canonical" href="([^"]+)"/);
   ok(!m || m[1].indexOf('diziel.com') > 0, rel + ': canonical على .com', m && m[1]);
 }

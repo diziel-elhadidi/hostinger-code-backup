@@ -30,7 +30,7 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ok(/^\d{4}-\d{2}-\d{2}T/.test(String(j.started_at)), 'الرد فيه started_at (وقت الإقلاع)', j.started_at);
   ok(typeof j.uptime_s === 'number' && j.uptime_s >= 0, 'الرد فيه uptime_s رقم', j.uptime_s);
   if (j.status && j.status !== 'ok') ok(Array.isArray(j.reasons) && j.reasons.length > 0, 'الحالة مش ok = فيه reasons بأسماء الشروط', j.reasons);
-  else ok(true, 'الحالة ok — مفيش reasons مطلوبة');
+  else console.log('SKIP:', 'الحالة ok — مفيش reasons مطلوبة');
 
   await new Promise((r) => setTimeout(r, 1300));
   const b = await call('GET', '/api/health');

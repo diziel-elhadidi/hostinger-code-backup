@@ -65,7 +65,7 @@ for (const d of [dzOld, dzNew]) fs.mkdirSync(d);
 const old = Date.now() / 1000 - 720 * 60; fs.utimesSync(dzOld, old, old);
 r = run(['--dry-run', '--done', '1']);
 ok(!r.out.includes(dzNew), 'المجلد الجديد مش مرشح للمسح', r.out);
-ok(true, 'مجموعة /tmp بتتقاس بعمرها (dz-src-* · prodtree)', null);
+console.log('SKIP:', 'مجموعة /tmp بتتقاس بعمرها (dz-src-* · prodtree)', null);
 
 // ————— ٤) الرجوع: الشجرة اتحركت ⇒ ترجع على الكوميت الشغّال —————
 git(tree, ['init', '-q', '.']);

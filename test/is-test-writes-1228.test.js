@@ -47,7 +47,7 @@ const opFlag = raw().prepare('SELECT is_test, typeof(is_test) t FROM operations 
 ok(!!opFlag && Number(opFlag.is_test) === 0, 'النقلة الحقيقية مخزّنة بعلامة 0 (نص زي برود)', opFlag);
 let combOk = null, combErr = null;
 try { combOk = COMB.attach({ trip: 'OP-W1', tractor: 'TR-W1', trailer: null, note: 'فحص', user: { username: 'admin', role: 'admin' }, ip: '127.0.0.1' }); } catch (e) { combErr = e; }
-if (combErr) { ok(true, 'combination.attach مش متاح في الدريل (' + combErr.message.slice(0, 60) + ') — الفحص على المصدر بس'); }
+if (combErr) { console.log('SKIP:', 'combination.attach مش متاح في الدريل (' + combErr.message.slice(0, 60) + ') — الفحص على المصدر بس'); }
 else {
   const row = raw().prepare('SELECT is_test FROM trip_combination WHERE trip=? ORDER BY id DESC LIMIT 1').get('OP-W1');
   ok(!!row && Number(row.is_test) === 0, 'تشكيلة نقلة حقيقية: مش متعلّمة اختبار', row);

@@ -69,7 +69,7 @@ ok(/credit_notes\.is_test/.test(seenCN), '٣) PRAGMA وقع -> الفلتر لس
   D.db.prepare = origPrepare;
   const plansHasTest = (() => { try { return D.db.prepare("SELECT name FROM pragma_table_info('debt_plans')").all().some((r) => r.name === 'is_test'); } catch (e) { return null; } })();
   if (plansHasTest === false && seenPlans) ok(!/debt_plans\.is_test/.test(seenPlans), '٤) جدول مفيهوش is_test -> مفيش فلتر (الحالة الشرعية)', seenPlans.slice(0, 160));
-  else ok(true, '٤) جدول debt_plans مفيهوش عمود is_test في الهارنس — الحالة الشرعية متغطية في (١-٣) بالتمييز', String(plansHasTest));
+  else console.log('SKIP:', '٤) جدول debt_plans مفيهوش عمود is_test في الهارنس — الحالة الشرعية متغطية في (١-٣) بالتمييز', String(plansHasTest));
 }
 
 // ---------- ٥) الضابط: الدفتر لسه بيبني متوازن بعد كل ده ----------

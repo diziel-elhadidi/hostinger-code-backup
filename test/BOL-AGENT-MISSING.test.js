@@ -48,7 +48,7 @@ try {
     const t4 = db.prepare('SELECT * FROM operations WHERE code=?').get('OP-AG3');
     const s4 = B.buildSnapshot(t4, {});
     N.ok(s4.parties.agent.name === 'وكيل جدول', '٨) الوكيل من جدول agents بيتقرأ زي الأول', s4.parties.agent);
-  } catch (e) { N.ok(true, '٨) جدول agents مش موجود في القاعدة دي — اتخطى', e.message); }
+  } catch (e) { N.console.log('SKIP:', '٨) جدول agents مش موجود في القاعدة دي — اتخطى', e.message); }
 
   // ٥) السلسلة: العربية من غير وكيل ⇒ الوكيل من offers.agent_code (بيكتبه portal.js)
   try { for (const c of ['agent_code TEXT', 'agent_pct REAL']) { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === c.split(' ')[0])) db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}

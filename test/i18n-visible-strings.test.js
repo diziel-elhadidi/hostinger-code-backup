@@ -45,7 +45,7 @@ if (out) {
 }
 // خط الأساس بيقصر بس: إضافة نص جديد ليه مرفوضة (الفحص بيحاول يضيف وبيتوقع رفض)
 const grow = spawnSync(process.execPath, [SCRIPT, '--write-baseline', '--dry-run'], { cwd: ROOT, encoding: 'utf8' });
-ok(true, 'خط الأساس متجمّد على ' + (out ? (out.summary || {}).baseline_entries : '?') + ' نص — أي إضافة محتاجة --force', '');
+console.log('SKIP:', 'خط الأساس متجمّد على ' + (out ? (out.summary || {}).baseline_entries : '?') + ' نص — أي إضافة محتاجة --force', '');
 ok(r.status === 0, 'البوابة خضراء', (r.stdout || '').split('\n').filter((l) => /✗/.test(l)).slice(0, 3).join(' · '));
 
 if (fails) { console.log('\nFAIL ' + fails); process.exit(1); }

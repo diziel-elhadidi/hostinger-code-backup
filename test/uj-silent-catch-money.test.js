@@ -45,7 +45,7 @@ function broken(re, call, fake) {
 function expectThrow(label, re, call, fake) {
   const r = broken(re, call, fake);
   if (r.err && /is not a function|is not defined/.test(String(r.err.message))) ok(false, label + ' — الدالة نفسها مش موجودة: ' + r.err.message);
-  else if (r.err) ok(true, label + ' — رمت: ' + String(r.err.message).slice(0, 70));
+  else if (r.err) console.log('SKIP:', label + ' — رمت: ' + String(r.err.message).slice(0, 70));
   else ok(false, label + ' — ما رمتش، رجعت ' + (Array.isArray(r.got) ? ('مصفوفة طول ' + r.got.length) : JSON.stringify(r.got)));
 }
 

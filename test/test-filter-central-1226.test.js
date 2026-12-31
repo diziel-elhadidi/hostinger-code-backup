@@ -9,7 +9,7 @@ let made = 0;
 for (const t of tables) {
   let cols = [];
   try { cols = db.prepare('PRAGMA table_info("' + t + '")').all().map((c) => c.name); } catch (e) { cols = []; }
-  if (!cols.includes('is_test')) { ok(true, t + ': مفيش عمود is_test — تخطي'); continue; }
+  if (!cols.includes('is_test')) { console.log('SKIP:', t + ': مفيش عمود is_test — تخطي'); continue; }
   // صفوف اختبار: واحد is_test=1 وواحد is_test=0 — بنداء كتابة (لازم ما يتلمسش)
   const tag = 'TF-' + t;
   const base = { is_test: 1 };
@@ -17,7 +17,7 @@ for (const t of tables) {
     db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (1)').run();
     db.prepare('INSERT INTO ' + t + ' (is_test) VALUES (0)').run();
     made += 2;
-  } catch (e) { ok(true, t + ': مش قادر يزرع (أعمدة إلزامية) — تخطي'); continue; }
+  } catch (e) { console.log('SKIP:', t + ': مش قادر يزرع (أعمدة إلزامية) — تخطي'); continue; }
   const cnt = () => db.prepare('SELECT COUNT(*) c FROM ' + t).get().c;
   const tst = () => db.prepare('SELECT COUNT(*) c FROM ' + t + ' WHERE CAST(COALESCE(is_test,0) AS REAL)=1').get().c;
   const all = cnt(), testRows = tst();

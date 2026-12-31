@@ -41,7 +41,7 @@ if (tracked) {
   const untracked = onDisk.filter((p) => !tracked.has(p));
   ok(untracked.length === 0, 'كل ملفات الشاشات متتبَّعة في جيت (مفيش شاشة على السيرفر بس)', untracked.slice(0, 5));
 } else {
-  ok(true, 'git مش متاح هنا — فحص الشاشات اتخطى بمصدره');
+  console.log('SKIP:', 'git مش متاح هنا — فحص الشاشات اتخطى بمصدره');
 }
 
 // ٤) التيستات المذكورة في الشيت/التقارير موجودة فعلًا

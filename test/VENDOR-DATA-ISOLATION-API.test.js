@@ -78,7 +78,7 @@ server.listen(0, '127.0.0.1', async () => {
       const oa = codes(ja.operations), ob = codes(jb.operations);
       ok(ob.includes('OP-IB1') || ob.length === 0, '٧) نقلات مزود ب (تحكّم إيجابي)', JSON.stringify(ob));
       ok(!oa.includes('OP-IB1'), '٨) نقلات مزود أ مفيهاش نقلة مزود ب', JSON.stringify(oa));
-    } else { ok(true, '٧) النقلات ماتزرعتش — الفحص على العربيات بس', 'opsSeeded=' + opsSeeded); ok(true, '٨) —'); }
+    } else { console.log('SKIP:', '٧) النقلات ماتزرعتش — الفحص على العربيات بس', 'opsSeeded=' + opsSeeded); console.log('SKIP:', '٨) —'); }
     const anon = await call('GET', '/api/portal/home', {});
     ok(anon.status === 401, '٩) من غير جلسة ⇒ ٤٠١', anon.status);
   } catch (e) { fail++; console.log('✗ استثناء: ' + (e && e.message)); }

@@ -59,7 +59,7 @@ if (SA.send) {
   ok(!(outReal && outReal.reason === 'test'), 'sosalarm: صف حقيقي مش بيتلغي كـ«تيست»', outReal);
   ok(!!(outTest && outTest.reason === 'test'), 'sosalarm: صف اختبار بيتلغي كـ«تيست»', outTest);
 } else {
-  ok(true, 'sosalarm مالوش دالة send مصدّرة — الفحص على المصدر بس');
+  console.log('SKIP:', 'sosalarm مالوش دالة send مصدّرة — الفحص على المصدر بس');
 }
 
 // ---- حارس المصدر ----
