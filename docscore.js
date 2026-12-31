@@ -30,7 +30,7 @@ const DEFAULTS = {
       { k: 'trailer_licence', ar: 'رخصة المقطورة', en: 'Trailer licence', w: 10, req: false, any: [{ kind: 'رخصة مقطورة' }, { kind: 'رخصة المقطورة' }] }
     ],
     drivers: [
-      { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }] },
+      { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }, { kind: 'بطاقة / سجل تجاري' }] },   // PERMS/DOC-17: النوع اللي رفع السواق بيقبله فعلًا لازم يعدّي البند — من غير ما نخلط السجل التجاري بالرقم القومي في attachkinds
       { k: 'driver_licence', ar: 'رخصة القيادة', en: 'Driving licence', w: 25, req: true, any: [{ kind: 'رخصة قيادة' }, { kind: 'رخصة القيادة' }, { field: 'license_no', valid: 'filled' }] },
       { k: 'face', ar: 'صورة الوش المعتمدة', en: 'Approved face photo', w: 20, req: true, any: [{ field: 'face_ref_approved', valid: 'filled' }] },
       { k: 'driver_licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
@@ -61,6 +61,11 @@ function cfg() {
     approval: Object.assign({}, DEFAULTS.approval, cur.approval || {})
   };
   if (!cur.requirements || !cur.gates || !cur.visibility) { try { d.setSetting(KEY, Object.assign({}, DEFAULTS, cur, out)); } catch (e) {} }
+  // DOCS-GATE-MIN-SETTING (٣٠ ديسمبر، أمر محمد عبر main): الحد من الإعدادات بدل ثابت في الكود.
+  // الافتراضي يفضل ٧٠/٦٠ — مفتاح غايب أو غير رقمي = الافتراضي، مفيش تغيير سلوك.
+  const _mt = Number(st.docs_gate_min_trucks), _md = Number(st.docs_gate_min_drivers);
+  if (Number.isFinite(_mt) && _mt >= 0) out.gates.trucks = Object.assign({}, out.gates.trucks, { min: _mt });
+  if (Number.isFinite(_md) && _md >= 0) out.gates.drivers = Object.assign({}, out.gates.drivers, { min: _md });
   return out;
 }
 
@@ -379,6 +384,10 @@ function approve(o) {
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'معتمد', o.expires_at || null, String(o.by || ''), at, String(o.note || '').slice(0, 300));
+  // DOC-SINGLE-SOURCE (٣٠ ديسمبر ٢٠٢٦): الاعتماد كان بيتكتب في docscore_approvals بس، وحارس الإسناد
+  // (assigngate: FACE_SQL / approvedDoc) بيقرا attachments.review — فمستند معتمد كان بيبان «مستني اعتماد».
+  // المصدر واحد دلوقتي: نفس المرفق بيتكتب فيه الحكم، وصف docscore_approvals يفضل أثر التدقيق.
+  try { D().db.prepare("UPDATE attachments SET review='معتمد', review_by=?, review_at=?, review_note=? WHERE id=?").run(String(o.by || ''), at, String(o.note || '').slice(0, 200) || null, attId); D().bump(); } catch (e) { }
   try { D().audit(String(o.by || ''), 'doc_approved', entity, code, { kind, attachment_id: attId, expires_at: o.expires_at || null }); } catch (e) {}
   return { ok: true, entity, code, kind, attachment_id: attId, state: 'معتمد', at, score: compute(entity, code) };
 }
@@ -390,6 +399,8 @@ function reject(o) {
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'مرفوض', null, String(o.by || ''), at, String(o.note || '').slice(0, 300));
+  // DOC-SINGLE-SOURCE: الرفض كذلك — الحارس بيقرا attachments.review، فالحكم لازم يوصله.
+  if (attId) { try { D().db.prepare("UPDATE attachments SET review='مرفوض', review_by=?, review_at=?, review_note=? WHERE id=?").run(String(o.by || ''), at, String(o.note || '').slice(0, 200) || null, attId); D().bump(); } catch (e) { } }
   try { D().audit(String(o.by || ''), 'doc_rejected', entity, code, { kind, attachment_id: attId, note: String(o.note || '').slice(0, 300) }); } catch (e) {}
   return { ok: true, entity, code, kind, state: 'مرفوض', at, score: compute(entity, code) };
 }

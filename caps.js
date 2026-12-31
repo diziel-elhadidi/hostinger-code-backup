@@ -139,11 +139,35 @@ function migrateOnce() {
   return { migrated: n };
 }
 
-// ---- راوت /api/caps: المالك بس ----
+// UJ-ORG-8 (قرار محمد ٣٠ ديسمبر ٢٠٢٦): سجل تغييرات الصلاحيات — «مين غيّر صلاحية مين وامتى».
+// grant/revoke بيسجلوا cap_grant/cap_revoke في جدول audit من ٢٢ ديسمبر، فالسجل موجود — اللي كان ناقص
+// إن راوت caps كله مقفول على المالك، فالأدمن مش قادر يقراه. هنا القراءة بس: الأدمن والمالك.
+function changeLog(limit) {
+  const n = Math.min(500, Math.max(1, Number(limit) || 200));
+  try {
+    return D.db.prepare("SELECT id, at, user, action, code, detail FROM audit WHERE entity='caps' AND action IN ('cap_grant','cap_revoke') ORDER BY id DESC LIMIT ?").all(n).map((r) => {
+      let d = null; try { d = r.detail ? JSON.parse(r.detail) : null; } catch (e) { d = null; }
+      return { id: r.id, at: r.at, by: r.user || '', action: r.action === 'cap_grant' ? 'منح' : 'سحب', subject: r.code || '', cap: (d && d.cap) || null, until: (d && d.until) || null, reason: (d && d.reason) || null, from: (d && d.from) || null, to: (d && d.to) || null };
+    });
+  } catch (e) { return []; }
+}
+function activeGrants() {
+  try { return D.db.prepare('SELECT subject, cap, granted_by, granted_at, expires_at, note FROM caps WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY id DESC LIMIT 500').all(nowISO()); } catch (e) { return []; }
+}
+
+// ---- راوت /api/caps: الكتابة للمالك بس · سجل التغييرات قراءة للأدمن والمالك (UJ-ORG-8) ----
 function route(ctx) {
   const { req, res, p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'caps') return false;
-  if (!isOwner(u)) { send(res, 403, { error: 'الصلاحيات للمالك وحده' }); return true; }
+  const _owner = isOwner(u);
+  const _admin = !!u && String(u.role || '') === 'admin';
+  // UJ-ORG-8 (قرار محمد ٣٠ ديسمبر ٢٠٢٦): السجل للأدمن والمالك — قراءة فقط، وأي حد تاني 403.
+  if (p[1] === 'log' && method === 'GET') {
+    if (!(_owner || _admin)) { send(res, 403, { error: 'سجل تغييرات الصلاحيات للأدمن والمالك بس' }); return true; }
+    let lim = null; try { lim = ctx.url && ctx.url.searchParams ? ctx.url.searchParams.get('limit') : null; } catch (e) { lim = null; }
+    return send(res, 200, { rows: changeLog(lim), active: activeGrants(), view: _admin && !_owner ? 'admin' : 'owner' }), true;
+  }
+  if (!_owner) { send(res, 403, { error: 'الصلاحيات للمالك وحده' }); return true; }
   if (method === 'GET') {
     const who = p[1] ? decodeURIComponent(String(p[1])) : null;
     if (who) return send(res, 200, { subject: who, grants: list(who), effective: effective({ username: who, role: 'admin' }) }), true;
@@ -159,4 +183,4 @@ function route(ctx) {
   send(res, 405, { error: 'الطريقة غير مسموحة' }); return true;
 }
 
-module.exports = { can, grant, revoke, list, effective, registry, route, ensure: migrateOnce, isOwner, CAPS_TABLE: 'caps' };
+module.exports = { can, grant, revoke, list, effective, registry, route, ensure: migrateOnce, isOwner, changeLog, activeGrants, CAPS_TABLE: 'caps' };
