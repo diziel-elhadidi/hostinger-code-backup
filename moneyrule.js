@@ -128,13 +128,22 @@ function split(clientPrice, truckPrice, opts) {
   if (!(P > 0) || !(X > 0)) return { ok: false, code: 'MISSING_PRICE', message: 'سعر العميل وسعر العربية لازم يكونوا موجبين' };
   const c = (o.cfg || o.settings) ? cfg(o.cfg || {}, o.settings) : cfgFromDb();
   const hasAgent = o.hasAgent !== false;
+  // ١ يناير ٢٠٢٧ (قرار محمد عبر main — MONEY-MODEL-103): الأنصبة كلها من **الأساس B**،
+  //   مش من سعر العميل النهائي (اللي فيه الإداري) ولا من سعر العربية لوحده.
+  //   B = سعر العميل ÷ (1 + الإداري). والتوزيع: مالك ٨٠ · تأمين ١٣ · وكيل ٢ · ديزل ٨ من B،
+  //   ومجموعهم = سعر العميل بالظبط (لأن ٨٠+١٣+٢+٨ = ١٠٣ = ١٠٠ + إداري ٣).
+  //   على ١٠٣٬٠٠٠/٨٠٬٠٠٠ ⇒ ٨٠٬٠٠٠ · ١٣٬٠٠٠ · ٢٬٠٠٠ · ٨٬٠٠٠ · إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠.
   const client = r2(P), truck = r2(X);
+  const admin = r2(client * c.admin / (1 + c.admin));
+  const B = r2(client - admin);
   const diff = r2(client - truck);
   const ruleDiff = r2(truck * c.markup);
-  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(truck * c.ins_reserve);
-  const agent = hasAgent ? r2(truck * c.agent) : 0;
-  const diesel = r2(diff - insuranceReserve - agent);
-  const admin = r2(client * c.admin);
+  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(B * c.ins_reserve);
+  const agent = hasAgent ? r2(B * c.agent) : 0;
+  // ١ يناير ٢٠٢٧ (قرار محمد): ديزل نسبة (٨٪) من B — مش «الباقي».
+  //   الهوية: ٨٠+١٣+٢+٨ = ١٠٣٪ من B = سعر العميل. الإداري مش بند خامس بيتدفع:
+  //   هو **الفرق** بين العميل والـ١٠٠٪ — بيتعرض للمعلومة، ومابيتضافش على المجموع.
+  const diesel = r2(B * (c.diesel || 0.08));
   const extras = r2(Math.max(0, +o.extras || 0));
   const preVat = r2(client + admin + extras);
   const vat = r2(preVat * c.vat);
