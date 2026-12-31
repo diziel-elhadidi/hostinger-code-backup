@@ -57,7 +57,11 @@ ok(T.idFromHost('test.diziel.app:443') === 'diziel', 'الدومين مع بور
 ok(T.idFromHost('www.diziel.com') === 'diziel', 'الدومين مع www يرجّع diziel');
 ok(T.idFromHost('unknown.example.com') === null, 'دومين مجهول مبيرجعش شركة');
 const r = T.resolve({ env: '', host: 'unknown.example.com' });
-ok(r.id === 'diziel' && r.source === 'default', 'دومين مجهول → الافتراضي ديزل (نفس السلوك الحالي)');
+ok(r.id === null && r.source === 'host-unknown', 'دومين مجهول → مفيش شركة (مايتلبّسش هوية ديزل)');
+ok(T.resolve({ env: '', host: '' }).id === 'diziel', 'نداء داخلي بلا دومين → ديزل زي ما هو');
+ok(T.brandingAllowed('diziel.app') === true, 'دومين ديزل مسموح يعرض العلامة');
+ok(T.brandingAllowed('unknown.example.com') === false, 'دومين غريب ممنوع يعرض علامة ديزل');
+ok(T.brandingAllowed('') === true, 'نداء داخلي مسموح');
 const r2 = T.resolve({ env: 'no-such-tenant' });
 ok(r2.id === null && r2.source === 'env-unknown', 'شركة معلنة في البيئة ومش موجودة → مفيش شركة (مش يرجع ديزل بالغلط)');
 

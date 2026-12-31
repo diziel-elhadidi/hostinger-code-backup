@@ -71,8 +71,15 @@ function resolve(opts) {
     if (!t) return { id: null, source: 'env-unknown', tenant: null };
     return { id: t.id, source: 'env', tenant: t };
   }
-  const hostId = idFromHost(o.host);
-  if (hostId) return { id: hostId, source: 'host', tenant: load(hostId) };
+  // ٢٠٢٦-١٢-٣١ (قاعدة محمد): دومين معلن لشركة ⇒ شركته. دومين مش معلن ⇒ **مفيش شركة**،
+  // مش رجوع لديزل — عشان دومين حد تاني مايتلبّسش هوية ديزل. الافتراضي للحالات اللي
+  // مفيهاش دومين أصلاً (نداء داخلي/سكربت) بس.
+  const hasHost = String(o.host == null ? '' : o.host).trim() !== '';
+  if (hasHost) {
+    const hostId = idFromHost(o.host);
+    if (hostId) return { id: hostId, source: 'host', tenant: load(hostId) };
+    return { id: null, source: 'host-unknown', tenant: null };
+  }
   return { id: DEFAULT_ID, source: 'default', tenant: load(DEFAULT_ID) };
 }
 
@@ -117,8 +124,17 @@ function activeTenant(opts) {
   return licenceState(Object.assign({}, opts, { tenant: t })).ok ? t : null;
 }
 
+
+// هل الدومين ده مسموح يعرض علامة شركة؟ نداء داخلي (مفيش دومين) = أيوه، ودومين معلن = أيوه،
+// وأي دومين تاني = لأ (قاعدة محمد: مايتلبّسش هوية ديزل).
+function brandingAllowed(host) {
+  const h = String(host == null ? '' : host).trim();
+  if (!h) return true;
+  return !!idFromHost(h);
+}
+
 module.exports = {
   DIR, DEFAULT_ID,
   listTenants, load, resolve, current, brand, settingsDefaults, paths,
-  idFromHost, normHost, licenceState, activeTenant,
+  idFromHost, normHost, licenceState, activeTenant, brandingAllowed,
 };

@@ -52,7 +52,7 @@ ok(o.acme === 'acme', 'دومين acme.diziel.app بيحل على acme', o.acme)
 ok(o.dz === 'diziel', 'دومين dashboard.diziel.app بيفضل على ديزل', o.dz);
 ok(o.acmeName === 'أكمي للنقل', 'اسم الشركة التانية من ملفها', o.acmeName);
 ok(o.dzName === 'ديزل', 'اسم ديزل زي ما هو', o.dzName);
-ok(o.unknown === 'diziel', 'دومين مجهول → الافتراضي ديزل', o.unknown);
+ok(o.unknown === null, 'دومين مجهول → مفيش شركة (مايتلبّسش هوية ديزل)', o.unknown);
 ok((o.pageAcme || '').indexOf('أكمي للنقل') > -1, 'الصفحة بتظهر باسم الشركة التانية', o.pageAcme);
 ok((o.pageDz || '') === '<p>ديزل وسيط نقل</p>', 'صفحة ديزل مابتتغيّرش بالحرف', o.pageDz);
 ok(o.licAcme && o.licAcme.ok === true, 'ترخيص الشركة التانية ساري');
