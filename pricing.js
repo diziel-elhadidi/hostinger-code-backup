@@ -130,8 +130,8 @@ function defaults() {
     sample: null,   // 2026-12-10: عيّنة الكشوف — أرقامها null لحد ما تتحقق (التحذير بيترسم منها)
     // ---- 2026-12-07 (قواعد محمد): العطلة/الغرامة (demurrage) — كل رقم في الجدول ده بيتعدّل من الشاشة ----
     demurrage: { on: true, rules: [
-      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: 500, currency: 'EGP', unit: 'block6', note: '٦ ساعات مجانية بس، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
-      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: 750, currency: 'EGP', unit: 'block6', note: 'زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية بس (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().amount, currency: 'EGP', unit: 'block6', note: '٦ ساعات مجانية بس، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().reefer, currency: 'EGP', unit: 'block6', note: 'زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية بس (قرار محمد ٢١ ديسمبر)' },
       { id: 'gulf', label: 'الخليج (دولي)', match: 'السعودية، الإمارات، الكويت، قطر، البحرين، عمان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 0, amount: 100, currency: 'USD', unit: 'block6', unsure: 'unit', note: 'بعد المدة المتفق عليها' },
       { id: 'sudan', label: 'السودان', match: 'السودان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 15, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ١٥ يوم من التحميل' },
       { id: 'libya', label: 'ليبيا', match: 'ليبيا', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 8, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ٨ أيام من التحميل' },
@@ -140,6 +140,14 @@ function defaults() {
     note: 'السعر استرشادي وغير ملزم. السعر النهائي بعد مراجعة فريق ديزل لتفاصيل الشحنة.',
   };
 }
+// ٣١ ديسمبر ٢٠٢٦: أرقام العطلة المحلية مصدرها meta.DEFAULT_SETTINGS (مكان واحد) — مفيش ٥٠٠/٧٥٠ مكتوبين هنا.
+const _DET = () => {
+  try {
+    const d = require('./meta').DEFAULT_SETTINGS || {};
+    return { amount: +(d.det_rate_amount != null ? d.det_rate_amount : 500), reefer: +(d.det_rate_amount_reefer != null ? d.det_rate_amount_reefer : 750) };
+  } catch (e) { return { amount: 500, reefer: 750 }; }
+};
+
 const get = () => {
   const s = D.getSettings().pricing; if (!(s && typeof s === 'object' && Array.isArray(s.tiers))) return defaults();
   const d = defaults(); const out = Object.assign({}, d, s);

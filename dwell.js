@@ -51,13 +51,26 @@ function cfg() {
     fee: numSetting(S, ['det_rate_amount', 'dwell_hour_fee_egp'], 500),
     block_hours: numSetting(S, ['det_block_hours', 'dwell_block_hours'], 6),
     block_fee: numSetting(S, ['det_rate_amount', 'dwell_block_fee_egp'], 500),
+    // قرار محمد ٢١ ديسمبر: البراد ٧٥٠ لكل ٦ ساعات — كان بياخد ٥٠٠ زي الفرش.
+    block_fee_reefer: numSetting(S, ['det_rate_amount_reefer', 'dwell_block_fee_reefer_egp'], 750),
     scope: S.dwell_fee_scope || 'per_truck'
   };
 }
 // بنود المكان: places.det_profile ممكن يكتب block_hours / block_fee / free_hours للمكان ده («كل مكان بيتكتب له بنوده»).
 // أي مكان من غير بنود = الإعداد العام. مفيش مصدر تالت.
+// نوع العربية: البراد/المبردة/الريفير ليه سعر بلوك مختلف. النوع ممكن يجي على النقلة أو من سجل العربية.
+const REEFER_RE = /براد|مبرده|مبردة|ريفير|reefer/i;
+function isReeferTruck(o) {
+  try {
+    const tt = String((o && (o.truck_type || o.truckType)) || '').trim();
+    if (tt) return REEFER_RE.test(tt);
+    if (o && o.truck) { const t = D.db.prepare('SELECT type FROM trucks WHERE code=?').get(String(o.truck)); return !!(t && REEFER_RE.test(String(t.type || ''))); }
+  } catch (e) { /* مش عارفين النوع ⇒ الفرش */ }
+  return false;
+}
 function placeBlockCfg(o) {
   const base = cfg();
+  if (isReeferTruck(o)) base.block_fee = base.block_fee_reefer;
   try {
     const pid = (o && (o.from_place_id || o.from_place)) || null;
     if (!pid) return base;
@@ -171,7 +184,7 @@ function invoiceLines(o) {
 // 2026-12-19 (قرار محمد عبر main): السواق مش بيشوف العطلة ولا البلوكات قبل ما الست ساعات المجانية تعدي.
 // الحساب: لكل جهة، من وقت الوصول (وصلت للتحميل/التفريغ) لحد الخلاص أو دلوقتي. تحت السماح = مخفي خالص.
 function driverHours(o) {
-  const d = parse(o.dwell_json); const marks = d.marks || {}; const c = cfg();
+  const d = parse(o.dwell_json); const marks = d.marks || {}; const c = placeBlockCfg(o);
   const nowMs = Date.now();
   const side = (startKey, endKey, free) => {
     const s = marks[startKey] && marks[startKey].at ? Date.parse(marks[startKey].at) : null;
