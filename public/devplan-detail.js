@@ -112,10 +112,12 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       });
   }
 
-  function el(tag, cls, html) {
+  // ٣١ ديسمبر ٢٠٢٦ (XSS): كل النداءات بتبعت **نص** (حالة البند · اسم المستشار · رأيه · نص الخطوة).
+  // كان بيحطها كـinnerHTML ⇒ أي < في بيانات السيرفر بتتنفّذ. بقى textContent.
+  function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
-    if (html != null) n.innerHTML = html;
+    if (text != null) n.textContent = String(text);
     return n;
   }
 

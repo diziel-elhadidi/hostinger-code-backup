@@ -111,7 +111,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
     req('/api/secrets/gate/enroll', { body: {} }).then(function (r) {
       body.textContent = '';
-      var qrBox = el('div', { style: 'background:#fff;padding:8px;border-radius:12px' }, el('div', { html: r.qr }));
+      // ٣١ ديسمبر ٢٠٢٦ (XSS): كود QR جاي من السيرفر — بيتطهر بقايمة سماح للـSVG قبل الحقن.
+      // مفيش مطهِّر متحمّل ⇒ مفيش رسم (أحسن من حقن أعمى)، والمفتاح النصي تحت بيفضل يشتغل.
+      var _qrHtml = '';
+      try {
+        if (window.dzSafe && window.dzSafe.sanitize) _qrHtml = window.dzSafe.sanitize(r.qr, { allow: ['svg', 'g', 'path', 'rect', 'circle', 'line', 'polyline', 'polygon', 'text', 'tspan', 'defs', 'use', 'title', 'br', 'div', 'span'] });
+      } catch (e) { _qrHtml = ''; }
+      var qrBox = el('div', { style: 'background:#fff;padding:8px;border-radius:12px' }, el('div', { html: _qrHtml }));
       var right = el('div', { style: 'flex:1;min-width:260px' });
       right.appendChild(el('p', null, el('b', { text: '1) امسح الكود بتطبيق Google Authenticator أو Authy.' })));
       right.appendChild(el('p', { class: 'muted', text: 'إن لم تكن الكاميرا متاحة، فاكتب هذا المفتاح يدويًا في التطبيق:' }));

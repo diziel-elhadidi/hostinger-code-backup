@@ -93,7 +93,9 @@
           var rr = await fetch(API + '/' + encodeURIComponent(it.slug), { credentials: 'same-origin', headers: { accept: 'application/json' } });
           if (!rr.ok) throw new Error('HTTP ' + rr.status);
           var jj = await rr.json();
-          box.innerHTML = mdToHtml(jj.text);
+          // ٣١ ديسمبر ٢٠٢٦ (XSS): نص التقرير جاي من السيرفر — بيتطهر قبل الحقن. مفيش مطهِّر ⇒ نص عادي مش HTML.
+          box.innerHTML = (window.dzSafe && window.dzSafe.sanitize) ? window.dzSafe.sanitize(mdToHtml(jj.text)) : '';
+          if (!box.innerHTML) box.textContent = String(jj.text || '');
           box.style.display = 'block';
           btn.textContent = 'اقفل التقرير';
         } catch (e) { btn.textContent = 'افتح التقرير'; box.textContent = 'تعذّر تحميل التقرير (' + e.message + ').'; box.style.display = 'block'; }

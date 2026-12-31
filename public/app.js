@@ -11830,7 +11830,11 @@ async function pageClientRadar() {
       h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, tr('إعادة المحاولة'))));
     return;
   }
-  host.innerHTML = window.RadarClient.render(d || {});
+  // ٣١ ديسمبر ٢٠٢٦ (XSS): render بيرجّع HTML فيه بيانات السيرفر (نوع العربية · اللوحة · تحديث آخر).
+  // السطر ده كان innerHTML مباشر. بقى بيعدّي على مطهِّر بقايمة سماح فيها تاجات الرادار بس (svg + كروت + قوايم).
+  const RADAR_TAGS = ['div', 'span', 'b', 'i', 'em', 'strong', 'p', 'ul', 'ol', 'li', 'details', 'summary', 'table', 'thead', 'tbody', 'tr', 'td', 'th',
+    'a', 'button', 'svg', 'g', 'path', 'rect', 'circle', 'line', 'polyline', 'polygon', 'text', 'tspan', 'defs', 'use', 'title', 'style', 'br'];
+  host.innerHTML = dzSafeHtml(window.RadarClient.render(d || {}), RADAR_TAGS);
   try { window.RadarClient.mount(host, d || {}); } catch (e) { }
 }
 
