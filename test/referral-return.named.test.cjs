@@ -94,6 +94,24 @@ N.ok(PR.entriesOf(s.op).length === 2, 'حركتين على النقلة (واح�
 const w2 = D.db.prepare("SELECT * FROM wallet_accounts WHERE owner_type='owner' AND owner_code='OW-REF2'").get();
 N.ok(!!w2 && W.balance(w2.id) === EXPECT, 'رصيد المستفيد التاني = ٥٪ كاملة', w2 && W.balance(w2.id));
 
+// ---- ٦ج) قاعدة أول نقلة مكتملة + محفظة تلقائية للمُحيل اللي مالوش طرف ----
+N.ok(PR.firstCompletedTrip(s.client) === s.op, 'الطرف المُحال عنده نقلة مكتملة (مقفلة)', PR.firstCompletedTrip(s.client));
+N.ok(PR.firstCompletedTrip('CD-NONE') === null, 'طرف لسه ماكمّلش أول نقلة مالوش استحقاق', PR.firstCompletedTrip('CD-NONE'));
+// عميل جديد بإحالة: مُحيله بلا طرف وبلا محفظة ⇒ محفظة referrer:RU-<id> والقيد على 1205
+const cli3 = H.code(D.insert('parties', { name: 'عميل تالت', type: 'عميل مباشر', phone: '01000000901', status: 'نشط' }, 'test'));
+const of3 = H.code(D.insert('offers', { client: cli3, from_place: 'القاهرة', to_place: 'الإسكندرية', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', tons: 30, qty_plan: 30, cargo: 'حديد' }, 'test'));
+const op3 = H.code(D.insert('operations', { offer: of3, truck: s.truck, driver: s.driver, status: 'مقفلة مالياً', start_date: '2026-12-20', c_rate: 20000, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه' }, 'test'));
+const ref3 = mkUser('ref-owner3', 'صاحب إحالة بلا طرف', 'agent', null, null);
+mkUser('cli-referred3', 'عميل محال تالت', 'client', cli3, ref3);
+PR.setBeneficiary(ref3, { kind: 'named', name: 'مستفيد التالت', share_pct: 100, by: 'test' });
+const r3 = PR.post(op3, { by: 'test' });
+N.ok(r3.posted === 2 && r3.lines.every((l) => l.posted === 1), 'كل مُحيل على النقلة (العميل والسواق) اتنزل له، واللي مالوش محفظة اتفتحله', JSON.stringify(r3.lines.map((l) => [l.party, l.posted, l.skipped, l.reason || ''])));
+const w3 = D.db.prepare("SELECT * FROM wallet_accounts WHERE owner_type='referrer' AND owner_code=?").get('RU-' + ref3);
+const e3 = PR.entriesOf(op3)[0];
+N.ok(!!w3 && !!e3 && W.balance(w3.id) === Number(e3.amount) && Number(e3.amount) > 0, 'محفظة المُحيل التلقائية (referrer:RU-' + ref3 + ') رصيدها = العائد', w3 && W.balance(w3.id));
+const gl3 = e3 ? D.db.prepare("SELECT l.account_code, l.credit FROM gl_lines l JOIN gl_entries e ON e.id=l.entry_id WHERE e.ref=? ORDER BY l.seq").all('WALLET-' + e3.id) : [];
+N.ok(gl3.some((l) => l.account_code === '1205' && Number(l.credit) === Number(e3.amount)), 'قيد المحفظة التلقائية دائن 1205 (المحيلون)', JSON.stringify(gl3));
+
 // ---- ٧) النوع مقفول على الكود: مش في قايمة الأنواع اليدوية ----
 const manual = (require('../meta').DEFAULT_LISTS && require('../meta').DEFAULT_LISTS.ledger_types) || [];
 N.ok(!manual.includes('عائد إحالة'), '«عائد إحالة» مش في قايمة الأنواع اليدوية في الشاشة', JSON.stringify(manual));
@@ -112,6 +130,16 @@ N.ok(sh.rows.every((r) => r.action && r.already_posted === 0 ? r.wallet !== null
 N.ok(sh.rows.some((r) => r.already_posted === 1), 'الورقة بتعرف اللي اتسجل قبل كده ومابتعدّهوش', JSON.stringify(sh.rows.map((r) => r.already_posted)));
 const cntAfter = D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c;
 N.ok(cntAfter === cntBefore, 'الورقة مابتكتبش ولا حركة (dry-run حقيقي)', JSON.stringify({ cntBefore, cntAfter }));
+
+// ---- ٨ج) مُحيل من غير مستفيد مسجل مايتخبّاش من الورقة ----
+const refBare = mkUser('ref-bare', 'محيل بلا مستفيد', 'agent', null, null);
+const cliBare = H.code(D.insert('parties', { name: 'عميل بلا مستفيد', type: 'عميل مباشر', phone: '01000000911', status: 'نشط' }, 'test'));
+const ofBare = H.code(D.insert('offers', { client: cliBare, from_place: 'القاهرة', to_place: 'الإسكندرية', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', tons: 30, qty_plan: 30, cargo: 'حديد' }, 'test'));
+const opBare = H.code(D.insert('operations', { offer: ofBare, truck: s.truck, driver: s.driver, status: 'مقفلة مالياً', start_date: '2026-12-20', c_rate: 20000, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه' }, 'test'));
+mkUser('cli-bare', 'عميل محال بلا مستفيد', 'client', cliBare, refBare);
+const sh2 = PR.backfillSheet({ include_test: true });
+const bareRow = sh2.rows.find((r) => r.trip === opBare);
+N.ok(!!bareRow && /مفيش مستفيد مسجل/.test(String(bareRow.action)), 'المُحيل اللي مالوش مستفيد بيظهر في الورقة بسبب واضح (مش بيتشال)', bareRow && bareRow.action);
 
 // ---- ٩) الثبات: الرصيد = مجموع الحركات، ومفيش مخالفات ----
 const inv = W.invariants();

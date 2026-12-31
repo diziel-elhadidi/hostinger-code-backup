@@ -104,8 +104,8 @@ W.migrationSheet();
 N.ok(D.db.prepare('SELECT COUNT(*) c FROM wallet_accounts').get().c === walletsBefore && D.db.prepare('SELECT COUNT(*) c FROM wallet_entries').get().c === entriesBefore, 'dry-run مابيكتبش ولا صف', { walletsBefore, entriesBefore });
 // ---- حساب مستقل لكل نوع طرف ----
 const accts = new Set(D.db.prepare('SELECT code FROM gl_accounts').all().map((r) => String(r.code)));
-N.ok(['1100', '1110', '1160', '1170', '1180', '1190'].every((c) => accts.has(c)), 'حسابات الأطراف الستة في الدليل', [...accts].filter((c) => /^11[0-9]0$/.test(c)).join(','));
-N.ok(new Set(Object.values(W.PARTY_GL)).size === 6, 'كل نوع طرف على حسابه المستقل (مفيش نوعين على نفس الحساب)', JSON.stringify(W.PARTY_GL));
+N.ok(['1100', '1110', '1160', '1170', '1180', '1190', '1205'].every((c) => accts.has(c)), 'حسابات الأطراف السبعة في الدليل (ومعاهم المحيلون 1205)', [...accts].filter((c) => /^11[0-9]0$/.test(c)).join(','));
+N.ok(new Set(Object.values(W.PARTY_GL)).size === Object.keys(W.PARTY_GL).length, 'كل نوع طرف على حسابه المستقل (مفيش نوعين على نفس الحساب)', JSON.stringify(W.PARTY_GL));
 const seen = {};
 for (const [type, code] of [['agent', 'AG-W1'], ['owner', 'OW-W1'], ['driver', 'DR-W9'], ['supplier', 'SP-W1'], ['truck', 'TR-W1']]) {
   const acc = W.account(type, code);

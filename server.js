@@ -3847,8 +3847,11 @@ const SETTINGS_NOT_SAVED = [];
     const numIn = (raw) => (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) && Number.isFinite(+raw) ? +raw : NaN;
     if ('sos_phone' in b) {   // 2026-12-15 (قرار محمد): رقم طوارئ منفصل عن رقم التواصل — زرار اتصال في تطبيق السواق والوكيل
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('رقم الطوارئ للمالك أو الأدمن فقط');
-      const raw = String(b.sos_phone == null ? '' : b.sos_phone).replace(/[^\d+]/g, '').trim();
+      const rawIn = String(b.sos_phone == null ? '' : b.sos_phone).trim();
+      const raw = rawIn.replace(/[^\d+]/g, '').trim();
       if (raw && !/^\+?\d{8,15}$/.test(raw)) throw bad('رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول');
+      // UJ-SET-01: قيمة غير فارغة بتتفضّى للأرقام وتطلع فاضية = مرفوضة صريحة، مش ٢٠٠ من غير حفظ
+      if (rawIn && !raw) throw bad('رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول');
       const _before = String(D.getSettings().sos_phone || '');
       if (_before !== raw) { D.setSetting('sos_phone', raw); D.audit(u.username, 'settings_sos_phone', 'settings', 'sos_phone', { before: _before, after: raw }); }
     }
@@ -4300,7 +4303,9 @@ const SETTINGS_NOT_SAVED = [];
     if ('brand_name' in b) { const bn = String(b.brand_name || '').trim().slice(0, 40); if (!bn) throw bad('اسم الموقع لا يكون فارغاً'); D.setSetting('brand_name', bn); }
     if ('emergency_whatsapp' in b) { const w = EX.waNumber(b.emergency_whatsapp); if (w === null) throw bad('رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01XXXXXXXXX'); D.setSetting('emergency_whatsapp', w); }
     if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
-    if ('require_2fa' in b && EX.FEATURES.twofa) { if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
+    if ('require_2fa' in b) {   // UJ-SET-01: مفتاح مقفول بميزة مش مفعّلة كان بيرد ٢٠٠ من غير حفظ
+      if (!EX.FEATURES.twofa) throw bad('الدخول بخطوتين (2FA) مش مفعّل في النسخة دي — الإعداد ده مش بيتحفظ.');
+      if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
     if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (k !== 'weight_ranges' && k !== 'trip_types' && Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; }
       //       2026-12-14: أنواع النقل كائنات (اسم + أنواع فرعية) — تُحفظ كما هي بعد التحقق
       if (Array.isArray(b.lists.trip_types)) { const tt = [...new Set(b.lists.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean))]; if (tt.length) cur.trip_types = tt; }   // 2026-12-14: نصوص وليست كائنات
