@@ -4,7 +4,9 @@
 //
 // قرار محمد 285264637 (٢٨ ديسمبر ٢٠٢٦): «٥٠٠ كل ٦ ساعات، وأول ٦ ساعات حمولة وتفريغ بـ٥٠٠،
 // ده للمحلي، وكل مكان بيتكتب له بنوده.»
-//   • مفيش بلوك مجاني — أول بلوك مدفوع.
+//   • ٢٨ ديسمبر: مفيش بلوك مجاني.
+//   ⚠️ ٣١ ديسمبر ٢٠٢٦ (قرار محمد «كل ٦ ب ٥٠٠») — القرار ده اتغيّر: ٦ ساعات مجاني، وبعدها ٥٠٠ لكل ٦ ساعات.
+//   الفحص ده اتحدّث على القرار الجديد، والقاعدة نفسها بقت في dwellrule.js وحده.
 //   • أي جزء من البلوك = بلوك كامل (٦ ساعات ⇒ ٥٠٠ · ٧ ساعات ⇒ ١٬٠٠٠ · ١٢ ساعة ⇒ ١٬٠٠٠).
 //   • كل مكان يقدر يكتب بنوده (places.det_profile: block_hours · block_fee · free_hours).
 //   • مصدر واحد: شاشة العطلة والفاتورة بياخدوا نفس الرقم من dwell.compute.
@@ -38,15 +40,15 @@ const op = (hours, extra) => Object.assign({
 // ١) الإعداد الافتراضي: ٦ ساعات / ٥٠٠ · مفيش بلوك مجاني
 const c0 = DW.cfg();
 ok(c0.block_hours === 6 && c0.block_fee === 500, '(١) الافتراضي: بلوك ٦ ساعات بـ٥٠٠', c0);
-ok(c0.free_load === 0 && c0.free_unload === 0, '(١) مفيش بلوك مجاني (السماح صفر — أول بلوك مدفوع)', { load: c0.free_load, unload: c0.free_unload });
+ok(c0.free_load === 6 && c0.free_unload === 6, '(١) السماح ٦ ساعات (قرار ٣١ ديسمبر)', { load: c0.free_load, unload: c0.free_unload });
 
 // ٢) الأرقام المطلوبة
 const m6 = DW.compute(op(6));
 const m12 = DW.compute(op(12));
 const m7 = DW.compute(op(7));
-ok(m6.blocks.load === 1 && m6.fee_egp === 500, '(٢) عطلة ٦ ساعات ⇒ بلوك واحد ⇒ ٥٠٠', { blocks: m6.blocks.load, fee: m6.fee_egp });
-ok(m12.blocks.load === 2 && m12.fee_egp === 1000, '(٢) عطلة ١٢ ساعة ⇒ ١٬٠٠٠', { blocks: m12.blocks.load, fee: m12.fee_egp });
-ok(m7.blocks.load === 2 && m7.fee_egp === 1000, '(٢) عطلة ٧ ساعات ⇒ بلوك كامل ⇒ ١٬٠٠٠', { blocks: m7.blocks.load, fee: m7.fee_egp });
+ok(m6.blocks.load === 0 && m6.fee_egp === 0, '(٢) عطلة ٦ ساعات ⇒ جوه السماح ⇒ صفر', { blocks: m6.blocks.load, fee: m6.fee_egp });
+ok(m12.blocks.load === 1 && m12.fee_egp === 500, '(٢) عطلة ١٢ ساعة ⇒ بلوك واحد ⇒ ٥٠٠', { blocks: m12.blocks.load, fee: m12.fee_egp });
+ok(m7.blocks.load === 1 && m7.fee_egp === 500, '(٢) عطلة ٧ ساعات ⇒ بلوك واحد ⇒ ٥٠٠', { blocks: m7.blocks.load, fee: m7.fee_egp });
 
 // ٣) مكان ليه بنوده الخاصة
 D.db.prepare("INSERT OR REPLACE INTO places(code,name,det_profile) VALUES(?,?,?)").run('PL-OWN', 'مكان ببنوده', JSON.stringify({ block_hours: 6, block_fee: 800, free_hours: 0 }));
@@ -65,9 +67,9 @@ ok(line && /بلوك/.test(String(line.description)) && r2(line.unit_price) === 
 
 // ٤ب) شاشة السواق الحيّة: البلوكات والمبلغ بيظهروا طول ما هو واقف (من غير علامة «خلص»)
 const live7 = DW.driverView(op(7, { status: 'جاري التنفيذ' }));
-ok(live7.dwell_hidden === false && Number(live7.fee_egp) === 1000, '(٤ب) سواق واقف ٧ ساعات: الشاشة بتقول ١٬٠٠٠ حيّ', { fee: live7.fee_egp, blocks: live7.billable_blocks });
+ok(live7.dwell_hidden === false && Number(live7.fee_egp) === 500, '(٤ب) سواق واقف ٧ ساعات: الشاشة بتقول ٥٠٠ حيّ', { fee: live7.fee_egp, blocks: live7.billable_blocks });
 const live6 = DW.driverView(op(6, { status: 'جاري التنفيذ' }));
-ok(Number(live6.fee_egp) === 500, '(٤ب) سواق واقف ٦ ساعات: الشاشة بتقول ٥٠٠', live6.fee_egp);
+ok(live6.dwell_hidden === true, '(٤ب) سواق واقف ٦ ساعات: العطلة مخفية (جوه السماح)', live6.dwell_hidden);
 ok(Number(live7.fee_egp) === r2(DW.compute(op(7, { status: 'جاري التنفيذ' })).fee_egp), '(٤ب) الشاشة من نفس دالة العطلة — مفيش حساب تاني', null);
 // والسطر في الفاتورة نفس الرقم لما المبلغ يتعتمد
 const liveApproved = DW.feeInvoiceLine(op(7, { status: 'جاري التنفيذ', dwell_fee_review: 'معتمد', dwell_fee_approved_egp: 1000 }));

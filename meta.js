@@ -8,6 +8,7 @@ const ROLES = Object.assign({}, BASE_ROLES, { seed:'زرع بيانات (اخت�
 const DEPTS = { sales:'المبيعات', operations:'العمليات', accountant:'الحسابات', data:'الموردين والأسطول' };
 const ALL = Object.keys(BASE_ROLES);   // الأدوار الأساسية (دور مدير القسم بيتحوّل لدور قسمه وقت الدخول)
 const MR = require('./moneyroles');
+const DR = require('./dwellrule');   // 2026-12-31: العطلة بالساعات بقت على نفس القاعدة الواحدة
 // يرون كل الماليات — المصدر moneyroles.js
 const FINANCE = MR.FINANCE;
 const MONEY = ['admin','fin_mgr'];
@@ -303,20 +304,28 @@ const detKindOf = (t) => { t = String(t || '').trim(); return t.startsWith('تر
 const DET_HOURLY = { free_hours: 4, band1_end: 6, band2_end: 12, rate: { 'جامبو': 320, 'تريلا': 330 }, cap: { 'جامبو': 640, 'تريلا': 1320 }, night: 2000 };
 function detHourly(S) { const c = Object.assign({}, DET_HOURLY, (S && typeof S.det_hourly === 'object' && S.det_hourly) || {}); c.rate = Object.assign({}, DET_HOURLY.rate, c.rate || {}); c.cap = Object.assign({}, DET_HOURLY.cap, c.cap || {}); return c; }
 // التحقق من إعداد العطلة بالساعات قبل حفظه. بيرجّع رسالة الخطأ أو null
+// 2026-12-31: سعر الساعة والسقف والبيات اتشالوا — العطلة بقت قاعدة واحدة (dwellrule.js): ٦ ساعات سماح،
+// وبعدها ٥٠٠ (فرش) / ٧٥٠ (براد) لكل ٦ ساعات، مفيش سقف ومفيش بيات. الحقول القديمة بتتقري وتتخزن بس مش بتتحقق.
 function detHourlyError(c) { if (!c || typeof c !== 'object') return 'إعداد العطلة بالساعات يجب أن يكون كائنًا'; const n = (v) => typeof v === 'number' && Number.isFinite(v);
-  if (![c.free_hours, c.band1_end, c.band2_end, c.night].every(n)) return 'اكتب ساعات السماح ونهاية الشريحتين وسعر البيات أرقام';
-  if (!(c.free_hours >= 0 && c.free_hours < c.band1_end && c.band1_end < c.band2_end && c.band2_end <= 72)) return 'الترتيب يجب أن يكون: السماح أقل من نهاية الشريحة الأولى، وهي أقل من نهاية الشريحة الثانية (72 ساعة كحد أقصى)';
-  if (!(c.night >= 0)) return 'سعر البيات يجب أن يكون صفرًا أو أكثر';
-  for (const k of DET_KINDS) { if (!c.rate || !n(c.rate[k]) || c.rate[k] < 0) return `سعر الساعة لـ${k} يجب أن يكون رقمًا صفرًا أو أكثر`; if (!c.cap || !n(c.cap[k]) || c.cap[k] < 0) return `سقف الشريحة الثانية لـ${k} يجب أن يكون رقمًا صفرًا أو أكثر`; }
+  if (!n(c.free_hours)) return 'اكتب ساعات السماح رقم';
+  if (!(c.free_hours >= 0 && c.free_hours <= 72)) return 'ساعات السماح من صفر لـ٧٢ ساعة';
+  if (c.block_hours != null && (!n(c.block_hours) || !(c.block_hours > 0))) return 'طول البلوك لازم يكون رقم أكبر من صفر';
   return null; }
 // بروفايل عطلة لمكان أو لعميل: نفس شروط الإعداد + العملة (من قايمة العملات) + محلي/دولي + نص بنود اختياري
 function detProfileError(p, currencies) { const e = detHourlyError(p); if (e) return e; if (p.currency != null && !(currencies || []).includes(p.currency)) return 'العملة لازم تبقى من قايمة العملات'; if (p.intl && !p.currency) return 'المكان الدولي لازم تتحدد عملته'; if (p.terms != null && (typeof p.terms !== 'string' || p.terms.length > 300)) return 'البنود نص لحد 300 حرف'; return null; }
-const detProfileClean = (p) => ({ free_hours: p.free_hours, band1_end: p.band1_end, band2_end: p.band2_end, night: p.night, rate: Object.fromEntries(DET_KINDS.map(k => [k, p.rate[k]])), cap: Object.fromEntries(DET_KINDS.map(k => [k, p.cap[k]])), currency: p.currency || BASE_CUR, intl: !!p.intl, terms: p.terms ? String(p.terms) : '' });
+// 2026-12-31: الحقول القديمة (rate/cap/night/band) بقت اختيارية — بتتحفظ لو موجودة ومش بتوقف أي حفظ.
+const detProfileClean = (p) => ({ free_hours: p.free_hours, band1_end: p.band1_end, band2_end: p.band2_end, night: p.night, rate: Object.fromEntries(DET_KINDS.map(k => [k, (p.rate || {})[k] != null ? p.rate[k] : DET_HOURLY.rate[k]])), cap: Object.fromEntries(DET_KINDS.map(k => [k, (p.cap || {})[k] != null ? p.cap[k] : DET_HOURLY.cap[k]])), currency: p.currency || BASE_CUR, intl: !!p.intl, terms: p.terms ? String(p.terms) : '' });
 // عطلة العربية لساعات انتظار في مكان واحد. kind فاضي أو غلط = null (ناقص، ما بنخمّنش)
-function detHoursAmount(hours, kind, cfg) { const c = cfg || DET_HOURLY, h = Number(hours) || 0; if (h <= 0) return { amount: 0, nights: 0 }; const rate = Number(c.rate[kind]), cap = Number(c.cap[kind]); if (!(rate >= 0) || !(cap >= 0)) return null;
-  if (h <= c.free_hours) return { amount: 0, nights: 0 };
-  const b1 = (Math.min(h, c.band1_end) - c.free_hours) * rate, b2 = h > c.band1_end ? Math.min((Math.min(h, c.band2_end) - c.band1_end) * rate, cap) : 0, nights = h > c.band2_end ? Math.ceil((h - c.band2_end) / 24 - 1e-9) : 0;
-  return { amount: Math.round((b1 + b2 + nights * c.night) * 100) / 100, nights }; }
+// 2026-12-31 (قرار محمد «كل ٦ ب ٥٠٠»): العطلة بالساعات بقت على نفس قاعدة dwellrule —
+// ٦ ساعات سماح، وبعدها ٥٠٠ لكل ٦ ساعات (فرش) · ٧٥٠ (براد)، مفيش سقف ومفيش بيات.
+// سعر الساعة والسقف والبيات في det_hourly بقوا مش مؤثرين على المبلغ (شاشة الإعدادات لسه بتعرضهم — بند تنظيف تالي).
+// بروفايل مكان/عميل ليه free_hours خاص بيه بيفضل يتحكم في السماح (قرار ٢٨ ديسمبر: كل مكان بيتكتب له بنوده).
+function detHoursAmount(hours, kind, cfg, bodyType) {
+  const c = cfg || DET_HOURLY;
+  const own = !!(c && c.src && c.src !== 'المحلي الافتراضي');
+  const r = DR.charge(hours, { freeHours: own && Number.isFinite(+c.free_hours) ? +c.free_hours : DR.FREE_HOURS, blockHours: DR.BLOCK_HOURS, fee: DR.feeFor(bodyType) });
+  return { amount: r.amount, nights: 0, blocks: r.blocks, basis: r.basis };
+}
 // طريقة حساب عرض العميل: بتتحدد في العرض قبل التحميل (ومعاها الكمية المتفق عليها)، والكمية الفعلية بتتسجل بعد التحميل وما تدخلش الفاتورة إلا بعد اعتمادها.
 // العروض والنقلات القديمة التي من غير طريقة حساب تبقى على حسابها القديم (الوزن × النولون لو الوزن مكتوب، وإلا مبلغ مقطوع)
 const CALC_LUMP = 'بالنقلة (مبلغ مقطوع)';

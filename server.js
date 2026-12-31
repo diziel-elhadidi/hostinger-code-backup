@@ -4242,7 +4242,14 @@ const SETTINGS_NOT_SAVED = [];
     if ('credit_warn' in b) { const v = numIn(b.credit_warn); if (!(v > 0 && v <= 1)) throw bad('حد التحذير بين 0 و 1'); D.setSetting('credit_warn', v); }
     if ('quote_commission_pct' in b) throw bad('عمولة ديزل بقت نسبتين: عمولة ديزل من سعر العربية والمصاريف الإدارية على العميل');
     if ('dzl_comm_pct' in b) { const v = numIn(b.dzl_comm_pct); if (!(v >= 0 && v < 0.5)) throw bad('عمولة ديزل من سعر العربية: اكتب نسبة من 0 لأقل من 0.5 (مثال 0.07 يعني 7%)'); D.setSetting('dzl_comm_pct', v); }
-    if ('det_hourly' in b) { const v = b.det_hourly; const err = M.detHourlyError(v); if (err) throw bad('العطلة بالساعات: ' + err); D.setSetting('det_hourly', { free_hours: v.free_hours, band1_end: v.band1_end, band2_end: v.band2_end, night: v.night, rate: Object.fromEntries(M.DET_KINDS.map(k => [k, v.rate[k]])), cap: Object.fromEntries(M.DET_KINDS.map(k => [k, v.cap[k]])) }); D.audit(u.username, 'settings_det_hourly', 'settings', 'det_hourly', v); }
+    if ('det_hourly' in b) {   // 2026-12-31: سعر الساعة والسقف والبيات اتشالوا — العطلة بقت قاعدة واحدة (dwellrule.js): ٦ ساعات سماح، وبعدها ٥٠٠ (فرش) / ٧٥٠ (براد) لكل ٦ ساعات.
+      const v = b.det_hourly || {}; const err = M.detHourlyError(v); if (err) throw bad('العطلة بالساعات: ' + err);
+      const dead = ['rate', 'cap', 'night', 'band1_end', 'band2_end'].filter((k) => k in v);
+      if (dead.length) throw bad('العطلة بقت قاعدة واحدة: ٦ ساعات سماح، وبعدها ٥٠٠ (فرش) / ٧٥٠ (براد) لكل ٦ ساعات — مفيش سعر ساعة ولا سقف ولا بيات. الحقول دي اتشالت: ' + dead.join(' · '));
+      const prev = (D.getSettings() || {}).det_hourly || {};
+      D.setSetting('det_hourly', Object.assign({}, prev, { free_hours: v.free_hours }, (v.block_hours != null ? { block_hours: v.block_hours } : {})));
+      D.audit(u.username, 'settings_det_hourly', 'settings', 'det_hourly', { free_hours: v.free_hours, block_hours: v.block_hours != null ? v.block_hours : null, retired: dead });
+    }
     let _paySchedSaved = null;
     if ('pay_sched' in b) {   // قرار محمد 2026-12-21: جدول السداد للمالك وحده — ١٠٪ حجز · ٥٠٪ تحميل · ٤٠٪ تفريغ
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'pay_sched_denied', 'settings', 'pay_sched', { role: u.role }); } catch (e) {} throw forbid('جدول السداد للمالك فقط'); }

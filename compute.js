@@ -55,6 +55,7 @@ let PLACE_PROF = new Map();
 const DET_REVIEW_PCT = 0.10;
 function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par = ctx && ctx.par, trk = ctx && ctx.trk, places = (ctx && ctx.places) || PLACE_PROF;
   const on = detOn(x), miss = [], tk = trk ? trk.get(x.truck) : null, auto = tk ? M.detKindOf(tk.type) : null, kind = M.DET_KINDS.includes(x.det_kind) ? x.det_kind : auto;
+  const body = [x.truck_type, x.truck_desc, tk && tk.type];   // 2026-12-31: نوع الجسم للعطلة (براد ٧٥٠ · فرش ٥٠٠)
   if (!kind) miss.push(tk ? `نوع الشاحنة (${tk.type || 'فاضي'}) ليس جامبو ولا شاحنة` : 'نوع العربية ناقص');
   const local = Object.assign(M.detHourly(S), { currency: BASE, intl: false, src: 'المحلي الافتراضي' });
   const sites = []; for (const [k, l, h, pl] of [['load', 'التحميل', x.det_load_hours, x.from_place_id], ['unload', 'التعتيق', x.det_unload_hours, x.to_place_id]]) { if (!on.includes(l) || !(N(h) > 0)) continue;
@@ -66,9 +67,9 @@ function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par
   if (miss.length) return { kind, kindSrc: M.DET_KINDS.includes(x.det_kind) ? 'يدوي' : auto ? 'الشاحنة' : null, missing: miss, sites };
   const mk = M.quoteMarkup(S); let nights = 0; const gs = new Map(), gc = new Map();
   let cpUsed = false;
-  for (const t of sites) { const a = M.detHoursAmount(t.hours, kind, t.prof); nights += a.nights; t.amount = a.amount; t.nights = a.nights;
+  for (const t of sites) { const a = M.detHoursAmount(t.hours, kind, t.prof, body); nights += a.nights; t.amount = a.amount; t.nights = a.nights;
     const useCP = cProf && (cProf.currency || BASE) === (t.prof.currency || BASE); if (useCP) cpUsed = true;   // بروفايل العميل للمكان الذي عملته عملة البروفايل فقط — مكان دولي يُحسب من بروفايل المكان نفسه
-    const cRaw = useCP ? M.detHoursAmount(t.hours, kind, cProf).amount : a.amount * (1 + mk); t.c_amount = round2(cRaw);
+    const cRaw = useCP ? M.detHoursAmount(t.hours, kind, cProf, body).amount : a.amount * (1 + mk); t.c_amount = round2(cRaw);
     const cur = t.prof.currency || BASE; gs.set(cur, (gs.get(cur) || 0) + a.amount); gc.set(cur, (gc.get(cur) || 0) + cRaw); }
   const grp = (m) => [...m.entries()].map(([cur, amt]) => ({ cur, amt: round2(amt) }));
   const groups = grp(gs), c_groups = grp(gc), one = groups.length === 1 ? groups[0] : null, oneC = c_groups.length === 1 ? c_groups[0] : null;

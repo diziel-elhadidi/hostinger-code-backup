@@ -2,6 +2,7 @@
 // dwell.js — العطلة (2026-12-15، قرار محمد). الاسم الظاهر «العطلة»؛ أسماء الأعمدة الداخلية dwell.: علامات السواق + تأكيد العميل + الفرق + الحالة + سطر الفاتورة لكل عربية.
 // القاعدة: لا رفض تلقائي. والفرق الأكثر من الحد يُعلَّم «فيها فرق» ويذهب للمراجعة. ولا تأكيد عميل = «غير مؤكدة»، ووقت السواق هو الأساس.
 const D = require('./db');
+const DR = require('./dwellrule');   // 2026-12-31 (قرار محمد «كل ٦ ب ٥٠٠»): قاعدة العطلة الواحدة — مفيش رقم عطلة مكتوب هنا
 const AL = require('./actionlog');
 const ET = require('./errtext');   // 2026-12-15: كل رد يرجع error_en أيضًا
 
@@ -46,8 +47,9 @@ function cfg() {
     // أول بلوك مدفوع: السماح الافتراضي صفر (كان ٦)
     // قرار ٢٨ ديسمبر: مفيش بلوك مجاني. المفتاح القديم free_*_hours (افتراضي ٦) مابيتقريش خلاص —
     // اللي عايز سماح بيكتبه صريح في det_free_hours_*.
-    free_load: numSetting(S, ['det_free_hours_load'], 0),
-    free_unload: numSetting(S, ['det_free_hours_unload'], 0),
+    // 2026-12-31: السماح الافتراضي ٦ ساعات (كان صفر — والسبب إن بلوك ٥٠٠ كان بيتاخد على ساعة واحدة).
+    free_load: numSetting(S, ['det_free_hours_load'], DR.FREE_HOURS),
+    free_unload: numSetting(S, ['det_free_hours_unload'], DR.FREE_HOURS),
     fee: numSetting(S, ['det_rate_amount', 'dwell_hour_fee_egp'], 500),
     block_hours: numSetting(S, ['det_block_hours', 'dwell_block_hours'], 6),
     block_fee: numSetting(S, ['det_rate_amount', 'dwell_block_fee_egp'], 500),
@@ -58,6 +60,8 @@ function cfg() {
 // أي مكان من غير بنود = الإعداد العام. مفيش مصدر تالت.
 function placeBlockCfg(o) {
   const base = cfg();
+  // 2026-12-31: فرق الجسم — البراد ٧٥٠ والفرش ٥٠٠ لكل ٦ ساعات. بنود المكان الصريحة (block_fee) تسبق.
+  base.block_fee = DR.feeFor([o && o.truck_type, o && o.truck_desc, truckTypeOf(o && o.truck)], base.block_fee);
   try {
     const pid = (o && (o.from_place_id || o.from_place)) || null;
     if (!pid) return base;
@@ -73,6 +77,8 @@ function placeBlockCfg(o) {
     return out;
   } catch (e) { return base; }
 }
+// نوع جسم العربية للعطلة: براد ٧٥٠ · فرش ٥٠٠ (قرار ٣١ ديسمبر)
+function truckTypeOf(truck) { try { const t = D.db.prepare('SELECT type FROM trucks WHERE code=?').get(String(truck || '')); return t ? (t.type || '') : ''; } catch (e) { return ''; } }
 function opRow(code) { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(code || '')); } catch (e) { return null; } }
 function plateOf(truck) { try { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(truck || '')); return t ? (t.head_plate || '') : ''; } catch (e) { return ''; } }
 const CLOSED = (o) => !!(o && (o.closed_at || ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''))));
@@ -109,7 +115,7 @@ function compute(o) {
       const excess = round2(Math.max(0, h - (side === 'load' ? c.free_load : c.free_unload)));
       out.hours[side] = excess;   // للعرض بس — الحساب بالبلوكات
       // 2026-12-15 (قرار محمد): أي زيادة موجبة بتفتح بلوك كامل — ceil(الزيادة ÷ 6)
-      out.blocks[side] = excess > 0 ? Math.ceil(round2(excess / (c.block_hours || 6))) : 0;
+      out.blocks[side] = DR.blocksFor(excess, c.block_hours);   // 2026-12-31: من القاعدة الواحدة
       // (ب) عطلة عدّت السماح المجاني
       if (excess > 0) { const free = side === 'load' ? c.free_load : c.free_unload; out.review.reasons.push({ kind: 'dwell_over_free', side: side, stage: side + '_done', hours: excess, free: free, blocks: out.blocks[side], detail: 'عطلة ' + SIDE[side] + ' ' + excess + ' ساعة زيادة عن السماح (' + free + ' ساعات)' }); out.flagged.push(side + '_done'); }
     }
