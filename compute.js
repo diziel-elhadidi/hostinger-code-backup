@@ -52,14 +52,20 @@ const parseProf = (v) => { if (!v) return null; try { const p = typeof v === 'st
 let PLACE_PROF = new Map();
 // قرار المالك 54765421 (3 ديسمبر 2026): أي زيادة في وقت التحميل/التعتيق فوق 10% من الوقت المجاني
 // تروح «مراجعة أوبريشن» تلقائيًا. القفل على الفاتورة بس — النقلة نفسها ما تتقفلش.
-const DET_REVIEW_PCT = 0.10;
+// DET-OVER-PCT (أمر main ٣١ ديسمبر ٢٠٢٦): الرقم بقى إعداد (settings.det_over_pct، افتراضي ١٠٪ من meta).
+// السلوك زي ما هو (١٠٪) لحد ما المالك يغيّره، وصفحة الشروط بتعرض نفس الرقم من نفس الإعداد.
+function detReviewPct() {
+  try { const v = +((D.getSettings() || {}).det_over_pct); if (Number.isFinite(v) && v >= 0) return v / 100; } catch (e) { }
+  const d = +((require('./meta').DEFAULT_SETTINGS || {}).det_over_pct); return Number.isFinite(d) && d >= 0 ? d / 100 : 0.10;
+}
+const DET_REVIEW_PCT = 0.10;   // احتياطي قديم — الاستخدام الفعلي بقى detReviewPct()
 function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par = ctx && ctx.par, trk = ctx && ctx.trk, places = (ctx && ctx.places) || PLACE_PROF;
   const on = detOn(x), miss = [], tk = trk ? trk.get(x.truck) : null, auto = tk ? M.detKindOf(tk.type) : null, kind = M.DET_KINDS.includes(x.det_kind) ? x.det_kind : auto;
   if (!kind) miss.push(tk ? `نوع الشاحنة (${tk.type || 'فاضي'}) ليس جامبو ولا شاحنة` : 'نوع العربية ناقص');
   const local = Object.assign(M.detHourly(S), { currency: BASE, intl: false, src: 'المحلي الافتراضي' });
   const sites = []; for (const [k, l, h, pl] of [['load', 'التحميل', x.det_load_hours, x.from_place_id], ['unload', 'التعتيق', x.det_unload_hours, x.to_place_id]]) { if (!on.includes(l) || !(N(h) > 0)) continue;
     const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; const _fh = N(prof.free_hours), _ov = _fh > 0 ? (N(h) - _fh) / _fh : null;   // prof = بروفايل المكان أو المحلي
-    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && Math.round(_ov * 1e6) / 1e6 > DET_REVIEW_PCT, place: pl || null, prof }); }
+    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && Math.round(_ov * 1e6) / 1e6 > detReviewPct(), place: pl || null, prof }); }
   // عملة العطلة = عملة مكان العطلة نفسه (قرار المالك 55275840): تُحسب وتُعرض بعملة المكان، من غير أي تحويل ومن غير أي مقارنة بعملة حساب المورد أو العميل
   // بروفايل العميل يحدد مبلغه هو فقط، لا العملة. لو مكانان بعملتين: كل مكان بند مستقل بعملته (groups)، ولا رفض بسبب اختلاف العملة
   const pty = par ? par.get(x.client) : null, ov = pty ? parseProf(pty.det_profile_c) : null, cProf = ov ? Object.assign(M.detHourly({ det_hourly: ov }), { currency: ov.currency || BASE, src: 'بروفايل العميل' }) : null;   // بروفايل العميل بيحدد المبلغ بس وبعملته هو — ما ينفعش يتطبق على مكان بعملة تانية
@@ -1023,7 +1029,7 @@ function alerts(u, Rv) {
   // عطلات سجّلها الأوبريشن ومستنية اعتماد مدير التشغيل (أو الإدارة)
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_wait && o._due) add(`det:${o.code}:${o.det_at || ''}`, 'العطلات', 'warn', `عطلة بانتظار الاعتماد: ${o.code}`, `${o._det_kind_missing ? 'ناقص: ' + o.det_missing : detHoursRec(o) ? `التحميل ${N(o.det_load_hours)} ساعة، التعتيق ${N(o.det_unload_hours)} ساعة` : o.det_days + ' يوم محتسب'}${o.det_by ? ' — سجّلها ' + o.det_by : ''}`, '#/operations/' + o.code);
   // بند 463: زيادة وقت التحميل/التعتيق فوق 10% من السماح — تنبيه لمسؤول التشغيل، والفاتورة مستنية اعتماده
-  if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ١٠٪ تحتاج مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
+  if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ${Math.round(detReviewPct() * 100)}٪ تحتاج مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o.det_client === M.DETC_NO && o._due !== false) add(`detc:${o.code}:${o.det_client_at || ''}`, 'العطلات', 'bad', `العميل رفض العطلة: ${o.code}`, o.det_client_note || '', '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_conflict) add(`detx:${o.code}`, 'العطلات', 'bad', `عطلة متسجلة بالأيام والساعات مع بعض: ${o.code}`, 'الحساب ماشي بالساعات وتجاهل الأيام. سجّل العطلة من جديد بطريقة واحدة.', '#/operations/' + o.code);
   if (['admin', 'executive', 'operations', 'data'].includes(u.role)) {
@@ -1237,4 +1243,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+module.exports = { creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging, detReviewPct };

@@ -26,6 +26,11 @@ function liveAgentPctText() {
 }
 
 // نسب السداد الشغالة (١٠ · ٥٠ · ٤٠ افتراضيًا) من paysched — نفس اللي بيتحسب على العميل.
+function detOverText() {
+  try { const v = +((require('./db').getSettings() || {}).det_over_pct); const n = Number.isFinite(v) && v >= 0 ? v : 10; return String(Math.round(n * 100) / 100).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) + '٪'; }
+  catch (e) { return '١٠٪'; }
+}
+
 function payPctText(i) {
   try { const v = +require('./paysched').pctsFresh()[i]; return String(Math.round(v * 100) / 100).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) + '٪'; }
   catch (e) { return '—'; }
@@ -46,7 +51,9 @@ function fill(htm, address, phone) {
     // والنظام بينفّذها (paysched.js) ⇒ بتتقرا من نفس الإعداد، مش نص مكتوب بإيد.
     .replace(/__PAY_DEPOSIT_PCT__/g, payPctText(0))
     .replace(/__PAY_AFTER_LOAD_PCT__/g, payPctText(1))
-    .replace(/__PAY_BEFORE_UNLOAD_PCT__/g, payPctText(2));
+    .replace(/__PAY_BEFORE_UNLOAD_PCT__/g, payPctText(2))
+    // DET-OVER-PCT: نسبة الزيادة فوق وقت التحميل المسموح — نفس رقم التنفيذ (compute.detReviewPct)
+    .replace(/__DET_OVER_PCT__/g, detOverText());
   const ph = String(phone == null ? '' : phone).trim();
   // PROD-PERSONAL-PHONE (2026-12-22): رقم الشركة من الإعدادات؛ company_phone فاضي للأبد
   // فبلوك التليفون بيتشال بالكامل (مش بيسيب خانة فاضية ولا فاصل معلّق).
