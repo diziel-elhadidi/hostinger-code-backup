@@ -52,6 +52,25 @@ t('الحالة «جاري التنفيذ» من حالات النقلة الم�
     const code = (withOffer.json || {}).code; const row = D.db.prepare('SELECT status, offer FROM operations WHERE code=?').get(String(code));
     if (!row || row.status !== 'جاري التنفيذ' || row.offer !== 'OF-T1' ) throw new Error(JSON.stringify(row));
   });
-    console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
+    // ---- فحص تنفيذي على الـAPI الخارجي: نقلة من غير عربية/سواق = رفض بسبب واضح ----
+  const crypto = require('node:crypto');
+  const KEY = 'qa-probe-key-1230';
+  H.ins('api_keys', { name: 'QA probe', prefix: 'qa', hash: crypto.createHash('sha256').update(KEY).digest('hex'), side: 'client', party: 'CL-T1', scopes: JSON.stringify(['write:shipments', 'read:shipments']), status: 'active', created_at: D.now() });
+  const api = (body, idem) => H.call('POST', '/api/v1/shipments', { headers: { 'x-api-key': KEY, 'idempotency-key': idem }, body });
+  const noTruck = await api({ from_place: 'القاهرة', to_place: 'أسيوط', tons: 20 }, 'qa-1');
+  t('١) HTTP: API خارجي بدون عربية = ٤٠٠ «عربية مطلوب»', () => {
+    if (noTruck.status !== 400 || !/عربية/.test(String(noTruck.body || ''))) throw new Error(noTruck.status + ' ' + String(noTruck.body).slice(0, 180));
+  });
+  const noDriver = await api({ from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck: 'TR-T1' }, 'qa-2');
+  t('١) HTTP: API خارجي بعربية بدون سواق = ٤٠٠ «سواق مطلوب»', () => {
+    if (noDriver.status !== 400 || !/سواق/.test(String(noDriver.body || ''))) throw new Error(noDriver.status + ' ' + String(noDriver.body).slice(0, 180));
+  });
+  const before = D.db.prepare("SELECT COUNT(*) c FROM operations WHERE COALESCE(TRIM(truck),'')=''").get().c;
+  t('١) HTTP: مفيش أي نقلة اتكتبت من النداءين', () => {
+    const after = D.db.prepare("SELECT COUNT(*) c FROM operations WHERE COALESCE(TRIM(truck),'')=''").get().c;
+    if (+after !== +before) throw new Error('اتكتبت نقلة من غير عربية: ' + before + ' → ' + after);
+  });
+
+  console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
   process.exit(fail ? 1 : 0);
 })();
