@@ -155,7 +155,8 @@ function build(ownerPrice, opts) {
   if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير إداري ومن غير نسبة');
 
   // الإقفال: المالك + التأمين + ديزل (الإجمالي، فيه الإداري) + الوكيل = اللي العميل بيدفعه قبل الضريبة
-  const closes = r2(r2(r2(owner + insuranceReserve) + dieselTotal) + agent) === r2(clientFreight + admin + extras);
+  // الإقفال بالنموذج النهائي: الوكيل جوّه ديزل ⇒ مالك + تأمين + ديزل = اللي العميل بيدفعه
+  const closes = r2(r2(owner + insuranceReserve + dieselTotal) + extras) === r2(preVat);
 
   return {
     ok: true, closes, model: 'b-owner-80',
