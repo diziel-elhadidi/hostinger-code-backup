@@ -1099,8 +1099,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   </table>`));
   }
 
+  // UI-129 (٣١ ديسمبر ٢٠٢٦): سطر المستلم في «تسليم البضاعة» بيطبع وصف البضاعة
   secs.push(section(N(), 'تسليم البضاعة', `<table class="t">
-    ${row2('الحالة', DL.received_full ? '✓ اتسلمت كاملة' : esc(DL.status || '—'), 'المستلم', `<b>${esc((P.receiver && P.receiver.name) || '—')}</b>${(P.receiver && P.receiver.phone) ? ' · ' + esc(P.receiver.phone) : ''}`)}
+    ${row2('الحالة', DL.received_full ? '✓ اتسلمت كاملة' : esc(DL.status || '—'), 'المستلم', `<b>${esc((P.receiver && P.receiver.name) || '—')}</b>${(P.receiver && P.receiver.phone) ? ' · ' + esc(P.receiver.phone) : ''}${(P.cargo && P.cargo.desc) ? ' · وصف البضاعة: ' + esc(P.cargo.desc) : ''}`)}
     ${row2('الكمية المستلمة', `${esc(DL.count || '—')} · ${esc(DL.weight || '—')}`, 'صور التسليم', esc((DL.photos || []).join('، ') || '—'))}
     ${row2('العجز', esc(DL.shortage || 'لا يوجد'), '', '')}
     ${row2('ملاحظات', esc(DL.notes || '—'), '', '')}
