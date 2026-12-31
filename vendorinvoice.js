@@ -8,6 +8,8 @@
 //   POST /api/vendor-admin/invoices/reject     { invoice_no, reason }
 //   POST /api/vendor-admin/invoices/correct    { invoice_no, total, reason }
 //   GET  /api/vendor-admin/invoices/events?invoice_no=   أحداث الفاتورة (أو الكل)
+//   GET  /api/vendor-admin/invoices/mine                  فواتير المزود نفسه — قراءة بس، معزولة بالطرف
+//                                                         من الجلسة (UJ-GAP-04: صلاحية invoices من غير مسار = وعد)
 // ============================================================================
 const D = require('./db');
 
@@ -96,12 +98,29 @@ function events(no) {
   return { rows, totals: { events: rows.length, rejects: rows.filter((x) => x.action === 'reject').length, corrections: rows.filter((x) => x.action === 'correct').length } };
 }
 
+// UJ-GAP-04: قراءة فواتير المزود — الطرف من الجلسة مش من البودي، وقراءة بس.
+function mine(u, q) {
+  if (!u) throw forbid('محتاج تسجيل دخول');
+  const isStaff = STAFF.includes(u.role);
+  const party = isStaff ? clip(q && q.get('party'), 40) : clip(u.party, 40);
+  if (!isStaff && (u.role !== 'portal' || !party)) throw forbid('فواتير المزود لحساب المزود أو للموظف');
+  if (!party) throw err('party مطلوب للموظف');
+  const st = clip(q && q.get('status'), 20);
+  let sql = 'SELECT invoice_no,party_code,issue_date,total,status,notes FROM invoices WHERE party_code=?';
+  const a = [party];
+  if (st) { sql += ' AND status=?'; a.push(st); }
+  sql += ' ORDER BY issue_date DESC, id DESC LIMIT 200';
+  const rows = D.db.prepare(sql).all(...a);
+  return { party, rows, count: rows.length, total: r2(rows.reduce((s2, x) => s2 + (Number(x.total) || 0), 0)) };
+}
+
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'invoices') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
   if (method === 'POST' && p[2] === 'reject') { send(ctx.res, 200, rejectInvoice(await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[2] === 'correct') { send(ctx.res, 200, correctInvoice(await readBody(ctx.req), u)); return true; }
+  if (method === 'GET' && p[2] === 'mine' && !p[3]) { send(ctx.res, 200, mine(u, ctx.url && ctx.url.searchParams)); return true; }
   if (method === 'GET' && p[2] === 'events') {
     if (!STAFF.includes(u.role)) throw forbid('أحداث فواتير المزودين للإدارة والمحاسب');
     const q = ctx.url && ctx.url.searchParams;
@@ -110,4 +129,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, rejectInvoice, correctInvoice, events, STAFF, REJECTED, CORRECTED, OPEN };
+module.exports = { mine, route, rejectInvoice, correctInvoice, events, STAFF, REJECTED, CORRECTED, OPEN };

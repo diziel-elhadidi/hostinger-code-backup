@@ -62,6 +62,15 @@ async function route(ctx) {
 
   if (what === 'me') { _log('party'); send(ctx.res, 200, summary(row)); return true; }
 
+  // UJ-GAP-04: فواتير المزود — قراءة بس، والطرف من الجلسة (مسار البوابة، لأن بوابة الصلاحيات
+  // العامة بتمنع دور portal على vendor-admin/* قبل ما الموديول يتنادى — نفس عيلة VENDOR-SELF-ACCESS)
+  if (what === 'invoices') {
+    _log('invoices');
+    const VI = require('./vendorinvoice');
+    send(ctx.res, 200, VI.mine(u, ctx.url && ctx.url.searchParams));
+    return true;
+  }
+
   if (what === 'docs') {
     _log('vendor_docs');
     const VD = require('./vendordocs');
