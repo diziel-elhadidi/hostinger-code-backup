@@ -18,7 +18,9 @@
 const D = require('./db');
 const WR = require('./walletrules');
 
-const OWNER_TYPES = ['client', 'agent', 'owner', 'supplier', 'driver', 'truck'];
+// REFERRAL-RETURN (قرار محمد ٣١/١٢ عبر main): المُحيل اللي مالوش طرف/محفظة بنفتحله محفظة بنوع
+// مستقل «referrer» وكود RU-<رقم الحساب> — عشان العائد يتنزل له بدل ما السطر يتخطى.
+const OWNER_TYPES = ['client', 'agent', 'owner', 'supplier', 'driver', 'truck', 'referrer'];
 // أكواد القنوات: القايمة المعروضة عند محمد بالعربي (walletrules) والأكواد دي للتخزين
 const CHANNELS = { cash: 'كاش', bank: 'تحويل بنكي', instapay: 'إنستاباي', ewallet: 'محفظة إلكترونية' };
 const DIRECTIONS = ['in', 'out'];
@@ -34,8 +36,8 @@ const ACCRUAL_GL = { 'استحقاق': '4040' };
 // حساب الطرف المقابل: العميل مدينون (1100)، والباقي أرصدة مستحقة (1110). الخريطة دي قابلة للتعديل من محمد.
 // حساب مستقل لكل نوع طرف (قرار main ٣١/١٢): العميل 1100 · الوكيل 1160 · المالك 1170 · السائق 1180 ·
 // العربية 1190 · المورد 1110. الأكواد 1160–1190 جديدة لأن 1110/1120 مشغولين في الدليل بالفعل.
-const PARTY_GL = { client: '1100', supplier: '1110', agent: '1160', owner: '1170', driver: '1180', truck: '1190' };
-const PARTY_GL_NAMES = { client: 'العملاء', supplier: 'الموردين', agent: 'الوكلاء', owner: 'الملاك', driver: 'السائقين', truck: 'حساب العربية' };
+const PARTY_GL = { client: '1100', supplier: '1110', agent: '1160', owner: '1170', driver: '1180', truck: '1190', referrer: '1205' };
+const PARTY_GL_NAMES = { client: 'العملاء', supplier: 'الموردين', agent: 'الوكلاء', owner: 'الملاك', driver: 'السائقين', truck: 'حساب العربية', referrer: 'المحيلون' };
 // ضمان وجود حسابات الأطراف في دليل الحسابات (إضافة فقط، محكومة بالكود) — قاعدة موجودة مابتتلمسش
 function ensurePartyAccounts() {
   try {
