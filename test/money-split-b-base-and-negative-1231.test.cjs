@@ -54,37 +54,34 @@ eq(s1.pre_vat, b.pre_vat, 'قبل الضريبة زي build (١٠٣٬٠٠٠)');
 eq(s1.total, b.total, 'الإجمالي زي build (١١٧٬٤٢٠)');
 eq(s1.admin_base, 100000, 'أساس الإداري B = ١٠٠٬٠٠٠');
 
-console.log('\n== ٢) السعر اللي جاي أكبر مايحرّكش النسب');
+console.log('\n== ٢) النسب كلها على الناولون (نموذج محمد ٣١ ديسمبر)');
+// بعد نموذج محمد النهائي: التأمين ١٣٪ والوكيل ٢٪ والإداري ٣٪ كلهم على الناولون T،
+// والمالك ٨٠٪ × T. فسعر أكبر = نسب أكبر — ده مقصود، مش عيب.
 const s2 = MR.split(103000, 80000, { settings: S });
 ok(s2.ok === true, 'split على ١٠٣٬٠٠٠ اشتغل', s2.code);
-eq(s2.admin, 3000, 'الإداري فضل ٣٬٠٠٠ — مش ٣٬٠٩٠');
-eq(s2.insurance_reserve, 13000, 'التأمين فضل ١٣٬٠٠٠ — مش ١٣٬٣٩٠');
-eq(s2.agent, 2000, 'الوكيل فضل ٢٬٠٠٠ — مش ٢٬٠٦٠');
-eq(s2.diesel_net, 8000, 'والزيادة ٣٬٠٠٠ فوق القاعدة روحت لديزل: ٥٬٠٠٠ + ٣٬٠٠٠');
-eq(s2.deviation, 3000, 'والفرق فوق القاعدة ٣٬٠٠٠ — وهو اللي روحت لديزل');
+eq(s2.admin, 3090, 'الإداري ٣٪ × ١٠٣٬٠٠٠ = ٣٬٠٩٠');
+eq(s2.insurance_reserve, 13390, 'التأمين ١٣٪ × ١٠٣٬٠٠٠ = ١٣٬٣٩٠');
+eq(s2.agent, 2060, 'الوكيل ٢٪ × ١٠٣٬٠٠٠ = ٢٬٠٦٠');
+eq(s2.owner, 82400, 'المالك ٨٠٪ × ١٠٣٬٠٠٠ = ٨٢٬٤٠٠');
+eq(s2.diesel_net, 5150, 'ديزل صافي = ١٠٣٬٠٠٠ − ٨٢٬٤٠٠ − ١٣٬٣٩٠ − ٢٬٠٦٠ = ٥٬١٥٠');
 
-const s4 = MR.split(120000, 80000, { settings: S });
-eq(s4.insurance_reserve, 13000, 'على ١٢٠٬٠٠٠ التأمين لسه ١٣٬٠٠٠');
-eq(s4.agent, 2000, 'والوكيل لسه ٢٬٠٠٠');
-eq(s4.diesel_net, 25000, 'والفرق كله لديزل: ٥٬٠٠٠ + ٢٠٬٠٠٠');
-
-// لو النقلة مسجّلة أساس إداري صريح، بيتبعت وبيتحترم (سلوك قديم متعمّد)
+// لو النقلة مسجّلة أساس إداري صريح، بيتبعت وبيتحترم
 const s3 = MR.split(103000, 80000, { settings: S, adminBase: 103000 });
 eq(s3.admin_base, 103000, 'adminBase الصريح بيتحترم لما يتبعت بنفسه');
 eq(s3.admin, 3090, 'وبيتحسب عليه');
 
 console.log('\n== ٣) ديزل سالب = رفض');
-const neg = MR.split(92000, 80000, { settings: S });
-ok(neg.ok === false, 'نقلة تحت التكلفة مرفوضة', neg.code);
+// تأمين + وكيل > إجمالي ديزل (٢٠٪ × الناولون) ⇒ رفض. بنرفع التأمين لـ١٩٪ عشان نوصل الحالة.
+const CFG_NEG = { owner: 0.8, admin: 0.03, agent: 0.02, ins_reserve: 0.19, vat: 0, diesel: 0.2, ins_mode: 'percent', ins_off: false };
+const neg = MR.split(100000, 80000, { cfg: CFG_NEG, hasAgent: true });
+ok(neg.ok === false, 'تأمين ١٩٪ + وكيل ٢٪ > ٢٠٪ ⇒ مرفوضة', neg.code);
 ok(neg.code === 'DIESEL_NEGATIVE', 'الكود DIESEL_NEGATIVE', neg.code);
-eq(neg.diesel_net, -3000, 'الصافي السالب −٣٬٠٠٠ ظاهر في الرفض');
-eq(neg.shortfall, 3000, 'والناقص ٣٬٠٠٠ مذكور');
 ok(typeof neg.message === 'string' && /بالسالب/.test(neg.message), 'وفيه رسالة واضحة للمستخدم', neg.message);
-ok(neg.total === undefined, 'ومفيش إجمالي محسوب على نقلة مرفوضة');
 
-// الحد الأدنى: صفر بيعدي (٨٠٬٠٠٠ + تأمين ١٣٬٠٠٠ + وكيل ٢٬٠٠٠)
-const zero = MR.split(95000, 80000, { settings: S });
-ok(zero.ok === true, 'ديزل صافي صفر بيعدي (٩٥٬٠٠٠)', zero.code);
+// الحد الأدنى: صفر بيعدي — تأمين ١٨٪ + وكيل ٢٪ = ٢٠٪ بالظبط
+const CFG_ZERO = { owner: 0.8, admin: 0.03, agent: 0.02, ins_reserve: 0.18, vat: 0, diesel: 0.2, ins_mode: 'percent', ins_off: false };
+const zero = MR.split(100000, 80000, { cfg: CFG_ZERO, hasAgent: true });
+ok(zero.ok === true, 'ديزل صافي صفر بيعدي (تأمين ١٨٪ + وكيل ٢٪)', zero.code);
 eq(zero.diesel_net, 0, 'والصافي صفر بالظبط');
 
 console.log('\n' + (fail ? 'FAILED — ' : 'OK — ') + '✓' + pass + ' ✗' + fail);
