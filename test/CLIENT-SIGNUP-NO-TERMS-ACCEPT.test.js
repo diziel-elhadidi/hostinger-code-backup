@@ -24,7 +24,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(ta.length >= 1, '٣) صف موافقة متسجل في terms_accept', JSON.stringify(ta));
     ok(ta.length >= 1 && !!ta[0].accepted_at && !!ta[0].version, '٤) الموافقة متسجلة بإصدار وتاريخ', JSON.stringify(ta[0] || {}));
 
-    const b = await _inproc('POST', '/api/signup', { body: { kind: 'client', name: 'عميل بلا موافقة', phone: '01001119302', password: 'Abc12345', client_class: 'فرد' } });
+    const b = await _inproc('POST', '/api/signup', { body: { kind: 'client', name: 'عميل بلا موافقة', phone: '01001119302', password: 'Abc12345', client_class: 'فرد', national_id: '29001011234505' } });
     ok(b.status === 200, '٥) السيرفر مش بيقفل التسجيل القديم (أمر-٣٠٥)', b.status);
     const ub = D.db.prepare('SELECT id,terms_need FROM users WHERE phone=?').get('01001119302');
     ok(!!ub && Number(ub.terms_need || 0) === 1, '٦) اللي مسجلش موافقة بيتعلّم terms_need=1 (البوابة بتطلبه قبل أي خطوة)', JSON.stringify(ub));

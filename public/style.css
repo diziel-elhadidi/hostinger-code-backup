@@ -1624,7 +1624,13 @@ table.tbl{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrollin
 @media (max-width:480px){.kboard,.kboard.kb-slim{grid-template-columns:1fr!important}}
 
 /* أرقام كاملة في الجداول والكشوف: تلف السطر بدل ما تتقطع، والكروت المختصرة ما فيهاش تقطيع ولا سكرول أفقي */
-.tbl td.num,.tblin td.num{white-space:normal;overflow-wrap:anywhere}.card .n,.dk b{overflow-wrap:anywhere;max-width:100%}
+.tbl td.num,.tblin td.num{white-space:nowrap;overflow-wrap:normal}
+/* DEF-020 (٣١ ديسمبر ٢٠٢٦): كارت المبلغ في كشف الحساب — الرقم والعملة مايتكسروش في النص.
+   السبب الأصلي: .card .n كان فيه overflow-wrap:anywhere، فـ«70,745.55 EGP» طلعت «E 70,745.55 GP» في كارت ١٧٠px. */
+.card .n .money{display:inline-block;max-width:100%;overflow-wrap:normal;word-break:keep-all}
+.card .n .numv{white-space:nowrap;unicode-bidi:isolate;direction:ltr;font-variant-numeric:tabular-nums;overflow-wrap:normal;word-break:keep-all}
+.card .n .curv{white-space:nowrap;unicode-bidi:isolate;margin-inline-start:.16em;font-size:.72em;font-weight:600;color:var(--mut)}
+/* UI-289-NUMBER-WRAP: الأرقام الطويلة كانت بتتقطع سطرين («45,935.94» و«GP» تحت) — خلية الرقم مش بتتكسر */.card .n,.dk b{overflow-wrap:anywhere;max-width:100%}
 
 .live-tag{display:inline-block;margin-inline-start:6px;padding:1px 6px;border-radius:8px;background:#E8EAF6;color:#3B3F8F;font-size:.72em;font-weight:700}
 .dash-period{margin:0 0 14px}

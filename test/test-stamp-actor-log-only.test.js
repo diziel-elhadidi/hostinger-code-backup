@@ -32,17 +32,17 @@ const H = require('../health');
   D.bump();
 
   console.log('== ١) الفاعل الحقيقي مايوسمش ==');
-  const code1 = D.insert('parties', { name: 'عميل من فاعل حقيقي', type: 'عميل مباشر', phone: '01000001111', approval: 'معتمد', status: 'نشط', client_class: 'فرد' }, 'qa-real-actor');
+  const code1 = D.insert('parties', { name: 'عميل من فاعل حقيقي', type: 'عميل مباشر', phone: '01000001111', approval: 'معتمد', status: 'نشط', client_class: 'فرد', national_id: '29001011234536' }, 'qa-real-actor');
   const r1 = D.withTest(() => D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(code1));
   ok('صف اتعمل من فاعل حقيقي ⇒ is_test = 0', !!r1 && Number(r1.is_test) === 0, JSON.stringify(r1));
 
   console.log('== ١ب) فاعل حسابه تيست: تسجيل بس، من غير وسم ==');
-  const code2 = D.insert('parties', { name: 'عميل من فاعل تيست', type: 'عميل مباشر', phone: '01000002222', approval: 'معتمد', status: 'نشط', client_class: 'فرد' }, 'qa-test-actor');
+  const code2 = D.insert('parties', { name: 'عميل من فاعل تيست', type: 'عميل مباشر', phone: '01000002222', approval: 'معتمد', status: 'نشط', client_class: 'فرد', national_id: '29001011234537' }, 'qa-test-actor');
   const r2 = D.withTest(() => D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(code2));
   ok('صف اتعمل من حساب is_test=1 ⇒ **مش** متوسم (log بس)', !!r2 && Number(r2.is_test) === 0, JSON.stringify(r2));
 
   console.log('== ٢) الزارع الصريح لسه بيوسم ==');
-  const code3 = D.insert('parties', { name: 'عميل زارع تجريبي', type: 'عميل مباشر', phone: '01000003333', approval: 'معتمد', status: 'نشط', client_class: 'فرد', is_test: 1 }, 'qa-real-actor');
+  const code3 = D.insert('parties', { name: 'عميل زارع تجريبي', type: 'عميل مباشر', phone: '01000003333', approval: 'معتمد', status: 'نشط', client_class: 'فرد', national_id: '29001011234538', is_test: 1 }, 'qa-real-actor');
   const r3 = D.withTest(() => D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(code3));
   ok('is_test:1 صريح ⇒ متوسم', !!r3 && Number(r3.is_test) === 1, JSON.stringify(r3));
 

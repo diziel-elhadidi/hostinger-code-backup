@@ -4,6 +4,7 @@
 // والتقرير المصغّر للإدارة فقط (مدير النظام والمدير التنفيذي): إيراد ومصروف الأمر لوحده، والنتيجة مكسب ولا خسارة.
 //   GET /api/workorders/:code
 const M = require('./meta'); const K = require('./compute'); const SC = require('./scope');
+const PS = require('./permscope');   // PERMS-17 / OUT-WO-01: صاحب العربية والوكيل على أوامر شغلهم
 const { N, round2, blank } = K;
 const sum = (a, f) => round2(a.reduce((s, x) => s + N(f(x)), 0));
 
@@ -50,13 +51,14 @@ function pnl(c, f, due, led, price) {
 
 async function route({ res, p, method, u, send, forbid, nf }) {
   if (p[0] === 'workorders' && !p[1] && method === 'GET') {   // 2026-12-11: قايمة أوامر الشغل — المسار المجرد كان 404
-    const E0 = M.entities; if (!E0.offers.read.includes(u.role)) throw forbid('قايمة أوامر الشغل للإدارة والحسابات والمبيعات');
+    const E0 = M.entities; if (!E0.offers.read.includes(u.role) && !PS.isSideAccount(u)) throw forbid('قايمة أوامر الشغل للإدارة والحسابات والمبيعات، أو لصاحب الأمر');
     const comp = require('./compute').computeAll();
     const rows = (comp.R.offers || []).filter(o => o.status === 'تم الاتفاق' && (SC.top(u) || SC.seeCode('offers', o.code, u))).map(o => { try { return summary(o.code, u); } catch (e) { return null; } }).filter(Boolean);
     return send(res, 200, { rows }), true;
   }
   if (p[0] !== 'workorders' || !p[1] || method !== 'GET') return false;
-  const E = M.entities; if (!E.offers.read.includes(u.role) || !(M.FINANCE.includes(u.role) || u.role === 'sales')) throw forbid('حساب أمر الشغل للإدارة والحسابات والمبيعات');
+  const E = M.entities; const side = PS.isSideAccount(u);
+  if (!(E.offers.read.includes(u.role) || side) || !(M.FINANCE.includes(u.role) || u.role === 'sales' || side)) throw forbid('حساب أمر الشغل للإدارة والحسابات والمبيعات، أو لصاحب الأمر');
   const r = summary(decodeURIComponent(p[1]), u); if (!r) throw nf('أمر الشغل غير موجود');
   if (!SC.top(u) && !SC.seeCode('offers', r.code, u)) throw forbid();
   return send(res, 200, r), true;

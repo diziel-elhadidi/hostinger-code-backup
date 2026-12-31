@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <base href="/site-preview-v1/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ديزل | معًا نحو نقل أذكى</title>
+<title>ديزل | معًا لنقل أذكى</title>
 <link rel="stylesheet" href="/site-preview-v1/entry.css?v=fe0383d13fd05e70a3d0fe7a02af1a76">
 <style id="dz-mobile-head">
 /* هيدر الموبايل: صف للوجو + أزرار الدخول، وسطر للتنقل بيسحب أفقي مع أدوات صغيرة */
@@ -56,26 +56,26 @@
 .dz-appcard .dz-ops-b{font-size:11px;color:#8fb8d8;margin-top:6px}
 </style>
 </head>
-<body>
+<body><style id="dz-beta-banner-css">.dz-beta-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:40px;padding:8px 20px;box-sizing:border-box;position:relative;z-index:60;background:var(--ink,#12161C);border-bottom:1px solid var(--line2,#3A4048);color:var(--bg,#F5F2EB);font-size:13px;line-height:1.3;text-align:center}.dz-beta-bar .dz-beta-pill{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:999px;background:var(--brand,#C8F03A);color:var(--brand-ink,#1A2600);font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}@media(min-width:768px){.dz-beta-bar{min-height:56px;padding:10px 72px;font-size:14px}}</style><div class="dz-beta-bar" role="status"><span class="dz-beta-pill">نسخة تجريبية</span><span>الموقع تحت التجربة، بنطوّره ونضيف ميزات باستمرار.</span></div>
 <div id="root"></div>
 <script src="/site-preview-v1/entry.js?v=62f970333e8044fb0c0ee5f2fa683f73"></script>
 <script src="/site-preview-v1/weather-strip.js" defer></script>
 
-<!-- لينكات تحميل APK: بتتحط جوه كارت "تنزيل مباشر" في صفحة التطبيقات (main 2026-12-04) -->
-<div id="dz-apk-links" style="display:none;gap:10px;flex-wrap:wrap;margin-top:12px">
-  <a class="dz-btn dz-btn-p" href="https://diziel.com/download/diziel-client.apk" download data-ar="نزّل تطبيق العميل" data-en="Download client app">نزّل تطبيق العميل</a>
-  <a class="dz-btn dz-btn-g" href="https://diziel.com/download/diziel-partner.apk" download data-ar="نزّل تطبيق السائق" data-en="Download driver app">نزّل تطبيق السائق</a>
+<!-- لينكات Google Play: بتتحط جوه كارت التنزيل في صفحة التطبيقات -->
+<div id="dz-store-links" style="display:none;gap:10px;flex-wrap:wrap;margin-top:12px">
+  <a class="dz-btn dz-btn-p" href="https://play.google.com/store/apps/details?id=app.diziel.client" target="_blank" rel="noreferrer" data-ar="نزّل تطبيق العميل من Google Play" data-en="Get the client app on Google Play">نزّل تطبيق العميل من Google Play</a>
+  <a class="dz-btn dz-btn-g" href="https://play.google.com/store/apps/details?id=app.diziel.partner" target="_blank" rel="noreferrer" data-ar="نزّل تطبيق التشغيل من Google Play" data-en="Get the operations app on Google Play">نزّل تطبيق التشغيل من Google Play</a>
 </div>
-<script>/* يحط اللينكين جوه كارت الـAPK في قسم "تنزيل مباشر" وبيظهر بس في صفحة التطبيقات */
+<script>/* يحط لينكات المتجر جوه كارت التنزيل في قسم التطبيقات */
 (function(){
-  var box=document.getElementById('dz-apk-links'); if(!box) return;
+  var box=document.getElementById('dz-store-links'); if(!box) return;
   function place(){
     var h=(location.hash||'');
     var onApps=/\/apps(\/|\?|$)/.test(h);
     var card=null;
     if(onApps){
       var cs=document.querySelectorAll('.dz-getapp .dz-card');
-      for(var i=0;i<cs.length;i++){var t=cs[i].querySelector('h3'); if(t&&/APK|Direct download/i.test(t.textContent)){card=cs[i];break;}}
+      for(var i=0;i<cs.length;i++){var t=cs[i].querySelector('h3'); if(t&&/Google Play|Direct download/i.test(t.textContent)){card=cs[i];break;}}
     }
     if(!card){ box.style.display='none'; return; }
     var en=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;

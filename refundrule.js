@@ -41,17 +41,8 @@ function paidOf(opCode) {
   } catch (e) { }
   return r2(paid);
 }
-function ruleOf(opCodeOrRow) {
-  const row = (opCodeOrRow && typeof opCodeOrRow === 'object') ? opCodeOrRow : (D.getRow('operations', String(opCodeOrRow || '')) || {});
-  const fee = r2(row.cancel_fee);
-  const state = String(row.cancel_fee_state || '').trim();
-  const paid = (opCodeOrRow && typeof opCodeOrRow === 'object' && opCodeOrRow._paid != null) ? r2(opCodeOrRow._paid) : paidOf(row.code);
-  let mode = 'full', refund = paid;
-  if (fee <= 0.005) { mode = 'full'; refund = paid; }
-  else if (fee < paid - 0.005) { mode = 'balance'; refund = r2(paid - fee); }
-  else { mode = 'none'; refund = 0; }
-  return { ok: true, operation: row.code || null, paid, cancel_fee: fee, cancel_fee_state: state || null, mode, refund, fee_kept: r2(paid - refund) };
-}
+// DEF-062 (٣١ ديسمبر ٢٠٢٦): كان فيه تعريفين لـruleOf — ده القديم (قبل قاعدة «العربية اتحركت؟») وشاله،
+// والتعريف اللي تحت هو النافذ (بيقرا movedOf ويحسب penalty_uncollected).
 // ---- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main ٦:٠٢م): «محتاج غرامة إلغاء لو العربية اتحركت فعلا والباقي تمام» ----
 // الشرط الحاكم = هل العربية اتحركت فعلًا؟ المصدر **مقيس** ومطابق للي compute بيحسبه (compute.js:473):
 //   أول حدث مرحلة غير ملغي (op_stage_events) · أو الحالة في مراحل التنفيذ · أو جلسة قيادة سجّلت حركة

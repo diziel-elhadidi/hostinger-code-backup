@@ -16,6 +16,8 @@ const MAP = {
 "المرفق غير موجود":"Attachment not found",
 "المرفق غير موجود":"Attachment not found",
 "الملف غير موجود على السيرفر":"The file is not on the server",
+"رفع ملفات التطبيقات اتوقف — التطبيقات بتتنشر على Google Play.":"App file uploads are closed — apps ship through Google Play only.",
+
 "الصورة غير موجودة":"Image not found",
 "التصريح غير موجود":"Permit not found",
 "الحساب غير موجود":"Account not found",
@@ -34,7 +36,7 @@ const MAP = {
 "الطرف ما زال في انتظار موافقة الإدارة":"The party is still awaiting admin approval",
 "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
 "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
-"حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot request transport. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account has no permission to request transport. Contact your organisation's authorised person.",   // DEF-063 (قرار محمد ٣١/١٢): توحيد الترجمة على نسخة ui.9360 — النص العربي ما اتغيّرش
 "حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot manage the fleet. Contact the authorized person at your company.",
 "حسابك لا يملك صلاحية إدارة الأسطول.":"Your account cannot manage the fleet.",
 "حسابك لا يملك صلاحية الأسطول.":"Your account cannot access the fleet.",

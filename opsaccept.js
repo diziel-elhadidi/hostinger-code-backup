@@ -177,14 +177,18 @@ function decideOwner(u, partyCode, opCode, ok, note) {
   if (!auth.ok) throw err(auth.code === 'company' ? 400 : 403, auth.why);
   const st = stateOf(o);
   require('./assignmentgates').need(o, 'owner');   // ASSIGNMENT-GATES: owner needs client first
-  if (st !== 'pending_owner') throw err(400, st === 'pending_driver' || st === 'accepted' ? 'الرحلة عدّت مرحلة موافقة المالك' : 'الرحلة ' + label(st));
+  // OWNER-GATE-MESSAGE-TRUTH (٣٠/١٢/٢٠٢٦): الرسالة كانت بتقول «عدّت مرحلة موافقة المالك» لأي حالة مش pending_owner،
+  //   حتى لو البوابة مش مطبّقة أصلًا لأن وضع السعر مش «بانتظار موافقة المورد». الرسالة بقت تقول السبب الحقيقي.
+  if (st !== 'pending_owner') throw err(400, (st === 'pending_driver' || st === 'accepted')
+    ? (isWaitPrice(o.price_mode) ? 'الرحلة عدّت مرحلة موافقة المالك' : 'موافقة المالك مش مطلوبة في وضع السعر الحالي (' + String(o.price_mode || '—') + ') — البوابة بتتحقق في وضع «بانتظار موافقة المورد على السعر»')
+    : 'الرحلة ' + label(st));
   const why = String(note || '').trim().slice(0, 300);
   if (!ok && !why) throw err(400, 'اكتب سبب الرفض');
   const at = D.now(), by = u.name || u.username || 'المالك';
   if (ok) require('./assignmentgates').pass(o, 'owner', u.username);   // ASSIGNMENT-GATES
   const patch = ok
     ? { owner_ok: YES, owner_ok_at: at, owner_ok_by: by, owner_ok_note: null }
-    : { owner_ok: NO, owner_ok_at: at, owner_ok_by: by, owner_ok_note: why, status: 'ملغاة', cancel_reason: 'رفض المالك: ' + why };
+    : { owner_ok: NO, owner_ok_at: at, owner_ok_by: by, owner_ok_note: why, status: 'قيد التفاوض', cancel_reason: 'رفض المالك: ' + why };
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_owner_ok' : 'op_owner_reject', 'operations', o.code, { by, truck: o.truck, driver: o.driver, at, note: why || undefined });
@@ -211,7 +215,7 @@ function decideDriver(u, driverCode, opCode, ok, note) {
   const at = D.now(), by = u.name || u.username || 'السائق';
   const patch = ok
     ? { driver_ok: YES, driver_ok_at: at, driver_ok_by: by, driver_ok_note: null }
-    : { driver_ok: NO, driver_ok_at: at, driver_ok_by: by, driver_ok_note: why, status: 'ملغاة', cancel_reason: 'رفض السواق: ' + why };
+    : { driver_ok: NO, driver_ok_at: at, driver_ok_by: by, driver_ok_note: why, status: 'قيد التفاوض', cancel_reason: 'رفض السواق: ' + why };
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_driver_accept' : 'op_driver_reject', 'operations', o.code, { by, driver: o.driver, truck: o.truck, at, note: why || undefined });

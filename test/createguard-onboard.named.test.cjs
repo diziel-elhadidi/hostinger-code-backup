@@ -16,7 +16,7 @@ const run = (fn) => { try { return { err: null, val: fn() }; } catch (e) { retur
 const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
 (async () => {
   const uid = H.user('cg_onb_client', 'portal', { phone: '01000000981' });
-  H.ins('signups', { user_id: uid, kind: 'client', name: 'متقدّم عميل', phone: '01000000981', status: 'قيد المراجعة', client_class: 'فرد', created_at: '2026-01-01T00:00:00Z' });
+  H.ins('signups', { user_id: uid, kind: 'client', name: 'متقدّم عميل', phone: '01000000981', status: 'قيد المراجعة', client_class: 'فرد', national_id: '29001011234510', created_at: '2026-01-01T00:00:00Z' });
   const sid = (H.db.prepare("SELECT id FROM signups WHERE phone='01000000981' ORDER BY id DESC LIMIT 1").get() || {}).id;
   H.ins('signup_requests', { signup_id: sid, from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 20, trucks_needed: 1, created_at: '2026-01-01T00:00:00Z' });
   H.D.bump && H.D.bump();

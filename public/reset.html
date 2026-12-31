@@ -46,7 +46,7 @@ button:disabled{opacity:.6;cursor:default}
     if (p1.value.length < 8) return say('كلمة المرور 8 أحرف على الأقل.', 'err');
     if (p1.value !== p2.value) return say('كلمتا المرور غير متطابقتين.', 'err');
     b.disabled = true; say('جارٍ الحفظ…');
-    fetch('/api/pwreset/confirm', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ link_token: t, password: p1.value, password2: p2.value }) })
+    fetch('/api/pwreset/confirm', { method:'POST', headers:{'Content-Type':'application/json','x-requested-with':'app'}, body: JSON.stringify({ link_token: t, password: p1.value, password2: p2.value }) })
       .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
       .then(function(x){
         if (!x.ok) { b.disabled = false; return say((x.j && x.j.error) || 'تعذّر الحفظ. حاول مرة أخرى.', 'err'); }
