@@ -80,7 +80,7 @@ t('الصفحات اللي ولّدتها مش نسخة حرفية من صفحة
     const b = s.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<head[\s\S]*?<\/head>/gi, '');
     return crypto.createHash('sha1').update(b.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).digest('hex');
   };
-  const mine = ['/ar/trucks/index.html', '/ar/cargo/index.html'];
+  const mine = ['/ar/trucks/index.html', '/ar/cargo/index.html', '/en/trucks/index.html', '/en/cargo/index.html'];
   const others = pub.filter(x => !mine.includes(x.rel));
   const bad = [];
   for (const r of mine) {
@@ -93,7 +93,7 @@ t('الصفحات اللي ولّدتها مش نسخة حرفية من صفحة
 });
 
 t('الصفحات الجديدة مولّدة وموجودة في الخريطة بعنوانها الصح', () => {
-  for (const u of ['/ar/trucks/', '/ar/cargo/']) {
+  for (const u of ['/ar/trucks/', '/ar/cargo/', '/en/trucks/', '/en/cargo/']) {
     const f = path.join(ROOT, u, 'index.html');
     assert.ok(fs.existsSync(f), 'الصفحة مش موجودة: ' + u);
     assert.strictEqual(canonicalOf(read(f)), SITE + u, 'canonical غلط في ' + u);
@@ -118,13 +118,31 @@ t('/ar/cargo/ ٢٠ نوع بوصف مختلف مش فاضي', () => {
     assert.ok(!grid.includes(w), 'نص نافيجيشن جوه الكروت: ' + w);
 });
 
-t('/download/ مبيتمنعش من الراوت الحقيقي (apkpage) — مفيش ملف بيغطّيه', () => {
-  // قرار محمد ٢٠٢٦-١٢-٣١: مفيش ملفات APK خالص — كل التوجيه على جوجل بلاي، و/downoad بيتبني من apkpage.js
-  assert.ok(!fs.existsSync(path.join(ROOT, 'download/index.html')), 'فيه ملف بيغطّي راوت /download');
-  assert.ok(locs.map(norm).includes(norm(SITE + '/download')), '/download مش في sitemap');
+t('/download/ = stub تحويل لـ/download — مش صفحة محتوى ولا ملفات APK', () => {
+  // قرار محمد ٢٠٢٦-١٢-٣١: التوجيه كله على Google Play، والصفحة الحقيقية بيبنيها apkpage.js على /download.
+  // stub موجود بس عشان مجلد public/download/apk/ بيرجع ٤٠٣ من سيرفر الويب لما مفيش index.html.
+  const stub = path.join(ROOT, 'download/index.html');
+  assert.ok(fs.existsSync(stub), 'مفيش stub لـ /download/');
+  const h = read(stub);
+  assert.ok(/http-equiv="refresh"[^>]*url=\/download/.test(h), 'الـstub مش بيحوّل على /download');
+  assert.ok(/rel="canonical" href="https:\/\/diziel\.com\/download"/.test(h), 'canonical الـstub غلط');
+  assert.ok(!/\.apk/.test(h), 'الـstub فيه لينك APK');
   const apk = read(path.join(__dirname, '..', 'apkpage.js'));
-  assert.ok(!/\.apk["'?]/.test(apk), 'apkpage بيعرض ملف APK — قرار محمد: جوجل بلاي بس');
+  assert.ok(!/\.apk["'?]/.test(apk), 'apkpage بيعرض ملف APK — القرار: جوجل بلاي بس');
   assert.ok(/play\.google\.com\/store\/apps\/details/.test(apk), 'apkpage مفيهوش لينكات جوجل بلاي');
+});
+
+t('النسخ الإنجليزي موجودة ومربوطة بالعربي بـhreflang', () => {
+  for (const [en, ar] of [['/en/trucks/', '/ar/trucks/'], ['/en/cargo/', '/ar/cargo/']]) {
+    const f = path.join(ROOT, en, 'index.html');
+    assert.ok(fs.existsSync(f), 'الصفحة مش موجودة: ' + en);
+    assert.strictEqual(canonicalOf(read(f)), SITE + en, 'canonical غلط في ' + en);
+    const langs = alts(read(f)).map(a => a.lang + '→' + a.href);
+    assert.ok(langs.includes('en→' + SITE + en), 'hreflang en ناقص في ' + en);
+    assert.ok(langs.includes('ar→' + SITE + ar), 'hreflang ar ناقص في ' + en);
+    const back = alts(read(path.join(ROOT, ar, 'index.html'))).map(a => a.lang + '→' + a.href);
+    assert.ok(back.includes('en→' + SITE + en), 'الصفحة العربي ' + ar + ' مش بتشاور على الإنجليزي');
+  }
 });
 
 let fail = 0;
