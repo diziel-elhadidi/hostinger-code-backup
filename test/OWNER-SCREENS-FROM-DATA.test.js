@@ -13,7 +13,10 @@ const SRC = fs.readFileSync(P('server.js'), 'utf8');
 // ١) الاستثناء موجود في حارس البوابة، ومحدود بأربع شاشات
 ok(/_OWN_SCREENS = \['maint-orders', 'truck-maint', 'workshop-quotes', 'workorders'\]/.test(SRC), '١) الاستثناء محدود بالشاشات الأربع');
 ok(/u\.role === PT\.ROLE && _OWN_SCREENS\.includes\(String\(p\[0\] \|\| ''\)\) && require\('\.\/ownerself'\)\.ownerSelf\(u\)/.test(SRC), '٢) الشرط بيستخدم ownerSelf من الداتا');
-ok(/if \(u\.role === PT\.ROLE && !_isOwnerAcct && /.test(SRC), '٣) الحارس بقى بيعدّي _isOwnerAcct');
+// ٣١ ديسمبر ٢٠٢٦: الحارس اتغيّر شكله (بقى فيه _sideOk وcarOwner قبله)، فالنمط القديم بقى يفشل على برود
+// رغم إن السلوك صح. الفحص بقى على سطر الرفض نفسه: الشرط اللي بيرمي permErr لازم يكون فيه !_isOwnerAcct.
+const PERM_LINE = (SRC.split('\n').find((l) => /throw permErr\(p, u\.role\)/.test(l)) || '');
+ok(/u\.role === PT\.ROLE && !_isOwnerAcct/.test(PERM_LINE), '٣) الحارس بقى بيعدّي _isOwnerAcct', PERM_LINE.slice(0, 120));
 
 // ٤) وحدة ownerSelf: مصدرها الداتا مش الدور
 const OS = require('../ownerself');

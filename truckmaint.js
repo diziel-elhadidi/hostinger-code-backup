@@ -94,6 +94,13 @@ function bad(m) { const e = new Error(m); e.status = 400; return e; }
 // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): الصيانة للتشغيل والإدارة والحسابات، ولصاحب العربية على عربيته هو بس.
 const MAINT_STAFF = ['admin', 'executive', 'operations', 'accountant'];
 const isMaintStaff = (u) => !!u && MAINT_STAFF.includes(String(u.role || ''));
+// عربيات الطرف صاحب الحساب: ربط المالك النشط + عربيات المورد. مصدرها الداتا (linking) مش الدور.
+function mineTrucks(u) {
+  const out = new Set(); const code = String((u && u.party) || '').trim(); if (!code) return out;
+  try { for (const t of require('./linking').ownerTruckSet(code)) out.add(String(t)); } catch (e) { }
+  try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE supplier=?').all(code)) if (r && r.code) out.add(String(r.code)); } catch (e) { }
+  return out;
+}
 
 async function route(ctx) {
   const { p, method, u, send, readBody, forbid, bad: badFn } = ctx;
@@ -107,7 +114,14 @@ async function route(ctx) {
     return send(ctx.res, 200, status(truck)), true;
   }
   if (method === 'GET' && !p[1]) {
-    if (!isMaintStaff(u)) throw forbid('جدول الصيانة المستحقة للتشغيل');
+    // OWNER-SCREENS-FROM-DATA (٣١ ديسمبر ٢٠٢٦): شاشة «الصيانة المستحقة» كانت للتشغيل بس، فحساب المالك
+    // (role='portal' + ربط عربية في الداتا) كان بياخد ٤٠٣ على شاشته. بقى بيشوف **عربياته هو بس** —
+    // نفس قائمة dueList مقصوصة على عربياته، مش فتح للجدول كله.
+    if (!isMaintStaff(u)) {
+      const mine = mineTrucks(u);
+      if (!mine.size) throw forbid('جدول الصيانة المستحقة للتشغيل');
+      return send(ctx.res, 200, { due: dueList().filter((r) => mine.has(String(r.truck || ''))), intervals: intervals(), scope: 'mine' }), true;
+    }
     return send(ctx.res, 200, { due: dueList(), intervals: intervals() }), true;
   }
   if (method === 'POST' && !p[1]) {
