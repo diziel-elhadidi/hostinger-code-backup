@@ -30,7 +30,7 @@ const norm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/�
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const who = (u) => (u && (u.name || u.username)) || 'system';
 // الطلب من الجدول مباشرة (مش من كاش compute) — النشر ما يحتاجش أرقام محسوبة
-function offerRow(code) { try { return D.db.prepare('SELECT * FROM offers WHERE code=?' + D.noTest('offers')).get(String(code || '')) || null; } catch (e) { return null; } }
+function offerRow(code) { try { return D.db.prepare('SELECT * FROM offers WHERE code=?' + D.noTest('offers')).get(String(code || '')) || null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agentpublish.js:33' }); } catch (x) {} return null; } }
 
 let ready = false;
 function ensure() {
@@ -98,7 +98,7 @@ function publishList(offerCode) {
     const q = qualifiedFor(a.code, truckType);
     const types = [...new Set(agentTrucks(a.code).map((t) => String(t.type || '').trim()).filter(Boolean))];
     // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-    const party = (() => { try { return D.db.prepare('SELECT code FROM parties WHERE UPPER(code)=?').get(String(a.code).toUpperCase()); } catch (e) { return null; } })();
+    const party = (() => { try { return D.db.prepare('SELECT code FROM parties WHERE UPPER(code)=?').get(String(a.code).toUpperCase()); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agentpublish.js:101' }); } catch (x) {} return null; } })();
     const ph = party ? WA.state(party.code) : { ok: false, code: 'NOT_FOUND' };
     return {
       agent: a.code, name: a.name, truck_types: types, qualified: q.qualified, qualified_trucks: q.trucks.length,
@@ -147,9 +147,9 @@ function publish(b, u) {
   const out = { offer: f.code, hours, deadline, note: note || null, truck_type: truckType || null, created: [], blocked: [] };
   D.tx(() => {
     for (const agent of want) {
-      const a = (() => { try { return D.db.prepare('SELECT code,name FROM agents WHERE code=?').get(agent); } catch (e) { return null; } })();
+      const a = (() => { try { return D.db.prepare('SELECT code,name FROM agents WHERE code=?').get(agent); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agentpublish.js:150' }); } catch (x) {} return null; } })();
       // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-      const party = (() => { try { const p = D.db.prepare('SELECT code FROM parties WHERE UPPER(code)=?').get(String(agent).toUpperCase()); return p ? p.code : null; } catch (e) { return null; } })();
+      const party = (() => { try { const p = D.db.prepare('SELECT code FROM parties WHERE UPPER(code)=?').get(String(agent).toUpperCase()); return p ? p.code : null; } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'agentpublish.js:152' }); } catch (x) {} return null; } })();
       const ins = D.db.prepare(`INSERT INTO agent_quote_requests(code,offer,agent,party,agent_name,truck_type,hours,deadline,note,status,created_at,created_by)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run('', f.code, agent, party, a ? a.name : agent, truckType || null, hours, deadline, note || null, 'pending', D.now(), (u && u.username) || 'system');
       const id = Number(ins.lastInsertRowid);

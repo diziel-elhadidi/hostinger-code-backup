@@ -32,7 +32,7 @@ for (const f of lazy) {
     offenders.push(f + ':' + (i + 1));
   });
 }
-ok(offenders.length === 0, 'مفيش catch بيبلع ويرجّع فاضي في موديول بإنشاء كسول', offenders.slice(0, 8).join(' · '));
+ok(offenders.length === 0, 'مفيش catch بيبلع ويرجّع فاضي في موديول بإنشاء كسول', offenders.join(' · '));
 
 // فحص سلوكي: دالة قراءة في موديول كسول لازم ترمي أو تسجل لما الجدول مش موجود
 const probe = (() => {

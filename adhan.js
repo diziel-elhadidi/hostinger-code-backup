@@ -174,7 +174,7 @@ function mp3Meta(file) {
       off = i; break;
     }
     return { size: st.size, duration: br > 0 ? Math.round((st.size - off) * 8 / (br * 1000)) : null, bitrate: br || null, mtime: st.mtime.toISOString() };
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'adhan.js:177' }); } catch (x) {} return null; }
 }
 function recView(r) {
   const m = mp3Meta(path.join(REC_DIR, r.code + '.mp3'));

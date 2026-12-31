@@ -55,11 +55,11 @@ function snapEntity(entity, id) {
     const key = cols.includes('code') ? 'code' : (cols.includes('id') ? 'id' : null);
     if (!key) return null;
     return D.db.prepare(`SELECT * FROM "${t}" WHERE "${key}"=?`).get(id) || null;
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'actionlog.js:58' }); } catch (x) {} return null; }
 }
 function packJson(v) {
   if (v == null) return null;
-  let s; try { s = JSON.stringify(v); } catch (e) { return null; }
+  let s; try { s = JSON.stringify(v); } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'actionlog.js:62' }); } catch (x) {} return null; }
   if (s.length <= 8000) return s;
   return JSON.stringify({ _sha256: crypto.createHash('sha256').update(s).digest('hex'), _bytes: s.length, _head: s.slice(0, 2000) });
 }
@@ -209,7 +209,7 @@ function snapDeleted(tbl, row, src) {
     const r = D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)')
       .run(nowIso(), String(tbl), code, JSON.stringify(row), String(src || 'app').slice(0, 40));
     return Number(r.lastInsertRowid);
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('silent_empty_read', e, { where: 'actionlog.js:212' }); } catch (x) {} return null; }
 }
 // استرجاع صف محذوف: يرجع نفس الأعمدة التي كانت في الصف (المفاتيح التي يعرفها الجدول فقط)
 function restoreDeleted(id, user, ip) {
