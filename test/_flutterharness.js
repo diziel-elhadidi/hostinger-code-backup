@@ -54,6 +54,12 @@ async function clickLabel(page, text) {
   return true;
 }
 
-async function tab(page, name) { const ok = await clickLabel(page, name); await enableSemantics(page); return ok; }
+// شريط التابات تحت ثابت — الضغط بالـlabel بيلاقي عقدة غلط أحيانًا، فبنجيب الإحداثي من الشريط
+const TAB_POS = { 'الرئيسية': { x: 1120, y: 830 }, 'مهامي': { x: 800, y: 830 }, 'الأقسام': { x: 480, y: 830 }, 'حسابي': { x: 160, y: 830 } };
+async function tab(page, name) {
+  const p = TAB_POS[name];
+  if (!p) return clickLabel(page, name);
+  await page.mouse.click(p.x, p.y); await H.sleep(2200); await enableSemantics(page); return true;
+}
 
 module.exports = { SEL, login, sem, labels, clickLabel, tab, enableSemantics, waitFor };
