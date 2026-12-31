@@ -9,8 +9,11 @@ const M = require('./meta'); const D = require('./db'); const CF = require('./cu
 const ROLE = 'driver';
 // p54h41: المالك يستطيع أن يكون سائقًا بنفس حساب البوابة — الربط من drivers.user_id لا من الدور
 // وضع السائق لحسابات البوابة فقط — ربط حساب موظف بسجل سائق مرفوض في الكود لا في المراجعة
-const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) { const _r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return _r ? String(_r.code) : (u.party || null); } if (u.role !== 'portal') return null;
-  const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+// SELF-READ (٣١ ديسمبر ٢٠٢٦): صف السواق المتصل نفسه بيتخطى فلتر التيست — من غير ده كل مسارات السواق
+// (النقط · المراحل · التدريب) كانت 404 «السائق المرتبط بالحساب غير موجود» لصفوف is_test.
+const _selfRow = (id) => { const _q = () => D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(id); return D.forSelfRead ? D.forSelfRead(_q) : _q(); };
+const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) { const _r = _selfRow(u.id); return _r ? String(_r.code) : (u.party || null); } if (u.role !== 'portal') return null;
+  const r = _selfRow(u.id); return r ? String(r.code) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 // مستندات اختيارية للسائقين (قرار محمد 5 ديسمبر 2026): تُطلب من كل السائقين، لكن لا شيء يُقفل لو ناقصة
 const OPT_DOCS = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];
 // بند 384/495 (الموانع): «تأمين» بند جديد — جزء من ثلاثية رخصة/سجل/تأمين المطلوبة قبل أول نقلة (drvgate.js).
@@ -648,4 +651,4 @@ function ownsOp(u, o) {
   const od = String((o && o.driver) || '').trim();
   return !!(dc && od && dc === od);
 }
-module.exports = { route, ROLE, canManage, driverMe, ownsOp };
+module.exports = { route, ROLE, canManage, driverMe, ownsOp, myDriver };

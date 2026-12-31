@@ -130,7 +130,8 @@ function deactivate(code, b, u) {
 function driverOf(u) {
   if (!u) return null;
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  try { return D.db.prepare('SELECT code, name, user_id, training_state, training_score, training_at FROM drivers WHERE user_id=?').get(Number(u.id)) || null; } catch (e) { return null; }
+  // SELF-READ (٣١ ديسمبر ٢٠٢٦): صف المتصل نفسه — بيتخطى فلتر التيست (forSelfRead). مفيش قايمة ولا عدّ.
+  try { const _q = () => D.db.prepare('SELECT code, name, user_id, training_state, training_score, training_at FROM drivers WHERE user_id=?').get(Number(u.id)) || null; return D.forSelfRead ? D.forSelfRead(_q) : _q(); } catch (e) { return null; }
 }
 // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
 function driverByCode(code) { try { return D.db.prepare('SELECT code, name, user_id, training_state, training_score, training_at FROM drivers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
