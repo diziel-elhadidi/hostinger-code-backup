@@ -3586,7 +3586,7 @@ function pillsBody(u) {
     if (!['admin', 'executive', 'accountant', 'acc_mgr'].includes(u.role)) throw forbid('الدفعات للمحاسبة والإدارة فقط');   // GAP-01: نفس أدوار المصفوفة المالية، والحسابات الخارجية ممنوعة
     if (method === 'GET' && !p[1]) { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, { payments: PAY.listPayments(q) }); }
     // موجة ١: نفس مفتاح التكرار = 409
-    if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = _k ? D.tx(() => _IDM.once(_k, 'payment', () => PAY.addPayment(u, b))) : PAY.addPayment(u, b); D.bump(); return send(res, 200, r); }
+    if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = _k ? D.tx(() => _IDM.once(_k, 'payment', () => PAY.addPayment(u, b, _k))) : PAY.addPayment(u, b, ''); D.bump(); return send(res, 200, r); }
     if (method === 'GET' && p[1] === 'summary') { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, PAY.summary({ operation: q.operation, bol_id: q.bol_id, cur: q.cur, due: q.due })); }
     throw nf();
   }
@@ -5173,6 +5173,14 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'parties') require('./partyclass').checkCreate(out);
     // TRIP-ROW-ON-FAILED-GATE (٢٠٢٦-١٢-٣٠): بوابة بيانات مالك العربية بتتفحص **قبل** الكتابة.
     //   كانت بعد الـtx (سطر ~٤٩٥٧)، فالصف بيتكتب والرد ٤٠٠ ⇒ صفوف وهمية (OP-2026-130066/067).
+    // TRUCK-TWO-PLATES-REQUIRED (قرار محمد ٢٩ ديسمبر ٢٠٢٦، ١:١٨ص): الوحدة التشغيلية = قاطرة + مقطورة + سائق.
+    // تريلا/جرار من غير مقطورة مربوطة = مفيش تشغيل. جامبو مش محتاج مقطورة.
+    // TRAILER-TYPE-MANDATORY (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مقطورة بلا نوع = رفض عند التسجيل.
+    if (e === 'trailers' && !String(out.type || '').trim()) throw bad('نوع المقطورة إجباري — اختار النوع قبل الحفظ.');
+    if (e === 'operations' && out.truck) {
+      const _tu = require('./truckunit').decide(String(out.truck), { user: u });
+      if (_tu.action === 'block') { try { D.audit(u && u.username, 'truck_unit_blocked', 'operations', existing ? existing.code : (out.code || ''), { code: _tu.code, truck: String(out.truck), trailer: String(out.trailer_code || ''), mode: require('./truckunit').cfgMode() }); } catch (e1) { } throw bad(_tu.why); }
+    }
     if (e === 'operations' && out.truck) {
       const _ogPre = require('./ownergate').checkTruck(String(out.truck));
       if (_ogPre && _ogPre.ok === false && _ogPre.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_ogPre.violations || []).map((v) => v.ar).join(' · '));
@@ -5195,6 +5203,8 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'incidents') NT.incident(code, out, u);   // التوسعة: بلاغ/حادث جديد للإدارة + مسؤول المتابعة
     if (e === 'drivers') NT.newDriver(code, out, u);   // التوسعة: سائق جديد
     if (e === 'expenses') NT.expenseAsk(code, out, u);   // التوسعة: مصروف جديد بانتظار اعتماد
+    // OPERATING-UNIT-CODE (قرار محمد ٢٩ ديسمبر): كود الوحدة بيتولد عند أول إسناد ويتحفظ على النقلة.
+    if (e === 'operations') { try { require('./truckunit').assign(code, { user: u }); } catch (e6) { } }
     if (ntl) return send(res, 200, { code, trailer: out.trailer });
     if (e === 'operations' && String(out.approval_note || '').startsWith('DUAL|')) NT.opDual(Object.assign({ code, created_by: u.username }, out), 'created', u);
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
@@ -5266,9 +5276,17 @@ const SETTINGS_NOT_SAVED = [];
     }
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): قفل حق صاحب العربية بيتسأل عند أي تعديل على النقلة.
     // warngate('ownerlock') افتراضي off ⇒ السلوك النهاردة بالحرف لحد ما المفتاح يتفتح.
+    // TRAILER-TYPE-MANDATORY (قرار محمد ٢٩ ديسمبر ٢٠٢٦): تعديل مقطورة لنوع فاضي = رفض كمان.
+    if (e === 'trailers' && ('type' in patch) && !String(patch.type || '').trim()) throw bad('نوع المقطورة إجباري — مش ينفع يتشال.');
     if (e === 'operations' && Object.keys(patch).length) require('./ownerlock').guardChange(p[1], Object.keys(patch), u);
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): فحص بيانات مالك العربية وقت إسناد عربية جديدة أو مختلفة.
     // warngate('ownergate') افتراضي off ⇒ checkTruck بيرجع ok:true فمفيش منع.
+    // TRUCK-TWO-PLATES-REQUIRED على التعديل كمان: تغيير العربية لعربية محتاجة مقطورة ومفيهاش = مرفوض
+    if (e === 'operations' && ((patch.truck && String(patch.truck) !== String(ex.truck || '')) || ('trailer_code' in patch))) {
+      const _tu = require('./truckunit');
+      const _chk = _tu.decide(String(patch.truck || ex.truck || ''), { user: u });
+      if (_chk.action === 'block') { try { D.audit(u.username, 'truck_unit_blocked', 'operations', p[1], { code: _chk.code, truck: String(patch.truck || ex.truck || ''), on: 'patch', mode: _tu.cfgMode() }); } catch (e1) { } throw bad(_chk.why); }
+    }
     if (e === 'operations' && patch.truck && String(patch.truck) !== String(ex.truck || '')) {
       const _og = require('./ownergate').checkTruck(String(patch.truck));
       if (_og && _og.ok === false && _og.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_og.violations || []).map((v) => v.ar).join(' · '));
@@ -5285,6 +5303,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'shortages') { const _sg = require('./moneyguard').shortageEditBlocked(ex, patch); if (_sg) throw bad(_sg); }   // بند ٦: عجز اتقرر فيه ما يتعدلش مبلغه/طرفه/تاريخه
     let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (e === 'operations' && Object.keys(patch).length) { try { if (EXT_MEV) EXT_MEV.fromPatch(p[1], patch, ex, u); } catch (e1) {} } if (after) after(p[1]); });
+    if (e === 'operations' && Object.keys(patch).length) { try { require('./truckunit').assign(p[1], { user: u, truck: patch.truck, trailer: ('trailer_code' in patch) ? patch.trailer_code : undefined, driver: patch.driver }); } catch (e7) { } }   // OPERATING-UNIT-CODE: الكود بيتجدد لو القاطرة/المقطورة اتغيرت، ويثبت لو السواق اتغير
     if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
     if (e === 'operations') { try { require('./stages').syncFromStatus(p[1], { user: (u && u.username) || 'system', role: (u && u.role) || 'system', source: 'operations.update' }); } catch (e2) { require('./notifyfail').record({ module: 'stages.syncFromStatus', error: String((e2 && e2.message) || e2) }); } }

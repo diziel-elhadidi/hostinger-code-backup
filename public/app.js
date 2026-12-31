@@ -869,7 +869,7 @@ const PARTY_VIEWS = { clients: { title: 'العملاء', is: (t) => String(t ||
   sup_indiv: { title: 'مورد فرد', is: (t) => String(t || '') === 'مورد', row: (r) => String(r.supplier_class || '') === 'فرد' },
   sup_none: { title: 'بدون تصنيف', is: (t) => String(t || '') === 'مورد', row: (r) => !String(r.supplier_class || '').trim() } };   // 2026-12-17: الموردين القدام بدون تصنيف يبانوا لحد ما يتصنفوا
 // هل المستخدم يعتمد السجل ده؟ الإدارة العليا تعتمد الكل، ومدير القسم يعتمد شغل قسمه
-const canApproveUI = (key, row) => { const ap = S.meta.user.approves; if (!ap) return false; if (ap.all) return true; const v = ap[key]; if (!v) return false; if (key !== 'parties') return true; const cl = String((row && row.type) || '').startsWith('عميل'); return v === 'clients' ? cl : !cl; };
+const canApproveUI = (key, row) => { const ap = (S.meta && S.meta.user && S.meta.user.approves) || null; if (!ap) return false;   if (ap.all) return true; const v = ap[key]; if (!v) return false; if (key !== 'parties') return true; const cl = String((row && row.type) || '').startsWith('عميل'); return v === 'clients' ? cl : !cl; };
 const partyNav = (type) => PARTY_VIEWS.clients.is(type) ? 'clients' : 'suppliers';
 // شؤون الموظفين: قسم لوحده في القائمة، منفصل عن المستخدمين (حسابات الدخول والصلاحيات تحت الإدارة)
 // ORDER-FLOW: بند «مسار الطلبات» بيتضاف من public/orderflow.js نفسه — مايظهرش على برود
@@ -6868,7 +6868,7 @@ function weatherCard(s) {
 function pageSettings(main) {
   const s = S.meta.settings; const L = S.meta.lists; const err = h('div', { class: 'err' });
   const vat = h('input', { type: 'number', step: '0.01', value: s.vat_rate }), whtC = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_client_rate ?? 0 }), whtS = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_supplier_rate ?? 0 }), alert = h('input', { type: 'number', value: s.alert_days }), warn = h('input', { type: 'number', step: '0.05', value: s.credit_warn }), idle = h('input', { type: 'number', value: s.idle_days ?? 30 }), co = h('input', { value: s.company_name }), bn = h('input', { value: s.brand_name || '' }), sos = h('input', { value: s.emergency_whatsapp || '', placeholder: 'أدخل رقم الموبايل', inputmode: 'tel', dir: 'ltr' }), sosPhone = h('input', { value: s.sos_phone || '', placeholder: 'مثال: +201xxxxxxxxx', inputmode: 'tel', dir: 'ltr' }), gid = h('input', { value: s.google_client_id || '', placeholder: 'xxxxxxxx.apps.googleusercontent.com', dir: 'ltr' }); const isAdmin = S.meta.user.role === 'admin';
-  const dAddr = h('input', { value: s.company_address || '' }), dPhone = h('input', { value: s.company_phone || '', dir: 'ltr', inputmode: 'tel' }), dTax = h('input', { value: s.company_tax_id || '', dir: 'ltr' }), dCr = h('input', { value: s.company_cr || '', dir: 'ltr' }), dHours = h('input', { value: s.company_hours || '' }), qComm = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.commission_pct != null ? s.commission_pct : (s.dzl_comm_pct ?? 0.2)) * 100).toFixed(2)) }), qBase = h('select', { 'aria-label': 'أساس العمولة' }, [['client', 'سعر العميل'], ['client_minus_insurance', 'سعر العميل − التأمين'], ['supplier', 'سعر المورد']].map(([v, l]) => h('option', { value: v, selected: (s.commission_base || 'client') === v ? '' : null }, l))), qBol = h('input', { class: 'numin', inputmode: 'decimal', value: String(s.paper_bol_fee != null ? s.paper_bol_fee : '') }), qBear = Object.fromEntries(['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'].map((k) => [k, h('select', { 'aria-label': 'على مين — ' + k }, (s.component_bearer_opts || ['العميل', 'المالك', 'ديزل']).map((v) => h('option', { value: v, selected: (((s.price_component_bearers || {})[k] || 'العميل') === v) ? '' : null }, v)))])), qFee = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.admin_fee_pct ?? 0.03) * 100).toFixed(2)) }), qMin = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_cancel_minutes ?? 15) }), dWb = h('textarea', { rows: 6 }, s.waybill_terms || ''), dAg = h('textarea', { rows: 6 }, s.agreement_terms || ''), qValid = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_valid_days ?? 15) }), pwP = h('input', { class: 'numin', inputmode: 'numeric', value: String(((s.password_policy || {}).partner) ?? 8) }), pwS = h('input', { class: 'numin', inputmode: 'numeric', value: String(((s.password_policy || {}).staff) ?? 16) }); const dgOn = h('input', { type: 'checkbox', checked: !!s.drvgate_enabled }), dgList = h('input', { value: (s.drvgate_drivers || []).join(' '), placeholder: 'DR-004 DR-005 (فاضي = كل السواقين)', dir: 'ltr' });
+  const dAddr = h('input', { value: s.company_address || '' }), dPhone = h('input', { value: s.company_phone || '', dir: 'ltr', inputmode: 'tel' }), dTax = h('input', { value: s.company_tax_id || '', dir: 'ltr' }), dCr = h('input', { value: s.company_cr || '', dir: 'ltr' }), dHours = h('input', { value: s.company_hours || '' }), qComm = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.commission_pct != null ? s.commission_pct : (s.dzl_comm_pct ?? 0.2)) * 100).toFixed(2)) }), qBase = h('select', { 'aria-label': 'أساس العمولة' }, [['client', 'سعر العميل'], ['client_minus_insurance', 'سعر العميل − التأمين'], ['supplier', 'سعر المورد']].map(([v, l]) => h('option', { value: v, selected: (s.commission_base || 'client') === v ? '' : null }, l))), qBol = h('input', { class: 'numin', inputmode: 'decimal', value: String(s.paper_bol_fee != null ? s.paper_bol_fee : '') }), qBear = Object.fromEntries(['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'].map((k) => [k, h('select', { 'aria-label': 'على مين — ' + k }, (s.component_bearer_opts || ['العميل', 'المالك', 'ديزل']).map((v) => h('option', { value: v, selected: (((s.price_component_bearers || {})[k] || 'العميل') === v) ? '' : null }, v)))])), qFee = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.admin_fee_pct ?? 0.03) * 100).toFixed(2)) }), qMin = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_cancel_minutes ?? 120) }), dWb = h('textarea', { rows: 6 }, s.waybill_terms || ''), dAg = h('textarea', { rows: 6 }, s.agreement_terms || ''), qValid = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_valid_days ?? 15) }), pwP = h('input', { class: 'numin', inputmode: 'numeric', value: String(((s.password_policy || {}).partner) ?? 8) }), pwS = h('input', { class: 'numin', inputmode: 'numeric', value: String(((s.password_policy || {}).staff) ?? 16) }); const dgOn = h('input', { type: 'checkbox', checked: !!s.drvgate_enabled }), dgList = h('input', { value: (s.drvgate_drivers || []).join(' '), placeholder: 'DR-004 DR-005 (فاضي = كل السواقين)', dir: 'ltr' });
   const salesOn = h('input', { type: 'checkbox', checked: !!s.sales_enabled });   // أمر محمد ١٨ ديسمبر: فتح دور المبيعات
   const tpOn = h('input', { type: 'checkbox', checked: !!s.truck_photos_required });   // UJ-OWNER-13-4: إجبارية صور العربية والمقطورة (افتراضي مقفول)
   const names = { /* client-report-types */ client_report_types: 'أنواع شكاوى العميل (التي تظهر في تطبيق العميل)', incident_types: 'أنواع النزاعات والحوادث', truck_types: 'أنواع الشاحنات', qty_units: 'وحدات الكمية (طن/متر مكعب/متر طولي/عدد/كيلو — سطر لكل وحدة)', cargo_kinds: 'أنواع التبريد (جاف · مبرد · مجمد)', cargo_types: 'أنواع البضاعة (حديد · أسمنت · أغذية …)', permit_options: 'خيارات التصاريح (شاشة الطلب)', brands: 'ماركات الشاحنات', license_classes: 'درجات رخص القيادة', payment_methods: 'طرق الدفع', currencies: 'العملات (الجنيه عملة الأساس وبيفضل أول واحدة)', lead_sources: 'مصادر العملاء المحتملين', expense_categories: 'بنود المصروفات العامة' };
@@ -11635,11 +11635,23 @@ function tripDiversionBox(row) {
       const to = h('input', { placeholder: 'الوجهة الجديدة', 'aria-label': 'الوجهة الجديدة' });
       const km = h('input', { type: 'number', min: 0, placeholder: 'زيادة المسافة (كم) — اختياري', 'aria-label': 'زيادة المسافة' });
       const note = h('input', { placeholder: 'ملاحظة / مين طلب التحويلة', 'aria-label': 'ملاحظة' });
+      const err = h('div', { class: 'err', style: 'min-height:16px' });   // UI-287: خطأ ثابت بدل toast طاير
       return h('div', { style: 'margin-top:10px;border-top:1px dashed #ccc;padding-top:8px' },
         h('b', {}, 'طلب تحويلة'),
         h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 6px' }, 'التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.'),
         h('div', { class: 'dz-acts' }, to, km, note,
-          h('button', { class: 'btn gold sm', onclick: async () => { if (!to.value.trim()) { toast('اكتب الوجهة الجديدة', true); return; } try { await api('operations/' + encodeURIComponent(row.code) + '/diversions', { method: 'POST', body: { to_place: to.value.trim(), km_added: km.value || null, note: note.value || null } }); toast('طلب التحويلة اتسجل — محتاج تسعير واعتماد'); load(); } catch (e) { toast(tr(e.message), true); } } }, 'سجّل طلب التحويلة')));
+          h('button', { class: 'btn gold sm', onclick: async () => {
+            // UI-287 (٣١ ديسمبر ٢٠٢٦): التحويلة بتأثر على السعر — كانت بتتبعت بضغطة واحدة من غير أي تأكيد،
+            // والأخطاء كانت toast بيختفي. بقى فيه تأكيد صريح قبل الإرسال + خطأ ثابت تحت الخانة.
+            err.textContent = '';
+            const dest = to.value.trim();
+            if (!dest) { err.textContent = 'اكتب الوجهة الجديدة.'; return; }
+            const okGo = await askConfirm('إرسال طلب تحويلة إلى «' + dest + '»؟ الوجهة مش بتتغير على طول: الطلب بيفضل «بانتظار التسعير» وبعدين اعتماد، والفرق بيتحسب على الرحلة.');
+            if (!okGo) return;
+            try { await api('operations/' + encodeURIComponent(row.code) + '/diversions', { method: 'POST', body: { to_place: dest, km_added: km.value || null, note: note.value || null } }); toast('طلب التحويلة اتسجل — محتاج تسعير واعتماد'); load(); }
+            catch (e) { err.textContent = dzSilent(e) ? 'مقدرناش نسجل الطلب — جرّب تاني.' : tr(e.message); }
+          } }, 'سجّل طلب التحويلة')),
+        err);
     })() : null;
 
     // تسعير الطلب المفتوح
@@ -11991,6 +12003,8 @@ async function pageClientRadar() {
       h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, tr('إعادة المحاولة'))));
     return;
   }
+  // مفيش نص من السيرفر بيدخل الصفحة خام: RadarClient.render بتمرق كل حقل (لوحة/نوع/اسم/تحديث) على esc()
+  // SAFE: esc() بيهرب & < > " ' — مثبت في test/barrier-PROD-XSS-LIVE.test.js بحقن <img onerror> في كل حقل
   host.innerHTML = window.RadarClient.render(d || {});
   try { window.RadarClient.mount(host, d || {}); } catch (e) { }
 }
@@ -12621,6 +12635,8 @@ async function portalDuesPanel(methodLabel) {
     box.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, x.bol_no), st ? h('span', { class: 'badge', style: 'background:' + st[1] }, st[0]) : null),
       h('div', { class: 'info' }, h('div', {}, h('span', {}, 'الإجمالي'), pMoney(x.total)), h('div', {}, h('span', {}, 'المدفوع'), pMoney(x.paid)), h('div', {}, h('span', {}, 'المتبقي'), pMoney(x.remaining))),
+      // OVERPAYMENT-NOT-SHOWN (٣١ ديسمبر ٢٠٢٦): الزيادة كانت بتختفي (المتبقي بيتقفل على صفر) — بقت سطر ظاهر.
+      (+x.excess > 0 ? h('div', { class: 'asst-chk warn', style: 'margin-top:6px' }, h('span', {}, trf('مسدد بالكامل — وفيه زيادة مسجلة {v} ج.م. كلّم الحسابات لو محتاج ترجيعها.', { v: pMoney(x.excess) }))) : null),
       x.next ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('span', {}, x.next.label + ': ', h('b', {}, pMoney(x.next.due))), h('button', { class: 'btn gold sm', onclick: () => pickMethod(x) }, 'ادفع الآن'), x.link && x.link.state === 'pending' ? h('button', { class: 'btn sm ghost', onclick: () => portalPay('pay') }, 'حدّث الحالة') : null)
         : h('div', { class: 'asst-chk ok' }, h('span', {}, 'مسدد بالكامل'))));
   }
@@ -13131,7 +13147,7 @@ async function portalAccount(cur) {
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }),
       // DEF-021 (UI-270): تصدير Excel/CSV — نفس المسار وبنفس صلاحية الكشف، والأعمدة نفس اللي على الشاشة.
       h('button', { class: 'btn gold', onclick: () => { location.href = '/api/portal/statement?format=csv' + (cur ? '&cur=' + encodeURIComponent(cur) : ''); } }, 'تصدير Excel/CSV'),
-      h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
+      h('button', { class: 'btn ghost', onclick: () => window.open('/api/portal/statement/print' + (cur ? '?cur=' + encodeURIComponent(cur) : ''), '_blank') }, 'طباعة / حفظ PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c, { hideTotal: true }));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
 // بند العطلات كما يراه العميل أو المورد أو السائق: الشرط، وسعر اليوم لو مسموح له
@@ -13880,8 +13896,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // 2026-12-07 (محمد — 74386013): نوع النقل قايمة لوحدها، ونوع الشاحنة قايمة لوحدها
   const scopeP = sheetPicker(() => Object.keys(TRANSPORT_TREE), 'اختار محلي ولا دولي');
   // 2026-12-07 (محمد — 74412431): نوع الشاحنة قايمة قصيرة، والماركات مكانها صفحة تسجيل العربية
-  const TRUCK_KINDS = ['ترلة', 'جامبو'];   // CLIENT-TRUCK-TYPES-HIDE: «جرار فرداني» اتشال — فرداني من الأنواع الممنوعة على العميل
-  const vehP = sheetPicker(() => TRUCK_KINDS.concat(['أخرى']), 'اختار نوع الشاحنة');
+  // TRUCK-THREE-TYPES (قرار محمد ٢٩ ديسمبر ١:٠٩ص): الأنواع المعتمدة **جامبو · تريلا · جرار** — أي قيمة تانية عيب،
+  // فقايمة العميل بقت هي التلاتة دي بالحرف، و«أخرى» اتشالت (كانت بتسمح بقيمة حرة تخالف القرار).
+  const TRUCK_KINDS = ['جامبو', 'تريلا', 'جرار'];
+  const vehP = sheetPicker(() => TRUCK_KINDS, 'اختار نوع الشاحنة');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
   const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
   // UI-134 (قرار محمد ٢٥ ديسمبر): العميل مابيتسألش «محلي ولا دولي» تاني جوه الفورم — النوع جاي من أول اختيار.
@@ -13914,7 +13932,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   });
   syncScope();
   const typeLine = h('div', { class: 'dz-tyline' }, '');
-  const typeWrap = h('div', { class: 'grid' }, fld('truck_type', '4. نوع النقل *', ttSel));
+  const typeWrap = h('div', { class: 'grid' }, fld('truck_type', '4. نوع الشاحنة *', ttSel));
   // 2026-12-06 (تليجرام 67751139): سؤال التفويض يفتح بس لما التصريح مطلوب
   const authFld = fld('permit_cargo_auth', 'هل فيه تفويض للحمولة؟', sel(['نعم', 'لا'], '— اختار —'), false, 'يظهر لما التصريح يكون مطلوب.');
   authFld.style.display = 'none';
@@ -14104,7 +14122,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     wrap.__paint = paint;
     return wrap;
   };
-  const equipIn = multiSheet('تجهزات تشغيل الشاحنة', L('equipment')), safetyIn = multiSheet('سفتي / مهمات أمان (مجانية)', L('safety'));
+  const equipIn = multiSheet('تجهزات تشغيل الشاحنة', L('equipment')), safetyIn = multiSheet('تجهيزات أمان', L('safety'));
   const unitSel = h('select', {}, h('option', { value: '' }, '— اختر وحدة الحساب —'), L('unit', calcOpts).map((x) => h('option', { value: x }, x)));
   const unitPriceIn = h('input', { inputmode: 'decimal', placeholder: 'سعر الوحدة', dir: 'ltr' });
   const piecesIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'العدد' });
@@ -14185,9 +14203,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' }, ptRow('to', '3. مكان التفريغ', toAddr), distLine));
   // 2026-12-07 (محمد — 74582539): 14 بند على 6 أقسام بالترتيب ده بالظبط
   const secTruck = h('div', {}, secPlace, intlBox, typeWrap,
-    h('div', { class: 'grid' }, fld('truck_desc_ui', '5. نوع الشاحنة *', h('div', {}, vehP)), jumboWrap),
+    // TRUCK-TYPE-ONE-PICKER (٣١ ديسمبر ٢٠٢٦): الحقل ده كان بيحط نفس بيكر النوع (vehP) تاني، فكان بيشيله
+    // من مكانه الأصلي (ttSel) ويظهر بيكر نوع مكرر تحت عنوان تاني. اتشال — بيكر واحد للنوع جوه حقل «نوع الشاحنة».
+    jumboWrap,
     h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', tDescSel)), typeBox,
-    h('div', { class: 'field full' }, h('label', {}, '7. سفتي / مهمات أمان (مجانية)'), safetyIn));
+    h('div', { class: 'field full' }, h('label', {}, '7. تجهيزات أمان (مجانية)'), safetyIn));
   // TDZ-FIX (٢٩ ديسمبر ٢٠٢٦): التعريفات دي كانت تحت استخدامها بـ١٣٤ سطر — requestForm كانت بترمي
   // «Cannot access 'rcvName' before initialization» والفورم مكانش بيفتح خالص. التعريف قبل الاستخدام.
   const rcvName = h('input', { type: 'text', maxlength: '120', 'aria-label': 'اسم المستلم' });
@@ -14334,7 +14354,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       btn.onclick = () => { const on = btn.dataset.on !== '1'; btn.dataset.on = on ? '1' : '0'; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); els.forEach((e) => { e.style.display = on ? '' : 'none'; }); btn.textContent = on ? 'إخفاء التفاصيل الإضافية' : 'تفاصيل إضافية'; };
       els[0].parentNode.insertBefore(btn, els[0]);
     };
-    fold(['سفتي', 'العدد', 'طول المقطورة'], stepPlace);
+    fold(['تجهيزات أمان', 'العدد', 'طول المقطورة'], stepPlace);
     fold(['مدة الرحلة', 'نوع التصريح', 'رقم التصريح', 'صلاحية التصريح', 'المشروع', 'ملاحظات (تفاصيل التحميل'], stepOps);
   }
   // UI-127 (٢٨ ديسمبر ٢٠٢٦): أسطر المصروف (نوع + مبلغ) اتنقلت لفورم التشغيل — مش في فورم العميل.
@@ -14347,7 +14367,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
   // UI-127-STEPS (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282219607): الطلب ٦ خطوات.
   // مفيش حقل جديد ومفيش حقل ضايع: نفس العناصر بتتنقل بين حاويات الخطوات، والإرسال بيقرا من نفس العناصر زي الأول.
-  stepType.append(secAppt, intlBox, typeWrap);              // نوع الطلب (محلي/دولي · نوع الشاحنة) + الميعاد والتاريخ
+  // STEP1-TRUCK-TYPE-WRONG-STEP (٣١ ديسمبر ٢٠٢٦، قرار محمد): «بتحمل إيه» و«في أنهي عربية» سؤال واحد —
+  // بلوك الشاحنة كله (نوع النقل · نوع الشاحنة · وصفها · حقولها التفصيلية) اتنقل للخطوة ٣، والخطوة ١ نوع الطلب وتاريخه بس.
+  stepType.append(secAppt, intlBox);                        // نوع الطلب + الميعاد والتاريخ
   stepPlace.append(secPlace);
   {   // UI-144: نقاط متعددة (تحميل/تسليم إضافية) — اختياري، وبالسيرفر نفس الحدود (١٢ نقطة)
     const OS = (typeof window !== 'undefined') ? window.dzOrderStops : null;
@@ -14378,8 +14400,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'نوع النقطة'), stType), h('div', { class: 'field' }, h('label', {}, 'المكان'), stPlace)),
       addBtn, stErr, listBox));
   }                                // من / إلى + النقط على الخريطة + المسافة
-  [...secTruck.children].forEach((n) => stepPlace.append(n));   // نوع ووصف الشاحنة والسفتي
-  stepGoods.append(secGoods, insWrap);                       // البضاعة والوزن + التأمين وقيمة الشحنة
+  [...secTruck.children].forEach((n) => stepGoods.append(n));   // وصف الشاحنة وتجهيزات الأمان — مع البضاعة (خطوة ٣)
+  stepGoods.append(typeWrap, secGoods, insWrap);             // نوع الشاحنة الأول (في أنهي عربية) وبعدها البضاعة والوزن والتأمين
   {   // أول عنصرين في paneB = الدفع (طريقة السداد + شروطه) — الباقي (عطلة · تصاريح · بوليصة · ملاحظات · مستلم) خطوة التحميل
     const kids = [...paneB.children];
     kids.slice(0, 2).forEach((n) => stepPay.append(n));
@@ -14439,7 +14461,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       // WIZ-AUTOLOAD-UNDEF (٢٩ ديسمبر ٢٠٢٦): autoLoad() مالهاش تعريف في أي ملف منشور ⇒ استرجاع أي مسودة كان
       // بيرمي ReferenceError ويقفل المعالج في وش العميل. النداء بقى محروس.
       mode.onchange(); try { if (typeof autoLoad === 'function') autoLoad(); } catch (e) { } maxLoad.value = d0.maxLoad || '';
-      for (const k of Object.keys(d0.w || {})) if (w[k] && d0.w[k] !== '') { w[k].value = d0.w[k]; if (w[k].value !== d0.w[k] && w[k].tagName === 'SELECT') { w[k].append(h('option', { value: d0.w[k] }, d0.w[k])); w[k].value = d0.w[k]; } }
+      // DRAFT-RESTORE-GETTER-CRASH (٣١ ديسمبر ٢٠٢٦): بعض حقول المعالج قيمها getter للقراءة بس (وصف الشاحنة)،
+      // فكتابة value عليهم كانت بترمي TypeError وتقتل المعالج عند أي رجوع/استكمال مسودة. بنكتب اللي بيقبل كتابة بس.
+      for (const k of Object.keys(d0.w || {})) if (w[k] && d0.w[k] !== '') { try { w[k].value = d0.w[k]; } catch (e) { continue; } if (w[k].value !== d0.w[k] && w[k].tagName === 'SELECT') { w[k].append(h('option', { value: d0.w[k] }, d0.w[k])); w[k].value = d0.w[k]; } }
       tfDraft = (d0 && d0.tf) || null;   // UJ-OPS-TF-PRESERVE: القيم بترجع للمفاتيح اللي لسه موجودة في النوع بس
       if (w.truck_type) w.truck_type.dispatchEvent(new Event('change'));
       if (d0.pts) { pts.from = d0.pts.from || null; pts.to = d0.pts.to || null; if (painters.from) painters.from(); if (painters.to) painters.to(); distPaint(); }
@@ -14496,8 +14520,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // STEP1-TRUCK (٢٩ ديسمبر ٢٠٢٦): «محلي/دولي ونوع الشاحنة» بيتحققوا في خطوة ٢ (العربية والمكان) —
     //   الحقل نفسه متحوّل هناك (secTruck → stepPlace). وجودهم في خطوة ١ كان بيقفل «التالي» للأبد.
     1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم'],
-    2: ['وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة', 'مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'العدد'],
-    3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة'],
+    2: ['مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'تجهيزات أمان', 'العدد'],
+    3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة', 'وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة'],
     4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر'],
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
@@ -14505,6 +14529,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const stepMissing = (n) => { const all = validate(1); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
   const reviewNodes = () => {
+    ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
     const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
     add('نوع الطلب', (w.truck_type && w.truck_type.value) || '');
     add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
@@ -14522,10 +14547,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('ملاحظات', w.notes && w.notes.value);
     add('طريقة الدفع', w.pay_method && w.pay_method.value); add('ميعاد الدفع', w.pay_terms && w.pay_terms.value);
     add('أساس السعر', basisSel && basisSel.value);
+    // ORDER-REVIEW-SHOWS-DISTANCE (٣١ ديسمبر ٢٠٢٦): المسافة كانت غايبة من المراجعة وهي أساس حساب السعر.
+    { let _dk = null, _how = ''; try { if (road && road.km) { _dk = road.km; _how = road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)'; } else { const _d = distKm(); if (_d != null) { _dk = _d; _how = ' (مباشرة)'; } } } catch (e) { }
+      if (_dk != null && isFinite(_dk)) add('المسافة', fmtNum(_dk) + ' كم' + _how); }
     return [
       h('div', { class: 'dz-sec-h' }, 'مراجعة الطلب'),
       h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.'),
-      ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', {}, k + ': '), h('b', {}, v)))
+      ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', {}, k + ': '), h('b', {}, v))),
+      termsNode()   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: شروط الدفع جوه المراجعة نفسها
     ];
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
@@ -14646,10 +14675,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const cv = String((w.cargo && w.cargo.value) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
     }
-    // PAY-TERMS-ACCEPT-AT-ORDER: مفيش إرسال قبل قبول مسجل على الإصدار الحالي.
-    // السيرفر بيفرضها في وضع enforce؛ هنا بنمنع النداء أصلًا ونفتح شروط الدفع بنفس نص الرفض.
-    { let _pt = null; try { _pt = await api('pay-terms'); } catch (e) {}
-      if (_pt && _pt.accepted === false) { err.textContent = tr('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); payTermsSheet(_pt); return; } }
+    // ORDER-TERMS-MODAL-OUTSIDE-WIZARD (٣١ ديسمبر ٢٠٢٦): الموافقة على شروط الدفع بقت جوه خطوة المراجعة.
+    // مفيش نافذة منفصلة بعد «إرسال»: مفيش إقرار ⇒ بنقف في المراجعة برسالة عند قسم الشروط،
+    // والإقرار علّم ⇒ بنسجل الموافقة على السيرفر وبعدها بنرسل في نفس الضغطة.
+    { let _pt = ptInfo; try { _pt = await api('pay-terms'); ptInfo = _pt; } catch (e) { }
+      const _OT = (typeof window !== 'undefined' && window.dzOrderTerms) || null;
+      const _dec = _OT ? _OT.decide(_pt, { checked: ptChk }) : { action: (_pt && _pt.accepted === false) ? 'block' : 'send', message: 'لازم توافق على شروط الدفع قبل الإرسال.' };
+      if (_dec.action === 'block') { ptErr = _dec.message; err.textContent = tr(_dec.message); goStep(6); return; }
+      if (_dec.action === 'accept-then-send') {
+        try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (_pt && (_pt.required_version || _pt.version)) || '' } }); ptInfo = Object.assign({}, _pt || {}, { accepted: true }); ptErr = ''; }
+        catch (e2) { ptErr = e2 && e2.message ? String(e2.message) : 'تعذر تسجيل الموافقة على شروط الدفع'; err.textContent = tr(ptErr); goStep(6); return; }
+      } }
     try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
@@ -14664,7 +14700,22 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     while (step < n) { const before = step; await next(); if (step === before) break; }
   };
   const buildStepper = () => REQ_STEPS.length < 2 ? null : h('div', { class: 'dz-stepper', role: 'tablist' }, REQ_STEPS.map((lbl, i) => { const n = i + 1; return h('button', { type: 'button', class: 'dz-stp' + (n === step ? ' on' : '') + (n < step ? ' done' : ''), onclick: () => jump(n) }, h('i', {}, n < step ? '✓' : String(n)), h('span', {}, lbl)); }));
+  // ORDER-TERMS-MODAL-OUTSIDE-WIZARD (٣١ ديسمبر ٢٠٢٦): شروط الدفع بقت جزء من خطوة المراجعة (٦)
+  // بدل نافذة منفصلة بتفتح بعد ضغط «إرسال». الحالة والقرار وشكل القسم في public/orderterms.js.
+  let ptInfo = null, ptLoading = false, ptChk = false, ptErr = '';
+  const ensureTerms = () => {
+    if (ptInfo !== null || ptLoading) return;
+    ptLoading = true;
+    api('pay-terms').then((r) => { ptInfo = r; ptLoading = false; try { if (step === 6) render(); } catch (e) { } })
+      .catch(() => { ptLoading = false; });
+  };
+  const termsNode = () => {
+    const OT = (typeof window !== 'undefined' && window.dzOrderTerms) || null;
+    if (!OT) return '';
+    return OT.section(h, ptInfo, { checked: ptChk, error: ptErr, onChange: (v) => { ptChk = v; ptErr = ''; } });
+  };
   const buildReview = () => {
+    ensureTerms();
     const cargoTxt = [...cargoSel].filter(x => x !== '__other').map(cd => { const o = cargoOpts.find(c => c.code === cd); return o ? o.name : cd; }).concat((w.cargo && w.cargo.value || '').trim() ? [(w.cargo.value || '').trim()] : []).join('، ') || '—';
     const modeTxt = mode.value === 'حجز مسبق' ? 'حجز مسبق: ' + pdate.value + ' ' + ptime.value : (mode.value || '—');
     const psTxt = priceState === 'accepted' ? 'موافق على السعر الاسترشادي' : priceState === 'counter' ? 'سعر مقترح: ' + counterIn.value : priceState === 'needs_quotes' ? 'طلب تسعير من الوكلاء' : '—';
@@ -14674,8 +14725,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     reviewPane.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'راجع بياناتك. يمكنك تعديل أي خطوة قبل الإرسال، والباقي يبقى كما هو.'),
       sec(1, REQ_STEPS[0], [['من', w.from_place.value], ['إلى', w.to_place.value], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
       (mis.from || mis.to) ? h('div', { class: 'dz-pinwarn', role: 'alert', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }, MIS_TXT + ' — ' + [mis.from ? 'التحميل (' + mis.from + ' كم)' : '', mis.to ? 'التسليم (' + mis.to + ' كم)' : ''].filter(Boolean).join(' و ') + '. يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.') : '',
-      sec(2, REQ_STEPS[1], [['نوع النقل', w.truck_type.value], ['وصف الشاحنة', w.truck_desc.value], ['العدد الكلي', tons.value + ' ' + (w.calc.value || '')], ['عدد الشاحنات', trucks.value]]),
-      sec(3, REQ_STEPS[2], [['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]));
+      sec(2, REQ_STEPS[1], [['العدد الكلي', tons.value + ' ' + (w.calc.value || '')], ['عدد الشاحنات', trucks.value]]),
+      sec(3, REQ_STEPS[2], [['نوع النقل', w.truck_type.value], ['وصف الشاحنة', w.truck_desc.value], ['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]),
+      termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
   const render = () => {
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
@@ -18596,7 +18648,9 @@ function openAccount() { if (!/^#\//.test(location.hash)) history.replaceState(n
     // PH-15: على دومين النظام (dashboard.*) الجذر / بيفتح شاشة الدخول الأول، ولو الشخص مسجّل بيدخل صفحة دوره. الحاسبة والتتبع والشروط والخصوصية والتطبيقات تفضل مفتوحة بروابطها المباشرة.
     if (LOGIN_FIRST && (location.pathname.replace(/\/+$/, '') || '/') === '/' && !S.after) { if (S.account) return openAccount(); history.replaceState(null, '', '/#login'); return showLogin(); }
     return showEntry(); }
-  try { await boot(); } catch (e) { try { console.error('[boot]', (e && (e.stack || e.message)) || e); } catch (_) { } if (e && e.message === '\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644') { try { if (!/^#\/?login/.test(location.hash)) location.hash = '#/login'; } catch (_) { } try { showLogin(); } catch (_) { } } else { try { bootFail(e); } catch (_) { try { showEntry(); } catch (_) { } } } } } catch (eOuter) { try { console.error('[boot-outer]', (eOuter && (eOuter.stack || eOuter.message)) || eOuter); } catch (_) { } try { await boot(); } catch (e2) { try { showLogin(); } catch (_) { } } } })();
+  // STAFF-APP-IGNORES-NEXT-AFTER-LOGIN (٣١ ديسمبر ٢٠٢٦): لو الموظف فاتح لينك فيه ?next وهو **مسجّل دخول أصلاً**
+  // (أشهر حالة: بيضغط لينك من رسالة/إيميل)، الـboot كان بيقف عند شل العميل وdzLoginNext() ما كانتش بتتنادى خالص.
+  try { await boot(); dzLoginNext(); } catch (e) { try { console.error('[boot]', (e && (e.stack || e.message)) || e); } catch (_) { } if (e && e.message === '\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644') { try { if (!/^#\/?login/.test(location.hash)) location.hash = '#/login'; } catch (_) { } try { showLogin(); } catch (_) { } } else { try { bootFail(e); } catch (_) { try { showEntry(); } catch (_) { } } } } } catch (eOuter) { try { console.error('[boot-outer]', (eOuter && (eOuter.stack || eOuter.message)) || eOuter); } catch (_) { } try { await boot(); dzLoginNext(); } catch (e2) { try { showLogin(); } catch (_) { } } } })();
 
 // شبكة أمان (2026-12-07): لو الشاشة فضلت فاضية بعد التحميل، بنفتح الدخول بدل ما المستخدم يقعد على السبلاش.
 setTimeout(function () {
