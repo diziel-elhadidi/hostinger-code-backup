@@ -36,7 +36,7 @@ eq(b.base_b, 100000, 'الأساس B = ١٠٠٬٠٠٠');
 eq(b.client_price, 100000, 'سعر العميل قبل الإداري = ١٠٠٬٠٠٠');
 eq(b.insurance_reserve, 13000, 'build: التأمين ١٣٪ × B = ١٣٬٠٠٠');
 eq(b.agent, 2000, 'build: الوكيل ٢٪ × B = ٢٬٠٠٠');
-eq(b.diesel, 8000, 'build: ديزل ٨٪ × B = ٨٬٠٠٠');
+eq(b.diesel, 10000, 'build: ديزل (إجمالي) = ١٠٬٠٠٠ — الوكيل بيتخصم من المالك');
 eq(b.admin, 3000, 'build: الإداري ٣٪ × B = ٣٬٠٠٠');
 eq(b.pre_vat, 103000, 'build: قبل الضريبة ١٠٣٬٠٠٠');
 eq(b.total, 117420, 'build: الإجمالي ١١٧٬٤٢٠');
@@ -64,8 +64,8 @@ ok(s2.ok === true, 'split على ١٠٣٬٠٠٠ اشتغل', s2.code);
 eq(s2.admin, 3000, 'الإداري ٣٪ × B ١٠٠٬٠٠٠ = ٣٬٠٠٠ (مش ٣٬٠٩٠)');
 eq(s2.insurance_reserve, 13000, 'التأمين ١٣٪ × B = ١٣٬٠٠٠');
 eq(s2.agent, 2000, 'الوكيل ٢٪ × B = ٢٬٠٠٠');
-eq(s2.owner, 80000, 'المالك ٨٠٪ × B = ٨٠٬٠٠٠ (مش ٨٢٬٤٠٠)');
-eq(s2.diesel_net, 5000, 'ديزل صافي = ١٠٠٬٠٠٠ − ٨٠٬٠٠٠ − ١٣٬٠٠٠ − ٢٬٠٠٠ = ٥٬٠٠٠');
+eq(s2.owner, 78000, 'المالك ٨٠٪ × B ناقص الوكيل = ٧٨٬٠٠٠');
+eq(s2.diesel_net, 7000, 'ديزل صافي = ١٠٠٬٠٠٠ − ٧٨٬٠٠٠ − ١٣٬٠٠٠ − ٢٬٠٠٠ = ٧٬٠٠٠');
 eq(s2.pre_vat, 103000, 'قبل الضريبة = اللي العميل بيدفعه ١٠٣٬٠٠٠');
 
 // لو النقلة مسجّلة أساس إداري صريح، بيتبعت وبيتحترم
@@ -76,14 +76,15 @@ eq(s3.admin, 3000, 'والإداري ٣٬٠٠٠');
 
 console.log('\n== ٣) ديزل سالب = رفض');
 // تأمين + وكيل > إجمالي ديزل (٢٠٪ × الناولون) ⇒ رفض. بنرفع التأمين لـ١٩٪ عشان نوصل الحالة.
-const CFG_NEG = { owner: 0.8, admin: 0.03, agent: 0.02, ins_reserve: 0.19, vat: 0, diesel: 0.2, ins_mode: 'percent', ins_off: false };
+const CFG_NEG = { owner: 0.95, admin: 0.03, agent: 0.02, ins_reserve: 0.13, vat: 0, diesel: 0.2, ins_mode: 'percent', ins_off: false };
 const neg = MR.split(100000, 80000, { cfg: CFG_NEG, hasAgent: true });
 ok(neg.ok === false, 'تأمين ١٩٪ + وكيل ٢٪ > ٢٠٪ ⇒ مرفوضة', neg.code);
 ok(neg.code === 'DIESEL_NEGATIVE', 'الكود DIESEL_NEGATIVE', neg.code);
 ok(typeof neg.message === 'string' && /بالسالب/.test(neg.message), 'وفيه رسالة واضحة للمستخدم', neg.message);
 
 // الحد الأدنى: صفر بيعدي — تأمين ١٨٪ + وكيل ٢٪ = ٢٠٪ بالظبط
-const CFG_ZERO = { owner: 0.8, admin: 0.03, agent: 0.02, ins_reserve: 0.18, vat: 0, diesel: 0.2, ins_mode: 'percent', ins_off: false };
+// مع AGENT-FROM-OWNER: صافي ديزل = B × (١ − ٠٫٧٨ − ٠٫٠٢ − تأمين) ⇒ الصفر عند تأمين ٢٠٪
+const CFG_ZERO = { owner: 0.8, admin: 0.03, agent: 0.02, ins_reserve: 0.20, vat: 0, diesel: 0.2, ins_mode: 'percent', ins_off: false };
 const zero = MR.split(100000, 80000, { cfg: CFG_ZERO, hasAgent: true });
 ok(zero.ok === true, 'ديزل صافي صفر بيعدي (تأمين ١٨٪ + وكيل ٢٪)', zero.code);
 eq(zero.diesel_net, 0, 'والصافي صفر بالظبط');

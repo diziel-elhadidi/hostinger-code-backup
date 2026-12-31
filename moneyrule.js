@@ -120,8 +120,10 @@ function build(ownerPrice, opts) {
     };
   }
 
-  const owner = r2(P);
+  const ownerGross = r2(P);
   const agentShare = r2(B * c.agent);
+  // AGENT-FROM-OWNER: نصيب الوكيل بيتخصم من نصيب المالك (مش من ديزل)
+  const owner = r2(ownerGross - (hasAgent ? agentShare : 0));
   // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه **بيتحول لديزل** وسعر العميل ما بينزلش.
   // ٣١ ديسمبر ٢٠٢٦ (DIESEL-NEGATIVE-TWO-PATHS): ديزل = **الباقي** زي split بالحرف — مش نسبة c.diesel.
   //   قبل كده build كان بيحسب dieselTotal = B × c.diesel، فكان بيطلع أرقام مختلفة عن split لنفس الاقتصاد
@@ -202,9 +204,11 @@ function split(clientPrice, ownerPrice, opts) {
   //   قبل كده: owner = T×0.8 و admin = T×0.03 ⇒ الإداري بيتحسب مرتين (١٠٣٬٠٠٠ ⇒ مالك ٨٢٬٤٠٠).
   const gross = r2(T - extras);
   const B2 = r2(gross / (1 + c.admin));   // الأساس المشتق من السعر النهائي
-  const owner = r2(B2 * c.owner);
   const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B2 * c.ins_reserve));
   const agent = hasAgent ? r2(B2 * c.agent) : 0;
+  // AGENT-FROM-OWNER (٣١ ديسمبر ٢٠٢٦، قرار محمد 324833143): «ع نصيب العربية… هنخصمها من حساب العربية
+  //   ونضيفها لحسابه» ⇒ الوكيل بيتخصم من نصيب المالك، مش من نصيب ديزل، والعميل مايدفعش زيادة.
+  const owner = r2(B2 * c.owner - agent);
   const adminBase = B2;
   const admin = r2(adminBase * c.admin);
   const commissionNet = r2(B2 - owner - insuranceReserve - agent);   // صافي ديزل — مش من T عشان الإداري مايتحسبش مرتين

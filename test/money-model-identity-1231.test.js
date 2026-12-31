@@ -17,17 +17,17 @@ function check(clientPrice, ownerPrice, want) {
   if (!s || !s.ok) return;
   const sum = r2(s.owner + s.agent + s.diesel + s.insurance_reserve);
   ok(r2(s.pre_vat) === want.client, 'العميل بيدفع ' + want.client + ' (' + clientPrice + ')', r2(s.pre_vat));
-  ok(r2(s.owner) === want.owner, 'المالك بياخد سعر المورد كامل ' + want.owner, r2(s.owner));
+  ok(r2(s.owner) === want.owner, 'المالك بعد خصم الوكيل ' + want.owner, r2(s.owner));
   ok(r2(s.agent) === want.agent, 'الوكيل ٢٪ من سعر العميل = ' + want.agent, r2(s.agent));
   ok(r2(s.insurance_reserve) === want.ins, 'التأمين ١٣٪ من سعر العميل = ' + want.ins, r2(s.insurance_reserve));
-  ok(r2(s.diesel) === want.diesel, 'ديزل = الباقي = ' + want.diesel, r2(s.diesel));
+  ok(r2(s.diesel) === want.diesel, 'ديزل (إجمالي) = الباقي = ' + want.diesel, r2(s.diesel));
   ok(Math.abs(sum - want.client) < 0.005, 'الهوية: مالك + وكيل + ديزل + تأمين = العميل (' + sum + ')', { sum, client: want.client });
   ok(Math.abs(r2(s.owner + s.agent + s.diesel + s.insurance_reserve) - r2(s.pre_vat)) < 0.005, 'مفيش جنيه ضايع ولا زيادة', { sum, pre_vat: r2(s.pre_vat) });
 }
 
-check(103000, 80000, { client: 103000, owner: 80000, agent: 2000, ins: 13000, diesel: 8000 });  // T = السعر النهائي · B = 100,000
+check(103000, 80000, { client: 103000, owner: 78000, agent: 2000, ins: 13000, diesel: 10000 });  // T = السعر النهائي · الوكيل بيتخصم من نصيب المالك (قرار 324833143)
 // B = 49,500 ÷ 0.8 = 61,875 ⇒ تأمين 8,043.75 · وكيل 1,237.50 · إداري 1,856.25 · ديزل = الباقي
-check(63345, 49500, { client: 63345, owner: 49200, agent: 1230, ins: 7995, diesel: 4920 });
+check(63345, 49500, { client: 63345, owner: 47970, agent: 1230, ins: 7995, diesel: 6150 });
 
 console.log('money-model-identity-1231: ' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);
