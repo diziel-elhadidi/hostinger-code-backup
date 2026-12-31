@@ -13,7 +13,11 @@ const TH = {
   procs_max: 3, db_warn_ms: 800
 };
 // 2026-12-21 (أمر main): دليل النسخة الحقيقي — sha الجيت مش بصمة ٣ ملفات.
-const SHA_FILE = require('node:path').resolve(__dirname, '../../../.deployed_sha');
+// SHEET-ITEMS-040 (٣١ ديسمبر ٢٠٢٦): المسار كان '../../../' فيطلع برّا مجلد التطبيق
+// (قياس على السيرفر: .../dashboard.diziel.app/.deployed_sha — مش موجود)، فـliveSha كان
+// بيفشل دايمًا وبيروح على git rev-parse في مجلد مالوش .git ⇒ null.
+// الملف الحقيقي على السيرفر: hbuilds/.deployed_sha (وقيمته 279f8c6c11636b112ef8e65a534006d00a0e7b57).
+const SHA_FILE = require('node:path').resolve(__dirname, '../../.deployed_sha');
 function liveSha() { try { const v = String(require('node:fs').readFileSync(SHA_FILE, 'utf8')).trim(); if (v) return v; } catch (e) { }
   try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } }
 const BUILD_SHA = liveSha();
