@@ -1,0 +1,123 @@
+'use strict';
+// truckunit.js — الوحدة التشغيلية (قرار محمد ٢٩ ديسمبر ٢٠٢٦، ١:١٨ص عبر main)
+//   القاعدة: الوحدة التشغيلية = **قاطرة + مقطورة + سائق بكود واحد**.
+//   • السائق لو اتغير ⇒ الكود ثابت (الكود مبني على العربية والمقطورة، مش على السواق).
+//   • القاطرة أو المقطورة لو اتبدلت ⇒ كود جديد.
+//   • مفيش تشغيل من غير سائق (الحارس موجود في assigngate، وهنا بنضمن وجود سواق للوحدة).
+//   • التريلا والجرار مايشتغلوش من غير مقطورة مربوطة (TRUCK-TWO-PLATES-REQUIRED).
+//   النوع المسموح (قرار ٢٩ ديسمبر ١:٠٩ص): جامبو · تريلا · جرار — أي قيمة تانية عيب.
+const D = require('./db');
+
+const TYPES = ['جامبو', 'تريلا', 'جرار'];
+const NEEDS_TRAILER = ['تريلا', 'جرار'];
+const norm = (v) => String(v == null ? '' : v).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+const canonType = (v) => { const n = norm(v); if (n === norm('جامبو')) return 'جامبو'; if (n === norm('تريلا') || n === 'ترله' || n === norm('ترلة')) return 'تريلا'; if (n === norm('جرار')) return 'جرار'; return String(v == null ? '' : v).trim(); };
+const needsTrailer = (type) => NEEDS_TRAILER.map(norm).includes(norm(canonType(type)));
+const allowedType = (type) => TYPES.map(norm).includes(norm(canonType(type)));
+
+let _ready = false;
+function ensure() {
+  if (_ready) return;
+  try { D.db.exec("CREATE TABLE IF NOT EXISTS operating_units (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, truck TEXT NOT NULL, trailer TEXT, driver TEXT, first_op TEXT, created_at TEXT, created_by TEXT)"); } catch (e) { }
+  try { D.db.exec("ALTER TABLE operations ADD COLUMN unit_code TEXT"); } catch (e) { /* موجود */ }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS ix_ops_unit_code ON operations(unit_code)"); } catch (e) { }
+  _ready = true;
+}
+
+function truckOf(code) {
+  try { return D.db.prepare('SELECT code, head_plate, type, trailer, status FROM trucks WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
+}
+function trailerOf(code) {
+  try { return D.db.prepare('SELECT code, plate, type, status FROM trailers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
+}
+
+// مقطورة من غير نوع: النوع بيتنسخ من نوع القاطرة المرتبطة بيها (مصدر واحد بدل ما يفضل فاضي)
+function ensureTrailerType(trailerCode, fallbackType, user) {
+  const t = trailerOf(trailerCode);
+  if (!t) return null;
+  if (String(t.type || '').trim()) return t.type;
+  const ty = canonType(fallbackType || '');
+  if (!ty) return '';
+  try {
+    D.db.prepare('UPDATE trailers SET type=? WHERE code=? AND (type IS NULL OR TRIM(type)=\'\')').run(ty, String(trailerCode));
+    D.audit((user && (user.username || user)) || 'system', 'trailer_type_backfill', 'trailers', String(trailerCode), { type: ty });
+  } catch (e) { }
+  return ty;
+}
+
+// فحص القاطرة قبل أي تشغيل: النوع معروف + المقطورة موجودة ومربوطة لو النوع محتاجها
+function checkTruck(truckCode) {
+  ensure();
+  const tr = truckOf(truckCode);
+  if (!tr) return { ok: false, code: 'TRUCK_NOT_FOUND', why: 'الشاحنة غير موجودة في السجل: ' + String(truckCode || '—') };
+  const type = canonType(tr.type);
+  if (!allowedType(type)) return { ok: false, code: 'TRUCK_TYPE_UNKNOWN', why: 'نوع الشاحنة «' + String(tr.type || '—') + '» مش من الأنواع المعتمدة (جامبو · تريلا · جرار) — اضبط النوع قبل التشغيل.' };
+  if (!needsTrailer(type)) return { ok: true, type: type, truck: tr, trailer: null };
+  const tc = String(tr.trailer || '').trim();
+  if (!tc) return { ok: false, code: 'NO_TRAILER', type: type, truck: tr, why: 'العربية ' + (tr.head_plate || tr.code) + ' نوعها ' + type + ' ومفيش مقطورة مربوطة — الوحدة التشغيلية قاطرة + مقطورة، مفيش تشغيل من غير مقطورة.' };
+  const tl = trailerOf(tc);
+  if (!tl) return { ok: false, code: 'TRAILER_NOT_FOUND', type: type, truck: tr, why: 'المقطورة المربوطة (' + tc + ') مش موجودة في سجل المقطورات.' };
+  if (!String(tl.type || '').trim()) ensureTrailerType(tc, type);
+  return { ok: true, type: type, truck: tr, trailer: tl };
+}
+
+// كود الوحدة: مبني على القاطرة والمقطورة — يتجمد مع تغيير السائق، ويتجدد لو اتحاد من الاتنين اتغير
+function unitCode(truckCode, trailerCode) {
+  const a = String(truckCode || '').trim();
+  const b = String(trailerCode || '').trim();
+  if (!a) return '';
+  return 'U-' + a + (b ? '-' + b : '');
+}
+
+// أول إسناد: بيتولد كود الوحدة ويتسجل، والكود بيتحفظ على النقلة.
+// تغيير السواق مايغيّرش الكود · تغيير القاطرة/المقطورة بيولّد كود جديد.
+function assign(opCode, opts) {
+  ensure();
+  const o = opts || {};
+  const code = String(opCode || '');
+  if (!code) return { ok: false, why: 'NO_OPERATION' };
+  let row = null;
+  try { row = D.db.prepare('SELECT code, truck, trailer_code, driver, unit_code FROM operations WHERE code=?').get(code); } catch (e) { row = null; }
+  if (!row) return { ok: false, why: 'NOT_FOUND' };
+  const truck = String(o.truck != null ? o.truck : (row.truck || '')).trim();
+  const trailer = String(o.trailer != null ? o.trailer : (row.trailer_code || '')).trim();
+  const driver = String(o.driver != null ? o.driver : (row.driver || '')).trim();
+  if (!truck) return { ok: false, why: 'NO_TRUCK' };
+  if (!driver) return { ok: false, why: 'NO_DRIVER', message: 'مفيش تشغيل من غير سائق — الوحدة التشغيلية قاطرة + مقطورة + سائق.' };
+  const want = unitCode(truck, trailer);
+  const cur = String(row.unit_code || '').trim();
+  if (cur === want) {
+    // نفس الوحدة: بنحدّث السواق الحالي عليها (الكود ثابت مع تغيير السواق)
+    try { D.db.prepare('UPDATE operating_units SET driver=? WHERE code=?').run(driver, want); } catch (e) { }
+    return { ok: true, code: want, unchanged: true, truck, trailer, driver };
+  }
+  try {
+    const now = new Date().toISOString();
+    D.db.prepare('INSERT INTO operating_units(code,truck,trailer,driver,first_op,created_at,created_by) VALUES(?,?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET driver=excluded.driver')
+      .run(want, truck, trailer || null, driver, code, now, String((o.user && (o.user.username || o.user)) || 'system'));
+    D.db.prepare('UPDATE operations SET unit_code=? WHERE code=?').run(want, code);
+    D.audit(String((o.user && (o.user.username || o.user)) || 'system'), 'operating_unit_code', 'operations', code, { from: cur || null, to: want, truck, trailer: trailer || null, driver });
+  } catch (e) {
+    return { ok: false, why: 'WRITE_FAILED', message: String((e && e.message) || e) };
+  }
+  return { ok: true, code: want, changed: !!cur, truck, trailer, driver };
+}
+
+// تعبئة نوع المقطورات الفاضي من نوع القاطرة المرتبطة بيها — مرة واحدة، وبأثر تدقيق
+function backfillTrailerTypes() {
+  ensure();
+  let rows = [];
+  try { rows = D.db.prepare("SELECT code, type FROM trailers WHERE type IS NULL OR TRIM(type)=''").all(); } catch (e) { rows = []; }
+  const out = { filled: 0, skipped: 0, items: [] };
+  for (const t of rows) {
+    let truck = null;
+    try { truck = D.db.prepare('SELECT code, type FROM trucks WHERE trailer=? LIMIT 1').get(String(t.code)); } catch (e) { truck = null; }
+    const ty = truck ? canonType(truck.type) : '';
+    if (!ty || !allowedType(ty)) { out.skipped++; out.items.push({ trailer: t.code, why: 'NO_LINKED_TYPE' }); continue; }
+    const r = ensureTrailerType(t.code, ty, 'system');
+    if (r) { out.filled++; out.items.push({ trailer: t.code, type: r, truck: truck.code }); } else { out.skipped++; }
+  }
+  return out;
+}
+
+module.exports = { TYPES, NEEDS_TRAILER, canonType, needsTrailer, allowedType, ensure, checkTruck, ensureTrailerType, unitCode, assign, backfillTrailerTypes, truckOf, trailerOf };

@@ -1,0 +1,79 @@
+'use strict';
+// ============================================================================
+// test/barrier-TRUCK-TWO-PLATES-REQUIRED.test.js — حاجز إطلاق (٣١ ديسمبر ٢٠٢٦)
+//   قرار محمد ٢٩ ديسمبر ١:١٨ص: الوحدة التشغيلية = قاطرة + مقطورة + سائق.
+//   تريلا أو جرار من غير مقطورة مربوطة = مفيش تشغيل (جامبو مش محتاج مقطورة).
+//   الفحص على راوت النقلات الحقيقي + وحدة القاعدة الحقيقية.
+//   node test/barrier-TRUCK-TWO-PLATES-REQUIRED.test.js
+// ============================================================================
+const H = require('./_barrier');
+const B = H.boot('two-plates');
+const T = H.harness('TRUCK-TWO-PLATES-REQUIRED');
+const TU = require('../truckunit');
+
+(async () => {
+  // بوابة توثيق العربية (٧٠٪) مش موضوع الحاجز ده — بنخليها صفر عشان الفحص يشوف بوابة الوحدة نفسها
+  try { B.D.setSetting('docs_gate_min_trucks', 0, 'qa'); B.D.setSetting('docs_gate_min_drivers', 0, 'qa'); } catch (e) { }
+  B.ins('places', { code: 'PL-CAI', name: 'القاهرة', lat: 30.0444, lng: 31.2357, kind: 'مدينة', active: 1 });
+  B.ins('places', { code: 'PL-ASY', name: 'أسيوط', lat: 27.1809, lng: 31.1837, kind: 'مدينة', active: 1 });
+  B.ins('parties', { code: 'SP-T1', name: 'مورد مقطورات', type: 'مورد', status: 'نشط' });
+  B.ins('drivers', { code: 'DRV-T1', name: 'سواق وحدة', phone: '01000007771', national_id: '29001011234567', license_no: '9', license_exp: '2028-12-31', status: 'نشط', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });
+  // بوابة الإسناد (صورة وجه + سجل تجاري + تأمين) مش موضوع الحاجز ده — بنسجّلها معتمدة عشان الفحص يوصل لبوابة الوحدة
+  for (const k of ['صورة', 'بطاقة / سجل تجاري', 'التأمين']) B.ins('attachments', { entity: 'drivers', ref_code: 'DRV-T1', kind: k, name: 'd.jpg', mime: 'image/jpeg', size: 10, stored: 'qa', review: 'معتمد', created_at: new Date().toISOString(), created_by: 'qa' });
+  B.ins('trailers', { code: 'TRL-T1', plate: 'م ق ط 1001', type: '', status: 'متاحة' });
+  B.ins('trailers', { code: 'TRL-T2', plate: 'م ق ط 1002', type: 'تريلا', status: 'متاحة' });
+  B.ins('trucks', { code: 'TRK-T1', head_plate: 'ن ق ل 2001', type: 'تريلا', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });          // تريلا بلا مقطورة
+  B.ins('trucks', { code: 'TRK-T2', head_plate: 'ن ق ل 2002', type: 'تريلا', status: 'متاحة', trailer: 'TRL-T1', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });    // تريلا بمقطورة نوعها فاضي
+  B.ins('trucks', { code: 'TRK-T3', head_plate: 'ن ق ل 2003', type: 'جامبو', status: 'متاحة', trailer: '', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });          // جامبو
+  B.ins('trucks', { code: 'TRK-T4', head_plate: 'ن ق ل 2004', type: 'جرار', status: 'متاحة', trailer: 'TRL-T2', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });     // جرار بمقطورة
+  B.ins('trucks', { code: 'TRK-T5', head_plate: 'ن ق ل 2005', type: 'قلاب', status: 'متاحة', trailer: 'TRL-T2', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });     // نوع غير معتمد
+  const uid = B.user('qa.ops.tp', 'operations');
+  const CK = 'sid=' + B.sess(uid);
+
+  const mk = (truck, extra) => B.call('POST', '/api/operations', { cookie: CK, body: Object.assign({ truck, driver: 'DRV-T1', from_place: 'القاهرة', to_place: 'أسيوط', from_place_id: 'PL-CAI', to_place_id: 'PL-ASY', cargo: 'أسمنت', status: 'جاري التنفيذ', start_date: '2026-12-31' }, extra || {}) });
+
+  // ١) تريلا بلا مقطورة = مرفوض
+  const r1 = await mk('TRK-T1');
+  T.ok(r1.status === 400, 'تريلا بلا مقطورة ⇒ ٤٠٠ (مفيش تشغيل)', r1.status + ' ' + String(r1.body).slice(0, 160));
+  T.ok(/مقطورة/.test(String((r1.json || {}).error || '')), 'والرسالة بتقول المقطورة ناقصة', (r1.json || {}).error);
+  const c1 = B.D.db.prepare('SELECT COUNT(*) c FROM operations WHERE truck=?').get('TRK-T1').c;
+  T.ok(c1 === 0, 'ومفيش صف نقلة اتحفظ للعربية دي', c1);
+
+  // ٢) تريلا بمقطورة = مقبول، ونوع المقطورة الفاضي بيتعبى من القاطرة
+  const r2 = await mk('TRK-T2');
+  T.ok(r2.status === 200, 'تريلا بمقطورة ⇒ ٢٠٠', r2.status + ' ' + String(r2.body).slice(0, 160));
+  const ty = (B.D.db.prepare('SELECT type FROM trailers WHERE code=?').get('TRL-T1') || {}).type || '';
+  T.ok(String(ty) === 'تريلا', 'نوع المقطورة الفاضي اتعبى من نوع القاطرة', ty);
+
+  // ٣) جامبو بلا مقطورة = مقبول
+  const r3 = await mk('TRK-T3');
+  T.ok(r3.status === 200, 'جامبو بلا مقطورة ⇒ ٢٠٠ (مش محتاج مقطورة)', r3.status + ' ' + String(r3.body).slice(0, 160));
+
+  // ٤) جرار بمقطورة = مقبول
+  const r4 = await mk('TRK-T4');
+  T.ok(r4.status === 200, 'جرار بمقطورة ⇒ ٢٠٠', r4.status + ' ' + String(r4.body).slice(0, 160));
+
+  // ٥) نوع غير معتمد (قلاب) = مرفوض
+  const r5 = await mk('TRK-T5');
+  T.ok(r5.status === 400, 'نوع شاحنة غير معتمد ⇒ ٤٠٠', r5.status + ' ' + String(r5.body).slice(0, 160));
+  T.ok(/جامبو|معتمد/.test(String((r5.json || {}).error || '')), 'والرسالة بتسمّي الأنواع المعتمدة', (r5.json || {}).error);
+
+  // ٦) التعديل كمان: تحويل نقلة لعربية تريلا بلا مقطورة = مرفوض
+  const code = (r2.json || {}).code;
+  if (code) {
+    const p1 = await B.call('PUT', '/api/operations/' + encodeURIComponent(code), { cookie: CK, body: { truck: 'TRK-T1' } });
+    T.ok(p1.status === 400, 'تعديل النقلة لعربية بلا مقطورة ⇒ ٤٠٠', p1.status + ' ' + String(p1.body).slice(0, 160));
+    const after = B.D.db.prepare('SELECT truck FROM operations WHERE code=?').get(code) || {};
+    T.ok(String(after.truck) === 'TRK-T2', 'والعربية في القاعدة ما اتغيّرتش', after.truck);
+  } else T.ok(false, 'النقلة اتعملت ولها كود', r2.body);
+
+  // ٧) تعبئة نوع المقطورات بالجملة: بتعبّي اللي له قاطرة، وبتتخطى اللي مالهاش
+  B.ins('trailers', { code: 'TRL-T3', plate: 'م ق ط 1003', type: '', status: 'متاحة' });
+  B.ins('trailers', { code: 'TRL-T4', plate: 'م ق ط 1004', type: '', status: 'متاحة' });
+  B.ins('trucks', { code: 'TRK-T6', head_plate: 'ن ق ل 2006', type: 'جرار', status: 'متاحة', trailer: 'TRL-T4', approval: 'معتمد', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });
+  const bf = TU.backfillTrailerTypes();
+  T.ok(bf.filled >= 1, 'التعبئة بالجملة بتعبّي مقطورات ليها قاطرة', bf.filled);
+  T.ok(String((B.D.db.prepare('SELECT type FROM trailers WHERE code=?').get('TRL-T4') || {}).type || '') === 'جرار', 'والمقطورة التانية خدت نوع قاطرتها', (B.D.db.prepare('SELECT type FROM trailers WHERE code=?').get('TRL-T4') || {}).type);
+  T.ok(String((B.D.db.prepare('SELECT type FROM trailers WHERE code=?').get('TRL-T3') || {}).type || '') === '', 'والمقطورة اللي مالهاش قاطرة فضلت زي ما هي', 'TRL-T3');
+  T.done();
+})();
