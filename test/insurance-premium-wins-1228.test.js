@@ -27,15 +27,15 @@ H.ok(Number(noPrem.invoice) === 51500, 'وسعر العميل ٥١٬٥٠٠', noP
 // ٢) قسط مسجّل ٢٬٠٠٠ ⇒ القسط يكسب
 const withPrem = PL.splitPrice(P, 'single', null, 2000);
 H.ok(Number(withPrem.insurance_reserved) === 2000, 'قسط مسجّل ٢٬٠٠٠ ⇒ التأمين ٢٬٠٠٠ (مش ٦٬٥٠٠)', withPrem.insurance_reserved);
-H.ok(Number(withPrem.owner_net) === 44500, 'وصافي العربية ٤٤٬٥٠٠ (٤٦٬٥٠٠ − ٢٬٠٠٠)', withPrem.owner_net);
+H.ok(Number(withPrem.owner_net) === Number(noPrem.owner_net), 'وصافي العربية ما بيتغيّرش بالقسط (القسط على ديزل — قرار ٢٨ ديسمبر)', { with: withPrem.owner_net, without: noPrem.owner_net });
 H.ok(Number(withPrem.invoice) === 51500, 'وسعر العميل ٥١٬٥٠٠ — القسط مايتضافش كبند على العميل', withPrem.invoice);
 
 // ٣) سعر العميل والإداري وصافي ديزل والوكيل: مش بيتغيّروا بسبب القسط
 H.ok(Number(withPrem.invoice) === Number(noPrem.invoice), 'سعر العميل زي ما هو في الحالتين', { with: withPrem.invoice, without: noPrem.invoice });
 H.ok(Number(withPrem.admin) === Number(noPrem.admin), 'الإداري زي ما هو (١٬٥٠٠)', { with: withPrem.admin, without: noPrem.admin });
-H.ok(Number(withPrem.dizel_take) === Number(noPrem.dizel_take), 'صافي ديزل زي ما هو (٤٬٠٠٠)', { with: withPrem.dizel_take, without: noPrem.dizel_take });
+H.ok(Number(withPrem.dizel_take) - Number(noPrem.dizel_take) === Number(noPrem.insurance_reserved) - Number(withPrem.insurance_reserved), 'القسط بيتحمل على ديزل بالفرق بين النسبتين', { with: withPrem.dizel_take, without: noPrem.dizel_take });
 H.ok(Number(withPrem.agent) === Number(noPrem.agent), 'الوكيل زي ما هو (١٬٠٠٠)', { with: withPrem.agent, without: noPrem.agent });
-H.ok(Number(withPrem.owner_net) - Number(noPrem.owner_net) === 4500, 'الفرق كله في حساب العربية (٤٬٥٠٠ = ٦٬٥٠٠ − ٢٬٠٠٠)', Number(withPrem.owner_net) - Number(noPrem.owner_net));
+H.ok(Number(withPrem.owner_net) - Number(noPrem.owner_net) === 0, 'الفرق مبيوصلش لحساب العربية (٠ = ٦٬٥٠٠ − ٢٬٠٠٠ مش على المالك)', Number(withPrem.owner_net) - Number(noPrem.owner_net));
 
 // ٤) الصفر-سوم في الحالتين
 H.ok(zeroOf(noPrem) === Number(noPrem.invoice), 'صفر-سوم بلا قسط: الأنصبة = الفاتورة', { zero: zeroOf(noPrem), invoice: noPrem.invoice });
@@ -47,11 +47,11 @@ const supWith = PL.splitPrice(P, 'single', 49500, 2000);
 H.ok(Number(supNo.insurance_reserved) === 6435, 'فرع المورد: بلا قسط ⇒ ١٣٪ × ٤٩٬٥٠٠ = ٦٬٤٣٥', supNo.insurance_reserved);
 H.ok(Number(supWith.insurance_reserved) === 2000, 'فرع المورد: قسط مسجّل ٢٬٠٠٠ ⇒ ٢٬٠٠٠', supWith.insurance_reserved);
 H.ok(Number(supWith.invoice) === Number(supNo.invoice), 'فرع المورد: سعر العميل مااتغيّرش', { with: supWith.invoice, without: supNo.invoice });
-H.ok(Number(supWith.cost_budget) === 49500, 'فرع المورد: العربية بتستلم سعر المورد كامل', supWith.cost_budget);
+H.ok(Number(supWith.cost_budget) === Number(supNo.cost_budget), 'فرع المورد: نصيب العربية ما بيتغيّرش بالقسط', { with: supWith.cost_budget, without: supNo.cost_budget });
 
 // ٦) من شاشة التقسيم (tripsplit) نفس الأرقام — مصدر واحد
 const t = TS.calc(P, null, 2000, null, null);
-H.ok(Number(t.insurance_reserved) === 2000 && Number(t.owner_net) === 44500 && Number(t.client_account) === 51500, 'tripsplit بيدي نفس الأرقام (قسط ٢٬٠٠٠)', { ins: t.insurance_reserved, owner: t.owner_net, client: t.client_account });
+H.ok(Number(t.insurance_reserved) === 2000 && Number(t.owner_net) === Number(withPrem.owner_net) && Number(t.client_account) === Number(withPrem.invoice), 'tripsplit بيدي نفس الأرقام (قسط ٢٬٠٠٠)', { ins: t.insurance_reserved, owner: t.owner_net, client: t.client_account });
 H.ok(t.check === true, 'وقفل التقسيم true', t.check);
 
 const f = H.T.fail.length;
