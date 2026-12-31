@@ -91,7 +91,10 @@ const RULES = {
     if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات بدون موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
     return false;
   },
-  trucks(t, u, c) { return u.role === 'data' || (u.role === 'operations' && (u.lead || opsSet(u, c).trucks.has(t.code))); },
+  // TRIP-OPS-NO-TRUCKS (٣١ ديسمبر ٢٠٢٦، أمر main): مكتب التشغيل هو اللي بيسند العربيات، فبيشوف **كل أسطول الشركة**
+  //   — مش العربيات المسندة له بس. قبل كده موظف أوبريشن (مش ليد) كان مايشوفش عربية مسندة لموظف تاني،
+  //   ولا عربية ليها ops_emp غيره، فيقدر يسند من نص الأسطول بس.
+  trucks(t, u, c) { return u.role === 'data' || u.role === 'operations'; },
   trailers(t, u, c) { return u.role === 'data' || (u.role === 'operations' && (u.lead || mine(t, u) || opsSet(u, c).trailers.has(t.code))); },
   drivers(d, u) { return u.role === 'data' || u.role === 'operations'; },   // السائق مستقل عن المورد: أي سائق معتمد متاح للتشغيل كله
   interactions(x, u, c) {
