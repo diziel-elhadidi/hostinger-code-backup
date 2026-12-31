@@ -283,9 +283,11 @@ function apiExport(clientCode, opts) {
   if (!code) { const e = new Error('CLIENT_REQUIRED'); e.status = 400; throw e; }
   let ops = [];
   try {
-    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=?`).all(code);
+    // CANCELLED-TRIP-NOT-FILTERED (قرار محمد ٣١/١٢/٢٠٢٦): «الملغاة ما تدخلش أي حساب فلوس» —
+    //   تصدير العميل بيبني عليه البوالص والعمولة، فالنقلة الملغاة كانت بتتحسب عليه.
+    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=? AND o.status NOT IN ('ملغاة','ملغى','ملغي','ملغيه','ملغات','canceled','cancelled','void')`).all(code);
   } catch (e) { ops = []; }
-  if (!ops.length) { try { ops = db.prepare('SELECT code,status,offer FROM operations WHERE UPPER(offer)=?').all(code); } catch (e) { ops = []; } }
+  if (!ops.length) { try { ops = db.prepare("SELECT code,status,offer FROM operations WHERE UPPER(offer)=? AND status NOT IN ('ملغاة','ملغى','ملغي','ملغيه','ملغات','canceled','cancelled','void')").all(code); } catch (e) { ops = []; } }
   const B = require('./bol');
   const items = ops.map((op) => {
     let bl = []; try { bl = B.listByOp(op.code) || []; } catch (e) { bl = []; }

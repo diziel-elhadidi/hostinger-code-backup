@@ -446,6 +446,15 @@
     },
     "partnerreturn.js|try { ops = D.db.prepare(\"SELECT code FROM operations WHERE status='مقفلة مالياً'\" + (o.include_test ? '' : ' AND COALES": {
       "reason": "مفلترة أصلاً على حالة «مقفلة مالياً» — الملغاة مش بتوصلها"
+    },
+    "orderflow.js|let rows = []; try { rows = D.db.prepare(\"SELECT code,status,start_date,delivery_date,truck FROM operations WHERE driver": {
+      "reason": "قايمة نقلات السواق في التطبيق — قرار محمد ٣١/١٢: الملغاة تفضل ظاهرة في شاشة العرض، مالهاش حساب فلوس هنا"
+    },
+    "ownerdash.js|const late = safeGet(\"SELECT COUNT(*) AS n FROM operations WHERE status IN ('جاري التنفيذ','في الطريق') AND start_date I": {
+      "reason": "عدّاد المتأخر مفلتر أصلاً على الحالتين النشطين (جاري التنفيذ/في الطريق) — الملغاة مش منهم، فالعدّاد مش محتاج فلتر زيادة"
+    },
+    "ownerdash.js|const rows = safeAll(\"SELECT code, status, start_date, truck, driver FROM operations ORDER BY COALESCE(start_date, creat": {
+      "reason": "قايمة آخر النقلات على داشبورد المالك — قرار محمد ٣١/١٢: الملغاة تفضل ظاهرة في شاشة العرض"
     }
   }
 }
