@@ -23,8 +23,11 @@ const INV = require(path.join(ROOT, 'invoices'));
 D.setSetting('dwell_fee_invoice', 'on');
 D.setSetting('dwell_block_fee_egp', 500);
 D.setSetting('dwell_block_hours', 6);
-D.setSetting('free_load_hours', 6);
-D.setSetting('free_unload_hours', 6);
+// ٢٠٢٦-١٢-٣١ (قرار main): `free_load_hours`/`free_unload_hours` مفاتيح **ملغية** (قرار ٢٨ ديسمبر:
+// «مفيش بلوك مجاني» — dwell.js بيقرا det_free_hours_* افتراضي ٠). التيست كان بيحقنها ويتوقع بلوك واحد.
+// الوقوف هنا ١٠ ساعات (٠٦:٠٠ ⇒ ١٦:٠٠) بلا سماح ⇒ بلوكين × ٥٠٠ = ١٠٠٠.
+D.setSetting('det_free_hours_load', 0);
+D.setSetting('det_free_hours_unload', 0);
 
 const T0 = '2026-12-20T06:00:00Z', T1 = '2026-12-20T16:00:00Z';
 D.db.prepare('INSERT INTO operations(code,offer,truck,status,dwell_system,c_rate,c_cur,qty_plan,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
@@ -35,23 +38,23 @@ const row = () => D.db.prepare('SELECT * FROM operations WHERE code=?').get('OP-
 const dwellLines = (lf) => (lf && lf.lines ? lf.lines : []).filter((l) => /عطلة/.test(String(l.description || '')));
 
 const comp = DW.compute(row());
-ok(comp.fee_egp === 500 && comp.billable_blocks === 1, '٠) العطلة محسوبة: بلوك واحد × ٥٠٠', JSON.stringify({ blocks: comp.billable_blocks, fee: comp.fee_egp }));
+ok(comp.fee_egp === 1000 && comp.billable_blocks === 2, '٠) العطلة محسوبة: بلوكين × ٥٠٠ (مفيش سماح)', JSON.stringify({ blocks: comp.billable_blocks, fee: comp.fee_egp }));
 ok(row().dwell_fee_review === 'بانتظار الاعتماد', '٠ب) مجرد ما المبلغ يظهر على النقلة = بانتظار اعتماد الأدمن', row().dwell_fee_review);
 
 ok(INV.dwellInvoiceLine(row()) === null, '١) من غير اعتماد الأدمن: المبلغ مش في الفاتورة');
 ok(dwellLines(INV.linesFor(row())).length === 0, '١ب) linesFor: مفيش سطر عطلة قبل الاعتماد');
 
 const ap = DW.approveFee({ op: 'OP-DW1', user: { username: 'adm1', role: 'admin' } });
-ok(ap.approved_egp === 500 && row().dwell_fee_review === 'معتمد' && row().dwell_fee_approved_by === 'adm1', '٢) اعتماد الأدمن ثبّت المبلغ ٥٠٠ على النقلة', JSON.stringify({ egp: ap.approved_egp, by: row().dwell_fee_approved_by }));
+ok(ap.approved_egp === 1000 && row().dwell_fee_review === 'معتمد' && row().dwell_fee_approved_by === 'adm1', '٢) اعتماد الأدمن ثبّت المبلغ ١٠٠٠ على النقلة', JSON.stringify({ egp: ap.approved_egp, by: row().dwell_fee_approved_by }));
 const line = INV.dwellInvoiceLine(row());
-ok(!!line && line.line_total === 500, '٣) بعد الاعتماد: المبلغ في الفاتورة (٥٠٠)', JSON.stringify(line));
+ok(!!line && line.line_total === 1000, '٣) بعد الاعتماد: المبلغ في الفاتورة (١٠٠٠)', JSON.stringify(line));
 const dl2 = dwellLines(INV.linesFor(row()));
-ok(dl2.length === 1 && dl2[0].line_total === 500, '٣ب) سطر عطلة واحد في الفاتورة بـ٥٠٠', JSON.stringify(dl2));
+ok(dl2.length === 1 && dl2[0].line_total === 1000, '٣ب) سطر عطلة واحد في الفاتورة بـ١٠٠٠', JSON.stringify(dl2));
 
 DW.approveFee({ op: 'OP-DW1', user: { username: 'adm1', role: 'admin' } });
 DW.record({ op: 'OP-DW1', stage: 'unload_arrived', at: '2026-12-20T18:00:00Z', user: { username: 'drv1', role: 'driver' }, ip: '-' });
 const dl3 = dwellLines(INV.linesFor(row()));
-ok(dl3.length === 1 && dl3[0].line_total === 500, '٤) إعادة الاعتماد + تسجيل علامة تانية: سطر واحد بـ٥٠٠ — مفيش خصم مكرر', JSON.stringify(dl3));
+ok(dl3.length === 1 && dl3[0].line_total === 1000, '٤) إعادة الاعتماد + تسجيل علامة تانية: سطر واحد بـ١٠٠٠ — مفيش خصم مكرر', JSON.stringify(dl3));
 
 DW.rejectFee({ op: 'OP-DW1', reason: 'المبلغ مش مطابق للاتفاق', user: { username: 'adm1', role: 'admin' } });
 ok(INV.dwellInvoiceLine(row()) === null, '٥) الرفض بيرجّع المبلغ بره الفاتورة');
