@@ -320,10 +320,23 @@ function report(today) {
     if (g && g.active) { grace.push(Object.assign(base, { days_left: g.days_left, grace_start: g.start, reason: `مهلة سواق جديد — باقي ${g.days_left} يوم` })); continue; }
     blocked.push(Object.assign(base, { reason: lic.msg }));
   }
+  // LICGATE-DEAD-GUARDS-3 (٣١ ديسمبر ٢٠٢٦): تلات حراس كانوا مصدّرين وصفر نداءات —
+  // driverFaceApproved · truckLicenceApproved · truckInsuranceApproved. الحالة كانت محسوبة
+  // جوّه بس، فمفيش شاشة تقدر تسأل «العربية دي رخصتها معتمدة؟» أو «وش السواق ده معتمد؟».
+  // التقرير بقى بيرجّعهم لكل سواق وعربية — إضافة للرد، مفيش شرط اتغيّر.
+  const faces = rows.map((d) => ({ code: d.code, face_ok: !!driverFaceApproved(d.code) }));
+  let trucks = [];
+  try {
+    const trs = D.db.prepare('SELECT code, head_plate FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND COALESCE(is_archived,0)=0 ORDER BY code').all();
+    trucks = trs.map((t) => ({ code: t.code, plate: t.head_plate || '', licence_ok: !!truckLicenceApproved(t.code), insurance_ok: !!truckInsuranceApproved(t.code) }));
+  } catch (e) { trucks = []; }
   return {
     day, auto_days: AUTO_TRIP_DAYS, grace_days: GRACE_DAYS,
     counts: { allow: allow.length, grace: grace.length, blocked: blocked.length },
     allow, grace, blocked,
+    faces, trucks,
+    faces_ok: faces.filter((f) => f.face_ok).length, faces_missing: faces.filter((f) => !f.face_ok).length,
+    trucks_licence_missing: trucks.filter((t) => !t.licence_ok).length, trucks_insurance_missing: trucks.filter((t) => !t.insurance_ok).length,
   };
 }
 
