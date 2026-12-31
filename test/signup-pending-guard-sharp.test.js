@@ -10,8 +10,10 @@ const guard = (uid) => G.loginGuard(row(uid), {}, {});
 
 const p1 = mk('portal'); sign(p1, 'بانتظار المراجعة');
 const r1 = guard(p1);
-H.ok('بوابة معلّقة → ٤٠٣', !!r1 && r1.status === 403, JSON.stringify(r1).slice(0, 120));
-H.ok('ورسالة «بانتظار المراجعة»', !!r1 && /بانتظار المراجعة/.test(String(r1.msg || '')), String(r1 && r1.msg).slice(0, 120));
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد PENDING-BUT-CAN-ORDER — مسجّل ٢٩ ديسمبر): «بانتظار المراجعة» بيدخل ويطلب.
+// الحارس ده على الدخول بس؛ التيست القديم كان بيفترض ٤٠٣ — غلط.
+H.ok('بوابة معلّقة → دخول (قرار PENDING-BUT-CAN-ORDER)', r1 === null, JSON.stringify(r1).slice(0, 120));
+H.ok('مفيش رسالة منع للبوابة المعلّقة', !r1 || !r1.msg, String(r1 && r1.msg).slice(0, 120));
 
 const p2 = mk('portal'); sign(p2, 'مرفوض');
 const r2 = guard(p2);
@@ -28,5 +30,5 @@ H.ok('موظف معلّق → دخول', guard(e1) === null, JSON.stringify(guar
 const ap = mk('applicant'); sign(ap, 'بانتظار المراجعة');
 H.ok('متقدم معلّق → دخول (يشوف حالة طلبه)', guard(ap) === null, JSON.stringify(guard(ap)).slice(0, 120));
 const aud = Number(H.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='login_blocked_signup'").get().c);
-H.ok('المنع بيتسجل في التدقيق', aud >= 2, 'عدد السطور: ' + aud);
+H.ok('المنع بيتسجل في التدقيق للمرفوض بس', aud >= 1, 'عدد السطور: ' + aud);
 H.done();
