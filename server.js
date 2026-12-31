@@ -2513,6 +2513,18 @@ async function apiInner(req, res, url) {
   if (!u && p[0] === 'owner-recovery' && ['start', 'finish'].includes(p[1]) && req.method === 'POST') {
     if (await require('./ownerrecovery').route({ req, res, p, method, u: null, send, readBody, forbid, nf, ip: clientIp(req) })) return true;
   }
+  // DEF-084 (UI-207) — رابط المشاركة العام: قراءة بس، بلا جلسة، على sharelink.js (توكن ٣٢ بايت، ٧ أيام،
+  // rate limit، والحقول العامة بس). كان المسار بيرد ٤٠١ للزائر لأن مفيش راوت عام أصلاً.
+  if (!u && req.method === 'GET' && p[0] === 'share' && p[1] && !p[2]) {
+    let _pl = null;
+    try { _pl = require('./sharelink').resolve(p[1], clientIp(req)); }
+    catch (e) {
+      if (e && e.status === 429) { const _x = new HttpErr(429, e.message); _x.extra = { code: 'SHARE_RATE_LIMIT' }; throw _x; }
+      _pl = null;
+    }
+    if (!_pl) return send(res, 404, { error: 'الرابط غير صالح أو انتهت صلاحيته' });
+    return send(res, 200, _pl);
+  }
   if (!u) { const _e = new HttpErr(401, 'سجّل الدخول'); _e.extra = _hadSess ? { session: 'invalid', reason: sessWhy(_ck0.sid || _ck0.csid) } : { session: 'none' }; throw _e; }
   // بوابة التحقق بخطوتين المبكرة (قرار محمد 2026-12-15): أول بوابة بعد التحقق من الجلسة، قبل أي مسار تاني في السلسلة.
   // مفتاح نجاة: settings.twofa_gate_off = 1 بيوقفها فورًا من غير نشر.
@@ -5485,7 +5497,7 @@ function serveStatic(req, res, url) {
   const appVFile = /^\/app\.[a-f0-9]{6,40}\.js$/.test(pth);   // 2026-12-07: اسم ملف فيه رقم النسخة -> كاش طويل على الـCDN
   // 2026-12-17 (بند 496 — الموانع): /privacy و/en/privacy بيوصلوا فعليًا لـpublic/privacy.html وpublic/en/privacy.html
   // (سياسة كاملة ٢٦٢/١٧٣ سطر فيها قسم ٩ "مدة الاحتفاظ" منفَّذ في retention.js — بند 490). مفيش "جاري التجهيز للنشر" في الشجرة.
-  let f = appVFile ? '/app.js' : driver ? '/track.html' : pth === '/' ? '/index.html' : pth === '/agent-acq' || pth === '/agent-acq/' ? '/agent-acq/index.html' : pth === '/manager' || pth === '/manager/' ? '/manager/index.html' : pth === '/defects' || pth === '/defects/' ? '/defects/index.html' : pth === '/cand-rules' || pth === '/cand-rules/' ? '/cand-rules/index.html' : pth === '/owner-hub' || pth === '/owner-hub/' ? '/owner-hub/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/terms' ? '/terms.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : pth === '/cargo' ? '/cargo.html' : pth === '/heavy-transport-egypt' ? '/heavy-transport-egypt.html' : pth === '/international' ? '/international.html' : pth === '/trucks' ? '/trucks.html' : pth === '/prices' ? '/prices.html' : pth === '/routes' ? '/routes.html' : pth === '/verify' || pth === '/verify/' ? '/verify.html' : pth === '/recover' || pth === '/recover/' ? '/recover.html' : pth === '/faq' ? '/faq.html' : pth === '/how-we-work' ? '/how-we-work.html' : webapp && !/\.[a-z0-9]+$/i.test(pth) ? pth.replace(/\/$/, '') + '/index.html' : pth; const full = path.normalize(path.join(PUB, f));
+  let f = appVFile ? '/app.js' : driver ? '/track.html' : /^\/s\/[A-Za-z0-9_-]{20,}$/.test(pth) ? '/share.html' : pth === '/' ? '/index.html' : pth === '/agent-acq' || pth === '/agent-acq/' ? '/agent-acq/index.html' : pth === '/manager' || pth === '/manager/' ? '/manager/index.html' : pth === '/defects' || pth === '/defects/' ? '/defects/index.html' : pth === '/cand-rules' || pth === '/cand-rules/' ? '/cand-rules/index.html' : pth === '/owner-hub' || pth === '/owner-hub/' ? '/owner-hub/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/terms' ? '/terms.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : pth === '/cargo' ? '/cargo.html' : pth === '/heavy-transport-egypt' ? '/heavy-transport-egypt.html' : pth === '/international' ? '/international.html' : pth === '/trucks' ? '/trucks.html' : pth === '/prices' ? '/prices.html' : pth === '/routes' ? '/routes.html' : pth === '/verify' || pth === '/verify/' ? '/verify.html' : pth === '/recover' || pth === '/recover/' ? '/recover.html' : pth === '/faq' ? '/faq.html' : pth === '/how-we-work' ? '/how-we-work.html' : webapp && !/\.[a-z0-9]+$/i.test(pth) ? pth.replace(/\/$/, '') + '/index.html' : pth; const full = path.normalize(path.join(PUB, f));
   // 2026-12-11: منع تحميل أي نسخة احتياطية/لوج حتى لو موجودة على الديسك — الفحص قبل أي قراءة، وبعد فك الترميز
   { let dec = String(f); try { dec = decodeURIComponent(dec); } catch (e) {}
     if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$))/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
