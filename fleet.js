@@ -120,12 +120,24 @@ function norm(s){ return String(s||'').replace(/[\s\-_]/g,'').toUpperCase(); }
 async function route(ctx){
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0]==='portal' && p[1]==='fleet') {
-    if (u.role!=='portal') throw forbid('الشاشة لحسابات العملاء');
+    // PORTAL-FLEET-OWNER (٣١ ديسمبر ٢٠٢٦): مالك العربية كان بياخد ٤٠٣ «الشاشة لحسابات العملاء»
+    // وهو بيفتح يشوف عربياته — ده جوهر شغله. البوابة بقت تفتح للعميل على نقلاته وللمالك/الوكيل
+    // على عربياته، بنفس مصادر الربط اللي البوليصة بتستخدمها (trucks.supplier + truck_owner_links + truck_agent_links).
     const party=D.getRow('parties', u.party) || {};
-    if (String(party.type||'')!=='عميل مباشر') throw forbid('الشاشة لحسابات العملاء');
+    const ptype=String(party.type||'').trim();
+    const isClient = ptype==='عميل مباشر';
+    const ownTrucks=(function(){
+      const set=new Set(); const pc=String(party.code||'').trim(); if(!pc) return set;
+      try { for (const t of require('./linking').ownerTruckSet(pc)) set.add(String(t)); } catch(e) {}
+      try { for (const r of D.db.prepare('SELECT truck FROM truck_owner_links WHERE owner_party=? AND status=?').all(pc, 'نشط')) if (r && r.truck) set.add(String(r.truck)); } catch(e) {}
+      try { for (const r of D.db.prepare('SELECT truck FROM truck_agent_links WHERE agent_party=? AND status=?').all(pc, 'نشط')) if (r && r.truck) set.add(String(r.truck)); } catch(e) {}
+      try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE supplier=?').all(pc)) if (r && r.code) set.add(String(r.code)); } catch(e) {}
+      return set;
+    })();
+    if (!isClient && !ownTrucks.size) throw forbid('الشاشة لحسابات العملاء والملاك');
     if (method!=='GET') throw nf();
     const c=K.computeAll();
-    const mine=(c.R.operations||[]).filter(o=>o.client===party.code && o.status!=='ملغاة');
+    const mine=(c.R.operations||[]).filter(o=> o.status!=='ملغاة' && (isClient ? o.client===party.code : ownTrucks.has(String(o.truck))));
     if (p[2]==='path') {   // 2026-12-13: نقاط خط السير لرحلة (GET /api/portal/fleet/path?trip=OP-...&points=100&hours=2)
       const trip=String(url.searchParams.get('trip')||url.searchParams.get('code')||'').trim();
       if(!trip) throw bad('اكتب رقم الرحلة أو اللوحة');
