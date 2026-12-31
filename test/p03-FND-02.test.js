@@ -14,10 +14,13 @@ for (const t of tables) {
 }
 H.ok(missing.length === 0, 'FND-02: عمود is_test موجود على كل الكيانات', missing.join(','));
 
-// سلوكي: صف موسوم تيست مايدخلش في أرقام التقادم/الديون
-let plans = [];
-try { plans = require('../debtplans').overdueAll() || []; } catch (e) { plans = []; }
-H.ok(Array.isArray(plans), 'FND-02: دالة الأقساط المتأخرة بترجع قايمة');
-H.ok(plans.every((p) => !p.is_test && Number(p.is_test || 0) === 0), 'FND-02: الأقساط المتأخرة مستبعدة صفوف التيست', plans.filter((p) => p.is_test).length);
+// سلوكي: قسطين متأخرين — واحد حقيقي وواحد موسوم تيست — والأرقام لازم تشوف الحقيقي بس
+H.ins('debt_plans', { code: 'P03-REAL', party: 'C-P03-REAL', total: 1000, count: 1, currency: 'جنيه', start_date: '2026-01-01', status: 'نشط', is_test: 0 });
+H.ins('debt_installments', { plan: 'P03-REAL', seq: 1, due_date: '2026-01-01', amount: 1000, status: 'متأخر', paid_amount: 0, is_test: 0 });
+H.ins('debt_plans', { code: 'P03-TEST', party: 'C-P03-TEST', total: 700, count: 1, currency: 'جنيه', start_date: '2026-01-01', status: 'نشط', is_test: 1 });
+H.ins('debt_installments', { plan: 'P03-TEST', seq: 1, due_date: '2026-01-01', amount: 700, status: 'متأخر', paid_amount: 0, is_test: 1 });
+const plans = require('../debtplans').overdueAll() || [];
+H.ok(plans.some((p) => p.plan === 'P03-REAL'), 'FND-02: القسط المتأخر الحقيقي ظاهر في التقادم (الزرع وصل فعلاً)', plans.map((p) => p.plan).join(','));
+H.ok(!plans.some((p) => p.plan === 'P03-TEST'), 'FND-02: القسط الموسوم تيست مستبعد من التقادم', plans.map((p) => p.plan).join(','));
 
 H.done();
