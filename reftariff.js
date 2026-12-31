@@ -51,6 +51,18 @@ function norm(s) {
 
 function round25(v) { return Math.round((+v || 0) / STEP) * STEP; }
 
+// UJ-RT-2: تاريخ السوق — التعريفة اعتمدها محمد 2026-12-22 (عرض ديزل 2026/12/18-01).
+// الرقم بيتقرا من الإعدادات (settings.reftariff_market_date) عشان أي تعديل على التعريفة يحدّثه،
+// وغياب المفتاح = تاريخ الاعتماد الأصلي. أي نتيجة lookup بتحمل التاريخ معاها.
+const MARKET_DATE = '2026-12-22';
+function marketDate() {
+  try {
+    const D = require('./db');
+    const v = String(((D.getSettings && D.getSettings()) || {}).reftariff_market_date || '').trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : MARKET_DATE;
+  } catch (e) { return MARKET_DATE; }
+}
+
 function indicative(price) {
   const p = +price || 0;
   const sp = spread();
@@ -80,7 +92,7 @@ function lookup(input) {
     return {
       to: r.name, km: r.km, tons: TONS, truck_type: TRUCK,
       price: p.price, indicative_min: p.indicative_min, indicative_max: p.indicative_max,
-      spread: spread(), cur: 'EGP', note: NOTE, tariff: true,
+      spread: spread(), cur: 'EGP', note: NOTE, tariff: true, market_date: marketDate(),
     };
   }
   return null;
@@ -93,4 +105,4 @@ function forEstimate(input, engine) {
   return typeof engine === 'function' ? engine() : null;
 }
 
-module.exports = { ORIGIN, TRUCK, TONS, SPREAD, STEP, NOTE, ROWS, lookup, indicative, forEstimate, round25, norm, spread };
+module.exports = { ORIGIN, TRUCK, TONS, SPREAD, STEP, NOTE, ROWS, lookup, indicative, forEstimate, round25, norm, spread, marketDate, MARKET_DATE };

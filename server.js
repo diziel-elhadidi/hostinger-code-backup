@@ -3997,6 +3997,14 @@ const SETTINGS_NOT_SAVED = [];
       const beforeS = Number.isFinite(curS) ? curS : 0.15;
       if (beforeS !== v) { D.setSetting('reftariff_spread', v); D.audit(u.username, 'settings_reftariff_spread', 'settings', 'reftariff_spread', { before: beforeS, after: v }); }
     }
+    // UJ-RT-2 (٣١ ديسمبر ٢٠٢٦): تاريخ سوق التعريفة المرجعية — يتحدّث لما التعريفة تتعدل، ومحدش يعدّله غير المالك/الأدمن.
+    if ('reftariff_market_date' in b) {
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('تاريخ سوق التعريفة للمالك أو الأدمن فقط');
+      const v = String(b.reftariff_market_date || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v))) throw bad('تاريخ السوق لازم يكون بصيغة YYYY-MM-DD — مفيش أي حاجة اتغيرت.');
+      const beforeD = String((D.getSettings() || {}).reftariff_market_date || '') || '2026-12-22';
+      if (beforeD !== v) { D.setSetting('reftariff_market_date', v); D.audit(u.username, 'settings_reftariff_market_date', 'settings', 'reftariff_market_date', { before: beforeD, after: v }); }
+    }
     // UJ-NOTIF-11 (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282187827): عتبات تنبيه الطقس من الشاشة.
     // كل عتبة لوحدها، والأرقام بتتحقق قبل أي كتابة. غياب المفتاح = مفيش تغيير.
     if ('weather_alerts' in b) {
