@@ -14540,10 +14540,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const cv = String((w.cargo && w.cargo.value) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
     }
-    // PAY-TERMS-ACCEPT-AT-ORDER: مفيش إرسال قبل قبول مسجل على الإصدار الحالي.
-    // السيرفر بيفرضها في وضع enforce؛ هنا بنمنع النداء أصلًا ونفتح شروط الدفع بنفس نص الرفض.
-    { let _pt = null; try { _pt = await api('pay-terms'); } catch (e) {}
-      if (_pt && _pt.accepted === false) { err.textContent = tr('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); payTermsSheet(_pt); return; } }
+    // ORDER-TERMS-MODAL-OUTSIDE-WIZARD (٣١ ديسمبر ٢٠٢٦): الموافقة على شروط الدفع بقت جوه خطوة المراجعة.
+    // مفيش نافذة منفصلة بعد «إرسال»: مفيش إقرار ⇒ بنقف في المراجعة برسالة عند قسم الشروط،
+    // والإقرار علّم ⇒ بنسجل الموافقة على السيرفر وبعدها بنرسل في نفس الضغطة.
+    { let _pt = ptInfo; try { _pt = await api('pay-terms'); ptInfo = _pt; } catch (e) { }
+      const _OT = (typeof window !== 'undefined' && window.dzOrderTerms) || null;
+      const _dec = _OT ? _OT.decide(_pt, { checked: ptChk }) : { action: (_pt && _pt.accepted === false) ? 'block' : 'send', message: 'لازم توافق على شروط الدفع قبل الإرسال.' };
+      if (_dec.action === 'block') { ptErr = _dec.message; err.textContent = tr(_dec.message); goStep(6); return; }
+      if (_dec.action === 'accept-then-send') {
+        try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (_pt && (_pt.required_version || _pt.version)) || '' } }); ptInfo = Object.assign({}, _pt || {}, { accepted: true }); ptErr = ''; }
+        catch (e2) { ptErr = e2 && e2.message ? String(e2.message) : 'تعذر تسجيل الموافقة على شروط الدفع'; err.textContent = tr(ptErr); goStep(6); return; }
+      } }
     try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
@@ -14558,7 +14565,22 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     while (step < n) { const before = step; await next(); if (step === before) break; }
   };
   const buildStepper = () => REQ_STEPS.length < 2 ? null : h('div', { class: 'dz-stepper', role: 'tablist' }, REQ_STEPS.map((lbl, i) => { const n = i + 1; return h('button', { type: 'button', class: 'dz-stp' + (n === step ? ' on' : '') + (n < step ? ' done' : ''), onclick: () => jump(n) }, h('i', {}, n < step ? '✓' : String(n)), h('span', {}, lbl)); }));
+  // ORDER-TERMS-MODAL-OUTSIDE-WIZARD (٣١ ديسمبر ٢٠٢٦): شروط الدفع بقت جزء من خطوة المراجعة (٦)
+  // بدل نافذة منفصلة بتفتح بعد ضغط «إرسال». الحالة والقرار وشكل القسم في public/orderterms.js.
+  let ptInfo = null, ptLoading = false, ptChk = false, ptErr = '';
+  const ensureTerms = () => {
+    if (ptInfo !== null || ptLoading) return;
+    ptLoading = true;
+    api('pay-terms').then((r) => { ptInfo = r; ptLoading = false; try { if (step === 6) render(); } catch (e) { } })
+      .catch(() => { ptLoading = false; });
+  };
+  const termsNode = () => {
+    const OT = (typeof window !== 'undefined' && window.dzOrderTerms) || null;
+    if (!OT) return '';
+    return OT.section(h, ptInfo, { checked: ptChk, error: ptErr, onChange: (v) => { ptChk = v; ptErr = ''; } });
+  };
   const buildReview = () => {
+    ensureTerms();
     const cargoTxt = [...cargoSel].filter(x => x !== '__other').map(cd => { const o = cargoOpts.find(c => c.code === cd); return o ? o.name : cd; }).concat((w.cargo && w.cargo.value || '').trim() ? [(w.cargo.value || '').trim()] : []).join('، ') || '—';
     const modeTxt = mode.value === 'حجز مسبق' ? 'حجز مسبق: ' + pdate.value + ' ' + ptime.value : (mode.value || '—');
     const psTxt = priceState === 'accepted' ? 'موافق على السعر الاسترشادي' : priceState === 'counter' ? 'سعر مقترح: ' + counterIn.value : priceState === 'needs_quotes' ? 'طلب تسعير من الوكلاء' : '—';
@@ -14569,7 +14591,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       sec(1, REQ_STEPS[0], [['من', w.from_place.value], ['إلى', w.to_place.value], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
       (mis.from || mis.to) ? h('div', { class: 'dz-pinwarn', role: 'alert', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }, MIS_TXT + ' — ' + [mis.from ? 'التحميل (' + mis.from + ' كم)' : '', mis.to ? 'التسليم (' + mis.to + ' كم)' : ''].filter(Boolean).join(' و ') + '. يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.') : '',
       sec(2, REQ_STEPS[1], [['نوع النقل', w.truck_type.value], ['وصف الشاحنة', w.truck_desc.value], ['العدد الكلي', tons.value + ' ' + (w.calc.value || '')], ['عدد الشاحنات', trucks.value]]),
-      sec(3, REQ_STEPS[2], [['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]));
+      sec(3, REQ_STEPS[2], [['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]),
+      termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
   const render = () => {
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
