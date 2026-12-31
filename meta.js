@@ -146,7 +146,7 @@ const DEFAULT_LISTS = {
   license_classes: ['خاصة','مهنية ثالثة','مهنية ثانية','مهنية أولى'],
   payment_methods: ['نقدي','تحويل بنكي','إنستاباي','محفظة إلكترونية','فودافون كاش','شيك','مقاصة'],
   currencies: ['EGP','USD','EUR','SAR','AED'],   // أول عنصر (جنيه) عملة الأساس وما يتشالش. كل عملة رصيدها لوحدها من غير تحويل
-  lead_sources: ['ترشيح من عميل','اتصال وارد','معرض / فعالية','وسائل التواصل','زيارة ميدانية','بروكر','الموقع','حملة إيميل','أخرى'],
+  lead_sources: ['ترشيح من عميل','اتصال وارد','معرض / فعالية','وسائل التواصل','زيارة ميدانية','بروكر','الموقع','حملة إيميل','أخرى','تطبيق الشريك'],
   lead_tags: ['نقل دولي','عاجل','عميل كبير','لينكدإن'],
   price_units: ['طن','كيلو','متر','م3','لتر','عربية','بالتة'],   // 2026-12-13 (محمد): وحدة القياس لكل بند سعر — قايمة ثابتة وقابلة للزيادة من الإعدادات
   trailer_types: ['ستارة','جوانب (صندوق)','فرش (سطحة)','قلاب','مبردة','حاويات','لوبد (معدات ثقيلة)','صهريج','ناقلة سيارات','أخرى'],
@@ -385,6 +385,8 @@ const entities = {
   leads: { title:'العملاء المحتملون (CRM)', prefix:'LD', read:['admin','executive','sales'], create:['admin','executive','sales'], update:['admin','executive','sales'], del:['admin'], defaultSort:'-id',
     fields:[
       F('code','الكود','text',{auto:true,w:90}), F('name','اسم الشركة / العميل المحتمل','text',{req:true,w:200}), F('contact','الشخص المسؤول','text'), F('phone','التليفون','text'), F('email','الإيميل','text',{w:200}),
+      // UJ-VENDOR-01 (DEF-273، ٣١ ديسمبر ٢٠٢٦): نوع العميل المحتمل — عميل ولا مزود خدمة.
+      F('lead_kind','نوع العميل المحتمل','select',{opts:['عميل','مزود خدمة'],def:'عميل',filter:'select'}),
       F('stage','المرحلة','select',{opts:'lead_stages',def:'جديدة',req:true,filter:'select'}), C('sales_name','المسؤول عن المتابعة','text',{filter:'select'}),
       F('source','مصدر العميل المحتمل','select',{opts:'lead_sources',filter:'select'}), C('next_reminder','التذكير القادم','text',{w:130}), C('data_quality','جودة البيانات','text',Object.assign({filter:'select'},badge({ 'محتاجة تصحيح':G.bad,'ناقصة':G.warn,'سليمة':G.ok }))), C('issues','مشاكل البيانات','text',{w:280}), F('tag','الوسم','select',{opts:'lead_tags',free:true,filter:'select',badge:{'نقل دولي':'#BDD7EE','عاجل':'#F8CBAD','عميل كبير':'#C6EFCE','لينكدإن':'#CFE0F3'}}), F('expected_trucks','عدد الشاحنات المتوقع شهرياً','int'), F('expected_value','القيمة المتوقعة (جنيه / شهر)','money',{fin:true}), F('sales_emp','المسؤول عن المتابعة','ref',{ref:'employees',refRoles:['سيلز']}),
       F('address','العنوان / المنطقة','text',{group:'more'}), F('reason','سبب الخسارة','text',{group:'more'}), F('client','تم تحويله إلى العميل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],noform:true}),
