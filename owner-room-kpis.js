@@ -73,6 +73,9 @@ function kpis(R, opts) {
   const clients = parties.filter((p) => String(p.type || '').startsWith('عميل'));
   const owing = clients.filter((p) => N(p.balance) > 0);
   const dues = r2(owing.reduce((a, p) => a + N(p.balance), 0));
+  // 3292 (٣١ ديسمبر ٢٠٢٦): الرقم الأساسي = **إجمالي المستحقات** (شامل الشغل اللي لسه ما اتفوترش)،
+  // والفواتير تبقى جانبها مش بدلها — الغرفة كانت بتعرض الفواتير لوحدها فتقلل اللي على العملاء.
+  const dues_invoiced = r2(clients.reduce((a, p) => { const d = N(p.invoiced) - N(p.paid); return a + (d > 0 ? d : 0); }, 0));
 
   // ---- ٥) عربيات ----
   const tb = truckBuckets(trucks, (opts && opts.truckStatus) || ['متاحة', 'نشط', 'في عملية', 'في صيانة', 'خارج الخدمة']);
@@ -88,7 +91,7 @@ function kpis(R, opts) {
     trips_today: { value: todayOps.length, valid, cancelled, source_code: 'السيرفر · operations.start_date = النهاردة' },
     revenue_today: { value: revenue, source_code: revenue == null ? 'السيرفر · مفيش سعر عميل مسجّل على نقلات النهاردة' : 'السيرفر · مجموع سعر العميل لنقلات النهاردة' },
     margin_month: { value: margin, source_code: 'السيرفر · صافي هامش الشهر (هامش النقلات − المصروفات المعتمدة)' },
-    dues_total: { value: dues, customers: owing.length, source_code: 'السيرفر · أرصدة العملاء الموجبة (مش متأخرات الفواتير)' },
+    dues_total: { value: dues, customers: owing.length, invoiced: dues_invoiced, source_code: 'السيرفر · إجمالي المستحقات = أرصدة العملاء الموجبة (شامل غير المفوتر) · منها مفوتر: ' + dues_invoiced },
     trucks: { active, total: tb.total, buckets: tb.buckets, buckets_sum: tb.sum, buckets_ok: tb.ok, source_code: 'السيرفر · حالة العربية (نشط + في عملية)' },
     orders: { open: openOffers.length, closed: closedOffers.length, cancelled: cancelledOffers.length, total: offers.length, source_code: 'السيرفر · عروض مفتوحة (جديد/تسعير/مرسل/تفاوض)' },
   };
