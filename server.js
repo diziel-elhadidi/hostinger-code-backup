@@ -2127,6 +2127,8 @@ async function apiInner(req, res, url) {
   if (await require('./caproom').route({ req, res, p, method, send, readBody, bad, forbid, nf, u: getUser(req) })) return;   // سقف المصروف الشهري (بند ١٧)   // رقم النسخة الحالية: العميل يقارنه دوريًا ويحدّث نفسه بعد أي نشر (51774417)
   if (await require('./aihq').route({ req, res, p, method, send, readBody, bad, forbid, u: getUser(req) })) return;
   if (await require('./executive').route({ req, res, p, method, send, readBody, bad, forbid, u: getUser(req) })) return;
+  // ٣١ ديسمبر ٢٠٢٦: سعر السولار — إعداد رسمي + snapshot على النقلة.
+  if (await require('./fuelprice').route({ req, res, p, method, send, readBody, bad, forbid, nf, u: getUser(req) })) return;
   // ٣١ ديسمبر ٢٠٢٦: إعدادات التقسيط على الطلب — قبل مسار التقسيط عشان الخطة تقرا منها.
   if (await require('./opinstall').route({ req, res, p, method, send, readBody, bad, forbid, nf, u: getUser(req) })) return;
   if (await require('./installments').route({ req, res, url, p, method, send, readBody, bad, forbid, nf, u: getUser(req) })) return;

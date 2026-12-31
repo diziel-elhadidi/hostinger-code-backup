@@ -585,6 +585,9 @@ function computeAll(opts) {
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
     o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0;
+    // ٣١ ديسمبر ٢٠٢٦ (FUEL-SNAPSHOT): سعر السولار بيتحفظ على النقلة وقت أول حساب — snapshot مش قراءة حيّة.
+    //   النقلة القديمة اللي مالهاش سعر ساري وقت إنشائها بيفضل الحقل فاضي ومصدره «مش معروف».
+    try { const _fp = require('./fuelprice').snapshotFor(o.code); o.fuel_price_at_trip = _fp.price; o.fuel_price_source = _fp.source; } catch (e) { }
     // أمر-٢٨٠/أ: مستحق الناقل بيحجز لو فيه شكوى مفتوحة على النقلة — sinv مابيتغيرش
     try { const _h = require('./claimhold').holdFor(o.code); if (_h) { o.held = true; o.hold_reason = _h; } } catch (e) { } o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
     o.s_payable = o._spay ? o.sinv : 0;                                                          // المستحق للصرف فعلاً (بعد اعتماد التسوية)
