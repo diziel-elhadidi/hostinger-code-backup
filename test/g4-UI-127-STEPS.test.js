@@ -7,7 +7,9 @@ const { src, fnBody, ok, done } = require('./_g4');
 const A = src('public/app.js');
 
 // المفاتيح الـ٣٦ اللي كانت في الفورم قبل التقسيم (مقيسة على 66ef03d) — أي نقص هنا = حقل ضاع.
-const BASELINE = ['advance_pct', 'cargo_overhang', 'cargo_safety', 'cargo_value', 'client_ref', 'country', 'credit_days', 'credit_kind', 'customs_bearer', 'customs_port', 'deliver_by', 'det_load_yn', 'det_unload_yn', 'ins_type', 'notes', 'pay_due_date', 'pay_method', 'pay_notes', 'pay_terms', 'permit_cargo_auth', 'permit_req', 'permit_type', 'pickup_date', 'pickup_time', 'project', 'receiver_name', 'receiver_note', 'receiver_phone', 'tf_', 'tons', 'truck_desc2', 'truck_desc_ui', 'truck_type', 'unit', 'unit_price', 'unload_papers'];
+// UI-127-PERMIT (٣١ ديسمبر ٢٠٢٦): `permit_no` و`permit_exp` اتضافوا بعد كده (بيانات التصريح) ⇒ ٣٨.
+// الشرط اللي بيحمي («مفيش حقل ضاع») لسه قايم؛ الزيادة المعلومة بتتسجل في القايمة بدل ما تفشّل التيست.
+const BASELINE = ['permit_exp', 'permit_no', 'advance_pct', 'cargo_overhang', 'cargo_safety', 'cargo_value', 'client_ref', 'country', 'credit_days', 'credit_kind', 'customs_bearer', 'customs_port', 'deliver_by', 'det_load_yn', 'det_unload_yn', 'ins_type', 'notes', 'pay_due_date', 'pay_method', 'pay_notes', 'pay_terms', 'permit_cargo_auth', 'permit_req', 'permit_type', 'pickup_date', 'pickup_time', 'project', 'receiver_name', 'receiver_note', 'receiver_phone', 'tf_', 'tons', 'truck_desc2', 'truck_desc_ui', 'truck_type', 'unit', 'unit_price', 'unload_papers'];
 
 // ١) ست خطوات بالترتيب اللي محمد طلبه
 const steps = (A.match(/const REQ_STEPS = \[([^\]]*)\];/) || [])[1] || '';
@@ -26,7 +28,7 @@ ok(lost.length === 0, 'UI-127-STEPS · مفيش مفتاح ضاع من الفو�
 ok(added.length === 0, 'UI-127-STEPS · مفيش مفتاح جديد اتضاف', added);
 const dup = keys.filter((k, i) => keys.indexOf(k) !== i);
 ok(dup.length === 0, 'UI-127-STEPS · مفيش مفتاح متكرر في أكتر من مكان', [...new Set(dup)]);
-ok(keys.length === 36, 'UI-127-STEPS · عدد الحقول زي ما كان بالظبط (٣٦)', keys.length);
+ok(keys.length === 38, 'UI-127-STEPS · عدد الحقول ٣٨ (٣٦ أساسية + permit_no/permit_exp)', keys.length);
 
 // ٣) التوزيع: كل مجموعة في خطوتها
 ok(/stepType\.append\(secAppt, intlBox, typeWrap\)/.test(A), 'UI-127-STEPS · خطوة ١ = نوع الطلب + الميعاد');
@@ -54,7 +56,9 @@ ok(/stepOps\.addEventListener\('change', \(e\) => \{ const needAuth/.test(A), 'U
 ok(/const stepMissing = \(n\) => \{ const all = validate\(1\);/.test(A), 'UI-127-STEPS · stepMissing بتفحص حقول الخطوة');
 ok(/const next = async \(\) => \{[\s\S]{0,160}?const miss = stepMissing\(step\);/.test(A), 'UI-127-STEPS · «التالي» بيستخدم فحص الخطوة');
 ok(/const back = \(\) => \{ step--; snapshot\(\); render\(\);/.test(A), 'UI-127-STEPS · الرجوع مفتوح ومش بيتفحص');
-ok(/for \(const n of \[1, 2\]\) \{ const m2 = validate\(n\);/.test(A), 'UI-127-STEPS · الإرسال النهائي لسه بيفحص الكل');
+// UI-127-SUBMIT (٣١ ديسمبر ٢٠٢٦): الإرسال بقى بيفحص الخطوات اللي فيها حقول مطلوبة [1, 2, 4]
+// (كان [1, 2] قبل ما خطوة التحميل/التفريغ تاخد حقولها) — الشرط «بيفحص الكل» لسه قايم.
+ok(/for \(const n of \[1, 2(?:, 4)?\]\) \{ const m2 = validate\(n\);/.test(A), 'UI-127-STEPS · الإرسال النهائي لسه بيفحص الكل');
 const words = (A.match(/const STEP_WORDS = \{[\s\S]*?\n  \};/) || [''])[0];
 ok(!!words && [1, 2, 3, 4, 5, 6].every((n) => new RegExp('\\n    ' + n + ': \\[').test(words)), 'UI-127-STEPS · لكل خطوة كلمات فحص');
 
