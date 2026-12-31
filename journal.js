@@ -43,7 +43,7 @@ function installModeOf() {
   // = جدول سداد مختلف عن اللي حد قصده، بلا أي أثر. الافتراضي بيفضل، بس بيتسجل.
   if (INSTALL_MODES.includes(v)) { try { require('./setaudit').noteSet('install_ledger_mode'); } catch (e) { } return v; }
   if (v) { try { require('./db').audit('system', 'setting_invalid', 'settings', 'install_ledger_mode', { stored: v.slice(0, 60), used: INSTALL_DEFAULT, allowed: INSTALL_MODES }); } catch (e) { } }
-  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { }
+  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { try { require('./procsafe').note('journal_setaudit_fallback_failed', e, { where: 'journal:46' }); } catch (x) { console.error('journal: فشل تسجيل fallback إعداد الدفتر — ' + ((e && e.message) || e)); } }
   return INSTALL_DEFAULT;
 }
 

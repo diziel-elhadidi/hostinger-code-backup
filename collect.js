@@ -51,7 +51,7 @@ function cfg() {
 function ensure() {
   const x = DB();
   const s = x.getSettings() || {};
-  if (!s.collect || typeof s.collect !== 'object') { try { x.setSetting('collect', DEFAULTS); } catch (e) { } }
+  if (!s.collect || typeof s.collect !== 'object') { try { x.setSetting('collect', DEFAULTS); } catch (e) { try { require('./procsafe').note('collect_settings_seed_failed', e, { where: 'collect:54' }); } catch (x) { console.error('collect: فشل بذر إعدادات التحصيل — ' + ((e && e.message) || e)); } } }
 }
 
 const N = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
