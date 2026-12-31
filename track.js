@@ -175,7 +175,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c)) throw nf('العملية غير موجودة');
   if (method === 'GET' && !p[2]) {
     const L = linkOf(o.code);
-    return send(res, 200, Object.assign(summary(o, c, u), { path: pathOf(o.code), can_manage: canManage, link: canManage && L ? { token: L.token, created_at: L.created_at, created_by: L.created_by, first_at: L.first_at, last_at: L.last_at } : null })), true;
+    // DEF-207: المخطط مقابل الفعلي — الخطة من نقطتي التحميل/التفريغ، والفعلي من نقاط السواق، والانحراف بينهم
+    let _rp = null; try { _rp = require('./routeplan').summary(o.code); } catch (e) { _rp = { insufficient: 'error: ' + String(e.message) }; }
+    return send(res, 200, Object.assign(summary(o, c, u), { path: pathOf(o.code), route_plan: _rp, can_manage: canManage, link: canManage && L ? { token: L.token, created_at: L.created_at, created_by: L.created_by, first_at: L.first_at, last_at: L.last_at } : null })), true;
   }
   if (method === 'POST' && p[2] === 'link') {
     if (!canManage) throw forbid('إنشاء رابط التتبع لموظفي التشغيل والإدارة'); if (!ACTIVE.includes(o.status)) throw bad('التتبع للرحلات الجارية فقط'); if (o.approval && o.approval !== 'معتمد') throw bad('العملية لا تزال في انتظار موافقة الإدارة');
