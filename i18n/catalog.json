@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 99588,
+   "ui": 99956,
    "enum": 1
   },
   "counts": {
-   "total": 25212,
+   "total": 25580,
    "error": 2089,
-   "ui": 21959,
+   "ui": 22327,
    "enum": 148
   }
  },
@@ -125371,6 +125371,1846 @@
   "ui.99587": {
    "ar": "شحناتي النهارده",
    "en": "My shipments today",
+   "src": "ui"
+  },
+  "ui.99588": {
+   "ar": "الملف موجود",
+   "en": "The file exists",
+   "src": "ui"
+  },
+  "ui.99589": {
+   "ar": " والسطر ",
+   "en": "and the line",
+   "src": "ui"
+  },
+  "ui.99590": {
+   "ar": "لم يُفحص بعد",
+   "en": "Not checked yet",
+   "src": "ui"
+  },
+  "ui.99591": {
+   "ar": "200 — بيرد",
+   "en": "200 — responds",
+   "src": "ui"
+  },
+  "ui.99592": {
+   "ar": " — موجود ومحمي",
+   "en": "— exists and is protected",
+   "src": "ui"
+  },
+  "ui.99593": {
+   "ar": " — بيعيد التوجيه",
+   "en": "— redirects",
+   "src": "ui"
+  },
+  "ui.99594": {
+   "ar": "404 — المسار غير موجود",
+   "en": "404 — the route does not exist",
+   "src": "ui"
+  },
+  "ui.99595": {
+   "ar": " — رد غير متوقع",
+   "en": "— an unexpected response",
+   "src": "ui"
+  },
+  "ui.99596": {
+   "ar": "لا يوجد رد: ",
+   "en": "No response:",
+   "src": "ui"
+  },
+  "ui.99597": {
+   "ar": "فهرس الشاشات",
+   "en": "The screens index",
+   "src": "ui"
+  },
+  "ui.99598": {
+   "ar": "المساعد يعرف كل شاشة في النظام: اسمها، مسارها، ومين بيدخلها.",
+   "en": "The assistant knows every screen in the system: its name, its route, and who can enter it.",
+   "src": "ui"
+  },
+  "ui.99599": {
+   "ar": "غير محدَّد",
+   "en": "Not set",
+   "src": "ui"
+  },
+  "ui.99600": {
+   "ar": "فهرس الزراير والحالات",
+   "en": "The buttons and states index",
+   "src": "ui"
+  },
+  "ui.99601": {
+   "ar": "يعرف كل زرار في كل شاشة بيعمل إيه، وكل حالة (مفتوح/مقفول/مرفوض).",
+   "en": "It knows what every button on every screen does, and every state (open/closed/rejected).",
+   "src": "ui"
+  },
+  "ui.99602": {
+   "ar": "حالة النظام لحظيًا",
+   "en": "The system status in real time",
+   "src": "ui"
+  },
+  "ui.99603": {
+   "ar": "يقرأ حالة القاعدة والنسخ والعمليات من الفحص الحقيقي، لا من نص محفوظ.",
+   "en": "It reads the database, backup and operations status from a real check, not from saved text.",
+   "src": "ui"
+  },
+  "ui.99604": {
+   "ar": "يرد على سؤال المستخدم",
+   "en": "It answers the user's question",
+   "src": "ui"
+  },
+  "ui.99605": {
+   "ar": "رد عربي بسيط على سؤال عن شاشة أو رقم أو إجراء، بالأرقام من القاعدة.",
+   "en": "A simple Arabic reply to a question about a screen, a number or a procedure, with the figures from the database.",
+   "src": "ui"
+  },
+  "ui.99606": {
+   "ar": "يفتح للمستخدم الحاجة",
+   "en": "It opens the thing for the user",
+   "src": "ui"
+  },
+  "ui.99607": {
+   "ar": "يوصّل المستخدم للشاشة أو السجل المطلوب بلينك مباشر.",
+   "en": "It takes the user to the required screen or record with a direct link.",
+   "src": "ui"
+  },
+  "ui.99608": {
+   "ar": "يفسّر الصلاحيات",
+   "en": "It explains the permissions",
+   "src": "ui"
+  },
+  "ui.99609": {
+   "ar": "لماذا يرى هذا الحساب شيئًا أو لا يراه — من جدول الصلاحيات نفسه.",
+   "en": "Why this account sees something or does not — from the permissions table itself.",
+   "src": "ui"
+  },
+  "ui.99610": {
+   "ar": "لما ميعرفش",
+   "en": "When it does not know",
+   "src": "ui"
+  },
+  "ui.99611": {
+   "ar": "يقول «غير متأكد» ويسجّل السؤال في قائمة نواقص. وممنوع أن يخترع إجابة.",
+   "en": "It says «not sure» and records the question in a gaps list. And inventing an answer is forbidden.",
+   "src": "ui"
+  },
+  "ui.99612": {
+   "ar": "يحترم صلاحية السائل",
+   "en": "It respects the asker's permission",
+   "src": "ui"
+  },
+  "ui.99613": {
+   "ar": "ألا يُظهر لأحد شيئًا ليس من حقه رؤيته، وألا يقرأ حقولًا ممنوعة عليه.",
+   "en": "It shows nobody anything they are not entitled to see, and reads no field forbidden to them.",
+   "src": "ui"
+  },
+  "ui.99614": {
+   "ar": "سجل المحادثات",
+   "en": "The conversations log",
+   "src": "ui"
+  },
+  "ui.99615": {
+   "ar": "كل سؤال ورد محفوظ ومقروء، منفصل عن شاشة المحادثة والقرارات.",
+   "en": "Every question and reply is saved and readable, separate from the conversation and decisions screen.",
+   "src": "ui"
+  },
+  "ui.99616": {
+   "ar": "مصدر الأرقام",
+   "en": "The source of the figures",
+   "src": "ui"
+  },
+  "ui.99617": {
+   "ar": "كل رقم يقوله لازم يكون جاي من استعلام على القاعدة في نفس اللحظة.",
+   "en": "Every figure it states must come from a query on the database at that same moment.",
+   "src": "ui"
+  },
+  "ui.99618": {
+   "ar": "سجل الوكلاء",
+   "en": "The agents log",
+   "src": "ui"
+  },
+  "ui.99619": {
+   "ar": "جدول الوكلاء: الاسم، الدور، الصلاحيات، الحدود، مين بيراقبه.",
+   "en": "The agents table: the name, the role, the permissions, the limits, and who supervises them.",
+   "src": "ui"
+  },
+  "ui.99620": {
+   "ar": "وكيل صوت",
+   "en": "A voice agent",
+   "src": "ui"
+  },
+  "ui.99621": {
+   "ar": "يرد على الاتصالات والرسائل ويحوّل الطلب لمهمة مسجلة.",
+   "en": "It answers calls and messages and turns the request into a recorded task.",
+   "src": "ui"
+  },
+  "ui.99622": {
+   "ar": "وكيل مبيعات",
+   "en": "A sales agent",
+   "src": "ui"
+  },
+  "ui.99623": {
+   "ar": "يتابع العملاء المحتملين ويجهّز العروض — الإرسال بموافقة بشرية.",
+   "en": "It follows up prospects and prepares quotes — sending with human approval.",
+   "src": "ui"
+  },
+  "ui.99624": {
+   "ar": "وكيل مراجعة",
+   "en": "A review agent",
+   "src": "ui"
+  },
+  "ui.99625": {
+   "ar": "يراجع البنود المفتوحة والقرارات ويكتب ملاحظات — من غير ما يعدّل.",
+   "en": "It reviews open items and decisions and writes notes — without changing anything.",
+   "src": "ui"
+  },
+  "ui.99626": {
+   "ar": "وكيل تحصيل",
+   "en": "A collection agent",
+   "src": "ui"
+  },
+  "ui.99627": {
+   "ar": "يتابع المستحقات ويجهّز تذكيرات — ممنوع يبعت أو يصرف من نفسه.",
+   "en": "It follows up dues and prepares reminders — it may not send or pay on its own.",
+   "src": "ui"
+  },
+  "ui.99628": {
+   "ar": "حدود كل وكيل",
+   "en": "Each agent's limits",
+   "src": "ui"
+  },
+  "ui.99629": {
+   "ar": "ممنوع: إرسال رسالة، تعديل داتا، أو صرف فلوس من غير موافقة بشرية موثقة.",
+   "en": "Forbidden: sending a message, changing data, or paying money without documented human approval.",
+   "src": "ui"
+  },
+  "ui.99630": {
+   "ar": "سجل تصرفات الوكلاء",
+   "en": "The agents' actions log",
+   "src": "ui"
+  },
+  "ui.99631": {
+   "ar": "كل تصرف لكل وكيل يتكتب في سجل التنفيذ قبل ما ينفّذ.",
+   "en": "Every action by every agent is written to the execution log before it runs.",
+   "src": "ui"
+  },
+  "ui.99632": {
+   "ar": "مين بيراقب",
+   "en": "Who supervises",
+   "src": "ui"
+  },
+  "ui.99633": {
+   "ar": "قسم التدقيق والملاك. ولا يعمل وكيل دون مراقب.",
+   "en": "The audit department and the owners. And no agent works without a supervisor.",
+   "src": "ui"
+  },
+  "ui.99634": {
+   "ar": "زرار واحد يوقف وكيل أو كل الوكلاء في لحظتها.",
+   "en": "One button stops an agent or all agents at that moment.",
+   "src": "ui"
+  },
+  "ui.99635": {
+   "ar": "تقرير أداء",
+   "en": "A performance report",
+   "src": "ui"
+  },
+  "ui.99636": {
+   "ar": "تقرير أسبوعي: كل وكيل عمل إيه، غلط في إيه، ومين راجعه.",
+   "en": "A weekly report: what each agent did, what it got wrong, and who reviewed it.",
+   "src": "ui"
+  },
+  "ui.99637": {
+   "ar": "قائمة ما هو معلّق على المالك، مصدرها ملف JSON واحد، فيها تعليم منتهٍ وملاحظة وسجل تغييرات.",
+   "en": "The list of what is pending on the owner, from one JSON file, with a finished instruction, a note and a record",
+   "src": "ui"
+  },
+  "ui.99638": {
+   "ar": "نداءات حقيقية: 200 للمالك، 403 لغيره، 401 بدون جلسة",
+   "en": "Real calls: 200 for the owner, 403 for anyone else, 401 without a session",
+   "src": "ui"
+  },
+  "ui.99639": {
+   "ar": "تاب مهامي في التطبيق",
+   "en": "The my tasks tab in the app",
+   "src": "ui"
+  },
+  "ui.99640": {
+   "ar": "نفس البنود تظهر داخل تطبيق الموظفين من نفس المصدر.",
+   "en": "The same items appear inside the staff app from the same source.",
+   "src": "ui"
+  },
+  "ui.99641": {
+   "ar": "GET /api/activities/mine رجّع 12 صف mytodo:true",
+   "en": "GET /api/activities/mine returned 12 mytodo:true rows",
+   "src": "ui"
+  },
+  "ui.99642": {
+   "ar": "صلاحية الحسابات والأسعار",
+   "en": "The accounts and pricing permission",
+   "src": "ui"
+  },
+  "ui.99643": {
+   "ar": "مفتوحة افتراضيًا لصاحب حساب العميل، والمفوَّض يمنحها لموظفيه.",
+   "en": "Open by default to the customer account holder, and the authorised person grants it to their staff.",
+   "src": "ui"
+  },
+  "ui.99644": {
+   "ar": "حساب بالصلاحية 200 وحساب بدونها 403 على 5 مسارات",
+   "en": "An account with the permission 200 and an account without it 403 on 5 routes",
+   "src": "ui"
+  },
+  "ui.99645": {
+   "ar": "بوابات المسارات المالية",
+   "en": "The financial route gates",
+   "src": "ui"
+  },
+  "ui.99646": {
+   "ar": "كشف الحساب والمستحقات والتحصيلات والجدارة الائتمانية والرصيد الدائن بقت تحت فحص صلاحية.",
+   "en": "The statement of account, dues, collections, creditworthiness and credit balance are now behind a check",
+   "src": "ui"
+  },
+  "ui.99647": {
+   "ar": "200/403 بحسابين على الخمسة مسارات",
+   "en": "200/403 with two accounts on the five routes",
+   "src": "ui"
+  },
+  "ui.99648": {
+   "ar": "جدول الصلاحيات الموحّد",
+   "en": "The unified permissions table",
+   "src": "ui"
+  },
+  "ui.99649": {
+   "ar": "جدول caps ودالة can() — مصدر الحكم الوحيد للصلاحيات.",
+   "en": "The caps table and the can() function — the single source of permission decisions.",
+   "src": "ui"
+  },
+  "ui.99650": {
+   "ar": "96 قدرة مسجّلة و260 تفويض مرحّل",
+   "en": "96 capabilities registered and 260 migrated delegations",
+   "src": "ui"
+  },
+  "ui.99651": {
+   "ar": "شاشة المحادثة والقرارات",
+   "en": "The conversation and decisions screen",
+   "src": "ui"
+  },
+  "ui.99652": {
+   "ar": "شاشة المحادثة على التيست، EX-000060.",
+   "en": "The conversation screen on test, EX-000060.",
+   "src": "ui"
+  },
+  "ui.99653": {
+   "ar": "/api/convo محمي: 401 بدون جلسة",
+   "en": "/api/convo is protected: 401 without a session",
+   "src": "ui"
+  },
+  "ui.99654": {
+   "ar": "فحص صحة النظام",
+   "en": "A system health check",
+   "src": "ui"
+  },
+  "ui.99655": {
+   "ar": "حالة القاعدة والقرص والذاكرة والنسخ والعمليات.",
+   "en": "The database, disk, memory, backup and operations status.",
+   "src": "ui"
+  },
+  "ui.99656": {
+   "ar": "يوزر وباسورد + كود إيميل حسب نوع الحساب.",
+   "en": "A username and password + an email code according to the account type.",
+   "src": "ui"
+  },
+  "ui.99657": {
+   "ar": "دخول حقيقي 200 لثمانية حسابات",
+   "en": "A real sign-in 200 for eight accounts",
+   "src": "ui"
+  },
+  "ui.99658": {
+   "ar": "نسخة مشفّرة كل ليلة مع فحص سلامة.",
+   "en": "An encrypted copy every night with an integrity check.",
+   "src": "ui"
+  },
+  "ui.99659": {
+   "ar": "16.5MB · 310 جدول · فحص السلامة تمام",
+   "en": "16.5MB · 310 tables · the integrity check passed",
+   "src": "ui"
+  },
+  "ui.99660": {
+   "ar": "سجل المرفوع والمنفذ",
+   "en": "The upload and execution log",
+   "src": "ui"
+  },
+  "ui.99661": {
+   "ar": "سجل بالملفات المرفوعة والأوامر المنفذة.",
+   "en": "A log of the uploaded files and the executed commands.",
+   "src": "ui"
+  },
+  "ui.99662": {
+   "ar": "صفحة ثابتة على الداشبورد",
+   "en": "A static page on the dashboard",
+   "src": "ui"
+  },
+  "ui.99663": {
+   "ar": "افتح السجل",
+   "en": "Open the log",
+   "src": "ui"
+  },
+  "ui.99664": {
+   "ar": "التطبيقات تتصل بأي خادم",
+   "en": "The apps connect to any server",
+   "src": "ui"
+  },
+  "ui.99665": {
+   "ar": "APK العميل (برود)",
+   "en": "The customer APK (production)",
+   "src": "ui"
+  },
+  "ui.99666": {
+   "ar": "APK الموظفين (برود)",
+   "en": "The staff APK (production)",
+   "src": "ui"
+  },
+  "ui.99667": {
+   "ar": "APK الشريك (برود)",
+   "en": "The partner APK (production)",
+   "src": "ui"
+  },
+  "ui.99668": {
+   "ar": "متطلبات التطبيقات ومميزاتها",
+   "en": "The apps' requirements and features",
+   "src": "ui"
+  },
+  "ui.99669": {
+   "ar": "أرقام من الـAPK الفعلي والكود.",
+   "en": "Figures from the actual APK and the code.",
+   "src": "ui"
+  },
+  "ui.99670": {
+   "ar": "aapt2 على APK حقيقي",
+   "en": "aapt2 on a real APK",
+   "src": "ui"
+  },
+  "ui.99671": {
+   "ar": "شاشة بيانات: ",
+   "en": "A data screen:",
+   "src": "ui"
+  },
+  "ui.99672": {
+   "ar": "الإيميل هو الهوية لكل المستخدمين، والبصمة اختيارية للكل",
+   "en": "The email is the identity for all users, and the fingerprint is optional for everyone",
+   "src": "ui"
+  },
+  "ui.99673": {
+   "ar": "طريقة دخول العميل في التطبيق",
+   "en": "The customer's sign-in method in the app",
+   "src": "ui"
+  },
+  "ui.99674": {
+   "ar": "صلاحية «الحسابات والأسعار» مفتوحة افتراضيًا، والعميل يحدد مين من موظفيه يشوفها",
+   "en": "The «accounts and pricing» permission is open by default, and the customer decides which of their staff see it",
+   "src": "ui"
+  },
+  "ui.99675": {
+   "ar": "200/403 على ٥ مسارات بحسابين",
+   "en": "200/403 on 5 routes with two accounts",
+   "src": "ui"
+  },
+  "ui.99676": {
+   "ar": "جدول صلاحيات واحد ودالة واحدة بدل ثلاث جداول",
+   "en": "One permissions table and one function instead of three tables",
+   "src": "ui"
+  },
+  "ui.99677": {
+   "ar": "260 تفويضًا مرحَّلًا · 96 قدرة · /api/caps محمي",
+   "en": "260 migrated delegations · 96 capabilities · /api/caps protected",
+   "src": "ui"
+  },
+  "ui.99678": {
+   "ar": "الوضع الفاتح افتراضي للوحة والتوثيق، والتطبيقات تتبع الجهاز",
+   "en": "Light mode is the default for the dashboard and the documentation, and the apps follow the device",
+   "src": "ui"
+  },
+  "ui.99679": {
+   "ar": "صفحة التوثيق نفسها",
+   "en": "The documentation page itself",
+   "src": "ui"
+  },
+  "ui.99680": {
+   "ar": "البيلد من HEAD + الشغل غير المتكومِت، وسطر CAMERA يتشال",
+   "en": "The build from HEAD + the uncommitted work, and the CAMERA line removed",
+   "src": "ui"
+  },
+  "ui.99681": {
+   "ar": "الفرع والكوميت قيد التجهيز بعد",
+   "en": "The branch and the commit being prepared after",
+   "src": "ui"
+  },
+  "ui.99682": {
+   "ar": "التوثيق تفاعلي جوه النظام، وفيه قسم قرارات مربوط بالنقاط",
+   "en": "The documentation is interactive inside the system, and has a decisions section linked to the points",
+   "src": "ui"
+  },
+  "ui.99683": {
+   "ar": "هذه الصفحة",
+   "en": "This page",
+   "src": "ui"
+  },
+  "ui.99684": {
+   "ar": "مسارات",
+   "en": "Routes",
+   "src": "ui"
+  },
+  "ui.99685": {
+   "ar": "مسار /api/",
+   "en": "An /api/ route",
+   "src": "ui"
+  },
+  "ui.99686": {
+   "ar": "مسار على السيرفر",
+   "en": "A route on the server",
+   "src": "ui"
+  },
+  "ui.99687": {
+   "ar": "المحاسب القانوني",
+   "en": "The statutory accountant",
+   "src": "ui"
+  },
+  "ui.99688": {
+   "ar": "طرف خارجي — بيتعامل مع قسم الحسابات",
+   "en": "An external party — deals with the accounts department",
+   "src": "ui"
+  },
+  "ui.99689": {
+   "ar": "المحامي",
+   "en": "The lawyer",
+   "src": "ui"
+  },
+  "ui.99690": {
+   "ar": "طرف خارجي — بيتعامل مع القانوني والعقود",
+   "en": "An external party — deals with legal and contracts",
+   "src": "ui"
+  },
+  "ui.99691": {
+   "ar": "طرف خارجي — بيتعامل مع الحسابات",
+   "en": "An external party — deals with the accounts",
+   "src": "ui"
+  },
+  "ui.99692": {
+   "ar": "أوراكل",
+   "en": "Oracle",
+   "src": "ui"
+  },
+  "ui.99693": {
+   "ar": "طرف خارجي — بيتعامل مع IT",
+   "en": "An external party — deals with IT",
+   "src": "ui"
+  },
+  "ui.99694": {
+   "ar": "طرف خارجي — بيتعامل مع التسويق",
+   "en": "An external party — deals with marketing",
+   "src": "ui"
+  },
+  "ui.99695": {
+   "ar": "إضافة شاشة «المطلوب مني» (فتح/خلص/ملاحظة/بحث/فلتر/سجل)",
+   "en": "Adding the «what is required of me» screen (open/done/note/search/filter/log)",
+   "src": "ui"
+  },
+  "ui.99696": {
+   "ar": "صلاحية «الحسابات والأسعار» مفتوحة افتراضيًا + ٥ بوابات مالية",
+   "en": "The «accounts and pricing» permission open by default + 5 financial gates",
+   "src": "ui"
+  },
+  "ui.99697": {
+   "ar": "قسم الحسابات ظاهر في شاشة الموظفين",
+   "en": "The accounts section visible on the staff screen",
+   "src": "ui"
+  },
+  "ui.99698": {
+   "ar": "قبول كود التطبيقات من غير nonce (تيست، أول محاولة)",
+   "en": "Accepting the apps code without a nonce (test, first attempt)",
+   "src": "ui"
+  },
+  "ui.99699": {
+   "ar": "شاشة التوثيق: بنود · مخطط · شريط الأقسام · جدول المهام",
+   "en": "The documentation screen: items · diagram · departments bar · tasks table",
+   "src": "ui"
+  },
+  "ui.99700": {
+   "ar": "جدول المهام بالسلسلة DEC ← TASK ← ASN ← EX",
+   "en": "The tasks table with the chain DEC ← TASK ← ASN ← EX",
+   "src": "ui"
+  },
+  "ui.99701": {
+   "ar": "ربط الموديولات الإضافية في مكان واحد (wire-extra)",
+   "en": "Linking the extra modules in one place (wire-extra)",
+   "src": "ui"
+  },
+  "ui.99702": {
+   "ar": "مسار /api/mytodo (مالك بس)",
+   "en": "The /api/mytodo route (owner only)",
+   "src": "ui"
+  },
+  "ui.99703": {
+   "ar": "جدول الصلاحيات الموحّد وربطه بـperms/itperms",
+   "en": "The unified permissions table and linking it to perms/itperms",
+   "src": "ui"
+  },
+  "ui.99704": {
+   "ar": "<span class=\"pill p1\">موثقة</span>",
+   "en": "<span class=\"pill p1\">documented</span>",
+   "src": "ui"
+  },
+  "ui.99705": {
+   "ar": "<span class=\"pill p4\">ناقصة توثيق</span>",
+   "en": "<span class=\"pill p4\">documentation missing</span>",
+   "src": "ui"
+  },
+  "ui.99706": {
+   "ar": "<span class=\"no\">لا يوجد سطر</span>",
+   "en": "<span class=\"no\">no line</span>",
+   "src": "ui"
+  },
+  "ui.99707": {
+   "ar": "<span class=\"no\">لا يوجد تعديل مسجَّل</span>",
+   "en": "<span class=\"no\">no recorded change</span>",
+   "src": "ui"
+  },
+  "ui.99708": {
+   "ar": "</b>شاشة</div><div><b>",
+   "en": "</b>screens</div><div><b>",
+   "src": "ui"
+  },
+  "ui.99709": {
+   "ar": "</b>موثقة</div><div><b>",
+   "en": "</b>documented</div><div><b>",
+   "src": "ui"
+  },
+  "ui.99710": {
+   "ar": "</b>ناقصة توثيق</div></div>",
+   "en": "</b>documentation missing</div></div>",
+   "src": "ui"
+  },
+  "ui.99711": {
+   "ar": "تحت التنفيذ",
+   "en": "In execution",
+   "src": "ui"
+  },
+  "ui.99712": {
+   "ar": "التدقيق",
+   "en": "Audit",
+   "src": "ui"
+  },
+  "ui.99713": {
+   "ar": "أمن المعلومات وحماية البيانات",
+   "en": "Information security and data protection",
+   "src": "ui"
+  },
+  "ui.99714": {
+   "ar": "سجل الأسرار",
+   "en": "The secrets log",
+   "src": "ui"
+  },
+  "ui.99715": {
+   "ar": "السوشيال ميديا",
+   "en": "Social media",
+   "src": "ui"
+  },
+  "ui.99716": {
+   "ar": "مكتبة الأصول",
+   "en": "The assets library",
+   "src": "ui"
+  },
+  "ui.99717": {
+   "ar": "إدارة المستخدمين",
+   "en": "User management",
+   "src": "ui"
+  },
+  "ui.99718": {
+   "ar": "الملاك",
+   "en": "The owners",
+   "src": "ui"
+  },
+  "ui.99719": {
+   "ar": "السلامة والحوادث",
+   "en": "Safety and incidents",
+   "src": "ui"
+  },
+  "ui.99720": {
+   "ar": "القانوني والعقود",
+   "en": "Legal and contracts",
+   "src": "ui"
+  },
+  "ui.99721": {
+   "ar": "خدمة العملاء والشكاوى",
+   "en": "Customer service and complaints",
+   "src": "ui"
+  },
+  "ui.99722": {
+   "ar": "المشتريات والموردين",
+   "en": "Purchasing and suppliers",
+   "src": "ui"
+  },
+  "ui.99723": {
+   "ar": "المساعد الذكي",
+   "en": "The smart assistant",
+   "src": "ui"
+  },
+  "ui.99724": {
+   "ar": "صفحة الهبوط",
+   "en": "The landing page",
+   "src": "ui"
+  },
+  "ui.99725": {
+   "ar": "تطبيق مزودي الخدمات",
+   "en": "The service providers app",
+   "src": "ui"
+  },
+  "ui.99726": {
+   "ar": "المحفظة السولارية",
+   "en": "The fuel wallet",
+   "src": "ui"
+  },
+  "ui.99727": {
+   "ar": "إدارة التطبيقات",
+   "en": "App management",
+   "src": "ui"
+  },
+  "ui.99728": {
+   "ar": "قرار محمد ١٢ ديسمبر — ٢٤ قسم + ٦ فروع",
+   "en": "Mohamed's decision 12 December — 24 departments + 6 branches",
+   "src": "ui"
+  },
+  "ui.99729": {
+   "ar": "كل نقطة وحالتها الآن والزر الذي يفتحها",
+   "en": "Every point and its status now and the button that opens it",
+   "src": "ui"
+  },
+  "ui.99730": {
+   "ar": "غير مقفولة",
+   "en": "Not closed",
+   "src": "ui"
+  },
+  "ui.99731": {
+   "ar": "لا إثبات",
+   "en": "No proof",
+   "src": "ui"
+  },
+  "ui.99732": {
+   "ar": "زراير شغالة",
+   "en": "Working buttons",
+   "src": "ui"
+  },
+  "ui.99733": {
+   "ar": "المعيار",
+   "en": "The criterion",
+   "src": "ui"
+  },
+  "ui.99734": {
+   "ar": "لا نقطة مطابقة",
+   "en": "No matching point",
+   "src": "ui"
+  },
+  "ui.99735": {
+   "ar": "قرار من غير إثبات",
+   "en": "A decision with no proof",
+   "src": "ui"
+  },
+  "ui.99736": {
+   "ar": "اتراجع",
+   "en": "Reviewed",
+   "src": "ui"
+  },
+  "ui.99737": {
+   "ar": "متراجعش",
+   "en": "Not reviewed",
+   "src": "ui"
+  },
+  "ui.99738": {
+   "ar": "من غير قسم",
+   "en": "Without a department",
+   "src": "ui"
+  },
+  "ui.99739": {
+   "ar": "أطراف خارجية (ليست أقسامًا)",
+   "en": "External parties (not departments)",
+   "src": "ui"
+  },
+  "ui.99740": {
+   "ar": "مخطط — غير مبني",
+   "en": "Planned — not built",
+   "src": "ui"
+  },
+  "ui.99741": {
+   "ar": "contractplans: db مطلوب",
+   "en": "contractplans: db is required",
+   "src": "ui"
+  },
+  "ui.99742": {
+   "ar": "المقاول «",
+   "en": "The contractor «",
+   "src": "ui"
+  },
+  "ui.99743": {
+   "ar": "» مش موجود في الأطراف",
+   "en": "» is not in the parties",
+   "src": "ui"
+  },
+  "ui.99744": {
+   "ar": "» نوعه فاضي — حدّد نوع الطرف الأول",
+   "en": "» has no type — set the party type first",
+   "src": "ui"
+  },
+  "ui.99745": {
+   "ar": "موعد السداد رقم ",
+   "en": "Payment date number",
+   "src": "ui"
+  },
+  "ui.99746": {
+   "ar": " تاريخه مش سليم (YYYY-MM-DD)",
+   "en": "its date is invalid (YYYY-MM-DD)",
+   "src": "ui"
+  },
+  "ui.99747": {
+   "ar": "مبلغ السداد رقم ",
+   "en": "Payment amount number",
+   "src": "ui"
+  },
+  "ui.99748": {
+   "ar": " لازم يكون أكبر من صفر",
+   "en": "must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99749": {
+   "ar": "طريقة السداد رقم ",
+   "en": "Payment method number",
+   "src": "ui"
+  },
+  "ui.99750": {
+   "ar": "طريقة السداد «",
+   "en": "The payment method «",
+   "src": "ui"
+  },
+  "ui.99751": {
+   "ar": "مجموع جدول السداد ",
+   "en": "The payment schedule total",
+   "src": "ui"
+  },
+  "ui.99752": {
+   "ar": " مش مطابق لقيمة الخطة ",
+   "en": "does not match the plan value",
+   "src": "ui"
+  },
+  "ui.99753": {
+   "ar": " — لازم يتساووا",
+   "en": "— they must be equal",
+   "src": "ui"
+  },
+  "ui.99754": {
+   "ar": "الخطة لازم تكون على طرف",
+   "en": "The plan must be on a party",
+   "src": "ui"
+  },
+  "ui.99755": {
+   "ar": "مكان التحميل ومكان التفريغ مطلوبين",
+   "en": "The loading place and the unloading place are required",
+   "src": "ui"
+  },
+  "ui.99756": {
+   "ar": "مكان التحميل ومكان التفريغ ماينفعش يكونوا نفس المكان",
+   "en": "The loading place and the unloading place cannot be the same",
+   "src": "ui"
+  },
+  "ui.99757": {
+   "ar": "نوع العربية مطلوب في الخطة",
+   "en": "The vehicle type is required in the plan",
+   "src": "ui"
+  },
+  "ui.99758": {
+   "ar": "الكمية الإجمالية لازم تكون أكبر من صفر",
+   "en": "The total quantity must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99759": {
+   "ar": "وحدة الكمية «",
+   "en": "The quantity unit «",
+   "src": "ui"
+  },
+  "ui.99760": {
+   "ar": "» مش معروفة (نقلة / طن)",
+   "en": "» is unknown (trip / ton)",
+   "src": "ui"
+  },
+  "ui.99761": {
+   "ar": "السعر المتفق عليه لازم يكون أكبر من صفر",
+   "en": "The agreed price must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99762": {
+   "ar": "وحدة السعر «",
+   "en": "The price unit «",
+   "src": "ui"
+  },
+  "ui.99763": {
+   "ar": "تاريخ بداية الخطة مش سليم",
+   "en": "The plan start date is invalid",
+   "src": "ui"
+  },
+  "ui.99764": {
+   "ar": "تاريخ نهاية الخطة مش سليم",
+   "en": "The plan end date is invalid",
+   "src": "ui"
+  },
+  "ui.99765": {
+   "ar": "نهاية الخطة قبل بدايتها",
+   "en": "The plan end is before its start",
+   "src": "ui"
+  },
+  "ui.99766": {
+   "ar": "العميل نفسه ماينفعش يكون المقاول",
+   "en": "The customer cannot be the contractor",
+   "src": "ui"
+  },
+  "ui.99767": {
+   "ar": "اعتماد التعديل قرار ديزل — مش من حساب العميل",
+   "en": "Approving a change is Diziel's decision — not from the customer account",
+   "src": "ui"
+  },
+  "ui.99768": {
+   "ar": "مفيش حقول مستنية اعتماد على الخطة دي",
+   "en": "No fields are awaiting approval on this plan",
+   "src": "ui"
+  },
+  "ui.99769": {
+   "ar": "الحقل «",
+   "en": "The field «",
+   "src": "ui"
+  },
+  "ui.99770": {
+   "ar": "الخطة غير موجودة",
+   "en": "The plan does not exist",
+   "src": "ui"
+  },
+  "ui.99771": {
+   "ar": "اعتماد خطة النقل قرار ديزل — مش من حساب العميل",
+   "en": "Approving a transport plan is Diziel's decision — not from the customer account",
+   "src": "ui"
+  },
+  "ui.99772": {
+   "ar": "الخطة «",
+   "en": "The plan «",
+   "src": "ui"
+  },
+  "ui.99773": {
+   "ar": "» — الاعتماد بيتم على المسودة بس",
+   "en": "» — approval is on the draft only",
+   "src": "ui"
+  },
+  "ui.99774": {
+   "ar": "مفيش مقاول على الخطة — الاعتماد محتاج مقاول",
+   "en": "No contractor on the plan — approval needs a contractor",
+   "src": "ui"
+  },
+  "ui.99775": {
+   "ar": "جدول السداد فاضي — الخطة ما تتعتمدش من غير مواعيد وطرق سداد",
+   "en": "The payment schedule is empty — the plan is not approved without payment dates and methods",
+   "src": "ui"
+  },
+  "ui.99776": {
+   "ar": "الجدول الزمني ناقص — بداية ونهاية الخطة مطلوبين للاعتماد",
+   "en": "The timeline is incomplete — the plan start and end are required for approval",
+   "src": "ui"
+  },
+  "ui.99777": {
+   "ar": "» — التشغيل بيتم على المعتمدة بس",
+   "en": "» — execution is on the approved only",
+   "src": "ui"
+  },
+  "ui.99778": {
+   "ar": "SELECT qty FROM contract_plan_orders WHERE plan_id=? AND state IN ('متولد','منفذ')",
+   "en": "SELECT qty FROM contract_plan_orders WHERE plan_id=? AND state IN ('متولد','منفذ",
+   "src": "ui"
+  },
+  "ui.99779": {
+   "ar": "» — التوليد على الخطة الشغالة بس",
+   "en": "» — generation is on the working plan only",
+   "src": "ui"
+  },
+  "ui.99780": {
+   "ar": " — مفيش توليد لحد الاستئناف",
+   "en": "— no generation until it resumes",
+   "src": "ui"
+  },
+  "ui.99781": {
+   "ar": "الحقول المعدلة مستنية اعتماد ديزل: ",
+   "en": "Changed fields awaiting Diziel's approval:",
+   "src": "ui"
+  },
+  "ui.99782": {
+   "ar": " — مفيش توليد قبل الاعتماد",
+   "en": "— no generation before approval",
+   "src": "ui"
+  },
+  "ui.99783": {
+   "ar": "السعر من الخطة المتفق عليها — الطلب مايجيبش سعر",
+   "en": "The price comes from the agreed plan — the request carries no price",
+   "src": "ui"
+  },
+  "ui.99784": {
+   "ar": "الكمية المتفق عليها خلصت — مفيش طلبات جديدة على الخطة دي",
+   "en": "The agreed quantity is used up — no new requests on this plan",
+   "src": "ui"
+  },
+  "ui.99785": {
+   "ar": " أكبر من المتبقي ",
+   "en": "is greater than the remaining",
+   "src": "ui"
+  },
+  "ui.99786": {
+   "ar": " — عدّل الطلب أو اعمل إصدار بكمية أكبر",
+   "en": "— change the request or issue a version with a larger quantity",
+   "src": "ui"
+  },
+  "ui.99787": {
+   "ar": "تاريخ النقلة مش سليم",
+   "en": "The trip date is invalid",
+   "src": "ui"
+  },
+  "ui.99788": {
+   "ar": "تاريخ النقلة ",
+   "en": "The trip date",
+   "src": "ui"
+  },
+  "ui.99789": {
+   "ar": " — مدّد الخطة بإصدار جديد بمدى أوسع الأول",
+   "en": "— extend the plan with a new version with a wider range first",
+   "src": "ui"
+  },
+  "ui.99790": {
+   "ar": "طاقة التشغيل خلصت: السقف ",
+   "en": "The execution capacity is used up: the cap",
+   "src": "ui"
+  },
+  "ui.99791": {
+   "ar": " · مستخدم ",
+   "en": "· used",
+   "src": "ui"
+  },
+  "ui.99792": {
+   "ar": " · مطلوب ",
+   "en": "· required",
+   "src": "ui"
+  },
+  "ui.99793": {
+   "ar": "من خطة نقل متعاقد عليها #",
+   "en": "From an agreed transport plan #",
+   "src": "ui"
+  },
+  "ui.99794": {
+   "ar": "رقم الطلب مطلوب",
+   "en": "The request number is required",
+   "src": "ui"
+  },
+  "ui.99795": {
+   "ar": "الطلب «",
+   "en": "The request «",
+   "src": "ui"
+  },
+  "ui.99796": {
+   "ar": "» مش متولد من الخطة دي",
+   "en": "» is not generated from this plan",
+   "src": "ui"
+  },
+  "ui.99797": {
+   "ar": "» متنفذ بالفعل",
+   "en": "» is already executed",
+   "src": "ui"
+  },
+  "ui.99798": {
+   "ar": "الكمية المنفذة لازم تكون أكبر من صفر",
+   "en": "The executed quantity must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99799": {
+   "ar": "الكمية المنفذة ",
+   "en": "The executed quantity",
+   "src": "ui"
+  },
+  "ui.99800": {
+   "ar": " أكبر من كمية الطلب ",
+   "en": "is greater than the request quantity",
+   "src": "ui"
+  },
+  "ui.99801": {
+   "ar": "الخطة ملغاة — مفيش سداد عليها",
+   "en": "The plan is cancelled — there is no payment on it",
+   "src": "ui"
+  },
+  "ui.99802": {
+   "ar": "مبلغ السداد لازم يكون أكبر من صفر",
+   "en": "The payment amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99803": {
+   "ar": "طريقة السداد مطلوبة",
+   "en": "The payment method is required",
+   "src": "ui"
+  },
+  "ui.99804": {
+   "ar": "تاريخ السداد مش سليم (YYYY-MM-DD)",
+   "en": "The payment date is invalid (YYYY-MM-DD)",
+   "src": "ui"
+  },
+  "ui.99805": {
+   "ar": "» — ماينفعش تتعدل",
+   "en": "» — it cannot be changed",
+   "src": "ui"
+  },
+  "ui.99806": {
+   "ar": "سبب التعديل مطلوب (٥ حروف على الأقل) — الإصدار القديم بيتحفظ بسبب التغيير",
+   "en": "The change reason is required (at least 5 characters) — the old version is kept with the change reason",
+   "src": "ui"
+  },
+  "ui.99807": {
+   "ar": "مفيش أي تغيير في التعديل",
+   "en": "There is no change in the edit",
+   "src": "ui"
+  },
+  "ui.99808": {
+   "ar": "الكمية الجديدة لازم تكون أكبر من صفر",
+   "en": "The new quantity must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99809": {
+   "ar": "السعر الجديد لازم يكون أكبر من صفر",
+   "en": "The new price must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99810": {
+   "ar": "الكمية الجديدة ",
+   "en": "The new quantity",
+   "src": "ui"
+  },
+  "ui.99811": {
+   "ar": "وحدة الكمية الجديدة مش معروفة",
+   "en": "The new quantity unit is unknown",
+   "src": "ui"
+  },
+  "ui.99812": {
+   "ar": "وحدة السعر الجديدة مش معروفة",
+   "en": "The new price unit is unknown",
+   "src": "ui"
+  },
+  "ui.99813": {
+   "ar": "تاريخ البداية الجديد مش سليم",
+   "en": "The new start date is invalid",
+   "src": "ui"
+  },
+  "ui.99814": {
+   "ar": "تاريخ النهاية الجديد مش سليم",
+   "en": "The new end date is invalid",
+   "src": "ui"
+  },
+  "ui.99815": {
+   "ar": "قيمة الخطة بعد التعديل ",
+   "en": "The plan value after the change",
+   "src": "ui"
+  },
+  "ui.99816": {
+   "ar": " وجدول السداد الحالي ",
+   "en": "and the current payment schedule",
+   "src": "ui"
+  },
+  "ui.99817": {
+   "ar": " — لازم تبعت جدول سداد جديد مطابق",
+   "en": "— you must send a matching new payment schedule",
+   "src": "ui"
+  },
+  "ui.99818": {
+   "ar": "» — الإيقاف على الخطة الشغالة بس",
+   "en": "» — stopping is on the working plan only",
+   "src": "ui"
+  },
+  "ui.99819": {
+   "ar": "الخطة موقوفة بالفعل",
+   "en": "The plan is already stopped",
+   "src": "ui"
+  },
+  "ui.99820": {
+   "ar": "سبب الإيقاف مطلوب (٣ حروف على الأقل)",
+   "en": "The stop reason is required (at least 3 characters)",
+   "src": "ui"
+  },
+  "ui.99821": {
+   "ar": "» — الاستئناف على الخطة الشغالة بس",
+   "en": "» — resuming is on the working plan only",
+   "src": "ui"
+  },
+  "ui.99822": {
+   "ar": "الخطة مش موقوفة",
+   "en": "The plan is not stopped",
+   "src": "ui"
+  },
+  "ui.99823": {
+   "ar": "غير ذلك",
+   "en": "Other",
+   "src": "ui"
+  },
+  "ui.99824": {
+   "ar": "كود الطرف مطلوب",
+   "en": "The party code is required",
+   "src": "ui"
+  },
+  "ui.99825": {
+   "ar": "الطرف «",
+   "en": "The party «",
+   "src": "ui"
+  },
+  "ui.99826": {
+   "ar": "» مش موجود",
+   "en": "» does not exist",
+   "src": "ui"
+  },
+  "ui.99827": {
+   "ar": "نوع الكيان مطلوب (مصنع · مزرعة · غير ذلك)",
+   "en": "The entity type is required (factory · farm · other)",
+   "src": "ui"
+  },
+  "ui.99828": {
+   "ar": "نوع الكيان «",
+   "en": "The entity type «",
+   "src": "ui"
+  },
+  "ui.99829": {
+   "ar": "وصف الكيان لازم يكون كائن (مفتاح/قيمة)",
+   "en": "The entity description must be an object (key/value)",
+   "src": "ui"
+  },
+  "ui.99830": {
+   "ar": "طاقة التشغيل لازم تكون أكبر من صفر",
+   "en": "The execution capacity must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99831": {
+   "ar": "وحدة الطاقة «",
+   "en": "The capacity unit «",
+   "src": "ui"
+  },
+  "ui.99832": {
+   "ar": "» مش معروفة",
+   "en": "» is unknown",
+   "src": "ui"
+  },
+  "ui.99833": {
+   "ar": "مدة الطاقة «",
+   "en": "The capacity duration «",
+   "src": "ui"
+  },
+  "ui.99834": {
+   "ar": "سلوك التعدي «",
+   "en": "The override behaviour «",
+   "src": "ui"
+  },
+  "ui.99835": {
+   "ar": "» مش معروف",
+   "en": "» is unknown",
+   "src": "ui"
+  },
+  "ui.99836": {
+   "ar": "مفيش أي تغيير في بيانات الكيان",
+   "en": "There is no change in the entity data",
+   "src": "ui"
+  },
+  "ui.99837": {
+   "ar": "تعديل بيانات الكيان بعد الاعتماد",
+   "en": "Changing the entity data after approval",
+   "src": "ui"
+  },
+  "ui.99838": {
+   "ar": "اليوم مش سليم",
+   "en": "The day is invalid",
+   "src": "ui"
+  },
+  "ui.99839": {
+   "ar": "» موقوف — مش بيقدّم",
+   "en": "» is stopped — it does not submit",
+   "src": "ui"
+  },
+  "ui.99840": {
+   "ar": "نوع المقدّم لازم يكون وكيل أو مورد",
+   "en": "The bidder type must be an agent or a supplier",
+   "src": "ui"
+  },
+  "ui.99841": {
+   "ar": "سعر التقديم لازم يكون أكبر من صفر",
+   "en": "The bid price must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99842": {
+   "ar": "عدد العربيات لازم يكون أكبر من صفر",
+   "en": "The number of vehicles must be greater than zero",
+   "src": "ui"
+  },
+  "ui.99843": {
+   "ar": "تاريخ الإتاحة مش سليم",
+   "en": "The availability date is invalid",
+   "src": "ui"
+  },
+  "ui.99844": {
+   "ar": " وموقوفة",
+   "en": "and stopped",
+   "src": "ui"
+  },
+  "ui.99845": {
+   "ar": " — التقديم على الخطة وهي شغالة بس",
+   "en": "— bidding is on the plan while it is working only",
+   "src": "ui"
+  },
+  "ui.99846": {
+   "ar": "التقديم غير موجود",
+   "en": "The bid does not exist",
+   "src": "ui"
+  },
+  "ui.99847": {
+   "ar": "ده تقديم طرف تاني",
+   "en": "This is another party's bid",
+   "src": "ui"
+  },
+  "ui.99848": {
+   "ar": "التقديم «",
+   "en": "The bid «",
+   "src": "ui"
+  },
+  "ui.99849": {
+   "ar": "» — السحب على المقدّم بس",
+   "en": "» — withdrawal is for the bidder only",
+   "src": "ui"
+  },
+  "ui.99850": {
+   "ar": "القرار لازم يكون accept أو reject",
+   "en": "The decision must be accept or reject",
+   "src": "ui"
+  },
+  "ui.99851": {
+   "ar": "» — القرار على المقدّم بس",
+   "en": "» — the decision is on the bid only",
+   "src": "ui"
+  },
+  "ui.99852": {
+   "ar": "» — التعاقد على الخطة الشغالة بس",
+   "en": "» — contracting is on the working plan only",
+   "src": "ui"
+  },
+  "ui.99853": {
+   "ar": "العقد «",
+   "en": "The contract «",
+   "src": "ui"
+  },
+  "ui.99854": {
+   "ar": "» — الإرسال على المسودة بس",
+   "en": "» — sending is on the draft only",
+   "src": "ui"
+  },
+  "ui.99855": {
+   "ar": "العقد ده على طرف تاني",
+   "en": "This contract is on another party",
+   "src": "ui"
+  },
+  "ui.99856": {
+   "ar": "» — التوقيع على العقد المرسل بس",
+   "en": "» — signing is on the sent contract only",
+   "src": "ui"
+  },
+  "ui.99857": {
+   "ar": "العقد اتغيّر — اطلب نسخة جديدة قبل التوقيع",
+   "en": "The contract changed — request a new copy before signing",
+   "src": "ui"
+  },
+  "ui.99858": {
+   "ar": "خطط النقل المتعاقد عليها لحسابات العملاء",
+   "en": "The agreed transport plans for customer accounts",
+   "src": "ui"
+  },
+  "ui.99859": {
+   "ar": "إصدار v1",
+   "en": "Issue v1",
+   "src": "ui"
+  },
+  "ui.99860": {
+   "ar": "تعديل — إصدار v",
+   "en": "A change — issue v",
+   "src": "ui"
+  },
+  "ui.99861": {
+   "ar": "لا توجد بوليصة للنقلة — إصدار البوليصة مطلوب قبل التحميل",
+   "en": "There is no bill of lading for the trip — issuing it is required before loading",
+   "src": "ui"
+  },
+  "ui.99862": {
+   "ar": "توقيع السواق على إقرار التضامن مطلوب — اطلبه من تطبيق السواق أو سجّله من شاشة النقلة",
+   "en": "The driver's signature on the joint liability declaration is required — request it from the driver app or record it from the",
+   "src": "ui"
+  },
+  "ui.99863": {
+   "ar": "السواق اتغير بعد التوقيع — السواق الجديد لازم يمضي إقرار التضامن قبل بدء النقلة",
+   "en": "The driver changed after signing — the new driver must sign the joint liability declaration before the trip starts",
+   "src": "ui"
+  },
+  "ui.99864": {
+   "ar": "money.permits_cost (حقل جديد: تكلفة التصاريح)",
+   "en": "money.permits_cost (a new field: the permits cost)",
+   "src": "ui"
+  },
+  "ui.99865": {
+   "ar": "parties.receiver.* (حقول جديدة على النقلة)",
+   "en": "parties.receiver.* (new fields on the trip)",
+   "src": "ui"
+  },
+  "ui.99866": {
+   "ar": "route.times (أوقات وصل/بدأ/خلص + المصدر — جديدة)",
+   "en": "route.times (arrival/start/finish times + the source — new)",
+   "src": "ui"
+  },
+  "ui.99867": {
+   "ar": "cargo.declared_value (جديد)",
+   "en": "cargo.declared_value (new)",
+   "src": "ui"
+  },
+  "ui.99868": {
+   "ar": "cargo.requirements (جديد)",
+   "en": "cargo.requirements (new)",
+   "src": "ui"
+  },
+  "ui.99869": {
+   "ar": "ربط عرض السعر (تعذّرت قراءة العرض — أرقام وشروط ناقصة)",
+   "en": "Linking the quote (could not read the quote — figures and terms missing)",
+   "src": "ui"
+  },
+  "ui.99870": {
+   "ar": "شركة الشبكة العنكبوتية للنقل البري (ديزل)",
+   "en": "The Spider Web Road Transport Company (Diziel)",
+   "src": "ui"
+  },
+  "ui.99871": {
+   "ar": "qrgen: النص أطول من ٤٢ بايت",
+   "en": "qrgen: the text is longer than 42 bytes",
+   "src": "ui"
+  },
+  "ui.99872": {
+   "ar": "الأصل · أبيض · نسخة العميل (الشاحن)",
+   "en": "The original · white · the customer copy (the shipper)",
+   "src": "ui"
+  },
+  "ui.99873": {
+   "ar": "نسخة العميل (الشاحن)",
+   "en": "The customer copy (the shipper)",
+   "src": "ui"
+  },
+  "ui.99874": {
+   "ar": "بنفسجي · نسخة الوكيل",
+   "en": "Purple · the agent copy",
+   "src": "ui"
+  },
+  "ui.99875": {
+   "ar": "نسخة الوكيل",
+   "en": "The agent copy",
+   "src": "ui"
+  },
+  "ui.99876": {
+   "ar": "مرجع العملية مطبوع عليها",
+   "en": "The operation reference is printed on it",
+   "src": "ui"
+  },
+  "ui.99877": {
+   "ar": "أزرق · نسخة مالك العربية",
+   "en": "Blue · the vehicle owner copy",
+   "src": "ui"
+  },
+  "ui.99878": {
+   "ar": "نسخة مالك العربية",
+   "en": "The vehicle owner copy",
+   "src": "ui"
+  },
+  "ui.99879": {
+   "ar": "لمتابعة النقلة على عربيته",
+   "en": "To follow the trip on their vehicle",
+   "src": "ui"
+  },
+  "ui.99880": {
+   "ar": "برتقالي · نسخة السائق",
+   "en": "Orange · the driver copy",
+   "src": "ui"
+  },
+  "ui.99881": {
+   "ar": "نسخة السائق",
+   "en": "The driver copy",
+   "src": "ui"
+  },
+  "ui.99882": {
+   "ar": "تتوقّع من السائق في تطبيقه قبل التحرك",
+   "en": "Expected from the driver in their app before departure",
+   "src": "ui"
+  },
+  "ui.99883": {
+   "ar": "وردي · نسخة المستلم",
+   "en": "Pink · the receiver copy",
+   "src": "ui"
+  },
+  "ui.99884": {
+   "ar": "نسخة المستلم",
+   "en": "The receiver copy",
+   "src": "ui"
+  },
+  "ui.99885": {
+   "ar": "بتتفضل مع المستلم وقت الاستلام",
+   "en": "It stays with the receiver at collection",
+   "src": "ui"
+  },
+  "ui.99886": {
+   "ar": "رمادي · نسخة ديزل الداخلية",
+   "en": "Grey · Diziel's internal copy",
+   "src": "ui"
+  },
+  "ui.99887": {
+   "ar": "نسخة ديزل الداخلية",
+   "en": "Diziel's internal copy",
+   "src": "ui"
+  },
+  "ui.99888": {
+   "ar": "للملف الداخلي فقط — لا تُسلَّم لطرف خارجي",
+   "en": "For the internal file only — not handed to an outside party",
+   "src": "ui"
+  },
+  "ui.99889": {
+   "ar": "أصفر · نسخة الجهة المشغّلة والسائق",
+   "en": "Yellow · the operating party and driver copy",
+   "src": "ui"
+  },
+  "ui.99890": {
+   "ar": "نسخة الجهة المشغّلة والسائق",
+   "en": "The operating party and driver copy",
+   "src": "ui"
+  },
+  "ui.99891": {
+   "ar": "بترجع موقعة بإثبات التسليم",
+   "en": "It comes back signed with proof of delivery",
+   "src": "ui"
+  },
+  "ui.99892": {
+   "ar": "الأدوار",
+   "en": "The roles",
+   "src": "ui"
+  },
+  "ui.99893": {
+   "ar": "المسؤولية والتأمين",
+   "en": "Liability and insurance",
+   "src": "ui"
+  },
+  "ui.99894": {
+   "ar": "التحميل والتفريغ والانتظار",
+   "en": "Loading, unloading and waiting",
+   "src": "ui"
+  },
+  "ui.99895": {
+   "ar": "التأخير",
+   "en": "Delay",
+   "src": "ui"
+  },
+  "ui.99896": {
+   "ar": "جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.",
+   "en": "The late delivery penalty is 0.5% of the freight per day, with a maximum of 10% of the freight",
+   "src": "ui"
+  },
+  "ui.99897": {
+   "ar": "العجز والتلف",
+   "en": "Shortage and damage",
+   "src": "ui"
+  },
+  "ui.99898": {
+   "ar": "أي عجز أو تلف بيتثبت في البوليصة وقت الاستلام بالكمية والسبب والصور، وبتراجع قيمتها على حساب الجهة المشغّلة.",
+   "en": "Any shortage or damage is recorded on the bill of lading at receipt with the quantity, cause and photos, and the value is reviewed",
+   "src": "ui"
+  },
+  "ui.99899": {
+   "ar": "التحصيل باسم شركة الشبكة العنكبوتية للنقل البري، خلال ٧ أيام من تسليم الفاتورة من ديزل بالبريدية.",
+   "en": "Collection in the name of the Spider Web Road Transport Company, within 7 days of delivering the invoice",
+   "src": "ui"
+  },
+  "ui.99900": {
+   "ar": "مدة الاتفاق",
+   "en": "The agreement period",
+   "src": "ui"
+  },
+  "ui.99901": {
+   "ar": "سنة من تاريخ الموافقة، وتتجدد تلقائي، وأي طرف يقدر ينهيه بإخطار قبلها بـ ٣٠ يوم.",
+   "en": "One year from the approval date, renewed automatically, and either party can end it with 30 days' notice.",
+   "src": "ui"
+  },
+  "ui.99902": {
+   "ar": "التعديل والتحقق",
+   "en": "Amendment and verification",
+   "src": "ui"
+  },
+  "ui.99903": {
+   "ar": "ديزل بتصرف مستحق الجهة المشغّلة بعد استلام إثبات التسليم والتوقيع. العهدة والحجز وخصم المكتب بيتخصموا في كشف الحساب.",
+   "en": "Diziel pays the operating party's dues after receiving proof of delivery and the signature. The custody and the hold",
+   "src": "ui"
+  },
+  "ui.99904": {
+   "ar": "وعاء الضريبة مش محدد على الطلب — اختار «إجمالي» أو «عمولة» الأول",
+   "en": "The tax base is not set on the request — choose «total» or «commission» first",
+   "src": "ui"
+  },
+  "ui.99905": {
+   "ar": "الضريبة غير محسوبة على البوليصة",
+   "en": "Tax is not calculated on the bill of lading",
+   "src": "ui"
+  },
+  "ui.99906": {
+   "ar": "نسبة الضريبة على البوليصة ",
+   "en": "The tax rate on the bill of lading",
+   "src": "ui"
+  },
+  "ui.99907": {
+   "ar": "% ليست ١٤٪",
+   "en": "% is not 14%",
+   "src": "ui"
+  },
+  "ui.99908": {
+   "ar": "وعاء الضريبة على النقلة = العمولة، والضريبة المحسوبة ",
+   "en": "The tax base on the trip = the commission, and the calculated tax",
+   "src": "ui"
+  },
+  "ui.99909": {
+   "ar": "العمولة غير مسجّلة",
+   "en": "The commission is not recorded",
+   "src": "ui"
+  },
+  "ui.99910": {
+   "ar": "الضريبة المحسوبة ",
+   "en": "The calculated tax",
+   "src": "ui"
+  },
+  "ui.99911": {
+   "ar": ") ولا على العمولة (",
+   "en": ") nor on the commission (",
+   "src": "ui"
+  },
+  "ui.99912": {
+   "ar": "وثيقة رقم ",
+   "en": "Policy number",
+   "src": "ui"
+  },
+  "ui.99913": {
+   "ar": "سارية حتى ",
+   "en": "Valid until",
+   "src": "ui"
+  },
+  "ui.99914": {
+   "ar": "مراجعة المحامي للبنود (المالك)",
+   "en": "The lawyer's review of the terms (the owner)",
+   "src": "ui"
+  },
+  "ui.99915": {
+   "ar": "تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)",
+   "en": "Recording the commercial register and tax number in settings (the system manager)",
+   "src": "ui"
+  },
+  "ui.99916": {
+   "ar": "وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)",
+   "en": "The tax base on the commission (the accountant's rule: 14% on the total or on the commission)",
+   "src": "ui"
+  },
+  "ui.99917": {
+   "ar": "مكان التحميل غير مسجَّل على العرض",
+   "en": "The loading place is not recorded on the quote",
+   "src": "ui"
+  },
+  "ui.99918": {
+   "ar": "مكان التنزيل غير مسجَّل على العرض",
+   "en": "The unloading place is not recorded on the quote",
+   "src": "ui"
+  },
+  "ui.99919": {
+   "ar": " (الأوبريشن)",
+   "en": "(operations)",
+   "src": "ui"
+  },
+  "ui.99920": {
+   "ar": "البوليصة محتاجة القيمة المعلنة للبضاعة — اكتبها في عرض السعر أو على النقلة (الأوبريشن)",
+   "en": "The bill of lading needs the declared cargo value — enter it in the quote or on the trip (operations",
+   "src": "ui"
+  },
+  "ui.99921": {
+   "ar": "رقم وثيقة تأمين الناقل مسجَّل على الشاحنة",
+   "en": "The carrier's insurance policy number is recorded on the truck",
+   "src": "ui"
+  },
+  "ui.99922": {
+   "ar": "اتسلمت كاملة",
+   "en": "Delivered in full",
+   "src": "ui"
+  },
+  "ui.99923": {
+   "ar": "copyKey؟",
+   "en": "copyKey?",
+   "src": "ui"
+  },
+  "ui.99924": {
+   "ar": "العطلة (غرامة التأخير)",
+   "en": "Detention (the late penalty)",
+   "src": "ui"
+  },
+  "ui.99925": {
+   "ar": "العطلة — مين يتحملها وكسر المدة",
+   "en": "Detention — who bears it and the period breakdown",
+   "src": "ui"
+  },
+  "ui.99926": {
+   "ar": "التصفية (النقل المحلي)",
+   "en": "Settlement (domestic transport)",
+   "src": "ui"
+  },
+  "ui.99927": {
+   "ar": "١. لا تصفية إلا بثلاثة شروط: تسليم البوليصة، وسلامة البضاعة، وموافقة العميل على الصرف.",
+   "en": "1. No settlement except on three conditions: the bill of lading delivered, the cargo intact, and the customer's approval of",
+   "src": "ui"
+  },
+  "ui.99928": {
+   "ar": "٢. الصرف يتم على الحسابات التي يعتمدها مالك السيارة لإدارة الحسابات، لا على أي حساب آخر.",
+   "en": "2. Payment is made to the accounts the vehicle owner approves for accounts management, not to any",
+   "src": "ui"
+  },
+  "ui.99929": {
+   "ar": "٣. المسؤول عن التصفية: مالك السيارة.",
+   "en": "3. The person responsible for settlement: the vehicle owner.",
+   "src": "ui"
+  },
+  "ui.99930": {
+   "ar": "توقيع السواق على إقرار التضامن مع مالك الوحدة قبل التحميل (الأوبريشن)",
+   "en": "The driver's signature on the joint liability declaration with the unit owner before loading (operations)",
+   "src": "ui"
+  },
+  "ui.99931": {
+   "ar": "الوسيط",
+   "en": "The broker",
+   "src": "ui"
+  },
+  "ui.99932": {
+   "ar": "الجهة المشغّلة (المسؤولة عن النقل)",
+   "en": "The operating party (responsible for transport)",
+   "src": "ui"
+  },
+  "ui.99933": {
+   "ar": "مرجع عملية الوكيل",
+   "en": "The agent operation reference",
+   "src": "ui"
+  },
+  "ui.99934": {
+   "ar": "المسار والأوقات",
+   "en": "The route and the times",
+   "src": "ui"
+  },
+  "ui.99935": {
+   "ar": " (حسب عرض السعر)",
+   "en": "(according to the quote)",
+   "src": "ui"
+  },
+  "ui.99936": {
+   "ar": "نقاط الرحلة",
+   "en": "The trip stops",
+   "src": "ui"
+  },
+  "ui.99937": {
+   "ar": " · الهاتف: ",
+   "en": "· phone:",
+   "src": "ui"
+  },
+  "ui.99938": {
+   "ar": "التأمين والمسؤولية",
+   "en": "Insurance and liability",
+   "src": "ui"
+  },
+  "ui.99939": {
+   "ar": "مسدَّد بالكامل",
+   "en": "Paid in full",
+   "src": "ui"
+  },
+  "ui.99940": {
+   "ar": "الأجرة",
+   "en": "The fare",
+   "src": "ui"
+  },
+  "ui.99941": {
+   "ar": "التوقيعات الإلكترونية",
+   "en": "The electronic signatures",
+   "src": "ui"
+  },
+  "ui.99942": {
+   "ar": "إقرار التضامن عند التحميل",
+   "en": "The joint liability declaration at loading",
+   "src": "ui"
+  },
+  "ui.99943": {
+   "ar": "تأكيد الأطراف",
+   "en": "The parties' confirmation",
+   "src": "ui"
+  },
+  "ui.99944": {
+   "ar": "<span style=\"color:#5b6b7c\">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>",
+   "en": "<span style=\"color:#5b6b7c\">— (optional: filled if the customer has their own bill of lading)</spa",
+   "src": "ui"
+  },
+  "ui.99945": {
+   "ar": "<span style=\"color:#5b6b7c\">— (يتكتب لو التحميل من مقاول)</span>",
+   "en": "<span style=\"color:#5b6b7c\">— (filled if loading is from a contractor)</span>",
+   "src": "ui"
+  },
+  "ui.99946": {
+   "ar": "شركة الشبكة العنكبوتية للنقل البري",
+   "en": "The Spider Web Road Transport Company",
+   "src": "ui"
+  },
+  "ui.99947": {
+   "ar": "العلامة التجارية",
+   "en": "The brand",
+   "src": "ui"
+  },
+  "ui.99948": {
+   "ar": "ديزل Diziel",
+   "en": "Diziel",
+   "src": "ui"
+  },
+  "ui.99949": {
+   "ar": "رقم التسجيل (السجل التجاري)",
+   "en": "Registration number (commercial register)",
+   "src": "ui"
+  },
+  "ui.99950": {
+   "ar": "<div class=\"tst-bar\">بيانات اختبار — غير صالحة للشحن</div>",
+   "en": "<div class=\"tst-bar\">Test data — not valid for shipping</div>",
+   "src": "ui"
+  },
+  "ui.99951": {
+   "ar": "<div class=\"tst-wm\"><span>بيانات اختبار</span></div>",
+   "en": "<div class=\"tst-wm\"><span>Test data</span></div>",
+   "src": "ui"
+  },
+  "ui.99952": {
+   "ar": "طلب العرض",
+   "en": "Requesting the quote",
+   "src": "ui"
+  },
+  "ui.99953": {
+   "ar": "التسعير والتفاوض",
+   "en": "Pricing and negotiation",
+   "src": "ui"
+  },
+  "ui.99954": {
+   "ar": "الإسناد وموافقة العميل",
+   "en": "Assignment and customer approval",
+   "src": "ui"
+  },
+  "ui.99955": {
+   "ar": "العجز والنزاع والعهدة",
+   "en": "Shortage, dispute and custody",
    "src": "ui"
   }
  }
