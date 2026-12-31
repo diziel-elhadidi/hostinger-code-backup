@@ -69,12 +69,16 @@ clear('insure_policy_gate');
 t('من غير رقم وثيقة الناقل = مفيش منع (الرقم اختياري)', () => {
   const r = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('لسه بيمنع بسبب الرقم: ' + JSON.stringify(r));
-  if (r.length !== 0) throw new Error('أسباب تانية ظهرت والشروط كلها مقفولة: ' + JSON.stringify(r));
+  // ٣١ ديسمبر ٢٠٢٦: بوابة «القيمة المعلنة» (مفتاحها منفصل، وتتغطى في فحصها) بتمنع لقطة ناقصة —
+  // مش موضوع الفحص هنا. أي سبب **تاني** غيرها = فشل.
+  const _other = r.filter((x) => !/القيمة المعلنة/.test(String(x)));
+  if (_other.length) throw new Error('أسباب تانية ظهرت والشروط كلها مقفولة: ' + JSON.stringify(_other));
 });
 t('برقم وثيقة مسجّل = برضه مفيش منع (الرقم بيتكتب لو موجود)', () => {
   const r = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('السبب ظهر والرقم مسجّل');
-  if (r.length !== 0) throw new Error('أسباب تانية ظهرت: ' + JSON.stringify(r));
+  const _other2 = r.filter((x) => !/القيمة المعلنة/.test(String(x)));
+  if (_other2.length) throw new Error('أسباب تانية ظهرت: ' + JSON.stringify(_other2));
 });
 t('قيمة المفتاح مالهاش أي تأثير: غياب / off / false / "true" = مفيش منع في الحالات كلها', () => {
   const seen = [];

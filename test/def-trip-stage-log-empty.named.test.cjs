@@ -17,6 +17,9 @@ N.ok(SG.view(s.op).length === 0, 'سجل الأحداث فاضي فعلًا (م�
 N.ok(SG.stageNoOf(op) === SG.NUM.CREATE, 'stageNoOf من السجل بس = ١ (كان ١٣ من الحالة)', SG.stageNoOf(op));
 N.ok(SG.stageIndicatorOf(op) === SG.STATUS_STAGE['تم التسليم'], 'stageIndicatorOf لسه بيقول ١٣ كمؤشر حالة', SG.stageIndicatorOf(op));
 SG.rec(s.op, 3, { user: 'ops1', role: 'operations', source: 'office' });
-N.ok(SG.stageNoOf(op) === 3, 'بعد تسجيل حدث، stageNoOf بقى ٣', SG.stageNoOf(op));
+// DEF-093 (٣١ ديسمبر ٢٠٢٦): تسجيل حدث على نقلة عليها عربية وسواق بيسجّل **الإسناد (٤)** كمان —
+  // «مرحلة الإسناد تُسجَّل أول ما يكون على النقلة مركبة وسائق». فالسجل بيبقى [١، ٣، ٤].
+  N.ok(SG.stageNoOf(op) === SG.NUM.ASSIGN, 'بعد تسجيل حدث على نقلة مسندة، stageNoOf = الإسناد (٤)', { got: SG.stageNoOf(op), assign: SG.NUM.ASSIGN });
+  N.ok(SG.view(s.op).some((e) => +e.stage === 3), 'والحدث اللي اتسجل (٣) موجود في السجل', SG.view(s.op).map((e) => e.stage));
 N.ok(SG.stageIndicatorOf(op) === 13, 'المؤشر فضل ١٣ (الحالة ما اتغيّرتش)', SG.stageIndicatorOf(op));
 N.done();
