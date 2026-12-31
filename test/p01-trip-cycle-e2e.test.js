@@ -340,11 +340,12 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: r.status === 200, detail: S(r) + ' · ' + JSON.stringify(row || null) };
   });
 
-  await step('A18', 'القفل المالي للنقلة', async () => {
-    const r = await H.call('PUT', '/api/operations/' + tripCode, { cookie: ACC, body: { status: 'مقفلة مالياً' } });
-    try { D.bump(); } catch (e) {}
-    const row = D.db.prepare('SELECT status FROM operations WHERE code=?').get(tripCode);
-    return { ok: r.status === 200 && row && row.status === 'مقفلة مالياً', detail: S(r) + ' · status=' + (row && row.status) };
+  await step('A18', 'القفل المالي (تلقائي جوه مسار التسوية)', async () => {
+    // قرار محمد ٣١/١٢: القفل المالي بيتم بعد اعتماد التسوية كخطوة أخيرة آلية — مش تعديل حالة منفصل
+    const row = D.db.prepare('SELECT status,settled,closed_by FROM operations WHERE code=?').get(tripCode);
+    const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE entity='operations' AND code=? AND action='fin_close_via_settle'").get(tripCode);
+    return { ok: row && row.status === 'مقفلة مالياً' && row.settled === 'نعم' && aud && +aud.c > 0,
+      detail: JSON.stringify(row || null) + ' · audit=' + (aud && aud.c) };
   });
 
   await step('A20', 'كشف حساب العميل', async () => {
