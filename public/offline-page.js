@@ -1,0 +1,2 @@
+// UI-026: اتشال من offline.html لأن CSP (script-src 'self') بيمنع الـinline.
+(function(){var k="dz-off-retry";var n=+(sessionStorage.getItem(k)||0);var a=document.querySelector("a.b");a.addEventListener("click",function(e){e.preventDefault();sessionStorage.setItem(k,"0");location.reload();});if(navigator.onLine&&n<2){sessionStorage.setItem(k,n+1);setTimeout(function(){location.reload();},2500);}else{sessionStorage.setItem(k,"0");}})();
