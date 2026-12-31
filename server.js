@@ -1891,6 +1891,9 @@ async function apiInner(req, res, url) {
   if (await require('./intlprice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
   if (await require('./lockouts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // UJ-SC-08: عرض/فك أقفال الدخول (أدمن أو تنفيذي بس)
   if (await require('./acqcost').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf: (m) => new HttpErr(404, m || 'مسار غير معروف'), url: new URL(String(req.url || '/'), 'http://x') })) return;   // UJ-AQC-6: تكلفة اكتساب العميل — الموديول كان جاهز (acqcost.js) ومش متوصل بأي راوت
+  // DEAD-BUTTON-API-ASSETS (٣١ ديسمبر ٢٠٢٦): assets.js كان جاهز بكل راوتاته وregister() ومحدش بيناديها —
+  // الشاشة بتنادي /api/assets والسيرفر بيرجّع 404. السطر ده هو التسجيل الناقص.
+  if (await require('./assets').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf: (m) => new HttpErr(404, m || 'مسار غير معروف') })) return;
   if (await require('./salesconfirmlink').route({ req, res, p, method, send, readBody, ip, tooMany: (k, n) => TR.tooMany(k, n) })) return;   // بند ٤٠٨ + ١٦٨: رابط تأكيد العميل على عرض السعر (عام بتوكن + حد ٣٠/دقيقة لكل IP)   // بند ٤٠٨ + ١٦٨ (قرار محمد ١٧ ديسمبر): رابط تأكيد العميل على عرض السعر المرقّم — عام بتوكن، قبل بلوكات public
   if (await require('./followups').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // شاشة المتابعات (بند محمد 92447053)
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
