@@ -57,17 +57,11 @@ function ensure() {
 
 // النسب الحالية للنقلة الفردية — من pricelayer
 function cfg() {
-  // ٣١ ديسمبر ٢٠٢٦ (MONEY-SINGLE-ENGINE): النسب الافتراضية من محرك الفلوس الواحد (moneyrule/ratedefaults)،
-  // مش من ratesFor القديم — عشان الشاشة والحساب مايختلفوش.
-  let c = null; try { c = require('./moneyrule').cfgFromDb(); } catch (e) { c = null; }
+  // شاشة التقسيم بتقرا نسبها من طبقة الأسعار (ratesFor) — نفس المكان اللي saveCfg بيكتب فيه،
+  // فتعديل الشاشة يفضل شغال. الحساب نفسه في moneyrule.
   const r = PL.ratesFor('single');
-  let insPct = 0; try { insPct = PL.insuranceOn() ? (c ? c.ins_reserve : +PL.insuranceReservePct()) : 0; } catch (e) { insPct = 0; }
-  return {
-    admin_fee_pct: c ? c.admin : r.admin_pct,
-    diesel_margin_pct: c ? c.diesel : r.comm_pct,
-    agent_commission_pct: c ? c.agent : r.agent_pct,
-    insurance_reserve_pct: insPct,
-  };
+  let insPct = 0; try { insPct = PL.insuranceOn() ? +PL.insuranceReservePct() : 0; } catch (e) { insPct = 0; }
+  return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct, insurance_reserve_pct: insPct };
 }
 
 // تعديل النسب من شاشة trip-split بيكتب في نفس مكان pricelayer (pricing.sales_layer.cases.single)
@@ -169,6 +163,7 @@ function resolve(operation) {
   const ov = overrideOf(operation);
   const out = { source: ov ? 'trip' : 'settings', operation: String(operation || '') || null, override: null, pct: {} };
   for (const k of KEYS) out.pct[k] = ov && ov[k] != null ? +ov[k] : base[k];
+  Object.defineProperty(out.pct, '__source', { value: out.source, enumerable: false });
   out.pct_text = Object.fromEntries(KEYS.map((k) => [k, pct100(out.pct[k])]));
   // أساس العمولة: تجاوز النقلة (لو متسجل وقيمة معروفة) > إعداد المالك في شاشة الإعدادات
   const _ovBase = ov && ov.commission_base != null ? String(ov.commission_base) : '';
@@ -306,10 +301,13 @@ function calc(price, pct, insurance, basis, operation) {
   // النسب الخاصة بالنقلة/الشاشة بتتمرر للمحرك الواحد — مش محرك تاني
   // النسب بتيجي أحيانًا كنسبة مئوية (٥ = ٥٪) وأحيانًا ككسر (٠٫٠٥) — المحرك بيشتغل بالكسر
   const _frac = (v) => { const x = +v; if (!Number.isFinite(x) || x < 0) return null; return x > 1 ? x / 100 : x; };
+  // النسب بتتحسب تجاوزًا للمحرك **بس** لما تكون جاية من تجاوز نقلة مسجّل. لو جاية من إعدادات الشاشة،
+  // المحرك بيقرا إعداداته هو — وإلا تبقى مصدرين لنفس الرقم (وده اللي كان بيطلع ٧٪ بدل ٨٪).
+  const _isTripOverride = !!(p && p.__source === 'trip');
   const _cfgOver = {};
-  if (p && _frac(p.admin_fee_pct) != null) _cfgOver.admin = _frac(p.admin_fee_pct);
-  if (p && _frac(p.agent_commission_pct) != null) _cfgOver.agent = _frac(p.agent_commission_pct);
-  if (p && _frac(p.diesel_margin_pct) != null) _cfgOver.diesel = _frac(p.diesel_margin_pct);
+  if (_isTripOverride && _frac(p.admin_fee_pct) != null) _cfgOver.admin = _frac(p.admin_fee_pct);
+  if (_isTripOverride && _frac(p.agent_commission_pct) != null) _cfgOver.agent = _frac(p.agent_commission_pct);
+  if (_isTripOverride && _frac(p.diesel_margin_pct) != null) _cfgOver.diesel = _frac(p.diesel_margin_pct);
   if (ins > 0) { _cfgOver.ins_mode = 'fixed'; _cfgOver.ins_fixed = ins; }
   const m = MR.split(P, _truck, { cfg: _cfgOver });
   if (!m || !m.ok) return null;

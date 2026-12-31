@@ -127,11 +127,16 @@ function insuranceMode() {
 function insuranceFixedAmount() {
   try { const v = +((D.getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { return 0; }
 }
+// ٣١ ديسمبر ٢٠٢٦ (MONEY-SINGLE-ENGINE · خطوة ١): قراءة الإعدادات من مصدر واحد — moneyrule.cfgFromDb.
+// نفس المفاتيح ونفس الافتراضيات بالحرف، فمفيش أي رقم بيتغيّر — بس مفيش قراءتين لنفس الإعداد.
+function _mrCfg() { try { return require('./moneyrule').cfgFromDb(); } catch (e) { return null; } }
 function dieselCommissionPct() {
+  const c = _mrCfg(); if (c && Number.isFinite(c.diesel) && c.diesel >= 0 && c.diesel < 0.9) return c.diesel;
   try { const v = +((D.getSettings() || {}).diesel_commission_pct); if (Number.isFinite(v) && v >= 0 && v < 0.9) return v; } catch (e) { }
   return RD.DEFAULT_DIESEL_COMMISSION_PCT;
 }
 function insuranceReservePct() {
+  const c = _mrCfg(); if (c && Number.isFinite(c.ins_reserve) && c.ins_reserve >= 0 && c.ins_reserve < 0.9) return c.ins_reserve;
   try {
     const v = +((D.getSettings() || {}).insurance_reserve_pct);
     if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;

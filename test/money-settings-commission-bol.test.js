@@ -118,7 +118,8 @@ ok(r2(cA.diesel_margin) === r2(r2(cA.base - cA.admin_fee) - cA.truck_take - cA.a
 ok(r2(cB.diesel_margin) === r2(r2(cB.base - cB.admin_fee) - cB.truck_take - cB.agent_commission - (cB.insurance_reserved || 0)), '(٤) النقلة B: ديزل من غير سعر مورد = الوعاء − العربية الافتراضية − الوكيل − التأمين', r2(cB.diesel_margin));
 // ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠، والعربية = اللي قبل الضريبة − العمولة
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية مش نسبة — من غير سعر مورد مسجّل بتاخد ٨٠٪ من السعر، والباقي بيتقسم
-ok(r2(cA.truck_take) === r2(100000 / 1.2) && r2(cB.truck_take) === r2(100000 / 1.2), '(٤) نصيب العربية = السعر ÷ (١+markup) — العربية × ١٫٢ = سعر العميل', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
+// ٣١ ديسمبر ٢٠٢٦ (الموديل الموحّد): المالك = سعر العميل − التأمين − الوكيل − الديزل (الباقي)
+ok(r2(cA.truck_take) === r2(r2(cA.base - cA.admin_fee) - (cA.insurance_reserved || 0) - cA.agent_commission - cA.diesel_margin) && r2(cB.truck_take) === r2(r2(cB.base - cB.admin_fee) - (cB.insurance_reserved || 0) - cB.agent_commission - cB.diesel_margin), '(٤) نصيب العربية = الباقي بعد التأمين والوكيل والديزل', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
 
 // ---------------------------------------------------------------------------
 // ٥) رسم البوليصة: افتراضي من الإعدادات + تعديل على طلب واحد + بند الفاتورة
