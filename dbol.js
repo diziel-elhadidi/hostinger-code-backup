@@ -227,7 +227,7 @@ function finance(bolNo) {
   if (m.supplier_total != null) lines.push({ side: 'supplier', label: 'إجمالي المورد', amount: r2(m.supplier_total) });
   if (m.vat_registered && m.vat_recorded != null) lines.push({ side: 'client', label: 'ضريبة القيمة المضافة', amount: r2(m.vat_recorded) });
   let commission = null;
-  try { const t = db.prepare('SELECT commission FROM operations WHERE code=?').get(String(b.op_code)); commission = t && t.commission != null ? r2(t.commission) : null; } catch (e) {}
+  try { const t = db.prepare('SELECT commission FROM operations WHERE code=?').get(String(b.op_code)); commission = t && t.commission != null ? r2(t.commission) : null; } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'dbol.js:230' }); } catch (z) { console.error('dbol.js:230: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } }
   if (commission != null) lines.push({ side: 'diesel', label: 'عمولة ديزل', amount: commission });
   const net = (m.client_total != null && m.supplier_total != null) ? r2(m.client_total - m.supplier_total) : null;
   let payments = [], settled = [];

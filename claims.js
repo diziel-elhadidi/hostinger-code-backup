@@ -77,7 +77,7 @@ function postClaim(code, u, b, bad, nf) {
   if (!(amt > 0)) throw bad('مفيش مبلغ مطالبة على الحادث — سجّل قيمة المطالبة الأول');
   if (!inc.party) throw bad('الحادث مش مربوط بطرف — المطالبة بتتحسب على طرف لازم يتحدد');
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  if (inc.claim_ledger) { let ex = null; try { ex = D.db.prepare('SELECT code,review FROM ledger WHERE code=?').get(String(inc.claim_ledger)); } catch (e) {} if (ex) throw bad('المطالبة اتقيدت بالفعل في الحسابات (' + ex.code + ')'); }
+  if (inc.claim_ledger) { let ex = null; try { ex = D.db.prepare('SELECT code,review FROM ledger WHERE code=?').get(String(inc.claim_ledger)); } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'claims.js:80' }); } catch (z) { console.error('claims.js:80: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } } if (ex) throw bad('المطالبة اتقيدت بالفعل في الحسابات (' + ex.code + ')'); }
   const types = LEDGER_TYPES();
   const type = String((b && b.type) || '').trim();
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد

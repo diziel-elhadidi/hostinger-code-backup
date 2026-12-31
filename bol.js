@@ -780,7 +780,7 @@ function vatBaseCheck(snap, opCode) {
   const total = _vbAmt != null ? _vbAmt : ((m.client_prevat != null && m.client_prevat !== '') ? +m.client_prevat : null);
   let comm = 0;
   try { const o = require('./compute').computeAll().maps.ops.get(opCode); comm = o ? (+o.commission_amt || 0) : 0; } catch (e) { comm = 0; }
-  if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'bol.js:783' }); } catch (z) { console.error('bol.js:783: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } } }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   const onTotal = total == null ? null : r2(total * 0.14);
   const onComm = comm > 0 ? r2(comm * 0.14) : null;
   const out = { key: 'vat_base', rate: rate, vat: vat, on_total: onTotal, on_commission: onComm, commission: comm };
@@ -1589,10 +1589,10 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const prev = listByOp(opCode);
     if (prev.length) return send(res, 409, { error: 'BOL_EXISTS', bol_no: prev[0].bol_no }), true;
     const st = {};
-    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'bol.js:1592' }); } catch (z) { console.error('bol.js:1592: قراءة فشلت في السكوت'); } }
     const snap = buildSnapshot(trip, {});
     try { global.__dzLossWarn = false; const _sp = trip.supplier_price != null ? +trip.supplier_price : null, _cp = trip.client_price != null ? +trip.client_price : null, _sr = trip.s_rate != null ? +trip.s_rate : null, _cr3 = trip.c_rate != null ? +trip.c_rate : (trip.price != null ? +trip.price : null);
-      if ((_sp != null && _cp != null && _sp > _cp) || (_sp == null && _sr != null && _cr3 != null && _sr > _cr3)) snap.warnings = ['⚠ سعر المورد أعلى من سعر العميل — النقلة خاسرة (تحذير، وليس منعًا)']; } catch (e) {}
+      if ((_sp != null && _cp != null && _sp > _cp) || (_sp == null && _sr != null && _cr3 != null && _sr > _cr3)) snap.warnings = ['⚠ سعر المورد أعلى من سعر العميل — النقلة خاسرة (تحذير، وليس منعًا)']; } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'bol.js:1595' }); } catch (z) { console.error('bol.js:1595: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } }
     // 2026-12-18 (بند ١٦٧): فرق سعر العطلة بين العميل والمورد ما يعديش صامت
     try { const _dw = require('./detcheck').detRateWarn(snap.detention && snap.detention.rate_c, snap.detention && snap.detention.rate_s); if (_dw) snap.warnings = (snap.warnings || []).concat([_dw]); } catch (e) {}
     const _tr = termsReview();   // bol-issue-flow: إقرار واحد على نموذج الشروط بدل شرط على كل رحلة
@@ -1628,7 +1628,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     if (!_tripRaw) throw nf('النقلة غير موجودة');
     let trip = _tripRaw; try { const _cr = require('./compute').computeAll().maps.ops.get(opCode); if (_cr) trip = Object.assign({}, _tripRaw, _cr); } catch (e) {}
     const st = {};
-    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch (e2) { st[r.k] = r.v; } } } catch (e) {}
+    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch (e2) { st[r.k] = r.v; } } } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'bol.js:1631' }); } catch (z) { console.error('bol.js:1631: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } }
     const snap = buildSnapshot(trip, {});
     const _tr = termsReview();
     const _gopts = { lawyer_draft: !_tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, opCode) };
@@ -1699,7 +1699,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     // 2026-12-15 (قرار main): بوليصة ملغاة لا تُطبع — مسار الطباعة لم يكن يفحص الحالة أصلًا
     if (row.status !== 'valid') { send(res, 409, { error: 'BOL_NOT_VALID', status: row.status, bol_no: row.bol_no }); return true; }
     const st = {};
-    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'bol.js:1702' }); } catch (z) { console.error('bol.js:1702: قراءة فشلت في السكوت'); } }
     const _gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
     const _gr = gateReasons(row.snapshot, Object.assign({}, _gopts, { reprint: true }));   // إعادة طباعة بوليصة موجودة متتقفلش ببوابة القيمة المعلنة
     const _isPrev = /[?&]preview=1/.test(String((req && req.url) || ''));   // المعاينة داخل الكونسول بتفضل 200 HTML
@@ -1732,7 +1732,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
     const st = {};
-    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'bol.js:1735' }); } catch (z) { console.error('bol.js:1735: قراءة فشلت في السكوت'); } }
     const gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
     let decs = []; try { decs = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { decs = []; }
     const gReasons = gateReasons(row.snapshot, Object.assign({}, gopts, { reprint: true }));
@@ -1806,7 +1806,7 @@ function autoIssue(opCode, opts) {
     const dup = db.prepare("SELECT bol_no FROM bols WHERE 1=1" + D.noTest('bols') + " AND op_code=? AND status='valid'").get(trip.code);
     if (dup) return { issued: false, why: 'EXISTS', bol_no: dup.bol_no };
     const st = {};
-    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) {}
+    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'bol.js:1809' }); } catch (z) { console.error('bol.js:1809: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } }
     const snap = buildSnapshot(trip, {});
     const tr = termsReview();
     const gopts = { lawyer_draft: !tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, trip.code) };

@@ -88,7 +88,7 @@ function collected(r) {
     const rows = D.db.prepare('SELECT invoice_no FROM invoices WHERE party_code=?').all(String(r.party || ''));
     let sum = 0;
     for (const x of rows) {
-      try { sum = r2(sum + N(D.db.prepare('SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no=? AND voided_at IS NULL AND at>=?').get(x.invoice_no, String(r.opened_at || '')).s)); } catch (e) {}
+      try { sum = r2(sum + N(D.db.prepare('SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no=? AND voided_at IS NULL AND at>=?').get(x.invoice_no, String(r.opened_at || '')).s)); } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'paydemand.js:91' }); } catch (z) { console.error('paydemand.js:91: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } }
     }
     return sum;
   } catch (e) { return 0; }

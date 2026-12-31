@@ -784,7 +784,7 @@ function computeAll(opts) {
   //   تكلفة المورد المتوقعة للعرض: نقلاته المنفذة ← عرض مورد مقبول ← أقل عرض مورد ← متوسط آخر نقلات على نفس الخط. نسبة الربح = الربح ÷ تكلفة المورد.
   { const nrm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' '); const rk = (x) => nrm(x.from_place) + '>' + nrm(x.to_place);
     const dealOf = (f) => f.deal || ((par.get(f.client) || {}).type === 'عميل باطن' ? M.DEALS[1] : M.DEALS[0]);
-    const sq = new Map(); try { for (const q of D.db.prepare("SELECT offer,status,price,basis FROM supplier_quotes WHERE price IS NOT NULL AND status IN ('تم الرد','مقبول')").all()) (sq.get(q.offer) || sq.set(q.offer, []).get(q.offer)).push(q); } catch {}
+    const sq = new Map(); try { for (const q of D.db.prepare("SELECT offer,status,price,basis FROM supplier_quotes WHERE price IS NOT NULL AND status IN ('تم الرد','مقبول')").all()) (sq.get(q.offer) || sq.set(q.offer, []).get(q.offer)).push(q); } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'compute.js:787' }); } catch (z) { console.error('compute.js:787: قراءة فشلت في السكوت'); } }
     const tripsBy = new Map(), routeCost = new Map();
     for (const o of R.operations) { if (!o._due || o.supplier_price == null) continue; (tripsBy.get(o.offer) || tripsBy.set(o.offer, []).get(o.offer)).push(o); if (o._fin) { const k = rk(o) + '|' + o.s_cur; (routeCost.get(k) || routeCost.set(k, []).get(k)).push(o); } }   // متوسط الخط بنفس عملة المورد فقط
     const avg = (a) => a.length ? round2(a.reduce((x, y) => x + y, 0) / a.length) : null;

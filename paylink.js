@@ -31,7 +31,7 @@ function ensure() {
   const cols = D.db.prepare("SELECT name FROM pragma_table_info('bol_pay_links')").all().map(r => r.name);
   if (!cols.includes('pay_token')) D.db.exec('ALTER TABLE bol_pay_links ADD COLUMN pay_token TEXT');
   //   عمود رسم المزود على الدفعات: الفرق بين ما دفعه العميل والمستحق (يظهر في التقارير)
-  try { const pc = D.db.prepare("SELECT name FROM pragma_table_info('bol_payments')").all().map(r => r.name); if (!pc.includes('fee')) D.db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); } catch (e) {}
+  try { const pc = D.db.prepare("SELECT name FROM pragma_table_info('bol_payments')").all().map(r => r.name); if (!pc.includes('fee')) D.db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'paylink.js:34' }); } catch (z) { console.error('paylink.js:34: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } }
   D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS bol_pay_links_token ON bol_pay_links(pay_token)');
 }
 

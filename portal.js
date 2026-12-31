@@ -4038,7 +4038,7 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
       const row = bolReadable(x, p[2]);
       const BOL = require('./bol');
-      const st = {}; try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+      const st = {}; try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'portal.js:4041' }); } catch (z) { console.error('portal.js:4041: قراءة فشلت في السكوت'); } }
       //       2026-12-15 (قرار main): البوابة تتحقق للعميل أيضًا — رسالة عربية بسيطة من غير كود تقني
       try {
         const BOLc = require('./bol'); const _st2 = {};

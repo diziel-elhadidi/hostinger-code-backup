@@ -326,7 +326,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const row = D.db.prepare(`SELECT b.* FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE 1=1${D.noTest('bols','b')} AND b.bol_no=? AND ${sideCond(k)}`).get(clip(p[2], 40), k.party);
       if (!row) throw nf('بوليصة غير موجودة');
       const BOL = require('./bol'); const full = BOL.getByNo(row.bol_no);
-      const st = {}; try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+      const st = {}; try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'public-api.js:329' }); } catch (z) { console.error('public-api.js:329: قراءة فشلت في السكوت'); } }
       const copy = ['client', 'driver', 'operator', 'office'].includes(p[4]) ? p[4] : (k.side === 'supplier' ? 'operator' : 'client');
       const html = BOL.printHtml(Object.assign({}, full, { signatures: (full.signatures || []).filter(x => x.version === full.version) }), copy, { gate: true, lawyer_draft: !!full.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       auditApi({ at: D.now(), key_id: k.id, key_name: k.name, endpoint, method, status: 200, latency_ms: Date.now() - t0, ip, request_id: requestId, detail: 'print' });

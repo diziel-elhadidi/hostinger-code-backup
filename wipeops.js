@@ -184,7 +184,7 @@ async function smoke() {
   let roles = null;
   try { const P = require('./perms'); roles = { depts: P.depts().length, unregistered: (P.unregistered() || []).length, isOwner: !!P.isOwner(1) }; } catch (e) { roles = { error: e.message }; }
   const counts = { users: count('users'), employees: count('employees'), drivers: count('drivers'), trucks: count('trucks'), parties: count('parties'), operations: count('operations'), places: count('places'), lic_services: count('lic_services'), leads: count('leads') };
-  if (probe) { try { AL.purgeRows('sessions', [D.db.prepare('SELECT * FROM sessions WHERE token=?').get(probe.token)], { reason: 'جلسة فحص بعد التصفير' }); } catch (e) { try { D.db.prepare('DELETE FROM sessions WHERE token=?').run(probe.token); } catch (e2) { } } }
+  if (probe) { try { AL.purgeRows('sessions', [D.db.prepare('SELECT * FROM sessions WHERE token=?').get(probe.token)], { reason: 'جلسة فحص بعد التصفير' }); } catch (e) { try { D.db.prepare('DELETE FROM sessions WHERE token=?').run(probe.token); } catch (e2) { try { require('./procsafe').note('silent_read_failed', e2, { where: 'wipeops.js:187' }); } catch (z) { console.error('wipeops.js:187: قراءة فشلت في السكوت — ' + String((e2 && e2.message) || e2)); } } } }
   return { http: res, roles: roles, counts: counts };
 }
 

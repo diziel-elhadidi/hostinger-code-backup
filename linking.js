@@ -390,7 +390,7 @@ function myLinks(user) {
     if (d) out.driver = D.db.prepare('SELECT * FROM driver_links WHERE driver=? ORDER BY id DESC').all(d.code);
   } catch (e) {}
   try { out.requests = enrichRequests(D.db.prepare('SELECT * FROM link_requests WHERE from_party=? OR to_party=? OR created_by=? ORDER BY id DESC LIMIT 100').all(party, party, user.username)); } catch (e) {}
-  try { out.settlements = D.db.prepare('SELECT * FROM settlements WHERE owner_party=? OR agent_party=? ORDER BY id DESC LIMIT 100').all(party, party); } catch (e) {}
+  try { out.settlements = D.db.prepare('SELECT * FROM settlements WHERE owner_party=? OR agent_party=? ORDER BY id DESC LIMIT 100').all(party, party); } catch (e) { try { require('./procsafe').note('silent_read_failed', e, { where: 'linking.js:393' }); } catch (z) { console.error('linking.js:393: قراءة فشلت في السكوت — ' + String((e && e.message) || e)); } }
   return out;
 }
 
