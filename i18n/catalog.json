@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 97259,
+   "ui": 97753,
    "enum": 1
   },
   "counts": {
-   "total": 22883,
+   "total": 23377,
    "error": 2089,
-   "ui": 19630,
+   "ui": 20124,
    "enum": 148
   }
  },
@@ -113726,6 +113726,2476 @@
   "ui.97258": {
    "ar": "حفظ تاريخ الانتهاء",
    "en": "Save the expiry date",
+   "src": "ui"
+  },
+  "ui.97259": {
+   "ar": "لا سائقين مطابقين",
+   "en": "No matching drivers",
+   "src": "ui"
+  },
+  "ui.97260": {
+   "ar": "مستني رد",
+   "en": "Waiting for a reply",
+   "src": "ui"
+  },
+  "ui.97261": {
+   "ar": "البند *",
+   "en": "The item *",
+   "src": "ui"
+  },
+  "ui.97262": {
+   "ar": "ما يحتاج متابعة",
+   "en": "What needs follow-up",
+   "src": "ui"
+  },
+  "ui.97263": {
+   "ar": "جوجل / أوراكل / مكتب محاماة…",
+   "en": "Google / Oracle / a law firm…",
+   "src": "ui"
+  },
+  "ui.97264": {
+   "ar": "مين بيتابع",
+   "en": "Who follows up",
+   "src": "ui"
+  },
+  "ui.97265": {
+   "ar": "آخر إجراء",
+   "en": "Last action",
+   "src": "ui"
+  },
+  "ui.97266": {
+   "ar": "آخر خطوة اتعملت",
+   "en": "The last step taken",
+   "src": "ui"
+  },
+  "ui.97267": {
+   "ar": "وقت آخر إجراء",
+   "en": "Last action time",
+   "src": "ui"
+  },
+  "ui.97268": {
+   "ar": "الخطوة الجاية",
+   "en": "The next step",
+   "src": "ui"
+  },
+  "ui.97269": {
+   "ar": "الذي بعده",
+   "en": "What comes after it",
+   "src": "ui"
+  },
+  "ui.97270": {
+   "ar": "الإثبات / المرجع",
+   "en": "The proof / reference",
+   "src": "ui"
+  },
+  "ui.97271": {
+   "ar": "رقم قضية، رقم بلاغ، إيميل، لينك…",
+   "en": "A case number, a report number, an email, a link…",
+   "src": "ui"
+  },
+  "ui.97272": {
+   "ar": "ماحصلش الحفظ",
+   "en": "The save did not happen",
+   "src": "ui"
+  },
+  "ui.97273": {
+   "ar": "تعديل متابعة",
+   "en": "Edit a follow-up",
+   "src": "ui"
+  },
+  "ui.97274": {
+   "ar": "متابعة جديدة",
+   "en": "New follow-up",
+   "src": "ui"
+  },
+  "ui.97275": {
+   "ar": "بحث في البند أو الجهة أو الإثبات",
+   "en": "Search the item, the party or the proof",
+   "src": "ui"
+  },
+  "ui.97276": {
+   "ar": "فات ميعاده",
+   "en": "Past its date",
+   "src": "ui"
+  },
+  "ui.97277": {
+   "ar": "كل الجهات",
+   "en": "All parties",
+   "src": "ui"
+  },
+  "ui.97278": {
+   "ar": "أضيفت ",
+   "en": "Added",
+   "src": "ui"
+  },
+  "ui.97279": {
+   "ar": "اتغيرت الحالة إلى ",
+   "en": "The status changed to",
+   "src": "ui"
+  },
+  "ui.97280": {
+   "ar": "ماحصلش التغيير",
+   "en": "The change did not happen",
+   "src": "ui"
+  },
+  "ui.97281": {
+   "ar": "لا صفوف بهذا الفلتر",
+   "en": "No rows with this filter",
+   "src": "ui"
+  },
+  "ui.97282": {
+   "ar": "لا متابعات مسجلة بعد",
+   "en": "No follow-ups recorded yet",
+   "src": "ui"
+  },
+  "ui.97283": {
+   "ar": "كل ما ينتظر ردًا أو إجراءً — دون أن تتذكر",
+   "en": "Everything waiting for a reply or an action — without having to remember",
+   "src": "ui"
+  },
+  "ui.97284": {
+   "ar": "+ متابعة جديدة",
+   "en": "+ New follow-up",
+   "src": "ui"
+  },
+  "ui.97285": {
+   "ar": "تعذّر الاتصال بالسيرفر.",
+   "en": "Could not reach the server.",
+   "src": "ui"
+  },
+  "ui.97286": {
+   "ar": "تطبيق الستاف · ديزل",
+   "en": "The staff app · Diziel",
+   "src": "ui"
+  },
+  "ui.97287": {
+   "ar": "مباشر <span style=\"width:7px;height:7px;border-radius:50%;background:",
+   "en": "Live <span style=\"width:7px;height:7px;border-radius:50%;background:",
+   "src": "ui"
+  },
+  "ui.97288": {
+   "ar": "غير مسند",
+   "en": "Unassigned",
+   "src": "ui"
+  },
+  "ui.97289": {
+   "ar": "لا مهام مسندة",
+   "en": "No assigned tasks",
+   "src": "ui"
+  },
+  "ui.97290": {
+   "ar": "غير مسند: ",
+   "en": "Unassigned:",
+   "src": "ui"
+  },
+  "ui.97291": {
+   "ar": "الشبكة العنكبوتية للنقل البري (ديزل) · اتفعّل ٢٢ نوفمبر ٢٠٢٦",
+   "en": "The road transport web (Diziel) · launched 22 November 2026",
+   "src": "ui"
+  },
+  "ui.97292": {
+   "ar": "الإدارة العليا · مسؤول عن الفريق كله والـ٢٤ وكيل",
+   "en": "Senior management · responsible for the whole team and the 24 agents",
+   "src": "ui"
+  },
+  "ui.97293": {
+   "ar": "مستنية موافقة",
+   "en": "Awaiting approval",
+   "src": "ui"
+  },
+  "ui.97294": {
+   "ar": "لا مهام.",
+   "en": "No tasks.",
+   "src": "ui"
+  },
+  "ui.97295": {
+   "ar": "وكيل الأسطول + خدمة العملاء",
+   "en": "Fleet agent + customer service",
+   "src": "ui"
+  },
+  "ui.97296": {
+   "ar": "مازن (وكيل المبيعات)",
+   "en": "Mazen (sales agent)",
+   "src": "ui"
+  },
+  "ui.97297": {
+   "ar": "رامي (وكيل الحسابات)",
+   "en": "Rami (accounts agent)",
+   "src": "ui"
+  },
+  "ui.97298": {
+   "ar": "وكيل الأسطول",
+   "en": "Fleet agent",
+   "src": "ui"
+  },
+  "ui.97299": {
+   "ar": "الأمن والتدقيق",
+   "en": "Security and audit",
+   "src": "ui"
+  },
+  "ui.97300": {
+   "ar": "المراجع المستقل",
+   "en": "The independent reviewer",
+   "src": "ui"
+  },
+  "ui.97301": {
+   "ar": "التقنية",
+   "en": "Technical",
+   "src": "ui"
+  },
+  "ui.97302": {
+   "ar": "مستكشف التحسينات + الديبلوي + مراقب النظام",
+   "en": "Improvement scout + deploy + system monitor",
+   "src": "ui"
+  },
+  "ui.97303": {
+   "ar": "مراقب التسويق + التصميم + جوجل بلاي",
+   "en": "Marketing monitor + design + Google Play",
+   "src": "ui"
+  },
+  "ui.97304": {
+   "ar": "حاتم (قيادة الفريق)",
+   "en": "Hatem (team lead)",
+   "src": "ui"
+  },
+  "ui.97305": {
+   "ar": "project pct غير موجود في الرد",
+   "en": "project pct is missing from the response",
+   "src": "ui"
+  },
+  "ui.97306": {
+   "ar": "تطوير الأعمال",
+   "en": "Business development",
+   "src": "ui"
+  },
+  "ui.97307": {
+   "ar": "المالي والتدقيق",
+   "en": "Finance and audit",
+   "src": "ui"
+  },
+  "ui.97308": {
+   "ar": "قانوني دولي",
+   "en": "International law",
+   "src": "ui"
+  },
+  "ui.97309": {
+   "ar": "قانوني مدني",
+   "en": "Civil law",
+   "src": "ui"
+  },
+  "ui.97310": {
+   "ar": "أمن سيبراني",
+   "en": "Cybersecurity",
+   "src": "ui"
+  },
+  "ui.97311": {
+   "ar": "المستشارين",
+   "en": "The advisers",
+   "src": "ui"
+  },
+  "ui.97312": {
+   "ar": " • مستشار — القرار النهائي لمحمد",
+   "en": "• adviser — the final decision is Mohamed's",
+   "src": "ui"
+  },
+  "ui.97313": {
+   "ar": "تحذيرات مفتوحة: ",
+   "en": "Open warnings:",
+   "src": "ui"
+  },
+  "ui.97314": {
+   "ar": "لا تحذيرات بعد",
+   "en": "No warnings yet",
+   "src": "ui"
+  },
+  "ui.97315": {
+   "ar": "قرار مستني موافقتك: ",
+   "en": "A decision awaiting your approval:",
+   "src": "ui"
+  },
+  "ui.97316": {
+   "ar": "موافقة معلقة: ",
+   "en": "Pending approval:",
+   "src": "ui"
+  },
+  "ui.97317": {
+   "ar": "مهمة متأخرة: ",
+   "en": "A late task:",
+   "src": "ui"
+  },
+  "ui.97318": {
+   "ar": "ما يخصك — ",
+   "en": "What concerns you —",
+   "src": "ui"
+  },
+  "ui.97319": {
+   "ar": "لا شيء ينتظرك.",
+   "en": "Nothing is waiting for you.",
+   "src": "ui"
+  },
+  "ui.97320": {
+   "ar": " وكيل استلموا ملخصهم الصبح",
+   "en": "agents received their summary this morning",
+   "src": "ui"
+  },
+  "ui.97321": {
+   "ar": "مين قرأ ومين لأ",
+   "en": "Who read it and who did not",
+   "src": "ui"
+  },
+  "ui.97322": {
+   "ar": "قرأ الكل",
+   "en": "Everyone read it",
+   "src": "ui"
+  },
+  "ui.97323": {
+   "ar": "حالة القرارات — إجمالي ",
+   "en": "Decisions status — total",
+   "src": "ui"
+  },
+  "ui.97324": {
+   "ar": " • مفتوح ",
+   "en": "• open",
+   "src": "ui"
+  },
+  "ui.97325": {
+   "ar": " • مقفول ",
+   "en": "• closed",
+   "src": "ui"
+  },
+  "ui.97326": {
+   "ar": "فتح صفحة القرارات",
+   "en": "Open the decisions page",
+   "src": "ui"
+  },
+  "ui.97327": {
+   "ar": "غير محال على قسم",
+   "en": "Not referred to a department",
+   "src": "ui"
+  },
+  "ui.97328": {
+   "ar": "مستني تحليل المستشارين",
+   "en": "Waiting for the advisers' analysis",
+   "src": "ui"
+  },
+  "ui.97329": {
+   "ar": "رايح لـ",
+   "en": "Going to",
+   "src": "ui"
+  },
+  "ui.97330": {
+   "ar": "آراء المستشارين: ",
+   "en": "The advisers' opinions:",
+   "src": "ui"
+  },
+  "ui.97331": {
+   "ar": " • تحذيرات: ",
+   "en": "• warnings:",
+   "src": "ui"
+  },
+  "ui.97332": {
+   "ar": "لا آراء مستشارين مسجلة — اضغط القرار لترى المستشارين الستة",
+   "en": "No adviser opinions recorded — press the decision to see the six advisers",
+   "src": "ui"
+  },
+  "ui.97333": {
+   "ar": "لا قرارات.",
+   "en": "No decisions.",
+   "src": "ui"
+  },
+  "ui.97334": {
+   "ar": "صلاحيات المقر — بحد أقصى ",
+   "en": "Headquarters permissions — at most",
+   "src": "ui"
+  },
+  "ui.97335": {
+   "ar": " مستخدمين",
+   "en": "users",
+   "src": "ui"
+  },
+  "ui.97336": {
+   "ar": "المستخدم الإضافي يرى المهام المفتوحة فقط — لا قرارات ولا نسب ولا آراء مستشارين. ويجب أن يكون مفعّلًا للتحقق بخطوتين.",
+   "en": "The additional user sees only open tasks — no decisions, no ratios and no adviser opinions. And they must be",
+   "src": "ui"
+  },
+  "ui.97337": {
+   "ar": "لا مستخدمين بصلاحية الآن.",
+   "en": "No users with permission right now.",
+   "src": "ui"
+  },
+  "ui.97338": {
+   "ar": " • بدون تاريخ انتهاء",
+   "en": "• without an expiry date",
+   "src": "ui"
+  },
+  "ui.97339": {
+   "ar": "كود الموظف أو اسم المستخدم أو الإيميل",
+   "en": "The employee code, username or email",
+   "src": "ui"
+  },
+  "ui.97340": {
+   "ar": "إضافة مستخدم",
+   "en": "Add a user",
+   "src": "ui"
+  },
+  "ui.97341": {
+   "ar": "قرار — ",
+   "en": "Decision —",
+   "src": "ui"
+  },
+  "ui.97342": {
+   "ar": "في إيد: ",
+   "en": "Held by:",
+   "src": "ui"
+  },
+  "ui.97343": {
+   "ar": "مستني: ",
+   "en": "Waiting:",
+   "src": "ui"
+  },
+  "ui.97344": {
+   "ar": "آراء المستشارين",
+   "en": "The advisers' opinions",
+   "src": "ui"
+  },
+  "ui.97345": {
+   "ar": "لا مستشارين مسجلين.",
+   "en": "No advisers registered.",
+   "src": "ui"
+  },
+  "ui.97346": {
+   "ar": "لا رأي مسجل على هذا القرار",
+   "en": "No opinion recorded on this decision",
+   "src": "ui"
+  },
+  "ui.97347": {
+   "ar": "تحذير: ",
+   "en": "Warning:",
+   "src": "ui"
+  },
+  "ui.97348": {
+   "ar": "الأقسام — ",
+   "en": "Departments —",
+   "src": "ui"
+  },
+  "ui.97349": {
+   "ar": " قسم • إجمالي ",
+   "en": "departments • total",
+   "src": "ui"
+  },
+  "ui.97350": {
+   "ar": "→ رجوع للأقسام",
+   "en": "→ Back to the departments",
+   "src": "ui"
+  },
+  "ui.97351": {
+   "ar": "% — مقفول ",
+   "en": "% — closed",
+   "src": "ui"
+  },
+  "ui.97352": {
+   "ar": " • خطة التطوير ",
+   "en": "• development plan",
+   "src": "ui"
+  },
+  "ui.97353": {
+   "ar": " • المهام ",
+   "en": "• tasks",
+   "src": "ui"
+  },
+  "ui.97354": {
+   "ar": " • خلصان ",
+   "en": "• done",
+   "src": "ui"
+  },
+  "ui.97355": {
+   "ar": " • لم يبدأ بعد ",
+   "en": "• not started yet",
+   "src": "ui"
+  },
+  "ui.97356": {
+   "ar": "افتح تفاصيل القسم",
+   "en": "Open the department details",
+   "src": "ui"
+  },
+  "ui.97357": {
+   "ar": "لا أقسام لها مهام.",
+   "en": "No departments have tasks.",
+   "src": "ui"
+  },
+  "ui.97358": {
+   "ar": "مسؤول القسم: ",
+   "en": "Department owner:",
+   "src": "ui"
+  },
+  "ui.97359": {
+   "ar": "نسبة التنفيذ ",
+   "en": "Execution ratio",
+   "src": "ui"
+  },
+  "ui.97360": {
+   "ar": "آخر حركة على مهام القسم: ",
+   "en": "Last movement on the department's tasks:",
+   "src": "ui"
+  },
+  "ui.97361": {
+   "ar": "لا حركة مسجلة",
+   "en": "No movement recorded",
+   "src": "ui"
+  },
+  "ui.97362": {
+   "ar": "توزيع الحالات",
+   "en": "Status distribution",
+   "src": "ui"
+  },
+  "ui.97363": {
+   "ar": "معايير القسم",
+   "en": "Department criteria",
+   "src": "ui"
+  },
+  "ui.97364": {
+   "ar": "المكتمل = مهمة حالتها «منفذ» أو «منفذة» أو «مكتملة».",
+   "en": "Complete = a task whose status is «done», «executed» or «complete».",
+   "src": "ui"
+  },
+  "ui.97365": {
+   "ar": "المتأخر = مهمة مفتوحة مضى على إنشائها أكتر من ٣ أيام.",
+   "en": "Late = an open task created more than 3 days ago.",
+   "src": "ui"
+  },
+  "ui.97366": {
+   "ar": "نسبة التنفيذ = المكتمل ÷ إجمالي مهام القسم.",
+   "en": "Execution ratio = complete ÷ total department tasks.",
+   "src": "ui"
+  },
+  "ui.97367": {
+   "ar": "تقدّم المهمة نفسها ٤ مراحل × ٢٥٪: طلب · خطة · خطوات · تحديث تاني.",
+   "en": "The task itself progresses in 4 stages × 25%: request · plan · steps · another update.",
+   "src": "ui"
+  },
+  "ui.97368": {
+   "ar": "كل الأرقام من جدول المهام (كل الأوقات) — نفس مصدر أوفرلاي الأقسام.",
+   "en": "All figures come from the tasks table (all time) — the same source as the department overlay.",
+   "src": "ui"
+  },
+  "ui.97369": {
+   "ar": "لا مهام مفتوحة في هذا القسم.",
+   "en": "No open tasks in this department.",
+   "src": "ui"
+  },
+  "ui.97370": {
+   "ar": "عمرها ",
+   "en": "Its age",
+   "src": "ui"
+  },
+  "ui.97371": {
+   "ar": "وباقي ",
+   "en": "and the rest",
+   "src": "ui"
+  },
+  "ui.97372": {
+   "ar": " مهمة مفتوحة.",
+   "en": "open tasks.",
+   "src": "ui"
+  },
+  "ui.97373": {
+   "ar": "فتح صفحة الأقسام الكاملة",
+   "en": "Open the full departments page",
+   "src": "ui"
+  },
+  "ui.97374": {
+   "ar": "قايمة المهام والتقارير",
+   "en": "The task list and the reports",
+   "src": "ui"
+  },
+  "ui.97375": {
+   "ar": " • متأخر ",
+   "en": "• late",
+   "src": "ui"
+  },
+  "ui.97376": {
+   "ar": " • نسبة الإقفال ",
+   "en": "• closing ratio",
+   "src": "ui"
+  },
+  "ui.97377": {
+   "ar": "الفترة السابقة: ",
+   "en": "Previous period:",
+   "src": "ui"
+  },
+  "ui.97378": {
+   "ar": "زي ما هو",
+   "en": "As it is",
+   "src": "ui"
+  },
+  "ui.97379": {
+   "ar": "الفترة: آخر ",
+   "en": "Period: the last",
+   "src": "ui"
+  },
+  "ui.97380": {
+   "ar": " يوم — من جدول المهام",
+   "en": "days — from the tasks table",
+   "src": "ui"
+  },
+  "ui.97381": {
+   "ar": "عدد الأقسام ",
+   "en": "Number of departments",
+   "src": "ui"
+  },
+  "ui.97382": {
+   "ar": " • إجمالي المهام ",
+   "en": "• total tasks",
+   "src": "ui"
+  },
+  "ui.97383": {
+   "ar": "أرقام كل الأوقات من tasks — كل قسم ورقمه تحت",
+   "en": "All-time figures from tasks — each department and its number below",
+   "src": "ui"
+  },
+  "ui.97384": {
+   "ar": " • مستبعد للتكرار ",
+   "en": "• excluded as a duplicate",
+   "src": "ui"
+  },
+  "ui.97385": {
+   "ar": "لا مهام في هذه الفترة",
+   "en": "No tasks in this period",
+   "src": "ui"
+  },
+  "ui.97386": {
+   "ar": " أقسام",
+   "en": "departments",
+   "src": "ui"
+  },
+  "ui.97387": {
+   "ar": "all_tasks فاضي — الشاشة هتعرض أرقام صفر",
+   "en": "all_tasks is empty — the screen will show zeros",
+   "src": "ui"
+  },
+  "ui.97388": {
+   "ar": "أسعار هذا الخط غير متاحة أونلاين بعد، وسننزلها قريبًا.",
+   "en": "Prices for this line are not available online yet, and we will publish them soon.",
+   "src": "ui"
+  },
+  "ui.97389": {
+   "ar": "التحميل من (مصر)",
+   "en": "Loading from (Egypt)",
+   "src": "ui"
+  },
+  "ui.97390": {
+   "ar": "اختار المدينة",
+   "en": "Choose the city",
+   "src": "ui"
+  },
+  "ui.97391": {
+   "ar": "اختار التحميل الأول",
+   "en": "Choose the loading first",
+   "src": "ui"
+  },
+  "ui.97392": {
+   "ar": "اختار التسليم الأول",
+   "en": "Choose the delivery first",
+   "src": "ui"
+  },
+  "ui.97393": {
+   "ar": "اختار مدينة التحميل والتسليم ونوع الشاحنة والسعر هيظهر هنا.",
+   "en": "Choose the loading and delivery city and the truck type and the price will appear here.",
+   "src": "ui"
+  },
+  "ui.97394": {
+   "ar": "الاسم أو اسم الشركة *",
+   "en": "The name or company name *",
+   "src": "ui"
+  },
+  "ui.97395": {
+   "ar": "مثال: مواد بناء",
+   "en": "Example: building materials",
+   "src": "ui"
+  },
+  "ui.97396": {
+   "ar": "الميعاد المطلوب",
+   "en": "The required date",
+   "src": "ui"
+  },
+  "ui.97397": {
+   "ar": "ابعت طلب الحجز",
+   "en": "Send the booking request",
+   "src": "ui"
+  },
+  "ui.97398": {
+   "ar": "بنبعت الطلب…",
+   "en": "Sending the request…",
+   "src": "ui"
+  },
+  "ui.97399": {
+   "ar": "حصلت مشكلة، جرّب تاني",
+   "en": "Something went wrong, try again",
+   "src": "ui"
+  },
+  "ui.97400": {
+   "ar": "وصلنا طلبك ✓",
+   "en": "We received your request ✓",
+   "src": "ui"
+  },
+  "ui.97401": {
+   "ar": "السعر استرشادي — السعر النهائي بعد تأكيد كتابي.",
+   "en": "The price is indicative — the final price comes after written confirmation.",
+   "src": "ui"
+  },
+  "ui.97402": {
+   "ar": "احجز هذه النقلة",
+   "en": "Book this trip",
+   "src": "ui"
+  },
+  "ui.97403": {
+   "ar": "اختار الدولة",
+   "en": "Choose the country",
+   "src": "ui"
+  },
+  "ui.97404": {
+   "ar": "ثبّت التطبيق على آيفون",
+   "en": "Install the app on iPhone",
+   "src": "ui"
+  },
+  "ui.97405": {
+   "ar": "من سفاري: زر المشاركة ← إضافة إلى الشاشة الرئيسية.",
+   "en": "From Safari: the share button ← add to home screen.",
+   "src": "ui"
+  },
+  "ui.97406": {
+   "ar": " · إيراد ",
+   "en": "· revenue",
+   "src": "ui"
+  },
+  "ui.97407": {
+   "ar": "محتاج تسجيل ميعاد التسليم على العرض",
+   "en": "The delivery date needs recording on the quote",
+   "src": "ui"
+  },
+  "ui.97408": {
+   "ar": "الالتزام بالمواعيد %",
+   "en": "On-time performance %",
+   "src": "ui"
+  },
+  "ui.97409": {
+   "ar": "أقصى نسبة عجز %",
+   "en": "Maximum shortage ratio %",
+   "src": "ui"
+  },
+  "ui.97410": {
+   "ar": "استخدام العربيات %",
+   "en": "Vehicle utilisation %",
+   "src": "ui"
+  },
+  "ui.97411": {
+   "ar": "رضا العميل (من ٥)",
+   "en": "Customer satisfaction (out of 5)",
+   "src": "ui"
+  },
+  "ui.97412": {
+   "ar": "مهلة رد الدعم (ساعة)",
+   "en": "Support reply time (hours)",
+   "src": "ui"
+  },
+  "ui.97413": {
+   "ar": "أقل عربيات متاحة لكل خط",
+   "en": "Minimum available vehicles per line",
+   "src": "ui"
+  },
+  "ui.97414": {
+   "ar": "أسابيع التاريخ للتوقّع",
+   "en": "History weeks for forecasting",
+   "src": "ui"
+  },
+  "ui.97415": {
+   "ar": "مدى الحجز المسبق (يوم)",
+   "en": "Advance booking window (days)",
+   "src": "ui"
+  },
+  "ui.97416": {
+   "ar": "كلّمنا — محادثة مع فريق ديزل",
+   "en": "Talk to us — a conversation with the Diziel team",
+   "src": "ui"
+  },
+  "ui.97417": {
+   "ar": "محادثة مع فريق ديزل",
+   "en": "A conversation with the Diziel team",
+   "src": "ui"
+  },
+  "ui.97418": {
+   "ar": "فريق ديزل",
+   "en": "The Diziel team",
+   "src": "ui"
+  },
+  "ui.97419": {
+   "ar": "اكتب رسالتك…",
+   "en": "Type your message…",
+   "src": "ui"
+  },
+  "ui.97420": {
+   "ar": "رسالتك",
+   "en": "Your message",
+   "src": "ui"
+  },
+  "ui.97421": {
+   "ar": "\" target=\"_blank\" rel=\"noopener\">كلّمنا على واتساب</a>",
+   "en": "\" target=\"_blank\" rel=\"noopener\">Talk to us on WhatsApp</a>",
+   "src": "ui"
+  },
+  "ui.97422": {
+   "ar": "حصل خطأ. جرّب تاني.",
+   "en": "An error occurred. Try again.",
+   "src": "ui"
+  },
+  "ui.97423": {
+   "ar": "المساعد الآلي · فريق المبيعات",
+   "en": "The bot · sales team",
+   "src": "ui"
+  },
+  "ui.97424": {
+   "ar": "المساعد الآلي · ديزل",
+   "en": "The bot · Diziel",
+   "src": "ui"
+  },
+  "ui.97425": {
+   "ar": " · شخص من الفريق",
+   "en": "· a person from the team",
+   "src": "ui"
+  },
+  "ui.97426": {
+   "ar": "قبل ما نكمّل",
+   "en": "Before we continue",
+   "src": "ui"
+  },
+  "ui.97427": {
+   "ar": "اكتب اسمك ورقمك، ونفس الموظف يتابع معاك بنفس المحادثة.",
+   "en": "Type your name and number, and the same staff member follows up with you in the same conversation.",
+   "src": "ui"
+  },
+  "ui.97428": {
+   "ar": "بإرسالك، أنت موافق على ",
+   "en": "By sending, you agree to",
+   "src": "ui"
+  },
+  "ui.97429": {
+   "ar": ". بياناتك بتستخدم للرد عليك بس.",
+   "en": ". Your data is used only to reply to you.",
+   "src": "ui"
+  },
+  "ui.97430": {
+   "ar": "عايز أعرف السعر",
+   "en": "I want to know the price",
+   "src": "ui"
+  },
+  "ui.97431": {
+   "ar": "عندي شحنة",
+   "en": "I have a shipment",
+   "src": "ui"
+  },
+  "ui.97432": {
+   "ar": "بتوصلوا فين؟",
+   "en": "Where do you deliver?",
+   "src": "ui"
+  },
+  "ui.97433": {
+   "ar": "عايز أتكلم مع حد",
+   "en": "I want to talk to someone",
+   "src": "ui"
+  },
+  "ui.97434": {
+   "ar": "مقدرناش نبعت دلوقتي. جرّب تاني أو كلّمنا على واتساب.",
+   "en": "We could not send right now. Try again or talk to us on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.97435": {
+   "ar": "الوحدة اتفتحت",
+   "en": "The module was opened",
+   "src": "ui"
+  },
+  "ui.97436": {
+   "ar": "الوحدة اتقفلت",
+   "en": "The module was closed",
+   "src": "ui"
+  },
+  "ui.97437": {
+   "ar": "اقفل الوحدة",
+   "en": "Close the module",
+   "src": "ui"
+  },
+  "ui.97438": {
+   "ar": "افتح الوحدة",
+   "en": "Open the module",
+   "src": "ui"
+  },
+  "ui.97439": {
+   "ar": "هذه الأرقام مرجع مبدئي ومنشورة — وتحتاج تأكيدًا من الجهاز قبل التشغيل. ",
+   "en": "These figures are an initial published reference — and they need confirmation from the authority before going live.",
+   "src": "ui"
+  },
+  "ui.97440": {
+   "ar": "كلها قابلة للتعديل من الجدول تحت.",
+   "en": "All of them can be edited from the table below.",
+   "src": "ui"
+  },
+  "ui.97441": {
+   "ar": "ملاحظة التأكيد (اسم الجهة/المرجع)",
+   "en": "Confirmation note (authority name/reference)",
+   "src": "ui"
+  },
+  "ui.97442": {
+   "ar": "اتأكدت الأرقام",
+   "en": "The figures were confirmed",
+   "src": "ui"
+  },
+  "ui.97443": {
+   "ar": "أكدت الأرقام (الجهاز)",
+   "en": "I confirmed the figures (the authority)",
+   "src": "ui"
+  },
+  "ui.97444": {
+   "ar": "مبلغ ثابت",
+   "en": "A fixed amount",
+   "src": "ui"
+  },
+  "ui.97445": {
+   "ar": "هامش الخدمة",
+   "en": "The service margin",
+   "src": "ui"
+  },
+  "ui.97446": {
+   "ar": "مصاريف إنهاء",
+   "en": "Completion fees",
+   "src": "ui"
+  },
+  "ui.97447": {
+   "ar": "اتحفظت إعدادات التسعير",
+   "en": "The pricing settings were saved",
+   "src": "ui"
+  },
+  "ui.97448": {
+   "ar": "الخدمة",
+   "en": "The service",
+   "src": "ui"
+  },
+  "ui.97449": {
+   "ar": "الرسم الحكومي",
+   "en": "The government fee",
+   "src": "ui"
+  },
+  "ui.97450": {
+   "ar": "سعر الباقة",
+   "en": "The package price",
+   "src": "ui"
+  },
+  "ui.97451": {
+   "ar": "إجمالي باقة مجمعة (كل الخدمات + مصاريف الإنهاء)",
+   "en": "Combined package total (all services + completion fees)",
+   "src": "ui"
+  },
+  "ui.97452": {
+   "ar": "خدمات: ",
+   "en": "Services:",
+   "src": "ui"
+  },
+  "ui.97453": {
+   "ar": " + إنهاء: ",
+   "en": "+ completion:",
+   "src": "ui"
+  },
+  "ui.97454": {
+   "ar": "تنبيهات الأمان وإطار البيانات التجريبية — اضغط للتفاصيل",
+   "en": "Security alerts and the test-data frame — press for details",
+   "src": "ui"
+  },
+  "ui.97455": {
+   "ar": "فلاتر وأدوات — اضغط للفتح",
+   "en": "Filters and tools — press to open",
+   "src": "ui"
+  },
+  "ui.97456": {
+   "ar": "المطلوب: ",
+   "en": "Required:",
+   "src": "ui"
+  },
+  "ui.97457": {
+   "ar": " · المتحصل المعتمد: ",
+   "en": "· approved collected:",
+   "src": "ui"
+  },
+  "ui.97458": {
+   "ar": " · الناقص: ",
+   "en": "· missing:",
+   "src": "ui"
+  },
+  "ui.97459": {
+   "ar": "النص أو وصف الإجراء",
+   "en": "The text or the action description",
+   "src": "ui"
+  },
+  "ui.97460": {
+   "ar": "مرجع (رقم قرار DEC-xxx / رقم رسالة)",
+   "en": "A reference (a DEC-xxx decision number / a message number)",
+   "src": "ui"
+  },
+  "ui.97461": {
+   "ar": "سجل التواصل والأفعال",
+   "en": "The communication and actions log",
+   "src": "ui"
+  },
+  "ui.97462": {
+   "ar": "الرقم الذي سيأخذه القيد التالي",
+   "en": "The number the next entry will take",
+   "src": "ui"
+  },
+  "ui.97463": {
+   "ar": "كل رسالة أو إجراء بيتسجل برقم ثابت ACT-xxx ويرجع في نفس النداء، ويظهر في الجدول تحت وفي الداشبورد.",
+   "en": "Every message or action is recorded with a fixed ACT-xxx number and returned in the same call, and appears in the table below and in the",
+   "src": "ui"
+  },
+  "ui.97464": {
+   "ar": "سجّل وطلّع الرقم",
+   "en": "Record it and produce the number",
+   "src": "ui"
+  },
+  "ui.97465": {
+   "ar": "الفاعل",
+   "en": "The actor",
+   "src": "ui"
+  },
+  "ui.97466": {
+   "ar": "لسه ما اشتغلش",
+   "en": "Not working yet",
+   "src": "ui"
+  },
+  "ui.97467": {
+   "ar": "الوكلاء بيترفعوا مقفولين. أول تشغيل بيبقى قرارك: اضغط شغّل الوكيل على اللي تحبه.",
+   "en": "The agents ship switched off. The first run is your decision: press start agent on the ones you want.",
+   "src": "ui"
+  },
+  "ui.97468": {
+   "ar": "الاقتراحات المفتوحة",
+   "en": "The open suggestions",
+   "src": "ui"
+  },
+  "ui.97469": {
+   "ar": "لسه مش مبني",
+   "en": "Not built yet",
+   "src": "ui"
+  },
+  "ui.97470": {
+   "ar": "الوكيل اشتغل",
+   "en": "The agent ran",
+   "src": "ui"
+  },
+  "ui.97471": {
+   "ar": "شغل الآن",
+   "en": "Run now",
+   "src": "ui"
+  },
+  "ui.97472": {
+   "ar": "الوكيل اتوقف",
+   "en": "The agent was stopped",
+   "src": "ui"
+  },
+  "ui.97473": {
+   "ar": "شغّل الوكيل",
+   "en": "Start the agent",
+   "src": "ui"
+  },
+  "ui.97474": {
+   "ar": "مفتوح: ",
+   "en": "Open:",
+   "src": "ui"
+  },
+  "ui.97475": {
+   "ar": " · معتمد: ",
+   "en": "· approved:",
+   "src": "ui"
+  },
+  "ui.97476": {
+   "ar": " · مرفوض: ",
+   "en": "· rejected:",
+   "src": "ui"
+  },
+  "ui.97477": {
+   "ar": "مفيش اقتراحات مفتوحة دلوقتي. شغّل أي وكيل من فوق، أو استنى الدورة الجاية.",
+   "en": "No open suggestions right now. Start any agent above, or wait for the next cycle.",
+   "src": "ui"
+  },
+  "ui.97478": {
+   "ar": "افتح الطلب ",
+   "en": "Open the request",
+   "src": "ui"
+  },
+  "ui.97479": {
+   "ar": " كم من التحميل",
+   "en": "km from loading",
+   "src": "ui"
+  },
+  "ui.97480": {
+   "ar": " · أقل من الوزن المطلوب",
+   "en": "· below the required weight",
+   "src": "ui"
+  },
+  "ui.97481": {
+   "ar": "مسودة جاهزة — مفيش إرسال من النظام. راجعها وابعتـها بنفسك.",
+   "en": "A ready draft — the system does not send. Review it and send it yourself.",
+   "src": "ui"
+  },
+  "ui.97482": {
+   "ar": "المسودة اتنسخت",
+   "en": "The draft was copied",
+   "src": "ui"
+  },
+  "ui.97483": {
+   "ar": "النسخ مش متاح — حدد النص وانسخه",
+   "en": "Copying is not available — select the text and copy it",
+   "src": "ui"
+  },
+  "ui.97484": {
+   "ar": "انسخ المسودة",
+   "en": "Copy the draft",
+   "src": "ui"
+  },
+  "ui.97485": {
+   "ar": "واتساب العميل",
+   "en": "The customer's WhatsApp",
+   "src": "ui"
+  },
+  "ui.97486": {
+   "ar": "تفصيل الحساب",
+   "en": "The account breakdown",
+   "src": "ui"
+  },
+  "ui.97487": {
+   "ar": "إخفاء التفصيل",
+   "en": "Hide the breakdown",
+   "src": "ui"
+  },
+  "ui.97488": {
+   "ar": "اعتمد السعر",
+   "en": "Approve the price",
+   "src": "ui"
+  },
+  "ui.97489": {
+   "ar": "طلبات الأوبريشن",
+   "en": "Operations requests",
+   "src": "ui"
+  },
+  "ui.97490": {
+   "ar": "الطلبات التي لا تزال مفتوحة. خذ الطلب لنفسك، ثم اقبله لتفتح النقلة، أو ارفضه بسبب.",
+   "en": "Requests that are still open. Take the request for yourself, then accept it to open the trip, or reject it with a reason.",
+   "src": "ui"
+  },
+  "ui.97491": {
+   "ar": "الطلب اترفض",
+   "en": "The request was rejected",
+   "src": "ui"
+  },
+  "ui.97492": {
+   "ar": "تم القبول",
+   "en": "Accepted",
+   "src": "ui"
+  },
+  "ui.97493": {
+   "ar": "السعر أقل من التكلفة المتوقعة",
+   "en": "The price is below the expected cost",
+   "src": "ui"
+  },
+  "ui.97494": {
+   "ar": " مقابل تكلفة ",
+   "en": "against a cost of",
+   "src": "ui"
+  },
+  "ui.97495": {
+   "ar": "سبب القبول تحت التكلفة (إجباري، ٥ حروف على الأقل)",
+   "en": "The reason for accepting below cost (required, at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.97496": {
+   "ar": "اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل)",
+   "en": "Type the reason for accepting below cost (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.97497": {
+   "ar": "تم القبول — بنفتح نموذج النقلة",
+   "en": "Accepted — opening the trip form",
+   "src": "ui"
+  },
+  "ui.97498": {
+   "ar": "قبول وفتح النقلة",
+   "en": "Accept and open the trip",
+   "src": "ui"
+  },
+  "ui.97499": {
+   "ar": "سبب الرفض (بيتسجل ويظهر للسيلز):",
+   "en": "The rejection reason (recorded and shown to sales):",
+   "src": "ui"
+  },
+  "ui.97500": {
+   "ar": "خده لنفسي",
+   "en": "Take it for myself",
+   "src": "ui"
+  },
+  "ui.97501": {
+   "ar": "لا طلبات ماسكها. خذ واحدًا من الطابور أدناه.",
+   "en": "No requests taken by you. Take one from the queue below.",
+   "src": "ui"
+  },
+  "ui.97502": {
+   "ar": "طابور جديد (محدش ماسكه)",
+   "en": "A new queue (nobody has it)",
+   "src": "ui"
+  },
+  "ui.97503": {
+   "ar": "لا طلبات جديدة.",
+   "en": "No new requests.",
+   "src": "ui"
+  },
+  "ui.97504": {
+   "ar": "ماسكها حد تاني",
+   "en": "Taken by someone else",
+   "src": "ui"
+  },
+  "ui.97505": {
+   "ar": "تغيير العربية أو إلغاء النقلة",
+   "en": "Change the vehicle or cancel the trip",
+   "src": "ui"
+  },
+  "ui.97506": {
+   "ar": "اكتب كود النقلة عشان تشوف العربية والرسوم المتوقعة للإلغاء قبل أي تعديل.",
+   "en": "Type the trip code to see the vehicle and the expected cancellation fee before any change.",
+   "src": "ui"
+  },
+  "ui.97507": {
+   "ar": "العربية الحالية",
+   "en": "The current vehicle",
+   "src": "ui"
+  },
+  "ui.97508": {
+   "ar": "رسوم الإلغاء المتوقعة",
+   "en": "The expected cancellation fee",
+   "src": "ui"
+  },
+  "ui.97509": {
+   "ar": "التسوية المالية",
+   "en": "The financial settlement",
+   "src": "ui"
+  },
+  "ui.97510": {
+   "ar": "متسوّية — التعديل ممنوع",
+   "en": "Settled — editing is not allowed",
+   "src": "ui"
+  },
+  "ui.97511": {
+   "ar": "النقلة اتسوّت ماليًا — اعكس التسوية الأول من شاشة الحسابات.",
+   "en": "The trip is financially settled — reverse the settlement first from the accounts screen.",
+   "src": "ui"
+  },
+  "ui.97512": {
+   "ar": "كود العربية الجديدة",
+   "en": "The new vehicle code",
+   "src": "ui"
+  },
+  "ui.97513": {
+   "ar": "السبب (مطلوب لو النقلة بدأت)",
+   "en": "The reason (required if the trip has started)",
+   "src": "ui"
+  },
+  "ui.97514": {
+   "ar": "تغيير العربية",
+   "en": "Change the vehicle",
+   "src": "ui"
+  },
+  "ui.97515": {
+   "ar": "تحوّل النقلة ",
+   "en": "The trip moves",
+   "src": "ui"
+  },
+  "ui.97516": {
+   "ar": " من العربية «",
+   "en": "from vehicle «",
+   "src": "ui"
+  },
+  "ui.97517": {
+   "ar": "» إلى «",
+   "en": "» to «",
+   "src": "ui"
+  },
+  "ui.97518": {
+   "ar": " والسواق هيتشال من النقلة.",
+   "en": "and the driver is removed from the trip.",
+   "src": "ui"
+  },
+  "ui.97519": {
+   "ar": " والسواق هيفضل زي ما هو.",
+   "en": "and the driver stays as they are.",
+   "src": "ui"
+  },
+  "ui.97520": {
+   "ar": " التغيير بيتسجل في سجل التدقيق.",
+   "en": "The change is recorded in the audit log.",
+   "src": "ui"
+  },
+  "ui.97521": {
+   "ar": "غيّر العربية",
+   "en": "Change the vehicle",
+   "src": "ui"
+  },
+  "ui.97522": {
+   "ar": "اتغيرت العربية من ",
+   "en": "The vehicle was changed from",
+   "src": "ui"
+  },
+  "ui.97523": {
+   "ar": "اشيل السواق",
+   "en": "Remove the driver",
+   "src": "ui"
+  },
+  "ui.97524": {
+   "ar": "سبب الإلغاء (إجباري)",
+   "en": "The cancellation reason (required)",
+   "src": "ui"
+  },
+  "ui.97525": {
+   "ar": "تلغي النقلة ",
+   "en": "Cancel the trip",
+   "src": "ui"
+  },
+  "ui.97526": {
+   "ar": "؟ الرسوم المتوقعة ",
+   "en": "? The expected fee",
+   "src": "ui"
+  },
+  "ui.97527": {
+   "ar": "اتلغت — رسوم ",
+   "en": "Cancelled — fee",
+   "src": "ui"
+  },
+  "ui.97528": {
+   "ar": "الرسوم بتتحسب من الإعدادات على حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل · بعد التسليم (أعلى شريحة).",
+   "en": "The fee is calculated from settings by trip stage: before departure · after departure · after loading · a",
+   "src": "ui"
+  },
+  "ui.97529": {
+   "ar": " وانت حاطط ",
+   "en": "while you set",
+   "src": "ui"
+  },
+  "ui.97530": {
+   "ar": "من يوم",
+   "en": "From day",
+   "src": "ui"
+  },
+  "ui.97531": {
+   "ar": "ماتحفظش",
+   "en": "Do not save",
+   "src": "ui"
+  },
+  "ui.97532": {
+   "ar": "غرفتي — مساحة المالك الخاصة",
+   "en": "My room — the owner's private space",
+   "src": "ui"
+  },
+  "ui.97533": {
+   "ar": "هذا المكان لك وحدك: ارفع أي ملف، ونظّمه بمجلدات ووسوم، واكتب ملاحظاتك، وابحث في كل شيء. ولا موظف يراه — ولا الأدمن.",
+   "en": "This place is yours alone: upload any file, organise it with folders and tags, write your notes, and search everything. And",
+   "src": "ui"
+  },
+  "ui.97534": {
+   "ar": "سقف المصروف الشهري",
+   "en": "The monthly spend cap",
+   "src": "ui"
+  },
+  "ui.97535": {
+   "ar": "السقف يحدده صاحب العربية فقط. وإن لم يوجد سقف فيقدر المورد على تسجيل مصروف بلا حد — فحدّده لتحكم.",
+   "en": "The cap is set by the vehicle owner only. Without a cap the supplier can record an expense with no limit — so set",
+   "src": "ui"
+  },
+  "ui.97536": {
+   "ar": "لا عربيات مملوكة للشركة حاليًا.",
+   "en": "No company-owned vehicles right now.",
+   "src": "ui"
+  },
+  "ui.97537": {
+   "ar": "بدون سقف محدد — المورد يقدر يسجل بدون حد لحد ما تحدد سقف",
+   "en": "Without a set cap — the supplier can record with no limit until you set a cap",
+   "src": "ui"
+  },
+  "ui.97538": {
+   "ar": "السقف ",
+   "en": "The cap",
+   "src": "ui"
+  },
+  "ui.97539": {
+   "ar": "سقف شهري بالجنيه (0 = بدون سقف)",
+   "en": "A monthly cap in pounds (0 = no cap)",
+   "src": "ui"
+  },
+  "ui.97540": {
+   "ar": "حفظ السقف",
+   "en": "Save the cap",
+   "src": "ui"
+  },
+  "ui.97541": {
+   "ar": "تم حفظ سقف ",
+   "en": "The cap was saved",
+   "src": "ui"
+  },
+  "ui.97542": {
+   "ar": "ابحث في الأسماء والملاحظات والوسوم",
+   "en": "Search the names, notes and tags",
+   "src": "ui"
+  },
+  "ui.97543": {
+   "ar": "مجلد جديد",
+   "en": "New folder",
+   "src": "ui"
+  },
+  "ui.97544": {
+   "ar": "الرفع فشل",
+   "en": "The upload failed",
+   "src": "ui"
+  },
+  "ui.97545": {
+   "ar": "اسم المجلد",
+   "en": "Folder name",
+   "src": "ui"
+  },
+  "ui.97546": {
+   "ar": "ملاحظة جديدة",
+   "en": "New note",
+   "src": "ui"
+  },
+  "ui.97547": {
+   "ar": "وسوم (بفاصلة)",
+   "en": "Tags (comma separated)",
+   "src": "ui"
+  },
+  "ui.97548": {
+   "ar": "كل الملفات",
+   "en": "All files",
+   "src": "ui"
+  },
+  "ui.97549": {
+   "ar": "تعديل مجلد",
+   "en": "Edit a folder",
+   "src": "ui"
+  },
+  "ui.97550": {
+   "ar": "الملفات",
+   "en": "The files",
+   "src": "ui"
+  },
+  "ui.97551": {
+   "ar": "لا ملفات هنا. اضغط «رفع ملف» وابدأ.",
+   "en": "No files here. Press «Upload a file» and start.",
+   "src": "ui"
+  },
+  "ui.97552": {
+   "ar": "تعديل الملف",
+   "en": "Edit the file",
+   "src": "ui"
+  },
+  "ui.97553": {
+   "ar": "تحذف «",
+   "en": "Delete «",
+   "src": "ui"
+  },
+  "ui.97554": {
+   "ar": "» نهائي؟",
+   "en": "» permanently?",
+   "src": "ui"
+  },
+  "ui.97555": {
+   "ar": "ملاحظاتي",
+   "en": "My notes",
+   "src": "ui"
+  },
+  "ui.97556": {
+   "ar": "لا ملاحظات. اضغط «ملاحظة» واكتب أي شيء تريد الاحتفاظ به.",
+   "en": "No notes. Press «Note» and write anything you want to keep.",
+   "src": "ui"
+  },
+  "ui.97557": {
+   "ar": "بدون عنوان",
+   "en": "Without a title",
+   "src": "ui"
+  },
+  "ui.97558": {
+   "ar": "تعديل الملاحظة",
+   "en": "Edit the note",
+   "src": "ui"
+  },
+  "ui.97559": {
+   "ar": "تحذف الملاحظة؟",
+   "en": "Delete the note?",
+   "src": "ui"
+  },
+  "ui.97560": {
+   "ar": "مين مسموح له يدخل",
+   "en": "Who is allowed in",
+   "src": "ui"
+  },
+  "ui.97561": {
+   "ar": "افتراضي: إنت بس",
+   "en": "Default: you only",
+   "src": "ui"
+  },
+  "ui.97562": {
+   "ar": "اسم مستخدم تديله دخول (اختياري)",
+   "en": "A username you give access to (optional)",
+   "src": "ui"
+  },
+  "ui.97563": {
+   "ar": "لا أحد غيرك. وإن منحت أحدًا فسيظهر اسمه هنا وتقدر على سحبه في أي وقت.",
+   "en": "Nobody but you. If you grant someone, their name appears here and you can withdraw it at any time.",
+   "src": "ui"
+  },
+  "ui.97564": {
+   "ar": "كل فتح ورفع وتحميل ورفض",
+   "en": "Every open, upload, download and rejection",
+   "src": "ui"
+  },
+  "ui.97565": {
+   "ar": "فتح غرفتي",
+   "en": "Open my room",
+   "src": "ui"
+  },
+  "ui.97566": {
+   "ar": "تحميل/عرض ملف",
+   "en": "Download/show a file",
+   "src": "ui"
+  },
+  "ui.97567": {
+   "ar": "حذف مجلد",
+   "en": "Delete a folder",
+   "src": "ui"
+  },
+  "ui.97568": {
+   "ar": "تعديل ملاحظة",
+   "en": "Edit a note",
+   "src": "ui"
+  },
+  "ui.97569": {
+   "ar": "حذف ملاحظة",
+   "en": "Delete a note",
+   "src": "ui"
+  },
+  "ui.97570": {
+   "ar": "منح دخول",
+   "en": "Grant access",
+   "src": "ui"
+  },
+  "ui.97571": {
+   "ar": "سحب دخول",
+   "en": "Withdraw access",
+   "src": "ui"
+  },
+  "ui.97572": {
+   "ar": "محاولة مرفوضة",
+   "en": "A rejected attempt",
+   "src": "ui"
+  },
+  "ui.97573": {
+   "ar": "تعذّر فتح غرفتي: ",
+   "en": "Could not open my room:",
+   "src": "ui"
+  },
+  "ui.97574": {
+   "ar": "ابحث في عنوان المهمة أو رقمها",
+   "en": "Search the task title or number",
+   "src": "ui"
+  },
+  "ui.97575": {
+   "ar": "كل الأشخاص",
+   "en": "All people",
+   "src": "ui"
+  },
+  "ui.97576": {
+   "ar": "المتأخرة بس",
+   "en": "Late ones only",
+   "src": "ui"
+  },
+  "ui.97577": {
+   "ar": "من يعمل على ماذا",
+   "en": "Who is working on what",
+   "src": "ui"
+  },
+  "ui.97578": {
+   "ar": " شخص/دور",
+   "en": "people/role",
+   "src": "ui"
+  },
+  "ui.97579": {
+   "ar": "لا بيانات.",
+   "en": "No data.",
+   "src": "ui"
+  },
+  "ui.97580": {
+   "ar": " · شغال ",
+   "en": "· working",
+   "src": "ui"
+  },
+  "ui.97581": {
+   "ar": " · آخر تحديث ",
+   "en": "· last update",
+   "src": "ui"
+  },
+  "ui.97582": {
+   "ar": "اعرض أقل",
+   "en": "Show less",
+   "src": "ui"
+  },
+  "ui.97583": {
+   "ar": "لا مهام مطابقة للفلتر.",
+   "en": "No tasks match the filter.",
+   "src": "ui"
+  },
+  "ui.97584": {
+   "ar": "آخر تعليق: ",
+   "en": "Last comment:",
+   "src": "ui"
+  },
+  "ui.97585": {
+   "ar": "طلب تحديث: ",
+   "en": "Update request:",
+   "src": "ui"
+  },
+  "ui.97586": {
+   "ar": "تعليق على ",
+   "en": "A comment on",
+   "src": "ui"
+  },
+  "ui.97587": {
+   "ar": "اكتب ملاحظتك لصاحب المهمة",
+   "en": "Write your note to the task owner",
+   "src": "ui"
+  },
+  "ui.97588": {
+   "ar": "التعليق اتسجل واتبلّغ صاحب المهمة",
+   "en": "The comment was recorded and the task owner was notified",
+   "src": "ui"
+  },
+  "ui.97589": {
+   "ar": "اطلب تحديث",
+   "en": "Request an update",
+   "src": "ui"
+  },
+  "ui.97590": {
+   "ar": "طلب تحديث على ",
+   "en": "An update request on",
+   "src": "ui"
+  },
+  "ui.97591": {
+   "ar": "نص الطلب (اختياري)",
+   "en": "The request text (optional)",
+   "src": "ui"
+  },
+  "ui.97592": {
+   "ar": "أريد تحديثًا على هذه المهمة اليوم",
+   "en": "I want an update on this task today",
+   "src": "ui"
+  },
+  "ui.97593": {
+   "ar": "الطلب وصل لصاحب المهمة",
+   "en": "The request reached the task owner",
+   "src": "ui"
+  },
+  "ui.97594": {
+   "ar": "تعذّر تحميل المهام: ",
+   "en": "Could not load the tasks:",
+   "src": "ui"
+  },
+  "ui.97595": {
+   "ar": "الوكيل — مساعدك جوه النظام",
+   "en": "The agent — your assistant inside the system",
+   "src": "ui"
+  },
+  "ui.97596": {
+   "ar": "ابعت ملف للوكيل",
+   "en": "Send a file to the agent",
+   "src": "ui"
+  },
+  "ui.97597": {
+   "ar": "اكتب طلب",
+   "en": "Write a request",
+   "src": "ui"
+  },
+  "ui.97598": {
+   "ar": "ملف من المالك: ",
+   "en": "A file from the owner:",
+   "src": "ui"
+  },
+  "ui.97599": {
+   "ar": "ملف مرفوع من صفحة الوكيل",
+   "en": "A file uploaded from the agent page",
+   "src": "ui"
+  },
+  "ui.97600": {
+   "ar": "الملف اتسجل كطلب ",
+   "en": "The file was recorded as request",
+   "src": "ui"
+  },
+  "ui.97601": {
+   "ar": "طلب للوكيل",
+   "en": "A request to the agent",
+   "src": "ui"
+  },
+  "ui.97602": {
+   "ar": "اتسجل برقم ",
+   "en": "Recorded with number",
+   "src": "ui"
+  },
+  "ui.97603": {
+   "ar": "لا شيء ينتظر قرارك.",
+   "en": "Nothing is waiting for your decision.",
+   "src": "ui"
+  },
+  "ui.97604": {
+   "ar": "جارٍ العمل عليه الآن",
+   "en": "Being worked on now",
+   "src": "ui"
+  },
+  "ui.97605": {
+   "ar": "لا عمل جارٍ مسجل.",
+   "en": "No work in progress recorded.",
+   "src": "ui"
+  },
+  "ui.97606": {
+   "ar": "طلبات لم يُعمل عليها بعد",
+   "en": "Requests not yet acted on",
+   "src": "ui"
+  },
+  "ui.97607": {
+   "ar": "آخر ما خلص",
+   "en": "The latest finished",
+   "src": "ui"
+  },
+  "ui.97608": {
+   "ar": "لا طلبات مقفولة في السجل حتى الآن. وآخر حركة على النظام أدناه.",
+   "en": "No closed requests in the log yet. The latest activity on the system is below.",
+   "src": "ui"
+  },
+  "ui.97609": {
+   "ar": "آخر حركة على النظام",
+   "en": "Latest activity on the system",
+   "src": "ui"
+  },
+  "ui.97610": {
+   "ar": "من سجل التدقيق",
+   "en": "From the audit log",
+   "src": "ui"
+  },
+  "ui.97611": {
+   "ar": "لا حركة حديثة.",
+   "en": "No recent activity.",
+   "src": "ui"
+  },
+  "ui.97612": {
+   "ar": "تعذّر تحميل صفحة الوكيل: ",
+   "en": "Could not load the agent page:",
+   "src": "ui"
+  },
+  "ui.97613": {
+   "ar": "البصمة لم تعمل: النافذة اتقفلت أو لا يوجد قفل شاشة على الموبايل. تأكد من تفعيل قفل شاشة/بصمة، وجرّب مرة أخرى.",
+   "en": "Fingerprint did not work: the window closed or there is no screen lock on the phone. Make sure a screen lock/fingerprint is enabled",
+   "src": "ui"
+  },
+  "ui.97614": {
+   "ar": "هذا الجهاز مسجل من قبل على الحساب.",
+   "en": "This device is already registered on the account.",
+   "src": "ui"
+  },
+  "ui.97615": {
+   "ar": "المتصفح رافض للبصمة على هذا العنوان.",
+   "en": "The browser refuses the fingerprint on this address.",
+   "src": "ui"
+  },
+  "ui.97616": {
+   "ar": "الجهاز أو المتصفح لا يدعم البصمة.",
+   "en": "The device or browser does not support the fingerprint.",
+   "src": "ui"
+  },
+  "ui.97617": {
+   "ar": "اكتب اسم المستخدم أو رقم الموبايل الأول.",
+   "en": "Type the username or mobile number first.",
+   "src": "ui"
+  },
+  "ui.97618": {
+   "ar": "البصمة محجوبة جوه التطبيق المثبّت. افتح test.diziel.app من كروم نفسه وجرّب.",
+   "en": "The fingerprint is blocked inside the installed app. Open test.diziel.app from Chrome itself and try.",
+   "src": "ui"
+  },
+  "ui.97619": {
+   "ar": "التفعيل محجوب جوه التطبيق المثبّت. افتح test.diziel.app من كروم نفسه وجرّب.",
+   "en": "Activation is blocked inside the installed app. Open test.diziel.app from Chrome itself and try.",
+   "src": "ui"
+  },
+  "ui.97620": {
+   "ar": "تم تفعيل البصمة على هذا الجهاز ✓",
+   "en": "The fingerprint was enabled on this device ✓",
+   "src": "ui"
+  },
+  "ui.97621": {
+   "ar": "🔐 البصمة مفعّلة",
+   "en": "🔐 The fingerprint is enabled",
+   "src": "ui"
+  },
+  "ui.97622": {
+   "ar": "🔐 دخول بالبصمة",
+   "en": "🔐 Sign in with the fingerprint",
+   "src": "ui"
+  },
+  "ui.97623": {
+   "ar": "🔐 البصمة مفعّلة — إلغاء",
+   "en": "🔐 The fingerprint is enabled — cancel",
+   "src": "ui"
+  },
+  "ui.97624": {
+   "ar": " لازم تكون من ٠ لـ ١٠٠",
+   "en": "must be from 0 to 100",
+   "src": "ui"
+  },
+  "ui.97625": {
+   "ar": "عرض بس — إنشاء الأشخاص لمسؤولي النظام والموارد البشرية.",
+   "en": "Read only — creating people is for system managers and human resources.",
+   "src": "ui"
+  },
+  "ui.97626": {
+   "ar": "<tr><td colspan=\"4\" style=\"color:var(--mut)\">لا أشخاص</td></tr>",
+   "en": "<tr><td colspan=\"4\" style=\"color:var(--mut)\">No people</td></tr>",
+   "src": "ui"
+  },
+  "ui.97627": {
+   "ar": "مثال: سيراميك العاشر ← الإسكندرية",
+   "en": "Example: Tenth of Ramadan ceramics ← Alexandria",
+   "src": "ui"
+  },
+  "ui.97628": {
+   "ar": "اتملّى من قالب «",
+   "en": "Filled from the template «",
+   "src": "ui"
+  },
+  "ui.97629": {
+   "ar": "قالب: ",
+   "en": "Template:",
+   "src": "ui"
+  },
+  "ui.97630": {
+   "ar": "اتحفظت الخطة",
+   "en": "The plan was saved",
+   "src": "ui"
+  },
+  "ui.97631": {
+   "ar": " — السعر التقديري ",
+   "en": "— the estimated price",
+   "src": "ui"
+  },
+  "ui.97632": {
+   "ar": "تعديل خطة نقل",
+   "en": "Edit a transport plan",
+   "src": "ui"
+  },
+  "ui.97633": {
+   "ar": "احفظ مسارك وبياناته مرة واحدة، وتسعّره الشركة فورًا، وتحوّله لطلب بضغطة في أي وقت.",
+   "en": "Save your route and its details once, the company prices it immediately, and you turn it into a request in one click at any time.",
+   "src": "ui"
+  },
+  "ui.97634": {
+   "ar": "أول/الموعد القادم",
+   "en": "First/next date",
+   "src": "ui"
+  },
+  "ui.97635": {
+   "ar": "اتستخدمت ",
+   "en": "Used",
+   "src": "ui"
+  },
+  "ui.97636": {
+   "ar": "السعر التقديري: ",
+   "en": "Estimated price:",
+   "src": "ui"
+  },
+  "ui.97637": {
+   "ar": "تحوّل الخطة لطلب نقل بالسعر التقديري ",
+   "en": "Turn the plan into a transport request at the estimated price",
+   "src": "ui"
+  },
+  "ui.97638": {
+   "ar": "؟ الشركة هتراجع السعر وتأكده.",
+   "en": "? The company will review and confirm the price.",
+   "src": "ui"
+  },
+  "ui.97639": {
+   "ar": "اطلب بضغطة",
+   "en": "Request in one click",
+   "src": "ui"
+  },
+  "ui.97640": {
+   "ar": "تعمل نسخة من الخطة؟",
+   "en": "Make a copy of the plan?",
+   "src": "ui"
+  },
+  "ui.97641": {
+   "ar": "اتعملت نسخة",
+   "en": "A copy was made",
+   "src": "ui"
+  },
+  "ui.97642": {
+   "ar": "تمسح الخطة؟",
+   "en": "Delete the plan?",
+   "src": "ui"
+  },
+  "ui.97643": {
+   "ar": "لينك المشاركة اتنسخ — ابعته لزميلك",
+   "en": "The share link was copied — send it to your colleague",
+   "src": "ui"
+  },
+  "ui.97644": {
+   "ar": "اللينك: ",
+   "en": "The link:",
+   "src": "ui"
+  },
+  "ui.97645": {
+   "ar": "مشاركة",
+   "en": "Share",
+   "src": "ui"
+  },
+  "ui.97646": {
+   "ar": "تحوّل الخطة لعقد سعر ثابت بالسعر ",
+   "en": "Turn the plan into a fixed-price contract at the price",
+   "src": "ui"
+  },
+  "ui.97647": {
+   "ar": "اعمل عقد",
+   "en": "Make a contract",
+   "src": "ui"
+  },
+  "ui.97648": {
+   "ar": "اتعمل عقد سعر ثابت",
+   "en": "A fixed-price contract was made",
+   "src": "ui"
+  },
+  "ui.97649": {
+   "ar": "اتفحص سعر الخط",
+   "en": "The line price was checked",
+   "src": "ui"
+  },
+  "ui.97650": {
+   "ar": "افحص السعر",
+   "en": "Check the price",
+   "src": "ui"
+  },
+  "ui.97651": {
+   "ar": "استُخدمت ",
+   "en": "Used",
+   "src": "ui"
+  },
+  "ui.97652": {
+   "ar": "وسط السوق ",
+   "en": "The market midpoint",
+   "src": "ui"
+  },
+  "ui.97653": {
+   "ar": "الوفر ",
+   "en": "The saving",
+   "src": "ui"
+  },
+  "ui.97654": {
+   "ar": "مفيش خطط لسه. اضغط «خطة جديدة» واحفظ مسارك الأول.",
+   "en": "No plans yet. Press «New plan» and save your first route.",
+   "src": "ui"
+  },
+  "ui.97655": {
+   "ar": "خطوطك المتكررة",
+   "en": "Your recurring lines",
+   "src": "ui"
+  },
+  "ui.97656": {
+   "ar": "متوسط سعرك على كل خط مقارنة بوسط السوق — والوفر التقديري.",
+   "en": "Your average price on each line against the market midpoint — and the estimated saving.",
+   "src": "ui"
+  },
+  "ui.97657": {
+   "ar": "إعدادات التسعير المرن",
+   "en": "Flexible pricing settings",
+   "src": "ui"
+  },
+  "ui.97658": {
+   "ar": "مؤقتة لحد جلسة التسعير. بتتحفظ في إعدادات التسعير وبتتطبق على أي حساب جديد.",
+   "en": "Temporary until the pricing session. They are saved in the pricing settings and applied to any new account.",
+   "src": "ui"
+  },
+  "ui.97659": {
+   "ar": "اتحفظ ✓",
+   "en": "Saved ✓",
+   "src": "ui"
+  },
+  "ui.97660": {
+   "ar": "مش قادر أقرا الإعدادات: ",
+   "en": "I cannot read the settings:",
+   "src": "ui"
+  },
+  "ui.97661": {
+   "ar": ": اكتب رقم",
+   "en": ": enter a number",
+   "src": "ui"
+  },
+  "ui.97662": {
+   "ar": "تعديل التسعير للإدارة فقط — الأرقام للعرض.",
+   "en": "Pricing changes are for management only — the figures are for display.",
+   "src": "ui"
+  },
+  "ui.97663": {
+   "ar": "qr: النص أطول من 106 بايت",
+   "en": "qr: the text is longer than 106 bytes",
+   "src": "ui"
+  },
+  "ui.97664": {
+   "ar": "qr: مساحة غير كافية",
+   "en": "qr: not enough space",
+   "src": "ui"
+  },
+  "ui.97665": {
+   "ar": "اختار حالة التأمين على البضاعة",
+   "en": "Choose the cargo insurance status",
+   "src": "ui"
+  },
+  "ui.97666": {
+   "ar": "بيتبعت…",
+   "en": "Sending…",
+   "src": "ui"
+  },
+  "ui.97667": {
+   "ar": "تعذر إرسال الطلب، جرّب تاني",
+   "en": "Could not send the request, try again",
+   "src": "ui"
+  },
+  "ui.97668": {
+   "ar": "دلوقتي",
+   "en": "Now",
+   "src": "ui"
+  },
+  "ui.97669": {
+   "ar": "آخر تحديث قبل ",
+   "en": "Last updated",
+   "src": "ui"
+  },
+  "ui.97670": {
+   "ar": "<div class=\"rdr-legend\" aria-label=\"مفتاح ألوان أنواع العربيات\">",
+   "en": "<div class=\"rdr-legend\" aria-label=\"Colour key for vehicle types\">",
+   "src": "ui"
+  },
+  "ui.97671": {
+   "ar": "<div class=\"rdr-ranges\" role=\"group\" aria-label=\"نطاق البحث\">",
+   "en": "<div class=\"rdr-ranges\" role=\"group\" aria-label=\"Search radius\">",
+   "src": "ui"
+  },
+  "ui.97672": {
+   "ar": " كم</button>",
+   "en": "km</button>",
+   "src": "ui"
+  },
+  "ui.97673": {
+   "ar": "توصلك خلال ",
+   "en": "Reaches you within",
+   "src": "ui"
+  },
+  "ui.97674": {
+   "ar": "\" role=\"dialog\" aria-label=\"تفاصيل عربية\" hidden>",
+   "en": "\" role=\"dialog\" aria-label=\"Vehicle details\" hidden>",
+   "src": "ui"
+  },
+  "ui.97675": {
+   "ar": "\">احجز العربية دي</a>",
+   "en": "\">Book this vehicle</a>",
+   "src": "ui"
+  },
+  "ui.97676": {
+   "ar": "<div class=\"rdr-empty\"><p class=\"rdr-empty-t\">مفيش عربيات في ",
+   "en": "<div class=\"rdr-empty\"><p class=\"rdr-empty-t\">No vehicles in",
+   "src": "ui"
+  },
+  "ui.97677": {
+   "ar": "النطاق ده",
+   "en": "this radius",
+   "src": "ui"
+  },
+  "ui.97678": {
+   "ar": "\">جرّب ",
+   "en": "\">Try",
+   "src": "ui"
+  },
+  "ui.97679": {
+   "ar": "عربيتين",
+   "en": "two vehicles",
+   "src": "ui"
+  },
+  "ui.97680": {
+   "ar": "عربية واحدة",
+   "en": "one vehicle",
+   "src": "ui"
+  },
+  "ui.97681": {
+   "ar": " موقعهم قديم",
+   "en": "their location is old",
+   "src": "ui"
+  },
+  "ui.97682": {
+   "ar": " موقعها قديم",
+   "en": "its location is old",
+   "src": "ui"
+  },
+  "ui.97683": {
+   "ar": "مفيش عربيات",
+   "en": "No vehicles",
+   "src": "ui"
+  },
+  "ui.97684": {
+   "ar": "لقينا عربية واحدة",
+   "en": "We found one vehicle",
+   "src": "ui"
+  },
+  "ui.97685": {
+   "ar": "لقينا عربيتين",
+   "en": "We found two vehicles",
+   "src": "ui"
+  },
+  "ui.97686": {
+   "ar": "لقينا <b data-found>",
+   "en": "We found <b data-found>",
+   "src": "ui"
+  },
+  "ui.97687": {
+   "ar": "لقينا ",
+   "en": "We found",
+   "src": "ui"
+  },
+  "ui.97688": {
+   "ar": " قريبة منك</h2>",
+   "en": "near you</h2>",
+   "src": "ui"
+  },
+  "ui.97689": {
+   "ar": "<button type=\"button\" class=\"rdr-change\" data-act=\"change-type\">غيّر النوع</button></div>",
+   "en": "<button type=\"button\" class=\"rdr-change\" data-act=\"change-type\">Change the type</button></div>",
+   "src": "ui"
+  },
+  "ui.97690": {
+   "ar": "<div class=\"rdr-choose\"><p class=\"rdr-choose-t\">اختار نوع العربية الأول عشان تشوف الرادار</p>",
+   "en": "<div class=\"rdr-choose\"><p class=\"rdr-choose-t\">Choose the vehicle type first to see the radar<",
+   "src": "ui"
+  },
+  "ui.97691": {
+   "ar": "المسافة خط مستقيم (تقريبي) — مش مسافة الطريق.",
+   "en": "The distance is a straight line (approximate) — not the road distance.",
+   "src": "ui"
+  },
+  "ui.97692": {
+   "ar": "مسافة الطريق الفعلية",
+   "en": "The actual road distance",
+   "src": "ui"
+  },
+  "ui.97693": {
+   "ar": " دقيقة للوصول",
+   "en": "minutes to arrive",
+   "src": "ui"
+  },
+  "ui.97694": {
+   "ar": " كم</text>",
+   "en": "km</text>",
+   "src": "ui"
+  },
+  "ui.97695": {
+   "ar": "موقع قديم",
+   "en": "An old location",
+   "src": "ui"
+  },
+  "ui.97696": {
+   "ar": " — مش محسوبة في المتاح</summary><ul>",
+   "en": "— not counted in what is available</summary><ul>",
+   "src": "ui"
+  },
+  "ui.97697": {
+   "ar": " · موقع قديم · ",
+   "en": "· old location ·",
+   "src": "ui"
+  },
+  "ui.97698": {
+   "ar": "</b> متاحة الآن</span>",
+   "en": "</b> available now</span>",
+   "src": "ui"
+  },
+  "ui.97699": {
+   "ar": "</b> أقرب شاحنة</span>",
+   "en": "</b> the nearest truck</span>",
+   "src": "ui"
+  },
+  "ui.97700": {
+   "ar": "<table class=\"rdr-tbl\"><thead><tr><th>العربية</th><th>النوع</th><th>المسافة</th><th>آخر تحديث</th></tr></thead><tbody>",
+   "en": "<table class=\"rdr-tbl\"><thead><tr><th>Vehicle</th><th>Type</th><th>Distance</th><th>Last update</th>",
+   "src": "ui"
+  },
+  "ui.97701": {
+   "ar": "<tr><td colspan=\"4\">مفيش عربيات متاحة في النطاق ده دلوقتي</td></tr>",
+   "en": "<tr><td colspan=\"4\">No vehicles available in this radius right now</td></tr>",
+   "src": "ui"
+  },
+  "ui.97702": {
+   "ar": " النطاق: ",
+   "en": "Radius:",
+   "src": "ui"
+  },
+  "ui.97703": {
+   "ar": "لا صور مختارة",
+   "en": "No images selected",
+   "src": "ui"
+  },
+  "ui.97704": {
+   "ar": "صورة واحدة مختارة",
+   "en": "One image selected",
+   "src": "ui"
+  },
+  "ui.97705": {
+   "ar": " صور مختارة",
+   "en": "images selected",
+   "src": "ui"
+  },
+  "ui.97706": {
+   "ar": "الحد الأقصى ٥ صور",
+   "en": "The maximum is 5 images",
+   "src": "ui"
+  },
+  "ui.97707": {
+   "ar": "فيه صورة أكبر من ٨ ميجا",
+   "en": "One image is larger than 8 MB",
+   "src": "ui"
+  },
+  "ui.97708": {
+   "ar": "لا نستطيع إرسال البلاغ الآن",
+   "en": "We cannot send the report right now",
+   "src": "ui"
+  },
+  "ui.97709": {
+   "ar": "لا طلبات عروض بعد.",
+   "en": "No quote requests yet.",
+   "src": "ui"
+  },
+  "ui.97710": {
+   "ar": "خلصت المدة",
+   "en": "The period ended",
+   "src": "ui"
+  },
+  "ui.97711": {
+   "ar": "العرض صالح لحد ",
+   "en": "The quote is valid until",
+   "src": "ui"
+  },
+  "ui.97712": {
+   "ar": "حوّل هذا العرض إلى طلب نقل بسعر ",
+   "en": "Turn this quote into a transport request at the price",
+   "src": "ui"
+  },
+  "ui.97713": {
+   "ar": "اتعمل الطلب",
+   "en": "The request was made",
+   "src": "ui"
+  },
+  "ui.97714": {
+   "ar": "اطلب بهذا السعر",
+   "en": "Request at this price",
+   "src": "ui"
+  },
+  "ui.97715": {
+   "ar": "تلغي طلب العرض ده؟",
+   "en": "Cancel this quote request?",
+   "src": "ui"
+  },
+  "ui.97716": {
+   "ar": "اكتب تفاصيل الشحنة، وتسعّرها الشركة وتعود إليك بعرض له مدة صلاحية. والعرض لا يُلزمك — تطلب النقل عندما تقرر.",
+   "en": "Write the shipment details, the company prices it and comes back to you with a quote that has a validity period. The quote does not commit you — you request",
+   "src": "ui"
+  },
+  "ui.97717": {
+   "ar": "اكتب مكان التحميل والتسليم",
+   "en": "Type the loading and delivery place",
+   "src": "ui"
+  },
+  "ui.97718": {
+   "ar": "اتبعت — هنرد عليك بالسعر",
+   "en": "Sent — we will reply with the price",
+   "src": "ui"
+  },
+  "ui.97719": {
+   "ar": "طلبات العروض",
+   "en": "Quote requests",
+   "src": "ui"
+  },
+  "ui.97720": {
+   "ar": "الطلبات والأوامر",
+   "en": "Requests and orders",
+   "src": "ui"
+  },
+  "ui.97721": {
+   "ar": "مستني رد محمد",
+   "en": "Waiting for Mohamed's reply",
+   "src": "ui"
+  },
+  "ui.97722": {
+   "ar": "تيليجرام",
+   "en": "Telegram",
+   "src": "ui"
+  },
+  "ui.97723": {
+   "ar": "صفحة الطلبات متاحة للموظفين المسجلين بس.",
+   "en": "The requests page is available to signed-in staff only.",
+   "src": "ui"
+  },
+  "ui.97724": {
+   "ar": "دوّر في نص الطلب أو التفاصيل أو المسؤول…",
+   "en": "Search the request text, the details or the owner…",
+   "src": "ui"
+  },
+  "ui.97725": {
+   "ar": "تاريخ غير صحيح — اكتب يوم/شهر/سنة",
+   "en": "Invalid date — type day/month/year",
+   "src": "ui"
+  },
+  "ui.97726": {
+   "ar": "بيتم التحميل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.97727": {
+   "ar": "لا طلبات مطابقة للفلتر.",
+   "en": "No requests match the filter.",
+   "src": "ui"
+  },
+  "ui.97728": {
+   "ar": "لا طلبات مسجلة بعد. يُسجَّل أول طلب من زر «+ طلب جديد».",
+   "en": "No requests recorded yet. The first request is recorded from the «+ New request» button.",
+   "src": "ui"
+  },
+  "ui.97729": {
+   "ar": "تعذّر تحميل الطلبات: ",
+   "en": "Could not load the requests:",
+   "src": "ui"
+  },
+  "ui.97730": {
+   "ar": "الطلب غير موجود.",
+   "en": "The request does not exist.",
+   "src": "ui"
+  },
+  "ui.97731": {
+   "ar": "تعذّر التحميل: ",
+   "en": "Could not load:",
+   "src": "ui"
+  },
+  "ui.97732": {
+   "ar": "الحالة بقت «",
+   "en": "The status became «",
+   "src": "ui"
+  },
+  "ui.97733": {
+   "ar": "ضيف ملاحظة أو مستجد على الطلب…",
+   "en": "Add a note or an update on the request…",
+   "src": "ui"
+  },
+  "ui.97734": {
+   "ar": "حفظ الملاحظة",
+   "en": "Save the note",
+   "src": "ui"
+  },
+  "ui.97735": {
+   "ar": "الملاحظة اتحفظت",
+   "en": "The note was saved",
+   "src": "ui"
+  },
+  "ui.97736": {
+   "ar": "لا أحداث مسجلة بعد.",
+   "en": "No events recorded yet.",
+   "src": "ui"
+  },
+  "ui.97737": {
+   "ar": "اتسجل الطلب",
+   "en": "The request was recorded",
+   "src": "ui"
+  },
+  "ui.97738": {
+   "ar": " — الخطوة الحالية: ",
+   "en": "— the current step:",
+   "src": "ui"
+  },
+  "ui.97739": {
+   "ar": " — خلصت",
+   "en": "— done",
+   "src": "ui"
+  },
+  "ui.97740": {
+   "ar": "اتسجل ",
+   "en": "Recorded",
+   "src": "ui"
+  },
+  "ui.97741": {
+   "ar": "تغيير الحالة:",
+   "en": "Change the status:",
+   "src": "ui"
+  },
+  "ui.97742": {
+   "ar": "سجل الأحداث:",
+   "en": "The events log:",
+   "src": "ui"
+  },
+  "ui.97743": {
+   "ar": "نص الطلب زي ما اتقال…",
+   "en": "The request text as it was said…",
+   "src": "ui"
+  },
+  "ui.97744": {
+   "ar": "تفاصيل إضافية (اختياري)…",
+   "en": "Additional details (optional)…",
+   "src": "ui"
+  },
+  "ui.97745": {
+   "ar": "المسؤول (اختياري) — مثال: النظام، محمد، وكيل النشر",
+   "en": "The owner (optional) — example: the system, Mohamed, the publishing agent",
+   "src": "ui"
+  },
+  "ui.97746": {
+   "ar": "خطة الطلب — خطوة في كل سطر",
+   "en": "The request plan — one step per line",
+   "src": "ui"
+  },
+  "ui.97747": {
+   "ar": "سجّل الطلب",
+   "en": "Record the request",
+   "src": "ui"
+  },
+  "ui.97748": {
+   "ar": "نص الطلب *",
+   "en": "The request text *",
+   "src": "ui"
+  },
+  "ui.97749": {
+   "ar": "الخطة (خطوة في كل سطر)",
+   "en": "The plan (one step per line)",
+   "src": "ui"
+  },
+  "ui.97750": {
+   "ar": "اكتب نص الطلب الأول",
+   "en": "Type the request text first",
+   "src": "ui"
+  },
+  "ui.97751": {
+   "ar": "المراجعات للستاف بس.",
+   "en": "Reviews are for staff only.",
+   "src": "ui"
+  },
+  "ui.97752": {
+   "ar": "لا مراجعات محفوظة.",
+   "en": "No saved reviews.",
    "src": "ui"
   }
  }
