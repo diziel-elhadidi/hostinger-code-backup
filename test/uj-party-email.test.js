@@ -17,7 +17,9 @@ ok(/ALTER TABLE "parties" ADD COLUMN "email" TEXT/.test(DB), 'db.js: ميجري�
 // ٢) الكارت بيعرض البريد
 const pp = APP.slice(APP.indexOf('async function pageParty'), APP.indexOf('async function pageParty') + 6000);
 const cardLine = (pp.match(/h\('p', \{ class: 'muted' \}, \[p\.phone[^\n]*/) || [''])[0];
-ok(/p\.email \? ' • بريد: ' \+ p\.email/.test(cardLine), 'كارت الطرف بيعرض «بريد: …»', cardLine.slice(0, 120));
+// 2026-12-31: الكود اتحدّث لقالب ترجمة واحد (trf) — الفحص بقى يقبل الشكلين،
+// والدليل الحقيقي إن البريد بيترسم في الـDOM موجود في test/party-email-card-1231.test.js
+ok(/p\.email \? (trf\(' • بريد: \{v\}', \{ v: p\.email \}\)|' • بريد: ' \+ p\.email)/.test(cardLine), 'كارت الطرف بيعرض «بريد: …»', cardLine.slice(0, 120));
 
 // ٣) نموذج حساب البوابة: خانة بريد متعبّاة من الطرف
 const acc = APP.slice(APP.indexOf('function portalAccountsBox'), APP.indexOf('function portalAccountsBox') + 4000);
