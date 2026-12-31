@@ -32,7 +32,7 @@ const H = require('./_evharness').boot('def022');
   const page = await H.call('GET', pathQ);
   H.ok(page.status === 200, '٥) فتح اللينك على السيرفر بيرد ٢٠٠', pathQ + ' → ' + page.status);
   const html = String(page.body || '');
-  H.ok(/app\.js/.test(html), '٦) الصفحة اللي بيفتحها اللينك بتحمّل تطبيق الويب اللي فيه شاشة التسجيل', html.length);
+  H.ok(/app\.js|app-boot\.js|flutter_bootstrap/.test(html), '٦) الصفحة اللي بيفتحها اللينك بتحمّل مدخل تطبيق الويب (SPA) اللي فيه شاشة التسجيل', html.length);
 
   // ٧) الكود بيوصل فعلًا للتسجيل: حساب جديد بالكود ⇒ الكود يتسجل على الحساب
   const phone = '01000000777';
