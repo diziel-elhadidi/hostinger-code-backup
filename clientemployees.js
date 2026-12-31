@@ -52,20 +52,24 @@ function scopeOf(u) {
   return { party: p.code };
 }
 
-const rowOut = (r) => {
+// NATIONAL-ID-EXPOSURE (٣١ ديسمبر ٢٠٢٦): الرقم القومي بيطلع من السيرفر مقنّع (آخر ٤) لكل حد مالوش
+// صلاحية الأرقام الكاملة — نفس قاعدة nidguard المستخدمة في شاشة السواقين والتصدير.
+const rowOut = (r, u) => {
   let pm = {}; try { pm = JSON.parse(r.perms || '{}') || {}; } catch (e) { pm = {}; }
-  return { id: r.id, name: r.name, phone: r.phone || '', national_id: r.national_id || '', status: r.status, active: r.status === ACTIVE,
+  const NG = require('./nidguard');
+  return { id: r.id, name: r.name, phone: r.phone || '', national_id: NG.forDisplay(r.national_id || '', u), status: r.status, active: r.status === ACTIVE,
     perms: Object.fromEntries(KEYS.map((k) => [k, pm[k] === true])), created_at: r.created_at, updated_at: r.updated_at };
 };
 
-function list(client) {
+function list(client, u) {
   ensure();
-  return D.db.prepare('SELECT * FROM client_employees WHERE client=? ORDER BY id').all(String(client)).map(rowOut);
+  return D.db.prepare('SELECT * FROM client_employees WHERE client=? ORDER BY id').all(String(client)).map((r) => rowOut(r, u));
 }
 
 function add(client, body, u) {
   ensure();
-  const b = body || {};
+  const b = Object.assign({}, body || {});
+  if (b.national_id != null && require('./nidguard').isMasked(b.national_id)) delete b.national_id;   // DEF-005: قيمة مقنّعة راجعة من الشاشة تتجاهل
   const name = String(b.name || '').trim().slice(0, 120);
   if (name.length < 2) throw Object.assign(new Error('اكتب اسم الموظف'), { status: 400 });
   const ph = phone(b.phone), ni = nid(b.national_id);
@@ -75,7 +79,7 @@ function add(client, body, u) {
   const id = Number(D.db.prepare('INSERT INTO client_employees(client,name,phone,national_id,status,perms,created_at,created_by,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
     .run(String(client), name, ph || null, ni || null, ACTIVE, JSON.stringify(pm), D.now(), String((u && u.username) || 'system'), D.now(), String((u && u.username) || 'system')).lastInsertRowid);
   try { D.audit(String((u && u.username) || 'system'), 'client_employee_add', 'client_employees', String(id), { client, name, perms: pm }); } catch (e) { /* التدقيق مايوقفش الإضافة */ }
-  return rowOut(D.db.prepare('SELECT * FROM client_employees WHERE id=? AND client=?').get(id, String(client)));
+  return rowOut(D.db.prepare('SELECT * FROM client_employees WHERE id=? AND client=?').get(id, String(client)), u);
 }
 
 function one(client, id) {
@@ -87,7 +91,8 @@ function one(client, id) {
 
 function update(client, id, body, u) {
   const cur = one(client, id);
-  const b = body || {};
+  const b = Object.assign({}, body || {});
+  if (b.national_id != null && require('./nidguard').isMasked(b.national_id)) delete b.national_id;   // DEF-005: الرقم المقنّع الراجع من الشاشة مايتكتبش في القاعدة
   const name = b.name == null ? cur.name : String(b.name).trim().slice(0, 120);
   if (name.length < 2) throw Object.assign(new Error('اكتب اسم الموظف'), { status: 400 });
   const ph = b.phone == null ? cur.phone : (phone(b.phone) || null);
@@ -99,7 +104,7 @@ function update(client, id, body, u) {
   D.db.prepare('UPDATE client_employees SET name=?, phone=?, national_id=?, status=?, perms=?, updated_at=?, updated_by=? WHERE id=? AND client=?')
     .run(name, ph, ni, st, JSON.stringify(pm), D.now(), String((u && u.username) || 'system'), Number(id), String(client));
   try { D.audit(String((u && u.username) || 'system'), 'client_employee_update', 'client_employees', String(id), { client, name, status: st, perms: pm, before_status: cur.status }); } catch (e) { }
-  return rowOut(D.db.prepare('SELECT * FROM client_employees WHERE id=? AND client=?').get(Number(id), String(client)));
+  return rowOut(D.db.prepare('SELECT * FROM client_employees WHERE id=? AND client=?').get(Number(id), String(client)), u);
 }
 
 function setStatus(client, id, status, u) {
@@ -116,7 +121,7 @@ async function route(ctx) {
   const sc = scopeOf(u);
   if (method === 'GET' && !p[1]) {
     ensure();
-    return send(res, 200, { client: sc.party, employees: list(sc.party), perms: PERMS, statuses: STATUSES }), true;
+    return send(res, 200, { client: sc.party, employees: list(sc.party, u), perms: PERMS, statuses: STATUSES }), true;
   }
   if (method === 'POST' && !p[1]) {
     const b = await readBody(req) || {};

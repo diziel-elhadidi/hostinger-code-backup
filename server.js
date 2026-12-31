@@ -5043,6 +5043,17 @@ const SETTINGS_NOT_SAVED = [];
     res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${e}-template.xlsx"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.end(buf); return true;
   }
+  // NATIONAL-ID-EXPOSURE (٣١ ديسمبر ٢٠٢٦): مسار واحد بيرجّع الرقم القومي الكامل — لأصحاب الصلاحية بس
+  // (أدمن/تنفيذي/HR)، وكل قراءة وكل رفض بيتسجلوا في التدقيق. غيره بياخد ٤٠٣ صريحة، مش رقم مقنّع بالغلط.
+  if (method === 'GET' && p[1] && p[2] === 'full-id') {
+    const NG = require('./nidguard');
+    if (!NG.canSeeFull(u)) { try { D.audit(u.username, 'nid_full_denied', e, String(p[1]), { role: u.role }); } catch (er) { } throw forbid('الرقم القومي الكامل لصاحب الصلاحية بس'); }
+    const r = comp.R[e].find(x => x.code === p[1]);
+    if (!r || hideRowP(r)) throw nf();
+    const full = NG.isPh(r) ? '' : String(r.national_id || '');
+    try { D.audit(u.username, 'nid_full_read', e, String(p[1]), { field: 'national_id' }); } catch (er) { }
+    return send(res, 200, { code: r.code, national_id: full }), true;
+  }
   if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
   if (method === 'POST' && p[1] === 'import') {
     if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req, 10e6);
