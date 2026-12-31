@@ -801,6 +801,16 @@ function prepare(e, input, u, existing, opts = {}) {
   // DEF-005 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): أي رقم قومي راجع مقنّع من الشاشة يتجاهل تمامًا —
   // ممنوع يتكتب في القاعدة. الحارس صريح (nidguard.isMasked) ومش معتمد على فشل التحقق بالصدفة.
   if (out && typeof out === 'object' && require('./nidguard').stripMasked(out)) { if (full && typeof full === 'object') delete full.national_id; }
+  // DRIVER-ACTIVE-WITHOUT-IDENTITY (٣١ ديسمبر ٢٠٢٦، قرار main): ممنوع تفعيل سواق من غير هوية.
+  // قبل كده PUT /api/drivers/<code> {status:'نشط'} كان بيرد ٢٠٠ وينشّط سواق من غير رقم قومي ولا رخصة.
+  if (e === 'drivers' && String(out.status || '').trim() === 'نشط') {
+    const _cur = existing || {};
+    const _nidRaw = String((out.national_id != null ? out.national_id : _cur.national_id) || '').replace(/[^0-9]/g, '');
+    const _exp = String((out.license_exp != null ? out.license_exp : _cur.license_exp) || '').trim();
+    const _nidOk = /^[23]\d{13}$/.test(_nidRaw);
+    const _expOk = !!_exp && !isNaN(Date.parse(_exp)) && Date.parse(_exp) >= Date.parse(new Date().toISOString().slice(0, 10));
+    if (!_nidOk || !_expOk) throw bad('مش ممكن تفعيل السواق من غير هوية: رقم قومي صحيح (١٤ رقم) ورخصة سارية. الناقص: ' + [!(_nidOk) ? 'الرقم القومي' : null, !(_expOk) ? 'رخصة سارية (تاريخ انتهاء)' : null].filter(Boolean).join(' · '));
+  }
   if (e === 'drivers') {
     if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
