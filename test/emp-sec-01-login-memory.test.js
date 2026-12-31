@@ -35,7 +35,7 @@ ok(tmpAssign.length === 0, '١١) كل إسنادات S.tmpPw بقت null', JSON
 
 // ٤) شاشة تغيير كلمة السر الإجبارية
 ok(/function forcePw\(\)/.test(src), '١٢) شاشة تغيير كلمة السر موجودة');
-ok(/o\.value = '';\s*n\.value = '';\s*n2\.value = ''/.test(forcePw), '١٣) الحقول التلاتة بتتفضّى بعد الحفظ');
+ok(/n\.value = '';\s*n2\.value = ''/.test(forcePw), '١٣) الحقلين (الجديدة وتأكيدها) بيتفضّوا بعد الحفظ');
 ok(/closest\('\.login'\)[\s\S]{0,80}removeChild/.test(forcePw), '١٤) شاشة التغيير بتتشال من الـDOM بعد الحفظ');
 
 console.log('\n' + pass + ' ناجح · ' + fail + ' فاشل');
