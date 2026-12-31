@@ -4213,6 +4213,7 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./journal').route({ res, url, p, method, u, send, forbid })) return;
   if (await require('./gl').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./bank').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // المطابقة البنكية
+  if (await require('./assets').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // ASSETS-UNMOUNTED: assets.js كان كامل ومش متوصل بأي راوت — شاشة «الأصول والإهلاك» كانت كلها 404 (السويب: /api/assets زرار ميت)
   if (await require('./payfields').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // وسيلة الدفع وشرط السداد   // دفتر الأستاذ: القيود اليدوية (إضافة فوق الدفتر المشتق)
   if (await require('./statements').route({ res, url, p, method, u, send, forbid })) return;   // القوائم المالية
   if (await require('./creditscore').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التقييم الائتماني (بند ٢٤)
