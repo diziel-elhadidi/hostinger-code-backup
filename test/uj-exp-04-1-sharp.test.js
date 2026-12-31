@@ -22,6 +22,9 @@ const D = require(path.join(ROOT, 'db'));
 
 const F = require(path.join(ROOT, 'fuel'));
 F.ensureTables();
+// ٣١/١٢/٢٠٢٦ (تصليح تيست): FUEL-WALLET-INSUFFICIENT-GUARD (٢٧ ديسمبر) بيمنع أي تعبئة أكبر من رصيد المحفظة،
+// والتيست ده اتكتب قبله وكان بيفترض رصيد مفتوح. البند عن المصروف التلقائي مش عن المحفظة، فبنشحن المحفظة هنا.
+D.db.prepare('UPDATE fuel_wallets SET balance=?').run(100000);
 const done = () => { console.log('\n' + pass + ' ✓ / ' + fail + ' ✗'); fs.rmSync(DIR, { recursive: true, force: true }); process.exit(fail ? 1 : 0); };
 const T1 = { code: 'X1', head_plate: 'ص ر ١', supplier: 'SUP1', expense_cap: 0 };
 const c = { R: { trucks: [T1], operations: [] }, maps: { trk: new Map([['X1', T1]]) } };
@@ -42,4 +45,10 @@ const fill2 = D.db.prepare('SELECT * FROM fuel_fills WHERE code=?').get(r2.code)
 ok(fill2 && !fill2.expense_code, 'لما المصروف يتأجل: التعبئة بتتحفظ من غير كود مصروف', fill2 && fill2.expense_code);
 ok(/مصروف مؤجل/.test(String(fill2.match_state || '')), 'وبتتحفظ بحالة «مصروف مؤجل»', fill2 && fill2.match_state);
 ok(D.db.prepare("SELECT COUNT(*) n FROM fuel_alerts WHERE truck='X1' AND type='مصروف وقود مؤجل'").get().n >= 1, 'وبيتفتح تنبيه بالمصروف المؤجل');
+// فحص الحارس نفسه (FUEL-WALLET-INSUFFICIENT-GUARD): رصيد صفر ⇒ التعبئة مرفوضة ومفيش صف بيتسجل
+D.db.prepare('UPDATE fuel_wallets SET balance=0').run();
+const _before = D.db.prepare('SELECT COUNT(*) n FROM fuel_fills').get().n;
+let _rej = null; try { F.addFill(okCtx, u, party, 'supplier', c, { truck: 'X1', liters: 10, price: 15, total: 150, odometer: 3000 }); } catch (e) { _rej = e; }
+ok(_rej && /رصيد المحفظة/.test(String(_rej.message || '')), 'رصيد صفر ⇒ التعبئة مرفوضة برسالة الرصيد', _rej && _rej.message);
+ok(D.db.prepare('SELECT COUNT(*) n FROM fuel_fills').get().n === _before, 'ومفيش صف تعبئة اتسجل');
 done();

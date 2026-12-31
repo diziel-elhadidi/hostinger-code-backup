@@ -18,6 +18,9 @@ const D = require(path.join(ROOT, 'db'));
 
 const F = require(path.join(ROOT, 'fuel'));
 F.ensureTables();
+// ٣١/١٢/٢٠٢٦ (تصليح تيست): FUEL-WALLET-INSUFFICIENT-GUARD (٢٧ ديسمبر) بيمنع أي تعبئة أكبر من رصيد المحفظة،
+// والتيست ده اتكتب قبله وكان بيفترض رصيد مفتوح. البند عن المصروف التلقائي مش عن المحفظة، فبنشحن المحفظة هنا.
+D.db.prepare('UPDATE fuel_wallets SET balance=?').run(100000);
 const done = () => { console.log('\n' + pass + ' ✓ / ' + fail + ' ✗'); fs.rmSync(DIR, { recursive: true, force: true }); process.exit(fail ? 1 : 0); };
 const T1 = { code: 'P1', head_plate: 'ص و ١', supplier: 'SUP1', expense_cap: 0 };
 const c = { R: { trucks: [T1], operations: [] }, maps: { trk: new Map([['P1', T1]]) } };

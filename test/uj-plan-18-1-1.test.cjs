@@ -1,5 +1,23 @@
 'use strict';
 // UJ-PLAN-18.1.1 — ربط فحص تصاريح الخطة بوثائق العربية والسواق بعد الإسناد
+// ٣١/١٢/٢٠٢٦ (تصليح تيست): TRIP-01 ضاف بوابة أوراق العميل على طلب الخطة (transportplans.js:425),
+// فالحَمالة لازم تعمل عميل أوراقه مكتملة ومعتمدة في قاعدة التطبيق — وإلا الطلب بيترفض ٤٠٠ قبل ما التيست يبدأ.
+// وكمان DATA_DIR كان مفتوح على القاعدة الافتراضية، فبقى مجلد تيست معزول.
+const _path = require('node:path'), _fs = require('node:fs'), _os = require('node:os');
+const _ROOT = _path.join(__dirname, '..');
+const _DIR = _path.join(_os.homedir(), '.dz-test-plan18-' + process.pid);
+_fs.rmSync(_DIR, { recursive: true, force: true }); _fs.mkdirSync(_DIR, { recursive: true });
+process.env.DATA_DIR = _DIR; process.env.NODE_ENV = 'test';
+try { const ep = require.resolve(_path.join(_ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
+try { const pp = require.resolve(_path.join(_ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+const _D = require(_path.join(_ROOT, 'db'));
+try { _D.db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { }
+_D.db.exec("INSERT INTO parties (code,name,type,phone,approval,status,client_class,created_at) VALUES ('CL01','عميل خطة ١٨','عميل مباشر','01000000018','معتمد','نشط','شركة','2026-12-31T00:00:00Z')");
+// ملاحظة: من غير is_test — فلتر صفوف التيست شغال افتراضيًا فالصفوف المعلّمة كانت بتختفي من القراءة.
+for (const _k of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) {
+  _D.db.exec("INSERT INTO attachments (entity,ref_code,kind,name,stored,review,review_by,review_at) VALUES ('parties','CL01','" + _k + "','ملف','/tmp/d.pdf','معتمد','qa-ops','2026-12-31T00:00:00Z')");
+}
+
 const { boot, ok, finish, PLAN } = require('./ujplan-harness.cjs');
 const { p, db } = boot();
 
