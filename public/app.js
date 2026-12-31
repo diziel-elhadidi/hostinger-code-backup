@@ -15027,7 +15027,12 @@ async function truckFile(code) {
     sec('الرخصة والتأمين', h('div', {},
       row('بداية الترخيص', t.license_start ? fmtDate(t.license_start) : ''), row('نهاية الترخيص', t.head_exp ? fmtDate(t.head_exp) : ''),
       h('div', { class: 'det-line' }, h('span', { class: 'muted' }, 'ترخيص الرأس: '), expChip(t.head_exp)),
-      h('div', { class: 'det-line' }, h('span', { class: 'muted' }, 'التأمين: '), expChip(t.insurance_exp)))),
+      h('div', { class: 'det-line' }, h('span', { class: 'muted' }, 'التأمين: '), expChip(t.insurance_exp)),
+      // DEF-376 (٣١ ديسمبر ٢٠٢٦): مبلغ التأمين والتغطية كانوا متخزنين على العربية وعمرهم ما ظهروا في أي واجهة.
+      row('مبلغ التأمين', t.insurance_amount_egp != null && t.insurance_amount_egp !== '' ? fmtNum(t.insurance_amount_egp) + ' ج.م' : ''),
+      row('تغطية التأمين', t.insurance_cover_egp != null && t.insurance_cover_egp !== '' ? fmtNum(t.insurance_cover_egp) + ' ج.م' : ''),
+      t.insurance_policy_no ? row('رقم الوثيقة', t.insurance_policy_no) : null,
+      t.insurance_company ? row('شركة التأمين', t.insurance_company) : null)),
     sec('التشغيل والأمان', h('div', {},
       row('يعمل في', (t.work_areas && t.work_areas.length) ? t.work_areas.join('، ') : ''),
       (t.cool_brand || t.cool_no) ? row('ماكينة التبريد', [t.cool_brand, t.cool_no].filter(Boolean).join(' — ')) : null,
