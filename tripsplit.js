@@ -57,8 +57,10 @@ function ensure() {
 
 // النسب الحالية للنقلة الفردية — من pricelayer
 function cfg() {
+  // شاشة التقسيم بتقرا نسبها من طبقة الأسعار (ratesFor) — نفس المكان اللي saveCfg بيكتب فيه،
+  // فتعديل الشاشة يفضل شغال. الحساب نفسه في moneyrule.
   const r = PL.ratesFor('single');
-  let insPct = 0.13; try { insPct = +PL.insuranceReservePct(); } catch (e) { }
+  let insPct = 0; try { insPct = PL.insuranceOn() ? +PL.insuranceReservePct() : 0; } catch (e) { insPct = 0; }
   return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct, insurance_reserve_pct: insPct };
 }
 
@@ -159,8 +161,18 @@ function overrideOf(operation) {
 function resolve(operation) {
   const base = cfg();
   const ov = overrideOf(operation);
-  const out = { source: ov ? 'trip' : 'settings', operation: String(operation || '') || null, override: null, pct: {} };
-  for (const k of KEYS) out.pct[k] = ov && ov[k] != null ? +ov[k] : base[k];
+  const out = { source: ov ? 'trip' : 'settings', operation: String(operation || '') || null, override: null, pct: {}, defaulted: [] };
+  // ٣١ ديسمبر ٢٠٢٦ (RATES-FREEZE-NO-AGENT): نسب متجمّدة قديمة ممكن تكون ناقصة أو صفر في مفتاح،
+  // فالنقلة كانت بتطلع نصيب صفر للأبد. لو القيمة مش موجودة أو صفر والافتراضي الحالي أكبر منها،
+  // بناخد الافتراضي **وبنسجّل إننا استعملناه** — من غير ما نغيّر الصف المتجمّد نفسه.
+  for (const k of KEYS) {
+    const has = ov && ov[k] != null && ov[k] !== '';
+    const v = has ? +ov[k] : null;
+    if (has && Number.isFinite(v) && !(v === 0 && +base[k] > 0)) { out.pct[k] = v; continue; }
+    out.pct[k] = +base[k];
+    if (+base[k] > 0) out.defaulted.push(k);
+  }
+  Object.defineProperty(out.pct, '__source', { value: out.source, enumerable: false });
   out.pct_text = Object.fromEntries(KEYS.map((k) => [k, pct100(out.pct[k])]));
   // أساس العمولة: تجاوز النقلة (لو متسجل وقيمة معروفة) > إعداد المالك في شاشة الإعدادات
   const _ovBase = ov && ov.commission_base != null ? String(ov.commission_base) : '';
@@ -196,6 +208,10 @@ function splitOf(o, rvIn) {
   if (!op.code) return { ok: false, code: 'NO_OPERATION', message: 'التوزيع محتاج نقلة محسوبة (كود النقلة ناقص)' };
   if (!(N(op.client_price) > 0)) return { ok: false, code: 'NO_CLIENT_PRICE', message: 'النقلة ' + op.code + ' مالهاش سعر عميل محسوب — التوزيع مابيتحسبش بمدخلات ناقصة' };
   const r = rvIn || resolve(op.code);
+  // سطر تدقيق لما نستخدم نسبة افتراضية بدل نسبة ناقصة/صفر في النقلة (RATES-FREEZE-NO-AGENT)
+  if (r && Array.isArray(r.defaulted) && r.defaulted.length) {
+    try { D.audit('system', 'split_pct_defaulted', 'operations', op.code, { keys: r.defaulted, source: r.source }); } catch (e) { }
+  }
   const basis = r.basis || 'client';
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): التأمين مابيدخلش أي وعاء — السعر هو سعر العميل المتفق زي ما هو،
   // والقسط بيتعدى لوحده كمعامل (مدفون في السعر، مش مضاف عليه).
@@ -227,11 +243,15 @@ function calcFromSplit(s, pctObj) {
   let _mk = null, _ins = null, _insMode = 'percent', _insFixed = 0;
   try { _insMode = require('./pricelayer').insuranceMode(); _insFixed = require('./pricelayer').insuranceFixedAmount(); } catch (e) { }
   try { _mk = Math.round(+require('./pricelayer').clientMarkupPct() * 10000) / 100; } catch (e) { _mk = null; }
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): «الزيادة على سعر المالك» المعروضة على الشاشة بقت الفرق
+  // الحقيقي = (سعر العميل − سعر المالك) ÷ سعر المالك = ٢٨٫٧٥٪. إعداد client_markup_pct (٢٠٪) مابيوصفش
+  // القسمة الشغالة — بيتعرض جنبه للعلم بس (markup_setting_pct).
+  const _mkEff = +s.cost_budget > 0 ? Math.round(((+s.price - +s.cost_budget) / +s.cost_budget) * 10000) / 100 : _mk;
   try { _ins = Math.round(+require('./pricelayer').insuranceReservePct() * 10000) / 100; } catch (e) { _ins = null; }
   const _tr = +s.cost_budget > 0 ? +s.cost_budget : 0;
   const _pctOfTruck = (v) => (_tr > 0 ? Math.round((+v || 0) / _tr * 10000) / 100 : 0);
   const eff = {
-    markup_pct: _mk, ins_reserve_pct: _ins, insurance_mode: _insMode, insurance_fixed_amount: _insFixed,
+    markup_pct: _mkEff, markup_setting_pct: _mk, ins_reserve_pct: _ins, insurance_mode: _insMode, insurance_fixed_amount: _insFixed,
     admin_pct: _pctOf(s.admin),
     agent_setting_pct: _pctOfTruck(s.agent),          // نسبة الوكيل من سعر العربية (زي القاعدة)
     truck_pct: _pctOf(s.cost_budget),
@@ -246,7 +266,7 @@ function calcFromSplit(s, pctObj) {
     admin_fee: r2(s.admin),
     // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): العميل بيدفع السعر + الإداري (الإداري فوق السعر، مش جوّاه)
     client_account: r2(s.invoice),
-    diesel_margin: r2(s.comm),
+    diesel_margin: r2(s.dizel_take != null ? s.dizel_take : s.comm),   // P02 (٣١/١٢): هامش ديزل = dizel_take مش العمولة
     truck_take: r2(s.cost_budget),
     // ٢٥ ديسمبر ٢٠٢٦: نسبة التأمين بتتخصم من مبلغ المالك (صفر افتراضيًا → مفيش أثر)
     owner_insurance: r2(s.owner_insurance || 0),
@@ -265,8 +285,22 @@ function calcFromSplit(s, pctObj) {
     commission_base: s.comm_base_kind || null, commission_base_amount: s.comm_base != null ? r2(s.comm_base) : null, commission_base_fallback: s.comm_base_fallback || null,
     // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تصحيح محمد 302543473 · 302548727): النص بقى وصف القاعدة الشغالة.
     //   مفيش تسميات قديمة (٣٪/٧٪/٢٪) — النسب المعروضة هي الفعلية من المبالغ نفسها.
-    rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMode === 'fixed' ? 'مبلغ ثابت ' + _insFixed + ' ج.م' : eff.ins_reserve_pct + '٪ من سعر العربية') + ' · وكيل ' + eff.agent_setting_pct + '٪ من سعر العربية · والباقي عمولة ديزل · الإداري ' + eff.admin_pct + '٪ فوق سعر العميل',
-    rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insurance ' + eff.ins_reserve_pct + '% of the truck price · agent ' + eff.agent_setting_pct + '% of the truck price · the rest is Diesel commission · admin ' + eff.admin_pct + '% on top of the client price',
+    // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): نص القاعدة بيوصف الموديل الشغّال — الأنصبة كلها نسبة من
+    // الأساس (سعر المالك ÷ نسبة المالك)، والزيادة المعروضة هي الفرق الحقيقي. الأرقام من الإعدادات مش مكتوبة بإيد.
+    rule: (() => {
+      const _c = (() => { try { return require('./moneyrule').cfgFromDb(); } catch (e) { return null; } })();
+      if (!_c) return 'سعر العميل = سعر المالك + ' + eff.markup_pct + '٪ · الإداري ' + eff.admin_pct + '٪ فوق سعر العميل';
+      const _p = (v) => Math.round(+v * 10000) / 100;
+      const _insTxt = (_insMode === 'fixed') ? 'تأمين مبلغ ثابت ' + _insFixed + ' ج.م' : 'تأمين ' + _p(_c.ins_reserve) + '٪';
+      return 'سعر العميل = سعر المالك + ' + eff.markup_pct + '٪ منه · ' + _insTxt + ' · ديزل ' + _p(_c.diesel) + '٪ · وكيل ' + _p(_c.agent) + '٪ — التلاتة من الأساس (سعر المالك ÷ ' + _p(_c.truck_pct) + '٪) · الإداري ' + eff.admin_pct + '٪ فوق سعر العميل';
+    })(),
+    rule_en: (() => {
+      const _c = (() => { try { return require('./moneyrule').cfgFromDb(); } catch (e) { return null; } })();
+      if (!_c) return 'Client price = owner price + ' + eff.markup_pct + '% · admin ' + eff.admin_pct + '% on top of the client price';
+      const _p = (v) => Math.round(+v * 10000) / 100;
+      const _insTxt = (_insMode === 'fixed') ? 'insurance fixed ' + _insFixed + ' EGP' : 'insurance ' + _p(_c.ins_reserve) + '%';
+      return 'Client price = owner price + ' + eff.markup_pct + '% of it · ' + _insTxt + ' · diesel ' + _p(_c.diesel) + '% · agent ' + _p(_c.agent) + '% — all three on the base (owner price / ' + _p(_c.truck_pct) + '%) · admin ' + eff.admin_pct + '% on top of the client price';
+    })(),
     // النسب الفعلية من المبالغ (مش من إعدادات قديمة) — الشاشة تقرا من هنا
     effective: eff,
     // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
@@ -280,7 +314,10 @@ function calcFromSplit(s, pctObj) {
     // فالقفل = (مورد + ديزل + وكيل + إداري) + القسط المحجوز = الفاتورة (القسط جوّه السعر ومتخصم من ديزل ومحجوز لشركة التأمين).
     // ٢٨ ديسمبر ٢٠٢٦ ٩:٠١م: عمولة الوكيل بقت **جوّه** نصيب ديزل (العمولة من نسبة ديزل) — فمابتتضافش تاني في القفل.
     // ٢٨ ديسمبر ٩:١٢م: المالك(صافي) + التأمين + ديزل(صافي بعد الوكيل) + الوكيل = الفاتورة — الإداري جوّه ديزل.
-    check: r2(r2(s.cost_budget) + r2(s.insurance_reserved || s.insurance || 0) + r2(s.dizel_take) + r2(s.agent || 0)) === r2(s.invoice),
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري بقى بند **جوّه** نصيب ديزل ومش على الفاتورة —
+    //   فالقفل لازم يضمه: (مالك + تأمين + وكيل + ديزل صافي + إداري) = سعر العميل. قبل كده كان بينقص الإداري
+    //   فالقفل بيطلع false على كل نقلة في الموديل الجديد.
+    check: r2(r2(r2(s.cost_budget) + r2(s.insurance_reserved || s.insurance || 0) + r2(s.dizel_take) + r2(s.agent || 0)) + r2(s.admin || 0)) === r2(s.invoice),
   };
 }
 
@@ -291,9 +328,43 @@ function calc(price, pct, insurance, basis, operation) {
   if (!(P > 0)) return null;
   const p = pct || cfg();
   const ins = +(insurance) > 0 ? +insurance : 0;
-  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct }, { commissionBase: basis, operation: operation || null });
-  if (!s || !s.ok) return null;
-  return calcFromSplit(s, p);
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-ONE-MODEL — طلب محمد): المحرك الوحيد هو moneyrule.
+  // سعر العربية = السعر ÷ (١ + markup) — نفس قاعدة build، فالنتيجة مطابقة بالقرش.
+  const MR = require('./moneyrule');
+  // سعر العربية لو معروف (pct.__truck) — وإلا بنشتقه من سعر العميل بنفس قاعدة الـmarkup
+  const _truck = (p && Number.isFinite(+p.__truck) && +p.__truck > 0) ? +p.__truck : MR.truckFromClient(P);
+  // النسب الخاصة بالنقلة/الشاشة بتتمرر للمحرك الواحد — مش محرك تاني
+  // النسب بتيجي أحيانًا كنسبة مئوية (٥ = ٥٪) وأحيانًا ككسر (٠٫٠٥) — المحرك بيشتغل بالكسر
+  const _frac = (v) => { const x = +v; if (!Number.isFinite(x) || x < 0) return null; return x > 1 ? x / 100 : x; };
+  // النسب بتتحسب تجاوزًا للمحرك **بس** لما تكون جاية من تجاوز نقلة مسجّل. لو جاية من إعدادات الشاشة،
+  // المحرك بيقرا إعداداته هو — وإلا تبقى مصدرين لنفس الرقم (وده اللي كان بيطلع ٧٪ بدل ٨٪).
+  const _isTripOverride = !!(p && p.__source === 'trip');
+  const _cfgOver = {};
+  if (_isTripOverride && _frac(p.admin_fee_pct) != null) _cfgOver.admin = _frac(p.admin_fee_pct);
+  if (_isTripOverride && _frac(p.agent_commission_pct) != null) _cfgOver.agent = _frac(p.agent_commission_pct);
+  if (_isTripOverride && _frac(p.diesel_margin_pct) != null) _cfgOver.diesel = _frac(p.diesel_margin_pct);
+  if (ins > 0) { _cfgOver.ins_mode = 'fixed'; _cfgOver.ins_fixed = ins; }
+  const m = MR.split(P, _truck, { cfg: _cfgOver });
+  // ٣١ ديسمبر ٢٠٢٦: رفض القاعدة (نصيب ديزل سالب) بيرجع للشاشة برسالته — مش null صامت.
+  if (m && m.ok === false && m.code) return m;
+  if (!m || !m.ok) return null;
+  // نمرر النتيجة بشكل pricelayer لـcalcFromSplit عشان الشكل والنسب المعروضة تفضل مكان واحد.
+  const s = {
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري جوّه نصيب ديزل — الفاتورة = سعر العميل، وديزل الصافية = diesel.
+    ok: true, price: m.client_price, insurance: ins, base: r2(m.client_price), admin: m.admin,
+    invoice: r2(m.client_price), dizel_take: r2(m.diesel), comm: r2(m.diesel),
+    cost_budget: m.owner_net, owner_insurance: 0, owner_net: m.owner_net, insurance_pct: 0, insurance_base: 'trip',
+    agent: m.agent, insurance_reserved: m.insurance_reserve, insurance_bearer: ins > 0 ? 'dizel' : null,
+    admin_pct: m.pct.admin, comm_pct: m.pct.diesel, agent_pct: m.pct.agent,
+    comm_base_kind: basis || null, comm_base: null, comm_base_fallback: null, warn: null, warn_min_diesel: null,
+  };
+  const out = calcFromSplit(s, p);
+  // ديزل من moneyrule = الباقي بعد العربية والتأمين والوكيل (الإداري فوق السعر، مش جوّه نصيب ديزل)
+  out.diesel_net = r2(m.diesel);
+  out.diesel_margin = r2(m.diesel);
+  // ٣١ ديسمبر ٢٠٢٦: الإداري بند جوّه نصيب ديزل — لازم يبقى في القفل (كان بينقص فيطلع false على كل نقلة).
+  out.check = r2(r2(r2(m.truck) + r2(m.insurance_reserve) + r2(m.diesel) + r2(m.agent)) + r2(m.admin)) === r2(m.client_price);
+  return out;
 }
 
 // سطور العرض بالترتيب، بعربي وإنجليزي — كلها خصم من سعر العميل النهائي

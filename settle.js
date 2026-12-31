@@ -46,7 +46,8 @@ function settle(opCode, opts) {
     const explicit = !!(bf && (bf.override || bf.source === 'override' || bf.set_by));
     if (wantsPaperBol(op) || o.paperBol === true || explicit) bolFee = r2(bf && bf.fee != null ? bf.fee : v(rates.paper_bol_fee));
   } catch (e) { if (wantsPaperBol(op) || o.paperBol === true) bolFee = r2(v(rates.paper_bol_fee)); }
-  const subtotal = r2(P + admin + bolFee);   // القسط المحجوز بيتضاف على الفاتورة (بند مستقل) — تحت
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري جوّه نصيب ديزل — مش بند على فاتورة العميل.
+  const subtotal = r2(P + bolFee);   // القسط المحجوز بيتضاف على الفاتورة (بند مستقل) — تحت
   // وعاء الضريبة: «الإجمالي» (سعر العميل + الإداري + البوليصة) أو «عمولة» (نصيب ديزل)
   const vatMode = String(o.vatBaseMode || rates.vat_base_mode && rates.vat_base_mode.value || 'total');
   const vatRate = v(rates.vat_rate);

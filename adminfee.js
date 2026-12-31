@@ -23,6 +23,9 @@ function baseOf(op) {
 function feeOf(op) {
   const o = op || {};
   if (o.cp_admin != null && o.cp_admin !== '') return r2(o.cp_admin);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري ٣٪ من الأساس وجوّه نصيب ديزل — القيمة بتاخد من قسمة
+  // النقلة (split_admin) عشان الفاتورة والتوزيع ما يفترقوش. الحساب القديم fallback بس.
+  if (o.split_admin != null && Number.isFinite(+o.split_admin)) return r2(o.split_admin);
   const pct = rateFor(o.code);
   return pct > 0 ? r2(baseOf(o) * pct) : 0;
 }

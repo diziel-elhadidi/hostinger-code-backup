@@ -533,7 +533,9 @@ function linesFor(o) {
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
   const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
   // القسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر) — بيتضاف للوعاء قبل الضريبة، ومش سطر منفصل
-  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))) + _prem);
+  // ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣ — «عميل ١٠٣٬٠٠٠» فيهم التأمين ١٣٬٠٠٠ جوّاه): القسط مابيتضافش على سعر العميل
+  //   تاني. الفاتورة = سعر العميل (+ الإضافات المارّة)، والتأمين محجوز جوّاه.
+  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
   let subtotal = sub0;
@@ -788,7 +790,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const PL = require('./pricelayer');
     // ٢٩ ديسمبر ٢٠٢٦ (main): أساس التوزيع = **سطر النولون من الفاتورة نفسها** من غير الإداري،
     //   مش سعر العميل ومش قسمة. الفاتورة هي اللي بتفصّل، والدالة بتقرا منها (مش العكس).
-    const _price = _freightLine > 0 ? _freightLine : (o.client_price != null ? r2(N(o.client_price) + PL.premiumOf(o)) : subtotal);
+    const _price = _freightLine > 0 ? _freightLine : (o.client_price != null ? r2(N(o.client_price)) : subtotal);
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
     // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
@@ -841,7 +843,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   // المكتوبة («الأساس = سعر العميل قبل الإداري + التأمين») ونفس اللي cinv بيحسبه. الفاتورة لازم تساوي المستحق.
   // قرار محمد ٢٨ ديسمبر (285165102): الوعاء الضريبي = سعر العميل + الإداري — **بدون أي قسط تأمين**،
   // والإداري محسوب على سعر العميل لوحده (التأمين برّه الحساب).
-  const _vatBaseAmt = r2(Math.max(0, r2(subtotal - (require('./pricelayer').premiumOf(o) || 0))));
+  // ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣): التأمين جوّه سعر العميل والعميل بيدفعه ⇒ الوعاء الضريبي = سعر العميل كامل.
+  //   كان بيطرح القسط من الوعاء (قاعدة ٢٨ ديسمبر) ⇒ الضريبة أقل من المستحق وcinv مابيساويش الفاتورة.
+  const _vatBaseAmt = r2(Math.max(0, subtotal));
   const _vt = vatOf(o, vb, _vatBaseAmt);
   const vatAmount = _vt.amount;
   const total = r2(subtotal + vatAmount);
