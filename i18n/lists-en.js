@@ -96,6 +96,7 @@ module.exports = {
     'في الطريق': ['IN_TRANSIT', 'In transit'],
     'تم التسليم': ['DELIVERED', 'Delivered'],
     'مقفلة مالياً': ['FINANCIALLY_CLOSED', 'Financially closed'],
+    'قيد التفاوض': ['UNDER_NEGOTIATION', 'Under negotiation'],
     'ملغاة': ['CANCELLED', 'Cancelled'],
     'مرفوضة من المورد': ['REJECTED_BY_SUPPLIER', 'Rejected by supplier'],
   },

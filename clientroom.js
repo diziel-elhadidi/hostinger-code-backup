@@ -76,7 +76,8 @@ function bolMap() {
 }
 
 function tripRows(x, money, bols) {
-  return x.ops.slice(0, 150).map((o) => {
+  // DEF-269 (٣١ ديسمبر ٢٠٢٦، قرار main): «محتاجة عربية» شغل لسه ماابتداش — مش بتظهر للعميل.
+  return x.ops.filter((o) => String(o.status || '').trim() !== 'محتاجة عربية').slice(0, 150).map((o) => {
     const b = bols.get(o.code);
     return {
       code: o.code, date: o.start_date || '', delivery_date: o.delivery_date || '',

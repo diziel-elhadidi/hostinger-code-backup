@@ -43,5 +43,13 @@ t('الطابور بيرجّع نفس الحالة', /status: 'محتاجة عر
 t('الطابور من غير أعمدة فلوس', /SELECT code, offer, from_place, to_place, start_date, tons, status FROM operations WHERE status = \?/.test(srv));
 t('الطابور محمي بصلاحية قراءة العمليات', /!\_E\.read\.includes\(u\.role\)/.test(srv));
 
+// ---- «محتاجة عربية» مش شغل فعلي: مفيش إيراد، مش نشطة، مش للعميل
+const comp = fs.readFileSync(path.join(root, 'compute.js'), 'utf8');
+const croom = fs.readFileSync(path.join(root, 'clientroom.js'), 'utf8');
+t('الإيراد على التسليم/المقفلة بس', /const FIN_OP = new Set\(\['تم التسليم', 'مقفلة مالياً'\]\)/.test(comp));
+t('«محتاجة عربية» مش في ACTIVE', /const ACTIVE = new Set\(\['جاري التنفيذ', 'تم التحميل', 'في الطريق'\]\)/.test(comp) && /const ACTIVE = \['جاري التنفيذ', 'تم التحميل', 'في الطريق'\]/.test(croom));
+t('مش بتظهر في شاشة العميل', /x\.ops\.filter\(\(o\) => String\(o\.status \|\| ''\)\.trim\(\) !== 'محتاجة عربية'\)/.test(croom));
+t('ترجمة «قيد التفاوض» موجودة', /'قيد التفاوض': \['UNDER_NEGOTIATION'/.test(i18n));
+
 console.log('النتيجة: ' + ok + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);
