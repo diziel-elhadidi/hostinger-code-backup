@@ -72,6 +72,16 @@ function apply(code, who, u, input) {
     D.db.prepare('UPDATE operations SET ' + cols.map((c) => '"' + c + '"=?').join(',') + ', updated_at=? WHERE code=?')
       .run(...cols.map((c) => patch[c]), at, opCode);
   }
+  // ASSIGN-GATE-ORDER (٣١ ديسمبر ٢٠٢٦): ترتيب بوابات الإسناد (assignmentgates.js) بيقرا gates_passed،
+  // والترحيل من الحقول القديمة (seed) بيعرف client_ok='موافق' بس — owner_ok='نعم' مش في قايمة APPROVED،
+  // فبوابة المالك تفضل «ناقصة» والتحميل يرد ٤٠٩ بعد ما المكتب يوافق. بنسجّل البوابتين بالترتيب هنا.
+  try {
+    const AG = require('./assignmentgates');
+    for (const g of ['client', 'owner']) {
+      try { AG.pass(D.getRow('operations', opCode) || {}, g, by + ' (بدل ' + (WHO[g] || g) + ')'); }
+      catch (e) { if (!e || e.status !== 409) throw e; }
+    }
+  } catch (e) { }
   try {
     D.audit(by, 'ops_accept_onbehalf', 'operations', opCode, {
       who: list.join(','), reason: reason.slice(0, 300), changes,

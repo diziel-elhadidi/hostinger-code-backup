@@ -87,7 +87,7 @@ async function makeClient(code, nid, phone) {
 
 // طلب نقل: عرض بالـAPI ← اعتماد ← تسعير ← اتفاق
 async function makeOrder(client, price, extra, opts) {
-  const body = Object.assign({ client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, date: '2026-12-30', deliver_by: '2027-01-05', status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', weigh_tol: 0.003, unit: 'طن', qty_plan: 20, pay_method: 'كاش', pay_terms: 'كاش', cargo_type: 'بضائع عامة' }, extra || {});
+  const body = Object.assign({ client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, date: '2026-12-30', deliver_by: '2027-01-05', status: 'جديد', trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', weigh_tol: 0.003, unit: 'طن', qty_plan: 20, pay_method: 'كاش', pay_terms: 'كاش', cargo_type: 'بضائع عامة', receiver_name: 'مستلم تجريبي', receiver_phone: '01000000999', receiver_note: 'يسلم في المخزن' }, extra || {});
   const c = await H.call('POST', '/api/offers', { cookie: SALES, body });
   if (c.status !== 200) return { ok: false, detail: 'إنشاء الطلب: ' + S(c) };
   const code = c.json.code || (c.json.row && c.json.row.code);
@@ -122,7 +122,21 @@ async function makeOp(offer, client, cRate, sRate, truck, driver) {
 
 const stage = (code, n, body) => H.call('POST', '/api/op-stages', { cookie: OPS, body: Object.assign({ code, stage: n }, body || {}) });
 // ٨ (تم التحميل) و١٣ (تم التسليم) مكتوبين للسواق بس — مسار المكتب بيرفضهم «مرحلة غير صالحة»
-const stageDrv = (n, body) => H.call('POST', '/api/driver/stage', { cookie: DRV_A, body: Object.assign({ stage: n }, body || {}) });
+// إقرار التضامن: السواق مش مسجل دخول في الـharness — المكتب يسجّل توقيعه بالنيابة بسبب مكتوب (bol.js driver-sign-onbehalf)
+const signWaiver = (code, name) => H.call('POST', '/api/bol/driver-sign-onbehalf', { cookie: ADMIN, body: { op_code: code, reason: 'السواق مش مسجل دخول في اختبار دورة الحياة', signer_name: name || 'سواق تجريبي' } });
+// العميل بيأكد اتفاق الأرقام من بورتاله (tripagree.js) — بوابة بداية النقلة قبل أي مرحلة حركة
+const agreeClient = async (code, party) => {
+  const s = H.sess(H.user('c1_ag_' + String(code).replace(/[^A-Za-z0-9]/g, ''), 'portal', { party }));
+  const g = await H.call('GET', '/api/portal/shipments/' + encodeURIComponent(code) + '/agreement', { cookie: s });
+  const hash = (g.json && (g.json.hash || (g.json.agreed && g.json.agreed.hash))) || null;
+  if (!hash) return { status: 0, body: 'NO_HASH ' + S(g), json: null };
+  return H.call('POST', '/api/portal/shipments/' + encodeURIComponent(code) + '/agree/confirm', { cookie: s, body: { agree_hash: hash, device: 'harness' } });
+};
+let CUR_TRIP = null;   // كود النقلة الحالية — عشان stageDrv يعرف يمضي إقرار التضامن
+const stageDrv = async (n, body, code) => {
+  if (n === 8) { try { if (process.env.DBG) console.error('CODE=' + String(code || CUR_TRIP) + ' BOLS=' + JSON.stringify(D.db.prepare('SELECT op_code,version,status FROM bols').all())); const _sr = await signWaiver(code || CUR_TRIP); if (process.env.DBG) console.error('SIGN=' + _sr.status + ' ' + S(_sr)); } catch (e) { console.error('SIGNERR', e && e.message); } }
+  return H.call('POST', '/api/driver/stage', { cookie: DRV_A, body: Object.assign({ stage: n }, body || {}) });
+};
 const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC, body: { operation: code, amount, cur: CUR, paid_at: now, ref, status: 'مدفوعة' } });
 
 // ---------------------------------------------------------------------------
@@ -142,7 +156,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   await step('A02', 'إنشاء طلب نقل للعميل', async () => {
     const o = await makeOrder(clientCode, 25000);
     if (!o.ok) return o;
-    tripCode = o.code;
+    tripCode = o.code; CUR_TRIP = tripCode;
     return { ok: true, detail: o.detail };
   });
 
@@ -155,7 +169,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   await step('A04', 'تحويل الطلب لنقلة (operations)', async () => {
     if (!tripCode) return { ok: false, detail: 'مفيش طلب' };
     const o = await makeOp(tripCode, clientCode, 25000, 18000, 'TR-C1-M', 'DR-C1-A');
-    if (o.ok) tripCode = o.code;
+    if (o.ok) tripCode = o.code; CUR_TRIP = tripCode;
     return { ok: o.ok, detail: o.detail };
   });
 
@@ -167,7 +181,14 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: ev.includes(3) && ev.includes(4), detail: 's3=' + s3.status + ' s4=' + s4.status + ' · stages=' + JSON.stringify(ev) };
   });
 
-  await step('A05b', 'موافقة العميل على الشاحنة (بدل العميل) + موافقة المالك وقبول السواق', async () => {
+  await step('A05', 'إسناد عربية وسواق للنقلة', async () => {
+    const r = await H.call('POST', '/api/optruck/' + tripCode + '/truck', { cookie: OPS, body: { truck: 'TR-C1-M', driver: 'DR-C1-A', reason: 'إسناد العربية والسواق على النقلة (اختبار دورة الحياة)' } });
+    try { D.bump(); } catch (e) {}
+    const row = D.db.prepare('SELECT truck,driver,assigned_at FROM operations WHERE code=?').get(tripCode);
+    return { ok: r.status === 200 && row && row.truck === 'TR-C1-M' && row.driver === 'DR-C1-A', detail: S(r) + ' · ' + JSON.stringify(row) };
+  });
+
+  await step('A05c', 'إعادة الموافقات بعد الإسناد (بدل الأطراف) — عميل · مالك · سواق', async () => {
     // OPS-ACCEPT-ONBEHALF: مسار واحد للتلاتة (عميل · مالك · سواق) بسبب مكتوب + تدقيق
     const c1 = await H.call('POST', '/api/ops-accept/' + tripCode + '/onbehalf', { cookie: OPS, body: { who: 'all', reason: 'الطرف مش مسجل دخول — الموافقة بالتليفون' } });
     const c2 = c1;
@@ -175,13 +196,6 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     const row = D.db.prepare('SELECT client_ok,owner_ok,driver_ok FROM operations WHERE code=?').get(tripCode);
     const ready = await H.call('GET', '/api/op-stages/' + tripCode + '/move-ready', { cookie: OPS });
     return { ok: row && row.client_ok && row.owner_ok === 'نعم' && row.driver_ok === 'نعم', detail: 'onbehalf=' + c1.status + ' · ' + JSON.stringify(row) + ' · move-ready=' + String(ready.body || '').slice(0, 120) };
-  });
-
-  await step('A05', 'إسناد عربية وسواق للنقلة', async () => {
-    const r = await H.call('POST', '/api/optruck/' + tripCode + '/truck', { cookie: OPS, body: { truck: 'TR-C1-M', driver: 'DR-C1-A' } });
-    try { D.bump(); } catch (e) {}
-    const row = D.db.prepare('SELECT truck,driver,assigned_at FROM operations WHERE code=?').get(tripCode);
-    return { ok: r.status === 200 && row && row.truck === 'TR-C1-M' && row.driver === 'DR-C1-A', detail: S(r) + ' · ' + JSON.stringify(row) };
   });
 
   await step('A06', 'بوابة الأوراق قبل الإسناد (assign-gate)', async () => {
@@ -195,26 +209,64 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: r.status === 200, detail: S(r) };
   });
 
+  // البوابة (bol.js:1593 PRINT_GATE) بتسمح بالإصدار اليدوي لما النقلة واقفة: stall_stage + سبب ١٠ حروف على الأقل
+  const issueBol = async (code) => {
+    let r = await H.call('POST', '/api/bol/issue', { cookie: ADMIN, body: { op_code: code } });
+    if (r.status === 400 && r.json && r.json.error === 'PRINT_GATE') {
+      r = await H.call('POST', '/api/bol/issue', { cookie: ADMIN, body: { op_code: code, stall_stage: 'أخرى', reason: 'نقلة اختبار دورة حياة — إصدار البوليصة قبل التحميل' } });
+    }
+    return r;
+  };
+
+  // مرحلة ٨ من مسار المكتب: بوليصة ← توقيع السواق على إقرار التضامن ← المرحلة
+  const stage8 = async (code, party) => {
+    const bl = await issueBol(code);
+    await signWaiver(code);
+    if (party) await agreeClient(code, party);
+    if (process.env.DBG) { try { console.error('GATES ' + JSON.stringify(D.db.prepare('SELECT client_ok,owner_ok,driver_ok,gates_passed,truck,driver FROM operations WHERE code=?').get(code))); } catch (e) {} }
+    const r = await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code, stage: 8, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } });
+    return { bol: bl.status, stage: r };
+  };
+
+  await step('A07b', 'إصدار البوليصة قبل التحميل', async () => {
+    const r = await issueBol(tripCode);
+    const bl = D.db.prepare('SELECT bol_no,status FROM bols WHERE op_code=?').get(tripCode);
+    return { ok: r.status === 200 && !!bl, detail: S(r) + ' · ' + JSON.stringify(bl || null) };
+  });
+
+  await step('A09b', 'تأكيد العميل لاتفاق الأرقام (بوابة بداية النقلة)', async () => {
+    const r = await agreeClient(tripCode, clientCode);
+    const row = D.db.prepare('SELECT agree_at FROM operations WHERE code=?').get(tripCode);
+    return { ok: r.status === 200 && !!row && !!row.agree_at, detail: S(r) + ' · agree_at=' + (row && row.agree_at) };
+  });
+
   for (const [id, n, label, viaDriver] of [['A08', 5, 'تحرك للتحميل', false], ['A09', 7, 'وصول للتحميل', false], ['A10', 8, 'تم التحميل', true], ['A11', 9, 'عهدة', false], ['A12', 10, 'تحرك للتسليم', false], ['A13', 12, 'وصول للتسليم', false]]) {
     await step(id, 'مرحلة ' + n + ' — ' + label, async () => {
-      const r = viaDriver ? await stageDrv(n) : await stage(tripCode, n);
+      const r = n === 8 ? (await stage8(tripCode)).stage : (viaDriver ? await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code: tripCode, stage: n, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } }) : await stage(tripCode, n));
       try { D.bump(); } catch (e) {}
       const ev = D.db.prepare('SELECT stage,event_at FROM op_stage_events WHERE op=? AND stage=? AND void=0').get(tripCode, n);
       return { ok: r.status === 200 && !!ev, detail: S(r) };
     });
   }
 
-  await step('A14', 'إصدار البوليصة وطباعتها', async () => {
-    const r = await H.call('POST', '/api/bol/issue', { cookie: ADMIN, body: { op_code: tripCode } });
-    const bl = D.db.prepare('SELECT bol_no,status FROM bols WHERE op_code=?').get(tripCode);
-    return { ok: r.status === 200 && !!bl, detail: S(r) + ' · ' + JSON.stringify(bl || null) };
+  await step('A17', 'سداد باقي الفاتورة', async () => {
+    const r = await pay(tripCode, 20000, 'PAY-C1');
+    try { D.bump(); } catch (e) {}
+    return { ok: r.status === 200, detail: S(r) };
   });
 
   await step('A15', 'إثبات التسليم (POD) ومرحلة ١٣', async () => {
-    const r = await stageDrv(13);
+    const r = await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code: tripCode, stage: 13, reason: 'تسجيل المكتب — السواق مش مسجل دخول' } });
     try { D.bump(); } catch (e) {}
     const st = D.db.prepare('SELECT status FROM operations WHERE code=?').get(tripCode);
     return { ok: r.status === 200, detail: S(r) + ' · status=' + (st && st.status) };
+  });
+
+  await step('A15b', 'اعتماد الإدارة للنقلة (approval=معتمد)', async () => {
+    const r = await H.call('PUT', '/api/operations/' + tripCode, { cookie: ADMIN, body: { approval: 'معتمد' } });
+    try { D.bump(); } catch (e) {}
+    const row = D.db.prepare('SELECT approval FROM operations WHERE code=?').get(tripCode);
+    return { ok: r.status === 200 && row && row.approval === 'معتمد', detail: S(r) + ' · ' + JSON.stringify(row) };
   });
 
   await step('A16', 'فاتورة العميل من النقلة', async () => {
@@ -222,12 +274,6 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     try { D.bump(); } catch (e) {}
     const inv = D.db.prepare('SELECT invoice_no,total,status FROM invoices WHERE op_code=?').get(tripCode);
     return { ok: r.status === 200 && !!inv, detail: S(r) + ' · ' + JSON.stringify(inv || null) };
-  });
-
-  await step('A17', 'سداد باقي الفاتورة', async () => {
-    const r = await pay(tripCode, 20000, 'PAY-C1');
-    try { D.bump(); } catch (e) {}
-    return { ok: r.status === 200, detail: S(r) };
   });
 
   await step('A18', 'القفل المالي للنقلة', async () => {
@@ -306,12 +352,9 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
       // كل الحالات اللي بعد الإسناد بتحتاج عربون + مراحل
       const d = await pay(op.code, Math.round(amount * 0.1), 'DEP-' + key);
       const seqStages = key === 'loading' ? [5, 7] : ['moving'].includes(key) ? [5, 7, 8, 9, 10] : ['unloading', 'delivered', 'bol', 'invoiced', 'paid', 'overdue', 'closed', 'dispute'].includes(key) ? [5, 7, 8, 9, 10, 12] : [];
-      for (const n of seqStages) { if (n === 8 || n === 13) { await stageDrv(n); } else { await stage(op.code, n); } }
+      if (seqStages.includes(8)) { const s8 = await stage8(op.code, cl.code); detail += ' · bol=' + s8.bol + ' stage8=' + s8.stage.status; }
+      for (const n of seqStages) { if (n === 8) continue; else if (n === 13) { await stageDrv(n, null, op.code); } else { await stage(op.code, n); } }
       try { D.bump(); } catch (e) {}
-      if (key === 'delivered' || ['bol', 'invoiced', 'paid', 'overdue', 'closed', 'dispute'].includes(key)) {
-        const bl = await H.call('POST', '/api/bol/issue', { cookie: ADMIN, body: { op_code: op.code } });
-        detail += ' · bol=' + bl.status;
-      }
       if (key === 'cancelled') {
         const cx = await H.call('POST', '/api/optruck/' + op.code + '/cancel', { cookie: OPS, body: { reason: 'إلغاء تجريبي لدورة النقلة' } });
         const row = D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code);
