@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سجل الوصول — مين قرا بيانات مين</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-accesslog">
+  <header class="vhead">
+    <h1>سجل الوصول — مين قرا بيانات مين</h1>
+    <p class="vsub">كل قراءة لبيانات مزود بتتسجل: الحساب · الطرف · نوع البيانات · المسار · الوقت. القيم نفسها مش بتتسجل.</p>
+    <div class="vbar">
+      <input id="party" placeholder="كود المزود (فاضي = الكل)" aria-label="كود المزود">
+      <button id="load" class="vbtn primary">اعرض السجل</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/accesslog.js"></script>
+</body>
+</html>

@@ -19,6 +19,7 @@
 // مساحة الموظف (vendor-admin) مابتتوسّعش: كل مسار هنا بيتحقق من طرف الجلسة الأول.
 // ============================================================================
 const D = require('./db');
+const RL = require('./vendorreadlog');   // سجل قراءة: مين قرا بيانات مين (مفاتيح بس)
 
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 const nf = (m) => { const e = new Error(m); e.status = 404; return e; };
@@ -47,17 +48,21 @@ async function route(ctx) {
   if (!u) throw forbid('محتاج تسجيل دخول');
   const row = partyOf(u);                       // ٤٠٣ لو مش حساب مزود، ٤٠٤ لو طرفه مش موجود
   const what = p[2] || 'me';
+  // سجل القراءة: الحساب · الطرف · الكيان · المسار — من غير أي قيم بيانات، والفشل مايمنعش القراءة
+  const _log = (entity) => RL.note({ user_id: u.id, username: u.username, party: row.code, entity, entity_id: row.code, path: 'portal/vendor/' + what });
   if (method !== 'GET') throw forbid('المساحة دي للقراءة بس — التعديل من مساحة الموظف');
 
-  if (what === 'me') { send(ctx.res, 200, summary(row)); return true; }
+  if (what === 'me') { _log('party'); send(ctx.res, 200, summary(row)); return true; }
 
   if (what === 'docs') {
+    _log('vendor_docs');
     const VD = require('./vendordocs');
     send(ctx.res, 200, Object.assign(summary(row), { docs: VD.list(row.code) }));
     return true;
   }
 
   if (what === 'roles') {
+    _log('account_roles');
     const VR = require('./vendorroles');
     const links = D.db.prepare('SELECT party,role,set_by,at FROM account_role_links WHERE user_id=? ORDER BY id').all(Number(u.id));
     let perms = []; try { perms = VR.permsOfUser(Number(u.id)) || []; } catch (e) { perms = []; }
@@ -66,12 +71,14 @@ async function route(ctx) {
   }
 
   if (what === 'credits') {
+    _log('vendor_credit_limits');
     const row2 = D.db.prepare('SELECT * FROM vendor_credit_limits WHERE party=?').get(row.code) || null;
     send(ctx.res, 200, { party: row.code, credit: row2 });
     return true;
   }
 
   if (what === 'settlements') {
+    _log('vendor_settlements');
     const rows = D.db.prepare('SELECT * FROM vendor_settlements WHERE party=? ORDER BY period DESC, id DESC LIMIT 24').all(row.code);
     send(ctx.res, 200, { party: row.code, settlements: rows });
     return true;
