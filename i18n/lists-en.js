@@ -250,6 +250,7 @@ module.exports = {
     'تأخير': ['DELAY', 'Delay'],
     'نزاع مالي': ['FINANCIAL_DISPUTE', 'Financial dispute'],
     'شكوى عميل': ['CLIENT_COMPLAINT', 'Client complaint'],
+    'شكوى وكيل': ['AGENT_COMPLAINT', 'Agent complaint'],
     'شكوى مورد': ['SUPPLIER_COMPLAINT', 'Supplier complaint'],
     'مخالفة / غرامة': ['VIOLATION_FINE', 'Violation or fine'],
     'تقييم سلبي': ['NEGATIVE_RATING', 'Negative rating'],
