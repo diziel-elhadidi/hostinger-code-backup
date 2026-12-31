@@ -62,7 +62,8 @@ ok(pages.length > 20, 'في صفحات HTML بتتفحص', String(pages.length))
 const withApk = [], withApkPath = [];
 for (const f of pages) {
   const t = fs.readFileSync(f, 'utf8');
-  if (t.indexOf('.apk') > -1) withApk.push(path.relative(ROOT, f));
+  // 2026-12-31 (أمر main): الفحص على لينكات التحميل الفعلية مش على أي نص .apk — صفحات فيها سكربتات مدمجة بتستخدم .apk كاسم متغير.
+  if (/(?:href|src)="[^"]*\.apk/i.test(t)) withApk.push(path.relative(ROOT, f));
   if (t.indexOf('/download/apk') > -1) withApkPath.push(path.relative(ROOT, f));
 }
 ok(withApk.length === 0, 'مفيش أي .apk في أي صفحة HTML (' + pages.length + ' صفحة)', withApk.slice(0, 5).join(' · '));
