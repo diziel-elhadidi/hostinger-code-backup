@@ -5,12 +5,12 @@ const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 
 assert.ok(/const dzSilent = \(e\) => !!\(e && e\.cancelled\)/.test(APP), 'dzSilent معرّفة');
 
-// البند بيتكلم عن `err.textContent` تحديدًا؛ باقي الأسماء (msg/er/…) مسجّلة كملاحظة مش كفشل.
-const raw = [...APP.matchAll(/err\.textContent = tr\(e\.message\)/g)].length;
-assert.strictEqual(raw, 0, 'مفيش موضع بيعرض الرسالة من غير الحارس في err.textContent');
-const others = [...APP.matchAll(/(\w+)\.textContent = tr\(e\.message\)/g)].map((m) => m[1]);
+// كل الأسماء — مش `err` بس: `msg` · `er` · `er2` · `errEl` · `delErr` · `rowErr` · `eErr` · `wErr` · `fErr` · `out`
+//   ونفس العيب. أي واحد فيهم بيعرض `e.message` من غير الحارس = إلغاء متعمد يطلع للمستخدم كخطأ.
+const raw = [...APP.matchAll(/([A-Za-z_$.]+)\.textContent = tr\(e\.message\)/g)].map((m) => m[1]);
+assert.strictEqual(raw.length, 0, 'مفيش موضع بيعرض الرسالة من غير الحارس — لقيته في: ' + raw.join(','));
 
 const guarded = [...APP.matchAll(/dzSilent\(e\) \? '' : tr\(e\.message\)/g)].length;
 assert.ok(guarded >= 100, 'كل مسارات الخطأ بتعدّي على الحارس (' + guarded + ' موضع)');
 
-console.log('DEF-070-DZSILENT PASS ' + JSON.stringify({ unguarded_err: 0, guarded, other_vars_note: [...new Set(others)].join(',') }));
+console.log('DEF-070-DZSILENT PASS ' + JSON.stringify({ unguarded: 0, guarded, all_vars: true }));
