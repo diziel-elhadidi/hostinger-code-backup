@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>كتالوجي — المزود يحدّث السعر والمخزون</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-catalog">
+  <header class="vhead">
+    <h1>كتالوجي</h1>
+    <p class="vsub">بتحدّث سعرك ومخزونك بنفسك. تغيير السعر بيعدّي على تدقيق الموظف قبل ما يسري.</p>
+    <div class="vbar">
+      <input id="item" placeholder="اسم البند" aria-label="اسم البند">
+      <input id="price" placeholder="السعر" aria-label="السعر">
+      <input id="stock" placeholder="المخزون" aria-label="المخزون">
+      <input id="unit" placeholder="الوحدة (طن/متر/قطعة)" aria-label="الوحدة">
+      <button id="save" class="vbtn primary">احفظ البند</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/catalog.js"></script>
+</body>
+</html>
