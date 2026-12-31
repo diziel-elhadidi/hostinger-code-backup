@@ -137,7 +137,9 @@ function brandingAllowed(host) {
 // الهارنس/التطوير المحلي: دومين محلي مش تهديد انتحال — مابيتقفلش.
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
 function isLocalHost(host) {
-  const h = String(host || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/:\d+$/, '');
+  let h = String(host || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  // شيل البورت بس لو مش IPv6 — '::1' فيه أكتر من نقطتين، وشيل ':1' منها بيكسرها
+  if ((h.match(/:/g) || []).length === 1) h = h.replace(/:\d+$/, '');
   return LOCAL_HOSTS.includes(h);
 }
 
