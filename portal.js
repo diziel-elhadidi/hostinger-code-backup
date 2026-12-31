@@ -1435,10 +1435,15 @@ function statement(u, cur) {
       totals: { invoiced, paid, balance: Math.round((invoiced - paid) * 100) / 100, overdue: 0, pending: null },
       insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: '', lines: lines.map(cliLine) };
   }
+  const _invSum = Math.round((s.lines || []).reduce((a, l) => a + (Number(l.invoice) || 0), 0) * 100) / 100;
+  const _paidSum = Math.round((s.lines || []).reduce((a, l) => a + (Number(l.payment) || 0), 0) * 100) / 100;
   // DEC-317780703 (قرار محمد ٣١/١٢): حد الائتمان وحالته يوصلوا لشاشة العميل — الكارت يظهر بس لو فيه حد محدد
   return { currency: s.currency, currencies: s.currencies, credit_limit: (s.party && s.party.credit_limit) ?? null, credit_status: (s.party && s.party.credit_status) ?? null, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), // DEF-020 (قرار محمد ٣١/١٢): مصدر واحد للأرقام — نفس أرقام المحرّك (compute.statement → s.party)،
   // مش إعادة حساب من الصفوف المعروضة. إعادة الحساب كانت بتخلي رصيد الكشف يختلف عن رصيد الرئيسية.
-  totals: { invoiced: s.party.invoiced, paid: s.party.paid, balance: s.party.balance, overdue: s.party.overdue, pending: s.party.pending ?? null },   /* ٢٩ ديسمبر ٢٠٢٦: الإجمالي من الصفوف اللي على الشاشة — كانت من تجميعة العملة الأساسية فبتطلع صفر لو الفواتير على عملة تانية */
+  // 2026-12-31 (META-TRUCK-TYPES-STATEMENT-1229): الإجماليات كانت من تجميعة العملة الأساسية
+  // (s.party) فبتطلع صفر لما الفواتير على عملة تانية أو لما التجميعة مش محسوبة — والصفوف نفسها مليانة.
+  // بقت من الصفوف اللي على الشاشة، زي فرع المشروع فوق بالظبط؛ المتأخر والمعلّق بيفضلوا من التجميعة (لهم حساب أعمار).
+  totals: { invoiced: _invSum, paid: _paidSum, balance: Math.round((_invSum - _paidSum) * 100) / 100, overdue: s.party.overdue, pending: s.party.pending ?? null },   /* ٢٩ ديسمبر ٢٠٢٦: الإجمالي من الصفوف اللي على الشاشة — كانت من تجميعة العملة الأساسية فبتطلع صفر لو الفواتير على عملة تانية */
     insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: '', lines: s.lines.map(cliLine) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
 }
 
