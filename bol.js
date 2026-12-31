@@ -762,7 +762,9 @@ function row2(l1, v1, l2, v2) {
 }
 
 function section(n, title, body) {
-  return `<div class="sec"><div class="sec-h"><span class="sec-n">${n}</span>${esc(title)}</div>${body}</div>`;
+  // BOL-PRINT-NO-SPLIT: التوقيعات+إقرار العميل وإقرار التضامن كتل قانونية — ما تتقطعش بين صفحتين
+  const _atomic = ['التوقيعات الإلكترونية', 'إقرار التضامن عند التحميل'].includes(String(title));
+  return `<div class="sec${_atomic ? ' sec-atomic' : ''}"><div class="sec-h"><span class="sec-n">${n}</span>${esc(title)}</div>${body}</div>`;
 }
 
 // 2026-12-09: قاعدة المحاسب للشروط — وعاء الضريبة بقى محسوب من البوليصة نفسها بدل علامة يدوية.
@@ -1195,7 +1197,9 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="muted small">يؤكد كل طرف باسمه ووقت التأكيد من جهازه: المستلم على البوليصة، والسائق من تطبيقه، والتشغيل من شاشة العمليات. ومن لم يؤكد يظهر أمامه «لم يتم بعد».</div>`));
   }
 
-  const footer = (page) => `<div class="foot"><span>شركة الشبكة العنكبوتية للنقل البري · ديزل</span><span>للتحقق والتتبع: <b dir="ltr">${esc(bol.verify_code)}</b> · <span dir="ltr">/b/${esc(bol.verify_code)}</span></span><span>صفحة ${page} من 2 · ${esc(C.chip)}</span></div>`;
+  // BOL-PRINT-PAGENUM (٣١ ديسمبر ٢٠٢٦، أمر main): «صفحة X من Y» كانت ثابتة على 2، فمستند بيطلع
+  // ٣ ورقات بيقول «صفحة ٢ من ٢». الرقمين بقوا محسوبين من التخطيط الحقيقي (سكربت في آخر المستند).
+  const footer = (page) => `<div class="foot" data-pg="${page}"><span>شركة الشبكة العنكبوتية للنقل البري · ديزل</span><span>للتحقق والتتبع: <b dir="ltr">${esc(bol.verify_code)}</b> · <span dir="ltr">/b/${esc(bol.verify_code)}</span></span><span class="pgnum">صفحة <span class="pgn">${page}</span> من <span class="pgt">2</span> · ${esc(C.chip)}</span></div>`;
 
   const gateHtml = opts.gate && reasons.length ? `<div class="gate screen-only"><b>الطباعة مقفولة الآن.</b> البوليصة ما تتطبعش لعميل قبل: ${reasons.map(esc).join('، ')}. البنود معروضة هنا للمراجعة بس</div>` : '';
   // قفل الطباعة الحقيقي: لو فيه بنود مفتوحة، النسخة المطبوعة (Ctrl+P / PDF) بتطلع صفحة أسباب القفل بس — جسم البوليصة نفسه ما يتطبعش
@@ -1212,7 +1216,11 @@ function printHtmlRaw(bol, copyKey, opts) {
   // كانوا بيتقصّوا في آخر صفحة ١ (الصندوق ٢٩٠مم وoverflow:hidden). التقسيم بقى قبل «العربية والسائق»
   // فصفحة ١ = الأطراف · المسار والأوقات · مراحل الرحلة · الشحنة · نقاط الرحلة، وصفحة ٢ = العربية والسائق
   // والتأمين والتسليم وباقي الأقسام. ولو قسم مالقاش مكانه، بنقسّم على أول قسم بعد الرابعة.
-  let splitAt = secs.findIndex((h) => String(h).includes('العربية والسائق'));
+  // BOL-PRINT-NO-SPLIT (٣١ ديسمبر ٢٠٢٦، قرار main): التقسيم بقى عند «التوقيعات الإلكترونية» —
+  // صفحة ١ = الأطراف … الأجرة (٧ أقسام، مليانة)، صفحة ٢ = التوقيعات والتضامن والشروط والوسيط.
+  // التقسيم القديم عند «العربية والسائق» كان بيسيب نص صفحة ١ فاضي لما الأقسام بقت ما تتقطعش.
+  let splitAt = secs.findIndex((h) => String(h).includes('التوقيعات الإلكترونية'));
+  if (splitAt < 0) splitAt = secs.findIndex((h) => String(h).includes('العربية والسائق'));
   if (splitAt < 0) splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
   if (splitAt < 0) splitAt = Math.max(0, secs.length - 4);
   const page1Secs = secs.slice(0, splitAt);
@@ -1334,8 +1342,17 @@ function printHtmlRaw(bol, copyKey, opts) {
     .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
     .term p{line-height:1.8}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
-    .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
-    .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
+    /* UJ-PRINT-01 / BOL-PRINT-NO-SPLIT (٣١ ديسمبر ٢٠٢٦، قرار main): الأقسام ما تتقطعش نصّها.
+       قسم التوقيعات+إقرار العميل وإقرار التضامن وحدات قانونية (sec-atomic) · كل بند اتفاق وكل صف
+       جدول وصندوق توقيع atomic · هيدر القسم بيفضل مع أول صف. الأقسام العادية تكمّل بين الصفحتين
+       (مفيش نص صفحة فاضي)، والحد بين .page و.page مفصول صفحة كاملة. */
+    .sec{break-inside:auto;page-break-inside:auto;position:static;overflow:visible}
+    .sec.sec-atomic{break-inside:avoid;page-break-inside:avoid}
+    table.t tr,.sigs,.sig,.ack,.term{break-inside:avoid;page-break-inside:avoid}
+    /* BOL-PRINT-NO-SPLIT: الفوتر مطلق في آخر الحاوية، فآخر سطر جدول كان بينزل تحته ويتقص.
+       ١٤مم حجز أسفل المحتوى عشان آخر صف يفضل ظاهر فوق الفوتر. */
+    .page{height:auto !important;min-height:0;overflow:visible;position:relative;padding-bottom:14mm}
+    .page:not(:last-of-type){break-after:page;page-break-after:always}
     .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
     .sec-h{break-after:avoid;page-break-after:avoid}
@@ -1371,7 +1388,27 @@ ${gatePrintCss}
   .tst-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:11}
   .tst-wm span{transform:rotate(-28deg);font-size:58px;font-weight:700;color:#B00020;opacity:.30;white-space:nowrap}
   @page{size:A4;margin:0}
-  </style></head><body><div class="pbar screen-only"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><span>من نافذة الطباعة اختار «حفظ كـ PDF» — مقاس A4</span></div>${gateHtml}${gatePrint}${tstify(page1)}${tstify(page2)}</body></html>`;
+  </style></head><body><div class="pbar screen-only"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><span>من نافذة الطباعة اختار «حفظ كـ PDF» — مقاس A4</span></div>${gateHtml}${gatePrint}${tstify(page1)}${tstify(page2)}<script>
+/* BOL-PRINT-PAGENUM: عدد الصفحات = عدد حاويات الصفحة نفسها (وكل حاوية بتبدأ ورقة جديدة)،
+   ورقم كل فوتر = ترتيب حاويته. مفيش رقم ثابت في الكود، والفحص بيتأكد إن PDF = نفس العدد. */
+(function () {
+  function go() {
+    try {
+      var pages = document.querySelectorAll('.page');
+      var total = pages.length || 1;
+      for (var i = 0; i < pages.length; i++) {
+        var f = pages[i].querySelector('.foot');
+        if (!f) continue;
+        var pn = f.querySelector('.pgn'); if (pn) pn.textContent = String(i + 1);
+        var pt = f.querySelector('.pgt'); if (pt) pt.textContent = String(total);
+      }
+      document.documentElement.setAttribute('data-pages', String(total));
+    } catch (e) {}
+  }
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  window.addEventListener('beforeprint', go);
+})();
+</script></body></html>`;
 }
 
 // ==== 2026-12-07: مراحل الرحلة + المدفوعات + تأكيد الأطراف + صفحة التتبع العامة (التي يفتحها الـQR) ====
