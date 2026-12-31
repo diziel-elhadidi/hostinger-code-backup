@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2144,
-   "ui": 94149,
+   "ui": 94211,
    "enum": 1
   },
   "counts": {
-   "total": 19803,
+   "total": 19869,
    "error": 2090,
    "ui": 17378,
    "enum": 181
@@ -99271,6 +99271,254 @@
   "ui.94148": {
    "ar": "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)",
    "en": "Reserved insurance: enter a rate from 0 to 0.9 (e.g. 0.10 means 10%)"
+  },
+  "ui.94149": {
+   "ar": "مفيش تنفيذ — الكلمة مش مطابقة",
+   "en": "No execution — the word does not match"
+  },
+  "ui.94150": {
+   "ar": "رابط الإثبات لازم http أو https",
+   "en": "The proof link must be http or https"
+  },
+  "ui.94151": {
+   "ar": "؟ الحساب سيُعمّى نهائياً وغير قابل للرجوع. اكتب كلمة «تنفيذ» للتأكيد.",
+   "en": "? The account will be anonymised permanently and cannot be restored. Type «تنفيذ» to confirm."
+  },
+  "ui.94152": {
+   "ar": "نفّذ الحذف",
+   "en": "Run the deletion"
+  },
+  "ui.94153": {
+   "ar": "تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع. اكتب كلمة «تنفيذ» للتأكيد.",
+   "en": "Run the deletion job now? It will scan ${rows.length} requests and execute ${ready} ready ones — anonymisation is final and cannot be undone. Type «تنفيذ» to confirm."
+  },
+  "ui.94154": {
+   "ar": "رابط الإثبات لازم يبدأ بـ http:// أو https:// — الرابط ده مرفوض",
+   "en": "The proof link must start with http:// or https:// — this link is rejected"
+  },
+  "ui.94155": {
+   "ar": "«فرد» = مالك عربية بصفته الشخصية (رقم قومي). «شركة» = كيان تجاري (سجل تجاري). «مكتب» = مكتب نقل/وساطة. إجباري عند إنشاء مالك جديد (partyclass.js).",
+   "en": "«Individual» = a truck owner in person (national ID). «Company» = a commercial entity (commercial register). «Office» = a transport or brokerage office. Required when creating a new owner (partyclass.js)."
+  },
+  "ui.94156": {
+   "ar": "إجباري لكل شخص طبيعي: «مالك فرد» والعميل «فرد» — ١٤ رقم. الشركة تكفيها السجل التجاري.",
+   "en": "Required for every natural person: «owner individual» and client «individual» — 14 digits. A company needs only its commercial register."
+  },
+  "ui.94157": {
+   "ar": "OPERATIONS-TRUCK-TYPE: بيتخزن على النقلة نفسها — مهم للنقلات اللي بلا عربية (النوع بييجي من العربية لو مربوطة، ولو مفيش عربية بيفضل اللي اتكتب هنا).",
+   "en": "OPERATIONS-TRUCK-TYPE: stored on the trip itself — it matters for trips without a truck (the type comes from the truck when linked; with no truck the value typed here stays)."
+  },
+  "ui.94158": {
+   "ar": "البيانات مش مقروءة.",
+   "en": "The data cannot be read."
+  },
+  "ui.94159": {
+   "ar": "المكتب وافق بدل الطرف — قرار محمد ٣١ ديسمبر ٢٠٢٦",
+   "en": "The office approved on behalf of the party — Mohamed's decision, 31 December 2026"
+  },
+  "ui.94160": {
+   "ar": "المتبقي شامل الضريبة (",
+   "en": "Remaining including tax ("
+  },
+  "ui.94161": {
+   "ar": "قفل مالي تلقائي بعد اعتماد التسوية",
+   "en": "Automatic financial close after settlement approval"
+  },
+  "ui.94162": {
+   "ar": "رقم الفاتورة مطلوب",
+   "en": "Invoice number is required"
+  },
+  "ui.94163": {
+   "ar": "قيمة الاستلام لازم تكون رقم صفر أو أكبر",
+   "en": "The received amount must be zero or greater"
+  },
+  "ui.94164": {
+   "ar": "الدفع مقفول: المطابقة الثلاثية مش مكتملة (",
+   "en": "Payment is locked: the three-way match is not complete ("
+  },
+  "ui.94165": {
+   "ar": "invoice مطلوب",
+   "en": "invoice is required"
+  },
+  "ui.94166": {
+   "ar": "مفيش طلب/سعر مورد على النقلة",
+   "en": "No supplier request or price on the trip"
+  },
+  "ui.94167": {
+   "ar": "مفيش استلام مسجّل",
+   "en": "No receipt recorded"
+  },
+  "ui.94168": {
+   "ar": "المزود مش تحت المراجعة (الحالة الحالية:",
+   "en": "The supplier is not under review (current state:"
+  },
+  "ui.94169": {
+   "ar": "فاضية",
+   "en": "empty"
+  },
+  "ui.94170": {
+   "ar": "سبب الرفض إلزامي (٥ حروف على الأقل)",
+   "en": "Rejection reason is required (at least 5 characters)"
+  },
+  "ui.94171": {
+   "ar": "تغيير سعر من مزود",
+   "en": "Price change from supplier"
+  },
+  "ui.94172": {
+   "ar": "كود المزود مطلوب",
+   "en": "Supplier code is required"
+  },
+  "ui.94173": {
+   "ar": "اسم البند مطلوب",
+   "en": "Item name is required"
+  },
+  "ui.94174": {
+   "ar": "المخزون رقم صفر أو أكبر",
+   "en": "Stock must be zero or greater"
+  },
+  "ui.94175": {
+   "ar": "البند مش بانتظار تدقيق",
+   "en": "The item is not awaiting review"
+  },
+  "ui.94176": {
+   "ar": "party مطلوب",
+   "en": "party is required"
+  },
+  "ui.94177": {
+   "ar": "السقف لازم يكون رقم صفر أو أكبر",
+   "en": "The cap must be zero or greater"
+  },
+  "ui.94178": {
+   "ar": "نسبة التحذير من ١ لـ١٠٠",
+   "en": "The warning percentage is from 1 to 100"
+  },
+  "ui.94179": {
+   "ar": "party و doc مطلوبين",
+   "en": "party and doc are required"
+  },
+  "ui.94180": {
+   "ar": "تاريخ الانتهاء لازم يكون YYYY-MM-DD",
+   "en": "The expiry date must be YYYY-MM-DD"
+  },
+  "ui.94181": {
+   "ar": "الفاتورة مرفوضة بالفعل",
+   "en": "The invoice is already rejected"
+  },
+  "ui.94182": {
+   "ar": "الفاتورة مصححة بالفعل",
+   "en": "The invoice is already corrected"
+  },
+  "ui.94183": {
+   "ar": "سبب التصحيح إلزامي (٥ حروف على الأقل)",
+   "en": "Correction reason is required (at least 5 characters)"
+  },
+  "ui.94184": {
+   "ar": "الإجمالي المصحح لازم يكون رقم أكبر من صفر",
+   "en": "The corrected total must be greater than zero"
+  },
+  "ui.94185": {
+   "ar": "فاتورة مرفوضة — اعمل فاتورة جديدة بدل التصحيح",
+   "en": "A rejected invoice — issue a new invoice instead of correcting"
+  },
+  "ui.94186": {
+   "ar": "نوع القايمة: customer أو region أو default",
+   "en": "List type: customer, region or default"
+  },
+  "ui.94187": {
+   "ar": "قيمة النطاق مطلوبة (عميل أو منطقة)",
+   "en": "Scope value is required (customer or region)"
+  },
+  "ui.94188": {
+   "ar": "الأولوية رقم من ٠ لـ١٠٠",
+   "en": "Priority is a number from 0 to 100"
+  },
+  "ui.94189": {
+   "ar": "party و item مطلوبين",
+   "en": "party and item are required"
+  },
+  "ui.94190": {
+   "ar": "entry_id مطلوب",
+   "en": "entry_id is required"
+  },
+  "ui.94191": {
+   "ar": "سبب العكس إلزامي (٥ حروف على الأقل)",
+   "en": "Reversal reason is required (at least 5 characters)"
+  },
+  "ui.94192": {
+   "ar": "مش مرحّل — مفيش حاجة تتعكس",
+   "en": "Not posted — there is nothing to reverse"
+  },
+  "ui.94193": {
+   "ar": "اتعكس قبل كده (",
+   "en": "Already reversed ("
+  },
+  "ui.94194": {
+   "ar": "المبلغ لازم يكون رقم أكبر من صفر",
+   "en": "The amount must be greater than zero"
+  },
+  "ui.94195": {
+   "ar": "سبب الاسترداد إلزامي (٥ حروف على الأقل)",
+   "en": "Refund reason is required (at least 5 characters)"
+  },
+  "ui.94196": {
+   "ar": "نقدية مستردة",
+   "en": "Cash refunded"
+  },
+  "ui.94197": {
+   "ar": "تخفيض مستحق المزود",
+   "en": "Reduction of supplier payable"
+  },
+  "ui.94198": {
+   "ar": "user_id مطلوب",
+   "en": "user_id is required"
+  },
+  "ui.94199": {
+   "ar": "الدور لازم يكون supplier أو merchant",
+   "en": "The role must be supplier or merchant"
+  },
+  "ui.94200": {
+   "ar": "ممنوع: ده آخر دور للحساب — الحساب لازم يفضل له دور واحد على الأقل",
+   "en": "Not allowed: this is the account's last role — the account must keep at least one role"
+  },
+  "ui.94201": {
+   "ar": "user و perm مطلوبين",
+   "en": "user and perm are required"
+  },
+  "ui.94202": {
+   "ar": "مزود",
+   "en": "Supplier"
+  },
+  "ui.94203": {
+   "ar": "تاجر",
+   "en": "Merchant"
+  },
+  "ui.94204": {
+   "ar": "الفترة لازم تكون YYYY-MM",
+   "en": "The period must be YYYY-MM"
+  },
+  "ui.94205": {
+   "ar": "إقفال مستحق المزود",
+   "en": "Closing the supplier payable"
+  },
+  "ui.94206": {
+   "ar": "تحويل لموردين تحت التسوية",
+   "en": "Transfer to suppliers under settlement"
+  },
+  "ui.94207": {
+   "ar": "سبب الإيقاف إلزامي (٥ حروف على الأقل)",
+   "en": "Suspension reason is required (at least 5 characters)"
+  },
+  "ui.94208": {
+   "ar": "المزود موقوف بالفعل:",
+   "en": "The supplier is already suspended:"
+  },
+  "ui.94209": {
+   "ar": "العربية مربوطة بالمزود ده بالفعل",
+   "en": "The truck is already linked to this supplier"
+  },
+  "ui.94210": {
+   "ar": "سبب فك الربط إلزامي",
+   "en": "Unlink reason is required"
   }
  }
 }
