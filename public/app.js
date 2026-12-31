@@ -8692,7 +8692,7 @@ function tripAssignDialog(row) {
     let T = [], D2 = [];
     try { T = await load('trucks'); } catch (e) { }
     try { D2 = await load('drivers'); } catch (e) { }
-    T = (T || []).filter(x => !['في صيانة', 'خارج الخدمة'].includes(x.status));
+    T = (T || []).filter(x => !['في صيانة', 'خارج الخدمة', 'موقوف'].includes(x.status));   // 2026-12-31 (قرار محمد 319276076): عربية موقوفة ما تتعرضش للإسناد
     D2 = (D2 || []).filter(x => x.status !== 'موقوف');
     tSel = h('select', { style: 'min-width:260px' }, h('option', { value: '' }, '— اختر شاحنة —'), T.map(x => h('option', { value: x.code, selected: x.code === row.truck }, x.head_plate + ' · ' + (x.supplier_name || '') + (x.tons ? ' · ' + x.tons + ' طن' : ''))));
     dSel = h('select', { style: 'min-width:260px' }, h('option', { value: '' }, '— اختر سائق —'), D2.map(x => h('option', { value: x.code, selected: x.code === row.driver }, x.name + ' · ' + (x.phone || ''))));
@@ -11309,7 +11309,7 @@ const FLEET_CATS = ['جاهز للشغل', 'داخل عملية', 'داخل عم
 const FLEET_ACTIVE_OP = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'], FLEET_OPEN_INC = ['مفتوح', 'تحت المعالجة'];
 function fleetClassify(kind, o, ctx) {   // دالة صافية: kind = trucks | trailers | drivers
   const reasons = [], plate = kind === 'trucks' ? o.head_plate : kind === 'trailers' ? o.plate : '';
-  const st = o.status; if (kind === 'drivers' ? st !== 'نشط' : st === 'في صيانة' || st === 'خارج الخدمة') reasons.push(kind === 'drivers' ? `حالة السائق: ${st}` : st);
+  const st = o.status; if (kind === 'drivers' ? st !== 'نشط' : ['في صيانة', 'خارج الخدمة', 'موقوف'].includes(st)) reasons.push(kind === 'drivers' ? `حالة السائق: ${st}` : st);   // 2026-12-31: «موقوف» (وقف وثائق) = مش جاهزة للشغل
   if (!/^ساري/.test(o.license_status || '')) reasons.push(`${kind === 'drivers' ? 'الرخصة' : 'الترخيص'}: ${o.license_status || 'غير مسجل'}`);
   if (o.completeness && o.completeness !== 'مكتمل') reasons.push(`بيانات ${String(o.completeness).replace(/^ناقص/, 'ناقصة')}`);
   if (o.approval && o.approval !== 'معتمد') reasons.push(`الاعتماد: ${o.approval}`);

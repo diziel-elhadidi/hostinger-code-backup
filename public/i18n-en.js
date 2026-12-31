@@ -19674,5 +19674,6 @@ window.I18N_EN={
   "سبب الإيقاف إلزامي (٥ حروف على الأقل)":"Suspension reason is required (at least 5 characters)",
   "المزود موقوف بالفعل:":"The supplier is already suspended:",
   "العربية مربوطة بالمزود ده بالفعل":"The truck is already linked to this supplier",
-  "سبب فك الربط إلزامي":"Unlink reason is required"
+  "سبب فك الربط إلزامي":"Unlink reason is required",
+  "العربية موقوفة — راجع الوثائق":"Truck suspended — review its documents"
 };

@@ -680,6 +680,13 @@ function prepare(e, input, u, existing, opts = {}) {
     const _b = (() => { try { return require('./pricelayer').unitBasis(_ou); } catch (e) { return ''; } })();
     if (!_b) throw bad(_ou ? ('الوحدة «' + _ou + '» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية.') : 'حدد وحدة الحساب (طن / بالتة / عربية) قبل تسعير العرض.');
   }
+  // 2026-12-31 (قرار محمد 319276076 «ضيف»): عربية حالتها «موقوف» (وقف وثائق) ما تتسندش على نقلة.
+  // الفحص قبل أي بوابة تانية في مسار الإسناد، والرسالة واحدة: «العربية موقوفة — راجع الوثائق»،
+  // والرفض بيتسجل في التدقيق بسبب. العربية اللي عليها نقلة شغالة واتوقفت بعد الإسناد ما بتتقفلش (truckgate.js).
+  if (e === 'operations' && String(full.truck || '').trim()) {
+    try { require('./truckgate').assertAssign(full.truck, existing ? existing.truck : null, { user: u && u.username, op: (existing && existing.code) || null }); }
+    catch (_tg) { if (_tg && _tg.status === 400) throw bad(_tg.message); throw _tg; }
+  }
   // 2026-12-17 (أمر محمد عبر Main): لا إسناد سائق لأي نقلة إلا إذا وُجد الثلاثة متحققين معًا —
   // رخصة قيادة بتاريخ انتهاء ساري + رقم قومي ١٤ رقم سليم + صورة وجه معتمدة من الأدمن.
   // البوابة على مسار الحفظ نفسه (وليس الشاشة)، فترفض أي أحد ينادي الحفظ من خارج الشاشة،
@@ -5092,6 +5099,12 @@ const SETTINGS_NOT_SAVED = [];
         if (busy) throw Object.assign(new Error('العربية ' + truckCode + ' مشغولة بنقلة نشطة (' + busy.code + ' — ' + busy.status + '). اقفل النقلة دي الأول أو اختار عربية تانية.'), { status: 409, code: 'TRIP_TRUCK_BUSY' });
       }
     }
+    // 2026-12-31 (قرار محمد 319276076 «ضيف»): وقف العربية بيتفحص قبل بوابة التوثيق — الرسالة لازم تبقى
+    // «العربية موقوفة — راجع الوثائق» مش «نسبة التوثيق أقل من الحد». التفاصيل في truckgate.js.
+    if (e === 'operations' && b && String(b.truck || '').trim()) {
+      try { require('./truckgate').assert(b.truck, { user: u && u.username, op: null, path: 'server:create' }); }
+      catch (_tg) { if (_tg && _tg.status === 400) throw bad(_tg.message); throw _tg; }
+    }
     if (e === 'operations') docGateOp(b, null);   // DOCSCORE-ENFORCE: نقلة على عربية/سواق تحت الحد = مرفوضة
     if (e === 'operations' && b && b.offer) {   // 2026-12-10: لا نقلة على عرض لم يُتفق عليه بعد
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
@@ -5216,6 +5229,11 @@ const SETTINGS_NOT_SAVED = [];
     // 2026-12-23 (UJ-CLOSE-06-1): الصلاحية قبل الشروط — كان docGateOp بيرمي 400 (توثيق العربية)
     // قبل فحص الدور، فدور operations كان بياخد سبب غلط بدل 403 «القفل المالي للحسابات أو الإدارة فقط».
     if (e === 'operations' && String(b.status || '') === 'مقفلة مالياً' && !FIN_CLOSE_ROLES.includes(String(u.role || ''))) throw forbid('القفل المالي للحسابات أو الإدارة فقط');
+    // 2026-12-31 (قرار محمد 319276076): وقف العربية قبل بوابة التوثيق — نفس ترتيب مسار الإنشاء.
+    if (e === 'operations' && b && String(b.truck || '').trim()) {
+      try { require('./truckgate').assertAssign(b.truck, ex ? ex.truck : null, { user: u && u.username, op: (ex && ex.code) || p[1] || null, path: 'server:update' }); }
+      catch (_tg) { if (_tg && _tg.status === 400) throw bad(_tg.message); throw _tg; }
+    }
     if (e === 'operations') docGateOp(b, ex);   // DOCSCORE-ENFORCE: إسناد عربية/سواق تحت الحد = مرفوض
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
