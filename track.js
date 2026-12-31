@@ -12,7 +12,20 @@ let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; } 
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LIVE_MIN = 5;          // const LIVE_MIN = 5;          // آخر موقع أقدم من ذلك = التتبع متوقف
 const MIN_GAP = 8000;        // أقل فاصل بين نقطتين محفوظتين (مللي ثانية)
-const MAX_BATCH = 40, MAX_ACC = 3000, KEEP_DAYS = 30, PATH_MAX = 400, SEND_EVERY = 20;
+const MAX_BATCH = 40, MAX_ACC = 3000, PATH_MAX = 400, SEND_EVERY = 20;
+// ٢٠٢٦-١٢-٣١ (TRACK-RETENTION-30-NOT-90 · BR-10): مدة الاحتفاظ بقت **إعداد** `track_keep_days` افتراضي **٩٠** يوم.
+//   كانت ٣٠ محفورة في الكود (كانت بتمسح نقاط عمرها ٣١ يوم قبل ما BR-10 يسمح).
+const KEEP_DAYS_DEFAULT = 90;
+function keepDays() {
+  try { const v = +((D.getSettings() || {}).track_keep_days); return Number.isFinite(v) && v > 0 ? v : KEEP_DAYS_DEFAULT; } catch (e) { return KEEP_DAYS_DEFAULT; }
+}
+const KEEP_DAYS = KEEP_DAYS_DEFAULT;   // للتوافق مع أي كود بيقراها
+// ٢٠٢٦-١٢-٣١ (قرار main بعد تقدير الحجم): التردد المتكيّف — نقطة كل ٢٠ ثانية **وهي ماشية**، وكل ٥ دقايق **وهي واقفة**.
+//   الاتنين إعدادات (`track_interval_moving_s` · `track_interval_idle_s`) مش أرقام محفورة — والافتراضي زي ما محمد وافق.
+function intervalSec(moving) {
+  const d = moving ? 20 : 300, k = moving ? 'track_interval_moving_s' : 'track_interval_idle_s';
+  try { const v = +((D.getSettings() || {})[k]); return Number.isFinite(v) && v > 0 ? v : d; } catch (e) { return d; }
+}
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
 
 const linkOf = (op) => D.db.prepare('SELECT * FROM track_links WHERE operation=? AND revoked=0 ORDER BY id DESC LIMIT 1').get(op);
@@ -79,7 +92,7 @@ function odometerOf(op, totalKm) {
 }
 
 function prune() {   // حذف النقاط الأقدم من مدة الاحتفاظ — يرجع عدد الصفوف المحذوفة
-  try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - KEEP_DAYS * 86400000); return r.changes || 0; } catch (e) { return 0; }
+  try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - keepDays() * 86400000); return r.changes || 0; } catch (e) { return 0; }
 }
 // التقليم مرة واحدة في اليوم (قرار أداء): أول تنفيذ بعد ٥ دقائق من التشغيل وبعدها كل ٢٤ ساعة — لا مع كل رحلة
 let pruneTimer = null;
@@ -105,7 +118,12 @@ function savePoints(op, points) {
   clean.sort((a, b2) => a.ts - b2.ts); let saved = 0; const lp = lastPoint(op); let prev = lp ? lp.ts : 0;
   if (!clean.length) return 0;
   const ins = D.db.prepare('INSERT INTO track_points(operation,lat,lng,acc,speed,ts) VALUES(?,?,?,?,?,?)');
-  D.tx(() => { for (const x of clean) { if (x.ts - prev < MIN_GAP) continue; ins.run(op, x.lat, x.lng, x.acc, x.sp, x.ts); prev = x.ts; saved++; } });   // دفعة واحدة في معاملة: تتحفظ كلها أو ما تتحفظش
+  D.tx(() => { for (const x of clean) {
+    // التردد المتكيّف: واقفة (سرعة صفر أو مش معروفة) ⇒ فاصل الإعداد الواقف (٣٠٠ ث) · ماشية ⇒ فاصل الإعداد المتحرك (٢٠ ث).
+    const gap = Math.max(MIN_GAP, (Number(x.sp) > 0 ? intervalSec(true) : intervalSec(false)) * 1000);
+    if (x.ts - prev < gap) continue;
+    ins.run(op, x.lat, x.lng, x.acc, x.sp, x.ts); prev = x.ts; saved++;
+  } });   // دفعة واحدة في معاملة: تتحفظ كلها أو ما تتحفظش
   return saved;
 }
 
@@ -214,4 +232,4 @@ function ensureLink(opCode, byUser = 'system') {
   }
   return L;
 }
-module.exports = { route, publicRoute, live, pathOf, savePoints, odometerOf, agreedKmOf, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };
+module.exports = { keepDays, intervalSec, KEEP_DAYS_DEFAULT, route, publicRoute, live, pathOf, savePoints, odometerOf, agreedKmOf, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };

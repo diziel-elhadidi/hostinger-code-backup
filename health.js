@@ -17,7 +17,7 @@ const SHA_FILE = require('node:path').resolve(__dirname, '../../../.deployed_sha
 function liveSha() { try { const v = String(require('node:fs').readFileSync(SHA_FILE, 'utf8')).trim(); if (v) return v; } catch (e) { }
   try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } }
 const BUILD_SHA = liveSha();
-const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops',
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'db_size', 'index_bytes', 'ops',
   // ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans كانت بتتشال في الرد المختصر، فالرقم اللي بيفرق في الفلوس
   // (`orphan_offer_clients`) مكانش بيظهر لحد — بيبان «5/6» وبس. التفاصيل التلاتة بقت جزء من الرد دايمًا.
   'orphan_party_codes', 'accounts', 'orphan_offer_clients', 'codes', 'err', 'error', 'env', 'note'];
@@ -135,7 +135,19 @@ function dbCheck(D) {
     let ops = null, bytes = null;
     try { const r = D.db.prepare('SELECT COUNT(*) AS n FROM operations WHERE 1=1' + require('./db').noTest('operations')).get(); ops = r ? r.n : null; } catch (e) { /* جدول مش موجود مش معناه القاعدة واقعة */ }
     try { bytes = fs.statSync(file).size; } catch (e) {}
-    return { status: (one && one.x === 1) ? lvl(ms <= TH.db_warn_ms, true) : 'down', ms, ops, db_mb: bytes == null ? null : r1(bytes / 1048576), path: file };
+    // ٢٠٢٦-١٢-٣١ (قرار main): حارس حجم القاعدة — من غير كده بنملأ السيرفر في صمت.
+    //   نسبة الحجم = حجم app.db ÷ المساحة **المتاحة** على القرص. ≥ ٨٠٪ ⇒ warn + سبب db_size_high · ≥ ٩٠٪ ⇒ down.
+    let db_size = null;
+    try {
+      if (bytes != null) { const st = fs.statfsSync(D.DATA_DIR); const free = Number(st.bavail) * Number(st.bsize);
+        if (Number.isFinite(free) && free > 0) { const ratio = bytes / free;
+          db_size = { ratio: r1(ratio * 100), db_gb: r1(bytes / 1e9), free_gb: r1(free / 1e9),
+            status: ratio >= 0.9 ? 'down' : ratio >= 0.8 ? 'warn' : 'ok', reason: ratio >= 0.8 ? 'db_size_high' : null };
+        } }
+    } catch (e) { db_size = { status: 'unknown', error: 'statfs: ' + ((e && e.message) || e) }; }
+    const _base = (one && one.x === 1) ? lvl(ms <= TH.db_warn_ms, true) : 'down';
+    const _st = db_size && db_size.status === 'down' ? 'down' : (db_size && db_size.status === 'warn' && _base === 'ok' ? 'warn' : _base);
+    return { status: _st, ms, ops, db_mb: bytes == null ? null : r1(bytes / 1048576), path: file, db_size, reason: (db_size && db_size.reason) || null };
   } catch (e) { return { status: 'down', ms: Date.now() - t0, error: 'db: ' + ((e && e.message) || e), path: file }; }
 }
 
