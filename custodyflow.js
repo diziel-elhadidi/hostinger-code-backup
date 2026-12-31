@@ -204,12 +204,14 @@ function sync(op) {
 // عهدة ساري» وهو مش عارف إنه لازم يعمل سجل تاني.
 function ensureRecord(op, u) {
   const code = String(op || '').trim().toUpperCase(); if (!code) return null;
-  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, from_place_id FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  // CUSTODY-RECORD-NEVER-CREATED: مكان التحميل على **العرض** مش على النقلة (operations مالهاش from_place)،
+  // فالـSELECT القديم ما كانش بياخده أصلًا ومكان العهدة يطلع فاضي. بقى بياخده من العرض بالـjoin.
+  const o = (() => { try { return D.db.prepare('SELECT o.code, o.status, o.has_custody, o.from_place_id, f.from_place AS offer_from FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(code); } catch (e) { return null; } })();
   if (!o || String(o.has_custody || '') !== 'نعم') return null;
   let rows = []; try { rows = custodyRows(code); } catch (e) { rows = []; }
   if (rows.length) return null;   // فيه سجل ساري — مفيش حاجة نضيفها
   // مكان العهدة = مكان التحميل على النقلة (والوقت بيتسجل من وصول السواق للتحميل في sync)
-  let place = String(o.from_place || '').trim() || null;
+  let place = String(o.offer_from || '').trim() || null;
   if (o.from_place_id) { try { const p = D.db.prepare('SELECT name FROM places WHERE code=?').get(String(o.from_place_id)); if (p && p.name) place = String(p.name); } catch (e) {} }
   const by = (u && (u.username || u)) || 'system';
   const id = D.insert('custody', {
