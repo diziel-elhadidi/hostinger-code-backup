@@ -84,16 +84,30 @@ function startGateOn() {
   const v = S.drvgate_enabled;
   return !(v === false || v === 0 || v === '0' || String(v).toLowerCase() === 'false');
 }
+// كل عنصر ليه وضعين: 'block' (حاجز) أو 'warn' (تحذير والزرار شغال).
+// الافتراضي من أرقام برود ٣١/١٢ (١٧٣ سواق · ١٠ بس كاملين · ١٦٣ ناقصهم صورة الوش):
+// الرخصة والرقم القومي حاجز · صورة الوش تحذير — لحد ما محمد يقرر النهائي.
+const MODE_DEFAULT = { license: 'block', nid: 'block', face: 'warn' };
+const MODE_KEY = { license: 'drvgate_mode_license', nid: 'drvgate_mode_nid', face: 'drvgate_mode_face' };
+function modeOf(kind) {
+  let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  const v = String(S[MODE_KEY[kind]] || '').trim().toLowerCase();
+  if (v === 'block' || v === 'warn') return v;
+  return MODE_DEFAULT[kind] || 'block';
+}
 function startGate(o, c) {
-  if (!startGateOn()) return { ok: true, why: 'OFF', missing: [], off: true };
+  if (!startGateOn()) return { ok: true, why: 'OFF', missing: [], warnings: [], off: true };
   const g = gate(o, c);
-  const missing = (g.missing || []).filter((k) => START_KINDS.includes(k));
-  if (!missing.length) return Object.assign({}, g, { ok: true, missing: [], why: [] });
-  const why = (g.why || []).filter((w, i) => START_KINDS.includes((g.missing || [])[i]) || true).slice(0, 0);
-  // why بتيجي مرتّبة على missing — نختار اللي يخص التلاتة بس
-  const why3 = [];
-  (g.missing || []).forEach((k, i) => { if (START_KINDS.includes(k) && g.why && g.why[i]) why3.push(g.why[i]); });
-  return Object.assign({}, g, { ok: false, missing, why: why3 });
+  const found = (g.missing || []).filter((k) => START_KINDS.includes(k));
+  if (!found.length) return Object.assign({}, g, { ok: true, missing: [], why: [], warnings: [], warned: [] });
+  const blocking = [], whyB = [], warnings = [], whyW = [];
+  (g.missing || []).forEach((k, i) => {
+    if (!START_KINDS.includes(k)) return;
+    const w = (g.why && g.why[i]) || k;
+    if (modeOf(k) === 'warn') { warnings.push(k); whyW.push(w); }
+    else { blocking.push(k); whyB.push(w); }
+  });
+  return Object.assign({}, g, { ok: blocking.length === 0, missing: blocking, why: whyB, warnings, warned: whyW });
 }
 function assert(o, c) {
   const g = startGate(o, c);
@@ -125,4 +139,4 @@ function applies(driver) {
   if (!list.length) return true;
   return list.includes(String(driver || ''));
 }
-module.exports = { gate, startGate, startGateOn, assert, logStart, faceMatch, faceDoc, applies, cfg, TRIP_ACTIVE, WHY, START_KINDS };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه
+module.exports = { gate, startGate, startGateOn, modeOf, assert, logStart, faceMatch, faceDoc, applies, cfg, TRIP_ACTIVE, WHY, START_KINDS, MODE_DEFAULT, MODE_KEY };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه

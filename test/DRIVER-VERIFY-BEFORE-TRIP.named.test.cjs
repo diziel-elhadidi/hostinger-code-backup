@@ -28,10 +28,15 @@ const g = (code) => DG.startGate({ driver: code, code: 'OP-' + code });
 const ok = g('DRV-OK');
 H.ok('DRIVER-VERIFY · سواق كامل ⇒ جاهز', ok.ok === true, ok.missing);
 
-// ٢) ناقصه الوش ⇒ مقفول والسبب «وش»
+// ٢) ناقصه الوش ⇒ **تحذير** افتراضيًا (الزرار شغال بس فيه تنبيه) — قرار من أرقام برود ٣١/١٢
 const noFace = g('DRV-NOFACE');
-H.ok('DRIVER-VERIFY · ناقصه الوش ⇒ مقفول', noFace.ok === false && noFace.missing.includes('face'), noFace.missing);
-H.ok('DRIVER-VERIFY · الرسالة بتقول الناقص بالاسم', (noFace.why || []).some((w) => /وجه/.test(String(w))), noFace.why);
+H.ok('DRIVER-VERIFY · ناقصه الوش ⇒ تحذير مش حاجز (افتراضي)', noFace.ok === true && noFace.missing.length === 0 && (noFace.warnings || []).includes('face'), noFace);
+H.ok('DRIVER-VERIFY · التحذير بيقول الناقص بالاسم', (noFace.warned || []).some((w) => /وجه/.test(String(w))), noFace.warned);
+// وبإعداد «حاجز» بيرجع يقفل
+D.setSetting('drvgate_mode_face', 'block');
+const faceBlock = g('DRV-NOFACE');
+H.ok('DRIVER-VERIFY · لو الوش اتحوّل «حاجز» من الإعدادات ⇒ مقفول', faceBlock.ok === false && faceBlock.missing.includes('face'), faceBlock.missing);
+D.setSetting('drvgate_mode_face', 'warn');
 
 // ٣) رخصة منتهية ⇒ مقفول
 const exp = g('DRV-EXPLIC');
@@ -41,9 +46,11 @@ H.ok('DRIVER-VERIFY · رخصة منتهية ⇒ مقفول', exp.ok === false &
 const noNid = g('DRV-NONID');
 H.ok('DRIVER-VERIFY · رقم قومي مش مسجل ⇒ مقفول', noNid.ok === false && noNid.missing.some((x) => /nid/.test(String(x))), noNid.missing);
 
-// ٥) assert بيرمي ٤٠٠ بالسبب
-let threw = null; try { DG.assert({ driver: 'DRV-NOFACE', code: 'OP-X' }); } catch (e) { threw = e; }
-H.ok('DRIVER-VERIFY · assert بيرمي ٤٠٠ بالسبب', threw && threw.status === 400 && /وجه/.test(threw.message), threw && threw.message.slice(0, 80));
+// ٥) assert بيرمي ٤٠٠ على الحاجز (الرخصة) مش على التحذير (الوش)
+let threw = null; try { DG.assert({ driver: 'DRV-EXPLIC', code: 'OP-X' }); } catch (e) { threw = e; }
+H.ok('DRIVER-VERIFY · assert بيرمي ٤٠٠ على الحاجز', threw && threw.status === 400 && /رخص/.test(threw.message), threw && threw.message.slice(0, 90));
+let threwFace = null; try { DG.assert({ driver: 'DRV-NOFACE', code: 'OP-X' }); } catch (e) { threwFace = e; }
+H.ok('DRIVER-VERIFY · assert مابيرميش على التحذير', threwFace === null, threwFace && threwFace.message.slice(0, 60));
 
 // ٦) التركيب: مسار المراحل بينادي drvgate.assert
 const drv = fs.readFileSync(path.join(__dirname, '..', 'driver.js'), 'utf8');
@@ -69,6 +76,6 @@ H.ok('DRIVER-VERIFY · المفتاح بيقفل من الإعدادات', DG.st
 const off = DG.startGate({ driver: 'DRV-NOFACE', code: 'OP-Y' });
 H.ok('DRIVER-VERIFY · لما المفتاح مقفول ⇒ مفيش منع', off.ok === true && off.why === 'OFF', off);
 D.setSetting('drvgate_enabled', true);
-H.ok('DRIVER-VERIFY · رجع شغال بعد ما اتفتح', DG.startGateOn() === true && DG.startGate({ driver: 'DRV-NOFACE' }).ok === false);
+H.ok('DRIVER-VERIFY · رجع شغال بعد ما اتفتح', DG.startGateOn() === true && DG.startGate({ driver: 'DRV-EXPLIC' }).ok === false && DG.startGate({ driver: 'DRV-NOFACE' }).ok === true);
 
 H.done();
