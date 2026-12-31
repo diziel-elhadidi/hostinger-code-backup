@@ -86,7 +86,10 @@ function kindsOf(code) {
   // DOCGATE-REJECTED-COUNTS-AS-PRESENT (٣١ ديسمبر ٢٠٢٦): كان بيقرا كل المرفقات مهما كانت حالتها،
   // فرخصة **مرفوضة** كانت بتعدّي بوابة المستندات كأنها معتمدة. قاعدة الاعتماد في مستودع المستندات
   // هي review='معتمد' — نفس قاعدة drvgate وassigngate وlicgate (licgate.js:151).
-  try { return D.db.prepare("SELECT kind FROM attachments WHERE entity='trucks' AND ref_code=? AND review='معتمد'").all(String(code || '')).map((r) => r.kind); } catch (e) { return []; }
+  // قياس برود ٣١ ديسمبر: ١٠٠ من ١٠٢ مرفق على ٥٩ من ٨٣ عربية معتمدة `review` عندهم فاضي،
+  // فالشرط الصارم `='معتمد'` كان هيقفل ٧١٪ من الأسطول يوم النشر. القاعدة النهائية: **المرفوض بس**
+  // هو اللي مايتحسبش. `IS NULL OR` إلزامية — `<> 'مرفوض'` لوحدها بترجّع NULL للسطور الفاضية.
+  try { return D.db.prepare("SELECT kind FROM attachments WHERE entity='trucks' AND ref_code=? AND (review IS NULL OR review <> 'مرفوض')").all(String(code || '')).map((r) => r.kind); } catch (e) { return []; }
 }
 
 function truckOf(code) {

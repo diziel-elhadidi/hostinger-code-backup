@@ -41,6 +41,15 @@ const s2 = DG.stateOf('TR-DOC-1');
 // المستند المرفوض مايصحّش يعدّي البوابة: لازم يرجع في الناقص.
 const missKinds = ((s2 && s2.missing_docs) || []).map((x) => (x && x.kind) || x);
 ok(missKinds.indexOf(required[0]) >= 0, 'مستند مرفوض مايتحسبش كمستند مكتمل (لازم يرجع في الناقص)', JSON.stringify({ الناقص: missKinds, المرفوض: required[0], status: s2 && s2.status_code }));
+// حالة «لسه ما اتعتمدش» (review فاضي) لازم تفضل مفتوحة — ٧١٪ من أسطول برود كده (قياس ٣١ ديسمبر)
+D.db.prepare("UPDATE attachments SET review=NULL WHERE entity='trucks' AND ref_code='TR-DOC-1'").run();
+const s3 = DG.stateOf('TR-DOC-1');
+const miss3 = ((s3 && s3.missing_docs) || []).map((x) => (x && x.kind) || x);
+ok(miss3.indexOf(required[0]) < 0, 'مرفق review فاضي (لسه ما اتعتمدش) بيتحسب موجود — مش بيقفل العربية', JSON.stringify({ الناقص: miss3 }));
+D.db.prepare("UPDATE attachments SET review='معتمد' WHERE entity='trucks' AND ref_code='TR-DOC-1'").run();
+const s4 = DG.stateOf('TR-DOC-1');
+const miss4 = ((s4 && s4.missing_docs) || []).map((x) => (x && x.kind) || x);
+ok(miss4.indexOf(required[0]) < 0, 'مرفق معتمد بيتحسب موجود', JSON.stringify({ الناقص: miss4 }));
 
 // (٥) إعداد البوابة: قيمة غير مفهومة = مقفول (مش مفتوح)
 try { D.db.prepare("INSERT INTO settings (k,v) VALUES ('docs_gate_enforce','كلام غير مفهوم')").run(); } catch (e) { try { D.db.prepare("UPDATE settings SET v='كلام غير مفهوم' WHERE k='docs_gate_enforce'").run(); } catch (e2) { } }
