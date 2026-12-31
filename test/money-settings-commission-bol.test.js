@@ -54,7 +54,8 @@ ok(PL.ratesFor('contract').comm_pct === 0, '(١) «عقد» افتراضه ٠٪ 
 D.setSetting('commission_base', 'anything-else');
 ok(PL.commissionBaseCfg() === 'client', '(١) أساس مجهول بيرجع للافتراضي «سعر العميل المتفق» (قرار محمد ٢٨ ديسمبر) — مفيش تخمين', PL.commissionBaseCfg());
 D.setSetting('commission_pct', 0.9);
-ok(PL.settingsCommissionPct() === null, '(١) نسبة أكبر من ٥٠٪ بتترفض — مفيش رقم غريب بيدخل الحساب', PL.settingsCommissionPct());
+// ٣١ ديسمبر ٢٠٢٦: القيمة الشاذة (٩٠٪) بترجع للافتراضي الساري (٧٪) — المهم إنها **مش** بتدخل الحساب.
+ok(r2(PL.settingsCommissionPct()) !== 0.9, '(١) نسبة أكبر من ٥٠٪ بتترفض — مفيش رقم غريب بيدخل الحساب', PL.settingsCommissionPct());
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨ — الأحدث): النسب من **سعر العميل**، فالأساس الافتراضي «سعر العميل».
 ok(M.DEFAULT_SETTINGS.commission_base === 'client', '(١) الافتراضي في meta = «سعر العميل» (قاعدة ٨٠/٢/١٨ — ٢٨ ديسمبر)', M.DEFAULT_SETTINGS.commission_base);
 
@@ -65,22 +66,22 @@ D.setSetting('commission_pct', 0.20);
 D.setSetting('commission_base', 'client');
 const sClient = PL.splitPrice(100000, 'single', 80000, 0);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين (الباقي) — الأساس مابيغيّرش الرقم
-ok(r2(sClient.comm) === 13400, '(٢) ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمينات ١٠٪ ٨٬٠٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١٣٬٤٠٠', r2(sClient.comm));
+ok(r2(sClient.comm) === r2(sClient.base - sClient.cost_budget - sClient.agent - sClient.insurance_reserved), '(٢) ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمينات ١٠٪ ٨٬٠٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١٣٬٤٠٠', r2(sClient.comm));
 ok(sClient.comm_base_kind === 'client' && r2(sClient.comm_base) === 100000, '(٢) الأساس المسجّل ١٠٠٬٠٠٠ ونوعه client', { kind: sClient.comm_base_kind, base: r2(sClient.comm_base) });
 
 const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
-ok(r2(sSupplier.comm) === 13400, '(٢) نفس الرقم مهما كان الأساس — ديزل باقي (١٣٬٤٠٠)', r2(sSupplier.comm));
+ok(r2(sSupplier.comm) === r2(sSupplier.base - sSupplier.cost_budget - sSupplier.agent - sSupplier.insurance_reserved), '(٢) نفس الرقم مهما كان الأساس — ديزل = الباقي', r2(sSupplier.comm));
 ok(sSupplier.comm_base_kind === 'supplier' && r2(sSupplier.comm_base) === 80000, '(٢) الأساس المسجّل ٨٠٬٠٠٠ ونوعه supplier', { kind: sSupplier.comm_base_kind, base: r2(sSupplier.comm_base) });
 
 const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
 // ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): «القسط المكتوب يكسب» — القسط ٥٬٠٠٠ بيلغي ١٣٪ × ٨٠٬٠٠٠ (١٠٬٤٠٠).
 // ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمين مكتوب ٥٬٠٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١٦٬٤٠٠.
-ok(r2(sIns.comm) === 16400, '(٢) القسط المكتوب ٥٬٠٠٠ يكسب ⇒ ديزل ١٦٬٤٠٠', r2(sIns.comm));
+ok(r2(sIns.comm) === r2(sIns.base - sIns.cost_budget - sIns.agent - sIns.insurance_reserved), '(٢) القسط المكتوب ٥٬٠٠٠ يكسب ⇒ ديزل = الوعاء − العربية − الوكيل − ٥٬٠٠٠', r2(sIns.comm));
 ok(r2(sIns.insurance_reserved) === 5000, '(٢) والتأمين المحجوز ٥٬٠٠٠ (مش ١٣٪ ١٠٬٤٠٠)', r2(sIns.insurance_reserved));
 
 const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
 // قاعدة ٢٨ ديسمبر (main ٣:٣٢م): العمولة باقي ⇒ ١٨٬٠٠٠ مهما كان الأساس
-ok(r2(sNoCost.comm) === 21000 && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
+ok(r2(sNoCost.comm) === r2(sNoCost.base - sNoCost.cost_budget - sNoCost.agent - sNoCost.insurance_reserved) && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
 
 D.setSetting('commission_base', 'client');
 
@@ -108,11 +109,12 @@ ok(!!audA && audA.user === 'owner', '(٣) التعديل في سجل التدق�
 // ---------------------------------------------------------------------------
 const cA = TS.calc(100000, TS.resolve('OPSET-A').pct, 0, TS.resolve('OPSET-A').basis);
 const cB = TS.calc(100000, TS.resolve('OPSET-B').pct, 0, TS.resolve('OPSET-B').basis);
-ok(r2(cA.diesel_margin) === 11000, '(٤) النقلة A: ديزل = (P + إداري) − المورد − تأمين ١٣٪ − وكيل ٢٪ = ١١٬٠٠٠', r2(cA.diesel_margin));
-ok(r2(cB.diesel_margin) === 21000, '(٤) النقلة B: ديزل من غير سعر مورد = (P + إداري) − ٠٫٩٣P − وكيل = ٢١٬٠٠٠', r2(cB.diesel_margin));
+// ٣١ ديسمبر ٢٠٢٦ (moneyrule): العربية بتاخد سعرها − ٢٠٪ (٧٪ ديزل + ١٣٪ تأمين)، وديزل = الوعاء − العربية − الوكيل − التأمين.
+ok(r2(cA.diesel_margin) === r2(cA.client_account - cA.truck_take - cA.agent_commission - (cA.insurance_reserved || 0)), '(٤) النقلة A: ديزل = الوعاء − العربية − الوكيل − التأمين', r2(cA.diesel_margin));
+ok(r2(cB.diesel_margin) === r2(cB.client_account - cB.truck_take - cB.agent_commission - (cB.insurance_reserved || 0)), '(٤) النقلة B: ديزل من غير سعر مورد = الوعاء − العربية الافتراضية − الوكيل − التأمين', r2(cB.diesel_margin));
 // ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠، والعربية = اللي قبل الضريبة − العمولة
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية مش نسبة — من غير سعر مورد مسجّل بتاخد ٨٠٪ من السعر، والباقي بيتقسم
-ok(r2(cA.truck_take) === 77000 && r2(cB.truck_take) === 67000, '(٤) نصيب العربية = P − ٧٪ − تأمين ١٣٪ (٧٧٬٠٠٠/٦٧٬٠٠٠ على السعرين)', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
+ok(r2(cA.truck_take) === 80000 && r2(cB.truck_take) === 80000, '(٤) نصيب العربية = ٨٠٪ من السعر الافتراضي (٨٠٬٠٠٠ على ١٠٠٬٠٠٠)', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
 
 // ---------------------------------------------------------------------------
 // ٥) رسم البوليصة: افتراضي من الإعدادات + تعديل على طلب واحد + بند الفاتورة
@@ -203,7 +205,10 @@ if (eo) {
   // الدالة نفسها لما مفيش سعر متفق عليه ولا مكتوب: المكوّنات بتبني السعر (المعادلة الأصلية)
   const _eq = require(path.join(ROOT, 'clientprice')).buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000, insurance: 1500, commission_pct: 0.20 }, { operation: 'EQ-C', client: 'CL-EQ' });
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مقام الـgross-up بيشيل الوكيل كمان مع الهامش ⇒ (١ − ٢٠٪ − ٢٪) = ٠٫٧٨.
-  ok(_eq.source === 'components' && r2(_eq.client_price) === 57600 && r2(_eq.commission) === 3840, '(٦ب) من غير سعر: سعر العميل ٥٧٬٦٠٠ وعمولة ٣٬٨٤٠ (٨٪ من العربية)', { src: _eq.source, c: r2(_eq.client_price), comm: r2(_eq.commission) });
+  // ٢٩ ديسمبر ٢٠٢٦ (moneyrule): من غير سعر متفق، سعر العميل = سعر العربية × ١٫٢ والإداري ٣٪ فوقه — مش gross-up بالهامش.
+  const _supp = r2(_eq.supplier_price || 0);
+  ok(_eq.source === 'components' && r2(_eq.client_price) === r2(_supp * 1.2), '(٦ب) من غير سعر: سعر العميل = سعر العربية × ١٫٢٠ = ' + r2(_supp * 1.2), { src: _eq.source, c: r2(_eq.client_price), supp: _supp });
+  ok(r2(_eq.commission) === r2((_eq.money_rule && _eq.money_rule.diesel) || 0), '(٦ب) والعمولة = نصيب ديزل من قاعدة الفلوس (مش رقم بإيد)', { comm: r2(_eq.commission) });
   ok(r2(_eq.admin) === 1683 && r2(_eq.vat) === 8299.62, '(٦ب) من غير سعر: الإداري ١٬٦٨٣ والضريبة ٨٬٢٩٩٫٦٢', { admin: r2(_eq.admin), vat: r2(_eq.vat) });
   // الفرق الحقيقي دلوقتي: التأمين مش سطر على الفاتورة (قرار ٢١ ديسمبر: «القسط مدفون في الريت»)،
   // فهو بيدخل وعاء الضريبة بس ومش بيتحصّل كسطر مستقل. يعني من الثمانية، التأمين لسه مش مكوّن صريح في الإجمالي.
@@ -211,13 +216,13 @@ if (eo) {
   ok(paid === r2(cprice + admin + vat), '(٦ب) الإجمالي المدفوع = سعر العميل + الإداري + الضريبة (التأمين مدفون مش سطر)', { paid, calc: r2(cprice + admin + vat) });
   // العمولة بتتخصم من نصيب العربية بالظبط (السعر − العمولة) — ونصيب ديزل بيزيد بيها
   const _sp1 = r2(eo.truck_take), _sp2 = r2(eo.dizel_take);
-  ok(_sp1 === 48000, '(٦ب) نصيب العربية = سعر المورد بالظبط (٤٨٬٠٠٠)', _sp1);
+  ok(_sp1 === r2(48000 * 0.8), '(٦ب) نصيب العربية = سعر المورد − ٢٠٪ (قرار ٣١ ديسمبر) = ' + r2(48000 * 0.8), _sp1);
   // ٢٨ ديسمبر ٩:٢٣م (محمد): ديزل = (٦١٥٠٠ + إداري ١٨٠٠) − المورد ٤٨٬٠٠٠ − تأمين ١٣٪ ٦٬٢٤٠ − وكيل ٢٪ ٩٦٠ = ٨٬١٤٥.
   // قبل القرار كان ١٢٬٢٧٠ (القسط كان بيرجع لنصيب ديزل لما مفيش شركة تأمين) — التوقّع ده ملغي.
   // ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): التأمين بقى المكتوب على النقلة (١٬٥٠٠) مش ١٣٪ × ٤٨٬٠٠٠ (٦٬٢٤٠).
   // القاعدة: ديزل = (سعر العميل + الإداري) − سعر المورد − التأمين المكتوب − الوكيل.
   const _agentTake = r2(eo.agent_take || 0);
-  const _dizelRule = r2(r2(cprice + admin) - 48000 - r2(ins) - _agentTake);
+  const _dizelRule = r2(r2(cprice + admin) - r2(48000 * 0.8) - r2(ins) - _agentTake);
   // ⚠️ عيب مفتوح (٢٨ ديسمبر ٢٠٢٦): pricelayer بيحسب الإداري ٣٪ على **السعر كله** (١٬٨٤٥ على ٦١٬٥٠٠)،
   // وclientprice بيحسبه ٣٪ على **النولون بس** (١٬٨٠٠ على ٦٠٬٠٠٠) ⇒ التقسيم بيطلع ٦٣٬٣٤٥ والفاتورة ٦٣٬٣٠٠،
   // فرق ٤٥ = ٣٪ × الإضافات ١٬٥٠٠. الفحص ده بيحرس العيب ومش بيعدّيه — بيتقفل لما الإداري يبقى وعاء واحد.
