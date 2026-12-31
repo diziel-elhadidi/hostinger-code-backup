@@ -4869,6 +4869,24 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (p[0] === 'opsagents') return require('./opsagents').route({ req, res, p, method, url, send, readBody, bad, forbid, nf, u });   // 2026-12-18: وكلاء التشغيل (بند 584/585) — اقتراحات مسجلة بسبابها، صفر إرسال تلقائي
   const e = p[0]; const def = M.entities[e]; if (!def || def.custom) throw nf('مسار غير موجود');
+  // PARTY-APPROVAL-ROUTE (٣١ ديسمبر ٢٠٢٦): اعتماد الطرف بمسار صريح.
+  // الإنشاء بيفرض «بانتظار الموافقة» (قرار ٢٢/٢٥ ديسمبر في approval.js) وبوابة النقلة بتقارن
+  // approval === 'معتمد' حرفيًا — فمن غير مسار اعتماد مفيش نقلة تتفتح لعميل جديد.
+  // مين يعتمد: admin / executive. كل اعتماد بيتسجل بالاسم والوقت + audit + action_log.
+  // مسار الإنشاء مابيزوّرش اعتماد: القيمة اللي بتيجي في الجسم بتتجاهل زي ما هي.
+  if (e === 'parties' && method === 'POST' && String(p[2] || '') === 'approve') {
+    if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('اعتماد الطرف للإدارة (admin / executive) بس');
+    const _pc = String(p[1] || '').trim(); const _pr = _pc ? D.getRow('parties', _pc) : null;
+    if (!_pr) throw nf('الطرف غير موجود');
+    if (AP.isApproved(_pr)) return send(res, 200, { ok: true, code: _pc, approval: AP.OK, already: true, approval_by: _pr.approval_by || null, approval_at: _pr.approval_at || null });
+    const _before = { approval: _pr.approval || null, approval_by: _pr.approval_by || null, approval_at: _pr.approval_at || null };
+    const _at = D.now();
+    D.db.prepare("UPDATE parties SET approval=?, approval_by=?, approval_at=? WHERE code=?").run(AP.OK, String(u.username || ''), _at, _pc);
+    try { D.audit(u.username, 'party_approved', 'parties', _pc, { before: _before, after: { approval: AP.OK, approval_by: u.username || null, approval_at: _at } }); } catch (er) {}
+    try { require('./actionlog').log({ surface: 'api', role: u.role, ip: (req && req.socket && req.socket.remoteAddress) || '-', action: 'party_approved', entity: 'parties', entity_id: _pc, before: _before, after: { approval: AP.OK, approval_by: u.username || null, approval_at: _at } }); } catch (er) {}
+    try { D.bump(); } catch (er) {}
+    return send(res, 200, { ok: true, code: _pc, approval: AP.OK, approval_by: u.username || null, approval_at: _at });
+  }
   // بند 380 (قرار main 2026-12-21): المراجع المستقل **يقرأ** كل الماليات، و**ممنوع من الكتابة**.
   //   (قبل كده كان ممنوع من الستة كيانات قراءة وكتابة — ده اللي البند بيصلحه.)
   const _revMoney = u.role === 'reviewer' && require('./moneyroles').blocksReviewer(e);
