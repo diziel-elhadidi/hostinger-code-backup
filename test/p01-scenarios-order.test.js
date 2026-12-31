@@ -174,9 +174,10 @@ const invOf = (offer) => { try { return D.db.prepare('SELECT COUNT(*) c FROM inv
     const o = await makeOrder(c.code, 25000);
     if (!o.ok) return { ok: false, detail: o.detail };
     const pu = portalOf(c.code);
-    const r = await offerPut(o.code, pu, { pricing_state: 'accepted' });
+    const r = await H.call('POST', '/api/portal/offers/' + encodeURIComponent(o.code) + '/price', { cookie: pu, body: { decision: 'accepted' } });
     const row = D.db.prepare('SELECT status, pricing_state FROM offers WHERE code=?').get(o.code);
-    return { ok: r.status === 200 && String(row && row.status) === 'تم الاتفاق', detail: S(r).slice(0, 140) + ' · ' + JSON.stringify(row) };
+    const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='client_price_accepted' AND code=?").get(o.code);
+    return { ok: r.status === 200 && String(row && row.status) === 'تم الاتفاق' && +((aud||{}).c||0) > 0, detail: S(r).slice(0, 140) + ' · ' + JSON.stringify(row) + ' · audit=' + (aud && aud.c) };
   });
 
   await step('S4', 'العميل يرفض السعر بسبب مكتوب', async () => {
@@ -184,9 +185,9 @@ const invOf = (offer) => { try { return D.db.prepare('SELECT COUNT(*) c FROM inv
     const o = await makeOrder(c.code, 25000);
     if (!o.ok) return { ok: false, detail: o.detail };
     const pu = portalOf(c.code);
-    const r = await offerPut(o.code, pu, { pricing_state: 'counter', counter_price: 21000, pricing_note: 'السعر أعلى من السوق' });
-    const row = D.db.prepare('SELECT status, pricing_state, counter_price FROM offers WHERE code=?').get(o.code);
-    return { ok: r.status === 200, detail: S(r).slice(0, 150) + ' · ' + JSON.stringify(row) };
+    const r = await H.call('POST', '/api/portal/offers/' + encodeURIComponent(o.code) + '/price', { cookie: pu, body: { decision: 'rejected', reason: 'السعر أعلى من السوق' } });
+    const row = D.db.prepare('SELECT status, pricing_state, reason FROM offers WHERE code=?').get(o.code);
+    return { ok: r.status === 200 && String(row && row.status) === 'قيد التفاوض' && String(row && row.reason || '').includes('أعلى'), detail: S(r).slice(0, 150) + ' · ' + JSON.stringify(row) };
   });
 
   await step('S5', 'العميل يرفض بدون سبب = ٤٠٠', async () => {
@@ -194,8 +195,8 @@ const invOf = (offer) => { try { return D.db.prepare('SELECT COUNT(*) c FROM inv
     const o = await makeOrder(c.code, 25000);
     if (!o.ok) return { ok: false, detail: o.detail };
     const pu = portalOf(c.code);
-    const r = await offerPut(o.code, pu, { pricing_state: 'rejected' });
-    return { ok: r.status === 400, detail: S(r).slice(0, 200) };
+    const r = await H.call('POST', '/api/portal/offers/' + encodeURIComponent(o.code) + '/price', { cookie: pu, body: { decision: 'rejected' } });
+    return { ok: r.status === 400 && /سبب/.test(String((r.json || {}).error || '')), detail: S(r).slice(0, 200) };
   });
 
   await step('S7', 'رفض الطلب ثم عرض جديد على نفس العميل', async () => {
@@ -237,10 +238,11 @@ const invOf = (offer) => { try { return D.db.prepare('SELECT COUNT(*) c FROM inv
     await H.call('POST', '/api/bol/issue', { cookie: ADMIN, body: { op_code: op.code, stall_stage: 'أخرى', reason: 'إصدار بوليصة اختبار اتفاق' } });
     await signWaiver(op.code);
     const pu = portalOf(c.code);
-    const rej = await H.call('POST', '/api/portal/shipments/' + encodeURIComponent(op.code) + '/agreement/reject', { cookie: pu, body: { reason: 'الأرقام غلط' } });
+    const noReason = await H.call('POST', '/api/portal/shipments/' + encodeURIComponent(op.code) + '/agreement/reject', { cookie: pu, body: {} });
+    const rej = await H.call('POST', '/api/portal/shipments/' + encodeURIComponent(op.code) + '/agreement/reject', { cookie: pu, body: { reason: 'الأرقام غلط — النولون أعلى من المتفق' } });
     const st = await H.call('POST', '/api/op-stages/office', { cookie: OPS, body: { code: op.code, stage: 8, reason: 'بدون اتفاق' } });
     const msg = String((st.json || {}).error || '');
-    return { ok: rej.status === 200 && st.status === 400 && /اتفاق|AGREE/.test(msg), detail: 'رفض العميل=' + rej.status + ' ' + String((rej.json || {}).error || '').slice(0, 60) + ' · التحميل=' + st.status + ' ' + msg.slice(0, 110) };
+    return { ok: noReason.status === 400 && rej.status === 200 && st.status === 400 && /اتفاق|AGREE/.test(msg), detail: 'بدون سبب=' + noReason.status + ' · رفض بسبب=' + rej.status + ' ' + String((rej.json || {}).error || '').slice(0, 60) + ' · التحميل=' + st.status + ' ' + msg.slice(0, 110) };
   });
 
   console.log('\nالنتيجة: نجح ' + PASS + ' · فشل ' + FAILS.length);

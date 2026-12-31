@@ -1782,6 +1782,31 @@ async function route(ctx) {
       // TRIP-STAGES-WITH-VALUES: قراءة مراحل النقلة وتسجيل قيمة المرحلة من العميل/الوكيل صاحب النقلة
       // PORTAL-ACCOUNT-NOT-LINKED-DEADEND: حساب بلا طرف كان بيضرب TypeError هنا (500) بدل ما المسار يرفض بـNO_PARTY
       if (SV_STAGES && SV_STAGES.serve(p, method, { party: (context(u) || { p: {} }).p.code, b: _pb, res, send, forbid })) return true; }
+    // DEF-ORD-01 (٣١ ديسمبر ٢٠٢٦، أمر main): قرار العميل على سعر عرض قايم — قبول / تفاوض / رفض بسبب إلزامي.
+    // قبل كده قرار السعر كان موجود جوه مسار إنشاء طلب من التطبيق بس، فحساب البوابة ماكانش يقدر يوافق ولا يرفض.
+    if (p[1] === 'offers' && p[2] && p[3] === 'price' && method === 'POST') {
+      const _xq = context(u); if (!_xq) throw noParty();
+      if (!['client', 'agent'].includes(String(_xq.kind || ''))) throw forbid('قرار السعر من حساب العميل صاحب العرض بس.');
+      const _bq = (await readBody(req, 8000)) || {};
+      const _dec = String(_bq.decision || _bq.pricing_state || '').trim().toLowerCase();
+      if (!['accepted', 'counter', 'rejected'].includes(_dec)) throw bad('حدد قرار السعر: accepted أو counter أو rejected.');
+      const _code = decodeURIComponent(p[2]);
+      const _row = D.getRow('offers', _code); if (!_row) throw nf('العرض غير موجود');
+      if (String(_row.client || '') !== String(_xq.p.code || '')) throw forbid('العرض مش على حسابك.');
+      const _why = String(_bq.reason || _bq.note || '').trim();
+      if (_dec === 'rejected' && _why.length < 5) throw bad('سبب رفض السعر مطلوب (٥ حروف على الأقل) — مفيش رفض صامت.');
+      const _cp = _dec === 'counter' ? Number(_bq.counter_price) : null;
+      if (_dec === 'counter' && !(_cp > 0)) throw bad('السعر اللي اقترحته: اكتب رقم أكبر من صفر.');
+      const _who = u.username || u.name || 'client';
+      const _patch = _dec === 'accepted' ? { pricing_state: 'accepted', status: 'تم الاتفاق', reason: _why || null }
+        : _dec === 'counter' ? { pricing_state: 'counter', status: 'قيد التفاوض', counter_price: _cp, reason: _why || null }
+          : { pricing_state: 'rejected', status: 'قيد التفاوض', reason: _why };
+      D.update('offers', _code, _patch, _who);
+      try { D.audit(_who, 'client_price_' + _dec, 'offers', _code, { reason: _why.slice(0, 300) || undefined, counter_price: _cp, party: _xq.p.code }); } catch (e) {}
+      try { const _ids = [].concat(require('./notify').party(_row.sales_emp || '') || []); require('./notify').safe(() => require('./notify').notify(_ids, { title: _dec === 'accepted' ? 'العميل وافق على السعر' : _dec === 'counter' ? 'العميل اقترح سعر' : 'العميل رفض السعر', body: 'العرض ' + _code + (_why ? ': ' + _why.slice(0, 160) : ''), url: '/staff/#/offers/' + _code, tag: 'price-' + _code, type: 'offer' })); } catch (e) {}
+      try { D.bump(); } catch (e) {}
+      return send(res, 200, { ok: true, decision: _dec, status: _patch.status, counter_price: _cp }), true;
+    }
     if (p[1] === 'tenders' && !p[2] && method === 'POST') {   // TENDER-CREATE-MISSING: العميل ينشئ مناقصة بنفسه
       const _xtc = context(u); if (!_xtc) throw noParty();
       if (_xtc.kind !== 'client') throw forbid('إنشاء مناقصة من حساب العميل بس.');
