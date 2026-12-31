@@ -84,11 +84,15 @@ ok(!(d && d._comm_base_warn), '٤ج) مفيش تنبيه — التنبيه لل
 // ---- ٥) نقلة بدون عرض وبدون سعر مكتوب: المكوّنات بتبني سعر العميل ----
 // (قرار main ٢٨ ديسمبر: المكوّنات بتبني لما مفيش سعر متفق عليه ولا مكتوب)
 const CP = require('../clientprice');
+// ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣ · e4fc0ca4 · a711e2a4): الأرقام القديمة (سعر ٦٣٬٧٣١٫٢٥ · هامش ١١٬٤٧١٫٦٣) كانت
+// من gross-up بالهامش القديم. الجديد: سعر العميل = المالك × ١٫٢٨٧٥ + المصاريف (٤٨٬٠٠٠ × ١٫٢٨٧٥ = ٦١٬٨٠٠
+// + ١٬٥٠٠ مصاريف = ٦٣٬٣٠٠)، والعمولة = ديزل الصافية ٥٪ من الأساس = ٣٬٠٠٠.
+try { D.setSetting('insurance_premium', 'on'); D.bump(); } catch (e) { }
 const comp = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000 }, { operation: 'OP-C5', client: 'CL-C1' });
 ok(comp.source === 'components', '٥أ) مفيش سعر متفق عليه ولا مكتوب ⇒ المصدر components', comp.source);
 // ٢٨ ديسمبر (b0e32801): مقام الـgross-up بيشيل الوكيل كمان (١ − الهامش − الوكيل) عشان العربية تاخد سعرها بالظبط
 // ⇒ السعر ٦٣٬٧٣١٫٢٥ والهامش ١١٬٤٧١٫٦٣. التسعير ماتغيّرش تاني بعد كده.
-ok(comp.commission === 11471.63 && comp.client_price === 63731.25, '٥ب) gross-up: السعر ٦٣٬٧٣١٫٢٥ وهامش التسعير ١١٬٤٧١٫٦٣', { c: comp.commission, p: comp.client_price });
+ok(comp.commission === 3000 && comp.client_price === 63300, '٥ب) الموديل ١٠٣: السعر ٦٣٬٣٠٠ وديزل الصافية ٣٬٠٠٠', { c: comp.commission, p: comp.client_price });
 ok(comp.agreed_price === null && comp.hand_price === null, '٥ج) مفيش سعر متفق ولا مكتوب في النتيجة', { a: comp.agreed_price, h: comp.hand_price });
 
 console.log(fails ? `\n${fails} فشل` : '\nكله نجح');

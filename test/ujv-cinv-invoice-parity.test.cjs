@@ -3,6 +3,10 @@
 const H = require('./_evharness').boot('ujv-cinv-invoice-parity');
 const D = H.D, K = require('../compute');
 const assert = require('assert');
+// عدّاد فحوص (أمر main): الحاجز بيرفض «صفر فحوص» كدليل غير صالح — كل نداء assert بيتحسب.
+let _checks = 0;
+{ const _se = assert.strictEqual.bind(assert); assert.strictEqual = function (a, b, m) { _checks++; return _se(a, b, m); }; }
+{ const _ok = assert.ok.bind(assert); assert.ok = function (v, m) { _checks++; return _ok(v, m); }; }
 // النقلة المرجعية فيها تأمين ١٥٠٠ ⇒ مفتاح القسط لازم يكون مفتوح (الافتراضي مقفول — قرار محمد ٢٨ ديسمبر)
 H.D.setSetting('insurance_premium', 'on'); if (H.D.bump) H.D.bump();
 function trip(sfx, op) {
@@ -25,11 +29,14 @@ assert.ok(r.admin > 0, 'الإداري في التقسيم > 0');
 assert.strictEqual(r.hasAdminLine, false, 'مفيش سطر «رسوم إدارية» على المستند (٢٨٢٥٠٣٥٦٦)');
 assert.strictEqual(r.sumLines, Number(r.inv.subtotal), 'مجموع السطور = قبل الضريبة بالقرش');
 assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'المرجعية: cinv ' + r.cinv + ' = الفاتورة ' + r.inv.total);
-// قرار محمد ٢٨ ديسمبر: الإجمالي المرجعي ٧٢٬٦٦٠٫٦٧ · الوعاء الضريبي = سعر العميل + التأمين + الإداري
-assert.strictEqual(Number(r.inv.total), 73713.30, 'الإجمالي المرجعي ٧٣٧١٣٫٣٠ (٦١٥٠٠ + ١٥٠٠ + إداري ١٨٤٥ + ضريبة ٨٨٦٨٫٣٠) — الفعلي ' + r.inv.total);
-assert.strictEqual(Number(r.inv.subtotal), 64845.00, 'قبل الضريبة = ٦١٥٠٠ + ١٥٠٠ + إداري ١٨٤٥ = ٦٤٨٤٥٫٠٠ — الفعلي ' + r.inv.subtotal);
-assert.strictEqual(Number(r.inv.vat_amount), 8868.30, 'الضريبة ٨٨٦٨٫٣٠ (١٤٪ على ٦١٥٠٠ + إداري، بدون تأمين) — الفعلي ' + r.inv.vat_amount);
-assert.strictEqual(r.admin, 1845.00, 'الإداري ١٨٤٥٫٠٠ (٣٪ × ٦١٥٠٠) — الفعلي ' + r.admin);
+// ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣ · e4fc0ca4 · a711e2a4 · 98b5bb7b):
+//   القديم: قبل الضريبة ٦٤٨٤٥ (سعر العميل + تأمين ١٥٠٠ + إداري ١٨٤٥) · ضريبة ٨٨٦٨٫٣٠ · إجمالي ٧٣٧١٣٫٣٠
+//   الجديد: قبل الضريبة ٦١٥٠٠ (سعر العميل — التأمين والإداري جوّاه) · ضريبة ٨٦١٠ · إجمالي ٧٠١١٠
+//   السبب: قرار محمد «عميل ١٠٣٬٠٠٠ فيهم التأمين جوّاه» + «الإداري جوّه الـ٨٠٠» — التأمين والإداري مش بنود على الفاتورة.
+assert.strictEqual(Number(r.inv.total), 70110.00, 'الإجمالي المرجعي ٧٠١١٠ (٦١٥٠٠ + ضريبة ٨٦١٠) — الفعلي ' + r.inv.total);
+assert.strictEqual(Number(r.inv.subtotal), 61500.00, 'قبل الضريبة = سعر العميل ٦١٥٠٠ (التأمين والإداري جوّاه) — الفعلي ' + r.inv.subtotal);
+assert.strictEqual(Number(r.inv.vat_amount), 8610.00, 'الضريبة ٨٦١٠ (١٤٪ على سعر العميل الكامل ٦١٥٠٠) — الفعلي ' + r.inv.vat_amount);
+assert.strictEqual(r.admin, 1856.25, 'الإداري ١٨٥٦٫٢٥ (٣٪ × الأساس ٦١٨٧٥) — جوّه نصيب ديزل — الفعلي ' + r.admin);
 assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'المرجعية: مجموع السطور = الإجمالي قبل الضريبة');
 out.reference = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
 // ٢) إعفاء تأمين: من غير قسط
@@ -45,4 +52,4 @@ assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'إدا�
 assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'إداري بس: مجموع السطور = الإجمالي قبل الضريبة');
 out.admin_only = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
 console.log('UJ-CINV-INVOICE-PARITY PASS ' + JSON.stringify(out));
-H.done();
+H.done(null, { pass: _checks });

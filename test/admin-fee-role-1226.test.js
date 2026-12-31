@@ -71,7 +71,9 @@ const put = (cookie, body) => H.call('PUT', '/api/settings/admin-fee', { cookie,
   const line = L && (L.lines || []).find((x) => /رسوم إدارية/.test(String(x.description)));
   ok(!line, 'مفيش سطر «رسوم إدارية» على الفاتورة (الإداري جوّه سطر النقل)', L && L.lines);
   { const _o = require('../compute').computeAll().maps.ops.get(op);
-    ok(near(Number(L.subtotal), Math.round((Number(_o.client_price) + Number(_o.cp_admin)) * 100) / 100), 'الإجمالي قبل الضريبة = سعر العميل + الإداري', { sub: L.subtotal });
+    // ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣ · a711e2a4): القديم كان «قبل الضريبة = سعر العميل + الإداري» (١٠٬٣٠٠).
+    // الجديد: الإداري جوّه نصيب ديزل ⇒ قبل الضريبة = سعر العميل (١٠٬٠٠٠). السبب: قرار محمد «الإداري جوّه الـ٨٠٠».
+    ok(near(Number(L.subtotal), Math.round(Number(_o.client_price) * 100) / 100), 'الإجمالي قبل الضريبة = سعر العميل (الإداري جوّه ديزل)', { sub: L.subtotal, client: _o.client_price });
     ok(near(Number(_o.cp_admin), Math.round(Number(_o.client_price) * 0.03 * 100) / 100), 'الإداري = ٣٪ (القيمة من الإعداد)', { adm: _o.cp_admin }); }
   await put(cAcc, { admin_fee_pct: 0.05 });
   const L2 = linesOf();

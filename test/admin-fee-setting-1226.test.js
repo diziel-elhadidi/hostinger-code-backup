@@ -42,9 +42,13 @@ ok(!adminLine, 'مفيش سطر «رسوم إدارية» على الفاتور�
 {
   const _o = require('../compute').computeAll().maps.ops.get(op);
   const _cp = Number(_o && _o.client_price), _adm = Number(_o && _o.cp_admin);
-  ok(near(Number(lines.subtotal), Math.round((_cp + _adm) * 100) / 100), 'الإجمالي قبل الضريبة = سعر العميل + الإداري (ملموم جوّه السطر)', { sub: lines.subtotal, calc: _cp + _adm });
+  // ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣ · a711e2a4): القديم «قبل الضريبة = سعر العميل + الإداري» · الجديد = سعر العميل
+  // (الإداري جوّه نصيب ديزل، مش سطر على الفاتورة) — قرار محمد 322895746.
+  ok(near(Number(lines.subtotal), Math.round(_cp * 100) / 100), 'الإجمالي قبل الضريبة = سعر العميل (الإداري جوّه ديزل)', { sub: lines.subtotal, cp: _cp });
   ok(near(_adm, Math.round(_cp * 0.05 * 100) / 100), 'الإداري = ٥٪ من قيمة النقل (من الإعداد)', { cp: _cp, adm: _adm });
-  ok(_adm > 0 && near(Number(lines.subtotal) - _adm, _cp), 'الإجمالي مع الإداري = الإجمالي بدونه + الإداري (٥٪ متحصّل، مش متشال)', { sub: lines.subtotal, adm: _adm, without: Number(lines.subtotal) - _adm });
+  // ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣): القديم كان بيثبت إن الإداري «متحصّل فوق السعر» (subtotal − adm = client).
+  // الجديد: الإداري جوّه السعر، فالمتحصّل = سعر العميل والإداري بند داخلي (subtotal = client) — قرار محمد 322895746.
+  ok(_adm > 0 && near(Number(lines.subtotal), _cp), 'الإداري بند داخلي: قبل الضريبة = سعر العميل والإداري محسوب جوّاه', { sub: lines.subtotal, adm: _adm, cp: _cp });
 }
 
 // ---- ٤) تجاوز النقلة بيغلب الإعداد ----

@@ -1,9 +1,17 @@
+// ٣١ ديسمبر ٢٠٢٦ (موديل ١٠٣ · e4fc0ca4 · a711e2a4 · 98b5bb7b):
+//   القديم: إداري ١٬٨٤٥ · وعاء ٦٣٬٣٤٥ · إجمالي ٧٢٬٢١٣٫٣٠ (مقفول) و٧٣٬٧١٣٫٣٠ (مفتوح) · سطر نقل ٦٤٬٨٤٥
+//   الجديد: إداري ١٬٨٥٦٫٢٥ · وعاء ٦١٬٥٠٠ · إجمالي ٧٠٬١١٠ في الحالتين · سطر نقل ٦١٬٥٠٠
+//   السبب: الإداري جوّه نصيب ديزل، والتأمين جوّه سعر العميل — مش بنود على الفاتورة ولا في الوعاء الضريبي.
 // UJ-INSURANCE-SWITCH — قرار محمد ٢٨ ديسمبر: قسط التأمين مقفول من الإعدادات افتراضيًا، ومقفول = صفر
 // في سعر العميل · وعاء الإداري · وعاء الضريبة · نصيب ديزل. والمفتاح بيفضل موجود (on) ليوم ما يترجع.
 // ومهما كانت حالته: التأمين **مش سطر مستقل** على فاتورة العميل (مدفون — قرار ٢١ ديسمبر).
 const H = require('./_evharness').boot('insurance-switch');
 const D = H.D, K = require('../compute'), IV = require('../invoices'), PL = require('../pricelayer');
 const assert = require('assert');
+// عدّاد فحوص (أمر main): الحاجز بيرفض «صفر فحوص» كدليل غير صالح — كل نداء assert بيتحسب.
+let _checks = 0;
+{ const _se = assert.strictEqual.bind(assert); assert.strictEqual = function (a, b, m) { _checks++; return _se(a, b, m); }; }
+{ const _ok = assert.ok.bind(assert); assert.ok = function (v, m) { _checks++; return _ok(v, m); }; }
 function run(sfx, on) {
   D.setSetting('insurance_premium', on ? 'on' : 'off'); D.bump();
   H.ins('parties', { code: 'CL-' + sfx, name: 'عميل', type: 'عميل مباشر', client_class: 'شركة', status: 'نشط', approval: 'معتمد' });
@@ -22,20 +30,20 @@ assert.strictEqual(PL.insuranceOn(), false, 'المفتاح مقفول افتر�
 // ٢) مقفول: صفر في كل حاجة
 let r = run('OFF', false);
 assert.strictEqual(r.premium, 0, 'مقفول: القسط صفر — الفعلي ' + r.premium);
-assert.strictEqual(r.o.cp_admin, 1845.00, 'مقفول: الإداري ٣٪ × ٦١٥٠٠ = ١٨٤٥ — الفعلي ' + r.o.cp_admin);
-assert.strictEqual(r.o.vat_base_amt, 63345.00, 'مقفول: الوعاء = ٦١٥٠٠ + إداري ١٨٤٥ = ٦٣٣٤٥٫٠٠ (قرار محمد 285165102: الضريبة على الاتنين، والتأمين برّه) — الفعلي ' + r.o.vat_base_amt);
-assert.strictEqual(Number(r.inv.total), 72213.30, 'مقفول: الإجمالي ٧٢٢١٣٫٣٠ — الفعلي ' + r.inv.total);
+assert.strictEqual(r.o.cp_admin, 1856.25, 'مقفول: الإداري ٣٪ × الأساس ٦١٨٧٥ = ١٨٥٦٫٢٥ — الفعلي ' + r.o.cp_admin);
+assert.strictEqual(r.o.vat_base_amt, 61500.00, 'مقفول: الوعاء = سعر العميل ٦١٥٠٠ (الإداري جوّه ديزل) — الفعلي ' + r.o.vat_base_amt);
+assert.strictEqual(Number(r.inv.total), 70110.00, 'مقفول: الإجمالي ٧٠١١٠ — الفعلي ' + r.inv.total);
 assert.strictEqual(Math.abs(Number(r.o.cinv) - Number(r.inv.total)) < 0.01, true, 'مقفول: cinv = الفاتورة');
 assert.strictEqual(r.lines.some((l) => /تأمين/.test(String(l.description))), false, 'مقفول: مفيش سطر تأمين');
 // ٣) مفتوح: القسط بيرجع بالكامل (سعر + إداري + ضريبة) ومش سطر مستقل
 r = run('ON', true);
 assert.strictEqual(r.premium, 1500, 'مفتوح: القسط ١٥٠٠ — الفعلي ' + r.premium);
-assert.strictEqual(r.o.cp_admin, 1845.00, 'مفتوح: الإداري ٣٪ على سعر العميل لوحده (قرار ٢٨ ديسمبر) — الفعلي ' + r.o.cp_admin);
-assert.strictEqual(r.o.vat_base_amt, 63345.00, 'مفتوح: الوعاء = ٦١٥٠٠ + إداري (بدون تأمين حتى لو المفتاح مفتوح) — الفعلي ' + r.o.vat_base_amt);
-assert.strictEqual(Number(r.inv.total), 73713.30, 'مفتوح: الإجمالي ٧٣٧١٣٫٣٠ (٦٤٨٤٥ + ٨٨٦٨٫٣٠) — الفعلي ' + r.inv.total);
+assert.strictEqual(r.o.cp_admin, 1856.25, 'مفتوح: الإداري ٣٪ × الأساس (جوّه ديزل) — الفعلي ' + r.o.cp_admin);
+assert.strictEqual(r.o.vat_base_amt, 61500.00, 'مفتوح: الوعاء = سعر العميل (التأمين جوّه) — الفعلي ' + r.o.vat_base_amt);
+assert.strictEqual(Number(r.inv.total), 70110.00, 'مفتوح: الإجمالي ٧٠١١٠ (٦١٥٠٠ + ٨٦١٠) — الفعلي ' + r.inv.total);
 assert.strictEqual(Math.abs(Number(r.o.cinv) - Number(r.inv.total)) < 0.01, true, 'مفتوح: cinv = الفاتورة');
 assert.strictEqual(r.lines.some((l) => /تأمين/.test(String(l.description))), false, 'مفتوح: التأمين مدفون مش سطر مستقل');
-assert.strictEqual(r.lines[0].line_total, 64845, 'مفتوح: سطر النقل = ٦١٥٠٠ + ١٥٠٠ (مدفون) + إداري ١٨٤٥ = ٦٤٨٤٥ — الفعلي ' + r.lines[0].line_total);
+assert.strictEqual(r.lines[0].line_total, 61500, 'مفتوح: سطر النقل = سعر العميل ٦١٥٠٠ (التأمين والإداري جوّاه) — الفعلي ' + r.lines[0].line_total);
 assert.strictEqual(r.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند — الإداري متلمّ جوّه سطر النقل');
 console.log('UJ-INSURANCE-SWITCH PASS ' + JSON.stringify({ off: { total: Number(run('OFF2', false).inv.total) }, on: { total: Number(run('ON2', true).inv.total) } }));
-H.done();
+H.done(null, { pass: _checks });
