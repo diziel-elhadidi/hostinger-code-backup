@@ -17,4 +17,4 @@ assert.strictEqual(err, null, 'كتابة dwell_system على نقلة جديد�
 const row = D.db.prepare('SELECT dwell_system FROM operations WHERE code=?').get('OP-FD');
 assert.strictEqual(row.dwell_system, 'dwell_fee', 'القيمة اتكتبت فعلًا');
 console.log('UJ-FRESH-DB-DWELL-COLS PASS ' + JSON.stringify({ cols: cols.filter((x) => /dwell/.test(x)) }));
-H.done();
+H.done(null, { pass: 4 });   // 2026-12-31: الهارنس بيرفض صفر فحوص — ٣ أعمدة + كتابة dwell_system
