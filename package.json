@@ -19,6 +19,7 @@
   },
   "license": "UNLICENSED",
   "devDependencies": {
+    "acorn": "^8.19.2",
     "jsdom": "^24.1.3"
   }
 }
