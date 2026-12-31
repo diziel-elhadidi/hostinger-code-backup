@@ -260,12 +260,16 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   أول free_hours ساعات سماح • لحد band1_end بسعر الساعة • من band1_end لحد band2_end بنفس سعر الساعة بحد أقصى cap للشريحة دي
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم يعمل كما هو لو سُجلت أيام لا ساعات.
-const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
+// MIN-TONS-KEY-TYPO (٣١ ديسمبر ٢٠٢٦): المفتاح كان «ترلة» (غلط) بينما نوع العربية المعتمد في trucktype.js
+// هو «تريلا»، فالمقارنة بـ indexOf عمرها ما كانت بتطابق ⇒ الحد الأدنى للفوترة (٣٠ طن) ما كانش بيتطبق.
+// الإصلاح: المفتاح الافتراضي بقى «تريلا»، والقراءة بتطبّع أي مفتاح قديم محفوظ «ترلة» لـ«تريلا».
+const TRUCK_MIN_TONS_DEFAULT = { 'تريلا': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — تريلا 30 طن
 function truckMinTons(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const t = String(truckType || ''); let best = 0;
-  for (const k of Object.keys(map || {})) if (k && t.indexOf(k) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; }
+  const _n = (x) => String(x == null ? '' : x).replace(/ترلة/g, 'تريلا');   // تطبيع المفتاح القديم
+  const t = _n(truckType); let best = 0;
+  for (const k of Object.keys(map || {})) { const kk = _n(k); if (kk && t.indexOf(kk) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; } }
   return best;
 }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى

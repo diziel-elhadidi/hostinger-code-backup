@@ -47,7 +47,10 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
   ok(/\['projects', 'المشاريع'\]/.test(APP) && /\['keyaccounts', 'كبار العملاء'\]/.test(APP) && /\['parts', 'قطع الغيار'\]/.test(APP), 'القايمة: التلاتة مسجلين');
 const _opsK = ((APP.match(/\['التشغيل',\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(x => x.trim().replace(/^'|'$/g, ''));
   const _salK = ((APP.match(/\['المبيعات والعملاء',\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(x => x.trim().replace(/^'|'$/g, ''));
-  ok(_opsK.slice(0, 4).join('|') === 'workorders|projects|operations|parts' && _salK.slice(0, 3).join('|') === 'clients|keyaccounts|leads', 'القايمة: المشاريع وقطع الغيار تحت التشغيل، وكبار العملاء تحت المبيعات', { ops: _opsK.slice(0, 4), sales: _salK.slice(0, 3) });
+  // ٣١/١٢/٢٠٢٦ (قرار محمد عبر main): تصنيف الكود هو الصح — المشاريع وقطع الغيار تحت «التشغيل»،
+// وكبار العملاء تحت «المبيعات والعملاء». الفحص القديم كان بيثبّت ترتيب أول ٤/٣ مفاتيح في القايمة،
+// والترتيب ده اتغيّر بعد كده (daily و project_members اتضافوا). الفحص بقى على العضوية مش الترتيب.
+  ok(_opsK.includes('projects') && _opsK.includes('parts') && _salK.includes('keyaccounts'), 'القايمة: المشاريع وقطع الغيار تحت التشغيل، وكبار العملاء تحت المبيعات', { ops: _opsK.slice(0, 6), sales: _salK.slice(0, 4) });
   ok(/k === 'keyaccounts' \? \(!!m\.user\.is_owner \|\| \['admin', 'executive', 'sales'/.test(APP), 'الصلاحية: كبار العملاء زي canRead في keyaccounts.js');
   ok(/k === 'parts' \? \(!!m\.user\.is_owner \|\| \['admin', 'executive', 'operations'/.test(APP), 'الصلاحية: قطع الغيار زي canRead في parts.js');
 
