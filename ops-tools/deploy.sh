@@ -7,7 +7,7 @@ export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 BASE=$HOME/domains/dashboard.diziel.app
 HB=$BASE/hbuilds
 LIVE=$(readlink -f "$HB/current")/nodejs
-BR="${DZ_BRANCH:-prod-live-20261217}"
+BR="${DZ_BRANCH:-release}"   # ٣١ ديسمبر ٢٠٢٦ (قرار محمد): النشر اليدوي بينشر من release
 # ٣١ ديسمبر ٢٠٢٦ (WEB-DEPLOY-MANUAL): DZ_BRANCH بيتحكم في الفرع من غير تعديل السكربت —
 # والافتراضي **ماتغيّرش** (prod-live-20261217) لأن تغييره بيغيّر اللي بيتنشر على برود = قرار محمد.
 BRANCH="$BR"   # 2026-12-17 (قرار main): فرع النشر = اللي بيطابق اللايف، مش snapshot القديم
