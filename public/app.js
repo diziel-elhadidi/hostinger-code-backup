@@ -1130,7 +1130,17 @@ function pageErr(main, e, retry) {
   main.replaceChildren(h('div', { class: 'panel' }, dup ? null : h('p', { class: 'err' }, msg),
     h('button', { type: 'button', class: 'btn', onclick: () => { main.replaceChildren(h('div', { class: 'panel dz-dash-load', role: 'status' }, h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, tr('نجرّب مرة أخرى…')))); Promise.resolve().then(retry).catch((e2) => pageErr(main, e2, retry)); } }, tr('حاول تاني'))));
 }
-function askConfirm(msg, okLabel, danger) { return dialog((fin) => h('div', { class: 'modal dlg-box', role: 'alertdialog', 'aria-modal': 'true' }, h('p', { class: 'dlg-msg' }, msg), h('div', { class: 'actions' }, h('button', { class: 'btn dlg-ok' + (danger ? ' danger' : ''), onclick: () => fin(true) }, okLabel || 'تأكيد'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع')))).then(v => v === true); }
+// UI-268 (٣١ ديسمبر ٢٠٢٦): كل حذف لازم يتأكد بزرار **أحمر مكتوب عليه «احذف»** — مش «تأكيد» رمادي.
+//   المشكلة مكانتش غياب التأكيد (فيه `askConfirm` مستخدمة في ١٤١ موضع) — كانت إن الزرار الافتراضي
+//   «تأكيد» بلون عادي، فالحذف بيبان زي أي موافقة. القرار هنا: أي رسالة فيها حذف/مسح/إلغاء ⇒ «احذف» + أحمر،
+//   وأي حاجة تانية تفضل «تأكيد». النداءات اللي بتحدد اسمها/لونها بنفسها مش بتتغيّر.
+function askConfirm(msg, okLabel, danger) {
+  const _m = String(msg == null ? '' : msg);
+  const _isDel = /حذف|احذف|مسح|إلغاء|تلغي|فك الربط/.test(_m);
+  const _label = okLabel || (_isDel ? 'احذف' : 'تأكيد');
+  const _danger = danger === undefined ? _isDel : danger;
+  return dialog((fin) => h('div', { class: 'modal dlg-box', role: 'alertdialog', 'aria-modal': 'true' }, h('p', { class: 'dlg-msg' }, msg), h('div', { class: 'actions' }, h('button', { class: 'btn dlg-ok' + (_danger ? ' danger' : ''), onclick: () => fin(true) }, _label), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع')))).then(v => v === true);
+}
 function askText(msg, def, opts = {}) { return dialog((fin) => { const ta = h('textarea', { rows: 3, class: 'dlg-in' }, def || ''); const er = h('div', { class: 'err' }); const go = () => { if (opts.required && !ta.value.trim()) { er.textContent = tr('لازم تكتب السبب'); ta.focus(); return; } fin(ta.value); };
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) go(); });
   return h('div', { class: 'modal dlg-box', role: 'dialog', 'aria-modal': 'true' }, h('label', { class: 'dlg-msg' }, msg), ta, er, h('div', { class: 'actions' }, h('button', { class: 'btn dlg-ok', onclick: go }, opts.ok || 'تأكيد'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع'))); }); }
