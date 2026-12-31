@@ -37,7 +37,7 @@ for (const id of ['qf-name', 'qf-phone', 'qf-co', 'qf-trucks', 'qf-cargo', 'qf-r
   ok(html.indexOf('id="' + id + '"') > 0, 'حقل موجود: ' + id);
 }
 ok(/type="number"[^>]*min="1"[^>]*max="500"/.test(html), 'عدد الشاحنات من ١ لـ٥٠٠');
-ok(html.indexOf('201000192313') === -1 && html.indexOf('mailto:diziel.eg@gmail.com') > 0, 'الإرسال بيفتح الإيميل — ومفيش رقم شخصي');
+ok(html.indexOf('201000192313') === -1 && html.indexOf('mailto:info@diziel.com') > 0, 'الإرسال بيفتح الإيميل — ومفيش رقم شخصي');
 ok(/name\.length<3/.test(html), 'تحقق الاسم');
 ok(/\^1\[0125\]\[0-9\]\{8\}\$/.test(html), 'تحقق الموبايل المصري');
 ok(/Number\(tr\)>=1&&Number\(tr\)<=500/.test(html), 'تحقق عدد الشاحنات');

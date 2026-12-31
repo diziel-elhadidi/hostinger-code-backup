@@ -122,7 +122,7 @@ else if(!rt)msg='اكتب الخط.';
 if(msg){err.textContent=msg;err.hidden=false;return;}
 err.hidden=true;
 var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('\n');
-window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);});})();</script>`;
+window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);});})();</script>`;
 
 // ======================= المحتوى =======================
 const CARGO = [
@@ -392,7 +392,7 @@ ${header('404')}
       <a class="btn line" href="/track">تتبع شحنة</a>
       <a class="btn line" href="/faq">أسئلة شائعة</a>
     </div>
-    <p style="margin-top:18px">لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على <a href="mailto:diziel.eg@gmail.com">الإيميل</a> وهنصلحه.</p>
+    <p style="margin-top:18px">لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على <a href="mailto:info@diziel.com">الإيميل</a> وهنصلحه.</p>
   </div>
   </main>
 ${footer()}`;

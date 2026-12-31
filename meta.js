@@ -211,7 +211,7 @@ const DEFAULT_SETTINGS = {
   load_over_fee_egp: 35,   // 35 ج عن كل طن زايد شامل الضريبة (قرار 440)
   leave_days_default: 21,   // رصيد الإجازات السنوية العام (قرار المالك عبر Main)   // p54h46: مزوّد الخرايط إعداد على السيرفر (سياسة OSM) — الافتراضي OSM
   tile_url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: '© OpenStreetMap', tile_max_zoom: 19,
-  wht_client_rate: 0, wht_supplier_rate: 0, vat_rate: 0.14, driver_pct: 0.15, alert_days: 30, credit_warn: 0.7, idle_days: 30, require_2fa: true, emergency_whatsapp: '', sos_phone: '', contact_whatsapp_url: 'https://wa.me/201000192313',   // UI-190 (٢٩ ديسمبر ٢٠٢٦، قرار محمد 01000192313): زرار «كلّمنا على واتساب» في بوابة العميل والموقع — الافتراضي رقم الشركة، ويتغيّر من الإعدادات company_name: 'الشبكة العنكبوتية للنقل البري', company_legal_form: 'وتعمل باسم ديزل', brand_name: 'ديزل',
+  wht_client_rate: 0, wht_supplier_rate: 0, vat_rate: 0.14, driver_pct: 0.15, alert_days: 30, credit_warn: 0.7, idle_days: 30, require_2fa: true, emergency_whatsapp: '', sos_phone: '', contact_whatsapp_url: 'mailto:info@diziel.com',   // UI-190 (٢٩ ديسمبر ٢٠٢٦، قرار محمد 01000192313): زرار «كلّمنا على واتساب» في بوابة العميل والموقع — الافتراضي رقم الشركة، ويتغيّر من الإعدادات company_name: 'الشبكة العنكبوتية للنقل البري', company_legal_form: 'وتعمل باسم ديزل', brand_name: 'ديزل',
   // بيانات المستندات المطبوعة (بوليصة النقل والاتفاقية). الشروط صياغة مبدئية تُراجَع قانونياً وتتعدل من الإعدادات.
   // 2026-12-17 (بند 489 — الموانع): دول احتياطي بس. المصدر الفعلي وقت الطباعة هو إعداد waybill_terms/agreement_terms
   // (bol.js:688-690 للبوليصة، public/app.js:5210/5468/5522 للعرض/الاتفاق) — تعديلهم من الإعدادات بيغيّر المطبوع فعليًا.
