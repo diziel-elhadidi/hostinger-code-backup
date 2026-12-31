@@ -53,8 +53,15 @@ ok(SRC.indexOf("throw new Error('collect:") < 0, 'مفيش throw new Error خا�
 // السلوك الصح دلوقتي: كل موقع بياخد النتيجة الاول (ممكن تكون null = تخطي) وبعدين يرمي،
 // فالشكل بقى «const _uN = unavailable(...); if (_uN) throw _uN;» — بسبب كوميت 0713dcb
 // (تخطي «no such table»). فالعدّ بقى على النداء نفسه (4) مش على throw.
-ok((SRC.match(/unavailable\('/g) || []).length === 4, 'الأربع مواقع بتنادي unavailable()', (SRC.match(/unavailable\('/g) || []).length);
-ok((SRC.match(/if \(_u\d\) throw _u\d;/g) || []).length === 4, 'والأربع بيرموه لو رجع خطأ');
+// ٣١ ديسمبر ٢٠٢٦ (COLLECT-UNAVAILABLE): العدّ ٤ بقى قديم — الكوميتات اللي بعد 0713dcb ضافت ٣ مواقع
+//   محروسة بنفس النمط: opCollected.ledger (١١٩) · ops.invoices (١٨٩) · status.installments (٢٥٢).
+//   المهم مش الرقم: إن **كل** نداء متبوع بحارس بيرمي. بنعدّ النداءات ونتأكد إن كل واحد ليه `if (_uN) throw _uN`.
+const _sites = (SRC.match(/unavailable\('[^']*'/g) || []);
+const _guarded = (SRC.match(/if \(_u[a-zA-Z0-9]*\) throw _u[a-zA-Z0-9]*/g) || []);
+ok(_sites.length >= 4, 'كل مواقع unavailable() معدودة (٧ حاليًا)', _sites.length);
+ok(_guarded.length === _sites.length, 'وكل موقع متبوع بحارس بيرمي — مفيش نداء بيتبلع', _guarded.length + '/' + _sites.length);
+// ٣١ ديسمبر ٢٠٢٦: الفحص القديم كان بيثبّت الرقم ٤ وبيعدّ `_u\d` بس (المواقع الجديدة بتستخدم `_uo`/`_ui`).
+// الحارس الفعلي بقى فوق: كل نداء متبوع بـ if (_uN) throw _uN — العدد النوعي مش المهم.
 
 
 // ---------- 5) جدول مش موجود = مفيش ديون -> يكمل 200 (مش 409) ----------

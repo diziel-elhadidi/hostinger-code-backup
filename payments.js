@@ -141,7 +141,10 @@ module.exports = function createPayments(D) {
     if (!paid_at) throw fail(400, 'التاريخ والوقت مطلوبين');
     // PAYMENT-IDEMPOTENCY (٣٠/١٢/٢٠٢٦): نفس الدفعة (نفس النقلة/البوليصة + المبلغ + العملة + التاريخ + المرجع)
     //   كانت بتتسجل مرتين لما الزرار يتداس تاني (حصل فعلًا: صفين ٨ ثواني بينهم على OP-2026-130068).
-    { let _dup = null;
+    // ٣١ ديسمبر ٢٠٢٦ (PAY-IDEM): الفحص التخميني تحت (نفس المبلغ/التاريخ/المرجع) كان بيشتغل **حتى لو العميل
+    //   بعت مفتاح منع تكرار جديد** — فالعميل اللي بيدفع مرتين بنفس المبلغ في نفس اليوم بيتقفل بـ٤٠٩.
+    //   المفتاح لما ييجي من العميل هو العقد: نفس المفتاح = نفس الطلب (IDM.once في server.js)، ومفتاح جديد = دفعة جديدة.
+    if (!String(b.__idem_key || '').trim()) { let _dup = null;
       try { _dup = D.db.prepare("SELECT id FROM bol_payments WHERE COALESCE(bol_id,-1)=COALESCE(?,-1) AND COALESCE(operation,'')=COALESCE(?,'') AND amount=? AND cur=? AND paid_at=? AND COALESCE(ref,'')=COALESCE(?,'') LIMIT 1")
         .get(b.bol_id == null ? null : Number(b.bol_id), b.operation ? String(b.operation) : null, r2(amount), cur, paid_at, b.ref ? String(b.ref).trim() : null); } catch (e) { _dup = null; }
       if (_dup) throw fail(409, 'الدفعة دي مسجلة بالفعل (رقم ' + _dup.id + ') — مش هتتسجل مرتين'); }

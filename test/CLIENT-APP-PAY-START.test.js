@@ -7,8 +7,10 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const PORTAL = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.js'));
+// ٣١ ديسمبر ٢٠٢٦ (CLIENT-APP-PAY-START): الكود مكتوب بالترتيب p[1]==='pay' && p[2]==='start' (portal.js:2252)
+// والريجيكس كان بيدوّر على العكس — التيست كان قديم مش الكود.
 const serverHas = files.filter(f => {
-  try { return /pay\/start|'start'\)\s*&&\s*p\[1\]\s*===\s*'pay'|payStart/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) { return false; }
+  try { return /pay\/start|'start'\)\s*&&\s*p\[1\]\s*===\s*'pay'|p\[1\]\s*===\s*'pay'\s*&&\s*p\[2\]\s*===\s*'start'|payStart/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) { return false; }
 });
 ok(/portal\/pay\/start/.test(APP), '١) واجهة العميل بتنادي POST portal/pay/start', '');
 ok(/portal\/pay\/start[\s\S]{0,200}bol_no/.test(APP) || /bol_no[\s\S]{0,200}milestone/.test(APP), '٢) النداء بيبعت bol_no + milestone + amount', '');
