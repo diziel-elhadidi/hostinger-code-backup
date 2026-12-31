@@ -5,6 +5,9 @@
 // (٣) `quota` و`test_bypass_env` بيرجعوا حالة حقيقية · (٤) فحص الـbypass بيفشل مغلق بره التيست.
 const H = require('./_evharness').boot('ujv-health-false-down');
 const assert = require('assert');
+// ZERO-CHECKS: assert بيرمي على الفشل بس ومش بيعدّ — العدّاد هنا وبيتبلّغ للهارنس.
+let _checks = 0;
+(function () { const A = assert; for (const k of ['ok', 'strictEqual', 'deepStrictEqual', 'notStrictEqual', 'throws', 'match']) { const f = A[k]; if (typeof f !== 'function') continue; A[k] = function () { _checks++; return f.apply(A, arguments); }; } })();
 const fs = require('node:fs');
 const path = require('node:path');
 const HEALTH = require('../health');
@@ -43,4 +46,4 @@ const none = C.testBypassCheck();
 assert.strictEqual(none.status, 'ok', 'من غير مفاتيح ⇒ ok — الفعلي ' + none.status);
 for (const k of Object.keys(saved)) { if (saved[k] == null) delete process.env[k]; else process.env[k] = saved[k]; }
 console.log('HEALTH-FALSE-DOWN PASS ' + JSON.stringify({ steps: steps.length, missing: 0, quota: results.quota.status, test_bypass_env: results.test_bypass_env.status, outside: 'warn', inside: 'ok' }));
-H.done();
+H.done(null, { pass: _checks, fail: 0 });

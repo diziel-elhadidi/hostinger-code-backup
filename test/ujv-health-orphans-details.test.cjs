@@ -2,6 +2,8 @@
 // والرقم اللي بيفرق في الفلوس (`orphan_offer_clients` — عروض عميلها مش موجود في parties) مكانش بيظهر خالص.
 // التست بيثبت: التفاصيل التلاتة بقت في الرد العادي (من غير ?full=1).
 const H = require('./_evharness').boot('ujv-health-orphans-details');
+let _checks = 0;   // ZERO-CHECKS: assert بيرمي على الفشل بس، مش بيعدّ — فالعدّاد هنا وبيتبلّغ للهارنس
+(function () { const A = require('assert'); for (const k of ['ok', 'strictEqual', 'deepStrictEqual', 'notStrictEqual', 'throws', 'match']) { const f = A[k]; if (typeof f !== 'function') continue; A[k] = function () { _checks++; return f.apply(A, arguments); }; } })();
 const D = H.D, assert = require('assert');
 const path = require('node:path');
 const HEALTH = require('../health');
@@ -28,4 +30,4 @@ assert.ok(o.orphan_party_codes >= 1, 'المستخدم اليتيم محسوب �
 assert.ok(o.orphan_offer_clients >= 1, 'العرض اللي عميله مش موجود محسوب — الفعلي ' + o.orphan_offer_clients);
 assert.strictEqual(o.status, 'warn', 'الحالة warn لما فيه أورفانز — الفعلي ' + o.status);
 console.log('HEALTH-ORPHANS-DETAILS PASS ' + JSON.stringify({ orphan_party_codes: o.orphan_party_codes, accounts: o.accounts, orphan_offer_clients: o.orphan_offer_clients, status: o.status, http: captured.code }));
-H.done();
+H.done(null, { pass: _checks, fail: 0 });

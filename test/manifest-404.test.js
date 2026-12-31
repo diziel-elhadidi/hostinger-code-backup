@@ -26,6 +26,6 @@ const ok = (n, c, e) => { if (c) { pass++; console.log('PASS ' + n); } else { fa
   ok('/app-manifest/staff.json مانيفست الموظفين لسه شغال', d.status === 200 && /الموظفين|الإدارة/.test(String((d.json || {}).name || '')), JSON.stringify((d.json || {}).name));
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
-  H.done();
+  H.done(null, { pass, fail });
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('FAIL انفجار: ' + (e && e.message)); process.exit(1); });
