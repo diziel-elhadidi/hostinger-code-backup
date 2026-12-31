@@ -30,13 +30,15 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const TS = require(path.join(ROOT, 'tripsplit'));
 const MR = require(path.join(ROOT, 'moneyrule'));
 
-// ست حالات: سعر عربية لوحده · مع قسط مكتوب · الأرقام المرجعية · وسعر متفق قريب من سعر العربية
+// ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): المدخل بقى سعر المالك، والعميل = المالك + ١٣٪ + ٨٪ + ٢٪
 const CASES = [
-  { name: 'عربية ١٠٬٠٠٠ بدون قسط', truck: 10000, ins: 0 },
-  { name: 'عربية ١٢٬٥٠٠ + قسط مكتوب ١٬٢٧٥', truck: 12500, ins: 1275 },
-  { name: 'عربية ١٢٬٥٠٠ بدون قسط', truck: 12500, ins: 0 },
-  { name: 'عربية ٤٨٬٠٠٠ بدون قسط', truck: 48000, ins: 0 },
-  { name: 'رقم محمد المرجعي ١٦٬٤٠٠', truck: 16400, ins: 0 },
+  { name: 'مالك ١٠٬٠٠٠', truck: 10000, ins: 0 },
+  { name: 'مالك ١٢٬٥٠٠ + قسط مكتوب ١٬٢٧٥', truck: 12500, ins: 1275 },
+  { name: 'مالك ١٢٬٥٠٠', truck: 12500, ins: 0 },
+  { name: 'مالك ٤٨٬٠٠٠', truck: 48000, ins: 0 },
+  { name: 'مالك ١٦٬٤٠٠', truck: 16400, ins: 0 },
+  { name: 'مالك ٤٠٬٠٠٠', truck: 40000, ins: 0 },
+  { name: 'مالك ١٢٥٬٠٠٠', truck: 125000, ins: 0 },
 ];
 
 // ٣١ ديسمبر ٢٠٢٦: مفتاح التأمين مفتوح عشان حالة «قسط مكتوب» تبقى حقيقية مش صفر
@@ -47,7 +49,7 @@ for (const c of CASES) {
   // ٣١ ديسمبر ٢٠٢٦: المسارين بقوا محرك واحد — كل واحد بياخد مدخله الطبيعي:
   // moneyrule.build بيبدأ من سعر العربية، وشاشة trip-split بتاخد سعر العميل اللي طلع منه.
   const s = MR.build(c.truck, c.ins > 0 ? { cfg: { ins_mode: 'fixed', ins_fixed: c.ins } } : {});
-  const t = TS.calc(r2(s.client_price), null, c.ins);   // (price, pct, insurance)
+  const t = TS.calc(r2(s.client_price), { __truck: c.truck }, c.ins);   // (price, pct, insurance) — نفس سعر العربية
   rows.push({
     case: c.name,
     trip: { client: r2(t.client_account), truck: r2(t.owner_net), agent: r2(t.agent_commission), diesel: r2(t.diesel_net), ins: r2(t.insurance_reserved) },
@@ -71,14 +73,22 @@ for (const r of rows) {
 
 // الحالة المرجعية اللي محمد قالها (٣١ ديسمبر): نقلة ١٠٠٬٠٠٠ — تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠ · مالك ٧٧٬٠٠٠
 {
-  // ٣١ ديسمبر ٢٠٢٦ (محمد): العربية بسعرها المتفق · التأمين ١٣٪ من سعر العميل · الوكيل ٢٪ من سعر العربية ويتحملها ديزل · ديزل = الباقي
-  const ref = MR.split(100000, 80000, { settings: { insurance_premium: 'on' } });
-  ok(r2(ref.owner_net) === 80000 && r2(ref.insurance_reserve) === 13000 && r2(ref.agent) === 1600 && r2(ref.diesel) === 5400,
-    'MONEY-ONE-MODEL: الحالة المرجعية ١٠٠٬٠٠٠ — عربية ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · وكيل ١٬٦٠٠ · ديزل ٥٬٤٠٠', { owner: ref.owner_net, ins: ref.insurance_reserve, agent: ref.agent, diesel: ref.diesel });
-  ok(r2(ref.owner_net + ref.insurance_reserve + ref.agent + ref.diesel) === r2(ref.client_price), 'MONEY-ONE-MODEL: والمجموع = ١٠٠٬٠٠٠ بالقرش', '');
-  const t = TS.calc(100000, { __truck: 80000 }, 0);
-  ok(r2(t.insurance_reserved) === 13000 && r2(t.diesel_net) === 5400 && r2(t.agent_commission) === 1600 && r2(t.owner_net) === 80000,
+  // ٣١ ديسمبر ٢٠٢٦ (محمد — MONEY-CLIENT-PRICE-103): مالك ٨٠٬٠٠٠ ⇒ عميل ١٠٣٬٠٠٠ = ٨٠٬٠٠٠ + تأمين ١٣٬٠٠٠ + ديزل ٨٬٠٠٠ + وكيل ٢٬٠٠٠
+  const ref = MR.build(80000, { settings: { insurance_premium: 'on' } });
+  ok(r2(ref.owner_net) === 80000 && r2(ref.insurance_reserve) === 13000 && r2(ref.diesel) === 8000 && r2(ref.agent) === 2000 && r2(ref.client_price) === 103000,
+    'MONEY-ONE-MODEL: الحالة المرجعية — مالك ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠ · عميل ١٠٣٬٠٠٠',
+    { owner: ref.owner_net, ins: ref.insurance_reserve, diesel: ref.diesel, agent: ref.agent, client: ref.client_price });
+  ok(r2(ref.owner_net + ref.insurance_reserve + ref.agent + ref.diesel) === r2(ref.client_price), 'MONEY-ONE-MODEL: والمجموع = ١٠٣٬٠٠٠ بالقرش', '');
+  const t = TS.calc(103000, { __truck: 80000 }, 0);
+  ok(r2(t.insurance_reserved) === 13000 && r2(t.diesel_net) === 8000 && r2(t.agent_commission) === 2000 && r2(t.owner_net) === 80000,
     'MONEY-ONE-MODEL: وشاشة trip-split بتطلع نفس الأربعة', { ins: t.insurance_reserved, diesel: t.diesel_net, agent: t.agent_commission, owner: t.owner_net });
+  // الحالتين الجداد اللي محمد طلبهم
+  const c40 = MR.build(40000, { settings: { insurance_premium: 'on' } });
+  ok(r2(c40.client_price) === 51500 && r2(c40.insurance_reserve) === 6500 && r2(c40.diesel) === 4000 && r2(c40.agent) === 1000,
+    'MONEY-ONE-MODEL: مالك ٤٠٬٠٠٠ ⇒ عميل ٥١٬٥٠٠', { client: c40.client_price, ins: c40.insurance_reserve, diesel: c40.diesel, agent: c40.agent });
+  const c125 = MR.build(125000, { settings: { insurance_premium: 'on' } });
+  ok(r2(c125.client_price) === 160937.5 && r2(c125.insurance_reserve) === 20312.5 && r2(c125.diesel) === 12500 && r2(c125.agent) === 3125,
+    'MONEY-ONE-MODEL: مالك ١٢٥٬٠٠٠ ⇒ عميل ١٦٠٬٩٣٧٫٥٠', { client: c125.client_price, ins: c125.insurance_reserve, diesel: c125.diesel, agent: c125.agent });
 }
 
 // COMMISSION-NEGATIVE: سعر متفق أقل من (العربية + التأمين + الوكيل) ⇒ نصيب ديزل بالسالب.

@@ -54,6 +54,8 @@ function cfg(over, settings) {
     ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
     // نسبة ديزل المتوقعة — للفحص والتنبيه بس؛ العمولة نفسها **الباقي** عشان الإقفال يفضل على صفر.
     diesel: pctOk(o.diesel != null ? o.diesel : S.diesel_commission_pct, RD.DEFAULT_DIESEL_COMMISSION_PCT),
+    // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): الأساس المرجعي = سعر المالك ÷ نسبة المالك (٨٠٪)
+    truck_pct: (() => { const v = +(o.truck_pct != null ? o.truck_pct : S.truck_pct); return Number.isFinite(v) && v > 0 && v < 1 ? v : RD.DEFAULT_TRUCK_PCT; })(),
   };
 }
 
@@ -82,17 +84,22 @@ function build(truckPrice, opts) {
 
   const truck = r2(P);
   const diff = r2(truck * c.markup);                  // الفرق اللي بيتوزع
-  const clientPrice = r2(truck + diff);               // سعر العميل قبل الإداري
+  let clientPrice = r2(truck + diff);               // سعر العميل قبل الإداري
   // التأمينات: وضع percent = نسبة من سعر العربية · وضع fixed = مبلغ ثابت بالجنيه (شرط محمد 302647849)
   // ٣١ ديسمبر ٢٠٢٦ (محمد، عبر main): الأنصبة كلها نسبة من **سعر العميل** — تأمين ١٣٪ · ديزل ٨٪ · وكيل ٢٪
   // — والباقي للمالك. على نقلة ١٠٠٬٠٠٠: تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠ · المالك ٧٧٬٠٠٠.
   // ٣١ ديسمبر ٢٠٢٦ (محمد، عبر main — بيلغي قرار ٢٠ ديسمبر): «من العربية — يحاسب عليها من عمولة ديزل مش من حساب العربية»
   //   العربية بتاخد سعرها المتفق · التأمين نسبة من سعر العميل · الوكيل نسبة من **سعر العربية** وبيتحملها **ديزل**
   //   · وديزل = الباقي (بيقفل بالطرح).
-  const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(clientPrice * c.ins_reserve));
-  const agent = hasAgent ? r2(truck * c.agent) : 0;         // وكيل — ٢٪ من سعر العربية، من نصيب ديزل
-  const ownerNet = r2(truck);                               // العربية بتاخد سعرها المتفق بالظبط
-  const diesel = r2(clientPrice - ownerNet - insuranceReserve - agent);   // ديزل = الباقي
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103 — قرار محمد): سعر العميل = مجموع الأنصبة.
+  //   الأساس المرجعي B = سعر المالك ÷ نسبة المالك (٨٠٪) · تأمين ١٣٪ من B · ديزل ٨٪ من B · وكيل ٢٪ من B
+  //   · العميل = المالك + التأمين + الديزل + الوكيل. على مالك ٨٠٬٠٠٠: B=١٠٠٬٠٠٠ ⇒ عميل ١٠٣٬٠٠٠.
+  const _base = r2(truck / c.truck_pct);
+  const ownerNet = r2(truck);
+  const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(_base * c.ins_reserve));
+  const agent = hasAgent ? r2(_base * c.agent) : 0;
+  const diesel = r2(_base * c.diesel);
+  clientPrice = r2(ownerNet + insuranceReserve + diesel + agent);
   const admin = r2(clientPrice * c.admin);            // إداري فوق سعر العميل
   const freightBeforeVat = r2(clientPrice + admin);   // أجر النقل شامل الإداري
   const preVat = r2(freightBeforeVat + extras);       // قبل الضريبة (الإضافات مارّة)
@@ -148,11 +155,12 @@ function split(clientPrice, truckPrice, opts) {
   const client = r2(P), truck = r2(X);
   const diff = r2(client - truck);
   const ruleDiff = r2(truck * c.markup);
-  // نفس القاعدة: العربية بسعرها · التأمين نسبة من سعر العميل · الوكيل من سعر العربية ويتحملها ديزل · ديزل = الباقي
-  const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(client * c.ins_reserve));
-  const agent = hasAgent ? r2(truck * c.agent) : 0;
+  // نفس قاعدة العميل = مجموع الأنصبة: الأساس B = المالك ÷ نسبة المالك · والأنصبة نسبة من B
+  const _base = r2(truck / c.truck_pct);
   const ownerNet = r2(truck);
-  const diesel = r2(client - ownerNet - insuranceReserve - agent);
+  const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(_base * c.ins_reserve));
+  const agent = hasAgent ? r2(_base * c.agent) : 0;
+  const diesel = r2(_base * c.diesel);
   const admin = r2(client * c.admin);
   const extras = r2(Math.max(0, +o.extras || 0));
   const preVat = r2(client + admin + extras);

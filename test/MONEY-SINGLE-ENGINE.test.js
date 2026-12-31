@@ -19,25 +19,26 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 try { D.setSetting('insurance_premium', 'on'); } catch (e) { }
 
 // ١) المرجعية الرقمية اللي محمد قالها
-const REF = MR.split(100000, 80000, { settings: { insurance_premium: 'on' } });
+// ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): مالك ٨٠٬٠٠٠ ⇒ عميل ١٠٣٬٠٠٠
+const REF = MR.split(103000, 80000, { settings: { insurance_premium: 'on' } });
 ok(r2(REF.insurance_reserve) === 13000, '١) تأمين ١٣٬٠٠٠ — مرة واحدة', REF.insurance_reserve);
 ok(r2(REF.owner_net) === 80000, '١) العربية بسعرها المتفق ٨٠٬٠٠٠', REF.owner_net);
-ok(r2(REF.agent) === 1600, '١) وكيل ١٬٦٠٠ (٢٪ من سعر العربية) — من نصيب ديزل', REF.agent);
-ok(r2(REF.diesel) === 5400, '١) ديزل = الباقي ٥٬٤٠٠', REF.diesel);
+ok(r2(REF.agent) === 2000, '١) وكيل ٢٬٠٠٠ (٢٪ من سعر العربية) — من نصيب ديزل', REF.agent);
+ok(r2(REF.diesel) === 8000, '١) ديزل ٨٬٠٠٠ (٨٪ من الأساس)', REF.diesel);
 ok(r2(REF.owner_net + REF.insurance_reserve + REF.agent + REF.diesel) === r2(REF.client_price), '١) والمجموع = سعر العميل بالقرش', '');
 
 // ٢) كل نقطة دخول لازم تطابق المرجع على نفس المدخلات
 const paths = [
-  ['moneyrule.split', () => { const s = MR.split(100000, 80000, { settings: { insurance_premium: 'on' } }); return { ins: s.insurance_reserve, diesel: s.diesel, agent: s.agent, owner: s.owner_net, client: s.client_price }; }],
-  ['tripsplit.calc', () => { const c = TS.calc(100000, { __truck: 80000 }, 0); return { ins: c.insurance_reserved, diesel: c.diesel_net, agent: c.agent_commission, owner: c.truck_take, client: c.base - c.admin_fee }; }],
-  ['pricelayer.splitPrice', () => { const p = PL.splitPrice(100000, 'single', 80000, 0); return { ins: p.insurance_reserved, diesel: p.dizel_take, agent: p.agent, owner: p.cost_budget, client: p.price }; }],
+  ['moneyrule.split', () => { const s = MR.split(103000, 80000, { settings: { insurance_premium: 'on' } }); return { ins: s.insurance_reserve, diesel: s.diesel, agent: s.agent, owner: s.owner_net, client: s.client_price }; }],
+  ['tripsplit.calc', () => { const c = TS.calc(103000, { __truck: 80000 }, 0); return { ins: c.insurance_reserved, diesel: c.diesel_net, agent: c.agent_commission, owner: c.truck_take, client: c.base - c.admin_fee }; }],
+  ['pricelayer.splitPrice', () => { const p = PL.splitPrice(103000, 'single', 80000, 0); return { ins: p.insurance_reserved, diesel: p.dizel_take, agent: p.agent, owner: p.cost_budget, client: p.price }; }],
 ];
 for (const [name, run] of paths) {
   let got = null;
   try { got = run(); } catch (e) { ok(false, '٢) ' + name + ' — بيرمي', e && e.message); continue; }
   ok(r2(got.ins) === 13000, '٢) ' + name + ': تأمين ١٣٬٠٠٠', got.ins);
-  ok(r2(got.diesel) === 5400, '٢) ' + name + ': ديزل ٥٬٤٠٠', got.diesel);
-  ok(r2(got.agent) === 1600, '٢) ' + name + ': وكيل ١٬٦٠٠', got.agent);
+  ok(r2(got.diesel) === 8000, '٢) ' + name + ': ديزل ٨٬٠٠٠', got.diesel);
+  ok(r2(got.agent) === 2000, '٢) ' + name + ': وكيل ٢٬٠٠٠', got.agent);
   ok(r2(got.owner) === 80000, '٢) ' + name + ': عربية ٨٠٬٠٠٠', got.owner);
 }
 
