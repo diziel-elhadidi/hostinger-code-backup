@@ -16,7 +16,7 @@ const SECRET_SETTING = /(key|secret|token|pass|smtp|private|vapid|webhook)/i;
 function scrubbed() {   // لقطة متماسكة + شيل الأسرار
   fs.mkdirSync(path.join(D.DATA_DIR, 'tmp'), { recursive: true }); const tmp = path.join(D.DATA_DIR, 'tmp', `bkx-${crypto.randomBytes(6).toString('hex')}.tmp`);
   try {
-    D.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); try { fs.chmodSync(tmp, 0o600); } catch (e) { } const x = new DatabaseSync(tmp);
+    D.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); try { fs.chmodSync(tmp, 0o600); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:19' }); } const x = new DatabaseSync(tmp);
     try {
       const has = (t) => x.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
       for (const t of ['sessions', 'trusted_devices', 'login_otp', 'push_keys', 'push_subs', 'blocked_devices', 'registered_devices']) if (has(t)) x.exec(`DELETE FROM "${t}"`);   // x = نسخة مؤقتة (DatabaseSync خام) لا قاعدة العمل — التنظيف داخل النسخة نفسها
@@ -25,7 +25,7 @@ function scrubbed() {   // لقطة متماسكة + شيل الأسرار
       x.exec('VACUUM');
     } finally { x.close(); }
     return fs.readFileSync(tmp);
-  } finally { for (const f of [tmp, tmp + '-wal', tmp + '-shm', tmp + '-journal']) { try { fs.unlinkSync(f); } catch {} } }
+  } finally { for (const f of [tmp, tmp + '-wal', tmp + '-shm', tmp + '-journal']) { try { fs.unlinkSync(f); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:28' });} } }
 }
 const { encrypt, decrypt } = require('./bkcrypto');
 const stamp = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return `${f.year}-${f.month}-${f.day}-${f.hour === '24' ? '00' : f.hour}${f.minute}`; };   // بتوقيت القاهرة: 2026-12-02-2136
@@ -33,19 +33,19 @@ const { encryptZip } = require('./zipaes'); const ZIP_WARN = 'تحذير: صيغ
 const placeOf = (dest, ok, name) => !ok || !name ? null : (dest === 'server' || /^(safety)$/.test(dest) ? 'على السيرفر فقط (مجلد النسخ المحمي)، لا على جهازك' : null);   // المكان يظهر في سجل النسخ (طلب المالك 51255264 عبر Main)
 const log = (user, dest, ok, bytes, sha, note, name, counts, fp) => D.db.prepare('INSERT INTO backup_log(ts,user,dest,bytes,sha,ok,note,name,counts,place,fp) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(new Date().toISOString(), user, dest, bytes || null, sha || null, ok ? 1 : 0, note || null, name || null, counts ? JSON.stringify(counts) : null, placeOf(dest, ok, name), fp || null);
 // بصمة المحتوى: هاش لصفوف الجداول الفعلية (من غير الجلسات والتدقيق وسجلات النسخ وأجهزة الدخول). لأن الملف المشفر بيتغير كل مرة (ملح عشوائي) فالمقارنة بتتم على المحتوى. قرار المالك 51265574 عبر Main: ممنوع تكرار نسخة مطابقة
-const cairoT = (iso) => { try { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)).reduce((o, x) => (o[x.type] = x.value, o), {}); return `${f.year}-${f.month}-${f.day} ${f.hour === '24' ? '00' : f.hour}:${f.minute}`; } catch { return String(iso).slice(0, 16); } };
+const cairoT = (iso) => { try { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)).reduce((o, x) => (o[x.type] = x.value, o), {}); return `${f.year}-${f.month}-${f.day} ${f.hour === '24' ? '00' : f.hour}:${f.minute}`; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:36' }); return String(iso).slice(0, 16); } };
 const FP_SKIP = /^(sqlite_|audit$|backup_|sessions$|trusted_devices$|login_otp$|push_|blocked_devices$|device_|registered_devices$|sec_|landing_|rate_|login_)/;
 // 2026-12-27 (قرار main): بصمة ناقصة ممنوع تمنع نسخة. لو أي جدول اتخطى، البصمة ترجع null صريح
 // (findDup بتتعامل معاها كنسخة جديدة) ونسجّل تحذير واحد باسم الجداول. النسخ نفسه مايفشلش بسبب البصمة.
 function fingerprint() { const h = crypto.createHash('sha256'); const ts = D.db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(r => r.name).filter(n => !FP_SKIP.test(n));
   const skipped = [];
-  for (const t of ts) { h.update('\n#' + t + '\n'); try { const q = t === 'users' ? 'SELECT id,username,name,role,active,email,employee,hr_officer FROM users ORDER BY id' : `SELECT * FROM "${t}" ORDER BY rowid`; for (const r of D.db.prepare(q).iterate()) h.update(JSON.stringify(r) + '\n'); } catch (e) { skipped.push(t); } }
-  if (skipped.length) { try { console.warn('BACKUP_FP_SKIPPED tables=' + skipped.length + ' ' + skipped.join(',')); } catch (e) { } return null; }
+  for (const t of ts) { h.update('\n#' + t + '\n'); try { const q = t === 'users' ? 'SELECT id,username,name,role,active,email,employee,hr_officer FROM users ORDER BY id' : `SELECT * FROM "${t}" ORDER BY rowid`; for (const r of D.db.prepare(q).iterate()) h.update(JSON.stringify(r) + '\n'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:42' }); skipped.push(t); } }
+  if (skipped.length) { try { console.warn('BACKUP_FP_SKIPPED tables=' + skipped.length + ' ' + skipped.join(',')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:43' }); } return null; }
   return h.digest('hex'); }
 function findDup(fp, kind) { const rows = D.db.prepare("SELECT ts,name,dest FROM backup_log WHERE ok=1 AND fp=? ORDER BY id DESC LIMIT 20").all(fp); for (const r of rows) { const auto = /^Diziel-backup-auto-/.test(r.name || ''); if (kind === 'auto' ? !auto : (auto || r.dest !== kind)) continue; if (r.dest === 'server' && !fs.existsSync(path.join(DIR, r.name))) continue; return { name: r.name, at: r.ts }; } return null; }
 const SUPER = () => String(process.env.DIZIEL_SUPERADMIN || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);   // لو محدد: النسخ للمالك (السوبر أدمن) بالاسم فقط. لو غير محدد: أي أدمن (حتى دور السوبر أدمن)
 D.db.exec('CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT)');
-try { const OE = 'diziel.eg@gmail.com'; const ow = D.db.prepare("SELECT id,email FROM users WHERE LOWER(username)='elhadidi'").get(); if (ow && !String(ow.email || '').trim() && !D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(OE)) { D.db.prepare('UPDATE users SET email=? WHERE id=?').run(OE, ow.id); D.audit('النظام', 'owner_email_set', 'users', 'elhadidi', { email: OE, decision: '50878893 (عبر Main)' }); } } catch (e) { }   // قرار المالك 50878893: إيميل المالك للدخول بجوجل. بيتسجل بس لو فاضي ومش مستخدم — بند 435: اتشال شرط role='admin': البحث ده بالاسم مش بالدور، ومفيش سبب يخلي الباتش يفشل بصمت لو دور الحساب مش 'admin' حرفيًا
+try { const OE = 'diziel.eg@gmail.com'; const ow = D.db.prepare("SELECT id,email FROM users WHERE LOWER(username)='elhadidi'").get(); if (ow && !String(ow.email || '').trim() && !D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(OE)) { D.db.prepare('UPDATE users SET email=? WHERE id=?').run(OE, ow.id); D.audit('النظام', 'owner_email_set', 'users', 'elhadidi', { email: OE, decision: '50878893 (عبر Main)' }); } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:48' }); }   // قرار المالك 50878893: إيميل المالك للدخول بجوجل. بيتسجل بس لو فاضي ومش مستخدم — بند 435: اتشال شرط role='admin': البحث ده بالاسم مش بالدور، ومفيش سبب يخلي الباتش يفشل بصمت لو دور الحساب مش 'admin' حرفيًا
 const adminNames = () => D.db.prepare("SELECT username FROM users WHERE role='admin'").all().map(r => String(r.username).toLowerCase());
 // OWNER-EXEMPT-SINGLE-POINT (2026-12-25): نقطة فشل واحدة للمالك. ownerNames() بتقرا القاعدة في كل نداء، وأي خطأ فيها
 // (قاعدة مشغولة/مقفولة/الجدول مش موجود) كان بيرمي استثناء عند ~٢٠ مستدعي، وكل واحد بيتعامل مع الفشل بطريقته
@@ -55,14 +55,14 @@ const adminNames = () => D.db.prepare("SELECT username FROM users WHERE role='ad
 // اللي بيفشل هو القاعدة نفسها.
 const OWNER_STALE_MS = (() => { const v = process.env.DIZIEL_OWNER_STALE_MS; const n = v === undefined ? 600000 : Number(v); return Number.isFinite(n) && n >= 0 ? n : 600000; })();
 let _ownersGood = null, _ownersAt = 0, _ownersNoteAt = 0;
-function _ownerNote(err) { const now = Date.now(); if (now - _ownersNoteAt < 60000) return; _ownersNoteAt = now; try { require('./procsafe').note('owner_names_failed', err, { stale_used: !!(_ownersGood && now - _ownersAt <= OWNER_STALE_MS) }); } catch (e) { } }
+function _ownerNote(err) { const now = Date.now(); if (now - _ownersNoteAt < 60000) return; _ownersNoteAt = now; try { require('./procsafe').note('owner_names_failed', err, { stale_used: !!(_ownersGood && now - _ownersAt <= OWNER_STALE_MS) }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:58' }); } }
 function _ownerCacheClear() { _ownersGood = null; _ownersAt = 0; }   // بعد أي تغيير فعلي: ممنوع نخدم قايمة قبل التغيير
 const ownerNames = () => {   // حساب المالك: الذي علّمه المالك من النظام + env، بشرط أن يكون أدمن موجودًا فعلًا
   try {
     const ad = adminNames(), dbn = D.db.prepare('SELECT username FROM owner_accounts').all().map(r => String(r.username).toLowerCase()), e = SUPER();
     const out = [...new Set([...dbn, ...e])].filter(n => ad.includes(n));
     _ownersGood = out; _ownersAt = Date.now(); return out.slice();
-  } catch (err) {
+  } catch (err) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:65' });
     _ownerNote(err);
     if (_ownersGood && Date.now() - _ownersAt <= OWNER_STALE_MS) return _ownersGood.slice();
     return [];
@@ -80,7 +80,7 @@ function createOwner(user, b, bad) {   // إنشاء حساب المالك (مث
   const why = require('./password').weakReason(pw, { staff: true, username: name, name: full }); if (why) throw bad('كلمة السر: ' + why);
   if (D.db.prepare('SELECT 1 FROM users WHERE LOWER(username)=?').get(name)) throw bad('اسم المستخدم هذا موجود بالفعل: علّمه كمالك من القائمة أعلاه');
   const { salt, hash } = D.hashPw(pw);
-  D.db.exec('BEGIN'); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,email,created_at) VALUES(?,?,?,?,?,?,?)').run(name, full, 'admin', salt, hash, em || null, new Date().toISOString()); D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(name, dec.txt, user, new Date().toISOString()); D.db.exec('COMMIT'); } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { } throw bad('تعذر إنشاء الحساب'); }
+  D.db.exec('BEGIN'); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,email,created_at) VALUES(?,?,?,?,?,?,?)').run(name, full, 'admin', salt, hash, em || null, new Date().toISOString()); D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(name, dec.txt, user, new Date().toISOString()); D.db.exec('COMMIT'); } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:83' }); } throw bad('تعذر إنشاء الحساب'); }
   _ownerCacheClear();
   D.audit(user, 'owner_account_create', 'users', name, { decision: dec.txt }); return { ok: true, username: name, owners: ownerNames() };
 }
@@ -96,16 +96,16 @@ function setOwner(user, b, bad, nf, on) {   // تعليم/إلغاء حساب ا
   D.audit(user, on ? 'owner_account_set' : 'owner_account_unset', 'settings', row.username, { decision: dec.txt }); return { ok: true, owners: ownerNames() };
 }
 const COUNT_T = [['operations', 'عمليات'], ['ledger', 'قيود'], ['expenses', 'مصروفات'], ['parties', 'أطراف'], ['leads', 'عملاء محتملين'], ['users', 'مستخدمين'], ['trucks', 'شاحنات'], ['drivers', 'سائقين'], ['employees', 'موظفين'], ['attachments', 'مرفقات']];
-function counts() { const o = {}; for (const [t, l] of COUNT_T) { try { o[l] = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} } return o; }
+function counts() { const o = {}; for (const [t, l] of COUNT_T) { try { o[l] = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:99' });} } return o; }
 let last = 0;
 async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf? } أو { ok:false, error } · opts.format = 'dzbk' (افتراضي) | 'zip'
   // 2026-12-21 (UJ-MONEY-04 · قرار main): نسخة بتتاخد والمشغلات المكسورة جواها بتحفظ العيب، وأي استرجاع ليها
   // بيرجّعه. النسخ بيتوقف بصوت عالي لحد ما الإصلاح اليدوي يتنفذ — مش يتخطى بصمت.
   const _dqb = require('./dqtrig').blockReason(D.db);
-  if (_dqb) { try { D.audit(user, 'backup_blocked_dqtriggers', 'settings', dest, { reason: _dqb.slice(0, 300) }); } catch (e) {} return { ok: false, error: _dqb }; }
+  if (_dqb) { try { D.audit(user, 'backup_blocked_dqtriggers', 'settings', dest, { reason: _dqb.slice(0, 300) }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:105' });} return { ok: false, error: _dqb }; }
   if (!DESTS[dest] || !DESTS[dest].on) return { ok: false, error: 'هذه الوجهة مجهَّزة ومقفولة حاليًا' };
   if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة يجب ألا تقل عن ${MIN_PW} حرفًا. احتفظ بها في مكان آمن: إن ضاعت فلن تُفتح النسخة أبدًا.` };
-  const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
+  const fp = (() => { try { return fingerprint(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:108' }); return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
   if (dup) { D.audit(user, 'backup_duplicate_skipped', 'settings', dup.name, { dest }); return { ok: true, duplicate: true, name: dup.name, at: dup.at, msg: `نسخة مطابقة موجودة بالفعل: ${dup.name} (${cairoT(dup.at)} بتوقيت القاهرة)` }; }
   if (Date.now() - last < 60000) return { ok: false, error: 'انتظر دقيقة بين كل نسخة والأخرى' };
   last = Date.now();
@@ -115,20 +115,20 @@ async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf?
     const enc = fmt === 'zip' ? encryptZip(base + '.db', raw, pw) : encrypt(raw, pw);
     const name = base + '.' + fmt, sha = crypto.createHash('sha256').update(enc).digest('hex');
     const warn = fmt === 'zip' ? ZIP_WARN : null;
-    if (dest === 'server' || dest === 'download') { fs.mkdirSync(DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(DIR, name), enc, { mode: 0o600 }); const all = fs.readdirSync(DIR).filter(f => MAN_RE.test(f)).sort((a, b) => fs.statSync(path.join(DIR, a)).mtimeMs - fs.statSync(path.join(DIR, b)).mtimeMs); for (const f of all.slice(0, Math.max(0, all.length - KEEP))) { try { require('./actionlog').purgeFileSafe(path.join(DIR, f), 'دوران النسخ — الاحتفاظ بآخر ١٤', { by: 'system', role: 'system' }); } catch {} } }
-    if (warn) { try { D.audit(user, 'backup_zip_export_warning', 'settings', name, { dest, reason: 'zip=PBKDF2-1000' }); } catch (e) {} }
+    if (dest === 'server' || dest === 'download') { fs.mkdirSync(DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(DIR, name), enc, { mode: 0o600 }); const all = fs.readdirSync(DIR).filter(f => MAN_RE.test(f)).sort((a, b) => fs.statSync(path.join(DIR, a)).mtimeMs - fs.statSync(path.join(DIR, b)).mtimeMs); for (const f of all.slice(0, Math.max(0, all.length - KEEP))) { try { require('./actionlog').purgeFileSafe(path.join(DIR, f), 'دوران النسخ — الاحتفاظ بآخر ١٤', { by: 'system', role: 'system' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:118' });} } }
+    if (warn) { try { D.audit(user, 'backup_zip_export_warning', 'settings', name, { dest, reason: 'zip=PBKDF2-1000' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:119' });} }
     log(user, dest, true, enc.length, sha, 'إصدار ' + VERSION + ' · server.js ' + ((releaseFiles().find(x => x.name === 'server.js') || {}).sha || '').slice(0, 8) + ' · app.js ' + ((releaseFiles().find(x => x.name === 'public/app.js') || {}).sha || '').slice(0, 8), name, cnt, fp); D.audit(user, 'backup_run', 'settings', dest, { bytes: enc.length, name, sha, format: fmt }); return { ok: true, name, sha, bytes: enc.length, format: fmt, warning: warn, buf: dest === 'download' ? enc : null };
-  } catch (e) { log(user, dest, false, 0, '', String(e.message).slice(0, 200)); return { ok: false, error: 'فشل عمل النسخة: ' + String(e.message).slice(0, 120) }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:121' }); log(user, dest, false, 0, '', String(e.message).slice(0, 200)); return { ok: false, error: 'فشل عمل النسخة: ' + String(e.message).slice(0, 120) }; }
 }
 
 // ===== سجل الملفات: كل ملف باسمه ونوعه وهاشه الحي (محسوب من القرص وقت الطلب) وآخر باتش غيّره وحالته (موجود على لايف / بيتجهز وعليه شغل) (طلب المالك 50550379 و50552860) =====
-const ROOT = path.join(__dirname); const REL = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'release-files.json'), 'utf8')); } catch { return { files: {}, wip: {} }; } })();
+const ROOT = path.join(__dirname); const REL = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'release-files.json'), 'utf8')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:125' }); return { files: {}, wip: {} }; } })();
 const KIND = (n) => /^public\//.test(n) ? (/\.css$/.test(n) ? 'واجهة (تنسيق)' : /\.html$/.test(n) ? 'واجهة (صفحة)' : /\.js$/.test(n) ? 'واجهة (جافاسكربت)' : 'واجهة (ملف)') : /\.js$/.test(n) ? 'كود السيرفر' : /\.json$/.test(n) ? 'إعدادات/بيان' : 'ملف';
 const fileShaCache = new Map();
 function releaseFiles() {
-  const names = []; const addDir = (dir, pre, re) => { let l = []; try { l = fs.readdirSync(dir); } catch {} for (const f of l.sort()) if (re.test(f) && !/\.bak/.test(f)) names.push(pre + f); };
+  const names = []; const addDir = (dir, pre, re) => { let l = []; try { l = fs.readdirSync(dir); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:129' });} for (const f of l.sort()) if (re.test(f) && !/\.bak/.test(f)) names.push(pre + f); };
   addDir(ROOT, '', /\.(js|json)$/); addDir(path.join(ROOT, 'public'), 'public/', /\.(js|css|html)$/);
-  return names.map(n => { let st; try { st = fs.statSync(path.join(ROOT, n)); } catch { return null; } const key = n + '|' + st.size + '|' + st.mtimeMs; let sha = fileShaCache.get(key); if (!sha) { sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, n))).digest('hex'); fileShaCache.set(key, sha); }
+  return names.map(n => { let st; try { st = fs.statSync(path.join(ROOT, n)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:131' }); return null; } const key = n + '|' + st.size + '|' + st.mtimeMs; let sha = fileShaCache.get(key); if (!sha) { sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, n))).digest('hex'); fileShaCache.set(key, sha); }
     const wip = REL.wip && REL.wip[n]; return { name: n, kind: KIND(n), bytes: st.size, sha, last_patch: (REL.files && REL.files[n]) || 'أساس (قبل p50)', status: wip ? 'بيتجهز وعليه شغل (' + wip + ')' : 'موجود على لايف حاليا', group: ((REL.groups_of || {})[n]) || 'system' }; }).filter(Boolean);
 }
 
@@ -164,9 +164,9 @@ const buildInfo = () => { const fl = releaseFiles().map(x => Object.assign(x, { 
   return { version: VERSION, released_patch: REL.released || VERSION, groups: gs.map(g => ({ id: 'g' + g.id, gid: g.id, label: g.label, descr: g.descr || '', auto: !!g.auto, sort: g.sort })), statuses: RST, files: all, wip_count: all.filter(x => /بيتجهز/.test(x.status)).length }; };
 const shaCache = new Map();
 function files() {   // النسخ المحفوظة على السيرفر: التاريخ والحجم والهاش (الهاش من سجل النسخ أو يُحسب مرة ويُخزَّن)
-  let names = []; try { names = fs.readdirSync(DIR).filter(f => NAME_RE.test(f)).sort((a, b) => fs.statSync(path.join(DIR, b)).mtimeMs - fs.statSync(path.join(DIR, a)).mtimeMs); } catch {}
+  let names = []; try { names = fs.readdirSync(DIR).filter(f => NAME_RE.test(f)).sort((a, b) => fs.statSync(path.join(DIR, b)).mtimeMs - fs.statSync(path.join(DIR, a)).mtimeMs); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:167' });}
   return names.map(f => { const st = fs.statSync(path.join(DIR, f)), key = f + '|' + st.size + '|' + st.mtimeMs; let sha = (D.db.prepare("SELECT sha FROM backup_log WHERE name=? AND ok=1 ORDER BY id DESC LIMIT 1").get(f) || {}).sha; if (!sha) { sha = shaCache.get(key); if (!sha) { sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(DIR, f))).digest('hex'); shaCache.set(key, sha); } }
-    const lg = D.db.prepare("SELECT counts,user FROM backup_log WHERE name=? AND ok=1 ORDER BY id DESC LIMIT 1").get(f) || {}; let cn = null; try { cn = lg.counts ? JSON.parse(lg.counts) : null; } catch {} return { name: f, bytes: st.size, at: new Date(st.mtimeMs).toISOString(), sha, counts: cn, by: lg.user || '' }; });
+    const lg = D.db.prepare("SELECT counts,user FROM backup_log WHERE name=? AND ok=1 ORDER BY id DESC LIMIT 1").get(f) || {}; let cn = null; try { cn = lg.counts ? JSON.parse(lg.counts) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:169' });} return { name: f, bytes: st.size, at: new Date(st.mtimeMs).toISOString(), sha, counts: cn, by: lg.user || '' }; });
 }
 function fileBuf(user, name) {   // تنزيل نسخة محفوظة (مشفرة بكلمة سرها وقت العمل): بتتسجل في سجل التدقيق وسجل النسخ
   if (!NAME_RE.test(String(name || ''))) return null; const f = path.join(DIR, name); if (!fs.existsSync(f)) return null; const buf = fs.readFileSync(f), sha = crypto.createHash('sha256').update(buf).digest('hex');
@@ -187,12 +187,12 @@ function previewRestore(user, name, pw) {   // قراءة فقط: يفك الن�
       const d = decrypt(buf, String(pw || '')); const b = Buffer.from(d);
       raw = (b[0] === 0x1f && b[1] === 0x8b) ? zlib.gunzipSync(b) : b;
     }
-  } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:190' }); return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzprev-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try { const { DatabaseSync } = require('node:sqlite'); const b = new DatabaseSync(tmp, { readOnly: true }); const names = b.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name), rows = [];
-    for (const t of names) { let nb = null, nc = null; try { nb = b.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} try { nc = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} rows.push({ table: t, backup: nb, current: nc, protected: PROTECTED.test(t) }); } b.close();
+    for (const t of names) { let nb = null, nc = null; try { nb = b.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:193' });} try { nc = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:193' });} rows.push({ table: t, backup: nb, current: nc, protected: PROTECTED.test(t) }); } b.close();
     D.audit(user, 'backup_preview_restore', 'settings', name, { tables: rows.length }); return { ok: true, name, tables: rows, note: 'معاينة فقط: لم يُكتب أي شيء. والنسخة دون كلمات مرور المستخدمين وTOTP وSMTP.' };
-  } catch (e) { return { ok: false, error: 'تعذر قراءة القاعدة: ' + String(e.message).slice(0, 80) }; } finally { try { fs.unlinkSync(tmp); } catch {} }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:195' }); return { ok: false, error: 'تعذر قراءة القاعدة: ' + String(e.message).slice(0, 80) }; } finally { try { fs.unlinkSync(tmp); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:195' });} }
 }
 // ===== استرجاع جداول مختارة (قرار المالك 51018420 عبر Main: التصميم (أ)، جداول مختارة، ونسخة أمان تلقائية قبل أي كتابة) =====
 const PROTECTED = /^(users|settings|sessions|trusted_devices|login_otp|push_keys|push_subs|blocked_devices|registered_devices|owner_accounts|backup_log|backup_auto|sec_confirm|sqlite_.*|.*audit.*)$/i;
@@ -207,31 +207,31 @@ function restoreTables(user, name, pw, tables) {
       const d = decrypt(buf, String(pw || '')); const b = Buffer.from(d);
       raw = (b[0] === 0x1f && b[1] === 0x8b) ? zlib.gunzipSync(b) : b;
     }
-  } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:210' }); return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzrest-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try {
     const ck = new DatabaseSync(tmp, { readOnly: true }); const plan = [];
     try { for (const t of want) { const bc = ck.prepare(`PRAGMA table_info("${t}")`).all().map(r => r.name); if (!bc.length) return { ok: false, error: `الجدول ${t} مش موجود في النسخة` }; const lc = D.db.prepare(`PRAGMA table_info("${t}")`).all().map(r => r.name); if (!lc.length) return { ok: false, error: `الجدول ${t} مش موجود في النظام الحالي` }; const cols = lc.filter(c => bc.includes(c)); if (!cols.length) return { ok: false, error: `الجدول ${t}: مفيش أعمدة مشتركة` }; plan.push({ t, cols, before: D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n, inbk: ck.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n }); } } finally { ck.close(); }
     // 1) نسخة أمان تلقائية من الحالة الحالية قبل أي كتابة (بنفس كلمة سر النسخة المختارة)
     const sname = `Diziel-backup-safety-${stamp()}.zip`, senc = encryptZip(sname.replace(/\.zip$/, '.db'), scrubbed(), String(pw)), ssha = crypto.createHash('sha256').update(senc).digest('hex'); fs.mkdirSync(DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(DIR, sname), senc, { mode: 0o600 });
-    const sf = fs.readdirSync(DIR).filter(x => /^Diziel-backup-safety-/.test(x)).sort(); for (const x of sf.slice(0, Math.max(0, sf.length - 10))) { try { require('./actionlog').purgeFileSafe(path.join(DIR, x), 'دوران نسخ الأمان — الاحتفاظ بآخر ١٠', { by: 'system', role: 'system' }); } catch {} }
+    const sf = fs.readdirSync(DIR).filter(x => /^Diziel-backup-safety-/.test(x)).sort(); for (const x of sf.slice(0, Math.max(0, sf.length - 10))) { try { require('./actionlog').purgeFileSafe(path.join(DIR, x), 'دوران نسخ الأمان — الاحتفاظ بآخر ١٠', { by: 'system', role: 'system' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:217' });} }
     log(user, 'safety', true, senc.length, ssha, 'نسخة أمان قبل استرجاع جداول', sname, counts());
     // 2) الاسترجاع في معاملة واحدة: لو أي خطأ أو كسر علاقات يتراجع كله
     D.db.exec(`ATTACH DATABASE '${tmp.replace(/'/g, "''")}' AS bk`); D.db.exec('PRAGMA foreign_keys=OFF');
     try {
-      D.db.exec('BEGIN'); try { for (const x of plan) { const c = x.cols.map(n => `"${n}"`).join(','); D.db.exec(`DELETE FROM main."${x.t}"`); D.db.exec(`INSERT INTO main."${x.t}"(${c}) SELECT ${c} FROM bk."${x.t}"`); } const bad = D.db.prepare('PRAGMA foreign_key_check').all(); if (bad.length && bad.some(r => plan.some(x => x.t === r.table || x.t === r.parent))) throw new Error('الاسترجاع هيكسر علاقات بين الجداول: اتلغى وما اتغيّرش حاجة'); D.db.exec('COMMIT'); } catch (e) { try { D.db.exec('ROLLBACK'); } catch {} throw e; }
-    } finally { try { D.db.exec('DETACH DATABASE bk'); } catch {} D.db.exec('PRAGMA foreign_keys=ON'); }
+      D.db.exec('BEGIN'); try { for (const x of plan) { const c = x.cols.map(n => `"${n}"`).join(','); D.db.exec(`DELETE FROM main."${x.t}"`); D.db.exec(`INSERT INTO main."${x.t}"(${c}) SELECT ${c} FROM bk."${x.t}"`); } const bad = D.db.prepare('PRAGMA foreign_key_check').all(); if (bad.length && bad.some(r => plan.some(x => x.t === r.table || x.t === r.parent))) throw new Error('الاسترجاع هيكسر علاقات بين الجداول: اتلغى وما اتغيّرش حاجة'); D.db.exec('COMMIT'); } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:222' });} throw e; }
+    } finally { try { D.db.exec('DETACH DATABASE bk'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:223' });} D.db.exec('PRAGMA foreign_keys=ON'); }
     D.audit(user, 'backup_restore_tables', 'settings', name, { tables: plan.map(x => ({ t: x.t, before: x.before, from_backup: x.inbk })), safety: sname, safety_sha: ssha, decision: '51018420 (عبر Main)' });
     log(user, 'restore', true, 0, '', 'استرجاع جداول: ' + plan.map(x => x.t).join('، '), name, null);
     return { ok: true, safety: sname, restored: plan.map(x => ({ table: x.t, before: x.before, after: x.inbk })) };
-  } catch (e) { return { ok: false, error: 'فشل الاسترجاع (لم يتغيّر شيء): ' + String(e.message).slice(0, 140) }; } finally { try { fs.unlinkSync(tmp); } catch {} }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:227' }); return { ok: false, error: 'فشل الاسترجاع (لم يتغيّر شيء): ' + String(e.message).slice(0, 140) }; } finally { try { fs.unlinkSync(tmp); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:227' });} }
 }
 // آخر حفظ على جهاز المالك (قرار المالك 51116271 عبر Main): اسم المجلد والملف والحجم والوقت بيتسجلوا ويظهروا دايمًا في #/backup
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_last_saved (id INTEGER PRIMARY KEY CHECK (id=1), name TEXT, folder TEXT, bytes INTEGER, sha TEXT, verified INTEGER, at TEXT, by TEXT)');
-function noteSaved(user, b) { if (b.blocked) return; const nm = String(b.name || '').slice(0, 120); if (!NAME_RE.test(nm)) return; try { D.db.prepare("UPDATE backup_log SET place=? WHERE id=(SELECT MAX(id) FROM backup_log WHERE name=? AND ok=1)").run('على جهازك: ' + (String(b.where || '').slice(0, 200) || 'مجلد التنزيلات') + (b.verified ? ' (متحقق منها)' : ''), nm); } catch { } D.db.prepare('INSERT INTO backup_last_saved(id,name,folder,bytes,sha,verified,at,by) VALUES(1,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, folder=excluded.folder, bytes=excluded.bytes, sha=excluded.sha, verified=excluded.verified, at=excluded.at, by=excluded.by').run(nm, String(b.where || '').slice(0, 200), Math.max(0, Math.round(+b.bytes) || 0), String(b.sha || '').slice(0, 64), b.verified ? 1 : 0, new Date().toISOString(), user); }
+function noteSaved(user, b) { if (b.blocked) return; const nm = String(b.name || '').slice(0, 120); if (!NAME_RE.test(nm)) return; try { D.db.prepare("UPDATE backup_log SET place=? WHERE id=(SELECT MAX(id) FROM backup_log WHERE name=? AND ok=1)").run('على جهازك: ' + (String(b.where || '').slice(0, 200) || 'مجلد التنزيلات') + (b.verified ? ' (متحقق منها)' : ''), nm); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:231' }); } D.db.prepare('INSERT INTO backup_last_saved(id,name,folder,bytes,sha,verified,at,by) VALUES(1,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, folder=excluded.folder, bytes=excluded.bytes, sha=excluded.sha, verified=excluded.verified, at=excluded.at, by=excluded.by').run(nm, String(b.where || '').slice(0, 200), Math.max(0, Math.round(+b.bytes) || 0), String(b.sha || '').slice(0, 64), b.verified ? 1 : 0, new Date().toISOString(), user); }
 const lastSaved = () => D.db.prepare('SELECT name,folder,bytes,sha,verified,at,by FROM backup_last_saved WHERE id=1').get() || null;
 function status() {
-  const rows = D.db.prepare('SELECT id,ts,user,dest,bytes,sha,ok,note,name,counts,place FROM backup_log ORDER BY id DESC LIMIT 30').all().map(r => { try { r.counts = r.counts ? JSON.parse(r.counts) : null; } catch { r.counts = null; } return r; }), dl = D.db.prepare("SELECT ts FROM backup_log WHERE ok=1 AND dest='download' ORDER BY id DESC LIMIT 1").get(), fl = files(), dbBytes = (() => { try { return fs.statSync(path.join(D.DATA_DIR, 'app.db')).size; } catch { return null; } })();
+  const rows = D.db.prepare('SELECT id,ts,user,dest,bytes,sha,ok,note,name,counts,place FROM backup_log ORDER BY id DESC LIMIT 30').all().map(r => { try { r.counts = r.counts ? JSON.parse(r.counts) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:234' }); r.counts = null; } return r; }), dl = D.db.prepare("SELECT ts FROM backup_log WHERE ok=1 AND dest='download' ORDER BY id DESC LIMIT 1").get(), fl = files(), dbBytes = (() => { try { return fs.statSync(path.join(D.DATA_DIR, 'app.db')).size; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'backupx.js:234' }); return null; } })();
   return { log: rows, files: fl, files_total_bytes: fl.reduce((a, x) => a + x.bytes, 0), live_counts: counts(), db_bytes: dbBytes, owner_only: ownerNames().length > 0, owner: ownerInfo(null), build: buildInfo(), last_saved: lastSaved(), landing: require('./landing').info(), projects: PROJECTS, dests: Object.entries(DESTS).map(([k, v]) => ({ id: k, label: v.label, on: v.on })), last_download: dl ? dl.ts : null, download_age_days: dl ? Math.floor((Date.now() - Date.parse(dl.ts)) / 86400000) : null, keep: KEEP, min_pw: MIN_PW };
 }
 module.exports = { cairoT, fingerprint, findDup, noteSaved, restoreTables, PROTECTED, DIR, NAME_RE, counts, log, stamp, ownerNames, createOwner, delFile, previewRestore, PROJECTS, setOwner, ownerInfo, registryOp, VERSION, buildInfo, run, status, files, fileBuf, isOwner, encrypt, decrypt, scrubbed, DESTS };
