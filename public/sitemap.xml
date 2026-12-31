@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
+    <loc>https://diziel.com/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/"/>
+  </url>
+  <url>
     <loc>https://diziel.com/account-deletion/</loc>
     <lastmod>2026-12-30</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/account-deletion/"/>
@@ -174,41 +180,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/cargo/sugar/"/>
   </url>
   <url>
-    <loc>https://diziel.com/ar/client/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/client/invoices/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/invoices/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/invoices/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/invoices/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/client/pod/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/pod/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/pod/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/pod/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/client/quotes/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/quotes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/quotes/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/quotes/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/client/request/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/request/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/request/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/request/"/>
-  </url>
-  <url>
     <loc>https://diziel.com/ar/contact/</loc>
     <lastmod>2026-12-30</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/contact/"/>
@@ -220,55 +191,6 @@
     <lastmod>2026-12-30</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/faq/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/partner/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/partner/documents/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/documents/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/documents/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/documents/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/partner/earnings/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/earnings/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/earnings/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/earnings/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/partner/loading/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/loading/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/loading/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/loading/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/partner/offers/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/offers/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/offers/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/offers/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/partner/pod/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/pod/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/pod/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/pod/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/partner/trips/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/trips/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/trips/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/trips/"/>
   </url>
   <url>
     <loc>https://diziel.com/ar/partners/</loc>
@@ -324,13 +246,6 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/services/smart-freight/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/services/smart-freight/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/services/smart-freight/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/ar/staff/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/staff/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/staff/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/staff/"/>
   </url>
   <url>
     <loc>https://diziel.com/ar/track/</loc>
@@ -555,95 +470,11 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/cargo/sugar/"/>
   </url>
   <url>
-    <loc>https://diziel.com/en/client/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/client/invoices/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/invoices/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/invoices/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/invoices/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/client/pod/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/pod/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/pod/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/pod/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/client/quotes/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/quotes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/quotes/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/quotes/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/client/request/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/client/request/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/client/request/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/client/request/"/>
-  </url>
-  <url>
     <loc>https://diziel.com/en/contact/</loc>
     <lastmod>2026-12-30</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/contact/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/contact/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/contact/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/partner/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/partner/documents/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/documents/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/documents/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/documents/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/partner/earnings/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/earnings/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/earnings/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/earnings/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/partner/loading/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/loading/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/loading/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/loading/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/partner/offers/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/offers/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/offers/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/offers/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/partner/pod/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/pod/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/pod/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/pod/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/partner/trips/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/partner/trips/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/partner/trips/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/partner/trips/"/>
   </url>
   <url>
     <loc>https://diziel.com/en/partners/</loc>
@@ -693,13 +524,6 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/services/smart-freight/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/services/smart-freight/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/services/smart-freight/"/>
-  </url>
-  <url>
-    <loc>https://diziel.com/en/staff/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/staff/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/staff/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/staff/"/>
   </url>
   <url>
     <loc>https://diziel.com/en/terms/</loc>
@@ -807,12 +631,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/terms/en/"/>
   </url>
   <url>
-    <loc>https://diziel.com/trucks/</loc>
-    <lastmod>2026-12-30</lastmod>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/trucks/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/trucks/"/>
-  </url>
-  <url>
     <loc>https://diziel.com/ar/freight-egypt/</loc>
     <lastmod>2026-12-30</lastmod>
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/freight-egypt/"/>
@@ -867,5 +685,60 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/multi-truck/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/multi-truck/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/multi-truck/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/ar/trucks/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/trucks/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/trucks/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/ar/cargo/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/ar/cargo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://diziel.com/en/cargo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/ar/cargo/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/download/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/download/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/download/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/partners/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/partners/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/partners/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/how-we-work/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/how-we-work/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/how-we-work/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/guide/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/guide/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/account-deletion-en/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/account-deletion-en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/account-deletion-en/"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/track</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/track"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/track"/>
+  </url>
+  <url>
+    <loc>https://diziel.com/international</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://diziel.com/international"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://diziel.com/international"/>
   </url>
 </urlset>
