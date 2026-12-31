@@ -1599,7 +1599,13 @@ async function pageAcctDel(main) {
         h('td', {}, st(r)),
         h('td', {},
           !r.executed_at && ap.length < 2 ? h('button', { class: 'btn sm', onclick: () => act('account-deletion/approve', r.id, 'سُجّلت موافقتك') }, 'موافقة') : null,
-          canExec ? h('button', { class: 'btn ghost sm', onclick: async () => { if (await askConfirm('تنفيذ حذف الحساب #' + r.id + '؟ الحساب سيُعمّى نهائياً وغير قابل للرجوع.')) act('account-deletion/execute', r.id, 'نُفذ الحذف'); } }, 'تنفيذ') : null,
+          canExec ? h('button', { class: 'btn ghost sm', onclick: async () => {
+            // UI-116 (٣١ ديسمبر ٢٠٢٦): التعمية نهائية مالهاش رجوع — تأكيد بكليك مش كفاية، المستخدم يكتب «تنفيذ» بنفسه
+            const typed = await askText('تنفيذ حذف الحساب #' + r.id + '؟ الحساب سيُعمّى نهائياً وغير قابل للرجوع. اكتب كلمة «تنفيذ» للتأكيد.', '', { required: true, ok: 'نفّذ الحذف' });
+            if (typed === null) return;
+            if (String(typed).trim() !== 'تنفيذ') { toast('مفيش تنفيذ — الكلمة مش مطابقة', true); return; }
+            act('account-deletion/execute', r.id, 'نُفذ الحذف');
+          } }, 'تنفيذ') : null,
           !r.executed_at && String(r.status || '') !== 'ملغي' ? h('button', { class: 'btn ghost sm', onclick: async () => { if (await askConfirm('إلغاء الطلب #' + r.id + '؟')) act('account-deletion/cancel', r.id, 'أُلغي الطلب'); } }, 'إلغاء') : null,
           r.executed_at ? h('span', { class: 'muted', style: 'font-size:.85em' }, 'خلص') : null));
     };
@@ -1608,7 +1614,10 @@ async function pageAcctDel(main) {
         h('b', {}, 'طلبات حذف الحساب (' + rows.length + ')'),
         h('button', { class: 'btn ghost sm', onclick: async () => {
           const ready = rows.filter(r => !r.executed_at && r.appr1 && r.appr2 && (r.due_passed || String(r.source || '') === 'staff')).length;
-          if (!await askConfirm(`تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع.`, 'شغّل الجوب', true)) return;
+          // UI-116: نفس الحماية على الجوب — كلمة تأكيد مكتوبة، مش كليك واحد على تعمية نهائية
+          const typed = await askText(`تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع. اكتب كلمة «تنفيذ» للتأكيد.`, '', { required: true, ok: 'شغّل الجوب' });
+          if (typed === null) return;
+          if (String(typed).trim() !== 'تنفيذ') { toast('مفيش تنفيذ — الكلمة مش مطابقة', true); return; }
           act('account-deletion/run-job', null, 'شُغل الجوب');
         } }, 'تشغيل الجوب الآن')),
       h('p', { class: 'muted', style: 'margin:6px 0' }, 'كل طلب يُنفذ بعد ٣٠ يوماً من تاريخه، وبشرط موافقتين من موظفين مختلفين + نسخة احتياطية ناجحة قبل أي حذف. إذا فشلت النسخة يتأجل الطلب إلى الغد.'),
