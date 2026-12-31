@@ -1872,19 +1872,28 @@ async function route(ctx) {
       try { owns3 = require('./linking').ownsTruck(truck3, xo3.p.code); } catch (e) { owns3 = false; }
       if (!owns3) throw forbid('العربية ' + truck3 + ' مش على حسابك — المالك ينشئ نقلات على عربيته بس.');
       // الحقول المسموحة للمالك: بيانات الرحلة بس. مفيش أسعار ولا عميل ولا مورد ولا أي مبلغ.
+      // OWNER-TRIP-NEEDS-OFFER (٣١ ديسمبر ٢٠٢٦، قرار main): نقلة المالك لازم تكون على عرض/عميل —
+      // نقلة من غير offer/client مالهاش سعر ولا حساب ولا دورة حياة. لو مفيش عرض، مفيش نقلة.
+      const offer3 = String(b3.offer || b3.offer_code || '').trim();
+      if (!offer3) throw bad('نقلة المالك لازم تكون على عرض قايم (offer) — اطلب من المكتب يعمل العرض الأول، وبعدها أنشئ النقلة عليه.');
+      const of3 = (() => { try { return D.getRow('offers', offer3); } catch (e) { return null; } })();
+      if (!of3) throw bad('العرض ' + offer3 + ' مش موجود.');
+      if (!String(of3.client || '').trim()) throw bad('العرض ' + offer3 + ' من غير عميل — مينفعش تنشئ عليه نقلة.');
+      if (String(of3.truck || '').trim() && String(of3.truck) !== truck3) throw bad('العرض ' + offer3 + ' على عربية تانية (' + of3.truck + ').');
+      // «client» و«from_place» و«to_place» مش أعمدة على operations (بيتجابوا من العرض) — كتابتهم
+      // كانت بتوقع DINSERT-UNKNOWN-COLUMN وترجع ٥٠٠ على كل ضغطة «إنشاء نقلة» من حساب المالك.
       const row3 = {
+        offer: offer3,
         truck: truck3,
         driver: String(b3.driver || '').trim() || null,
-        from_place: String(b3.from_place || '').trim() || null,
-        to_place: String(b3.to_place || '').trim() || null,
         cargo: String(b3.cargo || '').trim() || null,
         tons: b3.tons != null && b3.tons !== '' ? +b3.tons : null,
         start_date: String(b3.start_date || '').trim() || null,
-        status: 'طلب'
+        status: 'جاري التنفيذ'   // زي باقي مسارات الإنشاء — «طلب» مش من حالات النقلة الست
       };
       const code3 = D.insert('operations', row3, u.username);
       try { require('./stages').rec(code3, 1, { user: u.username, role: 'owner' }); } catch (e) { }
-      try { D.audit(u.username, 'owner_create_trip', 'operations', code3, { truck: truck3, party: xo3.p.code }); } catch (e) { }
+      try { D.audit(u.username, 'owner_create_trip', 'operations', code3, { truck: truck3, party: xo3.p.code, offer: offer3, reason: 'إنشاء المالك' }); } catch (e) { }
       return send(res, 200, { ok: true, code: code3, truck: truck3 }), true;
     }
     if (p[1] === 'ops' && p[2] && p[3] === 'assign') {
