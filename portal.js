@@ -854,7 +854,7 @@ function shipment(c, o, kind, perms) {
   // المسافة من العدّاد (مقطوعة فعلًا) مقابل المسافة المتفق عليها — **مش مسافة التسعير**.
   if (kind === 'client') { try { s.card = clientTripCard(c, o); } catch (e) { } }
 
-  if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
+  if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_code: (require('./statuskeys').resolveStatusKey(o.client_ok) || {}).key || null, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
 }
 // مراحل الرحلة بأوقاتها، من سجل التدقيق

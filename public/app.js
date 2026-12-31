@@ -12730,11 +12730,12 @@ function portalOrder(code) {
   const dsLine = (x) => {
     if (!hasTruck(x)) return null;
     const t = dsOf(x);
-    if (!t) return h('div', { class: 'muted', 'data-ds': '1', style: 'margin-top:6px' }, 'بنحسب نسبة توثيق العربية…');
+    if (!t) return h('div', { class: 'muted', 'data-ds': '1', style: 'margin-top:6px' }, tr('بنحسب نسبة توثيق العربية…'));
     const miss = t.missing || [];
+    // DOCSCORE-NOTE-NO-CODE (2026-12-31): كل قطعة عبر tr() والفاصل مترجم — الشاشة الإنجليزية ما تعرضش عربي جاهز
     return h('div', { class: 'info', 'data-ds': '1', style: 'margin-top:6px' },
       h('div', {}, h('span', {}, trf('نسبة توثيق العربية {p}٪', { p: fmtNum(t.score) })), h('span', { class: 'muted' }, t.ready ? tr(' — جاهزة للتحميل') : tr(' — ناقصة'))),
-      miss.length ? h('div', { class: 'muted' }, 'الناقص: ' + miss.join('، ')) : h('div', { class: 'muted' }, 'كل المستندات المطلوبة موجودة.'));
+      miss.length ? h('div', { class: 'muted' }, tr('الناقص: ') + miss.join(tr('، '))) : h('div', { class: 'muted' }, tr('كل المستندات المطلوبة موجودة.')));
   };
   const card = (x) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
     h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? truckLabelOf(x) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),
@@ -12742,7 +12743,7 @@ function portalOrder(code) {
     weatherStrip(x.code),
     dsLine(x),
     hasTruck(x) ? (accPending(x) ? null : stepper(x, P_STAGES)) : h('div', { class: 'muted' }, 'لم يرشّح التشغيل شاحنة على هذه العملية بعد. بمجرد ترشيح سائق وشاحنة ستراهما هنا وتعتمدهما قبل التحرك.'),
-    x.client_ok === 'مرفوض' && x.client_ok_note ? h('div', { class: 'asst-chk warn' }, 'سبب الرفض: ' + x.client_ok_note) : null,
+    (x.client_ok_code === 'rejected' || (!x.client_ok_code && x.client_ok === 'مرفوض')) && x.client_ok_note ? h('div', { class: 'asst-chk warn' }, 'سبب الرفض: ' + x.client_ok_note) : null,
     h('div', { class: 'dz-acts' },
       x.can_decide && x.client_ok !== 'موافق' ? h('button', { class: 'btn gold', onclick: async () => { try { await api(`portal/shipments/${encodeURIComponent(x.code)}/truck`, { method: 'POST', body: { ok: true } }); toast('تمت الموافقة على السيارة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'موافق على السيارة') : null,
       x.can_decide && x.client_ok !== 'مرفوض' ? h('button', { class: 'btn ghost', onclick: async () => { const n = await askText('سبب رفض السيارة (هنرشح لك غيرها):', '', { required: true, ok: 'رفض السيارة' }); if (n === null) return; try { await api(`portal/shipments/${encodeURIComponent(x.code)}/truck`, { method: 'POST', body: { ok: false, note: n } }); toast('تم إبلاغ الشركة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'رفض') : null,
