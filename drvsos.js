@@ -11,7 +11,7 @@ const LATE_SECONDS = 120;      // أكتر من دقيقتين بين وقت ا�
 // و300 ثانية الحالة تبقى «حرجة» وتجلس أعلى الداشبورد. التوقيتان إعداد في النظام لا أرقام في الكود.
 const ESC_DEF = { stage1_seconds: 120, stage2_seconds: 300 };
 function escCfg() {
-  let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  let S = {}; try { S = D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:14' }); S = {}; }
   const n = (v, d) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : d; };
   return { s1: n(S.sos_escalate1_seconds, ESC_DEF.stage1_seconds), s2: n(S.sos_escalate2_seconds, ESC_DEF.stage2_seconds) };
 }
@@ -22,7 +22,7 @@ function clientOf(opCode) {
     if (!o || !o.offer) return '';
     const f = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(o.offer));
     return f && f.client ? String(f.client) : '';
-  } catch (e) { return ''; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:25' }); return ''; }
 }
 function incidentNote(code, line) {
   try {
@@ -30,7 +30,7 @@ function incidentNote(code, line) {
     if (!r) return;
     const d = String(r.details || '');
     D.db.prepare('UPDATE incidents SET details=?, updated_at=? WHERE code=?').run((d ? d + '\n' : '') + line, D.now(), String(code));
-  } catch (e) { }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:33' }); }
 }
 const STALE_POINT_MINUTES = 3; // لا نقطة موقع جديدة 3 دقائق والتنبيه مفتوح = تنبيه لغرفة التشغيل
 const STATUS = { open: 'مفتوح', acked: 'تم الرد عليه', escalated: 'مصعّد', critical: 'حرج', closed: 'مقفول' };
@@ -48,7 +48,7 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS driver_sos_points(
     id INTEGER PRIMARY KEY AUTOINCREMENT, sos INTEGER NOT NULL, lat TEXT, lng TEXT, accuracy TEXT,
     device_at TEXT, arrived_at TEXT, source TEXT, created_at TEXT)`);
-  for (const c of [['escalated2_at', 'TEXT'], ['escalated2_by', 'TEXT']]) { try { D.db.exec('ALTER TABLE driver_sos ADD COLUMN ' + c[0] + ' ' + c[1]); } catch (e) { } }
+  for (const c of [['escalated2_at', 'TEXT'], ['escalated2_by', 'TEXT']]) { try { D.db.exec('ALTER TABLE driver_sos ADD COLUMN ' + c[0] + ' ' + c[1]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:51' }); } }
   D.db.exec('CREATE INDEX IF NOT EXISTS driver_sos_open ON driver_sos(status)');
   D.db.exec('CREATE INDEX IF NOT EXISTS driver_sos_points_sos ON driver_sos_points(sos)');
 }
@@ -82,7 +82,7 @@ function nextCode() {
 function targets(truckCode, test) {
   const N = require('./notify');
   const ids = new Set();
-  try { for (const id of N.staff(['operations', 'ops_mgr', 'admin'])) ids.add(id); } catch (e) { }
+  try { for (const id of N.staff(['operations', 'ops_mgr', 'admin'])) ids.add(id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:85' }); }
   let ownerParty = '', agentCode = '';
   try {
     const t = truckCode ? D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(truckCode)) : null;
@@ -90,19 +90,19 @@ function targets(truckCode, test) {
       ownerParty = String(t.owner1 || t.owner2 || t.owner || '').trim();
       agentCode = String(t.agent || '').trim();
       if (!agentCode) {   // 2026-12-15: الوكيل المفعّل على الشاحنة في truck_agents، لا بالضرورة في عمود trucks.agent
-        try { const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truckCode)); if (ta && ta.agent) agentCode = String(ta.agent); } catch (e) { }
+        try { const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truckCode)); if (ta && ta.agent) agentCode = String(ta.agent); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:93' }); }
       }
     }
-  } catch (e) { }
-  try { if (ownerParty) for (const id of N.party(ownerParty)) ids.add(id); } catch (e) { }
-  try { if (agentCode) for (const id of N.party(agentCode)) ids.add(id); } catch (e) { }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:96' }); }
+  try { if (ownerParty) for (const id of N.party(ownerParty)) ids.add(id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:97' }); }
+  try { if (agentCode) for (const id of N.party(agentCode)) ids.add(id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:98' }); }
   return { ids: Array.from(ids), ownerParty: ownerParty, agent: agentCode };
 }
 
 function escalateTargets() {
   const N = require('./notify');
   const ids = new Set();
-  try { for (const id of N.staff(['admin', 'executive', 'owner', 'ops_mgr'])) ids.add(id); } catch (e) { }
+  try { for (const id of N.staff(['admin', 'executive', 'owner', 'ops_mgr'])) ids.add(id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:105' }); }
   return Array.from(ids);
 }
 
@@ -142,25 +142,25 @@ function create(o) {
     hasGeo ? String(lat) : null, hasGeo ? String(lng) : null, iso(dt.ms), now, late, lateBy, note || null, 'open',
     hasGeo ? String(lat) : null, hasGeo ? String(lng) : null, hasGeo ? now : null, hasGeo ? 1 : 0, test ? 1 : 0, now);
   const sosId = Number(ins.lastInsertRowid);
-  if (hasGeo) { try { D.db.prepare('INSERT INTO driver_sos_points(sos,lat,lng,accuracy,device_at,arrived_at,source,created_at) VALUES(?,?,?,?,?,?,?,?)').run(sosId, String(lat), String(lng), b.accuracy != null ? String(num(b.accuracy) ?? '') : null, iso(dt.ms), now, 'sos', now); } catch (e) { } }
+  if (hasGeo) { try { D.db.prepare('INSERT INTO driver_sos_points(sos,lat,lng,accuracy,device_at,arrived_at,source,created_at) VALUES(?,?,?,?,?,?,?,?)').run(sosId, String(lat), String(lng), b.accuracy != null ? String(num(b.accuracy) ?? '') : null, iso(dt.ms), now, 'sos', now); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:145' }); } }
 
   // 2) حادث مفتوح في incidents (السجل الذي يبقى مع النقلة والسائق)
   let incident = null;
   try {
     incident = D.insert('incidents', { type: 'طوارئ سائق', severity: 'جسيم', status: 'مفتوح', title: title, operation: cur ? String(cur.code) : '', party: String(d.code || ''), details: details, reported_by: u.username || d.code, lat: hasGeo ? String(lat) : '', lng: hasGeo ? String(lng) : '', date: now.slice(0, 10) }, u.username || 'system');
   } catch (e) { console.error('sos incident:', e && e.message); }
-  try { D.db.prepare('UPDATE driver_sos SET incident=? WHERE id=?').run(incident || null, sosId); } catch (e) { }
+  try { D.db.prepare('UPDATE driver_sos SET incident=? WHERE id=?').run(incident || null, sosId); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:152' }); }
 
   //   3) بلاغ (المسار الذي تقرأه شاشة البلاغات)
   let report = null;
   try { report = require('./report').create({ type: 'SOS استغاثة سائق', name: d.name || d.code, phone: d.phone || '', operation: cur ? cur.code : '', place: place, details: details, ip: o.ip || '', ua: o.ua || '' }); } catch (e) { console.error('sos report:', e && e.message); }
-  try { D.db.prepare('UPDATE driver_sos SET report=? WHERE id=?').run(report || null, sosId); } catch (e) { }
+  try { D.db.prepare('UPDATE driver_sos SET report=? WHERE id=?').run(report || null, sosId); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:157' }); }
 
   // 4) توزيع فوري (في الاختبار: بنحسب المستلمين ومش بنبعت)
   let sent = 0;
   const row = D.db.prepare('SELECT * FROM driver_sos WHERE id=?').get(sosId);
   // TG-04: الاستغاثة كمان على تليجرام غرفة التحكم — مش إشعارات التطبيقات بس
-  try { require('./sosalarm').send(row, 'open'); } catch (e) { try { require('./notifyfail').record({ module: 'drvsos.tg_open', ref: 'sos-' + code }, e); } catch (x) { } }
+  try { require('./sosalarm').send(row, 'open'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:163' }); try { require('./notifyfail').record({ module: 'drvsos.tg_open', ref: 'sos-' + code }, e); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:163' }); } }
   if (!test && T.ids.length) {
     try {
       sent = require('./notify').notify(T.ids, { title: '🚨 ' + title, body: (require('./notifytext').cleanName(d.name || '') || 'سواق') + (cur ? ' · ' + require('./notifytext').tripLabel(cur).ar : ' · بدون رحلة') + ' · ' + code + (late ? ' · وصل متأخر' : '') + (hasGeo ? ' · موقع مباشر' : ''), url: '/staff/#/sos/' + encodeURIComponent(code), tag: 'sos-' + code , type: 'sos'});
@@ -169,7 +169,7 @@ function create(o) {
 
   // 5) سجل
   logAct('sos_open', d.code, row, { by: u.username || d.code, role: u.role || 'driver', surface: 'driver-app', ip: o.ip || '-', detail: 'تنبيه طوارئ ' + code + (cur ? ' على النقلة ' + cur.code : ' بدون نقلة') + (late ? ' — وصل متأخر ' + lateBy + ' ثانية' : '') + (hasGeo ? ' — إحداثيات ' + place : ' — بدون إحداثيات') });
-  try { D.audit(u.username || d.code, 'driver_sos', 'drivers', d.code, { sos: code, incident: incident, report: report, trip: cur ? cur.code : null, late: late, geo: hasGeo }); } catch (e) { }
+  try { D.audit(u.username || d.code, 'driver_sos', 'drivers', d.code, { sos: code, incident: incident, report: report, trip: cur ? cur.code : null, late: late, geo: hasGeo }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:172' }); }
 
   return { ok: true, code: code, id: sosId, incident: incident, report: report, report_code: report || null, driver_code: report || code, late: !!late, late_by_seconds: lateBy, device_at: iso(dt.ms), arrived_at: now, geo: hasGeo, status: 'open',
     targets: T.ids.length, targets_sent: sent, test: test, whatsapp: String(D.getSettings().emergency_whatsapp || '').replace(/\D/g, '') };
@@ -187,8 +187,8 @@ function ping(u, d, body) {
     const lat = num(p.lat != null ? p.lat : p.latitude), lng = num(p.lng != null ? p.lng : p.longitude);
     if (!geoOk(lat, lng)) continue;
     const dt = deviceTime(p.at != null ? p.at : p.ts, nowMs);
-    try { D.db.prepare('INSERT INTO driver_sos_points(sos,lat,lng,accuracy,device_at,arrived_at,source,created_at) VALUES(?,?,?,?,?,?,?,?)').run(open.id, String(lat), String(lng), p.accuracy != null ? String(num(p.accuracy) ?? '') : null, iso(dt.ms), now, 'ping', now); saved++; } catch (e) { }
-    try { D.db.prepare('UPDATE driver_sos SET last_lat=?,last_lng=?,last_point_at=?,points_count=points_count+1 WHERE id=?').run(String(lat), String(lng), now, open.id); } catch (e) { }
+    try { D.db.prepare('INSERT INTO driver_sos_points(sos,lat,lng,accuracy,device_at,arrived_at,source,created_at) VALUES(?,?,?,?,?,?,?,?)').run(open.id, String(lat), String(lng), p.accuracy != null ? String(num(p.accuracy) ?? '') : null, iso(dt.ms), now, 'ping', now); saved++; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:190' }); }
+    try { D.db.prepare('UPDATE driver_sos SET last_lat=?,last_lng=?,last_point_at=?,points_count=points_count+1 WHERE id=?').run(String(lat), String(lng), now, open.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:191' }); }
   }
   return { ok: true, sos: open.code, saved: saved, every: 60 };
 }
@@ -197,11 +197,11 @@ function mine(u, driverCode) {
   ensure();
   const rows = D.db.prepare('SELECT * FROM driver_sos WHERE driver=? ORDER BY id DESC LIMIT 10').all(String(driverCode || ''));
   const open = rows.find(r => r.status !== 'closed') || null;
-  const roleAr = (rc) => { try { return require('./meta').ROLES[rc] || rc; } catch (e) { return rc; } };
+  const roleAr = (rc) => { try { return require('./meta').ROLES[rc] || rc; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:200' }); return rc; } };
   const handlerOf = (r) => {   // 2026-12-15: الاسم والدور حقول منفصلة — التطبيق بيترجم الدور حسب لغة الواجهة
     if (!r || !r.ack_by) return { name: null, role: null, text: null };
     let name = String(r.ack_by), role = null;
-    try { const au = D.db.prepare('SELECT name, role FROM users WHERE username=?').get(String(r.ack_by)); if (au) { name = au.name || String(r.ack_by); role = au.role || null; } } catch (e) {}
+    try { const au = D.db.prepare('SELECT name, role FROM users WHERE username=?').get(String(r.ack_by)); if (au) { name = au.name || String(r.ack_by); role = au.role || null; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:204' });}
     return { name: name, role: role, text: name + (role ? ' · ' + roleAr(role) : '') };
   };
   const view = (r) => Object.assign({ handled_by_name: handlerOf(r).name, handled_by_role: handlerOf(r).role, handled_by: handlerOf(r).text }, { code: r.code, status: r.status, status_ar: STATUS[r.status] || r.status, op: r.op || null, incident: r.incident || null,
@@ -220,7 +220,7 @@ function ack(code, user) {
   const now = iso(Date.now());
   D.db.prepare("UPDATE driver_sos SET ack_by=?,ack_at=?,status=CASE WHEN status='open' THEN 'acked' ELSE status END WHERE id=?").run(String((user && user.username) || 'system'), now, r.id);
   logAct('sos_ack', r.driver, r, { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'رد على تنبيه الطوارئ ' + r.code + ' خلال ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 1000) + ' ثانية' });
-  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'غرفة التشغيل ردّت على التنبيه — لا تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code , type: 'sos'}); } catch (e) { require('./notifyfail').record({ module: 'drvsos.ack', ref: 'sosack-' + r.code }, e); }
+  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'غرفة التشغيل ردّت على التنبيه — لا تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code , type: 'sos'}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:223' }); require('./notifyfail').record({ module: 'drvsos.ack', ref: 'sosack-' + r.code }, e); }
   return { ok: true, code: r.code, ack_by: (user && user.username) || 'system', ack_at: now };
 }
 
@@ -233,7 +233,7 @@ function close(code, user, note) {
   D.db.prepare("UPDATE driver_sos SET status='closed',closed_by=?,closed_at=?,close_note=? WHERE id=?").run(String((user && user.username) || 'system'), now, why || null, r.id);
   if (r.incident) { try { D.update('incidents', r.incident, { status: (why ? 'تم الحل' : 'مغلق بدون حل'), closed_by: (user && user.username) || 'system', closed_at: now, resolution: why || 'اتقفل من شاشة الطوارئ' }, (user && user.username) || 'system'); } catch (e) { console.error('sos incident close:', e && e.message); } }
   logAct('sos_close', r.driver, Object.assign({}, r, { status: 'closed' }), { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'إقفال تنبيه الطوارئ ' + r.code + (why ? ' — ' + why : '') + ' (بعد ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 60000) + ' دقيقة)' });
-  try { const N = require('./notify'); const ids = targets(r.truck, false).ids; if (ids.length) N.notify(ids, { title: 'اتقفل تنبيه طوارئ' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + (why ? ' · ' + why : ''), url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosclose-' + r.code , type: 'sos'}); } catch (e) { require('./notifyfail').record({ module: 'drvsos.close', ref: 'sosclose-' + r.code }, e); }
+  try { const N = require('./notify'); const ids = targets(r.truck, false).ids; if (ids.length) N.notify(ids, { title: 'اتقفل تنبيه طوارئ' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + (why ? ' · ' + why : ''), url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosclose-' + r.code , type: 'sos'}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:236' }); require('./notifyfail').record({ module: 'drvsos.close', ref: 'sosclose-' + r.code }, e); }
   return { ok: true, code: r.code, closed_at: now, closed_by: (user && user.username) || 'system' };
 }
 
@@ -253,10 +253,10 @@ function sweep() {
       const cli = clientOf(r.op);
       const cliIds = cli ? require('./notify').party(cli) : [];
       let sent = 0;
-      try { if (!D.isTestVal(r.is_test) && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — لا يوجد رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code , type: 'sos'}); } catch (e) { require('./notifyfail').record({ module: 'drvsos.escalate1', ref: 'sos1-' + r.code }, e); }
-      try { if (!D.isTestVal(r.is_test) && cliIds.length) require('./notify').notify(cliIds, { title: 'تنبيه على شحنتك ' + (r.op || ''), body: 'في تنبيه طوارئ على الشحنة ' + (r.op || '') + ' ولا يوجد رد من الشركة حتى الآن. والشركة تتابع.', url: '/client/#/shipment/' + encodeURIComponent(r.op || ''), tag: 'soscli-' + r.code , type: 'trip'}); } catch (e) { require('./notifyfail').record({ module: 'drvsos.client', ref: 'soscli-' + r.code }, e); }
+      try { if (!D.isTestVal(r.is_test) && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — لا يوجد رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code , type: 'sos'}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:256' }); require('./notifyfail').record({ module: 'drvsos.escalate1', ref: 'sos1-' + r.code }, e); }
+      try { if (!D.isTestVal(r.is_test) && cliIds.length) require('./notify').notify(cliIds, { title: 'تنبيه على شحنتك ' + (r.op || ''), body: 'في تنبيه طوارئ على الشحنة ' + (r.op || '') + ' ولا يوجد رد من الشركة حتى الآن. والشركة تتابع.', url: '/client/#/shipment/' + encodeURIComponent(r.op || ''), tag: 'soscli-' + r.code , type: 'trip'}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:257' }); require('./notifyfail').record({ module: 'drvsos.client', ref: 'soscli-' + r.code }, e); }
       D.db.prepare("UPDATE driver_sos SET escalated_at=? WHERE id=?").run(now, r.id);
-      try { require('./sosalarm').send(Object.assign({}, r, { status: 'escalated' }), 'stage1', { extra: 'بلا رد ' + Math.round(ageSec) + ' ثانية' }); } catch (e) { try { require('./notifyfail').record({ module: 'drvsos.tg_s1', ref: 'sos1-' + r.code }, e); } catch (x) { } }
+      try { require('./sosalarm').send(Object.assign({}, r, { status: 'escalated' }), 'stage1', { extra: 'بلا رد ' + Math.round(ageSec) + ' ثانية' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:259' }); try { require('./notifyfail').record({ module: 'drvsos.tg_s1', ref: 'sos1-' + r.code }, e); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:259' }); } }
       const line = '[' + now + '] تصعيد ١ — بلا رد ' + ageSec + ' ثانية · اتبعت لـ' + (ids.length) + ' من الإدارة/المالك' + (cliIds.length ? ' + عميل ' + cli : '') + ' · إشعارات مرسلة ' + sent;
       incidentNote(r.incident, line);
       logAct('sos_escalate_1', r.driver, Object.assign({}, r, { status: r.status }), { by: 'system:sweep', role: 'system', surface: 'server', detail: line });
@@ -267,9 +267,9 @@ function sweep() {
       const now = iso(nowMs);
       const ids = escalateTargets();
       let sent = 0;
-      try { if (!D.isTestVal(r.is_test) && ids.length) sent = require('./notify').notify(ids, { title: '🚨 حرجة: استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — ' + Math.round(ageSec) + ' ثانية بلا رد. الحادث اتصعّد لحرج.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos2-' + r.code , type: 'sos'}); } catch (e) { require('./notifyfail').record({ module: 'drvsos.escalate2', ref: 'sos2-' + r.code }, e); }
+      try { if (!D.isTestVal(r.is_test) && ids.length) sent = require('./notify').notify(ids, { title: '🚨 حرجة: استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — ' + Math.round(ageSec) + ' ثانية بلا رد. الحادث اتصعّد لحرج.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos2-' + r.code , type: 'sos'}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:270' }); require('./notifyfail').record({ module: 'drvsos.escalate2', ref: 'sos2-' + r.code }, e); }
       D.db.prepare("UPDATE driver_sos SET status='critical', escalated2_at=? WHERE id=?").run(now, r.id);
-      try { require('./sosalarm').send(Object.assign({}, r, { status: 'critical' }), 'stage2', { extra: Math.round(ageSec) + ' ثانية بلا رد — الحادث اتصعّد لحرج' }); } catch (e) { try { require('./notifyfail').record({ module: 'drvsos.tg_s2', ref: 'sos2-' + r.code }, e); } catch (x) { } }
+      try { require('./sosalarm').send(Object.assign({}, r, { status: 'critical' }), 'stage2', { extra: Math.round(ageSec) + ' ثانية بلا رد — الحادث اتصعّد لحرج' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:272' }); try { require('./notifyfail').record({ module: 'drvsos.tg_s2', ref: 'sos2-' + r.code }, e); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:272' }); } }
       const line = '[' + now + '] تصعيد ٢ — الحالة حرجة بعد ' + ageSec + ' ثانية بلا رد · اتبعت لـ' + ids.length + ' · إشعارات مرسلة ' + sent;
       incidentNote(r.incident, line);
       logAct('sos_escalate_2', r.driver, Object.assign({}, r, { status: 'critical' }), { by: 'system:sweep', role: 'system', surface: 'server', detail: line });
@@ -281,8 +281,8 @@ function sweep() {
     if (staleMin >= STALE_POINT_MINUTES && !r.stale_notified_at) {
       const now = iso(nowMs);
       D.db.prepare('UPDATE driver_sos SET stale_notified_at=? WHERE id=?').run(now, r.id);
-      try { const ids = require('./notify').staff(['operations', 'ops_mgr']); if (!D.isTestVal(r.is_test) && ids.length) require('./notify').notify(ids, { title: 'موقع التنبيه واقف' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة — اتصل بالسواق.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosstale-' + r.code , type: 'sos'}); } catch (e) { require('./notifyfail').record({ module: 'drvsos.stale', ref: 'sosstale-' + r.code }, e); }
-      try { require('./sosalarm').send(r, 'stale', { extra: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة' }); } catch (e) { try { require('./notifyfail').record({ module: 'drvsos.tg_stale', ref: 'sosstale-' + r.code }, e); } catch (x) { } }
+      try { const ids = require('./notify').staff(['operations', 'ops_mgr']); if (!D.isTestVal(r.is_test) && ids.length) require('./notify').notify(ids, { title: 'موقع التنبيه واقف' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة — اتصل بالسواق.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosstale-' + r.code , type: 'sos'}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:284' }); require('./notifyfail').record({ module: 'drvsos.stale', ref: 'sosstale-' + r.code }, e); }
+      try { require('./sosalarm').send(r, 'stale', { extra: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:285' }); try { require('./notifyfail').record({ module: 'drvsos.tg_stale', ref: 'sosstale-' + r.code }, e); } catch (x) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:285' }); } }
       out.stale.push(r.code);
     }
   }
@@ -324,11 +324,11 @@ async function route(o) {
   if (method === 'GET' && p[1]) {
     const r = D.db.prepare('SELECT * FROM driver_sos WHERE code=?').get(decodeURIComponent(p[1]));
     if (!r) throw nf('التنبيه غير موجود');
-    let _ph = ''; try { const _d = D.db.prepare('SELECT phone FROM drivers WHERE code=?').get(String(r.driver || '')); _ph = (_d && _d.phone) || ''; } catch (e) {}   // 2026-12-15: زرار اتصال حقيقي في شاشة الطوارئ
+    let _ph = ''; try { const _d = D.db.prepare('SELECT phone FROM drivers WHERE code=?').get(String(r.driver || '')); _ph = (_d && _d.phone) || ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:327' });}   // 2026-12-15: زرار اتصال حقيقي في شاشة الطوارئ
     return send(res, 200, Object.assign({}, r, { driver_phone: _ph, report_code: r.report || null, points: points(r.code).points, status_ar: STATUS[r.status] || r.status })), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'ack') return send(res, 200, ack(decodeURIComponent(p[1]), u)), true;
-  if (method === 'POST' && p[1] && p[2] === 'close') { let b = {}; try { b = (await readBody(o.req)) || {}; } catch (e) { b = {}; } return send(res, 200, close(decodeURIComponent(p[1]), u, (b && b.note) || '')), true; }
+  if (method === 'POST' && p[1] && p[2] === 'close') { let b = {}; try { b = (await readBody(o.req)) || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'drvsos.js:331' }); b = {}; } return send(res, 200, close(decodeURIComponent(p[1]), u, (b && b.note) || '')), true; }
   return false;
 }
 
