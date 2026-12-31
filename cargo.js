@@ -34,9 +34,12 @@ const SEED_TRAILERS = [
 // بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): المصدر الوحيد لأنواع البضاعة بقى cargotypes.js — مفيش قايمة مكتوبة هنا
 const SEED_CARGO = require('./cargotypes').seedRows();
 
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد): البذر بيجري في **كل تشغيل** بـINSERT OR IGNORE — أي نوع جديد في
+//   cargotypes.CANON بينزل تلقائيًا لقاعدة شغالة. كان قبل كده «لو الجدول فاضي» فقط، فالقايمة
+//   كبرت في الكود والجدول فضل على القديم (٤٦ في الشاشة و٢٥ في الجدول).
+//   تعديلات الأدمن على الأنواع الموجودة مابتتلمسش (OR IGNORE على الـcode)، والحذف مش تلقائي —
+//   شوف orphans() تحت.
 function seedIfEmpty() {
-  const n = D.db.prepare('SELECT count(*) c FROM cargo_types').get().c;
-  if (n) return 0;
   let i = 0;
   for (const [code, ar, en] of SEED_TRAILERS) D.db.prepare('INSERT OR IGNORE INTO trailer_types (code,name_ar,name_en,active,sort) VALUES (?,?,?,1,?)').run(code, ar, en, ++i);
   i = 0;
@@ -48,6 +51,13 @@ function seedIfEmpty() {
 }
 
 const cargoList = (all) => D.db.prepare(`SELECT * FROM cargo_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
+// تقرير: أنواع في الجدول ومش في القايمة المعتمدة (CANON). **بيتقرا بس** — الحذف قرار بشري.
+function orphans() {
+  try {
+    const canon = new Set((require('./cargotypes').CANON || []).map((r) => String(r[0])));
+    return cargoList(true).filter((r) => !canon.has(String(r.code))).map((r) => ({ code: r.code, name_ar: r.name_ar, active: r.active }));
+  } catch (e) { return []; }
+}
 // 2026-12-21 (أداء، بند main): trailer_types كانت تُقرأ في كل نداء codeOfBody — ٢٧٠ استعلام في computeAll واحدة.
 // قراءة واحدة لكل إصدار بيانات، وبنرجّع نسخة من المصفوفة حتى ما يعدّلهاش مستدعٍ.
 let _trlCache = { ver: -1, all: [], active: [] };

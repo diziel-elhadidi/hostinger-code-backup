@@ -491,6 +491,22 @@ function migrate() {
       setFlag('exp_cats_road_v1');
     }
   } catch (e) { console.error('exp_cats_road_v1: ' + (e && e.message)); }
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد): مزامنة قوايم الإعدادات مع meta.DEFAULT_LISTS في كل تشغيل —
+  //   الإضافة بس (union)، ومفيش flag جديد لكل بند. الحذف مش تلقائي: البند اللي اتشال من
+  //   القايمة المعتمدة بيفضل في الجدول لحد ما حد يقرر — تقرير الفرق في cargo.orphans() وأنواع العربيات تحت.
+  try {
+    const _DEF = require('./meta').DEFAULT_LISTS || {};
+    const _row = db.prepare("SELECT v FROM settings WHERE k='lists'").get();
+    const _L = _row ? (JSON.parse(_row.v) || {}) : {};
+    let _changed = false;
+    for (const [k, arr] of Object.entries(_DEF)) {
+      if (!Array.isArray(arr)) continue;
+      const cur = Array.isArray(_L[k]) ? _L[k].slice() : [];
+      for (const item of arr) if (!cur.includes(item)) { cur.push(item); _changed = true; }
+      _L[k] = cur;
+    }
+    if (_changed) db.prepare("INSERT INTO settings(k,v) VALUES('lists',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(_L));
+  } catch (e) { console.error('lists_sync: ' + (e && e.message)); }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
 const SCHEMA_VER = '2026-12-23-clientclass';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
