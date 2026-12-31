@@ -358,4 +358,19 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, driverWeight, decideDriverWeight, ticketOf, partsOf, SIDES, DRV_STATES, DRV_OPS_ROLES, legalLimit, LIGHT_TYPES, NO_LIMIT_EXEMPT, typeCovered };
+// DEF-213 (٣١ ديسمبر ٢٠٢٦): وزن الميزان مقابل **وزن الطلب** — مش مقابل التفريغ بس.
+// ده اللي بيقول للعميل «اللي اتحمّل مش اللي طلبته» قبل المحاسبة.
+// المصدر: وزن التحميل المعتمد من weigh_tickets، والكمية المتفق عليها من النقلة (qty_plan) أو العرض (tons).
+function overOrdered(opCode) {
+  const K = require('./compute');
+  const o = (K.computeAll().maps.ops || new Map()).get(String(opCode || '')) || {};
+  let ordered = Number(o.qty_plan || 0);
+  if (!(ordered > 0)) { try { const f = (K.computeAll().maps.off || new Map()).get(String(o.offer || '')) || {}; ordered = Number(f.qty_plan || f.tons || 0); } catch (e) { } }
+  let loaded = 0;
+  try { const w = D.db.prepare('SELECT load_weight FROM weigh_tickets WHERE operation=? ORDER BY rowid DESC LIMIT 1').get(String(opCode || '')) || {}; loaded = Number(w.load_weight || 0); } catch (e) { loaded = 0; }
+  if (!(ordered > 0) || !(loaded > 0)) return { ordered: ordered || 0, loaded: loaded || 0, diff: 0, over: false };
+  const diff = Math.round((loaded - ordered) * 1000) / 1000;
+  return { ordered, loaded, diff, over: diff > 0.001 };
+}
+
+module.exports = { overOrdered, ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, driverWeight, decideDriverWeight, ticketOf, partsOf, SIDES, DRV_STATES, DRV_OPS_ROLES, legalLimit, LIGHT_TYPES, NO_LIMIT_EXEMPT, typeCovered };
