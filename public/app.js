@@ -13409,7 +13409,7 @@ async function contractsSheet() {
   const box = h('div', { class: 'spk-list' });
   const draw = () => {
     const rows = list.map((c) => {
-      const head = h('div', {}, h('b', {}, (c.kind === 'open' ? 'طلبات متعددة' : c.kind === 'fixed' ? 'عقد سعر ثابت' : 'عقد مفتوح') + ' #' + c.id), h('span', { class: 'badge', style: 'margin-inline-start:8px;background:' + (c.status === 'متسعّر' ? '#D7F5E3' : '#FFE699') }, c.status));
+      const head = h('div', {}, h('b', {}, tr(c.kind === 'open' ? 'طلبات متعددة' : c.kind === 'fixed' ? 'عقد سعر ثابت' : 'عقد مفتوح') + ' #' + c.id), h('span', { class: 'badge', style: 'margin-inline-start:8px;background:' + (c.status === 'متسعّر' ? '#D7F5E3' : '#FFE699') }, c.status));
       const meta = h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:4px' }, [(c.from_place || '') + ' ← ' + (c.to_place || ''), c.qty_value ? (fmtNum(c.qty_value) + ' ' + tr(c.qty_unit || '')) : c.quantities, c.duration, c.trucks_count ? trf('{n} عربية', { n: c.trucks_count }) : '', c.company, c.pay_method ? (CTR_PAY_AR[c.pay_method] + (c.pay_days ? ' ' + c.pay_days + ' يوم' : '')) : '', c.price ? ('السعر: ' + fmtNum(c.price) + ' ' + (c.price_cur || 'EGP') + ' ' + (CTR_BASIS_AR[c.price_basis || 'trip'] || '')) : '', c.ins_type ? (c.ins_type === 'insured' ? ('التأمين: مؤمن — قيمة معلنة ' + fmtNum(c.cargo_value || 0) + ' + تأمين ' + fmtNum(c.ins_premium || 0) + ' ' + (c.price_cur || 'EGP') + (c.total_price ? ' • الإجمالي ' + fmtNum(c.total_price) : '')) : 'التأمين: غير مؤمن — المسؤولية محدودة بالسقف المتفق عليه') : ''].filter(Boolean).join(' • '));
       const kids = [head, meta];
       if (['متسعّر', 'بانتظار العميل', 'بانتظار الإدارة', 'معتمد'].includes(String(c.status))) {
