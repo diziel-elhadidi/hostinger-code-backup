@@ -450,7 +450,18 @@ function computeAll(opts) {
       o.cp_client_source = _cp.client_price_source; o.cp_agreed_client = _cp.agreed_client;   // سطور «قيمة النقل المتفق عليها» في invoices.js بتقراهم
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
-    o._vat = hasC && String(o.c_vat == null ? '' : o.c_vat).trim() !== 'لا' && (() => { try { return require('./vatguard').vatApplies(o, require('./db').getSettings()); } catch (e) { return String(o.c_vat == null ? '' : o.c_vat).trim() === 'نعم'; } })();     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 323618708: «يبقو واحد مفيش مسارين»): الضريبة ليها مسار واحد — vatguard.vatApplies.
+    //   المسار البديل اللي كان في الـcatch اتشال: كان بيعيد كتابة القاعدة ويحسب بطريقة تانية لو vatguard رمت.
+    //   وشرط «مش لا» اللي كان قبل النداء اتشال كمان — vatApplies بتتعامل مع «لا» بنفسها.
+    //   دلوقتي: vatguard رمت ⇒ الحساب يقف بصوت (VAT_GUARD_FAILED) + صف تدقيق. مفيش تخمين.
+    o._vat = hasC && (() => {
+      try { return require('./vatguard').vatApplies(o, require('./db').getSettings()); }
+      catch (e) {
+        try { require('./db').audit('system', 'vat_guard_failed', 'operations', o.code || null, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { }
+        const x = new Error('تعذّر تحديد تفعيل الضريبة على الطلب — الحساب موقوف لحد ما المشكلة تتصلّح.');
+        x.code = 'VAT_GUARD_FAILED'; x.status = 409; throw x;
+      }
+    })();     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
     // 2026-12-14 (قرار محمد عبر main): وعاء الضريبة اختيار على النقلة — value (افتراضي = سلوك النهاردة) أو commission
     let _vbmRaw = String(o.vat_base_mode || '').trim();
     // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300111282): قاعدة الضريبة **سؤال إجباري على كل طلب** — «إجمالي» أو «عمولة».
