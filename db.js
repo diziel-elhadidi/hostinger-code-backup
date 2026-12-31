@@ -879,7 +879,10 @@ function insert(e, obj, user) {
   if (_wantCode) { try { _keepCode = !db.prepare('SELECT 1 AS x FROM "' + String(e) + '" WHERE code=?').get(_wantCode); } catch (err) { _keepCode = false; } }
   const code = _keepCode ? _wantCode : nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
-  const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
+  // DEF-051 (SIGNUP-CREATES-NO-PARTY، ٣١ ديسمبر ٢٠٢٦): لو user مش متبعت (مسار التسجيل قبل ما الاسم يتحدد)
+  // القيمة كانت undefined، وSQLite بيرفض يربطها ⇒ الإدخال كله يفشل ويتبلع في try، والمستخدم يفضل بكود طرف
+  // من غير صف طرف (كل شاشات البوابة ٤٠٤). undefined ⇒ NULL.
+  const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user ?? null, user ?? null];
   if (TEST_ENTITIES.includes(e)) {
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main، بعد تشخيص client-docs-gate):
     // **الوسم بيتحط من زارع البيانات التجريبية بس** — أو من بيئة تيست حقيقية.
