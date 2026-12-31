@@ -202,6 +202,12 @@ function computeAll(opts) {
   for (const _p of (R.parties || [])) _p.type = String(_p.type || '');
   const by = (arr) => new Map(arr.map(r => [r.code, r]));
   const emp = by(R.employees), par = by(R.parties), trk = by(R.trucks), drv = by(R.drivers), off = by(R.offers), ops = by(R.operations);
+  // LEDGER-PARTY-CODE-MISSING (٣١ ديسمبر ٢٠٢٦، قرار main «ب»): فلتر التيست بيشيل الأطراف التجريبية من par
+  // وبيسيب حركاتها (is_test = 0) ⇒ الشاشة كانت تكتب «كود غير موجود» وهي كذبة (٢٠٠ من ٢٠٢ على برود).
+  // القرار: الحركة تفضل ظاهرة بلِيبل صادق «طرف تجريبي (مستبعد)» — للعرض بس، مش للاستبعاد.
+  const TEST_PARTY_LABEL = 'طرف تجريبي (مستبعد)';
+  let parTest = new Map();
+  try { parTest = by(D.withTest(() => D.allRows('parties')).filter((p) => +p.is_test === 1)); } catch (e) { parTest = new Map(); }
   // 2026-12-08: المؤرشف يبقى في الخرائط (حتى تبقى أسماء السائقين ترد داخل النقلات) ويُزال من قوائم الكيانات
   // الرقم القومي المؤقت: علم واضح لكل صف حتى تفرّقه الشاشات والمستندات عن الحقيقي
   try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) { console.error('compute nid flag: ' + (e && e.message)); }
@@ -228,7 +234,8 @@ function computeAll(opts) {
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية
-    r.party_name = p ? p.name : (r.party ? 'كود غير موجود' : ''); r.party_name_en = p ? (p.name_en || '') : (r.party ? 'unknown code' : ''); r.party_type = p ? p.type : ''; r.cur = curOf(r.currency); r.currency = r.cur;
+    const pt = p ? null : parTest.get(r.party);   // طرف تجريبي مستبعد من العرض — يفضل ظاهر بلِيبل صادق
+    r.party_name = p ? p.name : (pt ? TEST_PARTY_LABEL : (r.party ? 'كود غير موجود' : '')); r.party_name_en = p ? (p.name_en || '') : (pt ? 'test party (excluded)' : (r.party ? 'unknown code' : '')); r.party_type = p ? p.type : (pt ? pt.type : ''); r.party_test = pt ? 1 : 0; r.cur = curOf(r.currency); r.currency = r.cur;
     r.vat = inv ? mul(r.net, blank(r.vat_rate) ? (N(S.vat_rate) || require('./ratedefaults').DEFAULT_VAT_RATE) : r.vat_rate) : null;
     r.total = blank(r.net) ? null : round2(N(r.net) + N(r.vat));
     r._hold = r.void !== 'نعم' && (r.review === 'بانتظار الاعتماد' || r.review === 'مرفوض'); r._void = r.void === 'نعم' || r._hold; r.state = r.void === 'نعم' ? 'ملغى' : r._hold ? r.review : 'سارٍ';   // PH-10-F03: القيد اليدوي لا يُرحَّل (لا يدخل أي حساب) قبل اعتماد شخص آخر                 // القيد الملغى يبقى في السجل لكنه لا يدخل في أي حساب
