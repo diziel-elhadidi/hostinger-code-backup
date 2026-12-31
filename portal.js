@@ -3452,6 +3452,16 @@ async function route(ctx) {
       // `perms.fleet` يحرس **إضافة عربيات وسواقين** بس. مصروفات العربية وسقف المصروف
       // بيحرسهم **الملكية** (`ownsTruck`) — حارس بيمنع مالك من مصروف عربيته شلل مش أمان.
       const _fleetAddOnly = ['trucks', 'drivers'].includes(p[1]) && !(p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || '')));
+      // 318947566 (قرار محمد، ٣١ ديسمبر ٢٠٢٦): نقل العربية لمزود تاني حر — المالك بينقل بنفسه،
+      // من غير موظف ومن غير موافقة. الإشعار للقديم والجديد والسجل في vendor_truck_links بيمشي في نفس الدالة.
+      if (p[1] === 'trucks' && p[2] && p[3] === 'transfer' && kind === 'owner') {
+        const tkT = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tkT) throw nf('العربية غير موجودة');
+        if (!require('./linking').ownsTruck(tkT.code, party.code)) throw forbid('العربية دي مش على حسابك — النقل لصاحبها.');
+        const VTL = require('./vendortrucklinks');
+        const outT = VTL.applyTransfer(tkT.code, b, u);
+        D.bump();
+        return send(res, 200, outT), true;
+      }
       if (_fleetAddOnly && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
       // OWNER-ONLY-403 (٢٨ ديسمبر ٢٠٢٦ — أمر main): وحدة الوقود ومصروفات العربية للمالك/المورد.
       // حساب عميل على أي مسار منهم بيرد **٤٠٣ صريح** — مش ٢٠٠ فاضي ولا سقوط على ٤٠٤،

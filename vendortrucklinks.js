@@ -53,8 +53,10 @@ function inService(code) {
   return row ? 'العربية في خدمة (رحلة ' + row.code + ' — ' + row.status + ')' : null;
 }
 
-function linkTruck(code, body, u) {
-  if (!u || !ADMINS.includes(u.role)) throw forbid('ربط/نقل العربية بين المزودين للتشغيل أو الإدارة');
+// 318947566 (قرار محمد، ٣١ ديسمبر ٢٠٢٦): «نقل العربية بين مزودين حر — من غير موظف ومن غير موافقة.
+// المالك بينقل بنفسه، وإشعار للمزود القديم والجديد.» ⇒ applyTransfer هي المسار الوحيد للنقل،
+// وبتتنادى من مسار الموظف ومن مسار المالك في البوابة. مفيش أي خطوة موافقة أو مراجعة في النص.
+function applyTransfer(code, body, u) {
   const t = truckRow(code); if (!t) throw nf('عربية غير موجودة: ' + clip(code, 40));
   const busy = inService(t.code); if (busy) throw conflict(busy);
   const supplier = clip(body && body.supplier, 40);
@@ -75,6 +77,11 @@ function linkTruck(code, body, u) {
   // اللي بيتطلب: إشعار للطرفين (القديم خرج · الجديد بقى تحت مسؤوليته) + السجل فوق (من/إلى/مين).
   notifyParties(t, cur ? cur.supplier : null, supplier, sp, now);
   return { ok: true, truck: t.code, supplier, previous: cur ? cur.supplier : null, notified: [cur ? cur.supplier : null, supplier].filter(Boolean) };
+}
+
+function linkTruck(code, body, u) {
+  if (!u || !ADMINS.includes(u.role)) throw forbid('ربط/نقل العربية بين المزودين للتشغيل أو الإدارة');
+  return applyTransfer(code, body, u);
 }
 
 // إشعار الطرفين — إشعار مش استئذان: مفيش حد بيوافق على النقل، بس مفيش حد بيتفاجئ بيه.
@@ -127,4 +134,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, linkTruck, unlinkTruck, historyOf, activeOf, report, inService, ADMINS, ACTIVE, ENDED, ACTIVE_TRIP };
+module.exports = { route, linkTruck, applyTransfer, unlinkTruck, historyOf, activeOf, report, inService, ADMINS, ACTIVE, ENDED, ACTIVE_TRIP };
