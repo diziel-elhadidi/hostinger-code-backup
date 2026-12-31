@@ -27,8 +27,14 @@ const NEW = 'مصر';
     const p = path.join(ROOT, dir);
     if (!fs.existsSync(p)) continue;
     for (const f of walk(p)) {
+      // قرار main (٣١ ديسمبر ٢٠٢٦): عنوان المتحكم في البيانات **يفضل** في المستندات القانونية
+      // (سياسة الخصوصية والشروط) لأن القانون بيطلبه — استثناء مسمّى بمساره بالحرف، وأي صفحة
+      // عامة تانية فيها العنوان لسه بتفشل.
+      const LEGAL_ADDRESS_OK = ['public/privacy/index.html', 'public/ar/privacy/index.html', 'public/terms/index.html'];
+      const rel = path.relative(ROOT, f).split(path.sep).join('/');
+      if (LEGAL_ADDRESS_OK.indexOf(rel) >= 0) continue;
       let t = ''; try { t = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
-      if (t.indexOf(OLD) >= 0) hits.push(path.relative(ROOT, f));
+      if (t.indexOf(OLD) >= 0) hits.push(rel);
     }
   }
   ok(hits.length === 0, 'مفيش «' + OLD + '» في public/ ولا templates/', hits.join(', '));
