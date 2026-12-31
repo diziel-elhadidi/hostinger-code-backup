@@ -3547,7 +3547,7 @@ async function route(ctx) {
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw forbid('العربية دي مش على حسابك — مصروفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
         if (TR.tooMany('ptrkexp|' + u.id, 30)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
-        const actor2 = { role: 'data', username: u.username, name: u.name };
+        const actor2 = { role: u.role, username: u.username, name: u.name };   // PORTAL-FAKE-STAFF-ROLE: رول المستخدم الحقيقي، مش 'data'
         const inp = { date: String(b.date || K.todayISO()).slice(0, 10), category: String(b.category || '').trim(), amount: b.amount, details: String(b.details || '').trim(), truck: tk.code };
         if (b.method) inp.method = String(b.method);
         // 2026-12-08 (بند ١٧): السقف الشهري للعربية — لا حد أدنى من الشركة ولا تجاوز من الستاف
@@ -3562,7 +3562,7 @@ async function route(ctx) {
           if (!Number.isFinite(_amt) || _amt <= 0) throw bad('اكتب مبلغ المصروف');
           if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
         } else { _capFlag = 'بدون سقف محدد'; }
-        const prep = ctx.prepare('expenses', inp, actor2, null, { source: 'تطبيق' });
+        const prep = ctx.prepare('expenses', inp, actor2, null, { source: 'تطبيق', allowFields: Object.keys(inp) });   // PORTAL-FAKE-STAFF-ROLE: القايمة الصريحة بتحمي
         const exCode = D.tx(() => {
           const code2 = D.insert('expenses', prep.out, u.username); if (prep.after) prep.after(code2);
           if (b.name && b.data) { const EX4 = require('./extras'); const f4 = EX4.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
@@ -3593,7 +3593,7 @@ async function route(ctx) {
         let tcode = ex ? ex.code : null;
         D.tx(() => {
           if (!tcode) {
-            const prep = ctx.prepare('trailers', { plate, supplier: party.code, type: String(b.type || '').trim() || null, license_exp: b.license_exp || null }, { role: 'data', username: u.username, name: u.name }, null, { source: 'تطبيق' });
+            const prep = ctx.prepare('trailers', { plate, supplier: party.code, type: String(b.type || '').trim() || null, license_exp: b.license_exp || null }, { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', allowFields: ['plate','supplier','type','license_exp'] });   // PORTAL-FAKE-STAFF-ROLE
             tcode = D.insert('trailers', prep.out, u.username); if (prep.after) prep.after(tcode);
           }
           D.update('trucks', tk.code, { trailer: tcode }, u.username);
@@ -3620,7 +3620,7 @@ async function route(ctx) {
       if (p[1] === 'trucks' && !p[2] && (kind === 'supplier' || kind === 'owner')) {       // المورد أو المالك يضيف شاحنة (مواصفة محمد 2026-12-08)
         const _mineTruck = (r) => (kind === 'owner' ? (String(r.owner1 || '') === party.code || String(r.owner2 || '') === party.code) : r.supplier === party.code);
         if (waiting('trucks', _mineTruck) >= 50) throw bad('لديك شاحنات كثيرة ما زالت قيد المراجعة. انتظر اعتمادها أولًا.');
-        const actor = { role: 'data', username: u.username, name: u.name };
+        const actor = { role: u.role, username: u.username, name: u.name };   // PORTAL-FAKE-STAFF-ROLE: رول المستخدم الحقيقي، مش 'data'
         const g = (k) => String(b[k] == null ? '' : b[k]).trim();
         const miss = [['head_plate', 'لوحة الرأس'], ['type', 'نوع المركبة'], ['tons', 'أقصى حمولة'], ['brand', 'الماركة'], ['chassis', 'رقم الشاسيه'], ['license_owner_name', 'اسم المالك في الرخصة']].filter(([k]) => !g(k)).map(x => x[1]);
         if (miss.length) throw bad('لازم تكمل: ' + miss.join('، '));
@@ -3641,12 +3641,12 @@ async function route(ctx) {
         if (poa === STG.POA_WAIT) bodyIn.approval_note = note;
         // UJ-OWNER-04: المالك بيتكتب owner1 (ملكية)، والمورد بيتكتب supplier — الاعتماد عند ديزل في الحالتين
         const _onTruck = kind === 'owner' ? { owner1: party.code } : { supplier: party.code };
-        const { out } = ctx.prepare('trucks', Object.assign(bodyIn, _onTruck), actor, null, { source: 'تطبيق' });
+        const { out } = ctx.prepare('trucks', Object.assign(bodyIn, _onTruck), actor, null, { source: 'تطبيق', allowFields: FIELDS });   // PORTAL-FAKE-STAFF-ROLE: القايمة الصريحة بتحمي
         let tl = null;
         if (hasTr) { const ID = require('./identity'); const k = ID.plateKey(tp); const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === k);
           if (ex && ex.supplier !== party.code) throw require('./msgs').err('TRAILER_TAKEN_BY_SUPPLIER', { trailer: tp }, bad);
           if (ex) tl = { code: ex.code };
-          else tl = ctx.prepare('trailers', { plate: tp, supplier: party.code, type: g('trailer_type'), len_m: g('trailer_len') || null, axles: g('trailer_axles') || null, license_exp: g('trailer_exp') || null }, actor, null, { source: 'تطبيق' }).out; }
+          else tl = ctx.prepare('trailers', { plate: tp, supplier: party.code, type: g('trailer_type'), len_m: g('trailer_len') || null, axles: g('trailer_axles') || null, license_exp: g('trailer_exp') || null }, actor, null, { source: 'تطبيق', allowFields: ['plate','supplier','type','len_m','axles','license_exp'] }).out; }
         const code = D.tx(() => { let tcode = tl && tl.code; if (tl && !tl.code) tcode = D.insert('trailers', tl, u.username); if (tcode) out.trailer = tcode; const cc = D.insert('trucks', out, u.username);
           D.audit(u.username, 'truck_create_portal', 'trucks', cc, { poa, trailer: tcode || null, areas: bodyIn.work_areas || null, kind }); return cc; });
         return send(res, 200, { code, poa_state: poa, poa_note: note }), true;
