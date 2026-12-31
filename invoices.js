@@ -872,6 +872,21 @@ function createFromOp({ opCode, dueDays, user, notes }) {
         .run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total);
     }
     try { db.prepare('UPDATE invoices SET fingerprint=? WHERE invoice_no=?').run(invoiceFingerprint(invNo), invNo); } catch (e) { console.error('fingerprint:', e.message); }
+    // INVOICE-ISSUE-NOT-POSTED-TO-LEDGER (٣١ ديسمبر ٢٠٢٦): الفاتورة كانت بتتكتب في invoices وبس، والدفتر
+    // (وكشف العميل والأعمار والائتمان) مش شايفها ⇒ «إجمالي الفواتير 0» ورصيد بالسالب و«ائتمان آمن» على عميل مدين.
+    // القرار: الإصدار يرحّل قيد «فاتورة عميل» في الدفتر، جوّه نفس المعاملة، وبمفتاح منع تكرار على رقم الفاتورة.
+    try {
+      const _dup = db.prepare("SELECT code FROM ledger WHERE type='فاتورة عميل' AND doc_no=?").get(invNo);
+      if (!_dup) {
+        D.insert('ledger', {
+          date: issue, type: 'فاتورة عميل', party: o.client || null, operation: opCode || null,
+          doc_no: invNo, net: subtotal, currency: currency, vat_rate: vatRate,
+          review: 'معتمد', is_test: _isTestOp(o),
+          notes: ('فاتورة ' + invNo + ' — قبل الضريبة ' + subtotal + ' + ضريبة ' + vatAmount + ' = ' + total).slice(0, 400),
+        }, user);
+        audit(user, 'invoice_ledger_post', invNo, { net: subtotal, vat: vatAmount, total: total });
+      }
+    } catch (e) { const er = new Error('تعذّر ترحيل الفاتورة إلى الدفتر — الفاتورة لم تُصدر: ' + String((e && e.message) || e)); er.status = 400; er.code = 'INVOICE_LEDGER_POST_FAILED'; throw er; }
     audit(user, 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase });
     // SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر ٢٠٢٦): العجز مابيخصمش من الفاتورة — الفاتورة بتفضل زي ما اتعملت،
     //   والعجز بيطلع إشعار دائن منفصل مربوط بالفاتورة والنقلة (مدين إيراد / دائن عميل).
