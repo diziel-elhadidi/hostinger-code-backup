@@ -242,5 +242,29 @@ const D = H.D;
     N.ok(noPerm.status === 403, 'حساب بلا صلاحية مالك/أسطول ⇒ ٤٠٣', noPerm.status + ' ' + String(noPerm.body).slice(0, 90));
   } catch (e) { N.ok(false, 'UJ-AQD-3 وقع', String((e && e.message) || e)); }
 
+  // ===== 3470 · BR-02 — ٤ مفاتيح pay_sched_* مقابل ٣ مراحل سداد =====
+  // الادعاء: meta.js فيها ٤ مفاتيح pay_sched_* بينما BR-02 ١٠/٥٠/٤٠. الفحص بيقيس الجدول المطبّق فعلًا.
+  try {
+    const D2 = require('../db');
+    const fresh = () => { try { delete require.cache[require.resolve('../paysched')]; } catch (e) {} return require('../paysched'); };
+    const setS = (o) => { for (const k of Object.keys(o)) D2.db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, JSON.stringify(o[k])); D2.bump(); };
+    const dflt = fresh().pcts();
+    N.ok(JSON.stringify(dflt) === JSON.stringify([10, 50, 40]) && dflt[0] + dflt[1] + dflt[2] === 100,
+      'الافتراضي المطبَّق ٣ مراحل ١٠/٥٠/٤٠ = BR-02', JSON.stringify(dflt));
+    setS({ pay_sched_contract: 30 });
+    const withContract = fresh().pcts();
+    N.ok(JSON.stringify(withContract) === JSON.stringify([10, 50, 40]),
+      'pay_sched_contract مش مرحلة رابعة: قيمته ٣٠ مش بتغيّر الجدول', JSON.stringify(withContract));
+    setS({ pay_sched_deposit: 20, pay_sched_after_load: 40, pay_sched_before_unload: 40 });
+    const custom = fresh().pcts();
+    N.ok(JSON.stringify(custom) === JSON.stringify([20, 40, 40]), 'الجدول بيتحرك بإعدادات المالك (٢٠/٤٠/٤٠)', JSON.stringify(custom));
+    setS({ pay_sched_deposit: 20, pay_sched_after_load: 50, pay_sched_before_unload: 40 });   // مجموعه ١١٠
+    const badSum = fresh().pcts();
+    N.ok(JSON.stringify(badSum) === JSON.stringify([10, 50, 40]), 'مجموع مش ١٠٠ ⇒ رجوع للأصل ١٠/٥٠/٤٠ مش تقسيم غلط', JSON.stringify(badSum));
+    setS({ pay_sched_deposit: '', pay_sched_contract: 10, pay_sched_after_load: 50, pay_sched_before_unload: 40 });
+    const legacy = fresh().pcts();
+    N.ok(JSON.stringify(legacy) === JSON.stringify([10, 50, 40]), 'توافق خلفي: مفيش deposit ⇒ contract بديله، لسه ٣ مراحل', JSON.stringify(legacy));
+  } catch (e) { N.ok(false, 'BR-02 (3470) وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
