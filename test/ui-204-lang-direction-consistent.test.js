@@ -3,7 +3,10 @@
 const fs = require('fs'), path = require('path');
 let ok = 0, bad = 0;
 const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+// ٣١ ديسمبر ٢٠٢٦: منطق اللغة/الاتجاه انتقل لملف inline منفصل (public/_inline/index-lang.js)؛
+//   الفحص كان بيقرا index.html لوحده فكان بيقول «الميزة اتشالت» وهي موجودة. بنقرا الاتنين.
+const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+  + '\n' + fs.readFileSync(path.join(__dirname, '..', 'public', '_inline', 'index-lang.js'), 'utf8');
 const pick = (html.match(/function pick\(\)\{[^}]*\}/) || [''])[0];
 console.log('UI-204 — اتجاه ولغة ثابتين');
 t(!/navigator\.language/.test(pick), 'مفيش استنتاج لغة من الموبايل');

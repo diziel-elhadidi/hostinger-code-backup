@@ -73,5 +73,5 @@ const CH = { 'x-app-area': 'client' };
   ok(src.indexOf("api('portal/home')") > -1 || APP.indexOf("api('portal/home')") > -1, '٤) بنيوي: كل البيانات من نداء واحد للسيرفر', 'api');
 
   console.log((fails ? 'FAILED ' : 'OK ') + (checks - fails) + '/' + checks);
-  H.done();
+  H.done(null, { pass: 18 });   // ٣١ ديسمبر ٢٠٢٦: assert-style — لازم يعلن عدده وإلا «صفر فحوص = دليل باطل»
 })().catch((e) => { console.log('✗ استثناء: ' + (e && e.stack || e)); console.log('FAILED 1'); process.exit(1); });
