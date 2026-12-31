@@ -34,6 +34,8 @@ const GENERAL = ['عام', 'general'];
 const TON_UNIT = ['طن', 'بالوزن (طن)', 'ton', 'tons'];
 const PENDING_POA = ['مستني توكيل', 'بانتظار توكيل', 'مستنى توكيل'];
 const YES = ['نعم', 'yes', 'true', '1'];
+// UJ-ORDER-20 (٣١ ديسمبر): «لا» كانت مرفوضة في مسار الطلب لأن الفاليديتور بينده isYes مرتين — محتاجين isNo.
+const NO = ['لا', 'لأ', 'no', 'false', '0'];
 const ACTIVE = ['نشط', 'نشطة', 'فعال', 'مفعل', 'مفعّل', 'active'];
 const VALID_LICENCE = ['ساري', 'سارية', 'valid'];
 
@@ -87,7 +89,8 @@ module.exports = {
   isTonUnit: (v) => oneOf(v, TON_UNIT),
   isPendingPoa: (v) => oneOf(v, PENDING_POA),
   isYes: (v) => oneOf(v, YES),
+  isNo: (v) => oneOf(v, NO),
   isActive: (v) => oneOf(v, ACTIVE),
   isValidLicence: (v) => oneOf(v, VALID_LICENCE),
-  LISTS: { CANCELED, INACTIVE, APPROVED, EXPIRED, GENERAL, TON_UNIT, PENDING_POA, YES, ACTIVE, VALID_LICENCE }
+  LISTS: { CANCELED, INACTIVE, APPROVED, EXPIRED, GENERAL, TON_UNIT, PENDING_POA, YES, NO, ACTIVE, VALID_LICENCE }
 };
