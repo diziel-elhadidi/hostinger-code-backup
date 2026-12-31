@@ -34,7 +34,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
   async function openBol(no) {
     var d;
     try { d = await api('portal/client-room/bol/' + encodeURIComponent(no)); }
-    catch (e) { toast(tr(e.message), true); return; }
+    catch (e) { (e && e.cancelled) || toast(tr(e.message), true); return; }
     var b = d.bol, r = b.route || {}, p = b.parties || {}, c = b.cargo || {}, t = b.truck || {}, m = b.money || {}, dl = b.delivery || {};
     function line(l, v) { return h('div', { class: 'rv-brow' }, h('span', {}, l), h('b', {}, v == null || v === '' ? '—' : String(v))); }
     var body = h('div', { class: 'rv-bol' },

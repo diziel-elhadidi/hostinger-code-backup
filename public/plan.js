@@ -77,7 +77,7 @@
           const r = p.id ? await api('portal/plans/' + p.id, { method: 'PUT', body }) : await api('portal/plans', { method: 'POST', body });
           closeModal(); toast('اتحفظت الخطة' + (r.est_price ? ' — السعر التقديري ' + money(r.est_price, r.est_cur) : ''));
           if (after) after();
-        } catch (e) { save.disabled = false; err.textContent = tr(e.message); }
+        } catch (e) { save.disabled = false; err.textContent = (e && e.cancelled) ? '' : tr(e.message); }
       };
 
       modal(p.id ? 'تعديل خطة نقل' : 'خطة نقل جديدة',
@@ -92,7 +92,7 @@
     }
 
     // ---------- تنفيذ أمر على خطة ----------
-    const act = async (path, body, okMsg) => { try { const r = await api(path, { method: 'POST', body: body || {} }); if (okMsg) toast(okMsg); draw(); return r; } catch (e) { toast(tr(e.message), true); return null; } };
+    const act = async (path, body, okMsg) => { try { const r = await api(path, { method: 'POST', body: body || {} }); if (okMsg) toast(okMsg); draw(); return r; } catch (e) { (e && e.cancelled) || toast(tr(e.message), true); return null; } };
 
     const planCard = (pl) => {
       const badgeBg = pl.locked ? '#C6EFCE' : pl.status === 'مسودة' ? '#EDEDED' : '#BDD7EE';

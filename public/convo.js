@@ -167,8 +167,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           }
         }
         if (!live) t.remove();
-      } catch (e) { t.remove(); toast(tr(e.message)); }
-      } catch (e) { t.remove(); toast(tr(e.message)); }
+      } catch (e) { t.remove(); (e && e.cancelled) || toast(tr(e.message)); }
+      } catch (e) { t.remove(); (e && e.cancelled) || toast(tr(e.message)); }
       finally { st.busy = false; ta.focus(); }
     }
     sendB.addEventListener('click', submit);

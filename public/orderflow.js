@@ -64,7 +64,7 @@ window.DZ_ORDERFLOW = async function (main) {
       acts.append(h('button', {
         class: 'btn gold sm', onclick: async () => {
           try { await api('orderflow/assign/' + encodeURIComponent(r.code), { method: 'POST', body: {} }); toast('الطلب بقى عليك'); await reload(); }
-          catch (e) { toast(tr(e.message), true); }
+          catch (e) { (e && e.cancelled) || toast(tr(e.message), true); }
         }
       }, 'خده لنفسي'));
     }
@@ -87,7 +87,7 @@ window.DZ_ORDERFLOW = async function (main) {
           if (!(Number(v) > 0)) { toast('اكتب سعر أكبر من صفر', true); return; }
           if (String(reason.value || '').trim().length < 5) { toast('اكتب سبب التسعير (٥ حروف على الأقل)', true); return; }
           try { await api('orderflow/price/' + encodeURIComponent(r.code), { method: 'POST', body: { price: Number(v), reason: reason.value.trim() } }); toast('تم تسعير الطلب'); await reload(); }
-          catch (e) { toast(tr(e.message), true); }
+          catch (e) { (e && e.cancelled) || toast(tr(e.message), true); }
         }
       }, 'سعّر'));
     }
@@ -105,12 +105,12 @@ window.DZ_ORDERFLOW = async function (main) {
         await api('orderflow/truck-reject/' + encodeURIComponent(code), { method: 'POST', body: { reason: why } }); toast('الشاحنة اترفضت');
       }
       await reload();
-    } catch (e) { toast(tr(e.message), true); }
+    } catch (e) { (e && e.cancelled) || toast(tr(e.message), true); }
   }
 
   async function docsAct(r, decision, reason) {
     try { await api('orderflow/docs-review/' + encodeURIComponent(r.code), { method: 'POST', body: { decision: decision, reason: reason } }); toast(decision === 'approve' ? 'الوثائق اتاعتمدت — الطلب راح طابور التسعير' : 'الوثائق اترفضت'); await reload(); }
-    catch (e) { toast(tr(e.message), true); }
+    catch (e) { (e && e.cancelled) || toast(tr(e.message), true); }
   }
 
   function drawQueue(q) {

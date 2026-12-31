@@ -30,6 +30,21 @@ if (helper) {
 }
 
 // ٣) كل مكان بيعرض خطأ بقى بيسكت على الإلغاء
+// ٢٠٢٦-١٢-٣١ (DEF-053): الفحص القديم كان بيعدّ شكل واحد بس (`err.textContent = tr(e.message)`) في app.js.
+//   المطلوب كل أشكال عرض الخطأ في كل ملفات public — أي `X.textContent = tr(v.message)` أو `toast(tr(v.message))`
+//   من غير حماية إلغاء. الحماية المقبولة: dzSilent(v) في app.js، أو (v && v.cancelled) في الملفات اللي مفيهاش dzSilent.
+const PUB = path.join(__dirname, '..', 'public');
+const pubFiles = fs.readdirSync(PUB).filter((f) => f.endsWith('.js'));
+const leftTC = [], leftToast = [];
+for (const f of pubFiles) {
+  const src = fs.readFileSync(path.join(PUB, f), 'utf8');
+  const parked = src.replace(/[A-Za-z_$][\w.$]*\.textContent = (?:dzSilent\(\w+\)|\(\w+ && \w+\.cancelled\)) \? '' : tr\(\w+\.message\)/g, '');
+  for (const m of (parked.match(/[A-Za-z_$][\w.$]*\.textContent = tr\(\w+\.message\)/g) || [])) leftTC.push(f + ': ' + m.slice(-40));
+  const parked2 = src.replace(/(?:dzSilent\(\w+\)|\(\w+ && \w+\.cancelled\)) \|\| toast\(tr\(\w+\.message\)/g, '');
+  for (const m of (parked2.match(/toast\(tr\(\w+\.message\)/g) || [])) leftToast.push(f);
+}
+ok(leftTC.length === 0, 'DEF-053: مفيش أي textContent = tr(…message) غير محمي في public', JSON.stringify(leftTC.slice(0, 5)) + ' — باقي ' + leftTC.length);
+ok(leftToast.length === 0, 'DEF-053: مفيش toast(tr(…message)) غير محمي في public', 'باقي ' + leftToast.length);
 const unguardedErr = (APP.match(/err\.textContent = tr\(e\.message\)/g) || []).length;
 const unguardedRaw = (APP.match(/err\.textContent = e\.message/g) || []).length;
 const unguardedToast = (APP.match(/(?<!dzSilent\(e\) \|\| )toast\(tr\(e\.message\)\)/g) || []).length;

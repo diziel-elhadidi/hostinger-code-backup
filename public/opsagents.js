@@ -32,11 +32,11 @@ window.DZ_OPSAGENTS = async function (main) {
       const runBtn = (a.built && a.on) ? h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => {
         ev.target.disabled = true; ev.target.textContent = '...';
         try { await api('opsagents/run', { method: 'POST', body: { agent: a.key } }); toast('الوكيل اشتغل'); await draw(); }
-        catch (e) { toast(tr(e.message), true); ev.target.disabled = false; ev.target.textContent = 'شغل الآن'; }
+        catch (e) { (e && e.cancelled) || toast(tr(e.message), true); ev.target.disabled = false; ev.target.textContent = 'شغل الآن'; }
       } }, 'شغل الآن') : null;
       const togBtn = (a.built && canToggle) ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
         try { await api('opsagents/toggle', { method: 'POST', body: { agent: a.key, on: !a.on } }); toast(!a.on ? 'الوكيل اشتغل' : 'الوكيل اتوقف'); await draw(); }
-        catch (e) { toast(tr(e.message), true); }
+        catch (e) { (e && e.cancelled) || toast(tr(e.message), true); }
       } }, a.on ? 'إيقاف' : 'شغّل الوكيل') : null;
       const cardA = h('div', { class: 'card', style: 'flex:1 1 240px;min-width:240px' });
       cardA.append(
@@ -84,12 +84,12 @@ window.DZ_OPSAGENTS = async function (main) {
           h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => {
             ev.target.disabled = true;
             try { await api('opsagents/decide', { method: 'POST', body: { id: s.id, action: 'accept' } }); toast('تم الاعتماد'); await draw(); }
-            catch (e) { toast(tr(e.message), true); ev.target.disabled = false; }
+            catch (e) { (e && e.cancelled) || toast(tr(e.message), true); ev.target.disabled = false; }
           } }, s.kind === 'price' ? 'اعتمد السعر' : 'اعتمد'),
           h('button', { class: 'btn ghost sm', type: 'button', onclick: async (ev) => {
             ev.target.disabled = true;
             try { await api('opsagents/decide', { method: 'POST', body: { id: s.id, action: 'reject' } }); toast('اترفض'); await draw(); }
-            catch (e) { toast(tr(e.message), true); ev.target.disabled = false; }
+            catch (e) { (e && e.cancelled) || toast(tr(e.message), true); ev.target.disabled = false; }
           } }, 'رفض')));
       list.append(card);
     }

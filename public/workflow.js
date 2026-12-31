@@ -17,7 +17,7 @@
 
   async function proofModal(item) {
     let d;
-    try { d = await api('workflow/' + item.id + '/proofs'); } catch (e) { toast(tr(e.message), true); return; }
+    try { d = await api('workflow/' + item.id + '/proofs'); } catch (e) { (e && e.cancelled) || toast(tr(e.message), true); return; }
     const rows = (d.rows || []).map((f) => h('div', { class: 'card', style: 'padding:8px;margin:6px 0' },
       h('div', {}, f.kind === 'link'
         ? h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, '🔗 ' + (f.title || f.url))
