@@ -1,0 +1,134 @@
+'use strict';
+// ============================================================================
+// vendorpurchase.js — P40 · UJ-VENDOR-15 / UJ-VENDOR-16 / UJ-VENDOR-17
+//   طلب شراء **واحد** بيخدم التلاتة: قطعة غيار · زيت · كاوتش — ومربوط بعربية.
+//   اللي كان: كتالوج المزود (سعر/مخزون) ومخزون المالك (parts.js) وأمر الصيانة (maintorders.js)،
+//   ومفيش مسار «طلب شراء» بيربط البند المطلوب بالعربية ويتبعت للمزود.
+//
+//   POST /api/vendor-admin/purchases            { party, item, kind, truck, qty?, note? } — طلب شراء
+//   POST /api/vendor-admin/purchases/decide     { id, ok, note?, price? } — المزود يقبل/يرفض
+//   GET  /api/vendor-admin/purchases?party=&truck=&status=
+//   GET  /api/vendor-admin/purchases/report     تقرير الطلبات وحالاتها
+//
+//   العزل: المزود بيشوف ويقرر على طلباته هو بس (party من الجلسة، مش من البودي).
+// ============================================================================
+const D = require('./db');
+
+const STAFF = ['admin', 'executive', 'data', 'operations', 'accountant'];
+const KINDS = ['قطعة غيار', 'زيت', 'كاوتش'];
+const OPEN = 'مطلوب', OK = 'مقبول', NO = 'مرفوض', DONE = 'متمم';
+
+const err = (m) => { const e = new Error(m); e.status = 400; return e; };
+const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
+const nf = (m) => { const e = new Error(m); e.status = 404; return e; };
+const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
+const N = (v) => (v == null || v === '' ? 0 : +v);
+const r2 = (v) => Math.round((+v + Number.EPSILON) * 100) / 100;
+
+D.db.exec(`CREATE TABLE IF NOT EXISTS vendor_purchase_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT,
+  party TEXT NOT NULL,
+  item TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  truck TEXT,
+  qty REAL,
+  note TEXT,
+  status TEXT NOT NULL,
+  price REAL,
+  decided_by TEXT,
+  decided_at TEXT,
+  decision_note TEXT,
+  requested_by TEXT,
+  created_at TEXT,
+  updated_at TEXT
+)`);
+try { D.db.exec('CREATE INDEX IF NOT EXISTS vendor_purchase_requests_party ON vendor_purchase_requests(party, status)'); } catch (e) { }
+
+function partyOf(u) {
+  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (STAFF.includes(u.role)) return null;                    // الموظف بيشوف الكل
+  const code = clip(u.party, 40);
+  if (u.role !== 'portal' || !code) throw forbid('طلبات الشراء للموظفين أو المزود');
+  const row = D.db.prepare("SELECT code FROM parties WHERE code=? AND type='مورد'").get(code);
+  if (!row) throw nf('مزود غير موجود: ' + code);
+  return row.code;
+}
+
+function truckExists(code) {
+  return !!D.db.prepare('SELECT 1 FROM trucks WHERE code=?').get(clip(code, 40));
+}
+
+function create(body, u) {
+  const mine = partyOf(u);
+  const party = mine || clip(body && body.party, 40);
+  if (!party) throw err('كود المزود مطلوب');
+  const item = clip(body && body.item, 120);
+  if (!item) throw err('البند مطلوب');
+  const kind = clip(body && body.kind, 40);
+  if (!KINDS.includes(kind)) throw err('نوع الطلب لازم يكون: ' + KINDS.join(' · '));
+  const truck = clip(body && body.truck, 40);
+  if (!truck) throw err('العربية مطلوبة — طلب الشراء مربوط بعربية');
+  if (!truckExists(truck)) throw nf('عربية غير موجودة: ' + truck);
+  const qty = N(body && body.qty);
+  if (qty < 0) throw err('الكمية ما تكونش سالبة');
+  const now = D.now();
+  const code = 'PR-' + String(now).replace(/[^0-9]/g, '').slice(-12) + '-' + Math.floor(Math.random() * 900 + 100);
+  const info = D.db.prepare('INSERT INTO vendor_purchase_requests(code,party,item,kind,truck,qty,note,status,requested_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+    .run(code, party, item, kind, truck, qty || null, clip(body && body.note, 300) || null, OPEN, u.username || u.name || null, now, now);
+  try { D.audit(u.username || 'system', 'vendor_purchase_request', 'parties', party, { code, item, kind, truck }); } catch (e) { }
+  return { ok: true, id: info.lastInsertRowid, code, party, item, kind, truck, status: OPEN };
+}
+
+function decide(body, u) {
+  const mine = partyOf(u);
+  const id = Number(body && body.id);
+  if (!id) throw err('رقم الطلب مطلوب');
+  const row = D.db.prepare('SELECT * FROM vendor_purchase_requests WHERE id=?').get(id);
+  if (!row) throw nf('الطلب غير موجود');
+  if (mine && String(row.party) !== String(mine)) throw forbid('الطلب مش على مزودك');
+  if (row.status !== OPEN) throw err('الطلب اتقرر فيه خلاص (' + row.status + ')');
+  const okFlag = !!(body && body.ok);
+  const price = okFlag ? r2(N(body && body.price)) : null;
+  if (okFlag && !(price > 0)) throw err('سعر العرض مطلوب عند القبول');
+  const note = clip(body && body.note, 300);
+  if (!okFlag && note.length < 3) throw err('سبب الرفض إلزامي');
+  const now = D.now();
+  D.db.prepare('UPDATE vendor_purchase_requests SET status=?, price=?, decided_by=?, decided_at=?, decision_note=?, updated_at=? WHERE id=?')
+    .run(okFlag ? OK : NO, price, u.username || u.name || null, now, note || null, now, id);
+  try { D.audit(u.username || 'system', okFlag ? 'vendor_purchase_accept' : 'vendor_purchase_reject', 'parties', row.party, { id, code: row.code, price }); } catch (e) { }
+  return { ok: true, id, status: okFlag ? OK : NO, price };
+}
+
+function list(q, u) {
+  const mine = partyOf(u);
+  const party = mine || clip(q && q.party, 40);
+  const truck = clip(q && q.truck, 40);
+  const status = clip(q && q.status, 20);
+  let sql = 'SELECT * FROM vendor_purchase_requests WHERE 1=1'; const a = [];
+  if (party) { sql += ' AND party=?'; a.push(party); }
+  if (truck) { sql += ' AND truck=?'; a.push(truck); }
+  if (status) { sql += ' AND status=?'; a.push(status); }
+  sql += ' ORDER BY id DESC';
+  const rows = D.db.prepare(sql).all(...a);
+  return { rows, open: rows.filter((r) => r.status === OPEN).length };
+}
+
+function report(q, u) {
+  const mine = partyOf(u);
+  const rows = D.db.prepare('SELECT kind,status,COUNT(*) n,COALESCE(SUM(price),0) v FROM vendor_purchase_requests' + (mine ? ' WHERE party=?' : '') + ' GROUP BY kind,status').all(...(mine ? [mine] : []));
+  return { by_kind: KINDS.map((k) => ({ kind: k, rows: rows.filter((r) => r.kind === k) })), total: rows.reduce((s, r) => s + N(r.n), 0) };
+}
+
+async function route(ctx) {
+  const { p, method, u, send, readBody, url } = ctx;
+  if (!p || p[0] !== 'vendor-admin' || p[1] !== 'purchases') return false;
+  const q = url && url.searchParams;
+  if (method === 'POST' && p[2] === 'decide') { send(ctx.res, 200, decide(await readBody(ctx.req), u)); return true; }
+  if (method === 'GET' && p[2] === 'report') { send(ctx.res, 200, report(q, u)); return true; }
+  if (method === 'GET' && !p[2]) { send(ctx.res, 200, list({ party: q && q.get('party'), truck: q && q.get('truck'), status: q && q.get('status') }, u)); return true; }
+  if (method === 'POST' && !p[2]) { send(ctx.res, 200, create(await readBody(ctx.req), u)); return true; }
+  return false;
+}
+
+module.exports = { route, create, decide, list, report, partyOf, KINDS, OPEN, OK, NO, DONE };
