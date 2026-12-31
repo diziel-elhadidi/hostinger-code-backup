@@ -6150,6 +6150,17 @@ async function handle(req, res) {
     }
   }
   // WP-06 (2026-12-20): صفحة تقدم المشاريع للمكتب — كانت موديول مش موصول بأي راوت
+  // SHEET-EXPORT (٣١ ديسمبر ٢٠٢٦): تصدير أعداد/إجماليات للشيت — توكن في الإعدادات، قراءة بس، مفيش بيانات شخصية.
+  if (url.pathname === '/api/sheet-export' && (req.method === 'GET' || req.method === 'HEAD')) {
+    let _want = ''; try { _want = String((D.getSettings() || {}).sheet_export_token || '').trim(); } catch (e) { _want = ''; }
+    const _got = String(url.searchParams.get('token') || '').trim();
+    const _same = !!_want && _got.length === _want.length && crypto.timingSafeEqual(Buffer.from(_got), Buffer.from(_want));
+    try { D.audit('sheet-export', 'sheet_export_use', 'settings', '/api/sheet-export', { ok: _same, ip: clientIp(req) }); } catch (e) {}
+    if (!_same) { res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ error: 'توكن غير صالح', error_en: 'Invalid token' })); }
+    const _csv = require('./sheetexport').csv();
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(_csv);
+  }
   if ((req.method === 'GET' || req.method === 'HEAD') && /^\/tasks\/?$/.test(url.pathname)) { if (await require('./projtasks').route({ req, res, url })) return; }
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) {
       // ٢٨ ديسمبر ٢٠٢٦ (بند todo-01M9ZFAV9V3MHCXS418EF0FA7F): `/landing-knowledge.json` كان ٤٠٤ على برود —
