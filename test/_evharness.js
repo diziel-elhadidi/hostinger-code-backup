@@ -22,6 +22,14 @@ const ROOT = path.join(__dirname, '..');
 const _printed = [];
 const _origLog = console.log.bind(console);
 console.log = function () { try { _printed.push(Array.prototype.map.call(arguments, (x) => (typeof x === 'string' ? x : String(x))).join(' ')); } catch (e) { } return _origLog.apply(null, arguments); };
+// ZERO-CHECKS (٣١ ديسمبر ٢٠٢٦): التيستات اللي بتعدّ بنفسها وبتطبع ✓/OK n/m مامرّرش عدّادها للهارنس،
+// فكانت بتطبع «نجح ٠ · فشل ٠» وتخرج بكود ٠ — يعني شهادة نجاح بلا فحص مسجّل. بنعدّ السطور المطبوعة
+// بنفس منطق _strayFails (اللي بيعدّ ✗) عشان العدّاد يبقى حقيقي من غير ما نلمس ٤٠٠ ملف.
+function _strayPasses() { let x = 0, n = 0; for (const l of _printed) { const t = String(l).trim();
+  if (/^✓/.test(t)) x++;
+  const m = t.match(/^OK\s+(\d+)\s*\/\s*(\d+)/); if (m) n = Math.max(n, Number(m[1]) || 0);
+  else if (/^OK\b/.test(t) && !/^OK\s+—/.test(t)) n = Math.max(n, 1); }
+  return Math.max(x, n); }
 function _strayFails() { let x = 0, n = 0; for (const l of _printed) { const t = String(l).trim(); if (/^✗/.test(t)) x++; const m = t.match(/^FAILED[:=]?\s*(\d+)/); if (m) n = Math.max(n, Number(m[1]) || 0); if (/^FAIL\b/.test(t)) n = Math.max(n, 1); } return x || n; }
 
 function stub(mod, exports) {
@@ -157,7 +165,7 @@ function boot(tag) {
     try { const _u = (typeof global.__ujvCounts === 'function') ? global.__ujvCounts() : null;
       if (_u) { extPass = Math.max(extPass, Number(_u.pass) || 0); if (Number(_u.fail) > 0) c.fail = Math.max(Number(c.fail) || 0, Number(_u.fail)); } } catch (e) { }
     const fails = Math.max(T.fail.length, extFail, _strayFails());
-    const pass = Math.max(T.pass, extPass);
+    const pass = Math.max(T.pass, extPass, _strayPasses());
     if (fails) {
       if (T.fail.length) console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  - ' + f).join('\n'));
       process.exitCode = 1;
@@ -166,6 +174,13 @@ function boot(tag) {
       // فكانت بتطبع «0 فحص ناجح» وهي طابعة ٨ ✓ — سطر بيعلّم الناس إن النجاح مش مهم. لو صفر، بنقولها صريح.
       // PROOF-BATCH-A: العدّاد بياخد extPass كمان، فبنستخدم pass (أعلى من T.pass وextPass) بدل T.pass.
       console.log('\nOK ' + (tag || '') + (pass > 0 ? ' — ' + pass + ' فحص ناجح' : ' — الفحوص معدودة في الملف نفسه') + (extra ? ' · ' + extra : ''));
+    }
+    // ZERO-CHECKS (٣١ ديسمبر ٢٠٢٦): تيست بصفر فحص مايعدّيش. «نجح ٠ · فشل ٠» معناه التيست مامرّاش عدّاده
+    // للهارنس (done(extra, {pass, fail}) أو N.ok) — يعني صفر فحص، وصفر فحص = صفر دليل. كان بيخرج بكود ٠.
+    if (!fails && pass === 0) {
+      console.log('\nZERO-CHECKS: صفر فحص مسجّل — مرّر العدّاد للهارنس: done(null, { pass, fail }).');
+      console.log('النتيجة: نجح 0 · فشل 0');
+      process.exit(1);
     }
     console.log('النتيجة: نجح ' + pass + ' · فشل ' + fails);
     process.exit(fails ? 1 : 0);

@@ -58,5 +58,5 @@ const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + 
   ok(SRC.indexOf("require('./finpermit').check(u, 'paylink')") > iGate, '٤) بنيوي: تصريح المالية بيتفحص بعد البوابة (مفيش شغل قبل الفتح)', 'finpermit');
 
   console.log((fails ? 'FAILED ' : 'OK ') + (checks - fails) + '/' + checks);
-  H.done();
+  H.done(null, { pass: checks - fails, fail: fails });
 })().catch((e) => { console.log('✗ استثناء: ' + (e && e.stack || e)); console.log('FAILED 1'); process.exit(1); });
