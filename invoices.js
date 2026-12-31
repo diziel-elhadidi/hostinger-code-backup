@@ -466,7 +466,9 @@ function assertMoneyAllowed(partyCode) {
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد، عبر main ٣:٥٦م): بوابة تصنيف الطرف **للتسجيل الجديد بس**.
   // عميل موجود تصنيفه مش معروف مايتقفلش فلوسه — بنسجل تحذير ونكمّل. الفحص الحقيقي على الإنشاء في partyclass.checkCreate.
   const code = b.code || 'PARTY_CLASS_UNKNOWN';
-  try { require('./db').audit('system', 'party_class_warn', 'parties', String(partyCode || ''), { code, note: b.message || null }); } catch (e) { }
+  // DEF-035 (٣١ ديسمبر ٢٠٢٦): فشل تدقيق تحذير تصنيف الطرف مايتبلعش
+  try { require('./db').audit('system', 'party_class_warn', 'parties', String(partyCode || ''), { code, note: b.message || null }); }
+  catch (e) { require('./procsafe').note('party_class_warn_audit_failed', e, { where: 'invoices.partyClassWarn', party: String(partyCode || ''), code }); }
 }
 function linesFor(o) {
   const cur = o.c_cur || 'جنيه';
