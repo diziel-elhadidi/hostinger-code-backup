@@ -43,6 +43,7 @@ function history() {
   return a.filter((x) => x && num(x.price) != null && isDay(x.from)).sort((x, y) => String(x.from).localeCompare(String(y.from)));
 }
 function current() {
+  ensure();
   const S = settings();
   const h = history();
   const last = h.length ? h[h.length - 1] : null;
@@ -62,6 +63,7 @@ function forDate(d) {
 }
 // تغيير الإعداد — قيمة + تاريخ سريان، مع تدقيق بالقيمة القديمة والجديدة
 function set(body, user) {
+  ensure();
   const b = body || {};
   const price = num(b.price);
   if (!(price > 0)) { const e = new Error('سعر السولار لازم يكون رقم أكبر من صفر (جنيه/لتر)'); e.status = 400; throw e; }
