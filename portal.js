@@ -262,7 +262,10 @@ const PORTAL_FIELDS_EDIT = new Set([
 ]);
 // ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
 // ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
+// DEF-039 (٣١ ديسمبر ٢٠٢٦): إقرار التأمين (FM-12) كان بيترفض ٤٠٠ «حقل غير معروف» عند بوابة حقول الطلب،
+// ثم — لو عدّى — الفلتر تحت بيمسحه قبل ما يوصل لـpersistOnOffer في السطر ٢٨٩٨. يعني إفصاح التأمين
+// ماكانش ممكن يتسجل من البوابة أبدًا. الحقل مسموح للعميل ومحتواه بيتحقق في reqsteps.validateInsurance.
 const PAY_KIND = 'إيصال تحويل من العميل';
 const PERM_LABELS = { owner: 'شخص مفوَّض: يضيف موظفي مؤسسته ويحدد صلاحياتهم', accounts: 'رؤية الحسابات والأسعار', driver_phone: 'رؤية تليفون السائق أثناء الرحلة', map: 'رؤية موقع الشاحنة على الخريطة أثناء الرحلة', request: 'طلب نقل جديد', approve_truck: 'الموافقة على السيارة المرشّحة أو رفضها', fleet: 'إضافة شاحنات وسائقين', quote: 'الرد على طلبات عروض الأسعار', offers: 'اختيار عرض السعر على الطلب (قبول أو رفض)', trusted: 'عميل موثوق: يقدر يطلب آجل أو قسط', fuel_wallet: 'محفظة الوقود: تسجيل الشحن ورؤية رصيد المحفظة', approve_shipment: 'يوافق على الشحنة (بدء الرحلة)', accountant: 'محاسب: يسجل قيود ومصروفات ودفعات صيانة ويشوف الحسابات', finance_read: 'مراجع: يقرا كل الماليات من غير أي كتابة' };   // 2026-12-07 (74474946)   // UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك
 // أي صلاحية تخص أي نوع طرف (العميل يطلب ويوافق على السيارة، المورد يضيف شاحنات وسائقين)
