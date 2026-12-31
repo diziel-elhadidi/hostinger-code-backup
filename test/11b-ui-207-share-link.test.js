@@ -12,8 +12,13 @@ stub('db', { db: mem, audit: (u, a, e, c, d) => AUDITS.push({ u, a, e, c, d }), 
 
 const SL = require('../sharelink');
 SL.ensure();
-mem.exec("CREATE TABLE IF NOT EXISTS operations(code TEXT PRIMARY KEY, from_place TEXT, to_place TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client_price REAL, supplier_price REAL, driver TEXT, client TEXT)");
-mem.prepare("INSERT INTO operations(code,from_place,to_place,status,start_date,delivery_date,client_price,supplier_price,driver,client) VALUES('OP-1','القاهرة','أسيوط','في الطريق','2026-12-24',NULL,15000,12000,'DRV-9','CL-3')").run();
+mem.exec("CREATE TABLE IF NOT EXISTS operations(code TEXT PRIMARY KEY, offer TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client_price REAL, supplier_price REAL, driver TEXT, client TEXT, truck TEXT, assigned_at TEXT)")
+mem.exec("CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, username TEXT, action TEXT, entity TEXT, entity_id TEXT, details TEXT, code TEXT, detail TEXT)")
+mem.exec("CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT, stage INTEGER, event_at TEXT, recorded_at TEXT, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER, void INTEGER DEFAULT 0)")
+mem.exec("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)")
+mem.exec("CREATE TABLE IF NOT EXISTS offers(code TEXT PRIMARY KEY, from_place TEXT, to_place TEXT)")
+mem.prepare("INSERT INTO offers(code,from_place,to_place) VALUES('OF-1','القاهرة','أسيوط')").run()
+mem.prepare("INSERT INTO operations(code,offer,truck,status,start_date,delivery_date,client_price,supplier_price,driver,client) VALUES('OP-1','OF-1','TRK-9','في الطريق','2026-12-24',NULL,15000,12000,'DRV-9','CL-3')").run();
 
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
@@ -30,7 +35,8 @@ ok(again.existing === true && again.token === made.token, 'مفيش توكنين
 
 // ٢) القراءة العامة
 const d = SL.resolve(made.token, '1.2.3.4');
-ok(d && d.code === 'OP-1', 'توكن صح بيقرا');
+// SHARE-LINK-PUBNO: الرد العام بيعرض رقم التتبع العام (DZ…) مش كود النقلة الداخلي — التوقع القديم كان على الكود الداخلي
+ok(d && d.code && !/^OP-/.test(String(d.code)), 'توكن صح بيقرا');
 ok(d && d.from_place === 'القاهرة' && d.to_place === 'أسيوط' && d.status === 'في الطريق', 'من/إلى/الحالة ظاهرين');
 const keys = Object.keys(d || {});
 const allowed = ['company', 'code', 'from_place', 'to_place', 'status', 'date', 'delivered', 'delivery_date', 'stages', 'stage', 'whatsapp'];
