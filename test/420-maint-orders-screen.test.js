@@ -35,7 +35,8 @@ ok(/api\('maint-orders\/' \+ encodeURIComponent\(code\) \+ '\/' \+ action/.test(
 ok(/api\('maint-orders', \{ method: 'POST'/.test(APP), 'الشاشة بتفتح أمر جديد بـPOST /api/maint-orders');
 for (const a of ["action === 'start'", "action === 'submit'", "action === 'approve'", "action === 'cancel'"]) ok(BE.includes(a), 'السيرفر بيفهم الحركة ' + a);
 for (const f of ['b.parts_cost', 'b.labor_cost', 'b.other_cost', 'b.reason']) ok(BE.includes(f), 'السيرفر بيقرا الحقل ' + f);
-for (const f of ['parts_cost: pP.value', 'labor_cost: pL.value', 'other_cost: pO.value', 'reason: why']) ok(APP.includes(f), 'الشاشة بتبعت الحقل ' + f.split(':')[0]);
+// ٣١/١٢/٢٠٢٦ (تصليح تيست): UI-249 لفّ الخانات في حاوية بليبل، فالكود بقى pP.querySelector('input').value — الفحص بقى على اسم الحقل مش على شكل القراءة.
+for (const f of ['parts_cost: pP', 'labor_cost: pL', 'other_cost: pO', 'reason: why']) ok(APP.includes(f), 'الشاشة بتبعت الحقل ' + f.split(':')[0]);
 
 // ---------- ٣) الصلاحيات: نفس السيرفر بالحرف ----------
 const grab = (name) => {
@@ -71,6 +72,11 @@ function el(tag, attrs, ...kids) {
     if (this.tag === 'select' && !this.value) { const o = this.children.find(c => c.tag === 'option'); if (o) this.value = o.value; }
     return this;
   };
+  // ٣١/١٢/٢٠٢٦ (تصليح تيست): UI-249 (66b31c1e) لفّ خانات التكلفة في حاوية بليبل، والصفحة بقت تقرا
+  // الدخل بـ el.querySelector('input'). الفيكستشر ماكانش بيعرف querySelector فكان بيرمي TypeError.
+  const _match = (sel) => { const m = String(sel).trim(); return (n) => (m.charAt(0) === '.' ? String((n.attrs || {}).class || '').split(/\s+/).includes(m.slice(1)) : n.tag === m); };
+  e.querySelector = (sel) => { const f = _match(sel); return walk(e).slice(1).find(f) || (f(e) ? e : null); };   // لو العنصر نفسه مطابق (خانة إدخال) رجّعه
+  e.querySelectorAll = (sel) => { const f = _match(sel); return walk(e).slice(1).filter(f); };
   if (kids.length) e.append(...kids);
   return e;
 }
@@ -87,9 +93,12 @@ const ORDER = (st, extra) => Object.assign({ order: Object.assign({ code: 'MO-00
 async function run(role, apiMap) {
   const calls = [];
   const toasts = [];
+  const confirms = [];   // UI-249: التقديم والاعتماد بقوا بيسألوا تأكيد ويعرضوا الإجمالي — الفيكستشر بيوافق ويسجل السؤال
   const ctx = {
     S: { meta: { user: { role } }, data: {} },
     h: el, tr: (x) => x, trf: (t, v) => { let o = String(t == null ? '' : t); if (v) o = o.replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k]))); return o; }, dzCodePicker: (id) => ({ id, value: '', addEventListener() {} }), toast: (m) => toasts.push(String(m)),
+    askConfirm: async (msg) => { confirms.push(String(msg)); return true; },
+    askText: async (msg) => { confirms.push(String(msg)); return 'العربية عطلت'; },
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'),
     // 2026-12-25 (أمر main): الشاشة بتستخدم dzCodePicker (UI-080) — وهمية بتكفي للريندر
     dzCodePicker: async (ent) => ({ id: 'dzdl-' + String(ent), dl: null, rows: [] }),
