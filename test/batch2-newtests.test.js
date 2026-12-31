@@ -157,5 +157,22 @@ const D = H.D;
     N.ok(!!oc, '2061 العقد موجود فعلًا في open_contracts', JSON.stringify(cv.json && cv.json.contract));
   } catch (e) { N.ok(false, 'المناقصات وقعت', String((e && e.message) || e)); }
 
+  // ===== 2352 · UJ-PORTAL-35 — readBody ما تقراش الجسم مرتين =====
+  // كل كتابة في /api/portal لازم ترد برد حقيقي (مش تعلّق) — ده كان عيب قراءة الجسم مرتين.
+  try {
+    H.ins('parties', { code: 'P-P35', name: 'عميل البوابة', type: 'عميل مباشر', status: 'نشط', reg_date: '2026-12-31' });
+    const uid = H.user('qa-portal-2352', 'portal', { party: 'P-P35' });
+    const cookie = H.sess(uid);
+    const r = await H.call('POST', '/api/portal/notif-prefs', { cookie, body: { email: true, push: false, whatsapp: true } });
+    N.ok(r.status !== 0 && !r.timeout, 'كتابة في /api/portal ماعلّقتش (مفيش timeout)', JSON.stringify({ s: r.status, t: r.timeout || false }));
+    N.ok(r.status === 200 || r.status === 400 || r.status === 403, 'والسيرفر رد برد حقيقي مش تعليق', r.status + ' ' + String(r.body).slice(0, 110));
+    if (r.status === 200) {
+      const row = D.db.prepare('SELECT prefs FROM users WHERE id=?').get(uid) || {};
+      N.ok(String(row.prefs || '').indexOf('push') >= 0 || String(row.prefs || '').indexOf('email') >= 0, 'والكتابة اثرت على صف المستخدم (الجسم اتقرا مرة واحدة صح)', String(row.prefs || '').slice(0, 90));
+    }
+    const r2 = await H.call('POST', '/api/portal/notif-prefs', { cookie, body: { email: false, push: true } });
+    N.ok(r2.status !== 0 && !r2.timeout, 'كتابة تانية على نفس المسار ماعلّقتش كمان', JSON.stringify({ s: r2.status }));
+  } catch (e) { N.ok(false, 'UJ-PORTAL-35 وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
