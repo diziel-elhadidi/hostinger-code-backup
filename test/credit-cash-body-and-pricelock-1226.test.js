@@ -27,11 +27,15 @@ const run = (u, body, opts) => { try { return { ok: true, r: CG.guard('C-ZERO', 
 // ===== (١) شرط الدفع من العميل =====
 {
   const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit' });
-  ok(r.ok === false && r.status === 409 && r.code === 'CREDIT_LIMIT', '١أ) عميل حده صفر كتب «كاش» في الجسم ⇒ ٤٠٩ (الجسم مالوش صوت)', r);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد ١٤ ديسمبر — عبر main): «الافتراضي صفر ائتمان واحنا نحدد ائتمان لبعض
+  //   الشركات الموثوقة». يعني صفر ائتمان = **مفيش آجل**، والكاش شغال عادي — و`collect.js:430` بيقولها
+  //   بالحرف: «الائتمان صفر = مفيش بوابة خالص… فالمنع الافتراضي ما بيقفلش العملاء الجداد».
+  //   التوقع القديم (٤٠٩ لحد ما العميل يكتب «كاش») كان بيمتحن قاعدة اتلغت.
+  ok(r.ok === true && r.r && r.r.over === false, '١أ) عميل حده صفر ⇒ بيعدي (صفر ائتمان = مفيش بوابة، والجسم مالوش صوت)', r);
 }
 {
   const r = run(PORTAL, {}, { value: 5000, where: 'portal.request_submit' });
-  ok(r.ok === false && r.status === 409, '١ب) نفس العميل من غير شرط ⇒ ٤٠٩ (زي الأول — مفيش فرق بين «كتب» و«ماكتبش»)', r);
+  ok(r.ok === true && r.r && r.r.over === false, '١ب) ونفس النتيجة من غير أي شرط — الجسم مالوش صوت في الحالتين', r);
 }
 {
   const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit', payTerms: 'immediate' });
