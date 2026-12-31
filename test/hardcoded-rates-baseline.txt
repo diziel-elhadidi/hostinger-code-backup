@@ -13,8 +13,8 @@ pricing.js:147  [reefer 750]  return { amount: +(d.det_rate_amount != null ? d.d
 pricing.js:148  [reefer 750]  } catch (e) { return { amount: 500, reefer: 750 }; }
 pricing.js:229  [late 0.5%]  out.spread = num(b.spread ?? 0, 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_facto
 compute.js:36  [late 0.5%]  const dayTxt = (n) => { n = +n || 0; return n === 0 ? 'بدون سماح' : n === 1 ? 'يوم' : n ==
-compute.js:488  [late 0.5%]  o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5, 0.5
-compute.js:683  [late 0.5%]  p.commit_label = p.commit_pct === null ? '' : p.commit_pct >= 0.9 ? 'ممتاز' : p.commit_pct
-compute.js:862  [late 0.5%]  const commLine = (o) => ({ kind: 'trip', code: o.code, date: o.start_date, type: 'عمولة', 
-compute.js:870  [sales 0.25%]  const detFxLine = (o, g, pending) => ({ kind: 'trip', code: o.code, date: o.start_date, ty
+compute.js:499  [late 0.5%]  o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5, 0.5
+compute.js:694  [late 0.5%]  p.commit_label = p.commit_pct === null ? '' : p.commit_pct >= 0.9 ? 'ممتاز' : p.commit_pct
+compute.js:873  [late 0.5%]  const commLine = (o) => ({ kind: 'trip', code: o.code, date: o.start_date, type: 'عمولة', 
+compute.js:881  [sales 0.25%]  const detFxLine = (o, g, pending) => ({ kind: 'trip', code: o.code, date: o.start_date, ty
 easykash.js:167  [agent 2%]  const FEE_TOLERANCE_PCT = 0.02, FEE_TOLERANCE_MIN = 2;
