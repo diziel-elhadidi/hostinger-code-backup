@@ -57,13 +57,22 @@ const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5)
 // الترتيب (أمر-276): تجاوز النقلة (op_split، من tripsplit) > settings.admin_fee_pct > الافتراضي 0.03.
 // تجاوزات sales_layer.cases[..].admin_pct و sales_layer.admin_pct اتشالت من حساب الرسوم الإدارية.
 // الحالات اللي افتراضها مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام.
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش احتياطي مخفي): كل نسبة بتتقرا من الإعدادات، والناقص = رفض صريح.
+//   getSettings() بيرجّع DEFAULT_SETTINGS مدمجة، فالبذر بيغطي القاعدة الجديدة.
+function _rateOrRefuse(key, v, label) {
+  const n = +v;
+  if (v == null || String(v).trim() === '' || !Number.isFinite(n) || n < 0 || n >= 1) {
+    const e = new Error('النسبة «' + key + '» مش مسجّلة أو غير صالحة' + (label ? ' (' + label + ')' : '') + ' — سجّلها في الإعدادات الأول');
+    e.code = 'RATE_NOT_SET'; e.key = key; throw e;
+  }
+  return n;
+}
+
 function settingsAdminPct() {
   try {
-    const v = (D.getSettings() || {}).admin_fee_pct;
-    const n = +v;
-    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
-  } catch (e) { /* الافتراضي */ }
-  return DEFAULT_ADMIN_ON_TOP_PCT;
+    return _rateOrRefuse('admin_fee_pct', (D.getSettings() || {}).admin_fee_pct, 'الإداري');
+  } catch (e) { if (e && e.code === 'RATE_NOT_SET') throw e; }
+  throw Object.assign(new Error('الإداري مش مسجّل — سجّل settings.admin_fee_pct'), { code: 'RATE_NOT_SET', key: 'admin_fee_pct' });
 }
 // COMMISSION-SETTINGS (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦):
 //   «نسيبها افتراضي رقم ونعدله من الإعدادات» — العمولة بقت إعدادين في شاشة الإعدادات المالية (المالك فقط):
@@ -89,12 +98,11 @@ function settingsCommissionPct() {
     // قرار محمد ٣١ ديسمبر ٢٠٢٦ (عبر main): الافتراضي **٧٪ ديزل** صريح (مع تأمين ١٣٪ ومالك ٨٠٪) —
     //   مش `null` بيرجع لمسار تاني بيطلّع رقم مختلف. المسجّل في الإعدادات بيفضل هو الأول.
     const _S = D.getSettings() || {};
-    const raw = (_S.diesel_pct != null && _S.diesel_pct !== '') ? _S.diesel_pct : _S.commission_pct;
-    if (raw == null || raw === '') return DEFAULT_DIESEL_PCT;
-    const n = +raw;
-    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
-  } catch (e) { /* الافتراضي */ }
-  return DEFAULT_DIESEL_PCT;
+    const raw = (_S.diesel_pct != null && _S.diesel_pct !== '') ? _S.diesel_pct
+      : ((_S.commission_pct != null && _S.commission_pct !== '') ? _S.commission_pct : _S.diesel_commission_pct);
+    return _rateOrRefuse('diesel_pct', raw, 'نسبة ديزل');
+  } catch (e) { if (e && e.code === 'RATE_NOT_SET') throw e; }
+  throw Object.assign(new Error('نسبة ديزل مش مسجّلة — سجّل settings.diesel_pct'), { code: 'RATE_NOT_SET', key: 'diesel_pct' });
 }
 
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش أي زيادة في النسبة عند التفاوض.
@@ -134,10 +142,9 @@ function dieselCommissionPct() {
 }
 function insuranceReservePct() {
   try {
-    const v = +((D.getSettings() || {}).insurance_reserve_pct);
-    if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;
-  } catch (e) { /* الافتراضي */ }
-  return RD.DEFAULT_INSURANCE_RESERVE_PCT;
+    return _rateOrRefuse('insurance_reserve_pct', (D.getSettings() || {}).insurance_reserve_pct, 'التأمين');
+  } catch (e) { if (e && e.code === 'RATE_NOT_SET') throw e; }
+  throw Object.assign(new Error('نسبة التأمين مش مسجّلة — سجّل settings.insurance_reserve_pct'), { code: 'RATE_NOT_SET', key: 'insurance_reserve_pct' });
 }
 
 function ratesFor(caseKey) {
@@ -564,7 +571,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const _S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
   const cfgOver = {
     // نسبة المالك من الإعدادات (truck_pct) — هي اللي بتعرّف الأساس B = سعر المالك ÷ نسبته
-    owner: (+_S.truck_pct > 0 && +_S.truck_pct < 0.9) ? +_S.truck_pct : RD.DEFAULT_TRUCK_PCT,
+    owner: _rateOrRefuse('truck_pct', _S.truck_pct, 'نسبة المالك'),
     admin: (ratesOverride && ratesOverride.admin_pct != null) ? ratesOverride.admin_pct : settingsAdminPct(),
     diesel: (ratesOverride && ratesOverride.comm_pct != null) ? ratesOverride.comm_pct : settingsCommissionPct(),
     agent: (ratesOverride && ratesOverride.agent_pct != null) ? ratesOverride.agent_pct : r0.agent_pct,
