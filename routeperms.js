@@ -6,7 +6,8 @@
 //
 // القاعدة (2026-12-31): **الافتراضي منع.**
 //   • مسار في REGISTRY ⇒ يُسمح بس للأدوار المعلنة.
-//   • مسار في PENDING (routeperms.pending.json) ⇒ مسموح مؤقتًا + يتسجل routeperm_pending.
+//   • مسار في KNOWN (routeperms.known.json) ⇒ أدواره المستنتجة من الكود، **enforce**.
+//   • مسار في PENDING (routeperms.pending.json) ⇒ مسموح مؤقتًا (log) + يتسجل routeperm_pending.
 //     دي قايمة استثناءات مكتوبة (٣٥٨ مسار) بتيجي من الكود قبل البوابة — **بتقل، مبتزيدش**.
 //   • مسار في PUBLIC ⇒ مفتوح بطبيعته (دخول · صحة · نسخة · عرض عام).
 //   • أي مسار تاني ⇒ **رفض**.
@@ -27,15 +28,12 @@ const PUBLIC = [
 // السجل — بيتبني تدريجيًا بالمراجعة.
 const REGISTRY = Object.create(null);
 
-let _pending = null;
-function pendingSet() {
-  if (_pending) return _pending;
-  try {
-    const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'routeperms.pending.json'), 'utf8'));
-    _pending = new Set(j.routes || []);
-  } catch (e) { _pending = new Set(); }
-  return _pending;
+let _pending = null, _known = null;
+function load(file) {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, file), 'utf8')); } catch (e) { return {}; }
 }
+function pendingSet() { if (!_pending) _pending = new Set(load('routeperms.pending.json').routes || []); return _pending; }
+function knownMap() { if (!_known) _known = load('routeperms.known.json').routes || {}; return _known; }
 
 function norm(pathname) {
   const s = String(pathname || '').split('?')[0];
@@ -65,12 +63,16 @@ function allows(rule, u) {
 }
 
 // decide — { mapped, allow, mode, reason }. مفيش رمي استثناء: القرار للمتصل.
+// تلات درجات (2026-12-31): معلن ⇒ منع · مستنتج من الكود ⇒ منع · غير معروف ⇒ log · جديد ⇒ منع.
 function decide(pathname, u) {
-  if (isPublic(pathname)) return { mapped: true, allow: true, reason: 'public' };
-  const hit = lookup(pathname);
-  if (hit) return { mapped: true, allow: allows(hit.rule, u), reason: allows(hit.rule, u) ? 'declared' : 'role_denied', key: hit.key };
-  if (pendingSet().has(norm(pathname))) return { mapped: false, allow: true, reason: 'pending' };
+  const p = norm(pathname);
+  if (isPublic(p)) return { mapped: true, allow: true, reason: 'public' };
+  const hit = lookup(p);
+  if (hit) { const a = allows(hit.rule, u); return { mapped: true, allow: a, reason: a ? 'declared' : 'role_denied', key: hit.key }; }
+  const km = knownMap();
+  if (km[p]) { const okRole = !!u && km[p].includes(String(u.role || '')); return { mapped: true, allow: okRole, reason: okRole ? 'known' : 'known_role_denied', roles: km[p] }; }
+  if (pendingSet().has(p)) return { mapped: false, allow: true, reason: 'pending_log' };
   return { mapped: false, allow: false, reason: 'unmapped_denied' };
 }
 
-module.exports = { REGISTRY, PUBLIC, decide, isPublic, lookup, allows, pendingSet };
+module.exports = { REGISTRY, PUBLIC, decide, isPublic, lookup, allows, pendingSet, knownMap };

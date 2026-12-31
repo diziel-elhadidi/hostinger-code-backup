@@ -1,0 +1,716 @@
+{
+ "generated_at": "2026-12-31",
+ "note": "مسارات استنتجنا صلاحيتها من الكود — enforce. راجعها قبل الدمج.",
+ "routes": {
+  "/api/agent": [
+   "agent",
+   "portal"
+  ],
+  "/api/staff": [
+   "agent",
+   "portal"
+  ],
+  "/api/driver": [
+   "agent",
+   "portal"
+  ],
+  "/api/portal": [
+   "portal"
+  ],
+  "/api/custody": [
+   "admin",
+   "executive"
+  ],
+  "/api/portal/docs": [
+   "driver",
+   "portal"
+  ],
+  "/api/driver/ops": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "driver",
+   "executive",
+   "operations",
+   "ops_mgr"
+  ],
+  "/api/ops": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "executive",
+   "operations",
+   "ops_mgr"
+  ],
+  "/api/operations": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "driver",
+   "executive",
+   "fin_manager",
+   "fin_mgr",
+   "operations",
+   "ops_mgr",
+   "reviewer"
+  ],
+  "/api/docs": [
+   "admin",
+   "driver",
+   "portal"
+  ],
+  "/api/mytodo": [
+   "admin"
+  ],
+  "/api/caps": [
+   "admin"
+  ],
+  "/api/health": [
+   "admin"
+  ],
+  "/api/doccenter": [
+   "admin"
+  ],
+  "/api/taskplan": [
+   "admin"
+  ],
+  "/api/portal/bols": [
+   "admin"
+  ],
+  "/api/driver/docs": [
+   "driver",
+   "portal"
+  ],
+  "/api/attachments": [
+   "portal"
+  ],
+  "/api/tasks": [
+   "admin",
+   "executive",
+   "reviewer"
+  ],
+  "/api/insure-sale": [
+   "admin",
+   "executive",
+   "operations"
+  ],
+  "/api/ledger/trial-balance": [
+   "admin"
+  ],
+  "/api/trucks": [
+   "agent",
+   "driver",
+   "portal"
+  ],
+  "/api/login": [
+   "accountant",
+   "admin"
+  ],
+  "/api/meta": [
+   "admin"
+  ],
+  "/api/chat": [
+   "admin",
+   "executive"
+  ],
+  "/api/offers": [
+   "admin",
+   "executive",
+   "sales"
+  ],
+  "/api/signup": [
+   "applicant"
+  ],
+  "/api/sys-decisions": [
+   "admin",
+   "executive"
+  ],
+  "/api/parties": [
+   "accountant",
+   "admin",
+   "agent",
+   "driver",
+   "executive",
+   "fin_manager",
+   "fin_mgr",
+   "portal"
+  ],
+  "/api/pod-exceptions": [
+   "driver"
+  ],
+  "/api/pod-audit": [
+   "driver"
+  ],
+  "/api/v1": [
+   "admin",
+   "executive"
+  ],
+  "/api/apikeys": [
+   "admin",
+   "executive"
+  ],
+  "/api/public/track": [
+   "admin",
+   "executive"
+  ],
+  "/api/logout": [
+   "admin"
+  ],
+  "/api/links": [
+   "admin",
+   "executive"
+  ],
+  "/api/devicepos": [
+   "accountant",
+   "admin",
+   "executive",
+   "fleet_mgr",
+   "operations",
+   "ops_mgr",
+   "reviewer"
+  ],
+  "/api/me/password": [
+   "agent",
+   "driver",
+   "portal"
+  ],
+  "/api/statement": [
+   "admin",
+   "agent",
+   "driver",
+   "executive",
+   "portal"
+  ],
+  "/api/weather": [
+   "admin"
+  ],
+  "/api/trucks/missing-docs": [
+   "admin"
+  ],
+  "/api/trucks/renewals": [
+   "agent",
+   "driver",
+   "portal"
+  ],
+  "/api/static-docs": [
+   "driver",
+   "portal"
+  ],
+  "/api/owner-recovery": [
+   "reviewer"
+  ],
+  "/api/share": [
+   "reviewer"
+  ],
+  "/api/guard": [
+   "admin",
+   "owner"
+  ],
+  "/api/driver/sos": [
+   "admin",
+   "agent",
+   "driver",
+   "executive",
+   "portal",
+   "supplier"
+  ],
+  "/api/library": [
+   "admin",
+   "agent",
+   "driver",
+   "executive",
+   "portal",
+   "supplier"
+  ],
+  "/api/sysstatus": [
+   "admin",
+   "agent",
+   "driver",
+   "executive",
+   "portal",
+   "supplier"
+  ],
+  "/api/opsdaily": [
+   "admin",
+   "agent",
+   "driver",
+   "executive",
+   "portal",
+   "supplier"
+  ],
+  "/api/releases": [
+   "admin",
+   "executive"
+  ],
+  "/api/demo": [
+   "admin"
+  ],
+  "/api/lockdown": [
+   "admin"
+  ],
+  "/api/users": [
+   "admin",
+   "executive"
+  ],
+  "/api/sheet-key": [
+   "admin",
+   "executive"
+  ],
+  "/api/mapplan": [
+   "admin",
+   "executive",
+   "operations"
+  ],
+  "/api/home": [
+   "admin",
+   "operations"
+  ],
+  "/api/dash-drill": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "executive",
+   "fin_mgr"
+  ],
+  "/api/aging": [
+   "admin",
+   "executive"
+  ],
+  "/api/decisions": [
+   "admin",
+   "executive"
+  ],
+  "/api/dec-log": [
+   "admin",
+   "executive"
+  ],
+  "/api/dec-proof": [
+   "acc_mgr",
+   "admin",
+   "executive",
+   "fin_mgr",
+   "operations",
+   "reviewer",
+   "sales"
+  ],
+  "/api/info-map": [
+   "acc_mgr",
+   "admin",
+   "executive",
+   "fin_mgr",
+   "operations",
+   "reviewer",
+   "sales"
+  ],
+  "/api/depts-overview": [
+   "acc_mgr",
+   "admin",
+   "executive",
+   "fin_mgr",
+   "operations",
+   "reviewer",
+   "sales"
+  ],
+  "/api/nlog": [
+   "acc_mgr",
+   "admin",
+   "executive",
+   "fin_mgr",
+   "operations",
+   "reviewer",
+   "sales"
+  ],
+  "/api/liccalc": [
+   "acc_mgr",
+   "admin",
+   "executive",
+   "fin_mgr",
+   "operations",
+   "reviewer",
+   "sales"
+  ],
+  "/api/below-cost": [
+   "acc_mgr",
+   "admin",
+   "executive",
+   "fin_mgr",
+   "operations",
+   "reviewer",
+   "sales"
+  ],
+  "/api/features": [
+   "admin",
+   "executive",
+   "operations",
+   "sales"
+  ],
+  "/api/sample-status": [
+   "agent",
+   "applicant",
+   "driver",
+   "portal"
+  ],
+  "/api/it-perms": [
+   "agent",
+   "applicant",
+   "driver",
+   "portal"
+  ],
+  "/api/partner-grants": [
+   "agent",
+   "applicant",
+   "driver",
+   "portal"
+  ],
+  "/api/demo-data": [
+   "agent",
+   "applicant",
+   "driver",
+   "portal"
+  ],
+  "/api/my-username": [
+   "admin",
+   "agent",
+   "applicant",
+   "driver",
+   "portal"
+  ],
+  "/api/my-name": [
+   "admin"
+  ],
+  "/api/my-photo": [
+   "admin"
+  ],
+  "/api/backup-x": [
+   "admin"
+  ],
+  "/api/accounts-import": [
+   "admin",
+   "executive",
+   "operations",
+   "ops_mgr"
+  ],
+  "/api/leads-import": [
+   "admin",
+   "executive",
+   "operations",
+   "ops_mgr"
+  ],
+  "/api/it-grant-request": [
+   "admin",
+   "executive",
+   "operations",
+   "ops_mgr"
+  ],
+  "/api/sec-status": [
+   "admin",
+   "executive",
+   "operations",
+   "ops_mgr"
+  ],
+  "/api/phone-verify": [
+   "admin",
+   "executive",
+   "operations",
+   "ops_mgr"
+  ],
+  "/api/sec-alerts": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/plan4": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/metrics": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/roster": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/workflow": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/fueladmin": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "executive"
+  ],
+  "/api/paychannels": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "executive",
+   "operations",
+   "sales"
+  ],
+  "/api/payments": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "executive",
+   "fleet_mgr",
+   "operations",
+   "ops_mgr",
+   "sales"
+  ],
+  "/api/source-report": [
+   "accountant",
+   "admin",
+   "executive",
+   "fleet_mgr",
+   "operations",
+   "ops_mgr",
+   "sales"
+  ],
+  "/api/client-errors": [
+   "accountant",
+   "admin",
+   "executive",
+   "fleet_mgr",
+   "operations",
+   "ops_mgr",
+   "reviewer"
+  ],
+  "/api/devicesmap": [
+   "accountant",
+   "admin",
+   "executive",
+   "fleet_mgr",
+   "operations",
+   "ops_mgr",
+   "reviewer"
+  ],
+  "/api/drv-sessions": [
+   "accountant",
+   "admin",
+   "data",
+   "executive",
+   "fleet_mgr",
+   "operations",
+   "ops_mgr",
+   "reviewer"
+  ],
+  "/api/opslog": [
+   "admin",
+   "data",
+   "executive",
+   "fleet_mgr",
+   "operations",
+   "ops_mgr",
+   "reviewer"
+  ],
+  "/api/consistency": [
+   "admin",
+   "data",
+   "driver",
+   "executive",
+   "portal",
+   "reviewer"
+  ],
+  "/api/tasknotes": [
+   "admin",
+   "executive",
+   "reviewer"
+  ],
+  "/api/planflow": [
+   "admin",
+   "executive"
+  ],
+  "/api/diag/tasks": [
+   "admin",
+   "executive"
+  ],
+  "/api/settings/admin-fee": [
+   "admin",
+   "executive"
+  ],
+  "/api/settings/pay-sched": [
+   "admin",
+   "executive"
+  ],
+  "/api/settings": [
+   "admin",
+   "executive"
+  ],
+  "/api/ext": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/audit": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/owner-accounts": [
+   "acc_mgr",
+   "accountant",
+   "admin",
+   "executive",
+   "fin_mgr"
+  ],
+  "/api/ledger": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/archive": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/bol": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/place-profiles": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/deficit": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/invoices": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/kpi": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/capacity": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/csdesk": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/sop": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/collect": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/optruck": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/bulk-orders": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/pay-reminders": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/route-index": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/fuel-deviation": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/tires": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/client-plans": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/pallets": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/money-events": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/debt-plans": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/credit-notes": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/payment-demands": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/deposit-receipts": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/payment-receipts": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/tasks/by-emp": [
+   "admin",
+   "executive",
+   "ops_mgr"
+  ],
+  "/api/assign-gate/report": [
+   "reviewer"
+  ],
+  "/api/assign-gate/check": [
+   "reviewer"
+  ],
+  "/api/operations/today": [
+   "reviewer"
+  ],
+  "/api/opsagents": [
+   "admin",
+   "reviewer"
+  ],
+  "/api/site-event": [
+   "admin",
+   "executive"
+  ],
+  "/api/op-stages": [
+   "accountant",
+   "admin",
+   "executive"
+  ],
+  "/api/op-stages/backfill": [
+   "accountant",
+   "admin",
+   "executive"
+  ],
+  "/api/workorders": [
+   "sales"
+  ]
+ }
+}

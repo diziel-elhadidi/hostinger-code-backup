@@ -62,11 +62,13 @@ function main() {
     return 0;
   }
 
-  console.log('مسارات في الكود: ' + code.length + ' · معلنة في REGISTRY: ' + Object.keys(P.REGISTRY).length + ' · pending: ' + pendingSet.size);
+  console.log('مسارات في الكود: ' + code.length + ' · معلنة: ' + Object.keys(P.REGISTRY).length + ' · مستنتجة (enforce): ' + Object.keys(P.knownMap()).length + ' · pending (log): ' + pendingSet.size);
 
   console.log('\n١) ratchet — كل مسار في الكود معلن أو في الـpending:');
-  const unmapped = code.filter((r) => !pendingSet.has(r) && !P.lookup(r) && !P.isPublic(r));
+  const unmapped = code.filter((r) => !pendingSet.has(r) && !P.knownMap()[r] && !P.lookup(r) && !P.isPublic(r));
   ok('مفيش مسار جديد من غير إعلان', unmapped.length === 0, unmapped.slice(0, 5).join(', '));
+  const covered = code.filter((r) => pendingSet.has(r) || P.knownMap()[r] || P.lookup(r) || P.isPublic(r));
+  ok('كل مسار في الكود مغطى (معلن/مستنتج/pending/public): ' + covered.length + '/' + code.length, covered.length === code.length);
 
   console.log('\n٢) مسار غير معلن ⇒ مرفوض:');
   const d1 = P.decide('/api/zzz-undeclared-route', { role: 'admin' });
@@ -82,12 +84,18 @@ function main() {
   ok('declared + role غلط مرفوض', d3.allow === false && d3.reason === 'role_denied', JSON.stringify(d3));
   delete P.REGISTRY['/api/__perm_test__'];
 
+  console.log('\n٤-ب) مسار مستنتج من الكود (known) ⇒ enforce بأدواره:');
+  const km = P.knownMap(); const kk = Object.keys(km).find((r) => km[r].length);
+  const goodRole = km[kk][0]; const badRole = ['portal', 'driver', 'sales', 'accountant'].find((x) => !km[kk].includes(x)) || 'seed';
+  ok(kk + ' [' + km[kk].join(',') + '] دور مسموح', P.decide(kk, { role: goodRole }).allow === true);
+  ok(kk + ' دور غير مسموح مرفوض', P.decide(kk, { role: badRole }).allow === false);
+
   console.log('\n٥) المسارات العامة مفتوحة:');
   for (const r of ['/api/login', '/api/health', '/api/version']) ok(r + ' مفتوح', P.decide(r, null).allow === true);
 
   console.log('\n٦) مسارات الـpending مسموحة مؤقتًا ومسجلة:');
   const sample = [...pendingSet].slice(0, 3);
-  for (const r of sample) { const d = P.decide(r, { role: 'sales' }); ok(r + ' (' + d.reason + ')', d.allow === true && (d.reason === 'pending' || d.reason === 'public')); }
+  for (const r of sample) { const d = P.decide(r, { role: 'sales' }); ok(r + ' (' + d.reason + ')', d.allow === true && (d.reason === 'pending_log' || d.reason === 'public')); }
 
   console.log('\n' + (failures ? 'فشل ' + failures + ' شرط' : 'كله تمام: ' + code.length + ' مسار، الافتراضي منع.'));
   return failures ? 1 : 0;
