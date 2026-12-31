@@ -1291,6 +1291,11 @@ function _forceFilterAllowed() {
   // قرار محمد ٢٦ ديسمبر (268521746): نفس فلتر التيست يشتغل على برود افتراضيًا.
   // الإطفاء بمفتاح صريح FORCE_TEST_FILTER=0 (kill switch)، والاستثناء المقصود عبر D.withTest() أو show_test=1 للأدمن.
   if (process.env.FORCE_TEST_FILTER === '0') return false;
+  if (process.env.FORCE_TEST_FILTER === '1') return true;   // التيست اللي بيحمي الفلتر بيقوله صريح (test/testview.js)
+  // 2026-12-31 (DEF-056، مسار العيوب): على بيئة التيست الطبقة مقفولة أصلًا — ده اللي التصميم بيقوله
+  // فوق عند TEST_FILTER_SQL وعند قرار ٢٢ ديسمبر. الفلتر القسري كان بيلغي الاستثناء ده، وinsert بيوسم كل صف
+  // جديد في بيئة التيست is_test=1 ⇒ الصف بيتكتب وبعدين يختفي عن كل قراءة (D.insert يرجّع كود والصف مش موجود).
+  if (isTestEnv()) return false;
   return true;
 }
 function testFilterOn() {
