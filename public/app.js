@@ -797,6 +797,10 @@ async function loginByEmailCode() {
   mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-mark.png?v=20261206f', alt: 'Diziel', width: 92, height: 71 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
     credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink, fgAddEmailBtn,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد النهاردة بالحرف: «كود الايميل حاليا ونجهز sms وواتس اب»): الدخول بكود
+    //   على الإيميل رجع لشاشة الدخول جنب زرار جوجل — الاتنين شغالين، مفيش واحد بيشيل التاني.
+    h('div', { style: 'margin:10px 0 0;text-align:center' },
+      h('button', { type: 'button', id: 'email-code-btn', class: 'btn ghost', 'aria-label': tr('الدخول بكود على الإيميل'), onclick: () => loginByEmailCode() }, tr('الدخول بكود على الإيميل'))),
     // GOOGLE-INSTEAD-OF-EMAILCODE (قرار محمد ٢٩ ديسمبر ٢٠٢٦): «الدخول بكود على الإيميل» اتشال من شاشة الدخول،
     // ومكانه زرار «الدخول بجوجل» بعلامة جوجل الرسمية (صورة جوجل نفسها، مش رسم في الكود). الضغط بيفتح اختيار
     // حساب جوجل الحقيقي عبر نفس زرار جوجل الرسمي المخفي هنا، والرد بيكمل على /api/google بنفس قواعد التسجيل.

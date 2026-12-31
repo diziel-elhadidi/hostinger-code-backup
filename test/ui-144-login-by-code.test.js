@@ -28,7 +28,10 @@ const H = require('./_evharness').boot('ui144-login-code');
   N.ok(/async function loginByEmailCode\(\)/.test(A), 'دالة الدخول بكود موجودة في شاشة الدخول');
   N.ok(/api\('auth\/otp\/send', \{ method: 'POST', body: \{ email: em \} \}\)/.test(A), 'بتبعت الكود على نفس مسار السيرفر auth/otp/send');
   N.ok(/api\('auth\/otp\/verify', \{ method: 'POST', body: \{ email: em, code:/.test(A), 'وبتتحقق على auth/otp/verify بنفس البريد والكود');
+  // ٣١ ديسمبر ٢٠٢٦: قرار محمد النهاردة «كود الايميل حاليا ونجهز sms وواتس اب» — الزرار رجع
+  //   لشاشة الدخول جنب جوجل (الاتنين شغالين). الفحص بيرجع يتطلب الربط زي الأول.
   N.ok(/onclick: \(\) => loginByEmailCode\(\)/.test(A), 'الزرار مركّب على شاشة الدخول');
+  N.ok(/id: 'email-code-btn'/.test(A) && /id: 'google-btn'/.test(A), 'الدخول بكود الإيميل وجوجل الاتنين موجودين');
   N.ok(/await boot\(\)/.test(A.slice(A.indexOf('async function loginByEmailCode'), A.indexOf('async function loginByEmailCode') + 1600)), 'بعد نجاح الكود بيعيد تحميل الجلسة (نفس مسار الدخول العادي)');
   N.done();
 })();

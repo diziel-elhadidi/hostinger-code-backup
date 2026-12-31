@@ -22,10 +22,24 @@ const read = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { ret
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const digitsOf = (s) => { let o = ''; for (const ch of s) { const i = AR.indexOf(ch); o += i >= 0 ? String(i) : ch; } return o; };
 const isMobile = (d) => /^(?:\+?20|0020)?0?1[0125]\d{8}$/.test(d);
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد النهاردة): رقمه هو رقم الشركة لحد ما يبقى فيه رقم غرفة عمليات.
+//   يعني الفحص مايشوفش «رقم» ويقوم ناطط: يسمح برقم الشركة المعتمد (اللي بيتقرا من الإعدادات
+//   في التشغيل، وهنا معرّف بالاسم) ويشتكي من أي رقم تاني مكتوب بإيد في صفحة.
+const ALLOWED = new Set(['01000192313', '20233367605']);   // موبايل الشركة (الإعداد) + أرضي الشركة
+// المقارنة بآخر ٩ أرقام: نفس الرقم يتكتب +20 2 3336 7605 أو 0233367605 أو 20233367605.
+const ALLOWED9 = new Set([...ALLOWED].map((x) => String(x).replace(/\D/g, '').slice(-9)));
+const allowedDigits = (d) => ALLOWED9.has(String(d).replace(/\D/g, '').slice(-9));
 
 // (١) روابط tel: — صفر في كل صفحة
-const tel = pages.filter((p) => /tel:/i.test(read(p))).map(rel);
-N.ok(pages.length > 100 && tel.length === 0, 'مفيش رابط tel: في أي صفحة (' + pages.length + ' صفحة تحت public/)', tel.slice(0, 6).join(' · '));
+// tel: مسموح لرقم الشركة بس — أي رقم تاني في رابط tel: بيفشّل
+const telBad = [];
+for (const p of pages) {
+  for (const m of (read(p).match(/tel:([+0-9()\-\s]+)/gi) || [])) {
+    const d = m.replace(/\D/g, '');
+    if (!allowedDigits(d)) telBad.push(rel(p) + ':' + d);
+  }
+}
+N.ok(pages.length > 100 && telBad.length === 0, 'روابط tel: لرقم الشركة بس (' + pages.length + ' صفحة تحت public/)', [...new Set(telBad)].slice(0, 6).join(' · '));
 
 // (٢) رقم موبايل في النص الظاهر — صفر (الـplaceholder والسمات مش نص ظاهر)
 const shown = [];
@@ -46,13 +60,14 @@ N.ok(shown.length === 0, 'مفيش رقم موبايل ظاهر في نص أي �
 const lit = [];
 for (const p of all.filter((x) => /\.(html?|js|cjs)$/i.test(x))) {
   // ٢٧ ديسمبر ٢٠٢٦ (قرار محمد 277721673): الـplaceholder المعروف 01XXXXXXXXX مسموح بالاسم — أي رقم مصري غيره لسه بيفشّل.
-for (const m of (digitsOf(read(p)).split('01XXXXXXXXX').join('').match(/(?<!\d)01[0125]\d{8}(?!\d)/g) || [])) lit.push(rel(p) + ':' + m);
+for (const m of (digitsOf(read(p)).split('01XXXXXXXXX').join('').match(/(?<!\d)01[0125]\d{8}(?!\d)/g) || [])) { if (!allowedDigits(m)) lit.push(rel(p) + ':' + m); }
 }
-N.ok(lit.length === 0, 'صفر رقم موبايل مصري في أي ملف تحت public/ (بلا استثناء)', [...new Set(lit)].slice(0, 8).join(' · '));
+N.ok(lit.length === 0, 'مفيش رقم موبايل مصري مكتوب بإيد في public/ — غير رقم الشركة المعتمد', [...new Set(lit)].slice(0, 8).join(' · '));
 
 // (٤) زرار الواتساب مسموح — وبيفتح واتساب فعلًا، والرقم من الإعدادات مش مكتوب في الصفحة
-const hw = read(path.join(PUB, 'how-we-work.html'));
+// ٣١ ديسمبر ٢٠٢٦: سكربت الصفحة في ملف inline منفصل — بنقرا الاتنين
+const hw = read(path.join(PUB, 'how-we-work.html')) + read(path.join(PUB, '_inline', 'public--how-we-work-1.js'));
 N.ok(/أرسل التأهيل على واتساب/.test(hw), 'زرار how-we-work لسه «أرسل التأهيل على واتساب» (محمد: نسيبه عادي)', '');
-N.ok(/wa\.me\//.test(hw), 'الزرار بيفتح wa.me — الرقم من الإعدادات، مش مكتوب في الصفحة', '');
+N.ok(/wa\.me/.test(hw), 'الزرار بيفتح wa.me — الرقم من الإعدادات، مش مكتوب في الصفحة', '');
 
 N.done();
