@@ -821,6 +821,14 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   if (e === 'drivers') {
     if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
+    // DRIVER-ACTIVE-WITHOUT-IDENTITY (٣١ ديسمبر ٢٠٢٦): سواق «نشط» من غير هوية (موبايل أو رقم قومي) كان
+    // بيعدّي — والسواق النشط بيدخل التطبيق وياخد نقلات. الحارس: التفعيل محتاج هوية، مش مجرد صف.
+    {
+      const _st = String((('status' in out) ? out.status : (existing && existing.status)) || '').trim();
+      const _ph = String((('phone' in out) ? out.phone : (existing && existing.phone)) || '').trim();
+      const _nid = String((('national_id' in out) ? out.national_id : (existing && existing.national_id)) || '').trim();
+      if (/^(نشط|active)$/i.test(_st) && (!_ph || !_nid)) throw bad('سواق «نشط» لازم يكون له موبايل ورقم قومي — أكمل الهوية الأول (السواق النشط بيدخل التطبيق ويستلم نقلات).');
+    }
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
   }
   if (e === 'parties') {
