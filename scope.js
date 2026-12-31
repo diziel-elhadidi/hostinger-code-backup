@@ -91,13 +91,17 @@ const RULES = {
     if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات بدون موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
     return false;
   },
-  // TRIP-OPS-NO-TRUCKS (٣١ ديسمبر ٢٠٢٦، أمر main + تأكيد محمد): مكتب التشغيل هو اللي بيسند العربيات،
-  //   فبيشوف **كل أسطول الشركة** — مش العربيات المسندة له بس. قبل كده موظف أوبريشن (مش ليد) كان مايشوفش
-  //   عربية مسندة لموظف تاني، ولا عربية ليها ops_emp غيره، فيقدر يسند من نص الأسطول بس.
-  //   الحد المطلوب «عربيات شركته»: `c.R.trucks` هي أسطول الشركة نفسها (مفيش multi-tenant في النظام،
-  //   ومفيش عمود شركة/مشروع على العربية — اتأكدت من صفوف compute). فالتوسيع ده = أسطول الشركة بالظبط.
-  //   لو اتضاف عمود شركة/مشروع على العربية بعدين، الفلتر مكانه هنا (سطر واحد) — مش في أي مكان تاني.
-  trucks(t, u, c) { return u.role === 'data' || u.role === 'operations'; },
+  // TRIP-OPS-NO-TRUCKS (تصحيح محمد ٣١ ديسمبر ٢٠٢٦ عبر main): **رجوع للأصل** — مكتب التشغيل بيشوف
+  //   العربيات التابعة له (المسندة له/اللي هو مسؤول عنها) + اللي بلا مسؤول، مش الأسطول كله.
+  //   واللي معاه **صلاحية قبول الطلبات** (approve_shipment — من دوره أو من تفويض المالك في ownerdelegation)
+  //   بيشوف الأسطول كله لأنه هو اللي بيسند. الصلاحية بتتقرا من ownerdelegation.allKeys (مصدر واحد).
+  trucks(t, u, c) {
+    if (u.role === 'data') return true;
+    if (u.role !== 'operations') return false;
+    if (u.lead) return true;
+    try { if (require('./ownerdelegation').allKeys(u).includes('approve_shipment')) return true; } catch (e) { }
+    return opsSet(u, c).trucks.has(t.code);
+  },
   trailers(t, u, c) { return u.role === 'data' || (u.role === 'operations' && (u.lead || mine(t, u) || opsSet(u, c).trailers.has(t.code))); },
   drivers(d, u) { return u.role === 'data' || u.role === 'operations'; },   // السائق مستقل عن المورد: أي سائق معتمد متاح للتشغيل كله
   interactions(x, u, c) {
