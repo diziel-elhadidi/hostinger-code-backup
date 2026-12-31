@@ -18,6 +18,9 @@ const D = require(path.join(ROOT, 'db'));
 
 const F = require(path.join(ROOT, 'fuel'));
 F.ensureTables();
+// FUEL-WALLET-SEED (٣١ ديسمبر ٢٠٢٦): بوابة «مفيش صرف أكبر من رصيد المحفظة» اتضافت ٢٧/١٢ بعد ما
+// التيستات دي اتكتبت، فبقت ترمي «رصيد المحفظة مش كفاية». بنشحن الرصيد في التحضير (مش بنلمس البوابة).
+try { D.db.prepare("UPDATE fuel_wallets SET balance=50000, total_topup=50000").run(); if (!D.db.prepare('SELECT 1 FROM fuel_wallets').get()) D.db.prepare("INSERT INTO fuel_wallets(code,balance,balance_at,total_topup,total_spend,alert_min,price) VALUES('W1',50000,datetime('now'),50000,0,0,15)").run(); } catch (e) { }
 const done = () => { console.log('\n' + pass + ' ✓ / ' + fail + ' ✗'); fs.rmSync(DIR, { recursive: true, force: true }); process.exit(fail ? 1 : 0); };
 const T1 = { code: 'C1', head_plate: 'س ق ١', supplier: 'SUP1', expense_cap: 1000 };
 const c = { R: { trucks: [T1], operations: [] }, maps: { trk: new Map([['C1', T1]]) } };
