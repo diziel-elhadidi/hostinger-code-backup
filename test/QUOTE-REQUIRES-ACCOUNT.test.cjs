@@ -13,6 +13,12 @@ assert.ok(/sessionStorage\.setItem\('dz_qf_draft'/.test(JS), 'بيانات ال�
 // ٣) التحويل للتسجيل
 assert.ok(/location\.href = '\/index\.html#signup\?from=quote'/.test(JS), 'بيحوّل على صفحة التسجيل مع علامة إنه جاي من الطلب');
 
+// ٣-ب) الحفظ ليه قارئ: المسودة بترجع في الفورم وبتتمسح بعد القراءة
+assert.ok(/sessionStorage\.getItem\('dz_qf_draft'\)/.test(JS), 'فيه قارئ للمسودة (مفيش حفظ بلا قارئ)');
+assert.ok(/sessionStorage\.removeItem\('dz_qf_draft'\)/.test(JS), 'المسودة بتتمسح بعد ما الفورم يتملى (ما تتكررش)');
+assert.ok(/form\.elements\[k\]\.value = String\(d\[k\]\)/.test(JS), 'الفورم بيتملى من المسودة');
+assert.ok(/qf-note-restored/.test(HTML), 'فيه سطر بيقول للزائر إن بياناته رجعت');
+
 // ٤) الزرار بيقول «سجّل وابعت»
 assert.ok(/سجّل وابعت/.test(HTML), 'زرار الإرسال مكتوب عليه «سجّل وابعت»');
 
