@@ -103,6 +103,9 @@ function card(code, nf) {
   t.awarded_count = it.filter((x) => +x.awarded === 1).length;
   t.events = events(code);
   try { t.docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at,created_by FROM attachments WHERE entity='tenders' AND ref_code=? ORDER BY id DESC").all(code); } catch (e) { t.docs = []; }
+  // UJ-TN-1: العميل المحتمل ومرحلته — الشيت بيطلب الفرصة اللي المناقصة جاية منها على الكارت.
+  try { t.lead_row = t.lead ? D.db.prepare('SELECT code,name,stage,phone FROM leads WHERE code=?').get(String(t.lead)) : null; } catch (e) { t.lead_row = null; }
+  try { if (!t.lead_row && t.lead) t.lead_row = { code: String(t.lead), name: '', stage: '', missing: true }; } catch (e) {}
   try { t.contract_row = t.contract ? D.db.prepare('SELECT code,client,start_date,status,notice_days FROM open_contracts WHERE code=?').get(t.contract) : null; } catch (e) { t.contract_row = null; }
   try { t.offers = D.db.prepare('SELECT code,date,from_place,to_place,status,price,trucks_needed FROM offers WHERE 1=1' + D.noTest('offers') + ' AND notes LIKE ? ORDER BY id').all('%مناقصة ' + code + '%'); } catch (e) { t.offers = []; }
   return t;

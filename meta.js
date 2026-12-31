@@ -410,6 +410,7 @@ const entities = {
     fields:[
       F('code','كود المناقصة','text',{auto:true,w:100}), F('ref_no','رقم المناقصة عند الجهة','text',{w:150}), F('title','موضوع المناقصة','text',{req:true,w:260}),
       F('issuer','الجهة الطالبة','text',{req:true,w:200}), F('issuer_party','الجهة كعميل مسجّل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],hint:'لو الجهة عميل مسجّل عندنا. بلازمتها عشان التحويل لعقد وطلبات بعد الفوز.'}),
+      F('lead','العميل المحتمل (الفرصة)','ref',{ref:'leads',hint:'UJ-TN-1: الفرصة اللي المناقصة جاية منها — بتربط المناقصة بمرحلة العميل المحتمل.'}),
       F('channel','قناة وصول المناقصة','select',{opts:'tender_channels',filter:'select',hint:'القرار لسه عند محمد: المناقصات بتيجي منين. القايمة قابلة للزيادة من الإعدادات.'}), F('source_ref','مرجع الإعلان / اللينك','text'),
       F('owner','مسؤول المتابعة','text',{w:160}),
       F('announced_at','تاريخ الإعلان','date'), F('deadline','آخر ميعاد تقديم','date',{req:true,filter:'select'}), F('deadline_time','ساعة آخر ميعاد','text',{w:110,hint:'HH:MM — للتنبيه قبل الموعد.'}), F('opening_at','موعد فتح المظاريف','date'),
