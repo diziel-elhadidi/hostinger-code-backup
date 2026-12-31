@@ -4397,6 +4397,9 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./backup').route({ req, res, url, p, method, u, send, forbid })) return;
   if (await require('./rent').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, visibleRow })) return;
   if (await AS.route({ req, res, url, p, method, u, send, nf, bad, forbid, readBody, canSeeFin })) return;   // المساعد الداخلي: بحث / أسئلة جاهزة / دليل خطوات + إجراءات وتقرير وسجل ومصادر (assist2)
+  // OPS-ACCEPT-ONBEHALF (٣١ ديسمبر ٢٠٢٦، قرار محمد ٣:٣٨ص): المكتب يوافق بدل العميل/المالك/السواق
+  // بسبب مكتوب + تدقيق + مفتاح إعدادات ops_accept_override. مسار واحد للتلاتة.
+  if (await require('./opsaccept-onbehalf').route({ req, res, p, method, u, send, readBody, forbid, bad })) return;
   if (await require('./docscore').route({ req, res, url, p, method, u, send, readBody, nf })) return;   // نسبة التوثيق: البوابات · النواقص · المشروع · الاعتماد قبل الاحتساب
   if (await require('./notiftypes').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return;   // أنواع الإشعارات: سجل واحد + عدّاد (UJ-NT-02)
   if (await require('./closedocs').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return;   // مراجعة مستندات الإقفال + أثر النزاع (UJ-CLOSE-04-2 · UJ-DISP-10-1)
@@ -4730,7 +4733,12 @@ const SETTINGS_NOT_SAVED = [];
       // معتمدة والشحنة مسلّمة ومفيش نزاع مفتوح — القرار في gates.canCloseSettlement، مش بمقارنة نص هنا.
       { const _CL = require('./gates').canCloseSettlement({ approved: 'معتمد', remainder: 0, dispute_open: false }, o);
         if (!_CL.ok) { const _e = bad(_CL.message_ar); _e.code = _CL.code; throw _e; } }
-      D.tx(() => { D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO() }, u.username); D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
+      // SETTLE-AUTO-CLOSE (قرار محمد ٣١ ديسمبر ٢٠٢٦): القفل المالي بيتم جوه مسار التسوية نفسه.
+      //   قبل كده: القفل بيطلب تسوية معتمدة (finCloseMissing → _spay)، والتسوية المعتمدة بتمنع أي تعديل
+      //   على النقلة بحارس server.js:1138 ⇒ القفل المالي كان مستحيل على أي نقلة مسوّاة (دورة مقفولة).
+      //   دلوقتي: بعد اعتماد التسوية بنقفل النقلة مالياً كخطوة أخيرة آلية، والتدقيق بيسجل إن ده من مسار التسوية.
+      D.tx(() => { D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO(), status: 'مقفلة مالياً', closed_by: u.username, closed_at: K.todayISO() }, u.username);
+        try { D.audit(u.username, 'fin_close_via_settle', 'operations', o.code, { amount: o.sinv, note: 'قفل مالي تلقائي بعد اعتماد التسوية' }); } catch (e) { } D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
       NT.settled(o.code, o, u);   // التوسعة: التسوية اتقفلت — للمورد + المالية
       return send(res, 200, { ok: true, amount: o.sinv });
     }
@@ -4837,18 +4845,18 @@ const SETTINGS_NOT_SAVED = [];
     const _ins = _trk ? (() => { try { const r = require('./insure').startCheck({ truck: _trk, trailer_code: String(url.searchParams.get('trailer') || '').trim() }); return { ok: r.ok, why: r.why, warning_only: true }; } catch (e) { return { ok: null, why: ['تعذّر فحص التأمين'], warning_only: true }; } })() : null;
     return send(res, 200, { insurance: _ins, driver: code, name: d.name || '', ok: !!g.ok, missing: g.missing, why: g.why, is_test: !!NG.IS_TEST, allows_placeholder: !!NG.allowsPlaceholder(), nid_placeholder: NG.isPh(d) ? 1 : 0, nid_shown: NG.shown(d), license_exp: d.license_exp || '', face: !!(String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()), gate_on: !!DG.applies(code) });
   }
+  // ASSIGN-GATE-CHECK-500 (٣١ ديسمبر ٢٠٢٦): _maskGateNid كانت معرّفة جوه بلوك report ومستخدمة في check كمان
+  // ⇒ ReferenceError ⇒ ٥٠٠ دايمًا. التعريف بقى قبل الفرعين (نفس نطاق الدالة). نفس إصلاح cc9df205d.
+  const _maskGateNid = (o) => {
+    try {
+      if (!o || typeof o !== 'object') return o;
+      const NGm = require('./nidguard');
+      const full = NGm.canSeeFull(u);
+      return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
+    } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
+  };
   if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وجه) والناقص عنده
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
-    // NATIONAL-ID-EXPOSURE (٣٠/١٢/٢٠٢٦): بوابة الإسناد كانت بترجّع الرقم القومي الخام لأي حد عنده drivers.view
-    // (موظف التشغيل كمان). بنمرّره على نفس nidguard اللي /api/drivers بيستخدمه: كامل للأدمن/HR · مقنّع لغيره.
-    const _maskGateNid = (o) => {
-      try {
-        if (!o || typeof o !== 'object') return o;
-        const NGm = require('./nidguard');
-        const full = NGm.canSeeFull(u);
-        return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
-      } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
-    };
     const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
     const _agrOut = Object.assign({}, _agr, {
       rows: (Array.isArray(_agr && _agr.rows) ? _agr.rows : []).map((r) => Object.assign({}, r, { nid: _maskGateNid(r && r.nid) })),
