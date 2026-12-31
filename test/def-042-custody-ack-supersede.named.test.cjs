@@ -11,6 +11,10 @@ const s = H.seed(D);
 H.seedCustody(D, s);
 const setS = (k, v) => (D.setSetting ? D.setSetting(k, v) : D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)));
 setS('custody_client_ack_mode', 'both');
+// الزرع لازم يكون حقيقي: الطرف وسجل العهدة في الجدول، ومفيش إقرار قبل أي نداء.
+const _pre = D.db.prepare("SELECT (SELECT COUNT(*) FROM parties WHERE code=?) p, (SELECT COUNT(*) FROM custody WHERE operation=?) c, (SELECT COUNT(*) FROM custody_acks WHERE operation=?) a").get(s.client, s.op, s.op);
+N.ok(_pre.p === 1 && _pre.c === 1 && _pre.a === 0, 'الزرع حقيقي: الطرف والعهدة موجودين ومفيش إقرار قبل كده', JSON.stringify(_pre));
+
 const rows = () => D.db.prepare("SELECT id, mode, signer_name, void, void_reason FROM custody_acks WHERE operation=? AND party='client' ORDER BY id").all(s.op);
 const live = () => rows().filter((r) => !Number(r.void));
 
