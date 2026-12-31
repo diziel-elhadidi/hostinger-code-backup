@@ -22,3 +22,14 @@ fetch('/api/public').then(function(r){return r.json();}).then(function(j){
   var nt=document.getElementById('qf-note'); if(nt) nt.textContent='مفيش رقم واتساب مضبوط دلوقتي — بنبعت على الإيميل. مفيش بيانات بتتحفظ على الموقع.';
   window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);
 }).catch(function(){ window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t); });});})();
+
+// CSP-INLINE-HANDLERS (دفعة ٣)
+(function(){
+const H2 = {
+  1: function(event){ var n=this.parentNode.querySelector('.dz-nav');var on=n.classList.toggle('open');this.setAttribute('aria-expanded',on?'true':'false') },
+};
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-onclick]') : null;
+  if(!el) return; const n=el.getAttribute('data-onclick'); if(H2[n]) H2[n].call(el,e);
+});
+})();
