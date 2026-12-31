@@ -12726,7 +12726,18 @@ function portalOrder(code) {
   const nOk = live.filter(x => x.client_ok === 'موافق').length, nWait = live.filter(x => x.can_decide).length;
   const row = (l, v) => v == null || v === '' ? null : h('div', {}, h('span', {}, l), v);
   // نسبة توثيق العربية: بتتحسب من docscore على السيرفر (مستندات + صلاحية) — العميل يشوف نسبته وناقصه بس
-  const dsOf = (x) => { const d = PORTAL.docscore; if (!d) return null; return (d.trucks || []).find(t => String(t.truck) === String(x.truck)) || null; };
+  // DOCSCORE-LINE-NEVER-RENDERED (2026-12-31): x.truck كائن {code,plate,...} من السيرفر، وdocscore بيرجّع بالمفتاح = كود العربية.
+  //   المقارنة القديمة String(x.truck) = '[object Object]' ⇒ find ما بيرجّعش حاجة أبدًا والسطر يفضل «بنحسب…» للأبد.
+  //   بنقارن بمفاتيح الكائن (code/plate/head_plate) وبالكود الأول.
+  const dsOf = (x) => {
+    const d = PORTAL.docscore; if (!d) return null;
+    const t = (x && x.truck) || null;
+    const keys = (t && typeof t === 'object')
+      ? [t.code, t.plate, t.head_plate]
+      : [t, (x && x.plate), (x && x.truck_code)];
+    const want = keys.filter((v) => v != null && String(v).trim() !== '').map((v) => String(v));
+    return (d.trucks || []).find((z) => want.includes(String(z.truck))) || null;
+  };
   const dsLine = (x) => {
     if (!hasTruck(x)) return null;
     const t = dsOf(x);
@@ -12735,7 +12746,7 @@ function portalOrder(code) {
     // DOCSCORE-NOTE-NO-CODE (2026-12-31): كل قطعة عبر tr() والفاصل مترجم — الشاشة الإنجليزية ما تعرضش عربي جاهز
     return h('div', { class: 'info', 'data-ds': '1', style: 'margin-top:6px' },
       h('div', {}, h('span', {}, trf('نسبة توثيق العربية {p}٪', { p: fmtNum(t.score) })), h('span', { class: 'muted' }, t.ready ? tr(' — جاهزة للتحميل') : tr(' — ناقصة'))),
-      miss.length ? h('div', { class: 'muted' }, tr('الناقص: ') + miss.join(tr('، '))) : h('div', { class: 'muted' }, tr('كل المستندات المطلوبة موجودة.')));
+      miss.length ? h('div', { class: 'muted' }, tr('الناقص: ') + miss.map((x) => tr(x)).join(tr('، '))) : h('div', { class: 'muted' }, tr('كل المستندات المطلوبة موجودة.')));
   };
   const card = (x) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
     h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? truckLabelOf(x) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),

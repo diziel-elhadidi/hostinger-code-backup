@@ -25526,5 +25526,16 @@ window.I18N_EN={
   "لازم حساب شغال":"An active account is required",
   "المالك عنده كل الصلاحيات ولا يحتاج منحة":"The owner has all permissions and needs no grant",
   "فيه اقتراح مفتوح بالفعل للحساب ده على نفس القسم":"This account already has an open proposal on the same department",
-  "الاقتراح محسوم بالفعل":"The proposal is already settled"
+  "الاقتراح محسوم بالفعل":"The proposal is already settled",
+  "إثبات الملكية أو التوكيل":"Ownership or power of attorney",
+  "جهاز التتبع":"GPS device",
+  "صورة الوش المعتمدة":"Approved face photo",
+  "تاريخ انتهاء الرخصة":"Licence expiry",
+  "صحيفة الحالة الجنائية":"Criminal record",
+  "الفحص الطبي":"Medical check",
+  "بطاقة الممثل القانوني":"Legal representative ID",
+  "عقد التوريد الموقّع":"Signed supply contract",
+  "خطاب بنكي":"Bank letter",
+  "تليفون موثّق":"Verified phone",
+  "عقد موقّع":"Signed contract"
 };

@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2157,
-   "ui": 100076,
+   "ui": 100087,
    "enum": 1
   },
   "counts": {
-   "total": 25714,
+   "total": 25725,
    "error": 2103,
    "ui": 22447,
    "enum": 148
@@ -127882,6 +127882,50 @@
    "ar": "الاقتراح محسوم بالفعل",
    "en": "The proposal is already settled",
    "src": "ui"
+  },
+  "ui.100076": {
+   "ar": "إثبات الملكية أو التوكيل",
+   "en": "Ownership or power of attorney"
+  },
+  "ui.100077": {
+   "ar": "جهاز التتبع",
+   "en": "GPS device"
+  },
+  "ui.100078": {
+   "ar": "صورة الوش المعتمدة",
+   "en": "Approved face photo"
+  },
+  "ui.100079": {
+   "ar": "تاريخ انتهاء الرخصة",
+   "en": "Licence expiry"
+  },
+  "ui.100080": {
+   "ar": "صحيفة الحالة الجنائية",
+   "en": "Criminal record"
+  },
+  "ui.100081": {
+   "ar": "الفحص الطبي",
+   "en": "Medical check"
+  },
+  "ui.100082": {
+   "ar": "بطاقة الممثل القانوني",
+   "en": "Legal representative ID"
+  },
+  "ui.100083": {
+   "ar": "عقد التوريد الموقّع",
+   "en": "Signed supply contract"
+  },
+  "ui.100084": {
+   "ar": "خطاب بنكي",
+   "en": "Bank letter"
+  },
+  "ui.100085": {
+   "ar": "تليفون موثّق",
+   "en": "Verified phone"
+  },
+  "ui.100086": {
+   "ar": "عقد موقّع",
+   "en": "Signed contract"
   }
  }
 }

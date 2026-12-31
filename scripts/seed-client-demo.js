@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+/* seed-client-demo.js — يزرع عميل بوابة كامل (طرف + عرض + نقلة + عربية + مستخدم + جلسة)
+   عشان تلتقط شاشات بوابة العميل على بيئة تدريب.
+
+   الاستخدام (المجلد لازم يبدأ بـdz-test- جوه /tmp وإلا ENV GUARD بيرفض):
+     DATA_DIR=/tmp/dz-test-shot NODE_ENV=test node scripts/seed-client-demo.js
+
+   السلسلة اللي البوابة بتقراها: parties ← offers.client ← operations.offer ← operations.truck ← trucks.head_plate
+   الكتابة كلها بـD.insert (بيعمل commit) — مش db.prepare().run() عشان مفيش معاملة مفتوحة تترجع.
+*/
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const DD = process.env.DATA_DIR;
+if (DD && process.env.NODE_ENV === 'test') {
+  try { fs.mkdirSync(DD, { recursive: true }); const f = path.join(DD, '.drill'); if (!fs.existsSync(f)) fs.writeFileSync(f, ''); } catch (e) {}
+}
+const D = require('../db');
+const say = (...a) => console.log(...a);
+const one = (sql, ...p) => { try { return D.db.prepare(sql).get(...p) || null; } catch (e) { return null; } };
+// كتابة خام بـSQL — لازم جوه tx وإلا مش بتتحفظ
+const rawRun = (sql, ...p) => { const f = () => D.db.prepare(sql).run(...p); return (typeof D.tx === 'function') ? D.tx(f) : f(); };
+
+let clientType = 'عميل مباشر';
+try { const T = require('./terms') && require('../terms'); const bag = T.T || T; const c = Object.keys(bag).filter((k) => /CLIENT/.test(k)).map((k) => bag[k]).filter((v) => typeof v === 'string' && v); if (c.length) clientType = c[0] + ' مباشر'; } catch (e) {}
+const CT = one("SELECT name FROM sqlite_master WHERE 0") ? null : null;
+say('نوع الطرف المستخدم: ' + clientType);
+
+const CODE = 'DEMO-CLI-1';
+const USER = 'demo.client';
+const OFFER = 'DEMO-OFF-1';
+const PLATE = 'DEMO1234';
+const now = new Date().toISOString();
+
+// ١) الطرف (عميل)
+const partyCode = D.insert('parties', {
+  name: 'شركة الديمو للنقل', name_ar: 'شركة الديمو للنقل', name_en: 'Demo Transport Co',
+  type: clientType, status: 'نشط', client_class: 'شركة', phone: '01000000000',
+  email: 'demo@example.test', contact: 'مسؤول الديمو', address: 'القاهرة', is_test: 0,
+}, 'بذر ديمو — بوابة العميل');
+say('١) الطرف: ' + JSON.stringify(partyCode) + ' → ' + JSON.stringify(one('SELECT code,name,type,status,client_class FROM parties WHERE code=?', partyCode)));
+
+// ٢) العربية (من غير مستندات → سطر التقييم يبان ناقص)
+const truckCode = D.insert('trucks', {
+  head_plate: PLATE, type: 'نقل ثقيل', body_type: 'قلاب', status: 'نشط',
+  model: 'ديمو ٢٠٢٠', owner_name: 'مالك الديمو', owner_phone: '01000000000',
+  license_owner_name: 'مالك الديمو', is_test: 0,
+}, 'بذر ديمو — بوابة العميل');
+say('٢) العربية: ' + JSON.stringify(truckCode) + ' → ' + JSON.stringify(one('SELECT code,head_plate,type,status FROM trucks WHERE code=?', truckCode)));
+
+// ٣) العرض — بيربط العميل بالنقلة
+const offerCode = D.insert('offers', {
+  date: now.slice(0, 10), client: partyCode, channel: 'ديمو',
+  from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضاعة ديمو', tons: 20,
+  trucks_needed: 1, unit_price: 20000, status: 'منفذ', approval: 'معتمد', is_test: 0,
+}, 'بذر ديمو — بوابة العميل');
+say('٣) العرض: ' + JSON.stringify(one('SELECT code,client,status FROM offers WHERE code=?', offerCode)));
+
+// ٤) النقلة
+const opCode = D.insert('operations', {
+  offer: offerCode, truck: truckCode, status: 'جاري التنفيذ', driver: null, is_test: 0,
+}, 'بذر ديمو — بوابة العميل');
+// مراحل النقلة: «قبول» (٣) و«إسناد العربية» (٤) — من غيرها الشاشة بتحسبها بلا مراحل
+try {
+  for (const st of [3, 4]) rawRun('INSERT INTO op_stage_events (op,stage,event_at,recorded_at,void) VALUES (?,?,?,?,0)', opCode, st, now, now);
+} catch (e) { say('⚠ مراحل النقلة: ' + e.message); }
+// الاعتماد: «الافتراضي بانتظار الموافقة» (approval.js) — من غيره النقلة مش بتظهر للعميل خالص
+try {
+  const oc = D.db.prepare('PRAGMA table_info(operations)').all().map((x) => x.name);
+  if (oc.includes('approval')) rawRun("UPDATE operations SET approval='معتمد' WHERE code=?", opCode);
+} catch (e) { say('⚠ اعتماد النقلة: ' + e.message); }
+say('٤) النقلة: ' + JSON.stringify(one('SELECT code,offer,truck,status FROM operations WHERE code=?', opCode)));
+
+// ٥) مستخدم بوابة مربوط بالطرف
+// users مش في meta.js ⇒ مفيش D.insert، بنكتب بـSQL جوه tx (من غير tx الكتابة مش بتتحفظ)
+let userId = null;
+try {
+  const r = rawRun('INSERT INTO users (username,name,role,active,party,phone,email,created_at,is_test) VALUES (?,?,?,?,?,?,?,?,0)',
+    USER, 'عميل الديمو', 'portal', 1, partyCode, '01000000000', 'demo@example.test', now);
+  userId = r && r.lastInsertRowid;
+} catch (e) { say('⚠ users: ' + e.message); }
+say('٥) المستخدم: ' + JSON.stringify(one('SELECT id,username,role,active,party FROM users WHERE username=?', USER)));
+
+// ٦) جلسة بوابة
+let token = null;
+const haveSession = (() => { try { return D.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sessions'").get(); } catch (e) { return null; } })();
+if (userId && haveSession) {
+  token = crypto.randomBytes(24).toString('hex');
+  const exp = new Date(Date.now() + 7 * 864e5).toISOString();
+  // التوكن بيتخزن **مشفر** (D.th) وexpires رقم (ms) زي newSession في server.js
+  const hashed = (typeof D.th === 'function') ? D.th(token) : token;
+  const expMs = Date.now() + 7 * 864e5;
+  try { rawRun('INSERT INTO sessions (token,user_id,expires,created,last_seen,demo) VALUES (?,?,?,?,?,0)', hashed, userId, expMs, now, now); }
+  catch (e) { say('⚠ sessions: ' + e.message); token = null; }
+  say('٦) الجلسة: ' + (token ? 'اتزرعت' : 'فشلت'));
+} else {
+  say('٦) مفيش جلسة: ' + (!userId ? 'المستخدم مش موجود' : 'مفيش جدول sessions'));
+}
+
+// ٧) إثبات إن البيانات بتوصل لسطر تقييم المستندات (من غير متصفح)
+try {
+  const ds = require('../docscore');
+  if (typeof ds.compute === 'function') say('٧) compute(trucks): ' + JSON.stringify(ds.compute('trucks', truckCode)));
+  if (typeof ds.partyScoreOf === 'function') say('٨) partyScoreOf: ' + JSON.stringify(ds.partyScoreOf(partyCode)));
+  if (typeof ds.clientView === 'function') say('٩) clientView: ' + JSON.stringify(ds.clientView(partyCode)).slice(0, 500));
+} catch (e) { say('⚠ docscore: ' + e.message); }
+
+say('');
+say('== جاهز');
+say('DATA_DIR=' + (process.env.DATA_DIR || '(default)'));
+say('USER=' + USER + '  PARTY=' + partyCode + '  TRUCK=' + truckCode);
+say(token ? 'COOKIE=csid=' + token : 'COOKIE=(مفيش توكن)');
