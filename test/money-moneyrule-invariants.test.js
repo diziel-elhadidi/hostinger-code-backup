@@ -1,0 +1,94 @@
+'use strict';
+// ============================================================================
+// test/money-moneyrule-invariants.test.js (٣١ ديسمبر ٢٠٢٦ — عمى «ثوابت القاعدة»)
+//   moneyrule.js هو المحرك اللي كل الفلوس بتتحسب بيه، ومكانش فيه تيست واحد
+//   بيحرس **ثوابته** — بس تيستات بتقيس أرقام في مسارات تانية.
+//   اللي هنا بيقيس القاعدة نفسها، والافتراضيات من ratedefaults (مش أرقام بإيد):
+//   • الأنصبة بتجمع سعر العميل بالقرش — على أي سعر عربية
+//   • الديزل مبيبقاش سالب في النسب الشغّالة
+//   • مسار hasAgent=false
+//   • وضع التأمين الثابت
+//   • الإداري فوق سعر العميل · الضريبة على (العميل + الإداري + الإضافات)
+//   node test/money-moneyrule-invariants.test.js
+// ============================================================================
+const MR = require('../moneyrule');
+const RD = require('../ratedefaults');
+
+let fails = 0, checks = 0;
+const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 240) : '')); } else console.log('✓ ' + l); };
+const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+
+const DEF = {
+  markup: RD.DEFAULT_CLIENT_MARKUP_PCT, admin: RD.DEFAULT_ADMIN_ON_TOP_PCT,
+  agent: RD.DEFAULT_AGENT_PCT, ins_reserve: RD.DEFAULT_INSURANCE_RESERVE_PCT,
+  vat: RD.DEFAULT_VAT_PCT, diesel: RD.DEFAULT_DIESEL_COMMISSION_PCT,
+};
+
+// ١) الافتراضيات بتيجي من ratedefaults مش من رقم في المحرك
+const b = MR.build(16400, { settings: {} });
+ok(b.ok === true, '١) build(١٦٤٠٠) بيرجع نتيجة', JSON.stringify(b).slice(0, 160));
+ok(b.pct.markup === DEF.markup, '١) markup من ratedefaults', b.pct.markup + ' / ' + DEF.markup);
+ok(b.pct.agent === DEF.agent, '١) agent من ratedefaults', b.pct.agent + ' / ' + DEF.agent);
+ok(b.pct.ins_reserve === DEF.ins_reserve, '١) تأمين من ratedefaults', b.pct.ins_reserve + ' / ' + DEF.ins_reserve);
+
+// ٢) الإقفال: العربية + تأمينات + وكيل + ديزل = سعر العميل
+const closes = (x) => r2(r2(r2(x.truck + x.insurance_reserve) + x.agent) + x.diesel) === x.client_price;
+ok(closes(b) && b.closes === true, '٢) الأنصبة بتجمع سعر العميل', [b.truck, b.insurance_reserve, b.agent, b.diesel, b.client_price].join(' + '));
+ok(b.diesel >= 0, '٢) الديزل موجب بالنسب الشغّالة', b.diesel);
+
+// ٣) الإقفال على ٢٠٠ سعر عربية مختلف
+let bad = 0, negDiesel = 0, firstBad = null;
+for (let i = 0; i < 200; i++) {
+  const P = r2(Math.pow(10, 2 + Math.random() * 4.7));   // ١٠٠ .. ٥ مليون
+  const x = MR.build(P, { settings: {} });
+  if (!x.ok) { bad++; firstBad = firstBad || ('NO_OK ' + P); continue; }
+  if (!closes(x)) { bad++; firstBad = firstBad || (P + ' → ' + [x.truck, x.insurance_reserve, x.agent, x.diesel, x.client_price].join('/')); }
+  if (x.diesel < 0) negDiesel++;
+}
+ok(bad === 0, '٣) ٢٠٠ سعر عربية كلهم بيقفلوا على القرش', firstBad);
+ok(negDiesel === 0, '٣) الديزل مبيبقاش سالب في أي سعر', negDiesel + ' سعر بالسالب');
+
+// ٤) مسار مفيش وكيل: نصيب الوكيل بيروح للديزل والإقفال بيفضل
+const na = MR.build(16400, { settings: {}, hasAgent: false });
+ok(na.agent === 0, '٤) hasAgent=false ⇒ نصيب الوكيل صفر', na.agent);
+ok(closes(na), '٤) ولسه بيقفل', [na.truck, na.insurance_reserve, na.agent, na.diesel, na.client_price].join(' + '));
+ok(r2(na.diesel - b.diesel) === r2(b.agent), '٤) نصيب الوكيل اتحوّل للديزل بالظبط', (na.diesel - b.diesel) + ' / ' + b.agent);
+ok(na.warnings.some((w) => /مفيش وكيل/.test(w)), '٤) وتحذير «مفيش وكيل» ظاهر', JSON.stringify(na.warnings).slice(0, 140));
+
+// ٥) وضع التأمين الثابت بالجنيه
+const fx = MR.build(16400, { settings: {}, cfg: { ins_mode: 'fixed', ins_fixed: 1500 } });
+ok(fx.ok && fx.insurance_mode === 'fixed', '٥) وضع fixed شغّال', fx.insurance_mode);
+ok(fx.insurance_reserve === 1500, '٥) التأمين = المبلغ الثابت مش نسبة', fx.insurance_reserve);
+ok(closes(fx), '٥) وبيقفل', [fx.truck, fx.insurance_reserve, fx.agent, fx.diesel, fx.client_price].join(' + '));
+
+// ٦) التأمين والوكيل من سعر العربية مش من سعر العميل
+ok(b.insurance_reserve === r2(b.truck * b.pct.ins_reserve), '٦) التأمين نسبة من سعر العربية', b.insurance_reserve + ' vs ' + r2(b.truck * b.pct.ins_reserve));
+ok(b.agent === r2(b.truck * b.pct.agent), '٦) الوكيل نسبة من سعر العربية', b.agent);
+
+// ٧) الإداري فوق سعر العميل، والضريبة على (العميل + الإداري + الإضافات)
+ok(b.admin === r2(b.client_price * b.pct.admin), '٧) الإداري على سعر العميل', b.admin);
+ok(b.freight_before_vat === r2(b.client_price + b.admin), '٧) قبل الضريبة = العميل + الإداري', b.freight_before_vat);
+ok(b.vat === r2(b.pre_vat * b.pct.vat), '٧) الضريبة على الإجمالي', b.vat);
+ok(b.total === r2(b.pre_vat + b.vat), '٧) الإجمالي = قبل الضريبة + الضريبة', b.total);
+
+// ٨) الإضافات مارّة: بتتضاف على العميل من غير markup ولا إداري
+const ex = MR.build(16400, { settings: {}, extras: 500 });
+ok(ex.pre_vat === r2(b.pre_vat + 500), '٨) الإضافة زوّدت قبل الضريبة بالمبلغ بالظبط', (ex.pre_vat - b.pre_vat));
+ok(ex.admin === b.admin, '٨) ومزوّدتش الإداري', ex.admin + ' / ' + b.admin);
+ok(ex.client_price === b.client_price, '٨) ومغيّرتش سعر العميل', ex.client_price);
+
+// ٩) مفيش سعر عربية ⇒ مفيش حساب
+ok(MR.build(0, { settings: {} }).ok === false, '٩) سعر صفر ⇒ مرفوض');
+ok(MR.build(-100, { settings: {} }).ok === false, '٩) سعر سالب ⇒ مرفوض');
+
+// ١٠) split على سعر عميل متفق عليه: بيوزّع ومبيغيّرش سعر العميل
+const sp = MR.split(b.total, 16400, { settings: {} });
+ok(sp.ok === true, '١٠) split بيرجع نتيجة', JSON.stringify(sp).slice(0, 160));
+if (sp.ok) {
+  const spCloses = r2(r2(r2(sp.truck + sp.insurance_reserve) + sp.agent) + sp.diesel) === sp.client_price;
+  ok(spCloses, '١٠) split بيقفل كمان', [sp.truck, sp.insurance_reserve, sp.agent, sp.diesel, sp.client_price].join(' + '));
+  ok(sp.diesel >= 0, '١٠) ديزل split مش سالب', sp.diesel);
+}
+
+console.log('\n— ' + (checks - fails) + '/' + checks + ' فحص · فشل ' + fails);
+process.exit(fails ? 1 : 0);
