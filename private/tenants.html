@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الشركات — لوحة المالك</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root{--navy:#1F2A44;--gold:#B8892B;--bg:#F4F6FA;--line:#DDE2EC;--ink:#1b2333;--muted:#667089}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Kufi","Plex Arabic",system-ui,sans-serif}
+  header{background:var(--navy);color:#fff;padding:18px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header b{font-size:19px} header .grow{flex:1}
+  header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+  main{padding:22px;max-width:1100px;margin:0 auto}
+  .cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;min-width:150px}
+  .card span{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+  .card b{font-size:22px}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:11px 12px;text-align:right;font-size:13.5px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef1f7;font-weight:700;color:var(--navy)}
+  tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .ok{background:#C6EFCE;color:#14532d}.warn{background:#FFE699;color:#7a4b00}.bad{background:#ffd6d6;color:#8a1c1c}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;direction:ltr;display:inline-block}
+  .muted{color:var(--muted)}
+  .err{background:#ffd6d6;color:#8a1c1c;padding:10px 14px;border-radius:10px;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <b>الشركات</b>
+  <span class="muted" style="color:#c8d1e4">قراءة فقط — من ملفات الشركات، مش من قواعد بياناتها</span>
+  <span class="grow"></span>
+  <button id="reload" type="button">تحديث</button>
+</header>
+<main>
+  <div class="err" id="err"></div>
+  <div class="cards" id="cards"></div>
+  <table>
+    <thead>
+      <tr>
+        <th>الشركة</th><th>الدومينات</th><th>الترخيص</th><th>مجلد البيانات</th><th>الحالة</th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr><td colspan="5" class="muted">جاري التحميل…</td></tr></tbody>
+  </table>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function licenceCell(l) {
+    if (!l) return '<span class="pill bad">مفيش ترخيص</span>';
+    if (l.reason === 'owner') return '<span class="pill ok">مالك — مابينتهيش</span>';
+    if (l.ok) return '<span class="pill ok">ساري</span> <span class="muted">حتى ' + esc(l.expires_at || '') + '</span>';
+    return '<span class="pill bad">موقوف (' + esc(l.reason) + ')</span>' + (l.expires_at ? ' <span class="muted">انتهى ' + esc(l.expires_at) + '</span>' : '');
+  }
+  function stateCell(r) {
+    if (!r.issues || !r.issues.length) return '<span class="pill ok">سليم</span>';
+    return '<span class="pill warn">' + r.issues.length + ' تحذير</span><br><span class="muted">' + esc(r.issues.join(' · ')) + '</span>';
+  }
+
+  function render(data) {
+    var s = data.summary || {};
+    $('cards').innerHTML =
+      '<div class="card"><span>الشركات</span><b>' + (s.total || 0) + '</b></div>' +
+      '<div class="card"><span>ترخيصها ساري</span><b>' + (s.active || 0) + '</b></div>' +
+      '<div class="card"><span>عليها تحذير</span><b>' + (s.with_issues || 0) + '</b></div>';
+    var rows = data.rows || [];
+    if (!rows.length) { $('rows').innerHTML = '<tr><td colspan="5" class="muted">مفيش شركات</td></tr>'; return; }
+    $('rows').innerHTML = rows.map(function (r) {
+      return '<tr>' +
+        '<td><b>' + esc(r.name_ar) + '</b><br><span class="muted">' + esc(r.name_en) + ' · ' + esc(r.id) + '</span></td>' +
+        '<td>' + (r.domains || []).map(function (d) { return '<code>' + esc(d) + '</code>'; }).join('<br>') + '</td>' +
+        '<td>' + licenceCell(r.licence) + '</td>' +
+        '<td><code>' + esc(r.data_dir || '—') + '</code><br><span class="muted">' + esc(r.data_dir_state || '') + '</span></td>' +
+        '<td>' + stateCell(r) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function load() {
+    $('err').style.display = 'none';
+    fetch('/api/tenants', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        if (r.status === 403) throw new Error('الشاشة دي للمالك والتنفيذي بس');
+        if (r.status === 401) throw new Error('محتاج تسجيل دخول');
+        if (!r.ok) throw new Error('تعذر تحميل القايمة (' + r.status + ')');
+        return r.json();
+      })
+      .then(render)
+      .catch(function (e) {
+        $('err').textContent = e.message;
+        $('err').style.display = 'block';
+        $('rows').innerHTML = '<tr><td colspan="5" class="muted">—</td></tr>';
+      });
+  }
+
+  document.addEventListener('DOMContentLoaded', load);
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'reload') load(); });
+})();
+</script>
+</body>
+</html>

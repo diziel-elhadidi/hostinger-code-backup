@@ -5531,6 +5531,17 @@ function serveStatic(req, res, url) {
     if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(addrFill(fs.readFileSync(fdel, 'utf8'))); }   // UJ-LEGAL-ADDR-01: كان بيبعت الملف خام فـ__ADDR__ ظهر حرفيًا على صفحة حية
   }
   if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; let H = require('./apkpage').page(_dlLang, req); const _dlBase = SEO.baseOf(req); const _dlCanon = '<link rel="canonical" href="' + _dlBase + '/download">'; H = H.indexOf('rel="canonical"') >= 0 ? H.replace(/<link rel="canonical"[^>]*>/, _dlCanon) : H.replace('</head>', _dlCanon + '\n</head>'); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل مش متاحة دلوقتي', titleEn: 'Download page unavailable', bodyAr: 'جرّب تاني بعد شوية. لو استمرت المشكلة، التطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
+  // ٢٠٢٦-١٢-٣١: شاشة الشركات عند المالك — صفحة ثابتة + بياناتها من /api/tenants (قراءة فقط).
+  if (req.method === 'GET' && (cleanPth === '/tenants' || cleanPth === '/tenants/')) {
+    const _tu = getUser(req);
+    if (!_tu || !['admin', 'executive'].includes(String(_tu.role || ''))) {
+      res.writeHead(403, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
+      return res.end(msgPage(req, { titleAr: 'مش مسموح', titleEn: 'Not allowed', bodyAr: 'الشاشة دي للمالك والتنفيذي بس.', bodyEn: 'Owner and executive only.' }));
+    }
+    const _tp = path.join(__dirname, 'private', 'tenants.html');
+    if (!fs.existsSync(_tp)) { res.writeHead(404); return res.end('Not found'); }
+    return sendFile(_tp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
+  }
   if (req.method === 'GET' && (cleanPth === '/dashboard' || cleanPth === '/dashboard/external')) {   // 2026-12-11: شاشتين الداشبورد ورا بوابة الجلسة (حسابات الستاف بس)
     const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
     if (!du || EXT_ROLES_CK.includes(du.role)) {
