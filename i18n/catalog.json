@@ -4,14 +4,14 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2144,
-   "ui": 94237,
+   "ui": 94216,
    "enum": 1
   },
   "counts": {
-   "total": 19931,
+   "total": 19910,
    "error": 2090,
-   "ui": 17392,
-   "enum": 229
+   "ui": 17383,
+   "enum": 217
   }
  },
  "entries": {
@@ -99525,23 +99525,33 @@
    "en": "Truck suspended — review its documents",
    "src": "ui"
   },
+  "ui.94212": {
+   "ar": "كونتر صب",
+   "en": "Container chassis",
+   "src": "ui"
+  },
+  "ui.94213": {
+   "ar": "لوبيد",
+   "en": "Lowbed",
+   "src": "ui"
+  },
   "enum.TRANSPORT_TYPES.HEAVY": {
    "ar": "نقل ثقيل",
-   "en": "Heavy transport",
+   "en": "Heavy haulage",
    "src": "enum",
    "category": "transport_types",
    "code": "HEAVY"
   },
   "enum.TRANSPORT_TYPES.LIGHT": {
    "ar": "نقل خفيف",
-   "en": "Light transport",
+   "en": "Light haulage",
    "src": "enum",
    "category": "transport_types",
    "code": "LIGHT"
   },
   "enum.TRANSPORT_TYPES.JABO": {
    "ar": "جابو",
-   "en": "Jabo",
+   "en": "Jumbo",
    "src": "enum",
    "category": "transport_types",
    "code": "JABO"
@@ -99562,14 +99572,14 @@
   },
   "enum.TRANSPORT_TYPES.GRAVEL_MATERIALS": {
    "ar": "ظلط ونقل مواد",
-   "en": "Gravel and materials",
+   "en": "Gravel and materials haulage",
    "src": "enum",
    "category": "transport_types",
    "code": "GRAVEL_MATERIALS"
   },
   "enum.TRANSPORT_TYPES.INTERNATIONAL": {
    "ar": "نقل دولي",
-   "en": "International transport",
+   "en": "International haulage",
    "src": "enum",
    "category": "transport_types",
    "code": "INTERNATIONAL"
@@ -99618,7 +99628,7 @@
   },
   "enum.PAYMENT_METHODS.OFFSET": {
    "ar": "مقاصة",
-   "en": "Offset",
+   "en": "Offset / clearing",
    "src": "enum",
    "category": "payment_methods",
    "code": "OFFSET"
@@ -99632,7 +99642,7 @@
   },
   "enum.TRAILER_TYPES.BOX": {
    "ar": "جوانب (صندوق)",
-   "en": "Box",
+   "en": "Box body",
    "src": "enum",
    "category": "trailer_types",
    "code": "BOX"
@@ -99702,7 +99712,7 @@
   },
   "enum.PRICE_UNITS.KG": {
    "ar": "كيلو",
-   "en": "Kilogram",
+   "en": "Kg",
    "src": "enum",
    "category": "price_units",
    "code": "KG"
@@ -99716,7 +99726,7 @@
   },
   "enum.PRICE_UNITS.CBM": {
    "ar": "م3",
-   "en": "Cubic metre",
+   "en": "m³",
    "src": "enum",
    "category": "price_units",
    "code": "CBM"
@@ -99763,151 +99773,12 @@
    "category": "truck_types",
    "code": "CONTAINER_SUB"
   },
-  "ui.94212": {
-   "ar": "نقل دولي",
-   "en": "International haulage",
-   "src": "ui"
-  },
-  "ui.94213": {
-   "ar": "تريلا",
-   "en": "Trailer",
-   "src": "ui"
-  },
   "ui.94214": {
-   "ar": "جوانب (صندوق)",
-   "en": "Box body",
-   "src": "ui"
-  },
-  "ui.94215": {
-   "ar": "مقاصة",
-   "en": "Offset / clearing",
-   "src": "ui"
-  },
-  "ui.94216": {
-   "ar": "كيلو",
-   "en": "Kg",
-   "src": "enum",
-   "category": "qty_units",
-   "code": "KG"
-  },
-  "ui.94217": {
-   "ar": "نقل ثقيل",
-   "en": "Heavy haulage",
-   "src": "ui"
-  },
-  "ui.94218": {
-   "ar": "نقل خفيف",
-   "en": "Light haulage",
-   "src": "ui"
-  },
-  "ui.94219": {
-   "ar": "جابو",
-   "en": "Jumbo",
-   "src": "ui"
-  },
-  "ui.94220": {
-   "ar": "ظلط ونقل مواد",
-   "en": "Gravel and materials haulage",
-   "src": "ui"
-  },
-  "ui.94221": {
-   "ar": "نقل دولي",
-   "en": "International haulage",
-   "src": "enum",
-   "category": "trip_types",
-   "code": "INTL"
-  },
-  "ui.94222": {
-   "ar": "مقاصة",
-   "en": "Offset / clearing",
-   "src": "enum",
-   "category": "pay_methods",
-   "code": "OFFSET"
-  },
-  "ui.94223": {
-   "ar": "مسطح",
-   "en": "Flatbed",
-   "src": "ui"
-  },
-  "ui.94224": {
-   "ar": "كونتر صب",
-   "en": "Container chassis",
-   "src": "ui"
-  },
-  "ui.94225": {
-   "ar": "لوبيد",
-   "en": "Lowbed",
-   "src": "ui"
-  },
-  "ui.94226": {
-   "ar": "نقل ثقيل",
-   "en": "Heavy haulage",
-   "src": "enum",
-   "category": "transport_types",
-   "code": "HEAVY"
-  },
-  "ui.94227": {
-   "ar": "نقل خفيف",
-   "en": "Light haulage",
-   "src": "enum",
-   "category": "transport_types",
-   "code": "LIGHT"
-  },
-  "ui.94228": {
-   "ar": "جابو",
-   "en": "Jumbo",
-   "src": "enum",
-   "category": "transport_types",
-   "code": "JABO"
-  },
-  "ui.94229": {
-   "ar": "ظلط ونقل مواد",
-   "en": "Gravel and materials haulage",
-   "src": "enum",
-   "category": "transport_types",
-   "code": "GRAVEL_MATERIALS"
-  },
-  "ui.94230": {
-   "ar": "نقل دولي",
-   "en": "International haulage",
-   "src": "enum",
-   "category": "transport_types",
-   "code": "INTERNATIONAL"
-  },
-  "ui.94231": {
-   "ar": "مقاصة",
-   "en": "Offset / clearing",
-   "src": "enum",
-   "category": "payment_methods",
-   "code": "OFFSET"
-  },
-  "ui.94232": {
-   "ar": "جوانب (صندوق)",
-   "en": "Box body",
-   "src": "enum",
-   "category": "trailer_types",
-   "code": "BOX"
-  },
-  "ui.94233": {
-   "ar": "كيلو",
-   "en": "Kg",
-   "src": "enum",
-   "category": "price_units",
-   "code": "KG"
-  },
-  "ui.94234": {
-   "ar": "م3",
-   "en": "m³",
-   "src": "enum",
-   "category": "price_units",
-   "code": "CBM"
-  },
-  "ui.94235": {
    "ar": "جرار",
    "en": "Tractor unit",
    "src": "ui"
   },
-  "ui.94236": {
+  "ui.94215": {
    "ar": "مفيش تصاريح",
    "en": "No permits",
    "src": "ui"

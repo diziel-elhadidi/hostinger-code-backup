@@ -19676,14 +19676,13 @@ window.I18N_EN={
   "العربية مربوطة بالمزود ده بالفعل":"The truck is already linked to this supplier",
   "سبب فك الربط إلزامي":"Unlink reason is required",
   "العربية موقوفة — راجع الوثائق":"Truck suspended — review its documents",
+  "كونتر صب":"Container chassis",
+  "لوبيد":"Lowbed",
   "نقل مواي":"Water transport",
-  "م3":"Cubic metre",
+  "م3":"m³",
   "بالتة":"Pallet",
   "advance":"Paid in advance",
   "credit30":"Credit 30 days",
-  "كونتر صب":"Container chassis",
-  "مسطح":"Flatbed",
-  "لوبيد":"Lowbed",
   "جرار":"Tractor unit",
   "مفيش تصاريح":"No permits"
 };
