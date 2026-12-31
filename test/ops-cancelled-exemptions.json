@@ -296,11 +296,6 @@
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
    "count": 1
   },
-  "pubtrack.js|try { return D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer W": {
-   "file": "pubtrack.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
   "radar.js|const busy = new Set(D.db.prepare(\"SELECT DISTINCT truck FROM operations WHERE COALESCE(truck,'')<>'' AND status NOT IN ": {
    "file": "radar.js",
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
@@ -434,6 +429,11 @@
   "weighmatch.js|const rows = D.db.prepare(\"SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason I": {
    "file": "weighmatch.js",
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+   "count": 1
+  },
+  "pubtrack.js|const q = () => D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offe": {
+   "file": "pubtrack.js",
+   "reason": "تتبع عام برقم الشحنة: الشحنة الملغاة لازم تتفتح وتظهر حالتها «اتلغت» للعميل — الفلتر هنا بيمنع التتبع مش بيحمي رقم",
    "count": 1
   }
  }
