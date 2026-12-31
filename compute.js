@@ -559,7 +559,11 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + N(require('./adminfee').feeOf(o)) + _cexp) : 0;   // + مصاريف الطلب اللي على العميل (285218500) — الفاتورة هي المرجع   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + N(require('./adminfee').feeOf(o)) + _cexp) : 0;
+    // VAT-AS-LIABILITY (بند 3186): الضريبة تتشال من **حساب النقلة** وتظهر **التزام على الفاتورة**.
+    //   cinv (إجمالي اللي على العميل) مايتغيّرش ولا قرش — اللي بيتغيّر التقسيم بس:
+    //   c_trip_net = cinv − الضريبة · c_vat_liab = الضريبة. المفتاح vat_as_liability (افتراضي 0).
+    try { require('./vatliability').apply(o); } catch (e) { o.vat_split = null; }   // + مصاريف الطلب اللي على العميل (285218500) — الفاتورة هي المرجع   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
@@ -873,7 +877,15 @@ function statement(code, curArg, period) {
   const docsLine = (o) => { const fee = N(o.c_docs_fee); if (!(fee > 0)) return null;
     // بند فلوس ١٩: السطر لازم يحمل عملة نقلته، وإلا بيتشال من تجميع عملته (كان بيظهر وميتحسبش).
     return { kind: 'trip', c_cur: o.c_cur, code: o.code + '-DOCS', date: o.start_date, type: 'رسوم مستندات', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: '', contractor_permit: '', qty: null, rate: 0, overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, total: fee, vat: 0, custody: 0, office: 0, short: 0, invoice: fee, hold: null, pending: false, settle_status: '', payment: null, due: addDays(o.start_date || c.today, N(p.credit_days)), notes: 'رسوم شحن المستندات الأصلية — ' + (o.odocs_method || 'شحن مستندات') + (o.odocs_ref ? ' (إرسالية ' + o.odocs_ref + ')' : ''), _id: o.id + 0.125 }; };
-  const trips = [...(p._trips || []).filter(o => tcur(o) === cur).flatMap(o => o._periodic ? rentLines(o) : [line(o, false)]), ...(isCl ? (p._trips || []).filter(o => tcur(o) === cur && N(o.c_docs_fee) > 0).map(docsLine).filter(Boolean) : []), ...(isCl ? (p._trips || []).filter(o => tcur(o) === cur && N(o.s_tip) > 0 && o.c_cur === o.s_cur).map(tipLine) : []), ...(isCl ? (p._trips || []).filter(o => o._kx && o.k_cur === cur && o.kinv).map(commLine) : []), ...detFxLines, ...(p._pending || []).filter(o => tcur(o) === cur).map(o => line(o, true))].filter(Boolean);   // نقلات المورد غير المعتمدة للصرف تظهر "تحت التسوية" ولا تدخل الرصيد
+  // VAT-AS-LIABILITY (بند 3186، موافقة محمد ٣١ ديسمبر): سطر «نقلة» في الكشف بيبقى سطرين —
+  //   صافي النقلة + التزام ضريبة القيمة المضافة. المجموع مايتغيّرش ولا قرش.
+  //   المفتاح vat_as_liability مقفول ⇒ السطر الواحد زي ما هو بالحرف.
+  const vatSplit = (o) => {
+    const ls = o._periodic ? rentLines(o) : [line(o, false)];
+    try { return isCl ? require('./vatliability').splitLines(ls, { vatOf: () => N(o.c_vat_amt) }) : ls; }
+    catch (e) { return ls; }
+  };
+  const trips = [...(p._trips || []).filter(o => tcur(o) === cur).flatMap(o => vatSplit(o)), ...(isCl ? (p._trips || []).filter(o => tcur(o) === cur && N(o.c_docs_fee) > 0).map(docsLine).filter(Boolean) : []), ...(isCl ? (p._trips || []).filter(o => tcur(o) === cur && N(o.s_tip) > 0 && o.c_cur === o.s_cur).map(tipLine) : []), ...(isCl ? (p._trips || []).filter(o => o._kx && o.k_cur === cur && o.kinv).map(commLine) : []), ...detFxLines, ...(p._pending || []).filter(o => tcur(o) === cur).map(o => line(o, true))].filter(Boolean);   // نقلات المورد غير المعتمدة للصرف تظهر "تحت التسوية" ولا تدخل الرصيد
   const moves = (c.ledByParty.get(code) || []).filter(r => !r.merged && r.cur === cur).map(r => ({ kind: r.payment ? 'pay' : 'charge', code: r.code, date: r.date, type: r.type, doc_no: r.doc_no, operation: r.operation, offer: r.offer || null, method: r.method, ref_no: r.ref_no, invoice: r.invoice, payment: r.payment, due: r.due, notes: r.notes, _id: r.id }));
   const wol = (p._wo || []).filter(f => f.currency === cur).map(f => ({ kind: 'charge', code: f.code, date: f.date, type: 'فاتورة أمر شغل', doc_no: f.code, offer: f.code, operation: null, from_place: f.from_place || '', to_place: f.to_place || '', invoice: f.wo_inv, payment: null, due: null,
     notes: `${f.wo_left} شاحنة × ${N(f.price).toLocaleString('en-US')} لم تُنفَّذ بعد (كل سيارة تُحمَّل تتحول إلى فاتورة النقلة الفعلية)`, _id: f.id / 1e7 }));
