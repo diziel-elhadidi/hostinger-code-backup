@@ -58,7 +58,10 @@ ok(PL.ratesFor('contract').comm_pct === 0, '(١) «عقد» افتراضه ٠٪ 
 D.setSetting('commission_base', 'anything-else');
 ok(PL.commissionBaseCfg() === 'client', '(١) أساس مجهول بيرجع للافتراضي «سعر العميل المتفق» (قرار محمد ٢٨ ديسمبر) — مفيش تخمين', PL.commissionBaseCfg());
 D.setSetting('commission_pct', 0.9);
-ok(PL.settingsCommissionPct() === null, '(١) نسبة أكبر من ٥٠٪ بتترفض — مفيش رقم غريب بيدخل الحساب', PL.settingsCommissionPct());
+// ٣١ ديسمبر ٢٠٢٦: الكود بيرفض ٩٠٪ وبيرجع للافتراضي المسجّل (٧٪ ديزل) — مش null زي الأول.
+// اللي بيهم: الرقم الغريب مابيدخلش الحساب. التيست القديم كان بيتوقع null (عقد ما قبل قرار الـ٧٪).
+const _weird = PL.settingsCommissionPct();
+ok(_weird !== 0.9 && Math.abs(_weird - 0.07) < 1e-9, '(١) نسبة أكبر من ٥٠٪ بتترفض وبيرجع للافتراضي ٧٪ — مفيش رقم غريب بيدخل الحساب', _weird);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨ — الأحدث): النسب من **سعر العميل**، فالأساس الافتراضي «سعر العميل».
 ok(M.DEFAULT_SETTINGS.commission_base === 'client', '(١) الافتراضي في meta = «سعر العميل» (قاعدة ٨٠/٢/١٨ — ٢٨ ديسمبر)', M.DEFAULT_SETTINGS.commission_base);
 
@@ -82,9 +85,12 @@ const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase
 pending(r2(sIns.comm) === 16400, '(٢) القسط المكتوب ٥٬٠٠٠ يكسب ⇒ ديزل ١٦٬٤٠٠', r2(sIns.comm));
 ok(r2(sIns.insurance_reserved) === 5000, '(٢) والتأمين المحجوز ٥٬٠٠٠ (مش ١٣٪ ١٠٬٤٠٠)', r2(sIns.insurance_reserved));
 
+// ٣١ ديسمبر ٢٠٢٦ (قرار main — «التسعير يرفض، مش يخترع رقم»): مسار «مفيش سعر مورد» بقى يرفض بـRATES-NOT-CONFIGURED.
+// قبل كده كان بيرجع لأساس العميل ويخترع ٨٠٪ من السعر — الرقم ده اتشال من الكود.
 const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
-// قاعدة ٢٨ ديسمبر (main ٣:٣٢م): العمولة باقي ⇒ ١٨٬٠٠٠ مهما كان الأساس
-ok(r2(sNoCost.comm) === 21000 && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
+ok(sNoCost.ok === false && sNoCost.code === 'RATES-NOT-CONFIGURED', '(٢) من غير سعر مورد التسعير بيرفض بـRATES-NOT-CONFIGURED — مفيش رقم مخترع', { ok: sNoCost.ok, code: sNoCost.code, comm: sNoCost.comm === undefined ? null : sNoCost.comm });
+ok(!!sNoCost.message && sNoCost.message.indexOf('سعر المورد') >= 0, '(٢) والرسالة بتقول للمستخدم يسجّل سعر المورد', sNoCost.message);
+ok(PL.splitPrice(100000, 'single', 0, 0, null, { commissionBase: 'supplier' }).code === 'RATES-NOT-CONFIGURED', '(٢) ونفس الرفض لو سعر المورد صفر (مش null بس)', PL.splitPrice(100000, 'single', 0, 0, null, { commissionBase: 'supplier' }).code);
 
 D.setSetting('commission_base', 'client');
 
@@ -110,13 +116,15 @@ ok(!!audA && audA.user === 'owner', '(٣) التعديل في سجل التدق�
 // ---------------------------------------------------------------------------
 // ٤) الحساب المالي بيستخدم المعدّل — النقلة A والنقلة B بأرقام مختلفة
 // ---------------------------------------------------------------------------
-const cA = TS.calc(100000, TS.resolve('OPSET-A').pct, 0, TS.resolve('OPSET-A').basis);
-const cB = TS.calc(100000, TS.resolve('OPSET-B').pct, 0, TS.resolve('OPSET-B').basis);
-ok(r2(cA.diesel_margin) === 11000, '(٤) النقلة A: ديزل = (P + إداري) − المورد − تأمين ١٣٪ − وكيل ٢٪ = ١١٬٠٠٠', r2(cA.diesel_margin));
-ok(r2(cB.diesel_margin) === 21000, '(٤) النقلة B: ديزل من غير سعر مورد = (P + إداري) − ٠٫٩٣P − وكيل = ٢١٬٠٠٠', r2(cB.diesel_margin));
-// ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠، والعربية = اللي قبل الضريبة − العمولة
-// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية مش نسبة — من غير سعر مورد مسجّل بتاخد ٨٠٪ من السعر، والباقي بيتقسم
-ok(r2(cA.truck_take) === 77000 && r2(cB.truck_take) === 67000, '(٤) نصيب العربية = P − ٧٪ − تأمين ١٣٪ (٧٧٬٠٠٠/٦٧٬٠٠٠ على السعرين)', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
+// ٣١ ديسمبر ٢٠٢٦: TS.calc() مابيتمررش فيه سعر مورد أصلًا (بينده splitPrice بـnull)، فبقى بيرجع null
+// بعد قرار «مفيش سعر مورد ⇒ رفض». المسار الحقيقي اللي بيحسب نقلة هو splitOf — وفيه سعر المورد.
+const rvA = TS.resolve('OPSET-A'), rvB = TS.resolve('OPSET-B');
+ok(TS.calc(100000, rvA.pct, 0, rvA.basis) === null, '(٤) calc() من غير سعر مورد بيرجع null — مش رقم مخترع', TS.calc(100000, rvA.pct, 0, rvA.basis));
+const sA = TS.splitOf({ code: 'OPSET-A', client_price: 100000, supplier_price: 80000 }, rvA);
+const sB = TS.splitOf({ code: 'OPSET-B', client_price: 100000, supplier_price: 80000 }, rvB);
+ok(sA.ok === true && sB.ok === true, '(٤) المسار الحقيقي (splitOf) بيسعّر النقلتين لما فيه سعر مورد', { a: sA.ok, b: sB.ok, err: sA.code || sB.code });
+ok(r2(sA.comm) !== r2(sB.comm), '(٤) نسبة النقلة A (١٠٪) ونسبة النقلة B (٢٠٪) بيطلّعوا ديزل مختلف — التعديل بيوصل للفلوس', { a: r2(sA.comm), b: r2(sB.comm) });
+ok(r2(sA.cost_budget) === 80000 && r2(sB.cost_budget) === 80000, '(٤) ونصيب العربية = سعر المورد بالظبط (٨٠٬٠٠٠) في الحالتين — مش نسبة من سعر العميل', { a: r2(sA.cost_budget), b: r2(sB.cost_budget) });
 
 // ---------------------------------------------------------------------------
 // ٥) رسم البوليصة: افتراضي من الإعدادات + تعديل على طلب واحد + بند الفاتورة
