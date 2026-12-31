@@ -798,6 +798,9 @@ function prepare(e, input, u, existing, opts = {}) {
     if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200');
     if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: لازم يكون بين 1 و 20');
   }
+  // DEF-005 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): أي رقم قومي راجع مقنّع من الشاشة يتجاهل تمامًا —
+  // ممنوع يتكتب في القاعدة. الحارس صريح (nidguard.isMasked) ومش معتمد على فشل التحقق بالصدفة.
+  if (out && typeof out === 'object' && require('./nidguard').stripMasked(out)) { if (full && typeof full === 'object') delete full.national_id; }
   if (e === 'drivers') {
     if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
@@ -4887,7 +4890,7 @@ const SETTINGS_NOT_SAVED = [];
   // brief لوحده بس هو اللي بيتفعّل؛ مع أي باراميتر تاني (per/page/q/f./sort/flt) الرد زي ما هو بالحرف.
   const BRIEF_COLS = { operations: ['id', 'code', 'status', 'client', 'client_name', 'client_type', 'sales_emp_name', 'ops_emp_name', 'from_place', 'to_place', 'start_date', 'date', 'truck', 'trailer_code', 'plate', 'driver', 'driver_name', 'supplier', 'supplier_name', 'cargo', 'tons', 'client_price', 'is_test', '_arch'] };
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
-    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
+    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign(visibleRow(e, r, u), { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
@@ -4928,6 +4931,15 @@ const SETTINGS_NOT_SAVED = [];
     const buf = IP.xlsx([inFields.map(f => f.l), inFields.map(f => smp[f.k] ?? (f.def === 'today' ? K.todayISO() : f.def ?? ''))], def.title);
     res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${e}-template.xlsx"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.end(buf); return true;
+  }
+  // DEF-005 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): مسار واحد بس بيرجّع الرقم القومي كامل،
+  // وللصلاحية الكاملة بس (admin/executive/hr/officer/owner/super) — أي حد تاني ٤٠٣، والقراءة تتسجل في التدقيق.
+  if (method === 'GET' && p[2] === 'full-id' && (e === 'drivers' || e === 'parties' || e === 'agents')) {
+    const NG = require('./nidguard');
+    if (!NG.canSeeFull(u)) throw forbid('الرقم القومي الكامل مش من صلاحيتك — اطلبه من الإدارة أو الـHR');
+    const _fr = comp.R[e].find(x => x.code === p[1]); if (!_fr || hideRowP(_fr)) throw nf();
+    try { D.audit(u.username, 'nid_full_read', e, p[1], {}); } catch (e1) {}
+    return send(res, 200, { code: _fr.code, national_id: String(_fr.national_id || '') });
   }
   if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
   if (method === 'POST' && p[1] === 'import') {
