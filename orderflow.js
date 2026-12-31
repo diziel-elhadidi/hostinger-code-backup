@@ -36,34 +36,34 @@ const DOCS_REJECTED = 'مرفوض';
 const APPROVED = 'معتمد';
 const PENDING = 'بانتظار الموافقة';
 
-const roleOf = (u) => { try { return ROLES.normalizeRole(u && u.role).role; } catch (e) { return String((u && u.role) || ''); } };
+const roleOf = (u) => { try { return ROLES.normalizeRole(u && u.role).role; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:39' }); return String((u && u.role) || ''); } };
 const empOf = (u) => String((u && u.employee) || '');
 const who = (u) => String((u && (u.name || u.username)) || 'system');
 
 // ---------- البنية (إضافة أعمدة وجدول بس — مفيش أي تعديل على صف موجود) ----------
 function ensure() {
   let have = new Set();
-  try { have = new Set(D.db.prepare('PRAGMA table_info("offers")').all().map((r) => r.name)); } catch (e) { return; }
+  try { have = new Set(D.db.prepare('PRAGMA table_info("offers")').all().map((r) => r.name)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:46' }); return; }
   if (!have.size) return;
   for (const [name, type] of [['sales_emp', 'TEXT'], ['sales_assigned_at', 'TEXT'], ['sales_assigned_by', 'TEXT']]) {
     if (have.has(name)) continue;
-    try { D.db.exec('ALTER TABLE "offers" ADD COLUMN "' + name + '" ' + type); } catch (e) { /* موجود بالفعل */ }
+    try { D.db.exec('ALTER TABLE "offers" ADD COLUMN "' + name + '" ' + type); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:50' }); /* موجود بالفعل */ }
   }
   try {
     D.db.exec("CREATE TABLE IF NOT EXISTS offer_flow_events(id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, queue_from TEXT, queue_to TEXT, actor TEXT, role TEXT, note TEXT)");
     D.db.exec('CREATE INDEX IF NOT EXISTS offer_flow_events_offer ON offer_flow_events(offer, id)');
-  } catch (e) { /* القاعدة بتتبني من schema.sql */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:55' }); /* القاعدة بتتبني من schema.sql */ }
 }
 ensure();
 
 function ev(offer, kind, o) {
   o = o || {};
   try { D.db.prepare('INSERT INTO offer_flow_events(offer,at,kind,queue_from,queue_to,actor,role,note) VALUES(?,?,?,?,?,?,?,?)')
-    .run(String(offer), D.now(), String(kind), o.from || null, o.to || null, o.actor || null, o.role || null, o.note || null); } catch (e) { /* السجل مايوقفش الحركة */ }
+    .run(String(offer), D.now(), String(kind), o.from || null, o.to || null, o.actor || null, o.role || null, o.note || null); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:62' }); /* السجل مايوقفش الحركة */ }
 }
 
 // ---------- قراءة الحالة ----------
-function rowOf(code) { try { return D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
+function rowOf(code) { try { return D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code || '')) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:66' }); return null; } }
 
 // حالة وثائق العميل على الطلب — مشتقة من المستندات نفسها (مصدر واحد) مش من عمود مخزّن
 function docsInfo(code) {
@@ -72,12 +72,12 @@ function docsInfo(code) {
   if (!r) return { state: DOCS_MISSING, need: [], missing: [], why: 'الطلب غير موجود', reviewed_by: null, reviewed_at: null, rejected_note: null };
   const client = String(r.client || '');
   let d = { kind: null, need: [], missing: [], unapproved: [], why: '' };
-  try { d = RQ.clientDocs(client); } catch (e) { d = { kind: null, need: [], missing: [], unapproved: [], why: (e && e.message) || '' }; }
+  try { d = RQ.clientDocs(client); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:75' }); d = { kind: null, need: [], missing: [], unapproved: [], why: (e && e.message) || '' }; }
   // أسماء أنواع المستندات المطلوبة وبوادئها في المرفقات (نفس مطابقة reqquote)
   const IV = require('./idverify');
   const aliases = (k) => (k === IV.NID ? ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري'] : k === IV.CR ? ['السجل التجاري', 'سجل تجاري'] : k === IV.TAX ? ['البطاقة الضريبية', 'بطاقة ضريبية'] : [k]);
   let rows = [];
-  try { rows = D.db.prepare("SELECT id,kind,COALESCE(review,'') review,review_by,review_at,review_note FROM attachments WHERE entity='parties' AND ref_code=?").all(client); } catch (e) { rows = []; }
+  try { rows = D.db.prepare("SELECT id,kind,COALESCE(review,'') review,review_by,review_at,review_note FROM attachments WHERE entity='parties' AND ref_code=?").all(client); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:80' }); rows = []; }
   const need = Array.isArray(d.need) ? d.need : [];
   const rejected = need.filter((n) => rows.some((x) => aliases(n).includes(String(x.kind || '')) && String(x.review) === 'مرفوض'));
   const last = rows.slice().sort((a, b) => String(b.review_at || '').localeCompare(String(a.review_at || '')))[0] || null;
@@ -95,7 +95,7 @@ function docsInfo(code) {
 
 function salesName(code) {
   const c = String(code || ''); if (!c) return '';
-  try { const e = D.db.prepare('SELECT name FROM employees WHERE code=?').get(c); return e ? String(e.name || c) : c; } catch (err) { return c; }
+  try { const e = D.db.prepare('SELECT name FROM employees WHERE code=?').get(c); return e ? String(e.name || c) : c; } catch (err) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:98' }); return c; }
 }
 
 // المرحلة الحالية للطلب: review · sales · docs · pricing · priced · closed
@@ -118,14 +118,14 @@ function stageOf(code) {
 
 // ---------- المبيعات: الإسناد ----------
 function salesPool() {
-  try { return D.db.prepare("SELECT code,name FROM employees WHERE role IN ('سيلز','sales') AND COALESCE(status,'') NOT IN ('موقوف','غير نشط') ORDER BY code").all(); } catch (e) { return []; }
+  try { return D.db.prepare("SELECT code,name FROM employees WHERE role IN ('سيلز','sales') AND COALESCE(status,'') NOT IN ('موقوف','غير نشط') ORDER BY code").all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:121' }); return []; }
 }
 function clientSalesEmp(client) {
   if (!client) return '';
   try { const p = D.db.prepare('SELECT sales_emp FROM parties WHERE code=?').get(String(client)); const c = p && p.sales_emp ? String(p.sales_emp) : '';
     if (!c) return '';
     return D.db.prepare("SELECT 1 FROM employees WHERE code=? AND role IN ('سيلز','sales')").get(c) ? c : '';
-  } catch (e) { return ''; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:128' }); return ''; }
 }
 // الإسناد: للموظف المطلوب، أو لموظف العميل، أو يفضل في طابور المبيعات
 function assign(code, o) {
@@ -142,7 +142,7 @@ function assign(code, o) {
     const from = stageOf(r.code).stage;
     D.db.prepare('UPDATE offers SET sales_emp=?, sales_assigned_at=?, sales_assigned_by=? WHERE code=?').run(to, D.now(), who(o.u), r.code);
     D.bump();
-    try { D.audit(String((o.u && o.u.username) || 'system'), 'offer_sales_assign', 'offers', r.code, { to: to, by: o.u ? who(o.u) : 'auto' }); } catch (e) { }
+    try { D.audit(String((o.u && o.u.username) || 'system'), 'offer_sales_assign', 'offers', r.code, { to: to, by: o.u ? who(o.u) : 'auto' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:145' }); }
     const after = stageOf(r.code).stage;
     ev(r.code, 'assign', { from: from, to: after, actor: who(o.u), role: roleOf(o.u), note: 'مسؤول المبيعات: ' + to });
     notifySales(r.code, to, o.u);
@@ -158,7 +158,7 @@ function autoAssign(code, u) {
     const to = clientSalesEmp(r.client);
     if (!to) { ev(r.code, 'queued', { to: 'sales', actor: who(u), role: roleOf(u), note: 'مفيش موظف مبيعات محدد للعميل — الطلب في طابور المبيعات' }); return null; }
     return assign(code, { to: to, u: u });
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:161' }); return null; }
 }
 function notifySales(code, empCode, u) {
   try {
@@ -166,7 +166,7 @@ function notifySales(code, empCode, u) {
     const ids = D.db.prepare('SELECT id FROM users WHERE active=1 AND employee=?').all(String(empCode)).map((x) => x.id);
     const all = ids.length ? ids : NT.staff(['sales']);
     NT.safe(() => NT.notify(all.filter((id) => !u || id !== u.id), { title: 'طلب جديد على مكتبك', body: 'الطلب ' + code + ' اتوزّع عليك — راجع وثائق العميل وسعّره من طابور التسعير.', url: '/staff/#/orderflow', tag: 'ordflow-' + code, type: 'offers' }));
-  } catch (e) { /* الإشعار مش شرط */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:169' }); /* الإشعار مش شرط */ }
 }
 
 // ---------- الوثائق ----------
@@ -198,7 +198,7 @@ function reviewDocs(code, o) {
   }
   const after = docsInfo(code);
   ev(r.code, decision === 'approve' ? 'docs_pass' : 'docs_reject', { from: 'docs', to: stageOf(r.code).stage, actor: who(u), role: roleOf(u), note: o.reason ? String(o.reason).slice(0, 200) : null });
-  try { D.audit(String((u && u.username) || 'system'), 'offer_docs_' + decision, 'offers', r.code, { ids: done, state: after.state, reason: o.reason ? String(o.reason).slice(0, 200) : null }); } catch (e) { }
+  try { D.audit(String((u && u.username) || 'system'), 'offer_docs_' + decision, 'offers', r.code, { ids: done, state: after.state, reason: o.reason ? String(o.reason).slice(0, 200) : null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:201' }); }
   return { ok: true, code: r.code, state: after.state, reviewed: done.length, stage: stageOf(r.code).stage };
 }
 
@@ -231,7 +231,7 @@ function assertPricing(code, patch, u, raw) {
   // سبب التجاوز بييجي من جسم الطلب الخام (prepare بيرمي أي حقل مش في meta)
   const reason = String(((raw && raw.docs_override_reason) || (patch && patch.docs_override_reason) || '')).trim();
   if (roleOf(u) === 'admin' && reason.length >= 5) {
-    try { D.audit(String((u && u.username) || 'system'), 'offer_price_docs_override', 'offers', String(code), { reason: reason.slice(0, 200), blocker: why }); } catch (e) { }
+    try { D.audit(String((u && u.username) || 'system'), 'offer_price_docs_override', 'offers', String(code), { reason: reason.slice(0, 200), blocker: why }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:234' }); }
     return;
   }
   const e = new Error(why); e.status = 409; e.code = 'DOCS_NOT_PASSED'; throw e;
@@ -249,7 +249,7 @@ function priceOffer(code, o) {
   const reason = String(o.reason || '').trim();
   if (reason.length < 5) { const e = new Error('سبب التسعير مكتوب (٥ حروف على الأقل) — بيتسجل في التدقيق.'); e.status = 400; throw e; }
   const r = rowOf(code);
-  const basis = (() => { try { return require('./pricelayer').unitBasis(String(r.unit || '')); } catch (e) { return ''; } })();
+  const basis = (() => { try { return require('./pricelayer').unitBasis(String(r.unit || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:252' }); return ''; } })();
   if (!basis) { const e = new Error('حدد وحدة الحساب (طن / بالتة / عربية) قبل تسعير العرض.'); e.status = 400; throw e; }
   let cg = null;
   try { cg = require('./credit-gate').check(r.code); }
@@ -262,16 +262,16 @@ function priceOffer(code, o) {
   D.db.prepare('UPDATE offers SET price=?, unit_price=COALESCE(?,unit_price), status=?, updated_at=?, updated_by=? WHERE code=?')
     .run(price, (o.unit_price != null && Number(o.unit_price) > 0) ? Number(o.unit_price) : null, nextStatus, D.now(), String((u && u.username) || 'system'), r.code);
   D.bump();
-  try { D.audit(String((u && u.username) || 'system'), 'offer_price_from_queue', 'offers', r.code, { price: price, from: r.price == null ? null : r.price, reason: reason.slice(0, 200), stage_from: from }); } catch (e) { }
+  try { D.audit(String((u && u.username) || 'system'), 'offer_price_from_queue', 'offers', r.code, { price: price, from: r.price == null ? null : r.price, reason: reason.slice(0, 200), stage_from: from }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:265' }); }
   ev(r.code, 'priced', { from: from, to: 'priced', actor: who(u), role: roleOf(u), note: reason.slice(0, 200) });
   return { ok: true, code: r.code, price: price, status: nextStatus, stage: 'priced' };
 }
 
 // ---------- الشاحنات ----------
 function truckIssues(code) {
-  try { return require('./licgate').truckIssues(String(code)) || []; } catch (e) { return []; }
+  try { return require('./licgate').truckIssues(String(code)) || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:272' }); return []; }
 }
-function truckRow(code) { try { return D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
+function truckRow(code) { try { return D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(code || '')) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:274' }); return null; } }
 function acceptTruck(code, o) {
   o = o || {};
   const u = o.u;
@@ -284,7 +284,7 @@ function acceptTruck(code, o) {
   const at = D.now();
   D.db.prepare("UPDATE trucks SET approval=?, approval_by=?, approval_at=? WHERE code=?").run(APPROVED, who(u), at, t.code);
   D.bump();
-  try { D.audit(String((u && u.username) || 'system'), 'truck_accept', 'trucks', t.code, { plate: t.head_plate || null, issues: 0 }); } catch (e) { }
+  try { D.audit(String((u && u.username) || 'system'), 'truck_accept', 'trucks', t.code, { plate: t.head_plate || null, issues: 0 }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:287' }); }
   return { ok: true, code: t.code, approval: APPROVED, approval_by: who(u), approval_at: at };
 }
 function rejectTruck(code, o) {
@@ -297,7 +297,7 @@ function rejectTruck(code, o) {
   if (why.length < 5) { const e = new Error('سبب الرفض إجباري (٥ حروف على الأقل)'); e.status = 400; throw e; }
   D.db.prepare("UPDATE trucks SET approval=?, approval_by=?, approval_at=?, approval_note=? WHERE code=?").run('مرفوض', who(u), D.now(), why.slice(0, 300), t.code);
   D.bump();
-  try { D.audit(String((u && u.username) || 'system'), 'truck_reject', 'trucks', t.code, { reason: why.slice(0, 300) }); } catch (e) { }
+  try { D.audit(String((u && u.username) || 'system'), 'truck_reject', 'trucks', t.code, { reason: why.slice(0, 300) }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:300' }); }
   return { ok: true, code: t.code, approval: 'مرفوض' };
 }
 
@@ -306,7 +306,7 @@ function visible(u, key) {
   const q = Q[key]; if (!q) return false;
   return q.roles.indexOf(roleOf(u)) >= 0;
 }
-function offerRows() { try { return D.db.prepare('SELECT * FROM offers ORDER BY id DESC LIMIT 2000').all(); } catch (e) { return []; } }
+function offerRows() { try { return D.db.prepare('SELECT * FROM offers ORDER BY id DESC LIMIT 2000').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:309' }); return []; } }
 function brief(r, extra) {
   const s = stageOf(r.code);
   return Object.assign({
@@ -317,11 +317,11 @@ function brief(r, extra) {
     price: r.price == null ? null : Number(r.price), stage: s.stage,
   }, extra || {});
 }
-function clientName(code) { try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(code || '')); return p ? String(p.name || code) : ''; } catch (e) { return ''; } }
+function clientName(code) { try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(code || '')); return p ? String(p.name || code) : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:320' }); return ''; } }
 function queueRows(key, u) {
   if (key === 'trucks') {
     let rows = [];
-    try { rows = D.db.prepare("SELECT code,head_plate,type,supplier,approval,approval_by,approval_at,approval_note FROM trucks WHERE COALESCE(approval,'')<>? ORDER BY id DESC LIMIT 300").all(APPROVED); } catch (e) { rows = []; }
+    try { rows = D.db.prepare("SELECT code,head_plate,type,supplier,approval,approval_by,approval_at,approval_note FROM trucks WHERE COALESCE(approval,'')<>? ORDER BY id DESC LIMIT 300").all(APPROVED); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:324' }); rows = []; }
     return rows.filter((t) => String(t.approval || '') === PENDING || String(t.approval || '') === 'مرفوض' || !String(t.approval || '')).map((t) => ({
       code: t.code, plate: t.head_plate || '', type: t.type || '', supplier: t.supplier || '', state: String(t.approval || 'بانتظار الموافقة'),
       issues: truckIssues(t.code).map((x) => x.msg || x), reviewed_by: t.approval_by || null, reviewed_at: t.approval_at || null, note: t.approval_note || null,
@@ -347,8 +347,8 @@ function queues(u) {
 
 // ---------- طابور كل نوع مستخدم (عميل · مالك · وكيل · سواق · مزود خدمة · موظف عميل) ----------
 // كل نوع بيشوف شغله هو بس. الملكية من الحساب نفسه (party) — مفيش كود من جسم الطلب.
-function partyRow(code) { try { return D.db.prepare('SELECT code,name,type,agent,owner_class,supplier_class,sales_emp FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
-function driverCodeOf(u) { try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u && u.id); return r ? String(r.code || '') : ''; } catch (e) { return ''; } }
+function partyRow(code) { try { return D.db.prepare('SELECT code,name,type,agent,owner_class,supplier_class,sales_emp FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:350' }); return null; } }
+function driverCodeOf(u) { try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u && u.id); return r ? String(r.code || '') : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:351' }); return ''; } }
 function partyKind(p) {
   const t = String((p && p.type) || '');
   if (t.indexOf('عميل') === 0) return 'client';
@@ -363,7 +363,7 @@ function partyQueue(u) {
   if (role === 'driver') {
     const dc = driverCodeOf(u);
     if (!dc) return { kind: 'driver', kind_ar: KIND_AR.driver, rows: [], why: 'حسابك مش مربوط بسجل سواق' };
-    let rows = []; try { rows = D.db.prepare("SELECT code,status,start_date,delivery_date,truck FROM operations WHERE driver=? ORDER BY id DESC LIMIT 200").all(dc); } catch (e) { rows = []; }
+    let rows = []; try { rows = D.db.prepare("SELECT code,status,start_date,delivery_date,truck FROM operations WHERE driver=? ORDER BY id DESC LIMIT 200").all(dc); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:366' }); rows = []; }
     return { kind: 'driver', kind_ar: KIND_AR.driver, rows: rows.map((r) => ({ code: r.code, label: r.code, status: r.status || '', date: r.start_date || '', truck: r.truck || '' })) };
   }
   if (role !== 'portal' && role !== 'agent' && role !== 'owner' && role !== 'supplier') {
@@ -375,19 +375,19 @@ function partyQueue(u) {
   const p = partyRow(party);
   const kind = role === 'agent' ? 'agent' : partyKind(p);
   if (kind === 'client') {
-    let rows = []; try { rows = D.db.prepare("SELECT code,status,approval,date,from_place,to_place,sales_emp,price FROM offers WHERE client=? ORDER BY id DESC LIMIT 200").all(party); } catch (e) { rows = []; }
+    let rows = []; try { rows = D.db.prepare("SELECT code,status,approval,date,from_place,to_place,sales_emp,price FROM offers WHERE client=? ORDER BY id DESC LIMIT 200").all(party); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:378' }); rows = []; }
     return { kind: 'client', kind_ar: KIND_AR.client, party: party, rows: rows.map((r) => ({ code: r.code, label: [r.from_place, r.to_place].filter(Boolean).join(' ← '), status: r.status || '', approval: r.approval || '', date: r.date || '' })) };
   }
   if (kind === 'agent') {
-    let rows = []; try { rows = D.db.prepare("SELECT code,status,approval,date,client,from_place,to_place FROM offers WHERE agent_code=? OR client IN (SELECT code FROM parties WHERE agent=?) ORDER BY id DESC LIMIT 200").all(String(p && p.agent || party), String(p && p.agent || party)); } catch (e) { rows = []; }
+    let rows = []; try { rows = D.db.prepare("SELECT code,status,approval,date,client,from_place,to_place FROM offers WHERE agent_code=? OR client IN (SELECT code FROM parties WHERE agent=?) ORDER BY id DESC LIMIT 200").all(String(p && p.agent || party), String(p && p.agent || party)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:382' }); rows = []; }
     return { kind: 'agent', kind_ar: KIND_AR.agent, party: party, rows: rows.map((r) => ({ code: r.code, label: [r.from_place, r.to_place].filter(Boolean).join(' ← '), status: r.status || '', approval: r.approval || '', date: r.date || '', client: r.client || '' })) };
   }
   if (kind === 'owner' || kind === 'supplier') {
-    let trucks = []; try { trucks = D.db.prepare("SELECT code,head_plate,approval,status FROM trucks WHERE owner1=? OR owner2=? OR supplier=? ORDER BY id DESC LIMIT 200").all(party, party, party); } catch (e) { trucks = []; }
+    let trucks = []; try { trucks = D.db.prepare("SELECT code,head_plate,approval,status FROM trucks WHERE owner1=? OR owner2=? OR supplier=? ORDER BY id DESC LIMIT 200").all(party, party, party); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:386' }); trucks = []; }
     return { kind: kind, kind_ar: KIND_AR[kind], party: party, rows: trucks.map((t) => ({ code: t.code, label: t.head_plate || t.code, status: t.approval || t.status || '' })) };
   }
   if (kind === 'provider') {
-    let rows = []; try { rows = D.db.prepare("SELECT code,offer,status,price,deadline FROM supplier_quotes WHERE supplier=? ORDER BY id DESC LIMIT 200").all(party); } catch (e) { rows = []; }
+    let rows = []; try { rows = D.db.prepare("SELECT code,offer,status,price,deadline FROM supplier_quotes WHERE supplier=? ORDER BY id DESC LIMIT 200").all(party); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:390' }); rows = []; }
     return { kind: 'provider', kind_ar: KIND_AR.provider, party: party, rows: rows.map((r) => ({ code: r.code, label: 'طلب ' + (r.offer || ''), status: r.status || '', price: r.price == null ? null : Number(r.price), date: r.deadline || '' })) };
   }
   return { kind: 'supplier', kind_ar: KIND_AR.supplier, party: party, rows: [] };
@@ -421,7 +421,7 @@ async function route(ctx) {
   if (method === 'POST' && p[1] === 'truck-accept' && p[2]) { const b = (await readBody(req)) || {}; return send(res, 200, acceptTruck(p[2], { u: u, note: b.note })), true; }
   if (method === 'POST' && p[1] === 'truck-reject' && p[2]) { const b = (await readBody(req)) || {}; return send(res, 200, rejectTruck(p[2], { u: u, reason: b.reason })), true; }
   if (method === 'GET' && p[1] === 'events' && p[2]) {
-    let rows = []; try { rows = D.db.prepare('SELECT * FROM offer_flow_events WHERE offer=? ORDER BY id').all(String(p[2])); } catch (e) { rows = []; }
+    let rows = []; try { rows = D.db.prepare('SELECT * FROM offer_flow_events WHERE offer=? ORDER BY id').all(String(p[2])); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'orderflow.js:424' }); rows = []; }
     return send(res, 200, rows), true;
   }
   throw nf('مسار غير موجود');
