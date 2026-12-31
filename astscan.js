@@ -135,6 +135,39 @@ function calleeCounts(ast) {
   return m;
 }
 
+// ---- مراجع الأسماء (مش نداءات بس) ----
+// REF-COUNTS (٣١ ديسمبر ٢٠٢٦): «ميت» = صفر **مرجع**، مش صفر نداء. حارس بيتبعت كـcallback
+// (`d.lockdownOn || defaultLockdownOn`) أو بيتقرا كخاصية (`X.check`) كان بيتعلّم ميت وهو مستخدم.
+function refCounts(ast) {
+  const m = new Map();
+  const add = (n) => { if (n) m.set(n, (m.get(n) || 0) + 1); };
+  // بنستثني التعريف نفسه وقايمة التصدير — دول مش «استخدام»
+  const skip = new Set();
+  walk(ast, (x) => {
+    if (x.type === 'FunctionDeclaration' && x.id) skip.add(x.id);
+    if (x.type === 'VariableDeclarator' && x.id && x.id.type === 'Identifier') skip.add(x.id);
+    if (x.type === 'AssignmentExpression' && x.left && x.left.type === 'MemberExpression'
+        && !x.left.computed && x.left.property && x.left.property.type === 'Identifier') skip.add(x.left.property);
+  });
+  // قايمة module.exports = { a, b } — القيم دي تصدير مش استخدام
+  walk(ast, (x) => {
+    if (x.type === 'AssignmentExpression' && x.left && x.left.type === 'MemberExpression'
+        && !x.left.computed && x.left.object && x.left.object.type === 'Identifier' && x.left.object.name === 'module'
+        && x.left.property && x.left.property.name === 'exports' && x.right && x.right.type === 'ObjectExpression') {
+      for (const p2 of x.right.properties) {
+        if (p2.type !== 'Property') continue;
+        if (p2.key && p2.key.type === 'Identifier') skip.add(p2.key);
+        if (p2.value && p2.value.type === 'Identifier') skip.add(p2.value);
+      }
+    }
+  });
+  walk(ast, (x) => {
+    if (x.type === 'Identifier') { if (!skip.has(x)) add(x.name); return; }
+    if (x.type === 'MemberExpression' && !x.computed && x.property && x.property.type === 'Identifier') { if (!skip.has(x.property)) add(x.property.name); }
+  });
+  return m;
+}
+
 // ---- الأسماء الحرة (تحليل نطاقات) ----
 const GLOBALS = new Set(('globalThis global window document console process Buffer require module exports __dirname __filename '
   + 'setTimeout clearTimeout setInterval clearInterval setImmediate queueMicrotask Promise Symbol Proxy Reflect JSON Math Date RegExp Error TypeError RangeError SyntaxError '
@@ -298,4 +331,4 @@ function freeNames(ast) {
   return [...found.entries()].map(([name, line]) => ({ name, line }));
 }
 
-module.exports = { parse, walk, exports, callCount, calleeCounts, freeNames, FUNCTION_TYPES, isFnNode };
+module.exports = { parse, walk, exports, callCount, calleeCounts, refCounts, freeNames, FUNCTION_TYPES, isFnNode };

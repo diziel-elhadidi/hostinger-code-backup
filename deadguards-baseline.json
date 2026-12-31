@@ -1,16 +1,10 @@
 {
-  "generated_at": "2026-12-31T05:22:56.816Z",
+  "generated_at": "2026-12-31T05:24:22.875Z",
   "note": "خط أساس الحراس الميتين — أي ميت جديد يفشل الفحص. قلّل القايمة بالتوصل أو الشيل، متزوّدهاش.",
   "dead": [
     {
       "file": "agent-actions.js",
       "name": "logRead",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "agentpublish.js",
-      "name": "qualified",
       "guardFile": false,
       "calls": 0
     },
@@ -51,32 +45,14 @@
       "calls": 0
     },
     {
-      "file": "clientotp.js",
-      "name": "eligible",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "clienttenders.js",
       "name": "closedList",
       "guardFile": false,
       "calls": 0
     },
     {
-      "file": "commissionhold.js",
-      "name": "ownerShare",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "compute.js",
       "name": "detHours",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "credit-holds.js",
-      "name": "affects",
       "guardFile": false,
       "calls": 0
     },
@@ -129,26 +105,8 @@
       "calls": 0
     },
     {
-      "file": "devdocs.js",
-      "name": "withPct",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "devices.js",
       "name": "verifyDeviceCode",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "devplan.js",
-      "name": "freezeMode",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "devplan.js",
-      "name": "unfreeze",
       "guardFile": false,
       "calls": 0
     },
@@ -162,12 +120,6 @@
       "file": "drvgate.js",
       "name": "logStart",
       "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "drvidentity.js",
-      "name": "created",
-      "guardFile": false,
       "calls": 0
     },
     {
@@ -203,24 +155,6 @@
     {
       "file": "extras_fields.js",
       "name": "cleanDefs",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "guards.js",
-      "name": "defaultIsLockOwner",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "guards.js",
-      "name": "defaultLockdownOn",
-      "guardFile": true,
-      "calls": 0
-    },
-    {
-      "file": "identity.js",
-      "name": "COMPANY",
       "guardFile": false,
       "calls": 0
     },
@@ -285,12 +219,6 @@
       "calls": 0
     },
     {
-      "file": "moneyroles.js",
-      "name": "union",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "moneyrule.js",
       "name": "truckFromClient",
       "guardFile": false,
@@ -329,42 +257,6 @@
     {
       "file": "onboard.js",
       "name": "_setKeyFetcher",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ops/agent_roster.js",
-      "name": "auditPass",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ops/agent_roster.js",
-      "name": "keeperTask",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ops/agent_roster.js",
-      "name": "reviewPass",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ops/roster_roles.js",
-      "name": "accessReview",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ops/roster_roles.js",
-      "name": "executive",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "ops/roster_roles.js",
-      "name": "moneyReviewsWatch",
       "guardFile": false,
       "calls": 0
     },
@@ -435,26 +327,8 @@
       "calls": 0
     },
     {
-      "file": "procsafe.js",
-      "name": "logFile",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "quotes.js",
       "name": "clientRateFor",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "reqsteps.js",
-      "name": "validateContact",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "reqsteps.js",
-      "name": "validateShipment",
       "guardFile": false,
       "calls": 0
     },
@@ -471,20 +345,8 @@
       "calls": 0
     },
     {
-      "file": "roles.js",
-      "name": "hasRole",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "s14plates.js",
       "name": "isViolation",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "salesconfirm.js",
-      "name": "defaultDigest",
       "guardFile": false,
       "calls": 0
     },

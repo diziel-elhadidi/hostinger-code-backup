@@ -123,7 +123,7 @@ function scan(root, opts) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
       const p = A.parse(src);
       if (p.ok) {
-        all.set(rel, { exports: A.exports(p.ast), calls: A.calleeCounts(p.ast), code: null });
+        all.set(rel, { exports: A.exports(p.ast), calls: A.refCounts(p.ast), code: null });
       } else {
         const code = strip(src);
         all.set(rel, { exports: [...exportNames(code)].map((n) => ({ name: n, fn: isFunctionExport(code, n) })), calls: null, code: code });
