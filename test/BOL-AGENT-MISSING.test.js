@@ -24,13 +24,16 @@ try {
   N.ok(snap.parties.agent && snap.parties.agent.code === 'PT-AG2', '١) كود الوكيل في اللقطة', snap.parties.agent);
   N.ok(snap.parties.agent && snap.parties.agent.name === 'وكيل أسيوط', '٢) اسم الوكيل بيتقرأ من parties لو مش في agents', snap.parties.agent);
   N.ok(snap.parties.agent && snap.parties.agent.phone === '0100777888', '٣) هاتف الوكيل في اللقطة');
-  N.ok(snap.parties.agent && snap.parties.agent.ref === 'PT-AG2', '٤) المرجع في اللقطة هو مرجع الوكيل مش كود العملية', snap.parties.agent.ref);
+  // ٣١ ديسمبر ٢٠٢٦ (بند 4370، مراجع أ): المرجع في خانة «المرجع» = مرجع **العملية**، وكود الوكيل ليه سطر مستقل.
+  // التيست القديم كان بيثبّت العيب نفسه (ref === كود الوكيل) — اتصلح على القاعدة الصح.
+  N.ok(snap.parties.agent && snap.parties.agent.ref === 'OF-AG2', '٤) المرجع في اللقطة = مرجع العملية (OF-AG2) مش كود الوكيل', snap.parties.agent.ref);
+  N.ok(snap.parties.agent && snap.parties.agent.code === 'PT-AG2', '٤ب) وكود الوكيل محفوظ في خانته', snap.parties.agent.code);
 
   const bol = B.issue({ opCode: 'OP-AG2', snapshot: snap, isTest: true }, 'mohamed');
   const full = B.get(bol.id);
   for (const copy of ['client', 'carrier', 'agent', 'staff', 'internal', 'receiver']) {
     const html = B.printHtml(full, copy, { gate: false });
-    N.ok(html.includes('الوكيل') && html.includes('وكيل أسيوط') && html.includes('مرجع الوكيل: PT-AG2'), '٥) صف الوكيل ظاهر على نسخة ' + copy);
+    N.ok(html.includes('الوكيل') && html.includes('وكيل أسيوط') && html.includes('مرجع العملية: OF-AG2') && html.includes('كود الوكيل: PT-AG2'), '٥) صف الوكيل ظاهر على نسخة ' + copy);
   }
 
   db.prepare("INSERT INTO trucks(code,head_plate,supplier,is_test) VALUES(?,?,?,?)").run('TRK-AG3', 'ط ظ ك 789', 'PT-SU2', 0);
