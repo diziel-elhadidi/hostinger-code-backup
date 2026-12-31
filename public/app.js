@@ -6860,20 +6860,46 @@ function pageSettings(main) {
       if (wrClean.length) lists.weight_ranges = wrClean;
       const ttClean = [];
       for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
-      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, commission_pct: parseFloat(arDigits(qComm.value)) / 100, commission_base: qBase.value, price_component_bearers: Object.fromEntries(Object.entries(qBear).map(([k, el]) => [k, el.value])), paper_bol_fee: parseFloat(arDigits(qBol.value)) || 0, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value, sales_enabled: salesOn.checked, truck_photos_required: tpOn.checked, password_policy: { partner: Math.trunc(+arDigits(pwP.value)), staff: Math.trunc(+arDigits(pwS.value)) } } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
+      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, commission_pct: parseFloat(arDigits(qComm.value)) / 100, commission_base: qBase.value, price_component_bearers: Object.fromEntries(Object.entries(qBear).map(([k, el]) => [k, el.value])), paper_bol_fee: parseFloat(arDigits(qBol.value)) || 0, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value, sales_enabled: salesOn.checked, truck_photos_required: tpOn.checked, password_policy: { partner: Math.trunc(+arDigits(pwP.value)), staff: Math.trunc(+arDigits(pwS.value)) } } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
   if (isAdmin) main.appendChild(extGatesCard());   // ٢١ ديسمبر ٢٠٢٦: مفاتيح الميزات الخارجية التسع
   if (isAdmin) main.appendChild(custodyAckCard(s));
   if (isAdmin) main.appendChild(loadGateCard(s));
   if (isAdmin) main.appendChild(lateRulesCard(s));
   if (isAdmin) main.appendChild(weatherCard(s));   // UJ-NOTIF-11: عتبات تنبيه الطقس   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
+  // UI-097 (٣١ ديسمبر ٢٠٢٦): «زرار حفظ واحد بيحفظ لوحات مش بتاعته». اللوحة دي كانت بتتحفظ بالزرار
+  // الكبير اللي فوق — فكانت بتتأثر بأي حفظ تاني وبتكتب قيم مش بتاعتها. بقى ليها زرار حفظ مستقل
+  // بيبعت مفاتيحها هي بس (pricing_factor · truck_type_factor)، والزرار الكبير مابقاش يبعتها.
+  const savePricingPanel = async (btn) => {
+    try {
+      const body = { pricing_factor: +arDigits(pFact.value) };
+      body.truck_type_factor = Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1]));
+      if (!(body.pricing_factor > 0)) throw new Error('المعامل العام لازم يكون أكبر من صفر');
+      if (btn) btn.disabled = true;
+      await api('settings', { method: 'PUT', body });
+      toast('اتحفظت معادلة التسعير');
+    } catch (e) { toast(tr(e.message), true); }
+    finally { if (btn) btn.disabled = false; }
+  };
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
       Object.entries(ttInp).map(([t, i]) => h('div', { class: 'field' }, h('label', {}, trf('معامل: {v}', { v: t })), i))),
-    h('small', { class: 'muted' }, 'القيم بتتحفظ مع زرار الحفظ فوق. معامل 1 = من غير تغيير.')));
+    h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: (e) => savePricingPanel(e.currentTarget) }, 'حفظ معادلة التسعير')),
+    h('small', { class: 'muted' }, 'اللوحة دي ليها زرار حفظ لوحدها — مابتحفظش مع الزرار اللي فوق ومابتتأثرش بيه. معامل 1 = من غير تغيير.')));
+  const saveLeavePanel = async (btn) => {
+    try {
+      const v = Math.trunc(+arDigits(clCap.value));
+      if (!(v >= 0 && v <= 60)) throw new Error('سقف الإجازة العارضة لازم يكون من ٠ لـ٦٠ يوم');
+      if (btn) btn.disabled = true;
+      await api('settings', { method: 'PUT', body: { casual_leave_cap: v } });
+      toast('اتحفظ سقف الإجازة العارضة');
+    } catch (e) { toast(tr(e.message), true); }
+    finally { if (btn) btn.disabled = false; }
+  };
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'الإجازة العارضة'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'سقف الإجازة العارضة (يوم/سنة)'), clCap)),
-    h('small', { class: 'muted' }, 'القيمة بتتحفظ مع زرار الحفظ فوق. الافتراضي 6 أيام — قرار إداري مؤقت لحد مراجعة المحامي.')));   // بند 449
+    h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: (e) => saveLeavePanel(e.currentTarget) }, 'حفظ الإجازة العارضة')),
+    h('small', { class: 'muted' }, 'اللوحة دي ليها زرار حفظ لوحدها. الافتراضي 6 أيام — قرار إداري مؤقت لحد مراجعة المحامي.')));   // بند 449
   const aiStaffIn = h('input', { type: 'text', dir: 'ltr', value: ((s.ai_staff_block || []).join(', ') || 'aireports, agent01, agent02, agent03, agent04') });   // بند 481-ب: حسابات الـAI الممنوعة من الدخول التفاعلي
   const otpChSel = h('select', { value: (s.otp_channel || 'email') }, [['email', 'إيميل'], ['sms', 'SMS (مقفول)'], ['whatsapp', 'واتساب (مقفول)']].map(([v, t]) => h('option', { value: v }, t)));   // بند 65
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'حسابات الـAI — منع الدخول التفاعلي'),
