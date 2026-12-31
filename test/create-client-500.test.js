@@ -87,6 +87,10 @@ function call(method, url, opt) {
   ok(noName.status === 400, 'من غير اسم بيرجع ٤٠٠ مش ٥٠٠', noName.status);
   ok(noName.json && /الاسم/.test(String(noName.json.error || '')), 'ورسالة الخطأ بتقول «الاسم: مطلوب»', noName.json && noName.json.error);
 
+  // ٤-ب) عميل من غير مسؤول = ٤٠٠ (قرار main ٣١/١٢: مسؤول العميل إجباري)
+  const noOwner = await call('POST', '/api/parties', { cookie, body: { type: 'عميل مباشر', name: 'عميل بلا مسؤول', phone: '01000000199', client_class: 'شركة', commercial_reg: '999', tax_no: '123456780', national_id: '29001011234599' } });
+  ok(noOwner.status === 400 && /مسؤول العميل/.test(String((noOwner.json && noOwner.json.error) || '')), 'عميل من غير مسؤول بيترفض ٤٠٠ برسالة واضحة', noOwner.status + ' ' + String(noOwner.body).slice(0, 120));
+
   // ٥) نوع غلط = ٤٠٠ مش ٥٠٠
   const badType = await call('POST', '/api/parties', { cookie, body: { type: 'نوع-مش-موجود', name: 'أي حد' } });
   ok(badType.status === 400, 'نوع طرف غلط بيرجع ٤٠٠', badType.status);
@@ -96,7 +100,7 @@ function call(method, url, opt) {
   ok(noNid.status === 422 || noNid.status === 400, 'شخص طبيعي من غير رقم قومي بيرجع ٤٢٢/٤٠٠ بسبب', noNid.status);
 
   // ٧) مفيش ولا رد ٥٠٠ في المسار كله
-  const all = [sup, br, cl, noName, badType, noNid].map(r => r.status);
+  const all = [sup, br, cl, noName, noOwner, badType, noNid].map(r => r.status);
   ok(!all.includes(500) && !all.includes(0), 'مفيش أي ٥٠٠ (أو مهلة) في أي مسار إنشاء', all);
 
   console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
