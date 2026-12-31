@@ -604,7 +604,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (existing && f.lockAfterCreate && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw bad(`${f.l}: لا يمكن تغييره بعد الإنشاء${e === 'trucks' ? ' (استخدم طلب تغيير المورد)' : ''}`);
     if (existing && f.imm && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw bad(`${f.l}: لا يمكن تغييره بعد الإنشاء`);
     let v = coerce(f, input[f.k]); if (v !== null && f.t === 'ref' && f.ref === 'trailers') v = trailerRef(v, comp); out[f.k] = v;
-    if (v !== null && f.t === 'select') { const o = optsOf(f); const _dyn = (f.opts === 'axle_cfg' && v) ? (() => { try { return !!D.db.prepare('SELECT 1 FROM axle_configs WHERE code=? AND active=1').get(String(v)); } catch (e) { return false; } })() : false; if (o && !o.includes(v) && !_dyn) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة
+    if (v !== null && f.t === 'select') { const o = optsOf(f); const _dyn = (f.opts === 'axle_cfg' && v) ? (() => { try { return !!D.db.prepare('SELECT 1 FROM axle_configs WHERE code=? AND active=1').get(String(v)); } catch (e) { return false; } })() : false; if (o && !o.includes(v) && !_dyn && !(e === 'parties' && f.k === 'type' && require('./partytypes').isType(v))) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة — PARTY-TYPES-15: parties.type بيقبل القديم والجديد
     if (v !== null && f.t === 'ref' && !(existing && String(existing[f.k] ?? '') === String(v))) checkRef(e, f, v, comp, u, opts);   // المرجع اللي ما اتغيّرش مش بيتفحص تاني
   }
     // UJ-CUSTODY-CAP: سقف عهدة التشغيل = الأقل بين ٦٠٪ من أجرة النقلة والمتحصّل المعتمد (قرار محمد 2026-12-22)
@@ -833,7 +833,7 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   // 2026-12-19: نوع الطرف إجباري — صف بنوع NULL بيوقّع computeAll كله
   if (e === 'parties' && !String(full.type || '').trim()) throw bad('نوع الطرف إجباري — اختار النوع قبل الحفظ');
-  if (e === 'parties' && !existing && full.type && !(full.type in M.PARTY_TYPES)) throw bad('نوع الطرف غير صحيح');
+  if (e === 'parties' && !existing && full.type && !require('./partytypes').isType(full.type)) throw bad('نوع الطرف غير صحيح');
   if (e === 'parties' && !SC.partyTypeOk(u, full.type)) throw forbid(u.role === 'sales' ? 'المبيعات تسجّل العملاء فقط. الموردين والملاك من قسم الموردين والأسطول.' : 'قسم الموردين والأسطول يسجّل الموردين والملاك والبروكر فقط. العملاء من قسم المبيعات.');
   if (e === 'leads') {
     if (full.stage === 'تم الفوز' && !full.client) throw bad('اختار مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل');
@@ -1314,7 +1314,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'projects' && !existing) out.created_by_name = u.name || u.username;
   // 2026-12-21 (قرار main): عميل جديد من غير مالك — بوابة warngate (warn افتراضيًا).
   if (e === 'parties' && !existing && /عميل/.test(String(out.type || input.type || ''))) {
-    const _g = require('./warngate').gate('customerowner', !String(out.owner || input.owner_id || '').trim(), String(out.code || input.code || input.phone || ''), { type: String(out.type || input.type || '') });
+    const _g = require('./warngate').gate('customerowner', !String(out.owner || out.sales_emp || input.owner_id || input.sales_emp || '').trim(), String(out.code || input.code || input.phone || ''), { type: String(out.type || input.type || '') });
     if (_g.ok === false) throw bad('عميل جديد من غير مسؤول — حدد المسؤول الأول (بند ٣٨٥).');
   }
   // 2026-12-21 (قرار محمد): بوابة العربون ١٠٪ — النقلة ماتتحركش قبل تسجيل التحصيل.

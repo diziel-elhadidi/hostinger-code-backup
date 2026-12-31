@@ -760,7 +760,7 @@ function nextCode(e, row) {
   if (e === 'operations' && row && row.exec_code) return String(row.exec_code);   // رقم التنفيذ المحجوز على العرض وقت الاتفاق
   const def = M.entities[e];
   let prefix, like;
-  if (e === 'parties') { prefix = M.PARTY_TYPES[row.type]; like = prefix + '-%'; }
+  if (e === 'parties') { prefix = require('./partytypes').prefixOf(row.type); like = prefix + '-%'; }
   else if (e === 'offers') { prefix = 'ORD-' + String(row.date || now()).slice(0, 4); like = prefix + '-%'; }   // 2026-12-06 (تليجرام 67592861): سلسلة أرقام مستقلة للطلبات
   else if (e === 'operations') { prefix = 'OP-' + String(row.start_date || now()).slice(0, 4); like = prefix + '-%'; }
   else if (e === 'ledger') { prefix = 'TX'; like = 'TX-%'; }
