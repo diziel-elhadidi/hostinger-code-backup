@@ -188,7 +188,10 @@ function split(clientPrice, ownerPrice, opts) {
   const agent = hasAgent ? r2(T * c.agent) : 0;
   // ٣١ ديسمبر ٢٠٢٦ (انحدار p7): الإداري بيتحسب على الوعاء المسجّل على النقلة (السعر − الإضافات)
   //   لو اتبعت `adminBase`. من غيره: B زي ما هو — مفيش تغيير في أي رقم قائم.
-  const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : T;
+  // ٣١ ديسمبر ٢٠٢٦ (ADMIN-BASE-B): أساس الإداري هو الأساس B (سعر المالك) — مش السعر اللي جاي.
+  //   دليل محمد: «نقلة ب ١٠٠٬٠٠٠ · العميل يدفع ١٠٣٬٠٠٠» ⇒ الإداري ٣٪ × سعر المالك.
+  //   قبل كده كان adminBase = T، فأي سعر داخل فيه الإداري كان بيتضاعف (١٠٣٬٠٠٠ ⇒ إداري ٣٬٠٩٠ بدل ٣٬٠٠٠).
+  const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : B;
   const admin = r2(adminBase * c.admin);
   const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
   const ruleClient = r2(owner + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
@@ -198,7 +201,18 @@ function split(clientPrice, ownerPrice, opts) {
   const vat = r2(preVat * c.vat);
   const warnings = [];
   if (r2(ruleClient - T) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + r2(T - owner) + ' والقاعدة ' + r2(ruleClient - owner) + ' (فرق ' + r2(T - ruleClient) + ')');
-  if (commissionNet < 0) warnings.push('العمولة الصافية بالسالب (' + commissionNet + ') — الفرق أقل من التأمين والوكيل والإداري');
+  // ٣١ ديسمبر ٢٠٢٦ (DIESEL-NEGATIVE-REJECT): نقلة تحت التكلفة تترفض — مش تحذير.
+  //   قرار محمد 322895746: «لو الأرقام هتخليها سالبة ⇒ رفض برسالة واضحة».
+  if (commissionNet < 0) {
+    return {
+      ok: false, code: 'DIESEL_NEGATIVE', client_price: T, truck: owner, base_b: B,
+      rule_client: ruleClient, deviation: r2(T - ruleClient),
+      insurance_reserve: insuranceReserve, agent, admin, admin_base: adminBase,
+      diesel: 0, diesel_net: commissionNet, commission_net: commissionNet,
+      shortfall: r2(-commissionNet), extras,
+      message: 'نصيب ديزل بالسالب (' + commissionNet + ') — السعر المتفق عليه أقل من المالك + التأمين + الوكيل + الإداري بـ ' + r2(-commissionNet) + ' جنيه. ارفع السعر أو عدّل النسب.',
+    };
+  }
   return {
     ok: true, model: 'b-owner-80', truck: owner, owner, base_b: B,
     client_price: T, rule_client: ruleClient, deviation: r2(T - ruleClient),
