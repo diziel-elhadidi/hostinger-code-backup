@@ -133,8 +133,25 @@ function brandingAllowed(host) {
   return !!idFromHost(h);
 }
 
+
+// الهارنس/التطوير المحلي: دومين محلي مش تهديد انتحال — مابيتقفلش.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
+function isLocalHost(host) {
+  const h = String(host || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/:\d+$/, '');
+  return LOCAL_HOSTS.includes(h);
+}
+
+// هل الدومين ده ممنوع يعرض صفحات HTML عامة؟ (قاعدة محمد ٣١/١٢)
+// دومين معلن أو محلي أو نداء داخلي = مسموح · أي دومين تاني = ممنوع (404 عند التقديم).
+function hostBlocked(host) {
+  const h = String(host == null ? '' : host).trim();
+  if (!h) return false;
+  if (isLocalHost(h)) return false;
+  return !idFromHost(h);
+}
+
 module.exports = {
   DIR, DEFAULT_ID,
   listTenants, load, resolve, current, brand, settingsDefaults, paths,
-  idFromHost, normHost, licenceState, activeTenant, brandingAllowed,
+  idFromHost, normHost, licenceState, activeTenant, brandingAllowed, isLocalHost, hostBlocked,
 };

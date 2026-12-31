@@ -62,6 +62,14 @@ ok(T.resolve({ env: '', host: '' }).id === 'diziel', 'نداء داخلي بلا
 ok(T.brandingAllowed('diziel.app') === true, 'دومين ديزل مسموح يعرض العلامة');
 ok(T.brandingAllowed('unknown.example.com') === false, 'دومين غريب ممنوع يعرض علامة ديزل');
 ok(T.brandingAllowed('') === true, 'نداء داخلي مسموح');
+ok(T.hostBlocked('evil.example.com') === true, 'دومين غريب = محجوب');
+ok(T.hostBlocked('localhost:3000') === false, 'localhost مستثنى');
+ok(T.hostBlocked('127.0.0.1') === false, '127.0.0.1 مستثنى');
+ok(T.hostBlocked('[::1]') === false, '[::1] مستثنى');
+ok(T.hostBlocked('diziel.com') === false, 'diziel.com مسموح');
+const srv2 = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+ok(/host-unknown: /.test(srv2), 'الرد ٤٠٤ بيكتب سطر host-unknown في اللوج');
+ok(/require\('\.\/tenant'\)\.hostBlocked/.test(srv2), 'serveStatic بيستخدم hostBlocked');
 const r2 = T.resolve({ env: 'no-such-tenant' });
 ok(r2.id === null && r2.source === 'env-unknown', 'شركة معلنة في البيئة ومش موجودة → مفيش شركة (مش يرجع ديزل بالغلط)');
 

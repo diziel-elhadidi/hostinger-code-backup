@@ -1896,6 +1896,7 @@ async function apiInner(req, res, url) {
   if (await require('./carrierspecialty').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // CARRIER-SPECIALTY-1229
   if (await require('./paytermsmatch').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // MATCH-PAY-TERMS-1229
   if (await require('./ocrequests').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
+  if (await require('./tenantsadmin').route({ req, res, p, method, u: getUser(req), send, forbid })) return;   // ٢٠٢٦-١٢-٣١: شاشة الشركات عند المالك (قراءة فقط — ملفات الشركات، مفيش قاعدة)
   if (await require('./ocrequests').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // طلب عقد تشغيل من العميل + طابور فريق ديزل (2026-12-15)
   // المستندات التعاقدية: نسخ + مراجعة محامٍ + دفعات + بوابة إصدار (2026-12-15)
   if (await require('./contractdocs').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
@@ -5391,6 +5392,16 @@ function internalPath(req, res, url) {
 function serveStatic(req, res, url) {
   if (hiddenPath(req, res, url) || internalPath(req, res, url)) return;
   let pth = url.pathname; const seg = pth.split('/')[1];
+  // ٢٠٢٦-١٢-٣١ (قاعدة محمد): دومين مش معلن لأي شركة مابياخدش صفحات HTML عامة — 404 + سطر لوج
+  // لكل رد، عشان أول دومين بننساه يبان في اللوج بدل ما يقف من غير سبب معروف.
+  if (req.method === 'GET' && (pth === '/' || /\.html?$/i.test(pth))) {
+    const _hb = String((req.headers && req.headers.host) || '');
+    if (require('./tenant').hostBlocked(_hb)) {
+      try { console.error('host-unknown: ' + _hb + ' ' + pth + ' ' + new Date().toISOString()); } catch (e) {}
+      res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }));
+      return res.end('Not found');
+    }
+  }
   // PROD-TRAILING-SLASH (2026-12-22): /privacy/ و/how-we-work/ و/partners/ كانوا ٤٠٤ بينما /terms/ ٢٠٠.
   // بنطبّع المسار هنا مرة واحدة — أي مسار نضيف بينتهي بسلاش وله ملف .html بيتعامل زي نسخته من غير سلاش.
   try { pth = require('./trailingslash').normalize(pth, (rel) => fs.existsSync(path.join(PUB, rel)) || fs.existsSync(path.join(__dirname, 'templates', 'legal', rel))); } catch (e) {}
