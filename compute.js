@@ -569,6 +569,14 @@ function computeAll(opts) {
         // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): التوزيع بيتحسب في مكان واحد — tripsplit.splitOf —
         // نفس الدالة اللي /api/trip-split بينده عليها، فمفيش رقمين لنفس النقلة حسب المسار.
         const _sp = require('./tripsplit').splitOf(o, _rv);
+        // ٣١ ديسمبر ٢٠٢٦: لو القاعدة رفضت النقلة (نصيب ديزل سالب) بنسجّل الرفض على الصف —
+        //   الشاشة تعرض السبب بدل خانات فاضية (undefined) وتقارير تطلع ناقصة.
+        if (_sp && _sp.ok === false) {
+          o.split_error = _sp.message || 'النقلة مش قابلة للقسمة';
+          o.split_error_code = _sp.code || 'SPLIT_REJECTED';
+          o.split_shortfall = _sp.shortfall != null ? _sp.shortfall : null;
+          if (o.insurance_reserved == null) o.insurance_reserved = 0;
+        }
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
           // ٣١ ديسمبر ٢٠٢٦ (قرار محمد: التأمين pass-through): المحجوز بيوصل للدفتر من هنا — مصدر واحد (tripsplit.splitOf)
           o.insurance_reserved = round2(_sp.insurance_reserved || 0); o.owner_net = round2(_sp.owner_net != null ? _sp.owner_net : _sp.cost_budget);
