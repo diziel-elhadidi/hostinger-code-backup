@@ -3585,6 +3585,9 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const isRev = ['admin', 'executive', 'reviewer'].includes(String(u.role)) || (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
     if (!isRev) throw forbid('التعديل والمراجعة للإدارة التنفيذية أو المراجع');
     const b = await readBody(req);
+    // UI-239 (٣١ ديسمبر ٢٠٢٦): proof_url كان بيتخزن زي ما هو — javascript: أو data: كانت بتتحفظ وتتعرض كلينك.
+    //   بنرفض المخططات الخطرة بس (مش بنشترط http) عشان أي شكل قديم شغال ميتكسرش.
+    if (String(b.field || '') === 'proof_url' && /^\s*(javascript|data|vbscript|file)\s*:/i.test(String(b.value == null ? '' : b.value))) throw bad('رابط الدليل لازم يبدأ بـ http أو https — المخطط ده مرفوض.');
     // CLOSE-GUARD-PRECHECK (٢٥ ديسمبر ٢٠٢٦): رسالة عربية واضحة بدل خطأ SQL خام من الـtrigger.
     if (String(b.field || '') === 'status') {
       try { const CG = require('./closeguard'); if (String(b.value || '') === CG.CLOSED_STATUS) { const _c = CG.canClose(D.db, decodeURIComponent(p[1])); if (_c && _c.ok === false) throw bad(_c.why); } } catch (e) { if (e && e.status) throw e; }
