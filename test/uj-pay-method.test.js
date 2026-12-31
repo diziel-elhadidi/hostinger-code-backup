@@ -40,4 +40,5 @@ ok(SRV.indexOf("if (e === 'offers' && 'pay_method' in out) require('./paymethod'
 ok(/PAY-METHOD-LIST/.test(SRV), 'server.js: التعليق بيسّمى البند والسيناريو');
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);   // عدّاد موحّد — البوابة بتقراه
 process.exit(fail ? 1 : 0);

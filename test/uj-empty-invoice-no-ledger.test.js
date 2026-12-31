@@ -8,8 +8,8 @@
 const path = require('node:path');
 const H = require('./_evharness').boot('emptyinv');
 const D = H.D;
-let fails = 0;
-const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + l); };
+let fails = 0, checks = 0;
+const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + l); };
 
 const now = D.now();
 const ins = H.ins;
@@ -51,5 +51,6 @@ try {
 } catch (e) { ok(false, '(ب) رصيد العميل زاد بقيمة الفاتورة', e && e.message); }
 
 console.log('\n' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
+console.log('COUNTER ok=' + (checks - fails) + ' bad=' + fails);   // عدّاد موحّد — البوابة بتقراه (كان الملف بيطبع ✓ من غير COUNTER فبيتحسب صفر)
 try { H.done(); } catch (e) { }
 process.exit(fails ? 1 : 0);
