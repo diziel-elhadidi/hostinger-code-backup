@@ -49,6 +49,7 @@ const JOBS = [
   { name: 'quotes.remind', mod: './quotes', fn: 'remindDue' },
   { name: 'nightly.run', mod: './nightly', fn: 'run' },
   { name: 'dwellalert.sweep', mod: '../dwellalert', fn: 'sweep' },   // DWELL-ALERT (2954)
+  { name: 'podretention.run', mod: '../podretention', fn: 'run' },   // POD-RETENTION-24M (todo-01M9HE19R)
   { name: 'dailyreport.run', mod: './monitor/daily-report', fn: 'run' },
 ];
 
