@@ -57,13 +57,19 @@ const lkPartyUsers = (code) => D.db.prepare("SELECT id FROM users WHERE active=1
 const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; const _fp = (pl && (pl.get(String(o.from_place_id || '')) || pl.get(String(o.from_place || '')))) || null, _tp = (pl && (pl.get(String(o.to_place_id || '')) || pl.get(String(o.to_place || '')))) || null; const st = o.status === 'مقفلة مالياً' ? 'تم التسليم' : o.status; const i = STAGES.indexOf(st);
   // أزرار السواق الخمسة من السيرفر (stage/label/done/enabled) — التطبيق يرسمها من الرد بدل ما تكون مكتوبة فيه
   const dno = SG.stageNoOf(o); const _sd = new Set(); try { for (const _r of SG.view(o.code)) _sd.add(_r.stage); } catch (e) {}
-  const dlist = SG.DRIVER_STAGES.map((n) => ({ stage: n, name: SG.NAMES[n], label: SG.DRIVER_LABELS[n] || SG.NAMES[n], done: dno >= n || _sd.has(n), recorded: _sd.has(n), current: dno === n, enabled: !_sd.has(n) && dno < n && dno >= (SG.PREV[n] || 1) }));
+  // DRIVER-VERIFY-BEFORE-TRIP: الزرار نفسه يتقفل لو السواق ناقصه عنصر — والرسالة تقول الناقص إيه
+  const _dv = (() => { try { return require('./drvgate').gate(o); } catch (e) { return { ok: false, missing: ['gate_error'], why: ['تعذر فحص بيانات السواق'] }; } })();
+  const _dvWhy = (_dv && _dv.why && _dv.why.length) ? _dv.why : ((_dv && _dv.missing) || []);
+  const dlist = SG.DRIVER_STAGES.map((n) => ({ stage: n, name: SG.NAMES[n], label: SG.DRIVER_LABELS[n] || SG.NAMES[n], done: dno >= n || _sd.has(n), recorded: _sd.has(n), current: dno === n, enabled: !!_dv.ok && !_sd.has(n) && dno < n && dno >= (SG.PREV[n] || 1) }));
   const didx = dlist.reduce((a, x, k) => (dno >= x.stage ? k : a), -1);
   let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
   // LICGATE-DEAD-GUARDS-3 (٣١ ديسمبر ٢٠٢٦): التلات حراس بقوا مستعملين من برّه licgate —
   // السواق يشوف حالة مستندات عربيته ووشّه بدل ما يسأل التشغيل. قراءة بس، مفيش منع جديد.
   const _lic = (() => { try { const L = require('./licgate'); return { truck_licence: !!L.truckLicenceApproved(o.truck), truck_insurance: !!L.truckInsuranceApproved(o.truck), driver_face: !!L.driverFaceApproved(o.driver) }; } catch (e) { return null; } })();
-  return { code: o.code, docs_ready: _lic, truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
+  return { code: o.code, docs_ready: _lic,
+    // DRIVER-VERIFY-BEFORE-TRIP: سبب قفل البدء بالاسم (فاضي = السواق جاهز)
+    driver_ready: !!(_dv && _dv.ok), driver_blocked: !(_dv && _dv.ok), driver_blocked_why: _dvWhy,
+    truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_ack_text: (() => { try { return require('./custodyack').ackTextInfo(); } catch (e) { return null; } })(), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return CF.summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     // UI-015 (2026-12-22): الشاشة كانت بتقرا can_load_photo/load_photos ومش بيوصلوا من السيرفر أبدًا
     load_photos: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c; } catch (e) { return 0; } })(),
@@ -202,6 +208,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (method !== 'POST') throw nf();
       if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(_raw.status || ''))) throw bad('هذه الرحلة أُقفلت، ولا أحداث جديدة عليها');
       if (method === 'POST') { const _blk = OA.startBlock(_raw); if (_blk) throw bad(_blk); }
+      // DRIVER-VERIFY-BEFORE-TRIP (قرار محمد ١١ ديسمبر — أُكِّد ٣١/١٢): أي عنصر ناقص أو منتهي
+      // (وش · رخصة · رقم قومي · تأمين) بيقفل تقدّم النقلة، والرسالة بتقول الناقص بالاسم.
+      // drvgate.assert كانت مكتوبة و**صفر نداءات** — البوابة كانت موجودة ومش موصولة.
+      if (method === 'POST') { try { require('./drvgate').assert(_raw); } catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; } }
       if (!DSE.isActive(D.db, _code)) { const e = bad('هذه الرحلة ما زالت على مسار الأزرار القديم (driver/status)'); e.status = 409; e.extra = { code: 'STAGE_EVENTS_NOT_ACTIVE' }; throw e; }
       if (TR.tooMany('drvse|' + u.id, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const _out = DSE.handleStageEvent(D.db, _body, { actor: u.username, saveFile: (meta, buf) => {

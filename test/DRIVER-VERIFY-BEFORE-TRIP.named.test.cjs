@@ -1,0 +1,55 @@
+'use strict';
+// test/DRIVER-VERIFY-BEFORE-TRIP.named.test.cjs — تحقق كامل من السواق قبل كل نقلة
+//   قرار محمد ١١ ديسمبر: أي عنصر ناقص أو منتهي (وش · رخصة سارية · رقم قومي) يقفل زرار بدء النقلة،
+//   والرسالة تقول الناقص إيه بالاسم.
+//   drvgate.assert كانت مكتوبة و**صفر نداءات** — البوابة موجودة ومش موصولة.
+const H = require('./_evharness').boot('drvverify');
+const D = require('../db');
+const DG = require('../drvgate');
+const fs = require('fs'), path = require('path');
+
+const today = new Date().toISOString().slice(0, 10);
+const future = '2027-12-31';
+const past = '2025-01-01';
+
+// سواق كامل: رخصة سارية + رقم قومي ١٤ رقم + صورة وش معتمدة + تأمين معتمد
+H.ins('parties', { code: 'OW-V', name: 'مالك', type: 'مالك', status: 'نشط', approval: 'معتمد', phone: '01000000201' });
+const mkDriver = (code, extra) => H.ins('drivers', Object.assign({ code, name: 'سواق ' + code, phone: '010000002' + String(Math.floor(Math.random() * 89 + 10)), status: 'نشط', approval: 'معتمد', supplier: 'OW-V', license_exp: future, national_id: '29001011234567' }, extra || {}));
+const mkDoc = (drv, kind) => D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,review) VALUES('drivers',?,?,?,'image/jpeg',10,?,?,?,?,'معتمد')").run(drv, kind, kind + '.jpg', 'x' + Math.random(), 'اختبار', D.now(), 'qa');
+
+mkDriver('DRV-OK'); mkDoc('DRV-OK', 'صورة وجه'); mkDoc('DRV-OK', 'تأمين');
+mkDriver('DRV-NOFACE'); mkDoc('DRV-NOFACE', 'تأمين');
+mkDriver('DRV-EXPLIC', { license_exp: past }); mkDoc('DRV-EXPLIC', 'صورة وجه'); mkDoc('DRV-EXPLIC', 'تأمين');
+mkDriver('DRV-NONID', { national_id: '' }); mkDoc('DRV-NONID', 'صورة وجه'); mkDoc('DRV-NONID', 'تأمين');
+
+const g = (code) => DG.gate({ driver: code, code: 'OP-' + code });
+
+// ١) سواق كامل ⇒ جاهز
+const ok = g('DRV-OK');
+H.ok('DRIVER-VERIFY · سواق كامل ⇒ جاهز', ok.ok === true, ok.missing);
+
+// ٢) ناقصه الوش ⇒ مقفول والسبب «وش»
+const noFace = g('DRV-NOFACE');
+H.ok('DRIVER-VERIFY · ناقصه الوش ⇒ مقفول', noFace.ok === false && noFace.missing.includes('face'), noFace.missing);
+H.ok('DRIVER-VERIFY · الرسالة بتقول الناقص بالاسم', (noFace.why || []).some((w) => /وجه/.test(String(w))), noFace.why);
+
+// ٣) رخصة منتهية ⇒ مقفول
+const exp = g('DRV-EXPLIC');
+H.ok('DRIVER-VERIFY · رخصة منتهية ⇒ مقفول', exp.ok === false && exp.missing.includes('license'), exp.missing);
+
+// ٤) رقم قومي مش مسجل ⇒ مقفول
+const noNid = g('DRV-NONID');
+H.ok('DRIVER-VERIFY · رقم قومي مش مسجل ⇒ مقفول', noNid.ok === false && noNid.missing.some((x) => /nid/.test(String(x))), noNid.missing);
+
+// ٥) assert بيرمي ٤٠٠ بالسبب
+let threw = null; try { DG.assert({ driver: 'DRV-NOFACE', code: 'OP-X' }); } catch (e) { threw = e; }
+H.ok('DRIVER-VERIFY · assert بيرمي ٤٠٠ بالسبب', threw && threw.status === 400 && /وجه/.test(threw.message), threw && threw.message.slice(0, 80));
+
+// ٦) التركيب: مسار المراحل بينادي drvgate.assert
+const drv = fs.readFileSync(path.join(__dirname, '..', 'driver.js'), 'utf8');
+H.ok('DRIVER-VERIFY · مسار المراحل بينادي drvgate.assert', /require\('\.\/drvgate'\)\.assert\(_raw\)/.test(drv));
+// ٧) والزرار بيتقفل بحالته
+H.ok('DRIVER-VERIFY · الزرار بيتقفل بحالة السواق', /enabled: !!_dv\.ok &&/.test(drv));
+H.ok('DRIVER-VERIFY · الرد فيه سبب القفل بالاسم', /driver_blocked_why: _dvWhy/.test(drv));
+
+H.done();
