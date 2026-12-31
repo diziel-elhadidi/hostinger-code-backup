@@ -181,6 +181,13 @@ function deliveryProofOk(op) {
 }
 // 2026-12-19 (مراجعة أمنية — بند 10): حد الوزن كان بيتحسب ويتعرض وبس. لو فيه وزن مسجل فوق السقف (band=block)
 //   الحركة بتتقفل — قبل كده النقلة كانت بتتحرك 70 طن على عربية حدها 40.
+// UJ-DISP-13-4 · DEF-229 (٣١ ديسمبر ٢٠٢٦): سرقة بضاعة = النقلة متوقفة.
+//   لو فيه بلاغ «سرقة بضاعة» مفتوح ومتسجل عليه إيقاف، مفيش تحرك جديد — زي حد الوزن بالحرف.
+//   عربية/وقود مابيوقفوش الشحنة، والموديول هو اللي بيقرر ده (theftpath.blocksMove) مش السطر ده.
+function theftBlock(op) {
+  try { const T = require('./theftpath'); const r = T.blocksMove(String(op)); if (r && r.ok === false) return { ok: false, why: r.why || 'بلاغ سرقة مفتوح على النقلة — ممنوع التحرك.' }; } catch (e) { }
+  return { ok: true };
+}
 function weightBlock(op) {
   try { const W = require('./weigh'); const lc = W.limitCheck(String(op)); if (lc && lc.blocked) return { ok: false, why: lc.message || 'الوزن فوق السقف المسموح — قلّل الحمولة أو قسّمها.' }; } catch (e) {}
   return { ok: true };
@@ -289,7 +296,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if ((st === 13 || st === 15) && !require('./gates').hasCompletePod(o.code)) throw bad(require('./gates').POD_MSG);   // POD-MISSING-TWO-SOURCES
-    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
+    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); const _tb = theftBlock(o.code); if (!_tb.ok) throw bad(_tb.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
     const to = STATUS_OF[st];
     D.tx(() => {
@@ -362,7 +369,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if ((st === 13 || st === 15) && !require('./gates').hasCompletePod(o.code)) throw bad(require('./gates').POD_MSG);   // POD-MISSING-TWO-SOURCES
-    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
+    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); const _tb = theftBlock(o.code); if (!_tb.ok) throw bad(_tb.why); }
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
     const to = STATUS_OF[st];   // 2026-12-22: ١٠ (تحرك للتسليم) بتحرّك حالة النقلة لـ«في الطريق» زي مسار السواق — من غيرها النقلة تفضل «تم التحميل» والسواق ما يقدرش يسجّل «وصلت للتسليم» (١٢)
     D.tx(() => {
@@ -456,5 +463,5 @@ function importDates(opCode, row, user) {
   }
   return n;
 }
-module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+module.exports = { theftBlock, officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
