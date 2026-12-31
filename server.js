@@ -511,6 +511,10 @@ function reqPlaces(e, out) {
 const UNIT_BY_CALC = { 'بالوزن (طن)': 'طن', 'بالعدد': 'عربية', 'بالنقلة (مبلغ مقطوع)': 'عربية', 'إيجار يومي': 'عربية', 'إيجار شهري': 'عربية' };
 const unitFromCalc = (v) => { const s0 = String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); for (const k of Object.keys(UNIT_BY_CALC)) { const kn = k.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); if (s0 === kn) return UNIT_BY_CALC[k]; } return null; };
 function prepare(e, input, u, existing, opts = {}) {
+  // PAYTERMS-REQUIRED-SERVER (٣١ ديسمبر ٢٠٢٦ — قرار محمد ٢٦ ديسمبر + موافقة main): طريقة السداد إجبارية في **إنشاء** الطلب.
+  //   الواجهة كانت بترفض والسيرفر بيقبل، فأي نداء API مباشر كان بيعمل طلب من غير شروط سداد (والائتمان بيفشل مفتوح).
+  //   التعديل على طلب قايم مش داخل الحارس (الطلب القديم يتعدّل عادي)، ومفيش قيمة افتراضية بنخترعها.
+  if (e === 'offers' && !existing && !String((input && input.pay_terms) || '').trim()) throw new HttpErr(400, 'طريقة السداد مطلوبة: اختار كاش / عند التسليم / آجل قبل إنشاء الطلب.', { code: 'PAYTERMS_REQUIRED' });
   let creditWarn = null;   // 2026-12-23: سبب بوابة الائتمان في وضع off/warn — بيرجع مع الرد ومش بيتحفظ
   // 2026-12-11 (قرار محمد): ربط تليجرام يُعمل من بوت الموردين بكود تحقق على الرقم فقط — أي محاولة كتابة من الفورم/الـAPI تُرفض وتُسجل
   if (e === 'parties' && input && Object.prototype.hasOwnProperty.call(input, 'telegram_chat_id')) {
@@ -4519,7 +4523,12 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./workorder').route({ res, p, method, u, send, forbid, nf })) return;            // حساب أمر الشغل + تقرير الربحية للإدارة
   if (await PL.route({ req, res, url, p, method, u, send, forbid, nf })) return;
   if (await SQ.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf,
-    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c);
+    createOffer: (body) => {
+      // PAYTERMS-REQUIRED-SERVER (٣١ ديسمبر ٢٠٢٦ — قرار محمد ٢٦ ديسمبر + موافقة main): طريقة السداد إجبارية.
+      //   الواجهة كانت بترفض والسيرفر بيقبل، فأي نداء API مباشر كان بيعمل طلب من غير شروط سداد.
+      //   مفيش قيمة افتراضية من عندنا: الطلب يترفض ويطلب الاختيار.
+      if (!String((body && body.pay_terms) || '').trim()) throw new HttpErr(400, 'طريقة السداد مطلوبة: اختار كاش / عند التسليم / آجل قبل إنشاء الطلب.', { code: 'PAYTERMS_REQUIRED' });
+      const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c);
       // TG-05 (2026-12-25): تنبيه غرفة التحكم على طلب جديد. الموديول كان موجود (ops/offeralert.js) ومحدش بيناديه،
       // فالطلب ممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. تقريري: فشل التنبيه مايوقفش حفظ الطلب.
       try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ code: c, row: Object.assign({}, out, { code: c }) })).catch(() => { }); } catch (e) { }

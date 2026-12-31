@@ -24,7 +24,7 @@ const H = require('./_evharness').boot('named-payterms');
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', deliver_by: '2027-12-30', weigh_tol: 0.003, status: 'جديد', date: '2026-12-20' };
 
   const r1 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, base, { price: 6000 }) });
-  N.ok(r1.status === 400 && /الحد الائتماني/.test(r1.body), 'سيرفر: طلب من غير طريقة سداد على عميل حده صفر = مرفوض (عيب مفتوح: بيرجع ٢٠٠ — الإجبار مش متطبق على السيرفر)', r1.status + ' ' + r1.body.slice(0, 170));
+  N.ok(r1.status === 400 && /(طريقة السداد|pay_terms)/i.test(r1.body), 'سيرفر: طلب من غير طريقة سداد على عميل حده صفر = مرفوض (PAYTERMS_REQUIRED)', r1.status + ' ' + r1.body.slice(0, 170));
 
   const r2 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, base, { price: 6000, pay_terms: 'on_delivery' }) });
   N.ok(r2.status === 200, 'سيرفر: نفس الطلب بـ«عند التسليم» = بيعدي', r2.status + ' ' + r2.body.slice(0, 170));
