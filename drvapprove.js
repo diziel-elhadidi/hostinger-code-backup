@@ -5,8 +5,11 @@ const OPEN_P0 = ['phone-verify', 'logout', 'meta', 'version', 'prefs', 'notifica
 const OPEN_DRIVER = ['sos', 'me', 'profile-docs'];
 function rowOf(u) {
   if (!u) return null;
+  // DRIVER-SELF-APPROVAL (٣١ ديسمبر ٢٠٢٦): صف المتصل نفسه بيتقرا بتخطي فلتر التيست (forSelfRead) —
+  // مش قايمة ومش عدّ: سواق is_test=1 معتمد كان بيتحسب «مستني اعتماد» وبيتقفل من /api/me كمان.
+  const _self = (fn) => (D.forSelfRead ? D.forSelfRead(fn) : fn());
   try { if (String(u.party || '').trim()) { const r = D.db.prepare('SELECT approval FROM drivers WHERE code=?').get(String(u.party).trim()); if (r) return r; } } catch (e) {}
-  try { return D.db.prepare('SELECT approval FROM drivers WHERE user_id=?').get(u.id) || null; } catch (e) { return null; }
+  try { return _self(() => D.db.prepare('SELECT approval FROM drivers WHERE user_id=?').get(u.id)) || null; } catch (e) { return null; }
 }
 function pending(u) { const r = rowOf(u); return !r || String(r.approval || '') !== 'معتمد'; }
 function allowPath(p) {
