@@ -5026,6 +5026,17 @@ const SETTINGS_NOT_SAVED = [];
     // 2677 PARTY-CLIENT-CLASS-EMPTY (قرار محمد ٢٨ ديسمبر، عبر main): تصنيف الطرف إجباري على أي حساب
     // حقيقي من أي مسار إنشاء. العميل المحتمل (lead) مستثنى — التصنيف بيتطلب لما يتحول لحساب.
     if (e === 'parties') require('./partyclass').checkCreate(out);
+    // DEAL-KIND (٣١ ديسمبر ٢٠٢٦، قرار محمد): «مباشر/باطن» صفة للعملية — بتتحدد من نوع العميل وتبقى قابلة للتعديل
+    if (e === 'operations' && !String(out.deal_kind || '').trim()) {
+      try {
+        let _c = out.client || (existing && existing.client) || null;
+        const _of = out.offer || (existing && existing.offer);
+        if (!_c && _of) { const _o = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(_of)); _c = _o && _o.client; }
+        const _p = _c ? D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(_c)) : null;
+        const _t = String((_p && _p.type) || '').trim();
+        if (_t) out.deal_kind = /^عميل/.test(_t) ? 'مباشر' : 'باطن';
+      } catch (x) { /* مفيش نوع ⇒ يفضل فاضي */ }
+    }
     // TRIP-ROW-ON-FAILED-GATE (٢٠٢٦-١٢-٣٠): بوابة بيانات مالك العربية بتتفحص **قبل** الكتابة.
     //   كانت بعد الـtx (سطر ~٤٩٥٧)، فالصف بيتكتب والرد ٤٠٠ ⇒ صفوف وهمية (OP-2026-130066/067).
     if (e === 'operations' && out.truck) {

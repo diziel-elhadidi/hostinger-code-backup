@@ -148,6 +148,8 @@ function migrate() {
     if (!hpa.has('owner_class')) db.exec('ALTER TABLE "parties" ADD COLUMN "owner_class" TEXT');
     // UJ-PARTY-EMAIL: بريد الطرف — لازم لحساب البوابة (كان مفيش عمود خالص)
     if (!hpa.has('email')) db.exec('ALTER TABLE "parties" ADD COLUMN "email" TEXT');
+    // DEAL-KIND (٣١ ديسمبر ٢٠٢٦): نوع العملية على النقلة
+    try { const ho = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name)); if (ho.size && !ho.has('deal_kind')) db.exec('ALTER TABLE "operations" ADD COLUMN "deal_kind" TEXT'); } catch (e) { /* مفيش جدول نقلات */ }
     if (!hpa.has('needs_review')) { db.exec('ALTER TABLE "parties" ADD COLUMN "needs_review" INTEGER DEFAULT 0'); db.exec('UPDATE "parties" SET "needs_review"=0 WHERE "needs_review" IS NULL'); }
     // ٢٥ ديسمبر ٢٠٢٦ (أمر-٢٤٩ · تيست ujmisc-i18n7): نوع الطرف إجباري على مستوى القاعدة كمان، مش على الواجهة بس.
     //   كان ممكن أي مسار يكتب طرف من غير نوع (meta بيمنعه في الـAPI بس)، والطرف بلا نوع بيكسر التصنيف والائتمان.
