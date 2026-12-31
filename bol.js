@@ -455,7 +455,10 @@ function buildSnapshot(trip, extra) {
         delivery_date: trip.delivery_date || (_OF && _OF.deliver_by) || null,
       },
       // BOL-AGENT-PARTY (٢٩ ديسمبر ٢٠٢٦، أمر محمد): الوكيل طرف رابع على البوليصة — اسم + مرجع العملية
-      agent: { code: (agentP && agentP.code) || _agentCode || null, name: (agentP && (agentP.name || agentP.name_ar)) || null, ref: (agentP && (agentP.code || agentP.name)) || null, phone: (agentP && (agentP.phone || agentP.phone2)) || null },
+      // DEF-383 (٣١ ديسمبر ٢٠٢٦): «مرجع العملية» على نسخة الوكيل كانت بتتعبّى بكود الوكيل نفسه —
+      // فالبوليصة بتطبع كود الطرف بدل مرجع النقلة. المرجع بقى كود النقلة (trip.code) ولو مش موجود
+      // كود العرض. كود الوكيل مكانه agent.code زي ما هو.
+      agent: { code: (agentP && agentP.code) || _agentCode || null, name: (agentP && (agentP.name || agentP.name_ar)) || null, ref: (String(trip.code || '').trim() || (_OF && _OF.code) || null), phone: (agentP && (agentP.phone || agentP.phone2)) || null },
       broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '', ops_contact: trip.ops_emp_name || null },
       operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
