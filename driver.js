@@ -50,7 +50,7 @@ const _podColsReady = (() => { let done = false; return () => {
   if (done) return true;
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name));
-    for (const [c, t] of [['pod_lat', 'REAL'], ['pod_lng', 'REAL'], ['pod_at', 'TEXT']]) {
+    for (const [c, t] of [['pod_lat', 'REAL'], ['pod_lng', 'REAL'], ['pod_at', 'TEXT'], ['pod_sig', 'TEXT']]) {
       if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t);
     }
     done = true;
@@ -68,13 +68,26 @@ const lkBusy = (c, link) => c.R.operations.some(o => o.driver === link.driver &&
 const lkUnlinkOf = (id) => D.db.prepare("SELECT * FROM driver_unlinks WHERE link=? AND status IN ('pending','admin_pending') ORDER BY id DESC LIMIT 1").get(+id);
 const lkEnd = (link, by, reason) => D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(by, D.now(), String(reason || '').slice(0, 200) || 'فك الربط', link.id);
 const lkPartyUsers = (code) => D.db.prepare("SELECT id FROM users WHERE active=1 AND party=? AND role IN ('client','supplier')").all(String(code || '')).map(r => r.id);
+// UI-227/NAV (٣١ ديسمبر ٢٠٢٦): الإحداثيات كانت بتوصل للتطبيق (from_lat/from_lng/to_lat/to_lng) بس
+//   مفيش رابط ملاحة — السواق بيدوّر المكان بإيده. بنبني الروابط على السيرفر مرة واحدة،
+//   ولو المكان من غير إحداثيات بنرجّع null صريح (التطبيق يعرض «مفيش موقع» مش رابط مكسور).
+function navUrl(lat, lng) {
+  const la = +lat, ln = +lng;
+  if (!Number.isFinite(la) || !Number.isFinite(ln) || (la === 0 && ln === 0)) return null;
+  const q = la.toFixed(6) + ',' + ln.toFixed(6);
+  return {
+    coords: q,
+    google: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q) + '&travelmode=driving',
+    waze: 'https://waze.com/ul?ll=' + encodeURIComponent(q) + '&navigate=yes',
+  };
+}
 const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; const _fp = (pl && (pl.get(String(o.from_place_id || '')) || pl.get(String(o.from_place || '')))) || null, _tp = (pl && (pl.get(String(o.to_place_id || '')) || pl.get(String(o.to_place || '')))) || null; const st = o.status === 'مقفلة مالياً' ? 'تم التسليم' : o.status; const i = STAGES.indexOf(st);
   // أزرار السواق الخمسة من السيرفر (stage/label/done/enabled) — التطبيق يرسمها من الرد بدل ما تكون مكتوبة فيه
   const dno = SG.stageNoOf(o); const _sd = new Set(); try { for (const _r of SG.view(o.code)) _sd.add(_r.stage); } catch (e) {}
   const dlist = SG.DRIVER_STAGES.map((n) => ({ stage: n, name: SG.NAMES[n], label: SG.DRIVER_LABELS[n] || SG.NAMES[n], done: dno >= n || _sd.has(n), recorded: _sd.has(n), current: dno === n, enabled: !_sd.has(n) && dno < n && dno >= (SG.PREV[n] || 1) }));
   const didx = dlist.reduce((a, x, k) => (dno >= x.stage ? k : a), -1);
   let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
-  return { code: o.code, truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
+  return { nav: { from: navUrl(_fp && _fp.lat, _fp && _fp.lng), to: navUrl(_tp && _tp.lat, _tp && _tp.lng) }, code: o.code, truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_ack_text: (() => { try { return require('./custodyack').ackTextInfo(); } catch (e) { return null; } })(), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return CF.summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     // UI-015 (2026-12-22): الشاشة كانت بتقرا can_load_photo/load_photos ومش بيوصلوا من السيرفر أبدًا
     load_photos: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c; } catch (e) { return 0; } })(),
@@ -182,6 +195,29 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         //   كان بيتحط تحت «السابقة» من غير زرار قبول. دلوقتي المستني قبولك بيتبعت في قايمة لوحدها مع زرار.
         waiting: (() => { try { return ops.filter((o) => (!cur || o.code !== cur.code) && String(o.driver || '') === String(d.code) && !TR.ACTIVE.includes(o.status)).map((o) => Object.assign(tripView(c, o, _plc), { accept: OA.view(o, 'driver', d.code) })).filter((o) => o.accept && o.accept.can_act); } catch (e) { return []; } })(),
         invites, stats: { total: ops.filter(o => o.status !== 'ملغاة').length, month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length } }), true;
+    }
+    // UI-227/LOADS-BOARD (٣١ ديسمبر ٢٠٢٦): لوحة حمولات واحدة للتطبيق — الشاشة كانت بتجمع من
+    //   home + waiting + invites بنفسها. السيرفر بيبعت قايمة واحدة مرتّبة بروابط ملاحة جاهزة.
+    if (p[1] === 'loads' && method === 'GET') {
+      const _plc = (() => { const m = new Map(); try { for (const r of D.db.prepare('SELECT code, name, lat, lng FROM places').all()) m.set(String(r.code), r); } catch (e) { } return m; })();
+      const _mine = ops.filter((o) => String(o.driver || '') === String(d.code) && !TR.ACTIVE.includes(o.status));
+      const invites = D.db.prepare('SELECT di.*, p.name AS party_name, a.name AS agent_name FROM driver_invites di LEFT JOIN parties p ON p.code=di.party LEFT JOIN agents a ON a.code=di.agent WHERE di.driver=? ORDER BY di.id DESC LIMIT 40').all(d.code);
+      const rows = _mine.map((o) => {
+        const v = tripView(c, o, _plc);
+        return {
+          kind: 'assigned', code: o.code, status: o.status, start_date: o.start_date || null,
+          from: { name: v.from_place_name, lat: v.from_lat, lng: v.from_lng, nav: v.nav.from },
+          to: { name: v.to_place_name, lat: v.to_lat, lng: v.to_lng, nav: v.nav.to },
+          client_price: o.client_price != null ? +o.client_price : null,
+          accept: OA.view(o, 'driver', d.code), wait: !!(cur && o.code === cur.code),
+        };
+      });
+      const inv = invites.map((x) => ({ kind: 'invite', id: x.id, party: x.party_name || x.party || null, agent: x.agent_name || x.agent || null, note: x.note || null, at: x.created_at || x.at || null, status: x.status || null }));
+      return send(res, 200, {
+        rows, invites: inv,
+        counts: { assigned: rows.length, invites: inv.length },
+        note: 'الحمولات المسندة عليك + الدعوات المفتوحة. المسافات والأسعار بتظهر زي ما هي مسجّلة — مفيش تقدير من عندنا.',
+      }), true;
     }
     if (p[1] === 'points' && method === 'POST') {
       if (TR.tooMany('drv|' + u.id, 40)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
@@ -336,8 +372,26 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const _plat = Number.isFinite(+b.lat) && +b.lat !== 0 ? +b.lat : null;
       const _plng = Number.isFinite(+b.lng) && +b.lng !== 0 ? +b.lng : null;
       const _pat = D.now();
+      // UI-227/POD-SIG (٣١ ديسمبر ٢٠٢٦ · قرار main): التوقيع المرسوم على الشاشة (PNG/base64) بيتحفظ
+      //   مع المكان والوقت. من غير توقيع الرفع مايفشلش — بس بيتسجل sig: missing في التدقيق.
+      let _sigPath = null;
       try {
-        D.update('operations', o.code, { pod_lat: _plat, pod_lng: _plng, pod_at: _pat }, u.username);
+        const _raw = String(b.sig || b.signature || '');
+        if (_raw) {
+          const _m = _raw.match(/^data:image\/png;base64,(.+)$/) || _raw.match(/^([A-Za-z0-9+/=\s]{64,})$/);
+          const _b64 = _m ? _m[1].replace(/\s+/g, '') : '';
+          if (_b64) {
+            const _sf = EX.storeUpload('pod-sign-' + o.code + '-' + Date.now() + '.png', _b64, bad, ['.png']);
+            if (_sf && _sf.stored) {
+              _sigPath = _sf.stored;
+              D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
+                .run('operations', o.code, 'توقيع إثبات التسليم', _sf.name || 'pod-sign.png', 'image/png', _sf.size || null, _sf.stored, 'pod_at=' + _pat, _pat, u.username);
+            }
+          }
+        }
+      } catch (e) { _sigPath = null; }
+      try {
+        D.update('operations', o.code, { pod_lat: _plat, pod_lng: _plng, pod_at: _pat, pod_sig: _sigPath }, u.username);
       } catch (e) { /* عمود مش موجود؟ الرفع مايفشلش عشانه — بيتسجل في التدقيق */ }
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, 'صور التحميل', f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
       D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: 'صور التحميل', size: f.size }); D.bump(); return send(res, 200, { ok: true, load_photos: n + 1 }), true;
@@ -351,7 +405,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (o._pod >= 6) throw bad('تم رفع الحد الأقصى من الصور لهذه الرحلة');
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.POD_KIND, f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
-      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size, pod_at: _pat, pod_lat: _plat, pod_lng: _plng, geo: (_plat != null && _plng != null) ? 'ok' : 'missing' }); D.bump(); const _out = { ok: true, pod: o._pod + 1 }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
+      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size, pod_at: _pat, pod_lat: _plat, pod_lng: _plng, geo: (_plat != null && _plng != null) ? 'ok' : 'missing', sig: _sigPath ? 'ok' : 'missing' }); D.bump(); const _out = { ok: true, pod: o._pod + 1 }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
     }
     // BOL-DRIVER (٢٩ ديسمبر ٢٠٢٦، أمر محمد): السواق يقرا بوليصة نقلته ويوقّعها من حسابه.
     if (p[1] === 'bol' && method === 'GET' && p[2] !== 'print') {

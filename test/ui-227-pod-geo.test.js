@@ -42,7 +42,7 @@ console.log('\n== ٣) الرفع بيسجل المكان والوقت');
 ok(/const _plat = Number\.isFinite\(\+b\.lat\) && \+b\.lat !== 0 \? \+b\.lat : null;/.test(DRV), 'خط العرض من الجسم، والصفر/المش رقم ⇒ null');
 ok(/const _plng = Number\.isFinite\(\+b\.lng\) && \+b\.lng !== 0 \? \+b\.lng : null;/.test(DRV), 'خط الطول نفس القاعدة');
 ok(/const _pat = D\.now\(\);/.test(DRV), 'وقت التسليم بيتسجل وقت الرفع نفسه');
-ok(/D\.update\('operations', o\.code, \{ pod_lat: _plat, pod_lng: _plng, pod_at: _pat \}/.test(DRV), 'التلاتة بيتكتبوا على النقلة');
+ok(/D\.update\('operations', o\.code, \{ pod_lat: _plat, pod_lng: _plng, pod_at: _pat, pod_sig: _sigPath \}/.test(DRV), 'الأربعة بيتكتبوا على النقلة');
 ok(/geo: \(_plat != null && _plng != null\) \? 'ok' : 'missing'/.test(DRV), 'التدقيق بيفرّق بين «موقع» و«مفيش موقع» — مفيش سكوت');
 ok(/pod_at: _pat, pod_lat: _plat, pod_lng: _plng/.test(DRV), 'والقيم نفسها في سطر التدقيق');
 ok(/\} catch \(e\) \{[^\n]*عمود مش موجود/.test(DRV), 'لو الكتابة فشلت الرفع مايفشلش — والمرفق بيتحفظ');
@@ -50,6 +50,19 @@ ok(/\} catch \(e\) \{[^\n]*عمود مش موجود/.test(DRV), 'لو الكتا
 console.log('\n== ٤) الرفع من غير إحداثيات مسموح ومعلّم');
 ok(!/if \(!_plat[^\n]*throw/.test(DRV), 'مفيش رفض للرفع بسبب غياب الإحداثيات (السواق في مكان مافيهوش GPS مايتقفلش عليه)');
 ok(/geo: 'missing'/.test(DRV) || /: 'missing'/.test(DRV), 'وبيتسجل missing');
+
+
+console.log('\n== ٥) توقيع مرسوم على POD (قرار main ٣١ ديسمبر)');
+ok(cols.includes('pod_sig'), 'pod_sig على operations (من السكيما وقت البوت)');
+ok(/"pod_sig" TEXT/.test(SCH), 'pod_sig مكتوب في schema.sql');
+ok(/\['pod_sig', 'TEXT'\]/.test(DRV), 'وضمن أعمدة الترقية وقت التشغيل');
+ok(/data:image\\\/png;base64/.test(DRV), 'بيقبل توقيع data:image/png;base64 من الشاشة');
+ok(/EX\.storeUpload\('pod-sign-/.test(DRV), 'التوقيع بيتحفظ كملف PNG عبر نفس مخزن المرفقات');
+ok(/'توقيع إثبات التسليم'/.test(DRV), 'وبنوع صريح «توقيع إثبات التسليم» في المرفقات');
+ok(/pod_sig: _sigPath/.test(DRV), 'ومساره على النقلة جنب pod_at/pod_lat/pod_lng');
+ok(/sig: _sigPath \? 'ok' : 'missing'/.test(DRV), 'والتدقيق بيفرّق بين توقيع و«مفيش توقيع»');
+ok(!/if \(!_sigPath\)[^\n]*throw/.test(DRV), 'من غير توقيع الرفع مايفشلش — بس بيتسجل missing');
+ok(/catch \(e\) \{ _sigPath = null; \}/.test(DRV), 'وتوقيع تالف/مش PNG مايوقعش الرفع كله');
 
 console.log('\nui-227-pod-geo: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);

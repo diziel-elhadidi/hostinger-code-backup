@@ -1939,6 +1939,8 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "pod_lat" REAL,
   "pod_lng" REAL,
   "pod_at" TEXT,
+  -- UI-227/POD-SIG (٣١ ديسمبر ٢٠٢٦): مسار صورة التوقيع المرسوم على شاشة السواق
+  "pod_sig" TEXT,
   "load_started_at" TEXT,
   "unload_arrived_at" TEXT,
   "unload_started_at" TEXT,
