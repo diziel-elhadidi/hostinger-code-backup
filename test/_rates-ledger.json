@@ -1,0 +1,460 @@
+{
+ "files": [
+  "pricelayer.js",
+  "compute.js",
+  "credit-gate.js",
+  "paygate.js",
+  "moneyrule.js",
+  "paysched.js",
+  "adminfee.js",
+  "clientprice.js",
+  "ratedefaults.js",
+  "tripsplit.js",
+  "collect.js",
+  "installments.js",
+  "payplan.js",
+  "depositnotice.js",
+  "paylink.js",
+  "invoices.js",
+  "invoicesplit.js",
+  "settle.js",
+  "paymentreceipts.js",
+  "payments.js"
+ ],
+ "ledger": {
+  "pricelayer.js::0.03::const DEFAULT_ADMIN_PCT = 0.03;": {
+   "kind": "debt",
+   "why": "٣٪ إداري مكتوبة في pricelayer بدل ratedefaults — القرار: صفر نسبة في الكود",
+   "ref": "pricelayer.js:25",
+   "ticket": "ADMIN-FEE-HARDCODED"
+  },
+  "pricelayer.js::0.00::contract: { label: 'عقد', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: 0.00, agent_pct: ": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "pricelayer.js::comm_pct: 0.00::contract: { label: 'عقد', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: 0.00, agent_pct: ": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "pricelayer.js:46"
+  },
+  "pricelayer.js::0.5::const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? d : +v;": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "pricelayer.js:52"
+  },
+  "pricelayer.js::0.5::if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "pricelayer.js:64"
+  },
+  "pricelayer.js::0.07::const DEFAULT_DIESEL_PCT = 0.07;": {
+   "kind": "debt",
+   "why": "٧٪ ديزل مكتوبة في pricelayer بدل ratedefaults",
+   "ref": "pricelayer.js:83",
+   "ticket": "DIESEL-PCT-HARDCODED"
+  },
+  "pricelayer.js::0.9::if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "pricelayer.js:120"
+  },
+  "pricelayer.js::0.9::try { const v = +((D.getSettings() || {}).diesel_commission_pct); if (Number.isFinite(v) &": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "pricelayer.js:131"
+  },
+  "pricelayer.js::0.5::const p = (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? DEFAULT_INSURANCE_P": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "pricelayer.js:184"
+  },
+  "pricelayer.js::0.07::profit_pct: l.profit_pct == null ? 0.07 : +l.profit_pct,": {
+   "kind": "debt",
+   "why": "نسبة مكتوبة في pricelayer كافتراضي (profit/admin/markup/insurance/diziel) بدل ratedefaults",
+   "ref": "pricelayer.js:194",
+   "ticket": "PRICELAYER-HARDCODED-RATE"
+  },
+  "pricelayer.js::0.03::admin_pct: l.admin_pct == null ? 0.03 : +l.admin_pct,": {
+   "kind": "debt",
+   "why": "نسبة مكتوبة في pricelayer كافتراضي (profit/admin/markup/insurance/diziel) بدل ratedefaults",
+   "ref": "pricelayer.js:195",
+   "ticket": "PRICELAYER-HARDCODED-RATE"
+  },
+  "pricelayer.js::0.10::list_markup: l.list_markup == null ? 0.10 : +l.list_markup,": {
+   "kind": "debt",
+   "why": "نسبة مكتوبة في pricelayer كافتراضي (profit/admin/markup/insurance/diziel) بدل ratedefaults",
+   "ref": "pricelayer.js:196",
+   "ticket": "PRICELAYER-HARDCODED-RATE"
+  },
+  "pricelayer.js::profit_pct: 0::layer: 'final', profit_pct: 0, admin_pct: 0, list_markup: 0,": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "pricelayer.js:324"
+  },
+  "pricelayer.js::admin_pct: 0::layer: 'final', profit_pct: 0, admin_pct: 0, list_markup: 0,": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "pricelayer.js:324"
+  },
+  "pricelayer.js::profit_pct: 0::admin_pct: a, profit_pct: 0, list_markup: 0, model: 'final_price',": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "pricelayer.js:341"
+  },
+  "pricelayer.js::0.13::const _insPct = numSettingPct('insurance_pct', 0.13);": {
+   "kind": "debt",
+   "why": "نسبة مكتوبة في pricelayer كافتراضي (profit/admin/markup/insurance/diziel) بدل ratedefaults",
+   "ref": "pricelayer.js:646",
+   "ticket": "PRICELAYER-HARDCODED-RATE"
+  },
+  "pricelayer.js::0.9::const _resPctLegacy = (() => { try { const v = +((require('./db').getSettings() || {}).ins": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "pricelayer.js:694"
+  },
+  "pricelayer.js::0.005::if (+cost > 0 && _truckByPct < +cost - 0.005) {": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "pricelayer.js::0.08::const _minPct = numSettingPct('min_diziel_pct', 0.08);": {
+   "kind": "debt",
+   "why": "نسبة مكتوبة في pricelayer كافتراضي (profit/admin/markup/insurance/diziel) بدل ratedefaults",
+   "ref": "pricelayer.js:733",
+   "ticket": "PRICELAYER-HARDCODED-RATE"
+  },
+  "pricelayer.js::0.005::if (_dizelShare != null && _dizelShare < _minAmt - 0.005) {": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "pricelayer.js::agent_pct : 0::: 1 - r.comm_pct - (r.agent_from === 'price' ? r.agent_pct : 0);": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "pricelayer.js:845"
+  },
+  "compute.js::0.5::const dayTxt = (n) => { n = +n || 0; return n === 0 ? 'بدون سماح' : n === 1 ? 'يوم' : n ==": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:36"
+  },
+  "compute.js::0.10::const DET_REVIEW_PCT = 0.10;": {
+   "kind": "debt",
+   "why": "١٠٪ عتبة مراجعة عطلة مكتوبة في compute",
+   "ref": "compute.js:55",
+   "ticket": "DET-REVIEW-PCT-HARDCODED"
+  },
+  "compute.js::0.5::o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5, 0.5": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:488"
+  },
+  "compute.js::0.003::const wTol = N(o.weigh_tol) > 0 ? N(o.weigh_tol) : N(of_ && of_.weigh_tol) > 0 ? N(of_.wei": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "compute.js::0.9::p.commit_label = p.commit_pct === null ? '' : p.commit_pct >= 0.9 ? 'ممتاز' : p.commit_pct": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:683"
+  },
+  "compute.js::0.75::p.commit_label = p.commit_pct === null ? '' : p.commit_pct >= 0.9 ? 'ممتاز' : p.commit_pct": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:683"
+  },
+  "compute.js::0.5::p.commit_label = p.commit_pct === null ? '' : p.commit_pct >= 0.9 ? 'ممتاز' : p.commit_pct": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:683"
+  },
+  "compute.js::0.3::if (!rows.length && t > 0) { rows = all.filter((o) => N(o.tons) != null && Math.abs(N(o.to": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:801"
+  },
+  "compute.js::0.4::const _G = (() => { const g = D.getSettings().quote_guard || {}; return { pct: N(g.min_pct": {
+   "kind": "debt",
+   "why": "٠٫٤ حد أدنى لهوامش عرض مكتوب في الكود بدل الإعدادات",
+   "ref": "compute.js:808",
+   "ticket": "QUOTE-GUARD-PCT-HARDCODED"
+  },
+  "compute.js::0.3::const _G = (() => { const g = D.getSettings().quote_guard || {}; return { pct: N(g.min_pct": {
+   "kind": "debt",
+   "why": "٠٫٤ حد أدنى لهوامش عرض مكتوب في الكود بدل الإعدادات",
+   "ref": "compute.js:808",
+   "ticket": "QUOTE-GUARD-PCT-HARDCODED"
+  },
+  "compute.js::0.5::const commLine = (o) => ({ kind: 'trip', code: o.code, date: o.start_date, type: 'عمولة', ": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:862"
+  },
+  "compute.js::0.75::const tipLine = (o) => ({ kind: 'trip', code: o.code + '-TIP', date: o.start_date, type: '": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "compute.js:863"
+  },
+  "compute.js::0.25::const detFxLine = (o, g, pending) => ({ kind: 'trip', code: o.code, date: o.start_date, ty": {
+   "kind": "debt",
+   "why": "كسر يوم (٠٫٢٥/٠٫١٢٥) بيتضرب في مبلغ العطلة/المستندات — رقم مكتوب في الكود",
+   "ref": "compute.js:870",
+   "ticket": "DET-FX-FRACTION-HARDCODED"
+  },
+  "compute.js::0.125::return { kind: 'trip', c_cur: o.c_cur, code: o.code + '-DOCS', date: o.start_date, type: '": {
+   "kind": "debt",
+   "why": "كسر يوم (٠٫٢٥/٠٫١٢٥) بيتضرب في مبلغ العطلة/المستندات — رقم مكتوب في الكود",
+   "ref": "compute.js:875",
+   "ticket": "DET-FX-FRACTION-HARDCODED"
+  },
+  "credit-gate.js::0.009::const over = limit > 0 ? after > limit : (order - credit) > 0.009;": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "paygate.js::pct = 0::let admin = 0, pct = 0;": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "paygate.js:108"
+  },
+  "paygate.js::pct = 0::try { pct = num(require('./adminfee').rateFor(o && o.code)); } catch (e) { pct = 0; }": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "paygate.js:110"
+  },
+  "paygate.js::0.009::ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur),": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "paygate.js::0.009::if (!(due > 0.009)) return no('NOTHING_DUE');": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "paygate.js::doc_pct: 100::if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_E": {
+   "kind": "allow",
+   "why": "تهيئة صفر أو نسبة توثيق — مش نسبة فلوس",
+   "ref": "paygate.js:274"
+  },
+  "paygate.js::0.009::ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], deposit_pct: PS.p": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "moneyrule.js::0.9::const pctOk = (v, d) => (v == null || v === '' || !Number.isFinite(+v) || +v < 0 || +v >= ": {
+   "kind": "allow",
+   "why": "سقف تحقق (clamp) أو عتبة تصنيف/تشابه — مش نسبة تتحسب على فلوس",
+   "ref": "moneyrule.js:31"
+  },
+  "moneyrule.js::0.01::if (Math.abs(_expDiesel - diesel) > 0.01) warnings.push('عمولة ديزل ' + diesel + ' مختلفة ": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "clientprice.js::0.14::const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.get": {
+   "kind": "debt",
+   "why": "١٤٪ ضريبة كـfallback مكتوبة بدل ratedefaults",
+   "ref": "clientprice.js:186",
+   "ticket": "VAT-FALLBACK-HARDCODED"
+  },
+  "clientprice.js::0.01::const _denom = Math.max(0.01, 1 - rate - _agentRate);": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "clientprice.js::0.01::if (Math.abs(+_chk.deviation) > 0.01) warnings.push('السعر المتفق عليه مش مطابق للقاعدة (س": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "ratedefaults.js::0.02::const DEFAULT_AGENT_PCT = 0.02;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.03::const DEFAULT_ADMIN_ON_TOP_PCT = 0.03;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.80::const DEFAULT_TRUCK_PCT = 0.80;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.07::const DEFAULT_COMM_PCT = 0.07;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.15::const DEFAULT_DRIVER_PCT = 0.15;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.20::const DEFAULT_CLIENT_MARKUP_PCT = 0.20;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.13::const DEFAULT_INSURANCE_RESERVE_PCT = 0.13;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.14::const DEFAULT_VAT_RATE = 0.14;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "ratedefaults.js::0.08::const DEFAULT_DIESEL_COMMISSION_PCT = 0.08;": {
+   "kind": "allow",
+   "why": "الافتراضيات في مكانها الواحد (ratedefaults) — القرار: الرقم هنا بس",
+   "ref": "قرار محمد ٢٨ ديسمبر"
+  },
+  "tripsplit.js::0.13::let insPct = 0.13; try { insPct = +PL.insuranceReservePct(); } catch (e) { }": {
+   "kind": "debt",
+   "why": "١٣٪ تأمين كـfallback في tripsplit",
+   "ref": "tripsplit.js:61",
+   "ticket": "INS-PCT-HARDCODED"
+  },
+  "tripsplit.js::agent_commission_pct : 0::const _agentPct = _ag ? c.agent_commission_pct : 0;": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "tripsplit.js:145"
+  },
+  "collect.js::0.005::if (left <= 0.005) continue;": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "collect.js::0.005::const suspended = c.service_stop_mode !== 'off' && e.overdue > 0.005 && overDays && overAm": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "collect.js::0.005::row.suspended = c.service_stop_mode !== 'off' && row.overdue > 0.005 && overDays && overAm": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "installments.js::pctMonthly = 2::function lateFee({ amount, dueDate, paidDate, pctMonthly = 2, graceDays = 5 }) {": {
+   "kind": "debt",
+   "why": "٢٪ غرامة تأخير شهرية مكتوبة كافتراضي في التوقيع",
+   "ref": "installments.js:115",
+   "ticket": "LATEFEE-PCT-HARDCODED"
+  },
+  "payplan.js::pct = 0::if (cp > 0) { let pct = 0; try { pct = Number(require('./adminfee').rateFor(code)) || 0; }": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "payplan.js:83"
+  },
+  "payplan.js::0.009::if (remaining < -0.009) return { rebuilt: false, why: 'المسجل أكبر من إجمالي النقلة — مراج": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.7::const CREDIT_WARN = 0.7;": {
+   "kind": "debt",
+   "why": "٠٫٧ عتبة تحذير ائتمان مكتوبة في الكود",
+   "ref": "invoices.js:141",
+   "ticket": "CREDIT-WARN-HARDCODED"
+  },
+  "invoices.js::0.14::const rate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('v": {
+   "kind": "debt",
+   "why": "١٤٪ ضريبة كـfallback مكتوبة بدل ratedefaults.DEFAULT_VAT_RATE",
+   "ref": "invoices.js:168",
+   "ticket": "VAT-FALLBACK-HARDCODED"
+  },
+  "invoices.js::0.005::if (base === 'commission' && _cp > 0 && Math.abs(_cp - N(l.line_total)) > 0.005) {": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.0::// ٢٨ ديسمبر ٢٠٢٦: عمود is_test مخزّن نص («0.0» / «1») في بعض الصفوف — و«0.0» نص حقيقي في ": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.005::const push = (desc, q, u, up, tot, descEn) => { if (tot == null) return; if (Math.abs(r2(t": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.01::if (Math.abs(sum0 - sub0) > 0.01) {": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.01::if (lines.length && Math.abs(lsum - r2(N(inv.subtotal))) > 0.01) problems.push('مجموع السط": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.01::if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.01::if (Math.abs(r2(N(inv.subtotal) + N(inv.vat_amount)) - r2(N(inv.total))) > 0.01) problems.": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.01::if (Math.abs(_exp - subtotal) > 0.01 || Math.abs((_split.admin || 0) - _adminLine) > 0.01)": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.14::const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting": {
+   "kind": "debt",
+   "why": "١٤٪ ضريبة كـfallback مكتوبة بدل ratedefaults.DEFAULT_VAT_RATE",
+   "ref": "invoices.js:839",
+   "ticket": "VAT-FALLBACK-HARDCODED"
+  },
+  "invoices.js::0.005::try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.clien": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.14::const vatRateText = require('./pct').pctText((inv.vat_rate != null && inv.vat_rate !== '')": {
+   "kind": "debt",
+   "why": "١٤٪ ضريبة كـfallback مكتوبة بدل ratedefaults.DEFAULT_VAT_RATE",
+   "ref": "invoices.js:907",
+   "ticket": "VAT-FALLBACK-HARDCODED"
+  },
+  "invoices.js::0.005::if (left <= 0.005) db.prepare(\"UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?\").ru": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "invoices.js::0.0::if (require('./db').isTestVal(o.is_test)) continue; // ٢٨ ديسمبر ٢٠٢٦: العمود نوعه TEXT وب": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "settle.js::0.005::if (dieselShare < minAmount - 0.005) {": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  },
+  "payments.js::pct = 0::let pct = 0;": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "payments.js:20"
+  },
+  "payments.js::pct = 0::try { pct = Number(require('./adminfee').rateFor(rr.code)) || 0; } catch (e) { pct = 0; }": {
+   "kind": "allow",
+   "why": "تهيئة صفر — مش نسبة",
+   "ref": "payments.js:21"
+  },
+  "payments.js::0.01::if (amount > remaining + 0.01) throw fail(400, 'الدفعة ' + r2(amount) + ' ' + cur + ' أكبر": {
+   "kind": "allow",
+   "why": "تقريب قرش/تهيئة صفر — مش نسبة فلوس",
+   "ref": "تفاوت مقارنة مالية"
+  }
+ }
+}
