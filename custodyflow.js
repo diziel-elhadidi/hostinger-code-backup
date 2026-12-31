@@ -272,11 +272,25 @@ function writeAck(op, party, d) {
   // CUSTODY-ACK-OVERWRITE: الإقرار الموقّع مايتكتبش فوقه. إقرار تاني على نفس الطرف = 409،
   // والأول يفضل زي ما هو بالحرف. (نفس حماية custodyack.clientAck — مصدر واحد للقاعدة.)
   // الاستبدال المتعمد بس بـ d.replace === true (مسار إداري صريح)، وبيسجل سبب.
+  // DEF-042 (٣١ ديسمبر ٢٠٢٦): كان أي إقرار تاني على نفس الطرف بيترمي ٤٠٩ «فيه إقرار ساري بالفعل»،
+  // فإقرار إلكتروني بعد ورقي (أو العكس) ماكانش بيتسجل أبدًا، والبوابة تفضل مقفولة على دليل قديم.
+  // القاعدة بقت: (١) نفس الإقرار بالحرف (وضع + نوع الموقّع + اسمه) = تكرار ⇒ بيرجّع الساري من غير صف جديد.
+  // (٢) إقرار مختلف ⇒ الجديد بيتسجل والقديم يفضل في الجدول **ملغي بسببه** (void + void_reason + void_at) — مفيش حذف ولا كتابة فوق.
+  // (٣) d.replace === true = استبدال إداري صريح زي الأول.
   if (prev && d.replace !== true) {
-    const e = new Error('فيه إقرار ساري بالفعل للطرف «' + party + '» على النقلة ' + code + ' بتاريخ ' + (prev.at || '—') + '. الإقرار الموقّع مايتغيّرش — لو محتاج تصحيح، لازم استبدال صريح بموافقة.');
-    e.status = 409; e.code = 'CUSTODY_ACK_EXISTS'; throw e;
-  }
-  if (prev && d.replace === true) { // استبدال صريح: القديم يفضل في الجدول ملغي بسبب (مفيش حذف)
+    const pm = String(prev.mode || ''), nm = String(row.mode || '');
+    const ps = String(prev.signer_kind || '') + '|' + String(prev.signer_name || ''), ns = String(row.signer_kind || '') + '|' + String(row.signer_name || '');
+    if (pm === nm && ps === ns) return prev;   // نفس الإقرار بالحرف (دبل-تاب) — مفيش صف تاني ومفيش خطأ
+    // CUSTODY-ACK-OVERWRITE (محمي بتيست g3a): الإقرار الإلكتروني الموقّع مايتكتبش فوقه إقرار إلكتروني
+    // لشخص تاني — ده توقيع، مش تصحيح. أي حالة تانية (تغيير الوضع ورقي↔إلكتروني، أو مستند ورقي جديد)
+    // استبدال مشروع: القديم يفضل في الجدول ملغي بسببه، ومفيش حذف ولا كتابة فوق.
+    if (pm === nm && nm === 'electronic' && String(prev.signer_kind || '') === String(row.signer_kind || '') && String(prev.signer_name || '') !== String(row.signer_name || '')) {
+      const e = new Error('فيه إقرار إلكتروني ساري بالفعل للطرف «' + party + '» على النقلة ' + code + ' بتاريخ ' + (prev.at || '—') + ' باسم «' + (prev.signer_name || '—') + '». الإقرار الموقّع مايتغيّرش — لو محتاج تصحيح، لازم استبدال صريح بموافقة.');
+      e.status = 409; e.code = 'CUSTODY_ACK_EXISTS'; throw e;
+    }
+    D.db.prepare('UPDATE custody_acks SET void=1, void_reason=?, void_by=?, void_at=? WHERE id=?')
+      .run('استبدال بإقرار أحدث (' + (nm || '—') + ' بدل ' + (pm || '—') + ')', row.by_user || 'system', D.now(), prev.id);
+  } else if (prev && d.replace === true) { // استبدال إداري صريح: القديم يفضل في الجدول ملغي بسبب (مفيش حذف)
     D.db.prepare('UPDATE custody_acks SET void=1, void_reason=?, void_by=?, void_at=? WHERE id=?').run('استبدال بإقرار أحدث', row.by_user || 'system', D.now(), prev.id);
   }
   const id = Number(D.db.prepare(`INSERT INTO custody_acks(operation,custody,party,mode,signer_kind,signer_name,signer_role,stage,place,lat,lng,at,by_user,ip,note,doc_no,attachment_id,created_at)
