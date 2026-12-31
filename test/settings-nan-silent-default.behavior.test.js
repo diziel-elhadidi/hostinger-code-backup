@@ -12,7 +12,7 @@ const { EventEmitter } = require('node:events');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 200) : '')); } else { pass++; console.log('✓ ' + l); } };
 
-const DIR = path.join(os.homedir(), '.dz-test-settings3849');
+const DIR = path.join(os.homedir(), 'dz-test-' + 'settings-nan-silent-default');   // SETTINGS-FAMILY-ISOLATED: كل ملف بمجلد باسمه — كانت الخمسة على مجلد واحد فالتشغيل المتوازي بيتخانق على القاعدة
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.COOKIE_SECURE = '0';
 process.env.ADMIN_PASSWORD = 'Rv!pass1234'; process.env.FEATURE_2FA = '0'; process.env.DIZIEL_BREAKGLASS = '1';
