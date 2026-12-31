@@ -23,10 +23,9 @@ t('compute: السماح بيقرا من الحقول وافتراضيه صفر'
 t('compute: العطلة بتتجمّع على الجانبين', /detDays\(o, o\.det_load_days, o\.det_unload_days\)/.test(comp));
 
 // ٣) سعر البلوك من الإعدادات مش من الكود
-const M = (() => { try { return require(path.join(root, 'meta.js')); } catch (e) { return null; } })();
-const D = M && M.DEFAULT_SETTINGS ? M.DEFAULT_SETTINGS : null;
-t('الإعدادات فيها حجم البلوك وسعره', !!D && D.dwell_block_hours != null && D.dwell_block_fee_egp != null);
-t('حجم البلوك ٦ ساعات وسعره ٥٠٠ (إعداد محمد)', !!D && D.dwell_block_hours === 6 && D.dwell_block_fee_egp === 500);
+const num = (k) => { const m = new RegExp(k + ':\\s*(\\d+)').exec(meta); return m ? Number(m[1]) : null; };
+t('الإعدادات فيها حجم البلوك وسعره', num('dwell_block_hours') != null && num('dwell_block_fee_egp') != null);
+t('حجم البلوك ٦ ساعات وسعره ٥٠٠ (إعداد محمد)', num('dwell_block_hours') === 6 && num('dwell_block_fee_egp') === 500, String(num('dwell_block_hours')) + '/' + String(num('dwell_block_fee_egp')));
 
 console.log('النتيجة: ' + ok + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);
