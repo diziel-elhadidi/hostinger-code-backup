@@ -15,7 +15,9 @@ const D = require('./db');
 const STAFF = ['admin', 'executive', 'data'];
 const ROLES = {
   supplier: { label: 'مزود', perms: ['quote', 'fleet', 'fuel_wallet', 'map', 'doc_requests', 'orders', 'invoices'] },   // UJ-GAP-04: طلبات وفواتير مزود الخدمة (مقفولة على دوره هو)
-  merchant: { label: 'تاجر', perms: ['catalog', 'orders', 'invoices', 'map', 'stock'] },
+  merchant: { label: 'تاجر', perms: ['catalog', 'orders', 'invoices', 'map', 'stock', 'market'] },   // UJ-NEW-26: بند معتمد في كتالوجه = معروض في السوق
+  buyer: { label: 'مشتري', perms: ['market'] },                                                     // UJ-NEW-26: بيشتري من السوق (طلب شراء على مسار المزود)
+  insurer: { label: 'شركة تأمين', perms: ['policies', 'claims'] },                                   // UJ-VENDOR-19: نقلات مؤمَّن عليها + مطالبات، قراءة بس
 };
 
 const err = (m) => { const e = new Error(m); e.status = 400; return e; };
@@ -51,7 +53,7 @@ function assign(body, u) {
   const userId = Number(body && body.user_id), party = clip(body && body.party, 40), role = clip(body && body.role, 20);
   if (!userId) throw err('user_id مطلوب');
   if (!party) throw err('كود الطرف مطلوب');
-  if (!ROLES[role]) throw err('الدور لازم يكون supplier أو merchant');
+  if (!ROLES[role]) throw err('الدور لازم يكون supplier أو merchant أو buyer أو insurer');
   if (!userRow(userId)) throw nf('حساب غير موجود: ' + userId);
   if (!D.db.prepare('SELECT 1 AS x FROM parties WHERE code=?').get(party)) throw nf('طرف غير موجود: ' + party);
   const cur = D.db.prepare('SELECT * FROM account_role_links WHERE user_id=? AND party=? AND role=?').get(userId, party, role);
@@ -65,7 +67,7 @@ function remove(body, u) {
   if (!u || !STAFF.includes(u.role)) throw forbid('إدارة أدوار الحساب للإدارة أو مسؤول البيانات');
   const userId = Number(body && body.user_id), party = clip(body && body.party, 40), role = clip(body && body.role, 20);
   if (!userId) throw err('user_id مطلوب');
-  if (!ROLES[role]) throw err('الدور لازم يكون supplier أو merchant');
+  if (!ROLES[role]) throw err('الدور لازم يكون supplier أو merchant أو buyer أو insurer');
   const cur = D.db.prepare('SELECT * FROM account_role_links WHERE user_id=? AND party=? AND role=?').get(userId, party, role);
   if (!cur) throw nf('الحساب مش حامل الدور ده على الطرف ده');
   if (linksOf(userId).length <= 1) throw err('ممنوع: ده آخر دور للحساب — الحساب لازم يفضل له دور واحد على الأقل');
