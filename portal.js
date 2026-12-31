@@ -2637,10 +2637,11 @@ async function route(ctx) {
         // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب WIZARD-EACH-ADVANCE-CREATES-DRAFT): كل «التالي» في المعالج كان
         // بيعمل مسودة جديدة، فبقى للحساب الواحد ٤ مسودات لنفس الطلب. المسودة بقت واحدة مفتوحة لكل حساب:
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
+        let _openCode = null;
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
           const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
           const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
-          if (_open && _open.code) return send(res, 200, { code: _open.code, status: _open.status || 'مسودة', reused: true }), true; }
+          if (_open && _open.code) _openCode = _open.code; }   // DRAFT-STEP-SAVE-LOST (٣١ ديسمبر ٢٠٢٦): كان return هنا قبل بلوك الحفظ — فكل حقول الخطوة (السداد وغيره) كانت بتضيع على أي حساب عنده مسودة مفتوحة. بقى بيكمّل على نفس المسودة.
         // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
         // الشاشة تعرضها بلينك مباشر بدل ما يقف عند سدّ من غير مخرج.
         const _drafts = (c.R.offers || []).filter(r => String(r.client || '') === String(party.code) && String(r.status || '') === String(STG.OFFER_DRAFT)).map(r => String(r.code));
@@ -2651,7 +2652,12 @@ async function route(ctx) {
         const _drIn = (() => { const o = {}; const K2 = ['truck_type', 'deliver_by', 'from_place', 'to_place', 'tons', 'calc', 'pickup_mode', 'pickup_at', 'pay_terms', 'pay_method', 'cargo', 'special_terms'];
           for (const k of K2) { const v = (b && (k === 'pay_terms' ? (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '' ? b._raw_pay_terms : b.pay_terms) : b[k])); if (v == null) continue; const t = String(v).trim(); if (t) o[k] = t; } return o; })();
         const dr = ctx.prepare('offers', Object.assign({ client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, _drIn), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: ['client', 'status', 'from_place', 'to_place', 'source'] });
-        const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
+        let dcode = _openCode;
+        if (dcode) {   // DRAFT-STEP-SAVE-LOST: مسودة موجودة ⇒ نحدّث نفس الحقول اللي كانت بتتحفظ عند الإنشاء
+          try { const _u = Object.assign({}, dr.out); delete _u.client; delete _u.code; delete _u.status;
+            const _c = Object.keys(_u).filter((k) => _u[k] !== undefined && _u[k] !== null);
+            if (_c.length) { D.db.prepare('UPDATE offers SET ' + _c.map((c) => c + '=?').join(', ') + ' WHERE code=?').run(..._c.map((c) => _u[c]), dcode); D.bump(); } } catch (e) { try { require('./procsafe').note('draft_step_update', e); } catch (e2) {} }
+        } else { dcode = D.tx(() => D.insert('offers', dr.out, u.username)); }
         // الحقول اللي prepare مابيسمحش بيها على المسودة (نوع الشجرة · السداد · الميعاد) بتتحفظ هنا بعد تحقق صريح.
         try {
           const sets = [], vals = [];
@@ -2669,7 +2675,7 @@ async function route(ctx) {
           if (sets.length) { vals.push(dcode); D.db.prepare('UPDATE offers SET ' + sets.join(', ') + ' WHERE code=?').run(...vals); D.bump(); }
         } catch (e) { if (e && e.status === 400) throw e; }
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
-        return send(res, 200, { code: dcode, status: 'مسودة' }), true;
+        return send(res, 200, { code: dcode, status: 'مسودة', reused: !!_openCode }), true;
       }
       // 1718 FM-12: حفظ خطوة من خطوات الطلب (١ شحنة · ٢ تواصل · ٣ إقرار تأمين) + التسليم النهائي
       if (p[1] === 'request' && p[2] === 'steps' && p[3] && method === 'POST' && REQ_ACCT(x)) {
