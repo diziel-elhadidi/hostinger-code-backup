@@ -89,6 +89,10 @@ function ensure() {
   for (const c of ['cheque_no', 'bank', 'cheque_date']) { try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN ' + c + ' TEXT'); } catch (e) { /* موجود */ } }
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): ربط صريح ببند غرامة — الإيصال بيقفل البند اللي هو مكتوب عليه بس
   try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN penalty_ref TEXT'); } catch (e) { /* موجود */ }
+  // PAYMENT-IDEMPOTENCY: مفتاح الطلب على الإيصال نفسه — نفس المفتاح لنفس العميل = نفس الإيصال.
+  //   نفس نمط دفعات الفواتير (invoices.js:594 invoice_payments.idem_key) — مصدر واحد للفكرة.
+  try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN idem_key TEXT'); } catch (e) { /* موجود */ }
+  try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_pr_idem ON payment_receipts(client_id, idem_key) WHERE idem_key IS NOT NULL'); } catch (e) { /* موجود */ }
   _ok = true;
 }
 
@@ -160,9 +164,19 @@ function list(q) {
 }
 
 // إنشاء — الأوبريشن أو المحاسب. الحالة pending افتراضيًا، أو draft لو طلبها صراحةً.
-function create(input, u) {
+function create(input, u, idemIn) {
   ensure();
   const b = input || {};
+  // PAYMENT-IDEMPOTENCY (بند فلوس): نفس الطلب = نفس المفتاح. المفتاح من الهيدر أو من البودي.
+  //   قبل كده كل POST كان بيعمل إيصال جديد برقم جديد ⇒ إعادة إرسال = تحصيلين في الدفتر بعد الاعتماد.
+  const idem = String(idemIn == null ? (b.idempotency_key == null ? '' : b.idempotency_key) : idemIn).trim().slice(0, 120) || null;
+  // القراءة لازم تشوف صفوف التيست (نفس سبب view(): فلتر العلامة بيخفي الصف اللي لسه اتكتب)
+  const _read1 = (sql, ...a) => { const q = () => D.db.prepare(sql).get(...a); return (typeof D.withTest === 'function') ? D.withTest(q) : q(); };
+  const _byKey = () => {
+    try { return _read1('SELECT * FROM payment_receipts WHERE client_id=? AND idem_key=?', String(b.client_id || b.client || '').trim(), idem); } catch (e) { return null; }
+  };
+  const _replay = (row) => { const v = view(row.receipt_no) || {}; v.duplicate = true; v.idempotency_key = idem; return v; };
+  if (idem) { const dup = _byKey(); if (dup) return _replay(dup); }
   const client = String(b.client_id || b.client || '').trim();
   if (!client) throw err(400, 'العميل مطلوب');
   if (!partyExists(client)) throw err(400, 'العميل غير موجود: ' + client);
@@ -202,22 +216,42 @@ function create(input, u) {
   for (let attempt = 0; attempt < 5 && !out; attempt++) {
     const no = nextNo(receivedAt);
     try {
-      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,cheque_no,bank,cheque_date,penalty_ref)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
+      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,cheque_no,bank,cheque_date,penalty_ref,idem_key)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
         WHO(u), D.now(), String(b.note == null ? '' : b.note).trim().slice(0, 500) || null, (attachId || null),
         String(b.operation == null ? '' : b.operation).trim() || null, TESTF(),
-        cheque.no || null, cheque.bank || null, cheque.date || null, String(b.penalty_ref == null ? '' : b.penalty_ref).trim() || null);
+        cheque.no || null, cheque.bank || null, cheque.date || null, String(b.penalty_ref == null ? '' : b.penalty_ref).trim() || null, idem);
       out = no;
     } catch (e) {
-      if (!/UNIQUE|constraint/i.test(String(e && e.message))) throw e;   // تصادم رقم = نعيد المحاولة
+      const m = String(e && e.message);
+      if (!/UNIQUE|constraint/i.test(m)) throw e;
+      // تصادم على مفتاح الطلب = نفس الطلب اتسجل في نفس اللحظة ⇒ نرجّع اللي اتسجل، مش نعيد الترقيم
+      if (idem && /idem/i.test(m)) { const dup = _byKey(); if (dup) return _replay(dup); }
+      // تصادم رقم = نعيد المحاولة
     }
   }
   if (!out) throw err(500, 'تعذر حفظ الإيصال — رقم الإيصال اتصادم ٥ مرات');
-  D.audit(WHO(u), 'payment_receipt_create', 'payment_receipts', out, { client, amount, method, status: st0 });
+  D.audit(WHO(u), 'payment_receipt_create', 'payment_receipts', out, { client, amount, method, status: st0, idem_key: idem });
+  // من غير مفتاح: مفيش منع أعمى (ممكن يكون دفعين حقيقيين بنفس المبلغ) — بس مفيش سكوت.
+  //   نفس (العميل · المبلغ · الطريقة · المرجع · التاريخ) خلال دقيقتين = احتمال تكرار، بيتعلّم في الرد ويتسجل.
+  let possibleDup = null;
+  if (!idem) {
+    try {
+      const twin = _read1(`SELECT receipt_no, created_at FROM payment_receipts
+        WHERE client_id=? AND receipt_no<>? AND amount=? AND method=? AND received_at=?
+          AND ifnull(reference,'')=? AND created_at IS NOT NULL
+          AND (julianday('now') - julianday(created_at)) * 86400 <= 120
+        ORDER BY id DESC LIMIT 1`, client, out, amount, method, receivedAt, reference);
+      if (twin) {
+        possibleDup = { receipt_no: twin.receipt_no, created_at: twin.created_at || null };
+        D.audit(WHO(u), 'payment_receipt_possible_duplicate', 'payment_receipts', out, { client, amount, method, reference: reference || null, twin: twin.receipt_no });
+      }
+    } catch (e) { try { require('./procsafe').note('pr_dup_check_failed', e, { where: 'paymentreceipts.js:create' }); } catch (x) { } }
+  }
   // ٢٨ ديسمبر ٢٠٢٦ (UI-144-PRCREATE-NULL): الصف بيتكتب بـis_test=1 في بيئة التيست، وفلتر العلامات بيخفي
   //   صفوف is_test من القراءة — فـview() مكانتش بتلاقي الصف اللي لسه اتكتب وcreate() كانت ترجّع null
   //   (الملف فيه الصف فعلًا: قِسته باتصال خام = ١). القراءة بعد الكتابة لازم تشوف كتابتها ⇒ withTest.
-  const _readBack = () => view(out);
+  const _readBack = () => { const v = view(out) || {}; if (possibleDup) v.possible_duplicate = possibleDup; if (idem) v.idempotency_key = idem; return v; };
   return (typeof D.withTest === 'function') ? D.withTest(_readBack) : _readBack();
 }
 
@@ -316,7 +350,13 @@ async function route(ctx) {
   if (method === 'GET' && p[1]) { const v = view(decodeURIComponent(p[1])); if (!v) throw nf('الإيصال غير موجود'); return send(res, 200, v), true; }
   if (method === 'POST' && !p[1]) {
     if (!CREATE.includes(role)) throw forbid('إنشاء إيصال دفع للحسابات والإدارة والتشغيل');
-    return send(res, 200, create(await readBody(req), u)), true;
+    // الهيدر بأي حالة أحرف: Node بيسطّر أسماء الهيدرات، وبعض العملاء بتبعت Pascal-Case
+    let hdr = '';
+    try {
+      const hs = (req && req.headers) || {};
+      for (const k of Object.keys(hs)) { if (k.toLowerCase() === 'idempotency-key' || k.toLowerCase() === 'x-idempotency-key') { hdr = String(hs[k] || '').trim(); break; } }
+    } catch (e) { hdr = ''; }
+    return send(res, 200, create(await readBody(req), u, hdr || null)), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'approve') { if (!APPROVE.includes(role)) throw forbid('اعتماد إيصالات الدفع للمحاسب أو الإدارة فقط'); return send(res, 200, approve(decodeURIComponent(p[1]), await readBody(req), u)), true; }
   if (method === 'POST' && p[1] && p[2] === 'reject') { if (!APPROVE.includes(role)) throw forbid('رفض إيصالات الدفع للمحاسب أو الإدارة فقط'); return send(res, 200, reject(decodeURIComponent(p[1]), await readBody(req), u)), true; }
