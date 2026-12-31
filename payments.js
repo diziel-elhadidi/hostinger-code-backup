@@ -21,7 +21,16 @@ function dueFor(row, raw, K) {
   try { pct = Number(require('./adminfee').rateFor(rr.code)) || 0; } catch (e) { pct = 0; }
   // PAYMENTS-BASE-EXCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): rateFor بترجع ٠ لما إعداد الحالة في sales_layer بيقول ٠،
   //   والإعداد الرسمي admin_fee_pct = 0.03. من غير الفولباك ده المتبقي بيفضل ٠ والدفعة تترفض.
-  if (!(pct > 0)) { try { pct = Number(require('./pricelayer').settingsAdminPct()) || 0; } catch (e) { } }
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش احتياطي مخفي): settingsAdminPct بقت ترفض لو الإعداد مش مسجّل.
+  //   كان الـcatch الصامت ده بيحوّل الرفض لـpct = ٠ ⇒ الدفعة تترفض من غير سبب واضح.
+  //   دلوقتي الرفض بيطلع برسالته بدل ما يضيع.
+  if (!(pct > 0)) {
+    try { pct = Number(require('./pricelayer').settingsAdminPct()) || 0; }
+    catch (e) {
+      const x = new Error('نسبة الإداري مش مسجّلة — الدفعة مرفوضة لحد ما تتسجّل في الإعدادات (' + ((e && e.message) || '') + ')');
+      x.code = 'ADMIN_FEE_NOT_SET'; x.status = 409; throw x;
+    }
+  }
   return r2n(+base * (1 + pct));
 }
 module.exports = function createPayments(D) {
