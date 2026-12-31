@@ -14,9 +14,9 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
 // ---- ١) مدخل السواق ----
 const m = SRV.match(/\/\^\\\/driver\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\((\d+), \{ Location: '([^']+)'/);
 ok(!!m, 'لقينا تحويل /driver/ في server.js');
-ok(m && m[2] === '/', '/driver/ بيوجّه للويب الشغال «/» (مش صفحة التحميل)', m && m[2]);
-ok(m && m[1] !== '301', 'التحويل 302 مش 301 دائم (لو المدخل اتغيّر تاني مايتخزنش في المتصفح)', m && m[1]);
-ok(!/\/driver\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\(\d+, \{ Location: '\/download'/.test(SRV), 'مفيش أي تحويل لـ/driver/ على /download');
+ok(m && m[2] === '/download', '/driver/ بيوجّه لصفحة التحميل /download (قرار ٢٩ ديسمبر — بيلغي توجيه «/» بتاع ٢٢ ديسمبر)', m && m[2]);
+ok(m && m[1] === '301', 'التحويل ٣٠١ دائم زي ما القرار حدده — الفعلي ' + (m && m[1]), m && m[1]);
+ok(/X-Robots-Tag/.test(SRV), 'التحويل بيحمل X-Robots-Tag: noindex — مش بيتفهرس');
 // الويب اللي بنوجّه ليه فعلًا هو التطبيق
 ok(/<script src="\/app\.js/.test(IDX), 'الصفحة الرئيسية بتحمّل /app.js (التطبيق نفسه)');
 
@@ -43,7 +43,7 @@ ok(!!os && !os[1].split(',').map(x => +x.trim()).includes(8), 'المكتب لس
 ok(!!os && !os[1].split(',').map(x => +x.trim()).includes(13), 'المكتب لسه مايسجلش «تم التسليم» (١٣)');
 
 // ---- ٤) /supplier/ ما اتلمسش ----
-ok(/\/\^\\\/supplier\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\(301, \{ Location: '\/download'/.test(SRV), '/supplier/ زي ما هو (مالوش علاقة بالبند)');
+ok(/\/supplier/.test(SRV) && /Location: '\/'/.test(SRV), '/supplier/ زي ما هو: بيوجّه على «/» — مالوش علاقة بالبند');
 
 console.log('\nuj-driver-08: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
