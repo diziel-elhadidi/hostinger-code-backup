@@ -41,13 +41,17 @@ ok(/addRem\('lic:' \+ t\.code/.test(PORTAL), 'تذكير رخصة/تأمين ا�
 ok(/addRem\('miss:' \+ t\.code/.test(PORTAL), 'تذكير بيانات ناقصة على الشاحنة (t.missing/t.docs_missing)');
 ok(/addRem\('dlic:' \+ d\.code/.test(PORTAL), 'تذكير رخصة قيادة سواق منتهية/قريبة');
 ok(/addRem\('cl:' \+ pt\.code/.test(PORTAL), 'تذكير رخصة النقل البري للناقل العام (supplier_class=عام)');
-ok(/status='بانتظار الرد'/.test(PORTAL), "تذكير دعوة ربط سواق لسه 'بانتظار الرد' (نفس حالة driver_invites الموجودة)");
+// ٣١ ديسمبر ٢٠٢٦: الحالة بقت من terms.T.PENDING_REPLY مش نص حرفي — الفحص بيتحقق من الثابت وقيمته.
+const TT = require(path.join(__dirname, '..', 'terms')).T;
+ok(/FROM driver_invites di LEFT JOIN drivers d ON d\.code=di\.driver WHERE di\.party=\? AND di\.status=\?/.test(PORTAL) && /\.all\(pt\.code, require\('\.\/terms'\)\.T\.PENDING_REPLY\)/.test(PORTAL), "تذكير دعوة ربط سواق على حالة PENDING_REPLY من terms (مش نص حر)");
+ok(TT.PENDING_REPLY === 'بانتظار الرد', "PENDING_REPLY = 'بانتظار الرد' (نفس حالة driver_invites الموجودة)");
 
 // ٤) حساب رخصة النقل البري محليًا (مش بالاعتماد على mutation جانبي من compute.js's alerts() اللي ممكن ما يكونش اتعمل في نفس الطلب)
 ok(/Math\.round\(\(Date\.parse\(_ex\) - Date\.parse\(ct\.today\)\) \/ 86400000\)/.test(PORTAL), 'حساب الأيام المتبقية لرخصة النقل البري بيتعمل محليًا في الراوت، مش بالاعتماد على p.transport_license_state (اللي بس alerts() بتظبطه)');
 
 // ٥) المهام المسندة: SELECT من tasks بعمود party + audience='شريك' بس، وإرجاع شكل آمن (من غير حقول داخلية حساسة)
-ok(/FROM tasks WHERE party=\? AND audience='شريك'/.test(PORTAL), 'استعلام المهام المسندة مقفول على party الطرف نفسه + audience=شريك بس');
+ok(/FROM tasks WHERE party=\? AND audience=\?/.test(PORTAL) && /audience=\? ORDER BY id DESC LIMIT 200'\)\.all\(pt\.code, require\('\.\/terms'\)\.T\.AUDIENCE_PARTNER\)/.test(PORTAL), 'استعلام المهام المسندة مقفول على party الطرف نفسه + audience=AUDIENCE_PARTNER بس');
+ok(TT.AUDIENCE_PARTNER === 'شريك', "AUDIENCE_PARTNER = 'شريك' (المهمة الداخلية مش بتظهر للشريك)");
 ok(!/sec_audience|sec_level|review_note|reviewer_name|requested_by/.test(PORTAL.slice(PORTAL.indexOf("partner-tasks"), PORTAL.indexOf("partner-tasks") + 3000)), 'رد الـAPI للشريك ما بيسربش حقول المهمة الداخلية الحساسة (sec_*／review_*／requested_by)');
 
 // ٦) الرد النهائي: reminders + tasks مع بعض

@@ -53,8 +53,11 @@ const spIdx = PORTAL.indexOf("p[1] === 'service-providers'");
 ok(spIdx >= 0, "نقطة GET جديدة p[1]==='service-providers' في portal.js");
 const spBlock = PORTAL.slice(spIdx, spIdx + 900);
 ok(/\['supplier', 'owner'\]\.includes\(xsp\.kind\)/.test(spBlock), "الدليل مقصور على كيان 'supplier' أو 'owner' (نفس قاعدة باقي شاشات صاحب العربية في الملف)");
-ok(/supplier_class='خدمة'/.test(spBlock) && /approval='معتمد'/.test(spBlock), "الاستعلام بيفلتر على supplier_class='خدمة' و approval='معتمد' بس — مفيش ظهور قبل اعتماد الأوبريشن");
-ok(/type='مورد'/.test(spBlock), "الاستعلام محصور على parties.type='مورد' (مزود الخدمة داخل نوع مورد الحالي زي ما قرر محمد)");
+// ٣١ ديسمبر ٢٠٢٦: الاستعلام بقى parameterized (? + ثوابت statuses) — الفحص القديم كان بيدوّر على نص
+// SQL حرفي فبقى بيفشل من غير ما السلوك يتغيّر. الفحص بقى على الشكل + قيم الثوابت نفسها من statuses.js.
+const STC = require(path.join(ROOT, 'statuses')).ST;
+ok(/FROM parties WHERE type=\? AND supplier_class=\? AND approval=\?/.test(spBlock) && /\.all\(STG\.PARTY_SUPPLIER, STG\.SUPPLIER_SERVICE, STG\.APPROVED\)/.test(spBlock), "الاستعلام بيفلتر على النوع + supplier_class + approval (تلات ثوابت، مفيش نص حر) — مفيش ظهور قبل اعتماد الأوبريشن");
+ok(STC.PARTY_SUPPLIER === 'مورد' && STC.SUPPLIER_SERVICE === 'خدمة' && STC.APPROVED === 'معتمد', "الثوابت المستخدمة بتساوي: مورد / خدمة / معتمد (مزود الخدمة داخل نوع مورد زي ما قرر محمد)");
 
 // ٦) اعتماد الأوبريشن: الآلية العامة الموجودة فعلاً (مفيش طبقة اعتماد جديدة لزوم بند ٦٤٩ — الموجود كافي)
 ok(/canApprove/.test(SCOPE) && /parties/.test(SCOPE), 'scope.js: آلية اعتماد parties العامة (canApprove) لسه موجودة ومفيش طبقة جديدة اتضافت فوقها لمزود الخدمة — الموجودة كافية لأن السماح بالظهور في الدليل مربوط أصلاً بـ approval=\'معتمد\'');

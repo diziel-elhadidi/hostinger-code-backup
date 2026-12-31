@@ -63,7 +63,9 @@ ok(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'p
 // السبب: التيست كان بيقيس حالة قديمة/مفترضة من الكود، مش قرار جديد.
 // ٣) مصدر واحد للنسب: payplan مابيدفنش نسب — بياخدها من paysched (تعليق payplan.js:28)
 const ppSrc = fs.readFileSync(path.join(__dirname, '..', 'payplan.js'), 'utf8');
-const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct|on_arrival|before_unload)\s*[:=]\s*\d/.test(src) && !/\bpcts?\s*[:=]\s*\[?\s*\d/.test(src);
+// ٣١ ديسمبر ٢٠٢٦: النمط التاني كان واسع — `let pct = 0` (نسبة إداري محلية في tripClientTotal) كان
+// بيتحسب «نسبة سداد مكتوبة». الفحص بقى على مصفوفة نسب فعلية (٣ أرقام) مش أي متغير اسمه pct.
+const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct|on_arrival|before_unload)\s*[:=]\s*\d/.test(src) && !/\bpcts?\s*[:=]\s*\[?\s*\d+\s*,\s*\d+/.test(src);
 ok(/require\('\.\/paysched'\)/.test(ppSrc), 'payplan بياخد النسب من paysched (مصدر واحد)');
 ok(noHardcodedPct(ppSrc), 'payplan مفيهوش أي نسبة مكتوبة', (ppSrc.match(/\b(deposit_pct|after_load_pct|before_unload_pct)\s*[:=]\s*\d/) || [])[0]);
 ok(!noHardcodedPct(ppSrc + "\nconst deposit_pct = 60;\n"), 'الفحص بيمسك نسبة محقونة (اختبار الفحص نفسه)');
@@ -81,7 +83,8 @@ const metaSrc = fs.readFileSync(path.join(__dirname, '..', 'meta.js'), 'utf8');
 ok(/pay_sched_after_load: 50/.test(metaSrc) && /pay_sched_before_unload: 40/.test(metaSrc), 'افتراضي الإعدادات في meta: ٥٠ و٤٠');
 ok(!/pay_sched_after_load: 60/.test(metaSrc), 'مفيش ٦٠ متبقي في افتراضي meta');
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/g\('after_load', 50\)/.test(srv) && /g\('before_unload', 40\)/.test(srv), 'حفظ جدول السداد على السيرفر بياخد ٥٠/٤٠ افتراضي');
+// ٣١ ديسمبر ٢٠٢٦: السيرفر بقى يستخدم _dflt('pay_sched_after_load', 50) — نفس الافتراضي بمسمى أوضح.
+ok(/(g|_dflt)\('(after_load|pay_sched_after_load)', 50\)/.test(srv) && /(g|_dflt)\('(before_unload|pay_sched_before_unload)', 40\)/.test(srv), 'حفظ جدول السداد على السيرفر بياخد ٥٠/٤٠ افتراضي');
 
 console.log(fail ? '\nFAILED 76 — ' + fail + '/' + (pass + fail) : '\nOK 76 — ' + pass + '/' + pass + ' فحص: جدول السداد ١٠/٥٠/٤٠');
 process.exit(fail ? 1 : 0);
