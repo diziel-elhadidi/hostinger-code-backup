@@ -12,8 +12,9 @@
 const CODE = 'RATES-NOT-CONFIGURED';
 
 const KEYS = {
-  truck: 'truck_pct',            // نصيب العربية من سعر العربية
-  diesel: 'diesel_pct',          // نسبة ديزل فوق سعر العربية
+  truck: 'truck_pct',                 // نصيب العربية من سعر العربية (صافي، صفر خصم)
+  diesel_client: 'diesel_client_pct', // نصيب ديزل من سعر العميل
+  diesel_truck: 'diesel_truck_pct',   // نصيب ديزل من سعر العربية
   agent: 'agent_commission_pct', // عمولة الوكيل — بتخرج من نصيب ديزل
   admin: 'admin_pct',            // مصاريف إدارية فوق سعر العميل
   insurance: 'insurance_reserve_pct',
@@ -50,11 +51,14 @@ function readAll() {
 module.exports = {
   CODE, KEYS, fmt, readAll, num, orNull,
   get DEFAULT_TRUCK_PCT() { return num(KEYS.truck); },
-  get DEFAULT_DIESEL_COMMISSION_PCT() { return num(KEYS.diesel); },
-  // الاسم الصح للرقم ده هو نسبة ديزل. `DEFAULT_COMM_PCT` اسم قديم (كان «الوعاء المخصوم من سعر العربية»)
-  // ومعناه اتغيّر — سيبنا alias مؤقت عشان مفيش كود يقع، وممنوع كود جديد يستخدمه.
-  get DEFAULT_DIESEL_PCT() { return num(KEYS.diesel); },
-  get DEFAULT_COMM_PCT() { return num(KEYS.diesel); },   // @deprecated — استخدم DEFAULT_DIESEL_PCT
+  // نصيب ديزل بقى جزئين (قرار محمد ٣١ ديسمبر ٢٠٢٦): نسبة من سعر العميل + نسبة من سعر العربية.
+  get DEFAULT_DIESEL_CLIENT_PCT() { return num(KEYS.diesel_client); },
+  get DEFAULT_DIESEL_TRUCK_PCT() { return num(KEYS.diesel_truck); },
+  // مجموع الجزئين — للعرض والتقارير بس. **ممنوع** يُستخدم في حساب نصيب.
+  get DEFAULT_DIESEL_PCT() { return num(KEYS.diesel_client) + num(KEYS.diesel_truck); },
+  get DEFAULT_DIESEL_COMMISSION_PCT() { return num(KEYS.diesel_client) + num(KEYS.diesel_truck); },
+  // @deprecated — الاسم ده كان يعني «الوعاء المخصوم من سعر العربية»، ومعناه اتغيّر تمامًا.
+  get DEFAULT_COMM_PCT() { return num(KEYS.diesel_client) + num(KEYS.diesel_truck); },
   get DEFAULT_AGENT_PCT() { return num(KEYS.agent); },
   get DEFAULT_ADMIN_ON_TOP_PCT() { return num(KEYS.admin); },
   get DEFAULT_INSURANCE_RESERVE_PCT() { return orNull(KEYS.insurance) == null ? 0 : num(KEYS.insurance); },

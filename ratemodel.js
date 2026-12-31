@@ -1,28 +1,39 @@
 'use strict';
 // ============================================================================
-// ratemodel.js — جدول الفلوس الجديد (قرار main ٣١ ديسمبر ٢٠٢٦، بانتظار تأكيد محمد):
-//   • المالك = سعر العربية كامل — صفر خصم.
-//   • ديزل = نسبة (diesel_pct) **من سعر العربية**، بتتضاف فوق سعر العميل.
-//   • الوكيل = نسبة (agent_commission_pct) من سعر العربية، بتخرج من نصيب ديزل.
+// ratemodel.js — جدول الفلوس (قرار محمد ٣١ ديسمبر ٢٠٢٦، مؤكد بالنص عبر main):
+//   • المالك = سعر العربية **صافي — صفر خصم**.
+//   • الوكيل = نسبة (agent_commission_pct) من سعر العربية.
+//   • ديزل = نسبة من سعر العميل (diesel_client_pct) + نسبة من سعر العربية (diesel_truck_pct)
+//            **ناقص** نصيب الوكيل.
+//   • الباقي = تأمين ومصاريف.
 // كل النسب من الإعدادات (ratedefaults.js) — مفيش رقم في الملف ده.
-// المثال المرجعي: عربية ٤٨٬٠٠٠ ⇒ عميل ٥١٬٨٤٠ · ديزل ٣٬٨٤٠ · وكيل ٩٦٠ (منهم) · مالك ٤٨٬٠٠٠.
+// المرجع: ١٠٠٬٠٠٠ عميل / ٨٠٬٠٠٠ عربية ⇒ مالك ٨٠٬٠٠٠ · ديزل ٧٬٠٠٠ · وكيل ١٬٦٠٠ · الباقي ١١٬٤٠٠.
+//          ٦٠٬٠٠٠ عميل / ٤٨٬٠٠٠ عربية ⇒ مالك ٤٨٬٠٠٠ · ديزل ٤٬٢٠٠ · وكيل ٩٦٠ · الباقي ٦٬٨٤٠.
 // ============================================================================
 const RD = require('./ratedefaults');
 
 const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
-// جدول على مبلغ عربية. admin/vat بيتحسبوا بره (فوق سعر العميل) زي ما كانوا.
-function table(truckPrice, rates) {
-  const R = rates || { truck: RD.num(RD.KEYS.truck), diesel: RD.num(RD.KEYS.diesel), agent: RD.num(RD.KEYS.agent) };
-  const price = r2(truckPrice);
-  if (!(price > 0)) return { ok: false, reason: 'سعر العربية لازم يكون أكبر من صفر' };
-  const owner = r2(price * R.truck);            // المالك: سعر العربية كامل في الجدول الجديد
-  const diesel = r2(price * R.diesel);          // ديزل: نسبة من سعر العربية، فوق سعر العميل
-  const agent = r2(price * R.agent);            // الوكيل: من سعر العربية، بتخرج من نصيب ديزل
-  const dieselNet = r2(diesel - agent);
-  const client = r2(price + diesel);
-  return { ok: true, truck_price: price, owner, diesel, agent, diesel_net: dieselNet, client,
-    check: r2(owner + dieselNet + agent) === client };
+// rates: { truck, agent, diesel_client, diesel_truck } — كسور (0.02 = ٢٪)
+function table(prices, rates) {
+  const P = prices || {};
+  const R = rates || {
+    truck: RD.num(RD.KEYS.truck), agent: RD.num(RD.KEYS.agent),
+    diesel_client: RD.num(RD.KEYS.diesel_client), diesel_truck: RD.num(RD.KEYS.diesel_truck),
+  };
+  const client = r2(P.client), truck = r2(P.truck);
+  if (!(client > 0)) return { ok: false, reason: 'سعر العميل لازم يكون أكبر من صفر' };
+  if (!(truck > 0)) return { ok: false, reason: 'سعر العربية لازم يكون أكبر من صفر' };
+  if (truck > client) return { ok: false, reason: 'سعر العربية أكبر من سعر العميل — الجدول ما يقفلش' };
+  const owner = r2(truck * R.truck);                                    // صافي، صفر خصم
+  const agent = r2(truck * R.agent);                                    // من سعر العربية
+  const diesel = r2(client * R.diesel_client + truck * R.diesel_truck - agent);
+  const rest = r2(client - owner - diesel - agent);                      // تأمين ومصاريف
+  return {
+    ok: true, client, truck, owner, agent, diesel, rest,
+    diesel_client_part: r2(client * R.diesel_client), diesel_truck_part: r2(truck * R.diesel_truck),
+    check: r2(owner + diesel + agent + rest) === client,
+  };
 }
 
 module.exports = { table, r2 };

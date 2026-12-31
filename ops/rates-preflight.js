@@ -15,9 +15,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const REQUIRED = ['truck_pct', 'diesel_pct', 'agent_commission_pct'];
+const REQUIRED = ['truck_pct', 'agent_commission_pct', 'diesel_client_pct', 'diesel_truck_pct'];
 // القيم القديمة: موجودة بس معناها اتغيّر — تحذير مش نجاح صامت
-const STALE = { diesel_pct: [0.18, 0.20] };
+const STALE = { diesel_pct: [0.18, 0.20, 0.08], diesel_client_pct: [0.08], diesel_truck_pct: [0.08] };
 
 function arg(name, def) { const i = process.argv.indexOf('--' + name); if (i < 0) return def; const v = process.argv[i + 1]; return v && !v.startsWith('--') ? v : true; }
 

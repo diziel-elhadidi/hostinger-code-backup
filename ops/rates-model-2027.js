@@ -21,9 +21,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const TABLE = { truck_pct: 1.00, diesel_pct: 0.08, agent_commission_pct: 0.02 };   // الجدول المقترح
+const TABLE = { truck_pct: 1.00, agent_commission_pct: 0.02, diesel_client_pct: 0.03, diesel_truck_pct: 0.07 };   // الجدول المقرر (محمد ٣١ ديسمبر ٢٠٢٦)
 const MODEL_KEY = 'rates_model';
-const SAMPLE = 48000;
+const CASES = [{ client: 100000, truck: 80000 }, { client: 60000, truck: 48000 }];
 
 function arg(name, def) {
   const i = process.argv.indexOf('--' + name);
@@ -33,10 +33,12 @@ function arg(name, def) {
 }
 
 function preview() {
-  const owner = SAMPLE * TABLE.truck_pct;
-  const diesel = SAMPLE * TABLE.diesel_pct;
-  const agent = SAMPLE * TABLE.agent_commission_pct;
-  return { truck_price: SAMPLE, owner, diesel, agent, diesel_net: diesel - agent, client: SAMPLE + diesel };
+  return CASES.map((c) => {
+    const owner = c.truck * TABLE.truck_pct;
+    const agent = c.truck * TABLE.agent_commission_pct;
+    const diesel = c.client * TABLE.diesel_client_pct + c.truck * TABLE.diesel_truck_pct - agent;
+    return { client: c.client, truck: c.truck, owner, diesel, agent, rest: c.client - owner - diesel - agent };
+  });
 }
 
 function db() { return require('../db'); }
@@ -49,8 +51,8 @@ function run() {
   const p = preview();
 
   console.log('RATES-MODEL-2027  جدول: ' + JSON.stringify(TABLE));
-  console.log('RATES-MODEL-2027  مثال ' + SAMPLE + ': عميل ' + p.client + ' · ديزل ' + p.diesel
-    + ' · وكيل ' + p.agent + ' · صافي ديزل ' + p.diesel_net + ' · مالك ' + p.owner);
+  for (const x of p) console.log('RATES-MODEL-2027  عميل ' + x.client + ' / عربية ' + x.truck
+    + ' ⇒ مالك ' + x.owner + ' · ديزل ' + x.diesel + ' · وكيل ' + x.agent + ' · الباقي ' + x.rest);
 
   if (dry && !rollback) { console.log('RATES-MODEL-2027  dry-run — مفيش كتابة. للتطبيق: --apply --i-approve-prod --backup <file>'); return 0; }
   if (!backupPath || backupPath === true) { console.error('RATES-MODEL-2027  لازم --backup <file>'); return 2; }
