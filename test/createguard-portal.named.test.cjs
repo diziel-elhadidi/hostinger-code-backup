@@ -8,9 +8,9 @@
 const N = require('./_named')('CREATE-GUARD-PORTAL');
 const H = require('./_evharness').boot('cgportal');
 (async () => {
-  H.ins('parties', { code: 'CP-LATE', name: 'عميل بوابة متأخر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, client_class: 'فرد', phone: '01000000951', is_test: 0 });
+  H.ins('parties', { code: 'CP-LATE', name: 'عميل بوابة متأخر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, client_class: 'فرد', national_id: '29001011234511', phone: '01000000951', is_test: 0 });
   H.ins('invoices', { is_test: 0, invoice_no: 'INV-CP-1', party_code: 'CP-LATE', party_name: 'عميل بوابة متأخر', issue_date: '2026-01-01', due_date: '2026-02-01', subtotal: 50000, total: 50000, status: 'صادرة', currency: 'جنيه', created_at: '2026-01-01T00:00:00Z' });
-  H.ins('parties', { code: 'CP-ZERO', name: 'عميل بوابة صفر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, client_class: 'فرد', phone: '01000000952', is_test: 0 });
+  H.ins('parties', { code: 'CP-ZERO', name: 'عميل بوابة صفر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, client_class: 'فرد', national_id: '29001011234512', phone: '01000000952', is_test: 0 });
   H.ins('attachments', { is_test: 0, entity: 'parties', ref_code: 'CP-LATE', kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', created_at: '2026-01-01T00:00:00Z' });
   H.ins('attachments', { is_test: 0, entity: 'parties', ref_code: 'CP-ZERO', kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', created_at: '2026-01-01T00:00:00Z' });
   const uidLate = H.user('cg_portal_late', 'portal', { party: 'CP-LATE', perms: JSON.stringify({ owner: true, request: true }) });

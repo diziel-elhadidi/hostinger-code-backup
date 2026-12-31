@@ -8,7 +8,7 @@ const D = H.D;
 let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + ' — ' + JSON.stringify(x || '')); } else console.log('✓ ' + l); };
 
-H.ins('parties', { code: 'CL-RR', name: 'عميل استرداد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', is_test: 0 });
+H.ins('parties', { code: 'CL-RR', name: 'عميل استرداد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', national_id: '29001011234527', is_test: 0 });
 const mkOp = (code, fee, status) => {
   H.ins('offers', { code: 'OF-' + code, client: 'CL-RR', status: 'منفذ', date: '2026-12-20', is_test: 0 });
   H.ins('operations', { code, offer: 'OF-' + code, status, cancel_fee: fee, start_date: '2026-12-20', c_cur: 'جنيه', is_test: 0 });

@@ -53,7 +53,7 @@ server.listen(0, '127.0.0.1', async () => {
   const port = 0;   // IN-PROCESS-CALL
   try {
     // حساب حقيقي بكلمة سر صحيحة، وبعدها نوقفه — عشان نوصل لفحص «موقوف» مش «بيانات غلط»
-    const sg = await post(port, '/api/signup', { kind: 'client', name: 'حساب موقوف', phone: '01112223344', password: 'Test12345!', client_class: 'فرد', accept_terms: true });
+    const sg = await post(port, '/api/signup', { kind: 'client', name: 'حساب موقوف', phone: '01112223344', password: 'Test12345!', client_class: 'فرد', national_id: '29001011234534', accept_terms: true });
     const row = D.withTest(() => D.db.prepare("SELECT id FROM users WHERE phone='01112223344'").get());
     D.db.prepare('UPDATE users SET active=0 WHERE id=?').run(row.id);
     const r = await post(port, '/api/login', { username: '01112223344', password: 'Test12345!' });
