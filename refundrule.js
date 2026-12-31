@@ -62,8 +62,14 @@ function movedOf(opCodeOrRow) {
     const dr = D.db.prepare('SELECT moving_sec FROM drv_sessions WHERE op=? ORDER BY id DESC LIMIT 1').get(code);
     if (dr && +dr.moving_sec > 0) return { moved: true, why: 'جلسة قيادة سجّلت حركة (' + Math.round(+dr.moving_sec / 60) + ' دقيقة)' };
   } catch (e) { }
+  // REFUND-POD-MOVEMENT (٣١ ديسمبر ٢٠٢٦): كان بيسأل جدول `pods` **مش موجود في السكيما**، والاستعلام
+  //   جوه catch فاضي ⇒ إشارة «فيه إثبات تسليم» عمرها ما اشتغلت. الأثر المقاس: نقلة بحالة «مؤكدة» عليها
+  //   إثبات تسليم حقيقي ومدفوع ١٠٬٠٠٠ ورسوم إلغاء ٣٬٠٠٠ 'مستحقة' كانت بتحكم **استرداد كامل ١٠٬٠٠٠**
+  //   بدل ٧٬٠٠٠ — يعني ٣٬٠٠٠ زيادة على العميل في كل إلغاء وراه تسليم مسجّل.
+  //   الإثبات متسجل في attachments بنوع POD (نفس اللي compute.js:295 بيقراه) — فبنقرا من نفس المصدر.
   try {
-    const pd = D.db.prepare('SELECT COUNT(*) n FROM pods WHERE op_code=?').get(code);
+    const _PODK = (() => { try { return require('./compute').POD_KIND; } catch (e) { return 'إثبات تسليم (POD)'; } })();
+    const pd = D.db.prepare("SELECT COUNT(*) n FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").get(code, _PODK);
     if (pd && +pd.n > 0) return { moved: true, why: 'إثبات تسليم مسجل' };
   } catch (e) { }
   return { moved: false, why: 'مفيش أي حركة مسجلة على النقلة' };
