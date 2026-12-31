@@ -1915,6 +1915,17 @@ async function apiInner(req, res, url) {
   if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام يرجع نسب السداد الثلاثة فقط (لا إعداد آخر) — والصفحة تقرأ منه
     try { const PS = require('./paysched'); const q = PS.pcts(); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { deposit: q[0], after_load: q[1], before_unload: q[2] }); } catch (e) { return send(res, 500, { error: 'pay_sched_unavailable' }); }
   }
+  if (p[0] === 'price-guard' && p[1] === 'report' && method === 'GET') {   // UJ-RT-6: تقرير انحراف الأسعار عن المرجع
+    const ug = getUser(req); if (!ug) throw forbid('سجّل الدخول');
+    if (!(EX.isMgr(ug) || ug.role === 'admin' || require('./itperms').isOwner(ug))) throw forbid('تقرير الانحراف للإدارة فقط');
+    return send(res, 200, require('./priceguard').report({ limit: url.searchParams.get('limit') })), true;
+  }
+  if (p[0] === 'price-guard' && p[1] && p[2] === 'approve' && method === 'POST') {   // UJ-RT-5: موافقة مدير على البيع تحت المرجع
+    const ug = getUser(req); if (!ug) throw forbid('سجّل الدخول');
+    if (!(EX.isMgr(ug) || ug.role === 'admin' || require('./itperms').isOwner(ug))) throw forbid('الموافقة على البيع تحت المرجع للإدارة فقط');
+    const bg = await readBody(req) || {};
+    try { return send(res, 200, require('./priceguard').approve(p[1], ug, bg.reason)), true; } catch (e) { throw bad(e.message); }
+  }
   if (p[0] === 'track-share' && method === 'GET') {   // 2026-12-08: رابط مشاركة تتبع للقراءة فقط (توكن عشوائي، يُقفل لما تنتهي الشحنة)
     const uu = getUser(req); if (!uu) throw forbid('سجّل الدخول');
     const codeT = String(url.searchParams.get('op') || '').trim().toUpperCase();
@@ -5126,6 +5137,7 @@ const SETTINGS_NOT_SAVED = [];
       // 2026-12-23 (قرار محمد): «نعم» على العهدة = سجل عهدة يتخلق تلقائي (من غير مبلغ) — الإقرار بيفضل بإيد السواق
       if (e === 'operations' && String(out.has_custody || '') === 'نعم' && !cust) { try { require('./custodyflow').ensureRecord(c, u); } catch (e2) { D.audit('system', 'custody_record_auto_failed', 'operations', c, { error: String((e2 && e2.message) || e2) }); } }
     if (e === 'tasks' && String(out.status || '') === 'بانتظار الاعتماد') NT.taskFlow(code, Object.assign({}, out), 'review', u);   // مهمة اتسجلت وهي مستنية اعتماد
+    if (e === 'offers' && nz(out.price)) { try { require('./priceguard').record({ offer: code, price: out.price, from_place: out.from_place, to_place: out.to_place, truck_type: out.truck_type, tons: out.tons, by: u.username }); } catch (e2) { } }
     if (e === 'offers' && String(out.status || '') === 'جديد') NT.offerTask('new', code, out, u);   // مهمة من الشغل الحقيقي: طلب جديد لمسؤول العمليات
     if (e === 'offers' && String(out.status || '') === 'مرسل للعميل') NT.offerTask('sent', code, out, u);   // عرض سعر مبعوت: مهمة متابعة
     if (e === 'ledger') NT.payment(code, out, u);   // المرحلة ١: دفعة مسجلة — الطرف المعني + المالية (المعلقة لا تُرسل للطرف)
@@ -5195,6 +5207,13 @@ const SETTINGS_NOT_SAVED = [];
       const _og = require('./ownergate').checkTruck(String(patch.truck));
       if (_og && _og.ok === false && _og.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_og.violations || []).map((v) => v.ar).join(' · '));
     }
+    // UJ-RT-5 (قرار محمد ٣١ ديسمبر): النقلة اللي سعرها تحت المرجع مبتكملش قبل موافقة مدير — البيع نفسه مسموح ومش بيترفض.
+    if (e === 'operations' && patch.status && ['تم التحميل', 'في الطريق', 'تم التسليم'].includes(String(patch.status))) {
+      try {
+        const _pg = require('./priceguard').latest(ex.offer);
+        if (_pg && _pg.state === 'below_pending') throw bad('سعر النقلة أقل من المرجع الاسترشادي (' + _pg.ref_min + ' ج) — محتاج موافقة مدير قبل ما النقلة تكمل.');
+      } catch (e2) { if (e2 && e2.status) throw e2; }
+    }
     if (e === 'offers') { const _ct = require('./creditterms').guardPatch(u, patch); if (_ct) throw new HttpErr(_ct.status || 403, _ct.message); }   // بند ٤١٣: الآجل والقسط بصلاحية credit_terms للستاف بس
     // ORDER-FLOW-2026-12-29 (قرار محمد ٢٩ ديسمبر): مفيش تسعير لطلب وثائق عميله ما عدّتش —
     // البوابة على نقطة الكتابة نفسها (السعر)، مش على الشاشة. تجاوز الأدمن بسبب مكتوب بيتسجل.
@@ -5218,6 +5237,8 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.tripParty(p[1], Object.assign({}, ex, out), u);
     if (e === 'tasks' && patch.assignee && patch.assignee !== ex.assignee) NT.taskAssigned(p[1], Object.assign({}, ex, out), u);   // المرحلة ١: إعادة تعيين المهمة لمستخدم تاني
     if (e === 'tasks' && String(patch.status || '') === 'بانتظار الاعتماد' && String(ex.status || '') !== 'بانتظار الاعتماد') NT.taskFlow(p[1], Object.assign({}, ex, out), 'review', u);   // مهمة دخلت بانتظار الاعتماد: إشعار للمدير
+    // UJ-RT-4 · UJ-RT-5 · UJ-RT-10 (قرار محمد ٣١ ديسمبر): البيع تحت المرجع الاسترشادي مسموح بس بيتسجل «مستني موافقة مدير».
+    if (e === 'offers' && 'price' in patch) { try { require('./priceguard').record({ offer: p[1], price: patch.price, from_place: out.from_place || ex.from_place, to_place: out.to_place || ex.to_place, truck_type: out.truck_type || ex.truck_type, tons: out.tons || ex.tons, reason: String(patch.approval_note || ''), by: u.username }); } catch (e2) { try { require('./notifyfail').record({ module: 'priceguard.record', ref: String(p[1]), error: String((e2 && e2.message) || e2).slice(0, 200) }); } catch (e3) { } } }
     if (e === 'offers' && String(patch.status || '') === 'مرسل للعميل' && String(ex.status || '') !== 'مرسل للعميل') NT.offerTask('sent', p[1], Object.assign({}, ex, out), u);   // عرض سعر اتبعت: مهمة متابعة
     if (e === 'incidents' && patch.status && ['تم الحل', 'مغلق بدون حل'].includes(String(patch.status)) && String(ex.status || '') !== String(patch.status)) NT.incidentClosed(p[1], Object.assign({}, ex, out), u);   // التوسعة: البلاغ اتقفل
     if (e === 'operations' && patch.qty_review === M.QTY_WAIT) qtyAsk(u, p[1], out.tons, K.calcUnit(Object.assign({}, ex, out)));
