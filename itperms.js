@@ -33,6 +33,20 @@ const isOwner = (u) => require('./backupx').ownerNames().includes(String(u.usern
 // بند 521 (2026-12-17): مفيش حساب أدمن جديد قبل ما يكون فيه مالك مسجل في النظام
 function adminOwnerReady() { try { return require('./backupx').ownerNames().length > 0; } catch (e) { return false; } }
 
+
+// DEF-PERMS-ONE-TABLE (٣١ ديسمبر ٢٠٢٦): perm_grant بقى مرجع الصلاحيات (قرار main).
+// بنقرا منه الأول — منحة `it:<section>` بنفس الاسم — وcaps بيفضل fallback لحد ما الهجرة تتأكد على برود.
+// صفر تداخل بين الجدولين وقت الهجرة: caps كله `it:*` (٢١) وperm_grant كله شاشات (٢٢).
+function itGranted(u, section) {
+  const cap = 'it:' + section;
+  try {
+    const g = D.db.prepare("SELECT 1 AS ok FROM perm_grant WHERE lower(username)=lower(?) AND screen=? AND revoked_at IS NULL AND (to_at IS NULL OR to_at>?)")
+      .get(String(u.username || ''), cap, new Date().toISOString());
+    if (g) return true;
+  } catch (e) { /* perm_grant لسه ما اتعملش — نكمّل بالمسار القديم */ }
+  try { return require('./caps').can(u, cap); } catch (e) { return false; }
+}
+
 function has(u, section) {
   if (!SECTIONS[section]) return false;
   if (!u) return false;
@@ -46,7 +60,7 @@ function has(u, section) {
     if (g) return true;
   } catch (e) { /* الجدول لسه ما اتعملش — نكمّل بالمسار القديم */ }
   if (u.role !== 'admin') return false;
-  return require('./caps').can(u, 'it:' + section);
+  return itGranted(u, section);
 }
 
 // يرجع null لو مسموح، أو رسالة الرفض (السيرفر يرميها كـ403)
