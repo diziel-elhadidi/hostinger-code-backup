@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 98093,
+   "ui": 98965,
    "enum": 1
   },
   "counts": {
-   "total": 23717,
+   "total": 24589,
    "error": 2089,
-   "ui": 20464,
+   "ui": 21336,
    "enum": 148
   }
  },
@@ -117896,6 +117896,4366 @@
   "ui.98092": {
    "ar": "بانتظار مراجعة {}",
    "en": "Awaiting review {}",
+   "src": "ui"
+  },
+  "ui.98093": {
+   "ar": "حادث خبط",
+   "en": "A collision accident",
+   "src": "ui"
+  },
+  "ui.98094": {
+   "ar": "عطل العربية",
+   "en": "A vehicle breakdown",
+   "src": "ui"
+  },
+  "ui.98095": {
+   "ar": "عطل عربية",
+   "en": "A vehicle breakdown",
+   "src": "ui"
+  },
+  "ui.98096": {
+   "ar": "اتعطلت",
+   "en": "Broke down",
+   "src": "ui"
+  },
+  "ui.98097": {
+   "ar": "حجز مرور",
+   "en": "A traffic hold",
+   "src": "ui"
+  },
+  "ui.98098": {
+   "ar": "حجز جمارك",
+   "en": "A customs hold",
+   "src": "ui"
+  },
+  "ui.98099": {
+   "ar": "سرقة عربية",
+   "en": "Vehicle theft",
+   "src": "ui"
+  },
+  "ui.98100": {
+   "ar": "سرقة العربية أو وقود",
+   "en": "Vehicle or fuel theft",
+   "src": "ui"
+  },
+  "ui.98101": {
+   "ar": "سرقة وقود",
+   "en": "Fuel theft",
+   "src": "ui"
+  },
+  "ui.98102": {
+   "ar": "غش وزن",
+   "en": "Weight fraud",
+   "src": "ui"
+  },
+  "ui.98103": {
+   "ar": "وفاة سواق",
+   "en": "Driver death",
+   "src": "ui"
+  },
+  "ui.98104": {
+   "ar": "إخطار شركة التأمين في المهلة",
+   "en": "Notifying the insurer within the period",
+   "src": "ui"
+  },
+  "ui.98105": {
+   "ar": "تاريخ الإخطار + قناة الإخطار (تليفون/إيميل) ورقم المرجع",
+   "en": "The notification date + the notification channel (phone/email) and the reference number",
+   "src": "ui"
+  },
+  "ui.98106": {
+   "ar": "الوثيقة منتهية أو مش موجودة → الإدارة فورًا",
+   "en": "The policy expired or is missing → management immediately",
+   "src": "ui"
+  },
+  "ui.98107": {
+   "ar": "ملف مطالبة ومستنداته",
+   "en": "A claim file and its documents",
+   "src": "ui"
+  },
+  "ui.98108": {
+   "ar": "التشغيل + الحسابات",
+   "en": "Operations + accounts",
+   "src": "ui"
+  },
+  "ui.98109": {
+   "ar": "رقم المطالبة وحالتها",
+   "en": "The claim number and its status",
+   "src": "ui"
+  },
+  "ui.98110": {
+   "ar": "مستند ناقص بعد ٤٨ ساعة → الإدارة",
+   "en": "A document missing after 48 hours → management",
+   "src": "ui"
+  },
+  "ui.98111": {
+   "ar": "تحديث الأطراف مكتوب",
+   "en": "Updating the parties in writing",
+   "src": "ui"
+  },
+  "ui.98112": {
+   "ar": "نص الرسالة ووقتها",
+   "en": "The message text and its time",
+   "src": "ui"
+  },
+  "ui.98113": {
+   "ar": "طرف مش راضي → مدير التشغيل",
+   "en": "A party not satisfied → the operations manager",
+   "src": "ui"
+  },
+  "ui.98114": {
+   "ar": "خطر على الأرواح أولًا، وبعدها تثبيت الوقائع — ممنوع تحريك العربية قبل التصوير إلا لو فيه خطر.",
+   "en": "Danger to life first, then fixing the facts — moving the vehicle before photographing is not allowed unless",
+   "src": "ui"
+  },
+  "ui.98115": {
+   "ar": "أمّن المكان",
+   "en": "Secure the place",
+   "src": "ui"
+  },
+  "ui.98116": {
+   "ar": "صور المكان من ٤ اتجاهات",
+   "en": "Photograph the place from 4 directions",
+   "src": "ui"
+  },
+  "ui.98117": {
+   "ar": "خطر على الأرواح → الإسعاف فورًا",
+   "en": "Danger to life → ambulance immediately",
+   "src": "ui"
+  },
+  "ui.98118": {
+   "ar": "الإسعاف والنجدة",
+   "en": "Ambulance and police",
+   "src": "ui"
+  },
+  "ui.98119": {
+   "ar": "أي إصابة: الإسعاف قبل أي حاجة. أي وفاة أو إصابة أو خلاف مع طرف تالت: النجدة/المرور. أرقام الطوارئ من إعدادات النظام.",
+   "en": "Any injury: the ambulance before anything. Any death or injury or dispute with a third party: the police/traffic. A",
+   "src": "ui"
+  },
+  "ui.98120": {
+   "ar": "وقت الاتصال ومين رد",
+   "en": "The call time and who answered",
+   "src": "ui"
+  },
+  "ui.98121": {
+   "ar": "مفيش رد → التشغيل يتصل بنفسه",
+   "en": "No answer → operations calls themselves",
+   "src": "ui"
+  },
+  "ui.98122": {
+   "ar": "إخطار التشغيل",
+   "en": "Notifying operations",
+   "src": "ui"
+  },
+  "ui.98123": {
+   "ar": "السواق → التشغيل",
+   "en": "The driver → operations",
+   "src": "ui"
+  },
+  "ui.98124": {
+   "ar": "رقم التنبيه/الحادث",
+   "en": "The alert/accident number",
+   "src": "ui"
+  },
+  "ui.98125": {
+   "ar": "مفيش رد في ٥ دقايق → مدير التشغيل",
+   "en": "No answer within 5 minutes → the operations manager",
+   "src": "ui"
+  },
+  "ui.98126": {
+   "ar": "صوّر وثبّت",
+   "en": "Photograph and record",
+   "src": "ui"
+  },
+  "ui.98127": {
+   "ar": "صور العربية والتلف والحمولة ولوحات الأرقام، وسجّل أسماء الشهود وأرقامهم. التصوير قبل أي تحميل أو سحب.",
+   "en": "Photos of the vehicle, the damage, the cargo and the number plates, and record the witnesses' names and numbers. Photographing before",
+   "src": "ui"
+  },
+  "ui.98128": {
+   "ar": "صور مرفوعة على الحادث",
+   "en": "Photos uploaded on the accident",
+   "src": "ui"
+  },
+  "ui.98129": {
+   "ar": "مفيش تصوير → سبب مكتوب",
+   "en": "No photos → a written reason",
+   "src": "ui"
+  },
+  "ui.98130": {
+   "ar": "افتح السجل بالنوع والدرجة",
+   "en": "Open the log by type and severity",
+   "src": "ui"
+  },
+  "ui.98131": {
+   "ar": "اتأكد إن الحادث مسجّل بالنوع والدرجة والموقع ومرتبط بالنقلة والعربية والسواق.",
+   "en": "Make sure the accident is recorded with its type, severity and location and linked to the trip, the vehicle and the driver.",
+   "src": "ui"
+  },
+  "ui.98132": {
+   "ar": "كود الحادث (IC-…)",
+   "en": "The accident code (IC-…)",
+   "src": "ui"
+  },
+  "ui.98133": {
+   "ar": "حادث مش مسجّل → تسجيل فوري",
+   "en": "An accident not recorded → record it immediately",
+   "src": "ui"
+  },
+  "ui.98134": {
+   "ar": "قرار النقلة",
+   "en": "The trip decision",
+   "src": "ui"
+  },
+  "ui.98135": {
+   "ar": "استكمال بمركبة بديلة، أو تحويل الحمولة، أو إيقاف مؤقت. القرار يتكتب بسببه على النقلة.",
+   "en": "Continue with a replacement vehicle, transfer the cargo, or pause. The decision is written with its reason on the trip.",
+   "src": "ui"
+  },
+  "ui.98136": {
+   "ar": "مدير التشغيل",
+   "en": "The operations manager",
+   "src": "ui"
+  },
+  "ui.98137": {
+   "ar": "القرار وسببه ووقته",
+   "en": "The decision, its reason and its time",
+   "src": "ui"
+  },
+  "ui.98138": {
+   "ar": "قرار مالوش سبب → مرفوض",
+   "en": "A decision with no reason → rejected",
+   "src": "ui"
+  },
+  "ui.98139": {
+   "ar": "محضر شرطة",
+   "en": "A police report",
+   "src": "ui"
+  },
+  "ui.98140": {
+   "ar": "أي تلف أو إصابة أو طرف تالت: محضر برقم. من غير محضر المطالبة بتتوقف.",
+   "en": "Any damage, injury or third party: a numbered report. Without a report the claim stops.",
+   "src": "ui"
+  },
+  "ui.98141": {
+   "ar": "التشغيل + السواق",
+   "en": "Operations + the driver",
+   "src": "ui"
+  },
+  "ui.98142": {
+   "ar": "رقم المحضر والقسم",
+   "en": "The report number and the station",
+   "src": "ui"
+  },
+  "ui.98143": {
+   "ar": "رفض تحرير محضر → الإدارة",
+   "en": "Refusing to file a report → management",
+   "src": "ui"
+  },
+  "ui.98144": {
+   "ar": "أبلغ العميل والمالك",
+   "en": "Inform the customer and the owner",
+   "src": "ui"
+  },
+  "ui.98145": {
+   "ar": "العميل صاحب البضاعة والمالك/الوكيل: اللي حصل، الإجراء، ووقت التحديث الجاي.",
+   "en": "The customer who owns the cargo and the owner/agent: what happened, the action, and the next update time.",
+   "src": "ui"
+  },
+  "ui.98146": {
+   "ar": "العميل كبير → مدير الحساب",
+   "en": "A major customer → the account manager",
+   "src": "ui"
+  },
+  "ui.98147": {
+   "ar": "العطل مش نزاع مالي — بس كل ساعة وقوف بتتحول لخسارة وتأخير.",
+   "en": "A breakdown is not a financial dispute — but every hour stopped turns into loss and delay.",
+   "src": "ui"
+  },
+  "ui.98148": {
+   "ar": "وقف آمن",
+   "en": "A safe stop",
+   "src": "ui"
+  },
+  "ui.98149": {
+   "ar": "العربية على جنب الطريق بمكان آمن، مثلث عاكس، وإضاءة لو ليل.",
+   "en": "The vehicle to the side of the road in a safe place, a reflective triangle, and lighting at night.",
+   "src": "ui"
+  },
+  "ui.98150": {
+   "ar": "صورة المكان",
+   "en": "A photo of the place",
+   "src": "ui"
+  },
+  "ui.98151": {
+   "ar": "طريق سريع → إبلاغ المرور",
+   "en": "A motorway → notify the traffic police",
+   "src": "ui"
+  },
+  "ui.98152": {
+   "ar": "اتصل بالتشغيل وابعت زرار الطوارئ لو العربية واقفة في مكان خطر أو محمّلة.",
+   "en": "Call operations and send the emergency button if the vehicle is stopped in a dangerous place or loaded.",
+   "src": "ui"
+  },
+  "ui.98153": {
+   "ar": "رقم التنبيه",
+   "en": "The alert number",
+   "src": "ui"
+  },
+  "ui.98154": {
+   "ar": "تشخيص سريع",
+   "en": "A quick diagnosis",
+   "src": "ui"
+  },
+  "ui.98155": {
+   "ar": "إيه العطل؟ ينفع يتصلح على الطريق ولا محتاج ورشة؟ التكلفة التقديرية والوقت التقديري.",
+   "en": "What is the fault? Can it be fixed on the road or does it need a workshop? The estimated cost and time.",
+   "src": "ui"
+  },
+  "ui.98156": {
+   "ar": "السواق + التشغيل",
+   "en": "The driver + operations",
+   "src": "ui"
+  },
+  "ui.98157": {
+   "ar": "وصف العطل + تقدير الوقت والتكلفة",
+   "en": "The fault description + the time and cost estimate",
+   "src": "ui"
+  },
+  "ui.98158": {
+   "ar": "تكلفة فوق سقف الصرف → اعتماد",
+   "en": "A cost above the spend cap → approval",
+   "src": "ui"
+  },
+  "ui.98159": {
+   "ar": "ورشة/ونش قريب من دليل التجهيزات، أو عربية بديلة تنقل الحمولة. الحمولة القابلة للتلف بتاخد أولوية.",
+   "en": "A nearby workshop/winch from the equipment guide, or a replacement vehicle to move the cargo. Perishable cargo",
+   "src": "ui"
+  },
+  "ui.98160": {
+   "ar": "البديل المختار وسببه",
+   "en": "The alternative chosen and its reason",
+   "src": "ui"
+  },
+  "ui.98161": {
+   "ar": "مفيش بديل → مدير التشغيل",
+   "en": "No alternative → the operations manager",
+   "src": "ui"
+  },
+  "ui.98162": {
+   "ar": "إبلاغ العميل بالتأخير",
+   "en": "Informing the customer of the delay",
+   "src": "ui"
+  },
+  "ui.98163": {
+   "ar": "لو العطل هيأخر التسليم: العميل يتعرف بالوقت الجديد المتوقع قبل ما يسأل.",
+   "en": "If the breakdown will delay delivery: the customer learns the new expected time before they ask.",
+   "src": "ui"
+  },
+  "ui.98164": {
+   "ar": "تأخير فوق ٦ ساعات → الإدارة",
+   "en": "A delay over 6 hours → management",
+   "src": "ui"
+  },
+  "ui.98165": {
+   "ar": "سجّل التكلفة على العربية",
+   "en": "Record the cost on the vehicle",
+   "src": "ui"
+  },
+  "ui.98166": {
+   "ar": "الونش والورشة وقطع الغيار على حساب العربية/المالك حسب الاتفاق — بمستند.",
+   "en": "The winch, workshop and spare parts are on the vehicle/owner's account as agreed — with a document.",
+   "src": "ui"
+  },
+  "ui.98167": {
+   "ar": "فاتورة/إيصال",
+   "en": "An invoice/receipt",
+   "src": "ui"
+  },
+  "ui.98168": {
+   "ar": "مصروف بلا مستند → مرفوض",
+   "en": "An expense with no document → rejected",
+   "src": "ui"
+  },
+  "ui.98169": {
+   "ar": "تلف البضاعة",
+   "en": "Cargo damage",
+   "src": "ui"
+  },
+  "ui.98170": {
+   "ar": "التلف بيتحدد لحظته: قبل التحميل، أثناء النقل، ولا عند التسليم — وكل لحظة ليها مسؤول مختلف.",
+   "en": "Damage is pinned to its moment: before loading, during transport, or on delivery — and each moment has its own responsible party",
+   "src": "ui"
+  },
+  "ui.98171": {
+   "ar": "أوقف التفريغ",
+   "en": "Stop unloading",
+   "src": "ui"
+  },
+  "ui.98172": {
+   "ar": "لو التلف ظهر عند التسليم: وقّف التفريغ فورًا وسجّل حالة البضاعة على النقلة قبل أي حاجة تتحرك.",
+   "en": "If the damage appears on delivery: stop unloading immediately and record the cargo condition on the trip before anything",
+   "src": "ui"
+  },
+  "ui.98173": {
+   "ar": "حالة البضاعة عند التسليم + وقتها",
+   "en": "The cargo condition on delivery + its time",
+   "src": "ui"
+  },
+  "ui.98174": {
+   "ar": "المستلم بيرفض التسجيل → التشغيل",
+   "en": "The receiver refuses to record it → operations",
+   "src": "ui"
+  },
+  "ui.98175": {
+   "ar": "صور التلف",
+   "en": "Photos of the damage",
+   "src": "ui"
+  },
+  "ui.98176": {
+   "ar": "صور قريبة وبعيدة، عدد الطرود/الطبليات التالفة، ووزن التالف لو ممكن.",
+   "en": "Close-up and wide photos, the number of damaged parcels/pallets, and the damaged weight if possible.",
+   "src": "ui"
+  },
+  "ui.98177": {
+   "ar": "صور + عدد + وزن",
+   "en": "Photos + count + weight",
+   "src": "ui"
+  },
+  "ui.98178": {
+   "ar": "تلف كبير → معاينة",
+   "en": "Major damage → a survey",
+   "src": "ui"
+  },
+  "ui.98179": {
+   "ar": "قارن بحالة التحميل",
+   "en": "Compare with the loading condition",
+   "src": "ui"
+  },
+  "ui.98180": {
+   "ar": "افتح إقرار حالة البضاعة عند الشحن. لو سليمة وقت التحميل، التلف حدث في النقل. لو كانت تالفة، المسألة بدأت قبل كده.",
+   "en": "Open the cargo condition declaration at loading. If it was intact at loading, the damage happened in transport. If it was",
+   "src": "ui"
+  },
+  "ui.98181": {
+   "ar": "إقرار التحميل مقابل إقرار التسليم",
+   "en": "The loading declaration against the delivery declaration",
+   "src": "ui"
+  },
+  "ui.98182": {
+   "ar": "إقرار التحميل ناقص → التشغيل يوثّق السبب",
+   "en": "The loading declaration is missing → operations records the reason",
+   "src": "ui"
+  },
+  "ui.98183": {
+   "ar": "تلف فوق حد المعاينة: مندوب معاينة تأمين قبل ما البضاعة تتحرك من مكانها.",
+   "en": "Damage above the survey threshold: an insurance surveyor before the cargo moves from its place.",
+   "src": "ui"
+  },
+  "ui.98184": {
+   "ar": "تقرير المعاينة",
+   "en": "The survey report",
+   "src": "ui"
+  },
+  "ui.98185": {
+   "ar": "مندوب مش متاح → صور + محضر",
+   "en": "No surveyor available → photos + a report",
+   "src": "ui"
+  },
+  "ui.98186": {
+   "ar": "حدد القيمة المتنازع عليها",
+   "en": "Set the disputed value",
+   "src": "ui"
+  },
+  "ui.98187": {
+   "ar": "قيمة البضاعة المعلنة في الطلب والفاتورة، والقيمة المطلوبة. الرقم بيتسجل في خانة المطالبة على الحادث.",
+   "en": "The cargo value declared in the order and the invoice, and the amount claimed. The figure is recorded in the claim field",
+   "src": "ui"
+  },
+  "ui.98188": {
+   "ar": "فاتورة/قيمة معلنة + المبلغ المطلوب",
+   "en": "An invoice/declared value + the amount claimed",
+   "src": "ui"
+  },
+  "ui.98189": {
+   "ar": "قيمة غير معلنة → الإدارة",
+   "en": "An undeclared value → management",
+   "src": "ui"
+  },
+  "ui.98190": {
+   "ar": "تلف جسيم أو خلاف مع المستلم: محضر برقم.",
+   "en": "Serious damage or a dispute with the receiver: a numbered report.",
+   "src": "ui"
+  },
+  "ui.98191": {
+   "ar": "رقم المحضر",
+   "en": "The report number",
+   "src": "ui"
+  },
+  "ui.98192": {
+   "ar": "رفض → الإدارة",
+   "en": "A refusal → management",
+   "src": "ui"
+  },
+  "ui.98193": {
+   "ar": "التأخير بيتقاس بميعاد التسليم المتفق عليه، والسبب لازم يتكتب قبل ما الميعاد يعدّي مش بعده.",
+   "en": "Delay is measured against the agreed delivery date, and the reason must be written before the date passes, not",
+   "src": "ui"
+  },
+  "ui.98194": {
+   "ar": "وقت الوصول الجديد",
+   "en": "The new arrival time",
+   "src": "ui"
+  },
+  "ui.98195": {
+   "ar": "موقع العربية + الوقت المتوقع للوصول، من السواق مباشرة.",
+   "en": "The vehicle location + the expected arrival time, from the driver directly.",
+   "src": "ui"
+  },
+  "ui.98196": {
+   "ar": "الموقع ووقت الوصول المتوقع",
+   "en": "The location and the expected arrival time",
+   "src": "ui"
+  },
+  "ui.98197": {
+   "ar": "مفيش رد من السواق → مالك العربية",
+   "en": "No reply from the driver → the vehicle owner",
+   "src": "ui"
+  },
+  "ui.98198": {
+   "ar": "سبب التأخير",
+   "en": "The delay reason",
+   "src": "ui"
+  },
+  "ui.98199": {
+   "ar": "تحميل متأخر · طريق · عطل · جمارك · مستلم مش جاهز · جو. السبب يتكتب على النقلة.",
+   "en": "Late loading · road · breakdown · customs · receiver not ready · weather. The reason is written on the trip.",
+   "src": "ui"
+  },
+  "ui.98200": {
+   "ar": "السبب المكتوب",
+   "en": "The written reason",
+   "src": "ui"
+  },
+  "ui.98201": {
+   "ar": "سبب غير واضح → تصعيد",
+   "en": "An unclear reason → escalation",
+   "src": "ui"
+  },
+  "ui.98202": {
+   "ar": "إبلاغ العميل قبل الميعاد",
+   "en": "Informing the customer before the date",
+   "src": "ui"
+  },
+  "ui.98203": {
+   "ar": "العميل يعرف بالتأخير والوقت الجديد قبل ما ميعاد التسليم يعدّي.",
+   "en": "The customer knows about the delay and the new time before the delivery date passes.",
+   "src": "ui"
+  },
+  "ui.98204": {
+   "ar": "عميل كبير → مدير الحساب",
+   "en": "A major customer → the account manager",
+   "src": "ui"
+  },
+  "ui.98205": {
+   "ar": "عطلة/انتظار",
+   "en": "Detention/waiting",
+   "src": "ui"
+  },
+  "ui.98206": {
+   "ar": "لو التأخير من المستلم: سجّل وقت الوصول ووقت بدء التفريغ لحساب العطلة على القواعد المتعارف عليها.",
+   "en": "If the delay is from the receiver: record the arrival time and the unloading start time to calculate detention on the current rules",
+   "src": "ui"
+  },
+  "ui.98207": {
+   "ar": "وقت الوصول وبدء التفريغ",
+   "en": "The arrival time and the unloading start",
+   "src": "ui"
+  },
+  "ui.98208": {
+   "ar": "عطلة فوق اليوم → الحسابات",
+   "en": "Detention over a day → accounts",
+   "src": "ui"
+  },
+  "ui.98209": {
+   "ar": "إعفاء من غرامة التأخير",
+   "en": "An exemption from the late fee",
+   "src": "ui"
+  },
+  "ui.98210": {
+   "ar": "لو السبب خارج السيطرة (حجز، جمارك، جو): سجّل الإعفاء بسببه على النقلة قبل الإقفال.",
+   "en": "If the cause is beyond control (a hold, customs, weather): record the exemption with its reason on the trip before closing.",
+   "src": "ui"
+  },
+  "ui.98211": {
+   "ar": "سبب الإعفاء",
+   "en": "The exemption reason",
+   "src": "ui"
+  },
+  "ui.98212": {
+   "ar": "غرامة اتخصمت بالغلط → الحسابات",
+   "en": "A fine deducted by mistake → accounts",
+   "src": "ui"
+  },
+  "ui.98213": {
+   "ar": "نزاع مالي مع العميل أو الوكيل",
+   "en": "A financial dispute with the customer or the agent",
+   "src": "ui"
+  },
+  "ui.98214": {
+   "ar": "الفلوس المتنازع عليها بتتحجز — مفيش خصم أو صرف قبل قرار مكتوب.",
+   "en": "The disputed money is held — no deduction or payment before a written decision.",
+   "src": "ui"
+  },
+  "ui.98215": {
+   "ar": "حدد المبلغ المتنازع عليه",
+   "en": "Set the disputed amount",
+   "src": "ui"
+  },
+  "ui.98216": {
+   "ar": "الرقم بالظبط: فاتورة · بند · خصم · عطلة · غرامة. الرقم بيتسجل في خانة المطالبة على الحادث.",
+   "en": "The exact figure: invoice · item · discount · detention · fine. The figure is recorded in the claim field on the",
+   "src": "ui"
+  },
+  "ui.98217": {
+   "ar": "المبلغ + المستند اللي عليه الخلاف",
+   "en": "The amount + the document the dispute is about",
+   "src": "ui"
+  },
+  "ui.98218": {
+   "ar": "مبلغ كبير → الإدارة",
+   "en": "A large amount → management",
+   "src": "ui"
+  },
+  "ui.98219": {
+   "ar": "احجز المبلغ",
+   "en": "Hold the amount",
+   "src": "ui"
+  },
+  "ui.98220": {
+   "ar": "المبلغ المتنازع عليه بيتحجز من مستحق الطرف التاني لحد القرار. النقلة بتتقفل ماليًا عادي — الحجز بيمنع الصرف مش الإقفال.",
+   "en": "The disputed amount is held from the other party's dues until the decision. The trip is financially closed as soon as",
+   "src": "ui"
+  },
+  "ui.98221": {
+   "ar": "المبلغ المحتجز على النقلة",
+   "en": "The amount held on the trip",
+   "src": "ui"
+  },
+  "ui.98222": {
+   "ar": "صرف اتم قبل الحجز → وقف فوري",
+   "en": "A payment already went out → stop immediately",
+   "src": "ui"
+  },
+  "ui.98223": {
+   "ar": "لمّ المستندات",
+   "en": "Gather the documents",
+   "src": "ui"
+  },
+  "ui.98224": {
+   "ar": "العقد/الاتفاق · عرض السعر · البوليصة · الفواتير · إثبات التسليم · مراسلات الاتفاق على الرقم.",
+   "en": "The contract/agreement · the quote · the bill of lading · the invoices · proof of delivery · the correspondence agreeing",
+   "src": "ui"
+  },
+  "ui.98225": {
+   "ar": "قايمة المستندات",
+   "en": "The document list",
+   "src": "ui"
+  },
+  "ui.98226": {
+   "ar": "اتفاق شفهي بس → مكتوب من الطرفين",
+   "en": "A verbal agreement only → written by both parties",
+   "src": "ui"
+  },
+  "ui.98227": {
+   "ar": "موقف ديزل مكتوب",
+   "en": "Diziel's position in writing",
+   "src": "ui"
+  },
+  "ui.98228": {
+   "ar": "سطرين: إحنا بنطلب إيه وبالدليل إيه. من غير لغة تهديد.",
+   "en": "Two lines: what we ask for and on what evidence. Without threatening language.",
+   "src": "ui"
+  },
+  "ui.98229": {
+   "ar": "الحسابات + الإدارة",
+   "en": "Accounts + management",
+   "src": "ui"
+  },
+  "ui.98230": {
+   "ar": "نص الموقف",
+   "en": "The position text",
+   "src": "ui"
+  },
+  "ui.98231": {
+   "ar": "الطرف رافض → تصعيد للإدارة",
+   "en": "The party refuses → escalate to management",
+   "src": "ui"
+  },
+  "ui.98232": {
+   "ar": "قرار التسوية",
+   "en": "The settlement decision",
+   "src": "ui"
+  },
+  "ui.98233": {
+   "ar": "سداد كامل · خصم جزئي · رفض. القرار باسم صاحبه ووقته، والحجز بيتفك بالرقم النهائي.",
+   "en": "Full payment · partial deduction · refusal. The decision in its owner's name and time, and the hold is released with the final number.",
+   "src": "ui"
+  },
+  "ui.98234": {
+   "ar": "قرار التسوية والرقم",
+   "en": "The settlement decision and number",
+   "src": "ui"
+  },
+  "ui.98235": {
+   "ar": "اللجوء للقانون",
+   "en": "Going to law",
+   "src": "ui"
+  },
+  "ui.98236": {
+   "ar": "لو التسوية فشلت: الملف يتحوّل للمحامي بكل المستندات. مفيش خطوة قانونية من غير موافقة الإدارة.",
+   "en": "If the settlement fails: the file moves to the lawyer with all the documents. No legal step without the approval of",
+   "src": "ui"
+  },
+  "ui.98237": {
+   "ar": "قرار التحويل ومستنداته",
+   "en": "The referral decision and its documents",
+   "src": "ui"
+  },
+  "ui.98238": {
+   "ar": "الشكوى بتتقفل برضا العميل أو بسبب مكتوب — مش بالسكوت.",
+   "en": "A complaint closes with the customer's satisfaction or a written reason — not with silence.",
+   "src": "ui"
+  },
+  "ui.98239": {
+   "ar": "استلام الشكوى",
+   "en": "Receiving the complaint",
+   "src": "ui"
+  },
+  "ui.98240": {
+   "ar": "سجّل الشكوى على النقلة/العميل بنصها ووقتها، وابعت للعميل «وصلت وهنرد خلال …».",
+   "en": "Record the complaint on the trip/customer with its text and time, and tell the customer «received, we will reply within …».",
+   "src": "ui"
+  },
+  "ui.98241": {
+   "ar": "خدمة العملاء/التشغيل",
+   "en": "Customer service/operations",
+   "src": "ui"
+  },
+  "ui.98242": {
+   "ar": "نص الشكوى + وقت الاستلام",
+   "en": "The complaint text + the receipt time",
+   "src": "ui"
+  },
+  "ui.98243": {
+   "ar": "شكوى عميل كبير → مدير الحساب",
+   "en": "A major customer's complaint → the account manager",
+   "src": "ui"
+  },
+  "ui.98244": {
+   "ar": "مسؤول واحد",
+   "en": "One owner",
+   "src": "ui"
+  },
+  "ui.98245": {
+   "ar": "حدد مسؤول واحد للشكوى. الشكوى اللي ليها مسؤولين بتتوه.",
+   "en": "Set one owner for the complaint. A complaint with several owners gets lost.",
+   "src": "ui"
+  },
+  "ui.98246": {
+   "ar": "مفيش مسؤول → المدير",
+   "en": "No owner → the manager",
+   "src": "ui"
+  },
+  "ui.98247": {
+   "ar": "الوقائع",
+   "en": "The facts",
+   "src": "ui"
+  },
+  "ui.98248": {
+   "ar": "افتح النقلة والسجل: المراحل والتوقيتات والصور والمراسلات. الشكوى بتتحاكم على الوقائع مش على الانطباع.",
+   "en": "Open the trip and the log: the stages, timings, photos and correspondence. The complaint is judged on the facts",
+   "src": "ui"
+  },
+  "ui.98249": {
+   "ar": "ملخص الوقائع",
+   "en": "The facts summary",
+   "src": "ui"
+  },
+  "ui.98250": {
+   "ar": "وقائع ناقصة → استكمال",
+   "en": "Missing facts → complete them",
+   "src": "ui"
+  },
+  "ui.98251": {
+   "ar": "رد مكتوب للعميل",
+   "en": "A written reply to the customer",
+   "src": "ui"
+  },
+  "ui.98252": {
+   "ar": "رد واحد واضح: إحنا عملنا إيه، هنعمل إيه، وامتى. من غير وعود مالية من غير اعتماد.",
+   "en": "One clear reply: what we did, what we will do, and when. Without financial promises without approval.",
+   "src": "ui"
+  },
+  "ui.98253": {
+   "ar": "نص الرد",
+   "en": "The reply text",
+   "src": "ui"
+  },
+  "ui.98254": {
+   "ar": "تعويض مطلوب → الإدارة",
+   "en": "Compensation requested → management",
+   "src": "ui"
+  },
+  "ui.98255": {
+   "ar": "إقفال الشكوى",
+   "en": "Closing the complaint",
+   "src": "ui"
+  },
+  "ui.98256": {
+   "ar": "رضا العميل أو سبب عدم الرضا مكتوب، والحادث بيتقفل بالحل.",
+   "en": "The customer's satisfaction or the written reason for dissatisfaction, and the incident closes with the resolution.",
+   "src": "ui"
+  },
+  "ui.98257": {
+   "ar": "الحل/القرار",
+   "en": "The resolution/decision",
+   "src": "ui"
+  },
+  "ui.98258": {
+   "ar": "العميل لسه غاضب → الإدارة",
+   "en": "The customer is still upset → management",
+   "src": "ui"
+  },
+  "ui.98259": {
+   "ar": "شكوى مورد (مالك/وكيل/سواق)",
+   "en": "A supplier complaint (owner/agent/driver)",
+   "src": "ui"
+  },
+  "ui.98260": {
+   "ar": "المورد جزء من الشغل — شكوته بتتسجل وتتقفل زي شكوى العميل بالظبط.",
+   "en": "The supplier is part of the work — their complaint is recorded and closed exactly like a customer complaint.",
+   "src": "ui"
+  },
+  "ui.98261": {
+   "ar": "سجّل الشكوى بنصها ووقتها واربطها بالنقلة/العربية.",
+   "en": "Record the complaint with its text and time and link it to the trip/vehicle.",
+   "src": "ui"
+  },
+  "ui.98262": {
+   "ar": "نص الشكوى",
+   "en": "The complaint text",
+   "src": "ui"
+  },
+  "ui.98263": {
+   "ar": "شكوى عن فلوس → الحسابات",
+   "en": "A complaint about money → accounts",
+   "src": "ui"
+  },
+  "ui.98264": {
+   "ar": "مراجعة المستحقات",
+   "en": "Review the dues",
+   "src": "ui"
+  },
+  "ui.98265": {
+   "ar": "لو الشكوى مالية: راجع مستحقاته على النقلة والتسوية والدفعات قبل أي رد.",
+   "en": "If the complaint is financial: review their dues on the trip, the settlement and the payments before any reply.",
+   "src": "ui"
+  },
+  "ui.98266": {
+   "ar": "كشف المستحقات",
+   "en": "The dues statement",
+   "src": "ui"
+  },
+  "ui.98267": {
+   "ar": "فرق غير مبرر → الإدارة",
+   "en": "An unjustified difference → management",
+   "src": "ui"
+  },
+  "ui.98268": {
+   "ar": "رد مكتوب",
+   "en": "A written reply",
+   "src": "ui"
+  },
+  "ui.98269": {
+   "ar": "رد واحد واضح بالموقف والخطوة الجاية والوقت.",
+   "en": "One clear reply with the position, the next step and the time.",
+   "src": "ui"
+  },
+  "ui.98270": {
+   "ar": "التشغيل/الحسابات",
+   "en": "Operations/accounts",
+   "src": "ui"
+  },
+  "ui.98271": {
+   "ar": "مورد مهم → الإدارة",
+   "en": "An important supplier → management",
+   "src": "ui"
+  },
+  "ui.98272": {
+   "ar": "الإقفال",
+   "en": "The closing",
+   "src": "ui"
+  },
+  "ui.98273": {
+   "ar": "الحل مكتوب، أو سبب عدم الحل. لو السبب في ديزل: يتصلح ويتسجل.",
+   "en": "A written resolution, or the reason it was not resolved. If the reason is Diziel's: fix it and record it.",
+   "src": "ui"
+  },
+  "ui.98274": {
+   "ar": "مخالفة أو غرامة",
+   "en": "A violation or a fine",
+   "src": "ui"
+  },
+  "ui.98275": {
+   "ar": "الغرامة بند مالي على النقلة — لازم مستند وسبب وقرار مين يتحملها.",
+   "en": "The fine is a financial item on the trip — it needs a document, a reason and a decision on who bears it.",
+   "src": "ui"
+  },
+  "ui.98276": {
+   "ar": "إيصال المخالفة/الغرامة: الجهة، الرقم، التاريخ، المبلغ، وسببها.",
+   "en": "The violation/fine receipt: the authority, the number, the date, the amount and its reason.",
+   "src": "ui"
+  },
+  "ui.98277": {
+   "ar": "السواق/التشغيل",
+   "en": "The driver/operations",
+   "src": "ui"
+  },
+  "ui.98278": {
+   "ar": "صورة الإيصال",
+   "en": "A photo of the receipt",
+   "src": "ui"
+  },
+  "ui.98279": {
+   "ar": "مفيش إيصال → مرفوضة",
+   "en": "No receipt → rejected",
+   "src": "ui"
+  },
+  "ui.98280": {
+   "ar": "مين يتحملها",
+   "en": "Who bears it",
+   "src": "ui"
+  },
+  "ui.98281": {
+   "ar": "السواق · المالك · ديزل · العميل — حسب السبب والاتفاق. القرار يتكتب.",
+   "en": "The driver · the owner · Diziel · the customer — according to the reason and the agreement. The decision is written.",
+   "src": "ui"
+  },
+  "ui.98282": {
+   "ar": "القرار وسببه",
+   "en": "The decision and its reason",
+   "src": "ui"
+  },
+  "ui.98283": {
+   "ar": "تحميلها على الحساب",
+   "en": "Charging it to the account",
+   "src": "ui"
+  },
+  "ui.98284": {
+   "ar": "تتسجل على النقلة/العربية في مكانها الصح، وتظهر في التسوية.",
+   "en": "It is recorded on the trip/vehicle in the right place, and appears in the settlement.",
+   "src": "ui"
+  },
+  "ui.98285": {
+   "ar": "الاعتراض",
+   "en": "The objection",
+   "src": "ui"
+  },
+  "ui.98286": {
+   "ar": "لو الغرامة ظلم: الاعتراض بيبدأ قبل انتهاء مدة الاعتراض المكتوبة على الإيصال.",
+   "en": "If the fine is unjust: the objection starts before the objection period written on the receipt ends.",
+   "src": "ui"
+  },
+  "ui.98287": {
+   "ar": "رقم الاعتراض",
+   "en": "The objection number",
+   "src": "ui"
+  },
+  "ui.98288": {
+   "ar": "التقييم السلبي بلاغ تشغيلي مش رأي — بيتقرا ويتحول لإجراء.",
+   "en": "A negative rating is an operational report, not an opinion — it is read and turned into an action.",
+   "src": "ui"
+  },
+  "ui.98289": {
+   "ar": "اقرا التقييم",
+   "en": "Read the rating",
+   "src": "ui"
+  },
+  "ui.98290": {
+   "ar": "مين قيّم، على أي نقلة، والنص بالكامل. التقييمات بتتقرا كلها مش اللي واخدة نجمة واحدة بس.",
+   "en": "Who rated, on which trip, and the full text. All ratings are read, not only the one-star",
+   "src": "ui"
+  },
+  "ui.98291": {
+   "ar": "نص التقييم",
+   "en": "The rating text",
+   "src": "ui"
+  },
+  "ui.98292": {
+   "ar": "تقييم من عميل كبير → مدير الحساب",
+   "en": "A rating from a major customer → the account manager",
+   "src": "ui"
+  },
+  "ui.98293": {
+   "ar": "اتأكد من الواقعة",
+   "en": "Verify the incident",
+   "src": "ui"
+  },
+  "ui.98294": {
+   "ar": "راجع النقلة والسجل. فيه سبب حقيقي ولا سوء فهم؟",
+   "en": "Review the trip and the log. Is there a real cause or a misunderstanding?",
+   "src": "ui"
+  },
+  "ui.98295": {
+   "ar": "تصحيح للعميل، أو تدريب/تنبيه للسواق، أو تعديل إجراء. الإجراء يتسجل.",
+   "en": "A correction to the customer, or training/a warning for the driver, or a procedure change. The action is recorded.",
+   "src": "ui"
+  },
+  "ui.98296": {
+   "ar": "تكرار من نفس السواق → ملفه",
+   "en": "A repeat from the same driver → their file",
+   "src": "ui"
+  },
+  "ui.98297": {
+   "ar": "اتقفلت بالإجراء، والحادث بيتقفل بالحل.",
+   "en": "It was closed with the action, and the incident closes with the resolution.",
+   "src": "ui"
+  },
+  "ui.98298": {
+   "ar": "الغش بيفسد التسعير والتسوية — التثبيت قبل أي اتهام، والاتهام مش من شغل التشغيل.",
+   "en": "Fraud corrupts pricing and settlement — establish the facts before any accusation, and accusing is not operations' job.",
+   "src": "ui"
+  },
+  "ui.98299": {
+   "ar": "وقّف التسوية",
+   "en": "Stop the settlement",
+   "src": "ui"
+  },
+  "ui.98300": {
+   "ar": "أوقف تسوية النقلة والفاتورة المرتبطة قبل أي صرف أو خصم.",
+   "en": "Stop the trip settlement and the linked invoice before any payment or deduction.",
+   "src": "ui"
+  },
+  "ui.98301": {
+   "ar": "حالة التسوية موقوفة",
+   "en": "The settlement status is stopped",
+   "src": "ui"
+  },
+  "ui.98302": {
+   "ar": "صرف اتم → الإدارة فورًا",
+   "en": "A payment went out → management immediately",
+   "src": "ui"
+  },
+  "ui.98303": {
+   "ar": "الوزن التاني",
+   "en": "The second weight",
+   "src": "ui"
+  },
+  "ui.98304": {
+   "ar": "وزن على ميزان تاني (ميزان محايد أو ميزان العميل) بنفس الحمولة، وسجّل قراءة الميزانين والصور.",
+   "en": "A weight on another weighbridge (a neutral one or the customer's) with the same load, and record both readings",
+   "src": "ui"
+  },
+  "ui.98305": {
+   "ar": "قراءتين موثقتين + صور",
+   "en": "Two documented readings + photos",
+   "src": "ui"
+  },
+  "ui.98306": {
+   "ar": "ميزان تاني مش متاح → التشغيل يوثّق",
+   "en": "No second weighbridge available → operations records it",
+   "src": "ui"
+  },
+  "ui.98307": {
+   "ar": "فحص المستندات",
+   "en": "Checking the documents",
+   "src": "ui"
+  },
+  "ui.98308": {
+   "ar": "البوليصة · تصريح الحمولة · رخصة العربية · إذن التحميل: مطابقة ولا فيه تعديل أو توقيع ناقص؟",
+   "en": "The bill of lading · the cargo permit · the vehicle licence · the loading permit: do they match or is there an edit or a signature",
+   "src": "ui"
+  },
+  "ui.98309": {
+   "ar": "قايمة الفروق",
+   "en": "The differences list",
+   "src": "ui"
+  },
+  "ui.98310": {
+   "ar": "تزوير واضح → الإدارة والمحامي",
+   "en": "Clear forgery → management and the lawyer",
+   "src": "ui"
+  },
+  "ui.98311": {
+   "ar": "مقارنة الأرقام",
+   "en": "Comparing the figures",
+   "src": "ui"
+  },
+  "ui.98312": {
+   "ar": "وزن التحميل مقابل وزن التسليم مقابل المعلن في الطلب — الفرق ونسبته.",
+   "en": "The loading weight against the delivery weight against what was declared in the order — the difference and its ratio.",
+   "src": "ui"
+  },
+  "ui.98313": {
+   "ar": "جدول الفرق",
+   "en": "The difference table",
+   "src": "ui"
+  },
+  "ui.98314": {
+   "ar": "فرق فوق الحد المسموح → الإدارة",
+   "en": "A difference above the allowed limit → management",
+   "src": "ui"
+  },
+  "ui.98315": {
+   "ar": "تصحيح الرقم وتسوية الفرق، أو رفض البضاعة/الفاتورة. القرار مكتوب بسببه. مفيش اتهام شخصي في أي مستند.",
+   "en": "Correct the figure and settle the difference, or reject the cargo/invoice. The decision is written with its reason. No personal accusation",
+   "src": "ui"
+  },
+  "ui.98316": {
+   "ar": "خلاف مع العميل → نزاع مالي",
+   "en": "A dispute with the customer → a financial dispute",
+   "src": "ui"
+  },
+  "ui.98317": {
+   "ar": "الحجز بيوقف العربية والحمولة — العدّاد بيتوقف والنقلة بتتعلم معفي من التأخير.",
+   "en": "The hold stops the vehicle and the cargo — the clock stops and the trip is marked exempt from delay.",
+   "src": "ui"
+  },
+  "ui.98318": {
+   "ar": "اعرف سبب الحجز",
+   "en": "Find out the reason for the hold",
+   "src": "ui"
+  },
+  "ui.98319": {
+   "ar": "مرور ولا جمارك؟ إيه المستند المطلوب؟ رقم المحضر/الإيصال واسم الجهة والمسؤول.",
+   "en": "Traffic or customs? What document is needed? The report/receipt number and the authority and officer's name.",
+   "src": "ui"
+  },
+  "ui.98320": {
+   "ar": "صورة المحضر/الإيصال",
+   "en": "A photo of the report/receipt",
+   "src": "ui"
+  },
+  "ui.98321": {
+   "ar": "حجز بضاعة → التشغيل فورًا",
+   "en": "Cargo held → operations immediately",
+   "src": "ui"
+  },
+  "ui.98322": {
+   "ar": "التشغيل يعرف المكان والجهة ورقم المسؤول — عشان يتحرك بالورق بدل ما يتحرك بالسؤال.",
+   "en": "Operations learns the place, the authority and the officer's number — so they move with paper instead of asking.",
+   "src": "ui"
+  },
+  "ui.98323": {
+   "ar": "بيانات الجهة",
+   "en": "The authority details",
+   "src": "ui"
+  },
+  "ui.98324": {
+   "ar": "مفيش رد → مدير التشغيل",
+   "en": "No reply → the operations manager",
+   "src": "ui"
+  },
+  "ui.98325": {
+   "ar": "لمّ الورق",
+   "en": "Gather the papers",
+   "src": "ui"
+  },
+  "ui.98326": {
+   "ar": "رخصة العربية والسواق · البوليصة · تصريح الحمولة · إذن التحميل — نسخ واضحة.",
+   "en": "The vehicle and driver licence · the bill of lading · the cargo permit · the loading permit — clear copies.",
+   "src": "ui"
+  },
+  "ui.98327": {
+   "ar": "ورق ناقص → إدارة",
+   "en": "Missing papers → management",
+   "src": "ui"
+  },
+  "ui.98328": {
+   "ar": "إبلاغ العميل",
+   "en": "Informing the customer",
+   "src": "ui"
+  },
+  "ui.98329": {
+   "ar": "العميل يعرف بالحجز وأثره على موعد التسليم قبل ما يسأل.",
+   "en": "The customer knows about the hold and its effect on the delivery date before they ask.",
+   "src": "ui"
+  },
+  "ui.98330": {
+   "ar": "نص الرسالة",
+   "en": "The message text",
+   "src": "ui"
+  },
+  "ui.98331": {
+   "ar": "بضاعة قابلة للتلف → أولوية",
+   "en": "Perishable cargo → priority",
+   "src": "ui"
+  },
+  "ui.98332": {
+   "ar": "فك الحجز",
+   "en": "Releasing the hold",
+   "src": "ui"
+  },
+  "ui.98333": {
+   "ar": "سجّل تاريخ الفك وعدد أيام الحجز. الأيام بتتمدد على ميعاد التسليم والنقلة بتتعلم معفي من التأخير.",
+   "en": "Record the release date and the number of days held. The days extend the delivery date and the trip is marked exempt",
+   "src": "ui"
+  },
+  "ui.98334": {
+   "ar": "تاريخ الفك + عدد الأيام",
+   "en": "The release date + the number of days",
+   "src": "ui"
+  },
+  "ui.98335": {
+   "ar": "حجز فوق ٣ أيام → الإدارة",
+   "en": "A hold over 3 days → management",
+   "src": "ui"
+  },
+  "ui.98336": {
+   "ar": "تكلفة الحجز",
+   "en": "The cost of the hold",
+   "src": "ui"
+  },
+  "ui.98337": {
+   "ar": "أرضية/غرامة/مصاريف فك — على مين؟ قرار مكتوب قبل ما تتحمل على الحساب.",
+   "en": "Ground rent/fine/release fees — who bears them? A written decision before charging them to the account.",
+   "src": "ui"
+  },
+  "ui.98338": {
+   "ar": "القرار والمبلغ",
+   "en": "The decision and the amount",
+   "src": "ui"
+  },
+  "ui.98339": {
+   "ar": "وفاة (سواق أو حد في الطريق أو الحمولة)",
+   "en": "Death (a driver or someone on the road or the cargo)",
+   "src": "ui"
+  },
+  "ui.98340": {
+   "ar": "أخطر نوع. الترتيب: الأرواح والكرامة أولًا، وبعدها الإبلاغ الرسمي، وبعدها الشغل.",
+   "en": "The most serious type. The order: lives and dignity first, then the official reporting, then the work.",
+   "src": "ui"
+  },
+  "ui.98341": {
+   "ar": "اتصل بالإسعاف والنجدة فورًا. ممنوع أي تصوير للجثة أو للضحايا، وممنوع أي تصريح للصحافة.",
+   "en": "Call the ambulance and the police immediately. Photographing the body or the victims is forbidden, and no statement to the press",
+   "src": "ui"
+  },
+  "ui.98342": {
+   "ar": "السواق/أقرب شخص",
+   "en": "The driver/the closest person",
+   "src": "ui"
+  },
+  "ui.98343": {
+   "ar": "وقت الاتصال",
+   "en": "The call time",
+   "src": "ui"
+  },
+  "ui.98344": {
+   "ar": "سلسلة الإبلاغ",
+   "en": "The reporting chain",
+   "src": "ui"
+  },
+  "ui.98345": {
+   "ar": "التشغيل → الإدارة → المالك/الوكيل → السواق ومسؤولو ديزل. سلسلة واحدة، ومفيش إبلاغ منفرد من أي حد تاني.",
+   "en": "Operations → management → the owner/agent → the driver and Diziel's officers. One chain, and no reporting",
+   "src": "ui"
+  },
+  "ui.98346": {
+   "ar": "سجل الإبلاغ بالوقت والأسماء",
+   "en": "The reporting log with times and names",
+   "src": "ui"
+  },
+  "ui.98347": {
+   "ar": "وقف النقلة",
+   "en": "Stopping the trip",
+   "src": "ui"
+  },
+  "ui.98348": {
+   "ar": "النقلة بتتوقف فورًا وتتعلم «متوقفة — وفاة». مفيش تحميل ولا تفريغ ولا تحريك للعربية إلا بقرار رسمي.",
+   "en": "The trip stops immediately and is marked «stopped — death». No loading, unloading or moving of the vehicles",
+   "src": "ui"
+  },
+  "ui.98349": {
+   "ar": "الجهات",
+   "en": "The authorities",
+   "src": "ui"
+  },
+  "ui.98350": {
+   "ar": "محضر الشرطة والطب الشرعي ونيابة/جهة العمل حسب الحالة. ديزل بتتعاون بالورق، ومفيش أي إقرار مسؤولية.",
+   "en": "The police report, forensic medicine and the prosecution/labour authority as the case requires. Diziel cooperates with paper, and no",
+   "src": "ui"
+  },
+  "ui.98351": {
+   "ar": "الإدارة + المحامي",
+   "en": "Management + the lawyer",
+   "src": "ui"
+  },
+  "ui.98352": {
+   "ar": "رقم المحضر والجهة",
+   "en": "The report number and the authority",
+   "src": "ui"
+  },
+  "ui.98353": {
+   "ar": "أي طلب تعويض فوري → المحامي",
+   "en": "Any immediate compensation request → the lawyer",
+   "src": "ui"
+  },
+  "ui.98354": {
+   "ar": "التواصل مع الأهل",
+   "en": "Contacting the family",
+   "src": "ui"
+  },
+  "ui.98355": {
+   "ar": "مسؤول واحد من ديزل بيتواصل مع أهل المتوفي، بأسلوب محترم، ومن غير أي وعد مالي من غير اعتماد.",
+   "en": "One officer from Diziel contacts the deceased's family, respectfully, and without any financial promise from",
+   "src": "ui"
+  },
+  "ui.98356": {
+   "ar": "اسم المسؤول وسجل التواصل",
+   "en": "The officer's name and the contact log",
+   "src": "ui"
+  },
+  "ui.98357": {
+   "ar": "إعادة الإسناد",
+   "en": "Reassignment",
+   "src": "ui"
+  },
+  "ui.98358": {
+   "ar": "لو الحمولة لسه في الطريق: قرار إعادة إسناد مستحق خلال ٢٤ ساعة مع عربية وسواق بديل.",
+   "en": "If the cargo is still on the way: a reassignment decision due within 24 hours with a replacement vehicle and driver",
+   "src": "ui"
+  },
+  "ui.98359": {
+   "ar": "قرار إعادة الإسناد",
+   "en": "The reassignment decision",
+   "src": "ui"
+  },
+  "ui.98360": {
+   "ar": "حمولة قابلة للتلف → أولوية",
+   "en": "Perishable cargo → priority",
+   "src": "ui"
+  },
+  "ui.98361": {
+   "ar": "مراجعة وتوثيق",
+   "en": "Review and documentation",
+   "src": "ui"
+  },
+  "ui.98362": {
+   "ar": "ملف كامل: المحضر، المراسلات، قرارات النقلة، والمطالبات. التدقيق قبل أي كلام مالي.",
+   "en": "A complete file: the report, the correspondence, the trip decisions and the claims. The audit before any financial talk",
+   "src": "ui"
+  },
+  "ui.98363": {
+   "ar": "ملف الحادث",
+   "en": "The accident file",
+   "src": "ui"
+  },
+  "ui.98364": {
+   "ar": "سرقة البضاعة",
+   "en": "Cargo theft",
+   "src": "ui"
+  },
+  "ui.98365": {
+   "ar": "أول ٣٠ دقيقة هي اللي بتحدد لو البضاعة هترجع — التبليغ السريع أهم من التصوير.",
+   "en": "The first 30 minutes decide whether the cargo comes back — fast reporting matters more than photographing.",
+   "src": "ui"
+  },
+  "ui.98366": {
+   "ar": "بلّغ الشرطة فورًا",
+   "en": "Notify the police immediately",
+   "src": "ui"
+  },
+  "ui.98367": {
+   "ar": "اتصل بالنجدة واتحرك لأقرب قسم. رقم المحضر هو أساس أي مطالبة.",
+   "en": "Call the police and go to the nearest station. The report number is the basis of any claim.",
+   "src": "ui"
+  },
+  "ui.98368": {
+   "ar": "مفيش محضر → المطالبة بتتوقف",
+   "en": "No report → the claim stops",
+   "src": "ui"
+  },
+  "ui.98369": {
+   "ar": "التشغيل يعرف المكان والوقت وآخر موقع معروف للعربية، ويبلّغ مالك العربية.",
+   "en": "Operations learns the place, the time and the vehicle's last known location, and notifies the vehicle owner.",
+   "src": "ui"
+  },
+  "ui.98370": {
+   "ar": "آخر موقع + وقت",
+   "en": "The last location + time",
+   "src": "ui"
+  },
+  "ui.98371": {
+   "ar": "المكان زي ما هو",
+   "en": "The place as it is",
+   "src": "ui"
+  },
+  "ui.98372": {
+   "ar": "ممنوع ترتيب أو تحريك أي حاجة في مكان السرقة قبل معاينة الشرطة/التأمين.",
+   "en": "Arranging or moving anything at the theft scene before the police/insurance inspection is forbidden.",
+   "src": "ui"
+  },
+  "ui.98373": {
+   "ar": "صور المكان",
+   "en": "Photos of the place",
+   "src": "ui"
+  },
+  "ui.98374": {
+   "ar": "صاحب البضاعة يعرف فورًا: الكمية المسروقة، المحضر، والخطوة الجاية.",
+   "en": "The cargo owner knows immediately: the quantity stolen, the report, and the next step.",
+   "src": "ui"
+  },
+  "ui.98375": {
+   "ar": "عميل كبير → الإدارة",
+   "en": "A major customer → management",
+   "src": "ui"
+  },
+  "ui.98376": {
+   "ar": "قيمة المسروق",
+   "en": "The value stolen",
+   "src": "ui"
+  },
+  "ui.98377": {
+   "ar": "قيمة البضاعة المعلنة والكمية المسروقة من البوليصة والفاتورة، وتسجيلها في خانة المطالبة.",
+   "en": "The declared cargo value and the quantity stolen from the bill of lading and the invoice, and recording it in the",
+   "src": "ui"
+  },
+  "ui.98378": {
+   "ar": "الفاتورة + الكمية",
+   "en": "The invoice + the quantity",
+   "src": "ui"
+  },
+  "ui.98379": {
+   "ar": "متابعة المحضر",
+   "en": "Following up the report",
+   "src": "ui"
+  },
+  "ui.98380": {
+   "ar": "متابعة أسبوعية مع القسم/النيابة لحد نتيجة، وكل متابعة بتتسجل على الحادث.",
+   "en": "Weekly follow-up with the station/prosecution until a result, and every follow-up is recorded on the accident.",
+   "src": "ui"
+  },
+  "ui.98381": {
+   "ar": "سجل المتابعة",
+   "en": "The follow-up log",
+   "src": "ui"
+  },
+  "ui.98382": {
+   "ar": "العربية أو السولار — نفس المسار: بلاغ فوري، مكان زي ما هو، ومطالبة موثقة.",
+   "en": "The vehicle or the diesel — the same path: immediate reporting, the place as it is, and a documented claim.",
+   "src": "ui"
+  },
+  "ui.98383": {
+   "ar": "بلّغ الشرطة",
+   "en": "Notify the police",
+   "src": "ui"
+  },
+  "ui.98384": {
+   "ar": "النجدة فورًا ورقم المحضر. سرقة العربية أو السولار جريمة مش خلاف تشغيلي.",
+   "en": "The police immediately and the report number. Vehicle or diesel theft is a crime, not an operational dispute.",
+   "src": "ui"
+  },
+  "ui.98385": {
+   "ar": "السواق/المالك",
+   "en": "The driver/owner",
+   "src": "ui"
+  },
+  "ui.98386": {
+   "ar": "إخطار التشغيل والمالك",
+   "en": "Notifying operations and the owner",
+   "src": "ui"
+  },
+  "ui.98387": {
+   "ar": "التشغيل بيعرف، والمالك بيعرف من التشغيل مش من السواق.",
+   "en": "Operations knows, and the owner learns from operations, not from the driver.",
+   "src": "ui"
+  },
+  "ui.98388": {
+   "ar": "سجل الإبلاغ",
+   "en": "The reporting log",
+   "src": "ui"
+  },
+  "ui.98389": {
+   "ar": "آخر إحداثيات من النظام/التطبيق، وأي أثر (كاميرات، شهود).",
+   "en": "The last coordinates from the system/app, and any trace (cameras, witnesses).",
+   "src": "ui"
+  },
+  "ui.98390": {
+   "ar": "لو سرقة سولار",
+   "en": "If it is diesel theft",
+   "src": "ui"
+  },
+  "ui.98391": {
+   "ar": "قراءة السولار قبل وبعد، الكمية، وسجل التعبئة الأخير — عشان الفرق يبقى رقم مش كلام.",
+   "en": "The diesel reading before and after, the quantity, and the last fill-up log — so the difference is a number, not a story",
+   "src": "ui"
+  },
+  "ui.98392": {
+   "ar": "قراءتين + سجل التعبئة",
+   "en": "Two readings + the fill-up log",
+   "src": "ui"
+  },
+  "ui.98393": {
+   "ar": "فرق كبير → الحسابات",
+   "en": "A large difference → accounts",
+   "src": "ui"
+  },
+  "ui.98394": {
+   "ar": "المطالبة",
+   "en": "The claim",
+   "src": "ui"
+  },
+  "ui.98395": {
+   "ar": "التأمين (لو التغطية شاملة) والمطالبة بالكمية/القيمة — بالمستندات.",
+   "en": "Insurance (if the cover is comprehensive) and the claim for the quantity/value — with documents.",
+   "src": "ui"
+  },
+  "ui.98396": {
+   "ar": "ملف المطالبة",
+   "en": "The claim file",
+   "src": "ui"
+  },
+  "ui.98397": {
+   "ar": "بديل للنقلة",
+   "en": "A replacement for the trip",
+   "src": "ui"
+  },
+  "ui.98398": {
+   "ar": "لو العربية اتسرقت وهي محمّلة: قرار بديل للحمولة قبل ما تبوظ.",
+   "en": "If the vehicle was stolen while loaded: a replacement decision for the cargo before it spoils.",
+   "src": "ui"
+  },
+  "ui.98399": {
+   "ar": "إجراء عام (أي نوع تاني)",
+   "en": "A general procedure (any other type)",
+   "src": "ui"
+  },
+  "ui.98400": {
+   "ar": "لو النوع مالوش إجراء مخصوص: سجّل، ثبّت، عيّن مسؤول، وأبلغ — وبعدها اقترح إجراء للنوع ده.",
+   "en": "If the type has no specific procedure: record, establish the facts, assign an owner, and notify — then propose a procedure for",
+   "src": "ui"
+  },
+  "ui.98401": {
+   "ar": "سجّل الواقعة",
+   "en": "Record the incident",
+   "src": "ui"
+  },
+  "ui.98402": {
+   "ar": "نوعها، مكانها، وقتها، والنقلة والعربية والسواق لو ليها علاقة.",
+   "en": "Its type, place, time, and the trip, vehicle and driver if relevant.",
+   "src": "ui"
+  },
+  "ui.98403": {
+   "ar": "كود الحادث",
+   "en": "The accident code",
+   "src": "ui"
+  },
+  "ui.98404": {
+   "ar": "خطر على الأرواح → إسعاف/نجدة",
+   "en": "Danger to life → ambulance/police",
+   "src": "ui"
+  },
+  "ui.98405": {
+   "ar": "حدد مسؤول واحد للمتابعة.",
+   "en": "Set one owner for the follow-up.",
+   "src": "ui"
+  },
+  "ui.98406": {
+   "ar": "ثبّت الوقائع",
+   "en": "Establish the facts",
+   "src": "ui"
+  },
+  "ui.98407": {
+   "ar": "صور ومستندات وأقوال — قبل ما الذاكرة تتغير.",
+   "en": "Photos, documents and statements — before memory changes.",
+   "src": "ui"
+  },
+  "ui.98408": {
+   "ar": "ملف المستندات",
+   "en": "The document file",
+   "src": "ui"
+  },
+  "ui.98409": {
+   "ar": "أبلغ الأطراف",
+   "en": "Notify the parties",
+   "src": "ui"
+  },
+  "ui.98410": {
+   "ar": "كل طرف معني يعرف اللي حصل والخطوة الجاية.",
+   "en": "Every concerned party knows what happened and the next step.",
+   "src": "ui"
+  },
+  "ui.98411": {
+   "ar": "الإقفال بحل مكتوب",
+   "en": "Closing with a written resolution",
+   "src": "ui"
+  },
+  "ui.98412": {
+   "ar": "الحل أو القرار مكتوب باسم صاحبه.",
+   "en": "The resolution or decision is written in its owner's name.",
+   "src": "ui"
+  },
+  "ui.98413": {
+   "ar": "الحادث غير موجود",
+   "en": "The accident does not exist",
+   "src": "ui"
+  },
+  "ui.98414": {
+   "ar": "الإجراء جاري بالفعل",
+   "en": "The procedure is already running",
+   "src": "ui"
+  },
+  "ui.98415": {
+   "ar": "خطوة غير معروفة في إجراء هذا النوع",
+   "en": "An unknown step in the procedure for this type",
+   "src": "ui"
+  },
+  "ui.98416": {
+   "ar": "مفيش إجراء على الحادث",
+   "en": "No procedure on the accident",
+   "src": "ui"
+  },
+  "ui.98417": {
+   "ar": "الإجراء مقفول",
+   "en": "The procedure is closed",
+   "src": "ui"
+  },
+  "ui.98418": {
+   "ar": "لسه فيه ",
+   "en": "There are still",
+   "src": "ui"
+  },
+  "ui.98419": {
+   "ar": " خطوة من أول ٣٠ دقيقة مفتوحة: ",
+   "en": "steps of the first 30 minutes open:",
+   "src": "ui"
+  },
+  "ui.98420": {
+   "ar": "شاشة النزاعات للموظفين",
+   "en": "The disputes screen is for staff",
+   "src": "ui"
+  },
+  "ui.98421": {
+   "ar": "حدد الخطوة",
+   "en": "Set the step",
+   "src": "ui"
+  },
+  "ui.98422": {
+   "ar": "تتبع الشحنة بلينك من غير تسجيل",
+   "en": "Track the shipment by link without signing up",
+   "src": "ui"
+  },
+  "ui.98423": {
+   "ar": "التشغيل والنقل",
+   "en": "Operations and transport",
+   "src": "ui"
+  },
+  "ui.98424": {
+   "ar": "صاحب شحنة وتاجر",
+   "en": "A shipper and a merchant",
+   "src": "ui"
+  },
+  "ui.98425": {
+   "ar": "العميل بيتصل كل شوية يسأل «فين العربية؟»، والرد بيبقى تقديري على التليفون.",
+   "en": "The customer calls repeatedly asking «where is the vehicle?», and the answer is a guess on the phone.",
+   "src": "ui"
+  },
+  "ui.98426": {
+   "ar": "بيفتح لينك على الموبايل ويشوف المرحلة والمكان والوقت المتوقع، من غير تسجيل ولا تطبيق يتثبت.",
+   "en": "They open a link on the phone and see the stage, the place and the expected time, without signing up or an app",
+   "src": "ui"
+  },
+  "ui.98427": {
+   "ar": "شحنتك على الخريطة لحظة بلحظة — بلينك واحد، من غير تسجيل ولا تطبيق.",
+   "en": "Your shipment on the map moment by moment — one link, no sign-up and no app.",
+   "src": "ui"
+  },
+  "ui.98428": {
+   "ar": "شركات النقل ترد بالهاتف؛ والتتبع المفتوح بلينك دون حساب ليس موجودًا عند كثير منها بعد.",
+   "en": "Transport companies answer by phone; open tracking by link without an account does not exist at many of them",
+   "src": "ui"
+  },
+  "ui.98429": {
+   "ar": "صفحة /track عامة وترد ٢٠٠ على الإنتاج أيضًا. وفي قاعدة تيست ٥٤١ لينك تتبع و٢٥٢ نقطة موقع مسجَّلة (قراءة ٧ ديسمبر ٢٠٢٦).",
+   "en": "The /track page is public and answers 200 on production too. And in the test database 541 tracking links and 252",
+   "src": "ui"
+  },
+  "ui.98430": {
+   "ar": "حاسبة سعر معلنة قبل أي مكالمة",
+   "en": "A published price calculator before any call",
+   "src": "ui"
+  },
+  "ui.98431": {
+   "ar": "التسويق والموقع",
+   "en": "Marketing and the website",
+   "src": "ui"
+  },
+  "ui.98432": {
+   "ar": "صاحب شحنة",
+   "en": "A shipper",
+   "src": "ui"
+  },
+  "ui.98433": {
+   "ar": "العميل بيسأل عن السعر ويستنى حد يرد عليه، والسعر بيختلف من موظف لموظف.",
+   "en": "The customer asks about the price and waits for someone to reply, and the price differs from one staff member to another.",
+   "src": "ui"
+  },
+  "ui.98434": {
+   "ar": "بيحسب سعر النقل بنفسه من المسافة والوزن على الأسعار المعلنة، ويقرر على طول.",
+   "en": "They calculate the transport price themselves from the distance and weight on the published prices, and decide straight away.",
+   "src": "ui"
+  },
+  "ui.98435": {
+   "ar": "اعرف سعر نقلتك قبل ما تتصل — حاسبة معلنة، نفس السعر لكل الناس.",
+   "en": "Know your transport price before you call — a published calculator, the same price for everyone.",
+   "src": "ui"
+  },
+  "ui.98436": {
+   "ar": "معظم الشركات بتخبّي السعر لحد المكالمة، وده بيطوّل الدورة ويخلي العميل يلف على غيرنا.",
+   "en": "Most companies hide the price until the call, and that lengthens the cycle and makes the customer shop around",
+   "src": "ui"
+  },
+  "ui.98437": {
+   "ar": "الصفحة /calculator بترد ٢٠٠ على الإنتاج (diziel.app/calculator) وعلى تيست، واللقطة من النسخة الشغالة.",
+   "en": "The /calculator page answers 200 on production (diziel.app/calculator) and on test, and the",
+   "src": "ui"
+  },
+  "ui.98438": {
+   "ar": "بوليصة شحن رقمية بتوقيع وQR",
+   "en": "A digital bill of lading with a signature and a QR",
+   "src": "ui"
+  },
+  "ui.98439": {
+   "ar": "تاجر ومصنع",
+   "en": "A merchant and a factory",
+   "src": "ui"
+  },
+  "ui.98440": {
+   "ar": "البوليصة الورقية بتتلف وتضيع، والتوقيع بيرجع بعد أسبوع، ومفيش نسخة موحدة بين الطرفين.",
+   "en": "The paper bill of lading gets creased and lost, the signature comes back a week later, and there is no single copy between the parties",
+   "src": "ui"
+  },
+  "ui.98441": {
+   "ar": "بوليصة بتتعمل وتتوقّع على الموبايل، وليها QR أي حد يفتحه يشوف حالتها، ونسخة محفوظة لكل تعديل.",
+   "en": "A bill of lading is created and signed on the phone, has a QR anyone can open to see its status, and a saved copy",
+   "src": "ui"
+  },
+  "ui.98442": {
+   "ar": "بوليصة إلكترونية موقَّعة بـQR — لا ورق يضيع ولا توقيع ينتظر.",
+   "en": "An electronic bill of lading signed with a QR — no paper to lose and no signature to wait for.",
+   "src": "ui"
+  },
+  "ui.98443": {
+   "ar": "البوليصة الإلكترونية بالـQR والإصدارات المحفوظة غير منتشرة في النقل البري المصري.",
+   "en": "The electronic bill of lading with the QR and the saved versions are not widespread in Egyptian road transport",
+   "src": "ui"
+  },
+  "ui.98444": {
+   "ar": "٣ بوالص و٣ إصدارات في قاعدة تيست، وشاشة البوالص وصفحة التتبع العامة /b/<كود> شغالين.",
+   "en": "3 bills of lading and 3 versions in the test database, and the bills of lading screen and the public tracking page /b/<code> work",
+   "src": "ui"
+  },
+  "ui.98445": {
+   "ar": "كل نقلة بسبع مراحل موثّقة",
+   "en": "Every trip in seven documented stages",
+   "src": "ui"
+  },
+  "ui.98446": {
+   "ar": "شركة نقل وتاجر",
+   "en": "A transport company and a merchant",
+   "src": "ui"
+  },
+  "ui.98447": {
+   "ar": "«النقلة فين؟» سؤال بيتكرر، والمراحل بتتقال شفهي ومحدش عارف مين أخّر إيه.",
+   "en": "«Where is the trip?» is a repeated question, and the stages are told verbally and nobody knows who delayed what.",
+   "src": "ui"
+  },
+  "ui.98448": {
+   "ar": "كل نقلة بتمشي على مراحل معروفة بتوقيت ومسؤول، فأي تعطيل بيبان في لحظته.",
+   "en": "Every trip moves through known stages with a time and an owner, so any hold-up shows at its moment.",
+   "src": "ui"
+  },
+  "ui.98449": {
+   "ar": "كل نقلة على سبع مراحل بتوقيت ومسؤول — تعرف النقلة واقفة فين بالظبط.",
+   "en": "Every trip in seven stages with a time and an owner — you know exactly where the trip is stuck.",
+   "src": "ui"
+  },
+  "ui.98450": {
+   "ar": "التوثيق المرحلي بهذا المستوى يكون عادةً في شركات الشحن العالمية فقط.",
+   "en": "Stage documentation at this level is usually found only in global freight companies.",
+   "src": "ui"
+  },
+  "ui.98451": {
+   "ar": "٢٤١٢ حدث مرحلة و٥٧٦ عملية مسجّلة في قاعدة تيست — كل انتقال مرحلة متسجل بوقته.",
+   "en": "2,412 stage events and 576 operations recorded in the test database — every stage transition recorded with its time.",
+   "src": "ui"
+  },
+  "ui.98452": {
+   "ar": "لوحة عمليات لحظية",
+   "en": "A live operations dashboard",
+   "src": "ui"
+  },
+  "ui.98453": {
+   "ar": "مدير التشغيل بيسأل كل فريق لوحده عن حالة الشغل، وبياخد نص ساعة يجمع صورة واحدة.",
+   "en": "The operations manager asks each team separately about the state of the work, and takes half an hour to gather one picture.",
+   "src": "ui"
+  },
+  "ui.98454": {
+   "ar": "شاشة واحدة فيها ما تحرك وما ينتظر وما تأخر، بالأرقام لا بالكلام.",
+   "en": "One screen with what moved, what is waiting and what is late, in numbers not words.",
+   "src": "ui"
+  },
+  "ui.98455": {
+   "ar": "غرفة عمليات على شاشة واحدة: كل نقلة وحالتها من غير مكالمة واحدة.",
+   "en": "An operations room on one screen: every trip and its status without a single call.",
+   "src": "ui"
+  },
+  "ui.98456": {
+   "ar": "لوحات التشغيل اللحظية المرتبطة بالمراحل والتوقيت غير موجودة بعد عند أغلب شركات النقل.",
+   "en": "Live operations dashboards linked to stages and timings do not yet exist at most transport companies",
+   "src": "ui"
+  },
+  "ui.98457": {
+   "ar": "الشاشة مبنية على نفس أحداث المراحل (٢٤١٢ حدث في قاعدة تيست) واللقطة من النسخة الشغالة.",
+   "en": "The screen is built on the same stage events (2,412 events in the test database) and the snapshot from the",
+   "src": "ui"
+  },
+  "ui.98458": {
+   "ar": "خريطة الأسطول والأجهزة",
+   "en": "The fleet and device map",
+   "src": "ui"
+  },
+  "ui.98459": {
+   "ar": "مدير أسطول",
+   "en": "A fleet manager",
+   "src": "ui"
+  },
+  "ui.98460": {
+   "ar": "لا أحد يعرف أين الشاحنة الآن إلا إذا رد السائق، وإن تأخر رده اختلطت الخطة.",
+   "en": "Nobody knows where the truck is now unless the driver answers, and if their reply is late the plan gets muddled.",
+   "src": "ui"
+  },
+  "ui.98461": {
+   "ar": "العربيات والأجهزة على خريطة واحدة بآخر موقع مسجّل، وقرار التحميل بيبقى على معلومة.",
+   "en": "Vehicles and devices on one map with the last recorded location, and the loading decision is on information",
+   "src": "ui"
+  },
+  "ui.98462": {
+   "ar": "أسطولك على الخريطة في لحظة — قرارات تحميل على معلومة لا على تخمين.",
+   "en": "Your fleet on the map in a moment — loading decisions on information, not on guesswork.",
+   "src": "ui"
+  },
+  "ui.98463": {
+   "ar": "تتبع الأجهزة المربوط بنظام النقل نفسه (مراحل وبوالص) غير متوفر عند كثير منها.",
+   "en": "Device tracking tied to the transport system itself (stages and bills of lading) is not available at many of them.",
+   "src": "ui"
+  },
+  "ui.98464": {
+   "ar": "٢٢ موقع جهاز و٥٤١ لينك تتبع في قاعدة تيست، والشاشة شغالة على تيست.",
+   "en": "22 device locations and 541 tracking links in the test database, and the screen works on test.",
+   "src": "ui"
+  },
+  "ui.98465": {
+   "ar": "عروض الملاك ومقارنة الأسعار",
+   "en": "Owner quotes and price comparison",
+   "src": "ui"
+  },
+  "ui.98466": {
+   "ar": "مالك عربية وشركة نقل",
+   "en": "A vehicle owner and a transport company",
+   "src": "ui"
+  },
+  "ui.98467": {
+   "ar": "تُجمع أسعار الملاك من واتساب والمكالمات، ويذهب القرار إلى أول من رد لا إلى الأرخص.",
+   "en": "Owner prices are collected from WhatsApp and calls, and the decision goes to whoever replied first, not to the cheapest",
+   "src": "ui"
+  },
+  "ui.98468": {
+   "ar": "تُسجَّل العروض وتُقارن جنبًا إلى جنب، فتختار الملاك على السعر والجاهزية لا على سرعة الرد.",
+   "en": "Owner quotes are recorded and compared side by side, so you choose owners on price and readiness, not on who",
+   "src": "ui"
+  },
+  "ui.98469": {
+   "ar": "كل عروض الملاك في مكان واحد — تختار بالأرقام لا بأول مكالمة.",
+   "en": "All owner quotes in one place — you choose by numbers, not by the first call.",
+   "src": "ui"
+  },
+  "ui.98470": {
+   "ar": "مقارنة عروض الملاك آليًا مع ربطها بالنقلة غير موجودة بعد عند أغلب الشركات.",
+   "en": "Automatic comparison of owner quotes linked to the trip does not yet exist at most companies.",
+   "src": "ui"
+  },
+  "ui.98471": {
+   "ar": "٥٦٧ عرض و٥٤٩ سعر مسجلين في قاعدة تيست، والشاشة شغالة.",
+   "en": "567 quotes and 549 prices recorded in the test database, and the screen works.",
+   "src": "ui"
+  },
+  "ui.98472": {
+   "ar": "مدير تسعير",
+   "en": "A pricing manager",
+   "src": "ui"
+  },
+  "ui.98473": {
+   "ar": "السعر بيتحدد بالحس والذاكرة، وكل فترة بيكتشفوا إن السوق اتحرك بعد ما سعّروا.",
+   "en": "The price is set by feel and memory, and every so often they discover the market moved after they priced.",
+   "src": "ui"
+  },
+  "ui.98474": {
+   "ar": "تاريخ أسعار حقيقي على المسارات، فيكون التسعير على بيانات لا على انطباع.",
+   "en": "A real price history on the routes, so pricing is on data, not on impression.",
+   "src": "ui"
+  },
+  "ui.98475": {
+   "ar": "سعّر على تاريخ السوق — ٦٨٠ سعرًا مسجَّلًا على المسارات، لا على الذاكرة.",
+   "en": "Price on the market history — 680 prices recorded on the routes, not on memory.",
+   "src": "ui"
+  },
+  "ui.98476": {
+   "ar": "سجل أسعار السوق المفتوح هذا غير متوفر في أغلب شركات النقل الصغيرة والمتوسطة.",
+   "en": "This open market price log is not available at most small and medium transport companies.",
+   "src": "ui"
+  },
+  "ui.98477": {
+   "ar": "٦٨٠ صف في سجل أسعار السوق (قاعدة تيست) — قراءة ٧ ديسمبر ٢٠٢٦.",
+   "en": "680 rows in the market price log (test database) — read on 7 December 2026.",
+   "src": "ui"
+  },
+  "ui.98478": {
+   "ar": "عرض سعر للعميل بترقيم وPDF",
+   "en": "A customer quote with numbering and PDF",
+   "src": "ui"
+  },
+  "ui.98479": {
+   "ar": "عروض الأسعار بتتبعت صورة على واتساب من غير رقم ولا مرجع، وبتضيع في الشات.",
+   "en": "Quotes are sent as an image on WhatsApp with no number or reference, and get lost in the chat.",
+   "src": "ui"
+  },
+  "ui.98480": {
+   "ar": "عرض مرقّم بمستند PDF وبصلاحية، فالعميل يقدر يراجعه والشركة تقدر تتابعه.",
+   "en": "A numbered quote with a PDF document and a validity period, so the customer can review it and the company can track it.",
+   "src": "ui"
+  },
+  "ui.98481": {
+   "ar": "عرض سعر مرقَّم ومستند رسمي — يُقرأ ويُتنافس عليه، لا صورة على واتساب.",
+   "en": "A numbered quote and an official document — read and competed on, not an image on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.98482": {
+   "ar": "دورة عرض السعر بمرجع ومستند غير متوفرة عند كثير من المنافسين.",
+   "en": "A quote cycle with a reference and a document is not available at many competitors.",
+   "src": "ui"
+  },
+  "ui.98483": {
+   "ar": "٤ عروض عملاء مسجّلة في قاعدة تيست، وإصدار PDF مربوط بالعرض.",
+   "en": "4 customer quotes recorded in the test database, and PDF issuing is linked to the quote.",
+   "src": "ui"
+  },
+  "ui.98484": {
+   "ar": "عقد ببنود يراجعها العميل بند بند",
+   "en": "A contract whose terms the customer reviews one by one",
+   "src": "ui"
+  },
+  "ui.98485": {
+   "ar": "يوقّع العميل ٢٤ بندًا دون أن يقرأها، وبعد أول خلاف يقول «لم أوافق على هذا».",
+   "en": "The customer signs 24 terms without reading them, and after the first dispute says «I did not agree to this».",
+   "src": "ui"
+  },
+  "ui.98486": {
+   "ar": "العميل بيفتح العقود بتاعته ويقول «موافق» أو «أطلب تعديل» بسبب مكتوب لكل بند، والاعتماد بيبقى موثّق.",
+   "en": "The customer opens their contracts and says «agree» or «request a change» with a written reason per term, and the",
+   "src": "ui"
+  },
+  "ui.98487": {
+   "ar": "عقد يراجعه العميل بندًا بندًا — موافقة واضحة، ونزاع أقل بعد ذلك.",
+   "en": "A contract the customer reviews term by term — clear agreement, and fewer disputes afterwards.",
+   "src": "ui"
+  },
+  "ui.98488": {
+   "ar": "مراجعة البنود بندًا بندًا بسبب مكتوب قبل التوقيع غير موجودة في عقود النقل المتعارف عليها.",
+   "en": "Reviewing terms one by one with a written reason before signing does not exist in traditional transport contracts",
+   "src": "ui"
+  },
+  "ui.98489": {
+   "ar": "٣ قوالب بنود (غير مؤمن/مؤمن/افتراضي) في قاعدة تيست، وشاشة «قوالب البنود» + مراجعة العميل شغالين (v=8b5a39bf61).",
+   "en": "3 term templates (uninsured/insured/default) in the test database, and the «Term templates» screen + a review",
+   "src": "ui"
+  },
+  "ui.98490": {
+   "ar": "التأمين على البضاعة جوه التسعير",
+   "en": "Cargo insurance inside the pricing",
+   "src": "ui"
+  },
+  "ui.98491": {
+   "ar": "يُقرَّر التأمين بعد الاتفاق، فيكتشف العميل أحيانًا أن شحنته غير مغطاة أو أن التكلفة زادت.",
+   "en": "Insurance is decided after the agreement, so the customer sometimes discovers their shipment is not covered or the cost",
+   "src": "ui"
+  },
+  "ui.98492": {
+   "ar": "يختار العميل مؤمَّنًا أو غير مؤمَّن قبل التسعير، وإن اختار مؤمَّنًا دخل قسط التأمين في الإجمالي الذي يراه.",
+   "en": "The customer chooses insured or uninsured before pricing, and if they choose insured the premium enters the",
+   "src": "ui"
+  },
+  "ui.98493": {
+   "ar": "تأمين شحنتك واضح في السعر من الأول — مؤمن أو غير مؤمن، من غير مفاجآت بعدين.",
+   "en": "Your shipment insurance is clear in the price from the start — insured or uninsured, no surprises later.",
+   "src": "ui"
+  },
+  "ui.98494": {
+   "ar": "بند التأمين كخطوة إلزامية في الطلب وداخل التسعير نفسه غير موجود في شركات النقل التقليدية.",
+   "en": "The insurance item as a mandatory step in the order and inside the pricing itself does not exist at transport companies",
+   "src": "ui"
+  },
+  "ui.98495": {
+   "ar": "سطر التأمين في شاشة التسعير: القيمة المعلنة × النسبة = القسط، وبيدخل في الإجمالي (لقطة على تيست v=2f20baf1ae).",
+   "en": "The insurance line on the pricing screen: the declared value × the rate = the premium, and it enters the total",
+   "src": "ui"
+  },
+  "ui.98496": {
+   "ar": "طلب نقل أونلاين بخطوات مرقمة",
+   "en": "An online transport request in numbered steps",
+   "src": "ui"
+  },
+  "ui.98497": {
+   "ar": "ينتقل الطلب بالهاتف والواتساب، ويصل ناقصًا: عنوان خطأ، ووزن غير معروف، وتأمين غير محدَّد.",
+   "en": "The request moves by phone and WhatsApp, and arrives incomplete: a wrong address, an unknown weight, and missing insurance",
+   "src": "ui"
+  },
+  "ui.98498": {
+   "ar": "العميل بيعمل الطلب بنفسه على خطوات مرقمة، ويرجع يعدل أي خطوة قبل ما يبعته.",
+   "en": "The customer makes the request themselves in numbered steps, and goes back to change any step before sending it.",
+   "src": "ui"
+  },
+  "ui.98499": {
+   "ar": "اطلب نقلتك في خمس دقايق من موبايلك — وعدّل أي خطوة قبل الإرسال.",
+   "en": "Request your trip in five minutes from your phone — and change any step before sending.",
+   "src": "ui"
+  },
+  "ui.98500": {
+   "ar": "طلب نقل ذاتي بخطوات مرقَّمة ومراجعة قبل الإرسال غير موجود عند أغلب شركات النقل.",
+   "en": "A self-service transport request in numbered steps with a review before sending does not exist at most transport companies.",
+   "src": "ui"
+  },
+  "ui.98501": {
+   "ar": "تطبيق السائق بلينك آمن من غير تحميل",
+   "en": "A driver app by secure link without downloading",
+   "src": "ui"
+  },
+  "ui.98502": {
+   "ar": "مالك عربية وسواق",
+   "en": "A vehicle owner and a driver",
+   "src": "ui"
+  },
+  "ui.98503": {
+   "ar": "السائق لا يثبّت تطبيقات، والورق يذهب معه ويتأخر رجوعه.",
+   "en": "The driver does not install apps, and the paper goes with them and comes back late.",
+   "src": "ui"
+  },
+  "ui.98504": {
+   "ar": "السواق بيفتح لينك خاص بيه، يرفع مستنداته ويأكد المراحل من موبايله من غير تحميل ولا حساب.",
+   "en": "The driver opens a private link, uploads their documents and confirms the stages from their phone without downloading",
+   "src": "ui"
+  },
+  "ui.98505": {
+   "ar": "السواق يشتغل من موبايله ببلينك — من غير تحميل تطبيق ولا حساب.",
+   "en": "The driver works from their phone by link — no app to download and no account.",
+   "src": "ui"
+  },
+  "ui.98506": {
+   "ar": "واجهة السائق بلينك مؤمَّن دون تثبيت غير شائعة في السوق.",
+   "en": "A secure driver interface by link without installation is uncommon in the market.",
+   "src": "ui"
+  },
+  "ui.98507": {
+   "ar": "واجهة السائق/الشريك شغالة على تيست، و١٠ روابط سواقين و٥ فك ارتباط مسجلين في القاعدة.",
+   "en": "The driver/partner interface works on test, and 10 driver links and 5 unlinking records are in the list",
+   "src": "ui"
+  },
+  "ui.98508": {
+   "ar": "كشف حساب وأعمار مديونيات لكل عميل",
+   "en": "A statement of account and debt ageing for every customer",
+   "src": "ui"
+  },
+  "ui.98509": {
+   "ar": "محاسب ومدير مالي",
+   "en": "An accountant and a finance manager",
+   "src": "ui"
+  },
+  "ui.98510": {
+   "ar": "كشف الحساب بيتعمل يدوي في الإكسل، وبيطلع بأخطاء وبياخد نص يوم.",
+   "en": "The statement of account is made by hand in Excel, comes out with errors and takes half a day.",
+   "src": "ui"
+  },
+  "ui.98511": {
+   "ar": "كشف الحساب وأعمار المديونيات بيتطلعوا في ثانية لكل عميل وبكل عملة.",
+   "en": "The statement of account and debt ageing come out in a second for every customer and every currency.",
+   "src": "ui"
+  },
+  "ui.98512": {
+   "ar": "كشف حساب دقيق في ثانية — بدل نص يوم إكسل ومراجعة.",
+   "en": "An accurate statement in a second — instead of half a day of Excel and review.",
+   "src": "ui"
+  },
+  "ui.98513": {
+   "ar": "كشف الحساب المربوط بالعمليات والبوالص مباشرة بيوفر على المحاسب يوم شغل كل أسبوع.",
+   "en": "A statement of account linked directly to the operations and bills of lading saves the accountant a day of work every week.",
+   "src": "ui"
+  },
+  "ui.98514": {
+   "ar": "٤٤٧ قيد في الدفتر و٥٧ طرف مسجلين في قاعدة تيست، وشاشة كشف الحساب وأعمار المديونيات شغالة.",
+   "en": "447 ledger entries and 57 parties recorded in the test database, and the statement and ageing screen",
+   "src": "ui"
+  },
+  "ui.98515": {
+   "ar": "دفتر يومية وميزان مراجعة",
+   "en": "A journal and a trial balance",
+   "src": "ui"
+  },
+  "ui.98516": {
+   "ar": "القيود بتتكتب في كشوف منفصلة، وميزان المراجعة بيتجمع آخر الشهر بالجمع اليدوي.",
+   "en": "Entries are written in separate sheets, and the trial balance is assembled at month end by hand.",
+   "src": "ui"
+  },
+  "ui.98517": {
+   "ar": "كل حركة بتتسجل قيد متوازن، وميزان المراجعة بيتطلع من نفس البيانات في أي وقت.",
+   "en": "Every movement is recorded as a balanced entry, and the trial balance comes out of the same data at any time.",
+   "src": "ui"
+  },
+  "ui.98518": {
+   "ar": "قيود متوازنة وميزان مراجعة جاهز في أي لحظة — لا آخر الشهر.",
+   "en": "Balanced entries and a trial balance ready at any moment — not at month end.",
+   "src": "ui"
+  },
+  "ui.98519": {
+   "ar": "نظام محاسبي مدمج مع تشغيل النقل نفسه (لا برنامج منفصل) ما زال نادرًا عند شركات النقل.",
+   "en": "An accounting system integrated with the transport operation itself (not separate software) is still rare at transport",
+   "src": "ui"
+  },
+  "ui.98520": {
+   "ar": "٤٤٧ قيد مسجل، وشاشات دفتر اليومية وميزان المراجعة شغالة على تيست.",
+   "en": "447 entries recorded, and the journal and trial balance screens work on test.",
+   "src": "ui"
+  },
+  "ui.98521": {
+   "ar": "المركز المالي وقائمة الدخل والضرايب",
+   "en": "The financial position, the income statement and the taxes",
+   "src": "ui"
+  },
+  "ui.98522": {
+   "ar": "مدير مالي",
+   "en": "A finance manager",
+   "src": "ui"
+  },
+  "ui.98523": {
+   "ar": "صورة الشركة المالية بتتجمع من ملفات مختلفة، والقرار بيستنى آخر الشهر.",
+   "en": "The company's financial picture is gathered from different files, and the decision waits for month end.",
+   "src": "ui"
+  },
+  "ui.98524": {
+   "ar": "المركز المالي وقائمة الدخل والضرايب بيتطلعوا من نفس القيود، بأي فترة يختارها المدير.",
+   "en": "The financial position, the income statement and the taxes come out of the same entries, for any period the",
+   "src": "ui"
+  },
+  "ui.98525": {
+   "ar": "اعرف مركز شركتك المالي في أي يوم — دون انتظار آخر الشهر.",
+   "en": "Know your company's financial position on any day — without waiting for month end.",
+   "src": "ui"
+  },
+  "ui.98526": {
+   "ar": "التقارير المالية المربوطة بالتشغيل مباشرة بتوفر على الإدارة أسبوع كل شهر.",
+   "en": "Financial reports linked directly to operations save management a week every month.",
+   "src": "ui"
+  },
+  "ui.98527": {
+   "ar": "شاشات ميزان المراجعة وقائمة الدخل والمركز المالي شغالة على تيست على نفس البيانات.",
+   "en": "The trial balance, income statement and financial position screens work on test on the same data",
+   "src": "ui"
+  },
+  "ui.98528": {
+   "ar": "الخزينة والعهد والمصروفات",
+   "en": "The treasury, custody and expenses",
+   "src": "ui"
+  },
+  "ui.98529": {
+   "ar": "محاسب ومدير",
+   "en": "An accountant and a manager",
+   "src": "ui"
+  },
+  "ui.98530": {
+   "ar": "النقدية والعهد بتتسجل في دفاتر ورقية، ومحدش عارف مين معاه كام غير لما يتقابلوا.",
+   "en": "Cash and custody are recorded in paper books, and nobody knows who holds how much until they meet.",
+   "src": "ui"
+  },
+  "ui.98531": {
+   "ar": "كل حركة خزينة وعهدة ومصروف مسجلة بمسؤولها، والرصيد بيتحسب لوحده.",
+   "en": "Every treasury, custody and expense movement is recorded with its owner, and the balance is calculated by itself.",
+   "src": "ui"
+  },
+  "ui.98532": {
+   "ar": "خزنتك وعهد فريقك مسجلة ومظبوطة — من غير دفتر ورقي ولا تسوية بعد أسبوع.",
+   "en": "Your treasury and your team's custody recorded and correct — without a paper book or a week-later reconciliation.",
+   "src": "ui"
+  },
+  "ui.98533": {
+   "ar": "ربط العُهد والمصروفات بالعمليات في نظام واحد غير متوفر عند كثير منها.",
+   "en": "Linking custody and expenses to operations in one system is not available at many of them.",
+   "src": "ui"
+  },
+  "ui.98534": {
+   "ar": "٦ عهد مسجلة في قاعدة تيست، وشاشة الخزينة والمصروفات شغالة.",
+   "en": "6 custody records in the test database, and the treasury and expenses screen works.",
+   "src": "ui"
+  },
+  "ui.98535": {
+   "ar": "دفع إلكتروني مربوط بالبوليصة",
+   "en": "An electronic payment linked to the bill of lading",
+   "src": "ui"
+  },
+  "ui.98536": {
+   "ar": "العميل بيحوّل ويبعت صورة التحويل، والمحاسب بيدوّر على صاحب التحويل نص ساعة.",
+   "en": "The customer transfers and sends a photo of the transfer, and the accountant spends half an hour finding whose transfer it is.",
+   "src": "ui"
+  },
+  "ui.98537": {
+   "ar": "الدفعة بتوصل مربوطة بالبوليصة والمرحلة، والرصيد بيتحدّث من غير مطابقة يدوية.",
+   "en": "The payment arrives linked to the bill of lading and the stage, and the balance updates without manual matching.",
+   "src": "ui"
+  },
+  "ui.98538": {
+   "ar": "يصل الدفع مربوطًا بالبوليصة — لا تحويلات مجهولة ولا مطابقة يدوية.",
+   "en": "The payment arrives linked to the bill of lading — no unknown transfers and no manual matching.",
+   "src": "ui"
+  },
+  "ui.98539": {
+   "ar": "الدفع الإلكتروني المربوط بمراحل الشحنة نفسها غير موجود في النقل البري التقليدي.",
+   "en": "An electronic payment linked to the shipment stages themselves does not exist in traditional road transport.",
+   "src": "ui"
+  },
+  "ui.98540": {
+   "ar": "مسارات الدفع EasyKash والـcallback الموقّع موجودة في الكود، وجداول الدفع/الروابط في القاعدة (قراءة ٧ ديسمبر ٢٠٢٦).",
+   "en": "The EasyKash payment routes and the signed callback are in the code, and the payment/link tables",
+   "src": "ui"
+  },
+  "ui.98541": {
+   "ar": "رصيد دائن للعميل عند الدفع الزيادة",
+   "en": "A credit balance for the customer on overpayment",
+   "src": "ui"
+  },
+  "ui.98542": {
+   "ar": "تاجر ومحاسب",
+   "en": "A merchant and an accountant",
+   "src": "ui"
+  },
+  "ui.98543": {
+   "ar": "لما العميل يدفع أكتر من المطلوب، الفرق بيضيع أو بيتحسب مرتين.",
+   "en": "When the customer pays more than due, the difference gets lost or is counted twice.",
+   "src": "ui"
+  },
+  "ui.98544": {
+   "ar": "الزيادة بتتسجل رصيد دائن باسم العميل وبتظهر في كشفه، فمفيش فلوس تايهة.",
+   "en": "The excess is recorded as a credit balance in the customer's name and appears in their statement, so no money is lost.",
+   "src": "ui"
+  },
+  "ui.98545": {
+   "ar": "أي زيادة في الدفع تُحفظ رصيدًا للعميل — ولا تضيع في الحسابات.",
+   "en": "Any overpayment is kept as the customer's credit — never lost in the accounts.",
+   "src": "ui"
+  },
+  "ui.98546": {
+   "ar": "معالجة الدفع الزائد كرصيد دائن مرتبط بالبوليصة غير موجودة في أغلب الأنظمة المحاسبية الصغيرة.",
+   "en": "Treating an overpayment as a credit balance linked to the bill of lading does not exist in most accounting systems",
+   "src": "ui"
+  },
+  "ui.98547": {
+   "ar": "العجز في الشحنة مسجّل ومتابَع",
+   "en": "A shortfall in the shipment recorded and followed up",
+   "src": "ui"
+  },
+  "ui.98548": {
+   "ar": "يُكتشف النقص في الكمية عند العميل، وحينها لا سجل يقول أين حدث النقص.",
+   "en": "The quantity shortage is discovered at the customer, and at that point no record says where it happened.",
+   "src": "ui"
+  },
+  "ui.98549": {
+   "ar": "كل عجز بيتسجل بمرحلته ومقداره ومسؤوله، فالمسؤولية بتتحدد من غير خناق.",
+   "en": "Every shortfall is recorded with its stage, its size and its owner, so responsibility is settled without arguing.",
+   "src": "ui"
+  },
+  "ui.98550": {
+   "ar": "أي عجز في الشحنة مسجّل بمرحلته — المسؤولية واضحة من أول يوم.",
+   "en": "Any shortfall in the shipment recorded by stage — responsibility is clear from day one.",
+   "src": "ui"
+  },
+  "ui.98551": {
+   "ar": "تسجيل العجز كبند تشغيلي له متابعة غير شائع؛ وغالبًا يُحل بالهاتف.",
+   "en": "Recording a shortfall as an operational item with follow-up is uncommon; it is usually settled by phone.",
+   "src": "ui"
+  },
+  "ui.98552": {
+   "ar": "٥٧ حالة عجز مسجلة في قاعدة تيست، والشاشة شغالة.",
+   "en": "57 shortfall cases recorded in the test database, and the screen works.",
+   "src": "ui"
+  },
+  "ui.98553": {
+   "ar": "نزاعات وحوادث ومطالبات",
+   "en": "Disputes, incidents and claims",
+   "src": "ui"
+  },
+  "ui.98554": {
+   "ar": "تاجر وشركة نقل",
+   "en": "A merchant and a transport company",
+   "src": "ui"
+  },
+  "ui.98555": {
+   "ar": "الحادثة أو النزاع بيتفتح في واتساب، والمستندات بتضيع، والمطالبة بتقعد شهور.",
+   "en": "The incident or dispute is opened on WhatsApp, the documents get lost, and the claim sits for months.",
+   "src": "ui"
+  },
+  "ui.98556": {
+   "ar": "كل نزاع أو حادثة بسجل ومستندات ومطالبة مرتبطة، والتأمين بيلاقي الملف كامل.",
+   "en": "Every dispute or incident has a record, documents and a linked claim, and the insurer finds the file complete.",
+   "src": "ui"
+  },
+  "ui.98557": {
+   "ar": "حوادثك ومطالباتك بملف كامل من أول يوم — يجد التأمين كل شيء جاهزًا.",
+   "en": "Your incidents and claims in a complete file from day one — the insurer finds everything ready.",
+   "src": "ui"
+  },
+  "ui.98558": {
+   "ar": "إدارة النزاعات والمطالبات داخل نظام التشغيل نفسه غير موجودة عند كثير منها.",
+   "en": "Managing disputes and claims inside the operating system itself is not available at many of them.",
+   "src": "ui"
+  },
+  "ui.98559": {
+   "ar": "١٩١ حادثة/نزاع مسجل في قاعدة تيست، وموديول المطالبات claims.js شغال.",
+   "en": "191 incidents/disputes recorded in the test database, and the claims module claims.js works.",
+   "src": "ui"
+  },
+  "ui.98560": {
+   "ar": "مهام وموافقات مربوطة بالشغل",
+   "en": "Tasks and approvals linked to the work",
+   "src": "ui"
+  },
+  "ui.98561": {
+   "ar": "المهام بتتوزع في الكلام، ومحدش عارف مين خلّص إيه ولا مين واقف فين.",
+   "en": "Tasks are distributed by word of mouth, and nobody knows who finished what or who is stuck where.",
+   "src": "ui"
+  },
+  "ui.98562": {
+   "ar": "كل مهمة ليها مكلّف وموعد وإثبات تنفيذ، والموافقات بتمشي على خط معروف.",
+   "en": "Every task has an assignee, a date and proof of execution, and approvals follow a known line.",
+   "src": "ui"
+  },
+  "ui.98563": {
+   "ar": "كل مهمة بمكلَّف وموعد وإثبات تنفيذ — لا عمل يضيع في الكلام.",
+   "en": "Every task with an assignee, a date and proof of execution — no work lost in conversation.",
+   "src": "ui"
+  },
+  "ui.98564": {
+   "ar": "ربط المهام بالعمليات والموافقات في نفس النظام نادر في شركات النقل.",
+   "en": "Linking tasks to operations and approvals in the same system is rare at transport companies.",
+   "src": "ui"
+  },
+  "ui.98565": {
+   "ar": "٧٧ مهمة مسجلة في قاعدة تيست، وشاشة المهام والموافقات شغالة.",
+   "en": "77 tasks recorded in the test database, and the tasks and approvals screen works.",
+   "src": "ui"
+  },
+  "ui.98566": {
+   "ar": "مستندات بصلاحيات وطلب إذن",
+   "en": "Documents with permissions and access requests",
+   "src": "ui"
+  },
+  "ui.98567": {
+   "ar": "إدارة ومراجع",
+   "en": "Management and reviewers",
+   "src": "ui"
+  },
+  "ui.98568": {
+   "ar": "المستندات بتتبعت على واتساب، وأي حد يشوف أي حاجة، ومفيش أثر لمين فتح إيه.",
+   "en": "Documents are sent on WhatsApp, anyone sees anything, and there is no trace of who opened what.",
+   "src": "ui"
+  },
+  "ui.98569": {
+   "ar": "كل مستند ليه صلاحية وصول، وأي طلب فتح بيتسجل باسم صاحبه وبإذن موثّق.",
+   "en": "Every document has an access permission, and every open request is recorded in its owner's name with a documented permission.",
+   "src": "ui"
+  },
+  "ui.98570": {
+   "ar": "مستنداتك محمية بصلاحيات وسجل وصول — لا صور على واتساب.",
+   "en": "Your documents protected with permissions and an access log — no photos on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.98571": {
+   "ar": "إدارة صلاحيات المستندات بسجل طلبات إذن غير موجودة في أغلب شركات النقل.",
+   "en": "Document permission management with an access-request log does not exist at most transport companies.",
+   "src": "ui"
+  },
+  "ui.98572": {
+   "ar": "٢٩ مرفق و٥ طلبات وصول و٤٠ حدث وصول مسجلين في قاعدة تيست.",
+   "en": "29 attachments, 5 access requests and 40 access events recorded in the test database.",
+   "src": "ui"
+  },
+  "ui.98573": {
+   "ar": "تحقق بخطوتين وأجهزة موثوقة",
+   "en": "Two-step verification and trusted devices",
+   "src": "ui"
+  },
+  "ui.98574": {
+   "ar": "الأمان والحكم",
+   "en": "Security and governance",
+   "src": "ui"
+  },
+  "ui.98575": {
+   "ar": "تُتشارك الحسابات بكلمة سر واحدة، وإن عرفها أحد رأى كل شيء.",
+   "en": "Accounts are shared with one password, and if someone knows it they see everything.",
+   "src": "ui"
+  },
+  "ui.98576": {
+   "ar": "كل دخول محتاج خطوة تانية، والأجهزة الغريبة بتتقفل، والدخول بيتسجل.",
+   "en": "Every sign-in needs a second step, strange devices are blocked, and sign-ins are logged.",
+   "src": "ui"
+  },
+  "ui.98577": {
+   "ar": "حساباتك محمية بخطوتين — وكلمة السر وحدها لا تكفي.",
+   "en": "Your accounts protected with two steps — a password alone is not enough.",
+   "src": "ui"
+  },
+  "ui.98578": {
+   "ar": "التحقق بخطوتين الإجباري على كل الموظفين نادر في أنظمة شركات النقل المحلية.",
+   "en": "Mandatory two-step verification for all staff is rare in local transport company systems.",
+   "src": "ui"
+  },
+  "ui.98579": {
+   "ar": "جداول الأجهزة الموثوقة والأجهزة المحظورة وأكواد الدخول موجودة، وشاشة «الأمان والتوثيق» شغالة على تيست.",
+   "en": "The trusted devices, blocked devices and sign-in codes tables exist, and the «Security and",
+   "src": "ui"
+  },
+  "ui.98580": {
+   "ar": "نسخ احتياطي مشفر",
+   "en": "An encrypted backup",
+   "src": "ui"
+  },
+  "ui.98581": {
+   "ar": "بيانات الشركة على سيرفر واحد، وإن حدث شيء فلا نسخة تُرجعها.",
+   "en": "The company data sits on one server, and if something happens there is no copy to restore.",
+   "src": "ui"
+  },
+  "ui.98582": {
+   "ar": "نسخة مشفرة تلقائيًا مع سجل نسخ، والاسترجاع بيتعمل بمعاينة قبل أي كتابة.",
+   "en": "An automatically encrypted copy with a backup log, and restoring happens with a preview before any write.",
+   "src": "ui"
+  },
+  "ui.98583": {
+   "ar": "بياناتك في نسخة مشفرة كل يوم — والشركة ليست مبنية على سيرفر واحد.",
+   "en": "Your data in an encrypted copy every day — and the company is not built on one server.",
+   "src": "ui"
+  },
+  "ui.98584": {
+   "ar": "نسخ احتياطي مشفَّر بواجهة استرجاع بمعاينة غير موجود في أنظمة الشركات الصغيرة.",
+   "en": "An encrypted backup with a restore interface that previews is not found in small company systems.",
+   "src": "ui"
+  },
+  "ui.98585": {
+   "ar": "٣٤ عملية نسخ مسجَّلة في backup_log، وقاعدة تيست فيها النسخ الليلية مفعَّلة.",
+   "en": "34 backup operations recorded in backup_log, and nightly backups are enabled in the test database.",
+   "src": "ui"
+  },
+  "ui.98586": {
+   "ar": "سجل تدقيق لكل حركة",
+   "en": "An audit log for every movement",
+   "src": "ui"
+  },
+  "ui.98587": {
+   "ar": "لما يحصل خطأ محدش عارف مين عمل إيه ولا إمتى.",
+   "en": "When a mistake happens nobody knows who did what or when.",
+   "src": "ui"
+  },
+  "ui.98588": {
+   "ar": "كل إضافة وتعديل وحذف مسجل باسم صاحبه ووقته، فالمراجعة بتاخد دقايق.",
+   "en": "Every insert, change and delete is recorded in its owner's name and time, so a review takes minutes.",
+   "src": "ui"
+  },
+  "ui.98589": {
+   "ar": "كل حركة في النظام باسم صاحبها ووقتها — مراجعة في دقايق.",
+   "en": "Every movement in the system in its owner's name and time — a review in minutes.",
+   "src": "ui"
+  },
+  "ui.98590": {
+   "ar": "سجل تدقيق بهذا التفصيل نادر في أنظمة التشغيل اليدوية التي يستخدمها المنافسون.",
+   "en": "An audit log at this level of detail is rare in the manual operating systems competitors use.",
+   "src": "ui"
+  },
+  "ui.98591": {
+   "ar": "١٢١٣٢ حدث تدقيق مسجل في قاعدة تيست — قراءة ٧ ديسمبر ٢٠٢٦.",
+   "en": "12,132 audit events recorded in the test database — read on 7 December 2026.",
+   "src": "ui"
+  },
+  "ui.98592": {
+   "ar": "المقر: وكلاء ديزل وشغل موثّق",
+   "en": "The headquarters: Diziel agents and documented work",
+   "src": "ui"
+  },
+  "ui.98593": {
+   "ar": "الشغل الذكي في الشركة بيتوزع على ناس وأدوات، ومفيش مكان واحد يقول مين شغال على إيه.",
+   "en": "Smart work in the company is spread across people and tools, and there is no single place that says who is working on",
+   "src": "ui"
+  },
+  "ui.98594": {
+   "ar": "المقر بيجمع وكلاء الشغل وحالتهم ومهامهم في شاشة واحدة، والقرار بيبان أثره.",
+   "en": "The headquarters gathers the work agents, their status and their tasks on one screen, and the decision's effect shows.",
+   "src": "ui"
+  },
+  "ui.98595": {
+   "ar": "فريق وكلاء شغال جنب فريقك في مقر واحد — كل مهمة وحالتها على شاشة.",
+   "en": "A team of agents working alongside your team in one headquarters — every task and its status on a screen.",
+   "src": "ui"
+  },
+  "ui.98596": {
+   "ar": "تشغيل وكلاء ذكاء اصطناعي بأدوار وحدود صلاحيات داخل شركة نقل — لا أحد يفعله في السوق.",
+   "en": "Running AI agents with roles and permission limits inside a transport company — nobody does this in the",
+   "src": "ui"
+  },
+  "ui.98597": {
+   "ar": "٦٩ حالة وكيل و٣٤ مهمة وكلاء مسجلين في قاعدة تيست، وشاشة المقر شغالة.",
+   "en": "69 agent states, 34 agent tasks and recorded agents in the test database, and the headquarters screen works.",
+   "src": "ui"
+  },
+  "ui.98598": {
+   "ar": "عملاء محتملون واستيراد من النظام القديم",
+   "en": "Prospects and importing from the old system",
+   "src": "ui"
+  },
+  "ui.98599": {
+   "ar": "العملاء المحتملون في دفاتر وواتساب، ولا أحد يعرف كيف يستخرج شيئًا من القاعدة القديمة.",
+   "en": "Prospects sit in notebooks and WhatsApp, and nobody knows how to extract anything from the old database",
+   "src": "ui"
+  },
+  "ui.98600": {
+   "ar": "كل عميل محتمل بمرحلته وسجل تواصله، والقاعدة القديمة بتتقري وتتستورد من غير ما تتكتب يدوي.",
+   "en": "Every prospect with its stage and contact log, and the old database is read and imported without",
+   "src": "ui"
+  },
+  "ui.98601": {
+   "ar": "قاعدة عملاءك المحتملين كلها في مكان واحد — والقاعدة القديمة دخلت معاها.",
+   "en": "Your whole prospect base in one place — and the old database came with it.",
+   "src": "ui"
+  },
+  "ui.98602": {
+   "ar": "استيراد قاعدة قديمة بمسح للقراءة فقط قبل الكتابة غير موجود في أنظمة النقل التقليدية.",
+   "en": "Importing an old database with a read-only scan before writing does not exist in traditional transport",
+   "src": "ui"
+  },
+  "ui.98603": {
+   "ar": "١٠٩٩ عميل محتمل في قاعدة تيست، وشاشة استيراد القاعدة القديمة شغالة (قراءة فقط قبل التنفيذ).",
+   "en": "1,099 prospects in the test database, and the old-database import screen works (read only before",
+   "src": "ui"
+  },
+  "ui.98604": {
+   "ar": "الشاحنة غير الجاهزة تكلّف نقلة فاشلة، ولا يُعرف ذلك إلا بعد أن تتحرك.",
+   "en": "An unready truck costs a failed trip, and that is only known after it moves.",
+   "src": "ui"
+  },
+  "ui.98605": {
+   "ar": "جاهزية كل عربية ومقطورة وسواق على شاشة واحدة قبل ما تتكلف بالنقلة.",
+   "en": "The readiness of every vehicle, trailer and driver on one screen before it is committed to the trip.",
+   "src": "ui"
+  },
+  "ui.98606": {
+   "ar": "اعرف الجاهز قبل التحميل — لا بعد أن تتوقف الشاحنة في الطريق.",
+   "en": "Know what is ready before loading — not after the truck stops on the road.",
+   "src": "ui"
+  },
+  "ui.98607": {
+   "ar": "ربط جاهزية الأسطول بالسائق والمقطورة ونوع البضاعة في شاشة واحدة غير شائع.",
+   "en": "Linking fleet readiness to the driver, the trailer and the cargo type on one screen is uncommon.",
+   "src": "ui"
+  },
+  "ui.98608": {
+   "ar": "٥٧٠ شاحنة و٣ مقطورات و٥٥٦ سائق مسجلين في قاعدة تيست، وشاشة الجاهزية شغالة.",
+   "en": "570 trucks, 3 trailers and 556 drivers recorded in the test database, and the readiness screen works.",
+   "src": "ui"
+  },
+  "ui.98609": {
+   "ar": "أنواع بضاعة وقواعد سلامة",
+   "en": "Cargo types and safety rules",
+   "src": "ui"
+  },
+  "ui.98610": {
+   "ar": "تُحمَّل البضاعة الخطرة أو الحساسة على شاحنات غير مخصصة، وتظهر المشكلة في الطريق.",
+   "en": "Dangerous or sensitive cargo is loaded on trucks not meant for it, and the problem appears on the road.",
+   "src": "ui"
+  },
+  "ui.98611": {
+   "ar": "كل نوع بضاعة ليه قواعده واشتراطاته، والتحميل بيتفلتر على النوع قبل ما يبدأ.",
+   "en": "Every cargo type has its rules and requirements, and loading is filtered by type before it starts.",
+   "src": "ui"
+  },
+  "ui.98612": {
+   "ar": "بضاعتك تتحمّل على الشاحنة الصح — قواعد السلامة بتتفلتر قبل التحميل.",
+   "en": "Your cargo is loaded on the right truck — safety rules are filtered before loading.",
+   "src": "ui"
+  },
+  "ui.98613": {
+   "ar": "قواعد السلامة لكل نوع بضاعة مربوطة بالمقطورات المتاحة غير موجودة عند أغلب الشركات.",
+   "en": "Safety rules per cargo type linked to the available trailers do not exist at most companies",
+   "src": "ui"
+  },
+  "ui.98614": {
+   "ar": "٢٢ نوع بضاعة و١١ قاعدة سلامة و٣٧ ربط مقطورة مسجلين في قاعدة تيست.",
+   "en": "22 cargo types, 11 safety rules and 37 trailer links recorded in the test database.",
+   "src": "ui"
+  },
+  "ui.98615": {
+   "ar": "أهداف وعمولات وإحالات لشبكة الوكلاء",
+   "en": "Targets, commissions and referrals for the agent network",
+   "src": "ui"
+  },
+  "ui.98616": {
+   "ar": "الوكيل لا يرى هدفه ولا عمولته ولا مكافأة الإحالة، فيعمل بالحد الأدنى.",
+   "en": "The agent does not see their target, their commission or the referral reward, so they work to the minimum.",
+   "src": "ui"
+  },
+  "ui.98617": {
+   "ar": "كل وكيل ليه هدف ومكافأة وعمولة إحالة واضحة، فشبكة الوكلاء بتكبر لوحدها.",
+   "en": "Every agent has a clear target, reward and referral commission, so the agent network grows by itself.",
+   "src": "ui"
+  },
+  "ui.98618": {
+   "ar": "وكيلنا يرى هدفه ومكافأته — والشبكة تكبر بالأرقام لا بالوعود.",
+   "en": "Our agent sees their target and reward — and the network grows by numbers, not promises.",
+   "src": "ui"
+  },
+  "ui.98619": {
+   "ar": "هذه البنود موجودة في أنظمة ERP عامة (مثل نظام المنافس)، وسنأخذها ونربطها بعمولة النقلات الحقيقية.",
+   "en": "These items exist in general ERP systems (such as the competitor's), and we will take them and link them to our commission",
+   "src": "ui"
+  },
+  "ui.98620": {
+   "ar": "صفحة تسجيل سواقين وملاك من الموقع",
+   "en": "A driver and owner sign-up page on the website",
+   "src": "ui"
+  },
+  "ui.98621": {
+   "ar": "سواق ومالك عربية",
+   "en": "A driver and a vehicle owner",
+   "src": "ui"
+  },
+  "ui.98622": {
+   "ar": "يسجّل السائق بالهاتف وتُكتب بياناته على ورق، ويضيع نصف المتقدمين.",
+   "en": "The driver signs up by phone and their data is written on paper, and half the applicants are lost.",
+   "src": "ui"
+  },
+  "ui.98623": {
+   "ar": "يسجّل السائق أو المالك من الموقع، ويدخل الطلب للمراجعة والموافقة ببياناته ومستنداته.",
+   "en": "The driver or owner signs up from the website, and the request enters review and approval with their data and documents",
+   "src": "ui"
+  },
+  "ui.98624": {
+   "ar": "سجّل معانا في دقايق من الموقع — بياناتك ومستنداتك في مكان واحد.",
+   "en": "Sign up with us in minutes from the website — your data and documents in one place.",
+   "src": "ui"
+  },
+  "ui.98625": {
+   "ar": "موجودة عند المنافس كنماذج توظيف؛ عندنا مربوطة بالمراجعة والاعتماد وبملف السواق نفسه.",
+   "en": "Exists at the competitor as hiring forms; with us it is linked to review, approval and the driver file",
+   "src": "ui"
+  },
+  "ui.98626": {
+   "ar": "١٥ طلب تسجيل و٤٥ مستند تسجيل في قاعدة تيست، وشاشة الموافقات على التسجيلات شغالة.",
+   "en": "15 sign-up requests and 45 sign-up documents in the test database, and the sign-up approvals screen works.",
+   "src": "ui"
+  },
+  "ui.98627": {
+   "ar": "متجر إضافات (تأمين، كارت سولار، قطع غيار، SMS)",
+   "en": "An add-ons store (insurance, fuel card, spare parts, SMS)",
+   "src": "ui"
+  },
+  "ui.98628": {
+   "ar": "مالك عربية وتاجر",
+   "en": "A vehicle owner and a merchant",
+   "src": "ui"
+  },
+  "ui.98629": {
+   "ar": "المالك بيشتري التأمين والقطع من بره، والتاجر بيدفع رسائل تأكيد الشحنة لوحده.",
+   "en": "The owner buys insurance and parts outside, and the merchant pays for shipment confirmation messages themselves.",
+   "src": "ui"
+  },
+  "ui.98630": {
+   "ar": "إضافات جاهزة تُشترى من المكان نفسه الذي يدير به عمله، بأسعار مجمَّعة.",
+   "en": "Ready add-ons bought from the same place they run their business from, at bundled prices.",
+   "src": "ui"
+  },
+  "ui.98631": {
+   "ar": "كل إضافات عربيتك في مكان واحد — تأمين وكارت سولار وقطع غيار ورسائل.",
+   "en": "All your vehicle's add-ons in one place — insurance, a fuel card, spare parts and messages.",
+   "src": "ui"
+  },
+  "ui.98632": {
+   "ar": "من ميل المنافس (متجر إضافات) — سنأخذه ونربطه بالتأمين الذي نبنيه.",
+   "en": "From the competitor's email (an add-ons store) — we will take it and link it to the insurance we are building.",
+   "src": "ui"
+  },
+  "ui.98633": {
+   "ar": "من ميل المنافس (71908724): «متجر إضافات» — ناخده. عندنا: لسه مش مبني؛ بند التأمين نفسه شغال في التسعير (FM-11).",
+   "en": "From the competitor's email (71908724): «add-ons store» — we take it. With us: not built yet; the insurance item",
+   "src": "ui"
+  },
+  "ui.98634": {
+   "ar": "مواقيت الصلاة في تطبيق السواق",
+   "en": "Prayer times in the driver app",
+   "src": "ui"
+  },
+  "ui.98635": {
+   "ar": "السواق في الطريق ومش عارف ميعاد الصلاة وهو بعيد عن بلده.",
+   "en": "The driver is on the road and does not know the prayer time while far from home.",
+   "src": "ui"
+  },
+  "ui.98636": {
+   "ar": "مواقيت الصلاة على موقعه في التطبيق، من غير ما يفتح تطبيق تاني.",
+   "en": "Prayer times for their location in the app, without opening another app.",
+   "src": "ui"
+  },
+  "ui.98637": {
+   "ar": "مواقيت الصلاة جنب شغلك — على موقعك في الطريق.",
+   "en": "Prayer times next to your work — for your location on the road.",
+   "src": "ui"
+  },
+  "ui.98638": {
+   "ar": "من ميل المنافس — ناخدها كتفصيلة تفرق مع السواق.",
+   "en": "From the competitor's email — we take it as a detail that matters to the driver.",
+   "src": "ui"
+  },
+  "ui.98639": {
+   "ar": "من ميل المنافس (71908724): «مواقيت الصلاة في تطبيق السواق» — ناخدها. لسه مش مبنية.",
+   "en": "From the competitor's email (71908724): «prayer times in the driver app» — we take it. Not built yet",
+   "src": "ui"
+  },
+  "ui.98640": {
+   "ar": "تحويل طلب العميل لأمر شغل لمدير التشغيل",
+   "en": "Turning the customer request into a work order for the operations manager",
+   "src": "ui"
+  },
+  "ui.98641": {
+   "ar": "الطلب كان بيوصل للتشغيل على الواتس والتليفون، وأمر الشغل بيتكتب بإيد، والطلب بيضيع في الزحمة.",
+   "en": "The request used to reach operations by WhatsApp and phone, the work order was written by hand, and the request got lost",
+   "src": "ui"
+  },
+  "ui.98642": {
+   "ar": "الطلب المعتمد بيتحول لأمر شغل برقم واحد مربوط بالنقلة، ومدير التشغيل بيلاقيه في طابوره.",
+   "en": "The approved request turns into a work order with one number linked to the trip, and the operations manager finds it in",
+   "src": "ui"
+  },
+  "ui.98643": {
+   "ar": "الطلب المعتمد يبقى أمر شغل برقمه — من غير واتس ولا ورق.",
+   "en": "The approved request becomes a numbered work order — no WhatsApp and no paper.",
+   "src": "ui"
+  },
+  "ui.98644": {
+   "ar": "الربط بين الطلب وأمر الشغل في نفس النظام نادر عند شركات النقل المحلية.",
+   "en": "The link between the request and the work order in the same system is rare at local transport companies.",
+   "src": "ui"
+  },
+  "ui.98645": {
+   "ar": "EX-092 + EX-092b — تحويل الطلب لأمر شغل في server.js، مثبت بنداء حقيقي. على التيست (2026-12-12).",
+   "en": "EX-092 + EX-092b — turning the request into a work order in server.js, proven with a real call. On test",
+   "src": "ui"
+  },
+  "ui.98646": {
+   "ar": "قبول السواق إجباري قبل أي مرحلة",
+   "en": "The driver's acceptance is mandatory before any stage",
+   "src": "ui"
+  },
+  "ui.98647": {
+   "ar": "كان ممكن السواق يبدأ المراحل من غير ما يقبل النقلة، فالمسؤولية تضيع.",
+   "en": "The driver could start the stages without accepting the trip, so responsibility was lost.",
+   "src": "ui"
+  },
+  "ui.98648": {
+   "ar": "لا مرحلة تتحرك قبل قبول السائق، والقبول مسجَّل بوقته.",
+   "en": "No stage moves before the driver accepts, and the acceptance is recorded with its time.",
+   "src": "ui"
+  },
+  "ui.98649": {
+   "ar": "لا تتحرك النقلة إلا عندما يقبلها السائق — مسؤولية موثَّقة.",
+   "en": "The trip does not move until the driver accepts it — documented responsibility.",
+   "src": "ui"
+  },
+  "ui.98650": {
+   "ar": "بوابة قبول صريحة على مستوى السائق غير موجودة في تطبيقات النقل العادية.",
+   "en": "An explicit acceptance gate at the driver level does not exist in ordinary transport apps.",
+   "src": "ui"
+  },
+  "ui.98651": {
+   "ar": "EX-098 — بوابة المراحل في driver.js، مرفوض من غير قبول ومقبول بعده. على التيست (2026-12-12).",
+   "en": "EX-098 — the stage gate in driver.js, rejected without acceptance and accepted after. On test (",
+   "src": "ui"
+  },
+  "ui.98652": {
+   "ar": "وضعا السعر: سعر مسند وبانتظار موافقة المورد",
+   "en": "Two price modes: assigned price and awaiting supplier approval",
+   "src": "ui"
+  },
+  "ui.98653": {
+   "ar": "مالك عربية ومدير تشغيل",
+   "en": "A vehicle owner and an operations manager",
+   "src": "ui"
+  },
+  "ui.98654": {
+   "ar": "كان السعر يُحدَّد والمحرك لا يعرف، أو تُقفل النقلة قبل موافقة صاحب الشاحنة.",
+   "en": "The price used to be set without the engine knowing, or the trip was closed before the truck owner agreed.",
+   "src": "ui"
+  },
+  "ui.98655": {
+   "ar": "النقلة بتتحرك بسعر مسند افتراضيًا، ولو محتاج موافقة مالك العربية بتستنى بوابة واضحة قبل التنفيذ.",
+   "en": "The trip moves on an assigned price by default, and if it needs the vehicle owner's approval it waits at a",
+   "src": "ui"
+  },
+  "ui.98656": {
+   "ar": "سعر مسند يمشي الشغل، وموافقة المورد بوابة لما السعر محتاج اتفاق.",
+   "en": "An assigned price keeps the work moving, and the supplier's approval is a gate when the price needs agreement.",
+   "src": "ui"
+  },
+  "ui.98657": {
+   "ar": "مسارا سعر على النقلة نفسها بصلاحية واضحة — لا مجرد خانة سعر.",
+   "en": "Two price paths on the trip itself with a clear permission — not just a price field.",
+   "src": "ui"
+  },
+  "ui.98658": {
+   "ar": "وحدة الطباعة طن بدل نقلة",
+   "en": "The printing unit is a ton instead of a trip",
+   "src": "ui"
+  },
+  "ui.98659": {
+   "ar": "الفاتورة كانت بتطلع بند «نقلة» على شغل بالطن، فالعميل بيشك في الحساب.",
+   "en": "The invoice came out with a «trip» line on work priced by the ton, so the customer doubted the account.",
+   "src": "ui"
+  },
+  "ui.98660": {
+   "ar": "يُطبع البند بالوحدة التي حُسب بها فعلًا (طن)، فتطابق الفاتورة الاتفاق.",
+   "en": "The item is printed in the unit it was actually calculated in (ton), so the invoice matches the agreement.",
+   "src": "ui"
+  },
+  "ui.98661": {
+   "ar": "تتكلم الفاتورة بالوحدة نفسها المتفق عليها — طن كما اتفقنا.",
+   "en": "The invoice speaks in the same unit agreed — a ton as we agreed.",
+   "src": "ui"
+  },
+  "ui.98662": {
+   "ar": "الوحدة من طريقة الحساب الفعلية لا من خانة ثابتة.",
+   "en": "The unit comes from the actual calculation method, not from a fixed field.",
+   "src": "ui"
+  },
+  "ui.98663": {
+   "ar": "EX-100 — الوحدة في invoices.js من c_calc الفعلي. على التيست (2026-12-12).",
+   "en": "EX-100 — the unit in invoices.js from the actual c_calc. On test (2026-12-12).",
+   "src": "ui"
+  },
+  "ui.98664": {
+   "ar": "بوابة سقف الائتمان حسب طريقة الدفع + فاتورة مرقّمة",
+   "en": "A credit cap gate by payment method + a numbered invoice",
+   "src": "ui"
+  },
+  "ui.98665": {
+   "ar": "محاسب وإدارة",
+   "en": "An accountant and management",
+   "src": "ui"
+  },
+  "ui.98666": {
+   "ar": "كان ممكن أن تصدر فاتورة لعميل آجل فوق سقفه، ويُحاسب الكاش على سقف ليس له.",
+   "en": "An invoice could be issued to a credit customer above their cap, and cash was measured against a cap it does not have.",
+   "src": "ui"
+  },
+  "ui.98667": {
+   "ar": "سقف الائتمان بيتحسب على طريقة الدفع — والفاتورة برقمها.",
+   "en": "The credit cap is calculated by payment method — and the invoice with its number.",
+   "src": "ui"
+  },
+  "ui.98668": {
+   "ar": "سقف من مصدر واحد (parties) مع احتياطي، ورفض عند الغموض بدل التخمين.",
+   "en": "A cap from one source (parties) with a fallback, and refusal when unclear instead of guessing.",
+   "src": "ui"
+  },
+  "ui.98669": {
+   "ar": "EX-105 + EX-107 — بوابة السقف، والفاتورة المرقّمة INV-2026-000015 بإجمالي ١١٬٤٠٠. على التيست (2026-12-12).",
+   "en": "EX-105 + EX-107 — the cap gate, and the numbered invoice INV-2026-000015 with a total of 11,400",
+   "src": "ui"
+  },
+  "ui.98670": {
+   "ar": "حارس: حساب موظف مايتربطش بطرف",
+   "en": "A guard: a staff account is not linked to a party",
+   "src": "ui"
+  },
+  "ui.98671": {
+   "ar": "كان ممكن حساب موظف يتلزق بطرف (عميل/مورد) وتختلط الصلاحيات والفلوس.",
+   "en": "A staff account could be attached to a party (customer/supplier) and permissions and money got mixed.",
+   "src": "ui"
+  },
+  "ui.98672": {
+   "ar": "مسار الإنشاء بيرفض ربط طرف بأي دور موظف — الفصل بين الموظف والطرف مفروض في السيرفر.",
+   "en": "The creation path refuses linking a party to any staff role — the separation of staff and party is enforced in the server",
+   "src": "ui"
+  },
+  "ui.98673": {
+   "ar": "الموظف ليس طرفًا — والفصل مفروض في النظام لا بالاتفاق.",
+   "en": "A staff member is not a party — and the separation is enforced in the system, not by agreement.",
+   "src": "ui"
+  },
+  "ui.98674": {
+   "ar": "الحارس على مسار الإنشاء نفسه، لا CHECK على الجدول (بقرار محمد).",
+   "en": "The guard is on the creation path itself, not a CHECK on the table (by Mohamed's decision).",
+   "src": "ui"
+  },
+  "ui.98675": {
+   "ar": "EX-103 — حارس staff+party في مسار الإنشاء، متثبت بالرفض. على التيست (2026-12-12).",
+   "en": "EX-103 — the staff+party guard on the creation path, proven by the refusal. On test (2026-12-12)",
+   "src": "ui"
+  },
+  "ui.98676": {
+   "ar": "لينك الدخول ظاهر في شاشة الموظف",
+   "en": "The sign-in link is visible on the staff screen",
+   "src": "ui"
+  },
+  "ui.98677": {
+   "ar": "كانت شاشة الموظف تُغلق على طريق مسدود: لا لينك دخول، فلا يعرف الموظف كيف يرجع.",
+   "en": "The staff screen used to close on a dead end: no sign-in link, so the staff member did not know how to get back.",
+   "src": "ui"
+  },
+  "ui.98678": {
+   "ar": "لينك الدخول ظاهر في الشاشة من غير جلسة، والرجوع للدخول خطوة واحدة.",
+   "en": "The sign-in link is visible on the screen without a session, and getting back to sign-in is one step.",
+   "src": "ui"
+  },
+  "ui.98679": {
+   "ar": "لا طريق مسدود — لينك الدخول في كل شاشة.",
+   "en": "No dead end — a sign-in link on every screen.",
+   "src": "ui"
+  },
+  "ui.98680": {
+   "ar": "تفاصيل صغيرة كهذه هي التي توقف موظفًا عن العمل.",
+   "en": "Small details like this are what stop a staff member from working.",
+   "src": "ui"
+  },
+  "ui.98681": {
+   "ar": "EX-101 — لينك الدخول + cache-bust v4. على التيست (2026-12-12).",
+   "en": "EX-101 — the sign-in link + cache-bust v4. On test (2026-12-12).",
+   "src": "ui"
+  },
+  "ui.98682": {
+   "ar": "حساب تكلفة النقلة الحقيقية لمالك العربية",
+   "en": "Calculating the real cost of the trip for the vehicle owner",
+   "src": "ui"
+  },
+  "ui.98683": {
+   "ar": "مالك عربية",
+   "en": "A vehicle owner",
+   "src": "ui"
+  },
+  "ui.98684": {
+   "ar": "مالك العربية بيحسب تكلفة النقلة بالحس: سولار وكارتة وتحميل وتفريغ وانتظار بتتنسى، وبيكتشف إنه خسر بعد ما يرجع.",
+   "en": "The vehicle owner calculates the trip cost by feel: diesel, road card, loading, unloading and waiting get forgotten",
+   "src": "ui"
+  },
+  "ui.98685": {
+   "ar": "يرى المالك التكلفة الحقيقية للنقلة ببنودها قبل أن يوافق، ويعرف صافي ربحه لا إجمالي المبالغ.",
+   "en": "The owner sees the real cost of the trip with its items before agreeing, and knows their net profit, not just the total",
+   "src": "ui"
+  },
+  "ui.98686": {
+   "ar": "اعرف صافي ربح النقلة قبل ما تتحرك — سولار وكارتة وتحميل وانتظار محسوبين.",
+   "en": "Know the trip's net profit before it moves — diesel, road card, loading and waiting all calculated.",
+   "src": "ui"
+  },
+  "ui.98687": {
+   "ar": "حساب التكلفة الحقيقية لكل نقلة لملاك الشاحنات غير موجود في السوق كأداة، ويعتمد على الخبرة.",
+   "en": "Calculating the real cost per trip for truck owners does not exist in the market as a tool, and relies on",
+   "src": "ui"
+  },
+  "ui.98688": {
+   "ar": "تنبيه رخص وملفات السواق قبل الانتهاء",
+   "en": "Alerting on driver and vehicle documents before they expire",
+   "src": "ui"
+  },
+  "ui.98689": {
+   "ar": "مالك عربية ومدير أسطول",
+   "en": "A vehicle owner and a fleet manager",
+   "src": "ui"
+  },
+  "ui.98690": {
+   "ar": "تنتهي رخصة السائق أو ملف الشاحنة، وتعرف الشركة وقت الحملة أو المخالفة لا قبلها.",
+   "en": "The driver's licence or the truck file expires, and the company learns at a campaign or a violation, not before.",
+   "src": "ui"
+  },
+  "ui.98691": {
+   "ar": "تنبيه قبل الانتهاء بوقت كافي، فالملفات بتتجدد قبل ما تقف عربية أو تتوقف نقلة.",
+   "en": "An alert well before expiry, so files are renewed before a vehicle stops or a trip is held.",
+   "src": "ui"
+  },
+  "ui.98692": {
+   "ar": "تُجدَّد ملفات سائقيك وشاحناتك قبل انتهائها — لا بعد أن تتوقف.",
+   "en": "Your drivers' and trucks' files renewed before they expire — not after they stop.",
+   "src": "ui"
+  },
+  "ui.98693": {
+   "ar": "متابعة انتهاء الرخص والملفات آليًا غير موجودة عند أغلب الملاك والشركات الصغيرة.",
+   "en": "Automatic tracking of licence and document expiry does not exist at most owners and small companies.",
+   "src": "ui"
+  },
+  "ui.98694": {
+   "ar": "صيانة العربية بالكيلومترات",
+   "en": "Vehicle maintenance by kilometres",
+   "src": "ui"
+  },
+  "ui.98695": {
+   "ar": "تُجرى الصيانة عندما تتعطل الشاحنة لا عند الكيلومتر المحدد، وهذا يكلّف أكثر.",
+   "en": "Maintenance happens when the truck breaks down, not at the set kilometre, and that costs more.",
+   "src": "ui"
+  },
+  "ui.98696": {
+   "ar": "كل عربية ليها جدول صيانة بالكيلومتر وتنبيه قبل الاستحقاق.",
+   "en": "Every vehicle has a maintenance schedule by kilometre and an alert before it is due.",
+   "src": "ui"
+  },
+  "ui.98697": {
+   "ar": "صيانة شاحنتك بالكيلومتر لا بالصدفة — توفير في الإصلاح ووقت أقل في الورشة.",
+   "en": "Your truck maintained by kilometres, not by chance — savings on repairs and less time in the workshop.",
+   "src": "ui"
+  },
+  "ui.98698": {
+   "ar": "جدول صيانة بالكيلومتر مربوط ببيانات النقلات غير موجود في أنظمة الشركات الصغيرة.",
+   "en": "A maintenance schedule by kilometre linked to trip data does not exist in small company systems.",
+   "src": "ui"
+  },
+  "ui.98699": {
+   "ar": "مرشّح من قايمة محمد (71908724). مفيش عدّاد كيلومترات ولا جدول صيانة في قاعدة تيست لحد ٧ ديسمبر ٢٠٢٦.",
+   "en": "A candidate from Mohamed's list (71908724). There is no odometer and no maintenance schedule in the test database",
+   "src": "ui"
+  },
+  "ui.98700": {
+   "ar": "مطابقة كارت السولار لكل رحلة",
+   "en": "Matching the fuel card to every trip",
+   "src": "ui"
+  },
+  "ui.98701": {
+   "ar": "كارت السولار بيتصرف على كل حاجة، ومحدش بيعرف يطابق كل تعبئة برحلة معينة.",
+   "en": "The fuel card is spent on everything, and nobody can match each fill-up to a particular trip.",
+   "src": "ui"
+  },
+  "ui.98702": {
+   "ar": "كل تعبئة سولار بتتربط بالرحلة والمسار، فالاستهلاك بيبان لكل نقلة ومحدش بياخد زيادة.",
+   "en": "Every diesel fill-up is linked to the trip and the route, so consumption shows per trip and nobody takes extra",
+   "src": "ui"
+  },
+  "ui.98703": {
+   "ar": "كل تعبئة سولار مربوطة برحلتها — الاستهلاك واضح ومفيش كارت بيتبهدل.",
+   "en": "Every diesel fill-up linked to its trip — consumption is clear and no card is wasted.",
+   "src": "ui"
+  },
+  "ui.98704": {
+   "ar": "مطابقة كارت السولار بالرحلة غير متوفرة في أنظمة النقل المحلية.",
+   "en": "Matching the fuel card to the trip is not available in local transport systems.",
+   "src": "ui"
+  },
+  "ui.98705": {
+   "ar": "مرشّح من قايمة محمد (71908724). مفيش جدول تعبئات/كارت سولار في قاعدة تيست — لسه مش مبني.",
+   "en": "A candidate from Mohamed's list (71908724). There is no fill-up/fuel card table in the test database — still",
+   "src": "ui"
+  },
+  "ui.98706": {
+   "ar": "تنبيه تأخير لكل نقلة",
+   "en": "A delay alert for every trip",
+   "src": "ui"
+  },
+  "ui.98707": {
+   "ar": "العميل بيعرف إن الشحنة اتأخرت لما يتصل، وبيكون الوقت اتأخر عن موعده.",
+   "en": "The customer learns the shipment is late when they call, and by then the time has long passed.",
+   "src": "ui"
+  },
+  "ui.98708": {
+   "ar": "تنبيه تلقائي للعميل وللفريق أول ما النقلة تخرج عن الموعد المتوقع.",
+   "en": "An automatic alert to the customer and the team as soon as the trip goes past the expected time.",
+   "src": "ui"
+  },
+  "ui.98709": {
+   "ar": "لو شحنتك اتأخرت، هتعرف قبل ما تسأل — تنبيه تلقائي على الموعد.",
+   "en": "If your shipment is late, you know before you ask — an automatic alert on the date.",
+   "src": "ui"
+  },
+  "ui.98710": {
+   "ar": "تنبيه التأخير التلقائي للعميل نفسه غير موجود عند أغلب شركات النقل.",
+   "en": "An automatic delay alert to the customer themselves does not exist at most transport companies.",
+   "src": "ui"
+  },
+  "ui.98711": {
+   "ar": "مرشّح من قايمة محمد (71908724). التتبع والمواعيد المتوقعة موجودين، لكن تنبيه التأخير التلقائي لسه مش مبني.",
+   "en": "A candidate from Mohamed's list (71908724). Tracking and expected times exist, but the delay alert",
+   "src": "ui"
+  },
+  "ui.98712": {
+   "ar": "تقرير التزام بمواعيد التسليم",
+   "en": "An on-time delivery compliance report",
+   "src": "ui"
+  },
+  "ui.98713": {
+   "ar": "لا يملك العميل رقمًا يقول له نسبة تسليماتنا في الموعد، فتبقى الثقة بالكلام.",
+   "en": "The customer has no number telling them our on-time delivery ratio, so trust stays verbal.",
+   "src": "ui"
+  },
+  "ui.98714": {
+   "ar": "تقرير التزام لكل نقلة ولكل عميل بنسبة التسليم في الموعد والسبب لو اتأخرت.",
+   "en": "A compliance report for every trip and every customer with the on-time ratio and the reason if it was late.",
+   "src": "ui"
+  },
+  "ui.98715": {
+   "ar": "التزامنا بالمواعيد برقم — تقرير لكل نقلة ولكل عميل.",
+   "en": "Our on-time performance in numbers — a report for every trip and every customer.",
+   "src": "ui"
+  },
+  "ui.98716": {
+   "ar": "تقرير التزام (OTD) للعميل لا يقدمه أحد في السوق كتقرير جاهز.",
+   "en": "An on-time delivery (OTD) report is not offered by anyone in the market as a ready report.",
+   "src": "ui"
+  },
+  "ui.98717": {
+   "ar": "مرشّح من قايمة محمد (71908724). بيانات المراحل والتوقيت موجودة (٢٤١٢ حدث مرحلة)، لكن التقرير نفسه لسه مش مبني.",
+   "en": "A candidate from Mohamed's list (71908724). Stage and timing data exist (2,412 stage events),",
+   "src": "ui"
+  },
+  "ui.98718": {
+   "ar": "ملء العربية الراجعة بحمولة في نفس الاتجاه",
+   "en": "Filling the returning vehicle with a load in the same direction",
+   "src": "ui"
+  },
+  "ui.98719": {
+   "ar": "العربية بترجع فاضية، والملاك بيخسروا نص دخلهم في رحلة الرجوع.",
+   "en": "The vehicle returns empty, and owners lose half their income on the return journey.",
+   "src": "ui"
+  },
+  "ui.98720": {
+   "ar": "تُعرض حمولات الرجوع على الشاحنة الراجعة في الاتجاه نفسه، فيكسب المالك النقلة ويجد التاجر شاحنة أرخص.",
+   "en": "Return loads are shown for a vehicle going back in the same direction, so the owner wins the trip and the",
+   "src": "ui"
+  },
+  "ui.98721": {
+   "ar": "لا ترجع الشاحنة فارغة — حمولة في الاتجاه نفسه بسعر أقل للطرفين.",
+   "en": "The truck does not return empty — a load in the same direction at a lower price for both sides.",
+   "src": "ui"
+  },
+  "ui.98722": {
+   "ar": "مطابقة حمولات الرجوع آليًا حسب الاتجاه والوقت غير موجودة في السوق المحلي.",
+   "en": "Automatic matching of return loads by direction and time does not exist in the local market.",
+   "src": "ui"
+  },
+  "ui.98723": {
+   "ar": "مرشّح من قايمة محمد (71908724). لسه مش مبني — مفيش مطابقة اتجاه/وقت في قاعدة تيست.",
+   "en": "A candidate from Mohamed's list (71908724). Not built yet — no direction/time matching in the test database",
+   "src": "ui"
+  },
+  "ui.98724": {
+   "ar": "بوابة وكيل بعمولة وأسعاره",
+   "en": "An agent portal with a commission and its own prices",
+   "src": "ui"
+  },
+  "ui.98725": {
+   "ar": "الوكيل بيشتغل بواتساب ودفتر، وعمولته بتتحسب بالكلام وتتأخر.",
+   "en": "The agent works by WhatsApp and a notebook, their commission is calculated verbally and paid late.",
+   "src": "ui"
+  },
+  "ui.98726": {
+   "ar": "يدخل الوكيل ليرى السائقين والملاك الذين سجّلهم ونقلاتهم وعمولته المستحقة، وأسعاره هو.",
+   "en": "The agent signs in to see the drivers and owners they registered, their trips and the commission due, and the prices",
+   "src": "ui"
+  },
+  "ui.98727": {
+   "ar": "وكيلنا بيشوف عمولته ونقلاته لحظة بلحظة — من غير دفتر ولا مطاردة.",
+   "en": "Our agent sees their commission and trips moment by moment — no notebook and no chasing.",
+   "src": "ui"
+  },
+  "ui.98728": {
+   "ar": "بوابة وكيل بعمولة محتسبة آليًا على النقلات المُسلَّمة غير موجودة في شركات النقل المحلية.",
+   "en": "An agent portal with a commission calculated automatically on delivered trips does not exist at transport companies",
+   "src": "ui"
+  },
+  "ui.98729": {
+   "ar": "سوق شحنات داخلي",
+   "en": "An internal load market",
+   "src": "ui"
+  },
+  "ui.98730": {
+   "ar": "تُوزَّع الحمولات على المعارف، والشاحنة الفارغة لا تجد عملًا إلا بالصدفة.",
+   "en": "Loads are distributed through acquaintances, and an empty truck finds work only by chance.",
+   "src": "ui"
+  },
+  "ui.98731": {
+   "ar": "سوق واحد بيعرض الحمولات المتاحة على الملاك والوكلاء، والعميل بيلاقي عربية أسرع.",
+   "en": "One market showing available loads to owners and agents, and the customer finds a vehicle faster.",
+   "src": "ui"
+  },
+  "ui.98732": {
+   "ar": "حمولاتك وعربياتك في سوق واحد — النقلة تلاقي عربية، والعربية تلاقي حمولة.",
+   "en": "Your loads and your vehicles in one market — the trip finds a vehicle, and the vehicle finds a load.",
+   "src": "ui"
+  },
+  "ui.98733": {
+   "ar": "سوق شحنات داخلي داخل نظام التشغيل نفسه (بمراحل وبوالص) لا أحد يفعله في السوق.",
+   "en": "An internal load market inside the operating system itself (with stages and bills of lading) — nobody does this in the market.",
+   "src": "ui"
+  },
+  "ui.98734": {
+   "ar": "مرشّح من قايمة محمد (71908724). لسه مش مبني.",
+   "en": "A candidate from Mohamed's list (71908724). Not built yet.",
+   "src": "ui"
+  },
+  "ui.98735": {
+   "ar": "اشتراك تأمين على السواق",
+   "en": "An insurance subscription for drivers",
+   "src": "ui"
+  },
+  "ui.98736": {
+   "ar": "السواق بيسوق من غير تغطية لو حصلت إصابة، والمالك بيشيل التكلفة لوحده.",
+   "en": "The driver drives without cover if an injury happens, and the owner carries the cost alone.",
+   "src": "ui"
+  },
+  "ui.98737": {
+   "ar": "تغطية تأمينية على السواق باشتراك، بتحمي السواق والمالك من تكلفة مفاجئة.",
+   "en": "Insurance cover for drivers by subscription, protecting the driver and the owner from a sudden cost.",
+   "src": "ui"
+  },
+  "ui.98738": {
+   "ar": "تغطية تأمين على سواقينك باشتراك — حماية للسواق والمالك.",
+   "en": "Insurance cover for your drivers by subscription — protection for the driver and the owner.",
+   "src": "ui"
+  },
+  "ui.98739": {
+   "ar": "اشتراك تأمين على السائقين داخل منصة نقل — لا أحد يقدمه حاليًا في السوق.",
+   "en": "A driver insurance subscription inside a transport platform — nobody offers it in the market today.",
+   "src": "ui"
+  },
+  "ui.98740": {
+   "ar": "ميزتنا المعلنة: تتبع الشحنة (محمد 71908724).",
+   "en": "Our announced feature: shipment tracking (Mohamed 71908724).",
+   "src": "ui"
+  },
+  "ui.98741": {
+   "ar": "ميزتنا المعلنة: البوليصة وتوقيع أطرافها.",
+   "en": "Our announced feature: the bill of lading and its parties' signatures.",
+   "src": "ui"
+  },
+  "ui.98742": {
+   "ar": "ميزتنا المعلنة: حساب تكلفة النقلة الحقيقية.",
+   "en": "Our announced feature: calculating the real trip cost.",
+   "src": "ui"
+  },
+  "ui.98743": {
+   "ar": "ميزتنا المعلنة: ملف السواق والعربية والرخص.",
+   "en": "Our announced feature: the driver, vehicle and licence file.",
+   "src": "ui"
+  },
+  "ui.98744": {
+   "ar": "من ميل المنافس: أهداف وعمولات وإحالات.",
+   "en": "From the competitor's email: targets, commissions and referrals.",
+   "src": "ui"
+  },
+  "ui.98745": {
+   "ar": "من ميل المنافس: نماذج التوظيف (عندنا صفحة تسجيل سواقين).",
+   "en": "From the competitor's email: hiring forms (we have a driver sign-up page).",
+   "src": "ui"
+  },
+  "ui.98746": {
+   "ar": "من ميل المنافس: متجر إضافات.",
+   "en": "From the competitor's email: an add-ons store.",
+   "src": "ui"
+  },
+  "ui.98747": {
+   "ar": "من ميل المنافس: مواقيت الصلاة في تطبيق السواق.",
+   "en": "From the competitor's email: prayer times in the driver app.",
+   "src": "ui"
+  },
+  "ui.98748": {
+   "ar": "المقارنة بندًا بندًا مع ميل المنافس ما زالت تحتاج تأكيدًا.",
+   "en": "The item-by-item comparison with the competitor's email still needs confirmation.",
+   "src": "ui"
+  },
+  "ui.98749": {
+   "ar": "رابط الشاشة لازم يبدأ بـ http أو https",
+   "en": "The screen link must start with http or https",
+   "src": "ui"
+  },
+  "ui.98750": {
+   "ar": "» من غير إثبات: ضيف لقطة شاشة أو رابط الشاشة أو نتيجة اختبار الأول",
+   "en": "» without proof: add a screenshot or the screen link or the test result first",
+   "src": "ui"
+  },
+  "ui.98751": {
+   "ar": "باتش ١٧: مصفوفة الصلاحيات",
+   "en": "Patch 17: the permissions matrix",
+   "src": "ui"
+  },
+  "ui.98752": {
+   "ar": "وكيل التطوير والاختبار",
+   "en": "The development and testing agent",
+   "src": "ui"
+  },
+  "ui.98753": {
+   "ar": "ذكاء اصطناعي",
+   "en": "Artificial intelligence",
+   "src": "ui"
+  },
+  "ui.98754": {
+   "ar": "متجرب محليًا",
+   "en": "Tested locally",
+   "src": "ui"
+  },
+  "ui.98755": {
+   "ar": "باتش ١٨: تحديد معدل محاولات الدخول",
+   "en": "Patch 18: sign-in rate limiting",
+   "src": "ui"
+  },
+  "ui.98756": {
+   "ar": "باتش ١٩: حارس التسليم وأسبابه",
+   "en": "Patch 19: the delivery gate and its reasons",
+   "src": "ui"
+  },
+  "ui.98757": {
+   "ar": "باتش ٢٠: إشعارات الرحلة",
+   "en": "Patch 20: trip notifications",
+   "src": "ui"
+  },
+  "ui.98758": {
+   "ar": "باتش ٢١: سجل تدقيق مقروء",
+   "en": "Patch 21: a readable audit log",
+   "src": "ui"
+  },
+  "ui.98759": {
+   "ar": "باتش ٢٢: سطر التأمين (أساسي)",
+   "en": "Patch 22: the insurance line (basic)",
+   "src": "ui"
+  },
+  "ui.98760": {
+   "ar": "باتش ٢٣: ترخيص الشاحنة إلزامي",
+   "en": "Patch 23: truck licensing mandatory",
+   "src": "ui"
+  },
+  "ui.98761": {
+   "ar": "باتش ٢٤: اعتماد مزدوج لمدير التشغيل",
+   "en": "Patch 24: dual approval for the operations manager",
+   "src": "ui"
+  },
+  "ui.98762": {
+   "ar": "باتش ٢٥: قفل التسليم وأمر العمل",
+   "en": "Patch 25: delivery and work order lock",
+   "src": "ui"
+  },
+  "ui.98763": {
+   "ar": "باتش ٢٦: القيد اليدوي: منشئ ومعتمد",
+   "en": "Patch 26: the manual entry: creator and approver",
+   "src": "ui"
+  },
+  "ui.98764": {
+   "ar": "باتش ٢٧: اعتماد السائق وبوابة المرتبات",
+   "en": "Patch 27: driver acceptance and the payroll gate",
+   "src": "ui"
+  },
+  "ui.98765": {
+   "ar": "باتش ٢٨: موافقة التسويق",
+   "en": "Patch 28: marketing approval",
+   "src": "ui"
+  },
+  "ui.98766": {
+   "ar": "باتش ٢٩: أرشفة ومراحل جماعية",
+   "en": "Patch 29: archiving and bulk stages",
+   "src": "ui"
+  },
+  "ui.98767": {
+   "ar": "باتش ٣٠: عدادات معدات تأمين الحمولة",
+   "en": "Patch 30: cargo insurance equipment counters",
+   "src": "ui"
+  },
+  "ui.98768": {
+   "ar": "باتش ٣١: صفحة البوالص وقالب ثابت",
+   "en": "Patch 31: the bills of lading page and a fixed template",
+   "src": "ui"
+  },
+  "ui.98769": {
+   "ar": "باتش 32: OTP المرحلة 1 (بوابة + 2FA للموظفين)",
+   "en": "Patch 32: OTP phase 1 (gateway + 2FA for staff)",
+   "src": "ui"
+  },
+  "ui.98770": {
+   "ar": "باتش ٣٣: مستندات مطلوبة لكل نوع مركبة",
+   "en": "Patch 33: documents required per vehicle type",
+   "src": "ui"
+  },
+  "ui.98771": {
+   "ar": "باتش ٣٤: إثبات الدفع",
+   "en": "Patch 34: proof of payment",
+   "src": "ui"
+  },
+  "ui.98772": {
+   "ar": "باتش ٣٥: تذكّر الجهاز الموثوق ٣٠ يومًا",
+   "en": "Patch 35: remembering a trusted device for 30 days",
+   "src": "ui"
+  },
+  "ui.98773": {
+   "ar": "باتش ٣٦: الأجهزة والجلسات وحظر الجهاز",
+   "en": "Patch 36: devices, sessions and device blocking",
+   "src": "ui"
+  },
+  "ui.98774": {
+   "ar": "باتش ٣٧: رسالة سبب رفض التفعيل",
+   "en": "Patch 37: the activation rejection reason message",
+   "src": "ui"
+  },
+  "ui.98775": {
+   "ar": "باتش ٣٨: الحضور بالمواقع والورديات",
+   "en": "Patch 38: attendance by location and shifts",
+   "src": "ui"
+  },
+  "ui.98776": {
+   "ar": "باتش ٣٩: مستندات العميل الفرد اختيارية",
+   "en": "Patch 39: individual customer documents optional",
+   "src": "ui"
+  },
+  "ui.98777": {
+   "ar": "باتش ٤٠: العروض المفتوحة للموردين المتأخرين",
+   "en": "Patch 40: open quotes for late suppliers",
+   "src": "ui"
+  },
+  "ui.98778": {
+   "ar": "باتش ٤١: سعر مقترح من سجل الأسعار",
+   "en": "Patch 41: a suggested price from the price log",
+   "src": "ui"
+  },
+  "ui.98779": {
+   "ar": "باتش ٤٢: سطر التأمين المنفصل واعتماده",
+   "en": "Patch 42: the separate insurance line and its approval",
+   "src": "ui"
+  },
+  "ui.98780": {
+   "ar": "باتش ٤٣: إصلاحات صغيرة: HSTS وتدقيق التصدير وتصدير الحضور",
+   "en": "Patch 43: small fixes: HSTS, export audit and attendance export",
+   "src": "ui"
+  },
+  "ui.98781": {
+   "ar": "باتش ٤٤: شاشة المستندات والقرارات",
+   "en": "Patch 44: the documents and decisions screen",
+   "src": "ui"
+  },
+  "ui.98782": {
+   "ar": "خطة تطوير النظام + نشر الدفعة الأولى (حتى باتش 45)",
+   "en": "The system development plan + shipping the first batch (up to patch 45)",
+   "src": "ui"
+  },
+  "ui.98783": {
+   "ar": "تم النشر على dashboard.diziel.app (حزمة 16-45)",
+   "en": "Shipped to dashboard.diziel.app (batch 16-45)",
+   "src": "ui"
+  },
+  "ui.98784": {
+   "ar": "إظهار شاشة تحميل / CSS حرج (PH-01-F04)",
+   "en": "Showing a loading screen / critical CSS (PH-01-F04)",
+   "src": "ui"
+  },
+  "ui.98785": {
+   "ar": "ضمن الدفعة التالية",
+   "en": "In the next batch",
+   "src": "ui"
+  },
+  "ui.98786": {
+   "ar": "تأجيل حقل المستندات (PH-01-F02)",
+   "en": "Deferring the documents field (PH-01-F02)",
+   "src": "ui"
+  },
+  "ui.98787": {
+   "ar": "مصدر واحد لعداد الفرص (PH-02-F03)",
+   "en": "One source for the opportunities counter (PH-02-F03)",
+   "src": "ui"
+  },
+  "ui.98788": {
+   "ar": "تصفير حالة النماذج (PH-02-F08)",
+   "en": "Resetting the form state (PH-02-F08)",
+   "src": "ui"
+  },
+  "ui.98789": {
+   "ar": "قائمة جانبية واحدة + 3 اختصارات (PH-02-F12)",
+   "en": "One sidebar + 3 shortcuts (PH-02-F12)",
+   "src": "ui"
+  },
+  "ui.98790": {
+   "ar": "إسناد موظف أوبريشن من التنبيه (PH-06-F09)",
+   "en": "Assigning an operations staff member from the alert (PH-06-F09)",
+   "src": "ui"
+  },
+  "ui.98791": {
+   "ar": "المالك المسجل عبر وكيل يظهر كمورد (PH-06-F14)",
+   "en": "An owner registered through an agent shows as a supplier (PH-06-F14)",
+   "src": "ui"
+  },
+  "ui.98792": {
+   "ar": "رسالة وتحديث المرحلة عند إعادة الفتح (PH-07-F12)",
+   "en": "A message and stage update on reopening (PH-07-F12)",
+   "src": "ui"
+  },
+  "ui.98793": {
+   "ar": "دور سائق عند إنشاء مستخدم (PH-07-F13)",
+   "en": "A driver role when creating a user (PH-07-F13)",
+   "src": "ui"
+  },
+  "ui.98794": {
+   "ar": "العهدة المعلنة تنتقل للرحلة (PH-07-F16)",
+   "en": "The declared custody moves to the trip (PH-07-F16)",
+   "src": "ui"
+  },
+  "ui.98795": {
+   "ar": "إظهار سبب فشل الحفظ (PH-07-F20)",
+   "en": "Showing the reason a save failed (PH-07-F20)",
+   "src": "ui"
+  },
+  "ui.98796": {
+   "ar": "تفصيل رقم لوحة التحكم (PH-10-F05)",
+   "en": "Breaking down a dashboard figure (PH-10-F05)",
+   "src": "ui"
+  },
+  "ui.98797": {
+   "ar": "تقرير أعمار المديونيات والدائنين REQ-A45 (PH-10-F06)",
+   "en": "The debtors and creditors ageing report REQ-A45 (PH-10-F06)",
+   "src": "ui"
+  },
+  "ui.98798": {
+   "ar": "توحيد تنسيق الأرقام (PH-10-F10)",
+   "en": "Unifying number formatting (PH-10-F10)",
+   "src": "ui"
+  },
+  "ui.98799": {
+   "ar": "رسالة صلاحية الموقع (PH-11-F01)",
+   "en": "The location permission message (PH-11-F01)",
+   "src": "ui"
+  },
+  "ui.98800": {
+   "ar": "اتساق «بدون مهلة» (PH-13-F06)",
+   "en": "«Without a grace period» consistency (PH-13-F06)",
+   "src": "ui"
+  },
+  "ui.98801": {
+   "ar": "سبب زر التفعيل (PH-19-F06)",
+   "en": "The reason for the enable button (PH-19-F06)",
+   "src": "ui"
+  },
+  "ui.98802": {
+   "ar": "ربط السائق بالمورد في الإسناد (PH-19-F12)",
+   "en": "Linking the driver to the supplier on assignment (PH-19-F12)",
+   "src": "ui"
+  },
+  "ui.98803": {
+   "ar": "اشتقاق التصنيف الضريبي (PH-19-F19)",
+   "en": "Deriving the tax classification (PH-19-F19)",
+   "src": "ui"
+  },
+  "ui.98804": {
+   "ar": "ملاحظات صغيرة (PH-19-F20)",
+   "en": "Small notes (PH-19-F20)",
+   "src": "ui"
+  },
+  "ui.98805": {
+   "ar": "اختبار شامل نهاية لنهاية (PH-19-F17)",
+   "en": "A full end-to-end test (PH-19-F17)",
+   "src": "ui"
+  },
+  "ui.98806": {
+   "ar": "بنود الفحص PH-14 (٨ بنود)",
+   "en": "The PH-14 check items (8 items)",
+   "src": "ui"
+  },
+  "ui.98807": {
+   "ar": "فلتر فترة لوحة التحكم وإلغاء/تقدم الرفع (PH-02-F02 وF09)",
+   "en": "The dashboard period filter and cancelling/advancing an upload (PH-02-F02 and F09)",
+   "src": "ui"
+  },
+  "ui.98808": {
+   "ar": "دمج قالب التصميم B (آخر خطوة بعد باتشات app.js وstyle.css)",
+   "en": "Merging design template B (the last step after the app.js and style.css patches)",
+   "src": "ui"
+  },
+  "ui.98809": {
+   "ar": "معتمد من المالك؛ ويدمج آخر شيء",
+   "en": "Approved by the owner; merged last",
+   "src": "ui"
+  },
+  "ui.98810": {
+   "ar": "تطبيق الموبايل (23 بند) + OTP المرحلة 2 (مولّد TOTP داخل التطبيق)",
+   "en": "The mobile app (23 items) + OTP phase 2 (a TOTP generator inside the app)",
+   "src": "ui"
+  },
+  "ui.98811": {
+   "ar": "مرحلة لاحقة REQ-A38",
+   "en": "A later phase REQ-A38",
+   "src": "ui"
+  },
+  "ui.98812": {
+   "ar": "لوحة الشركاء REQ-A39",
+   "en": "The partners dashboard REQ-A39",
+   "src": "ui"
+  },
+  "ui.98813": {
+   "ar": "مؤجلة بقرار المالك",
+   "en": "Deferred by the owner's decision",
+   "src": "ui"
+  },
+  "ui.98814": {
+   "ar": "موديول OTP/2FA كمنتج قابل للبيع REQ-A50",
+   "en": "The OTP/2FA module as a sellable product REQ-A50",
+   "src": "ui"
+  },
+  "ui.98815": {
+   "ar": "خارطة طريق استراتيجية؛ المكوّنات معزولة",
+   "en": "A strategic roadmap; the components are isolated",
+   "src": "ui"
+  },
+  "ui.98816": {
+   "ar": "الأدوار الأربعة: ملف المصفوفة للمستشارين",
+   "en": "The four roles: the matrix file for the advisers",
+   "src": "ui"
+  },
+  "ui.98817": {
+   "ar": "ملف إكسل جاهز، بيتعرض على المستشارين مرة واحدة",
+   "en": "A ready Excel file, presented to the advisers once",
+   "src": "ui"
+  },
+  "ui.98818": {
+   "ar": "SELECT id,title,ref,status FROM dev_plan WHERE updated_by='النظام'",
+   "en": "SELECT id,title,ref,status FROM dev_plan WHERE updated_by='النظام'",
+   "src": "ui"
+  },
+  "ui.98819": {
+   "ar": "رفع ملفات فعلية لكل مستند في شاشة المستندات (باتش ٤٦)",
+   "en": "Uploading actual files for each document on the documents screen (patch 46)",
+   "src": "ui"
+  },
+  "ui.98820": {
+   "ar": "PDF وصور وWord وExcel ونص، حتى ٨ ميجابايت",
+   "en": "PDF, images, Word, Excel and text, up to 8 MB",
+   "src": "ui"
+  },
+  "ui.98821": {
+   "ar": "إثباتات التنفيذ لكل بند في الخطة: مرفقات وروابط متعددة + مراجعة لكل إثبات (باتش 47، طلب 50020919)",
+   "en": "Execution proof for each item in the plan: multiple attachments and links + a review per proof (patch",
+   "src": "ui"
+  },
+  "ui.98822": {
+   "ar": "مرفقات PDF/صور/Word/Excel حتى ٨ ميجابايت وروابط http/https",
+   "en": "PDF/image/Word/Excel attachments up to 8 MB and http/https links",
+   "src": "ui"
+  },
+  "ui.98823": {
+   "ar": "حالتا «تحت الرفع» و«تم الرفع» مع تاريخ رفع تلقائي + سجل الأعطال (باتش 47، طلب 50025277)",
+   "en": "The «uploading» and «uploaded» states with an automatic upload date + the faults log (patch 47, request 50",
+   "src": "ui"
+  },
+  "ui.98824": {
+   "ar": "سجل أعطال: وصف وخطورة وشاشة متأثرة وربط ببند وتتبع الحل",
+   "en": "A faults log: description, severity, affected screen, a link to an item and tracking the fix",
+   "src": "ui"
+  },
+  "ui.98825": {
+   "ar": "شاشة العمليات وجميع حالاتها: كانبان بالسحب + جدول، بالحالات الست وفلاتر مفتوحة (طلب 49995860 و50003597 و50005919)",
+   "en": "The operations screen and all its states: a drag kanban + a table, with the six states and open filters (",
+   "src": "ui"
+  },
+  "ui.98826": {
+   "ar": "المرحلة ٢: ضمن الدفعة التالية",
+   "en": "Phase 2: in the next batch",
+   "src": "ui"
+  },
+  "ui.98827": {
+   "ar": "الموافقات وأوامر الشغل مشتقة من بيانات تانية: بتتفحص الأول",
+   "en": "Approvals and work orders are derived from other data: they are checked first",
+   "src": "ui"
+  },
+  "ui.98828": {
+   "ar": "الحساب من بيانات النظام الحالية",
+   "en": "Calculated from the current system data",
+   "src": "ui"
+  },
+  "ui.98829": {
+   "ar": "سجل المخاطر داخل النظام (عطل / خطر أمني / بيانات / مالي / تشغيلي) بالنوع والشدة والمسؤول والحالة (قرار المالك 50103806)",
+   "en": "The risk log inside the system (fault / security risk / data / financial / operational) by type and severity",
+   "src": "ui"
+  },
+  "ui.98830": {
+   "ar": "تبويب الأعطال في الخطط",
+   "en": "The faults tab in the plans",
+   "src": "ui"
+  },
+  "ui.98831": {
+   "ar": "OTP للنظام الداخلي: إرسال الكود بالإيميل للموظفين، وقناة إرسال قابلة للتبديل (طلب 50068859 و50073554)",
+   "en": "OTP for the internal system: sending the code by email to staff, with a switchable sending channel (requ",
+   "src": "ui"
+  },
+  "ui.98832": {
+   "ar": "القناة الفعّالة: الإيميل (SMTP من إعدادات النظام). الكود ما بيظهرش على شاشة الدخول لأنه هيضعف الخطوة التانية",
+   "en": "The active channel: email (SMTP from the system settings). The code never appears on the sign-in screen",
+   "src": "ui"
+  },
+  "ui.98833": {
+   "ar": "قناة SMS لإرسال كود الـOTP (مجهّزة في واجهة القنوات، غير مفعّلة، من غير اشتراك)",
+   "en": "An SMS channel for sending the OTP code (configured in the channels screen, not enabled, with no subscription)",
+   "src": "ui"
+  },
+  "ui.98834": {
+   "ar": "قرار المالك 50081480: لا عمل بمقابل مالي حاليًا",
+   "en": "Owner decision 50081480: no paid work for now",
+   "src": "ui"
+  },
+  "ui.98835": {
+   "ar": "قناة واتساب الرسمي لإرسال كود الـOTP (مجهّزة، غير مفعّلة، من غير اشتراك)",
+   "en": "An official WhatsApp channel for sending the OTP code (configured, not enabled, with no subscription)",
+   "src": "ui"
+  },
+  "ui.98836": {
+   "ar": "قرار المالك 50081480: لا شغل بفلوس حاليًا",
+   "en": "Owner decision 50081480: no paid work for now",
+   "src": "ui"
+  },
+  "ui.98837": {
+   "ar": "المرحلة 3: التطبيق (الموبايل) وخطة التطبيق",
+   "en": "Phase 3: the (mobile) app and the app plan",
+   "src": "ui"
+  },
+  "ui.98838": {
+   "ar": "بعد اكتمال المرحلة ٢",
+   "en": "After phase 2 is complete",
+   "src": "ui"
+  },
+  "ui.98839": {
+   "ar": "مؤكَّد من المالك",
+   "en": "Confirmed by the owner",
+   "src": "ui"
+  },
+  "ui.98840": {
+   "ar": "معروض على خبير",
+   "en": "Presented to an expert",
+   "src": "ui"
+  },
+  "ui.98841": {
+   "ar": "انتهاء أولي",
+   "en": "A preliminary completion",
+   "src": "ui"
+  },
+  "ui.98842": {
+   "ar": "موثّق نهائي بعد التجربة",
+   "en": "Documented final after the trial",
+   "src": "ui"
+  },
+  "ui.98843": {
+   "ar": "حالة التوثيق",
+   "en": "Documentation status",
+   "src": "ui"
+  },
+  "ui.98844": {
+   "ar": " · الخبير: ",
+   "en": "· the expert:",
+   "src": "ui"
+  },
+  "ui.98845": {
+   "ar": "تجاوز النسبة يدوي",
+   "en": "Exceeding the ratio manually",
+   "src": "ui"
+  },
+  "ui.98846": {
+   "ar": "يعتمد على",
+   "en": "Depends on",
+   "src": "ui"
+  },
+  "ui.98847": {
+   "ar": "الرفعة الأولى",
+   "en": "The first upload",
+   "src": "ui"
+  },
+  "ui.98848": {
+   "ar": "باقي بنود النظام الداخلي",
+   "en": "The rest of the internal system items",
+   "src": "ui"
+  },
+  "ui.98849": {
+   "ar": "التطبيق (الموبايل)",
+   "en": "The (mobile) app",
+   "src": "ui"
+  },
+  "ui.98850": {
+   "ar": "رفع بند في خطة من غير مالك: ",
+   "en": "An item in a plan with no owner:",
+   "src": "ui"
+  },
+  "ui.98851": {
+   "ar": "الاعتماديات",
+   "en": "The dependencies",
+   "src": "ui"
+  },
+  "ui.98852": {
+   "ar": "مرفوض: محتاج إثبات أفضل",
+   "en": "Rejected: needs better proof",
+   "src": "ui"
+  },
+  "ui.98853": {
+   "ar": "تم الحل (تحت الرفع)",
+   "en": "Resolved (uploading)",
+   "src": "ui"
+  },
+  "ui.98854": {
+   "ar": "تم الحل ورُفع",
+   "en": "Resolved and uploaded",
+   "src": "ui"
+  },
+  "ui.98855": {
+   "ar": "خطر أمني",
+   "en": "Security risk",
+   "src": "ui"
+  },
+  "ui.98856": {
+   "ar": "خطر بيانات",
+   "en": "Data risk",
+   "src": "ui"
+  },
+  "ui.98857": {
+   "ar": "خطر مالي",
+   "en": "Financial risk",
+   "src": "ui"
+  },
+  "ui.98858": {
+   "ar": "خطر تشغيلي",
+   "en": "Operational risk",
+   "src": "ui"
+  },
+  "ui.98859": {
+   "ar": "دخول العميل بجوجل بيتخطى فحوصات الدخول العادي",
+   "en": "Customer Google sign-in skips the normal sign-in checks",
+   "src": "ui"
+  },
+  "ui.98860": {
+   "ar": "عولج في p54h20",
+   "en": "Handled in p54h20",
+   "src": "ui"
+  },
+  "ui.98861": {
+   "ar": "دخول العميل بجوجل بدون فحص الجهاز ولا كود إيميل ولا ربط جلسة بجهاز",
+   "en": "Customer Google sign-in without a device check, an email code, or linking the session to a device",
+   "src": "ui"
+  },
+  "ui.98862": {
+   "ar": "دخول حساب عميل على نفس المتصفح بيمسح جلسة المالك/الموظف فتظهر «غير مسموح لك بهذه العملية»",
+   "en": "Signing in to a customer account on the same browser clears the owner/staff session, so «not allowed for this",
+   "src": "ui"
+  },
+  "ui.98863": {
+   "ar": "الدخول والجلسات",
+   "en": "Sign-in and sessions",
+   "src": "ui"
+  },
+  "ui.98864": {
+   "ar": "زر «تسجيل الدخول» مقصوص عند حافة الشاشة على الموبايل في الصفحة الرئيسية",
+   "en": "The «Sign in» button is cut off at the screen edge on mobile on the home page",
+   "src": "ui"
+  },
+  "ui.98865": {
+   "ar": "بانر/زر «ثبّت التطبيق» يفضل ظاهر بعد ما التطبيق اتثبت (PWA)",
+   "en": "The «Install the app» banner/button stays visible after the app is installed (PWA)",
+   "src": "ui"
+  },
+  "ui.98866": {
+   "ar": "إعدادات البريد (SMTP) على اللايف غير مؤكدة: وكود الدخول بالبريد يُتخطى إن لم تكن مهيأة",
+   "en": "The email (SMTP) settings on live are unconfirmed: the email sign-in code is skipped if they are not",
+   "src": "ui"
+  },
+  "ui.98867": {
+   "ar": "الدخول بالباسورد بس لحد ما الإيميل يتظبط ويتجرب من الإعدادات. المالك/الأدمن يتأكد ويضغط اختبار",
+   "en": "Sign-in by password only until the email is set up and tested from settings. The owner/admin confirms",
+   "src": "ui"
+  },
+  "ui.98868": {
+   "ar": "الإعدادات > الإيميل",
+   "en": "Settings > Email",
+   "src": "ui"
+  },
+  "ui.98869": {
+   "ar": "المالك + مدير النظام",
+   "en": "The owner + the system manager",
+   "src": "ui"
+  },
+  "ui.98870": {
+   "ar": "مهلة التحقق بخطوتين ٧ أيام: الموظف بلا تطبيق توثيق يدخل بكلمة المرور فقط خلال المهلة",
+   "en": "Two-step verification grace period of 7 days: a staff member without an authenticator app signs in by password only during the",
+   "src": "ui"
+  },
+  "ui.98871": {
+   "ar": "قرار المالك: مهلة. بعدها إجباري. الكود بالإيميل بيغطي الفترة لو الإيميل شغال",
+   "en": "Owner decision: a grace period. Then mandatory. The email code covers the period if email works",
+   "src": "ui"
+  },
+  "ui.98872": {
+   "ar": "موظف من غير إيميل صحيح بيتخطى كود الإيميل (خصوصًا المدراء)",
+   "en": "A staff member without a valid email skips the email code (especially managers)",
+   "src": "ui"
+  },
+  "ui.98873": {
+   "ar": "نسجل إيميل لكل موظف ومدير",
+   "en": "We record an email for every staff member and manager",
+   "src": "ui"
+  },
+  "ui.98874": {
+   "ar": "مراقبة البريد؛ والحد الخاص بتطبيق التوثيق غير متأثر",
+   "en": "Email monitoring; and the authenticator app limit is unaffected",
+   "src": "ui"
+  },
+  "ui.98875": {
+   "ar": "كود الدخول بالإيميل أمانه = أمان صندوق إيميل الموظف",
+   "en": "The email sign-in code's security = the security of the staff member's email inbox",
+   "src": "ui"
+  },
+  "ui.98876": {
+   "ar": "التوثيق بتطبيق (TOTP) أقوى وهو المسار الأساسي للموظفين",
+   "en": "App-based (TOTP) verification is stronger and is the primary path for staff",
+   "src": "ui"
+  },
+  "ui.98877": {
+   "ar": "قنوات SMS وواتساب مقفولة دون مزوّد (قرار المالك: لا عمل بمقابل مالي حاليًا)",
+   "en": "The SMS and WhatsApp channels are closed without a provider (owner decision: no paid work for now)",
+   "src": "ui"
+  },
+  "ui.98878": {
+   "ar": "لا إجراء. تتفعل بعد قرار وميزانية من المالك",
+   "en": "No action. They are enabled after a decision and a budget from the owner",
+   "src": "ui"
+  },
+  "ui.98879": {
+   "ar": "قاعدة بيانات اللايف غير متاحة للتأكد: وتُتحقَّق تغييرات الخطة من خلال الباتشات فقط. خذ نسخة احتياطية قبل كل رفع",
+   "en": "The live database is not available to confirm: and plan changes are verified through the patches",
+   "src": "ui"
+  },
+  "ui.98880": {
+   "ar": "كل المايجريشن إضافات فقط، والرجوع بنسخة الملفات القديمة بيشتغل",
+   "en": "All migrations are additions only, and rolling back with the old files works",
+   "src": "ui"
+  },
+  "ui.98881": {
+   "ar": "تحسين أمني",
+   "en": "A security improvement",
+   "src": "ui"
+  },
+  "ui.98882": {
+   "ar": "سطح شاشات شريك الشركة جديد (p54h18): أي باب نسيناه في خريطة الشاشات ممكن يفتح بيانات للشريك",
+   "en": "A new partner screen surface (p54h18): any door we forgot in the screen map can open with",
+   "src": "ui"
+  },
+  "ui.98883": {
+   "ar": "شاشة الشركاء",
+   "en": "The partners screen",
+   "src": "ui"
+  },
+  "ui.98884": {
+   "ar": "خطة القسم: أهداف ومراحل وبنود ومستندات",
+   "en": "The department plan: objectives, phases, items and documents",
+   "src": "ui"
+  },
+  "ui.98885": {
+   "ar": "وضع خطة القسم: الأهداف والمراحل والمسؤول",
+   "en": "Setting up the department plan: the objectives, the phases and the owner",
+   "src": "ui"
+  },
+  "ui.98886": {
+   "ar": "بند أول: يتحدّث مسؤول القسم الأهداف ويقسم الشغل على المراحل",
+   "en": "Item one: the department owner updates the objectives and splits the work across the phases",
+   "src": "ui"
+  },
+  "ui.98887": {
+   "ar": "خطة التسويق: ميزانية صفر. الهوية والموقع، المحتوى، الجذب، التوسع",
+   "en": "The marketing plan: a zero budget. Identity and the website, content, acquisition, expansion",
+   "src": "ui"
+  },
+  "ui.98888": {
+   "ar": "المرحلة ١: الأساس",
+   "en": "Phase 1: the foundation",
+   "src": "ui"
+  },
+  "ui.98889": {
+   "ar": "المرحلة ٢: المحتوى والظهور",
+   "en": "Phase 2: content and visibility",
+   "src": "ui"
+  },
+  "ui.98890": {
+   "ar": "المرحلة ٣: الجذب والتحويل",
+   "en": "Phase 3: acquisition and conversion",
+   "src": "ui"
+  },
+  "ui.98891": {
+   "ar": "المرحلة ٤: التوسع والتحسين",
+   "en": "Phase 4: expansion and improvement",
+   "src": "ui"
+  },
+  "ui.98892": {
+   "ar": "توحيد بطاقة الكيان في كل القنوات",
+   "en": "Unifying the entity card across all channels",
+   "src": "ui"
+  },
+  "ui.98893": {
+   "ar": "المقياس: كل القنوات بالاسم والهاتف نفسهما • الأسبوع ١",
+   "en": "The measure: all channels with the same name and phone • week 1",
+   "src": "ui"
+  },
+  "ui.98894": {
+   "ar": "إصلاح روابط calc/track وزر واتساب واتصال ثابت",
+   "en": "Fixing the calc/track links, the WhatsApp button and a stable connection",
+   "src": "ui"
+  },
+  "ui.98895": {
+   "ar": "المقياس: الروابط والأزرار تعمل • الأسبوع ١",
+   "en": "The measure: the links and buttons work • week 1",
+   "src": "ui"
+  },
+  "ui.98896": {
+   "ar": "إعداد Google Business وBing Places وApple Maps",
+   "en": "Setting up Google Business, Bing Places and Apple Maps",
+   "src": "ui"
+  },
+  "ui.98897": {
+   "ar": "المقياس: ٣ ملفات مفعَّلة • الأسبوع ٢",
+   "en": "The measure: 3 profiles activated • week 2",
+   "src": "ui"
+  },
+  "ui.98898": {
+   "ar": "تهيئة فيسبوك وانستجرام ولينكدإن",
+   "en": "Setting up Facebook, Instagram and LinkedIn",
+   "src": "ui"
+  },
+  "ui.98899": {
+   "ar": "المقياس: ٣ حسابات موحَّدة • الأسبوع ٢",
+   "en": "The measure: 3 unified accounts • week 2",
+   "src": "ui"
+  },
+  "ui.98900": {
+   "ar": "تجهيز واتساب Business وردود جاهزة وكتالوج",
+   "en": "Setting up WhatsApp Business, canned replies and a catalogue",
+   "src": "ui"
+  },
+  "ui.98901": {
+   "ar": "المقياس: الرد الأول أقل من ٣٠ دقيقة • الأسبوع ٢",
+   "en": "The measure: the first reply under 30 minutes • week 2",
+   "src": "ui"
+  },
+  "ui.98902": {
+   "ar": "صفحة كيف نعمل معك ونموذج التأهيل",
+   "en": "A «how we work with you» page and a qualification form",
+   "src": "ui"
+  },
+  "ui.98903": {
+   "ar": "المقياس: صفحة ونموذج منشوران • الأسبوع ٢",
+   "en": "The measure: a page and a form published • week 2",
+   "src": "ui"
+  },
+  "ui.98904": {
+   "ar": "جمع صور وشهادات حقيقية",
+   "en": "Collecting real photos and testimonials",
+   "src": "ui"
+  },
+  "ui.98905": {
+   "ar": "المقياس: ٣٠ صورة و٣ شهادات • الأسبوع ٢",
+   "en": "The measure: 30 photos and 3 testimonials • week 2",
+   "src": "ui"
+  },
+  "ui.98906": {
+   "ar": "جدول تتبع المصادر والاستفسارات",
+   "en": "A source and enquiry tracking sheet",
+   "src": "ui"
+  },
+  "ui.98907": {
+   "ar": "المقياس: كل استفسار له مصدر • الأسبوع ٢",
+   "en": "The measure: every enquiry has a source • week 2",
+   "src": "ui"
+  },
+  "ui.98908": {
+   "ar": "نشر ٦ صفحات مناطق و٤ صفحات صناعات",
+   "en": "Publishing 6 area pages and 4 industry pages",
+   "src": "ui"
+  },
+  "ui.98909": {
+   "ar": "المقياس: ١٠ صفحات منشورة • الأسبوع ٦",
+   "en": "The measure: 10 pages published • week 6",
+   "src": "ui"
+  },
+  "ui.98910": {
+   "ar": "تقويم محتوى فيسبوك وReels ولينكدإن",
+   "en": "A content calendar for Facebook, Reels and LinkedIn",
+   "src": "ui"
+  },
+  "ui.98911": {
+   "ar": "المقياس: ٤ منشورات أسبوعيًا • الأسبوع ٦",
+   "en": "The measure: 4 posts a week • week 6",
+   "src": "ui"
+  },
+  "ui.98912": {
+   "ar": "مقال دليل نقل البضائع للمصانع",
+   "en": "An article: the cargo transport guide for factories",
+   "src": "ui"
+  },
+  "ui.98913": {
+   "ar": "المقياس: مقال منشور • الأسبوع ٥",
+   "en": "The measure: an article published • week 5",
+   "src": "ui"
+  },
+  "ui.98914": {
+   "ar": "طلب مراجعات من العملاء الحاليين",
+   "en": "Asking current customers for reviews",
+   "src": "ui"
+  },
+  "ui.98915": {
+   "ar": "المقياس: ١٠ مراجعات • الأسبوع ٦",
+   "en": "The measure: 10 reviews • week 6",
+   "src": "ui"
+  },
+  "ui.98916": {
+   "ar": "اختبار GEO أسبوعي بـ٢٠ سؤالًا",
+   "en": "A weekly GEO test with 20 questions",
+   "src": "ui"
+  },
+  "ui.98917": {
+   "ar": "المقياس: نتائج مسجَّلة أسبوعيًا • الأسبوع ٦",
+   "en": "The measure: results recorded weekly • week 6",
+   "src": "ui"
+  },
+  "ui.98918": {
+   "ar": "مشاركة يدوية في ١٥-٢٠ مجموعة",
+   "en": "Manual sharing in 15-20 groups",
+   "src": "ui"
+  },
+  "ui.98919": {
+   "ar": "المقياس: منشور لكل ٣ مجموعات يوميًا كحد أقصى • الأسبوع ٦",
+   "en": "The measure: one post per 3 groups a day at most • week 6",
+   "src": "ui"
+  },
+  "ui.98920": {
+   "ar": "حملة أول رحلة تجريبية",
+   "en": "A first trial trip campaign",
+   "src": "ui"
+  },
+  "ui.98921": {
+   "ar": "المقياس: ٣ مصانع جديدة تجرّب • الأسبوع ٨",
+   "en": "The measure: 3 new factories try us • week 8",
+   "src": "ui"
+  },
+  "ui.98922": {
+   "ar": "تواصل مباشر مع ٢٠ مصنعًا (هاتف وواتساب ولينكدإن وزيارات بلا تكلفة)",
+   "en": "Direct contact with 20 factories (phone, WhatsApp, LinkedIn and visits at no cost)",
+   "src": "ui"
+  },
+  "ui.98923": {
+   "ar": "المقياس: ٢٠ تواصلًا • الأسبوع ١٠",
+   "en": "The measure: 20 contacts • week 10",
+   "src": "ui"
+  },
+  "ui.98924": {
+   "ar": "شراكات إحالة مع مخلصين ووكلاء شحن",
+   "en": "Referral partnerships with clearance agents and freight forwarders",
+   "src": "ui"
+  },
+  "ui.98925": {
+   "ar": "المقياس: ٣ شراكات • الأسبوع ١٠",
+   "en": "The measure: 3 partnerships • week 10",
+   "src": "ui"
+  },
+  "ui.98926": {
+   "ar": "حملة تجنيد سائقين (مسموح من المالك) بدون إنفاق",
+   "en": "A driver recruitment campaign (permitted by the owner) with no spend",
+   "src": "ui"
+  },
+  "ui.98927": {
+   "ar": "المقياس: ١٥ طلبًا و٥ تعيينات • الأسبوع ٩",
+   "en": "The measure: 15 applications and 5 hires • week 9",
+   "src": "ui"
+  },
+  "ui.98928": {
+   "ar": "دراسات حالة بموافقة العملاء",
+   "en": "Case studies with the customers' approval",
+   "src": "ui"
+  },
+  "ui.98929": {
+   "ar": "المقياس: حالتان • الأسبوع ١٠",
+   "en": "The measure: two cases • week 10",
+   "src": "ui"
+  },
+  "ui.98930": {
+   "ar": "تحليل مؤشرات ٩٠ يومًا",
+   "en": "Analysing the 90-day indicators",
+   "src": "ui"
+  },
+  "ui.98931": {
+   "ar": "المقياس: تقرير قنوات • الأسبوع ١١",
+   "en": "The measure: a channels report • week 11",
+   "src": "ui"
+  },
+  "ui.98932": {
+   "ar": "صفحات صناعات إضافية بعد التراخيص",
+   "en": "Additional industry pages after licensing",
+   "src": "ui"
+  },
+  "ui.98933": {
+   "ar": "المقياس: ٦ صفحات • الأسبوع ١٢",
+   "en": "The measure: 6 pages • week 12",
+   "src": "ui"
+  },
+  "ui.98934": {
+   "ar": "برنامج توصية غير نقدي (شكر علني وأولوية جدولة وإحالات متبادلة) - لم يُقرر",
+   "en": "A non-cash referral programme (public thanks, scheduling priority and mutual referrals) - not decided",
+   "src": "ui"
+  },
+  "ui.98935": {
+   "ar": "المقياس: عرض على المالك • الأسبوع ١٢",
+   "en": "The measure: presented to the owner • week 12",
+   "src": "ui"
+  },
+  "ui.98936": {
+   "ar": "مراجعة التموضع والأسعار",
+   "en": "Reviewing the positioning and the prices",
+   "src": "ui"
+  },
+  "ui.98937": {
+   "ar": "المقياس: مراجعة موثَّقة • الأسبوع ١٣",
+   "en": "The measure: a documented review • week 13",
+   "src": "ui"
+  },
+  "ui.98938": {
+   "ar": "تصميم مقترح: شريط سياقي أعلى الشاشة/البطاقة بيعتمد على الحالة والدور، من غير تعديل قواعد الشغل",
+   "en": "A proposed design: a context bar at the top of the screen/card that depends on the status and role, without editing",
+   "src": "ui"
+  },
+  "ui.98939": {
+   "ar": "يتسجل من غير محتوى الحقول ولا كلمات سر ولا أرقام حسابات",
+   "en": "It is recorded without the field content, passwords or account numbers",
+   "src": "ui"
+  },
+  "ui.98940": {
+   "ar": "وجهات SFTP وDrive مجهزة ومقفولة لحد قرار وبيانات دخول بالخزنة. الاستعادة يدوية (decrypt-backup.js)",
+   "en": "SFTP and Drive destinations are configured and locked until a decision and credentials in the vault. Restoring is manual (",
+   "src": "ui"
+  },
+  "ui.98941": {
+   "ar": "بيانات العرض التجريبية بزر زرع ومسح (#/demo) موسومة تجريبي ومستثناة من التقارير (طلب المالك 50198145)",
+   "en": "Demo data by a seed and wipe button (#/demo) marked as trial and excluded from the reports",
+   "src": "ui"
+  },
+  "ui.98942": {
+   "ar": "للأدمن فقط، إضافة فقط، المسح بالعلامة بس",
+   "en": "For the admin only, additions only, wiping by the marker only",
+   "src": "ui"
+  },
+  "ui.98943": {
+   "ar": "مبني فوق سجل النزاعات والحوادث، من غير جدول جديد",
+   "en": "Built on the disputes and incidents log, with no new table",
+   "src": "ui"
+  },
+  "ui.98944": {
+   "ar": "سجل القرارات داخل النظام: كل قرار بتاريخه ومصدره ورقم الرسالة، وكل باتش يسجّل قراراته (قرار المالك 50194498)",
+   "en": "The decisions log inside the system: every decision with its date, source and message number, and every patch records a decision",
+   "src": "ui"
+  },
+  "ui.98945": {
+   "ar": "باتش ٥٠",
+   "en": "Patch 50",
+   "src": "ui"
+  },
+  "ui.98946": {
+   "ar": "نُشر لايف 2026-12-02 8:31 م، والهاشات متطابقة (وكيل الاستضافة)",
+   "en": "Shipped to live 2026-12-02 8:31 PM, and the hashes match (the hosting agent)",
+   "src": "ui"
+  },
+  "ui.98947": {
+   "ar": "باتش p54f: إصلاح بطء أول دخول: ضغط ملفات الواجهة br/gzip (app.js من 908KB إلى 217KB) وتأجيل تسخين الحسابات",
+   "en": "Patch p54f: fixing slow first load: compressing the interface files br/gzip (app.js from 908KB to 21",
+   "src": "ui"
+  },
+  "ui.98948": {
+   "ar": "نُشر لايف 2026-12-02، والضغط متحقَّق من الخارج (226KB br)",
+   "en": "Shipped to live 2026-12-02, and the compression is verified from outside (226KB br)",
+   "src": "ui"
+  },
+  "ui.98949": {
+   "ar": "باتش p54g: شاشة مسح القاعدة القديمة #/accounts-import (قراءة فقط) لتحديد جداول الحسابات القديمة",
+   "en": "Patch p54g: the old database scan screen #/accounts-import (read only) to identify the tables of",
+   "src": "ui"
+  },
+  "ui.98950": {
+   "ar": "مرحلة المسح فقط. المعاينة والتنفيذ بعد ما المالك يبعت قائمة الجداول",
+   "en": "The scan phase only. The preview and the execution after the owner sends the table list",
+   "src": "ui"
+  },
+  "ui.98951": {
+   "ar": "باتش p54h: ديجرام الخطط التفاعلي + تجميد الخطة + القرار المرجعي الإجباري + شاشة «أين نحن الآن» + زر مشاهدة الإثبات",
+   "en": "Patch p54h: the interactive plans diagram + freezing the plan + the mandatory reference decision + the",
+   "src": "ui"
+  },
+  "ui.98952": {
+   "ar": "الاختبار: سويب 51 صفحة + اختبار الصلاحيات والتجميد",
+   "en": "The test: a sweep of 51 pages + the permissions and freezing test",
+   "src": "ui"
+  },
+  "ui.98953": {
+   "ar": "اختبار انحدار كل باتش: سويب كل الصفحات + اختبار ضغط كل زر ومودال (modals.js) + اختبارات الصلاحيات",
+   "en": "A regression test for every patch: a sweep of all pages + a click test of every button and modal (modals.js) +",
+   "src": "ui"
+  },
+  "ui.98954": {
+   "ar": "نتيجة كل جولة بتتبعت مع الباتش",
+   "en": "The result of each round is sent with the patch",
+   "src": "ui"
+  },
+  "ui.98955": {
+   "ar": "الاختبار",
+   "en": "The test",
+   "src": "ui"
+  },
+  "ui.98956": {
+   "ar": "باتش p54h10: تعديلات الواجهة التي أكدها المالك (الهيدر والقائمة) + ملفات الإصدار",
+   "en": "Patch p54h10: the interface changes the owner confirmed (the header and the menu) + the release files",
+   "src": "ui"
+  },
+  "ui.98957": {
+   "ar": "أُرسلت للنشر. والمرحلة الحالية للتطوير: p54h10 منشور أو في النشر، وp54h11 قيد التجهيز",
+   "en": "Sent for shipping. The current development stage: p54h10 shipped or shipping, and p54h11 in",
+   "src": "ui"
+  },
+  "ui.98958": {
+   "ar": "الاختبار: سويب الصفحات + اختبار ضغط كل زر + اختبار استرجاع حقيقي على نسخة تجريبية. الإثبات يتحط من شاشة الإثباتات",
+   "en": "The test: a page sweep + a click test of every button + a real restore test on a test copy",
+   "src": "ui"
+  },
+  "ui.98959": {
+   "ar": "باتش p54h12: نسخ صفحة الهبوط (قائمة هاشات + ZIP مشفر) من وكيل الاستضافة",
+   "en": "Patch p54h12: copying the landing page (a hash list + an encrypted ZIP) from the hosting agent",
+   "src": "ui"
+  },
+  "ui.98960": {
+   "ar": "قرار المالك 51075588 (عبر Main). والاختبار: رفع قائمة وZIP حقيقيين على قاعدة تجريبية",
+   "en": "Owner decision 51075588 (through Main). And the test: uploading a real list and ZIP on a test database",
+   "src": "ui"
+  },
+  "ui.98961": {
+   "ar": "باتش p54h13: شاشة النسخ تعرض المجلد المختار وآخر حفظ (مجلد/ملف/حجم/وقت) ورسالة نجاح واضحة",
+   "en": "Patch p54h13: the backup screen shows the chosen folder and the last save (folder/file/size/time) and a message",
+   "src": "ui"
+  },
+  "ui.98962": {
+   "ar": "قرار المالك 51116271 (عبر Main). واختبار ضغط الويزارد بمجلد حقيقي",
+   "en": "Owner decision 51116271 (through Main). And a click test of the wizard with a real folder",
+   "src": "ui"
+  },
+  "ui.98963": {
+   "ar": "باتش p54h14: اختبار استرجاع تلقائي لكل نسخة ليلية + زر فحص أحدث نسخة",
+   "en": "Patch p54h14: an automatic restore test for every nightly backup + a button to check the newest backup",
+   "src": "ui"
+  },
+  "ui.98964": {
+   "ar": "قرار المالك 51150381 (عبر Main). وفحص سلامة قاعدة النسخة وجداولها على ملف مؤقت",
+   "en": "Owner decision 51150381 (through Main). And checking the integrity of the backup database and its tables on a temporary file",
    "src": "ui"
   }
  }
