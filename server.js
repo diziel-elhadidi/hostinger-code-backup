@@ -4956,7 +4956,7 @@ const SETTINGS_NOT_SAVED = [];
 }
 
 // ---------- static ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.apk': 'application/vnd.android.package-archive', '.wasm': 'application/wasm', '.otf': 'font/otf', '.ttf': 'font/ttf', '.map': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.otf': 'font/otf', '.ttf': 'font/ttf', '.map': 'application/json' };
 // أربعة تطبيقات تُثبَّت كلٌّ بأيقونته من مسارها: /client/ و /supplier/ و /driver/ و /staff/ (نفس الواجهة، تتكيف حسب الحساب)
 const APPS = { client: 'العملاء', supplier: 'الموردين', driver: 'السائقين', staff: 'الموظفين', agent: 'الوكلاء' };
 // أسماء مخصوصة لبعض التطبيقات (التاب وشاشة الموبايل)
@@ -5044,30 +5044,20 @@ function serveStatic(req, res, url) {
   // 2026-12-16: أسماء ملفات التطبيقات القديمة فيها '+' قبل رقم البيلد، وأي طرف في السكة
   //   يحوّله %2B فيرجع 404 على الموبايل. الأسماء الجديدة بـ'-'، والقديم يرجع يعمل من
   // الملف نفسه (alias) — لا نسخ ولا rename.
-  // 2026-12-21: الاسم الثابت /download/diziel-client.apk كان بيرجع صفحة HTML بـ200 (الملف مش موجود)،
-  //   فاللي بيضغط «نزّل» بيحمّل صفحة باسم APK. دلوقتي بيحوّل 302 على آخر نسخة موجودة فعلًا من السجل.
-  if (req.method === 'GET' && /^\/download\/diziel-(client|partner|staff)\.apk$/.test(pth)) {
-    const _k = /diziel-(client|partner|staff)/.exec(pth)[1];
-    let _u = '';
-    try {
-      _u = require('./dlalias').targetOrDisk(require('./apkpage').registry(), _k);
-    } catch (e) { console.error('dl-alias:', e && e.message); }
-    if (_u) { res.writeHead(302, Object.assign(SEC(false), { Location: _u, 'Cache-Control': 'no-store' })); return res.end(); }
-    res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }));
-    return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'الملف غير موجود', titleEn: 'File not found', bodyAr: 'ملف التطبيق غير متاح حاليًا. افتح صفحة التحميل.', bodyEn: 'This app file is not available right now. Open the download page.' }));
+  // ٢٠٢٦-١٢-٣١ (قرار محمد عبر Main: «مش عاوز ملفات الـapk، كل التوجيه على جوجل بلاي»):
+  //   مفيش ملفات تطبيقات على السيرفر. الأسماء القديمة الثابتة بتحوّل 301 على صفحة التطبيق في المتجر.
+  if (req.method === 'GET' && /^\/download\/diziel-(client|partner|staff)\.(apk|aab)$/i.test(pth)) {
+    const _pk = /diziel-(client|partner|staff)/i.exec(pth)[1].toLowerCase();
+    const _pp = (require('./apkpage').PLAY || {})[_pk];
+    res.writeHead(301, Object.assign(SEC(false), { Location: (_pp && _pp.on && _pp.url) ? _pp.url : '/download', 'Cache-Control': 'no-store' }));
+    return res.end();
   }
-  if (pth.indexOf('/download/apk/') === 0 && /-\d+\.(apk|aab)$/.test(pth)) {
-    const alt = pth.replace(/-(\d+)\.(apk|aab)$/, '+$1.$2');
-    let hit = null;
-    try { if (fs.existsSync(path.join(PUB, alt))) hit = alt; } catch (e) {}
-    // بند ٥٧٨ (١٨ ديسمبر): الملف مش موجود ⇒ 404 صريح. قبل كده الطلب كان بيكمّل لصفحة الهبوط
-    // ويرجع 200، فحد يحمّل صفحة HTML باسم APK ويحسبها التطبيق.
-    if (!hit) {
-      const _why = 'ملف التطبيق غير موجود. نزل النسخة الحالية من صفحة التحميل.';
-      if (!res.headersSent) res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }));
-      try { return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'الملف غير موجود', titleEn: 'File not found', bodyAr: _why, bodyEn: 'This app file is not available. Get the current version from the download page.' })); } catch (e) { return res.end('Not found'); }
-    }
-    pth = hit;
+  // ٢٠٢٦-١٢-٣١: مجلد ملفات التطبيقات مقفول — أي طلب قديم بيتحوّل على صفحة المتجر (أو صفحة التطبيقات).
+  if (/^\/download\/apk\//i.test(pth)) {
+    const _mk = /^\/download\/apk\/(client|partner|staff)\//i.exec(pth);
+    const _mp = _mk ? (require('./apkpage').PLAY || {})[_mk[1].toLowerCase()] : null;
+    res.writeHead(301, Object.assign(SEC(false), { Location: (_mp && _mp.on && _mp.url) ? _mp.url : '/download', 'Cache-Control': 'no-store' }));
+    return res.end();
   }
   // EX-135 (2026-12-12): قراءة ملف بترمي (ELOOP/EACCES/ENOENT) مايصحّش تكسر العملية — 404 نضيف
   const sendFile = (p, hdrs) => {
@@ -5297,7 +5287,7 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
   }
   const longLived = appVFile ? 'public, max-age=31536000, immutable' : url.searchParams.has('v') && /\.(js|css)$/.test(f) ? 'public, max-age=31536000, immutable' : /^\/(vendor|fonts|icons)\//.test(f) ? 'public, max-age=604800' : null;   // ملف برقم نسخة: يتخزن في المتصفح سنة. خطوط وأيقونات ومكتبة الخريطة: أسبوع
   const ccApp = /^\/app\/[^?]*\.[a-z0-9]+$/i.test(pth) && !/\.html?$/i.test(pth) && !longLived ? (/\.wasm$/i.test(pth) ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=0, s-maxage=3600') : longLived;   // 2026-12-08: أصول تطبيقات Flutter (js/wasm/json) تتكاش على إيدج hcdn ساعة، والمتصفح يعمل revalidate بالـETag
-  const hdrs = Object.assign(SEC(driver), webapp ? { 'Content-Security-Policy': webappCsp() } : {}, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }, ccApp ? { 'Cache-Control': ccApp } : {}, f === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}, path.extname(full) === '.apk' ? { 'Content-Disposition': `attachment; filename="${path.basename(full)}"`, 'Cache-Control': 'no-cache' } : {});
+  const hdrs = Object.assign(SEC(driver), webapp ? { 'Content-Security-Policy': webappCsp() } : {}, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }, ccApp ? { 'Cache-Control': ccApp } : {}, f === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {});
   if (f === '/twofa.html') {   // أمر (2026-12-23): بصمة البناء على twofa.js — الملف ستاتيك ومابيعديش على stampV، و?v=<hash> ثابت بيفضل قديم بعد أي نشر
     try { const htm = stampV(fs.readFileSync(full, 'utf8')); res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache, must-revalidate, max-age=0' })); return res.end(htm); } catch (e) { /* الملف مش موجود أو مش مقروء — يكمل للسلوك القديم */ }
   }

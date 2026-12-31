@@ -16,6 +16,8 @@ const MAP = {
 "المرفق غير موجود":"Attachment not found",
 "المرفق غير موجود":"Attachment not found",
 "الملف غير موجود على السيرفر":"The file is not on the server",
+"رفع ملفات التطبيقات اتوقف — التطبيقات بتتنشر على Google Play.":"App file uploads are closed — apps ship through Google Play only.",
+
 "الصورة غير موجودة":"Image not found",
 "التصريح غير موجود":"Permit not found",
 "الحساب غير موجود":"Account not found",

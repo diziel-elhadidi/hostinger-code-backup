@@ -41,18 +41,18 @@ window.addEventListener("hashchange",function(){var h=location.hash.replace(/^#/
 <script src="/entry.js?v=62f970333e8044fb0c0ee5f2fa683f73"></script>
 <script src="/weather-strip.js" defer=""></script>
 
-<!-- لينكات تحميل APK: بتتحط جوه كارت "تنزيل مباشر" في صفحة التطبيقات (main 2026-12-04) -->
+<!-- لينكات Google Play: بتتحط جوه كارت التنزيل في صفحة التطبيقات -->
 
-<script>/* يحط اللينكين جوه كارت الـAPK في قسم "تنزيل مباشر" وبيظهر بس في صفحة التطبيقات */
+<script>/* يحط لينكات المتجر جوه كارت التنزيل في قسم التطبيقات */
 (function(){
-  var box=document.getElementById('dz-apk-links'); if(!box) return;
+  var box=document.getElementById('dz-store-links'); if(!box) return;
   function place(){
     var h=(location.hash||'');
     var onApps=/\/apps(\/|\?|$)/.test(h);
     var card=null;
     if(onApps){
       var cs=document.querySelectorAll('.dz-getapp .dz-card');
-      for(var i=0;i<cs.length;i++){var t=cs[i].querySelector('h3'); if(t&&/APK|Direct download/i.test(t.textContent)){card=cs[i];break;}}
+      for(var i=0;i<cs.length;i++){var t=cs[i].querySelector('h3'); if(t&&/Google Play|Direct download/i.test(t.textContent)){card=cs[i];break;}}
     }
     if(!card){ box.style.display='none'; return; }
     var en=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;

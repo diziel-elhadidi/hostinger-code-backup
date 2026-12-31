@@ -3769,7 +3769,6 @@ async function pageTasksTabs(main, openCode, appKey) {
       s.note ? h('div', { style: 'font-size:11px;color:var(--mut);margin-top:3px' }, s.note) : null);
     const card = (a2) => h('div', { style: 'border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--surf)' },
       h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px' }, h('b', { style: 'font-size:15px' }, a2.name), h('span', { class: 'badge' }, a2.pct + '%'), h('span', { style: 'font-size:11.5px;color:var(--mut)' }, trf('الوكيل: {agent} • المسؤول: {human}', { agent: (a2.owner_agent || '—'), human: (a2.owner_human || '—') })),
-        a2.apk ? h('span', { style: 'font-size:12px;color:var(--mut)' }, trf('APK {size} ميجا • {at}', { size: a2.apk.size_mb, at: a2.apk.at })) : null,
         h('span', { class: 'sp' }), h('b', { style: 'font-size:12.5px;color:#2D8CFF' }, 'واقف في: ' + a2.now), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => appGroup(a2.key, a2.name) }, 'افتح المجموعة')),
       h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, a2.stages.map(step)),
       h('div', { style: 'font-size:12px;color:var(--mut);margin-top:9px' }, h('b', {}, 'أول مرحلة مفتوحة: '), a2.first_open || '—', a2.blocker ? h('span', {}, ' • ', h('b', {}, 'بيوقفها: '), a2.blocker) : null));
@@ -16632,12 +16631,12 @@ function siteFoot(pub) {
 const WA_SVG = '<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.4c-2.1 0-4.1-.6-5.9-1.7l-.4-.2-3.8 1.2 1.2-3.7-.3-.4c-1.2-1.8-1.9-3.9-1.9-6 0-5.9 4.9-10.6 11-10.6s11 4.8 11 10.6-4.9 10.8-10.9 10.8zm6-7.9c-.3-.2-2-1-2.3-1.1-.3-.1-.5-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.3-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6l-1-2.5c-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.1 2.9 1.1 3.5.9 4.1.9.6-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>';
 function waIcon(num, cls) { const href = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; return href ? h('a', { class: 'lx-wa' + (cls ? ' ' + cls : ''), href, target: '_blank', rel: 'noopener', 'aria-label': 'كلّمنا على واتساب', title: 'كلّمنا على واتساب' }, svgEl(WA_SVG)) : null; }
 // تطبيق ديزل على جوجل بلاي (للبراند الأساسي بس)
-// تحميل تطبيقات أندرويد مباشرة من الموقع لحد ما تنزل على جوجل بلاي وآب ستور
-const APK = { client: ['/download/diziel-client.apk', 'تطبيق العميل'], partner: ['/download/diziel-partner.apk', 'تطبيق مؤدي الخدمة'] };
-// 2026-12-28 (تحقق حي بأمر): التلات تطبيقات منشورة على Google Play — صفحة المتجر هي الأول، والملف/الويب بديل
+// ٢٠٢٦-١٢-٣١ (قرار محمد عبر Main: «مش عاوز ملفات الـapk، كل التوجيه على جوجل بلاي»):
+//   مفيش ملف تطبيق ولا لينك تحميل مباشر — التثبيت من Google Play بس.
+// 2026-12-28 (تحقق حي بأمر): التلات تطبيقات منشورة على Google Play — صفحة المتجر هي الطريق الوحيد
 const PLAY_STORE = { client: 'https://play.google.com/store/apps/details?id=app.diziel.client', partner: 'https://play.google.com/store/apps/details?id=app.diziel.partner', staff: 'https://play.google.com/store/apps/details?id=app.diziel.staff' };
 
-// التطبيقين: أندرويد (APK من الموقع) ونسخة الويب على نفس الموقع، لحد ما ينزلوا على جوجل بلاي وآب ستور
+// التطبيقين: المتجر (Google Play) ونسخة الويب على نفس الموقع
 const WEBAPP = { client: '/app/client/', partner: '/app/partner/' };
 function appsSheet() {
   siteEvent && siteEvent('apps');
@@ -16647,15 +16646,14 @@ function appsSheet() {
     h('div', { class: 'apps-card-t' }, h('b', {}, tr(title)), h('small', {}, tr(who))),
     h('div', { class: 'apps-card-a' },
       PLAY_STORE[kind] ? h('a', { class: 'btn', href: PLAY_STORE[kind], target: '_blank', rel: 'noopener' }, tr('جوجل بلاي')) : null,
-      h('a', { class: 'btn' + (PLAY_STORE[kind] ? ' line' : ''), href: APK[kind][0], download: '' }, tr('أندرويد')),
       h('a', { class: 'btn line', href: WEBAPP[kind], target: '_blank', rel: 'noopener' }, tr('نسخة الويب'))));
   modal(tr('حمّل التطبيقات على جهازك'), h('div', { class: 'apps-sheet' },
     card('client', 'تطبيق العميل', 'اطلب رحلة، واختر العرض، وتابع شحنتك وحسابك.'),
     card('partner', 'تطبيق مؤدي الخدمة', 'لأصحاب الشاحنات والسائقين: طلبات الأسعار، والشاحنات، والرحلة.'),
     isIos ? h('div', { class: 'apps-how on' }, h('b', {}, tr('على الآيفون')), h('span', {}, tr('افتح "نسخة الويب" من Safari، ودوس مشاركة ثم "إضافة إلى الشاشة الرئيسية"، وهيبقى زي التطبيق بالظبط.'))) : null,
-    h('div', { class: 'apps-how' }, h('b', {}, tr('على أندرويد')), h('span', {}, tr('دوس «أندرويد» ونزّل الملف وافتحه — أندرويد هيسألك تأكيد التثبيت من المتصفح، وده إجراء عادي لنفس التطبيق. ولو مش عايز تنزّل ملف، استخدم «نسخة الويب» على طول من غير أي تثبيت.'))),
+    h('div', { class: 'apps-how' }, h('b', {}, tr('على أندرويد')), h('span', {}, tr('دوس «جوجل بلاي» ونزّل التطبيق من المتجر. ولو مش عايز تثبيت خالص، استخدم «نسخة الويب» على طول.'))),
     // UI-201 (تصحيح ٢٨ ديسمبر — تحقق حي): التلات تطبيقات منشورة على Google Play فعلاً، فالنص بيقول الحقيقة دي
-    h('p', { class: 'muted' }, tr('التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.'))), null, 560);
+    h('p', { class: 'muted' }, tr('التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. التثبيت من المتجر، ومفيش ملفات تحميل مباشرة.'))), null, 560);
 }
 function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('button', { type: 'button', class: 'lx-play apps-btn' + (cls ? ' ' + cls : ''), onclick: appsSheet }, svgEl('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'), h('span', {}, h('small', {}, tr('أندرويد • آيفون • ويب')), h('b', {}, tr('حمّل التطبيقات على جهازك')))); }
 

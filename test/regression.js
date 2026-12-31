@@ -79,7 +79,7 @@ function reqRaw(method, p, cookie, bodyObj) {
     const rq = httpMod.request({ socketPath: SOCK, path: p, method, headers }, (res) => {
       let b = ''; res.setEncoding('utf8');
       res.on('data', (d) => { b += d; });
-      res.on('end', () => resolve({ status: res.statusCode, body: b, setCookie: res.headers['set-cookie'] || [],
+      res.on('end', () => resolve({ status: res.statusCode, body: b, headers: res.headers, setCookie: res.headers['set-cookie'] || [],
         ok: res.statusCode >= 200 && res.statusCode < 300, text: async () => b }));
     });
     rq.on('error', (e) => {
@@ -206,10 +206,12 @@ async function live() {
   ok('perm: مدير النظام ممنوع من شاشة الخصوصية (تضييق الصلاحية ١٩ ديسمبر)', pvx.status === 403, 'status ' + pvx.status + ' — ' + String(pvx.body||'').slice(0,180));
   const pvs = await http(base, '/api/privacy/overview', jar.sales1);
   ok('perm: السيلز ممنوع من شاشة الخصوصية', pvs.status === 403, 'status ' + pvs.status);
-  // بند ٥٧٨: ملف APK مش موجود ⇒ 404 صريح (مش صفحة الهبوط بـ200)
+  // ٢٠٢٦-١٢-٣١ (قرار محمد: مفيش ملفات تطبيقات — كل التوجيه على Google Play):
+  //   أي مسار ملف قديم بيحوّل 301 على صفحة المتجر، ومش بيرجّع ملف ولا صفحة الهبوط بـ200.
   const apk = await http(base, '/download/apk/diziel-client-99999.apk', null);
-  ok('apk: ملف مش موجود بيرجع 404', apk.status === 404, 'status ' + apk.status);
-  ok('apk: الرد مش صفحة الموقع', !/<html[^>]*>\s*<head[^>]*>\s*<title>\s*ديزل/i.test(apk.body.slice(0, 400)), 'body=' + apk.body.slice(0, 80));
+  const apkLoc = String((apk.headers && apk.headers.location) || '');
+  ok('apk: مسار الملف القديم بيحوّل 301 على المتجر', apk.status === 301 && /play\.google\.com/.test(apkLoc), 'status ' + apk.status + ' → ' + apkLoc);
+  ok('apk: الرد مش ملف تطبيق', !/package-archive/i.test(String((apk.headers && apk.headers['content-type']) || '')), String((apk.headers && apk.headers['content-type']) || ''));
   const ct = await http(base, '/api/invoices/auto-queue', jar.acc1);
   ok('perm: المحاسب يفتح طابور الفواتير الآلية', ct.status === 200 && /window_hours/.test(ct.body), 'status ' + ct.status + ' — ' + String(ct.body||'').slice(0,180));
 
