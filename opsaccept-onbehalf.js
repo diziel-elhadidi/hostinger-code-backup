@@ -82,6 +82,18 @@ function apply(code, who, u, input) {
       catch (e) { if (!e || e.status !== 409) throw e; }
     }
   } catch (e) { }
+  // DEF-OPS-01 (٣١ ديسمبر ٢٠٢٦): الموافقة بالنيابة كانت بتسجّل الأعلام بس وماتحرّكش حالة النقلة —
+  // فالنقلة تفضل بلا حالة، وتطبيق السواق بيقول «لا توجد رحلة جارية» ومفيش مرحلة تتسجل.
+  // نفس اللي بيعمله قبول المورد من البوابة (pflow.accept): النقلة اللي حالتها فاضية بتبدأ «جاري التنفيذ».
+  let started = null;
+  try {
+    const cur = D.getRow('operations', opCode) || {};
+    if (!String(cur.status || '').trim()) {
+      D.update('operations', opCode, { status: 'جاري التنفيذ' }, by);
+      started = 'جاري التنفيذ';
+      D.audit(by, 'op_start_onbehalf', 'operations', opCode, { status: started, who: list.join(','), reason: reason.slice(0, 300) });
+    }
+  } catch (e) { }
   try {
     D.audit(by, 'ops_accept_onbehalf', 'operations', opCode, {
       who: list.join(','), reason: reason.slice(0, 300), changes,
@@ -91,7 +103,7 @@ function apply(code, who, u, input) {
   try { D.bump(); } catch (e) { }
   const after = D.getRow('operations', opCode) || {};
   let state = null; try { state = require('./opsaccept').stateOf(after); } catch (e) { state = null; }
-  return { ok: true, op: opCode, applied: changes, client_ok: after.client_ok || null, owner_ok: after.owner_ok || null, driver_ok: after.driver_ok || null, state };
+  return { ok: true, op: opCode, applied: changes, started, client_ok: after.client_ok || null, owner_ok: after.owner_ok || null, driver_ok: after.driver_ok || null, state };
 }
 
 // REJECT-REASON-AND-NEGOTIATION (قرار محمد ٣١ ديسمبر ٢٠٢٦ — 318130306): الرفض لازم سبب مكتوب،
