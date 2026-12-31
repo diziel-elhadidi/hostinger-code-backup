@@ -79,6 +79,9 @@ const CH = { 'x-app-area': 'client' };
   ok(rows.every((r) => r.client_id === 'CL-CHQ'), '٧) وكلها على حسابه', JSON.stringify(rows.map((r) => r.client_id)));
   ok(rows.some((r) => r.status === 'approved'), '٧) وحالة المعتمد باينة', JSON.stringify(rows.map((r) => r.status)));
 
+  // ٣١ ديسمبر ٢٠٢٦: التيست كان بيطبع العدد وينادي H.done() من غير ما يعلنه، فالفاحص كان بيرجّع
+  // ZERO_CHECKS — يعني «صفر فحوص = دليل باطل» رغم إنه بيشغّل فحوص. بنعلن العدد ونفشل لو فيه فاشل.
   console.log((fails ? 'FAILED ' : 'OK ') + (checks - fails) + '/' + checks);
-  H.done();
+  if (fails) process.exit(1);
+  H.done(null, { pass: checks });
 })().catch((e) => { console.log('✗ استثناء: ' + (e && e.stack || e)); console.log('FAILED 1'); process.exit(1); });
