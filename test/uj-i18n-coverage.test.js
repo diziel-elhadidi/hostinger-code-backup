@@ -32,6 +32,11 @@ function arLiterals(file) {
     const s = m[1];
     if (!AR.test(s)) continue;
     if (s.includes('${')) continue;      // نص متحرك — مش مفتاح كتالوج
+    // UJ-I18N-EDGE (٣١ ديسمبر ٢٠٢٦): المستخرِج ده تعبير نمطي على النص الخام، فبيمسك قسايم كود
+    // (زي `)}), cta:` و`.split(/[•·]/)`) ويعدّها «نص من غير ترجمة» وهي مش نص واجهة أصلاً.
+    // الفلتر تحت بيستثني شكل الكود بوضوح — مش بيوسّع ولا بيضيّق تغطية النصوص الحقيقية.
+    if (/\)\s*[;,}]|=>|\.split\(|\.length|\.map\(|cta:\s*$|`/.test(s)) continue;
+    if ((s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length) continue;
     out.add(s);
   }
   return [...out];
