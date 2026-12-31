@@ -34,7 +34,10 @@ function msgPage(req, opt) {
   const title = en ? (o.titleEn || o.titleAr || '') : (o.titleAr || o.titleEn || '');
   const body = en ? (o.bodyEn || o.bodyAr || '') : (o.bodyAr || o.bodyEn || '');
   const dir = en ? 'ltr' : 'rtl';
-  const extra = o.raw ? body : '<h1>' + esc(title) + '</h1><p>' + body + '</p>';
+  // UI-311 (٣١ ديسمبر ٢٠٢٦): العنوان كان بيتعمله esc والنص لأ — فأي نص جاي من الداتا (اسم شركة/طرف/رسالة)
+  //   كان بيتنفّذ كوسم. الافتراضي بقى آمن: النص بيتعمله esc. اللي عايز HTML حقيقي (زي لينك «ادخل من هنا»)
+  //   بيمرر `raw: true` صريح — والنداءات دي متعدّدة على السطور تحت.
+  const extra = o.raw ? body : '<h1>' + esc(title) + '</h1><p>' + esc(body) + '</p>';
   return '<!doctype html><html dir="' + dir + '" lang="' + lang + '"><meta charset="utf-8">' +
     (o.viewport === false ? '' : '<meta name="viewport" content="width=device-width,initial-scale=1">') +
     '<title>' + esc(title) + '</title><body style="' + (o.bodyStyle || 'font-family:system-ui;padding:40px;text-align:center') + '">' + extra + '</body></html>';
