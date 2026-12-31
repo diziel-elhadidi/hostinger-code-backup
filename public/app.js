@@ -17292,7 +17292,8 @@ async function siteHome() {
       h('div', { class: 'dz-qtrack', id: 'quick-track' },
         h('div', { class: 'dz-qtrack-head' }, h('h2', {}, 'كارت التتبع السريع'), h('a', { href: '/track', onclick: (e) => { e.preventDefault(); siteNavTo('/track'); }, style: 'color:#5B4BF5;font-weight:700;text-decoration:none;font-size:14px' }, 'صفحة التتبع الكاملة ←')),
         h('div', { class: 'dz-qtrack-row' }, qtInput, qtBtn),
-        qtOut)),
+        qtOut),
+      homeQuickCalc()),   // UI-323: الحاسبة على الرئيسية نفسها، جنب كارت التتبع
     // بند ٢٤٩: الشكل غير المزدحم — هيدر بسيط + هيرو + كارت التتبع السريع + صف الخدمات (بند ٢٥٠) + الأقسام + الفوتر
     // (اتشالوا: شريط الأرقام، باند الخريطة، باند الصور، كارت دعوة التطبيقات، ومساحات الإعلانات — كانوا بلوكات مكدسة فوق بعض)
     homeServicesRow(),
@@ -17410,6 +17411,62 @@ async function siteTrackPage() {
   if (initCode) run(initCode); else renderEmpty();
 }
 
+// UI-323 (٣١ ديسمبر ٢٠٢٦): الحاسبة على الرئيسية نفسها — من / إلى / نوع الشاحنة / الوزن، والمدى بيظهر تحتها فورًا.
+//   نفس الـAPI بتاع صفحة /calculator (pricing/options + pricing/quote) — مفيش جدول أسعار تاني ولا رقم محلي.
+//   أي فشل بيظهر في سطر ظاهر جوه الكارت، مش toast بيختفي.
+function homeQuickCalc() {
+  const dl = 'dl_home_calc';
+  let opt = { enabled: false, places: [], asks: [], base_tons: 30 };
+  const from = h('input', { list: dl, value: 'القاهرة', placeholder: 'مثال: القاهرة', autocomplete: 'off', 'aria-label': 'التحميل من' });
+  const to = h('input', { list: dl, value: 'أسيوط', placeholder: 'مثال: أسيوط', autocomplete: 'off', 'aria-label': 'التسليم في' });
+  const tons = h('input', { class: 'numin', inputmode: 'decimal', value: '30', placeholder: '30', autocomplete: 'off', 'aria-label': 'الوزن بالطن' });
+  const truck = h('select', { 'aria-label': 'نوع الشاحنة' }, h('option', { value: 0 }, '…'));   // مفيش قايمة فاضية قبل ما خيارات التسعير توصل
+  const out = h('div', { class: 'hc-out', 'aria-live': 'polite' }, h('span', { class: 'muted' }, 'اكتب المسار ونوع الشاحنة، والسعر المعلن يظهر هنا.'));
+  const btn = h('button', { type: 'button', class: 'btn purple', style: 'width:100%' }, 'اعرف السعر');
+  const err = h('div', { class: 'err' });
+  const num = (el) => arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, '');
+
+  const ready = (async () => {
+    try { opt = await (await fetch('/api/pricing/options', { cache: 'no-store' })).json(); } catch {}
+    const tf = (opt.asks || []).find((a) => a.id === 'truck');
+    truck.replaceChildren(...(((tf && tf.options) || []).map((o, i) => h('option', { value: i }, o.label))));
+    if (opt.base_tons) tons.value = String(opt.base_tons);
+    if (!(opt.asks || []).some((a) => a.id === 'truck')) truck.replaceChildren(h('option', { value: 0 }, 'تريلا'));
+  })();
+
+  const run = async () => {
+    err.textContent = '';
+    const body = { from: from.value.trim(), to: to.value.trim(), tons: num(tons) };
+    if (!body.from || !body.to || !body.tons) { err.textContent = 'اكتب التحميل من والتسليم في والوزن بالطن.'; return; }
+    body.choices = { truck: +truck.value || 0 };
+    btn.disabled = true; const lbl = btn.textContent; btn.textContent = 'جاري الحساب…';
+    try {
+      await ready;
+      const q = await api('pricing/quote', { method: 'POST', body });
+      if (q.on_request) { out.replaceChildren(h('div', { class: 'muted' }, q.note || 'السعر بعد المعاينة — اطلب عرض سعر رسمي لهذه الشحنة.'), h('a', { class: 'btn purple', style: 'width:100%;margin-top:8px', href: '/quote.html' }, 'اطلب عرض سعر')); return; }
+      const range = (q.low !== undefined && q.high !== undefined && +q.low !== +q.high) ? `من ${pcMoney(q.low)} إلى ${pcMoney(q.high)} ج.م` : `${pcMoney(q.price)} ج.م`;
+      out.replaceChildren(
+        h('div', { class: 'hc-res' }, h('b', { class: 'hc-price' }, range),
+          h('small', { class: 'muted' }, `${q.from || body.from} ← ${q.to || body.to} · ${pcMoney(q.km)} كم · ${pcMoney(q.tons_charged || q.tons)} طن`),
+          h('small', { class: 'muted' }, 'سعر استرشادي معلن قبل ضريبة القيمة المضافة.')),
+        h('div', { style: 'display:flex;gap:6px;margin-top:8px' },
+          h('a', { class: 'btn purple', style: 'flex:1', href: '/quote.html' }, 'اطلب الرحلة'),
+          h('a', { class: 'btn ghost', style: 'flex:1', href: '/calculator', onclick: (e) => { e.preventDefault(); siteNavTo('/calculator'); } }, 'الحاسبة الكاملة')));
+    } catch (e) { out.replaceChildren(); err.textContent = 'تعذر الحساب الآن — جرّب تاني أو اطلب عرض سعر من صفحة الحاسبة.'; }
+    finally { btn.disabled = false; btn.textContent = lbl; }
+  };
+  btn.onclick = run;
+  tons.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+  return h('div', { class: 'dz-hcalc', id: 'home-calc' },
+    h('div', { class: 'dz-hcalc-head' }, h('h2', {}, 'احسب سعر نقلتك'), h('a', { href: '/calculator', onclick: (e) => { e.preventDefault(); siteNavTo('/calculator'); }, style: 'color:#5B4BF5;font-weight:700;text-decoration:none;font-size:14px' }, 'الحاسبة الكاملة ←')),
+    h('datalist', { id: dl }, placeOpts(opt.places)),
+    h('div', { class: 'dz-hcalc-row' },
+      h('div', { class: 'field' }, h('label', {}, 'التحميل من'), pickPlace(from)),
+      h('div', { class: 'field' }, h('label', {}, 'التسليم في'), pickPlace(to)),
+      h('div', { class: 'field' }, h('label', {}, 'نوع الشاحنة'), truck),
+      h('div', { class: 'field' }, h('label', {}, 'الوزن (طن)'), tons)),
+    btn, err, out);
+}
 // ---------- صفحة حاسبة السعر /calculator (P1) ----------
 async function siteCalcPage() {
   assistRemove(); const pub = await publicInfo(); if (S.meta) return;
