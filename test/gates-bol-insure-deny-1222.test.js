@@ -64,15 +64,19 @@ t('نص "true" = شغالة (منع) — النص بيتقرا مش بيتجاه
 
 // ===== ٢) رقم وثيقة تأمين الناقل اختياري (INS-POLICY-OPTIONAL — ٢٦ ديسمبر ٢٠٢٦) =====
 const OPEN_OPTS = () => ({ lawyer_draft: false, broker_reg_ready: true, vat_base: { ok: true } });
+// DEF-044 (٣١ ديسمبر ٢٠٢٦): الفيكستشر ده أقدم من قفل «القيمة المعلنة» (bol.js:declaredValueGateOn) اللي اتفعّل بعد كده،
+//   فكان بيرجّع سبب تالت («البوليصة محتاجة القيمة المعلنة للبضاعة») والفحص يفشل على حاجة مالهاش علاقة برقم وثيقة الناقل.
+//   البند اللي بنفحصه هنا هو رقم وثيقة تأمين الناقل — فبنكمّل باقي شروط البوابة عشان الفحص يعزل السؤال الصح.
+const OPEN_SNAP = (extra) => Object.assign({ truck: {}, cargo: { declared_value: 100000 } }, extra || {});
 const INS_REASON = (r) => r.some((x) => /تأمين الناقل/.test(String(x)));
 clear('insure_policy_gate');
 t('من غير رقم وثيقة الناقل = مفيش منع (الرقم اختياري)', () => {
-  const r = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
+  const r = BOL.gateReasons(OPEN_SNAP(), OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('لسه بيمنع بسبب الرقم: ' + JSON.stringify(r));
   if (r.length !== 0) throw new Error('أسباب تانية ظهرت والشروط كلها مقفولة: ' + JSON.stringify(r));
 });
 t('برقم وثيقة مسجّل = برضه مفيش منع (الرقم بيتكتب لو موجود)', () => {
-  const r = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
+  const r = BOL.gateReasons(OPEN_SNAP({ truck: { ins_policy_no: 'POL-2026-9' } }), OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('السبب ظهر والرقم مسجّل');
   if (r.length !== 0) throw new Error('أسباب تانية ظهرت: ' + JSON.stringify(r));
 });
@@ -80,18 +84,18 @@ t('قيمة المفتاح مالهاش أي تأثير: غياب / off / false 
   const seen = [];
   for (const v of ['__absent__', 'off', false, 'true', true]) {
     if (v === '__absent__') clear('insure_policy_gate'); else set('insure_policy_gate', v);
-    const no = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
-    const yes = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
+    const no = BOL.gateReasons(OPEN_SNAP(), OPEN_OPTS());
+    const yes = BOL.gateReasons(OPEN_SNAP({ truck: { ins_policy_no: 'POL-2026-9' } }), OPEN_OPTS());
     if (INS_REASON(no) || INS_REASON(yes)) seen.push(String(v));
   }
   if (seen.length) throw new Error('المفتاح لسه بيمنع عند: ' + JSON.stringify(seen));
 });
 t('المفتاح شغّال: بند «رقم الوثيقة» بيظهر في قايمة العرض بس، ومش سطر منع في gateReasons', () => {
   set('insure_policy_gate', 'true');
-  const conds = BOL.gateConditions({ truck: {} }, OPEN_OPTS());
+  const conds = BOL.gateConditions(OPEN_SNAP(), OPEN_OPTS());
   const has = conds.some((c) => c.key === 'insure_policy' && c.ok === false);
   if (!has) throw new Error('بند insure_policy مش ظاهر في قايمة العرض مع المفتاح شغّال: ' + JSON.stringify(conds.map((c) => c.key)));
-  const reasons = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
+  const reasons = BOL.gateReasons(OPEN_SNAP(), OPEN_OPTS());
   if (INS_REASON(reasons)) throw new Error('المفتاح شغّال ورجّع سطر منع للتحميل — المفروض عرض بس: ' + JSON.stringify(reasons));
   clear('insure_policy_gate');
 });
