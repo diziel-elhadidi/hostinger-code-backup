@@ -202,8 +202,10 @@ const DEFAULT_SETTINGS = {
   chat_photo_retention_days: 90, // مدة الاحتفاظ الكاملة لصور المحادثة
   evidence_retention_years: 5,   // مدة الاحتفاظ بالدليل (مستندات/رخص/إيصالات/بوالص/POD)
   load_tolerance_pct: 30,   //   load_tolerance_pct: 30,   // 2026-12-15: سقف التجاوز المدفوع في قرار 440 (نافذ) — إعداد لا ثابت
-  free_load_hours: 6,
-  free_unload_hours: 6,
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main، DEF-247/UJ-LOAD-06): **صفر انتظار مجاني**.
+  // كان ٦ + ٦ (مواصفة أقدم). أي انتظار موجب بيفتح بلوك (dwell_block_hours × dwell_block_fee_egp).
+  free_load_hours: 0,
+  free_unload_hours: 0,
   dwell_hour_fee_egp: 500,   //   dwell_hour_fee_egp: 500,   // اسم داخلي قديم (يُحسب لكل ساعة في الكود الحالي) — الاسم الواضح تحت
   dwell_block_hours: 6,   // 2026-12-15 (تصحيح محمد): السعر بلوك 6 ساعات
   dwell_block_fee_egp: 500,   // 500 ج لكل بلوك 6 ساعات
