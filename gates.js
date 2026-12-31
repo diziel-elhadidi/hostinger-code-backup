@@ -33,6 +33,24 @@ function decision(base, ok, code, extra) {
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const isCancelled = (k) => k === 'cancelled' || k === 'void';
 
+// POD-MISSING-TWO-SOURCES (٣٠/١٢/٢٠٢٦): تعريف واحد لإثبات التسليم المكتمل — **صورة POD + توقيع المستلم**.
+//   كان بيتحقق في بوابة العميل بس (settle-ok)، بينما ١٣ عند السواق و١٥ عند المكتب بيعدّوا من غيره.
+//   كل اللي بيسأل «فيه إثبات تسليم؟» بينادي الدالة دي، مفيش شرط مكتوب مرتين.
+function hasCompletePod(opCode) {
+  const code = String(opCode || '');
+  if (!code) return false;
+  let pod = false, sig = false;
+  try { const PP = require('./payproof'); pod = !!PP.hasPod(code); sig = !!(PP.receiverSig && PP.receiverSig(code)); } catch (e) { pod = false; sig = false; }
+  if (pod && sig) return true;
+  // SETTLE-REJECTS-ALREADY-CLOSED-TRIP (٣٠/١٢/٢٠٢٦): البوابة متكسرش داتا قديمة. نقلة اتسجل عليها «تم التسليم»
+  //   قبل التشديد (POD موجود بس توقيع المستلم مش مسجل) بتعدّي — والشرط الكامل يبقى إلزامي من دلوقتي ورايح.
+  if (pod) {
+    try { if (require('./stages').has(code, 13)) return true; } catch (e) { }
+  }
+  return false;
+}
+const POD_MSG = 'مفيش إثبات تسليم مكتمل: لازم صورة إثبات التسليم (POD) **و** توقيع المستلم على البوليصة. ارفع الاتنين وبعدها سجّل.';
+
 // ---------- GATES-187: الموافقة على التسوية ----------
 // مسموح لما مفتاح الرحلة `delivered`، وكمان فيه إثبات تسليم بالوزن أو الكمية المستلمة.
 function canApproveSettlement(op, delivery) {
@@ -117,6 +135,7 @@ function clientCanCancel(order, trips) {
   const base = { key: k.key, known: k.known, op: o.code || null };
   const out = (ok, code, extra) => Object.assign(base, { ok: ok, code: code, message_ar: CANCEL_MSG[code].ar, message_en: CANCEL_MSG[code].en }, extra || {});
   if (!k.known) return out(false, 'UNKNOWN_STATUS');
+  if (k.key === 'draft') return out(true, 'OK');   // ORDER-DRAFT-LOCKOUT: المسودة تتلغي في أي وقت
   if (k.key === 'cancelled' || k.key === 'rejected' || k.key === 'closed') return out(false, 'ALREADY_CLOSED');
   if (hasStartedTrip(trips)) return out(false, 'TRIP_STARTED');
   if ((Array.isArray(trips) ? trips : []).some((t) => SK.resolveStatusKey(t && t.status).key === 'delivered')) return out(false, 'TRIP_DELIVERED');
@@ -219,4 +238,4 @@ function modeWord(word) {
   return '';
 }
 
-module.exports = { canApproveSettlement, canCloseSettlement, canAcknowledgeCustody, isIndividualParty, isApprovedDoc, modeWord, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, clientCanEditOrder, isApprovedOrLater, MSG, CANCEL_MSG, EDIT_MSG, ACK_MSG };
+module.exports = { hasCompletePod, POD_MSG, canApproveSettlement, canCloseSettlement, canAcknowledgeCustody, isIndividualParty, isApprovedDoc, modeWord, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, clientCanEditOrder, isApprovedOrLater, MSG, CANCEL_MSG, EDIT_MSG, ACK_MSG };

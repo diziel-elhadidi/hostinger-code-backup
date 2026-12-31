@@ -1,0 +1,22 @@
+'use strict';
+// ٣٠/١٢/٢٠٢٦ — تلات عيوب في بوابات الدفع:
+//   LOAD-GATE-DEPOSIT-ONLY · PAYMENTS-TO-LEDGER · PAYMENT-IDEMPOTENCY
+const fs = require('node:fs'), path = require('node:path');
+let n = 0, bad = 0;
+const ok = (c, m) => { n++; if (!c) { bad++; console.log('✗ ' + m); } else console.log('✓ ' + m); };
+const P = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
+const Y = fs.readFileSync(path.join(__dirname, '..', 'payments.js'), 'utf8');
+ok(/LOAD-GATE-DEPOSIT-ONLY/.test(P), '١) البند معلَّم');
+// ٣٠/١٢/٢٠٢٦ (DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS): الأساس بقى مستحق العميل (فيه الإداري ٣٪) مش client_price الخام — التوقع القديم اتغيّر بقرار، الفحص نفسه لسه قايم
+ok(/return r2\(clientTotalDue\(o\) \* p\[0\] \/ 100\);/.test(P), '٢) المستحق قبل التحميل = العربون ١٠٪ من مستحق العميل (فيه الإداري)');
+ok(!/p\[0\] \+ p\[1\]/.test(P), '٣) مفيش (عربون + عند الوصول) قبل التحميل');
+ok(/PAYMENTS-TO-LEDGER/.test(P), '٤) البند التاني معلَّم');
+ok(P.includes('SELECT amount, cur, status FROM bol_payments WHERE operation=?'), '٥) الدفعات بتتقرا من bol_payments');
+ok(P.includes("=== 'مدفوعة'"), '٥-ب) القرار في JS مش في SQL (GATES-179)');
+ok(/collected: r2\(own \+ share \+ payments\)/.test(P), '٦) المتحصل = ليدجر + نصيب العرض + الدفعات');
+ok(/K\.curOf\(r\.cur\) === cur/.test(P), '٧) الدفعة بتتحسب بعملة النقلة بس');
+ok(/PAYMENT-IDEMPOTENCY/.test(Y), '٨) البند التالت معلَّم');
+ok(/الدفعة دي مسجلة بالفعل/.test(Y) && /fail\(409/.test(Y), '٩) التكرار بيرجع ٤٠٩ مش صف تاني');
+ok(/AND paid_at=\? AND COALESCE\(ref,''\)=COALESCE\(\?,''\)/.test(Y), '١٠) التكرار بيتحدد بالمبلغ+العملة+التاريخ+المرجع');
+console.log('\nالنتيجة: نجح ' + n + ' · فشل ' + bad);
+if (bad) process.exitCode = 1;

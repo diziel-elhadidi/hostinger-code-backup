@@ -21216,6 +21216,10 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "pay_terms_requested",
+    "type": "TEXT"
    }
   ],
   "op_agent": [
@@ -23563,6 +23567,10 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "trailer_plate",
+    "type": "TEXT"
    }
   ],
   "owner_accounts": [
