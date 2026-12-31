@@ -430,7 +430,19 @@ function computeAll(opts) {
     const _divOk = String(o.c_div_approved || '').trim() === 'نعم';
     o.c_div_pending = (!_divOk && N(o.c_div) !== 0) ? round2(N(o.c_div)) : 0;
     const _cDiv = _divOk ? N(o.c_div) : 0;
-    o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + _cDiv + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div) — بموافقة العميل بس
+    o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + _cDiv + (kx ? 0 : o.commission_amt))) : null;
+    // TRIP-FINANCING-PARTY (٣١ ديسمبر ٢٠٢٦): «مين بيستحمل الصبر» — العربية المستحملة سعرها أعلى
+    // وعمولة ديزل وساطة بسيطة، والوكيل المستحمل بيتسجل طرف ممول. مفيش حالة = صفر تغيير (السلوك القديم).
+    try {
+      const _FIN = require('./financing');
+      o.financing_state = _FIN.stateOf(o);
+      if (o.financing_state && o.client_price != null) {
+        const _fa = _FIN.apply(o.client_price, o.commission_amt, o);
+        if (_fa.markup > 0) o.client_price = _fa.price;
+        if (_fa.brokerage > 0) o.commission_amt = _fa.commission;
+        o.financing_party = _fa.financing_party || o.financing_party || null;
+      }
+    } catch (e) { try { require('./procsafe').note('financing_apply_failed', e, { op: o.code }); } catch (e2) { } }   // WP-09: + فرق التحويلة للعميل (c_div) — بموافقة العميل بس
     if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct;
       // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة في الدفتر = العمولة اللي جوّه سعر العميل بالظبط — مفيش صفر مضلِّل
       o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;

@@ -517,6 +517,10 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       // والتحويل لنقلة بيمرّر نفس الصف على operations — والعمود ماكانش معرّف هنا، فكل POST /api/operations
       // على عرض متفق عليه كان بيرمي ٥٠٠ DINSERT-UNKNOWN-COLUMN. كود التنفيذ لازم يتسجّل على النقلة (مش يتشال).
       F('exec_code','كود التنفيذ','text',{noform:true}),
+      // TRIP-FINANCING-PARTY (٣١ ديسمبر ٢٠٢٦): مين بيستحمل الصبر في النقلة — لازم يتسجل على الصف
+      // عشان الحساب يقراه؛ العمودين مش في الفورم، بيتكتبوا من الـAPI (financing.js).
+      F('financing_state','مين بيستحمل الصبر','text',{noform:true}),
+      F('financing_party','الطرف الممول','text',{noform:true}),
       F('from_place_id','مكان التحميل','ref',{ref:'places',reqNew:true,edit:['admin','executive','operations','sales','ops_mgr'],hint:'مطلوب على النقلة الجديدة — المكان يحدد المسافة والسعر. والنقلات القديمة لن تتوقف.'}), F('to_place_id','مكان التنزيل','ref',{ref:'places',reqNew:true,edit:['admin','executive','operations','sales','ops_mgr'],hint:'مطلوب على النقلة الجديدة — المكان بيحدد المسافة والسعر.'}),   // h49
       
       F('project','المشروع','ref',{ref:'projects',hint:'اختياري — يربط النقلة بمشروع. النقلات القديمة بتفضل من غير مشروع.'}),       F('code','كود العملية','text',{auto:true,w:130}), F('offer','كود العرض','ref',{ref:'offers',lockAfterCreate:true,edit:['admin','executive','sales','operations'],hint:'اختياري: النقلة المستوردة أو اليدوية ممكن تبقى من غير عرض.'}), C('client','كود العميل','text'), C('client_name','اسم العميل','text',{filter:'select'}), C('client_type','نوع العميل','text'),
