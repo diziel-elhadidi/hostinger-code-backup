@@ -115,9 +115,36 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
 
   await step('O5', 'حالة «تم الاتفاق»', async () => ok2('/api/offers/' + offer, await call('PUT', '/api/offers/' + offer, { status: 'تم الاتفاق', reason: ref })));
 
+  // ---- عربية وسواق TEST (قبل تحويل الطلب لنقلة)
+  let truck = null, driver = null, owner = null;
+  await step('T1', 'مالك عربية TEST', async () => {
+    const r = await call('POST', '/api/parties', { name: 'مالك ' + ref, type: 'مالك سيارة', status: 'نشط', client_class: 'فرد', phone: '0110' + stamp + '1', national_id: '2900102' + stamp + '01', is_test: 1, notes: ref });
+    owner = codeOf(r);
+    return ok2('/api/parties', r, { owner });
+  });
+  await step('T2', 'عربية TEST', async () => {
+    const r = await call('POST', '/api/trucks', {
+      head_plate: 'TEST-' + stamp, type: 'تريلا ستارة', body_type: 'ستائر', status: 'متاحة', owner1: owner,
+      empty_kg: 12000, gross_kg: 40000, is_test: 1, notes: ref,
+      insurance_exp: new Date(Date.now() + 300 * 864e5).toISOString().slice(0, 10),
+      license_exp: new Date(Date.now() + 300 * 864e5).toISOString().slice(0, 10),
+    });
+    truck = codeOf(r);
+    return ok2('/api/trucks', r, { truck });
+  });
+  await step('T3', 'سواق TEST', async () => {
+    const r = await call('POST', '/api/drivers', {
+      name: 'سواق ' + ref, phone: '0120' + stamp + '1', national_id: '2900103' + stamp + '01',
+      status: 'نشط', license_no: 'LIC-TEST-' + stamp, license_exp: new Date(Date.now() + 300 * 864e5).toISOString().slice(0, 10),
+      is_test: 1, notes: ref,
+    });
+    driver = codeOf(r);
+    return ok2('/api/drivers', r, { driver });
+  });
+
   // ---- النقلة
   await step('P1', 'تحويل الطلب لنقلة', async () => {
-    const r = await call('POST', '/api/operations', { offer, client, price: 9000, is_test: 1, notes: ref });
+    const r = await call('POST', '/api/operations', Object.assign({ offer, client, price: 9000, is_test: 1, notes: ref }, truck ? { truck } : {}, driver ? { driver } : {}));
     op = codeOf(r);
     return ok2('/api/operations', r, { op });
   });
