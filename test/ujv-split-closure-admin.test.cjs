@@ -34,4 +34,4 @@ const s = TS.calcFromSplit(raw);
 assert.strictEqual(r2(Number(s.truck_take) + Number(s.agent_commission) + Number(s.diesel_net) + Number(s.admin_fee)), Number(s.client_account), 'نقلة حقيقية: الأربعة = ٦٣٣٤٥ — ' + JSON.stringify({ truck: s.truck_take, agent: s.agent_commission, diesel: s.diesel_net, admin: s.admin_fee, client: s.client_account }));
 assert.strictEqual(s.check, true, 'نقلة حقيقية: الحساب مقفول');
 console.log('SPLIT-CLOSURE-ADMIN PASS ' + JSON.stringify({ example: { client: a.client_account, sum4: sumA, check: a.check }, defaults: { client: b.client_account, sum4: sumB, check: b.check }, real_trip: { client: Number(s.client_account), truck: Number(s.truck_take), agent: Number(s.agent_commission), diesel: Number(s.diesel_net), admin: Number(s.admin_fee), check: s.check } }));
-H.done();
+H.done(null, { pass: 10 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

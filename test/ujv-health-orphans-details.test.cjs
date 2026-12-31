@@ -28,4 +28,4 @@ assert.ok(o.orphan_party_codes >= 1, 'المستخدم اليتيم محسوب �
 assert.ok(o.orphan_offer_clients >= 1, 'العرض اللي عميله مش موجود محسوب — الفعلي ' + o.orphan_offer_clients);
 assert.strictEqual(o.status, 'warn', 'الحالة warn لما فيه أورفانز — الفعلي ' + o.status);
 console.log('HEALTH-ORPHANS-DETAILS PASS ' + JSON.stringify({ orphan_party_codes: o.orphan_party_codes, accounts: o.accounts, orphan_offer_clients: o.orphan_offer_clients, status: o.status, http: captured.code }));
-H.done();
+H.done(null, { pass: 8 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

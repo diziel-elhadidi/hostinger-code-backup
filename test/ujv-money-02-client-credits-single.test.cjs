@@ -27,4 +27,4 @@ assert.strictEqual(row.created_at, null, 'العمود القديم created_at �
 const cr = fs.readFileSync(path.join(__dirname, '..', 'credits.js'), 'utf8');
 assert.strictEqual(/CREATE TABLE[^;]*client_credits/i.test(cr), false, 'credits.js مابيعرّفش client_credits — بينده invoices.ensureClientCredits');
 console.log('UJ-MONEY-02 PASS ' + JSON.stringify({ cols: liveCols.length, newSchemaInsert: 'ok', curDefault: row.cur, creditsJsNoDdl: true }));
-H.done();
+H.done(null, { pass: 5 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص

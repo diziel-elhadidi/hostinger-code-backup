@@ -58,4 +58,4 @@ assert.strictEqual(off.lines.some((l) => /رسوم إدارية/.test(String(l.d
 assert.strictEqual(Math.round(off.lines.reduce((s2, l) => s2 + Number(l.line_total), 0) * 100) / 100, 63345.00, 'مجموع سطور المستند = ٦٣٣٤٥٫٠٠');
 assert.strictEqual(Number(off.sp.admin), 1845.00, 'وفي التقسيم الداخلي الإداري بند مستقل = ١٨٤٥');
 console.log('UJ-SPLIT-ORDER PASS ' + JSON.stringify({ off: { subtotal: off.subtotal, vat: off.vat, total: off.total, supplier: Number(off.sp.cost_budget), agent: Number(off.sp.agent), diesel: Number(off.sp.dizel_take), admin: Number(off.sp.admin), sum4: off.sum4, lines: off.lines.map((l) => [l.description, Number(l.line_total)]) } }));
-H.done();
+H.done(null, { pass: 18 });   // 2026-12-31 (أمر main): إعلان عدد الفحوص — الهارنس بيرفض صفر فحوص
