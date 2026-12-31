@@ -16,10 +16,12 @@ const run = (fn) => { try { return { err: null, val: fn() }; } catch (e) { retur
 const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
 (async () => {
   const u = { username: 'cg_paths', name: 'cg_paths', role: 'sales' };
-  H.ins('parties', { code: 'GP-CRED', name: 'عميل بحد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 5000, is_test: 0 });
-  H.ins('parties', { code: 'GP-ZERO', name: 'عميل ائتمانه صفر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
-  H.ins('parties', { code: 'GP-LATE', name: 'عميل متأخر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
-  H.ins('invoices', { invoice_no: 'INV-GP-1', party_code: 'GP-LATE', party_name: 'عميل متأخر', issue_date: '2026-01-01', due_date: '2026-02-01', subtotal: 50000, total: 50000, status: 'صادرة', currency: 'جنيه', created_at: '2026-01-01T00:00:00Z' });
+  H.ins('parties', { code: 'GP-CRED', name: 'عميل بحد', type: 'عميل مباشر', client_class: 'شركة', status: 'نشط', approval: 'معتمد', credit_limit: 5000, is_test: 0 });
+  H.ins('parties', { code: 'GP-ZERO', name: 'عميل ائتمانه صفر', type: 'عميل مباشر', client_class: 'شركة', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
+  H.ins('parties', { code: 'GP-LATE', name: 'عميل متأخر', type: 'عميل مباشر', client_class: 'شركة', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
+
+  // DEF-087: تصنيف + أوراق معتمدة + شرط دفع آجل عشان الطلب يوصل بوابة الائتمان (كان بيقف قبلها)
+  for (const _pc of ['GP-CRED', 'GP-LATE', 'GP-ZERO']) { for (const _k of ['السجل التجاري', 'البطاقة الضريبية']) H.ins('attachments', { entity: 'parties', ref_code: _pc, name: _k + '.pdf', kind: _k, review: 'معتمد', stored: 'seed', is_test: 0 }); H.ins('client_contracts', { party_code: _pc, kind: 'عقد توريد', pay_terms: 'credit', status: 'ساري', created_at: new Date().toISOString() }); }  H.ins('invoices', { invoice_no: 'INV-GP-1', party_code: 'GP-LATE', party_name: 'عميل متأخر', issue_date: '2026-01-01', due_date: '2026-02-01', subtotal: 50000, total: 50000, status: 'صادرة', currency: 'جنيه', created_at: '2026-01-01T00:00:00Z' });
 
   // ---------- المناقصات ----------
   H.ins('tenders', { code: 'TN-GA', title: 'مناقصة حد', issuer_party: 'GP-CRED', status: 'فايزة' });
