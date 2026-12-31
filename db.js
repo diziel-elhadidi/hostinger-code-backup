@@ -899,6 +899,11 @@ function insert(e, obj, user) {
   const _rowVals = fs_.map((f) => {
     const v = (obj && Object.prototype.hasOwnProperty.call(obj, f.k)) ? obj[f.k] : null;
     if (v === null) return null;
+    // SIGNUP-DINSERT-UNDEFINED (٣١ ديسمبر ٢٠٢٦): الحقل المبعوت `undefined` معناه «مش متحدّد» — بيتخزن NULL،
+    //   مش خطأ. قبل كده كان بيرمي DINSERT-BAD-VALUE، وأول ضحية كانت التسجيل: onboard.js بتبعت
+    //   client_class/national_id = undefined لحالات مش منطبقة عليها ⇒ تسجيل العميل والمورد بيرد ٥٠٠.
+    //   الأنواع الغلط الحقيقية (boolean/array/object) لسه بترمي بخطأ باسم العمود.
+    if (v === undefined) return null;
     if (typeof v === 'string' || typeof v === 'bigint' || Buffer.isBuffer(v)) return v;
     if (typeof v === 'number' && isFinite(v)) return v;
     const _e = new Error('DINSERT-BAD-VALUE: القيمة المبعوتة لـ' + e + '.' + f.k + ' من نوع ' +
