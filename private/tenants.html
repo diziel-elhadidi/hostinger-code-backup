@@ -23,7 +23,8 @@
   tr:last-child td{border-bottom:0}
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
   .ok{background:#C6EFCE;color:#14532d}.warn{background:#FFE699;color:#7a4b00}.bad{background:#ffd6d6;color:#8a1c1c}
-  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;direction:ltr;display:inline-block;overflow-wrap:anywhere;word-break:normal}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;direction:ltr;display:inline-block;word-break:normal;overflow-wrap:break-word}
+bdi.date{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
   .muted{color:var(--muted)}
   .err{background:#ffd6d6;color:#8a1c1c;padding:10px 14px;border-radius:10px;margin-bottom:14px;display:none}
 </style>
@@ -67,8 +68,8 @@
   function licenceCell(l) {
     if (!l) return '<span class="pill bad">مفيش ترخيص</span>';
     if (l.reason === 'owner') return '<span class="pill ok">مالك — مابينتهيش</span>';
-    if (l.ok) return '<span class="pill ok">ساري</span> <span class="muted">حتى ' + esc(l.expires_at || '') + '</span>';
-    return '<span class="pill bad">موقوف — ' + esc(reasonAr(l.reason)) + '</span>' + (l.expires_at ? ' <span class="muted">انتهى ' + esc(l.expires_at) + '</span>' : '');
+    if (l.ok) return '<span class="pill ok">ساري</span> <span class="muted">حتى <bdi class="date">' + esc(l.expires_at || '') + '</bdi></span>';
+    return '<span class="pill bad">موقوف — ' + esc(reasonAr(l.reason)) + '</span>' + (l.expires_at ? ' <span class="muted">انتهى <bdi class="date">' + esc(l.expires_at) + '</bdi></span>' : '');
   }
   function stateCell(r) {
     if (!r.issues || !r.issues.length) return '<span class="pill ok">سليم</span>';
@@ -88,7 +89,7 @@
         '<td><b>' + esc(r.name_ar) + '</b><br><span class="muted">' + esc(r.name_en) + ' · ' + esc(r.id) + '</span></td>' +
         '<td>' + (r.domains || []).map(function (d) { return '<code>' + esc(d) + '</code>'; }).join('<br>') + '</td>' +
         '<td>' + licenceCell(r.licence) + '</td>' +
-        '<td><code>' + esc(r.data_dir || '—') + '</code><br><span class="muted">' + esc(r.data_dir_state || '') + '</span></td>' +
+        '<td><code>' + esc(r.data_dir || '—').replace(/\//g, '/\u200B') + '</code><br><span class="muted">' + esc(r.data_dir_state || '') + '</span></td>' +
         '<td>' + stateCell(r) + '</td>' +
         '</tr>';
     }).join('');
