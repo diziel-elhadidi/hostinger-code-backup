@@ -161,7 +161,8 @@ const login = (name, ip) => call('POST', '/api/login', { body: { username: name,
   // حارس على المصدر: مفيش مقارنة بالاسم، والقراءة من العمود، والشاشة بتعرض السبب والتاريخ
   const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
   ok(!/===\s*'shot'/.test(src), 'server.js مافيهوش مقارنة بالاسم shot');
-  ok(/_skipLoginCode = _loginCodeExempt \|\|/.test(src), 'server.js بيقرا الإعفاء من عمود البيانات');
+  // 2026-12-31: القرار اتنقل لـloginpolicy (حساب المراجعة بقى يطلب الكود) — الإعفاء لسه من عمود البيانات نفسه
+  ok(/LP\.isExemptFlag\(u\.login_code_exempt\)/.test(src) && /_skipLoginCode = LP\.skipLoginCode\(/.test(src), 'server.js بيقرا الإعفاء من عمود البيانات');
   const tf = fs.readFileSync(path.join(ROOT, 'templates', 'twofa.js'), 'utf8');
   ok(/login_code_exempt_reason/.test(tf) && /login_code_exempt_at/.test(tf), 'الشاشة الإدارية بترجّع السبب والتاريخ');
   const tfui = fs.readFileSync(path.join(ROOT, 'templates', 'twofa.js'), 'utf8');

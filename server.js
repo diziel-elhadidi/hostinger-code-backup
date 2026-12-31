@@ -2464,12 +2464,17 @@ async function apiInner(req, res, url) {
       D.db.prepare('UPDATE users SET email=?, email_verified=1 WHERE id=?').run(emNew, u.id); u.email = emNew; u.email_verified = 1; justAddedEmail = true; D.audit(u.username, 'login_email_added', 'users', u.username, _unverifiedEmail ? { replaced_unverified: true } : undefined);   // بند 339: التأكيد الوحيد اللي بيخلي الإيميل يبقى متحقق
     }
     let otpVerified = false;   // p54h20 (51835528): «ثق بالجهاز ده» لكود الإيميل مثل تطبيق التوثيق — الجهاز الموثوق يتخطى الكود
-    const _FIN_ROLES = ['accountant','fin_mgr','acc_mgr','admin','executive'];
+    // قرار محمد 2026-12-31: قايمة الأدوار المالية اتشالت من قرار كود الدخول — كانت جزء من استثناء
+    // حساب المراجعة، والاستثناء نفسه بقى مش موجود. مفيش حاجة تانية في الملف بتستخدمها.
   // 2026-12-22: الإعفاء من كود الدخول بقى بيانات على الحساب (users.login_code_exempt + السبب والتاريخ) — مفيش مقارنة بالاسم في الكود.
   // الترحيل في otp.js بيكتب الصف مرة واحدة لحساب التصوير shot، فالتصوير مايقفش لحظة الدمج.
-  const _loginCodeExempt = !!(u.login_code_exempt && !['', '0', 'false'].includes(String(u.login_code_exempt).trim().toLowerCase()));
-  const _skipLoginCode = _loginCodeExempt || (!!u.review_account && !_FIN_ROLES.includes(u.role) && (!OTPm.staffRole(u.role) || u.role === 'reviewer'))
-    || (justAddedEmail && !OTPm.staffRole(u.role));
+  const LP = require('./loginpolicy');   // قرار كود الدخول في مكان واحد — حساب المراجعة زيه زي أي حساب (قرار محمد 2026-12-31)
+  const _loginCodeExempt = LP.isExemptFlag(u.login_code_exempt);
+  // قرار محمد 2026-12-31 (عبر main): حساب المراجعة يطلب كود الدخول زيه زي أي حساب تاني.
+  //   الاستثناء القديم (علامة review_account مع الأدوار المالية والمراجع) اتشال بالكامل —
+  //   مفيش أي حساب بيتخطى الكود بسبب علامة review_account.
+  //   اللي فاضل: الإعفاء المسجّل على الحساب نفسه (users.login_code_exempt، بسبب وتاريخ) وإضافة إيميل جديد في نفس الدخول لغير الموظفين.
+  const _skipLoginCode = LP.skipLoginCode(u, justAddedEmail, OTPm.staffRole).skip;
     if (!_skipLoginCode && (needsEmailCode && D.getSettings().portal_login_otp !== false || isStaffEmail) && !FAST_LOGIN() && !OTPm.trustOk(u, parseCookies(req.headers.cookie).dtd)) {   // كود دخول بالإيميل (بوابة + موظفين بدون تطبيق توثيق). الكود يُرسل فقط، ولا يظهر في الشاشة أبدًا
       const OTP = OTPm, CH = require('./channels').active(), ML = require('./mail'), em = String(u.email || '').trim();
       if (_emgPass) { otpVerified = true; }
