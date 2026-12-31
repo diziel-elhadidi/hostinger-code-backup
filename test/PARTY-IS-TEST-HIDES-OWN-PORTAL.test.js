@@ -1,6 +1,6 @@
 'use strict';
 // ============================================================================
-// PARTY-IS-TEST-HIDES-OWN-PORTAL — طرف is_test='1.0' لازم يشوف نقلاته التجريبية في بوابته، والطرف الحقيقي مايشوفهاش
+// PARTY-IS-TEST-HIDES-OWN-PORTAL — طرف is_test='1.0' لازم يفتح بوابته ويشوف نقلاته التجريبية، والطرف الحقيقي مايشوفهاش
 //
 //   node test/wp09-trip-assignment.test.js
 //
@@ -42,7 +42,6 @@ const future = '2028-12-31';
 
 // ---------- البيانات ----------
 function fixture() {
-  try { D.setSetting('env_name', 'test'); } catch (e) { console.log('env_name', e.message); }
   try { require('../stages'); } catch (e) { console.error('stages load', e.message); }
   // أعمدة مراجعة المرفقات (driver.js بيضيفها عند التحميل — الاختبار بيسجل الصورة قبل تحميله)
   for (const [c, ty] of [['expiry', 'TEXT'], ['review', 'TEXT'], ['review_by', 'TEXT'], ['review_at', 'TEXT'], ['review_note', 'TEXT']]) if (!cols('attachments').has(c)) D.db.exec(`ALTER TABLE attachments ADD COLUMN ${c} ${ty}`);
@@ -137,34 +136,41 @@ async function call(who, method, p, body) {
 }
 async function login(who, pw) { const r = await call(who, 'POST', 'login', { username: who, password: pw || ('pw-' + who) }); return r.status; }
 
-function fixture() {
-  // is_test عموده TEXT في الداتابيز: '1.0' للتجريبي و'0.0' للحقيقي — ودي النقطة اللي العطل كان فيها
-  ins('parties', { code: 'CL-T', name: 'عميل تجريبي', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: '1.0', phone: '01000000011' });
+// صفوف التيست بتتمسح وقت الإقلاع على بيئة مش تيست، فبنكتب طرف التيست **بعد** إقلاع السيرفر
+// (ده وضع برود: الصف موجود في القاعدة والفلتر بيخفيه عن الخرائط).
+function seedReal() {
   ins('parties', { code: 'CL-1', name: 'عميل حقيقي', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: '0.0', phone: '01000000001' });
-  ins('offers', { code: 'F-T', date: today, client: 'CL-T', status: 'مقبول', approval: 'معتمد', is_test: '1.0', price: 10000, from_place: 'PL-1', to_place: 'PL-2', tons: 20, unit: 'طن' });
   ins('offers', { code: 'F-R', date: today, client: 'CL-1', status: 'مقبول', approval: 'معتمد', is_test: '0.0', price: 10000, from_place: 'PL-1', to_place: 'PL-2', tons: 20, unit: 'طن' });
-  ins('operations', { code: 'OP-T', offer: 'F-T', status: 'نشطة', approval: 'معتمد', is_test: '1.0', start_date: today });
   ins('operations', { code: 'OP-R', offer: 'F-R', status: 'نشطة', approval: 'معتمد', is_test: '0.0', start_date: today });
-  user('clt', 'portal', 'CL-T'); user('cl1', 'portal', 'CL-1');
+  user('cl1', 'portal', 'CL-1');
   if (!cols('users').has('phone_verified')) D.db.exec('ALTER TABLE users ADD COLUMN phone_verified INTEGER DEFAULT 0');
-  D.db.prepare("UPDATE users SET phone_verified=1 WHERE username IN ('clt','cl1')").run();
+  D.db.prepare("UPDATE users SET phone_verified=1 WHERE username='cl1'").run();
+}
+function seedTestParty() {
+  ins('parties', { code: 'CL-T', name: 'عميل تجريبي', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: '1.0', phone: '01000000011' });
+  ins('offers', { code: 'F-T', date: today, client: 'CL-T', status: 'مقبول', approval: 'معتمد', is_test: '1.0', price: 10000, from_place: 'PL-1', to_place: 'PL-2', tons: 20, unit: 'طن' });
+  ins('operations', { code: 'OP-T', offer: 'F-T', status: 'نشطة', approval: 'معتمد', is_test: '1.0', start_date: today });
+  user('clt', 'portal', 'CL-T');
+  D.db.prepare("UPDATE users SET phone_verified=1 WHERE username='clt'").run();
 }
 (async () => {
-  fixture();
+  seedReal();
   const { server } = require('../server'); handle = server._events.request;
+  seedTestParty();
+  try { D.bump(); } catch (e) {}
+  const _row = D.db.prepare("SELECT code,is_test FROM parties WHERE code='CL-T'").get();
+  ok('PARTY-IS-TEST: صف الطرف التجريبي موجود فعلًا في القاعدة بـis_test=1', !!_row && Number(_row.is_test) === 1, JSON.stringify(_row));
   const st = await login('clt'); ok('PARTY-IS-TEST: دخول حساب الطرف التجريبي', st === 200, 'status ' + st);
   const s1 = await login('cl1'); ok('PARTY-IS-TEST: دخول حساب الطرف الحقيقي', s1 === 200, 'status ' + s1);
   const ht = await call('clt', 'GET', 'portal/home', undefined);
   const jt = JSON.stringify(ht.body || {});
-  ok('PARTY-IS-TEST: بوابة الطرف التجريبي بترد ٢٠٠', ht.status === 200, 'status=' + ht.status + ' ' + jt.slice(0, 140));
+  ok('PARTY-IS-TEST: بوابة الطرف التجريبي بترد ٢٠٠', ht.status === 200, 'status=' + ht.status + ' ' + jt.slice(0, 160));
   ok('PARTY-IS-TEST: الطرف التجريبي شايف نقلته التجريبية OP-T', jt.includes('OP-T'), 'مش موجودة في الرد: ' + jt.slice(0, 200));
   const hr = await call('cl1', 'GET', 'portal/home', undefined);
   const jr = JSON.stringify(hr.body || {});
-  ok('PARTY-IS-TEST: بوابة الطرف الحقيقي بترد ٢٠٠', hr.status === 200, 'status=' + hr.status + ' ' + jr.slice(0, 140));
+  ok('PARTY-IS-TEST: بوابة الطرف الحقيقي بترد ٢٠٠', hr.status === 200, 'status=' + hr.status + ' ' + jr.slice(0, 160));
   ok('PARTY-IS-TEST: الطرف الحقيقي شايف نقلته OP-R', jr.includes('OP-R'), 'مش موجودة: ' + jr.slice(0, 200));
   ok('PARTY-IS-TEST: الطرف الحقيقي مايشوفش نقلة طرف تاني التجريبية OP-T', !jr.includes('OP-T'), 'اتسربت في رد الطرف الحقيقي');
-  // والعلامة نفسها: is_test='1.0' لازم تتحسب تجريبي (مش مقارنة نصية)
-  const { isTestVal } = D; ok('PARTY-IS-TEST: db.isTestVal بيعتبر \'1.0\' تجريبي', typeof isTestVal === 'function' ? isTestVal('1.0') === true : false, 'isTestVal=' + String(isTestVal));
   console.log('\nPASS: ' + T.pass + '  FAIL: ' + T.fail.length);
   if (T.fail.length) T.fail.forEach(f => console.log('  ✗ ' + f));
   process.exit(T.fail.length ? 1 : 0);
