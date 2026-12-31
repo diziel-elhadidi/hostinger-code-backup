@@ -46,11 +46,13 @@ for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'pu
   ok(!m || m[1].indexOf('diziel.com') > 0, rel + ': canonical على .com', m && m[1]);
 }
 
-// ---- ٤) لينكات التطبيقات ما اتلمستش (UJ-SEO-11 b4151847 وحّدها على diziel.com) ----
-// البند ده مش بيمسّها؛ الفحص بيتأكد إن اللينكين لسه موجودين ومش متلغيين — مش إنهم على dashboard.
+// ---- ٤) لينكات التطبيقات (٢٠٢٦-١٢-٣١: مفيش ملفات تطبيقات — كل التوجيه على Google Play) ----
+// الفحص بقى عكسيًا: صفحة التطبيقات فيها لينكات المتجر، ومفيش أي لينك ملف .apk.
 const anyHtml = fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/index.html'), 'utf8');
-const apks = [...anyHtml.matchAll(/https:\/\/diziel\.com\/download\/diziel-[a-z]+\.apk/g)].map((m) => m[0]);
-ok(apks.length >= 2, 'لينكات تحميل التطبيقات لسه مكانها على diziel.com (بند UJ-SEO-11 منفصل)', apks.join(' '));
+const storeLinks = [...anyHtml.matchAll(/https:\/\/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.[a-z]+/g)].map((m) => m[0]);
+const apks = [...anyHtml.matchAll(/https?:\/\/[^"'\s]*\.apk/g)].map((m) => m[0]);
+ok(apks.length === 0, 'مفيش أي لينك ملف تطبيق في الصفحة', apks.join(' '));
+ok(storeLinks.length >= 2, 'صفحة التطبيقات بتوجّه على Google Play (بند UJ-SEO-11 منفصل)', storeLinks.join(' '));
 
 console.log(fail ? '\nFAILED: ' + fail : '\nALL OK');
 process.exit(fail ? 1 : 0);

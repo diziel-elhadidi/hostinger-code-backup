@@ -199,11 +199,21 @@ function buildPrice(input, ctx) {
   // وإلا الوكيل بيتخصم من نصيب العربية (كان (١ − ١٨٪) بس ⇒ العربية بتطلع أقل من سعرها بـ٢٤١ جنيه).
   const _agentRate = (() => { try { return +(require('./pricelayer').ratesFor('single').agent_pct) || 0; } catch (e) { return 0; } })();
   const _denom = Math.max(0.01, 1 - rate - _agentRate);
-  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو المبني بالـgross-up
+  // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
+  //   من غير سعر متفق عليه: سعر العميل = سعر العربية × (١ + ٢٠٪) — **مش gross-up** بالهامش القديم.
+  //   والفرق بيتوزع: تأمينات محجوزة ١٠٪ من الفرق · وكيل ٢٪ من سعر العربية · والباقي عمولة ديزل.
+  const MR = require('./moneyrule');
+  const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value };
+  // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،
+  // وإلا الحساب كان بياخد الافتراضي بدل اللي في شاشة الإعدادات.
+  const _mrSettings = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+  const _mr = agreedTotal != null ? null : MR.build(supplier, { extras: extrasSum, hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
+  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر القاعدة (سعر العربية + ٢٠٪ + الإضافات)
   const beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
-    : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2);
+    : (_mr && _mr.ok ? _mr.client_price : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2));
   let commission, commRate = rate, adminIncluded = false;
+  let insuranceReserve = 0, moneyRule = null;
   if (agreedTotal != null) {
     // settlement_commission — تسوية الدفتر (قاعدة محمد ٢٨ ديسمبر، عبر main ٣:٣٢م):
     //   العمولة = P − العربية − الوكيل − التأمين = الباقي اللي ديزل بتاخده. الـ١٨٪ **مش أساس** على المسار ده.
@@ -211,10 +221,23 @@ function buildPrice(input, ctx) {
     //   حجز العمولة (commissionhold) · حصص الشركاء اللي بتقرا commission_amt.
     commission = +(beforeAdmin - (+supplier || 0) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
     commRate = rate;
+    // ٢٩ ديسمبر ٢٠٢٦: سعر متفق عليه بالفعل مايتغيّرش — بس بنقيسه على القاعدة ونعلّم الفرق للمراجعة
+    try {
+      const _chk = MR.split(beforeAdmin - extrasSum, supplier, { hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
+      if (_chk && _chk.ok) {
+        moneyRule = _chk;
+        insuranceReserve = _chk.insurance_reserve;
+        if (Math.abs(+_chk.deviation) > 0.01) warnings.push('السعر المتفق عليه مش مطابق للقاعدة (سعر العربية + ' + Math.round(_chk.pct.markup * 100) + '٪): الفرق ' + _chk.deviation + ' — السعر المتفق عليه هو اللي بيتحاسب، والفرق للمراجعة');
+      }
+    } catch (e) {}
+  } else if (_mr && _mr.ok) {
+    // القاعدة: الإداري بيتحسب بعدين (تحت) على أجر النقل بس، والعمولة = الباقي بعد التأمينات والوكيل
+    commission = _mr.diesel;
+    insuranceReserve = _mr.insurance_reserve;
+    moneyRule = _mr;
+    for (const w of (_mr.warnings || [])) if (!/إضافات مارّة/.test(w)) warnings.push(w);
   } else {
-    // pricing_margin — هامش **تسعير** في معادلة الـgross-up (مفيش سعر متفق)، مش توزيع.
-    //   الـ١٨٪ هنا هدف هامش في المقام؛ تغييره قرار تسعير لمحمد، مش تصحيح دفتري.
-    // مفيش سعر متفق: gross-up — سعر العميل = (المورد + الإضافات + الإداري) ÷ (١ − النسبة)
+    // مفيش سعر مورد ⇒ القاعدة مش قادرة تشتغل: نرجع للـgross-up القديم بتحذير صريح
     const costBase = +(supplier + extrasSum + 0).toFixed(2);
     const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
     commission = 0;
@@ -278,6 +301,7 @@ function buildPrice(input, ctx) {
     client_price: beforeAdmin,          // سعر العميل قبل الإداري (نفس معنى client_price في compute)
     admin, invoice_before_vat: invoiceBeforeVat, vat, total,
     owner_share: ownerShare, owner_take: ownerTake, dizel_and_agent: dizelAndAgent,
+    insurance_reserve: insuranceReserve, money_rule: moneyRule ? { truck: moneyRule.truck, diff: moneyRule.diff, insurance_reserve: moneyRule.insurance_reserve, agent: moneyRule.agent, diesel: moneyRule.diesel, pct: moneyRule.pct } : null,
     client_borne: clientBorne, owner_borne: ownerBorne, dizel_borne: dizelBorne, bearers: bearersIn,
     insurance_mode: insMode, vat_mode: vatMode, vat_base: vatBase, vat_base_amount: vatBaseAmt,
     warnings,

@@ -36,8 +36,8 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
 .sx-faq details{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin:8px 0}
 .sx-faq summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}.sx-faq p{margin:0 0 12px;color:var(--mut)}
 .sx-rel ul{padding-inline-start:20px}
-.sx-foot{background:var(--navy);color:#C9D6DC;padding:28px clamp(16px,4vw,48px);display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between;font-size:14.5px}
-.sx-foot>div{display:flex;flex-direction:column;gap:2px}.sx-foot b{color:#fff;font-size:20px}.sx-foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}.sx-foot a{color:#fff}
+.sx-foot{color:#C9D6DC;font-size:14.5px}
+.sx-foot>.sx-fc{display:flex;flex-direction:column;gap:8px}.sx-foot b{color:#fff;font-size:20px}.sx-foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}.sx-foot a{color:#fff}
 /* المحتوى الجاهز من السيرفر جوه الصفحة الرئيسية قبل ما التطبيق يشتغل */
 .sx-ssr{max-width:1080px;margin:0 auto;padding:28px 18px;font:400 17px/1.85 "Plex Arabic",system-ui,sans-serif}
 /* نفس شكل الموقع (B): شريط علوي فاتح */
@@ -99,7 +99,7 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
 .sx-cta .sx-btn:not(.line){background:var(--amber)}
 /* الفوتر */
 .sx-foot{display:block;padding:0;margin-top:40px;background:radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.4px) 0 0/20px 20px,var(--deep);color:#B9CAD6}
-.sx-foot-in{max-width:1180px;margin:0 auto;padding:40px 16px 26px;display:grid;gap:28px}
+.sx-foot-in{max-width:1180px;margin:0 auto;padding:40px 16px 26px;display:grid;grid-template-columns:1fr;gap:28px;align-items:start}
 .sx-fc{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.sx-fc p{margin:0 0 4px;line-height:1.8}
 .sx-fc h4{margin:0 0 8px;color:#fff;font-size:17px;font-family:"Kufi","Plex Arabic",sans-serif;position:relative;padding-bottom:8px}.sx-fc h4::after{content:"";position:absolute;bottom:0;inset-inline-start:0;width:30px;height:2px;background:var(--accent)}
 .sx .sx-foot a{color:#D3DEE7;text-decoration:none}.sx .sx-foot a:hover{color:var(--accent)}

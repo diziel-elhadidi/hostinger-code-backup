@@ -2,12 +2,13 @@
 // تاب «التطبيقات»: كل تطبيق بمراحله والدليل. جدول app_stages هو مصدر الحالة، والدليل بيتقرأ من الملفات نفسها
 const fs = require('node:fs'); const path = require('node:path');
 const PUB = path.join(__dirname, 'public');
-const ART = {   // أين يوجد أثر كل تطبيق فعليًا (مسار البناء + ملف الحزمة) — هذا تفصيل تقني لا كيان
-  client: { apk: 'diziel-client.apk', web: 'app/client' },
-  staff: { apk: 'diziel-staff.apk', web: 'app/staff' },
-  driver: { apk: 'diziel-partner.apk', web: 'app/partner' },
-  partner: { apk: 'diziel-partner.apk', web: 'app/partner' },
-  win: { apk: '', web: '' },
+const ART = {   // أين يوجد أثر كل تطبيق فعليًا (مسار البناء) — هذا تفصيل تقني لا كيان
+  // ٢٠٢٦-١٢-٣١ (قرار محمد): مفيش ملف تطبيق على السيرفر — التوزيع على Google Play بس، فالأثر هو نسخة الويب.
+  client: { web: 'app/client' },
+  staff: { web: 'app/staff' },
+  driver: { web: 'app/partner' },
+  partner: { web: 'app/partner' },
+  win: { web: '' },
 };
 const APP_SEED = [
   ['client', 'تطبيق العميل'],
@@ -18,7 +19,7 @@ const APP_SEED = [
 ];
 const OWNER_AGENT = 'وكيل التطوير والاختبار';
 const OWNER_HUMAN = 'EM-001';
-const STAGES = [[1, 'المواصفات والبنود'], [2, 'البناء (Flutter ويب + موبايل)'], [3, 'الربط بالباك إند (API)'], [4, 'الاختبار'], [5, 'الحزمة (APK)'], [6, 'الرفع على Google Play']];
+const STAGES = [[1, 'المواصفات والبنود'], [2, 'البناء (Flutter ويب + موبايل)'], [3, 'الربط بالباك إند (API)'], [4, 'الاختبار'], [5, 'الحزمة (AAB)'], [6, 'النشر على Google Play']];
 // الحالة الابتدائية: ما عليه دليل فقط، والباقي «مش متتبَّع» حتى يوضع له دليل
 const SEED = {
   client: { 1: ['مؤجل', 'بنود تطبيق الهاتف (٢٣ بندًا) في الخطة — البند ٥٤، والتنفيذ مؤجل'], 6: ['شغال', 'على محمد: بند «رفع تطبيقات ديزل على Google Play»'] },
@@ -40,9 +41,9 @@ module.exports = (D) => {
     const rows = D.db.prepare('SELECT key,name,owner_agent,owner_human,project_code,status FROM apps ORDER BY rowid').all();
     const out = [];
     for (const r of rows) {
-      const art = ART[r.key] || { apk: '', web: '' };
+      const art = ART[r.key] || { web: '' };
       const hum = r.owner_human ? D.db.prepare('SELECT code,name FROM employees WHERE code=?').get(r.owner_human) : null;
-      out.push({ key: r.key, name: r.name, apk: art.apk, web: art.web, owner_agent: r.owner_agent || '', owner_human: hum ? (hum.name + ' (' + hum.code + ')') : 'بدون مسؤول' });
+      out.push({ key: r.key, name: r.name, web: art.web, owner_agent: r.owner_agent || '', owner_human: hum ? (hum.name + ' (' + hum.code + ')') : 'بدون مسؤول' });
     }
     return out;
   }
@@ -56,12 +57,11 @@ module.exports = (D) => {
     ensure();
     const rows = D.db.prepare('SELECT app,stage_no,stage_name,status,note FROM app_stages ORDER BY app,stage_no').all();
     const apps = appsList().map((a) => {
-      const web = stat(a.web), apk = stat('download/' + a.apk);
+      const web = stat(a.web);
       const stages = rows.filter((r) => r.app === a.key).map((r) => {
         let ev = '';
         if (r.stage_no === 2 && web) ev = 'نسخة ويب مبنية — ' + web.at;
-        if (r.stage_no === 5 && apk) ev = a.apk + ' — ' + apk.mb + ' ميجا، ' + apk.at;
-        const status = (r.stage_no === 2 && web && r.status === 'مش متتبَّع') ? 'تم' : (r.stage_no === 5 && apk && r.status === 'مش متتبَّع') ? 'تم' : r.status;
+        const status = (r.stage_no === 2 && web && r.status === 'مش متتبَّع') ? 'تم' : r.status;
         return { no: r.stage_no, name: r.stage_name, status: status === 'مش متتبَّع' ? 'مش متتبَّع' : status, note: r.note || '', evidence: ev };
       });
       const done = stages.filter((s) => s.status === 'تم').length;
@@ -70,8 +70,7 @@ module.exports = (D) => {
       return { key: a.key, name: a.name, owner_agent: a.owner_agent, owner_human: a.owner_human, stages, pct: Math.round(done / stages.length * 100),
         now: wip ? 'م' + wip.no + ': ' + wip.name : (open ? 'م' + open.no + ': ' + open.name : 'مكتمل'),
         first_open: open ? 'م' + open.no + ': ' + open.name + ' (' + open.status + ')' : '—',
-        blocker: wip ? (wip.note || '') : (open && open.status === 'مؤجل' ? open.note : ''),
-        apk: apk ? { at: apk.at, size_mb: apk.mb, file: a.apk } : null };
+        blocker: wip ? (wip.note || '') : (open && open.status === 'مؤجل' ? open.note : '') };
     });
     return { apps, stages: STAGES.map(([no, name]) => ({ no, name })) };
   }

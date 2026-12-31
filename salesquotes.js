@@ -98,7 +98,7 @@ function lists() {
   const uniq = (a) => { const seen = new Set(); return a.filter(x => { const k = norm(x); if (!x || seen.has(k)) return false; seen.add(k); return true; }); };
   const used = (col) => D.db.prepare(`SELECT DISTINCT ${col} v FROM price_log WHERE side=? AND kind IN (?,?) AND ${col} IS NOT NULL`).all(PL.CLI, KIND, KIND_OK).map(r => r.v);
   const places = uniq([...PR.PLACES.map(p => p[0]), ...extra('place'), ...used('from_place'), ...used('to_place')]).sort((a, b) => a.localeCompare(b, 'ar'));
-  const trucks = uniq([...(D.getSettings().lists.truck_types || []).filter(t => t !== 'أخرى'), ...EXTRA_TRUCKS, ...extra('truck'), ...used('truck')]);
+  const trucks = uniq([...((D.getSettings().lists.pricing_truck_types && D.getSettings().lists.pricing_truck_types.length) ? D.getSettings().lists.pricing_truck_types : (D.getSettings().lists.truck_types || [])).filter(t => t !== 'أخرى'), ...EXTRA_TRUCKS, ...extra('truck'), ...used('truck')]);
   return { places, trucks };
 }
 

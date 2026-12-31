@@ -1,6 +1,29 @@
 'use strict';
 // دفعات البوليصة وقنوات الدفع — موديول مستقل. غير مربوط بـserver.js (كود ميت حتى التوصيل بعد الباكدج).
 // المصادر: 56484313 · 56492201/56495634 · 56496611 · 56499942 + 56503915
+// PAYMENTS-REMAINING-NEGATIVE (٣٠/١٢/٢٠٢٦): دالة واحدة لمستحق النقلة — بتشتغل على الصف المحسوب وعلى الصف الخام.
+//   الخطأ في ٦٣٥: clientTotalDue اتنادت على الصف الخام (مفيهوش client_price ولا cinv) فرجّعت ٠،
+//   والمتبقي بقى ٠ − ٢١٬٥٠٠ = −٢١٬٥٠٠ فكل دفعة اتّرفت. القاعدة: cinv لو موجود، وإلا client_price + الإداري، وإلا النولون.
+function dueFor(row, raw, K) {
+  const r2n = (x) => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+  const rr = row || raw || {};
+  if (rr.cinv != null && +rr.cinv > 0) return r2n(rr.cinv);                                   // ١) الفاتورة لو محسوبة
+  if (rr.client_price != null && +rr.client_price > 0) return r2n(require('./paygate').clientTotalDue(rr));   // ٢) سعر النقلة + الإداري
+  // ٣) الصف الخام: K.clientTotal، ولو رجّع null (نقلة مش في الحساب) نحسب من الريت × الكمية.
+  //    وبعدها الإداري ٣٪ من الإعدادات — نفس مصدر الفاتورة. (PAYMENTS-REMAINING-NEGATIVE، ٣٠/١٢/٢٠٢٦)
+  let base = row ? K.clientTotal(row) : K.clientTotal(raw);
+  if (base == null || !(+base > 0)) {
+    const cp = +rr.c_rate || 0, q = +rr.qty_plan || 1;
+    if (cp > 0) base = cp * q;
+  }
+  if (base == null || !(+base > 0)) return null;
+  let pct = 0;
+  try { pct = Number(require('./adminfee').rateFor(rr.code)) || 0; } catch (e) { pct = 0; }
+  // PAYMENTS-BASE-EXCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): rateFor بترجع ٠ لما إعداد الحالة في sales_layer بيقول ٠،
+  //   والإعداد الرسمي admin_fee_pct = 0.03. من غير الفولباك ده المتبقي بيفضل ٠ والدفعة تترفض.
+  if (!(pct > 0)) { try { pct = Number(require('./pricelayer').settingsAdminPct()) || 0; } catch (e) { } }
+  return r2n(+base * (1 + pct));
+}
 module.exports = function createPayments(D) {
   const nowISO = () => new Date().toISOString();
   const fail = (status, msg) => { const e = new Error(msg); e.status = status; return e; };
@@ -66,7 +89,17 @@ module.exports = function createPayments(D) {
       // السكيما الفعلية: snapshot.money.client_total
       const mo = (snap && typeof snap.money === 'object' && snap.money) ? snap.money : snap;
       const t = (mo.client_total != null && mo.client_total !== '') ? Number(mo.client_total) : null;
-      return { cur: String(mo.currency || cur).trim() || cur, due: Number.isFinite(t) ? r2(t) : null, bol_id: b.id, operation: b.operation || null };
+      // PAYMENTS-BASE-EXCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): الدفعة على البوليصة كانت بتتقارن بـsnapshot.client_total
+      //   (٢١٬٥٠٠) بينما مستحق العميل على النقلة ٢٢٬١٤٥ (فيه الإداري ٣٪) ⇒ دفعة ٦٤٥ تترفض. لو البوليصة مربوطة
+      //   بنقلة، السقف = مستحق النقلة من نفس الدالة الواحدة (dueFor)، وأكبر من الاتنين.
+      let _dueV = Number.isFinite(t) ? r2(t) : null;
+      try {
+        if (b.operation) {
+          const _op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(b.operation));
+          if (_op) { const _td = dueFor(null, _op, require('./compute')); if (_td != null && (_dueV == null || _td > _dueV)) _dueV = r2(_td); }
+        }
+      } catch (e) { }
+      return { cur: String(mo.currency || cur).trim() || cur, due: _dueV, bol_id: b.id, operation: b.operation || null };
     }
     if (o.operation) {
       // قرار محمد 2026-12-16: المستحق = النولون (سعر الوحدة × الكمية) + المصاريف المتفق عليها + العطلات.
@@ -76,13 +109,17 @@ module.exports = function createPayments(D) {
       if (!raw) throw fail(400, 'النقلة غير موجودة');
       const R = K.computeAll();
       const row = (R.operations || []).find(x => String(x.code) === String(raw.code)) || null;
+      // PAYMENTS-CAP-INCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): السقف = مستحق العميل زي الفاتورة (cinv، فيه الإداري ٣٪)
+      //   مش K.clientTotal = سعر النقلة الخام. كان الرسم الإداري (٦٤٥ على ٢١٬٥٠٠) مستحيل يتسجل.
       let t = null;
-      if (row) t = K.clientTotal(row);
+      if (row) t = dueFor(row, null, K);
       else {
         // الصف المحسوب غير موجود (نقلة جديدة لم تدخل بعد دورة الحساب): نحسب بالنولون + المصاريف.
         // ولو عليها عطلات محتاجة الحساب المحسوب، منرجعش رقم ناقص — بنرفض لحد ما الحساب يتحدّث.
         if (K.detHas && K.detHas(raw)) return { cur: String(raw.c_cur || cur).trim() || cur, due: null, operation: raw.code };
-        t = K.clientTotal(raw);
+        // PAYMENTS-BASE-EXCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): الصف الخام مش في computeAll (نقلة فحص) — لازم نفس دالة
+        //   المستحق الواحدة dueFor (ريت × كمية + الإداري ٣٪) بدل K.clientTotal اللي بترجّع الصافي بس.
+        t = dueFor(null, raw, K);
       }
       const c = String((row && row.c_cur) || raw.c_cur || cur).trim() || cur;
       return { cur: c, due: (t != null && Number.isFinite(+t)) ? r2(+t) : null, operation: raw.code };
@@ -102,6 +139,12 @@ module.exports = function createPayments(D) {
     if (!cur) throw fail(400, 'العملة مطلوبة');
     const paid_at = String(b.paid_at || '').trim();
     if (!paid_at) throw fail(400, 'التاريخ والوقت مطلوبين');
+    // PAYMENT-IDEMPOTENCY (٣٠/١٢/٢٠٢٦): نفس الدفعة (نفس النقلة/البوليصة + المبلغ + العملة + التاريخ + المرجع)
+    //   كانت بتتسجل مرتين لما الزرار يتداس تاني (حصل فعلًا: صفين ٨ ثواني بينهم على OP-2026-130068).
+    { let _dup = null;
+      try { _dup = D.db.prepare("SELECT id FROM bol_payments WHERE COALESCE(bol_id,-1)=COALESCE(?,-1) AND COALESCE(operation,'')=COALESCE(?,'') AND amount=? AND cur=? AND paid_at=? AND COALESCE(ref,'')=COALESCE(?,'') LIMIT 1")
+        .get(b.bol_id == null ? null : Number(b.bol_id), b.operation ? String(b.operation) : null, r2(amount), cur, paid_at, b.ref ? String(b.ref).trim() : null); } catch (e) { _dup = null; }
+      if (_dup) throw fail(409, 'الدفعة دي مسجلة بالفعل (رقم ' + _dup.id + ') — مش هتتسجل مرتين'); }
     const status = String(b.status || 'مدفوعة').trim();
     if (!STATUSES.includes(status)) throw fail(400, 'حالة الدفع غير صحيحة');
     const inCh = ownChannel(u, b.in_channel_id), outCh = ownChannel(u, b.out_channel_id);
@@ -148,3 +191,4 @@ module.exports = function createPayments(D) {
 
   return { KINDS, STATUSES, channels, addChannel, updateChannel, addPayment, listPayments, summary };
 };
+module.exports.dueFor = dueFor;   // PAYMENTS-REMAINING-NEGATIVE: دالة مستحق النقلة الواحدة (مصدَّرة للتيست)

@@ -78,7 +78,8 @@ H.ok('TRIP-12: وصول التسليم بيتسجل بـ١٠ ومن غير ١١'
 D.setSetting('deliver_pay_gate_mode', 'off');
 const noPod = await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 13, event_at: nowISO() });
 H.ok('TRIP-13: تم التسليم مرفوض من غير إثبات تسليم (POD/بوليصة)', !noPod.ok && /إثبات تسليم/.test(noPod.error) && !SG.has(s.op, 13), JSON.stringify(noPod));
-stubMod('../payproof', { hasPod: () => true });
+// ٣٠/١٢/٢٠٢٦ (POD-MISSING-TWO-SOURCES): إثبات التسليم المكتمل = صورة POD **و** توقيع المستلم — التيست بيعمل stub للاتنين
+stubMod('../payproof', { hasPod: () => true, receiverSig: () => true });
 const withPod = await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 13, event_at: nowISO() });
 H.ok('TRIP-13: تم التسليم بيتسجل بعد وجود الإثبات', withPod.ok && SG.has(s.op, 13), JSON.stringify(withPod.body && withPod.body.status));
 
