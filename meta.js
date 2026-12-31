@@ -143,6 +143,11 @@ const DEFAULT_LISTS = {
     'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 0, needs_confirm: true , is_boxed: false },
     'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: null }
   },   // 2026-12-15 (قرار محمد): فرداني ورأس وديل على نفس القائمة — لا قائمة أنواع موازية
+  // DEF-392 (BR-06 — قرار محمد ٣١ ديسمبر ٢٠٢٦ عبر main): الحد الأقصى للحمولة **الصافية** (البضاعة) ٤٠ طن.
+  //   كان الرقم ده مش معرّف في الكود ولا مطبّق في أي بوابة: البوابة الوحيدة كانت الوزن الإجمالي على المحاور
+  //   (gross)، والتريلا صافيها المسموح ٣١ طن (٤٧ gross − ١٦ فارغ) — يعني عربية ممكن تشيل ٣٩ طن صافي
+  //   وتعدّي «قانوني» لو تركيبة محاورها كبيرة. القاعدة دي سقف مطلق على البضاعة لوحدها.
+  max_net_payload_kg: 40000,
   brands: ['مرسيدس','فولفو','سكانيا','مان','إيفيكو','داف','رينو','إيسوزو','هينو','ميتسوبيشي','فورد','ماك','أخرى'],
   license_classes: ['خاصة','مهنية ثالثة','مهنية ثانية','مهنية أولى'],
   payment_methods: ['نقدي','تحويل بنكي','إنستاباي','محفظة إلكترونية','فودافون كاش','شيك','مقاصة'],
@@ -865,6 +870,12 @@ function quoteMarkup(S) {
 }
 
 // 2026-12-15 (قرار محمد): الشكل الذي يُعرض للعميل — gross_max_ton وempty_ton وmax_load_ton (بضاعة) محسوبة
+// DEF-392: قراءة سقف الحمولة الصافية من قوايم الإعدادات لو اتغيّر، وإلا ٤٠ طن
+function maxNetPayloadKg(lists) {
+  const v = lists && lists.max_net_payload_kg;
+  const n = Number(v);
+  return n > 0 ? Math.round(n) : MAX_NET_PAYLOAD_KG;
+}
 function truckSpecs(lists) {
   const src = (lists && lists.truck_type_specs) || DEFAULT_LISTS.truck_type_specs || {};
   const out = {};
@@ -893,4 +904,6 @@ const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({
 // ومش معلّم كتيست. سكربتات البذور بتتنادى بحساب موظف حقيقي (server.js: /api/demo action:'seed')،
 // فمش محتاجة دور عام. أي حاجة محتاجة 'seed' بعد كده تتكتب بقايمة صريحة وقت الاستخدام.
 
-module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
+// DEF-392: الحد الأقصى للحمولة الصافية (BR-06) — رقم واحد في مكان واحد، والباقي بيقرا منه
+const MAX_NET_PAYLOAD_KG = 40000;
+module.exports = { MAX_NET_PAYLOAD_KG, maxNetPayloadKg, isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };

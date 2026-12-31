@@ -206,6 +206,19 @@ function _limitCheck(opCode) {
   } catch (e) { return false; } })();
   const t = totals(opCode);
   const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, band: 'no_weight', blocked: false, why: 'لا وزن تحميل مسجل بعد.', why_en: 'No load weight recorded yet.' };
+  // DEF-392 (BR-06 — قرار محمد ٣١ ديسمبر ٢٠٢٦ عبر main): سقف الحمولة الصافية ٤٠ طن.
+  //   كان مش معرّف ولا مطبّق: بوابة الوزن كانت بتقيس الإجمالي على المحاور بس، فحمولة ٣٩ طن صافي
+  //   على تريلا تركيبتها كبيرة كانت بتعدّي. ده سقف مطلق على البضاعة لوحدها، مستقل عن تركيبة المحاور.
+  //   النقلة التيست: تنبيه مش قفل (نفس عُرف بوابة المستندات) — عشان بيانات QA ماتقفلش الشغل.
+  const netMax = (() => { try { return require('./meta').maxNetPayloadKg(D.getSettings() || {}); } catch (e) { return 40000; } })();
+  if (loadKg > netMax) {
+    const isTest = Number((o && o.is_test) || 0) === 1;
+    const over = r2(loadKg - netMax);
+    return { ok: false, band: 'net_over', blocked: !isTest, net_limit_kg: netMax, net_kg: loadKg, net_over_kg: over,
+      load_kg: loadKg, basis: 'net_payload_cap', verified: true, allowed_basis: 'BR-06',
+      message: 'الحمولة الصافية ' + r2(loadKg / 1000) + ' طن والحد الأقصى للبضاعة ' + r2(netMax / 1000) + ' طن (BR-06) — زيادة ' + r2(over / 1000) + ' طن. ' + (isTest ? 'حساب تجريبي: تنبيه وليس قفلًا.' : 'النقلة مقفولة لحد ما الحمولة تتقلّل أو تتقسّم على عربية تانية.'),
+      message_en: 'Net payload ' + r2(loadKg / 1000) + ' t exceeds the ' + r2(netMax / 1000) + ' t maximum cargo cap (BR-06) by ' + r2(over / 1000) + ' t. ' + (isTest ? '(test account: warning only)' : 'The trip is blocked until the load is reduced or split across another truck.') };
+  }
   const S = D.getSettings() || {};
   const M = require('./meta');
   const L = legalLimit(o, S, M);
@@ -215,10 +228,10 @@ function _limitCheck(opCode) {
   if (!L.gross_kg) missing.push('axle_config');
   if (!(L.empty_kg > 0)) missing.push('empty_kg');
   // (أ) نوع غير معروف للنظام = عيب كود → قفل. (ب) عربية معروفة وناقصة داتا = الفعل ماشٍ، لكن لا «قانوني» ولا غرامة.
-  if (!known) return { ok: !(_ENF && _ACTIVE), band: 'no_legal_limit', blocked: _ENF && _ACTIVE, enforce: _ENF, active_truck: _ACTIVE, verified: false, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg, missing: missing,
+  if (!known) return { ok: !(_ENF && _ACTIVE), band: 'no_legal_limit', net_limit_kg: netMax, net_over_kg: 0, blocked: _ENF && _ACTIVE, enforce: _ENF, active_truck: _ACTIVE, verified: false, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg, missing: missing,
     message: 'النوع «' + (L.type_name || 'غير محدد') + '» غير معرّف بحد قانوني في النظام' + truckTxt + '. لن نقول إن الوزن سليم بدون حد. راجع نوع العربية أو اختر تركيبة المحاور.' + (_ENF ? (_ACTIVE ? '' : ' (العربية غير شغالة في آخر ٩٠ يوم — الوزن مسجل، والبيانات تُملأ وقت التسجيل.)') : ' (تنبيه: بوابة المستندات مقفولة — الوزن مسجل، لكن التحقق من الحد غير مفعّل.)'),
     message_en: 'This truck type has no legal limit defined in the system, so the load cannot be approved. Review the truck type or set an axle configuration.' + (_ENF ? (_ACTIVE ? '' : ' (The truck has not run in the last 90 days — the weight is recorded and the data can be completed at registration.)') : ' (Note: the documents gate is off — the weight is recorded but the limit is not enforced.)') };
-  if (missing.length) return { ok: true, band: 'unverified', blocked: false, verified: false, basis: 'incomplete_data', allowed_basis: L.basis_src, load_kg: loadKg, missing: missing, fee_egp: 0,
+  if (missing.length) return { ok: true, band: 'unverified', net_limit_kg: netMax, net_over_kg: 0, blocked: false, verified: false, basis: 'incomplete_data', allowed_basis: L.basis_src, load_kg: loadKg, missing: missing, fee_egp: 0,
     message: 'لا نستطيع التحقق من الحد — بيانات العربية ناقصة (' + (missing.indexOf('axle_config') >= 0 ? 'تركيبة المحاور' : '') + (missing.length === 2 ? ' و' : '') + (missing.indexOf('empty_kg') >= 0 ? 'الوزن الفارغ' : '') + '). سجّلها من «أسطولي» لتعمل المقارنة. ولا غرامة محسوبة على وزن غير متحقق منه.',
     message_en: 'The limit cannot be verified because the truck data is incomplete (' + (missing.indexOf('axle_config') >= 0 ? 'axle configuration' : '') + (missing.length === 2 ? ' and ' : '') + (missing.indexOf('empty_kg') >= 0 ? 'empty weight' : '') + '). Record them in My Fleet so the comparison works. No fee is computed on an unverified weight.' };
   //   محرّك واحد: axleload.assess هو الذي يحدد السلّم والغرامة. لا حساب آخر هنا.
@@ -240,7 +253,7 @@ function _limitCheck(opCode) {
   else if (band === 'fine') { message = head + ' — زيادة ' + overPct + '%. المستحق ' + feePerTon + ' جنيه × ' + paidTons + ' طن = ' + fee + ' جنيه. ادفع الفرق أو قلّل الحمولة.'; messageEn = 'Gross over the limit by ' + overPct + '%. Fee ' + feePerTon + ' EGP x ' + paidTons + ' t = ' + fee + ' EGP. Pay the difference or reduce the load.'; }
   else { message = head + ' — زيادة ' + overPct + '% فوق السقف المسموح (' + tolPct + '%): ممنوع التحرك. قلّل الحمولة أو قسّمها على عربية تانية.'; messageEn = 'Gross over the limit by ' + overPct + '%, above the ' + tolPct + '% ceiling: not allowed to move. Reduce the load or split it across trucks.'; }
   return { ok: !(overKg > 0), band, blocked: band === 'block', verified: true, basis: 'gross_vehicle_weight', allowed_basis: L.basis_src, axle_config: L.axle_config, is_light: L.is_light,
-    load_kg: loadKg, empty_kg: L.empty_kg, empty_source: L.empty_source, gross_kg: grossKg, gross_allowed_kg: L.gross_kg, allowed_kg: allowedKg, max_allowed_kg: maxKg,
+    load_kg: loadKg, net_limit_kg: netMax, net_over_kg: 0, empty_kg: L.empty_kg, empty_source: L.empty_source, gross_kg: grossKg, gross_allowed_kg: L.gross_kg, allowed_kg: allowedKg, max_allowed_kg: maxKg,
     over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, free_pct: freePct, message, message_en: messageEn };
 }
 
