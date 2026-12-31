@@ -14,6 +14,8 @@ const OUT = arg('out', '/tmp/shot.png');
 const WAIT = Number(arg('wait', '8000'));
 const W = Number(arg('w', '1280'));
 const H = Number(arg('h', '900'));
+const MOBILE = process.argv.includes('--mobile'); // إيمولاتور موبايل حقيقي (viewport 390x844)
+const FULL = process.argv.includes('--full'); // صورة الصفحة كلها؛ الافتراضي قد الـviewport بس
 if (!URL_) { console.error('لازم --url'); process.exit(2); }
 
 const CHROME = ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find((p) => fs.existsSync(p));
@@ -53,7 +55,7 @@ const jget = async (path) => { const r = await fetch('http://127.0.0.1:' + PORT 
   // --preload: سكربت بيتنفّذ قبل أي سكربت صفحة (بنستخدمه لتتبّع مين بيغيّر الهاش)
   const PRE = arg('preload', '');
   if (PRE) await S('Page.addScriptToEvaluateOnNewDocument', { source: PRE });
-  await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: MOBILE });
 
   const u = new URL(URL_);
   if (COOKIE && COOKIE.includes('=')) {
@@ -72,7 +74,7 @@ const jget = async (path) => { const r = await fetch('http://127.0.0.1:' + PORT 
   const EV = arg('eval', '');
   if (EV) { const r = await S('Runtime.evaluate', { expression: EV, returnByValue: true, awaitPromise: true });
     console.log('EVAL: ' + JSON.stringify(r.result && r.result.value).slice(0, 800)); }
-  const shot = await S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+  const shot = await S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: FULL });
   fs.writeFileSync(OUT, Buffer.from(shot.data, 'base64'));
   const errs = events.filter((e) => e.method === 'Runtime.exceptionThrown').map((e) => (e.params.exceptionDetails.exception || {}).description || e.params.exceptionDetails.text);
   const ck = await S('Runtime.evaluate', { expression: 'document.cookie', returnByValue: true });
