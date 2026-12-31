@@ -39,11 +39,15 @@ try {
   insertSafe(D, 'operations', { code: OP, truck: 'QA-TRK-BOL', status: 'جاري التنفيذ', client_price: 5000, c_rate: 5000, qty_plan: 1 });
 } catch (e) { console.log('FAIL - تهيئة البيانات — ' + e.message); process.exit(1); }
 
-const realPrepare = D.db.prepare.bind(D.db);
+// ⚠️ bol.js بيفتح اتصاله الخاص (bol.js:10: `const db = new DatabaseSync(...)`) — مش D.db.
+//   فأي كسر على D.db.prepare مش بيوصله، والتيست كان بيعدّي من غير ما يكسر حاجة.
+//   الحل: نكسر على prototype المحرك نفسه، فيغطي اتصال bol واتصال db مع بعض.
+const { DatabaseSync } = require('node:sqlite');
+const realPrepare = DatabaseSync.prototype.prepare;
 const breakSettings = (on) => {
-  D.db.prepare = function (sql) {
+  DatabaseSync.prototype.prepare = function (sql) {
     if (on && /FROM settings WHERE k IN \('company_tax_id'/.test(String(sql))) throw new Error('QA forced settings failure');
-    return realPrepare(sql);
+    return realPrepare.call(this, sql);
   };
 };
 
