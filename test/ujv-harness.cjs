@@ -29,6 +29,9 @@ function named(code) {
     if (!have.size) throw new Error('no table ' + t);
     return D.db.prepare('INSERT INTO "' + t + '" (' + k.map((x) => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map((x) => o[x])).lastInsertRowid;
   };
+  // ٣١ ديسمبر ٢٠٢٦ (HARNESS-COUNTER-PRINTS-ZERO): _evharness.done() كان بيطبع «نجح ٠ · فشل ٠»
+  // لأن عدّاده بيعدّ H.ok بس، والتيستات دي بتعدّ بـN.ok. بنعرّف العدّاد هنا عشان done() تقراه.
+  global.__ujvCounts = () => ({ pass, fail });
   return { code, ok, done, DIR, ROOT, req, bootDb, ins, quiet };
 }
 module.exports = { named, stub, ROOT };
