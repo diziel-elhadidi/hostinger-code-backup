@@ -5537,8 +5537,12 @@ function serveStatic(req, res, url) {
         homeBody = homeBody.replace(/(<script)([^>]*src="\/landing-widget\.js)/, '$1 data-wa="' + _wa + '"$2'); }
       return res.end(stampV(SEO.homeHtml('https://diziel.com', homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
   if (SPA_META[cleanPth]) {
-    const [tt, ds] = SPA_META[cleanPth];
-    const base = 'https://diziel.com';   // CANONICAL-PINNED-MARKETING: الصفحات التسويقية/القانونية على الدومين العام مهما كان Host
+    // ٢٠٢٦-١٢-٣١ (تحضير التأجير): العنوان والوصف والـcanonical لصفحات SPA — شركة مستأجرة باسمها ودومينها،
+    // وديزل زي ما هي بالحرف (brandpage.render بترجع النص نفسه لشركة ديزل).
+    const _bo = { host: String((req.headers && req.headers.host) || ''), path: cleanPth };
+    const tt = require('./brandpage').render(SPA_META[cleanPth][0], _bo), ds = require('./brandpage').render(SPA_META[cleanPth][1], _bo);
+    const _nonDefault = require('./brandpage').nonDefaultTenant({ host: _bo.host });
+    const base = _nonDefault ? ('https://' + String(_bo.host || '').replace(/^www\./, '')) : 'https://diziel.com';   // CANONICAL-PINNED-MARKETING: الصفحات التسويقية/القانونية على الدومين العام مهما كان Host
     const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8')
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(tt)}</title>`)
