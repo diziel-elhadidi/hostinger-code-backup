@@ -155,7 +155,7 @@
         h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'خطط النقل'),
           h('span', { class: 'sp' }),
           h('button', { type: 'button', class: 'btn gold', onclick: () => form(null, draw) }, icon(IC.plus, 18), h('span', {}, 'خطة جديدة'))),
-        h('p', { class: 'muted', style: 'margin-top:-4px' }, 'خطتك = مسارك المحفوظ. بتتسعّر فورًا، وبتتحول لطلب بضغطة، وتقدر تشاركها أو تحوّلها لعقد سعر ثابت. الخطة اللي بتُستخدم بتتقفل وبتفضل سجل.'),
+        h('p', { class: 'muted', style: 'margin-top:-4px' }, tr('خطتك = مسارك المحفوظ. بتتسعّر فورًا، وبتتحول لطلب بضغطة، وتقدر تشاركها أو تحوّلها لعقد سعر ثابت. الخطة اللي بتُستخدم بتتقفل وبتفضل سجل.')),
         rows.length ? h('div', {}, rows) : h('div', { class: 'panel muted' }, 'مفيش خطط لسه. اضغط «خطة جديدة» واحفظ مسارك الأول.'),
         an.length ? h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'خطوطك المتكررة'), h('p', { class: 'muted', style: 'margin-top:0' }, 'متوسط سعرك على كل خط مقارنة بوسط السوق — والوفر التقديري.'), h('div', {}, an)) : null);
     };
