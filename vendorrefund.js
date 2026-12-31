@@ -10,6 +10,7 @@
 //   GET  /api/vendor-admin/refunds           تقرير الاستردادات والعكوس
 // ============================================================================
 const D = require('./db');
+const N = (v) => Number(v) || 0;
 
 const STAFF = ['admin', 'executive', 'accountant'];
 const ACC_CASH = '1010', ACC_PAYABLE = '1110';
@@ -34,6 +35,14 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS vendor_refunds (
   by_user TEXT,
   at TEXT
 )`);
+
+try { D.db.exec('ALTER TABLE vendor_refunds ADD COLUMN idem TEXT'); } catch (e) { }
+
+// المستحق الفعلي للمورد = دائن 1110 − مدين 1110 على القيود المرحّلة (موجب = إحنا مدينين له)
+function payableBalance(party) {
+  const r = D.db.prepare("SELECT COALESCE(SUM(l.credit),0) c, COALESCE(SUM(l.debit),0) d FROM gl_lines l JOIN gl_entries e ON e.id=l.entry_id WHERE l.account_code=? AND l.party_code=? AND e.status IN ('posted','reversed')").get(ACC_PAYABLE, party);
+  return r2(N(r.c) - N(r.d));
+}
 
 function vendorRow(code) { return D.db.prepare("SELECT code,name FROM parties WHERE code=? AND type=?").get(clip(code, 40), 'مورد') || null; }
 function notifyParty(code, title, body, tag) {
@@ -71,6 +80,18 @@ function refundCash(body, u) {
   if (!vendorRow(party)) throw nf('مزود غير موجود: ' + party);
   if (!Number.isFinite(amount) || amount <= 0) throw err('المبلغ لازم يكون رقم أكبر من صفر');
   if (reason.length < 5) throw err('سبب الاسترداد إلزامي (٥ حروف على الأقل)');
+  // منع التكرار: مفتاح صريح من العميل، أو نفس (المزود · المبلغ · السبب) في نفس اليوم
+  const idem = clip(body && body.idem, 80);
+  if (idem) {
+    const had = D.db.prepare('SELECT * FROM vendor_refunds WHERE idem=? AND kind=?').get(idem, KIND_REFUND);
+    if (had) return { ok: true, replay: true, party: had.party, amount: r2(had.amount), entry_no: had.refund_entry_no };
+  }
+  const dup = D.db.prepare("SELECT * FROM vendor_refunds WHERE party=? AND kind=? AND amount=? AND reason=? AND substr(COALESCE(at,''),1,10)=substr(?,1,10)").get(party, KIND_REFUND, r2(amount), reason, D.now());
+  if (dup) throw err('الرد ده اتسجل قبل كده لنفس المزود بنفس المبلغ والسبب (' + dup.refund_entry_no + ')');
+  // السقف: الرد مبيعديش المستحق الفعلي على المزود
+  const owed = payableBalance(party);
+  if (!(owed > 0.009)) throw err('مفيش مستحق على المزود ' + party + ' — مفيش حاجة تترد');
+  if (r2(amount) > r2(owed + 0.009)) throw err('مبلغ الرد ' + r2(amount) + ' أكبر من المستحق ' + owed + ' — عدّل المبلغ');
   const GL = require('./gl');
   const je = GL.create({
     entry_date: String(D.now()).slice(0, 10), memo: 'استرداد من مزود — ' + party, ref: 'VR-' + party + '-' + Date.now(),
@@ -79,8 +100,10 @@ function refundCash(body, u) {
       { account_code: ACC_PAYABLE, party_code: party, debit: 0, credit: r2(amount), note: 'تخفيض مستحق المزود' },
     ],
   }, u);
-  D.db.prepare('INSERT INTO vendor_refunds(party,kind,entry_id,entry_no,amount,reason,refund_entry_no,by_user,at) VALUES(?,?,?,?,?,?,?,?,?)')
-    .run(party, KIND_REFUND, je.id, je.no, r2(amount), reason, je.no, u.username || null, D.now());
+  // القيد لازم يترحّل — مسودة ساكتة معناها نقدية خرجت ودفتر مش مرحّل
+  try { GL.post(je.id, u); } catch (e) { throw Object.assign(new Error('قيد الاسترداد ' + je.no + ' اتعمل وماترحّلش: ' + (e && e.message || e)), { status: 400 }); }
+  D.db.prepare('INSERT INTO vendor_refunds(party,kind,entry_id,entry_no,amount,reason,refund_entry_no,by_user,at,idem) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(party, KIND_REFUND, je.id, je.no, r2(amount), reason, je.no, u.username || null, D.now(), idem || null);
   try { D.audit(u.username || 'system', 'vendor_refund', 'parties', party, { amount: r2(amount), reason, entry: je.no }); } catch (x) { }
   notifyParty(party, 'استرداد مسجل على حسابك', 'اتسجل استرداد ' + r2(amount) + '. السبب: ' + reason, 'vendor-refund-' + je.no);
   return { ok: true, party, amount: r2(amount), entry_no: je.no };
