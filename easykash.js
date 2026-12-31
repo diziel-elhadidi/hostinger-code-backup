@@ -409,11 +409,16 @@ function settlementEta(paidAt, { businessDays = 5 } = {}) {
 
 // ---------------------------------------------------------------------------
 // المستحق لكل مرحلة، من إجمالي البوليصة والمدفوع عليها.
-// 2026-12-15 (قرار main): مصدر واحد للنسب — paysched (١٠/٦٠/٣٠). لا رقم مكتوب هنا.
+// 2026-12-15 (قرار main): مصدر واحد للنسب — paysched (١٠/٥٠/٤٠). لا رقم مكتوب هنا.
 // ---------------------------------------------------------------------------
 function pctMap() {
-  let a = 10, b = 60;
-  try { const p = require('./paysched').pcts(); if (p && p.length === 3) { a = +p[0]; b = +p[1]; } } catch (e) {}
+  // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش رقم مكتوب في الكود ولا احتياطي مخفي):
+  //   الجدول من paysched بس — ١٠/٥٠/٤٠ من الإعدادات. كان فيه احتياطي ١٠/٦٠ مكتوب هنا.
+  const p = require('./paysched').pcts();
+  if (!p || p.length !== 3 || !p.every((x) => Number.isFinite(+x))) {
+    const e = new Error('جدول السداد مش مقروء — راجع إعدادات paysched'); e.code = 'PAY_SCHED_MISSING'; throw e;
+  }
+  const a = +p[0], b = +p[1];
   return { deposit: a / 100, half: (a + b) / 100, balance: 1 };
 }
 
