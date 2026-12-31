@@ -104,42 +104,43 @@ tripsplit.js:209  [diesel_margin_pct]  مفتاح مالي بره بيته — �
 tripsplit.js:209  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel
 tripsplit.js:209  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel
 tripsplit.js:218  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_val
-tripsplit.js:255  [insurance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | insurance_pct: s.insurance_pct || 0,
-tripsplit.js:265  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
-tripsplit.js:265  [comm_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
-tripsplit.js:265  [agent_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
-tripsplit.js:269  [markup_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
-tripsplit.js:269  [ins_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
-tripsplit.js:269  [agent_setting_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
-tripsplit.js:269  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
-tripsplit.js:270  [markup_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
-tripsplit.js:270  [ins_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
-tripsplit.js:270  [agent_setting_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
-tripsplit.js:270  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
-tripsplit.js:295  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
-tripsplit.js:295  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
-tripsplit.js:295  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
-tripsplit.js:322  [admin_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, 
-tripsplit.js:322  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, 
-tripsplit.js:323  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c
-tripsplit.js:324  [agent_commission]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, 
-tripsplit.js:324  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, 
-tripsplit.js:329  [insurance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rows.push({ k: 'owner_insurance', label: LABELS.owner_insurance, pct: c.insurance_pct, amo
-tripsplit.js:366  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _commNext = vals.diesel_margin_pct == null ? cur.diesel_margin_pct : vals.diesel_mar
-tripsplit.js:367  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _insNext = vals.insurance_reserve_pct == null ? cur.insurance_reserve_pct : vals.ins
-tripsplit.js:378  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _sup0 = +(_r0.supplier_price || 0);
-tripsplit.js:379  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2))
-tripsplit.js:382  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
-tripsplit.js:382  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
-tripsplit.js:382  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
-tripsplit.js:382  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
-tripsplit.js:383  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
-tripsplit.js:383  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
-tripsplit.js:383  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
-tripsplit.js:383  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
-tripsplit.js:394  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
-tripsplit.js:394  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
-tripsplit.js:394  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
+tripsplit.js:255  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const raw = +p.diesel_margin_pct || 0;
+tripsplit.js:263  [insurance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | insurance_pct: s.insurance_pct || 0,
+tripsplit.js:273  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
+tripsplit.js:273  [comm_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
+tripsplit.js:273  [agent_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
+tripsplit.js:277  [markup_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:277  [ins_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:277  [agent_setting_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:277  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:278  [markup_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:278  [ins_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:278  [agent_setting_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:278  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:303  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
+tripsplit.js:303  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
+tripsplit.js:303  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
+tripsplit.js:330  [admin_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, 
+tripsplit.js:330  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, 
+tripsplit.js:331  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c
+tripsplit.js:332  [agent_commission]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, 
+tripsplit.js:332  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, 
+tripsplit.js:337  [insurance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rows.push({ k: 'owner_insurance', label: LABELS.owner_insurance, pct: c.insurance_pct, amo
+tripsplit.js:374  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _commNext = vals.diesel_margin_pct == null ? cur.diesel_margin_pct : vals.diesel_mar
+tripsplit.js:375  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _insNext = vals.insurance_reserve_pct == null ? cur.insurance_reserve_pct : vals.ins
+tripsplit.js:386  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _sup0 = +(_r0.supplier_price || 0);
+tripsplit.js:387  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2))
+tripsplit.js:390  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:390  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:390  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:390  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:391  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:391  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:391  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:391  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:402  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
+tripsplit.js:402  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
+tripsplit.js:402  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
 dwell.js:73  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (isReeferTruck(o)) base.block_fee = base.block_fee_reefer;
 dwell.js:82  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (pr && Number.isFinite(+pr.block_fee) && +pr.block_fee >= 0) out.block_fee = +pr.block_
 dwell.js:95  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const out = { stages: {}, deltas: {}, flagged: [], review: { needs: false, reasons: [] }, 
@@ -336,10 +337,10 @@ debtplans.js:228  [paid_amount]  مفتاح مالي بره بيته — اقر�
 debtplans.js:253  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | lines.push('إجمالي المبلغ: ' + v.total.toLocaleString('en-US') + ' ' + v.currency + ' على 
 paysched.js:40  [service_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const svc = +f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0;
 paysched.js:40  [ins_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const svc = +f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0;
-pricelayer.js:154  [admin_pct]  نفس القيمة بمفتاح تاني (admin_fee_pct)  | const base = Object.assign({}, _def, { admin_pct: (_def.admin_pct === DEFAULT_ADMIN_ON_TOP
+pricelayer.js:156  [admin_pct]  نفس القيمة بمفتاح تاني (admin_fee_pct)  | const base = Object.assign({}, _def, { admin_pct: (_def.admin_pct === DEFAULT_ADMIN_ON_TOP
 moneyrule.js:64  [commission_pct]  نفس القيمة بمفتاح تاني (diesel_pct)  | : (S.commission_pct != null ? S.commission_pct
 moneyrule.js:65  [diesel_commission_pct]  نفس القيمة بمفتاح تاني (diesel_pct)  | : (S.diesel_commission_pct != null ? S.diesel_commission_pct : o.comm)))),
-pricelayer.js:164  [comm_pct]  نفس القيمة بمفتاح تاني (diesel_pct)  | const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.com
+pricelayer.js:166  [comm_pct]  نفس القيمة بمفتاح تاني (diesel_pct)  | const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.com
 tripsplit.js:88  [agent_commission_pct]  نفس القيمة بمفتاح تاني (agent_pct)  | single.agent_pct = r2(pct.agent_commission_pct);
-pricelayer.js:191  [insurance_pct]  نفس القيمة بمفتاح تاني (insurance_reserve_pct)  | const v = l.insurance_pct;
-tripsplit.js:269  [markup_pct]  نفس القيمة بمفتاح تاني (client_markup_pct)  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+pricelayer.js:193  [insurance_pct]  نفس القيمة بمفتاح تاني (insurance_reserve_pct)  | const v = l.insurance_pct;
+tripsplit.js:277  [markup_pct]  نفس القيمة بمفتاح تاني (client_markup_pct)  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod

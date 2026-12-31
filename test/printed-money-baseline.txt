@@ -10,7 +10,7 @@ bol.js:1056  [width:43%]  رقم مكتوب في نص بيطلع للعميل
 bol.js:1056  [width:29%]  رقم مكتوب في نص بيطلع للعميل
 bol.js:1056  [width:21%]  رقم مكتوب في نص بيطلع للعميل
 salescomm.js:18  [عمولة المبيعات مش مسجّلة — سجّل settings.sales_commission_pct (٠٫٢٥ = ]  رقم مكتوب في نص بيطلع للعميل
-tripsplit.js:368  [٪) لازم يكون أقل من ١٠٠٪ — المالك بياخد الباقي]  رقم مكتوب في نص بيطلع للعميل
+tripsplit.js:376  [٪) لازم يكون أقل من ١٠٠٪ — المالك بياخد الباقي]  رقم مكتوب في نص بيطلع للعميل
 installments.js:174  [SELECT code FROM installment_plans WHERE code LIKE 'IP-%' ORDER BY CAS]  رقم مكتوب في نص بيطلع للعميل
 debtplans.js:96  [SELECT code FROM debt_plans WHERE code LIKE 'INS-%' ORDER BY id DESC L]  رقم مكتوب في نص بيطلع للعميل
 creditnotes.js:112  [نسبة الضريبة كسر من صفر لأقل من ١ (٠٫١٤ = ١٤٪)]  رقم مكتوب في نص بيطلع للعميل

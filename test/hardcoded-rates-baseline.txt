@@ -1,8 +1,8 @@
-pricelayer.js:25  [admin 3%]  const DEFAULT_ADMIN_PCT = 0.03;
-pricelayer.js:52  [late 0.5%]  const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? d : +v;
-pricelayer.js:119  [late 0.5%]  if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
-pricelayer.js:192  [late 0.5%]  const p = (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? DEFAULT_INSURANCE_P
-pricelayer.js:203  [admin 3%]  admin_pct: l.admin_pct == null ? 0.03 : +l.admin_pct,
+pricelayer.js:27  [admin 3%]  const DEFAULT_ADMIN_PCT = 0.03;
+pricelayer.js:54  [late 0.5%]  const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? d : +v;
+pricelayer.js:121  [late 0.5%]  if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
+pricelayer.js:194  [late 0.5%]  const p = (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? DEFAULT_INSURANCE_P
+pricelayer.js:205  [admin 3%]  admin_pct: l.admin_pct == null ? 0.03 : +l.admin_pct,
 bol.js:263  [paper bol 250]  try { const cr = require('./compute').computeAll().maps.ops.get(String(b.op_code || '')); 
 bol.js:1312  [late 0.5%]  .cap-h{display:block;font-weight:700;font-size:9.4px;margin-bottom:0.5mm;padding-bottom:0.
 bol.js:1313  [late 0.5%]  .cap-cap{display:block;margin:0.7mm 0;padding:0.5mm 1.8mm;border-right:2.5px solid #0B3D4A
