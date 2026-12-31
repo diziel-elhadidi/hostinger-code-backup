@@ -5302,6 +5302,26 @@ function serveStatic(req, res, url) {
     res.writeHead(_d ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
     return res.end(_d ? PTp.page(_tk) : '<h1>رابط غير صالح</h1>');
   }
+  // WATCH-LINK-404 (٣١ ديسمبر ٢٠٢٦ — عيب من عمود مفتوح أ): /api/track-share بيبعت للعميل لينك /w/<wtoken>
+  // والسيرفر مكانش بيخدم المسار خالص ⇒ ٤٠٤ مطابق لأي مسار عشوائي. الوصل هنا: نفس صفحة التتبع العامة،
+  // والتوكن بيتحقق من track_links (والمشيَّر بيتقفل). مفيش بيانات جديدة بتتفتح — نفس حقول /t/ المحظورة.
+  if (req.method === 'GET' && /^\/w\/[A-Za-z0-9_-]{20,64}\/?$/.test(pth)) {
+    const _TRw = require('./track');
+    if (_TRw.tooMany('watchp|' + String((req.socket && req.socket.remoteAddress) || ''), 60)) {
+      res.writeHead(429, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '60', 'X-Robots-Tag': 'noindex, nofollow' });
+      return res.end('<h1>محاولات كثيرة، انتظر دقيقة</h1>');
+    }
+    const _Lw = _TRw.watchOf(pth.split('/')[2]);
+    const _PTw = require('./pubtrack');
+    const _tkw = (_Lw && !_Lw.revoked) ? _PTw.ensureTrackNo(_Lw.operation) : null;
+    res.writeHead(_tkw ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    return res.end(_tkw ? _PTw.page(_tkw) : '<h1>رابط غير صالح</h1>');
+  }
+  // PORTAL-404 (نفس العيب): /portal مكانش متسجل أصلاً فكان بيرجع ٤٠٤. بيوجّه على بوابة العميل الشغالة.
+  if (req.method === 'GET' && /^\/portal\/?$/.test(pth)) {
+    res.writeHead(302, Object.assign(SEC(false), { Location: '/app/client/', 'Cache-Control': 'no-store' }));
+    return res.end();
+  }
   if (req.method === 'GET' && /^\/r\/[A-Za-z0-9_-]{20,64}\/?$/.test(pth)) {   // BOL-RECEIVER-LINK (٢٩ ديسمبر ٢٠٢٦، قرار محمد): نسخة المستلم بلينك عام — من غير تسجيل دخول، وبينتهي مع قفل الصرف
     if (TR.tooMany('bolr|' + clientIp(req), 60)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } });
     const _out = require('./bolrecv').page(pth.split('/')[2], req);
