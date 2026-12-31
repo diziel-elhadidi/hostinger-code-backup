@@ -26,12 +26,23 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'شرط مش متحقق'); }
 const THREE = ['accounts', 'offers', 'fleet'];
 
 // ---------- ١) بلا منح = ممنوع، لكل دور طرف ----------
+// OWN-SCOPE-MONEY (٢٩ ديسمبر ٢٠٢٦، أمر main): العميل **صاحب الحساب** بيشوف كشفه هو بالملكية —
+//   accounts بتتقري true له من غير منح، وده نطاق ملكية مش صلاحية مؤسسة. الموظف (member) لسه ممنوع،
+//   والمنع الصريح (accounts:false) لسه بيتنفذ. التيست كان بيقفلها على العميل كمان — قاعدة ٢١ ديسمبر القديمة.
 for (const role of ['client', 'supplier', 'owner', 'agent', 'broker']) {
-  t('بلا منح: ' + role + ' ممنوع من الثلاثة', () => {
+  t('بلا منح: ' + role + ' ممنوع من الممنوع افتراضيًا', () => {
     const p = PR.permsFor(role, {});
-    for (const k of THREE) ok(p[k] === false, role + '.' + k + ' = ' + p[k]);
+    for (const k of THREE) {
+      if (role === 'client' && k === 'accounts') { ok(p[k] === true, 'client.accounts = ' + p[k] + ' — نطاق ملكية (قرار ٢٩ ديسمبر)'); continue; }
+      ok(p[k] === false, role + '.' + k + ' = ' + p[k]);
+    }
   });
 }
+t('العميل: accounts بالملكية، والمنع الصريح بيتنفذ، والموظف ممنوع', () => {
+  ok(PR.permsFor('client', {}).accounts === true, 'صاحب الحساب بيشوف كشفه');
+  ok(PR.permsFor('client', { accounts: false }).accounts === false, 'المنع الصريح لسه شغال');
+  ok(PR.permsFor('client', { member: true }).accounts === false, 'الموظف ممنوع من غير منح');
+});
 // ---------- ٢) بمنح = مسموح، في حدود المصفوفة ----------
 const GRANT = {
   client: { accounts: true, offers: true, fleet: false },   // المصفوفة: العميل مايضيفش عربيات
