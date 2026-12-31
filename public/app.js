@@ -3972,6 +3972,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   async function loadPage() {
     try {
       const per0 = (ent.fields || []).filter(f => !f.group || !ui.hidden.has(f.group)).length > 30 ? 50 : 100;   // h57: الجداول العريضة 50 صف في الصفحة
+      ui.per = per0;   // DEF-066: نفس الرقم اللي بنطلب بيه من السيرفر بيتحفظ، وحساب الصفحات بيستخدمه — كان مثبت ١٠٠ فالصفحة والتقسيم يختلفوا
       if (key === 'tasks') {   // 2026-12-19 (طلب المالك): صفحة واحدة 100 صف — الإجمالي من السيرفر/taskstats، والبورد بحد 100 كارت
         const qs = uiQS(100).split('&').filter(x => x && !/^page=/.test(x)).join('&') + '&page=' + (ui.page || 0) + (kanban() ? '&brief=1' : '');
         const d = await api(key + '?' + qs);
@@ -4034,7 +4035,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const selVals = new Map(cols.map(f => { const fc = (pageData.facets || {})[f.k]; const vals = f.filter === 'select' || f.t === 'select' ? (fc ? Object.keys(fc) : [...new Set(rows.map(r => r[f.k]).filter(x => x != null && x !== ''))]).sort((a, b) => String(a).localeCompare(String(b), 'ar')) : null; return [f.k, vals && vals.length <= 60 ? vals : null]; }));   // قيم الفلاتر من عدّادات السيرفر
     let list = rows.filter(r => (!ui.late || isLate(r)) && (!ui.quick || (ui.quick === '__open' ? !(S.meta.lists.closed_stages || ['تم الفوز', 'مفقودة']).includes(r.stage) : r[quickF.k] === ui.quick)) && (kanban() || !ui.search || pageData.q === ui.search || fields.some(f => matchFilter(f, r[f.k], ui.search))) && (kanban() || cols.every(f => !ui.filters[f.k] || matchFilter(f, r[f.k], ui.filters[f.k], !!selVals.get(f.k)))) && (!ui.supcls || !r.supplier_class));
     list.sort(rowCmp(fields, ui.sort));
-    const per = 100;
+    const per = ui.per || 100;   // DEF-066: نفس الرقم اللي اتحفظ في ui.per — مفيش ١٠٠ مثبتة
     const totalN = pageData.total || list.length;   // h56: الإجمالي من السيرفر
     const pages = key === 'tasks' ? 1 : Math.max(1, Math.ceil(totalN / per)); if (ui.page >= pages) ui.page = 0;   // 2026-12-19: المهام كلها محمّلة — مفيش تنقّل صفحات
     const slice = list;   // الصفحة نفسها جاية من السيرفر
