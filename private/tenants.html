@@ -23,7 +23,7 @@
   tr:last-child td{border-bottom:0}
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
   .ok{background:#C6EFCE;color:#14532d}.warn{background:#FFE699;color:#7a4b00}.bad{background:#ffd6d6;color:#8a1c1c}
-  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;direction:ltr;display:inline-block}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;direction:ltr;display:inline-block;overflow-wrap:anywhere;word-break:normal}
   .muted{color:var(--muted)}
   .err{background:#ffd6d6;color:#8a1c1c;padding:10px 14px;border-radius:10px;margin-bottom:14px;display:none}
 </style>
@@ -53,15 +53,26 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  var REASON = { owner: 'مالك', active: 'ساري', expired: 'منتهي', 'no-expiry': 'مفيش تاريخ انتهاء', 'no-tenant': 'مفيش شركة' };
+  var ISSUE = {
+    'licence-expired': 'الترخيص منتهي',
+    'licence-no-expiry': 'ترخيص بلا تاريخ انتهاء',
+    'licence-no-tenant': 'مفيش ترخيص',
+    'no-domain': 'مفيش دومين',
+    'no-data-dir': 'مفيش مسار بيانات',
+    'data-dir-missing': 'مجلد البيانات مش موجود'
+  };
+  function reasonAr(r) { return REASON[r] || r; }
+  function issueAr(i) { return ISSUE[i] || i; }
   function licenceCell(l) {
     if (!l) return '<span class="pill bad">مفيش ترخيص</span>';
     if (l.reason === 'owner') return '<span class="pill ok">مالك — مابينتهيش</span>';
     if (l.ok) return '<span class="pill ok">ساري</span> <span class="muted">حتى ' + esc(l.expires_at || '') + '</span>';
-    return '<span class="pill bad">موقوف (' + esc(l.reason) + ')</span>' + (l.expires_at ? ' <span class="muted">انتهى ' + esc(l.expires_at) + '</span>' : '');
+    return '<span class="pill bad">موقوف — ' + esc(reasonAr(l.reason)) + '</span>' + (l.expires_at ? ' <span class="muted">انتهى ' + esc(l.expires_at) + '</span>' : '');
   }
   function stateCell(r) {
     if (!r.issues || !r.issues.length) return '<span class="pill ok">سليم</span>';
-    return '<span class="pill warn">' + r.issues.length + ' تحذير</span><br><span class="muted">' + esc(r.issues.join(' · ')) + '</span>';
+    return '<span class="pill warn">' + r.issues.length + ' تحذير</span><br><span class="muted">' + esc(r.issues.map(issueAr).join(' · ')) + '</span>';
   }
 
   function render(data) {
