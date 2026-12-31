@@ -26,7 +26,7 @@ async function loadAgents() {
     return '<tr><td>' + esc(a.code) + '</td><td>' + esc(a.name) + '</td><td>' + esc(a.type) + '</td><td dir="ltr">' + esc(a.phone_mask || '—') + '</td>'
       + '<td><span class="pill ' + cls + '">' + esc(a.state_label.ar) + '</span> <span class="muted" dir="ltr">' + esc(a.state_label.en) + '</span></td>'
       + '<td>' + esc(a.verified_at ? fmtAt(a.verified_at) : '—') + '</td>'
-      + '<td><button class="ghost" onclick="verifyParty(\'' + esc(a.code) + '\')">أكّد الرقم</button> <button class="ghost" onclick="pick(\'' + esc(a.code) + '\')">اختاره</button></td></tr>';
+      + '<td><button class="ghost" data-verify="' + esc(a.code) + '">أكّد الرقم</button> <button class="ghost" data-pick="' + esc(a.code) + '">اختاره</button></td></tr>';
   }).join('');
 }
 async function loadLog() {
@@ -83,3 +83,11 @@ $('s_send').onclick = async () => {
   } catch (e) { fail(e); }
 };
 (async () => { try { await loadCfg(); await loadAgents(); await loadLog(); } catch (e) { fail(e); } })();
+
+// CSP-INLINE-HANDLERS: verifyParty/pick كانوا onclick= في قالب — بقوا تفويض
+document.addEventListener('click', function(e){
+  const t = e.target; const el = t && t.closest ? t.closest('[data-verify],[data-pick]') : null;
+  if (!el) return;
+  if (el.hasAttribute('data-verify') && typeof verifyParty === 'function') return verifyParty(el.getAttribute('data-verify'));
+  if (el.hasAttribute('data-pick') && typeof pick === 'function') return pick(el.getAttribute('data-pick'));
+});
