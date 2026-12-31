@@ -50,7 +50,11 @@ const needsEmptyDb = (f) => {
 //   وحاجز التصدير/التداخل، وسطر ملخص إجباري — من غير ما نعتمد على العدّاد الجديد.
 const LOCK_PATH = process.env.RUN_ALL_LOCK_PATH || '/home/u203575446/domains/test.diziel.app/.run-all.lock';
 const LOCK_STALE_MIN = Number(process.env.RUN_ALL_LOCK_IDLE_MIN || 60);
-function summaryLine(st) { const x = st || {}; return 'RUN_SUMMARY files_ran=' + (x.finished == null ? 0 : x.finished) + '/' + (x.total == null ? files.length : x.total) + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0) + ' exit=' + (x.code == null ? 0 : x.code); }
+// TREE-PROOF (٣١ ديسمبر ٢٠٢٦ — بند AGGREGATE-TEST-NUMBER-WITHOUT-TREE-PROOF): كل رقم بيطلع من الران
+// لازم يكون مقيد بـsha الشجرة، وفي الآخر بنعيد قراءتها ونعلن إنها ما اتغيّرتش. رقم من غير دليل = رقم مش صالح.
+let RUN_SHA = 'unknown';
+const treeSha = () => { try { return require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(__dirname, '..') }).toString().trim(); } catch (e) { return 'unknown'; } };
+function summaryLine(st) { const x = st || {}; return 'RUN_SUMMARY files_ran=' + (x.finished == null ? 0 : x.finished) + '/' + (x.total == null ? files.length : x.total) + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0) + ' exit=' + (x.code == null ? 0 : x.code) + ' sha=' + RUN_SHA; }
 function lockIsRunner(pid) { if (!pid) return false; try { const c = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').replace(/\0/g, ' ').trim(); return /run-all/.test(c); } catch (e) { return false; } }
 // الحكم على القفل: سكون (آخر نبض) مش عمر العملية، وصاحب الـpid لازم يكون رانر فعلًا.
 function lockVerdict(cur, nowMs) {
@@ -89,6 +93,7 @@ function takeLock() {
   let sha = 'unknown'; try { sha = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
   fs.writeFileSync(LOCK_PATH, JSON.stringify({ pid: process.pid, sha, started_ms: Date.now(), started_at: new Date().toISOString(), files: files.length }));
   console.log('LOCK_ACQUIRED pid=' + process.pid + ' sha=' + sha);
+  RUN_SHA = treeSha();
 }
 function releaseLock() { try { const cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); if (cur && cur.pid === process.pid) fs.unlinkSync(LOCK_PATH); } catch (e) {} }
 takeLock();
@@ -123,7 +128,7 @@ let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const failFi
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
 const printTotal = (why) => {
   if (totalPrinted) return; totalPrinted = true;
-  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started}`);
+  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started} sha=${RUN_SHA}`);
   if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
 };
 
@@ -156,7 +161,7 @@ for (const f of files) {
   if (wantEmpty) console.log('SEED_EMPTY ' + f);
   started++; currentFile = f;
   console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
-  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
+  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd, DZ_STAGING_NO_JOBS: '1' }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
   // 2026-12-23 (أمر main): العدّاد بيقرا كل صيغ المخرج. قبل كده كان بيحسب ✓/✗ بس،
@@ -198,7 +203,8 @@ for (const f of files) {
   }
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
   finished++;
-  if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
+  // HARNESS-FAILING-FILENAMES (٣١ ديسمبر ٢٠٢٦): مخرج الفشل الفوري كان بيطبع أسطر الخطأ من غير اسم الملف.
+  if (status !== 'OK') console.log('[' + f + '] ' + status + '\n' + out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
 // 2026-12-23 (أمر main، H282): مسح في آخر الران كمان — نجح أو فشل — مش في البداية بس.
 sweepDrills('end');
@@ -226,4 +232,7 @@ if (bad) process.exit(1);
 // (٤) التخطّي بسبب شرط مش متحقق = تحذير، مش نجاح ومش فشل.
 if (skipped) console.log('WARN: ' + skipped + ' ملف متخطّى (شرط مش متحقق) — مش فشل، بس مش دليل برضه.');
 sweepDrills('end');
+// TREE-PROOF: إعادة قراءة الـsha في آخر الران — رقم من غير الإثبات ده مش صالح.
+const _endSha = treeSha();
+console.log(_endSha === RUN_SHA ? ('TREE_UNCHANGED sha=' + RUN_SHA) : ('TREE_CHANGED start=' + RUN_SHA + ' end=' + _endSha + ' — الرقم مش صالح'));
 process.exit(0);

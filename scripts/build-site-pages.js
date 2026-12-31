@@ -19,10 +19,18 @@ const path = require('node:path');
 
 const OUT = process.env.SP_OUT || path.join(__dirname, '..', 'public');   // SP_OUT: مجلد بديل (بيستخدمه حارس 565 للمقارنة)
 
-const NAV = [
-  ['/', 'الرئيسية'], ['/calculator', 'حاسبة السعر'], ['/cargo', 'أنواع الحمولات'],
-  ['/track', 'التتبع'], ['/apps', 'التطبيقات'], ['/download', 'تحميل التطبيقات']
-];
+// SITE-NAV-ONE-SOURCE (٣١ ديسمبر ٢٠٢٦ — بند ٥٦٥): التنقل مصدره الوحيد SITE_NAV في public/app.js.
+// كان فيه نسخة تانية هنا ببند زيادة «/download» اتشال من الموقع في UI-202 ⇒ ١٥ صفحة مولّدة
+// بناف بار مختلف عن الموقع. لو القراءة فشلت بنرجع للاحتياطي (نفس قايمة الموقع).
+const NAV = (() => {
+  try {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+    const m = src.match(/const SITE_NAV = \[([\s\S]*?)\]\s*(?:\/\/|;)/);
+    const pairs = m ? [...m[1].matchAll(/\['([^']+)',\s*'([^']+)'\]/g)].map((x) => [x[1], x[2]]) : [];
+    if (pairs.length >= 5) return pairs;
+  } catch (e) {}
+  return [['/', 'الرئيسية'], ['/calculator', 'حاسبة السعر'], ['/cargo', 'أنواع الحمولات'], ['/track', 'التتبع'], ['/apps', 'التطبيقات']];
+})();
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

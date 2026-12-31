@@ -10,12 +10,12 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefi
 // ١) العيب الأصلي: مخرَج فيه ✗ والكود خرج 0
 {
   const s = summarize('✓ واحد\n✗ اتنين\n', 0);
-  ok(s.status === 'OK' && s.warn === true, 'RUNALL-COUNTS-X-MARK-AS-OK: ✗ مع خروج 0 = WARN مش فشل', s);
+  ok(s.status === 'FAIL', 'RUNALL-COUNTS-X-MARK-AS-OK: ✗ مع خروج 0 = FAIL (قرار محمد ٢٥/١٢ — «✗ = FAIL»)', s);
   ok(s.pass === 1 && s.fail === 1, 'RUNALL-COUNTS-X-MARK-AS-OK: الأعداد بتتطبع زي ما هي', s);
 }
 
 // ٢) نفس العيب بالعلامة الإنجليزي
-ok(summarize('ok واحد\nx اتنين\n', 0).status === 'OK', 'RUNALL-COUNTS-X-MARK-AS-OK: `x ` إنجليزي مع خروج 0 = OK (الكود هو الحكم)');
+ok(summarize('ok واحد\nx اتنين\n', 0).status === 'FAIL', 'RUNALL-COUNTS-X-MARK-AS-OK: `x ` إنجليزي مع خروج 0 = FAIL (نفس القاعدة)');
 
 // ٣) مفيش فشل + خروج 0 = OK
 ok(summarize('✓ واحد\n✓ اتنين\n', 0).status === 'OK', 'RUNALL-COUNTS-X-MARK-AS-OK: كل العلامات ناجحة = OK');
@@ -24,13 +24,14 @@ ok(summarize('✓ واحد\n✓ اتنين\n', 0).status === 'OK', 'RUNALL-COUNT
 ok(summarize('✓ واحد\n', 1).status === 'FAIL', 'RUNALL-COUNTS-X-MARK-AS-OK: خروج 1 = FAIL');
 
 // ٥) SKIP (كود 2) بيفضل SKIP حتى لو فيه ✗ — مش فشل ومش نجاح
-ok(summarize('✗ حاجة\n', 2).status === 'SKIP', 'RUNALL-COUNTS-X-MARK-AS-OK: كود 2 = SKIP');
+ok(summarize('SKIP: مش قادر\n', 2).status === 'SKIP', 'RUNALL-COUNTS-X-MARK-AS-OK: كود 2 + كلمة SKIP = SKIP');
+ok(summarize('✗ حاجة\n', 2).status === 'CRASH', 'RUNALL-COUNTS-X-MARK-AS-OK: كود 2 من غير SKIP = CRASH (انهيار مايتحسبش تخطّي)');
 
 // ٦) run-all نفسه بيطبّق القاعدة (مش بس summarize)
 {
   const ra = fs.readFileSync(path.join(__dirname, 'run-all.js'), 'utf8');
-  ok(/r\.status === 0 \? 'OK'/.test(ra), 'RUNALL-COUNTS-X-MARK-AS-OK: run-all.js بياخد الحالة من كود الخروج');
-  ok(/warnMark/.test(ra) && !/marksFail/.test(ra), 'RUNALL-COUNTS-X-MARK-AS-OK: ✗ بقى WARN منفصل، ومفيش استنتاج من النص');
+  ok(!/r\.status === 0 \? 'OK'/.test(ra), 'RUNALL-COUNTS-X-MARK-AS-OK: run-all.js مابقاش ياخد الحالة من كود الخروج لوحده');
+  ok(/M\.judge\(|summarize\(/.test(ra), 'RUNALL-COUNTS-X-MARK-AS-OK: run-all بيحكم من _marks (مصدر واحد) مش من نص');
 }
 
 console.log('\nrunall-x-fails: ' + pass + ' ناجح، ' + fail + ' فاشل');

@@ -56,8 +56,13 @@ function sweep(opts) {
   const out = { removed: 0, kept_in_use: 0, kept_young: 0, bytes: 0 };
   // 2026-12-23 (أمر main، H282): المخلفات مش بس restore-drill-* في شجرة التيست.
   // تيستات بتعمل .testdata-* جوه الشجرة، وdz-test-* في /tmp. الاتنين كانوا بيتراكموا (٩.٨ جيجا في /tmp).
-  const ROOTS = [root, os.tmpdir()];
-  const PAT = /^(restore-drill-|dz-test-|\.testdata-)/;
+  // ٣١ ديسمبر ٢٠٢٦ (بند RUN-ALL-STALE-DRILL-CLEANUP / TEARDOWN-SINGLE-RUNS): التيستات الفردية
+  // بتعمل مجلدات في الهوم كمان (‎.dz-test-*‎ و‎.dz-uj-*‎) — كانت بتتراكم: ٣٨٥ مجلد بـ٤٫٥ جيجا.
+  // الهوم دخل جوه الجذور، والأنماط بقت تشمل الشكل المنقّط. ‎.dz-security‎ مستثنى بالقصد (إعداد مش سكراتش).
+  const ROOTS = [root, os.tmpdir(), os.homedir()];
+  const PAT = /^(restore-drill-|dz-test-|\.testdata-|\.dz-)/;
+  // مستثنى: مجلد إعداد حقيقي مش سكراتش
+  const KEEP = /^\.dz-security$/;
   let names = [];
   for (const r of ROOTS) { try { for (const n of fs.readdirSync(r)) if (PAT.test(n)) names.push(path.join(r, n)); } catch (e) { } }
   if (!names.length) return out;
@@ -65,6 +70,7 @@ function sweep(opts) {
   const now = Date.now();
   for (const d of names) {
     const n = path.basename(d);
+    if (KEEP.test(n)) continue;
     let st; try { st = fs.statSync(d); } catch (e) { continue; }
     if (!st.isDirectory()) continue;
     if (busy.has(n)) { out.kept_in_use++; continue; }

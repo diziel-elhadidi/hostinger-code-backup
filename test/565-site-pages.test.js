@@ -47,7 +47,10 @@ for (const m of SERVER.matchAll(/(?:pth|pthN) === '(\/[^']*)' \? '([^']+)'/g)) {
 ok(served.size >= 10, 'قايمة المسارات المخدومة', served.size);
 
 // نفس ترتيب التنقل بتاع الموقع (من SITE_NAV في app.js) — الصفحات ما تخرجش عنه
-const navLine = (APP.match(/const SITE_NAV = \[[\s\S]*?\];/) || [''])[0];
+// ٣١ ديسمبر ٢٠٢٦ (تصحيح تست): البيان في app.js مابينتهيش بـ`;` (بعد `]]` تعليقات)، فالتعبير القديم
+// كان بيلفّ لحد أول `];` في الملف ويلمّ ١٨ زوج (منها مسارات SVG) ⇒ المقارنة تفشل والناف نفسه سليم.
+// الصح: السطر اللي فيه `const SITE_NAV` وبس.
+const navLine = APP.split('\n').find((l) => l.includes('const SITE_NAV')) || '';
 const navHrefs = [...navLine.matchAll(/\['([^']+)',/g)].map((m) => m[1]);
 ok(navHrefs.length >= 5, 'SITE_NAV اتقرا من app.js', navHrefs.join(' '));
 
@@ -75,7 +78,9 @@ for (const p of PAGES) {
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
     const h = m[1];
     if (/^(https?:|tel:|mailto:|#)/.test(h)) continue;
-    if (served.has(h)) continue;
+    // ٣١ ديسمبر ٢٠٢٦ (تصحيح تست): الجزء بعد # مش جزء من المسار — `/index.html#login` بيتحقق كـ`/index.html`
+    const hPath = h.split('#')[0] || '/';
+    if (served.has(h) || served.has(hPath)) continue;
     if (/\.[a-z0-9]+$/i.test(h) && fs.existsSync(path.join(ROOT, 'public', h))) continue;   // ملف ستايل/أيقونة موجود على الديسك
     bad.push(h);
   }
