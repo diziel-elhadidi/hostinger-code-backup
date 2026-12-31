@@ -711,7 +711,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
         message: 'نصيب العربية من النسبة الافتراضية (' + (_truckPct * 100) + '% × ' + P + ' = ' + _truckByPct + ') أقل من سعر المورد المسجّل ' + (+cost).toFixed(2) + ' بفرق ' + _gap + ' — القسمة الفعلية بتحاسب سعر المورد بالظبط',
         message_en: 'Truck share (' + cost_budget + ') is below the registered supplier price (' + (+cost).toFixed(2) + ') by ' + _gap
       };
-      try { require('./db').audit('system', 'split_below_supplier', 'operations', String(_o.operation || ''), warnBelowSupplier); } catch (e) {}
+      try { require('./db').audit('system', 'split_below_supplier', 'operations', String(_o.operation || ''), warnBelowSupplier); } catch (e) { try { require('./procsafe').note('audit_failed', e, { where: 'pricelayer.js' }); } catch (x) {} }
     }
   }
   // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد): حد أدنى لنصيب ديزل = ٨٪ من سعر العميل (min_diziel_pct من الإعدادات).
@@ -729,7 +729,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
         message: 'نصيب ديزل ' + _dizelShare + ' (الباقي ' + dizel_take + ' + الإداري ' + (+admin || 0) + ') أقل من الحد الأدنى ' + _minPct * 100 + '% من ' + P + ' = ' + _minAmt + ' — الطلب بيكمل، والتحذير للمراجعة قبل الاتفاق',
         message_en: 'Diesel share ' + _dizelShare + ' (remainder ' + dizel_take + ' + admin ' + (+admin || 0) + ') is below the ' + _minPct * 100 + '% minimum (' + _minAmt + ') — continues with a warning'
       };
-      try { require('./db').audit((_o.by || _o.user || 'system'), 'diesel_below_min', 'operations', String(_o.operation || ''), warnMinDiesel); } catch (e) {}
+      try { require('./db').audit((_o.by || _o.user || 'system'), 'diesel_below_min', 'operations', String(_o.operation || ''), warnMinDiesel); } catch (e) { try { require('./procsafe').note('audit_failed', e, { where: 'pricelayer.js' }); } catch (x) {} }
     }
   }
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): «حذر وسجل» — مش منع.

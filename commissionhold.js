@@ -58,7 +58,7 @@ function open(opCode, due, currency, user) {
   const who = (user && (user.username || user.name)) || 'system';
   D.db.prepare("INSERT INTO commission_holds(operation,currency,due,reserved,released,status,opened_at,opened_by,updated_at,updated_by) VALUES(?,?,?,0,0,'ساري',?,?,?,?)")
     .run(code, String(currency || 'جنيه'), d, now(), who, now(), who);
-  try { D.audit(who, 'commission_hold_open', 'operations', code, { due: d, currency: currency || 'جنيه' }); } catch (e) {}
+  try { D.audit(who, 'commission_hold_open', 'operations', code, { due: d, currency: currency || 'جنيه' }); } catch (e) { try { require('./procsafe').note('audit_failed', e, { where: 'commissionhold.js' }); } catch (x) {} }
   return { ok: true, due: d, reserved: 0, remaining: d, currency: String(currency || 'جنيه') };
 }
 
@@ -76,7 +76,7 @@ function reserve(opCode, amount, user, ref) {
   const who = (user && (user.username || user.name)) || 'system';
   if (take > 0) {
     D.db.prepare('UPDATE commission_holds SET reserved=?, updated_at=?, updated_by=? WHERE operation=?').run(r2(res + take), now(), who, code);
-    try { D.audit(who, 'commission_hold_reserve', 'operations', code, { amount: amt, reserved_now: r2(take), reserved_total: r2(res + take), due, ref: ref || null }); } catch (e) {}
+    try { D.audit(who, 'commission_hold_reserve', 'operations', code, { amount: amt, reserved_now: r2(take), reserved_total: r2(res + take), due, ref: ref || null }); } catch (e) { try { require('./procsafe').note('audit_failed', e, { where: 'commissionhold.js' }); } catch (x) {} }
   }
   const reservedTotal = r2(res + take);
   const remaining = Math.max(0, r2(due - rel - reservedTotal));
@@ -119,7 +119,7 @@ function release(opCode, amount, u, reason) {
   if (!(amt > 0) || amt > free + 0.009) throw err('مبلغ الإفراج أكبر من المحجوز (' + free + ')', 400, 'BAD_AMOUNT');
   const who = (u && (u.username || u.name)) || 'system';
   D.db.prepare('UPDATE commission_holds SET released=?, updated_at=?, updated_by=? WHERE operation=?').run(r2(N(r.released) + amt), now(), who, code);
-  try { D.audit(who, 'commission_hold_release', 'operations', code, { amount: amt, reason: why.slice(0, 300), released_total: r2(N(r.released) + amt) }); } catch (e) {}
+  try { D.audit(who, 'commission_hold_release', 'operations', code, { amount: amt, reason: why.slice(0, 300), released_total: r2(N(r.released) + amt) }); } catch (e) { try { require('./procsafe').note('audit_failed', e, { where: 'commissionhold.js' }); } catch (x) {} }
   return { ok: true, released: r2(N(r.released) + amt), state: state(code) };
 }
 

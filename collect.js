@@ -413,7 +413,7 @@ function supplierPayBlock(op) {
     if (Number(op._pod || 0) > 0) return { blocked: false, why: '' };
     return { blocked: true, why: 'سداد المورد قبل رفع إثبات التسليم (POD) للنقلة ' + String(op.code || '') + ' ممنوع.' };
   } catch (e) {
-    try { require('./actionlog').log({ action: 'read_failed', entity: 'ledger', entity_id: String((op && op.code) || ''), surface: 'system', note: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {}
+    try { require('./actionlog').log({ action: 'read_failed', entity: 'ledger', entity_id: String((op && op.code) || ''), surface: 'system', note: String((e && e.message) || e).slice(0, 200) }); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'collect.js' }); } catch (x) {} }
     return { blocked: true, why: 'تعذّر فحص إثبات التسليم — الصرف موقوف احتياطيًا.', fail_closed: true, error: String((e && e.message) || e).slice(0, 200) };
   }
 }

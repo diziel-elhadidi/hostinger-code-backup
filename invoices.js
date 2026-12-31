@@ -300,7 +300,7 @@ async function etaProcessInvoice(invNo) {
     });
     return Object.assign({ dryRun: !canGoLive }, result);
   } catch (err) {
-    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) {}
+    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) {} }
     return { error: true, message: (err && err.message) || String(err) };
   }
 }
@@ -581,7 +581,7 @@ function migrateVoids() {
   if (_voidMig) return;
   try {
     // سطر action_log جزء من الإلغاء — لازم الجدول يكون موجود قبل ما نعتمد عليه.
-    try { require('./actionlog').ensure(); } catch (e2) {}
+    try { require('./actionlog').ensure(); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) {} }
     const cols = db.prepare('PRAGMA table_info(invoice_payments)').all().map((c) => c.name);
     if (!cols.length) return;
     if (!cols.includes('voided_at')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_at TEXT');
@@ -782,7 +782,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   let _ovp;
   try { _ovp = require('./invoicesplit').resolveOrThrow(opCode); }
   catch (e) {
-    try { audit(user, 'invoice_rates_unreadable', opCode, { err: String((e && e.message) || e).slice(0, 200), code: (e && e.code) || null }); } catch (e2) {}
+    try { audit(user, 'invoice_rates_unreadable', opCode, { err: String((e && e.message) || e).slice(0, 200), code: (e && e.code) || null }); } catch (e2) { try { require('./procsafe').note('audit_failed', e2, { where: 'invoices.js' }); } catch (x) {} }
     const err = new Error('نسب النقلة مش مقروءة من الداتابيز — الفاتورة ماتطلعش. النقلة: ' + opCode + ' · السبب: ' + String((e && e.message) || e).slice(0, 160));
     err.status = 409; err.code = 'INVOICE_RATES_UNREADABLE'; err.op_code = opCode; throw err;
   }
