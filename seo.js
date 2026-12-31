@@ -55,9 +55,16 @@ const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());
 // ٢٠٢٦-١٢-٣١ (تحضير التأجير): أي نص فيه اسم ديزل أو اسمها القانوني بيتحوّل لاسم الشركة وقت التقديم.
 // ديزل: النص بيرجع زي ما هو بالحرف (مفيش أي تغيير).
 const tenantCopy = (s, h) => {
-  const b = brand(h);
-  if (b === 'ديزل') return s;
-  return String(s).split('الشبكة العنكبوتية للنقل البري').join(b).split('ديزل').join(b);
+  // الاستبدال بيحصل **بس** لما الدومين بتاع شركة مستأجرة (مش ديزل). ديزل: النص بيرجع بالحرف
+  // مهما كان اسم الشركة في الإعدادات — من غير الشرط ده، اسم الإعدادات كان بيستبدل «ديزل» في صفحة ديزل نفسها.
+  let t = null;
+  try { const T = require('./tenant'); t = T.current({ host: h != null ? h : _host }); if (!t || t.id === T.DEFAULT_ID) return s; } catch (e) { return s; }
+  const b = (t.brand && t.brand.name_ar) ? t.brand.name_ar : '';
+  if (!b) return s;
+  let out = String(s).split('الشبكة العنكبوتية للنقل البري').join(b).split('ديزل').join(b);
+  const lg = typeof t.brand.logo === 'string' ? t.brand.logo.trim() : '';
+  if (lg) out = out.split('/img/logo-v2.png').join(lg).split('/img/logo-light-v2.png').join(lg);
+  return out;
 };
 const homeFaq = (h) => { const b = brand(h); const sw = (x) => (b === 'ديزل' ? x : String(x).split('ديزل').join(b)); return HOME_COPY.faq.map(([q, a2]) => [sw(q), sw(a2)]); };   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
 const legal = () => String(D.getSettings().company_name || '').trim();
