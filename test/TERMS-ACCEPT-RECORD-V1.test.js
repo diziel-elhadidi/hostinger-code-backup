@@ -8,7 +8,8 @@ const cookieOf = (r) => { const sc = r.headers['set-cookie'] || r.headers['Set-C
 (async () => {
   try {
     const phone = '01001118881', pw = 'Abc12345';
-    const su = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل شروط', phone, password: pw, client_class: 'فرد' } });
+    // ٣١ ديسمبر ٢٠٢٦: الرقم القومي بقى إجباري في التسجيل (سياسة أحدث من التيست) — من غيره التسجيل ٤٠٠ وده سلوك صح
+    const su = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل شروط', phone, password: pw, client_class: 'فرد', national_id: '29001011234567' } });
     ok(su.status === 200 || su.status === 201, '١) تسجيل من غير accept_terms بيعدي (بيسجّل terms_need)', su.status);
     const lg = await H.call('POST', '/api/login', { headers: { 'x-app-area': 'client' }, body: { username: phone, password: pw, remember: 1 } });
     ok(lg.status === 200, '٢) دخل', lg.status);
