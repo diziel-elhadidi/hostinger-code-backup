@@ -263,7 +263,7 @@ function _dashboardCalc(month) {
     { key: 'utilization', label: 'استخدام العربيات', unit: '%', value: cur.utilization_pct, target: c.utilization_target, delta: cmp(cur.utilization_pct, prev.utilization_pct), status: flag(cur.utilization_pct, c.utilization_target, false), hint: cur.utilization.used + ' عربية شغالة من ' + cur.utilization.trucks },
     { key: 'margin_pct', label: 'هامش الربح', unit: '%', value: cur.margin_pct, target: null, delta: cmp(cur.margin_pct, prev.margin_pct), status: 'none', hint: cur.margin + ' من ' + cur.revenue },
     { key: 'ops', label: 'النقلات المنفذة', unit: '', value: cur.delivered, target: null, delta: cmp(cur.delivered, prev.delivered), status: 'none', hint: cur.open + ' مفتوحة · ' + cur.cancelled + ' ملغاة' },
-    { key: 'revenue', label: 'الإيراد', unit: '', value: cur.revenue, target: null, delta: cmp(cur.revenue, prev.revenue), status: 'none', hint: 'التكلفة ' + cur.cost }
+    { key: 'revenue', label: 'إيراد الشهر (المسلّمة)', unit: '', value: cur.revenue, target: null, delta: cmp(cur.revenue, prev.revenue), status: 'none', hint: 'التكلفة ' + cur.cost }
   ];
   // مؤشرات kpis.js الموجودة بالفعل: بتظهر على الشاشة بدل ما تفضل حبيسة الـAPI
   if (cur.legacy.dso_days) cards.push({ key: 'dso_days', label: 'متوسط التحصيل (يوم)', unit: ' يوم', value: cur.legacy.dso_days.value, target: null, delta: cmp(cur.legacy.dso_days.value, prev.legacy.dso_days && prev.legacy.dso_days.value), status: 'none', hint: 'من تاريخ الفاتورة لأول دفعة' });

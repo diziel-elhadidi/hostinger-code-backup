@@ -141,7 +141,7 @@
       h('div', { class: 'cap-c' }, h('div', { class: 'l' }, 'خطوط'), h('div', { class: 'n' }, a.totals.routes)),
       h('div', { class: 'cap-c ' + (a.concentration > 50 ? 'warn' : '') }, h('div', { class: 'l' }, 'تركّز أكبر عميل'), h('div', { class: 'n' }, pctTxt(a.concentration)))));
     body.append(h('div', { class: 'panel' }, h('h4', {}, 'توزيع الموارد بين العملاء'),
-      table(['العميل', 'نقلات', 'نصيب النقلات', 'أطنان', 'إيراد', 'نصيب الإيراد', 'عربيات', 'خطوط'], a.clients.map(function (c) {
+      table(['العميل', 'نقلات', 'نصيب النقلات', 'أطنان', 'قيمة نقلات الشهر', 'نصيب القيمة', 'عربيات', 'خطوط'], a.clients.map(function (c) {
         return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, c.ops), h('td', { class: 'n' }, pctTxt(c.ops_share)), h('td', { class: 'n' }, nf(c.tons, 1)), h('td', { class: 'n' }, money(c.revenue)), h('td', { class: 'n' }, pctTxt(c.revenue_share)), h('td', { class: 'n' }, c.trucks), h('td', { class: 'n' }, c.routes));
       }))));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'توزيع الخطوط'),
@@ -192,6 +192,6 @@
         return h('tr', {}, h('td', {}, x.code), h('td', {}, x.type || '—'), h('td', {}, x.status || '—'), h('td', {}, x.base_place || '—'), h('td', { class: 'n' }, x.trips), h('td', { class: 'n' }, x.busy_days), h('td', { class: 'n' }, pctTxt(x.pct)), h('td', { class: 'n' }, money(x.revenue)), h('td', { class: 'n' }, pctTxt(x.margin_pct)));
       }))));
     if (f.by_type && f.by_type.length) body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'بالنوع'),
-      table(['النوع', 'عربيات', 'نقلات', 'أيام شغل', 'الاستخدام', 'إيراد'], f.by_type.map(function (x) { return h('tr', {}, h('td', {}, x.type), h('td', { class: 'n' }, x.trucks), h('td', { class: 'n' }, x.trips), h('td', { class: 'n' }, x.busy_days), h('td', { class: 'n' }, pctTxt(x.pct)), h('td', { class: 'n' }, money(x.revenue))); }))));
+      table(['النوع', 'عربيات', 'نقلات', 'أيام شغل', 'الاستخدام', 'قيمة نقلات الشهر'], f.by_type.map(function (x) { return h('tr', {}, h('td', {}, x.type), h('td', { class: 'n' }, x.trucks), h('td', { class: 'n' }, x.trips), h('td', { class: 'n' }, x.busy_days), h('td', { class: 'n' }, pctTxt(x.pct)), h('td', { class: 'n' }, money(x.revenue))); }))));
   }
 })();
