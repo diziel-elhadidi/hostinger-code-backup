@@ -2892,6 +2892,7 @@ async function apiInner(req, res, url) {
   if (await require('./vendortrucklinks').route(ctx)) return;   // P40 VENDOR-TRUCK-LINK-HISTORY: تاريخ ربط العربية بالمزود + نقل/فك
   if (await require('./vendorsettle').route(ctx)) return;   // P40 VENDOR-MONTH-END-SETTLEMENT: قفل تسوية آخر الشهر + قيد + كشف حساب
   if (await require('./vendorcatalog').route(ctx)) return;   // P40 VENDOR-CATALOG-SELF-UPDATE: كتالوج المزود + تدقيق تغييرات السعر
+  if (await require('./vendorpurchase').route(ctx)) return;   // P40 UJ-VENDOR-15/16/17: طلب شراء واحد (قطعة · زيت · كاوتش) مربوط بعربية
   if (await require('./driverwage').route(ctx)) return;   // P40 DRIVER-MONEY-MISSING-3-OF-5: معاينة أجرة السواق + سدادها + مصروف الطريق
   if (await require('./vendorprice').route(ctx)) return;   // P40 VENDOR-PRICE-BY-REGION-CUSTOMER: قوايم أسعار المزود بأولوية معلنة
   if (await require('./vendorinvoice').route(ctx)) return;   // P40 VENDOR-INVOICE-REJECT-CORRECT: رفض/تصحيح فاتورة مزود + قيد عكسي
