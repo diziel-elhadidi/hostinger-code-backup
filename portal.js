@@ -4246,7 +4246,10 @@ const UI_LISTS = {
   trailer_brand: ['اباظة', 'عالمية', 'صالحية', 'بريما', 'كنف', 'الاصلية', 'اكومان'],
   safety: ['مشمع جلد للشتا', 'مشمع عادي اجباري', 'بوم', 'جنازير', 'كساتم', 'كساتم طويلة', 'سلب', 'شرايط', 'جي بي اس', 'زوي حديد', 'سفتي سائق'],
   equipment: ['سطحه', 'كنتر', 'جوانب', 'قلاب', 'براد', 'حافظة', 'ستارة', 'كساحة', 'خلاطه', 'اوناش', 'بامب', 'سايلون', 'حاملة سيارات', 'مولدات', 'تلسكوب', 'تانك مايه', 'تانك بترول', 'تانك كحول', 'قاطرة', 'مقطورة'],
-  unit: ['شحنه', 'م3', 'طن', 'جامبو صغير', 'جامبو كبير', 'بالته', 'حاوية 20', 'حاوية 40', 'سيارة', 'ايجار', 'إيجار يومي', 'إيجار شهري', 'بال صغير', 'بال كبير', 'عدد', '1000 طوب'],
+  // DEF-337 (٣١ ديسمبر ٢٠٢٦، أمر main): «وحدة الحساب» مصدرها واحد = price_units اللي السيرفر بيتحقق عليها
+  // (meta.js:152 · settings.lists.price_units). كانت هنا قايمة من الشيت فيها «بالته» (ه) و«شحنه» و«حاوية 20»
+  // و«جامبو صغير» — أغلبها مش في القايمة المقبولة، فأي عميل يختارها كان بياخد ٤٠٠ «القيمة (بالته) ليست من القائمة».
+  unit: (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units) ? M.DEFAULT_LISTS.price_units.slice() : ['طن', 'كيلو', 'متر', 'م3', 'لتر', 'عربية', 'بالتة']),
   cargo: ['حاوية مغلقه', 'بطاطس', 'دريس', 'تبن', 'قش', 'قمح', 'ذرة', 'بنجر', 'اعلاف', 'كيماوي', 'اسمنت شكاير', 'اسمنت سايب', 'مواد غذائية معبئة', 'مهيات', 'معدات ثقيلة', 'معدات خفيفة', 'سيراميك', 'مواد محجرية سائبة', 'رخام', 'مواد بترولية', 'فاكهه وخضروات', 'لحم مجمده', 'منظفات وزيوت', 'طوب', 'اخري']
 };
 const UI_TITLES = { car_brand: 'ماركة السيارة', trailer_brand: 'ماركة المقطورة', safety: 'سفتي (تجهيزات أمان)', equipment: 'تجهزات تشغيل الشاحنة', unit: 'وحدة الحساب', cargo: 'البضاعة' };
@@ -4257,7 +4260,17 @@ function seedUiLists() {
     for (const k of Object.keys(UI_LISTS)) ins.run(k, UI_TITLES[k] || k, JSON.stringify(UI_LISTS[k]), D.now());
   } catch (e) { console.error('ui_lists seed', e.message); }
 }
-function uiLists() { const o = {}; try { for (const r of D.db.prepare('SELECT key,items FROM ui_lists').all()) { try { o[r.key] = JSON.parse(r.items); } catch (e) {} } } catch (e) {} return o; }
+function uiLists() {
+  const o = {}; try { for (const r of D.db.prepare('SELECT key,items FROM ui_lists').all()) { try { o[r.key] = JSON.parse(r.items); } catch (e) {} } } catch (e) {}
+  // DEF-337: الصف المخزَّن في ui_lists بيتزرع بـINSERT OR IGNORE، فبيفضل بقيمته القديمة على أي قاعدة موجودة.
+  // قايمة الوحدة بتتقرا من المصدر الحقيقي — settings.lists.price_units — مش من الصف القديم.
+  try {
+    const pu = ((D.getSettings() || {}).lists || {}).price_units;
+    if (Array.isArray(pu) && pu.length) o.unit = pu.map((x) => String((x && x.label) || x || '').trim()).filter(Boolean);
+    else if (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units)) o.unit = M.DEFAULT_LISTS.price_units.slice();
+  } catch (e) {}
+  return o;
+}
 seedUiLists();
 try {   // 2026-12-07 (محمد): قائمة البضاعة في صفحة الطلب تأتي من الشيت أيضًا — تُزرع في جدول cargo_types
   const have = new Set(D.db.prepare('SELECT name_ar FROM cargo_types').all().map((r) => r.name_ar));
