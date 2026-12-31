@@ -5445,6 +5445,26 @@ function serveStatic(req, res, url) {
     const _ft = fs.existsSync(ft) ? ft : ftOld;
     if (fs.existsSync(_ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(_ft, 'utf8'))); }
   }
+  // LEGAL-STATIC-BYPASS-SWEEP (أمر main ٣١ ديسمبر ٢٠٢٦): أي صفحة قانونية تحت public/ بيقدمها السيرفر
+  // الاستاتيكي **قبل** Node، فأي تعديل في نصها أو أرقامها مايوصلش للزائر. الخمسة اللي كانوا كده
+  // (privacy/index · account-deletion/index · en/privacy.html · en/privacy/index · en/terms/index ·
+  //  privacy/en/index · account-deletion/en/index) اتنقلوا لـtemplates/legal وبيتخدموا من هنا بالاستبدال.
+  { const LEGAL_PAGES = {
+      '/privacy': 'privacy-index.html', '/privacy/': 'privacy-index.html',
+      '/privacy/en': 'privacy-en-index.html', '/privacy/en/': 'privacy-en-index.html',
+      '/en/privacy': 'en/privacy.html', '/en/privacy/': 'en/privacy-index.html',
+      '/terms/en': 'en/terms-index.html', '/terms/en/': 'en/terms-index.html',
+      '/en/terms': 'en/terms-en-index.html', '/en/terms/': 'en/terms-en-index.html',
+      '/ar/privacy': 'ar-privacy-index.html', '/ar/privacy/': 'ar-privacy-index.html',
+      '/account-deletion/': 'account-deletion-index.html',
+      '/account-deletion/en': 'account-deletion-en-index.html', '/account-deletion/en/': 'account-deletion-en-index.html',
+      '/account-deletion-en.html': 'account-deletion-en.html'
+    };
+    const _lf = LEGAL_PAGES[pth];
+    if (req.method === 'GET' && _lf) {
+      const _fp = path.join(LEGAL_DIR, _lf);
+      if (fs.existsSync(_fp)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })); return res.end(addrFill(fs.readFileSync(_fp, 'utf8'))); }
+    } }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
   { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy/': ['privacy.html', 'https://diziel.com/privacy/', 1] }[(pth.replace(/\/+$/, '') || '/')];
