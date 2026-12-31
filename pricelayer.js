@@ -576,17 +576,20 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
   const _S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+  const _insPctOv = +((o || {}).insurancePct);
+  const _insPctOk = Number.isFinite(_insPctOv) && _insPctOv >= 0 && _insPctOv < 1;
   const cfgOver = {
     // نسبة المالك من الإعدادات (truck_pct) — هي اللي بتعرّف الأساس B = سعر المالك ÷ نسبته
     owner: _rateOrRefuse('truck_pct', _withDefault(_S.truck_pct, RD.DEFAULT_TRUCK_PCT), 'نسبة المالك'),
     admin: (ratesOverride && ratesOverride.admin_pct != null) ? ratesOverride.admin_pct : settingsAdminPct(),
     diesel: (ratesOverride && ratesOverride.comm_pct != null) ? ratesOverride.comm_pct : settingsCommissionPct(),
     agent: (ratesOverride && ratesOverride.agent_pct != null) ? ratesOverride.agent_pct : r0.agent_pct,
-    ins_reserve: insuranceReservePct(),
-    ins_mode: insuranceMode(),
-    ins_fixed: insuranceFixedAmount(),
-    // القسط المكتوب على النقلة بيكسب على النسبة
-    ins_off: ins > 0 ? true : undefined,
+    // ٣١ ديسمبر ٢٠٢٦ (INS-WRITTEN-IGNORED + INS-PCT-OVERRIDE-IGNORED): القسط المكتوب على النقلة وتجاوز
+    //   نسبة التأمين (opts.insurancePct) كانوا بيضيعوا في الغلاف قبل ما يوصلوا للمحرك.
+    ins_reserve: _insPctOk ? _insPctOv : insuranceReservePct(),
+    ins_mode: ins > 0 ? 'fixed' : (_insPctOk ? 'percent' : insuranceMode()),
+    ins_fixed: ins > 0 ? ins : insuranceFixedAmount(),
+    ins_off: ins > 0 ? false : undefined,
   };
   const hasAgent = +cfgOver.agent > 0 && o.hasAgent !== false;
   const owner = +cost > 0 ? +(+cost).toFixed(2) : null;
@@ -601,8 +604,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       })();
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
-  const insReserved = ins > 0 ? ins : s.insurance_reserve;
-  const dieselTotal = ins > 0 ? +((P + s.admin) - s.owner - ins - s.agent).toFixed(2) : s.diesel;
+  // ٣١ ديسمبر ٢٠٢٦ (ONE-CALC): الرقم من المحرك وبس. قبل كده مسار القسط المكتوب كان بيعيد الحساب بنفسه
+  //   (P + الإداري) فالإداري كان بيتحسب مرتين. المحرك بقى بيستقبل القسط المكتوب ويحسبه هو.
+  const insReserved = s.insurance_reserve;
+  const dieselTotal = s.diesel;
   const oi = ownerInsuranceCfg();
   const cargoValue = +((o.cargoValue) > 0 ? +o.cargoValue : 0);
   const oiBaseAmt = oi.base === 'cargo' ? cargoValue : s.pre_vat;
@@ -626,7 +631,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     comm_base: s.commission_net, comm_base_kind: 'b-owner-80', comm_base_fallback: null, pass_through: +o.passThrough > 0 ? +o.passThrough : 0,
     admin_on_top: true, admin: s.admin,
     // comm = صافي العمولة بعد التأمين المحجوز فعلاً (القسط المكتوب بيكسب على النسبة)
-    comm: ins > 0 ? +(dieselTotal - s.admin).toFixed(2) : s.commission_net, agent: s.agent, dizel_take: dieselTotal,
+    comm: s.commission_net, agent: s.agent, dizel_take: dieselTotal,
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,
     insurance_reserved: insReserved, insurance_bearer: insReserved > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net,
