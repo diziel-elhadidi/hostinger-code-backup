@@ -55,7 +55,7 @@ if [ "$MODE" = "dirty" ]; then
     BK="$TREEBK_DIR/pre-deploy-tree-$(git -C "$TREE" rev-parse --short HEAD 2>/dev/null || echo none)-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
     LIST=$(mktemp) || { echo "GUARDS_FAIL reason=mktemp"; exit 3; }
     { if [ -n "$GUARD_SHA" ]; then git --git-dir="$GUARD_GITDIR" ls-tree -r --name-only "$GUARD_SHA"; else git -C "$TREE" ls-tree -r --name-only HEAD; fi; } 2>/dev/null \
-      | grep -vE '(^|/)\.env($|\.)|(^|/)[^/]*[-_]key[^/]*$|\.pem$|(^|/)\.git($|/)|(^|/)[^/]*secret[^/]*$' > "$LIST"
+      | grep -vE '^public/app/(client|partner|staff)/' | grep -vE '(^|/)\.env($|\.)|(^|/)[^/]*[-_]key[^/]*$|\.pem$|(^|/)\.git($|/)|(^|/)[^/]*secret[^/]*$' > "$LIST"
     if [ ! -s "$LIST" ]; then rm -f "$LIST"; echo "GUARDS_FAIL reason=empty_file_list"; exit 3; fi
     if ! tar -czf "$BK" -C "$TREE" -T "$LIST" 2>/dev/null; then rm -f "$LIST"; echo "GUARDS_FAIL reason=tree_backup_failed"; exit 3; fi
     chmod 600 "$BK" 2>/dev/null
