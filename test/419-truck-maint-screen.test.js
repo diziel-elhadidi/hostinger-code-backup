@@ -37,7 +37,10 @@ for (const f of ['b.truck', 'b.kind', 'b.at_km', 'b.at_date', 'b.cost', 'b.note'
 for (const f of ['truck: code', 'kind: String(kindSel.value', 'at_km: iKm.value', 'at_date: iDate.value', 'cost: iCost.value', 'note: iNote.value']) ok(APP.includes(f), 'الشاشة بتبعت الحقل ' + f.split(':')[0]);
 
 // ---------- ٣) الصلاحيات: نفس السيرفر بالحرف ----------
-const beRoles = (BE.match(/if \(!u \|\| !\[([^\]]+)\]\.includes\(u\.role\)\) throw forbid\('تسجيل الصيانة/) || [])[1] || '';
+// 419 (٣١ ديسمبر ٢٠٢٦): السيرفر اتفكك — الأدوار بقت ثابت `MAINT_STAFF` والشرط `isMaintStaff(u)`،
+//   فالتعبير القديم (قايمة حرفية جوه سطر throw) مابقاش موجود والفحص كان بيقارن '' بأدوار الشاشة.
+//   بنقرا الثابت نفسه من نفس الملف — لو اتغيّر، الفحص بيسقط.
+const beRoles = (BE.match(/const MAINT_STAFF = \[([^\]]+)\];/) || [])[1] || '';
 const beList = beRoles.split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
 const uiList = (APP.match(/const TRUCK_MAINT_WRITE = \[([^\]]+)\];/) || [])[1] || '';
 const uiRoles = uiList.split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
