@@ -562,6 +562,8 @@ function computeAll(opts) {
         // نفس الدالة اللي /api/trip-split بينده عليها، فمفيش رقمين لنفس النقلة حسب المسار.
         const _sp = require('./tripsplit').splitOf(o, _rv);
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
+          // ٣١ ديسمبر ٢٠٢٦ (قرار محمد: التأمين pass-through): المحجوز بيوصل للدفتر من هنا — مصدر واحد (tripsplit.splitOf)
+          o.insurance_reserved = round2(_sp.insurance_reserved || 0); o.owner_net = round2(_sp.owner_net != null ? _sp.owner_net : _sp.cost_budget);
           o.split_admin = round2(_sp.admin); o.split_client_account = round2(_sp.invoice); o.split_base = round2(_sp.base);
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.

@@ -156,6 +156,14 @@ function build(opts) {
     const _cVat = _vatApplies ? N(o.c_vat_amt) : 0, _kVat = _vatApplies ? N(o.k_vat_amt) : 0;
     const _bVat = (b) => (_vatApplies ? N(b.c_vat) : 0);
     if (o._kx && o.kinv) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, _kVat]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318108472 · 318119615): التأمين المحجوز من قسمة النقلة **pass-through** —
+    // بيتحصّل ويتدفع للمؤمن، مش تكلفة على ديزل ولا على المالك. القيد على حساب مستقل:
+    // من ح/ إيرادات النقل → إلى ح/ مستحق لشركات التأمين. (كان بيفضل مدفون جوه عمولة ديزل.)
+    if (N(o.insurance_reserved) > 0) {
+      add(o.start_date, o.code, KIND.cinv, `تأمين محجوز على النقلة ${o.code} (مستحق لشركات التأمين)`,
+        [[g(ACC.rev), N(o.insurance_reserved), 0], [g(ACC.ins_pay), 0, N(o.insurance_reserved)]],
+        { cur: o.c_cur, operation: o.code, route: route(o) });
+    }
     if ((N(o.ins_price) || N(o.ins_cost)) && (D.getSettings().insurance_approval || {}).ok) { const ip = N(o.ins_price), ic = N(o.ins_cost), ex = { cur: o.c_cur, operation: o.code, route: route(o) };   // تأمين البضاعة: بيع للعميل (إيراد) وشراء من شركة التأمين (تكلفة ومستحق)، والفرق ربح الخدمة
       if (ip && hasC) add(o.start_date, o.code, KIND.cinv, `تأمين بضاعة على النقلة ${o.code} (مُحاسب على العميل)`, [[cl(o.client), ip, 0], [g(ACC.ins_rev), 0, ip]], ex);
       if (ic) add(o.start_date, o.code, KIND.sinv, `تأمين بضاعة على النقلة ${o.code} (مستحق لشركة التأمين)`, [[g(ACC.ins_cost), ic, 0], [g(ACC.ins_pay, o.ins_company || 'غير محدد'), 0, ic]], ex); }
