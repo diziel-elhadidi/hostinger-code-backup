@@ -5,6 +5,11 @@
 // — نفس فكرة SPLIT-BELOW-SUPPLIER: تنبيه + صف تدقيق، والحفظ بيكمّل. القاعدة: ميتقفلش الأسطول على بيانات قديمة.
 const D = require('./db');
 
+// ٣١ ديسمبر ٢٠٢٦ (أمر main): شرط «موافقة الأدمن» مربوط **بتاريخ** مش بعمود.
+// النقلة اللي اتعملت قبل التاريخ ده مش مطالبة بـapproved_by (مفيش backfill بيانات)،
+// والجديدة بعده مطالبة. التاريخ ثابت هنا ومحمد يقدر يغيّره.
+const APPROVAL_REQUIRED_FROM = '2026-12-31';
+
 const FIELDS = [
   { key: 'owner', cols: ['supplier', 'truck'], label: 'مالك/عربية' },
   { key: 'driver', cols: ['driver'], label: 'سواق' },
@@ -12,10 +17,17 @@ const FIELDS = [
   { key: 'approval', cols: ['approved_by', 'approved_at'], label: 'موافقة أدمن' },
 ];
 
+function needsApproval(o) {
+  const c = String((o && (o.created_at || o.createdAt)) || '').slice(0, 10);
+  if (!c) return false;            // نقلة قديمة بلا تاريخ إنشاء = مش مطالبة
+  return c >= APPROVAL_REQUIRED_FROM;
+}
+
 function missingOf(o) {
   const row = o || {};
   const miss = [];
   for (const f of FIELDS) {
+    if (f.key === 'approval' && !needsApproval(row)) continue;
     const has = f.cols.some((c) => String(row[c] == null ? '' : row[c]).trim() !== '');
     if (!has) miss.push({ key: f.key, label: f.label });
   }
@@ -44,4 +56,4 @@ function warnOnly(o, ctx) {
   return w;
 }
 
-module.exports = { FIELDS, missingOf, assertComplete, warnOnly, CODE: 'TRIP_INCOMPLETE' };
+module.exports = { FIELDS, missingOf, assertComplete, warnOnly, needsApproval, APPROVAL_REQUIRED_FROM, CODE: 'TRIP_INCOMPLETE' };
