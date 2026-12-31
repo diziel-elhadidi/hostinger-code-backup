@@ -31,7 +31,7 @@ const row = (c) => D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(
 const split = (c) => { const r = row(c); return PL.splitPrice(10500, 'single', null, 0, { admin_pct: r.admin_fee_pct, comm_pct: r.diesel_margin_pct, agent_pct: r.agent_commission_pct }); };
 
 // ١) النسب المتجمّدة
-H.ok(Number(row(opA).diesel_margin_pct) === 0.07, 'ديزل ٧٪ متجمّدة على النقلة (من الإعدادات)', row(opA).diesel_margin_pct);
+H.ok(Number(row(opA).diesel_margin_pct) === 0.08, 'ديزل ٨٪ متجمّدة على النقلة (قرار ٣١ ديسمبر)', row(opA).diesel_margin_pct);
 H.ok(Number(row(opA).agent_commission_pct) === 0, 'نقلة بلا وكيل: عمولة الوكيل متجمّدة صفر', row(opA).agent_commission_pct);
 H.ok(Number(row(opB).agent_commission_pct) === 0.02, 'نقلة بوكيل: عمولة الوكيل ٢٪ (نموذج ٩:٠٨م)', row(opB).agent_commission_pct);
 
