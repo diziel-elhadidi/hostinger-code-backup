@@ -19608,5 +19608,9 @@ window.I18N_EN={
   "متخصص خط":"Lane specialist",
   "متخصص بضاعة":"Cargo specialist",
   "متنوع":"Mixed",
-  "محتاج موافقة":"Needs approval"
+  "محتاج موافقة":"Needs approval",
+  "مجموع العمولة والتأمين":"Total commission and insurance",
+  "مجموع العمولة (":"Total commission (",
+  "تأمين محجوز":"Reserved insurance",
+  "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)":"Reserved insurance: enter a rate from 0 to 0.9 (e.g. 0.10 means 10%)"
 };
