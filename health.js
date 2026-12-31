@@ -291,6 +291,27 @@ function serve(ctx) {
     if (_keys.length > 0) { out.reasons = (out.reasons || []).concat('settings_invalid:' + _keys.length); if (out.status === 'ok') out.status = 'degraded'; }
   } catch (e) { out.settings_invalid = { count: 0, keys: [], error: String((e && e.message) || e).slice(0, 120) }; }
 
+  // CLOSEGUARD-VISIBLE (٣١ ديسمبر ٢٠٢٦): حارس `closeguard.installed` كان مبني ومش موصول —
+  // اللي بيقرا الكود يفتكر إن triggers الأرشفة مركّبة. الرقم بقى في /health.
+  try {
+    const _cg = require('./closeguard');
+    const _db = (ctx && ctx.D && ctx.D.db) ? ctx.D.db : require('./db').db;
+    const _n = (typeof _cg.installed === 'function') ? _cg.installed(_db) : null;
+    out.audit_triggers = { installed: _n };
+    if (_n === 0) out.reasons = (out.reasons || []).concat('audit_triggers:none');
+  } catch (e) { out.audit_triggers = { error: String((e && e.message) || e).slice(0, 120) }; }
+
+  // NOTIFY-FAIL-VISIBLE (٣١ ديسمبر ٢٠٢٦، أمر main): إشعار بيرمي جوه notify.safe كان بيتبلع صامت
+  // (٣ حوادث: معاينة ?as= · إشعار الموافقة · إشعار التقييم السالب). الرقم بقى في /health.
+  try {
+    const _nf = require('./notifyfail');
+    const _st = (typeof _nf.stats === 'function') ? _nf.stats() : { total: 0, last_24h: 0, by_module: [], last: null };
+    const _mem = require('./notify');
+    const _live = (typeof _mem.safeStats === 'function') ? _mem.safeStats() : null;
+    out.notify_failures = { total: _st.total, last_24h: _st.last_24h, by_module: _st.by_module, last: _st.last, process: _live };
+    if (_st.last_24h > 0) out.reasons = (out.reasons || []).concat('notify_failures_24h:' + _st.last_24h);
+  } catch (e) { out.notify_failures = { total: 0, last_24h: 0, error: String((e && e.message) || e).slice(0, 120) }; }
+
   // 2026-12-23 (قرار main): سجل الإجراءات لو وقع، السطور بتتحول لملف fallback — لازم تبان في الحالة.
   try { const _af = require('./actionlog').fallbackCount();
     out.audit_fallback = { lines: _af.lines, bytes: _af.bytes, oldest_at: _af.oldest_at, oldest_age_h: _af.oldest_age_h };
