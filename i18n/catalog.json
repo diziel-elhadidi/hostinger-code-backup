@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2143,
+   "err": 2157,
    "ui": 100051,
    "enum": 1
   },
   "counts": {
-   "total": 25675,
-   "error": 2089,
+   "total": 25689,
+   "error": 2103,
    "ui": 22422,
    "enum": 148
   }
@@ -57590,7 +57590,7 @@
   },
   "ui.9358": {
    "ar": "حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account has no permission to add trucks or drivers. Contact your organisation's authorised person.",
+   "en": "Your account cannot add trucks or drivers. Contact the authorised person at your company.",
    "src": "ui"
   },
   "ui.9359": {
@@ -57610,7 +57610,7 @@
   },
   "ui.9360": {
    "ar": "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
+   "en": "Your account cannot request transport. Contact the authorised person at your company.",
    "src": "ui"
   },
   "ui.9361": {
@@ -57650,7 +57650,7 @@
   },
   "ui.9368": {
    "ar": "حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot manage the fleet. Contact the authorised person in your company.",
+   "en": "Your account cannot manage the fleet. Contact the authorised person at your company.",
    "src": "ui"
   },
   "ui.9400": {
@@ -92459,7 +92459,7 @@
   },
   "err.0021": {
    "ar": "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
+   "en": "Your account cannot request transport. Contact the authorised person at your company.",
    "src": "error"
   },
   "err.0434": {
@@ -127687,6 +127687,76 @@
    "ar": "نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع {x}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.",
    "en": "Road freight from Egypt to Saudi Arabia, Libya and Sudan with {x}: crossings, routes and documents, see the price and book online.",
    "src": "ui"
+  },
+  "err.2143": {
+   "ar": "اكتب الوقت بصيغة HH:MM",
+   "en": "Enter the time as HH:MM",
+   "src": "error"
+  },
+  "err.2144": {
+   "ar": "نوع العلاقة غير معروفة — المتاح:",
+   "en": "Unknown relationship type — available:",
+   "src": "error"
+  },
+  "err.2145": {
+   "ar": "اكتب رقم الإيصال",
+   "en": "Enter the receipt number",
+   "src": "error"
+  },
+  "err.2146": {
+   "ar": "نوع التصريح لازم يكون واحد من:",
+   "en": "The permit type must be one of:",
+   "src": "error"
+  },
+  "err.2147": {
+   "ar": "اكتب التاريخ بصيغة YYYY-MM-DD",
+   "en": "Enter the date as YYYY-MM-DD",
+   "src": "error"
+  },
+  "err.2148": {
+   "ar": "المدة بالشهور بين ١ و٦٠",
+   "en": "The duration in months is between 1 and 60",
+   "src": "error"
+  },
+  "err.2149": {
+   "ar": "اكتب كود العرض",
+   "en": "Enter the offer code",
+   "src": "error"
+  },
+  "err.2150": {
+   "ar": "مقدّم العرض مطلوب",
+   "en": "The bidder is required",
+   "src": "error"
+  },
+  "err.2151": {
+   "ar": "إعدادات المظلة ناقصة:",
+   "en": "The umbrella settings are incomplete:",
+   "src": "error"
+  },
+  "err.2152": {
+   "ar": "— الميزة مش بتشتغل بأرقام افتراضية",
+   "en": "— the feature does not run on default figures",
+   "src": "error"
+  },
+  "err.2153": {
+   "ar": "اكتب كود الطلب ومقدّم العرض",
+   "en": "Enter the request code and the bidder",
+   "src": "error"
+  },
+  "err.2154": {
+   "ar": "— مفيش ترسية بأرقام افتراضية",
+   "en": "— no award on default figures",
+   "src": "error"
+  },
+  "err.2155": {
+   "ar": "العرض مش صالح للترسية",
+   "en": "The offer is not valid for award",
+   "src": "error"
+  },
+  "err.2156": {
+   "ar": "نسب الصرف لازم تجمع ١٠٠٪ (المجموع الحالي",
+   "en": "The payout shares must total 100% (the current total",
+   "src": "error"
   }
  }
 }

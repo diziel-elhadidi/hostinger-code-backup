@@ -7,74 +7,74 @@ const MAP = {
 // 2026-12-31 — ٧٧ رسالة كانت بتطلع «Something went wrong» في الواجهة الإنجليزية (بند ٣٠ ديسمبر)
 "اكتب الوقت بصيغة HH:MM":"Enter the time as HH:MM",  // afterhours.js:173
 "نوع التعويض مطلوب":"The compensation type is required",  // compapprove.js:39
-"اختار مسؤول اعتماد واحد على الأقل":"Select at least one approval officer",  // compapprove.js:41
-"دور غير معروف:":"Unknown role:",  // compapprove.js:43
-"السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة":"The cap must be greater than zero — if the type is disallowed, remove it from the list",  // compcaps.js:37
+"اختار مسؤول اعتماد واحد على الأقل":"Choose at least one approval officer",  // compapprove.js:41
+"دور غير معروف:":"An unknown role:",  // compapprove.js:43
+"السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة":"The cap must be greater than zero — if the type is banned, remove it from the list",  // compcaps.js:37
 "نص السياسة مطلوب":"The policy text is required",  // comppolicy.js:34
 "مفيش مسودة تنشر — اكتب نص السياسة الأول":"There is no draft to publish — write the policy text first",  // comppolicy.js:47
-"اسم الموظف مطلوب":"The employee name is required",  // conflicts.js:47
-"الطرف المعلن مطلوب (كود المالك/المورد/الشريك)":"The disclosed party is required (owner/supplier/partner code)",  // conflicts.js:49
+"اسم الموظف مطلوب":"The employee's name is required",  // conflicts.js:47
+"الطرف المعلن مطلوب (كود المالك/المورد/الشريك)":"The disclosed party is required (the owner/supplier/partner code)",  // conflicts.js:49
 "نوع العلاقة غير معروفة — المتاح:":"Unknown relationship type — available:",  // conflicts.js:51
-"اكتب وصف العلاقة — الإفصاح من غير وصف مش إفصاح":"Describe the relationship — a disclosure without a description is not a disclosure",  // conflicts.js:53
-"اكتب سبب رفع الإفصاح":"Enter the reason for raising the disclosure",  // conflicts.js:69
-"القايمة للقراءة فقط — التعديل من شاشة العميل":"The list is read only — editing is from the client screen",  // creditlimits.js:66
-"مفيش عجز معتمد على النقلة دي، أو مفيش فاتورة صادرة تتخصم منها":"There is no approved shortfall on this trip, or no issued invoice to deduct from",  // creditnotes.js:217
+"اكتب وصف العلاقة — الإفصاح من غير وصف مش إفصاح":"Write the relationship description — a disclosure without a description is not a disclosure",  // conflicts.js:53
+"اكتب سبب رفع الإفصاح":"Write the reason for raising the disclosure",  // conflicts.js:69
+"القايمة للقراءة فقط — التعديل من شاشة العميل":"The list is read-only — change it from the client screen",  // creditlimits.js:66
+"مفيش عجز معتمد على النقلة دي، أو مفيش فاتورة صادرة تتخصم منها":"There is no approved shortfall on this trip, or no issued invoice to deduct it from",  // creditnotes.js:217
 "اكتب رقم الإيصال":"Enter the receipt number",  // ereceipt.js:246
-"لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.":"No top-up is recorded before the bank account details are confirmed by phone. Tick the confirmation first —",  // fuel.js:219
-"منح استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.":"Granting a gate exception is in Mohamed's hands by name alone — not by role.",  // gateoverride.js:51
-"سحب استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.":"Withdrawing a gate exception is in Mohamed's hands by name alone — not by role.",  // gateoverride.js:68
-"معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).":"Pending with no recorded creator — it cannot be approved before its creator is known (four-eyes).",  // gl.js:251
+"لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.":"No top-up is recorded before the bank account details are confirmed by phone. Tick the confirmation first — and contact on WhatsApp from the contact page.",  // fuel.js:219
+"منح استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.":"Granting the gate exception is in Mohamed's hands by name alone — not by role.",  // gateoverride.js:51
+"سحب استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.":"Withdrawing the gate exception is in Mohamed's hands by name alone — not by role.",  // gateoverride.js:68
+"معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).":"Pending with no recorded creator — it cannot be approved before its creator is known (four eyes).",  // gl.js:251
 "تاريخ الاجتماع مطلوب (YYYY-MM-DD)":"The meeting date is required (YYYY-MM-DD)",  // govmeetings.js:42
 "عنوان الاجتماع مطلوب":"The meeting title is required",  // govmeetings.js:44
 "الاجتماع معتمد ومتقفل — مفيش قرارات جديدة عليه":"The meeting is approved and closed — no new decisions on it",  // govmeetings.js:54
 "نص القرار مطلوب":"The decision text is required",  // govmeetings.js:56
-"مفيش محضر — الاجتماع مابيتعتمدش من غير محضر":"There are no minutes — the meeting cannot be approved without minutes",  // govmeetings.js:68
+"مفيش محضر — الاجتماع مابيتعتمدش من غير محضر":"There are no minutes — a meeting is not approved without minutes",  // govmeetings.js:68
 "نوع التصريح لازم يكون واحد من:":"The permit type must be one of:",  // heavyhaul.js:173
-"مايتديش منحة لنفسك":"Do not grant yourself a permission",  // invaccess.js:37
-"فيه منحة سارية للمستخدم":"The user already has an active grant",  // invaccess.js:41
-"اكتب سبب إلغاء المنحة":"Enter the reason for cancelling the grant",  // invaccess.js:55
+"مايتديش منحة لنفسك":"You cannot grant to yourself",  // invaccess.js:37
+"فيه منحة سارية للمستخدم":"There is a valid grant for the user",  // invaccess.js:41
+"اكتب سبب إلغاء المنحة":"Write the reason for cancelling the grant",  // invaccess.js:55
 "اسم المستثمر المحتمل مطلوب":"The prospect's name is required",  // invprospects.js:32
-"بيانات التواصل مطلوبة — مستثمر من غير تواصل مش سجل":"Contact details are required — a prospect with no contact is not a record",  // invprospects.js:34
-"مرحلة غير معروفة — المتاح:":"Unknown stage — available:",  // invprospects.js:36
-"الانتقال من «":"Moving from “",  // invprospects.js:55
-"» محتاج سبب مكتوب":"” requires a written reason",  // invprospects.js:55
+"بيانات التواصل مطلوبة — مستثمر من غير تواصل مش سجل":"Contact details are required — an investor with no contact is not a record",  // invprospects.js:34
+"مرحلة غير معروفة — المتاح:":"An unknown stage — available:",  // invprospects.js:36
+"الانتقال من «":"Moving from «",  // invprospects.js:55
+"» محتاج سبب مكتوب":"» needs a written reason",  // invprospects.js:55
 "اكتب التاريخ بصيغة YYYY-MM-DD":"Enter the date as YYYY-MM-DD",  // loadconsolidation.js:172
-"من غير شروط دفع — حدد كاش أو آجل قبل قبوله.":"Without payment terms — set cash or credit before accepting it.",  // offers-accept.js:84
-"اختار نوع العميل: فرد أو شركة":"Select the client type: individual or company",  // onboard.js:207
-"اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.":"Enter a valid email, e.g. name@gmail.com — or leave it empty.",  // onboard.js:217
+"من غير شروط دفع — حدد كاش أو آجل قبل قبوله.":"With no payment terms — set cash or credit before accepting it.",  // offers-accept.js:84
+"اختار نوع العميل: فرد أو شركة":"Choose the client type: individual or company",  // onboard.js:207
+"اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.":"Type a valid email, example: name@gmail.com — or leave it empty.",  // onboard.js:217
 "المدة بالشهور بين ١ و٦٠":"The duration in months is between 1 and 60",  // opsarchive.js:158
-"اكتب حصص الشركاء — مفيش قايمة فاضية":"Enter the partners' shares — no empty list",  // partnershares.js:38
+"اكتب حصص الشركاء — مفيش قايمة فاضية":"Write the partners' shares — there is no empty list",  // partnershares.js:38
 "كل صف لازم يكون له كود شريك":"Every row must have a partner code",  // partnershares.js:42
 "متكرر — حصة واحدة لكل شريك":"Duplicate — one share per partner",  // partnershares.js:43
-"نسبة الشريك":"Partner share",  // partnershares.js:46
-"لازم تكون بين ٠ و١٠٠":"Must be between 0 and 100",  // agenttargets.js:45
+"نسبة الشريك":"The partner's percentage",  // partnershares.js:46
+"لازم تكون بين ٠ و١٠٠":"must be between 0 and 100",  // agenttargets.js:45
 "٪ — لازم ١٠٠٪ بالظبط":"% — it must be exactly 100%",  // partnershares.js:51
 "اكتب كود العرض":"Enter the offer code",  // paytermsmatch.js:237
-"مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص":"No partner shares are recorded — distribution needs shares",  // profitdist.js:29
+"مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص":"No partner shares are recorded — the distribution needs shares",  // profitdist.js:29
 "٪ — التوزيع محتاج ١٠٠٪":"% — the distribution needs 100%",  // profitdist.js:30
 "المبلغ الموزّع لازم يكون أكبر من صفر":"The distributed amount must be greater than zero",  // profitdist.js:32
-"الوحدة «":"The unit “",  // server.js:635
-"» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية.":"” has no price basis — the offer is priced per ton, pallet or truck.",  // server.js:635
-"النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.":"The trip has a recorded payment. To change it, enter a reason (at least 5 characters) in price_override.",  // server.js:723
+"الوحدة «":"The unit «",  // server.js:635
+"» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية.":"» has no price basis — the offer is priced by the ton, pallet or vehicle unit.",  // server.js:635
+"النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.":"The trip has a recorded payment. To change it, write a reason (at least 5 characters) in price_override.",  // server.js:723
 "تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.":"Changing the price needs a written reason (at least 5 characters) in price_override.",  // server.js:727
-"بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.":"The waybill gate has no “closed” mode — a waybill cannot go out without the carrier's insurance. Choose warn or block.",  // server.js:3791
+"بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.":"The bill of lading gate has no «closed» mode — the bill does not issue without the carrier's insurance. Choose warn or block.",  // server.js:3791
 "dwell_fee_invoice يقبل on أو off بس — ومفيش أي حاجة اتغيرت.":"dwell_fee_invoice accepts on or off only — and nothing was changed.",  // server.js:3813
-"سياسة كلمة المرور:":"Password policy:",  // server.js:3937
-"رقم من ٦ لـ١٢٨":"A number from 6 to 128",  // server.js:3937
-"وحدات السعر: اكتب وحدة واحدة على الأقل":"Price units: enter at least one unit",  // server.js:3938
+"سياسة كلمة المرور:":"The password policy:",  // server.js:3937
+"رقم من ٦ لـ١٢٨":"a number from 6 to 128",  // server.js:3937
+"وحدات السعر: اكتب وحدة واحدة على الأقل":"Price units: write at least one unit",  // server.js:3938
 "وحدات السعر: اسم الوحدة أطول من ٤٠ حرف":"Price units: the unit name is longer than 40 characters",  // server.js:3938
-"مفيش فاعل محدد — التفعيل بيتطلب حساب مالك أو مدير مالي.":"No actor is identified — activation requires an owner account or a finance manager.",  // vatgate.js:98
-"تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «":"Enabling VAT is for the owner or the finance manager only — the role “",  // vatgate.js:99
-"لازم تأكيد مكتوب بنص مطابق: «":"A written confirmation with the exact text is required: “",  // vatgate.js:103
-"» — مفيش تفعيل بالضغط على مفتاح.":"” — no activation by flipping a switch.",  // vatgate.js:103
-"مفيش رقم تسجيل ضريبي مؤكد في النظام (company_tax_id + tax_no_confirmed) — ممنوع تفعيل ضريبة من غير تسجيل مسجل.":"There is no confirmed tax registration number in the system (company_tax_id + tax_no_confirmed) — VAT cannot be enabled without a recorded registration.",  // vatgate.js:110
-"الرقم الضريبي اللي في الطلب (":"The tax number in the request (",  // vatgate.js:112
-") مختلف عن المسجل في النظام (":" ) differs from the one recorded in the system (",  // vatgate.js:112
+"مفيش فاعل محدد — التفعيل بيتطلب حساب مالك أو مدير مالي.":"There is no specified actor — activation needs an owner account or a finance manager.",  // vatgate.js:98
+"تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «":"Activating VAT is for the owner or the finance manager only — the role «",  // vatgate.js:99
+"لازم تأكيد مكتوب بنص مطابق: «":"A written confirmation with matching text is required: «",  // vatgate.js:103
+"» — مفيش تفعيل بالضغط على مفتاح.":"» — there is no activation by pressing a key.",  // vatgate.js:103
+"مفيش رقم تسجيل ضريبي مؤكد في النظام (company_tax_id + tax_no_confirmed) — ممنوع تفعيل ضريبة من غير تسجيل مسجل.":"There is no confirmed tax registration number in the system (company_tax_id + tax_no_confirmed) — activating tax without a recorded registration is not allowed.",  // vatgate.js:110
+"الرقم الضريبي اللي في الطلب (":"The tax number on the request (",  // vatgate.js:112
+") مختلف عن المسجل في النظام (":") differs from the one registered in the system (",  // vatgate.js:112
 "تاريخ التسجيل الضريبي مطلوب بصيغة YYYY-MM-DD.":"The tax registration date is required as YYYY-MM-DD.",  // vatgate.js:116
 "تاريخ التسجيل في المستقبل (":"The registration date is in the future (",  // vatgate.js:119
-") — التسجيل بيتم قبل التفعيل مش بعده.":" ) — registration happens before activation, not after.",  // vatgate.js:119
-"إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «":"Disabling VAT is for the owner or the finance manager only — the role “",  // vatgate.js:140
-"سبب الإطفاء مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.":"The disabling reason is required (at least 5 characters) — it is recorded in the audit log.",  // vatgate.js:142
+") — التسجيل بيتم قبل التفعيل مش بعده.":") — registration happens before activation, not after.",  // vatgate.js:119
+"إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «":"Turning off VAT is for the owner or the finance manager only — the role «",  // vatgate.js:140
+"سبب الإطفاء مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.":"The reason for turning it off is required (at least 5 characters) — it is recorded in the audit.",  // vatgate.js:142
 "مقدّم العرض مطلوب":"The bidder is required",  // vipumbrella.js:162
 "إعدادات المظلة ناقصة:":"The umbrella settings are incomplete:",  // vipumbrella.js:178
 "— الميزة مش بتشتغل بأرقام افتراضية":"— the feature does not run on default figures",  // vipumbrella.js:178
@@ -113,14 +113,14 @@ const MAP = {
 "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
 "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
 "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot request transport. Contact the authorized person at your company.",
-"حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot manage the fleet. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot manage the fleet. Contact the authorised person at your company.",
 "حسابك لا يملك صلاحية إدارة الأسطول.":"Your account cannot manage the fleet.",
 "حسابك لا يملك صلاحية الأسطول.":"Your account cannot access the fleet.",
 "حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot access requests. Contact the authorized person at your company.",
 "حسابك لا يملك صلاحية على الحسابات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot access accounts. Contact the authorized person at your company.",
-"حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot approve trucks. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account has no permission to approve trucks. Contact your organisation's authorised person.",
 "حسابك لا يملك صلاحية الموافقة على التسوية. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot approve settlements. Contact the authorized person at your company.",
-"حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot add trucks or drivers. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot add trucks or drivers. Contact the authorised person at your company.",
 "حسابك لا يملك صلاحية دعوة سائقين. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot invite drivers. Contact the authorized person at your company.",
 "اكتب الاسم كامل":"Enter the full name",
 "اكتب مبلغ أكبر من صفر.":"Enter an amount greater than zero.",
@@ -460,7 +460,7 @@ const MAP = {
 "هذه الصفحة لحسابات الوكلاء فقط":"This page is for agent accounts only",
 "السجل غير موجود":"The record was not found",
 "نوع التقييم غلط":"The rating type is wrong",
-"هذا الرقم له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.":"This number already has an account. Sign in, and if you forgot your password contact us.",
+"هذا الرقم له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.":"This number already has an account. Sign in, and if you forgot the password contact us.",
 "حسابك لا يزال بانتظار مراجعة الشركة. سيُفعَّل بمجرد المراجعة.":"Your account is still awaiting the company's review. It will be activated once reviewed.",
 "حساب شريك من غير منح. المالك يظبط صلاحياته من شاشة الشركاء.":"A partner account with no grants. The owner sets its permissions from the partners screen.",
 "هذا الطلب ليس لك":"This request is not yours",

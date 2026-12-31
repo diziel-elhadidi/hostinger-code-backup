@@ -365,10 +365,10 @@ function withdraw(q, c, u, note, bad) {
     // قبل كده client_notified_at كان بيتكتب من إجراء «notified» اليدوي بس، فعدّاد الشاشة
     // (سطر ١١٥) كان بيفضل مفتوح للأبد والصف بيقول «لم يُبلَّغ» بعد ما بلّغنا.
     // السحب مايفشلش لو الإشعار وقع: الحالة بتتغير، والفرق بين «بلّغنا» و«مقدرناش نبلّغ» بيتسجل.
-    const sent = toClient(f, { title: 'المورد اعتذر عن عرضك', body: `${routeTxt(f)}: المورد الذي اخترته اعتذر عن التنفيذ. افتح التطبيق واختر عرضًا آخر.`, tag: 'offer-' + f.code + '-declined' });
+    const sent = toClient(f, { title: 'المورد اعتذر عن عرضك', title_en: 'The supplier withdrew your offer', body: `${routeTxt(f)}: المورد الذي اخترته اعتذر عن التنفيذ. افتح التطبيق واختر عرضًا آخر.`, body_en: `${routeTxt(f)}: the supplier you chose withdrew. Open the app and pick another offer.`, tag: 'offer-' + f.code + '-declined' });
     if (sent > 0) set(q.code, { client_notified_at: now, client_notified_by: who(u) });
     else D.audit(u.username, 'quote_withdraw_client_unnotified', 'offers', q.offer, { quote: q.code, recipients: (NT.party(f.client, 'offers') || []).length, via: 'withdraw' });
-    toStaff(READERS, f, { title: 'مورد انسحب بعد القبول', body: `${spn} • ${f.code} ${routeTxt(f)} • ${note}. بلّغ العميل.`, tag: q.code }); }
+    toStaff(READERS, f, { title: 'مورد انسحب بعد القبول', title_en: 'Supplier withdrew after acceptance', body: `${spn} • ${f.code} ${routeTxt(f)} • ${note}. بلّغ العميل.`, body_en: `${spn} • ${f.code} ${routeTxt(f)} • ${note}. Notify the client.`, tag: q.code }); }
   return { ok: true, status: ST.withdrawn };
 }
 

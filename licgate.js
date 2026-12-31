@@ -188,8 +188,8 @@ function alertStoreDown(entity, code, field) {
   const k = String(entity) + '|' + String(code) + '|' + String(field || '');
   if (_storeDown.has(k)) return;
   _storeDown.add(k);
-  try { D.audit('النظام', 'docs_gate_store_down_pass', String(entity), String(code || ''), { field: field || null, note: 'مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه' }); } catch (e) {}
-  try { const NT = require('./notify'); NT.notify(NT.staffExact(STAFF), { title: 'مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين', body: String(entity) + ' ' + String(code) + ': عدّى على اعتماد قديم (' + String(field || '') + ') والمخزن مش مقروء. راجع مستودع المستندات.', url: '/licgate.html', tag: 'docsstore-' + String(entity) + '-' + String(code), kind: 'license' }); } catch (e) {}
+  try { D.audit('النظام', 'docs_gate_store_down_pass', String(entity), String(code || ''), { field: field || null, note: 'مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه', note_en: 'Document store unreadable — the old approval passed with an alert' }); } catch (e) {}
+  try { const NT = require('./notify'); NT.notify(NT.staffExact(STAFF), { title: 'مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين', title_en: 'Document store unreadable — the document gate is letting approved parties through', body: String(entity) + ' ' + String(code) + ': عدّى على اعتماد قديم (' + String(field || '') + ') والمخزن مش مقروء. راجع مستودع المستندات.', body_en: String(entity) + ' ' + String(code) + ': passed on an old approval (' + String(field || '') + ') and the store is unreadable. Check the document store.', url: '/licgate.html', tag: 'docsstore-' + String(entity) + '-' + String(code), kind: 'license' }); } catch (e) {}
 }
 
 // تصنيف العميل — نفس قاعدة reqquote.clientClass (الحكم من client_class على الطرف)

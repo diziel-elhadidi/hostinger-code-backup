@@ -170,7 +170,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       }
       D.tx(() => { D.db.prepare('UPDATE drivers SET status=?, updated_at=?, updated_by=? WHERE code=?').run(st, D.now(), u.username, code);
         D.audit(u.username, on ? 'agent_driver_activate' : 'agent_driver_suspend', 'drivers', code, { agent: a.code, status: st, reason: why || null, open_trips: openTrips }); });
-      if (!on && openTrips > 0) { try { require('./notify').notify(require('./notify').staffExact(['admin', 'executive', 'ops']), { title: 'إيقاف سواق عليه رحلة جارية', body: `${d.name || code} اتوقف وفيه ${openTrips} رحلة مفتوحة — السبب: ${why}`, tag: 'drv-stop-' + code, type: 'trip' }); } catch (e) { } }
+      if (!on && openTrips > 0) { try { require('./notify').notify(require('./notify').staffExact(['admin', 'executive', 'ops']), { title: 'إيقاف سواق عليه رحلة جارية', title_en: 'Driver suspended with a trip in progress', body: `${d.name || code} اتوقف وفيه ${openTrips} رحلة مفتوحة — السبب: ${why}`, body_en: `${d.name || code} was suspended with ${openTrips} open trips — reason: ${why}`, tag: 'drv-stop-' + code, type: 'trip' }); } catch (e) { } }
       return send(res, 200, { ok: true, status: st }), true;
     }
     if (p[1] === 'drivers' && p[2] && p[3] === 'docs') {
