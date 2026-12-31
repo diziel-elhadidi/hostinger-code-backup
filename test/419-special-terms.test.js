@@ -3,7 +3,7 @@
 // بند ٤١٩ — صفحة الطلب: خانة الشروط الخاصة + طباعتها على عرض السعر والبوليصة
 //
 // الموجود قبل الشغل: الخانة في نموذج الطلب (public/app.js) + طباعتها على البوليصة (bol.js).
-// الناقص: عرض السعر المطبوع (public/snt-quote.html — الـ٤ صفحات A4) كان مش بياخد الشروط
+// الناقص: عرض السعر المطبوع (private/snt-quote.html — الـ٤ صفحات A4) كان مش بياخد الشروط
 // الخاصة خالص، فكانت بتتكتب على الطلب وتضيع من العرض اللي بيتبعت للعميل.
 //
 // الاختبار بيشغّل ريندر عرض السعر فعليًا (بـ DOM مزيّف) ويتأكد إن الشروط بتظهر لما تكون
@@ -20,7 +20,7 @@ const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x ? ' —
 const ROOT = path.join(__dirname, '..');
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const BOL = fs.readFileSync(path.join(ROOT, 'bol.js'), 'utf8');
-const QH = fs.readFileSync(path.join(ROOT, 'public', 'snt-quote.html'), 'utf8');
+const QH = fs.readFileSync(path.join(ROOT, 'private', 'snt-quote.html'), 'utf8');
 
 // ---------- ١) خانة الطلب: الحقل موجود وبيتبعت مع الطلب ----------
 ok(/شروط خاصة على الطلب/.test(APP), 'خانة «شروط خاصة على الطلب» موجودة في نموذج الطلب');

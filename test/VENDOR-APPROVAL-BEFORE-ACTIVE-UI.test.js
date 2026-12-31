@@ -33,7 +33,7 @@ D.db.prepare("INSERT INTO parties(code,name,type,status,approval,phone,created_a
 D.db.prepare("INSERT INTO parties(code,name,type,status,approval,phone,created_at) VALUES('SP-UI3','مزود معتمد','مورد','نشط','معتمد','01000000003','2026-12-01 09:00:00')").run();
 D.db.prepare("UPDATE users SET party='SP-UI3' WHERE username=?").run(VENDOR);
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'approval.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'approval.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'approval.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 
@@ -104,7 +104,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(!V.doc.querySelector('[data-act="approve"]'), '١٣) مفيش زرار اعتماد معروض لحساب المزود');
 
     // ١٣) الشاشة موجودة ومربوطة بملفها (مش شاشة وهمية)
-    ok(fs.existsSync(path.join(ROOT, 'public', 'vendor', 'approval.html')) && /vendor\/approval\.js/.test(HTML), '١٤) الصفحة موجودة وبتحمّل سكربتها', 'public/vendor/approval.html');
+    ok(fs.existsSync(path.join(ROOT, 'private', 'vendor', 'approval.html')) && /vendor\/approval\.js/.test(HTML), '١٤) الصفحة موجودة وبتحمّل سكربتها', 'private/vendor/approval.html');
     // ١٥) الصفحة نفسها بتتقدم من السيرفر (مش ملف على الرف بس)
     const pg = await call('GET', '/vendor/approval.html', { cookie: A.ck });
     ok(pg.status === 200 && /اعتماد المزودين/.test(String(pg.body)), '١٥) السيرفر بيقدّم الشاشة فعلاً', pg.status);

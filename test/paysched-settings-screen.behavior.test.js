@@ -63,7 +63,7 @@ function call(method, url, body, cookie) {
   ok(g0.status === 200 && g0.json && Math.abs(+g0.json.deposit - 10) < 1e-9, 'PAY_SCHED-SCREEN: GET /api/settings/pay-sched بيرجّع العربون الحالي (١٠٪)', { status: g0.status, body: String(g0.body).slice(0, 120) });
 
   // ٣) الصفحة بتتخدم وفيها الخانات التلاتة
-  const pageSrc = (() => { try { return require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'paysched-settings.html'), 'utf8'); } catch (e) { return ''; } })();
+  const pageSrc = (() => { try { return require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'private', 'paysched-settings.html'), 'utf8'); } catch (e) { return ''; } })();
   ok(/id="deposit"/.test(pageSrc) && /id="after_load"/.test(pageSrc) && /id="before_unload"/.test(pageSrc) && /PaySchedSettings\.buildBody/.test(pageSrc), 'PAY_SCHED-SCREEN: الصفحة موجودة وفيها الخانات التلاتة وبتستخدم وحدة الشاشة', String(pageSrc.length));
 
   // ٤) الجسم اللي الشاشة بتبنيه بيتحفظ فعلًا

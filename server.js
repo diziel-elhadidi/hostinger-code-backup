@@ -5471,7 +5471,9 @@ function hiddenPath(req, res, url) {
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); return true;
 }
 // بند ٤٧ (قرار ج): ملفات داخلية لا تُقدّم إلا بجلسة موظفين. share.html وreport.html شاشات عامة، وليست هنا.
-const INTERNAL_PATH = /^\/(agents-roster\.json|aihq-agents\.json|plan4\.html|proto\/client\.html|partner-preview\/flutter\.js\.map|site-preview(-v1)?\/hq(\/.*)?)$/i;
+// SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): proto/client.html اتشال من هنا — بقى في PRIV_PAGES (نفس الحماية،
+// ورد موحد ٤٠٣ للمجهول بدل ٤٠١، والملف نفسه اتنقل private/ فمفيش نسخة ستاتيك بتتخدم قبله).
+const INTERNAL_PATH = /^\/(agents-roster\.json|aihq-agents\.json|plan4\.html|partner-preview\/flutter\.js\.map|site-preview(-v1)?\/hq(\/.*)?)$/i;
 function isStaffReq(req) { try { const u = getUser(req); return !!u && !EXT_ROLES_CK.includes(String(u.role)); } catch (e) { return false; } }
 // TRIP-STAGES-WITH-VALUES (٢٨ ديسمبر ٢٠٢٦): instance واحدة عند الإقلاع — create() بتعمل DDL جوّاها.
 const SV_STAGES = (() => {
@@ -5683,7 +5685,7 @@ function serveStatic(req, res, url) {
   const appVFile = /^\/app\.[a-f0-9]{6,40}\.js$/.test(pth);   // 2026-12-07: اسم ملف فيه رقم النسخة -> كاش طويل على الـCDN
   // 2026-12-17 (بند 496 — الموانع): /privacy و/en/privacy بيوصلوا فعليًا لـpublic/privacy.html وpublic/en/privacy.html
   // (سياسة كاملة ٢٦٢/١٧٣ سطر فيها قسم ٩ "مدة الاحتفاظ" منفَّذ في retention.js — بند 490). مفيش "جاري التجهيز للنشر" في الشجرة.
-  let f = appVFile ? '/app.js' : driver ? '/track.html' : /^\/s\/[A-Za-z0-9_-]{20,}$/.test(pth) ? '/share.html' : pth === '/' ? '/index.html' : pth === '/agent-acq' || pth === '/agent-acq/' ? '/agent-acq/index.html' : pth === '/manager' || pth === '/manager/' ? '/manager/index.html' : pth === '/defects' || pth === '/defects/' ? '/defects/index.html' : pth === '/cand-rules' || pth === '/cand-rules/' ? '/cand-rules/index.html' : pth === '/owner-hub' || pth === '/owner-hub/' ? '/owner-hub/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/terms' ? '/terms.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : pth === '/cargo' ? '/cargo.html' : pth === '/heavy-transport-egypt' ? '/heavy-transport-egypt.html' : pth === '/international' ? '/international.html' : pth === '/trucks' ? '/trucks.html' : pth === '/prices' ? '/prices.html' : pth === '/routes' ? '/routes.html' : pth === '/verify' || pth === '/verify/' ? '/verify.html' : pth === '/recover' || pth === '/recover/' ? '/recover.html' : pth === '/faq' ? '/faq.html' : pth === '/how-we-work' ? '/how-we-work.html' : webapp && !/\.[a-z0-9]+$/i.test(pth) ? pth.replace(/\/$/, '') + '/index.html' : pth; const full = path.normalize(path.join(PUB, f));
+  let f = appVFile ? '/app.js' : driver ? '/track.html' : /^\/s\/[A-Za-z0-9_-]{20,}$/.test(pth) ? '/share.html' : pth === '/' ? '/index.html' : pth === '/agent-acq' || pth === '/agent-acq/' ? '/agent-acq/index.html' : pth === '/manager' || pth === '/manager/' ? '/manager/index.html' : pth === '/defects' || pth === '/defects/' ? '/defects/index.html' : pth === '/cand-rules' || pth === '/cand-rules/' ? '/cand-rules/index.html' : pth === '/owner-hub' || pth === '/owner-hub/' ? '/owner-hub/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/terms' ? '/terms.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/team' || pth === '/team/' ? '/team/index.html' : pth === '/guide' || pth === '/guide/' ? '/guide/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : pth === '/cargo' ? '/cargo.html' : pth === '/heavy-transport-egypt' ? '/heavy-transport-egypt.html' : pth === '/international' ? '/international.html' : pth === '/trucks' ? '/trucks.html' : pth === '/prices' ? '/prices.html' : pth === '/routes' ? '/routes.html' : pth === '/verify' || pth === '/verify/' ? '/verify.html' : pth === '/recover' || pth === '/recover/' ? '/recover.html' : pth === '/faq' ? '/faq.html' : pth === '/how-we-work' ? '/how-we-work.html' : webapp && !/\.[a-z0-9]+$/i.test(pth) ? pth.replace(/\/$/, '') + '/index.html' : pth; const full = path.normalize(path.join(PUB, f));
   // 2026-12-11: منع تحميل أي نسخة احتياطية/لوج حتى لو موجودة على الديسك — الفحص قبل أي قراءة، وبعد فك الترميز
   { let dec = String(f); try { dec = decodeURIComponent(dec); } catch (e) {}
     if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$))/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
@@ -5694,15 +5696,20 @@ function serveStatic(req, res, url) {
   // نسخة من أي مسار في PRIV_PAGES تحت public/. التيست test/sec-priv-pages-guard.test.js بيحرس القاعدة دي.
   // والقايمة دي هي حراسة الدور الوحيدة — مفيش .htaccess بيمنع، لأن المنع على مستوى الويب سيرفر
   // بيمنع الموظف المصرح كمان (Node مش هيشوف الطلب).
-  { const PRIV_PAGES = { '/owner-hub/index.html': 1, '/agent-acq/index.html': 1, '/manager/index.html': 1, '/defects/index.html': 1, '/cand-rules/index.html': 1, '/docscore.html': 1, '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/room.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/trackpub.html': 1, '/chat.html': 1, '/notiftypes.html': 1 };
+  { const PRIV_PAGES = { '/agent-acq/index.html': 1, '/agent-wa.html': 1, '/assigngate.html': 1, '/assistant.html': 1, '/cand-rules/index.html': 1, '/changelog.html': 1, '/chat.html': 2, '/contract-expiry.html': 1, '/control.html': 1, '/dash.html': 1, '/decisions.html': 1, '/defects/index.html': 1, '/depts.html': 1, '/docs.html': 1, '/docscore.html': 1, '/gates.html': 1, '/guide/index.html': 1, '/hq.html': 1, '/insure-renewals.html': 1, '/invoice-queue.html': 1, '/key-accounts.html': 1, '/manager/index.html': 1, '/mock-req.html': 1, '/notiftypes.html': 1, '/owner-hub/index.html': 1, '/parts.html': 1, '/paysched-settings.html': 1, '/person.html': 1, '/persons.html': 1, '/price-policy.html': 1, '/pricing-calc.html': 1, '/proto/client.html': 1, '/room.html': 1, '/snt-quote.html': 1, '/snt/quote.html': 1, '/staff-reports.html': 1, '/team/index.html': 1, '/today-mock-en.html': 1, '/today-mock.html': 1, '/trackpub.html': 1, '/vendor/accesslog.html': 3, '/vendor/approval.html': 3, '/vendor/catalog-approve.html': 3, '/vendor/catalog.html': 3, '/vendor/credit.html': 3, '/vendor/docs.html': 3, '/vendor/invoice.html': 3, '/vendor/match.html': 3, '/vendor/myquotes.html': 3, '/vendor/prices.html': 3, '/vendor/quotes.html': 3, '/vendor/refunds.html': 3, '/vendor/roles.html': 3, '/vendor/settle.html': 3, '/vendor/suspend.html': 3, '/vendor/trucks.html': 3, '/weigh/index.html': 2 };
 const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how-we-work.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/verify.html', '/faq.html', '/cargo.html', '/heavy-transport-egypt.html', '/international.html', '/trucks.html', '/prices.html', '/routes.html', '/pod-verify.html']);   // UI-325: صفحات الموقع التعريفية كانت بتطلب تسجيل دخول
     const bn = String(f);
     if (PRIV_PAGES[bn]) {
       const pu = getUser(req);
       const EXT_ROLES_P = ['portal', 'driver', 'applicant', 'agent'];
-      const anyUser = bn === '/chat.html';   // شات الرحلة يستخدمه السواق والعميل أيضًا — جلسة فقط وليست ستاف
-      if (!pu || (!anyUser && EXT_ROLES_P.includes(String(pu.role)))) {
+      // SEC-PRIV-PAGES-SCOPES (١ يناير ٢٠٢٧): النطاق في قيمة القايمة: ١ = ستاف بس (الافتراضي) ·
+      // ٢ = أي جلسة (شات الرحلة للسواق والعميل، وتذكرة الميزان) · ٣ = ستاف أو بوابة المزود (role=portal).
+      // النطاق ٢/٣ مش تخفيف للستاف — ده تصريح الدور الصح لكل صفحة بدل ما تتقفل على أهلها.
+      const scope = Number(PRIV_PAGES[bn]) || 1;
+      const allowed = !!pu && (scope === 2 || (scope === 3 && String(pu.role) === 'portal') || !EXT_ROLES_P.includes(String(pu.role)));
+      if (!allowed) {
         const msg = pu ? 'هذه الصفحة لحسابات الستاف فقط.' : 'سجّل الدخول الأول.';
+        // نفس الرد للمجهول وللدور الغلط — مفيش تسريب لوجود الصفحة أو لنوع الحساب المطلوب.
         // SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧، أمر main): الزائر المجهول والجلسة اللي دورها مش ستاف الاتنين ٤٠٣.
         // كان ٤٠١ للمجهول — ومفيش WWW-Authenticate في الرد، فـ٤٠١ كان بيوعد بتحدي مش موجود؛ والفحص المطلوب
         // على برود بيقيس ٤٠٣. الرسالة زي ما هي (سجّل الدخول الأول / الصفحة للستاف بس).
@@ -6206,7 +6213,10 @@ async function handle(req, res) {
   if (req.method === 'GET' || req.method === 'HEAD') { if (/^\/staff\/?$/.test(String(url.pathname || ''))) { res.writeHead(302, { Location: '/app/staff/', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); } }
   if (url.pathname === '/site-preview' || url.pathname.startsWith('/site-preview/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview'); return; }   // معاينة صفحة الهبوط (test بس)
   if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
-  if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
+  // SEC-PRIV-PAGES-403 (١ يناير ٢٠٢٧): /guide/ (و/guide و/guide/index.html) بقى صفحة داخلية محمية —
+  // بيفضل يمشي لحد serveStatic عشان PRIV_PAGES يفحص الجلسة والدور ويخدمها من private/.
+  // باقي مجلد /guide/ (صور وأصول الدليل) زي ما هو من مجلد المعاينة.
+  if ((url.pathname === '/guide' || url.pathname.startsWith('/guide/')) && !/^\/guide(\/index\.html)?\/?$/.test(url.pathname)) { servePreview(req, res, url, 'guide'); return; }
   if (url.pathname === '/preview' || url.pathname.startsWith('/preview/')) { servePreview(req, res, url, 'preview'); return; }   // معاينة صفحة الهبوط: مجلد ثابت public/preview (طلب Main 2026-12-08)   // الدليل التفاعلي (test)
   // INFRA-STAGING-NOT-MEASURABLE (٢٥ ديسمبر ٢٠٢٦): توكن بروب للستيدج.
   // الحماية الأصلية Basic Auth ما اتشالتش: الهيدر `X-DZ-Probe` بيعمل استثناء عند الويب سيرفر

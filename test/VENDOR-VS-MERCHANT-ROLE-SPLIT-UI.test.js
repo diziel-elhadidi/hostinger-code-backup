@@ -30,7 +30,7 @@ const VID = mkUser('01001119891', 'portal', 'SP-R1');
 D.db.prepare("INSERT INTO parties(code,name,type,status,approval) VALUES('SP-R1','مزود أدوار','مورد','نشط','معتمد')").run();
 D.db.prepare("INSERT INTO account_role_links(user_id,party,role,set_by,at) VALUES(?,?,?,?,?)").run(VID, 'SP-R1', 'supplier', 'seed', '2026-12-01');
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'roles.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'roles.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'roles.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

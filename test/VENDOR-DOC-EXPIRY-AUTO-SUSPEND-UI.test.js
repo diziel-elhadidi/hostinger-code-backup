@@ -33,7 +33,7 @@ D.db.prepare("INSERT INTO parties(code,name,type,status,approval,phone) VALUES('
 D.db.prepare("INSERT INTO vendor_docs(party,doc,expires_at) VALUES('SP-D1','السجل التجاري','2027-06-30')").run();
 D.db.prepare("INSERT INTO vendor_docs(party,doc,expires_at) VALUES('SP-D1','رخصة النقل البري','2026-12-20')").run();
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'docs.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'docs.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'docs.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

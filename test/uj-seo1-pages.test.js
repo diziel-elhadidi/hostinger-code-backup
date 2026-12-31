@@ -70,7 +70,7 @@ const STATIC = {
   '/routes': 'public/routes.html',
   '/international': 'public/international.html',
   '/heavy-transport-egypt': 'public/heavy-transport-egypt.html',
-  '/guide': 'public/guide/index.html',
+  '/guide': 'private/guide/index.html',
   '/en/privacy': 'public/en/privacy.html',
 };
 

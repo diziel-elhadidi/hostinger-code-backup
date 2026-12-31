@@ -73,7 +73,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(readOk === 200, '١٠) والقراءة نفسها كملت عادي (٢٠٠)', String(readOk));
 
     // ١١) الشاشة: الموظف بيعرض السجل
-    const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'accesslog.html'), 'utf8');
+    const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'accesslog.html'), 'utf8');
     const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'accesslog.js'), 'utf8');
     const dom = new JSDOM(HTML, { url: 'https://dashboard.diziel.app/vendor/accesslog.html', runScripts: 'outside-only', pretendToBeVisual: true });
     dom.window.fetch = (url) => call('GET', String(url), { cookie: staffCk }).then((r) => ({ ok: r.status >= 200 && r.status < 300, status: r.status, text: () => Promise.resolve(String(r.body == null ? '' : r.body)) }));

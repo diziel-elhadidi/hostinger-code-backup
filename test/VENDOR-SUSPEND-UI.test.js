@@ -29,7 +29,7 @@ mkUser('adm1499', 'admin');
 mkUser('ops1499', 'operations');
 D.db.prepare("INSERT INTO parties(code,name,type,status,approval) VALUES('SP-S9','مزود إيقاف','مورد','نشط','معتمد')").run();
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'suspend.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'suspend.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'suspend.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

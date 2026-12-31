@@ -73,7 +73,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   // ---------- ٤) /price-policy ----------
   const pp = await H.call('GET', '/api/price-policy/settings', { cookie: ckO });
   ok(pp.status === 200 && pp.json && pp.json.agent_commission && pp.json.agent_commission.ar === '٣٪', 'api سياسة السعر بيرجّع النسبة من الإعداد', pp.json && pp.json.agent_commission);
-  const page = fs.readFileSync(path.join(ROOT, 'public', 'price-policy.html'), 'utf8');
+  const page = fs.readFileSync(path.join(ROOT, 'private', 'price-policy.html'), 'utf8');
   ok(page.indexOf("api('settings')") > 0, 'صفحة سياسة السعر بتسحب النسبة من الـAPI');
   ok(!/عمولة الوكيل:\s*[٠-٩\d]+\s*٪/.test(page), 'مفيش نسبة مكتوبة في نص الصفحة');
 

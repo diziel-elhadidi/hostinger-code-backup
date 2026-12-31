@@ -101,7 +101,7 @@ ok(/\.lx-disc\{[^}]*font-size:13\.5px/.test(STYLE), 'style.css: مقاس نص ا
 ok(/@media \(max-width:640px\)\{\.lx-disc\{font-size:12\.5px\}\}/.test(STYLE), 'style.css: الموبايل 12.5px');
 
 // ---------- ٦) عرض السعر المطبوع (بند ٤١٩) ----------
-const SQ = rd('public/snt-quote.html');
+const SQ = rd('private/snt-quote.html');
 ok(SQ.indexOf('class="q-disc"') > 0 && SQ.indexOf(AR) > 0, 'snt-quote: الفقرة تحت الإجمالي');
 ok(SQ.indexOf('class="q-disc"') > SQ.indexOf('class="note">جميع الأسعار'), 'snt-quote: تحت سطر الإجمالي مباشرة');
 ok(/\.q-disc \{[^}]*font-size: 12px/.test(SQ), 'snt-quote: 12px (مش أصغر)');

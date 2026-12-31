@@ -52,8 +52,8 @@ const _opsK = ((APP.match(/\['التشغيل',\s*\[([^\]]*)\]/) || [])[1] || '')
   ok(/k === 'parts' \? \(!!m\.user\.is_owner \|\| \['admin', 'executive', 'operations'/.test(APP), 'الصلاحية: قطع الغيار زي canRead في parts.js');
 
   ['projects', 'keyaccounts'].forEach((n) => ok(!fs.existsSync(path.join(__dirname, '..', 'public', n + '.html')), 'مفيش public/' + n + '.html (الشاشة جوه app.js)'));
-  // public/parts.html قديم وموجود أصلًا في الشجرة — بياخد ٤٠٤ لأي مستخدم مسجل، والشاشة الجديدة جوه app.js هي اللي بتوصل للمخزون.
-  ok(/k === 'parts'\) await pageParts\(main\)/.test(APP), 'قطع الغيار: الشاشة جوه app.js (مش معتمدة على public/parts.html القديم)');
+  // private/parts.html قديم وموجود أصلًا في الشجرة — بياخد ٤٠٤ لأي مستخدم مسجل، والشاشة الجديدة جوه app.js هي اللي بتوصل للمخزون.
+  ok(/k === 'parts'\) await pageParts\(main\)/.test(APP), 'قطع الغيار: الشاشة جوه app.js (مش معتمدة على private/parts.html القديم)');
 
   // ============ ٢) كبار العملاء — السلوك ============
   const KA = require('../keyaccounts');

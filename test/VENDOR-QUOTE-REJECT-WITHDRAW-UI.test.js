@@ -36,7 +36,7 @@ D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,price,status,accep
 D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,price,status,accepted_at,cancel_until,accepted_via,take) VALUES('QW-2','OF-W1','SP-W1',1300,'مقبول',?,?,'المورد',1)").run(past, past);
 D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,price,status,accepted_at,cancel_until,accepted_via,take) VALUES('QW-3','OF-W1','SP-W2',1100,'مقبول',?,?,'المورد',1)").run(future, future);
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'myquotes.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'myquotes.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'myquotes.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

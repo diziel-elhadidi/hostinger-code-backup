@@ -33,7 +33,7 @@ D.db.prepare("INSERT INTO trucks(code,head_plate,status,supplier) VALUES('TR-T1'
 // ربط نشط مبدئي مسجّل في التاريخ (زي ما بيحصل من شاشة الربط نفسها)
 D.db.prepare("INSERT INTO vendor_truck_links(truck,supplier,status,from_at,by_user,reason,created_at,updated_at) VALUES('TR-T1','SP-T1','نشط','2026-12-01T08:00:00Z','seed','ربط أولي','2026-12-01T08:00:00Z','2026-12-01T08:00:00Z')").run();
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'trucks.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'trucks.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'trucks.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

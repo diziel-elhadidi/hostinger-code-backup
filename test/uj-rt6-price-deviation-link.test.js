@@ -2,7 +2,7 @@
 // ============================================================================
 // test/uj-rt6-price-deviation-link.test.js — بند UJ-RT-6: «تقرير انحراف الأسعار».
 //
-// المشكلة قبل الإصلاح: التقرير والراوت والصفحة (public/price-policy.html) كانوا شغالين،
+// المشكلة قبل الإصلاح: التقرير والراوت والصفحة (private/price-policy.html) كانوا شغالين،
 // بس الصفحة مش مربوطة بأي قائمة في اللوحة — يعني مفيش طريق ليها من غير كتابة الرابط بالإيد.
 // الإصلاح: بند «انحراف الأسعار» في قسم «التقارير والضرايب» + بطاقة في شاشة التقارير
 // + صلاحية مالية صريحة (مش وقوع على !!E[k]).
@@ -32,7 +32,7 @@ ins('price_log', { kind: 'نقلة', side: 'عميل', party: 'CL-6', from_place
 
   // الصفحة موجودة وبتحمل التقرير
   const fs = require('node:fs'), path = require('node:path');
-  const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'price-policy.html'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'private', 'price-policy.html'), 'utf8');
   ok(page.includes("api('deviation')"), 'صفحة price-policy.html بتنادي deviation');
 
   // الربط بالقائمة: البند موجود + ليه href للصفحة + داخل قسم التقارير + صلاحية صريحة

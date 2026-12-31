@@ -31,7 +31,7 @@ mkUser('01001119941', 'portal', 'SP-C1');
 D.db.prepare("INSERT INTO parties(code,name,type,status,approval) VALUES('SP-C1','مزود ائتمان','مورد','نشط','معتمد')").run();
 D.db.prepare("INSERT INTO parties(code,name,type,status,approval) VALUES('SP-C2','مزود تاني','مورد','نشط','معتمد')").run();
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'credit.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'credit.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'credit.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -32,7 +32,7 @@ D.db.prepare("INSERT INTO parties(code,name,type,status,approval) VALUES('SP-S3'
 D.db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,total,status,created_at) VALUES('INV-S1','SP-S3','مزود تسوية','2026-12-10',1000,'مفتوحة','2026-12-10T09:00:00Z')").run();
 D.db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,total,status,created_at) VALUES('INV-S2','SP-S3','مزود تسوية','2026-12-20',500,'مفتوحة','2026-12-20T09:00:00Z')").run();
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'settle.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'settle.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'settle.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

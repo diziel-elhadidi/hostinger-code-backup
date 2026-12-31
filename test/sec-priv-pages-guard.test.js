@@ -19,9 +19,12 @@ const H = require('./_evharness').boot('privpages');
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const mm = SRC.match(/const PRIV_PAGES = \{([^}]*)\}/);
-const PATHS = mm ? [...mm[1].matchAll(/'(\/[^']+)'/g)].map((x) => x[1]) : [];
+// النطاق في قيمة القايمة: ١ = ستاف · ٢ = أي جلسة · ٣ = ستاف أو بوابة المزود
+const SCOPE = {};
+const PATHS = mm ? [...mm[1].matchAll(/'(\/[^']+)':\s*(\d+)/g)].map((x) => { SCOPE[x[1]] = Number(x[2]); return x[1]; }) : [];
 // chat.html هو الوحيد المسموح لأي جلسة (السواق والعميل بيفتحوه) — الباقي ستاف بس
-const ANY_SESSION = new Set(['/chat.html']);
+const ANY_SESSION = new Set(PATHS.filter((p) => SCOPE[p] === 2));
+const VENDOR_OK = new Set(PATHS.filter((p) => SCOPE[p] === 3));
 // ٤ مداخل في PRIV_PAGES مالهاش ملف لا في public ولا في private من قبل الفيكس ده (اتأكدنا على 3308fd1c).
 // يعني صفحة ميتة بترد ٤٠٤ للموظف كمان — مش تسريب، ومش شغل الباتش ده. بنثبتها هنا عشان أي مدخل جديد
 // من غير ملف يبان كفشل بدل ما يعدي.
@@ -59,23 +62,30 @@ const KNOWN_DEAD = ['/changelog.html', '/docs.html', '/today-mock.html', '/today
   }
   H.ok('SEC-PRIV-PAGES: نفس المسارات ٢٠٠ للدور الصح ومعاها X-Frame-Options DENY و no-store', bad.length === 0, bad.join(' , '));
 
-  // ---------- ٤) الدور الخارجي = ٤٠٣ ----------
+  // ---------- ٤) كل دور بياخد اللي ليه بس ----------
   const ext = [];
   for (const role of ['driver', 'portal']) {
     const ck = H.sess(H.user('qa.sec' + role, role));
     for (const p of PATHS) {
       const r = await H.call('GET', p, { cookie: ck });
-      const want = ANY_SESSION.has(p) ? 200 : 403;
+      const want = ANY_SESSION.has(p) || (role === 'portal' && VENDOR_OK.has(p)) ? 200 : 403;
       if (r.status !== want) ext.push(role + ' ' + p + '=' + r.status + ' (المتوقع ' + want + ')');
     }
   }
-  H.ok('SEC-PRIV-PAGES: دور خارجي (سواق/عميل) = ٤٠٣، وchat.html بس مسموح بأي جلسة', ext.length === 0, ext.join(' , '));
+  H.ok('SEC-PRIV-PAGES: سواق/عميل = ٤٠٣ على صفحات الستاف، و٢٠٠ على نطاق «أي جلسة»، والمزود (portal) ٢٠٠ على صفحات /vendor/ بس',
+    ext.length === 0, ext.join(' , '));
 
   // ---------- ٥) المسار النضيف البديل ----------
   const aliasAnon = await H.call('GET', '/staff/reports', {});
   H.ok('SEC-PRIV-PAGES: /staff/reports (من غير .html) بيرد ٤٠٣ لمجهول', aliasAnon.status === 403, aliasAnon.status);
   const aliasStaff = await H.call('GET', '/staff/reports', { cookie: staff });
   H.ok('SEC-PRIV-PAGES: /staff/reports بيرد ٢٠٠ للموظف', aliasStaff.status === 200, aliasStaff.status);
+  // اختصارات المجلدات الجديدة: /team/ و/guide/ لازم يعدّوا على نفس الحراسة مش يبقوا ٤٠٤
+  for (const a of ['/team/', '/guide/', '/weigh/']) {
+    const ra = await H.call('GET', a, {});
+    const rs = await H.call('GET', a, { cookie: staff });
+    H.ok('SEC-PRIV-PAGES: ' + a + ' محمي (مجهول ٤٠٣) وبيتفتح للموظف (٢٠٠)', ra.status === 403 && rs.status === 200, 'anon=' + ra.status + ' staff=' + rs.status);
+  }
 
   H.done();
 })().catch((e) => { console.log('FAIL ' + (e && e.stack || e)); process.exit(1); });

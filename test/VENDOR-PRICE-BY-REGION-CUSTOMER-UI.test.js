@@ -34,7 +34,7 @@ VP.setRule({ party: 'SP-P1', item: 'رمل', scope_type: 'default', price: 500 }
 VP.setRule({ party: 'SP-P1', item: 'رمل', scope_type: 'region', scope_value: 'الجيزة', price: 450 }, U);
 VP.setRule({ party: 'SP-P1', item: 'رمل', scope_type: 'customer', scope_value: 'CD-P1', price: 400 }, U);
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'prices.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'prices.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'prices.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

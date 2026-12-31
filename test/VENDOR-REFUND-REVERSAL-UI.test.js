@@ -35,7 +35,7 @@ const E1 = D.db.prepare("SELECT id FROM gl_entries WHERE no='GL-1'").get().id;
 const E2 = D.db.prepare("SELECT id FROM gl_entries WHERE no='GL-2'").get().id;
 D.db.prepare("INSERT INTO gl_lines(entry_id,seq,account_code,party_code,debit,credit) VALUES(?,?,?,?,?,?)").run(E1, 1, '2100', 'SP-F1', 0, 1500);
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'refunds.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'refunds.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'refunds.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

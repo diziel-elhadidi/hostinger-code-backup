@@ -33,7 +33,7 @@ D.db.prepare("INSERT INTO offers(code,client,from_place,to_place,cargo,status,da
 D.db.prepare("INSERT INTO operations(code,offer,start_date,status,s_rate,cargo,tons) VALUES('OP-M1','OF-M1','2026-12-28','في الطريق',3500,'حديد',20)").run();
 D.db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,total,status,op_code,created_at) VALUES('INV-M1','SP-M1','مزود مطابقة','2026-12-28',3500,'مفتوحة','OP-M1','2026-12-28T09:00:00Z')").run();
 
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'match.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'private', 'vendor', 'match.html'), 'utf8');
 const JS = fs.readFileSync(path.join(ROOT, 'public', 'vendor', 'match.js'), 'utf8');
 const cookieOf = (r) => { const sc = r.headers && (r.headers['Set-Cookie'] || r.headers['set-cookie']); const a = Array.isArray(sc) ? sc : (sc ? [sc] : []); return a.map((x) => String(x).split(';')[0]).join('; '); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
