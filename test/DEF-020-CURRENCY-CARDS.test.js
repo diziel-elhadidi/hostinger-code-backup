@@ -91,6 +91,15 @@ const run = (code) => vm.runInContext(code, ctx);
   // ١٩) مفيش EGP ظاهر في الشاشة العربية كلها
   ok(!/EGP/.test(doc.body.textContent || ''), '١٩) الشاشة العربية مفيهاش «EGP» ظاهر', (doc.body.textContent || '').match(/EGP[^\n]{0,20}/));
 
+  // ٢٠-٢٢) قرار محمد ٣١/١٢/٢٠٢٦ (مصدر 317772422): كارت «حالة الائتمان» اتشال من شاشة حساب العميل — عرض بس،
+  //        ومنطق الائتمان في السيرفر والبيانات زي ما هو.
+  const labels = cards.map((c) => (c.querySelector('.l') || {}).textContent || '');
+  ok(!labels.some((l) => /حالة الائتمان|حد ائتماني/.test(l)), '٢٠) كارت «حالة الائتمان» مش موجود في الشاشة (قرار محمد ٣١/١٢ — 317772422)', labels.join(' | '));
+  ok(!/حالة الائتمان|لا يوجد حد ائتماني/.test(doc.body.textContent || ''), '٢١) نص «حالة الائتمان» مش ظاهر في أي مكان بالشاشة', (doc.body.textContent || '').match(/حالة الائتمان[^\n]{0,20}/));
+  ok(labels.some((l) => /المطلوب سداده/.test(l)) && labels.some((l) => /إجمالي الدفعات/.test(l)), '٢٢) باقي كروت الحساب موجودة زي ما هي', labels.join(' | '));
+  // ٢٣) بيانات الائتمان لسه بترجع من السيرفر للشاشة (اتشال العرض بس، مش البيانات)
+  ok(!!STMT.credit_status && run('S.meta && typeof S.meta === "object"'), '٢٣) رد السيرفر لسه فيه credit_status — العرض اتشال بس', STMT.credit_status);
+
   console.log('\nDEF-020: ' + pass + ' ✓ / ' + fail + ' ✗');
   try { dom.window.close(); } catch (e) { }
   process.exit(fail ? 1 : 0);
