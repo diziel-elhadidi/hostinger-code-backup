@@ -261,7 +261,7 @@ function deleteAccount(kind, code, opts) {
       const refs = [c.party, c.driver, c.agent, c.employee].filter(Boolean);
       for (const ref of refs) {
         const rows = db.prepare("SELECT id,stored FROM attachments WHERE ref_code=? AND entity IN ('parties','drivers','agents','employees','users')").all(ref);
-        for (const r of rows) { if (r.stored) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', r.stored), 'حذف حساب: مرفق شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } db.prepare('DELETE FROM attachments WHERE id=?').run(r.id); res.deleted.attachments = (res.deleted.attachments || 0) + 1; }
+        for (const r of rows) { if (r.stored) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', r.stored), 'حذف حساب: مرفق شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } require('./db').deleteAttachment(r.id); res.deleted.attachments = (res.deleted.attachments || 0) + 1; }
       }
     }
     // مستندات رفعها هو ومش مربوطة بسجل مالي

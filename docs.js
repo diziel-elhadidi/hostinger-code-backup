@@ -201,7 +201,7 @@ async function route(ctx) {
     const a = D.db.prepare("SELECT id,name,created_by FROM attachments WHERE id=? AND entity='parties' AND ref_code=?").get(+p[2], who.code);
     if (!a) throw nf('المستند غير موجود');
     if (String(a.created_by || '') !== String(u.username)) throw forbid('يمكنك حذف المستندات التي رفعتها فقط.');
-    D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id);
+    D.deleteAttachment(a.id);   // DOC-ACCESS-FK-DANGLING: بيقفل طلبات الإذن المعلّقة الأول
     D.audit(u.username, 'portal_doc_delete', 'parties', who.code, { id: a.id, name: a.name });
     return send(res, 200, { ok: true }), true;
   }

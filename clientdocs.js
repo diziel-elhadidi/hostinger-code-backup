@@ -97,7 +97,7 @@ function remove({ u, id }) {
   opsOnly(u);
   const a = D.withTest(() => D.db.prepare('SELECT * FROM attachments WHERE id=?').get(Number(id)));
   if (!a || String(a.source || '') !== SOURCE) throw err(404, 'المستند غير موجود في مستندات ديزل على العملاء.', 'NOT_FOUND');
-  D.withTest(() => D.db.prepare('DELETE FROM attachments WHERE id=?').run(Number(id)));
+  D.withTest(() => D.deleteAttachment(Number(id)));   // DOC-ACCESS-FK-DANGLING
   try { fs.unlinkSync(path.join(filesDir(), path.basename(String(a.stored || '')))); } catch (e) { }
   try { D.audit(String(u.username || ''), 'client_doc_delete', 'attachments', String(a.id), { party: a.ref_code, kind: a.kind, name: a.name }); } catch (e) { }
   try { D.bump(); } catch (e) { }

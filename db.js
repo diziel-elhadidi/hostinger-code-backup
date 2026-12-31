@@ -1419,7 +1419,25 @@ const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
 // forSelfRead: استثناء مقصود — للقراءة الذاتية فقط (صف المتصل نفسه)، مش للقوايم أو العدّ.
 const forSelfRead = (fn, ...a) => withTest(fn, ...a);
-module.exports = { forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+// DOC-ACCESS-FK-DANGLING (٣١ ديسمبر ٢٠٢٦): document_access_requests.attachment_id مرجعه attachments(id)
+// بلا ON DELETE CASCADE، والحذف بيحصل في ٨ أماكن مفيش واحد فيهم بينضّف الطلبات ⇒ صفوف يتيمة في برود.
+// قِسنا الحاجتين مع بعض: على قاعدة فيها PRAGMA foreign_keys=1، حذف مرفق وعليه صف طلب **بيترفض**
+// (FOREIGN KEY constraint failed) — يعني «سيب الصف أثر» مش ممكن من غير تغيير مخطط (attachment_id NOT NULL).
+// فالقرار هنا: نعلّم الطلب revoked أول (أثر في اللوج)، وبعدين نشيل صفوف الطلبات اللي بتشاور على المرفق
+// عشان الـFK يعدّي، وبعدين نحذف المرفق — صفر صف يتيم، والحذف نفسه بيتسجل في التدقيق من اللي بينادي.
+function revokeDocRequestsForAttachment(id) {
+  const i = Number(id); if (!i) return 0;
+  try {
+    return db.prepare("UPDATE document_access_requests SET status='revoked', revoked_at=datetime('now'), decision_note=TRIM(COALESCE(decision_note,'')||' attachment_deleted') WHERE attachment_id=? AND status IN ('pending','approved')").run(i).changes;
+  } catch (e) { return 0; }   // الجدول مش موجود في تيست قديم — الحذف نفسه ميتوقفش
+}
+function deleteAttachment(id) {
+  const i = Number(id); if (!i) return 0;
+  revokeDocRequestsForAttachment(i);
+  try { db.prepare('DELETE FROM document_access_requests WHERE attachment_id=?').run(i); } catch (e) { }
+  return db.prepare('DELETE FROM attachments WHERE id=?').run(i).changes;
+}
+module.exports = { deleteAttachment, revokeDocRequestsForAttachment, forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
 // وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.

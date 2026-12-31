@@ -169,7 +169,7 @@ function run(opts) {
     try {
       if (exists) require('./actionlog').purgeFileSafe(full, 'تنضيف ملفات البود', { by: 'system', role: 'system' });
       else rep.missing_file++;
-      db.prepare('DELETE FROM attachments WHERE id=?').run(r.id);
+      require('./db').deleteAttachment(r.id);   // DOC-ACCESS-FK-DANGLING
       rep.deleted++;
       const detail = {
         attachment_id: r.id, op: r.ref_code, name: r.name, stored: r.stored,

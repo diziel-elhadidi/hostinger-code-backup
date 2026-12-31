@@ -218,7 +218,7 @@ async function route(ctx) {
     if (DQ.EMPLOYEE.indexOf(kind) < 0) throw bad('نوع المستند غير معروف — الأنواع: ' + DQ.EMPLOYEE.join(' · '));
     const f = EX2.storeUpload(bd.name, bd.data, bad, ['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
     const old = db.prepare("SELECT id, stored FROM attachments WHERE entity='employees' AND ref_code=? AND kind=?").get(me, kind);
-    if (old) { try { if (old.stored) EX2.removeStored(old.stored); } catch (e) {} db.prepare('DELETE FROM attachments WHERE id=?').run(old.id); }
+    if (old) { try { if (old.stored) EX2.removeStored(old.stored); } catch (e) {} require('./db').deleteAttachment(old.id); }   // DOC-ACCESS-FK-DANGLING
     const r = db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('employees',?,?,?,?,?,?,?,?,?)").run(me, kind, f.name, f.mime, f.size, f.stored, kind, D.now(), u.username);
     D.bump(); D.audit(u.username, 'employee_doc_upload', 'employees', me, { kind });
     return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), items: DQ.employeeDocs(me) }), true;

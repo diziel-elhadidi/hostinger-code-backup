@@ -131,7 +131,7 @@ function rules(e, out, full, existing, u, bad, forbid) {
 }
 
 function removeAttachmentsFor(e, code) {
-  for (const a of D.db.prepare('SELECT id, stored FROM attachments WHERE entity=? AND ref_code=?').all(e, code)) { try { require('./actionlog').purgeFileSafe(path.join(FILES_DIR, a.stored), 'حذف مرفق', { by: 'system', role: 'system' }); } catch {} D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id); }
+  for (const a of D.db.prepare('SELECT id, stored FROM attachments WHERE entity=? AND ref_code=?').all(e, code)) { try { require('./actionlog').purgeFileSafe(path.join(FILES_DIR, a.stored), 'حذف مرفق', { by: 'system', role: 'system' }); } catch {} D.deleteAttachment(a.id); }   // DOC-ACCESS-FK-DANGLING
   D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
 }
 
@@ -359,7 +359,7 @@ async function route(ctx) {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf(); const { row } = access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
       if (!(isMgr(u) || a.created_by === u.username)) throw forbid('حذف المرفق لمن رفعه أو للإدارة');
       if (a.entity === 'operations' && a.kind === K.POD_KIND && row._settled) throw bad('النقلة معتمدة للصرف للمورد، وإثبات التسليم لا يُحذف');
-      try { fs.unlinkSync(path.join(FILES_DIR, a.stored)); } catch {} D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id);
+      try { fs.unlinkSync(path.join(FILES_DIR, a.stored)); } catch {} D.deleteAttachment(a.id);   // DOC-ACCESS-FK-DANGLING
       D.audit(u.username, 'detach', a.entity, a.ref_code, { name: a.name, kind: a.kind }); D.bump(); return send(res, 200, { ok: true }), true;
     }
     throw nf();

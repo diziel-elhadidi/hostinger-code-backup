@@ -194,7 +194,7 @@ function run(manual) {
   const d = docsDue();
   for (const row of d) {
     if (row.stored) { try { require('./actionlog').purgeFile(require('path').join(D.DATA_DIR, 'files', row.stored), 'retention: مرفق خارج مدة الاحتفاظ', { by: 'system', role: 'system' }); } catch (e) {} }   // 2026-12-14 (main): حذف الملف يُسجل بمساره وحجمه
-    db.prepare('DELETE FROM attachments WHERE id=?').run(row.id);
+    require('./db').deleteAttachment(row.id);   // DOC-ACCESS-FK-DANGLING
   }
   if (d.length) audit('retention_doc_purge', { rule: 'verification_docs_12m_after_close', deleted: d.length, ids: d.slice(0, 30).map(x => x.id) });
 
