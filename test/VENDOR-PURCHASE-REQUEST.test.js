@@ -34,7 +34,7 @@ function status(fn) { try { fn(); return 200; } catch (e) { return e.status; } }
 
 (async () => {
   try {
-    const a = VP.create({ party: 'SP-Q1', item: 'فلتر زيت', kind: 'قطعة غيار', truck: 'TR-Q1', qty: 2 }, staff);
+    const a = VP.create({ party: 'SP-Q1', item: 'فلتر زيت', kind: 'قطع غيار', truck: 'TR-Q1', qty: 2 }, staff);
     ok(a.status === 'مطلوب' && a.truck === 'TR-Q1', '١) طلب قطعة غيار مربوط بعربية ⇒ مطلوب', JSON.stringify(a));
     const b = VP.create({ party: 'SP-Q1', item: 'زيت موتور 15W40', kind: 'زيت', truck: 'TR-Q1', qty: 20 }, staff);
     ok(b.status === 'مطلوب', '٢) طلب زيت ⇒ مطلوب', b.item);
