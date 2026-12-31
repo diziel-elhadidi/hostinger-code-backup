@@ -203,7 +203,10 @@ function buildPrice(input, ctx) {
   //   من غير سعر متفق عليه: سعر العميل = سعر العربية × (١ + ٢٠٪) — **مش gross-up** بالهامش القديم.
   //   والفرق بيتوزع: تأمينات محجوزة ١٠٪ من الفرق · وكيل ٢٪ من سعر العربية · والباقي عمولة ديزل.
   const MR = require('./moneyrule');
-  const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value };
+  // ٣١ ديسمبر ٢٠٢٦ (COMMISSION-OVERRIDE-TO-DIESEL — قرار main، خيار ب): نسبة العمولة المتحللة
+  //   (نقلة > عميل > إعدادات) لازم توصل للمحرك كنصيب ديزل. قبل كده مكانت بتتبعت خالص، فالتلات
+  //   مستويات كانوا مالهمش أثر (٨٪ دايمًا). سعر العميل مايتحرّكش — والنسبة اللي بتكسر الحصص ⇒ رفض.
+  const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value, diesel: rate };
   // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،
   // وإلا الحساب كان بياخد الافتراضي بدل اللي في شاشة الإعدادات.
   const _mrSettings = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
@@ -238,6 +241,24 @@ function buildPrice(input, ctx) {
     insuranceReserve = _mr.insurance_reserve;
     moneyRule = _mr;
     for (const w of (_mr.warnings || [])) if (!/إضافات مارّة/.test(w)) warnings.push(w);
+  } else if (_mr && !_mr.ok && (_mr.code === 'DIESEL_NEGATIVE' || _mr.code === 'SHARES_NOT_CLOSING')) {
+    // ٣١ ديسمبر ٢٠٢٦: المحرك رفض النقلة (ديزل سالب أو حصص مش بتقفل) — الرفض بيتنقل للشاشة،
+    //   مش بيتحوّل لسعر صفر. قرار main: «لو الحصص مش بتقفل ⇒ رفض».
+    // سعر العميل اللي بيتعرض مع الرفض = سعر **القاعدة** (بالنسبة اللي في الإعدادات، مش التجاوز)
+    //   لأن قرار main: التجاوز مايحرّكش سعر العميل. لو التجاوز هو اللي كسر الحصص، السعر يفضل سعر القاعدة.
+    let _rulePrice = _mr.client_price;
+    try {
+      const _cfgRule = Object.assign({}, _mrCfg); delete _cfgRule.diesel;
+      const _mrRule = MR.build(supplier, { extras: extrasSum, hasAgent: _agentRate > 0, cfg: _cfgRule, settings: _mrSettings });
+      if (_mrRule && _mrRule.ok) _rulePrice = _mrRule.client_price;
+    } catch (e) { }
+    return {
+      ok: false, code: _mr.code, warnings: (_mr.warnings || []).concat([_mr.message]),
+      message: _mr.message, client_price: _rulePrice, base_b: _mr.base_b,
+      supplier_price: +supplier || 0, admin: _mr.admin, insurance_reserve: _mr.insurance_reserve,
+      commission: _mr.diesel != null ? _mr.diesel : 0, shortfall: _mr.shortfall,
+      components: [], source: 'rejected',
+    };
   } else {
     // مفيش سعر مورد ⇒ القاعدة مش قادرة تشتغل: نرجع للـgross-up القديم بتحذير صريح
     // ٣١ ديسمبر ٢٠٢٦ (NO-SUPPLIER-NO-PRICE): مفيش سعر مورد ومفيش سعر متفق ⇒ مفيش تسعير خالص.
@@ -253,7 +274,12 @@ function buildPrice(input, ctx) {
   //   يتضاف تاني فوقه. الحساب المحلي بيفضل بس لو المحرك ماشتغلش (مفيش سعر مورد).
   const _mrAdmin = (moneyRule && moneyRule.admin != null) ? +moneyRule.admin : null;
   const admin = adminIncluded ? 0 : (_mrAdmin != null ? _mrAdmin : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2));
-  const invoiceBeforeVat = +((_mrAdmin != null ? beforeAdmin : beforeAdmin + admin)).toFixed(2);
+  // ٣١ ديسمبر ٢٠٢٦ (INVOICE-INCLUDES-EXTRAS): `_mr.client_price` سعر النقل + الإداري وبس — الإضافات
+  //   المارّة (طريق/عطلة/انتظار) برّه. الفاتورة كانت بتاخده وتحطّه قبل الضريبة ⇒ الـ٥٠٠ وضريبتها
+  //   مايتحصلوش من رقم الدالة (الفاتورة الحقيقية بتضيف الطريق سطر منفصل من صف النقلة).
+  //   الصح: قبل الضريبة = `_mr.pre_vat` (فيه الإضافات والإداري).
+  const _mrPreVat = (moneyRule && moneyRule.pre_vat != null) ? +moneyRule.pre_vat : null;
+  const invoiceBeforeVat = +((_mrPreVat != null ? _mrPreVat : (_mrAdmin != null ? beforeAdmin : beforeAdmin + admin))).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
   //   'exclusive': الأساس = سعر العميل قبل الإداري + التأمين، والضريبة فوقه، والإجمالي = الفاتورة + الضريبة.
   //   'inclusive': الأساس = الفاتورة + التأمين، والإجمالي = الأساس ÷ (1 − النسبة) — اللي أرقامه بتقفل بيه.
