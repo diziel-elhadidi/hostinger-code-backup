@@ -150,7 +150,7 @@ async function route({ req, res, p, method, u, send, readBody, forbid, bad, nf }
     const code = String(p[2]);
     if (method === 'GET') {
       if (!READ_ROLES.includes(u.role)) throw forbid('سعر السولار للموظفين');
-      return send(res, 200, Object.assign({ code: code }, priceFor(code))), true;
+      return send(res, 200, Object.assign({ code: code }, priceFor(code), { effective: current().effective })), true;
     }
     if (!WRITE_ROLES.includes(u.role)) throw forbid('تعديل سعر السولار على النقلة للإدارة/المالية بس');
     const b = await readBody(req);

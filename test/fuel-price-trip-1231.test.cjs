@@ -105,6 +105,21 @@ const eq = (a, b, l) => ok(String(a) === String(b), l, { got: a, want: b });
   eq(gTrip.status, 200, 'سعر النقلة بيتقرا من الشاشة');
   ok(String(gTrip.body).indexOf('13.25') >= 0, 'وبيرجّع القيمة المعدّلة', String(gTrip.body).slice(0, 120));
 
+  // ---------- ٨) الشاشة ----------
+  console.log('\n== ٨) الشاشة (public/app.js)');
+  const appSrc = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  ok(/سعر السولار وقت النقلة/.test(appSrc), 'سطر «سعر السولار وقت النقلة» موجود في شاشة النقلة');
+  ok(/ج\/لتر/.test(appSrc), 'والوحدة «ج/لتر» معروضة');
+  ok(/مش مسجل/.test(appSrc), 'والحقل الفاضي بيقول «مش مسجل»');
+  ok(/تعديل بيتسجل باسمك/.test(appSrc), 'وفيه تحذير «التعديل بيتسجل باسمك» قبل التعديل');
+  ok(/FUEL_FIN_ROLES/.test(appSrc) && /function fuelEditAllowed/.test(appSrc), 'زرار التعديل مربوط بشرط صلاحية');
+  const finRoles = (appSrc.match(/const FUEL_FIN_ROLES = \[([^\]]+)\]/) || [])[1] || '';
+  ok(/admin/.test(finRoles) && /accountant/.test(finRoles) && /fin_mgr/.test(finRoles), 'والأدوار: admin · accountant · fin_mgr', finRoles);
+  ok(!/sales_mgr/.test(finRoles) && !/'sales'/.test(finRoles), 'والمبيعات مش فيهم — الزرار مخفي عنهم');
+  ok(/tripFuelBox\(row\)/.test(appSrc), 'والسطر مركّب في تاب «نظرة عامة» على النقلة');
+  ok(/fuelPriceSettingsBox\(\)/.test(appSrc), 'وفي الإعدادات بلوك لسعر السولار');
+  ok(/آخر تحديث/.test(appSrc) && /تاريخ التغييرات|السريان من/.test(appSrc), 'وبيعرض آخر تحديث ومين غيّره وتاريخ التغييرات');
+
   console.log('\n' + (fail ? 'FAILED — ' : 'OK — ') + '✓' + pass + ' ✗' + fail);
   H.done(null, { pass: pass, fail: fail });
 })().catch((e) => { console.error('FAILED: ' + (e && e.stack || e)); process.exit(1); });

@@ -6937,7 +6937,7 @@ function pageSettings(main) {
     isAdmin ? bgPanel() : null,
     h('h4', { class: 'set-h' }, 'شرائح الوزن (شاشة الطلب في التطبيق)'),
     h('p', { class: 'muted' }, 'كل شريحة: اسم بيظهر للمستخدم + الحمولة بالطن اللي بتتحط في الطلب لما يختارها. الترتيب بيتظبط تلقائيًا بالطن. لو مسحت كل الشرائح، التطبيق بيرجع للشرائح الافتراضية اللي جواه.'),
-    h('div', { class: 'panel' }, wrBox), err,
+    h('div', { class: 'panel' }, wrBox), fuelPriceSettingsBox(), err,
     h('button', { class: 'btn', onclick: async () => { try { for (const [w, l] of [[vat, 'ضريبة القيمة المضافة'], [whtC, 'نسبة خصم العملاء'], [whtS, 'نسبة خصم الموردين'], [alert, 'أيام التنبيه'], [warn, 'حد تحذير الائتمان'], [idle, 'أيام الخمول']]) if (String(w.value).trim() === '' || Number.isNaN(+w.value)) throw new Error(`${l}: اكتب رقم (الخانة لا تُترك فارغة)`);
       const lists = {}; for (const k of Object.keys(names)) lists[k] = areas[k].value.split('\n');
       const wrClean = [];
@@ -8011,6 +8011,61 @@ async function finCloseDialog(row) {
 
 const EV_IC = { open: '●', start: '▶', load: '⬆', road: '➜', deliver: '✓', close: '■', cancel: '✕', ok: '✓', bad: '✕', pod: '📄', doc: '📎', settle: '✓', track: '⌖', swap: '⇄', custody: '◆', short: '⚠', incident: '⚠', status: '•' };
 let tripTabLast = { code: null, k: 'ov' };
+// FUEL-PRICE-UI (٣١ ديسمبر ٢٠٢٦): سعر السولار وقت النقلة — عرض، وتعديل للمالية/الإدارة بس.
+//   المصدر unknown ⇒ «مش مسجل» بخط باهت — ممنوع نخترع قيمة على نقلة قديمة.
+const FUEL_FIN_ROLES = ['admin', 'accountant', 'fin_mgr', 'executive'];
+function fuelEditAllowed() { try { return !!(S.meta.user && FUEL_FIN_ROLES.includes(S.meta.user.role)); } catch (e) { return false; } }
+function tripFuelBox(row) {
+  const box = h('div', { class: 'panel', style: 'margin-top:8px' });
+  const draw = (d) => {
+    const known = d && d.price != null;
+    const src = (d && d.source) || 'unknown';
+    const label = known
+      ? h('b', { dir: 'ltr', style: 'font-size:15px' }, fmtNum(d.price) + ' ج/لتر')
+      : h('b', { class: 'muted', style: 'font-weight:500' }, 'مش مسجل');
+    const sub = known
+      ? h('small', { class: 'muted', style: 'margin-inline-start:8px' }, 'سريان من ' + (d.effective || '—') + (src === 'default' ? ' · افتراضي' : src === 'manual' ? ' · معدّل يدوي' : ''))
+      : h('small', { class: 'muted', style: 'margin-inline-start:8px' }, 'النقلة دي اتعملت قبل ما سعر السولار يتسجل');
+    const edit = fuelEditAllowed() ? h('button', {
+      class: 'btn ghost sm', style: 'margin-inline-start:8px', onclick: async () => {
+        const v = await askText('سعر السولار على النقلة (ج/لتر) — التعديل بيتسجل باسمك', known ? String(d.price) : '', { required: true, ok: 'سجّل' });
+        if (v === null || !String(v).trim()) return;
+        try { await api('fuel-price/trip/' + encodeURIComponent(row.code), { method: 'PUT', body: { price: Number(String(v).replace(/[٬,\s]/g, '')) } }); toast('اتسجل باسمك'); }
+        catch (e) { toast((e && e.message) || 'مرفوض'); return; }
+        api('fuel-price/trip/' + encodeURIComponent(row.code)).then(draw).catch(() => { });
+      }
+    }, 'تعديل') : null;
+    box.replaceChildren(h('div', { style: 'display:flex;align-items:center;flex-wrap:wrap;gap:4px' },
+      h('span', { style: 'font-weight:600' }, 'سعر السولار وقت النقلة: '), label, sub, edit));
+  };
+  api('fuel-price/trip/' + encodeURIComponent(row.code)).then(draw).catch(() => draw({ source: 'unknown', price: null }));
+  return box;
+}
+// شاشة الإعدادات: السعر الحالي + تاريخ سريانه + تاريخ التغييرات
+function fuelPriceSettingsBox() {
+  const box = h('div', { class: 'panel', style: 'margin-top:10px' });
+  const draw = (d) => {
+    const hist = (d && d.history) || [];
+    box.replaceChildren(
+      h('h4', { class: 'set-h' }, 'سعر السولار'),
+      h('div', {}, h('b', {}, 'الحالي: '), h('span', { dir: 'ltr' }, d && d.price != null ? fmtNum(d.price) + ' ج/لتر' : 'مش مسجل'),
+        h('span', { class: 'muted', style: 'margin-inline-start:8px' }, d && d.effective ? ('سريان من ' + d.effective) : '')),
+      h('div', { class: 'muted', style: 'margin-top:4px' }, hist.length ? ('آخر تحديث: ' + (hist[hist.length - 1].from || '—') + ' — ' + (hist[hist.length - 1].by || '—')) : 'مفيش تحديثات مسجّلة'),
+      hist.length ? h('table', { class: 'mini', style: 'margin-top:6px' }, h('thead', {}, h('tr', {}, ['السريان من', 'السعر', 'مين', 'امتى', 'السبب'].map(x => h('th', {}, x)))),
+        h('tbody', {}, hist.slice().reverse().map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.from || ''), h('td', { dir: 'ltr' }, fmtNum(x.price)), h('td', {}, x.by || ''), h('td', { dir: 'ltr', style: 'font-size:11px' }, String(x.at || '').slice(0, 16)), h('td', { style: 'font-size:11px' }, x.reason || ''))))) : null,
+      fuelEditAllowed() ? h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: async () => {
+        const p1 = await askText('سعر السولار (ج/لتر) — بيتسجل في التدقيق باسمك', '', { required: true, ok: 'التالي' });
+        if (p1 === null) return;
+        const p2 = await askText('يسري من تاريخ (YYYY-MM-DD)', todayISO(), { required: true, ok: 'احفظ' });
+        if (p2 === null) return;
+        try { await api('fuel-price', { method: 'PUT', body: { price: Number(String(p1).replace(/[٬,\s]/g, '')), effective: String(p2).slice(0, 10) } }); toast('اتسجل'); }
+        catch (e) { toast((e && e.message) || 'مرفوض'); return; }
+        api('fuel-price').then(draw).catch(() => { });
+      } }, 'تعديل سعر السولار') : null);
+  };
+  api('fuel-price').then(draw).catch(() => draw(null));
+  return box;
+}
 function tripTabs(ent, row, formFields, widgets, comp) {
   const me_ = S.meta.user; const tabOf = (f) => TRIP_SETTLE.includes(f.k) ? 'st' : f.group === 'docs' ? 'docs' : (f.fin || f.group === 'cl' || f.group === 'sp') ? 'fin' : 'ov';
   const infoOf = (t, r = row) => { const l = comp.filter(f => tabOf(f) === t && f.group !== 'det' && !(f.cur === 'k_cur' && f.computed && r[f.k] == null)); return l.length ? h('div', { class: 'info' }, l.map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, r[f.k], r) || '—'))) : null; };
@@ -8044,7 +8099,7 @@ function tripTabs(ent, row, formFields, widgets, comp) {
   };
   const bolBtn = () => h('button', { class: 'btn gold sm', onclick: () => waybillDoc(row) }, row.waybill_status === 'صادرة وسارية' ? 'عرض البوليصة' : 'إصدار البوليصة');
   const T = [['ov', 'نظرة عامة', () => h('div', {}, !row.truck ? h('div', { class: 'asst-chk warn', style: 'margin-bottom:8px' }, 'لا توجد شاحنة مسندة إلى هذه الرحلة. أسند شاحنة وسائقًا قبل بدء التنفيذ.') : null, stepper, tripRentBox(row), tripQtyBox(row),
-              tripWeighBox(row), tripDetBox(row), tripCustodyBox(row), tripExpensesBox(row), infoOf('ov'), gridOf('ov'), suggestBox(row), h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:10px' }, bolBtn()))], ['tl', 'المراحل', lazy(() => h('div', {}, stepper.cloneNode(true), stageEventsPanel(row), tripDiversionBox(row), events()))], ['trk', 'التتبع', lazy(track)], ['docs', 'المستندات', lazy(docs)],
+              tripWeighBox(row), tripDetBox(row), tripCustodyBox(row), tripExpensesBox(row), tripFuelBox(row), infoOf('ov'), gridOf('ov'), suggestBox(row), h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:10px' }, bolBtn()))], ['tl', 'المراحل', lazy(() => h('div', {}, stepper.cloneNode(true), stageEventsPanel(row), tripDiversionBox(row), events()))], ['trk', 'التتبع', lazy(track)], ['docs', 'المستندات', lazy(docs)],
     ['cl', 'العهد والعجز والنزاعات', lazy(() => tripClaimsBox(row) || h('div', { class: 'muted' }, 'مفيش صلاحية'))], ['wa', 'التواصل والموافقات', lazy(() => driverContactBox(row))], hasFin ? ['fin', 'الحسابات', () => { const inf = h('div', {}, infoOf('fin')); return h('div', {}, quoteHint(row), curLine(row), tripVatBox(row, (nr) => inf.replaceChildren(infoOf('fin', nr) || '')), inf, gridOf('fin'), curFold(formFields.map((f, i) => CURK.includes(f.k) ? [f, widgets[i]] : null).filter(Boolean), row)); }] : null, ['st', 'التسوية', lazy(settle)], me_.role === 'admin' ? ['au', 'سجل التدقيق', lazy(audit)] : null].filter(Boolean);
   const panes = {}; const bar = h('div', { class: 'optabs', role: 'tablist' }); const wrap = h('div', { class: 'optabs-w' }, bar);
   const show = (k) => { if (!T.some(t => t[0] === k)) k = 'ov'; tripTabLast = { code: row.code, k }; for (const b of bar.children) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
