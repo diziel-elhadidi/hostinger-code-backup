@@ -24,8 +24,8 @@ const PAGES = [
   'templates/legal/preview/site-preview/account-deletion/index.html',
   'templates/legal/preview/site-preview-v1/privacy/index.html',
   'templates/legal/preview/site-preview-v1/account-deletion/index.html',
-  'public/en/privacy.html',
-  'public/account-deletion-en.html',
+  'templates/legal/en/privacy.html',          // ٣١ ديسمبر ٢٠٢٦: اتنقل من public/ (فخ الملف الاستاتيكي)
+  'templates/legal/account-deletion-en.html',
   'public/site-preview/privacy/en/index.html',
   'public/site-preview-v1/privacy/en/index.html',
   'public/site-preview/account-deletion/en/index.html',

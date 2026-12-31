@@ -255,6 +255,12 @@ function canStart(opCode, opts) {
   if (md === 'warn') { warnLog(op, dep, 'العربون ' + pcts().deposit + '٪ مش مسجل مدفوع'); return { ok: true, mode: 'warn', would_block: true, why: 'كانت هتترفض: العربون ' + pcts().deposit + '٪ مش مسجل مدفوع.', deposit: dep }; }
   return { ok: false, mode: 'block', why: 'العربون ' + pcts().deposit + '٪ لسه مش مدفوع — سجّل التحصيل الأول.', deposit: dep };
 }
+// REFUND-CANCEL-HOURS: عدد الساعات من الإعدادات (افتراضي ٢٤ من meta.DEFAULT_SETTINGS) — مفيش رقم مكتوب هنا.
+function refundCancelHours() {
+  try { const v = +(require('./db').getSettings() || {}).refund_cancel_hours; if (Number.isFinite(v) && v >= 0) return v; } catch (e) { }
+  const d = +(require('./meta').DEFAULT_SETTINGS || {}).refund_cancel_hours; return Number.isFinite(d) && d >= 0 ? d : 24;
+}
+
 // الإلغاء: بيرجّع الحالة والقرار والسبب
 function cancel(opCode, opts) {
   ensure(); opts = opts || {};
@@ -266,8 +272,10 @@ function cancel(opCode, opts) {
   const hoursToLoad = Number(opts.hours_to_load);
   let state, why;
   if (by === 'diziel') { state = ST.refunded; why = 'إلغاء من ديزل (' + (opts.reason || 'عطل/مفيش عربية/تأخير من عندنا') + ') — رد كاش'; }
-  else if (!isFinite(hoursToLoad) || hoursToLoad >= 24) { state = ST.refunded; why = 'إلغاء العميل قبل ٢٤ ساعة من التحميل — رد كاش كامل'; }
-  else { state = ST.credit; why = 'إلغاء العميل أقل من ٢٤ ساعة — رصيد للنقلة الجاية، مش كاش'; }
+  // REFUND-CANCEL-HOURS (أمر main ٣١ ديسمبر ٢٠٢٦): «٢٤ ساعة» بقت إعداد (settings.refund_cancel_hours) —
+  // النظام بينفّذها والعميل بيقراها، فماينفعش تفضل رقم مكتوب في الكود.
+  else if (!isFinite(hoursToLoad) || hoursToLoad >= refundCancelHours()) { state = ST.refunded; why = 'إلغاء العميل قبل ' + refundCancelHours() + ' ساعة من التحميل — رد كاش كامل'; }
+  else { state = ST.credit; why = 'إلغاء العميل أقل من ' + refundCancelHours() + ' ساعة — رصيد للنقلة الجاية، مش كاش'; }
   mark(dep.id, state, { note: why });
   if (state === ST.credit) {
     const op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode));
