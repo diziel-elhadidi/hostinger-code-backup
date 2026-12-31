@@ -6030,6 +6030,10 @@ function warmNow() {
 // على Hostinger المدخل هو hostinger-test.js — يعني require.main مش server.js، وبلوك الإقلاع تحت عمره ما بيشتغل.
 // فالتسخين بيتنفّذ هنا مع تحميل الموديول (زي startBackground)، وده قبل أي listen في أي مسار إقلاع.
 // لو فشل: سطر في اللوج وبس — الإقلاع بيكمّل و__dzWarm.ok=false.
+// DEF-138 (MISSING-15-TABLES · قرار محمد ٣١ ديسمبر ٢٠٢٦): خطوة DDL واحدة وقت البوت لكل جداول/فيوهات
+// الموديولات اللي كانت بتتعمل كسول (المحفظة · مسودة الطلب · التحويلات · إلغاء التتبع · تفضيلات العميل ·
+// تنبيهات الطقس · الفيوين الماليين). كل الـDDL بـIF NOT EXISTS — آمنة ومتكررة ومابتلمسش داتا.
+try { const _bt = require('./boottables').ensureAll(); if (!_bt.ok) console.error('[boottables] فشل: ' + JSON.stringify({ failed: _bt.failed, missing: _bt.missing })); } catch (e) { console.error('[boottables] ' + ((e && e.message) || e)); }
 try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
 
 if (require.main === module) {
