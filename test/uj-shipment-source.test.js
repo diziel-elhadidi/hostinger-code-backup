@@ -74,6 +74,8 @@ const reqBody = () => ({
   from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'حديد', tons: 25, trucks_needed: 1,
   unit: 'طن', weigh_tol: 0.003, unload_papers: 'لا', pay_terms: 'on_delivery', calc: 'بالوزن (طن)',
   trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', ins_type: 'uninsured',
+  // ٣١ ديسمبر ٢٠٢٦: القيمة المعلنة للبضاعة بقت إجبارية على كل طلب (portal.js:2767) — كانت ناقصة من الفيكستشر.
+  cargo_value: 500000,
   from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.95,
 });
 
