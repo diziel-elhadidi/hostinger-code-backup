@@ -29,6 +29,8 @@ const appFile = (rel) => {
 const DIR = path.join(os.homedir(), '.dz-g4-signupclass');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
+// قرار محمد ٣١ ديسمبر ٢٠٢٦: الإيميل إجباري في التسجيل — الكود بيتكتب في ملف السجل على التيست
+process.env.DIZIEL_OTP_ECHO_FILE = path.join(DIR, 'otp.txt');
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assert: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
 try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: (k, e) => console.log('   [swallowed] ' + k + ' :: ' + (e && e.message)), warn: () => { } } }; } catch (e) { }
 
@@ -56,7 +58,7 @@ async function signup(body, ip) {
   ok('الرسالة بتطلب النوع (فرد أو شركة)', /فرد/.test(String(r.error || '')), r.error);
 
   console.log('== APP-CLIENT-SIGNUP-CLIENT-CLASS: بالنوع بيمشي والنوع بيتخزن على الطرف ==');
-  r = await signup({ kind: 'client', name: 'شركة النور للنقل', phone: '01111111002', password: 'Test@12345Aa', email: '', client_class: 'شركة' });
+  r = await signup({ kind: 'client', name: 'شركة النور للنقل', phone: '01111111002', password: 'Test@12345Aa', email: 'app.signup.' + Date.now() + '@example.com', client_class: 'شركة' });
   ok('تسجيل عميل بـclient_class=شركة ⇒ ٢٠٠', r.status === 200 && !!(r.payload && r.payload.ok), JSON.stringify({ status: r.status, error: r.error, payload: r.payload }));
   const u = D.db.prepare("SELECT id, party FROM users WHERE phone='01111111002'").get();
   const p = u && u.party ? D.db.prepare('SELECT code, name, type, client_class FROM parties WHERE code=?').get(u.party) : null;
