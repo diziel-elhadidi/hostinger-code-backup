@@ -546,9 +546,9 @@ function linesFor(o) {
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
     ? N(require('./bolfee').feeFor(o.code).fee) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
-  const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
+  // ٣١ ديسمبر ٢٠٢٦ (INS-DOUBLE-ON-INVOICE): القسط بقى جوّه client_price — ممنوع يتضاف تاني على الوعاء.
   // القسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر) — بيتضاف للوعاء قبل الضريبة، ومش سطر منفصل
-  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))) + _prem);
+  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
   let subtotal = sub0;
@@ -566,12 +566,7 @@ function linesFor(o) {
     lines = lines.concat([{ description: _desc, description_en: null, qty: 1, unit: 'بند', unit_price: _amt, line_total: _amt }]);
     subtotal = r2(subtotal + _amt);
   }
-  if (adminAmt > 0) {
-    // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد — بيلغي قرار ٢٨ ديسمبر 282503566): المصاريف الإدارية سطر مستقل باسمها
-    //   على فاتورة العميل. بتتضاف على النقل ومش جزء منه، والإجمالي ما بيتغيّرش.
-    lines = lines.concat([{ description: 'مصاريف إدارية', description_en: 'Administrative fees', qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
-    subtotal = r2(subtotal + adminAmt);
-  }
+  // ٣١ ديسمبر ٢٠٢٦: الإداري جوّه client_price — مفيش سطر «مصاريف إدارية» على الفاتورة (قرار main).
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
   // عشان مايتشالش، وبيزيد الإجمالي اللي العميل بيدفعه، ومن غير أي عمولة عليه (pricelayer).
   if (_pbFee > 0) {
@@ -587,7 +582,7 @@ function linesFor(o) {
   return { currency: cur, subtotal, lines,
     freight: r2(_freightGross - _commInFreight),   // أساس التوزيع: النولون من غير العمولة (والإداري بقى سطر مستقل)
     admin: r2(adminAmt),
-    pass_through: r2(subtotal - _freightGross - adminAmt) };  // عطلة + مصاريف + بوليصة — مش من حق حد
+    pass_through: r2(subtotal - _freightGross) };   // عطلة + مصاريف + بوليصة — الإداري بقى جوّه النولون  // عطلة + مصاريف + بوليصة — مش من حق حد
 }
 
 // 2026-12-17 (بند ٤ + ٥): إلغاء دفعة باعتماد مزدوج + مفتاح منع التكرار. الإضافة تراكمية — لا مسح ولا تعديل بيانات.
@@ -804,7 +799,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const PL = require('./pricelayer');
     // ٢٩ ديسمبر ٢٠٢٦ (main): أساس التوزيع = **سطر النولون من الفاتورة نفسها** من غير الإداري،
     //   مش سعر العميل ومش قسمة. الفاتورة هي اللي بتفصّل، والدالة بتقرا منها (مش العكس).
-    const _price = _freightLine > 0 ? _freightLine : (o.client_price != null ? r2(N(o.client_price) + PL.premiumOf(o)) : subtotal);
+    const _price = _freightLine > 0 ? _freightLine : (o.client_price != null ? r2(N(o.client_price)) : subtotal);
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
     // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
@@ -857,7 +852,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   // المكتوبة («الأساس = سعر العميل قبل الإداري + التأمين») ونفس اللي cinv بيحسبه. الفاتورة لازم تساوي المستحق.
   // قرار محمد ٢٨ ديسمبر (285165102): الوعاء الضريبي = سعر العميل + الإداري — **بدون أي قسط تأمين**،
   // والإداري محسوب على سعر العميل لوحده (التأمين برّه الحساب).
-  const _vatBaseAmt = r2(Math.max(0, r2(subtotal - (require('./pricelayer').premiumOf(o) || 0))));
+  // ٣١ ديسمبر ٢٠٢٦ (VAT-BASE-SINGLE): التأمين والإداري جوّه سعر العميل — الوعاء = الإجمالي، مفيش طرح قسط.
+  const _vatBaseAmt = r2(Math.max(0, subtotal));
   const _vt = vatOf(o, vb, _vatBaseAmt);
   const vatAmount = _vt.amount;
   const total = r2(subtotal + vatAmount);
