@@ -232,7 +232,16 @@ async function api0(path, o = {}) {
 // الأسئلة الشائعة اللي السيرفر حطها في الصفحة الرئيسية (لمحركات البحث): بنحتفظ بيها ونعرضها جوه الموقع كمان، عشان المحتوى يفضل ظاهر للزائر
 const SSR_FAQ = (() => { const el = document.getElementById('ssr-faq'); return el ? el.cloneNode(true) : null; })();
 const PREF = (() => { try { return JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; } catch { return {}; } })();
-const savePref = (k, v) => { PREF[k] = v; try { localStorage.setItem('dz-prefs', JSON.stringify(PREF)); } catch {} };
+// PREF-PERSIST (٣١ ديسمبر ٢٠٢٦): كانت الكتابة في try/catch صامت — تفشل بلا أثر في المتصفح الخاص/الكوكيز المقفولة،
+// وأي مستدعي كان بيفترض إنها نجحت (وده سبب حلقة الـreload في boot). دلوقتي بترجّع true/false وبتقرا بعد الكتابة.
+let _prefWarned = false;
+const savePref = (k, v) => {
+  PREF[k] = v;
+  let okp = false;
+  try { localStorage.setItem('dz-prefs', JSON.stringify(PREF)); okp = ((JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {})[k] === v); } catch (e) { okp = false; }
+  if (!okp && !_prefWarned) { _prefWarned = true; try { toast('المتصفح مش بيحفظ التفضيلات (تصفح خاص؟) — التغيير شغال في الجلسة دي بس'); } catch (e) {} }
+  return okp;
+};
 // 2026-12-15 (قرار محمد): اسم المكان بيتعرض بلغة المستخدم، ويرجع للعربي لو الإنجليزي فاضي
 
 // بند error_en (١٨ ديسمبر ٢٠٢٦): السيرفر بيبعت error_en جنب كل رسالة خطأ من ١٥ ديسمبر، والواجهة كانت بتعرض العربي دايمًا.
@@ -3190,8 +3199,7 @@ async function boot() {
     // UI-RELOAD-LOOP (٣١ ديسمبر ٢٠٢٦): كان بيعمل savePref ثم reload على طول. لو التخزين المحلي مقفول
     // (متصفح خاص · كوكيز مقفولة · webview) الكتابة بتفشل بصمت، فبعد الـreload الشرط بيتكرر ⇒ حلقة تحميل
     // مستمرة: الصفحة بتفضل تعيد تحميل نفسها وما بتخلصش. الحل: نتأكد إن التفضيل اتخزن فعلًا قبل الـreload.
-    savePref('lang', up.lang);
-    let _stuck = false; try { _stuck = ((JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}).lang === up.lang); } catch (e) { _stuck = false; }
+    const _stuck = savePref('lang', up.lang);   // بترجّع false لو التخزين مقفول — ساعتها مفيش reload (حلقة)
     if (!_stuck) { try { console.warn('pref lang not persisted — reload skipped to avoid a loop'); } catch (e) {} }
     else { location.reload(); return; }
   } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});

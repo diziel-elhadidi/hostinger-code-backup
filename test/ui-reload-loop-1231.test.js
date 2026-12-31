@@ -47,8 +47,10 @@ async function boot(breakStorage) {
   try { run('boot();'); } catch (e) { }
   await new Promise((r) => setTimeout(r, 250));
   const stored = (() => { try { return JSON.parse(w.localStorage.getItem('dz-prefs') || '{}').lang; } catch (e) { return 'ERR'; } })();
+  // savePref بيرجّع نجاح/فشل — بنقيسه في البيئتين
+  let ret = null; try { ret = run("savePref('lang', L10N.lang)"); } catch (e) { ret = 'ERR'; }
   dom.window.close();
-  return { reloads, stored, warns };
+  return { reloads, stored, warns, ret };
 }
 
 (async () => {
@@ -60,6 +62,10 @@ async function boot(breakStorage) {
   const broken = await boot(true);
   ok(broken.reloads === 0 && broken.warns.some((x) => /loop/.test(x)),
     '٣) تخزين مقفول (متصفح خاص): الكود بيسيب الـreload ويكمّل — يعني مفيش حلقة تحميل', JSON.stringify(broken).slice(0, 200));
+
+  ok(good.ret === true, '٤) savePref بترجّع true لما التخزين شغال', String(good.ret));
+  ok(broken.ret === false, '٥) savePref بترجّع false لما التخزين مقفول (بدل ما تفشل بصمت)', String(broken.ret));
+  ok(broken.ret === false && broken.reloads === 0, '٦) فشل التخزين مش بيوقف التطبيق ولا بيعمل reload (بيكمّل بالجلسة)', JSON.stringify(broken).slice(0, 160));
 
   console.log(`\nRELOAD-LOOP: ${pass} ✓ / ${fail} ✗`);
   process.exit(fail ? 1 : 0);
