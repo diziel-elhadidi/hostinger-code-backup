@@ -1,39 +1,51 @@
-// UJ-SPLIT-BELOW-SUPPLIER — أمر main ٢٨ ديسمبر: البند لازم يتقفل بتست يثبت **التنبيه والتسجيل في التدقيق**،
-// مش القسمة بس. الحالة: سعر مورد مسجّل **أعلى** من نصيب العربية من النسبة الافتراضية (٨٠٪).
-//   ٦١٥٠٠ × ٨٠٪ = ٤٩٢٠٠ مقابل مورد ٤٩٥٠٠ ⇒ نقص ٣٠٠ ⇒ تحذير + صف تدقيق.
-//   والقسمة الفعلية بتفضل سعر المورد بالظبط (العربية ٤٩٥٠٠) — التحذير تشخيصي مش تعديل.
+// قاعدة (قرار main ٣١ ديسمبر ٢٠٢٦): أي تيست بيستخدم الموديل القديم بيتحوّل للموديل الحالي —
+//   مفيش تيست بيتشال عشان «بقى قديم». الفحص بيفضل، الأرقام بس اللي بتتغيّر.
+// UJ-SPLIT-BELOW-SUPPLIER — النقلة اللي سعرها مايغطيش التكلفة.
+// ٣١ ديسمبر ٢٠٢٦ (REJECT-WITH-AUDIT): القديم — تحذير SPLIT-BELOW-SUPPLIER + صف تدقيق، والقسمة بترجع ok.
+//   الجديد — رفض DIESEL_NEGATIVE **و** صف تدقيق فيه المبلغ الناقص. السبب: قرار محمد 322895746
+//   («لو الأرقام هتخليها سالبة ⇒ رفض برسالة واضحة»)، والصف بيسجّل مين حاول وامتى — الرفض بيمنع
+//   الغلطة والصف بيسجّل المحاولة، والاتنين مطلوبين مع بعض.
 const H = require('./_evharness').boot('ujv-split-below-supplier');
-const D = H.D, PL = require('../pricelayer');
-const assert = require('assert');
+const D = H.D, PL = require('../pricelayer'), assert = require('assert');
 const r2 = (x) => Math.round(x * 100) / 100;
-// ٣١ ديسمبر ٢٠٢٦ (تصحيح فيكستشر): النسبة الافتراضية لنصيب العربية بقت ٩٠٪ (RD.DEFAULT_TRUCK_PCT = 0.9)
-// مش ٨٠٪ اللي كان التيست بيفترضها — عشان كده ٤٩٥٠٠ مكنش نقص أصلًا (٩٠٪ × ٦١٥٠٠ = ٥٥٣٥٠).
-// الأرقام بقت محسوبة من النسبة الحقيقية، والاختبار بيثبّت النسبة كمان عشان تغييرها يبان.
 const RD = require('../ratedefaults');
 const TRUCK_PCT = +RD.DEFAULT_TRUCK_PCT;
-const PRICE = 61500, TRUCK_SHARE = Math.round(PRICE * TRUCK_PCT * 100) / 100, SUPPLIER = TRUCK_SHARE + 500;
-// ١) الحالة اللي فيها نقص: التحذير موجود وبالأرقام
+const PRICE = 61500;
+// السعر اللي مايغطيش: المورد أعلى من اللي القاعدة بتسمح بيه على السعر ده
+const SUPPLIER = 60000;
+
+// ١) السعر اللي تحت التكلفة ⇒ رفض صريح
 const sp = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, { operation: 'OP-BELOW' });
-assert.strictEqual(TRUCK_PCT, 0.9, 'نسبة العربية الافتراضية ٩٠٪ — لو اتغيرت راجع القرار وحدّث التيست');
-assert.ok(sp.warn_below_supplier, 'فيه تحذير SPLIT-BELOW-SUPPLIER — الفعلي ' + JSON.stringify(sp.warn_below_supplier));
-assert.strictEqual(sp.warn_below_supplier.code, 'SPLIT-BELOW-SUPPLIER', 'كود التحذير');
-assert.strictEqual(r2(sp.warn_below_supplier.truck_share), TRUCK_SHARE, 'نصيب العربية من النسبة = ' + TRUCK_SHARE + ' — الفعلي ' + sp.warn_below_supplier.truck_share);
-assert.strictEqual(r2(sp.warn_below_supplier.supplier), SUPPLIER, 'سعر المورد المسجّل ' + SUPPLIER);
-assert.strictEqual(r2(sp.warn_below_supplier.shortfall), 500, 'الفرق ٥٠٠ — الفعلي ' + sp.warn_below_supplier.shortfall);
-assert.strictEqual(sp.warn_below_supplier.operation, 'OP-BELOW', 'التحذير مربوط بكود النقلة');
-assert.strictEqual(r2(sp.cost_budget), SUPPLIER, 'والقسمة الفعلية بتحاسب سعر المورد بالظبط');
-// ٢) صف التدقيق: اتسجل بالفرق والطرفين
-const aud = D.db.prepare("SELECT * FROM audit WHERE action='split_below_supplier' ORDER BY id DESC LIMIT 1").get();
-assert.ok(aud, 'التحذير اتسجل في سجل التدقيق');
+assert.strictEqual(sp.ok, false, 'سعر مايغطيش المالك + التأمين + الوكيل + الإداري ⇒ مرفوض — الفعلي ' + JSON.stringify(sp).slice(0, 180));
+assert.strictEqual(sp.code, 'DIESEL_NEGATIVE', 'كود الرفض DIESEL_NEGATIVE — الفعلي ' + sp.code);
+assert.ok(+sp.shortfall > 0, 'الرفض بيقول المبلغ الناقص — الفعلي ' + sp.shortfall);
+assert.ok(typeof sp.message === 'string' && sp.message.length > 10, 'فيه رسالة واضحة للمستخدم');
+
+// ٢) وصف التدقيق بيتكتب مع الرفض: مين حاول · على أنهي نقلة · بكام
+const aud = D.db.prepare("SELECT * FROM audit WHERE action='split_rejected' ORDER BY id DESC LIMIT 1").get();
+assert.ok(aud, 'الرفض اتسجل في سجل التدقيق');
 assert.strictEqual(String(aud.code), 'OP-BELOW', 'التدقيق على كود النقلة — الفعلي ' + (aud && aud.code));
 const det = (() => { try { return JSON.parse(aud.detail || '{}'); } catch (e) { return {}; } })();
-assert.strictEqual(r2(det.shortfall), 500, 'الفرق ٥٠٠ مسجّل في التدقيق — الفعلي ' + JSON.stringify(det).slice(0, 160));
+assert.strictEqual(String(det.code), 'DIESEL_NEGATIVE', 'نوع الرفض مسجّل في التدقيق — الفعلي ' + String(det.code));
+assert.strictEqual(r2(det.shortfall), r2(sp.shortfall), 'المبلغ الناقص مسجّل في التدقيق — ' + JSON.stringify(det).slice(0, 160));
 assert.strictEqual(r2(det.supplier), SUPPLIER, 'سعر المورد مسجّل في التدقيق');
-// ٣) مورد أقل من النسبة ⇒ مفيش تحذير ولا صف
-const before = D.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='split_below_supplier'").get().n;
-const okSp = PL.splitPrice(PRICE, 'single', TRUCK_SHARE - 5000, 0, null, { operation: 'OP-FINE' });
-assert.strictEqual(okSp.warn_below_supplier, null, 'مورد أقل من نصيب النسبة ⇒ مفيش تحذير');
-const after = D.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='split_below_supplier'").get().n;
+assert.strictEqual(r2(det.price), PRICE, 'سعر العميل مسجّل في التدقيق');
+
+// ٣) سعر بيغطي التكلفة ⇒ مفيش رفض ومفيش صف جديد
+const before = D.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='split_rejected'").get().n;
+const fine = PL.splitPrice(PRICE, 'single', 49500, 0, null, { operation: 'OP-FINE' });
+assert.strictEqual(fine.ok, true, 'السعر اللي بيغطي التكلفة بيعدي — الفعلي ' + JSON.stringify(fine).slice(0, 160));
+const after = D.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='split_rejected'").get().n;
 assert.strictEqual(Number(after), Number(before), 'ومفيش صف تدقيق جديد — ' + before + '⇒' + after);
-console.log('UJ-SPLIT-BELOW-SUPPLIER PASS ' + JSON.stringify({ truck_pct_share: r2(sp.warn_below_supplier.truck_share), supplier: r2(sp.warn_below_supplier.supplier), shortfall: r2(sp.warn_below_supplier.shortfall), audit_rows: Number(after), actual_truck: r2(sp.cost_budget) }));
-H.done();
+
+// ٤) الرقم واحد: الناقص اللي في الرفض = اللي ناقص من الحساب
+const owner = 60000;
+const B = r2(owner / TRUCK_PCT);
+const ins = r2(B * (+RD.DEFAULT_INSURANCE_RESERVE_PCT));
+const agent = r2(B * (+RD.DEFAULT_AGENT_PCT));
+const admin = r2(B * (+RD.DEFAULT_ADMIN_ON_TOP_PCT));
+const short = r2(owner + ins + agent + admin - PRICE);
+assert.strictEqual(r2(sp.shortfall), short, 'الناقص = (مالك + تأمين + وكيل + إداري) − سعر العميل = ' + short + ' — الفعلي ' + sp.shortfall);
+
+console.log('UJ-SPLIT-BELOW-SUPPLIER PASS ' + JSON.stringify({ price: PRICE, supplier: SUPPLIER, shortfall: r2(sp.shortfall), code: sp.code }));
+H.done(null, { pass: 12 });

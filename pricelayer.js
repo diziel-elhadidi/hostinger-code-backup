@@ -602,7 +602,17 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
         const own = +((B * c.owner)).toFixed(2);
         return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0 });
       })();
-  if (!s.ok) return s;
+  // ٣١ ديسمبر ٢٠٢٦ (REJECT-WITH-AUDIT): الرفض بيمنع الغلطة، وصف التدقيق بيقول مين حاول وامتى وبكام.
+  //   الاتنين مع بعض — مش واحد بدل التاني.
+  if (!s.ok) {
+    try {
+      require('./db').audit('system', 'split_rejected', 'operations', String((o && o.operation) || ''), {
+        code: s.code, price: P, supplier: owner, insurance: ins, shortfall: s.shortfall != null ? s.shortfall : null,
+        message: s.message || null, case: caseKey || null,
+      });
+    } catch (e) { }
+    return s;
+  }
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
   // ٣١ ديسمبر ٢٠٢٦ (ONE-CALC): الرقم من المحرك وبس. قبل كده مسار القسط المكتوب كان بيعيد الحساب بنفسه
   //   (P + الإداري) فالإداري كان بيتحسب مرتين. المحرك بقى بيستقبل القسط المكتوب ويحسبه هو.
