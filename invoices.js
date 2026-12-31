@@ -643,8 +643,10 @@ function integrity(invoiceNo) {
   const lsum = r2(lines.reduce((a, l) => a + N(l.line_total), 0));
   if (lines.length && Math.abs(lsum - r2(N(inv.subtotal))) > 0.01) problems.push('مجموع السطور ' + lsum + ' مش مطابق للإجمالي قبل الضريبة ' + r2(N(inv.subtotal)));
   if (!lines.length) problems.push('الفاتورة من غير سطور');
-  const wantVat = r2(N(inv.subtotal) * (N(inv.vat_rate) / 100));
-  if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.vat_amount)) + ' مش مطابقة للنسبة ' + N(inv.vat_rate) + '% (' + wantVat + ')');
+  // ٣١ ديسمبر ٢٠٢٦ (توحيد الوحدة): invoices.vat_rate متخزن **كسر** (٠٫١٤) زي كل النظام.
+  //   الفحص كان بيقسم على ١٠٠، فكان بيقارن ١٫٤٪ بالضريبة الحقيقية ١٤٪ ⇒ كل فاتورة عليها ضريبة بتطلع «مش مطابقة».
+  const wantVat = r2(N(inv.subtotal) * N(inv.vat_rate));
+  if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.vat_amount)) + ' مش مطابقة للنسبة ' + r2(N(inv.vat_rate) * 100) + '% (' + wantVat + ')');
   if (Math.abs(r2(N(inv.subtotal) + N(inv.vat_amount)) - r2(N(inv.total))) > 0.01) problems.push('الإجمالي ' + r2(N(inv.total)) + ' مش مطابق لقبل الضريبة + الضريبة');
   if (N(inv.vat_amount) > 0 && String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase() === 'undetermined') problems.push('ضريبة بلا وعاء محدد');
   if (inv.op_code) { const dup = db.prepare("SELECT COUNT(*) c FROM invoices WHERE op_code=? AND invoice_no<>? AND COALESCE(status,'')<>'ملغاة' AND CAST(COALESCE(is_test,0) AS REAL)=0").get(inv.op_code, no); if (dup && dup.c > 0) problems.push('فيه ' + dup.c + ' فاتورة تانية لنفس النقلة ' + inv.op_code); }
