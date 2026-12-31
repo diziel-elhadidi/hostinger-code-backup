@@ -7,6 +7,11 @@
 //   قرار محمد ٢٢ ديسمبر (اللي **مش** اتلغى): رسم إيزي كاش ورسم البوليصة الورقية 250
 //   بيعدّوا على العميل زي ما هم، من غير عمولة عليهم — البند بيتضاف بعد الوعاء، فمش داخل القاعدة.
 //   الأرقام: عميل 100,000 · مورد 80,000 · نسبة ٧٪ → العمولة 7,000 (مش 5,600)
+//
+//  ٣١ ديسمبر ٢٠٢٦ — موديل (ب) owner-net-80 (قرار محمد عبر main): العمولة/نصيب ديزل = **الباقي** بعد
+//  نصيب المالك (٨٠٪ من سعر المورد) والتأمين (١٣٪ من المورد) والوكيل (٢٪ من المورد). النسبة comm_pct
+//  بقت مرجع للعرض والتنبيه بس. على عميل ١٠٠٬٠٠٠ ومورد ٨٠٬٠٠٠: مالك ٦٤٬٠٠٠ · تأمين ١٠٬٤٠٠ ·
+//  وكيل ١٬٦٠٠ · ديزل = ١٠٣٬٠٠٠ − ٦٤٬٠٠٠ − ١٠٬٤٠٠ − ١٬٦٠٠ = ٢٧٬٠٠٠.
 //   node test/uj-commission-base.test.js
 // ============================================================================
 const path = require('node:path');
@@ -25,26 +30,26 @@ const r = PL.ratesFor('single');
 const CLIENT = 100000, SUPPLIER = 80000, FEE = 250;
 
 const oldWay = PL.splitPrice(CLIENT, 'single', null, 0, null, { commissionBase: 'client' });
-ok(oldWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(أ) من غير سعر مورد: العمولة = السعر × النسبة', oldWay.comm);
-ok(oldWay.comm === 7000, '(أ) ٧٪ من ١٠٠٬٠٠٠ = ٧٬٠٠٠', oldWay.comm);
+ok(oldWay.comm === oldWay.dizel_take, '(أ) من غير سعر مورد: العمولة المعروضة = نصيب ديزل الفعلي (الباقي)', { comm: oldWay.comm, dizel: oldWay.dizel_take });
+ok(oldWay.comm === 8000, '(أ) من غير سعر مورد: الباقي = ١٠٣٬٠٠٠ − ٨٠٬٠٠٠ − ١٣٬٠٠٠ − ٢٬٠٠٠ = ٨٬٠٠٠', oldWay.comm);
 
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الافتراضي بقى أساس «سعر المورد». الفحوص القديمة تحت بتقيس
 // قاعدة «سعر العميل» صراحةً، والفحص الجديد بيقيس أساس سعر المورد.
 const newWay = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { passThrough: FEE, commissionBase: 'client' });
-ok(newWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ب) مع سعر مورد: العمولة لسه = السعر × النسبة (نموذج برود)', newWay.comm);
-ok(newWay.comm === oldWay.comm, '(ب) سعر المورد مابيغيّرش العمولة — رجوع 94c5820', { old: oldWay.comm, new: newWay.comm });
+ok(newWay.comm === 27000, '(ب) مع سعر مورد: نصيب ديزل = ١٠٣٬٠٠٠ − مالك ٦٤٬٠٠٠ − تأمين ١٠٬٤٠٠ − وكيل ١٬٦٠٠ = ٢٧٬٠٠٠', newWay.comm);
+ok(newWay.comm !== oldWay.comm, '(ب) سعر المورد **بيغيّر** نصيب ديزل (owner-net-80) — مش زي نموذج برود القديم', { old: oldWay.comm, new: newWay.comm });
 ok(newWay.comm !== +(SUPPLIER * r.comm_pct).toFixed(2), '(ب) العمولة مش ٤٬٠٠٠ (٥٪ من المورد) — القسمة القديمة اتلغت', newWay.comm);
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 281954815): الأساس بقى إعداد، فـcomm_base بقى يعبّر عن الوعاء اللي العمولة
 // اتحسبت عليه فعلاً — الافتراضي سعر العميل (صفر تغيير في العمولة نفسها). سعر المورد بيتسجل لما الأساس يبقى «سعر المورد».
 ok(newWay.comm_base === CLIENT, '(ب) comm_base = الوعاء اللي العمولة اتحسبت عليه فعلاً (سعر العميل)', newWay.comm_base);
 const supBasis = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { commissionBase: 'supplier' });
-ok(supBasis.comm_base === SUPPLIER && supBasis.comm === +(SUPPLIER * r.comm_pct).toFixed(2), '(ب) أساس «سعر المورد»: comm_base = ٨٠٬٠٠٠ والعمولة ٧٪ منه', { base: supBasis.comm_base, comm: supBasis.comm });
+ok(supBasis.comm_base === SUPPLIER && supBasis.comm === 27000, '(ب) أساس «سعر المورد»: comm_base = ٨٠٬٠٠٠ ونصيب ديزل لسه الباقي ٢٧٬٠٠٠', { base: supBasis.comm_base, comm: supBasis.comm });
 
 ok(newWay.pass_through === FEE, '(ج) الرسم المار متسجل', newWay.pass_through);
 ok(newWay.admin === +(CLIENT * r.admin_pct).toFixed(2), '(ج) الإداري على السعر الكامل', newWay.admin);
-ok(newWay.agent === +(CLIENT * r.agent_pct).toFixed(2), '(ج) الوكيل على السعر الكامل', newWay.agent);
+ok(newWay.agent === +(SUPPLIER * r.agent_pct).toFixed(2), '(ج) الوكيل ٢٪ من سعر المورد = ١٬٦٠٠ (owner-net-80)', newWay.agent);
 const noCost = PL.splitPrice(CLIENT, 'single', null, 0, null, { passThrough: FEE, commissionBase: 'client' });
-ok(noCost.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ج) من غير سعر مورد: الرسم المار مابيغيّرش العمولة', noCost.comm);
+ok(noCost.comm === oldWay.comm && noCost.comm === 8000, '(ج) من غير سعر مورد: الرسم المار مابيغيّرش نصيب ديزل', noCost.comm);
 ok(+(FEE * r.comm_pct).toFixed(2) === 17.5, '(ج) الرسم 250 لو كان داخل القاعدة كان هيزوّد عمولة ١٧٫٥', +(FEE * r.comm_pct).toFixed(2));
 
 const M = require(path.join(ROOT, 'meta'));

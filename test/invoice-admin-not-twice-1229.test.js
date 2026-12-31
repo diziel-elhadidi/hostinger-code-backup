@@ -42,7 +42,7 @@ for (const c of CASES) {
   ok(!!sp && sp.ok, c.name + ' — splitPrice رجعت نتيجة صالحة', sp && sp.code);
   ok(r2(sp.invoice) === r2(L.freight + L.admin), c.name + ' — إجمالي الدالة = النولون + الإداري (مفيش ٣٪ زيادة)', { inv: sp.invoice, expect: r2(L.freight + L.admin) });
   ok(r2(sp.admin) === c.admin, c.name + ' — الإداري جوّه الدالة = ' + c.admin + ' (مااتحسبش مرتين)', sp.admin);
-  ok(r2(sp.cost_budget) === 40000, c.name + ' — نصيب العربية = سعر المورد 40,000', sp.cost_budget);
+  ok(r2(sp.cost_budget) === 32000, c.name + ' — نصيب العربية = ٨٠٪ من سعر المورد 40,000 = 32,000 (owner-net-80)', sp.cost_budget);
   ok(r2((sp.invoice || 0) + (L.pass_through || 0)) === c.subtotal, c.name + ' — الدالة + المارّة = إجمالي الفاتورة', { fromFn: r2((sp.invoice || 0) + (L.pass_through || 0)), subtotal: c.subtotal });
 
   // ٣) الضابط: تمرير السعر **بالإداري جوّه** (العيب القديم) لازم يطلع أغلى ٣٪ — فالفحص بيمسك الحالة

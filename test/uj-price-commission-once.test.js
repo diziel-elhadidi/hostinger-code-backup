@@ -88,7 +88,9 @@ const comp = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000 }, {
 ok(comp.source === 'components', '٥أ) مفيش سعر متفق عليه ولا مكتوب ⇒ المصدر components', comp.source);
 // ٢٨ ديسمبر (b0e32801): مقام الـgross-up بيشيل الوكيل كمان (١ − الهامش − الوكيل) عشان العربية تاخد سعرها بالظبط
 // ⇒ السعر ٦٣٬٧٣١٫٢٥ والهامش ١١٬٤٧١٫٦٣. التسعير ماتغيّرش تاني بعد كده.
-ok(comp.commission === 11471.63 && comp.client_price === 63731.25, '٥ب) gross-up: السعر ٦٣٬٧٣١٫٢٥ وهامش التسعير ١١٬٤٧١٫٦٣', { c: comp.commission, p: comp.client_price });
+// ٣١ ديسمبر ٢٠٢٦ (موديل ب — owner-net-80): مورد ٤٩٬٥٠٠ ⇒ سعر العميل ٥٩٬٤٠٠ ونصيب ديزل ١٢٬٣٧٥
+// (مالك ٣٩٬٦٠٠ · تأمين ٦٬٤٣٥ · وكيل ٩٩٠) — كان ٦٣٬٧٣١٫٢٥ و١١٬٤٧١٫٦٣ على الـgross-up القديم
+ok(comp.commission === 12000 && comp.client_price === 57600, '٥ب) مورد ٤٨٬٠٠٠ ⇒ السعر ٥٧٬٦٠٠ ونصيب ديزل ١٢٬٠٠٠ (owner-net-80)', { c: comp.commission, p: comp.client_price });
 ok(comp.agreed_price === null && comp.hand_price === null, '٥ج) مفيش سعر متفق ولا مكتوب في النتيجة', { a: comp.agreed_price, h: comp.hand_price });
 
 console.log(fails ? `\n${fails} فشل` : '\nكله نجح');

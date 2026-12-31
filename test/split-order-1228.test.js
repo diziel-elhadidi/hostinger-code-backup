@@ -55,11 +55,11 @@ ok(r2(c.client_account) === r2(CLIENT + c.admin_fee), '(٣) اللي قبل ال
 // ٤) التقسيم من اللي قبل الضريبة
 // ٢٨ ديسمبر ٩:١٢م (محمد): التأمين ١٣٪ من حساب العربية ⇒ العربية تستلم المورد − التأمين (٤٩٬٥٠٠ − ٧٬٩٩٥ = ٤١٬٥٠٥)
 // ٢٨ ديسمبر ٩:٢٣م (محمد): في فرع سعر المورد المسجّل العربية بتستلم سعرها **كاملاً**، والتأمين والعمولة من الـ٢٠٪
-ok(r2(c.truck_take) === SUPPLIER, '(٤) العربية = المورد ٤٩٬٥٠٠ كامل', c.truck_take);
+ok(r2(c.truck_take) === r2(SUPPLIER * 0.80), '(٤) العربية = ٨٠٪ من المورد = ٣٩٬٦٠٠ (owner-net-80)', c.truck_take);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد المكتوبة): عمولة الوكيل على سعر العميل المتفق، مش على اللي قبل الضريبة
 ok(r2(c.agent_commission) === r2(SUPPLIER * 0.02), '(٤) الوكيل ٢٪ من سعر المورد = ٩٩٠٫٠٠ (محمد ٩:٢٣م)', { agent: c.agent_commission, expected: r2(CLIENT * 0.02) });
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م): ديزل = سعر العميل − المورد − الوكيل (الإداري فوق السعر مش من التوزيع)
-ok(r2(c.diesel_net) === r2(61500 + 1845 - 49500 - 6435 - 990), '(٤) ديزل = (٦١٥٠٠+١٨٤٥) − مورد ٤٩٬٥٠٠ − تأمين ٦٬٤٣٥ − وكيل ٩٩٠ = ٦٬٤٢٠ (محمد ٩:٢٣م)', c.diesel_net);
+ok(r2(c.diesel_net) === r2(61500 + 1845 - 39600 - 6435 - 990), '(٤) ديزل = (٦١٥٠٠+١٨٤٥) − مالك ٣٩٬٦٠٠ − تأمين ٦٬٤٣٥ − وكيل ٩٩٠ = ١٦٬٣٢٠ (owner-net-80)', c.diesel_net);
 
 // ٥) مجموع الأربعة = اللي العميل بيدفعه قبل الضريبة — بالقرش
 const four = r2(r2(c.truck_take) + r2(c.agent_commission) + r2(c.diesel_net));
@@ -121,8 +121,8 @@ ok(withPremium.insurance === 1500, '(٩) قسط مكتوب ١٬٥٠٠ ⇒ ١٬٥
 ok(r2(withPremium.invoice) === r2(61500 + withPremium.admin), '(٩) العميل بيدفع السعر + الإداري — القسط جوّه السعر مش فوقه', { invoice: withPremium.invoice, admin: withPremium.admin });
 // القسط المكتوب ١٬٥٠٠ يكسب (مش ١٣٪ × ٤٩٬٥٠٠ = ٦٬٤٣٥):
 // ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥ · والقفل: ٤٩٬٥٠٠ + ١٬٥٠٠ + ١١٬٣٥٥ + ٩٩٠ = ٦٣٬٣٤٥
-ok(r2(withPremium.dizel_take) === 11355, '(٩) نصيب ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥', withPremium.dizel_take);
-ok(r2(r2(49500) + r2(withPremium.insurance_reserved) + r2(withPremium.dizel_take) + r2(withPremium.agent)) === r2(withPremium.invoice), '(٩) القفل: عربية ٤٩٬٥٠٠ + تأمين ١٬٥٠٠ + ديزل ١١٬٣٥٥ + وكيل ٩٩٠ = ٦٣٬٣٤٥', { ins: withPremium.insurance_reserved, inv: withPremium.invoice });
+ok(r2(withPremium.dizel_take) === 21255, '(٩) نصيب ديزل = (٦١٥٠٠+١٨٤٥) − مالك ٣٩٬٦٠٠ − ١٬٥٠٠ − ٩٩٠ = ٢١٬٢٥٥', withPremium.dizel_take);
+ok(r2(r2(39600) + r2(withPremium.insurance_reserved) + r2(withPremium.dizel_take) + r2(withPremium.agent)) === r2(withPremium.invoice), '(٩) القفل: مالك ٣٩٬٦٠٠ + تأمين ١٬٥٠٠ + ديزل ٢١٬٢٥٥ + وكيل ٩٩٠ = ٦٣٬٣٤٥', { ins: withPremium.insurance_reserved, inv: withPremium.invoice });
 const noPremium = PL.splitPrice(61500, 'single', 49500, 0, null, { operation: 'ORD-NOPREM', insuranceToInsurer: true });
 ok(noPremium.insurance === 0 && noPremium.insurance_bearer === null, '(٩) من غير قسط ⇒ صفر', { ins: noPremium.insurance, bearer: noPremium.insurance_bearer });
 ok(noPremium.warn == null, '(٩) من غير قسط مفيش تحذير', noPremium.warn);

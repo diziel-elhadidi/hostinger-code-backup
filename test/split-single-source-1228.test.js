@@ -82,7 +82,7 @@ const five = (src) => ({
   const { handled, out } = await callRoute(['trip-split', 'SS-REF']);
   const fromRoute = five(out.body.calc);
   ok(handled === true && out && out.status === 200, '(١) /api/trip-split بيرد على النقلة', out && out.status);
-  ok(fromCompute.truck === 49500, '(١) العربية = سعر المورد بالظبط ٤٩٬٥٠٠ (كانت ٥٧٬٥٤٩٫٣٣ في الشاشة)', fromCompute.truck);
+  ok(fromCompute.truck === 39600, '(١) العربية = ٨٠٪ من سعر المورد = ٣٩٬٦٠٠ (owner-net-80 — مش pass-through)', fromCompute.truck);
   ok(fromRoute.truck === fromCompute.truck, '(١) العربية: الشاشة = الحساب', { route: fromRoute.truck, compute: fromCompute.truck });
   ok(fromRoute.dizel === fromCompute.dizel, '(١) ديزل: الشاشة = الحساب', { route: fromRoute.dizel, compute: fromCompute.dizel });
   ok(fromRoute.agent === fromCompute.agent, '(١) الوكيل: الشاشة = الحساب', { route: fromRoute.agent, compute: fromCompute.agent });
