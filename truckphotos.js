@@ -115,18 +115,43 @@ function list(truck, subject) {
   return rows.map((r) => ({ angle: r.angle, angle_label: labelOf(r.angle), attachment_id: r.attachment_id, note: r.note || '', at: r.at, by: r.by_user || '' }));
 }
 
+// UJ-OWNER-13-5 (قرار محمد ٣١/١٢/٢٠٢٦): «التحديث كل ٦ شهور أو عند تغيير الحالة» — **تحذير مش منع**.
+//   المنع بيفضل على الناقص بس؛ الصور القديمة بتظهر تحذير في جاهزية الأسطول وشاشة الوحدة،
+//   والمنع بيتفعّل لما يبدأ التشغيل الحقيقي. المدة من الإعدادات (truck_photos_max_age_months، افتراضي ٦).
+const AGE_MONTHS_DEF = 6;
+function maxAgeMonths() {
+  try { const v = (D.getSettings() || {}).truck_photos_max_age_months; const n = Number(v); return n > 0 ? n : AGE_MONTHS_DEF; } catch (e) { return AGE_MONTHS_DEF; }
+}
+function monthsOld(iso) {
+  const t = Date.parse(String(iso || ''));
+  if (!Number.isFinite(t)) return null;
+  return Math.floor((Date.now() - t) / (30.44 * 86400000));
+}
+// الصور الأقدم من الحد — بترجع الزوايا وأقدم تاريخ
+function staleOf(truck, subject) {
+  const sub = subjectOf(subject);
+  const lim = maxAgeMonths();
+  const rows = (() => { try { return D.db.prepare('SELECT angle,at FROM truck_photos WHERE subject=? AND truck=? AND attachment_id IS NOT NULL').all(sub, String(truck)); } catch (e) { return []; } })();
+  const out = rows.map((r) => ({ angle: r.angle, label: labelOf(r.angle), at: r.at, months: monthsOld(r.at) })).filter((r) => r.months != null && r.months >= lim);
+  return { limit_months: lim, angles: out.map((r) => r.label), keys: out.map((r) => r.angle), oldest_months: out.reduce((a, r) => Math.max(a, r.months || 0), 0), count: out.length };
+}
+
 // إيه الناقص على الوحدة
 function gaps(truck, subject) {
   const sub = subjectOf(subject);
   const S = SUBJECTS[sub];
   const have = new Set(list(truck, sub).filter((r) => r.attachment_id).map((r) => r.angle));
   const missing = REQUIRED.filter((a) => !have.has(a));
+  const st = staleOf(truck, sub);
   return {
     subject: sub, truck: String(truck), plate: (rowOf(sub, truck) || {})[S.plate] || '',
     have: REQUIRED.filter((a) => have.has(a)).map(labelOf),
     missing: missing.map(labelOf), missing_keys: missing,
     complete: missing.length === 0,
-    percent: Math.round(((REQUIRED.length - missing.length) / REQUIRED.length) * 100)
+    percent: Math.round(((REQUIRED.length - missing.length) / REQUIRED.length) * 100),
+    // تحذير التقادم — مش بيمنع الاعتماد (قرار ٣١/١٢)، بس بيبان في الشاشة
+    stale: st,
+    stale_warning: st.count ? 'الصور أقدم من ' + st.limit_months + ' شهور: ' + st.angles.join('، ') : ''
   };
 }
 
@@ -137,7 +162,7 @@ function board(limit, subject) {
   let rows = [];
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
   try { rows = D.db.prepare('SELECT code,' + S.plate + ' AS plate,status FROM ' + S.table + ' ORDER BY code LIMIT ?').all(Math.min(Math.max(+limit || 200, 1), 500)); } catch (e) { rows = []; }
-  return rows.map((t) => { const g = gaps(t.code, sub); return { subject: sub, truck: t.code, plate: t.plate, status: t.status, percent: g.percent, complete: g.complete, missing: g.missing }; });
+  return rows.map((t) => { const g = gaps(t.code, sub); return { subject: sub, truck: t.code, plate: t.plate, status: t.status, percent: g.percent, complete: g.complete, missing: g.missing, stale_count: (g.stale || {}).count || 0, stale_warning: g.stale_warning || '' }; });
 }
 
 // UJ-OWNER-13-4: بوابة الاعتماد — صور الوحدة الإجبارية لازم تكتمل قبل اعتمادها.
@@ -181,4 +206,4 @@ async function route(ctx) {
   throw nf('مسار صور الوحدات غير معروف');
 }
 
-module.exports = { ANGLES, REQUIRED, SUBJECTS, subjectOf, add, list, gaps, board, enforce, approvalGate, route, STAFF_ROLES, isStaff, sidesOfUnit, canUpload, canSee };
+module.exports = { ANGLES, REQUIRED, SUBJECTS, subjectOf, add, list, gaps, board, enforce, approvalGate, route, STAFF_ROLES, isStaff, sidesOfUnit, canUpload, canSee, staleOf, maxAgeMonths };
