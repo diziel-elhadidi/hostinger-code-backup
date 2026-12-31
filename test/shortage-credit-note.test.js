@@ -28,6 +28,12 @@ D.setSetting('vat_rate', 0.14);
 D.setSetting('vat_base_by_service', { trip_lump: 'total' });
 // الرسوم الإدارية ٣٪ بتتضاف على النولون — بنطفيها في التيست عشان المثال يطلع بأرقام محمد بالحرف (١٠٬٠٠٠ + ١٤٪)
 D.setSetting('pricing', { sales_layer: { admin_pct: 0 } });
+// DEF-167 (٣١ ديسمبر ٢٠٢٦): مفتاح الإداري القديم (pricing.sales_layer.admin_pct) مابقاش هو المصدر —
+// المصدر دلوقتي admin_fee_pct (adminfee.feeOf). من غيره الإداري ٣٪ بيتحسب والاختبار بيفشل على الأرقام مش على المنطق.
+D.setSetting('admin_fee_pct', 0);
+// DEF-167: حجز التأمين (insurance_reserve_pct) بقى بيخصم من الإيراد كسطر لوحده — بنطفيه هنا
+// عشان الفحص يقيس أثر إشعار العجز على الإيراد بس (الفرق كان ١٬٣٠٠ = حجز تأمين، مش عجز).
+D.setSetting('insurance_reserve_pct', 0);
 D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vat_registered',?)").run(JSON.stringify('true'));
 D.bump();
 
@@ -106,7 +112,12 @@ ok(Math.abs(totD - totC) < 0.01, '(٣) اليومية كلها متوازنة', 
 // ---------- ٤) رصيد العميل ----------
 const custBal = (party) => r2(entries.reduce((a, e) => a + e.lines.filter((l) => l.party === party).reduce((x, l) => x + r2(l.debit) - r2(l.credit), 0), 0));
 ok(money(custBal('CL-S1')) === '10830.00', '(٤) رصيد العميل ١٠٬٨٣٠ — نزل بالعجز وضريبته (١١٬٤٠٠ − ٥٧٠)', money(custBal('CL-S1')));
-const netRev = (es) => r2(es.reduce((a, e) => a + e.lines.filter((l) => l.group === J.ACC.rev).reduce((x, l) => x + r2(l.credit) - r2(l.debit), 0), 0));
+// DEF-167: سطر «تأمين محجوز» بقى بيتخصم من نفس مجموعة الإيراد (قاعدة لاحقة للتيست ده) —
+// الفحص عن أثر إشعار العجز، فبنستثني حجز التأمين صراحةً بدل ما نغيّر الرقم.
+// DEF-167: قيد «تأمين محجوز» (٣١ ديسمبر) بيمس إيرادات النقل كـpass-through لمستحق شركات التأمين.
+// الفحص هنا عن أثر إشعار العجز على الإيراد، فبنستثني قيد التأمين (اللي فيه سطر مستحق لشركات التأمين).
+const _isInsHold = (e) => e.lines.some((l) => l.group === J.ACC.ins_pay);
+const netRev = (es) => r2(es.filter((e) => !_isInsHold(e)).reduce((a, e) => a + e.lines.filter((l) => l.group === J.ACC.rev).reduce((x, l) => x + r2(l.credit) - r2(l.debit), 0), 0));
 ok(money(netRev(entries)) === '9500.00', '(٤) وإيراد النقل الصافي ٩٬٥٠٠ (١٠٬٠٠٠ − ٥٠٠) — الإشعار خصم من الإيراد مرة واحدة', money(netRev(entries)));
 
 // ---------- ٥) عجز اتقرر بعد ما الفاتورة طلعت: الإشعار بيطلع وقت القرار ----------
