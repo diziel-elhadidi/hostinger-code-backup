@@ -46,5 +46,11 @@ const txt = String(spawnSync('pdftotext', ['-layout', pp, '-'], { encoding: 'utf
 T.ok(/توقيع السواق/.test(txt), 'خانة توقيع السواق مطبوعة في الـPDF');
 T.ok(/إقرار التضامن/.test(txt) || /التضامن/.test(txt), 'إقرار التضامن مطبوع في الـPDF');
 T.ok(/التصفية/.test(txt), 'آخر بند (التصفية) مطبوع — مفيش بنود مقصوصة');
+// UJ-PRINT-01 (توازن الصفحتين): صفحة ١ كانت بتطلع نصها فاضي في مستند قانوني — دلوقتي المحتوى متوزّع
+const p1 = String(spawnSync('pdftotext', ['-layout', '-f', '1', '-l', '1', pp, '-'], { encoding: 'utf8' }).stdout || '');
+const p2 = String(spawnSync('pdftotext', ['-layout', '-f', '2', '-l', '2', pp, '-'], { encoding: 'utf8' }).stdout || '');
+const l1 = p1.split('\n').filter((x) => x.trim()).length, l2 = p2.split('\n').filter((x) => x.trim()).length;
+T.ok(l1 >= 50 && l1 >= l2 * 0.9, 'صفحة ١ مليانة (مش نصها فاضي مقارنة بصفحة ٢)', { page1_lines: l1, page2_lines: l2 });
+T.ok(l2 >= 30, 'وصفحة ٢ فيها الباقي', { page2_lines: l2 });
 fs.rmSync(dir, { recursive: true, force: true });
 T.done();

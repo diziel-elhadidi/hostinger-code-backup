@@ -1320,16 +1320,24 @@ function printHtmlRaw(bol, copyKey, opts) {
     .sec{margin:.5mm 6mm}
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
+    /* UJ-PRINT-01: الجداول الكبيرة (المسار/المواعيد/الأجرة) كانت بتنزل كتلة واحدة لصفحة ٢
+       وتسيب نص صفحة ١ فاضي — بقت تتكمّل بين الصفحتين وكل صف لوحده مايتقطعش. */
+    table.t{break-inside:auto;page-break-inside:auto}
     table.t th,table.t td{padding:.35mm 2mm;font-size:9.2px}
-    .terms{column-count:2;column-gap:6mm}   /* UJ-PRINT-01: عمودين في الطباعة — النص كان بيطلّع صفحة زيادة */
+    .terms{column-count:1;column-gap:0}   /* UJ-PRINT-01: عمود واحد — بعد ما الصفحات بقت حسب المحتوى، العمودين كانوا بيسيبوا نص صفحة ٢ فاضي */
     /* UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦): A4 كان بيطلع صفحة تالتة فيها سطر المحامي بس (المستند نفسه بيقول
        «صفحة ٢ من ٢»)، لأن بنود الاتفاق بحجمها القديم بتعدّي حد الصفحة. الحجم اتظبط شوية
        (١٢٫٨ ⇒ ١٢٫٢ والارتفاع ١٫٨ ⇒ ١٫٦٢) فالمستند كله بيقعد في صفحتين والمحامي جوّه التانية. */
-    .term{font-size:11.2px;line-height:1.55;margin-bottom:1mm}
+    .term{font-size:11.6px;line-height:1.6;margin-bottom:1.2mm}
     .term p{line-height:1.62}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
-    .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
-    .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
+    /* UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦): الأقسام كانت break-inside:avoid فصفحة ١ تطلع نصها فاضي
+       والقسم اللي بعدها ينطّ لصفحة ٢ — مستند قانوني بفراغ كبير بيبان ناقص. الأقسام بقت تكمّل
+       بين الصفحتين، وكل صف/توقيع/بند لسه مايتقطعش (table.t tr, .sigs>div, .term). */
+    .sec{break-inside:auto;page-break-inside:auto;position:static;overflow:visible}
+    /* UJ-PRINT-01: min-height:297mm كان بيخلّي كل .page بيمسك صفحة كاملة حتى لو محتواه أقل
+       ⇒ نص صفحة ١ فاضي. الارتفاع بقى حسب المحتوى، والفوتر بيفضل ملزوق بآخر المحتوى. */
+    .page{height:auto !important;min-height:0;overflow:visible;position:relative;break-after:auto;page-break-after:auto;padding-bottom:8mm}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
     .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
     .sec-h{break-after:avoid;page-break-after:avoid}
