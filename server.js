@@ -2788,7 +2788,8 @@ async function apiInner(req, res, url) {
   if (u.role === PG.ROLE) PG.wrapRes(res, u, p);   // شريك الشركة: الأرقام الحساسة غير الممنوحة بتتخفي من كل رد قبل ما يخرج
   if (p[0] === 'meta') { const wa = wrongApp(req, u); if (wa) return send(res, 403, wa), true; }   // 403 من غير مسح الجلسة؛ الواجهة بتحوّل للتطبيق الصح
   if (p[0] === 'meta') {   // h58: هذا الرد نحو ٢٥٠ كيلو ويأتي مع كل شاشة — يُجهز ويُضغط مرة ويُخزن حتى تتغير البيانات
-    const key = u.id + '|' + u.role + '|' + (u.totp_enabled ? 1 : 0) + '|' + D.getVersion() + '|' + (u.role === 'admin' ? (() => { try { return JSON.stringify(require('./nightly').alertState()); } catch { return '-'; } })() : '') + '|' + (() => { try { return require('./fintestkey').status().active ? '1' : '0'; } catch { return '0'; } })();   // بند 433: تغيّر حالة مفتاح التقارير المالية (تفعيل/انتهاء) يكسر كاش الـmeta فورًا
+    const _mkeyBase = u.id + '|' + u.role + '|' + (u.totp_enabled ? 1 : 0) + '|' + D.getVersion() + '|' + (u.role === 'admin' ? (() => { try { return JSON.stringify(require('./nightly').alertState()); } catch { return '-'; } })() : '') + '|' + (() => { try { return require('./fintestkey').status().active ? '1' : '0'; } catch { return '0'; } })();   // بند 433: تغيّر حالة مفتاح التقارير المالية (تفعيل/انتهاء) يكسر كاش الـmeta فورًا
+    const key = require('./metacache').withTenant(_mkeyBase, String((req.headers && req.headers.host) || ''));   // ٢٠٢٦-١٢-٣١: الشركة جزء من مفتاح الكاش — العزل قبل السرعة
     const _dzTB = _dzProf() ? process.hrtime.bigint() : null;
     let hit = META_CACHE.get(key);
     const _dzCacheHit = !!hit;
