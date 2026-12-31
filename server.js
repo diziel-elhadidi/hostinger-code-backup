@@ -2987,6 +2987,8 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع
     const out = { dashboard: dashboardFor(u, url) };
+    // DEF-155: نفس عدّاد «إثبات تسليم ناقص» بيوصل مع اللوحة كمان عشان يظهر كسطر في الشاشة
+    try { if (M.entities.operations && M.entities.operations.read.includes(u.role)) { const _G2 = require('./gates'); out.pod_missing = (K.computeAll().R.operations || []).filter(o => String(o.status || '') === 'تم التسليم' && !_G2.hasCompletePod(o.code)).length; } } catch (e) { }
     // 2026-12-15 (طلب محمد): عدّاد تغطية بيانات الأسطول — بيتحدّث لوحده
     try { out.fleet_coverage = require('./axleload').coverage(); } catch (e) { out.fleet_coverage = null; }
     try { out.activities = D.db.prepare("SELECT * FROM activities WHERE remind_to=? AND done=0 AND remind_at IS NOT NULL ORDER BY remind_at LIMIT 100").all(u.id); } catch { out.activities = []; }
@@ -3093,6 +3095,9 @@ function pillsBody(u) {
     if (can('offers') && can('operations') && E.operations.create.includes(u.role)) { const by = new Map(); for (const o of rows('operations')) by.set(o.offer, (by.get(o.offer) || 0) + 1);
       out.workorders = rows('offers').filter(f => f.status === 'تم الاتفاق' && APPR.isApproved(f) && (+f.trucks_needed > 0 ? +f.trucks_needed : 1) > Math.max(by.get(f.code) || 0, +f.ops_count || 0)).length; }
     if (boss) put('custody', cnt('custody', x => x.state === 'بانتظار الاعتماد'));
+    // DEF-155 (٣١ ديسمبر ٢٠٢٦): العدّاد السابع في لوحة التشغيل — «إثبات تسليم ناقص».
+    // المصدر: gates.hasCompletePod (نفس الحارس المستخدم في المنع) — مفيش تعريف تاني للإثبات.
+    if (can('operations')) { try { const _G = require('./gates'); out.pod_missing = rows('operations').filter(o => String(o.status || '') === 'تم التسليم' && !_G.hasCompletePod(o.code)).length; } catch (e) { } }
     if (can('operations') && (boss || apOps)) { const ops = rows('operations'); out.operations = (boss ? ops.filter(o => o.settle_status === 'جاهز للتسوية').length : 0) + (apOps ? ops.filter(o => o.det_status === 'بانتظار الاعتماد').length : 0) + ops.filter(o => o._qty_wait).length; }
     if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
     if (boss) { put('expenses', cnt('expenses', x => x.status === 'بانتظار الاعتماد')); put('shortages', cnt('shortages', x => x.status === 'بانتظار القرار')); }
