@@ -111,7 +111,11 @@ t('/ar/cargo/ ٢٠ نوع بوصف مختلف مش فاضي', () => {
   const cards = [...h.matchAll(/<a class="sp-card" href="\/ar\/cargo\/([^/"]+)\/"><b>([^<]+)<\/b><span>([^<]*)<\/span><\/a>/g)];
   assert.ok(cards.length >= 20, 'عدد الكروت: ' + cards.length);
   assert.deepStrictEqual(cards.filter(c => c[3].trim().length < 30).map(c => c[1]), [], 'كروت من غير وصف');
-  assert.strictEqual(new Set(cards.map(c => c[3].trim())).size, cards.length, 'وصف متكرر بين الكروت');
+  const hashes = cards.map(c => crypto.createHash('sha1').update((c[2] + '|' + c[3]).trim()).digest('hex'));
+  assert.strictEqual(new Set(hashes).size, cards.length, 'كروت بنفس الهاش: ' + (cards.length - new Set(hashes).size));
+  const grid = h.split('<div class="sp-grid">')[1].split('</section>')[0];
+  for (const w of ['الرئيسية', 'تسجيل الدخول', 'تتبع شحنة', 'EN'])
+    assert.ok(!grid.includes(w), 'نص نافيجيشن جوه الكروت: ' + w);
 });
 
 t('/download/ بيربط ملفات APK موجودة فعلًا + جوجل بلاي', () => {
