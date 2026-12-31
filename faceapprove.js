@@ -44,7 +44,7 @@ async function route(ctx) {
     try { linkApprovedFaces(); } catch (e) {}   // FACE-REF-NOT-LINKED: مصالحة الربط قبل العرض
     const st = String(url.searchParams.get('st') || '');
     const rows = D.db.prepare('SELECT code,name,phone,status,license_exp,national_id,face_ref_doc,face_ref_approved,face_ref_note FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0 ORDER BY name').all()
-      .map((r) => Object.assign({}, r, { state: stateOf(r) }));
+      .map((r) => Object.assign({}, r, { national_id: require('./nidguard').forDisplay(r.national_id, u), state: stateOf(r) }));   // NATIONAL-ID-EXPOSURE: الشاشة دي مفتوحة للتشغيل والبيانات — الرقم الكامل لصاحب الصلاحية بس
     const counts = { all: rows.length, none: rows.filter((r) => r.state === 'none').length, pending: rows.filter((r) => r.state === 'pending').length, approved: rows.filter((r) => r.state === 'approved').length };
     const out = st && counts[st] != null ? rows.filter((r) => r.state === st) : rows;
     // 2026-12-17 (أمر محمد عبر Main): البوابة بقت شغالة دايماً على مسار إسناد النقلات (assigngate) —
