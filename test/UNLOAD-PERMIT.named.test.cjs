@@ -71,4 +71,15 @@ H.ok('UNLOAD-PERMIT · فيه شاشة وموصولة بالراوت', /async fu
 H.ok('UNLOAD-PERMIT · الشاشة في القايمة الجانبية', /\['unload-permits', 'أذون التفريغ'\]/.test(app));
 H.ok('UNLOAD-PERMIT · الشاشة بتفتح وبتوقّع وبتطبع من الـAPI', /api\('unload-permits'/.test(app) && /\/sign'/.test(app) && /\/print'/.test(app));
 
+// ١٢) الطباعة بتكتب اسم الشخص مش اسم المستخدم
+D.db.prepare("INSERT OR REPLACE INTO users(username,name,role,active,salt,hash,email) VALUES('ops_named','محمود التشغيل','operations',1,'x','y','opn@example.test')").run();
+H.ins('operations', { code: 'UP-TRIP-3', status: 'جاري التنفيذ', start_date: '2026-12-22', truck: 'TR-3', driver: 'DR-3' });
+const p3 = UP.open('UP-TRIP-3', { by: 'ops_named', role: 'operations' }).permit;
+const html3 = UP.printHtml(p3.code) || '';
+H.ok('UNLOAD-PERMIT · الطباعة بتكتب اسم الشخص مش اسم المستخدم', html3.indexOf('محمود التشغيل') !== -1 && html3.indexOf('ops_named') === -1, { name: html3.indexOf('محمود التشغيل') !== -1, user: html3.indexOf('ops_named') !== -1 });
+
+// ١٣) زرار الإذن جوه صفحة النقلة
+H.ok('UNLOAD-PERMIT · فيه زرار إذن تفريغ جوه صفحة النقلة', /opUnloadPermitBox\(main, openCode\)/.test(app) && /async function opUnloadPermitBox/.test(app));
+H.ok('UNLOAD-PERMIT · الزرار بيفتح ويوقّع ويطبع من نفس المكان', /افتح إذن تفريغ/.test(app) && /توقيع المستلم/.test(app));
+
 H.done();

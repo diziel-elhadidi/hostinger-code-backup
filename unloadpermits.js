@@ -129,6 +129,8 @@ function printHtml(code) {
   const op = (() => { try { return D.db.prepare('SELECT o.code, o.status, f.from_place, f.to_place FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=?').get(U(r.op_code)) || {}; } catch (e) { return {}; } })();
   const line = (k, val) => `<tr><th>${esc(k)}</th><td>${esc(val || '—')}</td></tr>`;
   // الوقت على المستند بصيغة مقروءة (مش ISO خام بـZ) — ده مستند بيتقرا ويتسلّم
+  // المستند بيتسلّم لناس — الاسم مش اسم المستخدم
+  const person = (uname) => { const u0 = String(uname || '').trim(); if (!u0) return ''; try { const r0 = D.db.prepare('SELECT name FROM users WHERE username=?').get(u0); const nm = r0 && String(r0.name || '').trim(); return nm || u0; } catch (e) { return u0; } };
   const when = (x) => { const t = String(x || ''); const m = t.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? (m[3] + '/' + m[2] + '/' + m[1] + ' · ' + m[4] + ':' + m[5]) : t; };
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إذن تفريغ ${esc(v.code)}</title>
 <style>
@@ -158,10 +160,10 @@ ${line('المستلم', v.consignee)}
 ${line('ملاحظة', v.note)}
 </table>
 <div class="sig">
-  <div><b>فتح الإذن</b>${esc(v.opened_by || '—')}<div class="muted">${esc(when(v.opened_at))}</div></div>
+  <div><b>فتح الإذن</b>${esc(person(v.opened_by) || '—')}<div class="muted">${esc(when(v.opened_at))}</div></div>
   <div><b>توقيع المستلم</b>${esc(v.signer_name || '—')}<div class="muted">${esc(when(v.signed_at))} ${v.sign_method ? '· ' + esc(v.sign_method) : ''}</div></div>
 </div>
-${v.status === 'cancelled' ? `<p class="muted">ملغي: ${esc(v.cancel_reason)} — ${esc(v.cancelled_by || '')} · ${esc(when(v.cancelled_at))}</p>` : ''}
+${v.status === 'cancelled' ? `<p class="muted">ملغي: ${esc(v.cancel_reason)} — ${esc(person(v.cancelled_by))} · ${esc(when(v.cancelled_at))}</p>` : ''}
 <p class="muted">المستند صادر من النظام — أي تعديل عليه يدوي يُلغيه. الأثر الكامل (مين فتح · مين وقّع · امتى) محفوظ في سجل التدقيق.</p>
 </body></html>`;
 }

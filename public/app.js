@@ -3917,6 +3917,33 @@ function attachLedgerMore(main) {
   main.append(bar);
 }
 
+
+// UNLOAD-PERMIT (٣١ ديسمبر ٢٠٢٦): اللي واقف على نقلة يلاقي إذن التفريغ قدامه — مش يدوّر عليه في القايمة.
+async function opUnloadPermitBox(main, opCode) {
+  let rows = [];
+  try { const d = await api('unload-permits?op=' + encodeURIComponent(opCode)); rows = (d && d.permits) || []; } catch (e) { return; }
+  if ($('#main') !== main) return;
+  const cur = rows[0] || null;
+  const box = h('div', { class: 'panel', style: 'margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+    h('b', {}, 'إذن التفريغ:'),
+    cur ? h('span', { dir: 'ltr' }, cur.code) : h('span', { class: 'muted' }, 'لسه مفتحش'),
+    cur ? h('span', { class: 'pill' }, cur.status_label || cur.status) : null,
+    cur && cur.signer_name ? h('span', { class: 'muted' }, 'وقّعه: ' + cur.signer_name) : null);
+  if (!cur) box.append(h('button', { class: 'btn gold sm', onclick: async () => {
+    const site = await askText('جهة التفريغ (المخزن/الموقع)', '', { ok: 'افتح الإذن' });
+    try { const r = await api('unload-permits', { method: 'POST', body: { op_code: opCode, site_name: String(site || '').trim() } }); toast('اتفتح: ' + r.permit.code); route(); }
+    catch (e) { toast(tr(e.message), true); }
+  } }, 'افتح إذن تفريغ'));
+  if (cur && cur.status === 'open') box.append(h('button', { class: 'btn gold sm', onclick: async () => {
+    const nm = await askText('اسم المستلم اللي استلم البضاعة', '', { ok: 'وقّع' }); if (!nm) return;
+    try { await api('unload-permits/' + encodeURIComponent(cur.code) + '/sign', { method: 'POST', body: { signer_name: String(nm).trim() } }); toast('اتوقّع الإذن'); route(); }
+    catch (e) { toast(tr(e.message), true); }
+  } }, 'توقيع المستلم'));
+  if (cur) box.append(h('a', { class: 'btn sm', href: '/api/unload-permits/' + encodeURIComponent(cur.code) + '/print', target: '_blank' }, 'طباعة'));
+  main.prepend(box);
+}
+window.opUnloadPermitBox = opUnloadPermitBox;
+
 async function pageEntity(main, key, openCode, navKey, rowFilter) {
   const pv = navKey ? PARTY_VIEWS[navKey] : null; const uiKey = navKey || key;   // pv: عرض العملاء أو الموردين من نفس جدول الأطراف
   if (key === 'projects' && openCode) {   // بند ٤٩: نقلات المشروع وفلوسه
@@ -3949,6 +3976,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   }
   if (key === 'operations' && openCode) setTimeout(() => {   // h49: أماكن الشحنة + تحذيرات التشغيل قبل ما تتحرك
     opPlacesBox(main, openCode);
+    opUnloadPermitBox(main, openCode);   // UNLOAD-PERMIT: إذن التفريغ من جوه النقلة نفسها
     api('places/warnings?op=' + encodeURIComponent(openCode)).then(w => { if (!w.warnings || !w.warnings.length || $('#main') !== main) return; if (main.querySelector('.opwarn')) return;
       main.prepend(h('div', { class: 'err opwarn', style: 'padding:10px;margin:0 0 10px;border-radius:8px' }, h('b', {}, 'قبل ما تتحرك: '), w.warnings.map(x => h('div', {}, '• ' + x.text)))); }).catch(() => {});
   }, 400);
