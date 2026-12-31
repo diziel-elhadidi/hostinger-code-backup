@@ -8,8 +8,9 @@
 const path = require('node:path');
 const H = require('./_evharness').boot('emptyinv');
 const D = H.D;
-let fails = 0;
-const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + l); };
+let fails = 0, passes = 0;   // TEST-SELF-COUNTER-WRONG (٣١ ديسمبر ٢٠٢٦): العدّاد كان بيعدّ الفشل بس،
+// فالمخرَج بيقول «نجح 0 · فشل 0» وهو مطبوع فيه ٨ ✓. العدّاد بيتبعت للهارنس دلوقتي.
+const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else { passes++; console.log('✓ ' + l); } };
 
 const now = D.now();
 const ins = H.ins;
@@ -51,5 +52,5 @@ try {
 } catch (e) { ok(false, '(ب) رصيد العميل زاد بقيمة الفاتورة', e && e.message); }
 
 console.log('\n' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
-try { H.done(); } catch (e) { }
+try { H.done(null, { pass: passes, fail: fails }); } catch (e) { }
 process.exit(fails ? 1 : 0);
