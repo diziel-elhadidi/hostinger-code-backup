@@ -488,4 +488,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { partyScore, partyScoreOf, partyGroup, PARTY_FIELDS, badge, badgeList, BADGES, sweep, compute, gate, gateStrict, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
+module.exports = { CAN_APPROVE, partyScore, partyScoreOf, partyGroup, PARTY_FIELDS, badge, badgeList, BADGES, sweep, compute, gate, gateStrict, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };

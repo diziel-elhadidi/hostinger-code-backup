@@ -72,6 +72,15 @@ const PDF = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n%DZ-TEST\n')
   const idCR = up1.json && up1.json.doc && up1.json.doc.id, idTAX = up2.json && up2.json.doc && up2.json.doc.id;
   ok(!!idCR && !!idTAX, '٥) الرفع رجّع رقم مرفق لكل ورقة', { idCR, idTAX });
 
+  // ٢ب) عقد الواجهة: الشاشة بتعرف حالة كل ورقة ومين يقدر يعتمد (عشان الزرار يظهر لمين)
+  const listSales = await call('GET', '/api/client-docs?party=' + encodeURIComponent(client), { cookie: ckSales });
+  const dSales = (listSales.json && listSales.json.docs || []).find((x) => x.id === idCR) || {};
+  ok(listSales.status === 200 && dSales.review === '' && dSales.needs_review === true, '٥أ) الشاشة بتقول إن الورقة «مستني اعتماد»', { status: listSales.status, review: dSales.review });
+  ok(listSales.json && listSales.json.can_approve === false, '٥ب) والمبيعات بتشوف can_approve=false (الزرار مش هيظهر له)', listSales.json && listSales.json.can_approve);
+  const listOps = await call('GET', '/api/client-docs?party=' + encodeURIComponent(client), { cookie: ckOps });
+  ok(listOps.json && listOps.json.can_approve === true, '٥ج) والتشغيل بتشوف can_approve=true (الزرار هيظهر)', listOps.json && listOps.json.can_approve);
+  ok(Array.isArray(listOps.json && listOps.json.party_kinds) && listOps.json.party_kinds.indexOf('السجل التجاري') >= 0, '٥د) وأنواع أوراق الطرف راجعة للشاشة', listOps.json && listOps.json.party_kinds);
+
   // ٣) الرفع مش اعتماد: لسه مقفول «مستنية مراجعة»
   const mid = OF.pricingBlocker(offer);
   ok(!!mid && /مستنية مراجعة/.test(mid), '٦) بعد الرفع وقبل الاعتماد: التسعير لسه مقفول «مستنية مراجعة»', mid);
@@ -89,6 +98,11 @@ const PDF = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n%DZ-TEST\n')
   // ٤ب) التسعير اتفتح
   const after = OF.pricingBlocker(offer);
   ok(after === null, '١٠) بعد الاعتماد: التسعير مفتوح (مفيش مانع وثائق)', after);
+
+  // ٤ج) بعد الاعتماد الشاشة بتقول «معتمد» ومفيش زرار اعتماد تاني
+  const listAfter = await call('GET', '/api/client-docs?party=' + encodeURIComponent(client), { cookie: ckOps });
+  const dAfter = (listAfter.json && listAfter.json.docs || []).find((x) => x.id === idCR) || {};
+  ok(dAfter.review === 'معتمد' && dAfter.needs_review === false, '١٠أ) الشاشة بعد الاعتماد: الورقة «معتمد» ومش محتاجة اعتماد تاني', { review: dAfter.review, needs: dAfter.needs_review });
 
   // ٦) الأثر: الرفع والاعتماد مسجلين
   const upAud = D.db.prepare("SELECT count(*) n FROM audit WHERE action='client_doc_upload' AND code IN (?,?)").get(String(idCR), String(idTAX)).n;

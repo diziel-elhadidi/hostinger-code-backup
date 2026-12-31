@@ -57,15 +57,17 @@ function partyRow(code) {
 function decorate(r) {
   const today = String(D.now()).slice(0, 10);
   const expired = !!(r.expiry && String(r.expiry).slice(0, 10) < today);
-  return { id: r.id, kind: r.kind, name: r.name, note: r.note || '', expiry: r.expiry || null, expired, at: r.created_at, by: r.created_by, size: r.size || null, mime: r.mime || null, from_company: true };
+  return { id: r.id, kind: r.kind, name: r.name, note: r.note || '', expiry: r.expiry || null, expired, at: r.created_at, by: r.created_by, size: r.size || null, mime: r.mime || null, from_company: true, review: String(r.review || ''), needs_review: String(r.review || '') !== APPROVED };
 }
 
 // قايمة مستندات ديزل على عميل (للتشغيل)
 function list({ u, party }) {
   opsOnly(u);
   const p = partyRow(party);
-  const rows = D.withTest(() => D.db.prepare("SELECT id, kind, name, note, expiry, created_at, created_by, size, mime FROM attachments WHERE entity='parties' AND ref_code=? AND source=? ORDER BY id DESC LIMIT 200").all(String(p.code), SOURCE));
-  return { ok: true, party: { code: p.code, name: p.name, type: p.type, phone: p.phone || null }, kinds: KINDS, docs: rows.map(decorate) };
+  const rows = D.withTest(() => D.db.prepare("SELECT id, kind, name, note, expiry, created_at, created_by, size, mime, review, review_by, review_at FROM attachments WHERE entity='parties' AND ref_code=? AND source=? ORDER BY id DESC LIMIT 200").all(String(p.code), SOURCE));
+  // 2026-12-31: الاعتماد بيتم من نفس الشاشة جنب المستند — بنقول للواجهة مين يقدر يعتمد (نفس أدوار docscore)
+  let canApprove = false; try { canApprove = require('./docscore').CAN_APPROVE.indexOf(String(u.role || '')) >= 0; } catch (e) { canApprove = false; }
+  return { ok: true, party: { code: p.code, name: p.name, type: p.type, phone: p.phone || null }, kinds: KINDS, party_kinds: PARTY_KINDS, can_approve: canApprove, docs: rows.map(decorate) };
 }
 
 // رفع مستند من ديزل على العميل
