@@ -2540,6 +2540,20 @@ async function apiInner(req, res, url) {
     if (!u) throw new HttpErr(401, 'سجّل الدخول');
     if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('شريط حالة النظام للإدارة بس');
     return send(res, 200, require('./sysstatus').strip()); }   // 2026-12-17 (أمر main): شريط حالة — كل رقم لحظة العرض
+  if (p[0] === 'releases') {   // UJ-IT-7: سجل الإصدارات — كل نشرة صف، وحكم المطابقة برود/تيست مكتوب زي ما اتقاس مش مخمّن
+    if (!u) throw new HttpErr(401, 'سجّل الدخول');
+    if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('سجل الإصدارات للإدارة بس');
+    const RL = require('./releases');
+    if (method === 'GET') return send(res, 200, RL.strip({ env: url.searchParams.get('env') || '', limit: +(url.searchParams.get('limit') || 50) })), true;
+    if (method === 'POST') {
+      if (String(u.role || '') !== 'admin') throw forbid('تسجيل نشرة للأدمن بس');
+      const b = await readBody(req, 1e5);
+      const r = RL.append(Object.assign({}, b || {}, { by: String((u && u.username) || '') }));
+      if (!r.ok) throw new HttpErr(400, 'سجل الإصدارات رفض الصف: ' + (r.why || 'صف غير صالح'));
+      return send(res, 200, r), true;
+    }
+    throw nf('طريقة غير مدعومة');
+  }
   if (p[0] === 'doccenter') { if (await require('./doccenter').route({ req, res, p, method, u, send, readBody })) return true; }   // قسم التوثيق والقرارات (2026-12-12)
   if (p[0] === 'caps') { if (await require('./caps').route({ req, res, p, method, u, send, readBody })) return true; }   // الصلاحيات: جدول واحد ودالة واحدة (2026-12-12)
   if (p[0] === 'mytodo') { if (await require('./mytodo').route({ req, res, url, p, method, u, send })) return true; }
