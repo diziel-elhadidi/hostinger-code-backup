@@ -49,7 +49,17 @@ const brand = (h) => {
   const S = D.getSettings();
   return String(S.brand_name || '').trim() || String(S.company_name || '').trim().split(/\s+/)[0] || 'ديزل';
 };
-const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
+const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());
+// ٢٠٢٦-١٢-٣١ (تحضير التأجير): نصوص الأسئلة الشائعة فيها اسم «ديزل» مكتوب بالحرف — بنستبدله باسم
+// الشركة وقت التقديم. ديزل: نفس النص بالحرف (مفيش أي تغيير في البايتات).
+// ٢٠٢٦-١٢-٣١ (تحضير التأجير): أي نص فيه اسم ديزل أو اسمها القانوني بيتحوّل لاسم الشركة وقت التقديم.
+// ديزل: النص بيرجع زي ما هو بالحرف (مفيش أي تغيير).
+const tenantCopy = (s, h) => {
+  const b = brand(h);
+  if (b === 'ديزل') return s;
+  return String(s).split('الشبكة العنكبوتية للنقل البري').join(b).split('ديزل').join(b);
+};
+const homeFaq = (h) => { const b = brand(h); const sw = (x) => (b === 'ديزل' ? x : String(x).split('ديزل').join(b)); return HOME_COPY.faq.map(([q, a2]) => [sw(q), sw(a2)]); };   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
 const legal = () => String(D.getSettings().company_name || '').trim();
 const cfg = () => { try { return PR.get(); } catch { return {}; } };   // 2026-12-17: فشل التسعير ما يوقّعش الصفحة
 const pricesOn = (c) => false; // قرار محمد: لا أسعار ولا شرائح عامة
@@ -238,7 +248,7 @@ function homeCopyHtml() {
   return `<h2>المشكلة / الحل / لمين</h2><p><b>المشكلة:</b> ${esc(C.problem)}</p><p><b>الحل:</b> ${esc(C.solution)}</p><p><b>لمين:</b> ${esc(C.who)}</p><h2>المميزات</h2><ul>${feats}</ul><h2>إزاي بتشتغل</h2><ol>${steps}</ol>`;
 }
 function homeSsr(base) {
-  const c = cfg(); const b = brand(); const on = pricesOn(c); const faq = HOME_COPY.faq;
+  const c = cfg(); const b = brand(); const on = pricesOn(c); const faq = homeFaq();
   const popular = []; for (const a of HUBS.slice(0, 3)) for (const z of ['أسيوط', 'المنيا', 'أسوان', 'القاهرة', 'الإسكندرية']) if (a !== z) popular.push([a, z]);
   const rows = popular.slice(0, 10).map(([a, z]) => { const x = on ? q(c, a, z, c.base_tons) : null; const d = pd(c, a, z); return `<li><a href="${routeUrl(a, z)}">نقل بضائع من ${esc(a)} إلى ${esc(z)}</a>${d ? ` — حوالي ${n0(d.km)} كم` : ''}${x ? ` — ${priceStr(x)} للتريلا` : (on ? ' — الحساب مش متاح دلوقتي' : '')}</li>`; }).join('');
   const html = `<div class="sx-ssr" id="ssr-root">
@@ -583,7 +593,7 @@ function menuHtml() {
 function handle(req, res, url, SEC) {
   _host = String((req.headers && req.headers.host) || '');
   const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/'; const base = baseOf(req);
-  const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' })); res.end(s); return true; };
+  const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' })); res.end(tenantCopy(s)); return true; };
   const txt = (s, type) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' }); res.end(s); return true; };
   if (p === '/robots.txt') return txt(robots(base), 'text/plain; charset=utf-8');
   if (p === '/sitemap.xml') return txt(sitemap(base), 'application/xml; charset=utf-8');
@@ -638,4 +648,4 @@ function redirect(req, res, url) {
   if (!(www || (old && PUBLIC_PATHS.test(pth === '/' ? '/' : pth)))) return false;
   res.writeHead(301, { Location: PUBLIC + (pth === '/index.html' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;
 }
-module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS, vehicleLd, truckPage, brand };
+module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS, vehicleLd, truckPage, brand, homeFaq, tenantCopy };
