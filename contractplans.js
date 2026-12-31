@@ -206,14 +206,29 @@ function create(opts) {
   }
 
   // ---------- التحقق ----------
+  // CLIENT-CONTRACTOR-NOT-CREATABLE (٣١ ديسمبر ٢٠٢٦): العميل الجديد كان بيتقفل لأن المقاول
+  // لازم يكون طرفًا مسجلًا، ومفيش طريقة يعمل مقاول من الشاشة. بقى: اللي بيكتبه العميل
+  // لو كود طرف موجود ⇒ زي ما هو · لو اسم طرف موجود ⇒ بيرجع كوده · لو اسم جديد ⇒ بيتعمل
+  // طرف «عميل باطن / مقاول» ويترجع كوده (نفس تصنيف compute.js للمقاول).
   function contractorOf(code) {
     const c = txt(code);
     if (!c) return null;
     let row = null;
     try { row = db.prepare('SELECT code, type FROM parties WHERE code=?').get(c); } catch (e) { row = null; }
-    if (!row) throw fail(400, 'المقاول «' + c + '» مش موجود في الأطراف');
+    if (!row) {
+      try { row = db.prepare("SELECT code, type FROM parties WHERE name_ar=? OR name_en=? LIMIT 1").get(c, c); } catch (e) { row = null; }
+    }
+    if (!row) {
+      if (c.length < 3) throw fail(400, 'اسم المقاول قصير جدًا — اكتب اسمه كامل (٣ حروف على الأقل).');
+      let made = null;
+      try { made = require('./db').insert('parties', { name: c, type: 'عميل باطن', tax_class: 'مقاول', status: 'نشط', source: 'خطة نقل' }, 'contractplan'); } catch (e) { throw fail(400, 'تعذّر إنشاء المقاول «' + c + '» — ' + txt(e && e.message)); }
+      const newCode = (typeof made === 'string') ? made : (made && (made.code || made.id));
+      try { row = db.prepare('SELECT code, type FROM parties WHERE code=?').get(newCode); } catch (e) { row = null; }
+      if (!row) throw fail(400, 'المقاول «' + c + '» اتعمل بس مش مقروء — جرّب تاني.');
+      try { require('./db').audit('contractplan', 'contractor_created', 'parties', String(newCode), { name: c }); } catch (e) { }
+    }
     if (!txt(row.type)) throw fail(400, 'المقاول «' + c + '» نوعه فاضي — حدّد نوع الطرف الأول');
-    return c;
+    return row.code;
   }
 
   // تحقق مجرد من جدول السداد — بيرجع الصفوف المرتبة ومبيلامسش القاعدة،
@@ -1105,6 +1120,7 @@ function create(opts) {
     pay, paymentsOf, reconcile,
     revise, versionsOf, snapshotOf,
     pause, resume, serve, serveStaff,
+    contractorOf,   // CLIENT-CONTRACTOR-NOT-CREATABLE: مكشوف للتيست (نفس المسار اللي الحفظ بينادي عليه)
     STATUS, UNITS, DEFAULT_METHODS,
   };
 }
