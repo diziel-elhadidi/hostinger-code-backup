@@ -14973,7 +14973,7 @@ window.I18N_EN={
   "لم يُنفّذ بعد":"Not executed yet",
   "ما لم يُنفّذ:":"Not executed:",
   "تنبيه آخر لغرفة العمليات":"Another alert to the operations room",
-  "دفتر واحد فيه أماكنك وعناوينك مع بعض. اللي له نقطة على الخريطة بيتختار في طلب النقل من «اختار من أماكني»، والعنوان لوحده بيتسجل معاك للعقود والفواتير.":"You cannot assign the trip to the driver ",
+  "دفتر واحد فيه أماكنك وعناوينك مع بعض. اللي له نقطة على الخريطة بيتختار في طلب النقل من «اختار من أماكني»، والعنوان لوحده بيتسجل معاك للعقود والفواتير.":"One book with your places and addresses together. Anything with a point on the map is picked in the transport request from «Choose from my places», and an address on its own is saved for you for contracts and invoices.",
   "لا يمكن فتح نقلة على عرض حالته «جديد» — يجب أن يكون العرض «تم الاتفاق» أولاً.":"You cannot open a trip on an offer whose status is \"New\" — the offer must be \"Agreed\" first.",
   "مش لاقيين \"لا يوجد\" في قائمة الأماكن. اختار أقرب مدينة من القائمة، أو اكتب المسافة بالكيلومتر.":"We could not find \"Not listed\" in the places list. Pick the nearest city from the list, or enter the distance in kilometres.",
   "العميل لم يطلب أقساطاً على هذا الطلب":"The client has not requested instalments on this request",
