@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 99956,
+   "ui": 100026,
    "enum": 1
   },
   "counts": {
-   "total": 25580,
+   "total": 25650,
    "error": 2089,
-   "ui": 22327,
+   "ui": 22397,
    "enum": 148
   }
  },
@@ -92459,7 +92459,7 @@
   },
   "err.0021": {
    "ar": "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot request transport. Contact the authorized person at your company.",
+   "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
    "src": "error"
   },
   "err.0434": {
@@ -127211,6 +127211,356 @@
   "ui.99955": {
    "ar": "العجز والنزاع والعهدة",
    "en": "Shortage, dispute and custody",
+   "src": "ui"
+  },
+  "ui.99956": {
+   "ar": "© 2026 ديزل. كل الحقوق محفوظة.",
+   "en": "© 2026 Diziel. All rights reserved.",
+   "src": "ui"
+  },
+  "ui.99957": {
+   "ar": "، بدون تسجيل دخول.",
+   "en": ", without logging in.",
+   "src": "ui"
+  },
+  "ui.99958": {
+   "ar": "، والشروط في",
+   "en": ", and the terms are in",
+   "src": "ui"
+  },
+  "ui.99959": {
+   "ar": "أتابع الشحنة إزاي؟",
+   "en": "How do I track the shipment?",
+   "src": "ui"
+  },
+  "ui.99960": {
+   "ar": "أثناء الرحلة",
+   "en": "During the trip",
+   "src": "ui"
+  },
+  "ui.99961": {
+   "ar": "أسئلة شائعة — ديزل",
+   "en": "FAQ — Diziel",
+   "src": "ui"
+  },
+  "ui.99962": {
+   "ar": "أكتر الحاجات اللي بتتسأل قبل أول شحنة، بإجابات مختصرة. ولو سؤالك مش هنا، كلّمنا على واتساب الشركة.",
+   "en": "The questions we get most before a first shipment, answered briefly. If yours is not here, message us on the company WhatsApp.",
+   "src": "ui"
+  },
+  "ui.99963": {
+   "ar": "أنواع البضائع في النظام",
+   "en": "Cargo types in the system",
+   "src": "ui"
+  },
+  "ui.99964": {
+   "ar": "أنواع الحمولات اللي بننقلها، وإيه اللي بنسأل عليه قبل السعر",
+   "en": "The loads we move, and what we ask before we quote",
+   "src": "ui"
+  },
+  "ui.99965": {
+   "ar": "أنواع الحمولات — ديزل",
+   "en": "Cargo types — Diziel",
+   "src": "ui"
+  },
+  "ui.99966": {
+   "ar": "ابعتلنا تفاصيل الشحنة، وهنرجّعلك عرض مكتوب بالسعر وشروطه.",
+   "en": "Send us the shipment details and we will come back with a written quote: the price and its conditions.",
+   "src": "ui"
+  },
+  "ui.99967": {
+   "ar": "الأبعاد والتغليف",
+   "en": "Dimensions and packing",
+   "src": "ui"
+  },
+  "ui.99968": {
+   "ar": "البنود المكتوبة في العرض هي اللي بتمشي. أي إضافة زي العطلة أو الانتظار أو التصاريح بتتفق وتتكتب قبل التنفيذ.",
+   "en": "The lines written in the quote are what apply. Anything extra, such as idle time, waiting or permits, is agreed and written down before the work is done.",
+   "src": "ui"
+  },
+  "ui.99969": {
+   "ar": "التأمين على البضاعة إجباري؟",
+   "en": "Is cargo insurance mandatory?",
+   "src": "ui"
+  },
+  "ui.99970": {
+   "ar": "التأمين على البضاعة: مؤمنة أو غير مؤمنة",
+   "en": "Cargo insurance: insured or not insured",
+   "src": "ui"
+  },
+  "ui.99971": {
+   "ar": "التصريح المطلوب لنقلها",
+   "en": "The permit required to move them",
+   "src": "ui"
+  },
+  "ui.99972": {
+   "ar": "التغطية والحماية من الرطوبة",
+   "en": "Covering and protection from moisture",
+   "src": "ui"
+  },
+  "ui.99973": {
+   "ar": "التغليف أو طريقة التحميل",
+   "en": "Packing, or how it will be loaded",
+   "src": "ui"
+  },
+  "ui.99974": {
+   "ar": "التفاصيل في",
+   "en": "The details are in",
+   "src": "ui"
+  },
+  "ui.99975": {
+   "ar": "التهوية ودرجة الحرارة",
+   "en": "Ventilation and temperature",
+   "src": "ui"
+  },
+  "ui.99976": {
+   "ar": "الحجم والوزن",
+   "en": "Volume and weight",
+   "src": "ui"
+  },
+  "ui.99977": {
+   "ar": "الحد بيتحسب قبل التحميل. لو فيه زيادة، بتتسجل بموافقة صريحة قبل ما العربية تتحرك.",
+   "en": "The limit is worked out before loading. If there is an excess, it is recorded with explicit approval before the truck moves.",
+   "src": "ui"
+  },
+  "ui.99978": {
+   "ar": "الحساب بيبقى واضح إمتى؟",
+   "en": "When is the bill clear?",
+   "src": "ui"
+  },
+  "ui.99979": {
+   "ar": "الخصوصية والشكاوى",
+   "en": "Privacy and complaints",
+   "src": "ui"
+  },
+  "ui.99980": {
+   "ar": "الخطوة اللي بعدها",
+   "en": "Next step",
+   "src": "ui"
+  },
+  "ui.99981": {
+   "ar": "السعر بيتحدد إمتى؟",
+   "en": "When is the price fixed?",
+   "src": "ui"
+  },
+  "ui.99982": {
+   "ar": "السعر بيتعلن قبل التحرك، والعرض بيوصلك مكتوب بالسعر وشروطه ومدة صلاحيته.",
+   "en": "The price is published before the truck moves, and the quote reaches you in writing with the price, its conditions and how long it stays valid.",
+   "src": "ui"
+  },
+  "ui.99983": {
+   "ar": "السعر بيتغير بعد الاتفاق؟",
+   "en": "Can the price change after we agree?",
+   "src": "ui"
+  },
+  "ui.99984": {
+   "ar": "العطلة والانتظار بيتحسبوا إزاي؟",
+   "en": "How are idle time and waiting charged?",
+   "src": "ui"
+  },
+  "ui.99985": {
+   "ar": "اللي بنحتاجه منك عشان نسعّر",
+   "en": "What we need from you to quote",
+   "src": "ui"
+  },
+  "ui.99986": {
+   "ar": "اللي بنسأل عليه قبل السعر",
+   "en": "What we ask before quoting",
+   "src": "ui"
+  },
+  "ui.99987": {
+   "ar": "المستندات بتتحفظ فين؟",
+   "en": "Where are the documents kept?",
+   "src": "ui"
+  },
+  "ui.99988": {
+   "ar": "المستندات والحساب",
+   "en": "Documents and billing",
+   "src": "ui"
+  },
+  "ui.99989": {
+   "ar": "الوزن أو الحجم: طن، أو متر مكعب، أو عدد",
+   "en": "Weight or volume: tonnes, cubic metres, or pieces",
+   "src": "ui"
+  },
+  "ui.99990": {
+   "ar": "الوزن الفعلي والتغليف",
+   "en": "Actual weight and packing",
+   "src": "ui"
+  },
+  "ui.99991": {
+   "ar": "الوزن الفعلي ومكان التفريغ",
+   "en": "Actual weight and unloading point",
+   "src": "ui"
+  },
+  "ui.99992": {
+   "ar": "الوزن على المحاور وطريقة التحميل",
+   "en": "Weight per axle and loading method",
+   "src": "ui"
+  },
+  "ui.99993": {
+   "ar": "بتختار في الطلب إذا كانت البضاعة مؤمنة أو غير مؤمنة، والاختيار بيظهر في العرض.",
+   "en": "You choose in the request whether the cargo is insured or not, and the choice shows on the quote.",
+   "src": "ui"
+  },
+  "ui.99994": {
+   "ar": "برقم النقلة من",
+   "en": "with the trip number from",
+   "src": "ui"
+  },
+  "ui.99995": {
+   "ar": "بضائع معبأة أو سايب، محتاجة عربية ستارة أو جوانب أو فرش حسب طريقة التحميل.",
+   "en": "Packed or loose goods, needing a curtain-side, drop-side or flatbed truck depending on how it is loaded.",
+   "src": "ui"
+  },
+  "ui.99996": {
+   "ar": "بعد إثبات التسليم، بفاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "en": "After delivery is proven, with an invoice and a written settlement on the same trip.",
+   "src": "ui"
+  },
+  "ui.99997": {
+   "ar": "بننقل بضائع جافة ومبردة ومجمدة بين محافظات مصر. نوع البضاعة هو اللي بيحدد نوع العربية، والتغليف، والمستندات، والتصريح المطلوب — فبنبدأ منه قبل أي سعر.",
+   "en": "We move dry, chilled and frozen goods between the governorates of Egypt. The cargo type is what decides the truck, the packing, the documents and the permit needed, so we start there before any price.",
+   "src": "ui"
+  },
+  "ui.99998": {
+   "ar": "بياناتي بتتعامل إزاي؟",
+   "en": "How is my data handled?",
+   "src": "ui"
+  },
+  "ui.99999": {
+   "ar": "تثبيت الحمولة وطريقة التحميل",
+   "en": "Load securing and loading method",
+   "src": "ui"
+  },
+  "ui.100000": {
+   "ar": "تصريح مطلوب ولا لأ",
+   "en": "Whether a permit is required",
+   "src": "ui"
+  },
+  "ui.100001": {
+   "ar": "تغطية الحمولة والحد الأقصى للعربية",
+   "en": "Load covering and the truck's maximum",
+   "src": "ui"
+  },
+  "ui.100002": {
+   "ar": "تلات حالات للبضاعة",
+   "en": "Three cargo conditions",
+   "src": "ui"
+  },
+  "ui.100003": {
+   "ar": "حالة صندوق العربية ونظافته",
+   "en": "Condition and cleanliness of the truck body",
+   "src": "ui"
+  },
+  "ui.100004": {
+   "ar": "درجة الحرارة والمستندات المرفقة",
+   "en": "Temperature and attached documents",
+   "src": "ui"
+  },
+  "ui.100005": {
+   "ar": "ديزل شركة نقل؟",
+   "en": "Is Diziel a trucking company?",
+   "src": "ui"
+  },
+  "ui.100006": {
+   "ar": "رقم الحاوية ونوعها ووزنها",
+   "en": "Container number, type and weight",
+   "src": "ui"
+  },
+  "ui.100007": {
+   "ar": "سائق تابع لمورد أو مالك عربية. بياناته ومستندات الشاحنة بتراجع قبل الإسناد.",
+   "en": "A driver working for a supplier or a truck owner. The driver's details and the truck's documents are checked before the trip is assigned.",
+   "src": "ui"
+  },
+  "ui.100008": {
+   "ar": "صفحة التتبع",
+   "en": "the tracking page",
+   "src": "ui"
+  },
+  "ui.100009": {
+   "ar": "على ملف الرحلة: البوليصة الإلكترونية، وصور التحميل، وتوقيع المستلم.",
+   "en": "On the trip file: the electronic bill of lading, the loading photos and the receiver's signature.",
+   "src": "ui"
+  },
+  "ui.100010": {
+   "ar": "فيه مدة مجانية، وبعدها سعر لليوم أو للبلوك، ومين يتحملها بيتكتب في العرض قبل التنفيذ.",
+   "en": "There is a free period; after that a day rate or a block rate applies, and who pays it is written in the quote before the work starts.",
+   "src": "ui"
+  },
+  "ui.100011": {
+   "ar": "قبل التحرك، في عرض مكتوب فيه السعر وشروطه ومدة صلاحيته.",
+   "en": "Before the truck moves, in a written quote that states the price, its conditions and how long it stays valid.",
+   "src": "ui"
+  },
+  "ui.100012": {
+   "ar": "قبل الشحنة",
+   "en": "Before the shipment",
+   "src": "ui"
+  },
+  "ui.100013": {
+   "ar": "كلّمنا من رقم الشركة على واتساب أو من حسابك، وفريق التشغيل بيتابع الحالة معاك.",
+   "en": "Message us on the company WhatsApp number or from your account, and the operations team follows the case with you.",
+   "src": "ui"
+  },
+  "ui.100014": {
+   "ar": "لأ. ديزل وسيط شحن: بتوصّل الشحنة بشاحنة مرخّصة من مورد أو مالك عربية، وبتعلن السعر قبل التحرك، وبتثبت التسليم.",
+   "en": "No. Diziel is a freight broker: we move the shipment on a licensed truck from a supplier or a truck owner, we publish the price before the truck moves, and we document delivery.",
+   "src": "ui"
+  },
+  "ui.100015": {
+   "ar": "لسه عندك سؤال؟",
+   "en": "Still have a question?",
+   "src": "ui"
+  },
+  "ui.100016": {
+   "ar": "لو الحمولة أكبر من حد العربية، بنقسّمها على أكتر من عربية وبتتكتب في العرض بالعدد.",
+   "en": "If the load is bigger than one truck's limit, we split it over more than one truck and the quote states the number.",
+   "src": "ui"
+  },
+  "ui.100017": {
+   "ar": "لو الحمولة فوق الحد المسموح؟",
+   "en": "What if the load is over the allowed limit?",
+   "src": "ui"
+  },
+  "ui.100018": {
+   "ar": "لو حصلت مشكلة؟",
+   "en": "What if something goes wrong?",
+   "src": "ui"
+  },
+  "ui.100019": {
+   "ar": "محتاجة درجة حرارة محددة، فبتتحدد في الطلب وبتتكتب في العرض.",
+   "en": "Needs a set temperature, so it is set in the request and written into the quote.",
+   "src": "ui"
+  },
+  "ui.100020": {
+   "ar": "محتاجة عربية مبردة على درجة التجميد، والمستندات بتتراجع قبل التحميل.",
+   "en": "Needs a refrigerated truck held at freezing temperature, and the documents are checked before loading.",
+   "src": "ui"
+  },
+  "ui.100021": {
+   "ar": "مساعدة",
+   "en": "Help",
+   "src": "ui"
+  },
+  "ui.100022": {
+   "ar": "مكان التحميل ومكان التفريغ",
+   "en": "Loading point and unloading point",
+   "src": "ui"
+  },
+  "ui.100023": {
+   "ar": "ميعاد التحميل اللي يناسبك",
+   "en": "The loading date that suits you",
+   "src": "ui"
+  },
+  "ui.100024": {
+   "ar": "مين بيسوق الشاحنة؟",
+   "en": "Who drives the truck?",
+   "src": "ui"
+  },
+  "ui.100025": {
+   "ar": "نوع البضاعة وحالتها (جاف / مبرد / مجمد)",
+   "en": "The cargo type and its condition (dry / chilled / frozen)",
    "src": "ui"
   }
  }

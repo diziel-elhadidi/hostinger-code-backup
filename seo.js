@@ -123,6 +123,7 @@ const cta = (t) => { const on = pricesOn();
   const sub = on ? 'الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.' : 'ابعت تفاصيل الشحنة وهنرد عليك بعرض سعر، وبعد التأكيد بتتابع الشاحنة على الخريطة.';
   const btn = on ? '<a class="sx-btn" href="/calculator">احسب السعر</a>' : '<a class="sx-btn" href="/quote.html">اطلب عرض سعر</a>';
   return `<div class="sx-cta"><div><b>${head}</b><span>${sub}</span></div><div class="sx-cta-b">${btn}${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`; };
+const langSwitch = (slug) => `<p class="sx-lang"><a href="/en/${slug}" hreflang="en" lang="en">English</a></p>`;
 const faqHtml = (items) => `<section class="sx-faq" id="faq"><h2>أسئلة شائعة</h2>${items.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map(([qq, a]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 function tiersText(c) { let prev = 0; return c.tiers.map(t => { const s = t.upto === null ? `بعد ${n0(prev)} كم` : `من ${n0(prev)} لـ ${n0(t.upto)} كم`; if (t.upto !== null) prev = t.upto; return `${s}: ${t.rate} جنيه للطن لكل كيلو`; }).join('، '); }
@@ -367,7 +368,7 @@ function contactPage(base) {
   return page(base, { title: `تواصل معنا | ${brandT()}`, desc: 'قنوات التواصل مع ديزل: واتساب، إيميل، طلب عرض سعر، ومتابعة شحنة — ولمين تلجأ لو تعطّلت في التسجيل.', body });
 }
 function faqPage(base) {
-  const faq = commonFaq(cfg()); const body = `<h1>أسئلة شائعة عن نقل البضائع مع ${esc(brand())}</h1>${faqHtml(faq).replace('<h2>أسئلة شائعة</h2>', '')}${cta()}`;
+  const faq = commonFaq(cfg()); const body = `<h1>أسئلة شائعة عن نقل البضائع مع ${esc(brand())}</h1>${langSwitch('faq')}${faqHtml(faq).replace('<h2>أسئلة شائعة</h2>', '')}${cta()}`;
   return page(base, { title: `أسئلة شائعة عن نقل البضائع والأسعار والتتبع | ${brandT()}`, desc: 'إجابات عن طريقة حساب سعر النقل الثقيل، التتبع المباشر، المستندات المطلوبة لفتح حساب، والعمل كمورد بشاحناتك.', canon: '/faq', body, ld: [faqLd(faq)], crumbs: [['أسئلة شائعة', '/faq']] });
 }
 // ---- اصبح وكيل ديزل: مبنية على دراسة نموذج الوكيل (الأدوار، مصادر الدخل، إطار العمل، خطوات الانضمام) + فورم التسجيل ----
@@ -475,7 +476,7 @@ ${cta(`اطلب شاحنة ل${g.short}`)}${faqHtml(g.faq)}
   return page(base, { title: `${g.n} بالنقل الثقيل في مصر | ${brandT()}`, desc: `${g.d}`.slice(0, 158), canon: '/cargo/' + g.s, body, ld: [svc, faqLd(g.faq)], crumbs: [['أنواع الحمولات', '/cargo'], [g.n, '/cargo/' + g.s]] });
 }
 function cargoIndex(base) {
-  const body = `<h1>نقل البضائع حسب نوع الحمولة</h1><p class="sx-lead">كل حمولة ليها شاحنة مناسبة وطريقة تحميل. اختار نوع حمولتك وشوف الشاحنات المناسبة والخطوط المطلوبة.</p><ul class="sx-cards">${CARGO.map(g => `<li><h3><a href="/cargo/${g.s}">${esc(g.n)}</a></h3><p>${esc(g.d)}</p></li>`).join('')}</ul>${cta()}`;
+  const body = `<h1>نقل البضائع حسب نوع الحمولة</h1><p class="sx-lead">كل حمولة ليها شاحنة مناسبة وطريقة تحميل. اختار نوع حمولتك وشوف الشاحنات المناسبة والخطوط المطلوبة.</p>${langSwitch('cargo')}<ul class="sx-cards">${CARGO.map(g => `<li><h3><a href="/cargo/${g.s}">${esc(g.n)}</a></h3><p>${esc(g.d)}</p></li>`).join('')}</ul>${cta()}`;
   return page(base, { title: `نقل البضائع حسب نوع الحمولة: حديد، أسمنت، معدات، حاصلات | ${brandT()}`, desc: 'نقل الحديد والأسمنت والمعدات الثقيلة والمنتجات الزراعية والأسمدة والمواد الخام والحاويات بالنقل الثقيل في مصر.', canon: '/cargo', body, crumbs: [['أنواع الحمولات', '/cargo']] });
 }
 function heavyPage(base) {
