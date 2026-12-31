@@ -14,7 +14,7 @@ const D = require('./db');
 
 const STAFF = ['admin', 'executive', 'data'];
 const ROLES = {
-  supplier: { label: 'مزود', perms: ['quote', 'fleet', 'fuel_wallet', 'map', 'doc_requests'] },
+  supplier: { label: 'مزود', perms: ['quote', 'fleet', 'fuel_wallet', 'map', 'doc_requests', 'orders', 'invoices'] },   // UJ-GAP-04: طلبات وفواتير مزود الخدمة (مقفولة على دوره هو)
   merchant: { label: 'تاجر', perms: ['catalog', 'orders', 'invoices', 'map', 'stock'] },
 };
 

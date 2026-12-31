@@ -15,7 +15,7 @@
 const D = require('./db');
 
 const STAFF = ['admin', 'executive', 'data', 'operations', 'accountant'];
-const KINDS = ['قطعة غيار', 'زيت', 'كاوتش'];
+const KINDS = require('./vendorcatalog').CATEGORIES;   // مصدر واحد للتصنيف مع كتالوج المزود
 const OPEN = 'مطلوب', OK = 'مقبول', NO = 'مرفوض', DONE = 'متمم';
 
 const err = (m) => { const e = new Error(m); e.status = 400; return e; };
