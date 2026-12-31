@@ -317,12 +317,14 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   // الفحص هنا عن سلوك **المنحة الصريحة**، فبنمرّر الدور صريح بدل ما نتوقع استنتاجه من غير صف.
   const PORTAL = require('../portal');
   const pu2 = (o) => ({ username: 'z', party: 'CD-001', perms: JSON.stringify(o) });
-  ok('غير عضو بدون accounts → ممنوع', PORTAL.permsOf(pu2({}), 'client').accounts === false);
+  // ٢٩ ديسمبر (OWN-SCOPE-MONEY): صاحب حساب العميل (مش موظف) بيشوف بياناته هو بالملكية — فـaccounts
+  // مفتوحة له افتراضيًا، والمنع الصريح (accounts:false) والموظف (member) بس هما اللي بيقفلوا.
+  ok('غير عضو (صاحب حساب) بدون accounts → مسموح ببياناته هو', PORTAL.permsOf(pu2({}), 'client').accounts === true);
   ok('عضو بدون accounts → ممنوع', PORTAL.permsOf(pu2({ member: true }), 'client').accounts === false);
   ok('عضو بـaccounts=true → مسموح', PORTAL.permsOf(pu2({ member: true, accounts: true }), 'client').accounts === true);
   ok('غير عضو بـaccounts=true → مسموح', PORTAL.permsOf(pu2({ accounts: true }), 'client').accounts === true);
   ok('accounts=false → ممنوع', PORTAL.permsOf(pu2({ accounts: false }), 'client').accounts === false);
-  ok('perms بايظة → ممنوع', PORTAL.permsOf({ username: 'w', perms: '{oops' }, 'client').accounts === false);
+  ok('perms بايظة = نفس صاحب الحساب (مفيش منح صريح) → بياناته هو بس', PORTAL.permsOf({ username: 'w', perms: '{oops' }, 'client').accounts === true);
   ok('باقي المفاتيح زي ما هي (map غيابه مسموح)', PORTAL.permsOf(pu2({})).map === true);
   ok('clientPermsOk بقى ممنوع افتراضيًا', PT.clientPermsOk({ username: 'v', party: 'CD-002', perms: '' }) === false);
   ok('والمالك ما زال يمر', PT.clientPermsOk(pu2({ owner: true })) === true);
