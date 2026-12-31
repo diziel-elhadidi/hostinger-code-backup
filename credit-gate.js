@@ -164,9 +164,14 @@ function evaluate(clientCode, value, opts) {
   // وتعتبره «مفيش حد» وتعدّي كل حاجة). القاعدة المالية ما اتغيّرتش: نفس الحقل ونفس المقارنة.
   if (!p) {
     try {
-      const r = D.db.prepare('SELECT code, name, credit_limit, credit_days, credit_status, balance FROM parties WHERE code=?').get(String(clientCode || ''));
+      // CREDIT-GATE-NEW-CLIENT-FAIL-OPEN (٣١ ديسمبر ٢٠٢٦): الاستعلام ده كان بيقرا credit_status وbalance
+      // من جدول parties والعمودين **مش موجودين** (محسوبين في compute.js:666 مش مخزّنين) ⇒ «no such column»
+      // ⇒ catch ⇒ return null ⇒ البوابة تعتبر العميل «مش معروف» وتعدّي. يعني أي عميل لسه مالوش فواتير —
+      // بالظبط الحالة اللي سياسة «الائتمان الافتراضي صفر» اتكتبت عشانها — كان بيعدّي من غير قرار.
+      // الحل: نقرا الأعمدة الموجودة بس (credit_limit · credit_days)، والالتزام من holdValue + open_wo_value.
+      const r = D.db.prepare('SELECT code, name, credit_limit, credit_days FROM parties WHERE code=?').get(String(clientCode || ''));
       if (!r) return null;
-      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: r.credit_status, balance: r.balance, open_wo_value: 0 };
+      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: null, balance: 0, open_wo_value: 0 };
     } catch (e) { return null; }
   }
   const limit = N(p.credit_limit);

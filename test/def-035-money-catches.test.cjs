@@ -47,6 +47,9 @@ const kinds = () => calls.map((c) => c.kind);
   const INV = require('../invoices');
   D.db.prepare('INSERT INTO parties(code,name,type,status,client_class,created_at) VALUES(?,?,?,?,?,?)').run('PT-DEF035', 'طرف بلا تصنيف', 'عميل مباشر', 'نشط', '', D.now());
   D.bump();
+  // التحذير المنهجي (٣١ ديسمبر): الزرع لازم يبان في الجدول فعلًا — مفيش اختبار على أرض فاضية
+  const _seeded = D.db.prepare('SELECT code FROM parties WHERE code=?').get('PT-DEF035');
+  ok('الزرع نزل الجدول فعلًا (SELECT مباشر)', !!_seeded && _seeded.code === 'PT-DEF035', _seeded);
   const origAudit = D.audit;
   D.audit = () => { throw new Error('forced-audit-down'); };
   let threw = null, b = null;
