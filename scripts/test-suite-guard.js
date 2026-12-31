@@ -73,12 +73,14 @@ function runOne(file) {
     let out = '';
     const cap = (b) => { out += String(b); if (out.length > 400000) out = out.slice(-400000); };
     child.stdout.on('data', cap); child.stderr.on('data', cap);
-    const kill = setTimeout(() => { try { child.kill('SIGKILL'); } catch (e) { } }, TIMEOUT_MS);
+    let timedOut = false;
+    const kill = setTimeout(() => { timedOut = true; try { child.kill('SIGKILL'); } catch (e) { } }, TIMEOUT_MS);
     child.on('close', (code) => {
       clearTimeout(kill);
       const { pass, bad, kind } = parseCounts(out);
       const checks = (pass || 0) + (bad || 0);
-      const verdict = code !== 0 ? 'FAIL' : (checks > 0 ? 'PASS' : 'ZERO-CHECKS');
+      // «مش مقيس — المهلة» حاجة تانية خالص عن «فاشل»: التيست اتقتل قبل ما يخلص
+      const verdict = timedOut ? 'TIMEOUT' : (code !== 0 ? 'FAIL' : (checks > 0 ? 'PASS' : 'ZERO-CHECKS'));
       resolve({ file, code, pass, bad, kind, checks, verdict, ms: Date.now() - started });
     });
   });
@@ -103,7 +105,8 @@ function runOne(file) {
     total: results.length,
     pass: results.filter((r) => r.verdict === 'PASS').length,
     fail: results.filter((r) => r.verdict === 'FAIL').length,
-    zeroChecks: results.filter((r) => r.verdict === 'ZERO-CHECKS').length
+    zeroChecks: results.filter((r) => r.verdict === 'ZERO-CHECKS').length,
+    timeout: results.filter((r) => r.verdict === 'TIMEOUT').length
   };
   if (asJson) {
     process.stdout.write(JSON.stringify({ summary, results }, null, 1) + '\n');
