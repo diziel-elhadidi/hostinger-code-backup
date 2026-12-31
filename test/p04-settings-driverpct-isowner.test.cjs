@@ -8,8 +8,13 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  [' + x + ']' : '')); } else { pass++; console.log('  ok   ' + l + (x ? '  [' + x + ']' : '')); } };
 
 (async () => {
-  const s = await H.start('settings-drvpct', { role: 'owner' });
+  const s = await H.start('settings-drvpct', { role: 'admin' });
   try {
+    // بوابة warngate بتمنع أي حد مش في gate_override_allow (رسالة الهارنس: «كل البوابات هتمنع حتى محمد»)
+    // في بيئة التيست بس — مفيش أي لمس لإعداد على برود.
+    try { s.D.setSetting('gate_override_allow', ['melhadidi']); } catch (e) { }
+    // isOwner = حساب أدمن + اسمه في owner_accounts (backupx.ownerNames) ⇒ لازم نسجّله مالك في التيست
+    try { s.D.db.prepare("INSERT OR IGNORE INTO owner_accounts(username) VALUES('melhadidi')").run(); } catch (e) { }
     const HDR = { cookie: s.cookie, 'content-type': 'application/json', 'x-requested-with': 'app' };
     const read = async () => { const r = await (await fetch(s.base + '/api/settings', { headers: HDR })).json().catch(() => ({})); return (r && (r.settings || r)) || {}; };
     const before = Number((await read()).driver_pct);
