@@ -101,7 +101,7 @@ function entries(opts) {
   ensure();
   const showTest = !!(opts && opts.showTest);
   const sql = "SELECT * FROM gl_entries WHERE coalesce(status,'') <> 'void'" + (showTest ? '' : ' AND coalesce(is_test,0)=0') + ' ORDER BY entry_date, id';
-  const rows = D.db.prepare(sql).all();
+  const rows = showTest ? D.withTest(() => D.db.prepare(sql).all()) : D.db.prepare(sql).all();   // TEST-VIEW
   const out = [];
   for (const e of rows) {
     const lines = D.db.prepare('SELECT * FROM gl_lines WHERE entry_id=? ORDER BY seq, id').all(e.id);
@@ -139,7 +139,8 @@ function list(opts) {
   if (st) { sql += ' AND status=?'; args.push(st); }
   if (!showTest) sql += ' AND coalesce(is_test,0)=0';
   sql += ' ORDER BY entry_date DESC, id DESC LIMIT 500';
-  const rows = D.db.prepare(sql).all(...args);
+  // TEST-VIEW: فلتر التيست في db.js بيشتغل على مستوى الـSQL، فـshowTest لازم يفتح D.withTest وإلا الشاشة تفضل فاضية
+  const rows = showTest ? D.withTest(() => D.db.prepare(sql).all(...args)) : D.db.prepare(sql).all(...args);
   return rows.map((e) => { e.lines = D.db.prepare('SELECT * FROM gl_lines WHERE entry_id=? ORDER BY seq,id').all(e.id); return e; });
 }
 
@@ -185,7 +186,10 @@ function create(body, u) {
   D.db.prepare('UPDATE gl_entries SET no=? WHERE id=?').run('JE-' + String(id).padStart(5, '0'), id);
   const ins = D.db.prepare('INSERT INTO gl_lines (entry_id,seq,account_code,party_code,op_code,debit,credit,note) VALUES (?,?,?,?,?,?,?,?)');
   for (const l of lines) ins.run(id, l.seq, l.account_code, l.party_code, l.op_code, l.debit, l.credit, l.note);
-  const made = detail(id);
+  // TEST-ENTRY-READBACK: القيد التجريبي (is_test=1) كان بيرجع null من detail() لأن فلتر التيست
+  // في db.js بيضيف is_test=0 لأي SELECT — فـcreate() كان بيرمي TypeError عند made.no. القراءة بعد الكتابة
+  // لازم تشوف الصف اللي لسه اتكتب (D.withTest) وإلا القيد التجريبي مايتعملش خالص.
+  const made = D.withTest(() => detail(id));
   logAct('create', made, { after: { no: made.no, entry_date: made.entry_date, total: made.total, currency: made.currency, memo: made.memo, is_test: made.is_test, lines: made.lines.length } });
   auditGl(u, 'create', made, { before: null, after: { no: made.no, entry_date: made.entry_date, total: made.total, currency: made.currency, memo: made.memo, status: made.status, lines: made.lines.length } });
   return made;
@@ -208,7 +212,7 @@ function updateEntry(id, body, u) {
   D.db.prepare('DELETE FROM gl_lines WHERE entry_id=?').run(e.id);
   const ins = D.db.prepare('INSERT INTO gl_lines (entry_id,seq,account_code,party_code,op_code,debit,credit,note) VALUES (?,?,?,?,?,?,?,?)');
   for (const l of lines) ins.run(e.id, l.seq, l.account_code, l.party_code, l.op_code, l.debit, l.credit, l.note);
-  const upd = detail(e.id);
+  const upd = D.withTest(() => detail(e.id));   // TEST-ENTRY-READBACK
   logAct('update', upd, { before: { entry_date: e.entry_date, total: e.total }, after: { entry_date: upd.entry_date, total: upd.total, lines: upd.lines.length } });
   auditGl(u, 'update', upd, { before: beforeSnap, after: { entry_date: upd.entry_date, total: upd.total, currency: upd.currency, memo: upd.memo, ref: upd.ref, status: upd.status, lines: upd.lines.length, debit: r2(upd.lines.reduce((a, l) => a + N(l.debit), 0)), credit: r2(upd.lines.reduce((a, l) => a + N(l.credit), 0)) } });
   return upd;
@@ -240,7 +244,7 @@ function post(id, u) {
     if (dr > lim) {
       // المنشئ يسلّم القيد للاعتماد (لا يعتمده)، والاعتماد نفسه من مستخدم آخر — التحقق تحت في فرع pending.
       D.db.prepare("UPDATE gl_entries SET status='pending' WHERE id=?").run(e.id);
-      const pend = detail(e.id);
+      const pend = D.withTest(() => detail(e.id));   // TEST-ENTRY-READBACK
       logAct('submit', pend, { after: { status: 'pending', total: pend.total, limit: lim } });
       return pend;
     }
@@ -252,7 +256,7 @@ function post(id, u) {
   }
   D.db.prepare("UPDATE gl_entries SET status='posted', posted_by=?, posted_at=?, approved_by=?, approved_at=? WHERE id=?")
     .run((u && u.username) || null, nowISO(), e.status === 'pending' ? ((u && u.username) || null) : (e.approved_by || null), e.status === 'pending' ? nowISO() : (e.approved_at || null), e.id);
-  const done = detail(e.id);
+  const done = D.withTest(() => detail(e.id));   // TEST-ENTRY-READBACK
   logAct(e.status === 'pending' ? 'approve' : 'post', done, { before: { status: e.status }, after: { status: 'posted', total: done.total } });
   auditGl(u, e.status === 'pending' ? 'approve' : 'post', done, { before: { status: e.status, total: e.total }, after: { status: 'posted', total: done.total, posted_by: done.posted_by || null, approved_by: done.approved_by || null } });
   return done;
@@ -274,7 +278,7 @@ function reverse(id, u, why) {
   let seq = 0;
   for (const l of lines) ins.run(nid, ++seq, l.account_code, l.party_code, l.op_code, r2(l.credit), r2(l.debit), l.note);
   D.db.prepare("UPDATE gl_entries SET status='reversed' WHERE id=?").run(e.id);
-  const rev = detail(nid);
+  const rev = D.withTest(() => detail(nid));   // TEST-ENTRY-READBACK
   logAct('reverse', e, { after: { reversal_no: rev.no, reversal_of: e.no, reason: why || null, total: rev.total } });
   auditGl(u, 'reverse', e, { before: { no: e.no, status: 'posted', total: e.total, entry_date: e.entry_date }, after: { status: 'reversed', reversal_no: rev.no, reversal_total: rev.total, reversal_date: rev.entry_date, reason: why ? String(why).slice(0, 200) : null } });
   return rev;

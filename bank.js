@@ -141,7 +141,7 @@ function createStatement(body, u) {
     ins.run(sid, ++seq, String((l && l.value_date) || '').slice(0, 10) || null, String((l && l.description) || '').slice(0, 300) || null, String((l && l.ref) || '').slice(0, 80) || null, d, c, l && l.balance != null ? r2(l.balance) : null, (body.is_test || acc.is_test) ? 1 : 0);
   }
   logAct('create', 'bank_statements', String(sid), { after: { account: accId, lines: seq, opening: N(body.opening), closing: N(body.closing), file: (body.file_name || null) } });
-  return statementView(sid);
+  return D.withTest(() => statementView(sid));   // TEST-VIEW: كشف تجريبي كان بيرجع null بعد إنشائه (الفلتر بيخفيه)
 }
 
 function setMatch(lineId, kind, ref, amount, u, type) {
