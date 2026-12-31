@@ -10,6 +10,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 const INS = require('./insure');   // بند 525: سطر تأمين الناقل (شركة · رقم وثيقة · سارية حتى)
+const RD = require('./ratedefaults');   // مصدر واحد لنسبة الضريبة — مفيش ٠٫١٤ مكتوب في الملف ده
 const D = require('./db');   // 2026-12-11: كتلة TEST-FILTER استخدمت D.noTest من غير ما تعرّف D — ده سبب الـ500 في /api/bol/issue
 const BT = require('./bolterms');
 
@@ -422,7 +423,7 @@ function buildSnapshot(trip, extra) {
   const clientPreVat = _ct == null ? null : r2m(_ct + expC + _adminAmt);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
   // فرق القاعدة عن السعر اللي على النقلة — للعرض الداخلي بس (البوليصة مايغيّرش سعر اتقال لعميل؛ بتنبّه)
   const ruleMismatch = (_mr.ok && _ct != null) ? r2m(_ct - _mr.client_price) : null;
-  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
+  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : RD.DEFAULT_VAT_RATE;
   // 2026-12-22 (قرار محمد عبر main، 222380752): الضريبة مقفولة لحد التسجيل.
   // قاعدة غير قابلة للتفاوض: يا السطر موجود والمبلغ مضاف، يا الاتنين مش موجودين — ممنوع نخفي السطر ونضيف المبلغ.
   // 2026-12-25 (بند VAT-PER-BOL-QUESTION، قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
@@ -786,7 +787,7 @@ function vatBaseCheck(snap, opCode) {
   // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300111282): قاعدة الضريبة إجبارية على الطلب — البوابة ترفض لو مش محددة.
   if (!String(m.vat_base_mode || '').trim()) return { key: 'vat_base', ok: false, why: 'وعاء الضريبة مش محدد على الطلب — اختار «إجمالي» أو «عمولة» الأول' };
   const r2 = (x) => Math.round(x * 100) / 100;
-  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : 0.14;
+  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : RD.DEFAULT_VAT_RATE;
   const vat = (m.vat != null && m.vat !== '') ? r2(+m.vat) : null;
   // VAT-BASE-RECORDED (٢٩ ديسمبر ٢٠٢٦، قرار محمد عبر main): الفحص كان بياخد الوعاء من client_prevat (١٨٬٢٠٠)
   //   بينما النظام بيحسب الضريبة على الوعاء المسجّل vat_base_amt (١٨٬٧٤٦ = ١٨٬٢٠٠ + ٣٪ إدارية) ⇒ ٢٬٦٢٤٫٤٤.

@@ -229,7 +229,7 @@ function computeAll(opts) {
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية
     r.party_name = p ? p.name : (r.party ? 'كود غير موجود' : ''); r.party_name_en = p ? (p.name_en || '') : (r.party ? 'unknown code' : ''); r.party_type = p ? p.type : ''; r.cur = curOf(r.currency); r.currency = r.cur;
-    r.vat = inv ? mul(r.net, blank(r.vat_rate) ? S.vat_rate : r.vat_rate) : null;
+    r.vat = inv ? mul(r.net, blank(r.vat_rate) ? (N(S.vat_rate) || require('./ratedefaults').DEFAULT_VAT_RATE) : r.vat_rate) : null;
     r.total = blank(r.net) ? null : round2(N(r.net) + N(r.vat));
     r._hold = r.void !== 'نعم' && (r.review === 'بانتظار الاعتماد' || r.review === 'مرفوض'); r._void = r.void === 'نعم' || r._hold; r.state = r.void === 'نعم' ? 'ملغى' : r._hold ? r.review : 'سارٍ';   // PH-10-F03: القيد اليدوي لا يُرحَّل (لا يدخل أي حساب) قبل اعتماد شخص آخر                 // القيد الملغى يبقى في السجل لكنه لا يدخل في أي حساب
     r.invoice = inv && !r.merged && !r._void ? r.total : null; r.payment = pay && !r._void ? r.total : null;   // الفاتورة القديمة المدمجة في حساب النقلة لا تُحسب مرتين

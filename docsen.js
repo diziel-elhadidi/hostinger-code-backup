@@ -91,7 +91,9 @@ function waybill(code) {
 function invoice(code) {
   const d = dataOf(code); const S = settings();
   const net = Number(d.op.client_price != null ? d.op.client_price : (d.of && d.of.price)) || 0;
-  const vatRate = Number(S.vat_rate) || 0;   // نسبة كسرية زي النظام (0.14 = ١٤٪)
+  // إعداد فاضي/غلط ⇒ الافتراضي الرسمي، مش صفر (كان بيسقط لصفر بصمت)
+  const _vr = Number(S.vat_rate);
+  const vatRate = (Number.isFinite(_vr) && _vr > 0 && _vr <= 1) ? _vr : require('./ratedefaults').DEFAULT_VAT_RATE;
   const vat = Math.round(net * vatRate * 100) / 100;
   const total = Math.round((net + vat) * 100) / 100;
   const paid = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + ' AND  operation=? AND party=?', d.op.code, (d.client && d.client.code) || '')

@@ -12,6 +12,7 @@ const path = require('node:path');
 // وكل كتابة فلوس كانت بتتم جوّه D.tx على الاتصال التاني — فالـROLLBACK ما كانش بيرجّعها.
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const D = require('./db');
+const RD = require('./ratedefaults');   // نسبة الضريبة الافتراضية — مفيش ٠٫١٤ مكتوب هنا
 const db = D.db;   // الـPRAGMA (WAL / foreign_keys / busy_timeout) بيتظبط في db.js بنفس القيم.
 const ETA = require('./eta-invoice-service');   // بند 465: موديول نقي مستقل — إعدادات ETA_* كلها بتتقرا من settings.js، مفيش أي مفتاح مكتوب هنا
 // بند 465: تسجيل أسماء أسرار ETA في خزنة secrets.js (اسم وتصنيف بس — مفيش قيمة) عشان تظهر جاهزة في شاشة المالك
@@ -165,7 +166,7 @@ function setting(k) { const s = settings(); return s[k] == null ? null : s[k]; }
 // ممنوع إجمالي فيه ضريبة وسطر الضريبة مش موجود — الفحص في assertTotal قبل أي كتابة.
 function vatOf(o, vb, subtotal) {
   const VG = require('./vatguard');
-  const rate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  const rate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || RD.DEFAULT_VAT_RATE));
   if (!vb || !vb.set || vb.base === 'exempt') return { amount: 0, applies: false, rate, why: 'exempt_or_unset' };
   const applies = VG.vatApplies(o);
   if (!applies) return { amount: 0, applies: false, rate, why: 'bol_off' };
@@ -837,7 +838,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   // 2026-12-12 (قرار محمد): الوعاء يُحفظ على الفاتورة وقت الإصدار — الإعداد العام للفواتير الجديدة فقط،
   //   والفاتورة الصادرة معناها لا تتغير إن تغيّر الإعداد بعد ذلك.
   const vatBase = vb.set ? vb.base : 'undetermined';
-  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || RD.DEFAULT_VAT_RATE));
   // CINV-INVOICE-PARITY (٢٨ ديسمبر): الوعاء الضريبي = سعر العميل + التأمين **بدون الإداري** — نفس قاعدة clientprice
   // المكتوبة («الأساس = سعر العميل قبل الإداري + التأمين») ونفس اللي cinv بيحسبه. الفاتورة لازم تساوي المستحق.
   // قرار محمد ٢٨ ديسمبر (285165102): الوعاء الضريبي = سعر العميل + الإداري — **بدون أي قسط تأمين**،
@@ -905,7 +906,7 @@ function printHtml(inv) {
   const vatNote = ' — الوعاء: ' + _baseLabel;
   // 2026-12-17 (قرار محمد): صفر يبقى صفر — نسبة النقلة ٠ ما ترجعش لنسبة الإعداد العام في الطباعة
   // UI-098: عرض النسبة من مكان واحد (pct.js) — كسر في التخزين، نسبة في العرض.
-  const vatRateText = require('./pct').pctText((inv.vat_rate != null && inv.vat_rate !== '') ? N(inv.vat_rate) : N(setting('vat_rate') || 0.14), 1, 'ar-latin');   // نظام أرقام واحد على الورقة: الفلوس لاتينية ⇒ النسب لاتينية بعلامة ٪
+  const vatRateText = require('./pct').pctText((inv.vat_rate != null && inv.vat_rate !== '') ? N(inv.vat_rate) : N(setting('vat_rate') || RD.DEFAULT_VAT_RATE), 1, 'ar-latin');   // نظام أرقام واحد على الورقة: الفلوس لاتينية ⇒ النسب لاتينية بعلامة ٪
   const rows = lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${l.qty != null ? esc(l.qty) : '—'}</td><td>${esc(l.unit || '—')}</td><td>${l.unit_price != null ? money(l.unit_price, inv.currency) : '—'}</td><td>${money(l.line_total, inv.currency)}</td></tr>`).join('');
   const payRows = pays.length ? pays.map((p) => `<tr><td>${esc(p.at.slice(0, 10))}</td><td>${esc(p.method || '—')}</td><td><span dir="ltr" style="unicode-bidi:isolate">${esc(p.reference || '—')}</span></td><td>${money(p.amount, p.currency || inv.currency)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد دفعات مسجلة</td></tr>';
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${esc(inv.invoice_no)}</title>
@@ -1269,7 +1270,7 @@ function createDraftFromOp({ opCode, user, notes }) {
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
-  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || RD.DEFAULT_VAT_RATE));
   const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
   require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
@@ -1315,7 +1316,7 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
-  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || RD.DEFAULT_VAT_RATE));
   const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
   require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
