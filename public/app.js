@@ -354,7 +354,9 @@ function compound(key, dep) {
   return undefined;
 }
 // trq: ترجمة جزء؛ strict = رجّع undefined لو مالوش ترجمة (من غير ما يتسجل ناقص)
-function trq(s, dep, strict) { const key = dzKeyNorm(s); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
+// CASE-PRESERVE-1231 (2026-12-31): كان بيرجّع dzKeyNorm(s) وهو بيصغّر اللاتيني ⇒ الكود «ORD-2026-000001»
+//   كان بيتعرض «ord-2026-000001» في أي جملة فيها عربي (compound). النص اللي مفيش فيه عربي مفيش له ترجمة ⇒ يرجّع زي ما هو.
+function trq(s, dep, strict) { const key = dzKeyNorm(s); if (!AR_RE.test(key)) return s; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
 // محرك المفاتيح الصريحة (dash.*) — بيرجّع '' لما مفيش ترجمة عشان المنادي يرجع للعربي الافتراضي.
 // نفس الدالة اللي بترجم النص العربي: مفيش طريقتين للترجمة في نفس الصفحة.
 try { if (typeof window !== 'undefined') window.dzI18nKey = (k) => { const t = trq(String(k == null ? '' : k), 0, true); return t === undefined ? '' : t; }; } catch (e) {}
@@ -12762,7 +12764,7 @@ function portalOrder(code) {
   const slot = (i) => h('div', { class: 'panel muted' }, h('b', {}, `شاحنة ${i} — بلا تعيين بعد`), h('div', {}, 'التشغيل سيرشح شاحنة وسائقاً، وستراهما هنا للموافقة قبل التحرك.'));
   portalShell('order', h('div', {}, back, editBox, cancelBox),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
-      h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
+      h('div', { class: 'muted' }, [trf('طلب {code}', { code: req.code }), fmtDate(req.date), tr(req.state)].filter(Boolean).join(' • ')),
       h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, req.indicative && req.indicative.price != null ? row(tr('السعر الاسترشادي'), pMoney(req.indicative.price, req.currency) + (req.indicative.note ? ' — ' + req.indicative.note : '')) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
     h('div', { class: 'cards' },
       h('div', { class: 'card' + (assigned < need ? ' warn' : '') }, h('div', { class: 'n' }, `${assigned} من ${need || assigned}`), h('div', { class: 'l' }, 'شاحنات معيّنة')),

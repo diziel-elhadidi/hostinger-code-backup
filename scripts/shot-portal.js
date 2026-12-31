@@ -64,6 +64,9 @@ const jget = async (path) => { const r = await fetch('http://127.0.0.1:' + PORT 
   const title = await S('Runtime.evaluate', { expression: 'document.title', returnByValue: true });
   const bodyLen = await S('Runtime.evaluate', { expression: 'document.body ? document.body.innerText.length : -1', returnByValue: true });
   const text = await S('Runtime.evaluate', { expression: 'document.body ? document.body.innerText : ""', returnByValue: true });
+  const EV = arg('eval', '');
+  if (EV) { const r = await S('Runtime.evaluate', { expression: EV, returnByValue: true, awaitPromise: true });
+    console.log('EVAL: ' + JSON.stringify(r.result && r.result.value).slice(0, 800)); }
   const shot = await S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
   fs.writeFileSync(OUT, Buffer.from(shot.data, 'base64'));
   const errs = events.filter((e) => e.method === 'Runtime.exceptionThrown').map((e) => (e.params.exceptionDetails.exception || {}).description || e.params.exceptionDetails.text);

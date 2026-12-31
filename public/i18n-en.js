@@ -486,7 +486,7 @@ window.I18N_EN={
   "الموعد عدّى":"Overdue",
   "لم يتم بعد":"Not yet",
   "لا يوجد":"None",
-  "منفذ":"Done",
+  "منفذ":"Completed",
   "جاهز للتنفيذ":"Ready to execute",
   "بانتظار الموافقات":"Awaiting approvals",
   "الحالة":"Status",
@@ -25537,5 +25537,6 @@ window.I18N_EN={
   "عقد التوريد الموقّع":"Signed supply contract",
   "خطاب بنكي":"Bank letter",
   "تليفون موثّق":"Verified phone",
-  "عقد موقّع":"Signed contract"
+  "عقد موقّع":"Signed contract",
+  "طلب {code}":"Request {code}"
 };
