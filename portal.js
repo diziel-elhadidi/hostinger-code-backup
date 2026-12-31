@@ -860,7 +860,18 @@ function shipment(c, o, kind, perms) {
   if (perms.accounts && kind === 'client') {
     try {
       const _iv = D.db.prepare('SELECT invoice_no,subtotal,vat_rate,vat_amount,total,currency FROM invoices WHERE op_code=? ORDER BY id DESC LIMIT 1').get(o.code);
-      if (_iv) s.invoice = { invoice_no: _iv.invoice_no, currency: _iv.currency, subtotal: _iv.subtotal, vat_rate: _iv.vat_rate, vat_amount: _iv.vat_amount, total: _iv.total, paid: o.camt, remaining_total: Math.max(0, Math.round((Number(_iv.total) || 0) - (Number(o.camt) || 0))), note: 'المتبقي شامل الضريبة (' + (_iv.subtotal ?? '') + ' + ضريبة ' + (_iv.vat_amount ?? '') + ')' };
+      if (_iv) {
+        // INVOICE-LINES-CLIENT (قرار محمد ٣١ ديسمبر ٢٠٢٦): العميل بيدفع فرق ومش عارف هو إيه. بنبعت بنود الفاتورة
+        //   زي ما هي من invoice_lines (مفيش عمود جديد ومفيش حساب جديد) + الضريبة والإجمالي والمتبقي.
+        let _lines = [];
+        try { _lines = D.db.prepare('SELECT line_no,description,qty,unit,unit_price,line_total FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(_iv.invoice_no); } catch (e) { _lines = []; }
+        s.invoice = {
+          invoice_no: _iv.invoice_no, currency: _iv.currency, subtotal: _iv.subtotal, vat_rate: _iv.vat_rate, vat_amount: _iv.vat_amount,
+          total: _iv.total, paid: o.camt, remaining_total: Math.max(0, Math.round((Number(_iv.total) || 0) - (Number(o.camt) || 0))),
+          lines: (_lines || []).map((l) => ({ n: l.line_no, desc: l.description, qty: l.qty, unit: l.unit, price: l.unit_price, total: l.line_total })),
+          note: 'المتبقي شامل الضريبة (' + (_iv.subtotal ?? '') + ' + ضريبة ' + (_iv.vat_amount ?? '') + ')',
+        };
+      }
     } catch (e) { /* مفيش فاتورة = مفيش تفصيل */ }
   }
   if (perms.accounts && kind === 'supplier') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });

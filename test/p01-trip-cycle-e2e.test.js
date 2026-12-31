@@ -451,7 +451,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   await step('A23', 'تفصيل الضريبة ظاهر للعميل في بورتاله', async () => {
     const r = await H.call('GET', '/api/portal/shipment/' + encodeURIComponent(tripCode), { cookie: CLIENT_U });
     const inv = (r.json && r.json.invoice) || null;
-    return { ok: r.status === 200 && !!inv && inv.vat_amount != null && inv.total != null && inv.subtotal != null && /شامل الضريبة/.test(String(inv.note || '')),
+    return { ok: r.status === 200 && !!inv && inv.vat_amount != null && inv.total != null && inv.subtotal != null && Array.isArray(inv.lines) && inv.lines.length > 0 && /شامل الضريبة/.test(String(inv.note || '')),
       detail: 'status=' + r.status + ' · invoice=' + JSON.stringify(inv) };
   });
 
