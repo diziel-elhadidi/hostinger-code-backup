@@ -4461,7 +4461,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
         key === 'custody' && (creating || row.state !== 'ملغاة') ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'العهدة سجل مستقل مربوط بالرحلة، ومجموع العُهد السارية هو اللي بيتخصم في حسابها. التاريخ والرحلة والجهة والمبلغ لا تتعدل بعد الحفظ: لو فيه خطأ الغِ العهدة بسبب وسجّل واحدة جديدة.') : null,
         key === 'shortages' ? h('div', { class: 'asst-chk ' + (!creating && row.status === 'معتمد' ? 'ok' : 'warn') }, creating || row.status === 'بانتظار القرار' ? 'العجز إجراء: البلاغ بيتسجل هنا، والحسابات أو مدير النظام يقرروا المبلغ. مفيش خصم بيدخل حساب الرحلة قبل الاعتماد.' : row.status === 'معتمد' ? `معتمد${row.decided_by ? ' من ' + row.decided_by : ''}. الخصم دخل حساب الرحلة.` : `${row.status}${row.decision_note ? ': ' + row.decision_note : ''}. لا يوجد خصم على الرحلة.`) : null,
         !creating && key === 'expenses' && row.status === 'بانتظار الاعتماد' && row.created_by === me_.username ? h('div', { class: 'asst-chk warn' }, 'هذا المصروف طلبته أنت، فلن تعتمده بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).') : null, !creating && key === 'ledger' && row.state === 'ملغى' ? h('div', { class: 'asst-chk warn' }, `قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.`) : null,
-        !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, err, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? h('div', {}, incidentMapBox(row), disputeGuideBox(row), claimBox(row), incidentActionsBox(row)) : null, !creating && key === 'tasks' ? taskProofsBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'offers' ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn]);
+        !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, err, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? h('div', {}, incidentMapBox(row), disputeGuideBox(row), claimBox(row), incidentActionsBox(row)) : null, !creating && key === 'tasks' ? taskProofsBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'expenses' ? expBudgetBox(row) : null, !creating && key === 'expenses' ? expPayBox(row) : null, !creating && key === 'operations' ? docChainBox(row) : null, !creating && key === 'offers' ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn]);
   }
   draw();
   if (openCode) {   // فتح سجل أو نموذج جديد من الرابط، ثم تنظيف الرابط حتى لا يُعاد فتحه بعد الحفظ
@@ -4680,6 +4680,92 @@ function historyBox(entity, code) {
   const box = h('div', { class: 'tbl' }, h('p', { class: 'muted' }, 'بنحمّل سجل التعديلات…'));
   api(`audit?entity=${entity}&code=${encodeURIComponent(code)}`).then(rows => box.replaceChildren(rows.length ? h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['التاريخ', 'المستخدم', 'العملية', 'التفاصيل'].map(x => h('th', {}, x)))), h('tbody', {}, rows.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDT(r.at)), h('td', {}, r.user), h('td', {}, r.action), h('td', { style: 'white-space:normal;max-width:420px' }, r.detail || ''))))) : h('p', { class: 'muted' }, 'لا توجد تعديلات مسجّلة.'))).catch(e => box.replaceChildren(h('div', { class: 'err' }, e.message)));
   return h('details', { class: 'panel rec-hist' }, h('summary', {}, h('h4', {}, 'سجل التعديلات')), box);
+}
+
+
+
+// ---------- UJ-EXPS-5/6/7/10 · UJ-PAY-04-2 · UJ-CP-8: ميزانية وسداد المصروف · سلسلة مسؤولية المستند ----------
+// المصدر الوحيد للأرقام هو السيرفر (expapi) — الواجهة بتعرض بس.
+function expBudgetBox(row) {
+  const period = String(row.date || '').slice(0, 7) || new Date().toISOString().slice(0, 7);
+  const money = (n) => fmtNum(Number(n) || 0) + ' جنيه';
+  const box = h('div', {}, h('p', { class: 'muted' }, 'بنحمّل ميزانية القسم…'));
+  const paint = (d) => {
+    const mine = (d.rows || []).find((x) => x.dept === String(row.dept || '')) || null;
+    const t = d.totals || {};
+    box.replaceChildren(
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, `شهر ${period} — القسم: ${row.dept || 'غير محدد'}`),
+      mine ? h('table', { class: 'mini' }, h('tbody', {},
+        h('tr', {}, h('td', {}, 'المخطط'), h('td', {}, money(mine.planned))),
+        h('tr', {}, h('td', {}, 'الفعلي (المعتمد بس)'), h('td', {}, money(mine.actual))),
+        h('tr', {}, h('td', {}, mine.over ? 'تجاوز الميزانية بـ' : 'المتبقي'), h('td', { style: mine.over ? 'color:#b00020;font-weight:600' : '' }, money(mine.over ? mine.over_by : mine.remaining)))))
+        : h('p', { class: 'muted' }, 'مفيش ميزانية مسجلة للقسم ده الشهر ده.'),
+      h('p', { class: 'muted' }, `إجمالي الشهر: مخطط ${money(t.planned)} · فعلي ${money(t.actual)}`));
+  };
+  const reload = () => api('expense-budgets?period=' + encodeURIComponent(period)).then(paint).catch((e) => box.replaceChildren(h('div', { class: 'err' }, e.message)));
+  reload();
+  const setBudget = () => {
+    const amt = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'مبلغ الميزانية' });
+    const dept = h('input', { value: row.dept || '', placeholder: 'القسم' });
+    modal('ميزانية القسم — ' + period, h('div', { class: 'field' }, h('label', {}, 'القسم'), dept, h('label', {}, 'المبلغ'), amt), [h('button', {
+      class: 'btn', onclick: async () => {
+        try { await api('expense-budgets', { method: 'POST', body: { dept: dept.value.trim(), period, amount: Number(amt.value) } }); toast('الميزانية اتسجلت'); closeModal(); reload(); } catch (e) { fail(e); }
+      }
+    }, 'حفظ')], 460);
+  };
+  return h('details', { class: 'panel' }, h('summary', {}, h('h4', {}, 'ميزانية القسم'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: (ev) => { ev.preventDefault(); setBudget(); } }, 'تحديد الميزانية')), box);
+}
+
+function expPayBox(row) {
+  const money = (n) => fmtNum(Number(n) || 0) + ' جنيه';
+  const box = h('div', {}, h('p', { class: 'muted' }, 'بنحمّل حالة السداد…'));
+  const paint = (d) => box.replaceChildren(
+    h('table', { class: 'mini' }, h('tbody', {},
+      h('tr', {}, h('td', {}, 'قيمة المصروف'), h('td', {}, money(d.amount))),
+      h('tr', {}, h('td', {}, 'المسدد'), h('td', {}, money(d.paid))),
+      h('tr', {}, h('td', {}, 'المتبقي'), h('td', { style: Number(d.remaining) > 0 ? 'color:#b00020;font-weight:600' : '' }, money(d.remaining))))),
+    (d.rows || []).length ? h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['التاريخ', 'المبلغ', 'الطريقة', 'المرجع'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, d.rows.map((p) => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDate(p.date)), h('td', {}, money(p.amount)), h('td', {}, p.method || '—'), h('td', {}, p.ref_no || '—'))))) : h('p', { class: 'muted' }, 'مفيش دفعات مسجلة.'));
+  const reload = () => api('expense-payments?expense=' + encodeURIComponent(row.code)).then(paint).catch((e) => box.replaceChildren(h('div', { class: 'err' }, e.message)));
+  reload();
+  const pay = () => {
+    const amt = h('input', { type: 'number', min: '0', step: '0.01' });
+    const date = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const method = h('select', {}, ['نقدي', 'تحويل', 'شيك', 'محفظة'].map((m) => h('option', { value: m }, m)));
+    const ref = h('input', { placeholder: 'رقم الإيصال / التحويل' });
+    modal('تسجيل دفعة على ' + row.code, h('div', { class: 'field' }, h('label', {}, 'المبلغ'), amt, h('label', {}, 'التاريخ'), date, h('label', {}, 'طريقة الدفع'), method, h('label', {}, 'المرجع'), ref), [h('button', {
+      class: 'btn', onclick: async () => {
+        try { await api('expense-payments', { method: 'POST', body: { expense: row.code, amount: Number(amt.value), date: date.value, method: method.value, ref_no: ref.value.trim() } }); toast('الدفعة اتسجلت'); closeModal(); reload(); } catch (e) { fail(e); }
+      }
+    }, 'تسجيل')], 460);
+  };
+  return h('details', { class: 'panel' }, h('summary', {}, h('h4', {}, 'السداد'), h('span', { class: 'sp' }), row.status === 'معتمد' ? h('button', { class: 'btn sm', onclick: (ev) => { ev.preventDefault(); pay(); } }, 'تسجيل دفعة') : null), box);
+}
+
+function docChainBox(row) {
+  const box = h('div', {}, h('p', { class: 'muted' }, 'بنحمّل سلسلة مسؤولية المستند…'));
+  let holders = {};
+  const paint = (d) => {
+    holders = d.holders || {};
+    const name = (k) => holders[k] || k || '—';
+    box.replaceChildren(
+      h('p', {}, 'البوليصة دلوقتي مع: ', h('b', {}, name(d.holder)), d.ok ? null : h('span', { style: 'color:#b00020;font-weight:600' }, ' — السلسلة مكسورة، راجع التسليمات')),
+      (d.rows || []).length ? h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['التاريخ', 'من', 'إلى', 'ملاحظة', 'سجّله'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, d.rows.map((r) => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDT(r.at)), h('td', {}, name(r.from)), h('td', {}, name(r.to)), h('td', { style: 'white-space:normal;max-width:280px' }, r.note || '—'), h('td', {}, r.by || '—'))))) : h('p', { class: 'muted' }, 'مفيش تسليمات مسجلة — المستند مع المكتب.'));
+  };
+  const reload = () => api('doc-chain?operation=' + encodeURIComponent(row.code) + '&kind=bol').then(paint).catch((e) => box.replaceChildren(h('div', { class: 'err' }, e.message)));
+  reload();
+  const deliver = () => {
+    const to = h('select', {}, Object.keys(holders).map((k) => h('option', { value: k }, holders[k])));
+    const at = h('input', { type: 'datetime-local', value: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) });
+    const note = h('input', { placeholder: 'ملاحظة (اختياري)' });
+    modal('تسليم مستند — ' + row.code, h('div', { class: 'field' }, h('label', {}, 'لمين'), to, h('label', {}, 'امتى'), at, h('label', {}, 'ملاحظة'), note), [h('button', {
+      class: 'btn', onclick: async () => {
+        try { await api('doc-chain', { method: 'POST', body: { operation: row.code, kind: 'bol', to: to.value, at: at.value, note: note.value.trim() } }); toast('التسليم اتسجل'); closeModal(); reload(); } catch (e) { fail(e); }
+      }
+    }, 'تسليم')], 460);
+  };
+  return h('details', { class: 'panel' }, h('summary', {}, h('h4', {}, 'سلسلة مسؤولية البوليصة'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: (ev) => { ev.preventDefault(); deliver(); } }, 'تسليم مستند')), box);
 }
 
 

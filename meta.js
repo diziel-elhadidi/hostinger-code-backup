@@ -652,6 +652,8 @@ F('driver_wage','أجرة السواق (يكتبها المالك)','money',Obje
       F('operation','النقلة المرتبطة','ref',{ref:'operations',hint:'بند مصروف طريق أو حمولة أو تفريغ يتسجل على النقلة عشان يظهر في كشفها.'}),
       F('bearer','مين يتحمل البند','select',{opts:'expense_bearers',def:'',filter:'select',hint:'مصاريف الطريق الافتراضي «على العميل» إلا لو الشركة قالت غير كده. سيبها «—» والنظام هياخد المسؤول الافتراضي لنوع المصروف (expbearer).'}),
       F('details','البيان','textarea',{req:true}),
+      // UJ-EXPS-5 (٣١ ديسمبر ٢٠٢٦): قسم المصروف — أساس ميزانية القسم والتقرير الشهري
+      F('dept','القسم','select',{opts:['operations','sales','accountant','hr','data','it','admin','executive'],filter:'select',hint:'القسم اللي المصروف بيتحمّله — عليه بتتحسب ميزانية القسم ومقارنة الفعلي بالمخطط.'}),
       F('status','الحالة','select',{opts:'expense_status',filter:'select',noform:true}), F('requested_by','طلبه','text',{noform:true}),
       F('decided_by','اعتمده / رفضه','text',{noform:true}), F('decided_at','تاريخ القرار','text',{noform:true}), F('decision_note','ملاحظة القرار','text',{noform:true}) ],
     badge_status:{ 'بانتظار الاعتماد':G.warn,'معتمد':G.ok,'مرفوض':G.bad,'ملغى':'#BFBFBF' } },

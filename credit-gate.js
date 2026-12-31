@@ -154,6 +154,29 @@ function prepaidOf(clientCode) {
   } catch (e) { return 0; }
 }
 
+
+// ٣١ ديسمبر ٢٠٢٦ (CREDIT-GATE-IGNORES-INSTALLMENTS — قرار main: تصحيح حسابي، مش قرار نسب):
+//   الأقساط غير المسددة بتدخل الالتزام الائتماني **بس** لو خطتها مش مربوطة بفاتورة/نقلة داخلة أصلًا في balance.
+//   سبب القاعدة: القسط جزء من فاتورة (installments.js:3) وbalance في compute.js:910 جاي من الفواتير − المدفوع،
+//   فجمع جدول الأقساط كامل على balance بيحسب نفس الفلوس مرتين ويرفض عميل داخل السقف.
+//   الخطة المربوطة (invoice_no أو operation) ⇒ صفر إضافة. الخطة المستقلة ⇒ كل غير المسدد.
+//   fail-safe: أي خطأ في القراءة (جدول مش موجود/قاعدة مش جاهزة) ⇒ صفر، ومش بيمنع البوابة.
+function standaloneInstallments(clientCode) {
+  const c = String(clientCode || '');
+  if (!c) return 0;
+  try {
+    const r = D.db.prepare(
+      "SELECT COALESCE(SUM(MAX(0, COALESCE(s.amount,0) + COALESCE(s.late_fee,0) - COALESCE(s.paid_amount,0))),0) AS s " +
+      "FROM installment_schedule s JOIN installment_plans p ON p.code = s.plan " +
+      "WHERE p.customer = ? AND COALESCE(p.status,'') = 'active' " +
+      "AND (p.invoice_no IS NULL OR TRIM(p.invoice_no) = '') " +
+      "AND (p.operation IS NULL OR TRIM(p.operation) = '') " +
+      "AND s.paid_at IS NULL AND COALESCE(s.status,'') <> 'ملغي'"
+    ).get(c);
+    return r ? r2(Number(r.s) || 0) : 0;
+  } catch (e) { return 0; }
+}
+
 // تقييم عام: بيرجّع الأرقام والرسالة، ومش بيرمي
 function evaluate(clientCode, value, opts) {
   let R;
@@ -170,7 +193,7 @@ function evaluate(clientCode, value, opts) {
     } catch (e) { return null; }
   }
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value) + holdValue(R, clientCode));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + holdValue(R, clientCode) + standaloneInstallments(clientCode));
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
