@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/run-all.js",
-    "regression": "node test/regression/sweep.js"
+    "regression": "node test/regression/sweep.js",
+    "freevars": "node freevars.js",
+    "freevars:strict": "node freevars.js --strict"
   },
   "dependencies": {
     "@simplewebauthn/server": "13.3.3"
