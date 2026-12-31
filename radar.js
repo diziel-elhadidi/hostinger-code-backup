@@ -135,6 +135,12 @@ function emptyTrucks(opts) {
       heading: headingOf(t.code), returning: returningOf(t.code),
       ...(ref && p ? { distance_km: kmBetween(ref, { lat: +p.lat, lng: +p.lng }), distance_kind: 'straight', approx: true } : {}) };
   });
+  // DEF-196 (قرار محمد ٣١ ديسمبر ٢٠٢٦ عبر main): التقييم عامل ترتيب في ترشيح العربيات —
+  // الأعلى يظهر الأول، ومفيش عربية بتتشال ومفيش حد أدنى. عربية مورد مالوش تقييم بترجع آخر
+  // القايمة بترتيبها الأصلي (سجل جديد مش عربية وحشة). الحساب لو وقع: مفيش ترتيب، مفيش استبعاد.
+  const powerOf = new Map();
+  try { for (const p of require('./compute').computeAll().R.parties) if (p && p.power != null) powerOf.set(p.code, p.power); } catch (e) { /* مفيش حساب = مفيش ترتيب */ }
+  for (const t of out) { const v = powerOf.has(t.supplier) ? powerOf.get(t.supplier) : null; t.rating = v == null ? null : Math.round(v * 10) / 10; }
   if (hideId) {
     for (const t of out) {
       if (agreed.has(t.truck)) continue;
@@ -151,8 +157,9 @@ function emptyTrucks(opts) {
   // الفلتر هنا في بناء الرد، فمفيش عربيات من أنواع تانية بتوصل للعميل أصلاً.
   const only = String(o.type || '').trim();
   const typed = only ? out.filter((t) => String(t.type || '').trim() === only) : out;
-  if (!ref || !radius) return typed;
-  return typed.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
+  const kept = (!ref || !radius) ? typed : typed.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
+  // DEF-196: الترتيب بالتقييم بس (مفيش استبعاد) — اللي مالوش تقييم آخر القايمة بنفس ترتيبه.
+  return require('./ratingrank').rank(kept, (t) => t.rating);
 }
 // UJ-RADAR-ROAD-DISTANCE (قرار محمد ٢٥ ديسمبر): مسافة الطريق من محرك التوجيه (geo.roadKm — OSRM).
 // الخط المستقيم بيفضل هو الأساس السريع، ولو المحرك رجّع مسافة طريق حقيقية بنستبدلها ونغيّر النوع.
