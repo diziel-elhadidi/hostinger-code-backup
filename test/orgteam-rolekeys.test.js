@@ -89,10 +89,17 @@ for (const [k, want, label] of CASES) {
 }
 
 // ---------- حساب البوابة: السقف من مصفوفة الدور ----------
-t('عميل بوابة: request بس، وaccounts بالمَنح الصريح (قرار ١٧ ديسمبر: الفلوس صريحة)', () => {
+// OWN-SCOPE-MONEY (٢٩ ديسمبر ٢٠٢٦، أمر main) بيحل محل قاعدة ١٧ ديسمبر لحساب العميل نفسه:
+//   صاحب حساب العميل بيشوف بياناته هو بالملكية ⇒ accounts معاه افتراضيًا،
+//   والمفتاح ده بيحكم بيانات غيره/موظفيه المفوَّضين. الموظف (member) والمنع الصريح لسه ممنوعين.
+t('عميل بوابة: request + accounts بالملكية (قرار ٢٩ ديسمبر)، والموظف/المنع الصريح ممنوعين', () => {
   const got = keysOf(U.portalClient);
-  ok(JSON.stringify(got) === JSON.stringify(['request']), 'طلع ' + JSON.stringify(got));
+  ok(JSON.stringify(got) === JSON.stringify(['request', 'accounts']), 'طلع ' + JSON.stringify(got));
   ok(JSON.stringify(keysOf(U.portalClientGranted)) === JSON.stringify(['request', 'accounts']), 'المَنح الصريح ماتحترمش');
+  const mem = mk('rk-pclient-mem', 'portal', 'CD-RK', { member: true });
+  ok(keysOf(mem).indexOf('accounts') < 0, 'الموظف أخد accounts: ' + JSON.stringify(keysOf(mem)));
+  const denied = mk('rk-pclient-deny', 'portal', 'CD-RK', { accounts: false });
+  ok(keysOf(denied).indexOf('accounts') < 0, 'المنع الصريح ماتحترمش: ' + JSON.stringify(keysOf(denied)));
 });
 t('مورد بوابة: approve_shipment وaccountant وfinance_read زي المصفوفة', () => {
   const p = OT.permsOf(U.portalSupplier);
