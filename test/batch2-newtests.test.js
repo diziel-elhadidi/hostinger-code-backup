@@ -79,5 +79,33 @@ const D = H.D;
     N.ok(a.finance_read === true, 'وبيشوف المراجعة المالية', String(a.finance_read));
   } catch (e) { N.ok(false, 'UJ-ORG-10 وقع', String((e && e.message) || e)); }
 
+  // ===== 2534 · UJ-ORG-11 — أدوار المالك والوكيل =====
+  // المالك: يطلب شحنة ويعتمدها ويشوف الفلوس — ومش بيعتمد العربية بنفسه.
+  try {
+    const PR = require(path.join(ROOT, 'partyroles'));
+    const o = PR.permsFor('owner', {});
+    N.ok(o.request === true, 'المالك بيطلب شحنة من حسابه (UJ-OWNER-14)', String(o.request));
+    N.ok(o.approve_shipment === true && o.approve_truck === false, 'بيعتمد الشحنة ومش بيعتمد العربية', JSON.stringify({ s: o.approve_shipment, t: o.approve_truck }));
+    N.ok(o.fuel_wallet === true && o.accountant === true, 'وبيشوف محفظة السولار والحسابات', JSON.stringify({ w: o.fuel_wallet, a: o.accountant }));
+    N.ok(o.owner === true, 'وعلم owner متسجل (بيتحكم في نطاق الفلوس)', String(o.owner));
+    const sup = PR.permsFor('supplier', {});
+    N.ok(sup.approve_truck === false && sup.offers === false, 'المورد مش بصلاحيات العميل (لا اعتماد عربية ولا عروض)', JSON.stringify({ t: sup.approve_truck, o: sup.offers }));
+    N.ok(sup.fleet === false && PR.permsFor('supplier', { fleet: true }).fleet === true, 'الأسطول منح صريح للمورد (بدون منح = ممنوع، بالمنح = مسموح)', JSON.stringify({ none: sup.fleet, granted: PR.permsFor('supplier', { fleet: true }).fleet }));
+  } catch (e) { N.ok(false, 'UJ-ORG-11 وقع', String((e && e.message) || e)); }
+
+  // ===== 2538 · UJ-ORG-13 — مصفوفة مين يشوف إيه =====
+  // العميل: بيطلب ويعتمد عربية ويعرض عروض — ومفيش أسطول ولا فلوس ولا اعتماد شحنة.
+  try {
+    const PR = require(path.join(ROOT, 'partyroles'));
+    const c = PR.permsFor('client', {});
+    N.ok(c.request === true && c.approve_truck === true, 'العميل بيطلب ويعتمد عربية', JSON.stringify({ r: c.request, t: c.approve_truck }));
+    N.ok(c.offers === false && PR.permsFor('client', { offers: true }).offers === true, 'العروض منح صريح للعميل (بدون منح = ممنوع)', JSON.stringify({ none: c.offers }));
+    N.ok(c.fleet === false && c.accountant === false && c.approve_shipment === false, 'ومفيش أسطول ولا حسابات ولا اعتماد شحنة', JSON.stringify({ f: c.fleet, a: c.accountant, s: c.approve_shipment }));
+    N.ok(c.accounts === true, 'وبيشوف كشفه هو (accounts بالملكية)', String(c.accounts));
+    const mem = PR.permsFor('client', { member: true });
+    N.ok(mem.accounts === false, 'الموظف (member) مش بياخد كشف الحساب من غير منح', String(mem.accounts));
+    N.ok(PR.permsFor('client', { member: true, accounts: true }).accounts === true, 'وبالمنح الصريح للموظف ⇒ بيشوفه', '');
+  } catch (e) { N.ok(false, 'UJ-ORG-13 وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
