@@ -18843,8 +18843,31 @@ async function pageBank(main) {
   };
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'المطابقة البنكية'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/journal' }, 'دفتر اليومية')),
-    h('div', { class: 'panel' }, h('h4', {}, 'كشوف البنك'),
-      accs.length ? null : h('p', { class: 'muted' }, 'لا توجد حسابات بنكية مسجلة. أضف حسابًا من تبويب الحسابات أو من نموذج الكشف أدناه.'),
+    // DEF-112 (BANK-ACCOUNT-ADD-FORM-MISSING): الـAPI (`POST /api/bank/accounts`) كان موجود والشاشة مش موجودة،
+    // والرسالة كانت بتقول «أضف حسابًا من تبويب الحسابات» ومفيش تبويب فيه النموذج. النموذج هنا، بنفس حقول الـAPI.
+    canWrite ? h('div', { class: 'panel', style: 'margin-bottom:10px' }, h('h4', {}, 'إضافة حساب بنكي'),
+      (() => {
+        const f = {};
+        const fld = (k, label, ph, ltr) => h('label', { style: 'display:flex;flex-direction:column;gap:4px;min-width:150px' },
+          h('small', {}, label), h('input', { type: 'text', dir: ltr ? 'ltr' : 'auto', placeholder: ph || '', oninput: (ev) => { f[k] = ev.target.value; } }));
+        const berr = h('div', { class: 'err' });
+        const add = async () => {
+          berr.textContent = '';
+          if (!f.code || !String(f.code).trim()) { berr.textContent = 'كود الحساب مطلوب'; return; }
+          try {
+            await api('bank/accounts', { method: 'POST', body: { code: String(f.code).trim(), label: f.label || f.code, bank: f.bank || '', account_no: f.account_no || '', iban: f.iban || '', currency: f.currency || 'EGP', gl_account: f.gl_account || '' } });
+            toast('الحساب البنكي اتضاف'); route();
+          } catch (e) { berr.textContent = dzSilent(e) ? '' : e.message; }
+        };
+        return h('div', {},
+          h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end' },
+            fld('code', 'كود الحساب', 'BA-1'), fld('label', 'اسم الحساب', 'البنك الأهلي — جاري'), fld('bank', 'البنك', ''),
+            fld('account_no', 'رقم الحساب', '', true), fld('iban', 'IBAN', '', true), fld('currency', 'العملة', 'EGP', true), fld('gl_account', 'الحساب المحاسبي', '1020', true),
+            h('button', { class: 'btn gold', onclick: add }, 'إضافة الحساب')),
+          berr);
+      })()) : null,
+      h('div', { class: 'panel' }, h('h4', {}, 'كشوف البنك'),
+      accs.length ? null : h('p', { class: 'muted' }, 'لا توجد حسابات بنكية مسجلة — استخدم نموذج «إضافة حساب بنكي» فوق أو من نموذج الكشف أدناه.'),
       sts.length ? h('div', { class: 'cl-rows' }, sts.map((s) => h('div', { class: 'cl-r', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
         h('b', { dir: 'ltr' }, '#' + s.id), h('span', { class: 'badge' }, s.summary.reconciled ? 'مُطابَق بالكامل' : 'مفتوح'),
         h('small', { class: 'muted' }, (s.period_from || '') + ' → ' + (s.period_to || '') + ' · ' + s.summary.counts.total + ' سطر · مطابق ' + s.summary.counts.matched + ' · متسوّى ' + s.summary.counts.settled + ' · مفتوح ' + s.summary.counts.unmatched),
