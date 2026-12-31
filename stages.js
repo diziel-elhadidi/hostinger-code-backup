@@ -116,6 +116,40 @@ function markCustody(opCode, o) { o = o || {}; try {
   rec(code, NUM.CUSTODY, { user: o.user || 'system', role: o.role || 'system', event_at: o.event_at || undefined, reason: o.reason || 'استلام العهدة' });
   return true; } catch (e) { return false; } }
 // WP-09 (TRIP-15): مرحلة الانتهاء (١٥) تتسجل لما النقلة تتقفل مالياً — مش «تم التسليم» (١٣)
+// DEF-062 (٣١ ديسمبر ٢٠٢٦ — STAGE-NO-BACKFILL): تسجيل مرحلة متقدمة على نقلة قديمة بسبب مكتوب.
+// المسار العادي بيرفض التخطي (`لازم «...» تتسجل الأول`) حتى لو فيه سبب — فاللي بيحصل فعلاً (السواق نسي
+// يسجّل) ماكانش ليه تصحيح. القواعد: سبب ≥ ١٠ حروف · وقت في الماضي · approx=1 (يعني مش وقت حقيقي مسجّل
+// لحظة الحدث) · أثر في action_log · بوابات الفلوس (٨ و١٤) بتفضل شغالة — التخطي مسموح، تجاوز الدفع لأ.
+function _bfErr(m) { const e = new Error(m); e.status = 400; return e; }
+function backfill(o) {
+  o = o || {};
+  const code = String(o.code || '').trim();
+  const st = +o.stage;
+  const why = String(o.reason || '').trim();
+  if (!code) throw _bfErr('كود الرحلة مطلوب.');
+  if (!(st >= 1 && st <= 15)) throw _bfErr('رقم المرحلة لازم يكون من ١ لـ ١٥.');
+  if (why.length < 10) throw _bfErr('اكتب سبب التسجيل بأثر رجعي — ١٠ حروف على الأقل.');
+  const at = goodTime(o.event_at, true);
+  if (!at) throw _bfErr('وقت الحدث لازم يكون تاريخ صحيح في الماضي.');
+  const o2 = D.db.prepare('SELECT code,status,has_custody,client_ok FROM operations WHERE code=?' + D.noTest('operations')).get(code);
+  if (!o2) throw _bfErr('الرحلة غير موجودة.');
+  if (has(code, st)) throw _bfErr('المرحلة ' + st + ' مسجلة بالفعل على الرحلة دي.');
+  // بوابات الفلوس مااتلمستش: ٨ (تم التحميل) و١٤ (انتهاء) ليهم شروط مالية — التخطي مسموح، تجاوزها لأ
+  if (st === 8) {
+    try { require('./paygate').guard(code, { username: o.user || 'backfill', role: o.role || 'admin' }, o); } catch (e) { throw _bfErr('بوابة الدفع: ' + ((e && e.message) || e)); }
+    const _j = require('./bol').jointSigOk(code); if (!_j.ok) throw _bfErr(_j.why);
+    const _p = clientPriceOk(code); if (!_p.ok) throw _bfErr(_p.why);
+  }
+  if (st === 14) { const _sg = officeStageGate(st, o2, o, { role: o.role || 'admin' }); if (_sg) throw _bfErr(_sg); }
+  rec(code, st, { user: o.user || null, role: o.role || null, event_at: at, reason: why, approx: 1, source: 'backfill' });
+  try {
+    D.db.prepare(`INSERT INTO action_log(at,username,role,surface,action,entity,entity_id,item_code,before_json,after_json,detail,ok)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(D.now(), o.user || 'system', o.role || null, 'api', 'stage_backfill', 'operations', code, String(st), null,
+      JSON.stringify({ stage: st, name: NAMES[st], event_at: at, approx: 1 }), JSON.stringify({ reason: why }), 1);
+  } catch (e) { try { D.audit(o.user || 'system', 'stage_backfill', 'operations', code, { stage: st, event_at: at, reason: why }); } catch (e2) { } }
+  return { ok: true, code, stage: st, name: NAMES[st], event_at: at, approx: 1, stages: view(code) };
+}
+
 function recordEnd(opCode, o) { o = o || {}; try {
   const code = String(opCode || ''); if (!code) return false;
   if (has(code, NUM.END)) return false;
@@ -305,6 +339,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[0] === 'op-stages' && p[1] && !p[2] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     return send(res, 200, { code, can_write: OFFICE.includes(u.role), timing: require('./stagetiming').timingsOf(code), names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
+  // DEF-062: التسجيل بأثر رجعي — راوت مستقل عشان مايفتحش التخطي على المسار العادي
+  if (p[0] === 'op-stages' && p[1] === 'backfill' && method === 'POST') {
+    if (!(u && ['admin', 'executive'].includes(u.role))) throw forbid('التسجيل بأثر رجعي للإدارة (admin/executive) — مسار التشغيل العادي مايفتحش التخطي.');
+    const b = (await readBody(req, 4000)) || {};
+    try { return send(res, 200, backfill(Object.assign({}, b, { user: u.username, role: u.role }))), true; }
+    catch (e) { throw bad(e && e.message); }
+  }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (٢) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (!OFFICE_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
     const o = D.db.prepare('SELECT code,status,has_custody,client_ok FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
@@ -417,5 +458,5 @@ function importDates(opCode, row, user) {
   }
   return n;
 }
-module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
