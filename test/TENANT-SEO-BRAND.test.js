@@ -44,6 +44,14 @@ try {
 // العناوين: brandT بيرجع «Diziel - ديزل» لديزل زي ما هو
 ok(/Diziel/.test(String(require('../seo').brandT ? require('../seo').brandT() : 'Diziel')), 'عنوان ديزل لسه فيه Diziel');
 
+
+// عناوين صفحات SPA في server.js: نفس النص، وشركة تانية اسمها بدل ديزل
+const BP = require('../brandpage');
+const TITLE = 'تتبع شحنتك مباشرة | Diziel - ديزل';
+const OTHER = { id: 'acme', brand: { name_ar: 'أكمي للنقل', name_en: 'Acme Freight', domains: ['acme.diziel.app'], colors: {} } };
+ok(BP.render(TITLE, { tenant: OTHER, path: '/track' }).indexOf('أكمي للنقل') > -1, 'عنوان صفحة SPA بياخد اسم الشركة التانية', BP.render(TITLE, { tenant: OTHER, path: '/track' }));
+ok(BP.render(TITLE, { env: '', path: '/track' }) === TITLE, 'عنوان SPA لديزل زي ما هو بالحرف');
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log((fails ? '✗ فشل ' : '✓ نجح ') + (checks - fails) + ' · فشل ' + fails);
 process.exit(fails ? 1 : 0);
