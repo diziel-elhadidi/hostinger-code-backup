@@ -1599,7 +1599,13 @@ async function pageAcctDel(main) {
         h('td', {}, st(r)),
         h('td', {},
           !r.executed_at && ap.length < 2 ? h('button', { class: 'btn sm', onclick: () => act('account-deletion/approve', r.id, 'سُجّلت موافقتك') }, 'موافقة') : null,
-          canExec ? h('button', { class: 'btn ghost sm', onclick: async () => { if (await askConfirm('تنفيذ حذف الحساب #' + r.id + '؟ الحساب سيُعمّى نهائياً وغير قابل للرجوع.')) act('account-deletion/execute', r.id, 'نُفذ الحذف'); } }, 'تنفيذ') : null,
+          canExec ? h('button', { class: 'btn ghost sm', onclick: async () => {
+            // UI-116 (٣١ ديسمبر ٢٠٢٦): التعمية نهائية مالهاش رجوع — تأكيد بكليك مش كفاية، المستخدم يكتب «تنفيذ» بنفسه
+            const typed = await askText('تنفيذ حذف الحساب #' + r.id + '؟ الحساب سيُعمّى نهائياً وغير قابل للرجوع. اكتب كلمة «تنفيذ» للتأكيد.', '', { required: true, ok: 'نفّذ الحذف' });
+            if (typed === null) return;
+            if (String(typed).trim() !== 'تنفيذ') { toast('مفيش تنفيذ — الكلمة مش مطابقة', true); return; }
+            act('account-deletion/execute', r.id, 'نُفذ الحذف');
+          } }, 'تنفيذ') : null,
           !r.executed_at && String(r.status || '') !== 'ملغي' ? h('button', { class: 'btn ghost sm', onclick: async () => { if (await askConfirm('إلغاء الطلب #' + r.id + '؟')) act('account-deletion/cancel', r.id, 'أُلغي الطلب'); } }, 'إلغاء') : null,
           r.executed_at ? h('span', { class: 'muted', style: 'font-size:.85em' }, 'خلص') : null));
     };
@@ -1608,7 +1614,10 @@ async function pageAcctDel(main) {
         h('b', {}, 'طلبات حذف الحساب (' + rows.length + ')'),
         h('button', { class: 'btn ghost sm', onclick: async () => {
           const ready = rows.filter(r => !r.executed_at && r.appr1 && r.appr2 && (r.due_passed || String(r.source || '') === 'staff')).length;
-          if (!await askConfirm(`تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع.`, 'شغّل الجوب', true)) return;
+          // UI-116: نفس الحماية على الجوب — كلمة تأكيد مكتوبة، مش كليك واحد على تعمية نهائية
+          const typed = await askText(`تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع. اكتب كلمة «تنفيذ» للتأكيد.`, '', { required: true, ok: 'شغّل الجوب' });
+          if (typed === null) return;
+          if (String(typed).trim() !== 'تنفيذ') { toast('مفيش تنفيذ — الكلمة مش مطابقة', true); return; }
           act('account-deletion/run-job', null, 'شُغل الجوب');
         } }, 'تشغيل الجوب الآن')),
       h('p', { class: 'muted', style: 'margin:6px 0' }, 'كل طلب يُنفذ بعد ٣٠ يوماً من تاريخه، وبشرط موافقتين من موظفين مختلفين + نسخة احتياطية ناجحة قبل أي حذف. إذا فشلت النسخة يتأجل الطلب إلى الغد.'),
@@ -7800,7 +7809,9 @@ async function taskDone(t) {   // قاعدة محمد 80128329: مفيش إقف�
   const note = h('input', { autocomplete: 'off' }), pf = h('input', { autocomplete: 'off', value: String(t.proof_url || '') }), err = h('div', { class: 'err' });
   const ok = await dialog((fin) => h('div', { class: 'modal dlg-box wide', role: 'dialog', 'aria-modal': 'true' }, h('h3', { class: 'dlg-msg' }, 'إنهاء المهمة ' + t.code + (t.title ? ' — ' + t.title : '')), h('p', { class: 'muted', style: 'margin:0' }, 'لا إقفال بدون إثبات. ضع رابط لقطة أو ملف أو مرجع.'),
     h('div', { class: 'grid' }, h('div', { class: 'field full' }, h('label', {}, 'رابط الإثبات (مطلوب)'), pf), h('div', { class: 'field full' }, h('label', {}, 'ما الذي تم تنفيذه؟ (اختياري)'), note)), err,
-    h('div', { class: 'actions' }, h('button', { class: 'btn gold', onclick: async () => { const pv = pf.value.trim(); if (!pv) { err.textContent = 'اكتب رابط الإثبات الأول'; toast('اكتب رابط الإثبات الأول', true); pf.focus(); return; } try { await api('tasks/' + t.code + '/done', { method: 'POST', body: { note: note.value.trim(), proof_url: pv } }); fin(true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); toast(tr(e.message), true); } } }, t.needs_approval === 'نعم' ? 'إنهاء وإرسال للاعتماد' : 'إنهاء المهمة'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع'))));
+    h('div', { class: 'actions' }, h('button', { class: 'btn gold', onclick: async () => { const pv = pf.value.trim(); if (!pv) { err.textContent = 'اكتب رابط الإثبات الأول'; toast('اكتب رابط الإثبات الأول', true); pf.focus(); return; }
+      // UI-239 (٣١ ديسمبر ٢٠٢٦): رابط الإثبات لازم http/https — ممنوع javascript: أو data: تتخزن وتتنفذ بعدين
+      if (!/^https?:\/\//i.test(pv)) { err.textContent = 'رابط الإثبات لازم يبدأ بـ http:// أو https:// — الرابط ده مرفوض'; toast('رابط الإثبات لازم http أو https', true); pf.focus(); return; } try { await api('tasks/' + t.code + '/done', { method: 'POST', body: { note: note.value.trim(), proof_url: pv } }); fin(true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); toast(tr(e.message), true); } } }, t.needs_approval === 'نعم' ? 'إنهاء وإرسال للاعتماد' : 'إنهاء المهمة'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع'))));
   if (ok) { toast(t.needs_approval === 'نعم' ? 'تم الإرسال للاعتماد' : 'تم إنهاء المهمة'); closeModal(); invalidate(); route(); }
 }
 function taskProofsBox(t) {   // 2026-12-19 (قاعدة المستخدم): قسم «الأدلة» — كل دليل برقم شاشة ورقم زرار من الجرد
@@ -11426,7 +11437,19 @@ async function logout() { if (DRV.sharing) drvStop(true); try { const sub = awai
 // ---------- بوابة الأطراف (عميل / مورد / مالك / بروكر) ----------
 const PORTAL = { home: null, timer: null, filter: 'all', q: '' };
 const PSTATUS = { 'جاري التنفيذ': '#BDD7EE', 'تم التحميل': '#FFE699', 'في الطريق': '#F8CBAD', 'تم التسليم': '#C6EFCE', 'ملغاة': '#D9D9D9' };
-const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + (cur && cur !== BASE_CUR ? '\u00A0' + cur : '\u00A0ج.م');   // المبلغ بعملته (الجنيه مختصر)
+// DEF-020 (٣١ ديسمبر ٢٠٢٦): عملة واحدة معروضة — EGP/جنيه/ج.م كلهم «ج.م» في العربي و«EGP» في الإنجليزي،
+// عشان كارت كشف الحساب مايطلعش بـ٣ صيغ مختلفة على نفس الشاشة.
+const CUR_AR = 'ج.م', CUR_EN = 'EGP';
+const isBaseCur = (c) => { const s = String(c == null ? '' : c).trim(); return !s || s === BASE_CUR || s === 'ج.م' || /^EGP$/i.test(s) || /^LE$/i.test(s); };
+const curLabel = (c) => isBaseCur(c) ? ((typeof L10N !== 'undefined' && L10N.lang === 'en') ? CUR_EN : CUR_AR) : String(c == null ? '' : c).trim();
+const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + '\u00A0' + curLabel(cur);   // المبلغ بعملته (الجنيه مختصر)
+// DEF-020: قيمة الكارت المالي = رقم في وحدة مش بتتكسر + عملة في وحدة تانية — الكسر بينهم بس،
+// فمستحيل يطلع «E 70,745.55 GP» زي ما كان بيحصل مع overflow-wrap:anywhere على .card .n.
+function moneyCardNode(v) {
+  const s = String(v == null ? '' : v); const i = s.lastIndexOf('\u00A0');
+  const num = i > 0 ? s.slice(0, i) : s, cur = i > 0 ? s.slice(i + 1) : '';
+  return h('span', { class: 'money' }, h('span', { class: 'numv', dir: 'ltr' }, num), cur ? h('span', { class: 'curv' }, cur) : null);
+}
 const pTime = (iso) => fmtCairo(iso);
 // 2026-12-14 (قرار محمد): توقيت مستقل لكل مرحلة + مصدره — من جدول op_stage_events
 
@@ -12914,6 +12937,12 @@ async function portalShipment(code) {
 async function portalAccount(cur) {
   let st = await api('portal/statement' + (cur ? '?cur=' + encodeURIComponent(cur) : '')); if (!cur && !st.lines.length) { const fx = (st.currencies || []).find(x => x.cur !== st.currency && (x.invoiced || x.paid)); if (fx) st = await api('portal/statement?cur=' + encodeURIComponent(fx.cur)); }
   const t = st.totals; const pM = (v) => pMoney(v, st.currency); const card = (l, v, w) => h('div', { class: 'card' + (w ? ' warn' : '') }, h('div', { class: 'n' }, v), h('div', { class: 'l' }, l));
+  const mcard = (l, v, w) => h('div', { class: 'card' + (w ? ' warn' : '') }, h('div', { class: 'n' }, moneyCardNode(v)), h('div', { class: 'l' }, l));   // DEF-020: كارت مبلغ — الرقم والعملة وحدتين
+  // DEC-317780703 (قرار محمد ٣١/١٢): كارت «حالة الائتمان» يظهر بس لما ديزل تحدد حد ائتمان للعميل (limit > 0).
+  // من غير حد = مفيش كارت خالص. العرض بس — منطق الائتمان في السيرفر والبيانات زي ما هو.
+  const creditLimit = Number((st.credit_limit != null ? st.credit_limit : (st.party && st.party.credit_limit)) || 0);
+  const creditStatus = st.credit_status || (st.party && st.party.credit_status) || '';
+  const creditCard = creditLimit > 0 ? card('حالة الائتمان', tr(creditStatus || 'لا يوجد حد ائتماني'), creditStatus === 'تجاوز الحد') : null;
   // بند ٥٣٠ (قرار محمد 2026-12-17): جوه حساب المالك/الوكيل، روابط سريعة للإدارات الأربع (صيانة/طلبات/أسطول/مالية) —
   // الأربعة موجودين كأقسام في النظام بالفعل، هنا بس بيتجمعوا تحت «حسابي». مش بتظهر لتطبيق العميل.
   const hm = PORTAL.home;
@@ -12929,7 +12958,7 @@ async function portalAccount(cur) {
   portalShell('account', latinizeDigits(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`))),
     quick,
     curTabs(st, (c) => portalAccount(c)),
-    h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card('حالة الائتمان', tr(st.credit_status || (st.account && st.account.credit_status) || 'لا يوجد حد ائتماني')), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
+    h('div', { class: 'cards' }, mcard('إجمالي الفواتير', pM(t.invoiced)), mcard('إجمالي الدفعات', pM(t.paid)), creditCard, mcard(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), mcard('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? mcard('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c, { hideTotal: true }));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
