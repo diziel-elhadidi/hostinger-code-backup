@@ -2729,6 +2729,13 @@ async function apiInner(req, res, url) {
     if (!u) throw new HttpErr(401, 'سجّل الدخول');
     if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('شريط حالة النظام للإدارة بس');
     return send(res, 200, require('./sysstatus').strip()); }   // 2026-12-17 (أمر main): شريط حالة — كل رقم لحظة العرض
+  if (p[0] === 'opsdaily') {   // UJ-SOP-8: لوحة التشغيل اليومية — قراءة بس، أرقام من بيانات التشغيل نفسها
+    if (!u) throw new HttpErr(401, 'سجّل الدخول');
+    if (['portal', 'driver', 'agent', 'supplier'].includes(String(u.role || ''))) throw forbid('لوحة التشغيل لفرق التشغيل');
+    if (method !== 'GET') throw nf('طريقة غير مدعومة');
+    const d = url.searchParams.get('date') || null;
+    return send(res, 200, require('./opsdaily').build(d));
+  }
   if (p[0] === 'releases') {   // UJ-IT-7: سجل الإصدارات — كل نشرة صف، وحكم المطابقة برود/تيست مكتوب زي ما اتقاس مش مخمّن
     if (!u) throw new HttpErr(401, 'سجّل الدخول');
     if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('سجل الإصدارات للإدارة بس');
