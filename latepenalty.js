@@ -10,15 +10,26 @@
 // (`settings.late_delivery`) والافتراضي من القرار — عشان تتغير من غير كود.
 const D = require('./db');
 
-const DEF = { pct_per_day: 0.5, cap_pct: 10, grace_hours: 4 };
+// ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد): مفيش احتياطي مخفي في الكود. الافتراضي بيتزرع مرة واحدة من
+//   meta.DEFAULT_SETTINGS.late_delivery، وبعد كده الإعداد الناقص = رفض صريح.
+//   الوحدة هنا **نسبة مئوية** (٠٫٥ = ٠٫٥٪) مش كسر — عكس باقي نسب النظام.
+const DEF = () => { try { const d = require('./meta').DEFAULT_SETTINGS || {}; return d.late_delivery || null; } catch (e) { return null; } };
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const round2 = (n) => Math.round((num(n) + Number.EPSILON) * 100) / 100;
 
 function cfg() {
-  let s = {};
-  try { s = (D.getSettings() || {}).late_delivery || {}; } catch (e) { s = {}; }
-  const pick = (k, d) => { const v = Number(s[k]); return Number.isFinite(v) && v >= 0 ? v : d; };
-  return { pct_per_day: pick('pct_per_day', DEF.pct_per_day), cap_pct: pick('cap_pct', DEF.cap_pct), grace_hours: pick('grace_hours', DEF.grace_hours) };
+  let s = null;
+  try { s = (D.getSettings() || {}).late_delivery || null; } catch (e) { s = null; }
+  const d = DEF();
+  if (!s || typeof s !== 'object' || !Object.keys(s).length) {
+    const e = new Error('إعدادات جزاء التأخير مش مسجّلة — سجّل settings.late_delivery (pct_per_day · cap_pct · grace_hours) الأول');
+    e.code = 'LATE_DELIVERY_NOT_SET'; throw e;
+  }
+  if (!d) { const e = new Error('بذرة جزاء التأخير مش موجودة في meta.DEFAULT_SETTINGS'); e.code = 'LATE_DELIVERY_NO_SEED'; throw e; }
+  const pick = (k) => { const v = Number(s[k]); return Number.isFinite(v) && v >= 0 ? v : Number(d[k]); };
+  const out = { pct_per_day: pick('pct_per_day'), cap_pct: pick('cap_pct'), grace_hours: pick('grace_hours') };
+  if (!Object.values(out).every((x) => Number.isFinite(x) && x >= 0)) { const e = new Error('إعدادات جزاء التأخير غير صالحة'); e.code = 'LATE_DELIVERY_INVALID'; throw e; }
+  return out;
 }
 
 // الساعات بين ميعادين — ISO أو YYYY-MM-DD (اليوم ينتهي ٢٣:٥٩)
