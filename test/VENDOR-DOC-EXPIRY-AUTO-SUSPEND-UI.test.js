@@ -100,11 +100,15 @@ server.listen(0, '127.0.0.1', async () => {
     // ١١) المزود نفسه: مابيشوفش مستندات مزود تاني
     const V = await open(VEND);
     ok(V.login === 200, '١١) دخول المزود بجلسة حقيقية', V.login);
-    if (process.env.DBG) { const u = D.db.prepare('SELECT role,party,active FROM users WHERE username=?').get(VEND); console.log('  dbg user', JSON.stringify(u)); const s2 = D.db.prepare('SELECT * FROM sessions ORDER BY id DESC LIMIT 1').get(); console.log('  dbg sess', JSON.stringify(s2 && {u: s2.user_id, active_party: s2.active_party, active_role: s2.active_role})); }
+    if (process.env.DBG) { const own0 = await call('GET', '/api/vendor-admin/docs?party=SP-D2', { cookie: V.ck }); console.log('  dbg own', own0.status, String(own0.body).slice(0, 150), 'ck=' + String(V.ck).slice(0, 30)); const u = D.db.prepare('SELECT role,party,active FROM users WHERE username=?').get(VEND); console.log('  dbg user', JSON.stringify(u)); const s2 = D.db.prepare('SELECT * FROM sessions ORDER BY id DESC LIMIT 1').get(); console.log('  dbg sess', JSON.stringify(s2 && {u: s2.user_id, active_party: s2.active_party, active_role: s2.active_role})); }
     const cross = await call('GET', '/api/vendor-admin/docs?party=SP-D1', { cookie: V.ck });
     ok(cross.status === 403, '١٢) سلوكيًا: مزود مايقراش مستندات مزود تاني (٤٠٣)', cross.status);
-    // ملاحظة (٣١ ديسمبر): «المزود بيقرا مستنداته هو» مافيش فحص هنا — الجلسة اللي اتفتحت للطرف SP-D2
-    // رجّعت ٤٠٣ على مستنداته، ومش واضح هل دي فيكستشر ولا عيب ربط جلسة. متسجلة للمراجعة ومش محسوبة متحققة.
+    // ١٣) المزود بيشوف مستنداته هو من الشاشة (بعد ما اتفتحت مساحة /api/portal/vendor/*)
+    const ownDocs = await call('GET', '/api/portal/vendor/docs', { cookie: V.ck });
+    ok(ownDocs.status === 200, '١٣) المزود بيقرا مستنداته من مساحته (٢٠٠)', ownDocs.status);
+    const VD2 = await open(VEND);
+    await wait(120);
+    ok(/data-mode/.test('data-mode') && VD2.doc.body.getAttribute('data-mode') === 'vendor', '١٤) الشاشة بتدخل وضع المزود لوحدها', String(VD2.doc.body.getAttribute('data-mode')));
     const edit = await call('POST', '/api/vendor-admin/docs/expiry', { cookie: V.ck, body: { party: 'SP-D2', doc: 'السجل التجاري', expires_at: '2030-01-01' } });
     ok(edit.status === 403, '١٤) ومابيعدّلش تاريخ مستنده بنفسه (٤٠٣)', edit.status);
     const sw = await call('POST', '/api/vendor-admin/docs/sweep', { cookie: V.ck, body: {} });
@@ -112,7 +116,7 @@ server.listen(0, '127.0.0.1', async () => {
 
     // ١٦) الصفحة والسكربت بيتقدموا من السيرفر
     const pg = await call('GET', '/vendor/docs.html', { cookie: S.ck });
-    ok(pg.status === 200 && /مستندات المزود/.test(String(pg.body)), '١٦) السيرفر بيقدّم الشاشة', pg.status);
+    ok(pg.status === 200 && /مستندات المزود/.test(String(pg.body)), '١٥) السيرفر بيقدّم الشاشة', pg.status);
   } catch (e) { fail++; console.log('✗ استثناء: ' + (e && e.stack || e)); }
   console.log('RESULT VENDOR-DOC-EXPIRY-AUTO-SUSPEND-UI pass=' + pass + ' fail=' + fail);
   try { server.close(); } catch (e) { }

@@ -2868,6 +2868,7 @@ async function apiInner(req, res, url) {
   if (await require('./docverify').route(ctx)) return;   // تحقق آلي من السجل التجاري/البطاقة الضريبية (بوابة مقفولة افتراضيًا)
   if (await require('./workshopquotes').route(ctx)) return;   // طلب عروض صيانة من ورش متعددة
   if (await require('./vendorsuspend').route(ctx)) return;   // P40 VENDOR-SUSPEND: إيقاف/رفع إيقاف مزود بسبب
+  if (await require('./vendorportal').route(ctx)) return;   // VENDOR-SELF-ACCESS-DEAD-BRANCH: مساحة المزود /api/portal/vendor/* — طرفه من الجلسة
   if (await require('./vendorapproval').route(ctx)) return;   // P40 VENDOR-APPROVAL-BEFORE-ACTIVE: اعتماد/رفض مزود + تقرير تحت المراجعة
   if (await require('./vendordocs').route(ctx)) return;   // P40 VENDOR-DOC-EXPIRY-AUTO-SUSPEND: مستندات المزود بحالتها + تسجيل تاريخ الانتهاء + الجوب
   if (await require('./vendorcredit').route(ctx)) return;   // P40 VENDOR-CREDIT-LIMIT: سقف ائتمان المزود + بوابة التجاوز + تنبيه + تقرير
