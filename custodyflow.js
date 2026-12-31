@@ -349,6 +349,9 @@ function recordClientAck(op, o) {
     custody: (o.custody || rows[0].code), mode, signer_kind: kind, signer_name: name, signer_role: role,
     place: o.place || rows[0].custody_place || arr.place, lat: arr.lat, lng: arr.lng,
     at: o.at || D.now(), by_user: o.by_user || null, ip: o.ip || null, note: o.note || null, doc_no: docNo || null, attachment_id: att,
+    // ٣١/١٢: الاستبدال المتعمد (d.replace === true) كان مذكور في writeAck بس مش بيتنقل من هنا —
+    // فالمسار الإداري كان مقفول عمليًا وأي إقرار تاني بيرمي 409 حتى لو الطالب مفوّض.
+    replace: o.replace === true,
   });
   // CUSTODY-ACK-SCREEN: نفس الإقرار بيتكتب كمان في operations.custody_client_ack — العمود اللي
   // driver.js بيقراه في بوابة التحرك. مصدرين لنفس الحقيقة كان أصل العيب؛ بقوا متزامنين من هنا.
