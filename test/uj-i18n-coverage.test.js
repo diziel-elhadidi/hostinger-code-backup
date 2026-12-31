@@ -25,6 +25,13 @@ vm.runInContext(fs.readFileSync(path.join(PUB, 'i18n-en.js'), 'utf8'), ctx, { fi
 const C = w.I18N_EN;
 const KEYS = Object.keys(C || {});
 
+// UJ-I18N-2 (٣١ ديسمبر ٢٠٢٦): النصوص اللي مش نصوص واجهة مسجّلة بسبب مكتوب لكل واحد
+// في i18n/non-ui-strings.json (regex · url · enum-key · fragment). التيست بيستثنيها
+// ويطبع عددها في سطر الأرقام — استثناء موثّق، مش تغطية مخفية.
+const NON_UI = (() => {
+  try { const j = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n', 'non-ui-strings.json'), 'utf8')); return new Map((j.items || []).map((x) => [x.ar, x])); }
+  catch (e) { return new Map(); }
+})();
 function arLiterals(file) {
   const src = fs.readFileSync(path.join(PUB, file), 'utf8');
   const out = new Set();
@@ -37,6 +44,7 @@ function arLiterals(file) {
     // الفلتر تحت بيستثني شكل الكود بوضوح — مش بيوسّع ولا بيضيّق تغطية النصوص الحقيقية.
     if (/\)\s*[;,}]|=>|\.split\(|\.length|\.map\(|cta:\s*$|`/.test(s)) continue;
     if ((s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length) continue;
+    if (NON_UI.has(s)) continue;   // مستثنى بسبب مكتوب في i18n/non-ui-strings.json
     out.add(s);
   }
   return [...out];
@@ -98,6 +106,7 @@ t('مفاتيح الكتالوج اللي فيها فاصل طرفي مترجم�
   ok(bad.length === 0, 'مفاتيح فاصل بترجمة مش إنجليزية: ' + bad.length);
 });
 
+console.log('[مستثنى بسبب مكتوب] ' + NON_UI.size + ' نص مش نص واجهة (regex · url · enum-key · fragment) — i18n/non-ui-strings.json');
 console.log('\n[أرقام] كتالوج: ' + KEYS.length + ' مفتاح · app.js: ' + APP.total + ' نص عربي، ' + APP.missing.length + ' من غير ترجمة (' + (100 * APP.missing.length / APP.total).toFixed(1) + '%) · نصوص الفاصل: ' + EDGE.total + '، ' + EDGE.missing.length + ' من غير ترجمة');
 if (EDGE.missing.length) console.log('[أمثلة ناقصة] ' + EDGE.missing.slice(0, 5).map((x) => x.slice(0, 50)).join(' | '));
 console.log('\n' + (fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح'));
