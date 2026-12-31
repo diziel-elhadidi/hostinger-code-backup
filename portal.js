@@ -839,7 +839,16 @@ function shipment(c, o, kind, perms) {
     const _agreed = (() => { try { const of2 = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((of2 && of2.status) || '') === STG.OFFER_AGREED; } catch (e) { return false; } })();
     if (_agreed) { const t2 = o.truck ? c.maps.trk.get(String(o.truck)) : null; s.plate = (t2 && t2.head_plate) || null; }
   }
-  if (canMap(kind, perms) && ACTIVE.includes(o.status)) { const lv = TR.live(o.code, true); if (lv) s.live = lv; }   // موقع الشاحنة والرحلة جارية فقط
+  // TRIPS-MOVING-COUNT-CONTRADICTION (٣١ ديسمبر ٢٠٢٦): شاشة التتبع (ويب وتطبيق) كانت بتعرض **اللي بيبعت موقع بس**،
+  //   فحساب عنده ١٢ رحلة جارية ومفيش ولا واحدة بعتت موقع كان بيشوف «مفيش رحلات بتتحرك» — تناقض مع قايمة الرحلات.
+  //   الحل: كل رحلة جارية ليها track_state، وشاشة التتبع بتعرض الجارية كلها والموقع بيبان للي بيبعت بس.
+  if (canMap(kind, perms)) {
+    if (ACTIVE.includes(o.status)) {
+      const lv = TR.live(o.code, true);
+      if (lv) { s.live = lv; s.track_state = (lv.state === 'live') ? 'live' : 'stale'; }
+      else s.track_state = 'no_signal';       // جارية ومسندة/بدأت، بس مفيش نقطة موقع — مش «مش بتتحرك»
+    } else s.track_state = 'finished';
+  }
   // CLIENT-SHIPMENT-EXTRAS (٢٨ ديسمبر ٢٠٢٦ — طلب main لتطبيق العميل): القيم كلها من السيرفر، والتطبيق بيعرضها زي ما هي.
   // ١) سرعة فورية بالكم/س جنب الموقع وعمر التحديث. العمود track_points.speed مخزّن **بالمتر/ثانية** (زي ما الجهاز بيبعت)،
   //    فالتحويل هنا في السيرفر مرة واحدة — مفيش حساب سرعة في التطبيق.
