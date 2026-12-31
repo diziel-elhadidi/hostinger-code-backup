@@ -22,7 +22,11 @@ const ok = (c, m, got) => { console.log((c ? '✓ ' : '✗ ') + m + (c ? '' : ' 
   const boot = device(false); await boot('/__gate');
   try { process.env.DZ_TEST_GATE_KEY = process.env.DZ_TEST_GATE_KEY || fs.readFileSync(path.join(__dirname, '..', '.testgate-token'), 'utf8').trim(); } catch (e) {}
   await H.openGate((m, url) => boot(url));
-  D.setSetting('portal_login_otp', true); D.setSetting('env_name', 'test');
+  // ٣١ ديسمبر ٢٠٢٦: البوابة اللي بتفرض كود الدخول على العميل/المتقدم بقت مربوطة بـ**twofa_login_required**
+  //   (server.js:2461 — قرار محمد ٢١ ديسمبر: «كود الإيميل في الدخول مقفول»)، وportal_login_otp بقت مفتاح
+  //   إضافي جوه البوابة. الفحص كان بيضبط portal_login_otp بس، فالبوابة مكنتش بتشتغل والفحوص بتفشل —
+  //   مش عيب في ربط الجهاز. الاتنين مضبوطين هنا عشان الفحص يقيس اللي اسمه بيقيسه.
+  D.setSetting('portal_login_otp', true); D.setSetting('twofa_login_required', true); D.setSetting('staff_login_otp', true); D.setSetting('env_name', 'test');   // staff: البوابة staff_login_otp (server.js:2460)
   const pw = 'Qa!' + crypto.randomBytes(9).toString('base64url');
   const mk = (un, role, party) => { const h = D.hashPw(pw); return Number(D.db.prepare("INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email) VALUES(?,?,?,?,?,?,'{}',0,1,?,?)").run(un, un, role, h.salt, h.hash, party, D.now(), un + '@gmail.com').lastInsertRowid); };
   const PT = D.insert('parties', { name: 'عميل otp', type: 'عميل مباشر', phone: '01000000018', approval: 'معتمد' }, 'test'); const party = typeof PT === 'string' ? PT : PT.code;
