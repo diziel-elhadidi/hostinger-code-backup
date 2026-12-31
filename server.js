@@ -3188,7 +3188,7 @@ function pillsBody(u) {
     if (!canDec) throw forbid('شاشة القرارات والمعلومات للمالك والأدمن');
     if (p[0] === 'dec-log') {
       if (p[1] === 'one' && method === 'GET') { const d = DM.get(url.searchParams.get('code')); if (!d) throw nf('القرار غير موجود'); return send(res, 200, d); }
-      if (p[1] === 'proof' && method === 'POST') { const b = await readBody(req, 12e6); const r = DM.addProof(b.code, b, u.name || u.username, bad); D.audit(u.username, 'dec_proof_add', 'dec_proofs', String(r.id), { dec: b.code, kind: b.kind }); return send(res, 200, { ok: true, id: r.id }); }
+      if (p[1] === 'proof' && method === 'POST') { const b = await readBody(req, require('./uploadlimits').BODY_MAX); const r = DM.addProof(b.code, b, u.name || u.username, bad); D.audit(u.username, 'dec_proof_add', 'dec_proofs', String(r.id), { dec: b.code, kind: b.kind }); return send(res, 200, { ok: true, id: r.id }); }
       if (p[1] === 'task' && method === 'POST') { const b = await readBody(req); const r = DM.addTask(b.code, b, u.name || u.username, bad); D.audit(u.username, 'dec_task', 'tasks', r.task, { dec: b.code }); return send(res, 200, { ok: true, task: r.task }); }
       if (method === 'GET' && !p[1]) return send(res, 200, { rows: DM.list(), checks: DM.runChecks(5), rules: DM.RULES.map((r) => ({ key: r.key, name: r.name, cond: r.cond, tbl: r.tbl, field: r.field, reason: r.reason })), lifecycle: DM.LIFECYCLE, decider: DM.DECIDER });
       if (method === 'POST' && !p[1]) { const b = await readBody(req); const r = DM.add(b, u.name || u.username, bad); D.audit(u.username, 'dec_add', 'sys_decisions', String(r.id), { code: r.code }); return send(res, 200, { ok: true, id: r.id, code: r.code }); }
@@ -3232,8 +3232,8 @@ function pillsBody(u) {
     if (!canWrite && !['sales', 'operations'].includes(u.role)) throw forbid();
     if (method === 'GET' && p[1] === 'proofs' && p[2]) { const pr = FM.proofRow(p[2]); if (!pr || !pr.stored) throw nf('الإثبات غير موجود'); require('./extras').sendStored(res, url, pr.stored, pr.name || 'proof', nf); return; }
     if (method === 'GET' && !p[1]) return send(res, 200, Object.assign(FM.list(), { can_write: canWrite }));
-    if (method === 'POST' && !p[1]) { if (!canWrite) throw forbid(); const b = await readBody(req, 12e6); const r = FM.save(b, u.name || u.username, bad); D.audit(u.username, b.id ? 'feature_update' : 'feature_add', 'features', String(r.id), { title: r.title, status: r.status }); return send(res, 200, { ok: true, id: r.id }); }
-    if (method === 'POST' && p[1] && p[2] === 'proofs') { if (!canWrite) throw forbid(); const b = await readBody(req, 12e6); const r = FM.addProof(+p[1], b, u.name || u.username, bad); D.audit(u.username, 'feature_proof_add', 'features', String(p[1]), { kind: r.kind, title: String(b.title || '').slice(0, 80) }); return send(res, 200, { ok: true, id: r.id }); }
+    if (method === 'POST' && !p[1]) { if (!canWrite) throw forbid(); const b = await readBody(req, require('./uploadlimits').BODY_MAX); const r = FM.save(b, u.name || u.username, bad); D.audit(u.username, b.id ? 'feature_update' : 'feature_add', 'features', String(r.id), { title: r.title, status: r.status }); return send(res, 200, { ok: true, id: r.id }); }
+    if (method === 'POST' && p[1] && p[2] === 'proofs') { if (!canWrite) throw forbid(); const b = await readBody(req, require('./uploadlimits').BODY_MAX); const r = FM.addProof(+p[1], b, u.name || u.username, bad); D.audit(u.username, 'feature_proof_add', 'features', String(p[1]), { kind: r.kind, title: String(b.title || '').slice(0, 80) }); return send(res, 200, { ok: true, id: r.id }); }
     if (method === 'DELETE' && p[1] && p[2] === 'proofs' && p[3]) { if (!canWrite) throw forbid(); if (!FM.removeProof(+p[3])) throw nf(); D.audit(u.username, 'feature_proof_delete', 'features', String(p[1]), { proof: +p[3] }); return send(res, 200, { ok: true }); }
     if (method === 'DELETE' && p[1]) { if (!canWrite) throw forbid(); if (!FM.remove(+p[1])) throw nf(); D.audit(u.username, 'feature_delete', 'features', String(p[1]), {}); return send(res, 200, { ok: true }); }
     throw nf();
@@ -3425,7 +3425,7 @@ function pillsBody(u) {
       throw nf();
     }
     if (p[1] === 'apps-all' && method === 'GET') { if (!mgr) throw forbid('هذا للإدارة والتنفيذي فقط'); return send(res, 200, require('./apps')(D).allItems()); }   // كل بنود التطبيقات في نداء واحد
-    if (p[1] === 'apps-proof' && method === 'POST') { if (!mgr) throw forbid('إضافة دليل للمدير فقط'); const b = await readBody(req, 12e6); const r = require('./apps')(D).addItemProof(b, u.name || u.username, bad); D.audit(u.username, 'app_item_proof_add', 'devplan', String(b.src) + ':' + String(b.ref), { kind: b.kind === 'link' ? 'link' : (b.kind === 'note' ? 'note' : 'file') }); return send(res, 200, { ok: true, id: r.id }); }
+    if (p[1] === 'apps-proof' && method === 'POST') { if (!mgr) throw forbid('إضافة دليل للمدير فقط'); const b = await readBody(req, require('./uploadlimits').BODY_MAX); const r = require('./apps')(D).addItemProof(b, u.name || u.username, bad); D.audit(u.username, 'app_item_proof_add', 'devplan', String(b.src) + ':' + String(b.ref), { kind: b.kind === 'link' ? 'link' : (b.kind === 'note' ? 'note' : 'file') }); return send(res, 200, { ok: true, id: r.id }); }
     if (p[1] === 'apps' && method === 'GET') { if (!mgr) throw forbid('هذا للإدارة والتنفيذي فقط'); const APPM = require('./apps')(D);
       if (p[2]) return send(res, 200, APPM.items(p[2]));   // بنود مجموعة تطبيق واحدة
       return send(res, 200, APPM.list()); }   // تاب «التطبيقات»: كل تطبيق بمراحله ودليله (جدول app_stages)
@@ -3451,7 +3451,7 @@ function pillsBody(u) {
     if (p[1] && p[2] === 'proofs') {   // إثباتات بند: قائمة وإضافة (رابط أو ملف)
       if (!readOk) throw forbid(); if (!PL.planExists(p[1])) throw nf(); if (!canItem(p[1])) throw forbid('هذا البند ليس من خطة قسمك');
       if (method === 'GET') return send(res, 200, { rows: PL.proofsOf(p[1]), can_edit: mgr, review: PL.REVIEW });
-      if (method === 'POST') { if (!mgr) throw forbid(); const b = await readBody(req, 12e6); const r = PL.addProof(p[1], b, u.name || u.username, bad); D.audit(u.username, 'devplan_proof_add', 'devplan', String(p[1]), { proof: r.id, kind: b.kind === 'link' ? 'link' : 'file' }); return send(res, 200, { ok: true, id: r.id }); }
+      if (method === 'POST') { if (!mgr) throw forbid(); const b = await readBody(req, require('./uploadlimits').BODY_MAX); const r = PL.addProof(p[1], b, u.name || u.username, bad); D.audit(u.username, 'devplan_proof_add', 'devplan', String(p[1]), { proof: r.id, kind: b.kind === 'link' ? 'link' : 'file' }); return send(res, 200, { ok: true, id: r.id }); }
     }
     const vis = DDOC.visibleDepts(u), allowedPlan = (pl) => mgr || (!!pl && !!pl.dept && vis.includes(pl.dept)), editPlan = (pl) => !!pl && (mgr || (pl.dept && DDOC.can(u, pl.dept, 'edit')));
     if (p[1] === 'plans') {   // الخطط: قائمة مع ملخص بند ← مرحلة ← خطة، وإنشاء وتسمية الخطط والمراحل (للمدير والتنفيذي)
@@ -3487,7 +3487,7 @@ function pillsBody(u) {
     if (p[1] && p[2] === 'files') {   // ملفات مستند: قائمة ورفع
       const doc = D.db.prepare('SELECT id,role FROM dev_docs WHERE id=?').get(+p[1]); if (!doc || !DDOC.can(u, doc.role, 'read')) throw nf();
       if (method === 'GET') return send(res, 200, { rows: DDOC.filesOf(doc.id), can_edit: DDOC.can(u, doc.role, 'edit') });
-      if (method === 'POST') { if (!DDOC.can(u, doc.role, 'edit')) throw forbid(); const r = DDOC.addFile(doc.id, await readBody(req, 12e6), u.name || u.username, bad); D.audit(u.username, 'devdoc_file_add', 'devdoc', String(doc.id), { name: r.name, size: r.size }); return send(res, 200, { ok: true, id: r.id }); }
+      if (method === 'POST') { if (!DDOC.can(u, doc.role, 'edit')) throw forbid(); const r = DDOC.addFile(doc.id, await readBody(req, require('./uploadlimits').BODY_MAX), u.name || u.username, bad); D.audit(u.username, 'devdoc_file_add', 'devdoc', String(doc.id), { name: r.name, size: r.size }); return send(res, 200, { ok: true, id: r.id }); }
     }
     if (method === 'GET') { const st = DDOC.staffList(); const mg = {}; for (const k of depts) mg[k] = DDOC.isMgr(u) || (st[k] || []).some(s => s.username === u.username && s.level === 'owner'); const any = Object.values(mg).some(Boolean);
       return send(res, 200, { rows: DDOC.all(DDOC.isMgr(u) ? null : depts), kinds: DDOC.KINDS, statuses: DDOC.STATUSES, roles: DDOC.ROLES, depts, perms, manage: mg, mgr: DDOC.isMgr(u), staff: Object.fromEntries(depts.map(k => [k, st[k] || []])), users: any ? D.db.prepare("SELECT username,name FROM users WHERE active=1 AND role NOT IN ('portal','driver','applicant') ORDER BY name").all() : [] }); }
@@ -3799,7 +3799,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   }
   if (p[0] === 'tasks' && p[2] === 'proof-image' && method === 'POST') {   // رفع لقطة شاشة مربوطة بالبند
     const RN = require('./reviewnote'); RN.ensure(D.db);
-    const b = await readBody(req, 12e6);
+    const b = await readBody(req, require('./uploadlimits').BODY_MAX);
     try { const row = RN.saveImage(D.db, { code: decodeURIComponent(p[1]), dataUrl: b.image, note: b.note, screen_no: b.screen_no, button_no: b.button_no, by: u.name || u.username, at: D.now(), dir: D.DATA_DIR }); return send(res, 200, { ok: true, proof: row }), true; }
     catch (e) { throw bad(e.message); }
   }
