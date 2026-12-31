@@ -15828,9 +15828,13 @@ function roadExpenseBox(d, t) {
         closeModal(); toast('اترفع الإيصال — التشغيل والحسابات شايفينه');
       } catch (e) { go.disabled = false; er.textContent = tr(e.message); }
     };
-    modal(trf('مصروف طريق — الرحلة {code}', { code: t.code }), h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
-      h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
-      h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er, [go], 460);
+    // UI-151: النداء كان بيبعت كل حقل كوسيط لوحده — وmodal(title, body, actions, width) بتاخد **جسم واحد**،
+    // فالحقول التانية و[go] كانوا بيروحوا في مكان الأكشنز/العرض ⇒ زرار «ارفع الإيصال» عمره ما اترسم
+    // والسواق كان قافل عليه. الجسم بقى عنصر واحد والزرار في الأكشنز.
+    modal(trf('مصروف طريق — الرحلة {code}', { code: t.code }),
+      h('div', {}, h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
+        h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
+        h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er), [go], 460);
   };
   return h('div', { class: 'dz-acts', style: 'margin:6px 0' }, btn);
 }
