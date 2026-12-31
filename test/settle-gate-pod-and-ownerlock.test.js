@@ -37,9 +37,15 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   const mkOffer = (code) => ins('offers', { code: 'OF-' + code, client: P, status: 'تم الاتفاق', approval: 'معتمد', cargo: 'بضاعة', is_test: 0 });
   const mkOp = (code) => { mkOffer(code); return ins('operations', { code, offer: 'OF-' + code, status: 'تم التسليم', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', supplier_price: 1000, client_price: 1500, c_cur: 'جنيه', is_test: 0, approval: 'معتمد' }); };
   const mkPod = (code) => ins('attachments', { entity: 'operations', ref_code: code, kind: K.POD_KIND, name: 'pod.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'ops' });
+  // POD-MISSING-TWO-SOURCES (٣٠ ديسمبر ٢٠٢٦): إثبات التسليم المكتمل = صورة POD **+ توقيع المستلم**.
+  //   التيست كان بيحط صورة بس، فالبوابة بترفضه صح — الفيكستشر هو اللي كان قديم.
+  const mkSig = (code) => { const bol = Number(ins('bols', { op_code: code, bol_no: 'BOL-' + code, seal_no: 'SEAL-' + code, verify_code: 'VC-' + code, snapshot: '{}', issued_by: 'test', issued_at: new Date().toISOString(), status: 'صادرة', created_at: new Date().toISOString() }).lastInsertRowid); return ins('bol_signatures', { bol_id: bol, version: 1, role: 'receiver', name: 'مستلم', signer_name: 'مستلم', method: 'توقيع على الشاشة', signed_at: new Date().toISOString() }); };
   const mkLock = (code, amount) => ins('owner_payables', { operation: code, version: 1, currency: 'جنيه', supplier_price: 1000, deductions: 0, amount, status: 'مقفول', locked_at: new Date().toISOString(), locked_by: 'ops' });
   mkOp('OP-SG-A'); mkOp('OP-SG-B'); mkOp('OP-SG-C'); mkOp('OP-SG-D'); mkOp('OP-SG-E');
   mkPod('OP-SG-B'); mkPod('OP-SG-C'); mkPod('OP-SG-D');
+  mkSig('OP-SG-B'); mkSig('OP-SG-C'); mkSig('OP-SG-D');
+  // OP-SG-F: صورة POD **بلا توقيع** — لازم تتوقف على إثبات التسليم
+  mkOp('OP-SG-F'); mkPod('OP-SG-F');
   mkLock('OP-SG-C', 500); mkLock('OP-SG-D', 0); mkLock('OP-SG-E', 500);
   D.bump();
 
@@ -48,8 +54,10 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ok(x.s === 400 && /إثبات تسليم/.test(String((x.j && x.j.error) || '')), 'بدون POD وبدون قفل = ٤٠٠ (إثبات التسليم أولًا)', { s: x.s, e: x.j && x.j.error });
   x = await go('OP-SG-B');
   ok(x.s === 400 && /حق صاحب العربية/.test(String((x.j && x.j.error) || '')), 'POD موجود وقفل ناقص = ٤٠٠ (حق صاحب العربية)', { s: x.s, e: x.j && x.j.error });
+  x = await go('OP-SG-F');
+  ok(x.s === 400 && /إثبات تسليم/.test(String((x.j && x.j.error) || '')), 'صورة POD بلا توقيع مستلم = ٤٠٠ (إثبات التسليم ناقص)', { s: x.s, e: x.j && x.j.error });
   x = await go('OP-SG-E');
-  ok(x.s === 400 && /إثبات تسليم/.test(String((x.j && x.j.error) || '')), 'قفل موجود وPOD ناقص = ٤٠٠ (إثبات التسليم)', { s: x.s, e: x.j && x.j.error });
+  ok(x.s === 400 && /إثبات تسليم/.test(String((x.j && x.j.error) || '')), 'قفل موجود وإثبات التسليم ناقص = ٤٠٠ (إثبات التسليم)', { s: x.s, e: x.j && x.j.error });
   x = await go('OP-SG-C');
   ok(x.s === 200 && String((x.j || {}).settle_client_ok) === 'موافق' && !(x.j || {}).owner_warn, 'POD + قفل بمبلغ = ٢٠٠ ومفيش تحذير', { s: x.s, j: x.j });
   x = await go('OP-SG-D');
