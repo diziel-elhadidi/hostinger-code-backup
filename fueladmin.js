@@ -63,6 +63,12 @@ function decideTopup(u, code, ok, b) {
   const t = D.db.prepare('SELECT * FROM fuel_topups WHERE code=?').get(String(code).toUpperCase());
   if (!t) throw Object.assign(new Error('الشحن غير موجود'), { status: 404 });
   if ((t.state || 'معتمد') !== 'بانتظار الاعتماد') throw Object.assign(new Error('هذا الشحن تعامل معه من قبل (' + (t.state || 'معتمد') + ')'), { status: 400 });
+  // DEF-085 (٣١ ديسمبر ٢٠٢٦): الرفض من غير سبب كان بيتخزن «مرفوض من الإدارة» — يعني محدش يعرف ليه.
+  // السبب بقى إجباري، والرفض من غير سبب بيترفض برسالة واضحة قبل أي كتابة.
+  if (!ok) {
+    const why = String((b && b.note) || '').trim();
+    if (why.length < 3) throw Object.assign(new Error('اكتب سبب رفض شحن المحفظة — الرفض لازم يبقى مكتوب السبب عشان صاحب الطلب يعرف.'), { status: 400, code: 'REJECT_REASON_REQUIRED' });
+  }
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
   return D.tx(() => {
     if (ok) {
