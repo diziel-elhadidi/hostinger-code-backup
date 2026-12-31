@@ -121,7 +121,7 @@
   },
   "err.0022": {
    "ar": "حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot request transport. Contact the authorized person at your company.",
+   "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
    "src": "error"
   },
   "err.0023": {
@@ -92459,7 +92459,7 @@
   },
   "err.0021": {
    "ar": "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot request transport. Contact the authorized person at your company.",
+   "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
    "src": "error"
   },
   "err.0434": {

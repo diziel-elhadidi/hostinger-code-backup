@@ -21,7 +21,7 @@ window.I18N_EN={
   "الطرف غير نشط":"The party is inactive",
   "الطرف ما زال في انتظار موافقة الإدارة":"The party is still awaiting admin approval",
   "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
-  "حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot request transport. Contact the authorized person at your company.",
+  "حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.":"Your account has no permission to request transport. Contact your organisation's authorised person.",
   "حسابك مالوش صلاحية إدارة الأسطول. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot manage the fleet. Contact the authorized person at your company.",
   "حسابك مالوش صلاحية إدارة الأسطول.":"Your account cannot manage the fleet.",
   "حسابك مالوش صلاحية الأسطول.":"Your account cannot access the fleet.",
