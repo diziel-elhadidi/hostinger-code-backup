@@ -24,10 +24,15 @@ test('رحلة بنسبة مخصصة: النسبة بتتقرا وبتغيّر �
   const a = TS.resolve('OP-TEST-A');
   assert.strictEqual(a.source, 'trip');
   assert.strictEqual(a.pct.admin_fee_pct, 0.10);
+  // موديل owner-net-80 (قرار محمد ٣١ ديسمبر: ٢٠٪ = ٧٪ عمولة + ١٣٪ تأمين من سعر العربية):
+  // الإداري فوق السعر، ونصيب المالك = السعر − ٢٠٪، والباقي بيتوزّع. الفحص على الثبات مش على أرقام محفوظة.
   const s = PL.splitPrice(10000, 'single', null, 0, { admin_pct: 0.10, comm_pct: 0.05, agent_pct: 0.05 });
-  assert.strictEqual(s.cost_budget, 9500);   // السعر − العمولة (الإداري فوق السعر، والوكيل من نصيب ديزل)
-  assert.strictEqual(r2(s.admin + s.comm), 1500);
-  assert.strictEqual(s.agent, 500);
+  assert.strictEqual(r2(s.admin), 1000);                                   // ١٠٪ فوق سعر العميل
+  assert.strictEqual(r2(s.cost_budget), 8200);                             // المالك = السعر − (عمولة النقلة ٥٪ + تأمين ١٣٪) = ٨٢٪
+  assert.strictEqual(r2(s.insurance_reserved), 1300);                      // ١٣٪ تأمين محجوز
+  assert.strictEqual(r2(s.agent), 500);                                    // ٥٪ وكيل (تخصيص النقلة)
+  const sum = r2(r2(s.cost_budget) + r2(s.insurance_reserved) + r2(s.agent) + r2(s.dizel_take));
+  assert.strictEqual(sum, r2(s.invoice), 'مجموع التوزيع لازم يساوي الفاتورة بالحرف');
 });
 
 test('رحلة تانية بالافتراضي ومتأثرتش بالتخصيص', () => {
@@ -37,22 +42,25 @@ test('رحلة تانية بالافتراضي ومتأثرتش بالتخصيص
   assert.strictEqual(b.pct.agent_commission_pct, 0.02);
 });
 
-test('الافتراضي ٣/٢٠/٢ على رحلة مالهاش تخصيص (قرار ٢٥ ديسمبر ٢:١٧)', () => {
+test('الافتراضي على رحلة مالهاش تخصيص: ٣٪ إداري · ٢٪ وكيل · ٨٠٪ مالك · الباقي نصيب ديزل', () => {
+  const r = PL.ratesFor('single');
+  assert.strictEqual(r.admin_pct, 0.03);
+  assert.strictEqual(r.agent_pct, 0.02);
   const s = PL.splitPrice(10000, 'single', null, 0);
-  assert.strictEqual(s.cost_budget, 8000);
-  assert.strictEqual(s.agent, 200);
-  assert.strictEqual(r2(s.admin + s.comm), 2300);
+  assert.strictEqual(s.cost_budget, 8000);                 // المالك ٨٠٪
+  assert.strictEqual(s.insurance_reserved, 1300);          // ١٣٪ تأمين محجوز
+  assert.strictEqual(s.agent, 200);                        // ٢٪ وكيل
+  assert.strictEqual(r2(s.admin), 300);                    // ٣٪ إداري فوق السعر
+  assert.strictEqual(r2(s.dizel_take), 800);               // الباقي لنصيب ديزل
+  assert.strictEqual(r2(r2(s.cost_budget) + r2(s.insurance_reserved) + r2(s.agent) + r2(s.dizel_take)), r2(s.invoice));
 });
 
-test('invoices بقت بتقرا نسبة النقلة (مش ثابت single)', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'invoices.js'), 'utf8');
-  // 2026-12-25: برود (MONEY-CATCH-1222) نقل نفس الاستدعاء لـinvoicesplit.resolveOrThrow — نفس الوظيفة
-  // (نسب النقلة مش نسب الإعدادات) بعقد أقوى: الفشل يوقف الحساب بدل catch صامت بيرجّع null.
-  // فرعنا بيقرا النسبة من tripsplit.resolve (invoicesplit لسه مش موجود عندنا) — المهم إن النسبة الخاصة بتتقرا،
-  // والفشل بيتسجّل مش بيتبلع في السكوت.
-  assert.ok(/require\('\.\/tripsplit'\)\.resolve\(opCode\)/.test(src), 'الفاتورة لسه مش بتقرا النسبة الخاصة');
-  assert.ok(src.includes('invoice_trip_rates_failed'), 'فشل قراءة نسب النقلة بيتسجّل في التدقيق');
-  assert.ok(!/return require\('\.\/tripsplit'\)\.resolve\(opCode\); \} catch \(e\) \{ return null; \}/.test(src), 'مفيش catch صامت بيرجّع null');
+test('invoices بتقرا نسبة النقلة من tripsplit.resolve (سلوك مش نص)', () => {
+  const IS = require('../invoicesplit');
+  TS.setOverride('OP-TEST-A', { admin_fee_pct: 0.12, diesel_margin_pct: 0.06, agent_commission_pct: 0.03, reason: 'تخصيص للفحص' }, { username: 'tester' });
+  const ov = IS.resolveOrThrow('OP-TEST-A');
+  assert.deepStrictEqual(ov, { admin_pct: 0.12, comm_pct: 0.06, agent_pct: 0.03 });   // نسب النقلة نفسها
+  assert.strictEqual(IS.resolveOrThrow('OP-TEST-B'), null);                           // رحلة بالافتراضي: مفيش تخصيص
 });
 
 test('compute بيحسب النصيب بنسبة النقلة', () => {
