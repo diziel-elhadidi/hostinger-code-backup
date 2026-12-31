@@ -32,7 +32,7 @@ const mask = (v) => {
 const plusDays = (iso, n) => new Date(Date.parse(iso) + n * DAY).toISOString();
 
 function notifyManagers(title, body, url) {
-  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url }), { module: 'accountdel', ref: title }); } catch (e) { require('./notifyfail').record({ module: 'accountdel', ref: title }, e); }
+  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url }), { module: 'accountdel', ref: title }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:35' }); require('./notifyfail').record({ module: 'accountdel', ref: title }, e); }
 }
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip, u }) {
@@ -52,7 +52,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       if (_isAdminTarget && isOwnerU(u)) {
         if (r.owner_appr) throw bad('موافقة المالك مسجّلة على الطلب ده بالفعل.');
         D.db.prepare('UPDATE account_delete_requests SET owner_appr=?, owner_appr_at=? WHERE id=?').run(u.username, D.now(), r.id);
-        try { require('./actionlog').log({ action: 'account_delete_owner_approve', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'موافقة المالك ' + u.username }); } catch (e) {}
+        try { require('./actionlog').log({ action: 'account_delete_owner_approve', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'موافقة المالك ' + u.username }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:55' });}
         D.audit(u.username, 'account_delete_owner_approve', 'account_delete_requests', String(r.id), {});
         return send(res, 200, { ok: true, id: r.id, slot: 'owner', approvals: [r.appr1, r.appr2].filter(Boolean), owner_appr: u.username }), true;
       }
@@ -84,7 +84,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
       require('./actionlog').log({ action: 'account_delete_cancel', entity: 'account_delete_requests', entity_id: String(r.id), before: { status: r.status, source: r.source }, after: { status: 'ملغي' }, detail: 'إلغاء طلب حذف بواسطة ' + u.username, username: u.username, role: u.role, surface: 'dashboard', ip: ip || '-', request_id: 'accdel-' + r.id });
       D.audit(u.username, 'account_delete_cancel', 'account_delete_requests', String(r.id), { source: r.source });
-      try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id , type: 'account'})); } catch (e) {}
+      try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id , type: 'account'})); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:87' });}
       return send(res, 200, { ok: true, id: r.id, status: 'ملغي' }), true;
     }
     if (method === 'POST' && p[1] === 'run-job') {
@@ -106,18 +106,18 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — لا يُحذف من هنا.');
     const ADel = require('./account-delete');
     let blocks = [], _chk = null;
-    try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:109' }); _chk = e; blocks = []; }
     if (_chk) {   // 2026-12-17 (main): fail-closed — الفحص الذي يقع ليس معناه أن الحساب سليم
-      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:111' });}
       D.audit(u.username, 'account_delete_check_failed', 'users', u.username, { surface: 'self' });
       return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }), true;
     }
     const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, due_at: dup.due_at, existing: true, blocks }), true;
     if (blocks.length) {   // الحذف يتوقف والبديل يُشرح — لا نسجّل طلبًا مستحيل التنفيذ
-      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
+      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:118' });}
       D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks });
-      let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+      let S = {}; try { S = D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:120' }); S = {}; }
       const line = S.emergency_whatsapp || S.company_phone || S.company_whatsapp || '';
       return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'يتوقف الحذف حتى تُقفل هذه الالتزامات: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. والبيانات المالية نفسها لا تُحذف لأن القانون يُلزمنا بالاحتفاظ بها. تواصل مع التشغيل أو الحسابات لإقفال الالتزامات، ثم اطلب الحذف مرة أخرى' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
     }
@@ -125,11 +125,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const due = plusDays(now, DUE_DAYS);
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .run(u.id, u.username, u.party || '', 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'self', mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
-    try { require('./authtok').endSessions(u.id); } catch (e) {}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
+    try { require('./authtok').endSessions(u.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:128' });}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
     try { require('./fcm').remove(u.id); } catch (e) { console.error('accountdel fcm remove:', e && e.message); }   // توكنات الإشعارات مع الجلسات
     try {
       require('./actionlog').log({ action: 'account_delete_request', entity: 'users', entity_id: String(u.id), before: { active: u.active, party: u.party || null, username: u.username }, after: { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due }, detail: 'طلب حذف من داخل التطبيق — الحساب فضل شغال لحد التنفيذ', username: u.username, role: u.role, surface: 'self', ip: ip || '-', request_id: 'accdel-' + id });
-    } catch (e) {}
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:132' });}
     D.audit(u.username, 'account_delete_request', 'users', u.username, { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due });
     notifyManagers('طلب حذف حساب', `${u.name || u.username} (${u.username} · ${t.kind}:${t.code}) طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}) بموافقتين.`, '/staff/#/acctdel');
     return send(res, 200, { ok: true, id, due_at: due, target: t.kind + ':' + t.code }), true;
@@ -152,16 +152,16 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (dup) return send(res, 200, { ok: true, id: dup.id, already: true }), true;
     const party = String(uu.party || '');
     let blocks = [], _chk = null;
-    try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:155' }); _chk = e; blocks = []; }
     if (_chk) {   // 2026-12-17 (main): fail-closed على مسار الويب أيضًا
-      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(uu.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(uu.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:157' });}
       D.audit(uu.username, 'account_delete_check_failed', 'users', uu.username, { surface: 'web' });
       return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }), true;
     }
     // قرار محمد 2026-12-17: الرفض يجب أن يصل للعميل قبل أي خروج — لا طلب يُسجَّل وهو مستحيل التنفيذ.
     if (blocks.length) {
       const ADm = require('./account-delete');
-      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(uu.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(uu.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:164' });}
       D.audit(uu.username, 'account_delete_blocked_request', 'users', uu.username, { blocks, surface: 'web' });
       return send(res, 409, { ok: false, blocked: true, blocks, messages: blocks.map((x) => x.msg || x.why), error: ADm.blockMessage(blocks) || 'الحذف متوقف مؤقتًا.' }), true;
     }
@@ -192,16 +192,16 @@ const MANAGER_ROLES = ['admin', 'executive'];
 const KIND_OF_TYPE = { 'عميل مباشر': 'client', 'عميل باطن': 'client', 'مورد': 'supplier', 'بروكر': 'broker', 'مالك فرد': 'owner' };
 
 function managersOf(u) { return !!u && u.active && MANAGER_ROLES.includes(String(u.role || '')); }
-function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { return false; } }   // 2026-12-15: حساب المالك الحقيقي من owner_accounts، لا id ثابت
+function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:195' }); return false; } }   // 2026-12-15: حساب المالك الحقيقي من owner_accounts، لا id ثابت
 
 function targetOf(userId) {
   const u = D.db.prepare('SELECT id,username,role,party,active FROM users WHERE id=?').get(userId);
   if (!u) return null;
   if (u.party) { const p = D.db.prepare('SELECT code,type FROM parties WHERE code=?').get(u.party); if (p) return { kind: KIND_OF_TYPE[p.type] || 'client', code: p.code, user: u }; }
   if (u.role === 'applicant') return { kind: 'applicant', code: u.username, user: u };
-  try { const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); if (d && d.code) return { kind: 'driver', code: d.code, user: u }; } catch (e) {}
-  try { const a = D.db.prepare('SELECT code FROM agents WHERE user_id=?').get(u.id); if (a && a.code) return { kind: 'agent', code: a.code, user: u }; } catch (e) {}
-  try { const e = D.db.prepare('SELECT code FROM employees WHERE code=(SELECT employee FROM users WHERE id=?)').get(u.id); if (e && e.code) return { kind: 'employee', code: e.code, user: u }; } catch (e) {}
+  try { const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); if (d && d.code) return { kind: 'driver', code: d.code, user: u }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:202' });}
+  try { const a = D.db.prepare('SELECT code FROM agents WHERE user_id=?').get(u.id); if (a && a.code) return { kind: 'agent', code: a.code, user: u }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:203' });}
+  try { const e = D.db.prepare('SELECT code FROM employees WHERE code=(SELECT employee FROM users WHERE id=?)').get(u.id); if (e && e.code) return { kind: 'employee', code: e.code, user: u }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:204' });}
   return { kind: (u.role === 'applicant' ? 'applicant' : 'employee'), code: u.username, user: u };   // 2026-12-15: حساب ستاف من غير كود موظف يُعامل كموظف لا كمتقدم
 }
 
@@ -220,7 +220,7 @@ function integrityOrThrow(file) {
   const { DatabaseSync } = require('node:sqlite');
   const c = new DatabaseSync(file, { readOnly: true });
   try { const r = c.prepare('PRAGMA integrity_check').get(); const v = r ? Object.values(r)[0] : null; if (!/^ok$/i.test(String(v))) throw new Error('integrity_check=' + v); }
-  finally { try { c.close(); } catch (e) {} }
+  finally { try { c.close(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:223' });} }
 }
 function acctdelDir() {
   return process.env.DZ_ACCT_DEL_BACKUP_DIR || path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');
@@ -231,37 +231,37 @@ function backupNow(tag) {
   const day = cairoDayNow();
   const f = path.join(dir, 'acctdel-' + day + '.db');           // ← اسم ثابت في اليوم
   if (fs.existsSync(f)) {                                        // ← نسخة اليوم موجودة: نعيد استخدامها
-    try { integrityOrThrow(f); return f; } catch (e) { /* تالفة ⇒ نعيد البناء */ }
+    try { integrityOrThrow(f); return f; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:234' }); /* تالفة ⇒ نعيد البناء */ }
   }
   const tmp = f + '.tmp-' + process.pid;
   try {
     D.db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
-    try { fs.chmodSync(tmp, 0o600); } catch (e) {}
+    try { fs.chmodSync(tmp, 0o600); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:239' });}
     integrityOrThrow(tmp);
     fs.renameSync(tmp, f);                                       // ← ذرّي: مفيش ملف نص-مكتوب
-  } finally { for (const x of [tmp, tmp + '-wal', tmp + '-shm', tmp + '-journal']) { try { fs.unlinkSync(x); } catch (e) {} } }
+  } finally { for (const x of [tmp, tmp + '-wal', tmp + '-shm', tmp + '-journal']) { try { fs.unlinkSync(x); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:242' });} } }
   return f;
 }
 // تقرير مسح — مفيش حذف. بيكتب المرشحين في ملف + سطر في لوج الحارس.
 function acctdelPruneReport() {
   const dir = acctdelDir();
   const out = { at: new Date().toISOString(), keep_days: ACCTDEL_KEEP_DAYS, candidates: [], total_mb: 0 };
-  let fl = []; try { fl = fs.readdirSync(dir).filter((x) => /^acctdel-\d{4}-\d\d-\d\d\.db$/.test(x)); } catch (e) { return out; }
+  let fl = []; try { fl = fs.readdirSync(dir).filter((x) => /^acctdel-\d{4}-\d\d-\d\d\.db$/.test(x)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:249' }); return out; }
   const cut = Date.now() - ACCTDEL_KEEP_DAYS * 86400000;
   for (const name of fl) {
-    const p = path.join(dir, name); let st; try { st = fs.statSync(p); } catch (e) { continue; }
+    const p = path.join(dir, name); let st; try { st = fs.statSync(p); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:252' }); continue; }
     out.total_mb += Math.round(st.size / 1048576);
     if (st.mtimeMs < cut) out.candidates.push({ name, mb: Math.round(st.size / 1048576), at: new Date(st.mtimeMs).toISOString() });
   }
-  try { fs.writeFileSync(path.join(dir, 'prune-candidates.json'), JSON.stringify(out)); } catch (e) {}
-  try { fs.appendFileSync(path.join(path.dirname(path.dirname(dir)), 'quota-guard.log'), 'ACCTDEL ' + out.total_mb + 'MB files=' + fl.length + ' candidates=' + out.candidates.length + ' (report only)\n'); } catch (e) {}
+  try { fs.writeFileSync(path.join(dir, 'prune-candidates.json'), JSON.stringify(out)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:256' });}
+  try { fs.appendFileSync(path.join(path.dirname(path.dirname(dir)), 'quota-guard.log'), 'ACCTDEL ' + out.total_mb + 'MB files=' + fl.length + ' candidates=' + out.candidates.length + ' (report only)\n'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:257' });}
   return out;
 }
 
 function deletedRowRow(o) {
   try { D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)').run(D.now(), o.tbl || 'account_delete_requests', String(o.code || ''), JSON.stringify(o.row || {}), o.src || 'accountdel'); } catch (e) { require('./procsafe').note('swallowed_write:deleted_rows', e, { where: 'accountdel.js:deletedRowRow', tbl: o.tbl || 'account_delete_requests', code: String(o.code || '') }); }   // 2026-12-18: كان بيتبلع — الحذف كان بيكمل من غير سجل الصف
 }
-function alogRow(o) { try { require('./actionlog').log(Object.assign({ username: 'svc:account-delete', role: 'service', surface: 'script' }, o)); } catch (e) {} }
+function alogRow(o) { try { require('./actionlog').log(Object.assign({ username: 'svc:account-delete', role: 'service', surface: 'script' }, o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:264' });} }
 
 function warnIfDue(r) {
   try {
@@ -275,12 +275,12 @@ function warnIfDue(r) {
     const day = String(r.due_at).slice(0, 10);
     const text = 'طلبك بحذف حسابك في ديزل مسجّل عندنا وهيتنفّذ يوم ' + day + '.\n\nإن غيّرت رأيك، فرد على هذا البريد أو تواصل معنا قبل هذا التاريخ وسنلغي الطلب. وبعد التنفيذ لا نستطيع إرجاع الحساب، لكن السجلات المالية تبقى كما هي (دون بياناتك الشخصية).\n\nديزل';
     Promise.resolve(ML.send([{ to: u.email, subject: 'تنبيه: حذف حسابك في ديزل يوم ' + day, text }]))
-      .then((x) => { if (!x || !x.sent) { try { D.audit('system', 'account_delete_warn_blocked', 'users', u.id, { email: u.email, skipped: (x && x.skipped) || 0, err: (x && x.err) || null }); } catch (e) { } } })
+      .then((x) => { if (!x || !x.sent) { try { D.audit('system', 'account_delete_warn_blocked', 'users', u.id, { email: u.email, skipped: (x && x.skipped) || 0, err: (x && x.err) || null }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:278' }); } } })
       .catch(() => {});
     D.db.prepare('UPDATE account_delete_requests SET warned_at=? WHERE id=?').run(D.now(), r.id);
     alogRow({ action: 'account_delete_warn', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'تنبيه ٣ أيام قبل التنفيذ', before: { warned_at: null }, after: { warned_at: D.now() } });
     return true;
-  } catch (e) { return false; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:283' }); return false; }
 }
 
 function executeOne(r, by, opts) {
@@ -297,14 +297,14 @@ function executeOne(r, by, opts) {
   // زمايله = تصفية حسابات، فموافقة المالك شرط مش اختيار.
   if (String(t.user.role || '') === 'admin' && !r.owner_appr) { out.why = 'owner approval required for admin accounts'; return out; }
   let backup;
-  try { backup = backupNow('req' + r.id); } catch (e) {
+  try { backup = backupNow('req' + r.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:300' });
     const msg = 'backup failed: ' + (e && e.message);
     D.db.prepare('UPDATE account_delete_requests SET err=? WHERE id=?').run(msg.slice(0, 300), r.id);
     alogRow({ action: 'account_delete_backup_fail', entity: 'account_delete_requests', entity_id: String(r.id), detail: msg.slice(0, 400), ok: 0, err: msg.slice(0, 300) });
     out.why = msg; out.retryTomorrow = true; return out;
   }
   let res;
-  try { res = AD.deleteAccount(t.kind, t.code, { by: by || 'job' }); } catch (e) {
+  try { res = AD.deleteAccount(t.kind, t.code, { by: by || 'job' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:307' });
     const msg = 'delete failed: ' + (e && e.message);
     D.db.prepare('UPDATE account_delete_requests SET err=? WHERE id=?').run(msg.slice(0, 300), r.id);
     alogRow({ action: 'account_delete_fail', entity: 'account_delete_requests', entity_id: String(r.id), detail: msg.slice(0, 400), ok: 0, err: msg.slice(0, 300) });
@@ -321,7 +321,7 @@ function executeOne(r, by, opts) {
   D.db.prepare("UPDATE account_delete_requests SET status='منفذ', executed_at=?, backup_path=?, err=NULL WHERE id=?").run(at, backup, r.id);
   deletedRowRow({ tbl: 'account_delete_requests', code: r.id, src: 'accountdel-execute', row: Object.assign({}, r, { status: 'منفذ', executed_at: at, backup_path: backup }) });
   alogRow({ action: 'account_delete_execute', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'kind=' + t.kind + ' code=' + t.code + ' by=' + (by || 'job'), before, after: { status: 'منفذ', executed_at: at, backup_path: backup } });
-  try { D.audit(by || 'job', 'account_delete_executed', t.kind, t.code, { request: r.id, backup: path.basename(backup), deleted: res.deleted, users: res.users }); } catch (e) {}
+  try { D.audit(by || 'job', 'account_delete_executed', t.kind, t.code, { request: r.id, backup: path.basename(backup), deleted: res.deleted, users: res.users }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:324' });}
   alogRow({ action: 'delete', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'تنفيذ حذف حساب ' + t.kind + ' ' + t.code, before: Object.assign({}, r), after: { status: 'منفذ', executed_at: at, backup_path: backup } });
   notifyManagers('تم تنفيذ حذف حساب', 'الحساب ' + t.code + ' اتحذف/اتعمّى. النسخة الاحتياطية: ' + path.basename(backup) + '. طلب رقم ' + r.id + '.', '/staff/#/users');
   out.ok = true; out.kind = t.kind; out.code = t.code; out.backup = backup; out.deleted = res.deleted; out.users = res.users;
@@ -354,7 +354,7 @@ function staffList() {
   return rows.map((r) => {
     const t = targetOf(r.user_id);
     let blocks = [];
-    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = [{ why: 'فحص غير متاح', kind: 'check', msg: 'تعذّر فحص الحساب الآن' }]; }
+    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'accountdel.js:357' }); blocks = [{ why: 'فحص غير متاح', kind: 'check', msg: 'تعذّر فحص الحساب الآن' }]; }
     return Object.assign({}, r, {
       target: t ? t.kind + ':' + t.code : null,
       due_passed: r.due_at ? Date.parse(r.due_at) <= Date.now() : false,
