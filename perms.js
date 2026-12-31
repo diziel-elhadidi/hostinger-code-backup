@@ -239,7 +239,9 @@ function ensureDept() {
     created_at TEXT, note TEXT)`);
   return true;
 }
-function seedDepts() {
+// PERMS-SEEDDEPT-BY (٣١ ديسمبر ٢٠٢٦): البلوك اللي بيمسح الأقسام الزيادة كان بياخد `by: u && u.username`
+// و`u` مش في نطاق seedDepts ⇒ ReferenceError جوه try ⇒ المسح والأرشفة ماكانوش بيتمّوا أبدًا (بيتبلع صامت).
+function seedDepts(by) {
   ensureDept();
   const ins = D.db.prepare("INSERT INTO dept(key,label,parent,active,created_at,note) VALUES(?,?,?,1,?,?) ON CONFLICT(key) DO UPDATE SET label=excluded.label, parent=excluded.parent");
   let n = 0;
@@ -263,7 +265,7 @@ function seedDepts() {
       const byKey = Object.fromEntries(D.db.prepare('SELECT * FROM dept').all().map((r) => [r.key, r]));
       D.db.exec('BEGIN');
       try {
-        D.wipeTable('dept', { reason: 'مسح جدول الأقسام بالكامل من شاشة الصلاحيات', by: u && u.username });
+        D.wipeTable('dept', { reason: 'مسح جدول الأقسام بالكامل من شاشة الصلاحيات', by: (by && by.username) || 'system' });
         const ins2 = D.db.prepare('INSERT INTO dept(key,label,parent,active,created_at,note) VALUES(?,?,?,?,?,?)');
         for (const [k, l, par] of DEPT_SEED) { const o = byKey[k] || {}; ins2.run(k, l, par, o.active == null ? 1 : o.active, o.created_at || new Date().toISOString(), o.note || ''); }
         D.db.exec('COMMIT');

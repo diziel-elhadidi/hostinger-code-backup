@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T04:50:16.756Z",
+  "generated_at": "2026-12-31T04:54:10.611Z",
   "bad": [
     {
       "file": "bank.js",
@@ -28,13 +28,6 @@
       "kind": "undeclared",
       "severity": "block",
       "line": 155
-    },
-    {
-      "file": "perms.js",
-      "name": "u",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 266
     },
     {
       "file": "portal.js",
