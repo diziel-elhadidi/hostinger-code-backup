@@ -9794,6 +9794,8 @@ function tripExpensesBox(row) {
     if (!d) { box.replaceChildren(); return; }
     try { bd = await api('operations/' + encodeURIComponent(row.code) + '/burden'); } catch (e) { bd = null; }
     try { trs = ((await api('expense-transfers?operation=' + encodeURIComponent(row.code))).rows) || []; } catch (e) { trs = []; }
+    // UJ-EXP-09-1: العهدة مقابل المصروف الفعلي — الرقم موجود ومحدش كان بيشوفه
+    let cr = null; try { cr = await api('operations/' + encodeURIComponent(row.code) + '/custody-recon'); } catch (e) { cr = null; }
     const m = (v) => fmtNum(Math.round(+v || 0)) + ' ج';
     const BG = { 'معتمد': 'var(--good,#1b7f3b)', 'بانتظار الاعتماد': 'var(--warn-fg,#a15c00)', 'مرفوض': 'var(--bad,#b3261e)', 'ملغى': '#999' };
     const byCode = {}; for (const r of ((bd && bd.rows) || [])) byCode[r.expense] = r;
@@ -9828,6 +9830,14 @@ function tripExpensesBox(row) {
         h('span', { dir: 'ltr' }, t.expense) + ' · ' + t.from_bearer + ' ← ' + t.to_bearer + ' · ' + t.status +
         ' · طلبه ' + (t.requested_by || '—') + ' · ' + (t.decided_by ? trf('اعتمده {v}', { v: t.decided_by }) + ' في ' + String(t.decided_at || '').slice(0, 16).replace('T', ' ') : '') + (t.party_ref ? ' · إقرار الطرف: ' + t.party_ref : '') + (t.decision_note ? ' · ' + t.decision_note : '')))) : null;
     box.replaceChildren(
+      (cr && (cr.custody.total || cr.spent.approved || cr.spent.pending)) ? h('div', { class: 'panel', style: 'margin-bottom:10px;border-inline-start:4px solid #c8a24a' },
+        h('b', {}, 'العهدة مقابل المصروف الفعلي'),
+        h('div', { class: 'rv-bol' },
+          h('div', { class: 'rv-brow' }, h('span', {}, 'العهدة المسجلة'), h('b', {}, m(cr.custody.total))),
+          h('div', { class: 'rv-brow' }, h('span', {}, 'المصروف المعتمد'), h('b', {}, m(cr.spent.approved))),
+          h('div', { class: 'rv-brow' }, h('span', {}, cr.diff < 0 ? 'زيادة مصروف' : 'باقي عهدة'), h('b', { style: 'color:' + (cr.diff < 0 ? 'var(--bad,#b3261e)' : 'inherit') }, m(Math.abs(cr.diff)))),
+          h('div', { class: 'rv-brow' }, h('span', {}, 'الحالة'), h('b', {}, cr.state || '—'))),
+        cr.spent.pending ? h('small', { class: 'muted' }, trf('فيه {v} بانتظار الاعتماد — مش داخل الفرق.', { v: m(cr.spent.pending) })) : null) : null,
       h('h4', {}, 'مصاريف النقلة — مين يتحملها'),
       h('div', { class: 'rv-bol' },
         h('div', { class: 'rv-brow' }, h('span', {}, 'إجمالي المسجّل'), h('b', {}, m(d.totals.all))),
