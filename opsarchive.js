@@ -36,7 +36,14 @@ function monthsAgo(nowIso, months) {
   const d = new Date(nowIso || Date.now());
   if (isNaN(d.getTime())) return null;
   const m = Math.max(0, num(months, 12));
+  // ٣١ ديسمبر ٢٠٢٦ (نفس عيلة UJ-AQD-6): طرح الشهر من يوم ٢٩–٣١ بيطفح لليوم الأول من الشهر اللي بعده
+  // (٣١ ديسمبر − شهر = ٣١ نوفمبر = ١ ديسمبر) ⇒ الحد بيتأخر شهر كامل. بنثبّت اليوم على ١، نطرح،
+  // وبعدين نرجّعه لأقصى يوم موجود في الشهر الجديد (٣١ ديسمبر − شهر = ٣٠ نوفمبر).
+  const _day = d.getUTCDate();
+  d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() - m);
+  const _dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(_day, _dim));
   return d.toISOString().slice(0, 10);
 }
 

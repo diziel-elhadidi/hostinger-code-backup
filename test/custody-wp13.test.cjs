@@ -69,6 +69,9 @@ function seed() {
 }
 
 function gateOf(code) { return CF.gate(code); }
+// ٣١ ديسمبر ٢٠٢٦: القاعدة «الإقرار الموقّع مايتغيّرش» — عشان كل حالة تختبر سببها هي بس،
+// بنلغي الإقرار الساري بالطريقة الرسمية (voidAck) قبل ما نسجّل واحد جديد. القاعدة نفسها ما اتلمستش.
+function voidClient(code) { try { CF.voidAck(code, 'client', { reason: 'إعادة تهيئة الحالة في الفحص', by_user: 'test' }); } catch (e) { } }
 function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) || {}; }
 
 (async () => {
@@ -121,13 +124,16 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
   ok('القرار متقرر ومش «مؤقت»', c.decided === true && c.temporary === false && c.pending_decision === null, JSON.stringify({ decided: c.decided, temporary: c.temporary }));
   ok('نص القرار متسجل في العرض', !!c.decision && /إلكتروني/.test(c.decision.text) && /يطلبه/.test(c.decision.text), c.decision);
   set('custody_client_ack_mode', 'paper');
+  voidClient('OP-1');
   let threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'حد' }); } catch (e) { threw = e.message; }
   ok('الإقرار الإلكتروني مابقاش بيتقفل بإعداد المسار (الورقي مش شرط)', !threw, threw);
+  voidClient('OP-1');
   threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
   ok('الإقرار الورقي من غير مستند مرفوض', !!threw && /مستند|يطلبه/.test(threw), threw);
   threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' }); } catch (e) { threw = e.message; }
   ok('الورقي من غير طلب مسجّل من العميل مرفوض (مابقاش بديل دائم)', !!threw && /يطلبه/.test(threw), threw);
   CF.requestPaper('OP-1', { requested_by: 'أحمد — المشتريات', user: 'client1', source: 'client-app' });
+  voidClient('OP-1');
   const pack = CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' });
   ok('الورقي بعد طلب العميل وبرقم المستند اتسجل', pack.mode === 'paper' && pack.doc_no === 'PAP-2026-77');
   ok('البوابة مفتوحة على الورقي المطلوب', gateOf('OP-1').ok === true);
@@ -136,6 +142,7 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
 
   console.log('== بند ٣: تفويض بالنيابة ==');
   resetCfg(); set('custody_client_ack_signer', 'delegate');
+  voidClient('OP-1');
   threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
   ok('لما الإعداد «المفوَّض بس» إقرار العميل نفسه مرفوض', !!threw && /المفوَّض/.test(threw), threw);
   const dack = CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'delegate', signer_name: 'منى', signer_role: 'محاسبة العميل' });

@@ -86,8 +86,13 @@ function continuity(code, months, kind) {
   const trips = tripsOf(code, kind).filter((t) => t.executed && t.date);
   const today = todayISO();
   const buckets = {};
+  // ٣١ ديسمبر ٢٠٢٦ (UJ-AQD-6): العدّاد كان بيبني الشهور بطرح الشهر من **تاريخ النهارده** — ولما يكون
+  // النهارده ٣١، الطرح بيطفح (٣١ نوفمبر = ١ ديسمبر) فشهرين بيتكرروا وشهرين بيتشالوا، والنقلات اللي
+  // فيهم بتتحسب صفر ⇒ «الشهور النشطة: ٠» لسواق شغال. البناء بقى من أول الشهر (يوم ١) — مفيش طفح.
+  const _now = new Date(today + 'T00:00:00Z');
+  const _y = _now.getUTCFullYear(), _mo = _now.getUTCMonth();
   for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(today + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i);
+    const d = new Date(Date.UTC(_y, _mo - i, 1));
     buckets[d.toISOString().slice(0, 7)] = 0;
   }
   for (const t of trips) { const m = t.date.slice(0, 7); if (m in buckets) buckets[m]++; }
