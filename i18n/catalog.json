@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2144,
-   "ui": 100284,
+   "ui": 100329,
    "enum": 1
   },
   "counts": {
-   "total": 25329,
+   "total": 25374,
    "error": 2085,
    "ui": 17198,
    "enum": 181
@@ -121174,6 +121174,186 @@
   "ui.100283": {
    "ar": ") — المحفظة بتستقبل التحصيل بس",
    "en": ") — the wallet only receives collections"
+  },
+  "ui.100284": {
+   "ar": "إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. رد العربون: {rf}. القرار نهائي ومفيش رجوع بعد التسجيل. هيتسجل باسمك.",
+   "en": "Cancel trip {code}? — {who} is cancelling, {h} hours before loading. Deposit refund: {rf}. The decision is final and cannot be undone after it is recorded. It will be recorded under your name."
+  },
+  "ui.100285": {
+   "ar": "مفيش بيانات حقيقية بعد — الشاشة شغالة ومفيش أي سجل مسجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيتضاف، هيظهر هنا.",
+   "en": "No real data yet — the screen works and nothing has been recorded in it so far. As soon as the first record is added it will appear here."
+  },
+  "ui.100286": {
+   "ar": "د)",
+   "en": "d)"
+  },
+  "ui.100287": {
+   "ar": "الميعاد (SLA)",
+   "en": "Due time (SLA)"
+  },
+  "ui.100288": {
+   "ar": "الحالة / التأخير",
+   "en": "Status / delay"
+  },
+  "ui.100289": {
+   "ar": "جارية — لسه ما بعتش موقع",
+   "en": "Running — has not sent a location yet"
+  },
+  "ui.100290": {
+   "ar": "مفيش رحلات جارية في المشروع ده دلوقتي.",
+   "en": "No running trips in this project right now."
+  },
+  "ui.100291": {
+   "ar": "مفيش رحلات جارية على حسابك دلوقتي — أول ما تبدأ رحلة هتظهر هنا.",
+   "en": "No running trips on your account right now — as soon as a trip starts it will appear here."
+  },
+  "ui.100292": {
+   "ar": "رحلاتك الجارية على الخريطة — اللي بيبعت موقع بيظهر مكانه، واللي لسه ما بعتش بيبان بالحالة.",
+   "en": "Your running trips on the map — those sending a location show where they are, and those that have not sent one yet show by status."
+  },
+  "ui.100293": {
+   "ar": "تصدير Excel/CSV",
+   "en": "Export Excel/CSV"
+  },
+  "ui.100294": {
+   "ar": "مبلغ التأمين",
+   "en": "Insurance amount"
+  },
+  "ui.100295": {
+   "ar": "تغطية التأمين",
+   "en": "Insurance coverage"
+  },
+  "ui.100296": {
+   "ar": "كود التحقق بيتابعت عليه — ومحتاجه لتفعيل الحساب",
+   "en": "The verification code is sent to it — needed to activate the account"
+  },
+  "ui.100297": {
+   "ar": "قيد تجريبي (بيانات اختبار مخفية عن المستخدمين العاديين)",
+   "en": "Test entry (test data hidden from regular users)"
+  },
+  "ui.100298": {
+   "ar": "الرابط ناقص كود الدعوة. اطلب اللينك من اللي بعتلك.",
+   "en": "The link is missing the invite code. Ask whoever sent it to you for the link."
+  },
+  "ui.100299": {
+   "ar": "مش قادر أفتح الصفحة. جرّب تاني.",
+   "en": "Cannot open the page. Try again."
+  },
+  "ui.100300": {
+   "ar": "رجّعنا بياناتك اللي كتبتها قبل التسجيل — راجعها وابعت.",
+   "en": "We restored the details you entered before signing up — review them and send."
+  },
+  "ui.100301": {
+   "ar": "بنحوّلك للتسجيل…",
+   "en": "Redirecting you to sign-up…"
+  },
+  "ui.100302": {
+   "ar": "الدخول إلى ديزل",
+   "en": "Sign in to Diziel"
+  },
+  "ui.100303": {
+   "ar": "المالك أعاد تعيين كلمة سرك. افتح اللينك ده وحط كلمة سر جديدة بنفسك (صالح ٣٠ دقيقة، مرة واحدة):",
+   "en": "The owner reset your password. Open this link and set a new password yourself (valid 30 minutes, one time):"
+  },
+  "ui.100304": {
+   "ar": "القناة المطلوبة مش متاحة — الكود بيبعت بالإيميل",
+   "en": "The requested channel is not available — the code is sent by email"
+  },
+  "ui.100305": {
+   "ar": "خطط التزام الأقساط موقوفة بقرار: مفيش ائتمان. القراءة متاحة والكتابة مقفولة.",
+   "en": "Installment commitment plans are suspended by decision: no credit. Reading is available, writing is closed."
+  },
+  "ui.100306": {
+   "ar": "المبلغ أكبر من المتبقي (",
+   "en": "The amount is greater than the remaining ("
+  },
+  "ui.100307": {
+   "ar": "المبلغ مايكونش سالب",
+   "en": "The amount cannot be negative"
+  },
+  "ui.100308": {
+   "ar": "الإيميل مطلوب — كود التحقق بيتابعت عليه.",
+   "en": "The email is required — the verification code is sent to it."
+  },
+  "ui.100309": {
+   "ar": "فيه طلب تسجيل بالإيميل ده مستني المراجعة.",
+   "en": "There is a sign-up request with this email awaiting review."
+  },
+  "ui.100310": {
+   "ar": ") — استخدم إيميل مختلف.",
+   "en": ") — use a different email."
+  },
+  "ui.100311": {
+   "ar": "الإيميل ده مقدم بيه طلب تسجيل تاني — استخدم إيميل مختلف.",
+   "en": "This email already has another sign-up request — use a different email."
+  },
+  "ui.100312": {
+   "ar": "المنح في النظام لحساب مش لدور — القايمة دي الحسابات الفعلية اللي عليها المنح.",
+   "en": "Grants in the system are per account, not per role — this list shows the actual accounts that hold grants."
+  },
+  "ui.100313": {
+   "ar": "كود العرض «",
+   "en": "Offer code «"
+  },
+  "ui.100314": {
+   "ar": "من غير عميل — حدّد العميل على العرض الأول، وبعدها حوّله لنقلة. البوليصة بتاعة العميل ومينفعش تطلع بلا صاحب.",
+   "en": "Without a client — set the client on the offer first, then convert it to a trip. The waybill belongs to the client and cannot go out without an owner."
+  },
+  "ui.100315": {
+   "ar": "الدخول بخطوتين (2FA) مش مفعّل في النسخة دي — الإعداد ده مش بيتحفظ.",
+   "en": "Two-step sign-in (2FA) is not enabled in this version — this setting is not saved."
+  },
+  "ui.100316": {
+   "ar": "الإعداد ده مش بيتحفظ لسه:",
+   "en": "This setting is not saved yet:"
+  },
+  "ui.100317": {
+   "ar": "تصنيف البند لازم يكون:",
+   "en": "The item category must be:"
+  },
+  "ui.100318": {
+   "ar": "تصنيف غير معروف:",
+   "en": "Unknown category:"
+  },
+  "ui.100319": {
+   "ar": "نوع الطلب لازم يكون:",
+   "en": "The request type must be:"
+  },
+  "ui.100320": {
+   "ar": "العربية مطلوبة — طلب الشراء مربوط بعربية",
+   "en": "The truck is required — the purchase request is linked to a truck"
+  },
+  "ui.100321": {
+   "ar": "الطلب اتقرر فيه خلاص (",
+   "en": "The request has already been decided ("
+  },
+  "ui.100322": {
+   "ar": "نوع صاحب المحفظة غير معروف:",
+   "en": "Unknown wallet owner type:"
+  },
+  "ui.100323": {
+   "ar": "— المقبول:",
+   "en": "— accepted:"
+  },
+  "ui.100324": {
+   "ar": "عملة الحركة لازم تكون عملة المحفظة (",
+   "en": "The movement currency must be the wallet currency ("
+  },
+  "ui.100325": {
+   "ar": "— الرصيد السالب ممنوع على المحفظة دي",
+   "en": "— a negative balance is not allowed on this wallet"
+  },
+  "ui.100326": {
+   "ar": "— الاعتماد مرفوض",
+   "en": "— approval rejected"
+  },
+  "ui.100327": {
+   "ar": "التعديل ده مش متاح من هنا. جرّب تحفظ تاني، ولو المشكلة فضلت كلّم الدعم.",
+   "en": "This edit is not available from here. Try saving again, and if the problem persists contact support."
+  },
+  "ui.100328": {
+   "ar": "اختار الطرف الأول.",
+   "en": "Select the party first."
   }
  }
 }

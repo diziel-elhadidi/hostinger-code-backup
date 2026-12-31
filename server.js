@@ -5238,7 +5238,10 @@ const SETTINGS_NOT_SAVED = [];
     try { _exists = !!D.getRow(e, p[1]); } catch (err) { _exists = false; }
     if (_exists) {
       try { res.setHeader('Allow', 'PUT, GET'); } catch (err) { }
-      throw new HttpErr(405, 'تعديل ' + e + ' بيتم بـPUT على /api/' + e + '/' + p[1] + ' — الطريقة PATCH مش مدعومة.');
+      // DEV-DEBUG-TEXT-TO-USER (2026-12-31، أمر main): العميل كان بيقرا «بيتم بـPUT على /api/... — PATCH مش مدعومة».
+      //   التفاصيل الداخلية بتروح اللوج، والعميل بياخد جملة مفهومة.
+      try { console.warn('[api] PATCH not supported for ' + e + '/' + p[1] + ' — use PUT /api/' + e + '/' + p[1]); } catch (err) { }
+      throw new HttpErr(405, 'التعديل ده مش متاح من هنا. جرّب تحفظ تاني، ولو المشكلة فضلت كلّم الدعم.');
     }
   }
   if (method === 'PUT' && p[1]) {
