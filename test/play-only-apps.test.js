@@ -103,7 +103,7 @@ ok(storePages.length >= 8, 'صفحات التطبيقات بتوجّه على ا
     ok(r.status === 200, 'الصفحة بترد 200: ' + u, 'status=' + r.status);
     ok(String(r.body || '').indexOf('.apk') === -1, 'الصفحة المخدومة بريئة من .apk: ' + u);
   }
-  const icon = await H.call('GET', '/icons/site-192.png');
+  const icon = await H.call('GET', '/icons/dz-mark.png');
   ok(icon.status === 200 && /image\/png/.test(String((icon.headers && icon.headers['Content-Type']) || '')), 'أيقونة الكارت بتتخدم من السيرفر (200 · image/png)', 'status=' + icon.status);
   ok(fs.existsSync(path.join(ROOT, 'public', 'icons', 'site-192.png')), 'ملف الأيقونة موجود على الديسك');
 

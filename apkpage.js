@@ -5,7 +5,7 @@
 // ورفع الملفات على السيرفر اتقفل (adminRoute/uploadFile بيرجعوا 410).
 const path = require('node:path');
 const PUB = path.join(__dirname, 'public');
-const ICON = '/icons/site-192.png';   // أيقونة واحدة للتلاتة — مفيش ملف تطبيق نستخرج منه أيقونة
+const ICON = '/icons/dz-mark.png';   // علامة ديزل (الريشة) — مفيش ملف تطبيق نستخرج منه أيقونة
 
 const APPS = [
   ['client', 'تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
