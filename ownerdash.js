@@ -117,6 +117,12 @@ function kpis() {
   let truckStatus = ['متاحة', 'نشط', 'في عملية', 'في صيانة', 'خارج الخدمة'];
   try { truckStatus = require('./meta').FIXED.truck_status; } catch (e) { /* القايمة الافتراضية */ }
   const k = ORK.kpis(R, { today: K.todayISO(), truckStatus });
+  // 3295 P26-NO-SINGLE-SOURCE (٣١ ديسمبر ٢٠٢٦): هامش الشهر كان بيتحسب هنا وفي لوحة المؤشرات بشكلين.
+  // المصدر الواحد بقى kpi.summary — ونفس النداء بيرجّع الإجمالي والصافي، فالغرفة واللوحة ما يختلفوش تاني.
+  try {
+    const s = require('./kpi').summary(String(k.month || '').slice(0, 7));
+    k.margin_month = { value: s.margin_net, net: s.margin_net, gross: s.margin_gross, source_code: 'السيرفر · kpi.summary — نفس مصدر لوحة المؤشرات (إجمالي/صافي)' };
+  } catch (e) { }
   return { available: true, source_code: 'السيرفر', at: nowISO(), today: k.today, month: k.month, rows: k };
 }
 
