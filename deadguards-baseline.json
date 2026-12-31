@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T05:30:56.386Z",
+  "generated_at": "2026-12-31T05:39:23.042Z",
   "note": "خط أساس الحراس الميتين — أي ميت جديد يفشل الفحص. قلّل القايمة بالتوصل أو الشيل، متزوّدهاش.",
   "dead": [
     {
@@ -105,12 +105,6 @@
       "calls": 0
     },
     {
-      "file": "devices.js",
-      "name": "verifyDeviceCode",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "docrender.js",
       "name": "osd",
       "guardFile": false,
@@ -173,12 +167,6 @@
     {
       "file": "legal.js",
       "name": "audienceOfKind",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "linking.js",
-      "name": "canApprovePayment",
       "guardFile": false,
       "calls": 0
     },
