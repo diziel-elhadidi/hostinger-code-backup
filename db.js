@@ -109,11 +109,6 @@ function migrate() {
     goods_class TEXT NOT NULL UNIQUE, adj_min_pct REAL NOT NULL, adj_max_pct REAL NOT NULL,
     note TEXT, created_at TEXT, created_by TEXT)`);
   if (hasTbl('places')) { const h2 = new Set(db.prepare('PRAGMA table_info("places")').all().map(r => r.name));
-    // OWNER-ACCT-APPROVED-BY2 (٣١ ديسمبر ٢٠٢٦): الملف migrations/2026-12-25-owner-accounts-approved-by2.sql
-    //   موجود بس عمره ما اتوصل بالـboot — فعمود الموافقة التانية كان ناقص على أي قاعدة، وراوت
-    //   /owner-accounts/<id>/approve2 بيرد ٤٠٠ دايمًا ⇒ حساب صرف المالك عمره ما بيتفعّل ⇒ التسوية مقفولة على كل نقلة.
-    { try { const hoa = new Set(db.prepare('PRAGMA table_info("owner_pay_accounts")').all().map((r) => r.name));
-      if (hoa.size && !hoa.has('approved_by2')) db.exec('ALTER TABLE "owner_pay_accounts" ADD COLUMN "approved_by2" TEXT'); } catch (e) { /* الجدول لسه مااتعملش */ } }
     if (!h2.has('country')) { db.exec("ALTER TABLE \"places\" ADD COLUMN \"country\" TEXT DEFAULT 'EG'"); db.exec("UPDATE \"places\" SET country='EG' WHERE COALESCE(country,'')=''"); } }
   // p82: وصف اختياري لنوع المقطورة (عمود جديد فقط)
   if (hasTbl('trailer_types')) { const ht = new Set(db.prepare('PRAGMA table_info("trailer_types")').all().map(r => r.name)); if (!ht.has('descr')) db.exec('ALTER TABLE "trailer_types" ADD COLUMN "descr" TEXT'); }
@@ -526,6 +521,11 @@ catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
 // اتضاف لـschema.sql بعد ما القاعدة اتعملت بيفضل ناقص والكتابة فيه بتتبلع بصمت. هنا بنعمل الناقص بس.
 try { const _mt = require('./schemaboot').createMissingTables(db); if (_mt && _mt.failed && _mt.failed.length) console.error('[schemaboot] missing tables failed: ' + _mt.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)); }
+// OWNER-ACCT-APPROVED-BY2 (٣١ ديسمبر ٢٠٢٦): الملف migrations/2026-12-25-owner-accounts-approved-by2.sql موجود
+//   بس بيتنفّذ يدويًا بـops/migrate.js — فعمود الموافقة التانية ناقص على أي قاعدة مااتشغّلش عليها، وراوت
+//   /owner-accounts/<id>/approve2 بيرد ٤٠٠ دايمًا ⇒ حساب صرف المالك عمره ما بيتفعّل ⇒ التسوية مقفولة على كل نقلة.
+//   الحل: ALTER idempotent بعد إنشاء الجداول (سكيمابوت) — لو العمود موجود بيرمي ويعدّي.
+try { db.exec('ALTER TABLE "owner_pay_accounts" ADD COLUMN "approved_by2" TEXT'); } catch (e) { /* العمود موجود */ }
 // 2026-12-28 (عيب قاعدة طازجة): migrate() بيفحص hasTbl('operations') قبل ما الجداول تتولد، فالأعمدة دي
 // مكانت بتتضاف أبدًا على قاعدة جديدة، وأي كتابة عليها كانت ترمي «no column named …». بقت تتضاف بعد إنشاء الجداول.
 try {

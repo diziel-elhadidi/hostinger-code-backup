@@ -217,7 +217,7 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     const row = D.db.prepare('SELECT owner_code,active FROM owner_pay_accounts WHERE id=?').get(+id);
     const payOwners = D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map((r) => r.owner_code);
     return { ok: neg.status === 403 && pos.status === 200 && row && Number(row.active) === 1 && payOwners.includes('OW-C1'),
-      detail: 'create=' + c1.status + ' noGrant=' + neg.status + ' granted=' + pos.status + ' · active=' + (row && row.active) + ' · payOwners=' + JSON.stringify(payOwners) };
+      detail: 'create=' + c1.status + ' noGrant=' + neg.status + ' granted=' + pos.status + ' ' + S(pos) + ' · active=' + (row && row.active) + ' · payOwners=' + JSON.stringify(payOwners) };
   });
 
   await step('A06', 'بوابة الأوراق قبل الإسناد (assign-gate)', async () => {
