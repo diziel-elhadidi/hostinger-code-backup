@@ -282,7 +282,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // قرار محمد 2026-12-15: لا تحميل من غير توقيع السائق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
     // 045(1): بوابة ترتيب المراحل لوضع المكتب (كانت متشالة من الدمج)
     { const _g = require('./stageguard').check(o.code, st, { mode: 'office' }); if (!_g.ok) throw bad(_g.why); }
-    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
+    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
+    // INSURER-NOTICE-GATE · DEF-044: مفيش تحميل من غير إخطار شركة التأمين (بغض النظر عن insure_policy_gate)
+    if (st === 8) { const _in = require('./insnotice').gate(o.code, { u: u, reason: b && (b.ins_notice_reason || b.gate_override_reason) }); if (!_in.ok) { const _e = bad(_in.why); _e.code = _in.code; throw _e; } }
     if (st === 8 || st === NUM.MOVE_UNLOAD) { const _ag = require('./tripagree').startGate(o.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: o.code }; throw _e; } }   // TRIP-AGREE-GATE
     if (st === NUM.MOVE_LOAD) { moveGate(o.code, null, u, b); try { require('./paygate').guardMove(o.code, u, b); } catch (e) { if (e && e.code === 'MOVE_PAY_GATE') throw bad(e.message); throw e; } }   // UJ-DEP-26: مفيش تحرك قبل الديبوزيت (بتمنع وبس — صفر خصم)
     if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // UJ-DEP-26-MOVE-WIRING (٢٥ ديسمبر): بوابة الدفع قبل «تم التحميل» في مسار السواق — كانت مدفونة جوه تعليق بعد دمج، فالمسار كان بيعدّي من غيرها
@@ -358,6 +360,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل — بوابة الدفع على المسار ده متوصلة قبل السطر ده (if st===8) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // UJ-LOAD-GATE-WIRE: رجع في الدمج (٢٥ ديسمبر)
+    // INSURER-NOTICE-GATE · DEF-044 (مسار المكتب — نفس البوابة)
+    if (st === 8) { const _in = require('./insnotice').gate(o.code, { u: u, reason: b && (b.ins_notice_reason || b.gate_override_reason) }); if (!_in.ok) { const _e = bad(_in.why); _e.code = _in.code; throw _e; } }
     if (st === 8) { const _ag = require('./tripagree').startGate(o.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: o.code }; throw _e; } }   // TRIP-AGREE-GATE (مسار المكتب)
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }

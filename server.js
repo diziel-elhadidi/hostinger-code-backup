@@ -4588,6 +4588,34 @@ const SETTINGS_NOT_SAVED = [];
   // BOL-FEE-PER-ORDER-OVERRIDE (بند 2649، ٢٨ ديسمبر — فك تجميد على المسار ده بس بأمر main):
   //   تجاوز رسم البوليصة الورقية لكل نقلة فوق الإعداد العام. صفر/فاضي = الإعداد العام (مش مجانًا).
   //   داخلي: مبيظهرش في أي رد بيشوفه العميل. صلاحية المالك/المالية، وتدقيق بالقيمة القديمة والجديدة والسبب.
+  // DEF-044: قايمة النقلات اللي محتاجة إخطار تأمين — مصدر الشاشة (مش استعلام في الواجهة)
+  if (p[0] === 'ins-notice' && p[1] === 'pending' && method === 'GET') {
+    const roles = ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'fin_manager'];
+    if (!roles.includes(u.role)) { try { if (!require('./scope').moneyBoss(u)) throw forbid('الشاشة للتشغيل والمالية'); } catch (e) { if (e && e.status) throw e; throw forbid('الشاشة للتشغيل والمالية'); } }
+    // DEF-044 (ملاحظة main): النقلة اللي عدّت «تم التحميل» قبل ما البوابة تتبني لازم تتسجل **بأثر رجعي**،
+    // فالقايمة بتشمل المراحل اللي بعد التحميل كمان (والشاشة بتعلّم اللي عدّى التحميل بشارة).
+    const OPEN = require('./statuses').OPEN_OP_STATUSES;
+    const AFTER = ['تم التسليم', 'مقفلة مالياً'];
+    const ALL = OPEN.concat(AFTER);
+    const ph = ALL.map(() => '?').join(',');
+    const rows = D.db.prepare('SELECT code, status, offer, truck, driver, start_date FROM operations WHERE COALESCE(ins_notice_at,\'\')=\'\' AND CAST(COALESCE(is_test,0) AS INTEGER)=0 AND status IN (' + ph + ') ORDER BY start_date DESC LIMIT 300').all(...ALL)
+      .map((r) => Object.assign({}, r, { after_load: OPEN.indexOf(r.status) < 0 || String(r.status) !== 'جاري التنفيذ' }));
+    const done = D.db.prepare("SELECT COUNT(*) c FROM operations WHERE COALESCE(ins_notice_at,'')<>'' AND CAST(COALESCE(is_test,0) AS INTEGER)=0").get();
+    return send(res, 200, { rows: rows, pending: rows.length, notified_total: done ? done.c : 0, channels: require('./insnotice').CHANNELS }), true;
+  }
+  // INSURER-NOTICE-GATE · DEF-044 (٣١ ديسمبر ٢٠٢٦): تسجيل إخطار شركة التأمين على النقلة.
+  // التصميم في bol.js:837-846 — تلات أعمدة + الراوت ده + منع «تم التحميل» في stages.js.
+  if (p[0] === 'operations' && p[1] && p[2] === 'ins-notice' && (method === 'POST' || method === 'GET')) {
+    const c0 = K.computeAll(); const o0 = c0.maps.ops.get(p[1]);
+    if (!o0 || !SC.see('operations', o0, u, c0) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة');
+    const IN = require('./insnotice');
+    if (method === 'GET') return send(res, 200, IN.stateOf(o0.code)), true;
+    const _boss = (() => { try { return require('./scope').moneyBoss(u); } catch (e) { return false; } })();
+    if (!(_boss || ['admin', 'executive', 'operations', 'accountant'].includes(u.role))) throw forbid('تسجيل إخطار التأمين للتشغيل أو المالية');
+    const bi = await readBody(req);
+    const r = IN.record({ op: o0.code, channel: bi.channel, by: u.username, note: bi.note });
+    return send(res, 200, r), true;
+  }
   if (p[0] === 'operations' && p[1] && p[2] === 'bol-fee' && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]);
     if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة');

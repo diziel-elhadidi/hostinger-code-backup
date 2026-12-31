@@ -69,12 +69,15 @@ clear('insure_policy_gate');
 t('من غير رقم وثيقة الناقل = مفيش منع (الرقم اختياري)', () => {
   const r = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('لسه بيمنع بسبب الرقم: ' + JSON.stringify(r));
-  if (r.length !== 0) throw new Error('أسباب تانية ظهرت والشروط كلها مقفولة: ' + JSON.stringify(r));
+  // ٣١ ديسمبر ٢٠٢٦ (DEF-044): التيست كان قديم — البند بيقول: «من غير رقم وثيقة الناقل = مفيش منع».
+  // كان بيتطلب صفر أسباب، لكن بوابة «القيمة المعلنة للبضاعة» (BOL-DECLARED-VALUE، ٣٠ ديسمبر) بقت
+  // بتضيف سببها على أي snapshot فاضي. المطلوب هنا هو **غياب سبب التأمين** مش غياب كل الأسباب.
+  if (r.some((x) => /وثيقة|تأمين الناقل/.test(String(x)))) throw new Error('سبب التأمين ظهر: ' + JSON.stringify(r));
 });
 t('برقم وثيقة مسجّل = برضه مفيش منع (الرقم بيتكتب لو موجود)', () => {
   const r = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
   if (INS_REASON(r)) throw new Error('السبب ظهر والرقم مسجّل');
-  if (r.length !== 0) throw new Error('أسباب تانية ظهرت: ' + JSON.stringify(r));
+  if (r.some((x) => /وثيقة|تأمين الناقل/.test(String(x)))) throw new Error('سبب التأمين ظهر والرقم مسجّل: ' + JSON.stringify(r));
 });
 t('قيمة المفتاح مالهاش أي تأثير: غياب / off / false / "true" = مفيش منع في الحالات كلها', () => {
   const seen = [];
