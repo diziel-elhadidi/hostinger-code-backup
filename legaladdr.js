@@ -40,6 +40,8 @@ function agentPctText() {
 
 function fill(htm, address, phone) {
   const s0 = String(htm == null ? '' : htm).replace(/__AGENT_COMM_PCT__/g, agentPctText())
+    // CONTACT-WHATSAPP-FROM-SETTINGS: صفحات القانون فيها نفس زرار الواتساب — بيتقرا من الإعدادات كمان
+    .replace(/__CONTACT_WHATSAPP__/g, (() => { try { return require('./contactfill').url(); } catch (e) { return 'mailto:info@diziel.com'; } })())
     // TERMS-PAY-SCHED-FROM-SETTINGS (أمر main ٣١ ديسمبر ٢٠٢٦): نسب السداد على صفحة قانونية
     // والنظام بينفّذها (paysched.js) ⇒ بتتقرا من نفس الإعداد، مش نص مكتوب بإيد.
     .replace(/__PAY_DEPOSIT_PCT__/g, payPctText(0))
