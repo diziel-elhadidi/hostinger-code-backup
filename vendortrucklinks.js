@@ -71,7 +71,22 @@ function linkTruck(code, body, u) {
     D.db.prepare('UPDATE trucks SET supplier=?, updated_at=? WHERE code=?').run(supplier, now, t.code);
   });
   try { D.audit(u.username || 'system', 'truck_vendor_link', 'trucks', t.code, { supplier, from: cur ? cur.supplier : null }); } catch (e) { }
-  return { ok: true, truck: t.code, supplier, previous: cur ? cur.supplier : null };
+  // 3175 (قرار محمد 2025-12-31): النقل بيحصل على طول — مفيش موافقة من المزود الجديد.
+  // اللي بيتطلب: إشعار للطرفين (القديم خرج · الجديد بقى تحت مسؤوليته) + السجل فوق (من/إلى/مين).
+  notifyParties(t, cur ? cur.supplier : null, supplier, sp, now);
+  return { ok: true, truck: t.code, supplier, previous: cur ? cur.supplier : null, notified: [cur ? cur.supplier : null, supplier].filter(Boolean) };
+}
+
+// إشعار الطرفين — إشعار مش استئذان: مفيش حد بيوافق على النقل، بس مفيش حد بيتفاجئ بيه.
+function notifyParties(t, from, to, spNew, now) {
+  try {
+    const NT = require('./notify');
+    const plate = (t && (t.head_plate || t.code)) || '';
+    const label = (code) => { try { const r = D.db.prepare('SELECT name FROM parties WHERE code=?').get(code); return (r && r.name) || code; } catch (e) { return code; } };
+    if (from) NT.safe(() => NT.notify(NT.party(from), { title: 'العربية خرجت من حسابك', body: 'العربية ' + plate + ' اتنقلت لمزود تاني (' + label(to) + ') بتاريخ ' + now + '.', url: '/supplier/#/trucks', tag: 'vtl-out-' + t.code + '-' + now, type: 'trucks' }));
+    NT.safe(() => NT.notify(NT.party(to), { title: 'عربية اتضافت لك', body: 'العربية ' + plate + ' بقت تحت حسابك' + (from ? ' (نقل من ' + label(from) + ')' : '') + ' بتاريخ ' + now + '.', url: '/supplier/#/trucks', tag: 'vtl-in-' + t.code + '-' + now, type: 'trucks' }));
+    return true;
+  } catch (e) { return false; }
 }
 
 function unlinkTruck(code, body, u) {
@@ -87,6 +102,7 @@ function unlinkTruck(code, body, u) {
     D.db.prepare('UPDATE trucks SET supplier=NULL, updated_at=? WHERE code=?').run(now, t.code);
   });
   try { D.audit(u.username || 'system', 'truck_vendor_unlink', 'trucks', t.code, { supplier: cur.supplier, reason }); } catch (e) { }
+  try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.party(cur.supplier), { title: 'العربية اتفصلت من حسابك', body: 'العربية ' + ((t.head_plate || t.code)) + ' اتفصلت من حسابك بتاريخ ' + now + '. السبب: ' + reason, url: '/supplier/#/trucks', tag: 'vtl-unlink-' + t.code + '-' + now, type: 'trucks' })); } catch (e) { }
   return { ok: true, truck: t.code, unlinked: cur.supplier };
 }
 
