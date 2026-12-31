@@ -368,7 +368,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         D.update('operations', o.code, st === NUM.AT_LOAD ? { odo_start: odo } : { odo_end: odo }, u.username);
         if (st === NUM.UNLOAD) require('./odo').settle(o.code);
       }
-    }); D.bump(); if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} } if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
+    }); D.bump(); if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} } if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} }
+      // ASSIGN-AFTER-OFFICE-ACCEPT (٣١ ديسمبر ٢٠٢٦): مسار المكتب كان بيسجّل القبول (٣) وبعدها مفيش حاجة بتنادي
+      // ensureAssigned، والإسناد مش بيتسجل غير لما العربية/السواق يتغيّروا (وده ممنوع بعد الإنشاء) — فالنقلة اللي
+      // بتتفتح بإسناد من المكتب كانت بتفضل من غير حدث «إسناد» (٤). مسار السواق بينادي ensureAssigned بعد القبول
+      // (فوق في نفس الملف) — ده نفس السلوك على مسار المكتب.
+      if (st === NUM.ACCEPT) { try { ensureAssigned(o.code); } catch (e) { } }
+      return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
   return false; }
 // 2026-12-21 (أمر main): أي مرحلة بتغيّر حالة فلوس لازم تسجل حدث في op_stage_events.
 // القفل المالي (١٥) والتسليم (١٣) كانوا بيغيّروا الحالة بس، والشاشة بتعرض المرحلة من الحالة (STATUS_STAGE)

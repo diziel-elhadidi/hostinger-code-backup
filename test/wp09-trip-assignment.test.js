@@ -153,9 +153,19 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const mk = await call('admin', 'POST', 'operations', { offer: ofr, truck: 'TK-1', driver: 'DR-1', start_date: today, from_place: 'القاهرة', to_place: 'الإسكندرية', from_place_id: 'PL-1', to_place_id: 'PL-2', cargo: 'بضاعة جافة', tons: 20, c_rate: 100, s_rate: 90, status: 'جاري التنفيذ' });
   let opCode = mk.body && (mk.body.code || (mk.body.row && mk.body.row.code));
   // النقلة الجديدة بتتولد بلا حالة لحد ما الاعتماد المزدوج يكتمل (EX-000027) — بنعتمدها وبنبدأها زي الواجهة
-  if (opCode) { await call('admin', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); await call('exec1', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); // 2026-12-21 (قرار محمد): بوابة العربون ١٠٪ — النقلة مش بتبدأ غير لما العربون يتسجل مدفوع.
+  if (opCode) {
+  // ٣١ ديسمبر ٢٠٢٦: الإسناد (٤) بيتسجل عند **تغيير** العربية/السواق (server.js moved) بعد قبول مسجّل —
+  // فبنفكّ الإسناد اللي اتولد مع الإنشاء الأول، وبعد ما نسجّل القبول بنعيد الإسناد زي الواجهة.
+  const _clr = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { truck: '', driver: '' });
+  console.log('  (فك الإسناد: ' + _clr.status + ' ' + JSON.stringify(_clr.body).slice(0,200) + ' truck0=' + String((D.getRow('operations', opCode) || {}).truck) + ' truck=[' + String((D.getRow('operations', opCode) || {}).truck) + '] driver=[' + String((D.getRow('operations', opCode) || {}).driver) + '])');
+  await call('admin', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); await call('exec1', 'POST', 'approvals/operations/' + encodeURIComponent(opCode) + '/approve', {}); // 2026-12-21 (قرار محمد): بوابة العربون ١٠٪ — النقلة مش بتبدأ غير لما العربون يتسجل مدفوع.
   try { const PP = require('../payplan'); const _pl = PP.planFor(opCode) || []; const _dep = _pl.find((x) => x.key === 'deposit'); if (_dep) PP.mark(_dep.id, 'مدفوعة', { method: 'كاش', note: 'تحصيل عربون — تيست' }); } catch (e) { console.log('  (payplan deposit: ' + e.message + ')'); }
-  const _go = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'جاري التنفيذ' }); ok('بدء النقلة بعد الاعتماد المزدوج', _go.status === 200 && String((D.getRow('operations', opCode) || {}).status) === 'جاري التنفيذ', _go.status + ' ' + JSON.stringify(_go.body).slice(0, 160)); }
+  // ٣١ ديسمبر ٢٠٢٦: الإسناد (٤) بيتسجل بعد قبول مسجّل بجد — مش أول ما العربية والسواق يتحطوا (قرار ٣٠ ديسمبر:
+  // مفيش قبول بيتكتب من نفسه). فبنسجّل ٢ و٣ من مسار المكتب بسبب مكتوب زي ما الشاشة بتعمل، وبعدها الإسناد بيتسجل.
+  const _s2 = await call('admin', 'POST', 'op-stages', { code: opCode, stage: 2, reason: 'مراجعة الطلب — تيست WP09' });
+  const _s3 = await call('admin', 'POST', 'op-stages', { code: opCode, stage: 3, reason: 'قبول العميل على العربية — تيست WP09' });
+  ok('تسجيل القبول (٣) من المكتب بسبب مكتوب', _s3.status === 200, _s2.status + '/' + _s3.status + ' ' + JSON.stringify(_s3.body).slice(0, 160));
+  const _go = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'جاري التنفيذ', truck: 'TK-1', driver: 'DR-1' }); ok('بدء النقلة بعد الاعتماد المزدوج', _go.status === 200 && String((D.getRow('operations', opCode) || {}).status) === 'جاري التنفيذ', _go.status + ' ' + JSON.stringify(_go.body).slice(0, 160)); }
   ok('فتح النقلة من عرض الوكيل', mk.status === 200 && !!opCode, mk.status + ' ' + JSON.stringify(mk.body).slice(0, 200));
   const evTrip1 = opCode ? D.db.prepare('SELECT event_at FROM op_stage_events WHERE op=? AND stage=1').get(opCode) : null;
   ok('TRIP-01: النقلة ابتدت بحدث «طلب» بنفس وقت الطلب', !!evTrip1 && String(evTrip1.event_at) === String(ev1 && ev1.event_at), JSON.stringify(evTrip1 || null));
@@ -259,6 +269,20 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const s12 = await stage(12); ok('«وصلت للتسليم» (١٢)', s12.status === 200, s12.status + ' ' + JSON.stringify(s12.body).slice(0, 160));
   // بوابة إثبات التسليم (stages.deliveryProofOk): مرفق POD على النقلة قبل تسجيل «تم التسليم»
   try { const K = require('../compute'); D.db.prepare("INSERT INTO attachments (entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('operations',?,?,'pod.pdf','application/pdf',1,'pod-store',?,'test')").run(opCode, K.POD_KIND, D.now()); } catch (e) { console.log('  (POD: ' + e.message + ')'); }
+  // ٣١ ديسمبر ٢٠٢٦: بوابة التسليم (delivergate) بتقفل «تم التسليم» والحساب مفتوح — بنسجّل تحصيل معتمد
+  // على ليدجر النقلة بمقدار المستحق بالظبط (نفس مصدر البوابة: سعر العميل، وإلا clientTotalDue) — سدّ الفيكستشر مش تعديل البوابة.
+  try { const K2 = require('../compute'); const PG2 = require('../paygate'); const _o = K2.computeAll().maps.ops.get(opCode);
+    const _due = Math.round(((Number(_o && _o.client_price) || PG2.clientTotalDue(_o)) + Number.EPSILON) * 100) / 100;
+    const _cur = String(((_o && _o.c_cur) || (D.getRow('operations', opCode) || {}).c_cur) || 'جنيه');
+    D.db.prepare("INSERT INTO ledger(code,date,type,party,operation,net,currency,review,void,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)").run('TX-WP09-COLL', D.now().slice(0, 10), 'تحصيل من عميل', 'PT-1', opCode, _due, _cur, 'معتمد', '', D.now());
+    D.bump(); console.log('  (تحصيل معتمد قبل التسليم: ' + _due + ' ' + _cur + ')'); } catch (e) { console.log('  (collection fixture: ' + e.message + ')'); }
+  // بوابة POD-MISSING-TWO-SOURCES (٣٠/١٢/٢٠٢٦): «تم التسليم» بتحتاج صورة POD **و** توقيع المستلم على البوليصة.
+  try {
+    let _b = D.db.prepare('SELECT id, version FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(opCode);
+    if (!_b) { const _id = D.db.prepare("INSERT INTO bols(bol_no,seal_no,verify_code,op_code,version,status,snapshot,lawyer_draft,issued_by,issued_at) VALUES(?,?,?,?,1,'valid','{}',0,'test',?)").run('DZL-WP09-1', 'S-WP09-1', 'X-WP09-1', opCode, D.now()).lastInsertRowid; _b = { id: _id, version: 1 }; }
+    D.db.prepare("INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at) VALUES(?,?,'receiver','مستلم — تيست','email_code',?)").run(_b.id, _b.version, D.now());
+    D.bump(); console.log('  (توقيع المستلم على البوليصة: bol ' + _b.id + ')');
+  } catch (e) { console.log('  (bol receiver signature fixture: ' + e.message + ')'); }
   const s13 = await stage(13); ok('«تم التسليم» (١٣)', s13.status === 200, s13.status + ' ' + JSON.stringify(s13.body).slice(0, 160));
 
   // إثبات التسليم (POD) — لازمة لعمولة الوكيل وللقفل المالي
