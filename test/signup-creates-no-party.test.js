@@ -17,8 +17,10 @@ const H = require('./_evharness').boot('signupparty');
 
   const p = u && u.party ? H.db.prepare('SELECT * FROM parties WHERE code=?').get(u.party) : null;
   H.ok('SIGNUP-CREATES-NO-PARTY · الطرف المبدئي موجود', !!p, 'مفيش صف في parties');
-  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد: «العميل الجديد بيتفتح على طول») — الطرف بقى معتمد ونشط من لحظة التسجيل.
-  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف «معتمد» و«نشط» من التسجيل', !!p && p.approval === 'معتمد' && p.status === 'نشط', p && (p.approval + ' / ' + p.status));
+  // ٣١ ديسمبر ٢٠٢٦: القاعدة النهائية هي PENDING-BUT-CAN-ORDER (٢٩ ديسمبر، onboard.js:118) — الطرف
+  // «نشط» عشان مفيش «الحساب موقوف»، والاعتماد «بانتظار الموافقة» لحد ما المراجعة تغيّره، والدور «بوابة»
+  // عشان يقدر يدخل ويطلب. فحص «معتمد من التسجيل» كان بيقيس نسخة أقدم من نفس القرار.
+  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف «بانتظار الموافقة» و«نشط» من التسجيل', !!p && p.approval === 'بانتظار الموافقة' && p.status === 'نشط', p && (p.approval + ' / ' + p.status));
   H.ok('SIGNUP-CREATES-NO-PARTY · دور الحساب بقى portal', !!(u && u.role === 'portal'), u && u.role);
 
   // الاعتماد: بيعيد استخدام نفس الطرف
