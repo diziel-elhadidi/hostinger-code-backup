@@ -1,0 +1,58 @@
+{
+  "note": "بنود التطبيقات (Flutter) وخريطة دليلها على فرع apps-server-1230. الهدف: أول ما نتيجة flutter test تيجي، كل بند يتقفل أو يفضل مفتوح بالسبب من غير قراءة كود تاني.",
+  "repo": "diziel-elhadidi/diziel-apps",
+  "branch": "instinct/apps-server-1230",
+  "commit": "cc230ea217226edbe15c8a193ad4748c5056a2ea",
+  "main_is_frozen_at": "3748b43",
+  "items": [
+    {
+      "item": "APP-CLIENT-SIGNUP-CLIENT-CLASS",
+      "evidence": "packages/diziel_core/lib/src/api/http_auth_repository.dart:225-226",
+      "test": "packages/diziel_core/test/signup_client_class_test.dart",
+      "close_when": "flutter test test/signup_client_class_test.dart أخضر"
+    },
+    {
+      "item": "APP-SUPPLIER-SIGNUP-SUPPLIER-CLASS",
+      "evidence": "packages/diziel_core/lib/src/api/http_auth_repository.dart:230-237",
+      "test": "packages/diziel_core/test/signup_supplier_class_test.dart",
+      "close_when": "flutter test test/signup_supplier_class_test.dart أخضر"
+    },
+    {
+      "item": "APP-AGENT-SIGNUP-TRACK",
+      "evidence": "packages/diziel_core/lib/src/api/http_auth_repository.dart:240-241 (contact = مجال الوكالة)",
+      "test": "packages/diziel_core/test/signup_agent_track_test.dart",
+      "close_when": "flutter test test/signup_agent_track_test.dart أخضر"
+    },
+    {
+      "item": "APP-SIGNUP-KIND-FIELDS",
+      "evidence": "packages/diziel_core/lib/src/api/http_auth_repository.dart (kind + accept_terms)",
+      "test": "packages/diziel_core/test/signup_options_test.dart",
+      "close_when": "flutter test test/signup_options_test.dart أخضر"
+    },
+    {
+      "item": "APP-DRIVER-SOS",
+      "evidence": "packages/diziel_core/lib/src/driver/sos_watcher.dart (موجود على الفرع وعلى main)",
+      "test": null,
+      "close_when": "محتاج تيست مخصص أو قياس سلوك — مش موجود في القائمة"
+    }
+  ],
+  "other_branch_tests": [
+    "packages/diziel_core/test/login_errors_test.dart",
+    "packages/diziel_core/test/client_screens_render_test.dart",
+    "packages/diziel_core/test/bols_screen_test.dart",
+    "packages/diziel_core/test/bol_decision_screen_test.dart",
+    "packages/diziel_core/test/eta_test.dart",
+    "packages/diziel_core/test/voice_order_test.dart",
+    "packages/diziel_core/test/voice_order_button_test.dart",
+    "packages/diziel_core/test/dues_screen_test.dart",
+    "packages/diziel_core/test/dues_pay_online_test.dart",
+    "packages/diziel_core/test/order_filters_test.dart",
+    "packages/diziel_core/test/order_templates_test.dart",
+    "packages/diziel_core/test/trip_share_test.dart",
+    "packages/diziel_core/test/fleet_board_state_test.dart",
+    "packages/diziel_core/test/twoway_rating_test.dart",
+    "packages/diziel_core/test/pending_test.dart",
+    "packages/diziel_core/test/dz_hijri_test.dart"
+  ],
+  "how_to_run": "على الشجرة: flutter test packages/diziel_core/test (أو flutter test <الملف>) — مش ممكن من هنا لعدم وجود toolchain"
+}
