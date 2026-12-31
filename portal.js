@@ -2236,7 +2236,7 @@ async function route(ctx) {
       if (p[1] === 'requests' && !p[3] && b && typeof b === 'object') {   // d43-values — UJ-BID-01: الفاليديتور لمسار الطلب نفسه بس، مش لمسارات فرعية زي requests/<code>/offers/<id>: قيم موحّدة + رفض المفاتيح الغريبة على مسار الطلبات
         const _up = String(b.unload_papers == null ? '' : b.unload_papers).trim();
         if (require('./statuskeys').isYes(_up)) b.unload_papers = PD.VALUES[0];
-        else if (require('./statuskeys').isYes(_up)) b.unload_papers = PD.VALUES[1];
+        else if (require('./statuskeys').isNo(_up)) b.unload_papers = PD.VALUES[1];   // UJ-ORDER-20: كان isYes مرتين ⇒ «لا» ترمي ٤٠٠ بدل «تسليم واتساب»
         else if (_up) { const _c = PD.canon(_up); if (!_c) throw bad('البوليصة: القيم المقبولة ' + PD.VALUES.join(' · ') + ' — و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.'); b.unload_papers = _c; }
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
