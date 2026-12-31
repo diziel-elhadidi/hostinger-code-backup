@@ -679,6 +679,28 @@ function bump() {
   _verCache = { v: 0, at: 0 };
   _testEnvCache = { at: 0, v: false };   // 2026-12-21: أي كتابة إعداد تلغي كاش isTestEnv فورًا (مش تستنى الثانية)
   try { _dropSetCache(); } catch (e) { }   // 2026-12-21: نفس الحكاية لكاش الإعدادات — من غيره حفظ إعداد ثم قراءته يرجّع القيمة القديمة
+  _scheduleWarm();
+}
+
+// PERF-01 (٣١ ديسمبر ٢٠٢٦ — تصميم main): computeAll بيتكاش على نسخة البيانات، فكل كتابة بتخلّي
+//   **الطلب اللي بعدها** يدفع الحساب كامل (١٦٠٠ms على برود) والباقي ياخد الكاش. الحل مش تغيير الأرقام:
+//   بعد كل كتابة بنعيد الحساب في الخلفية، فأول طلب من المستخدم بيلاقي الكاش جاهز.
+//   النسخة بتتحقق في computeAll نفسه (version-stamped)، فلو الكتابة اتكررت الحساب بيعيد من الأول
+//   على أحدث نسخة — ومفيش أي احتمال إن قراءة ترجع رقم قديم.
+let _warmT = null, _warmBusy = false;
+function _scheduleWarm() {
+  if (process.env.DZ_NO_WARM === '1') return;
+  if (_warmT) return;                                  // كتابات متتابعة = تسخين واحد
+  _warmT = setTimeout(() => {
+    _warmT = null;
+    if (_warmBusy) return _scheduleWarm();
+    _warmBusy = true;
+    setImmediate(() => {
+      try { require('./compute').computeAll(); } catch (e) { /* التسخين ما يفشّلش أي كتابة */ }
+      finally { _warmBusy = false; }
+    });
+  }, 25);
+  if (_warmT && typeof _warmT.unref === 'function') _warmT.unref();
 }
 
 // ---------- passwords / users ----------
