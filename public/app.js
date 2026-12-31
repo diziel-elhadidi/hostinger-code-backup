@@ -705,6 +705,9 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
   const fgMailMsg = h('p', { class: 'muted', style: 'margin:0 0 12px;line-height:1.8' });
   const fgEmailPane = h('div', { style: 'display:none' }, fgMailMsg, h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل المسجل على الحساب'), fgPhone), h('div', { class: 'field' }, h('label', {}, 'الإيميل الذي سيُضاف'), fgMailIn));
   const fgAddEmailBtn = h('div', { style: 'display:none;margin:8px 0 0;text-align:center' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { stage = 'fg-email'; err.textContent = ''; fgPhone.value = fgUser.value.trim(); fgMailMsg.textContent = 'اكتب رقم موبايلك المسجل على الحساب، والإيميل اللي عايز تضيفه. الإدارة هتفعّله، وبعدها استخدم «نسيت كلمة المرور».'; draw(); setTimeout(() => fgPhone.focus(), 30); } }, 'ضيف إيميل'));
+  // UI-291 (٣١ ديسمبر ٢٠٢٦): الدخول بكود على الإيميل كان **مكتوب ومالوش زرار** — loginByEmailCode
+  // موجودة والسيرفر عنده auth/otp والتطبيق بيستخدمه، بس شاشة الويب مكانتش بتناديها. الزرار ده بيربطها.
+  const emailCodeRow = h('div', { style: 'margin:10px 0 0;text-align:center' }, h('button', { type: 'button', class: 'otp-back', onclick: () => loginByEmailCode() }, 'ادخل بكود على الإيميل (بدون كلمة سر)'));
   const fgLink = h('div', { style: 'margin:10px 0 0;text-align:center' }, h('button', { type: 'button', class: 'otp-back', onclick: () => { stage = 'fg-req'; fgNoEmail = false; err.textContent = ''; fgMsg.textContent = 'اكتب بيانات حسابك. لو الحساب موجود هيوصله كود استرجاع على إيميله.'; draw(); setTimeout(() => fgUser.focus(), 30); } }, 'نسيت كلمة المرور؟'));
   const tick2 = () => { if (resendTimer) { clearTimeout(resendTimer); resendTimer = null; }
     if (resendLeft > 0) { resendLine2.replaceChildren(h('span', {}, `لم يصلك الكود؟ تقدر تطلبه تاني بعد ${resendLeft} ثانية`)); resendLeft--; resendTimer = setTimeout(tick2, 1000); }
@@ -795,7 +798,7 @@ async function loginByEmailCode() {
   p.addEventListener('keydown', e => e.key === 'Enter' && go()); emIn.addEventListener('keydown', e => e.key === 'Enter' && go());
   fgUser.addEventListener('keydown', e => e.key === 'Enter' && go()); fgPhone.addEventListener('keydown', e => e.key === 'Enter' && go()); fgMailIn.addEventListener('keydown', e => e.key === 'Enter' && go()); pw1.addEventListener('keydown', e => e.key === 'Enter' && go()); pw2.addEventListener('keydown', e => e.key === 'Enter' && go());
   mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-mark.png?v=20261206f', alt: 'Diziel', width: 92, height: 71 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
-    credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink, fgAddEmailBtn,
+    credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink, emailCodeRow, fgAddEmailBtn,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     // GOOGLE-INSTEAD-OF-EMAILCODE (قرار محمد ٢٩ ديسمبر ٢٠٢٦): «الدخول بكود على الإيميل» اتشال من شاشة الدخول،
     // ومكانه زرار «الدخول بجوجل» بعلامة جوجل الرسمية (صورة جوجل نفسها، مش رسم في الكود). الضغط بيفتح اختيار
