@@ -114,15 +114,19 @@ function build(truckPrice, opts) {
   const insuranceReserve = !c.ins_on ? 0 : (c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(_base * c.ins_reserve));
   const agent = hasAgent ? r2(_base * c.agent) : 0;
   const diesel = r2(_base * c.diesel);
-  clientPrice = r2(ownerNet + insuranceReserve + diesel + agent);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322853570 «والمصاريف تدخل»): مصاريف الطريق والإضافات **جوّه سعر العميل**،
+  // مش بند مارّ بيتضاف بعدين. كانت ناقصة ١٬٥٠٠ في المثال: العميل بيدفع الموديل + المصاريف.
+  const freightPrice = r2(ownerNet + insuranceReserve + diesel + agent);
+  clientPrice = r2(freightPrice + extras);
   // ٣١ ديسمبر ٢٠٢٦: «الفرق» بقى الفرق الحقيقي بين العميل والمالك (= ٢٣٪ من الأساس B = ٢٨٫٧٥٪ من المالك).
   // الإعداد client_markup_pct (٢٠٪) مابيحددش سعر العميل تاني — بيتعرض للعلم بس (markup_setting).
   const diff = r2(clientPrice - truck);
   const _markupEff = +((((+c.ins_reserve * (c.ins_on ? 1 : 0)) + (+c.diesel) + (hasAgent ? +c.agent : 0)) / (+c.truck_pct || 0.8))).toFixed(4);
-  const admin = r2(clientPrice * c.admin);            // إداري فوق سعر العميل
-  const freightBeforeVat = r2(clientPrice + admin);   // أجر النقل شامل الإداري
-  const preVat = r2(freightBeforeVat + extras);       // قبل الضريبة (الإضافات مارّة)
-  const vat = r2(preVat * c.vat);                     // ضريبة على الإجمالي اللي فيه الإداري
+  // الإداري ٣٪ على **أجر النقل** (سعر العميل ناقص المصاريف) — قرار محمد ٢٨ ديسمبر (ADMIN-BASE-SPLIT-VS-INVOICE).
+  const admin = r2(freightPrice * c.admin);
+  const freightBeforeVat = r2(clientPrice + admin);   // سعر العميل شامل الإداري (والمصاريف جوّاه)
+  const preVat = freightBeforeVat;                    // المصاريف مش بند إضافي — جوّه سعر العميل
+  const vat = r2(preVat * c.vat);                     // الضريبة على سعر العميل الكامل + الإداري
   const total = r2(preVat + vat);                     // إجمالي العميل
 
   const warnings = [];
@@ -133,14 +137,14 @@ function build(truckPrice, opts) {
   if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(_base * c.agent) + ') اتشال من سعر العميل');
   if (!c.ins_on) warnings.push('مفتاح التأمين مقفول (insurance_premium=off): احتياطي التأمين صفر ومفيش خصم من ديزل');
   else if (+c.ins_reserve === 0) warnings.push('التأمينات المحجوزة صفر — مفيش حجز على سعر العربية');
-  if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير markup ومن غير إداري');
+  if (extras > 0) warnings.push('مصاريف/إضافات ' + extras + ' جوّه سعر العميل: عليها ضريبة، ومن غير إداري (الإداري على أجر النقل بس)');
 
   // اختبار الإقفال: العربية + تأمينات + وكيل + ديزل = سعر العميل · والضريبة على (سعر العميل + الإداري + الإضافات)
-  const closes = r2(r2(r2(ownerNet + insuranceReserve) + agent) + diesel) === clientPrice;
+  const closes = r2(r2(r2(r2(ownerNet + insuranceReserve) + agent) + diesel) + extras) === clientPrice;
 
   return {
     ok: true, closes,
-    truck, diff, client_price: clientPrice, owner_net: ownerNet, insurance_reserve: insuranceReserve,
+    truck, diff, client_price: clientPrice, freight_price: freightPrice, owner_net: ownerNet, insurance_reserve: insuranceReserve,
     agent, diesel, diesel_plus_admin: r2(diesel + admin),
     admin, freight_before_vat: freightBeforeVat, extras, pre_vat: preVat, vat, total,
     pct: { markup: c.markup, markup_effective: _markupEff, truck_pct: c.truck_pct, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
@@ -188,20 +192,21 @@ function split(clientPrice, truckPrice, opts) {
   // ٣١ ديسمبر ٢٠٢٦: ديزل = الباقي (العميل − المالك − التأمين − الوكيل). لما سعر العميل يطلع من
   // المعادلة بالظبط (مالك × ١٫٢٨٧٥) الباقي = ٨٪ من الأساس بالقرش؛ ولما السعر المتفق يبعد عن
   // المعادلة (فوق أو تحت) الفرق كله بيروح لديزل — قاعدة محمد: «أي فرق بعد الوكيل يفضل مع ديزل».
+  const extras = r2(Math.max(0, +o.extras || 0));
+  const freight = r2(client - extras);            // أجر النقل = سعر العميل ناقص المصاريف
   const dieselRule = r2(_base * c.diesel);
   // سعر العميل بالقاعدة = مالك + الأنصبة — والفرق عنه هو الانحراف (مش markup الإعداد)
   const ruleDiff = r2((_base * ((c.ins_on ? c.ins_reserve : 0) + c.diesel + (hasAgent ? c.agent : 0))) + ((c.ins_on && c.ins_mode === 'fixed') ? (r2(c.ins_fixed) - (_base * c.ins_reserve)) : 0));
-  let diesel = r2(client - ownerNet - insuranceReserve - agent);
-  const admin = r2(client * c.admin);
-  const extras = r2(Math.max(0, +o.extras || 0));
-  const preVat = r2(client + admin + extras);
+  let diesel = r2(client - ownerNet - insuranceReserve - agent - extras);
+  const admin = r2(freight * c.admin);   // الإداري على أجر النقل بس (المصاريف جوّه سعر العميل من غير إداري)
+  const preVat = r2(client + admin);
   const vat = r2(preVat * c.vat);
   const warnings = [];
   if (r2(ruleDiff - diff) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + diff + ' والقاعدة ' + ruleDiff + ' (فرق ' + r2(diff - ruleDiff) + ')');
   if (diesel < 0) warnings.push('نصيب ديزل بالسالب (' + diesel + ') — الفرق أقل من التأمينات + الوكيل');
   return {
     ok: true, truck, diff, rule_diff: ruleDiff, deviation: r2(diff - ruleDiff),
-    client_price: client, owner_net: ownerNet, insurance_reserve: insuranceReserve, agent, diesel, diesel_rule: dieselRule,
+    client_price: client, freight_price: freight, owner_net: ownerNet, insurance_reserve: insuranceReserve, agent, diesel, diesel_rule: dieselRule,
     diesel_plus_admin: r2(diesel + admin), admin, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
     pct: { markup: c.markup, markup_effective: +(((((c.ins_on && c.ins_mode !== 'fixed') ? c.ins_reserve : 0) + c.diesel + (hasAgent ? c.agent : 0)) / (+c.truck_pct || 0.8))).toFixed(4), truck_pct: c.truck_pct, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
     insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed,

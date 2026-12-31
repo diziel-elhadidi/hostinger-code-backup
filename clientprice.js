@@ -199,16 +199,17 @@ function buildPrice(input, ctx) {
   // وإلا الوكيل بيتخصم من نصيب العربية (كان (١ − ١٨٪) بس ⇒ العربية بتطلع أقل من سعرها بـ٢٤١ جنيه).
   const _agentRate = (() => { try { return +(require('./pricelayer').ratesFor('single').agent_pct) || 0; } catch (e) { return 0; } })();
   const _denom = Math.max(0.01, 1 - rate - _agentRate);
-  // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
-  //   من غير سعر متفق عليه: سعر العميل = سعر العربية × (١ + ٢٠٪) — **مش gross-up** بالهامش القديم.
-  //   والفرق بيتوزع: تأمينات محجوزة ١٠٪ من الفرق · وكيل ٢٪ من سعر العربية · والباقي عمولة ديزل.
+  // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103 — قرار محمد 322853570): من غير سعر متفق عليه، سعر العميل
+  //   بييجي من moneyrule.build على الموديل: المالك + تأمين ١٣٪ + ديزل ٨٪ + وكيل ٢٪ على الأساس
+  //   (المالك ÷ ٠٫٨٠) = المالك × ١٫٢٨٧٥، **والمصاريف جوّاه**. الزيادة ٢٠٪ القديمة اتلغت.
+  //   الإداري ٣٪ على أجر النقل بس (سعر العميل ناقص المصاريف).
   const MR = require('./moneyrule');
   const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value };
   // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،
   // وإلا الحساب كان بياخد الافتراضي بدل اللي في شاشة الإعدادات.
   const _mrSettings = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
   const _mr = agreedTotal != null ? null : MR.build(supplier, { extras: extrasSum, hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
-  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر القاعدة (سعر العربية + ٢٠٪ + الإضافات)
+  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر الموديل ١٠٣ (والمصاريف جوّاه)
   const beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
     : (_mr && _mr.ok ? _mr.client_price : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2));

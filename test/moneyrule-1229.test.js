@@ -36,11 +36,13 @@ function oracle(owner, o) {
   const ins = !x.ins_on ? 0 : (x.ins_mode === 'fixed' ? x.ins_fixed : r2(B * x.ins_reserve));
   const agent = x.hasAgent ? r2(B * x.agent) : 0;
   const diesel = r2(B * x.diesel);
-  const client = r2(owner + ins + diesel + agent);
-  const admin = r2(client * x.admin);
-  const preVat = r2(client + admin + x.extras);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد «والمصاريف تدخل»): المصاريف جوّه سعر العميل، والإداري على أجر النقل بس.
+  const freight = r2(owner + ins + diesel + agent);
+  const client = r2(freight + x.extras);
+  const admin = r2(freight * x.admin);
+  const preVat = r2(client + admin);
   const vat = r2(preVat * x.vat);
-  return { B: r2(B), owner: r2(owner), ins, agent, diesel, client, admin, preVat, vat, total: r2(preVat + vat) };
+  return { B: r2(B), owner: r2(owner), ins, agent, diesel, freight, client, admin, preVat, vat, total: r2(preVat + vat) };
 }
 const same = (got, want, label) => {
   ok(r2(got.owner_net) === want.owner && r2(got.insurance_reserve) === want.ins && r2(got.diesel) === want.diesel
@@ -109,13 +111,14 @@ ok(fx.closes === true, 'بيقفل');
 ok(!fx.warnings.some((w) => /النسبة المتوقعة/.test(w)), 'مفيش تحذير كاذب عن نسبة ديزل (الديزل ٨٪ من الأساس في كل الأوضاع)', fx.warnings);
 
 // ---------------------------------------------------------------------------
-console.log('\n== ٦) الإضافات مارّة: على العميل بسعرها، من غير إداري ولا نسبة');
+console.log('\n== ٦) المصاريف جوّه سعر العميل (قرار محمد ٣١ ديسمبر «والمصاريف تدخل»)');
 const ex = MR.build(16400, { settings: { insurance_premium: 'on' }, extras: 1500 });
-same(ex, oracle(16400, { extras: 1500 }), 'إضافات ١٬٥٠٠ — مطابق للمعادلة');
-eq(r2(ex.client_price), r2(onB.client_price), 'سعر العميل (أجر النقل) مااتغيرش من الإضافات');
-eq(r2(ex.admin), r2(onB.admin), 'الإداري على أجر النقل بس');
-eq(r2(ex.pre_vat), r2(onB.pre_vat + 1500), 'قبل الضريبة زاد بسعر الإضافة');
-ok(ex.closes === true, 'الإقفال لسه على صفر مع الإضافات');
+same(ex, oracle(16400, { extras: 1500 }), 'مصاريف ١٬٥٠٠ — مطابق للمعادلة');
+eq(r2(ex.client_price), r2(onB.client_price + 1500), 'سعر العميل زاد بسعر المصاريف (مش بند مارّ)');
+eq(r2(ex.admin), r2(onB.admin), 'الإداري على أجر النقل بس — المصاريف مش في وعاءه');
+eq(r2(ex.freight_price), r2(onB.client_price), 'أجر النقل لوحده زي ما هو');
+eq(r2(ex.pre_vat), r2(ex.client_price + ex.admin), 'قبل الضريبة = سعر العميل الكامل + الإداري');
+ok(ex.closes === true, 'الإقفال: المالك + الأنصبة + المصاريف = سعر العميل');
 
 // ---------------------------------------------------------------------------
 console.log('\n== ٧) النسب من الإعدادات مش من الكود');

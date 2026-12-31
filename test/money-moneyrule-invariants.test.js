@@ -93,9 +93,11 @@ ok(b.total === r2(b.pre_vat + b.vat), '٧) الإجمالي = قبل الضري�
 
 // ٨) الإضافات مارّة: بتتضاف على العميل من غير markup ولا إداري
 const ex = MR.build(16400, { settings: ON, extras: 500 });
-ok(ex.pre_vat === r2(b.pre_vat + 500), '٨) الإضافة زوّدت قبل الضريبة بالمبلغ بالظبط', (ex.pre_vat - b.pre_vat));
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد «والمصاريف تدخل»): الإضافة جوّه سعر العميل، والإداري على أجر النقل بس.
+ok(ex.client_price === r2(b.client_price + 500), '٨) الإضافة زوّدت سعر العميل بالمبلغ بالظبط', ex.client_price + ' / ' + b.client_price);
 ok(ex.admin === b.admin, '٨) ومزوّدتش الإداري', ex.admin + ' / ' + b.admin);
-ok(ex.client_price === b.client_price, '٨) ومغيّرتش سعر العميل', ex.client_price);
+ok(ex.freight_price === b.client_price, '٨) وأجر النقل لوحده مااتغيرش', ex.freight_price + ' / ' + b.client_price);
+ok(ex.pre_vat === r2(ex.client_price + ex.admin), '٨) وقبل الضريبة = سعر العميل الكامل + الإداري', ex.pre_vat);
 
 // ٩) مفيش سعر عربية ⇒ مفيش حساب
 ok(MR.build(0, { settings: {} }).ok === false, '٩) سعر صفر ⇒ مرفوض');
