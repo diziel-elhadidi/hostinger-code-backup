@@ -2,6 +2,9 @@
 // أي فرق ≠ ٠ يفشّل. ثلاث حالات: نقلة مرجعية · نقلة بإعفاء تأمين · نقلة إداري بس (بدون تأمين).
 const H = require('./_evharness').boot('ujv-cinv-invoice-parity');
 const D = H.D, K = require('../compute');
+// ٣١ ديسمبر ٢٠٢٦ (CLIENT-PRICE-SINGLE): العميل بيدفع سعر واحد فيه الإداري والتأمين — الفاتورة مابتفصلهمش
+//   ومابضيفهمش. القديم: إجمالي ٧٣٬٧١٣٫٣٠ (٦١٥٠٠ + تأمين ١٥٠٠ + إداري ١٨٤٥ + ضريبة) · الجديد: ٧٠٬١١٠
+//   (٦١٥٠٠ + ضريبة ٨٦١٠) · السبب: قرار main — تعريف واحد لـclient_price، ومصدر واحد للوعاء الضريبي.
 const assert = require('assert');
 // النقلة المرجعية فيها تأمين ١٥٠٠ ⇒ مفتاح القسط لازم يكون مفتوح (الافتراضي مقفول — قرار محمد ٢٨ ديسمبر)
 H.D.setSetting('insurance_premium', 'on'); if (H.D.bump) H.D.bump();
@@ -26,9 +29,9 @@ assert.strictEqual(r.hasAdminLine, false, 'مفيش سطر «رسوم إداري
 assert.strictEqual(r.sumLines, Number(r.inv.subtotal), 'مجموع السطور = قبل الضريبة بالقرش');
 assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'المرجعية: cinv ' + r.cinv + ' = الفاتورة ' + r.inv.total);
 // قرار محمد ٢٨ ديسمبر: الإجمالي المرجعي ٧٢٬٦٦٠٫٦٧ · الوعاء الضريبي = سعر العميل + التأمين + الإداري
-assert.strictEqual(Number(r.inv.total), 73713.30, 'الإجمالي المرجعي ٧٣٧١٣٫٣٠ (٦١٥٠٠ + ١٥٠٠ + إداري ١٨٤٥ + ضريبة ٨٨٦٨٫٣٠) — الفعلي ' + r.inv.total);
-assert.strictEqual(Number(r.inv.subtotal), 64845.00, 'قبل الضريبة = ٦١٥٠٠ + ١٥٠٠ + إداري ١٨٤٥ = ٦٤٨٤٥٫٠٠ — الفعلي ' + r.inv.subtotal);
-assert.strictEqual(Number(r.inv.vat_amount), 8868.30, 'الضريبة ٨٨٦٨٫٣٠ (١٤٪ على ٦١٥٠٠ + إداري، بدون تأمين) — الفعلي ' + r.inv.vat_amount);
+assert.strictEqual(Number(r.inv.total), 70110.00, 'الإجمالي المرجعي ٧٠١١٠ (٦١٥٠٠ + ضريبة ٨٦١٠ — الإداري والتأمين جوّه السعر) — الفعلي ' + r.inv.total);
+assert.strictEqual(Number(r.inv.subtotal), 61500.00, 'قبل الضريبة = سعر العميل ٦١٥٠٠ (فيه الإداري والتأمين) — الفعلي ' + r.inv.subtotal);
+assert.strictEqual(Number(r.inv.vat_amount), 8610.00, 'الضريبة ٨٦١٠ (١٤٪ على ٦١٥٠٠) — الفعلي ' + r.inv.vat_amount);
 assert.strictEqual(r.admin, 1845.00, 'الإداري ١٨٤٥٫٠٠ (٣٪ × ٦١٥٠٠) — الفعلي ' + r.admin);
 assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'المرجعية: مجموع السطور = الإجمالي قبل الضريبة');
 out.reference = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };

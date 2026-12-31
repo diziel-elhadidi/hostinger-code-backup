@@ -1,6 +1,9 @@
 // UJ-EXPENSES-ON-INVOICE — قرار محمد ٢٨ ديسمبر ٢٠٢٦ (285218500):
 // «مصاريف على العميل» تدخل الفاتورة: سطر لكل نوع، جوّه الوعاء الضريبي، وعلامة «في انتظار تأكيد المبلغ»
 // طول ما المبلغ مش متأكد. اللي «على الشركة» مايدخلش فاتورة العميل. الإداري والعمولة مايتحسبوش عليها.
+// ٣١ ديسمبر ٢٠٢٦ (CLIENT-PRICE-SINGLE): client_price بقى فيه الإداري — الفاتورة مابتفصلوش سطر ومابضيفوش تاني.
+//   القديم: كنترول ٦٣٬٣٤٥ / ٧٢٬٢١٣٫٣٠ (العميل + إداري ١٬٨٤٥) · الجديد: ٦١٬٥٠٠ / ٧٠٬١١٠ (الإداري جوّه السعر).
+//   السبب: قرار main — العميل بيدفع سعر واحد فيه كل حاجة، والفاتورة بتفصّله. نفس رقم cinv والفاتورة في ujv-cinv-invoice-parity.
 const H = require('./_evharness').boot('ujv-expenses-on-invoice');
 const D = H.D, K = require('../compute'), IV = require('../invoices');
 const assert = require('assert');
@@ -20,17 +23,17 @@ function trip(sfx, exps) {
 }
 // ١) كنترول: من غير مصاريف
 const c = trip('C0', []);
-assert.strictEqual(Number(c.inv.subtotal), 63345.00, 'كنترول: قبل الضريبة ٦٣٣٤٥ — الفعلي ' + c.inv.subtotal);
-assert.strictEqual(Number(c.inv.total), 72213.30, 'كنترول: الإجمالي ٧٢٢١٣٫٣٠ — الفعلي ' + c.inv.total);
+assert.strictEqual(Number(c.inv.subtotal), 61500.00, 'كنترول: قبل الضريبة ٦١٥٠٠ — الفعلي ' + c.inv.subtotal);
+assert.strictEqual(Number(c.inv.total), 70110.00, 'كنترول: الإجمالي ٧٠١١٠ — الفعلي ' + c.inv.total);
 // ٢) مصروف على العميل: سطر + علامة + الإجمالي زاد بمقداره + الإداري ماتغيّرش
 const a = trip('C1', [{ kind: 'تفريغ', bearer: 'customer', amount: 2000 }]);
 const expLine = a.lines.filter((l) => /تفريغ/.test(String(l.description)));
 assert.strictEqual(expLine.length, 1, 'مصروف العميل: سطر واحد — الفعلي ' + expLine.length);
 assert.strictEqual(Number(expLine[0].line_total), 2000, 'سطر المصروف = ٢٠٠٠ — الفعلي ' + expLine[0].line_total);
 assert.strictEqual(String(expLine[0].description).indexOf('في انتظار تأكيد المبلغ') >= 0, true, 'العلامة موجودة على السطر: ' + expLine[0].description);
-assert.strictEqual(Number(a.inv.subtotal), 65345.00, 'قبل الضريبة زاد ٢٠٠٠ = ٦٥٣٤٥ — الفعلي ' + a.inv.subtotal);
-assert.strictEqual(Number(a.inv.vat_amount), 9148.30, 'الضريبة ١٤٪ على ٦٥٣٤٥ = ٩١٤٨٫٣٠ (المصروف جوّه الوعاء) — الفعلي ' + a.inv.vat_amount);
-assert.strictEqual(Number(a.inv.total), 74493.30, 'الإجمالي زاد بمقدار المصروف + ضريبته — الفعلي ' + a.inv.total);
+assert.strictEqual(Number(a.inv.subtotal), 63500.00, 'قبل الضريبة زاد ٢٠٠٠ = ٦٣٥٠٠ — الفعلي ' + a.inv.subtotal);
+assert.strictEqual(Number(a.inv.vat_amount), 8890.00, 'الضريبة ١٤٪ على ٦٣٥٠٠ = ٨٨٩٠ (المصروف جوّه الوعاء) — الفعلي ' + a.inv.vat_amount);
+assert.strictEqual(Number(a.inv.total), 72390.00, 'الإجمالي زاد بمقدار المصروف + ضريبته — الفعلي ' + a.inv.total);
 assert.strictEqual(a.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند (٢٨٢٥٠٣٥٦٦) — الإداري جوّه سطر النقل');
 const _lsum = Math.round(a.lines.reduce((s2, l) => s2 + Number(l.line_total), 0) * 100) / 100;
 assert.strictEqual(_lsum, Number(a.inv.subtotal), 'مجموع سطور المستند = قبل الضريبة بالقرش — ' + _lsum + ' مقابل ' + a.inv.subtotal);
@@ -39,8 +42,8 @@ assert.strictEqual(Number(a.o.cinv), Number(a.inv.total), 'cinv = الفاتور
 // ٣) مصروف على الشركة: مفيش سطر ومفيش تغيير في الفاتورة
 const b = trip('C2', [{ kind: 'تحميل', bearer: 'company', amount: 3000 }]);
 assert.strictEqual(b.lines.some((l) => /تحميل/.test(String(l.description))), false, 'مصروف الشركة مش على فاتورة العميل');
-assert.strictEqual(Number(b.inv.subtotal), 63345.00, 'مصروف الشركة ماتغيّرش قبل الضريبة — الفعلي ' + b.inv.subtotal);
-assert.strictEqual(Number(b.inv.total), 72213.30, 'مصروف الشركة ماتغيّرش الإجمالي — الفعلي ' + b.inv.total);
+assert.strictEqual(Number(b.inv.subtotal), 61500.00, 'مصروف الشركة ماتغيّرش قبل الضريبة — الفعلي ' + b.inv.subtotal);
+assert.strictEqual(Number(b.inv.total), 70110.00, 'مصروف الشركة ماتغيّرش الإجمالي — الفعلي ' + b.inv.total);
 // ٤) بعد تأكيد المبلغ: العلامة اتشالت + البصمة اتغيّرت
 const fpBefore = String(a.inv.fingerprint || '');
 assert.strictEqual(fpBefore.length > 0, true, 'الفاتورة ليها بصمة قبل التأكيد');
