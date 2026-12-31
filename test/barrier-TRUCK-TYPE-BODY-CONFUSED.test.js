@@ -35,13 +35,13 @@ const post = (body) => B.call('POST', '/api/trucks', { cookie: CK, body });
 
   // (٢) النوع المعتمد + الجسم في حقله ⇒ مقبول ومتخزنين منفصلين
   {
-    const r = await post({ head_plate: 'ط ب ٥٠٠١', type: 'تريلا', body_type: 'ستارة', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });
+    const r = await post({ head_plate: 'ط ب ٥٠٠١', type: 'تريلا', body_type: 'ستائر', head_exp: '2028-12-31', insurance_exp: '2028-12-31' });
     T.ok(r.status === 200 || r.status === 201, '٢ · تريلا + جسم ستائر ⇒ مقبول', r.status + ' ' + String(r.body).slice(0, 140));
     const newCode = (r.json && (r.json.code || r.json.id)) || null;
     row = (newCode ? B.D.db.prepare('SELECT id, code, type, body_type FROM trucks WHERE code=?').get(String(newCode)) : null)
       || B.D.db.prepare("SELECT id, code, type, body_type FROM trucks ORDER BY id DESC LIMIT 1").get() || {};
     T.ok(String(row.type) === 'تريلا', '٢ · النوع اتخزن «تريلا»', row.type);
-    T.ok(/ستار/.test(String(row.body_type || '')), '٢ · والجسم اتخزن في body_type', row.body_type);
+    T.ok(/ستائ/.test(String(row.body_type || '')), '٢ · والجسم اتخزن في body_type', row.body_type);
   }
 
   // (٣) الأنواع المعتمدة التلاتة بتعدي
