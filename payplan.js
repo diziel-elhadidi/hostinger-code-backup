@@ -296,7 +296,7 @@ function cancel(opCode, opts) {
   if (state === ST.credit) {
     const op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode));
     let party = op ? String(op.supplier_snap || '') : '';
-    try { const of = op && op.offer ? D.db.prepare('SELECT client FROM offers WHERE code=?').get(op.offer) : null; if (of && of.client) party = String(of.client); } catch (e) {}
+    try { const of = op && op.offer ? D.db.prepare('SELECT client FROM offers WHERE code=?').get(op.offer) : null; if (of && of.client) party = String(of.client); } catch (e) { try { require('./auditfail').write({ action: 'payplan_offer_client_lookup_failed', entity: 'operations', entity_id: String(opCode || '') }, e); } catch (_) {} }
     D.db.prepare('INSERT INTO dz_party_credit(party,op_code,amount,reason,created_at) VALUES(?,?,?,?,?)').run(party, String(opCode), N(dep.paid_amount || dep.amount), why, now());
   }
   try { require('./actionlog').log({ action: 'payplan_cancel', entity: 'dz_trip_payplan', entity_id: String(dep.id), detail: why, before: { status: dep.status }, after: { status: state } }); } catch (e) { process.stderr.write('payplan log: ' + (e && e.message) + '\n'); }   // 2026-12-21: سجل التدقيق كان بيفشل في صمت

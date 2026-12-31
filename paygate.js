@@ -308,7 +308,8 @@ function guardMove(opCode, u, input, comp) {
   let _go = { ok: false, allowed: false };
   try { _go = require('./gateoverride').decide(u, input, opCode, r); } catch (e) { _go = { ok: false, allowed: false }; }
   if (_go.ok) {
-    try { if (typeof _go.log === 'function') _go.log(); } catch (e) { }
+    // SILENT-CATCHES-MONEY (١ يناير ٢٠٢٧): فشل تسجيل تجاوز بوابة التحصيل مايتبلعش — بيتكتب في auditfail.
+    try { if (typeof _go.log === 'function') _go.log(); } catch (e) { try { require('./auditfail').write({ action: 'paygate_override_log_failed', entity: 'operations', entity_id: String(opCode || '') }, e); } catch (_) {} }
     return Object.assign({ override: true }, r);
   }
   if (m === 'warn') {
