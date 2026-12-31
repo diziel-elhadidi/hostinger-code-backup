@@ -111,7 +111,7 @@ const hours = () => String(D.getSettings().company_hours || '').trim();
 const ALWAYS = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' };
 const open247 = () => /24/.test(hours());
 function orgLd(base) {
-  const S = D.getSettings(); const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: brandT(), alternateName: [legal(), 'Spider Network'].filter(Boolean), url: base + '/', logo: base + '/icons/site-512.png',
+  const S = D.getSettings(); const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: brandT(), alternateName: [legal()].filter(Boolean), url: base + '/', logo: base + '/icons/site-512.png',
     description: 'وسيط شحن بري للبضائع في مصر: ' + (pricesOn() ? 'سعر استرشادي من الحاسبة، و' : '') + 'تتبع مباشر للشاحنة لحد التسليم.',   /* UI-198: مفيش وعد بسعر والأسعار مقفولة */ areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
   const tel = intlPhone(S.company_phone || S.emergency_whatsapp); if (tel) { o.telephone = tel; o.contactPoint = { '@type': 'ContactPoint', telephone: tel, contactType: 'customer service', areaServed: 'EG', availableLanguage: ['ar'] }; if (open247()) o.contactPoint.hoursAvailable = ALWAYS; }
   const ad = addr(); if (ad) { o['@type'] = ['Organization', 'LocalBusiness']; o.address = ad; }

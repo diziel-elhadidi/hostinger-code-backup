@@ -8323,7 +8323,7 @@ async function pageSalesQuote(main, code) {
   const [m, q0, parties, leadsAll] = await Promise.all([api('sales-quotes/meta'), isNew ? null : api('sales-quotes/' + encodeURIComponent(code)), load('parties').catch(() => []), S.meta.entities.leads ? load('leads').catch(() => []) : []]);
   const clients = (parties || []).filter(p => String(p.type || '').startsWith('عميل')); const leads = (leadsAll || []).filter(l => !l.client);   // الفرصة اللي اتحوّلت لعميل بتظهر كعميل
   const tSub = (t, v) => t.replace('{validity}', `${v} يومًا`);
-  const q = q0 || { brand: 'SNT', status: 'مسودة', client: null, lead: null, info: { basis: 'للرحلة' }, client_name: '', client_en: '', attn: '', date: todayISO(), validity: 15, cover1: 'خدمات النقل', cover2: 'الثقيل لمنتجاتكم', lead_text: '', letter: m.letter, note: 'جميع الأسعار بالجنيه المصري للرحلة الواحدة.', subtitle: '', terms: m.def_terms.map(i => tSub(m.terms[i], 15)), lines: [{ from: '', to: '', truck: '', price: null }], can_edit: m.can_write };
+  const q = q0 || { brand: 'ديزل', status: 'مسودة', client: null, lead: null, info: { basis: 'للرحلة' }, client_name: '', client_en: '', attn: '', date: todayISO(), validity: 15, cover1: 'خدمات النقل', cover2: 'الثقيل لمنتجاتكم', lead_text: '', letter: m.letter, note: 'جميع الأسعار بالجنيه المصري للرحلة الواحدة.', subtitle: '', terms: m.def_terms.map(i => tSub(m.terms[i], 15)), lines: [{ from: '', to: '', truck: '', price: null }], can_edit: m.can_write };
   if (isNew && pre) { const c = pre.get('client') && clients.find(x => x.code === pre.get('client')), l = pre.get('lead') && leads.find(x => x.code === pre.get('lead')); if (c) { q.client = c.code; q.client_name = c.name; } else if (l) { q.lead = l.code; q.client_name = l.name; } }
   q.info = Object.assign({ basis: 'للرحلة' }, q.info || {});
   const ro = !q.can_edit || q.status !== 'مسودة'; let dirty = false;
@@ -8461,7 +8461,7 @@ async function pageSalesQuote(main, code) {
     h('section', { class: 'panel' }, h('h4', {}, '2. الخطوط والأسعار'), box, h('div', { class: 'sq-legend' }, h('span', {}, h('i', { style: 'background:var(--good,#16794A)' }), 'آخر سعر من السجل'), h('span', {}, h('i', { style: 'background:var(--info-fg,#1E5A9A)' }), 'خط جديد: سعر من حاسبة التسعير'), h('span', {}, h('i', { style: 'background:var(--gold,#C6952D)' }), 'سعر معدّل يدوياً'))),
     h('details', { class: 'panel' }, h('summary', {}, h('b', {}, '3. نصوص الطباعة'), h('small', { class: 'muted' }, ' — الغلاف والخطاب واسم العميل بالإنجليزي')),
       h('div', { class: 'grid', style: 'margin-top:10px' }, fld('اسم العميل بالإنجليزي', inp('client_en'), h('small', { class: 'muted' }, 'يظهر في خانة توقيع العميل')), fld('عنوان الغلاف (السطر الأبيض)', inp('cover1')), fld('عنوان الغلاف (السطر الدهبي)', inp('cover2')), fld('سطر فوق الجدول (اختياري)', inp('subtitle', { attrs: { placeholder: 'مثلاً: التحميل من المنطقة الصناعية الثالثة – العاشر من رمضان' } })), fld('ملاحظة تحت الجدول', inp('note'))),
-      fld('وصف الغلاف', inp('lead_text', { ta: true, rows: 2 })), fld('نص الخطاب (بعد «يسعدنا في الشبكة العنكبوتية للنقل الثقيل (SNT)»)', inp('letter', { ta: true, rows: 3 }))),
+      fld('وصف الغلاف', inp('lead_text', { ta: true, rows: 2 })), fld('نص الخطاب (بعد «يسعدنا في ديزل»)', inp('letter', { ta: true, rows: 3 }))),
     h('section', { class: 'panel' }, h('h4', {}, '4. الشروط والأحكام'), h('p', { class: 'muted', style: 'margin:-6px 0 10px;font-size:13px' }, 'هذه الشروط خاصة بهذا العرض ويمكن تعديلها بالكامل.'), termsBox),
     err, h('div', { class: 'actions sq-acts' }, acts));
   drawLines();
@@ -8858,7 +8858,7 @@ async function pageBol(main, bolNo) {
   loadCopy(ui.copy && tabBtns[ui.copy] ? ui.copy : 'client');
 }
 
-// ---------- عرض السعر بشكل SNT: 4 صفحات A4 (غلاف / عن الشركة / جدول الأسعار / الشروط والتوقيعين) ----------
+// ---------- عرض السعر بشكل ديزل: 4 صفحات A4 (غلاف / عن الشركة / جدول الأسعار / الشروط والتوقيعين) ----------
 // الصفحة نفسها public/snt-quote.html، والبيانات بتتبعت لها من هنا عبر localStorage.
 const SNT_VEH_EN = [['لوبد', 'LOWBED TRAILER'], ['تريلا', 'TRAILER'], ['ترلة', 'TRAILER'], ['دبابة', 'TANKER'], ['قلاب', 'TIPPER']];
 function sntQuote(f) {
