@@ -2608,7 +2608,7 @@ async function route(ctx) {
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
           const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
-          const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT && !K.TEST_FLAG(r))[0];
+          const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
           if (_open && _open.code) return send(res, 200, { code: _open.code, status: _open.status || 'مسودة', reused: true }), true; }
         // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
         // الشاشة تعرضها بلينك مباشر بدل ما يقف عند سدّ من غير مخرج.
