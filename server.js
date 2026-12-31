@@ -682,7 +682,12 @@ function prepare(e, input, u, existing, opts = {}) {
   // العميل مش بيسأل عن شروط السداد ولا وسيلتها (الاثنين بيتحددوا وقت التسعير)، فالإجبار عليه كان بيمنع البوابة كلها.
   // الإجبار شغّال على إنشاء/تعديل العرض من الستاف والـAPI.
   const _portalIntake = e === 'offers' && u && String(u.role || '') === 'portal';
-  for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && !_draftOffer && !_portalIntake && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
+  // قرار محمد ٣١ ديسمبر ٢٠٢٦: الـPUT اللي مابيغيّرش غير «status» مستثنى من إجبار شروط السداد —
+  // الحركة «مرسل للعميل ← تفاوض ← تم الاتفاق» تفضل شغالة على العروض القديمة. أي حقل زيادة في
+  // الجسم ⇒ الإجبار شغال. الاستثناء حرفي: مفتاح واحد بالظبط هو status على صف موجود.
+  const _inputKeys = Object.keys(input || {}).filter((k) => k !== 'code' && String(k).charAt(0) !== '_');
+  const _statusOnly = e === 'offers' && !!existing && _inputKeys.length === 1 && _inputKeys[0] === 'status';
+  for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && !_draftOffer && !_portalIntake && !_statusOnly && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
   ID.check(e, full, existing, comp, bad);   // ممنوع تكرار الموبايلات واللوحات والأرقام القومية وأسماء الشركات
   // بند 10: السائق مايمسكش رحلتين نشطين في نفس الوقت — رفض من السيرفر على كل مسارات الحفظ (إنشاء/تعديل/إسناد جماعي)
   // 2026-12-09 (I1): تأمين البضاعة — مبلغ التأمين مرفوض من غير شركة تأمين مسجلة على النقلة

@@ -49,8 +49,8 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
 
   // ٥) عرض قديم (اتسجل قبل الإجبار) ⇒ يتسيب زي ما هو، ويتطلب عند أول تعديل
   const code = 'ORD-LEGACY-T1';
-  s.D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,status,price,pay_terms,pay_method,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-    .run(code, '2026-12-01', 'CL-TM', 'القاهرة', 'أسوان', 'مسجل', 4000, null, null, now, now);
+  s.D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,status,price,unit,calc,qty_plan,pay_terms,pay_method,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(code, '2026-12-01', 'CL-TM', 'القاهرة', 'أسوان', 'مسجل', 4000, 'طن', 'بالوزن (طن)', 20, null, null, now, now);
   const legacy = s.D.db.prepare('SELECT pay_terms,pay_method FROM offers WHERE code=?').get(code);
   ok(legacy && legacy.pay_terms == null, 'العرض القديم بدون شروط فضل زي ما هو (مفيش تصحيح جماعي)', JSON.stringify(legacy || null));
   const editLegacy = await put(code, { notes: 'أول تعديل', unit: 'طن', calc: 'بالوزن (طن)', qty_plan: 20 });
@@ -59,6 +59,23 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
   const editOk = await put(code, { notes: 'أول تعديل', unit: 'طن', calc: 'بالوزن (طن)', qty_plan: 20, pay_terms: 'credit30', pay_method: 'تحويل بنكي' });
   console.log('  (تعديل بشروط: ' + editOk.st + ' ' + editOk.t.slice(0, 120) + ')');
   ok(editOk.st === 200, 'نفس التعديل بشروط ووسيلة بيعدي', 'status=' + editOk.st);
+
+  // ٥ب) تغيير الحالة بس على عرض قديم ⇒ بيعدي (قرار محمد ٣١ ديسمبر ٢٠٢٦: الحركة مرسل ← تفاوض ← تم الاتفاق)
+  const code2 = 'ORD-LEGACY-T2';
+  s.D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,status,price,unit,calc,qty_plan,pay_terms,pay_method,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(code2, '2026-12-01', 'CL-TM', 'القاهرة', 'أسوان', 'جديد', 4000, 'طن', 'بالوزن (طن)', 20, null, null, now, now);
+  const st1 = await put(code2, { status: 'مرسل للعميل' });
+  const rowSt1 = s.D.db.prepare('SELECT status,pay_terms FROM offers WHERE code=?').get(code2);
+  console.log('  (حالة بس: ' + st1.st + ' · المخزون=' + rowSt1.status + ')');
+  ok(st1.st === 200 && rowSt1.status === 'مرسل للعميل', 'تغيير الحالة بس على عرض قديم من غير شروط بيعدي', st1.st + ' · ' + rowSt1.status);
+  const st2 = await put(code2, { status: 'تفاوض' });
+  const rowSt2 = s.D.db.prepare('SELECT status FROM offers WHERE code=?').get(code2);
+  ok(st2.st === 200 && rowSt2.status === 'تفاوض', 'الحالة اللي بعدها كمان بتعدي', st2.st + ' · ' + rowSt2.status);
+  // ونفس الصف لو الحالة معاها أي حقل تاني ⇒ الإجبار شغال
+  const st3 = await put(code2, { status: 'تم الاتفاق', notes: 'مع ملاحظة' });
+  const rowSt3 = s.D.db.prepare('SELECT status FROM offers WHERE code=?').get(code2);
+  console.log('  (حالة + حقل: ' + st3.st + ' · المخزون=' + rowSt3.status + ')');
+  ok(st3.st === 400 && rowSt3.status === 'تفاوض', 'حالة مع أي حقل تاني ⇒ الإجبار شغال (الاستثناء حرفي)', st3.st + ' · ' + rowSt3.status);
 
   // ٦) المسودة مستثناة (معالج الطلب بيحفظ خطوة بخطوة) — الإجبار بيتأجل لحد الإرسال
   const draft = await post(Object.assign({}, base, { status: 'مسودة' }));
