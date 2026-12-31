@@ -754,7 +754,7 @@ async function loginByEmailCode() {
   try {
     await api('auth/otp/verify', { method: 'POST', body: { email: em, code: String(code || '').trim() } });
     toast(tr('تم الدخول'));
-    await boot();
+    await boot(); dzLoginNext();   // DEF-321: الدخول بكود الإيميل كان بيتجاهل ?next
   } catch (e) { toast(tr(e.message), true); }
 }
   const go = async () => { err.textContent = '';
@@ -15333,7 +15333,7 @@ async function googleButton(el, clientId, kindFn, errEl) {
           catch (e2) { if (e2 && e2.data && e2.data.need_email_otp) { lastErr = e2; continue; } throw e2; }
         }
       }
-      await boot();
+      await boot(); dzLoginNext();   // DEF-321: الدخول بجوجل
     } catch (e) { showError(e); }
   };
   if (!gsiInitialized) { window.google.accounts.id.initialize({ client_id: clientId, callback: (r) => { if (gsiCallback) return gsiCallback(r); } }); gsiInitialized = true; }
@@ -15383,7 +15383,7 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
     }
     if ((v.password || '').length < _pwMin) { err.textContent = tr(('كلمة المرور ' + _pwMin + ' حرف على الأقل')); return; } if (v.password !== v.password2) { err.textContent = tr('كلمتين المرور مش زي بعض'); return; }
     try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, accept_terms: v.accept_terms === true, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, national_id: kind === 'client' ? (v.national_id || undefined) : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; // SIGNUP-NO-EMAIL: مفيش خطوة كود بريد في التسجيل — الحساب بيدخل على طول.
-await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
+await boot(); dzLoginNext(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };   // DEF-321: دخول الشاشة الرئيسية
   const draw = () => {
     const biz = kind === 'client' || kind === 'supplier';
     mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
