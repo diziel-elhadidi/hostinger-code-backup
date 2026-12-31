@@ -2542,13 +2542,17 @@ async function pageOwnerAccounts(main) {
       // UI-114 (قرار محمد ٢٥ ديسمبر): الحساب مابيتفعّلش غير بموافقتين من شخصين مختلفين.
       const waiting2 = !on && !a.approved_by2;
       const me = (S.me && (S.me.username || S.me.name)) || '';
-      const can2 = canWrite && waiting2 && String(a.approved_by || '') !== String(me);
+      // OWNER-ACCT-NO-SELF-APPROVE (٣١ ديسمبر ٢٠٢٦، قرار main): التفعيل شغل الإدارة.
+      // المالك بيسجّل بس؛ زرار «موافقة تانية» كان بيظهر له وياخد ٤٠٣ من بوابة الشاشات.
+      const isPortalRole = String((S.me && S.me.role) || '') === 'portal';
+      const can2 = !isPortalRole && canWrite && waiting2 && String(a.approved_by || '') !== String(me);
       const act = h('span', {});
       if (can2) act.append(h('button', { class: 'btn gold sm', onclick: async () => {
         try { await api('owner-accounts/' + a.id + '/approve2', { method: 'POST', body: {} }); toast('اتعتمد الحساب بالموافقة التانية'); await load(); }
         catch (e) { toast(tr(e.message), true); }
       } }, 'موافقة تانية'));
-      if (canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
+      if (isPortalRole && waiting2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني اعتماد الإدارة'));
+      if (!isPortalRole && canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
         const why = await askText(trf('سبب إيقاف حساب الصرف للمالك {owner}:', { owner: (a.owner_code || '') }), '', { required: true, ok: 'أوقف الحساب' });
         if (why === null) return;
         try { await api('owner-accounts/' + a.id + '/deactivate', { method: 'POST', body: { reason: why } }); toast('اتوقف الحساب'); await load(); }
@@ -2582,7 +2586,7 @@ async function pageOwnerAccounts(main) {
           const body = { owner_code: oc.value, label: lb.value, bank: bk.value, account_no: ac.value, iban: ib.value };
           if (!String(body.owner_code || '').trim()) return toast('كود مالك السيارة مطلوب', true);
           if (!String(body.account_no || '').trim() && !String(body.iban || '').trim()) return toast('رقم الحساب أو الآيبان مطلوب', true);
-          try { await api('owner-accounts', { method: 'POST', body }); toast('اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
+          try { await api('owner-accounts', { method: 'POST', body }); toast(String((S.me && S.me.role) || '') === 'portal' ? 'اتسجل الحساب — مستني اعتماد الإدارة عشان يتفعّل' : 'اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
           catch (e) { toast(tr(e.message), true); }
         } }, 'أضف (موافقة أولى)')),
       h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.')));
