@@ -663,7 +663,18 @@ function prepare(e, input, u, existing, opts = {}) {
       }
     }
   }
-  if (e === 'leads' && !existing && !out.sales_emp && u && u.employee) out.sales_emp = u.employee;
+  // CRM-LEAD-AUTOASSIGN-NON-SALES (٣١ ديسمبر ٢٠٢٦): الليد كان بيتسند للي أنشأه مهما كان دوره —
+  //   فموظف أوبريشن أو محاسب بيفتح ليد بيبقى هو «مسؤول المبيعات» بتاعه. الإسناد التلقائي بقى
+  //   لموظف المبيعات بس (دور sales/sales_mgr + سجل الموظف دوره «سيلز»)؛ غير كده الليد بيفضل بلا مسؤول
+  //   لحد ما حد يسنده بدراية.
+  if (e === 'leads' && !existing && !out.sales_emp && u && u.employee) {
+    let _isSalesEmp = false;
+    try {
+      const _em = (K.computeAll().maps.emp || new Map()).get(String(u.employee));
+      _isSalesEmp = ['sales', 'sales_mgr'].includes(String(u.role || '')) && !!_em && String(_em.role || '') === 'سيلز';
+    } catch (err) { _isSalesEmp = false; }
+    if (_isSalesEmp) out.sales_emp = u.employee;
+  }
   if (!existing && ['drivers', 'parties'].includes(e)) {   // تتبع المستقطب: المصدر لا يُترك فارغًا، والمستخدم الذي سجّل يُسجل تلقائيًا
     if (!String(out.acquired_source || '').trim()) out.acquired_source = 'مباشر';
     if (!String(out.acquired_at || '').trim()) out.acquired_at = K.todayISO();
