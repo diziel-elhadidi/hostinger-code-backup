@@ -6169,17 +6169,27 @@ function warmNow() {
 // فالتسخين بيتنفّذ هنا مع تحميل الموديول (زي startBackground)، وده قبل أي listen في أي مسار إقلاع.
 // لو فشل: سطر في اللوج وبس — الإقلاع بيكمّل و__dzWarm.ok=false.
 try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
+// DEF-138 (٣١ ديسمبر ٢٠٢٦): P9 (`schemafix.ensure`) كان **جوه** `require.main` — وعلى برود المدخل
+//   `hostinger-test.js` فـ`require.main !== module`، يعني الـ٢٢ إصلاح عمرهم ما اشتغلوا على برود.
+//   الماسح `ops/sql-cols-scan.js` طلّع ٢٢ فرق بين الكود والمخطط رغم إن الإصلاحات مكتوبة في schemafix.
+//   التنفيذ بقى هنا مع تحميل الموديول، قبل أي listen وفي أي مسار إقلاع.
+try { require('./schemafix').ensure(D.db); } catch (e) { try { console.error('[schemafix-load] ' + ((e && e.message) || e)); } catch (e2) { } }
+// DEF-138-جردة (٣١ ديسمبر ٢٠٢٦): جردة كل `require.main === module` طلّعت إن دول كمان كانوا جوه البلوك ده —
+//   وعلى برود المدخل `hostinger-test.js` يعني `require.main !== module`، فمحدش فيهم اشتغل على برود:
+//   • procsafe.install — تسجيل أي انقطاع في api-errors.log (hostinger.js بيعمله، hostinger-test.js لأ)
+//   • mcp.ensureKey — مفتاح MCP
+//   • schemaguard.checkAtBoot — حارس المخطط وقت الإقلاع
+try { require('./procsafe').install({ dir: D.DATA_DIR }); } catch (e) { try { console.error('[procsafe-load] ' + ((e && e.message) || e)); } catch (e2) { } }
+try { const _kf = require('./mcp').ensureKey(); if (_kf) console.log('mcp key ready fp=' + _kf); } catch (e) { try { console.error('[mcp-load] ' + ((e && e.message) || e)); } catch (e2) { } }
+try { require('./schemaguard').checkAtBoot(D.db); } catch (e) { try { console.error('[schemaguard-load] ' + ((e && e.message) || e)); } catch (e2) { } }
 
 if (require.main === module) {
-  require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
   const pw = D.ensureAdmin(); require('./hr').backfill();   // لكل مستخدم موظف
-  try { const _kf = require('./mcp').ensureKey(); console.log('mcp key ready fp=' + _kf); } catch (e) { console.error('mcp key init failed: ' + String((e && e.message) || e).slice(0, 120)); }
   if (pw) { const pf = path.join(D.DATA_DIR, 'admin-initial-password.txt'); try { fs.writeFileSync(pf, 'admin\n' + pw + '\n', { mode: 0o600 }); console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور لن تُطبع في اللوج. حُفظت في: ${pf} — اقرأها وامسح الملف.\n`); } catch (e) { console.log('\n=== تم إنشاء مستخدم admin ===\nمقدرناش نكتب ملف كلمة المرور. عيّن كلمة مرور من لينك تعيين.\n'); } }
   try { const _R = require('./ops/roster'); _R.registerQaTester(PORT); require('./ops/roster_roles').registerAll(_R); _R.start(); } catch (e) { console.error('roster:', e && e.message); }   // بند ٢٦٥: مُوزّع واحد لكل الأدوار المجدولة
   // P9 + حارس السكيما (20 ديسمبر 2026): التنفيذ هنا **بره** callback بتاع listen — لأن Passenger بيعترض
   // listen والـcallback مش بيتنفّذ على برود، فالحارس كان بيبقى كود ميت. دلوقتي بيشتغل مع تحميل السيرفر نفسه.
   try { require('./schemafix').ensure(D.db); } catch (e) { console.error('[schemafix] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
-  try { require('./schemaguard').checkAtBoot(D.db); } catch (e) { console.error('[schemaguard] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
   // COLD-START-23S: التسخين قبل فتح البورت — لو فشل بنكمل عادي (بنطبع الخطأ بس).
   try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
