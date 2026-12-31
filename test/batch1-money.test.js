@@ -232,5 +232,48 @@ function ensureMoneyConfirms() {
     N.ok(eurCenter.included_in_unified === false, 'مركز اليورو مستبعد من الرقم الموحد', JSON.stringify(eurCenter).slice(0, 110));
   } catch (e) { N.ok(false, 'FX-RULES وقع', String((e && e.message) || e)); }
 
+  // ===== 2722 · INSTALMENTS-PER-ENTITY-FLAG =====
+  // المفتاح مقفول افتراضيًا، وفتحه مايغيّرش أي قيمة محسوبة.
+  try {
+    const IM = require(path.join(ROOT, 'installments'));
+    N.ok(IM.cfg().perEntity === false, 'المفتاح مقفول افتراضيًا (كل التقسيط على العميل)', String(IM.cfg().perEntity));
+    const before = IM.cfg();
+    D.setSetting('installments_per_entity', 1);
+    const after = IM.cfg();
+    N.ok(after.perEntity === true, 'بعد فتح المفتاح ⇒ perEntity = true', String(after.perEntity));
+    N.ok(after.lateFeePct === before.lateFeePct && after.lateFeeGrace === before.lateFeeGrace && after.enabled === before.enabled, 'وفتح المفتاح ماغيّرش ولا قيمة محسوبة', JSON.stringify({ a: after.lateFeePct, b: before.lateFeePct }).slice(0, 80));
+    D.setSetting('installments_per_entity', 0);
+  } catch (e) { N.ok(false, 'INSTALMENTS-PER-ENTITY-FLAG وقع', String((e && e.message) || e)); }
+
+  // ===== 2684 · PAPER-BOL-FEE =====
+  // الرسم من الإعداد العام، ومفيش رقم مكتوب في الكود.
+  try {
+    const BF = require(path.join(ROOT, 'bolfee'));
+    BF.ensure();
+    D.setSetting('paper_bol_fee', 150);
+    N.ok(Number(BF.defaultFee()) === 150, 'الرسم الافتراضي من الإعداد (١٥٠)', BF.defaultFee());
+    H.ins('operations', { code: 'OP-BOL-1', status: 'في الطريق' });
+    const f = BF.feeFor('OP-BOL-1');
+    N.ok(Number(f.fee) === 150 && f.source === 'settings', 'نقلة من غير تعديل ⇒ الرسم العام ١٥٠', JSON.stringify({ fee: f.fee, src: f.source }).slice(0, 80));
+  } catch (e) { N.ok(false, 'PAPER-BOL-FEE وقع', String((e && e.message) || e)); }
+
+  // ===== 2680 · BOL-FEE-PER-ORDER-OVERRIDE =====
+  // تعديل لكل نقلة بسبب ومين وامتى · صفر من غير اعتماد = رجوع للإعداد العام مش مجانًا.
+  try {
+    const BF = require(path.join(ROOT, 'bolfee'));
+    const u = { username: 'qa-bol', role: 'admin' };
+    BF.setOverride('OP-BOL-1', 250, 'اتفاق خاص مع العميل', u);
+    const ov = BF.feeFor('OP-BOL-1');
+    N.ok(Number(ov.fee) === 250 && ov.source === 'trip', 'تعديل ٢٥٠ على النقلة ⇒ الرسم ٢٥٠', JSON.stringify({ fee: ov.fee, src: ov.source }).slice(0, 80));
+    N.ok(ov.override && String(ov.override.reason || '').length >= 5 && !!ov.override.set_by, 'التعديل متسجل بسبب ومين عدّله', JSON.stringify(ov.override).slice(0, 100));
+    const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE entity='op_bol_fee' OR action LIKE '%bol%'").get() || {};
+    N.ok(Number(aud.c) >= 1, 'التعديل في سجل التدقيق', aud.c);
+    let e0 = null; try { BF.setOverride('OP-BOL-1', 0, 'قصير', u); } catch (e) { e0 = e; }
+    N.ok(!!e0 && e0.status === 400, 'صفر من غير اعتماد وسبب < ٥ حروف ⇒ ٤٠٠', e0 && e0.status + ' ' + String(e0.message).slice(0, 60));
+    BF.clearOverride('OP-BOL-1', u);
+    const back = BF.feeFor('OP-BOL-1');
+    N.ok(Number(back.fee) === 150 && back.source === 'settings', 'بعد شيل التعديل ⇒ رجع للإعداد العام ١٥٠', JSON.stringify({ fee: back.fee, src: back.source }).slice(0, 80));
+  } catch (e) { N.ok(false, 'BOL-FEE-PER-ORDER-OVERRIDE وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
