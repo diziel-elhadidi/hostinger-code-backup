@@ -162,13 +162,14 @@ const weighSave = (body) => H.call('POST', '/api/weigh/save', { cookie: OPS, bod
     cl = await makeClient('CD-O1', '29001018888801', '01000008801');
     if (!cl.r.json || !cl.r.json.code) return { ok: false, detail: 'العميل: ' + S(cl.r) };
     ord = await makeOrder(cl.code, 25000);
+    // أساس الحساب المسعّر على العرض (زي ما شاشة التسعير بتحدده) — النقلة لازم تولد بيه
+    try { D.db.prepare("UPDATE offers SET calc='بالوزن (طن)', qty_plan=20, unit='طن' WHERE code=?").run(ord.code); D.bump(); } catch (e) {}
     if (!ord.ok) return { ok: false, detail: ord.detail };
-    op = await makeOp(ord.code, cl.code, 25000, 18000, 'TR-C1-M', 'DR-C1-A');
+    op = await makeOp(ord.code, cl.code, 1250, 900, 'TR-C1-M', 'DR-C1-A');   // سعر الوحدة للطن (١٢٥٠ × ٢٠ = ٢٥٬٠٠٠)
     if (!op.ok) return { ok: false, detail: op.detail };
     // مسار السواق بيقرأ بفلتر D.noTest — الرحلة والعميل والسواق لازم يكونوا مش صفوف اختبار عشان يوصلهم
     try { for (const t of ['operations', 'offers', 'parties', 'drivers']) D.db.prepare('UPDATE ' + t + ' SET is_test=0').run(); } catch (e) {}
-    // ملاحظة (DEF-OPS-04): فرض طريقة الحساب/الكمية المتفق عليها على النقلة بعد إنشائها بيكسر بوابات
-    // العربون والمرحلة ٨ (الإجمالي بيتحسب × الكمية) — فالسيناريو مسجّل كمسدود مش كنجاح مصطنع.
+    // DEF-OPS-04 (اتصلح): العرض بيبعت calc/qty_plan/unit، والنقلة بتولد بيهم — فمفيش لعب على الجدول هنا
     // النقلة الجديدة بتتنشأ بلا حالة لحد ما الاعتماد يكتمل (EX-000027) — من غيره السواق مايشوفش رحلة جارية
     await H.call('POST', '/api/operations/' + op.code + '/approve', { cookie: ADMIN, body: { reason: 'اعتماد تشغيل' } });
     const snap = []; const st0 = () => (D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code) || {}).status;

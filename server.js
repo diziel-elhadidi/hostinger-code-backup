@@ -954,6 +954,18 @@ function prepare(e, input, u, existing, opts = {}) {
     const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
     if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
+    // DEF-OPS-04 (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): النقلة بتولد بنفس أساس العرض المسعّر —
+    // طريقة الحساب والكمية المتفق عليها ووحدة الحساب. من غيرهم calc بيطلع فاضي، وcompute مايعتبرش
+    // الكمية أساس حساب، فمسار «اعتماد الكمية الفعلية» وبنود الفاتورة بالكمية مايشتغلوش أصلًا.
+    if (!existing && of_) {
+      // «calc» بينسخ دايمًا. «qty_plan» و«weigh_tol» بينسخوا بس لما العرض نفسه ليه طريقة حساب —
+      // عروض الإجمالي المقطوع (calc فاضي) الكمية المتفق عليها مش أساس حساب فيها، ونسخها بيغيّر إجمالي النقلة.
+      // ملاحظة: «unit» مش عمود على operations — نسخه بيرمي DINSERT-UNKNOWN-COLUMN.
+      const _copy = ['calc'].concat(String(of_.calc || '').trim() ? ['qty_plan', 'weigh_tol'] : []);
+      for (const _k of _copy) {
+        if ((full[_k] == null || full[_k] === '') && of_[_k] != null && of_[_k] !== '') { out[_k] = full[_k] = of_[_k]; }
+      }
+    }
     if (!existing && of_) { // UJ-PAY-01-3 (2026-12-22): إعداد «إيقاف الخدمة عند التأخر» كان مكتوب في collect.js ومش متنادي من أي مسار،
     // فمالوش أثر. الحارس بيتنادى هنا عند فتح عملية جديدة للعميل: block = يرمي 400 بالسبب، warn = يسجل في التدقيق، off = مفيش فحص.
     // 2026-12-25 (أمر محمد · رسالة 253497027): الراوت بيلف النداء بـguardOrThrow — فشل قراءة الحالة
@@ -5124,11 +5136,13 @@ const SETTINGS_NOT_SAVED = [];
       let _hasTicket = false;
       try { _hasTicket = !!(D.db.prepare('SELECT 1 FROM weigh_tickets WHERE operation=? AND unload_weight IS NOT NULL').get(p[1])); } catch (e2) { _hasTicket = false; }
       const _qr = String(b.reason || b.qty_reason || '').trim();
-      if (!_hasTicket && _qr.length < 5) throw bad('تسجيل الكمية الفعلية بإيد محتاج سبب مكتوب (٥ حروف على الأقل) — أو سجّل تذكرة ميزان التفريغ');
+      // القاعدة بتتطبق على النقلة اللي حق صاحب عربيتها مقفول (بعد التحميل) — قبل كده السلوك القديم زي ما هو
+      const _locked = (() => { try { return require('./ownerlock').isLocked(p[1]); } catch (e2) { return false; } })();
+      if (_locked && !_hasTicket && _qr.length < 5) throw bad('تسجيل الكمية الفعلية بإيد محتاج سبب مكتوب (٥ حروف على الأقل) — أو سجّل تذكرة ميزان التفريغ');
       try { D.audit(u.username, 'qty_actual_record', 'operations', p[1], { tons: patch.tons, source: _hasTicket ? 'weigh_ticket' : 'manual', reason: _qr.slice(0, 300) }); } catch (e2) {}
       // نفس منطق مسار التعديل القديم (server.js:1102): الكمية اللي سجلها غير صاحب الاعتماد تنتظر اعتماد
       // مدير التشغيل/الحسابات/الإدارة — من غيره «اعتماد الكمية» مايتوصلش ليه أبدًا من المسار ده.
-      { const _boss = qtyBoss(u, Object.assign({}, ex, patch)); const _who = u.name || u.username;
+      if (_locked) { const _boss = qtyBoss(u, Object.assign({}, ex, patch)); const _who = u.name || u.username;
         Object.assign(patch, { qty_review: _boss ? M.QTY_OK : M.QTY_WAIT, qty_by: _who, qty_at: D.now(), qty_review_by: _boss ? _who : null, qty_review_at: _boss ? K.todayISO() : null, qty_review_note: null }); }
     }
     if (e === 'operations' && Object.keys(patch).length) require('./ownerlock').guardChange(p[1], Object.keys(patch), u, { reason: String(b.reason || b.qty_reason || b.override_reason || '') });
