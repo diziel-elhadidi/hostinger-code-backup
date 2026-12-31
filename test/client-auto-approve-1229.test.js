@@ -6,7 +6,7 @@ const N = require('./_named')('CLIENT-AUTO-APPROVE');
 const H = require('./_evharness').boot('cauto');
 (async () => {
   const phone = '01000000977';
-  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل تلقائي', phone, password: 'secret123', client_class: 'فرد', accept_terms: true } });
+  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل تلقائي', phone, password: 'secret123', client_class: 'فرد', national_id: '29001011234509', accept_terms: true } });
   N.ok(r.status === 200, 'التسجيل رجع 200', r.status + ' ' + String(r.body).slice(0, 240));
   const row = H.db.prepare('SELECT id, role, party FROM users WHERE phone=?').get(phone) || {};
   N.ok(!!row.party, 'الحساب اتربط بطرف', String(row.party));

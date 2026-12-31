@@ -22,7 +22,7 @@ async function signup(body) {
   } catch (e) { thrown = e; }
   return { ...(last || {}), error: thrown ? (thrown.message || String(thrown)) : null, thrownStatus: thrown ? (thrown.status || 500) : null };
 }
-const base = { kind: 'client', name: 'عميل بلا إيميل', phone: '01000000771', password: 'Gr!pass1234', client_class: 'فرد' };
+const base = { kind: 'client', name: 'عميل بلا إيميل', phone: '01000000771', password: 'Gr!pass1234', client_class: 'فرد', national_id: '29001011234533' };
 
 (async () => {
   // ١) عميل من غير إيميل: الحساب بيتعمل (الدخول بالموبايل)

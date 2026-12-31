@@ -113,7 +113,7 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
     // و«غير نشط» (مش بيدخل قوايم التشغيل ولا حسابات الفلوس)، وconvert بيعيد استخدامه بدل ما يعمل طرف تاني.
     if (kind === 'client' || kind === 'supplier') {
       try {
-        const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', client_class: kind === 'client' ? (client_class || undefined) : undefined, notes: note || null }, username);
+        const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', client_class: kind === 'client' ? (client_class || undefined) : undefined, national_id: (kind === 'client' && national_id) ? require('./persons').normNid(national_id) : undefined, notes: note || null }, username);   // UJ-CLIENT-01: الرقم القومي بيتحفظ على الطرف نفسه، والـD.insert بيعمل الشخص ويربطه
         D.db.prepare('UPDATE users SET party=? WHERE id=?').run(_pc, uid);
         // CLIENT-AUTO-APPROVE (٢٩ ديسمبر ٢٠٢٦، قرار محمد): العميل الجديد بيتفتح على طول — مفيش «قيد المراجعة».
         //   الصلاحيات زي ما هي (نفس permsOf) — الفتح معناه «مفيش انتظار مراجعة»، مش صلاحيات أوسع.
@@ -232,7 +232,20 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
     const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد' && scls !== 'خدمة') throw bad('اختر نوع المورد: عام أو فرد أو خدمة');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر لا من الفورم فقط — بند ٦٤٩ ضاف «خدمة»
     const pspec = clip(b.provider_specialty, 20); if (kind === 'supplier' && scls === 'خدمة' && !PROVIDER_SPECIALTIES.includes(pspec)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)');   // بند ٦٤٩
-    const ccls = clip(b.client_class, 10); if (kind === 'client' && ccls !== 'فرد' && ccls !== 'شركة') throw bad('اختار نوع العميل: فرد أو شركة');   // PARTY-CLIENT-CLASS (٢٥ ديسمبر): التصنيف بيتحفظ على الطرف نفسه مش على التسجيل بس — reqquote بيقرا parties.client_class
+    const ccls = clip(b.client_class, 10); if (kind === 'client' && ccls !== 'فرد' && ccls !== 'شركة') throw bad('اختار نوع العميل: فرد أو شركة');
+
+    // UJ-CLIENT-01 (٣١ ديسمبر ٢٠٢٦): الرقم القومي إجباري لكل شخص طبيعي — قاعدة محمد (persons.js، قرار ٢٠٢٦-١٢-١٠).
+    //   العميل الفرد: رقمه هو، ولازم ١٤ رقم قبل ما الحساب يتعمل. العميل الشركة: الشخص الاعتباري مش شخص طبيعي
+    //   (نفس قاعدة أمر-180 في persons.js)، وبطاقة المسؤول مستند إجباري بعد التسجيل في idverify — فمش بنفرض
+    //   الرقم القومي على السجل التجاري. الرقم بيتخزن على signups وparties، وD.insert بيعمل صف الشخص في
+    //   persons ويربطه بالطرف (persons.linkAfterInsert) — فكل حساب عميل فرد بقى له شخص مسجّل برقمه.
+    //   الأدوار المتعددة: مفيش منع تكرار الرقم بين نوع وآخر — نفس الشخص ممكن يكون عميل ومالك (CLIENT-ROLE-SWITCH).
+    const PN = require('./persons');
+    const nid = PN.normNid(String(b.national_id == null ? '' : b.national_id).replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+    if (kind === 'client') {
+      if (ccls === 'فرد' && !nid) throw bad('اكتب الرقم القومي (١٤ رقم) — إجباري لكل شخص.');
+      if (nid && !PN.validNid(nid)) throw bad('الرقم القومي لازم ١٤ رقم — اللي اتكتب ' + nid.length + ' رقم.');
+    }   // PARTY-CLIENT-CLASS (٢٥ ديسمبر): التصنيف بيتحفظ على الطرف نفسه مش على التسجيل بس — reqquote بيقرا parties.client_class
     let contact = clip(b.contact, 80); if (kind === 'agent') {   // للوكيل: الخانة دي = مجال الوكالة (UJ-AGENT-02)
       if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة التي ستعمل فيها');
       if (!AG.TRACKS.includes(String(b.contact || ''))) throw bad('اختر مجال الوكالة: ' + AG.TRACKS.join(' · '));
@@ -257,7 +270,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     // كود الإحالة (2026-12-11): تطبيق العميل بيبعته في خانة agent، والتسجيل الصريح في ref_code/code. كود غلط = الحساب ما بيتعملش.
     let refCode = clip(b.ref_code || b.code, 30); if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
     const h = D.hashPw(String(b.password));
-    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, national_id: b.national_id, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: kind === 'client' ? ccls : null, supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
+    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, national_id: nid || b.national_id, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: kind === 'client' ? ccls : null, supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
     if (_termsOk) recordTerms(uid, (signupOf(uid) || {}).id, kind, b, req, ip, 'web');
     else { try { D.db.prepare('UPDATE users SET terms_need=1 WHERE id=?').run(uid); } catch (e) { require('./procsafe').note('terms_need_flag', e); } }
     trackSignup(uid, b, req);

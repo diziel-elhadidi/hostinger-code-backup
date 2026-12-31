@@ -15198,15 +15198,21 @@ function pwLabelFor(kind, pub) {
 function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
   assistRemove(); let kind = APP || (KIND_NAMES[preset] ? preset : 'client'); if (!APP && !SITE_KINDS[kind]) kind = 'client';   // CLIENT-SIGNUP-DUPLICATE-KIND-CHOICE: على الموقع الأنواع من SITE_KINDS بس
   try { if (preset) sessionStorage.setItem('dz-signup-role', kind); } catch {}
-  const v = { agent: AGENT_REF.get(), contact: '', ref_code: REF_URL, client_class: 'شركة', accept_terms: false };   // CLIENT-CLASS-DEFAULT: القيمة في الحالة من الأول — الشكل لوحده مايكفيش
+  const v = { agent: AGENT_REF.get(), contact: '', ref_code: REF_URL, client_class: 'شركة', national_id: '', accept_terms: false };   // UJ-CLIENT-01: الرقم القومي في حالة الفورم من الأول   // CLIENT-CLASS-DEFAULT: القيمة في الحالة من الأول — الشكل لوحده مايكفيش
   const err = h('div', { class: 'err' });   // رجّعت السطر ده — كان اتشال في تعديل سابق فالفورم كان بيرمي ReferenceError const err = h('div', { class: 'err' });
   const inp = (k, attrs) => { const i = h('input', Object.assign({ value: v[k] || '', oninput: (e) => { v[k] = e.target.value; } }, attrs || {})); return i; };
   const fld = (l, w, hint) => h('div', { class: 'field' }, h('label', {}, l), w, hint ? h('small', { class: 'muted' }, hint) : null);
   const go = async () => { err.textContent = tr('');
     const _pwMin = pwMinFor(kind, S.pub) || 8;   // PW-POLICY من /api/public (نفس مصدر اللابل)
     if (v.accept_terms !== true) { err.textContent = tr('لازم توافق على الشروط والأحكام وسياسة الخصوصية الأول.'); return; }
+    if (kind === 'client') {   // UJ-CLIENT-01 (٣١ ديسمبر ٢٠٢٦): الرقم القومي إجباري للفرد — نفس شرط السيرفر بالحرف
+      const _nid = String(v.national_id || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+      v.national_id = _nid;
+      if (v.client_class === 'فرد' && !_nid) { err.textContent = tr('اكتب الرقم القومي (١٤ رقم) — إجباري لكل شخص.'); return; }
+      if (_nid && _nid.length !== 14) { err.textContent = tr('الرقم القومي لازم ١٤ رقم — اللي اتكتب ' + _nid.length + ' رقم.'); return; }
+    }
     if ((v.password || '').length < _pwMin) { err.textContent = tr(('كلمة المرور ' + _pwMin + ' حرف على الأقل')); return; } if (v.password !== v.password2) { err.textContent = tr('كلمتين المرور مش زي بعض'); return; }
-    try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, accept_terms: v.accept_terms === true, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; // SIGNUP-NO-EMAIL: مفيش خطوة كود بريد في التسجيل — الحساب بيدخل على طول.
+    try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, accept_terms: v.accept_terms === true, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, national_id: kind === 'client' ? (v.national_id || undefined) : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; // SIGNUP-NO-EMAIL: مفيش خطوة كود بريد في التسجيل — الحساب بيدخل على طول.
 await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   const draw = () => {
     const biz = kind === 'client' || kind === 'supplier';
@@ -15216,6 +15222,7 @@ await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); 
       fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
       fld(pwLabelFor(kind, S.pub), inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' })),   // SIGNUP-NO-EMAIL (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مفيش حقل إيميل في التسجيل خالص
       kind === 'client' ? fld('صفتك: شركة أم فرد؟', h('select', { onchange: (e) => { v.client_class = e.target.value; } }, h('option', { value: 'شركة', selected: v.client_class === 'شركة' }, 'شركة'), h('option', { value: 'فرد', selected: v.client_class === 'فرد' }, 'فرد (شخص)')), 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
+      kind === 'client' ? fld(v.client_class === 'فرد' ? 'الرقم القومي *' : 'الرقم القومي للمسؤول (اختياري)', inp('national_id', { dir: 'ltr', inputmode: 'numeric', maxlength: 14, placeholder: '١٤ رقم' }), v.client_class === 'فرد' ? 'إجباري — الحساب مايتفتحش من غيره' : 'مستند بطاقة المسؤول مطلوب بعد التسجيل') : null,
       biz ? fld('الشخص المسؤول', inp('contact')) : null, fld(kind === 'agent' ? 'المحافظة والمنطقة التي ستعمل فيها *' : 'العنوان / المنطقة', inp('address')), kind === 'supplier' ? fld('عدد الشاحنات عندك', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })) : null,
       kind === 'agent' ? [fld('مجال الوكالة', h('select', { onchange: (e) => { v.contact = e.target.value; } }, AG_TRACKS.map(x => h('option', { value: x, selected: x === v.contact }, x)))), fld('عدد السائقين والملّاك الذين يمكنك تسجيلهم', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })), fld('خبرتك في النقل (اختياري)', inp('note'))] : null,
       kind === 'driver' || kind === 'supplier' ? fld('كود الوكيل (اختياري)', inp('agent', { dir: 'ltr', placeholder: 'AG-001' }), 'إن كان وكيل ديزل هو من عرّفك بنا فاكتب كوده') : null,

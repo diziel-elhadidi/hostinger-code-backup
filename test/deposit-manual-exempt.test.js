@@ -12,7 +12,7 @@ const D = H.D, ins = H.ins;
 const EX = require('../depositexempt');
 const PG = require('../paygate');
 
-ins('parties', { code: 'CL-FR', type: 'عميل مباشر', name: 'عميل فردي', status: 'نشط', approval: 'معتمد', client_class: 'فرد', credit_limit: 0, credit_days: 0, commercial_reg: 'CR-9', tax_card: 'TX-9', address: 'القاهرة', phone_verified: 'نعم' });
+ins('parties', { code: 'CL-FR', type: 'عميل مباشر', name: 'عميل فردي', status: 'نشط', approval: 'معتمد', client_class: 'فرد', national_id: '29001011234515', credit_limit: 0, credit_days: 0, commercial_reg: 'CR-9', tax_card: 'TX-9', address: 'القاهرة', phone_verified: 'نعم' });
 ins('offers', { code: 'OF-FR', date: '2026-12-20', client: 'CL-FR', from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', tons: 20, trucks_needed: 1, price: 61500, unit_price: null, currency: 'جنيه', s_currency: 'جنيه', is_test: 0 });
 ins('operations', { code: 'OP-FR', offer: 'OF-FR', status: 'تحت التشغيل', start_date: '2026-12-21', tons: 20, c_rate: 61500, c_cur: 'جنيه', s_rate: 45000, s_cur: 'جنيه' });
 D.bump();

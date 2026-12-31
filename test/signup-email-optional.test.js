@@ -17,18 +17,18 @@ const signup = async (body, ip) => {
 
 (async () => {
   // ١) عميل من غير إيميل ⇒ ٢٠٠ والحساب اتعمل، ومفيش كود بريد
-  const r1 = await signup({ kind: 'client', name: 'عميل بدون إيميل', phone: '01022220001', password: 'Abcd1234Efgh5678', client_class: 'فرد' });
+  const r1 = await signup({ kind: 'client', name: 'عميل بدون إيميل', phone: '01022220001', password: 'Abcd1234Efgh5678', client_class: 'فرد', national_id: '29001011234530' });
   H.ok('EMAIL-OPTIONAL · تسجيل من غير إيميل ⇒ ٢٠٠', r1.code === 200, r1.code + ' ' + JSON.stringify(r1.out).slice(0, 160));
   H.ok('EMAIL-OPTIONAL · الرد بيقول مفيش إيميل (مفيش كود بريد)', !!(r1.out && r1.out.no_email === true) && !r1.out.need_email_otp, JSON.stringify(r1.out).slice(0, 160));
   const u1 = H.db.prepare('SELECT id, email, role FROM users WHERE phone=?').get('01022220001');
   H.ok('EMAIL-OPTIONAL · الحساب اتعمل بإيميل فاضي', !!u1 && !String(u1.email || '').trim(), JSON.stringify(u1 || null));
 
   // ٢) عميل بإيميل غلط ⇒ ٤٠٠
-  const r2 = await signup({ kind: 'client', name: 'عميل إيميل غلط', phone: '01022220002', password: 'Abcd1234Efgh5678', email: 'not-an-email', client_class: 'فرد' }, '10.2.0.10');
+  const r2 = await signup({ kind: 'client', name: 'عميل إيميل غلط', phone: '01022220002', password: 'Abcd1234Efgh5678', email: 'not-an-email', client_class: 'فرد', national_id: '29001011234531' }, '10.2.0.10');
   H.ok('EMAIL-OPTIONAL · إيميل غير صالح ⇒ ٤٠٠', r2.code === 400 && /إيميل صحيح/.test(String((r2.out || {}).error)), r2.code + ' ' + String((r2.out || {}).error).slice(0, 140));
 
   // ٣) عميل بإيميل صح ⇒ كود بريد زي الأول
-  const r3 = await signup({ kind: 'client', name: 'عميل بإيميل', phone: '01022220003', password: 'Abcd1234Efgh5678', email: 'ok@example.com', client_class: 'فرد' }, '10.2.0.11');
+  const r3 = await signup({ kind: 'client', name: 'عميل بإيميل', phone: '01022220003', password: 'Abcd1234Efgh5678', email: 'ok@example.com', client_class: 'فرد', national_id: '29001011234532' }, '10.2.0.11');
   H.ok('EMAIL-OPTIONAL · إيميل صحيح ⇒ مسار كود البريد زي الأول', r3.code === 200 || r3.code === 503, r3.code + ' ' + JSON.stringify(r3.out).slice(0, 140));
 
   // ٤) الستاف: الإيميل لسه إجباري

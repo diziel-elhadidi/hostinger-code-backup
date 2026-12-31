@@ -29,7 +29,7 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 (async () => {
   const P = 'C-C06';
-  ins('parties', { client_class: 'فرد', code: P, name: 'عميل طلب كامل', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000140', email: 'c06@x.co', is_test: 0 });
+  ins('parties', { client_class: 'فرد', national_id: '29001011234542', code: P, name: 'عميل طلب كامل', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000140', email: 'c06@x.co', is_test: 0 });
   D.db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(P);
   ins('attachments', { entity: 'parties', ref_code: P, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   const U = Number(ins('users', { username: 'c06_u', name: 'عميل طلب كامل', role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: P, email: 'c06@x.co', perms: JSON.stringify({ accounts: true, request: true }) }).lastInsertRowid);
