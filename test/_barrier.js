@@ -38,7 +38,9 @@ function boot(name) {
       req.destroy = () => { };
       let done = false;
       const finish = (v) => { if (!done) { done = true; resolve(v); } };
-      const res = { status: 0, headers: {}, body: '', setHeader(k, v) { this.headers[k] = v; }, getHeader(k) { return this.headers[k]; }, writeHead(s, h) { this.status = s; if (h) Object.assign(this.headers, h); }, end(b) { this.body = String(b || ''); let j = null; try { j = JSON.parse(this.body); } catch (e) { } finish({ status: this.status, headers: this.headers, json: j, body: this.body }); } };
+      // STAGE-NO-BACKFILL (٣١ ديسمبر ٢٠٢٦): بعض مسارات الكتابة بتستخدم res.on('finish') في حارس المهمة —
+// الكائن الوهمي كان من غير on فبيرمي 500 في التيست بدل ما ينفّذ. بقى فيه واجهة EventEmitter صغيرة.
+      const res = { status: 0, headers: {}, body: '', on() { return this; }, once() { return this; }, off() { return this; }, removeListener() { return this; }, emit() { return false; }, setHeader(k, v) { this.headers[k] = v; }, getHeader(k) { return this.headers[k]; }, writeHead(s, h) { this.status = s; if (h) Object.assign(this.headers, h); }, end(b) { this.body = String(b || ''); let j = null; try { j = JSON.parse(this.body); } catch (e) { } finish({ status: this.status, headers: this.headers, json: j, body: this.body }); } };
       server.emit('request', req, res);
       setTimeout(() => { if (opt.body !== undefined) req.emit('data', Buffer.from(JSON.stringify(opt.body))); req.emit('end'); }, 20);
       setTimeout(() => finish({ status: 0, headers: {}, json: null, body: '', timeout: true }), 8000);
