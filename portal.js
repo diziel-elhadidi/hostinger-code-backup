@@ -2644,6 +2644,8 @@ async function route(ctx) {
           if (_drIn.pickup_at) put('pickup_at', String(_drIn.pickup_at).trim().slice(0, 40));
           if (_drIn.calc) put('calc', String(_drIn.calc).trim().slice(0, 40));
           if (_drIn.tons && Number(_drIn.tons) > 0) put('tons', Number(_drIn.tons));
+          if (_drIn.cargo) put('cargo', String(_drIn.cargo).trim().slice(0, 200));   // DEF-089 (٣١ ديسمبر ٢٠٢٦): cargo كان بيتوه — prepare بيرمي أي حقل مش في allowFields، والحفظ الصريح ده كان ناسيه
+          if (_drIn.special_terms) put('special_terms', String(_drIn.special_terms).trim().slice(0, 500));   // DEF-089: نفس السبب — الشروط الخاصة كانت بتضيع من المسودة
           if (sets.length) { vals.push(dcode); D.db.prepare('UPDATE offers SET ' + sets.join(', ') + ' WHERE code=?').run(...vals); D.bump(); }
         } catch (e) { if (e && e.status === 400) throw e; }
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
