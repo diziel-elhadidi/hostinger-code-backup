@@ -2883,6 +2883,19 @@ async function apiInner(req, res, url) {
   if (await require('./sla').route(ctx)) return;   // مهلة استجابة (SLA) وتصعيد
   if (await require('./docverify').route(ctx)) return;   // تحقق آلي من السجل التجاري/البطاقة الضريبية (بوابة مقفولة افتراضيًا)
   if (await require('./workshopquotes').route(ctx)) return;   // طلب عروض صيانة من ورش متعددة
+  if (await require('./vendorsuspend').route(ctx)) return;   // P40 VENDOR-SUSPEND: إيقاف/رفع إيقاف مزود بسبب
+  if (await require('./vendorportal').route(ctx)) return;   // VENDOR-SELF-ACCESS-DEAD-BRANCH: مساحة المزود /api/portal/vendor/* — طرفه من الجلسة
+  if (await require('./vendorapproval').route(ctx)) return;   // P40 VENDOR-APPROVAL-BEFORE-ACTIVE: اعتماد/رفض مزود + تقرير تحت المراجعة
+  if (await require('./vendordocs').route(ctx)) return;   // P40 VENDOR-DOC-EXPIRY-AUTO-SUSPEND: مستندات المزود بحالتها + تسجيل تاريخ الانتهاء + الجوب
+  if (await require('./vendorcredit').route(ctx)) return;   // P40 VENDOR-CREDIT-LIMIT: سقف ائتمان المزود + بوابة التجاوز + تنبيه + تقرير
+  if (await require('./vendortrucklinks').route(ctx)) return;   // P40 VENDOR-TRUCK-LINK-HISTORY: تاريخ ربط العربية بالمزود + نقل/فك
+  if (await require('./vendorsettle').route(ctx)) return;   // P40 VENDOR-MONTH-END-SETTLEMENT: قفل تسوية آخر الشهر + قيد + كشف حساب
+  if (await require('./vendorcatalog').route(ctx)) return;   // P40 VENDOR-CATALOG-SELF-UPDATE: كتالوج المزود + تدقيق تغييرات السعر
+  if (await require('./vendorprice').route(ctx)) return;   // P40 VENDOR-PRICE-BY-REGION-CUSTOMER: قوايم أسعار المزود بأولوية معلنة
+  if (await require('./vendorinvoice').route(ctx)) return;   // P40 VENDOR-INVOICE-REJECT-CORRECT: رفض/تصحيح فاتورة مزود + قيد عكسي
+  if (await require('./vendorrefund').route(ctx)) return;   // P40 VENDOR-REFUND-REVERSAL: استرداد/عكس قيد على حساب مزود
+  if (await require('./vendorroles').route(ctx)) return;   // P40 VENDOR-VS-MERCHANT-ROLE-SPLIT: دورين على نفس الحساب بصلاحيات مستقلة
+  if (await require('./vendor3way').route(ctx)) return;   // P40 VENDOR-INVOICE-3WAY-MATCH: مطابقة فاتورة ↔ طلب ↔ استلام قبل الدفع
   if (await require('./drvtraining').route(ctx)) return;   // تدريب واختبار السواقين
   if (await require('./expsplit').route(ctx)) return;   // UJ-EXPS-8: مصروف على أكتر من نقلة
   if (await require('./veriflog').route(ctx)) return;   // UJ-VR-10: سجل التحقق لكل حساب

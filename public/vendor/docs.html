@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مستندات المزود وانتهاء الصلاحية — ديزل</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-docs-expiry">
+  <header class="vhead">
+    <h1>مستندات المزود وانتهاء الصلاحية</h1>
+    <p class="vsub">المستند المنتهي بيوقف استقبال الطلبات تلقائيًا. فيه تنبيه قبل ٣٠ يوم وقبل ٧ أيام.</p>
+    <div class="vbar">
+      <input id="party" placeholder="كود المزود (مثال: SP-001)" aria-label="كود المزود">
+      <button id="load" class="vbtn">اعرض المستندات</button>
+      <button id="sweep" class="vbtn primary" data-staff="1">تشغيل فحص الانتهاء الآن</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/docs.js"></script>
+</body>
+</html>

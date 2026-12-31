@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.woff2 binary
 *.png binary
+i18n/catalog.json merge=binary
+public/i18n-en.js merge=binary linguist-generated
