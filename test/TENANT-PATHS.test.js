@@ -27,8 +27,10 @@ for (const env of Object.keys(fileRoots)) {
 
 // ٢) الحارس نفسه ما اتلمسش: لسه بيحمي، ولسه مش موصول بالطبقة
 const egSrc = fs.readFileSync(path.join(ROOT, 'envguard.js'), 'utf8');
-ok(/ROOTS\s*=\s*\{/.test(egSrc), 'envguard لسه فيه ROOTS زي ما هي (مفيش تحويل في الكوميت ده)');
-ok(egSrc.indexOf('tenantpaths') === -1, 'envguard مش موصول بـtenantpaths لحد دلوقتي');
+ok(/ROOTS_HARD\s*=\s*\{/.test(egSrc), 'القيم المكتوبة محفوظة كاحتياطي (ROOTS_HARD)');
+ok(egSrc.indexOf('tenantpaths') > -1, 'envguard بقى بيقرا المسارات من tenantpaths');
+ok(!!(EG.ROOTS_HARD && EG.ROOTS_HARD.prod && EG.ROOTS_HARD.test && EG.ROOTS_HARD.dashboard), 'ROOTS_HARD متصدّرة للمقارنة');
+for (const k of Object.keys(EG.ROOTS_HARD || {})) ok(EG.ROOTS[k] === EG.ROOTS_HARD[k], 'المسار الفعلي ' + k + ' = الاحتياطي (مفيش انحراف)', EG.ROOTS[k] + ' ≠ ' + EG.ROOTS_HARD[k]);
 
 // ٣) حل المسار → الشركة
 ok(TP.tenantOfPath(egRoots.test) === 'diziel', 'مسار التيست بيتحل على ديزل');

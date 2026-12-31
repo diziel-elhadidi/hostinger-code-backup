@@ -6,11 +6,21 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const ROOTS = {
+// ٢٠٢٦-١٢-٣١ (تحضير التأجير): القيم المكتوبة بقت احتياطي — المصدر بقى ملف الشركة
+// (tenants/*.json) عن طريق tenantpaths. ملف ناقص أو مش موجود = القيم دي بالحرف (fail-safe).
+const ROOTS_HARD = {
   prod: '/home/u203575446/ops-data',
   test: '/home/u203575446/domains/test.diziel.app/ops-data',
   dashboard: '/home/u203575446/domains/dashboard.diziel.app/ops-data',
 };
+const ROOTS = (() => {
+  try {
+    const r = require('./tenantpaths').rootsFor('diziel') || {};
+    const out = {};
+    for (const k of Object.keys(ROOTS_HARD)) out[k] = (typeof r[k] === 'string' && r[k].trim()) ? r[k] : ROOTS_HARD[k];
+    return out;
+  } catch (e) { return Object.assign({}, ROOTS_HARD); }
+})();
 
 // تدريب استرجاع: بيئة اسمها drill، مقفولة على مجلد واحد جوه مجلد التيست + ملف .drill
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
@@ -253,7 +263,7 @@ function copyCheck(src, dst) {
   return res;
 }
 
-module.exports = { forceFilterAllowed, ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
+module.exports = { forceFilterAllowed, ROOTS, ROOTS_HARD, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
 
 if (require.main === module) {
   const cmd = process.argv[2] || 'check';
