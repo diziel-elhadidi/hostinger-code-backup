@@ -20798,6 +20798,34 @@
     "pk": 0
    },
    {
+    "name": "ins_declared_by",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "ins_policy_no",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "ins_no_insurance_ack",
+    "type": "INTEGER",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "ins_declared_at",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
     "name": "cargo_value",
     "type": "REAL",
     "notnull": 0,
