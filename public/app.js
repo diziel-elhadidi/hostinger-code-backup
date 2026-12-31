@@ -535,6 +535,19 @@ const DZ_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو
 const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; if (t.length > 10 && t.includes('T')) d = new Date(t); else if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + 'T00:00'); if (d && !Number.isNaN(d.getTime())) { if (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en') return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; return dzDigits(`${d.getDate()} ${DZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`); } return t.slice(0, 10).split('-').reverse().join('/'); };
 const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${fmtDate(v)} ${dzDigits(p2(d.getHours()) + ':' + p2(d.getMinutes()))}`; };
 const fmtCairo = (v) => { if (!v) return ''; const t = String(v).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t.split('-').reverse().join('/'); const naive = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(t) && !/(Z|[+-]\d{2}:?\d{2})$/.test(t); const d = new Date(naive ? t.replace(' ', 'T') + 'Z' : t); if (Number.isNaN(d.getTime())) return t.slice(0, 16); return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).replace(',', ''); };   // توقيت القاهرة dd/mm/yyyy HH:MM — أرقام لاتينية دايمًا
+// PAY-SCHED-LABEL-FROM-SETTINGS (أمر main ٣١ ديسمبر ٢٠٢٦): اسم اختيار «ميعاد الدفع» كان بيقول
+// ١٠ · ٥٠ · ٤٠ مكتوبة بإيد، والإعداد ممكن يبقى غير كده. بقى بيتقرا من /api/settings/pay-sched-pcts.
+let PT_SCHED = { deposit: 10, after_load: 50, before_unload: 40 };
+async function loadPaySched() {
+  try {
+    const r = await api('settings/pay-sched-pcts');
+    const n = (v, d) => { const x = +v; return Number.isFinite(x) ? x : d; };
+    if (r && typeof r === 'object') PT_SCHED = { deposit: n(r.deposit, 10), after_load: n(r.after_load, 50), before_unload: n(r.before_unload, 40) };
+  } catch (e) { }
+  return PT_SCHED;
+}
+const paySchedLabel = () => 'عربون ' + dzDigits(PT_SCHED.deposit) + '٪ · ' + dzDigits(PT_SCHED.after_load) + '٪ بعد التحميل · ' + dzDigits(PT_SCHED.before_unload) + '٪ قبل التفريغ';
+
 const arDigits = (v) => String(v == null ? '' : v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));   // الأرقام العربية تُقرأ كأرقام عادية
 const tripTitle = (x) => (x.from_place || x.to_place) ? `${x.from_place || '؟'} ← ${x.to_place || '؟'}` : trf('رحلة {v1}', { v1: (x.code || '') });
 const isNum = (t) => ['number', 'money', 'pct', 'int', 'rating'].includes(t);
@@ -13866,7 +13879,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const cvIn = h('input', { inputmode: 'decimal', placeholder: 'مثال: 250000', dir: 'ltr' });
   const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn);   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا
   // WIZ-PAY-REQUESTED (٢٩ ديسمبر ٢٠٢٦): الجدول المسجل للعميل الفرد (قرار محمد) — اختياره بيتسجل كطلب، والائتمان بيحكم.
-  const PT_LABEL_SCHED = 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ';
+  await loadPaySched();
+  const PT_LABEL_SCHED = paySchedLabel();
   const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit', [PT_LABEL_SCHED]: 'installments' };
   const advIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' }), credIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' });
   const advFld = fld('advance_pct', 'نسبة المقدم (٪) *', advIn, false, 'من 1 لـ99. الباقي عند التسليم.'), credFld = fld('credit_days', 'عدد أيام الآجل *', credIn); advFld.style.display = 'none'; credFld.style.display = 'none';

@@ -3821,6 +3821,14 @@ const SETTINGS_NOT_SAVED = [];
   }
   // PAY_SCHED-SETTINGS-SCREEN (صف ٢٤٤٠): قراءة جدول السداد الحالي لشاشة الإعدادات.
   //   قبل كده مفيش أي مسار بيرجّع النسب، والشاشة مش موجودة أصلًا — فالحفظ كان بلا مستخدم.
+  // PAY-SCHED-LABEL-FROM-SETTINGS (أمر main ٣١ ديسمبر ٢٠٢٦): نسب السداد اللي بتظهر في اسم اختيار
+  // «ميعاد الدفع» في شاشة العروض — للمستخدم المسجّل أيًا كان دوره (النسب مش سر: مطبوعة على الفاتورة
+  // وصفحة الشروط). مسار القراءة القديم /settings/pay-sched للمالك والإدارة بس، فالسيلز ماكانش يقدر يقراها.
+  if (p[0] === 'settings' && p[1] === 'pay-sched-pcts' && method === 'GET') {
+    if (!u) throw forbid('سجّل الدخول');
+    try { const P = require('./paysched').pctsFresh(); return send(res, 200, { deposit: P[0], after_load: P[1], before_unload: P[2] }); }
+    catch (e) { return send(res, 200, { deposit: 10, after_load: 50, before_unload: 40 }); }
+  }
   if (p[0] === 'settings' && p[1] === 'pay-sched' && method === 'GET') {
     if (!u) throw forbid('سجّل الدخول');
     if (!(require('./itperms').isOwner(u) || ['admin', 'executive'].includes(u.role))) throw forbid('جدول السداد للمالك والإدارة فقط');
