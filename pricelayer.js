@@ -578,10 +578,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     diesel: (ratesOverride && ratesOverride.comm_pct != null) ? ratesOverride.comm_pct : settingsCommissionPct(),
     agent: (ratesOverride && ratesOverride.agent_pct != null) ? ratesOverride.agent_pct : r0.agent_pct,
     ins_reserve: insuranceReservePct(),
-    ins_mode: insuranceMode(),
-    ins_fixed: insuranceFixedAmount(),
-    // القسط المكتوب على النقلة بيكسب على النسبة
-    ins_off: ins > 0 ? true : undefined,
+    // ٣١ ديسمبر ٢٠٢٦ (قسط مكتوب بيتضاف، مش بيتخصم): القسط المسجّل على النقلة بيدخل سعر العميل
+    //   كتأمين **ثابت** (ins_mode fixed · ins_fixed = القسط) — قبل كده كان ins_off:true
+    //   فالتأمين بيتشال من المجموع ⇒ العميل يدفع ٥٤٬٤٥٠ بدل ٥٥٬٩٥٠.
+    ins_mode: ins > 0 ? 'fixed' : insuranceMode(),
+    ins_fixed: ins > 0 ? ins : insuranceFixedAmount(),
+    ins_off: ins > 0 ? false : undefined,
   };
   // ٣١ ديسمبر ٢٠٢٦ (انحدار p7 — admin-base-split-vs-invoice-1228): الخيار كان بيتستقبل ويتجاهل.
   //   tripsplit بتبعته (السعر − الإضافات) عشان الإداري يتحسب على نفس الوعاء في المحرك والفاتورة.
