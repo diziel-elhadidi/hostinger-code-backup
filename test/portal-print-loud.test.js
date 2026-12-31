@@ -45,7 +45,7 @@ const BOL_NO = 'QA-BOL-1';
 try {
   insertSafe(D, 'offers', { code: 'QA-OF-1', client: PARTY, status: 'تم الاتفاق' });
   insertSafe(D, 'operations', { code: 'QA-OP-1', offer: 'QA-OF-1', status: 'تم التسليم' });
-  insertSafe(D, 'bols', { bol_no: BOL_NO, op_code: 'QA-OP-1', version: 1, status: 'valid', snapshot: '{}', issued_at: (D.now ? D.now() : new Date().toISOString()) });
+  insertSafe(D, 'bols', { bol_no: BOL_NO, op_code: 'QA-OP-1', version: 1, status: 'valid', snapshot: JSON.stringify({ cargo: { declared_value: 50000 } }), issued_at: (D.now ? D.now() : new Date().toISOString()) });
 } catch (e) { console.log('FAIL - تهيئة البيانات — ' + e.message); process.exit(1); }
 
 // نراقب الطباعة: لو printHtml اتنادى يبقى مستند اتولد
