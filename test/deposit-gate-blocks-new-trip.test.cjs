@@ -17,7 +17,7 @@ const g = PP.canStart(s.op, {});
 t.ok(g.ok === true && g.grandfathered === true, 'النقلة المعفية بتعدي من غير عربون', JSON.stringify(g));
 
 // نقلة جديدة بعد الترحيل: عربونها مش مدفوع ⇒ ممنوعة
-const op2 = H.code(D.insert('operations', { offer: s.offer, client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'جديد', start_date: '2026-12-26', c_rate: 5000, s_rate: 4000, c_cur: 'جنيه', s_cur: 'جنيه', has_custody: 'لا' }, 'test'));
+const op2 = H.code(D.insert('operations', { offer: s.offer, truck: s.truck, driver: s.driver, status: 'جديد', start_date: '2026-12-26', c_rate: 5000, s_rate: 4000, c_cur: 'جنيه', s_cur: 'جنيه', has_custody: 'لا' }, 'test'));
 t.ok(PP.isGrandfathered(op2) === false, 'النقلة الجديدة مش معفية', '');
 const r1 = PP.canStart(op2, {});
 t.ok(r1.ok === false && r1.mode === 'block', 'نقلة جديدة تمامًا بعد الترحيل وبدون عربون = ممنوعة', JSON.stringify(r1));
