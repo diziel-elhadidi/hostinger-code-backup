@@ -68,10 +68,16 @@ ok(curKeys.length >= 18000, '١٠) القاموس الحالي ≥ ١٨٠٠٠ م
 let baseR = null; try { baseR = guard.run('origin/release'); } catch (e) { baseR = { err: e.message }; }
 ok(baseR && baseR.lost && baseR.lost.length === 0, '١١) مقابل origin/release: ولا مفتاح ضاع', baseR && baseR.err ? baseR.err : JSON.stringify({ o: baseR.oldCount, n: baseR.newCount }));
 
-// ١٢) الفرع ده ماتلمسش القاموس ولا الملف المتولّد (قاعدة محمد: مفيش قيمة مخزّنة اتغيرت)
-let changed = 'ERR';
-try { changed = execFileSync('git', ['diff', '--name-only', 'origin/release...HEAD', '--', 'i18n/catalog.json', 'public/i18n-en.js'], { cwd: ROOT }).toString().trim(); } catch (e) { changed = 'ERR ' + e.message; }
-ok(changed === '', '١٢) الفرع ماغيّرش أي قيمة في catalog.json أو i18n-en.js', changed);
+// ١٢) الفرع ده ماغيّرش أي قيمة مخزّنة — التوليد مسموح يزوّد، ممنوع يغيّر أو يشيل
+let valDiff = 'ERR';
+try {
+  const baseCat = JSON.parse(execFileSync('git', ['show', 'origin/release:i18n/catalog.json'], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }).toString('utf8')).entries || {};
+  const curCat = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'catalog.json'), 'utf8')).entries || {};
+  const lost = Object.keys(baseCat).filter((k) => !(k in curCat));
+  const changedVals = Object.keys(baseCat).filter((k) => (k in curCat) && JSON.stringify(baseCat[k]) !== JSON.stringify(curCat[k]));
+  valDiff = JSON.stringify({ lost: lost.length, changed: changedVals.length, sample: changedVals.slice(0, 3) });
+  ok(lost.length === 0 && changedVals.length === 0, '١٢) مقابل origin/release: صفر مفتاح ضايع وصفر قيمة مخزّنة اتغيرت', valDiff);
+} catch (e) { fail++; console.log('✗ ١٢) تعذرت المقارنة: ' + e.message); }
 
 // ١٣) الملف المتولّد بيتجدد بالسكربت (فيه --check) — مش بيتحلّ باليد
 const buildSrc = fs.readFileSync(path.join(ROOT, 'scripts', 'i18n-build.js'), 'utf8');
