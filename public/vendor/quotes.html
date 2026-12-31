@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مقارنة عروض الأسعار — ديزل</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-quote-compare">
+  <header class="vhead">
+    <h1>مقارنة عروض الأسعار</h1>
+    <p class="vsub">أقل سعر · أعلى سعر · المتوسط · الوسيط · نسبة الفرق. المقارنة للسعر المقدَّم للشاحنة الواحدة.</p>
+    <div class="vbar">
+      <input id="offer" placeholder="كود الطلب (OF-...)" aria-label="كود الطلب">
+      <button id="load" class="vbtn primary">اعرض المقارنة</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <section id="sum" class="vlist"></section>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/quotes.js"></script>
+</body>
+</html>
