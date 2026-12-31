@@ -51,7 +51,9 @@ function create(partyCode, b, u) {
   return row;
 }
 function opsIds() {
-  try { return D.db.prepare("SELECT id FROM users WHERE role='operations' AND COALESCE(active,1)=1").all().map((r) => Number(r.id)).filter(Boolean); } catch (e) { return []; }
+  try { return D.db.prepare("SELECT id FROM users WHERE role='operations' AND COALESCE(active,1)=1").all().map((r) => Number(r.id)).filter(Boolean); }
+  // مش optional: قايمة فاضية معناها «مفيش حد يتبلّغ» — بلاغ ضايع في السكوت.
+  catch (e) { try { require('./procsafe').note('ops_ids_read_failed', e, { where: 'clientsearch.js:54' }); } catch (x) { /* التسجيل نفسه وقع */ } return []; }
 }
 function notifyOps(row) {
   try {

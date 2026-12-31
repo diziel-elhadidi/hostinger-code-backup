@@ -75,7 +75,7 @@ function overrideFor(scope, ref, component) {
     const r = D.db.prepare('SELECT value, reason, set_by, set_at FROM price_component_override WHERE scope=? AND ref=? AND component=?')
       .get(String(scope), String(ref), String(component));
     return r && r.value != null ? r : null;
-  } catch (e) { return null; }
+  } catch (e) { /* optional-lookup: تجاوز مكوّن على النقلة — مش وجوده هو الأساس، والسعر بيتحسب من الإعدادات لو مفيش */ return null; }
 }
 
 // مكوّن واحد: بيرجع { value, source } — والمصدر ظاهر عشان أي شاشة أو تقرير يقول الرقم جاي منين
@@ -125,7 +125,7 @@ function agreedOfferPrice(op) {
     const r = D.db.prepare("SELECT client_price FROM supplier_quotes WHERE offer=? AND COALESCE(accepted_via,'')='العميل' AND client_price IS NOT NULL AND COALESCE(status,'')<>'ملغى' ORDER BY rowid DESC LIMIT 1").get(String(offer));
     const n = r ? num(r.client_price) : null;
     return (n != null && n > 0) ? n : null;
-  } catch (e) { return null; }
+  } catch (e) { try { require('./procsafe').note('client_price_read_failed', e, { where: 'clientprice.js:128' }); } catch (x) { /* التسجيل نفسه وقع */ } return null; }
 }
 
 // ---- البناء ----
