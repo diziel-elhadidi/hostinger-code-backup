@@ -178,7 +178,12 @@ async function route(ctx) {
   if (p[0] === 'trucks' && p[1] && p[2] === 'expenses' && method === 'GET') {
     if (!isFinance(u) && !isStaff(u)) throw forbid('كشف مصاريف العربية للحسابات والتشغيل');
     const months = url && url.searchParams ? url.searchParams.get('months') : null;
-    return send(res, 200, truckStatement(decodeURIComponent(p[1]), months)), true;
+    // TRUCK-STATEMENT-404 (٣١ ديسمبر ٢٠٢٦): كود عربية مش موجود كان بيرجع ٢٠٠ بكشف فاضي — «عربية بلا مصاريف»
+    // و«كود غلط» كانوا بيبانوا نفس الحاجة. العربية المش موجودة تتقال بـ٤٠٤.
+    const _code = decodeURIComponent(p[1]);
+    let _t = null; try { _t = D.db.prepare('SELECT code FROM trucks WHERE code=?').get(String(_code)); } catch (e) { _t = null; }
+    if (!_t) throw nf('العربية غير موجودة: ' + _code);
+    return send(res, 200, truckStatement(_code, months)), true;
   }
   if (p[0] === 'expenses' && p[1] && p[2] === 'cap-check' && method === 'GET') {
     if (!u) throw forbid('محتاج تسجيل دخول');

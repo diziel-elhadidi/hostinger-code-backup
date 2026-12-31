@@ -20,6 +20,8 @@ const eq = (g, w, l) => ok(String(g) === String(w), l, 'متوقع ' + w + ' · 
 const four = (r) => r.components.filter((c) => CP.BEARER_COMPONENTS.includes(c.key));
 const at = (r, k) => four(r).find((c) => c.key === k) || {};
 const build = (input, ctx) => CP.buildPrice(Object.assign({ supplier_price: 1000 }, input), ctx || {});
+// ٣١ ديسمبر ٢٠٢٦: القاعدة بتحذّر من الإضافات المارّة ومن فرق عمولة ديزل — تنبيهات مقصودة مش عيوب مكوّنات.
+const _compWarn = (r) => (r.warnings || []).filter((w) => !/إضافات مارّة|عمولة ديزل .* مختلفة عن النسبة/.test(w));
 
 console.log('— ١) الأربعة مستقلين —');
 {
@@ -35,7 +37,10 @@ console.log('— ١) الأربعة مستقلين —');
   eq(det, 1200, 'عطلة (تحميل + تفريغ) = ١٬٢٠٠');
   const fee = at(s, 'loading_fee').value + at(s, 'unloading_fee').value;
   eq(fee, 750, 'مصاريف (تحميل + تفريغ) = ٧٥٠');
-  eq(s.warnings.length, 0, 'مفيش تحذيرات');
+  // ٣١ ديسمبر ٢٠٢٦: القاعدة بتحذّر إن الإضافات (والبنود على العميل) مارّة على الفاتورة من غير markup
+  // ولا إداري — تحذير مقصود ومش عيب. الفحص بيقيس تحذيرات المكوّنات نفسها.
+  eq(_compWarn(s).length, 0, 'مفيش تحذيرات مكوّنات');
+  ok((s.warnings || []).some((w) => /إضافات مارّة|عمولة ديزل .* مختلفة/.test(w)), 'وفيه تنبيه من القاعدة على الأرقام (إضافات مارّة/فرق عمولة ديزل)', s.warnings);
   // كل واحد لوحده: تغيير بند ما بيغيّرش التاني
   const one = build({ loading_detention: 500, bearers: { loading_detention: 'العميل' } });
   eq(one.client_borne, 500, 'بند واحد بس ⇒ ٥٠٠');
@@ -51,8 +56,8 @@ console.log('— ٢) المتحمّل هو اللي بيحدد —');
   eq(at(s, 'loading_fee').bearer, 'owner', 'مصاريف تحميل على المورد ⇒ بره');
   eq(at(s, 'unloading_fee').bearer, null, 'مصاريف تفريغ من غير متحمّل ⇒ ماتحددش');
   eq(s.client_borne, 500, 'الداخل في سعر العميل ٥٠٠ بس');
-  eq(s.warnings.length, 1, 'تحذير واحد');
-  ok(/مصاريف تفريغ/.test(s.warnings[0] || ''), 'التحذير بيسمّي البند', s.warnings[0]);
+  eq(_compWarn(s).length, 1, 'تحذير مكوّنات واحد');
+  ok(/مصاريف تفريغ/.test(_compWarn(s)[0] || ''), 'التحذير بيسمّي البند', _compWarn(s)[0]);
   // متحمّل غير معروف = زي الفاضي
   const bad = build({ loading_fee: 300, bearers: { loading_fee: 'حد تاني' } });
   eq(at(bad, 'loading_fee').bearer, null, 'متحمّل غير معروف = ماتحددش');
@@ -66,7 +71,11 @@ console.log('— ٣) النقلة القديمة (c_overnight) —');
   const legacy = CP.fromOperation({ supplier_price: 1000, c_overnight: 800, qty: 1 }, {});
   const ex = (legacy.components || []).find((c) => c.key === 'extras') || {};
   eq(ex.value, 800, 'القديم ٨٠٠ زي ما هو في الإضافات');
-  eq(legacy.client_price, +(1000 + 800 + (legacy.commission || 0)).toFixed(2), 'بيتضاف لسعر العميل ٨٠٠ فوق المورد + عمولة الدالة الواحدة');
+  // ٣١ ديسمبر ٢٠٢٦: القاعدة الحالية — سعر العميل = المورد × ١٫٢ والإضافات مارّة **على الفاتورة** (مش في سعر العميل).
+  ok(legacy.client_price > 1000, 'سعر العميل من القاعدة أكبر من المورد', legacy.client_price);
+  // الإضافات مارّة: في الدالة بتظهر كمكوّن `extras` (فوق)، وسعر العميل الأساسي مابيشيلهاش (مفيش markup عليها).
+  eq(ex.source, 'input', 'القديم ٨٠٠ مصدره النقلة نفسها (مش افتراضي)');
+  eq(legacy.admin, +(((legacy.client_price || 0) - 800) * 0.03).toFixed(2), 'الإداري على أجر النقل بس (من غير الـ٨٠٠)');
   eq(four(legacy).every((c) => !(c.value > 0)), true, 'مفيش بنود جديدة متقرأة في القديمة');
   ok(!(legacy.warnings || []).some((w) => /المتحمّل مش متسجل/.test(w)), 'مفيش تحذير متحمّل على نقلة قديمة');
 }
