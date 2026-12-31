@@ -51,7 +51,7 @@ function call(method, url, body, cookie) {
 
   // ٠) الافتراضي موجود في الإعدادات
   const def = require('../meta').DEFAULT_SETTINGS;
-  ok(def && def.truck_pct === 0.9, 'meta.DEFAULT_SETTINGS فيه truck_pct = ٠٫٩', def && def.truck_pct);
+  ok(def && def.truck_pct === 0.8, 'meta.DEFAULT_SETTINGS فيه truck_pct = ٠٫٨ (قرار محمد ٣١ ديسمبر)', def && def.truck_pct);
 
   // ١) غير المالك مرفوض
   const r0 = await call('PUT', '/api/settings', { truck_pct: 0.8 }, ck2);
