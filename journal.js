@@ -95,7 +95,8 @@ function noTestSql(tb, alias) {
     if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
   } catch (e) {
     try { console.warn('[journal] فحص عمود is_test وقع لـ' + tb + ' — اتطبّق الفلتر الافتراضي'); } catch (x) { }
-    try { require('./procsafe').note('notest_filter_check_failed', e, { where: 'journal.noTestSql', table: String(tb) }); } catch (x) { }
+    // DEF-035 (٣١ ديسمبر ٢٠٢٦): procsafe.note مابيرميش (نفس fatal، وفيه try جواه) — الحارس الفاضي حواليه كان catch بيبلع
+    require('./procsafe').note('notest_filter_check_failed', e, { where: 'journal.noTestSql', table: String(tb) });
     return fallback();
   }
   // عمود is_test موجود فعلاً؟ لو الجدول نفسه مفيهوش العمود، الفلتر بيتشال (مش يتضاف ويتكسر).
