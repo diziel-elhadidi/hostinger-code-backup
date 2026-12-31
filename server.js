@@ -2189,6 +2189,10 @@ async function apiInner(req, res, url) {
   // الجوب بيولّد التقرير وبس (مفيش إيميل)، والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا).
   // UJ-DEP-27-1 (2026-12-22): طلبات موافقة العميل على العربية — قراءة + إرسال بزرار
   if (p[0] === 'client-approvals') { if (await require('./clientapprove').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf, readBody })) return; }
+  // OPS-ACCEPT-ONBEHALF (٣١ ديسمبر ٢٠٢٦ — قرار محمد ٣:٣٨ص): المكتب يوافق بدل الطرف (عميل/مالك/سواق) بسبب مكتوب.
+  //   الموديول كان موجود ومكتوب ومحدش بيروّته — كل نداء `/api/ops-accept/<كود>/onbehalf` كان بيرجع ٤٠٤،
+  //   فالنقلة كانت تقف على «موافقة العميل على الشاحنة» ومفيش طريق للمكتب. الراوت اتوصّل هنا.
+  if (p[0] === 'ops-accept' || (p[0] === 'operations' && p[2] === 'approve')) { if (await require('./opsaccept-onbehalf').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return; }
   // UJ-SC-02 (٢٥ ديسمبر ٢٠٢٦): موظفي العميل على السيرفر — /api/client-employees (إضافة · تعديل · تعطيل · عرض)
   if (p[0] === 'client-employees') { if (await require('./clientemployees').route({ req, res, p, method, u: getUser(req), send, forbid, bad, nf, readBody })) return; }
   // UJ-TX-07 (2026-12-22): تقرير ضريبي لكل عميل — موديول منفصل (taxclients.js) عشان tax.js يفضل نسخة release بالظبط
