@@ -34,6 +34,10 @@ const H = require('./_evharness').boot('def031');
   N.ok(cf.status === 200, 'السواق أكّد الكود', cf.status + ' ' + String(cf.body).slice(0, 120));
   H.D.bump && H.D.bump();
 
+  // الزرع حقيقي: النقلة في الجدول والوقت لسه فاضي قبل الضغط — فأي وقت بعد كده جه من المسار
+  const _pre = H.db.prepare('SELECT load_arrived_at, load_time_source FROM operations WHERE code=?').get(OP);
+  N.ok(!!_pre && !_pre.load_arrived_at && !_pre.load_time_source, 'الزرع حقيقي: النقلة موجودة والوقت لسه فاضي', JSON.stringify(_pre));
+
   // ٣) المسار الحقيقي: «وصلت للتحميل» ⇒ الوقت ومصدره (ساعة السواق على الويب)
   const r = await H.call('POST', '/api/driver/arrive-load', { cookie: ck, body: { code: OP, lat: 30.21, lng: 31.51 } });
   N.ok(r.status === 200, 'تسجيل الوصول عدّى ٢٠٠', r.status + ' ' + String(r.body).slice(0, 200));
