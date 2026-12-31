@@ -1068,7 +1068,11 @@ function alerts(u, Rv) {
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
     let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { _plans = []; }
     if (_plans.length) { const DP = require('./deptplan');
-      for (const r of DP.pending(_plans, D.db)) {   // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب const v = DP.variance(r.target, r.actual);
+      // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب
+      // DEF-DEPT353 (١ يناير ٢٠٢٧): سطر const v كان ملزوق في آخر التعليق، فالـfor بقت من غير v
+      //   وalerts() بترمي ReferenceError: v is not defined بعد ما الجداول تتبني — فتبان كأنها فشل بيانات.
+      for (const r of DP.pending(_plans, D.db)) {
+        const v = DP.variance(r.target, r.actual);
         add('dept:' + (r.month || '') + ':' + (r.department || '') + ':' + (r.metric || ''), 'خطط الأقسام', 'warn', `فرق مش مفسّر: ${r.department || ''} — ${r.metric || ''}`, `الخطة ${N(r.target)} والفعلي ${N(r.actual)} (فرق ${v.diff}) — القسم المسؤول يفسّر الفرق`, '#/dashboard'); } }
   }
   // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.
