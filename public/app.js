@@ -1515,13 +1515,13 @@ async function pageShare(main) {
             e.target.disabled = true;
             const g = await geoNow(); if (g.error) { err.textContent = g.error; e.target.disabled = false; return; }
             try { await api('share/ping', { method: 'POST', body: { lat: g.lat, lng: g.lng, acc: g.acc } }); toast('أُرسل موقعك'); draw(); }
-            catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
+            catch (x) { err.textContent = dzSilent(x) ? '' : tr(x.message); e.target.disabled = false; }
           } }, 'أرسل موقعي الآن'),
           h('button', { class: 'btn danger', onclick: async (e) => {
             const why = await askText('سبب الإيقاف (اختياري):', '', { ok: 'إيقاف المشاركة' }); if (why === null) return;
             e.target.disabled = true;
             try { stopAuto(); await api('share/stop', { method: 'POST', body: { reason: why } }); toast('توقفت المشاركة'); draw(); }
-            catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
+            catch (x) { err.textContent = dzSilent(x) ? '' : tr(x.message); e.target.disabled = false; }
           } }, 'إيقاف فوري'),
           cur.lat != null ? h('a', { class: 'btn ghost', href: 'https://maps.google.com/?q=' + cur.lat + ',' + cur.lng, target: '_blank', rel: 'noopener' }, 'موقعي على جوجل') : null),
         err));
@@ -6608,7 +6608,7 @@ function empPayTab(d, ui) {
   const sal = num(pay.salary || ''), cb = h('select', { disabled: ro }, hr.comm.map(x => h('option', { value: x, selected: (pay.comm_basis || hr.comm[0]) === x }, x))), cp = num(pay.comm_pct ? +(pay.comm_pct * 100).toFixed(4) : ''), cf = num(pay.comm_fixed || ''), ld = num(pay.leave_days == null ? (d && d.leave_default != null ? d.leave_default : 21) : pay.leave_days), hd = h('input', { type: 'date', value: pay.hire_date || '', disabled: ro });
   const showC = () => { cp.closest('.field').hidden = !/نسبة/.test(cb.value); cf.closest('.field').hidden = !/ثابت/.test(cb.value); }; cb.addEventListener('change', showC);
   const rd = (w, l) => { const v = arDigits(w.value).replace(/[,٬\s%]/g, ''); if (v === '') return 0; if (!/^\d+(\.\d+)?$/.test(v)) throw new Error(`${l}: اكتب رقم صحيح`); return +v; };
-  const saveSet = async () => { try { await api('hr/pay/' + encodeURIComponent(e.code), { method: 'PUT', body: { salary: rd(sal, 'الراتب'), comm_basis: cb.value, comm_pct: rd(cp, 'النسبة') / 100, comm_fixed: rd(cf, 'المبلغ'), leave_days: rd(ld, 'رصيد الإجازات'), hire_date: hd.value || null } }); toast('تم حفظ الراتب'); route(); } catch (x) { err.textContent = tr(x.message); } };
+  const saveSet = async () => { try { await api('hr/pay/' + encodeURIComponent(e.code), { method: 'PUT', body: { salary: rd(sal, 'الراتب'), comm_basis: cb.value, comm_pct: rd(cp, 'النسبة') / 100, comm_fixed: rd(cf, 'المبلغ'), leave_days: rd(ld, 'رصيد الإجازات'), hire_date: hd.value || null } }); toast('تم حفظ الراتب'); route(); } catch (x) { err.textContent = dzSilent(x) ? '' : tr(x.message); } };
   const setP = h('div', { class: 'panel' }, h('h4', { class: 'set-h', style: 'margin-top:0' }, 'الراتب الأساسي والعمولة'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'الراتب الأساسي الشهري'), sal), h('div', { class: 'field' }, h('label', {}, 'طريقة العمولة'), cb), h('div', { class: 'field' }, h('label', {}, 'نسبة العمولة %'), cp), h('div', { class: 'field' }, h('label', {}, 'عمولة ثابتة لكل رحلة'), cf), h('div', { class: 'field' }, h('label', {}, 'رصيد الإجازات السنوية (يوم)'), ld), h('div', { class: 'field' }, h('label', {}, 'تاريخ التعيين'), hd)),
     h('small', { class: 'muted' }, 'العمولة التلقائية بتتحسب على الرحلات اللي اتسلّمت في الشهر والموظف عليها سيلز (موظف السيلز على العميل) أو أوبريشن.'), err, d.can.pay_set ? h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('button', { class: 'btn', onclick: saveSet }, 'حفظ الراتب')) : null);
   setTimeout(showC);
@@ -17554,7 +17554,7 @@ async function portalWallet() {
       h('b', {}, 'طلبات معلّقة'),
       pend.length ? h('div', {}, pend.map((x) => h('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f5' },
         h('div', {}, h('div', {}, x.kind + ' · ' + money(x.amount)), h('small', { class: 'muted' }, x.note)),
-        x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('portal/wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
+        x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('portal/wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
         : h('div', { class: 'muted' }, 'مفيش طلبات معلّقة.'));
   };
 
@@ -17570,7 +17570,7 @@ async function portalWallet() {
       await api('portal/wallet/topup', { method: 'POST', body: { amount: Number(amount.value), method: method.value, ref_no: refNo.value, note: note.value, idem: 'w' + Date.now() + Math.random().toString(36).slice(2, 8) } });
       amount.value = ''; refNo.value = ''; note.value = '';
       toast('الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات'); await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     topBtn.disabled = false;
   };
   // استرجاع
@@ -17583,7 +17583,7 @@ async function portalWallet() {
       await api('portal/wallet/refund', { method: 'POST', body: { amount: Number(rAmount.value), reason: rReason.value, idem: 'r' + Date.now() + Math.random().toString(36).slice(2, 8) } });
       rAmount.value = ''; rReason.value = '';
       toast('طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات'); await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     refBtn.disabled = false;
   };
 
