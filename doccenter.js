@@ -26,7 +26,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS doc_point (
 )`);
 
 for (const [c, d] of [['doc_status', "'لسه'"], ['dept', 'NULL'], ['documented', '0'], ['reviewed', '0']]) {
-  try { D.db.exec(`ALTER TABLE doc_point ADD COLUMN ${c} TEXT DEFAULT ${d}`); } catch (e) {}
+  try { D.db.exec(`ALTER TABLE doc_point ADD COLUMN ${c} TEXT DEFAULT ${d}`); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:29' });}
 }
 
 D.db.exec(`CREATE TABLE IF NOT EXISTS doc_decision (
@@ -43,8 +43,8 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS doc_decision (
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function owner(u) {
-  try { if (require('./backupx').isOwner(u)) return true; } catch (e) {}
-  try { return !!D.isTestEnv() && String(u && u.username || '') === 'demo'; } catch (e) { return false; }
+  try { if (require('./backupx').isOwner(u)) return true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:46' });}
+  try { return !!D.isTestEnv() && String(u && u.username || '') === 'demo'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:47' }); return false; }
 }
 
 // ---- فحص حيّ: هل الرابط بيرد فعلًا؟ ----
@@ -61,7 +61,7 @@ function checkLink(l) {
     }
     const h = HTTP_STATUS.get(l.href);
     return h || { ok: false, why: 'لم يُفحص بعد' };
-  } catch (e) { return { ok: false, why: 'خطأ: ' + e.message }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:64' }); return { ok: false, why: 'خطأ: ' + e.message }; }
 }
 
 const HTTP_STATUS = new Map();
@@ -88,7 +88,7 @@ async function checkHttp(url) {
     else if (st === 302 || st === 301) r = { ok: true, why: st + ' — بيعيد التوجيه' };
     else if (st === 404) r = { ok: false, why: '404 — المسار غير موجود' };
     else r = { ok: false, why: st + ' — رد غير متوقع' };
-  } catch (e) { r = { ok: false, why: 'لا يوجد رد: ' + e.message.slice(0, 60) }; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:91' }); r = { ok: false, why: 'لا يوجد رد: ' + e.message.slice(0, 60) }; }
   HTTP_STATUS.set(url, r); return r;
 }
 
@@ -101,7 +101,7 @@ function linkButtons(l) {
 const PLAN = [["plan.assist.index", "assistant", "فهرس الشاشات", "Screens index", "المساعد يعرف كل شاشة في النظام: اسمها، مسارها، ومين بيدخلها.", "Knows every screen: name, route, who can open it.", "غير محدَّد"], ["plan.assist.buttons", "assistant", "فهرس الزراير والحالات", "Buttons & states index", "يعرف كل زرار في كل شاشة بيعمل إيه، وكل حالة (مفتوح/مقفول/مرفوض).", "Knows what each button does and every state.", "غير محدد"], ["plan.assist.live", "assistant", "حالة النظام لحظيًا", "Live system state", "يقرأ حالة القاعدة والنسخ والعمليات من الفحص الحقيقي، لا من نص محفوظ.", "Reads DB, backups and processes from live checks.", "مش متحدد"], ["plan.assist.answer", "assistant", "يرد على سؤال المستخدم", "Answers the user", "رد عربي بسيط على سؤال عن شاشة أو رقم أو إجراء، بالأرقام من القاعدة.", "Plain answer about a screen, number or action, numbers from the DB.", "مش متحدد"], ["plan.assist.open", "assistant", "يفتح للمستخدم الحاجة", "Opens the thing for the user", "يوصّل المستخدم للشاشة أو السجل المطلوب بلينك مباشر.", "Takes the user straight to the screen or record.", "مش متحدد"], ["plan.assist.perms", "assistant", "يفسّر الصلاحيات", "Explains permissions", "لماذا يرى هذا الحساب شيئًا أو لا يراه — من جدول الصلاحيات نفسه.", "Why an account can or cannot see something, from the caps table.", "مش متحدد"], ["plan.assist.unknown", "assistant", "لما ميعرفش", "When it does not know", "يقول «غير متأكد» ويسجّل السؤال في قائمة نواقص. وممنوع أن يخترع إجابة.", "Says it is not sure and logs the question. Never invents an answer.", "مش متحدد"], ["plan.assist.scope", "assistant", "يحترم صلاحية السائل", "Respects the asker permission", "ألا يُظهر لأحد شيئًا ليس من حقه رؤيته، وألا يقرأ حقولًا ممنوعة عليه.", "Never shows what the asker may not see.", "مش متحدد"], ["plan.assist.log", "assistant", "سجل المحادثات", "Conversation log", "كل سؤال ورد محفوظ ومقروء، منفصل عن شاشة المحادثة والقرارات.", "Every question and answer stored, separate from the conversation screen.", "مش متحدد"], ["plan.assist.numbers", "assistant", "مصدر الأرقام", "Numbers source", "كل رقم يقوله لازم يكون جاي من استعلام على القاعدة في نفس اللحظة.", "Every number comes from a live query.", "مش متحدد"], ["plan.agents.registry", "ai_agents", "سجل الوكلاء", "Agents registry", "جدول الوكلاء: الاسم، الدور، الصلاحيات، الحدود، مين بيراقبه.", "Table of agents: name, role, permissions, limits, supervisor.", "مش متحدد"], ["plan.agents.voice", "ai_agents", "وكيل صوت", "Voice agent", "يرد على الاتصالات والرسائل ويحوّل الطلب لمهمة مسجلة.", "Answers calls and messages and turns the request into a logged task.", "مش متحدد"], ["plan.agents.sales", "ai_agents", "وكيل مبيعات", "Sales agent", "يتابع العملاء المحتملين ويجهّز العروض — الإرسال بموافقة بشرية.", "Follows leads and prepares offers — sending needs human approval.", "مش متحدد"], ["plan.agents.review", "ai_agents", "وكيل مراجعة", "Review agent", "يراجع البنود المفتوحة والقرارات ويكتب ملاحظات — من غير ما يعدّل.", "Reviews open items and decisions, writes notes, changes nothing.", "مش متحدد"], ["plan.agents.collect", "ai_agents", "وكيل تحصيل", "Collections agent", "يتابع المستحقات ويجهّز تذكيرات — ممنوع يبعت أو يصرف من نفسه.", "Follows dues and prepares reminders — never sends or spends on its own.", "مش متحدد"], ["plan.agents.limits", "ai_agents", "حدود كل وكيل", "Per-agent limits", "ممنوع: إرسال رسالة، تعديل داتا، أو صرف فلوس من غير موافقة بشرية موثقة.", "Forbidden: sending, editing data, or spending without recorded human approval.", "مش متحدد"], ["plan.agents.audit", "ai_agents", "سجل تصرفات الوكلاء", "Agent action log", "كل تصرف لكل وكيل يتكتب في سجل التنفيذ قبل ما ينفّذ.", "Every agent action logged before it runs.", "مش متحدد"], ["plan.agents.supervisor", "ai_agents", "مين بيراقب", "Supervision", "قسم التدقيق والملاك. ولا يعمل وكيل دون مراقب.", "Audit department and the owner. No agent runs unsupervised.", "مش متحدد"], ["plan.agents.kill", "ai_agents", "إيقاف فوري", "Kill switch", "زرار واحد يوقف وكيل أو كل الوكلاء في لحظتها.", "One switch stops one agent or all of them instantly.", "مش متحدد"], ["plan.agents.report", "ai_agents", "تقرير أداء", "Performance report", "تقرير أسبوعي: كل وكيل عمل إيه، غلط في إيه، ومين راجعه.", "Weekly report: what each agent did, what it got wrong, who reviewed it.", "مش متحدد"]];
 
 function seed() {
-  try { D.db.exec("ALTER TABLE doc_point ADD COLUMN kind TEXT DEFAULT 'executed'"); } catch (e) {}
+  try { D.db.exec("ALTER TABLE doc_point ADD COLUMN kind TEXT DEFAULT 'executed'"); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:104' });}
   const n0 = D.db.prepare('SELECT count(*) c FROM doc_point').get().c;   // بنكمل الناقص دايمًا، مبنوقفش لو فيه صفوف
   const now = new Date().toISOString();
   const ins = D.db.prepare(`INSERT OR IGNORE INTO doc_point(key,area,ar_title,en_title,ar_desc,en_desc,audience,proof,owner,std_ref,links,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`);
@@ -128,7 +128,7 @@ function seed() {
       const t = (M.entities[k] || {}).title || k;
       add({ key: 'entity.' + k, area: 'شاشات', ar: t, en: k, ar_d: 'شاشة بيانات: ' + t, en_d: 'Data screen: ' + t, aud: 'internal', proof: '', owner: 'محمد', std: '', links: [{ kind: 'screen', label: 'افتح', href: BASE + '/staff/#/' + k }] });
     }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:131' });}
   // قرارات حقيقية اتُّخذت اليوم، كل واحد مربوط بالنقاط التي لمسها
   const nowISO = now;
   const dec = D.db.prepare('INSERT OR IGNORE INTO doc_decision(ref,at,by_who,ar_text,en_text,changed,proof,points) VALUES(?,?,?,?,?,?,?,?)');
@@ -145,24 +145,24 @@ function seed() {
   // كل مسار top-level في السيرفر = نقطة
   try {
     let srv = '';   // 2026-12-12: المسارات أصبحت تُربط من wire-extra.js أيضًا، فنقرأ الاثنين
-    for (const _f of ['server.js', 'wire-extra.js']) { try { srv += fs.readFileSync(path.join(__dirname, _f), 'utf8'); } catch (e) {} }
+    for (const _f of ['server.js', 'wire-extra.js']) { try { srv += fs.readFileSync(path.join(__dirname, _f), 'utf8'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:148' });} }
     const seen = new Set();
     for (const m of srv.matchAll(/p\[0\] === '([a-z0-9-]+)'/g)) {
       const k = m[1]; if (seen.has(k)) continue; seen.add(k);
       add({ key: 'route.' + k, area: 'مسارات', ar: 'مسار /api/' + k, en: '/api/' + k, ar_d: 'مسار على السيرفر', en_d: 'Server route', aud: 'internal', proof: '', owner: 'محمد', std: '', links: [{ kind: 'endpoint', label: 'GET /api/' + k, href: BASE + '/api/' + k }, { kind: 'file', label: 'server.js', file: 'server.js' }] });
     }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:154' });}
 
   const pin = D.db.prepare("INSERT OR IGNORE INTO doc_point(key,area,ar_title,en_title,ar_desc,en_desc,audience,proof,owner,std_ref,links,updated_at,kind,dept,documented) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'planned',?,1)");
   for (const r of PLAN) pin.run(r[0], 'مخطط', r[2], r[3], r[4], r[5], 'internal', '', r[6], '', '[]', now, r[1]);
-  try { for (const r of PLAN) D.db.prepare("UPDATE doc_point SET dept=?, documented=1, kind='planned', doc_status='مخطط' WHERE key=?").run(r[1], r[0]); } catch (e) {}
+  try { for (const r of PLAN) D.db.prepare("UPDATE doc_point SET dept=?, documented=1, kind='planned', doc_status='مخطط' WHERE key=?").run(r[1], r[0]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:158' });}
   for (const p of pts) {
     ins.run(p.key, p.area, p.ar, p.en, p.ar_d || '', p.en_d || '', p.aud, p.proof || '', p.owner || '', p.std || '', JSON.stringify(p.links || []), now);
-    try { D.db.prepare("UPDATE doc_point SET doc_status=COALESCE(NULLIF(doc_status,''),?), documented=CASE WHEN ?<>'' THEN 1 ELSE documented END WHERE key=?").run(p.status || '', String(p.proof || ''), p.key); } catch (e) {}
+    try { D.db.prepare("UPDATE doc_point SET doc_status=COALESCE(NULLIF(doc_status,''),?), documented=CASE WHEN ?<>'' THEN 1 ELSE documented END WHERE key=?").run(p.status || '', String(p.proof || ''), p.key); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:161' });}
   }
-  try { ensureDept(); } catch (e) {}
-  try { applyDepts(); } catch (e) {}
-  try { ensureParties(); } catch (e) {}
+  try { ensureDept(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:163' });}
+  try { applyDepts(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:164' });}
+  try { ensureParties(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:165' });}
   return { seeded: pts.length };
 }
 
@@ -304,7 +304,7 @@ function applyDepts() {
   // 2026-12-12: هذه الخريطة هي مصدر التوزيع — تُطبَّق دائمًا (تعديل قسم بند = تعديل في الخريطة، لا في القاعدة)
   const up = D.db.prepare('UPDATE doc_point SET dept=? WHERE key=? AND COALESCE(dept,?)<>?');
   let n = 0;
-  for (const k of Object.keys(DEPT_OF)) { try { n += up.run(DEPT_OF[k], k, '', DEPT_OF[k]).changes; } catch (e) {} }
+  for (const k of Object.keys(DEPT_OF)) { try { n += up.run(DEPT_OF[k], k, '', DEPT_OF[k]).changes; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:307' });} }
   return n;
 }
 
@@ -331,15 +331,15 @@ function ensureScreenLog() {
     D.db.exec('CREATE TABLE IF NOT EXISTS screen_log (id INTEGER PRIMARY KEY AUTOINCREMENT, screen TEXT, at TEXT, ex TEXT, change TEXT, by_who TEXT)');
     const ins = D.db.prepare('INSERT OR IGNORE INTO screen_log(screen,at,ex,change,by_who) VALUES(?,?,?,?,?)');
     for (const r of SCREEN_SEED) ins.run(r[0], '2026-12-12T08:00:00.000Z', r[1], r[2], r[3]);
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:334' });}
 }
 
 function screensPage() {
   ensureScreenLog();
   const screens = [];
-  try { for (const r of D.db.prepare("SELECT key,ar_title,dept FROM doc_point WHERE area='شاشات' ORDER BY id").all()) screens.push(r); } catch (e) {}
+  try { for (const r of D.db.prepare("SELECT key,ar_title,dept FROM doc_point WHERE area='شاشات' ORDER BY id").all()) screens.push(r); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:340' });}
   const logs = {};
-  try { for (const r of D.db.prepare('SELECT * FROM screen_log ORDER BY id DESC').all()) (logs[r.screen] = logs[r.screen] || []).push(r); } catch (e) {}
+  try { for (const r of D.db.prepare('SELECT * FROM screen_log ORDER BY id DESC').all()) (logs[r.screen] = logs[r.screen] || []).push(r); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:342' });}
   const missing = screens.filter((s) => !(logs[s.key] || []).length);
   const rows = screens.map((s) => {
     const L = logs[s.key] || []; const last = L[0];
@@ -366,15 +366,15 @@ function screensPage() {
 
 function rows() {
   return D.db.prepare('SELECT * FROM doc_point ORDER BY area, id').all().map((r) => {
-    let links = []; try { links = JSON.parse(r.links || '[]'); } catch (e) {}
+    let links = []; try { links = JSON.parse(r.links || '[]'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:369' });}
     const checked = links.map((l) => Object.assign({}, l, { status: checkLink(l) }));
     const working = checked.filter((l) => l.status.ok).length;
     const closed = links.length > 0 && working === links.length && !!String(r.proof || '').trim();
     let decs = [];
     try {
-      decs = D.db.prepare('SELECT * FROM doc_decision ORDER BY id').all().filter((d) => { try { return JSON.parse(d.points || '[]').includes(r.key); } catch (e) { return false; } })
+      decs = D.db.prepare('SELECT * FROM doc_decision ORDER BY id').all().filter((d) => { try { return JSON.parse(d.points || '[]').includes(r.key); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:375' }); return false; } })
         .map((d) => ({ ref: d.ref, at: d.at, by: d.by_who, ar: d.ar_text, en: d.en_text, changed: d.changed, proof: d.proof, hasProof: !!String(d.proof || '').trim() }));
-    } catch (e) {}
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:377' });}
     const kind = r.kind === 'planned' ? 'planned' : 'executed';
     const documented = String(r.documented) === '1', reviewed = String(r.reviewed) === '1';
     // 2026-12-12: الحالة من الفحص الحقيقي — «خلص» = كل الأزرار تعمل وفيه إثبات · «تحت التنفيذ» = جزء يعمل · «لسه» = لا شيء
@@ -422,32 +422,32 @@ const DEPT_SEED = [
 ];
 // 2026-12-12: جدول الأقسام بيتزرع من هنا على أي نسخة (ops · test · dash) — مصدر واحد للشجرة
 function ensureDept() {
-  try { D.db.exec('CREATE TABLE IF NOT EXISTS dept (key TEXT PRIMARY KEY, label TEXT NOT NULL, parent TEXT, active INTEGER DEFAULT 1, created_at TEXT, note TEXT)'); } catch (e) { return; }
+  try { D.db.exec('CREATE TABLE IF NOT EXISTS dept (key TEXT PRIMARY KEY, label TEXT NOT NULL, parent TEXT, active INTEGER DEFAULT 1, created_at TEXT, note TEXT)'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:425' }); return; }
   try {
     const ins = D.db.prepare("INSERT INTO dept(key,label,parent,active,created_at,note) VALUES(?,?,?,1,?,?) ON CONFLICT(key) DO UPDATE SET label=excluded.label, parent=excluded.parent");
     for (const r of DEPT_SEED) ins.run(r[0], r[1], r[2], new Date().toISOString(), 'قرار محمد ١٢ ديسمبر — ٢٤ قسم + ٦ فروع');
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:429' });}
   try {
     const ph = DEPT_SEED.map(() => '?').join(',');
     const extra = D.db.prepare('SELECT key FROM dept WHERE key NOT IN (' + ph + ')').all(...DEPT_SEED.map((r) => r[0]));
     for (const r of extra) {
       let used = 0;
-      for (const t of ['dept_staff', 'dept_decisions']) { try { used += (D.db.prepare('SELECT count(*) c FROM ' + t + ' WHERE dept=?').get(r.key) || {}).c || 0; } catch (e) {} }
+      for (const t of ['dept_staff', 'dept_decisions']) { try { used += (D.db.prepare('SELECT count(*) c FROM ' + t + ' WHERE dept=?').get(r.key) || {}).c || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:435' });} }
       if (!used) D.db.prepare('DELETE FROM dept WHERE key=?').run(r.key);
     }
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:438' });}
 }
 
 function deptList() {
-  try { const P = require('./perms'); if (typeof P.depts === 'function') { const x = P.depts(); if (x && x.length) return x; } } catch (e) {}
-  try { return D.db.prepare('SELECT key,label,parent,active FROM dept ORDER BY rowid').all(); } catch (e) { return []; }
+  try { const P = require('./perms'); if (typeof P.depts === 'function') { const x = P.depts(); if (x && x.length) return x; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:442' });}
+  try { return D.db.prepare('SELECT key,label,parent,active FROM dept ORDER BY rowid').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:443' }); return []; }
 }
 
 function page(u, lang, theme, focus) {
   const all = rows();
   const depts = deptList().filter((x) => x.active);
   const deptLabels = Object.fromEntries(depts.map((x) => [x.key, x.label]));
-  let parties = []; try { parties = D.db.prepare('SELECT name,dept FROM dept_party ORDER BY id').all(); } catch (e) {}
+  let parties = []; try { parties = D.db.prepare('SELECT name,dept FROM dept_party ORDER BY id').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:450' });}
   const data = JSON.stringify(all).replace(/</g, '\\u003c');
   const en = lang === 'en';
   const T = en
@@ -505,7 +505,7 @@ var rows=PTS.filter(function(x){if(KIND==='exec'&&x.kind==='planned')return fals
 if(t){var hay=(x.ar_title+' '+x.en_title+' '+x.area+' '+(x.ar_desc||'')+' '+(x.en_desc||'')).toLowerCase();if(hay.indexOf(t)<0)return false}return true});
 C.textContent=rows.length+' / '+PTS.length;
 var EX=PTS.filter(function(x){return x.kind!=='planned'}),PL=PTS.filter(function(x){return x.kind==='planned'});
-function LBL(v){try{return require('./dzlabels').ar(v)}catch(e){return v}}
+function LBL(v){try{return require('./dzlabels').ar(v)}catch(e){ require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:508' });return v}}
 var T0=EX.length,pn=PL.length,dn=EX.filter(function(x){return x.docStatus==='خلص'}).length,wp=EX.filter(function(x){return x.docStatus==='تحت التنفيذ'}).length,td=EX.filter(function(x){return x.docStatus==='لسه'}).length,dcn=EX.filter(function(x){return x.documented}).length,rvn=EX.filter(function(x){return x.reviewed}).length;
 function box(n,l,k){return '<button class="sumbtn" data-k="'+k+'"><b>'+n+'</b><span>'+l+'</span></button>'}
 SUM.innerHTML=box(T0,T.doneF,'all')+box(pn,T.planned,'plan')+box(dn,T.done,'done')+box(wp,T.wip,'wip')+box(td,T.todo,'todo')+box(dcn,T.documented,'doc')+box(rvn,T.reviewed,'rev');
@@ -536,18 +536,18 @@ async function route(ctx) {
   if (method !== 'GET') { send(res, 405, { error: 'للقراءة بس' }); return true; }
   seed();
   const url = String(req.url || '');
-  try { const eps = new Set(); for (const r of D.db.prepare('SELECT links FROM doc_point').all()) { try { for (const l of JSON.parse(r.links || '[]')) if (l.kind !== 'file' && l.href) eps.add(l.href); } catch (e) {} } await Promise.all([...eps].slice(0, 140).map((h) => checkHttp(h))); } catch (e) {}
+  try { const eps = new Set(); for (const r of D.db.prepare('SELECT links FROM doc_point').all()) { try { for (const l of JSON.parse(r.links || '[]')) if (l.kind !== 'file' && l.href) eps.add(l.href); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:539' });} } await Promise.all([...eps].slice(0, 140).map((h) => checkHttp(h))); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:539' });}
   try {   // DOC-HTTP-EVIDENCE-DEAD: نجهّز فحص روابط الأدلة في الخلفية قبل الرندر
-    const _links = []; for (const r of D.db.prepare('SELECT links FROM doc_point').all()) { try { for (const l of JSON.parse(r.links || '[]')) if (l && l.href) _links.push(l); } catch (e) {} }
+    const _links = []; for (const r of D.db.prepare('SELECT links FROM doc_point').all()) { try { for (const l of JSON.parse(r.links || '[]')) if (l && l.href) _links.push(l); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:541' });} }
     primeHttpLinks(_links);
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:543' });}
   const lang = /[?&]lang=en/.test(url) ? 'en' : 'ar';
   if (/[?&]format=json/.test(url) || String(req.headers.accept || '').includes('application/json')) {
     const all = rows();
     return send(res, 200, { count: all.length, closed: all.filter((x) => x.closed).length, open: all.filter((x) => !x.closed).length, points: all }), true;
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-  if (/[?&]tab=screens/.test(url)) { try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(screensPage()); } catch (e) { try { send(res, 500, { error: 'تعذر عرض الشاشات', error_en: 'Could not render the screens', detail: String(e && e.message || e) }); } catch (e2) {} } return true; }
+  if (/[?&]tab=screens/.test(url)) { try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(screensPage()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:550' }); try { send(res, 500, { error: 'تعذر عرض الشاشات', error_en: 'Could not render the screens', detail: String(e && e.message || e) }); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'doccenter.js:550' });} } return true; }
   const fm = url.match(/[?&]focus=([^&]+)/);
   res.end(page(u, lang, /[?&]theme=dark/.test(url) ? "dark" : (/[?&]theme=light/.test(url) ? "light" : "auto"), fm ? decodeURIComponent(fm[1]) : '')); return true;
 }
