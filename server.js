@@ -196,7 +196,10 @@ function getUser(req, area) {
   // D38 (2026-12-09): النطاق يُحدد من الجلسة نفسها وليس من هيدر العميل. كوكي csid = حساب بوابة، sid = حساب ستاف.
   // إن وُجد الاثنان على المتصفح نفسه فالأضيق (حساب البوابة) هو الذي يأخذ الأولوية — والهيدر لم يعد يوسّع الصلاحية أبدًا.
   const extA = a && EXT_ROLES_CK.includes(a.role) ? a : null, extB = b && EXT_ROLES_CK.includes(b.role) ? b : null;
-  const r = extB || extA || (a && !EXT_ROLES_CK.includes(a.role) ? a : null);   // args area لم يعد مؤثرًا على اختيار الجلسة
+  // ٣١ ديسمبر ٢٠٢٦ (SESSION-SURFACE-CROSSTALK): كان `extB || extA` ⇒ csid بتغلب sid دايمًا، فسواق داخل
+  //   في نفس المتصفح كان بيورّث جلسته لطلبات الموظف (/api/meta بيرجّع حساب السواق، والشاشات ٤٠٣).
+  //   الاختيار بقى من **سطح المسار** (sessionpick.js)، مش من ترتيب الكوكيز.
+  const r = SPICK.pick(a, b, req && req.url, (u) => EXT_ROLES_CK.includes(u && u.role));
   if (!r) { req._dzUser = null; return null; } const _dzTA = _dzProf() && req._dzT0 ? process.hrtime.bigint() : null; try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); if (_dzTA) { req._dzAuthMs = _dzMs(req._dzT0); req._dzTouchMs = _dzMs(_dzTA); } try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
 // h58: ضغط ردود JSON الكبيرة (meta حوالي 250KB بتيجي مع كل شاشة) — نفس فكرة ضغط الملفات الثابتة
@@ -261,6 +264,7 @@ function clearInitialPassword(userId) {
 function newSession(userId, ckName, days) { try { clearInitialPassword(userId); } catch (e) {} const DYS = days || SESSION_DAYS; const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(D.th(tok), userId, Date.now() + DYS * 86400000);   /* M17: هاش مش خام */ D.db.prepare("DELETE FROM sessions WHERE (typeof(expires)='integer' AND expires<?) OR (typeof(expires)='text' AND julianday(expires) < julianday('now'))").run(Date.now());   /* 2026-12-11: النص ماكانش بيتشال أبدًا */ return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${DYS * 86400}${SECURE ? '; Secure' : ''}`; }
 // عيب 51797458: حسابات العملاء/الموردين/السائقين/الوكلاء صارت في كوكي csid منفصلة عن sid الخاص بالموظفين، حتى لا يمسح فتح حساب عميل على المتصفح نفسه جلسة المالك/الموظف
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
+const SPICK = require('./sessionpick');   // 2964-عيلة: سطح الجلسة من المسار
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
 const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
