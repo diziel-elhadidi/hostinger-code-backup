@@ -404,7 +404,28 @@ try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_pay_methods (id INTEGER PR
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_social_checks (party_code TEXT NOT NULL, network TEXT NOT NULL, url TEXT NOT NULL, status TEXT NOT NULL, note TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(party_code, network))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:140' }); }
 const clientAddrs = (code) => { try { return D.db.prepare("SELECT id,label,COALESCE(addr,'') AS line,city,notes,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? AND COALESCE(addr,'')<>'' ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 50").all(String(code)); } catch (e) { return []; } };   // placesbook8: من الدفتر الواحد
 const clientPayMethods = (code) => { try { return D.db.prepare('SELECT id,kind,label,details,COALESCE(is_default,0) AS is_default FROM client_pay_methods WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 30').all(String(code)); } catch (e) { return []; } };
-const clientSocialChecks = (code) => { try { return D.db.prepare('SELECT network,url,status,note,checked_at FROM client_social_checks WHERE party_code=?').all(String(code)); } catch (e) { return []; } };
+// NOTE-NOT-LOCALIZED (2026-12-31): ملاحظات فحص السوشيال كانت نص عربي جاهز بيتعرض في الشاشة الإنجليزية.
+//   العربي فاضل للتوافق، ومعاه status_code + note_code + note_params عشان الواجهة تترجم من عندها.
+const SOCIAL_STATUS_CODES = { 'موثّق': 'verified', 'غير متحقق': 'unverified', 'مرفوض': 'rejected' };
+const SOCIAL_NOTE_PATTERNS = [
+  [/^اللينك لازم يبدأ بـhttps$/, 'scheme_required', null],
+  [/^الرابط ليس على دومين (.+)$/, 'host_mismatch', (m) => ({ net: m[1] })],
+  [/^الصفحة مردّتش في الوقت$/, 'timeout', null],
+  [/^الرابط يحوّل إلى دومين آخر$/, 'redirect_other_domain', null],
+  [/^الصفحة رجّعت (\d+)$/, 'http_status', (m) => ({ status: m[1] })],
+  [/^لاقينا اسم الشركة في الصفحة$/, 'name_found', null],
+  [/^لاقينا رقم التليفون في الصفحة$/, 'phone_found', null],
+  [/^الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون$/, 'no_match', null],
+  [/^تحويلات كتير$/, 'too_many_redirects', null],
+];
+const socialNoteOf = (note) => {
+  const t = String(note == null ? '' : note).trim();
+  if (!t) return {};
+  for (const [re, code, params] of SOCIAL_NOTE_PATTERNS) { const m = re.exec(t); if (m) return { note_code: code, note_params: params ? params(m) : null }; }
+  return {};   // نص مش معروف (صف قديم/يدوي) — الواجهة ترجع للنص زي ما هو
+};
+const socialCodes = (row) => Object.assign({ status_code: SOCIAL_STATUS_CODES[String((row || {}).status || '')] || null }, socialNoteOf((row || {}).note));
+const clientSocialChecks = (code) => { try { return D.db.prepare('SELECT network,url,status,note,checked_at FROM client_social_checks WHERE party_code=?').all(String(code)).map((r) => Object.assign({}, r, socialCodes(r))); } catch (e) { return []; } };
 const SOCIAL_HOSTS = { facebook: ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com'], instagram: ['instagram.com', 'www.instagram.com'], linkedin: ['linkedin.com', 'www.linkedin.com'], whatsapp: ['wa.me', 'api.whatsapp.com'] };
 const socialHostOk = (net, u) => { try { const hh = new URL(String(u)).hostname.toLowerCase(); return (SOCIAL_HOSTS[net] || []).includes(hh); } catch (e) { return false; } };
 async function socialFetch(u, ms) {
@@ -413,26 +434,26 @@ async function socialFetch(u, ms) {
 }
 async function socialVerify(net, url, partyName, phone) {
   if (!url) return null;
-  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'اللينك لازم يبدأ بـhttps' };
-  if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net };
+  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'اللينك لازم يبدأ بـhttps', note_code: 'scheme_required' };
+  if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net, note_code: 'host_mismatch', note_params: { net } };
   let cur = String(url);
   for (let hop = 0; hop < 3; hop++) {
-    let r; try { r = await socialFetch(cur, 7000); } catch (e) { return { status: 'غير متحقق', note: 'الصفحة مردّتش في الوقت' }; }
+    let r; try { r = await socialFetch(cur, 7000); } catch (e) { return { status: 'غير متحقق', note: 'الصفحة مردّتش في الوقت', note_code: 'timeout' }; }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
       const nx = new URL(r.headers.get('location'), cur).toString();
-      if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوّل إلى دومين آخر' };
+      if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوّل إلى دومين آخر', note_code: 'redirect_other_domain' };
       cur = nx; continue;
     }
-    if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة رجّعت ' + r.status };
+    if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة رجّعت ' + r.status, note_code: 'http_status', note_params: { status: String(r.status) } };
     let txt = ''; try { txt = (await r.text()).slice(0, 400000).toLowerCase(); } catch (e) { txt = ''; }
     const words = String(partyName || '').trim().split(/\s+/).filter((w) => w.length > 2).slice(0, 2);
     const digits = String(phone || '').replace(/\D/g, '').slice(-8);
     const hitName = words.length ? words.every((w) => txt.includes(w.toLowerCase())) : false;
     const hitPhone = digits.length >= 6 && txt.includes(digits);
-    if (hitName || hitPhone) return { status: 'موثّق', note: hitName ? 'لاقينا اسم الشركة في الصفحة' : 'لاقينا رقم التليفون في الصفحة' };
-    return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون' };
+    if (hitName || hitPhone) return { status: 'موثّق', note: hitName ? 'لاقينا اسم الشركة في الصفحة' : 'لاقينا رقم التليفون في الصفحة', note_code: hitName ? 'name_found' : 'phone_found' };
+    return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون', note_code: 'no_match' };
   }
-  return { status: 'مرفوض', note: 'تحويلات كتير' };
+  return { status: 'مرفوض', note: 'تحويلات كتير', note_code: 'too_many_redirects' };
 }
 const clientPlaces = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(pinned,0) DESC, uses DESC, id DESC LIMIT 100').all(String(code)); } catch (e) { return []; } };
 // 2026-12-07 (طلب محمد): الدفع أونلاين للعميل. خلف flag: settings.client_pay_enabled. التنفيذ كله عبر paylink.create (نقطة التكامل الوحيدة مع EasyKash).

@@ -98,6 +98,18 @@ if (userId && haveSession) {
   say('٦) مفيش جلسة: ' + (!userId ? 'المستخدم مش موجود' : 'مفيش جدول sessions'));
 }
 
+// ٧) فحص سوشيال (شاشة «حسابي» عند العميل) — بند NOTE-NOT-LOCALIZED
+try {
+  rawRun('DELETE FROM client_social_checks WHERE party_code=?', partyCode);
+  const rows = [
+    ['facebook', 'https://facebook.com/demo', 'غير متحقق', 'الصفحة رجّعت 404'],
+    ['linkedin', 'https://example.test/demo', 'مرفوض', 'الرابط ليس على دومين linkedin'],
+    ['instagram', 'https://instagram.com/demo', 'موثّق', 'لاقينا اسم الشركة في الصفحة'],
+  ];
+  for (const [net, url, st, note] of rows) rawRun('INSERT INTO client_social_checks (party_code,network,url,status,note,checked_at) VALUES (?,?,?,?,?,?)', partyCode, net, url, st, note, now);
+  say('٧) فحص السوشيال: ' + JSON.stringify(one('SELECT COUNT(*) AS n FROM client_social_checks WHERE party_code=?', partyCode)));
+} catch (e) { say('⚠ فحص السوشيال: ' + e.message); }
+
 // ٧) إثبات إن البيانات بتوصل لسطر تقييم المستندات (من غير متصفح)
 try {
   const ds = require('../docscore');

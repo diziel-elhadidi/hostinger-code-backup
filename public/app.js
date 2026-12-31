@@ -17878,7 +17878,26 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       const socVerify = h('button', { class: 'btn ghost', style: 'margin-inline-start:8px', onclick: async (ev) => { const bt = ev.currentTarget; bt.disabled = true; const old = bt.textContent; bt.textContent = 'نفحص الصفحات…'; try { await api('portal/social', { method: 'POST', body: { facebook: sw.facebook.value, instagram: sw.instagram.value, linkedin: sw.linkedin.value, whatsapp: sw.whatsapp.value } }); const rr = await api('portal/social-check', { method: 'POST', body: {} }); toast('انتهى الفحص: ' + ((rr.checks || []).filter((c) => c.status === 'موثّق').length) + ' صفحة موثّقة'); await loadChecks(); } catch (e) { toast(tr(e.message), true); } finally { bt.disabled = false; bt.textContent = old; } } }, 'تم التحقق من الصفحات');   // account-extras
       const socStat = h('div', { class: 'muted', style: 'margin-top:8px;font-size:12.5px;line-height:1.7' }, '');
       const NET_AR = { facebook: 'فيسبوك', instagram: 'إنستجرام', linkedin: 'لينكدإن', whatsapp: 'واتساب' };
-      const loadChecks = async () => { try { const rr2 = await api('portal/social-checks'); const cs = rr2.checks || []; socStat.replaceChildren(...(cs.length ? cs.map((c) => h('div', {}, (c.status === 'موثّق' ? '✓ ' : '• ') + (NET_AR[c.network] || c.network) + ': ' + c.status + (c.note ? ' — ' + c.note : ''))) : [h('div', {}, 'لم يُجرَ فحص للصفحات بعد.')])); } catch (e) {} };
+      // NOTE-NOT-LOCALIZED (2026-12-31): الفحص بييجي بأكواد (status_code/note_code) — الواجهة هي اللي بتعرض النص بلغتها.
+      const SOC_ST = { verified: 'موثّق', unverified: 'غير متحقق', rejected: 'مرفوض' };
+      const SOC_NOTE = {
+        scheme_required: 'اللينك لازم يبدأ بـhttps',
+        host_mismatch: 'الرابط ليس على دومين {net}',
+        timeout: 'الصفحة مردّتش في الوقت',
+        redirect_other_domain: 'الرابط يحوّل إلى دومين آخر',
+        http_status: 'الصفحة رجّعت {status}',
+        name_found: 'لاقينا اسم الشركة في الصفحة',
+        phone_found: 'لاقينا رقم التليفون في الصفحة',
+        no_match: 'الصفحة موجودة لكن ما نجدش فيها اسم الشركة ولا رقم التليفون',
+        too_many_redirects: 'تحويلات كتير'
+      };
+      const socLine = (c) => {
+        const st = tr(c.status_code && SOC_ST[c.status_code] ? SOC_ST[c.status_code] : c.status);
+        const tpl = c.note_code ? SOC_NOTE[c.note_code] : null;
+        const nt = tpl ? trf(tpl, c.note_params || {}) : tr(c.note || '');
+        return h('div', {}, (c.status === 'موثّق' ? '✓ ' : '• ') + tr(NET_AR[c.network] || c.network) + ': ' + st + (nt ? ' — ' + nt : ''));
+      };
+      const loadChecks = async () => { try { const rr2 = await api('portal/social-checks'); const cs = rr2.checks || []; socStat.replaceChildren(...(cs.length ? cs.map(socLine) : [h('div', {}, tr('لم يُجرَ فحص للصفحات بعد.'))])); } catch (e) {} };
       const socActs = socBox.querySelector('.dz-acts'); if (socActs) socActs.append(socVerify);
       socBox.append(socStat); loadChecks();
       const money2 = (v) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });   // credit
