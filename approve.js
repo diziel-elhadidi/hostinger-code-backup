@@ -199,7 +199,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }
     // من أرسل الطلب من تطبيقه (عميل أو مورد) يصله قرار الشركة
     // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل
-    if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : (r.supplier || r.owner1 || '');   // UJ-OWNER-04: عربية المالك مالها supplier — الإشعار بيروح للمالك (owner1) const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
+    if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   // APPROVE-NOTIFY-WHAT (٣١ ديسمبر ٢٠٢٦): `what` كان اسم حر
+      // ⇒ ReferenceError جوه NT.safe ⇒ إشعار «الشركة وافقت/رفضت» للطرف عمره ما اتبعت. بقى ليبل من الميتا + الكود.
+      const what = String(((M.entities[e] || {}).title || e) + ' ' + (r.code || '')).trim();   const pc = e === 'offers' ? r.client : (r.supplier || r.owner1 || '');   // UJ-OWNER-04: عربية المالك مالها supplier — الإشعار بيروح للمالك (owner1) const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
       NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: 'apr-' + r.code , type: 'offers'})); }   // بادئة apr: مفتاح أولوية الإشعار (UJ-NT-03)
     // قرار Main 01:12: قرار الاعتماد/الرفض يصل لصاحب السجل (غير الحالتين أعلاه)
     if (!(e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) && !(r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e))) {

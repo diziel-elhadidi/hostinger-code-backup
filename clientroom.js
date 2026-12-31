@@ -125,9 +125,12 @@ async function route(ctx) {
   let x = scope(u);
   let preview = false;
   let asCode = '';
-  try { asCode = (new URL(String((req && req.url) || url || ''), 'http://x')).searchParams.get('as') || ''; } catch (e) { asCode = ''; }
+  // CLIENTROOM-PREVIEW-AS (٣١ ديسمبر ٢٠٢٦): `req` و`url` كانوا أسماء حرة هنا (مش في نطاق route)
+  // ⇒ ReferenceError بيتبلع في catch ⇒ المعاينة `?as=CODE` عمرها ما اشتغلت. المصدر الصح: ctx.req.
+  const _rq = (ctx && ctx.req) || null;
+  try { asCode = (new URL(String((_rq && _rq.url) || ''), 'http://x')).searchParams.get('as') || ''; } catch (e) { asCode = ''; }
   if (asCode) {
-    const st = staffFromReq(req);
+    const st = staffFromReq(_rq);
     if (process.env.DZ_ROOM_PREVIEW !== '1' || !st || (st.role !== 'admin' && st.role !== 'owner')) throw forbid('هذه المعاينة للأدمن على بيئة التيست فقط');
     x = scopeFor(String(asCode).trim().toUpperCase());
     preview = !!x;
