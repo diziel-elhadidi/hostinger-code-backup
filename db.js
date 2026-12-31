@@ -898,7 +898,10 @@ function insert(e, obj, user) {
   const _actor = (user == null || user === '') ? 'system' : user;
   const _rowVals = fs_.map((f) => {
     const v = (obj && Object.prototype.hasOwnProperty.call(obj, f.k)) ? obj[f.k] : null;
-    if (v === null) return null;
+    // SIGNUP-INSERT-UNDEFINED (٣١ ديسمبر ٢٠٢٦): `undefined` معناها «الحقل مش متحدّد» — زي null بالظبط.
+    //   قبل كده كانت بترمي DINSERT-BAD-VALUE، فأي كائن فيه مفتاح قيمته undefined (زي onboard.js:116
+    //   client_class/national_id) كان بيوقّع التسجيل بـ٥٠٠. الحارس باقي شغال على الأنواع الغلط الحقيقية.
+    if (v === null || v === undefined) return null;
     if (typeof v === 'string' || typeof v === 'bigint' || Buffer.isBuffer(v)) return v;
     if (typeof v === 'number' && isFinite(v)) return v;
     const _e = new Error('DINSERT-BAD-VALUE: القيمة المبعوتة لـ' + e + '.' + f.k + ' من نوع ' +

@@ -202,7 +202,7 @@ function register(id, b, u) {
   if (r.tender) throw err('الإعلان متسجل خلاص في المناقصة ' + r.tender);
   const title = clip((b && b.title) || r.title, 260), issuer = clip((b && b.issuer) || r.issuer, 200), deadline = clip((b && b.deadline) || r.deadline, 10);
   if (!title || !issuer || !deadline) throw err('الموضوع والجهة وآخر ميعاد مطلوبين عشان يتسجل');
-  const code = D.insert('tenders', { ref_no: clip((b && b.ref_no) || r.ref_no, 150) || undefined, title, issuer, deadline, channel: 'إعلان حكومي', source_ref: r.url || undefined, scope_desc: r.scope_text || undefined, status: 'جديدة', notes: 'تسجيل يدوي من طابور ' + r.source }, (u && u.username) || 'system');
+  const code = D.insert('tenders', { ref_no: clip((b && b.ref_no) || r.ref_no, 150) || null, title, issuer, deadline, channel: 'إعلان حكومي', source_ref: r.url || undefined, scope_desc: r.scope_text || undefined, status: 'جديدة', notes: 'تسجيل يدوي من طابور ' + r.source }, (u && u.username) || 'system');
   D.db.prepare("UPDATE tender_feed SET status='مطابق', tender=?, note=?, decided_at=?, decided_by=? WHERE id=?").run(code, 'اتسجلت يدويًا', D.now(), (u && u.username) || null, r.id);
   try { D.audit((u && u.username) || 'system', 'tender_feed_register', 'tenders', code, { feed: r.id }); } catch (e) { }
   return Object.assign(row(id), { tender: code });
