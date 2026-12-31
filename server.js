@@ -4802,6 +4802,12 @@ const SETTINGS_NOT_SAVED = [];
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة'); const b = await readBody(req); stepup(u, b);   // PH-14-F05: اعتماد الصرف
     if (p[2] === 'settle') {
       if (!SC.acctApprove(u)) throw forbid('اعتماد التسوية للمحاسب ومدير الحسابات ومدير النظام فقط');
+      {   // P04 · LINKING-SELF-APPROVE (٣١ ديسمبر ٢٠٢٦): فصل المهام على الفلوس —
+        //   canApprovePayment كانت مكتوبة ونداءاتها صفر، فسواق بدور «محاسب» كان بيقفل حسابه بإيده.
+        //   الدور ملك البوابة اللي فوق؛ اللي هنا بيمنع اعتماد اللي سايق النقلة لصرفه هو نفسه.
+        const _AP = require('./linking').canApprovePayment(o, u, { authority: 'role' });
+        if (!_AP.ok) { const _e = forbid(_AP.why); _e.code = _AP.code || 'approve_denied'; throw _e; }
+      }
       if (o._periodic) throw bad('هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.');
       if (o._settled) throw bad('النقلة معتمدة للصرف بالفعل'); if (!o._due) throw bad('النقلة ملغاة أو غير معتمدة من الإدارة بعد');
       { const pm = K.pendingMsg(o); if (pm) throw bad(pm); }   // فحص موحّد: كل البنود المعلّقة بتمنع التسوية، الرسالة بتسمي كل بند ومين مستنياه
