@@ -130,10 +130,12 @@ function scan(root, opts) {
       }
     } catch (e) { }
   }
-  const callsOf = (name, skipFile) => {
+  // CALLS-ANYWHERE (٣١ ديسمبر ٢٠٢٦): العدّ بقى شامل **ملف التعريف نفسه** كمان.
+  //   قبل كده كنا بنستثني الملف المعرِّف، فتصدير مستخدم جوه موديوله (زي paygate.moneyBreakdown)
+  //   كان بيتعلّم «ميت» — ٦٢٥ من ٧١٤ كانوا من النوع ده. الميت الحقيقي = صفر نداء في أي مكان.
+  const callsOf = (name) => {
     let n = 0;
-    for (const [f, v] of all) {
-      if (f === skipFile) continue;
+    for (const [, v] of all) {
       if (v.calls) { n += v.calls.get(name) || 0; continue; }
       n += (v.code.match(new RegExp('\\b' + name.replace(/\$/g, '\\$') + '\\s*\\(', 'g')) || []).length;
     }
@@ -145,7 +147,7 @@ function scan(root, opts) {
     const isGuardFile = GUARD_FILE.test(path.basename(rel));
     for (const ex of v.exports) {
       if (!ex.fn) continue;                          // الثوابت مش حراس
-      if (callsOf(ex.name, rel) === 0) dead.push({ file: rel, name: ex.name, guardFile: isGuardFile, calls: 0 });
+      if (callsOf(ex.name) === 0) dead.push({ file: rel, name: ex.name, guardFile: isGuardFile, calls: 0 });
     }
   }
   dead.sort((a, b) => (a.file + a.name).localeCompare(b.file + b.name));
