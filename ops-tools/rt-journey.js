@@ -173,7 +173,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   // ---- البوليصة
   await step('B1', 'إصدار البوليصة', async () => {
     let r = await call('POST', '/api/bol/issue', { op_code: op });
-    if (r.status === 400 && j(r).error === 'PRINT_GATE') r = await call('POST', '/api/bol/issue', { op_code: op, stall_stage: 'أخرى', reason: ref + ' — إصدار بوليصة اختبار' });
+    if (r.status === 400 && (j(r).code === 'PRINT_GATE' || j(r).error === 'PRINT_GATE')) r = await call('POST', '/api/bol/issue', { op_code: op, stall_stage: 'أخرى', reason: ref + ' — إصدار بوليصة اختبار' });
     return ok2('/api/bol/issue', r, { bol_no: j(r).bol_no });
   });
 

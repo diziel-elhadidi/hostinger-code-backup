@@ -6,6 +6,21 @@
 // التيست بيشغّل الدالة الحقيقية من app.js على قايمة CALCS الحقيقية من meta.js.
 const fs = require('node:fs'), path = require('node:path');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+
+// WIZ-CALC-CANON (٣١ ديسمبر ٢٠٢٦): التيست كان بيقيس **سطر** `b.calc = String(unitSel.value||'')`.
+// الكود بقى يبعت القيمة بعد CALC_CANON (قرار WIZ-CALC-CANON) — فالفحص بقى سلوكي على الدالة الحقيقية:
+// كل قيمة من القايمة لازم ترجع زي ما هي (يعني اللي المستخدم اختاره هو اللي بيتبعت).
+function calcCanon() {
+  const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const i = src.indexOf('const CALC_CANON = (v) => {');
+  if (i < 0) throw new Error('CALC_CANON مش موجودة');
+  let d = 0, j = src.indexOf('{', i);
+  for (let k = j; k < src.length; k++) { const c = src[k]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) { j = k; break; } } }
+  const body = src.slice(i, j + 1) + '; CALC_CANON;';
+  return vm.runInNewContext(body, { String, RegExp, Array, Math, JSON });
+}
+
 const META = fs.readFileSync(path.join(__dirname, '..', 'meta.js'), 'utf8');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 200) : '')); } };
@@ -47,7 +62,11 @@ if (hasFn) {
 
 // ٥) اللي بيتبعت فعلًا
 ok(/b\.unit = unitFromCalc\(\);/.test(SRC), 'b.unit = unitFromCalc() (مش نص الخانة)');
-ok(/b\.calc = String\(unitSel\.value \|\| ''\);/.test(SRC), 'b.calc = القيمة المختارة زي ما هي');
+try {
+  const canon = calcCanon();
+  const bad = ['بالوزن (طن)', 'بالعدد', 'إيجار يومي', 'إيجار شهري', 'بالنقلة (مبلغ مقطوع)'].filter((v) => canon(v) !== v);
+  ok(bad.length === 0, 'b.calc = القيمة المختارة زي ما هي (CALC_CANON ما بتغيّرش القانوني)', bad);
+} catch (e) { ok(false, 'b.calc = القيمة المختارة زي ما هي', e.message); }
 ok(!/calcFromUnit/.test(SRC), 'calcFromUnit القديمة (اللي كانت بتحوّل «إيجار شهري» لـ«بالعدد») اتشالت');
 
 console.log('\nuj-unit-calc: ' + pass + ' passed, ' + fail + ' failed');

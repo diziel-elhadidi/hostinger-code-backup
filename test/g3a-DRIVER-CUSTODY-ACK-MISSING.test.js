@@ -29,9 +29,15 @@ const H = require('./_evharness').boot('g3a-drvcust');
   N.ok(require('../custodyack').bothOk(row2) === true, 'الإقرارين مكتملين: bothOk=true (التحرك مفتوح)', require('../custodyack').state(row2));
   const gate2 = CF.gate('OP-DM');
   N.ok(!(gate2.blocked || []).some((x) => /إقرار/.test(String(x))), 'بوابة التحرك مابقاش فيها شرط إقرار ناقص', gate2.blocked);
-  const DRV = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'driver.js'), 'utf8');
-  // نص البند بيطلب «يرجع يمنع»، بس أمر-١٩٣/١ (محمد، ٢٣ ديسمبر ٢٠٢٦ ٢:٠٠ ص) حوّل القفل لـ warn.
-  // التيست بيثبت الحالة الفعلية + يوثّق التعارض، والحكم النهائي عند main.
-  N.ok(/policy: 'warn'/.test(DRV), 'السلوك الحالي warn زي أمر-١٩٣/١ (التعارض مع نص البند مرفوع لـ main)', 'مفيش warn');
+  // ٢٣ ديسمبر (أمر-١٩٣/١) كان بيحوّل القفل لـwarn. **٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٧:٤٧م)** قلبه منع صريح:
+  // «إقرار العميل والسواق قبل التحرك يمنع التحرك (مش تحذير)» — والكود بيمشي على ده (driver.js: منع + audit).
+  // الفحص بقى سلوكي على الدالة اللي المنع بيستخدمها: بتسمّي الطرف الناقص صح.
+  const CAx = require('../custodyack');
+  const onlyClient = H.D.db.prepare("SELECT * FROM operations WHERE code='OP-DM'").get();
+  const rowOnlyClient = Object.assign({}, onlyClient); delete rowOnlyClient.custody_driver_ack;
+  N.ok(CAx.bothOk(rowOnlyClient) === false, 'ناقص إقرار السواق: bothOk=false (يعني التحرك مقفول)', CAx.state(rowOnlyClient));
+  N.ok(/السواق/.test(String(CAx.missingSide(rowOnlyClient))), 'والمنع بسمّي الطرف الناقص: السواق (مش رسالة مبهمة)', CAx.missingSide(rowOnlyClient));
+  const rowOnlyDriver = Object.assign({}, onlyClient); delete rowOnlyDriver.custody_client_ack;
+  N.ok(/العميل/.test(String(CAx.missingSide(rowOnlyDriver))), 'وبالعكس: ناقص العميل ⇒ بيسمّي العميل', CAx.missingSide(rowOnlyDriver));
   N.done();
 })();
