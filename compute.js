@@ -465,7 +465,9 @@ function computeAll(opts) {
     // قرار محمد ٢٨ ديسمبر: الوعاء الضريبي = سعر العميل + الإداري (بدون أي قسط تأمين)
     // EXPENSES-ON-INVOICE (قرار محمد ٢٨ ديسمبر 285218500): مصاريف الطلب اللي على العميل جوّه الوعاء الضريبي — زي سطورها على الفاتورة
     const _cexp = (() => { try { const r = require('./db').db.prepare("SELECT COALESCE(SUM(amount),0) s FROM request_expenses WHERE offer_code=? AND lower(trim(bearer))='customer'").get(o.offer || ''); return round2(+((r && r.s) || 0)); } catch (e) { return 0; } })();
-    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _adminVat + _cexp);
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري جوّه سعر العميل — الوعاء الضريبي = سعر العميل + مصاريف
+    // العميل، ومفيش إداري بيتضاف فوقه (كان بيتحسب مرتين: جوّه السعر وزيادة عليه).
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _cexp);
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات
@@ -559,7 +561,7 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + N(require('./adminfee').feeOf(o)) + _cexp) : 0;   // + مصاريف الطلب اللي على العميل (285218500) — الفاتورة هي المرجع   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + _cexp) : 0;   // الإداري جوّه سعر العميل (قرار محمد ٣١ ديسمبر 322895746) — مفيش إضافة فوقه
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
