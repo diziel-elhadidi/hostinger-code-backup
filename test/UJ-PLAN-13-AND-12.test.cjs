@@ -11,7 +11,7 @@ const ok = (c, m, x) => { n++; if (!c) { bad++; console.log('✗ ' + m + (x !== 
   try {
     H.ins('parties', { code: 'CL-P13', name: 'عميل خطط', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة' });
     // بوابة أوراق العميل (السجل التجاري + البطاقة الضريبية) لازم تعدّي عشان نوصل لحارس الخطة نفسه
-    for (const k of ['السجل التجاري', 'البطاقة الضريبية', 'البطاقة الضريبية ', 'سجل تجاري']) {
+    for (const k of ['السجل التجاري', 'البطاقة الضريبية', 'البطاقة الضريبية ', 'سجل تجاري', 'بطاقة الرقم القومي']) {
       try { H.ins('attachments', { entity: 'parties', ref_code: 'CL-P13', kind: k, name: k + '.pdf', stored: 'test/' + k + '.pdf', mime: 'application/pdf', size: 1024, review: 'معتمد' }); } catch (e) { }
     }
     const uid = H.user('plan13-client', 'portal', { party: 'CL-P13' });

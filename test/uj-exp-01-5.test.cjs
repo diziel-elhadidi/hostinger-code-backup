@@ -31,11 +31,15 @@ t.ok('الورقي برقم المستند بيتسجل', paper.mode === 'paper'
 console.log('== الإعداد مايقفلش الإلكتروني، والورقي بطلب العميل ==');
 // (بديل الفحصين القديمين «الإعدادات بتقفل المسار»: مفتاح الإعداد مش هو الحاكم — طلب العميل هو الحاكم)
 setS('custody_client_ack_mode', 'paper');
+// ٣١ ديسمبر: الإقرار الموقّع بقى مايتغيّرش — أي إقرار تاني على نفس النقلة محتاج استبدال صريح
+// (custodyflow.js:275 · replace === true). فالفحصين دول بقوا على نقلات نضيفة، والفحص لسه على الإعداد.
 threw = null;
-try { CF.recordClientAck(s2.op, { mode: 'electronic', signer_kind: 'client', signer_name: 'مسؤول العميل', by_user: 'client1' }); } catch (e) { threw = e; }
+const s4 = H.seed(D); H.seedCustody(D, s4);
+try { CF.recordClientAck(s4.op, { mode: 'electronic', signer_kind: 'client', signer_name: 'مسؤول العميل', by_user: 'client1' }); } catch (e) { threw = e; }
 t.ok('الإقرار الإلكتروني بيتسجل مهما كان الإعداد (هو الأساس)', !threw, threw && threw.message);
 setS('custody_client_ack_mode', 'electronic');
-const paper2 = CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-13', by_user: 'ops1' });
+const s5 = H.seed(D); H.seedCustody(D, s5); CF.requestPaper(s5.op, { requested_by: 'مسؤول العميل', source: 'portal' });
+const paper2 = CF.recordClientAck(s5.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-13', by_user: 'ops1' });
 t.ok('والورقي بيتسجل ولو الإعداد «إلكتروني» — بطلب العميل المسجّل', !!paper2 && paper2.mode === 'paper', JSON.stringify(paper2 && paper2.mode));
 const s3 = H.seed(D); H.seedCustody(D, s3); CF.recordDriverAck(s3.op, { name: 'سواق تجربة', by_user: 'driver1' });
 let threw3 = null;
@@ -45,7 +49,8 @@ t.ok('ومن غير طلب: الورقي مرفوض في أي إعداد', !!thr
 console.log('== الإقرار القديم بيتحفظ ملغي مش بيتمسح ==');
 setS('custody_client_ack_mode', 'both');
 const before = D.db.prepare("SELECT COUNT(*) n FROM custody_acks WHERE operation=? AND party='client'").get(s2.op).n;
-CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تاني', doc_no: 'DOC-14', by_user: 'ops1' });
+// ٣١ ديسمبر: الاستبدال بقى صريح بـ replace:true (custodyflow.js:275) — والقديم بيتلغي مش بيتمسح.
+CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تاني', doc_no: 'DOC-14', by_user: 'ops1', replace: true });
 const after = D.db.prepare("SELECT COUNT(*) n FROM custody_acks WHERE operation=? AND party='client'").get(s2.op).n;
 const live = D.db.prepare("SELECT COUNT(*) n FROM custody_acks WHERE operation=? AND party='client' AND void=0").get(s2.op).n;
 t.ok('الإقرار الجديد بيبدل القديم من غير مسح', after === before + 1 && live === 1, 'before=' + before + ' after=' + after + ' live=' + live);

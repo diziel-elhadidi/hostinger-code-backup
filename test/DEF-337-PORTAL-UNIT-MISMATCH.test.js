@@ -21,7 +21,9 @@ const BASE = { truck_type: 'جامبو', from_place: 'القاهرة', to_place:
 (async () => {
 try {
   H.ins('parties', { code: 'D337-CO', name: 'عميل ٣٣٧', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة', credit_limit: 5000000 });
-  for (const kind of ['السجل التجاري', 'البطاقة الضريبية']) H.ins('attachments', { entity: 'parties', ref_code: 'D337-CO', kind, name: 'a.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: D.now(), created_by: 'qa337', review: 'معتمد', review_at: D.now(), status: 'معتمد' });
+  // ٣١ ديسمبر: بوابة أوراق العميل بقت إلزامية على كل طلب نقل (قرار محمد — ٣ مستندات)،
+  // والفحص ده بيفحص الوحدة مش البوابة — فبنجهّز المستندات التلاتة كلها.
+  for (const kind of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) H.ins('attachments', { entity: 'parties', ref_code: 'D337-CO', kind, name: 'a.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: D.now(), created_by: 'qa337', review: 'معتمد', review_at: D.now(), status: 'معتمد' });
   const ck = H.sess(H.user('d337_client', 'portal', { party: 'D337-CO', perms: JSON.stringify({ owner: true }) }));
 
   const submit = async (body) => {

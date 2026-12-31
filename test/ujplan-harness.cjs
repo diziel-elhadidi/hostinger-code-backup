@@ -2,6 +2,12 @@
 // حَمالة اختبارات موديول خطط النقل (UJ-PLAN-*) — قاعدة في الميموري وتبعيات بديلة، من غير سيرفر.
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
+// DOCS-GATE (٣١ ديسمبر ٢٠٢٦): transportplans.orderPlan بقى بينادي reqquote.assertClientDocs مباشرة
+// (TRIP-01 — «اطلب بضغطة» كان بيتخطى بوابة أوراق العميل)، والبوابة بتقرا قاعدة التطبيق الحقيقية
+// مش قاعدة الحَمالة في الميموري. فبنستبدلها هنا بستَب بيسمح — البوابة نفسها ليها تيستاتها
+// (trip01-new-order · DEF-337 · ujv-split) ودي اختبارات منطق الخطط مش اختبارات البوابة.
+const _rqPath = require.resolve(path.join(__dirname, '..', 'reqquote'));
+if (!require.cache[_rqPath]) require.cache[_rqPath] = { id: _rqPath, filename: _rqPath, loaded: true, exports: { assertClientDocs: () => true } };
 const TP = require(path.join(__dirname, '..', 'transportplans'));
 const truckcap = require(path.join(__dirname, '..', 'truckcap'));
 

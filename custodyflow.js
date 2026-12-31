@@ -357,6 +357,9 @@ function recordClientAck(op, o) {
     custody: (o.custody || rows[0].code), mode, signer_kind: kind, signer_name: name, signer_role: role,
     place: o.place || rows[0].custody_place || arr.place, lat: arr.lat, lng: arr.lng,
     at: o.at || D.now(), by_user: o.by_user || null, ip: o.ip || null, note: o.note || null, doc_no: docNo || null, attachment_id: att,
+    // DEF-042 (٣١ ديسمبر ٢٠٢٦): replace ماكانش بيتمرّر لـwriteAck، فمسار الاستبدال الصريح كان ميت
+    // والنداء بـ replace:true كان بيرجع ٤٠٩ زي أي إقرار مختلف. القاعدة نفسها ما اتغيرتش.
+    replace: o.replace === true,
   });
   // CUSTODY-ACK-SCREEN: نفس الإقرار بيتكتب كمان في operations.custody_client_ack — العمود اللي
   // driver.js بيقراه في بوابة التحرك. مصدرين لنفس الحقيقة كان أصل العيب؛ بقوا متزامنين من هنا.

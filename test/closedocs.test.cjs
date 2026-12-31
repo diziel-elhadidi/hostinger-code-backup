@@ -50,8 +50,14 @@ r = CD.review('OP-CD3');
 eq(r.can_close, false, 'ناقص مستند إجباري = الإقفال ممنوع');
 ok(r.blocking.includes('رخصة عربية'), 'وبند المنع بيبان بالاسم', r.blocking.join(' · '));
 eq(r.why, 'ناقص مستند إجباري: رخصة عربية', 'والسبب مكتوب');
-let st = 0; try { CD.assertClose('OP-CD3'); } catch (e) { st = e.status; }
-eq(st, 400, 'assertClose بيرفض بكود ٤٠٠ لما يكون ناقص');
+// ٣١ ديسمبر — بوابة closedocs وضعها **warn** بقرار محمد (warngate.js: WARN_ONLY = { closedocs:'warn', places_docs:'warn' }):
+// مش بترمي ٤٠٠، بترجّع would_block=true وبتسجل في dz_closedocs_warn. الفحص القديم كان متوقع منع.
+const _w = CD.assertClose('OP-CD3');
+eq(_w && _w.would_block, true, 'assertClose بيسجل منع محتمل (would_block) لما يكون ناقص — وضع warn');
+eq(_w && _w.mode, 'warn', 'ووضع البوابة warn مش block');
+// ولو الوضع اتحوّل لـblock من الإعدادات، لازم يرمي ٤٠٠ بالسبب.
+let st = 0; try { process.env.CLOSEDOCS_GATE_MODE = 'block'; delete require.cache[require.resolve('../warngate')]; CD.assertClose('OP-CD3'); } catch (e) { st = e.status; } finally { delete process.env.CLOSEDOCS_GATE_MODE; delete require.cache[require.resolve('../warngate')]; }
+eq(st, 400, 'ولو الوضع block بيرفض بكود ٤٠٠');
 
 // النقلة اللي مش موجودة
 st = 0; try { CD.review('OP-NOPE'); } catch (e) { st = e.status; }

@@ -8,7 +8,9 @@ const ag = fs.readFileSync(path.join(__dirname, '..', 'agent.js'), 'utf8');
 const i = app.indexOf("const on = x.status !== 'نشط';");
 const ui = i >= 0 ? app.slice(i, i + 1200) : '';
 console.log('UI-158 — إيقاف سواق بسبب');
-t(/askConfirm\('توقف السواق/.test(ui), 'الشاشة بتطلب تأكيد قبل الإيقاف');
+// ٣١ ديسمبر — تصحيح الفحص نفسه: نص التأكيد بقى ملفوف في trf() (I18N-SPLIT-STRINGS-1143)،
+// فالفحص القديم كان بيدوّر على askConfirm('توقف السواق حرفيًا ويفشل رغم إن التأكيد موجود (app.js:16239).
+t(/askConfirm\((?:trf\()?'توقف السواق/.test(ui), 'الشاشة بتطلب تأكيد قبل الإيقاف');
 t(/askText\('سبب الإيقاف/.test(ui), 'الشاشة بتطلب سبب مكتوب');
 t(/reason: why, confirm_open: true/.test(ui), 'السبب والتأكيد بيتبعتوا للسيرفر');
 t(/if \(why === null\) return;/.test(ui), 'لو المستخدم لغى مايتوقفش السواق');
