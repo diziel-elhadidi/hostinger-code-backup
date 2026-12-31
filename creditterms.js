@@ -34,7 +34,7 @@ function roleOf(u) {
 function canSet(u) {
   if (!u || !u.username) return { ok: false, status: 401, code: 'no_user', message: 'لازم تسجيل دخول.' };
   const role = roleOf(u);
-  if (NON_STAFF.includes(role)) return { ok: false, status: 403, code: 'staff_only', message: 'الآجل والقسط للستاف بس. العميل يقدر يطلب أقساط من حسابه، والقرار بيتاخد من الستاف.' };
+  if (NON_STAFF.includes(role)) return { ok: false, status: 403, code: 'staff_only', message: 'الآجل والقسط للستاف بس. شروط الدفع والتقسيط بتتحدد من الشركة على الطلب — كلّم الشركة لو محتاج آجل أو أقساط.' };
   if (DEFAULT_ROLES.includes(role)) return { ok: true, role, via: 'role' };
   let cap = false;
   try { cap = !!require('./caps').can(u, CAP); } catch (e) { cap = false; }
