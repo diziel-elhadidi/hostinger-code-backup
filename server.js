@@ -5938,6 +5938,33 @@ async function handle(req, res) {
     } }
 
   const url = new URL(req.url, 'http://x');
+  // DEF-297 (٣١ ديسمبر ٢٠٢٦): تطبيق السواق/البوابة بيبني على أصل الـAPI، ولو اتقدّم من أصل تاني
+  //   المتصفح بيبعت preflight — وكان بيرجع ٤٠١ من غير أي هيدر CORS، فالتطبيق يقول
+  //   «We can't reach the server» والعدادات فاضية مع إن الجلسة سليمة.
+  //   القاعدة: **أصل محدّد من الإعداد** (مفيش *) · Credentials للأصول المسجّلة بس ·
+  //   OPTIONS من أصل مسجّل ⇒ ٢٠٤، ومن أصل غريب ⇒ ٤٠١ (مش يفتح).
+  {
+    const _org = String(req.headers.origin || '').trim();
+    const _appPath = /^\/api\/(driver|portal|agent|me)(\/|$)/.test(url.pathname);
+    if (_appPath && _org) {
+      let _list = [];
+      try { const _v = (D.getSettings() || {}).app_cors_origins; _list = Array.isArray(_v) ? _v.map(String) : String(_v == null ? '' : _v).split(',').map((x) => x.trim()).filter(Boolean); } catch (e) { _list = []; }
+      const _okOrigin = _list.indexOf(_org) >= 0;
+      if (_okOrigin) {
+        const _h = { 'Access-Control-Allow-Origin': _org, 'Vary': 'Origin', 'Access-Control-Allow-Credentials': 'true',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'authorization, content-type, x-requested-with, idempotency-key, x-idempotency-key, x-app-area',
+          'Access-Control-Max-Age': '600' };
+        for (const _k of Object.keys(_h)) res.setHeader(_k, _h[_k]);
+        if (req.method === 'OPTIONS') { res.writeHead(204, _h); return res.end(); }
+      } else if (req.method === 'OPTIONS') {
+        // أصل غير مسجّل: بنرد ٤٠١ صريح بدل ما نسيب المتصفح يبلع الطلب بصمت
+        try { require('./auditfail').write({ action: 'cors_origin_denied', entity: 'http', entity_id: url.pathname, origin: _org }); } catch (e) { }
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ error: 'أصل غير مسموح بهذا التطبيق', code: 'CORS_ORIGIN_DENIED' }));
+      }
+    }
+  }
   // CORS للنقاط العامة بس (تسعير/عروض): diziel.com وwww بس — ممنوع * على أي نقطة مربوطة بجلسة
   { const _o = String(req.headers.origin || '');
     const _pub = /^\/api\/pricing(\/|$)/.test(url.pathname) || /^\/api\/public(\/|$)/.test(url.pathname);
