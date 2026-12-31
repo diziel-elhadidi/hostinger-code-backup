@@ -69,7 +69,11 @@ function decideTopup(u, code, ok, b) {
       D.db.prepare("UPDATE fuel_topups SET state='معتمد', confirmed_at=?, bank_confirmed_by=COALESCE(bank_confirmed_by,?), note=? WHERE code=?").run(D.now(), u.username, String((b && b.note) || t.note || '').slice(0, 200), t.code);
       D.db.prepare('UPDATE fuel_wallets SET balance=?, balance_at=?, total_topup=?, updated_at=? WHERE id=?').run(money((Number(W.balance) || 0) + Number(t.amount || 0)), t.date, money((Number(W.total_topup) || 0) + Number(t.amount || 0)), D.now(), W.id);
     } else {
-      D.db.prepare("UPDATE fuel_topups SET state='مرفوض', note=? WHERE code=?").run(String((b && b.note) || 'مرفوض من الإدارة').slice(0, 200), t.code);
+      // UI-112 (٣١ ديسمبر ٢٠٢٦): الرفض من غير سبب كان بيتخزن «مرفوض من الإدارة» — السبب الحقيقي بيضيع
+      // ومحدش يعرف ليه الطلب اترفض بعد كده. السبب بقى إجباري، ومين رفض بيتكتب معاه.
+      const _why = String((b && b.note) || '').trim();
+      if (!_why) throw Object.assign(new Error('اكتب سبب رفض طلب الشحن — السبب بيتسجل مع الطلب ومين رفضه.'), { status: 400, code: 'REJECT_REASON_REQUIRED' });
+      D.db.prepare("UPDATE fuel_topups SET state='مرفوض', note=? WHERE code=?").run(('مرفوض — ' + _why + ' (بواسطة ' + String(u.username || '') + ')').slice(0, 200), t.code);
     }
     D.audit(u.username, ok ? 'fuel_topup_approve' : 'fuel_topup_reject', 'fuel_topups', t.code, { amount: t.amount, note: (b && b.note) || '' });
     return { ok: true, code: t.code, state: ok ? 'معتمد' : 'مرفوض', balance: money((Number(W.balance) || 0) + (ok ? Number(t.amount || 0) : 0)) };
