@@ -5030,7 +5030,7 @@ const SETTINGS_NOT_SAVED = [];
     // 2026-12-19 (عيب: إنشاء بند بيرجع ٥٠٠): trigger tasks_verify_required بيرفض أي بند من غير verified_at
     if (e === 'tasks' && !out.verified_at) { out.verified_at = D.now(); out.verified_by = (u && (u.name || u.username)) || 'مستخدم'; }
     // 2026-12-22 (UJ-VR-06): الرقم القومي إجباري على إنشاء الكيانات الشخصية من الواجهة/الـAPI
-    if (['drivers', 'parties', 'agents'].includes(e)) out = require('./persons').enforceEntity(e, out, { strict: true });
+    if (['drivers', 'parties', 'agents'].includes(e)) { const _enf = require('./persons').enforceEntity(e, out, { strict: true }); for (const _k of Object.keys(out)) delete out[_k]; Object.assign(out, _enf); }   // PARTY-CREATE-500: كان `out =` على const ⇒ 500 «Assignment to constant variable» على كل إنشاء طرف/سائق/وكيل
     // 2677 PARTY-CLIENT-CLASS-EMPTY (قرار محمد ٢٨ ديسمبر، عبر main): تصنيف الطرف إجباري على أي حساب
     // حقيقي من أي مسار إنشاء. العميل المحتمل (lead) مستثنى — التصنيف بيتطلب لما يتحول لحساب.
     if (e === 'parties') require('./partyclass').checkCreate(out);
