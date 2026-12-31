@@ -13,6 +13,9 @@ const DW = require('../dwell');
 DW.ensure();
 
 // عطلة حقيقية من علامات السواق: ٢٤ ساعة انتظار على التحميل (سماح ٦) = ١٨ ساعة = يوم واحد
+// ٣١ ديسمبر ٢٠٢٦: السماح الافتراضي بقى **صفر** في dwell.js (كان ٦) — القرار ده لسه سؤال عند محمد
+// (DWELL-FREE-HOURS-DEFAULT). الفحص بيقيس الحساب (٢٤ − سماح)، فبيكتب السماح ٦ صريح بدل ما يفترضه.
+try { D.setSetting('det_free_hours_load', 6); D.setSetting('det_free_hours_unload', 6); } catch (e) { /* الإعداد مش موجود */ }
 D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?')
   .run(JSON.stringify({ marks: { load_arrived: { at: '2026-12-20T00:00:00Z' }, load_done: { at: '2026-12-21T00:00:00Z' } } }), s.op);
 const raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(s.op);
