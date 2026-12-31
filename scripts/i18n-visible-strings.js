@@ -27,6 +27,9 @@ const LOGIC_BASELINE = path.join(ROOT, 'i18n', 'logic-values-baseline.json');
 
 const AR = /[\u0600-\u06FF]/;
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
+// القوالب: أي تعبير ${...} بيتحوّل لـ{x} — عشان نص فيه متغيّر يبقى له مفتاح واحد في القاموس
+// (وإلا كل تغيير في المتغيّر بيعمل نص "جديد" مستحيل يتغطّى). آخر ${ مقطوع من الاستخراج بيتعامل زيه.
+const tpl = (s) => String(s).replace(/\$\{[^}]*\}/g, '{x}').replace(/\$\{[^}]*$/, '{x}');
 
 function readJson(p, dflt) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return dflt; }
@@ -38,7 +41,7 @@ const arKeys = new Set();
 const enKeys = new Set();
 for (const k of Object.keys(catalog.entries || {})) {
   const e = catalog.entries[k] || {};
-  if (e.ar) arKeys.add(norm(e.ar));
+  if (e.ar) arKeys.add(tpl(norm(e.ar)));
   if (e.en) enKeys.add(norm(e.en));
 }
 
@@ -142,6 +145,7 @@ function fromJs(src, file) {
 // ---------- التصنيف ----------
 function classify(text) {
   if (arKeys.has(text)) return 'covered';
+  if (tpl(text) !== text && arKeys.has(tpl(text))) return 'covered';
   if (logic.has(text)) return 'logic';
   // قوالب فيها {} — النص الثابت جزء من القاموس؟
   if (text.includes('{}')) {

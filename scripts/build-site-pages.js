@@ -57,8 +57,8 @@ ${NAV.map(([h, t]) => `      <a href="${h}"${h === '/' + slug ? ' class="on" ari
     </nav>
     <span class="sp"></span>${EN_TWINS.has(slug) ? `
     <a class="btn ghost sm" href="/en/${slug}" hreflang="en" lang="en">English</a>` : ''}
-    <a class="btn line dz-login-btn" href="https://dashboard.diziel.app/index.html#login">تسجيل الدخول</a>
-    <a class="btn gold dz-signup-btn" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
+    <a class="btn line dz-login-btn" href="/index.html#login">تسجيل الدخول</a>
+    <a class="btn gold dz-signup-btn" href="/index.html#signup">اطلب رحلة</a>
   </header></div>`;
 
 const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
@@ -78,7 +78,7 @@ const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
 `;
 
 const cta = (extra) => `  <div class="sp-cta">
-    <a class="btn purple" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
+    <a class="btn purple" href="/index.html#signup">اطلب رحلة</a>
     <a class="btn line" href="/calculator">احسب السعر</a>${extra ? '\n    ' + extra : ''}
   </div>`;
 
@@ -106,8 +106,8 @@ const qf = () => `  <form class="sp-qf" id="qf" novalidate>
     <div class="sp-qf-r"><label for="qf-cargo">نوع البضاعة <b>*</b></label><input id="qf-cargo" name="cargo" required></div>
     <div class="sp-qf-r"><label for="qf-route">الخط (من ← إلى) <b>*</b></label><input id="qf-route" name="route" placeholder="القاهرة ← الإسكندرية" required></div>
     <p class="sp-qf-err" id="qf-err" role="alert" hidden></p>
-    <button class="btn purple" type="submit">أرسل التأهيل على الإيميل</button>
-    <p class="sp-qf-note">بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
+    <button class="btn purple" type="submit">أرسل التأهيل على واتساب</button>
+    <p class="sp-qf-note" id="qf-note">بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
   </form>
   <script>(function(){var f=document.getElementById('qf');if(!f)return;
 f.addEventListener('submit',function(e){e.preventDefault();
@@ -122,8 +122,18 @@ else if(!cg)msg='اكتب نوع البضاعة.';
 else if(!rt)msg='اكتب الخط.';
 if(msg){err.textContent=msg;err.hidden=false;return;}
 err.hidden=true;
-var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('\n');
-window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);});})();</script>`;
+var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('
+');
+// UI-195 (قرار محمد ٢٥ ديسمبر): الزرار مكتوب عليه «واتساب» وكان بيفتح إيميل (mailto). بقى يفتح واتساب فعلًا،
+//   ولو مفيش رقم واتساب مضبوط في الإعدادات بيقولها صريحة ويحوّل على الإيميل بدل ما يضحك على الزائر.
+fetch('/api/public').then(function(r){return r.json();}).then(function(j){
+  var n=String((j&&(j.emergency_whatsapp||j.company_phone))||'').replace(/\\D/g,'');
+  if(n.indexOf('0')===0)n='2'+n;
+  if(n.length>=10){ window.location.href='https://wa.me/'+n+'?text='+encodeURIComponent(t); return; }
+  var b=document.querySelector('#qf button[type=submit]'); if(b) b.textContent='أرسل التأهيل على الإيميل';
+  var nt=document.getElementById('qf-note'); if(nt) nt.textContent='مفيش رقم واتساب مضبوط دلوقتي — بنبعت على الإيميل. مفيش بيانات بتتحفظ على الموقع.';
+  window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);
+}).catch(function(){ window.location.href='mailto:info@diziel.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t); });});})();</script>`;
 
 // ======================= المحتوى =======================
 const CARGO = [
@@ -350,7 +360,7 @@ const PAGES = {
       ])),
       sec('نموذج التأهيل', `    <p>لو بتشحن بشكل متكرر، املا البيانات دي وهنكلّمك على نفس الرقم.</p>
 ` + qf()),
-      sec('أسئلة سريعة', `    <div class="sp-q"><b>محتاج أسجل عشان أطلب؟</b><span>لأ. تقدر تطلب من <a href="/quote">نموذج الطلب</a> من غير حساب، والحساب بيفيدك في متابعة الرحلات والفواتير.</span></div>
+      sec('أسئلة سريعة', `    <div class="sp-q"><b>محتاج أسجل عشان أطلب؟</b><span>أيوه — الطلب من <a href="/index.html#signup">حساب</a>. التسجيل دقيقتين، والحساب هو اللي بيخليك تتابع رحلاتك ومستنداتك وفواتيرك.</span></div>
     <div class="sp-q"><b>بتشتغلوا فين؟</b><span>بين محافظات مصر، ونقل دولي لمحطات محددة. التفاصيل في <a href="/international">النقل الدولي</a>.</span></div>
     <div class="sp-q"><b>السعر بيظهر إمتى؟</b><span>التقدير الفوري على <a href="/calculator">الحاسبة</a> استرشادي؛ السعر النهائي في عرض مكتوب بعد مراجعة الشحنة.</span></div>`)
     ]
@@ -416,8 +426,8 @@ ${EN_NAV.map(([h, t]) => `      <a href="${h}"${h === '/en/' + slug ? ' class="o
     </nav>
     <span class="sp"></span>
     <a class="btn ghost sm" href="/${slug}" hreflang="ar" lang="ar">العربية</a>
-    <a class="btn line dz-login-btn" href="https://dashboard.diziel.app/index.html#login">Log in</a>
-    <a class="btn gold dz-signup-btn" href="https://dashboard.diziel.app/index.html#signup">Request a trip</a>
+    <a class="btn line dz-login-btn" href="/index.html#login">Log in</a>
+    <a class="btn gold dz-signup-btn" href="/index.html#signup">Request a trip</a>
   </header></div>`;
 
 const enFooter = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
@@ -437,7 +447,7 @@ const enFooter = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in
 `;
 
 const enCta = (extra) => `  <div class="sp-cta">
-    <a class="btn purple" href="https://dashboard.diziel.app/index.html#signup">Request a trip</a>
+    <a class="btn purple" href="/index.html#signup">Request a trip</a>
     <a class="btn line" href="/calculator">Calculate the price</a>${extra ? '\n    ' + extra : ''}
   </div>`;
 
@@ -537,7 +547,7 @@ ${header('404')}
   <div class="sp-body">
     <div class="sp-cta" style="display:flex;gap:10px;flex-wrap:wrap">
       <a class="btn gold" href="/">الرئيسية</a>
-      <a class="btn line" href="/quote">اطلب عرض سعر</a>
+      <a class="btn line" href="/index.html#signup">اطلب رحلة</a>
       <a class="btn line" href="/track">تتبع شحنة</a>
       <a class="btn line" href="/faq">أسئلة شائعة</a>
     </div>

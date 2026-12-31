@@ -22,7 +22,8 @@ ok(nf.indexOf('الصفحة مش موجودة — ديزل') > 0, 'عنوان ا
 ok(/name="robots" content="noindex/.test(nf), 'الصفحة noindex (ما تتسجلش في البحث)');
 ok(/dir="rtl"/.test(nf) && /lang="ar"/.test(nf), 'الصفحة عربية RTL');
 ok(nf.indexOf('مش موجود عندنا') > 0, 'فيها شرح واضح إن الرابط مش موجود');
-for (const l of ['href="/"', 'href="/quote"', 'href="/track"', 'href="/faq"']) ok(nf.indexOf(l) > 0, 'فيها مخرج للمستخدم: ' + l);
+// NO-QUOTE-WITHOUT-ACCOUNT (٢٩ ديسمبر): /quote بيحوّل على التسجيل، فالمخرج بقى رابط التسجيل مباشرة
+for (const l of ['href="/"', 'href="/index.html#signup"', 'href="/track"', 'href="/faq"']) ok(nf.indexOf(l) > 0, 'فيها مخرج للمستخدم: ' + l);
 ok(!/201000192313/.test(nf) && /mailto:diziel\.eg@gmail\.com/.test(nf), 'فيها طريقة تبليغ عن لينك غلط (إيميل) — ومفيش رقم شخصي');
 ok(nf.indexOf('site-pages.css') > 0, 'بتستخدم ستايل صفحات الموقع نفسه');
 

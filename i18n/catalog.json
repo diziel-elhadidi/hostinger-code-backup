@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 100026,
+   "ui": 100051,
    "enum": 1
   },
   "counts": {
-   "total": 25650,
+   "total": 25675,
    "error": 2089,
-   "ui": 22397,
+   "ui": 22422,
    "enum": 148
   }
  },
@@ -127561,6 +127561,131 @@
   "ui.100025": {
    "ar": "نوع البضاعة وحالتها (جاف / مبرد / مجمد)",
    "en": "The cargo type and its condition (dry / chilled / frozen)",
+   "src": "ui"
+  },
+  "ui.100026": {
+   "ar": "أسعار النقل الثقيل في مصر {x} — {x}",
+   "en": "Heavy transport prices in Egypt {x} — {x}",
+   "src": "ui"
+  },
+  "ui.100027": {
+   "ar": "سعر استرشادي لنقلة {x} طن",
+   "en": "Indicative price for a {x} tonne trip",
+   "src": "ui"
+  },
+  "ui.100028": {
+   "ar": "نقل بضائع من {x} إلى {x}{x}",
+   "en": "Moving cargo from {x} to {x}{x}",
+   "src": "ui"
+  },
+  "ui.100029": {
+   "ar": "نقل بضائع من {x} إلى {x}: المسافة حوالي {x} كم{x}",
+   "en": "Moving cargo from {x} to {x}: about {x} km{x}",
+   "src": "ui"
+  },
+  "ui.100030": {
+   "ar": "خطوط النقل الثقيل بين محافظات مصر — المسافات والأسعار | {x}",
+   "en": "Heavy transport routes between Egypt's governorates — distances and prices | {x}",
+   "src": "ui"
+  },
+  "ui.100031": {
+   "ar": "نقل بضائع من وإلى {x} — المسافات والأسعار | {x}",
+   "en": "Moving cargo to and from {x} — distances and prices | {x}",
+   "src": "ui"
+  },
+  "ui.100032": {
+   "ar": "نقل بضائع من وإلى {x}: المسافة والسعر الاسترشادي من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان، وتتبع مباشر للشاحنة.",
+   "en": "Moving cargo to and from {x}: distance and indicative price from Cairo, Alexandria, Ain Sokhna, Port Said, Damietta and 10th of Ramadan, with live truck tracking.",
+   "src": "ui"
+  },
+  "ui.100033": {
+   "ar": "نقل بضائع لكل محافظات مصر — {x}",
+   "en": "Moving cargo to every governorate in Egypt — {x}",
+   "src": "ui"
+  },
+  "ui.100034": {
+   "ar": "أنواع التريلات والشاحنات لنقل البضائع في مصر — دليل {x}",
+   "en": "Trailer and truck types for freight in Egypt — the {x} guide",
+   "src": "ui"
+  },
+  "ui.100035": {
+   "ar": "{x} لنقل البضائع — الاستخدامات والسعر | {x}",
+   "en": "{x} for freight — uses and price | {x}",
+   "src": "ui"
+  },
+  "ui.100036": {
+   "ar": "{x}: {x} مناسبة لـ {x}",
+   "en": "{x}: {x} suits {x}",
+   "src": "ui"
+  },
+  "ui.100037": {
+   "ar": "أسئلة شائعة عن نقل البضائع والأسعار والتتبع | {x}",
+   "en": "FAQ on freight, prices and tracking | {x}",
+   "src": "ui"
+  },
+  "ui.100038": {
+   "ar": "أصبح وكيل {x} — اكسب من تسجيل السائقين ومن كل نقلة | {x}",
+   "en": "Become a {x} agent — earn from registering drivers and from every trip | {x}",
+   "src": "ui"
+  },
+  "ui.100039": {
+   "ar": "اشتغل وكيل رسمي لـ{x} في منطقتك: {x} جنيه لكل سائق أو مالك يتسجّل ويشتغل، و{x}% من قيمة نقلاتهم. سجّل طلبك أونلاين.",
+   "en": "Work as an official {x} agent in your area: {x} EGP for every driver or owner who registers and works, plus {x}% of their trip value. Submit your request online.",
+   "src": "ui"
+  },
+  "ui.100040": {
+   "ar": "الصفحة مش موجودة — {x}",
+   "en": "Page not found — {x}",
+   "src": "ui"
+  },
+  "ui.100041": {
+   "ar": "{x} بالنقل الثقيل في مصر | {x}",
+   "en": "{x} by heavy transport in Egypt | {x}",
+   "src": "ui"
+  },
+  "ui.100042": {
+   "ar": "نقل البضائع حسب نوع الحمولة: حديد، أسمنت، معدات، حاصلات | {x}",
+   "en": "Freight by cargo type: steel, cement, equipment, crops | {x}",
+   "src": "ui"
+  },
+  "ui.100043": {
+   "ar": "النقل الثقيل في مصر — تريلات وشاحنات لكل الحمولات | {x}",
+   "en": "Heavy transport in Egypt — trailers and trucks for every load | {x}",
+   "src": "ui"
+  },
+  "ui.100044": {
+   "ar": "{x} للنقل الثقيل في مصر: تريلات فرش وستارة وقلاب ولوبد وحاويات لنقل الحديد والأسمنت والمعدات والمواد الخام بين كل المحافظات، بسعر معلن وتتبع مباشر.",
+   "en": "{x} for heavy transport in Egypt: flatbed, curtain-side, tipper, lowbed and container trailers moving steel, cement, equipment and raw materials between all governorates, at a published price with live tracking.",
+   "src": "ui"
+  },
+  "ui.100045": {
+   "ar": "النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | {x}",
+   "en": "Road freight between Egypt's governorates — routes and prices | {x}",
+   "src": "ui"
+  },
+  "ui.100046": {
+   "ar": "نقل حمولات 40 و50 و60 طن — الأسعار | {x}",
+   "en": "Hauling 40, 50 and 60 tonne loads — prices | {x}",
+   "src": "ui"
+  },
+  "ui.100047": {
+   "ar": "النقل البري للبضائع من مصر {x} | {x}",
+   "en": "Road freight from Egypt {x} | {x}",
+   "src": "ui"
+  },
+  "ui.100048": {
+   "ar": "شحن ونقل بري للبضائع من مصر {x} مع {x}: {x}، مدن التسليم، المستندات المطلوبة، وشوف السعر واحجز أونلاين.",
+   "en": "Freight and road transport from Egypt {x} with {x}: {x}, delivery cities, required documents, see the price and book online.",
+   "src": "ui"
+  },
+  "ui.100049": {
+   "ar": "النقل البري الدولي من مصر للسعودية وليبيا والسودان | {x}",
+   "en": "International road freight from Egypt to Saudi Arabia, Libya and Sudan | {x}",
+   "src": "ui"
+  },
+  "ui.100050": {
+   "ar": "نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع {x}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.",
+   "en": "Road freight from Egypt to Saudi Arabia, Libya and Sudan with {x}: crossings, routes and documents, see the price and book online.",
    "src": "ui"
   }
  }

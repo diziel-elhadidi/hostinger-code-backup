@@ -44,12 +44,15 @@ const meta = SERVER.match(/const SPA_META = \{([\s\S]*?)\n  \};/);
 if (meta) for (const m of meta[1].matchAll(/'(\/[a-z-]*)':/g)) served.add(m[1]);
 for (const f of fs.readdirSync(path.join(ROOT, 'public'))) if (/\.html$/.test(f)) served.add('/' + f);
 for (const m of SERVER.matchAll(/(?:pth|pthN) === '(\/[^']*)' \? '([^']+)'/g)) { const t = m[2].replace(/^\//, ''); if ((fs.existsSync(path.join(ROOT, 'public', t)) || fs.existsSync(path.join(ROOT, 'templates', 'legal', t)))) served.add(m[1]); }
+for (const h of [...served]) if (h.length > 1 && h.endsWith('/')) served.add(h.replace(/\/+$/, ''));   // /en/faq/ و/en/faq الاتنين مسار واحد
 ok(served.size >= 10, 'قايمة المسارات المخدومة', served.size);
 
-// نفس ترتيب التنقل بتاع الموقع (من SITE_NAV في app.js) — الصفحات ما تخرجش عنه
-const navLine = (APP.match(/const SITE_NAV = \[[\s\S]*?\];/) || [''])[0];
-const navHrefs = [...navLine.matchAll(/\['([^']+)',/g)].map((m) => m[1]);
-ok(navHrefs.length >= 5, 'SITE_NAV اتقرا من app.js', navHrefs.join(' '));
+// التنقل مصدره واحد: NAV في المولّد (نفس اللي بيتبني بيه الهيدر) — مش SITE_NAV بتاع التطبيق،
+// لأن قايمة التطبيق سطح تاني (بدون /download) وده كان بيخلّي الفحص أحمر على صفحات سليمة.
+const GENSRC = fs.readFileSync(path.join(ROOT, 'scripts', 'build-site-pages.js'), 'utf8');
+const genNav = (GENSRC.match(/const NAV = \[([\s\S]*?)\];/) || ['', ''])[1];
+const navHrefs = [...genNav.matchAll(/\['([^']+)',/g)].map((m) => m[1]);
+ok(navHrefs.length >= 5, 'NAV اتقرا من المولّد', navHrefs.join(' '));
 
 const FORBIDDEN = ['أسطول', 'شاحناتنا', 'أسرع', 'منظومة', 'تكامل', 'بنية تحتية', 'حلول', 'موثّق', 'مرجع', 'احفاد الفراعنة', 'أحفاد الفراعنة'];
 const TIME_PROMISE = /(خلال|في أقل من|في خلال|خلال مدة)\s*[٠-٩0-9]+\s*(ساعة|ساعات|يوم|أيام|دقيقة|دقايق)/;
@@ -75,8 +78,9 @@ for (const p of PAGES) {
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
     const h = m[1];
     if (/^(https?:|tel:|mailto:|#)/.test(h)) continue;
-    if (served.has(h)) continue;
-    if (/\.[a-z0-9]+$/i.test(h) && fs.existsSync(path.join(ROOT, 'public', h))) continue;   // ملف ستايل/أيقونة موجود على الديسك
+    const base = h.split('#')[0];                       // #login/#signup هاش على نفس الصفحة
+    if (served.has(base) || served.has(h)) continue;
+    if (/\.[a-z0-9]+$/i.test(base) && fs.existsSync(path.join(ROOT, 'public', base))) continue;   // ملف ستايل/أيقونة موجود على الديسك
     bad.push(h);
   }
   ok(bad.length === 0, 'كل اللينكات في الصفحة بتوصل: ' + p, bad.join(' '));
