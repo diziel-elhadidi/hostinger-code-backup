@@ -83,7 +83,10 @@ function stateFrom(kinds, t) {
 }
 
 function kindsOf(code) {
-  try { return D.db.prepare("SELECT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(String(code || '')).map((r) => r.kind); } catch (e) { return []; }
+  // DOCGATE-REJECTED-COUNTS-AS-PRESENT (٣١ ديسمبر ٢٠٢٦): كان بيقرا كل المرفقات مهما كانت حالتها،
+  // فرخصة **مرفوضة** كانت بتعدّي بوابة المستندات كأنها معتمدة. قاعدة الاعتماد في مستودع المستندات
+  // هي review='معتمد' — نفس قاعدة drvgate وassigngate وlicgate (licgate.js:151).
+  try { return D.db.prepare("SELECT kind FROM attachments WHERE entity='trucks' AND ref_code=? AND review='معتمد'").all(String(code || '')).map((r) => r.kind); } catch (e) { return []; }
 }
 
 function truckOf(code) {
