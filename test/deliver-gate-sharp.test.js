@@ -18,11 +18,12 @@ let DG = null; try { DG = require('../delivergate'); } catch (e) { DG = null; }
 ok(!!DG, 'بوابة التسليم (delivergate) موجودة');
 if (!DG) { console.log('\nDELIVER-GATE: ' + pass + ' passed, ' + fail + ' failed'); try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} process.exit(1); }
 
-const op = (code, price, terms, status) => ({ code, offer: 'OF-' + code, client_price: price, cinv: price, c_cur: 'جنيه', pay_terms: terms, status: status || 'تم التسليم' });
+// البوابة بتقرا فئة العميل من c_class (قرار ٢٢ ديسمبر: الآجل بيفتح التسليم للشركة/المصنع/المورد بس)
+const op = (code, price, terms, status, cls) => ({ code, offer: 'OF-' + code, client_price: price, cinv: price, c_cur: 'جنيه', pay_terms: terms, c_class: cls || '', status: status || 'تم التسليم' });
 const comp = { maps: { off: new Map(), ops: new Map([
   ['OP-OPEN', op('OP-OPEN', 10000, 'on_delivery')],
   ['OP-PAID', op('OP-PAID', 10000, 'on_delivery')],
-  ['OP-CREDIT', op('OP-CREDIT', 10000, 'آجل')],
+  ['OP-CREDIT', op('OP-CREDIT', 10000, 'آجل', null, 'شركة')],
   ['OP-NOPRICE', op('OP-NOPRICE', 0, 'on_delivery')],
 ]) } };
 const paid = { 'OP-OPEN': 4000, 'OP-PAID': 10000, 'OP-CREDIT': 0, 'OP-NOPRICE': 0 };
