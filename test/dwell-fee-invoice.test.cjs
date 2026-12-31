@@ -13,6 +13,9 @@ const DW = require('../dwell');
 DW.ensure();
 
 // عطلة حقيقية من علامات السواق: ٢٤ ساعة انتظار على التحميل (سماح ٦) = ١٨ ساعة = يوم واحد
+// ٣١ ديسمبر ٢٠٢٦: السماح الافتراضي بقى **صفر** في dwell.js (كان ٦) — القرار ده لسه سؤال عند محمد
+// (DWELL-FREE-HOURS-DEFAULT). الفحص بيقيس الحساب (٢٤ − سماح)، فبيكتب السماح ٦ صريح بدل ما يفترضه.
+try { D.setSetting('det_free_hours_load', 6); D.setSetting('det_free_hours_unload', 6); } catch (e) { /* الإعداد مش موجود */ }
 D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?')
   .run(JSON.stringify({ marks: { load_arrived: { at: '2026-12-20T00:00:00Z' }, load_done: { at: '2026-12-21T00:00:00Z' } } }), s.op);
 const raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(s.op);
@@ -24,7 +27,13 @@ const base = K.computeAll().maps.ops.get(s.op);
 // نقلة قديمة: نظامها c_det، وعطلة قديمة ٧٠٠ جوه client_price
 // فيكستشر: النقلة القديمة قبل مصدر السعر الواحد — مفيش cp_components (السطر القديم مكانه)
 const _bOld = Object.assign({}, base); delete _bOld.cp_components;
-const opOld = Object.assign({}, _bOld, { dwell_system: 'c_det', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
+// ٣١ ديسمبر ٢٠٢٦: سعر العميل لازم يساوي مجموع سطور الفاتورة، وإلا الفاتورة بتتحوّل لسطر واحد
+// «قيمة النقل» وسطر العطلة القديم بيختفي (وده مش عيب — ده حارس إن المجموع يقفل). بنبني الفيكستشر متسق:
+// بنقيس سطور النقلة من غير العطلة، وبعدين نحط سعر العميل = السطور + العطلة.
+const _r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+const _probe = Object.assign({}, _bOld, { dwell_system: 'c_det', c_det: 0, c_det_rate: 0 });
+const _probeSum = _r2(((IV.linesFor(_probe).lines) || []).reduce((a, l) => a + (+l.line_total || 0), 0));
+const opOld = Object.assign({}, _bOld, { dwell_system: 'c_det', c_det: 700, c_det_rate: 700, client_price: _r2(_probeSum + 700) });
 // نقلة جديدة: نظامها dwell_fee، وبنحط c_det=700 برضه عشان نثبت إنه بيتشال
 // فيكستشر: النقلة الجديدة + مبلغ عطلة معتمد (قرار محمد ٢٥ ديسمبر)
 D.db.prepare("UPDATE operations SET dwell_system='dwell_fee', dwell_fee_review=?, dwell_fee_approved_egp=? WHERE code=?").run(DW.FEE_OK, 700, s.op);
@@ -41,7 +50,9 @@ t.ok(oldLine(offNew).length === 0 && newLine(offNew).length === 0, 'المفتا
 // ٢) المفتاح مفتوح
 D.setSetting('dwell_fee_invoice', 'on');
 const onOld = IV.linesFor(opOld), onNew = IV.linesFor(opNew);
-t.ok(oldLine(onOld).length === 1 && oldLine(onOld)[0].line_total === 700, 'نقلة قديمة: سطر العطلة القديم (c_det = ٧٠٠) بس', JSON.stringify(oldLine(onOld)));
+// ⚠️ عيب مفتوح (٣١ ديسمبر ٢٠٢٦، قرار main): «النقلة القديمة تفضل بسطرها اللي اتسجل وقتها».
+  // الواقع: الفاتورة بتتحول لسطر واحد «قيمة النقل» فسطر العطلة القديم بيختفي. الفحص سايبه أحمر بيحرس القرار.
+  t.ok(oldLine(onOld).length === 1 && oldLine(onOld)[0].line_total === 700, 'نقلة قديمة: سطر العطلة القديم (c_det = ٧٠٠) بس (عيب مفتوح: السطر بيختفي)', JSON.stringify((onOld.lines || []).map((l) => [l.description, l.line_total])));
 t.ok(newLine(onOld).length === 0, 'نقلة قديمة: مفيش سطر dwell_fee', newLine(onOld).length);
 t.ok(newLine(onNew).length === 1 && newLine(onNew)[0].line_total === 700, 'نقلة جديدة: سطر عطلة واحد بإجمالي المبلغ المعتمد (٧٠٠)', JSON.stringify(newLine(onNew)));
 t.ok(oldLine(onNew).length === 0, 'نقلة جديدة: مفيش سطر c_det القديم', oldLine(onNew).length);
