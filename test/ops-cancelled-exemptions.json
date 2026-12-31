@@ -1,440 +1,475 @@
 {
- "note": "كل قراءة من operations من غير فلتر «ملغاة» مسجّلة بالاسم وسبب الإعفاء. أي قراءة جديدة مش هنا بتفشّل التيست.",
- "exemptions": {
-  "account-delete.js|const ops = (col, val) => q(`SELECT COUNT(*) n FROM operations WHERE \"${col}\"=? AND status IN ('${ACTIVE_OPS.join(\"','\")": {
-   "file": "account-delete.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "account-delete.js|const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_s": {
-   "file": "account-delete.js",
-   "reason": "عدّ تشغيلي (مش مبلغ)",
-   "count": 1
-  },
-  "account-delete.js|const n = delWhere('track_points', \"operation IN (SELECT code FROM operations WHERE driver=?)\", [c.driver]);": {
-   "file": "account-delete.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "agentacq.js|const rows = D.db.prepare('SELECT code,status,start_date,delivery_date FROM operations WHERE driver=?').all(String(code ": {
-   "file": "agentacq.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "agentfuel.js|const ops = q(\"SELECT code, start_date, delivery_date, status, truck FROM operations\");": {
-   "file": "agentfuel.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "assigngate.js|const r = db().db.prepare(\"SELECT COUNT(*) c FROM operations WHERE driver=? AND status IN ('تم التسليم','مقفلة مالياً')\"": {
-   "file": "assigngate.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "assist.js|const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE driver=?' + D.noTest('operations') +": {
-   "file": "assist.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "assist.js|const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE (offer IN (SELECT code FROM offer": {
-   "file": "assist.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "backfill-weigh-tol.js|const rows = D.db.prepare(\"SELECT code, offer, status, load_weight, unload_weight, weigh_tol, weigh_tol_frozen_at FROM o": {
-   "file": "backfill-weigh-tol.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "capacity.js|return x.db.prepare(\"SELECT o.*, f.from_place AS offer_from, f.to_place AS offer_to, f.client AS offer_client, p.name AS": {
-   "file": "capacity.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "chain.js|function truckInTrip(truck) { return D.db.prepare('SELECT code FROM operations WHERE truck=?' + D.noTest('operations')).": {
-   "file": "chain.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "compute.js|R.operations = ocode.length ? D.db.prepare('SELECT * FROM operations WHERE offer IN (' + ocode.map(() => '?').join(',') ": {
-   "file": "compute.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "compute.js|const ttOf = new Map(D.db.prepare(\"SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN of": {
-   "file": "compute.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "db.js|(type='فاتورة عميل' AND party=(SELECT f.client FROM operations o JOIN offers f ON f.code=o.offer WHERE o.code=ledger.ope": {
-   "file": "db.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "db.js|const rows = db.prepare(`SELECT code, start_date, created_by, ${col('c_custody')} cc, ${col('s_custody')} sc, ${col('c_s": {
-   "file": "db.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "decismap.js|sql: \"SELECT 'مهمة ' || t.code AS ref, 'العميل ' || t.party AS label FROM tasks t WHERE coalesce(t.party,'')<>'' AND NOT": {
-   "file": "decismap.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "demomode.js|\"AND EXISTS (SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer \" +": {
-   "file": "demomode.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "depositnotice.js|if (!_client) { try { const o = D.db.prepare('SELECT client FROM operations WHERE offer=?').get(_c); _client = o && o.cl": {
-   "file": "depositnotice.js",
-   "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
-   "count": 1
-  },
-  "devplan.js|const realTrips = cnt(\"SELECT COUNT(*) n FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0\");": {
-   "file": "devplan.js",
-   "reason": "عدّ تشغيلي (مش مبلغ)",
-   "count": 1
-  },
-  "disputeins.js|try { const r = D.db.prepare('SELECT declared_value, offer FROM operations WHERE 1=1' + D.noTest('operations') + ' AND ": {
-   "file": "disputeins.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "disputeins.js|try { const o = D.db.prepare('SELECT o.cargo_value FROM operations op JOIN offers o ON o.code=op.offer WHERE op.code=?')": {
-   "file": "disputeins.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docacl.js|const op = D.db.prepare(`SELECT * FROM operations WHERE ${col}=?${D.noTest('operations')} ORDER BY id DESC LIMIT 1`).get": {
-   "file": "docacl.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docacl.js|const ops = D.db.prepare('SELECT * FROM operations WHERE truck=? OR driver=? ORDER BY id DESC LIMIT 60').all(String(truc": {
-   "file": "docacl.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docacl.js|try { for (const op of D.db.prepare('SELECT * FROM operations WHERE driver=? ORDER BY id DESC LIMIT 60').all(d)) { if (!": {
-   "file": "docacl.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docacl.js|const ops = D.db.prepare('SELECT truck FROM operations WHERE driver=? ORDER BY id DESC LIMIT 60').all(ref);": {
-   "file": "docacl.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docacl.js|const op = D.db.prepare('SELECT * FROM operations WHERE id=?' + D.noTest('operations')).get(opId);": {
-   "file": "docacl.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docscore.js|try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.project=?').all(String(co": {
-   "file": "docscore.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docscore.js|if (!ops.length) { try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN tasks t ON t.operation=o.code WHERE t.pro": {
-   "file": "docscore.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docscore.js|try { ops = d.db.prepare(\"SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.client=? ORDER BY o.id DE": {
-   "file": "docscore.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "docsen.js|const op = one('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + ' AND code=?', String(code || ''));": {
-   "file": "docsen.js",
-   "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
-   "count": 1
-  },
-  "documents.js|const _raw = new Map(D.db.prepare('SELECT code,is_test,is_archived FROM operations').all().map((r) => [r.code, r]));": {
-   "file": "documents.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "drvsess.js|try { return D.db.prepare(\"SELECT code FROM operations WHERE driver=? AND status='جاري التنفيذ' ORDER BY id DESC LIMIT 1": {
-   "file": "drvsess.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "expbearer.js|const o = (() => { try { return D.db.prepare('SELECT code,status,truck,offer FROM operations WHERE 1=1' + D.noTest('oper": {
-   "file": "expbearer.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "expsplit.js|function opOf(code) { try { return D.db.prepare('SELECT code,status,truck,offer FROM operations WHERE 1=1' + D.noTest('o": {
-   "file": "expsplit.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "health.js|try { const r = D.db.prepare('SELECT COUNT(*) AS n FROM operations WHERE 1=1' + require('./db').noTest('operations')).ge": {
-   "file": "health.js",
-   "reason": "عدّ تشغيلي (مش مبلغ)",
-   "count": 1
-  },
-  "imgretain.js|try { for (const r of D.db.prepare(\"SELECT code FROM operations WHERE status IN (\" + OPEN_STATES.map(() => '?').join(','": {
-   "file": "imgretain.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "incidentscen.js|const o = D.db.prepare('SELECT o.qty_plan, o.tons, op.offer FROM operations op LEFT JOIN offers o ON o.code=op.offer WHE": {
-   "file": "incidentscen.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "kpi.js|' FROM operations o' +": {
-   "file": "kpi.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "kpi.js|try { fp = x.db.prepare(\"SELECT (SELECT COALESCE(MAX(id),0) FROM operations)||'/'||(SELECT COALESCE(MAX(id),0) FROM ledg": {
-   "file": "kpi.js",
-   "reason": "قراءة بنية/تسلسل — مش بيانات نقلات",
-   "count": 1
-  },
-  "latepenalty.js|const ops = q(\"SELECT code, offer, truck, start_date, delivery_date, status, c_rate, qty_plan, tons, agreed_price, waive": {
-   "file": "latepenalty.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "mgrdesk.js|for (const r of D.db.prepare('SELECT operations.status,operations.delivery_date,operations.start_date FROM operations JO": {
-   "file": "mgrdesk.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "ops/qa-seed.js|const junkOps = junkOffers.length ? all('SELECT code FROM operations WHERE offer IN (' + junkOffers.map(() => '?').join(": {
-   "file": "ops/qa-seed.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "ops/qa-seed.js|if (junkOps.length) raw('DELETE FROM operations WHERE code IN (' + junkOps.map(() => '?').join(',') + ')', ...junkOps);": {
-   "file": "ops/qa-seed.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "opsagents.js|ops = D.db.prepare('SELECT o.code, o.status, o.delivery_date, o.start_date, o.offer, f.from_place, f.to_place, f.from_la": {
-   "file": "opsagents.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "opsagents.js|busy = new Set(D.db.prepare(\"SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND TRIM(truck) <> '' AND (de": {
-   "file": "opsagents.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "opsagents.js|ops = D.db.prepare('SELECT o.code, o.offer, o.delivery_date, f.from_place, f.to_place, f.to_lat, f.to_lng, f.client FROM": {
-   "file": "opsagents.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "opsfilter.js|// شرط SQL جاهز — alias هو اسم الجدول في الاستعلام، مثال: FROM operations o → active('o')": {
-   "file": "opsfilter.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "optask.js|const r = D.db.prepare(\"SELECT code FROM operations WHERE driver=? AND status IN ('جديدة','جاري التنفيذ','تم التحميل','ف": {
-   "file": "optask.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "ownerinc.js|trips = D.db.prepare('SELECT COUNT(*) c FROM operations WHERE truck IN (' + ph + ') AND status IN (?,?) AND substr(COALE": {
-   "file": "ownerinc.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "partnerdesk.js|const lastOps = codes.length ? D.db.prepare('SELECT code, truck, from_place_id, to_place_id, status, start_date, deliver": {
-   "file": "partnerdesk.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "payplan.js|const rows = D.db.prepare(\"SELECT code FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')\" + D.no": {
-   "file": "payplan.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "podpolicy.js|const rows = D.db.prepare(\"SELECT o.code,o.start_date,o.status,o.supplier_snap FROM operations o WHERE o.status='مقفلة م": {
-   "file": "podpolicy.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "podreport.js|try { row = D.db.prepare('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + ' AND code=?').get(op); } catch": {
-   "file": "podreport.js",
-   "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
-   "count": 1
-  },
-  "portal.js|try { for (const r of D.db.prepare('SELECT code,truck FROM operations').all()) if (trucks.has(String(r.truck || ''))) op": {
-   "file": "portal.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "portal.js|const assignedToMe = !!t && (() => { try { return !!D.db.prepare(\"SELECT 1 FROM operations o JOIN offers f ON f.code=o.o": {
-   "file": "portal.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "portal.js|const _op = D.db.prepare('SELECT o.code, COALESCE(NULLIF(o.supplier_snap,\\'\\'), (SELECT t.supplier FROM trucks t WHERE t": {
-   "file": "portal.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "portal.js|try { const _r = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=UPPER": {
-   "file": "portal.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "portal.js|if (!_opCode) { try { const _r2 = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UP": {
-   "file": "portal.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "public-api.js|const OP_JOIN = `FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties pc ON pc.code=f.client LEFT JO": {
-   "file": "public-api.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "pubtrack.js|try { return D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer W": {
-   "file": "pubtrack.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "radar.js|const busy = new Set(D.db.prepare(\"SELECT DISTINCT truck FROM operations WHERE COALESCE(truck,'')<>'' AND status NOT IN ": {
-   "file": "radar.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "recommend.js|const r = D.db.prepare(\"SELECT p.lat, p.lng, p.ts FROM track_points p WHERE p.operation IN (SELECT code FROM operations ": {
-   "file": "recommend.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "recommend.js|const o = D.db.prepare(\"SELECT driver FROM operations WHERE truck=?\" + D.noTest('operations') + \" AND driver IS NOT NULL": {
-   "file": "recommend.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "recommend.js|const busy = new Set(D.db.prepare(\"SELECT truck FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق'": {
-   "file": "recommend.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "seed-20-trucks.js|console.log(\" DELETE FROM operations WHERE code LIKE 'TEST-MAP-OP-%' AND code NOT IN ('TEST-MAP-OP-1','TEST-MAP-OP-2','": {
-   "file": "seed-20-trucks.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "server.js|const ops = (() => { try { return D.db.prepare('SELECT code FROM operations WHERE offer=?').all(String(existing.code)).m": {
-   "file": "server.js",
-   "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
-   "count": 1
-  },
-  "server.js|return { counts: DM.count(), empty_db: D.db.prepare('SELECT COUNT(*) n FROM operations').get().n === 0 };": {
-   "file": "server.js",
-   "reason": "عدّ تشغيلي (مش مبلغ)",
-   "count": 1
-  },
-  "server.js|const rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph}) AND code NOT IN (SELECT op_code FROM bols": {
-   "file": "server.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "server.js|rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph}) AND code NOT IN (SELECT op_code FROM bols WHERE": {
-   "file": "server.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "server.js|trips: { title: 'العمليات في الفترة', cols: ['الكود', 'التاريخ', 'الحالة'], sql: \"SELECT code, start_date AS d, status A": {
-   "file": "server.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "server.js|let _act = 0; try { _act = +D.db.prepare(\"SELECT COUNT(*) c FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل'": {
-   "file": "server.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "server.js|if (!require('./scope').termsEdit(u)) throw forbid('تعديل شروط النقل للمالك والتنفيذي فقط'); const _openN = (() => { try": {
-   "file": "server.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "server.js|let rows = D.db.prepare(\"SELECT o.code,o.offer,o.start_date,o.status,o.driver,o.truck,o.tons,o.c_cur,o.c_rate,o.s_cur,o.": {
-   "file": "server.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "server.js|const rows = D.db.prepare(\"SELECT o.code, o.status, COALESCE(f.from_place,'') AS from_place, COALESCE(f.to_place,'') AS ": {
-   "file": "server.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "site.js|try { routes = D.db.prepare(`SELECT f.from_place a, f.to_place b, COUNT(*) c FROM operations o JOIN offers f ON f.code=o": {
-   "file": "site.js",
-   "reason": "عدّ تشغيلي (مش مبلغ)",
-   "count": 1
-  },
-  "site.js|const _all = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one(\"SELECT": {
-   "file": "site.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "site.js|cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND CAST(COALESCE(is_test,0) AS REAL": {
-   "file": "site.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "site.js|delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND CAST(COALESCE(is_test,0) AS REAL)=0`, ...D": {
-   "file": "site.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "stages.js|function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, driver, truck, assigned_at FROM operation": {
-   "file": "stages.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "stages.js|const o = D.db.prepare('SELECT code,status,client_ok,delivery_date,has_custody FROM operations WHERE driver=?' + D.noTes": {
-   "file": "stages.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "tasksync.js|const rows = db.prepare(\"SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1\" + require('./db').n": {
-   "file": "tasksync.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "teamroles.js|const r = q(\"SELECT (SELECT count(*) FROM operations op JOIN offers f ON f.code=op.offer WHERE f.date=?\" + db.noTest('op": {
-   "file": "teamroles.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "truckfile.js|try { const r = D.db.prepare(\"SELECT driver FROM operations WHERE truck=? AND COALESCE(driver,'')<>'' AND status IN ('جا": {
-   "file": "truckfile.js",
-   "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
-   "count": 1
-  },
-  "truckmaint.js|const r = D.db.prepare(`SELECT odo_end FROM operations WHERE truck=? AND odo_end IS NOT NULL": {
-   "file": "truckmaint.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "twoway.js|const SQL = \"SELECT o.code, o.driver AS other, o.delivery_date, o.start_date, o.status, f.client AS client FROM operatio": {
-   "file": "twoway.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "weighmatch.js|const rows = D.db.prepare(\"SELECT * FROM operations WHERE weigh_state=? AND weigh_requested_at IS NOT NULL\" + D.noTest('": {
-   "file": "weighmatch.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "weighmatch.js|const rows = D.db.prepare(\"SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason I": {
-   "file": "weighmatch.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
+  "note": "كل قراءة من operations من غير فلتر «ملغاة» مسجّلة بالاسم وسبب الإعفاء. أي قراءة جديدة مش هنا بتفشّل التيست.",
+  "exemptions": {
+    "account-delete.js|const ops = (col, val) => q(`SELECT COUNT(*) n FROM operations WHERE \"${col}\"=? AND status IN ('${ACTIVE_OPS.join(\"','\")": {
+      "file": "account-delete.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "account-delete.js|const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_s": {
+      "file": "account-delete.js",
+      "reason": "عدّ تشغيلي (مش مبلغ)",
+      "count": 1
+    },
+    "account-delete.js|const n = delWhere('track_points', \"operation IN (SELECT code FROM operations WHERE driver=?)\", [c.driver]);": {
+      "file": "account-delete.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "agentacq.js|const rows = D.db.prepare('SELECT code,status,start_date,delivery_date FROM operations WHERE driver=?').all(String(code ": {
+      "file": "agentacq.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "agentfuel.js|const ops = q(\"SELECT code, start_date, delivery_date, status, truck FROM operations\");": {
+      "file": "agentfuel.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "assigngate.js|const r = db().db.prepare(\"SELECT COUNT(*) c FROM operations WHERE driver=? AND status IN ('تم التسليم','مقفلة مالياً')\"": {
+      "file": "assigngate.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "assist.js|const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE driver=?' + D.noTest('operations') +": {
+      "file": "assist.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "assist.js|const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE (offer IN (SELECT code FROM offer": {
+      "file": "assist.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "backfill-weigh-tol.js|const rows = D.db.prepare(\"SELECT code, offer, status, load_weight, unload_weight, weigh_tol, weigh_tol_frozen_at FROM o": {
+      "file": "backfill-weigh-tol.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "capacity.js|return x.db.prepare(\"SELECT o.*, f.from_place AS offer_from, f.to_place AS offer_to, f.client AS offer_client, p.name AS": {
+      "file": "capacity.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "chain.js|function truckInTrip(truck) { return D.db.prepare('SELECT code FROM operations WHERE truck=?' + D.noTest('operations')).": {
+      "file": "chain.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "compute.js|R.operations = ocode.length ? D.db.prepare('SELECT * FROM operations WHERE offer IN (' + ocode.map(() => '?').join(',') ": {
+      "file": "compute.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "compute.js|const ttOf = new Map(D.db.prepare(\"SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN of": {
+      "file": "compute.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "db.js|(type='فاتورة عميل' AND party=(SELECT f.client FROM operations o JOIN offers f ON f.code=o.offer WHERE o.code=ledger.ope": {
+      "file": "db.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "db.js|const rows = db.prepare(`SELECT code, start_date, created_by, ${col('c_custody')} cc, ${col('s_custody')} sc, ${col('c_s": {
+      "file": "db.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "decismap.js|sql: \"SELECT 'مهمة ' || t.code AS ref, 'العميل ' || t.party AS label FROM tasks t WHERE coalesce(t.party,'')<>'' AND NOT": {
+      "file": "decismap.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "demomode.js|\"AND EXISTS (SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer \" +": {
+      "file": "demomode.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "depositnotice.js|if (!_client) { try { const o = D.db.prepare('SELECT client FROM operations WHERE offer=?').get(_c); _client = o && o.cl": {
+      "file": "depositnotice.js",
+      "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
+      "count": 1
+    },
+    "devplan.js|const realTrips = cnt(\"SELECT COUNT(*) n FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0\");": {
+      "file": "devplan.js",
+      "reason": "عدّ تشغيلي (مش مبلغ)",
+      "count": 1
+    },
+    "disputeins.js|try { const r = D.db.prepare('SELECT declared_value, offer FROM operations WHERE 1=1' + D.noTest('operations') + ' AND ": {
+      "file": "disputeins.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "disputeins.js|try { const o = D.db.prepare('SELECT o.cargo_value FROM operations op JOIN offers o ON o.code=op.offer WHERE op.code=?')": {
+      "file": "disputeins.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docacl.js|const op = D.db.prepare(`SELECT * FROM operations WHERE ${col}=?${D.noTest('operations')} ORDER BY id DESC LIMIT 1`).get": {
+      "file": "docacl.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docacl.js|const ops = D.db.prepare('SELECT * FROM operations WHERE truck=? OR driver=? ORDER BY id DESC LIMIT 60').all(String(truc": {
+      "file": "docacl.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docacl.js|try { for (const op of D.db.prepare('SELECT * FROM operations WHERE driver=? ORDER BY id DESC LIMIT 60').all(d)) { if (!": {
+      "file": "docacl.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docacl.js|const ops = D.db.prepare('SELECT truck FROM operations WHERE driver=? ORDER BY id DESC LIMIT 60').all(ref);": {
+      "file": "docacl.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docacl.js|const op = D.db.prepare('SELECT * FROM operations WHERE id=?' + D.noTest('operations')).get(opId);": {
+      "file": "docacl.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docscore.js|try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.project=?').all(String(co": {
+      "file": "docscore.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docscore.js|if (!ops.length) { try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN tasks t ON t.operation=o.code WHERE t.pro": {
+      "file": "docscore.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docscore.js|try { ops = d.db.prepare(\"SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.client=? ORDER BY o.id DE": {
+      "file": "docscore.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "docsen.js|const op = one('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + ' AND code=?', String(code || ''));": {
+      "file": "docsen.js",
+      "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
+      "count": 1
+    },
+    "documents.js|const _raw = new Map(D.db.prepare('SELECT code,is_test,is_archived FROM operations').all().map((r) => [r.code, r]));": {
+      "file": "documents.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "drvsess.js|try { return D.db.prepare(\"SELECT code FROM operations WHERE driver=? AND status='جاري التنفيذ' ORDER BY id DESC LIMIT 1": {
+      "file": "drvsess.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "expbearer.js|const o = (() => { try { return D.db.prepare('SELECT code,status,truck,offer FROM operations WHERE 1=1' + D.noTest('oper": {
+      "file": "expbearer.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "expsplit.js|function opOf(code) { try { return D.db.prepare('SELECT code,status,truck,offer FROM operations WHERE 1=1' + D.noTest('o": {
+      "file": "expsplit.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "health.js|try { const r = D.db.prepare('SELECT COUNT(*) AS n FROM operations WHERE 1=1' + require('./db').noTest('operations')).ge": {
+      "file": "health.js",
+      "reason": "عدّ تشغيلي (مش مبلغ)",
+      "count": 1
+    },
+    "imgretain.js|try { for (const r of D.db.prepare(\"SELECT code FROM operations WHERE status IN (\" + OPEN_STATES.map(() => '?').join(','": {
+      "file": "imgretain.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "incidentscen.js|const o = D.db.prepare('SELECT o.qty_plan, o.tons, op.offer FROM operations op LEFT JOIN offers o ON o.code=op.offer WHE": {
+      "file": "incidentscen.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "kpi.js|' FROM operations o' +": {
+      "file": "kpi.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "kpi.js|try { fp = x.db.prepare(\"SELECT (SELECT COALESCE(MAX(id),0) FROM operations)||'/'||(SELECT COALESCE(MAX(id),0) FROM ledg": {
+      "file": "kpi.js",
+      "reason": "قراءة بنية/تسلسل — مش بيانات نقلات",
+      "count": 1
+    },
+    "latepenalty.js|const ops = q(\"SELECT code, offer, truck, start_date, delivery_date, status, c_rate, qty_plan, tons, agreed_price, waive": {
+      "file": "latepenalty.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "mgrdesk.js|for (const r of D.db.prepare('SELECT operations.status,operations.delivery_date,operations.start_date FROM operations JO": {
+      "file": "mgrdesk.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "ops/qa-seed.js|const junkOps = junkOffers.length ? all('SELECT code FROM operations WHERE offer IN (' + junkOffers.map(() => '?').join(": {
+      "file": "ops/qa-seed.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "ops/qa-seed.js|if (junkOps.length) raw('DELETE FROM operations WHERE code IN (' + junkOps.map(() => '?').join(',') + ')', ...junkOps);": {
+      "file": "ops/qa-seed.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "opsagents.js|ops = D.db.prepare('SELECT o.code, o.status, o.delivery_date, o.start_date, o.offer, f.from_place, f.to_place, f.from_la": {
+      "file": "opsagents.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "opsagents.js|busy = new Set(D.db.prepare(\"SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND TRIM(truck) <> '' AND (de": {
+      "file": "opsagents.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "opsagents.js|ops = D.db.prepare('SELECT o.code, o.offer, o.delivery_date, f.from_place, f.to_place, f.to_lat, f.to_lng, f.client FROM": {
+      "file": "opsagents.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "opsfilter.js|// شرط SQL جاهز — alias هو اسم الجدول في الاستعلام، مثال: FROM operations o → active('o')": {
+      "file": "opsfilter.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "optask.js|const r = D.db.prepare(\"SELECT code FROM operations WHERE driver=? AND status IN ('جديدة','جاري التنفيذ','تم التحميل','ف": {
+      "file": "optask.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "ownerinc.js|trips = D.db.prepare('SELECT COUNT(*) c FROM operations WHERE truck IN (' + ph + ') AND status IN (?,?) AND substr(COALE": {
+      "file": "ownerinc.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "partnerdesk.js|const lastOps = codes.length ? D.db.prepare('SELECT code, truck, from_place_id, to_place_id, status, start_date, deliver": {
+      "file": "partnerdesk.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "payplan.js|const rows = D.db.prepare(\"SELECT code FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')\" + D.no": {
+      "file": "payplan.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "podpolicy.js|const rows = D.db.prepare(\"SELECT o.code,o.start_date,o.status,o.supplier_snap FROM operations o WHERE o.status='مقفلة م": {
+      "file": "podpolicy.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "podreport.js|try { row = D.db.prepare('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + ' AND code=?').get(op); } catch": {
+      "file": "podreport.js",
+      "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
+      "count": 1
+    },
+    "portal.js|try { for (const r of D.db.prepare('SELECT code,truck FROM operations').all()) if (trucks.has(String(r.truck || ''))) op": {
+      "file": "portal.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "portal.js|const assignedToMe = !!t && (() => { try { return !!D.db.prepare(\"SELECT 1 FROM operations o JOIN offers f ON f.code=o.o": {
+      "file": "portal.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "portal.js|const _op = D.db.prepare('SELECT o.code, COALESCE(NULLIF(o.supplier_snap,\\'\\'), (SELECT t.supplier FROM trucks t WHERE t": {
+      "file": "portal.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "portal.js|try { const _r = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=UPPER": {
+      "file": "portal.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "portal.js|if (!_opCode) { try { const _r2 = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UP": {
+      "file": "portal.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "public-api.js|const OP_JOIN = `FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties pc ON pc.code=f.client LEFT JO": {
+      "file": "public-api.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "radar.js|const busy = new Set(D.db.prepare(\"SELECT DISTINCT truck FROM operations WHERE COALESCE(truck,'')<>'' AND status NOT IN ": {
+      "file": "radar.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "recommend.js|const r = D.db.prepare(\"SELECT p.lat, p.lng, p.ts FROM track_points p WHERE p.operation IN (SELECT code FROM operations ": {
+      "file": "recommend.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "recommend.js|const o = D.db.prepare(\"SELECT driver FROM operations WHERE truck=?\" + D.noTest('operations') + \" AND driver IS NOT NULL": {
+      "file": "recommend.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "recommend.js|const busy = new Set(D.db.prepare(\"SELECT truck FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق'": {
+      "file": "recommend.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "seed-20-trucks.js|console.log(\" DELETE FROM operations WHERE code LIKE 'TEST-MAP-OP-%' AND code NOT IN ('TEST-MAP-OP-1','TEST-MAP-OP-2','": {
+      "file": "seed-20-trucks.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "server.js|const ops = (() => { try { return D.db.prepare('SELECT code FROM operations WHERE offer=?').all(String(existing.code)).m": {
+      "file": "server.js",
+      "reason": "قراءة صف واحد بالكود (مش إجمالي) — النقلة الملغاة لازم تفضل مقروءة",
+      "count": 1
+    },
+    "server.js|return { counts: DM.count(), empty_db: D.db.prepare('SELECT COUNT(*) n FROM operations').get().n === 0 };": {
+      "file": "server.js",
+      "reason": "عدّ تشغيلي (مش مبلغ)",
+      "count": 1
+    },
+    "server.js|const rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph}) AND code NOT IN (SELECT op_code FROM bols": {
+      "file": "server.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "server.js|rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph}) AND code NOT IN (SELECT op_code FROM bols WHERE": {
+      "file": "server.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "server.js|trips: { title: 'العمليات في الفترة', cols: ['الكود', 'التاريخ', 'الحالة'], sql: \"SELECT code, start_date AS d, status A": {
+      "file": "server.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "server.js|let _act = 0; try { _act = +D.db.prepare(\"SELECT COUNT(*) c FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل'": {
+      "file": "server.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "server.js|if (!require('./scope').termsEdit(u)) throw forbid('تعديل شروط النقل للمالك والتنفيذي فقط'); const _openN = (() => { try": {
+      "file": "server.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "server.js|let rows = D.db.prepare(\"SELECT o.code,o.offer,o.start_date,o.status,o.driver,o.truck,o.tons,o.c_cur,o.c_rate,o.s_cur,o.": {
+      "file": "server.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "server.js|const rows = D.db.prepare(\"SELECT o.code, o.status, COALESCE(f.from_place,'') AS from_place, COALESCE(f.to_place,'') AS ": {
+      "file": "server.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "site.js|try { routes = D.db.prepare(`SELECT f.from_place a, f.to_place b, COUNT(*) c FROM operations o JOIN offers f ON f.code=o": {
+      "file": "site.js",
+      "reason": "عدّ تشغيلي (مش مبلغ)",
+      "count": 1
+    },
+    "site.js|const _all = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one(\"SELECT": {
+      "file": "site.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "site.js|cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND CAST(COALESCE(is_test,0) AS REAL": {
+      "file": "site.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "site.js|delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND CAST(COALESCE(is_test,0) AS REAL)=0`, ...D": {
+      "file": "site.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "stages.js|function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, driver, truck, assigned_at FROM operation": {
+      "file": "stages.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "stages.js|const o = D.db.prepare('SELECT code,status,client_ok,delivery_date,has_custody FROM operations WHERE driver=?' + D.noTes": {
+      "file": "stages.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "tasksync.js|const rows = db.prepare(\"SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1\" + require('./db').n": {
+      "file": "tasksync.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "teamroles.js|const r = q(\"SELECT (SELECT count(*) FROM operations op JOIN offers f ON f.code=op.offer WHERE f.date=?\" + db.noTest('op": {
+      "file": "teamroles.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "truckfile.js|try { const r = D.db.prepare(\"SELECT driver FROM operations WHERE truck=? AND COALESCE(driver,'')<>'' AND status IN ('جا": {
+      "file": "truckfile.js",
+      "reason": "مفلترة بالحالة من نفسها — «ملغاة» مش في القايمة",
+      "count": 1
+    },
+    "truckmaint.js|const r = D.db.prepare(`SELECT odo_end FROM operations WHERE truck=? AND odo_end IS NOT NULL": {
+      "file": "truckmaint.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "twoway.js|const SQL = \"SELECT o.code, o.driver AS other, o.delivery_date, o.start_date, o.status, f.client AS client FROM operatio": {
+      "file": "twoway.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "weighmatch.js|const rows = D.db.prepare(\"SELECT * FROM operations WHERE weigh_state=? AND weigh_requested_at IS NOT NULL\" + D.noTest('": {
+      "file": "weighmatch.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "weighmatch.js|const rows = D.db.prepare(\"SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason I": {
+      "file": "weighmatch.js",
+      "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+      "count": 1
+    },
+    "opsarchive.js|FROM operations o`;": {
+      "file": "opsarchive.js",
+      "reason": "الأرشيف بيعرض الملغاة بحالتها — ده غرضه",
+      "count": 1
+    },
+    "opsarchive.js|FROM operations o LEFT JOIN offers op ON op.code = o.offer": {
+      "file": "opsarchive.js",
+      "reason": "الأرشيف بيعرض الملغاة بحالتها — ده غرضه",
+      "count": 1
+    },
+    "pubtrack.js|const q = () => D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offe": {
+      "file": "pubtrack.js",
+      "reason": "قراءة بوليصة التتبع بالكود — مش عدّاد ولا تقرير؛ الملغاة بتفضل متتبَّعة تاريخيًا",
+      "count": 1
+    },
+    "partnerreturn.js|const r = D.db.prepare(\"SELECT code FROM operations o WHERE o.status='مقفلة مالياً' AND (o.driver=? OR o.truck IN (SELEC": {
+      "file": "partnerreturn.js",
+      "reason": "مفلترة بالحالة من نفسها: status='مقفلة مالياً' — «ملغاة» مش ممكن تطابق",
+      "count": 1
+    },
+    "partnerreturn.js|try { ops = D.db.prepare(\"SELECT code FROM operations WHERE status='مقفلة مالياً'\" + (o.include_test ? '' : ' AND COALES": {
+      "file": "partnerreturn.js",
+      "reason": "مفلترة بالحالة من نفسها: status='مقفلة مالياً' — «ملغاة» مش ممكن تطابق",
+      "count": 1
+    },
+    "server.js|const _op = D.db.prepare('SELECT o.code, o.status, o.driver, f.client FROM operations o LEFT JOIN offers f ON f.code=o.o": {
+      "file": "server.js",
+      "reason": "قراءة نقلة واحدة بالكود للعرض والتحقق — مش عدّاد ولا تقرير",
+      "count": 1
+    },
+    "vendortrucklinks.js|const row = D.db.prepare('SELECT code,status FROM operations WHERE truck=? AND status IN (' + ph + ') LIMIT 1').get(clip": {
+      "file": "vendortrucklinks.js",
+      "reason": "مفلترة بالحالة من نفسها: status IN (حالات شغل) — الملغاة برّه القايمة",
+      "count": 1
+    },
+    "ownerdash.js|const late = safeGet(\"SELECT COUNT(*) AS n FROM operations WHERE status IN ('جاري التنفيذ','في الطريق') AND start_date I": {
+      "file": "ownerdash.js",
+      "reason": "مفلترة بالحالة من نفسها: status IN (جاري التنفيذ · في الطريق) — الملغاة برّه القايمة",
+      "count": 1
+    }
   }
- }
 }
