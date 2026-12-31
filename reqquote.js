@@ -50,9 +50,22 @@ function clientDocs(code) {
   return { kind: cc.kind, why: cc.why, need, missing, unapproved, ok: cc.kind !== null && missing.length === 0 };
 }
 
+// ORDER-SUBMIT-BLOCKED-BY-DOCS (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتوقف عند أول ناقص —
+// نوع الحساب لو مش مسجّل بيحجب كل حاجة بعده، فالعميل يعرف ناقص واحد كل مرة ويسيب الطلب.
+// دلوقتي الرسالة بتجمّع **كل** اللي ناقص مرة واحدة: نوع الحساب + المستندات الناقصة + المرفوعة اللي لسه
+// مش معتمدة + المطلوب في الحالتين لو النوع نفسه مش معروف.
 function msgMissing(code, d) {
-  if (!d.kind) return 'قبل أي طلب نقل لازم يتحدد نوع الحساب (فرد أو شركة) على بياناتك. ' + (d.why || '') + ' تواصل مع مسؤول التشغيل.';
-  return 'قبل أي طلب نقل لازم تكون أوراقك مرفوعة ومكتملة: ' + d.need.join(' + ') + ' (الناقص: ' + d.missing.join('، ') + '). ارفعها من صفحة المستندات ثم أعد المحاولة.';
+  const IV = (() => { try { return require('./idverify'); } catch (e) { return null; } })();
+  const parts = [];
+  if (!d.kind) parts.push('نوع الحساب (فرد أو شركة) مش متسجل على بياناتك' + (d.why ? ' — ' + d.why : ''));
+  if (d.missing && d.missing.length) parts.push('مستندات ناقصة: ' + d.missing.join('، '));
+  if (d.unapproved && d.unapproved.length) parts.push('مستندات مرفوعة ولسه مش معتمدة: ' + d.unapproved.join('، '));
+  if (!d.kind && IV && IV.requirements) {
+    const forP = IV.requirements('client', 'فرد') || [], forC = IV.requirements('client', 'شركة') || [];
+    parts.push('المطلوب حسب نوعك: فرد = ' + forP.join(' + ') + ' · شركة = ' + forC.join(' + '));
+  }
+  if (!parts.length) return 'قبل أي طلب نقل لازم تكون أوراقك مرفوعة ومكتملة.';
+  return 'قبل أي طلب نقل لازم تكتمل كل دي مرة واحدة: ' + parts.join(' · ') + '. ارفعها من صفحة المستندات وحدّد نوع الحساب لو ناقص، ثم أعد المحاولة.';
 }
 
 function assertClientDocs(x, bad) {

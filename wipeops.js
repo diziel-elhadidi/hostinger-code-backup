@@ -16,6 +16,9 @@ const REFERENCE = ['settings', 'ui_lists', 'axle_configs', 'trailer_types', 'car
   'places', 'geo_city', 'geo_places', 'place_geo', 'geo_crossing', 'geo_alias', 'geo_nocoords', 'geo_cache', 'place_distances', 'place_docs', 'client_places',
   'lic_services', 'lic_settings', 'gl_accounts', 'dept', 'dept_owners', 'dept_staff', 'dept_party', 'perm_grant', 'perm_shadow',
   'features', 'feature_proofs', 'guide_steps', 'contract_templates', 'check_rules', 'fx_rates', 'plan_weights', 'price_calibration', 'auto_rules',
+  // UJ-ADMIN-09 (٣١ ديسمبر ٢٠٢٦): «قوالب خطة النقل» مكتبة قوالب مرجعية زي contract_templates — كانت غير مصنّفة،
+  // فالتصفير كان بيرفض ينفّذ خالص (blocking: transport_plan_templates) على أي قاعدة فيها القوالب الافتراضية.
+  'transport_plan_templates',
   'app_items', 'app_stages', 'apps', 'app_builds', 'signup_docs', 'legal_docs', 'employees', 'users', 'agents_meta',
   'leads', 'sales_quotes', 'sales_places', 'interactions', 'signups', 'signup_requests',
   'sessions', 'login_otp', 'trusted_devices', 'registered_devices', 'device_platforms', 'webauthn_chal', 'admin_login_log',
@@ -124,7 +127,9 @@ function exportAll(tag) {
   let n = 0, bytes = 0;
   const rows = [];
   try {
-    for (const f of fs.readdirSync(src)) {
+    // UJ-ADMIN-09 (٣١ ديسمبر ٢٠٢٦): مجلد files مش موجود في كل بيئة — كان التصدير بيفشل ENOENT
+    // والتصفير كله بيقف. الغياب = صفر ملفات، مش خطأ.
+    for (const f of (fs.existsSync(src) ? fs.readdirSync(src) : [])) {
       const s = path.join(src, f);
       let st; try { st = fs.statSync(s); } catch (e) { continue; }
       if (!st.isFile()) continue;
