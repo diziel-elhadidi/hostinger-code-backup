@@ -671,20 +671,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     //   على مورد ٤٩٬٥٠٠ وسعر متفق ٦١٬٥٠٠: تأمين ٦٬٤٣٥ · وكيل ٩٩٠ · ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٥٠٠ − ٦٤٣٥ − ٩٩٠ = ٦٬٤٢٠.
     if (_costKnown != null) {
       const _sup = +_costKnown;
-      // ============================================================
-      // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318119615 · 318126418 «المالك هوا المورد وحد المسميات»):
-      //   سعر العربية المسجّل = إجمالي، والمالك بياخد **السعر − ٢٠٪**:
-      //   ٧٪ عمولة ديزل + ١٣٪ تأمين (pass-through للمؤمن، مش تكلفة على ديزل ولا على المالك).
-      //   على ١٠٠٬٠٠٠ ⇒ مالك ٨٠٬٠٠٠ · ديزل ٧٬٠٠٠ · تأمين ١٣٬٠٠٠.
-      //   ⚠️ ده بيلغي قرار ٢٨ ديسمبر اللي كان بيقول «العربية بتاخد سعرها المورد كامل» — متبنيش عليه تاني.
-      //   النسبتين من الإعدادات (diesel_pct/comm_pct · insurance_reserve_pct) أو تجاوز النقلة (op_split).
-      // ============================================================
-      const _commPct0 = +r.comm_pct || 0;
-      const _ownerCut = +((_commPct0 + _resPct0).toFixed(6));
-      if (_ownerCut >= 1) return { ok: false, code: 'OWNER_CUT_OVER_100', price: P, supplier: _sup,
-        comm_pct: _commPct0, insurance_pct: _resPct0,
-        message: 'مجموع العمولة والتأمين ' + (_ownerCut * 100) + '% ≥ ١٠٠٪ — مش ممكن، صحّح النسب (إعدادات أو تجاوز النقلة)' };
-      cost_budget = +(_sup * (1 - _ownerCut)).toFixed(2);
+// ============================================================
+// ٣١ ديسمبر ٢٠٢٦ (قرار main بعد مراجعة مصدر محمد): **المالك بياخد سعر المورد بالظبط.**
+//   مفيش أي نسبة على المالك. الوكيل ٢٪ والإداري ٣٪ فوق سعر العميل، والتأمين نسبة من
+//   سعر العربية (إعداد insurance_pct)، وديزل = الباقي.
+//   الهوية: مالك + تأمين + وكيل + ديزل = سعر العميل + الإداري (بالقرش).
+//   (تعليق «OWNER-NET-80» اللي كان بيدّي المالك ٨٠٪ اتشال — كان بيخالف المصدر.)
+// ============================================================
       // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
       //   التأمينات المحجوزة بقت **١٠٪ من سعر العربية** (تصحيح محمد ٢٩ ديسمبر: مش من الفرق) بدل ١٣٪.
       //   العربية بتاخد سعرها كامل، والوكيل ٢٪ من سعر العربية، والباقي لديزل. النسب من الإعدادات.
@@ -698,11 +691,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       //   مالك ٣٩٦٠٠ · تأمين ٦٤٣٥ · وكيل ٩٩٠ · إداري ١٨٤٥ · ديزل ١٦٣٢٠ · قبل الضريبة ٦٣٣٤٥).
       //   المالك **٨٠٪ من سعر المورد** (مش سعر المورد كامل — ده قرار قديم اتلغى)، والتأمين ١٣٪ والوكيل ٢٪
       //   من سعر المورد، والإداري ٣٪ فوق سعر العميل، وديزل = الباقي. الهوية: مجموع التوزيع = العميل + الإداري.
-      const _ownerPct = _truckPct;                                  // ٠٫٨٠ افتراضيًا
-      cost_budget = +(_sup * _ownerPct).toFixed(2);
-      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2));
+// المالك = سعر المورد المسجّل كامل (مش نسبة منه).
+cost_budget = +_sup.toFixed(2);
+      // ٣١ ديسمبر ٢٠٢٦ (رسالة محمد 323719925): التأمين نسبة من **سعر العميل** (١٣٪ ⇒ ١٣٬٠٠٠ على ١٠٠٬٠٠٠).
+      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +((P * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT))).toFixed(2));
       if (_insReservedOut < 0) _insReservedOut = 0;
-      const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
+      // الوكيل ٢٪ من **سعر العميل** (٢٬٠٠٠ على ١٠٠٬٠٠٠) — مش من سعر المورد.
+      const _agentSup = +((P * (+r.agent_pct || 0))).toFixed(2);
       // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
       dizel_take = +((P + admin) - cost_budget - _insReservedOut - _agentSup).toFixed(2);
       agent_override = _agentSup;
@@ -716,7 +711,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // ٢٨ ديسمبر ٢٠٢٦ (أمر main): لو نصيب العربية من النسب أقل من سعر المورد المسجّل — تنبيه وتسجيل، مش تعدية صامتة.
     // التحذير بيتقارن بنصيب العربية **من النسب** (الافتراضي) مقابل سعر المورد المسجّل:
     // لو ٨٠٪ مش مغطّية لسعر المورد، النظام بينبّه ويسجّل — والقسمة الفعلية بتفضل سعر المورد بالظبط.
-    if (+cost > 0 && _truckByPct < +cost - 0.005) {
+if (+cost > 0 && cost_budget < +cost - 0.005) {
       const _gap = +((+cost) - _truckByPct).toFixed(2);
       warnBelowSupplier = {
         code: 'SPLIT-BELOW-SUPPLIER', operation: (_o.operation || null), price: P,
@@ -795,7 +790,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
-    admin, comm, agent: (agent_override != null ? agent_override : agent), dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
+    admin, comm, commission_amt: commPct, agent: (agent_override != null ? agent_override : agent), dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
     insurance_bearer: ins > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net, insurance_reserved: (_insReservedOut != null ? _insReservedOut : null) };
 }
