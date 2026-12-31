@@ -22,6 +22,33 @@ function check(value) {
   return out;
 }
 
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main): **مفيش نوع اسمه فاضي.**
+//   النوع إجباري عند التسجيل (عربية ومقطورة). القديم بيتحول لتحذير مسجّل، والجديد بيترفض.
+const TYPE_REQUIRED_FROM = '2026-12-31';
+function needsType(createdAt) {
+  const c = String(createdAt || '').slice(0, 10);
+  if (!c) return false;                 // سجل قديم بلا تاريخ = مش مطالَب
+  return c >= TYPE_REQUIRED_FROM;
+}
+function checkRequired(value, createdAt) {
+  const r = check(value);
+  if (r.ok && r.why !== 'EMPTY') return r;
+  // قيمة موجودة بس مش نوع معروف ⇒ عيب نص، مش نقص — بيرجع بكوده زي ما هو.
+  if (!r.ok && r.why !== 'EMPTY') return r;
+  if (!needsType(createdAt)) return Object.assign({}, r, { legacy: true });
+  const out = Object.assign({}, r, { ok: false, why: 'EMPTY', code: 'TRUCK_TYPE_REQUIRED' });
+  out.message = 'نوع الشاحنة/المقطورة مطلوب — مفيش نوع اسمه فاضي. الأنواع: ' + allowedLabels().join(' · ');
+  return out;
+}
+function assertRequired(value, createdAt) {
+  const r = checkRequired(value, createdAt);
+  if (r.ok) return r;
+  const e = new Error(r.message);
+  e.status = 400; e.code = r.code || 'TRUCK_TYPE_INVALID';
+  if (r.legacy) { try { require('./db').audit('system', 'truck_type_missing_legacy', '', { value: String(value || '') }); } catch (x) { } }
+  throw e;
+}
+
 function assert(value) {
   const r = check(value);
   if (r.ok) return r;
@@ -30,4 +57,4 @@ function assert(value) {
   throw e;
 }
 
-module.exports = { check, assert, allowedCodes, allowedLabels };
+module.exports = { check, assert, allowedCodes, allowedLabels, checkRequired, assertRequired, needsType, TYPE_REQUIRED_FROM };
