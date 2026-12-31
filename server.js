@@ -2736,6 +2736,7 @@ async function apiInner(req, res, url) {
   if (await require('./sla').route(ctx)) return;   // مهلة استجابة (SLA) وتصعيد
   if (await require('./docverify').route(ctx)) return;   // تحقق آلي من السجل التجاري/البطاقة الضريبية (بوابة مقفولة افتراضيًا)
   if (await require('./workshopquotes').route(ctx)) return;   // طلب عروض صيانة من ورش متعددة
+  if (await require('./vendorsuspend').route(ctx)) return;   // P40 VENDOR-SUSPEND: إيقاف/رفع إيقاف مزود بسبب
   if (await require('./drvtraining').route(ctx)) return;   // تدريب واختبار السواقين
   if (await require('./expsplit').route(ctx)) return;   // UJ-EXPS-8: مصروف على أكتر من نقلة
   if (await require('./veriflog').route(ctx)) return;   // UJ-VR-10: سجل التحقق لكل حساب
