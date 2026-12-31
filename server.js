@@ -668,6 +668,12 @@ function prepare(e, input, u, existing, opts = {}) {
   const _draftOffer = e === 'offers' && String(full.status || '').trim() === 'مسودة';
   if (e === 'offers' && !_draftOffer && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
   if (e === 'offers' && !_draftOffer && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
+  // DEF-DOC-01 (٣١ ديسمبر ٢٠٢٦، أمر main): المستلم إلزامي على العرض — إنشاء وتعديل، مش على مسار الرحلة بس.
+  // البضاعة بتتسلم بتوقيع مستلم وإثبات تسليم، فالعرض من غير اسم/تليفون مستلم كان بيولّد نقلة ناقصة بيانات التسليم.
+  if (e === 'offers' && !_draftOffer) {
+    if (!String(full.receiver_name || '').trim()) throw bad('اسم المستلم مطلوب — اكتب اسم اللي هيستلم البضاعة قبل الحفظ');
+    if (!String(full.receiver_phone || '').trim()) throw bad('تليفون المستلم مطلوب — اكتب رقم اللي هيستلم البضاعة قبل الحفظ');
+  }
   if ((e === 'offers' || e === 'operations') && String(full.from_place || '').trim() && String(full.from_place || '').trim() === String(full.to_place || '').trim()) throw bad('نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.');
   if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
     if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }
