@@ -14731,6 +14731,8 @@ function offersSortBar() {
   sel.onchange = () => { OFFERS_SORT = sel.value; try { localStorage.setItem('dz-offers-sort', sel.value); } catch (e) {} portalRoute(); };
   return h('div', { class: 'field', style: 'max-width:260px;margin:0 0 10px' }, h('label', {}, 'ترتيب العروض'), sel);
 }
+// عدّ عربي سليم للشاحنات (٣١ ديسمبر ٢٠٢٦): ٢ = شاحنتين · ٣-١٠ = شاحنات · ١١+ = شاحنة — بدل «2 شاحنة».
+function arTrucks(n) { const c = Number(n) || 0; if (c === 2) return 'شاحنتين'; if (c >= 3 && c <= 10) return c + ' شاحنات'; return c + ' شاحنة'; }
 function clientOffers(x) {
   const m = x.market; const url = (o) => `portal/requests/${encodeURIComponent(x.code)}/offers/${encodeURIComponent(o.id)}`;
   const accept = async (o) => { const expWarn = o.expired ? '⚠ العرض ده فات ميعاده (آخر ميعاد للرد عدّى) — السعر مش ملزم للمورد وممكن يعتذر. ' : ''; if (!await askConfirm(expWarn + `تأكيد اختيار العرض: ${pMoney(o.price, x.currency)} للشاحنة${o.count > 1 ? ` × ${o.count} شاحنة = ${pMoney(o.total, x.currency)}` : ''}؟ السعر لا يشمل ضريبة القيمة المضافة إن وُجدت.`, o.expired ? 'اقبل مع التحذير' : 'اقبل العرض')) return; try { const r = await api(url(o), { method: 'POST', body: { ok: true, price: o.price } }); toast(r.minutes ? `تم اختيار العرض. المورد عنده ${r.minutes} دقيقة يعترض، وهنبلّغك لو اعتذر.` : 'تم اختيار العرض'); } catch (e) { fail(e); } portalRoute(); };
@@ -14744,13 +14746,22 @@ function clientOffers(x) {
   };
   return h('div', { class: 'c-offers' }, m.withdrawn.length ? h('div', { class: 'asst-chk warn' }, h('span', {}, 'المورد الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.')) : null,
     h('div', { class: 'c-offers-h' }, h('b', {}, 'عروض الأسعار'), h('span', { class: 'muted' }, m.needed > 1 ? (m.chosen >= m.needed ? `اخترت كل الشاحنات (${m.chosen} من ${m.needed})` : `اخترت ${m.chosen} من ${m.needed} — ما زلت تحتاج اختيار الباقي`) : m.chosen ? 'اخترت شاحنة' : m.offers.length ? 'اختار العرض المناسب' : '')),
-    m.offers.length ? offersSorted(m.offers).map((o, i) => h('div', { class: 'c-offer' + (o.accepted ? ' on' : '') }, h('div', { class: 'c-offer-p' }, h('b', {}, pMoney(o.price, x.currency)), h('small', { class: 'muted' }, 'للشاحنة')),
-      h('div', { class: 'c-offer-b' }, h('b', { class: 'c-agent' }, o.agent || ''), h('span', {}, [o.trucks > 1 ? `متاح ${o.trucks} شاحنة` : 'شاحنة واحدة', o.available_date ? 'من ' + fmtDate(o.available_date) : ''].filter(Boolean).join(' • ')), h('small', { class: 'muted' }, [o.trips ? `نفذ معانا ${o.trips} رحلة` : 'وكيل جديد معنا', o.on_time != null ? `التزام بالميعاد ${Math.round(o.on_time * 100)}%` : ''].filter(Boolean).join(' • ')),
+    // UI-283 (٣١ ديسمبر ٢٠٢٦): شارة «الأرخص»/«الأعلى سعراً» + الإجمالي جنب سعر الشاحنة قبل الاختيار.
+    //   الترتيب موجود أصلاً (offersSorted + offersSortBar) — ده بيكمّله. الأرقام من نفس بيانات العرض، مفيش حساب محلي غير price × العدد.
+    m.offers.length ? (() => { const _L = offersSorted(m.offers); const _ps = _L.map((z) => Number(z.price) || 0).filter((n) => n > 0);
+      const _mn = _ps.length ? Math.min(..._ps) : null, _mx = _ps.length ? Math.max(..._ps) : null;
+      return _L.map((o, i) => { const _cheap = _ps.length > 1 && (Number(o.price) || 0) === _mn; const _high = _ps.length > 1 && (Number(o.price) || 0) === _mx && _mn !== _mx;
+        const _c = Number(o.count || o.trucks) || 1; const _tot = o.total != null ? o.total : (_c > 1 ? (Number(o.price) || 0) * _c : null);
+        return h('div', { class: 'c-offer' + (o.accepted ? ' on' : '') }, h('div', { class: 'c-offer-p' }, h('b', {}, pMoney(o.price, x.currency)), h('small', { class: 'muted' }, 'للشاحنة'),
+          _cheap ? h('span', { class: 'badge', style: 'background:#C6EFCE;margin-inline-start:6px' }, 'الأرخص') : null,
+          _high ? h('span', { class: 'badge', style: 'background:#FFE699;margin-inline-start:6px' }, 'الأعلى سعراً') : null,
+          _tot != null ? h('small', { class: 'muted', style: 'display:block' }, 'الإجمالي ' + pMoney(_tot, x.currency) + (_c > 1 ? ' لـ' + arTrucks(_c) : '')) : null),
+      h('div', { class: 'c-offer-b' }, h('b', { class: 'c-agent' }, o.agent || ''), h('span', {}, [o.trucks > 1 ? `متاح ${arTrucks(o.trucks)}` : 'شاحنة واحدة', o.available_date ? 'من ' + fmtDate(o.available_date) : ''].filter(Boolean).join(' • ')), h('small', { class: 'muted' }, [o.trips ? `نفذ معانا ${o.trips} رحلة` : 'وكيل جديد معنا', o.on_time != null ? `التزام بالميعاد ${Math.round(o.on_time * 100)}%` : ''].filter(Boolean).join(' • ')),
         o.valid_until ? h('small', { class: 'c-valid' }, 'صلاحية العرض حتى ' + fmtDate(o.valid_until)) : o.deadline ? h('small', { class: 'muted' }, 'آخر ميعاد للرد ' + fmtCairo(o.deadline)) : h('small', { class: 'muted' }, 'الصلاحية غير محددة'),   // مفيش ميعاد ولا صلاحية: نوضّح إنها مفتوحة بدل سطر فاضي
         o.counter ? h('small', { class: 'q-warn' }, `اقترحت ${pMoney(o.counter, x.currency)} — مستني رد الوكيل`) : null,
         o.accepted ? (o.lapsed ? h('small', { class: 'q-warn' }, 'انتهى موعد التأكيد — العرض غير ملزم، اختر عرضًا آخر') : o.firm ? h('small', { class: 'c-ok' }, 'اخترته، والمورد أكّد العرض') : h('small', { class: 'q-warn' }, `العرض اتحجز لك. المورد لسه عنده فرصة يعتذر لحد ${fmtCairo(o.firm_at)}`)) : null),
       o.can_choose ? h('div', { class: 'q-acts' }, h('button', { class: 'btn gold', onclick: () => accept(o) }, 'اقبل'), h('button', { class: 'btn', onclick: () => counter(o) }, 'فاوض'), h('button', { class: 'btn ghost', onclick: () => reject(o) }, 'ارفض'))
-        : (!o.accepted && o.expired) ? h('div', { class: 'q-acts' }, h('small', { class: 'q-warn' }, 'انتهت صلاحية العرض (تجاوز آخر موعد للرد) — السعر غير ملزم للمورد ويمكنه الاعتذار'), h('button', { class: 'btn gold', onclick: () => accept(o) }, 'اقبل مع التحذير'), h('button', { class: 'btn ghost', onclick: () => reject(o) }, 'ارفض')) : null))
+        : (!o.accepted && o.expired) ? h('div', { class: 'q-acts' }, h('small', { class: 'q-warn' }, 'انتهت صلاحية العرض (تجاوز آخر موعد للرد) — السعر غير ملزم للمورد ويمكنه الاعتذار'), h('button', { class: 'btn gold', onclick: () => accept(o) }, 'اقبل مع التحذير'), h('button', { class: 'btn ghost', onclick: () => reject(o) }, 'ارفض')) : null); }); })()
       : h('div', { class: 'muted' }, m.waiting ? `نجمع لك عروضًا من الموردين (${m.waiting} لم يردوا بعد). ستظهر هنا بمجرد وصولها.` : 'لا توجد عروض متاحة بعد. سنبلّغك بمجرد وصول عرض.'));
 }
 // 2026-12-06 (تليجرام 67767629): صفحة «العروض الواردة» للعميل — عروض الموردين على طلباته في مكان واحد   // UI-137: اسم واحد للطرف
