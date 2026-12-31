@@ -37,7 +37,9 @@ mkBol('AB12CD34', 2, 'valid');
 mkBol('OLD99999', 1, 'superseded');
 
 const ROOT = path.join(__dirname, '..');
-const page = fs.readFileSync(path.join(ROOT, 'public', 'verify.html'), 'utf8');
+// ٣١ ديسمبر ٢٠٢٦: سكربت الصفحة اتنقل لـpublic/_inline/public--verify-1.js بعد CSP — الفحص كان بيقرا
+// الـHTML لوحده فيقول «مفيش نداء للـAPI» وهي شغالة. بنقرا الصفحة + سكربتها بـtest/_page.js.
+const page = require('./_page').readPage('public/verify.html');
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
 (async () => {
@@ -61,7 +63,8 @@ const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
   await t('UJ-LOAD-23 السيرفر بيربط /verify على الصفحة وبيسيبها عامة', () => {
     ok(srv.indexOf("pth === '/verify' || pth === '/verify/' ? '/verify.html'") > 0, 'المسار مش مربوط');
-    ok(srv.indexOf("'/verify.html']") > 0, 'الصفحة مش في قائمة الصفحات العامة');
+    const pubLine = (srv.split('\n').find((l) => l.indexOf('PUB_HTML') >= 0) || '');
+    ok(pubLine.indexOf("'/verify.html'") > 0, 'الصفحة مش في قائمة الصفحات العامة');
   });
 
   await t('UJ-LOAD-23 الرد العام ٣ حقول بس — مفيش فلوس ولا أسماء ولا أرقام', () => {
