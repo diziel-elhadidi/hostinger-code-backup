@@ -25,6 +25,11 @@ const PAPER = N.req('poldeliv').PAPER;
   try { H.D.db.prepare("UPDATE parties SET credit_limit=500000, credit_days=30 WHERE code='PT-DEF039'").run(); } catch (e) { }
   const uid = H.user('def039-client', 'portal', { party: 'PT-DEF039' });
   const cookie = H.sess(uid);
+  // الزرع لازم يكون حقيقي: الطرف والأوراق في الجدول قبل أي نداء، ومفيش طلب لسه —
+  // كده الطلب اللي هيتلاقي بعد النداء لازم يكون هو اللي الـAPI عمله (مش أرض فاضية).
+  const _pre = raw().prepare("SELECT (SELECT COUNT(*) FROM parties WHERE code='PT-DEF039') p, (SELECT COUNT(*) FROM attachments WHERE entity='parties' AND ref_code='PT-DEF039') a, (SELECT COUNT(*) FROM offers WHERE client='PT-DEF039') o").get();
+  N.ok(_pre.p === 1 && _pre.a >= 1 && _pre.o === 0, 'الزرع حقيقي: الطرف والأوراق موجودين والطلب لسه مش موجود', JSON.stringify(_pre));
+
   const body = { from_place: 'القاهرة', to_place: 'أسيوط', from_lat: 30.0444, from_lng: 31.2357, to_lat: 27.1809, to_lng: 31.1837, tons: 4, calc: 'بالوزن (طن)', unit: 'طن', ins_type: 'insured', cargo_value: 250000, truck_type: 'جامبو', cargo: 'بضاعة', deliver_by: '2027-06-30', unload_papers: PAPER };
 
   // ٣) الحالة أ: «مؤمَّن من الناقل» + رقم الوثيقة
