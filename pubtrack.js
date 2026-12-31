@@ -140,6 +140,18 @@ function payload(token) {
     out.path = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? AND lat IS NOT NULL AND lng IS NOT NULL ORDER BY ts ASC, id ASC LIMIT 300').all(o.code)
       .map((r) => ({ lat: Number(r.lat), lng: Number(r.lng), at: new Date(Number(r.ts)).toISOString() }));
   } catch (e) { out.path = []; }
+  // CANCELLED-TRIP-NOT-FILTERED (قرار محمد ٣١ ديسمبر — عبر main): النقلة الملغاة ما تبقاش «صفحة مش موجودة» (٤٠٤)
+  //   ولا تتعرض كأنها في الطريق. بتتعرض بحالة «ملغاة» واضحة بسبب مقروء، ومن غير أي بيانات حساسة.
+  //   عشان كده: بنشيل الوصول المتوقع والمسافة والموقع ولوحة/اسم السواق، وبنعلّم cancelled على الرد.
+  const CANCEL_STATES = ['ملغاة', 'ملغي', 'مرفوضة من المورد'];
+  if (CANCEL_STATES.includes(String(o.status || '').trim())) {
+    out.cancelled = true;
+    out.cancelled_message = 'النقلة اتلغت — مش هتتحرك ومفيش تسليم متوقع. لو محتاج تفاصيل، تواصل مع ديزل.';
+    out.stage = 'اتلغت';
+    out.stages = SEQ.map((st) => ({ key: st, label: STAGE[st] || st, done: false, current: false }));
+    out.live = null; out.path = []; out.last_position = null;
+    out.remaining_km = null; out.eta_minutes = null; out.eta_at = null; out.driver = null;
+  }
   for (const k of Object.keys(out)) if (money.has(k)) delete out[k];
   return out;
 }
@@ -161,7 +173,8 @@ function page(token) {
 .card{background:#fff;border-radius:14px;padding:16px;max-width:520px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 h1{font-size:18px;margin:0 0 4px;color:#0b3d2e}.muted{color:#667;font-size:13px}
 .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef2f0;font-size:14px}
-.row b{color:#0b3d2e}.err{color:#b00020}</style></head><body>
+.row b{color:#0b3d2e}.err{color:#b00020}
+.cancel{background:#fdecec;border:1px solid #f3c2c2;color:#8a1020;border-radius:10px;padding:12px;font-size:15px;font-weight:700;margin-bottom:10px}</style></head><body>
 <div class="card"><h1>تتبع الشحنة</h1><div class="muted">ديزل — نقل بري</div>
 <div id="c" class="muted" style="margin-top:12px">بيتم التحميل…</div></div>
 <script>
@@ -169,6 +182,13 @@ fetch('/api/public/track/' + encodeURIComponent(${JSON.stringify(token)}), { hea
  .then(r => r.json()).then(d => {
    const c = document.getElementById('c');
    if (!d || d.error) { c.className = 'err'; c.textContent = (d && d.error) || 'رابط غير صالح'; return; }
+   if (d.cancelled) {
+     c.className = '';
+     const crow = [['كود النقلة', d.code], ['الحالة', 'ملغاة'], ['من', d.from_place], ['إلى', d.to_place]];
+     c.innerHTML = '<div class="cancel">✕ ' + (d.cancelled_message || 'النقلة اتلغت') + '</div>'
+       + crow.map(([k, v]) => '<div class="row"><span>' + k + '</span><b>' + (v || '—') + '</b></div>').join('');
+     return;
+   }
    const rows = [['كود النقلة', d.code], ['الحالة', d.status], ['المرحلة', d.stage], ['من', d.from_place], ['إلى', d.to_place],
      ['المسافة المتبقية', d.remaining_km == null ? '—' : d.remaining_km + ' كم'],
      ['الوصول المتوقع', d.eta_at ? new Date(d.eta_at).toLocaleString('ar-EG') : '—'],
