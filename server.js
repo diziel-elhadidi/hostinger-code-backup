@@ -518,6 +518,18 @@ function prepare(e, input, u, existing, opts = {}) {
     if (nv !== ov) { try { D.audit((u && u.username) || 'system', 'party_tg_link_blocked', 'parties', (existing && existing.code) || '', { chat: nv.slice(0, 40) }); } catch (err) {} throw bad('ربط تليجرام يتم من بوت الموردين بكود تحقق على الرقم — وليس من الفورم أو الـAPI.'); }
   }
   const def = M.entities[e]; const comp = K.computeAll(); const out = {}; const L = lists(); let after = null;
+  // OFFER-PRICE-FIELD-NAME-SILENT (قرار main ٣١ ديسمبر ٢٠٢٦): حقل باسم غلط (client_price) كان بيعدّي
+  // بـ٢٠٠ على العرض ويسيب السعر فاضي — يعني سعر يضيع بصمت. العرض بقى يرفض أي حقل **مالي** مش في تعريفه،
+  // والرسالة بتقول اسم الحقل الصح. الحقول غير المالية اللي المتصلين بيبعتوها (body_type · cargo_type…)
+  // بتتجاهل زي الأول — رفضها كان بيكسر ١٠ تيستات ومتصلين حقيقيين من غير أي مكسب.
+  if (e === 'offers' && input && typeof input === 'object' && !Array.isArray(input)) {
+    const _known = new Set(def.fields.map((f) => f.k).concat(['id', 'code', 'client', 'lead', 'reason', 'note', 'price_override', 'override', 'dry_run', 'force', 'show_test']));
+    const _moneyish = Object.keys(input).filter((k) => !_known.has(k) && /price|amount|rate|cost|total|fee/i.test(k));
+    if (_moneyish.length) {
+      const _hint = (k) => { const cand = def.fields.find((f) => f.k === String(k).replace(/^(client|supplier|offer)_/, '') || f.k === String(k).replace(/^c_/, '')); return cand ? ' (الحقل الصح: ' + cand.k + ')' : ''; };
+      throw bad('حقل مالي غير معروف على العرض: ' + _moneyish.map((k) => k + _hint(k)).join(' · '));
+    }
+  }
   // UJ-UNIT-01: قيمة «وحدة الحساب» الجاية من الفورم (طريقة حساب) بتتحوّل لوحدة قياس صحيحة، مش ٤٠٠ على كل طلب.
   if (e === 'offers' && input && input.unit != null && String(input.unit).trim() !== '') {
     const _uf = def.fields.find((f) => f.k === 'unit');
