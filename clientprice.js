@@ -250,8 +250,11 @@ function buildPrice(input, ctx) {
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
   const _freightOnly = +(beforeAdmin - extrasSum).toFixed(2);
-  const admin = adminIncluded ? 0 : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2);
-  const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
+  // ٣١ ديسمبر ٢٠٢٦ (ADMIN-ONE-NUMBER): الإداري من المحرك — client_price بقى فيه الإداري، فممنوع
+  //   يتضاف تاني فوقه. الحساب المحلي بيفضل بس لو المحرك ماشتغلش (مفيش سعر مورد).
+  const _mrAdmin = (moneyRule && moneyRule.admin != null) ? +moneyRule.admin : null;
+  const admin = adminIncluded ? 0 : (_mrAdmin != null ? _mrAdmin : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2));
+  const invoiceBeforeVat = +((_mrAdmin != null ? beforeAdmin : beforeAdmin + admin)).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
   //   'exclusive': الأساس = سعر العميل قبل الإداري + التأمين، والضريبة فوقه، والإجمالي = الفاتورة + الضريبة.
   //   'inclusive': الأساس = الفاتورة + التأمين، والإجمالي = الأساس ÷ (1 − النسبة) — اللي أرقامه بتقفل بيه.
