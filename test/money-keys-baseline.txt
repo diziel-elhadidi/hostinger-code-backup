@@ -1,0 +1,348 @@
+invoices.js:223  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rate = N(inv.vat_rate);
+invoices.js:232  [unit_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | unitPrice: hasQty ? N(l.unit_price) : N(amount),
+invoices.js:313  [c_vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (o && o.c_vat_rate != null && o.c_vat_rate !== '') return N(o.c_vat_rate);
+invoices.js:317  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const e = new Error('نسبة الضريبة مش مسجّلة في الإعدادات — سجّل settings.vat_rate (٠٫١٤ = 
+invoices.js:325  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (rv && rv.source === 'trip' && rv.pct && rv.pct.admin_fee_pct != null) {
+invoices.js:326  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const v = +rv.pct.admin_fee_pct;
+invoices.js:368  [c_det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | let r = nn(o && o.c_det_rate) || nn(raw && raw.c_det_rate);
+invoices.js:376  [det_rate_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (!(r > 0)) { try { r = nn((D.getSettings() || {}).det_rate_amount); } catch (e) { r = 0
+invoices.js:405  [unit_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { description: fl.description, qty: fl.qty, unit: fl.unit, unit_price: fl.unit_pric
+invoices.js:427  [vat_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const canon = JSON.stringify([inv.invoice_no, r2(N(inv.subtotal)), r2(N(inv.vat_amount)), 
+invoices.js:490  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const base = N(o.c_rate) * (qty != null && qty > 0 ? qty : 1);
+invoices.js:501  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (_agreedMode) push('قيمة النقل المتفق عليها', qty, unit, N(o.c_rate), _agreed, 'Agreed 
+invoices.js:510  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | push('نولون النقل', qty, unit, N(o.c_rate), base);
+invoices.js:521  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | else out.push({ description: 'نولون النقل', description_en: 'Transport freight', qty, unit
+invoices.js:551  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + 
+invoices.js:660  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const wantVat = r2(N(inv.subtotal) * N(inv.vat_rate));
+invoices.js:661  [vat_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.
+invoices.js:661  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.
+invoices.js:662  [vat_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (Math.abs(r2(N(inv.subtotal) + N(inv.vat_amount)) - r2(N(inv.total))) > 0.01) problems.
+invoices.js:663  [vat_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (N(inv.vat_amount) > 0 && String(inv.vat_base == null ? '' : inv.vat_base).trim().toLow
+invoices.js:740  [limit_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const limit = lim ? N(lim.limit_amount) : 0;
+invoices.js:788  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _p0 = o.client_price != null ? N(o.client_price) : subtotal;
+invoices.js:807  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _price = _freightLine > 0 ? _freightLine : (o.client_price != null ? r2(N(o.client_p
+invoices.js:821  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null
+invoices.js:878  [unit_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total);
+invoices.js:919  [vat_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _baseLabel = (_base === 'undetermined' && N(inv.vat_amount) > 0) ? 'محسوب وقت الإصدا
+invoices.js:923  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const vatRateText = require('./pct').pctText((inv.vat_rate != null && inv.vat_rate !== '')
+invoices.js:924  [unit_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rows = lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${l.qty != null ? esc
+invoices.js:949  [vat_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | <tr><td class="k">ضريبة القيمة المضافة (${vatRateText})${vatNote}</td><td class="v">${mone
+invoices.js:1174  [limit_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const amt = r2(N(b && b.limit_amount));
+invoices.js:1178  [limit_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(party_code) DO UPDATE SET limit_amount=excluded.limit_amount,currency=excluded
+invoices.js:1268  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | client_price: o.client_price != null ? r2(N(o.client_price)) : null,
+invoices.js:1298  [unit_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const l of lines) { n += 1; db.prepare('INSERT INTO invoice_lines(invoice_no,line_no,
+bol.js:41  [cap_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return 'جزاء التأخير عن ميعاد التسليم ' + num(c.pct_per_day) + '٪ من النولون عن كل يوم، وب
+bol.js:404  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const cRate = (trip.c_rate != null && trip.c_rate !== '') ? +trip.c_rate : ((trip.price !=
+bol.js:407  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (cRate == null) missing.push('money.c_rate (السعر المتفق عليه مع العميل — من العرض)');
+bol.js:410  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _sp = trip.supplier_price != null ? +trip.supplier_price : null;
+bol.js:411  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _cp = trip.client_price != null ? +trip.client_price : null;
+bol.js:412  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _sr = trip.s_rate != null ? +trip.s_rate : null;
+bol.js:427  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const nawlon = _mr.ok ? _mr.client_price : null;   // سعر العميل بالقاعدة (داخلي فقط)
+bol.js:437  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const ruleMismatch = (_mr.ok && _ct != null) ? r2m(_ct - _mr.client_price) : null;
+bol.js:438  [c_vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : RD.DEFAULT_VAT_RATE;
+bol.js:472  [det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | det_clause: (trip.det_rate != null && +trip.det_rate > 0) ? { on: trip.det_on || null, fre
+bol.js:545  [ins_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | insurance: (trip.ins_company) ? { company: trip.ins_company, price: trip.ins_price != null
+bol.js:575  [det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rate_c: (() => { try { const f = trip.offer ? db.prepare('SELECT det_rate FROM offers WHER
+bol.js:587  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_pric
+bol.js:590  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | transport_value: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_
+bol.js:591  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | transport_rate: (trip.client_price != null && +trip.client_price > 0) ? null : cRate,
+bol.js:592  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | transport_qty: (trip.client_price != null && +trip.client_price > 0) ? null : _qty,   // 2
+bol.js:802  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : RD.DEFAULT_VAT_RATE
+bol.js:895  [on_commission]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجم
+bol.js:1176  [transport_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | <tr><th>قيمة النقل${M.offer_code ? ' <span dir="ltr">(' + esc(M.offer_code) + ')</span>' :
+bol.js:1181  [admin_client_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ${+M.admin_client ? `<tr><th>مصاريف إدارية${M.admin_client_pct != null ? ` <span dir="ltr"
+bol.js:1182  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ${(M.vat_registered && M.vat_recorded != null) ? `<tr><th>ضريبة القيمة المضافة <span dir="
+bol.js:1623  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { global.__dzLossWarn = false; const _sp = trip.supplier_price != null ? +trip.supplie
+bol.js:1623  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { global.__dzLossWarn = false; const _sp = trip.supplier_price != null ? +trip.supplie
+bol.js:1623  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { global.__dzLossWarn = false; const _sp = trip.supplier_price != null ? +trip.supplie
+bol.js:1623  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { global.__dzLossWarn = false; const _sp = trip.supplier_price != null ? +trip.supplie
+payments.js:11  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (rr.client_price != null && +rr.client_price > 0) return r2n(require('./paygate').clien
+payments.js:16  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const cp = +rr.c_rate || 0, q = +rr.qty_plan || 1;
+latepenalty.js:49  [cap_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const base = { promised, actual, freight, pct_per_day: c.pct_per_day, cap_pct: c.cap_pct, 
+latepenalty.js:59  [cap_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const pct = Math.min(rawPct, c.cap_pct);
+latepenalty.js:60  [cap_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return Object.assign(base, { late: true, late_hours: round2(h), late_days: days, pct: roun
+latepenalty.js:78  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const freight = round2(num(op.c_rate) * (num(op.tons) || num(op.qty_plan))) || num(op.agre
+latepenalty.js:78  [agreed_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const freight = round2(num(op.c_rate) * (num(op.tons) || num(op.qty_plan))) || num(op.agre
+salescomm.js:9  [sales_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const DEFAULT_PCT = (() => { try { const d = require('./meta').DEFAULT_SETTINGS || {}; ret
+salescomm.js:15  [sales_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const raw = s ? s.sales_commission_pct : null;
+salescomm.js:18  [sales_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const e = new Error('عمولة المبيعات مش مسجّلة — سجّل settings.sales_commission_pct (٠٫٢٥ =
+partnerreturn.js:24  [referral_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const DEFAULT_PCT = (() => { try { const d = require('./meta').DEFAULT_SETTINGS || {}; ret
+partnerreturn.js:85  [share_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const total = rows.reduce((s, r) => s + (Number(r.share_pct) || 0), 0);
+partnerreturn.js:97  [share_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const share = x.share_pct == null || x.share_pct === '' ? 100 : Number(ar2en(x.share_pct))
+partnerreturn.js:199  [share_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | shares: ben.rows.map((b) => ({ id: b.id, name: b.name, kind: b.kind, share_pct: Number(b.s
+partnerreturn.js:248  [share_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const share = r2(amount * P.fracFromPct(Number(b.share_pct) || 0));
+partnerreturn.js:270  [total_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.total_amount = r2(out.entries.reduce((x, y) => x + y.amount, 0));
+partnerreturn.js:309  [share_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const share = r2(amount * P.fracFromPct(Number(b.share_pct) || 0));
+partnerreturn.js:316  [share_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | beneficiary: b.name, source: ben.source, share_pct: Number(b.share_pct) || 0,
+tripsplit.js:19  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { admin_fee_pct: pct100(r.admin_pct), diesel_margin_pct: pct100(r.comm_pct), agent_
+tripsplit.js:19  [comm_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { admin_fee_pct: pct100(r.admin_pct), diesel_margin_pct: pct100(r.comm_pct), agent_
+tripsplit.js:19  [agent_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { admin_fee_pct: pct100(r.admin_pct), diesel_margin_pct: pct100(r.comm_pct), agent_
+tripsplit.js:63  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: 
+tripsplit.js:63  [comm_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: 
+tripsplit.js:63  [agent_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: 
+tripsplit.js:79  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (pct.admin_fee_pct != null && Math.abs(r2(pct.admin_fee_pct) - r2(_eff)) > 1e-9) {
+tripsplit.js:86  [comm_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (PL.settingsCommissionPct && PL.settingsCommissionPct() != null) delete single.comm_pct
+tripsplit.js:87  [comm_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | else single.comm_pct = r2(pct.diesel_margin_pct);
+tripsplit.js:87  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | else single.comm_pct = r2(pct.diesel_margin_pct);
+tripsplit.js:88  [agent_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | single.agent_pct = r2(pct.agent_commission_pct);
+tripsplit.js:88  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | single.agent_pct = r2(pct.agent_commission_pct);
+tripsplit.js:102  [insurance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (v && v.pct != null) layer.insurance_pct = Math.round((+v.pct) * 10000) / 10000;   // ن
+tripsplit.js:137  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (!(Number(op.c_rate) > 0 || Number(op.agreed_price) > 0)) return { ok: true, skipped: '
+tripsplit.js:137  [agreed_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (!(Number(op.c_rate) > 0 || Number(op.agreed_price) > 0)) return { ok: true, skipped: '
+tripsplit.js:146  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _agentPct = _ag ? c.agent_commission_pct : 0;
+tripsplit.js:148  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_comm
+tripsplit.js:148  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_comm
+tripsplit.js:148  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_comm
+tripsplit.js:150  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, why, String(o.by ||
+tripsplit.js:150  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, why, String(o.by ||
+tripsplit.js:151  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_m
+tripsplit.js:151  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_m
+tripsplit.js:198  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (!(N(op.client_price) > 0)) return { ok: false, code: 'NO_CLIENT_PRICE', message: 'النق
+tripsplit.js:203  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const price = r2(N(op.client_price));
+tripsplit.js:204  [ins_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const insPrice = N(op.ins_price) > 0 ? r2(N(op.ins_price)) : 0;
+tripsplit.js:207  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const cost = N(op.supplier_price) || null;
+tripsplit.js:209  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel
+tripsplit.js:209  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel
+tripsplit.js:209  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel
+tripsplit.js:209  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel
+tripsplit.js:218  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_val
+tripsplit.js:255  [insurance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | insurance_pct: s.insurance_pct || 0,
+tripsplit.js:265  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
+tripsplit.js:265  [comm_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
+tripsplit.js:265  [agent_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_co
+tripsplit.js:269  [markup_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:269  [ins_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:269  [agent_setting_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:269  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod
+tripsplit.js:270  [markup_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:270  [ins_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:270  [agent_setting_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:270  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rule_en: 'Client price = truck price + ' + eff.markup_pct + '% · from the difference: insu
+tripsplit.js:295  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
+tripsplit.js:295  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
+tripsplit.js:295  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.
+tripsplit.js:322  [admin_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, 
+tripsplit.js:322  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, 
+tripsplit.js:323  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c
+tripsplit.js:324  [agent_commission]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, 
+tripsplit.js:324  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, 
+tripsplit.js:329  [insurance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | rows.push({ k: 'owner_insurance', label: LABELS.owner_insurance, pct: c.insurance_pct, amo
+tripsplit.js:366  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _commNext = vals.diesel_margin_pct == null ? cur.diesel_margin_pct : vals.diesel_mar
+tripsplit.js:367  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _insNext = vals.insurance_reserve_pct == null ? cur.insurance_reserve_pct : vals.ins
+tripsplit.js:378  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _sup0 = +(_r0.supplier_price || 0);
+tripsplit.js:379  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2))
+tripsplit.js:382  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:382  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:382  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:382  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_p
+tripsplit.js:383  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:383  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:383  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:383  [insurance_reserve_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, merg
+tripsplit.js:394  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
+tripsplit.js:394  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
+tripsplit.js:394  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { 
+dwell.js:73  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (isReeferTruck(o)) base.block_fee = base.block_fee_reefer;
+dwell.js:82  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (pr && Number.isFinite(+pr.block_fee) && +pr.block_fee >= 0) out.block_fee = +pr.block_
+dwell.js:95  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const out = { stages: {}, deltas: {}, flagged: [], review: { needs: false, reasons: [] }, 
+dwell.js:131  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.fee_before_discount = round2(out.billable_blocks * c.block_fee);
+dwell.js:134  [dwell_discount_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const dPct = o.dwell_discount_pct == null ? null : Number(o.dwell_discount_pct);
+dwell.js:140  [discount_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.discount_pct = dEgp != null && dEgp > 0 ? null : dPct;
+dwell.js:179  [discount_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | lines.push({ kind: 'dwell_discount', op: o.code, truck: o.truck || '', plate, side: null, 
+dwell.js:196  [block_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { load: side('load_arrived', 'load_done', c.free_load), unload: side('unload_arrive
+dwell.js:229  [discount_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | fee_before_discount: m.fee_before_discount, discount_egp: m.discount_egp, discount_pct: m.
+dwell.js:329  [discount_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { return send(res, 200, applyDiscount({ op: p[1], egp: b.discount_egp, pct: b.discount
+dwell.js:370  [discount_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_discount', e
+dwell.js:372  [discount_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { D.audit(user.username, 'dwell_discount', 'operations', o.code, { fee_before: before.
+pricing.js:147  [det_rate_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { amount: +(d.det_rate_amount != null ? d.det_rate_amount : 500), reefer: +(d.det_r
+pricing.js:160  [min_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (typeof out.margin.min_pct !== 'number' || typeof out.margin.target_pct !== 'number') o
+pricing.js:160  [target_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (typeof out.margin.min_pct !== 'number' || typeof out.margin.target_pct !== 'number') o
+pricing.js:227  [min_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.min_price = num(b.min_price ?? 0, 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ??
+pricing.js:240  [increase_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | increase_pct: 'increase_pct' in pol ? frac(pol.increase_pct ?? 0, 'نسبة الزيادة العامة', 1
+pricing.js:242  [over_limit_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | over_limit_pct: 'over_limit_pct' in pol ? frac(pol.over_limit_pct ?? 0, 'نسبة الزيادة لكل 
+pricing.js:298  [take_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.cost.take_pct = n0((bd.take_pct != null ? bd.take_pct : prev.take_pct), 'عمولة/إداري ع
+pricing.js:300  [driver_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.cost.driver_pct = n0((bd.driver_pct != null ? bd.driver_pct : prev.driver_pct), 'نصيب 
+pricing.js:303  [min_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.margin = mIn ? { min_pct: frac(mIn.min_pct ?? 0, 'الحد الأدنى للهامش', 1), target_pct:
+pricing.js:303  [target_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.margin = mIn ? { min_pct: frac(mIn.min_pct ?? 0, 'الحد الأدنى للهامش', 1), target_pct:
+pricing.js:433  [take_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const tp = Math.min(0.9, Math.max(0, +(c.take_pct) || 0));
+pricing.js:438  [driver_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const dpct = Math.min(0.9, Math.max(0, +(c.driver_pct) || 0));
+pricing.js:482  [exception_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const exAmt = (o.exception_amount === '' || o.exception_amount == null) ? null : +o.except
+pricing.js:507  [exception_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const exAmt = (o.exception_amount === '' || o.exception_amount == null) ? null : +o.except
+pricing.js:645  [min_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (cfg.min_price > 0 && price < cfg.min_price) { price = cfg.min_price; lines.push({ labe
+pricing.js:665  [over_limit_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (+policy.over_limit_pct > 0) { const f = 1 + over * +policy.over_limit_pct; price *= f;
+pricing.js:668  [increase_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (+policy.increase_pct > 0) { const f = 1 + +policy.increase_pct; price *= f; lines.push
+pricing.js:688  [min_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const mg = (cfg.margin || {}); const minPct = +mg.min_pct || 0;
+pricing.js:700  [fx_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.currency = cur; out.fx_rate = rate; out.price_fx = r2(total / rate); out.per_ton_fx = 
+pricing.js:701  [fx_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | } else { out.currency = 'EGP'; out.fx_rate = 1; out.price_fx = total; out.per_ton_fx = r2(
+pricing.js:725  [public_range_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const pct = (() => { const v = Number(cfg && cfg.public_range_pct); return Number.isFinite
+pricing.js:731  [range_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exa
+compute.js:37  [det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const detHas = (x) => !!x && (!!x.det_on || N(x.det_rate) > 0 || N(x.c_det_rate) > 0 || N(
+compute.js:37  [c_det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const detHas = (x) => !!x && (!!x.det_on || N(x.det_rate) > 0 || N(x.c_det_rate) > 0 || N(
+compute.js:37  [s_det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const detHas = (x) => !!x && (!!x.det_on || N(x.det_rate) > 0 || N(x.c_det_rate) > 0 || N(
+compute.js:71  [c_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const cRaw = useCP ? M.detHoursAmount(t.hours, kind, cProf).amount : a.amount * (1 + mk); 
+compute.js:76  [over_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { kind, kindSrc: M.DET_KINDS.includes(x.det_kind) ? 'يدوي' : 'الشاحنة', review_requ
+compute.js:190  [vat_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operatio
+compute.js:221  [share_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const p of (R.partners || [])) p.share_now = round2(N(p.share_pct) + N(p.share_moved)
+compute.js:232  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | r.vat = inv ? mul(r.net, blank(r.vat_rate) ? (N(S.vat_rate) || require('./ratedefaults').D
+compute.js:291  [c_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const x of R.shortages) { if (x.status !== 'معتمد') continue; addTo(shC, x.operation,
+compute.js:291  [s_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const x of R.shortages) { if (x.status !== 'معتمد') continue; addTo(shC, x.operation,
+compute.js:323  [advance_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.requester_terms = of_ ? { pay_terms: of_.pay_terms || null, pay_method: of_.pay_method |
+compute.js:342  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
+compute.js:342  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
+compute.js:358  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const nolonC = mul(qty, o.c_rate);
+compute.js:365  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _commBaseAmt = (_commBasis === 'supplier' && hasS) ? mul(qtyS, o.s_rate)
+compute.js:366  [ins_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | : (_commBasis === 'client_minus_insurance' && N(o.ins_price) > 0 ? Math.max(0, nolonC - N(
+compute.js:368  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(_commBaseAmt, o.c
+compute.js:373  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (hasC && (N(o.commission_pct) !== 0 || N(o.commission) !== 0)) {
+compute.js:378  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct)));   // نفس العمولة
+compute.js:378  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct)));   // نفس العمولة
+compute.js:389  [c_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const grpOf = (cfg, ck) => { const m = new Map(); for (const t of (cfg && cfg.sites) || []
+compute.js:392  [c_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const dh = !hRec ? null : hSnap ? { amount: dgS.length === 1 ? dgS[0].amt : null, nights: 
+compute.js:396  [det_over_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o._det_over_review = !!(hRec && !hSnap && hc && hc.review_required); o.det_over_pct = o._d
+compute.js:396  [over_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o._det_over_review = !!(hRec && !hSnap && hc && hc.review_required); o.det_over_pct = o._d
+compute.js:408  [c_det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = ha
+compute.js:408  [s_det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = ha
+compute.js:418  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o
+compute.js:418  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o
+compute.js:423  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({},
+compute.js:423  [agreed_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({},
+compute.js:433  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnigh
+compute.js:434  [cp_admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = 
+compute.js:436  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;
+compute.js:439  [agreed_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | else if (_cp.source === 'agreed_offer') { o.commission_base_kind = 'agreed_offer'; o.commi
+compute.js:441  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (o._comm_base_warn) { o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission
+compute.js:441  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (o._comm_base_warn) { o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission
+compute.js:449  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.driver_wage_eff = !hasS ? null : (o.driver_wage_manual != null ? o.driver_wage_manual : 
+compute.js:452  [c_vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.
+compute.js:452  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.
+compute.js:468  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _a
+compute.js:472  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const pct = kx ? 0 : N(o.commission_pct); let cN = 0, cC = 0, cV = 0, sT = 0, q = 0; const
+compute.js:473  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const b of o._rent_all) { const cr = blank(b.c_rate) ? o.c_rate : b.c_rate, sr = blan
+compute.js:473  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const b of o._rent_all) { const cr = blank(b.c_rate) ? o.c_rate : b.c_rate, sr = blan
+compute.js:474  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | b._c_net = b.c_rate == null ? null : mul(b.qty, b.c_rate); b._c_comm = b._c_net != null &&
+compute.js:476  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | b.s_total = b.s_rate == null ? null : mul(b.qty, b.s_rate);
+compute.js:480  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.commission_amt = !hasC ? null : pct !== 0 ? cC : N(o.commission); o.client_price = hasC 
+compute.js:480  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.commission_amt = !hasC ? null : pct !== 0 ? cC : N(o.commission); o.client_price = hasC 
+compute.js:495  [ins_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.ins_margin = (!blank(o.ins_price) || !blank(o.ins_cost)) ? round2(N(o.ins_price) - N(o.i
+compute.js:502  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.margin = round2(o.client_price - o.supplier_price - N(o.other_costs));
+compute.js:502  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.margin = round2(o.client_price - o.supplier_price - N(o.other_costs));
+compute.js:508  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _cE = _R.toEGP(o.client_price, cc, _fd, o.is_test === 1 || o.is_test === '1'), _sE =
+compute.js:508  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _cE = _R.toEGP(o.client_price, cc, _fd, o.is_test === 1 || o.is_test === '1'), _sE =
+compute.js:520  [margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_
+compute.js:520  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_
+compute.js:534  [cancel_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _cf = +o.cancel_fee || 0;
+compute.js:541  [calc_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.calc_price = Math.round(_km * _hh * _tf * _k * 100) / 100;
+compute.js:562  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pric
+compute.js:564  [rates_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv
+compute.js:565  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_
+compute.js:565  [diesel_margin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_
+compute.js:565  [agent_commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_
+compute.js:579  [c_vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0
+compute.js:579  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0
+compute.js:583  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0;
+compute.js:593  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | : o.margin != null && o.margin < 0 ? '⚠ خسارة على النقلة (التكلفة أكبر من سعر العميل)' : h
+compute.js:649  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const pendT = isCl ? [] : (R.operations || []).filter((o) => String(o.supplier || '') === 
+compute.js:650  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | p._pending = isCl ? [] : mineT.filter(o => !o._spay && !blank(o.s_rate)).concat(pendT);   
+compute.js:662  [c_docs_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const docsFee = (o) => N(o.c_docs_fee) > 0 ? N(o.c_docs_fee) : 0;
+compute.js:682  [commit_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | p.commit_pct = mine.length ? p.ops_ontime / mine.length : null;
+compute.js:683  [commit_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | p.commit_label = p.commit_pct === null ? '' : p.commit_pct >= 0.9 ? 'ممتاز' : p.commit_pct
+compute.js:689  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const o of R.operations) { const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
+compute.js:689  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const o of R.operations) { const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
+compute.js:758  [commit_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (p.commit_pct !== null) fac.push({ k: 'commit', l: 'الالتزام التشغيلي', w: 20, v: Math.
+compute.js:789  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const o of R.operations) { if (!o._due || o.supplier_price == null) continue; (tripsB
+compute.js:808  [min_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _G = (() => { const g = D.getSettings().quote_guard || {}; return { pct: N(g.min_pct
+compute.js:809  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _routeAvg = hist.rows.length ? avg(hist.rows.map(o => o.supplier_price)) : null; con
+compute.js:812  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (tr.length) { cost = avg(tr.map(o => o.supplier_price)); src = 'نقلات العرض المنفذة'; }
+compute.js:813  [unit_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _up = N(f.unit_price), _tn = N(f.tons), _tk = N(f.trucks_needed) > 0 ? N(f.trucks_ne
+compute.js:815  [exp_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | f.exp_price_truck = price; f.exp_cost = cost; f.exp_src = src; f.exp_profit = price != nul
+compute.js:817  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | for (const o of R.operations) { const f = off.get(o.offer); o.deal = f ? f.deal : M.DEALS[
+compute.js:844  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; 
+compute.js:844  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; 
+compute.js:844  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; 
+compute.js:844  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; 
+compute.js:846  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismat
+compute.js:846  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismat
+compute.js:846  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismat
+compute.js:846  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismat
+compute.js:853  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rentLines = (o) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return []; const 
+compute.js:853  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rentLines = (o) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return []; const 
+compute.js:856  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ls.push(Object.assign({}, base, { code: b.code, bill: b.code, period: [b.from_date, b.to_d
+compute.js:856  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | ls.push(Object.assign({}, base, { code: b.code, bill: b.code, period: [b.from_date, b.to_d
+compute.js:858  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (rest !== 0) ls.push(Object.assign({}, base, { code: o.code, date: o.start_date, type: 
+compute.js:873  [c_docs_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const docsLine = (o) => { const fee = N(o.c_docs_fee); if (!(fee > 0)) return null;
+compute.js:876  [c_docs_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const trips = [...(p._trips || []).filter(o => tcur(o) === cur).flatMap(o => o._periodic ?
+compute.js:881  [ins_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (isCl) for (const o of (p._trips || []).filter(o => tcur(o) === cur && N(o.ins_price) >
+compute.js:882  [ins_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const base = trips.find(r => r.operation === o.code && r.type === 'نقلة' && !r.pending); i
+compute.js:918  [commit_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { party: { code: p.code, name: p.name, type: p.type, phone: p.phone, sales_name: p.
+compute.js:940  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const revIn = (o, cur) => (o.c_cur === cur ? N(o.client_price) : 0) + (o._kx && o.k_cur ==
+compute.js:940  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const revIn = (o, cur) => (o.c_cur === cur ? N(o.client_price) : 0) + (o._kx && o.k_cur ==
+compute.js:955  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const opsR = R.operations.filter(o => act(o) && inR(o.start_date)), net = (o) => round2(N(
+compute.js:956  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rec = round2(sum(R.operations.filter(o => act(o) && o.c_cur === BASE && o.client_pri
+compute.js:957  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const def = round2(sum(opsR.filter(o => o.c_cur === BASE && o.client_price != null && !(o.
+compute.js:970  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | finance: Object.assign((() => { let rec = 0, def = 0; for (const o of R.operations) { if (
+compute.js:978  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pending_settlement: round2(sum(R.operations.filter(o => act(o) && !o._spay), o => sinvIn(o
+compute.js:978  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | pending_settlement: round2(sum(R.operations.filter(o => act(o) && !o._spay), o => sinvIn(o
+compute.js:1026  [det_over_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) 
+compute.js:1149  [c_det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (money && side) { v.rate = (side === 'client' ? o.c_det_rate : o.s_det_rate) ?? null; v
+compute.js:1149  [s_det_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (money && side) { v.rate = (side === 'client' ? o.c_det_rate : o.s_det_rate) ?? null; v
+compute.js:1179  [late_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rs = D.db.prepare("SELECT p.customer AS customer, SUM(COALESCE(s.amount,0) + COALESC
+compute.js:1224  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (row.supplier_price != null && row.supplier_price !== '') return +row.supplier_price;
+compute.js:1225  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (blank(row.s_rate)) return null;
+compute.js:1228  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return round2(qtyS * +row.s_rate + n(row.s_overnight) + n(row.s_det) + n(row.s_road));
+compute.js:1233  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (row.client_price != null && row.client_price !== '') return +row.client_price;
+compute.js:1234  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (blank(row.c_rate)) return null;
+compute.js:1237  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
+clientprice.js:126  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const n = r ? num(r.client_price) : null;
+clientprice.js:143  [s_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const supplierFromQty = (num(i.qty) != null && num(i.s_rate) != null) ? +(num(i.qty) * num
+clientprice.js:144  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const supR = resolveComponent('supplier_price', c, i.supplier_price != null ? i.supplier_p
+clientprice.js:148  [agreed_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const agreed = (num(i.agreed_price) != null && +num(i.agreed_price) > 0) ? +num(i.agreed_p
+clientprice.js:149  [hand_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const handPrice = (num(i.hand_price) != null && +num(i.hand_price) > 0) ? +num(i.hand_pric
+clientprice.js:178  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const commPctR = resolveComponent('commission_pct', c, i.commission_pct, require('./ratede
+clientprice.js:184  [admin_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const adminPctR = resolveComponent('admin_pct', c, i.admin_pct, require('./pricelayer').se
+clientprice.js:186  [vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.get
+clientprice.js:200  [agent_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const _agentRate = (() => { try { return +(require('./pricelayer').ratesFor('single').agen
+clientprice.js:214  [client_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | : (_mr && _mr.ok ? _mr.client_price : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +a
+clientprice.js:279  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | { key: 'supplier_price', label: LABELS.supplier_price, value: +supplier.toFixed(2), source
+clientprice.js:319  [admin_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | try { const rv = require('./tripsplit').resolve(op.code); adminPct = (+rv.pct.admin_fee_pc
+clientprice.js:321  [supplier_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | supplier_price: op.supplier_price != null ? +op.supplier_price : null,
+clientprice.js:322  [client_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | client_rate: op.client_rate != null ? +op.client_rate : (op.c_rate != null ? +op.c_rate : 
+clientprice.js:322  [c_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | client_rate: op.client_rate != null ? +op.client_rate : (op.c_rate != null ? +op.c_rate : 
+clientprice.js:329  [loading_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | loading_fee: op.loading_fee != null ? +op.loading_fee : null,
+clientprice.js:330  [unloading_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | unloading_fee: op.unloading_fee != null ? +op.unloading_fee : null,
+clientprice.js:342  [ins_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | insurance: op.ins_price != null ? +op.ins_price : null,
+clientprice.js:343  [commission_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | commission_pct: op.commission_pct != null ? +op.commission_pct : null,
+clientprice.js:345  [hand_price]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | hand_price: op.hand_price != null ? +op.hand_price : null,
+clientprice.js:348  [c_vat_rate]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | vat_rate: op.c_vat_rate != null ? +op.c_vat_rate : null,
+installments.js:132  [installments_late_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | lateFeePct: num(S.installments_late_fee_pct) ?? 2,
+installments.js:201  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | cash: cash || 0, feePct: o.fee_pct, months: o.tenor_months,
+installments.js:203  [late_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | }), { lateFeePct: o.late_fee_pct ?? C.lateFeePct, lateFeeGrace: o.late_fee_grace ?? C.late
+installments.js:220  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const q = quote({ cash, feePct: offer.fee_pct, months: offer.tenor_months, method: offer.c
+installments.js:225  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | offer.tenor_months ?? null, offer.fee_pct ?? null, offer.calc_method || null,
+installments.js:226  [late_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | offer.late_fee_pct ?? C.lateFeePct, offer.late_fee_grace ?? C.lateFeeGrace,
+installments.js:239  [late_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const fee = s.status === 'مسدد' ? (s.late_fee || 0) : lateFee({ amount: s.amount, dueDate:
+installments.js:239  [late_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const fee = s.status === 'مسدد' ? (s.late_fee || 0) : lateFee({ amount: s.amount, dueDate:
+installments.js:255  [cash_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | if (deposit > plan.cash_amount) throw bad(t('installments.down_payment_exceeds_cash'));
+installments.js:256  [cash_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const financed = r2(plan.cash_amount - deposit);
+installments.js:257  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const q = quote({ cash: financed, feePct: plan.fee_pct, months: plan.tenor_months, method:
+installments.js:303  [late_fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const fee = lateFee({ amount: s.amount, dueDate: s.due_date, paidDate: paidOn, pctMonthly:
+debtplans.js:146  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | b.provider ? String(b.provider).slice(0, 60) : null, b.fee_pct == null || b.fee_pct === ''
+debtplans.js:163  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | paid_amount: r2(r.paid_amount), paid_at: r.paid_at || null, pay_ref: r.pay_ref || null,
+debtplans.js:164  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | left: r2(r2(r.amount) - r2(r.paid_amount)),
+debtplans.js:166  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const paid = r2(rows.reduce((a, r) => a + r.paid_amount, 0));
+debtplans.js:172  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | status: p.status, provider: p.provider || null, fee_pct: p.fee_pct == null ? null : N(p.fe
+debtplans.js:192  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return { amount: r2(rows.reduce((a, r) => a + (r2(r.amount) - r2(r.paid_amount)), 0)), cou
+debtplans.js:199  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return rows.map((r) => ({ plan: r.plan, party: r.party, party_name: partyName(r.party), se
+debtplans.js:206  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const rows = D.db.prepare(`SELECT i.amount, i.paid_amount FROM debt_installments i JOIN de
+debtplans.js:208  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | return r2(rows.reduce((a, r) => a + (r2(r.amount) - r2(r.paid_amount)), 0));
+debtplans.js:222  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const left = r2(r2(row.amount) - r2(row.paid_amount));
+debtplans.js:228  [paid_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const paid = r2(r2(row.paid_amount) + amount);
+debtplans.js:253  [fee_pct]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | lines.push('إجمالي المبلغ: ' + v.total.toLocaleString('en-US') + ' ' + v.currency + ' على 
+paysched.js:40  [service_fee]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const svc = +f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0;
+paysched.js:40  [ins_amount]  مفتاح مالي بره بيته — اقراه من moneyrule/settings الرسمي  | const svc = +f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0;
+pricelayer.js:154  [admin_pct]  نفس القيمة بمفتاح تاني (admin_fee_pct)  | const base = Object.assign({}, _def, { admin_pct: (_def.admin_pct === DEFAULT_ADMIN_ON_TOP
+moneyrule.js:64  [commission_pct]  نفس القيمة بمفتاح تاني (diesel_pct)  | : (S.commission_pct != null ? S.commission_pct
+moneyrule.js:65  [diesel_commission_pct]  نفس القيمة بمفتاح تاني (diesel_pct)  | : (S.diesel_commission_pct != null ? S.diesel_commission_pct : o.comm)))),
+pricelayer.js:164  [comm_pct]  نفس القيمة بمفتاح تاني (diesel_pct)  | const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.com
+tripsplit.js:88  [agent_commission_pct]  نفس القيمة بمفتاح تاني (agent_pct)  | single.agent_pct = r2(pct.agent_commission_pct);
+pricelayer.js:191  [insurance_pct]  نفس القيمة بمفتاح تاني (insurance_reserve_pct)  | const v = l.insurance_pct;
+tripsplit.js:269  [markup_pct]  نفس القيمة بمفتاح تاني (client_markup_pct)  | rule: 'سعر العميل = سعر العربية + ' + eff.markup_pct + '٪ · من الفرق: تأمينات ' + (_insMod

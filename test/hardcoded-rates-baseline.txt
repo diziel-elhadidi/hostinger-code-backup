@@ -1,0 +1,20 @@
+pricelayer.js:25  [admin 3%]  const DEFAULT_ADMIN_PCT = 0.03;
+pricelayer.js:52  [late 0.5%]  const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? d : +v;
+pricelayer.js:119  [late 0.5%]  if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
+pricelayer.js:192  [late 0.5%]  const p = (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? DEFAULT_INSURANCE_P
+pricelayer.js:203  [admin 3%]  admin_pct: l.admin_pct == null ? 0.03 : +l.admin_pct,
+bol.js:263  [paper bol 250]  try { const cr = require('./compute').computeAll().maps.ops.get(String(b.op_code || '')); 
+bol.js:1312  [late 0.5%]  .cap-h{display:block;font-weight:700;font-size:9.4px;margin-bottom:0.5mm;padding-bottom:0.
+bol.js:1313  [late 0.5%]  .cap-cap{display:block;margin:0.7mm 0;padding:0.5mm 1.8mm;border-right:2.5px solid #0B3D4A
+dwell.js:55  [reefer 750]  block_fee_reefer: numSetting(S, ['det_rate_amount_reefer', 'dwell_block_fee_reefer_egp'], 
+pricing.js:84  [paper bol 250]  const ROUND_STEPS = [0, 1, 5, 10, 25, 50, 100, 250, 500];   // بند 543 (قرار محمد ١٨ ديسمب
+pricing.js:103  [paper bol 250]  weight_floor: { on: true, t1_tons: 30, t1_egp: 5000, t2_tons: 50, t2_egp: 6250, step_tons:
+pricing.js:147  [reefer 750]  return { amount: +(d.det_rate_amount != null ? d.det_rate_amount : 500), reefer: +(d.det_r
+pricing.js:148  [reefer 750]  } catch (e) { return { amount: 500, reefer: 750 }; }
+pricing.js:229  [late 0.5%]  out.spread = num(b.spread ?? 0, 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_facto
+compute.js:36  [late 0.5%]  const dayTxt = (n) => { n = +n || 0; return n === 0 ? 'بدون سماح' : n === 1 ? 'يوم' : n ==
+compute.js:488  [late 0.5%]  o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5, 0.5
+compute.js:683  [late 0.5%]  p.commit_label = p.commit_pct === null ? '' : p.commit_pct >= 0.9 ? 'ممتاز' : p.commit_pct
+compute.js:862  [late 0.5%]  const commLine = (o) => ({ kind: 'trip', code: o.code, date: o.start_date, type: 'عمولة', 
+compute.js:870  [sales 0.25%]  const detFxLine = (o, g, pending) => ({ kind: 'trip', code: o.code, date: o.start_date, ty
+easykash.js:167  [agent 2%]  const FEE_TOLERANCE_PCT = 0.02, FEE_TOLERANCE_MIN = 2;
