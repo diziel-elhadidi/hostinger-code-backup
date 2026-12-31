@@ -30,6 +30,7 @@ const LABELS = {
   agent_commission: { ar: 'عمولة الوكيل', en: 'Agent commission' },
   diesel_net: { ar: 'صافي ديزل', en: 'Diesel net' },
   owner_insurance: { ar: 'تأمين على المالك', en: 'Owner insurance' },
+  insurance_reserved: { ar: 'تأمين محجوز', en: 'Reserved insurance' },
   owner_net: { ar: 'صافي مبلغ المالك', en: 'Owner net' },
 };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
@@ -308,8 +309,12 @@ function linesFor(operation, price, insurance) {
     { k: 'client_account', label: LABELS.client_account, pct: null, amount: c.client_account, sign: 0, total: true },
   ];
   if (c.insurance > 0) rows.push({ k: 'insurance', label: LABELS.insurance, pct: null, amount: c.insurance, sign: -1 });
+  // التأمين المحجوز: محجوز من نصيب ديزل — مش خصم على العميل، فإشارته صفر ومش داخل مجموع السطور
+  if (c.insurance_reserved > 0) rows.push({ k: 'insurance_reserved', label: LABELS.insurance_reserved, pct: null, amount: c.insurance_reserved, sign: 0 });
   rows.push(
-    { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
+    // BUG-35 (TRIPSPLIT-ADMIN-SIGN): c.base فيه الإداري جوّاه (pricelayer: base = P + admin)، وسطر الإداري
+    // بيتضاف فوقه ⇒ المجموع بيزيد بمقدار الإداري. السطر بيعرض سعر العميل وحده (c.price) و+1 للإداري فوقه.
+    { k: 'base', label: LABELS.base, pct: null, amount: c.price, sign: 0, total: c.insurance > 0 },
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
     { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
     { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
