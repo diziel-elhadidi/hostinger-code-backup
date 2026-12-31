@@ -12,8 +12,13 @@ stub('db', { db: mem, audit: (u, a, e, c, d) => AUDITS.push({ u, a, e, c, d }), 
 
 const SL = require('../sharelink');
 SL.ensure();
-mem.exec("CREATE TABLE IF NOT EXISTS operations(code TEXT PRIMARY KEY, from_place TEXT, to_place TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client_price REAL, supplier_price REAL, driver TEXT, client TEXT)");
-mem.prepare("INSERT INTO operations(code,from_place,to_place,status,start_date,delivery_date,client_price,supplier_price,driver,client) VALUES('OP-1','القاهرة','أسيوط','في الطريق','2026-12-24',NULL,15000,12000,'DRV-9','CL-3')").run();
+// ٣١ ديسمبر ٢٠٢٦: السكيما القديمة كانت ناقصة عمود `offer` وجدول `offers` — فـsharelink.opRow كان بيرجع
+// الصف الاحتياطي (من غير from_place/to_place) والفحصين بيفشلوا من غير عيب في الصفحة. الشكل بقى زي الإنتاج:
+// operations.offer → offers(from_place,to_place,track_no)، والرقم العام DZ على track_no.
+mem.exec("CREATE TABLE IF NOT EXISTS operations(code TEXT PRIMARY KEY, offer TEXT, track_no TEXT, from_place TEXT, to_place TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client_price REAL, supplier_price REAL, driver TEXT, client TEXT)");
+mem.exec("CREATE TABLE IF NOT EXISTS offers(code TEXT PRIMARY KEY, from_place TEXT, to_place TEXT, status TEXT, track_no TEXT)");
+mem.prepare("INSERT INTO offers(code,from_place,to_place,status,track_no) VALUES('OF-1','القاهرة','أسيوط','في الطريق','DZPR9684JKR5')").run();
+mem.prepare("INSERT INTO operations(code,offer,from_place,to_place,status,start_date,delivery_date,client_price,supplier_price,driver,client) VALUES('OP-1','OF-1','القاهرة','أسيوط','في الطريق','2026-12-24',NULL,15000,12000,'DRV-9','CL-3')").run();
 
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
@@ -30,7 +35,9 @@ ok(again.existing === true && again.token === made.token, 'مفيش توكنين
 
 // ٢) القراءة العامة
 const d = SL.resolve(made.token, '1.2.3.4');
-ok(d && d.code === 'OP-1', 'توكن صح بيقرا');
+// SHARE-LINK-PUBNO: اللينك العام بيعرض رقم DZ العام، مش كود النقلة الداخلي
+ok(d && d.code === 'DZPR9684JKR5', 'توكن صح بيقرا', d && d.code);
+ok(d && d.code !== 'OP-1', 'اللينك العام ما بيسرّبش كود النقلة الداخلي', d && d.code);
 ok(d && d.from_place === 'القاهرة' && d.to_place === 'أسيوط' && d.status === 'في الطريق', 'من/إلى/الحالة ظاهرين');
 const keys = Object.keys(d || {});
 const allowed = ['company', 'code', 'from_place', 'to_place', 'status', 'date', 'delivered', 'delivery_date', 'stages', 'stage', 'whatsapp'];
