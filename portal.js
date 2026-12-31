@@ -2471,7 +2471,7 @@ async function route(ctx) {
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
           const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
-          const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT && !K.TEST_FLAG(r))[0];
+          const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
           if (_open && _open.code) return send(res, 200, { code: _open.code, status: _open.status || 'مسودة', reused: true }), true; }
         if (waiting('offers', r => r.client === party.code && r.status === STG.OFFER_DRAFT) >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
         const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: ['client', 'status', 'from_place', 'to_place', 'source'] });
