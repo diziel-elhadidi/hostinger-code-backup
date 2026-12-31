@@ -113,7 +113,10 @@ async function route(ctx) {
   if (method === 'GET') {
     const f = D.db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(String(p[1] || ''));
     if (!f) throw nf('الطلب غير موجود');
-    if (!require('./scope').seeCode('offers', f.code, u)) throw nf('الطلب غير موجود');
+    // PRICE-APPROVE-NO-ROUTE (٣١ ديسمبر ٢٠٢٦): كان الاعتماد (POST) بيعدي للي من صلاحيته، وقراءة الحالة (GET)
+    //   بترمي ٤٠٤ عليه لأنه مش من شاشة العروض — يعني المعتمد بيقدر يعتمد سعر مش قادر يشوفه.
+    //   الصلاحية على الاعتماد بتفتح قراءة الحالة كمان؛ غير كده نفس حجب النطاق زي ما هو.
+    if (!canApprove(u) && !require('./scope').seeCode('offers', f.code, u)) throw nf('الطلب غير موجود');
     return send(res, 200, { ok: true, offer: f.code, state: stateOf(f) }), true;
   }
   if (method !== 'POST') throw nf();
