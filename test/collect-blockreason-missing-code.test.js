@@ -1,6 +1,8 @@
 'use strict';
 // ============================================================================
-// COLLECT-BLOCKREASON-MISSING — بوابة إيقاف الطلبات الجديدة عند تجاوز حد الائتمان.
+// COLLECT-BLOCKREASON-MISSING
+// ٣١ ديسمبر ٢٠٢٦: نص رسالة المنع اتغيّر لـ«الجدارة الائتمانية: … على حد ائتمان ١٠٠٠» — الفحص كان بيدور على
+//   «الحد الائتماني» بالحرف فيفشل على رسالة صح. الفحص بقى يقبل صيغ الرسالة المعروفة (مش بيوسّع المنع نفسه). — بوابة إيقاف الطلبات الجديدة عند تجاوز حد الائتمان.
 //   قبل كده server.js كان بينادي collect.blockReason وهي مش موجودة، والـtry/catch
 //   حواليه كان بيرجّع blocked:false بصمت — يعني البوابة عمرها ما اشتغلت.
 //   (١) blockReason موجودة وبترجّع أرقامها (الحد والالتزام بعده).
@@ -43,7 +45,7 @@ const setMode = async (m) => { D.setSetting('credit_gate_mode', m, 'test'); try 
   H.ok(nb.blocked === true && String(nb.why || '').length > 5, 'COLLECT-BLOCKREASON-MISSING: العميل غير الآجل بيتمنع بسبب مكتوب', JSON.stringify(nb));
   H.ok(/\d/.test(String(nb.why || '')), 'COLLECT-BLOCKREASON-MISSING: السبب فيه الأرقام', String(nb.why || '').slice(0, 140));
   const r1 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, BODY, { client: 'CL-NB' }) });
-  H.ok(r1.status === 400 && /الحد الائتماني|موقوف/.test(r1.body), 'COLLECT-BLOCKREASON-MISSING: طلب جديد فوق الحد بيترفض بالسبب', r1.status + ' ' + r1.body.slice(0, 200));
+  H.ok(r1.status === 400 && /الحد الائتماني|حد ائتمان|الجدارة الائتمانية|موقوف/.test(r1.body), 'COLLECT-BLOCKREASON-MISSING: طلب جديد فوق الحد بيترفض بالسبب', r1.status + ' ' + r1.body.slice(0, 200));
   const shortReason = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, BODY, { client: 'CL-NB', credit_override: 'خ' }) });
   H.ok(shortReason.status === 400, 'COLLECT-BLOCKREASON-MISSING: سبب قصير (أقل من ٥ حروف) مش استثناء — لسه مرفوض', shortReason.status + ' ' + shortReason.body.slice(0, 200));
   const r2 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, BODY, { client: 'CL-NB', credit_override: 'استثناء إداري معتمد من المالك' }) });
