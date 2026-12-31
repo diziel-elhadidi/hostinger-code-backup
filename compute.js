@@ -554,7 +554,11 @@ function computeAll(opts) {
       const _tf = _hasTf ? +S.truck_type_factor[_tt] : 1;
       o.calc_price_state = !_tt ? 'نوع غير محدد — السعر غير مؤكد' : (_hasTf ? '' : 'نوع غير مسعر — السعر غير مؤكد');
       const _k = (S.pricing_factor != null && Number.isFinite(+S.pricing_factor)) ? +S.pricing_factor : 1;
-      o.calc_price = Math.round(_km * _hh * _tf * _k * 100) / 100;
+      // PRICE-FORMULA-ZERO-MULTIPLIER (٣١ ديسمبر ٢٠٢٦): ساعات النقلة = ٠ كانت بتخلّي السعر ٠ ويتعرض كأنه سعر.
+      //   صفر مش سعر — بنرجّع null مع سبب واضح بدل ما رقم غلط يتقرا كسعر.
+      const _noHours = _km > 0 && !(_hh > 0);
+      o.calc_price = _noHours ? null : Math.round(_km * _hh * _tf * _k * 100) / 100;
+      if (_noHours) o.calc_price_state = 'ساعات النقلة صفر — السعر بالمعادلة مش محسوب (محتاج ساعات)';
       o.calc_price_formula = _km + ' كم × ' + _hh + ' ساعة × ' + _tf + ' (' + (_tt || 'نوع غير محدد') + ') × ' + _k; } o.client_ok_state = o._client_ok ? 'موافق' : 'ناقص موافقة العميل'; o.pod = o._pod ? `مرفوع (${o._pod})` : (o._fin ? 'ناقص' : '');
     o.vat_status = !hasC || !o._due ? '' : periodic ? (o._bills.length && o._bills.every(b => b.vat === 'نعم') ? M.VAT_YES : o._bills.some(b => blank(b.vat)) || !o._bills.length ? M.VAT_OPEN : o._bills.some(b => b.vat === 'نعم') ? M.VAT_YES : M.VAT_NO) : o.c_vat === 'نعم' ? M.VAT_YES : o.c_vat === 'لا' ? M.VAT_NO : M.VAT_OPEN;
     o._settled = o._due && o.settled === 'نعم'; o._spay = o._settled || (periodic && o._due);   // _spay: مستحق المورد داخل رصيده (تسوية معتمدة، أو إيجار دوري بفواتيره المعتمدة)
