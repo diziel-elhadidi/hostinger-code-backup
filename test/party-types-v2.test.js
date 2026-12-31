@@ -39,8 +39,9 @@ const j = (r) => { try { return JSON.parse(r.body); } catch (e) { return {}; } }
 
   const made = {};
   const order = ['عميل شركة', 'عميل فرد', 'شركة نقل', 'وكيل', 'مزود خدمة', 'مالك فرد'];
+  const extraFor = (t) => (t === 'مالك فرد' ? { owner_class: 'فرد' } : null);
   for (const t of order) {
-    const x = await mk('طرف ' + t, t, null);
+    const x = await mk('طرف ' + t, t, extraFor(t));
     made[t] = x;
     const pref = want[t];
     H.ok((x.r.status === 200 || x.r.status === 201) && x.code.indexOf(pref + '-') === 0,

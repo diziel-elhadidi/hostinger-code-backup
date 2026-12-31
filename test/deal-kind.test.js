@@ -33,7 +33,7 @@ const err = (x) => x.status + ' ' + String(x.body || '').slice(0, 150);
   // ٣) عميل شركة + وكيل
   const cl = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'عميل شركة ت', type: 'عميل شركة', commercial_reg: 'CR-1', tax_no: '100200300', national_id: '29501011235101', phone: '01000008901', sales_emp: empCode } });
   const ag = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'وكيل ت', type: 'وكيل', commercial_reg: 'CR-2', tax_no: '100200301', national_id: '29501011235102', phone: '01000008902', sales_emp: empCode } });
-  const ow = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'مالك فرد ت', type: 'مالك فرد', national_id: '29501011235104', phone: '01000008904' } });
+  const ow = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'مالك فرد ت', type: 'مالك فرد', owner_class: 'فرد', national_id: '29501011235104', phone: '01000008904' } });
   H.ok(!!code(cl) && !!code(ag) && !!code(ow), '٣) العميل والوكيل والمالك اتعملوا', err(cl) + ' | ' + err(ag) + ' | ' + err(ow));
 
   const pAp = [];
