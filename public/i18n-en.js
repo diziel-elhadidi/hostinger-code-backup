@@ -25541,5 +25541,6 @@ window.I18N_EN={
   "طلب {code}":"Request {code}",
   "الرابط ليس على دومين {net}":"The link is not on the {net} domain",
   "الصفحة رجّعت {status}":"The page returned {status}",
-  "الصفحة موجودة لكن ما نجدش فيها اسم الشركة ولا رقم التليفون":"The page exists but we cannot find the company name or the phone number on it"
+  "الصفحة موجودة لكن ما نجدش فيها اسم الشركة ولا رقم التليفون":"The page exists but we cannot find the company name or the phone number on it",
+  "أهلاً {name}، ابعت طلبك وتابع حالته من هنا.":"Hello {name}, send your request and follow it from here."
 };

@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2157,
-   "ui": 100091,
+   "ui": 100092,
    "enum": 1
   },
   "counts": {
-   "total": 25729,
+   "total": 25730,
    "error": 2103,
    "ui": 22447,
    "enum": 148
@@ -127942,6 +127942,10 @@
   "ui.100090": {
    "ar": "الصفحة موجودة لكن ما نجدش فيها اسم الشركة ولا رقم التليفون",
    "en": "The page exists but we cannot find the company name or the phone number on it"
+  },
+  "ui.100091": {
+   "ar": "أهلاً {name}، ابعت طلبك وتابع حالته من هنا.",
+   "en": "Hello {name}, send your request and follow it from here."
   }
  }
 }
