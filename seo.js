@@ -41,7 +41,14 @@ const LOAD_CLASSES = [['خفيفة', 'أقل من 3 طن'], ['متوسطة', 'م
 // ---- أدوات ----
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-US');
-const brand = () => { const S = D.getSettings(); return String(S.brand_name || '').trim() || String(S.company_name || '').trim().split(/\s+/)[0] || 'ديزل'; };
+let _host = '';   // ٢٠٢٦-١٢-٣١ (تحضير التأجير): دومين الطلب — عشان اسم الشركة ييجي من ملف الشركة لما الإعدادات مافيهاش اسم
+const brand = (h) => {
+  const S = D.getSettings();
+  const own = String(S.brand_name || '').trim() || String(S.company_name || '').trim().split(/\s+/)[0];
+  if (own) return own;
+  try { const T = require('./tenant'); const t = T.current({ host: h != null ? h : _host }); if (t && t.id !== T.DEFAULT_ID && t.brand && t.brand.name_ar) return t.brand.name_ar; } catch (e) {}
+  return 'ديزل';
+};
 const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
 const legal = () => String(D.getSettings().company_name || '').trim();
 const cfg = () => { try { return PR.get(); } catch { return {}; } };   // 2026-12-17: فشل التسعير ما يوقّعش الصفحة
@@ -574,6 +581,7 @@ function menuHtml() {
   return '<details class="sx-menu"><summary aria-label="القائمة" aria-haspopup="true">☰</summary><nav class="sx-menu-p" aria-label="قائمة الموقع">' + links.map(([h, t]) => '<a href="' + h + '">' + t + '</a>').join('') + '</nav></details>';
 }
 function handle(req, res, url, SEC) {
+  _host = String((req.headers && req.headers.host) || '');
   const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/'; const base = baseOf(req);
   const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' })); res.end(s); return true; };
   const txt = (s, type) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' }); res.end(s); return true; };
@@ -630,4 +638,4 @@ function redirect(req, res, url) {
   if (!(www || (old && PUBLIC_PATHS.test(pth === '/' ? '/' : pth)))) return false;
   res.writeHead(301, { Location: PUBLIC + (pth === '/index.html' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;
 }
-module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS, vehicleLd, truckPage };
+module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS, vehicleLd, truckPage, brand };
