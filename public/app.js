@@ -564,6 +564,18 @@ const CURK = ['c_cur', 'k_cur', 's_cur']; const inCur = (f) => f.group === 'cur'
 const isFx = (r) => !!r && [r.c_cur, r.s_cur, r.k_cur, r.currency, r.s_currency, r.comm_currency, r.cur].some(c => c && c !== BASE_CUR);
 function curTabs(d, onPick) { const cs = (d.currencies || []).map(x => typeof x === 'string' ? x : x.cur); if (cs.length < 2) return null;   // تبديل العملة في كشف الحساب / اليومية / الضرايب
   return h('div', { class: 'chips cur-tabs' }, h('span', { class: 'muted' }, 'العملة:'), cs.map(c => h('button', { class: 'chip' + (c === d.currency ? ' on' : ''), onclick: () => onPick(c) }, c))); }
+// DEF-061 (٣١ ديسمبر ٢٠٢٦): السيرفر بيرفض أي شخص طبيعي من غير رقم قومي ١٤ رقم (NID_REQUIRED 422)،
+// فالفورم لازم يمنع قبل الإرسال ويقول السبب — بدل ما المستخدم ياخد ٤٢٢ بعد ما يملا كل حاجة.
+function partyNaturalPersonErr(body) {
+  const b = body || {}; const type = String(b.type || '').trim();
+  const isOwnerPerson = type === 'مالك فرد';
+  const isClientPerson = (type === 'عميل مباشر' || type === 'عميل باطن') && String(b.client_class || '').trim() === 'فرد';
+  if (!isOwnerPerson && !isClientPerson) return '';
+  const nid = String(b.national_id || '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[^0-9]/g, '');   // أرقام عربية (٠-٩) بتتحسب
+  if (!nid) return 'الرقم القومي إجباري لـ' + (isOwnerPerson ? '«مالك فرد»' : 'العميل «فرد»') + ' — ١٤ رقم.';
+  if (nid.length !== 14) return 'الرقم القومي لازم ١٤ رقم — اللي اتكتب ' + nid.length + ' رقم.';
+  return '';
+}
 function cell(ent, f, v, row) {
   v = txt(v);   // 2026-12-19: خلية الجدول نص دايمًا — كائن = عنوانه
   if (f && f.k === 'national_id' && row && (row.nid_placeholder || row.id_is_placeholder)) return String(v || '').slice(0, 4) + '***' + String(v || '').slice(-2);   // الرقم المؤقت مقنّع في القوايم كمان (2026-12-09)
@@ -4310,6 +4322,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
 
       if (key === 'offers' && creditOv && creditOv.checked) { const why = (creditOvWhy && creditOvWhy.value || '').trim(); if (why.length < 3) throw new Error('اكتب سبب الموافقة الاستثنائية على الجدارة الائتمانية (3 أحرف على الأقل)'); body.credit_override = true; body.credit_override_reason = why; }   // credit-override-ui
       if (creating && key === 'tasks') {   // 2026-12-19 (قاعدة المالك): مفيش مهمة من غير قسم ومكلّف — خطوة تانية إلزامية
+        if (key === 'parties') { const pe = partyNaturalPersonErr(body); if (pe) { err.textContent = pe; toast(pe, true); return; } }   // DEF-061
         if (!String(body.dept || '').trim()) { err.textContent = 'مفيش مهمة من غير قسم'; toast('مفيش مهمة من غير قسم — اختار القسم', true); return; }
         if (!String(body.assignee || '').trim()) { err.textContent = 'مفيش مهمة من غير المكلّف اللي هيقوم بيها'; toast('مفيش مهمة من غير المكلّف اللي هيقوم بيها', true); return; }
         const what = await askText('انت بتتأكد من إيه بالظبط؟', '', { required: true, ok: 'التالي' });
