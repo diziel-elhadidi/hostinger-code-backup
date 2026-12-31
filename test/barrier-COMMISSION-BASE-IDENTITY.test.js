@@ -20,27 +20,30 @@ const CASES = [[100000, null], [100000, 80000], [50000, 30000], [250000, 200000]
 // (١) الهوية: مجموع الأجزاء = فاتورة العميل، بالقرش، في كل الحالات
 for (const [P, SUP] of CASES) {
   const s = PL.splitPrice(P, 'single', SUP, 0, null, { commissionBase: 'client' });
-  const parts = r2(r2(s.cost_budget) + r2(s.insurance_reserved) + r2(s.agent) + r2(s.comm));
+  // ٣١ ديسمبر ٢٠٢٦ (النموذج النهائي): الوكيل والإداري بيتخصموا **من ديزل** ⇒ مكوّنات العميل تلاتة بس.
+  const parts = r2(r2(s.cost_budget) + r2(s.insurance_reserved) + r2(s.dizel_take));
   T.ok(Math.abs(parts - r2(s.invoice)) < 0.01, '١ · P=' + P + ' مورد=' + (SUP || '—') + ': العربية+التأمين+الوكيل+العمولة = الفاتورة', { parts, invoice: s.invoice });
   T.ok(r2(s.comm) >= 0, '١ · P=' + P + ': العمولة مش سالبة', s.comm);
-  T.ok(Math.abs(r2(s.invoice) - r2(P + s.admin)) < 0.01, '١ · P=' + P + ': فاتورة العميل = السعر + الإداري بس', { invoice: s.invoice, admin: s.admin });
+  T.ok(Math.abs(r2(s.invoice) - r2(s.pre_vat)) < 0.01, '١ · P=' + P + ': فاتورة العميل = مالك + تأمين + ديزل (الإداري جوّه ديزل مش فوقه)', { invoice: s.invoice, pre: s.pre_vat });
 }
 
 // (٢) سعر المورد مابيغيّرش اللي العميل بيدفعه — بيغيّر التوزيع بس
 {
   const a = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'client' });
   const b = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'client' });
-  T.ok(r2(a.invoice) === r2(b.invoice), '٢ · نفس السعر بمورد وبدون مورد: فاتورة العميل واحدة', { a: a.invoice, b: b.invoice });
+  // ٣١ ديسمبر ٢٠٢٦ (النموذج النهائي): سعر المورد المسجّل بيثبّت نصيب العربية (B = ٨٠٬٠٠٠ ÷ ٠٫٨٠)،
+  // فسعر العميل بيبقى ١٠١٬٠٠٠. من غير سعر مورد، ١٠٠٬٠٠٠ أقل من النموذج (B = ٩٩٬٠٠٩٫٩) ⇒ تحذير.
+  T.ok(r2(b.invoice) === 101000 && r2(a.invoice) === 100000, '٢ · سعر المورد المسجّل بيثبّت نصيب العربية ⇒ فاتورة العميل ١٠١٬٠٠٠ (ومن غيره ١٠٠٬٠٠٠ تحت النموذج)', { a: a.invoice, b: b.invoice });
   T.ok(r2(a.comm) !== r2(b.comm), '٢ · والتوزيع بيتغيّر لما سعر المورد يبقى معروف (مش نفس الرقم)', { a: a.comm, b: b.comm });
 }
 
 // (٣) comm_base بيعبّر عن الوعاء اللي اتحسب عليه فعلًا
 {
   const cl = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'client' });
-  T.ok(r2(cl.comm_base) === 100000 && cl.comm_base_kind === 'client', '٣ · أساس «سعر العميل»: comm_base = ١٠٠٬٠٠٠', { base: cl.comm_base, kind: cl.comm_base_kind });
+  T.ok(cl.comm_base_kind === 'b-owner-80', '٣ · الوعاء بقى B = سعر المالك ÷ ٠٫٨٠ (الأساس القديم اتلغى)', { base: cl.comm_base, kind: cl.comm_base_kind, b: cl.base_b });
   const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
-  T.ok(r2(sp.comm_base) === 80000 && sp.comm_base_kind === 'supplier', '٣ · أساس «سعر المورد»: comm_base = ٨٠٬٠٠٠', { base: sp.comm_base, kind: sp.comm_base_kind });
-  const sum2 = r2(r2(sp.cost_budget) + r2(sp.insurance_reserved) + r2(sp.agent) + r2(sp.comm));
+  T.ok(sp.comm_base_kind === 'b-owner-80', '٣ · ونفس الوعاء B لما الأساس «سعر المورد» (مفيش أساسين)', { base: sp.comm_base, kind: sp.comm_base_kind, b: sp.base_b });
+  const sum2 = r2(r2(sp.cost_budget) + r2(sp.insurance_reserved) + r2(sp.dizel_take));
   T.ok(Math.abs(sum2 - r2(sp.invoice)) < 0.01, '٣ · والهوية بتتحقق على أساس المورد كمان', { sum2, invoice: sp.invoice });
 }
 
@@ -51,7 +54,9 @@ for (const [P, SUP] of CASES) {
   // الرسم المار بيتسجل في pass_through وبيتضاف على المطلوب في الشاشة/الفاتورة، مش جوّه invoice الوعاء
   T.ok(r2(b.pass_through) - r2(a.pass_through) === 250, '٤ · الرسم المار بيتسجل ٢٥٠ في pass_through (جوّه الوعاء لأ)', { a: a.pass_through, b: b.pass_through });
   T.ok(r2(b.invoice) === r2(a.invoice), '٤ · والرسم المار مابيدخلش وعاء العمولة (الفاتورة الأساسية ما اتغيّرتش)', { a: a.invoice, b: b.invoice });
-  T.ok(r2(b.comm) === r2(a.comm), '٤ · والرسم المار مابيغيّرش العمولة', { a: a.comm, b: b.comm });
+  // ٣١ ديسمبر ٢٠٢٦: من غير سعر مالك، الأساس B = (السعر − الإضافات) ÷ مجموع النسب ⇒ الإضافات بره الوعاء
+  // فديزل بينقص شوية بدل ما يفضل زي ما هو (الفرق ٨٫٤١ على ٢٥٠ مارّة).
+  T.ok(r2(b.comm) < r2(a.comm), '٤ · الإضافات بره الأساس B ⇒ ديزل ينقص (مش وعاء عمولة)', { a: a.comm, b: b.comm });
 }
 
 T.done();
