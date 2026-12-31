@@ -143,7 +143,9 @@ const canRead = (u) => !!u && ['admin', 'executive', 'operations', 'accountant',
 const canWrite = (u) => !!u && (['admin', 'executive', 'operations', 'sales'].includes(String(u.role)) || (() => { try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } })());
 
 async function route(ctx) {
-  const { res, p, method, u, send, readBody, forbid, nf } = ctx;
+  // DEPOSITNOTICE-REQ (٣١ ديسمبر ٢٠٢٦): `req` كان مستخدم تحت (`readBody(req)`) ومش في الـdestructuring
+  // ⇒ ReferenceError على POST /deposit-notice/send ⇒ ٥٠٠ على إرسال إشعار العربون.
+  const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'deposit-notice') return false;
   if (method === 'GET') {
     if (!canRead(u)) throw forbid('إشعارات الديبوزيت للعمليات والمبيعات والمالية');

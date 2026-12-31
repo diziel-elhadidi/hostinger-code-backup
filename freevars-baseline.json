@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T04:54:57.643Z",
+  "generated_at": "2026-12-31T04:55:30.182Z",
   "bad": [
     {
       "file": "compute.js",
@@ -14,13 +14,6 @@
       "kind": "undeclared",
       "severity": "block",
       "line": 1056
-    },
-    {
-      "file": "depositnotice.js",
-      "name": "req",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 155
     },
     {
       "file": "portal.js",
