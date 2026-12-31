@@ -955,21 +955,7 @@ CREATE TABLE IF NOT EXISTS dz_exec_tasks(
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
-CREATE TABLE IF NOT EXISTS dz_installment_intents(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ref TEXT NOT NULL UNIQUE,
-    party_id INTEGER,
-    party_label TEXT NOT NULL DEFAULT '',
-    request_ref TEXT NOT NULL DEFAULT '',
-    provider TEXT NOT NULL DEFAULT '',
-    rate_pct REAL NOT NULL DEFAULT 0,
-    note TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'open',
-    plan_id INTEGER,
-    created_by TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  );
+-- ٣١ ديسمبر ٢٠٢٦: dz_installment_intents اتشال — جدول ميت (مفيش سطر كود بيقرا منه أو بيكتب فيه).
 CREATE TABLE IF NOT EXISTS dz_installment_lines(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     plan_id INTEGER NOT NULL REFERENCES dz_installments(id) ON DELETE CASCADE,
