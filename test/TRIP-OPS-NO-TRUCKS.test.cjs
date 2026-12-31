@@ -32,6 +32,9 @@ try {
   ok(SC.see('trucks', t1, { id: 902, username: 'sales1', role: 'sales' }, c) === false, '٥) السيلز ما زال مش شايف عربيات', '');
   ok(SC.see('trucks', t1, { id: 903, username: 'acc1', role: 'accountant' }, c) === false, '٦) المحاسب ما زال مش شايف عربيات (زي ما كان)', '');
   ok(SC.see('trucks', t1, { id: 904, username: 'data1', role: 'data' }, c) === true, '٧) دور البيانات زي ما هو', '');
+  // ٩) الحد «شركته»: صفوف compute مالهاش عمود شركة/مشروع على العربية، فقايمة الأسطول نفسها هي أسطول الشركة.
+  ok(!('project' in (c.R.trucks[0] || {})) && !('company' in (c.R.trucks[0] || {})), '٩) مفيش عمود شركة/مشروع على العربية في الموديل (يعني الأسطول = الشركة)', Object.keys(c.R.trucks[0] || {}).filter((k) => /proj|company|tenant/.test(k)).join(','));
+
   // والحسابات بتشوف اللي بتشوفه — مفيش أثر جانبي على scopedR
   const sc = SC.scopedR(emp1, c);
   ok(!!sc && Array.isArray(sc.trucks) && sc.trucks.length === 3, '٨) scopedR بيرجّع الأسطول كله لمكتب التشغيل', sc && sc.trucks && sc.trucks.length);
