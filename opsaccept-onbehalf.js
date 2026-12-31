@@ -1,0 +1,107 @@
+'use strict';
+// ============================================================================
+// opsaccept-onbehalf.js — المكتب يوافق بدل الطرف (قرار محمد ٣١ ديسمبر ٢٠٢٦، ٣:٣٨ص)
+//
+// القاعدة: بوابات الموافقة التلاتة (العميل على الشاحنة · المالك على السعر/الشاحنة · السواق على
+// الرحلة) كانت بتتكتب من بوابة المالك/تطبيق السواق بس — أي نقلة عربية أو سواق مش مسجلين دخول
+// كانت بتقف للأبد ومفيش مسار للمكتب. المسار ده بيدي المكتب نفس القدرة **بشروط**:
+//   • مفتاح في الإعدادات `ops_accept_override` (on/off) — الافتراضي «on» لحد ما المستخدمين
+//     ياخدوا على المنصة، وبعدها يتقفل من غير نشر.
+//   • سبب مكتوب ٥ حروف على الأقل — مفيش تجاوز صامت.
+//   • سطر تدقيق بكل تجاوز: مين وافق، بدل مين، والسبب، والقيمة القديمة والجديدة.
+//   • الحقل بيتكتب بالقيمة اللي النظام بيقراها فعلًا: client_ok='موافق' · owner_ok='نعم' · driver_ok='نعم'
+//     (نفس القيم اللي بوابة التحرك و opsaccept.stateOf بتقراها).
+//
+//   POST /api/ops-accept/<code>/onbehalf  { who: 'client'|'owner'|'driver'|'all', reason }
+//   GET  /api/ops-accept/settings · POST { enabled: true|false }
+// ============================================================================
+const D = require('./db');
+
+const ROLES = ['admin', 'executive', 'operations', 'ops_mgr'];
+const KEY = 'ops_accept_override';
+const WHO = { client: 'العميل', owner: 'مالك العربية', driver: 'السواق' };
+const FIELDS = {
+  client: { col: 'client_ok', v: 'موافق', at: 'client_ok_at', by: 'client_ok_by', note: 'client_ok_note' },
+  owner: { col: 'owner_ok', v: 'نعم', at: 'owner_ok_at', by: 'owner_ok_by', note: 'owner_ok_note' },
+  driver: { col: 'driver_ok', v: 'نعم', at: 'driver_ok_at', by: 'driver_ok_by', note: 'driver_ok_note' },
+};
+// الحالات اللي مابيصحّش فيها تجاوز: نقلة خلصت أو اتقفلت أو اتلغت
+const CLOSED = ['مقفلة مالياً', 'ملغاة'];
+
+function enabled() {
+  let v = null;
+  try { v = (D.getSettings() || {})[KEY]; } catch (e) { v = null; }
+  if (v == null || v === '') return true;                       // الافتراضي: مفتوح (قرار محمد)
+  const s = String(v).trim().toLowerCase();
+  if (['off', '0', 'false', 'no', 'مقفول', 'إيقاف'].includes(s)) return false;
+  if (['on', '1', 'true', 'yes', 'مفتوح', 'تشغيل'].includes(s)) return true;
+  return true;
+}
+
+function setEnabled(on, u) {
+  D.setSetting(KEY, on ? 'on' : 'off', u);
+  try { D.audit((u && u.username) || 'system', 'ops_accept_override_setting', 'settings', KEY, { enabled: !!on }); } catch (e) { }
+  return { ok: true, enabled: !!on };
+}
+
+function apply(code, who, u, input) {
+  const b = input || {};
+  const opCode = String(code || '').trim();
+  const reason = String(b.reason || '').trim();
+  if (!opCode) throw mk(400, 'كود النقلة مطلوب.');
+  if (!enabled()) throw mk(403, 'التجاوز مقفول من الإعدادات (' + KEY + ') — الموافقة من صاحبها بس.');
+  const list = String(who || 'all').trim().toLowerCase() === 'all' ? Object.keys(WHO) : [String(who || '').trim().toLowerCase()];
+  if (!list.length || list.some((k) => !WHO[k])) throw mk(400, 'حدد الطرف: client أو owner أو driver أو all.');
+  if (reason.length < 5) throw mk(400, 'سبب التجاوز مكتوب إجباري (٥ حروف على الأقل) — مفيش تجاوز صامت.');
+  const row = D.getRow('operations', opCode);
+  if (!row) throw mk(404, 'النقلة غير موجودة.');
+  if (CLOSED.includes(String(row.status || ''))) throw mk(400, 'النقلة ' + row.status + ' — مفيش تجاوز موافقة بعد الإقفال/الإلغاء.');
+  const at = D.now();
+  const by = String((u && (u.username || u.name)) || 'system');
+  const patch = {}; const changes = [];
+  for (const k of list) {
+    const f = FIELDS[k];
+    if (String(row[f.by] || '').trim()) { changes.push({ who: k, skipped: 'already_recorded', by: row[f.by] }); continue; }
+    patch[f.col] = f.v; patch[f.at] = at; patch[f.by] = by + ' (بدل ' + WHO[k] + ')'; patch[f.note] = reason.slice(0, 300);
+    changes.push({ who: k, from: row[f.col] == null ? null : row[f.col], to: f.v });
+  }
+  // الكتابة المباشرة: owner_ok/driver_ok/client_ok معرّفين في meta كحقول محسوبة (C) — D.update بيرميها،
+  // والبوابات بتقرا الأعمدة نفسها من الجدول. فبنكتب الأعمدة الأربعة لكل طرف بس.
+  if (Object.keys(patch).length) {
+    const cols = Object.keys(patch);
+    D.db.prepare('UPDATE operations SET ' + cols.map((c) => '"' + c + '"=?').join(',') + ', updated_at=? WHERE code=?')
+      .run(...cols.map((c) => patch[c]), at, opCode);
+  }
+  try {
+    D.audit(by, 'ops_accept_onbehalf', 'operations', opCode, {
+      who: list.join(','), reason: reason.slice(0, 300), changes,
+      note: 'المكتب وافق بدل الطرف — قرار محمد ٣١ ديسمبر ٢٠٢٦',
+    });
+  } catch (e) { }
+  try { D.bump(); } catch (e) { }
+  const after = D.getRow('operations', opCode) || {};
+  let state = null; try { state = require('./opsaccept').stateOf(after); } catch (e) { state = null; }
+  return { ok: true, op: opCode, applied: changes, client_ok: after.client_ok || null, owner_ok: after.owner_ok || null, driver_ok: after.driver_ok || null, state };
+}
+
+function mk(status, msg) { const e = new Error(msg); e.status = status; return e; }
+
+async function route(ctx) {
+  const { req, res, p, method, u, send, readBody, forbid, bad } = ctx;
+  if (p[0] !== 'ops-accept') return false;
+  if (!u || !ROLES.includes(String(u.role || ''))) throw forbid('تجاوز الموافقات للتشغيل والإدارة فقط.');
+  if (p[1] === 'settings') {
+    if (method === 'GET') return send(res, 200, { ok: true, enabled: enabled(), key: KEY }), true;
+    if (method !== 'POST') return false;
+    if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('مفتاح التجاوز للإدارة العليا بس.');
+    const b = (await readBody(req)) || {};
+    return send(res, 200, setEnabled(b.enabled === true || b.enabled === 'on' || b.enabled === 1, u)), true;
+  }
+  if (p[1] && p[2] === 'onbehalf') {
+    if (method !== 'POST') return false;
+    let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { throw bad('البيانات مش مقروءة.'); }
+    return send(res, 200, apply(p[1], b.who, u, b)), true;
+  }
+  return false;
+}
+module.exports = { route, apply, enabled, setEnabled, WHO, KEY, ROLES };

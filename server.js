@@ -4396,6 +4396,9 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./backup').route({ req, res, url, p, method, u, send, forbid })) return;
   if (await require('./rent').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, visibleRow })) return;
   if (await AS.route({ req, res, url, p, method, u, send, nf, bad, forbid, readBody, canSeeFin })) return;   // المساعد الداخلي: بحث / أسئلة جاهزة / دليل خطوات + إجراءات وتقرير وسجل ومصادر (assist2)
+  // OPS-ACCEPT-ONBEHALF (٣١ ديسمبر ٢٠٢٦، قرار محمد ٣:٣٨ص): المكتب يوافق بدل العميل/المالك/السواق
+  // بسبب مكتوب + تدقيق + مفتاح إعدادات ops_accept_override. مسار واحد للتلاتة.
+  if (await require('./opsaccept-onbehalf').route({ req, res, p, method, u, send, readBody, forbid, bad })) return;
   if (await require('./docscore').route({ req, res, url, p, method, u, send, readBody, nf })) return;   // نسبة التوثيق: البوابات · النواقص · المشروع · الاعتماد قبل الاحتساب
   if (await require('./notiftypes').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return;   // أنواع الإشعارات: سجل واحد + عدّاد (UJ-NT-02)
   if (await require('./closedocs').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return;   // مراجعة مستندات الإقفال + أثر النزاع (UJ-CLOSE-04-2 · UJ-DISP-10-1)
