@@ -302,15 +302,6 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     return { ok: r.status === 200, detail: S(r) + ' · status=' + (st && st.status) };
   });
 
-  await step('A16b', 'سداد باقي إجمالي الفاتورة (لتحصيل كامل قبل القفل)', async () => {
-    let got2 = 0, cinv = 0; try { const c3 = require('./../compute').computeAll().maps.ops.get(tripCode); got2 = Number(c3 && c3.camt) || 0; cinv = Number(c3 && c3.cinv) || 0; } catch (e) { got2 = 0; }
-    const rest = Math.max(0, Math.round(cinv - got2));
-    if (!rest) return { ok: true, detail: 'مفيش فرق — المحصل يغطي إجمالي الفاتورة (' + cinv + ')' };
-    const r = rest > 0 ? await pay(tripCode, rest, 'PAY-C1-VAT') : { status: 200, body: 'already paid' };
-    try { D.bump(); } catch (e) {}
-    return { ok: r.status === 200, detail: 'cinv=' + cinv + ' collected=' + got2 + ' rest=' + rest + ' · ' + S(r) };
-  });
-
   await step('A15b', 'اعتماد الإدارة للنقلة (approval=معتمد)', async () => {
     const r = await H.call('POST', '/api/operations/' + tripCode + '/approve', { cookie: ADMIN, body: { reason: 'اعتماد إداري لدورة حياة النقلة' } });
     try { D.bump(); } catch (e) {}
@@ -330,6 +321,16 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
     try { D.bump(); } catch (e) {}
     const inv = D.db.prepare('SELECT invoice_no,total,status FROM invoices WHERE op_code=?').get(tripCode);
     return { ok: r.status === 200 && !!inv, detail: S(r) + ' · ' + JSON.stringify(inv || null) };
+  });
+
+  await step('A16b', 'سداد باقي إجمالي الفاتورة (لتحصيل كامل قبل القفل)', async () => {
+    let got2 = 0, cinv = 0; try { const c3 = require('./../compute').computeAll().maps.ops.get(tripCode); got2 = Number(c3 && c3.camt) || 0; cinv = Number(c3 && c3.cinv) || 0; } catch (e) { got2 = 0; }
+    if (!cinv) { const iv = D.db.prepare('SELECT total FROM invoices WHERE op_code=? ORDER BY id DESC').get(tripCode); cinv = Number(iv && iv.total) || 0; }   // compute.cinv = 0 قبل ما العملية تبقى _due، والفاتورة نفسها هي المرجع
+    const rest = Math.max(0, Math.round(cinv - got2));
+    if (!rest) return { ok: true, detail: 'مفيش فرق — المحصل يغطي إجمالي الفاتورة (' + cinv + ')' };
+    const r = rest > 0 ? await pay(tripCode, rest, 'PAY-C1-VAT') : { status: 200, body: 'already paid' };
+    try { D.bump(); } catch (e) {}
+    return { ok: r.status === 200, detail: 'cinv=' + cinv + ' collected=' + got2 + ' rest=' + rest + ' · ' + S(r) };
   });
 
   await step('A19', 'تسوية المورد (settle)', async () => {
