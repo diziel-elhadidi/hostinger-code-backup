@@ -322,6 +322,11 @@ function migrate() {
     { try { const oc2 = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
       if (!oc2.includes('contractor_name')) db.exec('ALTER TABLE operations ADD COLUMN contractor_name TEXT');
       if (!oc2.includes('contractor_bol_no')) db.exec('ALTER TABLE operations ADD COLUMN contractor_bol_no TEXT'); } catch (e) { } }
+    // OPERATIONS-TRUCK-TYPE-NO-COLUMN (٣١ ديسمبر ٢٠٢٦): «نوع الشاحنة» على النقلة كان معرّف في الفورم
+    // ومفيش عمود ليه على عمليات — فالحقل بيتبعت ويتوه، و٩ نقلات من ١٣١ بلا عربية مالهاش نوع خالص.
+    // نفس درس paper_bol_fee: العمود لازم يتزود في المسارين (schema.sql + الهجرة هنا).
+    { try { const oc3 = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc3.includes('truck_type')) db.exec('ALTER TABLE operations ADD COLUMN truck_type TEXT'); } catch (e) { } }
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
     if (!flag('client_class_done')) setFlag('client_class_done');
   }
