@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>أدوار الحساب (مزود / تاجر) — ديزل</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-roles">
+  <header class="vhead">
+    <h1>أدوار الحساب — مزود / تاجر</h1>
+    <p class="vsub">الحساب الواحد يقدر يحمل الدورين. صلاحيات التاجر ماتفتحش شاشات المزود، والعكس. ممنوع الحساب يفضل بلا أي دور.</p>
+    <div class="vbar">
+      <input id="user" placeholder="رقم الحساب (user id)" aria-label="رقم الحساب">
+      <input id="party" placeholder="كود الطرف (SP-001)" aria-label="كود الطرف">
+      <select id="role" aria-label="الدور">
+        <option value="supplier">مزود</option>
+        <option value="merchant">تاجر</option>
+      </select>
+      <button id="show" class="vbtn">اعرض الأدوار</button>
+      <button id="assign" class="vbtn primary">أضف الدور</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/roles.js"></script>
+</body>
+</html>
