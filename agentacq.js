@@ -86,8 +86,12 @@ function continuity(code, months, kind) {
   const trips = tripsOf(code, kind).filter((t) => t.executed && t.date);
   const today = todayISO();
   const buckets = {};
+  // ٣١ ديسمبر ٢٠٢٦ (UJ-AQA-6 «الشهور النشطة»): الطرح كان بيتم على تاريخ اليوم نفسه، فلو النهاردة ٣١
+  // والشهر اللي قبله ٣٠ يوم، `setUTCMonth(-1)` بيطفح لليوم اللي بعده ⇒ مفتاح الشهر بيتكرر وشهر كامل
+  // بيغيب من الدلو، فنقلة في الشهر ده مكانت بتتحسبش. الحساب بقى على أول الشهر — مفيش طفح.
+  const _y = +today.slice(0, 4), _m = +today.slice(5, 7);
   for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(today + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i);
+    const d = new Date(Date.UTC(_y, _m - 1 - i, 1));
     buckets[d.toISOString().slice(0, 7)] = 0;
   }
   for (const t of trips) { const m = t.date.slice(0, 7); if (m in buckets) buckets[m]++; }
