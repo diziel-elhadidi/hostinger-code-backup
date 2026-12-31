@@ -17595,7 +17595,7 @@ async function portalWallet() {
       h('b', {}, 'طلبات معلّقة'),
       pend.length ? h('div', {}, pend.map((x) => h('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f5' },
         h('div', {}, h('div', {}, x.kind + ' · ' + money(x.amount)), h('small', { class: 'muted' }, x.note)),
-        x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('portal/wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
+        x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('portal/wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
         : h('div', { class: 'muted' }, 'مفيش طلبات معلّقة.'));
   };
 
@@ -17611,7 +17611,7 @@ async function portalWallet() {
       await api('portal/wallet/topup', { method: 'POST', body: { amount: Number(amount.value), method: method.value, ref_no: refNo.value, note: note.value, idem: 'w' + Date.now() + Math.random().toString(36).slice(2, 8) } });
       amount.value = ''; refNo.value = ''; note.value = '';
       toast('الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات'); await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     topBtn.disabled = false;
   };
   // استرجاع
@@ -17624,7 +17624,7 @@ async function portalWallet() {
       await api('portal/wallet/refund', { method: 'POST', body: { amount: Number(rAmount.value), reason: rReason.value, idem: 'r' + Date.now() + Math.random().toString(36).slice(2, 8) } });
       rAmount.value = ''; rReason.value = '';
       toast('طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات'); await draw();
-    } catch (e) { err.textContent = tr(e.message); }
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     refBtn.disabled = false;
   };
 
