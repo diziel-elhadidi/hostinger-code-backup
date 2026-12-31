@@ -45,6 +45,16 @@ const get = (host, p) => new Promise((res, rej) => {
   ok(d.code === 200 || d.code === 301, 'صفحة ديزل بترد', d.code);
   if (d.code === 200) ok(/ديزل/.test(d.body), 'ديزل لسه بتظهر «ديزل» زي الأول');
 
+  // ٢٠٢٦-١٢-٣١ (أمر main): مش النص بس — الصور واللوجو والـfavicon وog:image كمان.
+  const imgs = (a.body.match(/(?:src|href|content)="[^"]*(?:\/icons\/site-|\/img\/logo|\/img\/dz-mark|\/favicon\.ico)[^"]*"/g) || []);
+  ok(imgs.length === 0, 'مافيش أي صورة من أصل ديزل في الرد', JSON.stringify(imgs.slice(0, 4)));
+  ok(!/diziel\.com/.test(a.body), 'مافيش دومين ديزل في الروابط المطلقة', (a.body.match(/.{30}diziel\.com.{20}/g) || [])[0] || '');
+  const icon = (a.body.match(/<link rel="icon" href="([^"]+)"/) || [])[1] || '';
+  ok(/data:image\/svg\+xml/.test(icon) || /acme/.test(icon), 'الـfavicon اتبدّل (مش favicon ديزل)', icon.slice(0, 80));
+  const ogi = (a.body.match(/<meta property="og:image" content="([^"]+)"/) || [])[1] || '';
+  ok(!/diziel/.test(ogi), 'og:image مش صورة ديزل', ogi.slice(0, 80));
+  ok(/dz-tenant-mark/.test(a.body) || /acme-logo/.test(a.body), 'اللوجو: دايرة بحرف الاسم أو لوجو الشركة', '');
+
   const u = await get('stranger.example');
   ok(u.code === 404, 'دومين غريب = ٤٠٤', u.code);
 

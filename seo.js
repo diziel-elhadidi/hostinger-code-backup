@@ -59,11 +59,35 @@ const tenantCopy = (s, h) => {
   // مهما كان اسم الشركة في الإعدادات — من غير الشرط ده، اسم الإعدادات كان بيستبدل «ديزل» في صفحة ديزل نفسها.
   let t = null;
   try { const T = require('./tenant'); t = T.current({ host: h != null ? h : _host }); if (!t || t.id === T.DEFAULT_ID) return s; } catch (e) { return s; }
-  const b = (t.brand && t.brand.name_ar) ? t.brand.name_ar : '';
+  const b = (t.brand && t.brand.name_ar) ? String(t.brand.name_ar).trim() : '';
   if (!b) return s;
   let out = String(s).split('الشبكة العنكبوتية للنقل البري').join(b).split('ديزل').join(b);
-  const lg = typeof t.brand.logo === 'string' ? t.brand.logo.trim() : '';
-  if (lg) out = out.split('/img/logo-v2.png').join(lg).split('/img/logo-light-v2.png').join(lg);
+
+  // ٢) الصور: لوجو الشركة لو معلن، وإلا **مفيش صورة ديزل خالص** — أول حرف من الاسم في دايرة.
+  const logo = typeof t.brand.logo === 'string' ? t.brand.logo.trim() : '';
+  const icon = typeof t.brand.icon === 'string' ? t.brand.icon.trim() : logo;
+  const letter = b.charAt(0);
+  const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1F2A44"/><text x="32" y="44" font-size="34" font-family="system-ui,Tahoma,sans-serif" fill="#ffffff" text-anchor="middle">' + letter + '</text></svg>');
+  if (logo) {
+    out = out.split('/img/logo-v2.png').join(logo).split('/img/logo-light-v2.png').join(logo);
+  } else {
+    // صورة اللوجو في الهيدر/الفوتر ⇒ دايرة بحرف الاسم
+    out = out.replace(/<img[^>]*\/img\/logo-(?:light-)?v2\.png[^>]*>/g, '<span class="dz-tenant-mark" aria-label="' + b.replace(/"/g, '') + '" style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:#1F2A44;color:#fff;font:700 20px/1 system-ui,Tahoma,sans-serif">' + letter + '</span>');
+  }
+  const mark = '<span class="dz-tenant-mark" aria-label="' + b.replace(/"/g, '') + '" style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:#1F2A44;color:#fff;font:700 20px/1 system-ui,Tahoma,sans-serif">' + letter + '</span>';
+  const fill = icon || svg;
+  // علامة الهيدر (dz-mark): لوجو الشركة لو معلن، وإلا دايرة بحرف الاسم — مش علامة ديزل.
+  if (!logo) out = out.replace(/<img[^>]*\/img\/dz-mark\.png[^>]*>/g, mark);
+  out = out.split('/img/dz-mark.png').join(logo || svg);
+  // og:image بيتبدّل كامل الأول (مش مسار جوّه دومين)، وإلا الدومين بيلزق في الـdata URI
+  out = out.replace(/content="https?:\/\/diziel\.com\/icons\/site-512\.png"/g, 'content="' + fill + '"');
+  // صورة الهيدر/الفوتر: لو مفيش لوجو شركة ⇒ دايرة بحرف الاسم (مفيش صورة ديزل)
+  if (!icon) out = out.replace(/<img[^>]*\/icons\/site-192\.png[^>]*>/g, mark);
+  out = out.split('/icons/site-192.png').join(fill).split('/icons/site-512.png').join(fill).split('/favicon.ico').join(fill);
+  // ٣) الدومين: أي رابط مطلق لديزل بياخد دومين الشركة (canonical · og:url · JSON-LD) — بعد تبديل الصور
+  //    عشان مايبقاش «دومين + data URI» ملزوقين.
+  const dom = Array.isArray(t.brand.domains) && t.brand.domains.length ? String(t.brand.domains[0]).replace(/^https?:\/\//, '') : '';
+  if (dom) out = out.split('https://diziel.com').join('https://' + dom).split('diziel.com').join(dom);
   return out;
 };
 const homeFaq = (h) => { const b = brand(h); const sw = (x) => (b === 'ديزل' ? x : String(x).split('ديزل').join(b)); return HOME_COPY.faq.map(([q, a2]) => [sw(q), sw(a2)]); };   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
