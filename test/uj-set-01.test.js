@@ -142,7 +142,9 @@ const stored = (k) => (D.getSettings() || {})[k];
   // 2026-12-23: الستة تأكيدات دي كانت في النسخة المكررة uj-set-01.test.cjs — اتنقلت هنا قبل ما تتمسح.
   // كل واحد في t() لوحده عشان يتعدّ في العدّاد (ok هنا بترمي، مش بتعدّ).
   const SRCX = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-  const routeAt = SRCX.indexOf('const SETTINGS_NOT_SAVED');
+  // ٣١ ديسمبر: الفحص كان بيبدأ من إعلان الثابت (أول الملف) فبيلتقط أول setSetting في الملف كله،
+  // وده كان setSetting بتاع مسار تاني (settings/admin-fee) — مش مسار الحفظ العام. المِرساة بقت المسار نفسه.
+  const routeAt = SRCX.indexOf("p[0] === 'settings' && method === 'PUT'") >= 0 ? SRCX.indexOf("p[0] === 'settings' && method === 'PUT'") : SRCX.indexOf('const SETTINGS_NOT_SAVED');
   const guardAt = SRCX.indexOf('settings_not_saved', routeAt);
   const writeAt = SRCX.indexOf('setSetting', routeAt) >= 0 ? SRCX.indexOf('setSetting', routeAt) : SRCX.indexOf('INSERT OR REPLACE INTO settings', routeAt);
   await t('قايمة SETTINGS_NOT_SAVED موجودة في server.js', () => { ok(routeAt > 0, 'مش موجودة'); });
