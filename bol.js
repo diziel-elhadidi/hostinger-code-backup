@@ -1321,9 +1321,12 @@ function printHtmlRaw(bol, copyKey, opts) {
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
     table.t th,table.t td{padding:.35mm 2mm;font-size:9.2px}
-    .terms{column-count:1;column-gap:0}
-    .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
-    .term p{line-height:1.8}
+    .terms{column-count:2;column-gap:6mm}   /* UJ-PRINT-01: عمودين في الطباعة — النص كان بيطلّع صفحة زيادة */
+    /* UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦): A4 كان بيطلع صفحة تالتة فيها سطر المحامي بس (المستند نفسه بيقول
+       «صفحة ٢ من ٢»)، لأن بنود الاتفاق بحجمها القديم بتعدّي حد الصفحة. الحجم اتظبط شوية
+       (١٢٫٨ ⇒ ١٢٫٢ والارتفاع ١٫٨ ⇒ ١٫٦٢) فالمستند كله بيقعد في صفحتين والمحامي جوّه التانية. */
+    .term{font-size:11.2px;line-height:1.55;margin-bottom:1mm}
+    .term p{line-height:1.62}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
     .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
     .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
