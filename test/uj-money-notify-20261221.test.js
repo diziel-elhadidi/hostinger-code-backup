@@ -52,25 +52,25 @@ const TS = require(path.join(ROOT, 'tripsplit'));
 //   النسب بتتخصم من السعر (carve-out) مش بتتضاف عليه — فحساب العميل = السعر. ----------
 const ex = TS.calc(10000, { admin_fee_pct: 0.04, diesel_margin_pct: 0.18, agent_commission_pct: 0.02 });
 ok(ex.client_account === 10400, 'UJ-TRUCK-04 · المثال: حساب العميل ١٠٬٤٠٠ (السعر + ٤٪ إداري فوقه)', ex.client_account);
-ok(ex.truck_take === 8000, 'UJ-TRUCK-06 · المثال: اللي العربية بتاخده ٨٬٠٠٠ (٨٠٪)', ex.truck_take);
+ok(ex.truck_take === 8000, 'UJ-TRUCK-06 · المثال: المالك ٨٠٪ = ٨٬٠٠٠ (OWNER-NET-80)', ex.truck_take);
 ok(ex.agent_commission === 200, 'UJ-TRUCK-05 · المثال: عمولة الوكيل ٢٠٠', ex.agent_commission);
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري بند مستقل مش جوّه ديزل ⇒ ديزل = قبل الضريبة − عربية − وكيل − إداري = ١٠٤٠٠ − ٩٣٠٠ − ٢٠٠ − ٤٠٠
-  ok(ex.diesel_net === 1800, 'UJ-TRUCK-06 · المثال: صافي ديزل ١٨٪ = ١٨٠٠', ex.diesel_net);
-ok(ex.admin_fee === 400 && ex.diesel_margin === 1800, 'UJ-TRUCK-04 · المثال: مصاريف ٤٠٠ وهامش ١٨٠٠', JSON.stringify({ admin: ex.admin_fee, margin: ex.diesel_margin }));
+  ok(ex.diesel_net === 900, 'UJ-TRUCK-06 · المثال: صافي ديزل = الباقي ٩٠٠ (١٠٬٤٠٠ − ٨٬٠٠٠ − ١٬٣٠٠ تأمين − ٢٠٠)', ex.diesel_net);
+ok(ex.admin_fee === 400 && ex.diesel_margin === 900, 'UJ-TRUCK-04 · المثال: مصاريف ٤٠٠ وهامش (الباقي) ٩٠٠', JSON.stringify({ admin: ex.admin_fee, margin: ex.diesel_margin }));
 ok(ex.check === true, 'UJ-TRUCK-06 · الحساب مقفول (عربية + وكيل + ديزل + إداري = اللي العميل بيدفعه قبل الضريبة)', ex.check);
 
 // الافتراضيات من الإعدادات = أرقام محمد
 const def = TS.cfg();
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): هامش ديزل ٧٪ مش ٢٠٪ — النسبة الافتراضية في ratedefaults.js
-  ok(def.admin_fee_pct === 0.03 && def.diesel_margin_pct === 0.18 && def.agent_commission_pct === 0.02, 'UJ-TRUCK-04 · الافتراضي ٣٪ إداري · ١٨٪ ديزل · ٢٪ وكيل (قاعدة ٨٠/٢/١٨ — ٢٨ ديسمبر)', JSON.stringify(def));
+  ok(def.admin_fee_pct === 0.03 && def.agent_commission_pct === 0.02, 'UJ-TRUCK-04 · الافتراضي ٣٪ إداري · ٢٪ وكيل (OWNER-NET-80: ديزل = الباقي)', JSON.stringify(def));
 const defCalc = TS.calc(10000);
-ok(defCalc.client_account === 10300 && defCalc.truck_take === 8000 && defCalc.agent_commission === 200 && defCalc.diesel_net === 1800, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
+ok(defCalc.client_account === 10300 && defCalc.truck_take === 8000 && defCalc.agent_commission === 200 && defCalc.diesel_net === 800, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
 
 // تعديل الإعدادات بيغيّر الحساب — ٢٨ ديسمبر ٢٠٢٦ (ADMIN_FEE_SINGLE_PATH): نسبة الإداري ليها مسار واحد بس
 //   (`/api/settings/admin-fee`) و`saveCfg` بترفض كتابتها — التيست كان بيكتبها من هناك فكان بيرمي. الكتابة بقت من الإعداد مباشرة.
 D.setSetting('admin_fee_pct', 0.05); D.bump();
 const s5 = TS.calc(10000);
-ok(s5.client_account === 10500 && s5.diesel_net === 1800, 'UJ-TRUCK-04 · الإداري ٥٪: حساب العميل ١٠٥٠٠ وصافي ديزل ٥٠٠ (بند الإداري مستقل)', JSON.stringify({ client: s5.client_account, diesel: s5.diesel_net }));
+ok(s5.client_account === 10500 && s5.diesel_net === 1000, 'UJ-TRUCK-04 · الإداري ٥٪: حساب العميل ١٠٥٠٠ وصافي ديزل ١٠٠٠ (الإداري بيزيد نصيب ديزل)', JSON.stringify({ client: s5.client_account, diesel: s5.diesel_net }));
 D.setSetting('admin_fee_pct', 0.03); D.bump();
 
 // تعديل على النقلة الواحدة (override) بسبب + سجل
@@ -82,7 +82,7 @@ const ov = TS.resolve('OP-SMOKE');
 ok(ov.source === 'trip' && ov.pct.diesel_margin_pct === 0.10, 'UJ-TRUCK-06 · النسبة اتعدلت على النقلة لوحدها', JSON.stringify(ov.pct_text));
 const ovc = TS.calc(10000, ov.pct);
 // ٢٨ ديسمبر ٢٠٢٦ (285165102): الإداري بند مستقل ⇒ صافي ديزل = ١٠٣٠٠ − ٩٠٠٠ − ٢٠٠ (وكيل) − ٣٠٠ (إداري) = ٨٠٠
-ok(ovc.truck_take === 8000 && ovc.diesel_net === 1800, 'UJ-TRUCK-06 · الهامش ١٠٪ على النقلة: العربية ٨٬٠٠٠ (٨٠٪ من غير سعر مورد) وصافي ديزل ١٬٨٠٠ (الباقي بعد الوكيل)', JSON.stringify({ truck: ovc.truck_take, net: ovc.diesel_net }));
+ok(ovc.truck_take === 8000 && ovc.diesel_net === 800, 'UJ-TRUCK-06 · الهامش ١٠٪ على النقلة: العربية ٨٬٠٠٠ (٨٠٪ من غير سعر مورد) وصافي ديزل ٨٠٠ (الباقي بعد التأمين والوكيل)', JSON.stringify({ truck: ovc.truck_take, net: ovc.diesel_net }));
 const aud = D.db.prepare("SELECT * FROM audit WHERE action='op_split_set' AND code=? ORDER BY id DESC LIMIT 1").get('OP-SMOKE');
 ok(!!aud && !!aud.user, 'UJ-TRUCK-06 · التعديل اتسجل في audit بمين وامتى', aud && aud.user);
 TS.clearOverride('OP-SMOKE', su);
@@ -96,9 +96,9 @@ const u = { username: 't', role: 'admin', name: 'اختبار' };
 const ln = TM.lines('OP-SMOKE', u);
 ok(!!ln && ln.client && ln.agent && ln.profit && ln.split, 'UJ-TRUCK-04 · السطور التلاتة راجعة للإدارة');
 ok(ln.split.rows.length === 7 && ln.split.rows.map((x) => x.k).join(',') === 'client_account,base,admin_fee,diesel_margin,agent_commission,truck_take,diesel_net', 'UJ-TRUCK-06 · سطر الحساب الكامل بالسبع سطور بالترتيب', ln.split.rows.map((x) => x.k).join(','));
-ok(ln.client.base === 1000 && ln.client.account === 1030 && ln.profit.diesel_net === 180, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٣٠ وصافي ديزل ١٨٠ = ١٠٣٠ − ٨٠٠ − ٢٠ − ٣٠)', JSON.stringify({ base: ln.client.base, account: ln.client.account, net: ln.profit.diesel_net }));
-ok(ln.agent.amount === 20 && ln.agent.paid_by && ln.agent.pct === 2, 'UJ-TRUCK-05 · سطر الوكيل: ٢٪ من النولون وديزل اللي بتدفعها', JSON.stringify({ pct: ln.agent.pct, amount: ln.agent.amount }));
-ok(ln.agent.owner_net === 800, 'UJ-TRUCK-05 · المالك بياخد النقلة − هامش ديزل بس (مش ناقص العمولة)', ln.agent.owner_net);
+ok(ln.client.base === 1000 && ln.client.account === 1030 && ln.profit.diesel_net === 270, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٣٠ وصافي ديزل ٢٧٠)', JSON.stringify({ base: ln.client.base, account: ln.client.account, net: ln.profit.diesel_net }));
+ok(ln.agent.amount === 16 && ln.agent.paid_by && ln.agent.pct === 2, 'UJ-TRUCK-05 · سطر الوكيل: ٢٪ من سعر العربية (مش من النولون) وديزل اللي بتدفعها', JSON.stringify({ pct: ln.agent.pct, amount: ln.agent.amount }));
+ok(ln.agent.owner_net === 640, 'UJ-TRUCK-05 · صافي المالك بعد التأمين والوكيل (٦٤٠)', ln.agent.owner_net);
 const uOps = { username: 'x', role: 'operations' };
 const l2 = TM.lines('OP-SMOKE', uOps);
 ok(l2.profit === null && l2.hidden.includes('profit') && !!l2.agent, 'UJ-TRUCK-06 · الربحية محجوبة عن الأوبريشن والنولونين ظاهرين', JSON.stringify(l2.hidden));
