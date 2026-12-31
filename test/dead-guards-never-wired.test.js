@@ -34,7 +34,7 @@ const countCalls = (name, skipFile) => {
 
 const KNOWN = [
   ['closeguard.js', 'canClose'],
-  ['drvgate.js', 'logStart'],
+  // ['drvgate.js', 'logStart'],  ← اتوصل ٣١/١٢/٢٠٢٦ في driver.js arrive-load (DRIVER-VERIFY-LOG-DEAD)
   ['geo-guard.js', 'setAllow'],
   ['paygate.js', 'requiredDeposit']
 ];

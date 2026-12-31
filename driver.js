@@ -123,6 +123,14 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       // UI-017 (2026-12-25): كان بيكتب load_time_source — عمود مش على برود ولا في schema.sql ⇒ 500 لكل ضغطة «وصلت للتحميل»
       D.tx(() => D.update('operations', _code, { load_arrived_at: _at }, u.username));
       try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
+      // DRIVER-VERIFY-LOG-DEAD (٣١ ديسمبر ٢٠٢٦): دالة drvgate.logStart كانت مكتوبة ومصدّرة و**صفر نداءات** —
+      // يعني أثر بدء النقلة (سيلفي + وقت + إحداثيات) ماكانش بيتسجل خالص، والتحقق موجود عند الإسناد بس.
+      // بتتسجل هنا مرة واحدة (المسار بيرجع early لو الوقت مسجل)، والأثر في driver_verify_log.
+      try {
+        const _selfie = String(b.selfie || b.selfie_doc || b.photo_id || '').trim() || null;
+        require('./drvgate').logStart(o2, { lat: (+b.lat || null), lon: (+b.lng || null), selfieDoc: _selfie, byUser: u.username });
+        if (!_selfie) { try { D.audit(u.username, 'trip_start_no_selfie', 'operations', _code, { at: _at }); } catch (e) {} }
+      } catch (e) { try { require('./procsafe').alert('drvgate_log_start_failed', e, { where: 'driver.js arrive-load', op: _code }); } catch (e2) {} }
       return send(res, 200, { ok: true, load_arrived_at: _at }), true;
     }
     if (p[1] === 'sos' && p[2] === 'ping' && method === 'POST') {   // 2026-12-15: تحديث موقع التنبيه كل دقيقة لحد الإقفال
