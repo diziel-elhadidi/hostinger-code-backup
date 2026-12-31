@@ -255,4 +255,8 @@ if (args.includes('--summary')) {
   }
 }
 
-process.exit(newMissing.length || stale.length ? 1 : 0);
+// DEF-075 (٣١ ديسمبر ٢٠٢٦): وضع --json كان بيرجّع JSON مقطوع لما المخرجات تروح pipe — process.exit()
+// بيقطع الـstdout قبل ما يتفضّى (124KB مقطوعة، وأي CI بيفشل في parse). الحل: exitCode وبس،
+// والعملية بتقفل لوحدها بعد ما الـstdout يتفضّى. الأكواد اللي فوق (داخل الفروع) بتخص مسارات تانية ومش
+// بتطبع JSON، فسايبينها زي ما هي.
+process.exitCode = (newMissing.length || stale.length) ? 1 : 0;
