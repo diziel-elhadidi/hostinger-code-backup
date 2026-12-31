@@ -17,6 +17,7 @@
 // ============================================================================
 const fs = require('node:fs');
 const path = require('node:path');
+const A = require('./astscan.js');   // محلّل AST حقيقي (acorn) — بديل الـregex بعد إعادة البناء
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'app-private', 'patches', 'data', 'backups', 'uploads', 'stored']);
 const SKIP_FILES = /(^|\/)(public\/app\.js|public\/app\/.*|public\/_inline\/.*|.*\.min\.js)$/;
@@ -110,16 +111,37 @@ const GUARD_FILE = /(gate|guard)/i;
 function scan(root, opts) {
   const o = opts || {};
   const files = walk(root, []);
-  const all = new Map();
-  for (const rel of files) { try { all.set(rel, strip(fs.readFileSync(path.join(root, rel), 'utf8'))); } catch (e) { } }
+  const all = new Map();      // rel -> { code (stripped، للاحتياط), ast | null }
+  for (const rel of files) {
+    try {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      const p = A.parse(src);
+      // strip غالي — بنعمله بس للملفات اللي مش بتتفهم (احتياط)، مش لكل ملف
+      all.set(rel, { src: src, code: p.ok ? null : strip(src), ast: p.ok ? p.ast : null });
+    } catch (e) { }
+  }
+  // عدّ النداءات: مروة واحدة لكل ملف (اسم ⇒ عدد) — الـAST بيتحلّل مرة واحدة، والاستعلام O(ملفات)
+  const perFile = new Map();
+  for (const [f, v] of all) perFile.set(f, v.ast ? A.calleeCounts(v.ast) : null);
+  const callsOf = (name, skipFile) => {
+    let n = 0;
+    for (const [f, v] of all) {
+      if (f === skipFile) continue;
+      const m = perFile.get(f);
+      if (m) { n += m.get(name) || 0; continue; }
+      n += (v.code.match(new RegExp('\\b' + name.replace(/\$/g, '\\$') + '\\s*\\(', 'g')) || []).length;
+    }
+    return n;
+  };
   const dead = [];
-  for (const [rel, code] of all) {
+  for (const [rel, v] of all) {
     if (rel.startsWith('test/')) continue;
     const isGuardFile = GUARD_FILE.test(path.basename(rel));
-    for (const name of exportNames(code)) {
-      if (!isFunctionExport(code, name)) continue;   // الثوابت مش حراس
-      const calls = callCount(all, name, rel);
-      if (calls === 0) dead.push({ file: rel, name: name, guardFile: isGuardFile, calls: 0 });
+    // التصديرات: من الـAST (نوع الدالة معروف) أو من النص لو الملف مش اتفسّر
+    const exps = v.ast ? A.exports(v.ast) : [...exportNames(v.code)].map((n) => ({ name: n, fn: isFunctionExport(v.code, n) }));
+    for (const ex of exps) {
+      if (!ex.fn) continue;   // الثوابت مش حراس
+      if (callsOf(ex.name, rel) === 0) dead.push({ file: rel, name: ex.name, guardFile: isGuardFile, calls: 0 });
     }
   }
   dead.sort((a, b) => (a.file + a.name).localeCompare(b.file + b.name));

@@ -17,6 +17,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { strip, walk } = require('./deadguards.js');
+const A = require('./astscan.js');   // محلّل AST حقيقي (acorn) — بديل الـregex بعد إعادة البناء
 
 const GLOBALS = new Set(['process', 'require', 'module', 'exports', '__dirname', '__filename', 'console', 'Buffer', 'global', 'globalThis', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'queueMicrotask', 'fetch', 'URL', 'URLSearchParams', 'TextEncoder', 'TextDecoder', 'AbortController', 'structuredClone', 'atob', 'btoa', 'Intl', 'performance', 'crypto', 'reportError', 'JSON', 'Math', 'Number', 'String', 'Boolean', 'Object', 'Array', 'Set', 'Map', 'WeakMap', 'WeakSet', 'Promise', 'Date', 'RegExp', 'Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'Symbol', 'BigInt', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURIComponent', 'decodeURIComponent', 'encodeURI', 'decodeURI', 'escape', 'unescape', 'AggregateError', 'Function', 'Proxy', 'Reflect', 'ArrayBuffer', 'Uint8Array', 'Int32Array', 'Float64Array', 'DataView', 'AsyncFunction', 'WebAssembly', 'localStorage', 'document', 'window', 'navigator', 'location', 'alert', 'confirm', 'prompt',
   'Audio', 'Blob', 'File', 'FileReader', 'FormData', 'MediaRecorder', 'MutationObserver', 'ResizeObserver',
@@ -155,6 +156,14 @@ function scan(root) {
   for (const rel of files) {
     let src = ''; try { src = fs.readFileSync(path.join(root, rel), 'utf8'); } catch (e) { continue; }
     if (src.length > 2_000_000) continue;   // الباندلات المترجمة مش شغلنا
+    // (١) AST حقيقي: acorn + تحليل نطاقات — مفيش regex ومفيش نص/تعليق بيدخل في العدّ
+    const parsed = A.parse(src);
+    if (parsed.ok) {
+      for (const f of A.freeNames(parsed.ast)) out.push({ file: rel, name: f.name, kind: 'undeclared', severity: 'block', line: f.line });
+      continue;
+    }
+    // (٢) احتياط: الملف مش قابل للتحليل (سكربت غريب/JSX) ⇒ الطريقة القديمة، ومتسجّلة
+    try { process.stderr.write('freevars: parse failed، تحليل نصي احتياطي ' + rel + ' — ' + parsed.error + '\n'); } catch (e) { }
     try { out.push(...checkFile(rel, src)); } catch (e) { try { process.stderr.write('freevars: تخطي ' + rel + ' — ' + ((e && e.message) || e) + '\n'); } catch (x) {} }
   }
   const seen = new Set(); const uniq = [];
