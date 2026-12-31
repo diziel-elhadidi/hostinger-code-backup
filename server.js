@@ -5098,6 +5098,9 @@ const SETTINGS_NOT_SAVED = [];
         out.review_note = 'سداد مورد فوق سقف التأكيد (' + _amt + ') — محتاج اعتماد شخص تاني';
       }
     }
+    // HAZARDOUS-CLIENT-ONLY (DEF-100): القاعدة كانت متحققة في التطبيق بس، فأي حد بيكلم الـAPI كان
+    // يقدر يسجّل شحنة خطرة. الفحص بقى على السيرفر في مسار الإنشاء (نفس دالة hazmat — مصدر واحد).
+    if (e === 'offers' && b && b.hazardous !== undefined) require('./hazmat').assertAllowed(b.hazardous, bad);
     reqPlaces(e, out, b);
     if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة
     if (e === 'offers') { const _ct2 = require('./creditterms').guardBody(u, out); if (_ct2) throw forbid(_ct2.message); }   // بند ٤١٣: مفيش آجل/قسط من غير صلاحية — حتى وقت الإنشاء
@@ -5178,6 +5181,8 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && String(b.status || '') === 'مقفلة مالياً' && !FIN_CLOSE_ROLES.includes(String(u.role || ''))) throw forbid('القفل المالي للحسابات أو الإدارة فقط');
     if (e === 'operations') docGateOp(b, ex);   // DOCSCORE-ENFORCE: إسناد عربية/سواق تحت الحد = مرفوض
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
+    // HAZARDOUS-CLIENT-ONLY (DEF-100): نفس الفحص على مسار التعديل — الـAPI مش باب خلفي
+    if (e === 'offers' && b && b.hazardous !== undefined) require('./hazmat').assertAllowed(b.hazardous, bad);
     reqPlaces(e, out, b);   // OFFER-PLACES-FREE-TEXT: نفس فحص المكان على مسار التعديل (كان على الإنشاء بس)
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
     // GPS-NUMBER-BY-OPS (٣٠ ديسمبر ٢٠٢٦): رقم جهاز التتبع بيتغيّر من المكتب بسبب مكتوب + سطر تدقيق.
