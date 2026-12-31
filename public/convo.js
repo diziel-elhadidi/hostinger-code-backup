@@ -181,7 +181,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const chat = h('div', { class: 'cv-chat' },
       h('div', { class: 'cv-hd' },
         h('div', { class: 'cv-av' }, ic('bot', 20)),
-        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, 'مساعد ديزيل'), h('small', { id: 'cv-state' }, h('span', { class: 'cv-dot' }), 'بيسأل السيرفر…')),
+        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, 'مساعد ديزل'), h('small', { id: 'cv-state' }, h('span', { class: 'cv-dot' }), 'بيسأل السيرفر…')),
         h('button', { class: 'cv-sidebtn', type: 'button', title: 'كيف تعمل المحادثة', onclick: () => { const sd = document.querySelector('.cv-side'); if (sd) sd.classList.toggle('cv-open'); } }, 'كيف تعمل'),
         h('button', { class: 'cv-ico', type: 'button', title: 'خيارات', 'aria-label': 'خيارات', onclick: () => toast('لا خيارات في هذه الشاشة بعد.') }, ic('more', 18)),
         h('button', { class: 'cv-ico', type: 'button', title: 'بحث في المحادثة', 'aria-label': 'بحث في المحادثة', onclick: () => toast('البحث في المحادثة لم يُوصل بعد.') }, ic('search', 18))),
@@ -210,7 +210,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           h('li', {}, h('i', {}, '5'), h('div', {}, h('b', {}, 'يتسجل'), ' — القرار والتنفيذ والإثبات في سجل واحد بالرقم.')))),
       h('div', { class: 'cv-s' },
         h('h4', {}, 'مستعرض'),
-        h('p', {}, 'تفتح منه أي موقع دون أن تترك ديزيل، ويستخدمه المساعد ويعرض لك الصفحة في المحادثة.'),
+        h('p', {}, 'تفتح منه أي موقع دون أن تترك ديزل، ويستخدمه المساعد ويعرض لك الصفحة في المحادثة.'),
         h('p', { style: 'margin-top:6px;color:#8a5a10' }, 'لم يُبنَ بعد — القسم موجود في الشريط فقط.')),
       h('div', { class: 'cv-s' }, h('h4', {}, 'آخر القرارات'), decBox));
     const side = h('div', { class: 'cv-side' }, h('div', { class: 'cv-shead' }, sideToggle), sideBody);
