@@ -771,8 +771,11 @@ function nextCode(e, row) {
   else if (e === 'ledger') { prefix = 'TX'; like = 'TX-%'; }
   else if (def.prefix) { prefix = def.prefix; like = prefix + '-%'; }
   else return null;
-  const r = db.prepare(`SELECT code FROM "${e}" WHERE code LIKE ? ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1`).get(like, prefix);
-  const n = r ? parseInt(r.code.slice(prefix.length + 1), 10) + 1 : 1;
+  // PARTY-CODE-NAN (٣١ ديسمبر ٢٠٢٦): صف قديم بكود مش على نمط <بادئة>-<رقم> (زي CD-LEGACY) كان بيخلي
+  // parseInt يرجّع NaN ⇒ الكود الجديد «CD-NaN». الترقيم بقى بيتحسب على الأكواد الرقمية بس، وغير الرقمي = ١.
+  const r = db.prepare(`SELECT code FROM "${e}" WHERE code LIKE ? AND CAST(substr(code, length(?)+2) AS INTEGER) > 0 ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1`).get(like, prefix, prefix);
+  const _n = r ? parseInt(String(r.code).slice(prefix.length + 1), 10) : 0;
+  const n = Number.isFinite(_n) && _n > 0 ? _n + 1 : 1;
   return `${prefix}-${pad(n, e === 'ledger' ? 5 : e === 'offers' ? 6 : 3)}`;   // 2026-12-06: الطلبات 6 أرقام
   });
 }

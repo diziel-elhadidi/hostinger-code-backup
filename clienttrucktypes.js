@@ -7,7 +7,11 @@
 // الحارس ده للإنشاء والتعديل بس. ممنوع تستخدمه في قراءة أو تصدير رحلة موجودة.
 // ============================================================================
 const HIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
-const ALLOWED_HINT = 'المتاح: ترلة (ستارة · جوانب · فرش · مبردة · لوبد) · نقل ربع · جامبو · ديل · ونش / رافعة';
+// TRUCK-TYPES-ONE-SOURCE (٣١ ديسمبر ٢٠٢٦): الرسالة كانت بتسرد قايمة قديمة («ترلة ستارة · جوانب…»)
+// غير قايمة محمد المعتمدة اللي meta بيعرضها للعميل ⇒ العميل يشوف «ستائر · جامبو · مبردة» ويترفض برسالة
+// بتطلب أسماء تانية. المصدر الواحد = meta.DEFAULT_LISTS.truck_types.
+const APPROVED_TRUCK_TYPES = (() => { try { const l = require('./meta').DEFAULT_LISTS.truck_types; return Array.isArray(l) && l.length ? l : []; } catch (e) { return []; } })();
+const ALLOWED_HINT = 'المتاح: ' + (APPROVED_TRUCK_TYPES.length ? APPROVED_TRUCK_TYPES.join(' · ') : 'جامبو · مبردة · ستائر · جوانب · مسطح · كونتر صب · لوبيد');
 
 function hiddenIn(v) {
   const s = String(v == null ? '' : v);
@@ -36,4 +40,4 @@ function clientTruckSpecs(specs) {
   return out;
 }
 
-module.exports = { HIDDEN, ALLOWED_HINT, hiddenIn, assertClientTruckType, clientTruckTypes, clientTruckSpecs };
+module.exports = { HIDDEN, ALLOWED_HINT, APPROVED_TRUCK_TYPES, hiddenIn, assertClientTruckType, clientTruckTypes, clientTruckSpecs };

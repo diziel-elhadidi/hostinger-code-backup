@@ -80,14 +80,18 @@ function verify(code, kind) {
 }
 
 // UJ-AQA-6 / UJ-AQD-6: الاستمرارية — نقلات في آخر n شهور، الشهور النشطة، آخر نقلة، خطر التوقف
-function continuity(code, months, kind) {
+function continuity(code, months, kind, todayIn) {
   const a = recordOf(code, kind); if (!a) return { ok: false, why: 'السجل غير موجود' };
   const n = Math.min(Math.max(+months || 6, 1), 24);
   const trips = tripsOf(code, kind).filter((t) => t.executed && t.date);
-  const today = todayISO();
+  const today = String(todayIn || todayISO()).slice(0, 10);
+  // UJ-AQA-6 (٣١ ديسمبر ٢٠٢٦): الشهور كانت بتتحسب بـsetUTCMonth على **تاريخ النهارده**، فلو النهارده
+  // ٢٩/٣٠/٣١ الشهر المستهدف مايكونش فيه اليوم ده فيتدحرج للشهر اللي بعده ⇒ مفتاحين لنفس الشهر وشهر
+  // ناقص ⇒ active_months بيطلع ١ بدل ٢ (والـUJ-AQA-4/5 بيقيسوا عليه). الحساب بقى على أول الشهر.
   const buckets = {};
+  const d0 = new Date(today + 'T00:00:00Z');
   for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(today + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i);
+    const d = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - i, 1));
     buckets[d.toISOString().slice(0, 7)] = 0;
   }
   for (const t of trips) { const m = t.date.slice(0, 7); if (m in buckets) buckets[m]++; }

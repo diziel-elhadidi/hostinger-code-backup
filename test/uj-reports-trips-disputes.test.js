@@ -87,7 +87,10 @@ const inc = (code, type, status, op) => D.db.prepare('INSERT INTO incidents(code
     ok(ST.recordEnd('OP-E1', { user: 'qa' }) === true, 'الانتهاء ماتسجلش');
     ok(ST.has('OP-E1', ST.NUM.END) === true && ST.has('OP-E1', ST.NUM.COLLECT) === true, 'الانتهاء أو التحصيل التلقائي ناقص في السجل');
     ok(ST.stageNoOf({ code: 'OP-E1', status: 'مقفلة مالياً' }) === 15, 'مرحلة النقلة المقفلة مش ١٥');
-    ok(ST.stageNoOf({ code: 'OP-NEW', status: 'تم التسليم' }) === 13, 'نقلة مسلّمة من غير سجل اتحسبت انتهاء');
+    // TRIP-STAGE-LOG-EMPTY (٣١ ديسمبر ٢٠٢٦، قرار main): سجل الأحداث هو المصدر — نقلة بلا أحداث = ١،
+    // والحالة مؤشر (stageIndicatorOf) مش مصدر. الفحص القديم كان بيشترط ١٣ من الحالة نفسها.
+    ok(ST.stageNoOf({ code: 'OP-NEW', status: 'تم التسليم' }) === 1, 'نقلة بلا أحداث = مرحلة ١ (السجل هو المصدر)');
+    ok(ST.stageIndicatorOf({ code: 'OP-NEW', status: 'تم التسليم' }) === 13, 'والحالة «تم التسليم» لسه مؤشر ١٣');
   });
 
   // ================= UJ-DISP-11-12: نزاع مالي بيمنع القفل =================
