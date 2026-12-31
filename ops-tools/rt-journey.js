@@ -68,7 +68,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   const ref = 'TEST-' + TAG;
   const stamp = String(Date.now()).slice(-6);
   const phone = '0100' + stamp + '1';
-  const nid = '2900101' + stamp + '01';
+  const nid = '29001011' + stamp.slice(0, 6);   // ١٤ رقم بالظبط (NID_INVALID ٤٢٢ لو زيادة/ناقص)
   let client = null, offer = null, op = null;
 
   // ---- العميل
@@ -118,7 +118,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   // ---- عربية وسواق TEST (قبل تحويل الطلب لنقلة)
   let truck = null, driver = null, owner = null;
   await step('T1', 'مالك عربية TEST', async () => {
-    const r = await call('POST', '/api/parties', { name: 'مالك ' + ref, type: 'مالك سيارة', status: 'نشط', client_class: 'فرد', phone: '0110' + stamp + '1', national_id: '2900102' + stamp + '01', is_test: 1, notes: ref });
+    const r = await call('POST', '/api/parties', { name: 'مالك ' + ref, type: 'مالك سيارة', status: 'نشط', client_class: 'فرد', phone: '0110' + stamp + '1', national_id: '29001012' + stamp.slice(0, 6), is_test: 1, notes: ref });
     owner = codeOf(r);
     return ok2('/api/parties', r, { owner });
   });
@@ -134,7 +134,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
   });
   await step('T3', 'سواق TEST', async () => {
     const r = await call('POST', '/api/drivers', {
-      name: 'سواق ' + ref, phone: '0120' + stamp + '1', national_id: '2900103' + stamp + '01',
+      name: 'سواق ' + ref, phone: '0120' + stamp + '1', national_id: '29001013' + stamp.slice(0, 6),
       status: 'نشط', license_no: 'LIC-TEST-' + stamp, license_exp: new Date(Date.now() + 300 * 864e5).toISOString().slice(0, 10),
       is_test: 1, notes: ref,
     });
@@ -144,7 +144,7 @@ const codeOf = (r) => j(r).code || (j(r).row && j(r).row.code) || (j(r).op && j(
 
   // ---- النقلة
   await step('P1', 'تحويل الطلب لنقلة', async () => {
-    const r = await call('POST', '/api/operations', Object.assign({ offer, client, price: 9000, is_test: 1, notes: ref }, truck ? { truck } : {}, driver ? { driver } : {}));
+    const r = await call('POST', '/api/operations', Object.assign({ offer, client, price: 9000, is_test: 1, notes: ref, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20 }, truck ? { truck } : {}, driver ? { driver } : {}));
     op = codeOf(r);
     return ok2('/api/operations', r, { op });
   });

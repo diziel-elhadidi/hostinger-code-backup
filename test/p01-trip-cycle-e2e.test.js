@@ -274,9 +274,9 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   await step('A17', 'سداد باقي الفاتورة', async () => {
     const r = await pay(tripCode, 20000, 'PAY-C1');
     try { D.bump(); } catch (e) {}
-    const led = D.db.prepare('SELECT type,party,net,cur,operation FROM ledger WHERE operation=?').all(tripCode);
+    const led = D.db.prepare('SELECT type,party,net,currency,operation FROM ledger WHERE operation=?').all(tripCode);
     let cm = null; try { cm = require('./../compute').computeAll().maps.ops.get(tripCode); } catch (e) {}
-    return { ok: r.status === 200, detail: S(r) + ' · ledger=' + JSON.stringify(led) + ' · camt=' + (cm && cm.camt) + ' client=' + (cm && cm.client) };
+    return { ok: r.status === 200, detail: S(r) + ' · ledger=' + JSON.stringify(led) + ' · camt=' + (cm && cm.camt) + ' client=' + (cm && cm.client) + ' · aud=' + JSON.stringify(D.db.prepare("SELECT action,detail FROM audit WHERE action LIKE 'payment_ledger%' ORDER BY id DESC LIMIT 2").all()) };
   });
 
   await step('A14a', 'رفع مستند POD على النقلة (المسار الحقيقي)', async () => {
@@ -303,13 +303,12 @@ const pay = (code, amount, ref) => H.call('POST', '/api/payments', { cookie: ACC
   });
 
   await step('A16b', 'سداد باقي إجمالي الفاتورة (لتحصيل كامل قبل القفل)', async () => {
-    const inv = D.db.prepare('SELECT invoice_no,total FROM invoices WHERE op_code=? ORDER BY id DESC').get(tripCode);
-    let got2 = 0; try { const c3 = require('./../compute').computeAll().maps.ops.get(tripCode); got2 = Number(c3 && c3.camt) || 0; } catch (e) { got2 = 0; }
-    const rest = Math.max(0, Math.round((Number(inv && inv.total) || 0) - got2));
-    if (!rest) return { ok: true, detail: 'مفيش فرق — المحصل يغطي إجمالي الفاتورة (' + (inv && inv.total) + ')' };
+    let got2 = 0, cinv = 0; try { const c3 = require('./../compute').computeAll().maps.ops.get(tripCode); got2 = Number(c3 && c3.camt) || 0; cinv = Number(c3 && c3.cinv) || 0; } catch (e) { got2 = 0; }
+    const rest = Math.max(0, Math.round(cinv - got2));
+    if (!rest) return { ok: true, detail: 'مفيش فرق — المحصل يغطي إجمالي الفاتورة (' + cinv + ')' };
     const r = rest > 0 ? await pay(tripCode, rest, 'PAY-C1-VAT') : { status: 200, body: 'already paid' };
     try { D.bump(); } catch (e) {}
-    return { ok: r.status === 200, detail: 'total=' + (inv && inv.total) + ' collected=' + got2 + ' rest=' + rest + ' · ' + S(r) };
+    return { ok: r.status === 200, detail: 'cinv=' + cinv + ' collected=' + got2 + ' rest=' + rest + ' · ' + S(r) };
   });
 
   await step('A15b', 'اعتماد الإدارة للنقلة (approval=معتمد)', async () => {
