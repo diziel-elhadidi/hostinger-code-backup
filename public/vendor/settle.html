@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تسوية آخر الشهر مع المزود</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-settle">
+  <header class="vhead">
+    <h1>تسوية آخر الشهر مع المزود</h1>
+    <p class="vsub">القفل بيعمل قيد محاسبي حقيقي مرة واحدة لكل مزود وشهر، وبيتبعت كشف الحساب للمزود.</p>
+    <div class="vbar">
+      <input id="party" placeholder="كود المزود (SP-...)" aria-label="كود المزود">
+      <input id="period" placeholder="الفترة (YYYY-MM)" aria-label="الفترة">
+      <button id="statement" class="vbtn">اعرض كشف الحساب</button>
+      <button id="close" class="vbtn primary">اقفل التسوية</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <section id="sum" class="vlist"></section>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/settle.js"></script>
+</body>
+</html>
