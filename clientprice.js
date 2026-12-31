@@ -183,7 +183,7 @@ function buildPrice(input, ctx) {
   const insurance = (() => { try { return require('./pricelayer').insuranceOn() ? +insR.value : 0; } catch (e) { return +insR.value; } })();
   const adminPctR = resolveComponent('admin_pct', c, i.admin_pct, require('./pricelayer').settingsAdminPct());
   // (٨) الضرائب — نسبة
-  const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? 0.14); } catch (e) { return 0.14; } })());
+  const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? require('./ratedefaults').DEFAULT_VAT_RATE); } catch (e) { return require('./ratedefaults').DEFAULT_VAT_RATE; } })());
 
   const extrasSum = +(roadR.value + detR.value + exR.value + clientBorne).toFixed(2);
   // سعر الاتفاق: عرض مقبول > (نولون مكتوب بإيد + الإضافات) > مفيش سعر متفق (يتبني بالـgross-up)

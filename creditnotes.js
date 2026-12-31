@@ -106,9 +106,11 @@ function create(input, u, opts) {
   if (!party) { const e = new Error('حدد العميل'); e.status = 400; throw e; }
   const subtotal = r2(b.subtotal != null ? b.subtotal : b.amount);
   if (!(subtotal > 0)) { const e = new Error('اكتب مبلغ الإشعار قبل الضريبة (أكبر من صفر)'); e.status = 400; throw e; }
-  const vatRate = b.vat_rate == null || b.vat_rate === '' ? 0 : N(b.vat_rate);
-  if (vatRate < 0 || vatRate >= 100) { const e = new Error('نسبة الضريبة من صفر لأقل من ١٠٠'); e.status = 400; throw e; }
-  const vat = r2(subtotal * vatRate / 100);
+  // ٣١ ديسمبر ٢٠٢٦ (توحيد الوحدة): vat_rate بيتخزن **كسر** زي باقي النظام (٠٫١٤ = ١٤٪).
+  const _vatIn = b.vat_rate == null || b.vat_rate === '' ? null : require('./pct').parsePctInput(b.vat_rate);
+  const vatRate = _vatIn == null ? 0 : (_vatIn.ok ? _vatIn.value : NaN);
+  if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate >= 1) { const e = new Error('نسبة الضريبة كسر من صفر لأقل من ١ (٠٫١٤ = ١٤٪)'); e.status = 400; throw e; }
+  const vat = r2(subtotal * vatRate);
   const total = r2(subtotal + vat);
   const date = String(b.issue_date || today()).slice(0, 10);
   const cur = String(b.currency || 'جنيه').slice(0, 12);
