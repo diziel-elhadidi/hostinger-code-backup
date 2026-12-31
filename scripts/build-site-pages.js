@@ -56,8 +56,8 @@ const header = (slug) => `<body class="brand lx">
 ${NAV.map(([h, t]) => `      <a href="${h}"${h === '/' + slug ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('\n')}
     </nav>
     <span class="sp"></span>
-    <a class="btn line dz-login-btn" href="https://dashboard.diziel.app/index.html#login">تسجيل الدخول</a>
-    <a class="btn gold dz-signup-btn" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
+    <a class="btn line dz-login-btn" href="/index.html#login">تسجيل الدخول</a>
+    <a class="btn gold dz-signup-btn" href="/index.html#signup">اطلب رحلة</a>
   </header></div>`;
 
 const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
@@ -77,7 +77,7 @@ const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
 `;
 
 const cta = (extra) => `  <div class="sp-cta">
-    <a class="btn purple" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
+    <a class="btn purple" href="/index.html#signup">اطلب رحلة</a>
     <a class="btn line" href="/calculator">احسب السعر</a>${extra ? '\n    ' + extra : ''}
   </div>`;
 
@@ -105,8 +105,8 @@ const qf = () => `  <form class="sp-qf" id="qf" novalidate>
     <div class="sp-qf-r"><label for="qf-cargo">نوع البضاعة <b>*</b></label><input id="qf-cargo" name="cargo" required></div>
     <div class="sp-qf-r"><label for="qf-route">الخط (من ← إلى) <b>*</b></label><input id="qf-route" name="route" placeholder="القاهرة ← الإسكندرية" required></div>
     <p class="sp-qf-err" id="qf-err" role="alert" hidden></p>
-    <button class="btn purple" type="submit">أرسل التأهيل على الإيميل</button>
-    <p class="sp-qf-note">بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
+    <button class="btn purple" type="submit">أرسل التأهيل على واتساب</button>
+    <p class="sp-qf-note" id="qf-note">بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
   </form>
   <script>(function(){var f=document.getElementById('qf');if(!f)return;
 f.addEventListener('submit',function(e){e.preventDefault();
@@ -122,7 +122,15 @@ else if(!rt)msg='اكتب الخط.';
 if(msg){err.textContent=msg;err.hidden=false;return;}
 err.hidden=true;
 var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('\n');
-window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);});})();</script>`;
+fetch('/api/public').then(function(r){return r.json();}).then(function(j){
+  // UI-195 (قرار محمد ٢٥ ديسمبر): الزرار بيفتح واتساب فعلًا، ولو مفيش رقم مضبوط بيقولها ويحوّل على الإيميل.
+  var n=String((j&&(j.emergency_whatsapp||j.company_phone))||'').replace(/\\D/g,'');
+  if(n.indexOf('0')===0)n='2'+n;
+  if(n.length>=10){ window.location.href='https://wa.me/'+n+'?text='+encodeURIComponent(t); return; }
+  var b=document.querySelector('#qf button[type=submit]'); if(b) b.textContent='أرسل التأهيل على الإيميل';
+  var nt=document.getElementById('qf-note'); if(nt) nt.textContent='مفيش رقم واتساب مضبوط دلوقتي — بنبعت على الإيميل. مفيش بيانات بتتحفظ على الموقع.';
+  window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t);
+}).catch(function(){ window.location.href='mailto:diziel.eg@gmail.com?subject='+encodeURIComponent('RFQ')+'&body='+encodeURIComponent(t); });});})();</script>`;
 
 // ======================= المحتوى =======================
 const CARGO = [
