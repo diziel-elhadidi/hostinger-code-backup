@@ -61,6 +61,23 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n').toS
   const g = DS.gate('parties', PC);
   ok('بوابة الوثائق: الورقة مش «معلّقة» بعد الاعتماد', !(g.pending || []).includes('بطاقة الرقم القومي'), { pending: g.pending, missing: g.missing, score: g.score });
 
+  // ٧) شرط القبول: بعد ما أوراق العميل ترفع وتتعتمد ⇒ تسعير الطلب ٢٠٠ مش ٤٠٩
+  {
+    // الأوراق المطلوبة للعميل (شركة) من مصدر واحد: reqquote.clientDocs ← idverify.requirements
+    const RQ = require('../reqquote');
+    const need = (() => { const d = RQ.clientDocs(PC); return (d.missing || []).concat(d.unapproved || []); })();
+    for (const k of need) {
+      const u1 = await H.call('POST', '/api/party-docs', { cookie: ckOps, body: { party: PC, name: 'doc.pdf', kind: k, data: PDF } });
+      let u1b = {}; try { u1b = JSON.parse(u1.body); } catch (e) {}
+      if (u1b.id) await H.call('POST', '/api/party-docs/decide/' + u1b.id, { cookie: ckOps, body: { ok: true } });
+    }
+    D.db.prepare('INSERT INTO offers(code,date,client,from_place,to_place,status,approval,price,currency,unit,calc,trucks_needed,deliver_by,sales_emp,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run('OF-SD1', t.slice(0, 10), PC, 'القاهرة', 'أسيوط', 'جديد', 'بانتظار الموافقة', null, 'جنيه', 'عربية', 'بالنقلة (مبلغ مقطوع)', 1, '2027-12-30', 'EM-002', t);
+    D.bump();
+    const pr = await H.call('POST', '/api/orderflow/price/OF-SD1', { cookie: ckSales, body: { price: 50000, reason: 'تسعير بعد اعتماد أوراق العميل' } });
+    ok('تسعير طلب عميل جديد بعد اعتماد أوراقه = ٢٠٠ مش ٤٠٩', pr.status === 200, pr.status + ' ' + String(pr.body).slice(0, 200));
+  }
+
   console.log('\n' + (fail ? ('FAIL ' + fail + ' من ' + (pass + fail)) : ('كلّه نجح (' + pass + ')')));
   H.done(null, { pass });
 })().catch((e) => { console.log('✗ الفحص وقع — ' + String((e && e.stack) || e)); H.done(null, { pass: 0, fail: 1 }); });

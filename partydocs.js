@@ -26,6 +26,9 @@ function clientKinds() {
   try {
     const R = require('./docreq');
     const out = ['بطاقة الرقم القومي'];
+    // STAFF-PARTY-DOCS (٣١ ديسمبر ٢٠٢٦): أوراق الشركة اللي بوابة الوثائق بتطلبها كانت **مش** في القايمة،
+    // فالتشغيل ماكانش يقدر يرفعها (KIND_NOT_ALLOWED) ⇒ وثائق العميل ما بتعدّيش أبدًا ⇒ التسعير ٤٠٩.
+    for (const k of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الممثل القانوني', 'عقد التوريد الموقّع']) if (out.indexOf(k) < 0) out.push(k);
     for (const k of [R.CLIENT_SERVICE_CONTRACT, R.CREDIT_ACK, R.NDA]) if (k && out.indexOf(k) < 0) out.push(k);
     out.push(OTHER);
     return out;
