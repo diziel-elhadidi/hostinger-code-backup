@@ -1565,14 +1565,9 @@ module.exports.localTables = function () { return Array.from(LOCAL_TABLES).sort(
 // SAMPLE_STORE_20261214: مخزن البيانات المقترحة — في قاعدة الداشبورد المحلية، لا في قاعدة الأوبس.
 // بتظهر بس على شاشة عدد صفوفها الحقيقي صفر، وبتتحسب وقت العرض.
 try { db.exec('CREATE TABLE IF NOT EXISTS dash_sample (entity TEXT PRIMARY KEY, payload TEXT NOT NULL, at TEXT)'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:924' }); }
-module.exports.sampleRows = function (entity) {
-  try {
-    const r = db.prepare('SELECT payload FROM dash_sample WHERE entity=?').get(String(entity));
-    if (!r) return null;
-    const a = JSON.parse(r.payload);
-    return Array.isArray(a) ? a : null;
-  } catch (e) { return null; }
-};
+// SAMPLE-ROWS-IN-PROD-DATA (٣١ ديسمبر ٢٠٢٦، قرار محمد «البيانات كأنها حقيقية مش موسومة»):
+//   صفوف العيّنة اتشالت خالص — الجدول الفاضي بيرجع [] والشاشة تقول «مفيش بيانات» بصراحة.
+module.exports.sampleRows = function () { return null; };
 require('./marksfilter')(module.exports);
 // تاريخ القاهرة (YYYY-MM-DD) — 2026-12-23: تيست uj-quote-withdraw-notify بينادي db.todayISO
 module.exports.todayISO = function todayISO() {

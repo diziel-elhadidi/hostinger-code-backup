@@ -4517,7 +4517,7 @@ const SETTINGS_NOT_SAVED = [];
   // ---- supplier change requests (custom) ----
   if (p[0] === 'supplier_change_requests') {
     const def = M.entities.supplier_change_requests; if (!def.read.includes(u.role)) throw forbid();
-    if (method === 'GET') { const _rows = K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)); if (!_rows.length && typeof D.sampleRows === 'function') { const _s = D.sampleRows('supplier_change_requests'); if (_s && _s.length) return send(res, 200, _s.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); } return send(res, 200, _rows); }
+    if (method === 'GET') { const _rows = K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)); return send(res, 200, _rows); }
     if (method === 'POST' && !p[1]) {
       if (!def.create.includes(u.role)) throw forbid(); const b = await readBody(req); const c = K.computeAll(); const t = c.maps.trk.get(b.truck); if (!t) throw bad('الشاحنة غير موجودة');
       const ns = c.maps.par.get(b.new_supplier); if (!ns || ns.type !== 'مورد') throw bad('المورد الجديد غير صحيح'); if (!AP.isApproved(ns)) throw bad('المورد الجديد غير معتمد من الإدارة بعد'); if (ns.code === t.supplier) throw bad('هذا هو المورد الحالي بالفعل'); if (!String(b.reason || '').trim()) throw bad('اكتب سبب التغيير');
@@ -4993,7 +4993,7 @@ const SETTINGS_NOT_SAVED = [];
   // brief لوحده بس هو اللي بيتفعّل؛ مع أي باراميتر تاني (per/page/q/f./sort/flt) الرد زي ما هو بالحرف.
   const BRIEF_COLS = { operations: ['id', 'code', 'status', 'client', 'client_name', 'client_type', 'sales_emp_name', 'ops_emp_name', 'from_place', 'to_place', 'start_date', 'date', 'truck', 'trailer_code', 'plate', 'driver', 'driver_name', 'supplier', 'supplier_name', 'cargo', 'tons', 'client_price', 'is_test', '_arch'] };
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
-    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
+    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u)));
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
