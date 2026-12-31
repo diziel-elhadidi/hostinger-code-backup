@@ -138,6 +138,20 @@ function build(ownerPrice, opts) {
   // ٣١ ديسمبر ٢٠٢٦ (قرار main): client_price = اللي العميل بيدفعه فعلاً قبل الضريبة — الإداري والتأمين جوّاه.
   //   سعر النقل قبل الإداري ليه حقل لوحده (freight_price) — مفيش اسم واحد لرقمين.
   const clientPrice = r2(clientFreight + admin);
+  // ٣١ ديسمبر ٢٠٢٦ (SHARES-MUST-CLOSE): لو النسب بعد أي تجاوز مابتقفلش الهوية
+  //   (مالك + تأمين + ديزل + وكيل = ١ + الإداري من الأساس B) ⇒ رفض التجاوز برسالة واضحة.
+  //   ممنوع نعدّل سعر العميل صامت ولا نوزّع الفرق على حد. استثناء واحد: التأمين المقفول صريح
+  //   (مفتاح قديم) — ساعتها العميل بيدفع أقل بالفعل والهوية مش مقصودة أصلاً.
+  const _sumPct = r2(c.owner + (c.ins_off ? 0 : c.ins_reserve) + c.diesel + c.agent);
+  const _targetPct = r2(1 + c.admin);
+  if (!c.ins_off && Math.abs(_sumPct - _targetPct) > 0.0005) {
+    return {
+      ok: false, code: 'SHARES_NOT_CLOSING', base_b: B, client_price: clientPrice,
+      sum_pct: _sumPct, target_pct: _targetPct, gap_pct: r2(_sumPct - _targetPct),
+      pct: { owner: c.owner, ins_reserve: c.ins_reserve, diesel: c.diesel, agent: c.agent, admin: c.admin },
+      message: 'النسب بعد التعديل مابتقفلش: مالك + تأمين + ديزل + وكيل = ' + _sumPct + ' ولازم يساوي ١ + الإداري = ' + _targetPct + ' — فرق ' + r2(_sumPct - _targetPct) + '. عدّل النسب لحد ما تقفل.',
+    };
+  }
   const preVat = r2(clientPrice + extras);
   const vat = r2(preVat * c.vat);
   const total = r2(preVat + vat);
