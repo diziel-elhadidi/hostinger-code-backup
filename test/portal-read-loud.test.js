@@ -101,7 +101,9 @@ const ctx = {
 
   t('المطالبة نفسها لسه ظاهرة (العميل شايف بياناته)', () => {
     ok(body.code === CLAIM, 'كود المطالبة ' + JSON.stringify(body.code));
-    ok(Array.isArray(body.files), 'files مش مصفوفة');
+    // ⚠️ الرد مفيهوش حقل `files` — المرفقات بتتدمج في `docs` (portal.js:2144: `docs: legacy.concat(files)`).
+    //   الفحص القديم كان بيقيس حقل مش موجود، فكان بيفشل حتى والكود سليم.
+    ok(Array.isArray(body.docs), 'docs مش مصفوفة — الشكل الفعلي: ' + JSON.stringify(Object.keys(body || {})));
   });
 
   console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');

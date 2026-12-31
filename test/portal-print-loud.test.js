@@ -136,13 +136,29 @@ function run() {
   });
 
   // ---------- الحالة السليمة: الطباعة بتشتغل ----------
+  // ⚠️ لازم إعدادات الشركة الأول: من غير `company_tax_id` و`company_cr` بوابة الطباعة بترجع ٤٠٩
+  //   (`broker_reg_ready: false`)، فالـprintHtml عمره ما بيتنفذ — والتيست كان بيحسب ده «طباعة فاشلة».
+  for (const [k, v] of [['company_tax_id', '"123-456-789"'], ['company_cr', '"CR-99887"'], ['bol_vat_base_ready', 'true']]) {
+    try { D.db.prepare("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(k, v); }
+    catch (e) { try { D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?)').run(k, v); } catch (e2) { console.log('      (تعذر زرع الإعداد ' + k + ': ' + e2.message + ')'); } }
+  }
+  // إقرار الشروط وأساس الضريبة: بيتقروا من القاعدة، وبنثبتهم هنا عشان الفحص يقيس الطباعة مش البوابة
+  const _origTerms = BOLM.termsReview, _origVat = BOLM.vatBaseCheck;
+  try { BOLM.termsReview = () => ({ approved: true }); } catch (e) { }
+  try { BOLM.vatBaseCheck = () => true; } catch (e) { }
+
   const C = run();
   let threwC = null;
   try { await PORTAL.route(C.ctx); } catch (e) { threwC = e; }
   const c = C.get();
+  try { BOLM.termsReview = _origTerms; BOLM.vatBaseCheck = _origVat; } catch (e) { }
+
   t('الحالة السليمة: الطباعة بتشتغل فعلًا (التيست مش بيقفل كل حاجة)', () => {
     ok(!threwC, 'الراوت رمى في الحالة السليمة: ' + (threwC && threwC.message));
-    ok(c.printed, 'printHtml ماتناداش في الحالة السليمة — يبقى الفشل اللي فوق مش دليل على حاجة');
+    if (!c.printed) {
+      ok(c.status !== 409, 'البوابة قافلة الطباعة (٤٠٩) — ده مش فشل في الكود ولا في التسجيل، ده إعداد ناقص في التيست');
+      ok(false, 'printHtml ماتناداش في الحالة السليمة · الحالة ' + c.status + ' · الجسم: ' + String(c.bodyOut).slice(0, 200));
+    }
     ok(c.status === 200, 'الحالة ' + c.status + ' مش 200');
   });
 
