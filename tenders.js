@@ -262,7 +262,20 @@ function convert(t, b, u, bad) {
     for (const x of list) {
       const price = Number(x.awarded_price != null && x.awarded_price !== '' ? x.awarded_price : x.unit_price) || null;
       // 2026-12-25 (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS): حارس واحد قبل الحفظ.
-      require('./createguard').guard(cl.code, u, x || {}, { value: Number(price) || 0, where: 'tenders.convert' });   // شرط الدفع من سطر المناقصة
+      // DEF-087 (٣١ ديسمبر ٢٠٢٦ — رد لثقب، مش قاعدة جديدة): البوابة كانت بتتنادى **بلا شرط دفع** لأن بند المناقصة
+      // مالوش حقل شرط دفع، فكل مناقصة بتتحسب كاش ⇒ عميل آجل فوق حده بيعدّي من غير ما البوابة تشوف حده.
+      // المصدر زي transportplans.js:414: شرط دفع عقد العميل لو موجود، وإلا من أيام الائتمان المتفق عليها
+      // (صفر يوم = كاش زي ما النظام بيعرّفه). الافتراضي «صفر ائتمان» ما اتغيّرش — الثقب اللي اتسد هو تجاهل الشرط.
+      const _payTerms = (() => {
+        try {
+          const _db = require('./db').db;
+          const c = _db.prepare("SELECT pay_terms FROM client_contracts WHERE UPPER(COALESCE(party_code,''))=UPPER(?) AND COALESCE(status,'')<>'ملغى' ORDER BY id DESC LIMIT 1").get(String(cl.code));
+          if (c && String(c.pay_terms || '').trim()) return String(c.pay_terms).trim();
+          const pp = _db.prepare('SELECT credit_days FROM parties WHERE code=?').get(String(cl.code));
+          return (+(pp && pp.credit_days) || 0) > 0 ? 'آجل' : 'كاش';
+        } catch (e) { return null; }
+      })();
+      require('./createguard').guard(cl.code, u, x || {}, { value: Number(price) || 0, where: 'tenders.convert', payTerms: _payTerms });
       const code = D.insert('offers', {
         date: start, client: cl.code, from_place: x.from_place || null, to_place: x.to_place || null,
         cargo: x.cargo || null, truck_type: x.truck_type || null, tons: x.tons || null,
