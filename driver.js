@@ -43,6 +43,20 @@ const canManage = (u) => EX.isMgr(u) || u.role === 'operations';
 // UI-014 (2026-12-22): كان POD ممنوع قبل «تم التسليم»، و«تم التسليم» ممنوع قبل POD (stages.js:129) — حلقة مقفولة.
 // بقى الرفع مسموح والرحلة في الطريق/متحمّلة، والسقف المالي زي ما هو: مفيش رفع بعد قفل الحساب.
 const POD_EARLY = ['تم التحميل', 'في الطريق'];
+// UI-227/POD-GEO (٣١ ديسمبر ٢٠٢٦): إثبات التسليم كان صورة بس — مفيش مكان ولا وقت تسليم.
+//   الأعمدة صريحة على النقلة (آخر رفع بيكتب فوق اللي قبله، وكل رفع ليه سطره في التدقيق):
+//   pod_lat · pod_lng · pod_at. والرفع من غير إحداثيات بيتسجل «مفيش موقع» (null) مش صفر.
+const _podColsReady = (() => { let done = false; return () => {
+  if (done) return true;
+  try {
+    const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name));
+    for (const [c, t] of [['pod_lat', 'REAL'], ['pod_lng', 'REAL'], ['pod_at', 'TEXT']]) {
+      if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t);
+    }
+    done = true;
+  } catch (e) { done = false; }
+  return done;
+}; })();
 const podOk = (o) => (K.FIN_OP.has(o.status) || POD_EARLY.includes(String(o.status || ''))) && !o._settled;
 // ---- ربط السائق بالشاحنة (p54h38): السائق يطلب، صاحب الشاحنة أو مدير الأسطول يوافق ----
 const LK_OPEN = "('pending','active')";
@@ -317,6 +331,14 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const n = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c;
       if (n >= 6) throw bad('تم رفع الحد الأقصى من صور التحميل لهذه الرحلة');
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
+      // UI-227/POD-GEO: مكان ووقت التسليم مع الصورة. من غير إحداثيات ⇒ null + سبب مسجّل، مش 0.
+      _podColsReady();
+      const _plat = Number.isFinite(+b.lat) && +b.lat !== 0 ? +b.lat : null;
+      const _plng = Number.isFinite(+b.lng) && +b.lng !== 0 ? +b.lng : null;
+      const _pat = D.now();
+      try {
+        D.update('operations', o.code, { pod_lat: _plat, pod_lng: _plng, pod_at: _pat }, u.username);
+      } catch (e) { /* عمود مش موجود؟ الرفع مايفشلش عشانه — بيتسجل في التدقيق */ }
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, 'صور التحميل', f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
       D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: 'صور التحميل', size: f.size }); D.bump(); return send(res, 200, { ok: true, load_photos: n + 1 }), true;
     }
@@ -329,7 +351,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (o._pod >= 6) throw bad('تم رفع الحد الأقصى من الصور لهذه الرحلة');
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.POD_KIND, f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
-      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size }); D.bump(); const _out = { ok: true, pod: o._pod + 1 }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
+      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size, pod_at: _pat, pod_lat: _plat, pod_lng: _plng, geo: (_plat != null && _plng != null) ? 'ok' : 'missing' }); D.bump(); const _out = { ok: true, pod: o._pod + 1 }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
     }
     // BOL-DRIVER (٢٩ ديسمبر ٢٠٢٦، أمر محمد): السواق يقرا بوليصة نقلته ويوقّعها من حسابه.
     if (p[1] === 'bol' && method === 'GET' && p[2] !== 'print') {

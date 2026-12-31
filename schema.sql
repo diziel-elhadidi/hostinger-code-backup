@@ -1935,6 +1935,10 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "cancel_fee_basis" TEXT,
   "cancel_fee_state" TEXT,
   "load_arrived_at" TEXT,
+  -- UI-227/POD-GEO (٣١ ديسمبر ٢٠٢٦): مكان ووقت إثبات التسليم — آخر رفع بيكتب فوق اللي قبله
+  "pod_lat" REAL,
+  "pod_lng" REAL,
+  "pod_at" TEXT,
   "load_started_at" TEXT,
   "unload_arrived_at" TEXT,
   "unload_started_at" TEXT,
