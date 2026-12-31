@@ -55,7 +55,6 @@ if ! command -v python3 >/dev/null 2>&1; then
     break
   done
 fi
-command -v python3 >/dev/null || { echo "NO_PYTHON3"; exit 2; }
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)" || exit 2
 cd "$ROOT" || exit 2
@@ -224,51 +223,7 @@ echo "GATE_DIRTY_AFTER=$DIRTY_AFTER"
 
 if [ "$PROOF" -eq 1 ]; then
   if false; then :; else
-    GATE_ENVU_FILE="$ENVU" python3 - "$PROOF_FILE" "$SHA" "$HEAD_AFTER" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
-      "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" \
-      "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" <<'PYEOF'
-import hashlib, json, os, sys
-(proof, sha, head, db, da, known, toc, budget, result, started, finished, root, out,
- new_dirty, partial) = sys.argv[1:16]
-envu = os.environ.get('GATE_ENVU_FILE', '')
-def sha256_file(p):
-    h = hashlib.sha256()
-    with open(p, 'rb') as f:
-        for chunk in iter(lambda: f.read(65536), b''):
-            h.update(chunk)
-    return h.hexdigest()
-files = []
-with open(out, encoding='utf-8') as f:
-    for line in f:
-        parts = line.rstrip('\n').split('\t')
-        if len(parts) < 3:
-            continue
-        rec = {'file': parts[0], 'status': parts[1], 'seconds': parts[2], 'pass_fail': parts[3] if len(parts) > 3 else ''}
-        if len(parts) > 4:
-            rec['note'] = parts[4]
-        files.append(rec)
-body = {
-    'sha': sha, 'head': head, 'tree': root,
-    'porcelain_before': int(db), 'porcelain_after': int(da),
-    'budget_seconds': int(budget),
-    'known_fails_sha256': sha256_file(known), 'timeout_class_sha256': sha256_file(toc),
-    'env_unmeasurable_sha256': sha256_file(envu),
-    'known_fails_path': os.path.relpath(known, root), 'timeout_class_path': os.path.relpath(toc, root),
-    'env_unmeasurable_path': os.path.relpath(envu, root),
-    'started_at': started, 'finished_at': finished, 'result': result, 'files': files,
-    'partial': partial == '1',
-    'new_dirty': [l for l in open(new_dirty, encoding='utf-8').read().splitlines() if l.strip()],
-}
-canon = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-body['self_sha256'] = hashlib.sha256(canon).hexdigest()
-tmp = proof + '.tmp.%d' % os.getpid()
-with open(tmp, 'w', encoding='utf-8') as f:
-    json.dump(body, f, ensure_ascii=False, indent=1, sort_keys=True)
-    f.write('\n')
-os.chmod(tmp, 0o644)
-os.replace(tmp, proof)
-print('GATE_PROOF_WRITTEN %s result=%s self=%s files=%d' % (proof, result, body['self_sha256'][:16], len(files)))
-PYEOF
+    GATE_ENVU_FILE="$ENVU" node "$ROOT/ops/gate-proof.js" "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)"
     PRC=$?
     [ "$PRC" -eq 0 ] || { echo "GATE_PROOF_WRITE_FAILED rc=$PRC"; BLOCKED=1; RESULT=fail; }
   fi
@@ -323,7 +278,6 @@ while [ $# -gt 0 ]; do
 done
 case "$BUDGET" in ''|*[!0-9]*) echo "BAD_BUDGET $BUDGET"; exit 2 ;; esac
 [ "$BUDGET" -ge 15 ] || { echo "BAD_BUDGET_TOO_SMALL $BUDGET"; exit 2; }
-command -v python3 >/dev/null || { echo "NO_PYTHON3"; exit 2; }
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)" || exit 2
 cd "$ROOT" || exit 2
@@ -460,51 +414,7 @@ echo "GATE_DIRTY_AFTER=$DIRTY_AFTER"
 
 if [ "$PROOF" -eq 1 ]; then
   if false; then :; else
-    GATE_ENVU_FILE="$ENVU" python3 - "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
-      "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" \
-      "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" <<'PYEOF'
-import hashlib, json, os, sys
-(proof, sha, head, db, da, known, toc, budget, result, started, finished, root, out,
- new_dirty, partial) = sys.argv[1:16]
-envu = os.environ.get('GATE_ENVU_FILE', '')
-def sha256_file(p):
-    h = hashlib.sha256()
-    with open(p, 'rb') as f:
-        for chunk in iter(lambda: f.read(65536), b''):
-            h.update(chunk)
-    return h.hexdigest()
-files = []
-with open(out, encoding='utf-8') as f:
-    for line in f:
-        parts = line.rstrip('\n').split('\t')
-        if len(parts) < 3:
-            continue
-        rec = {'file': parts[0], 'status': parts[1], 'seconds': parts[2], 'pass_fail': parts[3] if len(parts) > 3 else ''}
-        if len(parts) > 4:
-            rec['note'] = parts[4]
-        files.append(rec)
-body = {
-    'sha': sha, 'head': head, 'tree': root,
-    'porcelain_before': int(db), 'porcelain_after': int(da),
-    'budget_seconds': int(budget),
-    'known_fails_sha256': sha256_file(known), 'timeout_class_sha256': sha256_file(toc),
-    'env_unmeasurable_sha256': sha256_file(envu),
-    'known_fails_path': os.path.relpath(known, root), 'timeout_class_path': os.path.relpath(toc, root),
-    'env_unmeasurable_path': os.path.relpath(envu, root),
-    'started_at': started, 'finished_at': finished, 'result': result, 'files': files,
-    'partial': partial == '1',
-    'new_dirty': [l for l in open(new_dirty, encoding='utf-8').read().splitlines() if l.strip()],
-}
-canon = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-body['self_sha256'] = hashlib.sha256(canon).hexdigest()
-tmp = proof + '.tmp.%d' % os.getpid()
-with open(tmp, 'w', encoding='utf-8') as f:
-    json.dump(body, f, ensure_ascii=False, indent=1, sort_keys=True)
-    f.write('\n')
-os.chmod(tmp, 0o644)
-os.replace(tmp, proof)
-print('GATE_PROOF_WRITTEN %s result=%s self=%s files=%d' % (proof, result, body['self_sha256'][:16], len(files)))
-PYEOF
+    GATE_ENVU_FILE="$ENVU" node "$ROOT/ops/gate-proof.js" "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)"
     PRC=$?
     [ "$PRC" -eq 0 ] || { echo "GATE_PROOF_WRITE_FAILED rc=$PRC"; BLOCKED=1; RESULT=fail; }
   fi
