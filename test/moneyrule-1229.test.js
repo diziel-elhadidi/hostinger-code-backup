@@ -1,14 +1,15 @@
 'use strict';
 // ============================================================================
-// test/moneyrule-1229.test.js
-// ٢٩ ديسمبر ٢٠٢٦ — قاعدة الفلوس (محمد، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
-//   سعر العربية المتفق = X ⇒ سعر العميل = X × ١٫٢٠
-//   من الفرق (٢٠٪): تأمينات محجوزة — نسبة ١٠٪ من سعر العربية **أو مبلغ ثابت بالجنيه** (insurance_mode) ·
-//   وكيل ٢٪ من سعر العربية · والباقي عمولة ديزل
-//   إداري ٣٪ فوق سعر العميل · ضريبة ١٤٪ على الإجمالي اللي فيه الإداري
-//
-// الحساب كله في moneyrule.js. التيست ده بيقيس الأرقام بالقرش، والحالات الحدّية، وإن مفيش نسبة
-// مكتوبة في الكود (كلها من الإعدادات)، وإن نسخة العميل على البوليصة مفيهاش أي رقم داخلي.
+// test/moneyrule-1229.test.js — قاعدة الفلوس (moneyrule.js)
+//   اتكتب ٢٩ ديسمبر ٢٠٢٦ على الموديل القديم (٢٠٪ زيادة والتأمين والوكيل من سعر العربية)،
+//   واتعاد كتابته ٣١ ديسمبر ٢٠٢٦ على **موديل محمد ١٠٣** (MONEY-CLIENT-PRICE-103):
+//     الأساس B = سعر المالك ÷ نسبة المالك (٨٠٪)
+//     تأمين ١٣٪ من B · ديزل ٨٪ من B · وكيل ٢٪ من B
+//     سعر العميل = المالك + التأمين + الديزل + الوكيل  (= المالك × ١٫٢٨٧٥)
+//     إداري ٣٪ فوق سعر العميل · ضريبة على (العميل + الإداري + الإضافات)
+//   الفيكستشر القديم كان بيثبت موديل ملغي — بقى بيقيس الموديل الشغّال.
+//   الأرقام المرجعية الوحيدة المكتوبة بإيد هي أرقام محمد نفسه (٨٠٬٠٠٠ ⇒ ١٠٣٬٠٠٠ …)؛
+//   الباقي بيتقارن بمعادلة مستقلة مكتوبة هنا في التيست (رأي تاني)، مش بمخرجات المحرك.
 //
 //   node test/moneyrule-1229.test.js
 // ============================================================================
@@ -23,148 +24,121 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 const eq = (a, b, l) => ok(Math.abs(+a - +b) < 0.005, l, { got: a, want: b });
 const r2 = MR.r2;
 
-// الافتراضيات (المصدر الوحيد للأرقام) — قرار محمد ٢٩ ديسمبر
+// معادلة مستقلة للموديل ١٠٣ — بتتحسب هنا في التيست ومقارنة بمخرجات moneyrule
+function oracle(owner, o) {
+  const x = Object.assign({
+    truck_pct: RD.DEFAULT_TRUCK_PCT, ins_reserve: RD.DEFAULT_INSURANCE_RESERVE_PCT,
+    diesel: RD.DEFAULT_DIESEL_COMMISSION_PCT, agent: RD.DEFAULT_AGENT_PCT,
+    admin: RD.DEFAULT_ADMIN_ON_TOP_PCT, vat: RD.DEFAULT_VAT_RATE,
+    ins_on: true, ins_mode: 'percent', ins_fixed: 0, hasAgent: true, extras: 0,
+  }, o || {});
+  const B = owner / x.truck_pct;
+  const ins = !x.ins_on ? 0 : (x.ins_mode === 'fixed' ? x.ins_fixed : r2(B * x.ins_reserve));
+  const agent = x.hasAgent ? r2(B * x.agent) : 0;
+  const diesel = r2(B * x.diesel);
+  const client = r2(owner + ins + diesel + agent);
+  const admin = r2(client * x.admin);
+  const preVat = r2(client + admin + x.extras);
+  const vat = r2(preVat * x.vat);
+  return { B: r2(B), owner: r2(owner), ins, agent, diesel, client, admin, preVat, vat, total: r2(preVat + vat) };
+}
+const same = (got, want, label) => {
+  ok(r2(got.owner_net) === want.owner && r2(got.insurance_reserve) === want.ins && r2(got.diesel) === want.diesel
+    && r2(got.agent) === want.agent && r2(got.client_price) === want.client
+    && r2(got.admin) === want.admin && r2(got.pre_vat) === want.preVat && r2(got.vat) === want.vat && r2(got.total) === want.total,
+    label, { got: { owner: got.owner_net, ins: got.insurance_reserve, diesel: got.diesel, agent: got.agent, client: got.client_price, admin: got.admin, pre_vat: got.pre_vat, vat: got.vat, total: got.total }, want });
+};
+
+// الافتراضيات (المصدر الوحيد للأرقام)
 console.log('\n== الافتراضيات');
-eq(RD.DEFAULT_CLIENT_MARKUP_PCT, 0.20, 'markup الافتراضي ٢٠٪');
-eq(RD.DEFAULT_INSURANCE_RESERVE_PCT, 0.13, 'تأمينات محجوزة ١٣٪ من سعر العربية (قرار محمد ٣١ ديسمبر: ٧٪ عمولة + ١٣٪ تأمين)');
+eq(RD.DEFAULT_TRUCK_PCT, 0.80, 'نسبة المالك ٨٠٪ (الأساس B = المالك ÷ ٠٫٨٠)');
+eq(RD.DEFAULT_INSURANCE_RESERVE_PCT, 0.13, 'تأمين ١٣٪ من الأساس');
+eq(RD.DEFAULT_DIESEL_COMMISSION_PCT, 0.08, 'ديزل ٨٪ من الأساس');
+eq(RD.DEFAULT_AGENT_PCT, 0.02, 'وكيل ٢٪ من الأساس');
 eq(RD.DEFAULT_ADMIN_ON_TOP_PCT, 0.03, 'إداري ٣٪ فوق سعر العميل');
-eq(RD.DEFAULT_AGENT_PCT, 0.02, 'وكيل ٢٪ من سعر العربية');
 eq(RD.DEFAULT_VAT_RATE, 0.14, 'ضريبة ١٤٪');
 const d = MR.cfg({}, {});
-ok(d.markup === 0.20 && d.admin === 0.03 && d.agent === 0.02 && d.ins_reserve === 0.13 && d.vat === 0.14, 'cfg من إعدادات فاضية = الافتراضيات', d);
+ok(d.truck_pct === 0.80 && d.ins_reserve === 0.13 && d.diesel === 0.08 && d.agent === 0.02 && d.admin === 0.03 && d.vat === 0.14, 'cfg من إعدادات فاضية = الافتراضيات', d);
 
 // ---------------------------------------------------------------------------
-console.log('\n== ١) الحالة المرجعية: سعر العربية ١٦٬٤٠٠ (مثال محمد بالحرف)');
-const ref = MR.build(16400, { hasAgent: true, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0.10, vat: 0.14 } });
-ok(ref.ok === true, 'الحساب اشتغل');
-eq(ref.truck, 16400.00, 'سعر العربية ١٦٬٤٠٠');
-eq(ref.diff, 3280.00, 'الفرق ٢٠٪ = ٣٬٢٨٠');
-eq(ref.client_price, 19680.00, 'سعر العميل = ١٩٬٦٨٠');
-eq(ref.insurance_reserve, 1640.00, 'تأمينات محجوزة ١٠٪ من سعر العربية = ١٬٦٤٠');
-eq(ref.agent, 328.00, 'وكيل ٢٪ من سعر العربية = ٣٢٨');
-eq(ref.diesel, 1312.00, 'عمولة ديزل = الباقي = ١٬٣١٢ (٨٪ من سعر العربية)');
-eq(ref.admin, 590.40, 'إداري ٣٪ على ١٩٬٦٨٠ = ٥٩٠٫٤٠');
-eq(ref.pre_vat, 20270.40, 'قبل الضريبة = ٢٠٬٢٧٠٫٤٠');
-eq(ref.vat, 2837.86, 'ضريبة ١٤٪ = ٢٬٨٣٧٫٨٦');
-eq(ref.total, 23108.26, 'إجمالي العميل = ٢٣٬١٠٨٫٢٦');
-ok(ref.closes === true, 'المجموع بيقفل: العربية + تأمينات + وكيل + ديزل = سعر العميل', { closes: ref.closes });
-eq(r2(ref.truck + ref.insurance_reserve + ref.agent + ref.diesel), ref.client_price, 'الإقفال بالقرش');
-eq(ref.diesel_plus_admin, 1902.40, 'اللي ديزل بتقبضه فعلًا = ديزل ١٬٣١٢ + إداري ٥٩٠٫٤٠');
+console.log('\n== ١) أرقام محمد بالحرف (٣١ ديسمبر)');
+const t80 = MR.build(80000, { settings: { insurance_premium: 'on' } });
+eq(t80.insurance_reserve, 13000.00, 'مالك ٨٠٬٠٠٠ ⇒ تأمين ١٣٬٠٠٠');
+eq(t80.diesel, 8000.00, 'ديزل ٨٬٠٠٠');
+eq(t80.agent, 2000.00, 'وكيل ٢٬٠٠٠ (٢٪ من الأساس ١٠٠٬٠٠٠)');
+eq(t80.owner_net, 80000.00, 'المالك ٨٠٬٠٠٠ زي ما هو');
+eq(t80.client_price, 103000.00, 'سعر العميل ١٠٣٬٠٠٠');
+ok(t80.closes === true, 'الأنصبة بتجمع سعر العميل بالقرش');
+const t40 = MR.build(40000, { settings: { insurance_premium: 'on' } });
+eq(t40.client_price, 51500.00, 'مالك ٤٠٬٠٠٠ ⇒ عميل ٥١٬٥٠٠');
+const t125 = MR.build(125000, { settings: { insurance_premium: 'on' } });
+eq(t125.client_price, 160937.50, 'مالك ١٢٥٬٠٠٠ ⇒ عميل ١٦٠٬٩٣٧٫٥٠');
 
 // ---------------------------------------------------------------------------
-console.log('\n== ٢) نسب معدّلة: ٢٥٪ ربح · ٤٪ إداري · ٣٪ وكيل');
-const alt = MR.build(16400, { hasAgent: true, cfg: { markup: 0.25, admin: 0.04, agent: 0.03, ins_reserve: 0.10, vat: 0.14 } });
-eq(alt.diff, 4100.00, 'الفرق ٢٥٪ = ٤٬١٠٠');
-eq(alt.client_price, 20500.00, 'سعر العميل = ٢٠٬٥٠٠');
-eq(alt.insurance_reserve, 1640.00, 'تأمينات ١٠٪ من ١٦٬٤٠٠ = ١٬٦٤٠');
-eq(alt.agent, 492.00, 'وكيل ٣٪ من ١٦٬٤٠٠ = ٤٩٢');
-eq(alt.diesel, 1968.00, 'ديزل = ٤٬١٠٠ − ١٬٦٤٠ − ٤٩٢ = ١٬٩٦٨');
-eq(alt.admin, 820.00, 'إداري ٤٪ على ٢٠٬٥٠٠ = ٨٢٠');
-eq(alt.pre_vat, 21320.00, 'قبل الضريبة = ٢١٬٣٢٠');
-eq(alt.vat, 2984.80, 'ضريبة = ٢٬٩٨٤٫٨٠');
-eq(alt.total, 24304.80, 'الإجمالي = ٢٤٬٣٠٤٫٨٠');
-ok(alt.closes === true, 'الإقفال صح بالنسب المعدّلة');
-
-// ---------------------------------------------------------------------------
-console.log('\n== ٣) من غير وكيل: نصيب الوكيل يروح لديزل والعربية ماتتغيّرش');
-const noAgent = MR.build(16400, { hasAgent: false, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0.10, vat: 0.14 } });
-eq(noAgent.agent, 0, 'الوكيل صفر');
-eq(noAgent.truck, 16400.00, 'العربية ١٦٬٤٠٠ زي ما هي');
-eq(noAgent.insurance_reserve, 1640.00, 'التأمينات ١٬٦٤٠ زي ما هي');
-eq(noAgent.diesel, 1640.00, 'ديزل = ٣٬٢٨٠ − ١٬٦٤٠ = ١٬٦٤٠ (وكيل صفر)');
-eq(noAgent.client_price, 19680.00, 'سعر العميل ما اتغيّرش');
-ok(noAgent.warnings.some((w) => /مفيش وكيل/.test(w)), 'تحذير واضح إن مفيش وكيل والنصيب اتحوّل لديزل', noAgent.warnings);
-
-// ---------------------------------------------------------------------------
-console.log('\n== ٤) وكيل بس: مفيش حجز تأمينات — الوكيل هو الخصم الوحيد');
-const agentOnly = MR.build(16400, { hasAgent: true, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0, vat: 0.14 } });
-eq(agentOnly.insurance_reserve, 0, 'التأمينات صفر');
-eq(agentOnly.agent, 328.00, 'الوكيل ٣٢٨');
-eq(agentOnly.diesel, 2952.00, 'ديزل = ٣٬٢٨٠ − ٣٢٨ = ٢٬٩٥٢ (مفيش تأمينات)');
-ok(agentOnly.warnings.some((w) => /التأمينات المحجوزة صفر/.test(w)), 'تحذير إن مفيش حجز تأمينات', agentOnly.warnings);
-
-// ---------------------------------------------------------------------------
-console.log('\n== ٥) الإضافات مارّة: من غير markup ومن غير إداري');
-const withExtras = MR.build(16400, { hasAgent: true, extras: 1500, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0.10, vat: 0.14 } });
-eq(withExtras.client_price, 19680.00, 'سعر العميل (أجر النقل) ١٩٬٦٨٠ — الإضافات برّه');
-eq(withExtras.admin, 590.40, 'الإداري على أجر النقل بس — الإضافات مش في وعاءه');
-eq(withExtras.pre_vat, 21770.40, 'قبل الضريبة = ١٩٬٦٨٠ + ٥٩٠٫٤٠ + ١٬٥٠٠');
-eq(withExtras.vat, 3047.86, 'ضريبة ١٤٪ على ٢١٬٧٧٠٫٤٠ = ٣٬٠٤٧٫٨٦');
-eq(withExtras.total, 24818.26, 'الإجمالي = ٢٤٬٨١٨٫٢٦');
-
-// ---------------------------------------------------------------------------
-console.log('\n== ٥-ب) وضع المبلغ الثابت: ٥٠٠ جنيه تأمينات على عربية ١٦٬٤٠٠');
-const fixed = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on', insurance_mode: 'fixed', insurance_fixed_amount: 500 } });
-ok(fixed.ok === true && fixed.insurance_mode === 'fixed', 'الوضع fixed اتفعّل', { mode: fixed.insurance_mode });
-eq(fixed.truck, 16400.00, 'سعر العربية ١٦٬٤٠٠');
-eq(fixed.diff, 3280.00, 'الفرق ٣٬٢٨٠');
-eq(fixed.insurance_reserve, 500.00, 'التأمينات المحجوزة = المبلغ الثابت ٥٠٠');
-eq(fixed.agent, 328.00, 'الوكيل ٣٢٨ زي ما هو');
-eq(fixed.diesel, 2452.00, 'الباقي من الفرق لديزل = ٣٬٢٨٠ − ٥٠٠ − ٣٢٨ = ٢٬٤٥٢');
-eq(fixed.client_price, 19680.00, 'سعر العميل ١٩٬٦٨٠ (ما اتغيّرش بالوضع)');
-eq(fixed.admin, 590.40, 'الإداري ٥٩٠٫٤٠');
-eq(fixed.vat, 2837.86, 'الضريبة ٢٬٨٣٧٫٨٦');
-eq(fixed.total, 23108.26, 'إجمالي العميل ٢٣٬١٠٨٫٢٦');
-ok(fixed.closes === true && r2(fixed.truck + fixed.insurance_reserve + fixed.agent + fixed.diesel) === fixed.client_price, 'الإقفال على صفر في وضع المبلغ الثابت');
-ok(fixed.warnings.some((w) => /النسبة المتوقعة/.test(w)), 'تحذير إن عمولة ديزل مختلفة عن نسبة ٨٪ المتوقعة (الباقي هو الشغال)', fixed.warnings);
-
-console.log('\n== ٥-ج) وضع المبلغ الثابت أكبر من الفرق: مرفوض بالتحذير مش بالسكوت');
-const fixedBig = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on', insurance_mode: 'fixed', insurance_fixed_amount: 4000 } });
-eq(fixedBig.diesel, -1048.00, 'ديزل بالسالب = ٣٬٢٨٠ − ٤٬٠٠٠ − ٣٢٨');
-ok(fixedBig.warnings.some((w) => /بالسالب/.test(w)), 'تحذير خسارة ديزل', fixedBig.warnings);
-ok(fixedBig.closes === true, 'الإقفال لسه بيقفل على سعر العميل (الأرقام صادقة حتى لو خسارة)');
-
-console.log('\n== ٥-د) الوضع الافتراضي percent لو مفيش إعداد');
-const defMode = MR.build(16400, { hasAgent: true, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on' } });
-ok(defMode.insurance_mode === 'percent', 'من غير إعداد الوضع percent', defMode.insurance_mode);
-eq(defMode.insurance_reserve, 1640.00, 'التأمينات ١٠٪ من ١٦٬٤٠٠ = ١٬٦٤٠');
-
-// ---------------------------------------------------------------------------
-console.log('\n== ٥-هـ) مثال محمد ٢٩ ديسمبر: مصاريف ٥٠٠ بسعرها + ضريبة عليها');
-const ex500 = MR.build(16400, { hasAgent: true, extras: 500, cfg: { markup: .2, admin: .03, agent: .02, ins_reserve: .1, vat: .14 }, settings: { insurance_premium: 'on' } });
-eq(ex500.client_price, 19680.00, 'سعر العميل ١٩٬٦٨٠ (المصاريف برّه — مفيش هامش ٢٠٪ عليها)');
-eq(ex500.admin, 590.40, 'الإداري ٥٩٠٫٤٠ (على أجر النقل بس — المصاريف مش في وعاءه)');
-eq(ex500.extras, 500.00, 'المصاريف ٥٠٠ بسعرها');
-eq(ex500.pre_vat, 20770.40, 'قبل الضريبة = ١٩٬٦٨٠ + ٥٩٠٫٤٠ + ٥٠٠ = ٢٠٬٧٧٠٫٤٠');
-eq(ex500.vat, 2907.86, 'ضريبة ١٤٪ على ٢٠٬٧٧٠٫٤٠ = ٢٬٩٠٧٫٨٦');
-eq(ex500.total, 23678.26, 'الإجمالي = ٢٣٬٦٧٨٫٢٦');
-ok(ex500.closes === true, 'الإقفال على صفر مع المصاريف');
-
-// ---------------------------------------------------------------------------
-console.log('\n== ٦) الإقفال على ٣٠ سعر مختلف (مفيش قرش بيضيع)');
-let closes = 0, checked = 0;
-for (let i = 1; i <= 30; i++) {
-  const X = 1000 + i * 1373.27;
-  const b = MR.build(X, { hasAgent: i % 3 !== 0, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0.10, vat: 0.14 } });
-  checked++;
-  if (b.closes && r2(b.truck + b.insurance_reserve + b.agent + b.diesel) === b.client_price) closes++;
+console.log('\n== ٢) المعادلة المستقلة تطابق المحرك على أسعار مختلفة');
+for (const owner of [1000, 16400, 48000, 100000, 250000]) {
+  const got = MR.build(owner, { settings: { insurance_premium: 'on' } });
+  same(got, oracle(owner), 'مالك ' + owner + ' — كل المبالغ مطابقة للمعادلة (حتى الإداري والضريبة)');
 }
-ok(closes === checked, 'كل الـ٣٠ سعر بيسكروا على القرش', { closes, checked });
 
 // ---------------------------------------------------------------------------
-console.log('\n== ٧) سعر متفق عليه بالفعل: مايتغيّرش، والفرق عن القاعدة يبان');
-const agreed = MR.split(50000, 46500, { hasAgent: true, settings: { insurance_premium: 'on' }, cfg: { markup: 0.20, admin: 0.03, agent: 0.02, ins_reserve: 0.10, vat: 0.14 } });
-eq(agreed.client_price, 50000.00, 'سعر العميل المتفق عليه ٥٠٬٠٠٠ زي ما هو');
-eq(agreed.diff, 3500.00, 'الفرق الحقيقي ٣٬٥٠٠');
-eq(agreed.rule_diff, 9300.00, 'القاعدة كانت تقول ٩٬٣٠٠');
-eq(agreed.deviation, -5800.00, 'الانحراف −٥٬٨٠٠ (سعر أقل من القاعدة)');
-eq(agreed.insurance_reserve, 4650.00, 'التأمينات ١٠٪ من سعر العربية ٤٦٬٥٠٠ = ٤٬٦٥٠');
-eq(agreed.agent, 930.00, 'الوكيل ٢٪ من ٤٦٬٥٠٠ = ٩٣٠');
-eq(agreed.diesel, -2080.00, 'ديزل = ٣٬٥٠٠ − ٤٬٦٥٠ − ٩٣٠ = −٢٬٠٨٠ (خسارة — السعر المتفق أقل من القاعدة)');
-ok(agreed.warnings.some((w) => /بالسالب/.test(w)), 'تحذير خسارة ديزل على السعر المتفق المنخفض', agreed.warnings);
-ok(agreed.warnings.some((w) => /مش مطابق للقاعدة/.test(w)), 'تحذير انحراف عن القاعدة', agreed.warnings);
+console.log('\n== ٣) من غير وكيل: نصيب الوكيل بيتشال من سعر العميل (مش بيتحوّل لديزل)');
+const na = MR.build(16400, { settings: { insurance_premium: 'on' }, hasAgent: false });
+same(na, oracle(16400, { hasAgent: false }), 'مفيش وكيل — كل الأرقام مطابقة للمعادلة');
+eq(na.agent, 0, 'نصيب الوكيل صفر');
+eq(r2(na.diesel), r2(t80.diesel > 0 ? MR.build(16400, { settings: { insurance_premium: 'on' } }).diesel : 0), 'ديزل ٨٪ من الأساس زي ما هو');
+ok(na.warnings.some((w) => /مفيش وكيل/.test(w)), 'تحذير واضح إن مفيش وكيل', na.warnings);
 
 // ---------------------------------------------------------------------------
-console.log('\n== ٨) النسب من الإعدادات مش من الكود');
-const custom = MR.build(10000, { hasAgent: true, settings: { insurance_premium: 'on', client_markup_pct: 0.30, admin_fee_pct: 0.05, agent_commission_pct: 0.01, insurance_reserve_pct: 0.20, vat_rate: 0.10 } });
-eq(custom.diff, 3000.00, 'markup ٣٠٪ من الإعدادات = ٣٬٠٠٠');
-eq(custom.client_price, 13000.00, 'سعر العميل ١٣٬٠٠٠');
-eq(custom.insurance_reserve, 2000.00, 'تأمينات ٢٠٪ من سعر العربية ١٠٬٠٠٠ = ٢٬٠٠٠');
-eq(custom.agent, 100.00, 'وكيل ١٪ من ١٠٬٠٠٠ = ١٠٠');
-eq(custom.diesel, 900.00, 'ديزل = ٣٬٠٠٠ − ٢٬٠٠٠ − ١٠٠ = ٩٠٠');
-eq(custom.admin, 650.00, 'إداري ٥٪ على ١٣٬٠٠٠ = ٦٥٠');
-eq(custom.vat, 1365.00, 'ضريبة ١٠٪ على ١٣٬٦٥٠ = ١٬٣٦٥');
-eq(custom.total, 15015.00, 'الإجمالي ١٥٬٠١٥');
+console.log('\n== ٤) مفتاح التأمين: مقفول ⇒ العميل أقل بمقدار الاحتياطي، وديزل مايتحركش');
+const onB = MR.build(16400, { settings: { insurance_premium: 'on' } });
+const offB = MR.build(16400, { settings: { insurance_premium: 'off' } });
+same(offB, oracle(16400, { ins_on: false }), 'المفتاح مقفول — مطابق للمعادلة');
+eq(offB.insurance_reserve, 0, 'الاحتياطي صفر');
+eq(r2(offB.diesel), r2(onB.diesel), 'نصيب ديزل مااتغيرش (٨٪ من الأساس)');
+eq(r2(offB.client_price), r2(onB.client_price - onB.insurance_reserve), 'والعميل قل بمقدار الاحتياطي بالظبط');
+ok(offB.warnings.some((w) => /مفتاح التأمين مقفول/.test(w)), 'تحذير إن المفتاح مقفول', offB.warnings);
+
+// ---------------------------------------------------------------------------
+console.log('\n== ٥) وضع المبلغ الثابت');
+const fx = MR.build(16400, { settings: { insurance_premium: 'on', insurance_mode: 'fixed', insurance_fixed_amount: 500 } });
+same(fx, oracle(16400, { ins_mode: 'fixed', ins_fixed: 500 }), 'المبلغ الثابت ٥٠٠ — مطابق للمعادلة');
+eq(fx.insurance_reserve, 500.00, 'الاحتياطي = المبلغ الثابت');
+ok(fx.insurance_mode === 'fixed', 'الوضع fixed اتفعّل', fx.insurance_mode);
+ok(fx.closes === true, 'بيقفل');
+ok(!fx.warnings.some((w) => /النسبة المتوقعة/.test(w)), 'مفيش تحذير كاذب عن نسبة ديزل (الديزل ٨٪ من الأساس في كل الأوضاع)', fx.warnings);
+
+// ---------------------------------------------------------------------------
+console.log('\n== ٦) الإضافات مارّة: على العميل بسعرها، من غير إداري ولا نسبة');
+const ex = MR.build(16400, { settings: { insurance_premium: 'on' }, extras: 1500 });
+same(ex, oracle(16400, { extras: 1500 }), 'إضافات ١٬٥٠٠ — مطابق للمعادلة');
+eq(r2(ex.client_price), r2(onB.client_price), 'سعر العميل (أجر النقل) مااتغيرش من الإضافات');
+eq(r2(ex.admin), r2(onB.admin), 'الإداري على أجر النقل بس');
+eq(r2(ex.pre_vat), r2(onB.pre_vat + 1500), 'قبل الضريبة زاد بسعر الإضافة');
+ok(ex.closes === true, 'الإقفال لسه على صفر مع الإضافات');
+
+// ---------------------------------------------------------------------------
+console.log('\n== ٧) النسب من الإعدادات مش من الكود');
+const cust = MR.build(16400, { settings: { insurance_premium: 'on', admin_fee_pct: 0.05, agent_commission_pct: 0.01, insurance_reserve_pct: 0.20, diesel_pct: 0.10, vat_rate: 0.10 } });
+same(cust, oracle(16400, { admin: 0.05, agent: 0.01, ins_reserve: 0.20, diesel: 0.10, vat: 0.10 }), 'نسب معدّلة من الإعدادات — مطابق للمعادلة');
+// الإعداد القديم client_markup_pct مابيحركش سعر العميل — الموديل هو اللي بيحدده
+const mk20 = MR.build(16400, { settings: { insurance_premium: 'on', client_markup_pct: 0.20 } });
+const mk30 = MR.build(16400, { settings: { insurance_premium: 'on', client_markup_pct: 0.30 } });
+eq(r2(mk30.client_price), r2(mk20.client_price), 'client_markup_pct مابيغيّرش سعر العميل (القسمة من الموديل)');
+eq(r2(mk30.pct.markup_effective), 0.2875, 'الزيادة الفعلية المعروضة ٢٨٫٧٥٪');
+
+// ---------------------------------------------------------------------------
+console.log('\n== ٨) سعر متفق عليه بالفعل: مايتغيّرش، والفرق كله على ديزل');
+const ag = MR.split(50000, 46500, { settings: { insurance_premium: 'on' } });
+const agWant = oracle(46500);
+eq(ag.client_price, 50000.00, 'سعر العميل المتفق عليه ٥٠٬٠٠٠ زي ما هو');
+eq(ag.insurance_reserve, agWant.ins, 'التأمين ١٣٪ من الأساس (المالك ÷ ٠٫٨٠)');
+eq(ag.agent, agWant.agent, 'الوكيل ٢٪ من الأساس');
+eq(r2(ag.diesel), r2(50000 - 46500 - agWant.ins - agWant.agent), 'ديزل = الباقي بعد المالك والتأمين والوكيل');
+eq(ag.diff, 3500.00, 'الفرق الحقيقي ٣٬٥٠٠');
+eq(r2(ag.rule_diff), r2(agWant.client - 46500), 'القاعدة كانت تقول فرق = سعر العميل بالقاعدة − المالك');
+eq(r2(ag.deviation), r2(ag.diff - ag.rule_diff), 'الانحراف = الفرق الحقيقي − فرق القاعدة');
+ok(r2(r2(ag.owner_net + ag.insurance_reserve + ag.agent + ag.diesel)) === r2(ag.client_price), 'split بيقفل على سعر العميل المتفق');
 
 // ---------------------------------------------------------------------------
 console.log('\n== ٩) حالات مرفوضة');

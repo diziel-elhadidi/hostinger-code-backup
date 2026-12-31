@@ -27,15 +27,19 @@ const D = require(path.join(ROOT, 'db'));
 const CP = require(path.join(ROOT, 'clientprice'));
 const TS = require(path.join(ROOT, 'tripsplit'));
 const K = require(path.join(ROOT, 'compute'));
+const MR = require(path.join(ROOT, 'moneyrule'));
 
 // ١) gross-up على مثال محمد بالحرف: مورد ٤٩٬٥٠٠ + إداري ٣٪ = ٥٠٬٩٨٥ ⇒ سعر العميل ٥٤٬٨٢٢٫٥٨ وعمولة ٣٬٨٣٧٫٥٨
 const g = CP.buildPrice({ supplier_price: 49500 }, { operation: 'NEG-G', client: 'CL-G' });
 ok(g.source === 'components', '١) مفيش سعر متفق ⇒ المسار components', g.source);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة ٨٠/٢/١٨): المقام = ١ − ١٨٪ هامش − ٢٪ وكيل = ٠٫٨٠ (الوكيل كان بيتخصم من العربية قبل التصحيح)
 // ٢٩ ديسمبر ٢٠٢٦ (moneyrule): من غير سعر متفق، سعر العميل = سعر العربية × (١ + ٢٠٪) — مش gross-up بالهامش.
-ok(r2(g.client_price) === r2(49500 * 1.2), '١) سعر العميل = ٤٩٬٥٠٠ × ١٫٢٠ = ٥٩٬٤٠٠', g.client_price);
+// ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): سعر العميل من الموديل — المالك + تأمين + ديزل + وكيل على الأساس B.
+//   (الزيادة ٢٠٪ اتلغت بقرار محمد.) المرجع هو moneyrule.build على نفس المالك ونفس الإعدادات.
+const _exp = MR.build(49500, { settings: D.getSettings() });
+ok(r2(g.client_price) === r2(_exp.client_price), '١) سعر العميل من الموديل ١٠٣ (مالك ٤٩٬٥٠٠ ⇒ ' + _exp.client_price + ')', g.client_price);
 // العمولة = الباقي بعد العربية والوكيل والتأمين المحجوز — والنسب من الإعدادات (٧٪ ديزل + ٢٪ وكيل + ١٣٪ تأمين).
-ok(r2(g.commission) === r2(g.money_rule.diesel) && r2(g.money_rule.agent) === r2(49500 * 0.02), '١) العمولة = الباقي (٥٪ = ٢٬٤٧٥) والوكيل ٢٪ (٩٩٠) — المجموع ٧٪', { c: g.commission, a: g.money_rule && g.money_rule.agent });
+ok(r2(g.commission) === r2(g.money_rule.diesel) && r2(g.money_rule.agent) === r2(_exp.agent), '١) العمولة = نصيب ديزل من الموديل، والوكيل ٢٪ من الأساس B', { c: g.commission, a: g.money_rule && g.money_rule.agent, want_agent: _exp.agent });
 ok(r2(g.admin) === r2(g.client_price * 0.03) && r2(g.invoice_before_vat) === r2(g.client_price + g.admin), '١) الإداري ٣٪ فوق السعر (١٬٧٨٢) ⇒ قبل الضريبة ٦١٬١٨٢', { a: g.admin, t: g.invoice_before_vat });
 
 // ٢) سعر متفق مسجّل: مقدّس، والعمولة بتتخصم منه
@@ -65,7 +69,8 @@ ok(r2(c2.commission_amt) === r2(55000 - 48000 - 55000 * 0.02), '٣) العمول
 ok(r2(c2.commission_pct_eff) === 0.07, '٣) نسبة ديزل ٧٪ (الإعداد) والخطوة صفر', c2.commission_pct_eff);
 // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318119615 · 318126418 · 318142289 «ودي»): المالك بقى بياخد سعر العربية − ٢٠٪
 //   (٧٪ عمولة ديزل + ١٣٪ تأمين pass-through) — فالـ٤٨٬٠٠٠ بقت ٣٨٬٤٠٠. التوقع القديم اتغيّر بالقرار، الفحص نفسه فضل.
-ok(r2(c2.truck_take) === 38400, '٣) المالك = ٤٨٬٠٠٠ − ٢٠٪ = ٣٨٬٤٠٠ (قرار ٣١ ديسمبر)', c2.truck_take);
+// ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): سعر المالك المسجّل = اللي بياخده بالظبط — خصم الـ٢٠٪ من سعر المورد اتلغى.
+ok(r2(c2.truck_take) === 48000, '٣) المالك بياخد سعره المسجّل ٤٨٬٠٠٠ (موديل ١٠٣)', c2.truck_take);
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش خطوة — ولو حد كتب الإعداد القديم في القاعدة
 // ما بيأثرش على أي رقم، والنسبة تفضل ٧٪.
 D.setSetting('commission_negotiation_step_pct', 0.05);

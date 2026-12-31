@@ -66,7 +66,9 @@ function cfg(over, settings) {
     ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',
     ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
     // نسبة ديزل المتوقعة — للفحص والتنبيه بس؛ العمولة نفسها **الباقي** عشان الإقفال يفضل على صفر.
-    diesel: pctOk(o.diesel != null ? o.diesel : S.diesel_commission_pct, RD.DEFAULT_DIESEL_COMMISSION_PCT),
+    // ٣١ ديسمبر ٢٠٢٦: المفتاح الرسمي لنسبة ديزل هو `diesel_pct` (نفس اللي pricelayer بيقرا منه) —
+    // `diesel_commission_pct` بيفضل fallback. قبل كده كان بيقرا التاني بس، فالإعداد من الشاشة مابيوصلش للمحرك.
+    diesel: pctOk(o.diesel != null ? o.diesel : ((S.diesel_pct != null && S.diesel_pct !== '') ? S.diesel_pct : S.diesel_commission_pct), RD.DEFAULT_DIESEL_COMMISSION_PCT),
     // ٣١ ديسمبر ٢٠٢٦ (MONEY-CLIENT-PRICE-103): الأساس المرجعي = سعر المالك ÷ نسبة المالك (٨٠٪)
     truck_pct: (() => { const v = +(o.truck_pct != null ? o.truck_pct : S.truck_pct); return Number.isFinite(v) && v > 0 && v < 1 ? v : RD.DEFAULT_TRUCK_PCT; })(),
   };
@@ -126,9 +128,9 @@ function build(truckPrice, opts) {
   const warnings = [];
   if (diesel < 0) warnings.push('نصيب ديزل بالسالب (' + diesel + '): التأمينات + الوكيل أكبر من الفرق — راجع النسب');
   // النسبة المتوقعة (diesel_commission_pct) للفحص بس — الرقم الشغال هو الباقي
-  const _expDiesel = r2(truck * c.diesel);
+  const _expDiesel = r2(_base * c.diesel);   // ٣١ ديسمبر ٢٠٢٦: ٨٪ من الأساس B مش من سعر المالك
   if (Math.abs(_expDiesel - diesel) > 0.01) warnings.push('عمولة ديزل ' + diesel + ' مختلفة عن النسبة المتوقعة ' + Math.round(c.diesel * 100) + '٪ (' + _expDiesel + ') — الباقي هو الشغال، والفرق من وضع التأمينات');
-  if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(truck * c.agent) + ') اتحوّل لعمولة ديزل');
+  if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(_base * c.agent) + ') اتشال من سعر العميل');
   if (!c.ins_on) warnings.push('مفتاح التأمين مقفول (insurance_premium=off): احتياطي التأمين صفر ومفيش خصم من ديزل');
   else if (+c.ins_reserve === 0) warnings.push('التأمينات المحجوزة صفر — مفيش حجز على سعر العربية');
   if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير markup ومن غير إداري');
