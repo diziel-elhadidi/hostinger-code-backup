@@ -2747,6 +2747,7 @@ async function apiInner(req, res, url) {
   if (await require('./vendorinvoice').route(ctx)) return;   // P40 VENDOR-INVOICE-REJECT-CORRECT: رفض/تصحيح فاتورة مزود + قيد عكسي
   if (await require('./vendorrefund').route(ctx)) return;   // P40 VENDOR-REFUND-REVERSAL: استرداد/عكس قيد على حساب مزود
   if (await require('./vendorroles').route(ctx)) return;   // P40 VENDOR-VS-MERCHANT-ROLE-SPLIT: دورين على نفس الحساب بصلاحيات مستقلة
+  if (await require('./vendor3way').route(ctx)) return;   // P40 VENDOR-INVOICE-3WAY-MATCH: مطابقة فاتورة ↔ طلب ↔ استلام قبل الدفع
   if (await require('./drvtraining').route(ctx)) return;   // تدريب واختبار السواقين
   if (await require('./expsplit').route(ctx)) return;   // UJ-EXPS-8: مصروف على أكتر من نقلة
   if (await require('./veriflog').route(ctx)) return;   // UJ-VR-10: سجل التحقق لكل حساب
