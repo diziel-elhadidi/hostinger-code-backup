@@ -88,6 +88,12 @@ const tenantCopy = (s, h) => {
   //    عشان مايبقاش «دومين + data URI» ملزوقين.
   const dom = Array.isArray(t.brand.domains) && t.brand.domains.length ? String(t.brand.domains[0]).replace(/^https?:\/\//, '') : '';
   if (dom) out = out.split('https://diziel.com').join('https://' + dom).split('diziel.com').join(dom);
+  // ٤) الهيدر بيترسم في المتصفح من باكدج التطبيق (مش من الرد)، فبنقفل علامة ديزل من ناحية الـCSS
+  //    ونحط علامة الشركة: لوجو لو معلن، وإلا دايرة بحرف الاسم. ده بيمسك أي إعادة رسم في المتصفح.
+  const markCss = logo
+    ? '.dz-logo img.dz-mark,.dz-mark,.dz-logo .dz-tenant-mark{display:none!important}.dz-logo::before{content:"";display:inline-block;width:42px;height:42px;background:url(' + logo + ') center/contain no-repeat;margin-inline-end:8px}.dz-logo .dz-name{color:#EAF2F8!important}'
+    : '.dz-logo img.dz-mark,.dz-mark,.dz-logo .dz-tenant-mark{display:none!important}.dz-logo::before{content:"' + letter + '";display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:#1F2A44;color:#fff;font:700 20px/1 system-ui,Tahoma,sans-serif;margin-inline-end:8px}.dz-logo .dz-name{color:#EAF2F8!important}';
+  out = out.replace('</head>', '<style id="dz-tenant-brand">' + markCss + '</style></head>');
   return out;
 };
 const homeFaq = (h) => { const b = brand(h); const sw = (x) => (b === 'ديزل' ? x : String(x).split('ديزل').join(b)); return HOME_COPY.faq.map(([q, a2]) => [sw(q), sw(a2)]); };   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث

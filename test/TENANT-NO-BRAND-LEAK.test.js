@@ -54,6 +54,9 @@ const get = (host, p) => new Promise((res, rej) => {
   const ogi = (a.body.match(/<meta property="og:image" content="([^"]+)"/) || [])[1] || '';
   ok(!/diziel/.test(ogi), 'og:image مش صورة ديزل', ogi.slice(0, 80));
   ok(/dz-tenant-mark/.test(a.body) || /acme-logo/.test(a.body), 'اللوجو: دايرة بحرف الاسم أو لوجو الشركة', '');
+  ok(/id="dz-tenant-brand"/.test(a.body), 'قاعدة تمنع علامة ديزل في الهيدر اللي بيترسم في المتصفح', '');
+  const dzp = await get('diziel.com');
+  ok(!/id="dz-tenant-brand"/.test(dzp.body), 'ديزل مافيهاش أي قاعدة شركة (صفحتها زي ما هي)', '');
 
   const u = await get('stranger.example');
   ok(u.code === 404, 'دومين غريب = ٤٠٤', u.code);
