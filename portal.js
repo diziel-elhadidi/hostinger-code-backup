@@ -1099,7 +1099,10 @@ function agentTermsOf(partyCode) {
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
   } catch (e) { return null; }
 }
-function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) {} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
+function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) {} // ٣١ ديسمبر ٢٠٢٦ (PARTY-IS-TEST-HIDES-OWN-PORTAL): طبقة فلتر بيانات الاختبار بتحوّل كل قراءة parties
+  // لفلتر is_test=0، فطرف عليه علامة تجريبية كان بيختفي عن بوابته هو وياخد ٤٠٩. البوابة بتقرا طرفها
+  // بـD.withTest (الاستثناء المقصود اللي db.js بيوفّره) — العلامة تخفيه عن التقارير مش عن صاحبه.
+  const p = c.maps.par.get(_ap) || (() => { try { return D.withTest(() => D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(_ap || ''))) || null; } catch (e) { return null; } })(); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق بياخد كمان اللي المالك فوّضه صراحة (ownerdelegation).
   // owner (صاحب الحساب) ما بيتغيّرش — التفويض بيوسّع العضو في حدود دوره، مش بيخلّيه صاحب حساب.
   try { const _OD = require('./ownerdelegation'); for (const _k of _OD.accountKeys(u)) _perms[_k] = true; } catch (e) {}
