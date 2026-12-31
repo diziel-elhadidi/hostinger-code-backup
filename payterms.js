@@ -125,7 +125,8 @@ function codeOf(value) {
   if (!v) return null;
   for (const k of Object.keys(ALIASES)) if (norm(k) === v) return ALIASES[k];
   // credit + رقم أيام (credit30 · credit 45)
-  const m = v.match(/^credit\s*(\d{1,3})?$/);
+  // ٣١ ديسمبر ٢٠٢٦: «آجل ٣٠ يوم» عربي كان بيرجع unknown فيتفهم كاش — بقى credit مع عدد الأيام.
+  const m = v.match(/^(?:credit|آجل|اجل)\s*(\d{1,3})?$/);
   if (m) return 'credit';
   // «آجل 30 يوم» / «آجل 30» / «اجل ٤٥ يوم» — الحقل حر النص في meta (pay_terms: text)
   // واللي متخزّن على برود صيغ مختلفة. من غير السطر ده، «آجل 30 يوم» بيرجع null
