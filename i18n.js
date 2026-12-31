@@ -211,6 +211,7 @@ const T = {
     'مطلوب تصريح نقل': ['TRANSPORT', 'Transport permit required'],
     'مطلوب تصريح ميناء': ['PORT', 'Port permit required'],
     'مطلوب تصريح مصنع': ['FACTORY', 'Factory permit required'],
+    'مفيش تصاريح': ['NONE', 'No permits'],
   },
   qty_units: {
     'طن': ['TON', 'Ton'],
@@ -268,6 +269,8 @@ const T = {
     'كونتر صب': ['CONTAINER_SUB', 'Container chassis'],
     'لوبيد': ['LOWBED', 'Lowbed'],
     'أخرى': ['OTHER', 'Other'],
+    'تريلا': ['TRAILER', 'Trailer'],
+    'جرار': ['TRACTOR', 'Tractor unit'],
   },
   countries: {
     'مصر': ['EG', 'Egypt'], 'ليبيا': ['LY', 'Libya'], 'السودان': ['SD', 'Sudan'], 'جنوب السودان': ['SS', 'South Sudan'],

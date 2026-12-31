@@ -19681,5 +19681,9 @@ window.I18N_EN={
   "بالتة":"Pallet",
   "advance":"Paid in advance",
   "credit30":"Credit 30 days",
-  "كونتر صب":"Container chassis"
+  "كونتر صب":"Container chassis",
+  "مسطح":"Flatbed",
+  "لوبيد":"Lowbed",
+  "جرار":"Tractor unit",
+  "مفيش تصاريح":"No permits"
 };
