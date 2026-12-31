@@ -283,9 +283,11 @@ function apiExport(clientCode, opts) {
   if (!code) { const e = new Error('CLIENT_REQUIRED'); e.status = 400; throw e; }
   let ops = [];
   try {
-    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=?`).all(code);
+    // CANCELLED-TRIP-NOT-FILTERED (٣١ ديسمبر ٢٠٢٦): تصدير بيانات العميل كان بيرجّع النقلات الملغاة ضمن شحناته.
+    // الإلغاء معناه الشحنة ماتنفذتش — مش شحنة للعميل. الفلتر من المصدر الواحد (opsfilter.active) مش مكتوب هنا.
+    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=? AND ` + require('./opsfilter').active('o')).all(code);
   } catch (e) { ops = []; }
-  if (!ops.length) { try { ops = db.prepare('SELECT code,status,offer FROM operations WHERE UPPER(offer)=?').all(code); } catch (e) { ops = []; } }
+  if (!ops.length) { try { ops = db.prepare('SELECT code,status,offer FROM operations WHERE UPPER(offer)=? AND ' + require('./opsfilter').active('')).all(code); } catch (e) { ops = []; } }
   const B = require('./bol');
   const items = ops.map((op) => {
     let bl = []; try { bl = B.listByOp(op.code) || []; } catch (e) { bl = []; }
@@ -306,7 +308,8 @@ function report(from, to) {
   let bols = [];
   try { bols = db.prepare('SELECT bol_no,op_code,issued_at,status FROM bols').all(); } catch (e) { bols = []; }
   const inRange = bols.filter((b) => String(b.issued_at || '').slice(0, 10) >= f && String(b.issued_at || '').slice(0, 10) <= t);
-  const delivered = rows.filter((r) => { try { const trip = db.prepare('SELECT status FROM operations WHERE code=?').get(String(r.op_code)); return trip && DELIVERED.test(String(trip.status || '')); } catch (e) { return false; } });
+  // نفس البند: نقلة ملغاة مش «مسلّمة» حتى لو عليها أثر تسليم قديم — الحكم من opsfilter (مصدر واحد)
+  const delivered = rows.filter((r) => { try { const trip = db.prepare('SELECT status FROM operations WHERE code=?').get(String(r.op_code)); return trip && !require('./opsfilter').isCancelled(trip) && DELIVERED.test(String(trip.status || '')); } catch (e) { return false; } });
   // في بيئة الفحص صفوف البوالص التجريبية مش بترجع من القراءة المفلترة — بنرجع لعدد الشحنات اللي عليها بوليصة.
   const issued = bols.length ? inRange.length : rows.filter((r) => !!r.bol_no && String(r.created_at || '').slice(0, 10) >= f && String(r.created_at || '').slice(0, 10) <= t).length;
   return { from: f, to: t, shipments: rows.length, bols_issued: issued, delivered: delivered.length, cancelled: inRange.filter((b) => b.status === 'canceled').length };
