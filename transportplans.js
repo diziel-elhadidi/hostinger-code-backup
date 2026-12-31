@@ -184,7 +184,13 @@ function create(opts) {
     try { q = p.quote(cfg, { from: input.from_place, to: input.to_place, tons: input.tons, truck_type: input.truck_type || undefined }, (m) => { throw new Error(m); }); } catch (e) { return { price: null, note: String((e && e.message) || e) }; }
     if (q && q.on_request) return { price: null, note: 'السعر بعد معاينة الحمولة والطريق — اطلب عرض سعر' };   // نوع عربيته بيتسعّر بالمعاينة (pricing: mode=ask)
     if (!q || !(q.price > 0)) return { price: null, note: 'مش قادر أسعّر الخط ده — اطلب عرض سعر' };
-    return { price: r2(q.price), per_ton: q.per_ton != null ? r2(q.per_ton) : null, km: q.km != null ? r2(q.km) : null, cur: 'EGP', on_request: !!q.on_request, note: q.note || null };
+    // TARIFF-RANGE-NOT-PERSISTED: النطاق الاسترشادي كان بيتحسب لوجهات التعريفة المرجعية بس،
+    // فباقي الخطوط كانت بتتحفظ بـindicative_min/max = NULL. دلوقتي كل سعر بيطلع ومعه نطاق ±نسبة
+    // من الإعدادات (plan_range_pct، الافتراضي ١٥٪ زي قرار محمد) وبيتخزن على الخطة.
+    const _pct = (() => { const S = settingsOf() || {}; const v = Number(S.plan_range_pct); return Number.isFinite(v) && v > 0 && v <= 50 ? v : 15; })();
+    const _price = r2(q.price);
+    return { price: _price, per_ton: q.per_ton != null ? r2(q.per_ton) : null, km: q.km != null ? r2(q.km) : null, cur: 'EGP', on_request: !!q.on_request, note: q.note || null,
+      indicative_min: r2(_price * (1 - _pct / 100)), indicative_max: r2(_price * (1 + _pct / 100)), range_pct: _pct };
   }
 
   // ---------- الحفظ والقراءة ----------
