@@ -13810,7 +13810,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   });
   syncScope();
   const typeLine = h('div', { class: 'dz-tyline' }, '');
-  const typeWrap = h('div', { class: 'grid' }, fld('truck_type', '4. نوع النقل *', ttSel));
+  const typeWrap = h('div', { class: 'grid' }, fld('truck_type', '4. نوع الشاحنة *', ttSel));
   // 2026-12-06 (تليجرام 67751139): سؤال التفويض يفتح بس لما التصريح مطلوب
   const authFld = fld('permit_cargo_auth', 'هل فيه تفويض للحمولة؟', sel(['نعم', 'لا'], '— اختار —'), false, 'يظهر لما التصريح يكون مطلوب.');
   authFld.style.display = 'none';
@@ -14081,7 +14081,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' }, ptRow('to', '3. مكان التفريغ', toAddr), distLine));
   // 2026-12-07 (محمد — 74582539): 14 بند على 6 أقسام بالترتيب ده بالظبط
   const secTruck = h('div', {}, secPlace, intlBox, typeWrap,
-    h('div', { class: 'grid' }, fld('truck_desc_ui', '5. نوع الشاحنة *', h('div', {}, vehP)), jumboWrap),
+    // TRUCK-TYPE-ONE-PICKER (٣١ ديسمبر ٢٠٢٦): الحقل ده كان بيحط نفس بيكر النوع (vehP) تاني، فكان بيشيله
+    // من مكانه الأصلي (ttSel) ويظهر بيكر نوع مكرر تحت عنوان تاني. اتشال — بيكر واحد للنوع جوه حقل «نوع الشاحنة».
+    jumboWrap,
     h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', tDescSel)), typeBox,
     h('div', { class: 'field full' }, h('label', {}, '7. سفتي / مهمات أمان (مجانية)'), safetyIn));
   // TDZ-FIX (٢٩ ديسمبر ٢٠٢٦): التعريفات دي كانت تحت استخدامها بـ١٣٤ سطر — requestForm كانت بترمي
@@ -14277,7 +14279,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       addBtn, stErr, listBox));
   }                                // من / إلى + النقط على الخريطة + المسافة
   [...secTruck.children].forEach((n) => stepGoods.append(n));   // وصف الشاحنة والسفتي — مع البضاعة (خطوة ٣)
-  stepGoods.append(secGoods, typeWrap, insWrap);             // البضاعة والوزن + نوع الشاحنة + التأمين وقيمة الشحنة
+  stepGoods.append(typeWrap, secGoods, insWrap);             // نوع الشاحنة الأول (في أنهي عربية) وبعدها البضاعة والوزن والتأمين
   {   // أول عنصرين في paneB = الدفع (طريقة السداد + شروطه) — الباقي (عطلة · تصاريح · بوليصة · ملاحظات · مستلم) خطوة التحميل
     const kids = [...paneB.children];
     kids.slice(0, 2).forEach((n) => stepPay.append(n));
