@@ -247,7 +247,15 @@ function calcFromSplit(s, pctObj) {
     admin_fee: r2(s.admin),
     // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): العميل بيدفع السعر + الإداري (الإداري فوق السعر، مش جوّاه)
     client_account: r2(s.invoice),
-    diesel_margin: r2(s.comm),
+    // ٣١ ديسمبر ٢٠٢٦ (قرار main): diesel_margin = **عمولة القاعدة** (النسبة × سعر العميل)،
+    // وdiesel_net = الباقي بعد كل الخصومات. كان الاتنين بنفس الرقم وده كان بيخلي
+    // التيستات تقيس حاجة غير اللي اسمها بيقولها.
+    diesel_margin: (() => {
+      // النسبة بتيجي أحيانًا كسر (0.10) وأحيانًا بالمئة (10) — بنوحّدها قبل الضرب.
+      const raw = +p.diesel_margin_pct || 0;
+      const frac = raw > 1 ? raw / 100 : raw;
+      return r2((+s.price || 0) * frac);
+    })(),
     truck_take: r2(s.cost_budget),
     // ٢٥ ديسمبر ٢٠٢٦: نسبة التأمين بتتخصم من مبلغ المالك (صفر افتراضيًا → مفيش أثر)
     owner_insurance: r2(s.owner_insurance || 0),
