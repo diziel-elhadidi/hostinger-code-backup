@@ -18,7 +18,7 @@ function run(sfx, insOn) {
   const inv = D.db.prepare('SELECT invoice_no, subtotal, vat_amount, total FROM invoices WHERE op_code=?').get('OP-' + sfx);
   const lines = D.db.prepare('SELECT description, line_total FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(inv.invoice_no);
   const sp = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, {});
-  const sum4 = Math.round((Number(sp.cost_budget) + Number(sp.agent) + Number(sp.dizel_take) + Number(sp.admin)) * 100) / 100;
+  const sum4 = Math.round((Number(sp.cost_budget) + Number(sp.agent) + Number(sp.dizel_take))   /* ٣١ ديسمبر: dizel_take إداري-شامل (pricelayer.js:648) — الإداري كان بيتعدّ مرتين */ * 100) / 100;
   return { o, inv, lines, sp, sum4, subtotal: Number(inv.subtotal), vat: Number(inv.vat_amount), total: Number(inv.total) };
 }
 for (const [label, on] of [['المفتاح مقفول', false], ['المفتاح مفتوح', true]]) {
