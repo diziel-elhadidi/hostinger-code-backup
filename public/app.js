@@ -13943,7 +13943,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const penTxt = (() => {
     const lp = +PAYCFG.late_penalty_pct, ep = +PAYCFG.easykash_pct;
     if (lp > 0 && ep > 0) return ['التأخير عن ميعاد الصرف عليه غرامة ', pctSpan(lp + '٪'), ' — أعلى من نسبة إيزي كاش ', pctSpan(ep + '٪'), ' بـ', pctSpan('0.5٪'), '.'];
-    return 'التأخير عن ميعاد الصرف عليه غرامة أعلى من نسبة إيزي كاش بـ0.5٪.';
+    // PAYCFG-NO-NUMBER (أمر main ٣١ ديسمبر ٢٠٢٦): النص الاحتياطي كان بيكتب «٠.٥٪» بإيد — ونسبة
+    // إيزي كاش بتيجي من الإعدادات. لو السيرفر مابعتش القيم، النص بيقول القاعدة من غير رقم.
+    return 'التأخير عن ميعاد الصرف عليه غرامة أعلى من نسبة إيزي كاش.';
   })();
   const penNote = h('div', { class: 'asst-chk warn', style: 'display:none' }, h('span', {}, penTxt));
   const creditWrap = h('div', { style: 'display:none' }, fld('credit_kind', 'نوع السداد (آجل/قسط)', creditKind), fld('pay_due_date', 'ميعاد الصرف *', payDue), penNote);
