@@ -119,6 +119,53 @@ function cancel(code, opts) {
 
 const ofOp = (op) => { ensure(); return D.db.prepare('SELECT * FROM unload_permits WHERE op_code=? ORDER BY id DESC').all(U(op)).map(view); };
 
+// نسخة الطباعة — A4، مستند واحد في صفحة واحدة، وفيه مربع توقيع المستلم
+function printHtml(code) {
+  const r = rowOf(code);
+  if (!r) return null;
+  const v = view(r);
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // المسار من العرض: operations مالهاش from_place/to_place (الأماكن على العرض)
+  const op = (() => { try { return D.db.prepare('SELECT o.code, o.status, f.from_place, f.to_place FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=?').get(U(r.op_code)) || {}; } catch (e) { return {}; } })();
+  const line = (k, val) => `<tr><th>${esc(k)}</th><td>${esc(val || '—')}</td></tr>`;
+  // الوقت على المستند بصيغة مقروءة (مش ISO خام بـZ) — ده مستند بيتقرا ويتسلّم
+  const when = (x) => { const t = String(x || ''); const m = t.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? (m[3] + '/' + m[2] + '/' + m[1] + ' · ' + m[4] + ':' + m[5]) : t; };
+  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إذن تفريغ ${esc(v.code)}</title>
+<style>
+@page{size:A4;margin:14mm}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#1a1a1a;margin:0}
+.h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0e7490;padding-bottom:6mm;margin-bottom:6mm}
+.h h1{font-size:20px;margin:0}
+.h .c{font-size:12px;color:#555}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid #cfd6dd;padding:3mm;text-align:right;vertical-align:top}
+th{background:#f2f6f8;width:38%;font-weight:600}
+.sig{margin-top:10mm;display:flex;gap:8mm}
+.sig div{flex:1;border:1px solid #cfd6dd;border-radius:3mm;padding:4mm;min-height:26mm}
+.sig b{display:block;margin-bottom:2mm;font-size:12px;color:#0e7490}
+.muted{color:#666;font-size:11px}
+.st{display:inline-block;padding:1mm 3mm;border-radius:2mm;background:${v.status === 'signed' ? '#e6f4ea' : v.status === 'cancelled' ? '#fdecea' : '#fff6e0'};font-weight:700;font-size:12px}
+</style></head><body>
+<div class="h"><div><h1>إذن تفريغ</h1><div class="c">رقم الإذن: <b dir="ltr">${esc(v.code)}</b></div></div>
+<div class="c">الحالة: <span class="st">${esc(v.status_label)}</span></div></div>
+<table>
+${line('النقلة', v.op_code)}
+${line('المسار', [op.from_place, op.to_place].filter(Boolean).join(' ← '))}
+${line('العربية', v.truck)}
+${line('السواق', v.driver)}
+${line('جهة التفريغ', v.site_name)}
+${line('المستلم', v.consignee)}
+${line('ملاحظة', v.note)}
+</table>
+<div class="sig">
+  <div><b>فتح الإذن</b>${esc(v.opened_by || '—')}<div class="muted">${esc(when(v.opened_at))}</div></div>
+  <div><b>توقيع المستلم</b>${esc(v.signer_name || '—')}<div class="muted">${esc(when(v.signed_at))} ${v.sign_method ? '· ' + esc(v.sign_method) : ''}</div></div>
+</div>
+${v.status === 'cancelled' ? `<p class="muted">ملغي: ${esc(v.cancel_reason)} — ${esc(v.cancelled_by || '')} · ${esc(when(v.cancelled_at))}</p>` : ''}
+<p class="muted">المستند صادر من النظام — أي تعديل عليه يدوي يُلغيه. الأثر الكامل (مين فتح · مين وقّع · امتى) محفوظ في سجل التدقيق.</p>
+</body></html>`;
+}
+
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (!p || p[0] !== 'unload-permits') return false;
@@ -132,6 +179,13 @@ async function route(ctx) {
     const op = clip(q.get('op'), 40);
     const rows = op ? ofOp(op) : D.db.prepare('SELECT * FROM unload_permits ORDER BY id DESC LIMIT 200').all().map(view);
     return send(res, 200, { permits: rows, can_open: OPEN_ROLES.includes(role), can_sign: SIGN_ROLES.includes(role) }), true;
+  }
+  if (method === 'GET' && code && p[2] === 'print') {
+    const html = printHtml(code);
+    if (!html) throw nf('إذن التفريغ مش موجود');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(html);
+    return true;
   }
   if (method === 'GET' && code && !p[2]) {
     const r = rowOf(code); if (!r) throw nf('إذن التفريغ مش موجود');
@@ -158,4 +212,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, ensure, open, sign, cancel, ofOp, view, rowOf, ST, LABEL, OPEN_ROLES, SIGN_ROLES };
+module.exports = { route, ensure, open, sign, cancel, ofOp, view, rowOf, printHtml, ST, LABEL, OPEN_ROLES, SIGN_ROLES };

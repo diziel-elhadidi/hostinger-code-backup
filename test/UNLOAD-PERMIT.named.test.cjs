@@ -57,4 +57,18 @@ const logs = D.db.prepare("SELECT action, username FROM action_log WHERE action 
 const kinds = new Set(logs.map((x) => x.action));
 H.ok('UNLOAD-PERMIT · الأثر في التدقيق (فتح/توقيع/إلغاء)', kinds.has('unload_permit_open') && kinds.has('unload_permit_sign') && kinds.has('unload_permit_cancel'), Array.from(kinds));
 
+// ١٠) الطباعة: A4، صفحة واحدة، وفيها مربع توقيع المستلم وأثر الفتح
+const html = UP.printHtml(v3.code) || '';
+H.ok('UNLOAD-PERMIT · الطباعة A4 وفيها رقم الإذن', /@page\s*\{\s*size:\s*A4/.test(html) && html.indexOf(v3.code) !== -1);
+H.ok('UNLOAD-PERMIT · الطباعة فيها مربع توقيع المستلم', /توقيع المستلم/.test(html) && /فتح الإذن/.test(html));
+H.ok('UNLOAD-PERMIT · الطباعة بتورّي إن الإذن ملغي وسببه', /ملغي/.test(html) && /شخص تاني/.test(html));
+H.ok('UNLOAD-PERMIT · إذن مش موجود مفيش له طباعة', UP.printHtml('NO-SUCH') === null);
+
+// ١١) الشاشة والراوت موصولين في الواجهة
+const fs = require('fs'), path = require('path');
+const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+H.ok('UNLOAD-PERMIT · فيه شاشة وموصولة بالراوت', /async function pageUnloadPermits\(main\)/.test(app) && /k === 'unload-permits'\).*pageUnloadPermits/.test(app));
+H.ok('UNLOAD-PERMIT · الشاشة في القايمة الجانبية', /\['unload-permits', 'أذون التفريغ'\]/.test(app));
+H.ok('UNLOAD-PERMIT · الشاشة بتفتح وبتوقّع وبتطبع من الـAPI', /api\('unload-permits'/.test(app) && /\/sign'/.test(app) && /\/print'/.test(app));
+
 H.done();
