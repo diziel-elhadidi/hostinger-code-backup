@@ -2156,7 +2156,7 @@ async function route(ctx) {
         }), true;
       }
 
-    if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
+    if (method === 'POST' || (method === 'DELETE' && p[1] === 'team' && p[2]) || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
       const x = context(u); if (!x) throw noParty(); const { c, p: party, kind } = x;
       // CLIENT-DOCS-GATE: أوراق العميل إجبارية قبل أي طلب نقل من الشاشة (ويب) — نفس بوابة reqquote
       if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[2] && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {   // PORTAL-DRAFT-ROUTE-ALWAYS-400 (٢٨ ديسمبر): المسودة (p[2]='draft') مش طلب — البوابة على الإرسال بس
@@ -2373,6 +2373,17 @@ async function route(ctx) {
         return send(res, 200, { ok: !!(r && r.changes), team: projectTeam(row.code) }), true;
       }
       if (p[1] === 'team') {
+        if (method === 'DELETE') {
+          // ٢٠٢٦-١٢-٣١ (277): شيل عضو من الفريق — صاحب الحساب أو مدير الفريق المفوَّض بس.
+          //   بيعطّل الحساب ويقفل جلساته وتوكناته ويسجل الحدث. ممنوع تشيل نفسك، وصاحب الحساب محمي في الدالة.
+          if (!x.perms.owner && !x.perms.team_manage) throw forbid('إدارة موظفي المؤسسة لصاحب الحساب أو مدير الفريق اللي عيّنه');
+          if (String(p[2]).toLowerCase() === String(u.username).toLowerCase()) throw bad('مش هتقدر تشيل نفسك من الفريق');
+          const _rm = OT.removeMember({ username: p[2], party: party.code, by: u.username });
+          if (_rm && _rm.err) { if (_rm.err.indexOf('صاحب الحساب') >= 0) throw forbid(_rm.err); throw bad(_rm.err); }
+          D.audit(u.username, 'team_remove', 'parties', party.code, { username: p[2], sessions_killed: _rm.sessions_killed });
+          try { D.bump(); } catch (e) {}
+          return send(res, 200, _rm), true;
+        }
         if ((method === 'PUT') !== !!p[2]) throw nf();
         // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): إدارة الفريق مش محتاجة إنك «صاحب الحساب» —
         // المالك بيفوّض «إدارة الفريق» لمدير العمليات أو مدير الحسابات (ownerdelegation).
