@@ -241,6 +241,14 @@ if [ $FAILED -ne 0 ]; then
   bash "$(cd "$(dirname "$0")/.." && pwd)/ops/gate-proof.sh" write "$(git -C "$REPO" rev-parse HEAD)" fail "{\"run\":\"$RUN\",\"short\":\"$SHA\"}" >/dev/null 2>&1 || true
   exit 1
 fi
+# ٣١ ديسمبر ٢٠٢٦ (أمر main، DEF-122): فحص مفاتيح النسب في إعدادات البيئة **قبل** الفليب.
+# الكود مابيرجعش لرقم افتراضي (RATES-NOT-CONFIGURED) — يعني إعداد ناقص على برود = التسعير كله يقف بعد النشر.
+RATES_PREFLIGHT_DB="${RATES_PREFLIGHT_DB:-/home/u203575446/ops-data/app.db}"
+if ! node "$GATE_ROOT/ops/rates-preflight.js" --db "$RATES_PREFLIGHT_DB"; then
+  echo "النتيجة: ممنوع النشر — مفاتيح النسب ناقصة في الإعدادات ($RATES_PREFLIGHT_DB)."
+  bash "$(cd "$(dirname "$0")/.." && pwd)/ops/gate-proof.sh" write "$(git -C "$REPO" rev-parse HEAD)" fail '{"step":"rates-preflight"}' >/dev/null 2>&1 || true
+  exit 1
+fi
 echo "النتيجة: كل الفحوص عدّت — الكوميت $SHA جاهز للنشر."
 # 2026-12-23 (أمر main): إثبات مكتوب — ops/deploy-guarded.sh بيقراه ويتحقق إن الـsha هو نفسه اللي اتنشر
 bash "$(cd "$(dirname "$0")/.." && pwd)/ops/gate-proof.sh" write "$(git -C "$REPO" rev-parse HEAD)" pass "{\"run\":\"$RUN\",\"short\":\"$SHA\"}" >/dev/null 2>&1 || echo "WARN: فشل كتابة إثبات البوابة — النشر هيتقفل"

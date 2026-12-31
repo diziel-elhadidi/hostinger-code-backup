@@ -51,7 +51,10 @@ module.exports = {
   CODE, KEYS, fmt, readAll, num, orNull,
   get DEFAULT_TRUCK_PCT() { return num(KEYS.truck); },
   get DEFAULT_DIESEL_COMMISSION_PCT() { return num(KEYS.diesel); },
-  get DEFAULT_COMM_PCT() { return num(KEYS.diesel); },
+  // الاسم الصح للرقم ده هو نسبة ديزل. `DEFAULT_COMM_PCT` اسم قديم (كان «الوعاء المخصوم من سعر العربية»)
+  // ومعناه اتغيّر — سيبنا alias مؤقت عشان مفيش كود يقع، وممنوع كود جديد يستخدمه.
+  get DEFAULT_DIESEL_PCT() { return num(KEYS.diesel); },
+  get DEFAULT_COMM_PCT() { return num(KEYS.diesel); },   // @deprecated — استخدم DEFAULT_DIESEL_PCT
   get DEFAULT_AGENT_PCT() { return num(KEYS.agent); },
   get DEFAULT_ADMIN_ON_TOP_PCT() { return num(KEYS.admin); },
   get DEFAULT_INSURANCE_RESERVE_PCT() { return orNull(KEYS.insurance) == null ? 0 : num(KEYS.insurance); },

@@ -33,14 +33,14 @@ const DEFAULT_AGENT_PCT = RD.DEFAULT_AGENT_PCT;
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — رسالة 250146681): الإداري ٣٪ **فوق سعر العميل** (بيتضاف على الفاتورة)،
 // عمولة ديزل ٥٪ بتتخصم من سعر العميل والباقي للعربية، وعمولة الوكيل ٢٪ بتتخصم من **نصيب ديزل**.
 const DEFAULT_ADMIN_ON_TOP_PCT = RD.DEFAULT_ADMIN_ON_TOP_PCT;
-const DEFAULT_COMM_PCT = RD.DEFAULT_COMM_PCT;
+const DEFAULT_DIESEL_PCT = RD.DEFAULT_DIESEL_PCT;
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك — إعداد، افتراضي صفر.
 const DEFAULT_INSURANCE_PCT = RD.DEFAULT_INSURANCE_PCT;
 const DEFAULT_INSURANCE_BASE = RD.DEFAULT_INSURANCE_BASE;
 const DEFAULT_DRIVER_PCT = RD.DEFAULT_DRIVER_PCT;
 const DEFAULT_CASES = {
-  single:       { label: 'نقلة فردية',  admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all' },
-  consolidated: { label: 'طلبات مجمعة', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all' },
+  single:       { label: 'نقلة فردية',  admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_DIESEL_PCT, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all' },
+  consolidated: { label: 'طلبات مجمعة', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_DIESEL_PCT, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all' },
   // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد + main ٤:٢٨م): الإداري ٣٪ × P بينطبق على العقد كمان — كان ٠ فالفاتورة
   // مابقتش تزيد الإداري فوق سعر العميل. بقى ياخد نسبة الإعدادات زي باقي الحالات.
   contract:     { label: 'عقد',         admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: 0.00, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all', admin_negotiable: true }
@@ -150,7 +150,7 @@ function ratesFor(caseKey) {
   // COMMISSION-SETTINGS: إعداد المالك (settings.commission_pct) فوق نسبة الحالة — لكن الحالات اللي افتراضها
   // مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام. لو الإعداد مش متسجل، السلوك القديم بالحرف.
   const _sComm = settingsCommissionPct();
-  const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.comm_pct, base.comm_pct);
+  const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_DIESEL_PCT) ? _sComm : pct(c.comm_pct, base.comm_pct);
   const agent_v = pct(c.agent_pct, base.agent_pct);
   const from = l.agent_from === 'price' ? 'price' : 'dizel_share';   // ٢٥ ديسمبر ٢٠٢٦: الافتراضي بقى من نصيب ديزل (قرار محمد)
   return {

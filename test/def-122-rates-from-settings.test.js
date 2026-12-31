@@ -49,5 +49,37 @@ t('السكربت: --apply محتاج --i-approve-prod', /--apply محتاج --i
 t('السكربت: dry-run افتراضي', /const dry = !arg\('apply', false\)/.test(scSrc));
 t('السكربت: بيعمل نسخة قبل الكتابة', /writeFileSync\(String\(backupPath\)/.test(scSrc));
 
+// ٥) الاسم الجديد لنسبة ديزل + alias قديم معلّم
+const rdSrc = fs.readFileSync(path.join(root, 'ratedefaults.js'), 'utf8');
+t('DEFAULT_DIESEL_PCT موجود بالاسم الصح', /get DEFAULT_DIESEL_PCT\(\)/.test(rdSrc));
+t('DEFAULT_COMM_PCT معلّم deprecated', /DEFAULT_COMM_PCT\(\)[\s\S]{0,80}@deprecated/.test(rdSrc));
+const plSrc = fs.readFileSync(path.join(root, 'pricelayer.js'), 'utf8');
+t('pricelayer بيستخدم الاسم الجديد', plSrc.indexOf('DEFAULT_DIESEL_PCT') > 0 && plSrc.indexOf('DEFAULT_COMM_PCT') < 0);
+
+// ٦) الفحص قبل النشر
+const pf = require(path.join(root, 'ops/rates-preflight.js'));
+t('preflight: المفاتيح التلاتة مطلوبة', pf.REQUIRED.join(',') === 'truck_pct,diesel_pct,agent_commission_pct');
+const gateSrc = fs.readFileSync(path.join(root, 'scripts/predeploy-gate.sh'), 'utf8');
+t('preflight مربوط بالبوابة قبل النشر', /rates-preflight\.js/.test(gateSrc) && /ممنوع النشر — مفاتيح النسب ناقصة/.test(gateSrc));
+t('preflight بيرصد القيمة القديمة 0.18/0.20', Object.keys(pf.STALE).includes('diesel_pct'));
+// سلوك حقيقي على قاعدة مؤقتة
+try {
+  const os = require('node:os'); const fsx = require('node:fs');
+  const { DatabaseSync } = require('node:sqlite');
+  const dir = fsx.mkdtempSync(path.join(os.tmpdir(), 'pf-'));
+  const file = path.join(dir, 'app.db');
+  const db = new DatabaseSync(file);
+  db.exec('CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT)');
+  db.prepare("INSERT INTO settings VALUES('truck_pct','1')").run();
+  let r1 = pf.check(file);
+  t('قاعدة ناقصة → فحص فاشل ومفاتيح مسمّاة', r1.ok === false && r1.missing.includes('diesel_pct'));
+  db.prepare("INSERT INTO settings VALUES('diesel_pct','0.18')").run();
+  db.prepare("INSERT INTO settings VALUES('agent_commission_pct','0.02')").run();
+  const r2 = pf.check(file);
+  t('المفاتيح كاملة → الفحص ناجح', r2.ok === true);
+  t('القيمة القديمة 0.18 → تحذير', r2.stale.length === 1 && r2.stale[0].value === 0.18);
+  db.close();
+} catch (e) { t('فحص preflight على قاعدة مؤقتة', false, e.message); }
+
 console.log('النتيجة: ' + ok + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);
