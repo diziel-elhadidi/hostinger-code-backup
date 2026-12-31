@@ -1,53 +1,76 @@
 'use strict';
 // ============================================================================
-// test/dept-plan-alert.test.js — DEPT-PLAN-ALERT
-//   العيب: deptplan.pending() كان بيعدّ كل صف «مش مفسّر» لأن العمود explained_at مش موجود على برود،
-//   فتنبيه خطط الأقسام كان شغال على نفس الصفوف للأبد.
-//   الحل: نفرّق بين «الصف مش مفسّر» و«تتبّع التفسير مش متثبّت في القاعدة» — التاني مابيولّدش تنبيه كاذب،
-//   وبيبان صريح في status(). **مفيش ALTER على برود من الشغل ده** (العمود يتحط بقرار).
+// DEPT-PLAN-ALERT — تنبيه خطط الأقسام مايشتغلش على عمود مش موجود
 //   node test/dept-plan-alert.test.js
+//
+// البند: الكود بيقرا dept_plans.explained_at؛ لو العمود مش موجود على القاعدة كل
+// صف بيتحسب «مش مفسّر» فتطلع تنبيهات كاذبة. التيست بيقيس الحالتين: من غير العمود
+// مفيش تنبيهات، وبعد إضافته الصف المتأخر بيظهر ويختفي بعد التفسير.
 // ============================================================================
-const D0 = require('./_drill').mk('deptplan');
-process.env.DATA_DIR = D0;
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+
 let pass = 0, fail = 0;
-const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (x ? ' :: ' + x : '')); } };
+const t = (label, fn) => { try { fn(); console.log('✓ ' + label); pass++; } catch (e) { console.log('✗ ' + label + ' — ' + e.message); fail++; } };
+const ok = (c, m) => { if (!c) throw new Error(m || 'شرط مش متحقق'); };
 
-(async () => {
-  try {
-    const D = require('../db');
-    const DP = require('../deptplan');
-    const T = (db) => { try { return DP.trackingOn(db); } catch (e) { return null; } };   // آمن لو الدالة لسه مش موجودة
-    // ١) القاعدة زي برود: جدول من غير عمود explained_at
-    D.db.prepare('DROP TABLE IF EXISTS dept_plans').run();
-    D.db.prepare('CREATE TABLE dept_plans (id INTEGER PRIMARY KEY AUTOINCREMENT, dept TEXT, period TEXT, target REAL, actual REAL)').run();
-    D.db.prepare("INSERT INTO dept_plans (dept,period,target,actual) VALUES ('تشغيل','2026-12',100,80)").run();
-    const rows = D.db.prepare('SELECT * FROM dept_plans').all();
+const DIR = path.join(os.homedir(), '.dz-test-deptplan');
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
+try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 
-    ok('١) تتبّع التفسير مش متثبّت (زي برود)', T(D.db) === false);
-    ok('١) مفيش تنبيه كاذب على صفوف مش متتبَّعة', DP.pending(rows, D.db).length === 0, JSON.stringify(DP.pending(rows, D.db)));
-    const st = (function () { try { return DP.status(D.db); } catch (e) { return {}; } })();
-    ok('١) status بيقول التتبّع مش متثبّت', st.table === true && st.tracking === false && st.rows === 1, JSON.stringify(st));
+const D = require('../db');
+const DP = require('../deptplan');
+const E = require('../escalation');
 
-    // ٢) بعد تثبيت العمود: الصف بيفضل محتاج تفسير فعلًا
-    D.db.prepare("ALTER TABLE dept_plans ADD COLUMN explained_at TEXT").run();
-    D.db.prepare("ALTER TABLE dept_plans ADD COLUMN explained_by TEXT").run();
-    D.db.prepare("ALTER TABLE dept_plans ADD COLUMN explain_note TEXT").run();
-    const rows2 = D.db.prepare('SELECT * FROM dept_plans').all();
-    ok('٢) التتبّع اتثبّت', T(D.db) === true);
-    ok('٢) الصف اللي فيه فرق ومفيش تفسير بيتطالب', DP.pending(rows2, D.db).length === 1, JSON.stringify(DP.pending(rows2, D.db).map((r) => r.dept)));
+// خطة قسم متأخرة عن هدفها — بس من غير عمود explained_at
+D.db.exec('DROP TABLE IF EXISTS dept_plans');
+D.db.exec('CREATE TABLE dept_plans (id INTEGER PRIMARY KEY AUTOINCREMENT, dept TEXT NOT NULL, period TEXT NOT NULL, target REAL, actual REAL)');
+D.db.prepare('INSERT INTO dept_plans(dept,period,target,actual) VALUES(?,?,?,?)').run('المبيعات', E.currentPeriod(), 100000, 40000);
 
-    // ٣) تفسير مكتوب ⇒ مفيش تنبيه
-    const ex = DP.explain(rows2[0], { username: 'ops1' }, 'نقص عربيات في أسبوع العيد');
-    D.db.prepare('UPDATE dept_plans SET explained_at=?, explained_by=?, explain_note=? WHERE id=?').run(ex.explained_at, ex.explained_by, ex.explain_note, rows2[0].id);
-    const rows3 = D.db.prepare('SELECT * FROM dept_plans').all();
-    ok('٣) بعد التفسير مفيش تنبيه', DP.pending(rows3, D.db).length === 0, JSON.stringify(DP.pending(rows3, D.db)));
+t('من غير عمود explained_at: التتبع مقفول', () => {
+  ok(DP.trackingOn(D.db) === false, 'التتبع مفتوح والعمود مش موجود');
+});
 
-    // ٤) فرق صفري مش محتاج تفسير أصلًا
-    D.db.prepare("INSERT INTO dept_plans (dept,period,target,actual) VALUES ('مالية','2026-12',50,50)").run();
-    const rows4 = D.db.prepare('SELECT * FROM dept_plans').all();
-    ok('٤) الصف المطابق مش محتاج تفسير', DP.pending(rows4, D.db).length === 0, JSON.stringify(DP.pending(rows4, D.db).map((r) => r.dept)));
+t('من غير العمود: مفيش تنبيهات كاذبة', () => {
+  const rows = E.pending(E.currentPeriod());
+  ok(Array.isArray(rows), 'pending مارجعتش مصفوفة');
+  ok(rows.length === 0, 'طلعت ' + rows.length + ' تنبيه على عمود مش موجود');
+});
 
-    console.log('dept-plan-alert: ' + pass + ' pass, ' + fail + ' fail');
-    process.exit(fail ? 1 : 0);
-  } catch (e) { console.log('SETUP_FAIL ' + (e && e.stack || e)); process.exit(1); }
-})();
+t('بعد إضافة العمود: الصف المتأخر بيظهر', () => {
+  D.db.exec('ALTER TABLE dept_plans ADD COLUMN explained_at TEXT');
+  ok(DP.trackingOn(D.db) === true, 'التتبع لسه مقفول بعد إضافة العمود');
+  const rows = E.pending(E.currentPeriod());
+  ok(rows.length === 1, 'عدد التنبيهات ' + rows.length);
+  ok(rows[0].dept === 'المبيعات', 'القسم غلط: ' + rows[0].dept);
+  ok(rows[0].decided === false, 'اتحسب متقرر قبل ما يتقرر');
+});
+
+t('بعد التفسير: الصف مايتحسبش محتاج تفسير', () => {
+  const row = D.db.prepare('SELECT * FROM dept_plans WHERE dept=?').get('المبيعات');
+  ok(DP.needsExplanation(row) === true, 'قبل التفسير المفروض محتاج');
+  D.db.prepare('UPDATE dept_plans SET explained_at=? WHERE id=?').run(new Date().toISOString(), row.id);
+  const row2 = D.db.prepare('SELECT * FROM dept_plans WHERE id=?').get(row.id);
+  ok(DP.needsExplanation(row2) === false, 'بعد التفسير لسه محتاج');
+  ok(E.pending(E.currentPeriod()).length === 0, 'التنبيه لسه ظاهر بعد التفسير');
+});
+
+t('خطة على الهدف بالظبط مايطلعش عليها تنبيه', () => {
+  D.db.prepare('INSERT INTO dept_plans(dept,period,target,actual,explained_at) VALUES(?,?,?,?,NULL)').run('التشغيل', E.currentPeriod(), 50000, 50000);
+  const rows = E.pending(E.currentPeriod());
+  ok(rows.length === 0, 'خطة مطابقة طلّعت تنبيه');
+});
+
+t('الفرق بيتحسب صح (variance)', () => {
+  const v = DP.variance(100000, 40000);
+  ok(v.diff === -60000, 'الفرق غلط: ' + v.diff);
+  ok(v.pct === -60, 'النسبة غلط: ' + v.pct);
+  ok(v.under === true && v.over === false, 'اتجاه الفرق غلط');
+});
+
+console.log('\nCOUNTER ok=' + pass + ' bad=' + fail);
+console.log(fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح');
+process.exit(fail ? 1 : 0);
