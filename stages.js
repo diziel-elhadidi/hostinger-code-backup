@@ -119,7 +119,10 @@ function markCustody(opCode, o) { o = o || {}; try {
 // يسجّل) ماكانش ليه تصحيح. القواعد: سبب ≥ ١٠ حروف · وقت في الماضي · approx=1 (يعني مش وقت حقيقي مسجّل
 // لحظة الحدث) · أثر في action_log · بوابات الفلوس (٨ و١٤) بتفضل شغالة — التخطي مسموح، تجاوز الدفع لأ.
 function _bfErr(m) { const e = new Error(m); e.status = 400; return e; }
-function backfill(o) {
+// DUPLICATE-FUNCTION-DEFINITIONS (٣١ ديسمبر ٢٠٢٦): كان فيه `backfill` تاني بنفس الاسم فوق (تعبئة من audit).
+// التعريف التاني ده كان بيغطي الأول (hoisting) — يعني module.exports.backfill بيصدّر المعالج مش التعبئة،
+// والنداء اللي تحت في آخر الملف كان بينادي المعالج بلا بيانات. الاسم بقى `backfillStage`.
+function backfillStage(o) {
   o = o || {};
   const code = String(o.code || '').trim();
   const st = +o.stage;
@@ -341,7 +344,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[0] === 'op-stages' && p[1] === 'backfill' && method === 'POST') {
     if (!(u && ['admin', 'executive'].includes(u.role))) throw forbid('التسجيل بأثر رجعي للإدارة (admin/executive) — مسار التشغيل العادي مايفتحش التخطي.');
     const b = (await readBody(req, 4000)) || {};
-    try { return send(res, 200, backfill(Object.assign({}, b, { user: u.username, role: u.role }))), true; }
+    try { return send(res, 200, backfillStage(Object.assign({}, b, { user: u.username, role: u.role }))), true; }
     catch (e) { throw bad(e && e.message); }
   }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (٢) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
@@ -356,7 +359,16 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 8) require('./paygate').guard(o.code, u, b);
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
-    if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
+    // STAGE-NO-BACKFILL (٣١ ديسمبر ٢٠٢٦، أمر main): نقلة قديمة اتبنت قبل سجل المراحل، فمرحلتها السابقة
+    // مش موجودة — والرفض «لازم X تتسجل الأول» كان بيمنع أي تسجيل عليها للأبد. التسجيل بأثر رجعي بقى
+    // متاح من نفس الراوت بشرطين: طلب صريح (backfill=true) وسبب مكتوب (١٠ حروف) — ويتسجل approx=1
+    // وsource='backfill' في السجل + action_log. بوابات الفلوس (٨ و١٤) زي ما هي ومابتتجاوزش.
+    let _bf = false;
+    if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st])) {
+      if (b.backfill === true && why.length >= 10) _bf = true;
+      else throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول. لو دي نقلة قديمة من غير سجل مراحل: ابعت backfill=true مع سبب مكتوب (١٠ حروف على الأقل) — التسجيل هيتحفظ بأثر رجعي.`);
+    }
+    if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل — بوابة الدفع على المسار ده متوصلة قبل السطر ده (if st===8) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // UJ-LOAD-GATE-WIRE: رجع في الدمج (٢٥ ديسمبر)
     if (st === 8) { const _ag = require('./tripagree').startGate(o.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: o.code }; throw _e; } }   // TRIP-AGREE-GATE (مسار المكتب)
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
@@ -366,13 +378,17 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
     const to = STATUS_OF[st];   // 2026-12-22: ١٠ (تحرك للتسليم) بتحرّك حالة النقلة لـ«في الطريق» زي مسار السواق — من غيرها النقلة تفضل «تم التحميل» والسواق ما يقدرش يسجّل «وصلت للتسليم» (١٢)
     D.tx(() => {
-      rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null });
+      rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null, approx: _bf ? 1 : 0, source: _bf ? 'backfill' : undefined });
       if (to) D.update('operations', o.code, { status: to }, u.username);
       if (odo != null && (st === NUM.AT_LOAD || st === NUM.UNLOAD)) {
         D.update('operations', o.code, st === NUM.AT_LOAD ? { odo_start: odo } : { odo_end: odo }, u.username);
         if (st === NUM.UNLOAD) require('./odo').settle(o.code);
       }
-    }); D.bump(); if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} } if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
+    }); D.bump();
+    if (_bf) { try { D.db.prepare(`INSERT INTO action_log(at,username,role,surface,action,entity,entity_id,item_code,before_json,after_json,detail,ok)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(D.now(), u.username, u.role || null, 'api', 'stage_backfill', 'operations', o.code, String(st), null,
+        JSON.stringify({ stage: st, name: NAMES[st], event_at: at, approx: 1 }), JSON.stringify({ reason: why }), 1); } catch (e) { try { D.audit(u.username, 'stage_backfill', 'operations', o.code, { stage: st, event_at: at, reason: why }); } catch (e2) {} } }
+    if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} } if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
   return false; }
 // 2026-12-21 (أمر main): أي مرحلة بتغيّر حالة فلوس لازم تسجل حدث في op_stage_events.
 // القفل المالي (١٥) والتسليم (١٣) كانوا بيغيّروا الحالة بس، والشاشة بتعرض المرحلة من الحالة (STATUS_STAGE)

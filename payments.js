@@ -141,7 +141,7 @@ module.exports = function createPayments(D) {
     return r2(Number((D.db.prepare('SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE ' + w.join(' AND ')).get(...p) || {}).s || 0));
   }
 
-  function addPayment(u, b) {
+  function addPayment(u, b, idemKey) {   // PAY-IDEM-NEW-KEY (٣١ ديسمبر ٢٠٢٦): المفتاح بيوصل هنا كمان
     const amount = Number(b.amount);
     if (!(amount > 0)) throw fail(400, 'المبلغ لازم يكون أكبر من صفر');
     const cur = String(b.cur || '').trim();
@@ -150,10 +150,15 @@ module.exports = function createPayments(D) {
     if (!paid_at) throw fail(400, 'التاريخ والوقت مطلوبين');
     // PAYMENT-IDEMPOTENCY (٣٠/١٢/٢٠٢٦): نفس الدفعة (نفس النقلة/البوليصة + المبلغ + العملة + التاريخ + المرجع)
     //   كانت بتتسجل مرتين لما الزرار يتداس تاني (حصل فعلًا: صفين ٨ ثواني بينهم على OP-2026-130068).
+    // PAY-IDEM-NEW-KEY (٣١ ديسمبر ٢٠٢٦): العميل اللي بيدفع قسطين بنفس المبلغ في نفس اللحظة كان بيتقفل له
+    // الزر (٤٠٩) لأن الحارس ده بيمسك «نفس النقلة + المبلغ + الوقت + المرجع» بغض النظر عن مفتاح منع التكرار.
+    // المنع دلوقتي بيتطبّق **بس** لما مفيش مفتاح (نداء قديم/دوسة مزدوجة). لو العميل/التطبيق بعت مفتاح جديد،
+    // ده تصريح صريح إن دي عملية تانية — ومنع التكرار الحقيقي مسؤولية idem.once على نفس المفتاح.
     { let _dup = null;
       try { _dup = D.db.prepare("SELECT id FROM bol_payments WHERE COALESCE(bol_id,-1)=COALESCE(?,-1) AND COALESCE(operation,'')=COALESCE(?,'') AND amount=? AND cur=? AND paid_at=? AND COALESCE(ref,'')=COALESCE(?,'') LIMIT 1")
         .get(b.bol_id == null ? null : Number(b.bol_id), b.operation ? String(b.operation) : null, r2(amount), cur, paid_at, b.ref ? String(b.ref).trim() : null); } catch (e) { _dup = null; }
-      if (_dup) throw fail(409, 'الدفعة دي مسجلة بالفعل (رقم ' + _dup.id + ') — مش هتتسجل مرتين'); }
+      if (_dup && !String(idemKey || '').trim()) throw fail(409, 'الدفعة دي مسجلة بالفعل (رقم ' + _dup.id + ') — مش هتتسجل مرتين');
+      if (_dup && String(idemKey || '').trim()) { try { D.audit(u && u.username, 'payment_duplicate_suspected', 'bol_payments', String(_dup.id), { op: b.operation || null, amount: r2(amount), cur, paid_at, idem_key: String(idemKey).slice(0, 40) }); } catch (e) { } } }
     const status = String(b.status || 'مدفوعة').trim();
     if (!STATUSES.includes(status)) throw fail(400, 'حالة الدفع غير صحيحة');
     const inCh = ownChannel(u, b.in_channel_id), outCh = ownChannel(u, b.out_channel_id);

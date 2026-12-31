@@ -12,7 +12,8 @@ const T = H.harness('ORDER-SUBMIT-SILENT-NOOP');
 
 B.ins('parties', { code: 'CL-OS', name: 'عميل إرسال', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة' });
 // أوراق العميل (CLIENT-DOCS-GATE): شركة ⇒ السجل التجاري + البطاقة الضريبية، معتمدين
-for (const k of ['السجل التجاري', 'البطاقة الضريبية']) B.ins('attachments', { entity: 'parties', ref_code: 'CL-OS', kind: k, name: k + '.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد' });
+// fd8d11a0: بوابة المستندات بقت تطلب بطاقة الرقم القومي كمان للشركة — الفيكستشر بيغطيها
+for (const k of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) B.ins('attachments', { entity: 'parties', ref_code: 'CL-OS', kind: k, name: k + '.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد' });
 const uid = B.user('clos', 'portal', { party: 'CL-OS' });
 const CK = 'csid=' + B.sess(uid);
 

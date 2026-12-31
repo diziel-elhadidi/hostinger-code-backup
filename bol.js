@@ -354,8 +354,16 @@ function buildSnapshot(trip, extra) {
   let _distFromOffer = false;   // المسافة قادمة من عرض السعر لا من النقلة — لتُطبع بتسميتها
   let _OF = null;               // BOL-RECEIVER-FIELDS-EMPTY: صف العرض نفسه — المستلم والوكيل بياناتهم الحقيقية عليه
   let _offerFail = null;        // بند BOL-QUOTE-SILENT: فشل قراءة العرض بيتعلّم على المستند مش بيتسكت
+  let _offerMissing = null;     // BOL-OFFER-MISSING-ROW-SILENT: العرض نفسه مش موجود — برضه مايتسكتش
   try {
-    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;
+    // BOL-OFFER-MISSING-ROW-SILENT (٣١ ديسمبر ٢٠٢٦): النقلة مربوطة بعرض والعرض نفسه مش موجود في الجدول
+    // (كود غلط/صف اتشال) — كان بيمشي في السكوت والبوليصة تطبع من غير شاحن ولا مسار ولا صنف.
+    // بقى يتعلّم في الناقص زي فشل القراءة، والطباعة تتقفل بدل مستند ناقص.
+    if (!OF && trip && trip.offer) {
+      _offerMissing = String(trip.offer);
+      try { require('./procsafe').note('bol_offer_row_missing', new Error('عرض غير موجود: ' + trip.offer), { where: 'bol.buildSnapshot', trip: (trip && (trip.code || trip.id)) || null }); } catch (x) { }
+    }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (OF) { _OF = OF; const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
   } catch (e) {
@@ -366,6 +374,7 @@ function buildSnapshot(trip, extra) {
   }
   const missing = [];
   if (_offerFail) missing.push('عرض السعر: فشلت قراءته — تعذّرت قراءة العرض (أرقام وشروط ناقصة) — البوليصة ماتتطبعش بأرقام ناقصة');
+  if (_offerMissing) missing.push('عرض السعر: الصف مش موجود (' + _offerMissing + ') — النقلة مربوطة بعرض مش في جدول العروض (اسم الشاحن والمسار والصنف ناقصين) — البوليصة ماتتطبعش ناقصة');
   const look = (table, code) => {
     if (!code) return null;
     if (extra[table]) return extra[table];
@@ -730,16 +739,19 @@ function qrSvg(text, { scale = 4, border = 4 } = {}) {
 // BOL-FIVE-COPIES (٢٩ ديسمبر ٢٠٢٦، أمر محمد): ٥ نسخ (عميل · وكيل · مالك · سواق · مستلم) + نسخة ديزل داخلية.
 // التصميم/اللون لكل نسخة، والتخطيط بيتحدد من COPY_LAYOUT (تخطيط العميل أو تخطيط المشغّل أو تخطيط المستلم).
 const COPIES = {
-  client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
+  // BOL-COPY-NAME-ONE (٣١ ديسمبر ٢٠٢٦، مراجعة main): اسم النسخة كان بيختلف بين الشريط والعنوان والفوتر
+  // («نسخة العمل» / «نسخة العميل» / «(الناقل)»). بقى اسم واحد قصير لكل نسخة، ومفيش (الشاحن)/(الناقل)
+  // جنبه — صفة الأطراف مكانها جدول الأطراف وبند الوسيط، مش اسم النسخة.
+  client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل', chip: 'نسخة العميل', note: '', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
   agent:     { n: 4, color: '#8E44AD', onColor: '#ffffff', label: 'بنفسجي · نسخة الوكيل', chip: 'نسخة الوكيل', note: 'مرجع العملية مطبوع عليها', agr: 'AGR-C-v3.1', doc: 'BOL-A-v1' },
   owner:     { n: 5, color: '#2E86C1', onColor: '#ffffff', label: 'أزرق · نسخة مالك العربية', chip: 'نسخة مالك العربية', note: 'لمتابعة النقلة على عربيته', agr: 'AGR-S-v2.1', doc: 'BOL-O-v1' },
   driver:    { n: 6, color: '#E67E22', onColor: '#ffffff', label: 'برتقالي · نسخة السائق', chip: 'نسخة السائق', note: 'تتوقّع من السائق في تطبيقه قبل التحرك', agr: 'AGR-S-v2.1', doc: 'BOL-D-v1' },
   receiver:  { n: 7, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },
   internal:  { n: 8, color: '#95A5A6', onColor: '#1f2a44', label: 'رمادي · نسخة ديزل الداخلية', chip: 'نسخة ديزل الداخلية', note: 'للملف الداخلي فقط — لا تُسلَّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-I-v1' },
   diesel:    { n: 8, color: '#95A5A6', onColor: '#1f2a44', label: 'رمادي · نسخة ديزل الداخلية', chip: 'نسخة ديزل الداخلية', note: 'للملف الداخلي فقط — لا تُسلَّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-I-v1' },
-  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
+  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الناقل', chip: 'نسخة الناقل', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
   consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },   // BOL-RECEIVER-COPY-DUP-CODE: كود المستلم مميز — مش كود نسخة العميل
-  staff:     { n: 9, color: '#16A085', onColor: '#ffffff', label: 'أخضر · نسخة الستاف', chip: 'نسخة الستاف', note: 'لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-T-v1' },
+  staff:     { n: 9, color: '#16A085', onColor: '#ffffff', label: 'أخضر · نسخة الموظف', chip: 'نسخة الموظف', note: 'لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-T-v1' },
 };
 // BOL-COPIES-AGENT-STAFF: النسخ الرسمية الستة اللي البوليصة بتطلع بيها
 const BOL_COPY_SET = ['client', 'carrier', 'agent', 'staff', 'receiver', 'internal'];
@@ -1256,7 +1268,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r"><span class="strip-note" dir="ltr">${esc(C.doc)}</span>${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
     <div class="head">
       <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
-      <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
+      <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ سارية — آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح الكود لتتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
     <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>التاريخ</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td><th>الإصدار</th><td><b dir="ltr">v${esc(bolVer(bol))}</b></td><th>رقم الطلب</th><td><span dir="ltr">${esc((M.offer_code) || (s.money && s.money.offer_code) || '—')}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="11">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr><tr><th>بوليصة المقاول</th><td colspan="11">${(s.contractor && (s.contractor.name || s.contractor.bol_no)) ? ((s.contractor.name ? '<b>' + esc(s.contractor.name) + '</b>' : '') + (s.contractor.bol_no ? ' — <span dir="ltr">' + esc(s.contractor.bol_no) + '</span>' : '')) : '<span style="color:#5b6b7c">— (يتكتب لو التحميل من مقاول)</span>'}</td></tr></table>
     ${page1Secs.join('')}
@@ -1276,7 +1288,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
       <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
-    <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}${(P.broker && P.broker.reg) ? row2('رقم التسجيل (السجل التجاري)', `<span dir="ltr">${esc(P.broker.reg)}</span>`, '', '') : ''}${(P.broker && P.broker.tax) ? row2('الرقم الضريبي', `<span dir="ltr">${esc(P.broker.tax)}</span>`, '', '') : ''}</table></div>
+    <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}${row2('الصفة', 'وسيط نقل بري — ليست ناقلًا', 'الجهة المنفّذة للنقل', 'المذكورة في قسم الأطراف')}${(P.broker && P.broker.reg) ? row2('رقم التسجيل (السجل التجاري)', `<span dir="ltr">${esc(P.broker.reg)}</span>`, '', '') : ''}${(P.broker && P.broker.tax) ? row2('الرقم الضريبي', `<span dir="ltr">${esc(P.broker.tax)}</span>`, '', '') : ''}</table></div>
     ${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}
     ${footer(2)}
   </div>`;
@@ -1360,13 +1372,24 @@ function printHtmlRaw(bol, copyKey, opts) {
     .sec{margin:.5mm 6mm}
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
+    /* UJ-PRINT-01: الجداول الكبيرة (المسار/المواعيد/الأجرة) كانت بتنزل كتلة واحدة لصفحة ٢
+       وتسيب نص صفحة ١ فاضي — بقت تتكمّل بين الصفحتين وكل صف لوحده مايتقطعش. */
+    table.t{break-inside:auto;page-break-inside:auto}
     table.t th,table.t td{padding:.35mm 2mm;font-size:9.2px}
-    .terms{column-count:1;column-gap:0}
-    .term{font-size:10.2px;line-height:1.42;margin-bottom:1mm}
-    .term p{line-height:1.42}
+    .terms{column-count:1;column-gap:0}   /* UJ-PRINT-01: عمود واحد — بعد ما الصفحات بقت حسب المحتوى، العمودين كانوا بيسيبوا نص صفحة ٢ فاضي */
+    /* UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦): A4 كان بيطلع صفحة تالتة فيها سطر المحامي بس (المستند نفسه بيقول
+       «صفحة ٢ من ٢»)، لأن بنود الاتفاق بحجمها القديم بتعدّي حد الصفحة. الحجم اتظبط شوية
+       (١٢٫٨ ⇒ ١٢٫٢ والارتفاع ١٫٨ ⇒ ١٫٦٢) فالمستند كله بيقعد في صفحتين والمحامي جوّه التانية. */
+    .term{font-size:11.6px;line-height:1.6;margin-bottom:1.2mm}
+    .term p{line-height:1.62}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
-    .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
-    .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
+    /* UJ-PRINT-01 (٣١ ديسمبر ٢٠٢٦): الأقسام كانت break-inside:avoid فصفحة ١ تطلع نصها فاضي
+       والقسم اللي بعدها ينطّ لصفحة ٢ — مستند قانوني بفراغ كبير بيبان ناقص. الأقسام بقت تكمّل
+       بين الصفحتين، وكل صف/توقيع/بند لسه مايتقطعش (table.t tr, .sigs>div, .term). */
+    .sec{break-inside:auto;page-break-inside:auto;position:static;overflow:visible}
+    /* UJ-PRINT-01: min-height:297mm كان بيخلّي كل .page بيمسك صفحة كاملة حتى لو محتواه أقل
+       ⇒ نص صفحة ١ فاضي. الارتفاع بقى حسب المحتوى، والفوتر بيفضل ملزوق بآخر المحتوى. */
+    .page{height:auto !important;min-height:0;overflow:visible;position:relative;break-after:auto;page-break-after:auto;padding-bottom:8mm}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
     .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
     .sec-h{break-after:avoid;page-break-after:avoid}
@@ -1634,8 +1657,12 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _stallStage = String((b && b.stall_stage) || '').trim();
     const _stallReason = String((b && b.reason) || '').trim();
     const _manualOk = !!(_stallStage && _stallReason.length >= 10);   // v4: الإصدار اليدوي لما النقلة واقفة — بمرحلة وسبب مسجلين
-    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_issue_blocked', 'bols', opCode, JSON.stringify({ reasons: reasons, mode: gateMode(), is_test: !!isTest, skipped: false, source: 'route' }), null); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1623' });} }
-    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) return send(res, 400, { error: 'PRINT_GATE', warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
+    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_issue_blocked', 'bols', opCode, JSON.stringify({ reasons: reasons, mode: gateMode(), is_test: !!isTest, skipped: false, source: 'route' }), null); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1623' });}
+    const _why3 = reasons.slice(0, 3).join(' · ') + (reasons.length > 3 ? ' · …' : '');   // أسباب القفل بالعربي (٣ أقرب)
+    const _errAr = 'الطباعة مقفولة — ' + reasons.length + ' شرط ناقص: ' + _why3;
+    const _errEn = 'Print gate closed — ' + reasons.length + ' missing condition(s): ' + reasons.slice(0, 3).join(' · ') + (reasons.length > 3 ? ' · …' : '');
+    return send(res, 400, { error: _errAr, error_en: _errEn, code: 'PRINT_GATE', message: _errAr, warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
+    }
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest, issueMode: _manualOk ? 'manual_stalled' : 'auto', stallStage: _stallStage || null, stallReason: _stallReason || null }, u.username); }
     catch (e) { if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true; throw e; }

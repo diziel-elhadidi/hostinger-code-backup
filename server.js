@@ -741,6 +741,10 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   // ---- business rules ----
   // المقطورة: بتتربط بقاطرة واحدة. لو مربوطة بقاطرة تانية فاضية بتتنقل، ولو القاطرة التانية في رحلة جارية ممنوع.
+  if (e === 'trucks' && ('type' in out) && String(out.type || '') !== String((existing && existing.type) || '')) {
+    const _tg2 = require('./truckunit').typeGuard(out.type);
+    if (!_tg2.ok) throw bad(_tg2.message);
+  }
   if (e === 'trucks' && 'trailer' in out && out.trailer && (!existing || existing.trailer !== out.trailer)) {
     const other = comp.R.trucks.find(t => t.trailer === out.trailer && (!existing || t.code !== existing.code));
     if (other) { if (comp.R.operations.some(o => o.truck === other.code && ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status))) throw bad(`المقطورة مربوطة بالقاطرة ${other.code} (${other.head_plate}) وهي في رحلة جارية`);
@@ -2811,6 +2815,14 @@ async function apiInner(req, res, url) {
   }
   if (lockdownOn() && method !== 'GET' && p[0] !== 'logout' && !isLockOwner(u)) throw new HttpErr(503, 'النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة بس متاحة).');
   if (u.role === PG.ROLE) PG.wrapRes(res, u, p);   // شريك الشركة: الأرقام الحساسة غير الممنوحة بتتخفي من كل رد قبل ما يخرج
+  // ME-WHOAMI (٣١ ديسمبر ٢٠٢٦): GET /api/me كان مالهوش راوت — أي حساب موظف (مبيعات · عمليات · محاسب · أدمن)
+  //   كان بياخد ٤٠٣ «غير مسموح لك بهذه العملية» على مسار «مين أنا»، لأن الطلب كان بيسقط على الراوتر العام.
+  //   الرد بيوصف الجلسة نفسها بس (مفيش أي بيانات فلوس أو أطراف).
+  if (p[0] === 'me' && !p[1] && method === 'GET') {
+    if (!u) throw forbid('سجّل الدخول الأول');
+    let perms = null; try { perms = JSON.parse(u.perms || 'null'); } catch (e) { perms = null; }
+    return send(res, 200, { ok: true, user: { id: u.id, username: u.username, name: u.name || u.username, role: u.role, party: u.party || null, active: u.active == null ? 1 : u.active, perms } }), true;
+  }
   if (p[0] === 'meta') { const wa = wrongApp(req, u); if (wa) return send(res, 403, wa), true; }   // 403 من غير مسح الجلسة؛ الواجهة بتحوّل للتطبيق الصح
   if (p[0] === 'meta') {   // h58: هذا الرد نحو ٢٥٠ كيلو ويأتي مع كل شاشة — يُجهز ويُضغط مرة ويُخزن حتى تتغير البيانات
     const key = u.id + '|' + u.role + '|' + (u.totp_enabled ? 1 : 0) + '|' + D.getVersion() + '|' + (u.role === 'admin' ? (() => { try { return JSON.stringify(require('./nightly').alertState()); } catch { return '-'; } })() : '') + '|' + (() => { try { return require('./fintestkey').status().active ? '1' : '0'; } catch { return '0'; } })();   // بند 433: تغيّر حالة مفتاح التقارير المالية (تفعيل/انتهاء) يكسر كاش الـmeta فورًا
@@ -3580,7 +3592,7 @@ function pillsBody(u) {
     if (!['admin', 'executive', 'accountant', 'acc_mgr'].includes(u.role)) throw forbid('الدفعات للمحاسبة والإدارة فقط');   // GAP-01: نفس أدوار المصفوفة المالية، والحسابات الخارجية ممنوعة
     if (method === 'GET' && !p[1]) { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, { payments: PAY.listPayments(q) }); }
     // موجة ١: نفس مفتاح التكرار = 409
-    if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = _k ? D.tx(() => _IDM.once(_k, 'payment', () => PAY.addPayment(u, b))) : PAY.addPayment(u, b); D.bump(); return send(res, 200, r); }
+    if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = _k ? D.tx(() => _IDM.once(_k, 'payment', () => PAY.addPayment(u, b, _k))) : PAY.addPayment(u, b, ''); D.bump(); return send(res, 200, r); }
     if (method === 'GET' && p[1] === 'summary') { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, PAY.summary({ operation: q.operation, bol_id: q.bol_id, cur: q.cur, due: q.due })); }
     throw nf();
   }
@@ -5167,6 +5179,20 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'parties') require('./partyclass').checkCreate(out);
     // TRIP-ROW-ON-FAILED-GATE (٢٠٢٦-١٢-٣٠): بوابة بيانات مالك العربية بتتفحص **قبل** الكتابة.
     //   كانت بعد الـtx (سطر ~٤٩٥٧)، فالصف بيتكتب والرد ٤٠٠ ⇒ صفوف وهمية (OP-2026-130066/067).
+    // TRUCK-TWO-PLATES-REQUIRED (قرار محمد ٢٩ ديسمبر ٢٠٢٦، ١:١٨ص): الوحدة التشغيلية = قاطرة + مقطورة + سائق.
+    // تريلا/جرار من غير مقطورة مربوطة = مفيش تشغيل. جامبو مش محتاج مقطورة.
+    // TRAILER-TYPE-MANDATORY (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مقطورة بلا نوع = رفض عند التسجيل.
+    if (e === 'trailers' && !String(out.type || '').trim()) throw bad('نوع المقطورة إجباري — اختار النوع قبل الحفظ.');
+    // TRUCK-TYPE-BODY-CONFUSED (٣١ ديسمبر ٢٠٢٦): نوع العربية لازم يكون نوع، مش جسم.
+    // الجسم مكانه body_type. المنع على الإنشاء، وعلى التعديل لما النوع نفسه يتغيّر بس.
+    if (e === 'trucks' && out.type != null && String(out.type).trim()) {
+      const _tg = require('./truckunit').typeGuard(out.type);
+      if (!_tg.ok) throw bad(_tg.message);
+    }
+    if (e === 'operations' && out.truck) {
+      const _tu = require('./truckunit').decide(String(out.truck), { user: u });
+      if (_tu.action === 'block') { try { D.audit(u && u.username, 'truck_unit_blocked', 'operations', existing ? existing.code : (out.code || ''), { code: _tu.code, truck: String(out.truck), trailer: String(out.trailer_code || ''), mode: require('./truckunit').cfgMode() }); } catch (e1) { } throw bad(_tu.why); }
+    }
     if (e === 'operations' && out.truck) {
       const _ogPre = require('./ownergate').checkTruck(String(out.truck));
       if (_ogPre && _ogPre.ok === false && _ogPre.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_ogPre.violations || []).map((v) => v.ar).join(' · '));
@@ -5189,6 +5215,8 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'incidents') NT.incident(code, out, u);   // التوسعة: بلاغ/حادث جديد للإدارة + مسؤول المتابعة
     if (e === 'drivers') NT.newDriver(code, out, u);   // التوسعة: سائق جديد
     if (e === 'expenses') NT.expenseAsk(code, out, u);   // التوسعة: مصروف جديد بانتظار اعتماد
+    // OPERATING-UNIT-CODE (قرار محمد ٢٩ ديسمبر): كود الوحدة بيتولد عند أول إسناد ويتحفظ على النقلة.
+    if (e === 'operations') { try { require('./truckunit').assign(code, { user: u }); } catch (e6) { } }
     if (ntl) return send(res, 200, { code, trailer: out.trailer });
     if (e === 'operations' && String(out.approval_note || '').startsWith('DUAL|')) NT.opDual(Object.assign({ code, created_by: u.username }, out), 'created', u);
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
@@ -5238,7 +5266,19 @@ const SETTINGS_NOT_SAVED = [];
       const _ks = Object.keys(b || {});
       if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.');
     } else { if (!ex || hideRow(ex)) throw nf(); b = await readBody(req); }
-    let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
+    // CRM-WIN-AUTOCONVERTS-CLIENT (٣١ ديسمبر ٢٠٢٦): «تم الفوز» كانت بتعمل عميل تلقائي من غير عرض سعر
+    //   ومن غير خطوة تحويل — يعني طرف جديد بيتخلق في الحسابات بمجرد ما حد يغيّر مرحلة. القرار بقى:
+    //   الفوز بيسجّل المرحلة بس، والتحويل لعميل بيبقى بزر «تحويل إلى عميل» (POST /api/leads/<code>/convert)
+    //   اللي بيتحقق من نوع العميل والهوية. تحويل صريح من نفس الراوت مسموح بـconvert:true من اللي عنده صلاحية.
+    let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) {
+      if (b.convert !== true) {
+        throw bad('«تم الفوز» بتسجّل المرحلة بس ومش بتنشئ عميل. لو عايز تحوّله لعميل استخدم زر «تحويل إلى عميل» (أو ابعت convert:true مع client_type).');
+      }
+      if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء');
+      if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً');
+      conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر';
+      delete b.convert; delete b.stage;
+    }
     { const _ig = require('./fieldgate').ignoredWrites((M.entities[e] || {}).fields, b, ex); if (_ig.length) throw bad(`الحقل «${_ig[0].l}» بيتحسب جوه النظام ومش بيتعدل من الواجهة${_ig.length > 1 ? ' (+' + (_ig.length - 1) + ' حقل تاني)' : ''} — مفيش حفظ.`); }   // 2026-12-21 (قرار محمد): راوت مايحفظش مايقولش «تم»
     // 2026-12-23 (UJ-CLOSE-06-1): الصلاحية قبل الشروط — كان docGateOp بيرمي 400 (توثيق العربية)
     // قبل فحص الدور، فدور operations كان بياخد سبب غلط بدل 403 «القفل المالي للحسابات أو الإدارة فقط».
@@ -5260,9 +5300,17 @@ const SETTINGS_NOT_SAVED = [];
     }
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): قفل حق صاحب العربية بيتسأل عند أي تعديل على النقلة.
     // warngate('ownerlock') افتراضي off ⇒ السلوك النهاردة بالحرف لحد ما المفتاح يتفتح.
+    // TRAILER-TYPE-MANDATORY (قرار محمد ٢٩ ديسمبر ٢٠٢٦): تعديل مقطورة لنوع فاضي = رفض كمان.
+    if (e === 'trailers' && ('type' in patch) && !String(patch.type || '').trim()) throw bad('نوع المقطورة إجباري — مش ينفع يتشال.');
     if (e === 'operations' && Object.keys(patch).length) require('./ownerlock').guardChange(p[1], Object.keys(patch), u);
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): فحص بيانات مالك العربية وقت إسناد عربية جديدة أو مختلفة.
     // warngate('ownergate') افتراضي off ⇒ checkTruck بيرجع ok:true فمفيش منع.
+    // TRUCK-TWO-PLATES-REQUIRED على التعديل كمان: تغيير العربية لعربية محتاجة مقطورة ومفيهاش = مرفوض
+    if (e === 'operations' && ((patch.truck && String(patch.truck) !== String(ex.truck || '')) || ('trailer_code' in patch))) {
+      const _tu = require('./truckunit');
+      const _chk = _tu.decide(String(patch.truck || ex.truck || ''), { user: u });
+      if (_chk.action === 'block') { try { D.audit(u.username, 'truck_unit_blocked', 'operations', p[1], { code: _chk.code, truck: String(patch.truck || ex.truck || ''), on: 'patch', mode: _tu.cfgMode() }); } catch (e1) { } throw bad(_chk.why); }
+    }
     if (e === 'operations' && patch.truck && String(patch.truck) !== String(ex.truck || '')) {
       const _og = require('./ownergate').checkTruck(String(patch.truck));
       if (_og && _og.ok === false && _og.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_og.violations || []).map((v) => v.ar).join(' · '));
@@ -5279,6 +5327,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'shortages') { const _sg = require('./moneyguard').shortageEditBlocked(ex, patch); if (_sg) throw bad(_sg); }   // بند ٦: عجز اتقرر فيه ما يتعدلش مبلغه/طرفه/تاريخه
     let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (e === 'operations' && Object.keys(patch).length) { try { if (EXT_MEV) EXT_MEV.fromPatch(p[1], patch, ex, u); } catch (e1) {} } if (after) after(p[1]); });
+    if (e === 'operations' && Object.keys(patch).length) { try { require('./truckunit').assign(p[1], { user: u, truck: patch.truck, trailer: ('trailer_code' in patch) ? patch.trailer_code : undefined, driver: patch.driver }); } catch (e7) { } }   // OPERATING-UNIT-CODE: الكود بيتجدد لو القاطرة/المقطورة اتغيرت، ويثبت لو السواق اتغير
     if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
     if (e === 'operations') { try { require('./stages').syncFromStatus(p[1], { user: (u && u.username) || 'system', role: (u && u.role) || 'system', source: 'operations.update' }); } catch (e2) { require('./notifyfail').record({ module: 'stages.syncFromStatus', error: String((e2 && e2.message) || e2) }); } }
