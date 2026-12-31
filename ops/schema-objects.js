@@ -56,6 +56,38 @@ function missing(db, sql, opts) {
   return out;
 }
 
+
+// 2026-12-31 (بند FX-CENTER-VIEWS-MISSING): statements() بتقسّم schema.sql بالسطر، وأي تعريف
+// بيتقسم غلط (زي v_fin_by_currency / v_ledger_unified) كان بيختفي من القايمة — فـapplyMissing
+// ماكانش بيرجّع view اتشال من قاعدة موجودة، ومركز العملات يفضل ميت على برود.
+// الحل: مسار تاني مستقل — بنلاقي كل تعريف CREATE VIEW بالاسم وناخد نصه لحد آخر ';' على عمق أقواس صفر،
+// وبننفّذه لو الـview مش موجود. مابيعتمدش على تقسيم السطور خالص.
+function viewDefs(sql) {
+  const out = [];
+  const re = /CREATE\s+VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`]?(\w+)/gi;
+  let m;
+  while ((m = re.exec(String(sql || '')))) {
+    const start = m.index;
+    let i = start, depth = 0, end = -1;
+    for (; i < sql.length; i++) {
+      const ch = sql[i];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth = Math.max(0, depth - 1);
+      else if (ch === ';' && depth === 0) { end = i + 1; break; }
+    }
+    if (end > start) out.push({ name: m[1], sql: sql.slice(start, end).trim() });
+  }
+  return out;
+}
+function ensureViews(db, sql, created, failed) {
+  let have = new Set();
+  try { have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='view'").all().map((r) => String(r.name).toLowerCase())); } catch (e) { return; }
+  for (const v of viewDefs(sql)) {
+    if (have.has(String(v.name).toLowerCase())) continue;
+    try { db.exec(v.sql); created.push('view:' + v.name); } catch (e) { failed.push({ what: 'view:' + v.name, err: String((e && e.message) || e).slice(0, 160) }); }
+  }
+}
+
 function applyMissing(db, opts) {
   const o = opts || {};
   const file = o.schemaFile || path.join(__dirname, '..', 'schema.sql');
@@ -79,6 +111,7 @@ function applyMissing(db, opts) {
     try { db.exec(it.sql); created.push(it.kind + ':' + it.name); }
     catch (e) { failed.push({ what: it.kind + ':' + it.name, err: String((e && e.message) || e).slice(0, 160) }); }
   }
+  ensureViews(db, sql, created, failed);
   for (const f of failed) { try { console.error('[schema-objects] ' + f.what + ' — ' + f.err); } catch (e) {} }
   // 2026-12-23: التريجرات المتخطّاة تتكتب بالاسم (تدقيق مالي مش متزرع لازم يبان)، والفهارس بعدد.
   { const trg = skipped.filter((x) => x.startsWith('trigger:'));
@@ -88,4 +121,4 @@ function applyMissing(db, opts) {
   return { ok: failed.length === 0, total: list.length, created, skipped, failed };
 }
 
-module.exports = { applyMissing, missing, statements };
+module.exports = { applyMissing, missing, statements, viewDefs };
