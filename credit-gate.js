@@ -175,7 +175,10 @@ function evaluate(clientCode, value, opts) {
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
   // قرار محمد ٢٥ ديسمبر ٨:٢٩م: الكاش/عند التسليم دايمًا يعدّي — مفيش مخاطرة آجل، فمنقراش حد العميل خالص.
-  if (terms === 'cash') {
+  // ٣٠ ديسمبر ٢٠٢٦ (محمد: «الكاش الأول» + «افتراضي صفر ائتمان» — عبر main): شرط الدفع **غير المحدد = كاش**.
+  //   البوابة الائتمانية على الآجل بس: 'unknown' و'cash' مابيقراوش حد العميل خالص،
+  //   فوجود صف حد ائتماني مابقاش شرط لتسعير كاش (CREDIT-GATE-BLOCKS-CASH-SALE).
+  if (terms !== 'credit') {
     return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
       msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — لا يوجد ائتمان على هذا الطلب.', status: p.credit_status || null };
   }

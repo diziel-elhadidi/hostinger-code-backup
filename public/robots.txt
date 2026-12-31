@@ -1,0 +1,26 @@
+User-agent: *
+Allow: /
+
+# شاشات التطبيق والبورتالات — مش صفحات عامة، ممنوع تتفهرس
+Disallow: /client/
+Disallow: /partner/
+Disallow: /staff/
+Disallow: /hq/
+Disallow: /ar/client/
+Disallow: /ar/partner/
+Disallow: /ar/staff/
+Disallow: /ar/hq/
+Disallow: /en/client/
+Disallow: /en/partner/
+Disallow: /en/staff/
+Disallow: /en/hq/
+Disallow: /ar/apps-preview/
+Disallow: /en/apps-preview/
+Disallow: /game/
+Disallow: /guide/
+Disallow: /map/
+Disallow: /api/
+Disallow: /site-preview/
+Disallow: /prerender/
+
+Sitemap: https://diziel.com/sitemap.xml

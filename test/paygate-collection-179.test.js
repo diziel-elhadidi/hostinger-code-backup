@@ -22,7 +22,8 @@ try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, f
 
 const PG = require('../paygate');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
-const op = (status, extra) => Object.assign({ code: 'OP-179', status: status, client_price: 1000, c_cur: 'جنيه' }, extra || {});
+// ٣٠/١٢/٢٠٢٦ (DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS): المستحق بقى = مستحق العميل زي الفاتورة (cinv)، والسيناريو هنا بيحدد ١٠٠٠ صريحة
+const op = (status, extra) => Object.assign({ code: 'OP-179', status: status, client_price: 1000, cinv: 1000, c_cur: 'جنيه' }, extra || {});
 // على الأصل الدالة مش موجودة — النداء لازم يفشل كفحص، مش يوقّع التست كله
 const due = (o, p) => (typeof PG.clientCollectionDue === 'function' ? PG.clientCollectionDue(o, p) : { ok: null, code: 'MISSING', due: null, known: null, message_ar: '' });
 

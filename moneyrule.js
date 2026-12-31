@@ -1,0 +1,154 @@
+'use strict';
+// ============================================================================
+// moneyrule.js — قاعدة الفلوس (٢٩ ديسمبر ٢٠٢٦، محمد — تليجرام 302502545 · 302517259 · 302537896 · 302538934)
+//
+//   سعر العربية المتفق عليه = X
+//   ١) سعر العميل            = X × (1 + markup)
+//   ٢) الفرق (= markup × X)  = تأمينات محجوزة — نسبة من سعر العربية، أو **مبلغ ثابت بالجنيه** (وضع fixed)
+//                              (insurance_mode = percent | fixed · insurance_fixed_amount)
+//                            + وكيل (agent × X)
+//                            + الباقي = عمولة ديزل
+//   ٣) مصاريف إدارية         = admin × سعر العميل — **تُضاف فوقه** على حساب العميل
+//   ٤) ضريبة القيمة المضافة  = vat × (سعر العميل + الإداري)
+//
+// مثال محمد المرجعي (X = ١٦٬٤٠٠) — بعد تصحيحه ٢٩ ديسمبر (تلجرام 302543473 · 302548727):
+//   الفرق ٣٬٢٨٠ · تأمينات ١٬٦٤٠ (١٠٪ من ١٦٬٤٠٠) · وكيل ٣٢٨ · ديزل ١٬٣١٢ (٨٪ من ١٦٬٤٠٠) · سعر العميل ١٩٬٦٨٠
+//   إداري ٥٩٠٫٤٠ · قبل الضريبة ٢٠٬٢٧٠٫٤٠ · ضريبة ٢٬٨٣٧٫٨٦ · إجمالي العميل ٢٣٬١٠٨٫٢٦
+//
+// قواعد ثابتة في الملف ده:
+//   • مفيش نسبة مكتوبة هنا. الافتراضيات في ratedefaults.js، والشغّال من الإعدادات.
+//   • نصيب العربية = سعرها المتفق عليه **بالظبط** — التأمين والوكيل بيتحجزوا من الفرق فوقه،
+//     مش بيتخصموا من العربية (قرار محمد ٢٩ ديسمبر: «العربية تتفق على مبلغ يزيد عليه ٢٠٪»).
+//   • عمولة ديزل = **الباقي** بعد التأمينات والوكيل — بتتحسب بالطرح مش بنسبة، فالمجموع بيقفل
+//     على قرش الفرق دايمًا مهما كانت النسب.
+//   • الإضافات (طريق · عطلة · انتظار) بنود مارّة: بتتضاف على فاتورة العميل بالظبط،
+//     من غير markup ومن غير إداري — زي قاعدة ٢٨ ديسمبر (الإداري على أجر النقل بس).
+// ============================================================================
+const RD = require('./ratedefaults');
+
+// تقريب القرش — نفس دالة باقي الملفات المالية
+const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+const pctOk = (v, d) => (v == null || v === '' || !Number.isFinite(+v) || +v < 0 || +v >= 0.9) ? d : +v;
+
+// النسب الشغّالة. override بييجي من الإعدادات أو من نداء واحد (شاشة/تيست) — الترتيب: override > الإعدادات > الافتراضي.
+function cfg(over, settings) {
+  const o = over || {}, S = settings || {};
+  return {
+    markup: pctOk(o.markup != null ? o.markup : S.client_markup_pct, RD.DEFAULT_CLIENT_MARKUP_PCT),        // سعر العميل فوق سعر العربية
+    admin: pctOk(o.admin != null ? o.admin : S.admin_fee_pct, RD.DEFAULT_ADMIN_ON_TOP_PCT),                  // إداري على سعر العميل (فوقه)
+    agent: pctOk(o.agent != null ? o.agent : S.agent_commission_pct, RD.DEFAULT_AGENT_PCT),                  // وكيل من سعر العربية
+    ins_reserve: pctOk(o.ins_reserve != null ? o.ins_reserve : S.insurance_reserve_pct, RD.DEFAULT_INSURANCE_RESERVE_PCT),   // تأمينات من سعر العربية
+    vat: pctOk(o.vat != null ? o.vat : S.vat_rate, RD.DEFAULT_VAT_RATE),
+    // ٢٩ ديسمبر ٢٠٢٦ (شرط محمد 302647849): التأمينات نسبة أو مبلغ ثابت لكل نقلة.
+    ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',
+    ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
+    // نسبة ديزل المتوقعة — للفحص والتنبيه بس؛ العمولة نفسها **الباقي** عشان الإقفال يفضل على صفر.
+    diesel: pctOk(o.diesel != null ? o.diesel : S.diesel_commission_pct, RD.DEFAULT_DIESEL_COMMISSION_PCT),
+  };
+}
+
+// قراءة الإعدادات من قاعدة النظام. الفشل بيرجع الافتراضيات — الحساب مايوقعش، والافتراضي هو قرار محمد.
+function cfgFromDb(over) {
+  let S = {};
+  try { S = require('./db').getSettings() || {}; } catch (e) { S = {}; }
+  return cfg(over, S);
+}
+
+// ---------------------------------------------------------------------------
+// build(truckPrice, opts) — كل أرقام القاعدة من سعر العربية لوحده.
+//   truckPrice : سعر العربية المتفق عليه (X) — الرقم الوحيد المطلوب.
+//   opts.extras      : بنود مارّة على العميل (طريق · عطلة · انتظار · مصروفات) — من غير markup/إداري.
+//   opts.hasAgent    : false = مفيش وكيل على العربية ⇒ نصيب الوكيل صفر ويروح لديزل.
+//   opts.cfg / opts.settings : تجاوز النسب (شاشة/تيست).
+// بيرجع كل المبالغ بالقرش + النسب اللي اتطبقت + تحذيرات.
+// ---------------------------------------------------------------------------
+function build(truckPrice, opts) {
+  const o = opts || {};
+  const P = +truckPrice;
+  if (!(P > 0)) return { ok: false, code: 'NO_TRUCK_PRICE', message: 'سعر العربية المتفق عليه مش مسجّل — القاعدة محتاجة رقم موجب' };
+  const c = (o.cfg || o.settings) ? cfg(o.cfg || {}, o.settings) : cfgFromDb(o);
+  const extras = r2(Math.max(0, +o.extras || 0));
+  const hasAgent = o.hasAgent !== false;   // الافتراضي: فيه وكيل؛ اللي عارف إن مفيش وكيل بيقولها صريح
+
+  const truck = r2(P);
+  const diff = r2(truck * c.markup);                  // الفرق اللي بيتوزع
+  const clientPrice = r2(truck + diff);               // سعر العميل قبل الإداري
+  // التأمينات: وضع percent = نسبة من سعر العربية · وضع fixed = مبلغ ثابت بالجنيه (شرط محمد 302647849)
+  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(truck * c.ins_reserve);
+  const agent = hasAgent ? r2(truck * c.agent) : 0;   // وكيل — من سعر العربية
+  const diesel = r2(diff - insuranceReserve - agent); // عمولة ديزل = الباقي (بالطرح — المجموع بيقفل)
+  const admin = r2(clientPrice * c.admin);            // إداري فوق سعر العميل
+  const freightBeforeVat = r2(clientPrice + admin);   // أجر النقل شامل الإداري
+  const preVat = r2(freightBeforeVat + extras);       // قبل الضريبة (الإضافات مارّة)
+  const vat = r2(preVat * c.vat);                     // ضريبة على الإجمالي اللي فيه الإداري
+  const total = r2(preVat + vat);                     // إجمالي العميل
+
+  const warnings = [];
+  if (diesel < 0) warnings.push('نصيب ديزل بالسالب (' + diesel + '): التأمينات + الوكيل أكبر من الفرق — راجع النسب');
+  // النسبة المتوقعة (diesel_commission_pct) للفحص بس — الرقم الشغال هو الباقي
+  const _expDiesel = r2(truck * c.diesel);
+  if (Math.abs(_expDiesel - diesel) > 0.01) warnings.push('عمولة ديزل ' + diesel + ' مختلفة عن النسبة المتوقعة ' + Math.round(c.diesel * 100) + '٪ (' + _expDiesel + ') — الباقي هو الشغال، والفرق من وضع التأمينات');
+  if (!hasAgent && +c.agent > 0) warnings.push('مفيش وكيل على العربية: نصيب الوكيل (' + r2(truck * c.agent) + ') اتحوّل لعمولة ديزل');
+  if (+c.ins_reserve === 0) warnings.push('التأمينات المحجوزة صفر — مفيش حجز على سعر العربية');
+  if (extras > 0) warnings.push('إضافات مارّة ' + extras + ' على العميل: من غير markup ومن غير إداري');
+
+  // اختبار الإقفال: العربية + تأمينات + وكيل + ديزل = سعر العميل · والضريبة على (سعر العميل + الإداري + الإضافات)
+  const closes = r2(r2(r2(truck + insuranceReserve) + agent) + diesel) === clientPrice;
+
+  return {
+    ok: true, closes,
+    truck, diff, client_price: clientPrice, insurance_reserve: insuranceReserve,
+    agent, diesel, diesel_plus_admin: r2(diesel + admin),
+    admin, freight_before_vat: freightBeforeVat, extras, pre_vat: preVat, vat, total,
+    pct: { markup: c.markup, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+    insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed,
+    has_agent: hasAgent, warnings,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// من سعر عميل معروف لسعر العربية: X = client / (1 + markup). مفيدة للقراءة العكسية والفحص.
+// ---------------------------------------------------------------------------
+function truckFromClient(clientPrice, over) {
+  const c = over ? cfg(over) : cfgFromDb();
+  const P = +clientPrice;
+  if (!(P > 0)) return null;
+  return r2(P / (1 + c.markup));
+}
+
+// ---------------------------------------------------------------------------
+// split(clientPrice, truckPrice, opts) — توزيع سعر عميل **متفق عليه بالفعل** (عرض مقبول) على القاعدة.
+//   سعر العميل مايتغيّرش (اتقال لعميل)، والتوزيع بيحصل على الفرق الحقيقي:
+//   تأمينات = ins_reserve × سعر العربية · وكيل = agent × سعر العربية · ديزل = الباقي · والإداري فوق.
+//   deviation = الفرق بين السعر المتفق عليه وسعر القاعدة (X × 1+markup) — للمراجعة، مش بيتعدّل تلقائيًا.
+// ---------------------------------------------------------------------------
+function split(clientPrice, truckPrice, opts) {
+  const o = opts || {};
+  const P = +clientPrice, X = +truckPrice;
+  if (!(P > 0) || !(X > 0)) return { ok: false, code: 'MISSING_PRICE', message: 'سعر العميل وسعر العربية لازم يكونوا موجبين' };
+  const c = (o.cfg || o.settings) ? cfg(o.cfg || {}, o.settings) : cfgFromDb();
+  const hasAgent = o.hasAgent !== false;
+  const client = r2(P), truck = r2(X);
+  const diff = r2(client - truck);
+  const ruleDiff = r2(truck * c.markup);
+  const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : r2(truck * c.ins_reserve);
+  const agent = hasAgent ? r2(truck * c.agent) : 0;
+  const diesel = r2(diff - insuranceReserve - agent);
+  const admin = r2(client * c.admin);
+  const extras = r2(Math.max(0, +o.extras || 0));
+  const preVat = r2(client + admin + extras);
+  const vat = r2(preVat * c.vat);
+  const warnings = [];
+  if (r2(ruleDiff - diff) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + diff + ' والقاعدة ' + ruleDiff + ' (فرق ' + r2(diff - ruleDiff) + ')');
+  if (diesel < 0) warnings.push('نصيب ديزل بالسالب (' + diesel + ') — الفرق أقل من التأمينات + الوكيل');
+  return {
+    ok: true, truck, diff, rule_diff: ruleDiff, deviation: r2(diff - ruleDiff),
+    client_price: client, insurance_reserve: insuranceReserve, agent, diesel,
+    diesel_plus_admin: r2(diesel + admin), admin, extras, pre_vat: preVat, vat, total: r2(preVat + vat),
+    pct: { markup: c.markup, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
+    insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed,
+    has_agent: hasAgent, warnings,
+  };
+}
+
+module.exports = { cfg, cfgFromDb, build, split, truckFromClient, r2 };
