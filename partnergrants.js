@@ -29,6 +29,7 @@ const SECTIONS = {
   hr: 'الموظفون والرواتب',
   risks: 'سجل القرارات',
   governance: 'الحوكمة والشراكة',   // WP-27: ورق الحوكمة وحصص الشركاء والتوزيعات
+  approve_price: 'اعتماد أسعار العروض',   // PRICE-APPROVE-GRANT (٣١ ديسمبر ٢٠٢٦): مفتاح الشريك لاعتماد السعر
 };
 const SENSITIVE = {
   profits: 'الأرباح والهوامش',
@@ -140,6 +141,28 @@ function suspend(by, userId, on) {
   return { ok: true };
 }
 
+// ---------- approves(u, key) ----------
+// PRICE-APPROVE-GRANT (٣١ ديسمبر ٢٠٢٦): `priceapprove.js:14` كان بينادي `approves(u,'approve_price')`
+//   وهي **مش موجودة**، والمفتاح مش معرّف في SECTIONS — فالشريك ماكانش يقدر يوافق على سعر أبدًا،
+//   والخطأ مبلوع في try/catch (isPartnerApprover بترجّع false دايمًا = عطل صامت).
+//   المفتاح بيتقرا من منح الشريك، والمفتاح غير المعرّف بيتقال بصوت في السجل ويرجع false
+//   (عشان العطل ده مايتكررش في مفتاح تاني بهدوء).
+function approves(u, key) {
+  const k = String(key == null ? '' : key).trim();
+  if (!Object.prototype.hasOwnProperty.call(SECTIONS, k)) {
+    try { D.audit((u && u.username) || 'system', 'partner_grant_unknown_key', 'partnergrants', k, { known: Object.keys(SECTIONS) }); } catch (e) { }
+    try { console.error('[partnergrants] مفتاح صلاحية غير معرّف: ' + k); } catch (e) { }
+    return false;
+  }
+  const uid = u && (u.id != null ? u.id : null);
+  if (uid == null) return false;
+  const g = rowFor(uid);
+  if (!g) return false;
+  if (g.suspended) return false;
+  if (g.expires_at && g.expires_at <= Date.now()) return false;
+  return String((g.sections && g.sections[k]) || 'none') === 'manage';
+}
+
 // بوابة الطلبات: بترفض أو ترفع الدور مؤقتًا. بترجع true لو الرد اتبعت من هنا
 function gate(ctx) {
   const { p, method, u, forbid } = ctx;
@@ -248,4 +271,4 @@ function meta(u, prefs, optsOf) {
   };
 }
 
-module.exports = { ROLE, DAYS, SECTIONS, SENSITIVE, LEVELS, rowFor, ensureRow, loginBlockReason, list, save, suspend, gate, redact, wrapRes, meta };
+module.exports = { ROLE, DAYS, SECTIONS, SENSITIVE, LEVELS, rowFor, ensureRow, loginBlockReason, list, save, suspend, gate, redact, wrapRes, meta, approves };
