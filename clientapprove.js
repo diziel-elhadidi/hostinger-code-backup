@@ -136,17 +136,30 @@ function _stampOnBehalf(code, u, who, note) {
   return { ok: true, op: o.code, client_ok: APPROVED, client_ok_by: by + ' (بدل العميل)', client_ok_at: at, note: n };
 }
 // (١) أدمن ديزل
-function staffOnBehalf(code, u, note) {
-  // أدمن ديزل: صاحب القرار — يوافق من غير سبب.
-  if (isDzAdmin(u)) return _stampOnBehalf(code, u, 'أدمن ديزل', note);
-  // STAGE-8-CLIENT-OK-OPS (٣٠ ديسمبر، أمر محمد): مكتب التشغيل يقدر يسجّل موافقة العميل بالنيابة
-  // بسبب مكتوب إجباري + سطر تدقيق — من غير ما يبقى مسار تاني بيكتب نفس الأعمدة.
-  if (String((u && u.role) || '') !== 'operations') { const e = new Error('الموافقة بدل العميل: أدمن ديزل أو مكتب التشغيل بس'); e.status = 403; throw e; }
-  const why = String(note || '').trim();
-  if (why.length < 5) { const e = new Error('سبب الموافقة بالنيابة مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.'); e.status = 400; throw e; }
-  const out = _stampOnBehalf(code, u, 'مكتب التشغيل — بسبب مكتوب', why);
-  try { D.audit((u && u.username) || 'system', 'client_approve_on_behalf', 'operations', code, { reason: why.slice(0, 250), role: String(u && u.role || '') }); } catch (e) {}
-  return out;
+function staffOnBehalf(code, u, note, evidence) {
+  // أدمن ديزل / المالك: صاحب القرار — يوافق من غير سبب.
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد): لو الحركة مربوطة برسالة من المستخدم، الرسالة بتتحفظ مع الحركة
+  // (نص + مرسل + وقت). الحركة من غير رسالة بتتسجل «قرار مكتب» ومين عمله — في التدقيق.
+  if (isDzAdmin(u)) {
+    const ev = (evidence && typeof evidence === 'object') ? {
+      text: String(evidence.text || '').slice(0, 500),
+      from: String(evidence.from || '').slice(0, 120),
+      at: String(evidence.at || '') || D.now()
+    } : null;
+    const out = _stampOnBehalf(code, u, 'أدمن ديزل', note);
+    try {
+      D.audit((u && u.username) || 'system', ev ? 'client_approve_on_behalf_with_message' : 'client_approve_on_behalf_office_decision',
+        'operations', String(code || ''), { role: String((u && u.role) || ''), note: String(note || '').slice(0, 250), message: ev });
+    } catch (x) { }
+    return out;
+  }
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main — بيلغي STAGE-8-CLIENT-OK-OPS بتاع ٣٠ ديسمبر):
+  //   **المالك أو الأدمن بس** يتحركوا مكان الطرف. مفيش موظف تشغيل، ومفيش مدير تشغيل، ومفيش وكيل.
+  //   زرار مخفي مش حماية — الفحص هنا على السيرفر، وأي دور تاني بياخد ٤٠٣ مهما كان.
+  const e = new Error('الموافقة بدل العميل: المالك أو الأدمن بس — مكتب التشغيل ممنوع');
+  e.status = 403; e.code = 'ONBEHALF_OWNER_ADMIN_ONLY';
+  try { D.audit((u && u.username) || 'system', 'client_approve_on_behalf_denied', 'operations', String(code || ''), { role: String((u && u.role) || '') }); } catch (x) { }
+  throw e;
 }
 // (٢) موظف عند العميل مسؤول عن التشغيل — على نقلات شركته بس. صاحب الحساب بيرجع null (ده العميل نفسه).
 function portalOnBehalf(code, u, perms, note) {
