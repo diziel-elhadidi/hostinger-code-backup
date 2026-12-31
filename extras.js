@@ -337,7 +337,7 @@ async function route(ctx) {
       if (portalAttach) kind = 'صورة';
       else {
         const _UP = require('./uploads');
-        kind = _UP.canonKind(b.kind, M.FIXED.attach_kinds);
+        kind = _UP.canonKind(b.kind, M.FIXED.attach_kinds, String(b.entity || ''));
         if (!kind) { const er = bad('نوع المرفق غير معروف: «' + String(b.kind || '') + '». اختار نوع من القايمة.'); er.code = 'KIND_NOT_ALLOWED'; er.en = 'Unknown attachment type: "' + String(b.kind || '') + '". Choose one from the list.'; throw er; }
       }
       if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');

@@ -148,6 +148,8 @@ function migrate() {
     if (!hpa.has('owner_class')) db.exec('ALTER TABLE "parties" ADD COLUMN "owner_class" TEXT');
     // UJ-PARTY-EMAIL: بريد الطرف — لازم لحساب البوابة (كان مفيش عمود خالص)
     if (!hpa.has('email')) db.exec('ALTER TABLE "parties" ADD COLUMN "email" TEXT');
+    // DEAL-KIND (٣١ ديسمبر ٢٠٢٦): نوع العملية على النقلة
+    try { const ho = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name)); if (ho.size && !ho.has('deal_kind')) db.exec('ALTER TABLE "operations" ADD COLUMN "deal_kind" TEXT'); } catch (e) { /* مفيش جدول نقلات */ }
     if (!hpa.has('needs_review')) { db.exec('ALTER TABLE "parties" ADD COLUMN "needs_review" INTEGER DEFAULT 0'); db.exec('UPDATE "parties" SET "needs_review"=0 WHERE "needs_review" IS NULL'); }
     // ٢٥ ديسمبر ٢٠٢٦ (أمر-٢٤٩ · تيست ujmisc-i18n7): نوع الطرف إجباري على مستوى القاعدة كمان، مش على الواجهة بس.
     //   كان ممكن أي مسار يكتب طرف من غير نوع (meta بيمنعه في الـAPI بس)، والطرف بلا نوع بيكسر التصنيف والائتمان.
@@ -770,7 +772,7 @@ function nextCode(e, row) {
   if (e === 'operations' && row && row.exec_code) return String(row.exec_code);   // رقم التنفيذ المحجوز على العرض وقت الاتفاق
   const def = M.entities[e];
   let prefix, like;
-  if (e === 'parties') { prefix = M.PARTY_TYPES[row.type]; like = prefix + '-%'; }
+  if (e === 'parties') { prefix = require('./partytypes').prefixOf(row.type); like = prefix + '-%'; }
   else if (e === 'offers') { prefix = 'ORD-' + String(row.date || now()).slice(0, 4); like = prefix + '-%'; }   // 2026-12-06 (تليجرام 67592861): سلسلة أرقام مستقلة للطلبات
   else if (e === 'operations') { prefix = 'OP-' + String(row.start_date || now()).slice(0, 4); like = prefix + '-%'; }
   else if (e === 'ledger') { prefix = 'TX'; like = 'TX-%'; }

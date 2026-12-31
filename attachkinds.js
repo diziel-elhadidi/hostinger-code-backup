@@ -29,8 +29,15 @@ const CANON = {
   'شهادة تحليل مخدرات': 'فحص طبي',
 };
 
-function canonKind(kind, allowed) {
+// FACE-KIND-CANON (٣١ ديسمبر ٢٠٢٦): «صورة» على السائق كانت بتتحول «صورة العربية — أمامي» (تطبيع عام
+// للعربيات)، وبوابة الإسناد بتدوّر على ('صورة','صورة وجه','وش') ⇒ صورة وجه السواق عمرها ما بتتسجل
+// والإسناد بيقول «لا توجد صورة مرفوعة» للأبد. التطبيع بقى بيفرّق بالكيان.
+const FACE_KINDS = ['صورة', 'صورة وجه', 'وش'];
+function canonKind(kind, allowed, entity) {
   const raw = String(kind == null ? '' : kind).trim();
+  if (String(entity || '') === 'drivers' && FACE_KINDS.indexOf(raw) >= 0) {
+    return !allowed || !allowed.length || allowed.includes('صورة') ? 'صورة' : (allowed.includes(raw) ? raw : null);
+  }
   const k = CANON[raw] || raw;
   if (!allowed || !allowed.length) return k;
   return allowed.includes(k) ? k : null;

@@ -19,6 +19,13 @@ const REAL_TYPES = {
   'مالك فرد': 'owner_class',
   'مكتب': 'owner_class',
   'شريك': 'owner_class',
+  // PARTY-TYPES-15: الأنواع الجديدة
+  'عميل شركة': 'client_class',
+  'عميل فرد': 'client_class',
+  'عميل باطن': 'client_class',
+  'شركة نقل': 'supplier_class',
+  'وكيل': 'supplier_class',
+  'مزود خدمة': 'supplier_class',
 };
 // أنواع مش حسابات: العميل المحتمل والمسجّل لسه ماوصلش لحساب
 const NOT_ACCOUNT = ['عميل محتمل', 'lead', 'تسجيل', ''];
@@ -59,6 +66,9 @@ function checkCreate(obj) {
   const type = String(o.type || '').trim();
   if (NOT_ACCOUNT.indexOf(type) >= 0 || !isAccount(type)) return { ok: true, required: false };
   const f = fieldFor(type);
+  // النوع اللي اسمه بيحدد التصنيف (عميل شركة/عميل فرد/مالك فرد/مزود خدمة) مايتسألش تاني
+  const imp = require('./partytypes').implied(type);
+  if (imp && imp[0] === f && !String(o[f] || '').trim()) o[f] = imp[1];
   const v = String(o[f] || '').trim();
   if (!v) {
     const e = new Error('تصنيف الطرف إجباري: اختر ' + (f === 'client_class' ? 'فرد أو شركة' : f === 'supplier_class' ? 'عام أو فرد أو خدمة' : 'فرد أو شركة أو مكتب') + ' قبل إنشاء الحساب.');

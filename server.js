@@ -150,7 +150,9 @@ function humanSet() { try { const st = new Set(['المالك']); for (const r o
 const isHumanCreated = (v, set) => { const s = String(v || '').trim(); if (!s) return false; if (isAutoCreated(s)) return false; const st = set || humanSet(); return s === 'المالك' || st.has(s.toLowerCase()) || st.has(s); };   // بشري = المالك أو اسم مستخدم حقيقي — غير كده «محتاج مراجعة»
 let _awLogged = false;
 function awLogOnce(e) { if (_awLogged) return; _awLogged = true; try { console.error('adminwatch:', (e && e.message) || e); } catch (x) {} }
-const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), truck_types_i18n: require('./meta').truckTypesI18n((D.getSettings().lists || {}).truck_types || []), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
+// STD-BODY-EMPTY (٣١ ديسمبر ٢٠٢٦): القايمة كانت بترجع فاضية على قاعدة جديدة/تيست ⇒ كل مواصفة عربية مرفوضة
+// و«reqNew» بيطلبها ⇒ مفيش عربية تتعمل. البديل: أسماء المواصفات المعتمدة في truck_type_specs.
+const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: (CG.stdBodyNames().length ? CG.stdBodyNames() : Object.keys(((D.getSettings().lists || {}).truck_type_specs) || M.DEFAULT_LISTS.truck_type_specs || {})), truck_types_i18n: require('./meta').truckTypesI18n((D.getSettings().lists || {}).truck_types || []), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
 function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f.opts] : null); }
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
@@ -604,7 +606,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (existing && f.lockAfterCreate && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw bad(`${f.l}: لا يمكن تغييره بعد الإنشاء${e === 'trucks' ? ' (استخدم طلب تغيير المورد)' : ''}`);
     if (existing && f.imm && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw bad(`${f.l}: لا يمكن تغييره بعد الإنشاء`);
     let v = coerce(f, input[f.k]); if (v !== null && f.t === 'ref' && f.ref === 'trailers') v = trailerRef(v, comp); out[f.k] = v;
-    if (v !== null && f.t === 'select') { const o = optsOf(f); const _dyn = (f.opts === 'axle_cfg' && v) ? (() => { try { return !!D.db.prepare('SELECT 1 FROM axle_configs WHERE code=? AND active=1').get(String(v)); } catch (e) { return false; } })() : false; if (o && !o.includes(v) && !_dyn) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة
+    if (v !== null && f.t === 'select') { const o = optsOf(f); const _dyn = (f.opts === 'axle_cfg' && v) ? (() => { try { return !!D.db.prepare('SELECT 1 FROM axle_configs WHERE code=? AND active=1').get(String(v)); } catch (e) { return false; } })() : false; if (o && !o.includes(v) && !_dyn && !(e === 'parties' && f.k === 'type' && require('./partytypes').isType(v))) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة — PARTY-TYPES-15: parties.type بيقبل القديم والجديد
     if (v !== null && f.t === 'ref' && !(existing && String(existing[f.k] ?? '') === String(v))) checkRef(e, f, v, comp, u, opts);   // المرجع اللي ما اتغيّرش مش بيتفحص تاني
   }
     // UJ-CUSTODY-CAP: سقف عهدة التشغيل = الأقل بين ٦٠٪ من أجرة النقلة والمتحصّل المعتمد (قرار محمد 2026-12-22)
@@ -838,7 +840,7 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   // 2026-12-19: نوع الطرف إجباري — صف بنوع NULL بيوقّع computeAll كله
   if (e === 'parties' && !String(full.type || '').trim()) throw bad('نوع الطرف إجباري — اختار النوع قبل الحفظ');
-  if (e === 'parties' && !existing && full.type && !(full.type in M.PARTY_TYPES)) throw bad('نوع الطرف غير صحيح');
+  if (e === 'parties' && !existing && full.type && !require('./partytypes').isType(full.type)) throw bad('نوع الطرف غير صحيح');
   if (e === 'parties' && !SC.partyTypeOk(u, full.type)) throw forbid(u.role === 'sales' ? 'المبيعات تسجّل العملاء فقط. الموردين والملاك من قسم الموردين والأسطول.' : 'قسم الموردين والأسطول يسجّل الموردين والملاك والبروكر فقط. العملاء من قسم المبيعات.');
   if (e === 'leads') {
     if (full.stage === 'تم الفوز' && !full.client) throw bad('اختار مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل');
@@ -1322,7 +1324,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'projects' && !existing) out.created_by_name = u.name || u.username;
   // 2026-12-21 (قرار main): عميل جديد من غير مالك — بوابة warngate (warn افتراضيًا).
   if (e === 'parties' && !existing && /عميل/.test(String(out.type || input.type || ''))) {
-    const _g = require('./warngate').gate('customerowner', !String(out.owner || input.owner_id || '').trim(), String(out.code || input.code || input.phone || ''), { type: String(out.type || input.type || '') });
+    const _g = require('./warngate').gate('customerowner', !String(out.owner || out.sales_emp || input.owner_id || input.sales_emp || '').trim(), String(out.code || input.code || input.phone || ''), { type: String(out.type || input.type || '') });
     if (_g.ok === false) throw bad('عميل جديد من غير مسؤول — حدد المسؤول الأول (بند ٣٨٥).');
   }
   // 2026-12-21 (قرار محمد): بوابة العربون ١٠٪ — النقلة ماتتحركش قبل تسجيل التحصيل.
@@ -5075,6 +5077,17 @@ const SETTINGS_NOT_SAVED = [];
     // 2677 PARTY-CLIENT-CLASS-EMPTY (قرار محمد ٢٨ ديسمبر، عبر main): تصنيف الطرف إجباري على أي حساب
     // حقيقي من أي مسار إنشاء. العميل المحتمل (lead) مستثنى — التصنيف بيتطلب لما يتحول لحساب.
     if (e === 'parties') require('./partyclass').checkCreate(out);
+    // DEAL-KIND (٣١ ديسمبر ٢٠٢٦، قرار محمد): «مباشر/باطن» صفة للعملية — بتتحدد من نوع العميل وتبقى قابلة للتعديل
+    if (e === 'operations' && !String(out.deal_kind || '').trim()) {
+      try {
+        let _c = out.client || null;
+        const _of = out.offer || null;
+        if (!_c && _of) { const _o = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(_of)); _c = _o && _o.client; }
+        const _p = _c ? D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(_c)) : null;
+        const _t = String((_p && _p.type) || '').trim();
+        if (_t) out.deal_kind = /^عميل/.test(_t) ? 'مباشر' : 'باطن';
+      } catch (x) { /* مفيش نوع ⇒ يفضل فاضي */ }
+    }
     // TRIP-ROW-ON-FAILED-GATE (٢٠٢٦-١٢-٣٠): بوابة بيانات مالك العربية بتتفحص **قبل** الكتابة.
     //   كانت بعد الـtx (سطر ~٤٩٥٧)، فالصف بيتكتب والرد ٤٠٠ ⇒ صفوف وهمية (OP-2026-130066/067).
     if (e === 'operations' && out.truck) {
