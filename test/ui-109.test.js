@@ -38,7 +38,10 @@ ok(/loadWhy[\s\S]{0,400}حاول تاني/.test(body), 'UI-109: فرع الفش�
 
 // ٢) خطأ الحفظ في الصف نفسه
 ok(/const rowErr = h\('span'/.test(body), 'UI-109: لكل صف مكان خطأ خاص');
-ok(/catch \(e\) \{ rowErr\.textContent = tr\(e\.message\); \}/.test(body), 'UI-109: خطأ الحفظ بيتكتب في صف الفاتورة');
+// UI-109-STALE-SOURCE (٣١ ديسمبر ٢٠٢٦): الكود بقى بيسكت أخطاء الشبكة عبر dzSilent قبل ما يكتب الرسالة
+// (`rowErr.textContent = dzSilent(e) ? '' : tr(e.message)`). الشرط المقصود — الخطأ بيتكتب في صف الفاتورة
+// مش تحت الجدول — لسه قايم، فالفحص بقى يقبل الغلاف.
+ok(/catch \(e\) \{ rowErr\.textContent = (?:dzSilent\(e\) \? '' : )?tr\(e\.message\); \}/.test(body), 'UI-109: خطأ الحفظ بيتكتب في صف الفاتورة');
 ok(!/err\.textContent = e\.message/.test(body), 'UI-109: مفيش خطأ حفظ بيتكتب في سطر تحت الجدول');
 
 // ٣) بحث + فلتر + إجمالي
