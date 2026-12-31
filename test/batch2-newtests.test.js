@@ -220,5 +220,27 @@ const D = H.D;
     N.ok(busy.status === 400 && /سائق آخر|مرتبطة/.test(String(busy.body)), 'عربية مرتبطة بسواق تاني ⇒ ٤٠٠', busy.status + ' ' + String(busy.body).slice(0, 100));
   } catch (e) { N.ok(false, 'UJ-DRV-1 وقع', String((e && e.message) || e)); }
 
+  // ===== 2025 · UJ-AQD-3 — مستندات السواق المتقدم =====
+  // صاحب الحساب بيرفع رخصة/بطاقة للسواق المتقدم · نوع غلط ⇒ ٤٠٠ · رفع تاني لنفس النوع بيستبدل مش بيكرر.
+  try {
+    H.ins('parties', { code: 'P-AQD', name: 'حساب مالك', type: 'مالك', status: 'نشط', reg_date: '2026-12-31' });
+    const uO = H.user('qa-aqd-2025', 'portal', { party: 'P-AQD', phone: '01099002025', phone_verified: 1, perms: JSON.stringify({ owner: true, fleet: true }) });
+    H.ins('drivers', { code: 'DRV-AQD', name: 'سواق متقدم', phone: '01099002026', user_id: uO, approval: 'بانتظار الموافقة', status: 'نشط' });
+    const ck = H.sess(uO);
+    const tiny = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/AF+7t1jAAAAAElFTkSuQmCC';   // PNG 1×1 حقيقي — الرفع بيتحقق من توقيع الملف
+    const up1 = await H.call('POST', '/api/portal/driver/docs', { cookie: ck, body: { kind: 'رخصة قيادة', name: 'license.png', data: tiny } });
+    N.ok(up1.status === 200 && !!(up1.json || {}).id, 'رفع رخصة القيادة ⇒ ٢٠٠ بمعرّف المستند', up1.status + ' ' + String(up1.body).slice(0, 110));
+    const att = D.db.prepare("SELECT * FROM attachments WHERE entity='drivers' AND ref_code='DRV-AQD' AND kind='رخصة قيادة'").all() || [];
+    N.ok(att.length === 1, 'المستند اتسجل على سجل السواق مرة واحدة', String(att.length));
+    const badKind = await H.call('POST', '/api/portal/driver/docs', { cookie: ck, body: { kind: 'ورقة عشوائية', name: 'x.png', data: tiny } });
+    N.ok(badKind.status === 400 && /اختار نوع المستند/.test(String(badKind.body)), 'نوع مستند مش معروف ⇒ ٤٠٠', badKind.status + ' ' + String(badKind.body).slice(0, 100));
+    const up2 = await H.call('POST', '/api/portal/driver/docs', { cookie: ck, body: { kind: 'رخصة قيادة', name: 'license2.png', data: tiny } });
+    N.ok(up2.status === 200 && (up2.json || {}).replaced != null, 'رفع تاني لنفس النوع ⇒ استبدال (replaced)', up2.status + ' ' + String(up2.body).slice(0, 110));
+    const uN = H.user('qa-aqd-2025b', 'portal', { party: 'P-AQD', phone: '01099002027', phone_verified: 1, perms: JSON.stringify({ owner: false, fleet: false }) });
+    H.ins('drivers', { code: 'DRV-AQD2', name: 'سواق تاني', phone: '01099002028', user_id: uN, approval: 'بانتظار الموافقة', status: 'نشط' });
+    const noPerm = await H.call('POST', '/api/portal/driver/docs', { cookie: H.sess(uN), body: { kind: 'صورة', name: 'p.png', data: tiny } });
+    N.ok(noPerm.status === 403, 'حساب بلا صلاحية مالك/أسطول ⇒ ٤٠٣', noPerm.status + ' ' + String(noPerm.body).slice(0, 90));
+  } catch (e) { N.ok(false, 'UJ-AQD-3 وقع', String((e && e.message) || e)); }
+
   N.done();
 })();
