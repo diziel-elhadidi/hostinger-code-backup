@@ -8,7 +8,7 @@ SCREENS.forEach(l=>{const o=document.createElement('option');o.value=l;o.textCon
 STAGES.forEach(s=>s.auds.forEach(a=>{if(![...audSel.options].some(o=>o.value===a.aud)){const o=document.createElement('option');o.value=a.aud;o.textContent=a.aud;audSel.appendChild(o)}}));
 function vidBlock(url,big,poster){
   if(!url)return '';
-  return '<div class="vwrap'+(big?' big':'')+'" onclick="dzPlay(this)">'
+  return '<div class="vwrap'+(big?' big':'')+'" data-play="1">'
    +'<video controls playsinline preload="metadata"'+(poster?' poster="'+poster+'"':'')+' src="'+url+'"></video>'
    +'<span class="play" aria-hidden="true">▶</span></div>';
 }
@@ -174,3 +174,9 @@ document.addEventListener('change', function(e){
   if(!el) return; const n=el.getAttribute('data-onchange'); if(H[n]) H[n].call(el,e);
 });
 })();
+
+// CSP-INLINE-HANDLERS: dzPlay كان onclick= في قالب — بقى تفويض
+document.addEventListener('click', function(e){
+  const el = e.target && e.target.closest ? e.target.closest('[data-play]') : null;
+  if (el && typeof dzPlay === 'function') dzPlay(el);
+});

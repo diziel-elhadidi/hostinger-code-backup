@@ -5322,14 +5322,18 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       if (String(req.headers['if-none-match'] || '') === _et) { res.writeHead(304, hdrs); return res.end(); }
     } catch (e) { /* الملف مش موجود — يكمل للـ404 العادي */ }
   }
+  // 404-SOFTFIX (٣١ ديسمبر ٢٠٢٦): /404.html كان بيتقدّم بـ200 (soft 404) — صفحات الـ404 لازم ترد 404
+  //   والزاحف مايسجّلهاش. الصفحة نفسها بتفضل زي ما هي، الحالة والهيدر بس.
+  const _is404 = /^\/404\.html$/i.test(pth);
+  if (_is404) { hdrs['X-Robots-Tag'] = 'noindex, nofollow'; hdrs['Cache-Control'] = 'no-store'; }
   const ae = String(req.headers['accept-encoding'] || ''), ext = path.extname(full);
   if (/^\.(js|css|html|json|svg|txt)$/.test(ext) && /\b(br|gzip)\b/.test(ae)) {   // ضغط الملفات الكبيرة (app.js حوالي 900KB): بيتضغط مرة واحدة ويتخزن في الذاكرة
     const enc = /\bbr\b/.test(ae) ? 'br' : 'gzip'; const st = fs.statSync(full); const key = enc + '|' + full + '|' + st.mtimeMs + '|' + st.size;
     const hit = ZC.get(key);
-    if (hit && hit.buf) { res.writeHead(200, Object.assign(hdrs, { 'Content-Encoding': enc, 'Vary': 'Accept-Encoding', 'Content-Length': hit.buf.length })); return res.end(hit.buf); }
+    if (hit && hit.buf) { res.writeHead(_is404 ? 404 : 200, Object.assign(hdrs, { 'Content-Encoding': enc, 'Vary': 'Accept-Encoding', 'Content-Length': hit.buf.length })); return res.end(hit.buf); }
     if (st.size > 4096) zcompress(full, key, enc);   // أول طلب بعد التشغيل: يتبعت عادي، والضغط بيجري في الخلفية من غير ما يحجز السيرفر
   }
-  res.writeHead(200, hdrs);
+  res.writeHead(_is404 ? 404 : 200, hdrs);
   const _stm = fs.createReadStream(full);
   _stm.on('error', () => { try { res.destroy(); } catch (e) {} });   // EX-135: خطأ قراءة بعد ما الهيدر اتكتب مايتحولش لانهيار
   _stm.pipe(res);
