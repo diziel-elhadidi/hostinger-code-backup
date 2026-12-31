@@ -1562,6 +1562,27 @@ try { setTimeout(warmPillsBoot, 6000).unref(); } catch (e) { }
 // ٢١ ديسمبر ٢٠٢٦: مزامنة المهام طلعت من مسار الطلب — كانت بتشتغل جوّه /api/tasks (٢٫٤ ثانية لرد ٢ بايت).
 // بقت مؤقت في الخلفية كل دقيقة (maybeRun عندها حارس دقيقتين)، والطلب بيقرا اللي متسجل.
 try { setTimeout(() => { try { require('./tasksync').maybeRun(D); } catch (e) { } }, 8000).unref(); setInterval(() => { try { require('./tasksync').maybeRun(D); } catch (e) { } }, 60000).unref(); } catch (e) { }
+// WARM-PILLS-NEVER-RAN (٣١ ديسمبر ٢٠٢٦): pillsBody كانت **جوه apiInner** والنداء عليها من warmPillsBoot()
+// في نطاق الموديول ⇒ ReferenceError جوه try ⇒ تسخين عدّادات اللوحة عند الإقلاع عمره ما اشتغل.
+// الدالة مستقلة (كل مساعداتها معرّفة جواها) فاتنقلت لنطاق الموديول زي ما هي.
+function pillsBody(u) {
+    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && E[e].read.includes(u.role); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const _rowsCache = new Map(); const rows = (e) => { if (_rowsCache.has(e)) return _rowsCache.get(e); if (!can(e)) { _rowsCache.set(e, null); return null; } const ar = arch(e); const l = c.R[e].filter(r => !ar.has(r.code) && !r.is_archived && r.is_test !== 1 && EX.canSeeRow(e, r, u)); _rowsCache.set(e, l); return l; }; const out = {};   // المؤرشف لا يدخل في أرقام القائمة الجانبية
+    const boss = SC.moneyBoss(u), appr = SC.approves(u), mgr = EX.isMgr(u), apOps = !!(appr && (appr.all || appr.operations)); const cnt = (e, f) => { const l = rows(e); return l ? l.filter(f).length : null; }; const put = (k, v) => { if (v != null) out[k] = v; };
+    put('supplier_change_requests', cnt('supplier_change_requests', r => r.status === 'قيد المراجعة'));
+    put('tasks', cnt('tasks', x => (!!u.employee && x.assignee === u.employee && ['جديدة', 'قيد التنفيذ'].includes(x.status)) || (x.status === 'بانتظار الاعتماد' && (mgr || (x.created_by === u.username && x.assignee !== u.employee)))));
+    if (appr) out.approvals = AP.count(u);
+    if (SC.top(u) || u.lead || u.hr_officer) { const n = HR.pendingCount(u); if (n) out.leaves = n; }   // طلبات إجازة مستنية موافقته
+    if (QT.caps(u)) out.quotes = QT.count(u);
+    if (can('offers') && can('operations') && E.operations.create.includes(u.role)) { const by = new Map(); for (const o of rows('operations')) by.set(o.offer, (by.get(o.offer) || 0) + 1);
+      out.workorders = rows('offers').filter(f => f.status === 'تم الاتفاق' && APPR.isApproved(f) && (+f.trucks_needed > 0 ? +f.trucks_needed : 1) > Math.max(by.get(f.code) || 0, +f.ops_count || 0)).length; }
+    if (boss) put('custody', cnt('custody', x => x.state === 'بانتظار الاعتماد'));
+    if (can('operations') && (boss || apOps)) { const ops = rows('operations'); out.operations = (boss ? ops.filter(o => o.settle_status === 'جاهز للتسوية').length : 0) + (apOps ? ops.filter(o => o.det_status === 'بانتظار الاعتماد').length : 0) + ops.filter(o => o._qty_wait).length; }
+    if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
+    if (boss) { put('expenses', cnt('expenses', x => x.status === 'بانتظار الاعتماد')); put('shortages', cnt('shortages', x => x.status === 'بانتظار القرار')); }
+    if (mgr) put('incidents', cnt('incidents', x => !['تم الحل', 'مغلق بدون حل'].includes(x.status)));
+  return out;
+}
+
 const pillsKey = (u) => [u.id, u.role, u.employee || '', u.party || '', u.lead ? 1 : 0, u.is_owner ? 1 : 0].join('|');
 
 // ---------- routes ----------
@@ -3142,23 +3163,6 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     return send(res, 200, build());
   }
 
-function pillsBody(u) {
-    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && E[e].read.includes(u.role); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const _rowsCache = new Map(); const rows = (e) => { if (_rowsCache.has(e)) return _rowsCache.get(e); if (!can(e)) { _rowsCache.set(e, null); return null; } const ar = arch(e); const l = c.R[e].filter(r => !ar.has(r.code) && !r.is_archived && r.is_test !== 1 && EX.canSeeRow(e, r, u)); _rowsCache.set(e, l); return l; }; const out = {};   // المؤرشف لا يدخل في أرقام القائمة الجانبية
-    const boss = SC.moneyBoss(u), appr = SC.approves(u), mgr = EX.isMgr(u), apOps = !!(appr && (appr.all || appr.operations)); const cnt = (e, f) => { const l = rows(e); return l ? l.filter(f).length : null; }; const put = (k, v) => { if (v != null) out[k] = v; };
-    put('supplier_change_requests', cnt('supplier_change_requests', r => r.status === 'قيد المراجعة'));
-    put('tasks', cnt('tasks', x => (!!u.employee && x.assignee === u.employee && ['جديدة', 'قيد التنفيذ'].includes(x.status)) || (x.status === 'بانتظار الاعتماد' && (mgr || (x.created_by === u.username && x.assignee !== u.employee)))));
-    if (appr) out.approvals = AP.count(u);
-    if (SC.top(u) || u.lead || u.hr_officer) { const n = HR.pendingCount(u); if (n) out.leaves = n; }   // طلبات إجازة مستنية موافقته
-    if (QT.caps(u)) out.quotes = QT.count(u);
-    if (can('offers') && can('operations') && E.operations.create.includes(u.role)) { const by = new Map(); for (const o of rows('operations')) by.set(o.offer, (by.get(o.offer) || 0) + 1);
-      out.workorders = rows('offers').filter(f => f.status === 'تم الاتفاق' && APPR.isApproved(f) && (+f.trucks_needed > 0 ? +f.trucks_needed : 1) > Math.max(by.get(f.code) || 0, +f.ops_count || 0)).length; }
-    if (boss) put('custody', cnt('custody', x => x.state === 'بانتظار الاعتماد'));
-    if (can('operations') && (boss || apOps)) { const ops = rows('operations'); out.operations = (boss ? ops.filter(o => o.settle_status === 'جاهز للتسوية').length : 0) + (apOps ? ops.filter(o => o.det_status === 'بانتظار الاعتماد').length : 0) + ops.filter(o => o._qty_wait).length; }
-    if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
-    if (boss) { put('expenses', cnt('expenses', x => x.status === 'بانتظار الاعتماد')); put('shortages', cnt('shortages', x => x.status === 'بانتظار القرار')); }
-    if (mgr) put('incidents', cnt('incidents', x => !['تم الحل', 'مغلق بدون حل'].includes(x.status)));
-  return out;
-}
 
   if (p[0] === 'aging' && method === 'GET') { if (!M.FINANCE.includes(u.role) && u.role !== 'sales' && u.role !== 'reviewer') throw forbid(); return send(res, 200, K.aging(SC.top(u) ? null : SC.scopedR(u))); }   // PH-10-F06: أعمار المديونيات لكل عميل
   if (p[0] === 'statement' && p[1]) { if (!M.FINANCE.includes(u.role) && u.role !== 'sales' && u.role !== 'reviewer') throw forbid(); if (!SC.seeCode('parties', p[1], u)) throw nf('الطرف غير موجود'); const s = K.statement(p[1], url.searchParams.get('cur'), { from: url.searchParams.get('from'), to: url.searchParams.get('to') }); if (!s) throw nf('الطرف غير موجود'); return send(res, 200, s); }

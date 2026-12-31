@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T05:07:51.881Z",
+  "generated_at": "2026-12-31T05:10:31.152Z",
   "bad": [
     {
       "file": "portal.js",
@@ -7,13 +7,6 @@
       "kind": "undeclared",
       "severity": "block",
       "line": 1778
-    },
-    {
-      "file": "server.js",
-      "name": "pillsBody",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 1558
     }
   ]
 }
