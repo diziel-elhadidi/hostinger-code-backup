@@ -12,7 +12,8 @@ const M = require('../meta');
 // المالك في الفحص: نفس مسار الإنتاج (itperms.isOwner → backupx.ownerNames)
 const bxPath = require.resolve(path.join(__dirname, '..', 'backupx'));
 const bxReal = require(bxPath);
-require.cache[bxPath] = { id: bxPath, filename: bxPath, loaded: true, exports: Object.assign({}, bxReal, { ownerNames: () => ['qa-set-owner'] }) };
+const OWNER_NAMES = Array.from({ length: 8 }, (_, i) => 'qa-set-owner-' + (i + 1));
+require.cache[bxPath] = { id: bxPath, filename: bxPath, loaded: true, exports: Object.assign({}, bxReal, { ownerNames: () => OWNER_NAMES }) };
 
 (async () => {
 // ---- القايمة من الكود ----
@@ -37,13 +38,19 @@ function probe(k) {
   return null;                                          // كائنات/قوايم → مش بنلمسها
 }
 
-const ck = H.sess(H.user('qa-set-owner', 'admin', { email_verified: 1 }));
+// حد المعدل على المسارات الحساسة ٢٠ طلب/دقيقة **لكل مستخدم** (server.js:2751، عدّاد جوه server.js نفسه
+// ومش بيتفضّى من بره). فبنلف على ٨ حسابات مالك — ٨ × ٢٠ = ١٦٠ طلب، يكفي ١١٨ مفتاح.
+const SESSIONS = OWNER_NAMES.map((n) => H.sess(H.user(n, 'admin', { email_verified: 1 })));
+let _call = 0;
 const results = [];
 for (const k of KNOWN) {
   const pv = probe(k);
   if (pv === null) { results.push({ k, outcome: 'skip' }); continue; }
+  const ck = SESSIONS[Math.floor(_call / 18) % SESSIONS.length]; _call++;
   const r = await H.call('PUT', '/api/settings', { cookie: ck, body: { [k]: pv, account_password: 'Passw0rd!23' } });
-  const now = (H.D.getSettings() || {})[k];
+  // مفاتيح بتتحفظ في مكان تاني (طبقة التسعير) — بنقراها من مصدرها الحقيقي
+  const ALT = { insurance_pct: () => require('../pricelayer').ownerInsuranceCfg().pct };
+  const now = ALT[k] ? ALT[k]() : (H.D.getSettings() || {})[k];
   const changed = JSON.stringify(now) !== JSON.stringify(cur(k));
   const err = String((r.json && (r.json.error || r.json.message)) || '');
   if (r.status === 200) results.push({ k, outcome: changed ? 'saved' : 'FALSE_200', status: r.status, sent: pv, got: now });
