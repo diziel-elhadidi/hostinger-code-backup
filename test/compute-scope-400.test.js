@@ -65,5 +65,6 @@ t('النداء من غير نطاق لسه شغال زي الأول (مفيش �
   ok(r.v && r.v.maps && r.v.maps.ops, 'الخرايط ناقصة');
 });
 
-console.log('\n' + (fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح'));
+console.log('\nCOUNTER ok=' + pass + ' bad=' + fail);
+  console.log(fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح');
 process.exit(fail ? 1 : 0);

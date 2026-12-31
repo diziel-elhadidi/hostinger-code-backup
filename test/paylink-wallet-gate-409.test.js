@@ -78,6 +78,7 @@ t('notAvailable بيرجّع رسالة مفهومة مش كود داخلي', ()
   if (r.out === false) { console.log('✓ المسار بيرجّع false لغير مساراته'); pass++; }
   else { console.log('✗ المسار مارجعش false لغير مساراته'); fail++; }
 
-  console.log('\n' + (fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح'));
+  console.log('\nCOUNTER ok=' + pass + ' bad=' + fail);
+  console.log(fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح');
   process.exit(fail ? 1 : 0);
 })();

@@ -113,6 +113,7 @@ t('نقلة من غير عهدة: البوابة مفتوحة والإقرار �
   if (handled && body && body.client_ok === true && body.driver_ok === true) { console.log('✓ راوت الحالة GET /api/ops/<code>/custody بيرجّع الطرفين'); pass++; }
   else { console.log('✗ راوت الحالة GET /api/ops/<code>/custody بيرجّع الطرفين — ' + JSON.stringify(body).slice(0, 120)); fail++; }
 
-  console.log('\n' + (fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح'));
+  console.log('\nCOUNTER ok=' + pass + ' bad=' + fail);
+  console.log(fail ? fail + ' فشل · ' + pass + ' نجح' : 'كله تمام — ' + pass + ' نجح');
   process.exit(fail ? 1 : 0);
 })();
