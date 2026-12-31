@@ -19476,11 +19476,11 @@ async function guideOpen(stepId, isAuto = false) {
     const cur = g.steps.find(s => s.id === GUIDE.stepId) || g.steps[0];
     guideEvent('step_viewed', cur.id);
     const nextStep = g.steps.find(x => !x.done && x.ord > cur.ord) || null;   // 2026-12-06: «الجاية» متبقاش خطوة مكتملة
-    const drawer = h('aside', { class: 'dz-gdrawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': `دليل خطواتك — ${GUIDE_ROLE_NAME[g.role] || g.role}` },
+    const drawer = h('aside', { class: 'dz-gdrawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': trf('دليل خطواتك — {r}', { r: GUIDE_ROLE_NAME[g.role] || g.role }) },
       h('div', { class: 'dz-gd-h' },
-        h('div', {}, h('h3', {}, `دليل خطواتك · ${GUIDE_ROLE_NAME[g.role] || g.role}`),
-          h('small', { class: 'muted' }, `خطوة ${cur.ord} من ${g.total} · ${g.pct}% مكتمل${nextStep ? ' · القادمة: ' + nextStep.title : (g.done_count >= g.total ? ' · خلّصت كل الخطوات' : '')}`)),
-        h('button', { type: 'button', class: 'btn ghost sm dz-gd-x', 'aria-label': 'إغلاق الدليل', onclick: async () => { await guideEvent('dismissed'); guideClose(); } }, '×')),
+        h('div', {}, h('h3', {}, trf('دليل خطواتك · {r}', { r: GUIDE_ROLE_NAME[g.role] || g.role })),
+          h('small', { class: 'muted' }, trf('خطوة {n} من {t} · {p}% مكتمل', { n: cur.ord, t: g.total, p: g.pct }) + (nextStep ? trf(' · القادمة: {s}', { s: nextStep.title }) : (g.done_count >= g.total ? trf(' · خلّصت كل الخطوات') : '')))),
+        h('button', { type: 'button', class: 'btn ghost sm dz-gd-x', 'aria-label': tr('إغلاق الدليل'), onclick: async () => { await guideEvent('dismissed'); guideClose(); } }, '×')),
       h('div', { class: 'dz-gd-bar' }, h('i', { style: `width:${g.pct}%` })),
       h('ol', { class: 'dz-gd-steps' }, g.steps.map(s => h('li', { class: (s.done ? 'done ' : '') + (s.id === cur.id ? 'now' : '') },
         h('button', { type: 'button', onclick: () => { GUIDE.stepId = s.id; render(); } },

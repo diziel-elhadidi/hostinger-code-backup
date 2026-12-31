@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2153,
-   "ui": 94230,
+   "ui": 94235,
    "enum": 1
   },
   "counts": {
-   "total": 19897,
+   "total": 19901,
    "error": 2099,
-   "ui": 17397,
+   "ui": 17384,
    "enum": 181
   }
  },
@@ -99594,8 +99594,9 @@
    "en": "The employee responsible for following up with the client on the sales side."
   },
   "ui.94230": {
-   "ar": "الموظف المسؤول عن العميل — بوابة «عميل من غير مسؤول» (بند ٣٨٥) بتقرا الحقل ده.",
-   "en": "The employee responsible for the client — the \"client without an owner\" gate (item 385) reads this field."
+   "ar": "دليل خطواتك — {r}",
+   "en": "Your step guide — {r}",
+   "src": "ui"
   },
   "err.2145": {
    "ar": "مقدرناش نسجل الطلب — جرّب تاني.",
@@ -99641,6 +99642,26 @@
    "ar": "مفيش تشغيل من غير سائق — الوحدة التشغيلية قاطرة + مقطورة + سائق.",
    "en": "No operation without a driver — the operating unit is tractor + trailer + driver.",
    "src": "error"
+  },
+  "ui.94231": {
+   "ar": "دليل خطواتك · {r}",
+   "en": "Your step guide · {r}",
+   "src": "ui"
+  },
+  "ui.94232": {
+   "ar": "خطوة {n} من {t} · {p}% مكتمل",
+   "en": "Step {n} of {t} · {p}% complete",
+   "src": "ui"
+  },
+  "ui.94233": {
+   "ar": " · القادمة: {s}",
+   "en": " · Next: {s}",
+   "src": "ui"
+  },
+  "ui.94234": {
+   "ar": " · خلّصت كل الخطوات",
+   "en": " · You finished all the steps",
+   "src": "ui"
   }
  }
 }

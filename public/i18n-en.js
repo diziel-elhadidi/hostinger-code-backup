@@ -19677,5 +19677,10 @@ window.I18N_EN={
   "المزود موقوف بالفعل:":"The supplier is already suspended:",
   "العربية مربوطة بالمزود ده بالفعل":"The truck is already linked to this supplier",
   "سبب فك الربط إلزامي":"Unlink reason is required",
-  "العربية موقوفة — راجع الوثائق":"Truck suspended — review its documents"
+  "العربية موقوفة — راجع الوثائق":"Truck suspended — review its documents",
+  "دليل خطواتك — {r}":"Your step guide — {r}",
+  "دليل خطواتك · {r}":"Your step guide · {r}",
+  "خطوة {n} من {t} · {p}% مكتمل":"Step {n} of {t} · {p}% complete",
+  " · القادمة: {s}":" · Next: {s}",
+  " · خلّصت كل الخطوات":" · You finished all the steps",
 };
