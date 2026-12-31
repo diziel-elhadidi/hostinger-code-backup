@@ -76,6 +76,9 @@ function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, d
 const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));
 // المرحلة الحالية: الأبعد بين الأحداث والحالة — لا نقلة تظهر واقفة على «طلب» خطأً
 function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(stage) m FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(o.code); ev = r && r.m ? +r.m : 0; } catch (e) {}
+  // ٣١ ديسمبر ٢٠٢٦ (TRIP-STAGE-LOG-EMPTY): نقلة **مفيهاش ولا حدث** مايصحّش تظهر «مرحلة ١٣» من الحالة.
+  // المرحلة من السجل؛ الحالة بتوسّع بس لما يكون فيه سجل فعلي. (النقلات القديمة بتتعبّى بـbackfill.)
+  if (!ev) return NUM.CREATE;
   return Math.max(ev, STATUS_STAGE[o.status] || NUM.CREATE); }   // 2026-12-20: مفيش تحويل «مقفلة مالياً» لـ«تم التسليم» — المقفلة = الانتهاء (١٥)
 // ---- WP-09: مرحلة الطلب (١) تبتدي من العرض ----------------
 // العرض بيتسجل عليه حدث المرحلة ١ وقت إنشائه (مفتاح السجل = كود العرض)، وأول ما تتفتح منه نقلة
@@ -305,7 +308,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 8) require('./paygate').guard(o.code, u, b);
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
-    if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
+    // ٣١ ديسمبر ٢٠٢٦ (STAGE-NO-BACKFILL): كان بيقفل أي تسجيل على نقلة قديمة قبل ما يبص على `b.reason`،
+    // فمفيش مسار لتسجيل مرحلة على نقلات موجودة. دلوقتي السبب المكتوب (٥ حروف) بيفتح التسجيل بأثر رجعي،
+    // والسبب بيتخزن مع الحدث نفسه (نفس مسار الـbackfill الموجود تحت).
+    const _whyEarly = String(b.reason || '').trim();
+    if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st]) && _whyEarly.length < 5) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول — أو اكتب سبب التسجيل بأثر رجعي (٥ حروف على الأقل).`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل — بوابة الدفع على المسار ده متوصلة قبل السطر ده (if st===8) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // UJ-LOAD-GATE-WIRE: رجع في الدمج (٢٥ ديسمبر)
     if (st === 8) { const _ag = require('./tripagree').startGate(o.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: o.code }; throw _e; } }   // TRIP-AGREE-GATE (مسار المكتب)
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e

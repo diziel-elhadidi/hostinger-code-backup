@@ -678,7 +678,10 @@ function prepare(e, input, u, existing, opts = {}) {
   if (!existing) for (const f of def.fields) if (!f.computed && !f.auto && !f.noform && !(f.k in out) && f.def !== undefined && f.def !== null && ((f.edit || def.editDefault || def.create).includes(u.role) || !require('./fieldgate').canWriteField(f, u, def, existing, opts))) { out[f.k] = f.def === 'today' ? K.todayISO() : f.def; full[f.k] = out[f.k]; }   // UJ-PORTAL-FIELDS-01: حقل مطلوب له افتراضي والدور مش بيكتبه (زي «تاريخ العرض» من البوابة) بياخد افتراضيه بدل ما الإنشاء يقع بـ«مطلوب»
   // WIZ-DRAFT-REQ (٢٩ ديسمبر ٢٠٢٦): مسودة المعالج بتتحفظ قبل ما خطوة ١ تكمّل (تاريخ التسليم وغيره)، فالتحقق
   // الإجباري بيتأجل لحد الإرسال الفعلي. نفس منطق _draftOffer اللي فوق في مكان التحميل/التفريغ.
-  for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && !_draftOffer && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
+  // ٣١ ديسمبر ٢٠٢٦ (OP-CREATE-FORCES-ASSIGN): نقلة جديدة بحالة البداية («جديد»/«مسودة») هي **مسودة** —
+  // السواق والعربية مطلوبين عند الإسناد/التشغيل مش عند إنشاء المسودة (زي مسودة العرض بالحرف).
+  const _draftOp = e === 'operations' && !existing && !String(full.driver || '').trim() && !String(full.truck || '').trim();
+  for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && !_draftOffer && !(_draftOp && ['driver', 'truck'].includes(f.k)) && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
   ID.check(e, full, existing, comp, bad);   // ممنوع تكرار الموبايلات واللوحات والأرقام القومية وأسماء الشركات
   // بند 10: السائق مايمسكش رحلتين نشطين في نفس الوقت — رفض من السيرفر على كل مسارات الحفظ (إنشاء/تعديل/إسناد جماعي)
   // 2026-12-09 (I1): تأمين البضاعة — مبلغ التأمين مرفوض من غير شركة تأمين مسجلة على النقلة

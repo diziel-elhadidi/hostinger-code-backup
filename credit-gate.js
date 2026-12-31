@@ -164,9 +164,14 @@ function evaluate(clientCode, value, opts) {
   // وتعتبره «مفيش حد» وتعدّي كل حاجة). القاعدة المالية ما اتغيّرتش: نفس الحقل ونفس المقارنة.
   if (!p) {
     try {
-      const r = D.db.prepare('SELECT code, name, credit_limit, credit_days, credit_status, balance FROM parties WHERE code=?').get(String(clientCode || ''));
+      // ٣١ ديسمبر ٢٠٢٦ (CREDIT-GATE-BLOCKS-CASH-SALE): الاستعلام كان بيقرا `credit_status` و`balance`
+      // من جدول parties وهما **مش أعمدة** فيه (محسوبين في compute.js)، فالاستعلام كان بيرمي ⇒ catch ⇒ null
+      // ⇒ البوابة ماتردش قرار خالص. بنقرا الأعمدة الموجودة بس، والمحسوب بيتاخد من المحسوب لو موجود.
+      const _cols = new Set(D.db.prepare('PRAGMA table_info(parties)').all().map((c) => c.name));
+      const _sel = ['code', 'name', 'credit_limit', 'credit_days'].concat(_cols.has('credit_status') ? ['credit_status'] : []).concat(_cols.has('balance') ? ['balance'] : []);
+      const r = D.db.prepare('SELECT ' + _sel.join(', ') + ' FROM parties WHERE code=?').get(String(clientCode || ''));
       if (!r) return null;
-      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: r.credit_status, balance: r.balance, open_wo_value: 0 };
+      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: r.credit_status || null, balance: r.balance != null ? r.balance : 0, open_wo_value: 0 };
     } catch (e) { return null; }
   }
   const limit = N(p.credit_limit);
