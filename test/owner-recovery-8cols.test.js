@@ -21,8 +21,8 @@
   process.env.DATA_DIR = _fs.mkdtempSync(_p.join(_os.tmpdir(), 'dz-test-ownerrec-'));
 }
 const H = require('./_evharness').boot('ownerrec');
-let fails = 0;
-const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 220) : '')); } else console.log('✓ ' + l); };
+let fails = 0, checks = 0;
+const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 220) : '')); } else console.log('✓ ' + l); };
 
 const OR = require('../ownerrecovery');
 
@@ -81,11 +81,15 @@ ok(!!idCol && idCol.pk === 1, '(١) و id مفتاح أساسي', idCol && idCol
   ok(pg && pg.status === 200, '(٥) صفحة /recover متاحة من غير تسجيل دخول', pg && pg.status);
   const pgHtml = String((pg && pg.body) || '');
   ok(/استرجاع حساب المالك/.test(pgHtml), '(٥) والصفحة فيها عنوان الاسترجاع', pgHtml.slice(0, 80));
-  ok(/owner-recovery\/start/.test(pgHtml) && /owner-recovery\/finish/.test(pgHtml), '(٥) وبتنادي المسارين الحقيقيين (start و finish)');
+  // UI-026: سكربت صفحة /recover بقى ملف خارجي (recover-page.js) بعد ما الـCSP منعت الـinline —
+  // فالمسارات بتتنادى من الملف، والفحص بيقرا الصفحة + السكربت الخارجي مع بعض.
+  let pgJs = ''; try { pgJs = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'recover-page.js'), 'utf8'); } catch (e) { }
+  const pgAll = pgHtml + '\n' + pgJs;
+  ok(/owner-recovery\/start/.test(pgAll) && /owner-recovery\/finish/.test(pgAll), '(٥) وبتنادي المسارين الحقيقيين (start و finish)');
   const pg2 = await H.call('GET', '/recover.html', {});
   ok(pg2 && pg2.status === 200, '(٥) و /recover.html كذلك', pg2 && pg2.status);
 
   console.log('\nOWNER-RECOVERY-8COLS: ' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
-  try { H.done(undefined, { fail: fails }); } catch (e) {}
+  try { H.done(undefined, { pass: (typeof checks === 'number' ? checks : 0) || undefined, fail: fails }); } catch (e) {}
   process.exit(fails ? 1 : 0);
 })();

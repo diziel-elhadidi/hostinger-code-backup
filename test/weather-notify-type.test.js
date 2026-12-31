@@ -65,6 +65,6 @@ const rows = (uid) => D.db.prepare('SELECT * FROM notifications WHERE user_id=?'
   ok(r2 && r2.sent === 0, 'الرد بيقول مفيش إرسال جديد', String(r2 && r2.sent));
 
   console.log('\n' + (fails ? ('✗ FAILED ' + fails + '/' + checks) : ('✓ OK ' + checks + '/' + checks)));
-  H.done();
+  H.done(null, { pass: checks, fail: fails });   // UJ-NOTIF-11.5: الفحوص معدودة في الملف — لازم تتقال للهارنس بدل «٠ فحوص»
   process.exit(fails ? 1 : 0);
 })();
