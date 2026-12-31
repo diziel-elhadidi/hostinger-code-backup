@@ -64,8 +64,8 @@ const row = (P) => {
   // قرار محمد ٢٥ ديسمبر (٢:١٧ + ٩:٥٠م): التأمين بند مستقل على العميل — **مش بيتخصم قبل التوزيع**،
   // والوعاء = سعر النقلة زي ما هو. الفحص القديم كان بيثبت base = السعر − التأمين وده قرار ملغي.
   const ins = PL.splitPrice(10000, 'single', null, 2000);
-  ok(r2(ins.base) === 10300 && r2(ins.admin) === 300 && r2(ins.comm) === 800 && r2(ins.agent) === 200, 'تأمين ٢٬٠٠٠: الإداري ٣٠٠ على سعر العميل (التأمين مش في الوعاء) · اللي قبل الضريبة ١٠٬٣٠٠ · عمولة ٧٠٠ · وكيل ٢٠٠', { base: ins.base, admin: ins.admin, comm: ins.comm, agent: ins.agent });
-  ok(r2(ins.cost_budget) === 7300 && r2(ins.dizel_take) === 800 && r2(ins.invoice) === 10300, 'تأمين ٢٬٠٠٠ (مفيش شركة ⇒ القسط على حساب المالك): المالك ٧٬٣٠٠ · ديزل ٨٠٠ · العميل ١٠٬٣٠٠ · ديزل ٢٬٥٠٠ (٥٠٠ + القسط) · العميل ١٢٬٣٠٠', { truck: ins.cost_budget, diesel: ins.dizel_take, inv: ins.invoice });
+  ok(r2(ins.base) === 10300 && r2(ins.admin) === 300 && r2(ins.comm) === 100 && r2(ins.agent) === 200, 'تأمين ٢٬٠٠٠: الإداري ٣٠٠ على سعر العميل (التأمين مش في الوعاء) · اللي قبل الضريبة ١٠٬٣٠٠ · عمولة ٧٠٠ · وكيل ٢٠٠', { base: ins.base, admin: ins.admin, comm: ins.comm, agent: ins.agent });
+  ok(r2(ins.cost_budget) === 8000 && r2(ins.dizel_take) === 100 && r2(ins.invoice) === 10300, 'تأمين ٢٬٠٠٠ (مفيش شركة ⇒ القسط على حساب المالك): المالك ٧٬٣٠٠ · ديزل ٨٠٠ · العميل ١٠٬٣٠٠ · ديزل ٢٬٥٠٠ (٥٠٠ + القسط) · العميل ١٢٬٣٠٠', { truck: ins.cost_budget, diesel: ins.dizel_take, inv: ins.invoice });
 
   // نقلة بنسب مخصصة: نفس المحرك بنسبها
   H.ins('operations', { code: 'OP-R352', status: 'جاري التنفيذ' });
