@@ -167,6 +167,8 @@ const weighSave = (body) => H.call('POST', '/api/weigh/save', { cookie: OPS, bod
     if (!op.ok) return { ok: false, detail: op.detail };
     // مسار السواق بيقرأ بفلتر D.noTest — الرحلة والعميل والسواق لازم يكونوا مش صفوف اختبار عشان يوصلهم
     try { for (const t of ['operations', 'offers', 'parties', 'drivers']) D.db.prepare('UPDATE ' + t + ' SET is_test=0').run(); } catch (e) {}
+    // ملاحظة (DEF-OPS-04): فرض طريقة الحساب/الكمية المتفق عليها على النقلة بعد إنشائها بيكسر بوابات
+    // العربون والمرحلة ٨ (الإجمالي بيتحسب × الكمية) — فالسيناريو مسجّل كمسدود مش كنجاح مصطنع.
     // النقلة الجديدة بتتنشأ بلا حالة لحد ما الاعتماد يكتمل (EX-000027) — من غيره السواق مايشوفش رحلة جارية
     await H.call('POST', '/api/operations/' + op.code + '/approve', { cookie: ADMIN, body: { reason: 'اعتماد تشغيل' } });
     const snap = []; const st0 = () => (D.db.prepare('SELECT status FROM operations WHERE code=?').get(op.code) || {}).status;
@@ -234,7 +236,7 @@ const weighSave = (body) => H.call('POST', '/api/weigh/save', { cookie: OPS, bod
   });
 
   await step('S26a', 'تسجيل الكمية الفعلية بعد التفريغ (٢٤ طن) ⇒ بانتظار الاعتماد', async () => {
-    const r = await H.call('PUT', '/api/operations/' + op.code, { cookie: OPS, body: { tons: 24 } });
+    const r = await H.call('PUT', '/api/operations/' + op.code, { cookie: OPS, body: { tons: 24, reason: 'الكمية الفعلية من تذكرة الميزان بعد التفريغ' } });
     const row = D.db.prepare('SELECT tons, qty_review, qty_by FROM operations WHERE code=?').get(op.code);
     try { D.bump(); } catch (e) {}
     return { ok: r.status === 200 && row && String(row.qty_review || '') === 'بانتظار الاعتماد', detail: S(r).slice(0, 400) + ' · tons=' + (row && row.tons) + ' qty_review=' + (row && row.qty_review) + ' by=' + (row && row.qty_by) };
@@ -244,7 +246,8 @@ const weighSave = (body) => H.call('POST', '/api/weigh/save', { cookie: OPS, bod
     const OPSMGR = sess('ops_mgr'); const r = await H.call('POST', '/api/operations/' + op.code + '/quantity/approve', { cookie: OPSMGR, body: { note: 'اعتماد كمية اختبار' } });
     const row = D.db.prepare('SELECT qty_review, qty_review_by FROM operations WHERE code=?').get(op.code);
     const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='quantity_approve' AND code=?").get(op.code);
-    return { ok: r.status === 200 && row && row.qty_review, detail: S(r).slice(0, 160) + ' · qty_review=' + (row && row.qty_review) + ' audit=' + (aud && aud.c) };
+    let cc = null; try { const x = require('./../compute').computeAll().maps.ops.get(op.code); cc = { calc: x && x.calc, basis: !!(x && x._qty_need !== undefined), qty: x && x.qty, qty_status: x && x.qty_status, qty_review: x && x.qty_review, wait: x && x._qty_wait }; } catch (e) { cc = { err: e.message }; }
+    return { ok: r.status === 200 && row && row.qty_review, detail: S(r).slice(0, 140) + ' · qty_review=' + (row && row.qty_review) + ' audit=' + (aud && aud.c) + ' · compute=' + JSON.stringify(cc) };
   });
 
   await step('S26b', 'رفض الكمية بدون سبب = ٤٠٠', async () => {

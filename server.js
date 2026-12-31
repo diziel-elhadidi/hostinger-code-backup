@@ -5119,7 +5119,19 @@ const SETTINGS_NOT_SAVED = [];
     }
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): قفل حق صاحب العربية بيتسأل عند أي تعديل على النقلة.
     // warngate('ownerlock') افتراضي off ⇒ السلوك النهاردة بالحرف لحد ما المفتاح يتفتح.
-    if (e === 'operations' && Object.keys(patch).length) require('./ownerlock').guardChange(p[1], Object.keys(patch), u);
+    // DEF-OPS-03: تسجيل الكمية الفعلية بعد التفريغ — لازم سبب مكتوب لو مفيش تذكرة ميزان مسجلة.
+    if (e === 'operations' && 'tons' in patch) {
+      let _hasTicket = false;
+      try { _hasTicket = !!(D.db.prepare('SELECT 1 FROM weigh_tickets WHERE operation=? AND unload_weight IS NOT NULL').get(p[1])); } catch (e2) { _hasTicket = false; }
+      const _qr = String(b.reason || b.qty_reason || '').trim();
+      if (!_hasTicket && _qr.length < 5) throw bad('تسجيل الكمية الفعلية بإيد محتاج سبب مكتوب (٥ حروف على الأقل) — أو سجّل تذكرة ميزان التفريغ');
+      try { D.audit(u.username, 'qty_actual_record', 'operations', p[1], { tons: patch.tons, source: _hasTicket ? 'weigh_ticket' : 'manual', reason: _qr.slice(0, 300) }); } catch (e2) {}
+      // نفس منطق مسار التعديل القديم (server.js:1102): الكمية اللي سجلها غير صاحب الاعتماد تنتظر اعتماد
+      // مدير التشغيل/الحسابات/الإدارة — من غيره «اعتماد الكمية» مايتوصلش ليه أبدًا من المسار ده.
+      { const _boss = qtyBoss(u, Object.assign({}, ex, patch)); const _who = u.name || u.username;
+        Object.assign(patch, { qty_review: _boss ? M.QTY_OK : M.QTY_WAIT, qty_by: _who, qty_at: D.now(), qty_review_by: _boss ? _who : null, qty_review_at: _boss ? K.todayISO() : null, qty_review_note: null }); }
+    }
+    if (e === 'operations' && Object.keys(patch).length) require('./ownerlock').guardChange(p[1], Object.keys(patch), u, { reason: String(b.reason || b.qty_reason || b.override_reason || '') });
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): فحص بيانات مالك العربية وقت إسناد عربية جديدة أو مختلفة.
     // warngate('ownergate') افتراضي off ⇒ checkTruck بيرجع ok:true فمفيش منع.
     if (e === 'operations' && patch.truck && String(patch.truck) !== String(ex.truck || '')) {
