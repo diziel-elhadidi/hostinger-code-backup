@@ -1,8 +1,9 @@
 'use strict';
 // test/uj-driver-08.test.js — UJ-DRIVER-08 (تسجيل المراحل الخمس)
-// العيب: GET /driver/ كان 301 على /download، والشاشة الشغالة (قبول الرحلة + أزرار المراحل)
-// موجودة على «/» — فاللينك اللي مع السواقين بيوديهم على صفحة تحميل.
-// الإصلاح: /driver/ يوجّه للويب الشغال. والباقي يتحرس: البوابة مااتكسرتش، والقبول لسه من السواق.
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد عبر main: «مش عاوز ملفات الـapk، كل التوجيه على جوجل بلاي»):
+//   /driver/ بقى 301 على /download (صفحة المتجر) و/driver/ مالوش لينك على الويب — ده القرار الحالي.
+//   التيست كان قديم — البند بيقول: «UJ-DRIVER-08: تسجيل المراحل الخمس». اللي بيتحرس هنا:
+//   التحويل مقصود وواضح، البوابة مااتكسرتش، والقبول لسه من السواق، والمراحل الخمس زي ما هي.
 const fs = require('node:fs'), path = require('node:path');
 const SRV = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const DRV = fs.readFileSync(path.join(__dirname, '..', 'driver.js'), 'utf8');
@@ -14,9 +15,9 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
 // ---- ١) مدخل السواق ----
 const m = SRV.match(/\/\^\\\/driver\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\((\d+), \{ Location: '([^']+)'/);
 ok(!!m, 'لقينا تحويل /driver/ في server.js');
-ok(m && m[2] === '/', '/driver/ بيوجّه للويب الشغال «/» (مش صفحة التحميل)', m && m[2]);
-ok(m && m[1] !== '301', 'التحويل 302 مش 301 دائم (لو المدخل اتغيّر تاني مايتخزنش في المتصفح)', m && m[1]);
-ok(!/\/driver\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\(\d+, \{ Location: '\/download'/.test(SRV), 'مفيش أي تحويل لـ/driver/ على /download');
+ok(m && m[2] === '/download', '/driver/ بيوجّه لصفحة التطبيقات (المتجر) — قرار ٣١ ديسمبر', m && m[2]);
+ok(m && m[1] === '301', 'التحويل 301 دائم — الوجهة ثابتة بقرار (المتجر)', m && m[1]);
+ok(/\/driver\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\(301, \{ Location: '\/download'/.test(SRV), 'تحويل /driver/ على /download موجود في الكود');
 // الويب اللي بنوجّه ليه فعلًا هو التطبيق
 ok(/<script src="\/app\.js/.test(IDX), 'الصفحة الرئيسية بتحمّل /app.js (التطبيق نفسه)');
 
@@ -43,7 +44,7 @@ ok(!!os && !os[1].split(',').map(x => +x.trim()).includes(8), 'المكتب لس
 ok(!!os && !os[1].split(',').map(x => +x.trim()).includes(13), 'المكتب لسه مايسجلش «تم التسليم» (١٣)');
 
 // ---- ٤) /supplier/ ما اتلمسش ----
-ok(/\/\^\\\/supplier\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\(301, \{ Location: '\/download'/.test(SRV), '/supplier/ زي ما هو (مالوش علاقة بالبند)');
+ok(/\/\^\\\/supplier\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\(302, \{ Location: '\/'/.test(SRV), '/supplier/ زي ما هو: 302 على «/» (مالوش علاقة بالبند)');
 
 console.log('\nuj-driver-08: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
