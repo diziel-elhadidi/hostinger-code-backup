@@ -103,6 +103,26 @@ window.addEventListener('unhandledrejection', (e) => dzLogFault({ kind: 'promise
 const API_TIMEOUT_MS = 15000;
 const API_LONG_TIMEOUT_MS = 60000;
 const API_LONG_PATH = /(^|\/)(reports|export|print|quote|bulk|billing|sheet)(\/|$)|pdf/i;
+// API-NO-TIMEOUT (٣١ ديسمبر ٢٠٢٦): الـapi() بقى ليه مهلة، لكن ~٣٠ نداء fetch خام في الملف (الإشعارات،
+// المهام، الباك-أب، الطباعة، الكامبيجنز…) كانوا لسه بلا مهلة — طلب معلّق = شاشة معلّقة للأبد بلا رسالة.
+// حارس واحد على fetch بيغطي الخام كله والجاي: أي fetch من غير signal بياخد AbortController بمهلة.
+// الـapi() بيمرر signal بنفسه فالحارس مايتدخلش فيه (مهله ١٥/٦٠ ثانية). السقف هنا ١٢٠ ثانية عشان
+// التنزيلات والطباعة ما تتقطعش. window.__dzRawFetchTimeout بتخلي التيست يقيس السلوك بمهلة قصيرة.
+const RAW_FETCH_TIMEOUT_MS = 120000;
+if (typeof window !== 'undefined' && typeof window.fetch === 'function' && !window.__dzFetchGuarded) {
+  const _dzRawFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const o = init || {};
+    if (o.signal) return _dzRawFetch(input, o);
+    const ms = Number(window.__dzRawFetchTimeout) > 0 ? Number(window.__dzRawFetchTimeout) : RAW_FETCH_TIMEOUT_MS;
+    const ac = new AbortController();
+    const t = setTimeout(() => { try { ac.abort(); } catch (e) {} }, ms);
+    const p = _dzRawFetch(input, Object.assign({}, o, { signal: ac.signal }));
+    if (p && typeof p.finally === 'function') return p.finally(() => clearTimeout(t));
+    return p;
+  };
+  window.__dzFetchGuarded = true;
+}
 function apiTimeoutFor(path, o) {
   const explicit = Number(o && o.timeout);
   if (explicit > 0) return explicit;
