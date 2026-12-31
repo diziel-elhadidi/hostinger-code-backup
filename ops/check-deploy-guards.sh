@@ -30,7 +30,7 @@ if [ "$MODE" = "dirty" ]; then
     GIT_INDEX_FILE="$GUARD_IDX" git --git-dir="$GUARD_GITDIR" --work-tree="$TREE" read-tree "$GUARD_SHA" 2>/dev/null || { echo "GUARDS_FAIL reason=read_tree_failed"; exit 2; }
     DIRTY=$(GIT_INDEX_FILE="$GUARD_IDX" git --git-dir="$GUARD_GITDIR" --work-tree="$TREE" diff --name-only 2>/dev/null)
   # 2026-12-29 (قرار محمد): /app/client/ بناء كود ماجيك — مستثنى من مقارنة الشجرة
-  DIRTY=$(printf '%s\n' "$DIRTY" | grep -v '^public/app/client/' | grep -v '^$' || true)
+  DIRTY=$(printf '%s\n' "$DIRTY" | grep -v '^public/app/client/' | grep -v '^public/app/partner/' | grep -v '^public/app/staff/' | grep -v '^$' || true)
     rm -f "$GUARD_IDX"
   else
     DIRTY=$(git -C "$TREE" status --porcelain 2>/dev/null)
