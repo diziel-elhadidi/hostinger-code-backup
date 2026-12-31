@@ -5613,6 +5613,14 @@ function serveStatic(req, res, url) {
   // NO-QUOTE-WITHOUT-ACCOUNT (٢٩ ديسمبر ٢٠٢٦، قرار محمد): مفيش طلب رحلة من غير حساب — الصفحة تتحوّل على التسجيل.
   //   الصفحة نفسها ما اتسمحتش (ممكن حد عنده لينك قديم).
   if (/^\/quote(\.html)?\/?$/.test(pth)) { res.writeHead(302, { Location: '/index.html#signup' }); return res.end(); }
+  // PORTAL-ALIAS (٣١ ديسمبر ٢٠٢٦): إشعارات ومستندات كتير بتشاور على /portal — portal.js:822 و991 بيبعتوا
+  // `/portal/bols/<رقم>`، وparts.js:263 بيبعت `/portal/#/parts` — والمسار مش موجود خالص ⇒ ٤٠٤ للعميل.
+  // التحويل لبوابة العميل، وأي مسار تحته يتحول لـhash route. الفрагмент (/portal/#/x) بيفضل معاه في المتصفح.
+  if (/^\/portal(\/|$)/.test(pth)) {
+    const _rest = String(pth).replace(/^\/portal\/?/, '').replace(/^\/+/, '');
+    res.writeHead(302, { Location: _rest ? '/app/client/#/' + _rest : '/app/client/', 'Cache-Control': 'no-store' });
+    return res.end();
+  }
   const webapp = /^\/app\/(client-web|client|partner|staff|staff-next|driver)(\/|$)/.exec(pth); if (webapp && pth === '/app/' + webapp[1]) { res.writeHead(302, { Location: pth + '/' }); return res.end(); }
   const appVFile = /^\/app\.[a-f0-9]{6,40}\.js$/.test(pth);   // 2026-12-07: اسم ملف فيه رقم النسخة -> كاش طويل على الـCDN
   // 2026-12-17 (بند 496 — الموانع): /privacy و/en/privacy بيوصلوا فعليًا لـpublic/privacy.html وpublic/en/privacy.html
