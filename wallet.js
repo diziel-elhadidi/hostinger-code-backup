@@ -26,7 +26,21 @@ const DIRECTIONS = ['in', 'out'];
 // حسابات القنوات من دليل الحسابات الموجود (gl.js SEED): 1010 كاش · 1020 بنكي · 1030 إنستاباي · 1050 محفظة إلكترونية.
 const CHANNEL_GL = { cash: '1010', bank: '1020', instapay: '1030', ewallet: '1050' };
 // حساب الطرف المقابل: العميل مدينون (1100)، والباقي أرصدة مستحقة (1110). الخريطة دي قابلة للتعديل من محمد.
-const PARTY_GL = { client: '1100', agent: '1110', owner: '1110', supplier: '1110', driver: '1110', truck: '1110' };
+// حساب مستقل لكل نوع طرف (قرار main ٣١/١٢): العميل 1100 · الوكيل 1160 · المالك 1170 · السائق 1180 ·
+// العربية 1190 · المورد 1110. الأكواد 1160–1190 جديدة لأن 1110/1120 مشغولين في الدليل بالفعل.
+const PARTY_GL = { client: '1100', supplier: '1110', agent: '1160', owner: '1170', driver: '1180', truck: '1190' };
+const PARTY_GL_NAMES = { client: 'العملاء', supplier: 'الموردين', agent: 'الوكلاء', owner: 'الملاك', driver: 'السائقين', truck: 'حساب العربية' };
+// ضمان وجود حسابات الأطراف في دليل الحسابات (إضافة فقط، محكومة بالكود) — قاعدة موجودة مابتتلمسش
+function ensurePartyAccounts() {
+  try {
+    const have = new Set(D.db.prepare('SELECT code FROM gl_accounts').all().map((r) => String(r.code)));
+    const ins = D.db.prepare("INSERT INTO gl_accounts(code,name,name_en,type,grp,is_bank,sort,active,created_at) VALUES(?,?,?,?,?,0,?,1,?)");
+    for (const t of OWNER_TYPES) {
+      const code = PARTY_GL[t]; if (!code || have.has(code)) continue;
+      ins.run(code, PARTY_GL_NAMES[t] || t, t, 'liability', PARTY_GL_NAMES[t] || t, 60, D.now());
+    }
+  } catch (e) { try { require('./procsafe').note('wallet_party_accounts', e); } catch (e2) { } }
+}
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS wallet_accounts(
@@ -186,6 +200,7 @@ function opening(walletId, amount, src) {
 function glFor(w, en, by) {
   if (en.gl_entry_id) return en.gl_entry_id;
   const GL = require('./gl');
+  ensurePartyAccounts();
   const amt = Math.round(Number(en.amount) * 100) / 100;
   const cash = CHANNEL_GL[en.channel] || '1010';
   const party = PARTY_GL[w.owner_type] || '1110';
@@ -255,4 +270,4 @@ function invariants() {
   return out;
 }
 
-module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, CHANNEL_GL, PARTY_GL, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants, glFor, migrationSheet };
+module.exports = { OWNER_TYPES, CHANNELS, DIRECTIONS, CHANNEL_GL, PARTY_GL, PARTY_GL_NAMES, ensurePartyAccounts, ensure, account, balance, walletById, post, approve, voidEntry, opening, entries, invariants, glFor, migrationSheet };
