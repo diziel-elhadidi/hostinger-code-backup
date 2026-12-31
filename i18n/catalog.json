@@ -46021,8 +46021,8 @@
    "src": "ui"
   },
   "ui.7065": {
-   "ar": "قائمة أنواع الشاحنات غير محمّلة من السيرفر — أعد تحميل الصفحة أولًا. لا يمكن تسجيل شاحنة بنوع غير معروف.",
-   "en": "The truck types list is not loaded from the server — reload the page first. A truck cannot be registered with an unknown type.",
+   "ar": "قائمة أنواع الشاحنات غير محمّلة من السيرفر — أعد تحميل الصفحة أولًا. لا يمكن تسجيل عربية بنوع غير معروف.",
+   "en": "The truck types list is not loaded from the server — reload the page first. A vehicle cannot be registered with an unknown type.",
    "src": "ui"
   },
   "ui.7066": {
