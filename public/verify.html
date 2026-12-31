@@ -80,7 +80,10 @@
       .then(function () { go.disabled = false; });
   });
   // UI-328: الرابط اللي جاي من رسالة/QR فيه ?code= — الصفحة كانت بتتجاهله فيخترع الزائر الكود بإيده
-  var q = new URLSearchParams(location.search).get('code');
+  // DEF-149 (٣١ ديسمبر ٢٠٢٦): الـQR اللي بيتطبع على البوليصة (bol.js: verifyUrl) شكله /verify/<كود> —
+  // الكود في المسار مش في ?code=، فالصفحة كانت بتفتح فاضية. بنقراه من المسار كمان.
+  var seg = (String(location.pathname || '').match(/^\/verify\/([A-Za-z0-9-]{4,40})\/?$/) || [])[1] || null;
+  var q = new URLSearchParams(location.search).get('code') || seg;
   if (q) { code.value = q; go.click(); }
 })();
 </script>
