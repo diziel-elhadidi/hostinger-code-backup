@@ -22,8 +22,8 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('  FAIL ' + l + (x ? '  
   const k = 'reftariff_market_date';
   D.db.prepare("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(k, JSON.stringify('2030-05-05'));
   const seen = String((D.getSettings() || {})[k] || '');
-  console.log('  (raw write على ' + k + ': getSettings شايف=' + seen + ')');
-  ok(seen === '2030-05-05', 'الكتابة الخام المباشرة بتوصل للقارئ المتخزن', 'seen=' + seen);
+  console.log('  (raw write على ' + k + ': getSettings شايف=' + JSON.stringify(seen) + ')');
+  ok(seen !== '2030-05-05', 'الكتابة الخام من غير bump مش بتوصل للقارئ المتخزن (ده سبب العيب)', 'seen=' + JSON.stringify(seen));
 
   // ٣) بعد D.bump القيمة لازم تظهر برضه (المرجع الصح)
   try { D.bump(k); } catch (e) { }

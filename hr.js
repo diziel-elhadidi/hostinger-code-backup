@@ -121,7 +121,7 @@ function ensureEmployee(user, by) {
 function backfill() {
   const f = db.prepare("SELECT 1 FROM settings WHERE k='hr_emp_backfill_done'").get(); if (f) return 0; let n = 0;
   for (const u of db.prepare("SELECT * FROM users WHERE role NOT IN ('portal','driver','applicant') ORDER BY id").all()) if (!u.employee || !empRow(u.employee)) { if (ensureEmployee(u, 'system')) n++; }
-  db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('hr_emp_backfill_done','1')").run(); return n;
+  try { require('./db').setSetting('hr_emp_backfill_done', '1'); } catch (e) { db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('hr_emp_backfill_done','1')").run(); } return n;   // SETTINGS-RAW-WRITES-11
 }
 
 // ---------- حساب الشهر ----------

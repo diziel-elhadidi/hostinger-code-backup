@@ -570,6 +570,7 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
   try { const up = db.prepare('UPDATE leads SET stage=? WHERE stage=?'); for (const [a, b] of Object.entries(ST)) up.run(b, a); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:332' }); }
   try { const r = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = r && JSON.parse(r.v); if (L && Array.isArray(L.lead_stages)) { L.lead_stages = L.lead_stages.map(x => ST[x] || x); db.prepare("UPDATE settings SET v=? WHERE k='lists'").run(JSON.stringify(L)); } }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:333' }); } }
 db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
+try { bump(); } catch (e) { }   // SETTINGS-RAW-WRITES-11: bump واحد بعد ما كل قيم التهيئة الخام اتكتبت (مفيش bump جوه أي كتابة تهيئة = مفيش حلقة)
 try { _dropSetCache(); } catch (e) {}
 
 // ---------- settings ----------

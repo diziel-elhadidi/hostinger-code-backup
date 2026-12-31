@@ -1632,7 +1632,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     if (!u || !BOL_TERMS_ROLES.includes(u.role)) throw forbid('اعتماد نموذج الشروط للإدارة بس');
     const b = await readBody(req); const approved = b && b.approved !== false;
     const rec = { approved: approved, by: u.username, at: now(), note: String((b && b.note) || '').slice(0, 300) };
-    db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('bol_terms_review', JSON.stringify(rec));
+    try { require('./db').setSetting('bol_terms_review', rec); } catch (e) { db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('bol_terms_review', JSON.stringify(rec)); }   // SETTINGS-RAW-WRITES-11
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, approved ? 'bol_terms_approved' : 'bol_terms_unapproved', 'settings', 'bol_terms_review', JSON.stringify(rec), null); } catch (e) {}
     try { require('./db').bump(); } catch (e) {}
     send(res, 200, rec); return true;

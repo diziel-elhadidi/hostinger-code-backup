@@ -29,7 +29,7 @@ function key() {
   try { const r = D.db.prepare("SELECT v FROM settings WHERE k='coord_key'").get(); if (r && r.v) k = String(r.v).replace(/^"|"$/g, ''); } catch (e) {}
   if (!k) {
     k = crypto.randomBytes(24).toString('base64url');
-    try { D.db.prepare("INSERT INTO settings(k,v) VALUES('coord_key',?)").run(JSON.stringify(k)); } catch (e) { try { D.db.prepare("UPDATE settings SET v=? WHERE k='coord_key'").run(JSON.stringify(k)); } catch (e2) {} }
+    try { D.setSetting('coord_key', k); } catch (e) { try { D.db.prepare("UPDATE settings SET v=? WHERE k='coord_key'").run(JSON.stringify(k)); } catch (e2) {} }
   }
   return k;
 }

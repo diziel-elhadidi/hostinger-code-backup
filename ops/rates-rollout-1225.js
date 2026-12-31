@@ -122,6 +122,7 @@ if (ROLLBACK) {
     const st = db.prepare("DELETE FROM op_split WHERE set_by=? AND operation=?");
     for (const c of codes) del += Number(st.run(SNAP_BY, c).changes || 0);
     const up = db.prepare("UPDATE settings SET v=? WHERE k='pricing'").run(b.pricing_before).changes;
+    try { require('../db').bump(); } catch (e) { }   // SETTINGS-RAW-WRITES-11
     db.exec('COMMIT');
     console.log('\nرجوع: اتشال ' + del + ' صف snapshot · الإعدادات رجعت زي ما كانت (' + up + ' صف).');
   } catch (e) { try { db.exec('ROLLBACK'); } catch (_) { } die('الرجوع فشل: ' + e.message); }
