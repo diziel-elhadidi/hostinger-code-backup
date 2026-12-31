@@ -24,7 +24,9 @@ function run(sfx, insOn) {
   const lines = D.db.prepare('SELECT description, line_total FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(inv.invoice_no);
   const sp = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, {});
   // ٣١ ديسمبر ٢٠٢٦: dizel_take فيه الإداري — فالمجموع تلاتة مش أربعة (وإلا الإداري بيتحسب مرتين).
-  const sum4 = Math.round((Number(sp.cost_budget) + Number(sp.agent) + Number(sp.dizel_take)) * 100) / 100;
+  // ٣١ ديسمبر ٢٠٢٦: الهوية «مالك + تأمين + وكيل + ديزل = سعر العميل» — التأمين محجوز جوّه السعر،
+  //   وديزل_تيك فيه الإداري، فممنوع يتضاف تاني.
+  const sum4 = Math.round((Number(sp.cost_budget) + Number(sp.insurance_reserved || 0) + Number(sp.agent) + Number(sp.dizel_take)) * 100) / 100;
   return { o, inv, lines, sp, sum4, subtotal: Number(inv.subtotal), vat: Number(inv.vat_amount), total: Number(inv.total) };
 }
 for (const [label, on] of [['المفتاح مقفول', false], ['المفتاح مفتوح', true]]) {
@@ -41,9 +43,9 @@ for (const [label, on] of [['المفتاح مقفول', false], ['المفتا�
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد النهائي): العربية بتاخد سعرها المتفق بالظبط — مش نسبة.
   assert.strictEqual(Number(r.sp.cost_budget), SUPPLIER, label + ': العربية بتاخد سعر المورد بالظبط ٤٩٥٠٠ — الفعلي ' + r.sp.cost_budget);
   // لو المفتاح مفتوح: القسط بند مارّ برّه التقسيم (قرار محمد ٢١ ديسمبر) — فالمجموع + القسط = قبل الضريبة
-  const prem = on ? 1500 : 0;
-  assert.strictEqual(Math.round((r.sum4 + prem) * 100) / 100, r.subtotal, label + ': مجموع (مورد + وكيل + ديزل + إداري) + القسط المارّ = قبل الضريبة — المجموع ' + r.sum4 + ' + ' + prem + ' مقابل ' + r.subtotal);
-  if (!on) assert.strictEqual(r.sum4, r.subtotal, label + ': التقسيم لوحده = قبل الضريبة بالقرش — ' + r.sum4 + ' مقابل ' + r.subtotal);
+  // ٣١ ديسمبر ٢٠٢٦ (INS-INSIDE-PRICE): القسط بقى جوّه سعر العميل — مفيش قسط مارّ يتضاف على الوعاء.
+  //   القديم: المجموع + القسط المارّ (١٥٠٠) = قبل الضريبة · الجديد: المجموع لوحده = قبل الضريبة في الحالتين.
+  assert.strictEqual(r.sum4, r.subtotal, label + ': مجموع (مورد + وكيل + ديزل) = قبل الضريبة بالقرش — ' + r.sum4 + ' مقابل ' + r.subtotal);
   // ٤) cinv = إجمالي الفاتورة
   assert.strictEqual(Math.abs(Number(r.o.cinv) - r.total) < 0.01, true, label + ': cinv ' + r.o.cinv + ' = الفاتورة ' + r.total);
   // ٥) مفيش سطر تأمين على الفاتورة
@@ -51,17 +53,17 @@ for (const [label, on] of [['المفتاح مقفول', false], ['المفتا�
 }
 // الأرقام المرجعية (المفتاح مقفول — الافتراضي)
 const off = run('REF', false);
-assert.strictEqual(off.subtotal, 63345.00, 'قبل الضريبة = ٦١٥٠٠ + إداري ١٨٤٥ = ٦٣٣٤٥٫٠٠ — الفعلي ' + off.subtotal);
-assert.strictEqual(off.vat, 8868.30, 'الضريبة = ١٤٪ × ٦٣٣٤٥ = ٨٨٦٨٫٣٠ — الفعلي ' + off.vat);
-assert.strictEqual(off.total, 72213.30, 'الإجمالي = ٦٣٣٤٥ + ٨٨٦٨٫٣٠ = ٧٢٢١٣٫٣٠ — الفعلي ' + off.total);
+assert.strictEqual(off.subtotal, 61500.00, 'قبل الضريبة = سعر العميل ٦١٥٠٠ (الإداري جوّاه) — الفعلي ' + off.subtotal);
+assert.strictEqual(off.vat, 8610.00, 'الضريبة = ١٤٪ × ٦١٥٠٠ = ٨٦١٠ — الفعلي ' + off.vat);
+assert.strictEqual(off.total, 70110.00, 'الإجمالي = ٦١٥٠٠ + ٨٦١٠ = ٧٠١١٠ — الفعلي ' + off.total);
 // ٦) سطر الفاتورة قبل الضريبة = رقم تقسيم وكيل العمولة بالقرش — لو اختلفوا التست يفشل (طلب مين ٢٨ ديسمبر)
-assert.strictEqual(off.subtotal, 63345.00, 'قبل الضريبة على المستند = ٦٣٣٤٥٫٠٠ — الفعلي ' + off.subtotal);
-assert.strictEqual(off.sum4, 63345.00, 'تقسيم وكيل العمولة (مورد + وكيل + ديزل + إداري) = ٦٣٣٤٥٫٠٠ — الفعلي ' + off.sum4);
+assert.strictEqual(off.subtotal, 61500.00, 'قبل الضريبة على المستند = ٦١٥٠٠ — الفعلي ' + off.subtotal);
+assert.strictEqual(off.sum4, 61500.00, 'التقسيم (مالك + تأمين + وكيل + ديزل) = ٦١٥٠٠ — الفعلي ' + off.sum4);
 assert.strictEqual(off.sum4, off.subtotal, 'تقسيم الوكيل (' + off.sum4 + ') = سطر الفاتورة قبل الضريبة (' + off.subtotal + ') — لازم صفر فرق');
-assert.strictEqual(off.vat, Math.round((63345.00 * 0.14) * 100) / 100, 'الضريبة = ١٤٪ × ٦٣٣٤٥ بالقرش');
+assert.strictEqual(off.vat, Math.round((61500.00 * 0.14) * 100) / 100, 'الضريبة = ١٤٪ × ٦١٥٠٠ بالقرش');
 // ٧) المستند: سطر نقل واحد ٦٣٣٤٥ من غير سطر إداري · ومجموع السطور = قبل الضريبة (أمر مين ١٢:٢٢)
 assert.strictEqual(off.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند');
-assert.strictEqual(Math.round(off.lines.reduce((s2, l) => s2 + Number(l.line_total), 0) * 100) / 100, 63345.00, 'مجموع سطور المستند = ٦٣٣٤٥٫٠٠');
-assert.strictEqual(Number(off.sp.admin), 1845.00, 'وفي التقسيم الداخلي الإداري بند مستقل = ١٨٤٥');
+assert.strictEqual(Math.round(off.lines.reduce((s2, l) => s2 + Number(l.line_total), 0) * 100) / 100, 61500.00, 'مجموع سطور المستند = ٦١٥٠٠');
+assert.strictEqual(Number(off.sp.admin), 1856.25, 'وفي التقسيم الداخلي الإداري = ٣٪ × B = ١٨٥٦٫٢٥ (نفس رقم cp_admin) — الفعلي ' + off.sp.admin);
 console.log('UJ-SPLIT-ORDER PASS ' + JSON.stringify({ off: { subtotal: off.subtotal, vat: off.vat, total: off.total, supplier: Number(off.sp.cost_budget), agent: Number(off.sp.agent), diesel: Number(off.sp.dizel_take), admin: Number(off.sp.admin), sum4: off.sum4, lines: off.lines.map((l) => [l.description, Number(l.line_total)]) } }));
 H.done();

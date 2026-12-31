@@ -32,7 +32,7 @@ assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'الم�
 assert.strictEqual(Number(r.inv.total), 70110.00, 'الإجمالي المرجعي ٧٠١١٠ (٦١٥٠٠ + ضريبة ٨٦١٠ — الإداري والتأمين جوّه السعر) — الفعلي ' + r.inv.total);
 assert.strictEqual(Number(r.inv.subtotal), 61500.00, 'قبل الضريبة = سعر العميل ٦١٥٠٠ (فيه الإداري والتأمين) — الفعلي ' + r.inv.subtotal);
 assert.strictEqual(Number(r.inv.vat_amount), 8610.00, 'الضريبة ٨٦١٠ (١٤٪ على ٦١٥٠٠) — الفعلي ' + r.inv.vat_amount);
-assert.strictEqual(r.admin, 1845.00, 'الإداري ١٨٤٥٫٠٠ (٣٪ × ٦١٥٠٠) — الفعلي ' + r.admin);
+assert.strictEqual(r.admin, 1856.25, 'الإداري ٣٪ × الأساس B ٦١٨٧٥ = ١٨٥٦٫٢٥ (نفس رقم التقسيم) — الفعلي ' + r.admin);
 assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'المرجعية: مجموع السطور = الإجمالي قبل الضريبة');
 out.reference = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
 // ٢) إعفاء تأمين: من غير قسط

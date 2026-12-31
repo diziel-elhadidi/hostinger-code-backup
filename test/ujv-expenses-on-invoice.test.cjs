@@ -37,7 +37,7 @@ assert.strictEqual(Number(a.inv.total), 72390.00, 'الإجمالي زاد بم�
 assert.strictEqual(a.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند (٢٨٢٥٠٣٥٦٦) — الإداري جوّه سطر النقل');
 const _lsum = Math.round(a.lines.reduce((s2, l) => s2 + Number(l.line_total), 0) * 100) / 100;
 assert.strictEqual(_lsum, Number(a.inv.subtotal), 'مجموع سطور المستند = قبل الضريبة بالقرش — ' + _lsum + ' مقابل ' + a.inv.subtotal);
-assert.strictEqual(Number(a.o.cp_admin), 1845.00, 'الإداري في الحساب ماتغيّرش — الفعلي ' + a.o.cp_admin);
+assert.strictEqual(Number(a.o.cp_admin), 1856.25, 'الإداري في الحساب = إداري التقسيم ١٨٥٦٫٢٥ — الفعلي ' + a.o.cp_admin);
 assert.strictEqual(Number(a.o.cinv), Number(a.inv.total), 'cinv = الفاتورة بعد المصروف — ' + a.o.cinv + ' / ' + a.inv.total);
 // ٣) مصروف على الشركة: مفيش سطر ومفيش تغيير في الفاتورة
 const b = trip('C2', [{ kind: 'تحميل', bearer: 'company', amount: 3000 }]);

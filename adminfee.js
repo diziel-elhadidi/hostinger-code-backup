@@ -22,6 +22,10 @@ function baseOf(op) {
 }
 function feeOf(op) {
   const o = op || {};
+  // ٣١ ديسمبر ٢٠٢٦ (ADMIN-ONE-NUMBER): الإداري بيتقرا من المحرك — مش بيتحسب هنا تاني.
+  //   split_admin هو رقم التقسيم، وcp_admin بقى بياخده منه في compute. الحساب القديم (baseOf × pct)
+  //   بيفضل بس للنقلة اللي لسه ماتحسبتش (قبل compute) عشان الشاشات ماتقعش.
+  if (o.split_admin != null && o.split_admin !== '') return r2(o.split_admin);
   if (o.cp_admin != null && o.cp_admin !== '') return r2(o.cp_admin);
   const pct = rateFor(o.code);
   return pct > 0 ? r2(baseOf(o) * pct) : 0;

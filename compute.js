@@ -574,6 +574,9 @@ function computeAll(opts) {
           // ٣١ ديسمبر ٢٠٢٦ (قرار محمد: التأمين pass-through): المحجوز بيوصل للدفتر من هنا — مصدر واحد (tripsplit.splitOf)
           o.insurance_reserved = round2(_sp.insurance_reserved || 0); o.owner_net = round2(_sp.owner_net != null ? _sp.owner_net : _sp.cost_budget);
           o.split_admin = round2(_sp.admin); o.split_client_account = round2(_sp.invoice); o.split_base = round2(_sp.base);
+          // ٣١ ديسمبر ٢٠٢٦ (ADMIN-ONE-NUMBER): الإداري رقم واحد. كان cp_admin (من clientprice) بيطلع
+          //   ١٬٨٤٥ وإداري التقسيم ١٬٨٥٦٫٢٥ على نفس النقلة — رقمين لنفس الحاجة. المحرك هو المصدر.
+          if (_sp.admin != null) { o.cp_admin = round2(_sp.admin); }
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
           o.s_inv_base = round2(_sp.cost_budget);
