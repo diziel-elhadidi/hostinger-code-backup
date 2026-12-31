@@ -12947,7 +12947,7 @@ async function portalAccount(cur) {
   portalShell('account', latinizeDigits(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`))),
     quick,
     curTabs(st, (c) => portalAccount(c)),
-    h('div', { class: 'cards' }, mcard('المطلوب سداده', pM(t.invoiced)), mcard('إجمالي الدفعات', pM(t.paid)), creditCard, mcard(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), mcard('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? mcard('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
+    h('div', { class: 'cards' }, mcard('إجمالي الفواتير', pM(t.invoiced)), mcard('إجمالي الدفعات', pM(t.paid)), creditCard, mcard(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), mcard('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? mcard('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c, { hideTotal: true }));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
