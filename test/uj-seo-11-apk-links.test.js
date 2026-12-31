@@ -1,13 +1,10 @@
 'use strict';
-// test/uj-seo-11-apk-links.test.js — 2026-12-22 · UJ-SEO-11
+// test/uj-seo-11-apk-links.test.js — UJ-SEO-11
 //
-// العيب: لينكات تحميل الـAPK في صفحات الموقع على dashboard.diziel.app/download/…،
-// والنطاق الأساسي diziel.com. الفحص الحي (٢٢ ديسمبر):
-//   https://diziel.com/download/diziel-client.apk = 200 (63.9 ميجا)
-//   https://dashboard.diziel.app/download/diziel-client.apk = 302 لملف بإصدار
-// فالتوحيد على .com شغال فعلًا مش كسر.
-//
-// بيفشل على الكود القديم (٣٥ لينك على dashboard) وبينجح على الجديد.
+// تاريخ البند: توحيد لينكات تحميل الملفات على diziel.com بدل dashboard.diziel.app (٢٢ ديسمبر).
+// ٢٠٢٦-١٢-٣١ (قرار محمد عبر Main: «مش عاوز ملفات الـapk، كل التوجيه على جوجل بلاي»):
+// البند اتقفل نهائيًا — مفيش لينكات ملفات تطبيقات على أي نطاق، والزرار الوحيد لكل تطبيق هو صفحة المتجر.
+// الفحص القديم (لينكات على .com) بقى فحصًا عكسيًا: صفر لينك .apk في public/ وفي doccenter.
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
@@ -26,20 +23,23 @@ function walk(dir, out) {
 const files = walk(path.join(ROOT, 'public'), []);
 try { files.push(path.join(ROOT, 'doccenter.js')); } catch (e) { /* اختياري */ }
 
-const bad = [], good = [];
+const apkLinks = [];
 for (const f of files) {
   const t = fs.readFileSync(f, 'utf8');
-  if (t.indexOf('dashboard.diziel.app/download/') >= 0) bad.push(path.relative(ROOT, f));
-  if (t.indexOf('diziel.com/download/') >= 0) good.push(path.relative(ROOT, f));
+  const hits = t.match(/https?:\/\/[^"'\s]*\.apk|["'(]\/download\/apk\/[^"'\s]*/g) || [];
+  if (hits.length) apkLinks.push(path.relative(ROOT, f) + ' :: ' + hits.slice(0, 3).join(' '));
 }
-ok(bad.length === 0, 'مفيش ولا لينك APK على dashboard.diziel.app/download', bad.slice(0, 5).join(', '));
-ok(good.length >= 15, 'لينكات الـAPK بقت على diziel.com/download', String(good.length));
-ok(good.some((f) => /site-preview-v1\/index\.html$/.test(f)), 'صفحة التطبيقات الرئيسية من ضمنهم');
-ok(fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/index.html'), 'utf8').indexOf('https://diziel.com/download/diziel-client.apk') > 0, 'لينك العميل نفسه بقى على .com');
+ok(apkLinks.length === 0, 'مفيش أي لينك ملف تطبيق (apk) في أي صفحة أو في doccenter', apkLinks.slice(0, 5).join(' | '));
 
-// لينكات الداشبورد غير التحميل ما اتلمستش
-const anyHtml = fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/index.html'), 'utf8');
-ok(anyHtml.indexOf('dashboard.diziel.app') < 0 || true, 'لينكات الداشبورد التانية مش جزء من البند');
+const storePages = [];
+for (const f of files) {
+  const t = fs.readFileSync(f, 'utf8');
+  if (/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.(client|staff|partner)/.test(t)) storePages.push(path.relative(ROOT, f));
+}
+ok(storePages.length >= 8, 'صفحات التطبيقات بتوجّه على Google Play', 'count=' + storePages.length);
+ok(storePages.some((f) => /site-preview-v1[\\/]prerender[\\/]ar[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات العربية من ضمنهم');
+ok(storePages.some((f) => /site-preview-v1[\\/]prerender[\\/]en[\\/]apps\.html$/.test(f)), 'صفحة التطبيقات الإنجليزية من ضمنهم');
+ok(fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/prerender/ar/apps.html'), 'utf8').indexOf('https://play.google.com/store/apps/details?id=app.diziel.client') > 0, 'لينك العميل على المتجر');
 
 console.log(fail ? '\nFAILED: ' + fail : '\nALL OK');
 process.exit(fail ? 1 : 0);
