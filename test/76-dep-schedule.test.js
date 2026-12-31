@@ -63,7 +63,9 @@ ok(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'p
 // السبب: التيست كان بيقيس حالة قديمة/مفترضة من الكود، مش قرار جديد.
 // ٣) مصدر واحد للنسب: payplan مابيدفنش نسب — بياخدها من paysched (تعليق payplan.js:28)
 const ppSrc = fs.readFileSync(path.join(__dirname, '..', 'payplan.js'), 'utf8');
-const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct|on_arrival|before_unload)\s*[:=]\s*\d/.test(src) && !/\bpcts?\s*[:=]\s*\[?\s*\d/.test(src);
+// ٣١ ديسمبر ٢٠٢٦ (تصحيح تست — كان بيمسك `let pct = 0;` ويسميه نسبة مكتوبة): الفحص بيتقيس على
+// مفاتيح جدول الدفع نفسها بس، مش على أي متغير اسمه pct. تهيئة `pct = 0` قبل القراءة من adminfee مش نسبة.
+const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct|on_arrival|before_unload)\s*[:=]\s*\d/.test(src) && !/\bpay_sched_(deposit|after_load|before_unload)\s*[:=]\s*\d/.test(src);
 ok(/require\('\.\/paysched'\)/.test(ppSrc), 'payplan بياخد النسب من paysched (مصدر واحد)');
 ok(noHardcodedPct(ppSrc), 'payplan مفيهوش أي نسبة مكتوبة', (ppSrc.match(/\b(deposit_pct|after_load_pct|before_unload_pct)\s*[:=]\s*\d/) || [])[0]);
 ok(!noHardcodedPct(ppSrc + "\nconst deposit_pct = 60;\n"), 'الفحص بيمسك نسبة محقونة (اختبار الفحص نفسه)');

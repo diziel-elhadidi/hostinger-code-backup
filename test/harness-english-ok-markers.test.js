@@ -36,7 +36,7 @@ H.ok('٢) rc=0 + ok بس = OK', summarize('ok واحد\nok اتنين\n', 0).sta
 
 const ra = read('test/run-all.js');
 H.ok('٣) run-all بيستورد countMarks', /require\('\.\/_marks'\)/.test(ra), 'import=' + /require\('\.\/_marks'\)/.test(ra));
-H.ok('٣) run-all بيعامل علامة فشل كـFAIL', /marksFail/.test(ra), 'marksFail=' + /marksFail/.test(ra));
+H.ok('٣) run-all بيحكم من _marks: علامة فشل إنجليزية = FAIL', /M\.judge\(|summarize\(/.test(ra) && summarize('ok واحد\nx اتنين\n', 0).status === 'FAIL', 'judge=' + /M\.judge\(|summarize\(/.test(ra));
 
 const sa = read('scripts/sec-audit.sh');
 H.ok('٤) sec-audit.sh بيعد ok/x الإنجليزي', /\^ok\[\[:space:\]\]/.test(sa) && /\^x\[\[:space:\]\]/.test(sa), 'regex=' + /\^ok\[\[:space:\]\]/.test(sa));

@@ -51,7 +51,7 @@ const s1 = CE.sweep();
 ok(s1.ok === true && s1.sent === 1, 'UJ-CT-09 · التنبيه اتبعت مرة واحدة', JSON.stringify({ sent: s1.sent, due: s1.due }));
 const n1 = D.db.prepare('SELECT * FROM notifications ORDER BY id DESC LIMIT 1').get();
 ok(n1 && /قرب ينتهي|انتهى/.test(n1.title), 'UJ-CT-09 · عنوان الإشعار بيقول إن العقد قرب ينتهي', n1 && n1.title);
-ok(n1 && n1.body.includes('05/') === false && /^\d{2}\/\d{2}\/\d{4}/.test(CE.showDate(oc[0].end_date)), 'UJ-CT-09 · التاريخ في التنبيه dd/mm/yyyy', CE.showDate(oc[0].end_date));
+ok(n1 && /\d{2}\/\d{2}\/\d{4}/.test(String(n1.body || '')) && CE.showDate(oc[0].end_date) === '05/01/2027', 'UJ-CT-09 · التاريخ في التنبيه dd/mm/yyyy (الشكل على جسم الإشعار نفسه)', n1 && String(n1.body || '').slice(0, 80));
 ok(n1 && /شركة النيل/.test(n1.body) && /OC-DUE/.test(n1.body), 'UJ-CT-09 · التنبيه فيه رقم العقد واسم العميل', n1 && n1.body.slice(0, 80));
 ok(n1 && /القرار عندك/.test(n1.body), 'UJ-CT-09 · التنبيه بيقول القرار بشري — مفيش تجديد تلقائي');
 const recips = D.db.prepare('SELECT user_id FROM notifications WHERE id=?').get(n1.id);
