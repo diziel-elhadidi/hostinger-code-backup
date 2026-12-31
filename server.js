@@ -192,11 +192,24 @@ function getUser(req, area) {
   const ck = parseCookies(req.headers.cookie);
   const _bt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();   // 2026-12-13: توكن وصول للموبايل (auth/refresh)
   const _sess = (t) => { if (!t) return null; if (!req._dzSess) req._dzSess = Object.create(null); if (t in req._dzSess) return req._dzSess[t]; return (req._dzSess[t] = sessUser(t)); };
-  const a = _sess(ck.sid) || (_bt ? _sess(_bt) : null), b = _sess(ck.csid);
+  const _surf = ckSurfaceOf(req);
+  const _btu = _bt ? _sess(_bt) : null;
+  const _st = _sess(ck.sid), _po = _sess(ck.csid), _dr = _sess(ck.dsid);
+  const _isDriver = (x) => !!x && x.role === DR.ROLE;
+  // SESSION-SURFACE-CROSSTALK: كل سطح بيقرا كوكيه الأول — فسواق داخل على نفس المتصفح مابيمسحش
+  //   ولا بيحلّ محل جلسة الستاف، والبوابة مابتشوفش جلسة السواق.
+  //   القديم محفوظ كاحتياط: جلسة سواق اتعملت قبل الفصل ولسه في csid بتتقبل على مسار السواق.
+  const _poOnly = _po && !_isDriver(_po) ? _po : null;     // بوابة/عميل/مورد/وكيل
+  const _stOnly = _st && !_isDriver(_st) ? _st : null;     // ستاف (جلسة سواق قديمة كانت في sid)
+  let _picked = null;
+  if (_surf === 'driver') _picked = _dr || (_isDriver(_po) ? _po : null) || (_isDriver(_st) ? _st : null) || _btu;
+  else if (_surf === 'portal') _picked = _poOnly || _btu;
+  else _picked = _poOnly || _stOnly || _btu || _st || _dr;   // الستاف: البوابة أضيق فبتاخد الأولوية (D38)، والسواق ما بيحلّش محل ستاف
+  const a = _picked || _st || _btu, b = _po;
   // D38 (2026-12-09): النطاق يُحدد من الجلسة نفسها وليس من هيدر العميل. كوكي csid = حساب بوابة، sid = حساب ستاف.
   // إن وُجد الاثنان على المتصفح نفسه فالأضيق (حساب البوابة) هو الذي يأخذ الأولوية — والهيدر لم يعد يوسّع الصلاحية أبدًا.
   const extA = a && EXT_ROLES_CK.includes(a.role) ? a : null, extB = b && EXT_ROLES_CK.includes(b.role) ? b : null;
-  const r = extB || extA || (a && !EXT_ROLES_CK.includes(a.role) ? a : null);   // args area لم يعد مؤثرًا على اختيار الجلسة
+  const r = _picked || extB || extA || (a && !EXT_ROLES_CK.includes(a.role) ? a : null);   // سطح الطلب هو الحكم، وبعده الترتيب القديم كاحتياط
   if (!r) { req._dzUser = null; return null; } const _dzTA = _dzProf() && req._dzT0 ? process.hrtime.bigint() : null; try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); if (_dzTA) { req._dzAuthMs = _dzMs(req._dzT0); req._dzTouchMs = _dzMs(_dzTA); } try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
 // h58: ضغط ردود JSON الكبيرة (meta حوالي 250KB بتيجي مع كل شاشة) — نفس فكرة ضغط الملفات الثابتة
@@ -261,7 +274,18 @@ function clearInitialPassword(userId) {
 function newSession(userId, ckName, days) { try { clearInitialPassword(userId); } catch (e) {} const DYS = days || SESSION_DAYS; const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(D.th(tok), userId, Date.now() + DYS * 86400000);   /* M17: هاش مش خام */ D.db.prepare("DELETE FROM sessions WHERE (typeof(expires)='integer' AND expires<?) OR (typeof(expires)='text' AND julianday(expires) < julianday('now'))").run(Date.now());   /* 2026-12-11: النص ماكانش بيتشال أبدًا */ return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${DYS * 86400}${SECURE ? '; Secure' : ''}`; }
 // عيب 51797458: حسابات العملاء/الموردين/السائقين/الوكلاء صارت في كوكي csid منفصلة عن sid الخاص بالموظفين، حتى لا يمسح فتح حساب عميل على المتصفح نفسه جلسة المالك/الموظف
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
-const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
+// SESSION-SURFACE-CROSSTALK (٣١ ديسمبر ٢٠٢٦): كل سطح ليه كوكيه — ستاف sid · بوابة/عميل/مورد/وكيل csid ·
+//   سواق dsid. قبل كده السواق والبوابة كانوا في csid واحد، فدخول السواق على متصفح فيه حساب ستاف
+//   كان بيخلي طلبات الستاف تحلّ لصاحب العربية، وخروجه كان بيمسح كوكي الستاف كمان.
+const CK_SURFACES = { staff: 'sid', portal: 'csid', driver: 'dsid' };
+const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); if (!r) return 'sid'; return r.role === DR.ROLE ? 'dsid' : (EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'); };
+// سطح الطلب من مساره: تطبيق السواق /api/driver، البوابة /api/portal، والباقي ستاف.
+function ckSurfaceOf(req) {
+  const p = String((req && req.url) || '').split('?')[0];
+  if (/^\/api\/driver(\/|$)/.test(p)) return 'driver';
+  if (/^\/api\/portal(\/|$)/.test(p)) return 'portal';
+  return 'staff';
+}
 const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
 function rateHit(k, max) { const now = Date.now(); let r = rateMap.get(k); if (!r || now - r.t >= 60000) { r = { n: 0, t: now }; rateMap.set(k, r); if (rateMap.size > 5000) for (const [kk, v] of rateMap) if (now - v.t >= 60000) rateMap.delete(kk); } r.n++; return r.n > max; }
@@ -2326,7 +2350,7 @@ async function apiInner(req, res, url) {
     }
     if (!u.google_sub) D.db.prepare('UPDATE users SET google_sub=? WHERE id=?').run(g.sub, u.id);
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google_staff', otp_verified: !!u.totp_enabled });   // 2026-12-24: صف الدخول لازم يوثّق حالة التحقق الثاني — كان ناقص
-    const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); return { cookies: cks };
+    const sck = newSession(u.id, ckNameFor(u.id), DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); return { cookies: cks };
   };
   if (await OB.publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession: (uid) => newSession(uid, ckNameFor(uid)), staffGoogle })) return;   // إنشاء حساب / دخول بجوجل
   // ---- حاسبة التسعير الاسترشادي بالشرائح: عامة قبل الدخول، وكاملة بتفاصيلها للموظفين الذين يرون الأسعار ----
@@ -2532,7 +2556,7 @@ async function apiInner(req, res, url) {
       if (_aw && !_aw.ok) { D.audit(u.username, 'admin_login_blocked', 'users', u.username, { seq: _aw.count, max: _aw.max }); throw new HttpErr(429, 'حساب الطوارئ وصل إلى حد الاستخدام (' + _aw.max + ' دخول في الساعة). انتظر ساعة أو ادخل بحسابك.'); }
     } catch (e) { if (e && e.status === 429) throw e; awLogOnce(e); }
     try { require('./adminwatch').onLogin(u, req).catch(() => {}); } catch (e) { awLogOnce(e); }
-    const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); if (trustCk) cks.push(trustCk);
+    const sck = newSession(u.id, ckNameFor(u.id), DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); if (trustCk) cks.push(trustCk);
     // 2026-12-16: كان الفشل هنا يُبتلع ويرجع null بصمت — عطل بقي مستخفيًا أسابيع. والآن يُسجل في audit واللوج.
     // 2026-12-13: توكن تحديث للجهاز
     const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { const _m = String((e && e.message) || e).slice(0, 200); try { D.audit(u.username, 'auth_refresh_mint_fail', 'auth_tokens', _m); } catch (e2) {} console.error('auth_mint_refresh_failed ' + u.username + ': ' + _m); return null; } })();
@@ -2593,7 +2617,7 @@ async function apiInner(req, res, url) {
   //   في حالة خطأ لما الجلسة تكون خلصت أصلًا. مفيش أي تغيير في باقي مسارات الدخول/الخروج.
   if (!u && p[0] === 'logout' && req.method === 'POST') {
     const _ck = parseCookies(req.headers.cookie);
-    const _cl = ['sid', 'csid'].filter((n) => _ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
+    const _cl = ['sid', 'csid', 'dsid'].filter((n) => _ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);   // سطح من غير جلسة: ينضّف كوكيات السطح ده
     return send(res, 200, { ok: true, session: 'none' }, _cl.length ? { 'Set-Cookie': _cl } : {});
   }
   // OWNER-RECOVERY-8COLS (قرار main ٢٥ ديسمبر): صاحب الحساب المقفول مالوش جلسة، فمسارَي الاسترجاع
@@ -2791,7 +2815,10 @@ async function apiInner(req, res, url) {
   require('./nightly').lightTick();   // فحص تعويضي خفيف للنسخة الليلية مع أي طلب مسجّل (51928975 عبر Main)
   if (p[0] === 'logout' && method === 'POST') {   // 2026-12-11: الخروج يقفل كل جلسات هذا المتصفح (sid وcsid) وليس الجلسة المختارة فقط
     const ck = parseCookies(req.headers.cookie);
-    const toks = [ck.sid, ck.csid].filter(Boolean);
+    // SESSION-SURFACE-CROSSTALK: الخروج بيخصّ سطحه — توكنات الكوكي بتاع السطح ده بس (sid/csid/dsid).
+    const _surfaceCk = ckSurfaceOf(req);
+    const _mine = _surfaceCk === 'driver' ? [ck.dsid, ck.csid, ck.sid] : _surfaceCk === 'portal' ? [ck.csid, ck.dsid] : [ck.sid, ck.csid, ck.dsid];
+    const toks = _mine.filter(Boolean);
     const _lu = toks.map((t) => { try { return sessUser(t); } catch (e) { return null; } }).filter(Boolean)[0];   // 2026-12-13: الخروج يلغي توكنات التحديث أيضًا
     // 2026-12-22 (مراجعة أمنية): الجلسات متخزنة هاش (newSession بيكتب D.th(tok))، والمسح كان بالتوكن الخام
     // فمابيطابقش أي صف — الخروج كان بيسيب الجلسة شغالة. بنمسح بالهاش.
@@ -2806,7 +2833,13 @@ async function apiInner(req, res, url) {
     // توكن التحديث مستقل عن صف الجلسة (جدول لوحده، لكل جهاز، ٦٠ يوم) وبيستخدمه التطبيق،
     // فإلغاؤه من متصفح واحد بيقطع تكامل شغال. بند ٤٧٩ (سد جلسات حساب) بيتطبق في
     // endSessions (حذف الحساب/تغيير الباسورد/التعطيل) — هناك المكان الصح لإلغاء التوكنات.
-    const clear = ['sid', 'csid'].filter((n) => ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
+    // الكوكي اللي جوه جلسة الحساب اللي بيسجّل خروجه بس — مش كوكي سطح تاني على نفس المتصفح.
+    const _clearNames = ['sid', 'csid', 'dsid'].filter((n) => {
+      if (!ck[n]) return false;
+      if (_lu && n === ckNameFor(_lu.id)) return true;
+      try { const x = sessUser(ck[n]); return !!x && !!_lu && x.id === _lu.id; } catch (e) { return false; }
+    });
+    const clear = _clearNames.map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
     return send(res, 200, { ok: true }, clear.length ? { 'Set-Cookie': clear } : {});
   }
   // وضع العرض (demo_mode): جلسة الأدمن فقط — وليس إعدادًا عامًا
