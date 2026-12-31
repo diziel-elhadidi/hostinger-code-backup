@@ -11,7 +11,7 @@ const B = H.boot('offerclient');
 const T = H.harness('BOL-CLIENT-FROM-OFFER');
 
 B.ins('parties', { code: 'CL-OC', name: 'عميل التحويل', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
-B.ins('trucks', { code: 'TR-OC', head_plate: 'ط ع ٧', type: 'تريلا', status: 'متاحة', approval: 'معتمد', license_start: '2026-01-01', license_exp: '2027-01-01', head_exp: '2027-01-01', license_owner_name: 'مالك تجربة', gross_kg: 40000, empty_kg: 12000, axle_config: '٣ محاور', insurance_exp: '2027-06-30', insurance_company: 'تأمين', insurance_policy_no: 'POL-OC' });
+B.ins('trucks', { code: 'TR-OC', head_plate: 'ط ع ٧', type: 'جامبو', status: 'متاحة', approval: 'معتمد', license_start: '2026-01-01', license_exp: '2027-01-01', head_exp: '2027-01-01', license_owner_name: 'مالك تجربة', gross_kg: 40000, empty_kg: 12000, axle_config: '٣ محاور', insurance_exp: '2027-06-30', insurance_company: 'تأمين', insurance_policy_no: 'POL-OC' });
 for (const k of ['التأمين', 'رخصة العربية', 'إثبات ملكية', 'صورة العربية — أمامي']) B.ins('attachments', { entity: 'trucks', ref_code: 'TR-OC', kind: k, name: k + '.pdf', mime: 'application/pdf', size: 1, stored: 'fixture', review: 'معتمد' });
 B.ins('drivers', { code: 'DR-OC', name: 'سواق تحويل', phone: '01000000077', license_no: 'LIC-OC', license_exp: '2027-01-01', status: 'نشط', approval: 'معتمد', national_id: '29001011234567' });
 // عرض بلا عميل (زي اللي على برود) وعرض بعميل

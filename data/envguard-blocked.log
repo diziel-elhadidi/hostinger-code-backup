@@ -1,0 +1,2 @@
+2026-12-31T13:53:09.895Z BLOCKED pid=1568 problems=مكان الكود غير معروف كبيئة (ليس داخل domains/ops.diziel.app ولا test.diziel.app) | مجلد البيانات لا يتبع بيئة معروفة: /home/sandbox/repo/data | لا يوجد ملف قاعدة في: /home/sandbox/repo/data/app.db
+2026-12-31T13:54:16.490Z BLOCKED pid=2249 problems=مكان الكود غير معروف كبيئة (ليس داخل domains/ops.diziel.app ولا test.diziel.app) | مجلد البيانات لا يتبع بيئة معروفة: /home/sandbox/repo/data | قراءة الختم فشلت: no such table: settings
