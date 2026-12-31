@@ -11,14 +11,34 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 const ROOT = path.join(__dirname, '..');
 const files = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js'));
 const dups = [];
+// ٣١ ديسمبر ٢٠٢٦: الفحص بقى **لكل نطاق** مش لكل ملف. دالة جوه قالب HTML (template literal) بتشتغل
+//   في المتصفح ومش بتغلب دالة الموديول اللي على السيرفر — كان الفحص بيعدّها تكرار ويطلع إنذار كاذب
+//   (taskplan.js: esc على السيرفر + esc جوه <script> في الصفحة). التكرار الحقيقي هو اللي في نفس النطاق.
+function scopesOf(src) {
+  const out = []; let buf = [], inT = false, i = 0, tpl = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '\\') { buf.push(src.slice(i, i + 2)); i += 2; continue; }
+    if (c === '`') {
+      if (!inT) { out.push({ kind: 'module', text: buf.join('') }); buf = []; inT = true; tpl++; }
+      else { out.push({ kind: 'template#' + tpl, text: buf.join('') }); buf = []; inT = false; }
+      i++; continue;
+    }
+    buf.push(c); i++;
+  }
+  out.push({ kind: inT ? 'template#' + tpl : 'module', text: buf.join('') });
+  return out;
+}
 for (const f of files) {
   const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const m = new Map();
-  for (const line of src.split('\n')) {
-    const mm = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
-    if (mm) m.set(mm[1], (m.get(mm[1]) || 0) + 1);
+  for (const sc of scopesOf(src)) {
+    const m = new Map();
+    for (const line of sc.text.split('\n')) {
+      const mm = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
+      if (mm) m.set(mm[1], (m.get(mm[1]) || 0) + 1);
+    }
+    for (const [name, n] of m) if (n > 1) dups.push(f + ' :: ' + sc.kind + ' :: ' + name + ' ×' + n);
   }
-  for (const [name, n] of m) if (n > 1) dups.push(f + ' :: ' + name + ' ×' + n);
 }
 ok(files.length > 50, 'DUPLICATE-FUNCTION-DEFINITIONS: بيفحص موديولات المشروع (' + files.length + ' ملف)', files.length);
 ok(dups.length === 0, 'DUPLICATE-FUNCTION-DEFINITIONS: مفيش دالة معرّفة مرتين في نفس الملف', dups.slice(0, 8));
