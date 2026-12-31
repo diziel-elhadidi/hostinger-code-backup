@@ -149,8 +149,12 @@ function ensureMoneyConfirms() {
     const s1 = CO.start({ today: '2026-12-31', force: true });
     N.ok(!!s1 && (s1.ran === true || s1.reason === 'status-failed'), 'المسح بينفّذ أو يفشل بصوت عالي (مش صمت)', JSON.stringify(s1).slice(0, 150));
     if (s1 && s1.ran === true) {
+      const last = (D.getSettings() || {})[CO.SWEEP_KEY];
+      N.ok(String(last || '').slice(0, 10) === '2026-12-31', 'المسح سجّل آخر تشغيل بتاريخ اليوم في الإعدادات', String(last));
       const s2 = CO.start({ today: '2026-12-31' });
       N.ok(s2 && s2.ran === false && s2.reason === 'already-ran-today', 'نفس اليوم ⇒ مابيتكررش', JSON.stringify(s2).slice(0, 120));
+      const s3 = CO.start({ today: '2027-01-01', force: true });
+      N.ok(!!s3 && (s3.ran === true || s3.reason === 'status-failed'), 'يوم جديد ⇒ بينفّذ تاني (مش بيقفل خالص)', JSON.stringify(s3).slice(0, 120));
     } else {
       const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='collect_sweep_error'").get() || {};
       N.ok(Number(aud.c) >= 1, 'فشل المسح بيتسجل في التدقيق', aud.c);
@@ -191,7 +195,11 @@ function ensureMoneyConfirms() {
     const CW = require(path.join(ROOT, 'clientwallet'));
     const actor = { username: 'qa-wallet', role: 'admin' };
     H.ins('parties', { code: 'P-W1', name: 'عميل محفظة', type: 'عميل مباشر', status: 'نشط', reg_date: '2026-12-31' });
-    N.ok(Number(CW.balance('P-W1').available) === 0, '2719 محفظة جديدة ⇒ المتاح صفر', JSON.stringify(CW.balance('P-W1')).slice(0, 90));
+    const b0 = CW.balance('P-W1');
+    N.ok(Number(b0.available) === 0, '2719 محفظة جديدة ⇒ المتاح صفر (مقروء من الرصيد نفسه)', JSON.stringify(b0).slice(0, 90));
+    N.ok(Number(b0.pending_topups || 0) === 0, '2719 ومفيش شحن معلّق على محفظة جديدة', JSON.stringify(b0).slice(0, 90));
+    H.ins('parties', { code: 'P-W2', name: 'عميل تاني', type: 'عميل مباشر', status: 'نشط', reg_date: '2026-12-31' });
+    N.ok(Number(CW.balance('P-W2').available) === 0, '2719 ومحفظة طرف تاني مستقلة (صفر كمان)', '');
     let e1 = null; try { CW.topupCreate(actor, 'P-W1', { amount: 0, method: 'كاش' }); } catch (e) { e1 = e; }
     N.ok(!!e1 && e1.status === 400, '2708 شحن بصفر ⇒ ٤٠٠', e1 && e1.status + ' ' + e1.message);
     let e2 = null; try { CW.topupCreate(actor, 'P-W1', { amount: 1000, method: 'تحويل بنكي' }); } catch (e) { e2 = e; }
@@ -202,15 +210,22 @@ function ensureMoneyConfirms() {
     N.ok(Number(CW.balance('P-W1').available) === 0, '2718 الشحن المعلّق مش داخل المتاح', CW.balance('P-W1').available);
     CW.topupDecide({ username: 'qa-acc', role: 'admin' }, pend.id, true, 'إيداع كاش');
     N.ok(Number(CW.balance('P-W1').available) === 1000, '2718 بعد اعتماد الشحن ⇒ المتاح ١٠٠٠', CW.balance('P-W1').available);
+    N.ok(Number(CW.balance('P-W2').available) === 0, '2719 فلوس P-W1 ماانتقلتش لمحفظة P-W2 (عزل)', CW.balance('P-W2').available);
     let e3 = null; try { CW.refundCreate(actor, 'P-W1', { amount: 5000 }); } catch (e) { e3 = e; }
     N.ok(!!e3 && e3.status === 400 && /المتاح/.test(String(e3.message)), '2716 استرجاع أكبر من المتاح ⇒ ٤٠٠', e3 && String(e3.message).slice(0, 90));
+    CW.refundCreate(actor, 'P-W1', { amount: 300 });
+    const rf = D.db.prepare("SELECT * FROM wallet_refunds WHERE party_code='P-W1' ORDER BY id DESC").get() || {};
+    N.ok(rf.status === 'بانتظار الاعتماد' && Number(rf.amount) === 300, '2716 استرجاع ٣٠٠ في المتاح ⇒ طلب بانتظار الاعتماد', JSON.stringify({ s: rf.status, a: rf.amount }));
+    N.ok(Number(CW.balance('P-W1').available) === 1000, '2716 والطلب المعلّق مابينقصش المتاح قبل الاعتماد', CW.balance('P-W1').available);
+    CW.refundDecide({ username: 'qa-acc', role: 'admin' }, rf.id, true, 'استرجاع معتمد');
+    N.ok(Number(CW.balance('P-W1').available) === 700, '2716 بعد اعتماد الاسترجاع ⇒ المتاح ٧٠٠', CW.balance('P-W1').available);
     H.ins('invoices', { invoice_no: 'INV-W1', party_code: 'P-W1', party_name: 'عميل محفظة', issue_date: '2026-12-31', currency: 'جنيه', subtotal: 600, vat_rate: 0, vat_amount: 0, total: 600, status: 'صادرة', created_at: D.now() });
     CW.payTrip(actor, 'P-W1', { invoice_no: 'INV-W1', idem: 'w1-a', amount: 600 });
     const after = Number(CW.balance('P-W1').available);
-    N.ok(after === 400, '2715 دفع نقلة ٦٠٠ من المحفظة ⇒ المتاح ٤٠٠', after);
+    N.ok(after === 100, '2715 دفع نقلة ٦٠٠ من المحفظة ⇒ المتاح ١٠٠ (بعد استرجاع ٣٠٠)', after);
     const dup = CW.payTrip(actor, 'P-W1', { invoice_no: 'INV-W1', idem: 'w1-a', amount: 600 });
     N.ok(dup && dup.duplicate === true, '2715 نفس مفتاح التكرار ⇒ duplicate مش خصم تاني', JSON.stringify(dup && { dup: dup.duplicate }).slice(0, 80));
-    N.ok(Number(CW.balance('P-W1').available) === 400, '2715 والمتاح فضل ٤٠٠ بعد المحاولة التانية', CW.balance('P-W1').available);
+    N.ok(Number(CW.balance('P-W1').available) === 100, '2715 والمتاح فضل ١٠٠ بعد المحاولة التانية', CW.balance('P-W1').available);
   } catch (e) { N.ok(false, 'محفظة العميل وقعت', String((e && e.message) || e)); }
 
   // ===== 2710 · FX-RULES =====
