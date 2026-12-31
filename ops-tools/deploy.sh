@@ -7,7 +7,10 @@ export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 BASE=$HOME/domains/dashboard.diziel.app
 HB=$BASE/hbuilds
 LIVE=$(readlink -f "$HB/current")/nodejs
-BRANCH=prod-live-20261217   # 2026-12-17 (قرار main): فرع النشر = اللي بيطابق اللايف، مش snapshot القديم
+BR="${DZ_BRANCH:-prod-live-20261217}"
+# ٣١ ديسمبر ٢٠٢٦ (WEB-DEPLOY-MANUAL): DZ_BRANCH بيتحكم في الفرع من غير تعديل السكربت —
+# والافتراضي **ماتغيّرش** (prod-live-20261217) لأن تغييره بيغيّر اللي بيتنشر على برود = قرار محمد.
+BRANCH="$BR"   # 2026-12-17 (قرار main): فرع النشر = اللي بيطابق اللايف، مش snapshot القديم
 NODE=/opt/alt/alt-nodejs22/root/bin/node
 LOG=$HOME/private-backups-diziel/deploy.log
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
@@ -20,12 +23,25 @@ if ! flock -n 9; then log "DEPLOY_BUSY — نشر تاني شغال على نف�
 
 g fetch -q --prune bk "+refs/heads/$BRANCH:refs/remotes/bk/$BRANCH" || { log "GIT_FETCH_FAILED"; exit 1; }   # 2026-12-15: refspec صريح + prune — ref متقفل مايخليش النشر ينشر كوميت قديم
 TARGET=$(g rev-parse "refs/remotes/bk/$BRANCH^{commit}") || { log "NO_TARGET"; exit 1; }
+
+# ٣١ ديسمبر ٢٠٢٦ (WEB-DEPLOY-MANUAL): المكان الواحد اللي بيكتب مؤشر النشر. قبل كده كان في كتابتين
+# مباشرتين لـ.deployed_sha، و`.deployed-commit` مكانش بيتكتب خالص — وحارس البصمات بيقراه، فكان
+# بيقرا ملف مش موجود ويعدّي في صمت. الدالة بتكتب الاتنين ذرّيًا (tmp + mv).
+mark_deployed() {
+  local sha="$1" hb="$2"
+  [ -n "$sha" ] || { log "MARK_DEPLOYED_NO_SHA"; return 1; }
+  printf '%s\n' "$sha" > "$hb/.deployed_sha.tmp" && chmod 644 "$hb/.deployed_sha.tmp" && mv -f "$hb/.deployed_sha.tmp" "$hb/.deployed_sha" || return 1
+  printf '%s\n' "$sha" > "$hb/.deployed-commit.tmp" && chmod 644 "$hb/.deployed-commit.tmp" && mv -f "$hb/.deployed-commit.tmp" "$hb/.deployed-commit" || return 1
+  [ "$(cat "$hb/.deployed_sha" 2>/dev/null)" = "$sha" ] && [ "$(cat "$hb/.deployed-commit" 2>/dev/null)" = "$sha" ] || { log "VERIFY_FAIL mark_deployed"; return 1; }
+  return 0
+}
+
 SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
 # 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart
 if g diff --quiet "$TARGET" -- . 2>/dev/null; then
-  echo "$TARGET" > "$HB/.deployed_sha"
+  mark_deployed "$TARGET" "$HB" || { log "MARK_FAILED already_deployed"; exit 1; }
   log "ALREADY_DEPLOYED $SHORT — الشجرة الحية مطابقة، مفيش restart"
   exit 3
 fi
@@ -146,10 +162,12 @@ for lf in console.log stderr.log; do
 done
 log "LOGS_ARCHIVED $ARCH"
 if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard ${FORCED:+--force "$FORCED"}; then
-  echo "$TARGET" > "$HB/.deployed_sha"
+  mark_deployed "$TARGET" "$HB" || { log "MARK_FAILED after_restart"; exit 1; }
   # 2026-12-15: التحقق الثلاثي — DEPLOY_OK لوحده مش دليل: الـsha على القرص، والـref، ومحتوى كل ملف اتغيّر
   VOK=1
   [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_sha"; VOK=0; }
+  # ٣١ ديسمبر ٢٠٢٦ (WEB-DEPLOY-MANUAL): حارس البصمات بيقرا .deployed-commit — التحقق لازم يفحصه هو كمان
+  [ "$(cat "$HB/.deployed-commit" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_commit"; VOK=0; }
   [ "$(g rev-parse "refs/remotes/bk/$BRANCH" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL branch_ref"; VOK=0; }
   for f in $FILES; do
     g cat-file -e "$TARGET:$f" 2>/dev/null || continue
