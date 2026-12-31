@@ -31,12 +31,13 @@ const err = (x) => x.status + ' ' + String(x.body || '').slice(0, 150);
   H.ok(!!empCode, '٢) موظف السيلز اتعمل', err(emp));
 
   // ٣) عميل شركة + وكيل
-  const cl = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'عميل شركة ت', type: 'عميل شركة', commercial_reg: 'CR-1', national_id: '29501011235101', phone: '01000008901', sales_emp: empCode } });
-  const ag = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'وكيل ت', type: 'وكيل', national_id: '29501011235102', phone: '01000008902', sales_emp: empCode } });
-  H.ok(!!code(cl) && !!code(ag), '٣) العميل والوكيل اتعملوا', err(cl) + ' | ' + err(ag));
+  const cl = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'عميل شركة ت', type: 'عميل شركة', commercial_reg: 'CR-1', tax_no: '100200300', national_id: '29501011235101', phone: '01000008901', sales_emp: empCode } });
+  const ag = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'وكيل ت', type: 'وكيل', commercial_reg: 'CR-2', tax_no: '100200301', national_id: '29501011235102', phone: '01000008902', sales_emp: empCode } });
+  const ow = await H.call('POST', '/api/parties', { cookie: ck, body: { name: 'مالك فرد ت', type: 'مالك فرد', national_id: '29501011235104', phone: '01000008904' } });
+  H.ok(!!code(cl) && !!code(ag) && !!code(ow), '٣) العميل والوكيل والمالك اتعملوا', err(cl) + ' | ' + err(ag) + ' | ' + err(ow));
 
   // ٤) سائق + اعتماده من الإدارة
-  const dr = await H.call('POST', '/api/drivers', { cookie: ck, body: { name: 'سائق ت', national_id: '29501011235103', phone: '01000008903', license_no: 'L1', license_exp: '2028-01-01', face_ref_approved: 'نعم' } });
+  const dr = await H.call('POST', '/api/drivers', { cookie: ck, body: { name: 'سائق ت', national_id: '29501011235103', phone: '01000008903', license_no: 'L1', license_exp: '2028-01-01', face_ref_approved: 'نعم', supplier: code(ag) } });
   const drCode = code(dr);
   H.ok(!!drCode, '٤) السائق اتعمل', err(dr));
   const ap = await approve('drivers', drCode);
@@ -44,16 +45,36 @@ const err = (x) => x.status + ' ' + String(x.body || '').slice(0, 150);
   H.ok(ap.status === 200 && drRow && drRow.approval === 'معتمد', '٥) السائق اتعتمد من أدمن تاني', err(ap) + ' ' + JSON.stringify(drRow));
 
   // ٥) عربية بمواصفات
-  const tr = await H.call('POST', '/api/trucks', { cookie: ck, body: { head_plate: 'ط ب ج 4321', type: 'جامبو', body_type: 'تريلا ستارة', head_exp: '2027-06-01', insurance_exp: '2027-06-01', owner: code(ag) } });
+  const pAp = [];
+  for (const pc of [code(cl), code(ag), code(ow)]) pAp.push(await approve('parties', pc));
+  H.ok(pAp.every((x) => x.status === 200), '٣ب) الأطراف الثلاثة اتعتمدوا (شرط اعتماد السائق/العربية/النقلة)', pAp.map(err).join(' | ') + ' :: ' + [code(cl), code(ag), code(ow)].map((c) => { const r = H.db.prepare('SELECT approval,approval_note FROM parties WHERE code=?').get(c) || {}; return c + '=' + r.approval + '/' + (r.approval_note || ''); }).join(' , '));
+  const tr = await H.call('POST', '/api/trucks', { cookie: ck, body: { head_plate: 'ط ب ج 4321', type: 'جامبو', body_type: 'تريلا ستارة', head_exp: '2027-06-01', insurance_exp: '2027-06-01', owner1: code(ow), tons: 25, payload_allowed: 25 } });
   const trCode = code(tr);
   H.ok(!!trCode, '٦) العربية اتعملت', err(tr));
+  // بوابة توثيق العربية (٧٠٪): التأمين والرخصة من الحقول = ٥٥٪، والباقي إثبات الملكية (١٥٪)
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n').toString('base64');
+  const att = await H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: trCode, kind: 'إثبات ملكية', name: 'ownership.pdf', data: PDF, reason: 'توثيق العربية للفحص' } });
+  H.ok(att.status === 200, '٦ب) إثبات ملكية العربية اترفع (بوابة التوثيق)', err(att));
+  const attId = j(att).id;
+  // باقي مستندات الشاحنة المطلوبة للاعتماد (رخصة عربية · تأمين · صورة أمامية)
+  for (const kd of ['رخصة عربية', 'التأمين', 'صورة العربية — أمامي']) {
+    const a2 = await H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: trCode, kind: kd, name: 'doc-' + kd.length + '.pdf', data: PDF, reason: 'توثيق العربية للفحص', source: 'camera' } });
+    const id2 = j(a2).id;
+    if (a2.status === 200 && id2) await H.call('POST', '/api/docscore/approve', { cookie: ck2, body: { entity: 'trucks', code: trCode, kind: kd, attachment_id: id2 } });
+  }
+  const attAp = attId ? await H.call('POST', '/api/docscore/approve', { cookie: ck2, body: { entity: 'trucks', code: trCode, kind: 'إثبات ملكية', attachment_id: attId } }) : { status: 0, body: 'مفيش رقم مرفق' };
+  H.ok(attAp.status === 200, '٦ج) المستند اتعمد (بيتحسب في نسبة التوثيق بعد الاعتماد)', err(attAp));
+  const trAp = await approve('trucks', trCode);
+  H.ok(trAp.status === 200, '٦د) العربية اتعمدت من أدمن تاني', err(trAp));
 
   // ٦) عرضين متفق عليهم: واحد لعميل شركة (مباشر) وواحد لوكيل (باطن)
   const mkOffer = async (client) => {
-    const o = await H.call('POST', '/api/offers', { cookie: ck, body: { date: '2026-12-31', status: 'مسودة', client, from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 10, cargo: 'بضاعة', unit: 'طن', weigh_tol: 0.05, deliver_by: '2026-12-31' } });
+    const o = await H.call('POST', '/api/offers', { cookie: ck, body: { date: '2026-12-31', status: 'مسودة', client, from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 10, cargo: 'بضاعة', unit: 'طن', weigh_tol: 0.05, deliver_by: '2026-12-31', unit_price: 5000 } });
     if (!code(o)) return o;
     const a = await approve('offers', code(o));
     if (a.status !== 200) return a;
+    const pa = await H.call('POST', '/api/offers/' + encodeURIComponent(code(o)) + '/price-approve', { cookie: ck2, body: {} });
+    if (pa.status !== 200) return pa;
     const up = await H.call('PUT', '/api/offers/' + encodeURIComponent(code(o)), { cookie: ck2, body: { status: 'تم الاتفاق' } });
     return up.status === 200 ? o : up;
   };
