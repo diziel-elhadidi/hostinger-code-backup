@@ -117,7 +117,9 @@
         nf(r.trips_today.valid) + ' ' + tr('سارية') + ' · ' + nf(r.trips_today.cancelled) + ' ' + tr('ملغاة')),
       kpiCard(tr('إيراد اليوم'), r.revenue_today.value == null ? missing : r.revenue_today.value, r.revenue_today.value == null ? '' : tr('ج.م'), r.revenue_today.source_code),
       kpiCard(tr('هامش الشهر'), r.margin_month.value == null ? missing : r.margin_month.value, r.margin_month.value == null ? '' : tr('ج.م'), r.margin_month.source_code),
-      kpiCard(tr('متأخرات العملاء'), r.dues_total.value, tr('ج.م'), r.dues_total.source_code,
+      // RECEIVABLES-LABELLED-OVERDUE (٣١ ديسمبر ٢٠٢٦): البطاقة كانت مسمّاة «متأخرات العملاء» والقيمة أرصدة موجبة
+      // (مصدرها نفسه بيقول «مش متأخرات الفواتير»). التسمية بقت مطابقة للمحتوى — صفر تغيير في الرقم.
+      kpiCard(tr('مستحقات العملاء (أرصدة موجبة)'), r.dues_total.value, tr('ج.م'), r.dues_total.source_code,
         nf(r.dues_total.customers) + ' ' + tr('عملاء')),
       kpiCard(tr('عربيات نشطة'), nf(r.trucks.active) + ' / ' + nf(r.trucks.total), '', r.trucks.source_code,
         r.trucks.buckets_ok ? tr('كل عربية في دلو واحد') : tr('فيه عربية برّه الدلاء'), 'ltr'),
