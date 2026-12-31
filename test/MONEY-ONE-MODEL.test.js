@@ -54,7 +54,8 @@ for (const c of CASES) {
     case: c.name,
     trip: { client: r2(t.client_account), truck: r2(t.owner_net), agent: r2(t.agent_commission), diesel: r2(t.diesel_net), ins: r2(t.insurance_reserved) },
     // عميل moneyrule = اللي العميل بيدفعه قبل الضريبة = سعر العميل + الإداري (نفس معنى client_account في الشاشة)
-    rule: { client: r2(r2(s.client_price) + r2(s.admin)), truck: r2(s.owner_net), agent: r2(s.agent), diesel: r2(s.diesel), ins: r2(s.insurance_reserve) },
+    // ٣١ ديسمبر ٢٠٢٦: الإداري جوّه نصيب ديزل — سعر العميل هو client_price نفسه (مفيش إضافة فوقه).
+    rule: { client: r2(s.client_price), truck: r2(s.owner_net), agent: r2(s.agent), diesel: r2(s.diesel), ins: r2(s.insurance_reserve) },
   });
 }
 
@@ -75,26 +76,29 @@ for (const r of rows) {
 {
   // ٣١ ديسمبر ٢٠٢٦ (محمد — MONEY-CLIENT-PRICE-103): مالك ٨٠٬٠٠٠ ⇒ عميل ١٠٣٬٠٠٠ = ٨٠٬٠٠٠ + تأمين ١٣٬٠٠٠ + ديزل ٨٬٠٠٠ + وكيل ٢٬٠٠٠
   const ref = MR.build(80000, { settings: { insurance_premium: 'on' } });
-  ok(r2(ref.owner_net) === 80000 && r2(ref.insurance_reserve) === 13000 && r2(ref.diesel) === 8000 && r2(ref.agent) === 2000 && r2(ref.client_price) === 103000,
-    'MONEY-ONE-MODEL: الحالة المرجعية — مالك ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ · وكيل ٢٬٠٠٠ · عميل ١٠٣٬٠٠٠',
-    { owner: ref.owner_net, ins: ref.insurance_reserve, diesel: ref.diesel, agent: ref.agent, client: ref.client_price });
-  ok(r2(ref.owner_net + ref.insurance_reserve + ref.agent + ref.diesel) === r2(ref.client_price), 'MONEY-ONE-MODEL: والمجموع = ١٠٣٬٠٠٠ بالقرش', '');
+  ok(r2(ref.owner_net) === 80000 && r2(ref.insurance_reserve) === 13000 && r2(ref.diesel_gross) === 8000 && r2(ref.admin) === 3000 && r2(ref.diesel) === 5000 && r2(ref.agent) === 2000 && r2(ref.client_price) === 103000,
+    'MONEY-ONE-MODEL: الحالة المرجعية — مالك ٨٠٬٠٠٠ · تأمين ١٣٬٠٠٠ · ديزل ٨٬٠٠٠ (منهم إداري ٣٬٠٠٠ ⇒ صافي ٥٬٠٠٠) · وكيل ٢٬٠٠٠ · عميل ١٠٣٬٠٠٠',
+    { owner: ref.owner_net, ins: ref.insurance_reserve, gross: ref.diesel_gross, admin: ref.admin, diesel: ref.diesel, agent: ref.agent, client: ref.client_price });
+  ok(r2(r2(r2(r2(ref.owner_net + ref.insurance_reserve) + ref.agent) + ref.diesel) + ref.admin) === r2(ref.client_price), 'MONEY-ONE-MODEL: والمجموع = ١٠٣٬٠٠٠ بالقرش', '');
   const t = TS.calc(103000, { __truck: 80000 }, 0);
-  ok(r2(t.insurance_reserved) === 13000 && r2(t.diesel_net) === 8000 && r2(t.agent_commission) === 2000 && r2(t.owner_net) === 80000,
+  ok(r2(t.insurance_reserved) === 13000 && r2(t.diesel_net) === 5000 && r2(t.agent_commission) === 2000 && r2(t.owner_net) === 80000,
     'MONEY-ONE-MODEL: وشاشة trip-split بتطلع نفس الأربعة', { ins: t.insurance_reserved, diesel: t.diesel_net, agent: t.agent_commission, owner: t.owner_net });
   // الحالتين الجداد اللي محمد طلبهم
   const c40 = MR.build(40000, { settings: { insurance_premium: 'on' } });
-  ok(r2(c40.client_price) === 51500 && r2(c40.insurance_reserve) === 6500 && r2(c40.diesel) === 4000 && r2(c40.agent) === 1000,
-    'MONEY-ONE-MODEL: مالك ٤٠٬٠٠٠ ⇒ عميل ٥١٬٥٠٠', { client: c40.client_price, ins: c40.insurance_reserve, diesel: c40.diesel, agent: c40.agent });
+  ok(r2(c40.client_price) === 51500 && r2(c40.insurance_reserve) === 6500 && r2(c40.diesel_gross) === 4000 && r2(c40.admin) === 1500 && r2(c40.agent) === 1000,
+    'MONEY-ONE-MODEL: مالك ٤٠٬٠٠٠ ⇒ عميل ٥١٬٥٠٠', { client: c40.client_price, ins: c40.insurance_reserve, gross: c40.diesel_gross, admin: c40.admin, diesel: c40.diesel, agent: c40.agent });
   const c125 = MR.build(125000, { settings: { insurance_premium: 'on' } });
-  ok(r2(c125.client_price) === 160937.5 && r2(c125.insurance_reserve) === 20312.5 && r2(c125.diesel) === 12500 && r2(c125.agent) === 3125,
-    'MONEY-ONE-MODEL: مالك ١٢٥٬٠٠٠ ⇒ عميل ١٦٠٬٩٣٧٫٥٠', { client: c125.client_price, ins: c125.insurance_reserve, diesel: c125.diesel, agent: c125.agent });
+  ok(r2(c125.client_price) === 160937.5 && r2(c125.insurance_reserve) === 20312.5 && r2(c125.diesel_gross) === 12500 && r2(c125.admin) === 4687.5 && r2(c125.agent) === 3125,
+    'MONEY-ONE-MODEL: مالك ١٢٥٬٠٠٠ ⇒ عميل ١٦٠٬٩٣٧٫٥٠', { client: c125.client_price, ins: c125.insurance_reserve, gross: c125.diesel_gross, admin: c125.admin, diesel: c125.diesel, agent: c125.agent });
 }
 
 // COMMISSION-NEGATIVE: سعر متفق أقل من (العربية + التأمين + الوكيل) ⇒ نصيب ديزل بالسالب.
 //   مفيش قرار بحد أدنى — البند مفتوح عند محمد.
 const agreed = MR.split(12875, 12500, { cfg: { ins_on: false } });   // عميل دفع ١٢٬٨٧٥ على عربية ١٢٬٥٠٠ — ٣٪ فوق سعرها بس (من غير تأمين)
-ok(r2(agreed.diesel) >= 0, 'COMMISSION-NEGATIVE: نصيب ديزل مش بالسالب لما السعر المتفق قريب من سعر العربية', { diesel: agreed.diesel, client: agreed.client_price, truck: agreed.truck });
+// ٣١ ديسمبر ٢٠٢٦: الإداري بقى بيتخصم من نصيب ديزل، فالسعر المتفق لو قريب أوي من سعر المالك ممكن يخلي
+// ديزل الصافية بالسالب. المطلوب مش إنها تفضل موجبة — المطلوب إنها **ماتعديش بالسكوت**.
+ok(r2(agreed.diesel) >= 0 || (agreed.warnings || []).some((w) => /بالسالب/.test(w)),
+  'COMMISSION-NEGATIVE: ديزل الصافية لو نزلت تحت الصفر بتطلع بتحذير مش بالسكوت', { diesel: agreed.diesel, client: agreed.client_price, truck: agreed.truck, warn: (agreed.warnings || []).length });
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗ — الحارس ده بقى أخضر بعد توحيد المحرك على moneyrule (٣١ ديسمبر ٢٠٢٦).');
 fs.rmSync(DIR, { recursive: true, force: true });

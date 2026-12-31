@@ -40,7 +40,8 @@ const _exp = MR.build(49500, { settings: D.getSettings() });
 ok(r2(g.client_price) === r2(_exp.client_price), '١) سعر العميل من الموديل ١٠٣ (مالك ٤٩٬٥٠٠ ⇒ ' + _exp.client_price + ')', g.client_price);
 // العمولة = الباقي بعد العربية والوكيل والتأمين المحجوز — والنسب من الإعدادات (٧٪ ديزل + ٢٪ وكيل + ١٣٪ تأمين).
 ok(r2(g.commission) === r2(g.money_rule.diesel) && r2(g.money_rule.agent) === r2(_exp.agent), '١) العمولة = نصيب ديزل من الموديل، والوكيل ٢٪ من الأساس B', { c: g.commission, a: g.money_rule && g.money_rule.agent, want_agent: _exp.agent });
-ok(r2(g.admin) === r2(g.client_price * 0.03) && r2(g.invoice_before_vat) === r2(g.client_price + g.admin), '١) الإداري ٣٪ فوق السعر (١٬٧٨٢) ⇒ قبل الضريبة ٦١٬١٨٢', { a: g.admin, t: g.invoice_before_vat });
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري ٣٪ من الأساس، جوّه نصيب ديزل — مش فوق سعر العميل.
+ok(r2(g.admin) === r2(_exp.admin) && r2(g.invoice_before_vat) === r2(g.client_price), '١) الإداري ٣٪ من الأساس جوّه نصيب ديزل ⇒ قبل الضريبة = سعر العميل', { a: g.admin, want: _exp.admin, t: g.invoice_before_vat, client: g.client_price });
 
 // ٢) سعر متفق مسجّل: مقدّس، والعمولة بتتخصم منه
 const a = CP.buildPrice({ supplier_price: 48000, agreed_price: 60000 }, { operation: 'NEG-A', client: 'CL-A' });

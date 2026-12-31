@@ -256,9 +256,11 @@ function buildPrice(input, ctx) {
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746 «الإداري جوّه الـ٨٠٠»): الإداري ٣٪ من الأساس بند جوّه نصيب ديزل —
+  // مش سطر بيتضاف على سعر العميل. الفاتورة = سعر العميل، والضريبة عليه.
   const _freightOnly = +(beforeAdmin - extrasSum).toFixed(2);
-  const admin = adminIncluded ? 0 : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2);
-  const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
+  const admin = adminIncluded ? 0 : (moneyRule && moneyRule.admin != null ? +(+(+moneyRule.admin).toFixed(2)) : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2));
+  const invoiceBeforeVat = +(+beforeAdmin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
   //   'exclusive': الأساس = سعر العميل قبل الإداري + التأمين، والضريبة فوقه، والإجمالي = الفاتورة + الضريبة.
   //   'inclusive': الأساس = الفاتورة + التأمين، والإجمالي = الأساس ÷ (1 − النسبة) — اللي أرقامه بتقفل بيه.

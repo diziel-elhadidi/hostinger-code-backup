@@ -24,8 +24,9 @@ const REF = MR.split(103000, 80000, { settings: { insurance_premium: 'on' } });
 ok(r2(REF.insurance_reserve) === 13000, '١) تأمين ١٣٬٠٠٠ — مرة واحدة', REF.insurance_reserve);
 ok(r2(REF.owner_net) === 80000, '١) العربية بسعرها المتفق ٨٠٬٠٠٠', REF.owner_net);
 ok(r2(REF.agent) === 2000, '١) وكيل ٢٬٠٠٠ (٢٪ من سعر العربية) — من نصيب ديزل', REF.agent);
-ok(r2(REF.diesel) === 8000, '١) ديزل ٨٬٠٠٠ (٨٪ من الأساس)', REF.diesel);
-ok(r2(REF.owner_net + REF.insurance_reserve + REF.agent + REF.diesel) === r2(REF.client_price), '١) والمجموع = سعر العميل بالقرش', '');
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري ٣٬٠٠٠ جوّه الـ٨٬٠٠٠ ⇒ ديزل الصافية ٥٬٠٠٠.
+ok(r2(REF.diesel_gross) === 8000 && r2(REF.admin) === 3000 && r2(REF.diesel) === 5000, '١) ديزل ٨٬٠٠٠ منهم إداري ٣٬٠٠٠ ⇒ صافي ٥٬٠٠٠', { gross: REF.diesel_gross, admin: REF.admin, net: REF.diesel });
+ok(r2(r2(r2(r2(REF.owner_net + REF.insurance_reserve) + REF.agent) + REF.diesel) + REF.admin) === r2(REF.client_price), '١) والمجموع = سعر العميل بالقرش', '');
 
 // ٢) كل نقطة دخول لازم تطابق المرجع على نفس المدخلات
 const paths = [
@@ -37,7 +38,7 @@ for (const [name, run] of paths) {
   let got = null;
   try { got = run(); } catch (e) { ok(false, '٢) ' + name + ' — بيرمي', e && e.message); continue; }
   ok(r2(got.ins) === 13000, '٢) ' + name + ': تأمين ١٣٬٠٠٠', got.ins);
-  ok(r2(got.diesel) === 8000, '٢) ' + name + ': ديزل ٨٬٠٠٠', got.diesel);
+  ok(r2(got.diesel) === 5000, '٢) ' + name + ': ديزل صافي ٥٬٠٠٠', got.diesel);
   ok(r2(got.agent) === 2000, '٢) ' + name + ': وكيل ٢٬٠٠٠', got.agent);
   ok(r2(got.owner) === 80000, '٢) ' + name + ': عربية ٨٠٬٠٠٠', got.owner);
 }

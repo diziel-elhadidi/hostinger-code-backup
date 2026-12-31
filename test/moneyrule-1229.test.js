@@ -36,14 +36,16 @@ function oracle(owner, o) {
   const ins = !x.ins_on ? 0 : (x.ins_mode === 'fixed' ? x.ins_fixed : r2(B * x.ins_reserve));
   const agent = x.hasAgent ? r2(B * x.agent) : 0;
   // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): من غير وكيل، نصيبه بيتحوّل لديزل وسعر العميل ماينزلش.
-  const diesel = r2(B * x.diesel + (x.hasAgent ? 0 : r2(B * x.agent)));
+  const dieselGross = r2(B * x.diesel + (x.hasAgent ? 0 : r2(B * x.agent)));
   // ٣١ ديسمبر ٢٠٢٦ (قرار محمد «والمصاريف تدخل»): المصاريف جوّه سعر العميل، والإداري على أجر النقل بس.
-  const freight = r2(owner + ins + diesel + agent);
+  const freight = r2(owner + ins + dieselGross + agent);
   const client = r2(freight + x.extras);
-  const admin = r2(freight * x.admin);
-  const preVat = r2(client + admin);
+  // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746 «الإداري جوّه الـ٨٠٠»): ٣٪ من الأساس، بيتخصم من نصيب ديزل.
+  const admin = r2(B * x.admin);
+  const diesel = r2(dieselGross - admin);
+  const preVat = client;
   const vat = r2(preVat * x.vat);
-  return { B: r2(B), owner: r2(owner), ins, agent, diesel, freight, client, admin, preVat, vat, total: r2(preVat + vat) };
+  return { B: r2(B), owner: r2(owner), ins, agent, diesel, dieselGross, freight, client, admin, preVat, vat, total: r2(preVat + vat) };
 }
 const same = (got, want, label) => {
   ok(r2(got.owner_net) === want.owner && r2(got.insurance_reserve) === want.ins && r2(got.diesel) === want.diesel
@@ -67,7 +69,9 @@ ok(d.truck_pct === 0.80 && d.ins_reserve === 0.13 && d.diesel === 0.08 && d.agen
 console.log('\n== ١) أرقام محمد بالحرف (٣١ ديسمبر)');
 const t80 = MR.build(80000, { settings: { insurance_premium: 'on' } });
 eq(t80.insurance_reserve, 13000.00, 'مالك ٨٠٬٠٠٠ ⇒ تأمين ١٣٬٠٠٠');
-eq(t80.diesel, 8000.00, 'ديزل ٨٬٠٠٠');
+eq(t80.diesel_gross, 8000.00, 'نصيب ديزل الإجمالي ٨٬٠٠٠');
+eq(t80.admin, 3000.00, 'الإداري ٣٬٠٠٠ جوّه نصيب ديزل (٣٪ من الأساس)');
+eq(t80.diesel, 5000.00, 'ديزل الصافية ٥٬٠٠٠');
 eq(t80.agent, 2000.00, 'وكيل ٢٬٠٠٠ (٢٪ من الأساس ١٠٠٬٠٠٠)');
 eq(t80.owner_net, 80000.00, 'المالك ٨٠٬٠٠٠ زي ما هو');
 eq(t80.client_price, 103000.00, 'سعر العميل ١٠٣٬٠٠٠');
@@ -120,7 +124,7 @@ same(ex, oracle(16400, { extras: 1500 }), 'مصاريف ١٬٥٠٠ — مطاب�
 eq(r2(ex.client_price), r2(onB.client_price + 1500), 'سعر العميل زاد بسعر المصاريف (مش بند مارّ)');
 eq(r2(ex.admin), r2(onB.admin), 'الإداري على أجر النقل بس — المصاريف مش في وعاءه');
 eq(r2(ex.freight_price), r2(onB.client_price), 'أجر النقل لوحده زي ما هو');
-eq(r2(ex.pre_vat), r2(ex.client_price + ex.admin), 'قبل الضريبة = سعر العميل الكامل + الإداري');
+eq(r2(ex.pre_vat), r2(ex.client_price), 'قبل الضريبة = سعر العميل (مفيش إداري فوقه)');
 ok(ex.closes === true, 'الإقفال: المالك + الأنصبة + المصاريف = سعر العميل');
 
 // ---------------------------------------------------------------------------
@@ -140,11 +144,11 @@ const agWant = oracle(46500);
 eq(ag.client_price, 50000.00, 'سعر العميل المتفق عليه ٥٠٬٠٠٠ زي ما هو');
 eq(ag.insurance_reserve, agWant.ins, 'التأمين ١٣٪ من الأساس (المالك ÷ ٠٫٨٠)');
 eq(ag.agent, agWant.agent, 'الوكيل ٢٪ من الأساس');
-eq(r2(ag.diesel), r2(50000 - 46500 - agWant.ins - agWant.agent), 'ديزل = الباقي بعد المالك والتأمين والوكيل');
+eq(r2(ag.diesel), r2(50000 - 46500 - agWant.ins - agWant.agent - agWant.admin), 'ديزل الصافية = الباقي بعد المالك والتأمين والوكيل والإداري');
 eq(ag.diff, 3500.00, 'الفرق الحقيقي ٣٬٥٠٠');
 eq(r2(ag.rule_diff), r2(agWant.client - 46500), 'القاعدة كانت تقول فرق = سعر العميل بالقاعدة − المالك');
 eq(r2(ag.deviation), r2(ag.diff - ag.rule_diff), 'الانحراف = الفرق الحقيقي − فرق القاعدة');
-ok(r2(r2(ag.owner_net + ag.insurance_reserve + ag.agent + ag.diesel)) === r2(ag.client_price), 'split بيقفل على سعر العميل المتفق');
+ok(r2(r2(r2(r2(ag.owner_net + ag.insurance_reserve) + ag.agent) + ag.diesel) + ag.admin) === r2(ag.client_price), 'split بيقفل على سعر العميل المتفق');
 
 // ---------------------------------------------------------------------------
 console.log('\n== ٩) حالات مرفوضة');

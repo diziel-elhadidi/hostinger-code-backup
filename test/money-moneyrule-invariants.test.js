@@ -43,15 +43,16 @@ ok(onB.insurance_reserve > 0, '١ب) والمفتوح مش صفر', onB.insuranc
 // ٣١ ديسمبر ٢٠٢٦ (الموديل ١٠٣): الديزل ٨٪ من الأساس ومابيتحركش من المفتاح — الاحتياطي بيدخل في سعر العميل.
 ok(r2(offB.diesel) === r2(onB.diesel), '١ب) نصيب ديزل مااتغيرش من المفتاح (٨٪ من الأساس)', offB.diesel + ' / ' + onB.diesel);
 ok(r2(offB.client_price) === r2(onB.client_price - onB.insurance_reserve), '١ب) والعميل قل بمقدار الاحتياطي بالظبط', offB.client_price + ' / ' + onB.client_price + ' · ' + onB.insurance_reserve);
-const _cl = (x) => r2(r2(r2(x.truck + x.insurance_reserve) + x.agent) + x.diesel) === x.client_price;
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري بند جوّه نصيب ديزل — لازم يبقى في الإقفال.
+const _cl = (x) => r2(r2(r2(r2(x.truck + x.insurance_reserve) + x.agent) + x.diesel) + x.admin) === x.client_price;
 ok(_cl(offB) && _cl(onB), '١ب) الحالتين بيقفلوا', '');
 ok(MR.build(16400, { settings: {} }).insurance_reserve === 0, '١ب) الافتراضي (مفيش إعداد) = مقفول = صفر', MR.build(16400, { settings: {} }).insurance_reserve);
 const offFx = MR.build(16400, { settings: OFF, cfg: { ins_mode: 'fixed', ins_fixed: 1500 } });
 ok(offFx.insurance_reserve === 0, '١ب) وضع المبلغ الثابت بيتقفل كمان مع المفتاح', offFx.insurance_reserve);
 
 // ٢) الإقفال: العربية + تأمينات + وكيل + ديزل = سعر العميل
-const closes = (x) => r2(r2(r2(x.truck + x.insurance_reserve) + x.agent) + x.diesel) === x.client_price;
-ok(closes(b) && b.closes === true, '٢) الأنصبة بتجمع سعر العميل', [b.truck, b.insurance_reserve, b.agent, b.diesel, b.client_price].join(' + '));
+const closes = (x) => r2(r2(r2(r2(x.truck + x.insurance_reserve) + x.agent) + x.diesel) + x.admin) === x.client_price;
+ok(closes(b) && b.closes === true, '٢) الأنصبة + الإداري بتجمع سعر العميل', [b.truck, b.insurance_reserve, b.agent, b.diesel, b.admin, b.client_price].join(' + '));
 ok(b.diesel >= 0, '٢) الديزل موجب بالنسب الشغّالة', b.diesel);
 
 // ٣) الإقفال على ٢٠٠ سعر عربية مختلف
@@ -84,11 +85,13 @@ ok(closes(fx), '٥) وبيقفل', [fx.truck, fx.insurance_reserve, fx.agent, fx
 // ٦) التأمين والوكيل من سعر العربية مش من سعر العميل
 ok(b.insurance_reserve === r2(Bof(b) * b.pct.ins_reserve), '٦) التأمين نسبة من الأساس B (المالك ÷ ٠٫٨٠)', b.insurance_reserve + ' vs ' + r2(Bof(b) * b.pct.ins_reserve));
 ok(b.agent === r2(Bof(b) * b.pct.agent), '٦) الوكيل نسبة من الأساس B', b.agent + ' vs ' + r2(Bof(b) * b.pct.agent));
-ok(b.client_price === r2(b.truck + b.insurance_reserve + b.diesel + b.agent), '٦) والعميل = المالك + الأنصبة بالقرش', b.client_price);
+ok(b.client_price === r2(r2(r2(r2(b.truck + b.insurance_reserve) + b.diesel) + b.agent) + b.admin), '٦) والعميل = المالك + الأنصبة + الإداري (جوّه ديزل) بالقرش', b.client_price);
 
 // ٧) الإداري فوق سعر العميل، والضريبة على (العميل + الإداري + الإضافات)
-ok(b.admin === r2(b.client_price * b.pct.admin), '٧) الإداري على سعر العميل', b.admin);
-ok(b.freight_before_vat === r2(b.client_price + b.admin), '٧) قبل الضريبة = العميل + الإداري', b.freight_before_vat);
+// ٣١ ديسمبر ٢٠٢٦ (قرار محمد «الإداري جوّه الـ٨٠٠»): ٣٪ من الأساس B، جوّه نصيب ديزل — مش فوق سعر العميل.
+ok(b.admin === r2(Bof(b) * b.pct.admin), '٧) الإداري ٣٪ من الأساس B', b.admin + ' vs ' + r2(Bof(b) * b.pct.admin));
+ok(b.freight_before_vat === b.client_price, '٧) قبل الضريبة = سعر العميل (مفيش إداري فوقه)', b.freight_before_vat + ' / ' + b.client_price);
+ok(r2(b.diesel + b.admin) === r2(Bof(b) * b.pct.diesel), '٧) وديزل الصافية + الإداري = ٨٪ من الأساس', b.diesel + ' + ' + b.admin);
 ok(b.vat === r2(b.pre_vat * b.pct.vat), '٧) الضريبة على الإجمالي', b.vat);
 ok(b.total === r2(b.pre_vat + b.vat), '٧) الإجمالي = قبل الضريبة + الضريبة', b.total);
 
@@ -98,7 +101,7 @@ const ex = MR.build(16400, { settings: ON, extras: 500 });
 ok(ex.client_price === r2(b.client_price + 500), '٨) الإضافة زوّدت سعر العميل بالمبلغ بالظبط', ex.client_price + ' / ' + b.client_price);
 ok(ex.admin === b.admin, '٨) ومزوّدتش الإداري', ex.admin + ' / ' + b.admin);
 ok(ex.freight_price === b.client_price, '٨) وأجر النقل لوحده مااتغيرش', ex.freight_price + ' / ' + b.client_price);
-ok(ex.pre_vat === r2(ex.client_price + ex.admin), '٨) وقبل الضريبة = سعر العميل الكامل + الإداري', ex.pre_vat);
+ok(ex.pre_vat === ex.client_price, '٨) وقبل الضريبة = سعر العميل (والمصاريف جوّاه)', ex.pre_vat);
 
 // ٩) مفيش سعر عربية ⇒ مفيش حساب
 ok(MR.build(0, { settings: {} }).ok === false, '٩) سعر صفر ⇒ مرفوض');
@@ -108,8 +111,8 @@ ok(MR.build(-100, { settings: {} }).ok === false, '٩) سعر سالب ⇒ مر�
 const sp = MR.split(b.total, 16400, { settings: ON });
 ok(sp.ok === true, '١٠) split بيرجع نتيجة', JSON.stringify(sp).slice(0, 160));
 if (sp.ok) {
-  const spCloses = r2(r2(r2(sp.truck + sp.insurance_reserve) + sp.agent) + sp.diesel) === sp.client_price;
-  ok(spCloses, '١٠) split بيقفل كمان', [sp.truck, sp.insurance_reserve, sp.agent, sp.diesel, sp.client_price].join(' + '));
+  const spCloses = r2(r2(r2(r2(sp.truck + sp.insurance_reserve) + sp.agent) + sp.diesel) + sp.admin) === sp.client_price;
+  ok(spCloses, '١٠) split بيقفل كمان (مع الإداري)', [sp.truck, sp.insurance_reserve, sp.agent, sp.diesel, sp.admin, sp.client_price].join(' + '));
   ok(sp.diesel >= 0, '١٠) ديزل split مش سالب', sp.diesel);
 }
 
@@ -123,7 +126,7 @@ ok(spH.truck === base.truck, '١٢) نصيب العربية زي الحد الأ
 ok(spH.agent === base.agent, '١٢) نصيب الوكيل زي الحد الأدنى بالظبط', spH.agent + ' / ' + base.agent);
 ok(spH.insurance_reserve === base.insurance_reserve, '١٢) احتياطي التأمين زي الحد الأدنى', spH.insurance_reserve + ' / ' + base.insurance_reserve);
 ok(r2(spH.diesel - base.diesel) === r2(higher - base.client_price), '١٢) الفرق كله راح لديزل', (spH.diesel - base.diesel) + ' / ' + r2(higher - base.client_price));
-ok(r2(r2(r2(spH.truck + spH.insurance_reserve) + spH.agent) + spH.diesel) === spH.client_price, '١٢) ولسه بيقفل', '');
+ok(r2(r2(r2(r2(spH.truck + spH.insurance_reserve) + spH.agent) + spH.diesel) + spH.admin) === spH.client_price, '١٢) ولسه بيقفل', '');
 const spL = MR.split(r2(base.client_price * 0.9), 16400, { settings: ON });
 ok(spL.truck === base.truck && spL.agent === base.agent, '١٢) سعر أقل من الحد الأدنى: العربية والوكيل ما بيتحركوش', spL.truck + ' · ' + spL.agent);
 ok(spL.diesel < base.diesel, '١٢) والنقص بيتخصم من ديزل', spL.diesel + ' < ' + base.diesel);

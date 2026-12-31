@@ -345,8 +345,9 @@ function calc(price, pct, insurance, basis, operation) {
   if (!m || !m.ok) return null;
   // نمرر النتيجة بشكل pricelayer لـcalcFromSplit عشان الشكل والنسب المعروضة تفضل مكان واحد.
   const s = {
-    ok: true, price: m.client_price, insurance: ins, base: r2(m.client_price + m.admin), admin: m.admin,
-    invoice: r2(m.client_price + m.admin), dizel_take: r2(m.diesel + m.admin), comm: r2(m.diesel + m.admin),
+    // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 322895746): الإداري جوّه نصيب ديزل — الفاتورة = سعر العميل، وديزل الصافية = diesel.
+    ok: true, price: m.client_price, insurance: ins, base: r2(m.client_price), admin: m.admin,
+    invoice: r2(m.client_price), dizel_take: r2(m.diesel), comm: r2(m.diesel),
     cost_budget: m.owner_net, owner_insurance: 0, owner_net: m.owner_net, insurance_pct: 0, insurance_base: 'trip',
     agent: m.agent, insurance_reserved: m.insurance_reserve, insurance_bearer: ins > 0 ? 'dizel' : null,
     admin_pct: m.pct.admin, comm_pct: m.pct.diesel, agent_pct: m.pct.agent,
