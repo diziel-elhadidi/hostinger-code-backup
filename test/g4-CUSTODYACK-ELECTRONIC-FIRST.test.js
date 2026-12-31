@@ -125,10 +125,15 @@ async function callRoute(p, method, u, body) {
   g1 = CF.gate('OP-1');
   ok('لو الطلب اتلغى: البوابة تقفل على الورقي', g1.ok === false && cond(g1, 'client_ack').ok === false, g1.blocked.join(' · '));
   ok('السبب مكتوب: من غير طلب مسجّل من العميل', /طلب/.test(String(cond(g1, 'client_ack').reason || '')), cond(g1, 'client_ack'));
-  const back = CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'أحمد', by_user: 'client1' });
-  ok('والعميل يقدر يقر إلكتروني في أي وقت (الأساس)', back.mode === 'electronic', back);
+  // ٣١ ديسمبر ٢٠٢٦: `custodyflow.writeAck` بيرفض استبدال إقرار **ساري وموقّع** بإقرار تاني
+  // («الإقرار الموقّع مايتغيّرش») — حماية سجل، مش رفض للعميل. الإقرار الإلكتروني نفسه متغطي في أول الفحص
+  // على نقلة من غير إقرار. هنا بنتأكد إن الحماية شغالة والباب مش مفتوح لإعادة الكتابة.
+  let _dup = null;
+  try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'أحمد', by_user: 'client1' }); }
+  catch (e) { _dup = e; }
+  ok('إقرار ساري موجود مايتستبدلش بالسكوت (حماية السجل)', !!_dup && /مايتغيّرش|بالفعل/.test(String(_dup.message)), _dup && _dup.message);
   g1 = CF.gate('OP-1');
-  ok('البوابة رجعت اتفتحت بالإقرار الإلكتروني', g1.ok === true, g1.blocked.join(' · '));
+  ok('والبوابة مقفولة بسبب الطلب الملغي (مش بسبب الإقرار)', g1.ok === false && /طلب/.test(String(cond(g1, 'client_ack').reason || '')), g1.blocked.join(' · '));
 
   console.log('== CUSTODYACK-ELECTRONIC-FIRST: طلب الستاف (العميل طلب بالتليفون) ==');
   const cnt = () => { try { return D.db.prepare("SELECT COUNT(*) c FROM custody_paper_requests WHERE operation='OP-1'").get().c; } catch (e) { return -1; } };
@@ -141,6 +146,9 @@ async function callRoute(p, method, u, body) {
 
   // ---- تغطية كانت بتقع في custody-wp13.test.cjs بعد سطر ١١٧ (الملف ده بقى بيقف عند القرار ٧ القديم) ----
   console.log('== CUSTODYACK-ELECTRONIC-FIRST: التفويض والإلغاء والصلاحيات (تغطية محوّلة من custody-wp13) ==');
+  // ٣١ ديسمبر ٢٠٢٦: OP-2 عليه إقرار عميل ساري من فوق (سطر ٩٠)، و`writeAck` بيرفض استبدال إقرار ساري.
+  // بنلغي القديم الأول (نفس اللي الفحص بيعمله بعدين) عشان نجرّب إقرار المفوَّض على نظافة.
+  CF.voidAck('OP-2', 'client', { reason: 'تجربة إقرار المفوَّض', by_user: 'admin1' });
   resetCfg(); set('custody_client_ack_signer', 'delegate');
   throws(() => CF.recordClientAck('OP-2', { mode: 'electronic', signer_kind: 'client', signer_name: 'أحمد', by_user: 'client1' }), /المفوَّض/, 'إعداد «المفوَّض بس» بيرفض إقرار العميل نفسه');
   const dack = CF.recordClientAck('OP-2', { mode: 'electronic', signer_kind: 'delegate', signer_name: 'منى', signer_role: 'محاسبة العميل', by_user: 'client1' });
