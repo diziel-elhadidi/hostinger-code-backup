@@ -4,6 +4,84 @@
 // إن لم توجد ترجمة، فلا error_en — والعميل يرجع للعربي (لا نص مكسور).
 const fs = require('fs'); const path = require('path');
 const MAP = {
+// 2026-12-31 — ٧٧ رسالة كانت بتطلع «Something went wrong» في الواجهة الإنجليزية (بند ٣٠ ديسمبر)
+"اكتب الوقت بصيغة HH:MM":"Enter the time as HH:MM",  // afterhours.js:173
+"نوع التعويض مطلوب":"The compensation type is required",  // compapprove.js:39
+"اختار مسؤول اعتماد واحد على الأقل":"Select at least one approval officer",  // compapprove.js:41
+"دور غير معروف:":"Unknown role:",  // compapprove.js:43
+"السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة":"The cap must be greater than zero — if the type is disallowed, remove it from the list",  // compcaps.js:37
+"نص السياسة مطلوب":"The policy text is required",  // comppolicy.js:34
+"مفيش مسودة تنشر — اكتب نص السياسة الأول":"There is no draft to publish — write the policy text first",  // comppolicy.js:47
+"اسم الموظف مطلوب":"The employee name is required",  // conflicts.js:47
+"الطرف المعلن مطلوب (كود المالك/المورد/الشريك)":"The disclosed party is required (owner/supplier/partner code)",  // conflicts.js:49
+"نوع العلاقة غير معروفة — المتاح:":"Unknown relationship type — available:",  // conflicts.js:51
+"اكتب وصف العلاقة — الإفصاح من غير وصف مش إفصاح":"Describe the relationship — a disclosure without a description is not a disclosure",  // conflicts.js:53
+"اكتب سبب رفع الإفصاح":"Enter the reason for raising the disclosure",  // conflicts.js:69
+"القايمة للقراءة فقط — التعديل من شاشة العميل":"The list is read only — editing is from the client screen",  // creditlimits.js:66
+"مفيش عجز معتمد على النقلة دي، أو مفيش فاتورة صادرة تتخصم منها":"There is no approved shortfall on this trip, or no issued invoice to deduct from",  // creditnotes.js:217
+"اكتب رقم الإيصال":"Enter the receipt number",  // ereceipt.js:246
+"لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.":"No top-up is recorded before the bank account details are confirmed by phone. Tick the confirmation first —",  // fuel.js:219
+"منح استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.":"Granting a gate exception is in Mohamed's hands by name alone — not by role.",  // gateoverride.js:51
+"سحب استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.":"Withdrawing a gate exception is in Mohamed's hands by name alone — not by role.",  // gateoverride.js:68
+"معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).":"Pending with no recorded creator — it cannot be approved before its creator is known (four-eyes).",  // gl.js:251
+"تاريخ الاجتماع مطلوب (YYYY-MM-DD)":"The meeting date is required (YYYY-MM-DD)",  // govmeetings.js:42
+"عنوان الاجتماع مطلوب":"The meeting title is required",  // govmeetings.js:44
+"الاجتماع معتمد ومتقفل — مفيش قرارات جديدة عليه":"The meeting is approved and closed — no new decisions on it",  // govmeetings.js:54
+"نص القرار مطلوب":"The decision text is required",  // govmeetings.js:56
+"مفيش محضر — الاجتماع مابيتعتمدش من غير محضر":"There are no minutes — the meeting cannot be approved without minutes",  // govmeetings.js:68
+"نوع التصريح لازم يكون واحد من:":"The permit type must be one of:",  // heavyhaul.js:173
+"مايتديش منحة لنفسك":"Do not grant yourself a permission",  // invaccess.js:37
+"فيه منحة سارية للمستخدم":"The user already has an active grant",  // invaccess.js:41
+"اكتب سبب إلغاء المنحة":"Enter the reason for cancelling the grant",  // invaccess.js:55
+"اسم المستثمر المحتمل مطلوب":"The prospect's name is required",  // invprospects.js:32
+"بيانات التواصل مطلوبة — مستثمر من غير تواصل مش سجل":"Contact details are required — a prospect with no contact is not a record",  // invprospects.js:34
+"مرحلة غير معروفة — المتاح:":"Unknown stage — available:",  // invprospects.js:36
+"الانتقال من «":"Moving from “",  // invprospects.js:55
+"» محتاج سبب مكتوب":"” requires a written reason",  // invprospects.js:55
+"اكتب التاريخ بصيغة YYYY-MM-DD":"Enter the date as YYYY-MM-DD",  // loadconsolidation.js:172
+"من غير شروط دفع — حدد كاش أو آجل قبل قبوله.":"Without payment terms — set cash or credit before accepting it.",  // offers-accept.js:84
+"اختار نوع العميل: فرد أو شركة":"Select the client type: individual or company",  // onboard.js:207
+"اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.":"Enter a valid email, e.g. name@gmail.com — or leave it empty.",  // onboard.js:217
+"المدة بالشهور بين ١ و٦٠":"The duration in months is between 1 and 60",  // opsarchive.js:158
+"اكتب حصص الشركاء — مفيش قايمة فاضية":"Enter the partners' shares — no empty list",  // partnershares.js:38
+"كل صف لازم يكون له كود شريك":"Every row must have a partner code",  // partnershares.js:42
+"متكرر — حصة واحدة لكل شريك":"Duplicate — one share per partner",  // partnershares.js:43
+"نسبة الشريك":"Partner share",  // partnershares.js:46
+"لازم تكون بين ٠ و١٠٠":"Must be between 0 and 100",  // agenttargets.js:45
+"٪ — لازم ١٠٠٪ بالظبط":"% — it must be exactly 100%",  // partnershares.js:51
+"اكتب كود العرض":"Enter the offer code",  // paytermsmatch.js:237
+"مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص":"No partner shares are recorded — distribution needs shares",  // profitdist.js:29
+"٪ — التوزيع محتاج ١٠٠٪":"% — the distribution needs 100%",  // profitdist.js:30
+"المبلغ الموزّع لازم يكون أكبر من صفر":"The distributed amount must be greater than zero",  // profitdist.js:32
+"الوحدة «":"The unit “",  // server.js:635
+"» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية.":"” has no price basis — the offer is priced per ton, pallet or truck.",  // server.js:635
+"النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.":"The trip has a recorded payment. To change it, enter a reason (at least 5 characters) in price_override.",  // server.js:723
+"تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.":"Changing the price needs a written reason (at least 5 characters) in price_override.",  // server.js:727
+"بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.":"The waybill gate has no “closed” mode — a waybill cannot go out without the carrier's insurance. Choose warn or block.",  // server.js:3791
+"dwell_fee_invoice يقبل on أو off بس — ومفيش أي حاجة اتغيرت.":"dwell_fee_invoice accepts on or off only — and nothing was changed.",  // server.js:3813
+"سياسة كلمة المرور:":"Password policy:",  // server.js:3937
+"رقم من ٦ لـ١٢٨":"A number from 6 to 128",  // server.js:3937
+"وحدات السعر: اكتب وحدة واحدة على الأقل":"Price units: enter at least one unit",  // server.js:3938
+"وحدات السعر: اسم الوحدة أطول من ٤٠ حرف":"Price units: the unit name is longer than 40 characters",  // server.js:3938
+"مفيش فاعل محدد — التفعيل بيتطلب حساب مالك أو مدير مالي.":"No actor is identified — activation requires an owner account or a finance manager.",  // vatgate.js:98
+"تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «":"Enabling VAT is for the owner or the finance manager only — the role “",  // vatgate.js:99
+"لازم تأكيد مكتوب بنص مطابق: «":"A written confirmation with the exact text is required: “",  // vatgate.js:103
+"» — مفيش تفعيل بالضغط على مفتاح.":"” — no activation by flipping a switch.",  // vatgate.js:103
+"مفيش رقم تسجيل ضريبي مؤكد في النظام (company_tax_id + tax_no_confirmed) — ممنوع تفعيل ضريبة من غير تسجيل مسجل.":"There is no confirmed tax registration number in the system (company_tax_id + tax_no_confirmed) — VAT cannot be enabled without a recorded registration.",  // vatgate.js:110
+"الرقم الضريبي اللي في الطلب (":"The tax number in the request (",  // vatgate.js:112
+") مختلف عن المسجل في النظام (":" ) differs from the one recorded in the system (",  // vatgate.js:112
+"تاريخ التسجيل الضريبي مطلوب بصيغة YYYY-MM-DD.":"The tax registration date is required as YYYY-MM-DD.",  // vatgate.js:116
+"تاريخ التسجيل في المستقبل (":"The registration date is in the future (",  // vatgate.js:119
+") — التسجيل بيتم قبل التفعيل مش بعده.":" ) — registration happens before activation, not after.",  // vatgate.js:119
+"إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «":"Disabling VAT is for the owner or the finance manager only — the role “",  // vatgate.js:140
+"سبب الإطفاء مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.":"The disabling reason is required (at least 5 characters) — it is recorded in the audit log.",  // vatgate.js:142
+"مقدّم العرض مطلوب":"The bidder is required",  // vipumbrella.js:162
+"إعدادات المظلة ناقصة:":"The umbrella settings are incomplete:",  // vipumbrella.js:178
+"— الميزة مش بتشتغل بأرقام افتراضية":"— the feature does not run on default figures",  // vipumbrella.js:178
+"اكتب كود الطلب ومقدّم العرض":"Enter the request code and the bidder",  // vipumbrella.js:189
+"— مفيش ترسية بأرقام افتراضية":"— no award on default figures",  // vipumbrella.js:193
+"العرض مش صالح للترسية":"The offer is not valid for award",  // vipumbrella.js:196
+"نسب الصرف لازم تجمع ١٠٠٪ (المجموع الحالي":"The payout shares must total 100% (the current total",  // vipumbrella.js:199
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الرحلة غير موجودة":"Trip not found",
@@ -443,7 +521,7 @@ const MAP = {
 "لا توجد شاحنات مملوكة لك ولا تفويض مدفوعات على أي شاحنة":"You have no trucks of your own and no payment authorisation on any truck",
 "سجّل الدخول الأول.":"Sign in first.",
 "العرض لا يزال بانتظار موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.":"The offer is still awaiting management approval. Once approved it becomes a work order.",
-"لوحة الرأس (القاطرة): لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)":"The tractor plate must contain letters and numbers (e.g. ن ق ل 4521)",
+"لوحة الرأس (القاطرة): لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)":"Headboard (tractor): must contain letters and digits (example: N Q L 4521)",
 "لن تبدأ النقلة: رخصة السائق منتهية أو غير مسجلة · الرقم القومي غير مسجل (14 رقماً) · لا توجد صورة وجه معتمدة — على السائق رفع صورته من مستنداته وعلى الأدمن اعتمادها":"The trip cannot start: the driver's licence is expired or not registered · national ID not registered (14 digits) · no approved face photo — the driver uploads their photo from their documents and the admin approves it",
 "قناة التحويل لحسابات العملاء":"Transfer channel for client accounts",
 "الإيميل المسجل على حسابك لا يستقبل رسائل، فلا يوجد كود سيصلك. كلّم الشركة لنحدّث الإيميل أو نفعّل طريقة دخول أخرى.":"The email registered on your account does not receive mail, so no code will reach you. Contact the company to update the email or enable another sign-in method.",
@@ -539,6 +617,29 @@ TPL.push(
   [/^نقطة رقم ([0-9]+): التاريخ لازم YYYY-MM-DD زي 2026-12-16 — عدّله وابعت تاني\.$/,
     (m) => 'Stop ' + m[1] + ': the date must be YYYY-MM-DD, e.g. 2026-12-16 — correct it and resend.']
 );
+
+// ---- 2026-12-31: الشظايا اللي السيرفر بيلزق فيها قايمة أو اسم (١٨ شظية) ----
+// errtext.en() بترفض أي ناتج فيه عربي، فلازم البادئة **وعناصر القايمة** الاتنين إنجليزي.
+const REL_KINDS = { 'شريك': 'partner', 'مالك': 'owner', 'مورد': 'supplier', 'عميل': 'client', 'قريب': 'relative', 'أخرى': 'other' };
+const PROSPECT_STAGES = { 'تم التعريف': 'Introduced', 'اجتماع أول': 'First meeting', 'العناية الواجبة': 'Due diligence', 'شروط مبدئية': 'Indicative terms', 'اتفاق': 'Agreement', 'مرفوض': 'Rejected' };
+const fromT = (cat) => { try { const T = require('./i18n').T[cat] || {}; const o = {}; for (const k of Object.keys(T)) o[k] = T[k][1]; return o; } catch (e) { return {}; } };
+const UNITS_EN = fromT('qty_units'), PERMITS_EN = fromT('permit_options');
+const trItems = (str, map) => String(str).split(/\s*[·,،]\s*/).map((x) => map[x] || x).join(', ');
+const VAT_ROLE_RULE = [/^(تفعيل|إطفاء) ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «(.+?)» مش مسموح\. الأدوار المسموحة: (.+)$/,
+  (m) => (m[1] === 'تفعيل' ? 'Enabling' : 'Disabling') + ' VAT is for the owner or the finance manager only — the role «' + m[2] + '» is not allowed. Allowed roles: ' + m[3]];
+TPL.push(VAT_ROLE_RULE);
+TPL.push([/^نوع العلاقة غير معروفة — المتاح: (.+)$/, (m) => 'Unknown relationship type — available: ' + trItems(m[1], REL_KINDS)]);
+TPL.push([/^مرحلة غير معروفة — المتاح: (.+)$/, (m) => 'Unknown prospect stage — available: ' + trItems(m[1], PROSPECT_STAGES)]);
+TPL.push([/^الانتقال من «(.+?)» لـ«(.+?)» محتاج سبب مكتوب$/, (m) => 'Moving from «' + (PROSPECT_STAGES[m[1]] || m[1]) + '» to «' + (PROSPECT_STAGES[m[2]] || m[2]) + '» needs a written reason']);
+TPL.push([/^الوحدة «(.+?)» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية\.$/, (m) => 'The unit «' + (UNITS_EN[m[1]] || m[1]) + '» has no price basis — the offer is priced by the ton, pallet or truck.']);
+TPL.push([/^لازم تأكيد مكتوب بنص مطابق: «.+?» — مفيش تفعيل بالضغط على مفتاح\.$/, () => 'A written confirmation with matching text is required: «I agree to enabling VAT» — no activation by pressing a key.']);
+TPL.push([/^نوع التصريح لازم يكون واحد من: (.+)$/, (m) => 'The permit type must be one of: ' + trItems(m[1], PERMITS_EN)]);
+TPL.push([/^إعدادات المظلة ناقصة: (.+)$/, (m) => 'The umbrella settings are incomplete: ' + m[1]]);
+TPL.push([/^سياسة كلمة المرور: (\w+) رقم من ٦ لـ١٢٨$/, (m) => 'The password policy: ' + m[1] + ' must be a number from 6 to 128.']);
+TPL.push([/^دور غير معروف: (.+?) — المتاح: (.+)$/, (m) => 'Unknown role: ' + m[1] + ' — available: ' + m[2]]);
+TPL.push([/^الرقم الضريبي اللي في الطلب \((.+?)\) مختلف عن المسجل في النظام \((.+?)\)\.?$/, (m) => 'The tax number in the request (' + m[1] + ') differs from the one recorded in the system (' + m[2] + ').']);
+TPL.push([/^تاريخ التسجيل في المستقبل \((.+?)\) — التسجيل بيتم قبل التفعيل مش بعده\.$/, (m) => 'The registration date is in the future (' + m[1] + ') — registration happens before activation, not after.']);
+
 const KEYS = Object.keys(IDX).sort((a, b) => b.length - a.length);
 let _miss = 0;
 function missLog(msg) {
