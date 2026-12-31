@@ -1,5 +1,13 @@
 'use strict';
 // UJ-PLAN-18.1.1 — ربط فحص تصاريح الخطة بوثائق العربية والسواق بعد الإسناد
+// ٣١ ديسمبر ٢٠٢٦ (أمر main): بوابة أوراق العميل (DOCS-GATE) بتتنادى من transportplans قبل الطلب،
+//   والهارنس ده بيقيس **منطق التصاريح** مش بوابة الأوراق (البوابة عندها تيستاتها). بنستبدل
+//   assertClientDocs بلا حاجز هنا بس — الكود الإنتاجي ما اتلمسش.
+{ const path0 = require('node:path');
+  const rq = require.resolve(path0.join(__dirname, '..', 'reqquote'));
+  const real = require(rq);
+  require.cache[rq] = { id: rq, filename: rq, loaded: true, exports: Object.assign({}, real, { assertClientDocs: () => { } }) };
+}
 const { boot, ok, finish, PLAN } = require('./ujplan-harness.cjs');
 const { p, db } = boot();
 
