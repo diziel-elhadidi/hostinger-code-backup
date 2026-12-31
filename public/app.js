@@ -791,7 +791,13 @@ async function loginByEmailCode() {
       if (stage === 'otp') { if (S.devCode) body.device_code = cells.value(); else body.otp = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'totp') { body.code = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'addmail' || stage === 'addmail-otp') { body.new_email = emIn.value.trim(); if (stage === 'addmail-otp') body.new_email_otp = cells.value(); }
-      await api('login', { method: 'POST', body }); window.__dzOtpPending = null; S.tmpPw = p.value; await boot(); dzLoginNext();
+      await api('login', { method: 'POST', body });
+      // EMP-SEC-01 (٣١ ديسمبر ٢٠٢٦، قرار محمد): بعد الدخول الناجح مفيش أي نسخة من كلمة السر في الذاكرة
+      //   ولا في الـDOM — تفريغ الحقول، وإزالة فورم الدخول بالكامل، ومن غير تخزين الباسورد في متغير.
+      try { p.value = ''; u.value = ''; } catch (_e) {}
+      S.tmpPw = null;
+      try { const _lf = p.closest && p.closest('.login'); if (_lf && _lf.parentNode) _lf.parentNode.removeChild(_lf); } catch (_e) {}
+      await boot(); dzLoginNext();
     } catch (e) { const d = e.data || {};
       if (d.need_staff_email) { stage = d.need_email_otp2 ? 'addmail-otp' : 'addmail'; if (stage === 'addmail-otp') { otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); } else err.textContent = dzSilent(e) ? '' : tr(e.message); draw(); }
       else if (d.need_device_code) { S.devCode = true; stage = 'otp'; otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); }
@@ -11576,12 +11582,17 @@ function twofaWarn() {   // D29: تحذير مسبق قبل أي حركة مال
 }
 function forced2fa() { assistRemove(); twofaSetup(true); }
 function forcePw() {
-  assistRemove(); const m = S.meta; const known = S.tmpPw || ''; const o = h('input', { type: 'password', autocomplete: 'current-password' }), n = h('input', { type: 'password', autocomplete: 'new-password' }), n2 = h('input', { type: 'password', autocomplete: 'new-password' }), err = h('div', { class: 'err' });
+  assistRemove(); const m = S.meta; const n = h('input', { type: 'password', autocomplete: 'new-password' }), n2 = h('input', { type: 'password', autocomplete: 'new-password' }), err = h('div', { class: 'err' });
   const go = async () => { err.textContent = tr(''); if (n.value.length < 16) { err.textContent = tr('كلمة المرور الجديدة 16 حرف على الأقل'); return; } if (n.value !== n2.value) { err.textContent = tr('الكلمتان غير متطابقتين'); return; }
-    try { await api('password', { method: 'POST', body: { old: known || o.value, new: n.value } }); S.tmpPw = null; toast('تم حفظ كلمة المرور'); await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
+    try { await api('password', { method: 'POST', body: { new: n.value } });   // EMP-SEC-01: كلمة جديدة بس (must_change)
+      // EMP-SEC-01: نفس القاعدة على شاشة تغيير كلمة السر — تفريغ الحقول وإزالة الشاشة من الـDOM
+      try { n.value = ''; n2.value = ''; } catch (_e) {}
+      S.tmpPw = null;
+      try { const _cf = n.closest && n.closest('.login'); if (_cf && _cf.parentNode) _cf.parentNode.removeChild(_cf); } catch (_e) {}
+      toast('تم حفظ كلمة المرور'); await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   n2.addEventListener('keydown', e => e.key === 'Enter' && go());
   mount(entryWrap(h('div', { class: 'login' }, h('h1', {}, trf('أهلاً {v}', { v: m.user.name })), h('p', {}, 'دي أول مرة تدخل. اختار كلمة مرور خاصة بيك عشان تكمل.'),
-    known ? null : h('div', { class: 'field' }, h('label', {}, 'كلمة المرور المؤقتة'), o), h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الجديدة (16 حرفًا على الأقل)'), n), h('div', { class: 'field' }, h('label', {}, 'أعد كتابة كلمة المرور الجديدة'), n2), err,
+    h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الجديدة (16 حرفًا على الأقل)'), n), h('div', { class: 'field' }, h('label', {}, 'أعد كتابة كلمة المرور الجديدة'), n2), err,
     h('button', { class: 'btn', onclick: go }, 'حفظ ودخول'), h('button', { class: 'btn ghost', style: 'margin-top:8px;width:100%', onclick: logout }, 'خروج'))));
 }
 async function logout() { if (DRV.sharing) drvStop(true); try { const sub = await pushSub(); if (sub) await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); } catch (e) { console.warn('notify/unsubscribe failed:', (e && e.message) || e); } NTF.unread = 0; try { await api('logout', { method: 'POST' }); } catch {} S.meta = null; S.tmpPw = null; DRV.home = null; for (const t of [trkTimer, PORTAL.timer, DRV.timer, APPL.timer]) clearInterval(t); S.after = null; PORTAL.home = null; if (location.hash) history.replaceState(null, '', location.pathname); showEntry(); }
