@@ -219,7 +219,7 @@ function calcFromSplit(s, pctObj) {
     admin_fee: r2(s.admin),
     // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): العميل بيدفع السعر + الإداري (الإداري فوق السعر، مش جوّاه)
     client_account: r2(s.invoice),
-    diesel_margin: r2(s.comm),
+    diesel_margin: r2(s.dizel_take != null ? s.dizel_take : s.comm),   // P02 (٣١/١٢): هامش ديزل = dizel_take مش العمولة
     truck_take: r2(s.cost_budget),
     // ٢٥ ديسمبر ٢٠٢٦: نسبة التأمين بتتخصم من مبلغ المالك (صفر افتراضيًا → مفيش أثر)
     owner_insurance: r2(s.owner_insurance || 0),
