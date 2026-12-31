@@ -164,8 +164,50 @@ const T = {
   client_report_types: {
     'حادث مروري': ['TRAFFIC_ACCIDENT', 'Traffic accident'],
   },
+  // LIST-I18N-1231 (٣١ ديسمبر ٢٠٢٦): أربع قوايم بيبعتها /api/public ومكانتش في T خالص،
+  // فكل قيمها كانت بترجع en = ar (المسدلة الإنجليزية تفضل عربي). الكود إنجليزي ثابت.
+  transport_types: {
+    'نقل ثقيل': ['HEAVY', 'Heavy transport'],
+    'نقل خفيف': ['LIGHT', 'Light transport'],
+    'جابو': ['JABO', 'Jabo'],
+    'نقل مواي': ['WATER', 'Water transport'],
+    'مقطورة': ['TRAILER', 'Trailer'],
+    'ظلط ونقل مواد': ['GRAVEL_MATERIALS', 'Gravel and materials'],
+    'نقل دولي': ['INTERNATIONAL', 'International transport'],
+  },
+  payment_methods: {
+    'نقدي': ['CASH', 'Cash'],
+    'تحويل بنكي': ['BANK_TRANSFER', 'Bank transfer'],
+    'إنستاباي': ['INSTAPAY', 'InstaPay'],
+    'محفظة إلكترونية': ['EWALLET', 'E-wallet'],
+    'فودافون كاش': ['VODAFONE_CASH', 'Vodafone Cash'],
+    'شيك': ['CHEQUE', 'Cheque'],
+    'مقاصة': ['OFFSET', 'Offset'],
+  },
+  trailer_types: {
+    'ستارة': ['CURTAIN', 'Curtain-side'],
+    'جوانب (صندوق)': ['BOX', 'Box'],
+    'فرش (سطحة)': ['FLATBED', 'Flatbed'],
+    'قلاب': ['TIPPER', 'Tipper'],
+    'مبردة': ['REEFER', 'Refrigerated'],
+    'حاويات': ['CONTAINER', 'Container'],
+    'لوبد (معدات ثقيلة)': ['LOWBED', 'Lowbed (heavy equipment)'],
+    'صهريج': ['TANKER', 'Tanker'],
+    'ناقلة سيارات': ['CAR_CARRIER', 'Car carrier'],
+    'أخرى': ['OTHER', 'Other'],
+  },
+  price_units: {
+    'طن': ['TON', 'Ton'],
+    'كيلو': ['KG', 'Kilogram'],
+    'متر': ['METRE', 'Metre'],
+    'م3': ['CBM', 'Cubic metre'],
+    'لتر': ['LITRE', 'Litre'],
+    'عربية': ['TRUCK', 'Truck'],
+    'بالتة': ['PALLET', 'Pallet'],
+  },
   permit_options: {
     'لا توجد تصاريح': ['NONE', 'No permits required'],
+    'لا تصاريح': ['NONE', 'No permits required'],
     'مطلوب تصريح نقل': ['TRANSPORT', 'Transport permit required'],
     'مطلوب تصريح ميناء': ['PORT', 'Port permit required'],
     'مطلوب تصريح مصنع': ['FACTORY', 'Factory permit required'],
@@ -195,6 +237,13 @@ const T = {
     'فوري': ['IMMEDIATE', 'Due immediately'],
     'بعد التفريغ': ['ON_DELIVERY', 'Due on delivery'],
     'آجل بعدد أيام': ['CREDIT', 'Credit terms'],
+    // LIST-I18N-1231: meta.pay_terms بيبعت مفاتيح إنجليزي (immediate/advance/…)،
+    // فكانت بترجع en = ar. المفاتيح دي بتفضل زي ما هي، والليبل الإنجليزي بيتعرض.
+    'immediate': ['IMMEDIATE', 'Due immediately'],
+    'advance': ['ADVANCE', 'Paid in advance'],
+    'on_delivery': ['ON_DELIVERY', 'Due on delivery'],
+    'credit': ['CREDIT', 'Credit terms'],
+    'credit30': ['CREDIT_30', 'Credit 30 days'],
   },
   truck_types: {
     'تريلا ستارة': ['CURTAIN', 'Curtain-side trailer'],
@@ -210,6 +259,14 @@ const T = {
     'نقل ربع': ['QUARTER', 'Quarter truck'],
     'جامبو': ['JUMBO', 'Jumbo truck'],
     'ونش / رافعة': ['CRANE', 'Crane'],
+    // LIST-I18N-1231 (٣١ ديسمبر ٢٠٢٦): قيم meta.FIXED/DEFAULT_LISTS.truck_types الحقيقية.
+    // كانت T فيها الأسماء القديمة «تريلا …» بس، فـ/api/public كان بيرجّع en = ar للستة دول.
+    'مبردة': ['REEFER', 'Refrigerated'],
+    'ستائر': ['CURTAIN', 'Curtain-side'],
+    'جوانب': ['BOX', 'Box body'],
+    'مسطح': ['FLATBED', 'Flatbed'],
+    'كونتر صب': ['CONTAINER_SUB', 'Container chassis'],
+    'لوبيد': ['LOWBED', 'Lowbed'],
     'أخرى': ['OTHER', 'Other'],
   },
   countries: {

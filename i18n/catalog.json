@@ -8,10 +8,10 @@
    "enum": 1
   },
   "counts": {
-   "total": 19870,
+   "total": 19904,
    "error": 2090,
    "ui": 17379,
-   "enum": 181
+   "enum": 215
   }
  },
  "entries": {
@@ -99524,6 +99524,244 @@
    "ar": "العربية موقوفة — راجع الوثائق",
    "en": "Truck suspended — review its documents",
    "src": "ui"
+  },
+  "enum.TRANSPORT_TYPES.HEAVY": {
+   "ar": "نقل ثقيل",
+   "en": "Heavy transport",
+   "src": "enum",
+   "category": "transport_types",
+   "code": "HEAVY"
+  },
+  "enum.TRANSPORT_TYPES.LIGHT": {
+   "ar": "نقل خفيف",
+   "en": "Light transport",
+   "src": "enum",
+   "category": "transport_types",
+   "code": "LIGHT"
+  },
+  "enum.TRANSPORT_TYPES.JABO": {
+   "ar": "جابو",
+   "en": "Jabo",
+   "src": "enum",
+   "category": "transport_types",
+   "code": "JABO"
+  },
+  "enum.TRANSPORT_TYPES.WATER": {
+   "ar": "نقل مواي",
+   "en": "Water transport",
+   "src": "enum",
+   "category": "transport_types",
+   "code": "WATER"
+  },
+  "enum.TRANSPORT_TYPES.TRAILER": {
+   "ar": "مقطورة",
+   "en": "Trailer",
+   "src": "enum",
+   "category": "transport_types",
+   "code": "TRAILER"
+  },
+  "enum.TRANSPORT_TYPES.GRAVEL_MATERIALS": {
+   "ar": "ظلط ونقل مواد",
+   "en": "Gravel and materials",
+   "src": "enum",
+   "category": "transport_types",
+   "code": "GRAVEL_MATERIALS"
+  },
+  "enum.TRANSPORT_TYPES.INTERNATIONAL": {
+   "ar": "نقل دولي",
+   "en": "International transport",
+   "src": "enum",
+   "category": "transport_types",
+   "code": "INTERNATIONAL"
+  },
+  "enum.PAYMENT_METHODS.CASH": {
+   "ar": "نقدي",
+   "en": "Cash",
+   "src": "enum",
+   "category": "payment_methods",
+   "code": "CASH"
+  },
+  "enum.PAYMENT_METHODS.BANK_TRANSFER": {
+   "ar": "تحويل بنكي",
+   "en": "Bank transfer",
+   "src": "enum",
+   "category": "payment_methods",
+   "code": "BANK_TRANSFER"
+  },
+  "enum.PAYMENT_METHODS.INSTAPAY": {
+   "ar": "إنستاباي",
+   "en": "InstaPay",
+   "src": "enum",
+   "category": "payment_methods",
+   "code": "INSTAPAY"
+  },
+  "enum.PAYMENT_METHODS.EWALLET": {
+   "ar": "محفظة إلكترونية",
+   "en": "E-wallet",
+   "src": "enum",
+   "category": "payment_methods",
+   "code": "EWALLET"
+  },
+  "enum.PAYMENT_METHODS.VODAFONE_CASH": {
+   "ar": "فودافون كاش",
+   "en": "Vodafone Cash",
+   "src": "enum",
+   "category": "payment_methods",
+   "code": "VODAFONE_CASH"
+  },
+  "enum.PAYMENT_METHODS.CHEQUE": {
+   "ar": "شيك",
+   "en": "Cheque",
+   "src": "enum",
+   "category": "payment_methods",
+   "code": "CHEQUE"
+  },
+  "enum.PAYMENT_METHODS.OFFSET": {
+   "ar": "مقاصة",
+   "en": "Offset",
+   "src": "enum",
+   "category": "payment_methods",
+   "code": "OFFSET"
+  },
+  "enum.TRAILER_TYPES.CURTAIN": {
+   "ar": "ستارة",
+   "en": "Curtain-side",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "CURTAIN"
+  },
+  "enum.TRAILER_TYPES.BOX": {
+   "ar": "جوانب (صندوق)",
+   "en": "Box",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "BOX"
+  },
+  "enum.TRAILER_TYPES.FLATBED": {
+   "ar": "فرش (سطحة)",
+   "en": "Flatbed",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "FLATBED"
+  },
+  "enum.TRAILER_TYPES.TIPPER": {
+   "ar": "قلاب",
+   "en": "Tipper",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "TIPPER"
+  },
+  "enum.TRAILER_TYPES.REEFER": {
+   "ar": "مبردة",
+   "en": "Refrigerated",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "REEFER"
+  },
+  "enum.TRAILER_TYPES.CONTAINER": {
+   "ar": "حاويات",
+   "en": "Container",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "CONTAINER"
+  },
+  "enum.TRAILER_TYPES.LOWBED": {
+   "ar": "لوبد (معدات ثقيلة)",
+   "en": "Lowbed (heavy equipment)",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "LOWBED"
+  },
+  "enum.TRAILER_TYPES.TANKER": {
+   "ar": "صهريج",
+   "en": "Tanker",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "TANKER"
+  },
+  "enum.TRAILER_TYPES.CAR_CARRIER": {
+   "ar": "ناقلة سيارات",
+   "en": "Car carrier",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "CAR_CARRIER"
+  },
+  "enum.TRAILER_TYPES.OTHER": {
+   "ar": "أخرى",
+   "en": "Other",
+   "src": "enum",
+   "category": "trailer_types",
+   "code": "OTHER"
+  },
+  "enum.PRICE_UNITS.TON": {
+   "ar": "طن",
+   "en": "Ton",
+   "src": "enum",
+   "category": "price_units",
+   "code": "TON"
+  },
+  "enum.PRICE_UNITS.KG": {
+   "ar": "كيلو",
+   "en": "Kilogram",
+   "src": "enum",
+   "category": "price_units",
+   "code": "KG"
+  },
+  "enum.PRICE_UNITS.METRE": {
+   "ar": "متر",
+   "en": "Metre",
+   "src": "enum",
+   "category": "price_units",
+   "code": "METRE"
+  },
+  "enum.PRICE_UNITS.CBM": {
+   "ar": "م3",
+   "en": "Cubic metre",
+   "src": "enum",
+   "category": "price_units",
+   "code": "CBM"
+  },
+  "enum.PRICE_UNITS.LITRE": {
+   "ar": "لتر",
+   "en": "Litre",
+   "src": "enum",
+   "category": "price_units",
+   "code": "LITRE"
+  },
+  "enum.PRICE_UNITS.TRUCK": {
+   "ar": "عربية",
+   "en": "Truck",
+   "src": "enum",
+   "category": "price_units",
+   "code": "TRUCK"
+  },
+  "enum.PRICE_UNITS.PALLET": {
+   "ar": "بالتة",
+   "en": "Pallet",
+   "src": "enum",
+   "category": "price_units",
+   "code": "PALLET"
+  },
+  "enum.PAY_TERMS.ADVANCE": {
+   "ar": "advance",
+   "en": "Paid in advance",
+   "src": "enum",
+   "category": "pay_terms",
+   "code": "ADVANCE"
+  },
+  "enum.PAY_TERMS.CREDIT_30": {
+   "ar": "credit30",
+   "en": "Credit 30 days",
+   "src": "enum",
+   "category": "pay_terms",
+   "code": "CREDIT_30"
+  },
+  "enum.TRUCK_TYPES.CONTAINER_SUB": {
+   "ar": "كونتر صب",
+   "en": "Container chassis",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "CONTAINER_SUB"
   }
  }
 }

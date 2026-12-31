@@ -48,6 +48,22 @@ module.exports = {
     'كاوتش': ['TIRES', 'Tyres'],
     'تأمين': ['INSURANCE', 'Insurance'],
   },
+  // LIST-I18N-1231 (٣١ ديسمبر ٢٠٢٦): قوايم كانت بتطلع في /api/public بـen = ar
+  // (المسدلة الإنجليزية تفضل عربي). الكود ثابت، والإنجليزي معروض، والعربي مفتاح البحث.
+  client_classes: {
+    'فرد': ['INDIVIDUAL', 'Individual'],
+    'شركة': ['COMPANY', 'Company'],
+  },
+  owner_classes: {
+    'فرد': ['INDIVIDUAL', 'Individual'],
+    'شركة': ['COMPANY', 'Company'],
+    'مكتب': ['OFFICE', 'Office'],
+  },
+  component_bearers: {
+    'العميل': ['CLIENT', 'Client'],
+    'المالك': ['OWNER', 'Owner'],
+    'ديزل': ['DIZIEL', 'Diziel'],
+  },
   party_status: {
     'نشط': ['ACTIVE', 'Active'],
     'غير نشط': ['INACTIVE', 'Inactive'],
@@ -59,6 +75,7 @@ module.exports = {
     'في صيانة': ['IN_MAINTENANCE', 'In maintenance'],
     'موقوف': ['SUSPENDED', 'Suspended'],
     'خارج الخدمة': ['OUT_OF_SERVICE', 'Out of service'],
+    'موقوف': ['SUSPENDED', 'Suspended'],
   },
   driver_status: {
     'نشط': ['ACTIVE', 'Active'],
@@ -99,6 +116,7 @@ module.exports = {
     'مقفلة مالياً': ['FINANCIALLY_CLOSED', 'Financially closed'],
     'ملغاة': ['CANCELLED', 'Cancelled'],
     'مرفوضة من المورد': ['REJECTED_BY_SUPPLIER', 'Rejected by supplier'],
+    'قيد التفاوض': ['NEGOTIATION', 'Under negotiation'],
   },
   yes_no: {
     'نعم': ['YES', 'Yes'],
@@ -489,6 +507,13 @@ module.exports = {
     'فرداني': ['SINGLE_AXLE', 'Single-axle flatbed'],
     'رأس': ['TRACTOR_HEAD', 'Tractor unit'],
     'ديل': ['DELIVERY_VAN', 'Delivery van'],
+    'جامبو': ['JUMBO', 'Jumbo'],
+    'مبردة': ['REEFER', 'Refrigerated'],
+    'ستائر': ['CURTAIN', 'Curtain-side'],
+    'جوانب': ['BOX_SIDES', 'Box body'],
+    'مسطح': ['FLATBED', 'Flatbed'],
+    'كونتر صب': ['CONTAINER_SUB', 'Container chassis'],
+    'لوبيد': ['LOWBED', 'Lowbed'],
   },
   price_units: {
     'متر': ['METRE', 'Metre'],

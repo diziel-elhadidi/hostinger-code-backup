@@ -19675,5 +19675,11 @@ window.I18N_EN={
   "المزود موقوف بالفعل:":"The supplier is already suspended:",
   "العربية مربوطة بالمزود ده بالفعل":"The truck is already linked to this supplier",
   "سبب فك الربط إلزامي":"Unlink reason is required",
-  "العربية موقوفة — راجع الوثائق":"Truck suspended — review its documents"
+  "العربية موقوفة — راجع الوثائق":"Truck suspended — review its documents",
+  "نقل مواي":"Water transport",
+  "م3":"Cubic metre",
+  "بالتة":"Pallet",
+  "advance":"Paid in advance",
+  "credit30":"Credit 30 days",
+  "كونتر صب":"Container chassis"
 };
