@@ -79,18 +79,21 @@ function commissionBaseCfg() {
   } catch (e) { /* الافتراضي */ }
   return 'client';   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الأساس = سعر العميل المتفق قبل الضريبة
 }
-// نسبة العمولة الافتراضية من إعداد المالك — null = مش متسجلة (نرجع لسلسلة الحالة/الافتراضي زي ما كانت)
+// نسبة العمولة الافتراضية من إعداد المالك — لو مش متسجلة بنرجع ٧٪ (قرار محمد ٣١ ديسمبر ٢٠٢٦)
+const DEFAULT_DIESEL_PCT = 0.07;
 function settingsCommissionPct() {
   try {
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨): المفتاح الرسمي بقى `diesel_pct` (١٨٪ من سعر العميل).
     //   `commission_pct` القديم بيفضل شغال كـfallback لو الجديد مش متسجل — صفر تغيير للي مش مسجّل.
+    // قرار محمد ٣١ ديسمبر ٢٠٢٦ (عبر main): الافتراضي **٧٪ ديزل** صريح (مع تأمين ١٣٪ ومالك ٨٠٪) —
+    //   مش `null` بيرجع لمسار تاني بيطلّع رقم مختلف. المسجّل في الإعدادات بيفضل هو الأول.
     const _S = D.getSettings() || {};
     const raw = (_S.diesel_pct != null && _S.diesel_pct !== '') ? _S.diesel_pct : _S.commission_pct;
-    if (raw == null || raw === '') return null;
+    if (raw == null || raw === '') return DEFAULT_DIESEL_PCT;
     const n = +raw;
     if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
   } catch (e) { /* الافتراضي */ }
-  return null;
+  return DEFAULT_DIESEL_PCT;
 }
 
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش أي زيادة في النسبة عند التفاوض.
@@ -650,10 +653,14 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     //   المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل · والتأمين **مش بند على العميل**:
     //   بيتخصم من حساب العربية (المالك). مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · ديزل ١٬٠٠٠.
     if (_costKnown == null) {
-      const _ownerBase = +(P - (P * (+r.comm_pct || 0))).toFixed(2);
-      cost_budget = +(_ownerBase - _insReserved).toFixed(2);
-      dizel_take = +((P + admin) - _ownerBase - agent).toFixed(2);
-      _insReservedOut = _insReserved;
+      // OWNER-NET-80 (٣١ ديسمبر ٢٠٢٦): نفس الموديل لما مفيش سعر مورد مسجّل — المالك ٨٠٪ من السعر،
+      // التأمين ١٣٪، الوكيل ٢٪، الإداري ٣٪ فوق سعر العميل، وديزل = الباقي. قبل كده كان المالك =
+      // السعر − نسبة ديزل − التأمين (صيغة قديمة بتدي رقم مختلف عن نفس الموديل).
+      const _ownerBase = +(P * _truckPct).toFixed(2);
+      cost_budget = _ownerBase;
+      _insReservedOut = ins > 0 ? ins : +(_insPct * P).toFixed(2);
+      if (_insReservedOut < 0) _insReservedOut = 0;
+      dizel_take = +((P + admin) - cost_budget - _insReservedOut - agent).toFixed(2);
     }
     // ديزل = الباقي بعد العربية والتأمين المحجوز (عمولة الوكيل بتتخصم من ديزل نفسه، مش من العربية)
     // ٢٨ ديسمبر ٢٠٢٦ ٩:١٢م (محمد عبر main — الفرع (أ)): التأمين ١٣٪ × P بيتخصم من **حساب العربية**
@@ -687,7 +694,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       const _resPctLegacy = (() => { try { const v = +((require('./db').getSettings() || {}).insurance_reserve_pct); return Number.isFinite(v) && v >= 0 && v < 0.9 ? v : RD.DEFAULT_INSURANCE_RESERVE_PCT; } catch (e) { return RD.DEFAULT_INSURANCE_RESERVE_PCT; } })();
       const _resFixed = (() => { try { const v = +((require('./db').getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { return 0; } })();
       const _resMode = (() => { try { return String((require('./db').getSettings() || {}).insurance_mode || '').trim() === 'fixed' ? 'fixed' : 'percent'; } catch (e) { return 'percent'; } })();
-      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * _resPct).toFixed(2));
+      // OWNER-NET-80 (قرار محمد ٣١ ديسمبر ٢٠٢٦ عبر main، النقلة المرجعية: مورد ٤٩٥٠٠ · عميل ٦١٥٠٠ ⇒
+      //   مالك ٣٩٦٠٠ · تأمين ٦٤٣٥ · وكيل ٩٩٠ · إداري ١٨٤٥ · ديزل ١٦٣٢٠ · قبل الضريبة ٦٣٣٤٥).
+      //   المالك **٨٠٪ من سعر المورد** (مش سعر المورد كامل — ده قرار قديم اتلغى)، والتأمين ١٣٪ والوكيل ٢٪
+      //   من سعر المورد، والإداري ٣٪ فوق سعر العميل، وديزل = الباقي. الهوية: مجموع التوزيع = العميل + الإداري.
+      const _ownerPct = _truckPct;                                  // ٠٫٨٠ افتراضيًا
+      cost_budget = +(_sup * _ownerPct).toFixed(2);
+      _insReservedOut = ins > 0 ? ins : (_resMode === 'fixed' ? _resFixed : +(_sup * (_insPct || _resPct || RD.DEFAULT_INSURANCE_PCT)).toFixed(2));
       if (_insReservedOut < 0) _insReservedOut = 0;
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
       // ديزل = الباقي بعد المالك (بعد خصم الـ٢٠٪) والتأمين والوكيل
