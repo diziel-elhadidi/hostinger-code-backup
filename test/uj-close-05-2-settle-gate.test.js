@@ -33,9 +33,20 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   const T = ses(U, 'cl5');
   const mkOffer = (code) => ins('offers', { code: 'OF-' + code, client: P, status: 'تم الاتفاق', approval: 'معتمد', cargo: 'بضاعة', is_test: 0 });
   const mkOp = (code) => { mkOffer(code); return ins('operations', { code, offer: 'OF-' + code, status: 'تم التسليم', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', supplier_price: 1000, client_price: 1500, c_cur: 'جنيه', is_test: 0, approval: 'معتمد' }); };
-  const mkPod = (code) => ins('attachments', { entity: 'operations', ref_code: code, kind: K.POD_KIND, name: 'pod.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'ops' });
+  // POD-MISSING-TWO-SOURCES (٣٠/١٢/٢٠٢٦): إثبات التسليم المكتمل = صورة POD **وتوقيع المستلم على البوليصة**.
+  // الـfixture القديم كان بيحط الصورة بس، فالبوابة بترفضها POD_MISSING — ده سبب الـ٤ فشل، مش عيب كود.
+  const mkReceiverSig = (code) => {
+    ins('bols', { bol_no: 'BOL-' + code, seal_no: 'S-' + code, verify_code: 'V-' + code, op_code: code, version: 1, status: 'valid', snapshot: '{}', issued_by: 'cl5', issued_at: D.now() });
+    const b = D.db.prepare('SELECT id,version FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(code);
+    if (b) ins('bol_signatures', { bol_id: b.id, version: b.version || 1, role: 'receiver', signer_name: 'مستلم البضاعة', method: 'onsite', signed_at: D.now(), signed_by: 'cl5' });
+    return b && b.id;
+  };
+  const mkPod = (code) => { mkReceiverSig(code); return ins('attachments', { entity: 'operations', ref_code: code, kind: K.POD_KIND, name: 'pod.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'ops' }); }
   const mkLock = (code, amount) => ins('owner_payables', { operation: code, version: 1, currency: 'جنيه', supplier_price: 1000, deductions: 0, amount, status: 'مقفول', locked_at: new Date().toISOString(), locked_by: 'ops' });
-  mkOp('OP-C5-A'); mkOp('OP-C5-B'); mkOp('OP-C5-C'); mkOp('OP-C5-D'); mkOp('OP-C5-E');
+  mkOp('OP-C5-A'); mkOp('OP-C5-B'); mkOp('OP-C5-C'); mkOp('OP-C5-D'); mkOp('OP-C5-E'); mkOp('OP-C5-F');
+  // POD-MISSING-TWO-SOURCES: صورة POD لوحدها مش إثبات مكتمل — لازم توقيع المستلم كمان
+  ins('attachments', { entity: 'operations', ref_code: 'OP-C5-F', kind: K.POD_KIND, name: 'pod.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'ops' });
+  mkLock('OP-C5-F', 500);
   mkPod('OP-C5-B'); mkPod('OP-C5-C'); mkPod('OP-C5-D');
   mkLock('OP-C5-C', 500); mkLock('OP-C5-D', 0); mkLock('OP-C5-E', 500);
   D.bump();
@@ -51,6 +62,8 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ok(x.s === 200 && String((x.j || {}).settle_client_ok) === 'موافق' && !(x.j || {}).owner_warn, 'POD + قفل بمبلغ = ٢٠٠ ومفيش تحذير', { s: x.s, j: x.j });
   x = await go('OP-C5-D');
   ok(x.s === 200 && String((x.j || {}).owner_warn || '') === 'حق صاحب العربية مقفول بصفر', 'قفل بصفر = ٢٠٠ مع تحذير «مقفول بصفر»', { s: x.s, j: x.j });
+  x = await go('OP-C5-F');
+  ok(x.s === 400 && /إثبات تسليم/.test(String((x.j && x.j.error) || '')), 'صورة POD لوحدها (بلا توقيع مستلم) = ٤٠٠ (إثبات التسليم)', { s: x.s, e: (x.j || {}).error, code: (x.j || {}).code });
   let aud = 0; try { aud = Number(D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='settle_client_block_owner'").get().c); } catch (e) { aud = -1; }
   ok(aud >= 1, 'محاولة الإقفال بلا قفل اتسجلت في التدقيق', aud);
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
