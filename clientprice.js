@@ -175,7 +175,10 @@ function buildPrice(input, ctx) {
 
   // (٥) عمولة ديزل — قرار محمد (٢٨ ديسمبر، عبر main): الأساس = **السعر المتفق عليه قبل الضريبة** (مش سعر المورد)،
   //     والعمولة **بتتخصم منه** مش بتتزاد عليه. النسبة ليها التلات مستويات (نقلة > عميل > إعدادات > ٧٪).
-  const commPctR = resolveComponent('commission_pct', c, i.commission_pct, require('./ratedefaults').DEFAULT_COMM_PCT);
+  // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = **الباقي** على سعر النقل — مفيش نسبة بتحسبها. النسبة اتشالت من
+  //   الإعدادات والتجاوزات (commission_pct): الهامش مش بيتعرف من غير التكلفة، وأي نسبة بديلة تبقى تخمين بلبس رقم.
+  //   اللي فاضل هنا رقم النقلة نفسه للعرض، ومش بيدخل أي حساب.
+  const commPctR = { value: (num(i.commission_pct) != null ? +num(i.commission_pct) : +require('./ratedefaults').DEFAULT_COMM_PCT), source: 'none' };
   const rate0 = +commPctR.value;
   // (٦) التأمين — مبلغ على النقلة، ووضعه (سطر صريح/مدفون) معامل
   const insR = resolveComponent('insurance', c, i.insurance, 0);
@@ -232,7 +235,11 @@ function buildPrice(input, ctx) {
     //   العمولة = P − العربية − الوكيل − التأمين = الباقي اللي ديزل بتاخده. الـ١٨٪ **مش أساس** على المسار ده.
     //   بيستخدمه: ownerBase (حالة price_minus_commission) · dizelAndAgent · وعاء الضريبة لما الأساس «عمولة» ·
     //   حجز العمولة (commissionhold) · حصص الشركاء اللي بتقرا commission_amt.
-    commission = +(beforeAdmin - (+supplier || 0) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
+    // ١ يناير ٢٠٢٧ (قرار main): مفيش سعر مورد ⇒ العمولة **null** مش رقم. الباقي كان بيطلع كل سعر العميل
+    //   (٦٠٬٢٧٠ من ٦١٬٥٠٠) — ورقم زي ده بيدخل الضريبة والحصص كأنه عمولة حقيقية.
+    commission = supplier > 0
+      ? +(beforeAdmin - supplier - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2)
+      : null;
     commRate = rate;
     // ٢٩ ديسمبر ٢٠٢٦: سعر متفق عليه بالفعل مايتغيّرش — بس بنقيسه على القاعدة ونعلّم الفرق للمراجعة
     try {
@@ -263,6 +270,16 @@ function buildPrice(input, ctx) {
     adminIncluded = false;
     warnings.push('سعر مبني: الإداري سطر مستقل فوق النولون (' + (Math.round(+adminPctR.value * 1000) / 10) + '٪) — مش جوّه السعر');
   }
+  // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = سعر النقل − سعر المورد − الوكيل − التأمين. الإداري **مش جزء منها**
+  //   (سطر إيراد لوحده على الفاتورة)، والتأمين = القسط المكتوب وإلا احتياطي القاعدة. مفيش سعر مورد ⇒ null.
+  let belowCostLoss = null;
+  { const _agentAmt = +(beforeAdmin * _agentRate).toFixed(2);
+    const _insResid = (+insurance > 0) ? +insurance : +(insuranceReserve || 0);
+    const _resid = (supplier > 0 && beforeAdmin > 0) ? +(beforeAdmin - supplier - _agentAmt - _insResid).toFixed(2) : null;
+    // ١ يناير ٢٠٢٧ (قرار main): الباقي السالب مش عمولة ومش صفر — العمولة null، والخسارة بتتسجل في
+    //   `below_cost_loss` (قيمة موجبة). عمولة سالبة بتقلب وعاء الضريبة وحصة الشريك، والصفر بيخبّي الخسارة.
+    if (_resid != null && _resid < 0) { commission = null; belowCostLoss = +Math.abs(_resid).toFixed(2); }
+    else commission = _resid; }
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
@@ -288,7 +305,8 @@ function buildPrice(input, ctx) {
   }
 
   // نصيب المالك — قرار محمد 282143390: سعر المورد بالظبط، وأي مكوّن «على المالك» بيتخصم منه
-  const ownerBase = ownerShare === 'supplier_price' ? +supplier.toFixed(2) : +(beforeAdmin - commission).toFixed(2);
+  // عمولة null (ناقص سعر مورد) ⇒ مفيش خصم عمولة من نصيب المالك — مايتحسبش على صفر مضلِّل
+  const ownerBase = ownerShare === 'supplier_price' ? +supplier.toFixed(2) : (commission == null ? +beforeAdmin.toFixed(2) : +(beforeAdmin - commission).toFixed(2));
   const ownerTake = +Math.max(0, ownerBase - ownerBorne).toFixed(2);
   // الباقي لديزل والوكيل = اللي قبل الضريبة − المالك − التأمين (تمرير لشركة التأمين) − اللي ديزل متحمّلة
   // الباقي بيتحسب من نصيب المالك الأصلي (ownerBase): المكوّن اللي على المالك بيتخصم من نصيبه هو، ومابيزوّدش نصيب ديزل
@@ -316,7 +334,7 @@ function buildPrice(input, ctx) {
     hand_price: handPrice,
     components,
     supplier_price: +supplier.toFixed(2),
-    commission, commission_pct: +commRate, commission_rate_nominal: +rate0, commission_step_pct: _step, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'gross_up'), admin_included_in_price: adminIncluded,
+    commission, below_cost_loss: belowCostLoss, commission_pct: +commRate, commission_rate_nominal: +rate0, commission_step_pct: _step, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'gross_up'), admin_included_in_price: adminIncluded,
     client_price: beforeAdmin,          // سعر العميل قبل الإداري (نفس معنى client_price في compute)
     admin, invoice_before_vat: invoiceBeforeVat, vat, total,
     owner_share: ownerShare, owner_take: ownerTake, dizel_and_agent: dizelAndAgent,
@@ -376,7 +394,8 @@ function setOverride(scope, ref, component, value, reason, u) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   if (!['trip', 'client'].includes(String(scope))) throw bad('النطاق لازم يكون trip أو client');
   if (!String(ref || '').trim()) throw bad('رقم النقلة أو كود العميل مطلوب');
-  if (!COMPONENTS.includes(String(component)) && !['commission_pct', 'admin_pct', 'vat_rate'].includes(String(component))) throw bad('مكوّن غير معروف: ' + component);
+  // ١ يناير ٢٠٢٧: commission_pct اتشال — العمولة بقت الباقي، مفيش نسبة تتظبط من هنا.
+  if (!COMPONENTS.includes(String(component)) && !['admin_pct', 'vat_rate'].includes(String(component))) throw bad('مكوّن غير معروف: ' + component);
   const n = num(value);
   if (n == null || n < 0) throw bad('القيمة لازم تكون رقم صفر أو أكتر');
   const why = String(reason || '').trim().slice(0, 300);
@@ -406,7 +425,7 @@ function setDefaults(map, u) {
   const cur = settingsDefaults();
   const next = Object.assign({}, cur);
   for (const [k, v] of Object.entries(map || {})) {
-    if (!COMPONENTS.includes(k) && !['commission_pct', 'admin_pct', 'vat_rate'].includes(k)) continue;
+    if (!COMPONENTS.includes(k) && !['admin_pct', 'vat_rate'].includes(k)) continue;   // ١ يناير ٢٠٢٧: commission_pct اتشال
     const n = num(v);
     if (n == null || n < 0) continue;
     next[k] = n;

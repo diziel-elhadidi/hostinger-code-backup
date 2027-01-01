@@ -49,7 +49,9 @@ const at = (o, k) => four(o).find((x) => x.key === k) || {};
 
 console.log('— ١) النقلة اللي عليها نولون متفق عليه زي ما هي —');
 eq(L.client_price, 45800, 'القديمة: ٣٠ × ١٥٠٠ + ٨٠٠ بياتات = ٤٥٬٨٠٠ (زي قبل التغيير)');
-eq(L.client_price_source, 'clientprice', 'سعر العميل جاي من الدالة الواحدة');
+// ١ يناير ٢٠٢٧ — تسمية مصدر سعر العميل اتغيّرت في `clientprice.js:292` لـ`agreed_offer` / `hand_price` / `components`.
+//   النقلة دي نولونها مكتوب ⇒ `hand_price`.
+eq(L.client_price_source, 'hand_price', 'سعر العميل جاي من الدالة الواحدة (مصدره hand_price)');
 eq((L.cp_warnings || []).filter((w) => /المتحمّل مش متسجل/.test(w)).length, 0, 'القديمة: مفيش تحذير متحمّل');
 
 console.log('— ٢) الأربعة: اللي على العميل بس —');
@@ -70,22 +72,26 @@ ok(/مصاريف تحميل/.test(((NB.cp_warnings || []).filter((w) => /الم�
 console.log('— ٤) سطور الفاتورة —');
 const lines = (INV.linesFor(N).lines || []).map((l) => [l.description, l.line_total, l.description_en]);
 const has = (d) => lines.some((l) => l[0] === d);
-ok(has('عطلة تحميل'), 'سطر «عطلة تحميل»');
-ok(has('عطلة تفريغ'), 'سطر «عطلة تفريغ»');
+// ٢٥ ديسمبر ٢٠٢٦ (`DWELL-FEE-NOT-INVOICED` — قرار محمد عبر main): العطلة في الفاتورة من مصدر واحد بس (dwell)،
+//   وسطر العطلة القديم (`c_det`) اتشال من الفاتورة عشان مايتحسبش مرتين (`invoices.js:349-352`). مفتاح
+//   `dwell_fee_invoice` مقفول افتراضيًا ⇒ صفر سطور عطلة، والمكوّنات على العميل بتظهر كقيمة نقل إجمالية.
+ok(!has('عطلة تحميل') && !has('عطلة تفريغ'), 'مفيش سطر «عطلة تحميل» ولا «عطلة تفريغ» — العطلة من dwell بس (DWELL-FEE-NOT-INVOICED، ٢٥ ديسمبر)', lines.map((l) => l[0]));
 ok(!has('مصاريف تحميل'), 'مفيش سطر «مصاريف تحميل» (على الشركة)');
 ok(!has('مصاريف تفريغ'), 'مفيش سطر «مصاريف تفريغ» (على المورد)');
 ok(lines.every((l) => l[2] && !/[\u0600-\u06FF]/.test(l[2])), 'كل سطر ليه وصف إنجليزي نضيف', lines.map((l) => l[2]).slice(0, 3));
 
 console.log('— ٥) التلات حالات —');
-eq(L.cp_client_price_source || (require('../clientprice').fromOperation({ c_rate: 1500, qty: 30 }, {}).client_price_source), 'agreed_rate', 'نولون مسجّل ⇒ agreed_rate');
+// ١ يناير ٢٠٢٧ (قرار محمد عبر main): الهامش مش بيتعرف من غير التكلفة ⇒ مفيش سعر مورد = «غير مكتملة»،
+//   ومفيش نسبة بديلة ولا تسميات قديمة (`agreed_rate` / `supplier_plus_commission`). المحرك نفسه بيسعّر
+//   النولون المتفق عليه من مساره (compute.js:433)، والدالة بترفض تبنيه من غير تكلفة.
+ok(L.client_price_source === 'hand_price', '(٥) المحرك: النقلة اللي عليها نولون متفق مصدرها hand_price', L.client_price_source);
 {
   const q = require('../clientprice').fromOperation({ c_rate: 1500, qty: 30 }, {});
-  eq(q.client_price, 45000, 'عرض مقبول/نولون مسجّل: سعر العميل = ٣٠ × ١٥٠٠ = ٤٥٬٠٠٠');
+  ok(q.ok === false && q.client_price === 0, '(٥) من غير سعر مورد الدالة بترجّع «غير مكتملة»: ok=false وسعر صفر', { ok: q.ok, cp: q.client_price });
 }
 {
   const p = require('../clientprice').fromOperation({ supplier_price: 30000, qty: 30 }, {});
-  eq(p.client_price_source, 'supplier_plus_commission', 'مفيش نولون ⇒ بناء من المورد + العمولة');
-  ok(p.client_price > 30000, 'سعر العميل محسوب من المورد + العمولة + الإضافات', p.client_price);
+  ok(p.ok === true && p.client_price > 30000, '(٥) بسعر المورد الدالة بتبني السعر من التكلفة', { ok: p.ok, cp: p.client_price });
 }
 eq(NR.client_price, (require('../clientprice').fromOperation({ supplier_price: 30000, qty: 30 }, {}).client_price), 'نقلة من غير نولون على المحرك بتساوي الدالة الواحدة');
 

@@ -551,16 +551,6 @@ function normalizePrice(f) {
   if (perTon) return units ? r2n(p * units) : null;
   return p;
 }
-
-// ============================================================================
-// CURRENCY_MISMATCH (قرار محمد ١ يناير ٢٠٢٧، عبر main): نقلة بعملتين مسجلتين ومختلفتين
-//   (عملة حساب العميل ≠ عملة حساب المورد) ⇒ رفض صريح، **مفيش تحويل تلقائي** — سعر الصرف مش
-//   موجود في أي مصدر عندنا، فالتحويل كان هيبقى رقم مخترع.
-//   المصدر: offers.currency / offers.s_currency (النقلة operations مالهاش أعمدة عملة — بتشاور على
-//   الطلب بعمود offer، فبنقرا من الطلب؛ ولو الكود نفسه طلب بنقرا منه على طول).
-//   الشرط: عملتين **مسجلتين ومختلفتين**. عملة المورد فاضية = بيحاسب بالجنيه (زي hint في meta.js).
-//   دالة واحدة للفحص عشان الحارس يبقى واحد: pricelayer.splitPrice وtripsplit.splitOf بيستخدموها.
-// ============================================================================
 const CURRENCY_MISMATCH_MSG = 'عملة العميل مختلفة عن عملة المورد — وحّد العملة قبل اتفاق السعر';
 function currencyConflict(operation) {
   const code = operation ? String(operation).trim() : '';
@@ -591,19 +581,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const o = opts || {};
   const P = +price;
   if (!(P > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
-
-  // ==========================================================================
-  // CURRENCY_MISMATCH (قرار محمد ١ يناير ٢٠٢٧، عبر main): نقلة بعملتين مسجلتين ومختلفتين
-  //   (عملة حساب العميل ≠ عملة حساب المالك) ⇒ رفض صريح برسالة واضحة لحد ما العملة تتوحّد.
-  //   **مفيش تحويل تلقائي** — سعر الصرف مش موجود في أي مصدر عندنا، فالتحويل كان هيبقى رقم مخترع.
-  //   الشرط: عملتين **مسجلتين ومختلفتين**. عملة المالك فاضية = المورد بيحاسب بالجنيه (زي ما الـhint
-  //   في meta.js بيقول) فمفيش تعارض. الحارس ده إضافة لجوار حارس العروض الموجود (quotes.js:60 sameCur)
-  //   ومش بديل عنه — العروض ليها مسارها وهي مسجّلة عندها.
-  // ==========================================================================
+  // حارس تعارض العملة (من برود): عملة العميل مختلفة عن عملة المورد ⇒ مفيش توزيع على عملتين.
   const _cf = currencyConflict(o.operation);
-  if (_cf) {
-    return { ok: false, code: 'CURRENCY_MISMATCH', price: P, currency: _cf.currency, s_currency: _cf.s_currency, message: _cf.message };
-  }
+  if (_cf) return { ok: false, code: 'CURRENCY_MISMATCH', price: P, currency: _cf.currency, s_currency: _cf.s_currency, message: _cf.message };
   const MR = require('./moneyrule');
   const RD = require('./ratedefaults');
   const r0 = ratesFor(caseKey);
@@ -630,25 +610,25 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const owner = +cost > 0 ? +(+cost).toFixed(2) : null;
   const B = owner != null ? null : P;                       // مفيش سعر مالك: الأساس = سعر النقل
   const s = owner != null
-    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 })
+    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase })
     : (() => {
         // مفيش سعر مالك مسجّل: نبني من الأساس B = P بالمالك = B × نسبة المالك
         const c = MR.cfg(cfgOver);
         const own = +((B * c.owner)).toFixed(2);
-        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
+        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase });
       })();
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
   const insReserved = ins > 0 ? ins : s.insurance_reserve;
   const dieselTotal = ins > 0 ? +((P + s.admin) - s.owner - ins - s.agent).toFixed(2) : s.diesel;
-  // ١ يناير ٢٠٢٧ (قرار main): الموديل مابيسمحش بديزل سالب. لو القسط المكتوب أكبر من سطر الـ١٣٪،
-  //   الفرق بيتحمّله ديزل من نصيبها — وبيتسجل صريح (PRICE_BELOW_COST) مع المبلغ اللي بتدفعه.
+  // ١ يناير ٢٠٢٧ (من برود): الموديل مابيسمحش بديزل سالب. لو القسط المكتوب أكبر من سطر الـ١٣٪،
+  //   الفرق بيتحمّله ديزل من نصيبها وبيتسجل صريح (PRICE_BELOW_COST).
   const _dizelShort = dieselTotal < 0 ? +(-dieselTotal).toFixed(2) : 0;
   const oi = ownerInsuranceCfg();
   const cargoValue = +((o.cargoValue) > 0 ? +o.cargoValue : 0);
   const oiBaseAmt = oi.base === 'cargo' ? cargoValue : s.pre_vat;
   const owner_insurance = oi.pct > 0 ? +((oiBaseAmt * oi.pct).toFixed(2)) : 0;
-  const owner_net = +(s.owner - owner_insurance).toFixed(2);   // s.owner بقى صافي بعد مصاريف العربية (EXPENSES-ON-TRUCK)
+  const owner_net = +(s.owner - owner_insurance).toFixed(2);
   if (owner_insurance > s.owner) {
     return { ok: false, code: 'OWNER_INSURANCE_OVER_SHARE', case: r0.key, price: P, owner_insurance, cost_budget: s.owner, owner_net,
       message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + s.owner + ' — راجع النسبة أو الأساس قبل أي حساب' };
@@ -668,6 +648,15 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       message_en: 'Customer price ' + P + ' is below (owner ' + owner + ' + agent ' + s.agent + ' + insurance ' + insReserved + ') — passed with a warning' };
     try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'pricelayer.js:619' });}
   }
+  // ١ يناير ٢٠٢٧ (من برود): حالة مستقلة — القسط المكتوب أكبر من سطر الـ١٣٪ ⇒ ديزل بتتحمّل الفرق.
+  if (!warn && ins > 0 && _dizelShort > 0) {
+    warn = { code: 'PRICE_BELOW_COST', case: r0.key, label: r0.label, operation: (o.operation || null),
+      price: P, supplier: owner, agent: s.agent, admin: s.admin, shortfall: _dizelShort, dizel_take: dieselTotal,
+      insurance: ins, insurance_line: s.insurance_reserve, paid_by: 'dizel',
+      message: 'القسط المكتوب ' + ins + ' أكبر من سطر التأمين ' + s.insurance_reserve + ' — ديزل بتتحمّل فرق ' + _dizelShort + ' من نصيبها',
+      message_en: 'Recorded premium ' + ins + ' exceeds the insurance line — diesel absorbs ' + _dizelShort };
+    try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
+  }
   return {
     ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat,
     // ١ يناير ٢٠٢٧ (invoice-admin-not-twice-1229): `invoice` = توزيع الدالة نفسه (النولون + الإداري)
@@ -684,14 +673,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // comm = صافي العمولة بعد التأمين المحجوز فعلاً (القسط المكتوب بيكسب على النسبة)
     // ٣١ ديسمبر ٢٠٢٦ (انحدار rates-3-5-2): مع قسط مكتوب، dieselTotal هو الباقي بعد المالك
     // والقسط والوكيل **بعد** ما الإداري اتضاف للسعر — فخصم الإداري تاني كان بيدّي −٢٠٠ بدل ١٠٠.
-    comm: ins > 0 ? dieselTotal : s.commission_net, agent: s.agent, dizel_take: dieselTotal, owner_gross: s.owner_gross, owner_expenses: s.owner_expenses,
+    comm: ins > 0 ? dieselTotal : s.commission_net, agent: s.agent, dizel_take: dieselTotal,
     // ٣١ ديسمبر ٢٠٢٦ (قرار main): عمولة القاعدة (النسبة × سعر العميل) منفصلة عن صافي ديزل.
     commission_amt: r2(P * cfgOver.diesel),
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,
-    // ١ يناير ٢٠٢٧ (تشخيص main على 60c4a96f02): الـ«متحمّل» بيتكلم عن **القسط المكتوب** بس.
-    //   في الموديل المعتمد سطر الـ١٣٪ حصة زي المالك والوكيل — مش متخصوم من حد؛ فاللي بيتحمّل حاجة
-    //   هو ديزل بس لما يكون فيه قسط **مكتوب** على النقلة (بيتسوّى جوّه نصيبها). من غير قسط ⇒ مفيش متحمّل.
-    insurance_reserved: insReserved, insurance_bearer: ins > 0 ? 'dizel' : null,
+    insurance_reserved: insReserved, insurance_bearer: insReserved > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net,
     base_b: s.base_b, commission_net: s.commission_net, model: 'b-owner-80',
   };

@@ -406,7 +406,13 @@ function dwellInvoiceLine(o) {
 // وعلامة «في انتظار تأكيد المبلغ» طول ما المبلغ مش متأكد. اللي «على الشركة» مش على فاتورة العميل.
 // الإداري والعمولة مش بيتحسبوا عليها — أساسهم سعر العميل المتفق، مش المصاريف.
 const EXPENSE_PENDING_NOTE = 'في انتظار تأكيد المبلغ';
-function customerExpenses(o) {
+
+// ١ يناير ٢٠٢٧: وصف إنجليزي لسطر المصروف — الفاتورة لازم تطلع كاملة بالإنجليزي (كانت description_en: null).
+const EXPENSE_PENDING_NOTE_EN = 'amount pending confirmation';
+const EXPENSE_KIND_EN = { 'مصاريف تحميل': 'Loading fees', 'مصاريف تفريغ': 'Unloading fees', 'عطلة تحميل': 'Loading detention',
+  'عطلة تفريغ': 'Unloading detention', 'رسوم طريق': 'Road tolls', 'بوليصة ورقية': 'Paper waybill', 'نقل داخلي': 'Internal transfer',
+  'مصاريف أخرى': 'Other expenses', 'أخرى': 'Other expenses' };
+function expenseKindEn(kind) { const k = String(kind || '').trim(); return EXPENSE_KIND_EN[k] || 'Customer expense'; }function customerExpenses(o) {
   try {
     const offer = o && (o.offer || o.offer_code);
     if (!offer) return [];
@@ -552,7 +558,7 @@ function linesFor(o) {
   let lines = out;
   let subtotal = sub0;
   if (Math.abs(sum0 - sub0) > 0.01) {
-    lines = [{ description: 'قيمة النقل (الإجمالي المحسوب على النقلة)', qty: null, unit: null, unit_price: null, line_total: sub0 }];
+    lines = [{ description: 'قيمة النقل (الإجمالي المحسوب على النقلة)', description_en: 'Transport freight (total as calculated on the trip)', qty: null, unit: null, unit_price: null, line_total: sub0 }];
   }
   // سطر العطلة الوحيد (لو المفتاح مفتوح) — بعد أي إعادة بناء للسطور عشان مايتشالش
   { const _dl = dwellInvoiceLine(o); if (_dl) { lines = lines.concat([_dl]); subtotal = r2(subtotal + _dl.line_total); } }
@@ -564,7 +570,9 @@ function linesFor(o) {
     if (!(_amt > 0)) continue;
     const _pending = !(Number(_e.confirmed) > 0);
     const _desc = String(_e.kind || 'مصروف') + (_pending ? ' — ' + EXPENSE_PENDING_NOTE : '');
-    lines = lines.concat([{ description: _desc, description_en: null, qty: 1, unit: 'بند', unit_price: _amt, line_total: _amt }]);
+    const _descEn = expenseKindEn(_e.kind);
+    // ١ يناير ٢٠٢٧: سطر المصروف كان بيطلع من غير وصف إنجليزي ⇒ فاتورة ناقصة لأي عميل إنجليزي.
+    lines = lines.concat([{ description: _desc, description_en: _descEn + (_pending ? ' — ' + EXPENSE_PENDING_NOTE_EN : ''), qty: 1, unit: 'بند', unit_price: _amt, line_total: _amt }]);
     subtotal = r2(subtotal + _amt);
   }
   if (adminAmt > 0) {
@@ -576,7 +584,7 @@ function linesFor(o) {
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
   // عشان مايتشالش، وبيزيد الإجمالي اللي العميل بيدفعه، ومن غير أي عمولة عليه (pricelayer).
   if (_pbFee > 0) {
-    lines = lines.concat([{ description: 'رسم بوليصة ورقية', qty: 1, unit: 'نسخة', unit_price: _pbFee, line_total: _pbFee }]);
+    lines = lines.concat([{ description: 'رسم بوليصة ورقية', description_en: 'Paper waybill fee', qty: 1, unit: 'نسخة', unit_price: _pbFee, line_total: _pbFee }]);
     subtotal = r2(subtotal + _pbFee);
   }
   // ٢٩ ديسمبر ٢٠٢٦ (main ١:١١ص — قرار محمد «دالة واحدة والكل يقرا منها»): الفاتورة بتفصّل سطورها،

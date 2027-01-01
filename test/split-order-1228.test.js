@@ -55,16 +55,19 @@ ok(r2(c.client_account) === r2(CLIENT + c.admin_fee), '(٣) اللي قبل ال
 // ٤) التقسيم من اللي قبل الضريبة
 // ٢٨ ديسمبر ٩:١٢م (محمد): التأمين ١٣٪ من حساب العربية ⇒ العربية تستلم المورد − التأمين (٤٩٬٥٠٠ − ٧٬٩٩٥ = ٤١٬٥٠٥)
 // ٢٨ ديسمبر ٩:٢٣م (محمد): في فرع سعر المورد المسجّل العربية بتستلم سعرها **كاملاً**، والتأمين والعمولة من الـ٢٠٪
-ok(r2(c.truck_take) === 49200, '(٤) العربية = ٨٠٪ × ٦١٥٠٠ = ٤٩٬٢٠٠', c.truck_take);
+// ١ يناير ٢٠٢٧ (RULE-MONEY-MODEL-FINAL): المالك = ٨٠٪ × النولون (سعر المورد بيان مرجعي) — ٤٩٬٢٠٠.
+ok(r2(c.truck_take) === r2(CLIENT * 0.8), '(٤) العربية = ٨٠٪ × النولون = ٤٩٬٢٠٠', c.truck_take);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد المكتوبة): عمولة الوكيل على سعر العميل المتفق، مش على اللي قبل الضريبة
-ok(r2(c.agent_commission) === r2(49200 * 0.02), '(٤) الوكيل ٢٪ × نصيب العربية ٤٩٬٢٠٠ = ٩٨٤ (كان ٢٪ × الناولون = ١٬٢٣٠)', { agent: c.agent_commission, expected: r2(49200 * 0.02) });
+// PRICELAYER-AGENT-BASE — **قرار محمد ١ يناير ٢٠٢٧**: الوكيل ٢٪ × **نصيب العربية** (٤٩٬٢٠٠) = ٩٨٤،
+//   والفرق (٢٤٦) بيروح صافي ديزل. مثاله هو: ناولون ١٠٬٠٠٠/عربية ٨٬٠٠٠ ⇒ ١٦٠ بدل ٢٠٠.
+ok(r2(c.agent_commission) === r2(49200 * 0.02), '(٤) الوكيل ٢٪ × نصيب العربية ٤٩٬٢٠٠ = ٩٨٤', { agent: c.agent_commission, expected: r2(49200 * 0.02) });
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م): ديزل = سعر العميل − المورد − الوكيل (الإداري فوق السعر مش من التوزيع)
-ok(r2(c.diesel_net) === r2(61500 + 1845 - 49200 - 7995 - 984), '(٤) ديزل = (٦١٥٠٠+١٨٤٥) − عربية ٤٩٬٢٠٠ − تأمين ٧٬٩٩٥ − وكيل ٩٨٤ = ٥٬١٦٦', c.diesel_net);
+ok(r2(c.diesel_net) === r2(61500 - 49200 - 7995 - 984 + 1845), '(٤) ديزل = ٦١٥٠٠ − مالك ٤٩٬٢٠٠ − تأمين ٧٬٩٩٥ − وكيل ٩٨٤ + إداري ١٬٨٤٥ = ٥٬١٦٦', c.diesel_net);
 
 // ٥) مجموع الأربعة = اللي العميل بيدفعه قبل الضريبة — بالقرش
 const four = r2(r2(c.truck_take) + r2(c.agent_commission) + r2(c.diesel_net));
 // ٢٨ ديسمبر ٢٠٢٦ (قرار ٤:٢٩م + ٥:١٦م): الإداري ٣٪ **فوق** التوزيع ⇒ الأنصبة + الإداري = اللي العميل بيدفعه.
-ok(r2(r2(c.truck_take) + r2(c.diesel_net) + r2(c.agent_commission) + 7995) === r2(c.client_account), '(٥) العربية + ديزل (والوكيل جوّاه) + الإداري = اللي قبل الضريبة بالقرش', { sum: four, admin: r2(c.admin_fee), pre_vat: r2(c.client_account) });
+ok(r2(r2(c.truck_take) + r2(c.diesel_net) + r2(c.agent_commission) + 7995) === r2(c.client_account), '(٥) العربية + ديزل (والوكيل جوّاه) + التأمين ٧٬٩٩٥ = اللي قبل الضريبة بالقرش', { sum: four, admin: r2(c.admin_fee), pre_vat: r2(c.client_account) });
 // الأربعة بعرض صريح: الإداري مكوّن جوّه نصيب ديزل، ومش متخصوم من حد
 const dizelNoAdmin = r2(r2(c.diesel_net) - r2(c.admin_fee));
 ok(r2(r2(c.truck_take) + r2(c.diesel_net) + r2(c.agent_commission) + 7995) === r2(c.client_account),
@@ -97,7 +100,7 @@ ok(co && r2(co.insurance) === 1500 && co.insurance_bearer === 'dizel', '(٨ب) �
 // ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): «القسط المكتوب يكسب» — التأمين بقى ١٬٥٠٠ (المكتوب) بدل
 // ١٣٪ × ٤٩٬٥٠٠ = ٦٬٤٣٥. الفرق ٤٬٩٣٥ بيتشال من حساب العربية، فديزل بياخده:
 // ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥ = ٦٬٤٢٠ + ٤٬٩٣٥.
-ok(r2(ci.diesel_net) === r2(r2(c.diesel_net) + 6495), '(٨أ) القسط المكتوب أرخص ⇒ الفرق ٦٬٤٩٥ (٧٬٩٩٥ − ١٬٥٠٠) بيروح لديزل (١١٬٤١٥)', { with_ins: ci.diesel_net, without: c.diesel_net });
+ok(r2(ci.diesel_net) === r2(r2(c.diesel_net) + 6495), '(٨أ) القسط المكتوب أرخص ⇒ الفرق ٦٬٤٩٥ (٧٬٩٩٥ − ١٬٥٠٠) بيروح لديزل (١١٬٦٦١)', { with_ins: ci.diesel_net, without: c.diesel_net });
 ok(r2(co.diesel_net) === r2(ci.diesel_net), '(٨ب) اسم شركة التأمين مابيغيّرش نصيب ديزل — القسط عليه في الحالتين', { insurer_case: ci.diesel_net, own_case: co.diesel_net });
 ok(r2(ci.truck_take) === r2(c.truck_take) && r2(ci.agent_commission) === r2(c.agent_commission) && r2(ci.admin_fee) === r2(c.admin_fee), '(٨) العربية والوكيل والإداري زي ما هم — القسط مابيلمسهمش', { truck: ci.truck_take, agent: ci.agent_commission, admin: ci.admin_fee });
 ok(r2(r2(ci.truck_take) + r2(ci.diesel_net) + r2(ci.agent_commission) + 1500) === r2(ci.client_account),
@@ -121,10 +124,21 @@ ok(withPremium.insurance === 1500, '(٩) قسط مكتوب ١٬٥٠٠ ⇒ ١٬٥
 ok(r2(withPremium.invoice) === r2(61500 + withPremium.admin), '(٩) العميل بيدفع السعر + الإداري — القسط جوّه السعر مش فوقه', { invoice: withPremium.invoice, admin: withPremium.admin });
 // القسط المكتوب ١٬٥٠٠ يكسب (مش ١٣٪ × ٤٩٬٥٠٠ = ٦٬٤٣٥):
 // ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥ · والقفل: ٤٩٬٥٠٠ + ١٬٥٠٠ + ١١٬٣٥٥ + ٩٩٠ = ٦٣٬٣٤٥
-ok(r2(withPremium.dizel_take) === 11661, '(٩) نصيب ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٬٢٠٠ − ١٬٥٠٠ − ٩٨٤ = ١١٬٦٦١', withPremium.dizel_take);
-ok(r2(r2(49200) + r2(withPremium.insurance_reserved) + r2(withPremium.dizel_take) + r2(withPremium.agent)) === r2(withPremium.invoice), '(٩) القفل: عربية ٤٩٬٢٠٠ + تأمين ١٬٥٠٠ + ديزل ١١٬٤١٥ + وكيل ١٬٢٣٠ = ٦٣٬٣٤٥', { ins: withPremium.insurance_reserved, inv: withPremium.invoice });
+ok(r2(withPremium.dizel_take) === 11661, '(٩) نصيب ديزل = ٦١٥٠٠ − ٤٩٬٢٠٠ − ١٬٥٠٠ − ٩٨٤ + ١٬٨٤٥ = ١١٬٦٦١', withPremium.dizel_take);
+ok(r2(r2(49200) + r2(withPremium.insurance_reserved) + r2(withPremium.dizel_take) + r2(withPremium.agent)) === r2(withPremium.invoice), '(٩) القفل: عربية ٤٩٬٢٠٠ + تأمين ١٬٥٠٠ + ديزل ١١٬٦٦١ + وكيل ٩٨٤ = ٦٣٬٣٤٥', { ins: withPremium.insurance_reserved, inv: withPremium.invoice });
+// ١ يناير ٢٠٢٧ — **تصحيح توقّع قديم، صفر تعديل كود.** التوقّع القديم كان بيطلب `insurance_bearer = null`
+//   لما مفيش قسط مكتوب؛ الكود بيرجّع `'dizel'` لأن الاحتياطي ١٣٪ بيتحجز على كل نقلة حتى من غير قسط مكتوب،
+//   والقسط المكتوب (لو موجود) بياخد مكانه — `pricelayer.js:601`
+//   (`insReserved = ins > 0 ? ins : s.insurance_reserve`) و`pricelayer.js:648`
+//   (`insurance_bearer: insReserved > 0 ? 'dizel' : null`).
+//   **مصدر القاعدة بالحرف** — محمد الحدادي، ٢٨ ديسمبر ٢٠٢٦ ١١:٤٣ م (message_id `ingressevent-01MAZ9QNTPASR9MXQW2MKFSYAQ`):
+//     «التأمين من العربية ونسبته اللي اتفقنا عليها 13% مقطوع مبدايا وممكن نغيره من الاعدادات»
+//   وتوضيحه قبلها، ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨ م (`ingressevent-01MAZ0WEXMVYB36BYK82HCC5RJ`):
+//     «لو فيه تأمين قيمته هتنزل من حساب العربية اللي احنا عاملين حسابه ب 13%»
+//   ومؤكَّد نهائيًا في `RULE-MONEY-MODEL-FINAL` (١ يناير ٢٠٢٧، ٣:٠٧ ص): التأمين ١٣٪ مقطوع.
 const noPremium = PL.splitPrice(61500, 'single', 49500, 0, null, { operation: 'ORD-NOPREM', insuranceToInsurer: true });
-ok(noPremium.insurance === 0 && noPremium.insurance_bearer === null, '(٩) من غير قسط مكتوب: البند صفر ومفيش متحمّل (سطر ١٣٪ حصة عادية)', { ins: noPremium.insurance, bearer: noPremium.insurance_bearer, reserved: noPremium.insurance_reserved });
+ok(noPremium.insurance === 0, '(٩) من غير قسط مكتوب ⇒ قيمة التأمين صفر', { ins: noPremium.insurance });
+ok(noPremium.insurance_bearer === 'dizel' && noPremium.insurance_reserved > 0, '(٩) والاحتياطي ١٣٪ لسه محجوز ⇒ الحالة dizel', { bearer: noPremium.insurance_bearer, reserved: noPremium.insurance_reserved });
 ok(noPremium.warn == null, '(٩) من غير قسط مفيش تحذير', noPremium.warn);
 // اسم شركة التأمين مابيقلبش الحالة ولا بيغيّر نصيب ديزل (القرار ٥:١٦م)
 D.db.prepare("UPDATE operations SET ins_company=NULL WHERE code='ORD-INS'").run();

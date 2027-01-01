@@ -364,7 +364,7 @@ function checkMove(opCode, comp) {
     if (!_acc) return { ok: false, why: 'PAYTERMS_ACCEPT_MISSING', mode: m, client_class: _pcls || cls, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0] };
     return { ok: true, why: 'PAYTERMS_ACCEPTED', mode: m, client_class: _pcls || cls, accepted_by: _acc.accepted_by, accepted_at: _acc.accepted_at, pct: PS.pcts()[0] };
   }
-  // 2026-12-28 (بند PAYGATE-فرع-ميت): هنا كان فرع `if (!(base > 0)) return { ok: true, why: 'NO_PRICE' }`
+// 2026-12-28 (بند PAYGATE-فرع-ميت): هنا كان فرع `if (!(base > 0)) return { ok: true, why: 'NO_PRICE' }`
   //   — **مش بيتنفّذ أبدًا**، لأن فوقه بسطرين `if (!(num(o.client_price) > 0)) return { ok:false, why:'NO_PRICE' }`
   //   وclient_price مايتغيّرش بينهم. والأخطر: لو حد وصّله يوم، بيرجّع ok:true لنقلة بلا سعر = بوابة مفتوحة.
   //   اتشال. الأساس بيتقرا من نفس الرقم اللي اتفحص فوق.
