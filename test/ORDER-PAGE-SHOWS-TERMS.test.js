@@ -6,8 +6,17 @@
 //   الحارس: صفحة الطلب الحقيقية (portalOrder) بتتركب في jsdom على رد فيه الحقول دي، وبنقرا اللي ظهر.
 //   التشغيل: node test/ORDER-PAGE-SHOWS-INSURANCE.test.js
 // ============================================================================
+// HARNESS-DEP-GUARD (١ يناير ٢٠٢٧ — أمر main): لو اعتماد التيست مش موجود، التيست **يفشل برسالة
+//   واضحة** بدل ما يكراش بـstack ويدّي «✓0 ✗0» اللي بيخفي التغطية. الكراش مش نتيجة.
+function need(mod) {
+  try { return require(mod); }
+  catch (e) {
+    console.log('✗ اعتماد التيست مش موجود: ' + mod + ' — شغّل `npm i ' + String(mod).replace(/^\.\.\//, '') + '` أو اتأكد إن node_modules موجودة. الفحص **ماتعملش**، وده فشل مش نجاح.');
+    process.exit(1);
+  }
+}
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = need('jsdom');
 let pass = 0, fail = 0;
 const t = (n, ok, x) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, console.log('✗ ' + n + (x !== undefined ? ' — ' + JSON.stringify(x) : ''))); };
 
