@@ -2088,7 +2088,7 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true, daily_cap: IV.cap() }), true;
   }
   if (p[0] === 'backup-keypair' && method === 'POST') {   // 2027-01-01 (قرار محمد عبر main): تسجيل المفتاح العام للنسخة الليلية من غير توليد الزوج على السيرفر
-    const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
+    const u = getUser(req); if (!u) throw new HttpErr(401, 'سجّل الدخول', { code: 'AUTH_REQUIRED' });
     if (!require('./itperms').isOwner(u)) throw forbid('تسجيل مفتاح النسخة الليلية للمالك فقط');
     const b = (await readBody(req, 20000)) || {};
     const pem = String(b.public_pem || '').trim();
@@ -4687,7 +4687,7 @@ const SETTINGS_NOT_SAVED = [];
   // OFFER-IS-TEST-NO-UI (بند الشيت ٢٩ ديسمبر ٢٠٢٦): تعليم الطلب كتيست من الواجهة — إدارة فقط وبسبب مكتوب.
   // العلامة كانت موجودة في الداتابيز والقراءات، بس مفيش مسار من الشاشة بيعلّمها.
   if (p[0] === 'offer-presentations' && method === 'GET') {   // OFFER-PRESENTED-LOG (١ يناير ٢٠٢٧): سجل كل سعر اتعرض على العميل — للإدارة والمالك
-    if (!u) throw forbid('سجّل الدخول');
+    if (!u) throw new HttpErr(401, 'سجّل الدخول', { code: 'AUTH_REQUIRED' });
     if (!(require('./itperms').isOwner(u) || ['admin', 'executive'].includes(u.role))) throw forbid('سجل العروض المعروضة للإدارة والمالك فقط');
     const _op = String((url && url.searchParams && url.searchParams.get('offer')) || '').trim().toUpperCase() || null;
     const _lim = Math.min(500, Math.max(1, +(url && url.searchParams && url.searchParams.get('limit')) || 100));
