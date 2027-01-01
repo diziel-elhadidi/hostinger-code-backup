@@ -36,7 +36,11 @@ const TG = require('../truckgate');
   H.ins('parties', { code: 'CD-SUSP', name: 'عميل وقف', type: 'عميل', status: 'نشط', approval: 'معتمد' });
   H.ins('parties', { code: 'SP-SUSP', name: 'مالك وقف', type: 'مالك فرد', status: 'نشط', approval: 'معتمد' });
   // تلات عربيات بنفس الورق السليم: الموقوفة هي الفرق الوحيد
-  const LIC = { head_exp: '2027-06-01', insurance_exp: '2027-03-01', approval: 'معتمد', supplier: 'SP-SUSP', type: 'قلاب' };
+  // TRUCK-TYPES-MATCH-SERVER (١ يناير ٢٠٢٧): كان هنا `type: 'قلاب'` — و«قلاب» **جسم** مش نوع،
+  //   فـtypeGuard بيرفض العربية قبل أي بوابة، والتيست كان بيفشل ب٤٠٠ ويبان كأن بوابة الوقف بايظة.
+  //   الأنواع المعتمدة تلاتة بس (truckunit.TYPES): جامبو · تريلا · جرار — والجسم في حقل الجسم.
+  //   متحطّش جسم في خانة النوع تاني.
+  const LIC = { head_exp: '2027-06-01', insurance_exp: '2027-03-01', approval: 'معتمد', supplier: 'SP-SUSP', type: 'جامبو', body: 'قلاب' };
   H.ins('trucks', Object.assign({ code: 'TR-SUSP', head_plate: 'س ص 7001', status: 'موقوف' }, LIC));
   H.ins('trucks', Object.assign({ code: 'TR-OK', head_plate: 'س ص 7002', status: 'متاحة' }, LIC));
   H.ins('trucks', Object.assign({ code: 'TR-OTHER', head_plate: 'س ص 7003', status: 'متاحة' }, LIC));

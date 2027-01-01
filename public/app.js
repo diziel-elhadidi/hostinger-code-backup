@@ -14153,7 +14153,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // WEIGHT-UNIT-AWARE (١ يناير ٢٠٢٧): الوزن بالطن من الحقل الظاهر حسب الوحدة — كل مسار (السعر/الـbody/المراجعة)
   //   بياخد الرقم من هنا، مش من `tons` على العموم. كيلو ⇒ ÷١٠٠٠، وغير كده الرقم زي ما هو.
   const wizWeightTons = () => {
-    const u = String((unitSel && unitSel.value) || ''), isTon = /طن/.test(u), isKg = /كيلو|كجم|kg/i.test(u);
+    // KG-PRICE-FETCH-FIRES (١ يناير ٢٠٢٧): الوحدة بتيجي من شيت «قوائم منسدلة» — عربي أو إنجليزي
+    //   (Kilogram · Ton · كيلو · طن). الريجيكس كان عربي بس، فوحدة «Kilogram» الوزن ماكانش بيتحسب
+    //   أصلاً. بقى بيفهم الاتنين.
+    const u = String((unitSel && unitSel.value) || '');
+    const isTon = /طن|\bton\b|tonne/i.test(u), isKg = /كيلو|كجم|\bkg\b|kilo/i.test(u);
     const raw = isTon ? domV('tons', tons) : domV('weightIn', weightIn);
     const n = +String(raw || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660) || 0;
     if (!(n > 0)) return 0;
@@ -14165,7 +14169,16 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   فالمتغيّر المقفول عليه بيفضل فاضي والسعر مايظهرش رغم إن الأماكن والحمولة مكتوبين.
     const _dv = (nm, el) => { try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last && last.value) return String(last.value); } catch (e) { } return String((el && el.value) || ''); };
     const f0 = _dv('from_place', w.from_place).trim(), t0 = _dv('to_place', w.to_place).trim(), tv = wizWeightTons();   // WEIGHT-UNIT-AWARE: كيلو ⇒ طن
-    if (!f0 || !t0 || !(tv > 0)) { priceMsg.textContent = 'السعر الاسترشادي يظهر بعد ما تحدد مكان التحميل والتسليم وتكتب الحمولة.'; paintPrice(); return; }
+    // UNIT-KG-NO-INDICATIVE-PRICE (١ يناير ٢٠٢٧): الرسالة العامة كانت بتخفي أي شرط ناقص — العميل شايف
+    //   الأماكن والحمولة متسجلين والرسالة بتقول «حددهم». بقى الرسالة بتسمّي الناقص بالحرف، وبتقول
+    //   الوحدة والرقم اللي الحساب شافهم — عشان أي عيب يبان في نص الرسالة نفسها مش في لوج.
+    // KG-PRICE-FETCH-FIRES: الحمولة مش بوّابة. الأماكن لوحدها كفاية إننا نسأل السيرفر — وهو اللي
+    //   يقول الوزن ناقص ولا لأ، ورسالته بتتعرض زي ما هي. الشرط المحلي بقى للعرض بس.
+    if (!f0 || !t0) {
+      const _m = []; if (!f0) _m.push(tr('مكان التحميل')); if (!t0) _m.push(tr('مكان التسليم'));
+      priceMsg.textContent = trf('السعر الاسترشادي محتاج: {m}.', { m: _m.join(' · ') }); paintPrice(); return; }
+    if (!(tv > 0)) { const _u0 = String((unitSel && unitSel.value) || '—');
+      priceMsg.textContent = trf('الحمولة مش مقروءة (الوحدة: {u} · القيمة: {v}) — بنسأل السيرفر برضه…', { u: _u0, v: String(domV('weightIn', weightIn) || domV('tons', tons) || 'فاضية') }); }
     try {
       let choices = {};
       try { const op = await api('pricing/options'); const nm = (x) => tr(String(x || '')).trim(); const ask = (op.asks || []).find(a => (a.options || []).some(o => nm(o) === nm(domV('truck_type', w.truck_type)))); if (ask) choices[ask.id] = ask.options.findIndex(o => nm(o) === nm(domV('truck_type', w.truck_type))); } catch (e) {}
@@ -15188,7 +15201,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         put('from_place', w.from_place && domV('from_place', w.from_place));
         put('to_place', w.to_place && domV('to_place', w.to_place));
         if (mode.value === 'حجز مسبق') { put('pickup_mode', 'scheduled'); put('pickup_at', [domVal('pickup_date', pdate), domVal('pickup_time', ptime)].filter(Boolean).join(' ')); }
-        if (+tons.value > 0) put('tons', tons.value);
+        // المسودة كمان: الوزن بالوحدة الظاهرة (كيلو ⇒ طن) — كانت بتاخد tons.value الخام فتضيع بالكيلو.
+        if (wizWeightTons() > 0) put('tons', String(wizWeightTons()));
         if (String(unitSel.value || '')) put('calc', CALC_CANON(unitSel.value));
         if (ptCode()) { o.pay_terms = ptCode(); if (o.pay_terms === 'advance') o.advance_pct = String(toN(advIn.value)); if (o.pay_terms === 'credit') o.pay_days = String(toN(credIn.value)); }
         return o;
@@ -15244,7 +15258,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
       {   // 2026-12-07: السيرفر بيطلب «الكمية المتفق عليها» (qty_plan) مع طريقة الحساب بالكمية — بنبعتها من الوزن أو العدد
-        const uu = String(unitSel.value || ''); const qp = /طن/.test(uu) ? (+(domV('tons', tons)) || 0) : (+piecesIn.value || 0);
+        // UNIT-KG-WEIGHT-MISMATCH (١ يناير ٢٠٢٧): الكمية المخططة كانت بتاخد `tons` للطن و`pieces` لغير الطن
+        //   — فالكيلو (وزن مش عدد) كان بيبعت صفر. المصدر بقى دالة الوزن الموحّدة، والعدد للحساب بالقطعة بس.
+        const uu = String(unitSel.value || ''); const _isTonU = /طن|\bton\b|tonne/i.test(uu), _isKgU = /كيلو|كجم|\bkg\b|kilo/i.test(uu);
+        const qp = _isTonU ? (+(domV('tons', tons)) || 0) : (_isKgU ? wizWeightTons() : (+piecesIn.value || 0));
         if (qp > 0) b.qty_plan = Math.round(qp * 100) / 100;
       }
       if (+piecesIn.value > 0) b.pieces = Math.round(+piecesIn.value * 100) / 100;
