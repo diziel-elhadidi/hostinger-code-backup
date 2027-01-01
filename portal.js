@@ -2695,7 +2695,9 @@ async function route(ctx) {
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
         let _openCode = null;
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
-          const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2665' }); } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
+          // DRAFT-REUSE-TESTVIS (١ يناير ٢٠٢٧): البحث لازم يشوف صفوف التيست — فلتر is_test كان بيخفي المسودة المفتوحة
+          // في بيئة الاختبار، فالمعالج بيعمل مسودة جديدة مع كل «التالي» والسلوك مش قابل للقياس (WIZARD-EACH-ADVANCE-CREATES-DRAFT).
+          const _rows = (() => { try { const _r = () => D.allRows('offers'); const a = (typeof D.withTest === 'function') ? D.withTest(_r) : _r(); if (a && a.length) return a; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2665' }); } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
           const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
           if (_open && _open.code) _openCode = _open.code; }   // DRAFT-STEP-SAVE-LOST (٣١ ديسمبر ٢٠٢٦): كان return هنا قبل بلوك الحفظ — فكل حقول الخطوة (السداد وغيره) كانت بتضيع على أي حساب عنده مسودة مفتوحة. بقى بيكمّل على نفس المسودة.
         // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
