@@ -4,33 +4,54 @@
 // البصمة بتبطّل الكاش مع أي كتابة (مقبول دلوقتي)، بس من غير عدّاد مش بنعرف إمتى
 //   إعادة الحساب بقت كتير. العدّاد بيظهر في /api/health: { rebuilds, hits }.
 // ============================================================================
+// تحديث ١ يناير ٢٠٢٧ (مبرر مكتوب): بعد ما التبطيل بقى `PRAGMA data_version` بدل بصمة الملف،
+//   كتابة من **نفس** اتصال التطبيق مابقتش تبطّل الكاش (ده التصميم، ومنعًا للحلقة: poll ⇒ كتابة إشعار
+//   ⇒ إعادة بناء كل قراءة). فالتيست بقى بيقيس: bump ⇒ بناء · اتصال تاني ⇒ بناء · نفس الاتصال ⇒ مفيش بناء.
+// ============================================================================
 const H = require('./_evharness').boot('cachecount');
 let pass = 0, fail = 0;
 const ok = (c, m, d) => { if (c) { pass++; console.log('✓ ' + m); } else { fail++; console.log('✗ ' + m + (d === undefined ? '' : ' — ' + JSON.stringify(d))); } };
 const K = require('../compute');
+const D = H.D;
 
 (async () => {
   const before = K.cacheStats();
   ok(typeof before.rebuilds === 'number' && typeof before.hits === 'number', '١) العدّاد موجود وله رقمين', before);
 
+  // ٢) إبطال من التطبيق (bump) ⇒ بناء واحد
+  D.bump();
+  const b0 = K.cacheStats().rebuilds;
   K.computeAll();
-  const afterFirst = K.cacheStats();
-  ok(afterFirst.rebuilds === before.rebuilds + 1, '٢) بناء واحد = rebuilds + ١', { before: before.rebuilds, after: afterFirst.rebuilds });
+  ok(K.cacheStats().rebuilds === b0 + 1, '٢) bump + computeAll = rebuilds + ١', { before: b0, after: K.cacheStats().rebuilds });
 
+  // ٣) نداء تاني ⇒ هيت مش بناء
+  const h0 = K.cacheStats().hits, r0 = K.cacheStats().rebuilds;
   K.computeAll();
-  const afterHit = K.cacheStats();
-  ok(afterHit.hits === afterFirst.hits + 1 && afterHit.rebuilds === afterFirst.rebuilds, '٣) نداء من الكاش = hits + ١ والبناء ما اتزادش', { hits: afterHit.hits, rebuilds: afterHit.rebuilds });
+  ok(K.cacheStats().hits === h0 + 1 && K.cacheStats().rebuilds === r0, '٣) نداء من الكاش = hits + ١ والبناء ما اتزادش', K.cacheStats());
 
-  // كتابة بـSQL مباشر ⇒ بناء جديد (البصمة)
-  H.db.prepare("INSERT INTO parties(code,name,type,status) VALUES('CL-CC1','عميل عدّاد','عميل مباشر','نشط')").run();
-  K.computeAll();
-  const afterWrite = K.cacheStats();
-  ok(afterWrite.rebuilds === afterHit.rebuilds + 1, '٤) كتابة SQL مباشرة ⇒ بناء جديد (مش كاش قديم)', { rebuilds: afterWrite.rebuilds });
+  // ٤) كتابة من **اتصال تاني** (سكربت/تصحيح يدوي) ⇒ بناء جديد — ده سبب الإصلاح
+  {
+    const { DatabaseSync } = require('node:sqlite');
+    const other = new DatabaseSync(require('node:path').join(H.DIR, 'app.db'));
+    other.prepare("INSERT INTO parties(code,name,type,status) VALUES('CL-CC1','عميل عدّاد','عميل مباشر','نشط')").run();
+    other.close();
+    const rb = K.cacheStats().rebuilds;
+    K.computeAll();
+    ok(K.cacheStats().rebuilds === rb + 1, '٤) كتابة من اتصال تاني ⇒ بناء جديد', { before: rb, after: K.cacheStats().rebuilds });
+  }
 
-  // وظهوره في /api/health
+  // ٥) كتابة من **نفس** اتصال التطبيق (إشعارات/سجل) ⇒ **مفيش** بناء — منع الحلقة
+  {
+    const rb = K.cacheStats().rebuilds;
+    H.db.prepare("INSERT INTO notifications(user_id,title,body,at,kind) VALUES(?,?,?,?,?)").run(1, 'x', 'y', Date.now(), 'info');
+    K.computeAll();
+    ok(K.cacheStats().rebuilds === rb, '٥) كتابة إشعارات من نفس الاتصال مابتبطّلش الكاش (مفيش حلقة)', { before: rb, after: K.cacheStats().rebuilds });
+  }
+
+  // ٦) ظهوره في /api/health
   const r = await H.call('GET', '/api/health');
   let j = {}; try { j = JSON.parse(String(r.body)); } catch (e) { j = {}; }
-  ok(!!j.cache_rebuilds && typeof j.cache_rebuilds.rebuilds === 'number', '٥) /api/health بيرجّع cache_rebuilds', j.cache_rebuilds);
+  ok(!!j.cache_rebuilds && typeof j.cache_rebuilds.rebuilds === 'number', '٦) /api/health بيرجّع cache_rebuilds', j.cache_rebuilds);
 
   console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
   if (fail) process.exitCode = 1;
