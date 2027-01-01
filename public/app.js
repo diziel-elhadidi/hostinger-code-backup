@@ -14859,6 +14859,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // REQ-NEW-11 (١ يناير ٢٠٢٧): كانت بتنده validate(1) بس — وفروع validate بتشتغل جوه if (n === X)،
   //   فحقول خطوة ٤ (أساس السعر) وخطوة ٢ (البوليصة/رد السعر) ماكانوش بيتفحصوا خالص والخطوة بتعدّي فاضية.
   //   دلوقتي: بوابة خطوة ٤ من reqstep.js + ناقص الخطوة الحالية + ناقص الخطوة ١، كله مفلتر بكلمات الخطوة.
+  // ORDER-REVIEW-I18N: قيمة نظامية في المراجعة تتترجم — نوع الشاحنة من أزواج السيرفر (ar→en)،
+  //   وأي نص تاني بيمر على القاموس. القيم الحرة (اسم مكان/بضاعة) بتفضل زي ما المستخدم كتبها.
+  const valEn = (v) => {
+    const s2 = String(v == null ? '' : v);
+    if (L10N.lang === 'ar' || !s2) return s2;
+    try { const rows2 = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types_i18n) || []; const hit = rows2.find((r) => r && String(r.ar) === s2); if (hit && hit.en) return String(hit.en); } catch (e) { }
+    return tr(s2);
+  };
+
   const stepMissing = (n) => {
     // REQ-DECLARED-STEP3-GATE (١ يناير ٢٠٢٧): «القيمة المعلنة» و«التأمين» حقولهم في خطوة ٣ (insWrap)،
     //   والفحص بتاعهم في فرع n===2 — فكان validate(3) مابيشغّلوش أصلًا، والرسالة بتتولد في خطوة ٢
@@ -14875,14 +14884,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const k = String(lbl).trim(); if (_seen.has(k)) continue; _seen.add(k); _out.push(lbl);
     }
     return _out;
-  // ORDER-REVIEW-I18N: قيمة نظامية في المراجعة تتترجم — نوع الشاحنة من أزواج السيرفر (ar→en)،
-  //   وأي نص تاني بيمر على القاموس. القيم الحرة (اسم مكان/بضاعة) بتفضل زي ما المستخدم كتبها.
-  const valEn = (v) => {
-    const s2 = String(v == null ? '' : v);
-    if (L10N.lang === 'ar' || !s2) return s2;
-    try { const rows2 = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types_i18n) || []; const hit = rows2.find((r) => r && String(r.ar) === s2); if (hit && hit.en) return String(hit.en); } catch (e) { }
-    return tr(s2);
-  };
   };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
   const reviewNodes = () => {

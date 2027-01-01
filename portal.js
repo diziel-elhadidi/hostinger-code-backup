@@ -4441,7 +4441,10 @@ const UI_LISTS = {
   // DEF-337 (٣١ ديسمبر ٢٠٢٦، أمر main): «وحدة الحساب» مصدرها واحد = price_units اللي السيرفر بيتحقق عليها
   // (meta.js:152 · settings.lists.price_units). كانت هنا قايمة من الشيت فيها «بالته» (ه) و«شحنه» و«حاوية 20»
   // و«جامبو صغير» — أغلبها مش في القايمة المقبولة، فأي عميل يختارها كان بياخد ٤٠٠ «القيمة (بالته) ليست من القائمة».
-  unit: (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units) ? M.DEFAULT_LISTS.price_units.slice() : ['طن', 'كيلو', 'متر', 'م3', 'لتر', 'عربية', 'بالتة']),
+  // UNIT-DEAD-OPTIONS-01 (١ يناير ٢٠٢٧): قايمة الاختيار = القابلة للاختيار بس (طن · كيلو · عربية).
+  //   الوحدات الميتة (متر · م3 · لتر · بالتة) فضلت في price_units للتحقق وللطلبات القديمة،
+  //   لكن مش بتتعرض كخيار جديد — وكانت بتظهر في الواجهة كـ«m · L · 3? · pallets».
+  unit: (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units_selectable) && M.DEFAULT_LISTS.price_units_selectable.length ? M.DEFAULT_LISTS.price_units_selectable.slice() : (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units) ? M.DEFAULT_LISTS.price_units.slice() : ['طن', 'كيلو', 'عربية'])),
   cargo: ['حاوية مغلقه', 'بطاطس', 'دريس', 'تبن', 'قش', 'قمح', 'ذرة', 'بنجر', 'اعلاف', 'كيماوي', 'اسمنت شكاير', 'اسمنت سايب', 'مواد غذائية معبئة', 'مهيات', 'معدات ثقيلة', 'معدات خفيفة', 'سيراميك', 'مواد محجرية سائبة', 'رخام', 'مواد بترولية', 'فاكهه وخضروات', 'لحم مجمده', 'منظفات وزيوت', 'طوب', 'اخري']
 };
 const UI_TITLES = { car_brand: 'ماركة السيارة', trailer_brand: 'ماركة المقطورة', safety: 'تجهيزات أمان', equipment: 'تجهزات تشغيل الشاحنة', unit: 'وحدة الحساب', cargo: 'البضاعة' };
