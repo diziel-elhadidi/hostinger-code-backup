@@ -30,7 +30,9 @@ const K = {
 
 function getRaw(k) { try { const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get(k); if (!r) return null; let v; try { v = JSON.parse(r.v); } catch (e) { v = r.v; } return v == null ? null : String(v); } catch (e) { return null; } }
 function setRaw(k, v) { D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(String(v))); }
+try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }
 function delRaw(k) { try { D.db.prepare('DELETE FROM settings WHERE k=?').run(k); } catch (e) {} }
+try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }   // SETTINGS-RAW-WRITES-11 (١ يناير ٢٠٢٧): كتابة خام لازم تلغي كاش الإعدادات، وإلا القيمة تفضل مخفية عن كل الشاشات
 
 function ensure() {
   D.db.exec('CREATE TABLE IF NOT EXISTS vault_gate_sessions(token TEXT PRIMARY KEY, user_id INTEGER, created_at TEXT, expires_at TEXT)');

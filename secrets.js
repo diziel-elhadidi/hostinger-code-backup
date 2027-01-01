@@ -36,6 +36,7 @@ function salt() {
   if (r) { try { const s = Buffer.from(JSON.parse(r.v), 'hex'); if (s.length === 16) return s; } catch (e) {} }
   const s = crypto.randomBytes(16);
   D.db.prepare("INSERT INTO settings(k,v) VALUES('secrets_salt',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(s.toString('hex')));
+  try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }   // SETTINGS-RAW-WRITES-11 (١ يناير ٢٠٢٧): كتابة خام لازم تلغي كاش الإعدادات، وإلا القيمة تفضل مخفية عن كل الشاشات
   return s;
 }
 function key() {

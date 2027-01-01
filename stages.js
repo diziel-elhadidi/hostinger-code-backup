@@ -22,6 +22,7 @@ CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);
   if (D.db.prepare("SELECT v FROM settings WHERE k='stages_shift_v2'").get()) return;
   const n = D.db.prepare('UPDATE op_stage_events SET stage=stage+1 WHERE stage>=4').run().changes;
   D.db.prepare("INSERT INTO settings(k,v) VALUES('stages_shift_v2',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(D.now());
+  try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }   // SETTINGS-RAW-WRITES-11 (١ يناير ٢٠٢٧): كتابة خام لازم تلغي كاش الإعدادات، وإلا القيمة تفضل مخفية عن كل الشاشات
   console.log('stages shift v2: ' + n + ' rows');
 } catch (e) { console.error('stages shift v2', e.message); } })();
 const has = (op, st) => !!D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=? AND stage=? AND void=0').get(op, st);

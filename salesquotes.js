@@ -63,6 +63,7 @@ function init() {
   if (!D.db.prepare("SELECT 1 FROM settings WHERE k='sales_quotes_seed_done'").get()) {
     D.tx(() => { for (const q of require('./salesquotes-seed')) seedOne(q); });
     D.db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run('sales_quotes_seed_done', '1');
+    try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }   // SETTINGS-RAW-WRITES-11 (١ يناير ٢٠٢٧): كتابة خام لازم تلغي كاش الإعدادات، وإلا القيمة تفضل مخفية عن كل الشاشات
   }
 }
 // العروض التي عُملت على جوجل درايف قبل النظام: تدخل كعروض خرجت، وأسعارها في سجل أسعار السوق بتاريخها

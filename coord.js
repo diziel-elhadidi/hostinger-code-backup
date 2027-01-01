@@ -30,6 +30,7 @@ function key() {
   if (!k) {
     k = crypto.randomBytes(24).toString('base64url');
     try { D.db.prepare("INSERT INTO settings(k,v) VALUES('coord_key',?)").run(JSON.stringify(k)); } catch (e) { try { D.db.prepare("UPDATE settings SET v=? WHERE k='coord_key'").run(JSON.stringify(k)); } catch (e2) {} }
+    try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }   // SETTINGS-RAW-WRITES-11 (١ يناير ٢٠٢٧): كتابة خام لازم تلغي كاش الإعدادات، وإلا القيمة تفضل مخفية عن كل الشاشات
   }
   return k;
 }

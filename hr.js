@@ -126,6 +126,7 @@ function backfill() {
   const f = db.prepare("SELECT 1 FROM settings WHERE k='hr_emp_backfill_done'").get(); if (f) return 0; let n = 0;
   for (const u of db.prepare("SELECT * FROM users WHERE role NOT IN ('portal','driver','applicant') ORDER BY id").all()) if (!u.employee || !empRow(u.employee)) { if (ensureEmployee(u, 'system')) n++; }
   db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('hr_emp_backfill_done','1')").run(); return n;
+  try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }   // SETTINGS-RAW-WRITES-11 (١ يناير ٢٠٢٧): كتابة خام لازم تلغي كاش الإعدادات، وإلا القيمة تفضل مخفية عن كل الشاشات
 }
 
 // ---------- حساب الشهر ----------

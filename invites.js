@@ -24,6 +24,7 @@ function cap() {
   try { const r = D.db.prepare("SELECT v FROM settings WHERE k='invite_daily_cap'").get(); const n = r ? Math.trunc(+(JSON.parse(r.v) || 0)) : 0; return n > 0 ? n : DEFAULT_CAP; } catch (e) { return DEFAULT_CAP; }
 }
 function setCap(n) { D.db.prepare("INSERT INTO settings(k,v) VALUES('invite_daily_cap',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(n)); }
+try { D.bump(); } catch (e) { /* الكاش مايوقفش الكتابة */ }   // SETTINGS-RAW-WRITES-11 (١ يناير ٢٠٢٧): كتابة خام لازم تلغي كاش الإعدادات، وإلا القيمة تفضل مخفية عن كل الشاشات
 
 function sentToday(cid) { ensure(); return D.db.prepare('SELECT COUNT(*) c FROM invite_sends WHERE campaign_id=? AND day=?').get(cid, day()).c || 0; }
 function createdToday(cid) { ensure(); return D.db.prepare("SELECT COUNT(*) c FROM invite_links WHERE campaign_id=? AND substr(created_at,1,10)=?").get(cid, day()).c || 0; }
