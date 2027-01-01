@@ -26,20 +26,32 @@ function allowedCodes() {
 function allowedLabels() { const labels = pricedLabels(); return labels.length ? labels.slice() : allowedCodes().map((c) => TC.LABELS[c]); }
 
 // بيرجّع { ok, why, code, canonical, message } — فاضي مسموح (مش محدد)
-function check(value) {
+function check(value, opts) {
   const v = String(value == null ? '' : value).trim();
   const out = { ok: true, why: null, value: v, code: null, canonical: null, message: null };
   if (!v) { out.why = 'EMPTY'; return out; }
   const code = TC.codeOf(v);
-  if (code) { out.code = code; out.canonical = TC.LABELS[code]; return out; }
+  if (code) {
+    // TRUCK-TYPE-STRICT-ON-CREATE (قرار محمد ١ يناير ٢٠٢٧ عبر main): الإنشاء يرفض أي نوع بره السبعة المسعّرة.
+    //   التعديل بيتسامح لو النوع المخزّن هو نفسه (grandfathered) — العروض الـ١٦٠ القديمة تفضل قابلة للتعديل.
+    const allowed = allowedCodes();
+    const _prev = opts && opts.previous != null ? String(opts.previous).trim() : null;
+    const _grandfathered = _prev != null && _prev === v;
+    if (allowed.indexOf(code) < 0 && !_grandfathered) {
+      out.ok = false; out.why = 'NOT_PRICED';
+      out.message = 'نوع الشاحنة «' + v + '» مش من الأنواع المسعّرة. الأنواع المسموحة: ' + allowedLabels().join(' · ');
+      return out;
+    }
+    out.code = code; out.canonical = TC.LABELS[code]; return out;
+  }
   out.ok = false; out.why = 'NOT_A_TYPE';
   out.message = 'نوع الشاحنة «' + v + '» مش نوع معروف. الأنواع المسموحة: ' + allowedLabels().join(' · ') +
     '. لو الجسم مش محدد، اكتب «تريلا» — بتتسجل كـtrailer بحمل ٣٠ طن.';
   return out;
 }
 
-function assert(value) {
-  const r = check(value);
+function assert(value, opts) {
+  const r = check(value, opts);
   if (r.ok) return r;
   const e = new Error(r.message);
   e.status = 400; e.code = 'TRUCK_TYPE_INVALID'; e.check = r;

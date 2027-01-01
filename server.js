@@ -706,7 +706,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // الحقل في meta معرّف text مش select، فتحقق القوايم العام (سطر 474) ماكانش بيشتغل عليه.
     if (e === 'offers' && 'pay_method' in out) require('./paymethod').assert(out.pay_method);
     // TRUCK-TYPE (قرار main ٢٢ ديسمبر ٢٠٢٦): نوع الشاحنة نوع معروف — و«تريلا» قيمة صحيحة (كود trailer).
-    if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type);
+    if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type, { previous: existing ? existing.truck_type : null });   // صارم على الإنشاء · متسامح مع النوع المخزّن عند التعديل
     if (e === 'custody') {
       // كان !existing بس: العهدة بتتسقّف وهي بتتعمل، وبعدين تتعدّل بـPUT لأي مبلغ — نفس السقف بيتلف من الباب الخلفي.
       const _eff = (k) => (k in out ? out[k] : (existing ? existing[k] : null));
