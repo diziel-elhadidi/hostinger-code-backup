@@ -243,7 +243,7 @@ function confirm(u, id, b, bad, nf, forbid) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('هذا التحويل تم البت يوجد بالفعل (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البتّ فيه بالفعل (' + r.status + ')');
   const info = opInfo(r.operation);
   if (!info) throw nf('الطلب غير موجود');
   const diff = r2(r.amount - info.due);
@@ -283,7 +283,7 @@ function reject(u, id, b, bad, nf) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('هذا التحويل تم البت يوجد بالفعل (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البتّ فيه بالفعل (' + r.status + ')');
   const why = String(b.reason || '').trim().slice(0, 300);
   if (why.length < 5) throw bad('اكتب سبب الرفض (5 أحرف على الأقل) — يُسجَّل باسمك ويُرسل إلى العميل');
   const now = D.now();

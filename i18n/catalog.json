@@ -10308,7 +10308,7 @@
    "src": "ui"
   },
   "ui.1622": {
-   "ar": "النقلة معتمدة للصرف وحساب المورد اتقفل. لو يوجد تصحيح، الإدارة تلغي اعتماد التسوية أولاً.",
+   "ar": "النقلة معتمدة للصرف وحساب المورد اتقفل. لو هناك تصحيح، الإدارة تلغي اعتماد التسوية أولاً.",
    "en": "The trip is approved for payment and the supplier's account is locked. For a correction, management must cancel the settlement approval first.",
    "src": "ui"
   },
@@ -14749,7 +14749,7 @@
    "src": "ui"
   },
   "ui.2510": {
-   "ar": "عدد العمليات على العرض الواحد لا يزيد عن عدد الشاحنات المطلوبة يوجد.",
+   "ar": "عدد العمليات على العرض الواحد لا يزيد عن عدد الشاحنات المطلوبة فيه.",
    "en": "The number of trips on one offer can't exceed the number of trucks it requires.",
    "src": "ui"
   },
@@ -16639,7 +16639,7 @@
    "src": "ui"
   },
   "ui.2890": {
-   "ar": "لو يوجد خطأ: افتح القيد من \"الحسابات\" واضغط \"إلغاء القيد\" واكتب السبب.",
+   "ar": "لو هناك خطأ: افتح القيد من \"الحسابات\" واضغط \"إلغاء القيد\" واكتب السبب.",
    "en": "If there's a mistake: open the entry from \"Accounts\", press \"Void entry\" and write the reason.",
    "src": "ui"
   },
@@ -25894,7 +25894,7 @@
    "src": "ui"
   },
   "ui.4742": {
-   "ar": "السكريبت يوجد مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.",
+   "ar": "السكريبت به مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.",
    "en": "The script contains a secret key: do not send it to anyone or put it anywhere public.",
    "src": "ui"
   },
@@ -37366,7 +37366,7 @@
    "src": "error"
   },
   "err.1232": {
-   "ar": "القبول لعرض يوجد سعر ولسه ما اتقبلش",
+   "ar": "القبول لعرض به سعر ولسه ما اتقبلش",
    "en": "Acceptance is for a quote that has a price and has not been accepted yet",
    "src": "error"
   },
@@ -37981,7 +37981,7 @@
    "src": "error"
   },
   "err.1355": {
-   "ar": "النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو يوجد تصحيح، أو مدير النظام يعدّل بسبب مكتوب.",
+   "ar": "النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو هناك تصحيح، أو مدير النظام يعدّل بسبب مكتوب.",
    "en": "The trip is financially locked: prices and quantities cannot be changed. Accounting opens it first if a correction is needed, or the system admin edits it with a written reason.",
    "src": "error"
   },
@@ -42921,7 +42921,7 @@
    "src": "ui"
   },
   "ui.6445": {
-   "ar": "أرسل طلبك من البريد الإلكتروني المسجّل في حسابك أو من رقم الواتساب المسجّل، واكتب يوجد «حذف حساب» ورقم الموبايل المسجّل في الحساب.",
+   "ar": "أرسل طلبك من البريد الإلكتروني المسجّل في حسابك أو من رقم الواتساب المسجّل، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل في الحساب.",
    "en": "Send your request from the email registered on your account or from the registered WhatsApp number, and write in it «delete account» and the mobile number registered on the account.",
    "src": "ui"
   },
@@ -49626,7 +49626,7 @@
    "src": "ui"
   },
   "ui.7786": {
-   "ar": "حساب وكيل يوجد سائقينك ونقلاتهم وعمولتك والمدفوع لك أول بأول.",
+   "ar": "حساب وكيل يحتوي على سائقينك ونقلاتهم وعمولتك والمدفوع لك أول بأول.",
    "en": "An agent account with your drivers, their trips, your commission and what has been paid to you as it happens.",
    "src": "ui"
   },
@@ -49786,7 +49786,7 @@
    "src": "ui"
   },
   "ui.7818": {
-   "ar": "الأسمنت السائب يحتاج صهريج بودرة مخصوص، ومكان التسليم يجب أن يكون يوجد صومعة أو خزان يستقبله.",
+   "ar": "الأسمنت السائب يحتاج صهريج بودرة مخصوص، ومكان التسليم يجب أن يكون به صومعة أو خزان يستقبله.",
    "en": "Loose cement needs a dedicated powder tanker, and the delivery point must have a silo or tank to receive it.",
    "src": "ui"
   },
@@ -60729,7 +60729,7 @@
    "src": "ui"
   },
   "ui.10047": {
-   "ar": "· ⚠ الصف يوجد تعارض في الصورة (المطبوع",
+   "ar": "· ⚠ الصف به تعارض في الصورة (المطبوع",
    "en": "· ⚠ the row has a conflict in the image (printed",
    "src": "ui"
   },
@@ -61839,7 +61839,7 @@
    "src": "ui"
   },
   "ui.10269": {
-   "ar": "النسخة بها كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل إليه واختر المكان الذي ستُحفظ يوجد.",
+   "ar": "النسخة بها كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل إليه واختر المكان الذي ستُحفظ فيه.",
    "en": "The backup holds all the company data. Choose the project folder on your device, then open it and choose where it will be saved.",
    "src": "ui"
   },
@@ -62219,7 +62219,7 @@
    "src": "ui"
   },
   "ui.10345": {
-   "ar": "دفتر واحد يوجد أماكنك وعناوينك، وأنواع البضاعة المحفوظة.",
+   "ar": "دفتر واحد يحتوي على أماكنك وعناوينك، وأنواع البضاعة المحفوظة.",
    "en": "One book with your places and addresses, and the saved cargo types.",
    "src": "ui"
   },
@@ -70224,7 +70224,7 @@
    "src": "ui"
   },
   "ui.11946": {
-   "ar": "الرقم مؤقت — الصف يوجد تعارض في المصدر (المطبوع",
+   "ar": "الرقم مؤقت — الصف به تعارض في المصدر (المطبوع",
    "en": "The number is temporary — the row has a conflict in the source (printed",
    "src": "ui"
   },
@@ -73359,7 +73359,7 @@
    "src": "ui"
   },
   "ui.12573": {
-   "ar": "دفتر واحد يوجد أماكنك وعناوينك معاً. ما له نقطة على الخريطة يُختار في طلب النقل من «اختر من أماكني»، والعنوان وحده يُسجَّل معك للعقود والفواتير.",
+   "ar": "دفتر واحد يحتوي على أماكنك وعناوينك معاً. ما له نقطة على الخريطة يُختار في طلب النقل من «اختر من أماكني»، والعنوان وحده يُسجَّل معك للعقود والفواتير.",
    "en": "One book with your places and addresses together. What has a point on the map is chosen in the transport order from \"Choose from my places\", and the address alone is recorded for contracts and invoices.",
    "src": "ui"
   },
@@ -75359,7 +75359,7 @@
    "src": "ui"
   },
   "ui.80068": {
-   "ar": "القبول لعرض يوجد سعر ولم يُقبل بعد",
+   "ar": "القبول لعرض به سعر ولم يُقبل بعد",
    "en": "Acceptance is for a quote that has a price and has not been accepted yet",
    "src": "ui"
   },
@@ -76559,7 +76559,7 @@
    "src": "ui"
   },
   "ui.60082": {
-   "ar": "النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل يوجد واختر المكان الذي تُحفظ يوجد.",
+   "ar": "النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل فيه واختر المكان الذي تُحفظ فيه.",
    "en": "The copy contains all the company data. Choose the project folder on your device, then go inside it and choose where to save.",
    "src": "ui"
   },
@@ -79995,7 +79995,7 @@
    "src": "ui"
   },
   "ui.90381": {
-   "ar": "الآيبان (اختياري لو يوجد رقم حساب)",
+   "ar": "الآيبان (اختياري لو به رقم حساب)",
    "en": "IBAN (optional if an account number is given)",
    "src": "ui"
   },
@@ -81240,7 +81240,7 @@
    "src": "ui"
   },
   "ui.90630": {
-   "ar": "الأستاذ/ة {client}، تذكير ثانٍ: مبلغ {amount} ج.م عن {doc} مستحق منذ {due} ({days} يوم). لو يوجد استفسار أو مشكلة في المستند، كلّمنا وحدد لنا موعد السداد. ديزل.",
+   "ar": "الأستاذ/ة {client}، تذكير ثانٍ: مبلغ {amount} ج.م عن {doc} مستحق منذ {due} ({days} يوم). لو هناك استفسار أو مشكلة في المستند، كلّمنا وحدد لنا موعد السداد. ديزل.",
    "en": "Dear {client}, second reminder: EGP {amount} for {doc} has been due since {due} ({days} days). If there is a query or a document issue, please contact us to agree a payment date. Diziel.",
    "src": "ui"
   },
@@ -104662,7 +104662,7 @@
    "src": "error"
   },
   "ui.95391": {
-   "ar": "حساب وكيل يوجد سائقوك ونقلاتهم وعمولتك والمدفوع لك أولًا بأول.",
+   "ar": "حساب وكيل يحتوي على سائقوك ونقلاتهم وعمولتك والمدفوع لك أولًا بأول.",
    "en": "An agent account with your drivers, their trips, your commission and what was paid to you as it happens.",
    "src": "ui"
   },
@@ -104677,12 +104677,12 @@
    "src": "ui"
   },
   "ui.95394": {
-   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش يوجد",
+   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش فيه",
    "en": "Reference: the decisions log (sys_decisions) · the screen reads it and does not modify it",
    "src": "ui"
   },
   "ui.95395": {
-   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو يوجد تصحيح.",
+   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.",
    "en": "Trip ${o.code} is financially closed. Accounts must reopen it first if there is a correction.",
    "src": "ui"
   },
@@ -104737,7 +104737,7 @@
    "src": "ui"
   },
   "ui.95406": {
-   "ar": "الرقم مؤقت — الصف يوجد تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).",
+   "ar": "الرقم مؤقت — الصف به تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).",
    "en": "The number is temporary — the row has a source conflict (printed {v1}, axle total {v2}).",
    "src": "ui"
   },
@@ -104762,7 +104762,7 @@
    "src": "ui"
   },
   "ui.95411": {
-   "ar": "من البريد أو الرقم المسجّل في حسابك، واكتب يوجد «حذف حساب» ورقم الموبايل المسجّل.",
+   "ar": "من البريد أو الرقم المسجّل في حسابك، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل.",
    "en": "from the email or number registered on your account, and write «delete account» and the registered mobile number.",
    "src": "ui"
   },
@@ -104772,7 +104772,7 @@
    "src": "ui"
   },
   "ui.95413": {
-   "ar": "الحد بيتحسب قبل التحميل. لو يوجد زيادة، بتتسجل بموافقة صريحة قبل ما العربية تتحرك.",
+   "ar": "الحد بيتحسب قبل التحميل. لو هناك زيادة، بتتسجل بموافقة صريحة قبل ما العربية تتحرك.",
    "en": "The limit is calculated before loading. If there is an excess, it is recorded with explicit approval before the truck moves.",
    "src": "ui"
   },
@@ -104902,7 +104902,7 @@
    "src": "ui"
   },
   "ui.95439": {
-   "ar": "بعد التفعيل تستلم رابطًا خاصًا يوجد كود الوكيل الخاص بك. أي سائق أو مالك يسجّل من هذا الرابط (أو يكتب الكود أثناء التسجيل) يُحسب لك تلقائيًا.",
+   "ar": "بعد التفعيل تستلم رابطًا خاصًا به كود الوكيل الخاص بك. أي سائق أو مالك يسجّل من هذا الرابط (أو يكتب الكود أثناء التسجيل) يُحسب لك تلقائيًا.",
    "en": "After activation you receive a private link containing your agent code. Any driver or owner who registers through this link (or enters the code during registration) is counted for you automatically.",
    "src": "ui"
   },
@@ -105267,7 +105267,7 @@
    "src": "ui"
   },
   "ui.95512": {
-   "ar": "هذا التحويل تم البت يوجد بالفعل (",
+   "ar": "هذا التحويل تم البتّ فيه بالفعل (",
    "en": "This transfer was already decided (",
    "src": "ui"
   },
@@ -105362,7 +105362,7 @@
    "src": "ui"
   },
   "ui.95531": {
-   "ar": "ذيل الرسائل التسويقية (يجب أن يوجد {unsub})",
+   "ar": "ذيل الرسائل التسويقية (يجب أن يحتوي على {unsub})",
    "en": "Marketing message footer (must contain {unsub})",
    "src": "ui"
   },
@@ -105517,7 +105517,7 @@
    "src": "ui"
   },
   "ui.95562": {
-   "ar": "نقاط إضافية في النص لو يوجد أكثر من تحميل أو تفريغ",
+   "ar": "نقاط إضافية في النص لو به أكثر من تحميل أو تفريغ",
    "en": "Extra points in the text if there is more than one loading or unloading",
    "src": "ui"
   },
@@ -105537,12 +105537,12 @@
    "src": "ui"
   },
   "ui.95566": {
-   "ar": "غير صالحة. كل نقطة يجب أن تكون أوبجكت يوجد type و place.",
+   "ar": "غير صالحة. كل نقطة يجب أن تكون أوبجكت به type و place.",
    "en": "invalid. Each point must be an object with type and place.",
    "src": "ui"
   },
   "ui.95567": {
-   "ar": "قبل التحرك، في عرض مكتوب يوجد السعر وشروطه ومدة صلاحيته.",
+   "ar": "قبل التحرك، في عرض مكتوب به السعر وشروطه ومدة صلاحيته.",
    "en": "before moving, there is a written offer with the price, its terms and its validity.",
    "src": "ui"
   },
@@ -105867,7 +105867,7 @@
    "src": "ui"
   },
   "ui.96055": {
-   "ar": "هذا التحويل تم البت يوجد بالفعل (",
+   "ar": "هذا التحويل تم البتّ فيه بالفعل (",
    "en": "This transfer was already decided (",
    "src": "ui"
   },
@@ -105962,7 +105962,7 @@
    "src": "ui"
   },
   "ui.96074": {
-   "ar": "ذيل الرسائل التسويقية (يجب أن يوجد {unsub})",
+   "ar": "ذيل الرسائل التسويقية (يجب أن يحتوي على {unsub})",
    "en": "Marketing message footer (must contain {unsub})",
    "src": "ui"
   },
@@ -106117,7 +106117,7 @@
    "src": "ui"
   },
   "ui.96105": {
-   "ar": "نقاط إضافية في النص لو يوجد أكثر من تحميل أو تفريغ",
+   "ar": "نقاط إضافية في النص لو به أكثر من تحميل أو تفريغ",
    "en": "Extra points in the text if there is more than one loading or unloading",
    "src": "ui"
   },
@@ -106137,12 +106137,12 @@
    "src": "ui"
   },
   "ui.96109": {
-   "ar": "غير صالحة. كل نقطة يجب أن تكون أوبجكت يوجد type و place.",
+   "ar": "غير صالحة. كل نقطة يجب أن تكون أوبجكت به type و place.",
    "en": "invalid. Each point must be an object with type and place.",
    "src": "ui"
   },
   "ui.96110": {
-   "ar": "قبل التحرك، في عرض مكتوب يوجد السعر وشروطه ومدة صلاحيته.",
+   "ar": "قبل التحرك، في عرض مكتوب به السعر وشروطه ومدة صلاحيته.",
    "en": "before moving, there is a written offer with the price, its terms and its validity.",
    "src": "ui"
   },
@@ -106192,7 +106192,7 @@
    "src": "ui"
   },
   "ui.96120": {
-   "ar": "حساب وكيل يوجد سائقوك ونقلاتهم وعمولتك والمدفوع لك أولًا بأول.",
+   "ar": "حساب وكيل يحتوي على سائقوك ونقلاتهم وعمولتك والمدفوع لك أولًا بأول.",
    "en": "An agent account with your drivers, their trips, your commission and what was paid to you as it happens.",
    "src": "ui"
   },
@@ -106207,12 +106207,12 @@
    "src": "ui"
   },
   "ui.96123": {
-   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش يوجد",
+   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش فيه",
    "en": "Reference: the decisions log (sys_decisions) · the screen reads it and does not modify it",
    "src": "ui"
   },
   "ui.96124": {
-   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو يوجد تصحيح.",
+   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.",
    "en": "Trip ${o.code} is financially closed. Accounts must reopen it first if there is a correction.",
    "src": "ui"
   },
@@ -106267,7 +106267,7 @@
    "src": "ui"
   },
   "ui.96135": {
-   "ar": "الرقم مؤقت — الصف يوجد تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).",
+   "ar": "الرقم مؤقت — الصف به تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).",
    "en": "The number is temporary — the row has a source conflict (printed {v1}, axle total {v2}).",
    "src": "ui"
   },
@@ -106292,7 +106292,7 @@
    "src": "ui"
   },
   "ui.96140": {
-   "ar": "من البريد أو الرقم المسجّل في حسابك، واكتب يوجد «حذف حساب» ورقم الموبايل المسجّل.",
+   "ar": "من البريد أو الرقم المسجّل في حسابك، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل.",
    "en": "from the email or number registered on your account, and write «delete account» and the registered mobile number.",
    "src": "ui"
   },
@@ -106302,7 +106302,7 @@
    "src": "ui"
   },
   "ui.96142": {
-   "ar": "الحد بيتحسب قبل التحميل. لو يوجد زيادة، بتتسجل بموافقة صريحة قبل ما العربية تتحرك.",
+   "ar": "الحد بيتحسب قبل التحميل. لو هناك زيادة، بتتسجل بموافقة صريحة قبل ما العربية تتحرك.",
    "en": "The limit is calculated before loading. If there is an excess, it is recorded with explicit approval before the truck moves.",
    "src": "ui"
   },
@@ -106432,7 +106432,7 @@
    "src": "ui"
   },
   "ui.96168": {
-   "ar": "بعد التفعيل تستلم رابطًا خاصًا يوجد كود الوكيل الخاص بك. أي سائق أو مالك يسجّل من هذا الرابط (أو يكتب الكود أثناء التسجيل) يُحسب لك تلقائيًا.",
+   "ar": "بعد التفعيل تستلم رابطًا خاصًا به كود الوكيل الخاص بك. أي سائق أو مالك يسجّل من هذا الرابط (أو يكتب الكود أثناء التسجيل) يُحسب لك تلقائيًا.",
    "en": "After activation you receive a private link containing your agent code. Any driver or owner who registers through this link (or enters the code during registration) is counted for you automatically.",
    "src": "ui"
   },

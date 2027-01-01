@@ -1157,7 +1157,7 @@ function prepare(e, input, u, existing, opts = {}) {
       const LOCKED_FIELDS = ['c_rate', 'c_overnight', 'c_det_rate', 'c_det', 'c_road', 'c_vat_amt', 'c_office', 'c_short', 'ins_price', 'ins_cost', 'commission', 's_rate', 's_overnight', 's_det_rate', 's_det', 's_road', 's_tip', 's_office', 's_short', 'other_costs', 'tons', 'qty_plan', 'start_date', 'delivery_date', 'calc', 'c_vat', 'c_calc', 's_calc', 'capital'];   // PH-07-F14: التواريخ والكمية المتفق عليها وطريقة الحساب والضريبة بقت مقفولة مع الأسعار بعد القفل المالي
       const chg = LOCKED_FIELDS.filter(f => f in out && String(out[f] ?? '') !== String(existing[f] ?? '') && !(out[f] !== null && existing[f] !== null && out[f] !== '' && existing[f] !== '' && +out[f] === +existing[f]));
       if (chg.length) { const why = String(input.price_override || '').trim();
-        if (u.role !== 'admin') throw forbid('النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو يوجد تصحيح، أو مدير النظام يعدّل بسبب مكتوب.');
+        if (u.role !== 'admin') throw forbid('النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو هناك تصحيح، أو مدير النظام يعدّل بسبب مكتوب.');
         if (why.length < 5) throw bad('النقلة مقفلة ماليًا. للتعديل (' + chg.map(f => (M.entities.operations.fields.find(x => x.k === f) || {}).l || f).join('، ') + ') اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).');
         const prevB = after; after = (code) => { if (prevB) prevB(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: chg, reason: why.slice(0, 300) }); }; } }
     // من يحرّك الرحلة: البدء (تحميل / في الطريق) لمدير النظام أو السائق من تطبيقه. التسليم والقفل المالي للحسابات أو السائق. الإلغاء للإدارة.
@@ -1306,8 +1306,8 @@ function prepare(e, input, u, existing, opts = {}) {
     // بعد اعتماد التسوية حساب المورد يتقفل
     if (ex && ex._settled) {
       const LOCK = ['tons', 'qty_plan', 's_rate', 's_overnight', 's_det_rate', 'det_free_load', 'det_free_unload', 'det_free_load_s', 'det_free_unload_s', 's_road', 's_tip', 's_office'];
-      if (['det_on', 'calc', 's_calc'].some(k => k in out && (out[k] || '') !== (existing[k] || ''))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو يوجد تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
-      if (LOCK.some(k => k in out && !sameNum(out[k], existing[k]))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو يوجد تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
+      if (['det_on', 'calc', 's_calc'].some(k => k in out && (out[k] || '') !== (existing[k] || ''))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو هناك تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
+      if (LOCK.some(k => k in out && !sameNum(out[k], existing[k]))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو هناك تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
       if ('status' in out && !K.FIN_OP.has(out.status)) throw bad('النقلة معتمدة للصرف ولا ترجع لحالة قبل التسليم');
     }
     if (t && (!existing || full.truck !== existing.truck)) { out.supplier_snap = t.supplier || null; out.owner1_snap = t.owner1 || null; out.owner2_snap = t.owner2 || null; }   // تثبيت مورد وملاك الشاحنة على العملية
@@ -4951,7 +4951,7 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'detention' && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
-    if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو يوجد تصحيح.`);
+    if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.`);
     if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.`);
     // تثبيت مبلغ العطلة بالساعات وأسعارها على النقلة وقت الاعتماد
     // بيرجّع الحسبة. ناقص = missing فيه أسباب، والمبلغ ما يتثبتش

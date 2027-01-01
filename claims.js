@@ -28,7 +28,7 @@ function opOpen(o, touchesSupplier, bad) {
   if (!o) throw bad('كود النقلة غير موجود');
   if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لا تزال في انتظار موافقة الإدارة`);
   if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`);
-  if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو يوجد تصحيح.`);
+  if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.`);
   if (touchesSupplier && o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. مدير النظام يلغي اعتماد التسوية أولاً.`);
 }
 

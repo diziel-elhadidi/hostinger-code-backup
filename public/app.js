@@ -2170,7 +2170,7 @@ function axleLine(truckCode, tons) {
   const cfg = axleCfgByCode(t.axle_config);
   if (!cfg) return h('div', { class: 'asst-chk warn', style: 'margin:4px 0' }, trf('الشاحنة {v1} ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. ', { v1: truckCode }), h('a', { href: '#/trucks/' + encodeURIComponent(truckCode), style: 'font-weight:800;text-decoration:underline' }, 'اضبط تكوين المحاور من ملف الشاحنة'), '.');
   const _lim = cfg.effective != null ? cfg.effective : cfg.tons;
-  const head = trf('الحد القانوني للشاحنة {v1}: {v2} طن ({v3} — {v4}).{v5}', { v1: truckCode, v2: _lim, v3: cfg.code, v4: (cfg.axles || []).join(' + '), v5: (cfg.provisional ? trf(' الرقم مؤقت — الصف يوجد تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).', { v1: cfg.tons, v2: cfg.sum }) : '') });
+  const head = trf('الحد القانوني للشاحنة {v1}: {v2} طن ({v3} — {v4}).{v5}', { v1: truckCode, v2: _lim, v3: cfg.code, v4: (cfg.axles || []).join(' + '), v5: (cfg.provisional ? trf(' الرقم مؤقت — الصف به تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).', { v1: cfg.tons, v2: cfg.sum }) : '') });
   const v = axleVerdict(cfg, tons);
   if (!v) return h('div', { class: 'muted', style: 'margin:4px 0' }, head);
   if (v.band === 'ok') return h('div', { class: 'muted', style: 'margin:4px 0' }, head + trf(' الوزن {v1} طن داخل الحد.', { v1: v.weight }));
@@ -2885,7 +2885,7 @@ async function pageOwnerAccounts(main) {
     const lb = h('input', { type: 'text', maxlength: '80', placeholder: 'البيان (مثال: الحساب الأساسي)', style: 'width:220px', 'aria-label': 'البيان' });
     const bk = h('input', { type: 'text', maxlength: '80', placeholder: 'البنك', style: 'width:180px', 'aria-label': 'البنك' });
     const ac = h('input', { type: 'text', maxlength: '40', placeholder: 'رقم الحساب', style: 'width:190px', dir: 'ltr', 'aria-label': 'رقم الحساب' });
-    const ib = h('input', { type: 'text', maxlength: '40', placeholder: 'الآيبان (اختياري لو يوجد رقم حساب)', style: 'width:250px', dir: 'ltr', 'aria-label': 'الآيبان' });
+    const ib = h('input', { type: 'text', maxlength: '40', placeholder: 'الآيبان (اختياري لو به رقم حساب)', style: 'width:250px', dir: 'ltr', 'aria-label': 'الآيبان' });
     formBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'إضافة حساب صرف معتمد'),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, oc, lb, bk, ac, ib,
@@ -6601,7 +6601,7 @@ function bkWizard(d, ap, redraw) {
   const draw = async () => {
     root.textContent = ''; root.append(h('b', {}, 'حفظ نسخة احتياطية: خطوة بخطوة'), head(), pathLine());
     if (st.step === 1) {
-      root.append(h('p', {}, 'النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل يوجد واختر المكان الذي تُحفظ يوجد.'));
+      root.append(h('p', {}, 'النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل فيه واختر المكان الذي تُحفظ فيه.'));
       if (st.mode === 'folder') {
         root.append(h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: pick }, st.dir ? 'تغيير فولدر المشروع' : 'اختيار فولدر المشروع'), h('button', { class: 'btn ghost sm', onclick: () => { st.mode = 'download'; st.dir = null; draw(); } }, 'استخدام التنزيل العادي بدلًا من ذلك')));
         if (st.dir) {
@@ -7660,7 +7660,7 @@ function modelRatesPanel() {
 function backupPanel() {
   const box = h('div', { class: 'panel bk-panel' }, h('h4', {}, 'نسخة احتياطية إضافية على جوجل درايف'), h('div', { class: 'muted' }, 'جارِ التحميل…'));
   const showScript = async () => { try { const r = await api('backup-script'); let copied = false; try { await navigator.clipboard.writeText(r.script); copied = true; } catch {} const ta = h('textarea', { rows: 14, readonly: true, dir: 'ltr', class: 'bk-code', style: 'width:100%;font-family:monospace;font-size:12px' }, r.script);
-      modal('سكريبت النسخ على جوجل درايف', h('div', {}, h('div', { class: 'asst-chk ' + (copied ? 'ok' : 'warn') }, copied ? 'السكريبت اتنسخ. الصقه في مشروع جديد على script.google.com.' : 'انسخ السكريبت ده كله والصقه في مشروع جديد على script.google.com.'), ta, h('small', { class: 'muted' }, 'السكريبت يوجد مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.')), [h('button', { class: 'btn', onclick: async () => { ta.select(); try { await navigator.clipboard.writeText(r.script); toast('تم النسخ'); } catch { document.execCommand && document.execCommand('copy'); } } }, 'نسخ')], 820); } catch (e) { fail(e); } };
+      modal('سكريبت النسخ على جوجل درايف', h('div', {}, h('div', { class: 'asst-chk ' + (copied ? 'ok' : 'warn') }, copied ? 'السكريبت اتنسخ. الصقه في مشروع جديد على script.google.com.' : 'انسخ السكريبت ده كله والصقه في مشروع جديد على script.google.com.'), ta, h('small', { class: 'muted' }, 'السكريبت به مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.')), [h('button', { class: 'btn', onclick: async () => { ta.select(); try { await navigator.clipboard.writeText(r.script); toast('تم النسخ'); } catch { document.execCommand && document.execCommand('copy'); } } }, 'نسخ')], 820); } catch (e) { fail(e); } };
   const rotate = async () => { if (!await askConfirm('تجديد مفتاح النسخ الاحتياطي؟ السكريبت الحالي على جوجل هيقف، ولازم تنسخ السكريبت الجديد وتلصقه مكانه.', 'تجديد المفتاح', true)) return; try { await api('backup-key', { method: 'POST' }); toast('تم تجديد المفتاح. انسخ السكريبت الجديد.'); draw(await api('backup-status')); } catch (e) { fail(e); } };
   const mb = (n) => n == null ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
   const draw = (st) => box.replaceChildren(h('h4', {}, 'نسخة احتياطية إضافية على جوجل درايف'),
@@ -20114,7 +20114,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
         socBox,
         (hm.perms && hm.perms.accounts) ? h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'كشف الحساب والفواتير'), h('div', { class: 'muted' }, 'الفواتير وحركة الحساب والمدفوعات في صفحة الحساب.'), h('div', { class: 'dz-acts' }, h('a', { class: 'btn sm ghost', href: '#/account' }, 'افتح كشف الحساب'))) : null,
         h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الأماكن والعناوين'),
-          h('div', { class: 'muted' }, 'دفتر واحد يوجد أماكنك وعناوينك، وأنواع البضاعة المحفوظة.'),
+          h('div', { class: 'muted' }, 'دفتر واحد يحتوي على أماكنك وعناوينك، وأنواع البضاعة المحفوظة.'),
           h('div', { class: 'dz-acts' }, h('a', { class: 'btn sm ghost', href: '#/places' }, 'افتح الدفتر'))),   // placesbook8-me
         h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => { err.textContent = ''; try { await api('portal/me', { method: 'PUT', body: { name: dzDomV('name', w.name), phone: dzDomV('phone', w.phone), email: dzDomV('email', w.email), address: dzDomV('address', w.address), contact: dzDomV('contact', w.contact) } }); toast('حُفظت بياناتك'); S.meta = null; PORTAL.home = null; await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ البيانات')));
     }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
