@@ -19485,18 +19485,22 @@ async function guideOpen(stepId, isAuto = false) {
     const cur = g.steps.find(s => s.id === GUIDE.stepId) || g.steps[0];
     guideEvent('step_viewed', cur.id);
     const nextStep = g.steps.find(x => !x.done && x.ord > cur.ord) || null;   // 2026-12-06: «الجاية» متبقاش خطوة مكتملة
+    // GUIDE-STEPS-NO-ENGLISH-TITLES (١ يناير ٢٠٢٧): الشاشة كلها بلغة واحدة — العنوان والشرح من title_en/body_en اللي جايين من السيرفر
+    const _en = (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en');
+    const gT = (s) => (_en && s && s.title_en) ? s.title_en : (s ? s.title : '');
+    const gB = (s) => { if (!s) return ''; if (s.body_deferred) return _en ? 'We will ask you for the documents at your first shipment. They are not required now.' : 'سنطلب المستندات منك وقت أول رحلة. غير مطلوبة الآن.'; return (_en && s.body_en) ? s.body_en : s.body; };
     const drawer = h('aside', { class: 'dz-gdrawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': trf('دليل خطواتك — {r}', { r: GUIDE_ROLE_NAME[g.role] || g.role }) },
       h('div', { class: 'dz-gd-h' },
         h('div', {}, h('h3', {}, trf('دليل خطواتك · {r}', { r: GUIDE_ROLE_NAME[g.role] || g.role })),
-          h('small', { class: 'muted' }, trf('خطوة {n} من {t} · {p}% مكتمل', { n: cur.ord, t: g.total, p: g.pct }) + (nextStep ? trf(' · القادمة: {s}', { s: nextStep.title }) : (g.done_count >= g.total ? trf(' · خلّصت كل الخطوات') : '')))),
+          h('small', { class: 'muted' }, trf('خطوة {n} من {t} · {p}% مكتمل', { n: cur.ord, t: g.total, p: g.pct }) + (nextStep ? trf(' · القادمة: {s}', { s: gT(nextStep) }) : (g.done_count >= g.total ? trf(' · خلّصت كل الخطوات') : '')))),
         h('button', { type: 'button', class: 'btn ghost sm dz-gd-x', 'aria-label': tr('إغلاق الدليل'), onclick: async () => { await guideEvent('dismissed'); guideClose(); } }, '×')),
       h('div', { class: 'dz-gd-bar' }, h('i', { style: `width:${g.pct}%` })),
       h('ol', { class: 'dz-gd-steps' }, g.steps.map(s => h('li', { class: (s.done ? 'done ' : '') + (s.id === cur.id ? 'now' : '') },
         h('button', { type: 'button', onclick: () => { GUIDE.stepId = s.id; render(); } },
-          h('i', {}, s.done ? '✓' : String(s.ord)), h('span', {}, s.title))))),
+          h('i', {}, s.done ? '✓' : String(s.ord)), h('span', {}, gT(s)))))),
       h('div', { class: 'dz-gd-body' },
-        h('h4', {}, `${cur.ord}. ${cur.title}`),
-        h('p', {}, cur.body),
+        h('h4', {}, `${cur.ord}. ${gT(cur)}`),
+        h('p', {}, gB(cur)),
         guideShot(cur),
         guideVideo(cur),
         h('div', { class: 'dz-gd-acts' },

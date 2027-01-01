@@ -22,80 +22,82 @@ function videoFor(key) {
 
 const STEPS = {
   client: [
-    ['c1', 'سجّل وأكّد الموبايل', 'تأكد من رقم موبايلك وبيانات التواصل في ملفك حتى تصلك إشعارات الشحنة.', '/client/#/home', 'phone_verified'],
-    ['c2', 'اطلب شحنة (مسار + نوع)', 'حدد مكان التحميل والتسليم، ونوع الشاحنة والوزن والعهدة والبوليصة.', '/client/#/request', 'has_offer'],
-    ['c3', 'استلم عرض السعر', 'راجع عروض الأسعار المقدمة على طلبك وقارن بينها.', '/client/#/requests', 'has_quoted_offer'],
-    ['c4', 'وافق أو تفاوض', 'اختر العرض المناسب ووافق عليه لتحويل الطلب إلى أمر شغل.', '/client/#/requests', 'has_agreed_offer'],
-    ['c5', 'وافق على الإسناد', 'راجع بيانات الشاحنة والسائق المرشحين ووافق قبل بدء التحرك.', '/client/#/home', 'has_truck_ok'],
-    ['c6', 'تابع التحميل والتسليم', 'شاهد الشاحنة على الخريطة ومراحلها الـ12 حتى التسليم.', '/client/#/home', 'has_delivered_op'],
-    ['c7', 'راجع التسوية وقيّم', 'اطّلع على الفاتورة وكشف الحساب وأكد استلامك.', '/client/#/account', 'has_settled_op'],
+    ['c1', 'سجّل وأكّد الموبايل', 'تأكد من رقم موبايلك وبيانات التواصل في ملفك حتى تصلك إشعارات الشحنة.', '/client/#/home', 'phone_verified', "Sign up and verify your phone", "Confirm your mobile number and contact details in your profile so shipment notifications reach you."],
+    ['c2', 'اطلب شحنة (مسار + نوع)', 'حدد مكان التحميل والتسليم، ونوع الشاحنة والوزن والعهدة والبوليصة.', '/client/#/request', 'has_offer', "Request a shipment (route + type)", "Set the loading and delivery points, the truck type, weight, custody and bill of lading."],
+    ['c3', 'استلم عرض السعر', 'راجع عروض الأسعار المقدمة على طلبك وقارن بينها.', '/client/#/requests', 'has_quoted_offer', "Receive your quote", "Review the quotes submitted on your request and compare them."],
+    ['c4', 'وافق أو تفاوض', 'اختر العرض المناسب ووافق عليه لتحويل الطلب إلى أمر شغل.', '/client/#/requests', 'has_agreed_offer', "Accept or negotiate", "Choose the suitable quote and accept it to turn the request into a work order."],
+    ['c5', 'وافق على الإسناد', 'راجع بيانات الشاحنة والسائق المرشحين ووافق قبل بدء التحرك.', '/client/#/home', 'has_truck_ok', "Approve the assignment", "Review the proposed truck and driver and approve before the trip starts."],
+    ['c6', 'تابع التحميل والتسليم', 'شاهد الشاحنة على الخريطة ومراحلها الـ12 حتى التسليم.', '/client/#/home', 'has_delivered_op', "Follow loading and delivery", "Watch the truck on the map and its 12 stages through to delivery."],
+    ['c7', 'راجع التسوية وقيّم', 'اطّلع على الفاتورة وكشف الحساب وأكد استلامك.', '/client/#/account', 'has_settled_op', "Review the settlement and rate", "Check the invoice and statement and confirm receipt."],
   ],
   company: [
-    ['co1', 'سجّل الشركة والمستندات', 'ارفع السجل التجاري والبطاقة الضريبية ومستندات الشركة.', '/client/#/home', 'has_docs'],
-    ['co2', 'أضف مستخدمين', 'أضف موظفي فريقك وحدد صلاحيات كل واحد من إدارة الفريق.', '/client/#/team', 'has_team_member'],
-    ['co3', 'اطلب شحنة', 'أنشئ طلب نقل جديد بالمسار والكمية وتفاصيل العهدة والبوليصة.', '/client/#/request', 'has_offer'],
-    ['co4', 'راجع العروض', 'قارن عروض الملاك والوكلاء واختر الأنسب.', '/client/#/requests', 'has_quoted_offer'],
-    ['co5', 'وافق على الإسناد', 'اعتمد الشاحنة والسائق قبل التحميل.', '/client/#/home', 'has_truck_ok'],
-    ['co6', 'تابع الشحنات', 'راقب الشحنات الجارية ومستندات الاستلام والتسليم.', '/client/#/home', 'has_delivered_op'],
-    ['co7', 'راجع الفواتير وكشف الحساب', 'تأكد من الفواتير الضريبية والدفعات وكشف الحساب.', '/client/#/account', 'has_settled_op'],
+    ['co1', 'سجّل الشركة والمستندات', 'ارفع السجل التجاري والبطاقة الضريبية ومستندات الشركة.', '/client/#/home', 'has_docs', "Register the company and documents", "Upload the commercial register, tax card and company documents."],
+    ['co2', 'أضف مستخدمين', 'أضف موظفي فريقك وحدد صلاحيات كل واحد من إدارة الفريق.', '/client/#/team', 'has_team_member', "Add users", "Add your team members and set each one's permissions from team management."],
+    ['co3', 'اطلب شحنة', 'أنشئ طلب نقل جديد بالمسار والكمية وتفاصيل العهدة والبوليصة.', '/client/#/request', 'has_offer', "Request a shipment", "Create a new transport request with the route, quantity, custody and bill-of-lading details."],
+    ['co4', 'راجع العروض', 'قارن عروض الملاك والوكلاء واختر الأنسب.', '/client/#/requests', 'has_quoted_offer', "Review the offers", "Compare owner and agent offers and pick the best one."],
+    ['co5', 'وافق على الإسناد', 'اعتمد الشاحنة والسائق قبل التحميل.', '/client/#/home', 'has_truck_ok', "Approve the assignment", "Approve the truck and driver before loading."],
+    ['co6', 'تابع الشحنات', 'راقب الشحنات الجارية ومستندات الاستلام والتسليم.', '/client/#/home', 'has_delivered_op', "Follow shipments", "Track running shipments and the pickup and delivery documents."],
+    ['co7', 'راجع الفواتير وكشف الحساب', 'تأكد من الفواتير الضريبية والدفعات وكشف الحساب.', '/client/#/account', 'has_settled_op', "Review invoices and statement", "Check the tax invoices, payments and statement."],
   ],
   supplier: [
-    ['s1', 'سجّل الشاحنة والمقطورة والمستندات', 'أضف بيانات شاحنتك وتراخيصها لتظهر في طلبات النقل.', '/supplier/#/trucks', 'has_truck'],
-    ['s2', 'استلم الطلبات المتاحة', 'تابع طلبات عروض الأسعار المطابقة لنوع شاحنتك وتقييمك.', '/supplier/#/quotes', 'has_quote_req'],
-    ['s3', 'قدّم عرض سعر', 'أرسل سعرك المناسب للنقلة وتابع حالة القبول.', '/supplier/#/quotes', 'has_quote_reply'],
-    ['s4', 'استلم الإسناد', 'راجع تفاصيل الرحلة المسندة لشاحنتك.', '/supplier/#/home', 'has_op'],
-    ['s5', 'ادعُ أو اربط سائق', 'السائق يسجّل نفسه بنفسه، وأنت ترسل له دعوة ربط بالكود أو الموبايل.', '/supplier/#/drivers', 'has_driver_invite'],
-    ['s6', 'تابع الرحلة', 'راقب مسار الشاحنة وتأكيدات السائق للعهدة والأوزان.', '/supplier/#/home', 'has_delivered_op'],
-    ['s7', 'تابع التسليم', 'تأكد من رفع بوليصة الشحن وإثبات التسليم (POD) في سجل الرحلة.', '/supplier/#/home', 'has_pod'],
-    ['s8', 'استلم التسوية', 'تابع اعتماد التسوية ومستحقاتك في كشف الحساب.', '/supplier/#/account', 'has_settled_op'],
+    ['s1', 'سجّل الشاحنة والمقطورة والمستندات', 'أضف بيانات شاحنتك وتراخيصها لتظهر في طلبات النقل.', '/supplier/#/trucks', 'has_truck', "Register the truck, trailer and documents", "Add your truck details and licences so it shows in transport requests."],
+    ['s2', 'استلم الطلبات المتاحة', 'تابع طلبات عروض الأسعار المطابقة لنوع شاحنتك وتقييمك.', '/supplier/#/quotes', 'has_quote_req', "Receive available requests", "Follow quote requests that match your truck type and rating."],
+    ['s3', 'قدّم عرض سعر', 'أرسل سعرك المناسب للنقلة وتابع حالة القبول.', '/supplier/#/quotes', 'has_quote_reply', "Submit a quote", "Send your price for the trip and follow its acceptance."],
+    ['s4', 'استلم الإسناد', 'راجع تفاصيل الرحلة المسندة لشاحنتك.', '/supplier/#/home', 'has_op', "Receive the assignment", "Review the trip details assigned to your truck."],
+    ['s5', 'ادعُ أو اربط سائق', 'السائق يسجّل نفسه بنفسه، وأنت ترسل له دعوة ربط بالكود أو الموبايل.', '/supplier/#/drivers', 'has_driver_invite', "Invite or link a driver", "The driver signs up himself; you send him a link invite by code or mobile number."],
+    ['s6', 'تابع الرحلة', 'راقب مسار الشاحنة وتأكيدات السائق للعهدة والأوزان.', '/supplier/#/home', 'has_delivered_op', "Follow the trip", "Track the truck route and the driver's custody and weight confirmations."],
+    ['s7', 'تابع التسليم', 'تأكد من رفع بوليصة الشحن وإثبات التسليم (POD) في سجل الرحلة.', '/supplier/#/home', 'has_pod', "Follow delivery", "Make sure the bill of lading and proof of delivery (POD) are uploaded to the trip record."],
+    ['s8', 'استلم التسوية', 'تابع اعتماد التسوية ومستحقاتك في كشف الحساب.', '/supplier/#/account', 'has_settled_op', "Receive the settlement", "Follow the settlement approval and your dues in the statement."],
   ],
   driver: [
-    ['d1', 'اقبل الرحلة', 'راجع تفاصيل الرحلة الحالية أو دعوات الربط من الملاك والوكلاء.', '/driver/#/home', 'has_driver_op'],
-    ['d2', 'في الطريق للتحميل', 'أكد استلام العهدة قبل التحرك وحدّث حالتك عند الوصول للتحميل.', '/driver/#/home', 'driver_loaded'],
-    ['d3', 'التحميل (صور ومستند)', 'سجّل وزن التحميل وارفع صورة مستند الاستلام وأكّد العهدة بعد التحميل.', '/driver/#/home', 'driver_has_doc'],
-    ['d4', 'في الطريق للتسليم', 'شارك موقعك المباشر أثناء السير وحتى الوصول لمكان التفريغ.', '/driver/#/home', 'driver_on_road'],
-    ['d5', 'التسليم (صور وتوقيع POD)', 'سجّل وزن التفريغ وأكّد تسليم البوليصة وارفع إثبات التسليم الموقّع.', '/driver/#/home', 'driver_has_pod'],
-    ['d6', 'ارفع مصاريف الرحلة', 'ارفع إيصالات مصروفات الطريق إن وجدت في مستندات الرحلة.', '/driver/#/docs', 'driver_has_road_exp'],
+    ['d1', 'اقبل الرحلة', 'راجع تفاصيل الرحلة الحالية أو دعوات الربط من الملاك والوكلاء.', '/driver/#/home', 'has_driver_op', "Accept the trip", "Review the current trip details or link invites from owners and agents."],
+    ['d2', 'في الطريق للتحميل', 'أكد استلام العهدة قبل التحرك وحدّث حالتك عند الوصول للتحميل.', '/driver/#/home', 'driver_loaded', "On the way to loading", "Confirm custody receipt before moving and update your status on arrival at loading."],
+    ['d3', 'التحميل (صور ومستند)', 'سجّل وزن التحميل وارفع صورة مستند الاستلام وأكّد العهدة بعد التحميل.', '/driver/#/home', 'driver_has_doc', "Loading (photos and document)", "Record the loading weight, upload the pickup document photo and confirm custody after loading."],
+    ['d4', 'في الطريق للتسليم', 'شارك موقعك المباشر أثناء السير وحتى الوصول لمكان التفريغ.', '/driver/#/home', 'driver_on_road', "On the way to delivery", "Share your live location while driving until you reach the unloading point."],
+    ['d5', 'التسليم (صور وتوقيع POD)', 'سجّل وزن التفريغ وأكّد تسليم البوليصة وارفع إثبات التسليم الموقّع.', '/driver/#/home', 'driver_has_pod', "Delivery (photos and signed POD)", "Record the unloading weight, confirm the bill of lading handover and upload the signed proof of delivery."],
+    ['d6', 'ارفع مصاريف الرحلة', 'ارفع إيصالات مصروفات الطريق إن وجدت في مستندات الرحلة.', '/driver/#/docs', 'driver_has_road_exp', "Upload trip expenses", "Upload road expense receipts, if any, to the trip documents."],
   ],
   agent: [
-    ['a1', 'استقطب السائقين والملاك', 'شارك رابط التسجيل الخاص بك مع السائقين والملاك.', '/agent/#/home', 'agent_has_recruit'],
-    ['a2', 'اربط السائقين والملاك', 'أرسل دعوات ربط للسائقين المسجلين بالكود أو الموبايل.', '/agent/#/home', 'agent_has_invite'],
-    ['a3', 'تابع الموافقة', 'تأكد من اعتماد مستندات وحسابات المسجلين عن طريقك.', '/agent/#/home', 'agent_has_approved'],
-    ['a4', 'تابع التنفيذ', 'راقب رحلات ومستندات السائقين والملاك المرتبطين بك.', '/agent/#/home', 'agent_has_trip'],
-    ['a5', 'راجع عمولتك', 'تابع عمولاتك المستحقة والمدفوعات من لوحة الوكيل.', '/agent/#/home', 'agent_has_earned'],
+    ['a1', 'استقطب السائقين والملاك', 'شارك رابط التسجيل الخاص بك مع السائقين والملاك.', '/agent/#/home', 'agent_has_recruit', "Recruit drivers and owners", "Share your sign-up link with drivers and owners."],
+    ['a2', 'اربط السائقين والملاك', 'أرسل دعوات ربط للسائقين المسجلين بالكود أو الموبايل.', '/agent/#/home', 'agent_has_invite', "Link drivers and owners", "Send link invites to registered drivers by code or mobile number."],
+    ['a3', 'تابع الموافقة', 'تأكد من اعتماد مستندات وحسابات المسجلين عن طريقك.', '/agent/#/home', 'agent_has_approved', "Follow approval", "Make sure the documents and accounts registered through you are approved."],
+    ['a4', 'تابع التنفيذ', 'راقب رحلات ومستندات السائقين والملاك المرتبطين بك.', '/agent/#/home', 'agent_has_trip', "Follow execution", "Track the trips and documents of the drivers and owners linked to you."],
+    ['a5', 'راجع عمولتك', 'تابع عمولاتك المستحقة والمدفوعات من لوحة الوكيل.', '/agent/#/home', 'agent_has_earned', "Review your commission", "Follow your due commissions and payments from the agent dashboard."],
   ],
   operations: [
-    ['o1', 'راجع الطلب', 'افتح الطلبات الجديدة وتأكد من المسار والكمية والعهدة والبوليصة.', '/staff/#/offers', 'ops_has_offers'],
-    ['o2', 'سعّر واطلب عروض', 'انشر الطلب لأعلى الشاحنات تقييماً وأقربها للمسار.', '/staff/#/quotes', 'ops_has_quotes'],
-    ['o3', 'أرسل العرض للعميل', 'اعتمد السعر المناسب وأرسل العرض للعميل.', '/staff/#/offers', 'ops_has_sent_offer'],
-    ['o4', 'أسند لمالك أو وكيل', 'افتح أمر الشغل وأسند الشاحنة والسائق (يخرج رابط التتبع تلقائياً).', '/staff/#/operations', 'ops_has_op'],
-    ['o5', 'تابع المراحل', 'راقب التحميل والطريق والتسليم وتأكيدات العهدة على الخريطة.', '/staff/#/tracking', 'ops_has_active_op'],
-    ['o6', 'عالج العجز والنزاع', 'راجع فروق الأوزان وحوادث التشغيل واعتمدها.', '/staff/#/shortages', 'ops_has_resolved'],
+    ['o1', 'راجع الطلب', 'افتح الطلبات الجديدة وتأكد من المسار والكمية والعهدة والبوليصة.', '/staff/#/offers', 'ops_has_offers', "Review the request", "Open new requests and check the route, quantity, custody and bill of lading."],
+    ['o2', 'سعّر واطلب عروض', 'انشر الطلب لأعلى الشاحنات تقييماً وأقربها للمسار.', '/staff/#/quotes', 'ops_has_quotes', "Price and request quotes", "Publish the request to the highest-rated trucks closest to the route."],
+    ['o3', 'أرسل العرض للعميل', 'اعتمد السعر المناسب وأرسل العرض للعميل.', '/staff/#/offers', 'ops_has_sent_offer', "Send the quote to the customer", "Approve the suitable price and send the quote to the customer."],
+    ['o4', 'أسند لمالك أو وكيل', 'افتح أمر الشغل وأسند الشاحنة والسائق (يخرج رابط التتبع تلقائياً).', '/staff/#/operations', 'ops_has_op', "Assign to an owner or agent", "Open the work order and assign the truck and driver (the tracking link is issued automatically)."],
+    ['o5', 'تابع المراحل', 'راقب التحميل والطريق والتسليم وتأكيدات العهدة على الخريطة.', '/staff/#/tracking', 'ops_has_active_op', "Follow the stages", "Watch loading, the road, delivery and custody confirmations on the map."],
+    ['o6', 'عالج العجز والنزاع', 'راجع فروق الأوزان وحوادث التشغيل واعتمدها.', '/staff/#/shortages', 'ops_has_resolved', "Handle shortage and dispute", "Review weight differences and operating incidents and approve them."],
   ],
   accountant: [
-    ['ac1', 'راجع التسوية', 'راجع العمليات المسلمة والمرفوع لها إثبات التسليم (POD).', '/staff/#/operations', 'acc_has_ready_op'],
-    ['ac2', 'اعتمد التسوية', 'اعتمد تسوية المورد بعد مطابقة الوزن والعهدة.', '/staff/#/operations', 'acc_has_settled_op'],
-    ['ac3', 'سجّل السداد', 'سجّل قيود التحصيل والسداد في الحسابات مع المستند.', '/staff/#/ledger', 'acc_has_ledger'],
-    ['ac4', 'اقفل مالياً', 'أتمم الإقفال المالي وراجع التقارير وميزان المراجعة.', '/staff/#/statements', 'acc_has_closed_op'],
+    ['ac1', 'راجع التسوية', 'راجع العمليات المسلمة والمرفوع لها إثبات التسليم (POD).', '/staff/#/operations', 'acc_has_ready_op', "Review the settlement", "Review delivered operations that have proof of delivery (POD) uploaded."],
+    ['ac2', 'اعتمد التسوية', 'اعتمد تسوية المورد بعد مطابقة الوزن والعهدة.', '/staff/#/operations', 'acc_has_settled_op', "Approve the settlement", "Approve the supplier settlement after matching the weight and custody."],
+    ['ac3', 'سجّل السداد', 'سجّل قيود التحصيل والسداد في الحسابات مع المستند.', '/staff/#/ledger', 'acc_has_ledger', "Record payment", "Record collection and payment entries in the accounts with the document."],
+    ['ac4', 'اقفل مالياً', 'أتمم الإقفال المالي وراجع التقارير وميزان المراجعة.', '/staff/#/statements', 'acc_has_closed_op', "Close financially", "Complete the financial close and review the reports and trial balance."],
   ],
   executive: [
-    ['e1', 'اعتمد التسويات والاستثناءات', 'راجع الطلبات المعلقة في قائمة الموافقات.', '/staff/#/approvals', 'mgr_has_approved'],
-    ['e2', 'راجع التقارير', 'تابع لوحة التحكم المالية والقوائم والربحية.', '/staff/#/dashboard', 'mgr_has_reports'],
-    ['e3', 'راجع أداء الأدوار', 'اطلع على تقييمات الأطراف والسائقين والالتزام.', '/staff/#/ratings', 'mgr_has_ratings'],
+    ['e1', 'اعتمد التسويات والاستثناءات', 'راجع الطلبات المعلقة في قائمة الموافقات.', '/staff/#/approvals', 'mgr_has_approved', "Approve settlements and exceptions", "Review pending requests in the approvals list."],
+    ['e2', 'راجع التقارير', 'تابع لوحة التحكم المالية والقوائم والربحية.', '/staff/#/dashboard', 'mgr_has_reports', "Review the reports", "Follow the financial dashboard, statements and profitability."],
+    ['e3', 'راجع أداء الأدوار', 'اطلع على تقييمات الأطراف والسائقين والالتزام.', '/staff/#/ratings', 'mgr_has_ratings', "Review role performance", "Look at party and driver ratings and compliance."],
   ],
   admin: [
-    ['ad1', 'أضف المستخدمين والصلاحيات', 'راجع المستخدمين وأدوارهم وصلاحيات كل قسم.', '/staff/#/users', 'adm_has_users'],
-    ['ad2', 'اضبط أنواع المركبات والتسعير', 'حدّث شرائح التسعير وأنواع الشاحنات من الإعدادات.', '/staff/#/pricing', 'adm_has_pricing'],
-    ['ad3', 'راجع التنبيهات', 'تابع العناصر التي تحتاج تدخلك في لوحة التحكم.', '/staff/#/dashboard', 'adm_has_alerts'],
-    ['ad4', 'راجع سجل التغييرات', 'افحص سجل التدقيق الكامل لكل الحركات.', '/staff/#/audit', 'adm_has_audit'],
+    ['ad1', 'أضف المستخدمين والصلاحيات', 'راجع المستخدمين وأدوارهم وصلاحيات كل قسم.', '/staff/#/users', 'adm_has_users', "Add users and permissions", "Review users, their roles and each department's permissions."],
+    ['ad2', 'اضبط أنواع المركبات والتسعير', 'حدّث شرائح التسعير وأنواع الشاحنات من الإعدادات.', '/staff/#/pricing', 'adm_has_pricing', "Set vehicle types and pricing", "Update the pricing tiers and truck types from settings."],
+    ['ad3', 'راجع التنبيهات', 'تابع العناصر التي تحتاج تدخلك في لوحة التحكم.', '/staff/#/dashboard', 'adm_has_alerts', "Review alerts", "Follow the items that need your attention on the dashboard."],
+    ['ad4', 'راجع سجل التغييرات', 'افحص سجل التدقيق الكامل لكل الحركات.', '/staff/#/audit', 'adm_has_audit', "Review the change log", "Inspect the full audit log of all movements."],
   ],
 };
 
 function seedSteps() {
-  const ins = D.db.prepare('INSERT INTO guide_steps(id,role,stage,ord,title,body,media_id,action_url,completion_event) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET role=excluded.role, stage=excluded.stage, ord=excluded.ord, title=excluded.title, body=excluded.body, media_id=excluded.media_id, action_url=excluded.action_url, completion_event=excluded.completion_event');
+  // GUIDE-STEPS-NO-ENGLISH-TITLES (١ يناير ٢٠٢٧): كل خطوة بقى لها عنوان وشرح إنجليزي — العمودين
+  // title_en (كان موجود) و body_en (اتضاف nullable). الإنجليزي بيتزرع من نفس المصدر.
+  const ins = D.db.prepare('INSERT INTO guide_steps(id,role,stage,ord,title,body,media_id,action_url,completion_event,title_en,body_en) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET role=excluded.role, stage=excluded.stage, ord=excluded.ord, title=excluded.title, body=excluded.body, media_id=excluded.media_id, action_url=excluded.action_url, completion_event=excluded.completion_event, title_en=excluded.title_en, body_en=excluded.body_en');
   for (const [role, list] of Object.entries(STEPS)) {
-    list.forEach(([id, title, body, action_url, completion_event], i) => {
-      ins.run(id, role, role, i + 1, title, body, 'guide-' + id, action_url, completion_event);
+    list.forEach(([id, title, body, action_url, completion_event, title_en, body_en], i) => {
+      ins.run(id, role, role, i + 1, title, body, 'guide-' + id, action_url, completion_event, title_en || null, body_en || null);
     });
   }
 }
@@ -185,7 +187,7 @@ function getGuide(u, reqRole) {
     // PH-01-F02: طلب المستندات يتأجّل لحد أول رحلة للعميل، فلا يظهر كخطوة مطلوبة قبلها
     const deferred = !done && r.completion_event === 'has_docs' && !!u.party && !ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party));
     const st = done ? 'done' : deferred ? 'deferred' : (states.get(r.id) === 'skipped' ? 'skipped' : 'not_started');
-    return { id: r.id, ord: r.ord, title: r.title, body: deferred ? 'سنطلب المستندات منك وقت أول رحلة. غير مطلوبة الآن.' : r.body, media_id: r.media_id, video: videoFor(r.media_id || ('guide-' + r.id)), action_url: r.action_url, tour_id: tourIdFor(role, r.id), done, status: st, deferred };
+    return { id: r.id, ord: r.ord, title: r.title, body: deferred ? 'سنطلب المستندات منك وقت أول رحلة. غير مطلوبة الآن.' : r.body, title_en: r.title_en || null, body_en: r.body_en || null, body_deferred: deferred, media_id: r.media_id, video: videoFor(r.media_id || ('guide-' + r.id)), action_url: r.action_url, tour_id: tourIdFor(role, r.id), done, status: st, deferred };
   });
   const doneCount = steps.filter(s => s.done).length;
   const total = steps.length;

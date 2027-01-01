@@ -23,9 +23,9 @@ setTimeout(() => { console.log('HARD TIMEOUT'); process.exit(3); }, 60000);
 const GUIDE = {
   role: 'client', total: 6, done_count: 1, pct: 50, first_incomplete: 's2',
   steps: [
-    { id: 's1', ord: 1, title: 'أنشئ حسابك', body: 'سجّل بياناتك.', done: true },
-    { id: 's2', ord: 2, title: 'أرسل العرض', body: 'اختار عرض سعر.', done: false },
-    { id: 's3', ord: 3, title: 'تابع النقلة', body: 'تابع من الشاشة.', done: false },
+    { id: 's1', ord: 1, title: 'أنشئ حسابك', title_en: 'Create your account', body: 'سجّل بياناتك.', body_en: 'Enter your details.', done: true },
+    { id: 's2', ord: 2, title: 'أرسل العرض', title_en: 'Send the quote', body: 'اختار عرض سعر.', body_en: 'Choose a price quote.', done: false },
+    { id: 's3', ord: 3, title: 'تابع النقلة', title_en: 'Follow the trip', body: 'تابع من الشاشة.', body_en: 'Follow it from the screen.', done: false },
   ],
 };
 
@@ -64,8 +64,8 @@ const GUIDE = {
   const headTxt = head ? head.textContent : '';
   const titleTxt = title ? title.textContent : '';
   // عنوان الخطوة نفسه جاي من السيرفر (بيانات) — بنشيله ونفحص نص الواجهة بس
-  const uiPart = headTxt.replace(/next:.*$/i, 'next:');   // عنوان الخطوة الجاية جاي من السيرفر (بيانات)
-  ok(uiPart.length > 0 && !AR.test(uiPart), 'سطر «خطوة … من … · …% مكتمل · القادمة» إنجليزي في وضع EN (من غير عنوان الخطوة الجاي من السيرفر)', headTxt);
+  const uiPart = headTxt;   // كل السطر (بما فيه عنوان الخطوة الجاية) لازم يكون إنجليزي
+  ok(uiPart.length > 0 && !AR.test(uiPart), 'سطر «خطوة … من … · …% مكتمل · القادمة» إنجليزي بالكامل في وضع EN (بما فيه عنوان الخطوة)', headTxt);
   ok(!AR.test(titleTxt), 'عنوان الدليل إنجليزي في وضع EN', titleTxt);
   ok(/step 2 of 6/i.test(headTxt), 'النص بيقول step 2 of 6 (مش «خطوة ٢ من ٦»)', headTxt);
   ok(/next:/i.test(headTxt), 'بيقول next: للخطوة الجاية', headTxt);
