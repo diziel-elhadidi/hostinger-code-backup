@@ -20037,5 +20037,8 @@ window.I18N_EN={
   "الكمية المطلوبة ({u})":"Required quantity ({u})",
   "الوزن ({u})":"Weight ({u})",
   "أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح، والطلب بيتسجل «غير مؤمن».":"Price basis «not inclusive» ⇒ cargo insurance is unavailable and the request is recorded as «not insured».",
-  "{v} (أساس السعر «غير شامل»)":"{v} (price basis «not inclusive»)"
+  "{v} (أساس السعر «غير شامل»)":"{v} (price basis «not inclusive»)",
+  "السعر الاسترشادي محتاج: {m}.":"The indicative price needs: {m}.",
+  "الحمولة مش مقروءة (الوحدة: {u} · القيمة: {v}) — بنسأل السيرفر برضه…":"Weight is not readable (unit: {u} · value: {v}) — asking the server anyway…",
+  "الحمولة (الوحدة: {u} · القيمة: {v} · بالطن: {t})":"Weight (unit: {u} · value: {v} · in tons: {t})"
 };
