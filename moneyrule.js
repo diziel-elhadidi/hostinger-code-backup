@@ -277,10 +277,15 @@ function split(clientPrice, ownerPrice, opts) {
     const agentLine = r2(B * c.agent);            // المرجع: ٢٪ × B
     const agentShare = r2(P * c.agent);           // الجديد: ٢٪ × سعر المالك
     const agent = hasAgent ? agentShare : 0;
-    const dieselTotal = r2(B * c.diesel + (hasAgent ? r2(agentLine - agentShare) : agentLine));
     const admin = r2(B * c.admin);
+    const _dieselRef = r2(B * c.diesel + (hasAgent ? r2(agentLine - agentShare) : agentLine));   // نصيب ديزل قبل الفصال
+    const _Tref = r2(B + admin);                                                                 // السعر قبل الفصال
+    // DISCOUNT-SHARED (قرار محمد ١ يناير ٢٠٢٧ عبر main): «احنا ناخد نسبتنا على المدفوع» —
+    //   الفصال بينزل على ديزل بنسبتها (٨٪ من الخصم) وعلى المالك بالباقي، والتأمين والوكيل ما بيتغيّروش.
+    const _disc = r2(Math.max(0, _Tref - T));
+    const dieselTotal = r2(_dieselRef - r2(_disc * c.diesel));
     const commissionNet = r2(dieselTotal - admin);
-    const owner = r2(T - dieselTotal - _insAmt - agent);   // المالك = الباقي
+    const owner = r2(T - dieselTotal - _insAmt - agent);   // المالك = الباقي (يتحمّل باقي الخصم)
     const preVat = r2(T + extras + _ownerExp);
     if (owner < 0) {
       return { ok: false, code: 'OWNER_NEGATIVE', client_price: T, base_b: B, pct_basis: 'm436',

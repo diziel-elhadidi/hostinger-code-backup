@@ -44,9 +44,9 @@ ok(r2(b.client_price) === r2(s.client_price) && r2(b.owner) === r2(s.owner) && r
 // ---- ٤) الفصال: ديزل بتفضل بنسبتها والمالك بياخد الفرق ----
 const d = MR.split(98000, 80000, { cfg, settings: S, hasAgent: true, adminBase: 100000 });
 ok(d.ok === true, '٤) نقلة مفصولة لـ٩٨٬٠٠٠ بتعدّي', d.code || d.ok);
-ok(r2(d.diesel) === 8400, '٤) ديزل تفضل ٨٬٤٠٠ (نسبتها من B مش من المتفق)', d.diesel);
+ok(r2(d.diesel) === 8000, '٤) ديزل نزلت بنسبتها من الخصم: ٨٬٤٠٠ − ٨٪ × ٥٬٠٠٠ = ٨٬٠٠٠', d.diesel);
 ok(r2(d.insurance_reserve) === 13000 && r2(d.agent) === 1600, '٤) التأمين والوكيل زي ما هما', { i: d.insurance_reserve, a: d.agent });
-ok(r2(d.owner) === 75000, '٤) المالك نزل من ٨٠٬٠٠٠ لـ٧٥٬٠٠٠ — هو اللي اتحمّل الـ٥٬٠٠٠', d.owner);
+ok(r2(d.owner) === 75400, '٤) المالك نزل من ٨٠٬٠٠٠ لـ٧٥٬٤٠٠ — هو اللي اتحمّل باقي الخصم (٤٬٦٠٠)', d.owner);
 ok(r2(r2(r2(d.owner + d.insurance_reserve) + d.diesel) + d.agent) === 98000, '٤) المجموع لسه بيقفل على المدفوع ٩٨٬٠٠٠');
 
 // ---- ٥) تحت التكلفة: نصيب المالك سالب ⇒ رفض مكتوب ----
