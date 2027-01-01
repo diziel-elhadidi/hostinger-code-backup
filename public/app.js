@@ -17542,12 +17542,14 @@ function siteDock(pub) {
 function siteEntryState(hash) { if (SITE && !S.meta && location.hash !== hash) history.pushState({ entry: hash }, '', location.pathname + hash); }
 function siteBackHome() { if (history.state && history.state.entry) history.back(); else { history.replaceState(null, '', location.pathname); siteNavTo(location.pathname + location.search, false); } }
 // زرار الرجوع في المتصفح جوه الموقع: من التسجيل/الدخول للرئيسية والعكس
-if (SITE) window.addEventListener('popstate', () => { if (S.meta) return; const hs = location.hash; if (hs === '#signup') showSignup(); else if (hs === '#login') showLogin(); else if (!/^#\//.test(hs)) siteNavTo(location.pathname + location.search, false); });
+if (SITE) window.addEventListener('popstate', () => { if (S.meta) return; const hs = location.hash; if (hs === '#signup' || hs === '#/signup') showSignup(); else if (hs === '#login' || hs === '#/login') showLogin(); else if (!/^#\//.test(hs)) siteNavTo(location.pathname + location.search, false); });
 function entryWrap(card) { return SITE ? h('div', { class: 'dz site sb lx-site' }, siteTop(), h('main', { class: 'dz-entry' }, h('div', { class: 'lx-entry' }, h('button', { class: 'lx-backbtn', type: 'button', onclick: siteBackHome }, '→ ', 'رجوع للرئيسية'), card)), siteFoot(S.pub)) : card; }
 function showEntry() {
   if (SITE && !S.after) {
-    if (location.hash === '#login') return showLogin();
-    if (location.hash === '#signup') return showSignup('client');
+    // NO-WAY-BACK-IN (١ يناير ٢٠٢٧): المدخل الرسمي في الموقع اتكتب بصيغتين (#login و #/login) — الشرطة كانت
+    //   بتوقّع على اللاندنج، فالمستخدم اللي مسح الكاش أو جاي من جهاز تاني مالوش مدخل. الاتنين بقوا مدخل.
+    if (location.hash === '#login' || location.hash === '#/login') return showLogin();
+    if (location.hash === '#signup' || location.hash === '#/signup') return showSignup('client');
     return siteNavTo(location.pathname + location.search, false);
   }
   else if (AGENT_URL && /^#\/?signup/.test(location.hash)) showSignup(APP);   // 2026-12-09: التسجيل بقى بمطلب صريح #/signup
