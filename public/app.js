@@ -3423,7 +3423,7 @@ async function boot() {
   if (m.user.must_change) { S.after = after; return forcePw(); } S.tmpPw = null;
   if (m.user.twofa_info && m.user.twofa_info.enforced) return forced2fa();
   if (m.applicant) { assistRemove(); return applicantApp(); }
-  if (m.driver) { assistInit(); return driverApp(); }   // p54h48: المساعد في تطبيق السائق
+  if (m.driver) { assistInit(); try { ntfStart(); } catch (e) { } return driverApp(); }   // p54h48: المساعد في تطبيق السائق — DRIVER-PORTAL-0101: الإشعارات بقت تتعاد كل دقيقة على بوابة السواق كمان
   if (m.agent) { assistInit(); return agentApp(); }   // p54h49: المساعد في تطبيق الوكلاء كمان
   if (m.portal) { if (!m.user.party) { assistRemove(); return portalLinkScreen(); } assistInit(); ntfStart(); if (after) history.replaceState(null, '', '#/shipment/' + encodeURIComponent(after)); else if (!/^#\/(home|shipment|order|account|trucks|drivers|requests|request|quotes|me|offers|contract-plans)(\/|$)/.test(location.hash)) history.replaceState(null, '', '#/home'); return portalRoute(); }
   assistInit(); ntfStart();
@@ -9492,7 +9492,9 @@ async function pageLinks(main) {
             h('button', { class: 'btn ghost sm', onclick: async () => { const a = await askText('مبلغ المخالصة (فاضي = الصافي)', '', {}); act('links/settlement', { truck: code, amount: a ? Number(a) : undefined }, 'اتعملت مخالصة'); } }, 'مخالصة'))),
         h('div', { class: 'muted', style: 'margin-top:6px' }, trf('المالكون: {v}', { v: (owners.join(' · ') || '—') })),
         h('div', { class: 'muted' }, trf('الوكيل: {v}', { v: (agents.map((x) => x.agent_party + ' (' + x.kind + ')').join(' · ') || t.supplier || '—') })),
-        h('div', { class: 'muted' }, trf('السائقون: {v}', { v: (drivers.map((x) => x.driver).join(' · ') || '—') })),
+        h('div', { class: 'muted' }, trf('السائقون: {v}', { v: (drivers.map((x) => x.driver).join(' · ') || '—') }),
+          // DRIVER-PAY-VISIBLE (١ يناير ٢٠٢٧): المالك/التشغيل بيقرر إذا مستحقات السواق تظهر له في بوابته — الافتراضي مخفي
+          drivers.length ? h('span', { style: 'margin-inline-start:6px' }, drivers.map((x) => h('button', { class: 'btn ghost sm', style: 'margin-inline-start:4px', onclick: () => act('links/pay-visible', { link: x.id, visible: !x.pay_visible }, x.pay_visible ? 'المستحقات بقت مخفية عن السواق' : 'المستحقات بقت ظاهرة للسواق') }, (x.pay_visible ? '✓ مستحقات ظاهرة: ' : 'مستحقات مخفية: ') + x.driver))) : null),
         h('div', { class: 'muted' }, 'مدير الرحلات: ', mgrRow('trips')),
         h('div', { class: 'muted' }, 'مدير المدفوعات: ', mgrRow('payments')));
     });
@@ -17110,6 +17112,114 @@ function drawDriver() {
 }
 // UI-147 (قرار محمد ٢٥ ديسمبر): الويب كان فيه لينك واتساب بس. الاستغاثة الحقيقية (driver/sos: تنبيه فوري + حادث + موقع)
 //   موجودة على السيرفر وبيستخدمها تطبيق الشريك — بقت هنا كمان: زرار استغاثة + تحديث موقع كل دقيقة لحد الإقفال.
+// ---------- بوابة السواق على الويب (DRIVER-PORTAL-0101 — ١ يناير ٢٠٢٧) ----------
+// محمد: «اعمله بوابة». قبل كده /driver/ كان ٣٠١ على /download، فالسواق ماكانش بيوصل على الويب لأي شاشة:
+// لا نقلاته، ولا العهدة، ولا إشعاراته. البوابة دي نفس الصفحة ونفس نظام الدخول بتاع /client/ و/staff/،
+// وكل قسم فيها بيقرا نفس مسارات السيرفر اللي تطبيق الشريك بيستخدمها — مفيش مسار جديد مخترع.
+const DRV_TABS = [['', 'الرئيسية'], ['trips', 'رحلاتي'], ['custody', 'العهدة'], ['notifs', 'الإشعارات'], ['me', 'بياناتي'], ['money', 'مستحقاتي']];
+function drvRouteKey() { return String(location.hash || '').replace(/^#\/?/, '').split('?')[0] || ''; }
+function drvGo(k) { const to = '#/' + (k || ''); if (location.hash === to) drawDriverRoute(); else location.hash = to; }
+function drvNav() {
+  const d = DRV.home || {}, cur = drvRouteKey();
+  const tabs = DRV_TABS.filter(([k]) => k !== 'money' || !!(d.pay && d.pay.visible));   // المستحقات تظهر بس لو المالك أظهرها
+  return h('nav', { style: 'display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;background:#fff;border-bottom:1px solid #e6ebf2', 'aria-label': 'أقسام بوابة السواق' },
+    tabs.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (cur === k ? ' on' : ''), onclick: () => drvGo(k) }, l)));
+}
+function drvScreen(title, content) {
+  const d = DRV.home || {};
+  const sub = d.driver ? [d.driver.name, d.driver.driver_code].filter(Boolean).join(' · ') : '';
+  return h('div', { class: 'portal' },
+    h('header', { class: 'dz-top' }, brandLogo('#/', () => drvGo('')), h('div', { class: 'dz-sub' }, sub || 'سواق', h('small', {}, 'بوابة السواق')),
+      h('span', { class: 'sp' }), ntfBell(), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => logout() }, 'خروج')),
+    drvNav(),
+    h('main', { class: 'p-main' }, title ? h('h3', { class: 'sec' }, title) : null, content));
+}
+function drawDriverRoute() {
+  const k = drvRouteKey();
+  if (k === 'pod') return drawDriverPod();
+  if (k === 'trips') return drawDriverTrips();
+  if (k === 'custody') return drawDriverCustody();
+  if (k === 'notifs') return drawDriverNotifs();
+  if (k === 'me') return drawDriverMe();
+  if (k === 'money') return drawDriverMoney();
+  return drawDriver();
+}
+function drvTripRow(x, extra) {
+  return h('div', { class: 'ship' },
+    h('div', { class: 'ship-h' }, h('b', {}, tripTitle(x)), h('span', { class: 'badge', style: 'background:' + (PSTATUS[x.cancelled ? 'ملغاة' : x.status] || '#eee') }, x.cancelled ? 'ملغاة' : x.status)),
+    h('div', { class: 'muted' }, [x.code, x.truck ? 'عربية ' + x.truck : '', x.plate ? 'شاحنة ' + x.plate : '', x.start_date ? fmtDate(x.start_date) : ''].filter(Boolean).join(' · ')),
+    extra || null);
+}
+function drawDriverTrips() {
+  const d = DRV.home || {}, w = d.waiting || [], t = d.current, hist = d.history || [];
+  const body = h('div', {});
+  const accept = (x) => h('div', { class: 'dz-acts' },
+    h('button', { class: 'btn gold sm', onclick: async () => { if (!await askConfirm(trf('تقبل الرحلة {code}؟', { code: x.code }))) return; try { await api('driver/ops/' + encodeURIComponent(x.code) + '/accept', { method: 'POST', body: { ok: true } }); toast('قبلت الرحلة'); driverApp(); } catch (e) { toast(tr(e.message), true); } } }, 'اقبل'),
+    h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب الرفض (هيوصل للتشغيل):', '', { required: true, ok: 'رفض الرحلة' }); if (n === null) return; try { await api('driver/ops/' + encodeURIComponent(x.code) + '/accept', { method: 'POST', body: { ok: false, note: n } }); toast('اترفضت'); driverApp(); } catch (e) { toast(tr(e.message), true); } } }, 'ارفض'));
+  if (w.length) body.append(h('div', { class: 'panel' }, h('h4', { style: 'margin:0 0 8px' }, 'مستنية قبولك (' + w.length + ')'), w.map((x) => drvTripRow(x, accept(x)))));
+  if (t) body.append(h('div', { class: 'panel' }, h('h4', { style: 'margin:0 0 8px' }, 'الجارية الآن'), drvTripRow(t, h('button', { class: 'btn sm', onclick: () => drvGo('') }, 'افتح الرحلة'))));
+  if (!w.length && !t) body.append(h('div', { class: 'panel' }, h('p', { class: 'muted', style: 'margin:0' }, 'مفيش رحلة جارية، ولا رحلة مستنية قبولك.')));
+  body.append(h('h4', { style: 'margin:14px 0 8px;color:var(--navy)' }, 'رحلاتك السابقة (' + hist.length + ')'),
+    hist.length ? h('div', { class: 'p-list' }, hist.map((x) => drvTripRow(x))) : h('div', { class: 'panel' }, h('p', { class: 'muted', style: 'margin:0' }, 'مفيش رحلات سابقة على حسابك.')));
+  mount(drvScreen('رحلاتي', body));
+}
+function drawDriverCustody() {
+  const d = DRV.home || {}, t = d.current, body = h('div', {});
+  if (!t) body.append(h('div', { class: 'panel' }, h('p', { class: 'muted', style: 'margin:0' }, 'مفيش رحلة جارية — العهدة بتتأكد على الرحلة الجارية.')));
+  else if (!t.custody_required) body.append(h('div', { class: 'panel' }, h('h4', { style: 'margin:0 0 6px' }, 'الرحلة ' + t.code), h('p', { class: 'muted', style: 'margin:0' }, 'مفيش عهدة مطلوبة على الرحلة دي، فمفيش إقرار عليك.')));
+  else {
+    const cs = t.custody_state || {}, g = cs.gate || {}, ok = custConfirmedNow(t);
+    const blocked = (g.blocked && g.blocked.length) ? g.blocked.join(' · ') : '';
+    body.append(h('div', { class: 'panel', style: 'border-inline-start:4px solid ' + (ok ? '#1e7b4f' : '#C8861A') },
+      h('h4', { style: 'margin:0 0 6px' }, 'عهدة الرحلة ' + t.code),
+      h('div', { class: 'muted' }, 'الطريقة: ' + (cs.mode_ar || '—') + ' · الموقّع: ' + (cs.signer_ar || '—')),
+      h('div', { class: 'muted' }, 'مكان العهدة: ' + ([t.from_place_name || t.from_place, t.to_place_name || t.to_place].filter(Boolean).join(' ← ') || '—')),
+      h('div', { class: 'muted' }, 'وقتها: ' + (cs.custody && (cs.custody.at || cs.custody.created_at) ? fmtDate(String(cs.custody.at || cs.custody.created_at).slice(0, 10)) : (t.start_date ? fmtDate(t.start_date) : '—'))),
+      ok ? h('div', { class: 'asst-chk ok' }, 'إقرار استلام العهدة متسجل — بوابة التحرك مفتوحة.')
+        : h('div', {}, h('div', { class: 'asst-chk warn' }, blocked ? 'بوابة التحرك مقفولة: ' + blocked : 'إقرار استلام العهدة لسه ماتسجّلش — لازم تقرا النص وتأكده قبل التحرك.'),
+            h('button', { class: 'btn big', onclick: () => { drvCustAckAfter = () => driverApp(); drvCustAckSheet(t); } }, 'اقرا الإقرار وأكّده')),
+      h('small', { class: 'muted', style: 'display:block;margin-top:8px' }, cs.signer === 'either' ? 'التفويض بالنيابة: العميل أو المفوَّض يقدر يوقّع.' : 'التفويض بالنيابة: زي ما هو محدد على الرحلة.')));
+  }
+  mount(drvScreen('العهدة', body));
+}
+async function drawDriverNotifs() {
+  let d; try { d = await api('notify'); } catch (e) { mount(drvScreen('الإشعارات', h('div', { class: 'err' }, tr(e.message)))); return; }
+  NTF.unread = d.unread || 0; try { ntfBadge(); } catch (e) { }
+  const open = (x) => { if (!x.read_at) api('notify/read', { method: 'POST', body: { id: x.id } }).then((r) => { NTF.unread = r.unread; ntfBadge(); }).catch(() => { }); if (x.url) goUrl(x.url); else driverApp(); };
+  const items = d.items || [];
+  mount(drvScreen('الإشعارات' + (d.unread ? ' — ' + d.unread + ' جديد' : ''),
+    items.length ? ntfListBox(items, open, false) : h('div', { class: 'panel' }, h('p', { class: 'muted', style: 'margin:0' }, 'مفيش إشعارات لسه.'))));
+}
+async function drawDriverMe() {
+  const body = h('div', {}); let me = null, err = '';
+  try { me = await api('driver/me'); } catch (e) { err = e.message; }
+  if (me) {
+    const p = me.profile || {}, pa = me.party || {}, s = me.security || {};
+    const row = (l, v) => h('div', { class: 'muted' }, h('b', {}, l + ': '), String(v == null || v === '' ? '—' : v));
+    body.append(h('div', { class: 'panel' }, h('h4', { style: 'margin:0 0 8px' }, 'بياناتي'),
+      row('الاسم', p.name), row('اسم الدخول', p.username), row('الموبايل', p.phone), row('الإيميل', p.email),
+      row('كود السواق', pa.code), row('التوثيق', pa.verified ? 'موثّق' : (pa.approval || 'لسه')), row('آخر دخول', s.last_login ? String(s.last_login).slice(0, 10) : '—'), row('أجهزة داخلة', s.sessions)));
+  }
+  body.append(h('div', { class: 'panel' }, h('h4', { style: 'margin:0 0 8px' }, 'رخصي ومستنداتي'),
+    (typeof window.drvDocsPanel === 'function' ? window.drvDocsPanel() : h('p', { class: 'muted', style: 'margin:0' }, 'شاشة المستندات مش محمّلة — حدّث الصفحة.'))));
+  if (err) body.prepend(h('div', { class: 'err' }, tr(err)));
+  mount(drvScreen('بياناتي ورخصي', body));
+}
+async function drawDriverMoney() {
+  const d = DRV.home || {};
+  if (!(d.pay && d.pay.visible)) { mount(drvScreen('مستحقاتي', h('div', { class: 'panel' }, h('p', { class: 'muted', style: 'margin:0' }, 'مستحقاتك مش ظاهرة هنا. المالك هو اللي يقرر إظهارها من إدارة عربيته، ولسه مأظهرهاش.')))); return; }
+  let m; try { m = await api('driver/money'); } catch (e) { mount(drvScreen('مستحقاتي', h('div', { class: 'err' }, tr(e.message)))); return; }
+  const tot = m.totals || {};
+  const rows = (m.trips || []).map((x) => h('tr', {}, h('td', {}, x.code), h('td', {}, x.date ? fmtDate(x.date) : '—'), h('td', { style: 'white-space:normal' }, x.route), h('td', {}, fmtNum(x.custody)), h('td', {}, fmtNum(x.tip_total))));
+  mount(drvScreen('مستحقاتي', h('div', {},
+    h('div', { class: 'cards' },
+      h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(tot.custody)), h('div', { class: 'l' }, 'عهدة سارية على رحلاتك')),
+      h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(tot.tip_total)), h('div', { class: 'l' }, 'إكراميات مسجّلة'))),
+    h('div', { class: 'panel' }, rows.length
+      ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'الرحلة'), h('th', {}, 'التاريخ'), h('th', {}, 'الخط'), h('th', {}, 'عهدة'), h('th', {}, 'إكرامية'))), h('tbody', {}, rows)))
+      : h('p', { class: 'muted', style: 'margin:0' }, 'مفيش رحلات مسلّمة على حسابك لسه.')),
+    m.note ? h('p', { class: 'muted' }, m.note) : null)));
+}
 function sosBox(d, t) {
   const box = h('div', { class: 'panel p-sos', style: 'margin:8px 0' });
   const paint = (open) => {
@@ -17185,10 +17295,10 @@ async function driverApp() {
   try { const _pv = await api('phone-verify/me'); if (_pv && !_pv.verified) return pvDriverScreen(); } catch (e) { }
   let d; try { d = await api('driver/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (!authGate(e)) mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
   DRV.home = d; DRV.every = d.every || 20;
-  if (DRV.sharing && (!d.current || d.current.code !== DRV.code)) drvStop(false); else if (String(location.hash || '').replace(/^#\/?/, '') === 'pod') drawDriverPod(); else drawDriver();
+  if (DRV.sharing && (!d.current || d.current.code !== DRV.code)) drvStop(false); else drawDriverRoute();
   // لو السائق كان بيشارك موقعه في نفس الرحلة وقفل التطبيق، نكمّل لوحدنا لو الإذن موجود
   if (!DRV.sharing && d.current && drvMem.get() === d.current.code && navigator.permissions && navigator.permissions.query) { try { const p = await navigator.permissions.query({ name: 'geolocation' }); if (p.state === 'granted') drvStart(); } catch {} }
-  DRV.timer = setInterval(async () => { if (!S.meta || !S.meta.driver) { clearInterval(DRV.timer); return; } if (modalEl) return; try { const x = await api('driver/home'); const ch = JSON.stringify([x.current && [x.current.code, x.current.status], x.history.length]) !== JSON.stringify([DRV.home.current && [DRV.home.current.code, DRV.home.current.status], DRV.home.history.length]); DRV.home = x; if (DRV.sharing && (!x.current || x.current.code !== DRV.code)) drvStop(false); else if (ch) { if (String(location.hash || '').replace(/^#\/?/, '') === 'pod') drawDriverPod(); else drawDriver(); } } catch {} }, 60000);
+  DRV.timer = setInterval(async () => { if (!S.meta || !S.meta.driver) { clearInterval(DRV.timer); return; } if (modalEl) return; try { const x = await api('driver/home'); const ch = JSON.stringify([x.current && [x.current.code, x.current.status], x.history.length]) !== JSON.stringify([DRV.home.current && [DRV.home.current.code, DRV.home.current.status], DRV.home.history.length]); DRV.home = x; if (DRV.sharing && (!x.current || x.current.code !== DRV.code)) drvStop(false); else if (ch) { drawDriverRoute(); } } catch {} }, 60000);
 }
 
 // ---------- وكيل ديزل: تطبيق الوكيل + صفحة الوكلاء للإدارة ----------
