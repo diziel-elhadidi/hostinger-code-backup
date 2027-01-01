@@ -65,6 +65,12 @@ const VERIFY_MODULES = {   // شاشة كل كتابة فيها حساسة
   caps: ['POST', 'PUT', 'DELETE'], itperms: ['POST', 'PUT', 'DELETE'],
   users: ['POST', 'PUT', 'DELETE'], pricing: ['PUT'], partnergrants: ['POST', 'PUT', 'DELETE'],
 };
+// UJ-AUTH-08-2 (١ يناير ٢٠٢٧): تماثل الحارس. «قبول الربط» بيدّي حقوق على عربية/طرف/وكيل،
+// وكان بيعدّي لغير المتحقق بينما رفضه واعتماده من بوابة الشريك محجوبين — نفس الفعل بحكمين.
+// القاعدة: قرار الربط (قبول/رفض/إنهاء) محجوب في الاتجاهين، وطلب الربط نفسه (مش قرار) بيفضل مفتوح.
+const VERIFY_MODULE_ACTIONS = {
+  links: ['decide', 'accept', 'claim', 'end'],
+};
 const VERIFY_MSG = 'لازم تأكيد حسابك الأول (إيميل أو موبايل) قبل العملية دي. افتح «حسابي» واضغط «تأكيد الحساب».';
 function isVerified(u) {
   if (!u) return true;
@@ -84,8 +90,9 @@ function verifyGate(u, p, method) {
   const act = (k) => Array.isArray(VERIFY_SENSITIVE[k]) && VERIFY_SENSITIVE[k].includes(m);
   const mod = (k) => Array.isArray(VERIFY_MODULES[k]) && VERIFY_MODULES[k].includes(m);
   if (!u) return mod(first) ? { need_verify: true, msg: VERIFY_MSG } : null;   // UJ-GUARD-NOUSER
-  const hit = mod(first) || act(first) || act(last);
+  const modAct = (k) => Array.isArray(VERIFY_MODULE_ACTIONS[k]) && VERIFY_MODULE_ACTIONS[k].includes(last);
+  const hit = mod(first) || act(first) || act(last) || modAct(first);
   return hit ? { need_verify: true, msg: VERIFY_MSG } : null;
 }
 
-module.exports = { loginGuard, verifyGate, isVerified, VERIFY_MSG, VERIFY_SENSITIVE, VERIFY_MODULES, defaultLockdownOn, defaultIsLockOwner };
+module.exports = { loginGuard, verifyGate, isVerified, VERIFY_MSG, VERIFY_SENSITIVE, VERIFY_MODULES, VERIFY_MODULE_ACTIONS, defaultLockdownOn, defaultIsLockOwner };
