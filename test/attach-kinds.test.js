@@ -9,7 +9,8 @@ const PDF = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n1 0 obj<<>>e
   const u = H.user('qa-ak-admin', 'admin', { email_verified: 1 });
   const ck = H.sess(u);
   H.ins('trucks', { code: 'TRK-A1', plate: 'A-1', status: 'نشط' });
-  const up = (kind) => H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: 'TRK-A1', kind, name: 'doc.pdf', data: PDF } });
+  // الرفع من المكتب بقى محتاج سبب مكتوب (٣ حروف على الأقل) — البند ده بيقيس أنواع المستندات مش السبب، فبنبعت سبب صريح.
+  const up = (kind) => H.call('POST', '/api/attachments', { cookie: ck, body: { entity: 'trucks', code: 'TRK-A1', kind, name: 'doc.pdf', data: PDF, reason: 'رفع مستند ناقص — مراجعة توثيق العربية' } });
 
   for (const k of ['إثبات ملكية', 'توكيل', 'صورة العربية — أمامي']) {
     const r = await up(k);

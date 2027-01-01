@@ -574,6 +574,11 @@ function prepare(e, input, u, existing, opts = {}) {
       if (_ck && _u2) {
         const _okList = UNIT_OK_BY_CALC[_ck] || [];
         if (!_okList.some((x) => _unitNorm(x) === _unitNorm(_u2))) {
+          // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧ — اختيار «أ»): وحدة قياس معروفة (من price_units) ومش متوافقة
+          //   مع طريقة الحساب ⇒ رفض صريح بالوحدات المسموحة. ممنوع تصحيح صامت يغيّر وحدة صح اختارها المستخدم.
+          //   الوحدة المش معروفة خالص تفضل على DEF-337 (تحويل للوحدة الأساسية + سطر audit).
+          const _knownUnit = _allowed.some((x) => _unitNorm(x) === _unitNorm(_u2));
+          if (_knownUnit) throw bad('وحدة الحساب «' + _u2 + '» مش متوافقة مع طريقة الحساب «' + _calcNow + '». المسموح مع الطريقة دي: ' + _okList.join(' · ') + '.');
           const _canonU = UNIT_BY_CALC[_ck];
           const _prev2 = after; const _rec2 = { got: _u2, stored: _canonU, why: 'calc_mismatch', calc: _calcNow };
           after = (code) => { if (_prev2) _prev2(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec2); } catch (e4) { require('./procsafe').note('swallowed_write', e4, { where: 'server.js:570' });} };

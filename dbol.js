@@ -283,9 +283,9 @@ function apiExport(clientCode, opts) {
   if (!code) { const e = new Error('CLIENT_REQUIRED'); e.status = 400; throw e; }
   let ops = [];
   try {
-    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=?`).all(code);
+    ops = db.prepare(`SELECT o.code, o.status, o.offer FROM operations o JOIN offers f ON f.code = o.offer WHERE UPPER(f.client)=? AND ` + require('./opsfilter').active('o')).all(code);   // CANCELLED-TRIP-NOT-FILTERED: النقلة الملغاة مش بوليصة تسليم
   } catch (e) { ops = []; }
-  if (!ops.length) { try { ops = db.prepare('SELECT code,status,offer FROM operations WHERE UPPER(offer)=?').all(code); } catch (e) { ops = []; } }
+  if (!ops.length) { try { ops = db.prepare('SELECT code,status,offer FROM operations WHERE UPPER(offer)=? AND ' + require('./opsfilter').active('')).all(code); } catch (e) { ops = []; } }   // CANCELLED-TRIP-NOT-FILTERED: نفس السبب في المسار البديل
   const B = require('./bol');
   const items = ops.map((op) => {
     let bl = []; try { bl = B.listByOp(op.code) || []; } catch (e) { bl = []; }

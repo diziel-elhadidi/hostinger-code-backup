@@ -78,6 +78,9 @@ function opsSet(u, c) {
   s = { trucks: new Set(), parties: new Set(), trailers: new Set() };
   for (const t of c.R.trucks) if ((emp(u) && t.ops_emp === emp(u)) || !t.ops_emp || mine(t, u)) { s.trucks.add(t.code); for (const k of [t.supplier, t.owner1, t.owner2]) if (k) s.parties.add(k); if (t.trailer) s.trailers.add(t.trailer); }
   for (const o of c.R.operations) if ((emp(u) && o.ops_emp === emp(u)) || mine(o, u)) { for (const k of [o.supplier, o.broker]) if (k) s.parties.add(k); }
+  // TRIP-OPS-NO-TRUCKS (تصحيح محمد ٣١/١٢: مكتب التشغيل يشوف عربياته): العربية المربوطة بنقلة المكتب شايفها تبان له،
+  //   حتى لو مسؤول العربية موظف تاني — وإلا بيشوف النقلة ومش شايف عربيتها. مفيش أسطول كامل: بس عربيات نقلاته.
+  for (const o of c.R.operations) if ((emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u)) { if (o.truck) s.trucks.add(o.truck); }
   c._scope.set(key, s); return s;
 }
 const RULES = {

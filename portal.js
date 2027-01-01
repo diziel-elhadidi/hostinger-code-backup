@@ -2204,7 +2204,7 @@ async function route(ctx) {
         const owned = !!t && (() => { try { return require('./linking').ownsTruck(t.code, _partyR.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2160' }); return false; } })();
         // 2026-12-22 (عيب ستيدج): العربية المسندة لرحلة العميل مش ملكه — كانت بترجع ٤٠٤ وهي مسندة له فعلًا.
         // نفس مصدر docscore.clientView: عربيات نقلات العميل.
-        const assignedToMe = !!t && !!RD.tryRead('portal.truck.assigned', () => D.db.prepare("SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer WHERE o.truck=? AND UPPER(COALESCE(f.client,''))=UPPER(?) LIMIT 1").get(t.code, _partyR.code), false, _tErrs);
+        const assignedToMe = !!t && !!RD.tryRead('portal.truck.assigned', () => D.db.prepare("SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer WHERE o.truck=? AND UPPER(COALESCE(f.client,''))=UPPER(?) AND " + require('./opsfilter').active('o') + " LIMIT 1").get(t.code, _partyR.code), false, _tErrs);
         const mineT = !!t && (owned || assignedToMe || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
         if (!mineT) throw nf('الشاحنة غير موجودة');   // ٤٠٤ مش ٤٠٣
         if (p[3] === 'photo' && p[4]) {

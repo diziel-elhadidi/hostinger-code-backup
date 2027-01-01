@@ -81,8 +81,11 @@ function boot(tag) {
     let label, cond;
     if (typeof a === 'boolean') { cond = a; label = b; } else { label = a; cond = b; }
     const line = (T.item ? T.item + ' · ' : '') + String(label == null ? '' : label);
+    // صفوف node:sqlite بلا prototype، فـString(row) بيرمي «Cannot convert object to primitive value»
+    //   وبيحوّل فشل عادي لاستثناء بيوقف التيست كله. التنسيق هنا لازم ما يرميش أبدًا.
+    const fmt = (v) => { try { const s = (v && typeof v === 'object') ? JSON.stringify(v) : String(v); return String(s == null ? v : s).slice(0, 400); } catch (e) { try { return String(JSON.stringify(Object.assign({}, v))).slice(0, 400); } catch (e2) { return '[?]'; } } };
     if (cond) { T.pass++; console.log('✓ ' + line); }
-    else { T.fail.push(line + (extra !== undefined ? ' :: ' + String(extra).slice(0, 400) : '')); console.log('✗ ' + line + (extra !== undefined ? ' :: ' + String(extra).slice(0, 400) : '')); }
+    else { T.fail.push(line + (extra !== undefined ? ' :: ' + fmt(extra) : '')); console.log('✗ ' + line + (extra !== undefined ? ' :: ' + fmt(extra) : '')); }
   };
 
   const colsCache = new Map();
