@@ -15442,7 +15442,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (overSel.value) { b.cargo_overhang = overSel.value; b.cargo = (String(b.cargo || '') + trf(' · بروز: {v}', { v: overSel.value })).slice(0, 300); }
       }
     }
-    if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(pdate.value); b.pickup_time = ptime.value; }
+    // SUBMIT-FROM-DOM (١ يناير ٢٠٢٧): الميعاد كان بيتقرا من المتغيّر المقفول عليه — بعد أي إعادة بناء
+    //   للحقول العنصر القديم بيفضل فاضي والميعاد يتبعت فاضي. القراءة بقت من الشاشة الحية بالاسم.
+    if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(domVal('pickup_date', pdate)); b.pickup_time = String(domVal('pickup_time', ptime) || ''); }
     if (cargoSel.size) { const cc = [...cargoSel].filter(x => x !== '__other'); if (cc.length) b.cargo_codes = cc; }
     {   // 2026-12-06 (تليجرام 67385248): حسبة عطلة التحميل/التفريغ بتتخزن في بند العطلة (det_on)
       const dl = mv('det_load_yn', w.det_load_yn) === 'نعم', du = mv('det_unload_yn', w.det_unload_yn) === 'نعم';

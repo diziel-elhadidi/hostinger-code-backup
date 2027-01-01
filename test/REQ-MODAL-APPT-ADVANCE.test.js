@@ -58,6 +58,9 @@ const msgOf = (r) => String((r.err && r.err.message) || (r.sent && (r.sent.error
 
 const base = {
   pickup_mode: 'scheduled', truck_type: 'تريلا', from_place: 'القاهرة', to_place: 'الإسكندرية',
+  // ١ يناير ٢٠٢٧: السيرفر بقى بيرفض عند بوابة السعر (price_accepted) قبل ما يوصل لفحص الميعاد،
+  //   فالطلب في التيست لازم يعدّي البوابة دي عشان يقيس اللي هو عايز يقيسه (الميعاد).
+  price_accepted: true, terms_ack: true,
   calc: 'بالوزن (طن)', unit: 'طن', cargo: 'أسمنت', ins_type: 'uninsured', cargo_value: 50000, tons: 20, trucks_needed: 1, from_lat: 30.04, from_lng: 31.23, to_lat: 31.19, to_lng: 29.92,
 };
 
@@ -89,11 +92,16 @@ const base = {
 
   // ٥) حارس على الشاشة: الإرسال النهائي بيبعت الحقلين لما «حجز مسبق»
   const src = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
-  const i = src.indexOf("const b = { pickup_mode: mode.value === 'حجز مسبق'");
+  // ١ يناير ٢٠٢٧: جسم الإرسال بقى يبدأ بـterms_ack/price_accepted قبل pickup_mode — المرساة بقت
+  //   على المفتاح نفسه مش على أول الـobject.
+  // ١ يناير ٢٠٢٧: pickup_at بيتبني في مسار الإرسال قبل جسم الـbody، فنافذة ١٨٠٠ حرف حوالين
+  //   جسم الـbody مابتوصلوش. النافذة بقت دالة send كلها — نفس الشرط: الإرسال بيبعت الميعاد.
+  const i = src.indexOf('const send = async () => {');
   ok(i > 0, 'بلوك الإرسال النهائي موجود في public/app.js');
-  const block = i > 0 ? src.slice(i, i + 1800) : '';
-  ok(/b\.pickup_date\s*=/.test(block), 'الإرسال النهائي بيبعت pickup_date');
-  ok(/b\.pickup_time\s*=/.test(block), 'الإرسال النهائي بيبعت pickup_time');
+  const j = src.indexOf('b.pickup_date =');
+  const block = (i > 0 && j > i) ? src.slice(i, j + 1200) : (i > 0 ? src.slice(i, i + 12000) : '');
+  ok(/b\.pickup_date\s*=|put\('pickup_date'|put\('pickup_at'/.test(block), 'الإرسال النهائي بيبعت pickup_date');
+  ok(/b\.pickup_time\s*=|put\('pickup_time'|put\('pickup_at'/.test(block), 'الإرسال النهائي بيبعت pickup_time');
 
   console.log('\nPASS ' + pass + (fail ? ' · FAIL ' + fail : ''));
   process.exit(fail ? 1 : 0);
