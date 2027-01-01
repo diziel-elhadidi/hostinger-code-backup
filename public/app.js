@@ -1311,6 +1311,12 @@ function modal(title, body, actions, width, opts) {
   modalEl._esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeModal(); } };   // UI-297: Escape يقفل
   document.addEventListener('keydown', modalEl._esc);
   document.body.append(modalEl);
+  // AG-TRUCK-DIALOG-STUCK (٢ يناير ٢٠٢٧): كان أي حقل فيه قيمة = «بيانات مكتوبة»، والـ`select` المختار
+  //   افتراضيًا (نوع الشاحنة) بيخلّي النموذج متّسخ من أول لحظة ⇒ كل إغلاق بيروح على تأكيد والمستخدم محبوس.
+  //   بنسجّل قيمة كل حقل وقت الفتح، والمقارنة بقت مع الأصل مش مع الفراغ.
+  try { modalEl._init = new Map(); modalEl.querySelectorAll('input,select,textarea').forEach((el) => {
+    modalEl._init.set(el, (el.type === 'checkbox' || el.type === 'radio') ? (el.checked ? '1' : '0') : String(el.value == null ? '' : el.value));
+  }); } catch (e) { }
   const _f = modalEl.querySelector('input,select,textarea,button');
   if (_f) { try { _f.focus(); } catch (e) { } }
   return modalEl;   // UI-034: النداء كان بيرجّع undefined، فسطر شيل زرار الإغلاق في بوابة النصوص ما كانش بيعمل حاجة
@@ -1322,7 +1328,7 @@ function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventL
 //   التأكيد هنا — في closeModal نفسه — لأن فيه معالجين للـEscape: modalEl._esc وواحد على document بينادي
 //   الدالة دي مباشرة، فأي حارس في _esc بيتخطاه التاني. أي input/select/textarea فيه قيمة ⇒ سؤال.
 let _closeOk = false;
-function _modalDirty() { try { if (!modalEl || modalEl._noDirty) return false; const els = modalEl.querySelectorAll('input,select,textarea'); for (const el of els) { if (el.disabled || el.type === 'hidden') continue; if (el.type === 'file') { if (el.files && el.files.length) return true; continue; } if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) return true; continue; } if (String(el.value == null ? '' : el.value).trim() !== '') return true; } return false; } catch (e) { return false; } }
+function _modalDirty() { try { if (!modalEl || modalEl._noDirty) return false; const els = modalEl.querySelectorAll('input,select,textarea'); const init = modalEl._init; for (const el of els) { if (el.disabled || el.type === 'hidden') continue; if (el.type === 'file') { if (el.files && el.files.length) return true; continue; } const now = (el.type === 'checkbox' || el.type === 'radio') ? (el.checked ? '1' : '0') : String(el.value == null ? '' : el.value).trim(); const was = init && init.has(el) ? init.get(el) : ''; if (now !== String(was == null ? '' : was).trim()) return true; } return false; } catch (e) { return false; } }
 function closeModal() { if (!_closeOk && _modalDirty()) { try { askConfirm('فيه بيانات مكتوبة في النموذج — تقفله وتضيّعها؟').then(function (y) { if (y) { _closeOk = true; closeModal(); } }); } catch (e) { } return; } _closeOk = false; { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.style.display = _lb.dataset.dzPrev || ''; delete _lb.dataset.dzPrev; } catch (e) { } } } if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
 let recEl = null;
@@ -3483,7 +3489,7 @@ async function boot() {
   //   والسبليش تفضل عالقة والمستخدم مش شايف مدخل. الزائر بيمشي على مسار الدخول وخلاص.
   try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) {
     if (e0 && (e0.status === 401 || e0.code === 'AUTH_REQUIRED' || (e0.data && (e0.data.code === 'AUTH_REQUIRED' || e0.data.error)))) { S.meta = null; try { hideSplash(); } catch (e) { } showEntry(); return; }
-    if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (window.dzWrongAppGo && window.dzWrongAppGo(e0.data)) return; location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
+    if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (window.dzWrongAppGo && window.dzWrongAppGo(e0.data)) return; if (APP_PATH[e0.data.app]) { location.replace(APP_PATH[e0.data.app]); return; } throw e0; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
   if (up.lang && up.lang !== L10N.lang) { savePref('lang', up.lang); location.reload(); return; } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
@@ -13611,6 +13617,28 @@ function portalTripActions(s) {
 // UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): شاشة موافقة الإقفال للعميل.
 // قبل كده العميل كان بيشوف «تم التسليم» وبس: مفيش بنود إقفال ولا فرق ولا مستندات، والراوت موجود من غير واجهة بتناديه.
 // UJ-CLOSE-05-1-FACTS: الحقائق الخمسة اللي العميل محتاجها قبل ما يوافق — واللي مش موجود يبان «غير متاح» مش فاضي.
+// WEIGHT-SHOWN-AS-TONS-ON-CLIENT: عرض الوزن بوحدته الصح (كيلو مخزّن · طن للقارئ)
+function wKg(v) { const n = Number(v); return isFinite(n) ? n : null; }
+function wDisp(v) {
+  const n = wKg(v); if (n == null) return null;
+  // المخزّن كيلو (15000 = ١٥ طن). بنعرض الوحدة الصح، وبنسيب مكافئ الطن في قوسين لما الرقم يستاهل.
+  if (n >= 1000) return trf('{n} كجم ({t} طن)', { n: fmtNum(n), t: fmtNum(Math.round(n / 10) / 100) });
+  return trf('{n} كجم', { n: fmtNum(n) });
+}
+// PRICE-BASIS-MAX-AGREED-ACTUAL (قرار محمد ٢ يناير ٢٠٢٧): أساس الحساب = الأعلى من المتفق والفعلي.
+// بنعرض أيهما اتخذناه وليه — القيمة بالطن في الحالتين.
+function wBasisLine(s) {
+  try {
+    const agreed = s.tons != null ? Number(s.tons) : (s.qty_plan != null ? Number(s.qty_plan) : null);
+    const l = wKg(s.load_weight), u = wKg(s.unload_weight);
+    const actualKg = (u != null && u > 0) ? u : l;
+    const actual = actualKg == null ? null : (actualKg >= 100 ? Math.round(actualKg / 10) / 100 : actualKg);
+    if (agreed == null || actual == null || !(agreed > 0) || !(actual > 0)) return null;
+    return actual > agreed
+      ? trf('الفعلي {a} طن (أعلى من المتفق {b} طن)', { a: fmtNum(actual), b: fmtNum(agreed) })
+      : trf('المتفق {a} طن (أعلى من الفعلي {b} طن)', { a: fmtNum(agreed), b: fmtNum(actual) });
+  } catch (e) { return null; }
+}
 function closeFacts(c, s, mny) {
   const d = c.diff || {};
   const val = (v, f) => (v == null || v === '') ? 'غير متاح' : (f ? f(v) : String(v));
@@ -13701,9 +13729,16 @@ async function portalShipment(code) {
       s.has_custody === 'نعم' ? row('العهد على الرحلة', s.custody_amount != null ? pMoney(s.custody_amount, s.currency) : (s.custody_hint != null ? pMoney(s.custody_hint, s.currency) : 'نعم')) : null,
       (s.custody_confirms && s.custody_confirms.length) ? row('تأكيدات السائق للعهدة', s.custody_confirms.map(c => c.stage).join(' ← ')) : null,
       row('البوليصة الإلكترونية', s.waybill_status || 'مش صادرة'), s.need_waybill === 'نعم' ? row('البوليصة الورقية (العميل طالب نسخة)', s.paper_waybill_status || 'مطلوبة') : null,
-      s.load_weight != null ? row('وزن التحميل', `${fmtNum(s.load_weight)} طن`) : null,
-      s.unload_weight != null ? row('وزن التفريغ', `${fmtNum(s.unload_weight)} طن`) : null,
-      (s.weight_diff != null && s.weight_diff > 0) ? row('عجز الوزن', `${fmtNum(s.weight_diff)} طن`) : null)),
+      // WEIGHT-SHOWN-AS-TONS-ON-CLIENT (٢ يناير ٢٠٢٧): القيمة المخزّنة في تذكرة الميزان **كيلوجرام**
+      //   (15000 = ١٥ طن، و14980 = ١٤٫٩٨ طن — نفس اللي بيظهر في حساب الرحلة والفاتورة) والتسمية كانت
+      //   «طن» — فـ15000 كانت بتتقري «15,000 طن». الوحدة بقت صح، ومكافئ الطن في قوسين للتوضيح.
+      //   من غير ما نغيّر أي قيمة مخزّنة — العرض بس.
+      s.load_weight != null ? row('وزن التحميل', wDisp(s.load_weight)) : null,
+      s.unload_weight != null ? row('وزن التفريغ', wDisp(s.unload_weight)) : null,
+      (s.weight_diff != null && s.weight_diff > 0) ? row('عجز الوزن', wDisp(s.weight_diff)) : null,
+      // PRICE-BASIS-MAX-AGREED-ACTUAL (قرار محمد ٢ يناير ٢٠٢٧): أساس الحساب = الأعلى من المتفق والفعلي —
+      //   بنقول أيهما اتاخد وليه، مش رقمين بلا معنى.
+      wBasisLine(s) ? row('أساس حساب الوزن', wBasisLine(s)) : null)),
     s.det ? h('div', { class: 'panel' }, h('h4', {}, 'العطلات (أيام تعطيل السيارة)'), detParty(s.det, s.currency), s.det.status === 'معتمدة' ? h('div', { class: 'info', style: 'margin-top:8px' }, row('أيام الانتظار في التحميل', fmtNum(s.det.load_days || 0)), row('أيام الانتظار في التعتيق', fmtNum(s.det.unload_days || 0)), row('أيام العطلة المحتسبة', fmtNum(s.det.days || 0)), s.det.amount != null ? row('قيمة العطلة', pMoney(s.det.amount, s.currency)) : null) : h('div', { class: 'muted', style: 'margin-top:6px' }, 'لا توجد عطلات معتمدة على هذه الرحلة.')) : null,
     s.rent ? h('div', { class: 'panel' }, h('h4', {}, 'فواتير الإيجار'), s.rent.bills.length ? h('table', { class: 'mini brk' }, h('thead', {}, h('tr', {}, ['رقم الفاتورة', 'الفترة', 'الكمية', ...(s.rent.bills.some(b => b.amount != null) ? ['المبلغ'] : [])].map(x => h('th', {}, x)))), h('tbody', {}, s.rent.bills.map(b => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, b.code), h('td', {}, rentPeriod(b)), h('td', { class: 'num' }, `${fmtNum(b.qty)} ${tr(s.rent.unit)}`), b.amount != null ? h('td', { class: 'num' }, pMoney(b.amount, s.currency)) : null)))) : h('div', { class: 'muted' }, 'لا توجد فواتير إيجار معتمدة على هذه الرحلة بعد.')) : null,
     s.breakdown ? h('div', { class: 'panel' }, h('h4', {}, 'حساب الرحلة'), h('table', { class: 'mini brk' }, h('tbody', {}, s.breakdown.map(x => h('tr', { class: x.k === 'sum' ? 'sum' : '', style: 'cursor:default' }, h('td', {}, x.l), h('td', { class: 'num' }, x.k === 'num' ? fmtNum(x.v) : pMoney(x.v, s.currency)))))), h('div', { style: 'margin-top:8px' }, h('span', { class: 'badge' }, s.pay_status)), s.commission ? h('div', { class: 'det-line', style: 'margin-top:10px' }, h('b', {}, 'مصاريف إدارية (حساب بعملتها)'), h('span', {}, 'المستحق: ', h('b', {}, pMoney(s.commission.invoiced, s.commission.currency))), h('span', {}, 'المدفوع: ', h('b', {}, pMoney(s.commission.paid, s.commission.currency))), h('span', {}, 'المتبقي: ', h('b', {}, pMoney(s.commission.remaining, s.commission.currency)))) : null) : 'price' in s ? h('div', { class: 'panel muted' }, 'حساب الرحلة هيظهر هنا بعد تسجيل النولون.') : null,
@@ -14018,6 +14053,8 @@ async function portalOrderAsk(ti, c) {
 }
 
 async function contractsSheet() {
+  // SILENT-CATCH-EMPTY-STATE (٢ يناير ٢٠٢٧): فشل النداء كان بيتحوّل لـ«مفيش عقود لسه» — المستخدم يقرا
+  //   «مفيش بيانات» وهو المفروض يقرا «فشل التحميل». الحالة الفاضية الحقيقية (list فاضية ونجح النداء) زي ما هي.
   let list = [];
   try { const j = await api('portal/contracts'); list = (j && j.contracts) || []; } catch (e) {}
   const box = h('div', { class: 'spk-list' });
@@ -15371,8 +15408,21 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY (٢ يناير ٢٠٢٧): قراءة حقل خطوة ١. الحقل المعروض في الشاشة هو المصدر
   //   (وفاضي يعني فاضي)، والموديل بديل بس لما الخطوة مش مركّبة — عشان الفحص النهائي من خطوة ٦ يفضل شغال.
+  // WIZ-STEP1-DECOY-FIELD (٢ يناير ٢٠٢٧): `querySelector('[name=...]')` بيرجّع **أول** عنصر في الصفحة بالاسم،
+  //   وفيه شاشات تانية بنفس الاسم (تعديل الطلب: `deliver_by`). فلو الحقل التاني مخزّن تاريخ، الفحص بيقراه
+  //   والويزارد بيعدّي خطوة ١ وحقله فاضي على الشاشة. المصدر: **الحقل الظاهر** (آخر واحد)، مش أول واحد في الصفحة.
+  const wiz1Field = (nm, el) => {
+    try {
+      const all = Array.from(document.querySelectorAll('[name="' + nm + '"]'));
+      const vis = all.filter(function (x) { try { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; } catch (e) { return false; } });
+      if (vis.length) return vis[vis.length - 1];
+      if (el && el.isConnected !== false) return el;
+      return all.length ? all[all.length - 1] : null;
+    } catch (e) { return el || null; }
+  };
   const wiz1Val = (nm, el) => {
-    try { const q = document.querySelector('[name="' + nm + '"]'); if (q) return String(_pickVal(q) || ''); } catch (e) { }
+    const q = wiz1Field(nm, el);
+    if (q) return String(_pickVal(q) || '');
     return String((el && _pickVal(el)) || (wiz1 && wiz1[nm]) || '');
   };
   const validate = (n) => {
@@ -15600,7 +15650,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     ];
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
-  const syncDates = () => { wiz1Read(); try { const _cp1 = (nm, el) => { const q = document.querySelector('[name="' + nm + '"]'); if (!q) return; try { el.value = String(q.value || ''); } catch (e) { } }; _cp1('deliver_by', dlv); _cp1('pickup_date', pdate); _cp1('pickup_time', ptime); } catch (e) { } };   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY: المسح بيتزامن كمان، مش القيمة بس
+  const syncDates = () => { wiz1Read(); try { const _cp1 = (nm, el) => { const q = wiz1Field(nm, el); if (!q) return; try { el.value = String(_pickVal(q) || ''); } catch (e) { } }; _cp1('deliver_by', dlv); _cp1('pickup_date', pdate); _cp1('pickup_time', ptime); } catch (e) { } };   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY: المسح بيتزامن كمان، مش القيمة بس
   const next = async () => {
     syncDates();
     const miss = stepMissing(step);
@@ -18603,6 +18653,9 @@ const PLAY_STORE = { client: 'https://play.google.com/store/apps/details?id=app.
 
 // التطبيقين: المتجر (Google Play) ونسخة الويب على نفس الموقع
 const WEBAPP = { client: '/app/client/', partner: '/app/partner/' };
+// STAFF-LOGIN-NO-ROUTE (٢ يناير ٢٠٢٧): خريطة واحدة لمنطقة الحساب ⇒ مسار تطبيقه (مجلدات public/app/).
+//   قبل كده كان التحويل بيتبني بـ'/' + app + '/' ⇒ /staff/ و/client/ — مسارات مفيش عليها تطبيق.
+const APP_PATH = { client: '/app/client/', supplier: '/app/partner/', driver: '/app/partner/', partner: '/app/partner/', staff: '/app/staff/', agent: '/app/partner/' };
 function appsSheet() {
   siteEvent && siteEvent('apps');
   const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -21336,8 +21389,10 @@ async function pageContracts(main) {
 // ---------- «عقودي» في تطبيق العميل (2026-12-07): طلبات متعددة / عقد مفتوح + السعر اللي العمليات حددته + طلب نقلة بضغطة ----------
 async function portalContracts() {
   const hm = PORTAL.home;
-  let list = [];
-  try { const j = await api('portal/contracts'); list = (j && j.contracts) || []; } catch (e) {}
+  // SILENT-CATCH-EMPTY-STATE (٢ يناير ٢٠٢٧): فشل النداء كان بيتحوّل لـ«مفيش عقود لسه» — المستخدم يقرا
+  //   «مفيش بيانات» وهو المفروض يقرا «فشل التحميل». الحالة الفاضية الحقيقية (نجح النداء ومفيش عقود) زي ما هي.
+  let list = [], loadErr = null;
+  try { const j = await api('portal/contracts'); list = (j && j.contracts) || []; } catch (e) { loadErr = e; }
   const KINDL = { open: 'طلبات متعددة', long: 'عقد مفتوح' };
   const BG = { 'بانتظار تسعير': '#FFE699', 'متسعّر': '#C6EFCE', 'مرفوض': '#F8CBAD' };
   const rows = list.map((c) => {
@@ -21366,7 +21421,9 @@ async function portalContracts() {
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'عقودي'), h('span', { class: 'sp' }),
       hm.perms.request ? h('button', { type: 'button', class: 'btn gold', onclick: () => { PORTAL.reqType = ''; startRequest(); } }, icon(IC.plus, 18), h('span', {}, 'طلب جديد')) : null),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'طلباتك المتعددة وعقودك المفتوحة. بمجرد أن تسعّر العمليات الطلب، يظهر السعر هنا ويمكنك طلب نقلة بضغطة أو طباعة العقد.'),
-    rows.length ? h('div', {}, rows) : h('div', { class: 'panel muted' }, 'مفيش عقود لسه. اضغط «طلب جديد» واختار «طلبات متعددة» أو «عقد مفتوح».'));
+    loadErr ? h('div', { class: 'panel' }, h('p', { class: 'err' }, trf('فشل تحميل عقودك — {m}', { m: String((loadErr && loadErr.message) || '') })),
+      h('button', { type: 'button', class: 'btn', onclick: () => { PORTAL.home = null; route(); } }, 'حاول تاني'))
+      : rows.length ? h('div', {}, rows) : h('div', { class: 'panel muted' }, 'مفيش عقود لسه. اضغط «طلب جديد» واختار «طلبات متعددة» أو «عقد مفتوح».'));
 }
 
 // ---------- مراجعة بنود العقد (2026-12-07 — طلب محمد): العميل يوافق أو يطلب تعديل بسبب، والعمليات تقرر ----------

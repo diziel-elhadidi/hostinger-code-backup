@@ -58,19 +58,40 @@ function accept(op, byRole, byUser, ok, reason) {
 }
 
 // ٢) إثبات التسليم — الملف يتخزن في مكانه (attachments) والقاعدة بتشيل المعرّف بس
-function pod(op, byRole, byUser, body, storeUpload, audit) {
+// SIGN-POD-NOT-LINKED-TO-CLOSE (٢ يناير ٢٠٢٧): نفس الآلية بقت تخدم السواق والمستلم كمان — مش البورتال بس.
+//   الوسيطين الجداد (اختياريين) بيحددوا نوع المرفق ومصدر الإثبات؛ الافتراضي زي ما كان بالحرف.
+function pod(op, byRole, byUser, body, storeUpload, audit, kind, source) {
   ensure();
   const st = state(op.code);
   if (st.closed_at) return { ok: false, locked: true, closed_by: st.closed_by, closed_at: st.closed_at, proof_by: st.proof_by, proof_at: st.proof_at };
   const f = storeUpload(body.name, body.data);
+  const _kind = String(kind || 'pod_partner'); const _src = String(source || 'partner-web');
   const ins = D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('operations',?,?,?,?,?,?,?,?,?)")
-    .run(op.code, 'pod_partner', f.name, f.mime, f.size, f.stored, String(body.note || '').slice(0, 300), iso(), byUser || '');
+    .run(op.code, _kind, f.name, f.mime, f.size, f.stored, String(body.note || '').slice(0, 300), iso(), byUser || '');
   const docId = ins.lastInsertRowid;
   const now = iso();
   D.db.prepare('UPDATE operations SET proof_doc_id=?, proof_by_role=?, proof_at=?, proof_source=?, closed_by=?, closed_at=?, dispute_deadline=? WHERE code=?')
-    .run(docId, byRole, now, 'partner-web', byRole + ':' + (byUser || ''), now, iso(Date.now() + HOURS48), op.code);
+    .run(docId, byRole, now, _src, byRole + ':' + (byUser || ''), now, iso(Date.now() + HOURS48), op.code);
   try { D.audit(byUser, 'field_diff', 'operations', op.code, { fields: [{ f: 'proof_doc_id', before: '', after: String(docId), kind: 'text' }, { f: 'closed_by', before: '', after: byRole, kind: 'text' }], reason: String(body.note || ''), task_ref: (D.reqCtx.getStore() || {}).task_ref || null }); } catch (e) {}
-  event(op.code, 'pod', byRole, byUser, docId, body.note, 'partner-web');
+  event(op.code, 'pod', byRole, byUser, docId, body.note, _src);
+  return { ok: true, doc: docId, closed_by: byRole, closed_at: now, dispute_deadline: iso(Date.now() + HOURS48) };
+}
+
+// ٢-ب) ربط إثبات **موجود** بالقفل — SIGN-RECV-NOT-LINKED-TO-CLOSE (٢ يناير ٢٠٢٧)
+//   المستلم بيسجل استلامه من لينك عام (مفيش مستخدم مسجل وممكن مفيش صورة)، فمش ينفع نستدعي pod()
+//   اللي بيخزّن ملف جديد ويعمل مرفق تاني. الدالة دي بتاخد معرّف المرفق اللي اتكتب بالفعل وبتقفل بيه
+//   بنفس أعمدة القفل ونفس سطر التدقيق والحدث — مسار واحد للحقيقة، مصدرين للنداء.
+function linkProof(opCode, byRole, byUser, docId, note, source) {
+  ensure();
+  const code = String((opCode && opCode.code) || opCode || '');
+  const st = state(code);
+  if (st.closed_at) return { ok: false, locked: true, closed_by: st.closed_by, closed_at: st.closed_at };
+  if (!docId) return { ok: false, need_doc: true };
+  const now = iso(); const _src = String(source || 'partner-web');
+  D.db.prepare('UPDATE operations SET proof_doc_id=?, proof_by_role=?, proof_at=?, proof_source=?, closed_by=?, closed_at=?, dispute_deadline=? WHERE code=?')
+    .run(docId, byRole, now, _src, byRole + ':' + (byUser || ''), now, iso(Date.now() + HOURS48), code);
+  try { D.audit(byUser, 'field_diff', 'operations', code, { fields: [{ f: 'proof_doc_id', before: '', after: String(docId), kind: 'text' }, { f: 'closed_by', before: '', after: byRole, kind: 'text' }], reason: String(note || '') }); } catch (e) { }
+  event(code, 'pod', byRole, byUser, docId, note, _src);
   return { ok: true, doc: docId, closed_by: byRole, closed_at: now, dispute_deadline: iso(Date.now() + HOURS48) };
 }
 
@@ -86,4 +107,4 @@ function close(op, byRole, byUser, docId, note) {
   return { ok: true, status: op.status };
 }
 
-module.exports = { ensure, state, accept, pod, close, event, listFor };
+module.exports = { ensure, state, accept, pod, linkProof, close, event, listFor };

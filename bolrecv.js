@@ -130,11 +130,18 @@ function record(token, body, req) {
     if (_brow) db.prepare('INSERT OR IGNORE INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at,signed_by) VALUES(?,?,?,?,?,?,?)')
       .run(_brow.id, _brow.version, 'receiver', String(name || 'المستلم'), 'receiver_link', at, 'receiver-link');
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'bolrecv.js:126' }); } catch (e2) { } }
+  // SIGN-RECV-NOT-LINKED-TO-CLOSE (٢ يناير ٢٠٢٧): الإثبات كان بيتكتب في attachments وbol_signatures بس،
+  //   ومابيلمسش proof_doc_id/closed_at — فالنقلة تفضل مفتوحة رغم إن المستلم ردّ باسمه. بقى يمرّ على
+  //   نفس مسار القفل بتاع البورتال (pflow.linkProof) بمصدر «المستلم»، والاسم والصفة من التوقيع نفسه
+  //   لأن اللينك العام مفيهوش مستخدم مسجل.
+  let _closed = null;
+  try { _closed = require('./pflow').linkProof(String(b.op_code), 'recipient', name + (capacity ? ' (' + capacity + ')' : ''), attId, 'استلام من لينك المستلم', 'receiver-link'); }
+  catch (e) { try { require('./auditfail').write({ action: 'bolrecv_linkproof_failed', entity: 'operations', entity_id: String(b.op_code) }, e); } catch (x) { } }
   db.prepare('UPDATE bol_recv_links SET received_at=?, received_by=?, received_capacity=?, received_note=? WHERE token=?')
     .run(at, name, capacity || null, note || null, String(token));
   logOpen(token, req, 'record');
   try { D.audit('anon', 'bol_receiver_received', 'operations', String(b.op_code), JSON.stringify({ bol_no: b.bol_no, name, capacity: capacity || null, attachment_id: attId, ip: ipOf(req) })); } catch (e) {}
-  return { ok: true, at, name, capacity: capacity || null, attachment_id: attId, pod: true, photo: !!file };
+  return { ok: true, at, name, capacity: capacity || null, attachment_id: attId, pod: true, photo: !!file, closed_at: (_closed && _closed.closed_at) || null, closed: !!(_closed && _closed.ok) };
 }
 
 const opensOf = (token) => { try { return db.prepare('SELECT at,ip,ua,kind FROM bol_recv_opens WHERE token=? ORDER BY id DESC').all(String(token || '')); } catch (e) { return []; } };

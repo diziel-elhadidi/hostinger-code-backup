@@ -135,8 +135,20 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const _at = new Date().toISOString();
       // UI-017 (2026-12-25): كان بيكتب load_time_source — عمود مش على برود ولا في schema.sql ⇒ 500 لكل ضغطة «وصلت للتحميل»
       D.tx(() => D.update('operations', _code, { load_arrived_at: _at }, u.username));
-      try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
-      return send(res, 200, { ok: true, load_arrived_at: _at }), true;
+      // STAGE-ARRIVE-LOAD-MISMATCH (٢ يناير ٢٠٢٧): المسار ده (زي أي نسخة قديمة من التطبيق بتناديه) كان بيكتب وقت
+      //   الوصول **بس** من غير ما يسجّل المرحلة ٧، فالشاشة تقول «تم» وstageguard يرفض «تم التحميل» بعدها.
+      //   على مسار الأحداث الجديد بقى يسجّل المرحلة ٧ كمان (نفس stages.rec بتاعة المكتب) — إحنا مش بنقفل المسار
+      //   عشان التطبيقات القديمة ماتقعش، بنخلّيه يكتب الصح. مفيش ازدواج: الفحص بـhas قبل التسجيل.
+      let _stage7 = false;
+      try {
+        const DSE7 = require('./driver-stage-events');
+        if (DSE7.isActive(D.db, _code)) {
+          const SG7 = require('./stages');
+          if (!SG7.has(_code, 7)) { SG7.rec(_code, 7, { user: u.username, role: 'driver', event_at: _at, reason: 'من driver/arrive-load (المسار القديم)' }); _stage7 = true; D.bump(); }
+        }
+      } catch (e7) { try { require('./auditfail').write({ action: 'arrive_load_stage7_failed', entity: 'operations', entity_id: _code }, e7); } catch (x) { } }
+      try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null), stage7: _stage7 }); } catch (e) {}
+      return send(res, 200, { ok: true, load_arrived_at: _at, stage7: _stage7 }), true;
     }
     // TRIP-13 / UJ-LOAD-27 (٢ يناير ٢٠٢٧، قرار محمد): إقرار استلام المستلم — الاسم في operations.recv_name،
     //   والتوقيع **مرفق** بنوع «توقيع المستلم» في نفس جدول attachments (نفس حماية أدلة التسليم)،
@@ -428,9 +440,18 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const b = await readBody(req, require('./uploadlimits').BODY_MAX); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
       if (!podOk(o)) throw bad(o._settled ? 'حساب الرحلة اتقفل ومش محتاج مستندات تانية' : 'ارفع إثبات التسليم بعد تأكيد التسليم');
       if (o._pod >= 6) throw bad('تم رفع الحد الأقصى من الصور لهذه الرحلة');
-      const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
-      D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.POD_KIND, f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
-      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size }); D.bump(); const _out = { ok: true, pod: o._pod + 1 }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
+      // SIGN-POD-NOT-LINKED-TO-CLOSE (٢ يناير ٢٠٢٧): إثبات التسليم من السواق بقى يمرّ على **نفس** pflow.pod
+      //   اللي البورتال بيستخدمها — بتكتب المرفق وتحدد proof_doc_id/closed_at. قبل كده كان بيكتب مرفق
+      //   على جنب من غير ما يلمس القفل، فالنقلة تفضل مفتوحة للأبد رغم إن الإثبات مرفوع.
+      //   الكتابة اليدوية اتشالت (مسار كتابة واحد) عشان مايبقاش فيه مرفقين لنفس الصورة.
+      const PF = require('./pflow');
+      const _res = PF.pod({ code: o.code, status: o.status }, 'سواق', u.username,
+        { name: b.name, data: b.data, note: 'من تطبيق السائق' },
+        (nm, dt) => EX.storeUpload(nm, dt, bad, ['.jpg', '.jpeg', '.png', '.pdf']),
+        (by, action, entity, id, detail) => D.audit(by, action, entity, id, detail),
+        K.POD_KIND, 'driver-app');
+      if (_res && _res.locked) { const _l = { ok: true, pod: o._pod, locked: true, closed_at: _res.closed_at, note: 'الرحلة مقفولة بالفعل — الإثبات مسجل' }; IDM.save(u.id, 'driver/pod', _ik, _l); return send(res, 200, _l), true; }
+      D.bump(); const _out = { ok: true, pod: o._pod + 1, closed_at: _res.closed_at || null, proof_doc_id: _res.doc || null }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
     }
     // BOL-DRIVER (٢٩ ديسمبر ٢٠٢٦، أمر محمد): السواق يقرا بوليصة نقلته ويوقّعها من حسابه.
     if (p[1] === 'bol' && method === 'GET' && p[2] !== 'print') {
