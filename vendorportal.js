@@ -15,6 +15,7 @@
 //   GET /api/portal/vendor/roles       أدوار حسابه وصلاحيات كل دور
 //   GET /api/portal/vendor/credits     حد الائتمان وملخصه
 //   GET /api/portal/vendor/settlements تسويات آخر الشهر لطرفه
+//   GET /api/portal/vendor/purchases · POST /api/portal/vendor/purchases/decide  طلبات الشراء بتاعته (قرار المزود)
 //
 // مساحة الموظف (vendor-admin) مابتتوسّعش: كل مسار هنا بيتحقق من طرف الجلسة الأول.
 // ============================================================================
@@ -58,7 +59,25 @@ async function route(ctx) {
     send(ctx.res, 200, VC.upsert(Object.assign({}, b || {}, { party: row.code }), u));
     return true;
   }
+  // VENDOR-PURCHASE-SELF (١ يناير ٢٠٢٧): طلبات الشراء من مساحة المزود. الطرف بييجي من الجلسة
+  // (partyOf فوق + partyOf جوه vendorpurchase)، ومفيش أي party من العميل. القرار على طلب مش بتاعه ⇒ ٤٠٣
+  // من vendorpurchase.decide نفسها (بتقارن row.party بالطرف اللي في الجلسة).
+  if (what === 'purchases' && method === 'POST' && p[3] === 'decide') {
+    const VP = require('./vendorpurchase');
+    const b = await ctx.readBody(ctx.req);
+    _log('vendor_purchase');
+    send(ctx.res, 200, VP.decide(b || {}, u));
+    return true;
+  }
   if (method !== 'GET') throw forbid('المساحة دي للقراءة بس — التعديل من مساحة الموظف');
+
+  if (what === 'purchases') {
+    const VP = require('./vendorpurchase');
+    const q = (ctx.url && ctx.url.searchParams) || new URLSearchParams('');
+    _log('vendor_purchase');
+    send(ctx.res, 200, Object.assign({ party: row.code }, VP.list({ truck: q.get('truck'), status: q.get('status') }, u)));
+    return true;
+  }
 
   if (what === 'me') { _log('party'); send(ctx.res, 200, summary(row)); return true; }
 
