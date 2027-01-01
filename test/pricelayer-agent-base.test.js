@@ -41,7 +41,7 @@ const build = (ownerPrice) => MR.build(ownerPrice, { hasAgent: true, cfg: CFG, s
 { const d = MR.build(80000, { hasAgent: false, cfg: CFG, settings: {} });
   ok(d.ok === true && d.agent === 0, '١٤) من غير وكيل ⇒ الوكيل صفر', d && d.agent);
   ok(d.diesel_net === 7000, '١٥) ونصيب الوكيل كله (٢٬٠٠٠) بيروح صافي ديزل ⇒ ٧٬٠٠٠', d && d.diesel_net);
-  ok(Math.abs(d.pre_vat - 101265.82) < 0.01, '١٦) وسعر العميل ما بينزلش (١٠٣٬٨٩٦٫١)', d && d.pre_vat); }
+  ok(d.pre_vat === 103000, '١٦) وسعر العميل ما بينزلش (١٠٣٬٠٠٠)', d && d.pre_vat); }
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }

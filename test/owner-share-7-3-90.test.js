@@ -28,7 +28,7 @@ D.bump();
 const fr = (code) => { const r = TS.freezeRates(code, { by: 'elhadidi' }); return r && r.frozen; };
 const fA = fr(opA), fB = fr(opB);
 const row = (c) => D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(c) || {};
-const split = (c) => { const r = row(c); return PL.splitPrice(10500, 'single', 8400, 0, { admin_pct: r.admin_fee_pct, comm_pct: r.diesel_margin_pct, agent_pct: r.agent_commission_pct }); };
+const split = (c) => { const r = row(c); return PL.splitPrice(10815, 'single', 8400, 0, { admin_pct: r.admin_fee_pct, comm_pct: r.diesel_margin_pct, agent_pct: r.agent_commission_pct }); };
 
 // ١) النسب المتجمّدة
 H.ok(Number(row(opA).diesel_margin_pct) === 0.08, 'ديزل ٨٪ متجمّدة على النقلة (قرار ٣١ ديسمبر)', row(opA).diesel_margin_pct);
@@ -37,9 +37,9 @@ H.ok(Number(row(opB).agent_commission_pct) === 0.02, 'نقلة بوكيل: عم�
 
 // ٢) المبالغ
 const sA = split(opA), sB = split(opB);
-H.ok(Number(sA.cost_budget) === 8295, '١٠٬٥٠٠ من غير وكيل ⇒ المالك ٨٬٢٩٥ (الباقي بعد ديزل ٨٤٠ وتأمين ١٬٣٦٥)', sA.cost_budget);
-H.ok(Number(sB.cost_budget) === 8085, '١٠٬٥٠٠ بوكيل ⇒ المالك ٨٬٠٨٥ (الباقي بعد ديزل ٨٤٠ وتأمين ١٬٣٦٥ ووكيل ٢١٠)', sB.cost_budget);
-H.ok(Number(sA.invoice) === 10500 && Number(sB.invoice) === 10500, 'الفاتورة = المدفوع ١٠٬٥٠٠ في الحالتين (الإداري جوّه الـ٨٪)', { a: sA.invoice, b: sB.invoice });
+H.ok(Number(sA.cost_budget) === 8610, 'المدفوع ١٠٬٨١٥ من غير وكيل ⇒ المالك ٨٬٦١٠ (الباقي بعد ديزل ٨٤٠ وتأمين ١٬٣٦٥)', sA.cost_budget);
+H.ok(Number(sB.cost_budget) === 8400, 'وبوكيل ⇒ المالك ٨٬٤٠٠ برضه (ديزل ٨٨٢ · تأمين ١٬٣٦٥ · وكيل ١٦٨)', sB.cost_budget);
+H.ok(Number(sA.invoice) === 10815 && Number(sB.invoice) === 10815, 'الفاتورة = المدفوع ١٠٬٨١٥ في الحالتين (الإداري جوّه الـ٨٪)', { a: sA.invoice, b: sB.invoice });
 H.ok(Number(sA.dizel_take) === 840 && Number(sB.dizel_take) === 882, 'ديزل: ٨٤٠ من غير وكيل · ٨٨٢ بوكيل (فرق الوكيل ٤٢ بيروح لديزل)', { a: sA.dizel_take, b: sB.dizel_take });
 H.ok(Number(sB.agent) === 168 && Number(sA.agent) === 0, 'عمولة الوكيل ١٦٨ (٢٪ × سعر المالك ٨٬٤٠٠) في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
 
