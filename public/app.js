@@ -12127,7 +12127,10 @@ function pricePanel(row) {
 }
 
 function stageEventsPanel(row) {
-  const EDITABLE = [2, 4, 5, 6, 7, 9, 11, 12, 15];   // 2026-12-14: ترقيم المراحل ١٥ بعد إدخال الإسناد (٤) · WP-09: + العهدة (٩) والانتهاء (١٥) للمكتب
+  // OFFICE-CAN-RECORD-8-13 (١ يناير ٢٠٢٧، قرار محمد عبر main): السيرفر بقى بيقبل ٨ و١٣ من المكتب
+  // (stages.js: OFFICE_STAGES + OFFICE_ALT_STAGES بسبب مكتوب إجباري) — والشاشة كانت لسه من غير زرار.
+  // الزرار ده هو النص التاني: من غيره المكتب يقدر من الـAPI بس، ومش من الشاشة.
+  const EDITABLE = [2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15];   // 2026-12-14: ترقيم المراحل ١٥ بعد إدخال الإسناد (٤) · WP-09: + العهدة (٩) والانتهاء (١٥) للمكتب
   const box = h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'muted' }, 'بيتحمّل…'));
   const load = async () => {
     try {
