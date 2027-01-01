@@ -7,7 +7,7 @@ const D = require('./db'); const M = require('./meta'); const ML = require('./ma
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const SENDERS = ['admin', 'executive', 'sales', 'operations', 'accountant'];
-const BANNED = ['أسطول', 'عملائنا', 'أكتر من', 'الأول في', 'الأفضل', 'مضمون ١٠٠', 'مجاني تماماً'];   // ادعاءات ما نقدرش نثبتها: التسويق ما يقولهاش
+const BANNED = ['أسطول', 'عملائنا', 'أكثر من', 'الأول في', 'الأفضل', 'مضمون ١٠٠', 'مجاني تماماً'];   // ادعاءات ما نقدرش نثبتها: التسويق ما يقولهاش
 
 // 2026-12-14: حارس النطاقات الميتة — أي إرسال لعنوان نطاقه ميت/مردود بيترفض ويتكتب في email_log بسببه
 const DEAD_DEFAULT = ['test.diziel.app', 'ops.diziel.app', '_archived-test.diziel.app', '_archived-ops.diziel.app'];

@@ -1021,7 +1021,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     function offline() {
       kpis.replaceChildren();
       if (scene) { try { scene.stop(); } catch (e2) { } scene = null; pageAIHQ._scene = null; }
-      var ob = el('div', 'hq-err', [el('div', '', 'غير متصل — لا أستطيع الوصول إلى بيانات الوكلاء الآن. ولا أعرض أرقامًا قديمة.'), el('button', { class: 'btn sm', type: 'button' }, 'حاول تاني')]);
+      var ob = el('div', 'hq-err', [el('div', '', 'غير متصل — لا أستطيع الوصول إلى بيانات الوكلاء الآن. ولا أعرض أرقامًا قديمة.'), el('button', { class: 'btn sm', type: 'button' }, 'حاول مرة أخرى')]);
       ob.querySelector('button').addEventListener('click', function () { pageAIHQ(main); });
       sceneHost.replaceChildren(ob);
       tlist.replaceChildren();
@@ -1065,7 +1065,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       if (!document.body.contains(main)) return;
       var box = el('div', 'hq-err', [
         el('div', '', 'تعذّر تحميل إعداد الغرفة: ' + (e && e.message ? e.message : 'خطأ غير معروف')),
-        el('button', { class: 'btn sm', type: 'button' }, 'حاول تاني')
+        el('button', { class: 'btn sm', type: 'button' }, 'حاول مرة أخرى')
       ]);
       box.querySelector('button').addEventListener('click', function () { pageAIHQ(main); });
       sceneHost.replaceChildren(box);

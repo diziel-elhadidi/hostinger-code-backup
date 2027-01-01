@@ -575,7 +575,7 @@ function rateAuto(e) { if (Date.now() - RATE_AT < 8000) return; RATE_AT = Date.n
 function rateBox(e) {
   const msg = h('div', {}, e.message || tr('طلبات كتير في وقت قصير.'));
   const note = /بيروح لوحده/.test(String(e.message || '')) ? null : h('div', { class: 'muted', style: 'margin-top:4px;font-size:.92em' }, tr('الحجب مؤقت ويزول تلقائيًا، ولا حاجة لفعل أي شيء.'));
-  const btn = h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: async () => { btn.disabled = true; btn.textContent = tr('بنجرب…'); try { await (e.retry ? e.retry() : Promise.reject(new Error('تعذرت إعادة الطلب'))); box.remove(); toast(tr('نجحت المحاولة. جاري تحديث الصفحة…')); setTimeout(() => location.reload(), 600); } catch (e2) { btn.disabled = false; btn.textContent = tr('حاول تاني'); if (e2 && e2.rate) { toast(tr('ما زال محجوبًا. انتظر قليلًا وحاول مرة أخرى.'), true); } else fail(e2); } } }, tr('حاول تاني'));
+  const btn = h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: async () => { btn.disabled = true; btn.textContent = tr('بنجرب…'); try { await (e.retry ? e.retry() : Promise.reject(new Error('تعذرت إعادة الطلب'))); box.remove(); toast(tr('نجحت المحاولة. جاري تحديث الصفحة…')); setTimeout(() => location.reload(), 600); } catch (e2) { btn.disabled = false; btn.textContent = tr('حاول مرة أخرى'); if (e2 && e2.rate) { toast(tr('ما زال محجوبًا. انتظر قليلًا وحاول مرة أخرى.'), true); } else fail(e2); } } }, tr('حاول مرة أخرى'));
   const box = h('div', { class: 'e' }, msg, note, btn);
   $('#toast').append(box); setTimeout(() => box.remove(), 20000);
 }
@@ -1352,7 +1352,7 @@ function pageErr(main, e, retry) {
   const msg = (e && e.message) || tr('حدثت مشكلة أثناء جلب البيانات');
   const tb = document.querySelector('#toast .e'); const dup = !!tb && String(tb.textContent || '').includes(String(msg).slice(0, 24));   // p54h48: صندوق الحجب فوق شايل نفس النص → الكارت يعرض الزرار بس
   main.replaceChildren(h('div', { class: 'panel' }, dup ? null : h('p', { class: 'err' }, msg),
-    h('button', { type: 'button', class: 'btn', onclick: () => { main.replaceChildren(h('div', { class: 'panel dz-dash-load', role: 'status' }, h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, tr('نجرّب مرة أخرى…')))); Promise.resolve().then(retry).catch((e2) => pageErr(main, e2, retry)); } }, tr('حاول تاني'))));
+    h('button', { type: 'button', class: 'btn', onclick: () => { main.replaceChildren(h('div', { class: 'panel dz-dash-load', role: 'status' }, h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, tr('نجرّب مرة أخرى…')))); Promise.resolve().then(retry).catch((e2) => pageErr(main, e2, retry)); } }, tr('حاول مرة أخرى'))));
 }
 function askConfirm(msg, okLabel, danger) { return dialog((fin) => h('div', { class: 'modal dlg-box', role: 'alertdialog', 'aria-modal': 'true' }, h('p', { class: 'dlg-msg' }, msg), h('div', { class: 'actions' }, h('button', { class: 'btn dlg-ok' + (danger ? ' danger' : ''), onclick: () => fin(true) }, okLabel || 'تأكيد'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع')))).then(v => v === true); }
 function askText(msg, def, opts = {}) { return dialog((fin) => { const ta = h('textarea', { rows: 3, class: 'dlg-in' }, def || ''); const er = h('div', { class: 'err' }); const go = () => { if (opts.required && !ta.value.trim()) { er.textContent = tr('لازم تكتب السبب'); ta.focus(); return; } fin(ta.value); };
@@ -3369,7 +3369,7 @@ async function route() {
         const rr = parse(); if (!rr.length) return toast('لا توجد صفوف', true);
         try {
           const res = await api('trucks/license-import', { method: 'POST', body: { rows: rr, apply: apply === true } });
-          out.replaceChildren(h('div', {}, trf('مطابق {v1} · سيُحدَّث {v2} · موجود أصلاً {v3} · مش موجود {v4} · لوحة مكررة {v5} · خطأ {v6}{v7}', { v1: res.matched, v2: res.updated, v3: res.skipped_existing, v4: res.not_found, v5: res.ambiguous, v6: res.invalid, v7: (res.apply ? ' — اتنفذ' : ' — معاينة بس') })), ...(res.errors || []).slice(0, 20).map((x) => h('div', { class: 'err' }, (x.row || '') + ': ' + x.why)));
+          out.replaceChildren(h('div', {}, trf('مطابق {v1} · سيُحدَّث {v2} · موجود أصلاً {v3} · مش موجود {v4} · لوحة مكررة {v5} · خطأ {v6}{v7}', { v1: res.matched, v2: res.updated, v3: res.skipped_existing, v4: res.not_found, v5: res.ambiguous, v6: res.invalid, v7: (res.apply ? ' — اتنفذ' : ' — معاينة فقط') })), ...(res.errors || []).slice(0, 20).map((x) => h('div', { class: 'err' }, (x.row || '') + ': ' + x.why)));
           if (res.apply) draw();
         } catch (e) { toast(tr(e.message), true); }
       };
@@ -3548,7 +3548,7 @@ async function route() {
     else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); if (k === 'offers' && parts[1]) { indicativeBox(main, parts[1]); presentedLogBox(main, parts[1]); } if (k === 'tenders' && parts[1] && typeof window.tenderBidsBox === 'function') window.tenderBidsBox(main, parts[1]); }   // EX-115: تقديمات الموردين جوّه كارت المناقصة
     else if (screenVerdict(k, screenList()) === 'perm' && noPermCard(k)) { }   // 4375: known screen without permission
     else if (permCard(k, main)) { }
-    else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
+    else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول مرة أخرى')))));   // UI-231: مش صفحة مفقودة من غير مخرج
     // UJ-CORE-03: شريط تصدير Excel فوق أي شاشة فيها جدول
     try { const bar = exportBar(k); if (bar && main.querySelector && main.querySelector('table')) main.insertBefore(bar, main.firstChild); } catch (e2) {}
   } catch (e) { if (authGate(e)) { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
@@ -3878,7 +3878,7 @@ const BOARDS = {
       const sub = [ui && ui.project ? '' : (txt(r.project_name) || ''), txt(r.assignee_name) ? trf('المكلّف: {v}', { v: txt(r.assignee_name) }) : '', txt(r.created_by) ? trf('أنشأها: {who}', { who: txt(r.created_by) }) + (r.created_at ? trf(' • {d}', { d: fmtDate(r.created_at) }) : '') : ''].filter(Boolean).join(' • ');
       const next = [r.due ? trf('الاستحقاق: {d}', { d: fmtDate(r.due) }) + (r.due_status && r.due_status !== 'قادمة' ? trf(' • {st}', { st: r.due_status }) : '') : 'بدون تاريخ استحقاق', txt(r.approved_by) ? trf('اعتمدها: {who}', { who: txt(r.approved_by) }) + (r.approved_at ? trf(' • {d}', { d: fmtDate(r.approved_at) }) : '') : '', txt(r.reject_reason) ? trf('سبب الرفض: {v}', { v: txt(r.reject_reason) }) : '', noPf ? 'مفيش إثبات — مينفعش تتعمد' : '',
         'المراجعة: ' + [txt(r.review_state) || 'لم تُراجع', txt(r.reviewer_name) ? ('المراجع ' + txt(r.reviewer_name)) : '', r.reviewed_at ? fmtDate(r.reviewed_at) : '', r.checklist_result ? ('الفحص ' + r.checklist_result) : '', txt(r.proof_location) ? ('مكان التوثيق: ' + txt(r.proof_location)) : '', txt(r.plan_steps) ? ('الخطة: ' + String(txt(r.plan_steps)).slice(0, 70)) : '', txt(r.expected_proof) ? ('الدليل المتوقع: ' + String(txt(r.expected_proof)).slice(0, 70)) : ''].filter(Boolean).join(' • ')].filter(Boolean).join(' • ');
-      return { title: txt(r.title), sub: txt(sub), tag: txt(r.priority), tagBg: ({ 'عاجلة': '#FAD4D0', 'عالية': '#FDE3C8', 'متوسطة': '#E4E9FB', 'منخفضة': '#E6F4EA' })[r.priority] || '#EEF1F8', label: noPf ? 'لا يوجد إثبات' : (String(r.proof_url || '').trim() ? 'فيه إثبات' : null), labelBg: noPf ? '#FAD4D0' : '#DDF3E4', who: r.assignee_name, count: null, extra: r.code, next, late: r.due_status === 'متأخرة' || noPf }; },
+      return { title: txt(r.title), sub: txt(sub), tag: txt(r.priority), tagBg: ({ 'عاجلة': '#FAD4D0', 'عالية': '#FDE3C8', 'متوسطة': '#E4E9FB', 'منخفضة': '#E6F4EA' })[r.priority] || '#EEF1F8', label: noPf ? 'لا يوجد إثبات' : (String(r.proof_url || '').trim() ? 'به إثبات' : null), labelBg: noPf ? '#FAD4D0' : '#DDF3E4', who: r.assignee_name, count: null, extra: r.code, next, late: r.due_status === 'متأخرة' || noPf }; },
     move: (r, to) => { const open = ['جديدة', 'قيد التنفيذ'].includes(r.status), endCol = r.needs_approval === 'نعم' ? 'بانتظار الاعتماد' : 'مكتملة';   // المهمة اللي محتاجة اعتماد تنتهي في عمود الاعتماد، والباقي في المكتملة
       if (open && ['مكتملة', 'بانتظار الاعتماد'].includes(to) && to !== endCol) return Promise.reject(new Error(r.needs_approval === 'نعم' ? 'هذه المهمة تحتاج اعتماداً: اسحبها إلى عمود (بانتظار الاعتماد).' : 'هذه المهمة لا تحتاج اعتماداً: اسحبها إلى عمود (مكتملة).'));
       const act = r.status === 'جديدة' && to === 'قيد التنفيذ' ? 'start' : open && to === endCol ? 'done' : r.status === 'بانتظار الاعتماد' && to === 'مكتملة' ? 'approve' : null; if (!act) return Promise.reject(new Error('هذه الرحلة غير متاحة بالسحب. افتح المهمة واستخدم الأزرار.')); return api(`tasks/${r.code}/${act}`, { method: 'POST', body: { note: '' } }); } },
@@ -3893,7 +3893,7 @@ function rowCmp(fields, sort) { const desc = sort.startsWith('-'), k = sort.repl
     const c = isNum(sf.t) ? x - y : String(x).localeCompare(String(y), 'ar', { numeric: true }); return (desc ? -c : c) || (+b.id || 0) - (+a.id || 0); }; }
 function orderCtl(key, ui, rows, draw) { const O = ROW_ORDERS[key]; if (!O) return null; const n = rows.filter(isLate).length;
   return [h('select', { class: 'kfilter', title: 'الترتيب', onchange: (e) => { ui.sort = e.target.value; ui.page = 0; draw(); } }, O.some(([v]) => v === ui.sort) ? null : h('option', { value: ui.sort, selected: true }, 'حسب عمود الجدول'), O.map(([v, l]) => h('option', { value: v, selected: ui.sort === v }, l))),
-    n || ui.late ? h('button', { class: 'btn ghost' + (ui.late ? ' on' : ''), onclick: () => { ui.late = !ui.late; ui.page = 0; draw(); } }, '⏰ المتأخر بس', h('small', {}, ` (${n})`)) : null]; }
+    n || ui.late ? h('button', { class: 'btn ghost' + (ui.late ? ' on' : ''), onclick: () => { ui.late = !ui.late; ui.page = 0; draw(); } }, '⏰ المتأخر فقط', h('small', {}, ` (${n})`)) : null]; }
 function viewTabs(ui, draw, reload, extra) { const tab = (k, l) => h('button', { class: 'vtab' + ((ui.view || 'board') === k ? ' on' : ''), onclick: () => { const was = (ui.view || 'board'); ui.view = k; if (was !== k && k === 'table' && typeof reload === 'function') reload(); else draw(); } }, l); return h('div', { class: 'vtabs' }, tab('board', 'عرض اللوحة'), tab('table', 'عرض الجدول'), (extra || []).map(([k, l]) => tab(k, l))); }
 const initials = (n) => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('‌');
 const AV_COLORS = ['#6C5CE7', '#00A3A3', '#E67E22', '#2D8CFF', '#C0392B', '#27AE60', '#8E44AD'];
@@ -4486,7 +4486,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const loadF = async () => { errs[key2] = ''; try { const d = await api('savedfilters?entity=' + encodeURIComponent(key)); list[key2] = d.rows || []; draw(); } catch (e) { errs[key2] = (e && e.message) || 'تعذّر التحميل'; draw(); } };   // UI-235: الفشل بيتقال مش بيتحول لقايمة فاضية
     const picker = !loaded
       ? h('button', { class: 'btn ghost', onclick: loadF }, 'فلاتر محفوظة')
-      : errs[key2] ? h('span', { class: 'err', style: 'font-size:12px;display:inline-flex;gap:6px;align-items:center' }, trf('تعذّر تحميل الفلاتر: {v}', { v: errs[key2] }), h('button', { class: 'btn ghost sm', onclick: () => { delete list[key2]; loadF(); } }, 'حاول تاني'))
+      : errs[key2] ? h('span', { class: 'err', style: 'font-size:12px;display:inline-flex;gap:6px;align-items:center' }, trf('تعذّر تحميل الفلاتر: {v}', { v: errs[key2] }), h('button', { class: 'btn ghost sm', onclick: () => { delete list[key2]; loadF(); } }, 'حاول مرة أخرى'))
       : (rows.length ? h('select', { style: 'width:auto;min-width:170px', onchange: (e) => {
         const f = rows.find(x => String(x.id) === e.target.value); e.target.value = ''; if (!f) return;
         const sp = new URLSearchParams(f.query); const nf = {};
@@ -6546,7 +6546,7 @@ async function pageSecurity(main) { main.append(h('h2', {}, 'الأمان وال
   }).catch((e) => { pbox.className = 'err'; pbox.replaceChildren(h('div', {}, tr(e.message))); });
 }   // p54h19: شاشة مستقلة بدل بطاقة لوحة التحكم (طلب المالك 51584341)
 async function secCard(main, asPage) {   // حالة التوثيق والأمان: علامة مؤكد أو ناقص مع إرشاد (طلب المالك 51011162 عبر Main)
-  let d; try { d = await api('sec-status'); } catch (e) { if (asPage) main.append(h('div', { class: 'err' }, tr(e.message || 'هذه الشاشة تحتاج منحة «فحص الصحة» من المالك'), h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => route() }, tr('حاول تاني'))))); return; } if ($('#main') !== main) return; const old = $('#sec-card'); if (old) old.remove();
+  let d; try { d = await api('sec-status'); } catch (e) { if (asPage) main.append(h('div', { class: 'err' }, tr(e.message || 'هذه الشاشة تحتاج منحة «فحص الصحة» من المالك'), h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => route() }, tr('حاول مرة أخرى'))))); return; } if ($('#main') !== main) return; const old = $('#sec-card'); if (old) old.remove();
   if (d && d.restricted) { const askG = async () => { try { await api('it-grant-request', { method: 'POST', body: { section: d.need || 'health' } }); toast('تم إرسال الطلب للمالك'); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } }; main.append(h('div', { class: 'panel', id: 'sec-locked', style: 'border-inline-start:4px solid #C0392B;margin:8px 0' }, h('b', {}, 'الشاشة مقفولة جزئيًا: قسم «' + (d.section_ar || 'فحص الصحة') + '» محتاج منحة من المالك (30 يوم).'), h('div', { class: 'muted' }, 'البنود اللي تحت بتخص حسابك انت بس. باقي فحص النظام (النسخ الاحتياطي، الإيميل، حسابات الفريق) بيظهر بعد منحة المالك.'), h('button', { class: 'btn sm', onclick: askG }, 'اطلب منحة من المالك'))); }
   const conf = async (it) => { const apw = await askPassword(it.ok ? 'إلغاء تأكيد بند أمان' : 'تأكيد بند أمان'); if (!apw) return; try { await api('sec-status', { method: 'POST', body: { account_password: apw, key: it.key, confirmed: !it.ok } }); toast('تم'); secCard(main); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } };
   const plat = async (id, req) => { const apw = await askPassword('تعديل حالة الأمان'); if (!apw) return; try { await api('sec-status', { method: 'POST', body: { account_password: apw, action: 'platform', id, required: req } }); toast('تم'); secCard(main); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } };
@@ -6852,7 +6852,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
       cntEl.textContent = `النتيجة: ${out.length} من ${rows.length} بند`; box.replaceChildren(...[pctCard(out), ui.plView === 'dg' ? diagram(out) : tree(out)].filter(Boolean)); if (ui.plView !== 'dg' && ui.plFocus) { const id = ui.plFocus; ui.plFocus = null; const el = box.querySelector(`[data-pl="${id}"]`); if (el) { for (let a = el.parentElement; a && a !== box; a = a.parentElement) if (a.tagName === 'DETAILS') a.open = true; el.scrollIntoView({ block: 'center' }); el.style.outline = '3px solid #e0a100'; setTimeout(() => { el.style.outline = ''; }, 2500); } } };
     const sel = (key, label, vals) => h('select', { style: 'width:auto;max-width:210px;flex:0 0 auto', onchange: (e) => { F[key] = e.target.value; draw(); } }, h('option', { value: '' }, label), [...new Set(vals)].filter(Boolean).sort().map(v => h('option', { value: v, selected: F[key] === v ? '' : null }, v)));
     const qi = h('input', { type: 'search', placeholder: 'بحث: الاسم أو المسلسل (PL-0017 أو 17) أو المشغل أو الملاحظة', value: F.q, style: 'min-width:280px', oninput: (e) => { F.q = e.target.value; draw(); } });
-    draw(); return h('div', {}, h('div', { class: 'bar' }, h('button', { class: 'btn sm' + (ui.plView === 'dg' ? ' ghost' : ' on'), onclick: () => { ui.plView = 'tb'; route(); } }, 'جدول'), h('button', { class: 'btn sm' + (ui.plView === 'dg' ? ' on' : ' ghost'), onclick: () => { ui.plView = 'dg'; route(); } }, 'ديجرام الخطة والمسار'), qi, sel('dept', 'كل الأقسام', prow.map(r => r.dept || 'بدون قسم')), sel('st', 'كل حالات التنفيذ', prow.map(r => r.status)), sel('doc', 'كل حالات التوثيق', d.doc_statuses), h('label', { style: 'display:inline-flex;align-items:center;gap:4px;flex:0 0 auto' }, 'الخطة: ', h('select', { style: 'width:auto;max-width:220px;flex:0 0 auto', onchange: (e) => { F.plan = e.target.value; draw(); } }, h('option', { value: '' }, 'كل الخطط (' + d.rows.length + ')'), plans.map(p => h('option', { value: p.id, selected: String(F.plan) === String(p.id) ? '' : null }, p.name)))), sel('owner', 'كل العاملين', prow.map(r => r.owner)), sel('kind', 'كل الأدوار', prow.map(r => r.owner_kind || '—')), h('label', { style: 'display:inline-flex;align-items:center;gap:4px;flex:0 0 auto' }, 'الإثبات: ', h('select', { onchange: (e) => { F.pf = e.target.value; draw(); } }, [['', 'الكل'], ['no', 'بدون إثبات'], ['yes', 'فيه إثبات']].map(([v, t2]) => h('option', { value: v, selected: F.pf === v ? '' : null }, t2)))),  h('label', { style: 'display:inline-flex;align-items:center;gap:4px;flex:0 0 auto' }, 'الفرز: ', h('select', { onchange: (e) => { F.sort = e.target.value; draw(); } }, [['done', 'المنتهي أولًا (الافتراضي)'], ['pct', 'الأعلى نسبة'], ['recent', 'الأحدث تعديلًا'], ['no', 'المسلسل'], ['name', 'الاسم']].map(([v, t]) => h('option', { value: v, selected: (F.sort || 'done') === v ? '' : null }, t)))), h('button', { class: 'btn ghost sm', onclick: () => { ui.plF = null; route(); } }, 'مسح الفلاتر'), cntEl), box); };
+    draw(); return h('div', {}, h('div', { class: 'bar' }, h('button', { class: 'btn sm' + (ui.plView === 'dg' ? ' ghost' : ' on'), onclick: () => { ui.plView = 'tb'; route(); } }, 'جدول'), h('button', { class: 'btn sm' + (ui.plView === 'dg' ? ' on' : ' ghost'), onclick: () => { ui.plView = 'dg'; route(); } }, 'ديجرام الخطة والمسار'), qi, sel('dept', 'كل الأقسام', prow.map(r => r.dept || 'بدون قسم')), sel('st', 'كل حالات التنفيذ', prow.map(r => r.status)), sel('doc', 'كل حالات التوثيق', d.doc_statuses), h('label', { style: 'display:inline-flex;align-items:center;gap:4px;flex:0 0 auto' }, 'الخطة: ', h('select', { style: 'width:auto;max-width:220px;flex:0 0 auto', onchange: (e) => { F.plan = e.target.value; draw(); } }, h('option', { value: '' }, 'كل الخطط (' + d.rows.length + ')'), plans.map(p => h('option', { value: p.id, selected: String(F.plan) === String(p.id) ? '' : null }, p.name)))), sel('owner', 'كل العاملين', prow.map(r => r.owner)), sel('kind', 'كل الأدوار', prow.map(r => r.owner_kind || '—')), h('label', { style: 'display:inline-flex;align-items:center;gap:4px;flex:0 0 auto' }, 'الإثبات: ', h('select', { onchange: (e) => { F.pf = e.target.value; draw(); } }, [['', 'الكل'], ['no', 'بدون إثبات'], ['yes', 'به إثبات']].map(([v, t2]) => h('option', { value: v, selected: F.pf === v ? '' : null }, t2)))),  h('label', { style: 'display:inline-flex;align-items:center;gap:4px;flex:0 0 auto' }, 'الفرز: ', h('select', { onchange: (e) => { F.sort = e.target.value; draw(); } }, [['done', 'المنتهي أولًا (الافتراضي)'], ['pct', 'الأعلى نسبة'], ['recent', 'الأحدث تعديلًا'], ['no', 'المسلسل'], ['name', 'الاسم']].map(([v, t]) => h('option', { value: v, selected: (F.sort || 'done') === v ? '' : null }, t)))), h('button', { class: 'btn ghost sm', onclick: () => { ui.plF = null; route(); } }, 'مسح الفلاتر'), cntEl), box); };
   // نسب الإنجاز لكل مرحلة — محسوبة لايف من حالة البنود في القاعدة، مش صورة ولا رقم ثابت (طلب المالك)
   const P_ST = (s) => /^(منفذ|تم الرفع|تم من الوكيل|معتمد)$/.test(s) ? 'done'
     : /^(قيد التنفيذ|تحت الرفع|قيد المراجعة|جاهز، ينتظر إعداد المالك)$/.test(s) ? 'wip'
@@ -6927,7 +6927,7 @@ async function devWhere(ui) {   // «أين نحن الآن»: المرحلة و
         h('li', {}, 'إحنا دلوقتي في مرحلة ', h('b', {}, curPh ? ('م' + curPh + ' — ' + phName(sys, curPh)) : 'غير محددة'), ' من خطة النظام.'),
         h('li', {}, curWip.length ? trf('شغالين على {n} بند، أهمها: {list}', { n: curWip.length, list: curWip.slice(0, 3).map(r => String(r.title || '').slice(0, 40)).join('، ') }) : 'لا توجد بنود نشطة الآن.'),
         h('li', {}, trf('خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.', { d: by('done').length, t: rows.length, w: by('wip').length, n: by('next').length, df: by('def').length })),
-        h('li', {}, noProof.length ? ('⚠ فيه ' + noProof.length + ' بند متسجل «منفذ» من غير إثبات.') : 'كل بند متسجل «منفذ» معاه إثبات.')),
+        h('li', {}, noProof.length ? ('⚠ يوجد ' + noProof.length + ' بند متسجل «منفذ» من غير إثبات.') : 'كل بند متسجل «منفذ» معاه إثبات.')),
       h('details', { style: 'margin-top:6px' }, h('summary', { class: 'muted', style: 'cursor:pointer;font-size:.85em' }, 'الأكواد والتفاصيل'),
         h('p', { class: 'muted', style: 'font-size:.85em;margin:4px 0' }, 'المرحلة: ' + (curPh ? ('م' + curPh + ' / ' + sys.name) : '—') + ' • البنود الشغالة: ' + (curWip.length ? curWip.map(r => pn(r.id)).join('، ') : '—') + ' • البنود المنفذة بدون إثبات: ' + (noProof.length ? noProof.map(r => pn(r.id)).join('، ') : '—')))),
     h('details', { open: '' }, h('summary', { style: 'cursor:pointer;font-weight:700' }, `جاري (${by('wip').length})`), tbl(by('wip'))),
@@ -7702,7 +7702,7 @@ async function pageInvites(main) {
     let d = null, why = '';
     try { const r = await fetch('/api/invite-campaigns', { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) why = errMsgOf(j) || (trf('فشل تحميل الحملات: {v}', { v: r.status })); else d = j; }
     catch (e) { why = 'فشل الاتصال بالسيرفر'; }
-    if (why || !d) { listBox.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr(why || 'تعذر تحميل الحملات')), h('button', { class: 'btn sm', type: 'button', onclick: () => draw() }, tr('حاول تاني')))); return; }
+    if (why || !d) { listBox.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr(why || 'تعذر تحميل الحملات')), h('button', { class: 'btn sm', type: 'button', onclick: () => draw() }, tr('حاول مرة أخرى')))); return; }
     const cs = d.campaigns || [];
     if (!cs.length) { listBox.replaceChildren(h('div', { class: 'muted' }, 'لا توجد حملات بعد — أنشئ أول حملة من أعلى.')); return; }
     listBox.replaceChildren(...cs.map((c) => {
@@ -7720,7 +7720,7 @@ async function pageInvites(main) {
         let full = null, why = '';
         try { const r = await fetch('/api/invite-campaigns/' + c.id, { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) why = errMsgOf(j) || ('فشل تحميل التقرير: ' + r.status); else full = j; }
         catch (e) { why = 'فشل الاتصال بالسيرفر'; }
-        if (why || !full) { body.replaceChildren(h('p', { class: 'err' }, tr(why || 'تعذر تحميل تقرير الحملة')), h('button', { class: 'btn sm', type: 'button', onclick: () => { body.replaceChildren(); det.open = false; det.open = true; } }, tr('حاول تاني'))); return; }
+        if (why || !full) { body.replaceChildren(h('p', { class: 'err' }, tr(why || 'تعذر تحميل تقرير الحملة')), h('button', { class: 'btn sm', type: 'button', onclick: () => { body.replaceChildren(); det.open = false; det.open = true; } }, tr('حاول مرة أخرى'))); return; }
         const st = full.stats || {};
         const rows = (full.links || []).map((l) => {
           const row = h('div', { style: 'display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.06)' },
@@ -8747,7 +8747,7 @@ async function pageQuotes(main) {
   const card = (l, v, w) => h('div', { class: 'card' + (w && v ? ' warn' : '') }, h('div', { class: 'n' }, v), h('div', { class: 'l' }, l));
   const open = (code) => { location.hash = '#/offers/' + encodeURIComponent(code); };
   const bdg = (bg, l) => h('span', { class: 'badge', style: 'background:' + bg }, l);
-  const state = (x) => x.s.to_notify ? bdg('#F8CBAD', 'مورد انسحب: بلّغ العميل') : !x.active ? bdg('#D9D9D9', 'انتهت') : x.s.late ? bdg('#F8CBAD', `متأخر ${x.s.late}`) : x.s.to_decide ? bdg('#BDD7EE', 'محتاج قرار') : x.s.with_client ? bdg('#BDD7EE', 'عند العميل يختار') : x.s.accepted ? bdg('#C6EFCE', 'تم الاختيار') : bdg('#FFE699', 'مستني ردود');
+  const state = (x) => x.s.to_notify ? bdg('#F8CBAD', 'مورد انسحب: بلّغ العميل') : !x.active ? bdg('#D9D9D9', 'انتهت') : x.s.late ? bdg('#F8CBAD', `متأخر ${x.s.late}`) : x.s.to_decide ? bdg('#BDD7EE', 'يحتاج قرارًا') : x.s.with_client ? bdg('#BDD7EE', 'عند العميل يختار') : x.s.accepted ? bdg('#C6EFCE', 'تم الاختيار') : bdg('#FFE699', 'مستني ردود');
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'عروض أسعار المالكين'), h('span', { class: 'sp' }), h('label', { class: 'q-all' }, h('input', { type: 'checkbox', checked: ui.all, onchange: (e) => { ui.all = e.target.checked; route(); } }), h('span', {}, 'اعرض المنتهية أيضًا')), ui.arch || d.arch_count ? h('button', { class: 'btn ghost' + (ui.arch ? ' on' : ''), onclick: () => { ui.arch = !ui.arch; route(); } }, ui.arch ? 'رجوع للطلبات' : ['الأرشيف', h('small', {}, ` (${d.arch_count})`)]) : null),   // الطلبات المؤرشفة بتتشاف من هنا
     h('div', { class: 'cards' }, card('طلبات عليها عروض مفتوحة', t.open), card('عند العميل يختار', t.with_client), card('ردود محتاجة قرار الشركة', t.to_decide, true), card('موردون لم يردّوا بعد', t.waiting), card('فات ميعاد ردهم', t.late, true), card('مورد انسحب ومحتاج إبلاغ العميل', t.to_notify, true)),
     h('div', { class: 'panel' }, h('h4', {}, ui.arch ? 'الطلبات المؤرشفة' : 'الطلبات'), d.offers.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الطلب', 'خط السير', 'الحالة', 'اتطلب من', 'رد', 'مستني', 'اعتذر', ...(sp ? ['أقل عرض مورد'] : []), ...(cp ? ['سعر العميل'] : []), ...(d.can.all ? ['الهامش'] : []), 'أقرب مهلة', 'آخر حركة'].map(x => h('th', {}, x)))),
@@ -16148,7 +16148,7 @@ function portalOffersIn() {
   const open = R.reduce((a, x) => a + x.market.offers.filter(o => o.can_choose).length, 0);
   const wait = R.reduce((a, x) => a + (x.market.waiting || 0), 0);
   portalShell('offers',
-    h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'العروض الواردة'), h('span', { class: 'sp' }), open ? h('span', { class: 'badge', style: 'background:#F4B183' }, `${open} محتاج قرارك`) : null),
+    h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'العروض الواردة'), h('span', { class: 'sp' }), open ? h('span', { class: 'badge', style: 'background:#F4B183' }, `${open} يحتاج قرارك`) : null),
     h('div', { class: 'muted dz-hello' }, 'عروض المالكين على طلباتك، بسعر الشاحنة شاملاً المصاريف الإدارية (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.'),
     offersSortBar(),   // UI-144: ترتيب العروض الواردة
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => {
@@ -16340,7 +16340,7 @@ function truckAnglesPanel(truckCode) {
 }
 async function portalTrucks() {
   const hm = PORTAL.home;
-  if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'تعذر جلب بيانات شاحناتك الآن.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب تاني')));
+  if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'تعذر جلب بيانات شاحناتك الآن.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب مرة أخرى')));
   const T = hm.trucks || [], L = hm.lists;
   const lk = (hm.kind === 'supplier' || hm.kind === 'owner') ? await api('portal/links').catch(() => null) : null;
   // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صاحب العربية يسجّل عربيته بنفسه من غير منحة «الأسطول».
@@ -18306,7 +18306,7 @@ async function agentApp() {
       agSums(x, a),
       agOwners(ow),
       agCompanyDocs(cdocs),
-      linksOk ? null : h('div', { class: 'asst-chk warn ag-wide' }, h('span', {}, 'تعذر تحميل الدعوات والتعيينات الآن.'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: () => agentApp() }, 'حاول تاني')),
+      linksOk ? null : h('div', { class: 'asst-chk warn ag-wide' }, h('span', {}, 'تعذر تحميل الدعوات والتعيينات الآن.'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: () => agentApp() }, 'حاول مرة أخرى')),
       agSearchPanel(),
       h('div', { class: 'panel' }, h('h4', {}, 'سجّل سائقين وملاك باسمك'), h('p', { class: 'muted', style: 'margin-top:0' }, `ابعت الرابط ده للسائق أو صاحب السيارات. أي حد يسجّل منه بيتحسب لك تلقائياً، أو يكتب كود الوكيل ${a.code} وهو بيسجّل.`), invite('driver', 'رابط تسجيل السائقين', 'كسائق'), invite('supplier', 'رابط تسجيل المالكين وملاك السيارات', 'كمورد أو صاحب شاحنات')),
       h('div', { class: 'panel' }, h('div', { class: 'head' }, h('h4', {}, `عربياتي (${(fl.own || []).length})`), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: () => agAddTruck(() => agentApp()) }, icon(IC.plus, 16), h('span', {}, 'تسجيل عربية'))),
@@ -20519,7 +20519,7 @@ async function pageInvoices(main) {
   q.addEventListener('input', apply); stSel.addEventListener('change', apply);
   if (!loadWhy) apply();
   const panel = loadWhy
-    ? h('div', { class: 'panel' }, h('h4', {}, 'الفواتير'), h('p', { class: 'err' }, tr(loadWhy)), h('button', { class: 'btn sm', type: 'button', onclick: () => route() }, tr('حاول تاني')))
+    ? h('div', { class: 'panel' }, h('h4', {}, 'الفواتير'), h('p', { class: 'err' }, tr(loadWhy)), h('button', { class: 'btn sm', type: 'button', onclick: () => route() }, tr('حاول مرة أخرى')))
     : h('div', { class: 'panel' }, h('h4', {}, 'الفواتير (' + list.length + ')'),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px' }, q, stSel, sumEl),
       list.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
@@ -22755,7 +22755,7 @@ async function pageProjects(main) {
     h('div', { style: 'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin:8px 0' },
       stat(cnt.all, 'إجمالي المشاريع'), stat(cnt.active, 'نشط'), stat(cnt.paused, 'متوقف'), stat(cnt.done, 'منتهي'), stat(cnt.late, 'متأخر عن موعده', '#b00020'), stat(cnt.openTasks, 'مهام مفتوحة')),
     h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' },
-      q, st, h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, onlyLate, 'المتأخر بس'))),
+      q, st, h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, onlyLate, 'المتأخر فقط'))),
     note, wrap);
   paint();
 }

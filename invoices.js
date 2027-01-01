@@ -720,7 +720,7 @@ function integrity(invoiceNo) {
   if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.vat_amount)) + ' مش مطابقة للنسبة ' + r2(N(inv.vat_rate) * 100) + '% (' + wantVat + ')');
   if (Math.abs(r2(N(inv.subtotal) + N(inv.vat_amount)) - r2(N(inv.total))) > 0.01) problems.push('الإجمالي ' + r2(N(inv.total)) + ' مش مطابق لقبل الضريبة + الضريبة');
   if (N(inv.vat_amount) > 0 && String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase() === 'undetermined') problems.push('ضريبة بلا وعاء محدد');
-  if (inv.op_code) { const dup = db.prepare("SELECT COUNT(*) c FROM invoices WHERE op_code=? AND invoice_no<>? AND COALESCE(status,'')<>'ملغاة' AND CAST(COALESCE(is_test,0) AS REAL)=0").get(inv.op_code, no); if (dup && dup.c > 0) problems.push('فيه ' + dup.c + ' فاتورة تانية لنفس النقلة ' + inv.op_code); }
+  if (inv.op_code) { const dup = db.prepare("SELECT COUNT(*) c FROM invoices WHERE op_code=? AND invoice_no<>? AND COALESCE(status,'')<>'ملغاة' AND CAST(COALESCE(is_test,0) AS REAL)=0").get(inv.op_code, no); if (dup && dup.c > 0) problems.push('يوجد ' + dup.c + ' فاتورة تانية لنفس النقلة ' + inv.op_code); }
   return { ok: problems.length === 0, invoice_no: no, op_code: inv.op_code || null, total: r2(N(inv.total)), lines: lines.length, problems: problems };
 }
 
@@ -1210,7 +1210,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
         //   قبل كده القيد كان بيفضل حي: كشف حساب العميل يقول اتحصّل والفاتورة تقول مستحق.
         //   جوّه نفس المعاملة: لو القيد مش موجود أو الكتابة فشلت، الإلغاء كله بيرجع.
         const _lgr = paymentLedgerCode(pay, no);
-        if (_lgr.ambiguous) throw bad('فيه ' + _lgr.ambiguous + ' قيود في الدفتر تنطبق على دفعة الفاتورة ' + no + ' ومش عارف أختار — راجع الدفتر واربط القيد بالدفعة قبل الإلغاء');
+        if (_lgr.ambiguous) throw bad('يوجد ' + _lgr.ambiguous + ' قيود في الدفتر تنطبق على دفعة الفاتورة ' + no + ' ومش عارف أختار — راجع الدفتر واربط القيد بالدفعة قبل الإلغاء');
         let ledgerOut = null;
         if (_lgr.code) {
           const _lrow = db.prepare("SELECT code, COALESCE(void,'') AS v FROM ledger WHERE code=?").get(_lgr.code);

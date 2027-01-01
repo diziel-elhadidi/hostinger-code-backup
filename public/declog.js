@@ -134,7 +134,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       h('select', { onchange: function (e) { S.decider = e.target.value; render(); } }, ['', 'محمد', 'وكيل', 'فريق'].map(function (s) { return h('option', { value: s, selected: S.decider === s }, s || 'كل المقررين'); })),
       h('input', { type: 'date', value: S.from, title: 'من تاريخ', onchange: function (e) { S.from = e.target.value; render(); } }),
       h('input', { type: 'date', value: S.to, title: 'إلى تاريخ', onchange: function (e) { S.to = e.target.value; render(); } }),
-      h('label', { class: 'dz-chk' }, h('input', { type: 'checkbox', checked: S.redOnly, onchange: function (e) { S.redOnly = e.target.checked; render(); } }), 'الأحمر بس'),
+      h('label', { class: 'dz-chk' }, h('input', { type: 'checkbox', checked: S.redOnly, onchange: function (e) { S.redOnly = e.target.checked; render(); } }), 'الأحمر فقط'),
       h('span', { class: 'dz-mut', text: rows.length + ' من ' + (S.rows || []).length }),
       h('span', { style: 'flex:1' }),
       h('button', { class: 'dz-btn', onclick: function () { addDecModal(); } }, '+ قرار جديد')
@@ -170,7 +170,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     var bad = (S.map || []).filter(function (r) { return !r.verified; }).length;
     var f = h('div', { class: 'dz-f' },
       h('input', { type: 'search', placeholder: 'بحث في خريطة المعلومات (نوع / جدول / حقل / شاشة)', value: S.mq, oninput: function (e) { S.mq = e.target.value; render(); } }),
-      h('label', { class: 'dz-chk' }, h('input', { type: 'checkbox', checked: S.mRedOnly, onchange: function (e) { S.mRedOnly = e.target.checked; render(); } }), 'الأحمر بس'),
+      h('label', { class: 'dz-chk' }, h('input', { type: 'checkbox', checked: S.mRedOnly, onchange: function (e) { S.mRedOnly = e.target.checked; render(); } }), 'الأحمر فقط'),
       h('span', { class: 'dz-mut', text: rows.length + ' نوع' + (bad ? ' — ' + bad + ' محتاج مراجعة' : ' — كله مطابق للداتابيز') })
     );
     var tb = h('tbody');

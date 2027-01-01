@@ -63,7 +63,7 @@
     S.rows = data.rows || [];
     const isDriver = S.me.driver, isClient = S.me.client;
     const tabs = h('div', { class: 'tabs' },
-      ...[['all', 'الكل'], ['open', 'معلّقة'], ['diff', 'فيها فرق']].map(([k, t]) =>
+      ...[['all', 'الكل'], ['open', 'معلّقة'], ['diff', 'بها فرق']].map(([k, t]) =>
         h('button', { class: 'tab' + (S.filter === k ? ' on' : ''), onclick: () => { S.filter = k; renderList(); } }, t)));
     const sum = data.summary || {};
     const sumBar = h('div', { class: 'sum' },

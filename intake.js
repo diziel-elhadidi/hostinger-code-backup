@@ -10,7 +10,7 @@ function keyOk(req) {
 }
 async function route({ req, res, p, method, send, readBody }) {
   if (p[0] !== 'intake') return false;
-  if (method !== 'POST') { send(res, 405, { error: 'POST بس' }); return true; }
+  if (method !== 'POST') { send(res, 405, { error: 'POST فقط' }); return true; }
   if (!keyOk(req)) { send(res, 401, { error: 'مفتاح الدخول (X-Intake-Key) غلط أو ناقص' }); return true; }
   let b = {}; try { b = await readBody(req, 200000) || {}; } catch (e) { send(res, 400, { error: 'الجسم ليس JSON صالحًا' }); return true; }
   const text = String(b.text || '').trim().slice(0, 4000);
