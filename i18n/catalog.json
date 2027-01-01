@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94509,
+   "ui": 94567,
    "enum": 1
   },
   "counts": {
-   "total": 20174,
+   "total": 20230,
    "error": 2099,
    "ui": 17638,
    "enum": 181
@@ -101008,6 +101008,230 @@
    "ar": "توقيع إلكتروني مجاني",
    "en": "Free electronic signature",
    "src": "ui"
+  },
+  "ui.94510": {
+   "ar": " · الإجمالي: {t} {c} · اتفتح: {d}",
+   "en": " · Total: {t} {c} · Opened: {d}"
+  },
+  "ui.94511": {
+   "ar": " — جاهزة للتحميل",
+   "en": " — Ready for pickup"
+  },
+  "ui.94512": {
+   "ar": " — ناقصة",
+   "en": " — Short"
+  },
+  "ui.94513": {
+   "ar": "{v} {c} مكافآت",
+   "en": "{v} {c} rewards"
+  },
+  "ui.94514": {
+   "ar": "آخر نولون لهذا المالك على نفس الخط",
+   "en": "Last freight rate for this owner on the same route"
+  },
+  "ui.94515": {
+   "ar": "أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ",
+   "en": "I accept the indicative price; the final price is confirmed before execution"
+  },
+  "ui.94516": {
+   "ar": "أوافق على شروط الدفع قبل إرسال الطلب",
+   "en": "I accept the payment terms before sending the request"
+  },
+  "ui.94517": {
+   "ar": "إجمالي العميل {a} {c} · إجمالي المالك {b} {c} · الهامش {d} {c}",
+   "en": "Client total {a} {c} · Owner total {b} {c} · Margin {d} {c}"
+  },
+  "ui.94518": {
+   "ar": "اتمسحت",
+   "en": "Cleared"
+  },
+  "ui.94519": {
+   "ar": "اتنشر على المالكين",
+   "en": "Published to owners"
+  },
+  "ui.94520": {
+   "ar": "اعتماد تكلفة أمر {code} بإجمالي {t} {c}؟ المبلغ هيدخل حساب العربية.",
+   "en": "Approve the cost of order {code} totalling {t} {c}? The amount goes on the truck's account."
+  },
+  "ui.94521": {
+   "ar": "اكتب اسم اللي بيقر",
+   "en": "Enter the reader's name"
+  },
+  "ui.94522": {
+   "ar": "اكتب الرقم القومي (١٤ رقم) — إجباري لكل شخص.",
+   "en": "Enter the national ID (14 digits) — required for every person."
+  },
+  "ui.94523": {
+   "ar": "الأوامر: {o} · مفتوح: {op} · مقفول: {cl} · إجمالي التكلفة: {c} {cur} · متوسط زمن الاعتماد: {h}",
+   "en": "Orders: {o} · Open: {op} · Closed: {cl} · Total cost: {c} {cur} · Average approval time: {h}"
+  },
+  "ui.94524": {
+   "ar": "الإقرار الورقي لازم معاه رقم المستند الموقع",
+   "en": "A paper acknowledgement needs the signed document number"
+  },
+  "ui.94525": {
+   "ar": "التفويض محتاج اسم وصفة",
+   "en": "The authorisation needs the prescription name"
+  },
+  "ui.94526": {
+   "ar": "التكلفة {t} {c}",
+   "en": "Cost {t} {c}"
+  },
+  "ui.94527": {
+   "ar": "الرقم القومي لازم ١٤ رقم — اللي اتكتب ",
+   "en": "The national ID must be 14 digits — entered: "
+  },
+  "ui.94528": {
+   "ar": "الشركة بتأكد شروط السداد النهائية — هتلاقيها على الطلب بعد المراجعة.",
+   "en": "The company confirms the final payment terms — you will see them on the request after review."
+  },
+  "ui.94529": {
+   "ar": "الطلب ملغي",
+   "en": "Request cancelled"
+  },
+  "ui.94530": {
+   "ar": "اللي طلبته",
+   "en": "You requested"
+  },
+  "ui.94531": {
+   "ar": "المالك الذي اخترت عرضه اعتذر عن التنفيذ.",
+   "en": "The owner whose offer you chose has declined to execute."
+  },
+  "ui.94532": {
+   "ar": "المتبقي على البوليصة {v}",
+   "en": "Remaining on the policy {v}"
+  },
+  "ui.94533": {
+   "ar": "الملزم",
+   "en": "Binding"
+  },
+  "ui.94534": {
+   "ar": "الملف أكبر من المسموح (",
+   "en": "File is larger than allowed ("
+  },
+  "ui.94535": {
+   "ar": "النولون من عرض المالك المقبول على الطلب. تقدر تعدّله.",
+   "en": "Freight rate from the owner's accepted offer on the request. You can edit it."
+  },
+  "ui.94536": {
+   "ar": "انت طلبت",
+   "en": "You requested"
+  },
+  "ui.94537": {
+   "ar": "انشر لكل المالكين",
+   "en": "Publish to all owners"
+  },
+  "ui.94538": {
+   "ar": "تعذر المسح",
+   "en": "Could not clear"
+  },
+  "ui.94539": {
+   "ar": "تقديم أمر {code} للاعتماد بتكلفة {t} {c} (قطع غيار {pp} + مصنعية {pl} + أخرى {po})؟",
+   "en": "Submit order {code} for approval at {t} {c} (parts {pp} + labour {pl} + other {po})?"
+  },
+  "ui.94540": {
+   "ar": "تلغي الطلب؟ الإلغاء مجاني خلال فترة السماح — بعده بيتحول لطلب على واتساب.",
+   "en": "Cancel the request? Cancelling is free during the grace period — after that it becomes a WhatsApp request."
+  },
+  "ui.94541": {
+   "ar": "جاري الإرسال…",
+   "en": "Sending…"
+  },
+  "ui.94542": {
+   "ar": "سجل العروض المعروضة على العميل",
+   "en": "Log of offers shown to the client"
+  },
+  "ui.94543": {
+   "ar": "سعر العميل من عروض المالكين — {code}",
+   "en": "Client price from owner offers — {code}"
+  },
+  "ui.94544": {
+   "ar": "شافه",
+   "en": "Viewed"
+  },
+  "ui.94545": {
+   "ar": "عندك {n} مسودات مفتوحة — أقفل واحدة قبل ما تبدأ جديد.",
+   "en": "You have {n} open drafts — close one before starting a new one."
+  },
+  "ui.94546": {
+   "ar": "غرفة المالك للمالك والإدارة بس.",
+   "en": "The owner room is for the owner and admin only."
+  },
+  "ui.94547": {
+   "ar": "غرفة المالك لم تُحمّل.",
+   "en": "The owner room did not load."
+  },
+  "ui.94548": {
+   "ar": "قبله",
+   "en": "Before it"
+  },
+  "ui.94549": {
+   "ar": "قبولك على الإصدار {old} — النص اتغيّر ({cur})، محتاج قبول جديد",
+   "en": "You accepted version {old} — the text changed ({cur}), a new acceptance is needed"
+  },
+  "ui.94550": {
+   "ar": "قبولك على الإصدار {old} — النص اتغيّر، محتاج قبول جديد على {v}.",
+   "en": "You accepted version {old} — the text changed, a new acceptance on {v} is needed."
+  },
+  "ui.94551": {
+   "ar": "كل صف = سعر اتشاور فيه العميل. نفس السعر مابيتكررش.",
+   "en": "Each row is a price discussed with the client. The same price is not repeated."
+  },
+  "ui.94552": {
+   "ar": "كمّل",
+   "en": "Continue"
+  },
+  "ui.94553": {
+   "ar": "لازم توافق على الشروط والأحكام وسياسة الخصوصية الأول.",
+   "en": "You must accept the terms and the privacy policy first."
+  },
+  "ui.94554": {
+   "ar": "لسه بتحدده ديزيل",
+   "en": "Still being set by Diziel"
+  },
+  "ui.94555": {
+   "ar": "لسه ماوافقتش على شروط الدفع — لازم توافق قبل الإرسال",
+   "en": "You have not accepted the payment terms yet — acceptance is required before sending"
+  },
+  "ui.94556": {
+   "ar": "لسه مفيش سعر اتعرض على العميل على الطلب ده.",
+   "en": "No price has been shown to the client on this request yet."
+  },
+  "ui.94557": {
+   "ar": "مسدد بالكامل — وفيه زيادة مسجلة {v} {c}. كلّم الحسابات لو محتاج ترجيعها.",
+   "en": "Paid in full — with an overpayment of {v} {c} recorded. Contact accounts if you need it refunded."
+  },
+  "ui.94558": {
+   "ar": "مسوداتك المفتوحة ({n})",
+   "en": "Your open drafts ({n})"
+  },
+  "ui.94559": {
+   "ar": "مصروف الطريق: {km} كم × {per} {c}/كم = {total} {c} — بيتضاف على السعر لأنه غير شامل.",
+   "en": "Road expense: {km} km × {per} {c}/km = {total} {c} — added to the price because it is not included."
+  },
+  "ui.94560": {
+   "ar": "موافق على الإصدار {v}",
+   "en": "Accepted version {v}"
+  },
+  "ui.94561": {
+   "ar": "نشر الطلب لكل المالكين — {code}",
+   "en": "Publish the request to all owners — {code}"
+  },
+  "ui.94562": {
+   "ar": "وقت الإلغاء",
+   "en": "Cancellation time"
+  },
+  "ui.94564": {
+   "ar": "كاش · {v}",
+   "en": "Cash · {v}"
+  },
+  "ui.94565": {
+   "ar": "الكمية المطلوبة ({u})",
+   "en": "Required quantity ({u})"
+  },
+  "ui.94566": {
+   "ar": "الوزن ({u})",
+   "en": "Weight ({u})"
   }
  }
 }
