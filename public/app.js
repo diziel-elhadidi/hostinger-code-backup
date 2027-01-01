@@ -14845,7 +14845,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (_pt && (_pt.required_version || _pt.version)) || '' } }); ptInfo = Object.assign({}, _pt || {}, { accepted: true }); ptErr = ''; }
         catch (e2) { ptErr = e2 && e2.message ? String(e2.message) : 'تعذر تسجيل الموافقة على شروط الدفع'; err.textContent = tr(ptErr); goStep(6); return; }
       } }
-    try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
+    // REQ-NEW-01: لو السيرفر رفض كود المسودة (مسودة اتمسحت/حساب تاني) بنبعت تاني مرة واحدة من غير الكود
+    //   بدل ما نقفل الطلب بعد ٦ خطوات. الحارس على السيرفر بيمنع الطلب المطابق المكرر.
+    try { try { await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; } PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
     // dzOrderErr بيكتب في العنصر لو معروض، وبيرفع توست بره المودال لو مش معروض.

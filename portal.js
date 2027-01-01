@@ -2853,8 +2853,12 @@ async function route(ctx) {
         let draftRow = null;   // 2026-12-06 (تليجرام 67459358): لو الطلب جاي من مسودة، بنكمّلها بدل ما نعمل صف جديد
         if (String(b.code || '').trim()) {
           draftRow = D.db.prepare('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' AND code=? AND client=?').get(String(b.code).trim(), party.code);
-          if (!draftRow) throw bad('رقم الطلب غير معروف.');
-          if (draftRow.status !== STG.OFFER_DRAFT) throw bad('هذا الطلب أُرسل بالفعل.');
+          // REQ-NEW-01 (١ يناير ٢٠٢٧): كود مسودة مش موجود (مسودة اتمسحت · حساب تاني · كود قديم في الذاكرة)
+          //   كان بيرمي ٤٠٠ «رقم الطلب غير معروف» وبيقفل الطلب كله بعد ما العميل كمّل ٦ خطوات.
+          //   القرار بقى في draftDecision: الكود الغريب = طلب جديد، مش خطأ. حارس التكرار تحت بيمنع المطابق.
+          const _dd = draftDecision(draftRow, String(b.code || '').trim());
+          if (_dd.error) throw bad(_dd.error);
+          if (!_dd.use) { try { D.audit(u.username, 'request_draft_missing', 'offers', String(b.code).trim(), { client: party.code, reason: _dd.reason }); } catch (e) { } delete b.code; draftRow = null; }
         }
         if (!draftRow && waiting('offers', r => r.client === party.code && r.status !== STG.OFFER_DRAFT && !K.TEST_FLAG(r)) >= 20) throw bad('لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.');
         {   // p54h30 (PH-19-F22): منع طلب متطابق ما زال تحت المراجعة من العميل نفسه
@@ -4379,7 +4383,15 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { PERM_KINDS, statementPrintHtml, bolPublic, bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+// REQ-NEW-01: قرار كود المسودة عند الإرسال — دالة صافية عشان تتقاس بتيست من غير سيرفر.
+//   codeGiven فاضي ⇒ طلب جديد · الكود مش موجود ⇒ طلب جديد (مش ٤٠٠) · موجود بس مش مسودة ⇒ مرفوض برسالته.
+function draftDecision(draftRow, codeGiven) {
+  if (!codeGiven) return { use: false, reason: 'new' };
+  if (!draftRow) return { use: false, reason: 'missing' };
+  if (String(draftRow.status) !== String(STG.OFFER_DRAFT)) return { use: false, reason: 'already_sent', error: 'هذا الطلب أُرسل بالفعل.' };
+  return { use: true, reason: 'draft' };
+}
+module.exports = { draftDecision, PERM_KINDS, statementPrintHtml, bolPublic, bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
