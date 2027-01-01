@@ -12382,9 +12382,14 @@ function portalHome() {
   const termsBox = h('div', { class: 'dz-terms' });
   Promise.resolve(api('pay-terms')).then((t) => {
     if (!t || t.accepted) return;
-    termsBox.replaceChildren(h('div', { class: 'asst-chk warn' },
-      h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
-      h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق'))));
+    // TERMS-TEXT-EMPTY-29: لو النص لسه ما اتنشرش، البانر بيقول الحقيقة بدل ما يطلب موافقة على لا شيء
+    const hasTerms = String(t.text || '').trim() !== '';
+    termsBox.replaceChildren(hasTerms
+      ? h('div', { class: 'asst-chk warn' },
+        h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+        h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
+      : h('div', { class: 'asst-chk warn' },
+        h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));
   }).catch(() => {});
     portalShell('home', h('h1', { class: 'dz-h1' }, cl ? 'شحناتي' : 'رحلاتي'), (cl ? null : ownerAcceptBanner(hm.shipments)),
     h('div', { class: 'muted dz-hello' }, (s.active ? trf('أهلًا ⁨{name}⁩، عندك {n} على الطريق الآن.', { name: S.meta.user.name, n: tripsWord(s.active) }) : trf('أهلًا ⁨{name}⁩، لا توجد رحلات جارية الآن.', { name: S.meta.user.name }))),
@@ -12423,17 +12428,25 @@ function reqStatus7(x) {   // سبع حالات واضحة للعميل
 // TERMS-ACCEPT-RECORD-V1 (بند فلوس ٦): شروط الدفع بتتعرض من السيرفر، والموافقة بتتسجل
 // بإصدارها على السيرفر — الشاشة مابتخزّنش موافقة محليًا ولا بتفترضها.
 function payTermsSheet(t) {
-  const body = h('div', {},
-    h('div', { style: 'max-height:40vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:10px;line-height:1.9;white-space:pre-wrap' }, t && t.text ? t.text : tr('الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.')),
-    h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin-top:10px' },
-      h('input', { type: 'checkbox', id: 'dz-terms-ok' }),
-      h('span', {}, trf('قرأت شروط الدفع (إصدار {v1}) وموافق عليها.', { v1: (t && t.required_version) || '' }))));
-  modal('شروط الدفع', body, [h('button', { class: 'btn gold', onclick: async () => {
+  // TERMS-TEXT-EMPTY-29 (١ يناير ٢٠٢٧): النص بييجي من إعداد السيرفر `pay_terms_text`، ولو فاضي
+  // كانت الشاشة بتطلب من العميل يوافق على نص مش موجود (والجملة اللي كان بيشوفها مكتوبة للتشغيل
+  // مش للعميل). النص نفسه قرار محمد — الكود مابيخترعش شروط؛ اللي هنا إن مفيش موافقة على لا شيء.
+  const termsTxt = String((t && t.text) || '').trim();
+  const hasTerms = termsTxt !== '';
+  const okBtn = h('button', { class: 'btn gold', disabled: !hasTerms, onclick: async () => {
+    if (!hasTerms) return;   // مفيش نص = مفيش قبول، حتى لو حد نادى الهاندلر برمجيًا
     const cb = document.getElementById('dz-terms-ok');
     if (!cb || !cb.checked) { toast(tr('لازم توافق على شروط الدفع الأول')); return; }
     try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (t && t.required_version) || '' } }); closeModal(); toast(tr('اتسجلت موافقتك على شروط الدفع')); route(); }
     catch (e) { toast(tr(e.message), true); }
-  } }, tr('موافق'))], 560);
+  } }, tr('موافق'));
+  const body = h('div', {},
+    h('div', { style: 'max-height:40vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:10px;line-height:1.9;white-space:pre-wrap' },
+      hasTerms ? termsTxt : tr('نص شروط الدفع لسه ما اتنشرش، فمفيش نص يتقرا ويتوافق عليه دلوقتي. كلّم التشغيل.')),
+    hasTerms ? h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin-top:10px' },
+      h('input', { type: 'checkbox', id: 'dz-terms-ok' }),
+      h('span', {}, trf('قرأت شروط الدفع (إصدار {v1}) وموافق عليها.', { v1: (t && t.required_version) || '' }))) : null);
+  modal(tr('شروط الدفع'), body, [okBtn], 560);
 }
 function portalHomeClient() {
   const hm = PORTAL.home, s = hm.summary, a = hm.account, R = (hm.requests || []).slice();
@@ -12485,9 +12498,14 @@ function portalHomeClient() {
   const termsBox = h('div', { class: 'dz-terms' });
   Promise.resolve(api('pay-terms')).then((t) => {
     if (!t || t.accepted) return;
-    termsBox.replaceChildren(h('div', { class: 'asst-chk warn' },
-      h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
-      h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق'))));
+    // TERMS-TEXT-EMPTY-29: لو النص لسه ما اتنشرش، البانر بيقول الحقيقة بدل ما يطلب موافقة على لا شيء
+    const hasTerms = String(t.text || '').trim() !== '';
+    termsBox.replaceChildren(hasTerms
+      ? h('div', { class: 'asst-chk warn' },
+        h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+        h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
+      : h('div', { class: 'asst-chk warn' },
+        h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));
   }).catch(() => {});
   portalShell('home', termsBox, ...(reviewBar ? [reviewBar] : []),
     h('h1', { class: 'dz-h1' }, 'الطلبات والمدفوعات'),

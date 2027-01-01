@@ -46,10 +46,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     '.launch svg{width:18px;height:18px;flex:0 0 18px}',
     '.launch .dot{width:7px;height:7px;border-radius:50%;background:#0B0F13;opacity:.55}',
     /* ---------- اللوحة ---------- */
-    '.panel{position:absolute;left:18px;bottom:18px;pointer-events:auto;width:374px;max-width:calc(100vw - 20px);',
+    // WA-OVERLAY-31 (١ يناير ٢٠٢٧): اللوحة المقفولة كانت opacity:0 بس وpointer-events:auto — يعني
+    // مستطيل ٣٧٤×٦٢٠ (وعلى الموبايل ٨٨vh) قاعد فوق الشاشة وبياكل الكليكات وهي مش باينة.
+    '.panel{position:absolute;left:18px;bottom:18px;pointer-events:none;width:374px;max-width:calc(100vw - 20px);',
     'height:min(620px,82vh);background:#0B0F13;border:1px solid #27303A;border-radius:18px;display:flex;flex-direction:column;',
-    'overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6);opacity:0;transform:translateY(10px) scale(.98);transition:opacity .16s,transform .16s}',
-    '.panel.on{opacity:1;transform:none}',
+    'overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6);opacity:0;visibility:hidden;transform:translateY(10px) scale(.98);',
+    'transition:opacity .16s,transform .16s,visibility 0s linear .16s}',
+    '.panel.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .16s,transform .16s,visibility 0s}',
     /* ---------- الهيدر ---------- */
     '.head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0F1419;border-bottom:1px solid #27303A}',
     '.av{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:grid;place-items:center;font-size:14px;font-weight:700;',
