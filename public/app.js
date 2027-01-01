@@ -15277,7 +15277,23 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   وتترمي بفلتر الكلمات (مش في STEP_WORDS[2]) ⇒ العميل يعدّي لخطوة ٤ بحقل فاضي وياخد ٤٠٠ في الآخر.
     //   الحل: فرع ٢ بيشتغل كمان في خطوة ٣ — وفلتر الكلمات هو اللي بيحط كل رسالة في خطوتها.
     const all = validate(n).concat(validate(1)).concat(Number(n) === 3 ? validate(2) : []);
-    const st4 = (Number(n) === 4) ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && domV('unload_papers', w.unload_papers)), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) }) : [];
+    // REQSTEP-MISSING-HARD-BREAK (١ يناير ٢٠٢٧): `dzReqStep` جاي من public/reqstep.js (سكريبت منفصل في
+    //   index.html). لو السكريبت مااتحمّلش (نسخة قديمة/فشل تحميل)، النداء بيرمي ReferenceError **جوه
+    //   stepMissing** — فخطوة ٤ والضغط على «التالي» والإرسال النهائي بيموتوا من غير رسالة ولا علامة،
+    //   والطلب يفضل مسودة. البوابة بقت محروسة ببديل محلي بنفس القواعد بدل ما ترمي.
+    const _st4Fallback = () => {
+      const out = [];
+      if (papersReq() && !String((w.unload_papers && domV('unload_papers', w.unload_papers)) || '').trim()) out.push('البوليصة: إزاي تتسلم؟');
+      if (!String((basisSel && basisSel.value) || '').trim()) out.push('أساس السعر');
+      if (!String(priceState || '').trim()) out.push('أوافق على السعر الاسترشادي');
+      else if (String(priceState) === 'counter' && !(Number(counterIn && counterIn.value) > 0)) out.push('السعر المقترح');
+      return out;
+    };
+    const st4 = (Number(n) === 4)
+      ? ((typeof dzReqStep !== 'undefined' && dzReqStep && typeof dzReqStep.step4Missing === 'function')
+        ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && domV('unload_papers', w.unload_papers)), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) })
+        : _st4Fallback())
+      : [];
     const merged = all.concat(st4);
     const words = STEP_WORDS[n] || [];
     // MISS-DEDUPE (١ يناير ٢٠٢٧): فاليديشن الحقل وفاليديشن الخطوة كانوا بيرجّعوا نفس الرسالة،

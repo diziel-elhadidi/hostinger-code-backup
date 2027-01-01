@@ -16,7 +16,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 setTimeout(() => { console.log('HARD TIMEOUT'); process.exit(3); }, 100000);
 
 const html = '<!doctype html><html lang="ar" dir="rtl"><body><div id="app"><div id="main"></div></div><div id="toast"></div><div id="sos"></div></body></html>';
-async function boot(step) {
+async function boot(step, withReqStep) {
   const dom = new JSDOM(html, { url: 'https://x.test/#/client', runScripts: 'outside-only', pretendToBeVisual: true });
   const W = dom.window;
   const anyUser = new Proxy({ username: 'c1', name: 'C', role: 'client', kind: 'client', must_change: false }, { get: (t2, k) => (k in t2 ? t2[k] : true) });
@@ -26,6 +26,7 @@ async function boot(step) {
   W.scrollTo = () => { }; W.alert = () => { }; W.print = () => { };
   const ctx = dom.getInternalVMContext();
   vm.runInContext(SRC, ctx, { filename: 'app.js' });
+  if (withReqStep) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'reqstep.js'), 'utf8'), ctx, { filename: 'reqstep.js' });
   const run = (c) => vm.runInContext(c, ctx);
   await run(`(async () => {
     S.meta = S.meta || {}; S.meta.user = { username: 'c1', name: 'C', role: 'client', kind: 'client', must_change: false }; S.meta.settings = { brand_name: 'ديزل', currency: 'EGP' };
@@ -63,10 +64,20 @@ const state = (run) => run(`(() => ({
     t('٣) خطوة ٣: الحقل الناقص اتعلّم', s.marks >= 1 || s.markIcons >= 1, s);
     t('٣ب) خطوة ٣: الرسالة بتسمّي حقل', /لازم تكمل/.test(s.err), s.err); }
 
-  // خطوة ٤: **معطوبة فعلًا** — عند فتح الخطوة ٤ في الهارنس بيطلع خطأ
-  //   «Cannot read properties of undefined (reading 'filter')» وقت الرسم، والضغط على «التالي»
-  //   مابيعلّمش أي حقل (marks=0). عشان كده الشرط مش هنا: التيست مايعدّيش على عيب حقيقي.
-  //   البند مسجّل عند main كعيب مفتوح (خطوة ٤) — الشرط بيتضاف أول ما الجذر يتصلح.
+  // خطوة ٤ — كانت بتقع لأن dzReqStep (public/reqstep.js) مش محمّل في الهارنس، والنداء كان بيرمي
+  //   ReferenceError جوه stepMissing فتضيع العلامة. البوابة بقت محروسة ببديل محلي، والهارنس بيمتحن
+  //   الحالتين: السكريبت موجود، والسكريبت ناقص.
+  { const run = await boot(4); await clickNext(run); await new Promise((r) => setTimeout(r, 300));
+    const s = await state(run);
+    t('٤) خطوة ٤: الحقل الناقص اتعلّم', s.marks >= 1 || s.markIcons >= 1, s);
+    t('٤ب) خطوة ٤: الرسالة بتسمّي حقل', /لازم تكمل/.test(s.err), s.err); }
+
+  // خطوة ٤ مع reqstep.js الحقيقي محمّل (زي المتصفح)
+  { const run = await boot(4, true); await clickNext(run); await new Promise((r) => setTimeout(r, 300));
+    const s = await state(run);
+    t('٤ج) خطوة ٤ مع reqstep.js: الحقل الناقص اتعلّم', s.marks >= 1 || s.markIcons >= 1, s);
+    t('٤د) خطوة ٤ مع reqstep.js: الرسالة بتسمّي حقل', /لازم تكمل/.test(s.err), s.err); }
+
   console.log('\nWIZ-MISSING-FIELD-NOT-MARKED-ALL-STEPS: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
 })();
