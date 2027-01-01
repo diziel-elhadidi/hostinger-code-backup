@@ -19,6 +19,8 @@ let syntax = 0, assign = [];
 for (const f of files) {
   const src = fs.readFileSync(path.join(root, f), 'utf8');
   try { new vm.Script(src, { filename: f }); } catch (e) { syntax++; console.log('   ↳ ' + f + ': ' + e.message); }
+  // strict mode: الإسناد على نتيجة دالة early error هنا (node --check العادي بيعدّيه)
+  try { new vm.Script('"use strict";\n' + src, { filename: f + ' (strict)' }); } catch (e2) { syntax++; console.log('   ↳ strict ' + f + ': ' + e2.message); }
   const lines = src.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
