@@ -20984,5 +20984,6 @@ window.I18N_EN={
   "سعر الباطن للعميل المسجّل فقط — غير المسجّل بياخد سعر المباشر":"The subcontract price is for registered clients only — unregistered ones get the direct price",
   "الحد الأدنى للمبلغ":"Minimum amount",
   "كلمة سر النسخة يجب أن تكون {} حرف على الأقل.":"The backup passphrase must be at least {} characters.",
-  "بيانات الرخصة ناقصة ({}) — كمّلها قبل الاعتماد.":"Licence data is incomplete ({}) — complete it before approval."
+  "بيانات الرخصة ناقصة ({}) — كمّلها قبل الاعتماد.":"Licence data is incomplete ({}) — complete it before approval.",
+  "حاول تاني":"Try again"
 };
