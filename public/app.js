@@ -16741,7 +16741,24 @@ function signupProblems(v, kind, pwMin) {
   if (o.accept_terms !== true) add('accept_terms', 'لازم توافق على الشروط والأحكام وسياسة الخصوصية.');
   return out;
 }
-function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
+// UI-192 (٢ يناير ٢٠٢٧): المسجّل داخل اللي بيدوس «اطلب رحلة» كان بيتحوّل لفورم «إنشاء حساب جديد».
+//   كل أزرار الطلب على الموقع (اللاندنج + الصفحات الثابتة) بتوصل لهنا أو لـ`#signup`، والقرار الصح
+//   مش «الهاش» — القرار هو الحساب: مسجّل ⇒ حسابه، وغير المسجّل بس هو اللي يشوف التسجيل.
+//   حارس واحد للاتنين (showEntry + showSignup) وبيمنع أي لفة: بيشتغل مرة واحدة بس في عمر الصفحة.
+let _entryRedirectAt = 0, _entryRedirectN = 0;
+function signedInEntryRedirect() {
+  let on = false; try { on = !!(S.account || (S.meta && S.meta.user)); } catch (e) { on = false; }
+  if (!on) return false;
+  // منع اللفة: توجيهين ورا بعض في أقل من ثانية = الـboot بيرجّعنا للمدخل ⇒ بنسيب الشاشة تظهر
+  // بدل ما الصفحة تلف على نفسها. أي ضغطة بعد كده بتتوجّه عادي.
+  const _now = Date.now(); if (_now - _entryRedirectAt > 1000) _entryRedirectN = 0;
+  if (_entryRedirectN >= 2) return false;
+  _entryRedirectAt = _now; _entryRedirectN++;
+  try { if (/^#\/?(signup|login)$/.test(location.hash || '')) history.replaceState(null, '', location.pathname); } catch (e) { }
+  try { openAccount(); } catch (e) { try { boot(); } catch (e2) { } }
+  return true;
+}
+function showSignup(preset) { if (signedInEntryRedirect()) return; siteEvent('signup'); siteEntryState('#signup');
   try { hideSplash(); } catch (e) { }   // GUEST-IS-NOT-ERROR
   assistRemove(); let kind = APP || (KIND_NAMES[preset] ? preset : 'client'); if (!APP && !SITE_KINDS[kind]) kind = 'client';   // CLIENT-SIGNUP-DUPLICATE-KIND-CHOICE: على الموقع الأنواع من SITE_KINDS بس
   try { if (preset) sessionStorage.setItem('dz-signup-role', kind); } catch {}
@@ -18410,6 +18427,7 @@ function showEntry() {
   // ROUTE-LOGIN-ANY-MODE (١ يناير ٢٠٢٧): راوت الدخول والتسجيل بيتحسم **قبل** شرط SITE. قبل كده كان جوّه
   //   `if (SITE && !S.after)`، وSITE = !APP — فأي وضع تطبيق (أو S.after متحقق) بيتخطى الفرع كله
   //   ويفتح اللاندنج، والمستخدم مش لاقي مدخل. الدخول مش خاصية موقع — هو مدخل كل الأوضاع.
+  if (/^#\/?(signup|login)$/.test(location.hash || '') && signedInEntryRedirect()) return;   // UI-192: مسجّل داخل على لينك دخول/تسجيل ⇒ حسابه
   if (location.hash === '#login' || location.hash === '#/login') return showLogin();
   if (location.hash === '#signup' || location.hash === '#/signup') return showSignup('client');
   if (SITE && !S.after) {
