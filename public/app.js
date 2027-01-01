@@ -599,7 +599,10 @@ function dzLoc() { return dzLang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn'; }   /
 function dzToday(when) { const d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } }
 try { if (typeof window !== 'undefined') window.dzToday = dzToday; } catch (e) {}   // دالة مش const: بتتنادى قبل تعريفها في أماكن كتير
 try { if (typeof window !== 'undefined') window.dzLoc = dzLoc; } catch (e) {}
-const dzDigits = (v) => (dzLang() === 'en' ? String(v == null ? '' : v) : String(v == null ? '' : v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]));
+// LATIN-DIGITS (١ يناير ٢٠٢٧ — قرار محمد): كل الأرقام المعروضة لاتينية في الواجهتين — النص عربي والأرقام إنجليزي.
+//   كانت دي الدالة المركزية اللي بتحوّل 120 ⇒ ١٢٠ في العربي. بقت تمرير زي ما هي (التحويل اتشال من هنا مرة واحدة).
+//   ملاحظة: التحويل للعربي في **الكتابة** (arDigits · LAT_DIGITS · digitsOf) زي ما هو — دي بتقرا إدخال المستخدم، مش عرض.
+const dzDigits = (v) => String(v == null ? '' : v);
 // 2026-12-17 (قرار ٦٧): التنبيه الصوتي — بيتقفل من شاشة الإعدادات، وتفضيله محفوظ على الجهاز (dz_snd) مش إعداد سيرفر
 function soundToggle() {
   const on = localStorage.getItem('dz_snd') !== 'off';
@@ -10910,7 +10913,7 @@ async function pageParty(main, code) {
       const vv = await api('parties/' + encodeURIComponent(p.code) + '/visits');
       const VRES = ['تمت — مطابق', 'تمت — ملاحظات', 'مرفوضة', 'لم تتم'];
       const rowsV = (vv.visits || []).map((v) => h('tr', {},
-        h('td', {}, v.at ? new Date(v.at).toLocaleString('ar-EG') : '—'),
+        h('td', {}, v.at ? new Date(v.at).toLocaleString('ar-EG-u-nu-latn') : '—'),
         h('td', {}, v.by || '—'),
         h('td', {}, v.result || '—'),
         h('td', {}, v.note || '—'),
@@ -18968,7 +18971,7 @@ async function portalWallet() {
   portalShell('wallet', h('h1', { class: 'dz-h1' }, 'محفظتي'), box);
   const err = h('div', { class: 'err' });
   // WALLET-NUM-LOCALE (١ يناير ٢٠٢٧): الأرقام كانت بتتعرض عربي-هندي حتى في الواجهة الإنجليزية.
-  const money = (n) => (n == null ? '—' : Number(n).toLocaleString((typeof L10N !== 'undefined' && L10N.lang === 'en') ? 'en-US' : 'ar-EG') + '\u00A0' + curLabel());
+  const money = (n) => (n == null ? '—' : Number(n).toLocaleString((typeof L10N !== 'undefined' && L10N.lang === 'en') ? 'en-US' : 'ar-EG-u-nu-latn') + '\u00A0' + curLabel());
   const head = h('div', { class: 'panel' });
   const movesBox = h('div', { class: 'panel' });
   const pendBox = h('div', { class: 'panel' });

@@ -5,7 +5,7 @@
   function fmtWhen(iso) {
     try {
       var d = new Date(iso); if (isNaN(d.getTime())) return String(iso);
-      return d.toLocaleString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      return d.toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
     } catch (e) { return String(iso); }
   }
   function post(url, body) {
