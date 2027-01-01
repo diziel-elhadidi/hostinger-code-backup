@@ -13983,7 +13983,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     return wrap;
   };
   // 2026-12-07 (محمد — 74386013): نوع النقل قايمة لوحدها، ونوع الشاحنة قايمة لوحدها
-  const scopeP = sheetPicker(() => Object.keys(TRANSPORT_TREE), 'اختار محلي ولا دولي');
+  const scopeP = sheetPicker(() => Object.keys(TRANSPORT_TREE), tr('اختار محلي ولا دولي'));
   // 2026-12-07 (محمد — 74412431): نوع الشاحنة قايمة قصيرة، والماركات مكانها صفحة تسجيل العربية
   // TRUCK-THREE-TYPES (قرار محمد ٢٩ ديسمبر ١:٠٩ص): الأنواع المعتمدة **جامبو · تريلا · جرار** — أي قيمة تانية عيب،
   // فقايمة العميل بقت هي التلاتة دي بالحرف، و«أخرى» اتشالت (كانت بتسمح بقيمة حرة تخالف القرار).
@@ -14073,7 +14073,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     });
     typeBox.append(h('p', { class: 'muted', style: 'margin:2px 0 6px' }, 'تفاصيل الشاحنة — ' + String((tDescSel && tDescSel.value) || '')), h('div', { class: 'grid' }, rows));
   };
-  const tDescSel = sheetPicker(() => DESC_LIST, 'اختار وصف الشاحنة');   // WIZ-DESC-LIST   // 2026-12-07 (محمد): «وصف الشاحنة» ← «وصف الشاحنة»
+  const tDescSel = sheetPicker(() => DESC_LIST, tr('اختار وصف الشاحنة'));   // WIZ-DESC-LIST   // 2026-12-07 (محمد): «وصف الشاحنة» ← «وصف الشاحنة»
   // 2026-12-07 (محمد): جامبو ← 4 متر ولا 6 متر (قايمة صغيرة جنبها)
   const jumboSel = sel(['4 متر', '6 متر', '8 متر', '12 متر', '13.6 متر', '15 متر'], '— اختياري —');
   const jumboLbl = h('label', {}, 'طول الشاحنة');

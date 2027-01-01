@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94472,
+   "ui": 94474,
    "enum": 1
   },
   "counts": {
-   "total": 20138,
+   "total": 20140,
    "error": 2099,
-   "ui": 17621,
+   "ui": 17623,
    "enum": 181
   }
  },
@@ -100846,6 +100846,16 @@
   "ui.94471": {
    "ar": "شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.",
    "en": "Payment terms haven't been published yet. Contact operations before sending a request.",
+   "src": "ui"
+  },
+  "ui.94472": {
+   "ar": "اختار وصف الشاحنة",
+   "en": "Choose truck description",
+   "src": "ui"
+  },
+  "ui.94473": {
+   "ar": "اختار محلي ولا دولي",
+   "en": "Choose domestic or international",
    "src": "ui"
   }
  }

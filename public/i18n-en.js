@@ -19943,5 +19943,7 @@ window.I18N_EN={
   "المصروفات: {amt} (متضافة على إجمالي الطلب)":"Expenses: {amt} (added on top of the request total)",
   "مصروف الطريق: {km} كم × {per} ج.م/كم = {total} ج.م — بيتضاف على السعر لأنه غير شامل.":"Road expense: {km} km × {per} EGP/km = {total} EGP — added on top of the price because it is not included.",
   "نص شروط الدفع لسه ما اتنشرش، فمفيش نص يتقرا ويتوافق عليه دلوقتي. كلّم التشغيل.":"The payment terms text hasn't been published yet, so there's nothing to read or accept right now. Contact operations.",
-  "شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.":"Payment terms haven't been published yet. Contact operations before sending a request."
+  "شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.":"Payment terms haven't been published yet. Contact operations before sending a request.",
+  "اختار وصف الشاحنة":"Choose truck description",
+  "اختار محلي ولا دولي":"Choose domestic or international"
 };
