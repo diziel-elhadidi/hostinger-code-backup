@@ -1,4 +1,6 @@
 'use strict';
+// 2026-01-01 (أمر main): المولّد ده بناء قالب، مش تشغيل — بيعرّف نفسه للحارس قبل أي require لـdb.
+process.env.DZ_SCHEMA_TEMPLATE_BUILD = '1';
 // ops/schema-template.js — 2026-12-23 (أمر-٢٤٦، موافقة محمد 230339354)
 // بيبني قالب السكيما اللي db.js بياخده للتيستات، من schema.sql نفسه.
 // ليه: db.js بيعمل existsSync على /tmp/dz-schema-template.db وبينسخه — وملف فاضي ٠ بايت
