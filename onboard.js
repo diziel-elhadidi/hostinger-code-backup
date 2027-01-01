@@ -115,7 +115,7 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
     // و«غير نشط» (مش بيدخل قوايم التشغيل ولا حسابات الفلوس)، وconvert بيعيد استخدامه بدل ما يعمل طرف تاني.
     if (kind === 'client' || kind === 'supplier') {
       try {
-        const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', client_class: kind === 'client' ? (client_class || null) : null, national_id: (kind === 'client' && national_id) ? require('./persons').normNid(national_id) : null, notes: note || null }, username);   // UJ-CLIENT-01: الرقم القومي بيتحفظ على الطرف نفسه، والـD.insert بيعمل الشخص ويربطه
+        const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', client_class: kind === 'client' ? (client_class || null) : null, supplier_class: kind === 'supplier' ? (supplier_class || null) : null, provider_specialty: kind === 'supplier' && supplier_class === 'خدمة' ? (provider_specialty || null) : null, national_id: (kind === 'client' && national_id) ? require('./persons').normNid(national_id) : null, notes: note || null }, username);   // UJ-CLIENT-01: الرقم القومي بيتحفظ على الطرف نفسه، والـD.insert بيعمل الشخص ويربطه
         D.db.prepare('UPDATE users SET party=? WHERE id=?').run(_pc, uid);
         // CLIENT-AUTO-APPROVE (٢٩ ديسمبر ٢٠٢٦، قرار محمد): العميل الجديد بيتفتح على طول — مفيش «قيد المراجعة».
         //   الصلاحيات زي ما هي (نفس permsOf) — الفتح معناه «مفيش انتظار مراجعة»، مش صلاحيات أوسع.
@@ -422,8 +422,11 @@ function convert(s, b, admin, bad) {
     const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];
     let sclass = null, pspecv = null;   // م٢: تصنيف المورد (عام/فرد/خدمة) — إجباري لما النوع «مورد». بند ٦٤٩: تخصص مزود الخدمة لازم لما التصنيف «خدمة»
     if (s.kind === 'supplier') {
-      const CLS = ['عام', 'فرد', 'خدمة']; const v = b.supplier_class == null ? '' : String(b.supplier_class).trim(); if (v && !CLS.includes(v)) throw bad('تصنيف المورد غير صالح (عام أو فرد أو خدمة)'); sclass = v || null;
-      if (sclass === 'خدمة') { const pv = b.provider_specialty == null ? '' : String(b.provider_specialty).trim(); if (!PROVIDER_SPECIALTIES.includes(pv)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)'); pspecv = pv; }
+      // UJ-VENDOR-07 (١ يناير ٢٠٢٧): التصنيف والتخصص اللي المتقدّم اختارهما وقت التسجيل محفوظين على الطلب
+      //   (signups.supplier_class / provider_specialty) — كان الاعتماد بيرفض بـ«اختر تخصص مزود الخدمة» لو
+      //   الأدمن ماعدّش القيمة في جسم الطلب، رغم إنها موجودة على الطلب. بقى الطلب هو المصدر الافتراضي.
+      const CLS = ['عام', 'فرد', 'خدمة']; const v = String((b.supplier_class == null ? '' : b.supplier_class) || (s.supplier_class || '')).trim(); if (v && !CLS.includes(v)) throw bad('تصنيف المورد غير صالح (عام أو فرد أو خدمة)'); sclass = v || null;
+      if (sclass === 'خدمة') { const pv = String((b.provider_specialty == null ? '' : b.provider_specialty) || (s.provider_specialty || '')).trim(); if (!PROVIDER_SPECIALTIES.includes(pv)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)'); pspecv = pv; }
     }
     let sales = null; if (s.kind === 'client' && b.sales_emp) { const e = c.maps.emp.get(String(b.sales_emp)); if (!e || !['سيلز', 'مبيعات', 'مدير مبيعات'].includes(String(e.role || '').trim())) throw bad('موظف السيلز غير صحيح'); sales = e.code; }   // CLIENT-CREATE: «مبيعات» وظيفة حقيقية على برود
     // SIGNUP-PARTY-REUSE-BY-PHONE (٢٩ ديسمبر ٢٠٢٦ — عطل اعتماد التسجيل): التسجيل بيعمل طرف بحالة «بانتظار الموافقة»،
