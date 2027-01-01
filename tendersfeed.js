@@ -169,7 +169,7 @@ function ingest(b, u) {
 async function pull(b, u) {
   const url = clip((b && b.url) || setting('tender_feed_source_url'), 500);
   if (!url) throw err('مفيش مصدر مضبوط (tender_feed_source_url) — الاستقبال شغال عبر /ingest بس');
-  if (!/^https:\/\//i.test(url)) throw err('المصدر لازم يكون https');
+  if (!/^https:\/\//i.test(url)) throw err('يجب أن يكون المصدر https');
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), 15000);
   let items;

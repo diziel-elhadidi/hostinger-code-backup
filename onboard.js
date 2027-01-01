@@ -440,7 +440,7 @@ function convert(s, b, admin, bad) {
       const cand = (c.R.parties || []).filter((x) => !x.is_archived && allowed.includes(String(x.type || '')) && phoneNorm(x.phone || '') === key);
       if (!cand.length) return null;
       const other = D.db.prepare('SELECT username FROM users WHERE party=? AND id<>?').get(String(cand[0].code), user.id);
-      if (other) throw bad('الطرف ' + cand[0].code + ' مربوط بحساب تاني (' + other.username + ') — راجع التشغيل قبل الاعتماد.');
+      if (other) throw bad('الطرف ' + cand[0].code + ' مرتبط بحساب آخر (' + other.username + ') — راجع التشغيل قبل الاعتماد.');
       return cand[0];
     };
     let _reuseParty = null;

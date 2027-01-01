@@ -44,7 +44,7 @@ function setShares(rows, u) {
     seen.add(code);
     const pct = +((r && r.pct) != null ? r.pct : NaN);
     if (!Number.isFinite(pct)) throw err('نسبة الشريك ' + code + ' مش رقم');
-    if (pct < 0 || pct > 100) throw err('نسبة الشريك ' + code + ' لازم تكون بين ٠ و١٠٠');
+    if (pct < 0 || pct > 100) throw err('نسبة الشريك ' + code + ' يجب أن تكون بين ٠ و١٠٠');
     clean.push({ code, name: String((r.partner_name || r.name || code)).trim().slice(0, 160), pct: r2(pct), from: String(r.from_date || r.date || '').slice(0, 10) || D.now().slice(0, 10), note: String(r.note || r.notes || '').slice(0, 300) || null });
   }
   const sum = r2(clean.reduce((a, r) => a + r.pct, 0));

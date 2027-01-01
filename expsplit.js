@@ -59,7 +59,7 @@ function set(expense, body, u) {
     const o = opOf(op); if (!o) throw err('النقلة ' + op + ' غير موجودة');
     if (String(o.status || '') === 'ملغاة') throw err('النقلة ' + op + ' ملغاة — ماياخدش عليها مصروف');
     const amt = num(l.amount);
-    if (!Number.isFinite(amt) || amt <= 0) throw err('مبلغ التوزيع على ' + op + ' لازم يكون أكبر من صفر');
+    if (!Number.isFinite(amt) || amt <= 0) throw err('مبلغ التوزيع على ' + op + ' يجب أن يكون أكبر من صفر');
     clean.push({ operation: op, amount: amt, note: (l.note ? String(l.note).slice(0, 200) : null) });
   }
   const sum = r2(clean.reduce((s, x) => s + x.amount, 0));

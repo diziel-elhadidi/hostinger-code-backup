@@ -19,7 +19,7 @@ async function route(ctx) {
   const aud = p[1] === 'test' ? 'test' : 'dash';
   if (method !== 'GET') { send(res, 405, { error: 'GET فقط' }); return true; }
   let u = null; try { u = getUser(req); } catch (e) { u = null; }
-  if (!u || !u.username) { send(res, 401, { error: 'لازم تسجل دخول الأول' }); return true; }
+  if (!u || !u.username) { send(res, 401, { error: 'يجب تسجيل الدخول أولًا' }); return true; }
   if (u.party) { send(res, 403, { error: 'هذه الجلسة ليست جلسة موظف' }); return true; }
   const role = String(u.role || '');
   if (aud === 'test' && !['admin', 'executive'].includes(role)) { send(res, 403, { error: 'التيست للإدارة والتنفيذيين فقط' }); return true; }

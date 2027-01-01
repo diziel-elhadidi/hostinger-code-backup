@@ -33,7 +33,7 @@ function setCap(kind, cap, u, note) {
   const k = String(kind || '').trim().slice(0, 80);
   if (!k) throw err('نوع التعويض مطلوب');
   const c = +cap;
-  if (!Number.isFinite(c)) throw err('السقف لازم يكون رقم');
+  if (!Number.isFinite(c)) throw err('يجب أن يكون السقف رقمًا');
   if (c <= 0) throw err('السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة');
   const at = D.now(), by = (u && u.username) || 'system';
   const ex = (() => { try { return D.db.prepare('SELECT * FROM comp_caps WHERE kind=?').get(k); } catch (e) { return null; } })();

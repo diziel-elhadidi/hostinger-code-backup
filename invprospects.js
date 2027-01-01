@@ -52,7 +52,7 @@ function setStage(code, body, u) {
   const forward = toI === from + 1;
   const reject = to === 'مرفوض';
   const reason = String((body && body.reason) || '').trim();
-  if (!forward && !reject && !reason) throw err('الانتقال من «' + r.stage + '» لـ«' + to + '» محتاج سبب مكتوب');
+  if (!forward && !reject && !reason) throw err('الانتقال من «' + r.stage + '» لـ«' + to + '» يجب أن كتابة سبب');
   const at = D.now(), by = (u && u.username) || 'system';
   D.db.prepare('UPDATE inv_prospects SET stage=?,updated_at=?,updated_by=?,notes=? WHERE id=?')
     .run(to, at, by, reason ? (String(r.notes || '') + ' | ' + r.stage + ' → ' + to + ': ' + reason).slice(0, 900) : r.notes, r.id);

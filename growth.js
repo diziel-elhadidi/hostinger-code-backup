@@ -27,7 +27,7 @@ function itemClean(b, bad, cur) {
   if (has('link')) { const l = clip(b.link, 300); if (l && !/^https:\/\//i.test(l)) throw bad('الرابط لازم يبدأ بـ https://'); o.link = l || null; }
   for (const k of ['body', 'notes']) if (has(k)) o[k] = clip(b[k], k === 'body' ? 3000 : 500) || null;
   if (has('campaign')) { const c = clip(b.campaign, 20).toUpperCase(); if (c && !D.db.prepare('SELECT 1 FROM campaigns WHERE 1=1' + D.noTest('campaigns') + ' AND code=?').get(c)) throw bad('كود الحملة غير موجود'); o.campaign = c || null; }
-  for (const k of ['views', 'clicks', 'leads']) if (has(k)) { const n = Math.trunc(+b[k]); if (!(n >= 0 && n < 1e9)) throw bad('الأرقام: صفر أو أكتر'); o[k] = n; }
+  for (const k of ['views', 'clicks', 'leads']) if (has(k)) { const n = Math.trunc(+b[k]); if (!(n >= 0 && n < 1e9)) throw bad('الأرقام: صفر أو أكثر'); o[k] = n; }
   return o;
 }
 // ---------- الحملات ----------
