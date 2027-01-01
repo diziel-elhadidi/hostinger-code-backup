@@ -929,6 +929,14 @@ function shipment(c, o, kind, perms) {
   }
   if (kind !== 'client') { const _st = OA.stateOf(o); s.accept = { state: _st, label: OA.label(_st), can_act: _st === 'pending_owner' }; }   // المالك يرى ما ينتظر موافقته
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;
+  // OWNER-INSURANCE-LINE (٢ يناير ٢٠٢٧): المالك بيشوف قسط التأمين على رحلته — قرار محمد إنه يشوف
+  //   «الفلوس بتاعته وحساب التأمين». القيمة من tripsplit (نفس مصدر التوزيع) — مش محسوبة هنا.
+  if (kind === 'owner') {
+    try {
+      const sp = require('./tripsplit').splitOf(o.code);
+      if (sp) s.insurance = { amount: Math.round((+sp.owner_insurance || 0) * 100) / 100, reserved: Math.round((+sp.insurance_reserved || 0) * 100) / 100, pct: +sp.insurance_pct || 0, base: sp.insurance_base || 'trip' };
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:shipment:insurance' }); }
+  }
   Object.assign(s, bolLinkOf(o.code));   // DBOL-LINK-ORDER-TRIP: النقلة ⇒ البوليصة
   // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد 282016341): لوحة العربية تظهر للعميل **بعد «تم الاتفاق» بس**.
   // قبل كده الحقل مش موجود خالص (مش null) — والعميل بيشوف الحالة والمرحلة من غير هوية العربية.

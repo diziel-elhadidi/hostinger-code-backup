@@ -58,5 +58,31 @@ t('٧) نصيب الوكيل الظاهر هو حصته هو مش حصة الم�
 // ---- ٣) التوزيع نفسه ما اتلمسش: نفس أرقام المالك قبل وبعد ----
 t('٨) صافي المالك = سعر المورد كامل (عمولة الوكيل على ديزل مش عليه)', Number(row.owner_net) === Number(row.price), { net: row.owner_net, price: row.price });
 
+// ---- ٤) سطر التأمين للمالك (٢ يناير ٢٠٢٧) ----
+//   قرار محمد: المالك يشوف «الفلوس بتاعته وحساب التأمين». القيمة بتيجي من tripsplit نفسه
+//   (نفس مصدر التوزيع) — مش محسوبة في الواجهة. ولازم **ماتوصلش** للوكيل.
+let insRows = [], insAgent = [];
+try {
+  // نقلة تانية **بسعر عميل** — التأمين بيتحجز من الفرق بين سعر العميل وسعر المورد، فمن غير
+  // سعر عميل مفيش قسط أصلًا. النقلة الأولى سايبينها زي ما هي عشان الفحوصات اللي فوق.
+  H.ins('operations', {
+    code: 'OP-OW2', truck: 'TR-OW1', supplier: 'OW-1', status: 'تم التسليم', approval: 'معتمد',
+    start_date: '2027-01-02', delivery_date: '2027-01-02', from_place: 'القاهرة', to_place: 'أسيوط',
+    s_rate: 80000, c_rate: 95000, s_cur: 'EGP', c_cur: 'EGP', is_test: 0
+  });
+  D.bump();
+  const TS = require('../tripsplit');
+  try { TS.saveInsurance({ pct: 0.02, base: 'trip' }); } catch (e) { }
+  try { K.computeAll(); } catch (e) { }
+  insRows = (L.marginsFor('owner', 'OW-1') || []).filter((r) => r.operation === 'OP-OW2');
+  insAgent = (L.marginsFor('agent', 'AG-1') || []).filter((r) => r.operation === 'OP-OW2');
+} catch (e) { t('٩ب) tripsplit متاح', false, String(e.message).slice(0, 120)); }
+const irow = insRows[0] || {};
+t('١٠) ★ المالك بيشوف سطر قسط التأمين ومبلغه', !!(irow.insurance && typeof irow.insurance.amount === 'number'), irow.insurance || Object.keys(irow));
+t('١١) ★ والوكيل مابيشوفش سطر تأمين المالك', !(insAgent[0] && insAgent[0].insurance), (insAgent[0] || {}).insurance);
+t('١٢) المبلغ اللي بيظهر للمالك = نفس اللي في التوزيع (مش رقم محسوب في الواجهة)', (() => {
+  try { const TS2 = require('../tripsplit'); const sp = TS2.splitOf(TS2.computedOp('OP-OW2')) || {}; return Math.abs((+irow.insurance.amount || 0) - (+sp.owner_insurance || 0)) < 0.01; } catch (e) { return false; }
+})(), { shown: irow.insurance && irow.insurance.amount });
+
 console.log('\nOWNER-NO-AGENT-COMMISSION: ' + pass + ' ✓ / ' + fail + ' ✗');
 H.done(null, { pass, fail });

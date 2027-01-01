@@ -222,6 +222,14 @@ function marginView(o, r, side) {
     //   مش مخفية في الواجهة. المالك بيشوف سعره وصافيه وقراره، ومش بيشوف نسبة الوكيل ولا مبلغه ولا اسمه.
     v.can_decide = r.status === 'pending';
     delete v.pct; delete v.agent_amount; delete v.agent_name;
+    // OWNER-INSURANCE-LINE: المالك يشوف قسط التأمين على رحلته (قرار محمد: «الفلوس بتاعته وحساب
+    //   التأمين»). القيمة من مصدر التوزيع نفسه (tripsplit) — مش رقم محسوب هنا.
+    try {
+      const sp = require('./tripsplit').splitOf(o);
+      if (sp && (sp.owner_insurance || sp.insurance_reserved)) {
+        v.insurance = { amount: r2(+sp.owner_insurance || 0), reserved: r2(+sp.insurance_reserved || 0), pct: +sp.insurance_pct || 0, base: sp.insurance_base || 'trip' };
+      }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'links.js:marginView:insurance' }); }
   }
   else { const pa = D.getRow('parties', r.party); v.owner_name = pa ? pa.name : ''; }
   return v;
