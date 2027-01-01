@@ -1,17 +1,3 @@
 # كاتشات صامتة في نطاق كتابة فلوس — خط أساس ١ يناير ٢٠٢٧ (أمر main #19)
 # الصيغة: ملف|نص الكاتش|رقم التكرار. مفتاح مش هنا = أحمر. مفتاح هنا اتصلّح = يتشال.
-invoices.js|/* console غير متاح */|1
-clientwallet.js||1
-clientwallet.js||2
-clientwallet.js||3
-clientwallet.js||4
-clientwallet.js||5
-clientwallet.js||6
-clientwallet.js||7
-clientwallet.js||8
-payments.js||1
-payments.js||2
-payments.js|return { code: null };|1
-clientprice.js|/* لا */|1
-clientprice.js|/* لا */|2
-clientprice.js|/* لا */|3
+

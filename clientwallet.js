@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS wallet_moves (
 CREATE UNIQUE INDEX IF NOT EXISTS wallet_moves_idem ON wallet_moves(party_code, idem) WHERE idem IS NOT NULL;
 CREATE INDEX IF NOT EXISTS wallet_moves_party ON wallet_moves(party_code, at);
 `);
-  try { const cols = D.db.prepare('PRAGMA table_info(wallet_refunds)').all().map((c) => c.name); if (!cols.includes('channel')) D.db.exec('ALTER TABLE wallet_refunds ADD COLUMN channel TEXT'); } catch (e) { }
+  try { const cols = D.db.prepare('PRAGMA table_info(wallet_refunds)').all().map((c) => c.name); if (!cols.includes('channel')) D.db.exec('ALTER TABLE wallet_refunds ADD COLUMN channel TEXT'); } catch (e) { require('./procsafe').note('swallowed_ddl', e, { where: 'clientwallet.ensure' }); }
   _ready = true;
 }
 
@@ -102,7 +102,7 @@ function balance(party) {
   const pendingRefunds = D.db.prepare("SELECT COALESCE(SUM(amount),0) s, COUNT(*) c FROM wallet_refunds WHERE party_code=? AND currency=? AND status='بانتظار الاعتماد'").get(code, CUR);
   // الائتمان معلومة بس: حد الطرف لو الأدمن حده لشركة موثوقة. مش بيدخل في المتاح — ديزل مش بتموّل.
   let limit = 0;
-  try { const pr = D.db.prepare('SELECT credit_limit FROM parties WHERE code=?').get(code); limit = r2(pr && pr.credit_limit); } catch (e) { limit = 0; }
+  try { const pr = D.db.prepare('SELECT credit_limit FROM parties WHERE code=?').get(code); limit = r2(pr && pr.credit_limit); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'clientwallet.balance.credit_limit' }); limit = 0; }
   return {
     currency: CUR,
     available,
@@ -135,7 +135,7 @@ function view(party) {
 // علامة المحفظة في رد الرئيسية
 function tab(party) {
   try { const b = balance(party); return { available: true, balance: b.available, pending_topup: b.pending_topup, currency: b.currency }; }
-  catch (e) { return { available: false, balance: null, pending_topup: null, currency: CUR }; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'clientwallet.tab' }); return { available: false, balance: null, pending_topup: null, currency: CUR }; }
 }
 
 // ---------- الشحن ----------
@@ -154,7 +154,7 @@ function topupCreate(u, party, b) {
   const r = D.db.prepare('INSERT INTO wallet_topups(party_code,currency,amount,method,ref_no,note,status,idem,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
     .run(code, CUR, amount, method, refNo || null, S(b && b.note, 300) || null, 'بانتظار التأكيد', idem, at, S(u && u.username, 60));
   const id = Number(r.lastInsertRowid);
-  try { D.audit(S(u && u.username, 60), 'wallet_topup_request', 'wallet_topups', String(id), { amount, method, ref_no: refNo || null }); } catch (e) { }
+  try { D.audit(S(u && u.username, 60), 'wallet_topup_request', 'wallet_topups', String(id), { amount, method, ref_no: refNo || null }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_topup_request' }); }
   try {
     const NT = require('./notify'); const ids = NT.staff(['admin', 'acc_mgr', 'fin_mgr']);
     if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب شحن محفظة', title_en: 'Wallet top-up request', body: 'العميل ' + code + ' طلب شحن محفظة ' + amount + ' ' + CUR + ' (' + method + '). راجعه واعتمده بعد وصول الفلوس.', body_en: 'Client ' + code + ' requested a wallet top-up of ' + amount + ' EGP.', url: '/staff/#/wallet', tag: 'wtopup-' + id, type: 'money' }));
@@ -169,7 +169,7 @@ function topupCancel(u, party, id) {
   if (!row || String(row.party_code) !== S(party, 40)) throw fail(404, 'طلب الشحن غير موجود على حسابك.');
   if (row.status !== 'بانتظار التأكيد') throw fail(400, 'الطلب اتقرر (' + row.status + ') — مش بينفع يتلغي.');
   D.db.prepare("UPDATE wallet_topups SET status='ملغي', decided_at=?, decided_by=?, decision_note=? WHERE id=?").run(D.now(), S(u && u.username, 60), 'إلغاء العميل', row.id);
-  try { D.audit(S(u && u.username, 60), 'wallet_topup_cancel', 'wallet_topups', String(row.id), { amount: row.amount }); } catch (e) { }
+  try { D.audit(S(u && u.username, 60), 'wallet_topup_cancel', 'wallet_topups', String(row.id), { amount: row.amount }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_topup_cancel' }); }
   return { ok: true, status: 'ملغي' };
 }
 
@@ -182,7 +182,7 @@ function topupDecide(u, id, accept, note) {
   const at = D.now(), by = S(u && u.username, 60);
   if (!accept) {
     D.db.prepare("UPDATE wallet_topups SET status='مرفوض', decided_at=?, decided_by=?, decision_note=? WHERE id=?").run(at, by, S(note, 300) || null, row.id);
-    try { D.audit(by, 'wallet_topup_reject', 'wallet_topups', String(row.id), { amount: row.amount }); } catch (e) { }
+    try { D.audit(by, 'wallet_topup_reject', 'wallet_topups', String(row.id), { amount: row.amount }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_topup_reject' }); }
     return { ok: true, status: 'مرفوض' };
   }
   // شحن المحفظة رصيد قابل للاستخدام دايمًا: حد الـ٥٠٠٠ «رد مطلوب» مش حد للمحفظة (قرار محمد ٢٩/١٢).
@@ -191,7 +191,7 @@ function topupDecide(u, id, accept, note) {
   D.db.prepare("UPDATE wallet_topups SET status='مؤكد', decided_at=?, decided_by=?, decision_note=?, credit_id=? WHERE id=?").run(at, by, S(note, 300) || null, credit.id, row.id);
   D.db.prepare('INSERT INTO wallet_moves(party_code,currency,kind,amount,direction,ref,idem,status,topup_id,note,at,by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(row.party_code, row.currency || CUR, 'شحن محفظة', r2(row.amount), 'in', 'WALLET-TOPUP-' + row.id, 'topup-' + row.id, 'منفذة', row.id, S(note, 200) || null, at, by);
-  try { D.audit(by, 'wallet_topup_confirm', 'wallet_topups', String(row.id), { amount: r2(row.amount), credit_id: credit.id, state: credit.state }); } catch (e) { }
+  try { D.audit(by, 'wallet_topup_confirm', 'wallet_topups', String(row.id), { amount: r2(row.amount), credit_id: credit.id, state: credit.state }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_topup_confirm' }); }
   return { ok: true, status: 'مؤكد', credit_state: credit.state, available_after: balance(row.party_code).available };
 }
 
@@ -235,7 +235,7 @@ function payTrip(u, party, b) {
   const at = D.now();
   D.db.prepare('INSERT INTO wallet_moves(party_code,currency,kind,amount,direction,ref,idem,status,invoice_no,op_code,note,at,by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, inv.currency || CUR, 'دفع من المحفظة', used, 'out', 'INV-' + inv.invoice_no, idem, 'منفذة', inv.invoice_no, inv.op_code || null, S(b && b.note, 200) || null, at, S(u && u.username, 60));
-  try { D.audit(S(u && u.username, 60), 'wallet_pay_trip', 'invoices', String(inv.invoice_no), { amount: used, op_code: inv.op_code || null, idem }); } catch (e) { }
+  try { D.audit(S(u && u.username, 60), 'wallet_pay_trip', 'invoices', String(inv.invoice_no), { amount: used, op_code: inv.op_code || null, idem }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_pay_trip' }); }
   return { ok: true, paid: used, invoice_no: inv.invoice_no, remaining_on_invoice: r2(INV().outstandingOf(inv)), available_after: balance(code).available };
 }
 
@@ -257,7 +257,7 @@ function refundCreate(u, party, b) {
   const r = D.db.prepare('INSERT INTO wallet_refunds(party_code,currency,amount,channel,reason,status,idem,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(code, CUR, amount, channel, S(b && b.reason, 300) || null, 'بانتظار الاعتماد', idem, at, S(u && u.username, 60));
   const id = Number(r.lastInsertRowid);
-  try { D.audit(S(u && u.username, 60), 'wallet_refund_request', 'wallet_refunds', String(id), { amount }); } catch (e) { }
+  try { D.audit(S(u && u.username, 60), 'wallet_refund_request', 'wallet_refunds', String(id), { amount }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_refund_request' }); }
   try {
     const NT = require('./notify'); const ids = NT.staff(['admin', 'acc_mgr', 'fin_mgr']);
     if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب استرجاع من محفظة', title_en: 'Wallet refund request', body: 'العميل ' + code + ' طلب استرجاع ' + amount + ' ' + CUR + ' من محفظته.', body_en: 'Client ' + code + ' requested a ' + amount + ' EGP wallet refund.', url: '/staff/#/wallet', tag: 'wrefund-' + id, type: 'money' }));
@@ -273,7 +273,7 @@ function refundDecide(u, id, accept, note) {
   const at = D.now(), by = S(u && u.username, 60);
   if (!accept) {
     D.db.prepare("UPDATE wallet_refunds SET status='مرفوض', decided_at=?, decided_by=?, decision_note=? WHERE id=?").run(at, by, S(note, 300) || null, row.id);
-    try { D.audit(by, 'wallet_refund_reject', 'wallet_refunds', String(row.id), { amount: row.amount }); } catch (e) { }
+    try { D.audit(by, 'wallet_refund_reject', 'wallet_refunds', String(row.id), { amount: row.amount }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_refund_reject' }); }
     return { ok: true, status: 'مرفوض' };
   }
   // الخصم بنفس ترتيب الصرف: الأقدم الأول، ومن صفوف «رصيد» المتاحة بس.
@@ -316,7 +316,7 @@ function refundDecide(u, id, accept, note) {
   D.db.prepare("UPDATE wallet_refunds SET status='تم الاسترجاع', decided_at=?, decided_by=?, decision_note=?, channel=COALESCE(channel,?) WHERE id=?").run(at, by, S(note, 300) || null, chan, row.id);
   D.db.prepare('INSERT INTO wallet_moves(party_code,currency,kind,amount,direction,ref,idem,status,refund_id,note,at,by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(row.party_code, row.currency || CUR, 'استرجاع من المحفظة', r2(row.amount), 'out', 'WALLET-REFUND-' + row.id, 'refund-' + row.id, 'منفذة', row.id, S(note, 200) || null, at, by);
-  try { D.audit(by, 'wallet_refund_approve', 'wallet_refunds', String(row.id), { amount: r2(row.amount), channel: chan }); } catch (e) { }
+  try { D.audit(by, 'wallet_refund_approve', 'wallet_refunds', String(row.id), { amount: r2(row.amount), channel: chan }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.wallet_refund_approve' }); }
   return { ok: true, status: 'تم الاسترجاع', channel: chan, available_after: balance(row.party_code).available };
 }
 

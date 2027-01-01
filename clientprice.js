@@ -381,7 +381,7 @@ function fromOperation(o, ctx) {
     // المتحمّل: أعمدة النقلة الأربعة الأول (اللي الشاشة بتكتبها)، وبعدها JSON عام لو موجود
     bearers: (() => {
       const out = {};
-      try { const b = typeof op.component_bearers === 'string' ? JSON.parse(op.component_bearers) : op.component_bearers; if (b && typeof b === 'object') Object.assign(out, b); } catch (e) { /* لا */ }
+      try { const b = typeof op.component_bearers === 'string' ? JSON.parse(op.component_bearers) : op.component_bearers; if (b && typeof b === 'object') Object.assign(out, b); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.defaults' }); }
       for (const k of ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention']) {
         const v = op[k + '_bearer']; if (v != null && String(v).trim() !== '') out[k] = v;
       }
@@ -416,7 +416,7 @@ function setOverride(scope, ref, component, value, reason, u) {
     ON CONFLICT(scope,ref,component) DO UPDATE SET value=excluded.value, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
     .run(String(scope), String(ref).trim(), String(component), n, why, by, at);
   try { D.audit(by, 'price_component_set', String(scope), String(ref), { component, before: before ? before.value : null, after: n, reason: why }); } catch (e) { console.error('clientprice audit:', e && e.message); }
-  try { D.bump(); } catch (e) { /* لا */ }
+  try { D.bump(); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.override' }); }
   return { ok: true, scope: String(scope), ref: String(ref).trim(), component, value: n, set_by: by, set_at: at };
 }
 
@@ -426,7 +426,7 @@ function clearOverride(scope, ref, component, u) {
   if (!ex) return { ok: true, cleared: false };
   D.db.prepare('DELETE FROM price_component_override WHERE scope=? AND ref=? AND component=?').run(String(scope), String(ref), String(component));
   try { D.audit((u && u.username) || 'system', 'price_component_clear', String(scope), String(ref), { component, was: ex.value }); } catch (e) { console.error('clientprice audit:', e && e.message); }
-  try { D.bump(); } catch (e) { /* لا */ }
+  try { D.bump(); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.override' }); }
   return { ok: true, cleared: true };
 }
 
@@ -440,7 +440,7 @@ function setDefaults(map, u) {
     next[k] = n;
   }
   D.setSetting('price_component_defaults', next);
-  try { D.audit((u && u.username) || 'system', 'price_component_defaults', 'settings', 'price_component_defaults', { before: cur, after: next }); } catch (e) { /* لا */ }
+  try { D.audit((u && u.username) || 'system', 'price_component_defaults', 'settings', 'price_component_defaults', { before: cur, after: next }); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.defaults' }); }
   return next;
 }
 
