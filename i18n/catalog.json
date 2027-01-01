@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 20505,
+   "total": 20503,
    "error": 2099,
-   "ui": 17727,
+   "ui": 17725,
    "enum": 181
   }
  },
@@ -102317,11 +102317,6 @@
    "en": "Credit limit",
    "src": "ui"
   },
-  "ui.94881": {
-   "ar": "الحركة",
-   "en": "Activity",
-   "src": "ui"
-  },
   "ui.94882": {
    "ar": "الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات",
    "en": "Request recorded — the balance increases after accounting confirms",
@@ -102380,11 +102375,6 @@
   "ui.94895": {
    "ar": "طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات",
    "en": "Refund request recorded — needs accounting approval",
-   "src": "ui"
-  },
-  "ui.94896": {
-   "ar": "طلبات معلّقة",
-   "en": "Pending requests",
    "src": "ui"
   },
   "ui.94897": {
