@@ -14,6 +14,7 @@ function channels() { try { const s = D.getSettings(); const l = s && s.lists &&
 const PENDING = 'مستني تأكيد التحويل';
 const PAID = 'مدفوع';
 const REJECTED = 'مرفوض';
+const VOIDED = 'ملغى';   // ١ يناير ٢٠٢٧: تحويل مؤكد اتلغى — القيد بيترجع ملغي والرصيد بيرجع
 const CFG = 'pay_transfer_enabled';
 const EPS = 0.01;
 
@@ -305,6 +306,45 @@ function reject(u, id, b, bad, nf) {
   return { ok: true, status: REJECTED };
 }
 
+// ١ يناير ٢٠٢٧ (عيب فلوس على برود): مفيش أي مسار كان بيلغي تحويل مؤكد — القيد اللي كتبه confirm() كان بيفضل حي
+//   والرصيد يفضل متحسب. نفس نمط إلغاء دفعة الفاتورة/إيصال العربون: القيد بيتلغي جوّه نفس D.tx،
+//   ولو القيد مش موجود الإلغاء يتوقف بدل ما نسيب التحويل ملغي والفلوس محسوبة.
+function voidTransfer(u, id, b, bad, nf) {
+  up();
+  const r = get(id);
+  if (!r) throw nf('التحويل غير موجود');
+  if (r.status === VOIDED) throw bad('التحويل ملغي بالفعل');
+  if (r.status !== PAID) throw bad('الإلغاء للتحويل المؤكد بس — الحالة الحالية: ' + r.status);
+  const why = String((b && b.reason) || '').trim().slice(0, 300);
+  if (why.length < 5) throw bad('اكتب سبب الإلغاء (5 أحرف على الأقل)');
+  const lc = String(r.ledger_code || '').trim();
+  if (!lc) throw bad('التحويل مش مربوط بقيد في الدفتر — مفيش حاجة تتلغي بأمان، راجع الدفتر الأول');
+  const now = D.now();
+  let out = null;
+  D.tx(() => {
+    const l = D.db.prepare("SELECT code, COALESCE(void,'') AS v FROM ledger WHERE code=?").get(lc);
+    if (!l) throw bad('قيد التحويل (' + lc + ') مش موجود في دفتر اليومية — الإلغاء اتوقف عشان الكشف والدفتر يفضلوا متطابقين');
+    const already = String(l.v).trim() === 'نعم';
+    if (!already) D.db.prepare("UPDATE ledger SET void='نعم', notes=COALESCE(notes,'')||' — ملغى: '||? WHERE code=?").run(why, lc);
+    out = { code: lc, already_void: already };
+    // decided_by/decided_at بيفضلوا صاحب التأكيد — الإلغاء بيتسجل في decision_note وفي audit باسم اللي ألغى
+    D.db.prepare('UPDATE client_transfers SET status=?, decision_note=? WHERE id=?').run(VOIDED, ('إلغاء: ' + why).slice(0, 300), r.id);
+    // المبلغ المحجوز على رقم التحصيل بيتحرر — نفس منطق الرفض (الفلوس مش محصّلة)
+    if (r.pay_number_id) {
+      const n = D.db.prepare('SELECT * FROM pay_transfer_accounts WHERE id=?').get(Number(r.pay_number_id));
+      if (n) {
+        const uu = usedOf(n);
+        const t = n.used_today_date === dayKey() ? Math.max(0, uu.today - r.amount) : uu.today;
+        const m = n.used_month_key === monthKey() ? Math.max(0, uu.month - r.amount) : uu.month;
+        D.db.prepare('UPDATE pay_transfer_accounts SET used_today=?,used_today_date=?,used_month=?,used_month_key=? WHERE id=?').run(t, dayKey(), m, monthKey(), n.id);
+      }
+    }
+    D.audit(u.username, 'client_transfer_void', 'client_transfers', String(r.id), { operation: r.operation, amount: r.amount, ledger: lc, reason: why });
+  });
+  D.bump();
+  return { ok: true, status: VOIDED, ledger: out, transfer_ref: r.transfer_ref };
+}
+
 // ---------- المسارات ----------
 const ACC_ROLES = require('./moneyroles').TRANSFER_APPROVE;
 const SEE_ROLES = require('./moneyroles').TRANSFER_SEE;
@@ -412,6 +452,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const b = await readBody(req);
     return send(res, 200, reject(u, p[2], b, bad, nf)), true;
   }
+  // ١ يناير ٢٠٢٧: إلغاء تحويل مؤكد — بيلغي القيد المرتبط ويرجّع الرصيد زي ما كان
+  if (method === 'POST' && p[1] === 'transfers' && p[3] === 'void') {
+    if (!ACC_ROLES.includes(u.role)) throw forbid('إلغاء التحويلات المؤكدة للحسابات بس');
+    const b = await readBody(req);
+    return send(res, 200, voidTransfer(u, p[2], b, bad, nf)), true;
+  }
   throw nf();
 }
 
@@ -441,4 +487,4 @@ function expireConfirms() {
   }
 }
 
-module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, expireConfirms, CONFIRM_HOURS };
+module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, VOIDED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, voidTransfer, expireConfirms, CONFIRM_HOURS };

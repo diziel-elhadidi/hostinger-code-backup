@@ -56,13 +56,17 @@ function paidFor(comp, opCode) {
     // GATES-179: كان الشرط كله نص عربي جوه SQL (النوع + الحالة المالية + الاعتماد).
     // الاستعلام بقى يرجّع الحالة الخام، والقرار في JS بمفتاح حالة واحد (resolveStatusKey).
     rows = D.db.prepare(
-      'SELECT operation, offer, net, currency, type, review, void FROM ledger' +
+      'SELECT operation, offer, net, currency, type, review, void, source_ref FROM ledger' +
       ' WHERE (operation=? OR (offer=? AND COALESCE(operation,\'\')=\'\'))'
     ).all(opCode, o.offer || '');
     rows = rows.filter((r) => String(r.type || '') === String(ST.LEDGER_CLIENT_COLLECT)
       && String(r.void || '').trim() !== String(ST.YES)
       && SK.resolveStatusKey(r.review).key === 'approved');
   } catch (e) { require('./gatefail').throwGate('paygate.paidFor', e, { op: String(opCode || '') }); }   // كان rows = []: «مفيش مستحقات» = البوابة تعدي
+  // PAY-LEDGER-LINK: الربط بيتبني من نفس الصفوف المعتمدة غير الملغية اللي «own» بيعدّها —
+  //   فقيد ملغي (رد/إلغاء دفعة) مايمنعش الدفعة الأصلية من إنها تتحسب من bol_payments.
+  const _linked = new Set();
+  for (const r of rows) { const _sr = String(r.source_ref || ''); if (_sr.slice(0, 4) === 'PAY:') { const _m = _sr.slice(4).trim(); if (_m) _linked.add(_m); } }
   let own = 0, offerLevel = 0;
   for (const r of rows) {
     if (K.curOf(r.currency) !== cur) continue;
@@ -79,10 +83,23 @@ function paidFor(comp, opCode) {
   // PAYMENTS-TO-LEDGER (٣٠/١٢/٢٠٢٦): الدفعات اللي بتتسجل من POST /api/payments بتروح bol_payments ومفيش كود بيحوّلها لليدجر،
   //   فالبوابة كانت بتقرا «المتحصل = ٠» رغم إن الدفعة مسجلة ومدفوعة. بنحسب الدفعات المدفوعة على النقلة بنفس عملتها.
   //   (لو الدفعة اتحوّلت لليدجر بعدين لازم تتشال من هنا عشان ما تتعدّش مرتين.)
+  // PAY-LEDGER-LINK (١ يناير ٢٠٢٧ — قرار محمد 329166478): الدفعات القديمة (قبل ٣١ ديسمبر) في bol_payments **بس**
+  //   وملهاش قيود، والجديدة بتعمل قيد ليدجر بربط ثابت `ledger.source_ref = 'PAY:<id>'` (payments.js).
+  //   فالبوابة تعدّ: قيود الليدجر المعتمدة (own + share) + دفعات bol_payments **اللي ملهاش ربط** فقط.
+  //   من غير الاستثناء ده الدفعة الواحدة كانت بتتحسب مرتين، والبوابة تعدّي تحميل/تسليم قبل تحصيل النص.
   let payments = 0;
   // GATES-179: مفيش نص عربي في شرط SQL — بنجيب الحالة الخام والقرار في JS.
-  try { const _pr = D.db.prepare('SELECT amount, cur, status FROM bol_payments WHERE operation=?').all(opCode);
-    for (const r of _pr) { if (K.curOf(r.cur) === cur && String(r.status || '').trim() === 'مدفوعة') payments += num(r.amount); } }
+  try {
+    // ١ يناير ٢٠٢٧: الدفعة الملغية (voided_at) ما تتعدّش — القيد بتاعها بقى ملغي، فلو رجعت تتعدّ من bol_payments
+    //   تبقى البوابة شايفة تحصيل مش موجود. العمود بيتقري لو موجود (قاعدة قديمة قبل الهجرة ما توقعش البوابة).
+    const _hasVoid = (() => { try { return D.db.prepare('PRAGMA table_info(bol_payments)').all().some((c) => String(c.name) === 'voided_at'); } catch (e) { return false; } })();
+    const _pr = D.db.prepare('SELECT id, amount, cur, status' + (_hasVoid ? ", COALESCE(voided_at,'') AS vd" : '') + ' FROM bol_payments WHERE operation=?').all(opCode);
+    for (const r of _pr) {
+      if (_hasVoid && String(r.vd || '').trim()) continue;   // دفعة ملغية
+      if (_linked.has(String(r.id))) continue;   // الدفعة اتحوّلت لقيد ليدجر ⇒ تتعدّ من الليدجر بس
+      if (K.curOf(r.cur) === cur && String(r.status || '').trim() === 'مدفوعة') payments += num(r.amount);
+    }
+  }
   catch (e) { require('./gatefail').throwGate('paygate.paidFor.payments', e, { op: String(opCode || '') }); }
   return { own: r2(own), offer_level: r2(offerLevel), share: r2(share), payments: r2(payments), collected: r2(own + share + payments) };
 }

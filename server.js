@@ -3630,6 +3630,8 @@ function pillsBody(u) {
     // موجة ١: نفس مفتاح التكرار = 409
     if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = _k ? D.tx(() => _IDM.once(_k, 'payment', () => PAY.addPayment(u, b, _k))) : PAY.addPayment(u, b, ''); D.bump(); return send(res, 200, r); }
     if (method === 'GET' && p[1] === 'summary') { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, PAY.summary({ operation: q.operation, bol_id: q.bol_id, cur: q.cur, due: q.due })); }
+    // ١ يناير ٢٠٢٧: إلغاء دفعة بوليصة — بيلغي قيد التحصيل المرتبط ويرجّع المتبقي (نفس نمط إلغاء دفعة الفاتورة)
+    if (method === 'POST' && p[1] && p[2] === 'void') { const b = await readBody(req); return send(res, 200, PAY.voidPayment(u, p[1], b)); }
     throw nf();
   }
   // ===== خريطة الأجهزة: شاشة داخلية للفريق (56477402 · 56488223 · 56503915)

@@ -48,7 +48,8 @@ ok('GATES-179 رسالة العميل مفيهاش سعر عربية ولا تأ
 console.log('== GATES-179: القرار خرج من SQL ==');
 const sqlArabic = SRC.split('\n').filter((ln) => /\bWHERE\b/.test(ln) && /[\u0600-\u06FF]/.test(ln));
 ok('GATES-179 مفيش نص عربي في أي شرط SQL بالموديول', sqlArabic.length === 0, sqlArabic.join(' | ').slice(0, 200));
-ok('GATES-179 الاستعلام بيرجّع الحالة الخام (type/review/void)', /SELECT operation, offer, net, currency, type, review, void FROM ledger/.test(SRC));
+// ١ يناير ٢٠٢٧ (PAY-LEDGER-LINK): الاستعلام زوّد عمود source_ref للربط مع bol_payments — نفس الحالة الخام زي ما هي.
+ok('GATES-179 الاستعلام بيرجّع الحالة الخام (type/review/void)', /SELECT operation, offer, net, currency, type, review, void(, source_ref)? FROM ledger/.test(SRC));
 ok('GATES-179 القرار على مفتاح الحالة مش على النص', /resolveStatusKey\(r\.review\)\.key === 'approved'/.test(SRC));
 ok('GATES-179 مفيش نسخة تانية من دالة التحويل في paygate', !/function\s+resolveStatusKey/.test(SRC));
 
