@@ -6145,6 +6145,25 @@ function _sgPublicClientPath(req) { try { return /^\/app\/client(\/|$)/.test(Str
 // 2026-12-18 (أمر main): مسارات API محددة للعميل على التيست بس — مش /api/ كله. الفتح ده على بيئة التيست فقط.
 const _PUBLIC_API_RE = /^\/api\/(?:login(?:\/|$)|auth\/otp(?:\/|$)|logout(?:\/|$)|meta(?:\/|$)|portal(?:\/|$)|notify|chat|legal(?:\/|$)|links|account-deletion-self(?:\/|$)|devicepos(?:\/|$)|places(?:\/|$))/;   // 2026-12-18 (main): auth/otp = مساري دخول تطبيق العميل — لازم يعدّوا بوابة التيست زي /api/login، وإلا يرجعوا مقفولين
 function _sgPublicPath(req) { try { const u = String(req.url || '/').split('?')[0]; return _sgPublicClientPath(req) || _PUBLIC_API_RE.test(u) || u === '/' || u === '/index.html'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5959' }); return false; } }
+// 2027-01-01 (أمر main): قائمة البوابة بقت تقبل مدى CIDR مع العنوان الحرفي — شبكة محمد المصرية بتغيّر IP كل طلب،
+//   فمطاردة عنوان بعنوان كانت بتقفل الفحص كل شوية. الحرفي زي ما هو، والمدى بيتكتب base/bits.
+//   الحد الأدنى ٨ بتات: أي مدى أوسع (0.0.0.0/0) بيترفض — البوابة تفشل مقفولة مش مفتوحة.
+function _sgIpMatch(ip, entry) {
+  try {
+    const e = String(entry || '').trim();
+    if (!e) return false;
+    if (e.indexOf('/') < 0) return ip === e;
+    const parts = e.split('/');
+    const base = String(parts[0] || '').trim();
+    const bits = Number(parts[1]);
+    if (!isFinite(bits) || Math.floor(bits) !== bits || bits < 8 || bits > 32) return false;
+    if (String(ip).indexOf(':') >= 0 || base.indexOf(':') >= 0) return false;   // IPv6: مطابقة حرفية بس
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(String(ip)) || !/^\d{1,3}(\.\d{1,3}){3}$/.test(base)) return false;
+    const toInt = (x) => x.split('.').reduce((a, o) => ((a << 8) >>> 0) + (Number(o) || 0), 0) >>> 0;
+    const mask = (0xFFFFFFFF << (32 - bits)) >>> 0;
+    return ((toInt(String(ip)) & mask) >>> 0) === ((toInt(base) & mask) >>> 0);
+  } catch (err) { return false; }
+}
 function stagingGate(req) {
   if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
   if (_sgPublicPath(req)) return { ok: true, why: 'public-client' };
@@ -6180,7 +6199,7 @@ function stagingGate(req) {
     const v = _sgCache.val;
     if (!v || !v.ok) return v || { ok: false, why: 'absent' };
     const ip = _sgIp(req);
-    if (!ip || v.ips.indexOf(ip) < 0) return { ok: false, why: 'ip' };
+    if (!ip || !v.ips.some((e) => _sgIpMatch(ip, e))) return { ok: false, why: 'ip' };
     return v;
   } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:5997' }); return { ok: false, why: 'err' }; }
 }
