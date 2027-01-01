@@ -193,6 +193,23 @@ function creditNoteLedgerRows() {
 }
 // CACHE-REBUILD-COUNTER (١ يناير ٢٠٢٧، طلب main): رقم واحد يقول الكاش بيتبني كام مرة — من غيره
 //   مش بنعرف إن إعادة الحساب بقت كتير إلا بعد ما الأداء يقع. بيظهر في /api/health.
+// سقف كتابة audit للتحذير: صف واحد في الدقيقة على الأكثر + مرة لكل (نقلة · رقمين) في عمر العملية.
+//   كتابة جوه computeAll على مسار القراءة هي بالظبط الحلقة اللي اتصلحت النهاردة — فممنوع تتحول لنبض.
+const _divSeen = new Set(); let _divLastAudit = 0;
+function _divNote(code, d) {
+  const k = String(code) + '|' + d.hand + '|' + d.agreed;
+  if (_divSeen.has(k)) return;
+  if (Date.now() - _divLastAudit < 60000) return;
+  _divSeen.add(k); _divLastAudit = Date.now();
+  try { D.audit('النظام (تلقائي)', (d.pct != null && d.pct > 10) ? 'price_hand_vs_offer_alert' : 'price_hand_vs_offer', 'operations', code, { hand: d.hand, agreed: d.agreed, diff: d.diff, pct: d.pct, message: d.message }); } catch (e) { }
+}
+function priceDivergences() {
+  try {
+    const ops = (cache && cache.R && cache.R.operations) || [];
+    const items = ops.filter((o) => o && o.price_divergence).map((o) => Object.assign({ op: o.code }, o.price_divergence));
+    return { count: items.length, over_10pct: items.filter((x) => x.pct != null && x.pct > 10).length, items };
+  } catch (e) { return { count: 0, over_10pct: 0, items: [] }; }
+}
 let _rebuilds = 0, _hits = 0, _deferred = 0, _lastBuildAt = 0, _lastBuildMs = 0;
 // CACHE-DEBOUNCE (١ يناير ٢٠٢٧، أمر main): أي كتابة كانت بتسقّط الكاش والبناء ٦ ثواني، ومع ١٦ كتابة/ثانية
 //   (حلقة bol_issue_blocked) كان بيبني كل طلب ⇒ السيرفر يقع. الحد الأدنى بين بناءين: DIZIEL_CACHE_MIN_MS
@@ -453,6 +470,24 @@ function computeAll(opts) {
     const _agreedOk = !!(_cpOk && _cp.source === 'agreed_offer');
     o.client_price = _agreedOk ? round2(_cp.client_price)
       : hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + _cDiv + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div) — بموافقة العميل بس
+    // PRICE-HAND-VS-OFFER (١ يناير ٢٠٢٧، قرار main): قرار محمد ٢٨ ديسمبر بيمنع أي حد يغيّر سعر عرض
+    //   مقبول — فالسعر بيفضل سعر العرض. بس `c_rate` المكتوب بإيد مايتجاهلش **بصمت**: لو مختلف،
+    //   التحذير بيظهر على النقلة نفسها (للشاشة) وفي /api/health وفي audit. الفلوس بتضيع في الفرق
+    //   اللي محدش شافه، مش في القاعدة.
+    if (_agreedOk) {
+      const _handTotal = hasC ? round2(nolonC) : null;
+      const _agreedTotal = round2(_cp.client_price);
+      if (_handTotal != null && Math.abs(_handTotal - _agreedTotal) > 0.5) {
+        const _diff = round2(_handTotal - _agreedTotal);
+        const _pct = _agreedTotal > 0 ? round2(Math.abs(_diff) / _agreedTotal * 100) : null;
+        o.price_divergence = {
+          hand: _handTotal, agreed: _agreedTotal, diff: _diff, pct: _pct,
+          level: (_pct != null && _pct > 10) ? 'تنبيه محاسب' : 'تحذير',
+          message: 'سعر مكتوب بإيد ' + _handTotal + ' مختلف عن سعر العرض المقبول ' + _agreedTotal + ' — العرض هو السارٍ' + (_pct != null ? ' (فرق ' + _pct + '%)' : ''),
+        };
+        _divNote(o.code, o.price_divergence);
+      }
+    }
     if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct;
       // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة في الدفتر = العمولة اللي جوّه سعر العميل بالظبط — مفيش صفر مضلِّل
       o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;
@@ -1319,4 +1354,4 @@ function belowCostTrips() {
 }
 
 // cacheStats محتاجها health.js (CACHE-REBUILD-COUNTER) — فرع الفلوس شالها من التصدير، رجّعناها.
-module.exports = { belowCostTrips, cacheStats, creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+module.exports = { belowCostTrips, cacheStats, priceDivergences, creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
