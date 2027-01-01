@@ -105,6 +105,10 @@ function gateRole(u, on) {
 // والمنحة بتفتح العرض (read) أو التعديل (update) بس — الإنشاء والحذف مفيش منحة ليهم.
 // ٢٢ ديسمبر ٢٠٢٦: server.js بينادي roles.allows في قرار الأقساط (بند ٤١٤) وهي ما كانتش موجودة هنا
 // → TypeError = ٥٠٠ على POST /api/offers/<code>/installment-decision على برود.
+// 2026-01-01 (UJ-IT-2 · UJ-ROLES-ALLOWS): allows() بتستخدمها التيستات بس — مفيش راوت بيناديها
+// بعد ما مسار installment-decision اتشال (server.js:4578)، وserver.js فيه صفر نداء.
+// مسجّلة في الشيت «كود ميت موثق» وما اتشالتش لأن test/roles-allows.test.js و
+// test/uj-roles-allows.test.js بيعتمدوا عليها. أي راوت جديد يحتاجها يرجع يوصّلها بنفسه.
 function allows(u, def, action) {
   const list = (def && def[action]) || []; const on = gateOn();
   if (list.includes(gateRole(u, on))) return true;
