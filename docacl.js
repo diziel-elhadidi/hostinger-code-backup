@@ -406,7 +406,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
   if (p[0] === 'doc-viewer' && p[1] && method === 'GET') {
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]);
     if (!a) throw nf('المستند غير موجود');
-    if (!isLic(a)) throw bad('العارض المحمي للرخص والمستندات المحكومة بس');
+    if (!isLic(a)) throw bad('العارض المحمي للرخص والمستندات المحكومة فقط');
     const v = canViewDoc(a, u);
     if (!v.ok) {
       logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'denied', platform: 'viewer', ip });

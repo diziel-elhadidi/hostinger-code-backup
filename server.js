@@ -933,7 +933,7 @@ function prepare(e, input, u, existing, opts = {}) {
     const pk = e === 'trucks' ? 'head_plate' : 'plate';
     if (pk in out && out[pk] != null && !(/[a-zA-Zء-ي]/.test(out[pk]) && /\d/.test(out[pk]))) throw bad(`${def.fields.find(f => f.k === pk).l}: لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)`);
     const maxYr = new Date().getFullYear() + 1;
-    if ('year' in out && out.year != null && (out.year < 1970 || out.year > maxYr)) throw bad(`سنة الصنع: لازم تكون بين 1970 و ${maxYr}`);
+    if ('year' in out && out.year != null && (out.year < 1970 || out.year > maxYr)) throw bad(`سنة الصنع: يجب أن تكون بين 1970 و ${maxYr}`);
     if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200');
     if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: لازم يكون بين 1 و 20');
   }

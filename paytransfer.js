@@ -412,7 +412,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     return send(res, 200, Object.assign({}, info, { enabled: enabled(), ref: nextRef(info.operation), accounts: accounts(true), state: stateOf(info.operation) })), true;
   }
   if (p[1] === 'transfer-accounts') {
-    if (!ACC_ROLES.includes(u.role)) throw forbid('بيانات حسابات الشركة للحسابات والإدارة بس');
+    if (!ACC_ROLES.includes(u.role)) throw forbid('بيانات حسابات الشركة للحسابات والإدارة فقط');
     if (method === 'GET') return send(res, 200, { enabled: enabled(), accounts: accounts(true) }), true;
     if (method === 'POST') { const b = await readBody(req); return send(res, 200, { enabled: enabled(), accounts: saveAccount(u, b, bad) }), true; }
   }

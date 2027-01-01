@@ -163,7 +163,7 @@ function route(ctx) {
   const _admin = !!u && String(u.role || '') === 'admin';
   // UJ-ORG-8 (قرار محمد ٣٠ ديسمبر ٢٠٢٦): السجل للأدمن والمالك — قراءة فقط، وأي حد تاني 403.
   if (p[1] === 'log' && method === 'GET') {
-    if (!(_owner || _admin)) { send(res, 403, { error: 'سجل تغييرات الصلاحيات للأدمن والمالك بس' }); return true; }
+    if (!(_owner || _admin)) { send(res, 403, { error: 'سجل تغييرات الصلاحيات للأدمن والمالك فقط' }); return true; }
     let lim = null; try { lim = ctx.url && ctx.url.searchParams ? ctx.url.searchParams.get('limit') : null; } catch (e) { lim = null; }
     return send(res, 200, { rows: changeLog(lim), active: activeGrants(), view: _admin && !_owner ? 'admin' : 'owner' }), true;
   }

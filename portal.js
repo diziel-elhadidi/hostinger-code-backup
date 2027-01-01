@@ -2722,7 +2722,7 @@ async function route(ctx) {
           const sd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? String(b.start_date) : '';
           const ed = /^\d{4}-\d{2}-\d{2}$/.test(String(b.end_date || '')) ? String(b.end_date) : '';
           if (!sd || !ed) throw bad('اكتب تاريخ بداية ونهاية العقد');
-          if (ed <= sd) throw bad('تاريخ النهاية لازم يكون بعد تاريخ البداية');
+          if (ed <= sd) throw bad('تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
           // ٢٥ ديسمبر ٢٠٢٦ (PORTAL-PRICE-FIELDS-WRITABLE — قرار main ١٠:٤٠م): العميل مايحددش شروطه ولا مقدمه ولا أيام الأجل بنفسه.
           // pay_terms · advance_pct · pay_days بتتجاهل من مدخل العميل وبتتسجل في التدقيق كـ«مرفوضة»، والقيمة بتتحدد من شروط المشروع/التسعير بعد كده.
           const payM = ['cash', 'transfer', 'credit'].includes(String(b.pay_method)) ? String(b.pay_method) : 'cash';
@@ -3008,10 +3008,10 @@ async function route(ctx) {
           } else { b.pickup_mode = 'حجز الآن'; b.pickup_at = D.now(); }
           // 2026-12-14 (قرار محمد): نافذة تحميل بالساعة + مرجع العميل + آخر ميعاد تسليم + مُخطر إضافي
           { const _f = String(b.pickup_from || '').trim(), _t = String(b.pickup_to || '').trim();
-            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» لازم يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
+            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» يجب أن يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
             else { b.pickup_from = null; b.pickup_to = null; } }
           { const _cr = String(b.client_ref || '').trim(); if (_cr.length > 60) throw bad('مرجع العميل أطول من ٦٠ حرف.'); b.client_ref = _cr || null; }
-          { const _db = String(b.deliver_by || '').trim(); if (_db) { if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); b.deliver_by = _db; } else b.deliver_by = null; }
+          { const _db = String(b.deliver_by || '').trim(); if (_db) { if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); b.deliver_by = _db; } else b.deliver_by = null; }
           { const _nn = String(b.notify_name || '').trim().slice(0, 60), _np = String(b.notify_phone || '').replace(/[^0-9+]/g, '');
             if ((_nn && !_np) || (_np && !_nn)) throw bad('المُخطر الإضافي: الاسم والتليفون الاتنين مع بعض أو سيبهم فاضيين.');
             if (_np && !/^\+?\d{7,15}$/.test(_np)) throw bad('تليفون المُخطر غير صالح.'); b.notify_name = _nn || null; b.notify_phone = _np || null; }
@@ -3339,7 +3339,7 @@ async function route(ctx) {
         if ('return_leg' in patch) patch.return_leg = jsonText(patch.return_leg, 2000);   // نوع البضاعة + «أخرى»
         if (!Object.keys(patch).length) throw bad('لا يوجد أي تعديل في الطلب');
         // UJ-CLIENT-06 (2026-12-22): آخر ميعاد تسليم — نفس تحقق مسار الإنشاء بالظبط (الشاشتين بيجمعوه)
-        if (patch.deliver_by != null) { const _db = String(patch.deliver_by).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); patch.deliver_by = _db; }
+        if (patch.deliver_by != null) { const _db = String(patch.deliver_by).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); patch.deliver_by = _db; }
         if (!patch.price_reason && (patch.tons != null || patch.unit_price != null)) patch.price_reason = 'تعديل العميل للطلب قبل الموافقة';   // سجل التفاوض: سبب التعديل من العميل نفسه
         if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.');
         if (patch.tons != null && !(Number(patch.tons) > 0)) throw bad('الوزن لازم يكون أكبر من صفر.');

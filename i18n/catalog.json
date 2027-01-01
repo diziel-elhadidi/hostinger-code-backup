@@ -450,7 +450,7 @@
    "src": "error"
   },
   "err.0088": {
-   "ar": "تاريخ النهاية لازم يكون بعد تاريخ البداية",
+   "ar": "تاريخ النهاية يجب أن يكون بعد تاريخ البداية",
    "en": "The end date must be after the start date",
    "src": "error"
   },
@@ -605,7 +605,7 @@
    "src": "error"
   },
   "err.0119": {
-   "ar": "نافذة التحميل: «إلى» لازم يكون بعد «من».",
+   "ar": "نافذة التحميل: «إلى» يجب أن يكون بعد «من».",
    "en": "Loading window: «to» must be after «from».",
    "src": "error"
   },
@@ -615,7 +615,7 @@
    "src": "error"
   },
   "err.0121": {
-   "ar": "آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.",
+   "ar": "آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.",
    "en": "The latest delivery date must be YYYY-MM-DD.",
    "src": "error"
   },
@@ -4606,7 +4606,7 @@
    "src": "ui"
   },
   "ui.0481": {
-   "ar": "الوكيل بيتربط بالموردين وملاك السيارات بس",
+   "ar": "الوكيل بيتربط بالموردين وملاك السيارات فقط",
    "en": "Agents can only be linked to suppliers and truck owners",
    "src": "ui"
   },
@@ -15539,7 +15539,7 @@
    "src": "ui"
   },
   "ui.2668": {
-   "ar": "فيه {} رحلات مستنية موافقتك على السيارة.",
+   "ar": "يوجد {} رحلات مستنية موافقتك على السيارة.",
    "en": "{} trips are waiting for your truck approval.",
    "src": "ui"
   },
@@ -33110,7 +33110,7 @@
    "src": "error"
   },
   "err.0511": {
-   "ar": "اعتماد بيانات الرخصة للأدمن والتنفيذي بس.",
+   "ar": "اعتماد بيانات الرخصة للأدمن والتنفيذي فقط.",
    "en": "Approving licence data is for the admin and the executive only.",
    "src": "error"
   },
@@ -33185,7 +33185,7 @@
    "src": "error"
   },
   "err.0526": {
-   "ar": "شاشة إدارة التحقق بخطوتين لحساب المالك بس",
+   "ar": "شاشة إدارة التحقق بخطوتين لحساب المالك فقط",
    "en": "The two-step verification screen is for the owner account only",
    "src": "error"
   },
@@ -38126,7 +38126,7 @@
    "src": "error"
   },
   "err.1384": {
-   "ar": "بيانات حسابات الشركة للحسابات والإدارة بس",
+   "ar": "بيانات حسابات الشركة للحسابات والإدارة فقط",
    "en": "Company account data is for accounting and management only",
    "src": "error"
   },
@@ -38171,7 +38171,7 @@
    "src": "error"
   },
   "err.1393": {
-   "ar": "تاريخ الرخصة لازم يكون بالشكل YYYY-MM-DD",
+   "ar": "تاريخ الرخصة يجب أن يكون بالشكل YYYY-MM-DD",
    "en": "The licence date must be in the format YYYY-MM-DD",
    "src": "error"
   },
@@ -38506,7 +38506,7 @@
    "src": "error"
   },
   "err.1460": {
-   "ar": "تعيين المسؤولين لمسؤول القسم أو للمدير بس",
+   "ar": "تعيين المسؤولين لمسؤول القسم أو للمدير فقط",
    "en": "Assigning officers is for the department officer or the manager only",
    "src": "error"
   },
@@ -38516,7 +38516,7 @@
    "src": "error"
   },
   "err.1462": {
-   "ar": "تغيير أساس المطابقة للإدارة أو التشغيل بس",
+   "ar": "تغيير أساس المطابقة للإدارة أو التشغيل فقط",
    "en": "Changing the matching basis is for management or operations only",
    "src": "error"
   },
@@ -39291,7 +39291,7 @@
    "src": "error"
   },
   "err.1617": {
-   "ar": "سطر الأوامر للمالك والإدارة التنفيذية بس",
+   "ar": "سطر الأوامر للمالك والإدارة التنفيذية فقط",
    "en": "The command line is for the owner and executive management only",
    "src": "error"
   },
@@ -39481,7 +39481,7 @@
    "src": "error"
   },
   "err.1655": {
-   "ar": "صورة التحميل بتترفع قبل تأكيد التحميل بس",
+   "ar": "صورة التحميل بتترفع قبل تأكيد التحميل فقط",
    "en": "The loading photo can only be uploaded before confirming loading",
    "src": "error"
   },
@@ -40646,7 +40646,7 @@
    "src": "error"
   },
   "err.1888": {
-   "ar": "معاينة الصفحة للملفات الممسوحة (PDF) بس.",
+   "ar": "معاينة الصفحة للملفات الممسوحة (PDF) فقط.",
    "en": "The page preview is for scanned files (PDF) only.",
    "src": "error"
   },
@@ -82690,7 +82690,7 @@
    "src": "ui"
   },
   "ui.90920": {
-   "ar": "طلب التحويلة اتسجل — محتاج تسعير واعتماد",
+   "ar": "طلب التحويلة اتسجل — يحتاج تسعير واعتماد",
    "en": "Transfer request logged — it needs pricing and approval",
    "src": "ui"
   },
@@ -82840,7 +82840,7 @@
    "src": "ui"
   },
   "ui.90950": {
-   "ar": "لحد ما يبدأ، الخطوات معروضة للمراجعة بس.",
+   "ar": "لحد ما يبدأ، الخطوات معروضة للمراجعة فقط.",
    "en": "Until it starts, the steps are shown for review only.",
    "src": "ui"
   },
@@ -89944,7 +89944,7 @@
    "src": "ui"
   },
   "ui.92323": {
-   "ar": "العارض المحمي للرخص والمستندات المحكومة بس",
+   "ar": "العارض المحمي للرخص والمستندات المحكومة فقط",
    "en": "The protected viewer for licences and governed documents only",
    "src": "ui"
   },
@@ -90229,7 +90229,7 @@
    "src": "ui"
   },
   "ui.92380": {
-   "ar": "إشعارات واتساب: endpoint لازم يكون https.",
+   "ar": "إشعارات واتساب: endpoint يجب أن يكون https.",
    "en": "WhatsApp notifications: the endpoint must be https.",
    "src": "ui"
   },
@@ -90399,7 +90399,7 @@
    "src": "ui"
   },
   "ui.92414": {
-   "ar": "الإلغاء لإيصال معتمد بس — الرفض للمعلّق",
+   "ar": "الإلغاء لإيصال معتمد فقط — الرفض للمعلّق",
    "en": "Cancellation is for an approved receipt only — rejection is for a pending one",
    "src": "ui"
   },
@@ -94778,7 +94778,7 @@
    "src": "ui"
   },
   "ui.93314": {
-   "ar": "action لازم تكون open/cancel/extend/cover.",
+   "ar": "action يجب أن تكون open/cancel/extend/cover.",
    "en": "action must be open, cancel, extend or cover.",
    "src": "ui"
   },

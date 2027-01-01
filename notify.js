@@ -176,7 +176,7 @@ function validatePolicyPatch(b) {
     const on = r.enabled === true || r.enabled === 1 || ['1', 'true', 'on', 'yes'].includes(String(r.enabled == null ? '' : r.enabled).trim().toLowerCase());
     const endpoint = String(r.endpoint == null ? '' : r.endpoint).trim().slice(0, 300);
     if (on && !endpoint) return err('إشعارات واتساب: endpoint مطلوب قبل التفعيل — مفيش أي حاجة اتغيرت.');
-    if (endpoint && !/^https:\/\/[^\s]+$/i.test(endpoint)) return err('إشعارات واتساب: endpoint لازم يكون https.');
+    if (endpoint && !/^https:\/\/[^\s]+$/i.test(endpoint)) return err('إشعارات واتساب: endpoint يجب أن يكون https.');
     const provider = String(r.provider == null ? '' : r.provider).trim().toLowerCase().slice(0, 30) || null;
     if (provider && !['meta', 'generic'].includes(provider)) return err('إشعارات واتساب: provider المسموح meta أو generic.');
     const sender = String(r.sender == null ? '' : r.sender).replace(/[^\d+]/g, '').slice(0, 20) || null;
