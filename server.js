@@ -1175,6 +1175,12 @@ function prepare(e, input, u, existing, opts = {}) {
     // REFERRAL-RETURN (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): نقلة العميل اللي جاي بإحالة بتولّد عائد إحالة
     // لحظة القفل المالي — ٥٪ من صافي ديزل. الحركة واحدة لكل (نقلة + مستفيد)، فإعادة النداء أو إعادة فتح
     // النقلة وقفلها تاني مش بتضاعف. أي فشل بيتسجل ومابيوقفش القفل (القفل مالوش علاقة بالعائد).
+    // CANCEL-REVERSES-WALLET (١ يناير ٢٠٢٧، أمر main): النقلة لما تتلغي، أي دفع من محفظة العميل عليها
+    //   بيتعمل له حركة عكسية (in) والأصل يتعلّم reversed — الرصيد يرجع بالظبط، والأثرين في التدقيق.
+    if (String(full.status || '') === 'ملغاة' && (!existing || String(existing.status || '') !== 'ملغاة')) {
+      const _prvCN = after;
+      after = (code) => { if (_prvCN) _prvCN(code); try { require('./clientwallet').reverseForOperation(u, code, 'إلغاء النقلة ' + code); } catch (e2) { require('./procsafe').note('wallet_reverse_fail', e2, { where: 'server.js:cancel-operation' }); } };
+    }
     if (String(full.status || '') === 'مقفلة مالياً' && (!existing || String(existing.status || '') !== 'مقفلة مالياً')) {
       // CLOSEDOCS-WIRED (١ يناير ٢٠٢٧، أمر main): closedocs.assertClose كان مبني ومصدّر وليه **صفر نداءات**،
       //   فنقلة بناقص مستند إجباري كانت بتتقفل من غير ما حد يسأل. البوابة warn افتراضيًا (قرار محمد ٢٥ ديسمبر،

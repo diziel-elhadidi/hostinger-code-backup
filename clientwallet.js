@@ -87,7 +87,15 @@ CREATE TABLE IF NOT EXISTS wallet_moves (
 CREATE UNIQUE INDEX IF NOT EXISTS wallet_moves_idem ON wallet_moves(party_code, idem) WHERE idem IS NOT NULL;
 CREATE INDEX IF NOT EXISTS wallet_moves_party ON wallet_moves(party_code, at);
 `);
-  try { const cols = D.db.prepare('PRAGMA table_info(wallet_refunds)').all().map((c) => c.name); if (!cols.includes('channel')) D.db.exec('ALTER TABLE wallet_refunds ADD COLUMN channel TEXT'); } catch (e) { require('./procsafe').note('swallowed_ddl', e, { where: 'clientwallet.ensure' }); }
+  try { const cols = D.db.prepare('PRAGMA table_info(wallet_refunds)').all().map((c) => c.name); if (!cols.includes('channel')) D.db.exec('ALTER TABLE wallet_refunds ADD COLUMN channel TEXT'); } catch (e) { require('./procsafe').note('swallowed_ddl', e, { where: 'clientwallet.ensure.wallet_refunds' }); }
+  // CANCEL-REVERSES-WALLET (١ يناير ٢٠٢٧، أمر main): الحركة الأصلية بتتعلّم معكوسة + إشارة لحركة العكس.
+  //   العكس مش void — «دفع ثم استرجع» أوضح من «مفيش حركة» لو حصل خلاف مع العميل.
+  try { const wc = D.db.prepare('PRAGMA table_info(wallet_moves)').all().map((c) => c.name);
+    if (!wc.includes('reversed')) D.db.exec('ALTER TABLE wallet_moves ADD COLUMN reversed INTEGER DEFAULT 0');
+    if (!wc.includes('reversed_by')) D.db.exec('ALTER TABLE wallet_moves ADD COLUMN reversed_by INTEGER');
+    if (!wc.includes('reversed_at')) D.db.exec('ALTER TABLE wallet_moves ADD COLUMN reversed_at TEXT');
+    if (!wc.includes('reverse_reason')) D.db.exec('ALTER TABLE wallet_moves ADD COLUMN reverse_reason TEXT');
+  } catch (e) { require('./procsafe').note('swallowed_ddl', e, { where: 'clientwallet.ensure.reverse_cols' }); }
   _ready = true;
 }
 
@@ -239,6 +247,45 @@ function payTrip(u, party, b) {
   return { ok: true, paid: used, invoice_no: inv.invoice_no, remaining_on_invoice: r2(INV().outstandingOf(inv)), available_after: balance(code).available };
 }
 
+// ---------- عكس دفع من المحفظة ----------
+// CANCEL-REVERSES-WALLET (١ يناير ٢٠٢٧، أمر main): العميل دفع من محفظته والنقلة اتلغت والفلوس فضلت منفذة.
+//   العكس: حركة معاكسة (in) بنفس المبلغ + الأصل يتعلّم reversed + الرصيد يرجع بالظبط.
+//   مش void على الأصل — الاتنين يفضلوا في التدقيق والمسار مقروء.
+function reverseMove(u, party, moveId, b) {
+  ensure();
+  const code = S(party, 40);
+  const why = String((b && (b.reason || b.note)) || '').trim().slice(0, 300);
+  const m = D.db.prepare('SELECT * FROM wallet_moves WHERE id=?').get(Number(moveId));
+  if (!m || String(m.party_code) !== code) throw fail(404, 'الحركة غير موجودة على حسابك.');
+  if (String(m.direction) !== 'out') throw fail(400, 'العكس للحركات الخارجة بس (دفع من المحفظة).');
+  if (String(m.reversed || 0) === '1') throw fail(400, 'الحركة معكوسة بالفعل — حركة العكس رقم ' + m.reversed_by + '.');
+  if (why.length < 5) throw fail(400, 'اكتب سبب الاسترجاع (٥ حروف على الأقل)');
+  const cur = String(m.currency || CUR), amount = r2(m.amount), by = S(u && u.username, 60) || 'system';
+  let compId = null, credit = null;
+  D.tx(() => {
+    compId = Number(D.db.prepare('INSERT INTO wallet_moves(party_code,currency,kind,amount,direction,ref,idem,status,invoice_no,op_code,note,at,by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(code, cur, 'استرجاع دفع', amount, 'in', 'REV:' + m.id, 'rev-' + m.id, 'منفذة', m.invoice_no || null, m.op_code || null, why, D.now(), by).lastInsertRowid);
+    D.db.prepare('UPDATE wallet_moves SET reversed=1, reversed_by=?, reversed_at=?, reverse_reason=? WHERE id=? AND COALESCE(reversed,0)=0')
+      .run(compId, D.now(), why, m.id);
+    // الرصيد يرجع للفاتورة/المحفظة بنفس المبلغ — قابل للاستخدام
+    credit = INV().addCredit({ party: code, cur, amount, source: 'استرجاع دفع محفظة', ref: 'REV-' + m.id, user: u, spendable: true, note: why });
+    require('./procsafe').note('wallet_reverse', new Error('عكس دفع محفظة'), { where: 'clientwallet.reverseMove', move: m.id, comp: compId, amount });
+  });
+  try { D.audit(by, 'wallet_reverse', 'wallet_moves', String(m.id), { reverse_move: compId, amount, currency: cur, reason: why, invoice_no: m.invoice_no || null }); } catch (e) { require('./procsafe').note('swallowed_audit', e, { where: 'clientwallet.reverseMove' }); }
+  return { ok: true, reversed_move: m.id, reverse_move: compId, amount, currency: cur, credit_id: credit && credit.id, available_after: balance(code).available };
+}
+
+// عكس كل مدفوعات المحفظة على نقلة اتلغت — المسار اللي بيتنادى من الإلغاء
+function reverseForOperation(u, opCode, reason) {
+  ensure();
+  const op = String(opCode || '');
+  if (!op) return { ok: true, reversed: [] };
+  const rows = D.db.prepare("SELECT * FROM wallet_moves WHERE op_code=? AND direction='out' AND COALESCE(reversed,0)=0").all(op);
+  const out = [];
+  for (const m of rows) { try { out.push(reverseMove(u, m.party_code, m.id, { reason: reason || ('إلغاء النقلة ' + op) })); } catch (e) { out.push({ error: e.message, move: m.id }); } }
+  return { ok: true, reversed: out };
+}
+
 // ---------- الاسترجاع ----------
 function refundCreate(u, party, b) {
   ensure();
@@ -387,4 +434,4 @@ function serve(p, method, ctx) {
   return false;
 }
 
-module.exports = { CUR, RULES, ensure, balance, view, moves, tab, topupCreate, topupCancel, topupDecide, payTrip, refundCreate, refundDecide, pending, serve };
+module.exports = { CUR, RULES, ensure, balance, view, moves, tab, topupCreate, topupCancel, topupDecide, payTrip, refundCreate, refundDecide, pending, serve , reverseMove, reverseForOperation };
