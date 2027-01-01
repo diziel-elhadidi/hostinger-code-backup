@@ -134,7 +134,7 @@ async function route0(ctx) {
   if (!u) throw forbid('سجّل الدخول');
   const SC = require('./scope');
   const _canLock = SC.top(u) || SC.moneyBoss(u);
-  if (!_canLock && p[1] !== 'correct' && method !== 'GET') throw forbid('قفل الفترات للإدارة ومدير الحسابات بس');
+  if (!_canLock && p[1] !== 'correct' && method !== 'GET') throw forbid('قفل الفترات للإدارة ومدير الحسابات فقط');
   if (method === 'GET' && !p[1]) { if (!_canLock && !require('./extras').isFin(u)) throw forbid('قفل الفترات للمالية والإدارة فقط'); return send(res, 200, { months: months() }), true; }
   if (method === 'GET' && p[1] === 'check') { const d = String((new URL('http://x' + (ctx.url || '/'))).searchParams.get('date') || ''); return send(res, 200, { date: d, locked: isLocked(d) }), true; }
   let b = {}; if (method === 'POST') { try { b = (await readBody(ctx.req)) || {}; } catch (e) { b = {}; } }

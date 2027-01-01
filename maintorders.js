@@ -92,7 +92,7 @@ function create(b, u) {
   for (const [k, v] of [['قطع الغيار', parts], ['المصنعية', labor], ['مصاريف أخرى', other]]) if (!Number.isFinite(v) || v < 0) throw err('تكلفة ' + k + ' غير صحيحة');
   const total = Math.round((parts + labor + other) * 100) / 100;
   const opened = clip(b && b.opened_at, 10) || today();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(opened)) throw err('تاريخ فتح الأمر لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(opened)) throw err('تاريخ فتح الأمر يجب أن يكون YYYY-MM-DD');
   D.db.prepare(`INSERT INTO maint_orders(code,truck,kind,description,vendor,vendor_name,odometer_km,parts_cost,labor_cost,other_cost,total_cost,status,opened_at,opened_by,note,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(code, truck, kind, clip(b && b.description, 500) || null,
     clip(b && b.vendor, 40) || null, clip(b && b.vendor_name, 120) || null,

@@ -470,7 +470,7 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
   // **والإشعار للتشغيل بيطلع على المحاولة المرفوضة** (عشان يعتمد السعر)، فمفيش إشعار بيضيع.
   try { require('./priceapprove').requireApproved(f); }
   catch (e) {
-    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض — محتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
+    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختر عرض — يحتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
     throw bad((e && e.message) || 'سعر العميل لسه ماوافقش عليه مدير الحساب');
   }
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير لا منع — القبول يعدي ويُسجل أنه كان بعد الميعاد

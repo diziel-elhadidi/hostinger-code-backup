@@ -97,7 +97,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
 
   if (p[0] === 'client-contracts' && p[1] && p[2] === 'decision' && method === 'POST') {
-    if (!u || !DEC_ROLES.includes(String(u.role))) throw forbid('قرار بنود العقد للعمليات والإدارة بس');
+    if (!u || !DEC_ROLES.includes(String(u.role))) throw forbid('قرار بنود العقد للعمليات والإدارة فقط');
     const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(Math.trunc(+p[1]));
     if (!c) throw nf('العقد غير موجود');
     const b = await readBody(req);

@@ -294,7 +294,7 @@ function removeDraft(id, u) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
   if (!e) throw err(404, 'القيد غير موجود');
-  if (e.status !== 'draft') throw err(400, 'مينفعش تحذف قيد ' + e.status + ' — القيود المرحّلة بتتلغي بقيد عكسي بس');
+  if (e.status !== 'draft') throw err(400, 'مينفعش تحذف قيد ' + e.status + ' — القيود المرحّلة بتتلغي بقيد عكسي فقط');
   D.db.prepare('DELETE FROM gl_lines WHERE entry_id=?').run(e.id);
   D.db.prepare('DELETE FROM gl_entries WHERE id=?').run(e.id);
   logAct('delete', e, { before: { no: e.no, total: e.total, memo: e.memo } });
