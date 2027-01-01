@@ -373,7 +373,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
 
   if (client) {
     if (u.role !== 'portal' || !isClientParty(u)) throw forbid('قناة التحويل لحسابات العملاء');
-    if (!clientPermsOk(u)) throw forbid('رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
+    if (!clientPermsOk(u)) throw forbid('رفع إيصالات الدفع تحتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
     if (method === 'GET' && p[2] === 'info') {
       const info = opInfo(q.get('operation'));
       if (!info) throw nf('الطلب غير موجود');

@@ -144,8 +144,8 @@ function defaults() {
     sample: null,   // 2026-12-10: عيّنة الكشوف — أرقامها null لحد ما تتحقق (التحذير بيترسم منها)
     // ---- 2026-12-07 (قواعد محمد): العطلة/الغرامة (demurrage) — كل رقم في الجدول ده بيتعدّل من الشاشة ----
     demurrage: { on: true, rules: [
-      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().amount, currency: 'EGP', unit: 'block6', note: '٦ ساعات مجانية بس، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
-      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().reefer, currency: 'EGP', unit: 'block6', note: 'زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية بس (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().amount, currency: 'EGP', unit: 'block6', note: '٦ ساعات مجانية فقط، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().reefer, currency: 'EGP', unit: 'block6', note: 'زي الفرش فقط ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية فقط (قرار محمد ٢١ ديسمبر)' },
       { id: 'gulf', label: 'الخليج (دولي)', match: 'السعودية، الإمارات، الكويت، قطر، البحرين، عمان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 0, amount: 100, currency: 'USD', unit: 'block6', unsure: 'unit', note: 'بعد المدة المتفق عليها' },
       { id: 'sudan', label: 'السودان', match: 'السودان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 15, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ١٥ يوم من التحميل' },
       { id: 'libya', label: 'ليبيا', match: 'ليبيا', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 8, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ٨ أيام من التحميل' },
