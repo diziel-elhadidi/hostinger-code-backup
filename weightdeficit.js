@@ -37,7 +37,12 @@ function check(opCode, by) {
   try { already = !!D.db.prepare("SELECT 1 x FROM notifications WHERE tag=? LIMIT 1").get(tag); } catch (e) { already = false; }
   const d = decide({ load: o.load_weight, unload: o.unload_weight, tol, has_shortage: hasShort, already_alerted: already });
   if (!d.alert) return Object.assign({ ok: true }, d);
-  const msg = 'النقلة ' + code + ': عجز وزن ' + d.diff + ' طن بين التحميل والتفريغ (المسموح ' + d.allowed + ' طن' + (d.pct != null ? ' — ' + d.pct + '%' : '') + ') ومفيش بلاغ عجز مسجل. سجّل البلاغ من شاشة العجز.';
+  // WEIGHT-SHORTAGE-MESSAGE-UNIT (١ يناير ٢٠٢٧، تصحيح main بصف مخزّن): operations.load_weight بالكيلو،
+  //   مش بالطن. الدليل: OP-2027-002 عنده load_weight=15000 وunload_weight=14980 وtons=14.98، و
+  //   portal.js:793 بيسمّي نفس القيمة weight_kg، وweighmatch بيكتبها من صافي تذاكر الميزان بالكيلو.
+  //   فالرسالة القديمة كانت بتقول «20 طن» لعجز 20 كجم — غلط ١٠٠٠ مرة.
+  const _kg = (n) => (n >= 1000 ? (Math.round(n / 10) / 100) + ' طن' : n + ' كجم');
+  const msg = 'النقلة ' + code + ': عجز وزن ' + _kg(d.diff) + ' بين التحميل والتفريغ (المسموح ' + _kg(d.allowed) + (d.pct != null ? ' — ' + d.pct + '%' : '') + ') ومفيش بلاغ عجز مسجل. سجّل البلاغ من شاشة العجز.';
   try {
     const NT = require('./notify');
     NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'عجز وزن على نقلة', body: msg, url: '/staff/#/shortages', tag , type: 'trip'}));

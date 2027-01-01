@@ -462,8 +462,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         if (tk && tk[side + '_photo']) return true;
         try { return !!D.db.prepare('SELECT 1 FROM weigh_parts WHERE operation=? AND side=? AND photo IS NOT NULL LIMIT 1').get(String(o.code), side); } catch (e) { return false; }
       };
-      if (b.load_weight != null && b.load_weight !== '') { const v = +b.load_weight; if (!(v > 0 && v <= 500)) throw bad('وزن التحميل غير صحيح'); patch.load_weight = K.round2(v); }
-      if (b.unload_weight != null && b.unload_weight !== '') { const v = +b.unload_weight; if (!(v >= 0 && v <= 500)) throw bad('وزن التفريغ غير صحيح'); patch.unload_weight = K.round2(v); }
+      // WEIGHT-SHORTAGE-MESSAGE-UNIT (١ يناير ٢٠٢٧): العمود operations.load_weight **بالكيلو** (portal.js:793
+      // بيسمّيه weight_kg، وweighmatch بيكتبه من صافي تذاكر الميزان بالكيلو، وصف التيست فيه 15000).
+      // الحد القديم ٥٠٠ كان بيرفض أي حمل فوق نص طن لو الوحدة كيلو — بقى ٥٠٠٫٠٠٠ (٥٠٠ طن سقف تعقّل).
+      if (b.load_weight != null && b.load_weight !== '') { const v = +b.load_weight; if (!(v > 0 && v <= 500000)) throw bad('وزن التحميل غير صحيح (بالكيلوجرام)'); patch.load_weight = K.round2(v); }
+      if (b.unload_weight != null && b.unload_weight !== '') { const v = +b.unload_weight; if (!(v >= 0 && v <= 500000)) throw bad('وزن التفريغ غير صحيح (بالكيلوجرام)'); patch.unload_weight = K.round2(v); }
       if (!Object.keys(patch).length) throw bad('اكتب وزن التحميل أو وزن التفريغ');
       if (patch.load_weight != null && !hasPhoto('load')) throw bad('وزن التحميل محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
       if (patch.unload_weight != null && !hasPhoto('unload')) throw bad('وزن التفريغ محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
