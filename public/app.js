@@ -15361,7 +15361,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const next = async () => {
     syncDates();
     const miss = stepMissing(step);
-    if (miss.length) { if (step === 1) openAccs(); err.textContent = missMsg(miss); return; }   // PH-REQMSG
+    if (miss.length) {
+      // WIZ-NEXT-MARKS-MISSING (١ يناير ٢٠٢٧ — عيب محمد في خطوة ١): «التالي» كان بيكتب الرسالة بس
+      //   من غير ما يعلّم الحقل الناقص — فالعميل يشوف «لازم تكمل» ومش عارف فين، والخطوة تتقفل عليه.
+      //   بقى بيفتح الأكورديونات ويعلّم الحقول الناقصة ويقرّب عليها، **من غير ما يمسح أي قيمة اتكتبت**.
+      if (step === 1) openAccs();
+      err.textContent = missMsg(miss);
+      try { markMissing(miss); focusMissing(miss); } catch (e) { }
+      return;
+    }   // PH-REQMSG
     if (step === 1 && !draftCode) {
       // WIZ-DRAFT-EMPTY (٢٩ ديسمبر ٢٠٢٦): المسودة كانت بتتعمل بـbody فاضي، فالصف على السيرفر مابيبقاش فيه
       //   نوع النقل ولا الميعاد ولا الأطراف — ولما العميل يفتح «تعديل بيانات الطلب» يلاقي حقول فاضية والفحص
