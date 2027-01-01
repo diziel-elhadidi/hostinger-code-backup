@@ -17,7 +17,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 
 function walk(dir, out) {
   for (const f of fs.readdirSync(dir)) {
-    const p = path.join(dir, f); const st = fs.statSync(p);
+    const p = path.join(dir, f);
+    let st; try { st = fs.lstatSync(p); } catch (e) { continue; }          // لينك مكسور
+    if (st.isSymbolicLink()) { try { st = fs.statSync(p); } catch (e) { continue; } }
     if (st.isDirectory()) walk(p, out); else if (/\.(html?|js)$/.test(f)) out.push(p);
   }
   return out;
