@@ -70,6 +70,9 @@ function cfg(over, settings) {
     ins_mode: (String(o.ins_mode != null ? o.ins_mode : S.insurance_mode || '').trim() === 'fixed') ? 'fixed' : 'percent',
     ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
     // مفتاح صريح للتأمين: صفر مسموح بس لما يتقال صريح. غيابه = التأمين شغال.
+    // ١ يناير ٢٠٢٧ (قرار محمد): العميل بيدفع ١٠٣٪ دايمًا. لو التأمين مقفول، الـ١٣٪ بتتحوّل لمين؟
+    //   ins_off_share: 'diesel' (الافتراضي — صافي ديزل يبقى ٨٪ + ١٣٪) · 'owner' · 'client'.
+    ins_off_share: (() => { const v = String((o.ins_off_share != null ? o.ins_off_share : (S.ins_off_share != null ? S.ins_off_share : 'diesel')) || '').trim().toLowerCase(); return ['diesel', 'owner', 'client'].includes(v) ? v : 'diesel'; })(),
     ins_off: String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim() === '1'
       || String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim().toLowerCase() === 'true',
   };
@@ -120,10 +123,15 @@ function build(ownerPrice, opts) {
     };
   }
 
-  const owner = r2(P);
+  // ١ يناير ٢٠٢٧ (قرار محمد — التأمين المقفول): العميل بيدفع ١٠٣٪ برضه (نولون + ٣٪ إداري + ١٣٪ تأمين).
+  //   لو التأمين مقفول، الـ١٣٪ **مش بتتشال من السعر** — بتتحوّل حسب ins_off_share: ديزل (افتراضي) أو المالك أو العميل.
+  const insOffAmt = (c.ins_mode !== 'fixed' && c.ins_off) ? r2(B * c.ins_reserve) : 0;
+  const _insToOwner = insOffAmt > 0 && c.ins_off_share === 'owner' ? insOffAmt : 0;
+  const _insToDiesel = insOffAmt > 0 && c.ins_off_share !== 'owner' && c.ins_off_share !== 'client' ? insOffAmt : 0;
+  const owner = r2(P + _insToOwner);
   const agentShare = r2(B * c.agent);
   // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه **بيتحول لديزل** وسعر العميل ما بينزلش.
-  const dieselTotal = r2(B * c.diesel + (hasAgent ? 0 : agentShare));   // اللي ديزل بتقبضه (فيه الإداري)
+  const dieselTotal = r2(B * c.diesel + (hasAgent ? 0 : agentShare) + _insToDiesel);   // اللي ديزل بتقبضه (فيه الإداري)
   const admin = r2(B * c.admin);                              // جزء من اللي ديزل بتقبضه
   const commissionNet = r2(dieselTotal - admin);              // العمولة الصافية (فيها نصيب الوكيل لو مفيش وكيل)
   const agent = hasAgent ? agentShare : 0;

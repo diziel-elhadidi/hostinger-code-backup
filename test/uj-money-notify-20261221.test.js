@@ -50,13 +50,15 @@ const TS = require(path.join(ROOT, 'tripsplit'));
 // ---------- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — قاعدة ٨٠/٢/١٨): عربية ٨٠٪ · وكيل ٢٪ · ديزل ١٨٪ من سعر العميل، والإداري فوقهم.
 // ---------- المثال المرجعي بعد قرار ٢١ ديسمبر ٢٠٢٦ (٨٠٪ عربية · ١٢٪ إداري · ٥٪ عمولة · ٣٪ وكيل):
 //   النسب بتتخصم من السعر (carve-out) مش بتتضاف عليه — فحساب العميل = السعر. ----------
-const ex = TS.calc(10000, { admin_fee_pct: 0.04, diesel_margin_pct: 0.18, agent_commission_pct: 0.02 });
-ok(ex.client_account === 10400, 'UJ-TRUCK-04 · المثال: حساب العميل ١٠٬٤٠٠ (السعر + ٤٪ إداري فوقه)', ex.client_account);
+// ١ يناير ٢٠٢٧ (نموذج محمد المؤكَّد عبر main): مالك ٨٠٪ × النولون · تأمين ١٣٪ · وكيل ٢٪ · ديزل صافي ٨٪ منهم ٣٪ إداري ·
+//   والعميل = النولون + ٣٪ إداري فوقه. مثال ١٠٬٠٠٠ ⇒ عميل ١٠٬٣٠٠ · مالك ٨٬٠٠٠ · تأمين ١٬٣٠٠ · وكيل ٢٠٠ · ديزل ٨٠٠ (صافي ٥٠٠ + إداري ٣٠٠).
+const ex = TS.calc(10000, { admin_fee_pct: 0.03, diesel_margin_pct: 0.08, agent_commission_pct: 0.02 });
+ok(ex.client_account === 10300, 'UJ-TRUCK-04 · المثال: حساب العميل ١٠٬٣٠٠ (النولون + ٣٪ إداري فوقه)', ex.client_account);
 ok(ex.truck_take === 8000, 'UJ-TRUCK-06 · المثال: المالك ٨٠٪ = ٨٬٠٠٠ (OWNER-NET-80)', ex.truck_take);
 ok(ex.agent_commission === 200, 'UJ-TRUCK-05 · المثال: عمولة الوكيل ٢٠٠', ex.agent_commission);
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري بند مستقل مش جوّه ديزل ⇒ ديزل = قبل الضريبة − عربية − وكيل − إداري = ١٠٤٠٠ − ٩٣٠٠ − ٢٠٠ − ٤٠٠
-  ok(ex.diesel_net === 900, 'UJ-TRUCK-06 · المثال: صافي ديزل = الباقي ٩٠٠ (١٠٬٤٠٠ − ٨٬٠٠٠ − ١٬٣٠٠ تأمين − ٢٠٠)', ex.diesel_net);
-ok(ex.admin_fee === 400 && ex.diesel_margin === 900, 'UJ-TRUCK-04 · المثال: مصاريف ٤٠٠ وهامش (الباقي) ٩٠٠', JSON.stringify({ admin: ex.admin_fee, margin: ex.diesel_margin }));
+  ok(ex.diesel_net === 800, 'UJ-TRUCK-06 · المثال: ديزل ٨٠٠ = (١٠٬٠٠٠ − ٨٬٠٠٠ مالك − ١٬٣٠٠ تأمين − ٢٠٠ وكيل) ٥٠٠ + ٣٠٠ إداري — نموذج محمد ١ يناير', ex.diesel_net);
+ok(ex.admin_fee === 300 && ex.diesel_margin === 800, 'UJ-TRUCK-04 · المثال: مصاريف ٤٠٠ وهامش (الباقي) ٩٠٠', JSON.stringify({ admin: ex.admin_fee, margin: ex.diesel_margin }));
 ok(ex.check === true, 'UJ-TRUCK-06 · الحساب مقفول (عربية + وكيل + ديزل + إداري = اللي العميل بيدفعه قبل الضريبة)', ex.check);
 
 // الافتراضيات من الإعدادات = أرقام محمد
@@ -96,9 +98,9 @@ const u = { username: 't', role: 'admin', name: 'اختبار' };
 const ln = TM.lines('OP-SMOKE', u);
 ok(!!ln && ln.client && ln.agent && ln.profit && ln.split, 'UJ-TRUCK-04 · السطور التلاتة راجعة للإدارة');
 ok(ln.split.rows.length === 7 && ln.split.rows.map((x) => x.k).join(',') === 'client_account,base,admin_fee,diesel_margin,agent_commission,truck_take,diesel_net', 'UJ-TRUCK-06 · سطر الحساب الكامل بالسبع سطور بالترتيب', ln.split.rows.map((x) => x.k).join(','));
-ok(ln.client.base === 1000 && ln.client.account === 1030 && ln.profit.diesel_net === 270, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٣٠ وصافي ديزل ٢٧٠)', JSON.stringify({ base: ln.client.base, account: ln.client.account, net: ln.profit.diesel_net }));
-ok(ln.agent.amount === 16 && ln.agent.paid_by && ln.agent.pct === 2, 'UJ-TRUCK-05 · سطر الوكيل: ٢٪ من سعر العربية (مش من النولون) وديزل اللي بتدفعها', JSON.stringify({ pct: ln.agent.pct, amount: ln.agent.amount }));
-ok(ln.agent.owner_net === 640, 'UJ-TRUCK-05 · صافي المالك بعد التأمين والوكيل (٦٤٠)', ln.agent.owner_net);
+ok(ln.client.base === 1000 && ln.client.account === 1030 && ln.profit.diesel_net === 80, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٣٠ وصافي ديزل ٨٠ = ٥٠ + ٣٠ إداري) — نموذج محمد ١ يناير', ln.profit.diesel_net);
+ok(ln.agent.amount === 20 && ln.agent.paid_by && ln.agent.pct === 2, 'UJ-TRUCK-05 · سطر الوكيل: ٢٪ × النولون (١٬٠٠٠ ⇒ ٢٠) وديزل اللي بتدفعها — نموذج محمد ١ يناير', ln.agent.amount);
+ok(ln.agent.owner_net === 800, 'UJ-TRUCK-05 · صافي المالك = ٨٠٪ × النولون (٨٠٠) بعد التأمين والوكيل — نموذج محمد ١ يناير', ln.agent.owner_net);
 const uOps = { username: 'x', role: 'operations' };
 const l2 = TM.lines('OP-SMOKE', uOps);
 ok(l2.profit === null && l2.hidden.includes('profit') && !!l2.agent, 'UJ-TRUCK-06 · الربحية محجوبة عن الأوبريشن والنولونين ظاهرين', JSON.stringify(l2.hidden));

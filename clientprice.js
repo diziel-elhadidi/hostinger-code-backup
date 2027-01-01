@@ -203,7 +203,15 @@ function buildPrice(input, ctx) {
   //   من غير سعر متفق عليه: سعر العميل = سعر العربية × (١ + ٢٠٪) — **مش gross-up** بالهامش القديم.
   //   والفرق بيتوزع: تأمينات محجوزة ١٠٪ من الفرق · وكيل ٢٪ من سعر العربية · والباقي عمولة ديزل.
   const MR = require('./moneyrule');
+  // ١ يناير ٢٠٢٧ (قرار محمد — التجاوز على سعر العميل): تجاوز نسبة ديزل **مابينزّلش** المالك ولا التأمين ولا الوكيل.
+  //   العميل بيدفع (٨٠ + ١٣ + ٢ + ديزل)٪ — الافتراضي ديزل ٨٪ ⇒ ١٠٣٪. تجاوز ١٠٪ ⇒ ١٠٥٪. تجاوز ٥٪ ⇒ ١٠٠٪.
+  //   ومايتطبقش غير باتفاق مسجّل على النقلة (`commission_agreed`)، وإلا بيرجع للي في الإعدادات.
+  const _ovrRaw = i.commission_pct != null && i.commission_pct !== '' ? +i.commission_pct : null;
+  const _ovrOn = _ovrRaw != null && Number.isFinite(_ovrRaw) && (i.commission_agreed === true || i.commission_agreed === 1);
+  if (_ovrRaw != null && Number.isFinite(_ovrRaw) && (_ovrRaw < 0 || _ovrRaw > 1)) throw new Error('تجاوز نسبة ديزل غير صالح (' + _ovrRaw + ') — لازم كسر من ٠ لـ١.');
+  if (_ovrRaw != null && Number.isFinite(_ovrRaw) && !_ovrOn) warnings.push('تجاوز نسبة ديزل (' + Math.round(_ovrRaw * 100) + '٪) مرفوض: مفيش اتفاق مسجّل على النقلة — الحساب على نسبة الإعدادات.');
   const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value };
+  if (_ovrOn) _mrCfg.diesel = _ovrRaw;
   // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،
   // وإلا الحساب كان بياخد الافتراضي بدل اللي في شاشة الإعدادات.
   const _mrSettings = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
@@ -232,24 +240,30 @@ function buildPrice(input, ctx) {
     } catch (e) {}
   } else if (_mr && _mr.ok) {
     // القاعدة: الإداري بيتحسب بعدين (تحت) على أجر النقل بس، والعمولة = الباقي بعد التأمينات والوكيل
-    commission = _mr.diesel;
+    // ١ يناير ٢٠٢٧ (نموذج محمد المؤكَّد): `commission` في الملف ده = **الصافي**، و`_mr.diesel` = الإجمالي (٨٪ منهم ٣٪ إداري).
+    //   كان بياخد الإجمالي فيعدّي على كل عميل بزيادة ٣٪ في سطر العمولة. الصح: الصافي (٥٪) والإداري سطر فوقه.
+    commission = _mr.commission_net != null ? _mr.commission_net : _mr.diesel_net;
     insuranceReserve = _mr.insurance_reserve;
     moneyRule = _mr;
     for (const w of (_mr.warnings || [])) if (!/إضافات مارّة/.test(w)) warnings.push(w);
   } else {
     // مفيش سعر مورد ⇒ القاعدة مش قادرة تشتغل: نرجع للـgross-up القديم بتحذير صريح
+    // ١ يناير ٢٠٢٧ (قرار محمد المنشور — «العميل يدفع النولون + ٣٪ إدارية + المصاريف»):
+    //   الإداري كان **جوّه** المقام ⇒ بيتحوّل لعمولة ومابيبانش سطر. دلوقتي T = النولون = costBase / _denom،
+    //   والإداري سطر مستقل فوقه (تحت)، وصافي ديزل = الباقي بعد المالك والتأمين والوكيل — زي المسار المتفق.
     const costBase = +(supplier + extrasSum + 0).toFixed(2);
-    const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
-    commission = 0;
-    const clientTotal = +((costBase + adminOnCost) / _denom).toFixed(2);
-    commission = +(clientTotal * rate).toFixed(2);
-    adminIncluded = true;
-    warnings.push('سعر مبني بالـgross-up: الإداري ' + adminOnCost + ' جوّه سعر العميل — مش سطر زيادة على الفاتورة');
+    const _T = +(costBase / _denom).toFixed(2);
+    beforeAdmin = _T;
+    commission = +(_T - (+supplier || 0) - +(_T * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
+    adminIncluded = false;
+    warnings.push('سعر مبني: الإداري سطر مستقل فوق النولون (' + (Math.round(+adminPctR.value * 1000) / 10) + '٪) — مش جوّه السعر');
   }
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
-  const _freightOnly = +(beforeAdmin - extrasSum).toFixed(2);
+  // ١ يناير ٢٠٢٧: لما يبقى في تجاوز ديزل متفق عليه، الإداري بيتحسب على **النولون** (base_b) مش على سعر العميل،
+  //   وإلا الـ٣٪ بتتحسب على التجاوز نفسه (١٠٪ ⇒ إداري ١٬٨٣٦ بدل ١٬٨٠٠). العميل يبقى ١٠٥٪ بالظبط.
+  const _freightOnly = +((_ovrOn && moneyRule && moneyRule.base_b > 0 ? moneyRule.base_b : beforeAdmin) - extrasSum).toFixed(2);
   const admin = adminIncluded ? 0 : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
