@@ -4774,7 +4774,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
           h('button', { class: 'btn gold sm', onclick: async () => { const note = await askText('سبب الموافقة بالنيابة (مطلوب للمكتب):'); if (note == null) return; try { await api('client-approvals/' + encodeURIComponent(row.code) + '/onbehalf', { method: 'POST', body: { note } }); toast('اتسجلت موافقة العميل بالنيابة'); location.reload(); } catch (e) { fail(e); } } }, 'موافقة العميل'),
           h('button', { class: 'btn ghost sm', onclick: async () => { const note = await askText('سبب الرفض بالنيابة (مطلوب للمكتب):'); if (note == null) return; try { await api('client-approvals/' + encodeURIComponent(row.code) + '/reject-onbehalf', { method: 'POST', body: { note } }); toast('اتسجل رفض العميل للعربية'); location.reload(); } catch (e) { fail(e); } } }, 'رفض العربية')
         ]) : null,
-        !creating && key === 'operations' && row.client_ok && row.client_ok !== 'موافق' && row.status === 'جاري التنفيذ' ? h('div', { class: 'asst-chk warn' }, row.client_ok === 'مرفوض' ? `العميل رفض السيارة${row.client_ok_note ? ': ' + row.client_ok_note : ''}. غيّر الشاحنة أو السائق وهتتبعت لموافقته تاني.` : 'هذا الطلب بدأه العميل، والرحلة بانتظار موافقته على الشاحنة والسائق من تطبيقه.') : null,
+        !creating && key === 'operations' && row.client_ok && row.client_ok !== 'موافق' && row.status === 'جاري التنفيذ' ? h('div', { class: 'asst-chk warn' }, row.client_ok === 'مرفوض' ? `العميل رفض السيارة${row.client_ok_note ? ': ' + row.client_ok_note : ''}. غيّر الشاحنة أو السائق وهتتبعت لموافقته آخر.` : 'هذا الطلب بدأه العميل، والرحلة بانتظار موافقته على الشاحنة والسائق من تطبيقه.') : null,
         !creating && key === 'operations' && SETTLE_HINT[row.settle_status] ? h('div', { class: 'asst-chk ' + (row.settle_status === 'معتمد للصرف' ? 'ok' : 'warn') }, SETTLE_HINT[row.settle_status]) : null,
         !creating && key === 'custody' && row.state === 'ملغاة' ? h('div', { class: 'asst-chk warn' }, `عهدة ملغاة${row.void_reason ? ': ' + row.void_reason : ''}. لا تدخل في حساب الرحلة.`) : null,
         !creating && key === 'custody' && row.state === 'بانتظار الاعتماد' ? h('div', { class: 'asst-chk warn' }, `⏳ عهدة سجّلها ${row.reported_by || 'الأوبريشن'} وبانتظار اعتماد الحسابات. مش هتدخل حساب الرحلة قبل الاعتماد.`) : null,
@@ -8643,7 +8643,7 @@ async function pageQuotes(main) {
     h('div', { class: 'panel' }, h('h4', {}, 'متابعة المالكين'), d.suppliers.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['المالك', 'اتطلب منه', 'رد بسعر', 'اعتذر', 'ما ردش', 'نسبة الرد', 'متوسط وقت الرد', 'عروض مقبولة', 'انسحب بعد القبول', ...(sp ? ['أغلى من الأقل بـ'] : [])].map(x => h('th', {}, x)))),
       h('tbody', {}, d.suppliers.map(s => h('tr', { rowlink: () => { location.hash = '#/party/' + encodeURIComponent(s.supplier); } }, h('td', {}, h('b', {}, s.name), h('br'), h('small', { class: 'muted' }, s.supplier)), h('td', { class: 'num' }, s.asked), h('td', { class: 'num' }, s.replied), h('td', { class: 'num' }, s.declined || ''), h('td', { class: 'num' }, s.no_reply ? h('b', { style: 'color:var(--bad,#b3261e)' }, s.no_reply) : ''),
         h('td', { class: 'num' }, s.response_rate == null ? '—' : h('span', { class: 'badge', style: 'background:' + (s.response_rate >= 0.8 ? '#C6EFCE' : s.response_rate >= 0.5 ? '#FFE699' : '#F8CBAD') }, pctTxt(s.response_rate))), h('td', { class: 'num' }, hrsTxt(s.avg_hours)), h('td', { class: 'num' }, s.won || ''), h('td', { class: 'num' }, s.withdrew ? h('b', { style: 'color:var(--bad,#b3261e)' }, s.withdrew) : ''), sp ? h('td', { class: 'num' }, s.above_lowest == null ? '—' : pctTxt(s.above_lowest)) : null))))) : h('div', { class: 'muted' }, 'هتظهر هنا نسبة رد كل مورد وسرعته بعد أول طلب عروض.'),
-      h('small', { class: 'muted' }, 'نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت فيها. "أغلى من الأقل" متوسط فرق سعره عن أقل عرض في الطلب نفسه.')));
+      h('small', { class: 'muted' }, 'نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت بها. "أغلى من الأقل" متوسط فرق سعره عن أقل عرض في الطلب نفسه.')));
 }
 // ---------- سجل أسعار السوق: كل سعر من مورد أو لعميل، للقراءة فقط (يزيد ولا ينقص) ----------
 // بند ٢٣٦: خانات البحث في الجداول كانت بتطبّق على onchange (لازم Enter أو تسيب الخانة) بينما
@@ -10503,7 +10503,7 @@ async function pageAutomation(main) {
     const m = d.mail; const box = h('div', { class: 'panel' }, h('h4', {}, 'إعدادات الإيميل'));
     const form = () => { const host = h('input', { dir: 'ltr', value: m.host || 'smtp.hostinger.com' }), port = h('select', {}, [465, 587].map(p => h('option', { value: p, selected: (m.port || 465) === p }, p))), user = h('input', { dir: 'ltr', type: 'email', value: m.user || '', placeholder: 'notify@diziel.app' }), pass = h('input', { type: 'password', placeholder: m.configured ? 'سيبه فاضي لو مش هتغيّره' : '' }), fn = h('input', { value: m.from_name || 'ديزل' }), site = h('input', { dir: 'ltr', value: m.site_url || '', placeholder: 'https://dashboard.diziel.app' }), err = h('div', { class: 'err' });
       const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
-      box.replaceChildren(h('h4', {}, 'إعدادات الإيميل'), h('p', { class: 'muted', style: 'margin-top:0' }, 'اعمل إيميل للنظام من hPanel ← Emails (زي notify@diziel.app) واكتب بياناته هنا. الباسورد بيتحفظ على السيرفر بس ومش بيرجع للمتصفح.'),
+      box.replaceChildren(h('h4', {}, 'إعدادات الإيميل'), h('p', { class: 'muted', style: 'margin-top:0' }, 'اعمل إيميل للنظام من hPanel ← Emails (زي notify@diziel.app) واكتب بياناته هنا. الباسورد بيتحفظ على السيرفر فقط ومش بيرجع للمتصفح.'),
         h('div', { class: 'grid' }, fld('سيرفر الإيميل (SMTP)', host), fld('البورت', port), fld('الإيميل الذي سيُرسل منه', user), fld('باسورد الإيميل', pass), fld('اسم المرسل', fn), fld('رابط النظام (للزراير في الإيميل)', site)), err,
         h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('button', { class: 'btn', onclick: async () => { err.textContent = ''; try { await api('automation-mail', { method: 'PUT', body: { host: host.value, port: +port.value, user: user.value, pass: pass.value, from_name: fn.value, site_url: site.value } }); toast(tr('اتحفظ')); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ'), m.configured ? h('button', { class: 'btn ghost', onclick: () => route() }, 'رجوع') : null)); };
     if (!m.configured) { box.append(h('p', { class: 'muted' }, 'الإيميل غير مُهيأ بعد. حتى يُهيأ، كل الرسائل تصل كإشعار على الموبايل وفي الجرس فقط.')); if (admin) box.append(h('button', { class: 'btn', onclick: form }, 'ظبط الإيميل')); return box; }
@@ -10850,7 +10850,7 @@ function dzIncRecon(d) {
   return h('div', { class: 'panel', style: 'margin-top:8px' }, h('h4', {}, 'لماذا رقم الرئيسية مختلف'),
     h('p', { style: 'margin:4px 0' }, 'الإيراد بيتعترف بيه لحظة التسليم بإثبات. المعترف بيه: ' + STMO(+d.total_revenue || 0) + ' — واللي لسه مؤجل: ' + STMO(def) + '.'),
     h('p', { style: 'margin:4px 0' }, h('b', {}, 'صافي معترف به ' + STMO(net) + ' + إيراد مؤجل ' + STMO(def) + ' = صافي متوقع ' + STMO(exp))),
-    h('p', { class: 'muted', style: 'margin:4px 0' }, 'رقم الرئيسية اسمه صافي الربح المتوقع وبيتحسب على كل الرحلات المفوترة؛ الرقم هنا معترف به وبيمسك الرحلات المسلّمة بإثبات بس.'));
+    h('p', { class: 'muted', style: 'margin:4px 0' }, 'رقم الرئيسية اسمه صافي الربح المتوقع وبيتحسب على كل الرحلات المفوترة؛ الرقم هنا معترف به وبيمسك الرحلات المسلّمة بإثبات فقط.'));
 }
 async function pageIncome(main) {
   const ui = S.ui.income || (S.ui.income = { from: todayISO().slice(0, 5) + '01-01', to: '', range: 'year' });
@@ -12044,7 +12044,7 @@ function tripDiversionBox(row) {
       const err = h('div', { class: 'err', style: 'min-height:16px' });   // UI-287: خطأ ثابت بدل toast طاير
       return h('div', { style: 'margin-top:10px;border-top:1px dashed #ccc;padding-top:8px' },
         h('b', {}, 'طلب تحويلة'),
-        h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 6px' }, 'التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.'),
+        h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 6px' }, 'التحويلة بعد التحرك فقط. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.'),
         h('div', { class: 'dz-acts' }, to, km, note,
           h('button', { class: 'btn gold sm', onclick: async () => {
             // UI-287 (٣١ ديسمبر ٢٠٢٦): التحويلة بتأثر على السعر — كانت بتتبعت بضغطة واحدة من غير أي تأكيد،
@@ -13581,7 +13581,7 @@ function portalTripActions(s) {
     const to = h('input', { placeholder: 'الوجهة الجديدة', 'aria-label': 'الوجهة الجديدة' });
     const km = h('input', { type: 'number', min: 0, placeholder: 'زيادة المسافة (كم) — اختياري', 'aria-label': 'زيادة المسافة' });
     out.push(h('div', { class: 'panel' }, h('h4', {}, 'تحويلة — تغيير وجهة'),
-      h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'لو المستلم طلب مكان تاني بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.'),
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'لو المستلم طلب مكان آخر بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.'),
       h('div', { class: 'dz-acts' }, to, km, h('button', { class: 'btn gold', onclick: async () => {
         if (!to.value.trim()) { toast('اكتب الوجهة الجديدة', true); return; }
         try { await api('portal/shipments/' + encodeURIComponent(s.code) + '/diversion', { method: 'POST', body: { to_place: to.value.trim(), km_added: km.value || null } }); toast('طلب التحويلة وصل للشركة — مستني التسعير والاعتماد'); portalRoute(); }
@@ -13884,7 +13884,7 @@ async function contractForm(kind) {
       terms[id] = cb;
       return h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border:1px solid #e5e5e5;border-radius:8px;opacity:.9' }, cb, h('span', {}, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, txt)));
     })),
-    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.'));
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو يحتاج بند إضافي اكتبه تحت.'));
   const termsText = h('textarea', { rows: 3, placeholder: 'أي بنود إضافية تريد إضافتها (اختياري)' });
   const termsTextBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود إضافية من عندك'), termsText);
   // UNRECOGNIZED-TRUCK-TYPE-SILENT-IGNORE (١ يناير ٢٠٢٧): خانة نوع الشاحنة هنا كانت **نص حر**،
