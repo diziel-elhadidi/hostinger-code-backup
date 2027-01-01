@@ -218,6 +218,31 @@ function create(input, u) {
   return (typeof D.withTest === 'function') ? D.withTest(_readBack) : _readBack();
 }
 
+
+// COLLECT-MANUAL-NOTIFY (قرار محمد ٢ يناير ٢٠٢٧ — عبر main): «أول ما يدفع يروح إشعارات للمبيعات
+//   والحسابات والأدمن». الإشعار بيتبعت لحظة ما الدفع **يتسجل** (الاعتماد = القيد في الدفتر)،
+//   مش وقت الإنشاء: الإيصال «بانتظار الاعتماد» مش رصيد ومش تحصيل (credit-gate بيفلتر status='approved').
+//   المستخدمين من notify.js الموجود (staff = أدوار + مديريها) — مفيش نظام إشعارات جديد.
+function notifyCollected(v, u) {
+  try {
+    const NT = require('./notify');
+    const ids = (NT.staff(['sales', 'accountant', 'fin_mgr', 'admin']) || []).filter((id) => !(u && u.id && id === u.id));
+    if (!ids.length) return 0;
+    return NT.notify(ids, {
+      title: 'تحصيل اتسجل — ' + v.receipt_no,
+      title_en: 'Collection recorded — ' + v.receipt_no,
+      body: 'إيصال دفع ' + v.receipt_no + ' · ' + (v.client_name || v.client_id) + ' · ' + r2(v.amount) + ' ج.م · '
+        + String(v.method || '') + (v.operation ? ' · على النقلة ' + v.operation : ' · بلا نقلة (رصيد دائن)')
+        + '. التحصيل بقى داخل حساب العميل بعد الاعتماد.',
+      body_en: 'Payment receipt ' + v.receipt_no + ' · ' + (v.client_name || v.client_id) + ' · ' + r2(v.amount) + ' EGP · '
+        + String(v.method || '') + '. The collection now counts on the client account.',
+      url: '/staff/#/payment-receipts/' + encodeURIComponent(v.receipt_no),
+      tag: 'receipt-collected-' + v.receipt_no, type: 'billing', kind: 'payment_receipt_collected',
+      ref_type: 'payment_receipts', ref_code: v.receipt_no,
+    });
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'paymentreceipts.js:notifyCollected' }); return 0; }
+}
+
 // الاعتماد — للمحاسب أو admin/executive. بيكتب قيد تحصيل معتمد في الدفتر (مصدر المستحق الوحيد).
 function approve(no, input, u) {
   ensure();
@@ -250,6 +275,8 @@ function approve(no, input, u) {
     D.audit(WHO(u), 'payment_receipt_approve', 'payment_receipts', v.receipt_no, { client: v.client_id, amount: v.amount, ledger: ledgerCode, method: v.method, penalty_ref: v.penalty_ref || null });
   });
   D.bump();
+  // الإشعار بعد ما القيد اتكتب (التحصيل بقى رقم حقيقي) — مش قبل الاعتماد.
+  try { notifyCollected(view(v.receipt_no) || v, u); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'paymentreceipts.js:approve.notify' }); }
   return view(v.receipt_no);
 }
 
