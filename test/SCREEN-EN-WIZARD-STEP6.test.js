@@ -44,7 +44,7 @@ async function render(lang) {
   await new Promise((r) => setTimeout(r, 450));
   const dict = await run('!!(typeof L10N!=="undefined" && L10N.dict)');
   const text = await run(`String(document.body.textContent || '')`);
-  return { text: String(text), dict, lang: await run('L10N.lang') };
+  return { text: String(text), dict, lang: await run('L10N.lang'), tr: (x) => run('tr(' + JSON.stringify(String(x)) + ')') };
 }
 
 (async () => {
@@ -63,7 +63,14 @@ async function render(lang) {
   t('٨ب) «مقدم 10٪» بقت down payment', /10% down payment/.test(plain), plain.slice(-200));
   t('٩) الأزرار إنجليزي', /Back/.test(en.text) && /Start the request/.test(en.text), en.text.slice(0, 800));
 
+  // WIZ-NUM-LABEL: ليبلات الويزارد بتيجي «2. مكان التحميل *» — الرقم والنقطة والعلامة جزء من النص.
+  //   المحرك لازم يترجم النص ويسيب الرقم والعلامة زي ما هما.
+  t('١١) محرك الترجمة بيترجم ليبل مرقّم بعلامة إجباري', en.tr('2. مكان التحميل *') === '2. Loading place *', en.tr('2. مكان التحميل *'));
+  t('١٢) وبيعملها مع أي رقم', en.tr('3. مكان التفريغ *') === '3. Unloading place *', en.tr('3. مكان التفريغ *'));
+  
+
   const ar = await render('ar');
+  t('١٢) العربي مايتغيّرش في وضع ar', ar.tr('2. مكان التحميل *') === '2. مكان التحميل *', ar.tr('2. مكان التحميل *'));
   t('١٠) النسخة العربية لسه عربي', /مراجعة وإرسال/.test(ar.text) && /أوافق على شروط الدفع قبل إرسال الطلب/.test(ar.text), ar.text.slice(0, 300));
 
   console.log('\nSCREEN-EN-WIZARD-STEP6: ' + pass + ' ✓ / ' + fail + ' ✗');

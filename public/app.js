@@ -430,6 +430,11 @@ function edgeSep(key) {
 function normKey(s) { return String(s).replace(/\s+/g, ' ').trim().replace(/[.:؛،!؟]+$/, '').trim(); }
 function tr(s) {
   if (L10N.lang === 'ar' || s == null || !L10N.dict) return s; const str = String(s); if (!AR_RE.test(str)) return str;
+  // WIZ-NUM-LABEL (١ يناير ٢٠٢٧): ليبلات الويزارد بتيجي «2. مكان التحميل *» — الرقم والنقطة جزء من
+  //   النص، فالمفتاح مايتلاقاش والليبل يفضل عربي. بنفصل الرقم، نترجم الباقي، ونرجّع الرقم زي ما هو.
+  { const m = /^(\d+\.\s*)([\s\S]+)$/.exec(str); if (m && AR_RE.test(m[2])) return m[1] + tr(m[2]); }
+  // WIZ-REQ-MARK: علامة الإجباري « *» جزء من نص الليبل — بنفصلها ونترجم الباقي ونرجّعها
+  { const m = /^([\s\S]*?)(\s*\*)$/.exec(str); if (m && m[1] && AR_RE.test(m[1])) { const r = tr(m[1]); if (!AR_RE.test(r)) return r + m[2]; } }
   const hit = L10N.memo.get(str); if (hit !== undefined) return hit;
   const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) { const nk = normKey(key); if (nk !== key) out = look(nk); } if (out === undefined) out = compound(key, 0); if (out === undefined) out = edgeSep(key);
   if (out === undefined) { L10N.miss.add(key); out = key; }
