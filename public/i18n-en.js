@@ -19920,7 +19920,7 @@ window.I18N_EN={
   "بوليصة {no}":"Waybill {no}",
   "بوليصة الشحن {no}":"Waybill {no}",
   "تم تنفيذ {n} رحلة":"{n} trips completed",
-  "مطلوب {n} شاحنة":"{n} trucks needed",
+  "مطلوب {n} شاحنة":"{n} truck(s) needed",
   "السعر ({cur}) *":"Price ({cur}) *",
   "تقبل السعر المعروض {amt} للشاحنة على رحلة {trip}؟":"Accept the offered price {amt} per truck on the trip {trip}?",
   "تقبل سعر العميل {amt} للشاحنة على {trip}؟":"Accept the client price {amt} per truck on {trip}?",
