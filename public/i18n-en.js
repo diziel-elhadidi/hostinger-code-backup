@@ -20574,5 +20574,10 @@ window.I18N_EN={
   "{} طن للعربية":"{} tons for the truck",
   "شحنتين":"2 shipments",
   "شحنة":"shipment",
-  "شحنات":"shipments"
+  "شحنات":"shipments",
+  "يتحمل التخليص:":"Clearance on:",
+  "المؤكد:":"Confirmed:",
+  "مقدم {}٪":"{}% down payment",
+  "مقدم {}%":"{}% down payment",
+  "مقدم {}٪ · ":"{}% down payment · "
 };
