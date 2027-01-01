@@ -77,11 +77,19 @@ function byParty(arg) {
   const rows = [...m.values()].map((e) => {
     const p = par.get(e.party) || {};
     // UI-098: العرض من مكان واحد — pct.js. rate_text نسبة مئوية جاهزة، و rate فضلت زي ما هي للتوافق.
-    return Object.assign(e, { tax_no: p.tax_no || p.national_id || '', rate: e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null, rate_text: PCTX.pctText(e.base > 0 ? e.vat / e.base : null, 1) });
+    // VAT-RATE-IS-CONFIGURED (١ يناير ٢٠٢٧، أمر main): التقرير كان بيعرض **النسبة الفعلية** (vat ÷ base)
+    //   فطلعت ١٤٫٤٪ بدل ١٤٪ — لأن في فواتير الـVAT فيها محسوب على وعاء أوسع من base المسجّل.
+    //   النسبة المعروضة = **المعدل المُعرَّب** (settings.vat_rate)؛ والفرق بينه وبين الفعلي بيظهر
+    //   في effective_rate للمراجعة بدل ما يتخفي جوه تقريب.
+    const _cfgRate = N((c.S || {}).vat_rate);
+    return Object.assign(e, { tax_no: p.tax_no || p.national_id || '', rate: _cfgRate > 0 ? _cfgRate : (e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null), effective_rate: e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null, rate_text: PCTX.pctText(_cfgRate > 0 ? _cfgRate : (e.base > 0 ? e.vat / e.base : null), 1) });
   }).sort((x, y) => y.vat - x.vat);
   const t = rows.reduce((s, r) => ({ clients: s.clients + 1, invoices: s.invoices + r.invoices, base: round2(s.base + r.base), vat: round2(s.vat + r.vat) }), { clients: 0, invoices: 0, base: 0, vat: 0 });
-  t.rate = t.base > 0 ? Math.round((t.vat / t.base) * 1000) / 10 : null;
-  t.rate_text = PCTX.pctText(t.base > 0 ? t.vat / t.base : null, 1);   // UI-098
+  // نفس القاعدة على الإجمالي: المعدل المُعرَّب للعرض، والفعلي في effective_rate
+  const _cfgRateT = N((c.S || {}).vat_rate);
+  t.effective_rate = t.base > 0 ? Math.round((t.vat / t.base) * 1000) / 10 : null;
+  t.rate = _cfgRateT > 0 ? _cfgRateT : t.effective_rate;
+  t.rate_text = PCTX.pctText(t.rate, 1);   // UI-098
   return { currency: cur, currencies: curs, period: per || null, from: from || null, to: to || null, rows, totals: t };
 }
 // ضريبة الخصم والتحصيل: كل قيد خصم ضريبي في الحسابات (type) مجمّع بالربع، وما اتسدد أو اتسوّى منه (rows). للموردين: مستحق علينا للمصلحة. للعملاء: رصيد لنا عند المصلحة
