@@ -120,4 +120,18 @@ if (APPLY) {
   out.pass_file = Object.keys(creds).length ? PASS_FILE : null;
   try { D.bump(); } catch (e) {}
 }
+// ---------- PAYGATE-DEFAULT-MODE-MISMATCH: مفاتيح البوابات الإلزامية تتكتب صريح في أي seed ----------
+// السبب: البوابة بترجع لافتراضي الكود لما المفتاح غايب، فالبيئة اللي المفتاح فيها غايب بتشتغل
+// بسلوك مختلف في صمت. القايمة في gatekeys.js والفحص على السيرفر ~/prod-deploy/gate-settings-check.js.
+{
+  const GK = require("../gatekeys");
+  const gk = GK.check(D.db);
+  out.gate_keys_before = { missing: gk.missing, invalid: gk.invalid };
+  if (gk.missing.length && !APPLY) out.planned.push("settings:gate_keys=" + gk.missing.join(","));
+  if (APPLY) {
+    out.gate_keys_written = GK.ensure(D.db).written;
+    const after = GK.check(D.db);
+    out.gate_keys_after = { ok: after.ok, missing: after.missing };
+  }
+}
 console.log(JSON.stringify(out, null, 1));

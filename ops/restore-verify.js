@@ -2,8 +2,12 @@
 // 387.5 — استرجاع نسخة على بيئة منفصلة + مقارنة الهاشات. قراءة من النسخة، كتابة في بيئة الاسترجاع بس.
 // الاستخدام: node ops/restore-verify.js --from <ملف النسخة> [--dest <مسار>] [--force] [--json-out <مسار>]
 // ممنوع يلمس قاعدة الشغل: بيرفض أي مسار جوه domains/ أو أي مسار بيساوي قاعدة اللايف.
+// PAYGATE-DEFAULT-MODE-MISMATCH (١ يناير ٢٠٢٧): القاعدة المسترجعة لازم تكون فيها مفاتيح البوابات
+//   الإلزامية مكتوبة صريح (gatekeys.js). ناقصة = رفض، مش افتراض قيمة — عشان ما نشغّلش نسخة
+//   بسلوك مختلف في صمت.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), os = require('node:os');
 const { DatabaseSync } = require('node:sqlite');
+const GK = require('../gatekeys');
 
 const HOME = os.homedir();
 const ENV_DIR = process.env.DZ_RESTORE_ENV || path.join(HOME, 'restore-env');
@@ -40,6 +44,19 @@ function scan(file) {                                   // بصمة المحتو
   } finally { db.close(); }
 }
 
+// بوابات: مفتاح إلزامي غايب = النسخة مرفوضة (مش افتراض قيمة)
+function gateCheck(file) {
+  let db = null;
+  try {
+    db = new DatabaseSync(file, { readOnly: true });
+    const r = GK.check(db);
+    r.effective = GK.effective(db);
+    return r;
+  } catch (e) {
+    return { ok: false, missing: [], invalid: [], values: {}, error: String((e && e.message) || e) };
+  } finally { try { if (db) db.close(); } catch (e) { } }
+}
+
 const t0 = Date.now();
 fs.mkdirSync(path.dirname(absDest), { recursive: true, mode: 0o700 });
 const tmp = absDest + '.tmp-' + crypto.randomBytes(4).toString('hex');
@@ -48,18 +65,22 @@ fs.renameSync(tmp, absDest); fs.chmodSync(absDest, 0o600);
 for (const s of ['-wal', '-shm']) { try { fs.unlinkSync(absDest + s); } catch {} }
 
 const src = scan(FROM), dst = scan(absDest);
+const gate = gateCheck(absDest);
 const diff = [];
 for (const t of new Set([...Object.keys(src.counts), ...Object.keys(dst.counts)])) if ((src.counts[t] || 0) !== (dst.counts[t] || 0)) diff.push({ table: t, from: src.counts[t] || 0, to: dst.counts[t] || 0 });
 const result = {
   at: new Date().toISOString(), from: FROM, dest: absDest, ms: Date.now() - t0,
   integrity_ok: dst.ok, fp_src: src.fp, fp_dest: dst.fp, fp_match: src.fp === dst.fp,
   tables_src: src.tables.length, tables_dest: dst.tables.length, row_diffs: diff, counts: dst.counts,
-  verdict: dst.ok && src.fp === dst.fp && diff.length === 0 ? 'نجح' : 'فشل'
+  gate_keys_ok: gate.ok, gate_keys_missing: gate.missing, gate_keys_invalid: gate.invalid, gate_values: gate.values,
+  verdict: dst.ok && src.fp === dst.fp && diff.length === 0 && gate.ok ? 'نجح' : 'فشل'
 };
 const permsBad = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { const m = fs.statSync(p).mode & 0o777; if (m !== 0o600) permsBad.push({ path: p, mode: m.toString(8) }); } } })(ENV_DIR);
 result.perms_not_600 = permsBad;
 
+if (!gate.ok) console.error('رفض: مفتاح بوابة إلزامي مش مكتوب صريح في القاعدة المسترجعة: ' + JSON.stringify(gate.missing) + (gate.error ? ' (' + gate.error + ')' : ''));
+
 if (OUT) { fs.writeFileSync(OUT, JSON.stringify(result, null, 1), { mode: 0o600 }); }
-console.log(JSON.stringify({ verdict: result.verdict, fp_match: result.fp_match, integrity_ok: result.integrity_ok, tables: result.tables_dest, row_diffs: diff.length, perms_not_600: permsBad.length, ms: result.ms, fp: result.fp_dest.slice(0, 16), dest: result.dest }, null, 1));
+console.log(JSON.stringify({ verdict: result.verdict, fp_match: result.fp_match, integrity_ok: result.integrity_ok, tables: result.tables_dest, row_diffs: diff.length, perms_not_600: permsBad.length, gate_keys_ok: gate.ok, gate_keys_missing: gate.missing, ms: result.ms, fp: result.fp_dest.slice(0, 16), dest: result.dest }, null, 1));
 process.exit(result.verdict === 'نجح' ? 0 : 1);
