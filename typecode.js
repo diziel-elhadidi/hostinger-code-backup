@@ -64,6 +64,9 @@ const ALIASES = {
   'نقل ربع': 'quarter', 'جامبو': 'jumbo', 'فرداني': 'single', 'رأس': 'head', 'ديل': 'daycab',
   'ونش / رافعة': 'crane', 'ونش': 'crane', 'أخرى': 'other', 'اخري': 'other',
   'جرار': 'jarar', 'جرار (فرداني + مقطورة)': 'jarar',
+  // TRUCK-LIST-SEVEN (قرار محمد ١ يناير ٢٠٢٧ عبر main): القايمة المسعّرة بقت سبعة أسماء قصيرة،
+  //   والمرادفات القديمة (تريلا/جرار/ترلة) تفضل داخلية بس — مش ظاهرة في اختيار العميل.
+  'ستائر': 'curtain', 'جوانب': 'box', 'مسطح': 'flatbed', 'كونتر صب': 'container', 'لوبيد': 'lowbed',
 };
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').toLowerCase();
 
