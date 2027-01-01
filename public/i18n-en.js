@@ -20224,5 +20224,19 @@ window.I18N_EN={
   "اتسجل برقم":"Recorded with number",
   "بالوزن (كيلو)":"By weight (kilogram)",
   "حصل خطأ غير متوقع — جرّب تاني.":"Something went wrong — try again.",
-  "التسجيل ماحصلش — جرّب تاني، ولو المشكلة فضلت كلّمنا على الواتساب.":"Signup did not go through — try again, and if it keeps failing message us on WhatsApp."
+  "التسجيل ماحصلش — جرّب تاني، ولو المشكلة فضلت كلّمنا على الواتساب.":"Signup did not go through — try again, and if it keeps failing message us on WhatsApp.",
+  "اكتب اسمك — إجباري.":"Enter your name — required.",
+  "الاسم قصير — اكتب الاسم كامل (٣ حروف على الأقل).":"Name is too short — enter your full name (at least 3 letters).",
+  "اكتب إيميلك — كود التفعيل بيتبعت عليه.":"Enter your email — the activation code is sent to it.",
+  "الإيميل مش صحيح — اكتبه بالشكل name@gmail.com.":"Email is not valid — write it like name@gmail.com.",
+  "اكتب رقم موبايلك — ده اسم المستخدم اللي هتدخل بيه.":"Enter your mobile number — it is the username you sign in with.",
+  "رقم الموبايل لازم ١١ رقم ويبدأ بـ01 — مثال: 01012345678.":"Mobile number must be 11 digits starting with 01 — example: 01012345678.",
+  "اكتب كلمة المرور.":"Enter your password.",
+  "كلمة المرور {n} حرف على الأقل.":"Password must be at least {n} characters.",
+  "أعد كتابة كلمة المرور.":"Type the password again.",
+  "كلمتين المرور مش زي بعض.":"The two passwords do not match.",
+  "اختار صفتك: شركة أم فرد.":"Choose whether you are a company or an individual.",
+  "الرقم القومي لازم ١٤ رقم — اللي اتكتب {n} رقم.":"National ID must be 14 digits — you entered {n}.",
+  "اكتب المحافظة والمنطقة التي ستعمل فيها.":"Enter the governorate and area you will work in.",
+  "لازم توافق على الشروط والأحكام وسياسة الخصوصية.":"You must agree to the terms and privacy policy."
 };
