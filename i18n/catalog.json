@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2173,
-   "ui": 95348,
+   "err": 2176,
+   "ui": 95383,
    "enum": 1
   },
   "counts": {
-   "total": 20965,
-   "error": 2118,
-   "ui": 17867,
+   "total": 21003,
+   "error": 2121,
+   "ui": 17902,
    "enum": 181
   }
  },
@@ -104599,6 +104599,16 @@
   "ui.95380": {
    "ar": "الرصيد الافتتاحي من دفتر الخزينة. إن نزل الرصيد التراكمي تحت حد الأمان فهذا الشهر يحتاج تمويلًا أو تحصيلًا أسرع.",
    "en": "The opening balance comes from the cashbook. If the running balance falls below the safety floor, that month needs funding or faster collection.",
+   "src": "ui"
+  },
+  "ui.95381": {
+   "ar": "موضوع المناقصة (إنجليزي)",
+   "en": "Tender subject (English)",
+   "src": "ui"
+  },
+  "ui.95382": {
+   "ar": "الجهة الطالبة (إنجليزي)",
+   "en": "Issuing authority (English)",
    "src": "ui"
   }
  }
