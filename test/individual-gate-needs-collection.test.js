@@ -14,10 +14,16 @@ const eq = (g, w, l) => ok(Math.abs((+g) - (+w)) <= 0.011, l, `متوقع ${w} �
 const same = (g, w, l) => ok(String(g) === String(w), l, `متوقع ${w} · طلع ${g}`);
 
 const stub = (rel, exports) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
-const ledRows = [{ operation: 'OP-PAID', offer: 'OF-OP-PAID', net: 1000, currency: 'جنيه' }];   // تحصيل معتمد على النقلة المدفوعة بس
+// صفوف الدفتر — بنفس شكل الصف الحقيقي (نوع + اعتماد + إلغاء)، والـstub بيرشّح زي استعلام البوابة بالظبط.
+const ledRows = [
+  { operation: 'OP-PAID', offer: 'OF-OP-PAID', net: 1000, currency: 'جنيه', type: 'تحصيل من عميل', review: 'معتمد', void: null },
+  // camt بيقول ٥٠٠٠ والليدجر ٥٠٠ — البوابة تمشي على الليدجر وتسجل الفرق
+  { operation: 'OP-CAMT-HIGH', offer: 'OF-OP-CAMT-HIGH', net: 500, currency: 'جنيه', type: 'تحصيل من عميل', review: 'معتمد', void: null },
+];
+const audits = [];
 stub('../db', {
-  db: { prepare: () => ({ get: () => null, all: () => ledRows.slice(), run: () => ({}) }), exec: () => {} },
-  getSettings: () => ({}), setSetting: () => {}, audit: () => {}, noTest: () => '', now: () => '2026-12-25T09:00:00Z',
+  db: { prepare: () => ({ get: () => null, all: (...a) => ledRows.filter((r) => r.operation === a[0] || (r.offer === a[1] && !r.operation)), run: () => ({}) }), exec: () => {} },
+  getSettings: () => ({}), setSetting: () => {}, audit: (u, a, e, c, d) => audits.push({ u, a, e, c, d }), noTest: () => '', now: () => '2026-12-25T09:00:00Z',
 });
 stub('../paysched', { pcts: () => [10, 50, 40] });          // العربون ١٠٪ — من paysched (مصدر واحد)
 stub('../scope', { moneyBoss: () => false });
@@ -31,6 +37,7 @@ const ops = new Map([
   ['OP-FACTORY', op('OP-FACTORY', 'مصنع', 0, 'C-FULL')],   // «مصنع» مش إعفاء تلقائي
   ['OP-EMPTY', op('OP-EMPTY', '', 0)],
   ['OP-PAID', op('OP-PAID', 'فرد', 1000)],
+  ['OP-CAMT-HIGH', op('OP-CAMT-HIGH', 'فرد', 5000)],   // camt أعلى من الليدجر (٥٠٠)
 ]);
 // قرار محمد ٢٨ ديسمبر (282241170): الإعفاء = «شركة» **+ توثيق ١٠٠٪** (docscore) — الفئة لوحدها مش كفاية.
 stub('../docscore', { partyScoreOf: (c) => (c === 'C-FULL' ? { pct: 100, missing: [] } : c === 'C-PART' ? { pct: 60, missing: ['سجل تجاري'] } : null) });
@@ -67,9 +74,18 @@ const em = PG.checkMove('OP-EMPTY', comp);
 ok(em.ok === false, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: العميل بفئة فاضية بيدفع (الفاضي مش إعفاء)', JSON.stringify(em));
 eq(em.required, 1000, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الفئة الفاضية عربونها ١٠٠٠ زي الفرد');
 
-// ٤) الفرد اللي دفع العربون: البوابة بتفتح
+// ٤) الفرد اللي دفع العربون: البوابة بتفتح — من رقم الليدجر
 const paid = PG.checkMove('OP-PAID', comp);
 ok(paid.ok === true, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الفرد اللي عليه تحصيل معتمد ١٠٠٠ بيعدي', JSON.stringify(paid));
+eq(paid.collected, 1000, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: المتحصل المقروء = رقم الليدجر (١٠٠٠)');
+
+// ٤-ب) camt أعلى من الليدجر: البوابة ما تتفتحش على الرقم الأعلى (fail-closed) والفرق يتسجل
+const high = PG.checkMove('OP-CAMT-HIGH', comp);
+ok(high.ok === false, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: camt أعلى من الليدجر ما بيفتحش البوابة', JSON.stringify(high));
+eq(high.collected, 500, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: البوابة حسبت ٥٠٠ (الليدجر) مش ٥٠٠٠ (camt)');
+eq(high.missing, 500, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الناقص ٥٠٠ على رقم الليدجر');
+{ const mm = audits.filter((a) => a.a === 'camt_mismatch');
+  ok(mm.length === 1 && mm[0].d.camt === 5000 && mm[0].d.ledger === 500, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الفرق متسجل camt_mismatch بالمبلغين', JSON.stringify(mm[0] && mm[0].d)); }
 
 // ٥) المصدر: التحصيل من الدفتر المعتمد (نفس تعريف paygate الواحد) — مفيش تعريف تاني
 const SRC = require('node:fs').readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');

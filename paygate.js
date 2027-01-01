@@ -298,13 +298,17 @@ function checkMove(opCode, comp) {
   //   اتشال. الأساس بيتقرا من نفس الرقم اللي اتفحص فوق.
   const base = num(o.client_price);
   const paid = paidFor(comp, opCode);
-  // INDIVIDUAL-GATE-NEEDS-COLLECTION (١ يناير ٢٠٢٧): «دفع وبرضه ممنوع يتحرك» — البوابة كانت بتاخد المتحصل
-  //   من استعلام الليدجر لوحده. التحصيل على النقلة موجود كمان في الصف المحسوب (`camt` = مجموع تحصيلات
-  //   العميل على النقلة، من نفس الليدجر) فبناخد الأكبر — رقمين من نفس المصدر، ومفيش مبلغ بيتخترع.
-  //   (التيستات بتسمّي الحقل `collected`.)
+  // INDIVIDUAL-GATE-NEEDS-COLLECTION (١ يناير ٢٠٢٧): المصدر الوحيد للمتحصل = استعلام الليدجر المعتمد.
+  //   قرار main بعد مراجعة كلود: **ممنوع Math.max** — لو الصف المحسوب (`camt`) أقدم/أعلى من الحقيقة،
+  //   الأكبر بيفتح بوابة فلوس على نقلة مش مدفوعة (fail-open). الاختلاف بيتسجل (`camt_mismatch` بالمبلغين)
+  //   والبوابة بتمشي على رقم الليدجر بس (fail-closed).
   const _rowCollected = num(o.collected != null ? o.collected : o.camt);
-  const _collected = Math.max(num(paid.collected), _rowCollected);
-  const paidAll = Object.assign({}, paid, { collected: _collected });
+  if (Math.abs(_rowCollected - num(paid.collected)) > 0.009) {
+    const _d = { camt: r2(_rowCollected), ledger: r2(num(paid.collected)), diff: r2(_rowCollected - num(paid.collected)) };
+    try { D.audit('system', 'camt_mismatch', 'operations', String(opCode), _d); }
+    catch (e) { try { require('./auditfail').write({ action: 'camt_mismatch', entity: 'operations', entity_id: String(opCode), detail: _d }, e); } catch (x) { } }
+  }
+  const paidAll = paid;
   const req = requiredMove(comp, opCode);
   // MERGE-SAFE-FINITE (٢٨ ديسمبر ٢٠٢٦): أي رقم مش منتهي (NaN/undefined) من حساب العربون أو المتحصل
   // = «مش عارف» ⇒ مقفول برسالة الحساب (COMPUTE_FAILED)، **مش** رسالة «ناقص ديبوزيت» ولا قفل دايم.
