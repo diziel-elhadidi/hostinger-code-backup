@@ -3057,7 +3057,15 @@ async function apiInner(req, res, url) {
   if (!_sideOk && u.role === PT.ROLE && !_isOwnerAcct && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'me', 'account', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'terms', 'uploads', 'load-board', 'training', 'client-errors', 'docscore', 'webauthn', 'radar', 'party-docs', 'client-docs', 'contacts', 'invite-links', 'attachments'].includes(p[0])   /* DOC-UPLOAD-PORTAL-403 (٣٠ ديسمبر ٢٠٢٦): extras.js:314 بيسند رفع البوابة (صور على طلباته هو)، وبوابة الرول هنا كانت بتمنعه قبل ما يوصل — ٤٠٣ «هذه الشاشة غير متاحة لنوع حسابك بوابة» */   /* UI-144: البصمة لكل دور (قاعدة محمد) — تسجيل البصمة للعميل بجلسة سارية بس */ && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (!_sideOk && u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'terms', 'uploads', 'docs', 'training'].includes(p[0])) throw permErr(p, u.role);
-  if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa', 'terms'].includes(p[0])) throw forbid('حسابك ما زال بانتظار مراجعة الشركة. سيُفعّل بمجرد المراجعة.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
+  // APPLICANT-GETS-COMPLETE-CTA-NOT-409 (١ يناير ٢٠٢٧، قرار main): البوابة دي هي اللي بتوقف المتقدّم
+  //   فعلًا (مش NO_PARTY — ده لحساب بوابة طرفه ضاع، وده عيب تاني). الرسالة كانت صح بس من غير مخرج:
+  //   المستخدم يعرف إنه «بانتظار المراجعة» ومش عارف يعمل إيه. بقى الرد فيه complete_signup + مسار الاستكمال
+  //   عشان الشاشة تفتحله خطوة الاستكمال بدل ما تقف. مفيش تخفيف للبوابة: نفس المنع بالحرف.
+  if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa', 'terms'].includes(p[0])) {
+    const _e = forbid('حسابك ما زال بانتظار مراجعة الشركة. سيُفعّل بمجرد المراجعة — كمّل بياناتك من شاشة استكمال التسجيل.');
+    _e.code = 'SIGNUP_INCOMPLETE'; _e.extra = { complete_signup: true, next: '/#/signup/complete' };
+    throw _e;
+  }       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
   // وكيل ديزل: صفحته بس
   if (!_sideOk && u.role === AG.ROLE && !['password', 'agent', 'legal', 'terms'].includes(p[0]) && !CAR_SELF(p)) throw permErr(p, u.role);
   if (await require('./personsapi').route({ req, res, p, method, u, send, readBody, bad, forbid, nf, url })) return;   // personsapi-hook
