@@ -42,7 +42,8 @@ ok('GATES-187 الرسالة مفيهاش سعر عربية ولا تأمين و
 
 console.log('== GATES-187: الراوت بينادي الدالة ومفيش مقارنة نص ==');
 const PORTAL = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
-ok('GATES-187 راوت الموافقة على التسوية بينادي canApproveSettlement', /settle-ok[\s\S]{0,1200}canApproveSettlement\(o\)/.test(PORTAL));
+// POD-MISSING-TWO-SOURCES: الراوت بينده الدالة بسجل التسليم كمان — التوقع القديم كان وسيط واحد بس.
+ok('GATES-187 راوت الموافقة على التسوية بينادي canApproveSettlement', /settle-ok[\s\S]{0,1200}canApproveSettlement\(o[,)]/.test(PORTAL));
 ok('GATES-187 المقارنة النصية القديمة اتشالت من الراوت', !/الموافقة على التسوية تُفتح بعد تسليم الشحنة/.test(PORTAL));
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
