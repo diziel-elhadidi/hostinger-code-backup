@@ -244,6 +244,19 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             } catch (e3) { _evOut = null; try { require('./auditfail').write({ action: 'web_stage_map_failed', entity: 'operations', entity_id: cur.code, detail: { stage: _stMap } }, e3); } catch (x) { } }
             if (_evOut) {
               try { D.audit(u.username, 'stage_event', 'operations', cur.code, { stage: _stMap, kind: 'stage', action: 'ok', via: 'web_legacy_status' }); D.bump(); } catch (e4) { }
+              // TRIP-06/TRIP-10 (٢ يناير ٢٠٢٧): الحدث كان بيتكتب في driver_stage_events بس، ومرحلة المكتب
+              //   (op_stage_events) وحالة النقلة ماكانوش بيتحركوا — فالسواق يسجّل «اتحركت» والنقلة تفضل زي ما هي
+              //   في شاشة الأوبريشن والتتبع. بقى: نفس اللي المسار القديم بيعمله (stages.rec + تحديث الحالة)،
+              //   بشرط عدم التكرار (لو المرحلة متسجلة بالفعل مش بنكتبها تاني).
+              try {
+                const SGm = require('./stages');
+                const _oS = _DSE.OFFICE_STAGE_OF ? _DSE.OFFICE_STAGE_OF[_stMap] : null;
+                if (_oS && !SGm.has(cur.code, _oS)) SGm.rec(cur.code, _oS, { user: u.username, role: u.role, lat: null, lng: null, reason: 'من مسار أحداث المراحل (web)' });
+              } catch (e5) { try { require('./auditfail').write({ action: 'stage_office_sync_failed', entity: 'operations', entity_id: cur.code }, e5); } catch (x) { } }
+              { const _to2 = STAGES[STAGES.indexOf(cur.status) + 1];
+                if (_to2 && _to2 !== cur.status && ['تم التحميل', 'في الطريق', 'تم التسليم'].includes(_to2)) {
+                  try { D.tx(() => D.update('operations', cur.code, { status: _to2 }, u.username)); } catch (e6) { }
+                } }
               return send(res, _evOut.status, _evOut.json), true;
             }
           }
