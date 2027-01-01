@@ -311,7 +311,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var rr = el('div', { class: 'tf-row', style: 'margin-top:8px' });
     var bSet = el('button', { class: 'btn ghost' }, d.policy.review_code ? 'تغيير الكود الثابت' : 'تعيين كود ثابت');
     bSet.onclick = function () {
-      ask({ title: 'كود المراجعة الثابت', desc: 'من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر تاني في أي شاشة.', password: true, newcode: true, ok: 'حفظ' })
+      ask({ title: 'كود المراجعة الثابت', desc: 'من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر آخر في أي شاشة.', password: true, newcode: true, ok: 'حفظ' })
         .then(function (v) { if (!v) return; api('twofa-admin/review-code', { method: 'POST', body: { account_password: v.account_password, code: v.newcode } }).then(function () { toast('اتحفظ'); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
     };
     rr.appendChild(bSet);
@@ -366,7 +366,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
             .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/recovery', v).then(function (r) { showAdminCodes(r.recovery, u.username); loadAdmin(); }); });
         }));
         cell.appendChild(btnSm('إيقاف', function () {
-          ask({ title: 'إيقاف التحقق لـ ' + u.username, desc: 'هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.', password: true, reason: true, ok: 'إيقاف', danger: true })
+          ask({ title: 'إيقاف التحقق لـ ' + u.username, desc: 'هيتقفل التحقق على الحساب ويترجع للمهلة آخر. السبب إجباري وبيتسجل.', password: true, reason: true, ok: 'إيقاف', danger: true })
             .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/disable', v).then(function () { toast('اتوقف'); loadAdmin(); }); });
         }, 'danger'));
       }

@@ -510,7 +510,7 @@ async function route(ctx) {
   }
   if (method === 'POST' && p[1] === 'override') {
     const isOwnerU = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
-    if (OVERRIDE_ROLES.indexOf(String(u.role || '')) < 0 && !isOwnerU) throw forbid('تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس');
+    if (OVERRIDE_ROLES.indexOf(String(u.role || '')) < 0 && !isOwnerU) throw forbid('تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة فقط');
     const b = (await readBody(req, 8000)) || {};
     const code = String(b.code || '').trim().toUpperCase();
     const stage = String(b.stage || '').trim();

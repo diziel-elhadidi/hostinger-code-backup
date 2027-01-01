@@ -149,7 +149,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     (codes || []).forEach(function (c) { pre.appendChild(el('span', { text: c })); });
     main.appendChild(el('div', { class: 'card', style: 'padding:18px' },
       el('h2', { text: 'أكواد الاسترجاع', style: 'margin:0 0 6px' }),
-      el('p', { style: 'margin:0 0 10px' }, el('b', { text: 'هذه المرة الوحيدة التي ستظهر فيها. انسخها وخزّنها في مكان آمن.' })),
+      el('p', { style: 'margin:0 0 10px' }, el('b', { text: 'هذه المرة الوحيدة التي ستظهر بها. انسخها وخزّنها في مكان آمن.' })),
       el('p', { class: 'muted', text: (note || '') + ' كل كود يشتغل مرة واحدة بس.' }),
       pre,
       el('div', { style: 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap' },

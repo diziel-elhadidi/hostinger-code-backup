@@ -433,7 +433,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
     const op = D.db.prepare('SELECT status FROM operations WHERE id=?' + D.noTest('operations')).get(r.operation_id);
     if (op && op.status === 'ملغاة') { logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'denied', ip }); throw forbid('النقلة ملغية'); }
     // 2026-12-15 (قرار محمد): الإذن يُقفل وحده أول ما تُقفل النقلة — لا مؤقت ثابت
-    if (op && (require('./meta').CLOSED_STAGES || []).includes(String(op.status || ''))) { D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id); logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'trip_closed', ip }); throw forbid('النقلة خلصت — الإذن اتقفل. اطلب المستند تاني بسبب وموافقة جديدة.'); }
+    if (op && (require('./meta').CLOSED_STAGES || []).includes(String(op.status || ''))) { D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id); logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'trip_closed', ip }); throw forbid('النقلة خلصت — الإذن اتقفل. اطلب المستند آخر بسبب وموافقة جديدة.'); }
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(r.attachment_id);
     if (!a) { logRow({ request_id: id, user_id: u.id, role: u.role, action: 'corrupt', ip }); return reply(422, { error: 'المستند غير موجود — أعد الرفع' }); }
     const fs = require('node:fs'), px = require('node:path');

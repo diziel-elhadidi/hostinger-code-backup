@@ -89,7 +89,7 @@ function start(opts) {
   });
   audit('owner-recovery', 'owner_recovery_requested', { request: Number(id), ip: ip, activate_at: activate, delay_hours: DELAY_HOURS });
   notifyAll('طلب استرجاع حساب المالك', 'فيه طلب استرجاع لحساب المالك من ' + ip + '. مش هيتفعّل قبل ' + activate + '. لو مش انت، ألغِ الأكواد فورًا من الإعدادات.');
-  return { ok: true, request: Number(id), activate_at: activate, delay_hours: DELAY_HOURS, note: 'الاسترجاع مابيتفعّلش قبل ٢٤ ساعة، ومحتاج كود تاني وقت التفعيل.' };
+  return { ok: true, request: Number(id), activate_at: activate, delay_hours: DELAY_HOURS, note: 'الاسترجاع مابيتفعّلش قبل ٢٤ ساعة، ومحتاج كود آخر وقت التفعيل.' };
 }
 
 // التفعيل: بعد ٢٤ ساعة + كود تاني غير مستخدم + كلمة سر جديدة سليمة

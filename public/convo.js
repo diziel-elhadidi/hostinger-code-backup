@@ -110,7 +110,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       wrap.append(h('div', { class: 'cv-card' },
         h('div', { class: 'h' }, h('b', {}, 'قرار رقم ', h('span', { class: 'cv-code', dir: 'ltr' }, esc(meta.code || DEC))), h('span', { class: 'cv-st wait' }, esc(meta.state || 'مفتوح'))),
         h('div', { style: 'font-size:13px;color:var(--ink);line-height:1.7' }, esc(meta.title)),
-        h('div', { class: 'cv-meta' }, 'المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش فيه')));
+        h('div', { class: 'cv-meta' }, 'المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش يوجد')));
       return wrap;
     }
     if (m.kind === 'proof') {

@@ -216,7 +216,7 @@ for (const [c, t] of [['frozen', 'INTEGER NOT NULL DEFAULT 0'], ['frozen_ver', '
 for (const [c, t] of [['decision_id', 'INTEGER'], ['decision_txt', 'TEXT']]) if (!D.db.prepare('PRAGMA table_info(dev_plan_hist)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE dev_plan_hist ADD COLUMN ${c} ${t}`);
 D.db.exec('CREATE TABLE IF NOT EXISTS dev_plan_log (id INTEGER PRIMARY KEY AUTOINCREMENT, plan_id INTEGER NOT NULL, at TEXT NOT NULL, by TEXT, action TEXT NOT NULL, ver INTEGER, detail TEXT, reason TEXT, decision_id INTEGER, decision_txt TEXT, snapshot TEXT)');
 function decisionOf(b, bad) {   // لازم قرار موجود وساري في سجل القرارات، وإلا ما يتحفظش التعديل
-  require('./sysdec'); const id = Math.round(+(b && b.decision_id)); if (!(id > 0)) throw bad('لازم تختار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة');
+  require('./sysdec'); const id = Math.round(+(b && b.decision_id)); if (!(id > 0)) throw bad('يجب أن اختيار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة');
   const r = D.db.prepare('SELECT id,decided_on,msg_no,title,status FROM sys_decisions WHERE id=?').get(id); if (!r) throw bad('القرار المرجعي غير موجود في سجل القرارات');
   if (r.status !== 'ساري') throw bad('القرار المرجعي ده ' + r.status + ': اختار قرار ساري'); return { id: r.id, txt: `#${r.id} · ${r.decided_on} · ${r.msg_no || ''} · ${r.title}`.slice(0, 300) };
 }
