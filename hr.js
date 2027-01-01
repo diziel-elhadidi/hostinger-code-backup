@@ -305,7 +305,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[2] && p[3] === 'void') {
       if (u.role !== 'admin') throw forbid('إلغاء الترحيل لمدير النظام فقط'); const r = db.prepare('SELECT * FROM hr_payroll WHERE id=?').get(+p[2]); if (!r) throw nf(); if (r.status !== P_OK) throw bad('هذا الترحيل ملغى بالفعل');
-      const note = String(body.note || '').trim(); if (!note) throw bad('يجب أن كتابة سبب الإلغاء');
+      const note = String(body.note || '').trim(); if (!note) throw bad('يجب كتابة سبب الإلغاء');
       D.tx(() => { db.prepare('UPDATE hr_payroll SET status=?, void_by=?, void_at=?, void_note=? WHERE id=?').run(P_VOID, u.username, D.now(), note.slice(0, 300), r.id); db.prepare('UPDATE hr_adjust SET payroll=NULL WHERE payroll=?').run(r.id); if (r.expense) db.prepare("UPDATE expenses SET status='ملغى', decided_by=?, decided_at=?, decision_note=? WHERE code=?").run(u.username, K.todayISO(), 'إلغاء ترحيل المرتب: ' + note.slice(0, 200), r.expense); });
       D.bump(); D.audit(u.username, 'payroll_void', 'employees', r.emp, { month: r.month, note }); return send(res, 200, { ok: true }), true;
     }
@@ -396,7 +396,7 @@ async function route(ctx) {
       const l = db.prepare('SELECT * FROM hr_leaves WHERE id=?').get(+p[2]); if (!l) throw nf(); if (l.status !== L_WAIT) throw bad('هذا الطلب تقرر بالفعل'); const e = empRow(l.emp); const note = String(body.note || '').trim();
       if (p[3] === 'cancel') { if (l.emp !== me && l.requested_by !== u.username) throw forbid(); db.prepare('UPDATE hr_leaves SET status=?, decided_by=?, decided_at=? WHERE id=?').run(L_CANCEL, u.username, D.now(), l.id); D.bump(); return send(res, 200, { ok: true }), true; }
       if (!manages(u, e) || l.emp === u.employee) throw forbid('الموافقة للإدارة أو مدير القسم أو مسؤول شؤون الموظفين');
-      if (p[3] === 'reject' && !note) throw bad('يجب أن كتابة سبب الرفض');
+      if (p[3] === 'reject' && !note) throw bad('يجب كتابة سبب الرفض');
       if (p[3] === 'approve' && l.kind === 'سنوية') { const b = leaveBalance(l.emp, l.from_date.slice(0, 4)); if (l.days > b.left) throw bad(`رصيد الموظف ${b.left} يوم فقط`); }
       db.prepare('UPDATE hr_leaves SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE id=?').run(p[3] === 'approve' ? L_OK : L_NO, u.username, D.now(), note.slice(0, 300) || null, l.id);
       D.bump(); D.audit(u.username, 'leave_' + p[3], 'employees', l.emp, { id: l.id, note });

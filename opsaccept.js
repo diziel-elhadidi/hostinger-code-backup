@@ -127,7 +127,7 @@ function startBlock(o) {
   if (PAST_START.includes(String(o.status || ''))) return null;
   if (String(o.driver_ok || '') === NO) return 'أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.';
   if (isWaitPrice(o.price_mode) && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.';
-  if (String(o.driver_ok || '') !== YES) return 'يجب أن قبول الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
+  if (String(o.driver_ok || '') !== YES) return 'يجب قبول الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
   return null;
 }
 

@@ -349,7 +349,7 @@ function recordClientAck(op, o) {
   if (kind === 'delegate' && !role) throw err('اكتب صفة المفوَّض (مدير / محاسب / مندوب…).');
   const docNo = String(o.doc_no || '').trim();
   const att = o.attachment_id != null && +o.attachment_id > 0 ? +o.attachment_id : null;
-  if (mode === 'paper' && !docNo && !att) throw err('الإقرار الورقي يجب أن معاه رقم المستند الموقّع أو صورة مرفقة.');
+  if (mode === 'paper' && !docNo && !att) throw err('الإقرار الورقي يجب أن يحمل رقم المستند الموقّع أو صورة مرفقة.');
   const rows = custodyRows(code);
   if (!rows.length) throw err('مفيش سجل عهدة ساري على النقلة دي — سجّل العهدة الأول.');
   const arr = arrival(code);

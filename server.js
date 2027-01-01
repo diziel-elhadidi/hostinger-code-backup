@@ -3018,7 +3018,7 @@ async function apiInner(req, res, url) {
   // 2026-12-24 (أمر-٣٠٥ + تعليمات محمد): البوابة تمنع **إنشاء الطلبات** بس — مش كل نداء.
   // /api/me والمستندات ورفع الملفات لازم تشتغل للمتقدم، وterms/accept مسموح دائمًا.
   const _termsBlock = (Number(u.terms_need) === 1 && method === 'POST') && ((p[0] === 'portal' && p[1] === 'requests') || (p[0] === 'me' && p[1] === 'requests'));   // 2026-12-24 (مراجعة كلود): طلب المتقدّم me/requests وقبول العرض portal/requests/:code/offers/:id كمان
-  if (_termsBlock) return send(res, 403, { error: 'يجب أن موافقة على شروط الخدمة قبل إنشاء طلب نقل.', need_terms_accept: true, terms_version: require('./onboard').TERMS_VERSION, terms_url: require('./onboard').TERMS_URL });
+  if (_termsBlock) return send(res, 403, { error: 'يجب الموافقة على شروط الخدمة قبل إنشاء طلب نقل.', need_terms_accept: true, terms_version: require('./onboard').TERMS_VERSION, terms_url: require('./onboard').TERMS_URL });
   if (p[0] === 'prefs' && method === 'PUT') {   // 2026-12-14: لا 200 كاذبة — المفتاح الغريب يُرفض باسمه، ولا تغيير = changed:false بدون كتابة
     const b = await readBody(req); const cur = prefsOf(u);
     const _unk = Object.keys(b || {}).filter((k) => !(k in PREFS));
@@ -4524,7 +4524,7 @@ const SETTINGS_NOT_SAVED = [];
       const _D0 = (() => { try { return require('./meta').DEFAULT_SETTINGS || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:4286' }); return {}; } })();
       const _dflt = (k, fb) => { const x = numIn(_D0[k]); return Number.isFinite(x) ? x : fb; };
       const dep = g('deposit', _dflt('pay_sched_deposit', 10)), lo = g('after_load', _dflt('pay_sched_after_load', 50)), un = g('before_unload', _dflt('pay_sched_before_unload', 40));
-      if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد يجب أن ١٠٠٪ (حجز + تحميل + تفريغ)');
+      if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد يجب أن يساوي ١٠٠٪ (حجز + تحميل + تفريغ)');
       const cur = D.getSettings();
       // SETTINGS-NO-TRANSACTION-3844: التاريخ + المفاتيح التلاتة + التدقيق في معاملة واحدة —
       //   فشل في النص كان بيسيب عربون جديد وتحميل قديم (حالة جزئية) وصف تاريخ لمعاملة فشلت.

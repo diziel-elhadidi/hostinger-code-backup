@@ -108,7 +108,7 @@
       var pri = h('select', {}, ['منخفضة', 'متوسطة', 'عالية', 'عاجلة'].map(function (x) { return h('option', { value: x, selected: row && row.priority === x ? '' : null }, x); }));
       var st = row ? h('select', {}, ['جديد', 'تحت المعالجة', 'بانتظار العميل', 'تم الحل', 'مغلق بدون حل'].map(function (x) { return h('option', { value: x, selected: row.status === x ? '' : null }, x); })) : null;
       var asg = h('input', { type: 'text', placeholder: 'المسؤول', maxlength: '60', value: row ? (row.assignee || '') : '' });
-      var res = row ? h('textarea', { placeholder: 'الحل المكتوب (يجب أن عند الإغلاق)' }) : null;
+      var res = row ? h('textarea', { placeholder: 'الحل المكتوب (إجباري عند الإغلاق)' }) : null;
       if (res) res.value = row.resolution || '';
       var msg = h('div', { class: 'csd-msg' });
       var save = h('button', { class: 'btn gold' }, isNew ? 'فتح التذكرة' : 'حفظ');

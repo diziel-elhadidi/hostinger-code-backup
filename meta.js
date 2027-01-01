@@ -428,7 +428,7 @@ const entities = {
     fields:[
       F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:200}), F('name_ar','الاسم (عربي)','text',{w:180}), F('name_en','الاسم (إنجليزي)','text',{w:180}), F('type','النوع','select',{opts:'party_types',req:true,imm:true,filter:'select'}), F('trusted','عميل موثوق (آجل / قسط)','select',{opts:['نعم','لا'],hint:'لما تبقى «نعم» العميل يقدر يطلب آجل أو قسط. القرار للستاف فقط، ومش بيظهر للعميل في أي شاشة.'}),
       F('email','الإيميل','text',{w:200,group:'more',hint:'بريد الطرف — بيتستخدم في حساب البوابة وإرسال بيانات الدخول.'}), F('client_class','نوع العميل','select',{opts:'client_classes',filter:'select',dep:{k:'type',v:['عميل مباشر','عميل باطن']},hint:'«فرد» = شخص طبيعي (بطاقة الرقم القومي فقط). «شركة» = سجل تجاري وبطاقة ضريبية. بيحدد المستندات المطلوبة قبل أي طلب نقل (reqquote).'}), F('supplier_class','تصنيف المالك','select',{opts:'supplier_classes',filter:'select',dep:{k:'type',v:['مورد']},hint:'«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). «خدمة» = مزود خدمة (قطع غيار/سولار/زيوت..) مش ناقل. إجباري عند إنشاء مورد جديد.'}), F('owner_class','تصنيف المالك','select',{opts:'owner_classes',filter:'select',dep:{k:'type',v:['مالك','مالك فرد','مكتب','شريك']},hint:'«فرد» = مالك عربية بصفته الشخصية (رقم قومي). «شركة» = كيان تجاري (سجل تجاري). «مكتب» = مكتب نقل/وساطة. إجباري عند إنشاء مالك جديد (partyclass.js).'}),   // DEF-061
-      F('tax_no','الرقم الضريبي','text',{group:'more',hint:'الرقم الضريبي للمورد/العميل — يجب أن لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.'}),
+      F('tax_no','الرقم الضريبي','text',{group:'more',hint:'الرقم الضريبي للمورد/العميل — مطلوب لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.'}),
       F('transport_license','رخصة النقل البري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
       F('transport_license_exp','انتهاء رخصة النقل البري','date',{group:'more',dep:{k:'supplier_class',v:['عام']},hint:'بند ٢: بمجرد تجاوز التاريخ لا يُسند هذا الناقل لأي نقلة (لا مهلة سماح). وإشعارات ٣٠/١٥/٧/يوم قبل التاريخ.'}),
       F('commercial_reg','السجل التجاري','text',{group:'more',dep:{k:'supplier_class',v:['عام','خدمة']}}),
@@ -874,7 +874,7 @@ F('driver_wage','أجرة السواق (يكتبها المالك)','money',Obje
       F('partner','الشريك','ref',{ref:'partners',req:true,imm:true}), C('partner_name','اسم الشريك','text'), F('kind','نوع الحركة','select',{opts:'share_move_kinds',req:true,def:'إصدار',filter:'select'}),
       F('pct','النسبة %','pct',{req:true,fin:true,hint:'النسبة المنقولة أو المصدرة أو المخفّضة.'}),
       F('from_partner','من شريك (للنقل)','ref',{ref:'partners',dep:{k:'kind',v:['نقل']}}), C('from_partner_name','اسم الشريك المنقول منه','text'),
-      F('consent_pct','موافقة الشركاء %','pct',{fin:true,dep:{k:'kind',v:['نقل','إصدار']},hint:'WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة يجب أن موافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).'}),
+      F('consent_pct','موافقة الشركاء %','pct',{fin:true,dep:{k:'kind',v:['نقل','إصدار']},hint:'WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة يجب الموافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).'}),
       F('consent_ref','مرجع الموافقة (محضر/توقيعات)','text',{dep:{k:'kind',v:['نقل','إصدار']},hint:'رقم المحضر أو مستند التوقيعات اللي فيه الموافقة.'}),
       F('value','قيمة الحركة','money',{fin:true,group:'fin'}), F('doc_no','مستند / محضر','text'), F('meeting','الاجتماع','ref',{ref:'partner_meetings',group:'more'}),
       F('notes','ملاحظات','textarea',{group:'more'}) ],

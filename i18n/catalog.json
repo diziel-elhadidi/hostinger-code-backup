@@ -10133,7 +10133,7 @@
    "src": "ui"
   },
   "ui.1587": {
-   "ar": "الموظف هيشوفها في صفحة \"المهام\" عنده. يجب أن حسابه يكون مربوط بموظف من صفحة المستخدمين.",
+   "ar": "الموظف هيشوفها في صفحة \"المهام\" عنده. يجب أن يكون حسابه مربوط بموظف من صفحة المستخدمين.",
    "en": "The employee will see it on his \"Tasks\" page. His account must be linked to an employee from the Users page.",
    "src": "ui"
   },
@@ -16369,7 +16369,7 @@
    "src": "ui"
   },
   "ui.2836": {
-   "ar": "يجب أن كتابة السبب",
+   "ar": "يجب كتابة السبب",
    "en": "A reason is required",
    "src": "ui"
   },
@@ -18154,7 +18154,7 @@
    "src": "ui"
   },
   "ui.3193": {
-   "ar": "مورد الشاحنة لا يتغير مباشرة. يجب أن طلب توافق عليه الإدارة.",
+   "ar": "مورد الشاحنة لا يتغير مباشرة. يجب أن توافق الإدارة على الطلب.",
    "en": "A truck's supplier doesn't change directly. It needs a request approved by management.",
    "src": "ui"
   },
@@ -24119,7 +24119,7 @@
    "src": "ui"
   },
   "ui.4387": {
-   "ar": "اختر الشاحنة: كل شاحنة بتظهر بالقاطرة والمقطورة المربوطة بيها (يجب أن ترخيصها ساري ومش في عملية جارية تانية).",
+   "ar": "اختر الشاحنة: كل شاحنة بتظهر بالقاطرة والمقطورة المربوطة بيها (يجب أن يكون ترخيصها ساري ومش في عملية جارية تانية).",
    "en": "Choose the truck: each one shows its tractor and linked trailer (its licence must be valid and it must not be on another running trip).",
    "src": "ui"
   },
@@ -31180,7 +31180,7 @@
    "src": "ui"
   },
   "ui.5801": {
-   "ar": "حقول يجب أن استكمالها:",
+   "ar": "حقول يجب استكمالها:",
    "en": "Fields to complete:",
    "src": "ui"
   },
@@ -36271,7 +36271,7 @@
    "src": "error"
   },
   "err.1004": {
-   "ar": "التحويل بين خزنتين بنفس العملة يجب أن المبلغ الخارج يساوي الداخل.",
+   "ar": "التحويل بين خزنتين بنفس العملة يجب أن يساوي المبلغ الخارج الداخل.",
    "en": "A transfer between two safes in the same currency requires the outgoing amount to equal the incoming amount.",
    "src": "error"
   },
@@ -40256,7 +40256,7 @@
    "src": "error"
   },
   "err.1810": {
-   "ar": "يجب أن اختيار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة",
+   "ar": "يجب اختيار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة",
    "en": "You must choose the reference decision from the decisions log before any change to the plan",
    "src": "error"
   },
@@ -40281,17 +40281,17 @@
    "src": "error"
   },
   "err.1815": {
-   "ar": "يجب أن كتابة سبب الإلغاء",
+   "ar": "يجب كتابة سبب الإلغاء",
    "en": "You must enter the cancellation reason",
    "src": "error"
   },
   "err.1816": {
-   "ar": "يجب أن كتابة سبب الرفض",
+   "ar": "يجب كتابة سبب الرفض",
    "en": "You must enter the rejection reason",
    "src": "error"
   },
   "err.1817": {
-   "ar": "يجب أن الموافقة على الإقرار أولًا.",
+   "ar": "يجب الموافقة على الإقرار أولًا.",
    "en": "You must accept the acknowledgement first.",
    "src": "error"
   },
@@ -40411,7 +40411,7 @@
    "src": "error"
   },
   "err.1841": {
-   "ar": "مجموع جدول السداد يجب أن ١٠٠٪ (حجز + تحميل + تفريغ)",
+   "ar": "مجموع جدول السداد يجب أن يساوي ١٠٠٪ (حجز + تحميل + تفريغ)",
    "en": "The payment schedule must total 100% (booking + loading + unloading)",
    "src": "error"
   },
@@ -41506,7 +41506,7 @@
    "src": "error"
   },
   "err.2068": {
-   "ar": "وزن الحاوية (container_weight) بالكيلوجرام يجب أن بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.",
+   "ar": "وزن الحاوية (container_weight) بالكيلوجرام يجب أن يكون بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.",
    "en": "The container weight (container_weight) in kilograms must be between 1 and 45000 — enter the weight in kilos, such as 28000.",
    "src": "error"
   },
@@ -44281,7 +44281,7 @@
    "src": "ui"
   },
   "ui.6717": {
-   "ar": "قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين يجب أن كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.",
+   "ar": "قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين يجب أن تكون من الكاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.",
    "en": "Say where the photo comes from: camera or gallery. Licences and insurance require the camera — open the camera from the app and photograph the licence itself.",
    "src": "ui"
   },
@@ -51191,7 +51191,7 @@
    "src": "ui"
   },
   "ui.8099": {
-   "ar": "ما تقفل الشاشة. لو ضاع، يجب أن إعادة ضبط.",
+   "ar": "ما تقفل الشاشة. لو ضاع، يجب إعادة الضبط.",
    "en": "you close the screen. If it is lost, a reset is required.",
    "src": "ui"
   },
@@ -86624,7 +86624,7 @@
    "src": "ui"
   },
   "ui.91705": {
-   "ar": "— خارج السماح، يجب أن موافقة التشغيل بسبب",
+   "ar": "— خارج السماح، يجب الموافقة التشغيل بسبب",
    "en": "— outside the allowance; operations approval with a reason is required",
    "src": "ui"
   },
@@ -88099,7 +88099,7 @@
    "src": "ui"
   },
   "ui.91954": {
-   "ar": "يجب أن موافقة على شروط الخدمة الأول",
+   "ar": "يجب الموافقة على شروط الخدمة الأول",
    "en": "You must agree to the terms of service first",
    "src": "ui"
   },
@@ -88194,7 +88194,7 @@
    "src": "ui"
   },
   "ui.91973": {
-   "ar": "قبل ما تنشئ طلب نقل، يجب أن موافقة على شروط الخدمة",
+   "ar": "قبل ما تنشئ طلب نقل، يجب الموافقة على شروط الخدمة",
    "en": "Before creating a transport request, you must agree to the terms of service",
    "src": "ui"
   },
@@ -90049,7 +90049,7 @@
    "src": "ui"
   },
   "ui.92344": {
-   "ar": ") — وضع قيود التقسيط بيتقرا من settings. يجب أن فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.",
+   "ar": ") — وضع قيود التقسيط بيتقرا من settings. يجب أن يكون فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.",
    "en": ") — the instalment entry mode is read from settings. The installmode and instalment-entries branches must be merged in the same release.",
    "src": "ui"
   },
@@ -90639,7 +90639,7 @@
    "src": "ui"
   },
   "ui.92462": {
-   "ar": "يجب أن موافقة على شروط الخدمة قبل إنشاء طلب نقل.",
+   "ar": "يجب الموافقة على شروط الخدمة قبل إنشاء طلب نقل.",
    "en": "You must accept the terms of service before creating a transport request.",
    "src": "ui"
   },
@@ -91082,7 +91082,7 @@
    "en": "The account name is required — the permission is granted to a named person."
   },
   "ui.92568": {
-   "ar": "يجب أن كتابة سبب المنح (",
+   "ar": "يجب كتابة سبب المنح (",
    "en": "The reason for granting must be written ("
   },
   "ui.92569": {
@@ -91102,7 +91102,7 @@
    "en": "The account name is required."
   },
   "ui.92573": {
-   "ar": "يجب أن كتابة سبب السحب (",
+   "ar": "يجب كتابة سبب السحب (",
    "en": "The reason for withdrawal must be written ("
   },
   "ui.92574": {
@@ -92538,7 +92538,7 @@
    "src": "ui"
   },
   "ui.92865": {
-   "ar": "اكتب الحمولة بالطن — يجب أن رقم أكبر من صفر",
+   "ar": "اكتب الحمولة بالطن — يجب أن يكون رقمًا أكبر من صفر",
    "en": "Type the load in tons — it must be a number greater than zero",
    "src": "ui"
   },
@@ -93248,7 +93248,7 @@
    "src": "ui"
   },
   "ui.93007": {
-   "ar": "» يجب أن كتابة سبب",
+   "ar": "» يجب كتابة سبب",
    "en": "» needs a written reason",
    "src": "ui"
   },
@@ -94738,7 +94738,7 @@
    "src": "ui"
   },
   "ui.93306": {
-   "ar": ". يجب أن العميل يقر بالدفع والسواق يقر بالاستلام الأول.",
+   "ar": ". يجب أن يقر العميل بالدفع والسواق يقر بالاستلام الأول.",
    "en": ". The client must acknowledge payment and the driver must acknowledge receipt first.",
    "src": "ui"
   },
@@ -104747,7 +104747,7 @@
    "src": "ui"
   },
   "ui.95408": {
-   "ar": "الرقم الضريبي للمورد/العميل — يجب أن لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.",
+   "ar": "الرقم الضريبي للمورد/العميل — مطلوب لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.",
    "en": "The supplier/client tax number — needed for a valid tax invoice and for input tax accounting.",
    "src": "ui"
   },
@@ -104842,7 +104842,7 @@
    "src": "ui"
   },
   "ui.95427": {
-   "ar": "WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة يجب أن موافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).",
+   "ar": "WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة يجب الموافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).",
    "en": "WP-27: transferring a share to an outside party or issuing a new share requires 75% of shares to approve (partner agreement §6).",
    "src": "ui"
   },
@@ -104867,7 +104867,7 @@
    "src": "ui"
   },
   "ui.95432": {
-   "ar": "نقل حصة لطرف خارجي أو إصدار حصة جديدة يجب أن موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي",
+   "ar": "نقل حصة لطرف خارجي أو إصدار حصة جديدة يجب الموافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي",
    "en": "Transferring a share to an outside party or issuing a new share requires 75% of shares to approve — record the approval percentage in «partners approval %» (current",
    "src": "ui"
   },
@@ -104927,7 +104927,7 @@
    "src": "ui"
   },
   "ui.95444": {
-   "ar": "سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف تحتاج موافقة مسبقة من مدير الحسابات، وأي حال يجب أن المحاسب يعتمده.",
+   "ar": "سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف تحتاج موافقة مسبقة من مدير الحسابات، وأي حال يجب أن يعتمده المحاسب.",
    "en": "The daily petty cash cap is ${c.cap} EGP. Today ${spent} EGP is recorded, and this amount will reach ${total} EGP — above the cap you need prior approval from the accounts manager, and in any case the accountant must approve it.",
    "src": "ui"
   },
@@ -105047,7 +105047,7 @@
    "src": "ui"
   },
   "ui.95468": {
-   "ar": "ناقص — يجب أن إدخال «من» و«إلى».",
+   "ar": "ناقص — يجب إدخال «من» و«إلى».",
    "en": "Missing — «from» and «to» must be entered.",
    "src": "ui"
   },
@@ -105232,7 +105232,7 @@
    "src": "ui"
   },
   "ui.95505": {
-   "ar": "الحل المكتوب (يجب أن عند الإغلاق)",
+   "ar": "الحل المكتوب (إجباري عند الإغلاق)",
    "en": "The written resolution (required when closing)",
    "src": "ui"
   },
@@ -105577,7 +105577,7 @@
    "src": "ui"
   },
   "ui.95574": {
-   "ar": "الإقرار الورقي يجب أن معاه رقم المستند الموقّع أو صورة مرفقة.",
+   "ar": "الإقرار الورقي يجب أن يحمل رقم المستند الموقّع أو صورة مرفقة.",
    "en": "The paper acknowledgement must carry the signed document number or an attached image.",
    "src": "ui"
   },
@@ -105647,7 +105647,7 @@
    "src": "ui"
   },
   "ui.96011": {
-   "ar": "ناقص — يجب أن إدخال «من» و«إلى».",
+   "ar": "ناقص — يجب إدخال «من» و«إلى».",
    "en": "Missing — «from» and «to» must be entered.",
    "src": "ui"
   },
@@ -105832,7 +105832,7 @@
    "src": "ui"
   },
   "ui.96048": {
-   "ar": "الحل المكتوب (يجب أن عند الإغلاق)",
+   "ar": "الحل المكتوب (إجباري عند الإغلاق)",
    "en": "The written resolution (required when closing)",
    "src": "ui"
   },
@@ -106177,7 +106177,7 @@
    "src": "ui"
   },
   "ui.96117": {
-   "ar": "الإقرار الورقي يجب أن معاه رقم المستند الموقّع أو صورة مرفقة.",
+   "ar": "الإقرار الورقي يجب أن يحمل رقم المستند الموقّع أو صورة مرفقة.",
    "en": "The paper acknowledgement must carry the signed document number or an attached image.",
    "src": "ui"
   },
@@ -106277,7 +106277,7 @@
    "src": "ui"
   },
   "ui.96137": {
-   "ar": "الرقم الضريبي للمورد/العميل — يجب أن لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.",
+   "ar": "الرقم الضريبي للمورد/العميل — مطلوب لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.",
    "en": "The supplier/client tax number — needed for a valid tax invoice and for input tax accounting.",
    "src": "ui"
   },
@@ -106372,7 +106372,7 @@
    "src": "ui"
   },
   "ui.96156": {
-   "ar": "WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة يجب أن موافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).",
+   "ar": "WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة يجب الموافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).",
    "en": "WP-27: transferring a share to an outside party or issuing a new share requires 75% of shares to approve (partner agreement §6).",
    "src": "ui"
   },
@@ -106397,7 +106397,7 @@
    "src": "ui"
   },
   "ui.96161": {
-   "ar": "نقل حصة لطرف خارجي أو إصدار حصة جديدة يجب أن موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي",
+   "ar": "نقل حصة لطرف خارجي أو إصدار حصة جديدة يجب الموافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي",
    "en": "Transferring a share to an outside party or issuing a new share requires 75% of shares to approve — record the approval percentage in «partners approval %» (current",
    "src": "ui"
   },
@@ -106457,7 +106457,7 @@
    "src": "ui"
   },
   "ui.96173": {
-   "ar": "سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف تحتاج موافقة مسبقة من مدير الحسابات، وأي حال يجب أن المحاسب يعتمده.",
+   "ar": "سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف تحتاج موافقة مسبقة من مدير الحسابات، وأي حال يجب أن يعتمده المحاسب.",
    "en": "The daily petty cash cap is ${c.cap} EGP. Today ${spent} EGP is recorded, and this amount will reach ${total} EGP — above the cap you need prior approval from the accounts manager, and in any case the accountant must approve it.",
    "src": "ui"
   },
