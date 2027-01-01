@@ -174,12 +174,6 @@
     "sha256": "16bb535baef027e59a2554f570f28f748ef8f6357ff9a2bbcea0ce8dc3476628"
   },
   {
-    "path": "extras_fields.js",
-    "type": "file",
-    "size": 4347,
-    "sha256": "46bc80e684eebc083917eb91189e5b8e2e1790a70f945dfde1a07e90bce0b642"
-  },
-  {
     "path": "google-sheet-script.gs",
     "type": "file",
     "size": 12782,

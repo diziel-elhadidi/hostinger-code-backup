@@ -4,8 +4,8 @@ const fs = require('fs'), path = require('path');
 let ok = 0, bad = 0;
 const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
 const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-let FM; try { FM = require(path.join(__dirname, '..', 'fieldmarks.js')); } catch (e) { FM = { matchLabels: () => [] }; }
-t(!!require('fs').existsSync(path.join(__dirname, '..', 'fieldmarks.js')), 'وحدة مطابقة اللافتات موجودة (fieldmarks.js)');
+let FM; try { FM = require(path.join(__dirname, '..', 'archive', 'fieldmarks.js')); } catch (e) { FM = { matchLabels: () => [] }; }   // ٢ يناير ٢٠٢٧: الوحدة اتأرشفت (كود مش موصول بأي مسار) — التيست بيفضل يقيس منطقها
+t(!!require('fs').existsSync(path.join(__dirname, '..', 'archive', 'fieldmarks.js')), 'وحدة مطابقة اللافتات موجودة (archive/fieldmarks.js)');
 
 console.log('UI-133 — علامات الحقول الناقصة');
 const labels = ['مكان التحميل *', 'تاريخ التحميل *', 'آخر ميعاد تسليم', 'نوع البضاعة'];

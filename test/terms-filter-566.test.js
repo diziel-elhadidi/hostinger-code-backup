@@ -1,6 +1,6 @@
 'use strict';
 // بند ٥٦٦: جملة سقف عمولة الوساطة مش بتطبع — والباقي بالحرف زي ما هو.
-const F = require('../termsfilter');
+const F = require('../archive/termsfilter');   // ٢ يناير ٢٠٢٧: الوحدة اتأرشفت — مفيش مسار طباعة بينادي عليها
 const fs = require('fs');
 const path = require('path');
 let pass = 0, fail = 0;
