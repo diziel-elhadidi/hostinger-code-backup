@@ -1827,6 +1827,9 @@ function _assignOp(xa, u, o, ba) {
   if (!mineT) throw forbid('هذه العربية ليست على حسابك');
   if (!AP.isApproved(tk)) throw bad('العربية غير معتمدة من الإدارة');
   { try { require('./truckgate').assertAssign(tk.code, o.truck, { user: u && u.username, op: o.code, path: 'portal' }); } catch (_tg) { if (_tg && _tg.status === 400) throw bad(_tg.message); throw _tg; } }   // 2026-12-31 (قرار محمد 319276076): عربية موقوفة ما تتسندش — الفحص قبل بوابة الرخصة
+  // ASSIGN-TRUCK-BUSY-BYPASS (٢ يناير ٢٠٢٧): عربية واحدة = نقلة نشطة واحدة. الفحص ده كان في مسار الإنشاء بس،
+  //   فالمالك/الوكيل كان يقدر يسند نفس العربية لنقلة تانية من البوابة. بقى نفس دالة server.js (truckgate.assertFree).
+  require('./truckgate').assertFree(tk.code, o.code, { user: u && u.username, path: 'portal' });
   { const _tl = require('./licgate').truckAssignIssues(tk.code, o.truck, xa.c.today); if (_tl.length) throw bad('لن تُسند العربية قبل الرخصة: ' + _tl.map(i => i.msg).join(' · ')); }   // 2026-12-20 (أمر main)
   if (['في صيانة', 'خارج الخدمة'].indexOf(String(tk.status || '')) >= 0) throw bad('العربية حالتها «' + tk.status + '» — غيّر حالتها الأول');
   const dcode = String(ba.driver || o.driver || '').toUpperCase();

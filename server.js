@@ -5324,10 +5324,9 @@ const SETTINGS_NOT_SAVED = [];
         if (dup) throw Object.assign(new Error('العرض ' + offerCode + ' عليه نقلة بالفعل (' + dup.code + ') — عرض واحد = نقلة واحدة. استخدم النقلة الموجودة أو ألغها الأول.'), { status: 409, code: 'OFFER_ONE_TRIP' });
       }
       const truckCode = String((b && b.truck) || '').trim();
-      if (truckCode) {
-        const busy = D.db.prepare("SELECT code, status FROM operations WHERE truck=? AND COALESCE(status,'') NOT IN ('مقفلة مالياً','ملغاة','تم التسليم','مرفوضة من المورد') ORDER BY id DESC LIMIT 1").get(truckCode);
-        if (busy) throw Object.assign(new Error('العربية ' + truckCode + ' مشغولة بنقلة نشطة (' + busy.code + ' — ' + busy.status + '). اقفل النقلة دي الأول أو اختار عربية تانية.'), { status: 409, code: 'TRIP_TRUCK_BUSY' });
-      }
+      // ASSIGN-TRUCK-BUSY-BYPASS (٢ يناير ٢٠٢٧): نفس الفحص بقى دالة واحدة في truckgate — بيستخدمها المسار ده
+      //   ومسار إسناد المالك/الوكيل (portal.js). الرسالة والكود زي ما هما.
+      if (truckCode) require('./truckgate').assertFree(truckCode, '', { user: u && u.username, path: 'server:create' });
     }
     // 2026-12-31 (قرار محمد 319276076 «ضيف»): وقف العربية بيتفحص قبل بوابة التوثيق — الرسالة لازم تبقى
     // «العربية موقوفة — راجع الوثائق» مش «نسبة التوثيق أقل من الحد». التفاصيل في truckgate.js.
