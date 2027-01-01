@@ -33352,7 +33352,7 @@
   },
   "ui.6043": {
    "ar": "ديزل — شركة الشبكة العنكبوتية للنقل البري. __ADDR__.",
-   "en": "Diesel — El-Shabaka El-Ankaboutia for Land Transport. __ADDR__.",
+   "en": "Diziel — El-Shabaka El-Ankaboutia for Land Transport. __ADDR__.",
    "src": "ui"
   },
   "ui.6044": {
@@ -33617,7 +33617,7 @@
   },
   "ui.6096": {
    "ar": "انضم لديزل",
-   "en": "Join Diesel",
+   "en": "Join Diziel",
    "src": "ui"
   },
   "ui.6097": {
@@ -33692,7 +33692,7 @@
   },
   "ui.6111": {
    "ar": "بلاغ — ديزل",
-   "en": "Report — Diesel",
+   "en": "Report — Diziel",
    "src": "ui"
   },
   "ui.6112": {
@@ -33762,7 +33762,7 @@
   },
   "ui.6125": {
    "ar": "المقر — ديزل",
-   "en": "Head office — Diesel",
+   "en": "Head office — Diziel",
    "src": "ui"
   },
   "ui.6126": {
@@ -33967,7 +33967,7 @@
   },
   "ui.6166": {
    "ar": "المساعد — ديزل",
-   "en": "Assistant — Diesel",
+   "en": "Assistant — Diziel",
    "src": "ui"
   },
   "ui.6167": {
@@ -33987,7 +33987,7 @@
   },
   "ui.6170": {
    "ar": "ديزل — الأقسام",
-   "en": "Diesel — Departments",
+   "en": "Diziel — Departments",
    "src": "ui"
   },
   "ui.6171": {
@@ -34027,7 +34027,7 @@
   },
   "ui.6178": {
    "ar": "القرارات — ديزل",
-   "en": "Decisions — Diesel",
+   "en": "Decisions — Diziel",
    "src": "ui"
   },
   "ui.6179": {
@@ -36882,7 +36882,7 @@
   },
   "err.1132": {
    "ar": "السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (",
-   "en": "The price you sent does not match the price sent by Diesel (",
+   "en": "The price you sent does not match the price sent by Diziel (",
    "src": "error"
   },
   "err.1133": {
@@ -41747,7 +41747,7 @@
   },
   "ui.6210": {
    "ar": "ديزل — تتبع شحنة",
-   "en": "Diesel — Track a shipment",
+   "en": "Diziel — Track a shipment",
    "src": "ui"
   },
   "ui.6211": {
@@ -41762,7 +41762,7 @@
   },
   "ui.6213": {
    "ar": "ديزل — شغل الشخص",
-   "en": "Diesel — A person's work",
+   "en": "Diziel — A person's work",
    "src": "ui"
   },
   "ui.6214": {
@@ -41792,7 +41792,7 @@
   },
   "ui.6219": {
    "ar": "حذف الحساب — ديزل",
-   "en": "Account deletion — Diesel",
+   "en": "Account deletion — Diziel",
    "src": "ui"
   },
   "ui.6220": {
@@ -41802,7 +41802,7 @@
   },
   "ui.6221": {
    "ar": "انضم كمورد — ديزل",
-   "en": "Join as a supplier — Diesel",
+   "en": "Join as a supplier — Diziel",
    "src": "ui"
   },
   "ui.6222": {
@@ -41872,7 +41872,7 @@
   },
   "ui.6235": {
    "ar": "غرفة التحكم — ديزل",
-   "en": "Control room — Diesel",
+   "en": "Control room — Diziel",
    "src": "ui"
   },
   "ui.6236": {
@@ -41897,12 +41897,12 @@
   },
   "ui.6240": {
    "ar": "بلاغات عامة — ديزل",
-   "en": "General reports — Diesel",
+   "en": "General reports — Diziel",
    "src": "ui"
   },
   "ui.6241": {
    "ar": "ديزل — تتبع الشحنة",
-   "en": "Diesel — Shipment tracking",
+   "en": "Diziel — Shipment tracking",
    "src": "ui"
   },
   "ui.6242": {
@@ -41927,7 +41927,7 @@
   },
   "ui.6246": {
    "ar": "اطلب عرض سعر — ديزل",
-   "en": "Request a quote — Diesel",
+   "en": "Request a quote — Diziel",
    "src": "ui"
   },
   "ui.6247": {
@@ -41947,7 +41947,7 @@
   },
   "ui.6250": {
    "ar": "محادثة الرحلة — ديزل",
-   "en": "Trip chat — Diesel",
+   "en": "Trip chat — Diziel",
    "src": "ui"
   },
   "ui.6251": {
@@ -41967,7 +41967,7 @@
   },
   "ui.6254": {
    "ar": "تطبيق العملاء (ديزل)",
-   "en": "The clients app (Diesel)",
+   "en": "The clients app (Diziel)",
    "src": "ui"
   },
   "ui.6255": {
@@ -41977,7 +41977,7 @@
   },
   "ui.6256": {
    "ar": "ديزل — حسابات التيست",
-   "en": "Diesel — Test accounts",
+   "en": "Diziel — Test accounts",
    "src": "ui"
   },
   "ui.6257": {
@@ -42002,7 +42002,7 @@
   },
   "ui.6261": {
    "ar": "سياسة الخصوصية — ديزل",
-   "en": "Privacy policy — Diesel",
+   "en": "Privacy policy — Diziel",
    "src": "ui"
   },
   "ui.6262": {
@@ -42057,7 +42057,7 @@
   },
   "ui.6272": {
    "ar": "ديزل — التحقق بخطوتين",
-   "en": "Diesel — Two-step verification",
+   "en": "Diziel — Two-step verification",
    "src": "ui"
   },
   "ui.6273": {
@@ -42067,12 +42067,12 @@
   },
   "ui.6274": {
    "ar": "انضم كمورد نقل في ديزل",
-   "en": "Join Diesel as a transport supplier",
+   "en": "Join Diziel as a transport supplier",
    "src": "ui"
   },
   "ui.6275": {
    "ar": "المراحل الأربعة — ديزل",
-   "en": "The four stages — Diesel",
+   "en": "The four stages — Diziel",
    "src": "ui"
   },
   "ui.6276": {
@@ -42097,7 +42097,7 @@
   },
   "ui.6280": {
    "ar": "ديزل — غرفة تحكم المالك",
-   "en": "Diesel — Owner control room",
+   "en": "Diziel — Owner control room",
    "src": "ui"
   },
   "ui.6281": {
@@ -42182,7 +42182,7 @@
   },
   "ui.6297": {
    "ar": "ديزل — نقل بري بتتبع مباشر",
-   "en": "Diesel — Land transport with live tracking",
+   "en": "Diziel — Land transport with live tracking",
    "src": "ui"
   },
   "ui.6298": {
@@ -42192,7 +42192,7 @@
   },
   "ui.6299": {
    "ar": "حاسبة السعر والهامش — ديزل",
-   "en": "Price and margin calculator — Diesel",
+   "en": "Price and margin calculator — Diziel",
    "src": "ui"
   },
   "ui.6300": {
@@ -42222,7 +42222,7 @@
   },
   "ui.6305": {
    "ar": "بوابة إسناد السواقين — ديزل",
-   "en": "Driver assignment portal — Diesel",
+   "en": "Driver assignment portal — Diziel",
    "src": "ui"
   },
   "ui.6306": {
@@ -42242,7 +42242,7 @@
   },
   "ui.6309": {
    "ar": "تتبع الشحنة | Diziel - ديزل",
-   "en": "Shipment tracking | Diziel - Diesel",
+   "en": "Shipment tracking | Diziel - Diziel",
    "src": "ui"
   },
   "ui.6310": {
@@ -42252,7 +42252,7 @@
   },
   "ui.6311": {
    "ar": "تطبيق الموظفين (ديزل موظفين)",
-   "en": "The staff app (Diesel Staff)",
+   "en": "The staff app (Diziel Staff)",
    "src": "ui"
   },
   "ui.6312": {
@@ -42307,7 +42307,7 @@
   },
   "ui.6322": {
    "ar": "موافق على التواصل معايا من ديزل",
-   "en": "I agree to be contacted by Diesel",
+   "en": "I agree to be contacted by Diziel",
    "src": "ui"
   },
   "ui.6323": {
@@ -42562,12 +42562,12 @@
   },
   "ui.6373": {
    "ar": "تطبيق الشريك (ديزل شريك: السائق وصاحب العربية والوكيل)",
-   "en": "The partner app (Diesel Partner: the driver, the truck owner and the agent)",
+   "en": "The partner app (Diziel Partner: the driver, the truck owner and the agent)",
    "src": "ui"
   },
   "ui.6374": {
    "ar": "موافق إن ديزل تبعتلي عروض وشحنات على الإيميل والموبايل.",
-   "en": "I agree that Diesel may send me offers and shipments by email and mobile.",
+   "en": "I agree that Diziel may send me offers and shipments by email and mobile.",
    "src": "ui"
   },
   "ui.6375": {
@@ -42707,7 +42707,7 @@
   },
   "ui.6402": {
    "ar": "تسجّل عربياتك وتستلم شحنات من عملاء ديزل، وكل رحلة وتحصيلها متابعين في حسابك.",
-   "en": "You register your trucks and receive shipments from Diesel clients, and every trip and its collection are tracked in your account.",
+   "en": "You register your trucks and receive shipments from Diziel clients, and every trip and its collection are tracked in your account.",
    "src": "ui"
   },
   "ui.6403": {
@@ -42737,12 +42737,12 @@
   },
   "ui.6408": {
    "ar": "اكتب بيانات النقلة في سطرين، وفريق ديزل هيرد عليك بالسعر ونوع العربية المناسبة.",
-   "en": "Write the trip details in two lines, and the Diesel team will reply with the price and the right truck type.",
+   "en": "Write the trip details in two lines, and the Diziel team will reply with the price and the right truck type.",
    "src": "ui"
   },
   "ui.6409": {
    "ar": "احتفظ بالرقم ده للمتابعة. فريق ديزل هيراجعه وهيتواصل معاك على الرقم اللي كتبته.",
-   "en": "Keep this number for follow-up. The Diesel team will review it and contact you on the number you entered.",
+   "en": "Keep this number for follow-up. The Diziel team will review it and contact you on the number you entered.",
    "src": "ui"
   },
   "ui.6410": {
@@ -42867,7 +42867,7 @@
   },
   "ui.6434": {
    "ar": "المسؤول عن بياناتك الشخصية هو شركة الشبكة العنكبوتية للنقل البري، وتعمل في مصر تحت الاسم التجاري «ديزل» (Diziel).",
-   "en": "The controller of your personal data is the Spider Network for Land Transport Company, operating in Egypt under the trade name «Diesel» (Diziel).",
+   "en": "The controller of your personal data is the Spider Network for Land Transport Company, operating in Egypt under the trade name «Diziel» (Diziel).",
    "src": "ui"
   },
   "ui.6435": {
@@ -42952,7 +42952,7 @@
   },
   "ui.6451": {
    "ar": "توضح هذه الصفحة كيف تطلب حذف حسابك في تطبيقات ديزل وموقعها، وما يحدث لبياناتك بعد الحذف، والمدة التي نحتفظ فيها ببعض السجلات لأن القانون يلزمنا بها.",
-   "en": "This page explains how to request deletion of your account in Diesel's apps and website, what happens to your data after deletion, and the period for which we keep certain records because the law requires us to.",
+   "en": "This page explains how to request deletion of your account in Diziel's apps and website, what happens to your data after deletion, and the period for which we keep certain records because the law requires us to.",
    "src": "ui"
   },
   "ui.6452": {
@@ -43027,7 +43027,7 @@
   },
   "ui.6466": {
    "ar": "توضح هذه السياسة كيف تجمع شركة الشبكة العنكبوتية للنقل البري («ديزل») بياناتك الشخصية، وكيف تستخدمها وتحتفظ بها وتشاركها، عند استخدامك تطبيقاتنا أو موقعنا أو لوحات التشغيل الخاصة بنا. كتبناها بلغة واضحة، وذكرنا فيها ما نفعله فعلاً وما لا نفعله.",
-   "en": "This policy explains how the Spider Network for Land Transport Company («Diesel») collects your personal data, and how it uses, keeps and shares it, when you use our apps, our website or our dashboards. We have written it in clear language, and we have stated in it what we actually do and what we do not do.",
+   "en": "This policy explains how the Spider Network for Land Transport Company («Diziel») collects your personal data, and how it uses, keeps and shares it, when you use our apps, our website or our dashboards. We have written it in clear language, and we have stated in it what we actually do and what we do not do.",
    "src": "ui"
   },
   "ui.6467": {
@@ -44472,7 +44472,7 @@
   },
   "ui.6755": {
    "ar": "طلب عقد لسه مفتوح — استنى رد فريق ديزل على الموجود الأول",
-   "en": "A contract request is still open — wait for the Diesel team to reply to the existing one first",
+   "en": "A contract request is still open — wait for the Diziel team to reply to the existing one first",
    "src": "ui"
   },
   "ui.6756": {
@@ -44892,7 +44892,7 @@
   },
   "ui.6839": {
    "ar": "هذا الإيميل غير مرتبط بحساب على ديزل. اضغط \"إنشاء حساب\" أدناه وأكمل بجوجل، أو ادخل بالموبايل وكلمة المرور.",
-   "en": "This email is not linked to an account on Diesel. Press \"Create account\" below and continue with Google, or sign in with mobile and password.",
+   "en": "This email is not linked to an account on Diziel. Press \"Create account\" below and continue with Google, or sign in with mobile and password.",
    "src": "ui"
   },
   "ui.6840": {
@@ -45102,7 +45102,7 @@
   },
   "ui.6881": {
    "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. ديزل ما بتشوفهوش ومش داخل في دفاترها.",
-   "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. Diesel does not see it and it is not part of its books.",
+   "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. Diziel does not see it and it is not part of its books.",
    "src": "ui"
   },
   "ui.6882": {
@@ -45122,7 +45122,7 @@
   },
   "ui.6885": {
    "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. حساب خاص بيك — ديزل ما بتشوفهوش ومش داخل في دفاترها.",
-   "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. A private account of yours — Diesel does not see it and it is not part of its books.",
+   "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. A private account of yours — Diziel does not see it and it is not part of its books.",
    "src": "ui"
   },
   "ui.6886": {
@@ -46227,7 +46227,7 @@
   },
   "ui.7106": {
    "ar": "دليل ديزل التفاعلي: اختار نوعك — عميل أو شريك أو سواق — وشوف خطواتك واحدة واحدة، كل خطوة بتفاصيلها والشاشة اللي فيها.",
-   "en": "The interactive Diesel guide: choose your type — client, partner or driver — and see your steps one by one, each step with its details and the screen it is on.",
+   "en": "The interactive Diziel guide: choose your type — client, partner or driver — and see your steps one by one, each step with its details and the screen it is on.",
    "src": "ui"
   },
   "ui.7107": {
@@ -46422,7 +46422,7 @@
   },
   "ui.7145": {
    "ar": "الرابط ده مالوش وجود أو اتنقل. وانت مستني، خلّي شاحنة ديزل توصل بالسلامة.",
-   "en": "This link does not exist or has moved. While you wait, may the Diesel truck arrive safely.",
+   "en": "This link does not exist or has moved. While you wait, may the Diziel truck arrive safely.",
    "src": "ui"
   },
   "ui.7146": {
@@ -46432,7 +46432,7 @@
   },
   "ui.7147": {
    "ar": "الصفحة مش موجودة | ديزل",
-   "en": "The page does not exist | Diesel",
+   "en": "The page does not exist | Diziel",
    "src": "ui"
   },
   "ui.7148": {
@@ -46502,7 +46502,7 @@
   },
   "ui.7161": {
    "ar": "ديزل بتنشر طريقة حساب سعر النقل كاملة: سعر للطن لكل كيلو بيقل كل ما المسافة تطول، مضروب في الوزن الأساسي 30 طن. كل الأسعار هنا استرشادية ومحسوبة بنفس الحاسبة اللي في الموقع.",
-   "en": "Diesel publishes the full method for calculating the transport price: a price per tonne per kilometre that falls as the distance grows, multiplied by the base weight of 30 tonnes. All prices here are indicative and calculated with the same calculator on the website.",
+   "en": "Diziel publishes the full method for calculating the transport price: a price per tonne per kilometre that falls as the distance grows, multiplied by the base weight of 30 tonnes. All prices here are indicative and calculated with the same calculator on the website.",
    "src": "ui"
   },
   "ui.7162": {
@@ -46552,7 +46552,7 @@
   },
   "ui.7171": {
    "ar": "اشتغل وكيل رسمي لـديزل في منطقتك: استقطب سائقين وأصحاب سيارات للتسجيل على المنصة، تابع تشغيلهم، واكسب عمولة على كل تسجيل وعلى كل نقلة بينفذوها. الوكيل عندنا مش مجرد مسوّق، هو شريك نمو وتشغيل محلي.",
-   "en": "Work as an official Diesel agent in your area: recruit drivers and vehicle owners to register on the platform, follow up their work, and earn a commission on every registration and every trip they carry out. Our agent is not just a marketer, they are a growth and local-operations partner.",
+   "en": "Work as an official Diziel agent in your area: recruit drivers and vehicle owners to register on the platform, follow up their work, and earn a commission on every registration and every trip they carry out. Our agent is not just a marketer, they are a growth and local-operations partner.",
    "src": "ui"
   },
   "ui.7172": {
@@ -46582,7 +46582,7 @@
   },
   "ui.7177": {
    "ar": "ليه تبقى وكيل ديزل؟",
-   "en": "Why become a Diesel agent?",
+   "en": "Why become a Diziel agent?",
    "src": "ui"
   },
   "ui.7178": {
@@ -46697,12 +46697,12 @@
   },
   "ui.7200": {
    "ar": "سياسة الخصوصية وحماية البيانات في تطبيقات ديزل وموقعها: اللي بنجمعه، وليه، ومين بيشوفه، وقد إيه بنحتفظ بيه. Privacy policy for the Diziel apps and website.",
-   "en": "Privacy and data protection policy for the Diesel apps and website: what we collect, why, who sees it, and how long we keep it. Privacy policy for the Diziel apps and website.",
+   "en": "Privacy and data protection policy for the Diziel apps and website: what we collect, why, who sees it, and how long we keep it. Privacy policy for the Diziel apps and website.",
    "src": "ui"
   },
   "ui.7201": {
    "ar": "السياسة دي بتشرح إيه البيانات اللي بنجمعها في تطبيقات ديزل وموقعها، وليه، ومين بيشوفها، وقد إيه بنحتفظ بيها. مكتوبة على اللي التطبيقات بتعمله فعلًا، مش نص عام.",
-   "en": "This policy explains what data we collect in the Diesel apps and website, why, who sees it, and how long we keep it. It is written on what the apps actually do, not a generic text.",
+   "en": "This policy explains what data we collect in the Diziel apps and website, why, who sees it, and how long we keep it. It is written on what the apps actually do, not a generic text.",
    "src": "ui"
   },
   "ui.7202": {
@@ -46722,7 +46722,7 @@
   },
   "ui.7205": {
    "ar": "واتساب بيتوثّق يدويًا من موظف ديزل. كود التحقق بتاعك:",
-   "en": "WhatsApp is verified manually by a Diesel employee. Your verification code:",
+   "en": "WhatsApp is verified manually by a Diziel employee. Your verification code:",
    "src": "ui"
   },
   "ui.7206": {
@@ -46737,7 +46737,7 @@
   },
   "ui.7208": {
    "ar": "كل الشخصيات دي موظفين ذكاء اصطناعي خياليين بيشغّلوا مهام آلية لديزل. الصفحة ما فيهاش أرقام ولا بيانات عملاء.",
-   "en": "All these characters are fictional AI employees running automated tasks for Diesel. The page contains no figures and no client data.",
+   "en": "All these characters are fictional AI employees running automated tasks for Diziel. The page contains no figures and no client data.",
    "src": "ui"
   },
   "ui.7209": {
@@ -46752,7 +46752,7 @@
   },
   "ui.7211": {
    "ar": "التأمين على البضاعة اختياري ومسؤولية العميل أو الناقل حسب الاتفاق. لو اتعمل تأمين، بيتكتب اسم شركة التأمين ورقم الوثيقة على البوليصة. ديزل تتعاون في استكمال مستندات المطالبة، وليست طرفًا فيها ولا مسؤولة عن قرار شركة التأمين.",
-   "en": "Insurance on the goods is optional and the responsibility of the client or the carrier as agreed. If insurance is taken out, the insurer's name and the policy number are written on the waybill. Diesel assists in completing the claim documents, is not a party to it and is not responsible for the insurer's decision.",
+   "en": "Insurance on the goods is optional and the responsibility of the client or the carrier as agreed. If insurance is taken out, the insurer's name and the policy number are written on the waybill. Diziel assists in completing the claim documents, is not a party to it and is not responsible for the insurer's decision.",
    "src": "ui"
   },
   "ui.7212": {
@@ -46767,12 +46767,12 @@
   },
   "ui.7214": {
    "ar": "البوليصة بتحمل سطر إحالة بيوضّح وكيل ديزل اللي سجّل العميل، ورقم الإحالة لو موجود. السطر ده للتوثيق بس: مش بيغيّر السعر، ولا بيخلق أي التزام على العميل، ولا بيديله أي حق في مواجهة ديزل أو الجهة المشغّلة. عمولة الوكيل بتتحملها ديزل من عمولتها، ومش بتتضاف على العميل.",
-   "en": "The waybill carries a referral line showing the Diesel agent who registered the client, and the referral number if any. This line is for documentation only: it does not change the price, does not create any obligation on the client, and does not give them any right against Diesel or the operating entity. The agent's commission is borne by Diesel from its own commission, and is not added to the client.",
+   "en": "The waybill carries a referral line showing the Diziel agent who registered the client, and the referral number if any. This line is for documentation only: it does not change the price, does not create any obligation on the client, and does not give them any right against Diziel or the operating entity. The agent's commission is borne by Diziel from its own commission, and is not added to the client.",
    "src": "ui"
   },
   "ui.7215": {
    "ar": "ديزل وسيط شحن بين العميل والناقل، وليست ناقلًا. ديزل تتعاقد باسمها لحساب العميل، طبقًا للمادتين ١٦٦ و٢١٠ من قانون التجارة رقم ١٧ لسنة ١٩٩٩. النقل بتنفّذه الجهة المشغّلة المذكورة في البوليصة، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. استخدام المنصة معناه قبول الشروط دي.",
-   "en": "Diesel is a freight broker between the client and the carrier, and is not a carrier. Diesel contracts in its own name on the client's account, in accordance with Articles 166 and 210 of Commercial Law No. 17 of 1999. The transport is carried out by the operating entity named on the waybill, and it is responsible for the goods from receipt to delivery. Using the platform means accepting these terms.",
+   "en": "Diziel is a freight broker between the client and the carrier, and is not a carrier. Diziel contracts in its own name on the client's account, in accordance with Articles 166 and 210 of Commercial Law No. 17 of 1999. The transport is carried out by the operating entity named on the waybill, and it is responsible for the goods from receipt to delivery. Using the platform means accepting these terms.",
    "src": "ui"
   },
   "ui.7216": {
@@ -47067,7 +47067,7 @@
   },
   "ui.7274": {
    "ar": "البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.",
-   "en": "The waybill is not ready for printing right now — contact Diesel.",
+   "en": "The waybill is not ready for printing right now — contact Diziel.",
    "src": "ui"
   },
   "ui.7275": {
@@ -47502,7 +47502,7 @@
   },
   "ui.7361": {
    "ar": "حمّل تطبيقات ديزل على موبايلك أو افتحها من المتصفح: للعملاء وأصحاب الشاحنات.",
-   "en": "Download the Diesel apps on your phone or open them in the browser: for clients and truck owners.",
+   "en": "Download the Diziel apps on your phone or open them in the browser: for clients and truck owners.",
    "src": "ui"
   },
   "ui.7362": {
@@ -47637,7 +47637,7 @@
   },
   "ui.7388": {
    "ar": "ديزل... منصتك لإدارة النقل البري الثقيل من أول نقطة للتحميل لحد التسليم",
-   "en": "Diesel… your platform for managing heavy land transport from the first loading point to delivery",
+   "en": "Diziel… your platform for managing heavy land transport from the first loading point to delivery",
    "src": "ui"
   },
   "ui.7389": {
@@ -47652,7 +47652,7 @@
   },
   "ui.7391": {
    "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مس",
-   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room",
+   "en": "Diziel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room",
    "src": "ui"
   },
   "ui.7392": {
@@ -47692,7 +47692,7 @@
   },
   "ui.7399": {
    "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمست",
-   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with follow-up of the docu",
+   "en": "Diziel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with follow-up of the docu",
    "src": "ui"
   },
   "ui.7400": {
@@ -47757,7 +47757,7 @@
   },
   "ui.7412": {
    "ar": "ديزل منصة إيه بالظبط؟",
-   "en": "What exactly is the Diesel platform?",
+   "en": "What exactly is the Diziel platform?",
    "src": "ui"
   },
   "ui.7413": {
@@ -47842,7 +47842,7 @@
   },
   "ui.7429": {
    "ar": "اعرف أكتر عن ديزل",
-   "en": "Learn more about Diesel",
+   "en": "Learn more about Diziel",
    "src": "ui"
   },
   "ui.7430": {
@@ -48017,7 +48017,7 @@
   },
   "ui.7464": {
    "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع مت",
-   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with fol",
+   "en": "Diziel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with fol",
    "src": "ui"
   },
   "ui.7465": {
@@ -49087,7 +49087,7 @@
   },
   "ui.7678": {
    "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.",
-   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with follow-up of the documents and accounts of every operation in one place.",
+   "en": "Diziel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with follow-up of the documents and accounts of every operation in one place.",
    "src": "ui"
   },
   "ui.7679": {
@@ -61820,7 +61820,7 @@
   },
   "ui.10265": {
    "ar": "اعمل مجلداً خاصاً بالمشروع على جهازك (مثلاً «نسخ ديزل») خارج المجلدات المشتركة أو المتزامنة، وبحماية ملفات جهازك، واختره.",
-   "en": "Create a folder dedicated to the project on your device (for example \"Diesel backups\") outside shared or synced folders, with your device file protection on, and choose it.",
+   "en": "Create a folder dedicated to the project on your device (for example \"Diziel backups\") outside shared or synced folders, with your device file protection on, and choose it.",
    "src": "ui"
   },
   "ui.10266": {
@@ -64445,7 +64445,7 @@
   },
   "ui.10790": {
    "ar": "تطبيقات ديزل",
-   "en": "Diesel apps",
+   "en": "Diziel apps",
    "src": "ui"
   },
   "ui.10791": {
@@ -76650,7 +76650,7 @@
   },
   "ui.60100": {
    "ar": "أنشئ مجلداً خاصاً بالمشروع على جهازك (مثل «نسخ ديزل») خارج المجلدات المشتركة أو المتزامنة، ومع حماية ملفات جهازك، واختره.",
-   "en": "Create a project-private folder on your device (for example Diesel backups) outside shared or synced folders, with your device file protection on, and choose it.",
+   "en": "Create a project-private folder on your device (for example Diziel backups) outside shared or synced folders, with your device file protection on, and choose it.",
    "src": "ui"
   },
   "ui.60101": {
@@ -76985,7 +76985,7 @@
   },
   "ui.60167": {
    "ar": "تحترم منصة ديزل خصوصية العملاء والملاك والسائقين والوكلاء وتلتزم بحماية بياناتهم:",
-   "en": "The Diesel platform respects the privacy of customers, owners, drivers, and agents, and is committed to protecting their data:",
+   "en": "The Diziel platform respects the privacy of customers, owners, drivers, and agents, and is committed to protecting their data:",
    "src": "ui"
   },
   "ui.60168": {
@@ -80061,7 +80061,7 @@
   },
   "ui.90394": {
    "ar": "القاعدة: إلغاء العميل قبل ٢٤ ساعة من التحميل → رد كاش كامل · أقل من ٢٤ ساعة → رصيد للنقلة الجاية مش كاش · إلغاء ديزل → رد كاش في كل الحالات.",
-   "en": "Rule: client cancels 24 hours or more before loading → full cash refund · less than 24 hours → credit toward the next trip, not cash · Diesel cancels → cash refund in all cases.",
+   "en": "Rule: client cancels 24 hours or more before loading → full cash refund · less than 24 hours → credit toward the next trip, not cash · Diziel cancels → cash refund in all cases.",
    "src": "ui"
   },
   "ui.90395": {
@@ -80171,7 +80171,7 @@
   },
   "ui.90416": {
    "ar": "ديزل بيلغي",
-   "en": "Diesel is cancelling",
+   "en": "Diziel is cancelling",
    "src": "ui"
   },
   "ui.90417": {
@@ -82181,7 +82181,7 @@
   },
   "ui.90818": {
    "ar": "المحفظة عند بترو اب، وديزل هي اللي بتشحن وتعتمد. الشحن ما يتحسبش في الرصيد قبل اعتماد الإدارة. آخر تحديث للرصيد: ",
-   "en": "The wallet is at PetroApp, and Diesel tops it up and approves it. A top-up is not counted in the balance before management approval. Last balance update: ",
+   "en": "The wallet is at PetroApp, and Diziel tops it up and approves it. A top-up is not counted in the balance before management approval. Last balance update: ",
    "src": "ui"
   },
   "ui.90819": {
@@ -94309,7 +94309,7 @@
   },
   "ui.93219": {
    "ar": "نصيب ديزل ",
-   "en": "Diesel share ",
+   "en": "Diziel share ",
    "src": "ui"
   },
   "ui.93220": {
@@ -94344,7 +94344,7 @@
   },
   "ui.93226": {
    "ar": "الخطة اتسجلت مسودة — محتاجة اعتماد ديزل قبل التشغيل",
-   "en": "The plan was saved as a draft — it needs Diesel approval before it can run",
+   "en": "The plan was saved as a draft — it needs Diziel approval before it can run",
    "src": "ui"
   },
   "ui.93227": {
@@ -94454,7 +94454,7 @@
   },
   "ui.93248": {
    "ar": "الاعتماد والتشغيل والتعديل من ديزل. أي تعديل بيرجّع الخطة مسودة وتستنى اعتماد جديد.",
-   "en": "Approval, starting and editing are done by Diesel. Any edit returns the plan to draft and it waits for a new approval.",
+   "en": "Approval, starting and editing are done by Diziel. Any edit returns the plan to draft and it waits for a new approval.",
    "src": "ui"
   },
   "ui.93249": {
