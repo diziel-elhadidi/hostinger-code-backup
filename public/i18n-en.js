@@ -20803,5 +20803,7 @@ window.I18N_EN={
   "مصروفات ثابتة شهريًا":"Fixed expenses per month",
   "الرصيد الافتتاحي من دفتر الخزينة. إن نزل الرصيد التراكمي تحت حد الأمان فهذا الشهر يحتاج تمويلًا أو تحصيلًا أسرع.":"The opening balance comes from the cashbook. If the running balance falls below the safety floor, that month needs funding or faster collection.",
   "موضوع المناقصة (إنجليزي)":"Tender subject (English)",
-  "الجهة الطالبة (إنجليزي)":"Issuing authority (English)"
+  "الجهة الطالبة (إنجليزي)":"Issuing authority (English)",
+  "نطاق العمل (إنجليزي)":"Scope of work (English)",
+  "نفس النطاق بالإنجليزي — بيتعرض على المورد في النسخة الإنجليزية.":"The same scope in English — shown to the supplier in the English version."
 };

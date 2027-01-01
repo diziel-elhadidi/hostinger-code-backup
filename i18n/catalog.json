@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2176,
-   "ui": 95383,
+   "ui": 95385,
    "enum": 1
   },
   "counts": {
-   "total": 21003,
+   "total": 21005,
    "error": 2121,
-   "ui": 17902,
+   "ui": 17904,
    "enum": 181
   }
  },
@@ -104609,6 +104609,16 @@
   "ui.95382": {
    "ar": "الجهة الطالبة (إنجليزي)",
    "en": "Issuing authority (English)",
+   "src": "ui"
+  },
+  "ui.95383": {
+   "ar": "نطاق العمل (إنجليزي)",
+   "en": "Scope of work (English)",
+   "src": "ui"
+  },
+  "ui.95384": {
+   "ar": "نفس النطاق بالإنجليزي — بيتعرض على المورد في النسخة الإنجليزية.",
+   "en": "The same scope in English — shown to the supplier in the English version.",
    "src": "ui"
   }
  }
