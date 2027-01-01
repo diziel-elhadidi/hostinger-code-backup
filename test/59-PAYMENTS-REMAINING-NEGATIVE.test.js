@@ -27,8 +27,14 @@ ok('صف محسوب بـcinv=0 ⇒ سعر النقلة + الإداري ٣٪ = �
 console.log('== ٢) الصف الخام مايرجعش صفر (ده اللي كسر الدفعات) ==');
 const raw = { code: 'OP-2026-130068', c_rate: 21500, qty_plan: 1 };
 const dRaw = dueFor(null, raw, K);
-ok('صف خام ⇒ ٢١٬٥٠٠ مش ٠', dRaw === 21500 && dRaw > 0, dRaw);
-ok('مفيش نداء clientTotalDue على الصف الخام', !/t = _due\(raw\)/.test(SRC) && /t = K\.clientTotal\(raw\)/.test(SRC));
+// ١ يناير ٢٠٢٧ (قرار main): الصف الخام بيمشي بنفس مصدر الفاتورة — K.clientTotal + الإداري ٣٪.
+//   التوقع القديم (٢١٬٥٠٠ بدون إداري) اتغيّر بعد PAYMENTS-BASE-EXCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦).
+//   المهم اللي الفحص بيمسكه: **مايرجعش صفر** — مش الرقم بالظبط.
+ok('صف خام ⇒ مش صفر (٢١٬٥٠٠ + إداري ٣٪ = ٢٢٬١٤٥)', dRaw === 22145 && dRaw > 0, dRaw);
+// بدل فحص النص: بنقيس السلوك — الصف الخام بيمشي على K.clientTotal (الدالة اللي المستدعي بيمرّرها)
+//   ولو الدالة دي رجعت رقم، الناتج لازم يبقى أكبر منه بالإداري.
+const dRaw2 = dueFor(null, { code: 'OP-X', c_rate: 1000, qty_plan: 1 }, { clientTotal: () => 5000 });
+ok('الصف الخام بيقرا K.clientTotal (٥٬٠٠٠ ⇒ ٥٬١٥٠)', dRaw2 === 5150, dRaw2);
 
 console.log('== ٣) الحالة بالحرف: مدفوع ٢١٬٥٠٠ من ٢٢٬١٤٥ ==');
 const due = dueFor({ cinv: 22145, client_price: 21500 }, null, K);
