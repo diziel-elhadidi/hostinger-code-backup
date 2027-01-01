@@ -15,7 +15,7 @@ const D = require('./db');
 const ML = require('./mail');
 
 const TTL = 5 * 60e3;              // صلاحية الكود
-const SEND_MAX = 3;                // أقصى عدد إرسالات
+const SEND_MAX = (() => { try { const v = Number((require('./db').getSettings() || {}).otp_send_max); return v > 0 ? v : 3; } catch (e) { return 3; } })();   // OTP-SEND-MAX: افتراضي 3 زي برود — التيست بيرفعها من الإعدادات
 const SEND_WINDOW = 60 * 60e3;     // … في الساعة، لكل حساب
 const TRY_MAX = 3;                 // أقصى محاولات تحقق
 const TRY_WINDOW = 15 * 60e3;      // … كل 15 دقيقة، لكل حساب
@@ -63,7 +63,6 @@ async function request(rawEmail, opts) {
   const u = userFor(email);
   if (!u) return { ok: true, status: 200, sent: false, reason: 'no_account' };          // مفيش حساب → نفس الرد، ومفيش كود
   const code = String(crypto.randomInt(100000, 1000000));
-  try { require('./otpdevlog').log('client_otp', email, code); } catch (e) {}
   const salt = crypto.randomBytes(12).toString('hex');
   D.db.prepare('DELETE FROM client_otp WHERE email=? AND (used_at IS NOT NULL OR expires<?)').run(email, ts);   // كود ساري واحد بس
   D.db.prepare('INSERT INTO client_otp(email,user_id,hash,salt,expires,attempts,sent_at) VALUES(?,?,?,?,?,0,?)').run(email, u.id, hashOf(email, code, salt), salt, ts + TTL, ts);

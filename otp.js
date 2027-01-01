@@ -20,7 +20,6 @@ const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
 function issue(u, did) {   // يرجع { code, cookie } أو null لو لا يزال في فترة الانتظار بين الإرسالين
   const row = D.db.prepare('SELECT sent_at FROM login_otp WHERE user_id=?').get(u.id); if (row && Date.now() - row.sent_at < COOLDOWN) return null;
   const code = String(crypto.randomInt(100000, 1000000));
-  try { require('./otpdevlog').log('login_otp', (u && u.username) || '', code); } catch (e) {}
   const salt = crypto.randomBytes(12).toString('hex');       // ملح لكل كود
   const nonce = crypto.randomBytes(24).toString('hex');      // مربوط بالمحاولة دي بس
   D.db.prepare('INSERT OR REPLACE INTO login_otp(user_id,hash,expires,attempts,sent_at,csalt,nonce) VALUES(?,?,?,?,?,?,?)')
