@@ -3855,7 +3855,10 @@ async function route(ctx) {
         //   بيتخطاه، وقاعدة الحقول (fieldgate) بتسمح بكتابته للإدارة بس. النتيجة كانت العربية تتسجل
         //   **بلا مالك** وتضيع من حساب صاحبها — وده سبب «المالك مش قادر يسجل عربيته» بالظبط.
         const _onTruck = { supplier: party.code };
-        const _allow = FIELDS.concat(['supplier']);
+        // OWNER-SELF-TRUCK: الحقول اللي الفورم بيجمعها ومسكها الهاندلر (اسم المالك في الرخصة · حالة التوكيل
+        //   المحسوبة هنا · مناطق التشغيل · مهمات الأمان) كانت **برضه** بتتسقط بصمت: مش في FIELDS، فقاعدة
+        //   الحقول بترفضها لدور البوابة (كتابتها للإدارة). المالك كان بيسجّل عربية بلا مالك وبلا اسم رخصة.
+        const _allow = FIELDS.concat(['license_owner_name', 'poa_state', 'work_areas', 'safety', 'supplier']);
         const { out } = ctx.prepare('trucks', Object.assign(bodyIn, _onTruck), actor, null, { source: 'تطبيق', allowFields: _allow });   // PORTAL-FAKE-STAFF-ROLE: القايمة الصريحة بتحمي
         let tl = null;
         if (hasTr) { const ID = require('./identity'); const k = ID.plateKey(tp); const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === k);

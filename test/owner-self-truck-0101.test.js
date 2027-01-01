@@ -64,7 +64,7 @@ const T_OWNER = ses(U_OWNER, 'ow'), T_MEMBER = ses(U_MEMBER, 'mb'), T_CLIENT = s
 
 const TYPE = ((M.DEFAULT_LISTS && M.DEFAULT_LISTS.truck_types) || ['تريلا ستارة'])[0];
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==';
-const truckBody = (plate) => ({ head_plate: plate, type: TYPE, tons: 30, brand: 'مرسيدس', chassis: 'CHS-' + plate.replace(/\s/g, ''), license_owner_name: 'مالك فرد للفحص', head_exp: '2027-12-31', insurance_exp: '2027-12-31', license_start: '2026-01-01' });
+const truckBody = (plate) => ({ head_plate: plate, type: TYPE, tons: 30, brand: 'مرسيدس', chassis: 'CHS-' + plate.replace(/\s/g, ''), license_owner_name: 'مالك فرد للفحص', head_exp: '2027-12-31', insurance_exp: '2027-12-31', license_start: '2026-01-01', work_areas: ['القاهرة', 'الجيزة'] });
 
 (async () => {
   // ١) صاحب الحساب يسجّل عربيته بنفسه — من غير منحة الأسطول
@@ -79,6 +79,10 @@ const truckBody = (plate) => ({ head_plate: plate, type: TYPE, tons: 30, brand: 
   ok(row && String(row.owner1 || '') === OW, 'المالك اتكتب على العربية (owner1)', row && row.owner1);
   ok(row && String(row.supplier || '') === OW, 'supplier متزامن مع المالك', row && row.supplier);
   ok(row && String(row.approval || '') === 'بانتظار الموافقة', 'دخلت مراجعة الإدارة (بانتظار الموافقة)', row && row.approval);
+  // البيانات اللي الفورم بيجمعها لازم تتكتب فعلًا (كانت بتتسقط بصمت في بوابة الحقول)
+  ok(row && String(row.license_owner_name || '') === 'مالك فرد للفحص', 'اسم المالك في الرخصة اتكتب', row && row.license_owner_name);
+  ok(row && String(row.poa_state || '') === 'مطابق', 'حالة التوكيل المحسوبة اتكتبت', row && row.poa_state);
+  ok(row && !!String(row.work_areas || '').trim(), 'مناطق التشغيل اتكتبت', row && row.work_areas);
 
   // ٢) العضو (member) من غير منحة الأسطول — لسه ممنوع
   r = await call('POST', '/api/portal/trucks', T_MEMBER, truckBody('OT 1002'));
