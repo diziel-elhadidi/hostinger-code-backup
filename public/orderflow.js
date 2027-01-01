@@ -15,6 +15,9 @@ window.DZ_ORDERFLOW = async function (main) {
   const box = h('div', {});
   let queues = [];
   let active = '';
+  // ORDER-FLOW-POOL (١ يناير ٢٠٢٧ — أمر محمد): قايمة مندوبي المبيعات كانت موجودة على السيرفر
+  // (GET /api/orderflow/pool) والشاشة ما بتستدعيهاش خالص — فالتوزيع الوحيد كان «خده لنفسي».
+  let salesPool = null, poolErr = null;
 
   main.append(
     h('h2', {}, 'مسار الطلبات'),
@@ -39,6 +42,11 @@ window.DZ_ORDERFLOW = async function (main) {
         return;
       }
     } catch (e) { /* حساب ستاف: مفيش طابور طرف */ }
+    // قايمة المبيعات: مرة واحدة، وقبل رسم طابور التوزيع عشان الاختيار يبقى جاهز
+    if (queues.some((q) => q.key === 'sales') && salesPool === null) {
+      try { const d = await api('orderflow/pool'); salesPool = (d && d.pool) || []; }
+      catch (e) { salesPool = []; poolErr = tr(e.message); }
+    }
     drawTabs();
   };
 
@@ -61,12 +69,34 @@ window.DZ_ORDERFLOW = async function (main) {
   function rowActions(r, q) {
     const acts = h('div', { class: 'actions' });
     if (q.key === 'sales') {
+      // (أ) التوزيع على مندوب تاني — من orderflow/pool. لو القايمة فاضية، السبب مكتوب مش قايمة ساكتة.
+      const pool = salesPool || [];
+      const sel = h('select', { 'aria-label': 'مندوب التوزيع', style: 'max-width:210px' },
+        h('option', { value: '' }, pool.length ? '— اختار مندوب —' : 'مفيش مندوبين متاحين للتوزيع'));
+      pool.forEach((x) => sel.append(h('option', { value: String(x.code || '') }, String(x.name || x.code || ''))));
+      const go = h('button', { class: 'btn gold sm', disabled: pool.length ? null : true }, 'وزّع');
+      go.onclick = async () => {
+        if (!sel.value) { toast('اختار مندوب الأول', true); return; }
+        const nm = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : sel.value;
+        try { await api('orderflow/assign/' + encodeURIComponent(r.code), { method: 'POST', body: { to: sel.value } }); toast('الطلب اتوزّع على ' + nm); await reload(); }
+        catch (e) { toast(tr(e.message), true); }
+      };
+      acts.append(sel, go);
+      if (!pool.length) acts.append(h('span', { class: 'muted', style: 'font-size:12px' }, poolErr ? ('مفيش مندوبين متاحين للتوزيع — ' + poolErr) : 'مفيش مندوبين متاحين للتوزيع (مفيش موظف مبيعات نشط في قايمة الموظفين)'));
+      // (ب) «خده لنفسي» — ٤٠٠ «حسابك مش مربوط بموظف مبيعات» بتتشرح، مش بتترمي خام
       acts.append(h('button', {
-        class: 'btn gold sm', onclick: async () => {
+        class: 'btn ghost sm', onclick: async () => {
           try { await api('orderflow/assign/' + encodeURIComponent(r.code), { method: 'POST', body: {} }); toast('الطلب بقى عليك'); await reload(); }
-          catch (e) { toast(tr(e.message), true); }
+          catch (e) {
+            const msg = String((e && e.message) || '');
+            toast(/مش مربوط بموظف مبيعات/.test(msg)
+              ? 'حسابك مش مربوط بموظف مبيعات — اطلب من الإدارة تربطه، أو وزّع الطلب على مندوب من القايمة اللي جنب الزرار'
+              : tr(msg), true);
+          }
         }
       }, 'خده لنفسي'));
+      // (ج) سجل الأحداث — قراءة بس، الأحدث الأول
+      acts.append(h('button', { class: 'btn ghost sm', onclick: () => showEvents(r) }, 'سجل الأحداث'));
     }
     if (q.key === 'docs') {
       acts.append(
@@ -95,6 +125,21 @@ window.DZ_ORDERFLOW = async function (main) {
       acts.append(h('a', { class: 'btn ghost sm', href: '#/approvals' }, 'افتح المراجعة'));
     }
     return acts;
+  }
+
+  // سجل أحداث الطلب (GET /api/orderflow/events/<code>) — عرض بس، مرتّب بالأحدث
+  async function showEvents(r) {
+    let rows = [];
+    try { rows = await api('orderflow/events/' + encodeURIComponent(r.code)); }
+    catch (e) { toast(tr(e.message), true); return; }
+    const list = (Array.isArray(rows) ? rows : (rows && rows.rows) || []).slice().reverse();
+    const body = h('div', { style: 'max-height:60vh;overflow:auto' },
+      list.length ? list.map((x) => h('div', { style: 'padding:7px 0;border-bottom:1px solid var(--line,#eee);font-size:13px' },
+        h('b', {}, String(x.kind || '')),
+        h('span', { class: 'muted' }, ' · ' + String(x.at || '').slice(0, 16) + (x.actor ? ' · ' + x.actor : '') + (x.queue_to ? ' · ← ' + x.queue_to : '') + (x.note ? ' · ' + x.note : ''))))
+        : h('div', { class: 'muted' }, 'مفيش أحداث مسجّلة على الطلب ده.'));
+    if (typeof modal === 'function') modal('سجل أحداث الطلب ' + r.code, body);
+    else toast('مفيش نافذة لعرض السجل', true);
   }
 
   async function truckAct(code, kind) {
