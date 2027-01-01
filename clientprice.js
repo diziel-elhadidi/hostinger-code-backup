@@ -262,6 +262,9 @@ function buildPrice(input, ctx) {
     //   كان بياخد الإجمالي فيعدّي على كل عميل بزيادة ٣٪ في سطر العمولة. الصح: الصافي (٥٪) والإداري سطر فوقه.
     commission = _mr.commission_net != null ? _mr.commission_net : _mr.diesel_net;
     insuranceReserve = _mr.insurance_reserve;
+    // M-436 (قرار main ١ يناير ٢٠٢٧): في مسار البناء T = B + الإداري ⇒ الإداري **جوّه** السعر.
+    //   من غير السطر ده كان بيتضاف فوق T تاني (invoiceBeforeVat = ٦١٬٨٠٠ + ١٬٨٠٩) والضريبة تتحسب عليه.
+    adminIncluded = true;
     moneyRule = _mr;
     for (const w of (_mr.warnings || [])) if (!/إضافات مارّة/.test(w)) warnings.push(w);
   } else {
@@ -308,8 +311,9 @@ function buildPrice(input, ctx) {
   // ١ يناير ٢٠٢٧: لما يبقى في تجاوز ديزل متفق عليه، الإداري بيتحسب على **النولون** (base_b) مش على سعر العميل،
   //   وإلا الـ٣٪ بتتحسب على التجاوز نفسه (١٠٪ ⇒ إداري ١٬٨٣٦ بدل ١٬٨٠٠). العميل يبقى ١٠٥٪ بالظبط.
   const _freightOnly = +((_ovrOn && moneyRule && moneyRule.base_b > 0 ? moneyRule.base_b : beforeAdmin) - extrasSum).toFixed(2);
-  const admin = adminIncluded ? 0 : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2);
-  const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
+  // M-436: لما الإداري جوّه السعر، السطر بيفضل معروض للعرض (قيمة القاعدة) لكنه **مابيزودش** الإجمالي.
+  const admin = adminIncluded ? +((moneyRule && moneyRule.admin) || 0) : +((_freightOnly > 0 ? _freightOnly : beforeAdmin) * +adminPctR.value).toFixed(2);
+  const invoiceBeforeVat = adminIncluded ? +(+beforeAdmin).toFixed(2) : +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
   //   'exclusive': الأساس = سعر العميل قبل الإداري + التأمين، والضريبة فوقه، والإجمالي = الفاتورة + الضريبة.
   //   'inclusive': الأساس = الفاتورة + التأمين، والإجمالي = الأساس ÷ (1 − النسبة) — اللي أرقامه بتقفل بيه.
