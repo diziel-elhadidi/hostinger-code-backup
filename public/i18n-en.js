@@ -20840,5 +20840,8 @@ window.I18N_EN={
   "يحتاج إجراءً (":"Needs an action (",
   "يحتاج مراجعة":"needs review",
   "يوجد مستند ناقص":"A document is missing",
-  "— يحتاج موافقة.":"— needs approval."
+  "— يحتاج موافقة.":"— needs approval.",
+  "بحث في أماكني وأماكن ديزل…":"Search my places and Diesel places…",
+  "أماكن ديزل المسجّلة":"Diesel registered places",
+  "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب":"This place has no map point — save it from the map so it counts"
 };
