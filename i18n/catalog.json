@@ -1065,7 +1065,7 @@
    "src": "error"
   },
   "err.0211": {
-   "ar": "حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "حذف الحساب لصاحب الحساب فقط. كلّم الشخص المفوَّض في مؤسستك.",
    "en": "Deleting the account is for the account owner only. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -1490,7 +1490,7 @@
    "src": "error"
   },
   "err.0296": {
-   "ar": "تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل بس",
+   "ar": "تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل فقط",
    "en": "Editing open contracts is for sales, admin, accounts and operations only",
    "src": "error"
   },
@@ -6341,7 +6341,7 @@
    "src": "ui"
   },
   "ui.0828": {
-   "ar": "اختر السائق (لازم يكون تابع لنفس مورد الشاحنة ورخصته سارية).",
+   "ar": "اختر السائق (يجب أن يكون تابع لنفس مورد الشاحنة ورخصته سارية).",
    "en": "Choose the driver (must belong to the truck's supplier with a valid licence).",
    "src": "ui"
   },
@@ -18154,7 +18154,7 @@
    "src": "ui"
   },
   "ui.3193": {
-   "ar": "مورد الشاحنة لا يتغير مباشرة. لازم طلب توافق عليه الإدارة.",
+   "ar": "مورد الشاحنة لا يتغير مباشرة. يجب أن طلب توافق عليه الإدارة.",
    "en": "A truck's supplier doesn't change directly. It needs a request approved by management.",
    "src": "ui"
   },
@@ -25894,7 +25894,7 @@
    "src": "ui"
   },
   "ui.4742": {
-   "ar": "السكريبت فيه مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.",
+   "ar": "السكريبت يوجد مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.",
    "en": "The script contains a secret key: do not send it to anyone or put it anywhere public.",
    "src": "ui"
   },
@@ -34286,7 +34286,7 @@
    "src": "error"
   },
   "err.0595": {
-   "ar": "اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»",
+   "ar": "اختر تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»",
    "en": "Choose the supplier category (company / individual) before activation — the party type is «supplier»",
    "src": "error"
   },
@@ -34856,7 +34856,7 @@
    "src": "error"
   },
   "err.0718": {
-   "ar": "إصدار التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس",
+   "ar": "إصدار التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل فقط",
    "en": "Issuing the permit here is for sales, management, accounting and operations only",
    "src": "error"
   },
@@ -34916,7 +34916,7 @@
    "src": "error"
   },
   "err.0730": {
-   "ar": "إلغاء التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس",
+   "ar": "إلغاء التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل فقط",
    "en": "Cancelling the permit here is for sales, management, accounting and operations only",
    "src": "error"
   },
@@ -40126,7 +40126,7 @@
    "src": "error"
   },
   "err.1784": {
-   "ar": "لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.",
+   "ar": "لا تقرر في بلاغ سجّلته بنفسك. محاسب آخر أو مدير النظام يقرر.",
    "en": "Do not decide on a report you filed yourself. Another accountant or the system admin decides.",
    "src": "error"
   },
@@ -49626,7 +49626,7 @@
    "src": "ui"
   },
   "ui.7786": {
-   "ar": "حساب وكيل فيه سائقينك ونقلاتهم وعمولتك والمدفوع لك أول بأول.",
+   "ar": "حساب وكيل يوجد سائقينك ونقلاتهم وعمولتك والمدفوع لك أول بأول.",
    "en": "An agent account with your drivers, their trips, your commission and what has been paid to you as it happens.",
    "src": "ui"
   },
@@ -52101,7 +52101,7 @@
    "src": "ui"
   },
   "ui.8281": {
-   "ar": "تجاوز مسجّل — مدير النظام بس، والسبب بيتسجل في سجل التدقيق:",
+   "ar": "تجاوز مسجّل — مدير النظام فقط، والسبب بيتسجل في سجل التدقيق:",
    "en": "Recorded override — system administrator only, and the reason is recorded in the audit log:",
    "src": "ui"
   },
@@ -54601,7 +54601,7 @@
    "src": "ui"
   },
   "ui.8783": {
-   "ar": "الفك والربط بيد المالك أو مدير رحلات مفوّض — عرض بس لحسابك.",
+   "ar": "الفك والربط بيد المالك أو مدير رحلات مفوّض — عرض فقط لحسابك.",
    "en": "Unfreezing and linking are done by the owner or a delegated trips manager — view only for your account.",
    "src": "ui"
   },
@@ -59754,7 +59754,7 @@
    "src": "ui"
   },
   "ui.9852": {
-   "ar": "تاريخ التحميل لازم يكون يوم/شهر/سنة صحيحاً، مثال: 25/12/2026",
+   "ar": "تاريخ التحميل يجب أن يكون يوم/شهر/سنة صحيحاً، مثال: 25/12/2026",
    "en": "The loading date must be a valid day/month/year, e.g. 25/12/2026",
    "src": "ui"
   },
@@ -76814,7 +76814,7 @@
    "src": "ui"
   },
   "ui.60133": {
-   "ar": "رحلات التسوية فيها لم تُعتمد بعد، فليست مستحقة. اضغط للتفصيل.",
+   "ar": "رحلات التسوية بها لم تُعتمد بعد، فليست مستحقة. اضغط للتفصيل.",
    "en": "Trips under settlement are not yet approved, so they are not due. Tap for details.",
    "src": "ui"
   },
@@ -85580,7 +85580,7 @@
    "src": "ui"
   },
   "ui.91498": {
-   "ar": "تاريخ التحميل لازم يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026",
+   "ar": "تاريخ التحميل يجب أن يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026",
    "en": "The loading date must be a valid day/month/year, for example 25/12/2026",
    "src": "ui"
   },
@@ -86839,7 +86839,7 @@
    "src": "ui"
   },
   "ui.91748": {
-   "ar": "بيتخزن بس لما النوع المختار «أخرى»، وبيتمسح لو النوع اتغيّر.",
+   "ar": "بيتخزن فقط لما النوع المختار «أخرى»، وبيتمسح لو النوع اتغيّر.",
    "en": "Stored only when the chosen type is \"other\", and cleared if the type changes.",
    "src": "ui"
   },
@@ -86884,7 +86884,7 @@
    "src": "ui"
   },
   "ui.91757": {
-   "ar": "تتحدد بعد تحرك الشاحنة بس. سيبها فاضية لحد ما القيمة تتحدد.",
+   "ar": "تتحدد بعد تحرك الشاحنة فقط. سيبها فاضية لحد ما القيمة تتحدد.",
    "en": "Set only after the truck departs. Leave it empty until the value is settled.",
    "src": "ui"
   },
@@ -91913,7 +91913,7 @@
    "src": "ui"
   },
   "ui.92641": {
-   "ar": "نسخة نص الإقرار اتغيّرت. افتح الشاشة تاني واقرأ النص الحالي.",
+   "ar": "نسخة نص الإقرار اتغيّرت. افتح الشاشة آخر واقرأ النص الحالي.",
    "en": "The acknowledgement text version changed. Open the screen again and read the current text.",
    "src": "ui"
   },

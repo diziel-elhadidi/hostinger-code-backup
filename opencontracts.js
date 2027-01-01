@@ -129,7 +129,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   const canWrite = WRITE_ROLES.includes(String(u.role || ''));
   const myParty = U(String(u.party || '').trim());
   const mineRow = (r) => !!r && U(r.client) === myParty;
-  const need = () => { if (!canWrite) throw forbid('تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل بس'); };
+  const need = () => { if (!canWrite) throw forbid('تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل فقط'); };
   const code = p[1] ? decodeURIComponent(p[1]) : null;
 
   if (method === 'GET' && !code) {

@@ -214,7 +214,7 @@ function clean(b, bad) {
   // أو بتطلع «[object Object]» للمستخدم. بنوحّد الشكل هنا قبل التحقق وبنخزن أرقام.
   const wt = tierList(b.weight_tiers, 10);
   prev = out.base_tons; out.weight_tiers = wt.map((raw, i) => { const t = Array.isArray(raw) ? { upto: raw[0], pct: raw[1] } : raw; const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
-    const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
+    const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها يجب أن تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
     return { upto, pct: num(t.pct, `شريحة الوزن ${i + 1} (الزيادة لكل طن)`, 0, 0.2) }; });
   const f = b.fuel || {}; const _fuPrev = (() => { try { return (D.getSettings().pricing || {}).fuel || {}; } catch (e) { return {}; } })();
   out.fuel = { on: !!f.on, price: num(f.price ?? FUEL_REF, 'سعر الوقود (جنيه/لتر)', 0, 1000), ref: FUEL_REF, ref_date: FUEL_REF_DATE };
@@ -295,7 +295,7 @@ function clean(b, bad) {
     if (!pk.length || pk.length > 12) throw bad('تكلفة الكيلومترات: من شريحة واحدة لـ 12');
     let pv = 0;
     const perKm = pk.map((t, i) => { const last = i === pk.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
-      const upto = open ? null : num(t.upto, `تكلفة الشريحة ${i + 1} (حتى كم)`, 1, 10000); if (upto !== null && upto <= pv) throw bad(`تكلفة الشريحة ${i + 1}: نهايتها لازم تكون أكبر من ${pv} كم`); if (upto !== null) pv = upto;
+      const upto = open ? null : num(t.upto, `تكلفة الشريحة ${i + 1} (حتى كم)`, 1, 10000); if (upto !== null && upto <= pv) throw bad(`تكلفة الشريحة ${i + 1}: نهايتها يجب أن تكون أكبر من ${pv} كم`); if (upto !== null) pv = upto;
       return { upto, rate: num(t.rate ?? 0, `تكلفة الشريحة ${i + 1} (جنيه/كم)`, 0, 1000) }; });
     const tm = {}; const src = (cIn.truck_mult && typeof cIn.truck_mult === 'object') ? cIn.truck_mult : {};
     for (const [k, v] of Object.entries(src)) { const name = String(k).slice(0, 40); const m = num(v, `معامل تكلفة (${name})`, 0.1, 10); if (m !== 1) tm[name] = m; }

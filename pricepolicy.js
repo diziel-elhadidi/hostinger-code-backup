@@ -304,7 +304,7 @@ async function route(ctx) {
     if ('deviation_warn_pct' in b) {
       const v = b.deviation_warn_pct;
       if (v === '' || v == null) delete next.deviation_warn_pct;
-      else { const n = +v; if (!(n > 0)) throw bad('عتبة الانحراف لازم تكون رقم أكبر من صفر، أو فاضية لإلغائها'); next.deviation_warn_pct = n; }
+      else { const n = +v; if (!(n > 0)) throw bad('عتبة الانحراف يجب أن تكون رقم أكبر من صفر، أو فاضية لإلغائها'); next.deviation_warn_pct = n; }
     }
     D.setSetting('price_policy', next);
     try { D.audit(u.username, 'price_policy_settings', 'settings', 'price_policy', { before: cur, after: next }); } catch (e) {}

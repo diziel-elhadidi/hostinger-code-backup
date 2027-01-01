@@ -5117,7 +5117,7 @@ function dashTop(d, inc, rems, openable, onRefresh, chg, qual) {
       sel.addEventListener('change', async () => { const who = sel.value; if (!who) return; try { const t2 = await api('taskplan/tasks', { method: 'POST', body: { title: 'تنبيه: ' + l + ' (' + n + ')' } }); await api('taskplan/assign', { method: 'POST', body: { task: t2.code, who } }); toast('أُسندت مهمة إلى' + who); sel.value = ''; } catch (err) { toast((err && err.message) || 'تعذّر الإسناد', true); } });
       return h('div', { class: 'dn-row', style: 'display:flex;align-items:center;gap:6px' }, h('a', { class: 'dn', href, style: 'flex:1' }, h('b', {}, fmtNum(n, 0)), h('span', {}, l), h('i', {}, '←')), sel); })) : h('p', { class: 'muted' }, 'كل التنبيهات صفر. شغل نضيف 👌'));
   // الأرقام الأساسية: ملخص مالي تنفيذي متكامل في شاشة واحدة (للي يشوفها) + التشغيل
-  const KPI_HELP = {'الإيراد المحقق': 'إيراد الرحلات التي سُلّمت بإثبات تسليم. اضغط للتفصيل.','إيراد مؤجل (غير معترف به)': 'رحلات لم تُسلّم بإثبات بعد، فإيرادها مؤجل. اضغط للتفصيل.','التكاليف والمصروفات': 'تكاليف الرحلات والمصروفات المسجلة. اضغط للتفصيل.','مستحق على العملاء': 'ما لم يدفعه العملاء بعد. اضغط لعرض كل عميل.','متأخر على العملاء': 'الجزء من المستحق الذي تجاوز موعد سداده. اضغط لعرض العملاء.','مستحق للملاك (معتمد)': 'المستحق للملاك على رحلات معتمدة. اضغط للتفصيل.','تحت التسوية (غير مستحق)': 'رحلات التسوية فيها لم تُعتمد بعد، فليست مستحقة. اضغط للتفصيل.'};   // PH-10-F05: شرح مكوّنات كل رقم كبير، والضغط يفتح التفصيل
+  const KPI_HELP = {'الإيراد المحقق': 'إيراد الرحلات التي سُلّمت بإثبات تسليم. اضغط للتفصيل.','إيراد مؤجل (غير معترف به)': 'رحلات لم تُسلّم بإثبات بعد، فإيرادها مؤجل. اضغط للتفصيل.','التكاليف والمصروفات': 'تكاليف الرحلات والمصروفات المسجلة. اضغط للتفصيل.','مستحق على العملاء': 'ما لم يدفعه العملاء بعد. اضغط لعرض كل عميل.','متأخر على العملاء': 'الجزء من المستحق الذي تجاوز موعد سداده. اضغط لعرض العملاء.','مستحق للملاك (معتمد)': 'المستحق للملاك على رحلات معتمدة. اضغط للتفصيل.','تحت التسوية (غير مستحق)': 'رحلات التسوية بها لم تُعتمد بعد، فليست مستحقة. اضغط للتفصيل.'};   // PH-10-F05: شرح مكوّنات كل رقم كبير، والضغط يفتح التفصيل
   const k = (l, v, href, tone, ic, onclick) => v === undefined || v === null || !(href === '#/income' || href === '#/ledger' || href === '#/cashbook' || openable(href)) ? null : h('a', { class: 'dk' + (tone ? ' ' + tone : ''), href: href || null, onclick: onclick || null, title: [typeof v === 'number' ? fmtNum(v, 2) : '', KPI_HELP[l] ? tr(KPI_HELP[l]) : ''].filter(Boolean).join(' • ') || null }, h('span', { class: 'dk-l' }, ic ? icon(DI[ic], 15) : null, l), h('b', {}, typeof v === 'number' ? fmtShort(v) : v));
   // DZ_FIX_20261214: كروت المال كانت بتقرا income (بيرجع أصفار من القوائم) بدل period/finance. أي قيمة ناقصة تظهر «—» مش صفر.
   const P1 = d.period || {};
@@ -7546,7 +7546,7 @@ function modelRatesPanel() {
 function backupPanel() {
   const box = h('div', { class: 'panel bk-panel' }, h('h4', {}, 'نسخة احتياطية إضافية على جوجل درايف'), h('div', { class: 'muted' }, 'جارِ التحميل…'));
   const showScript = async () => { try { const r = await api('backup-script'); let copied = false; try { await navigator.clipboard.writeText(r.script); copied = true; } catch {} const ta = h('textarea', { rows: 14, readonly: true, dir: 'ltr', class: 'bk-code', style: 'width:100%;font-family:monospace;font-size:12px' }, r.script);
-      modal('سكريبت النسخ على جوجل درايف', h('div', {}, h('div', { class: 'asst-chk ' + (copied ? 'ok' : 'warn') }, copied ? 'السكريبت اتنسخ. الصقه في مشروع جديد على script.google.com.' : 'انسخ السكريبت ده كله والصقه في مشروع جديد على script.google.com.'), ta, h('small', { class: 'muted' }, 'السكريبت فيه مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.')), [h('button', { class: 'btn', onclick: async () => { ta.select(); try { await navigator.clipboard.writeText(r.script); toast('تم النسخ'); } catch { document.execCommand && document.execCommand('copy'); } } }, 'نسخ')], 820); } catch (e) { fail(e); } };
+      modal('سكريبت النسخ على جوجل درايف', h('div', {}, h('div', { class: 'asst-chk ' + (copied ? 'ok' : 'warn') }, copied ? 'السكريبت اتنسخ. الصقه في مشروع جديد على script.google.com.' : 'انسخ السكريبت ده كله والصقه في مشروع جديد على script.google.com.'), ta, h('small', { class: 'muted' }, 'السكريبت يوجد مفتاح سري: ما تبعتوش لحد وما تحطوش في مكان عام.')), [h('button', { class: 'btn', onclick: async () => { ta.select(); try { await navigator.clipboard.writeText(r.script); toast('تم النسخ'); } catch { document.execCommand && document.execCommand('copy'); } } }, 'نسخ')], 820); } catch (e) { fail(e); } };
   const rotate = async () => { if (!await askConfirm('تجديد مفتاح النسخ الاحتياطي؟ السكريبت الحالي على جوجل هيقف، ولازم تنسخ السكريبت الجديد وتلصقه مكانه.', 'تجديد المفتاح', true)) return; try { await api('backup-key', { method: 'POST' }); toast('تم تجديد المفتاح. انسخ السكريبت الجديد.'); draw(await api('backup-status')); } catch (e) { fail(e); } };
   const mb = (n) => n == null ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
   const draw = (st) => box.replaceChildren(h('h4', {}, 'نسخة احتياطية إضافية على جوجل درايف'),
@@ -9038,7 +9038,7 @@ async function bolGateDialog(o, ov) {
   const why = h('textarea', { rows: 2, class: 'dlg-in', placeholder: 'سبب التجاوز — مكتوب (5 أحرف على الأقل)' });
   const canOv = !!ov.can_override;
   const ovBox = canOv ? h('div', { style: 'margin-top:14px;border-top:1px dashed #ddd;padding-top:10px' },
-    h('label', { class: 'muted' }, 'تجاوز مسجّل — مدير النظام بس، والسبب بيتسجل في سجل التدقيق:'), why,
+    h('label', { class: 'muted' }, 'تجاوز مسجّل — مدير النظام فقط، والسبب بيتسجل في سجل التدقيق:'), why,
     h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn', onclick: async () => {
       const r = why.value.trim(); if (r.length < 5) { err.textContent = 'سبب التجاوز 5 أحرف على الأقل'; return; }
       try { const x = await api('bol/issue', { method: 'POST', body: { op_code: o.code, bol_override: r } }); closeModal(); toast('تم إصدار البوليصة ' + x.bol_no + ' — بتجاوز مسجل'); location.hash = '#/bol/' + encodeURIComponent(x.bol_no); }
@@ -9493,7 +9493,7 @@ async function comboPanel() {
         d.can_attach ? h('div', { class: 'bar', style: 'margin-top:8px' }, tractorIn, trailerIn,
           h('button', { class: 'btn sm', onclick: () => act('links/combination/attach', { trip: st.trip, tractor: tractorIn.value.trim(), trailer: trailerIn.value.trim() || undefined }, 'اتربطت التشكيلة') }, 'اربط'),
           cur ? h('button', { class: 'btn ghost sm', onclick: () => act('links/combination/detach', { trip: st.trip, reason: 'فك من الشاشة' }, 'اتفكت التشكيلة') }, 'افك') : null)
-          : h('div', { class: 'muted', style: 'margin-top:6px' }, 'الفك والربط بيد المالك أو مدير رحلات مفوّض — عرض بس لحسابك.')),
+          : h('div', { class: 'muted', style: 'margin-top:6px' }, 'الفك والربط بيد المالك أو مدير رحلات مفوّض — عرض فقط لحسابك.')),
       h('div', { class: 'card', style: 'padding:10px;margin-top:8px' }, h('b', {}, 'كل التشكيلات (' + (d.history || []).length + ')'),
         h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['القاطرة', 'المقطورة', 'اتربطت', 'اتفكت', 'بواسطة'].map((x) => h('th', {}, x)))),
           h('tbody', {}, (d.history || []).map(row)))));
@@ -11608,7 +11608,7 @@ async function bolIssueBar(opsIn) {   // شريط البوالص فوق شاشة
           catch (e2) { const r2 = (e2 && e2.data && e2.data.reasons) || []; toast(tr(e2.message) + (r2.length ? ' — ' + r2.length + ' شرط ما زال مفتوحًا' : ''), true); }
         };
         modal('الطباعة مقفولة — شروط ما زالت مفتوحة', h('div', {}, h('p', { class: 'muted' }, 'لا تُصدر البوليصة قبل إغلاق هذه البنود:'), h('ul', {}, rs.map(x => h('li', {}, x))),
-          can ? h('div', { style: 'margin-top:10px' }, h('label', { class: 'muted' }, 'تجاوز مسجّل — مدير النظام بس، والسبب بيتسجل في سجل التدقيق:'), why) : h('div', { class: 'muted', style: 'margin-top:8px' }, 'التجاوز لمدير النظام فقط.')),
+          can ? h('div', { style: 'margin-top:10px' }, h('label', { class: 'muted' }, 'تجاوز مسجّل — مدير النظام فقط، والسبب بيتسجل في سجل التدقيق:'), why) : h('div', { class: 'muted', style: 'margin-top:8px' }, 'التجاوز لمدير النظام فقط.')),
           can ? [okBtn, whyErr] : null);
       }
     } }, 'إصدار بوليصة');

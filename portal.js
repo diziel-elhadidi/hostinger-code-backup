@@ -2168,7 +2168,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-15 (قرار main): مسار واحد للحذف — طلب في نفس الطابور، والحساب يبقى شغال حتى التنفيذ
       const x = context(u); if (!x) throw noParty();
-      if (!isAccountHolder(x)) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
+      if (!isAccountHolder(x)) throw forbid('حذف الحساب لصاحب الحساب فقط. كلّم الشخص المفوَّض في مؤسستك.');
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== require('./terms').T.DELETED) throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
       const AD = require('./accountdel'); AD.ensure();

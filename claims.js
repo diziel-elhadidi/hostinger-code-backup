@@ -219,7 +219,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true }), true;
     }
     if (x.status !== 'بانتظار القرار') throw bad('تم البت في هذا البلاغ بالفعل');
-    if (String(x.created_by || '') === u.username) throw forbid('لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.');   // p57: لا استثناء لمدير النظام
+    if (String(x.created_by || '') === u.username) throw forbid('لا تقرر في بلاغ سجّلته بنفسك. محاسب آخر أو مدير النظام يقرر.');   // p57: لا استثناء لمدير النظام
     if (p[2] === 'reject') { if (!note) throw bad('اكتب سبب الرفض');
       D.tx(() => { D.update('shortages', x.code, { status: 'مرفوض', decided_by: who(u), decided_at: K.todayISO(), decision_note: note }, u.username); D.audit(u.username, 'shortage_reject', 'shortages', x.code, { operation: x.operation, note }); });
       require('./notify').shortFlow(x.code, x, 'rejected', u);   // مركز الإشعارات: رفض بلاغ العجز للمسجّل
