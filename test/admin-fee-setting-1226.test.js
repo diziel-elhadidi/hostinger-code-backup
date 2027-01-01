@@ -26,7 +26,9 @@ const _sAdmin = PL.settingsAdminPct ? PL.settingsAdminPct() : NaN;
 ok(near(_sAdmin, 0.05), 'settingsAdminPct بيقرا الإعداد', String(_sAdmin));
 ok(near(PL.adminPct(), 0.05), 'adminPct بياخد من الإعداد (0.05)', PL.adminPct());
 ok(near(PL.ratesFor('single').admin_pct, 0.05), 'ratesFor(single) بياخد من الإعداد', PL.ratesFor('single').admin_pct);
-ok(near(PL.ratesFor('contract').admin_pct, 0), 'حالة «عقد» افتراضها ٠٪ ومابتتأثرش بالإعداد العام', PL.ratesFor('contract').admin_pct);
+// ١ يناير ٢٠٢٧ (قرار وكيل — للمراجعة عند محمد): العقد يتبع الإعداد العام (٥٪) إلا لو العقد نفسه حدد نسبة.
+//   صفر افتراضي معناه خصم مخفي على كل عقد محدش قرره — ولو مطلوب صفر، ده تغيير إعداد من الشاشة مش كود.
+ok(near(PL.ratesFor('contract').admin_pct, 0.05), 'حالة «عقد» بتتبع الإعداد العام (٥٪) إلا لو العقد حدد نسبة', PL.ratesFor('contract').admin_pct);
 
 // ---- ٣) الإعداد بيسري على سطر الفاتورة فعلاً ----
 const op = 'OP-2026-900001';
