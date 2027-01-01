@@ -22431,14 +22431,20 @@ async function portalFuel() {
 
   function diskBox(ds) {
     const pct = ds.used_pct == null ? 0 : Math.min(100, Math.max(0, ds.used_pct));
-    const col = ds.alert ? '#b3261e' : pct >= 70 ? '#a15c00' : '#1a6b3c';
-    return H('div', { style: 'margin:8px 0 12px' },
-      H('div', { style: 'display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:10px' },
+    const freePct = Math.max(0, Math.round((100 - pct) * 10) / 10);
+    const col = ds.alert ? '#b3261e' : pct >= 70 ? '#c77700' : '#1a6b3c';
+    return H('div', { style: 'margin:8px 0 14px' },
+      H('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px' },
         H('b', {}, 'مساحة القرص'),
-        H('span', {}, ds.used_pct == null ? '—' : trf('{p}% مستخدم · {u} من {t} · {f} فاضي', { p: ds.used_pct, u: fmtB(ds.used), t: fmtB(ds.total), f: fmtB(ds.free) }))),
-      H('div', { style: 'height:14px;border-radius:8px;background:#0001;overflow:hidden' }, H('div', { style: 'height:100%;width:' + pct + '%;background:' + col })),
-      ds.alert ? H('div', { style: 'margin-top:6px;padding:8px;border-radius:8px;background:#b3261e;color:#fff;font-weight:700' }, '⚠ المساحة قربت تملا — نضّف قبل ما القرص يملا') : null,
-      ds.home_gib != null ? H('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'حجم مجلد السيرفر: ' + ds.home_gib + ' جيجا · حد الإنذار ' + ds.limit_gb + ' جيجا') : null);
+        H('span', { style: 'font-size:22px;font-weight:800;color:' + col }, ds.used_pct == null ? '—' : ds.used_pct + '%')),
+      // شريط بلونين: الممتلئ بلون الحالة، والفاضي رمادي فاتح — عشان الفرق يبان مش كتلة واحدة
+      H('div', { style: 'display:flex;height:22px;border-radius:8px;overflow:hidden;background:#e3e7ec;border:1px solid #cfd6dd' },
+        H('div', { style: 'width:' + pct + '%;background:' + col + ';display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap' }, pct >= 18 ? pct + '%' : ''),
+        H('div', { style: 'flex:1;display:flex;align-items:center;justify-content:center;color:#4a5568;font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap' }, freePct >= 15 ? freePct + '%' : '')),
+      H('div', { class: 'muted', style: 'font-size:12px;margin-top:5px' },
+        trf('{u} من {t} · فاضي {f}', { u: fmtB(ds.used), t: fmtB(ds.total), f: fmtB(ds.free) }),
+        ds.home_gib != null ? trf(' · مجلد السيرفر {h} جيجا (حد الإنذار {l})', { h: ds.home_gib, l: ds.limit_gb }) : ''),
+      ds.alert ? H('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdeceb;border:1px solid #b3261e;color:#8a1c16;font-weight:700;font-size:13px' }, '⚠ المساحة قربت تملا — نضّف قبل ما القرص يملا') : null);
   }
 
   function row(d, it, ap) {
