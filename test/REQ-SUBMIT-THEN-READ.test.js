@@ -64,6 +64,35 @@ const BODY = {
     ok(ag.status === 200, '١١) الوكيل يقرا الطلب اللي أنشأه ⇒ ٢٠٠ (لو ٤٠٤ يبقى تناقض: إنشاء بيقبل وقراءة بترفض)', ag.status + ' ' + ag.body);
   }
 
+  // ---------- ١٢) حساب لسه مستني مراجعة (pending_review): صاحب الطلب لازم يقرا طلبه ----------
+  // القاعدة: pending_review بتخفي الطلب من قوايم التشغيل/المبيعات، مش من صاحبه.
+  H.ins('parties', { code: 'CL-PR1', name: 'عميل مستني مراجعة', type: 'عميل مباشر', status: 'نشط', approval: 'بانتظار الموافقة', client_class: 'فرد' });
+  H.ins('attachments', { entity: 'parties', ref_code: 'CL-PR1', kind: 'بطاقة الرقم القومي', review: 'معتمد', name: 'id.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: Date.now(), created_by: 'test' });
+  const puid = H.user('rs.pending', 'portal', { party: 'CL-PR1', perms: JSON.stringify({ request: true, accounts: true, owner: true }) });
+  const pck = H.sess(puid);
+  const pr = await H.call('POST', '/api/portal/requests', { cookie: pck, body: BODY });
+  ok(pr.status === 200, '١٢) حساب مستني مراجعة يقدر ينشئ طلب ⇒ ٢٠٠', pr.status + ' ' + pr.body);
+  let pcode = ''; try { pcode = JSON.parse(String(pr.body)).code || ''; } catch (e) { pcode = ''; }
+  if (pcode) {
+    const prow = H.db.prepare('SELECT code, client FROM offers WHERE code=?').get(pcode);
+    ok(!!prow, '١٣) طلبه مكتوب', JSON.stringify(prow));
+    const pg = await H.call('GET', '/api/portal/requests/' + encodeURIComponent(pcode), { cookie: pck });
+    ok(pg.status === 200, '١٤) صاحب الطلب يقرا طلبه مهما كانت حالته ⇒ ٢٠٠ (مش ٤٠٤)', pg.status + ' ' + pg.body);
+  }
+
+  // ---------- ١٥) حساب «مستني مراجعة» على مستوى الحساب (perms.pending) ----------
+  H.ins('parties', { code: 'CL-PR2', name: 'عميل حساب معلق', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد' });
+  H.ins('attachments', { entity: 'parties', ref_code: 'CL-PR2', kind: 'بطاقة الرقم القومي', review: 'معتمد', name: 'id.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: Date.now(), created_by: 'test' });
+  const quid = H.user('rs.pending2', 'portal', { party: 'CL-PR2', perms: JSON.stringify({ request: true, accounts: true, owner: true, pending: true }) });
+  const qck = H.sess(quid);
+  const qr = await H.call('POST', '/api/portal/requests', { cookie: qck, body: BODY });
+  ok(qr.status === 200, '١٥) حساب pending:true يقدر ينشئ ⇒ ٢٠٠', qr.status + ' ' + qr.body);
+  let qcode = ''; try { qcode = JSON.parse(String(qr.body)).code || ''; } catch (e) { qcode = ''; }
+  if (qcode) {
+    const qg = await H.call('GET', '/api/portal/requests/' + encodeURIComponent(qcode), { cookie: qck });
+    ok(qg.status === 200, '١٦) وبيقرا طلبه ⇒ ٢٠٠ (مش ٤٠٤)', qg.status + ' ' + qg.body);
+  }
+
   console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
   if (fail) process.exitCode = 1;
   H.done(null, { pass: pass, fail: fail });

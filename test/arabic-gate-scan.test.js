@@ -21,7 +21,8 @@ const CATCH = /\bcatch\s*\(([^)]*)\)/;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'test', 'downloads', '.testdata-ev-authgate']);
 
 function stripComments(src) {
-  const noBlock = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  // حافظ على عدد الأسطر: البلوك كومنت بيتشال ويسيب سطوره فاضية، وإلا أرقام السطور كلها تتزحزح
+  const noBlock = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ''));
   return noBlock.split('\n').map((ln) => {
     const i = ln.indexOf('//');
     if (i < 0) return ln;
