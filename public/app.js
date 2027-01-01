@@ -10628,6 +10628,41 @@ async function pageParty(main, code) {
       tbl('المهام المرتبطة', ['الرقم', 'المهمة', 'المكلّف', 'الموعد', 'الحالة'], d.tasks.map(t => [lnk('tasks', t.code), t.title, t.assignee_name, fmtDate(t.due), st('tasks', 'status', t.status)]), h('small', { class: 'muted' }, ` (اكتب ${p.code} في خانة "كود مرتبط" عند إنشاء المهمة)`)),
       h('div', { class: 'panel' }, attachBox('parties', p.code)), me.manager ? portalAccountsBox(p) : null));
   if (d.is_client) main.appendChild(iscoreCard(p.code));   // UJ-NEW-17: مصدر التقييم وزر التحديث
+  // UJ-VENDOR-01 (١ يناير ٢٠٢٧): الزيارات الميدانية لمزود الخدمة — قراءة وتسجيل من ملف الطرف،
+  // وصورة الموقع بتترفع مع الزيارة (توقيع المزوّد مش مطلوب).
+  try {
+    if (String(p.type || '') === 'مورد') {
+      const vv = await api('parties/' + encodeURIComponent(p.code) + '/visits');
+      const VRES = ['تمت — مطابق', 'تمت — ملاحظات', 'مرفوضة', 'لم تتم'];
+      const rowsV = (vv.visits || []).map((v) => h('tr', {},
+        h('td', {}, v.at ? new Date(v.at).toLocaleString('ar-EG') : '—'),
+        h('td', {}, v.by || '—'),
+        h('td', {}, v.result || '—'),
+        h('td', {}, v.note || '—'),
+        h('td', {}, v.photo ? h('a', { href: '/api/parties/' + encodeURIComponent(p.code) + '/visits/' + v.id + '/photo', target: '_blank' }, 'صورة') : '—')));
+      const msg = h('span', { class: 'muted' });
+      const sel = h('select', {}, ...VRES.map((x) => h('option', { value: x }, x)));
+      const note = h('input', { placeholder: 'ملاحظة الزيارة' });
+      const file = h('input', { type: 'file', accept: 'image/*' });
+      const btn = h('button', {
+        class: 'btn gold', onclick: async () => {
+          btn.disabled = true; msg.textContent = '';
+          try {
+            let photo_data = null, photo_name = null;
+            const f0 = file.files && file.files[0];
+            if (f0) { photo_name = f0.name; photo_data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = no; r.readAsDataURL(f0); }); }
+            const pos = await new Promise((ok) => { try { navigator.geolocation.getCurrentPosition((g) => ok({ lat: String(g.coords.latitude), lng: String(g.coords.longitude) }), () => ok({}), { timeout: 4000 }); } catch (e) { ok({}); } });
+            await api('parties/' + encodeURIComponent(p.code) + '/visits', { method: 'POST', body: { result: sel.value, note: note.value, lat: pos.lat, lng: pos.lng, photo_data, photo_name } });
+            msg.textContent = 'الزيارة اتسجلت'; await pageParty(main, code);
+          } catch (e) { msg.textContent = String((e && e.message) || e); btn.disabled = false; }
+        }
+      }, 'سجّل زيارة');
+      main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'الزيارات الميدانية' + (vv.required ? ' — مطلوبة قبل الاعتماد' : '')),
+        rowsV.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, h('th', {}, 'التاريخ'), h('th', {}, 'سجّلها'), h('th', {}, 'النتيجة'), h('th', {}, 'ملاحظة'), h('th', {}, 'صورة'))), h('tbody', {}, ...rowsV))) : h('p', { class: 'muted' }, 'مفيش زيارات مسجّلة'),
+        h('div', { class: 'row' }, sel, note, file, btn, msg)));
+    }
+  } catch (e) { /* القسم للقراءة بس لو الـAPI مش متاح */ }
+
 }
 
 

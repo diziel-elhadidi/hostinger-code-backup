@@ -1855,6 +1855,11 @@ async function apiInner(req, res, url) {
     const VV = require('./vendorvisits'); const _vc = decodeURIComponent(p[1]);
     const _vu = (() => { try { return getUser(req); } catch (e) { return null; } })();
     if (!_vu) throw forbid('سجّل الدخول الأول.');
+    if (method === 'GET' && p[3] === 'photo') {
+      const _vrow = VV.list(_vc).find((x) => String(x.id) === String(p[2]));
+      if (!_vrow || !_vrow.photo) throw nf('مفيش صورة للزيارة دي');
+      return require('./extras').sendStored(res, url, _vrow.photo, _vrow.photo, nf), true;
+    }
     if (method === 'GET') return send(res, 200, { visits: VV.list(_vc), required: VV.required() }), true;
     if (method === 'POST') { if (!EX.isMgr(_vu)) throw forbid('تسجيل الزيارة الميدانية للإدارة فقط'); const vb = await readBody(req); return send(res, 200, VV.record(_vc, vb, _vu)), true; }
     throw nf();

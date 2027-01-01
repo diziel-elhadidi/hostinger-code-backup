@@ -36,7 +36,10 @@ function record(code, body, user) {
   const note = norm(b.note).slice(0, 500) || null;
   const at = norm(b.at) || D.now();
   const who = norm((user && (user.name || user.username)) || b.by) || null;
-  const lat = norm(b.lat).slice(0, 20) || null, lng = norm(b.lng).slice(0, 20) || null, photo = norm(b.photo).slice(0, 200) || null;
+  const lat = norm(b.lat).slice(0, 20) || null, lng = norm(b.lng).slice(0, 20) || null;
+  // صورة الموقع (قرار main ١ يناير): بتتخزن في مخزن الملفات نفسه (extras.storeUpload) والتوكن هو اللي بنحفظه
+  let photo = norm(b.photo).slice(0, 200) || null;
+  if (b.photo_data) { try { const EX = require('./extras'); const bad = (m) => { const e = new Error(m); e.status = 400; return e; }; const f = EX.storeUpload(String(b.photo_name || 'visit.jpg'), b.photo_data, bad, ['.jpg', '.jpeg', '.png', '.webp']); photo = f.stored; } catch (e) { if (e && e.status === 400) throw e; } }
   const id = Number(D.db.prepare('INSERT INTO vendor_visits(party,at,by,result,note,lat,lng,photo) VALUES(?,?,?,?,?,?,?,?)').run(p, at, who, result, note, lat, lng, photo).lastInsertRowid);
   try { D.audit((user && user.username) || 'system', 'vendor_visit', 'parties', p, { result, visit_id: id }); } catch (e) { }
   return { ok: true, id, party: p, at, by: who, result, note };
