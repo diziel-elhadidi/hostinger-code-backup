@@ -700,7 +700,7 @@
    "src": "error"
   },
   "err.0138": {
-   "ar": "نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪",
+   "ar": "نسبة السماح يجب أن تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪",
    "en": "The tolerance must be greater than zero and less than 10% — for example 0.003 = 0.3%",
    "src": "error"
   },
@@ -1105,7 +1105,7 @@
    "src": "error"
   },
   "err.0219": {
-   "ar": "ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "ربط المقطورات تحتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
    "en": "Linking trailers needs the fleet permission. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -2150,7 +2150,7 @@
    "src": "error"
   },
   "err.0428": {
-   "ar": "لوحة الرأس (القاطرة): لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)",
+   "ar": "لوحة الرأس (القاطرة): يجب أن تحتوي على حروف وأرقام (مثال: ن ق ل 4521)",
    "en": "The tractor plate must contain letters and numbers (e.g. ن ق ل 4521)",
    "src": "error"
   },
@@ -5931,7 +5931,7 @@
    "src": "ui"
   },
   "ui.0746": {
-   "ar": "إلغاء الرابط الحالي وإنشاء رابط جديد؟ السائق لازم يفتح الجديد.",
+   "ar": "إلغاء الرابط الحالي وإنشاء رابط جديد؟ السائق يجب أن يفتح الجديد.",
    "en": "Cancel the current link and create a new one? The driver must open the new one.",
    "src": "ui"
   },
@@ -14749,7 +14749,7 @@
    "src": "ui"
   },
   "ui.2510": {
-   "ar": "عدد العمليات على العرض الواحد لا يزيد عن عدد الشاحنات المطلوبة فيه.",
+   "ar": "عدد العمليات على العرض الواحد لا يزيد عن عدد الشاحنات المطلوبة يوجد.",
    "en": "The number of trips on one offer can't exceed the number of trucks it requires.",
    "src": "ui"
   },
@@ -17619,7 +17619,7 @@
    "src": "ui"
   },
   "ui.3086": {
-   "ar": "معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com",
+   "ar": "معرّف جوجل غير صحيح. يجب أن ينتهي بـ .apps.googleusercontent.com",
    "en": "Invalid Google client ID. It must end with .apps.googleusercontent.com",
    "src": "ui"
   },
@@ -27254,7 +27254,7 @@
    "src": "ui"
   },
   "ui.5015": {
-   "ar": "العميل المحتمل {} اتحول للعميل {}، فالعرض لازم يكون على نفس العميل",
+   "ar": "العميل المحتمل {} اتحول للعميل {}، فالعرض يجب أن يكون على نفس العميل",
    "en": "Lead {} was converted to client {}, so the quote must be on the same client",
    "src": "ui"
   },
@@ -32845,7 +32845,7 @@
    "src": "error"
   },
   "err.0458": {
-   "ar": "جهاز جديد طلب يدخل حسابك من نفس شبكتك — محتاج موافقة من «أجهزتي».",
+   "ar": "جهاز جديد طلب يدخل حسابك من نفس شبكتك — تحتاج موافقة من «أجهزتي».",
    "en": "A new device asked to sign in to your account from the same network — it needs approval from «My devices».",
    "src": "error"
   },
@@ -34791,7 +34791,7 @@
    "src": "error"
   },
   "err.0705": {
-   "ar": "إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).",
+   "ar": "إثبات «صورة» يجب أن يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).",
    "en": "A «photo» proof must be an image file or PDF (.png/.jpg/.webp/.gif/.pdf).",
    "src": "error"
   },
@@ -36271,7 +36271,7 @@
    "src": "error"
   },
   "err.1004": {
-   "ar": "التحويل بين خزنتين بنفس العملة لازم المبلغ الخارج يساوي الداخل.",
+   "ar": "التحويل بين خزنتين بنفس العملة يجب أن المبلغ الخارج يساوي الداخل.",
    "en": "A transfer between two safes in the same currency requires the outgoing amount to equal the incoming amount.",
    "src": "error"
   },
@@ -36776,7 +36776,7 @@
    "src": "error"
   },
   "err.1110": {
-   "ar": "الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)",
+   "ar": "الرقم القومي: يجب 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)",
    "en": "National ID: must be 14 valid digits (starting with 2 or 3 and a valid date of birth)",
    "src": "error"
   },
@@ -37916,7 +37916,7 @@
    "src": "error"
   },
   "err.1342": {
-   "ar": "النقلة خلصت — الإذن اتقفل. اطلب المستند تاني بسبب وموافقة جديدة.",
+   "ar": "النقلة خلصت — الإذن اتقفل. اطلب المستند آخر بسبب وموافقة جديدة.",
    "en": "The trip is finished — the permit is closed. Request the document again with a reason and new approval.",
    "src": "error"
   },
@@ -38216,7 +38216,7 @@
    "src": "error"
   },
   "err.1402": {
-   "ar": "تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس",
+   "ar": "تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة فقط",
    "en": "Bypassing stage closure is for operations, the operations manager, accounting and management only",
    "src": "error"
   },
@@ -39111,7 +39111,7 @@
    "src": "error"
   },
   "err.1581": {
-   "ar": "رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول",
+   "ar": "رقم الطوارئ يجب أن يكون أرقام فقط (٨ إلى ١٥ رقم)، ويقبل + في الأول",
    "en": "The emergency number must be digits only (8 to 15 digits), and may start with +",
    "src": "error"
   },
@@ -40256,7 +40256,7 @@
    "src": "error"
   },
   "err.1810": {
-   "ar": "لازم تختار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة",
+   "ar": "يجب أن اختيار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة",
    "en": "You must choose the reference decision from the decisions log before any change to the plan",
    "src": "error"
   },
@@ -40276,7 +40276,7 @@
    "src": "error"
   },
   "err.1814": {
-   "ar": "لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.",
+   "ar": "يجب أن قبول الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.",
    "en": "You must accept the trip from the «My trips» screen first before recording any stage.",
    "src": "error"
   },
@@ -50961,7 +50961,7 @@
    "src": "ui"
   },
   "ui.8053": {
-   "ar": "من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر تاني في أي شاشة.",
+   "ar": "من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر آخر في أي شاشة.",
    "en": "6 to 32 English letters/digits. It is stored encrypted and never shown again on any screen.",
    "src": "ui"
   },
@@ -51026,7 +51026,7 @@
    "src": "ui"
   },
   "ui.8066": {
-   "ar": "هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.",
+   "ar": "هيتقفل التحقق على الحساب ويترجع للمهلة آخر. السبب إجباري وبيتسجل.",
    "en": "Verification will be turned off for the account and it returns to the grace period. The reason is mandatory and is recorded.",
    "src": "ui"
   },
@@ -87099,7 +87099,7 @@
    "src": "ui"
   },
   "ui.91800": {
-   "ar": "الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين بس.",
+   "ar": "الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين فقط.",
    "en": "The agent pays cash or after unloading — credit is for approved clients only.",
    "src": "ui"
   },
@@ -92993,7 +92993,7 @@
    "src": "ui"
   },
   "ui.92956": {
-   "ar": "السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة",
+   "ar": "السقف يجب أن يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة",
    "en": "The cap must be greater than zero — if the type is banned, remove it from the list",
    "src": "ui"
   },
@@ -93588,7 +93588,7 @@
    "src": "ui"
   },
   "ui.93075": {
-   "ar": "تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "ar": "تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي فقط — الدور «",
    "en": "Activating VAT is for the owner or the finance manager only — the role «",
    "src": "ui"
   },
@@ -93648,7 +93648,7 @@
    "src": "ui"
   },
   "ui.93087": {
-   "ar": "إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "ar": "إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي فقط — الدور «",
    "en": "Turning off VAT is for the owner or the finance manager only — the role «",
    "src": "ui"
   },
@@ -93898,7 +93898,7 @@
    "src": "ui"
   },
   "ui.93137": {
-   "ar": "إلكتروني في التطبيق هو الأساس، والورقي متاح بس لما العميل يطلبه.",
+   "ar": "إلكتروني في التطبيق هو الأساس، والورقي متاح فقط لما العميل يطلبه.",
    "en": "Electronic in the app is the default; paper is available only when the client asks for it.",
    "src": "ui"
   },
@@ -95263,7 +95263,7 @@
    "src": "ui"
   },
   "ui.93410": {
-   "ar": "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم",
+   "ar": "رقم الشيك بيتكتب مع الشيك فقط — غيّر طريقة الدفع أو امسح الرقم",
    "en": "A cheque number only goes with a cheque — change the payment method or clear it",
    "src": "ui"
   },

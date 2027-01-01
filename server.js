@@ -925,7 +925,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: يجب أن يكون بين 1 و 20');
   }
   if (e === 'drivers') {
-    if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
+    if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: يجب 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
   }
   if (e === 'parties') {
@@ -4121,9 +4121,9 @@ const SETTINGS_NOT_SAVED = [];
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('رقم الطوارئ للمالك أو الأدمن فقط');
       const rawIn = String(b.sos_phone == null ? '' : b.sos_phone).trim();
       const raw = rawIn.replace(/[^\d+]/g, '').trim();
-      if (raw && !/^\+?\d{8,15}$/.test(raw)) throw bad('رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول');
+      if (raw && !/^\+?\d{8,15}$/.test(raw)) throw bad('رقم الطوارئ يجب أن يكون أرقام فقط (٨ إلى ١٥ رقم)، ويقبل + في الأول');
       // UJ-SET-01: قيمة غير فارغة بتتفضّى للأرقام وتطلع فاضية = مرفوضة صريحة، مش ٢٠٠ من غير حفظ
-      if (rawIn && !raw) throw bad('رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول');
+      if (rawIn && !raw) throw bad('رقم الطوارئ يجب أن يكون أرقام فقط (٨ إلى ١٥ رقم)، ويقبل + في الأول');
       const _before = String(D.getSettings().sos_phone || '');
       if (_before !== raw) { D.setSetting('sos_phone', raw); D.audit(u.username, 'settings_sos_phone', 'settings', 'sos_phone', { before: _before, after: raw }); }
     }
@@ -4637,7 +4637,7 @@ const SETTINGS_NOT_SAVED = [];
       if (!out['*']) out['*'] = ['ترخيص']; D.setSetting('vehicle_required_docs', out); }
     if ('brand_name' in b) { const bn = String(b.brand_name || '').trim().slice(0, 40); if (!bn) throw bad('اسم الموقع لا يكون فارغاً'); D.setSetting('brand_name', bn); }
     if ('emergency_whatsapp' in b) { const w = EX.waNumber(b.emergency_whatsapp); if (w === null) throw bad('رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01XXXXXXXXX'); D.setSetting('emergency_whatsapp', w); }
-    if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
+    if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. يجب أن ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
     if ('require_2fa' in b) {   // UJ-SET-01: مفتاح مقفول بميزة مش مفعّلة كان بيرد ٢٠٠ من غير حفظ
       if (!EX.FEATURES.twofa) throw bad('الدخول بخطوتين (2FA) مش مفعّل في النسخة دي — الإعداد ده مش بيتحفظ.');
       if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
@@ -4924,7 +4924,7 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'detention' && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
-    if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
+    if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو يوجد تصحيح.`);
     if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.`);
     // تثبيت مبلغ العطلة بالساعات وأسعارها على النقلة وقت الاعتماد
     // بيرجّع الحسبة. ناقص = missing فيه أسباب، والمبلغ ما يتثبتش
