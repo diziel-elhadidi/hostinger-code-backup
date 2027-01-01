@@ -23,5 +23,29 @@ ok(/K\.curOf\(r\.cur\) === cur/.test(P), '٧) الدفعة بتتحسب بعمل
 ok(/PAYMENT-IDEMPOTENCY/.test(Y), '٨) البند التالت معلَّم');
 ok(/الدفعة دي مسجلة بالفعل/.test(Y) && /fail\(409/.test(Y), '٩) التكرار بيرجع ٤٠٩ مش صف تاني');
 ok(/AND paid_at=\? AND COALESCE\(ref,''\)=COALESCE\(\?,''\)/.test(Y), '١٠) التكرار بيتحدد بالمبلغ+العملة+التاريخ+المرجع');
-console.log('\nالنتيجة: نجح ' + n + ' · فشل ' + bad);
-if (bad) process.exitCode = 1;
+// ١ يناير ٢٠٢٧ (قرار main): الفحص بقى **سلوكي** — الفحص النصي كان بيكسر على كل تغيير سليم
+//   (زي ما حصل مع PAYMENTS-VOID-LEDGER) وبيعدّي على أي عيب حقيقي في نفس الوقت.
+//   بنحط دفعة في bol_payments ونشوف البوابة بتعدّها، وبعدين نلغيها ونشوف بتتشال.
+{
+  const H = require('./_evharness').boot('paygates55' + process.pid);
+  const D = H.D, PG = require('../paygate');
+  const OP = 'OP-PG-55';
+  const comp = { maps: { ops: new Map([[OP, { code: OP, offer: '', status: 'تحت التشغيل', client_price: 5000, c_cur: 'EGP' }]]) } };
+  // عمود الملغي (PAYMENTS-VOID-LEDGER) ممكن مايكونش موجود في سكيما الهارنس — بنضيفه عشان نقيس الاستثناء.
+  try { D.db.prepare('SELECT voided_at FROM bol_payments LIMIT 1').all(); }
+  catch (e) { try { D.db.exec('ALTER TABLE bol_payments ADD COLUMN voided_at TEXT'); } catch (_e) { } }
+  D.db.prepare('INSERT INTO bol_payments(operation, amount, cur, status, paid_at, created_by, created_at) VALUES(?,?,?,?,?,?,?)')
+    .run(OP, 500, 'EGP', 'مدفوعة', '2026-12-30', 'tester', '2026-12-30T10:00:00Z');
+  const c1 = PG.paidFor(comp, OP).collected;
+  ok(c1 === 500, '١١) دفعة في bol_payments بتتعدّ في المتحصل (' + c1 + ')');
+  D.db.prepare('UPDATE bol_payments SET voided_at=? WHERE operation=?').run('2026-12-31', OP);
+  const c2 = PG.paidFor(comp, OP).collected;
+  ok(c2 === 0, '١٢) نفس الدفعة لما تتلغي (voided_at) ما تتعدّش (' + c2 + ')');
+  const c3 = PG.paidFor(comp, OP).collected;
+  D.db.prepare('UPDATE bol_payments SET voided_at=NULL WHERE operation=?').run(OP);
+  const c4 = PG.paidFor(comp, OP).collected;
+  ok(c3 === 0 && c4 === 500, '١٣) الرجوع عن الإلغاء بيرجّع الدفعة للعدّ (' + c4 + ')');
+  // الهارنس بيطبع الملخص وبيحط كود الخروج — بنمرّر عدّاد الملف كله عشان ما يطلعش «نجح ٠».
+  H.done(null, { pass: n, fail: bad });
+}
+
