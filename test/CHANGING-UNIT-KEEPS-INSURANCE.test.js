@@ -15,8 +15,8 @@ t('١) فيه موديل لاختيار التأمين (insPicked)', /let insPic
 t('٢) الاختيار بيتسجل عند التغيير', /w\.ins_type\.addEventListener\('change', insKeep\)/.test(src));
 t('٣) الاختيار بيترجع لو الحقل اتفضّى', /else if \(w\.ins_type && insPicked\) w\.ins_type\.value = insPicked;/.test(src));
 t('٤) الاسترجاع بعد كل إعادة رسم', /_restoreFields\(_keep\);\s*\/\/[^\n]*\n\s*insKeep\(\);/.test(src));
-t('٥) مفيش إسناد لـins_type غير في الاسترجاع وقاعدة أساس السعر', (src.match(/w\.ins_type\.value\s*=/g) || []).length === 2, String((src.match(/w\.ins_type\.value\s*=/g) || []).length));
-t('٦) قاعدة «غير شامل» لسه معلنة (سطر للمستخدم)', /أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح/.test(src));
+t('٥) إسناد واحد بس لـins_type (الاسترجاع) — مفيش قاعدة بتمسحه', (src.match(/w\.ins_type\.value\s*=/g) || []).length === 1, String((src.match(/w\.ins_type\.value\s*=/g) || []).length));
+t('٦) مفيش قاعدة شاشة بتلغي التأمين', !/v === 'غير شامل' && w\.ins_type/.test(src));
 
 // REEFER-TEMP-ASKED-LATE
 t('٧) درجة الحرارة بوابة في الخطوة نفسها', /مبردة\|براد\|تبريد\|reefer/.test(src) && /miss\.push\('درجة الحرارة المطلوبة'\)/.test(src));

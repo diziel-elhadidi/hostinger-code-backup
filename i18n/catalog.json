@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94578,
+   "ui": 94720,
    "enum": 1
   },
   "counts": {
-   "total": 20237,
+   "total": 20378,
    "error": 2099,
    "ui": 17638,
    "enum": 181
@@ -101260,6 +101260,570 @@
   "ui.94577": {
    "ar": "النوع «{t}» مش معروف — الأنواع المتاحة: {l}",
    "en": "Type «{t}» is not recognised — available types: {l}"
+  },
+  "ui.94579": {
+   "ar": "توافق على نسبة الوكيل على الرحلة دي؟",
+   "en": "Do you approve the agent's commission on this trip?"
+  },
+  "ui.94580": {
+   "ar": "— عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.",
+   "en": "— Your commission on executed trips — deducted from the truck's account and payable to you. No credit on your requests."
+  },
+  "ui.94581": {
+   "ar": "مستني عروض",
+   "en": "Awaiting offers"
+  },
+  "ui.94582": {
+   "ar": "عروض جاهزة",
+   "en": "Offers ready"
+  },
+  "ui.94583": {
+   "ar": "محجوز",
+   "en": "Booked"
+  },
+  "ui.94584": {
+   "ar": "متعيّن",
+   "en": "Assigned"
+  },
+  "ui.94585": {
+   "ar": "اطلب الآن — اختار نوع النقل",
+   "en": "Order now — choose the transport type"
+  },
+  "ui.94586": {
+   "ar": "9–11 صباحًا",
+   "en": "9–11 am"
+  },
+  "ui.94587": {
+   "ar": "11–1 ظهرًا",
+   "en": "11–1 pm"
+  },
+  "ui.94588": {
+   "ar": "1–3 عصرًا",
+   "en": "1–3 pm"
+  },
+  "ui.94589": {
+   "ar": "3–5 عصرًا",
+   "en": "3–5 pm"
+  },
+  "ui.94590": {
+   "ar": "إيزي كاش — دفع أونلاين",
+   "en": "Easy Cash — pay online"
+  },
+  "ui.94591": {
+   "ar": "تحويل بنكي — ارفع صورة الإيصال",
+   "en": "Bank transfer — upload the receipt photo"
+  },
+  "ui.94592": {
+   "ar": "ادفع الآن — اختار طريقة الدفع",
+   "en": "Pay now — choose a payment method"
+  },
+  "ui.94593": {
+   "ar": "الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.",
+   "en": "Online payment is not active right now — please use bank transfer."
+  },
+  "ui.94594": {
+   "ar": "تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.",
+   "en": "Bank transfer: send to the company account and upload the receipt photo. The payment is recorded as «awaiting confirmation» until accounts review it."
+  },
+  "ui.94595": {
+   "ar": "عقودك ومشاريعك المفتوحة مع الشركة في مكان واحد — اضغط على المشروع تشوف نقلاته وفلوسه وتقدمه.",
+   "en": "Your open contracts and projects with the company in one place — tap a project to see its trips, money and progress."
+  },
+  "ui.94596": {
+   "ar": "مدير مشروع",
+   "en": "Project manager"
+  },
+  "ui.94597": {
+   "ar": "مشرف موقع",
+   "en": "Site supervisor"
+  },
+  "ui.94598": {
+   "ar": "مشتريات",
+   "en": "Procurement"
+  },
+  "ui.94599": {
+   "ar": "حسابات",
+   "en": "Accounts"
+  },
+  "ui.94600": {
+   "ar": "مخزن",
+   "en": "Warehouse"
+  },
+  "ui.94601": {
+   "ar": "جودة",
+   "en": "Quality"
+  },
+  "ui.94602": {
+   "ar": "سلامة",
+   "en": "Safety"
+  },
+  "ui.94603": {
+   "ar": "إضافة موظف على المشروع",
+   "en": "Add an employee to the project"
+  },
+  "ui.94604": {
+   "ar": "الموظف المسند لمشروع بيشوف نقلات وفلوس المشروع ده بس. من غير تحديد صلاحيات = كل اللي دوره يسمح بيه.",
+   "en": "An employee assigned to a project sees only that project's trips and money. With no permissions set, they get whatever their role allows."
+  },
+  "ui.94605": {
+   "ar": "من غير عربية",
+   "en": "Without a truck"
+  },
+  "ui.94606": {
+   "ar": "السداد المؤكد",
+   "en": "Confirmed payment terms"
+  },
+  "ui.94607": {
+   "ar": "قيمة الشحنة المعلنة",
+   "en": "Declared cargo value"
+  },
+  "ui.94608": {
+   "ar": "سبب الرفض (هيوصل للتشغيل ويتقفل في السجل):",
+   "en": "Rejection reason (goes to operations and is closed in the log):"
+  },
+  "ui.94609": {
+   "ar": "سبب الرفض (هيوصل للتشغيل):",
+   "en": "Rejection reason (goes to operations):"
+  },
+  "ui.94610": {
+   "ar": "لو المستلم طلب مكان تاني بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.",
+   "en": "If the receiver asks for a different place after the shipment has moved, send the request. The company will price and approve it before the destination changes, and the difference shows on the trip account."
+  },
+  "ui.94611": {
+   "ar": "غير متاح",
+   "en": "Not available"
+  },
+  "ui.94612": {
+   "ar": "إثبات التسليم (POD)",
+   "en": "Proof of delivery (POD)"
+  },
+  "ui.94613": {
+   "ar": "اكتب سبب الاعتراض على الإقفال:",
+   "en": "Write the reason for objecting to the closing:"
+  },
+  "ui.94614": {
+   "ar": "إرسال الاعتراض",
+   "en": "Send objection"
+  },
+  "ui.94615": {
+   "ar": "تمت موافقتك على الإقفال — الحسابات تقدر تصرف للمورد",
+   "en": "Your approval of the closing is recorded — accounts can pay the supplier"
+  },
+  "ui.94616": {
+   "ar": "وصل اعتراضك للحسابات",
+   "en": "Your objection reached accounts"
+  },
+  "ui.94617": {
+   "ar": "راجع بنود الإقفال والفرق والمستندات. موافقتك هي اللي بتفتح صرف مستحق المالك — من غيرها الصرف واقف.",
+   "en": "Review the closing items, the difference and the documents. Your approval is what releases the owner's dues — without it payment is on hold."
+  },
+  "ui.94618": {
+   "ar": "وافقت على إقفال الرحلة",
+   "en": "You approved the trip closing"
+  },
+  "ui.94619": {
+   "ar": "اعترضت على الإقفال",
+   "en": "You objected to the closing"
+  },
+  "ui.94620": {
+   "ar": "— الحسابات بتراجع الاعتراض.",
+   "en": "— accounts are reviewing the objection."
+  },
+  "ui.94621": {
+   "ar": "الرحلة لسه تحت التسوية عند الحسابات.",
+   "en": "The trip is still being settled by accounts."
+  },
+  "ui.94622": {
+   "ar": "— موافقتك مطلوبة",
+   "en": "— your approval is required"
+  },
+  "ui.94623": {
+   "ar": "راجع السيارة والسائق. موافقتك بتأكد اختيارك، والسائق بيوافق ويتحرك بعد تأكيد المالك.",
+   "en": "Review the vehicle and driver. Your approval confirms your choice; the driver accepts and moves after the owner's confirmation."
+  },
+  "ui.94624": {
+   "ar": "مصاريف إدارية (حساب بعملتها)",
+   "en": "Administrative fees (account in its currency)"
+  },
+  "ui.94625": {
+   "ar": "المالية (حساب العربية)",
+   "en": "Finance (truck account)"
+  },
+  "ui.94626": {
+   "ar": "مدة التحميل والتفريغ متفق عليها، وأي انتظار يتجاوزها يُحسب بسعر اليوم المتفق عليه، وتأخير التحميل أو التفريغ بسبب العميل يُحسب ضمن مدة العقد.",
+   "en": "Loading and unloading time is agreed; any waiting beyond it is charged at the agreed day rate, and loading or unloading delay caused by the client counts within the contract period."
+  },
+  "ui.94627": {
+   "ar": "لا تشمل أي مبلغ أو رسم أو غرامة أو ضريبة غير مذكورة صريحًا، وأي التزام أو تكلفة على الشركة لا يُفترض إلا بنص صريح في العقد أو ملحق موقع.",
+   "en": "This excludes any amount, fee, penalty or tax not stated explicitly; no obligation or cost falls on the company except by explicit text in the contract or a signed annex."
+  },
+  "ui.94628": {
+   "ar": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي غلط فيها مسؤوليته.",
+   "en": "The cargo description, weight, quantity, destination and receiver details are the client's responsibility, and any error in them is theirs."
+  },
+  "ui.94629": {
+   "ar": "يُحظر أي بضاعة محظورة أو خطرة أو قابلة للاشتعال إلا بتصريح كتابي، والعميل مسؤول قانونيًا وماليًا عنها.",
+   "en": "Prohibited, hazardous or flammable cargo is not allowed without written authorisation, and the client is legally and financially responsible for it."
+  },
+  "ui.94630": {
+   "ar": "إبلاغ العميل فورًا بأي حادث أو تأخير.",
+   "en": "Informing the client immediately of any incident or delay."
+  },
+  "ui.94631": {
+   "ar": "مسؤولية ديزل بتشمل التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.",
+   "en": "Diziel's responsibility covers verifying the carrier's, driver's and vehicle's documents, following up the trip, documenting the cargo condition in photos at loading and delivery, cooperating with the client in a claim against the carrier or insurer, and holding the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, such as failing to verify or providing incorrect data, and its liability is set by law."
+  },
+  "ui.94632": {
+   "ar": "الإلغاء بإشعار كتابي قبل 15 يوم، وبعد التحميل يتحمل العميل التكاليف الفعلية، ويُحاسب المنفذ فعليًا حتى تاريخ الإنهاء.",
+   "en": "Cancellation requires 15 days' written notice; after loading the client bears the actual costs, and what was actually executed is charged up to the termination date."
+  },
+  "ui.94633": {
+   "ar": "لا يُسأل أي طرف عن تعطل بسبب قوة قاهرة خارجة عن إرادته، مع إشعار الطرف الآخر كتابيًا.",
+   "en": "Neither party is liable for a failure caused by force majeure beyond their control, provided the other party is notified in writing."
+  },
+  "ui.94634": {
+   "ar": "تفاوض ودي 30 يوم، وبعدها الجهة القضائية المختصة.",
+   "en": "30 days of amicable negotiation, then the competent court."
+  },
+  "ui.94635": {
+   "ar": "أي تعديل أو اتفاق على غير المكتوب لازم يكون كتابةً وموقع من الطرفين، والاتفاقات الشفهية غير ملزمة.",
+   "en": "Any amendment or agreement outside what is written must be in writing and signed by both parties; verbal agreements are not binding."
+  },
+  "ui.94636": {
+   "ar": "جرار",
+   "en": "Tractor unit"
+  },
+  "ui.94637": {
+   "ar": "مثال: مخزن اكتوبر",
+   "en": "e.g. 6th of October warehouse"
+  },
+  "ui.94638": {
+   "ar": "مثال: ميناء الاسكندرية",
+   "en": "e.g. Alexandria port"
+  },
+  "ui.94639": {
+   "ar": "ملاحظات (معدل النقلات، مواعيد…)",
+   "en": "Notes (trip frequency, times…)"
+  },
+  "ui.94640": {
+   "ar": "اختار نوع الشاحنات — إجباري.",
+   "en": "Choose the truck type — required."
+  },
+  "ui.94641": {
+   "ar": "الإرسال اتوقف — جرّب تاني.",
+   "en": "Sending stopped — please try again."
+  },
+  "ui.94642": {
+   "ar": "تعذر الإرسال",
+   "en": "Could not send"
+  },
+  "ui.94643": {
+   "ar": "تعذر تجهيز الطلب:",
+   "en": "Could not prepare the request:"
+  },
+  "ui.94644": {
+   "ar": "خطأ غير معروف",
+   "en": "Unknown error"
+  },
+  "ui.94645": {
+   "ar": "إنشاء طلب نقل بحمولة",
+   "en": "Create a transport request with a load of"
+  },
+  "ui.94646": {
+   "ar": "طن على العقد #",
+   "en": "tons on contract #"
+  },
+  "ui.94647": {
+   "ar": "عقد سعر ثابت",
+   "en": "Fixed-price contract"
+  },
+  "ui.94648": {
+   "ar": "سطحه",
+   "en": "Flatbed"
+  },
+  "ui.94649": {
+   "ar": "كنتر صب",
+   "en": "Bulk container"
+  },
+  "ui.94650": {
+   "ar": "اسم المكان الجديد — هيظهر في البوليصة",
+   "en": "New place name — it will appear on the waybill"
+  },
+  "ui.94651": {
+   "ar": "كمّل التسجيل",
+   "en": "Finish registering"
+  },
+  "ui.94652": {
+   "ar": "وصف العنوان بالعربي (علامة واضحة توصل المكان) — إلزامي",
+   "en": "Address description in Arabic (a clear landmark that reaches the place) — required"
+  },
+  "ui.94653": {
+   "ar": "مقدرناش نجيب اسم المكان — اكتب وصف المكان تحت",
+   "en": "We could not get the place name — write the place description below"
+  },
+  "ui.94654": {
+   "ar": "أقترح سعر",
+   "en": "Suggest a price"
+  },
+  "ui.94655": {
+   "ar": "أطلب تسعير من المالكين",
+   "en": "Request pricing from owners"
+  },
+  "ui.94656": {
+   "ar": "أوافق على النطاق *",
+   "en": "I accept the range *"
+  },
+  "ui.94657": {
+   "ar": "مفيش سعر معروض بعد — لازم يظهر السعر الاسترشادي الأول",
+   "en": "No price shown yet — the indicative price has to appear first"
+  },
+  "ui.94658": {
+   "ar": "السعر بيتحدد بعد معاينة الحمولة والطريق.",
+   "en": "The price is set after reviewing the cargo and the route."
+  },
+  "ui.94659": {
+   "ar": "السعر الاسترشادي قبل الضريبة: من",
+   "en": "Indicative price before tax: from"
+  },
+  "ui.94660": {
+   "ar": "(من غير مسافة الطريق — تقدير بالأسماء)",
+   "en": "(without road distance — estimated from place names)"
+  },
+  "ui.94661": {
+   "ar": "تعذر جلب السعر الاسترشادي:",
+   "en": "Could not fetch the indicative price:"
+  },
+  "ui.94662": {
+   "ar": "— تقدر توافق على السعر وتكمل، أو اضغط «تحديث السعر» لإعادة المحاولة.",
+   "en": "— you can accept the price and continue, or press «Update the price» to retry."
+  },
+  "ui.94663": {
+   "ar": "النقطة اتحددت",
+   "en": "The point is set"
+  },
+  "ui.94664": {
+   "ar": "بنحسب مسافة الطريق…",
+   "en": "Calculating road distance…"
+  },
+  "ui.94665": {
+   "ar": "اختار نوع الشاحنة",
+   "en": "Choose the truck type"
+  },
+  "ui.94666": {
+   "ar": "هل فيه تفويض للحمولة؟",
+   "en": "Is there a cargo authorisation?"
+  },
+  "ui.94667": {
+   "ar": "يظهر لما التصريح يكون مطلوب.",
+   "en": "Shown when a permit is required."
+  },
+  "ui.94668": {
+   "ar": "اكتب القيمة المعلنة للبضاعة قبل إرسال الطلب.",
+   "en": "Enter the declared cargo value before sending the request."
+  },
+  "ui.94669": {
+   "ar": "عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ",
+   "en": "10% deposit · 50% after loading · 40% before unloading"
+  },
+  "ui.94670": {
+   "ar": "من 1 لـ99. الباقي عند التسليم.",
+   "en": "From 1 to 99. The rest on delivery."
+  },
+  "ui.94671": {
+   "ar": "اختار ميعاد الدفع: مقدم + الباقي عند التسليم، أو كامل عند التسليم، أو آجل بعدد أيام.",
+   "en": "Choose the payment timing: deposit plus the rest on delivery, full on delivery, or credit for a number of days."
+  },
+  "ui.94672": {
+   "ar": "اكتب نسبة المقدم (من 1 لـ99).",
+   "en": "Enter the deposit percentage (1 to 99)."
+  },
+  "ui.94673": {
+   "ar": "اكتب عدد أيام الآجل (من 1 لـ365).",
+   "en": "Enter the credit days (1 to 365)."
+  },
+  "ui.94674": {
+   "ar": "اختار التأمين على البضاعة.",
+   "en": "Choose cargo insurance."
+  },
+  "ui.94675": {
+   "ar": "تجهزات تشغيل الشاحنة",
+   "en": "Truck operating equipment"
+  },
+  "ui.94676": {
+   "ar": "رسوم المحروقات",
+   "en": "Fuel charges"
+  },
+  "ui.94677": {
+   "ar": "طن) — الطلب محتاج",
+   "en": "tons) — the request needs"
+  },
+  "ui.94678": {
+   "ar": "عربيات.",
+   "en": "trucks."
+  },
+  "ui.94679": {
+   "ar": "العربية والمكان",
+   "en": "Truck and place"
+  },
+  "ui.94680": {
+   "ar": "طريقة السداد المطلوبة",
+   "en": "Requested payment method"
+  },
+  "ui.94681": {
+   "ar": "شروط السداد المطلوبة *",
+   "en": "Requested payment terms *"
+  },
+  "ui.94682": {
+   "ar": "إجباري لما تختار «تصريح مطلوب».",
+   "en": "Required when you choose «permit required»."
+  },
+  "ui.94683": {
+   "ar": "شامل = شامل مصروفات الطريق وأي إيصالات، وقد تشمل مصروفات التحميل. غير شامل = كل المصروفات على العميل.",
+   "en": "Inclusive = covers road expenses and any receipts, and may include loading costs. Not inclusive = all expenses are on the client."
+  },
+  "ui.94684": {
+   "ar": "نوع الشاحنة (اختار النوع نفسه مش محلي/دولي)",
+   "en": "Truck type (choose the type itself, not local/international)"
+  },
+  "ui.94685": {
+   "ar": "نسبة المقدم (من 1 لـ99)",
+   "en": "Deposit percentage (1 to 99)"
+  },
+  "ui.94686": {
+   "ar": "نقطة التحميل",
+   "en": "Pickup point"
+  },
+  "ui.94687": {
+   "ar": "نقطة التسليم",
+   "en": "Delivery point"
+  },
+  "ui.94688": {
+   "ar": "القيمة المعلنة",
+   "en": "Declared value"
+  },
+  "ui.94689": {
+   "ar": "أمان البضاعة",
+   "en": "Cargo safety"
+  },
+  "ui.94690": {
+   "ar": "محلي/دولي",
+   "en": "Local/international"
+  },
+  "ui.94691": {
+   "ar": "حسبة عطلة",
+   "en": "Detention calculation"
+  },
+  "ui.94692": {
+   "ar": "الآجل",
+   "en": "Credit"
+  },
+  "ui.94693": {
+   "ar": "المؤكد",
+   "en": "Confirmed"
+  },
+  "ui.94694": {
+   "ar": "بتأكده الشركة بعد المراجعة",
+   "en": "Confirmed by the company after review"
+  },
+  "ui.94695": {
+   "ar": "(مباشرة)",
+   "en": "(straight line)"
+  },
+  "ui.94696": {
+   "ar": "مسوداتك:",
+   "en": "Your drafts:"
+  },
+  "ui.94697": {
+   "ar": "عهدة مطلوبة:",
+   "en": "Custody required:"
+  },
+  "ui.94698": {
+   "ar": "تعذر تسجيل الموافقة على شروط الدفع",
+   "en": "Could not record the acceptance of the payment terms"
+  },
+  "ui.94699": {
+   "ar": "المالك الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.",
+   "en": "The owner whose offer you chose has declined to execute. Choose another available offer, or contact us."
+  },
+  "ui.94700": {
+   "ar": "اخترته، والمالك أكّد العرض",
+   "en": "You chose it, and the owner confirmed the offer"
+  },
+  "ui.94701": {
+   "ar": "عروض المالكين على طلباتك، بسعر الشاحنة شاملاً المصاريف الإدارية (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
+   "en": "Owner offers on your requests, per truck, including administrative fees (excluding VAT where applicable). Choose the offer that suits you or reject it."
+  },
+  "ui.94702": {
+   "ar": "اتسعّر. افتح «عقودي» تشوف السعر وتطلب نقلة بضغطة.",
+   "en": "It has been priced. Open «My contracts» to see the price and order a trip in one tap."
+  },
+  "ui.94703": {
+   "ar": "العمليات بتسعّر الطلب وهيوصلك إشعار. بعدها تطلب نقلة بضغطة.",
+   "en": "Operations is pricing the request and you will be notified. After that you order a trip in one tap."
+  },
+  "ui.94704": {
+   "ar": "عقد سعر ثابت متفق عليه — اطلب نقلة بضغطة من العقد.",
+   "en": "An agreed fixed-price contract — order a trip in one tap from the contract."
+  },
+  "ui.94705": {
+   "ar": "العمليات بتراجع طلب العرض وبترد عليك بسعر وبنود العقد.",
+   "en": "Operations is reviewing the quote request and will reply with a price and contract terms."
+  },
+  "ui.94706": {
+   "ar": "بينتهي النهاردة",
+   "en": "Expires today"
+  },
+  "ui.94707": {
+   "ar": "تقبل اقتراح الوكيل وتتسجل العربية على حسابك؟",
+   "en": "Do you accept the agent's proposal and register the truck on your account?"
+  },
+  "ui.94708": {
+   "ar": "سبب الرفض (هيوصل للوكيل):",
+   "en": "Rejection reason (goes to the agent):"
+  },
+  "ui.94709": {
+   "ar": "أمامية",
+   "en": "Front"
+  },
+  "ui.94710": {
+   "ar": "خلفية",
+   "en": "Rear"
+  },
+  "ui.94711": {
+   "ar": "يمين",
+   "en": "Right"
+  },
+  "ui.94712": {
+   "ar": "شمال",
+   "en": "Left"
+  },
+  "ui.94713": {
+   "ar": "ناقصة",
+   "en": "Missing"
+  },
+  "ui.94714": {
+   "ar": "لأ",
+   "en": "No"
+  },
+  "ui.94715": {
+   "ar": "أيوه",
+   "en": "Yes"
+  },
+  "ui.94716": {
+   "ar": "رقم العربية (لوحة الرأس) *",
+   "en": "Truck number (head plate) *"
+  },
+  "ui.94717": {
+   "ar": "3) ماكينة التبريد (للبراد بس)",
+   "en": "3) Refrigeration unit (reefer only)"
+  },
+  "ui.94718": {
+   "ar": "رقم العربية",
+   "en": "Truck number"
+  },
+  "ui.94719": {
+   "ar": "تسجيل عربية جديدة",
+   "en": "Register a new truck"
   }
  }
 }
