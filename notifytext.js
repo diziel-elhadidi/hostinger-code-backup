@@ -174,12 +174,17 @@ function offerLabel(offerCode) {
 //   مطابقة **كاملة** الأول (النص زي ما هو) قبل مطابقة القاموس الجزئية تحت — عشان جملة كاملة
 //   تطلع ترجمتها الصح، والقاموس القديم يفضل شغال للنصوص اللي جواه أسماء أماكن/أكواد.
 const EXACT = (() => { try { return require('./i18n/notify-en.json'); } catch (e) { return {}; } })();
+//   طبقة القوالب: ٢١ نص فيهم متغيرات (أكواد/أرقام/أسماء). كل قالب = regex على الشكل العربي
+//   + قالب إنجليزي بـ$1..$n. القالب الواحد اللي فيه تعبير شرطي (وضع العهدة ورقي/إلكتروني) **متساب عربي**:
+//   قيمته بتتخزن، وترجمتها وقت العرض مش هنا.
+const PATTERNS = (() => { try { return require('./i18n/notify-en-patterns.json').map((x) => ({ re: new RegExp('^' + x.re + '$'), en: x.en, ar: x.ar })); } catch (e) { return []; } })();
 const AR = /[\u0600-\u06FF]/;
 function en(text) {
   const src = String(text == null ? '' : text).trim();
   if (!src) return '';
   if (!AR.test(src)) return src;
   if (Object.prototype.hasOwnProperty.call(EXACT, src)) return EXACT[src];   // مطابقة كاملة = ترجمة معتمدة
+  for (const p of PATTERNS) { const m = p.re.exec(src); if (m) { try { const out2 = src.replace(p.re, p.en); return AR.test(out2) ? null : out2; } catch (e) { break; } } }   // قالب بمتغيرات — ممنوع إنجليزي مخلوط بعربي
   let out = src;
   for (const [ar, e] of MAP) { if (out.indexOf(ar) >= 0) out = out.split(ar).join(' ' + e + ' '); }
   out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();
