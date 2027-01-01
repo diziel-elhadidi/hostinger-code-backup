@@ -63,7 +63,10 @@ function permsFor(role, raw) {
   // مع accounts دول التلاتة اللي بيقفلوا افتراضيًا على الكل: سعر الطلب · إضافة عربية · الكشف.
   for (const k of EXPLICIT_GRANT) out[k] = p[k] === true && base[k] === true;
   out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
-  out.owner = !member && p.owner !== false;
+  // CLIENT-OWNER-FLAG-FALSE-DENIES-OWNER (١ يناير ٢٠٢٧): نفس شكل عيب الحسابات — صاحب حساب
+  //   حقل owner عنده false كان بيبقى «مش صاحب» في حسابه. صاحب الحساب (مش عضو فريق) صاحب دايمًا.
+  //   والتصحيح على حساب العميل بس — السواق والمورد بيفضلوا على شرطهم القديم.
+  out.owner = !member && (r === 'client' ? true : p.owner !== false);
   out.member = member; out.pending = p.pending === true; out.role = r;
   return out;
 }

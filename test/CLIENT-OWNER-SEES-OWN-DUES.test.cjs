@@ -40,5 +40,16 @@ ok(PR.permsFor('supplier', { accounts: true }).accounts === true, '٧ب) الم�
   ok(p.offers === false && p.fleet === false, '٨) offers/fleet لسه منح صريح لصاحب الحساب', { offers: p.offers, fleet: p.fleet });
   ok(p.owner === true, '٨ب) owner لسه true لصاحب الحساب'); }
 
+// ٩) CLIENT-OWNER-FLAG-FALSE-DENIES-OWNER — صاحب الحساب صاحب دايمًا حتى لو الحقل false
+ok(PR.permsFor('client', { member: false, owner: false }).owner === true, '٩) صاحب الحساب + owner=false ⇒ لسه صاحب');
+ok(PR.permsFor('client', { member: false }).owner === true, '٩ب) صاحب الحساب + الحقل فاضي ⇒ صاحب');
+// ١٠) الموظف مش صاحب — حتى لو الحقل true
+ok(PR.permsFor('client', { member: true, owner: true }).owner === false, '١٠) موظف + owner=true ⇒ مش صاحب');
+ok(PR.permsFor('client', { member: true }).owner === false, '١٠ب) موظف بلا تحديد ⇒ مش صاحب');
+// ١١) ملاحظة مقيسة (مش عيب من الإصلاح ده): السواق **كان** owner=true قبل الإصلاح كمان
+//     لأن الشرط الأصلي `!member && p.owner !== false` بيدّي true لأي حد مش عضو فريق.
+//     مسجّل كبند منفصل (DRIVER-PERMS-OWNER-TRUE) — ما اتغيّرش هنا عشان مفيش سلوك بيتغيّر بلا قرار.
+{ const d = PR.permsFor('driver', {}); console.log('⋯ ١١) السواق: owner=' + d.owner + ' (سلوك قديم، بند منفصل)'); }
+
 console.log(fail ? ('CLIENT-OWNER-SEES-OWN-DUES: ' + fail + ' فحص فاشل') : 'CLIENT-OWNER-SEES-OWN-DUES PASS');
 process.exit(fail ? 1 : 0);
