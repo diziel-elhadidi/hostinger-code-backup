@@ -2146,6 +2146,7 @@ async function apiInner(req, res, url) {
   // (كانت بتنادي راوت مش موجود والغلط متبلّع، فاللوحة بتطلع فاضية بصمت).
   if (p[0] === 'tax' && p[1] === 'by-party') { if (await require('./taxclients').routeByParty({ req, res, url, method, u: getUser(req), send, forbid, nf })) return; }
   if (p[0] === 'aihq' && p[1] === 'close') { if (await require('./aiclose').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return; }
+  if (await require('./agenttenders').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf })) return;   // قرار محمد ١ يناير ٢٠٢٧: المناقصات المعتمدة للوكلاء بس
   if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (تحقق رقم + سقف + مفتاح إيقاف + سجل)
   if (await require('./truckmoney').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-TRUCK-04/05/06: سطور نولون العميل والوكيل والإجمالي والربحية على شاحنة النقلة
   if (await require('./agentpublish').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-09/10: قائمة النشر على الوكلاء المؤهلين + النشر بمهلة ساعات وملاحظة
