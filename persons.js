@@ -121,7 +121,10 @@ function enforceEntity(e, obj, opts) {
   const strict = !!(opts && opts.strict);
   const o = Object.assign({}, obj || {});
   const kind = String(o.kind || o.type || '').trim();
-  const company = isCompanyKind(kind) || /شركة|مؤسسة/.test(kind);
+  // UJ-VENDOR-06 (١ يناير ٢٠٢٧): مزود الخدمة/المورد «عام» أو «خدمة» كيان تجاري (سجل تجاري + بطاقة ضريبية)،
+  //   مش شخص طبيعي — فمش بنطلب منه رقم قومي. «فرد» بس هو اللي بطاقة الرقم القومي إجبارية له.
+  const _supplierCompany = /مورد/.test(kind) && ['عام', 'خدمة'].includes(String(o.supplier_class == null ? '' : o.supplier_class).trim());
+  const company = isCompanyKind(kind) || /شركة|مؤسسة/.test(kind) || _supplierCompany;
   const nid = normNid(o.national_id);
   if (!nid) {
     if (company) return o;

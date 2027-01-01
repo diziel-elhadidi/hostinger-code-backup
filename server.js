@@ -884,8 +884,8 @@ function prepare(e, input, u, existing, opts = {}) {
     if (String(full.type || '') !== 'مورد') { if (full.supplier_class != null || 'supplier_class' in out) { out.supplier_class = full.supplier_class = null; } }
     else {
       const cls = full.supplier_class == null ? '' : String(full.supplier_class).trim();
-      if (cls && !M.FIXED.supplier_classes.includes(cls)) throw bad('تصنيف المورد لازم يكون «عام» أو «فرد»');
-      if (!existing && !cls) throw bad('اختار تصنيف المورد: «عام» أو «فرد» — التصنيف إجباري عند إنشاء مورد جديد');
+      if (cls && !M.FIXED.supplier_classes.includes(cls)) throw bad('تصنيف المورد لازم يكون «عام» أو «فرد» أو «خدمة»');
+      if (!existing && !cls) throw bad('اختار تصنيف المورد: «عام» أو «فرد» أو «خدمة» — التصنيف إجباري عند إنشاء مورد جديد');   // UJ-VENDOR-06: الرسالة كانت بتقول خيارين والقايمة ٣
       if (existing && cls && existing.supplier_class && cls !== existing.supplier_class) {
         const moved = (comp.R.ledger || []).some(r => !r._void && r.party === existing.code) || (comp.R.operations || []).some(o => o.supplier === existing.code);
         if (moved && !['admin','executive'].includes(u.role)) throw forbid('تغيير تصنيف مورد عليه حركات مالية للإدارة فقط');
