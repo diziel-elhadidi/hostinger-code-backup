@@ -330,7 +330,7 @@ function save(code, b, u) {
     if (!(f.k in o)) continue;
     if (f.k === 'det_days') {
       const v = num(o[f.k]);
-      if (v != null && (!Number.isFinite(v) || v < 0)) throw err('عدد أيام الحجز لازم يكون رقم صفر أو أكبر');
+      if (v != null && (!Number.isFinite(v) || v < 0)) throw err('عدد أيام الحجز يجب أن يكون رقم صفر أو أكبر');
       if (v != null) data[f.k] = v;
       continue;
     }

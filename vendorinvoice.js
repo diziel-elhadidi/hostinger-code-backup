@@ -76,7 +76,7 @@ function correctInvoice(body, u) {
   const total = Number(body && body.total);
   if (!no) throw err('رقم الفاتورة مطلوب');
   if (reason.length < 5) throw err('سبب التصحيح إلزامي (٥ حروف على الأقل)');
-  if (!Number.isFinite(total) || total <= 0) throw err('الإجمالي المصحح لازم يكون رقم أكبر من صفر');
+  if (!Number.isFinite(total) || total <= 0) throw err('الإجمالي المصحح يجب أن يكون رقم أكبر من صفر');
   const row = inv(no); if (!row) throw nf('فاتورة غير موجودة: ' + no);
   if (String(row.status) === REJECTED) throw err('فاتورة مرفوضة — اعمل فاتورة جديدة بدل التصحيح');
   if (String(row.status) === CORRECTED) throw err('الفاتورة مصححة بالفعل');

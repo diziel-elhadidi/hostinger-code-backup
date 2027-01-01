@@ -947,7 +947,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if ('credit_days' in out && out.credit_days != null && (out.credit_days < 0 || out.credit_days > 365)) throw bad('مدة السداد: يجب أن تكون بين 0 و 365 يوم');
     // PH-19-F19: نوع العميل (شركة / فرد / مقاول) بيتحدد صريح. العميل الجديد الافتراضي «شركة» والباطن «مقاول»، فلا يتحسب فرد بضريبة شركة بالغلط
     if (!existing && String(full.type || '').startsWith('عميل') && !full.tax_class) out.tax_class = full.tax_class = full.type === 'عميل باطن' ? 'مقاول' : 'شركة';
-    if ('tax_class' in out && out.tax_class != null && !M.FIXED.tax_classes.includes(out.tax_class)) throw bad('نوع العميل لازم يكون شركة أو فرد أو مقاول');
+    if ('tax_class' in out && out.tax_class != null && !M.FIXED.tax_classes.includes(out.tax_class)) throw bad('نوع العميل يجب أن يكون شركة أو فرد أو مقاول');
     // تقسيم الموردين (م٢): التصنيف للموردين فقط، إجباري عند الإنشاء، وتغيير تصنيف مورد عليه حركات مالية للإدارة فقط
     if (String(full.type || '') !== 'مورد') { if (full.supplier_class != null || 'supplier_class' in out) { out.supplier_class = full.supplier_class = null; } }
     else {
@@ -971,7 +971,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!_g.ok) { try { D.audit(u && u.username, 'owner_gate_violation', 'trucks', existing ? existing.code : (out.code || full.code || ''), { violations: _g.violations.map((x) => x.code), enforced: _g.enforce, create: !existing }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:898' }); } } }
   }
   // 2026-12-19: نوع الطرف إجباري — صف بنوع NULL بيوقّع computeAll كله
-  if (e === 'parties' && !String(full.type || '').trim()) throw bad('نوع الطرف إجباري — اختار النوع قبل الحفظ');
+  if (e === 'parties' && !String(full.type || '').trim()) throw bad('نوع الطرف إجباري — اختر النوع قبل الحفظ');
   if (e === 'parties' && !existing && full.type && !(full.type in M.PARTY_TYPES)) throw bad('نوع الطرف غير صحيح');
   if (e === 'parties' && !SC.partyTypeOk(u, full.type)) throw forbid(u.role === 'sales' ? 'المبيعات تسجّل العملاء فقط. الموردين والملاك من قسم الموردين والأسطول.' : 'قسم الموردين والأسطول يسجّل الموردين والملاك والبروكر فقط. العملاء من قسم المبيعات.');
   if (e === 'leads') {
@@ -1190,7 +1190,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (to === 'مقفلة مالياً' && ex && ex._qty_need && !('tons' in out)) throw bad(ex._qty_wait ? 'الكمية الفعلية بانتظار الاعتماد. تتعتمد أو تترفض قبل القفل المالي.' : 'الكمية الفعلية بعد التحميل لم تُسجل ولم تُعتمد بعد. سجّلها واعتمدها قبل القفل المالي.');
       if (to === 'مقفلة مالياً' && ex) {   // UJ-DISP-11-12: نزاع مالي مفتوح على النقلة بيمنع القفل المالي (مش استثناء ولا تجاوز — يتقفل النزاع الأول)
         const _dsp = require('./stages').openFinancialDispute(ex.code);
-        if (_dsp) throw bad('على النقلة نزاع مالي مفتوح (' + _dsp.code + ') — لازم يتحل أو يتقفل قبل القفل المالي.'); }
+        if (_dsp) throw bad('على النقلة نزاع مالي مفتوح (' + _dsp.code + ') — يجب أن يتحل أو يتقفل قبل القفل المالي.'); }
       if (to === 'مقفلة مالياً') {   // الشروط الثلاثة لكل الأدوار — غير مربوطة بالدور
         // حارس إثبات التسليم — تاريخ قطع 2026-12-10: بعده لا قفل مالي بدون إثبات، وقبله بقرار مكتوب من المالك فقط
         if (ex) POD.guardClose(ex, bad);
@@ -1256,7 +1256,7 @@ function prepare(e, input, u, existing, opts = {}) {
       } }
     if ('tons' in out && out.tons !== null && !(+out.tons > 0 && +out.tons <= TONS_MAX)) throw bad(`الوزن / العدد لازم يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (سيبه فاضي بس لو النولون مبلغ مقطوع)`);
     if (full.calc !== M.CALC_LUMP && ['تم التسليم', 'مقفلة مالياً'].includes(full.status) && ('tons' in out || ('status' in out && out.status !== (existing && existing.status))) && !(nz(full.tons) && +full.tons > 0)) throw bad('الوزن / الكمية الفعلية مطلوبان على الرحلة التي تم تسليمها — سجّلهما قبل التسليم أو القفل المالي.');
-    if ('qty_plan' in out && out.qty_plan !== null && !(out.qty_plan > 0)) throw bad('الكمية المتفق عليها لازم تكون أكبر من صفر');
+    if ('qty_plan' in out && out.qty_plan !== null && !(out.qty_plan > 0)) throw bad('الكمية المتفق عليها يجب أن تكون أكبر من صفر');
     if (existing && K.calcBasis(full) && !nz(full.qty_plan)) throw bad(`الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc})`);
     if (full.s_calc && !K.calcBasis(full)) { out.s_calc = full.s_calc = null; }
     // الإيجار بفاتورة شهرية: الكمية تُسجل في فواتير الإيجار (وليس في خانة الوزن)، والمورد بالطريقة نفسها، والطريقة لا تتغير وعليها فواتير
@@ -1363,7 +1363,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // الخصم الضريبي: المبلغ يتكتب، أو يتحسب من (المبلغ الخاضع × النسبة). قيد غير نقدي فمفيش طريقة دفع
     if (isWht) { if (full.method) throw bad('الخصم الضريبي قيد غير نقدي: سيب طريقة الدفع فاضية');
       if (nz(full.wht_rate) && !(+full.wht_rate > 0 && +full.wht_rate < 1)) throw bad('نسبة الخصم الضريبي: اكتب نسبة أقل من 100%');
-      if (nz(full.wht_base) && !(+full.wht_base > 0)) throw bad('المبلغ الخاضع للخصم لازم يكون أكبر من صفر');
+      if (nz(full.wht_base) && !(+full.wht_base > 0)) throw bad('المبلغ الخاضع للخصم يجب أن يكون أكبر من صفر');
       if ((full.net == null || full.net === '') && nz(full.wht_base) && nz(full.wht_rate)) out.net = full.net = K.mul(full.wht_base, full.wht_rate);
       if (nz(full.wht_base) && +full.net > +full.wht_base) throw bad('مبلغ الخصم أكبر من المبلغ الخاضع له'); }
     else if (nz(full.wht_base) || nz(full.wht_rate)) throw bad('المبلغ الخاضع ونسبة الخصم لقيود الخصم الضريبي فقط');
@@ -1386,7 +1386,7 @@ function prepare(e, input, u, existing, opts = {}) {
         let _paid = 0;
         try { _paid = Number(require('./paygate').paidFor(comp, o.code).collected) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1287' }); _paid = 0; }
         const _new = _paid + (Number(full.net) || 0);
-        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — أي مبلغ فوق المستحق محتاج تصحيح أو POD.');
+        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — أي مبلغ فوق المستحق يحتاج تصحيح أو POD.');
       }
       // دفعات المورد على النقلة مسموحة من أول ما السيارة تتضاف (دفعة مقدمة / تحت الحساب / آخر دفعة): قبل اعتماد التسوية بتبان في كشفه رصيد مدين لحد ما فاتورته تتعتمد
       if (full.offer && full.offer !== o.offer) throw bad(`النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}`);
@@ -4688,11 +4688,11 @@ const SETTINGS_NOT_SAVED = [];
     if ('ETA_MODE' in b) {
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'eta_switch_denied', 'settings', 'ETA_MODE', { role: u.role }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4451' });} throw forbid('وضع الفاتورة الإلكترونية (ETA) للمالك فقط'); }
       const mv = String(b.ETA_MODE || 'off').toLowerCase();
-      if (!['off', 'sandbox', 'live'].includes(mv)) throw bad('وضع ETA لازم يكون off أو sandbox أو live');
+      if (!['off', 'sandbox', 'live'].includes(mv)) throw bad('وضع ETA يجب أن يكون off أو sandbox أو live');
       D.setSetting('ETA_MODE', mv);
       D.audit(u.username, 'eta_setting', 'settings', 'ETA_MODE', { value: mv });
     }
-    if ('ETA_SELLER_TRN' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('رقم التسجيل الضريبي لإرسال ETA للإدارة فقط'); const tx = String(b.ETA_SELLER_TRN || '').replace(/[-\s]/g, ''); if (tx && !/^\d{9}$/.test(tx)) throw bad('رقم تسجيل البائع لـ ETA: لازم يكون 9 أرقام'); D.setSetting('ETA_SELLER_TRN', tx); }
+    if ('ETA_SELLER_TRN' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('رقم التسجيل الضريبي لإرسال ETA للإدارة فقط'); const tx = String(b.ETA_SELLER_TRN || '').replace(/[-\s]/g, ''); if (tx && !/^\d{9}$/.test(tx)) throw bad('رقم تسجيل البائع لـ ETA: يجب أن يكون 9 أرقام'); D.setSetting('ETA_SELLER_TRN', tx); }
     if ('ETA_SELLER_NAME' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('اسم البائع لإرسال ETA للإدارة فقط'); D.setSetting('ETA_SELLER_NAME', String(b.ETA_SELLER_NAME || '').trim().slice(0, 200)); }
     if ('ETA_SELLER_BRANCH_ID' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('كود الفرع لإرسال ETA للإدارة فقط'); D.setSetting('ETA_SELLER_BRANCH_ID', String(b.ETA_SELLER_BRANCH_ID || '0').trim().slice(0, 20)); }
     if ('ETA_ACTIVITY_CODE' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('كود النشاط لإرسال ETA للإدارة فقط'); const ac = String(b.ETA_ACTIVITY_CODE || '').replace(/\D/g, '').slice(0, 10); D.setSetting('ETA_ACTIVITY_CODE', ac); }
@@ -5427,7 +5427,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations') docGateOp(b, null);   // DOCSCORE-ENFORCE: نقلة على عربية/سواق تحت الحد = مرفوضة
     if (e === 'operations' && b && b.offer) {   // 2026-12-10: لا نقلة على عرض لم يُتفق عليه بعد
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
-      if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
+      if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض يجب أن يكون «تم الاتفاق» الأول.');
     }
     let { out, full, after, creditWarn } = prepare(e, b, u, null);
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
