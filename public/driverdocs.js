@@ -79,7 +79,7 @@
         const items = docItems(r);
         const missing = items.filter((it) => !it.optional && !it.doc).length;
         box.replaceChildren(h('h3', { style: 'margin:0 0 4px' }, 'مستنداتي'),
-          h('small', { class: 'muted' }, 'المستندات المعلّمة «مطلوب» لازم ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.'),
+          h('small', { class: 'muted' }, 'المستندات المعلّمة «مطلوب» يجب أن ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.'),
           missing ? h('div', { class: 'err', style: 'margin:6px 0' }, 'ناقص ' + missing + ' مستند مطلوب — مش هتقدر تبدأ أول نقلة قبل رفعهم واعتمادهم.') : null,
           ...items.map(it => h('div', { style: 'margin-top:10px;padding-top:8px;border-top:1px solid #eee' },
             h('div', {}, h('b', {}, it.kind), ' ', h('small', { class: 'muted', style: it.optional ? '' : 'color:#b3261e;font-weight:700' }, it.optional ? '(اختياري)' : '(مطلوب)')),

@@ -104,7 +104,7 @@
           h('span', { class: 'l' }, a.ar),
           have[a.key] ? h('span', { class: 'tp-ok' }, '✓ مسجلة' + (have[a.key].at ? ' · ' + String(have[a.key].at).slice(0, 10) : '')) : h('span', { class: 'tp-no' }, '✗ ناقصة'),
           have[a.key] ? null : file, have[a.key] ? null : up, rowMsg);
-      }).concat([h('div', { class: 'muted', style: 'font-size:12px;margin-top:6px' }, 'الاعتماد بيتقفل لحد ما الخمس زوايا تكتمل (لما الإجبارية تكون مفعّلة). الأدمن بس يقدر يتجاوز بسبب مكتوب.')]));
+      }).concat([h('div', { class: 'muted', style: 'font-size:12px;margin-top:6px' }, 'الاعتماد بيتقفل لحد ما الخمس زوايا تكتمل (لما الإجبارية تكون مفعّلة). الأدمن فقط يقدر يتجاوز بسبب مكتوب.')]));
     }
 
     await refresh();

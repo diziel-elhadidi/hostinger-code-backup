@@ -10308,7 +10308,7 @@
    "src": "ui"
   },
   "ui.1622": {
-   "ar": "النقلة معتمدة للصرف وحساب المورد اتقفل. لو فيه تصحيح، الإدارة تلغي اعتماد التسوية أولاً.",
+   "ar": "النقلة معتمدة للصرف وحساب المورد اتقفل. لو يوجد تصحيح، الإدارة تلغي اعتماد التسوية أولاً.",
    "en": "The trip is approved for payment and the supplier's account is locked. For a correction, management must cancel the settlement approval first.",
    "src": "ui"
   },
@@ -20144,7 +20144,7 @@
    "src": "ui"
   },
   "ui.3591": {
-   "ar": "بتشوف سعر العميل بس (سعر المورد + عمولة ديزل). أسعار الموردين للإدارة والحسابات والأوبريشن.",
+   "ar": "بتشوف سعر العميل فقط (سعر المورد + عمولة ديزل). أسعار الموردين للإدارة والحسابات والأوبريشن.",
    "en": "You see the client price only (supplier price + Diziel commission). Supplier prices are for management, accounts and operations.",
    "src": "ui"
   },
@@ -25184,7 +25184,7 @@
    "src": "ui"
   },
   "ui.4600": {
-   "ar": "الضريبة بتتأكد بعد الفاتورة النهائية: الكمية الفعلية بعد التحميل لازم تتسجل وتتعتمد الأول.",
+   "ar": "الضريبة بتتأكد بعد الفاتورة النهائية: الكمية الفعلية بعد التحميل يجب أن تتسجل وتتعتمد الأول.",
    "en": "VAT is confirmed after the final invoice: the actual quantity after loading must be recorded and approved first.",
    "src": "ui"
   },
@@ -25979,7 +25979,7 @@
    "src": "ui"
   },
   "ui.4759": {
-   "ar": "النسخة فيها كل بيانات الشركة: أمّن حساب جوجل بالتحقق بخطوتين. لو المفتاح اتسرّب، جدّده من هنا.",
+   "ar": "النسخة بها كل بيانات الشركة: أمّن حساب جوجل بالتحقق بخطوتين. لو المفتاح اتسرّب، جدّده من هنا.",
    "en": "The copy contains all company data: secure the Google account with two-step verification. If the key leaks, renew it here.",
    "src": "ui"
   },
@@ -36246,7 +36246,7 @@
    "src": "error"
   },
   "err.0999": {
-   "ar": "التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.",
+   "ar": "التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، يجب تأكيد إنك قريت التحذير وفهمت المخاطرة.",
    "en": "Two-step verification is mandatory on your account. If you insist on disabling it, you must confirm that you have read the warning and understood the risk.",
    "src": "error"
   },
@@ -39086,7 +39086,7 @@
    "src": "error"
   },
   "err.1576": {
-   "ar": "رقم الحاوية (container_no) لازم 4 إلى 20 حرف/رقم إنجليزي زي MSKU1234567. اكتبه وابعت تاني.",
+   "ar": "رقم الحاوية (container_no) يجب 4 إلى 20 حرف/رقم إنجليزي زي MSKU1234567. اكتبه وأعد الإرسال.",
    "en": "The container number (container_no) must be 4 to 20 Latin letters or digits, such as MSKU1234567. Enter it and submit again.",
    "src": "error"
   },
@@ -41491,7 +41491,7 @@
    "src": "error"
   },
   "err.2065": {
-   "ar": "وزن التحميل محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "ar": "وزن التحميل تحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
    "en": "The loading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
    "src": "error"
   },
@@ -41501,12 +41501,12 @@
    "src": "error"
   },
   "err.2067": {
-   "ar": "وزن التفريغ محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "ar": "وزن التفريغ تحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
    "en": "The unloading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
    "src": "error"
   },
   "err.2068": {
-   "ar": "وزن الحاوية (container_weight) بالكيلوجرام لازم بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.",
+   "ar": "وزن الحاوية (container_weight) بالكيلوجرام يجب أن بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.",
    "en": "The container weight (container_weight) in kilograms must be between 1 and 45000 — enter the weight in kilos, such as 28000.",
    "src": "error"
   },
@@ -43566,7 +43566,7 @@
    "src": "ui"
   },
   "ui.6574": {
-   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.",
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا توجد أي سجل بها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.",
    "en": "No data yet — the screen is running and nothing has been recorded on it so far. As soon as the first record is saved it will appear here immediately.",
    "src": "ui"
   },
@@ -45071,7 +45071,7 @@
    "src": "ui"
   },
   "ui.6875": {
-   "ar": "لا يوجد ملاك مرتبطون بشاحنات وكالتك بعد. عندما يوافق مالك على وكالتك سيظهر هنا بشاحناته وسائقيه.",
+   "ar": "لا يوجد مُلّاك مرتبطون بشاحنات وكالتك بعد. عندما يوافق مالك على وكالتك سيظهر هنا بشاحناته وسائقيه.",
    "en": "No owners linked to your agency's trucks yet. When an owner approves your agency they will appear here with their trucks and drivers.",
    "src": "ui"
   },
@@ -49786,7 +49786,7 @@
    "src": "ui"
   },
   "ui.7818": {
-   "ar": "الأسمنت السائب محتاج صهريج بودرة مخصوص، ومكان التسليم لازم يكون فيه صومعة أو خزان يستقبله.",
+   "ar": "الأسمنت السائب يحتاج صهريج بودرة مخصوص، ومكان التسليم يجب أن يكون يوجد صومعة أو خزان يستقبله.",
    "en": "Loose cement needs a dedicated powder tanker, and the delivery point must have a silo or tank to receive it.",
    "src": "ui"
   },
@@ -54501,7 +54501,7 @@
    "src": "ui"
   },
   "ui.8763": {
-   "ar": "أي تعديل في الخطة لازم يتبني على قرار موجود وساري في سجل القرارات، وبيتسجل في سجل البند.",
+   "ar": "أي تعديل في الخطة يجب أن يتبني على قرار موجود وساري في سجل القرارات، وبيتسجل في سجل البند.",
    "en": "Any change to the plan must be based on an existing and valid decision in the decisions log, and is recorded in the item's log.",
    "src": "ui"
   },
@@ -61839,7 +61839,7 @@
    "src": "ui"
   },
   "ui.10269": {
-   "ar": "النسخة فيها كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل إليه واختر المكان الذي ستُحفظ فيه.",
+   "ar": "النسخة بها كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل إليه واختر المكان الذي ستُحفظ يوجد.",
    "en": "The backup holds all the company data. Choose the project folder on your device, then open it and choose where it will be saved.",
    "src": "ui"
   },
@@ -73769,7 +73769,7 @@
    "src": "ui"
   },
   "ui.12655": {
-   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل يظهر هنا فوراً.",
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا توجد أي سجل بها حتى الآن. بمجرد تسجيل أول سجل يظهر هنا فوراً.",
    "en": "No data yet — the screen works and has no records so far. As soon as the first record is saved it appears here immediately.",
    "src": "ui"
   },
@@ -76559,7 +76559,7 @@
    "src": "ui"
   },
   "ui.60082": {
-   "ar": "النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل فيه واختر المكان الذي تُحفظ فيه.",
+   "ar": "النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل يوجد واختر المكان الذي تُحفظ يوجد.",
    "en": "The copy contains all the company data. Choose the project folder on your device, then go inside it and choose where to save.",
    "src": "ui"
   },
@@ -85065,7 +85065,7 @@
    "src": "ui"
   },
   "ui.91395": {
-   "ar": "الصلاحية: مسؤول الخصوصية أو المالك بس — مدير النظام نفسه ممنوع من الشاشة (السيرفر بيرد ٤٠٣).",
+   "ar": "الصلاحية: مسؤول الخصوصية أو المالك فقط — مدير النظام نفسه ممنوع من الشاشة (السيرفر بيرد ٤٠٣).",
    "en": "Access: the data protection officer or the owner only — even the system administrator is barred from this screen (the server returns 403).",
    "src": "ui"
   },
@@ -86639,7 +86639,7 @@
    "src": "ui"
   },
   "ui.91708": {
-   "ar": "لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكتر من",
+   "ar": "لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكثر من",
    "en": "For each weighing: laden, empty and a weighbridge photo; the net is calculated automatically. A trailer can be weighed at more than one",
    "src": "ui"
   },
@@ -88164,7 +88164,7 @@
    "src": "ui"
   },
   "ui.91967": {
-   "ar": "تصفير بيانات التشغيل بيمسح النقلات والطلبات التشغيلية. فيه نسخة احتياطية وتصدير قبل المسح. متأكد؟",
+   "ar": "تصفير بيانات التشغيل بيمسح النقلات والطلبات التشغيلية. توجد نسخة احتياطية وتصدير قبل المسح. متأكد؟",
    "en": "Resetting operational data deletes trips and operational requests. A backup and export are taken before the reset. Are you sure?",
    "src": "ui"
   },
@@ -90049,7 +90049,7 @@
    "src": "ui"
   },
   "ui.92344": {
-   "ar": ") — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.",
+   "ar": ") — وضع قيود التقسيط بيتقرا من settings. يجب أن فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.",
    "en": ") — the instalment entry mode is read from settings. The installmode and instalment-entries branches must be merged in the same release.",
    "src": "ui"
   },
@@ -90244,7 +90244,7 @@
    "src": "ui"
   },
   "ui.92383": {
-   "ar": "حساب البوابة محتاج إيميل صحيح — كود الدخول بيتبعت عليه. اطلب من المتقدم يضيف إيميله الأول.",
+   "ar": "حساب البوابة يحتاج إيميل صحيح — كود الدخول بيتبعت عليه. اطلب من المتقدم يضيف إيميله الأول.",
    "en": "The portal account needs a valid email — the login code is sent to it. Ask the applicant to add their email first.",
    "src": "ui"
   },
@@ -91853,7 +91853,7 @@
    "src": "ui"
   },
   "ui.92635": {
-   "ar": "المستندات المعلّمة «مطلوب» لازم ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.",
+   "ar": "المستندات المعلّمة «مطلوب» يجب أن ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.",
    "en": "Documents marked «required» must be uploaded and approved by the company before your first trip. The rest are optional and do not stop your trips.",
    "src": "ui"
   },
@@ -92138,7 +92138,7 @@
    "src": "ui"
   },
   "ui.92817": {
-   "ar": "الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.",
+   "ar": "الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص آخر يوافق — والاتنين بيتسجلوا في سجل النشاط.",
    "en": "The account is registered under your name as the first approval, and it is not activated until a second person approves — both are recorded in the activity log.",
    "src": "ui"
   },
@@ -98976,7 +98976,7 @@
    "src": "ui"
   },
   "ui.94137": {
-   "ar": "تطبيقات ديزل التلاتة — العميل، الشريك، والموظفين — على Google Play. التثبيت من المتجر بس.",
+   "ar": "تطبيقات ديزل التلاتة — العميل، الشريك، والموظفين — على Google Play. التثبيت من المتجر فقط.",
    "en": "The three Diziel apps — client, partner, and staff — are on Google Play. Install from the store only.",
    "src": "ui"
   },
