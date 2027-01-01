@@ -1,0 +1,53 @@
+{
+  "_note": "راونات الكلاينت بيناديها والسيرفر بيرد عليها «مسار غير موجود» — نداءات ميتة في شاشات شغالة. أي راوت هنا بقى شغّال لازم يتشال من القايمة (التيست بيفشل ويطلبه). البند: CLIENT-CALLS-DEAD-ROUTES.",
+  "known": [
+    {
+      "route": "email/templates",
+      "file": "public/adv.js",
+      "screen": "صفحة الإيميلات (ADV.mail) ونافذة إرسال إيميل (ADV.compose)",
+      "why": "مفيش راوت email/* في السيرفر — صفحة الإيميلات بتفشل من أول طلب"
+    },
+    {
+      "route": "email/log",
+      "file": "public/adv.js",
+      "screen": "صفحة الإيميلات (ADV.mail)",
+      "why": "سجل الإيميلات مش موجود"
+    },
+    {
+      "route": "email/optout",
+      "file": "public/adv.js",
+      "screen": "صفحة الإيميلات — قسم «ألغوا الاشتراك»",
+      "why": "قايمة إلغاء الاشتراك مش موجودة"
+    },
+    {
+      "route": "states",
+      "file": "public/adv.js",
+      "screen": "تقرير جدول الحالات (ADV.reports2)",
+      "why": "states.js موديول جدول انتقالات مش راوت — النداء ملوش مقابل"
+    },
+    {
+      "route": "assets",
+      "file": "public/app.js",
+      "screen": "شاشة الأصول (pageAssets)",
+      "why": "في POST على نفس المسار بس مفيش GET"
+    },
+    {
+      "route": "reports/expected-vs-due",
+      "file": "public/adv.js",
+      "screen": "تقرير المتوقع مقابل المستحق (ADV.reports2)",
+      "why": "النداء ملفوف في catch(()=>null) فالشاشة بتظهر من غير القسم من غير ما تقول"
+    },
+    {
+      "route": "finance-params/history",
+      "file": "public/adv.js",
+      "screen": "تاريخ البارامترات المالية (ADV.reports2)",
+      "why": "نفس الحالة — قسم بيختفي بصمت"
+    },
+    {
+      "route": "tour/event",
+      "file": "public/app.js",
+      "screen": "الجولة التعريفية",
+      "why": "تسجيل أحداث الجولة بيروح لراوت مش موجود"
+    }
+  ]
+}
