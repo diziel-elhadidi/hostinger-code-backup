@@ -1115,7 +1115,14 @@ function prepare(e, input, u, existing, opts = {}) {
     }
     if (moved && (full.driver || full.truck)) { const _pA = after; after = (code) => { if (_pA) _pA(code); try { require('./stages').ensureAssigned(code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1055' });} }; }   // مرحلة الإسناد (٤) — قرار محمد 2026-12-14: تُسجل أول ما يصبح على النقلة عربية وسائق
     if (t && ['في صيانة', 'خارج الخدمة'].includes(t.status) && isAct && moved) throw bad(`الشاحنة ${t.code} حالتها «${t.status}» ولا يمكن إسنادها لنقلة. غيّر حالتها إلى «متاحة» أولًا أو اختر شاحنة أخرى.`);   // PH-06-F11
-    if (isAct && moved) { const _LG = require('./licgate'), _imp = !!(existing && _LG.isImported(existing.source)); if (_imp) _LG.noteImportedSkip(u.username, existing && existing.code, existing && existing.source); try { const _lr = _imp ? null : _LG.assert({ truck: full.truck, driver: full.driver, client: full.client }); if (_lr && _lr.waived && _lr.waived.length) { const _pw = after; after = (code) => { if (_pw) _pw(code); D.audit(u.username, 'op_license_allow', 'operations', code, { waived: _lr.waived, truck: full.truck || null, driver: full.driver || null }); }; } } catch (e) { if (e && e.status === 403) throw forbid(e.message); if (e && e.status === 400) throw bad(e.message); throw e; } }   // LICGATE: رد 400 بالسبب وليس 500 + تسجيل أي سماح مؤقت
+    // DRIVER-ONLY-CHANGE-NOT-BLOCKED-BY-TRUCK-INSURANCE (١ يناير ٢٠٢٧، قرار محمد عبر main):
+    //   تغيير السواق لوحده على نقلة جارية **مايتقفلش** بسبب نقص تأمين العربية — العربية أصلًا شغالة،
+    //   وتغيير السواق مش بيزوّد الخطر، والقفل بيجمّد الأوبريشن. بيتسجل تحذير في التدقيق وبس.
+    //   القفل بيفضل لما العربية نفسها تتغيّر (أو إنشاء نقلة).
+    const _truckChanged = !existing || String(full.truck || '') !== String(existing.truck || '');
+    const _driverOnly = !!existing && !_truckChanged && String(full.driver || '') !== String(existing.driver || '');
+    if (isAct && moved && _driverOnly) { try { D.audit(u.username, 'driver_swap_license_skipped', 'operations', String(existing && existing.code || ''), { truck: full.truck || null, driver: full.driver || null, prev_driver: existing && existing.driver || null }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:driver-swap-audit' }); } }
+    if (isAct && moved && !_driverOnly) { const _LG = require('./licgate'), _imp = !!(existing && _LG.isImported(existing.source)); if (_imp) _LG.noteImportedSkip(u.username, existing && existing.code, existing && existing.source); try { const _lr = _imp ? null : _LG.assert({ truck: full.truck, driver: full.driver, client: full.client }); if (_lr && _lr.waived && _lr.waived.length) { const _pw = after; after = (code) => { if (_pw) _pw(code); D.audit(u.username, 'op_license_allow', 'operations', code, { waived: _lr.waived, truck: full.truck || null, driver: full.driver || null }); }; } } catch (e) { if (e && e.status === 403) throw forbid(e.message); if (e && e.status === 400) throw bad(e.message); throw e; } }   // LICGATE: رد 400 بالسبب وليس 500 + تسجيل أي سماح مؤقت
     // بند 9 (باتش 25 — دليل ملف:سطر، توثيق بس من غير تعديل سلوك): «قفل التسليم وأمر الشغل» مقفول فعليًا
     // على طبقتين هنا في server.js: (أ) قفل التسليم نفسه — تأكيد «تم التسليم» ممنوع قبل موافقة مالك
     // العربية وقبول السائق (opsaccept.stateOf، سطر 681)، قبل رفع إثبات تسليم (POD) وتسجيل الكمية الفعلية
@@ -1704,7 +1711,11 @@ function docGate(kind, code) {
 }
 function docGateOp(b, ex) {
   const pick = (k) => (b && b[k] != null && b[k] !== '' ? b[k] : (ex ? ex[k] : null));
-  docGate('trucks', pick('truck')); docGate('drivers', pick('driver'));
+  // DRIVER-ONLY-CHANGE-NOT-BLOCKED (١ يناير ٢٠٢٧، قرار محمد): العربية اللي على النقلة أصلًا ومش بتتغيّر
+  //   اتقبل توثيقها وقت الإسناد — مش بنعيد فحصه على كل حفظ، وإلا أي تعديل على نقلة جارية بيتقفل.
+  const _truckSame = !!(ex && String(pick('truck') || '') === String(ex.truck || ''));
+  if (!_truckSame) docGate('trucks', pick('truck'));
+  docGate('drivers', pick('driver'));
   // CLIENT-DOCS-GATE (أمر-٢٦٧): أول إسناد عربية/سواق على نقلة عميل مابيتمّش قبل اعتماد ورق العميل
   if (b && ex && ex.client && !String(ex.truck || '').trim() && String(b.truck || '').trim()) {
     require('./reqquote').assertClientDocsApproved(String(ex.client), (m) => { const e = new Error(m); e.status = 400; return e; });
@@ -5187,7 +5198,11 @@ const SETTINGS_NOT_SAVED = [];
   // brief لوحده بس هو اللي بيتفعّل؛ مع أي باراميتر تاني (per/page/q/f./sort/flt) الرد زي ما هو بالحرف.
   const BRIEF_COLS = { operations: ['id', 'code', 'status', 'client', 'client_name', 'client_type', 'sales_emp_name', 'ops_emp_name', 'from_place', 'to_place', 'start_date', 'date', 'truck', 'trailer_code', 'plate', 'driver', 'driver_name', 'supplier', 'supplier_name', 'cargo', 'tons', 'client_price', 'is_test', '_arch'] };
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
-    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
+    // SAMPLE-ROWS-NOT-IN-MONEY (١ يناير ٢٠٢٧، قرار محمد عبر main): الصفوف التجريبية (`dash_sample`)
+    //   ممنوعة في الكيانات المالية — «فاضية» أصدق من «صف مقترح». في غير المالي تفضل، والسيرفر بيوسمها
+    //   بـ`_sample:1` + هيدر `X-Sample:1` (البند المتبقي عند وكيل الشاشات: SAMPLE-FLAG-IGNORED-BY-SCREENS).
+    const SAMPLE_BLOCKED = new Set(['ledger', 'expenses', 'rent_bills', 'tax_payments', 'invoices', 'accounts', 'disputes', 'claims', 'settlements']);
+    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && !SAMPLE_BLOCKED.has(e) && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
