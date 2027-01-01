@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 95062,
+   "ui": 95122,
    "enum": 1
   },
   "counts": {
-   "total": 20660,
+   "total": 20720,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -103100,6 +103100,246 @@
   "ui.95061": {
    "ar": "يوجد رابط دفع شغال على هذه المرحلة — أكمله بدل فتح رابط جديد.",
    "en": "There is an active payment link on this stage — complete it instead of opening a new link."
+  },
+  "ui.95062": {
+   "ar": "تصريح",
+   "en": "Permit"
+  },
+  "ui.95063": {
+   "ar": "غير مطلوبة",
+   "en": "Not required"
+  },
+  "ui.95064": {
+   "ar": "إثبات تسليم",
+   "en": "Proof of delivery"
+  },
+  "ui.95065": {
+   "ar": "إقفال",
+   "en": "Closure"
+  },
+  "ui.95066": {
+   "ar": "مفيش بوالص",
+   "en": "No bills of lading"
+  },
+  "ui.95067": {
+   "ar": "إشارة حية",
+   "en": "Live signal"
+  },
+  "ui.95068": {
+   "ar": "إشارة قديمة",
+   "en": "Stale signal"
+  },
+  "ui.95069": {
+   "ar": "مفيش إشارة",
+   "en": "No signal"
+  },
+  "ui.95070": {
+   "ar": "قرب يخلص",
+   "en": "Expiring soon"
+  },
+  "ui.95071": {
+   "ar": "نقلة ملغاة",
+   "en": "Cancelled trip"
+  },
+  "ui.95072": {
+   "ar": "إيصال تحويل",
+   "en": "Transfer receipt"
+  },
+  "ui.95073": {
+   "ar": "حسب العقد",
+   "en": "As per the contract"
+  },
+  "ui.95074": {
+   "ar": "لا توجد",
+   "en": "None"
+  },
+  "ui.95075": {
+   "ar": "فاتورة",
+   "en": "Invoice"
+  },
+  "ui.95076": {
+   "ar": "ريال",
+   "en": "SAR"
+  },
+  "ui.95077": {
+   "ar": "جي بي اس",
+   "en": "GPS"
+  },
+  "ui.95078": {
+   "ar": "فتح البوليصة من «مستنداتي»",
+   "en": "Opened the bill of lading from «My documents»"
+  },
+  "ui.95079": {
+   "ar": "طويل",
+   "en": "Long-term"
+  },
+  "ui.95080": {
+   "ar": "حسابك مش مربوط بطرف في النظام (كود {}) — كلّم الدعم عشان يظبطوا الحساب.",
+   "en": "Your account is not linked to a party in the system (code {}). Contact support to fix the account."
+  },
+  "ui.95081": {
+   "ar": "النقلة مقفولة من {} في {}",
+   "en": "Trip locked by {} at {}"
+  },
+  "ui.95082": {
+   "ar": "النقلة مقفولة — الإثبات مرفوع من {} في {}",
+   "en": "Trip locked — proof uploaded by {} at {}"
+  },
+  "ui.95083": {
+   "ar": "لن تُسند العربية قبل الرخصة: {}",
+   "en": "The truck will not be assigned before the licence: {}"
+  },
+  "ui.95084": {
+   "ar": "العربية حالتها «{}» — غيّر حالتها الأول",
+   "en": "The truck status is «{}» — change its status first"
+  },
+  "ui.95085": {
+   "ar": "اتغيرت عربية النقلة {}: من {} إلى {}. السبب: {}",
+   "en": "The trip truck changed for {}: from {} to {}. Reason: {}"
+  },
+  "ui.95086": {
+   "ar": "النقلة {}. افتح التطبيق للتفاصيل.",
+   "en": "Trip {}. Open the app for details."
+  },
+  "ui.95087": {
+   "ar": "بقى الدور النشط: {}. الشاشات ستتغير على هذا الدور، وترجع لأي دور آخر من نفس الزرار.",
+   "en": "The active role is now: {}. The screens will change to this role, and you can return to any other role from the same button."
+  },
+  "ui.95088": {
+   "ar": "العربية {} مش على حسابك — المالك ينشئ نقلات على عربيته بس.",
+   "en": "Truck {} is not on your account — an owner can only create trips on his own truck."
+  },
+  "ui.95089": {
+   "ar": "المبلغ أكبر من المتبقي على البوليصة ({}). عدّل المبلغ.",
+   "en": "The amount is more than what remains on the bill of lading ({}). Adjust the amount."
+  },
+  "ui.95090": {
+   "ar": "هذه البوليصة {}، لا يمكن الموافقة أو الاعتراض عليها.",
+   "en": "This bill of lading is {}, so it cannot be approved or objected to."
+  },
+  "ui.95091": {
+   "ar": "نوع الشاحنة في العقد «{}» غير صالح — عدّل العقد الأول ({})",
+   "en": "The truck type in the contract «{}» is not valid — amend the contract first ({})"
+  },
+  "ui.95092": {
+   "ar": "الحمولة المطلوبة أعلى من حمولة العربية — الحمولة الكلية {} طن على {} شاحنة = {} طن لكل شاحنة، وأقصى حمولة مسجّلة {} طن. زوّد عدد الشاحنات أو صحّح أقصى حمولة.",
+   "en": "The requested load is above the truck capacity — the total load {} tons over {} trucks = {} tons per truck, and the highest recorded capacity is {} tons. Increase the number of trucks or correct the maximum capacity."
+  },
+  "ui.95093": {
+   "ar": "سعر مقترح من العميل: {} ج.م — للمراجعة (مش سعر على النقلة)",
+   "en": "Price suggested by the client: {} EGP — for review (not a price on the trip)"
+  },
+  "ui.95094": {
+   "ar": "المرفق «{}» أكبر من ٢ ميجا.",
+   "en": "The attachment «{}» is larger than 2 MB."
+  },
+  "ui.95095": {
+   "ar": "السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل ({}). حدّث الصفحة وأكّد السعر الظاهر فعليًا.",
+   "en": "The price you sent does not match the price sent by Diziel ({}). Refresh the page and confirm the price actually shown."
+  },
+  "ui.95096": {
+   "ar": "الصورة «{}» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.",
+   "en": "The image «{}» is larger than 2 MB. Make it smaller and send again — the report was not recorded."
+  },
+  "ui.95097": {
+   "ar": "المرحلة «{}» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.",
+   "en": "The stage «{}» has not been recorded on the trip yet — choose a stage it has actually reached."
+  },
+  "ui.95098": {
+   "ar": "بلاغ العميل على المرحلة «{}»: {}",
+   "en": "Client report on the stage «{}»: {}"
+  },
+  "ui.95099": {
+   "ar": "المبلغ أكبر من المتبقي على حسابك ({}). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.",
+   "en": "The amount is more than what remains on your account ({}). If the amount is correct, write a clear reason (at least 10 characters) — accounts will review it before any posting."
+  },
+  "ui.95100": {
+   "ar": "المبلغ {} ج.م أكبر من المتاح على سقف العربية {} (السقف {} ج.م شهريًا، المستخدم {} ج.م، المتبقي {} ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.",
+   "en": "The amount {} EGP is more than what is available on the cap of truck {} (the cap is {} EGP per month, used {} EGP, remaining {} EGP). Contact the truck owner if you need a higher cap."
+  },
+  "ui.95101": {
+   "ar": "المقطورة {} مربوطة بالقاطرة {}. افكها منها الأول.",
+   "en": "Trailer {} is linked to the tractor {}. Unlink it first."
+  },
+  "ui.95102": {
+   "ar": "مستني توكيل — الاسم في الرخصة ({}) مختلف عن اسم المالك المسجل ({})",
+   "en": "Waiting for a power of attorney — the name on the licence ({}) differs from the registered owner name ({})"
+  },
+  "ui.95103": {
+   "ar": "استفسار عن الشحنة {} — السواق {}",
+   "en": "Shipment enquiry {} — driver {}"
+  },
+  "ui.95104": {
+   "ar": "استفسار عن الشحنة {}",
+   "en": "Shipment enquiry {}"
+  },
+  "ui.95105": {
+   "ar": "ترخيص الشاحنة {}: {}",
+   "en": "Truck licence {}: {}"
+  },
+  "ui.95106": {
+   "ar": "منتهي من {} يوم",
+   "en": "Expired {} days ago"
+  },
+  "ui.95107": {
+   "ar": "بيانات ناقصة على الشاحنة {}",
+   "en": "Missing data on the truck {}"
+  },
+  "ui.95108": {
+   "ar": "رخصة النقل البري {}",
+   "en": "Road transport licence {}"
+  },
+  "ui.95109": {
+   "ar": "دعوة ربط سائق مستنية الرد: {}",
+   "en": "Driver link invitation awaiting a reply: {}"
+  },
+  "ui.95110": {
+   "ar": "أقصى عدد نقاط في الرحلة 12 وانت بعت {}. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.",
+   "en": "A trip can have at most 12 stops and you sent {}. Reduce the stops to 12, or split the trip over more than one request."
+  },
+  "ui.95111": {
+   "ar": "النقطة رقم {} غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.",
+   "en": "Stop number {} is not valid. Every stop must be an object with type and place."
+  },
+  "ui.95112": {
+   "ar": "نوع النقطة رقم {} يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.",
+   "en": "The type of stop number {} must be load or unload. Fix it and send the request again."
+  },
+  "ui.95113": {
+   "ar": "نقطة رقم {}: اكتب المكان في الحقل place، وبعدها أرسل مرة أخرى.",
+   "en": "Stop number {}: write the place in the place field, then send again."
+  },
+  "ui.95114": {
+   "ar": "نقطة رقم {}: التاريخ يجب أن يكون YYYY-MM-DD مثل 2026-12-16 — عدّله وأرسل مرة أخرى.",
+   "en": "Stop number {}: the date must be YYYY-MM-DD, such as 2026-12-16 — fix it and send again."
+  },
+  "ui.95115": {
+   "ar": "stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.",
+   "en": "stops must be an ordered array of stops. Send it as a JSON array of objects."
+  },
+  "ui.95116": {
+   "ar": "حقول غير معروفة في الطلب: {}. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.",
+   "en": "Unknown fields in the request: {}. The accepted fields are the known request fields (including calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — remove the unfamiliar field and send again."
+  },
+  "ui.95117": {
+   "ar": "اتفق جزئيًا — ناقص {} شاحنة",
+   "en": "Partially agreed — {} truck short"
+  },
+  "ui.95118": {
+   "ar": "الطلب ناقص: {}. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.",
+   "en": "The request is incomplete: {}. What is needed: complete the data before the trip is assigned to a driver."
+  },
+  "ui.95119": {
+   "ar": "الطلب {} محتاج أوراق من التفريغ. العنوان: {}. تكلفة الإرسال على مدير الشاحنة.",
+   "en": "The request {} needs unloading papers. Address: {}. The sending cost is on the truck manager."
+  },
+  "ui.95120": {
+   "ar": "المبلغ {} ج.م • {}",
+   "en": "Amount {} EGP • {}"
+  },
+  "ui.95121": {
+   "ar": "شيك رقم {}",
+   "en": "Cheque number {}"
   }
  }
 }
