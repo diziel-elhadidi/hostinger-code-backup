@@ -1248,7 +1248,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
   }
   // سقف الائتمان
   if (p[1] === 'limits') {
-    if (!canSee(u)) throw forbid('سقوف الائتمان للمحاسب والإدارة بس');
+    if (!canSee(u)) throw forbid('سقوف الائتمان للمحاسب والإدارة فقط');
     if (method === 'GET') {
       send(res, 200, db.prepare('SELECT * FROM client_credit_limits ORDER BY party_code').all().map((l) => Object.assign({}, l, { outstanding: partyOutstanding(l.party_code) })));
       return true;

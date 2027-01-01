@@ -262,7 +262,7 @@ function handleStageEvent(db, body, opts) {
   if (NEEDS_STAGE.indexOf(kind) >= 0 && STAGES.indexOf(stage) < 0) return bad('مرحلة غير معروفة: ' + stage);
   if (ACTIONS.indexOf(action) < 0) return bad('فعل غير معروف: ' + action);
 
-  if (kind === 'problem' && REASONS.indexOf(String(body.payload && body.payload.reason || '')) < 0) return bad('سبب المشكلة لازم يكون من القايمة: ' + REASONS.join(' / '));
+  if (kind === 'problem' && REASONS.indexOf(String(body.payload && body.payload.reason || '')) < 0) return bad('سبب المشكلة يجب أن يكون من القايمة: ' + REASONS.join(' / '));
   const captured = new Date(capturedRaw);
   if (isNaN(captured)) return bad('وقت الحدث غير صالح');
   const nowD = now();

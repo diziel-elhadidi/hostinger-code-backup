@@ -2660,7 +2660,7 @@ async function route(ctx) {
         const out2 = {};
         for (const k of ['facebook', 'instagram', 'linkedin', 'whatsapp']) {
           const v = String((b && b[k]) || '').trim().slice(0, 200);
-          if (v && !/^https?:\/\//i.test(v)) throw bad('اللينك لازم يبدأ بـ http أو https');
+          if (v && !/^https?:\/\//i.test(v)) throw bad('يجب أن يبدأ بـ http أو https');
           out2[k] = v;
         }
         D.db.prepare('UPDATE parties SET social=? WHERE code=?').run(JSON.stringify(out2), x2.p.code);

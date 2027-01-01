@@ -73,7 +73,7 @@ async function ocCall(p, method, body, u) {
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   // ---------- العميل: /api/portal/contract-requests ----------
   if (p[0] === 'portal' && p[1] === 'contract-requests') {
-    if (!u || !CLIENT_ROLES.includes(String(u.role || ''))) throw forbid('طلب عقد التشغيل من حساب العميل بس');
+    if (!u || !CLIENT_ROLES.includes(String(u.role || ''))) throw forbid('طلب عقد التشغيل من حساب العميل فقط');
     ensure();
     const myParty = U(String(u.party || '').trim());
     if (!myParty) throw forbid('الحساب غير مربوط بطرف');

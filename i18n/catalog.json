@@ -415,7 +415,7 @@
    "src": "error"
   },
   "err.0081": {
-   "ar": "اللينك لازم يبدأ بـ http أو https",
+   "ar": "يجب أن يبدأ بـ http أو https",
    "en": "The link must start with http or https",
    "src": "error"
   },
@@ -1125,7 +1125,7 @@
    "src": "error"
   },
   "err.0223": {
-   "ar": "مستندات السواق لأصحاب العربيات بس",
+   "ar": "مستندات السائق لأصحاب العربيات فقط",
    "en": "Driver documents are for truck owners only",
    "src": "error"
   },
@@ -1145,7 +1145,7 @@
    "src": "error"
   },
   "err.0227": {
-   "ar": "أماكني للعملاء وأصحاب العربيات بس",
+   "ar": "أماكني للعملاء وأصحاب العربيات فقط",
    "en": "My places is for clients and truck owners only",
    "src": "error"
   },
@@ -1385,7 +1385,7 @@
    "src": "error"
   },
   "err.0275": {
-   "ar": "طلب عقد التشغيل من حساب العميل بس",
+   "ar": "طلب عقد التشغيل من حساب العميل فقط",
    "en": "Operating contract requests are only from a client account",
    "src": "error"
   },
@@ -2971,7 +2971,7 @@
    "src": "ui"
   },
   "ui.0153": {
-   "ar": "الأرشفة لمدير النظام والمديرين بس",
+   "ar": "الأرشفة لمدير النظام والمديرين فقط",
    "en": "Archiving is for the system admin and managers only",
    "src": "ui"
   },
@@ -36281,7 +36281,7 @@
    "src": "error"
   },
   "err.1006": {
-   "ar": "التحويل للعمليات للعرض المقبول بس",
+   "ar": "التحويل للعمليات للعرض المقبول فقط",
    "en": "Transfer to operations is for the accepted quote only",
    "src": "error"
   },
@@ -38271,7 +38271,7 @@
    "src": "error"
   },
   "err.1413": {
-   "ar": "تسجيل التوقيع للتشغيل والإدارة بس",
+   "ar": "تسجيل التوقيع للتشغيل والإدارة فقط",
    "en": "Recording the signature is for operations and management only",
    "src": "error"
   },
@@ -38301,7 +38301,7 @@
    "src": "error"
   },
   "err.1419": {
-   "ar": "تسجيل الكميات للسواق أو المكتب بس",
+   "ar": "تسجيل الكميات للسواق أو المكتب فقط",
    "en": "Recording quantities is for the driver or the office only",
    "src": "error"
   },
@@ -38331,7 +38331,7 @@
    "src": "error"
   },
   "err.1425": {
-   "ar": "تسعير العقود للعمليات والإدارة بس",
+   "ar": "تسعير العقود للعمليات والإدارة فقط",
    "en": "Pricing contracts is for operations and management only",
    "src": "error"
   },
@@ -38341,7 +38341,7 @@
    "src": "error"
   },
   "err.1427": {
-   "ar": "تصدير سجل التدقيق لمدير النظام بس",
+   "ar": "تصدير سجل التدقيق لمدير النظام فقط",
    "en": "Exporting the audit log is for the system admin only",
    "src": "error"
   },
@@ -38366,7 +38366,7 @@
    "src": "error"
   },
   "err.1432": {
-   "ar": "تعديل الأوزان للسواق أو المكتب بس",
+   "ar": "تعديل الأوزان للسواق أو المكتب فقط",
    "en": "Editing weights is for the driver or the office only",
    "src": "error"
   },
@@ -39201,7 +39201,7 @@
    "src": "error"
   },
   "err.1599": {
-   "ar": "سبب المشكلة لازم يكون من القايمة:",
+   "ar": "سبب المشكلة يجب أن يكون من القايمة:",
    "en": "The problem reason must be from the list:",
    "src": "error"
   },
@@ -39346,7 +39346,7 @@
    "src": "error"
   },
   "err.1628": {
-   "ar": "سقوف الائتمان للمحاسب والإدارة بس",
+   "ar": "سقوف الائتمان للمحاسب والإدارة فقط",
    "en": "Credit ceilings are for the accountant and management only",
    "src": "error"
   },
@@ -39406,7 +39406,7 @@
    "src": "error"
   },
   "err.1640": {
-   "ar": "شاشة تصاريح الدخول لفريق العمل بس",
+   "ar": "شاشة تصاريح الدخول لفريق العمل فقط",
    "en": "The access permits screen is for the work team only",
    "src": "error"
   },
@@ -39716,7 +39716,7 @@
    "src": "error"
   },
   "err.1702": {
-   "ar": "فتح أو قفل القناة لمدير النظام بس",
+   "ar": "فتح أو قفل القناة لمدير النظام فقط",
    "en": "Opening or closing the channel is for the system admin only",
    "src": "error"
   },
@@ -39816,7 +39816,7 @@
    "src": "error"
   },
   "err.1722": {
-   "ar": "فيه صورة فاضية. شيلها وابعت تاني.",
+   "ar": "توجد صورة فاضية. شيلها وأعد الإرسال.",
    "en": "One of the images is empty. Remove it and submit again.",
    "src": "error"
   },
@@ -54906,7 +54906,7 @@
    "src": "ui"
   },
   "ui.8844": {
-   "ar": "» محتاج منحة من المالك (30 يوم).",
+   "ar": "» تحتاج منحة من المالك (30 يوم).",
    "en": "\" needs a grant from the owner (30 days).",
    "src": "ui"
   },
@@ -54931,7 +54931,7 @@
    "src": "ui"
   },
   "ui.8849": {
-   "ar": "بتظهر الرحلات المعتمدة للصرف بس.",
+   "ar": "بتظهر الرحلات المعتمدة للصرف فقط.",
    "en": "Only trips approved for payment are shown.",
    "src": "ui"
   },
@@ -79220,7 +79220,7 @@
    "src": "ui"
   },
   "ui.90226": {
-   "ar": "عدد الساعات لازم يكون بين ١ و٧٢٠",
+   "ar": "عدد الساعات يجب أن يكون بين ١ و٧٢٠",
    "en": "Hours must be between 1 and 720",
    "src": "ui"
   },
@@ -88099,7 +88099,7 @@
    "src": "ui"
   },
   "ui.91954": {
-   "ar": "لازم توافق على شروط الخدمة الأول",
+   "ar": "يجب أن موافقة على شروط الخدمة الأول",
    "en": "You must agree to the terms of service first",
    "src": "ui"
   },
@@ -89649,7 +89649,7 @@
    "src": "ui"
   },
   "ui.92264": {
-   "ar": "المكالمة بتفتح بعد قبول الطلب بس",
+   "ar": "المكالمة بتفتح بعد قبول الطلب فقط",
    "en": "Calling opens only after the request is accepted",
    "src": "ui"
   },
@@ -90089,7 +90089,7 @@
    "src": "ui"
   },
   "ui.92352": {
-   "ar": "البديل لازم يكون غير المدير نفسه",
+   "ar": "البديل يجب أن يكون غير المدير نفسه",
    "en": "The substitute must not be the manager themselves",
    "src": "ui"
   },
@@ -92968,7 +92968,7 @@
    "src": "ui"
   },
   "ui.92951": {
-   "ar": "القيمة لازم تكون رقم صفر أو أكتر",
+   "ar": "القيمة يجب أن تكون رقم صفر أو أكثر",
    "en": "The value must be zero or more",
    "src": "ui"
   },
@@ -96318,7 +96318,7 @@
    "src": "ui"
   },
   "ui.93621": {
-   "ar": "فيه {n} دفعة معلّقة تحتاج مراجعة",
+   "ar": "يوجد {n} دفعة معلّقة تحتاج مراجعة",
    "en": "{n} pending payment needs review",
    "src": "ui"
   },
@@ -99448,7 +99448,7 @@
    "en": "Already reversed ("
   },
   "ui.94194": {
-   "ar": "المبلغ لازم يكون رقم أكبر من صفر",
+   "ar": "المبلغ يجب أن يكون رقم أكبر من صفر",
    "en": "The amount must be greater than zero"
   },
   "ui.94195": {

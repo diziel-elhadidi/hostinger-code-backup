@@ -136,7 +136,7 @@ function cancel(code, { by, role, reason, c } = {}) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'entry-permits') return false;
-  if (!u || NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة تصاريح الدخول لفريق العمل بس');
+  if (!u || NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة تصاريح الدخول لفريق العمل فقط');
   ensure();
   const canWrite = WRITE_ROLES.includes(String(u.role || ''));
   const code = p[1] ? decodeURIComponent(p[1]) : null;

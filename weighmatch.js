@@ -327,7 +327,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // السواق: تسجيل وزن جانب واحد + صورته
   if (p[1] === 'save' && method === 'POST') {
     const b = await readBody(req, 12e6); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تسجيل الكميات للسواق أو المكتب بس');
+    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تسجيل الكميات للسواق أو المكتب فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل الكميات. كلم التشغيل.');
     if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة تأكدت بالفعل — والتعديل من التشغيل');   // 2026-12-09 (W3): الإضافة زي المسح، مقفولة بعد التأكيد
     const side = b.side === 'unload' ? 'unload' : b.side === 'load' ? 'load' : null; if (!side) throw bad('حدد جانب الوزن (تحميل أو تفريغ)');
@@ -439,7 +439,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const part = D.db.prepare('SELECT * FROM weigh_parts WHERE id=?').get(Number(p[2]));
     if (!part) throw nf('الوزن غير موجود');
     const o = opRow(part.operation); if (!o) throw nf('النقلة غير موجودة');
-    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تعديل الأوزان للسواق أو المكتب بس');
+    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تعديل الأوزان للسواق أو المكتب فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل الأوزان');
     if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة تأكدت بالفعل — والتعديل من التشغيل');
     const side = part.side;
