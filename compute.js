@@ -6,8 +6,8 @@ const AS = require('./approvalstate');   // حالة الاعتماد ومستح
 // 2026-12-19 (أمر main): نوع الطرف الفاضي ميتخفاش — الحساب يكمل بس كل صف من غير نوع يتسجل بالكود والاسم
 const _noTypeSeen = new Set();
 function _noteNoType(p) { try { const k = String((p && p.code) || '?'); if (!_noTypeSeen.has(k)) { _noTypeSeen.add(k);
-  try { require('./procsafe').note('party_type_missing', new Error('طرف من غير نوع: ' + k + ' — ' + String((p && p.name) || '')), { where: 'compute.js', code: k }); } catch (e) { /* تسجيل best-effort */ }
-  try { console.warn('[compute] party without type: ' + k + ' — ' + String((p && p.name) || '')); } catch (e) { /* console غير متاح */ } } } catch (e) { /* حماية */ } return ''; }
+  try { require('./procsafe').note('party_type_missing', new Error('طرف من غير نوع: ' + k + ' — ' + String((p && p.name) || '')), { where: 'compute.js', code: k }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:9' }); /* تسجيل best-effort */ }
+  try { console.warn('[compute] party without type: ' + k + ' — ' + String((p && p.name) || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:10' }); /* console غير متاح */ } } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:10' }); /* حماية */ } return ''; }
 
 const M = require('./meta'); const D = require('./db'); const CG = require('./cargo'); const PS = require('./paysched');
 require('./stages');   // 2026-12-11: يضمن إن جدول op_stage_events موجود قبل أي computeAll — الأتمتة كانت بتقراه قبل ما stages يتحمّل
@@ -48,7 +48,7 @@ const dayUp = (n) => n <= 0 ? 0 : Math.ceil(n - 1e-9);
 //  • كل مكان تحميل أو تعتيق له بروفايل (places.det_profile): سماح وشرائح وبيات وعملة. المكان من غير بروفايل = البروفايل المحلي الافتراضي (det_hourly)
 //  • العميل قد يكون له بروفايل خاص (parties.det_profile_c) يحدد مبلغه هو فقط. من غيره: مبلغ العميل = مبلغ العربية × (1 + الإدارية) ÷ (1 − العمولة)
 //  • لا تحويل عملة إطلاقًا: العطلة بعملة مكانها حتى لو مختلفة عن عملة حساب الطرف، ولا «ناقص» بسبب اختلاف عملة
-const parseProf = (v) => { if (!v) return null; try { const p = typeof v === 'string' ? JSON.parse(v) : v; return p && typeof p === 'object' ? p : null; } catch { return null; } };
+const parseProf = (v) => { if (!v) return null; try { const p = typeof v === 'string' ? JSON.parse(v) : v; return p && typeof p === 'object' ? p : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:51' }); return null; } };
 let PLACE_PROF = new Map();
 // قرار المالك 54765421 (3 ديسمبر 2026): أي زيادة في وقت التحميل/التعتيق فوق 10% من الوقت المجاني
 // تروح «مراجعة أوبريشن» تلقائيًا. القفل على الفاتورة بس — النقلة نفسها ما تتقفلش.
@@ -133,7 +133,7 @@ function _scopeLoad(sc) {
   const w = (sc && sc.where) || {};
   // ٢٢ ديسمبر ٢٠٢٦ (طلب main): عمود مش موجود في where = طلب غلط من المستخدم (٤٠٠) مش خطأ سيرفر (٥٠٠).
   // قبل كده `?where={"foo":"x"}` كان بيوصل كـno such column — واللي بيدوّر على عيب في السيرفر بيضيّع وقت.
-  const _have = (() => { try { return new Set(D.db.prepare('PRAGMA table_info("' + String(ent).replace(/"/g, '""') + '")').all().map((r) => r.name)); } catch (e) { return new Set(); } })();
+  const _have = (() => { try { return new Set(D.db.prepare('PRAGMA table_info("' + String(ent).replace(/"/g, '""') + '")').all().map((r) => r.name)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:136' }); return new Set(); } })();
   for (const k of Object.keys(w)) {
     const col = String(k).replace(/[^\w]/g, '');
     if (!col) { const e = new Error('اسم عمود غير صالح في where: ' + String(k).slice(0, 40)); e.status = 400; throw e; }
@@ -145,14 +145,14 @@ function _scopeLoad(sc) {
   const page = D.db.prepare('SELECT * FROM "' + ent + '"' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY id LIMIT ? OFFSET ?').all(...params, lim, off);
   const R = {}; for (const e of Object.keys(M.entities)) R[e] = [];
   R[ent] = page;
-  for (const e of SCOPE_REF) if (M.entities[e] && e !== ent) { try { R[e] = D.allRows(e); } catch (err) { R[e] = []; } }
+  for (const e of SCOPE_REF) if (M.entities[e] && e !== ent) { try { R[e] = D.allRows(e); } catch (err) { require('./procsafe').note('swallowed_read', err, { where: 'compute.js:148' }); R[e] = []; } }
   const codes = page.map((r) => String(r.code || '')).filter(Boolean);
   const inList = (tbl, col) => (codes.length ? D.db.prepare('SELECT * FROM "' + tbl + '" WHERE "' + col + '" IN (' + codes.map(() => '?').join(',') + ') ORDER BY id').all(...codes) : []);
   if (ent === 'operations') {
     const ofs = [...new Set(page.map((o) => o.offer).filter(Boolean))];
     R.offers = ofs.length ? D.db.prepare('SELECT * FROM offers WHERE code IN (' + ofs.map(() => '?').join(',') + ') ORDER BY id').all(...ofs) : [];
     R.ledger = inList('ledger', 'operation');
-    for (const e of SCOPE_LINK) if (M.entities[e]) { try { R[e] = inList(e, 'operation'); } catch (err) { R[e] = []; } }
+    for (const e of SCOPE_LINK) if (M.entities[e]) { try { R[e] = inList(e, 'operation'); } catch (err) { require('./procsafe').note('swallowed_read', err, { where: 'compute.js:155' }); R[e] = []; } }
   } else if (ent === 'offers') {
     const ocode = [...new Set(page.map((f) => String(f.code || '')).filter(Boolean))];
     R.operations = ocode.length ? D.db.prepare('SELECT * FROM operations WHERE offer IN (' + ocode.map(() => '?').join(',') + ') ORDER BY id').all(...ocode) : [];
@@ -169,7 +169,7 @@ function creditNotesSkipped() { return _cnSkipped; }
 function creditNoteLedgerRows() {
   const out = [];
   let rows = [];
-  // CREDIT-NOTES-SILENT-SKIP: كان `catch (e) { return out; }` — أي فشل في قراءة الإشعارات
+  // CREDIT-NOTES-SILENT-SKIP: كان `catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:172' }); return out; }` — أي فشل في قراءة الإشعارات
   // بيمسحها من رصيد العميل بصمت. الجدول اللي لسه مش موجود = مفيش إشعارات (مش خطأ، وبيتسجل مرة).
   // أي فشل تاني = الأرقام غلط => بيطلع للمستدعي مش بيتاكل.
   try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
@@ -177,12 +177,12 @@ function creditNoteLedgerRows() {
     // ٣١ ديسمبر ٢٠٢٦ (LAZY-TABLES-SILENT-EMPTY): «الجدول مش موجود» مش معناه «مفيش إشعارات» —
     // الجداول بتتعمل كسول، فكانت إشعارات دائنة بتختفي من الدفتر بصمت لحد أول فتح للشاشة.
     // بنعمل الجدول بنفس مسار المنتج (creditnotes.ensure) ونقرا تاني مرة واحدة. فشل تاني = ملاحظة مسجّلة.
-    try { require('./creditnotes').ensure(); } catch (e2) { try { require('./procsafe').note('credit_notes ensure: ' + String((e2 && e2.message) || e2)); } catch (e3) { } }
+    try { require('./creditnotes').ensure(); } catch (e2) { try { require('./procsafe').note('credit_notes ensure: ' + String((e2 && e2.message) || e2)); } catch (e3) { require('./procsafe').note('swallowed_read', e3, { where: 'compute.js:180' }); } }
     try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
     catch (e4) {
       // أي فشل تاني (عمود ناقص مثلًا): الدفتر مايتكسرش، بس الفشل **بيتسجل بصوت** في procsafe — مش بلع.
       _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e4 && e4.message) || e4 || '').slice(0, 120) };
-      try { require('./procsafe').note('credit_notes: ' + _cnSkipped.message); } catch (e5) { }
+      try { require('./procsafe').note('credit_notes: ' + _cnSkipped.message); } catch (e5) { require('./procsafe').note('swallowed_read', e5, { where: 'compute.js:185' }); }
       return out;
     }
   }
@@ -224,7 +224,7 @@ function computeAll(opts) {
 
   // UJ-CP-6.1 (2026-12-22): الإشعارات الدائنة بتدخل عرض الدفتر كسطور سالب — من غير كتابة في جدول ledger.
   // المنطق في creditNoteLedgerRows() عشان التيستات تستخدم نفس الدالة مش نسخة منها.
-  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { /* الجدول لسه مش موجود */ }
+  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:227' }); /* الجدول لسه مش موجود */ }
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية
@@ -248,7 +248,7 @@ function computeAll(opts) {
   for (const x of R.trailers) { x.dims = [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; const sp = par.get(x.supplier); x.supplier_name = sp ? sp.name : (x.supplier ? 'كود غير موجود' : ''); x.supplier_name_en = sp ? (sp.name_en || '') : ''; const ow = par.get(x.owner); x.owner_name = ow ? ow.name : (x.owner ? 'كود غير موجود' : ''); x.owner_name_en = ow ? (ow.name_en || '') : ''; const tk = trlTruck.get(x.code); x.truck = tk ? tk.code : ''; x.truck_plate = tk ? tk.head_plate : '';
     const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = AP.of(x); }
   // ---- trucks ----
-  const _docsMap = (() => { try { return require('./docsgate').loadAll(); } catch (e) { return new Map(); } })();
+  const _docsMap = (() => { try { return require('./docsgate').loadAll(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:251' }); return new Map(); } })();
   const _docsGate = (() => { try { return require('./docsgate'); } catch (e) { console.error('compute docsgate load: ' + (e && e.message)); return null; } })();
   const cat = (t) => { if (blank(t)) return ''; let c = ''; for (const [n, m] of M.LOAD_CATS) if (+t >= m) c = n; return c; };
   for (const t of R.trucks) {
@@ -295,14 +295,14 @@ function computeAll(opts) {
   const pods = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(POD_KIND).map(r => [r.ref_code, r.c]));
   // EX-126: جلسة القيادة — الحركة والفجوات لكل نقلة (آخر جلسة)، لتظهر في شاشة العمليات
   let drvSess = new Map();
-  try { drvSess = new Map(D.db.prepare("SELECT op, moving_sec, unknown_gap_minutes, started_at, status FROM drv_sessions WHERE id IN (SELECT MAX(id) FROM drv_sessions GROUP BY op)").all().map(r => [r.op, r])); } catch (e) { drvSess = new Map(); }
+  try { drvSess = new Map(D.db.prepare("SELECT op, moving_sec, unknown_gap_minutes, started_at, status FROM drv_sessions WHERE id IN (SELECT MAX(id) FROM drv_sessions GROUP BY op)").all().map(r => [r.op, r])); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:298' }); drvSess = new Map(); }
   const loadPhotos = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(LOAD_KIND).map(r => [r.ref_code, r.c]));
   // D26: أول وقت بداية فعلية مسجل على النقلة — أساس رسوم الإلغاء (وإن لم يوجد، نستخدم الحالة)
   const movedAt = new Map(D.db.prepare("SELECT op, MIN(event_at) t FROM op_stage_events WHERE COALESCE(void,0)=0 GROUP BY op").all().map(r => [r.op, r.t]));
   // D25: نوع العربية لكل نقلة — للمعادلة (المسافة × الوقت × نوع العربية × المعامل)
   const ttOf = new Map(D.db.prepare("SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck").all().map(r => [r.c, r.tt]));   // إثباتات التسليم المرفوعة لكل نقلة
   const rentBy = new Map(); for (const b of R.rent_bills || []) { b._void = b.void === 'نعم'; b._wait = !b._void && b.review === M.RB_WAIT; b._no = !b._void && b.review === M.RB_NO; b._on = !b._void && !b._wait && !b._no; b.state = b._void ? M.RB_VOID : b._wait ? M.RB_WAIT : b._no ? M.RB_NO : M.RB_OK; (rentBy.get(b.operation) || rentBy.set(b.operation, []).get(b.operation)).push(b); }
-  try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch { PLACE_PROF = new Map(); }
+  try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:305' }); PLACE_PROF = new Map(); }
   const PLACE_NM = new Map(D.db.prepare('SELECT code, name FROM places').all().map(r => [r.code, r.name]));   // 2026-12-14: اسم مكان التحميل من from_place_id لما النقلة ملهاش عرض
   const opsByOffer = new Map(); const activeByTruck = new Map();   // فهارس بتتبني مرة واحدة: كل حسبة بعدها بتاخد من الفهرس بدل ما تلف على كل النقلات
   for (const o of R.operations) { (opsByOffer.get(o.offer) || opsByOffer.set(o.offer, []).get(o.offer)).push(o); if (ACTIVE.has(o.status)) activeByTruck.set(o.truck, (activeByTruck.get(o.truck) || 0) + 1); }
@@ -360,7 +360,7 @@ function computeAll(opts) {
     //   مصاريف التحميل + عمولة ديزل + التأمين + المصاريف الإدارية + الضرائب»، والعمولة سطر جوه سعر العميل
     //   ومحسوبة على **سعر المورد** (مش على الفرق بين السعرين). الأساس إعداد (settings.commission_base)
     //   أو تجاوز على النقلة (op_split.commission_base)؛ من غير سعر مورد بنرجع لنولون العميل.
-    const _rvEarly = (() => { try { return require('./tripsplit').resolve(o.code); } catch (e) { return null; } })();
+    const _rvEarly = (() => { try { return require('./tripsplit').resolve(o.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:363' }); return null; } })();
     const _commBasis = (_rvEarly && _rvEarly.basis) || 'client';
     const _commBaseAmt = (_commBasis === 'supplier' && hasS) ? mul(qtyS, o.s_rate)
       : (_commBasis === 'client_minus_insurance' && N(o.ins_price) > 0 ? Math.max(0, nolonC - N(o.ins_price)) : nolonC);
@@ -378,7 +378,7 @@ function computeAll(opts) {
           o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct)));   // نفس العمولة لو أساسها سعر الوكيل
           o._comm_base_diff = round2(N(o.commission_amt) - o._comm_base_alt);
         }
-      } catch (e) { o._comm_base_warn = null; }
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:381' }); o._comm_base_warn = null; }
     }
     // العطلات: الأيام المسجلة تدخل الحساب بعد اعتماد مدير التشغيل فقط. عطلة العميل = الأيام المحتسبة × سعر يوم العميل، وللمورد بسعر يومه
     // بعد الاعتماد المبلغ يُقرأ من المتخزّن على النقلة (لا من الإعدادات الحية)، فتغيير الأسعار لا يغيّر عطلات معتمدة
@@ -420,7 +420,7 @@ function computeAll(opts) {
     //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
     // سعر العرض المقبول مقدّس (قرار محمد عبر main ٢٨ ديسمبر): بنمرّر سعر النقلة المكتوب بإيد كـhand_price،
     // والدالة بتقرر: عرض مقبول ⇒ سعره، مكتوب بإيد ⇒ هو الأساس + العمولة، مفيش سعر ⇒ المكوّنات.
-    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price, hand_price: hasC ? round2(nolonC) : null, negotiated: (!blank(o.agreed_reason) || (N(o.agreed_price) > 0 && hasC && N(o.agreed_price) < round2(nolonC))) }), {}); } catch (e) { return null; } })();
+    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price, hand_price: hasC ? round2(nolonC) : null, negotiated: (!blank(o.agreed_reason) || (N(o.agreed_price) > 0 && hasC && N(o.agreed_price) < round2(nolonC))) }), {}); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:423' }); return null; } })();
     const _cpOk = !!(_cp && _cp.ok);
     o.client_price_source = _cpOk ? (_cp.source === 'agreed_offer' ? 'agreed_offer' : (_cp.source === 'hand_price' ? 'hand_price' : 'clientprice')) : 'c_rate_fallback';
     o.client_price_origin = _cpOk ? _cp.source : 'c_rate_fallback';
@@ -457,7 +457,7 @@ function computeAll(opts) {
     o._vat = hasC && (() => {
       try { return require('./vatguard').vatApplies(o, require('./db').getSettings()); }
       catch (e) {
-        try { require('./db').audit('system', 'vat_guard_failed', 'operations', o.code || null, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { }
+        try { require('./db').audit('system', 'vat_guard_failed', 'operations', o.code || null, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'compute.js:460' }); }
         const x = new Error('تعذّر تحديد تفعيل الضريبة على الطلب — الحساب موقوف لحد ما المشكلة تتصلّح.');
         x.code = 'VAT_GUARD_FAILED'; x.status = 409; throw x;
       }
@@ -477,10 +477,10 @@ function computeAll(opts) {
     o._vat_base_missing = !!(o._vat && _vbm === 'commission' && !(N(o.commission_amt) > 0));
     // قرار محمد ٢١ ديسمبر: أساس الضريبة = الريت + قسط التأمين (القسط جزء من إجمالي العميل قبل الضريبة)
     // قرار محمد ٢٨ ديسمبر: الإداري **جوّه** الوعاء الضريبي — الوعاء = سعر العميل + التأمين + الإداري
-    const _adminVat = (() => { try { return N(require('./adminfee').feeOf(o)); } catch (e) { return 0; } })();
+    const _adminVat = (() => { try { return N(require('./adminfee').feeOf(o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:480' }); return 0; } })();
     // قرار محمد ٢٨ ديسمبر: الوعاء الضريبي = سعر العميل + الإداري (بدون أي قسط تأمين)
     // EXPENSES-ON-INVOICE (قرار محمد ٢٨ ديسمبر 285218500): مصاريف الطلب اللي على العميل جوّه الوعاء الضريبي — زي سطورها على الفاتورة
-    const _cexp = (() => { try { const r = require('./db').db.prepare("SELECT COALESCE(SUM(amount),0) s FROM request_expenses WHERE offer_code=? AND lower(trim(bearer))='customer'").get(o.offer || ''); return round2(+((r && r.s) || 0)); } catch (e) { return 0; } })();
+    const _cexp = (() => { try { const r = require('./db').db.prepare("SELECT COALESCE(SUM(amount),0) s FROM request_expenses WHERE offer_code=? AND lower(trim(bearer))='customer'").get(o.offer || ''); return round2(+((r && r.s) || 0)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:483' }); return 0; } })();
     const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _adminVat + _cexp);
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
@@ -592,13 +592,13 @@ function computeAll(opts) {
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
           o.s_inv_base = round2(_sp.cost_budget);
-          o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0 ? N(o.c_vat_rate) : N(S.vat_rate))) : 0; } } } catch (e) { }
+          o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0 ? N(o.c_vat_rate) : N(S.vat_rate))) : 0; } } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:595' }); }
     // FIX(camt-live): o.camt كان داخل تعليق فلم يكن يُحسب
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
     o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0;
     // أمر-٢٨٠/أ: مستحق الناقل بيحجز لو فيه شكوى مفتوحة على النقلة — sinv مابيتغيرش
-    try { const _h = require('./claimhold').holdFor(o.code); if (_h) { o.held = true; o.hold_reason = _h; } } catch (e) { } o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
+    try { const _h = require('./claimhold').holdFor(o.code); if (_h) { o.held = true; o.hold_reason = _h; } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:601' }); } o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
     o.s_payable = o._spay ? o.sinv : 0;                                                          // المستحق للصرف فعلاً (بعد اعتماد التسوية)
     o._others = paid(M.PAY_S, x => x.party !== o.supplier);                                    // دفعات لملاك أو بروكر على نفس النقلة
     const busy = ACTIVE.has(o.status) && (activeByTruck.get(o.truck) || 0) > 1;
@@ -692,7 +692,7 @@ function computeAll(opts) {
     p.credit_status = !isCl ? '' : N(p.credit_limit) <= 0 ? 'غير محدد' : p.usage > 1 ? 'تجاوز الحد' : p.usage >= S.credit_warn ? 'تحذير' : 'آمن';
     try {   // credit: قيمة أوامر الشغل التي لم تُنفَّذ بعد (توضيح فقط — الرصيد المستحق أصلًا شاملها)
       p.open_wo_value = round2(sum((R.offers || []).filter(f => f.client === p.code && N(f.wo_quote) > 0 && (!f.currency || f.currency === BASE)), f => N(f.wo_quote)));
-    } catch (e) { p.open_wo_value = 0; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:695' }); p.open_wo_value = 0; }
     const mine = finByParty.get(p.code) || [];
     p.ops_finished = mine.length; p.ops_ontime = mine.filter(o => o.on_time === 'نعم').length;
     p.commit_pct = mine.length ? p.ops_ontime / mine.length : null;
@@ -728,14 +728,14 @@ function computeAll(opts) {
   };
   for (const p of R.parties) if (String(p.type || _noteNoType(p)).startsWith('عميل')) crmFill(p, p.code, p.status !== 'غير نشط', null);
   // أقرب تذكير مفتوح من النشاطات (activity.js) لكل فرصة ومهمة: يظهر في القائمة دون فتح السجل
-  const remOf = (e) => { const m = new Map(); try { for (const r of D.db.prepare('SELECT ref_code c, MIN(remind_at) at FROM activities WHERE ref_e=? AND done=0 AND remind_at IS NOT NULL GROUP BY ref_code').all(e)) m.set(r.c, r.at); } catch {} return m; };
-  const remTxt = (iso) => { if (!iso) return ''; const d = new Date(iso); let s; try { s = d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ''); } catch { s = iso.slice(5, 16).replace('T', ' '); } return (d < new Date() ? '⏰ فات: ' : '⏰ ') + s; };
+  const remOf = (e) => { const m = new Map(); try { for (const r of D.db.prepare('SELECT ref_code c, MIN(remind_at) at FROM activities WHERE ref_e=? AND done=0 AND remind_at IS NOT NULL GROUP BY ref_code').all(e)) m.set(r.c, r.at); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:731' });} return m; };
+  const remTxt = (iso) => { if (!iso) return ''; const d = new Date(iso); let s; try { s = d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:732' }); s = iso.slice(5, 16).replace('T', ' '); } return (d < new Date() ? '⏰ فات: ' : '⏰ ') + s; };
   const remL = remOf('leads'), remT = remOf('tasks');
   for (const l of R.leads) l.next_reminder = remTxt(remL.get(l.code));
   for (const t of R.tasks || []) t.next_reminder = remTxt(remT.get(t.code));
   for (const l of R.leads) { const se = emp.get(l.sales_emp); l.sales_name = se ? se.name : (l.sales_emp ? 'كود غير موجود' : ''); crmFill(l, l.code, !M.CLOSED_STAGES.includes(l.stage), (l.created_at || '').slice(0, 10)); }
   // أقرب موعد على الفرصة (تذكير أو متابعة) بتوقيت القاهرة: نص يُرتَّب أبجديًا، من أجل ترتيب (المتأخر والأقرب أولًا) في الـCRM
-  const cairo = (iso) => { try { return new Date(iso).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).slice(0, 16); } catch { return iso.slice(0, 16).replace('T', ' '); } };
+  const cairo = (iso) => { try { return new Date(iso).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).slice(0, 16); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:738' }); return iso.slice(0, 16).replace('T', ' '); } };
   for (const l of R.leads) { const r = remL.get(l.code), a = r ? cairo(r) : null, b = M.CLOSED_STAGES.includes(l.stage) ? null : l.next_followup; l.due_at = a && b ? (a < b ? a : b) : a || b || null; }
   for (const r of R.interactions) {
     const p = par.get(r.party), l = leadMap.get(r.lead); const se = p ? emp.get(p.sales_emp) : l ? emp.get(l.sales_emp) : null;
@@ -800,7 +800,7 @@ function computeAll(opts) {
   //   تكلفة المورد المتوقعة للعرض: نقلاته المنفذة ← عرض مورد مقبول ← أقل عرض مورد ← متوسط آخر نقلات على نفس الخط. نسبة الربح = الربح ÷ تكلفة المورد.
   { const nrm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' '); const rk = (x) => nrm(x.from_place) + '>' + nrm(x.to_place);
     const dealOf = (f) => f.deal || ((par.get(f.client) || {}).type === 'عميل باطن' ? M.DEALS[1] : M.DEALS[0]);
-    const sq = new Map(); try { for (const q of D.db.prepare("SELECT offer,status,price,basis FROM supplier_quotes WHERE price IS NOT NULL AND status IN ('تم الرد','مقبول')").all()) (sq.get(q.offer) || sq.set(q.offer, []).get(q.offer)).push(q); } catch {}
+    const sq = new Map(); try { for (const q of D.db.prepare("SELECT offer,status,price,basis FROM supplier_quotes WHERE price IS NOT NULL AND status IN ('تم الرد','مقبول')").all()) (sq.get(q.offer) || sq.set(q.offer, []).get(q.offer)).push(q); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:803' });}
     const tripsBy = new Map(), routeCost = new Map();
     for (const o of R.operations) { if (!o._due || o.supplier_price == null) continue; (tripsBy.get(o.offer) || tripsBy.set(o.offer, []).get(o.offer)).push(o); if (o._fin) { const k = rk(o) + '|' + o.s_cur; (routeCost.get(k) || routeCost.set(k, []).get(k)).push(o); } }   // متوسط الخط بنفس عملة المورد فقط
     const avg = (a) => a.length ? round2(a.reduce((x, y) => x + y, 0) / a.length) : null;
@@ -859,7 +859,7 @@ function statement(code, curArg, period) {
   // سطر «تحت التسوية» لازم يحمل القيمة الحقيقية: cinv/sinv بيتصفّروا لحد الاعتماد الإداري (سطر 408)
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = pending ? (isCl ? (N(o.cinv) || N(o.client_price)) : (N(o.sinv) || N(o.supplier_price))) : (isCl ? o.cinv : o.sinv);
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
-      qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? N(o._kx ? 0 : o.commission_amt) : 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
+      qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:862' }); return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? N(o._kx ? 0 : o.commission_amt) : 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: pending ? null : val, hold: pending ? val : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: null,
       due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)),
       notes: (isCl || !o.held) ? (o.notes || '') : ((o.notes ? String(o.notes) + ' • ' : '') + 'مستحق موقوف — شكوى ' + String(o.hold_reason || '')), _id: o.id,
@@ -906,7 +906,7 @@ function statement(code, curArg, period) {
   if (isCl) {
     try {
       feeRows = D.db.prepare("SELECT p.id AS pid, p.bol_id, p.amount, p.fee, p.cur, p.paid_at, p.ref, p.operation, b.bol_no, o.code AS op_code FROM bol_payments p JOIN bols b ON b.id=p.bol_id LEFT JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer WHERE COALESCE(p.fee,0) > 0 AND COALESCE(p.status,'')='مدفوعة' AND f.client=? AND p.cur=?" + D.noTest('bol_payments', 'p')).all(code, cur);
-    } catch (e) { feeRows = []; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:909' }); feeRows = []; }
   }
   const feeLines = isCl ? require('./easykashfee').statementLines(feeRows, cur) : [];
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٤م — UJ-DEP-30): «غرامة غير محصّلة» بند مستحق في كشف العميل بنوعه الخاص.
@@ -920,7 +920,7 @@ function statement(code, curArg, period) {
         .filter((x) => { const n = (v) => { const s = String(v || '').trim(); return (s === 'جنيه' || s.toUpperCase() === 'EGP') ? 'EGP' : s.toUpperCase(); }; return n(x.currency) === n(cur); })
         .map((x) => ({ kind: 'charge', code: 'PEN-' + String(x.operation || ''), date: x.at || c.today, type: 'غرامة غير محصّلة', operation: x.operation || null,
           invoice: round2(N(x.amount) - N(x.collected)), payment: null, notes: String(x.reason || '') + (N(x.collected) > 0 ? ' • محصّل ' + round2(N(x.collected)) : ''), penalty: true }));
-    } catch (e) { penaltyLines = []; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:923' }); penaltyLines = []; }
   }
   const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines, ...penaltyLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
   const _pr = periodRows(rows, period);
@@ -1066,7 +1066,7 @@ function alerts(u, Rv) {
   // 2026-12-18 (بند ٣٥٣): فرق بين رقم القسم وخطته من غير تفسير مكتوب → تنبيه للقسم المسؤول وللإدارة.
   // الجدول dept_plans في meta.js (ملك وكيل النشر)؛ لو لسه مش موجود البند بيسكت — مفيش تعطيل لمسار شغال.
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
-    let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { _plans = []; }
+    let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:1069' }); _plans = []; }
     if (_plans.length) { const DP = require('./deptplan');
       // DEPT-PLAN-ALERT: تتبّع التفسير مش متثبّت ⇒ مفيش تنبيه كاذب
       // DEF-DEPT353 (١ يناير ٢٠٢٧): سطر const v كان ملزوق في آخر التعليق، فالـfor بقت من غير v
@@ -1078,7 +1078,7 @@ function alerts(u, Rv) {
   // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.
   // عطلة الأسبوع في مصر الجمعة والسبت (٥ و٦ في getUTCDay).
   if (M.FINANCE.includes(u.role) || mgr) {
-    const _locks = (() => { try { return new Set(D.db.prepare('SELECT month FROM period_locks').all().map((r) => r.month)); } catch (e) { return new Set(); } })();
+    const _locks = (() => { try { return new Set(D.db.prepare('SELECT month FROM period_locks').all().map((r) => r.month)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:1081' }); return new Set(); } })();
     const _wd = (a, b) => { let n = 0; for (let t = Date.parse(a + 'T00:00:00Z'); t < Date.parse(b + 'T00:00:00Z'); t += 86400000) { const d = new Date(t).getUTCDay(); if (d !== 5 && d !== 6) n++; } return n; };
     const _prevEnd = addDays(today.slice(0, 8) + '01', -1); const _pm = _prevEnd.slice(0, 7);
     if (!_locks.has(_pm)) {
@@ -1134,7 +1134,7 @@ function alerts(u, Rv) {
   // 2026-12-18 (بند ٣٧٦): فاتورة لكل نقلة في ٤٨ ساعة من التسليم — تنبيه للمالية على النقلات المسلّمة
   // اللي عدّى عليها يومين من غير فاتورة صادرة (invoices.op_code، ومش ملغاة ومش تيست).
   if (M.FINANCE.includes(u.role)) {
-    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND CAST(COALESCE(is_test,0) AS REAL)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
+    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND CAST(COALESCE(is_test,0) AS REAL)=0").all().map((r) => r.op_code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:1137' }); return new Set(); } })();
     for (const o of R.operations) {
       if (!['تم التسليم', 'مقفلة مالياً'].includes(o.status)) continue;
       if (!o.delivery_date) continue;
@@ -1156,7 +1156,7 @@ function alerts(u, Rv) {
   }
   if (mgr || (u.role === 'data' && u.lead)) for (const r of R.supplier_change_requests) if (r.status === 'قيد المراجعة') add(`sc:${r.code}`, 'طلبات الإدارة', 'warn', `طلب تغيير مورد الشاحنة ${r.truck}`, `إلى ${r.new_name} — طلبه ${r.requested_by || ''}`, '#/supplier_change_requests');
   if (['admin', 'executive', 'operations'].includes(u.role)) for (const o of R.operations) if (o.flag !== 'سليم' && o.status !== 'ملغاة') add(`opf:${o.code}:${o.flag}`, 'العمليات', 'warn', `عملية بها تنبيه: ${o.code}`, `${o.flag} — ${o.client_name}`, '#/operations/' + o.code);
-  if (u.role === 'admin') { try { const b = require('./backup').status(); if (b.late) add(`bk:${today}`, 'النظام', 'bad', 'النسخ الاحتياطي على جوجل درايف متوقف', `آخر نسخة اتحفظت من ${Math.round(b.hours / 24)} يوم. راجع السكريبت على حساب جوجل.`, '#/settings'); } catch {} }
+  if (u.role === 'admin') { try { const b = require('./backup').status(); if (b.late) add(`bk:${today}`, 'النظام', 'bad', 'النسخ الاحتياطي على جوجل درايف متوقف', `آخر نسخة اتحفظت من ${Math.round(b.hours / 24)} يوم. راجع السكريبت على حساب جوجل.`, '#/settings'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:1159' });} }
   const rank = { bad: 0, warn: 1, info: 2 }; out.sort((a, b) => rank[a.level] - rank[b.level]);
   const seen = new Set(D.db.prepare('SELECT key FROM alert_seen WHERE user_id=?').all(u.id).map(r => r.key));
   for (const a of out) a.seen = seen.has(a.key);
@@ -1198,7 +1198,7 @@ function aging(Rin) {
     try {
       const rs = D.db.prepare("SELECT p.customer AS customer, SUM(COALESCE(s.amount,0) + COALESCE(s.late_fee,0)) AS amt, COUNT(*) AS n FROM installment_schedule s JOIN installment_plans p ON p.code = s.plan WHERE s.paid_at IS NULL AND COALESCE(s.status,'') <> 'ملغي' AND COALESCE(p.status,'') = 'active' AND substr(s.due_date,1,10) < ? GROUP BY p.customer").all(String(today).slice(0, 10));
       for (const r of rs) if (r.customer) m.set(String(r.customer), { amt: round2(r.amt), n: N(r.n) });
-    } catch (e) { /* الجداول لسه ما اتعملتش */ }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:1201' }); /* الجداول لسه ما اتعملتش */ }
     return m;
   })();
   const days = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
@@ -1221,7 +1221,7 @@ function aging(Rin) {
     rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim, installments: inst ? inst.amt : 0, installments_count: inst ? inst.n : 0 });
   }
   // UJ-AGING-INSTALL (2026-12-22): الأقساط المتأخرة بتدخل تقرير التقادم بنفس السلال (وبتتفصل في عمود لوحدها)
-  try { mergeInstallmentAging(rows, require('./debtplans').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) {}
+  try { mergeInstallmentAging(rows, require('./debtplans').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:1224' });}
   rows.sort((a, b) => b.total - a.total);
   const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total), installments: round2((a.installments || 0) + (r.installments || 0)) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0, installments: 0 });
   return { rows, totals: t, today, currency: BASE };

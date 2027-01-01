@@ -24,10 +24,17 @@ test('رحلة بنسبة مخصصة: النسبة بتتقرا وبتغيّر �
   const a = TS.resolve('OP-TEST-A');
   assert.strictEqual(a.source, 'trip');
   assert.strictEqual(a.pct.admin_fee_pct, 0.10);
+  // ١ يناير ٢٠٢٧ (OPSPLIT-PER-TRIP-3-FAILS — الموديل المعتمد): المالك ٨٠٪ من سعر النقل،
+  //   الإداري والعمولة نسب من نفس الأساس، والوكيل نسبة من سعر العميل. النسب الخاصة بالنقلة
+  //   بتتقرا فعلًا وبتغيّر النتيجة — ده اللي البند بيقيسه (مش الأرقام القديمة ٩٬٥٠٠/١٬٥٠٠).
   const s = PL.splitPrice(10000, 'single', null, 0, { admin_pct: 0.10, comm_pct: 0.05, agent_pct: 0.05 });
-  assert.strictEqual(s.cost_budget, 9500);   // السعر − العمولة (الإداري فوق السعر، والوكيل من نصيب ديزل)
-  assert.strictEqual(r2(s.admin + s.comm), 1500);
-  assert.strictEqual(s.agent, 500);
+  assert.strictEqual(s.cost_budget, 8000);   // المالك ٨٠٪ من سعر النقل
+  assert.strictEqual(r2(s.admin + s.comm), 1200);   // إداري ١٬٠٠٠ (١٠٪) + صافي عمولة ٢٠٠
+  assert.strictEqual(s.agent, 500);          // وكيل ٥٪ من سعر العميل
+  assert.strictEqual(r2(s.dizel_take), 1200); // ديزل = العمولة + الإداري
+  // والنسبة الخاصة بتفرق عن الافتراضي — لو اتجاهلت، الرقمين هيبقوا زي بعض
+  const dflt = PL.splitPrice(10000, 'single', null, 0);
+  assert.notStrictEqual(r2(s.admin + s.comm), r2(dflt.admin + dflt.comm), 'النسبة الخاصة مالهاش أثر');
 });
 
 test('رحلة تانية بالافتراضي ومتأثرتش بالتخصيص', () => {
@@ -37,11 +44,14 @@ test('رحلة تانية بالافتراضي ومتأثرتش بالتخصيص
   assert.strictEqual(b.pct.agent_commission_pct, 0.02);
 });
 
-test('الافتراضي ٣/٢٠/٢ على رحلة مالهاش تخصيص (قرار ٢٥ ديسمبر ٢:١٧)', () => {
+test('الافتراضي المعتمد: مالك ٨٠٪ · ديزل ٨٪ · وكيل ٢٪ · تأمين ١٣٪ · عميل +٣٪ (قرار محمد ٣١ ديسمبر)', () => {
+  // الافتراضي القديم ٣/٢٠/٢ ملغي (قرار محمد ٣١ ديسمبر — البند OPSPLIT-PER-TRIP-3-FAILS).
+  // على ١٠٬٠٠٠: مالك ٨٬٠٠٠ · وكيل ٢٠٠ · إداري ٣٠٠ · صافي عمولة ٥٠٠ ⇒ ديزل ٨٠٠ · العميل ١٠٬٣٠٠.
   const s = PL.splitPrice(10000, 'single', null, 0);
-  assert.strictEqual(s.cost_budget, 8000);
-  assert.strictEqual(s.agent, 200);
-  assert.strictEqual(r2(s.admin + s.comm), 2300);
+  assert.strictEqual(s.cost_budget, 8000, 'المالك ٨٠٪');
+  assert.strictEqual(s.agent, 200, 'الوكيل ٢٪');
+  assert.strictEqual(r2(s.admin + s.comm), 800, 'ديزل ٨٪ = إداري ٣٪ + صافي عمولة ٥٪');
+  assert.strictEqual(r2(s.invoice), 10300, 'العميل بيدفع +٣٪');
 });
 
 test('invoices بقت بتقرا نسبة النقلة (مش ثابت single)', () => {

@@ -146,7 +146,7 @@ const CREDIT_WARN = 0.7;
 // لا قيمة افتراضية: النوع غير المحدد → ضريبة صفر + «وعاء الضريبة غير محدد».
 function vatBaseFor(serviceCode) {
   let map = setting('vat_base_by_service');
-  for (let i = 0; i < 3 && typeof map === 'string'; i++) { try { map = JSON.parse(map); } catch (e) { map = null; break; } }
+  for (let i = 0; i < 3 && typeof map === 'string'; i++) { try { map = JSON.parse(map); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:149' }); map = null; break; } }
   // 2026-12-16 (قرار محمد): أي نوع خدمة ليس في الماب يأخذ total افتراضيًا، والاستثناء الوحيد هو exempt صريح.
   if (!map || typeof map !== 'object') return { set: true, base: 'total', defaulted: 'no_map' };
   const has = Object.prototype.hasOwnProperty.call(map, serviceCode);
@@ -157,7 +157,7 @@ function vatBaseFor(serviceCode) {
   return { set: true, base: 'total', defaulted: has ? 'invalid_value' : 'missing_key', invalid: has ? v : null };
 }   // نفس نسبة credit_warn الموجودة في الإعدادات
 
-function settings() { try { return D.getSettings() || {}; } catch (e) { return {}; } }
+function settings() { try { return D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:160' }); return {}; } }
 function setting(k) { const s = settings(); return s[k] == null ? null : s[k]; }
 
 // 2026-12-25 (بند VAT-PER-BOL-QUESTION · VAT-NO-HIDDEN-ANYWHERE — قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
@@ -301,7 +301,7 @@ async function etaProcessInvoice(invNo) {
     });
     return Object.assign({ dryRun: !canGoLive }, result);
   } catch (err) {
-    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) {}
+    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'invoices.js:304' });}
     return { error: true, message: (err && err.message) || String(err) };
   }
 }
@@ -355,7 +355,7 @@ function dwellInvoiceOn() {
   try {
     const v = String((D.getSettings() || {}).dwell_fee_invoice == null ? 'off' : (D.getSettings() || {}).dwell_fee_invoice).trim().toLowerCase();
     return v === 'on' || v === 'true' || v === '1' || v === 'yes';
-  } catch (e) { return false; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:358' }); return false; }
 }
 function dwellDayRateOf(o, raw) {
   const nn = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
@@ -365,9 +365,9 @@ function dwellDayRateOf(o, raw) {
       const cur = String((o && o.c_cur) || 'جنيه');
       const ir = D.db.prepare('SELECT detention_per_day_amount AS a FROM intl_rates WHERE COALESCE(detention_per_day_amount,0) > 0 AND (detention_per_day_currency IS NULL OR detention_per_day_currency=? OR detention_per_day_currency=\'\') LIMIT 1').get(cur);
       r = nn(ir && ir.a);
-    } catch (e) { r = 0; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:368' }); r = 0; }
   }
-  if (!(r > 0)) { try { r = nn((D.getSettings() || {}).det_rate_amount); } catch (e) { r = 0; } }
+  if (!(r > 0)) { try { r = nn((D.getSettings() || {}).det_rate_amount); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:370' }); r = 0; } }
   return r;
 }
 // سطر عطلة واحد (أو مفيش) — من dwell.invoiceLines: بياخد ساعات البلوكات المشحونة لكل جهة
@@ -379,7 +379,7 @@ function dwellSystemOf(o, raw) {
 function dwellInvoiceLine(o) {
   if (!dwellInvoiceOn()) return null;
   if (dwellSystemOf(o) !== 'dwell_fee') return null;   // النقلة دي على النظام القديم (c_det) — مفيش سطر جديد
-  let raw = null; try { raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(o && o.code)); } catch (e) { raw = null; }
+  let raw = null; try { raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(o && o.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:382' }); raw = null; }
   if (!raw) return null;
   // (أ) العطلة القديمة (c_det) اللي اتخصمت قبل كده ماتتخصمش تاني كعطلة جديدة — قرار عمل مشي، ومسجّل.
   if (N(raw.c_det) > 0 || N(raw.det_hours_c_amt) > 0) {
@@ -410,7 +410,7 @@ function customerExpenses(o) {
     if (!offer) return [];
     return db.prepare('SELECT id, kind, bearer, amount, confirmed FROM request_expenses WHERE offer_code=? ORDER BY id').all(offer)
       .filter((r) => String(r.bearer || '').trim().toLowerCase() === 'customer');
-  } catch (e) { return []; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:413' }); return []; }
 }
 // بصمة الفاتورة: sha256 على المحتوى اللي العميل بيشوفه (رقم · قبل الضريبة · ضريبة · إجمالي · السطور)
 function invoiceFingerprint(invoiceNo) {
@@ -423,11 +423,11 @@ function invoiceFingerprint(invoiceNo) {
 }
 // تأكيد مبلغ مصروف: العلامة تتشال من سطر الفاتورة القائمة، والبصمة تتغيّر.
 function confirmExpense(id, by) {
-  const row = (() => { try { return db.prepare('SELECT * FROM request_expenses WHERE id=?').get(id); } catch (e) { return null; } })();
+  const row = (() => { try { return db.prepare('SELECT * FROM request_expenses WHERE id=?').get(id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:426' }); return null; } })();
   if (!row) return { ok: false, code: 'NOT_FOUND', message: 'مصروف رقم ' + id + ' مش موجود' };
   try {
     db.prepare('UPDATE request_expenses SET confirmed=1, confirmed_at=?, confirmed_by=? WHERE id=?').run(new Date().toISOString(), by || null, id);
-  } catch (e) {
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'invoices.js:430' });
     return { ok: false, code: 'CONFIRM_FAILED', message: 'تعذّر تأكيد المصروف: ' + String((e && e.message) || e) };
   }
   const touched = [];
@@ -445,14 +445,14 @@ function confirmExpense(id, by) {
     }
   } catch (e) { console.error('confirmExpense:', e.message); }
   // SILENT-CATCH-MONEY: فشل إبطال الكاش بعد تأكيد مصروف/تحصيل معناه أرقام قديمة في كل الشاشات.
-  try { D.bump(); } catch (e) { try { require('./auditfail').write({ action: 'invoices_bump_failed', entity: 'invoices' }, e); } catch (x) {} }
+  try { D.bump(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:448' }); try { require('./auditfail').write({ action: 'invoices_bump_failed', entity: 'invoices' }, e); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'invoices.js:448' });} }
   return { ok: true, id, invoices: touched };
 }
 // ٢٨ ديسمبر ٢٠٢٦ (توصيل من وكيل الواجهة): `partyclass.moneyBlock(party)` بترجّع ممنوع لأي طرف تصنيفه unknown.
 // التوصيل هنا في مسارات الفلوس: إصدار الفاتورة والديبوزيت. الموديول مش موجود على الفرع ده لحد دلوقتي،
 // فبننده عليه لو موجود (lazy) وبيرجع ممنوع ⇒ بنرفض العملية بكوده. لو الموديول مش موجود ⇒ مفيش منع (زي الأول).
 function partyMoneyBlock(partyCode) {
-  const party = (() => { try { return db.prepare('SELECT * FROM parties WHERE code=?').get(String(partyCode || '')); } catch (e) { return null; } })() || { code: String(partyCode || '') };
+  const party = (() => { try { return db.prepare('SELECT * FROM parties WHERE code=?').get(String(partyCode || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:455' }); return null; } })() || { code: String(partyCode || '') };
   // ١) موديول الواجهة هو المرجع لو موجود
   try {
     const pc = require('./partyclass');
@@ -461,7 +461,7 @@ function partyMoneyBlock(partyCode) {
       if (r && (r.blocked === true || r.block === true || r.ok === false || r.code)) return r;
       return null;
     }
-  } catch (e) { /* الموديول مش موجود على الفرع ده — بنمشي على نفس القاعدة محليًا */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:464' }); /* الموديول مش موجود على الفرع ده — بنمشي على نفس القاعدة محليًا */ }
   // ٢) نفس القاعدة محليًا لحد ما الموديول ينزل: تصنيف فاضي/unknown ⇒ ممنوع أي حركة فلوس
   const c = String(party.client_class || '').trim().toLowerCase();
   if (!c || c === 'unknown' || c === 'غير معروف') return { blocked: true, code: 'PARTY_CLASS_UNKNOWN', message: 'تصنيف الطرف «' + (party.code || partyCode || '') + '» غير معروف — ممنوع أي حركة فلوس عليه' };
@@ -473,7 +473,7 @@ function assertMoneyAllowed(partyCode) {
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد، عبر main ٣:٥٦م): بوابة تصنيف الطرف **للتسجيل الجديد بس**.
   // عميل موجود تصنيفه مش معروف مايتقفلش فلوسه — بنسجل تحذير ونكمّل. الفحص الحقيقي على الإنشاء في partyclass.checkCreate.
   const code = b.code || 'PARTY_CLASS_UNKNOWN';
-  try { require('./db').audit('system', 'party_class_warn', 'parties', String(partyCode || ''), { code, note: b.message || null }); } catch (e) { }
+  try { require('./db').audit('system', 'party_class_warn', 'parties', String(partyCode || ''), { code, note: b.message || null }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'invoices.js:476' }); }
 }
 function linesFor(o) {
   const cur = o.c_cur || 'جنيه';
@@ -540,7 +540,7 @@ function linesFor(o) {
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
     ? N(require('./bolfee').feeFor(o.code).fee) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
-  const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
+  const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:543' }); return 0; } })();
   // القسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر) — بيتضاف للوعاء قبل الضريبة، ومش سطر منفصل
   const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))) + _prem);
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
@@ -590,7 +590,7 @@ function migrateVoids() {
   if (_voidMig) return;
   try {
     // سطر action_log جزء من الإلغاء — لازم الجدول يكون موجود قبل ما نعتمد عليه.
-    try { require('./actionlog').ensure(); } catch (e2) {}
+    try { require('./actionlog').ensure(); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'invoices.js:593' });}
     const cols = db.prepare('PRAGMA table_info(invoice_payments)').all().map((c) => c.name);
     if (!cols.length) return;
     if (!cols.includes('voided_at')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_at TEXT');
@@ -625,14 +625,14 @@ function paidOf(invoiceNo) {
 }
 // تحصيل شيك: بيفتح المستحق. أي وسيلة تانية مش محتاجة النداء ده.
 function collectCheque(paymentId, at, by) {
-  const p = (() => { try { return db.prepare('SELECT * FROM invoice_payments WHERE id=?').get(paymentId); } catch (e) { return null; } })();
+  const p = (() => { try { return db.prepare('SELECT * FROM invoice_payments WHERE id=?').get(paymentId); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:628' }); return null; } })();
   if (!p) return { ok: false, code: 'NOT_FOUND', message: 'دفعة رقم ' + paymentId + ' مش موجودة' };
   if (String(p.voided_at || '')) return { ok: false, code: 'VOIDED', message: 'الدفعة ملغية — مش ممكن تتحصّل' };
   if (!isCheque(p.method)) return { ok: false, code: 'NOT_CHEQUE', message: 'الوسيلة «' + (p.method || '') + '» مش شيك — بتتقفل عند التسجيل' };
   try {
     db.prepare('UPDATE invoice_payments SET collected_at=?, collected_by=? WHERE id=?').run(at || new Date().toISOString().slice(0, 10), by || null, paymentId);
-  } catch (e) { return { ok: false, code: 'COLLECT_FAILED', message: String((e && e.message) || e) }; }
-  try { D.bump(); } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'invoices.js:634' }); return { ok: false, code: 'COLLECT_FAILED', message: String((e && e.message) || e) }; }
+  try { D.bump(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:635' });}
   return { ok: true, id: paymentId, invoice_no: p.invoice_no, collected_at: at || new Date().toISOString().slice(0, 10) };
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }
@@ -751,9 +751,9 @@ function creditCheck(partyCode, addAmount) {
 function payTermsOf(o) {
   const own = String((o && o.pay_terms) || '').trim();
   let pt = own;
-  if (!pt && o && o.offer) { try { const r = db.prepare('SELECT pay_terms FROM offers WHERE code=?').get(o.offer); pt = String((r && r.pay_terms) || '').trim(); } catch (e) { pt = ''; } }   // الصف المحسوب لا يحمل pay_terms
+  if (!pt && o && o.offer) { try { const r = db.prepare('SELECT pay_terms FROM offers WHERE code=?').get(o.offer); pt = String((r && r.pay_terms) || '').trim(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:754' }); pt = ''; } }   // الصف المحسوب لا يحمل pay_terms
   if (!pt && o && o.client) {   // لا pay_terms على الطرف: نستدل من إعداد الائتمان — سقف أو أيام آجل = عميل آجل
-    try { const r = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE code=?').get(o.client); if (r && (N(r.credit_limit) > 0 || N(r.credit_days) > 0)) pt = 'آجل'; } catch (e) { pt = ''; }
+    try { const r = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE code=?').get(o.client); if (r && (N(r.credit_limit) > 0 || N(r.credit_days) > 0)) pt = 'آجل'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:756' }); pt = ''; }
   }
   if (!pt) return 'unknown';
   return require('./payterms').classify(pt);
@@ -789,7 +789,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   let _ovp;
   try { _ovp = require('./invoicesplit').resolveOrThrow(opCode); }
   catch (e) {
-    try { audit(user, 'invoice_rates_unreadable', opCode, { err: String((e && e.message) || e).slice(0, 200), code: (e && e.code) || null }); } catch (e2) {}
+    try { audit(user, 'invoice_rates_unreadable', opCode, { err: String((e && e.message) || e).slice(0, 200), code: (e && e.code) || null }); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'invoices.js:792' });}
     const err = new Error('نسب النقلة مش مقروءة من الداتابيز — الفاتورة ماتطلعش. النقلة: ' + opCode + ' · السبب: ' + String((e && e.message) || e).slice(0, 160));
     err.status = 409; err.code = 'INVOICE_RATES_UNREADABLE'; err.op_code = opCode; throw err;
   }
@@ -811,7 +811,14 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const _pbFeeAudit = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
       ? N(require('./bolfee').feeFor(o.code).fee) : 0;
     let _basisAudit = null;
-    try { _basisAudit = require('./tripsplit').resolve(opCode).basis; } catch (e) { _basisAudit = null; }
+    // ١ يناير ٢٠٢٧ (OPSPLIT-PER-TRIP-3-FAILS · SILENT-CATCH-4784): فشل قراءة نسب النقلة كان بيتبلع
+    // ويرجّع null، فالفاتورة تتحسب بنسب الإعدادات من غير أي أثر. بقى يتسجل في التدقيق بكوده.
+    try { _basisAudit = require('./tripsplit').resolve(opCode).basis; }
+    catch (e) {
+      _basisAudit = null;
+      try { audit(user, 'invoice_trip_rates_failed', opCode, { error: String((e && e.message) || e) }); }
+      catch (e2) { try { require('./procsafe').note('swallowed_write', e2, { where: 'invoices.js:invoice_trip_rates_failed' }); } catch (e3) { } }
+    }
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _passThroughLine, commissionBase: _basisAudit });
     if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, {
       subtotal: subtotal, freight: _freightLine, admin_line: _adminLine, pass_through: _passThroughLine,
@@ -827,10 +834,10 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     if (_split && _split.ok) {
       const _exp = r2((_split.invoice || 0) + (_passThroughLine || 0));
       if (Math.abs(_exp - subtotal) > 0.01 || Math.abs((_split.admin || 0) - _adminLine) > 0.01) {
-        try { audit(user, 'invoice_split_mismatch', opCode, { subtotal: subtotal, from_function: _exp, diff: r2(_exp - subtotal), admin_line: _adminLine, admin_function: _split.admin, freight: _freightLine, pass_through: _passThroughLine }); } catch (e3) { }
+        try { audit(user, 'invoice_split_mismatch', opCode, { subtotal: subtotal, from_function: _exp, diff: r2(_exp - subtotal), admin_line: _adminLine, admin_function: _split.admin, freight: _freightLine, pass_through: _passThroughLine }); } catch (e3) { require('./procsafe').note('swallowed_write', e3, { where: 'invoices.js:830' }); }
       }
     }
-  } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
+  } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'invoices.js:833' });} }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
   //   وطريقة الدفع إن لم تكن مسجلة أو مفهومة: نقف ونسأل — لا نمر.
   const _terms = payTermsOf(o);
@@ -880,12 +887,12 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     catch (e) { const er = new Error('تعذّر إصدار إشعار العجز — الفاتورة لم تُصدر: ' + String((e && e.message) || e)); er.status = 400; er.code = 'SHORTAGE_CN_FAILED'; throw er; }
     // 2026-12-18 (بند ١٨٩ — قرار محمد): الرصيد الدائن بيتخصم آليًا من أول فاتورة جديدة للعميل،
     // بحد أقصى إجمالي الفاتورة، وبيدخل كدفعة بطريقة «رصيد دائن».
-    try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.client, currency, Math.min(_c, total), invNo, user); if (_u2 > 0) { if (r2(total - _u2) <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(invNo); } } } catch (e) { try { audit((user && user.username) || 'system', 'client_credit_apply_failed', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }
+    try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.client, currency, Math.min(_c, total), invNo, user); if (_u2 > 0) { if (r2(total - _u2) <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(invNo); } } } catch (e) { try { audit((user && user.username) || 'system', 'client_credit_apply_failed', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'invoices.js:883' });} }
   }, 'immediate');
   // بند 465: خطوة ETA بعد ما الفاتورة اتسجلت وخلصت المعاملة (D.tx) — غير متزامنة ومتسامحة مع الفشل،
   // ما بتأخرش ولا بتأثر على رجوع الفاتورة نفسها (raw promise rejection ما توصلش هنا أصلاً: etaProcessInvoice بيمسك كل خطأ جواه).
   const _etaFail = (e) => { try { audit(null, 'eta_invoice_failed', 'invoices', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (_) { console.error('eta_invoice_failed', invNo, e); } };
-  try { etaProcessInvoice(invNo).catch(_etaFail); } catch (e) { _etaFail(e); }
+  try { etaProcessInvoice(invNo).catch(_etaFail); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:888' }); _etaFail(e); }
   return { invoice_no: invNo, credit: cr };
 }
 
@@ -1063,7 +1070,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
             notes: ('دفعة على الفاتورة ' + inv.invoice_no + (excess > 0 ? ' — زيادة ' + excess + ' رصيد دائن' : '') + (b && b.note ? ' · ' + String(b.note).slice(0, 120) : '')).slice(0, 400),
           }, u.username);
           audit(u.username, 'invoice_payment_ledger', inv.invoice_no, { ledger: _lg, amount: applied });
-        } catch (e) { try { audit(u.username, 'invoice_payment_ledger_fail', inv.invoice_no, { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} throw e; }
+        } catch (e) { try { audit(u.username, 'invoice_payment_ledger_fail', inv.invoice_no, { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'invoices.js:1066' });} throw e; }
         if (excess > 0) creditOut = addCredit({ party: inv.party_code, cur: inv.currency, amount: excess, source: 'دفعة زيادة', ref: inv.invoice_no, user: u, note: 'زيادة على المتبقي في ' + inv.invoice_no });
         const left = r2(cur - applied);
         if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
@@ -1227,7 +1234,7 @@ try {
   if (!db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated')) db.exec('ALTER TABLE invoices ADD COLUMN auto_generated INTEGER DEFAULT 0');
 } catch (e) {
   let present = false;
-  try { present = db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated'); } catch (x) { present = false; }
+  try { present = db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated'); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'invoices.js:1230' }); present = false; }
   try { require('./procsafe').note('invoices_auto_generated_migrate', e, { where: 'invoices.js:771', column_present: present }); } catch (x) { console.error('invoices migrate log fail: ' + String((x && x.message) || x)); }
   if (!present) throw e;
 }
@@ -1237,7 +1244,7 @@ function ymdOf(v) { const s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}
 // طابور النقلات اللي مستحقة فاتورة (قراءة وحساب بس — مفيش كتابة)
 function autoCandidates(opts) {
   const nowMs = (opts && opts.now) || Date.now();
-  let c = null; try { c = require('./compute').computeAll(); } catch (e) { require('./moneyfail').throwMoney('invoices.js:871', e); }   // كان c = null: طابور الفواتير المستحقة يبان فاضي
+  let c = null; try { c = require('./compute').computeAll(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:1240' }); require('./moneyfail').throwMoney('invoices.js:871', e); }   // كان c = null: طابور الفواتير المستحقة يبان فاضي
   const ops = (c && c.R && c.R.operations) || [];
   const invoiced = new Set(db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'')<>'ملغاة'").all().map((r) => r.op_code));
   const drafts = new Set(db.prepare("SELECT op_code FROM invoices WHERE status='مسودة' AND op_code IS NOT NULL").all().map((r) => r.op_code));
@@ -1302,7 +1309,7 @@ function autoGenerateDrafts({ user, limit } = {}) {
   const done = [], skipped = [];
   for (const q of queue.slice(0, max)) {
     try { const r = createDraftFromOp({ opCode: q.op_code, user }); if (r && r.skipped) skipped.push(r); else done.push(r); }
-    catch (e) { skipped.push({ op_code: q.op_code, reason: 'error', message: String((e && e.message) || e).slice(0, 160) }); }
+    catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:1305' }); skipped.push({ op_code: q.op_code, reason: 'error', message: String((e && e.message) || e).slice(0, 160) }); }
   }
   return { generated: done, skipped, remaining: Math.max(0, queue.length - done.length - skipped.length) };
 }

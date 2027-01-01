@@ -39,7 +39,7 @@ function cfg(over, settings) {
   const o = over || {};
   // ٣١ ديسمبر ٢٠٢٦: لو النداء مرّر override جزئي، باقي النسب بتتكمل من الإعدادات (getSettings بيرجّع
   //   DEFAULT_SETTINGS مدمجة) — مش من رقم مكتوب. قبل كده كان S = {} فالنداء الجزئي بيرفض.
-  const S = settings || (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+  const S = settings || (() => { try { return require('./db').getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'moneyrule.js:42' }); return {}; } })();
   // ٣١ ديسمبر ٢٠٢٦ (قاعدة محمد: مفيش احتياطي مخفي): النداء الصريح (override) بيكسب، وبعده الإعداد،
   //   ومفيش قيمة مكتوبة في الكود. الإعداد الناقص = رفض صريح بدل رقم مخفي.
   const need = (k, ov) => {
@@ -78,7 +78,7 @@ function cfg(over, settings) {
 // قراءة الإعدادات من قاعدة النظام. الفشل بيرجع الافتراضيات — الحساب مايوقعش، والافتراضي هو قرار محمد.
 function cfgFromDb(over) {
   let S = {};
-  try { S = require('./db').getSettings() || {}; } catch (e) { S = {}; }
+  try { S = require('./db').getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'moneyrule.js:81' }); S = {}; }
   return cfg(over, S);
 }
 

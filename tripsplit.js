@@ -48,7 +48,7 @@ function ensure() {
   try { const c0 = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name));
     if (!c0.has('insurance_reserve_pct')) D.db.exec('ALTER TABLE op_split ADD COLUMN insurance_reserve_pct REAL');
     if (!c0.has('insurance_reserved')) D.db.exec('ALTER TABLE op_split ADD COLUMN insurance_reserved REAL');
-  } catch (e) { }
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'tripsplit.js:51' }); }
   // COMMISSION-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦): أساس العمولة يتعدل على النقلة كمان،
   // فوق أساس الإعدادات. العمود بيتضاف للجداول اللي اتعملت قبل كده (ALTER آمن ومش بيمسح أي صف).
   try { const cols = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name)); if (!cols.has('commission_base')) D.db.exec('ALTER TABLE op_split ADD COLUMN commission_base TEXT'); } catch (e) { console.error('tripsplit ensure commission_base:', e && e.message); }
@@ -59,7 +59,7 @@ function ensure() {
 function cfg() {
   const r = PL.ratesFor('single');
   // NO-HARDCODED-RATE: الافتراضي من ratedefaults — مفيش ٠٫١٣ مكتوبة هنا.
-  let insPct = require('./ratedefaults').DEFAULT_INSURANCE_RESERVE_PCT; try { insPct = +PL.insuranceReservePct(); } catch (e) { }
+  let insPct = require('./ratedefaults').DEFAULT_INSURANCE_RESERVE_PCT; try { insPct = +PL.insuranceReservePct(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:62' }); }
   return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct, insurance_reserve_pct: insPct };
 }
 
@@ -132,17 +132,17 @@ function hasFirstPayment(operation, dbh) {
 function freezeRates(operation, opts) {
   ensure();
   const o = opts || {};
-  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { return null; } })();
+  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:135' }); return null; } })();
   if (!op) return { ok: false, reason: 'no-operation' };
   if (!(Number(op.c_rate) > 0 || Number(op.agreed_price) > 0)) return { ok: true, skipped: 'no-price' };
   // النسب المتجمّدة ماتتعادش قراءتها أبدًا: لو فيه صف، مفيش أي كتابة (تغيير السعر بيغيّر المبالغ بس).
-  const ex = (() => { try { return D.db.prepare('SELECT id FROM op_split WHERE operation=?').get(String(op.code)); } catch (e) { return null; } })();
+  const ex = (() => { try { return D.db.prepare('SELECT id FROM op_split WHERE operation=?').get(String(op.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:139' }); return null; } })();
   if (ex) return { ok: true, skipped: 'exists' };
   const c = cfg();
   // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٥٩م): «ديزل ٧٪ · الوكيل ٣٪ · المنفّذ ٩٠٪». عمولة الوكيل بتتجمّد **صفر**
   // لو مفيش وكيل على النقلة (مفيش وكيل على العربية) — عشان المنفّذ ياخد الباقي كامل (١٠٥٠٠ ⇒ ٩٧٦٥)،
   // ولو فيه وكيل بتتجمّد ٣٪ (١٠٥٠٠ ⇒ ٩٤٥٠). النسبة نفسها من الإعدادات المالية.
-  const _ag = (() => { try { const t = D.db.prepare('SELECT agent FROM trucks WHERE code=?').get(String(op.truck || '')); return t && String(t.agent || '').trim(); } catch (e) { return ''; } })();
+  const _ag = (() => { try { const t = D.db.prepare('SELECT agent FROM trucks WHERE code=?').get(String(op.truck || '')); return t && String(t.agent || '').trim(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:145' }); return ''; } })();
   const _agentPct = _ag ? c.agent_commission_pct : 0;
   const why = o.by ? ('اتفاق سعر — ' + String(o.by).slice(0, 60)) : 'اتفاق سعر';
   D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
@@ -153,7 +153,7 @@ function freezeRates(operation, opts) {
 
 function overrideOf(operation) {
   ensure();
-  try { return D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(String(operation || '')) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(String(operation || '')) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:156' }); return null; }
 }
 
 // النسب الفعلية للنقلة: الـoverride لو موجود، وإلا pricelayer
@@ -186,7 +186,7 @@ function computedOp(operation) {
     const C = require('./compute');
     const maps = (C.computeAll() || {}).maps;
     return (maps && maps.ops && maps.ops.get(op)) || null;
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:189' }); return null; }
 }
 
 // توزيع النقلة من مدخلاتها المحسوبة — نداء واحد لـpricelayer، مفيش حساب فلوس هنا.
@@ -233,9 +233,9 @@ function calcFromSplit(s, pctObj) {
   const _pr = +s.price > 0 ? +s.price : 0;
   const _pctOf = (v) => (_pr > 0 ? Math.round((+v || 0) / _pr * 10000) / 100 : 0);
   let _mk = null, _ins = null, _insMode = 'percent', _insFixed = 0;
-  try { _insMode = require('./pricelayer').insuranceMode(); _insFixed = require('./pricelayer').insuranceFixedAmount(); } catch (e) { }
-  try { _mk = Math.round(+require('./pricelayer').clientMarkupPct() * 10000) / 100; } catch (e) { _mk = null; }
-  try { _ins = Math.round(+require('./pricelayer').insuranceReservePct() * 10000) / 100; } catch (e) { _ins = null; }
+  try { _insMode = require('./pricelayer').insuranceMode(); _insFixed = require('./pricelayer').insuranceFixedAmount(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:229' }); }
+  try { _mk = Math.round(+require('./pricelayer').clientMarkupPct() * 10000) / 100; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:230' }); _mk = null; }
+  try { _ins = Math.round(+require('./pricelayer').insuranceReservePct() * 10000) / 100; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:231' }); _ins = null; }
   const _tr = +s.cost_budget > 0 ? +s.cost_budget : 0;
   const _pctOfTruck = (v) => (_tr > 0 ? Math.round((+v || 0) / _tr * 10000) / 100 : 0);
   const eff = {
@@ -356,7 +356,7 @@ function setOverride(operation, body, u) {
   ensure();
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const op = String(operation || '').trim(); if (!op) throw bad('رقم النقلة مطلوب');
-  let exists = null; try { exists = D.db.prepare('SELECT code FROM operations WHERE code=?' + D.noTest('operations')).get(op); } catch (e) { exists = null; }
+  let exists = null; try { exists = D.db.prepare('SELECT code FROM operations WHERE code=?' + D.noTest('operations')).get(op); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:352' }); exists = null; }
   if (!exists) throw Object.assign(new Error('النقلة غير موجودة'), { status: 404 });
   const reason = String((body && body.reason) || '').trim().slice(0, 300);
   if (reason.length < 5) throw bad('سبب التعديل مطلوب (٥ حروف على الأقل)');
@@ -391,7 +391,7 @@ function setOverride(operation, body, u) {
   let _insReserved = null;
   try { const _r0 = D.db.prepare('SELECT supplier_price FROM operations WHERE code=?').get(op) || {};
     const _sup0 = +(_r0.supplier_price || 0);
-    if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2)); } catch (e) { }
+    if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:387' }); }
   D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,insurance_reserve_pct,insurance_reserved,commission_base,reason,set_by,set_at)
     VALUES(?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, insurance_reserved=excluded.insurance_reserved, commission_base=excluded.commission_base, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
@@ -427,7 +427,7 @@ function warningsOf(operation) {
     if (s.warn_min_diesel) out.push(Object.assign({}, s.warn_min_diesel, { code: 'DIESEL_BELOW_MIN' }));
     // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٣:٢٨م): BELOW_SUPPLIER **مش** تحذير للشاشة — المقارنة (٨٠٪ × P مقابل سعر المورد)
     // قاعدة ملغية، والعربية بتاخد سعرها المسجّل. بيفضل صف معلومات في اللوج (split_below_supplier) بس.
-  } catch (e) { try { require('./procsafe').note('split_warnings', e, { where: 'tripsplit.warningsOf' }); } catch (x) {} }
+  } catch (e) { try { require('./procsafe').note('split_warnings', e, { where: 'tripsplit.warningsOf' }); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'tripsplit.js:423' });} }
   return out;
 }
 
@@ -445,7 +445,7 @@ async function route(ctx) {
     const r = resolve(p[1]);
     // التحذيرات في نفس الرد + تسجيل مين شافها (اللي كمّل رغمها بيتسجل في diesel_below_min وقت الحساب)
     const _w = warningsOf(p[1]);
-    if (_w.length) { try { D.audit(u.username, 'split_warning_seen', 'operations', String(p[1]), { codes: _w.map((x) => x.code) }); } catch (e) {} }
+    if (_w.length) { try { D.audit(u.username, 'split_warning_seen', 'operations', String(p[1]), { codes: _w.map((x) => x.code) }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'tripsplit.js:441' });} }
     return send(res, 200, Object.assign({}, r, linesFor(p[1]), { labels: LABELS, warnings: _w })), true;
   }
   if (method !== 'POST') throw nf();

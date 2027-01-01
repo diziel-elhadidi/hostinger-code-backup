@@ -27,7 +27,7 @@ const num = (v) => (Number.isFinite(+v) ? +v : 0);
 function mode() {
   const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = N((D.getSettings() || {})[KEY]); } catch (e) { v = ''; }
+  try { v = N((D.getSettings() || {})[KEY]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:30' }); v = ''; }
   if (!v) v = N(process.env.LOAD_PAY_GATE_MODE);
   if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
   require('./setaudit').noteFallback(KEY, DEF_MODE);   // الافتراضي مقصود — بس بيتسجل مرة عشان يبان
@@ -39,7 +39,7 @@ function mode() {
 function moveMode() {
   const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = N((D.getSettings() || {})[MOVE_KEY]); } catch (e) { v = ''; }
+  try { v = N((D.getSettings() || {})[MOVE_KEY]); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:42' }); v = ''; }
   if (!v) v = N(process.env.MOVE_PAY_GATE_MODE);
   if (MODES.includes(v)) { require('./setaudit').noteSet(MOVE_KEY); return v; }
   require('./setaudit').noteFallback(MOVE_KEY, DEF_MODE);
@@ -98,7 +98,7 @@ function clientTotalDue(o) {
   const cp = num(o.client_price);
   if (!(cp > 0)) return 0;
   let admin = 0;
-  try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { admin = 0; }
+  try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:101' }); admin = 0; }
   return r2(cp + admin);
 }
 // تفصيل الرقم اللي البوابة بتقيس عليه: سعر النقلة + الإداري + أي بند تاني في الفاتورة + الإجمالي.
@@ -106,8 +106,8 @@ function clientTotalDue(o) {
 function moneyBreakdown(o) {
   const cp = num(o && o.client_price);
   let admin = 0, pct = 0;
-  try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { admin = 0; }
-  try { pct = num(require('./adminfee').rateFor(o && o.code)); } catch (e) { pct = 0; }
+  try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:109' }); admin = 0; }
+  try { pct = num(require('./adminfee').rateFor(o && o.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:110' }); pct = 0; }
   const total = clientTotalDue(o);
   return { price: r2(cp), admin_fee: r2(admin), admin_fee_pct: pct, extra: r2(total - cp - admin), total: r2(total) };
 }
@@ -126,6 +126,34 @@ function required(comp, opCode) {
 // DEAD-GUARDS-NEVER-WIRED (٢٥ ديسمبر ٢٠٢٦): اتشالت requiredDeposit — كانت نسخة بالحرف من
 // requiredMove (نفس المعادلة) وصفر نداءات. التحصيل الفعلي في checkMove/guardMove
 // (stages.js:164 و٢٧٩) اللي بيستخدموا requiredMove، فمفيش أي نقص تغطية.
+
+// ---------------------------------------------------------------------------
+// UNLOAD-GATE-ON-PAYMENT (قرار محمد ١ يناير ٢٠٢٧ ٢:٢٦ص · البند صف ٢٤٣٧ · DEF-353):
+//   «مفيش تحميل قبل التحصيل — باستثناء عميل له حد ائتماني».
+//   الحد الائتماني المعتمد = parties.credit_limit (الافتراضي **صفر** — BR-01). يعني:
+//     • مفيش حد مسجّل أو الحد صفر ⇒ البوابة مقفولة زي ما هي، مفيش استثناء بالفئة النصية.
+//     • الحد موجود ويغطي (الالتزام الحالي + الناقص) ⇒ التحميل يعدي، والسماح بيتسجل في التدقيق.
+//   الالتزام الحالي من credit-gate.evaluate (نفس مصدر شاشة العميل) — مفيش حساب تاني للائتمان هنا.
+// ---------------------------------------------------------------------------
+function creditCover(o, missing) {
+  const code = String((o && o.client) || '').trim();
+  if (!code) return { ok: false, why: 'NO_CLIENT', limit: 0, missing: r2(missing) };
+  let p = null;
+  try { p = D.db.prepare('SELECT code, name, credit_limit, credit_days FROM parties WHERE code=?').get(code); }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:creditCover' }); return { ok: false, why: 'PARTY_READ_FAILED', client: code, limit: 0, missing: r2(missing) }; }
+  if (!p) return { ok: false, why: 'NO_PARTY', client: code, limit: 0, missing: r2(missing) };
+  const limit = num(p.credit_limit);
+  const base = { client: code, name: p.name || code, limit: r2(limit), credit_days: num(p.credit_days), missing: r2(missing) };
+  if (!(limit > 0)) return Object.assign(base, { ok: false, why: 'NO_LIMIT', open: 0, after: r2(missing) });
+  let ev = null;
+  try { ev = require('./credit-gate').evaluate(code, r2(missing), { payTerms: 'credit' }); }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:creditCover.evaluate' }); ev = null; }
+  // فشل قراءة الالتزام = «مش عارف» ⇒ مقفول (نفس قاعدة PAY-GATE-FAIL-CLOSED)
+  if (!ev) return Object.assign(base, { ok: false, why: 'CREDIT_UNKNOWN', open: null, after: null });
+  const open = r2(num(ev.open));
+  const after = r2(open + missing);
+  return Object.assign(base, { ok: after <= limit + 0.009, why: after <= limit + 0.009 ? 'WITHIN_LIMIT' : 'OVER_LIMIT', open, after });
+}
 
 // فحص من غير أي كتابة. why موجود = الحالة مش قابلة للحساب (مش خطأ في النقلة)
 function check(opCode, comp) {
@@ -147,8 +175,12 @@ function check(opCode, comp) {
   const missing = r2(Math.max(0, req - paid.collected));
   // GATES-179: قرار التحصيل بعد التسليم بيتحسب هنا كمان بنفس الدالة الواحدة (تقارير الأوبس).
   const collection = clientCollectionDue(o, { collected: paid.collected });
+  // UNLOAD-GATE-ON-PAYMENT: الناقص يقفل البوابة إلا لو العميل له حد ائتماني معتمد يغطيه.
+  const credit = missing > 0.009 ? creditCover(o, missing) : null;
+  const creditOk = !!(credit && credit.ok);
   return {
-    ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur),
+    ok: (missing <= 0.009) || creditOk, why: creditOk ? 'CREDIT_LIMIT' : null,
+    credit: credit, credit_ok: creditOk, mode: m, cur: K.curOf(o.c_cur),
     required: req, collected: paid.collected, missing,
     own: paid.own, offer_share: paid.share, base,
     price: bd.price, admin_fee: bd.admin_fee, admin_fee_pct: bd.admin_fee_pct, extra: bd.extra, money: bd,
@@ -194,24 +226,32 @@ function guard(opCode, u, input, comp) {
   // قبل كده كان بيرجع ok:true — يعني أي عطل في الحساب يفتح الصرف. دلوقتي بيقفل ويمشي على
   // نفس مسار الاستثناء: مسؤول مالي + سبب مكتوب ٥ حروف + تسجيل في التدقيق باسمه.
   let compFail = null;
-  if (!comp) { try { comp = K.computeAll(); } catch (e) { compFail = (e && e.message) || 'compute failed'; } }
+  if (!comp) { try { comp = K.computeAll(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:197' }); compFail = (e && e.message) || 'compute failed'; } }
   const r = compFail ? { ok: false, why: 'COMPUTE_FAILED', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(null), error: compFail, message: 'حساب النقلة وقع — بوابة الدفع مقفولة لحد ما الحساب يرجع.' } : check(opCode, comp);
+  const who = (u && (u.name || u.username)) || 'system';
   if (r.ok) {
+    // UNLOAD-GATE-ON-PAYMENT: كل سماح بحد ائتماني بيتسجل — سماح من غير أثر مرفوض.
+    if (r.why === 'CREDIT_LIMIT') {
+      try { D.audit(who, 'load_pay_gate_credit_allow', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, credit: r.credit }); }
+      catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_credit_allow', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, credit: r.credit } }, e); } catch (x) { require('./procsafe').note('swallowed_write', x, { where: 'paygate.js:guard.credit_allow' }); } }
+    }
     return r;
   }
-  const who = (u && (u.name || u.username)) || 'system';
+  // UNLOAD-GATE-ON-PAYMENT: وكل رفض بيتسجل — القفل من غير أثر بيبان كعطل.
+  try { D.audit(who, 'load_pay_gate_reject', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, why: r.why, credit: r.credit || null, mode: m }); }
+  catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_reject', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, why: r.why, credit: r.credit || null } }, e); } catch (x) { require('./procsafe').note('swallowed_write', x, { where: 'paygate.js:guard.reject' }); } }
   const why = String((input && (input.pay_gate_override || input.load_override)) || '').trim().slice(0, 300);
   let boss = false;
-  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  try { boss = require('./scope').moneyBoss(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:205' }); boss = false; }
   if (boss && why.length >= 5) {
     // SILENT-CATCH-MONEY (٢٨ ديسمبر ٢٠٢٦، main ١٠:٣٢م): تجاوز بوابة الدفع كان بيسجّل التدقيق في
-    // `catch (e) {}` — يعني تجاوز تحصيل يقدر يعدّي **من غير أثر**. الفشل بقى في auditfail.
+    // `catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:208' });}` — يعني تجاوز تحصيل يقدر يعدّي **من غير أثر**. الفشل بقى في auditfail.
     try { D.audit(who, 'load_pay_gate_override', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, reason: why, pcts: r.pcts }); }
-    catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_override', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, reason: why } }, e); } catch (x) {} }
+    catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'paygate.js:210' }); try { require('./auditfail').write({ action: 'load_pay_gate_override', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, reason: why } }, e); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'paygate.js:210' });} }
     return Object.assign({ override: true }, r);
   }
   if (m === 'warn') {
-    try { D.audit(who, 'load_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, pcts: r.pcts }); } catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_warn', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, role: (u && u.role) || null } }, e); } catch (x) { } }
+    try { D.audit(who, 'load_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, pcts: r.pcts }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'paygate.js:214' }); try { require('./auditfail').write({ action: 'load_pay_gate_warn', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, role: (u && u.role) || null } }, e); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'paygate.js:214' }); } }
     return Object.assign({ warn: true }, r);
   }
   // COMPUTE_FAILED معندوش نسب ولا مبالغ — رسالته جاهزة، ومابيمشيش على نص النسب (كان بيرمي TypeError)
@@ -225,9 +265,15 @@ function guard(opCode, u, input, comp) {
     e0.status = 409; e0.code = 'PAY_GATE'; e0.gate = { why: 'NO_PRICE', required: 0, collected: 0, missing: 0, cur: r.cur || '' };
     throw e0;
   }
+  const _cr = r.credit || null;
+  const _crLine = _cr
+    ? (_cr.why === 'NO_LIMIT' || _cr.why === 'NO_PARTY' || _cr.why === 'NO_CLIENT'
+      ? ' العميل ' + (_cr.name || _cr.client || '') + ' ملوش حد ائتمان معتمد (الافتراضي صفر).'
+      : ' حد العميل الائتماني ' + num(_cr.limit).toLocaleString('en-US') + ' والالتزام بعده ' + num(_cr.after).toLocaleString('en-US') + ' — الناقص مش مغطّى.')
+    : '';
   const msg = 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول (' + r.pcts[0] + '% + ' + r.pcts[1] + '%) = ' +
     r.required.toLocaleString('en-US') + ' ' + r.cur + '، والمتحصل المعتمد على النقلة ' + r.collected.toLocaleString('en-US') +
-    ' ' + r.cur + ' — ناقص ' + r.missing.toLocaleString('en-US') + ' ' + r.cur + '. ' +
+    ' ' + r.cur + ' — ناقص ' + r.missing.toLocaleString('en-US') + ' ' + r.cur + '.' + _crLine + ' ' +
     'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مسؤول مالي.';
   const e = new Error(msg);
   e.status = 409; e.code = 'PAY_GATE';
@@ -250,7 +296,7 @@ function checkMove(opCode, comp) {
   // بدل moveMode() (بوابة التحرك)، فمفتاح move_pay_gate_mode ماكانش بيعمل حاجة.
   const m = moveMode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
-  if (!comp) { try { comp = K.computeAll(); } catch (e) { return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: (e && e.message) || null }; } }
+  if (!comp) { try { comp = K.computeAll(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:253' }); return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: (e && e.message) || null }; } }
   const o = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(opCode) : null;
   // UJ-MOVE-FAILCLOSED: كل «مش عارف» = مقفول (قرار محمد 2026-12-22: الحارس يفضل مقفول عند العطل)
   if (!o) return { ok: false, why: 'NO_OP', mode: m };
@@ -267,12 +313,12 @@ function checkMove(opCode, comp) {
   // ده بيضيّق قرار ١٩ ديسمبر — «مصنع» طلع من الإعفاء. النسبة من docscore.partyScore.
   // fail-closed: أي فشل في حساب النسبة = مش معفي (والفاضي مش معفي).
   let _ds = null;
-  try { _ds = require('./docscore').partyScoreOf(o.client); } catch (e) { _ds = null; }
+  try { _ds = require('./docscore').partyScoreOf(o.client); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:270' }); _ds = null; }
   // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٠٧م، عبر main): **مفيش إعفاء تلقائي للفردي** — نسبة التوثيق مش بتعفي
   // لوحدها. الإعفاء قرار يدوي من لوحة التحكم على عميل محدد (depositexempt)، والشركات الكاملة
   // التوثيق زي ما هي. الاثنين إعفاء صريح مسجّل، مش استنتاج من نسبة.
   if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };   // GATES-ARABIC: القيمة من الثابت مش نص
-  try { const _ex = require('./depositexempt').activeFor(D.db, o.client); if (_ex) return { ok: true, why: 'MANUAL_EXEMPT', mode: m, client_class: cls, exempt_by: _ex.granted_by || null, exempt_at: _ex.granted_at || null, exempt_reason: _ex.reason || null }; } catch (e) { /* فشل القراءة = مفيش إعفاء (فشل مغلق) */ }
+  try { const _ex = require('./depositexempt').activeFor(D.db, o.client); if (_ex) return { ok: true, why: 'MANUAL_EXEMPT', mode: m, client_class: cls, exempt_by: _ex.granted_by || null, exempt_at: _ex.granted_at || null, exempt_reason: _ex.reason || null }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:275' }); /* فشل القراءة = مفيش إعفاء (فشل مغلق) */ }
   // 2026-12-28 (بند PAYGATE-فرع-ميت): هنا كان فرع `if (!(base > 0)) return { ok: true, why: 'NO_PRICE' }`
   //   — **مش بيتنفّذ أبدًا**، لأن فوقه بسطرين `if (!(num(o.client_price) > 0)) return { ok:false, why:'NO_PRICE' }`
   //   وclient_price مايتغيّرش بينهم. والأخطر: لو حد وصّله يوم، بيرجّع ok:true لنقلة بلا سعر = بوابة مفتوحة.
@@ -306,15 +352,15 @@ function guardMove(opCode, u, input, comp) {
   // أمر-٢٧٧ (قرار محمد): الاستثناء صلاحية مستقلة على الحساب — مش حق تلقائي لأي دور.
   // كان: مدير النظام + مسؤول مالي. بقى: صف منحة صريح بيد المالك لشخص بالاسم + سبب مكتوب.
   let _go = { ok: false, allowed: false };
-  try { _go = require('./gateoverride').decide(u, input, opCode, r); } catch (e) { _go = { ok: false, allowed: false }; }
+  try { _go = require('./gateoverride').decide(u, input, opCode, r); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:309' }); _go = { ok: false, allowed: false }; }
   if (_go.ok) {
-    try { if (typeof _go.log === 'function') _go.log(); } catch (e) { }
+    try { if (typeof _go.log === 'function') _go.log(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:311' }); }
     return Object.assign({ override: true }, r);
   }
   if (m === 'warn') {
     // نفس القاعدة: تحذير «النقلة اتحركت قبل التحصيل» مايتبلعش لو فشلت كتابته.
     try { D.audit(who, 'move_pay_gate_warn', 'operations', opCode, { required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '', role: (u && u.role) || null, why_code: r.why || null }); }
-    catch (e) { try { require('./auditfail').write({ action: 'move_pay_gate_warn', entity: 'operations', entity_id: opCode, username: who, detail: { missing: r.missing || 0 } }, e); } catch (x) {} }
+    catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'paygate.js:317' }); try { require('./auditfail').write({ action: 'move_pay_gate_warn', entity: 'operations', entity_id: opCode, username: who, detail: { missing: r.missing || 0 } }, e); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'paygate.js:317' });} }
     return Object.assign({ warn: true }, r);
   }
   const fmt = (v) => Number(v || 0).toLocaleString('en-US');
@@ -334,8 +380,8 @@ function guardMove(opCode, u, input, comp) {
 // حالة البوابة للأسبوع التجريبي: الوضع + عدّاد التحذيرات والاستثناءات + آخر الصفوف
 function status() {
   const since = new Date(Date.now() - 7 * 24 * 3600e3).toISOString();
-  const n = (sql, args) => { try { const r = D.db.prepare(sql).get.apply(D.db.prepare(sql), args || []); return Number(r && r.n) || 0; } catch (e) { return 0; } };
-  const rows = (sql, args) => { try { const st = D.db.prepare(sql); return st.all.apply(st, args || []); } catch (e) { return []; } };
+  const n = (sql, args) => { try { const r = D.db.prepare(sql).get.apply(D.db.prepare(sql), args || []); return Number(r && r.n) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:337' }); return 0; } };
+  const rows = (sql, args) => { try { const st = D.db.prepare(sql); return st.all.apply(st, args || []); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:338' }); return []; } };
   return {
     mode: mode(),
     move_mode: moveMode(),

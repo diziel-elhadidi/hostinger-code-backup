@@ -87,7 +87,7 @@ function commissionBaseCfg() {
   try {
     const v = String((D.getSettings() || {}).commission_base || '').trim();
     if (COMMISSION_BASES.includes(v)) return v;
-  } catch (e) { /* الافتراضي */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:90' }); /* الافتراضي */ }
   return 'client';   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الأساس = سعر العميل المتفق قبل الضريبة
 }
 // نسبة العمولة الافتراضية من إعداد المالك — لو مش متسجلة بنرجع ٧٪ (قرار محمد ٣١ ديسمبر ٢٠٢٦)
@@ -119,7 +119,7 @@ function driverPct() {
     if (raw == null || raw === '') return DEFAULT_DRIVER_PCT;
     const n = +raw;
     if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
-  } catch (e) { /* الافتراضي */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:122' }); /* الافتراضي */ }
   return DEFAULT_DRIVER_PCT;
 }
 
@@ -129,17 +129,17 @@ function clientMarkupPct() {
   try {
     const v = +((D.getSettings() || {}).client_markup_pct);
     if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;
-  } catch (e) { /* الافتراضي */ }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:132' }); /* الافتراضي */ }
   return RD.DEFAULT_CLIENT_MARKUP_PCT;
 }
 function insuranceMode() {
-  try { return String((D.getSettings() || {}).insurance_mode || '').trim() === 'fixed' ? 'fixed' : 'percent'; } catch (e) { return 'percent'; }
+  try { return String((D.getSettings() || {}).insurance_mode || '').trim() === 'fixed' ? 'fixed' : 'percent'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:136' }); return 'percent'; }
 }
 function insuranceFixedAmount() {
-  try { const v = +((D.getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { return 0; }
+  try { const v = +((D.getSettings() || {}).insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:139' }); return 0; }
 }
 function dieselCommissionPct() {
-  try { const v = +((D.getSettings() || {}).diesel_commission_pct); if (Number.isFinite(v) && v >= 0 && v < 0.9) return v; } catch (e) { }
+  try { const v = +((D.getSettings() || {}).diesel_commission_pct); if (Number.isFinite(v) && v >= 0 && v < 0.9) return v; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:142' }); }
   return RD.DEFAULT_DIESEL_COMMISSION_PCT;
 }
 function insuranceReservePct() {
@@ -254,7 +254,7 @@ function clientTypeOf(q) {
         const t = String(c.type || '');
         return { type: t.indexOf('باطن') >= 0 ? 'عميل باطن' : 'عميل مباشر', registered: true, client_id: id, client_name: c.name };
       }
-    } catch (e) { /* القاعدة مش فيها العميل */ }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:257' }); /* القاعدة مش فيها العميل */ }
     return { type: 'عميل مباشر', registered: false, client_id: id, unknown_client: true };
   }
   const asked = String((q && q.client_type) || '');
@@ -382,7 +382,7 @@ const INTL_DRY_DISCOUNT = 3000;
 // LYD 6.50: قرار محمد 2026-12-10 — سعر مصرف ليبيا المركزي 9 ديسمبر 2026 (متوسط 6.5015 · بيع 6.5177 · شراء 6.4852) → 6.50.
 // الهامش بالدينار = 150 × 6.50 = 975. الرقم قرار محمد لا «تحسين» من الكود — لا يُغيّر من غير كلامه.
 const INTL_USD_PER = { USD: 1, SAR: 3.75, LYD: 6.50 };   // SAR: ربط SAMA الرسمي 3.75 — المصدر في التعليق فوق
-function intlCfg() { try { return pricing().intl || {}; } catch (e) { return {}; } }
+function intlCfg() { try { return pricing().intl || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:385' }); return {}; } }
 function usdPer(cur, cfg) {
   const c = String(cur || '').toUpperCase();
   if (c === 'USD') return 1;
@@ -530,7 +530,7 @@ function unitBasis(unit) {
   const u = String(unit || '').trim();
   if (!u) return '';
   let m = null;
-  try { const D = require('./db'); const v = (D.getSettings() || {}).price_units; m = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { m = null; }
+  try { const D = require('./db'); const v = (D.getSettings() || {}).price_units; m = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:533' }); m = null; }
   if (m && typeof m === 'object' && Object.prototype.hasOwnProperty.call(m, u)) return m[u] ? String(m[u]) : '';
   return DEFAULT_UNIT_BASIS[u] || '';
 }
@@ -570,7 +570,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const ins = +(insurance) > 0 ? +(+insurance).toFixed(2) : 0;
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
-  const _S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+  const _S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:573' }); return {}; } })();
   const cfgOver = {
     // نسبة المالك من الإعدادات (truck_pct) — هي اللي بتعرّف الأساس B = سعر المالك ÷ نسبته
     owner: _rateOrRefuse('truck_pct', _S.truck_pct, 'نسبة المالك'),
@@ -616,7 +616,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       price: P, supplier: owner, agent: s.agent, admin: s.admin, shortfall: Math.abs(s.commission_net), dizel_take: dieselTotal,
       message: 'سعر العميل ' + P + ' أقل من (المالك ' + owner + ' + الوكيل ' + s.agent + ' + التأمين ' + insReserved + ') — النقلة عدّت بتحذير والسعر ما اتغيّرش',
       message_en: 'Customer price ' + P + ' is below (owner ' + owner + ' + agent ' + s.agent + ' + insurance ' + insReserved + ') — passed with a warning' };
-    try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
+    try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'pricelayer.js:619' });}
   }
   return {
     ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat, invoice: s.pre_vat,
@@ -648,7 +648,7 @@ function insuranceOn() {
   try {
     const v = String(((require('./db').getSettings() || {}).insurance_premium) == null ? 'off' : (require('./db').getSettings() || {}).insurance_premium).trim().toLowerCase();
     return v === 'on' || v === 'true' || v === '1' || v === 'yes' || v === 'نعم';
-  } catch (e) { return false; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:651' }); return false; }
 }
 function premiumOf(op) {
   if (!insuranceOn()) return 0;                      // المفتاح مقفول: مفيش قسط في أي حساب
@@ -713,7 +713,7 @@ function supplierCost(q) {
   const want = norm(q && (q.to_place || q.to)), wf = norm(q && (q.origin || q.from));
   if (!want) return null;
   let rows = [];
-  try { rows = D.db.prepare("SELECT * FROM price_log WHERE side=? ORDER BY at DESC, id DESC").all('مورد'); } catch (e) { require('./moneyfail').throwMoney('pricelayer.js:491', e); }   // كان return null: تكلفة المورد تبان صفر والهامش يبان أكبر
+  try { rows = D.db.prepare("SELECT * FROM price_log WHERE side=? ORDER BY at DESC, id DESC").all('مورد'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:716' }); require('./moneyfail').throwMoney('pricelayer.js:491', e); }   // كان return null: تكلفة المورد تبان صفر والهامش يبان أكبر
   const cand = rows.filter(r => norm(r.to_place) === want && (!wf || norm(r.from_place) === wf));
   for (const r of cand) { const v = r.per_truck != null ? +r.per_truck : +r.price; if (v > 0) return { cost: v, at: r.at || null, party_name: r.party_name || r.party || null, truck: r.truck || null, basis: r.basis || null, currency: r.currency || null }; }
   return null;
