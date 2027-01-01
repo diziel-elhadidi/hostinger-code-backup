@@ -14010,21 +14010,25 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // TRUCK-TYPE-FIELD-DEAD-END-53 (١ يناير ٢٠٢٧): البيكر بيتغذى من قايمة السيرفر اللي بيقبلها فعلاً
   //   (PORTAL.home.lists.truck_types — بعد تنقية clienttrucktypes)، مش من قايمة مكتوبة هنا، فأي نوع
   //   يظهر في الشاشة يكون السيرفر قبله. القايمة الثابتة بقت احتياطي بس لو السيرفر مابعتش قايمة.
-  const TRUCK_KINDS_LIVE = () => {
+  // LEGACY-TRUCK-TYPES-RENDER (١ يناير ٢٠٢٧ — قرار main): طلب قديم بنوع مش في قايمة العميل
+  //   (قلاب · حاويات · دينا …) لازم يفضل قابلاً للعرض والاختيار لما العميل يفتحه للتعديل —
+  //   القيمة الحالية بتتضاف للقايمة اللي بتتعرض، مش بتتشال.
+  const TRUCK_KINDS_LIVE = (cur) => {
     const L = (PORTAL.home && PORTAL.home.lists) || {};
     const arr = (v) => (Array.isArray(v) ? v : []).map((x) => String(x || '').trim()).filter(Boolean);
+    const withCur = (l) => { const c = String(cur == null ? '' : cur).trim(); return (c && !l.includes(c)) ? [c].concat(l) : l; };
     const ok = arr(L.truck_type_allowed);                 // السيرفر بيبعت اللي بيقبله فعلاً (typecode − الممنوع للعميل)
-    if (ok.length) return ok;
+    if (ok.length) return withCur(ok);
     const spec = Object.keys(L.truck_type_specs || {}).filter(Boolean);   // احتياطي: جدول المواصفات نفسه
-    if (spec.length) return spec;
+    if (spec.length) return withCur(spec);
     const old = arr(L.truck_types);
-    if (old.length) return old;
-    return TRUCK_KINDS;
+    if (old.length) return withCur(old);
+    return withCur(TRUCK_KINDS);
   };
   // TRUCK-TYPE-I18N-PAIRS (١ يناير ٢٠٢٧): في الواجهة الإنجليزية النوع بيتعرض بالإنجليزي
   //   (من truck_types_i18n اللي السيرفر بيبعته)، والقيمة اللي بتتبعت تفضل الاسم العربي اللي السيرفر بيقبله.
   const TRUCK_KINDS_PAIRS = () => {
-    const ar = TRUCK_KINDS_LIVE();
+    const ar = TRUCK_KINDS_LIVE(vehP && vehP.value);
     const en = String((typeof window !== 'undefined' && window.dzGetLang && window.dzGetLang()) || 'ar') === 'en';
     if (!en) return ar;
     let map = {};
