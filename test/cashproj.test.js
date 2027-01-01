@@ -296,7 +296,8 @@ const noComments = seg.replace(/^\s*\/\/.*$/gm, '');
 const lits = [...noComments.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]);
 const ARX = /[\u0600-\u06FF]/;
 const uiKeys = [...new Set(lits.filter((x) => ARX.test(x)))];
-const cat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8').replace(/^window\.I18N_EN=/, '').replace(/;\s*$/, ''));
+// المولّد scripts/i18n-build.js بيكتب كومنت هيدر قبل window.I18N_EN= — بنشيله قبل التحليل
+const cat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8').replace(/^\s*\/\*[\s\S]*?\*\/\s*/, '').replace(/^window\.I18N_EN=/, '').replace(/;\s*$/, ''));
 const nk = (x) => String(x).replace(/\s+/g, ' ').trim();
 const have = new Set(Object.keys(cat).map(nk));
 const uiMiss = uiKeys.filter((k) => !have.has(nk(k)));
