@@ -62,5 +62,17 @@ const sleep = (n) => new Promise((s) => setTimeout(s, n));
   H.ok('٤) البناء الجديد شاف الصفوف اللي اتكتبت جوه النافذة', !!got, got ? got.name : 'مش موجود');
   try { side.close(); } catch (e) { }
 
+  // ---------- ٥) APP-WRITE-IMMEDIATE: كتابة التطبيق (bump) ⇒ إبطال فوري، مش تأجيل ----------
+  // القرار (١ يناير ٢٠٢٧، أمر main): التأجيل للكتابة **الخارجية** بس. كتابة التطبيق نفسها لازم
+  // تبان في القراءة اللي بعدها — وإلا العميل بيعمل طلب ويقرا بعده فيشوف «مفيش طلبات».
+  const b0 = K.cacheStats();
+  H.ins('parties', { code: 'CL-APP-1', name: 'عميل التطبيق', type: 'عميل مباشر', status: 'نشط' });   // ins بينادي D.bump()
+  const nowObj = K.computeAll();
+  const b1 = K.cacheStats();
+  H.ok('٥) كتابة من التطبيق ⇒ بناء فوري (مش مؤجَّل)', b1.rebuilds === b0.rebuilds + 1 && b1.deferred === b0.deferred, { rebuilds: b1.rebuilds, deferred: b1.deferred });
+  H.ok('٥ب) والقراءة الفورية شافت الصف الجديد', !!(nowObj.maps && nowObj.maps.par && nowObj.maps.par.get('CL-APP-1')), 'مش موجود');
+
+  // (مسار الكتابة الخارجية متغطّي فوق في الفحوص ١-٣: ١٠ كتابات جوه النافذة ⇒ صفر بناء.)
+
   H.done(null, { pass: H.T.pass, fail: H.T.fail.length });
 })().catch((e) => { console.log('✗ التيست وقع: ' + (e && e.stack || e)); process.exitCode = 1; try { H.done(); } catch (x) { } });
