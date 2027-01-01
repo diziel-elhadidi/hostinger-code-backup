@@ -3502,6 +3502,31 @@ function pillsBody(u) {
     if (method === 'POST') { const b = await readBody(req); const row = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!row || !row.hash || !D.checkPw(String(b.account_password || ''), row.salt, row.hash)) throw bad('كلمة مرور حسابك غير صحيحة'); if (b.action === 'delete') { require('./bkconfirm').verifyCode(u, 'delete', b.confirm_code, bad); const r = BX.delFile(u.username, String(b.name || '')); if (!r.ok) throw bad(r.error); return send(res, 200, r); } if (b.action === 'restore') { if (String(b.confirm_text || '') !== 'استرجاع') throw bad('اكتب كلمة التأكيد: استرجاع'); require('./bkconfirm').verifyCode(u, 'restore', b.confirm_code, bad); const r = BX.restoreTables(u.username, String(b.name || ''), String(b.backup_password || ''), b.tables); if (!r.ok) throw bad(r.error); return send(res, 200, r); } if (b.action === 'preview') { const r = BX.previewRestore(u.username, String(b.name || ''), String(b.backup_password || '')); if (!r.ok) throw bad(r.error); return send(res, 200, r); } if (b.action === 'saved') { D.audit(u.username, 'backup_saved_client', 'settings', String(b.name || '').slice(0, 80), { where: String(b.where || '').slice(0, 200), sha: String(b.sha || '').slice(0, 64), verified: !!b.verified, blocked: !!b.blocked }); BX.noteSaved(u.username, b); return send(res, 200, { ok: true }); } if (b.action === 'get') { require('./bkconfirm').verifyCode(u, 'get', b.confirm_code, bad); require('./backupotp').verify(u, 'backup_download', b.code); const g = BX.fileBuf(u.username, String(b.name || '')); if (!g) throw nf();
       try { require('./notify').notify([u.id], { title: 'تنزيل نسخة احتياطية', body: String(g.name) + ' · ' + (g.buf.length / 1048576).toFixed(1) + 'MB · ' + (String(req.headers['x-forwarded-for'] || '').split(',')[0] || '-') + ' · ' + new Date().toISOString(), url: '/staff/#/backup', type: 'account', kind: 'backup_download' }); } catch (e) { D.audit(u.username, 'backup_download_pushfail', 'settings', String(g.name), { err: String(e.message || e).slice(0, 120) }); } res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': g.buf.length, 'Content-Disposition': `attachment; filename="${g.name}"`, 'Cache-Control': 'no-store', 'X-Backup-Sha': g.sha }); return res.end(g.buf); } require('./bkconfirm').verifyCode(u, 'run', b.confirm_code, bad); const r = await BX.run(u.username, String(b.dest || ''), String(b.backup_password || '')); if (!r.ok) throw bad(r.error); if (r.buf) { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': r.buf.length, 'Content-Disposition': `attachment; filename="${r.name}"`, 'Cache-Control': 'no-store', 'X-Backup-Sha': r.sha }); return res.end(r.buf); } return send(res, 200, r.duplicate ? { ok: true, duplicate: true, name: r.name, at: r.at, msg: r.msg } : { ok: true, name: r.name, bytes: r.bytes, sha: r.sha }); }   // بند 443: استرجاع/حذف/تنزيل/إنشاء بكود تأكيد 10 دقايق + إشعار فوري (bkconfirm.js)
   }
+  if (p[0] === 'backup-hub') {   // BACKUP-HUB (٢ يناير ٢٠٢٧ · قرار main): مكان واحد للنسخ — زرار واحد + قايمة موحدة + استرجاع محمي.
+    // مفيش حذف من الشاشة (الحذف قرار محمد من ops/cleanup.sh)، ومفيش استرجاع على برود من الشاشة (backup-hub.js بيرفض أي بيئة مش test).
+    ITG('backup');
+    const BH = require('./backup-hub'), BXh = require('./backupx');
+    const _hubRead = BXh.isOwner(u) || (u && u.role === 'admin' && require('./itperms').has(u, 'backup'));
+    if (method === 'GET' && !p[1]) { if (!_hubRead) throw forbid('حالة النسخ الاحتياطي محتاجة منحة «النسخ الاحتياطي» من المالك (٣٠ يوم) من شاشة صلاحيات IT.'); return send(res, 200, BH.overview()); }
+    if (!BXh.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك بس: ' + BXh.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
+    if (method !== 'POST') throw bad('عملية غير معروفة');
+    const b = await readBody(req);
+    if (p[1] === 'otp') return send(res, 200, await require('./backupotp').issue(u, String(b.purpose || '') === 'backup_download' ? 'backup_download' : 'backup_create'));   // بند 443: كود إيميل قبل الإنشاء وقبل التنزيل
+    if (p[1] === 'confirm') return send(res, 200, await require('./bkconfirm').requestCode(u, String(b.action || '') === 'get' ? 'get' : 'restore', bad));   // بند 443: كود تأكيد العملية
+    const _hrow = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id);
+    if (!_hrow || !_hrow.hash || !D.checkPw(String(b.account_password || ''), _hrow.salt, _hrow.hash)) throw bad('كلمة مرور حسابك غير صحيحة');
+    if (p[1] === 'now') { require('./backupotp').verify(u, 'backup_create', b.code); return send(res, 200, await BH.create(u.username, b)); }
+    if (p[1] === 'restore') return send(res, 200, BH.restore(u, b, bad));
+    if (p[1] === 'download') {   // تنزيل نسخة محفوظة: كلمة مرور الحساب + كود تأكيد العملية + كود إيميل التنزيل (نفس حماية backup-x)
+      require('./bkconfirm').verifyCode(u, 'get', b.confirm_code, bad);
+      require('./backupotp').verify(u, 'backup_download', b.code);
+      const g = BXh.fileBuf(u.username, String(b.name || ''));
+      if (!g) throw nf();
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': g.buf.length, 'Content-Disposition': `attachment; filename="${g.name}"`, 'Cache-Control': 'no-store', 'X-Backup-Sha': g.sha });
+      return res.end(g.buf);
+    }
+    throw bad('عملية غير معروفة');
+  }
   if (p[0] === 'accounts-import' && method === 'GET') { if (u.role !== 'admin') throw forbid(); ITG('import'); return send(res, 200, require('./accountsimport').scan()); }   // مسح القاعدة القديمة: قراءة فقط
   if (p[0] === 'leads-import') {   // استيراد العملاء المحتملين من النظام القديم: للأدمن، معاينة بدون كتابة، والتنفيذ بكلمة مرور الحساب ونسخة قبله
     ITG('import');

@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2154,
-   "ui": 95267,
+   "err": 2172,
+   "ui": 95325,
    "enum": 1
   },
   "counts": {
-   "total": 20865,
-   "error": 2099,
-   "ui": 17786,
+   "total": 20941,
+   "error": 2117,
+   "ui": 17844,
    "enum": 181
   }
  },
@@ -103920,6 +103920,386 @@
   "ui.95266": {
    "ar": "محتاج قرارك ({})",
    "en": "Needs your decision ({})"
+  },
+  "ui.95267": {
+   "ar": "· النسخ: ",
+   "en": " · Backups: ",
+   "src": "ui"
+  },
+  "ui.95268": {
+   "ar": "· فشلت: ",
+   "en": " · Failed: ",
+   "src": "ui"
+  },
+  "ui.95269": {
+   "ar": "· متحققة: ",
+   "en": " · Verified: ",
+   "src": "ui"
+  },
+  "ui.95270": {
+   "ar": "جدول مختلف العدد عن الحالي",
+   "en": "tables differ in count from current",
+   "src": "ui"
+  },
+  "ui.95271": {
+   "ar": "جدول.",
+   "en": "tables.",
+   "src": "ui"
+  },
+  "ui.95272": {
+   "ar": "جيجا",
+   "en": "GB",
+   "src": "ui"
+  },
+  "ui.95273": {
+   "ar": "جيجا · حد الإنذار ",
+   "en": "GB · alert limit ",
+   "src": "ui"
+  },
+  "ui.95274": {
+   "ar": "آخر نسخة: ",
+   "en": "Latest backup: ",
+   "src": "ui"
+  },
+  "ui.95275": {
+   "ar": "أرشيف كامل",
+   "en": "Full archive",
+   "src": "ui"
+  },
+  "ui.95276": {
+   "ar": "أمان قبل استرجاع",
+   "en": "Pre-restore safety",
+   "src": "ui"
+  },
+  "ui.95277": {
+   "ar": "اتسترجع ",
+   "en": "Restored ",
+   "src": "ui"
+  },
+  "ui.95278": {
+   "ar": "اختار جدول واحد على الأقل",
+   "en": "Select at least one table",
+   "src": "ui"
+  },
+  "ui.95279": {
+   "ar": "استرجاع محمي — ",
+   "en": "Protected restore — ",
+   "src": "ui"
+  },
+  "ui.95280": {
+   "ar": "اسم النسخة مش مطابق",
+   "en": "Backup name does not match",
+   "src": "ui"
+  },
+  "ui.95281": {
+   "ar": "اعمل نسخة دلوقتي",
+   "en": "Back up now",
+   "src": "ui"
+  },
+  "ui.95282": {
+   "ar": "اكتب سبب الاسترجاع (١٠ حروف على الأقل)",
+   "en": "Write the restore reason (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.95283": {
+   "ar": "اكتب سبب الاسترجاع — بيتسجل في سجل التدقيق",
+   "en": "Write the restore reason — it is recorded in the audit log",
+   "src": "ui"
+  },
+  "ui.95284": {
+   "ar": "اكتب كلمة «استرجاع» للتأكيد",
+   "en": "Type the word «restore» to confirm",
+   "src": "ui"
+  },
+  "ui.95285": {
+   "ar": "اكتب كلمة سر هذه النسخة (التي وُضعت وقت إنشائها). بتتفتح للمعاينة بس — مفيش كتابة قبل تأكيدك.",
+   "en": "Enter this backup's password (the one set when it was created). It is opened for preview only — nothing is written before you confirm.",
+   "src": "ui"
+  },
+  "ui.95286": {
+   "ar": "اكتب كود تأكيد العملية (الكود التاني):",
+   "en": "Enter the operation confirmation code (the second code):",
+   "src": "ui"
+  },
+  "ui.95287": {
+   "ar": "الاسترجاع بيكتب على قاعدة التيست. قبل أي كتابة النظام بيعمل نسخة أمان متحققة — ومن غيرها الاسترجاع بيتلغى.",
+   "en": "Restore writes to the test database. Before any write the system takes a verified safety backup — without it the restore is cancelled.",
+   "src": "ui"
+  },
+  "ui.95288": {
+   "ar": "الاسترجاع على التيست بس — برود بمهمة موافقة صريحة",
+   "en": "Restore is test-only — production needs an explicit approval task",
+   "src": "ui"
+  },
+  "ui.95289": {
+   "ar": "الاسترجاع من الشاشة على بيئة التيست بس",
+   "en": "Restore from this screen is test-environment only",
+   "src": "ui"
+  },
+  "ui.95290": {
+   "ar": "التأكيد الأول: اكتب اسم النسخة بالحرف",
+   "en": "First confirmation: type the backup name exactly",
+   "src": "ui"
+  },
+  "ui.95291": {
+   "ar": "التأكيد التاني: اكتب كلمة «استرجاع»",
+   "en": "Second confirmation: type the word «restore»",
+   "src": "ui"
+  },
+  "ui.95292": {
+   "ar": "الحذف مش من الشاشة: قرار محمد من ops/cleanup.sh. والاسترجاع على التيست بس — برود بمهمة موافقة صريحة.",
+   "en": "Deletion is not done from this screen: it is Mohamed's decision through ops/cleanup.sh. Restore is test-only — production needs an explicit approval task.",
+   "src": "ui"
+  },
+  "ui.95293": {
+   "ar": "السيرفر + درايف",
+   "en": "Server + Drive",
+   "src": "ui"
+  },
+  "ui.95294": {
+   "ar": "النسخ الاحتياطي — مكان واحد",
+   "en": "Backups — one place",
+   "src": "ui"
+  },
+  "ui.95295": {
+   "ar": "النسخة: ",
+   "en": "Backup: ",
+   "src": "ui"
+  },
+  "ui.95296": {
+   "ar": "بيحمّل حالة النسخ…",
+   "en": "Loading backup status…",
+   "src": "ui"
+  },
+  "ui.95297": {
+   "ar": "تعذر قراءة الحالة: ",
+   "en": "Could not read the status: ",
+   "src": "ui"
+  },
+  "ui.95298": {
+   "ar": "تم التنزيل — احفظها في مكان آمن",
+   "en": "Downloaded — keep it somewhere safe",
+   "src": "ui"
+  },
+  "ui.95299": {
+   "ar": "جارٍ أخذ النسخة والتحقق منها…",
+   "en": "Taking the backup and verifying it…",
+   "src": "ui"
+  },
+  "ui.95300": {
+   "ar": "حالة التحقق",
+   "en": "Verification",
+   "src": "ui"
+  },
+  "ui.95301": {
+   "ar": "حالة التحقق: ",
+   "en": "Verification: ",
+   "src": "ui"
+  },
+  "ui.95302": {
+   "ar": "حجم مجلد السيرفر: ",
+   "en": "Server home size: ",
+   "src": "ui"
+  },
+  "ui.95303": {
+   "ar": "درايف",
+   "en": "Drive",
+   "src": "ui"
+  },
+  "ui.95304": {
+   "ar": "سبب الاسترجاع (إجباري)",
+   "en": "Restore reason (required)",
+   "src": "ui"
+  },
+  "ui.95305": {
+   "ar": "فشل التنزيل",
+   "en": "Download failed",
+   "src": "ui"
+  },
+  "ui.95306": {
+   "ar": "فشلت",
+   "en": "Failed",
+   "src": "ui"
+  },
+  "ui.95307": {
+   "ar": "كلمة سر النسخة (١٦ حرف على الأقل)",
+   "en": "Backup password (at least 16 characters)",
+   "src": "ui"
+  },
+  "ui.95308": {
+   "ar": "ليلي",
+   "en": "Nightly",
+   "src": "ui"
+  },
+  "ui.95309": {
+   "ar": "متحققة",
+   "en": "Verified",
+   "src": "ui"
+  },
+  "ui.95310": {
+   "ar": "مساحة القرص",
+   "en": "Disk space",
+   "src": "ui"
+  },
+  "ui.95311": {
+   "ar": "مفيش فحص مسجل",
+   "en": "No recorded check",
+   "src": "ui"
+  },
+  "ui.95312": {
+   "ar": "مفيش فحص من السيرفر",
+   "en": "No server-side check",
+   "src": "ui"
+  },
+  "ui.95313": {
+   "ar": "مفيش نسخ محفوظة لسه. اضغط «اعمل نسخة دلوقتي».",
+   "en": "No saved backups yet. Press «Back up now».",
+   "src": "ui"
+  },
+  "ui.95314": {
+   "ar": "نسخة الأمان قبل الاسترجاع (متحققة): ",
+   "en": "Safety backup before the restore (verified): ",
+   "src": "ui"
+  },
+  "ui.95315": {
+   "ar": "نسخة ليلية · نسخ يدوية · نسخ أمان · أرشيف · نسخ نشر · درايف — في قايمة واحدة بحالة تحققها ومكانها.",
+   "en": "Nightly, manual, safety, archive, deploy and Drive backups — in one list with verification state and location.",
+   "src": "ui"
+  },
+  "ui.95316": {
+   "ar": "نسخة نشر",
+   "en": "Deploy snapshot",
+   "src": "ui"
+  },
+  "ui.95317": {
+   "ar": "وصلك كود تأكيد على إيميلك (١٠ دقايق). اكتبه هنا:",
+   "en": "A confirmation code was sent to your email (valid 10 minutes). Enter it here:",
+   "src": "ui"
+  },
+  "ui.95318": {
+   "ar": "وصلك كود من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:",
+   "en": "A 6-digit code was sent to your account email (valid 10 minutes). Enter it here:",
+   "src": "ui"
+  },
+  "ui.95319": {
+   "ar": "وصلك كودان على إيميلك: كود تنزيل وكود تأكيد العملية. اكتب كود التنزيل هنا:",
+   "en": "Two codes were sent to your email: a download code and an operation confirmation code. Enter the download code here:",
+   "src": "ui"
+  },
+  "ui.95320": {
+   "ar": "⚠ المساحة قربت تملا — نضّف قبل ما القرص يملا",
+   "en": "⚠ Space is nearly full — clean up before the disk fills",
+   "src": "ui"
+  },
+  "ui.95321": {
+   "ar": "✔ اتعملت النسخة: ",
+   "en": "✔ Backup created: ",
+   "src": "ui"
+  },
+  "err.2154": {
+   "ar": "الاسترجاع من الشاشة على بيئة التيست بس. النسخة الحقيقية (برود) محتاجة مهمة موافقة صريحة من محمد — مفيش استرجاع من الشاشة على برود.",
+   "en": "Restore from this screen is test-environment only. Production needs an explicit approval task from Mohamed — no restore from this screen on production.",
+   "src": "error"
+  },
+  "err.2155": {
+   "ar": "اكتب سبب الاسترجاع (١٠ حروف على الأقل) — السبب بيتسجل في التدقيق",
+   "en": "Write the restore reason (at least 10 characters) — it is recorded in the audit log",
+   "src": "error"
+  },
+  "err.2156": {
+   "ar": "التأكيد الأول: اكتب اسم النسخة بالحرف زي ما هو مكتوب",
+   "en": "First confirmation: type the backup name exactly as written",
+   "src": "error"
+  },
+  "err.2157": {
+   "ar": "كلمة سر النسخة مطلوبة",
+   "en": "The backup password is required",
+   "src": "error"
+  },
+  "err.2158": {
+   "ar": "نسخة الأمان اللي قبل الاسترجاع فشلت في التحقق — الاسترجاع اتلغى قبل أي كتابة",
+   "en": "The pre-restore safety backup failed verification — the restore was cancelled before any write",
+   "src": "error"
+  },
+  "err.2159": {
+   "ar": "فشل غير معروف",
+   "en": "Unknown failure",
+   "src": "error"
+  },
+  "err.2160": {
+   "ar": "الملف مش موجود على السيرفر",
+   "en": "The file is not on the server",
+   "src": "error"
+  },
+  "err.2161": {
+   "ar": "أرشيف كامل — بيتحقق قبل التشفير وقت الإنشاء",
+   "en": "Full archive — verified before encryption at creation time",
+   "src": "error"
+  },
+  "err.2162": {
+   "ar": "نسخة كود قبل النشر — مش نسخة قاعدة",
+   "en": "Code snapshot before deploy — not a database backup",
+   "src": "error"
+  },
+  "err.2163": {
+   "ar": "حفظها السكريبت على درايف وأكد الحفظ",
+   "en": "The script saved it to Drive and confirmed",
+   "src": "error"
+  },
+  "err.2164": {
+   "ar": "اترفعت ومتحققت هاشها برّه السيرفر — مفيش فحص استرجاع مسجل",
+   "en": "Uploaded and hash-verified off the server — no recorded restore check",
+   "src": "error"
+  },
+  "err.2165": {
+   "ar": "النسخة الليلية بترجع نتيجة فحص السلامة",
+   "en": "The nightly run returns the integrity check result",
+   "src": "error"
+  },
+  "err.2166": {
+   "ar": "نسخة أمان قبل استرجاع من الشاشة",
+   "en": "Safety backup before a restore from the screen",
+   "src": "error"
+  },
+  "err.2167": {
+   "ar": "فشل الاسترجاع",
+   "en": "Restore failed",
+   "src": "error"
+  },
+  "err.2168": {
+   "ar": "سبب:",
+   "en": "Reason: ",
+   "src": "error"
+  },
+  "err.2169": {
+   "ar": "فحص سلامة:",
+   "en": "Integrity check: ",
+   "src": "error"
+  },
+  "err.2170": {
+   "ar": "تعذر فتح القاعدة:",
+   "en": "Could not open the database: ",
+   "src": "error"
+  },
+  "err.2171": {
+   "ar": "دوران نسخ الأمان — الاحتفاظ بآخر",
+   "en": "Safety backup rotation — keeping the last ",
+   "src": "error"
+  },
+  "ui.95322": {
+   "ar": "تيست بس",
+   "en": "Test only",
+   "src": "ui"
+  },
+  "ui.95323": {
+   "ar": "{p}% مستخدم · {u} من {t} · {f} فاضي",
+   "en": "{p}% used · {u} of {t} · {f} free",
+   "src": "ui"
+  },
+  "ui.95324": {
+   "ar": "كلمة مرور حسابك (لتنزيل أو معاينة نسخة محفوظة)",
+   "en": "Your account password (to download or preview a saved backup)",
+   "src": "ui"
   }
  }
 }
