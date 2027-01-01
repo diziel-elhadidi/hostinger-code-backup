@@ -189,8 +189,9 @@ const PORTAL_FIELDS_CREATE = new Set([
   'trucks_needed',
   'has_custody',
   'need_waybill',
-  'terms_ack',      // TERMS-ACK-MISSING: قبول شروط الدفع من كنترول خطوة المراجعة
-  'price_accepted', // PRICE-NOT-MANDATORY-61: قبول السعر من كنترول خطوة التسعير
+  'terms_ack',      // TERMS-ACK-MISSING: قبول شروط الدفع — مدخل بوابة، بيتشال قبل الكتابة
+  'price_accepted', // PRICE-NOT-MANDATORY-61: قبول السعر — مدخل بوابة، بيتشال قبل الكتابة
+
   'notes',
   'pickup_mode',
   'pickup_at',
@@ -268,8 +269,8 @@ const PORTAL_FIELDS_EDIT = new Set([
   'trucks_needed',
   'has_custody',
   'need_waybill',
-  'terms_ack',      // TERMS-ACK-MISSING: قبول شروط الدفع من كنترول خطوة المراجعة
-  'price_accepted', // PRICE-NOT-MANDATORY-61: قبول السعر من كنترول خطوة التسعير
+  'terms_ack',      // TERMS-ACK-MISSING: قبول شروط الدفع — مدخل بوابة، بيتشال قبل الكتابة
+  'price_accepted', // PRICE-NOT-MANDATORY-61: قبول السعر — مدخل بوابة، بيتشال قبل الكتابة
   'notes',
   'pickup_mode',
   'pickup_at',
@@ -3152,6 +3153,8 @@ async function route(ctx) {
             }
           }
         }
+        // PRICE-ACCEPTED-NOT-STORED (١ يناير ٢٠٢٧): price_accepted/terms_ack مدخلات بوابة، مش أعمدة على offers — لو دخلوا الصف الكتابة بترمي DINSERT-UNKNOWN-COLUMN
+        try { delete out.price_accepted; delete out.terms_ack; } catch (e) {}
         require('./createguard').guard((out && out.client) || party.code, u, b || {}, { value: Number(out.price) || Number(out.client_price) || 0, where: 'portal.request_submit', payTerms: out.pay_terms || null });   // ٢٦ ديسمبر (بند ١): شرط الدفع المحسوب على السيرفر مش كلام العميل   // CREATE-GUARD-PATHS: مسار الحفظ والمسار التعديل — الاتنين فوق البوابة
         const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         OT.stampRequester(code, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
