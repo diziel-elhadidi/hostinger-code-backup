@@ -1234,7 +1234,10 @@ function home(u, q) {
   // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): «بانتظار المراجعة» مش معناها واحد لكل الحسابات —
   //   اللي سجّل بإيميل بيكمّل طلبه الأول، واللي من غير إيميل مستني اعتماد الشركة. الشاشة لازم تقول الحقيقة.
   const _needsApproval = (() => { try { return require('./onboard').needsApprovalBeforeOrder(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1190' }); return false; } })();
-  const _pendingReview = String(p.approval || '') === 'بانتظار الموافقة' || _needsApproval;
+  // PENDING-REVIEW-LIVE (١ يناير ٢٠٢٧): الحقل ده قرار بيخفي طلبات ويقلق عميل — بيقرا صف الطرف حي
+  //   من الجدول مش من الكاش (الكاش بيبقى قديم لو حد عدّل بـSQL مباشر).
+  const _liveApproval = (() => { try { const r = D.db.prepare('SELECT approval FROM parties WHERE code=?').get(String(p.code)); return String((r && r.approval) || ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1224' }); return String(p.approval || ''); } })();
+  const _pendingReview = _liveApproval === 'بانتظار الموافقة' || _needsApproval;
   const _pendingMsg = _needsApproval
     ? 'حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'
     : (_pendingReview ? 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.' : null);
@@ -2139,7 +2142,10 @@ async function route(ctx) {
       const rq = String(p[2]).trim();
       const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
       if (!f) throw nf('الطلب غير موجود');
-      if (String(f.client || '').toUpperCase() !== String(xq.p.code).toUpperCase()) {
+      // MULTI-ROLE-READS-OWN (١ يناير ٢٠٢٧، قرار main): الطلب ملك الشخص مش ملك الدور النشط.
+      //   عميل عنده دورين وبدّل الدور مايفقدش رؤية طلباته — f.client يكفي يكون أي طرف من أطراف المستخدم.
+      const _myParties = (() => { const set = new Set([String(xq.p.code).toUpperCase()]); try { for (const r of require('./partyroles').listFor(u)) if (r && r.party) set.add(String(r.party).toUpperCase()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2099' }); } const up = String(u.party || '').toUpperCase(); if (up) set.add(up); return set; })();
+      if (!_myParties.has(String(f.client || '').toUpperCase())) {
         try { D.audit(u.username, 'party_request_other_blocked', 'offers', f.code, { ip: clientIp(req, 60), role: u.role }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2073' });}
         throw nf('الطلب غير موجود');   // 2026-12-14 (قرار محمد): طلب ليس لك = نفس رد الطلب غير الموجود — لا فرق يكشف لأحد أن هذا الكود موجود
       }
