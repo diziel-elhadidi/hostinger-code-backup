@@ -1,8 +1,10 @@
 'use strict';
 // INDIVIDUAL-GATE-NEEDS-COLLECTION — بند 42 (مسار المحاسب والمراجع)
 //   تشخيص الوكيل كان: «بوابة الفرد مشتغلة على قيد تحصيل معتمد في ledger — والـdeposit_receipts مش موجود».
-//   التحقق: البوابة **مقصودة** كده — قرار محمد ٢٠٢٦/١٢/٠٧٠: الفرد يدفع عربون قبل ما العربية تتحرك،
-//   والإعفاء لـ«شركة/مصنع» بس، والفئة الفاضية **بتدفع** (الفاضي مش إعفاء). ومفيش قاعدة فلوس جديدة.
+//   التحقق: البوابة **مقصودة** كده — الفرد يدفع عربون قبل ما العربية تتحرك، والفئة الفاضية **بتدفع**
+//   (الفاضي مش إعفاء). ومفيش قاعدة فلوس جديدة.
+//   الإعفاء (قرار محمد ٢٠ ديسمبر + ٢٨ ديسمبر 282241170): «شركة أو مؤسسة موثقة وبياناتها كاملة» بس —
+//   يعني فئة «شركة» **+ توثيق ١٠٠٪** (docscore). «مصنع» اتشال من الإعفاء، والفئة لوحدها مش كفاية.
 //   الاختبار بيثبت السلوك ده على الكود الحالي (paygate.checkMove/guardMove) — مش بيغيّر أي حاجة.
 //   node test/individual-gate-needs-collection.test.js
 const path = require('node:path');
@@ -21,13 +23,17 @@ stub('../paysched', { pcts: () => [10, 50, 40] });          // العربون ١
 stub('../scope', { moneyBoss: () => false });
 stub('../extras', { isFin: () => false });
 stub('../gateoverride', { decide: () => ({ ok: false, allowed: false }) });
-const op = (code, cls, collected) => ({ code, status: 'تحت التشغيل', c_cur: 'جنيه', client_price: 10000, c_rate: 500, c_amt: 20, c_class: cls, offer: 'OF-' + code, collected });
+const op = (code, cls, collected, client) => ({ code, status: 'تحت التشغيل', c_cur: 'جنيه', client_price: 10000, c_rate: 500, c_amt: 20, c_class: cls, client: client || ('C-' + code), offer: 'OF-' + code, collected });
 const ops = new Map([
   ['OP-IND', op('OP-IND', 'فرد', 0)],
-  ['OP-CO', op('OP-CO', 'شركة', 0)],
+  ['OP-CO', op('OP-CO', 'شركة', 0, 'C-FULL')],           // شركة موثقة ١٠٠٪ ⇒ معفية
+  ['OP-CO-NODOC', op('OP-CO-NODOC', 'شركة', 0, 'C-PART')], // شركة من غير توثيق كامل ⇒ مش معفية
+  ['OP-FACTORY', op('OP-FACTORY', 'مصنع', 0, 'C-FULL')],   // «مصنع» مش إعفاء تلقائي
   ['OP-EMPTY', op('OP-EMPTY', '', 0)],
   ['OP-PAID', op('OP-PAID', 'فرد', 1000)],
 ]);
+// قرار محمد ٢٨ ديسمبر (282241170): الإعفاء = «شركة» **+ توثيق ١٠٠٪** (docscore) — الفئة لوحدها مش كفاية.
+stub('../docscore', { partyScoreOf: (c) => (c === 'C-FULL' ? { pct: 100, missing: [] } : c === 'C-PART' ? { pct: 60, missing: ['سجل تجاري'] } : null) });
 const comp = { maps: { ops }, R: { operations: Array.from(ops.values()) } };
 stub('../compute', { computeAll: () => comp, curOf: (c) => String(c || 'جنيه') });
 delete process.env.MOVE_PAY_GATE_MODE;
@@ -41,10 +47,20 @@ eq(ind.missing, 1000, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الناقص = ١٠٠٠
 let th = null; try { PG.guardMove('OP-IND', { username: 'ops1', role: 'operations' }, {}, comp); } catch (e) { th = e; }
 ok(th && th.code === 'MOVE_PAY_GATE', 'INDIVIDUAL-GATE-NEEDS-COLLECTION: حارس التحرك بيرمي MOVE_PAY_GATE للفرد');
 
-// ٢) الشركة: إعفاء صريح (قرار محمد ٢٠٢٦/١٢/٠٧٠)
+// ٢) الشركة الموثقة ١٠٠٪: إعفاء (قرار محمد ٢٠ ديسمبر: «شركة أو مؤسسة موثقة وبياناتها كاملة»)
 const co = PG.checkMove('OP-CO', comp);
-ok(co.ok === true, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الشركة معفية من العربون (قرار محمد)');
+ok(co.ok === true, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الشركة الموثقة ١٠٠٪ معفية من العربون', JSON.stringify(co));
 same(co.why, 'CLIENT_EXEMPT', 'INDIVIDUAL-GATE-NEEDS-COLLECTION: سبب الإعفاء CLIENT_EXEMPT');
+eq(co.doc_pct, 100, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الإعفاء مسجّل بنسبة توثيق ١٠٠٪');
+
+// ٢-ب) شركة من غير توثيق كامل: مش معفية (قرار ٢٨ ديسمبر — الفئة لوحدها مش كفاية)
+const coNo = PG.checkMove('OP-CO-NODOC', comp);
+ok(coNo.ok === false, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: شركة من غير توثيق ١٠٠٪ بتدفع العربون', JSON.stringify(coNo));
+eq(coNo.required, 1000, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: وعربونها ١٠٠٠ زي الفرد');
+
+// ٢-ج) «مصنع» مش إعفاء تلقائي (اتشال من الإعفاء بقرار ٢٨ ديسمبر)
+const fac = PG.checkMove('OP-FACTORY', comp);
+ok(fac.ok === false, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: المصنع مش معفي تلقائي', JSON.stringify(fac));
 
 // ٣) الفئة الفاضية: **بتدفع** — الفاضي مش إعفاء
 const em = PG.checkMove('OP-EMPTY', comp);
@@ -59,7 +75,8 @@ ok(paid.ok === true, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الفرد اللي عل
 const SRC = require('node:fs').readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
 ok(/ST\.LEDGER_CLIENT_COLLECT[\s\S]{0,220}ST\.APPROVED/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: مصدر التحصيل قيود الدفتر المعتمدة (تعريف واحد — ST.LEDGER_CLIENT_COLLECT + ST.APPROVED)');
 ok(!/type='تحصيل من عميل'/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: مفيش نص عربي حر في استعلام التحصيل');
-ok(/EXEMPT_CLASSES = \['شركة', 'مصنع'\]/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الإعفاء مقصور على شركة/مصنع زي القرار');
+ok(/ST\.CLIENT_COMPANY/.test(SRC) && /_ds\.pct === 100/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الإعفاء = شركة + توثيق ١٠٠٪ (قرار ٢٨ ديسمبر)');
+ok(!/EXEMPT_CLASSES/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: مفيش قايمة إعفاء بالفئة لوحدها');
 
 console.log(fails ? `\n${fails} فشل` : '\nINDIVIDUAL-GATE-NEEDS-COLLECTION: كل الفحوص نجحت');
 process.exit(fails ? 1 : 0);
