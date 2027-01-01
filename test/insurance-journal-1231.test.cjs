@@ -10,8 +10,11 @@ const r2 = (x) => Math.round(x * 100) / 100;
   H.ins('parties', { code: 'SP-IJ', name: 'مالك العربية', type: 'مورد', status: 'نشط', approval: 'معتمد', is_test: 0 });
   H.ins('offers', { code: 'OF-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', status: 'تم الاتفاق', approval: 'معتمد', market: 'نعم',
     date: '2026-12-29', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 20, price: 115000, trucks_needed: 1, is_test: 0 });
-  H.ins('operations', { code: 'OP-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', offer: 'OF-IJ', supplier: 'SP-IJ', supplier_price: 100000,
-    c_rate: 115000, s_rate: 100000, c_cur: 'جنيه', s_cur: 'جنيه', price: 115000, agreed_price: 115000,
+  // FIXTURE-MODEL-CONSISTENT (١ يناير ٢٠٢٧): s_rate هو سعر العربية اللي المالك بياخده (٨٠٬٠٠٠)، والأساس B = s_rate ÷ نسبة المالك
+  //   = ١٠٠٬٠٠٠. الفيكستشر القديم كان s_rate = ١٠٠٬٠٠٠ ⇒ B = ١٢٥٬٠٠٠ ⇒ تأمين ١٦٬٢٥٠ فوق سعر عميل ١١٥٬٠٠٠ ⇒ نصيب ديزل سالب
+  //   (DIESEL_NEGATIVE -3250). الأرقام اللي التيست بيقيسها (١٣٬٠٠٠ · ٨٠٬٠٠٠ · ١٠٬٠٠٠) هي أرقام الموديل الصح — الفيكستشر هو اللي كان غلط.
+  H.ins('operations', { code: 'OP-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', offer: 'OF-IJ', supplier: 'SP-IJ', supplier_price: 80000,
+    c_rate: 115000, s_rate: 80000, c_cur: 'جنيه', s_cur: 'جنيه', price: 115000, agreed_price: 115000,
     status: 'جاري التنفيذ', approval: 'معتمد', from_place: 'القاهرة', to_place: 'أسيوط', start_date: '2026-12-29', delivery_date: '2027-01-10', is_test: 0 });
   D.bump();
 
