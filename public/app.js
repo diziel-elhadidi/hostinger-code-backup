@@ -9,7 +9,11 @@ for (const m of ['append', 'replaceChildren']) { const orig = Element.prototype[
 // زر عمله غير متزامن (حفظ / إرسال): الضغطة التانية لا تتنفّذ إلا بعد ما الأولى تخلص، فلا يتسجل القيد مرتين
 function guard(el, fn) { let busy = false; return function (ev) { if (busy) { ev.preventDefault(); return; } const r = fn.call(this, ev); if (r && typeof r.then === 'function') { busy = true; el.setAttribute('aria-busy', 'true'); const done = () => { busy = false; el.removeAttribute('aria-busy'); }; r.then(done, (e) => { done(); if (e && !authGate(e)) fail(e); }); } return r; }; }
 const TR_ATTR = new Set(['placeholder', 'title', 'aria-label', 'alt']);
-// DATA-IS-NOT-UI (١ يناير ٢٠٢٧): h() بتمرق كل نص على tr() — صح لنصوص الواجهة، وغلط لبيانات العميل.
+// DATA-IS-NOT-UI (١ يناير ٢٠٢٧، قرار main): الحقل نوعين —
+//   (١) قيمة نظامية من قايمة ثابتة (معتمدة · مرفوضة · مسودة): **تتترجم للعرض** لأن العميل الإنجليزي
+//       ما يقراش «معتمدة» — القاعدة «القيمة المتخزنة ما تتغيّرش» بتتكلم عن التخزين مش عن العرض.
+//   (٢) نص كتبه المستخدم (مكان · اسم · سبب رفض): **يتعرض زي ما هو** — تحريفه تحريف لبيانات العميل.
+//   h() بتمرق كل نص على tr() — وده صح لنصوص الواجهة و(١)، وغلط لـ(٢) عشان كده dzVal.
 //   dzVal بتلفّ القيمة في Text node فما تتترجمش: العميل اللي كتب «الإسكندرية» يشوفها «الإسكندرية»
 //   حتى في الواجهة الإنجليزية — القيمة المتخزنة ما تتغيّرش في العرض.
 function dzVal(x) { return document.createTextNode(String(x == null ? '' : x)); }
@@ -11924,7 +11928,7 @@ function tripDiversionBox(row) {
         h('td', { class: 'num' }, x.km_added == null ? '—' : fmtNum(x.km_added)),
         h('td', { class: 'num' }, fmtNum(x.c_amount || 0) + ' ' + (x.c_cur || '')),
         h('td', { class: 'num' }, fmtNum(x.s_amount || 0) + ' ' + (x.s_cur || '')),
-        h('td', {}, h('span', { class: 'badge', style: 'background:' + (ST_BG[x.status] || '#eee') }, dzVal(x.status)), x.reject_reason ? h('small', { class: 'muted' }, ' — ', dzVal(x.reject_reason)) : null),
+        h('td', {}, h('span', { class: 'badge', style: 'background:' + (ST_BG[x.status] || '#eee') }, x.status), x.reject_reason ? h('small', { class: 'muted' }, ' — ', dzVal(x.reject_reason)) : null),
         h('td', {}, dzVal(x.requested_by || '—')), h('td', {}, dzVal(x.priced_by || '—')), h('td', {}, dzVal(x.approved_by || '—')))))) : h('div', { class: 'muted' }, 'مفيش تحويلات على الرحلة.');
 
     // طلب تحويلة (التشغيل بيسجل طلب العميل بالتليفون، أو تحويلة بقرار التشغيل)
