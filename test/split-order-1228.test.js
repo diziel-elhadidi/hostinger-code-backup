@@ -124,8 +124,19 @@ ok(r2(withPremium.invoice) === r2(61500 + withPremium.admin), '(٩) العميل
 // ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥ · والقفل: ٤٩٬٥٠٠ + ١٬٥٠٠ + ١١٬٣٥٥ + ٩٩٠ = ٦٣٬٣٤٥
 ok(r2(withPremium.dizel_take) === 11415, '(٩) نصيب ديزل = ٦١٥٠٠ − ٤٩٬٢٠٠ − ١٬٥٠٠ − ١٬٢٣٠ + ١٬٨٤٥ = ١١٬٤١٥', withPremium.dizel_take);
 ok(r2(r2(49200) + r2(withPremium.insurance_reserved) + r2(withPremium.dizel_take) + r2(withPremium.agent)) === r2(withPremium.invoice), '(٩) القفل: عربية ٤٩٬٢٠٠ + تأمين ١٬٥٠٠ + ديزل ١١٬٤١٥ + وكيل ١٬٢٣٠ = ٦٣٬٣٤٥', { ins: withPremium.insurance_reserved, inv: withPremium.invoice });
+// ١ يناير ٢٠٢٧ — **تصحيح توقّع قديم، صفر تعديل كود.** التوقّع القديم كان بيطلب `insurance_bearer = null`
+//   لما مفيش قسط مكتوب؛ الكود بيرجّع `'dizel'` لأن الاحتياطي ١٣٪ بيتحجز على كل نقلة حتى من غير قسط مكتوب،
+//   والقسط المكتوب (لو موجود) بياخد مكانه — `pricelayer.js:601`
+//   (`insReserved = ins > 0 ? ins : s.insurance_reserve`) و`pricelayer.js:648`
+//   (`insurance_bearer: insReserved > 0 ? 'dizel' : null`).
+//   **مصدر القاعدة بالحرف** — محمد الحدادي، ٢٨ ديسمبر ٢٠٢٦ ١١:٤٣ م (message_id `ingressevent-01MAZ9QNTPASR9MXQW2MKFSYAQ`):
+//     «التأمين من العربية ونسبته اللي اتفقنا عليها 13% مقطوع مبدايا وممكن نغيره من الاعدادات»
+//   وتوضيحه قبلها، ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨ م (`ingressevent-01MAZ0WEXMVYB36BYK82HCC5RJ`):
+//     «لو فيه تأمين قيمته هتنزل من حساب العربية اللي احنا عاملين حسابه ب 13%»
+//   ومؤكَّد نهائيًا في `RULE-MONEY-MODEL-FINAL` (١ يناير ٢٠٢٧، ٣:٠٧ ص): التأمين ١٣٪ مقطوع.
 const noPremium = PL.splitPrice(61500, 'single', 49500, 0, null, { operation: 'ORD-NOPREM', insuranceToInsurer: true });
-ok(noPremium.insurance === 0 && noPremium.insurance_bearer === null, '(٩) من غير قسط ⇒ صفر', { ins: noPremium.insurance, bearer: noPremium.insurance_bearer });
+ok(noPremium.insurance === 0, '(٩) من غير قسط مكتوب ⇒ قيمة التأمين صفر', { ins: noPremium.insurance });
+ok(noPremium.insurance_bearer === 'dizel' && noPremium.insurance_reserved > 0, '(٩) والاحتياطي ١٣٪ لسه محجوز ⇒ الحالة dizel', { bearer: noPremium.insurance_bearer, reserved: noPremium.insurance_reserved });
 ok(noPremium.warn == null, '(٩) من غير قسط مفيش تحذير', noPremium.warn);
 // اسم شركة التأمين مابيقلبش الحالة ولا بيغيّر نصيب ديزل (القرار ٥:١٦م)
 D.db.prepare("UPDATE operations SET ins_company=NULL WHERE code='ORD-INS'").run();
