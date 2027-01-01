@@ -590,7 +590,12 @@ const BASE_CUR = 'جنيه'; const CUR_FIELD_KEYS = ['c_cur', 's_cur', 'k_cur', 
 // فحص وكيل النشر ٢٩ ديسمبر: صفر صف على برود فيه اسم حقل متخزن كعملة — مفيش تلويث داتا.
 // الحاجز هنا: أي قيمة = اسم حقل عملة بتتعرض كعملة الأساس، والكتابة الجديدة بترفض القيمة دي على السيرفر.
 const _isCurKey = (v) => CUR_FIELD_KEYS.includes(String(v == null ? '' : v).trim());
-const curOf = (v) => (v && !_isCurKey(v) ? v : BASE_CUR); const curSfx = (c) => (c && !_isCurKey(c) && c !== BASE_CUR ? ' ' + c : ''); const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curOf(cur);   // PH-MONEYNBSP
+const curOf = (v) => (v && !_isCurKey(v) ? v : BASE_CUR); const curSfx = (c) => (c && !_isCurKey(c) && c !== BASE_CUR ? ' ' + c : '');
+// DEF-013 (قرار main ١ يناير ٢٠٢٧): صيغة عملة واحدة تتبع لغة الشاشة — عربي «ج.م» · إنجليزي «EGP».
+//   «جنيه» ممنوعة في الأرقام والجداول (طويلة وبتفكّ الخانة). قاعدة محمد: الشاشة كلها عربي أو كلها إنجليزي،
+//   فممنوع «EGP» في شاشة عربي أو «ج.م» في شاشة إنجليزي. العملات غير الأساسية بتظهر بكودها زي ما هي.
+//   الدالة نفسها موجودة تحت (curLabel — DEF-020) — مفيش دالة تانية.
+const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curLabel(cur);   // PH-MONEYNBSP
 
 // UI-199: نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر (نفس قاعدة pricelabel.js)
 function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };
@@ -5805,7 +5810,8 @@ const LV_BADGE = { 'قيد المراجعة': '#FFE699', 'موافق عليها'
 const hrBadge = (s) => h('span', { class: 'badge', style: 'background:' + (LV_BADGE[s] || '#eee') }, s);
 const hrCard = (n, l, cls) => h('div', { class: 'card' + (cls ? ' ' + cls : '') }, h('div', { class: 'n' }, n), h('div', { class: 'l' }, l));
 const thd = (cols) => h('thead', {}, h('tr', {}, cols.filter(x => x != null).map(x => h('th', {}, x))));
-const money2 = (v) => fmtNum(v, Number.isInteger(+v) ? 0 : 2);
+// DEF-013: money2 بتتبع نفس صيغة moneyC — بتضيف العملة بس لو اتبعتلها (الجداول اللي عمودها «العملة» مش بتكررها)
+const money2 = (v, cur) => fmtNum(v, Number.isInteger(+v) ? 0 : 2) + (cur === undefined || cur === null || cur === '' ? '' : '\u00A0' + curLabel(cur));
 function getPos() {
   return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error(GEO_NOSUPPORT));
     navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }), (e) => no(new Error(e.code === 1 ? 'لازم تسمح للنظام يعرف موقعك (اللوكيشن) عشان يسجّل الحضور والانصراف. فعّله من إعدادات المتصفح وجرّب تاني.' : 'تعذر تحديد موقعك. اتأكد إن اللوكيشن شغال وجرّب تاني.')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); });
@@ -14140,7 +14146,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // ===== 2026-12-07 (محمد — 74450760 + رد 74474946): بلوك الدفع =====
   // الإجمالي = قيمة الشحنة من الحاسبة. العهدة يدخلها العميل، والباقي عند التفريغ = الإجمالي − العهدة.
   // المبلغ المدفوع وقت التفريغ = اللي اتدفع فعلاً (ممكن يساوي الباقي أو أقل). آجل/قسط للعميل الموثوق بس.
-  const payMoney = (n) => fmtNum(Math.round(n)) + ' ج.م';
+  const payMoney = (n) => fmtNum(Math.round(n)) + '\u00A0' + curLabel();   // DEF-013
   const payNum = (el) => { const v = String((el && el.value) || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); return v && +v > 0 ? +v : 0; };
   const custodyIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'مثال: 5000' });
   // UI-128: مش في فورم الإنشاء — التصفية الفعلية عند التفريغ بتتسجل في خطوة التفريغ (payplan.js).
@@ -17868,7 +17874,7 @@ async function portalWallet() {
   const box = h('div', {});
   portalShell('wallet', h('h1', { class: 'dz-h1' }, 'محفظتي'), box);
   const err = h('div', { class: 'err' });
-  const money = (n) => (n == null ? '—' : Number(n).toLocaleString('ar-EG') + ' ج.م');
+  const money = (n) => (n == null ? '—' : Number(n).toLocaleString('ar-EG') + '\u00A0' + curLabel());
   const head = h('div', { class: 'panel' });
   const movesBox = h('div', { class: 'panel' });
   const pendBox = h('div', { class: 'panel' });
