@@ -31,6 +31,15 @@ t('٧) مفيش قراءة domV خام في جسم الإرسال', raw === 0, '
 // الوزن كمان
 t('٨) قراءة الوزن بتفضّل الموديل', /const _valOf = \(nm, el\) => \{[\s\S]{0,260}wizModel\[nm\]/.test(src));
 t('٩) التأمين من الموديل مش من الـDOM', /String\(insPicked \|\| domV\('ins_type'/.test(src));
+// REVIEW-SHOWS-ALL-REQUIRED (١ يناير ٢٠٢٧): نفس المرض في المراجعة — الدولة والمنفذ والحامل الجمركي
+//   كانوا غايبين عنها خالص. المراجعة بقت بتقراهم من الموديل، وحارس مستقل بيعدّ الحقول الإجبارية
+//   على السيرفر ويقارنها باللي ظاهر في المراجعة (test/REVIEW-SHOWS-ALL-REQUIRED.test.js).
+{ const ri = src.indexOf('const reviewNodes = () => {'), rj = src.indexOf('const syncDates = ', ri);
+  const review = ri > 0 && rj > ri ? src.slice(ri, rj) : '';
+  t('١١) المراجعة بتقرا الدولة والمنفذ والحامل من الموديل (mv)', ['country', 'customs_port', 'customs_bearer'].every((k) => review.indexOf("mv('" + k + "'") > 0));
+  t('١٢) مفيش قراءة domV للحقول الدولية في المراجعة', ['country', 'customs_port', 'customs_bearer'].every((k) => review.indexOf("domV('" + k + "'") < 0));
+  t('١٣) حارس REVIEW-SHOWS-ALL-REQUIRED موجود', require('fs').existsSync(require('path').join(__dirname, 'REVIEW-SHOWS-ALL-REQUIRED.test.js'))); }
+
 t('١٠) الحقول الدولية بتتقرا بـmv في الجسم', /mv\('country'|'country'/.test(body) || /for \(const k of \[[^\]]*'country'/.test(body));
 
 console.log('\nWIZARD-SUBMIT-READS-MODEL-NOT-DOM: ' + pass + ' ✓ / ' + fail + ' ✗');
