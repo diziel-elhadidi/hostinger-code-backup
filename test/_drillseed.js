@@ -12,6 +12,25 @@ const fs = require('node:fs'); const path = require('node:path');
 const DRILL_ROOT = process.env.DZ_DRILL_ROOT || '/home/u203575446/domains/test.diziel.app';
 const TEMPLATE = path.join(DRILL_ROOT, 'restore-drill-seed-template.db');
 const MAX_TEMPLATE_AGE_MS = 60 * 60 * 1000;
+// DRILL-SCHEMA-PARITY (١ يناير ٢٠٢٧، أمر main): prod-schema-1226.sql أنقص من برود (٤٣ عمود في operations
+// و٨٥ جدول)، فكل التيستات كانت بتثبت على سكيما مش زي برود. القالب بيتكمّل من بصمة برود
+// (schema-cols.json عن طريق schemaboot)، والتحقق يفشل — مش بيحذّر — لو التعادد مش مطابق.
+const PROD_PARITY = { tables: 679, operations_columns: 306 };
+function completeFromProdFingerprint(file) {
+  const db = openDb(file);
+  if (!db) return { ok: false, reason: 'node:sqlite غير متاح' };
+  try {
+    try { require('../schemaboot').applyOn(db); }
+    catch (e) { return { ok: false, reason: 'schemaboot: ' + ((e && e.message) || e) }; }
+    const tables = db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().c;
+    const ops = db.prepare('PRAGMA table_info("operations")').all().map((r) => r.name);
+    return {
+      ok: tables >= PROD_PARITY.tables && ops.length >= PROD_PARITY.operations_columns,
+      tables: tables, operations_columns: ops.length,
+      want_tables: PROD_PARITY.tables, want_operations_columns: PROD_PARITY.operations_columns,
+    };
+  } finally { try { db.close(); } catch (e) { } }
+}
 
 // أعمدة البيانات الشخصية — بالاسم، مش بالنوع، ومحددة عشان ما نكسرش أعمدة منطق
 const PII = /^(name|full_name|client_name|party_name|driver_name|customer_name|contact_person|contact_name|owner_name|supplier_name|employee_name|payee|username_display)$|^(phone|phone2|mobile|whatsapp|tel|telephone|contact_phone)$|^(email|email2|contact_email)$|^(address|address_line|street|district|city|governorate|region|postal_code)$|^(national_id|nid|passport_no|passport|license_no|license_number|plate_no|plate|iban|account_no|card_no|tax_id|cr_no)$|^(filename|original_name|extracted_text)$/i;
@@ -215,6 +234,9 @@ function ensureTemplate(opts) {
   let r = buildFromTestSchema(TEMPLATE);
   if (!r.ok || !fs.existsSync(TEMPLATE)) r = buildFromSchema(TEMPLATE);
   if (!r.ok || !fs.existsSync(TEMPLATE)) return { template: null, reason: r.reason || 'فشل بناء القالب' };
+  // تكملة من بصمة برود + تعادد صارم: أقل من برود = مفيش قالب يتسلّم
+  const _parity = completeFromProdFingerprint(TEMPLATE);
+  if (!_parity.ok) { try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) { } return { template: null, reason: 'SCHEMA_PARITY_FAILED ' + JSON.stringify(_parity) }; }
   try { fs.writeFileSync(TEMPLATE + ".migrations", (MIGRATIONS_TAG + "|" + testSchemaTag())); } catch (e) {}
   return { template: TEMPLATE, source: 'prod-schema-1226.sql + ' + MIGRATIONS.join(','), empty: true, rows: r.rows, tables: tableCount(TEMPLATE) };
 }
@@ -230,4 +252,4 @@ function seedDrill(dd, template) {
 
 function dropTemplate() { try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {} }
 
-module.exports = { ensureTemplate, buildFromSchema, buildFromTestSchema, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, SCHEMA_FILE, DRILL_ROOT, MIGRATIONS, MIGRATIONS_TAG };
+module.exports = { ensureTemplate, buildFromSchema, buildFromTestSchema, seedDrill, dropTemplate, latestBackup, tableCount, scrub, completeFromProdFingerprint, PROD_PARITY, TEMPLATE, SCHEMA_FILE, DRILL_ROOT, MIGRATIONS, MIGRATIONS_TAG };
