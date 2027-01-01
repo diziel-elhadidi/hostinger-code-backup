@@ -1326,7 +1326,7 @@ function home(u, q) {
     out.account_docs_exempt_reason = _pds ? String(_pds.exempt_reason || '') : '';
   } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1240' }); out.account_docs_missing = []; out.account_docs_missing_ar = []; out.account_docs_pct = null; out.account_docs_exempt = false; out.account_docs_exempt_reason = ''; }
   out.dwell = { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) };
-  if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1242' }); out.agents = []; } }
+  if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1242' }); out.agents = []; } }
   if (perms.accounts) out.account = { currency: K.BASE, fx: (p._fx || []).map(x => ({ cur: x.cur, invoiced: x.invoiced, paid: x.paid, balance: x.balance, overdue: x.overdue, pending: x.pending ?? null })), invoiced: p.invoiced, paid: p.paid, balance: p.balance, overdue: p.overdue, pending: p.pending ?? null, direction: kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), credit_days: p.credit_days ?? null };
   if (kind === 'owner' && perms.accounts) {
     try {
@@ -1356,6 +1356,9 @@ function home(u, q) {
         const mon = c.today.slice(0, 7);
         return { rows: ex.slice(0, 40).map(e => ({ code: e.code, date: e.date || null, category: e.category || '', amount: e.amount == null ? null : e.amount, details: e.details || '', status: e.status || '', method: e.method || '', proof_id: withProof.get(e.code) || null })), month_total: ex.filter(e => String(e.date || '').startsWith(mon)).reduce((a, e) => a + (+e.amount || 0), 0), total: ex.reduce((a, e) => a + (+e.amount || 0), 0), count: ex.length };
       } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1271' }); return { rows: [], month_total: 0, total: 0, count: 0 }; } })(),
+      // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صور الزوايا الناقصة — للعربيات اللي لسه في المراجعة بس
+      // (المعتمدة مالهاش لازمة نعدّد صورها في كل فتحة للبوابة، والحساب بيتعمل مرة واحدة لكل عربية معلّقة).
+      photos: (() => { try { if (require('./approvalstate').isApproved(t)) return null; const g = require('./truckphotos').gaps(t.code, 'trucks'); return { complete: !!g.complete, have: (g.have || []).length, missing: g.missing || [], missing_keys: g.missing_keys || [], percent: g.percent }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:truck-photos' }); return null; } })(),
       trailer_log: (() => { try { return D.db.prepare("SELECT at,user,action,detail FROM audit WHERE entity='trucks' AND code=? AND action IN ('truck_trailer_link','truck_trailer_unlink','trailer_move') ORDER BY id DESC LIMIT 10").all(t.code).map(r => ({ at: r.at, user: r.user, action: r.action, detail: r.detail })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1272' }); return []; } })() };
   });
   if (kind === 'supplier' || kind === 'owner') { try { out.fuel = FUEL.home(c, p, kind, perms); } catch (e) { console.error('fuel home:', e && e.message); } }
@@ -3716,7 +3719,12 @@ async function route(ctx) {
       // FLEET-PERM-SCOPE (٢٨ ديسمبر ٢٠٢٦ — أمر main، قرار محمد «الصلاحيات مقفولة افتراضيًا»):
       // `perms.fleet` يحرس **إضافة عربيات وسواقين** بس. مصروفات العربية وسقف المصروف
       // بيحرسهم **الملكية** (`ownsTruck`) — حارس بيمنع مالك من مصروف عربيته شلل مش أمان.
-      const _fleetAddOnly = ['trucks', 'drivers'].includes(p[1]) && !(p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || '')));
+      // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧ — أمر محمد «ابنيه»): صاحب العربية (المالك/المورد صاحب الحساب، مش عضو فريق)
+      //   بيسجّل عربيته بنفسه من غير منحة «الأسطول». قرار ٢٢ ديسمبر (إضافة عربية = منح صريح) كان بيمنع
+      //   صاحب العربية من تسجيل عربيته أصلًا، وده اللي محمد طلب فتحه. المنحة فضلت شرط للعضو (member)
+      //   ولأي إضافة تانية (سواقين · مستندات · مصروفات · ربط مقطورة).
+      const _selfTruckReg = p[1] === 'trucks' && !p[2] && x.perms.owner === true && x.perms.member !== true;
+      const _fleetAddOnly = ['trucks', 'drivers'].includes(p[1]) && !_selfTruckReg && !(p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || '')));
       if (_fleetAddOnly && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
       // OWNER-ONLY-403 (٢٨ ديسمبر ٢٠٢٦ — أمر main): وحدة الوقود ومصروفات العربية للمالك/المورد.
       // حساب عميل على أي مسار منهم بيرد **٤٠٣ صريح** — مش ٢٠٠ فاضي ولا سقوط على ٤٠٤،
@@ -3842,14 +3850,22 @@ async function route(ctx) {
         if (b.safety && typeof b.safety === 'object') bodyIn.safety = JSON.stringify(b.safety);
         if (poa === STG.POA_WAIT) bodyIn.approval_note = note;
         // UJ-OWNER-04: المالك بيتكتب owner1 (ملكية)، والمورد بيتكتب supplier — الاعتماد عند ديزل في الحالتين
-        const _onTruck = kind === 'owner' ? { owner1: party.code } : { supplier: party.code };
-        const { out } = ctx.prepare('trucks', Object.assign(bodyIn, _onTruck), actor, null, { source: 'تطبيق', allowFields: FIELDS });   // PORTAL-FAKE-STAFF-ROLE: القايمة الصريحة بتحمي
+        // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): العمود اللي بيتكتب هو **supplier**، وowner1 بيتزامن منه في
+        //   db.js (OWNER-DUAL-COLUMN-MERGE) — كتابة owner1 هنا كانت بتضيع مرتين: الحقل noform فـprepare()
+        //   بيتخطاه، وقاعدة الحقول (fieldgate) بتسمح بكتابته للإدارة بس. النتيجة كانت العربية تتسجل
+        //   **بلا مالك** وتضيع من حساب صاحبها — وده سبب «المالك مش قادر يسجل عربيته» بالظبط.
+        const _onTruck = { supplier: party.code };
+        const _allow = FIELDS.concat(['supplier']);
+        const { out } = ctx.prepare('trucks', Object.assign(bodyIn, _onTruck), actor, null, { source: 'تطبيق', allowFields: _allow });   // PORTAL-FAKE-STAFF-ROLE: القايمة الصريحة بتحمي
         let tl = null;
         if (hasTr) { const ID = require('./identity'); const k = ID.plateKey(tp); const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === k);
           if (ex && ex.supplier !== party.code) throw require('./msgs').err('TRAILER_TAKEN_BY_SUPPLIER', { trailer: tp }, bad);
           if (ex) tl = { code: ex.code };
           else tl = ctx.prepare('trailers', { plate: tp, supplier: party.code, type: g('trailer_type'), len_m: g('trailer_len') || null, axles: g('trailer_axles') || null, license_exp: g('trailer_exp') || null }, actor, null, { source: 'تطبيق', allowFields: ['plate','supplier','type','len_m','axles','license_exp'] }).out; }
         const code = D.tx(() => { let tcode = tl && tl.code; if (tl && !tl.code) tcode = D.insert('trailers', tl, u.username); if (tcode) out.trailer = tcode; const cc = D.insert('trucks', out, u.username);
+          // OWNER-SELF-TRUCK: عربية من غير صاحبها = سجل يتيم يضيع من حساب المالك ومايتلاقاش تاني. يضرب بدل ما يتسجل بصمت.
+          { const _chk = D.db.prepare('SELECT owner1, supplier FROM trucks WHERE code=?').get(cc) || {};
+            if (String(_chk.owner1 || '') !== party.code && String(_chk.supplier || '') !== party.code) throw bad('تعذر ربط العربية بحسابك — التسجيل اتلغى. جرّب تاني، ولو اتكرر كلّم الدعم.'); }
           D.audit(u.username, 'truck_create_portal', 'trucks', cc, { poa, trailer: tcode || null, areas: bodyIn.work_areas || null, kind }); return cc; });
         return send(res, 200, { code, poa_state: poa, poa_note: note }), true;
       }

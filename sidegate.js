@@ -43,6 +43,9 @@ const MAP = {
   'workorders': ['owner'],
   'insure-renewals': ['owner'],
   'truck-money': ['owner', 'agent'],
+  // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صور العربية بالزوايا — المالك يرفعها لعربيته.
+  //   الحارس الحقيقي جوه truckphotos.js (canUpload = ملكية الوحدة أو ستاف)، فالخريطة هنا بتفتح الشاشة بس.
+  'truck-photos': ['owner'],
   'agent-wa': ['agent'],
   'operations': ['driver'],
   'doc-view': ['driver', 'client'],

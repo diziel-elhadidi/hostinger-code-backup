@@ -315,7 +315,9 @@ async function route(ctx) {
       let def, row;
       if (portalAttach) {
         const ent = String(b.entity || ''), rc = String(b.code || '');
-        if (!['offers', 'operations'].includes(ent)) throw forbid('حساب البوابة يرفع صور على طلباته بس');
+        // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صورة على عربيته هو (زوايا العربية) — نفس فحص الملكية تحت.
+        //   النوع بيتثبّت «صورة» لحساب البوابة، فمفيش رفع PDF ولا مستندات من هنا.
+        if (!['offers', 'operations', 'trucks'].includes(ent)) throw forbid('حساب البوابة يرفع صور على طلباته وعربياته بس');
         const r0 = D.getRow(ent, rc); if (!r0) throw nf('السجل غير موجود');
         const pcode = String(u.party || ''); if (!pcode) throw nf('السجل غير موجود');
         const mine = [r0.client, r0.supplier, r0.owner1, r0.owner2].some(x => String(x || '') === pcode);
