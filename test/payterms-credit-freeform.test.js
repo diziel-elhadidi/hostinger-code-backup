@@ -38,7 +38,5 @@ ok(d && d.why === 'CREDIT_TERMS', 'شركة بآجل حر النص: بوابة �
 console.log('');
 if (fails) { console.log('FAILED — ' + fails + ' فحص'); process.exit(1); }
 console.log('OK payterms-credit-freeform — كل الفحوص خضراء');
-// TEST-HANGS-AFTER-PASS: الملف كان بيخلص فحوصه ويعلّق — مقبضان Socket من غير localAddress/remoteAddress
-// (اتقيسوا بـprocess._getActiveHandles بعد نهاية الفحوص). المقابض مش من الملف: مفيش setInterval/setTimeout/listen
-// فيه، وجايين من موديول بيتحمّل عبر الهارنس. مقفول بالإيد لحد ما مصدرهم يبان — يتشال السطر ده وقتها.
-process.exit(fails ? 1 : 0);
+// TEST-HANGS-AFTER-PASS (C-TEST-HANGS-AFTER-PASS · ١ يناير ٢٠٢٧): السبب كان تايمرات startBackground مش unref
+// (tenders.js · sla.js · automation.js). اتصلحت، فالـprocess.exit اليدوي اتشال والملف بيخرج لوحده.
