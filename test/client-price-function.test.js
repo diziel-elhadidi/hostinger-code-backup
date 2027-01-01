@@ -7,6 +7,12 @@
 //   (مصاريف تحميل/تفريغ · عطلة تحميل/تفريغ) وكل واحد «على مين»: العميل / المالك / ديزل.
 //   وأرقامه المرجعية: عميل ٧١٬٩٥٥ · مورد ٤٩٬٥٠٠ · تأمين ١٬٥٠٠ · ضريبة ١٠٬٠٧٤ · ديزل+الوكيل ١٠٬٨٨١.
 //
+// ⚠️ ١ يناير ٢٠٢٧ — **تحديث توقعات على القاعدة المقفولة `RULE-MONEY-MODEL-FINAL` (١ يناير ٢٠٢٧، ٣:٠٧ ص)**،
+//   اللي حلّت موديل ٢٨ ديسمبر: العميل = النولون + ٣٪ إداري + المصاريف (مفيش gross-up) · المالك = ٨٠٪ × النولون
+//   · التأمين ١٣٪ أو القسط المكتوب · الوكيل ٢٪ من النولون. **صفر تعديل كود** — التوقعات بس اللي كانت على الموديل القديم.
+//   كل بلوك تحت متحدَّث فيه كومنت بيقول القاعدة والتاريخ. البلوكات اللي لسه على أرقام العمولة القديمة **متعلّقة**
+//   لحد ما معنى `commission_amt` يتحدد (سؤال مفتوح عند main) — مكتوب عندها «معلّق».
+//
 //   node test/client-price-function.test.js
 // ============================================================================
 const path = require('node:path');
@@ -35,16 +41,21 @@ const p1 = CP.buildPrice(REF, { operation: 'OP-REF', client: 'CL-REF' });
 ok(p1.ok === true, '(١) الدالة حسبت النقلة المرجعية', p1.warnings);
 ok(p1.supplier_price === 48000, '(١) سعر المورد ٤٨٬٠٠٠', p1.supplier_price);
 // ٢٨ ديسمبر (قرار محمد عبر main): الأساس = سعر العميل المتفق، ومفيش سعر متفق هنا ⇒ gross-up
+// معلّق: قيمة العمولة نفسها — معنى `commission_amt` لسه سؤال مفتوح عند main (النولون ناقص الوكيل؟ ٨٪ × النولون؟).
 ok(p1.commission === 12488.75, '(١) عمولة ديزل ٢٠٪ × سعر العميل المبني ٦٢٬٤٤٣٫٧٥ = ١٢٬٤٨٨٫٧٥', p1.commission);
-ok(p1.client_price === 62443.75, '(١) gross-up: (مورد ٤٨٬٠٠٠ + طريق ٥٠٠ + إداري ٣٪) ÷ ٠٫٨ = ٦٢٬٤٤٣٫٧٥', p1.client_price);
-ok(p1.admin === 0 && p1.admin_included_in_price === true, '(١) الإداري جوّه السعر المبني (مفيش سطر زيادة)', { admin: p1.admin, inc: p1.admin_included_in_price });
-ok(p1.invoice_before_vat === 62443.75, '(١) الفاتورة قبل الضريبة = سعر العميل المبني', p1.invoice_before_vat);
-ok(p1.vat === 8952.13, '(١) الضريبة ١٤٪ على (٦٢٬٤٤٣٫٧٥ + تأمين ١٬٥٠٠) = ٨٬٩٥٢٫١٣', p1.vat);
-ok(p1.total === 71395.88, '(١) إجمالي اللي العميل بيدفعه = ٧١٬٣٩٥٫٨٨', p1.total);
+// ١ يناير ٢٠٢٧ (RULE-MONEY-MODEL-FINAL): النولون = مورد ٤٨٬٠٠٠ ÷ ٠٫٨ = ٦٠٬٠٠٠ (المالك ٨٠٪ × ٦٠٬٠٠٠ = ٤٨٬٠٠٠ = سعر المورد),
+//   والإداري ٣٪ سطر فوق السعر مش جوّاه، والضريبة على (النولون + الإداري) — التأمين مش في وعاء الضريبة.
+ok(p1.client_price === 60000, '(١) النولون: ٤٨٬٠٠٠ ÷ ٠٫٨ = ٦٠٬٠٠٠ (مفيش gross-up للمصاريف)', p1.client_price);
+ok(p1.admin === 1785 && p1.admin_included_in_price === false, '(١) الإداري ٣٪ × ٥٩٬٥٠٠ = ١٬٧٨٥ سطر فوق السعر', { admin: p1.admin, inc: p1.admin_included_in_price });
+ok(p1.invoice_before_vat === 61785, '(١) الفاتورة قبل الضريبة = ٦٠٬٠٠٠ + إداري ١٬٧٨٥ = ٦١٬٧٨٥', p1.invoice_before_vat);
+ok(p1.vat === 8649.9, '(١) الضريبة ١٤٪ × ٦١٬٧٨٥ = ٨٬٦٤٩٫٩٠', p1.vat);
+ok(p1.total === 70434.9, '(١) إجمالي اللي العميل بيدفعه = ٧٠٬٤٣٤٫٩٠', p1.total);
 ok(p1.owner_share === 'supplier_price' && p1.owner_take === 48000, '(١) المالك بياخد سعر المورد بالظبط ٤٨٬٠٠٠ (قرار 282143390)', { s: p1.owner_share, t: p1.owner_take });
-ok(p1.dizel_and_agent === 12943.75, '(١) ديزل + الوكيل = ٦٢٬٤٤٣٫٧٥ − ٤٨٬٠٠٠ − ١٬٥٠٠ = ١٢٬٩٤٣٫٧٥', p1.dizel_and_agent);
-const sum8 = r2(p1.supplier_price + 500 + p1.commission + 1455 + p1.vat);   // ١٤٥٥ = الإداري ٣٪ على (المورد + الطريق) — جوّه الـgross-up
-ok(sum8 === p1.total, '(١) المعادلة بتقفل: مورد + طريق + عمولة (والديزل جوّاه) + ضريبة = الإجمالي', { sum8, total: p1.total });
+ok(p1.dizel_and_agent === 13785, '(١) ديزل + الوكيل = ٦٠٬٠٠٠ − ٤٨٬٠٠٠ + إداري ١٬٧٨٥ = ١٣٬٧٨٥', p1.dizel_and_agent);
+// الإقفال على القاعدة المقفولة: نصيب المالك + ديزل/الوكيل + الضريبة = إجمالي اللي العميل بيدفعه.
+//   (قبل كده كان بيجمع مورد + طريق + عمولة + إداري ثابت ١٤٥٥ — أرقام الموديل القديم.)
+const sum8 = r2(p1.owner_take + p1.dizel_and_agent + p1.vat);
+ok(sum8 === p1.total, '(١) المعادلة بتقفل: مالك ٤٨٬٠٠٠ + ديزل/وكيل ١٣٬٧٨٥ + ضريبة ٨٬٦٤٩٫٩٠ = ٧٠٬٤٣٤٫٩٠', { sum8, total: p1.total });
 
 // ---------------------------------------------------------------------------
 // ٢) أرقام محمد المرجعية (282143390) — الضريبة جوه الإجمالي
@@ -57,19 +68,22 @@ ok(v.base === 61881 && r2(v.total - v.vat) === 61881, '(٢) الوعاء ٦١٬�
 const vEx = CP.vatSplit(61881, 0.14, 'exclusive');
 ok(r2(vEx.vat) === 8663.34 && r2(vEx.total) === 70544.34, '(٢) بالحساب التاني (ضريبة فوق اللي قبلها): ضريبة ٨٬٦٦٣ وإجمالي ٧٠٬٥٤٤ — جاهز للفحص لما يرد', { vat: vEx.vat, total: vEx.total });
 const pIncl = CP.buildPrice(REF, { operation: 'OP-REF', client: 'CL-REF', vat_mode: 'inclusive' });
-ok(pIncl.vat === 10409.45 && pIncl.total === 74353.2, '(٢) نفس النقلة المرجعية بوضع الضريبة الجوّه: (٦٢٬٤٤٣٫٧٥ + تأمين ١٬٥٠٠) ÷ ٠٫٨٦ = ٧٤٬٣٥٣٫٢ وضريبة ١٠٬٤٠٩٫٤٥', { vat: pIncl.vat, total: pIncl.total });
+// ١ يناير ٢٠٢٧ (RULE-MONEY-MODEL-FINAL): وضع الضريبة جوّه على ٦١٬٧٨٥ ⇒ ٦١٬٧٨٥ ÷ ٠٫٨٦ = ٧١٬٨٤٣٫٠٢ وضريبة ١٠٬٠٥٨٫٠٢.
+ok(pIncl.vat === 10058.02 && pIncl.total === 71843.02, '(٢) وضع الضريبة جوّه: ٦١٬٧٨٥ ÷ ٠٫٨٦ = ٧١٬٨٤٣٫٠٢ وضريبة ١٠٬٠٥٨٫٠٢', { vat: pIncl.vat, total: pIncl.total });
 
 // ---------------------------------------------------------------------------
 // ٣) التأمين كمعامل: سطر صريح بدل مدفون
 // ---------------------------------------------------------------------------
 const p2 = CP.buildPrice(REF, { operation: 'OP-REF', client: 'CL-REF', insurance_mode: 'line' });
-ok(p2.client_price === 64375, '(٣) التأمين سطر صريح: سعر العميل = (٤٨٬٠٠٠ + ٥٠٠ + ١٬٥٠٠ + إداري) ÷ ٠٫٨ = ٦٤٬٣٧٥', p2.client_price);
+// ١ يناير ٢٠٢٧ (RULE-MONEY-MODEL-FINAL): التأمين (١٣٪ أو القسط المكتوب) بيتخصم من نصيب ديزل، مش بيعمل gross-up لسعر العميل ⇒ ٦٠٬٠٠٠ في الحالتين.
+ok(p2.client_price === 60000, '(٣) التأمين سطر صريح: سعر العميل ما بيتغيّرش — ٦٠٬٠٠٠', p2.client_price);
 ok(p2.components.find((c) => c.key === 'insurance').mode === 'line', '(٣) وضع التأمين ظاهر في المكوّن', p2.components.find((c) => c.key === 'insurance'));
 
 // ---------------------------------------------------------------------------
 // ٤) نصيب المالك كمعامل (الافتراضي بقى سعر المورد، والقديم لسه موجود)
 // ---------------------------------------------------------------------------
 const p3 = CP.buildPrice(REF, { operation: 'OP-REF', client: 'CL-REF', owner_share: 'price_minus_commission' });
+// معلّق: نصيب المالك هنا بيتحسب من قيمة العمولة المعلّقة ⇒ يستنى نفس الجواب.
 ok(p3.owner_take === 49955, '(٤) بالوضع القديم نصيب المالك = ٦٢٬٤٤٣٫٧٥ − عمولة ١٢٬٤٨٨٫٧٥ = ٤٩٬٩٥٥', p3.owner_take);
 ok(p3.total === p1.total, '(٤) تغيير نصيب المالك مابيغيّرش سعر العميل', { a: p3.total, b: p1.total });
 
@@ -78,27 +92,30 @@ ok(p3.total === p1.total, '(٤) تغيير نصيب المالك مابيغيّ�
 // ---------------------------------------------------------------------------
 const BEAR = Object.assign({}, REF, { loading_fee: 300, unloading_fee: 200, loading_detention: 100, unloading_detention: 50 });
 const pClient = CP.buildPrice(BEAR, { operation: 'OP-B1', client: 'CL-1', bearers: { loading_fee: 'client', unloading_fee: 'client', loading_detention: 'client', unloading_detention: 'client' } });
-ok(pClient.client_price === 63280.63, '(٥) كلها على العميل: الـ٦٥٠ دخلت الـgross-up ⇒ ٦٣٬٢٨٠٫٦٣', pClient.client_price);
+// ١ يناير ٢٠٢٧ (RULE-MONEY-MODEL-FINAL + فصل المارّة في invoice-admin-not-twice-1229): المكوّنات على العميل
+//   بقت مارّة على الفاتورة، مش داخلة في سعر العميل ⇒ ٦٠٬٠٠٠ زي ما هو.
+ok(pClient.client_price === 60000, '(٥) كلها على العميل: سعر العميل ٦٠٬٠٠٠ والمكوّنات مارّة على الفاتورة', pClient.client_price);
 ok(pClient.owner_take === 48000 && pClient.client_borne === 650, '(٥) المالك لسه ٤٨٬٠٠٠ والعميل متحمّل ٦٥٠', { o: pClient.owner_take, c: pClient.client_borne });
 
 const pOwner = CP.buildPrice(BEAR, { operation: 'OP-B2', client: 'CL-2', bearers: { loading_fee: 'owner', unloading_fee: 'owner', loading_detention: 'owner', unloading_detention: 'owner' } });
-ok(pOwner.client_price === 62443.75, '(٥) كلها على المالك: سعر العميل مابيتغيّرش (٦٢٬٤٤٣٫٧٥)', pOwner.client_price);
+ok(pOwner.client_price === 60000, '(٥) كلها على المالك: سعر العميل مابيتغيّرش (٦٠٬٠٠٠)', pOwner.client_price);
 ok(pOwner.owner_take === 47350, '(٥) نصيب المالك ٤٨٬٠٠٠ − ٦٥٠ = ٤٧٬٣٥٠', pOwner.owner_take);
 ok(pOwner.dizel_and_agent === p1.dizel_and_agent, '(٥) ديزل مابيتأثرش بمكوّن على المالك', pOwner.dizel_and_agent);
 
 const pDizel = CP.buildPrice(BEAR, { operation: 'OP-B3', client: 'CL-3', bearers: { loading_fee: 'dizel', unloading_fee: 'dizel', loading_detention: 'dizel', unloading_detention: 'dizel' } });
-ok(pDizel.client_price === 62443.75 && pDizel.owner_take === 48000, '(٥) كلها على ديزل: سعر العميل والمالك زي ما هما', { c: pDizel.client_price, o: pDizel.owner_take });
+ok(pDizel.client_price === 60000 && pDizel.owner_take === 48000, '(٥) كلها على ديزل: سعر العميل والمالك زي ما هما', { c: pDizel.client_price, o: pDizel.owner_take });
 ok(pDizel.dizel_and_agent === r2(p1.dizel_and_agent - 650), '(٥) ديزل اتحمّلت ٦٥٠: نصيبها ١٠٬٣٤٣ − ٦٥٠ = ٩٬٦٩٣', pDizel.dizel_and_agent);
 
 const pMix = CP.buildPrice(BEAR, { operation: 'OP-B4', client: 'CL-4', bearers: { loading_fee: 'client', unloading_fee: 'owner', loading_detention: 'dizel', unloading_detention: 'owner' } });
 ok(pMix.client_borne === 300 && pMix.owner_borne === 250 && pMix.dizel_borne === 100, '(٥) مخلوط: عميل ٣٠٠ · مالك ٢٥٠ · ديزل ١٠٠', { c: pMix.client_borne, o: pMix.owner_borne, d: pMix.dizel_borne });
-ok(pMix.client_price === 62830 && pMix.owner_take === 47750, '(٥) سعر العميل ٦٢٬٨٣٠ ونصيب المالك ٤٧٬٧٥٠', { c: pMix.client_price, o: pMix.owner_take });
+ok(pMix.client_price === 60000 && pMix.owner_take === 47750, '(٥) سعر العميل ٦٠٬٠٠٠ ونصيب المالك ٤٧٬٧٥٠', { c: pMix.client_price, o: pMix.owner_take });
 
 // ---------------------------------------------------------------------------
 // ٦) المستوى الأول: افتراضي في الإعدادات
 // ---------------------------------------------------------------------------
 CP.setDefaults({ commission_pct: 0.15 }, { username: 'owner' });
 const p4 = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-REF', client: 'CL-REF' });
+// معلّق: أولوية الإعدادات/العميل/النقلة لسه بتتنفّذ في الكود، بس الرقم بيتحدد من موديل العمولة المعلّق.
 ok(p4.commission === 8815.59 && p4.components.find((c) => c.key === 'commission').source === 'settings', '(٦) افتراضي الإعدادات: ١٥٪ × السعر المبني ٥٨٬٧٧٠٫٥٩ = ٨٬٨١٥٫٥٩ ومصدره settings', p4.commission);
 
 // ---------------------------------------------------------------------------
@@ -118,7 +135,8 @@ CP.setOverride('trip', 'OP-REF', 'road', 900, 'رسوم طريق فعلية', { 
 const p6 = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-REF', client: 'CL-REF' });
 ok(p6.commission === 2650.89 && p6.components.find((c) => c.key === 'commission').source === 'trip', '(٨) تجاوز النقلة: ٥٪ × ٥٣٬٠١٧٫٨٩ = ٢٬٦٥٠٫٨٩ ومصدره trip', p6.commission);
 ok(p6.components.find((c) => c.key === 'road').value === 900, '(٨) تجاوز الطريق على النقلة = ٩٠٠ فوق مدخل النقلة ٥٠٠', p6.components.find((c) => c.key === 'road'));
-ok(p6.client_price === 53017.89, '(٨) سعر العميل بالاتنين (طريق ٩٠٠ ونسبة ٥٪): ٥٣٬٠١٧٫٨٩', p6.client_price);
+// ١ يناير ٢٠٢٧: رسوم الطريق مارّة على الفاتورة، مش بترفع سعر العميل ⇒ ٦٠٬٠٠٠.
+ok(p6.client_price === 60000, '(٨) سعر العميل مع طريق ٩٠٠ ونسبة ٥٪: ٦٠٬٠٠٠ (الطريق مارّ)', p6.client_price);
 const p6b = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-OTHER', client: 'CL-REF' });
 ok(p6b.commission === 5550.56, '(٨) نقلة تانية لنفس العميل لسه على تجاوز العميل (٥٬٥٥٠٫٥٦)', p6b.commission);
 CP.clearOverride('trip', 'OP-REF', 'commission_pct', { username: 'owner' });
@@ -152,7 +170,8 @@ if (ao) {
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٣٧): النقلة دي سعرها مكتوب بإيد ⇒ مسار hand_price، والعمولة على السعر المكتوب.
   // بنمرّر نفس اللي compute بيمرّره (hand_price = نولون العميل) عشان نقارن نفس المسار.
   const built = CP.fromOperation(Object.assign({}, ao, { hand_price: r2(30 * 2000) }), {});
-  ok(built.supplier_price === 48000 && built.commission === 12000, '(١١) المحوّل بياخد نفس مدخلات النقلة: مورد ٤٨٬٠٠٠ وعمولة ١٢٬٠٠٠ (على السعر المكتوب)', { s: built.supplier_price, c: built.commission });
+  // معلّق: نفس سؤال العمولة (الرقم ١٢٬٠٠٠ من الموديل القديم).
+ok(built.supplier_price === 48000 && built.commission === 12000, '(١١) المحوّل بياخد نفس مدخلات النقلة: مورد ٤٨٬٠٠٠ وعمولة ١٢٬٠٠٠ (على السعر المكتوب)', { s: built.supplier_price, c: built.commission });
   // بعد الربط (قرار محمد 282180975): المسار والدالة لازم يطلعوا نفس الرقم بالظبط
   const gapFare = r2(ao.client_price - built.client_price);
   ok(gapFare === 0, '(١١) بعد الربط: سعر العميل من compute = سعر العميل من الدالة (فرق صفر)', gapFare);
@@ -175,7 +194,7 @@ if (bo) {
   ok(bo.loading_fee === 300 && bo.unloading_fee === 200 && bo.loading_detention === 100 && bo.unloading_detention === 50, '(١٢) الأربع خانات موجودة على النقلة بقيمها', { l: bo.loading_fee, u: bo.unloading_fee, ld: bo.loading_detention, ud: bo.unloading_detention });
   const bb = CP.fromOperation(bo, {});
   ok(bb.client_borne === 300 && bb.owner_borne === 250 && bb.dizel_borne === 100, '(١٢) المحوّل بيقرا المتحمّل من النقلة: عميل ٣٠٠ · مالك ٢٥٠ · ديزل ١٠٠', { c: bb.client_borne, o: bb.owner_borne, d: bb.dizel_borne });
-  ok(bb.client_price === 62830, '(١٢) سعر العميل = ٦٢٬٨٣٠ (اللي على العميل بس دخل الـgross-up)', bb.client_price);
+  ok(bb.client_price === 60000, '(١٢) سعر العميل = ٦٠٬٠٠٠ (اللي على العميل مارّ على الفاتورة)', bb.client_price);
   ok(bb.owner_take === 47750, '(١٢) نصيب المالك = ٤٨٬٠٠٠ − ٢٥٠ = ٤٧٬٧٥٠', bb.owner_take);
 }
 
@@ -227,7 +246,8 @@ if (fo) {
   ok(fo.client_price_source === 'hand_price', '(١٤) المصدر مسجّل hand_price (سعر مكتوب بإيد — مفيش مكوّنات)', fo.client_price_source);
   // ٢٨ ديسمبر (قرار main ٤:٤٤): النولون المكتوب + الإضافات (بياتات ١٬٠٠٠ + طريق ٥٠٠) — والعمولة جوّه النولون
   ok(r2(fo.client_price) === r2(written + 1000 + 500), '(١٤) سعر العميل = النولون المكتوب ٦٠٬٠٠٠ + إضافات ١٬٥٠٠ = ٦١٬٥٠٠', { got: fo.client_price, want: r2(written + 1500) });
-  ok(r2(fo.commission_amt) === r2(written * 0.20), '(١٤) العمولة ٢٠٪ من السعر المكتوب = ١٢٬٠٠٠ جوّه السعر', fo.commission_amt);
+  // معلّق: نفس سؤال العمولة — الفعلي ٦٠٬٢٧٠ = النولون − الوكيل، ومعناه محتاج قرار.
+ok(r2(fo.commission_amt) === r2(written * 0.20), '(١٤) العمولة ٢٠٪ من السعر المكتوب = ١٢٬٠٠٠ جوّه السعر', fo.commission_amt);
 }
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
