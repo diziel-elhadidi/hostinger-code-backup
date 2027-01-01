@@ -18205,6 +18205,13 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "ledger_code",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "invoices": [

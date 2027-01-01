@@ -68,7 +68,9 @@ CREATE TABLE IF NOT EXISTS invoice_payments (
   method TEXT,
   reference TEXT,
   note TEXT,
-  received_by TEXT
+  received_by TEXT,
+  -- ١ يناير ٢٠٢٧: كود قيد التحصيل في دفتر اليومية — من غيره الإلغاء ما كانش يعرف يلغي القيد
+  ledger_code TEXT
 );
 CREATE TABLE IF NOT EXISTS invoice_counters (
   scope TEXT PRIMARY KEY,
@@ -601,11 +603,57 @@ function migrateVoids() {
     if (!cols.includes('voided_by')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_by TEXT');
     if (!cols.includes('void_reason')) db.exec('ALTER TABLE invoice_payments ADD COLUMN void_reason TEXT');
     if (!cols.includes('idem_key')) db.exec('ALTER TABLE invoice_payments ADD COLUMN idem_key TEXT');
+    // ١ يناير ٢٠٢٧ (عيب فلوس على برود): اعتماد إلغاء الدفعة كان بيسيب قيد الـledger حي.
+    //   payment_receipts بيحتفظ بـledger_code عشان يقدر يلغي القيد؛ invoice_payments ماكانش بيحتفظ بيه.
+    if (!cols.includes('ledger_code')) db.exec('ALTER TABLE invoice_payments ADD COLUMN ledger_code TEXT');
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_pay_idem ON invoice_payments(invoice_no, idem_key) WHERE idem_key IS NOT NULL");
     db.exec("CREATE TABLE IF NOT EXISTS invoice_payment_voids (id INTEGER PRIMARY KEY AUTOINCREMENT, payment_id INTEGER NOT NULL, invoice_no TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'معلق', requested_by TEXT, requested_at TEXT, decided_by TEXT, decided_at TEXT, decision_note TEXT)");
+    backfillPaymentLedgerCodes();
     _voidMig = true;
   } catch (e) { console.error('migrateVoids:', e && e.message); }
 }
+// ١ يناير ٢٠٢٧ — ربط الدفعة بقيدها في الدفتر (عيب: اعتماد الإلغاء ما كانش بيلغي القيد).
+// القيد اللي بيكتبه مسار الدفعة نفسه: type='تحصيل من عميل'، وملاحظاته فيها «دفعة على الفاتورة <الرقم>».
+// المطابقة بتربط صف قديم بقيده **لو كان القيد وحيد** — أكتر من واحد = غموض، وما بنختارش بالبركة.
+const PAY_LEDGER_TYPE = 'تحصيل من عميل';
+function payLedgerCandidates(payId, invoiceNo, party, amount, at) {
+  return db.prepare(
+    "SELECT l.code FROM ledger l WHERE l.type=? AND COALESCE(l.party,'')=COALESCE(?,'') AND ROUND(COALESCE(l.net,0),2)=ROUND(?,2)" +
+    " AND COALESCE(l.date,'')=? AND COALESCE(l.notes,'') LIKE ?" +
+    " AND NOT EXISTS (SELECT 1 FROM invoice_payments p2 WHERE p2.id<>? AND COALESCE(p2.ledger_code,'')=l.code)"
+  ).all(PAY_LEDGER_TYPE, party, amount, String(at || '').slice(0, 10), '%دفعة على الفاتورة ' + invoiceNo + '%', Number(payId) || 0);
+}
+function backfillPaymentLedgerCodes() {
+  const out = { linked: 0, ambiguous: 0, scanned: 0 };
+  try {
+    // الدفتر بيسجل تحصيلات الفواتير من ١٩ ديسمبر ٢٠٢٦ — اللي قبل كده مفيش له قيد يتلغي.
+    const rows = db.prepare("SELECT p.id, p.invoice_no, p.amount, p.at, i.party_code FROM invoice_payments p LEFT JOIN invoices i ON i.invoice_no=p.invoice_no WHERE COALESCE(p.ledger_code,'')='' AND COALESCE(p.at,'')>='2026-12-19' LIMIT 2000").all();
+    out.scanned = rows.length;
+    const upd = db.prepare('UPDATE invoice_payments SET ledger_code=? WHERE id=?');
+    for (const r of rows) {
+      const c = payLedgerCandidates(r.id, r.invoice_no, r.party_code, r.amount, r.at);
+      if (c.length === 1) { upd.run(String(c[0].code), Number(r.id)); out.linked++; }
+      else if (c.length > 1) out.ambiguous++;
+    }
+  } catch (e) { try { console.error('backfillPaymentLedgerCodes: ' + ((e && e.message) || e)); } catch (x) { /* console غير متاح */ } }
+  return out;
+}
+// بيرجّع {code} لو الدفعة مربوطة بقيد (أو اتربطت دلوقتي بمطابقة وحيدة)، {code:null} لو مفيش قيد أصلًا،
+// و{ambiguous:n} لو فيه أكتر من قيد محتمل — ساعتها الإلغاء بيتوقف بدل ما يختار غلط.
+function paymentLedgerCode(pay, invoiceNo) {
+  const cur = String((pay && pay.ledger_code) || '').trim();
+  if (cur) return { code: cur };
+  const inv = db.prepare('SELECT party_code FROM invoices WHERE invoice_no=?').get(invoiceNo) || {};
+  const c = payLedgerCandidates(pay.id, invoiceNo, inv.party_code, N(pay.amount), pay.at);
+  if (c.length === 1) {
+    const code = String(c[0].code);
+    db.prepare('UPDATE invoice_payments SET ledger_code=? WHERE id=?').run(code, Number(pay.id));
+    return { code, linked_now: true };
+  }
+  if (c.length > 1) return { code: null, ambiguous: c.length };
+  return { code: null };
+}
+
 migrateVoids();
 
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ١٢:٥٦ · بند ٥): الشيك بيقفل المستحق عند **التحصيل**، مش عند التسجيل.
@@ -1062,6 +1110,9 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
             is_test: Number(inv.is_test) ? 1 : 0,
             notes: ('دفعة على الفاتورة ' + inv.invoice_no + (excess > 0 ? ' — زيادة ' + excess + ' رصيد دائن' : '') + (b && b.note ? ' · ' + String(b.note).slice(0, 120) : '')).slice(0, 400),
           }, u.username);
+          // ١ يناير ٢٠٢٧: كود القيد بيتحفظ على الدفعة — الإلغاء بيلاقي القيد بيه ويلغيه (زي payment_receipts.ledger_code).
+          const _lgCode = String((_lg && (_lg.code || _lg)) || '');
+          if (_lgCode) db.prepare('UPDATE invoice_payments SET ledger_code=? WHERE id=?').run(_lgCode, id);
           audit(u.username, 'invoice_payment_ledger', inv.invoice_no, { ledger: _lg, amount: applied });
         } catch (e) { try { audit(u.username, 'invoice_payment_ledger_fail', inv.invoice_no, { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} throw e; }
         if (excess > 0) creditOut = addCredit({ party: inv.party_code, cur: inv.currency, amount: excess, source: 'دفعة زيادة', ref: inv.invoice_no, user: u, note: 'زيادة على المتبقي في ' + inv.invoice_no });
@@ -1126,18 +1177,37 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
         if (String(pay.voided_at || '')) throw bad('الدفعة ملغية بالفعل');
         db.prepare('UPDATE invoice_payments SET voided_at=?, voided_by=?, void_reason=? WHERE id=?')
           .run(now(), u.username, String(v.reason || '').slice(0, 300), Number(pay.id));
+        // ١ يناير ٢٠٢٧ (عيب فلوس على برود): الإلغاء لازم يعكس قيد التحصيل اللي اتكتب وقت الدفعة —
+        //   قبل كده القيد كان بيفضل حي: كشف حساب العميل يقول اتحصّل والفاتورة تقول مستحق.
+        //   جوّه نفس المعاملة: لو القيد مش موجود أو الكتابة فشلت، الإلغاء كله بيرجع.
+        const _lgr = paymentLedgerCode(pay, no);
+        if (_lgr.ambiguous) throw bad('فيه ' + _lgr.ambiguous + ' قيود في الدفتر تنطبق على دفعة الفاتورة ' + no + ' ومش عارف أختار — راجع الدفتر واربط القيد بالدفعة قبل الإلغاء');
+        let ledgerOut = null;
+        if (_lgr.code) {
+          const _lrow = db.prepare("SELECT code, COALESCE(void,'') AS v FROM ledger WHERE code=?").get(_lgr.code);
+          if (!_lrow) throw bad('قيد الدفعة (' + _lgr.code + ') مش موجود في دفتر اليومية — الإلغاء اتوقف عشان الكشف والفاتورة يفضلوا متطابقين');
+          const _already = String(_lrow.v).trim() === 'نعم';
+          if (!_already) db.prepare("UPDATE ledger SET void='نعم', notes=COALESCE(notes,'')||' — ملغى: '||? WHERE code=?").run(String(v.reason || '').slice(0, 300), _lgr.code);
+          ledgerOut = { code: _lgr.code, already_void: _already, linked_now: !!_lgr.linked_now };
+        } else {
+          // دفعة قديمة قبل ما الدفتر يسجل تحصيلات الفواتير (قبل ١٩ ديسمبر ٢٠٢٦) — مفيش قيد يتلغي، وبنكتبها صريحة في السجل.
+          ledgerOut = { code: null, no_ledger: true };
+        }
         const left = outstandingOf(db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(no));
         db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(no);
         // سطر سجل الحركة جوّه نفس المعاملة: لو مكاتبش، الإلغاء ما بيحصلش.
         db.prepare('INSERT INTO action_log (at,username,role,surface,action,entity,entity_id,item_code,before_json,after_json,detail,ok) VALUES (?,?,?,?,?,?,?,?,?,?,?,1)')
           .run(now(), u.username, String((u && u.role) || ''), 'invoices', 'invoice_payment_void', 'invoice_payments', String(pay.id), no,
-            JSON.stringify({ amount: N(pay.amount), received_by: pay.received_by || null, received_at: pay.at || null }),
-            JSON.stringify({ voided_at: now(), voided_by: u.username, outstanding: left }),
-            'سبب الإلغاء: ' + String(v.reason || '').slice(0, 200) + (note ? ' | ملاحظة الاعتماد: ' + note : ''));
-        out = { voided_payment_id: Number(pay.id), amount: N(pay.amount), outstanding: left, void_id: v.id };
+            JSON.stringify({ amount: N(pay.amount), received_by: pay.received_by || null, received_at: pay.at || null, ledger: ledgerOut.code }),
+            JSON.stringify({ voided_at: now(), voided_by: u.username, outstanding: left, ledger: ledgerOut.code, ledger_void: !!ledgerOut.code }),
+            'سبب الإلغاء: ' + String(v.reason || '').slice(0, 200) + (note ? ' | ملاحظة الاعتماد: ' + note : '') + (ledgerOut.code ? ' | القيد: ' + ledgerOut.code : ' | بدون قيد في الدفتر'));
+        out = { voided_payment_id: Number(pay.id), amount: N(pay.amount), outstanding: left, void_id: v.id, ledger: ledgerOut };
       }
-      audit(u.username, action === 'رفض' ? 'invoice_payment_void_reject' : 'invoice_payment_void_approve', no, { payment_id: Number(pay.id), void_id: v.id, amount: N(pay.amount), note: note });
+      audit(u.username, action === 'رفض' ? 'invoice_payment_void_reject' : 'invoice_payment_void_approve', no, { payment_id: Number(pay.id), void_id: v.id, amount: N(pay.amount), note: note, ledger: out && out.ledger ? out.ledger.code : null });
     }, 'immediate');
+    // ١ يناير ٢٠٢٧: القيد بقى ملغي — لازم كاش الكومبيوت يتبدّل عشان كشف الحساب يبان فيه فورًا
+    //   (نفس اللي مسار تسجيل الدفعة بيعمله). من غيره الكشف يفضل يعرض التحصيل الملغي لحد ما حاجة تانية تـbump.
+    try { D.bump(); } catch (e) { try { require('./procsafe').note('bump_failed', e, { where: 'invoices.js:void_decide' }); } catch (x) { console.error('invoices: D.bump() فشل بعد اعتماد الإلغاء — الكشف ممكن يفضل قديم: ' + ((e && e.message) || e)); } }
     send(res, 200, Object.assign({ ok: true, status: action === 'رفض' ? 'مرفوض' : 'معتمد', void_id: v.id }, out || {}));
     return true;
   }

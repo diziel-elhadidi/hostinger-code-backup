@@ -1367,7 +1367,7 @@ CREATE TABLE IF NOT EXISTS invoice_payments (
   reference TEXT,
   note TEXT,
   received_by TEXT
-, voided_at TEXT, voided_by TEXT, void_reason TEXT, idem_key TEXT);
+, voided_at TEXT, voided_by TEXT, void_reason TEXT, idem_key TEXT, ledger_code TEXT);
 CREATE TABLE IF NOT EXISTS invoices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   invoice_no TEXT NOT NULL UNIQUE,
