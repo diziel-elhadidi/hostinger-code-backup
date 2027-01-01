@@ -12168,7 +12168,7 @@ function stageEventsPanel(row) {
           h('td', { style: 'white-space:nowrap;color:' + stCol }, stTxt || h('span', { class: 'muted' }, '—')),
           h('td', { style: 'white-space:nowrap' }, src),
           h('td', {}, e && e.reason ? e.reason : ''),
-          h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? (gcell[n] = h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت')) : null));
+          h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? (gcell[n] = h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, n === 15 ? 'إغلاق النقلة' : 'سجّل الوقت')) : null));   // TRIP-CLOSE: المرحلة ١٥ اسمها على الزرار «إغلاق النقلة» — إجراء واضح مش «سجّل الوقت»
       });
       // STAGE-GATE-REASON-VISIBLE (١ يناير ٢٠٢٧ — قرار محمد): المرحلة كانت بتقف بـ«ممنوع» بعد الضغط،
       // من غير ما المكتب يعرف السبب. دلوقتي الشاشة بتسأل نقطة القراءة (GET /op-stages/:code/gate)
