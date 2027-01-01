@@ -1311,6 +1311,12 @@ function modal(title, body, actions, width, opts) {
   modalEl._esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeModal(); } };   // UI-297: Escape يقفل
   document.addEventListener('keydown', modalEl._esc);
   document.body.append(modalEl);
+  // AG-TRUCK-DIALOG-STUCK (٢ يناير ٢٠٢٧): كان أي حقل فيه قيمة = «بيانات مكتوبة»، والـ`select` المختار
+  //   افتراضيًا (نوع الشاحنة) بيخلّي النموذج متّسخ من أول لحظة ⇒ كل إغلاق بيروح على تأكيد والمستخدم محبوس.
+  //   بنسجّل قيمة كل حقل وقت الفتح، والمقارنة بقت مع الأصل مش مع الفراغ.
+  try { modalEl._init = new Map(); modalEl.querySelectorAll('input,select,textarea').forEach((el) => {
+    modalEl._init.set(el, (el.type === 'checkbox' || el.type === 'radio') ? (el.checked ? '1' : '0') : String(el.value == null ? '' : el.value));
+  }); } catch (e) { }
   const _f = modalEl.querySelector('input,select,textarea,button');
   if (_f) { try { _f.focus(); } catch (e) { } }
   return modalEl;   // UI-034: النداء كان بيرجّع undefined، فسطر شيل زرار الإغلاق في بوابة النصوص ما كانش بيعمل حاجة
@@ -1322,7 +1328,7 @@ function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventL
 //   التأكيد هنا — في closeModal نفسه — لأن فيه معالجين للـEscape: modalEl._esc وواحد على document بينادي
 //   الدالة دي مباشرة، فأي حارس في _esc بيتخطاه التاني. أي input/select/textarea فيه قيمة ⇒ سؤال.
 let _closeOk = false;
-function _modalDirty() { try { if (!modalEl || modalEl._noDirty) return false; const els = modalEl.querySelectorAll('input,select,textarea'); for (const el of els) { if (el.disabled || el.type === 'hidden') continue; if (el.type === 'file') { if (el.files && el.files.length) return true; continue; } if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) return true; continue; } if (String(el.value == null ? '' : el.value).trim() !== '') return true; } return false; } catch (e) { return false; } }
+function _modalDirty() { try { if (!modalEl || modalEl._noDirty) return false; const els = modalEl.querySelectorAll('input,select,textarea'); const init = modalEl._init; for (const el of els) { if (el.disabled || el.type === 'hidden') continue; if (el.type === 'file') { if (el.files && el.files.length) return true; continue; } const now = (el.type === 'checkbox' || el.type === 'radio') ? (el.checked ? '1' : '0') : String(el.value == null ? '' : el.value).trim(); const was = init && init.has(el) ? init.get(el) : ''; if (now !== String(was == null ? '' : was).trim()) return true; } return false; } catch (e) { return false; } }
 function closeModal() { if (!_closeOk && _modalDirty()) { try { askConfirm('فيه بيانات مكتوبة في النموذج — تقفله وتضيّعها؟').then(function (y) { if (y) { _closeOk = true; closeModal(); } }); } catch (e) { } return; } _closeOk = false; { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.style.display = _lb.dataset.dzPrev || ''; delete _lb.dataset.dzPrev; } catch (e) { } } } if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
 let recEl = null;
