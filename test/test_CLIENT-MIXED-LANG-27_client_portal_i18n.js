@@ -56,7 +56,7 @@ if (steps) {
 }
 
 // ١٠) شريط المسافة والزمن التقديري
-const strip = one(/trf\('(المسافة [^']*)'/, 'distance strip');
+const strip = one(/trf\('(المسافة \{km\} كم · [^']*)'/, 'distance strip');   // الشريط بالتحديد، مش أي نص بيبدأ بـ«المسافة»
 if (strip) {
   t('شريط المسافة له مدخل إنجليزي', has(strip), strip);
   t('الشريط فيه {km} و{h}', ['{km}', '{h}'].every((p) => strip.includes(p)), strip);
