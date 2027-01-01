@@ -342,7 +342,7 @@ function recordClientAck(op, o) {
   if (mode === 'paper' && !preq) throw err('الإقرار الإلكتروني من التطبيق هو الأساس — الورقي بس لما العميل يطلبه. مفيش طلب ورقي مسجّل على النقلة دي.');
   const kind = o.signer_kind === 'delegate' ? 'delegate' : 'client';
   if (kind === 'client' && !['client', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من المفوَّض بالنيابة بس.');
-  if (kind === 'delegate' && !['delegate', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من العميل نفسه بس.');
+  if (kind === 'delegate' && !['delegate', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من العميل نفسه فقط.');
   const name = String(o.signer_name || '').trim();
   if (!name) throw err('اكتب اسم اللي بيقر (العميل أو المفوَّض).');
   const role = String(o.signer_role || '').trim() || (kind === 'delegate' ? '' : 'العميل');

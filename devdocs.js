@@ -30,7 +30,7 @@ const staffList = () => { const out = {}; for (const r of D.db.prepare('SELECT s
 function setStaff(u, b, bad) {
   const dept = String(b.dept || ''), un = String(b.username || ''), level = b.level === 'owner' ? 'owner' : 'sub';
   if (!ROLES[dept] || dept === 'all') throw bad('القسم غير صحيح'); if (!D.db.prepare('SELECT 1 FROM users WHERE username=? AND active=1').get(un)) throw bad('المستخدم غير موجود أو معطّل');
-  const mgr = isMgr(u); if (!mgr && !(can(u, dept, 'read') && (staffRow(u, dept) || {}).level === 'owner')) throw bad('تعيين المسؤولين لمسؤول القسم أو للمدير بس');
+  const mgr = isMgr(u); if (!mgr && !(can(u, dept, 'read') && (staffRow(u, dept) || {}).level === 'owner')) throw bad('تعيين المسؤولين لمسؤول القسم أو للمدير فقط');
   if (!mgr && level === 'owner') throw bad('تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي بس');
   const ex = staffRow({ username: un }, dept); if (!mgr && ex && ex.level === 'owner') throw bad('مسؤول القسم الأساسي ما يتعدلش إلا من المدير');
   const f = (k) => (level === 'owner' || b[k] ? 1 : 0);

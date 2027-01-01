@@ -465,7 +465,7 @@ async function route(ctx) {
   // ---- شاشة إدارة التحقق بخطوتين للمالك بس (بقية الأدوار بتاخد 403) ----
   if (p[0] === 'owner-2fa') {
     const BX = require('./backupx');
-    if (!BX.isOwner(u)) throw forbid('شاشة إدارة التحقق بخطوتين لحساب المالك بس');
+    if (!BX.isOwner(u)) throw forbid('شاشة إدارة التحقق بخطوتين لحساب المالك فقط');
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp');
     const recLeft = () => { try { const RC = require('./recovery'); const st = RC.status(u.id); return st.unused + st.legacy_unused; } catch (e) { return 0; } };
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required: !!D.getSettings().require_2fa, grace_until: OTP.graceOf(u.id), enforced: OTP.enforced(u.id), recovery_left: recLeft(), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null }), true;

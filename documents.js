@@ -967,7 +967,7 @@ async function route(ctx) {
 
     // صفحة الـPDF كصورة — اللوحة بتعرض الصفحة نفسها بدل iframe فاضي (طلب محمد ٨/١٢)
     if (p[2] === 'page') {
-      if (d.kind !== 'pdf') return send(res, 400, { error: 'معاينة الصفحة للملفات الممسوحة (PDF) بس.' }), true;
+      if (d.kind !== 'pdf') return send(res, 400, { error: 'معاينة الصفحة للملفات الممسوحة (PDF) فقط.' }), true;
       const pg = Math.max(1, Math.min(20, +url.searchParams.get('p') || 1));
       // اسم الكاش عشوائي (hash) غير متوقّع — من المستند والصفحة وبصمة الملف، فلو المستند تغيّر الاسم يتغير معه
       const pgHash = require('node:crypto').createHash('sha256')

@@ -555,7 +555,7 @@ async function route(ctx) {
         if (reqsOf(s.id).length >= MAX_TRIAL) throw bad(`تقدر تبعت ${MAX_TRIAL} طلبات بس قبل تفعيل الحساب. الباقي بعد التفعيل.`);
         const tons = +b.tons, tr = Math.trunc(+b.trucks_needed);
         // UJ-CLIENT-05: آخر ميعاد تسليم اختياري هنا، ولو جه بيتحقق بنفس قاعدة العرض الجديد ويتحوّل معاه
-        let dlv = String(b.deliver_by || '').trim(); if (dlv) { if (!/^\d{4}-\d{2}-\d{2}$/.test(dlv)) throw bad('آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.'); const _t = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (dlv < _t) throw bad('آخر ميعاد تسليم في الماضي.'); } else dlv = null;
+        let dlv = String(b.deliver_by || '').trim(); if (dlv) { if (!/^\d{4}-\d{2}-\d{2}$/.test(dlv)) throw bad('آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.'); const _t = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (dlv < _t) throw bad('آخر ميعاد تسليم في الماضي.'); } else dlv = null;
         D.db.prepare('INSERT INTO signup_requests(signup_id,from_place,to_place,cargo,tons,trucks_needed,notes,created_at,status,deliver_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(s.id, from, to, clip(b.cargo, 120) || null, Number.isFinite(tons) && tons > 0 && tons < 100000 ? tons : null, Number.isFinite(tr) && tr > 0 && tr < 1000 ? tr : 1, clip(b.notes, 500) || null, D.now(), PEND, dlv);
         D.audit(u.username, 'signup_request', 'signups', String(s.id), { from, to }); return send(res, 200, { ok: true }), true;
       }

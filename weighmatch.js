@@ -460,7 +460,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // أساس المطابقة لكل نقلة: وزن / وحدات / الاتنين (قرار محمد ٩ ديسمبر ٢٠٢٦)
   if (p[1] === 'basis' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!canGate(u)) throw forbid('تغيير أساس المطابقة للإدارة أو التشغيل بس');
+    if (!canGate(u)) throw forbid('تغيير أساس المطابقة للإدارة أو التشغيل فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش يتغير أساس المطابقة');
     const v = BASIS.includes(String(b.basis)) ? String(b.basis) : null;
     if (!v) throw bad('أساس المطابقة لازم يكون: وزن أو وحدات أو الاتنين');

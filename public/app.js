@@ -2099,7 +2099,7 @@ function disputeGuideBox(row) {
     let d; try { d = await api(url()); } catch (e) { prog.textContent = ''; body.append(h('div', { class: 'err' }, tr(e.message))); return; }
     prog.textContent = d.progress.done + trf(' من {v1} خطوة · أول ٣٠ دقيقة {v2}/{v3}', { v1: d.progress.total, v2: d.progress.first30_done, v3: d.progress.first30 });
     body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, d.playbook.label + ' — ' + d.playbook.hint));
-    if (!d.run) body.append(h('div', { class: 'bar' }, h('button', { class: 'btn sm', onclick: () => post(url('/start'), {}, 'بدأ الإجراء') }, 'ابدأ الإجراء'), h('span', { class: 'muted', style: 'font-size:12px' }, 'لحد ما يبدأ، الخطوات معروضة للمراجعة بس.')));
+    if (!d.run) body.append(h('div', { class: 'bar' }, h('button', { class: 'btn sm', onclick: () => post(url('/start'), {}, 'بدأ الإجراء') }, 'ابدأ الإجراء'), h('span', { class: 'muted', style: 'font-size:12px' }, 'لحد ما يبدأ، الخطوات معروضة للمراجعة فقط.')));
     else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, trf('بدأه {v1} · {v2}', { v1: (d.run.started_by || '—'), v2: dzDmy(d.run.started_at) })), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, trf('مقفول {v1}', { v1: dzDmy(d.run.closed_at) }))));
     for (const ph of ['أول ٥ دقائق', '٥–١٥ دقيقة', '١٥–٣٠ دقيقة', 'بعد ٣٠ دقيقة']) {
       const list = d.steps.filter((s) => s.phase === ph); if (!list.length) continue;
@@ -12054,7 +12054,7 @@ function tripDiversionBox(row) {
             if (!dest) { err.textContent = 'اكتب الوجهة الجديدة.'; return; }
             const okGo = await askConfirm('إرسال طلب تحويلة إلى «' + dest + '»؟ الوجهة مش بتتغير على طول: الطلب بيفضل «بانتظار التسعير» وبعدين اعتماد، والفرق بيتحسب على الرحلة.');
             if (!okGo) return;
-            try { await api('operations/' + encodeURIComponent(row.code) + '/diversions', { method: 'POST', body: { to_place: dest, km_added: km.value || null, note: note.value || null } }); toast('طلب التحويلة اتسجل — محتاج تسعير واعتماد'); load(); }
+            try { await api('operations/' + encodeURIComponent(row.code) + '/diversions', { method: 'POST', body: { to_place: dest, km_added: km.value || null, note: note.value || null } }); toast('طلب التحويلة اتسجل — يحتاج تسعير واعتماد'); load(); }
             catch (e) { err.textContent = dzSilent(e) ? 'مقدرناش نسجل الطلب — جرّب تاني.' : tr(e.message); }
           } }, 'سجّل طلب التحويلة')),
         err);

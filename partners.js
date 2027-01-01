@@ -256,7 +256,7 @@ function checkRow(e, out, full, existing, bad) {
     if (!target) throw bad('الشريك غير موجود.');
     if (String(target.status) === 'منسحب') throw bad('الشريك ' + target.code + ' منسحب — مفيش حركة حصص عليه.');
     if (kind === 'نقل') {
-      if (blank(full.from_partner)) throw bad('حركة النقل لازم تحدد الشريك المنقول منه.');
+      if (blank(full.from_partner)) throw bad('حركة النقل يجب تحديد الشريك المنقول منه.');
       if (String(full.from_partner) === String(full.partner)) throw bad('الشريك المنقول منه والمنقول له واحد.');
       const from = D.getRow('partners', String(full.from_partner));
       if (!from) throw bad('الشريك المنقول منه غير موجود.');

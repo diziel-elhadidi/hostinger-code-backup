@@ -322,7 +322,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   }
   if (p[1] === 'cmd' && method === 'POST') {
     // سطر أوامر غرفة المالك: نية → سطر تأكيد واحد → تنفيذ (التدقيق قبل أي تغيير)
-    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('سطر الأوامر للمالك والإدارة التنفيذية بس');
+    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('سطر الأوامر للمالك والإدارة التنفيذية فقط');
     const b = await readBody(req);
     const text = String((b && b.text) || '').slice(0, 300);
     if (!text.trim()) throw bad('اكتب أمرك الأول');
