@@ -144,6 +144,10 @@ function validateRow(row, ctx, i, allowHidden) {
   const trip = String(row.trip_type == null ? '' : row.trip_type).trim();
   if (trip) { const opts = optsOf(fdef('trip_type')) || []; const hit = opts.find(o => norm(o) === norm(trip)); if (!hit) errs.push({ ar: 'نوع النقلة مش من القائمة (' + opts.join(' / ') + ')', en: 'Trip type is not one of: ' + opts.join(' / ') }); else out.trip_type = hit; }
   for (const k of ['truck_type', 'pay_terms', 'client_ref', 'notes']) { const v = String(row[k] == null ? '' : row[k]).trim(); if (v) out[k] = v; }
+  // UJ-LOAD-14 / TRUCK-TYPE-BULK-GUARD (١ يناير ٢٠٢٧): الاستيراد بالجملة كان بيسقط حارس نوع الشاحنة
+  //   (server.js بيحرس مسار الموظف بس، والاستيراد بينادي D.insert مباشرة). كان بيمسك الستة الممنوعة على العميل
+  //   بس، فأي نص غلط («تريلاا») كان بيتخزن. بقى النوع يتراجع بنفس حارس trucktype، وallowHidden يخص المخفي مش الغلط.
+  if (out.truck_type) { const _tt = require('./trucktype').check(out.truck_type); if (!_tt.ok) errs.push({ ar: 'نوع الشاحنة «' + out.truck_type + '» غير صالح — ' + (_tt.message || ''), en: 'Invalid truck type: ' + out.truck_type }); }
   // CLIENT-TRUCK-TYPES-SERVER-GUARD: الستة الممنوعة بترفض كصف غلط برسالة واضحة — مش استثناء صامت.
   // الاستيراد الداخلي اللي محتاجها فعلًا بيبعت allowHidden: true صريح في الطلب.
   if (out.truck_type && allowHidden !== true) {
@@ -196,6 +200,7 @@ function commit(b, u) {
       x.db.exec('SAVEPOINT bulkorders_row');
       try {
         const out = Object.assign({ status: 'جديد', trucks_needed: 1 }, r.out);
+        require('./trucktype').assert(out.truck_type);   // حارس أخير على نفس مسار الحفظ (لو أي فلتر اتحاوز)
         require('./createguard').guard(out.client, u || {}, out || {}, { value: Number(out.price) || Number(out.unit_price) || 0, where: 'bulkorders' });   // شرط الدفع من صف الاستيراد نفسه
         const code = x.insert('offers', out, (u && (u.username || u.name)) || 'bulk');
         x.db.exec('RELEASE bulkorders_row');

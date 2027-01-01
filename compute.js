@@ -191,10 +191,15 @@ function creditNoteLedgerRows() {
   }
   return out;
 }
+// CACHE-REBUILD-COUNTER (١ يناير ٢٠٢٧، طلب main): رقم واحد يقول الكاش بيتبني كام مرة — من غيره
+//   مش بنعرف إن إعادة الحساب بقت كتير إلا بعد ما الأداء يقع. بيظهر في /api/health.
+let _rebuilds = 0, _hits = 0;
+function cacheStats() { return { rebuilds: _rebuilds, hits: _hits, has_cache: !!cache, cache_day: cacheDay || null }; }
 function computeAll(opts) {
   const v = D.getVersion(), day = todayISO();
   const sc = (opts && opts.scope) || null;
-  if (!sc && cache && cacheV === v && cacheDay === day) return cache;
+  if (!sc && cache && cacheV === v && cacheDay === day) { _hits++; return cache; }
+  if (!sc) _rebuilds++;
   const S = D.getSettings(); const today = day;
   const R = sc ? _scopeLoad(sc) : (() => { const o = {}; for (const e of Object.keys(M.entities)) o[e] = D.allRows(e); return o; })();
   // 2026-12-19: صف واحد في parties نوعه NULL كان بيوقّع computeAll كله (p.type.startsWith) وكل الشاشات 500.
@@ -1076,6 +1081,22 @@ function alerts(u, Rv) {
       add('custv:' + o.code, 'العهد', 'bad', `فرق عهدة مش صفر: النقلة ${o.code}`, `اتسوت في ${st} وفيه عهدة بقيمة ${v.toLocaleString('en-US')} لسه مش معتمدة أو ملغاة`, '#/operations/' + o.code);
     }
   }
+  // CUSTODY-OPEN-ON-DELIVERED-OP (١ يناير ٢٠٢٧): التنبيه اللي فوق بيبص على العهد اللي **مش** سارية.
+  //   الحالة المعاكسة كانت بتعدّي في السكوت: نقلة «تم التسليم» أو «مقفلة مالياً» وعهدتها **سارية**
+  //   (اتعتمدت واتدفعت) — يعني العربية خلصت والعهدة لسه مفتوحة على النقلة. تنبيه للمالية والتشغيل،
+  //   ومفيش أي تغيير في مبالغ أو قيود — قراءة ووسم بس.
+  if (M.FINANCE.includes(u.role) || mgr || ['operations', 'ops_mgr'].includes(u.role)) {
+    const _openByOp = new Map();
+    for (const x of R.custody) { if (!x.operation || !x._on) continue; const amt = N(x.amount); if (!(amt > 0)) continue;
+      _openByOp.set(x.operation, round2((_openByOp.get(x.operation) || 0) + amt)); }
+    for (const o of R.operations) {
+      if (!['تم التسليم', 'مقفلة مالياً'].includes(String(o.status || ''))) continue;
+      const v = _openByOp.get(o.code); if (!(v > 0)) continue;
+      add('custopen:' + o.code, 'العهد', 'bad', `عهدة سارية على نقلة خلصت: ${o.code}`,
+        `حالتها «${o.status}» وفيه عهدة سارية بقيمة ${v.toLocaleString('en-US')} لسه مفتوحة على النقلة — تتقفل أو تتفسّر قبل ما الحساب يقفل`,
+        '#/operations/' + o.code);
+    }
+  }
   // 2026-12-18 (بند ٣٥٣): فرق بين رقم القسم وخطته من غير تفسير مكتوب → تنبيه للقسم المسؤول وللإدارة.
   // الجدول dept_plans في meta.js (ملك وكيل النشر)؛ لو لسه مش موجود البند بيسكت — مفيش تعطيل لمسار شغال.
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
@@ -1283,4 +1304,5 @@ function belowCostTrips() {
   }));
 }
 
-module.exports = { belowCostTrips, creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+// cacheStats محتاجها health.js (CACHE-REBUILD-COUNTER) — فرع الفلوس شالها من التصدير، رجّعناها.
+module.exports = { belowCostTrips, cacheStats, creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};

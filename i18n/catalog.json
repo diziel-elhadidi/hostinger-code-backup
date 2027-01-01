@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94474,
+   "ui": 94509,
    "enum": 1
   },
   "counts": {
-   "total": 20140,
+   "total": 20174,
    "error": 2099,
-   "ui": 17623,
+   "ui": 17638,
    "enum": 181
   }
  },
@@ -58783,11 +58783,6 @@
    "en": "Complete what is missing here and we will come back with the request ready for confirmation.",
    "src": "ui"
   },
-  "ui.9657": {
-   "ar": "💬 أكمل على واتساب",
-   "en": "💬 Complete on WhatsApp",
-   "src": "ui"
-  },
   "ui.9658": {
    "ar": "الدبوس بعيد عن المكان المكتوب — راجع النقطة",
    "en": "The pin is far from the written place — check the point",
@@ -100856,6 +100851,162 @@
   "ui.94473": {
    "ar": "اختار محلي ولا دولي",
    "en": "Choose domestic or international",
+   "src": "ui"
+  },
+  "ui.94474": {
+   "ar": "11. سعر الوحدة",
+   "en": "11. Unit price",
+   "src": "ui"
+  },
+  "ui.94475": {
+   "ar": "ناقص المالك",
+   "en": "Owner missing",
+   "src": "ui"
+  },
+  "ui.94476": {
+   "ar": "معياري",
+   "en": "Standard",
+   "src": "ui"
+  },
+  "ui.94477": {
+   "ar": "غير معياري",
+   "en": "Non-standard",
+   "src": "ui"
+  },
+  "ui.94478": {
+   "ar": "رخصة العربية",
+   "en": "Truck licence",
+   "src": "ui"
+  },
+  "ui.94479": {
+   "ar": "نوع الطلب",
+   "en": "Request type"
+  },
+  "ui.94480": {
+   "ar": "قيمة الشحنة",
+   "en": "Shipment value"
+  },
+  "ui.94481": {
+   "ar": "التصريح",
+   "en": "Permit"
+  },
+  "ui.94482": {
+   "ar": "أوراق التفريغ",
+   "en": "Unloading papers"
+  },
+  "ui.94483": {
+   "ar": "اعتماد ذاتي — محتاج معتمد تاني{tail}",
+   "en": "Self-approved — needs a second approver{tail}"
+  },
+  "ui.94484": {
+   "ar": "محتاج اعتماد المدير التنفيذي{tail}",
+   "en": "Needs CEO approval{tail}"
+  },
+  "ui.94485": {
+   "ar": "طلبك محفوظ ومستني اعتماد حسابك — هيظهر هنا أول ما يتعمد.",
+   "en": "Your request is saved and waiting for your account approval — it will appear here once approved."
+  },
+  "ui.94486": {
+   "ar": "رقم طلبك: {code}",
+   "en": "Your request number: {code}"
+  },
+  "ui.94487": {
+   "ar": "طلبك محفوظ ومستني اعتماد حسابك — رقم طلبك {code}",
+   "en": "Your request is saved and waiting for your account approval — your request number is {code}"
+  },
+  "ui.94488": {
+   "ar": "تم إرسال الطلب — رقم طلبك {code}",
+   "en": "Request sent — your request number is {code}"
+  },
+  "ui.94489": {
+   "ar": "طلبك محفوظ ومستني اعتماد حسابك",
+   "en": "Your request is saved and waiting for your account approval"
+  },
+  "ui.94490": {
+   "ar": "عهدة سارية على نقلة خلصت: ${o.code}",
+   "en": "Active custody on a finished trip: ${o.code}"
+  },
+  "ui.94491": {
+   "ar": "حالتها «${o.status}» وفيه عهدة سارية بقيمة ${v.toLocaleString('en-US')} لسه مفتوحة على النقلة — تتقفل أو تتفسّر قبل ما الحساب يقفل",
+   "en": "Its status is “${o.status}” and there is an active custody worth ${v.toLocaleString('en-US')} still open on the trip — close or settle it before the account is closed"
+  },
+  "ui.94492": {
+   "ar": "أساس مطابقة الوزن",
+   "en": "Weight matching basis"
+  },
+  "ui.94493": {
+   "ar": "وحدات",
+   "en": "Units"
+  },
+  "ui.94494": {
+   "ar": "«وزن» = المطابقة على الأطنان (وزن التحميل مقابل وزن التفريغ) · «وحدات» = المطابقة على عدد الوحدات. الحقل كان موجودًا في القاعدة وبيحكم حساب الفرق ومكانش له خانة في الفورم (UJ-LOAD-13).",
+   "en": "“Weight” = match on tons (load weight vs. unload weight) · “Units” = match on the number of units. The field existed in the database and governed the difference calculation but had no field in the form (UJ-LOAD-13)."
+  },
+  "ui.94495": {
+   "ar": "الزيارات الميدانية",
+   "en": "Field visits"
+  },
+  "ui.94496": {
+   "ar": "الزيارات الميدانية — مطلوبة قبل الاعتماد",
+   "en": "Field visits — required before approval"
+  },
+  "ui.94497": {
+   "ar": "لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره. اختيارك هنا طلب للعرض — ديزل بتحدد الشروط الملزمة، والملزم بيظهر لك بعد الإرسال.",
+   "en": "You must set it before the request goes to pricing. The recorded schedule for individual clients: 10% deposit · 50% after loading · 40% before unloading — credit terms can change it. Your choice here is a request for an offer — Diziel sets the binding terms, which appear after you send."
+  },
+  "ui.94498": {
+   "ar": "— اختار الطول —",
+   "en": "— Choose the length —",
+   "src": "ui"
+  },
+  "ui.94499": {
+   "ar": "تاريخ التحميل في الماضي",
+   "en": "The loading date is in the past",
+   "src": "ui"
+  },
+  "ui.94500": {
+   "ar": "آخر ميعاد تسليم بعد تاريخ التحميل",
+   "en": "The latest delivery date cannot be before the loading date",
+   "src": "ui"
+  },
+  "ui.94501": {
+   "ar": "مكان التسليم",
+   "en": "Delivery place",
+   "src": "ui"
+  },
+  "ui.94502": {
+   "ar": "البوليصة: إزاي تتسلم؟",
+   "en": "Waybill: how is it delivered?",
+   "src": "ui"
+  },
+  "ui.94503": {
+   "ar": "ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)",
+   "en": "Your reply on the price (accept / suggest a price / request pricing from owners)",
+   "src": "ui"
+  },
+  "ui.94504": {
+   "ar": "ردّك على السعر",
+   "en": "Your reply on the price",
+   "src": "ui"
+  },
+  "ui.94505": {
+   "ar": "هل فيه تفويض للحمولة",
+   "en": "Is there a permit for the load?",
+   "src": "ui"
+  },
+  "ui.94506": {
+   "ar": "ورقية من العميل — توصيلها بعمولة",
+   "en": "Paper from the client — delivered for a fee",
+   "src": "ui"
+  },
+  "ui.94507": {
+   "ar": "تسليم واتساب",
+   "en": "Delivered on WhatsApp",
+   "src": "ui"
+  },
+  "ui.94508": {
+   "ar": "توقيع إلكتروني مجاني",
+   "en": "Free electronic signature",
    "src": "ui"
   }
  }

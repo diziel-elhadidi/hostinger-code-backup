@@ -19,7 +19,8 @@ const bad = (m) => Object.assign(new Error(m), { status: 400 });
 const attempt = (v) => { try { G.assertClientTruckType(v, bad); return null; } catch (e) { return e; } };
 
 // ---------- ١) الموديول ----------
-ok(Array.isArray(G.HIDDEN) && G.HIDDEN.length === 6, 'الحارس بيعرف ٦ أنواع', G.HIDDEN);
+// TRUCK-TYPES-DINA-HIDE (قرار محمد ١ يناير ٢٠٢٧: «دينا تتشال»): دينا اتضافت للمخفي — بقوا ٧
+ok(Array.isArray(G.HIDDEN) && G.HIDDEN.length === 7, 'الحارس بيعرف ٧ أنواع (٦ ممنوعين + دينا)', G.HIDDEN);
 ok(/const bad = \(m\) => Object\.assign\(new Error\(m\), \{ status: 400 \}\)/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'bad في البوابة بترمي 400 (فالرسالة تروح للعميل مش 500)');
 for (const w of ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس']) ok(G.HIDDEN.includes(w), 'الحارس بيغطي «' + w + '»');
 
@@ -37,15 +38,19 @@ ok(!!e1 && /ترلة|جامبو/.test(e1.message), 'الرسالة بتقول ا
 ok(!!e1 && !/Error|undefined|null|\[object/.test(e1.message), 'الرسالة نضيفة — مفيهاش Error/undefined', e1 && e1.message);
 
 // ---------- ٣) المسموح بيعدي ----------
-const ALLOWED = ['محلي › ترلة', 'محلي › جامبو', 'محلي › أخرى', 'محلي › موانئ', 'محلي › نقل مبرد', 'محلي › نقل مجمد',
-  'دولي › جامبو', 'دولي › شاحنات', 'دولي › أخرى',
+// TRUCK-TYPES-RETIRED-4: مسارات «أخرى» اتشالت من المسموح كمان — «أخرى» بقت نوع محذوف
+const ALLOWED = ['محلي › ترلة', 'محلي › جامبو', 'محلي › موانئ', 'محلي › نقل مبرد', 'محلي › نقل مجمد',
+  'دولي › جامبو', 'دولي › شاحنات',
   'تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا مبردة', 'تريلا لوبد (معدات ثقيلة)',
-  'نقل ربع', 'جامبو', 'ديل', 'ونش / رافعة', 'أخرى', '', null, undefined];
+  'جامبو', 'تريلا', 'جرار', '', null, undefined];   // «جرار» رجع بقرار محمد ١ يناير (كود jarar) · «دينا» اتخفت
+// TRUCK-TYPES-RETIRED-4 (قرار محمد ١ يناير ٢٠٢٧): «الاربعة يتحذفو» — محذوفين من اختيار العميل نهائيًا
+const RETIRED_4 = ['نقل ربع', 'ديل', 'ونش / رافعة', 'أخرى'];
+for (const v of RETIRED_4) { const e = attempt(v); ok(!!e && e.status === 400, '«' + v + '» مرفوض (محذوف بقرار ١ يناير)', e && e.status); }
 for (const v of ALLOWED) ok(attempt(v) === null, '«' + String(v) + '» بيعدي');
 
 // ---------- ٤) meta.js متلمسش: المالك لسه بيسجّل الستة ----------
 const MT = M.DEFAULT_LISTS.truck_types;
-ok(MT.length === 16, 'meta.js truck_types لسه ١٦', MT.length);
+ok(MT.length === 19, 'meta.js truck_types ١٩ (typecode.LABELS)', MT.length);
 ok(MT.includes('تريلا صهريج') && MT.includes('فرداني') && MT.includes('رأس'), 'الستة لسه في قايمة المالك في meta.js');
 
 // ---------- ٥) التوصيل في المسارات ----------
@@ -53,11 +58,12 @@ const P = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 const Q = fs.readFileSync(path.join(ROOT, 'reqquote.js'), 'utf8');
 const CALL = "require('./clienttrucktypes').assertClientTruckType";
 const cnt = (s) => (s.split(CALL).length - 1);
-ok(cnt(P) === 2, 'portal.js بينادي الحارس مرتين (إنشاء + تعديل)', cnt(P));
+// ٣ مواضع: مسودة الطلب (portal.js:2741) · الإنشاء (portal.js:2776) · التعديل (portal.js:3104)
+ok(cnt(P) === 3, 'portal.js بينادي الحارس ٣ مرات (مسودة + إنشاء + تعديل)', cnt(P));
 ok(cnt(Q) === 1, 'reqquote.js بينادي الحارس مرة (طلب عرض جديد)', cnt(Q));
 
 const iReq = P.indexOf("if (!String(b.truck_type || '').trim()) throw bad('اختار نوع النقل");
-const iCreateCall = P.indexOf(CALL);
+const iCreateCall = P.indexOf(CALL, iReq);   // موضع الحارس في مسار الإنشاء — مش أول ظهور في الملف (ده بتاع المسودة)
 const iInsert = P.indexOf("ctx.prepare('offers'", iReq);
 ok(iReq > -1 && iCreateCall > iReq, 'الإنشاء: الحارس بعد التحقق من وجود نوع النقل');
 ok(iCreateCall > -1 && iInsert > iCreateCall, 'الإنشاء: الحارس قبل أي كتابة على الطلب');
@@ -73,16 +79,19 @@ ok(iQuoteCall > -1 && iQuoteInsert > iQuoteCall, 'طلب العرض: الحار�
 const readHits = P.split('\n').filter((l) => l.includes(CALL) && /method === 'GET'|export|csv|xlsx|listOf|view\(/.test(l));
 ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قراءة أو تصدير', readHits);
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok(!srv.includes('clienttrucktypes'), 'server.js (التشغيل الداخلي) متلمسش — الحارس على بوابة العميل بس');
+// المسار الداخلي مالوش حارس العميل — ليه حارس النوع العام (trucktype.assert) على أي كتابة offers.
+ok(!srv.includes("clienttrucktypes').assertClientTruckType"), 'server.js مابيستخدمش حارس العميل (المسار الداخلي مش مسار عميل)');
+ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.assert\(out\.truck_type\)/.test(srv), 'server.js بيفحص نوع الشاحنة على أي كتابة offers (trucktype.assert)');
 
 
 // ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------
 ok(typeof G.clientTruckTypes === 'function', 'clientTruckTypes() موجودة (تنقية المصدر)');
 const L16 = M.DEFAULT_LISTS.truck_types;
 const CLI = typeof G.clientTruckTypes === 'function' ? G.clientTruckTypes(L16) : L16;
-ok(CLI.length === 10, 'قايمة العميل بقت ١٠ أنواع من ١٦', CLI.length);
+ok(CLI.length === 8, 'قايمة العميل ٨ أنواع (١٩ − ٧ مخفيين − ٤ محذوفين)', CLI.length);
 ok(!CLI.some((t) => G.HIDDEN.some((w) => String(t).includes(w))), 'مفيش ولا نوع ممنوع في قايمة العميل', CLI);
-ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('نقل ربع') && CLI.includes('أخرى'), 'المسموح لسه موجود', CLI);
+ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('تريلا') && CLI.includes('جرار'), 'المسموح لسه موجود (٨)', CLI);
+ok(!CLI.some((t) => RETIRED_4.some((w) => String(t).includes(w))), 'الأربعة المحذوفة مش في قايمة العميل', CLI);
 ok(typeof G.clientTruckSpecs === 'function', 'clientTruckSpecs() موجودة');
 const SP = typeof G.clientTruckSpecs === 'function' ? G.clientTruckSpecs({ 'تريلا صهريج': { axles: 3 }, 'جامبو': { axles: 2 }, 'فرداني': {} }) : {};
 ok(Object.keys(SP).length === 1 && !!SP['جامبو'], 'جدول المواصفات للعميل مفيهوش أسماء ممنوعة', Object.keys(SP));

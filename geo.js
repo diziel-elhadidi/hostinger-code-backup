@@ -68,10 +68,10 @@ function localSearch(q) {
   const rows = D.db.prepare('SELECT name_ar,name_en,kind,lat,lng,region FROM geo_places').all();
   return rows.filter(r => norm(r.name_ar).includes(n) || norm(r.name_en).toLowerCase().includes(n.toLowerCase()))
     .slice(0, 8)
-    .map(r => ({ lat: String(r.lat), lon: String(r.lng), display_name: [r.name_ar, r.kind, r.region].filter(Boolean).join(', '), local: true }));
+    .map(r => ({ lat: String(r.lat), lon: String(r.lng), display_name: [r.name_ar, r.kind, r.region].filter(Boolean).join(', '), name_ar: r.name_ar || '', name_en: r.name_en || '', local: true }));   // DZPLACE-MODEL-NO-ENGLISH-NAME-01: العمود موجود في geo_places ومكانش بيتبعت
 }
 function nearestLocal(lat, lng) {
-  const rows = D.db.prepare('SELECT name_ar,kind,region,lat,lng FROM geo_places').all();
+  const rows = D.db.prepare('SELECT name_ar,name_en,kind,region,lat,lng FROM geo_places').all();
   let best = null, bd = Infinity;
   for (const r of rows) { const d = Math.hypot(r.lat - lat, r.lng - lng); if (d < bd) { bd = d; best = r; } }
   return best && bd < 0.5 ? best : null;   // ~55 كم: أقرب مدينة كبيرة
@@ -126,7 +126,7 @@ async function route({ res, p, method, url, send, bad }) {
       return send(res, 200, slim), true;
     } catch (e) {
       const n = nearestLocal(rl, rg);
-      return send(res, 200, { display_name: n ? [n.name_ar, n.kind, n.region].filter(Boolean).join(', ') : '' }), true;
+      return send(res, 200, { display_name: n ? [n.name_ar, n.kind, n.region].filter(Boolean).join(', ') : '', name_ar: n ? (n.name_ar || '') : '', name_en: n ? (n.name_en || '') : '' }), true;
     }
   }
   // 2026-12-14: المسافة بين مكانين. بتقبل أسماء أماكن أو إحداثيات "lat,lng".

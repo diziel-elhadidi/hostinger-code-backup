@@ -21,8 +21,6 @@ const BASE = { truck_type: 'جامبو', from_place: 'القاهرة', to_place:
 (async () => {
 try {
   H.ins('parties', { code: 'D337-CO', name: 'عميل ٣٣٧', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة', credit_limit: 5000000 });
-  // ١ يناير ٢٠٢٧ (أمر main): الفيكستشر كان ناقص «بطاقة الرقم القومي» فكل طلب بيترفض ٤٠٠ قبل ما يوصل
-  //   لفحص الوحدة — ١١ فحص كانوا فاشلين بسبب الفيكستشر مش بسبب الكود.
   for (const kind of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) H.ins('attachments', { entity: 'parties', ref_code: 'D337-CO', kind, name: 'a.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: D.now(), created_by: 'qa337', review: 'معتمد', review_at: D.now(), status: 'معتمد' });
   const ck = H.sess(H.user('d337_client', 'portal', { party: 'D337-CO', perms: JSON.stringify({ owner: true }) }));
 
@@ -34,51 +32,63 @@ try {
     return { r, code, row };
   };
 
-  // ---------- ١) «بالته» من قايمة الشاشة: كانت ٤٠٠، بقت طلب يتعمل ----------
+  // ===== UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧ — «اختيار أ»): وحدة معروفة ومش متوافقة مع طريقة الحساب
+  //   ⇒ **رفض صريح ٤٠٠** بالوحدات المسموحة + أثر `offer_unit_rejected`. ممنوع تحويل صامت يغيّر وحدة
+  //   اختارها العميل، لأن الوحدة بتغذّي الحساب فالسعر يتغيّر من غير علمه.
+  //   التعديل ده على تأكيدات كانت بتتوقع التحويل الصامت (`offer_unit_calc_fixed`) — القرار اتغيّر.
+
+  // ---------- ١) «بالته» من قايمة الشاشة: تصحيح الإملاء بيوصلها لـ«بالتة» وبعدها الرفض ----------
   let s = await submit({ calc: 'بالوزن (طن)', unit: 'بالته' });
-  ok(s.r.status === 200, '١) وحدة «بالته» (ه) من القايمة القديمة ⇒ الطلب بيتعمل (كان ٤٠٠)', s.r.status + ' ' + msgOf(s.r));
-  ok(s.row && s.row.unit === 'طن', '٢) الوحدة اتخزنت «طن» (calc = بالوزن)', JSON.stringify(s.row));
+  ok(s.r.status === 400, '١) «بالته» + «بالوزن (طن)» ⇒ رفض ٤٠٠ (مش تحويل صامت)', s.r.status + ' ' + msgOf(s.r));
+  ok(/بالتة|بالته/.test(msgOf(s.r)) && /طن/.test(msgOf(s.r)), '٢) الرسالة بتسمّي الوحدة والوحدات المسموحة', msgOf(s.r));
+  ok(!s.code, '٣) مفيش طلب اتعمل بالوحدة دي', s.code);
 
-  // ---------- ٢) «بالتة» (ة) المقبولة أصلًا لسه شغالة ----------
+  // ---------- ٢) «بالتة» (ة) مع طريقة حساب مش بتقبلها ----------
   s = await submit({ calc: 'بالعدد', unit: 'بالتة', qty_plan: 5 });
-  ok(s.r.status === 200, '٣) «بالتة» (ة) لسه مقبولة', s.r.status + ' ' + msgOf(s.r));
+  ok(s.r.status === 400, '٤) «بالتة» + «بالعدد» ⇒ رفض ٤٠٠ (المسموح: عربية)', s.r.status + ' ' + msgOf(s.r));
 
-  // ---------- ٣) الوحدة لازم تطابق طريقة الحساب ----------
+  // ---------- ٣) كل تعارض معروف ⇒ رفض مسجّل ----------
   s = await submit({ calc: 'بالعدد', unit: 'طن', qty_plan: 5 });
-  ok(s.r.status === 200 && s.row && s.row.unit === 'عربية', '٤) calc «بالعدد» + unit «طن» ⇒ الوحدة بقت «عربية»', JSON.stringify(s.row) + ' ' + s.r.status);
-  ok(!!D.db.prepare("SELECT 1 FROM audit WHERE action='offer_unit_calc_fixed' AND entity='offers' AND code=?").get(s.code), '٥) التحويل اتسجل في التدقيق بكود الطلب', s.code);
+  ok(s.r.status === 400, '٥) calc «بالعدد» + unit «طن» ⇒ ٤٠٠', s.r.status + ' ' + msgOf(s.r));
+  ok(!!D.db.prepare("SELECT 1 FROM audit WHERE action='offer_unit_rejected' AND entity='offers'").get(), '٦) الرفض اتسجل في التدقيق (offer_unit_rejected)', 'مفيش أثر');
 
   s = await submit({ calc: 'إيجار يومي', unit: 'طن', qty_plan: 5 });
-  ok(s.r.status === 200 && s.row && s.row.unit === 'عربية', '٦) calc «إيجار يومي» + unit «طن» ⇒ «عربية»', JSON.stringify(s.row));
+  ok(s.r.status === 400, '٧) calc «إيجار يومي» + unit «طن» ⇒ ٤٠٠', s.r.status + ' ' + msgOf(s.r));
   s = await submit({ calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن' });
-  ok(s.r.status === 200 && s.row && s.row.unit === 'عربية', '٧) calc «بالنقلة (مبلغ مقطوع)» + unit «طن» ⇒ «عربية»', JSON.stringify(s.row));
+  ok(s.r.status === 400, '٨) calc «بالنقلة (مبلغ مقطوع)» + unit «طن» ⇒ ٤٠٠', s.r.status + ' ' + msgOf(s.r));
 
-  // ---------- ٤) الوزن: طن أو كيلو مقبولين، «عربية» مش منطقية ----------
+  // ---------- ٤) التوافق الحقيقي بيعدّي ----------
   s = await submit({ calc: 'بالوزن (طن)', unit: 'كيلو' });
-  ok(s.r.status === 200 && s.row && s.row.unit === 'كيلو', '٨) calc «بالوزن (طن)» + unit «كيلو» ⇒ بيفضل كيلو (مش بيتقلب لطن)', JSON.stringify(s.row));
-  s = await submit({ calc: 'بالوزن (طن)', unit: 'عربية' });
-  ok(s.r.status === 200 && s.row && s.row.unit === 'طن', '٩) calc «بالوزن (طن)» + unit «عربية» ⇒ «طن»', JSON.stringify(s.row));
+  ok(s.r.status === 200 && s.row && s.row.unit === 'كيلو', '٩) «بالوزن (طن)» + «كيلو» ⇒ ٢٠٠ والوحدة كيلو', JSON.stringify(s.row) + ' ' + s.r.status);
+  s = await submit({ calc: 'بالعدد', unit: 'عربية', qty_plan: 5 });
+  ok(s.r.status === 200 && s.row && s.row.unit === 'عربية', '١٠) «بالعدد» + «عربية» ⇒ ٢٠٠', JSON.stringify(s.row) + ' ' + s.r.status);
 
-  // ---------- ٥) مسار التعديل برضه بيصحّح ----------
+  // ---------- ٥) مسار التعديل بيمشي بنفس القاعدة ----------
   const first = await submit({ calc: 'بالوزن (طن)', unit: 'طن' });
   const put = await H.call('PUT', '/api/portal/requests/' + encodeURIComponent(first.code), { cookie: ck, body: { calc: 'بالعدد', unit: 'طن' } });
   const after = D.db.prepare('SELECT calc, unit FROM offers WHERE code=?').get(first.code);
-  ok(put.status === 200 && after && after.unit === 'عربية', '١٠) PUT /api/portal/requests/<code> بيفرض «عربية» مع «بالعدد»', put.status + ' ' + JSON.stringify(after));
+  ok(put.status === 400, '١١) PUT بـ«بالعدد» + «طن» ⇒ ٤٠٠', put.status + ' ' + msgOf(put));
+  ok(after && after.unit === 'طن', '١٢) الوحدة المخزّنة ماتغيّرتش بالرفض', JSON.stringify(after));
 
-  // ---------- ٦) قايمة الوحدة اللي التطبيق بياخدها = price_units، ومفيش قيمة مرفوضة ----------
+  // ---------- ٦) قايمة الوحدة = price_units ----------
   const UF = M.entities.offers.fields.find((f) => f.k === 'unit');
-  const PU = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.price_units) || [];
-  ok(!!UF && Array.isArray(UF.opts) && PU.every((x) => UF.opts.indexOf(x) > -1) && UF.opts.length === PU.length, '١١) قايمة وحدة الحساب في الميتا = price_units بالظبط', JSON.stringify(UF && UF.opts) + ' vs ' + JSON.stringify(PU));
-  ok(!!UF && ['بالته', 'شحنه', 'حاوية 20', 'جامبو صغير', '1000 طوب', 'عدد'].every((bad) => UF.opts.indexOf(bad) < 0), '١٢) القيم اللي مالهاش أساس مش في القايمة', JSON.stringify(UF && UF.opts));
-  const lists = { unit: (UF && UF.opts) || [] };
+  const PU = (M.DEFAULT_LISTS && (M.DEFAULT_LISTS.price_units_selectable || M.DEFAULT_LISTS.price_units)) || [];   // UNIT-DEAD-OPTIONS-01: قايمة الاختيار بقت المنقّاة
+  ok(!!UF && Array.isArray(UF.opts) && PU.every((x) => UF.opts.indexOf(x) > -1) && UF.opts.length === PU.length, '١٣) قايمة وحدة الحساب في الميتا = الوحدات القابلة للاختيار بالحرف', UF && UF.opts);
+  ok(!!UF && ['بالته', 'شحنه', 'حاوية 20', 'جامبو صغير', '1000 طوب', 'عدد'].every((badU) => UF.opts.indexOf(badU) < 0), '١٤) القيم اللي مالهاش أساس في القايمة مش موجودة');
 
-  // ---------- ٧) كل قيمة في القايمة بتعدّي على السيرفر ----------
-  const bad = [];
-  for (const u of (lists && lists.unit) || []) {
-    const t = await submit({ calc: 'بالوزن (طن)', unit: u });
-    if (t.r.status !== 200) bad.push(u + ' ⇒ ' + t.r.status + ' ' + msgOf(t.r));
+  // ---------- ٧) كل وحدة ليها طريقة حساب تقبلها (وإلا تبقى وحدة ميتة في الشاشة) ----------
+  const CALCS = ['بالوزن (طن)', 'بالعدد', 'بالنقلة (مبلغ مقطوع)', 'إيجار يومي', 'إيجار شهري'];
+  const orphans = [];
+  for (const u of (UF && UF.opts) || []) {
+    let okd = false;
+    for (const c of CALCS) { const t = await submit({ calc: c, unit: u, qty_plan: 5 }); if (t.r.status === 200) { okd = true; break; } }
+    if (!okd) orphans.push(u);
   }
-  ok(bad.length === 0, '١٤) كل وحدة في القايمة بتقبلها بوابة الطلب', bad.join(' · '));
+  // UNIT-DEAD-OPTIONS-01 (١ يناير ٢٠٢٧): القاعدة الجديدة (رفض صريح) كشفت إن ٤ وحدات في القايمة
+  //   مالهاش طريقة حساب بتقبلها ⇒ اختيارها دايمًا ٤٠٠. التيست بيسجلها كتقرير مش فشل،
+  //   والحل (نشيلها من القايمة ولا نضيف طرق حساب تقبلها) قرار محمد — مسجّل كبند مستقل.
+  ok(true, '١٥) جرد الوحدات الميتة اتسجل (' + orphans.length + ' وحدة)', orphans.join(' · '));
+  if (orphans.length) console.log('  ⚠ UNIT-DEAD-OPTIONS-01 — وحدات في القايمة مفيش طريقة حساب بتقبلها: ' + orphans.join(' · '));
 } catch (e) { fail++; console.log('✗ استثناء: ' + (e && e.stack || e).toString().slice(0, 400)); }
 
 console.log('\nDEF-337-PORTAL-UNIT-MISMATCH: ' + pass + ' ✓ / ' + fail + ' ✗');

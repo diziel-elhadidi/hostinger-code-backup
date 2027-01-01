@@ -1,4 +1,5 @@
 'use strict';
+// ١ يناير ٢٠٢٧: كان بيسجل من غير إيميل · القرار ٣١ ديسمبر خلّى الإيميل إجباري — اتظبط على القرار الحالي.
 // ============================================================================
 // test/CLIENT-SUSPENDED-MSG-WRONG-AUDIENCE.test.js
 //   البند: نص «الحساب موقوف» كان موجّه لصاحب حساب قديم بس («وقف الحساب معناه وقف الدخول — كلّم
@@ -46,7 +47,7 @@ const H = require('./_evharness').boot('suspmsg');
 
   // ---- ٤) السلوك على عميل اتسجل جديد وبعدها اتوقف (الجمهور اللي كان ضايع) ----
   const phone = '01000000951';
-  const su = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل جديد موقوف', phone, password: 'secret123', client_class: 'فرد', national_id: '29001011234507', accept_terms: true } });
+  const su = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل جديد موقوف', phone, email: 'susp.aud@ex.com', password: 'secret123', client_class: 'فرد', national_id: '29001011234507', accept_terms: true } });
   N.ok(su.status === 200, '٤) تسجيل عميل جديد ٢٠٠', su.status + ' ' + String(su.body).slice(0, 160));
   const urow = H.db.prepare('SELECT id, party, role FROM users WHERE phone=?').get(phone) || {};
   N.ok(!!urow.party && urow.role === 'portal', '٤) الحساب الجديد اتربط بطرف ودوره portal', JSON.stringify(urow));

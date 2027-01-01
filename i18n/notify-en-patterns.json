@@ -1,0 +1,97 @@
+[
+{
+"re": "مستند\\ (.+?)\\ على\\ النقلة\\ (.+?)\\ —\\ لا\\ رخصة\\ مرفوعة\\.",
+"en": "Document $1 on trip $2 — no licence uploaded.",
+"ar": "مستند ${attId} على النقلة ${opId} — لا رخصة مرفوعة."
+},
+{
+"re": "(.+?)\\ طلب\\ يفتح\\ \\((.+?)\\)\\ على\\ النقلة\\ (.+?)\\.",
+"en": "$1 requested access ($2) on trip $3.",
+"ar": "${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}."
+},
+{
+"re": "الطلب\\ \\#(.+?)\\ اتوافق\\ عليه\\ لمدة\\ (.+?)\\ ساعة\\.",
+"en": "Request #$1 was approved for $2 hours.",
+"ar": "الطلب #${id} اتوافق عليه لمدة ${hours} ساعة."
+},
+{
+"re": "الطلب\\ \\#(.+?)\\ اترفض(.+?)\\.",
+"en": "Request #$1 was rejected$2.",
+"ar": "الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}."
+},
+{
+"re": "الطلب\\ \\#(.+?)\\ اتسحب\\.",
+"en": "Request #$1 was withdrawn.",
+"ar": "الطلب #${id} اتسحب."
+},
+{
+"re": "المالك\\ سحب\\ طلب\\ إدارة\\ المركبة\\ (.+?)\\.\\ لا\\ شيء\\ مطلوب\\ منك\\.",
+"en": "The owner withdrew the management request for vehicle $1. Nothing is required from you.",
+"ar": "المالك سحب طلب إدارة المركبة ${plate}. لا شيء مطلوب منك."
+},
+{
+"re": "ترخيص\\ شاحنة\\ ينتهي\\ بعد\\ (.+?)\\ يوم",
+"en": "Truck licence expires in $1 days",
+"ar": "ترخيص شاحنة ينتهي بعد ${dl} يوم"
+},
+{
+"re": "(.+?)(.+?)\\ —\\ ينتهي\\ (.+?)\\.\\ لا\\ مهلة\\ سماح:\\ بعد\\ هذا\\ التاريخ\\ لا\\ تُسند\\ الشاحنة\\ لنقلة\\.",
+"en": "$1$2 — expires $3. No grace period: after this date the truck is not assigned to a trip.",
+"ar": "${t.code}${t.head_plate ? ' (' + t.head_plate + ')' : ''} — ينتهي ${exp}. لا مهلة سماح: بعد هذا التاريخ لا تُسند الشاحنة لنقلة."
+},
+{
+"re": "ترخيص\\ مقطورة\\ ينتهي\\ بعد\\ (.+?)\\ يوم",
+"en": "Trailer licence expires in $1 days",
+"ar": "ترخيص مقطورة ينتهي بعد ${dl} يوم"
+},
+{
+"re": "(.+?)(.+?)\\ —\\ ينتهي\\ (.+?)\\.",
+"en": "$1$2 — expires $3.",
+"ar": "${tr.code}${tr.plate ? ' (' + tr.plate + ')' : ''} — ينتهي ${String(tr.license_exp).slice(0, 10)}."
+},
+{
+"re": "رخصة\\ نقل\\ بري\\ لناقل\\ تنتهي\\ بعد\\ (.+?)\\ يوم",
+"en": "Carrier road transport licence expires in $1 days",
+"ar": "رخصة نقل بري لناقل تنتهي بعد ${dl} يوم"
+},
+{
+"re": "(.+?)\\ \\((.+?)\\)\\ —\\ رخصة\\ النقل\\ البري\\ تنتهي\\ (.+?)\\.\\ لا\\ مهلة\\ سماح\\.",
+"en": "$1 ($2) — the road transport licence expires $3. No grace period.",
+"ar": "${p.code} (${p.name || ''}) — رخصة النقل البري تنتهي ${String(p.transport_license_exp).slice(0, 10)}. لا مهلة سماح."
+},
+{
+"re": "النقلة\\ (.+?):\\ التحميل\\ (.+?)\\ طن،\\ التفريغ\\ (.+?)\\ طن\\.(.+?)\\ أكّد\\ الكميتين\\ على\\ شاشة\\ الرحلتك\\.",
+"en": "Trip $1: load $2 t, unload $3 t.$4 Confirm both quantities on your trips screen.",
+"ar": "النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك."
+},
+{
+"re": "النقلة\\ (.+?):\\ التحميل\\ (.+?)\\ طن،\\ التفريغ\\ (.+?)\\ طن،\\ الفرق\\ (.+?)\\ طن\\ \\(السماح\\ (.+?)\\ طن\\)\\.(.+?)",
+"en": "Trip $1: load $2 t, unload $3 t, difference $4 t (allowed $5 t).$6",
+"ar": "النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن، الفرق ${d.diff} طن (السماح ${d.allowed} طن).${unitsNote(d)}"
+},
+{
+"re": "النقلة\\ (.+?):\\ الفرق\\ (.+?)\\ طن\\ بره\\ السماح\\ \\((.+?)\\ طن\\)\\ والعميل\\ ما\\ ردش\\ بعد\\ (.+?)\\ ساعة\\.\\ القرار\\ للتشغيل\\.",
+"en": "Trip $1: the difference $2 t is outside the allowance ($3 t) and the client has not responded after $4 hours. The decision is for operations.",
+"ar": "النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل."
+},
+{
+"re": "النقلة\\ (.+?)\\ اتقفلت\\ بعد\\ ٢٤\\ ساعة\\ من\\ غير\\ تأكيد\\ العميل\\.\\ الفرق\\ (.+?)\\ طن\\ جوّه\\ السماح\\ \\((.+?)\\ طن\\)\\.",
+"en": "Trip $1 was closed after 24 hours without client confirmation. The difference $2 t is within the allowance ($3 t).",
+"ar": "النقلة ${o.code} اتقفلت بعد ٢٤ ساعة من غير تأكيد العميل. الفرق ${d.diff} طن جوّه السماح (${d.allowed} طن)."
+},
+{
+"re": "السائق\\ رفع\\ \\((.+?)\\)\\ على\\ الرحلة\\ (.+?)\\.",
+"en": "The driver uploaded ($1) on trip $2.",
+"ar": "السائق رفع (${kind}) على الرحلة ${o.code}."
+},
+{
+"re": "تنبيه\\ ساعات\\ قيادة:\\ (.+?)\\ ساعة",
+"en": "Driving hours alert: $1 hours",
+"ar": "تنبيه ساعات قيادة: ${lvl} ساعة"
+},
+{
+"re": "السواق\\ (.+?)\\ عدّى\\ (.+?)\\ ساعة\\ على\\ النقلة\\ (.+?)\\.\\ حركة\\ (.+?)\\ ساعة\\ \\+\\ فجوات\\ بلا\\ بيانات\\ (.+?)\\ ساعة\\ =\\ (.+?)\\ ساعة\\.",
+"en": "Driver $1 exceeded $2 hours on trip $3. Moving $4 hours + gaps without data $5 hours = $6 hours.",
+"ar": "السواق ${u.name || u.username} عدّى ${lvl} ساعة على النقلة ${s.op}. حركة ${(moving / 3600).toFixed(1)} ساعة + فجوات بلا بيانات ${(gap / 60).toFixed(1)} ساعة = ${(hrs).toFixed(1)} ساعة."
+}
+]

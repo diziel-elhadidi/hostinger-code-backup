@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // APPROVAL-KEYED-ON-FREE-TEXT (١ يناير ٢٠٢٧): «موافق»/«موافق عليه» = «معتمد»
 // لوحة الدليل التفاعلي: خطوات كل مستخدم بالترتيب، مربوطة بالأفعال الحقيقية في النظام (لا بالقراءة).
 const D = require('./db');
 const K = require('./compute');
@@ -146,7 +147,7 @@ function evalStep(ev, u, c) {
   if (ev === 'driver_has_road_exp') return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND kind='مصروفات طريق' AND created_by=?").get(u.username).c > 0;
   if (ev === 'agent_has_recruit') return require('./links').agentDriverSet(u.party).size > 0 || require('./links').agentPartySet(u.party).size > 0;
   if (ev === 'agent_has_invite') return D.db.prepare('SELECT COUNT(*) c FROM driver_invites WHERE agent=?').get(u.party || '').c > 0;
-  if (ev === 'agent_has_approved') { const _ds = require('./links').agentDriverSet(u.party); return c.R.drivers.some(d => _ds.has(String(d.code)) && (!d.approval || d.approval === 'معتمد')); }
+  if (ev === 'agent_has_approved') { const _ds = require('./links').agentDriverSet(u.party); return c.R.drivers.some(d => _ds.has(String(d.code)) && (!d.approval || SK.isApproved(d.approval))); }
   if (ev === 'agent_has_trip') { const _L = require('./links'); const _ds = _L.agentDriverSet(u.party), _ps = _L.agentPartySet(u.party); return ops.some(o => _ds.has(String(o.driver || '')) || _ps.has(String(o.supplier || ''))); }
   if (ev === 'agent_has_earned') return D.db.prepare('SELECT COUNT(*) c FROM agent_payouts WHERE agent=?').get(u.party || '').c > 0 || evalStep('agent_has_trip', u, c);
   if (ev === 'ops_has_offers') return c.R.offers.length > 0;

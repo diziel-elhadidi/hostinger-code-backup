@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // STATUS-KEYED-ON-CODE (١ يناير ٢٠٢٧): المقارنة على معنى الحالة مش رسم حروفها
 // ============================================================================
 // kpi.js — محرك المؤشرات والتقارير الموحّد
 //   UJ-RP-1 الالتزام بالمواعيد · UJ-RP-2 نسبة العجز · UJ-RP-4 استخدام العربية
@@ -382,7 +383,7 @@ function agentFuel(month) {
   // وتعبئة من غير رحلة → وكيل العربية. أي تعبئة مالها وكيل بتتجمع في صف «بدون وكيل»
   // عشان إجمالي الجدول يساوي كشف الوقود بالجنيه واللتر.
   let opAgent = new Map();
-  try { for (const r of DB().db.prepare('SELECT operation, agent, status FROM op_agent').all()) { const st = String(r.status || ''); if (st === 'مرفوض' || st === 'pending') continue; opAgent.set(String(r.operation), String(r.agent)); } } catch (e) { opAgent = new Map(); }
+  try { for (const r of DB().db.prepare('SELECT operation, agent, status FROM op_agent').all()) { const st = String(r.status || ''); if (SK.keyOf(st) === 'rejected' || st === 'pending') continue; opAgent.set(String(r.operation), String(r.agent)); } } catch (e) { opAgent = new Map(); }
   const fuelByAgent = new Map(); let allLiters = 0, allEgp = 0, orphanEgp = 0, orphanLiters = 0, orphanFills = 0, orphanTrucks = new Set();
   for (const f of fills) {
     const l = N(f.liters), e = N(f.total); allLiters += l; allEgp += e;

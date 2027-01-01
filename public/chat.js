@@ -55,18 +55,36 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function fmtDur(sec) { sec = Math.max(0, Math.round(+sec || 0)); var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); }
   function fmtSize(n) { n = +n || 0; if (n > 1048576) return (n / 1048576).toFixed(1) + ' ميجا'; if (n > 1024) return Math.round(n / 1024) + ' كيلو'; return n + ' بايت'; }
 
+  // FETCH-CAP (١ يناير ٢٠٢٧): fetch من غير سقف ممكن يعلّق للأبد، وأي زرار مستنيه بيفضل مقفول.
+  var CHAT_FETCH_CAP_MS = 20000;
+  function chatFetch(url, opt) {
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tid = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, CHAT_FETCH_CAP_MS) : 0;
+    var o = opt || {};
+    var pr = fetch(url, Object.assign({}, o, ac ? { signal: ac.signal } : {}));
+    return pr.then(function (v) { clearTimeout(tid); return v; }, function (e) { clearTimeout(tid); if (e && e.name === 'AbortError') throw new Error('السيرفر بطيء — جرّب تاني.'); throw e; });
+  }
   function api(path, opt) {
     opt = opt || {};
-    return fetch('/api/' + path, {
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tid = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, CHAT_FETCH_CAP_MS) : 0;
+    var pr = fetch('/api/' + path, {
       method: opt.method || 'GET',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'x-app-area': 'chat' },
-      body: opt.body ? JSON.stringify(opt.body) : undefined
+      body: opt.body ? JSON.stringify(opt.body) : undefined,
+      signal: ac ? ac.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) { var e = new Error(dzErrOf(j) || ('خطأ ' + r.status)); e.status = r.status; e.data = j; throw e; }
         return j;
       });
+    });
+    // السقف بيتشال في كل الأحوال، والسقف بيظهر للمستخدم كرسالة مفهومة
+    return pr.then(function (v) { clearTimeout(tid); return v; }, function (e) {
+      clearTimeout(tid);
+      if (e && e.name === 'AbortError') throw new Error('السيرفر بطيء — جرّب تاني.');
+      throw e;
     });
   }
 
@@ -724,29 +742,36 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     function b64ToU8(b64) { var p = '='.repeat((4 - b64.length % 4) % 4); var s = (b64 + p).replace(/-/g, '+').replace(/_/g, '/'); var raw = atob(s); var a = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return a; }
     function hide() { btn.hidden = true; if (note) note.hidden = true; }
     function show(m) { if (note) { note.hidden = false; note.textContent = m; } }
-    function reg() { return navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () { return navigator.serviceWorker.ready; }); }
-    reg().then(function () { return navigator.serviceWorker.ready.then(function () { return navigator.serviceWorker.getRegistration(); }); })
+    // CHAT-PUSH-SW-READY (١ يناير ٢٠٢٧): كل انتظار للـService Worker بيمر من dzSwReady (سقف ٨٠٠ms)
+    //   بدل `navigator.serviceWorker.ready` اللي مابتحلّش أبدًا لو مفيش SW مسجّل.
+    function swReady() { return (window.dzSwReady && window.dzSwReady.ready) ? window.dzSwReady.ready() : Promise.resolve(null); }
+    function reg() { return navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () { return swReady(); }); }
+    reg().then(function () { return swReady(); })
       .then(function (r) { if (!r) return; return r.pushManager.getSubscription().then(function (sub) { if (sub && Notification.permission === 'granted') hide(); }); })
       .catch(function () {});
     btn.addEventListener('click', function () {
       btn.disabled = true;
+      // كل مسار لازم يرجّع الزرار — نجح أو فشل أو علّق (مفيش زرار بيفضل مقفول من غير رسالة)
+      function resetBtn() { btn.disabled = false; }
       Notification.requestPermission().then(function (p) {
         if (p !== 'granted') { btn.disabled = false; show('الإشعارات مقفولة من إعدادات المتصفح. افتح إعدادات الموقع في المتصفح وفعّل الإشعارات وجرب تاني.'); return; }
-        fetch('/api/notify', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'x-app-area': 'chat' } })
+        chatFetch('/api/notify', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'x-app-area': 'chat' } })
           .then(function (r) { return r.json(); })
           .then(function (j) {
             if (!j || !j.push_key) throw new Error('مفيش مفتاح إشعارات على السيرفر');
-            return navigator.serviceWorker.ready.then(function (r) {
+            return swReady().then(function (r) {
+              if (!r) throw new Error('الإشعارات مش جاهزة على المتصفح ده — جرّب تحديث الصفحة وكرر المحاولة.');
               return r.pushManager.getSubscription().then(function (ex) {
                 return ex || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(j.push_key) });
               });
             }).then(function (sub) {
-              return fetch('/api/notify/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'x-app-area': 'chat' }, body: JSON.stringify(sub.toJSON()) })
+              return chatFetch('/api/notify/subscribe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'x-app-area': 'chat' }, body: JSON.stringify(sub.toJSON()) })
                 .then(function (r) { return r.json(); });
             });
           })
           .then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || 'تعذر الحفظ'); hide(); toast('الإشعارات اتفعّلت على الجهاز ده'); })
-          .catch(function (e) { btn.disabled = false; show('تعذر تفعيل الإشعارات: ' + ((e && e.message) || '')); });
+          .catch(function (e) { show('تعذر تفعيل الإشعارات: ' + ((e && e.message) || '')); })
+          .then(resetBtn, resetBtn);
       });
     });
   }

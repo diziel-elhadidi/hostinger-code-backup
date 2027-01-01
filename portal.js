@@ -114,11 +114,25 @@ const TT_I18N = {
   'رأس': ['TT_TRACTOR', 'Tractor unit'],
   'فرداني': ['TT_SINGLE', 'Single-unit truck'],
 };
-const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((x) => {
-  const ar = typeof x === 'string' ? x : String((x && (x.name || x.label)) || '');
-  const m = TT_I18N[ar] || null;
-  return { code: m ? m[0] : null, ar, en: m ? m[1] : null, name_ar: ar, name_en: m ? m[1] : null };   // 2026-12-17: نفس المفاتيح اللي الستاف بتستقبلها (name_ar/name_en) مع الحفاظ على ar/en
-});
+// TRUCK-TYPES-ONE-ROW-PER-TYPE (١ يناير ٢٠٢٧): القايمة كانت بترجع نفس النوع مرتين — مرة بكود ومرة
+//   بكود null (أسماء قصيرة دخلت الإعدادات) — فالشاشة تعرض ١٤ عنصر مكان ٦، و«تريلا»/«جرار» بأكواد خام.
+//   الحكم: صف واحد لكل نوع، وكل صف له كود. الصفوف بلا كود **تتشال من القايمة المعروضة** وتفضل
+//   مقروءة للنقلات القديمة (TT_I18N وtypecode زي ما هما، مش بنغيّر أي قيمة متخزنة).
+const truckTypesI18n = (list) => {
+  const out = []; const seenAr = new Set(), seenCode = new Set(), seenEn = new Set();
+  for (const x of (Array.isArray(list) ? list : [])) {
+    const ar = typeof x === 'string' ? x : String((x && (x.name || x.label)) || '');
+    let m = TT_I18N[ar] || null;
+    if (!m || !m[1]) { try { const _c = require('./typecode').codeOf(ar); const _e = _c ? require('./typecode').LABELS_EN[_c] : null; if (_c && _e) m = [m ? m[0] : _c, _e]; } catch (e) { } }
+    if (!m || !m[0]) continue;                       // بلا كود ⇒ مش في القايمة المعروضة
+    const kAr = String(ar).trim(), kCode = String(m[0]);
+    const kEn = String(m[1] || '').trim().toLowerCase();
+    if (!kAr || seenAr.has(kAr) || seenCode.has(kCode) || (kEn && seenEn.has(kEn))) continue;   // نوع واحد مرة واحدة (بالاسم أو الكود أو المعنى الإنجليزي)
+    seenAr.add(kAr); seenCode.add(kCode); if (kEn) seenEn.add(kEn);
+    out.push({ code: m[0], ar, en: m[1] || null, name_ar: ar, name_en: m[1] || null });
+  }
+  return out;
+};
 const STATUS_CODES = { 'جاري التنفيذ': 'IN_PROGRESS', 'تم التحميل': 'LOADED', 'في الطريق': 'IN_TRANSIT', 'تم التسليم': 'DELIVERED', 'مقفلة مالياً': 'SETTLED', 'ملغاة': 'CANCELLED', 'جديد': 'NEW', 'مقبول': 'ACCEPTED' };
 const statusCode = (st) => STATUS_CODES[String(st || '')] || null;
 
@@ -496,7 +510,17 @@ const clientCargoTypes = (code) => { try { return D.db.prepare('SELECT name FROM
 // CARGO-TYPES-ARABIC-ONLY (2026-12-25): قايمة أنواع البضاعة كانت بتتبعت بالعربي بس (name_ar AS name)، والتطبيق
 // في الوضع الإنجليزي بيرجع للعربي — فالعميل يشوف ٤٦ نوع بصفر حرف لاتيني. بنبعت الاسم الإنجليزي مع كل صف،
 // وكمان قايمة ليبلات {code, ar, en} بالشكل اللي التطبيقات بتقراه (cargo_types_i18n في dz_option).
-const cargoListRows = () => { try { const CT = require('./cargotypes'); return D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all().map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:466' }); return []; } };
+// CARGO-TYPE-46-DUP (١ يناير ٢٠٢٧): «Potatoes» كانت بتظهر مرتين في قايمة البضاعة — صفوف مكررة
+//   في cargo_types (نفس الكود أو نفس الاسم الإنجليزي). صف واحد لكل نوع، والأول بيكسب (ترتيب sort).
+const cargoListRows = () => { try { const CT = require('./cargotypes');
+  const rows = D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all()
+    .map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' }));
+  const seen = new Set(); const out = [];
+  for (const r of rows) { const k = String(r.code || r.name || '').trim().toUpperCase(); const ke = String(r.name_en || '').trim().toLowerCase();
+    if (!k || seen.has('c:' + k) || (ke && seen.has('e:' + ke))) continue;
+    seen.add('c:' + k); if (ke) seen.add('e:' + ke); out.push(r); }
+  return out;
+} catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:466' }); return []; } };
 const cargoListI18n = () => { try { return require('./cargotypes').CANON.map(([code, ar, en]) => ({ code, ar, en })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:467' }); return []; } };
 // DEF-RADAR-01 (2026-12-25): نبضة موقع السواق بتتحفظ في truck_positions (رادار العمليات — كل ٥ دقايق)،
 // والرادار هنا كان بيقرا device_locs بس. فنبضة جديدة من غير نقلة مفتوحة ما كانتش بتظهر في نتايج الشريك.
@@ -1232,7 +1256,10 @@ function home(u, q) {
   // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): «بانتظار المراجعة» مش معناها واحد لكل الحسابات —
   //   اللي سجّل بإيميل بيكمّل طلبه الأول، واللي من غير إيميل مستني اعتماد الشركة. الشاشة لازم تقول الحقيقة.
   const _needsApproval = (() => { try { return require('./onboard').needsApprovalBeforeOrder(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1190' }); return false; } })();
-  const _pendingReview = String(p.approval || '') === 'بانتظار الموافقة' || _needsApproval;
+  // PENDING-REVIEW-LIVE (١ يناير ٢٠٢٧): الحقل ده قرار بيخفي طلبات ويقلق عميل — بيقرا صف الطرف حي
+  //   من الجدول مش من الكاش (الكاش بيبقى قديم لو حد عدّل بـSQL مباشر).
+  const _liveApproval = (() => { try { const r = D.db.prepare('SELECT approval FROM parties WHERE code=?').get(String(p.code)); return String((r && r.approval) || ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1224' }); return String(p.approval || ''); } })();
+  const _pendingReview = _liveApproval === 'بانتظار الموافقة' || _needsApproval;
   const _pendingMsg = _needsApproval
     ? 'حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'
     : (_pendingReview ? 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.' : null);
@@ -1359,13 +1386,30 @@ function home(u, q) {
   //   (typecode.LABELS = نفس قايمة trucktype.assert) بعد تنقية الأنواع الممنوعة على العميل.
   //   كانت الشاشة بتاخد lists.truck_types (٣ أنواع فيها «جرار» اللي السيرفر بيرفضه ٤٠٠) فالبيكر
   //   كان بيوعد بحاجات السيرفر مايقبلهاش. المصدر الواحد بقى هنا.
-  if (kind === 'client') out.lists = { truck_type_allowed: _CTT.clientTruckTypes(require('./trucktype').allowedLabels()), truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1314' }); return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
+  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1314' }); return []; } })(), truck_type_allowed: _CTT.clientTruckTypes(require('./trucktype').allowedLabels()) };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
+  // TRUCK-TYPE-FIELD-DEAD-END-53 (١ يناير ٢٠٢٧): truck_type_allowed = القايمة اللي السيرفر **بيقبلها فعلاً**
+  //   في طلب جديد (typecode.LABELS = نفس اللي trucktype.assert بيقبل بيه) بعد تنقية الأنواع الممنوعة على العميل.
+  //   الشاشة كانت بتاخد lists.truck_types (٣ أنواع فيهم «جرار» اللي السيرفر بيرفضه ٤٠٠) ⇒ بيكر بيوعد بحاجة مرفوضة.
   if (kind === 'client') { const _LPC = (() => { try { return require('./latepenalty').cfg(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1315' }); return null; } })(); const _lp = _LPC ? Number(_LPC.pct_per_day) : null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, late_penalty_cap_pct: _LPC ? Number(_LPC.cap_pct) : null, late_penalty_grace_h: _LPC ? Number(_LPC.grace_hours) : null, easykash_pct: _ep }; }   // LATE-PENALTY-ONE-SOURCE: البوابة كانت بتقرا S.late_penalty_pct اللي مش موجود في الإعدادات ⇒ null دايمًا. بقت من latepenalty.cfg() — نفس مصدر الحساب   // 2026-12-07 (74450760): النسب من الإعدادات
   if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1316' }); up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة فقط إن كانت ما زالت مسموحة للحساب
-  if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
+  // PENDING-REVIEW-REQUESTS (١ يناير ٢٠٢٧ — عيب منتج): العميل بيعمل طلب وياخد كود، وبعدها قايمة
+  //   طلباته فاضية — لأن الرد بيتبني من كاش compute اللي اتحسب قبل الصف. بنقرا صفوفه من القاعدة
+  //   ونضمها للكاش (القاعدة تكسب) — وكل طلباته بترجع بحالتها الحقيقية، حتى اللي تحت المراجعة.
+  const _myOffers = (() => {
+    let dbRows = [];
+    try { dbRows = D.db.prepare("SELECT * FROM offers WHERE UPPER(COALESCE(client,''))=UPPER(?)").all(String(p.code)); }
+    catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:myoffers' }); dbRows = []; }
+    const byCode = new Map();
+    for (const r of (c.R.offers || [])) if (String(r.client || '') === String(p.code)) byCode.set(String(r.code), r);
+    // CACHE-FIRST: صف الكاش فيه الحقول المحسوبة (state/market/trips/calc) — الصف الخام بيكمّل الناقص بس
+    //   (الطلب اللي اتعمل للتو مش في الكاش). لو الخام غطّى الكاش، الحقول المحسوبة بتضيع والوحدات/الحالة بتختلف.
+    for (const r of dbRows) { const k = String(r.code); if (!byCode.has(k)) byCode.set(k, r); }
+    return [...byCode.values()];
+  })();
+  if (kind === 'client') out.requests = _myOffers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || D.isTestEnv())   /* TEST-FILTER-FIX (١ يناير ٢٠٢٧): وسم الطرف مش داخل في القرار — عرض تيست يبان في بيئة تيست ويتخفي في برود، مش يختفي على صاحبه */   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
   if (x.role === 'agent') {   // WP-01: الوكيل يشوف طلباته هو (اللي عملها بشخصية العميل) وشروطه
     out.terms = agentTermsOf(p.code);
-    out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
+    out.requests = _myOffers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || D.isTestEnv())   /* TEST-FILTER-FIX (١ يناير ٢٠٢٧): وسم الطرف مش داخل في القرار — عرض تيست يبان في بيئة تيست ويتخفي في برود، مش يختفي على صاحبه */).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
     out.summary.requests_active = (out.requests || []).filter(r => !r.is_addon && !['مرفوض', 'ملغي'].includes(r.state)).length;   // بند ٢٦٦٥: الإضافة مش طلب جديد
   }
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, op_stage, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, stage: r.op_stage || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
@@ -1385,6 +1429,9 @@ function home(u, q) {
     try { out.summary.projects_open = D.db.prepare("SELECT COUNT(*) c FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?)" + (_scope ? " AND code IN (" + [..._scope].map(() => '?').join(',') + ")" : '')).get(p.code, ...(_scope ? [..._scope] : [])).c; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1337' }); out.summary.projects_open = 0; }
     out.summary.requests_active = (out.requests || []).filter(r => !['مرفوض', 'ملغي'].includes(r.state)).length;
   }
+  // PENDING-REVIEW-COUNTS (١ يناير ٢٠٢٧): رقم واحد «total» كان بيعدّ النقلات بس، فالعميل اللي عنده
+  //   طلب يقول له صفر. بقى في عدّادين منفصلين، والإجمالي = طلبات + نقلات.
+  if (out.requests) { out.summary.requests_count = (out.requests || []).length; out.summary.shipments_count = (ops || []).length; out.summary.total = (out.requests || []).length + (ops || []).length; }
   if (out.requests) { out.summary.offers_open = out.requests.filter(r => r.market && r.market.left > 0 && r.market.offers.some(o => o.can_choose)).length; out.summary.offers_gone = out.requests.filter(r => r.market && r.market.withdrawn.length).length; }
   return out;
 }
@@ -2115,9 +2162,19 @@ async function route(ctx) {
       const xq = context(u); if (!xq) throw noParty();
       if (!REQ_ACCT(xq)) throw forbid('فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط');   // UJ-AGENT-12 / UJ-OWNER-14
       const rq = String(p[2]).trim();
-      const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      let f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      // REQ-GET-CACHE-ONLY (١ يناير ٢٠٢٧): القراءة كانت من الكاش **بس** — الطلب اللي اتعمل بعد آخر بناء
+      //   كاش بيرجع ٤٠٤ «الطلب غير موجود» لصاحبه، وهو موجود في القاعدة (ORD-2027-000048). الصف الخام
+      //   مصدر تاني للقراءة، زي `_myOffers` بالحرف.
+      if (!f) {
+        try { f = D.db.prepare('SELECT * FROM offers WHERE UPPER(COALESCE(code,\'\'))=UPPER(?)').get(rq) || null; }
+        catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:req-get-raw' }); f = null; }
+      }
       if (!f) throw nf('الطلب غير موجود');
-      if (String(f.client || '').toUpperCase() !== String(xq.p.code).toUpperCase()) {
+      // MULTI-ROLE-READS-OWN (١ يناير ٢٠٢٧، قرار main): الطلب ملك الشخص مش ملك الدور النشط.
+      //   عميل عنده دورين وبدّل الدور مايفقدش رؤية طلباته — f.client يكفي يكون أي طرف من أطراف المستخدم.
+      const _myParties = (() => { const set = new Set([String(xq.p.code).toUpperCase()]); try { for (const r of require('./partyroles').listFor(u)) if (r && r.party) set.add(String(r.party).toUpperCase()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2099' }); } const up = String(u.party || '').toUpperCase(); if (up) set.add(up); return set; })();
+      if (!_myParties.has(String(f.client || '').toUpperCase())) {
         try { D.audit(u.username, 'party_request_other_blocked', 'offers', f.code, { ip: clientIp(req, 60), role: u.role }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2073' });}
         throw nf('الطلب غير موجود');   // 2026-12-14 (قرار محمد): طلب ليس لك = نفس رد الطلب غير الموجود — لا فرق يكشف لأحد أن هذا الكود موجود
       }
@@ -2514,6 +2571,8 @@ async function route(ctx) {
           const dupRow = D.db.prepare('SELECT code FROM offers WHERE 1=1' + D.noTest('offers') + ' AND client=? AND notes LIKE ? AND created_at > ? ORDER BY id DESC LIMIT 1').get(party.code, '%من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + '%', dupWin);
           if (dupRow) return send(res, 200, { ok: true, code: dupRow.code, duplicate: true }), true;
           require('./createguard').guard(party.code, u, b || {}, { value: Number(c.price) || Number(c.client_price) || 0, where: 'portal.contract_order', payTerms: c.pay_terms || null });   // ٢٦ ديسمبر (بند ١): شرط الدفع من العقد (الشركة) مش من جسم العميل   // CREATE-GUARD-PATHS: بعد فحص التكرار وقبل أي كتابة
+          // TRUCK-TYPE-CONTRACT-GUARD (١ يناير ٢٠٢٧): عقد قديم مخزّن بنوع شاحنة غلط مايولّدش طلب غلط.
+          if (c.truck_type) { try { require('./trucktype').assert(c.truck_type); } catch (e) { throw bad('نوع الشاحنة في العقد «' + c.truck_type + '» غير صالح — عدّل العقد الأول (' + String(e && e.message || '') + ')'); } }
           const code = D.insert('offers', { date: K.todayISO(), client: party.code, from_place: c.from_place, to_place: c.to_place, cargo: c.cargo || 'حسب العقد', truck_type: c.truck_type || null, tons: Number(b.tons) > 0 ? Number(b.tons) : null, trucks_needed: Math.max(1, Number(b.trucks_needed) || 1), status: 'جديد', ins_type: c.ins_type || 'uninsured', cargo_value: c.cargo_value || null, pay_terms: c.pay_terms || null, advance_pct: c.pay_terms === 'advance' ? (c.advance_pct || null) : null, credit_days: c.pay_terms === 'credit' && c.pay_days > 0 ? c.pay_days : null, notes: 'من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + (c.price ? ' — سعر متفق ' + c.price + ' ' + (c.price_cur || 'EGP') : ''), source: 'تطبيق' }, u.username);
           D.audit(u.username, 'contract_order', 'client_contracts', String(c.id), { offer: code });
           return send(res, 200, { ok: true, code }), true;
@@ -2562,6 +2621,8 @@ async function route(ctx) {
           const vehAxles = Math.trunc(+b.veh_axles) > 0 ? Math.trunc(+b.veh_axles) : null;
           const vehDims = cl(b.veh_dims, 60) || null;
           const vehReqs = JSON.stringify(Array.isArray(b.veh_reqs) ? b.veh_reqs.slice(0, 10).map((x) => cl(x, 30)) : []);
+          // TRUCK-TYPE-CONTRACT-GUARD (١ يناير ٢٠٢٧): نوع الشاحنة على العقد كان بيتخزن بقصّ نص بس (cl) — بقى يتراجع.
+          { const _ctt = cl(b.truck_type, 80); if (_ctt) { try { require('./trucktype').assert(_ctt); } catch (e) { throw bad(String(e && e.message || 'نوع الشاحنة غير صالح')); } } }
           const info2 = D.db.prepare('INSERT INTO client_contracts (party_code,kind,trucks_count,truck_type,duration,from_place,to_place,cargo,quantities,company,notes,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(party.code, kind2, kind2 === 'open' ? tc : null, cl(b.truck_type, 80) || null, dur, from, to, cl(b.cargo, 120) || null, cl(b.quantities, 200) || null, cl(b.company, 120) || null, cl(b.notes, 400) || null, 'بانتظار تسعير', D.now());
           const id = Number(info2.lastInsertRowid);
           D.db.prepare('UPDATE client_contracts SET qty_type=?, qty_value=?, qty_unit=?, start_date=?, end_date=?, terms_json=?, terms_text=?, pay_method=?, pay_days=?, veh_body=?, veh_tons=?, veh_axles=?, veh_dims=?, veh_reqs=? WHERE id=?')
@@ -2848,8 +2909,12 @@ async function route(ctx) {
         let draftRow = null;   // 2026-12-06 (تليجرام 67459358): لو الطلب جاي من مسودة، بنكمّلها بدل ما نعمل صف جديد
         if (String(b.code || '').trim()) {
           draftRow = D.db.prepare('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' AND code=? AND client=?').get(String(b.code).trim(), party.code);
-          if (!draftRow) throw bad('رقم الطلب غير معروف.');
-          if (draftRow.status !== STG.OFFER_DRAFT) throw bad('هذا الطلب أُرسل بالفعل.');
+          // REQ-NEW-01 (١ يناير ٢٠٢٧): كود مسودة مش موجود (مسودة اتمسحت · حساب تاني · كود قديم في الذاكرة)
+          //   كان بيرمي ٤٠٠ «رقم الطلب غير معروف» وبيقفل الطلب كله بعد ما العميل كمّل ٦ خطوات.
+          //   القرار بقى في draftDecision: الكود الغريب = طلب جديد، مش خطأ. حارس التكرار تحت بيمنع المطابق.
+          const _dd = draftDecision(draftRow, String(b.code || '').trim());
+          if (_dd.error) throw bad(_dd.error);
+          if (!_dd.use) { try { D.audit(u.username, 'request_draft_missing', 'offers', String(b.code).trim(), { client: party.code, reason: _dd.reason }); } catch (e) { } delete b.code; draftRow = null; }
         }
         if (!draftRow && waiting('offers', r => r.client === party.code && r.status !== STG.OFFER_DRAFT && !K.TEST_FLAG(r)) >= 20) throw bad('لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.');
         {   // p54h30 (PH-19-F22): منع طلب متطابق ما زال تحت المراجعة من العميل نفسه
@@ -4374,7 +4439,15 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { PERM_KINDS, statementPrintHtml, bolPublic, bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+// REQ-NEW-01: قرار كود المسودة عند الإرسال — دالة صافية عشان تتقاس بتيست من غير سيرفر.
+//   codeGiven فاضي ⇒ طلب جديد · الكود مش موجود ⇒ طلب جديد (مش ٤٠٠) · موجود بس مش مسودة ⇒ مرفوض برسالته.
+function draftDecision(draftRow, codeGiven) {
+  if (!codeGiven) return { use: false, reason: 'new' };
+  if (!draftRow) return { use: false, reason: 'missing' };
+  if (String(draftRow.status) !== String(STG.OFFER_DRAFT)) return { use: false, reason: 'already_sent', error: 'هذا الطلب أُرسل بالفعل.' };
+  return { use: true, reason: 'draft' };
+}
+module.exports = { draftDecision, PERM_KINDS, statementPrintHtml, bolPublic, bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
@@ -4385,7 +4458,10 @@ const UI_LISTS = {
   // DEF-337 (٣١ ديسمبر ٢٠٢٦، أمر main): «وحدة الحساب» مصدرها واحد = price_units اللي السيرفر بيتحقق عليها
   // (meta.js:152 · settings.lists.price_units). كانت هنا قايمة من الشيت فيها «بالته» (ه) و«شحنه» و«حاوية 20»
   // و«جامبو صغير» — أغلبها مش في القايمة المقبولة، فأي عميل يختارها كان بياخد ٤٠٠ «القيمة (بالته) ليست من القائمة».
-  unit: (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units) ? M.DEFAULT_LISTS.price_units.slice() : ['طن', 'كيلو', 'متر', 'م3', 'لتر', 'عربية', 'بالتة']),
+  // UNIT-DEAD-OPTIONS-01 (١ يناير ٢٠٢٧): قايمة الاختيار = القابلة للاختيار بس (طن · كيلو · عربية).
+  //   الوحدات الميتة (متر · م3 · لتر · بالتة) فضلت في price_units للتحقق وللطلبات القديمة،
+  //   لكن مش بتتعرض كخيار جديد — وكانت بتظهر في الواجهة كـ«m · L · 3? · pallets».
+  unit: (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units_selectable) && M.DEFAULT_LISTS.price_units_selectable.length ? M.DEFAULT_LISTS.price_units_selectable.slice() : (M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.price_units) ? M.DEFAULT_LISTS.price_units.slice() : ['طن', 'كيلو', 'عربية'])),
   cargo: ['حاوية مغلقه', 'بطاطس', 'دريس', 'تبن', 'قش', 'قمح', 'ذرة', 'بنجر', 'اعلاف', 'كيماوي', 'اسمنت شكاير', 'اسمنت سايب', 'مواد غذائية معبئة', 'مهيات', 'معدات ثقيلة', 'معدات خفيفة', 'سيراميك', 'مواد محجرية سائبة', 'رخام', 'مواد بترولية', 'فاكهه وخضروات', 'لحم مجمده', 'منظفات وزيوت', 'طوب', 'اخري']
 };
 const UI_TITLES = { car_brand: 'ماركة السيارة', trailer_brand: 'ماركة المقطورة', safety: 'تجهيزات أمان', equipment: 'تجهزات تشغيل الشاحنة', unit: 'وحدة الحساب', cargo: 'البضاعة' };

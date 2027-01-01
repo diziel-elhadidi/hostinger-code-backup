@@ -23,7 +23,39 @@ const LABELS = {
   other: 'أخرى',
   trailer: 'تريلا',   // نوع الجسم مش مسجّل — مفيش تحويل لتخمين
   pickup: 'دينا',
+  jarar: 'جرار',   // TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧: «جرار يفضل»): كان في إعدادات برود
+                   // من غير كود، فـcodeOf كان بيرجّع null والتسعير يرفضه ٤٠٠. بقى كود معروف.
 };
+// TRUCK-TYPE-I18N-PAIRS (١ يناير ٢٠٢٧ — قرار main): كل نوع له عربي وإنجليزي من نفس الكود.
+//   «جرار» كان بيظهر عربي وسط واجهة إنجليزية، و«trailer» كان بيطلع كود خام. الاسم الإنجليزي
+//   بيتبعت للعرض بس — القيمة المخزّنة والمقارنة تفضل العربي/الكود زي ما هي.
+const LABELS_EN = {
+  curtain: 'Curtain-side trailer',
+  box: 'Box-body trailer',
+  flatbed: 'Flatbed trailer',
+  tipper: 'Tipper trailer',
+  reefer: 'Refrigerated trailer',
+  container: 'Container trailer',
+  lowbed: 'Lowbed trailer',
+  tanker: 'Tanker trailer',
+  carcarrier: 'Car carrier',
+  quarter: 'Quarter truck',
+  jumbo: 'Jumbo',
+  single: 'Single unit',
+  head: 'Tractor head',
+  daycab: 'Day cab',
+  crane: 'Crane',
+  other: 'Other',
+  trailer: 'Trailer',
+  pickup: 'Pickup truck',
+  jarar: 'Tractor unit',
+};
+// أزواج {code, ar, en} لأي قايمة تسميات — العرض ياخد en، والقيمة تفضل ar
+function pairs(labels) {
+  const list = Array.isArray(labels) ? labels : Object.keys(LABELS).map((c) => LABELS[c]);
+  const byAr = new Map(Object.keys(LABELS).map((c) => [LABELS[c], c]));
+  return list.map((ar) => { const code = byAr.get(String(ar)) || null; return { code, ar: String(ar), en: (code && LABELS_EN[code]) || null }; });
+}
 const ALIASES = {
   'ترلة': 'trailer', 'دينا': 'pickup', 'دينه': 'pickup', 'تريلا': 'trailer', 'تريلا ستارة': 'curtain', 'ستارة': 'curtain',
   'تريلا جوانب (صندوق)': 'box', 'صندوق': 'box', 'تريلا فرش (سطحة)': 'flatbed', 'فرش': 'flatbed', 'سطحة': 'flatbed',
@@ -32,6 +64,7 @@ const ALIASES = {
   'تريلا صهريج': 'tanker', 'صهريج': 'tanker', 'تريلا سيارات (ناقلة)': 'carcarrier', 'ناقلة سيارات': 'carcarrier',
   'نقل ربع': 'quarter', 'جامبو': 'jumbo', 'فرداني': 'single', 'رأس': 'head', 'ديل': 'daycab',
   'ونش / رافعة': 'crane', 'ونش': 'crane', 'أخرى': 'other', 'اخري': 'other',
+  'جرار': 'jarar', 'جرار (فرداني + مقطورة)': 'jarar',
 };
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').toLowerCase();
 
@@ -48,4 +81,4 @@ function codeOf(value) {
 function labelOf(value) { const c = codeOf(value); return c ? LABELS[c] : null; }
 function isKnown(value) { return codeOf(value) !== null; }
 
-module.exports = { LABELS, ALIASES, codeOf, labelOf, isKnown, norm };
+module.exports = { LABELS, LABELS_EN, pairs, ALIASES, codeOf, labelOf, isKnown, norm };

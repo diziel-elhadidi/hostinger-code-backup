@@ -52,8 +52,12 @@ const rowOf = (id) => D.db.prepare('SELECT * FROM op_diversions WHERE id=?').get
 // اسم المكان من جدول الأماكن (المصدر المخزَّن هو to_place_id؛ الاسم عمود محسوب مش مضمون وجوده في كل قاعدة)
 const placeName = (id, fallback) => { const k = String(id || '').trim(); if (k) { try { const p = D.db.prepare('SELECT name FROM places WHERE code=?').get(k); if (p && p.name) return String(p.name); } catch (e) {} } return fallback ? String(fallback) : ''; };
 const hasCol = (t, c) => { try { return D.db.prepare('PRAGMA table_info("' + t + '")').all().some(x => x.name === c); } catch (e) { return false; } };
+// PLACE-NAME-I18N (١ يناير ٢٠٢٧): to_place عربي دايمًا — بيتقارن بنص المستخدم وبيتخزن في operations.to_place.
+//   الاسم الإنجليزي بيتبعت جنبه في to_place_en للعرض بس، ومابيدخلش أي مقارنة ولا كتابة.
+const placeNameEn = (id) => { const k = String(id || '').trim(); if (!k) return ''; try { const N = require('./names'); const p = D.db.prepare('SELECT ' + N.placeCols(D) + ' FROM places WHERE code=?').get(k); return p ? String(N.placePick(p, 'en') || '') : ''; } catch (e) { return ''; } };
 const tripOf = (code) => { const o = D.db.prepare('SELECT code,status,offer,to_place_id,truck,driver,c_cur,s_cur,c_div,s_div FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || '')); if (!o) return null;
   o.to_place = placeName(o.to_place_id);
+  o.to_place_en = placeNameEn(o.to_place_id) || o.to_place || '';
   if (!o.to_place && o.offer) { try { const f = D.db.prepare('SELECT client, to_place FROM offers WHERE code=?').get(String(o.offer)); if (f) { o.client = f.client; o.to_place = String(f.to_place || ''); } } catch (e) {} }
   return o; };
 const list = (code) => D.db.prepare('SELECT * FROM op_diversions WHERE op=? ORDER BY id DESC').all(String(code || ''));
@@ -235,7 +239,7 @@ async function routeOp({ req, res, p, method, u, send, readBody, bad, forbid, nf
   if (method === 'GET') {
     if (!(u && (M.MANAGERS.includes(u.role) || ['operations', 'ops_mgr', 'accountant', 'sales'].includes(u.role)))) throw forbid('غير مسموح');
     const t = tripOf(code); if (!t) throw nf('النقلة غير موجودة');
-    return send(res, 200, { code, to_place: t.to_place || '', status: t.status, can_request: MOVED.includes(String(t.status || '')) && !openOf(code), open: view(openOf(code)), items: list(code).map(view) }), true;
+    return send(res, 200, { code, to_place: t.to_place || '', to_place_en: t.to_place_en || t.to_place || '', status: t.status, can_request: MOVED.includes(String(t.status || '')) && !openOf(code), open: view(openOf(code)), items: list(code).map(view) }), true;
   }
   if (method === 'POST') {
     if (!(u && ['admin', 'executive', 'ops_mgr', 'operations', 'sales'].includes(u.role))) throw forbid('غير مسموح');

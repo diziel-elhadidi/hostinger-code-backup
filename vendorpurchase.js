@@ -44,6 +44,11 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS vendor_purchase_requests (
   updated_at TEXT
 )`);
 try { D.db.exec('CREATE INDEX IF NOT EXISTS vendor_purchase_requests_party ON vendor_purchase_requests(party, status)'); } catch (e) { }
+// UJ-VENDOR-11 (١ يناير ٢٠٢٧): تنفيذ الخدمة وإثباتها — الأعمدة بتتضاف لو مش موجودة (مفيش ALTER أعمى).
+for (const [c, ty] of [['done_at', 'TEXT'], ['done_by', 'TEXT'], ['proof', 'TEXT'], ['proof_name', 'TEXT'], ['proof_note', 'TEXT']]) {
+  const has = D.db.prepare('PRAGMA table_info(vendor_purchase_requests)').all().some((x) => x.name === c);
+  if (!has) D.db.exec('ALTER TABLE vendor_purchase_requests ADD COLUMN ' + c + ' ' + ty);
+}
 
 function partyOf(u) {
   if (!u) throw forbid('محتاج تسجيل دخول');
@@ -82,6 +87,30 @@ function create(body, u) {
     .run(code, party, item, kind, truck, qty || null, clip(body && body.note, 300) || null, OPEN, u.username || u.name || null, now, now);
   try { D.audit(u.username || 'system', 'vendor_purchase_request', 'parties', party, { code, item, kind, truck }); } catch (e) { }
   return { ok: true, id: info.lastInsertRowid, code, party, item, kind, truck, status: OPEN };
+}
+
+// UJ-VENDOR-11: المزود (أو الإدارة بالنيابة) بيسجّل إن الخدمة اتنفذت + الإثبات (صورة/فاتورة).
+// القاعدة: التنفيذ بس على طلب «مقبول»، والإثبات إجباري — من غيره الطلب يفضل مقبول مش متمم.
+function done(body, u) {
+  const mine = partyOf(u);
+  const id = Number(body && (body.id || body.request_id));
+  if (!id) throw err('رقم الطلب مطلوب');
+  const row = D.db.prepare('SELECT * FROM vendor_purchase_requests WHERE id=?').get(id);
+  if (!row) throw nf('طلب الشراء غير موجود');
+  if (mine && String(row.party).toUpperCase() !== String(mine).toUpperCase()) throw forbid('الطلب ده مش بتاعك');
+  if (String(row.status) === DONE) throw err('الطلب متسجل منفّذ بالفعل');
+  if (String(row.status) !== OK) throw err('ماينفعش تسجّل تنفيذ قبل ما الطلب يتقبل (الحالة الحالية: ' + row.status + ')');
+  let proof = null, proofName = null;
+  if (body && body.proof_data) {
+    const EX = require('./extras'); const f = EX.storeUpload(String(body.proof_name || 'proof.jpg'), body.proof_data, err, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+    proof = f.stored; proofName = f.name;
+  } else if (body && body.proof) { proof = clip(body.proof, 200); proofName = clip(body.proof_name, 120) || null; }
+  if (!proof) throw err('إثبات التنفيذ مطلوب — صوّر الخدمة أو ارفع الفاتورة.');
+  const now = D.now();
+  D.db.prepare('UPDATE vendor_purchase_requests SET status=?, done_at=?, done_by=?, proof=?, proof_name=?, proof_note=?, updated_at=? WHERE id=?')
+    .run(DONE, now, u.username || u.name || null, proof, proofName, clip(body && body.proof_note, 300) || null, now, id);
+  try { D.audit(u.username || 'system', 'vendor_purchase_done', 'parties', row.party, { id, code: row.code, item: row.item }); } catch (e) { }
+  return { ok: true, id, code: row.code, status: DONE, done_at: now, proof: !!proof };
 }
 
 function decide(body, u) {
@@ -133,10 +162,23 @@ async function route(ctx) {
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'purchases') return false;
   const q = url && url.searchParams;
   if (method === 'POST' && p[2] === 'decide') { send(ctx.res, 200, decide(await readBody(ctx.req), u)); return true; }
+  if (method === 'POST' && p[2] === 'done') { send(ctx.res, 200, done(await readBody(ctx.req), u)); return true; }   // UJ-VENDOR-11
+  // UJ-VENDOR-14 (١ يناير ٢٠٢٧): تقييم المزود بعد التنفيذ + تجديد اعتماده
+  if (p[2] === 'rate' && method === 'POST') { send(ctx.res, 200, require('./vendorrating').rate(await readBody(ctx.req), u)); return true; }
+  if (p[2] === 'ratings' && method === 'GET') { send(ctx.res, 200, require('./vendorrating').list(q && q.get('party'))); return true; }
+  if (p[2] === 'renew' && method === 'POST') { send(ctx.res, 200, require('./vendorrating').renew(await readBody(ctx.req), u)); return true; }
+  if (p[2] === 'renewals' && method === 'GET') { send(ctx.res, 200, { due: require('./vendorrating').dueList() }); return true; }
+  if (method === 'GET' && p[2] === 'proof' && p[3]) {   // UJ-VENDOR-11: عرض إثبات التنفيذ
+    const _r = D.db.prepare('SELECT * FROM vendor_purchase_requests WHERE id=?').get(Number(p[3]));
+    const _mine = partyOf(u);
+    if (!_r || !_r.proof) throw nf('مفيش إثبات للطلب ده');
+    if (_mine && String(_r.party).toUpperCase() !== String(_mine).toUpperCase()) throw forbid('الطلب ده مش بتاعك');
+    require('./extras').sendStored(ctx.res, url, _r.proof, _r.proof_name || _r.proof, nf); return true;
+  }
   if (method === 'GET' && p[2] === 'report') { send(ctx.res, 200, report(q, u)); return true; }
   if (method === 'GET' && !p[2]) { send(ctx.res, 200, list({ party: q && q.get('party'), truck: q && q.get('truck'), status: q && q.get('status') }, u)); return true; }
   if (method === 'POST' && !p[2]) { send(ctx.res, 200, create(await readBody(ctx.req), u)); return true; }
   return false;
 }
 
-module.exports = { route, create, decide, list, report, partyOf, KINDS, OPEN, OK, NO, DONE };
+module.exports = { route, create, decide, done, list, report, partyOf, KINDS, OPEN, OK, NO, DONE };

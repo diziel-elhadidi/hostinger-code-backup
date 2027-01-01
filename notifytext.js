@@ -136,18 +136,21 @@ function problems(text) {
 
 // ---------- 2026-12-15: جملة من الأسماء لا من الأكواد ----------
 // اسم المكان من كوده (PL-002 ← ابو رواش). إن لم يكن الكود موجودًا في الأماكن نرجعه كما هو.
-function placeName(code) {
+function placeName(code, lang) {
   const x = String(code || '').trim();
   if (!x) return '';
-  try { const D = require('./db'); const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; }
+  // PLACE-NAME-I18N (١ يناير ٢٠٢٧): الإنجليزي بياخد name_en، ولو فاضي بيرجع الاسم العربي — مش فاضي.
+  try { const D = require('./db'); const N = require('./names'); const r = D.db.prepare('SELECT ' + N.placeCols(D) + ' FROM places WHERE code=?').get(x); return (r && N.placePick(r, lang)) || (r && r.name ? String(r.name) : x); } catch (e) { return x; }
 }
 // مسار الرحلة كنص: {ar:'من ديزل لـابو رواش', en:'from Diziel to Abu Rawash'}
 function tripLabel(o) {
-  const f = placeName(o && o.from_place), t = placeName(o && o.to_place);
+  const f = placeName(o && o.from_place, 'ar'), t = placeName(o && o.to_place, 'ar');
+  // الإنجليزي بيتبني من name_en — عشان إشعار إنجليزي مايبقاش فيه اسم مدينة عربي
+  const fe = placeName(o && o.from_place, 'en') || f, te = placeName(o && o.to_place, 'en') || t;
   //   نص ناقص أفضل من شرطة: إن كان طرف واحد معروفًا نقوله وحده، وإن لم يكن هناك مسار أصلًا نرجع فارغًا
-  if (f && t) return { ar: 'من ' + f + ' لـ' + t, en: 'from ' + f + ' to ' + t, has_route: true };
-  if (f) return { ar: 'من ' + f, en: 'from ' + f, has_route: true };
-  if (t) return { ar: 'لـ' + t, en: 'to ' + t, has_route: true };
+  if (f && t) return { ar: 'من ' + f + ' لـ' + t, en: 'from ' + fe + ' to ' + te, has_route: true };
+  if (f) return { ar: 'من ' + f, en: 'from ' + fe, has_route: true };
+  if (t) return { ar: 'لـ' + t, en: 'to ' + te, has_route: true };
   return { ar: '', en: '', has_route: false };
 }
 
@@ -169,11 +172,22 @@ function offerLabel(offerCode) {
   try { const D = require('./db'); const o = D.db.prepare('SELECT from_place,to_place FROM offers WHERE code=?').get(x); return tripLabel(o || {}); } catch (e) { return { ar: '', en: '', has_route: false }; }
 }
 
+// NOTIFICATIONS-NO-I18N-SYSTEMIC-01 (١ يناير ٢٠٢٧): قاموس الإشعارات الكامل — ٤٩١ نص إشعار
+//   (من جرد ٥١٣: ٤٢٢ جديد + ٩١ موجود، والـ٢٢ اللي فيهم ${} متسابين للمرحلة اللي بعدها).
+//   مطابقة **كاملة** الأول (النص زي ما هو) قبل مطابقة القاموس الجزئية تحت — عشان جملة كاملة
+//   تطلع ترجمتها الصح، والقاموس القديم يفضل شغال للنصوص اللي جواه أسماء أماكن/أكواد.
+const EXACT = (() => { try { return require('./i18n/notify-en.json'); } catch (e) { return {}; } })();
+//   طبقة القوالب: ٢١ نص فيهم متغيرات (أكواد/أرقام/أسماء). كل قالب = regex على الشكل العربي
+//   + قالب إنجليزي بـ$1..$n. القالب الواحد اللي فيه تعبير شرطي (وضع العهدة ورقي/إلكتروني) **متساب عربي**:
+//   قيمته بتتخزن، وترجمتها وقت العرض مش هنا.
+const PATTERNS = (() => { try { return require('./i18n/notify-en-patterns.json').map((x) => ({ re: new RegExp('^' + x.re + '$'), en: x.en, ar: x.ar })); } catch (e) { return []; } })();
 const AR = /[\u0600-\u06FF]/;
 function en(text) {
   const src = String(text == null ? '' : text).trim();
   if (!src) return '';
   if (!AR.test(src)) return src;
+  if (Object.prototype.hasOwnProperty.call(EXACT, src)) return EXACT[src];   // مطابقة كاملة = ترجمة معتمدة
+  for (const p of PATTERNS) { const m = p.re.exec(src); if (m) { try { const out2 = src.replace(p.re, p.en); return AR.test(out2) ? null : out2; } catch (e) { break; } } }   // قالب بمتغيرات — ممنوع إنجليزي مخلوط بعربي
   let out = src;
   for (const [ar, e] of MAP) { if (out.indexOf(ar) >= 0) out = out.split(ar).join(' ' + e + ' '); }
   out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();

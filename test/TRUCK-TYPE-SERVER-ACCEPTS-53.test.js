@@ -60,8 +60,10 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ب�
   ok(r3.status !== 200, '٤) «رأس» ممنوع على العميل (كان جرار بيتحوّل له ⇒ ٤٠٠)', { s: r3.status, e: j3 && j3.error });
 
   // ٤) «جرار» — القيمة اللي كانت الشاشة بتعرضها (lists.truck_types) — السيرفر بيرفضها
+  // TRUCK-TYPES-JARAR (قرار محمد ١ يناير: «جرار يفضل»): بقى كود jarar وبيعدّي زي أي نوع معروف
   const r4 = await call('POST', '/api/portal/requests', tok, Object.assign({}, BASE, { truck_type: 'جرار', tons: 7, cargo: 'بضاعة تانية' })); const j4 = J(r4);
-  ok(r4.status !== 200 && /مش نوع معروف/.test(String((j4 && j4.error) || '')), '٥) «جرار» (اللي كان في lists.truck_types) بيترفض «مش نوع معروف»', { s: r4.status, e: j4 && j4.error });
+  const C4 = j4 && (j4.code || (j4.row && j4.row.code));
+  ok(r4.status === 200 && !!C4, '٥) «جرار» بيعدّي (بقى كود jarar)', { s: r4.status, e: j4 && j4.error });
 
   // ٥) القايمة اللي السيرفر بيبعتها للعميل = اللي بيتقبل فعلًا
   const home = await call('GET', '/api/portal/home', tok); const hj = J(home);
