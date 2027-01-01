@@ -1020,8 +1020,8 @@
    "src": "error"
   },
   "err.0202": {
-   "ar": "موافقة المالك من حساب المورد أو المالك بس",
-   "en": "Owner approval is only from a supplier or owner account",
+   "ar": "موافقة المالك من حساب المورد أو المالك فقط",
+   "en": "Owner approval is only available from the supplier or owner account",
    "src": "error"
   },
   "err.0203": {
@@ -1460,7 +1460,7 @@
    "src": "error"
   },
   "err.0290": {
-   "ar": "مدة الإخطار بالأيام لازم تكون من ٠ لـ٣٦٥",
+   "ar": "مدة الإخطار بالأيام يجب أن تكون من ٠ لـ٣٦٥",
    "en": "The notice period in days must be from 0 to 365",
    "src": "error"
   },
@@ -24039,7 +24039,7 @@
    "src": "ui"
   },
   "ui.4371": {
-   "ar": "الكمية المتفق عليها لازم تكون أكبر من صفر",
+   "ar": "الكمية المتفق عليها يجب أن تكون أكبر من صفر",
    "en": "The agreed quantity must be above zero",
    "src": "ui"
   },
@@ -25769,7 +25769,7 @@
    "src": "ui"
   },
   "ui.4717": {
-   "ar": "المبلغ الخاضع للخصم لازم يكون أكبر من صفر",
+   "ar": "المبلغ الخاضع للخصم يجب أن يكون أكبر من صفر",
    "en": "The amount subject to withholding must be greater than zero",
    "src": "ui"
   },
@@ -31245,7 +31245,7 @@
    "src": "ui"
   },
   "ui.5815": {
-   "ar": "نوع العميل لازم يكون شركة أو فرد أو مقاول",
+   "ar": "نوع العميل يجب أن يكون شركة أو فرد أو مقاول",
    "en": "Client type must be company, individual or contractor",
    "src": "ui"
   },
@@ -34676,7 +34676,7 @@
    "src": "error"
   },
   "err.0682": {
-   "ar": "action لازم تكون claim أو accept أو reject",
+   "ar": "action يجب أن تكون claim أو accept أو reject",
    "en": "action must be claim, accept or reject",
    "src": "error"
   },
@@ -34771,7 +34771,7 @@
    "src": "error"
   },
   "err.0701": {
-   "ar": "أكتر من مستند بنفس الاسم. اختار بالـ id.",
+   "ar": "أكثر من مستند بنفس الاسم. اختر بالـ id.",
    "en": "More than one document has this name. Select by id.",
    "src": "error"
   },
@@ -39071,7 +39071,7 @@
    "src": "error"
   },
   "err.1573": {
-   "ar": "رقم أكبر من عشر أضعاف العرض، محتاج مراجعة:",
+   "ar": "رقم أكبر من عشر أضعاف العرض، تحتاج مراجعة:",
    "en": "A figure more than ten times the quote needs review:",
    "src": "error"
   },
@@ -39156,7 +39156,7 @@
    "src": "error"
   },
   "err.1590": {
-   "ar": "رقم تسجيل البائع لـ ETA: لازم يكون 9 أرقام",
+   "ar": "رقم تسجيل البائع لـ ETA: يجب أن يكون 9 أرقام",
    "en": "The seller's ETA registration number must be 9 digits",
    "src": "error"
   },
@@ -39261,7 +39261,7 @@
    "src": "error"
   },
   "err.1611": {
-   "ar": "سجل حسابات التيست موجود على بيئة التيست بس",
+   "ar": "سجل حسابات التيست موجود على بيئة التيست فقط",
    "en": "The test accounts log exists on the test environment only",
    "src": "error"
   },
@@ -41111,7 +41111,7 @@
    "src": "error"
   },
   "err.1982": {
-   "ar": "نسبة السماح لازم تكون أكبر من صفر وأقل من",
+   "ar": "نسبة السماح يجب أن تكون أكبر من صفر وأقل من",
    "en": "The tolerance must be greater than zero and less than",
    "src": "error"
   },
@@ -41556,7 +41556,7 @@
    "src": "error"
   },
   "err.2078": {
-   "ar": "وضع ETA لازم يكون off أو sandbox أو live",
+   "ar": "وضع ETA يجب أن يكون off أو sandbox أو live",
    "en": "ETA mode must be off, sandbox or live",
    "src": "error"
   },
@@ -58069,7 +58069,7 @@
    "src": "ui"
   },
   "ui.9514": {
-   "ar": "مطلوب مرة واحدة بس — هنبعت عليه كود تأكيد.",
+   "ar": "مطلوب مرة واحدة فقط — هنبعت عليه كود تأكيد.",
    "en": "Required once only — we will send a confirmation code to it.",
    "src": "ui"
   },
@@ -81460,7 +81460,7 @@
    "src": "ui"
   },
   "ui.90674": {
-   "ar": "عدد الشاحنات لازم يكون رقم صحيح ١ أو أكتر",
+   "ar": "عدد الشاحنات يجب أن يكون رقم صحيح ١ أو أكثر",
    "en": "Trucks must be a whole number, 1 or more",
    "src": "ui"
   },
@@ -92538,7 +92538,7 @@
    "src": "ui"
   },
   "ui.92865": {
-   "ar": "اكتب الحمولة بالطن — لازم رقم أكبر من صفر",
+   "ar": "اكتب الحمولة بالطن — يجب أن رقم أكبر من صفر",
    "en": "Type the load in tons — it must be a number greater than zero",
    "src": "ui"
   },
@@ -98258,7 +98258,7 @@
    "src": "ui"
   },
   "ui.94009": {
-   "ar": "السعر الاسترشادي لازم يكون رقم أكبر من صفر",
+   "ar": "السعر الاسترشادي يجب أن يكون رقم أكبر من صفر",
    "en": "The indicative price must be a number greater than zero",
    "src": "ui"
   },
@@ -98323,7 +98323,7 @@
    "src": "ui"
   },
   "ui.94020": {
-   "ar": "لازم توافق على شروط الدفع قبل ما تبعت طلب.",
+   "ar": "يجب أن موافقة على شروط الدفع قبل ما تبعت طلب.",
    "en": "You need to accept the payment terms before sending a request.",
    "src": "ui"
   },
@@ -99408,7 +99408,7 @@
    "en": "Correction reason is required (at least 5 characters)"
   },
   "ui.94184": {
-   "ar": "الإجمالي المصحح لازم يكون رقم أكبر من صفر",
+   "ar": "الإجمالي المصحح يجب أن يكون رقم أكبر من صفر",
    "en": "The corrected total must be greater than zero"
   },
   "ui.94185": {

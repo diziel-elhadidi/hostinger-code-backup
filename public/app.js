@@ -870,7 +870,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     if (resendLeft > 0) { resendLine2.replaceChildren(h('span', {}, `لم يصلك الكود؟ تقدر تطلبه تاني بعد ${resendLeft} ثانية`)); resendLeft--; resendTimer = setTimeout(tick2, 1000); }
     else resendLine2.replaceChildren(h('span', {}, 'لم يصلك الكود؟ '), resendBtn2); };
   const emIn = h('input', { type: 'email', dir: 'ltr', autocomplete: 'email', placeholder: 'name@gmail.com' });
-  const mailPane = h('div', { class: 'field', style: 'display:none' }, h('label', {}, 'إيميل جوجل (Gmail)'), emIn, h('small', { class: 'muted' }, 'مطلوب مرة واحدة بس — هنبعت عليه كود تأكيد.'));
+  const mailPane = h('div', { class: 'field', style: 'display:none' }, h('label', {}, 'إيميل جوجل (Gmail)'), emIn, h('small', { class: 'muted' }, 'مطلوب مرة واحدة فقط — هنبعت عليه كود تأكيد.'));
   // 2026-12-18 (أمر main): عدّاد يعكس النافذة الحقيقية (±1 خطوة = 90 ثانية من لحظة العرض)
   const totpLine = h('p', { class: 'muted', style: 'display:none;margin:6px 0 0' });
   let totpT0 = 0, totpTimer = null;
@@ -12848,7 +12848,7 @@ function portalHome() {
       ? h('div', { class: 'asst-chk warn' },
         h('span', {}, (t.accepted_version && t.required_version && String(t.accepted_version) !== String(t.required_version))
           ? trf('قبولك على الإصدار {old} — النص اتغيّر، محتاج قبول جديد على {v}.', { old: String(t.accepted_version), v: String(t.required_version) })
-          : tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+          : tr('يجب أن موافقة على شروط الدفع قبل ما تبعت طلب.')),
         h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
       : h('div', { class: 'asst-chk warn' },
         h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));
@@ -12973,7 +12973,7 @@ function portalHomeClient() {
       ? h('div', { class: 'asst-chk warn' },
         h('span', {}, (t.accepted_version && t.required_version && String(t.accepted_version) !== String(t.required_version))
           ? trf('قبولك على الإصدار {old} — النص اتغيّر، محتاج قبول جديد على {v}.', { old: String(t.accepted_version), v: String(t.required_version) })
-          : tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+          : tr('يجب أن موافقة على شروط الدفع قبل ما تبعت طلب.')),
         h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
       : h('div', { class: 'asst-chk warn' },
         h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));
@@ -14012,7 +14012,7 @@ function contractDoc(c) {
 async function portalOrderAsk(ti, c) {
   const raw = String(arDigits(String((ti && ti.value) || ''))).replace(/[,٬\s]/g, '');
   const tons = Number(raw);
-  if (!raw || !(tons > 0)) { toast('اكتب الحمولة بالطن — لازم رقم أكبر من صفر'); try { ti.focus(); } catch (e) { } return null; }
+  if (!raw || !(tons > 0)) { toast('اكتب الحمولة بالطن — يجب أن رقم أكبر من صفر'); try { ti.focus(); } catch (e) { } return null; }
   const ok = await askConfirm('إنشاء طلب نقل بحمولة ' + fmtNum(tons) + ' طن على العقد #' + c.id + '؟');
   return ok ? tons : null;
 }

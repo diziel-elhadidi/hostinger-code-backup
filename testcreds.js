@@ -35,7 +35,7 @@ function list() {
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, bad, nf } = ctx;
   if (!p || p[0] !== 'test-creds') return false;
-  if (!ON()) throw forbid('سجل حسابات التيست موجود على بيئة التيست بس');
+  if (!ON()) throw forbid('سجل حسابات التيست موجود على بيئة التيست فقط');
   if (!u || u.role !== 'admin') throw forbid('سجل حسابات التيست لمدير النظام فقط');
   if (method === 'GET') {
     const users = D.db.prepare("SELECT username,role,active,totp_enabled FROM users WHERE role NOT IN ('portal','driver','applicant','agent') ORDER BY username").all();

@@ -109,7 +109,7 @@ function createModule(b, u) {
   for (const [i, q] of questions.entries()) {
     if (!q || !clip(q.q, 400)) throw err('السؤال رقم ' + (i + 1) + ' فاضي');
     if (!Array.isArray(q.options) || q.options.length < 2) throw err('السؤال رقم ' + (i + 1) + ' لازم يكون فيه اختيارين على الأقل');
-    if (!(typeof q.answer === 'number' && q.answer >= 0 && q.answer < q.options.length)) throw err('السؤال رقم ' + (i + 1) + ': الإجابة الصح لازم تكون رقم اختيار صحيح');
+    if (!(typeof q.answer === 'number' && q.answer >= 0 && q.answer < q.options.length)) throw err('السؤال رقم ' + (i + 1) + ': الإجابة الصح يجب أن تكون رقم اختيار صحيح');
   }
   const pass = Number(b && b.pass_score);
   const code = nextCode('training_modules', 'TM');

@@ -1199,7 +1199,7 @@ async function agentRoute(ctx) {
     if (!d) {
       const cands = D.db.prepare('SELECT * FROM documents WHERE deleted_at IS NULL AND name LIKE ? ORDER BY id DESC LIMIT 10').all('%' + key.replace(/[%_]/g, '') + '%').filter((r) => scope.includes(r.section));
       if (cands.length === 1) d = cands[0];
-      else if (cands.length > 1) return send(res, 300, { error: 'أكتر من مستند بنفس الاسم. اختار بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
+      else if (cands.length > 1) return send(res, 300, { error: 'أكثر من مستند بنفس الاسم. اختر بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
     }
     if (!d) return send(res, 404, { error: 'المستند غير موجود.' }), true;
     if (!scope.includes(d.section)) return send(res, 403, { error: 'هذا التوكن ليس له صلاحية على قسم «' + ((sectionOf(d.section) || {}).title || d.section) + '».' }), true;
