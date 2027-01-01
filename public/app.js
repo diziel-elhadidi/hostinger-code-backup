@@ -4837,7 +4837,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
           if (np === null) return;
           const v = Number(String(np).replace(/[^0-9.]/g, ''));
           if (!(v > 0)) { toast('اكتب رقم أكبر من صفر'); return; }
-          try { await api('offers/' + encodeURIComponent(row.code) + '/counter-answer', { method: 'POST', body: { action: 'reoffer', price: v } }); toast('اتبعت عرض سعر تاني'); closeModal(); invalidate(); route(); } catch (e) { fail(e); }
+          try { await api('offers/' + encodeURIComponent(row.code) + '/counter-answer', { method: 'POST', body: { action: 'reoffer', price: v } }); toast('أُرسل عرض سعر آخر'); closeModal(); invalidate(); route(); } catch (e) { fail(e); }
         } }, 'اعرض سعرًا آخر'));
       }
     }
@@ -7298,7 +7298,7 @@ function pageSettings(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الإعدادات')), fsCard(), h('div', { class: 'panel' }, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم الشركة'), co), h('div', { class: 'field' }, h('label', {}, 'اسم الموقع والتطبيقات (يظهر للعملاء)'), bn), h('div', { class: 'field' }, h('label', {}, 'ضريبة القيمة المضافة الافتراضية (0.14 = 14%)'), vat), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي التي يخصمها العملاء (0.03 = 3%)'), whtC, h('small', { class: 'muted' }, 'نسبة مقترحة وقت تسجيل الخصم، وتتغير على كل قيد. اسأل المحاسب القانوني عن النسبة.')), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي من المالكين (0.01 = 1%)'), whtS), (isAdmin ? (() => {
       const MODES = (S.meta.settings && S.meta.settings.install_ledger_modes) || [
         { key: 'invoice_on_contract', ar: 'فاتورة وقت التعاقد + قيد لكل سداد', hint: 'فاتورة واحدة بالإجمالي وقت التعاقد، وبعدها قيد عند كل سداد. (الافتراضي)' },
-        { key: 'on_pay', ar: 'قيد عند كل سداد بس', hint: 'مفيش فاتورة، وقيد عند كل سداد.' },
+        { key: 'on_pay', ar: 'قيد عند كل سداد فقط', hint: 'مفيش فاتورة، وقيد عند كل سداد.' },
         { key: 'on_due_and_pay', ar: 'قيد عند الاستحقاق + قيد عند السداد', hint: 'قيد عند كل استحقاق وقيد عند كل سداد.' },
         { key: 'off', ar: 'مفيش أي قيود', hint: 'مفيش أي قيود من الخطط — للطوارئ فقط.' }];
       const cur = (S.meta.settings && S.meta.settings.install_ledger_mode) || 'invoice_on_contract';
@@ -23583,7 +23583,7 @@ async function pageTires(main) {
           modal(trf('خلع إطار {v}', { v: t.code }), h('div', { class: 'form' }, odo, why), [h('button', { class: 'btn', onclick: async () => { try { await api('tires/remove', { method: 'POST', body: { code: t.code, odo: odo.value, reason: why.value } }); closeModal(); toast('اتخلع'); load(); } catch (e) { toast(e.message, true); } } }, 'خلع')], 480);
         } }, 'خلع') : '—')));
       box.replaceChildren(
-        h('div', { class: 'info', style: 'margin:8px 0' }, 'إطارات: ' + fmtNum(r.count) + ' · قربت تخلص (أقل من ' + fmtNum(al.warn_km) + ' كم): ' + fmtNum(al.count) + ' · من غير بيانات كفاية: ' + fmtNum(al.unknown_count)),
+        h('div', { class: 'info', style: 'margin:8px 0' }, 'إطارات: ' + fmtNum(r.count) + ' · قاربت على الانتهاء (أقل من ' + fmtNum(al.warn_km) + ' كم): ' + fmtNum(al.count) + ' · من غير بيانات كفاية: ' + fmtNum(al.unknown_count)),
         rows.length ? dzFeatTbl(['الكود', 'السيريال', 'العربية', 'الموقع', 'الحالة', 'استهلك (كم)', 'الباقي (كم)', 'تكلفة/كم', ''], rows) : h('p', { class: 'muted' }, 'مفيش إطارات مسجلة.'),
         (al.rows || []).length ? h('div', {}, h('h3', {}, 'قربت تخلص'), dzFeatTbl(['الكود', 'العربية', 'الباقي (كم)', 'العداد الحالي'], al.rows.map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.code), h('td', { dir: 'ltr' }, x.truck), h('td', {}, fmtNum(x.remaining_km)), h('td', {}, x.current_odo == null ? '—' : fmtNum(x.current_odo)))))) : null,
         h('p', { class: 'muted' }, 'العداد الحالي بيتاخد من آخر قراءة عدّاد في تعبئات السولار لنفس العربية. مفيش قراءة = مفيش حساب عمر، والنظام بيقول كده بدل ما يخمّن.'));

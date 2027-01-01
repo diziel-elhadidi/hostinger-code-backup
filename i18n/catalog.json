@@ -32147,7 +32147,7 @@
    "src": "ui"
   },
   "ui.5995": {
-   "ar": "الحذف لمدير النظام بس.",
+   "ar": "الحذف لمدير النظام فقط.",
    "en": "Only the system admin can delete.",
    "src": "ui"
   },
@@ -34261,7 +34261,7 @@
    "src": "error"
   },
   "err.0590": {
-   "ar": "لازم تسجل دخول الأول.",
+   "ar": "يجب تسجيل الدخول أولًا.",
    "en": "You must sign in first.",
    "src": "error"
   },
@@ -35981,7 +35981,7 @@
    "src": "error"
   },
   "err.0944": {
-   "ar": "الأرقام: صفر أو أكتر",
+   "ar": "الأرقام: صفر أو أكثر",
    "en": "Numbers: zero or more",
    "src": "error"
   },
@@ -36681,7 +36681,7 @@
    "src": "error"
   },
   "err.1089": {
-   "ar": "الرابط لازم يكون من",
+   "ar": "يجب أن يكون الرابط من",
    "en": "The link must be from",
    "src": "error"
   },
@@ -40261,7 +40261,7 @@
    "src": "error"
   },
   "err.1811": {
-   "ar": "لازم تسجل دخول الأول",
+   "ar": "يجب تسجيل الدخول أولًا",
    "en": "You must sign in first",
    "src": "error"
   },
@@ -40281,12 +40281,12 @@
    "src": "error"
   },
   "err.1815": {
-   "ar": "لازم تكتب سبب الإلغاء",
+   "ar": "يجب أن كتابة سبب الإلغاء",
    "en": "You must enter the cancellation reason",
    "src": "error"
   },
   "err.1816": {
-   "ar": "لازم تكتب سبب الرفض",
+   "ar": "يجب أن كتابة سبب الرفض",
    "en": "You must enter the rejection reason",
    "src": "error"
   },
@@ -41986,7 +41986,7 @@
    "src": "ui"
   },
   "ui.6258": {
-   "ar": "افتح النت وجرّب تاني.",
+   "ar": "افتح الإنترنت وحاول مرة أخرى.",
    "en": "Turn on the internet and try again.",
    "src": "ui"
   },
@@ -79090,12 +79090,12 @@
    "src": "ui"
   },
   "ui.90200": {
-   "ar": "لوحة الأحمال للملاك بس",
+   "ar": "لوحة الأحمال للمُلّاك فقط",
    "en": "The load board is for owners only",
    "src": "ui"
   },
   "ui.90201": {
-   "ar": "أخذ الحمل للملاك بس",
+   "ar": "أخذ الحمل للمُلّاك فقط",
    "en": "Taking loads is for owners only",
    "src": "ui"
   },
@@ -79165,7 +79165,7 @@
    "src": "ui"
   },
   "ui.90215": {
-   "ar": "المصدر لازم يكون https",
+   "ar": "يجب أن يكون المصدر https",
    "en": "The source must be https",
    "src": "ui"
   },
@@ -79210,7 +79210,7 @@
    "src": "ui"
   },
   "ui.90224": {
-   "ar": "تعديل المهل للإدارة بس",
+   "ar": "تعديل المهل للإدارة فقط",
    "en": "Changing SLA hours is for management only",
    "src": "ui"
   },
@@ -87109,7 +87109,7 @@
    "src": "ui"
   },
   "ui.91802": {
-   "ar": "طلب محتاج أوراق تفريغ",
+   "ar": "طلب يحتاج أوراق تفريغ",
    "en": "Request needs unloading paperwork",
    "src": "ui"
   },
@@ -88889,7 +88889,7 @@
    "src": "ui"
   },
   "ui.92112": {
-   "ar": "قيد عند كل سداد بس",
+   "ar": "قيد عند كل سداد فقط",
    "en": "An entry at each payment only",
    "src": "ui"
   },
@@ -92988,7 +92988,7 @@
    "src": "ui"
   },
   "ui.92955": {
-   "ar": "السقف لازم يكون رقم",
+   "ar": "يجب أن يكون السقف رقمًا",
    "en": "The cap must be a number",
    "src": "ui"
   },
@@ -93248,7 +93248,7 @@
    "src": "ui"
   },
   "ui.93007": {
-   "ar": "» محتاج سبب مكتوب",
+   "ar": "» يجب أن كتابة سبب",
    "en": "» needs a written reason",
    "src": "ui"
   },
@@ -93383,7 +93383,7 @@
    "src": "ui"
   },
   "ui.93034": {
-   "ar": "لازم تكون بين ٠ و١٠٠",
+   "ar": "يجب أن تكون بين ٠ و١٠٠",
    "en": "must be between 0 and 100",
    "src": "ui"
   },
@@ -98786,7 +98786,7 @@
    "src": "ui"
   },
   "ui.94099": {
-   "ar": "اتبعت عرض سعر تاني",
+   "ar": "أُرسل عرض سعر آخر",
    "en": "A new price offer was sent",
    "src": "ui"
   },

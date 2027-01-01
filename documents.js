@@ -1140,7 +1140,7 @@ async function route(ctx) {
     if (method === 'DELETE') {
       // ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الحذف العام مقفول بقرار المالك 110220055، والقفل ماكانش واصل للمستندات
       //   لأن ليها راوت حذف خاص (كان بيسمح للأدمن يمسح أي مستند من أي قسم). مفيش deleted_at ومفيش مسح ملفات.
-      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');
+      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام فقط.');
       throw forbid('حذف المستندات مقفول بقرار المالك 110220055 — استخدم الأرشفة بدل الحذف (POST /api/documents/:id/archive)، والأرشيف بيتشاف بـ?archived=1.');
       try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.stored))), 'حذف مستند', { by: 'system', role: 'system' }); } catch {}
       if (d.orig_stored && d.orig_stored !== d.stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.orig_stored))), 'حذف نسخة أصلية لمستند', { by: 'system', role: 'system' }); } catch {} }

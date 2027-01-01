@@ -226,7 +226,7 @@ function create(opts) {
       const due = isoDay(x && x.due_date);
       if (!isDay(due)) throw fail(400, 'موعد السداد رقم ' + (i + 1) + ' تاريخه مش سليم (YYYY-MM-DD)');
       const amount = Number(x && x.amount);
-      if (!(amount > 0)) throw fail(400, 'مبلغ السداد رقم ' + (i + 1) + ' لازم يكون أكبر من صفر');
+      if (!(amount > 0)) throw fail(400, 'مبلغ السداد رقم ' + (i + 1) + ' يجب أن يكون أكبر من صفر');
       const method = txt(x && x.method);
       if (!method) throw fail(400, 'طريقة السداد رقم ' + (i + 1) + ' مطلوبة');
       if (!ms.includes(method)) throw fail(400, 'طريقة السداد «' + method + '» مش من القايمة (' + ms.join(' · ') + ')');

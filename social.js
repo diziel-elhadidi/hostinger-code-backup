@@ -92,7 +92,7 @@ function cleanUrl(platform, raw, bad) {
   try { u = new URL(s); } catch (e) { throw bad('الرابط غير صحيح'); }
   if (u.protocol !== 'https:') throw bad('يجب أن يكون الرابط https');
   if (u.username || u.password) throw bad('الرابط غير صحيح');
-  if (cfg.hosts && !hostOk(u.hostname, cfg.hosts)) throw bad('الرابط لازم يكون من ' + cfg.label);
+  if (cfg.hosts && !hostOk(u.hostname, cfg.hosts)) throw bad('يجب أن يكون الرابط من ' + cfg.label);
   if (!u.hostname.includes('.') || net.isIP(u.hostname)) throw bad('الرابط غير صحيح');
   u.hash = '';
   return u.toString();

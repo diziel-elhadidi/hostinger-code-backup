@@ -421,8 +421,8 @@ function coerce(f, v) {
   if (NUMT.has(f.t)) {
     let n;
     if (typeof v === 'number') n = v;
-    else { const raw = normNum(v); const pc = raw.endsWith('%'); const t = pc ? raw.slice(0, -1) : raw; if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) throw bad(`${f.l}: لازم يكون رقم`); n = parseFloat(t); if (pc) { if (f.t !== 'pct') throw bad(`${f.l}: لازم يكون رقم`); n = n / 100; } }
-    if (!Number.isFinite(n)) throw bad(`${f.l}: لازم يكون رقم`);
+    else { const raw = normNum(v); const pc = raw.endsWith('%'); const t = pc ? raw.slice(0, -1) : raw; if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) throw bad(`${f.l}: يجب أن يكون رقمًا`); n = parseFloat(t); if (pc) { if (f.t !== 'pct') throw bad(`${f.l}: يجب أن يكون رقمًا`); n = n / 100; } }
+    if (!Number.isFinite(n)) throw bad(`${f.l}: يجب أن يكون رقمًا`);
     if (n < 0) throw bad(`${f.l}: لا يقبل سالب`);
     if (f.t === 'pct' && n > 1) throw bad(`${f.l}: النسبة بين 0 و 100%`);
     if (f.t === 'rating' && (n < 1 || n > 5)) throw bad(`${f.l}: من 1 إلى 5`);
@@ -1883,7 +1883,7 @@ async function apiInner(req, res, url) {
   // status_code ثلاث حالات: no_doc / doc_unreadable / doc_ok (الحالة من docsgate، ولا حساب آخر هنا).
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'missing-docs') {
     const _mu = (() => { try { return getUser(req); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1781' }); return null; } })();
-    if (!_mu) throw forbid('لازم تسجل دخول الأول.');
+    if (!_mu) throw forbid('يجب تسجيل الدخول أولًا.');
     const _ROLES = ['admin', 'executive', 'data', 'operations', 'reviewer'];
     if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const DG = require('./docsgate');
@@ -1917,7 +1917,7 @@ async function apiInner(req, res, url) {
   // 2026-12-15 (قاعدة محمد): قائمة العربيات التي ينقص مالكها تليفون أو رقم قومي أو اسم الرخصة غير مطابق
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'owner-gate') {
     const _ou = (() => { try { return getUser(req); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1815' }); return null; } })();
-    if (!_ou) throw forbid('لازم تسجل دخول الأول.');
+    if (!_ou) throw forbid('يجب تسجيل الدخول أولًا.');
     if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ou.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const OG = require('./ownergate');
     const rows = OG.violationsList({ include_test: String(_ou.role) === 'admin' && url.searchParams.get('show_test') === '1' });
@@ -1927,7 +1927,7 @@ async function apiInner(req, res, url) {
   }
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'renewals') {
     const _ru = (() => { try { return getUser(req); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1825' }); return null; } })();
-    if (!_ru) throw forbid('لازم تسجل دخول الأول.');
+    if (!_ru) throw forbid('يجب تسجيل الدخول أولًا.');
     if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ru.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const _rows = D.db.prepare("SELECT t.code, t.head_plate, COALESCE(t.supplier,t.owner1) AS owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
     const _pn = new Map();
@@ -4271,7 +4271,7 @@ const SETTINGS_NOT_SAVED = [];
       let prevTop = -1;
       const bks = brackets.map((x, i) => {
         const from = Number(x && x.from_pct); const to = (x && x.to_pct == null) ? null : Number(x && x.to_pct); const egp = Number(x && x.egp_per_ton);
-        if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' لازم من ٠ لـ ١٠٠.');
+        if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' يجب أن يكون من ٠ إلى ١٠٠.');
         if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' لازم أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
         if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' لازم رقم من ٠ لـ ١٠٠٬٠٠٠.');
         if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح لازم تكون تصاعدية ومش متداخلة.');

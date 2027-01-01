@@ -148,7 +148,7 @@ function get(code) { return D.db.prepare('SELECT * FROM load_posts WHERE code=?'
 function boardFor(party) {
   const p = partyOf(party);
   if (!p) throw nf('الطرف المرتبط بالحساب غير موجود');
-  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('لوحة الأحمال للملاك بس');
+  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('لوحة الأحمال للمُلّاك فقط');
   const trucks = ownerTrucks(party);
   const rows = D.db.prepare("SELECT * FROM load_posts WHERE status=? ORDER BY id DESC LIMIT 300").all(LOAD_OPEN);
   const out = [];
@@ -234,7 +234,7 @@ function claim(code, party, b, u) {
   if (String(load.status) !== LOAD_OPEN) throw err('الحمل ' + load.code + ' مش متاح للأخذ (حالته «' + load.status + '»)');
   const p = partyOf(party);
   if (!p) throw nf('الطرف المرتبط بالحساب غير موجود');
-  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('أخذ الحمل للملاك بس');
+  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('أخذ الحمل للمُلّاك فقط');
   const truckCode = clip(b && b.truck, 40);
   if (!truckCode) throw err('اختر العربية اللي هتشيل الحمل');
   const truck = ownerTrucks(party).find((t) => String(t.code) === truckCode);
