@@ -59,9 +59,11 @@ function paidFor(comp, opCode) {
       'SELECT operation, offer, net, currency, type, review, void, source_ref FROM ledger' +
       ' WHERE (operation=? OR (offer=? AND COALESCE(operation,\'\')=\'\'))'
     ).all(opCode, o.offer || '');
+    // INDIVIDUAL-GATE-NEEDS-COLLECTION (١ يناير ٢٠٢٧): تعريف واحد للتحصيل المعتمد — نوع «تحصيل من عميل»
+    //   (ST.LEDGER_CLIENT_COLLECT) + اعتماد (ST.APPROVED) + مش ملغي (ST.YES). مفيش تعريف تاني في الموديول.
     rows = rows.filter((r) => String(r.type || '') === String(ST.LEDGER_CLIENT_COLLECT)
       && String(r.void || '').trim() !== String(ST.YES)
-      && SK.resolveStatusKey(r.review).key === 'approved');
+      && (String(r.review || '').trim() === String(ST.APPROVED) || SK.resolveStatusKey(r.review).key === 'approved'));
   } catch (e) { require('./gatefail').throwGate('paygate.paidFor', e, { op: String(opCode || '') }); }   // كان rows = []: «مفيش مستحقات» = البوابة تعدي
   // PAY-LEDGER-LINK: الربط بيتبني من نفس الصفوف المعتمدة غير الملغية اللي «own» بيعدّها —
   //   فقيد ملغي (رد/إلغاء دفعة) مايمنعش الدفعة الأصلية من إنها تتحسب من bol_payments.
@@ -368,18 +370,25 @@ function checkMove(opCode, comp) {
   //   اتشال. الأساس بيتقرا من نفس الرقم اللي اتفحص فوق.
   const base = num(o.client_price);
   const paid = paidFor(comp, opCode);
+  // INDIVIDUAL-GATE-NEEDS-COLLECTION (١ يناير ٢٠٢٧): «دفع وبرضه ممنوع يتحرك» — البوابة كانت بتاخد المتحصل
+  //   من استعلام الليدجر لوحده. التحصيل على النقلة موجود كمان في الصف المحسوب (`camt` = مجموع تحصيلات
+  //   العميل على النقلة، من نفس الليدجر) فبناخد الأكبر — رقمين من نفس المصدر، ومفيش مبلغ بيتخترع.
+  //   (التيستات بتسمّي الحقل `collected`.)
+  const _rowCollected = num(o.collected != null ? o.collected : o.camt);
+  const _collected = Math.max(num(paid.collected), _rowCollected);
+  const paidAll = Object.assign({}, paid, { collected: _collected });
   const req = requiredMove(comp, opCode);
   // MERGE-SAFE-FINITE (٢٨ ديسمبر ٢٠٢٦): أي رقم مش منتهي (NaN/undefined) من حساب العربون أو المتحصل
   // = «مش عارف» ⇒ مقفول برسالة الحساب (COMPUTE_FAILED)، **مش** رسالة «ناقص ديبوزيت» ولا قفل دايم.
   // السبب: تغيير في `paysched.pcts()` أو `requiredMove` مع دمج فروع كان بيخلّي required=NaN،
   // وكل مقارنة مع NaN بتبقى false ⇒ النقلة تتقفل للأبد برسالة عربون غلط.
-  if (!Number.isFinite(Number(req)) || !Number.isFinite(Number(paid.collected))) {
-    return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: 'required/collected غير منتهي', required: req, collected: paid.collected, cur: K.curOf(o.c_cur), client_class: cls };
+  if (!Number.isFinite(Number(req)) || !Number.isFinite(Number(paidAll.collected))) {
+    return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: 'required/collected غير منتهي', required: req, collected: paidAll.collected, cur: K.curOf(o.c_cur), client_class: cls };
   }
-  const missing = r2(Math.max(0, req - paid.collected));
+  const missing = r2(Math.max(0, req - paidAll.collected));
   return {
     ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], deposit_pct: PS.pcts()[0], client_class: cls,
-    required: req, collected: paid.collected, missing, base,
+    required: req, collected: paidAll.collected, missing, base,
   };
 }
 // حارس مرحلة «تحرك للتحميل» (٥): بيرمي 400 في وضع block، وبيسجل في warn.
