@@ -42,6 +42,8 @@ ok(TRUCK_TYPES().length === 18, 'TRUCK_TYPES() بترجّع الـ١٨ من meta
 
 // ---- ٢) الفلتر موجود وبيغطي الستة ----
 const FORBIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
+// TRUCK-TYPES-RETIRED-4 (قرار محمد ١ يناير ٢٠٢٧): محذوفين من اختيار العميل — بيترفضوا كمان
+const RETIRED = ['نقل ربع', 'ديل', 'ونش / رافعة', 'أخرى'];
 ok(CLIENT_HIDDEN_TYPES instanceof RegExp, 'const CLIENT_HIDDEN_TYPES موجود');
 for (const w of FORBIDDEN) ok(CLIENT_HIDDEN_TYPES && CLIENT_HIDDEN_TYPES.test(w), 'الفلتر بيغطي «' + w + '»');
 
@@ -69,11 +71,11 @@ ok(VEHICLES_FOR('محلي › جامبو').includes('جامبو'), '«محلي �
 const kMatch = SRC.match(/const TRUCK_KINDS = \[([^\]]*)\]/);
 ok(!!kMatch, 'لقيت TRUCK_KINDS');
 const kinds = kMatch ? kMatch[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean) : [];
-ok(kinds.length === 12 && kinds.includes('تريلا') && kinds.includes('جامبو'), 'TRUCK_KINDS = الـ١٢ المقبولة (احتياطي أخير)', kinds);
-ok(kinds.every((k) => !FORBIDDEN.some((w) => k.includes(w))), 'مفيش نوع ممنوع في TRUCK_KINDS', kinds);
+ok(kinds.length === 8 && kinds.includes('تريلا') && kinds.includes('جامبو'), 'TRUCK_KINDS = الـ٨ المقبولة (احتياطي أخير)', kinds);
+ok(kinds.every((k) => !FORBIDDEN.concat(RETIRED).some((w) => k.includes(w))), 'مفيش نوع ممنوع أو محذوف في TRUCK_KINDS', kinds);
 // TRUCK-TYPE-LIST-ONE-SOURCE-53: «أخرى» بقت نوع مقبول عند السيرفر (كود other) ومش ممنوع على العميل،
 // فبقت جوّه القايمة نفسها — مفيش concat برّه تاني.
-ok(kinds.includes('أخرى'), '«أخرى» نوع مقبول وموجود في القايمة (مش بيتضاف برّه)', kinds);
+ok(!kinds.includes('أخرى'), '«أخرى» اتشال من اختيار العميل (قرار ١ يناير) — مش بيتضاف برّه ولا جوّه', kinds);
 
 // ---- ٦) المالك لسه بيشوف كل الأنواع (الشاشة التانية متلمستش) ----
 const ag = SRC.match(/const AG_TRUCK_TYPES = \[([^\]]*)\]/);

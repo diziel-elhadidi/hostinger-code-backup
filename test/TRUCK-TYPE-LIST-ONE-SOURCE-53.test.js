@@ -23,7 +23,7 @@ ok(!list.includes('جرار'), '٤) «جرار» اللي السيرفر بير�
 ok(new Set(list).size === list.length, '٥) مفيش قيمة مكرّرة', list);
 
 const client = CTT.clientTruckTypes(list);
-ok(client.length === 12, '٦) العميل بيشوف ١٢ نوع (١٨ − ٦ ممنوعين بحارس محمد)', client);
+ok(client.length === 8, '٦) العميل بيشوف ٨ أنواع (١٨ − ٦ ممنوعين − ٤ محذوفين بقرار ١ يناير)', client);
 ok(client.every((v) => TT.check(v).ok && !CTT.hiddenIn(v)), '٧) كل اللي بيشوفه العميل مقبول عند السيرفر ومش ممنوع', client);
 ok(JSON.stringify(CTT.APPROVED_TRUCK_TYPES) === JSON.stringify(list), '٨) رسالة الرفض بتسرد نفس القايمة (مفيش قايمة تانية)', CTT.APPROVED_TRUCK_TYPES);
 
