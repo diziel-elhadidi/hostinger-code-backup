@@ -1500,6 +1500,26 @@ function statement(u, cur) {
       s.lines = s.lines.map(l => (l.currency ? Object.assign({}, l, { currency: normCur(l.currency) }) : l));
     }
   } catch (e) { try { require('./procsafe').note('statement_cur_unify', e); } catch (e2) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1458' }); } }
+  // CANCELLED-TRIP-VISIBLE (١ يناير ٢٠٢٧ — قرار main): النقلة الملغاة اللي ليها بوليصة أو فاتورة
+  //   **بتظهر** في كشف العميل بعلامة «ملغاة» — العميل اللي شاف بوليصة ورقم مابقاش موجود = «ديزل بتخبي».
+  //   و**مابتتحسبش** في أي إجمالي: كل مبالغ السطر صفر، والفلوس نفسها في dbol.finance زي ما هي.
+  try {
+    const _cl = String(x.p.code || '').toUpperCase();
+    const _cn = D.db.prepare("SELECT o.code AS op, o.status, f.code AS offer FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.client)=? AND (o.status LIKE '%ملغا%' OR o.status LIKE '%ملغي%' OR o.status='cancelled')").all(_cl);
+    if (_cn.length) {
+      const _seenOp = new Set((s.lines || []).map((l) => String(l.operation || '')));
+      for (const r of _cn) {
+        if (_seenOp.has(String(r.op))) continue;
+        let hasDoc = null;
+        try { hasDoc = D.db.prepare('SELECT bol_no FROM bols WHERE op_code=? LIMIT 1').get(r.op); } catch (e) { hasDoc = null; }
+        if (!hasDoc) { try { hasDoc = D.db.prepare('SELECT invoice_no FROM invoices WHERE op_code=? LIMIT 1').get(r.op); } catch (e) { hasDoc = null; } }
+        if (!hasDoc) continue;
+        s.lines.push({ date: '', operation: r.op, code: r.op, desc: 'نقلة ملغاة', invoice: 0, payment: 0, cancelled: true, label: 'ملغاة', status: r.status || 'ملغاة' });
+        _seenOp.add(String(r.op));
+      }
+      try { s.lines.sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))); } catch (e) { }
+    }
+  } catch (e) { try { require('./procsafe').note('cancelled_trip_visible', e); } catch (e2) { } }
   const sc = projectScopeOf(u);
   if (sc) {
     const keep = (l) => { if (!l.operation) return false; const o = x.c.maps.ops.get(String(l.operation)); return inProj(sc, projOfOp(x.c, o)); };
