@@ -18784,7 +18784,8 @@ async function portalWallet() {
   const box = h('div', {});
   portalShell('wallet', h('h1', { class: 'dz-h1' }, 'محفظتي'), box);
   const err = h('div', { class: 'err' });
-  const money = (n) => (n == null ? '—' : Number(n).toLocaleString('ar-EG') + '\u00A0' + curLabel());
+  // WALLET-NUM-LOCALE (١ يناير ٢٠٢٧): الأرقام كانت بتتعرض عربي-هندي حتى في الواجهة الإنجليزية.
+  const money = (n) => (n == null ? '—' : Number(n).toLocaleString((typeof L10N !== 'undefined' && L10N.lang === 'en') ? 'en-US' : 'ar-EG') + '\u00A0' + curLabel());
   const head = h('div', { class: 'panel' });
   const movesBox = h('div', { class: 'panel' });
   const pendBox = h('div', { class: 'panel' });
@@ -18798,23 +18799,23 @@ async function portalWallet() {
         h('div', {}, h('small', { class: 'muted' }, 'المتاح في المحفظة'), h('div', { style: 'font-size:26px;font-weight:700' }, money(d.available))),
         h('div', { style: 'text-align:left' }, h('small', { class: 'muted' }, 'الحد الائتماني'), h('div', {}, money(d.credit_limit)))),
       h('div', { class: 'muted', style: 'margin-top:6px' }, 'ديزل مش بتموّل — الائتمان صفر إلا لشركات موثوقة بحد يحدده الأدمن. اللي في المحفظة فلوسك انت.'),
-      d.pending_topup ? h('div', { class: 'muted', style: 'margin-top:4px' }, 'شحن مستني تأكيد الحسابات: ' + money(d.pending_topup)) : null,
-      d.pending_refund ? h('div', { class: 'muted', style: 'margin-top:4px' }, 'استرجاع مستني الاعتماد: ' + money(d.pending_refund)) : null);
+      d.pending_topup ? h('div', { class: 'muted', style: 'margin-top:4px' }, trf('شحن مستني تأكيد الحسابات: {v}', { v: money(d.pending_topup) })) : null,
+      d.pending_refund ? h('div', { class: 'muted', style: 'margin-top:4px' }, trf('استرجاع مستني الاعتماد: {v}', { v: money(d.pending_refund) })) : null);
 
     const mv = d.moves || [];
     movesBox.replaceChildren(
-      h('b', {}, 'الحركة'),
+      h('b', {}, 'حركة الحساب'),
       mv.length
         ? h('div', {}, mv.map((m) => h('div', { style: 'display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef1f5' },
-          h('div', {}, h('div', {}, m.kind + (m.invoice_no ? ' · ' + m.invoice_no : (m.op_code ? ' · ' + m.op_code : ''))), h('small', { class: 'muted' }, String(m.at || '').slice(0, 16).replace('T', ' '))),
+          h('div', {}, h('div', {}, tr(m.kind === 'استرجاع' ? 'استرجاع مبلغ' : m.kind) + (m.invoice_no ? ' · ' + m.invoice_no : (m.op_code ? ' · ' + m.op_code : ''))), h('small', { class: 'muted' }, String(m.at || '').slice(0, 16).replace('T', ' '))),
           h('b', { style: m.direction === 'in' ? 'color:#137a3b' : 'color:#a11' }, (m.direction === 'in' ? '+' : '−') + money(m.amount)))))
         : h('div', { class: 'muted' }, 'مفيش حركة لسه.'));
 
     const pend = [];
-    for (const x of (d.topups || [])) if (x.status === 'بانتظار التأكيد') pend.push({ kind: 'شحن', id: x.id, amount: x.amount, note: x.method + (x.ref_no ? ' · ' + x.ref_no : ''), cancel: true });
-    for (const x of (d.refunds || [])) if (x.status === 'بانتظار الاعتماد') pend.push({ kind: 'استرجاع', id: x.id, amount: x.amount, note: x.reason || '' });
+    for (const x of (d.topups || [])) if (x.status === 'بانتظار التأكيد') pend.push({ kind: tr('شحن'), id: x.id, amount: x.amount, note: x.method + (x.ref_no ? ' · ' + x.ref_no : ''), cancel: true });
+    for (const x of (d.refunds || [])) if (x.status === 'بانتظار الاعتماد') pend.push({ kind: tr('استرجاع مبلغ'), id: x.id, amount: x.amount, note: x.reason || '' });
     pendBox.replaceChildren(
-      h('b', {}, 'طلبات معلّقة'),
+      h('b', {}, 'طلبات معلّقة على الحساب'),
       pend.length ? h('div', {}, pend.map((x) => h('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f5' },
         h('div', {}, h('div', {}, x.kind + ' · ' + money(x.amount)), h('small', { class: 'muted' }, x.note)),
         x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('portal/wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
