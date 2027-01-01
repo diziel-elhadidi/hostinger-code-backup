@@ -551,6 +551,33 @@ function normalizePrice(f) {
   if (perTon) return units ? r2n(p * units) : null;
   return p;
 }
+
+// ============================================================================
+// CURRENCY_MISMATCH (قرار محمد ١ يناير ٢٠٢٧، عبر main): نقلة بعملتين مسجلتين ومختلفتين
+//   (عملة حساب العميل ≠ عملة حساب المورد) ⇒ رفض صريح، **مفيش تحويل تلقائي** — سعر الصرف مش
+//   موجود في أي مصدر عندنا، فالتحويل كان هيبقى رقم مخترع.
+//   المصدر: offers.currency / offers.s_currency (النقلة operations مالهاش أعمدة عملة — بتشاور على
+//   الطلب بعمود offer، فبنقرا من الطلب؛ ولو الكود نفسه طلب بنقرا منه على طول).
+//   الشرط: عملتين **مسجلتين ومختلفتين**. عملة المورد فاضية = بيحاسب بالجنيه (زي hint في meta.js).
+//   دالة واحدة للفحص عشان الحارس يبقى واحد: pricelayer.splitPrice وtripsplit.splitOf بيستخدموها.
+// ============================================================================
+const CURRENCY_MISMATCH_MSG = 'عملة العميل مختلفة عن عملة المورد — وحّد العملة قبل اتفاق السعر';
+function currencyConflict(operation) {
+  const code = operation ? String(operation).trim() : '';
+  if (!code) return null;
+  let cur = '', scur = '';
+  try {
+    const db = require('./db').db;
+    let f = null;
+    const opRow = (() => { try { return db.prepare('SELECT offer FROM operations WHERE code=?').get(code) || null; } catch (e) { return null; } })();
+    if (opRow && opRow.offer) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(String(opRow.offer)) || null; } catch (e) { f = null; } }
+    if (!f) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(code) || null; } catch (e) { f = null; } }
+    if (f) { cur = String(f.currency || '').trim(); scur = String(f.s_currency || '').trim(); }
+  } catch (e) { return null; }
+  if (!cur || !scur || cur === scur) return null;
+  return { currency: cur, s_currency: scur, message: CURRENCY_MISMATCH_MSG + ' (عملة العميل ' + cur + ' · عملة المورد ' + scur + ')', code: 'CURRENCY_MISMATCH' };
+}
+
 function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // ==========================================================================
   // SPLIT-DELEGATES-TO-MONEYRULE (٣١ ديسمبر ٢٠٢٦): المحرك الوحيد هو moneyrule.
@@ -564,6 +591,19 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const o = opts || {};
   const P = +price;
   if (!(P > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
+
+  // ==========================================================================
+  // CURRENCY_MISMATCH (قرار محمد ١ يناير ٢٠٢٧، عبر main): نقلة بعملتين مسجلتين ومختلفتين
+  //   (عملة حساب العميل ≠ عملة حساب المالك) ⇒ رفض صريح برسالة واضحة لحد ما العملة تتوحّد.
+  //   **مفيش تحويل تلقائي** — سعر الصرف مش موجود في أي مصدر عندنا، فالتحويل كان هيبقى رقم مخترع.
+  //   الشرط: عملتين **مسجلتين ومختلفتين**. عملة المالك فاضية = المورد بيحاسب بالجنيه (زي ما الـhint
+  //   في meta.js بيقول) فمفيش تعارض. الحارس ده إضافة لجوار حارس العروض الموجود (quotes.js:60 sameCur)
+  //   ومش بديل عنه — العروض ليها مسارها وهي مسجّلة عندها.
+  // ==========================================================================
+  const _cf = currencyConflict(o.operation);
+  if (_cf) {
+    return { ok: false, code: 'CURRENCY_MISMATCH', price: P, currency: _cf.currency, s_currency: _cf.s_currency, message: _cf.message };
+  }
   const MR = require('./moneyrule');
   const RD = require('./ratedefaults');
   const r0 = ratesFor(caseKey);
@@ -627,6 +667,18 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       message: 'سعر العميل ' + P + ' أقل من (المالك ' + owner + ' + الوكيل ' + s.agent + ' + التأمين ' + insReserved + ') — النقلة عدّت بتحذير والسعر ما اتغيّرش',
       message_en: 'Customer price ' + P + ' is below (owner ' + owner + ' + agent ' + s.agent + ' + insurance ' + insReserved + ') — passed with a warning' };
     try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'pricelayer.js:619' });}
+  }
+  // ١ يناير ٢٠٢٧ — حالة مستقلة، **مضافة جنب الحارس القديم مش بداله**:
+  //   شرطها إن فيه قسط **مكتوب** على النقلة (ins > 0) وهو أكبر من سطر الـ١٣٪، فنصيب ديزل بينزل تحت الصفر.
+  //   الحارس القديم (فوق) بيغطي «السعر أقل من المالك + الوكيل + القسط» ومابيتغيّرش؛ ده بيشتغل بس لما
+  //   الحارس القديم ما اشتغلش (warn لسه null) — عشان محدش يلغي التاني.
+  if (!warn && ins > 0 && _dizelShort > 0) {
+    warn = { code: 'PRICE_BELOW_COST', case: r0.key, label: r0.label, operation: (o.operation || null),
+      price: P, supplier: owner, agent: s.agent, admin: s.admin, shortfall: _dizelShort, dizel_take: dieselTotal,
+      insurance: ins, insurance_line: s.insurance_reserve, paid_by: 'dizel',
+      message: 'القسط المكتوب ' + ins + ' أكبر من سطر التأمين ' + s.insurance_reserve + ' — ديزل بتتحمّل فرق ' + _dizelShort + ' من نصيبها',
+      message_en: 'Recorded premium ' + ins + ' exceeds the insurance line — diesel absorbs ' + _dizelShort };
+    try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
   }
   // ١ يناير ٢٠٢٧ — حالة مستقلة، **مضافة جنب الحارس القديم مش بداله**:
   //   شرطها إن فيه قسط **مكتوب** على النقلة (ins > 0) وهو أكبر من سطر الـ١٣٪، فنصيب ديزل بينزل تحت الصفر.
@@ -773,4 +825,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { currencyConflict: currencyConflict, CURRENCY_MISMATCH_MSG: CURRENCY_MISMATCH_MSG, insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };

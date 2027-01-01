@@ -2819,6 +2819,12 @@ async function route(ctx) {
           // mload-order (2026-12-10): العدد الأول (من العميل أو من حمولة نوع الشاحنة)، وبعده max_load = الحمولة الكلية ÷ العدد
           if (!(Number(b.trucks_needed) > 0) && Number(b.tons) > 0) { try { const _PR = require('./pricing'); const _cap = _PR.capacityOf(_PR.get(), String(b.truck_type || '')); if (_cap > 0) b.trucks_needed = Math.max(1, Math.ceil(Number(b.tons) / _cap)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2774' });} }   // mload-order: العدد من حمولة نوع الشاحنة الأول
           const nT = Math.max(1, Number(b.trucks_needed) || 1);
+          // LOAD-MAXLOAD-BYPASS-38 (قرار محمد ١ يناير ٢٠٢٧): أقصى حمولة أقل من الحمولة المطلوبة لكل شاحنة
+          //   (الحمولة الكلية ÷ عدد الشاحنات) = تعارض مستحيل — عربية مش هتشيل نصيبها من الحمولة.
+          //   كان بيعدّي صامت لأن max_load الجاي من العميل بيتاخد زي ما هو («بنحترمها» تحت)، ولشاحنة
+          //   واحدة كان بيتستبدل بالحمولة الكلية أصلًا فالرقم اللي العميل كتبه بيضيع. الرفض برسالة واضحة
+          //   بدل ما الطلب يتسجل بحمولة مستحيلة. حارس الحمولة/نوع العربية فوق ما اتغيّرش.
+          const _mlRaw = Number(b.max_load);   // أقصى حمولة زي ما جت من العميل — قبل أي اشتقاق
           if (nT > 1) {
             const ml = Number(b.max_load);
             if (ml > 0) b.max_load = ml;                                                                 // العميل بعت أقصى حمولة بنفسه — بنحترمها
@@ -2826,6 +2832,13 @@ async function route(ctx) {
             else throw bad('اكتب أقصى حمولة لكل شاحنة (الحمولة الكلية ÷ عدد الشاحنات).');
           }
           else b.max_load = Number(b.tons) || null;
+          {
+            const _needPer = Number(b.tons) > 0 ? Math.round((Number(b.tons) / nT) * 100) / 100 : null;
+            if (_needPer > 0 && _mlRaw > 0 && _mlRaw < _needPer) {
+              throw bad('الحمولة المطلوبة أعلى من حمولة العربية — الحمولة الكلية ' + Number(b.tons) + ' طن على ' + nT + ' شاحنة = ' + _needPer + ' طن لكل شاحنة، وأقصى حمولة مسجّلة ' + _mlRaw + ' طن. زوّد عدد الشاحنات أو صحّح أقصى حمولة.');
+            }
+          }
+
           if (!String(b.calc || '').trim()) throw bad('اختار وحدة الحساب (calc). القيم المقبولة: ' + M.CALCS.join(' · '));
         }
         let draftRow = null;   // 2026-12-06 (تليجرام 67459358): لو الطلب جاي من مسودة، بنكمّلها بدل ما نعمل صف جديد

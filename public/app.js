@@ -14992,9 +14992,18 @@ const TRUCK_DOC_KINDS = ['رخصة العربية', 'رخصة المقطورة',
 const TRUCK_DOC_LABEL = { 'شهادة ميلاد': 'شهادة ميلاد العربية (مستند الملكية)' };
 const TRUCK_DOC_HINT = { 'شهادة ميلاد': 'الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.' };
 const truckDocLabel = (k) => TRUCK_DOC_LABEL[k] || k;
+// ١ يناير ٢٠٢٧ (OFFER-RAW-INTERNAL-MARKERS): ماركر داخلي خام (SELF| / DUAL|) كان بيظهر في tooltip
+//   الاعتماد زي ما هو. بنعرض كلام مفهوم — والقيمة المخزّنة زي ما هي (approve.js بيكتبها، compute.js:647 بيقراها).
+function noteText(note) {
+  const s = String(note == null ? '' : note);
+  const tail = (rest) => (String(rest || '').trim() ? ' · ' + String(rest).trim() : '');
+  if (s.indexOf('SELF|') === 0) return 'اعتماد ذاتي — محتاج معتمد تاني' + tail(s.slice(5));
+  if (s.indexOf('DUAL|') === 0) return 'محتاج اعتماد المدير التنفيذي' + tail(s.slice(5));
+  return s;
+}
 function apprChip(t) {   // حالة الاعتماد بكلام صاحب العربية: معتمدة / بتتراجع / مرفوضة
   const v = t && t.approval;
-  if (v && v !== 'معتمد') return h('span', { class: 'badge', style: 'background:var(--id-warn-bg);color:var(--warn-fg)', title: t.approval_note || '' }, v === 'مرفوض' ? 'مرفوضة' : 'بتتراجع');
+  if (v && v !== 'معتمد') return h('span', { class: 'badge', style: 'background:var(--id-warn-bg);color:var(--warn-fg)', title: noteText(t.approval_note) }, v === 'مرفوض' ? 'مرفوضة' : 'بتتراجع');
   return h('span', { class: 'badge', style: 'background:var(--id-good-bg);color:var(--good)' }, 'معتمدة');
 }
 function expDays(v) { if (!v) return null; const d = new Date(String(v).slice(0, 10) + 'T00:00:00'); if (isNaN(d.getTime())) return null; const t = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000); }
@@ -15439,7 +15448,7 @@ async function portalDriveMode() {   // p54h41: المالك يسوق عربيت
 }
 function drvAppr(d) {   // اعتماد السواق: معتمد / بانتظار الاعتماد / مرفوض
   const v = d && d.approval;
-  if (v && v !== 'معتمد') return h('span', { class: 'badge', style: 'background:var(--id-bad-bg);color:var(--bad)', title: d.approval_note || '' }, v === 'مرفوض' ? 'مرفوض' : 'بانتظار الاعتماد');
+  if (v && v !== 'معتمد') return h('span', { class: 'badge', style: 'background:var(--id-bad-bg);color:var(--bad)', title: noteText(d.approval_note) }, v === 'مرفوض' ? 'مرفوض' : 'بانتظار الاعتماد');
   return h('span', { class: 'badge', style: 'background:var(--id-good-bg);color:var(--good)' }, 'معتمد');
 }
 function docsChip(st) {

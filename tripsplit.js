@@ -195,6 +195,12 @@ function computedOp(operation) {
 function splitOf(o, rvIn) {
   const op = o || {};
   if (!op.code) return { ok: false, code: 'NO_OPERATION', message: 'التوزيع محتاج نقلة محسوبة (كود النقلة ناقص)' };
+  // CURRENCY_MISMATCH (قرار محمد ١ يناير ٢٠٢٧): نفس حارس pricelayer هنا كمان — الحارس في المحرك
+  //   واحد (pricelayer.currencyConflict)، وده بيمنع أي مسار يوصل للتوزيع قبل ما يعدّي عليه.
+  {
+    const _cf = PL.currencyConflict(op.code);
+    if (_cf) return { ok: false, code: 'CURRENCY_MISMATCH', currency: _cf.currency, s_currency: _cf.s_currency, message: _cf.message };
+  }
   if (!(N(op.client_price) > 0)) return { ok: false, code: 'NO_CLIENT_PRICE', message: 'النقلة ' + op.code + ' مالهاش سعر عميل محسوب — التوزيع مابيتحسبش بمدخلات ناقصة' };
   const r = rvIn || resolve(op.code);
   const basis = r.basis || 'client';

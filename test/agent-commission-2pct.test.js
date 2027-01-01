@@ -31,7 +31,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   ok(ac.value === 2 && ac.ar === '٢٪' && ac.en === '2%', 'نص النسبة عربي وإنجليزي من نفس المصدر', ac);
 
   const calc0 = TS.calc(10000, null, 0);
-  ok(calc0 && r2(calc0.agent_commission) === 200, 'حساب النقلة على ١٠٬٠٠٠: عمولة الوكيل ٢٠٠', calc0 && calc0.agent_commission);
+  ok(calc0 && r2(calc0.agent_commission) === 160, 'حساب النقلة على ١٠٬٠٠٠: عمولة الوكيل ١٦٠ = ٢٪ × نصيب العربية ٨٬٠٠٠ (كانت ٢٠٠ = ٢٪ من الوعاء)', calc0 && calc0.agent_commission);
 
   // ---------- ٣) /terms/ من الإعداد ----------
   // 2026-12-25: على شجرة test.diziel.app البوابة بتقفل المسارات غير العامة (DATA_DIR جوه الدومين)،
@@ -55,7 +55,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const ts1 = await H.call('GET', '/api/trip-split/settings', { cookie: ckO });
   ok(ts1.json && ts1.json.settings && ts1.json.settings.agent_commission_pct === 0.03, 'الإعداد رجع ٣٪ من /api/trip-split/settings', ts1.json && ts1.json.settings);
   const calc3 = TS.calc(10000, null, 0);
-  ok(calc3 && r2(calc3.agent_commission) === 300, 'نفس النقلة بقت ٣٠٠ بعد ما الإعداد بقى ٣٪', calc3 && calc3.agent_commission);
+  ok(calc3 && r2(calc3.agent_commission) === 240, 'نفس النقلة بقت ٢٤٠ بعد ما الإعداد بقى ٣٪ (٣٪ × ٨٬٠٠٠)', calc3 && calc3.agent_commission);
 
   const t3 = await termsBody();
   ok(t3.body.indexOf('ونسبتها الحالية ٣٪ من قيمة النقلة') > 0, '/terms/ اتحرّك مع الإعداد (٣٪) — مش نص ثابت');
@@ -83,7 +83,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const t4 = await termsBody();
   ok(t4.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة') > 0, '/terms/ رجع ٢٪ مع الإعداد');
   const calc2 = TS.calc(10000, null, 0);
-  ok(calc2 && r2(calc2.agent_commission) === 200, 'الحساب رجع ٢٠٠');
+  ok(calc2 && r2(calc2.agent_commission) === 160, 'الحساب رجع ١٦٠');
 
   // ---------- مفيش رقم ٢ مكتوب بره pricelayer ----------
   const noNum = (f, why) => {

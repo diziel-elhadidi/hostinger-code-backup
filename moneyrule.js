@@ -71,8 +71,13 @@ function cfg(over, settings) {
     ins_fixed: (() => { const v = +(o.ins_fixed != null ? o.ins_fixed : S.insurance_fixed_amount); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0; })(),
     // مفتاح صريح للتأمين: صفر مسموح بس لما يتقال صريح. غيابه = التأمين شغال.
     // ١ يناير ٢٠٢٧ (قرار محمد): العميل بيدفع ١٠٣٪ دايمًا. لو التأمين مقفول، الـ١٣٪ بتتحوّل لمين؟
-    //   ins_off_share: 'diesel' (الافتراضي — صافي ديزل يبقى ٨٪ + ١٣٪) · 'owner' · 'client'.
-    ins_off_share: (() => { const v = String((o.ins_off_share != null ? o.ins_off_share : (S.ins_off_share != null ? S.ins_off_share : 'diesel')) || '').trim().toLowerCase(); return ['diesel', 'owner', 'client'].includes(v) ? v : 'diesel'; })(),
+    //   ins_off_share: 'diesel' (الافتراضي — صافي ديزل يبقى ٨٪ + ١٣٪) · 'owner'. القيمة 'client' اتشالت
+    //   نهائيًا ١ يناير ٢٠٢٧ (قرار محمد) — العميل ١٠٣٪ في كل الحالات، وأي محاولة لكتابتها بترفض.
+    // ١ يناير ٢٠٢٧ (قرار محمد عبر main): القيمة 'client' **اتشالت نهائيًا** — العميل بيدفع ١٠٣٪ في كل
+    //   الحالات، ولو حد بعت 'client' النظام يرفضه برسالة واضحة (مش يتجاهله). العلامة تحت بتوصل الرفض
+    //   لـbuild/split. القيم المتاحة: diesel (افتراضي) · owner.
+    ins_off_share: (() => { const v = String((o.ins_off_share != null ? o.ins_off_share : (S.ins_off_share != null ? S.ins_off_share : 'diesel')) || '').trim().toLowerCase(); return v === 'owner' ? 'owner' : 'diesel'; })(),
+    ins_off_share_client_removed: (() => { const v = String((o.ins_off_share != null ? o.ins_off_share : (S.ins_off_share != null ? S.ins_off_share : 'diesel')) || '').trim().toLowerCase(); return v === 'client'; })(),
     ins_off: String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim() === '1'
       || String(o.ins_off != null ? o.ins_off : (S.insurance_off != null ? S.insurance_off : '')).trim().toLowerCase() === 'true',
   };
@@ -106,6 +111,9 @@ function build(ownerPrice, opts) {
   if (!(P > 0)) return { ok: false, code: 'NO_OWNER_PRICE', message: 'سعر المالك المتفق عليه مش مسجّل — القاعدة محتاجة رقم موجب' };
   const c = (o.cfg || o.settings) ? cfg(o.cfg || {}, o.settings) : cfgFromDb(o);
   const B = baseB(P, c);
+  // INS-OFF-SHARE-CLIENT-REMOVED (قرار محمد ١ يناير ٢٠٢٧): 'client' مابقتش قيمة — العميل ١٠٣٪ دايمًا.
+  if (c.ins_off_share_client_removed) return { ok: false, code: 'INS_OFF_SHARE_CLIENT_REMOVED',
+    message: 'قيمة ins_off_share «client» اتشالت: العميل بيدفع ١٠٣٪ في كل الحالات. القيم المتاحة: diesel (افتراضي) أو owner.' };
   if (!B) return { ok: false, code: 'BAD_OWNER_PCT', message: 'نسبة المالك غير صالحة (' + c.owner + ') — مش ممكن نطلع الأساس B' };
   const hasAgent = o.hasAgent !== false;
   const extras = r2(Math.max(0, +o.extras || 0));
@@ -129,9 +137,14 @@ function build(ownerPrice, opts) {
   const _insToOwner = insOffAmt > 0 && c.ins_off_share === 'owner' ? insOffAmt : 0;
   const _insToDiesel = insOffAmt > 0 && c.ins_off_share !== 'owner' && c.ins_off_share !== 'client' ? insOffAmt : 0;
   const owner = r2(P + _insToOwner);
-  const agentShare = r2(B * c.agent);
-  // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه **بيتحول لديزل** وسعر العميل ما بينزلش.
-  const dieselTotal = r2(B * c.diesel + (hasAgent ? 0 : agentShare) + _insToDiesel);   // اللي ديزل بتقبضه (فيه الإداري)
+  // PRICELAYER-AGENT-BASE (قرار محمد ١ يناير ٢٠٢٧): عمولة الوكيل = ٢٪ × **نصيب العربية** (مش الأساس)،
+  //   والفرق بيتخصم من عمولة ديزل. مثال محمد: ناولون ١٠٬٠٠٠ / عربية ٨٬٠٠٠ ⇒ الوكيل ١٦٠ بدل ٢٠٠
+  //   وصافي ديزل +٤٠. سطر العميل ما بيتغيّرش (١٠٣٪ في كل الحالات) لأن الفرق بيروح لديزل مش للعميل.
+  const agentLine = r2(B * c.agent);                 // المرجع القديم: ٢٪ × الأساس
+  const agentShare = r2(owner * c.agent);            // الجديد: ٢٪ × نصيب العربية
+  const _agentToDiesel = r2(agentLine - agentShare); // الفرق بيروح صافي ديزل
+  // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه كله **بيتحول لديزل** وسعر العميل ما بينزلش.
+  const dieselTotal = r2(B * c.diesel + (hasAgent ? _agentToDiesel : agentLine) + _insToDiesel);   // اللي ديزل بتقبضه (فيه الإداري)
   const admin = r2(B * c.admin);                              // جزء من اللي ديزل بتقبضه
   const commissionNet = r2(dieselTotal - admin);              // العمولة الصافية (فيها نصيب الوكيل لو مفيش وكيل)
   const agent = hasAgent ? agentShare : 0;
@@ -190,6 +203,9 @@ function split(clientPrice, ownerPrice, opts) {
   if (!(T > 0) || !(P > 0)) return { ok: false, code: 'MISSING_PRICE', message: 'سعر العميل وسعر المالك لازم يكونوا موجبين' };
   const c = (o.cfg || o.settings) ? cfg(o.cfg || {}, o.settings) : cfgFromDb(o);
   const B = baseB(P, c);
+  // INS-OFF-SHARE-CLIENT-REMOVED (قرار محمد ١ يناير ٢٠٢٧): 'client' مابقتش قيمة — العميل ١٠٣٪ دايمًا.
+  if (c.ins_off_share_client_removed) return { ok: false, code: 'INS_OFF_SHARE_CLIENT_REMOVED',
+    message: 'قيمة ins_off_share «client» اتشالت: العميل بيدفع ١٠٣٪ في كل الحالات. القيم المتاحة: diesel (افتراضي) أو owner.' };
   if (!B) return { ok: false, code: 'BAD_OWNER_PCT', message: 'نسبة المالك غير صالحة (' + c.owner + ')' };
   const hasAgent = o.hasAgent !== false;
   const extras = r2(Math.max(0, +o.extras || 0));
@@ -214,7 +230,9 @@ function split(clientPrice, ownerPrice, opts) {
   //   وسعر المورد المسجّل **بيان مرجعي مش مبلغ الصرف**. الكومنت المتضاد ده هو اللي ولّد خلاف
   //   split-order-1228. التأمين والوكيل بيتخصموا من إجمالي ديزل، مش بيتضافوا على العميل.
   const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(T * c.ins_reserve));
-  const agent = hasAgent ? r2(T * c.agent) : 0;
+  // PRICELAYER-AGENT-BASE (قرار محمد ١ يناير ٢٠٢٧): ٢٪ × نصيب العربية، والفرق بيزيد صافي ديزل
+  //   (سعر العميل T مدخل ومابيتغيّرش).
+  const agent = hasAgent ? r2(ownerGross * c.agent) : 0;
   // ٣١ ديسمبر ٢٠٢٦ (انحدار p7): الإداري بيتحسب على الوعاء المسجّل على النقلة (السعر − الإضافات)
   //   لو اتبعت `adminBase`. من غيره: B زي ما هو — مفيش تغيير في أي رقم قائم.
   // ٣١ ديسمبر ٢٠٢٦ (ADMIN-BASE-B): أساس الإداري هو الأساس B (سعر المالك) — مش السعر اللي جاي.
