@@ -519,9 +519,22 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
     return;
   }
   // ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (قرار محمد «منع مش تحذير»): ok:false ⇒ ٤٠٩ بالكود. وضع off بس هو اللي بيوقف المنع.
-  if (ev.ok === false) {
+  // ١ يناير ٢٠٢٧ (CREDIT-LIMIT-PER-CLIENT-DEFAULT-ZERO): المنع بياخد قراره من collect.blockReason
+  //   — نفس دالة مسار العرض (سطر ١٤٣١) — مش من ev.ok لوحده. ev.ok بيفضل true فوق الحد (اللي بيتغيّر
+  //   هو over)، فالنقلة الجديدة كانت بتعدّي فوق الحد من الباب ده بينما العرض بيتمنع. قاعدة واحدة للاتنين.
+  let _blk = { blocked: false, why: '' };
+  try {
+    _blk = require('./collect').blockReason(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) });
+  } catch (e) {
+    require('./procsafe').note('swallowed_read', e, { where: 'server.js:creditGate.blockReason' });
+    _blk = { blocked: true, why: 'تعذر حساب حد الائتمان — النقلة موقوفة احتياطيًا.' };
+  }
+  if (ev.ok === false || (_blk && _blk.blocked)) {
     let _m = 'block'; try { _m = require('./credit-gate').mode(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:506' });}
-    if (_m !== 'off') { const _e = new Error(ev.msg || 'الجدارة الائتمانية'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e; }
+    if (_m !== 'off') {
+      const _why = (ev.ok === false ? (ev.msg || '') : '') || (_blk && _blk.why) || 'تجاوز حد الائتمان';
+      const _e = new Error(_why); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e;
+    }
   }
   if (ev.info === true) { try { D.audit(u && u.username || 'system', 'credit_info', 'parties', client, { open: ev.open, after: ev.after, limit: ev.limit, days: ev.credit_days || null, at: D.now() }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:509' });} return; }
   if (ev.warn !== true) return;         // صفر ائتمان أو مش أول التزام ⇒ مفيش أي حاجة

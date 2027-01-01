@@ -304,4 +304,35 @@ function mode() {
   if (env === 'block' || env === 'warn' || env === 'off') return env;
   return 'block';
 }
-module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate, holdValue };   // holdValue: تصدير للفحص (CREDIT-COMMITMENT-ALL-OPS) — دالة نقية
+// CREDIT-LIMIT-PER-CLIENT-DEFAULT-ZERO (١ يناير ٢٠٢٧): رقم واحد للمديونية بيستخدمه المكانين اللي
+//   بيهمّ: البوابة (evaluate) وشاشة حدود الائتمان (creditlimits.list). نفس الحساب بالحرف —
+//   الرصيد المستحق + التزامات أوامر الشغل (open_wo_value) + النقلات المتعهَّد بها (holdValue).
+//   مش مصدر جديد ومش توحيد للمصادر: ده الرقم اللي البوابة بتقرر بيه، وبيتعرض بدل ما يتخمّن في مكان تاني.
+function debtOf(clientCode) {
+  const code = String(clientCode || '');
+  let R;
+  try { const c = K.computeAll(); R = c.R || c; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.debtOf' }); return null; }
+  let p = (R.parties || []).find((x) => x.code === code);
+  if (!p) {
+    // نفس مسار evaluate: الطرف اللي لسه مالوش فواتير مش بيظهر في R.parties.
+    const m = R.maps && R.maps.par && typeof R.maps.par.get === 'function' ? R.maps.par.get(code) : null;
+    if (m) p = { code, name: m.name || code, credit_limit: m.credit_limit, credit_days: m.credit_days, balance: m.balance, open_wo_value: m.open_wo_value, credit_status: m.credit_status };
+  }
+  if (!p) {
+    try {
+      const r = D.db.prepare('SELECT code, name, credit_limit, credit_days FROM parties WHERE code=?').get(code);
+      if (!r) return null;
+      let _bal = 0;
+      try { const _st = K.statement(code, null); if (_st && _st.party) _bal = N(_st.party.balance); } catch (e) { _bal = 0; }
+      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, balance: _bal, open_wo_value: 0 };
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.debtOf.db' }); return null; }
+  }
+  const balance = r2(N(p.balance));
+  const wo = r2(N(p.open_wo_value));
+  let held = 0;
+  try { held = r2(holdValue(R, code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.debtOf.hold' }); held = 0; }
+  return { client: code, name: p.name || code, limit: N(p.credit_limit), days: N(p.credit_days),
+    balance, open_wo_value: wo, held, open: r2(balance + wo + held), credit_status: p.credit_status || null };
+}
+
+module.exports = { check, orderValue, tripValue, evaluate, debtOf, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate, holdValue };   // holdValue: تصدير للفحص (CREDIT-COMMITMENT-ALL-OPS) — دالة نقية

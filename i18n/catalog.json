@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2154,
-   "ui": 95267,
+   "err": 2159,
+   "ui": 95288,
    "enum": 1
   },
   "counts": {
-   "total": 20865,
-   "error": 2099,
-   "ui": 17786,
+   "total": 20891,
+   "error": 2104,
+   "ui": 17807,
    "enum": 181
   }
  },
@@ -103920,6 +103920,136 @@
   "ui.95266": {
    "ar": "محتاج قرارك ({})",
    "en": "Needs your decision ({})"
+  },
+  "ui.95267": {
+   "ar": "حدود الائتمان",
+   "en": "Credit limits",
+   "src": "ui"
+  },
+  "ui.95268": {
+   "ar": "تعذر تحميل القايمة",
+   "en": "Could not load the list",
+   "src": "ui"
+  },
+  "ui.95269": {
+   "ar": "سبب التغيير (يتسجل في السجل)",
+   "en": "Reason for the change (recorded in the log)",
+   "src": "ui"
+  },
+  "ui.95270": {
+   "ar": "الافتراضي صفر: العميل ممنوع ياخد بالأجل لحد ما الحد يتفتح. الرفع للشركات الموثوقة بس، وديزل مش بتموّل.",
+   "en": "Default is zero: the client cannot buy on credit until a limit is opened. Limits are raised for trusted companies only, and Dizel does not finance clients.",
+   "src": "ui"
+  },
+  "ui.95271": {
+   "ar": "الحد (جنيه)",
+   "en": "Limit (EGP)",
+   "src": "ui"
+  },
+  "ui.95272": {
+   "ar": "المديونية الحالية {v1} — الحد الحالي {v2}",
+   "en": "Current debt {v1} — current limit {v2}",
+   "src": "ui"
+  },
+  "ui.95273": {
+   "ar": "إمتى",
+   "en": "When",
+   "src": "ui"
+  },
+  "ui.95274": {
+   "ar": "مفيش تغييرات مسجلة.",
+   "en": "No changes recorded.",
+   "src": "ui"
+  },
+  "ui.95275": {
+   "ar": "المديونية الحالية {v1} · الحد الحالي {v2}",
+   "en": "Current debt {v1} · current limit {v2}",
+   "src": "ui"
+  },
+  "ui.95276": {
+   "ar": "عدّل الحد",
+   "en": "Edit limit",
+   "src": "ui"
+  },
+  "ui.95277": {
+   "ar": "الافتراضي صفر لكل عميل، والرفع للشركات الموثوقة بس — ديزل مش بتموّل. المديونية = الرصيد + الالتزامات، نفس الرقم اللي بوابة الائتمان بتحسبه.",
+   "en": "Default zero for every client; limits are raised for trusted companies only — Dizel does not finance clients. Debt = balance + commitments, the same figure the credit gate uses.",
+   "src": "ui"
+  },
+  "ui.95278": {
+   "ar": "بحد ائتماني",
+   "en": "With a limit",
+   "src": "ui"
+  },
+  "ui.95279": {
+   "ar": "متجاوز",
+   "en": "Over limit",
+   "src": "ui"
+  },
+  "ui.95280": {
+   "ar": "المتجاوز بس",
+   "en": "Over limit only",
+   "src": "ui"
+  },
+  "ui.95281": {
+   "ar": "المديونية",
+   "en": "Debt",
+   "src": "ui"
+  },
+  "ui.95282": {
+   "ar": "اتغيّر حد {v1}: {v2} ← {v3}",
+   "en": "Limit for {v1} changed: {v2} → {v3}",
+   "src": "ui"
+  },
+  "ui.95283": {
+   "ar": "الحد زي ما هو — مفيش تغيير",
+   "en": "Limit unchanged — nothing changed",
+   "src": "ui"
+  },
+  "ui.95284": {
+   "ar": "حد ائتمان {v1} — {v2}",
+   "en": "Credit limit {v1} — {v2}",
+   "src": "ui"
+  },
+  "ui.95285": {
+   "ar": "سجل تغييرات الحد — {v1}",
+   "en": "Limit change log — {v1}",
+   "src": "ui"
+  },
+  "ui.95286": {
+   "ar": "{v1} عميل مطابق",
+   "en": "{v1} matching clients",
+   "src": "ui"
+  },
+  "err.2154": {
+   "ar": "تعديل حد الائتمان لمدير النظام فقط",
+   "en": "Only the system admin can change a credit limit",
+   "src": "error"
+  },
+  "err.2155": {
+   "ar": "أيام السماح للسداد لازم تكون رقم صفر أو أكبر",
+   "en": "Payment grace days must be zero or a larger number",
+   "src": "error"
+  },
+  "err.2156": {
+   "ar": "تعديل الحد بـPOST",
+   "en": "Changing the limit must be sent as POST",
+   "src": "error"
+  },
+  "err.2157": {
+   "ar": "القايمة للقراءة فقط — تعديل الحد من زر «عدّل الحد» في نفس الشاشة",
+   "en": "The list is read-only — change the limit with the edit button on the same screen",
+   "src": "error"
+  },
+  "err.2158": {
+   "ar": "قايمة حدود الائتمان لمدير النظام أو المدير المالي بس",
+   "en": "Credit limits are for the system admin or the finance manager only",
+   "src": "error"
+  },
+  "ui.95287": {
+   "ar": "الافتراضي صفر لكل عميل. الرفع من هنا (أدمن) وبيتسجل في السجل: مين · إمتى · من كام لكام. المديونية = الرصيد + الالتزامات، نفس رقم بوابة الائتمان.",
+   "en": "Default zero for every client. Limits are raised here (admin only) and every change is logged: who, when, from and to. Debt = balance + commitments, the same figure the credit gate uses.",
+   "src": "ui"
   }
  }
 }

@@ -26,8 +26,12 @@ const H = require('./_evharness').boot('crlimits');
   H.ok(c1.set_by === 'admin' && String(c1.set_at || '').slice(0, 4) === '2026', '٥) مين حدده وامتى ظاهرين', c1.set_by + ' / ' + c1.set_at);
   // الرصيد مش عمود في parties — بييجي من compute. الفيكستشر مافيهوش فواتير، فبنحقن compute
   // مزيّف ونقيس قاعدة الحالة نفسها (تجاوز/داخل الحد).
-  const compPath = require.resolve('../compute.js');
-  require.cache[compPath] = { id: compPath, filename: compPath, loaded: true, exports: { computeAll: () => ({ maps: { par: new Map([['CL-1', { balance: 12000 }], ['CL-2', { balance: 0 }], ['CL-3', { balance: 9000 }]]) } }) } };
+  // CREDIT-LIMIT-PER-CLIENT-DEFAULT-ZERO (١ يناير ٢٠٢٧): مصدر المديونية بقى رقم البوابة نفسه
+  // (credit-gate.debtOf = الرصيد + الالتزامات) مش رصيد compute لوحده. الفيكستشر مافيهوش فواتير،
+  // فبنحقن البوابة ونقيس قاعدة الحالة نفسها (تجاوز/داخل الحد).
+  const cgPath = require.resolve('../credit-gate');
+  const _bal = { 'CL-1': 12000, 'CL-2': 0, 'CL-3': 9000 };
+  require.cache[cgPath] = { id: cgPath, filename: cgPath, loaded: true, exports: { debtOf: (code) => ({ client: code, name: code, limit: 0, days: 0, balance: _bal[code] || 0, open_wo_value: 0, held: 0, open: _bal[code] || 0 }) } };
   const CL = require('../creditlimits');
   const rows2 = CL.list();
   const c3b = rows2.find((x) => x.code === 'CL-3') || {};
