@@ -228,7 +228,7 @@ function stampBytes({ u, a, requestId }) {
       try { console.error('docmark_pdf fail: status=' + (r && r.status) + ' | ' + String((r && r.stderr) || '').slice(0, 300)); } catch (e) {}
       logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' });
       try { if (fs.existsSync(pdfOut)) fs.unlinkSync(pdfOut); } catch (e) {}
-      return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' } };
+      return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. حاول مرة أخرى، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' } };
     }
     const bufP = fs.readFileSync(pdfOut); try { fs.unlinkSync(pdfOut); } catch (e) {}
     return { ok: true, mime: 'application/pdf', buf: bufP };

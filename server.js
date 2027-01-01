@@ -934,7 +934,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (pk in out && out[pk] != null && !(/[a-zA-Zء-ي]/.test(out[pk]) && /\d/.test(out[pk]))) throw bad(`${def.fields.find(f => f.k === pk).l}: لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)`);
     const maxYr = new Date().getFullYear() + 1;
     if ('year' in out && out.year != null && (out.year < 1970 || out.year > maxYr)) throw bad(`سنة الصنع: يجب أن تكون بين 1970 و ${maxYr}`);
-    if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200');
+    if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): يجب أن تكون أكبر من صفر ولا تزيد عن 200');
     if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: يجب أن يكون بين 1 و 20');
   }
   if (e === 'drivers') {
@@ -975,7 +975,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'parties' && !existing && full.type && !(full.type in M.PARTY_TYPES)) throw bad('نوع الطرف غير صحيح');
   if (e === 'parties' && !SC.partyTypeOk(u, full.type)) throw forbid(u.role === 'sales' ? 'المبيعات تسجّل العملاء فقط. الموردين والملاك من قسم الموردين والأسطول.' : 'قسم الموردين والأسطول يسجّل الموردين والملاك والبروكر فقط. العملاء من قسم المبيعات.');
   if (e === 'leads') {
-    if (full.stage === 'تم الفوز' && !full.client) throw bad('اختار مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل');
+    if (full.stage === 'تم الفوز' && !full.client) throw bad('اختر مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل');
     if (existing && existing.client && full.stage !== 'تم الفوز') throw bad('هذا العميل المحتمل تم تحويله لعميل بالفعل');
     if (full.stage === 'مفقودة' && String(full.reason || '').trim().length < 4) throw bad('اكتب سبب الخسارة بوضوح (مثلًا: الرقم خطأ، أو لا نحتاج نقلًا، أو السعر مرتفع)');
     if (!existing && !full.source) throw bad('اختار مصدر العميل المحتمل');
@@ -1251,7 +1251,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (ddChg || sdChg || (stTo && ['تم التسليم', 'مقفلة مالياً'].includes(full.status))) {
         const dd = String(full.delivery_date || '').slice(0, 10), sd = String(full.start_date || '').slice(0, 10);
         if (dd && !/^\d{4}-\d{2}-\d{2}$/.test(dd)) throw bad('تاريخ التسليم غير صحيح (يوم/شهر/سنة)');
-        if (['تم التسليم', 'مقفلة مالياً'].includes(full.status) && !dd) throw bad('رحلة «تم التسليم» لازم يكون عليها تاريخ تسليم صحيح');
+        if (['تم التسليم', 'مقفلة مالياً'].includes(full.status) && !dd) throw bad('رحلة «تم التسليم» يجب أن يكون عليها تاريخ تسليم صحيح');
         if (dd && sd && dd < sd) throw bad(`تاريخ التسليم (${dd}) قبل تاريخ بداية التشغيل (${sd}). صحّح تاريخ التسليم.`);
       } }
     if ('tons' in out && out.tons !== null && !(+out.tons > 0 && +out.tons <= TONS_MAX)) throw bad(`الوزن / العدد لازم يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (سيبه فاضي بس لو النولون مبلغ مقطوع)`);
@@ -4274,7 +4274,7 @@ const SETTINGS_NOT_SAVED = [];
         if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' يجب أن يكون من ٠ إلى ١٠٠.');
         if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' لازم أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
         if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' يجب أن يكون رقمًا من ٠ إلى ١٠٠٬٠٠٠.');
-        if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح لازم تكون تصاعدية ومش متداخلة.');
+        if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح يجب أن تكون تصاعدية ومش متداخلة.');
         prevTop = (to == null) ? 100 : to;
         return { from_pct: from, to_pct: to, egp_per_ton: egp };
       });
@@ -4423,8 +4423,8 @@ const SETTINGS_NOT_SAVED = [];
       }
       const _eff = (k) => { if (_axCh[k]) return _axCh[k].after; const x = numIn(_axb[k]); return Number.isFinite(x) ? x : null; };
       const _ag = _eff('axle_grace_pct'), _aa = _eff('axle_allow_pct'), _ab = _eff('axle_block_pct');
-      if (_ag != null && _aa != null && _ag > _aa) throw bad('السماح المجاني (' + _ag + '%) لازم يكون أصغر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
-      if (_aa != null && _ab != null && _ab < _aa) throw bad('حد المنع (' + _ab + '%) لازم يكون أكبر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
+      if (_ag != null && _aa != null && _ag > _aa) throw bad('السماح المجاني (' + _ag + '%) يجب أن يكون أصغر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
+      if (_aa != null && _ab != null && _ab < _aa) throw bad('حد المنع (' + _ab + '%) يجب أن يكون أكبر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
       if (Object.keys(_axCh).length) {
         for (const k of Object.keys(_axCh)) D.setSetting(k, _axCh[k].after);
         try { D.audit(u.username, 'settings_axle_limits', 'settings', Object.keys(_axCh).join(','), _axCh); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4192' }); }
@@ -4524,7 +4524,7 @@ const SETTINGS_NOT_SAVED = [];
       const _D0 = (() => { try { return require('./meta').DEFAULT_SETTINGS || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:4286' }); return {}; } })();
       const _dflt = (k, fb) => { const x = numIn(_D0[k]); return Number.isFinite(x) ? x : fb; };
       const dep = g('deposit', _dflt('pay_sched_deposit', 10)), lo = g('after_load', _dflt('pay_sched_after_load', 50)), un = g('before_unload', _dflt('pay_sched_before_unload', 40));
-      if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)');
+      if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد يجب أن ١٠٠٪ (حجز + تحميل + تفريغ)');
       const cur = D.getSettings();
       // SETTINGS-NO-TRANSACTION-3844: التاريخ + المفاتيح التلاتة + التدقيق في معاملة واحدة —
       //   فشل في النص كان بيسيب عربون جديد وتحميل قديم (حالة جزئية) وصف تاريخ لمعاملة فشلت.

@@ -94,9 +94,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       if (!from) throw bad('مكان التحميل مطلوب');
       if (!to) throw bad('مكان التفريغ مطلوب');
       const tm = b.trips_month == null || b.trips_month === '' ? null : Math.trunc(Number(b.trips_month));
-      if (tm != null && (!Number.isFinite(tm) || tm < 1 || tm > 500)) throw bad('عدد النقلات المتوقع شهريًا لازم يكون رقم من ١ لـ٥٠٠');
+      if (tm != null && (!Number.isFinite(tm) || tm < 1 || tm > 500)) throw bad('عدد النقلات المتوقع شهريًا يجب أن يكون رقم من ١ لـ٥٠٠');
       const nd = b.notice_days == null || b.notice_days === '' ? null : Math.trunc(Number(b.notice_days));
-      if (nd != null && (!Number.isFinite(nd) || nd < 0 || nd > 365)) throw bad('مدة الإخطار المفضّلة بالأيام لازم تكون من ٠ لـ٣٦٥');
+      if (nd != null && (!Number.isFinite(nd) || nd < 0 || nd > 365)) throw bad('مدة الإخطار المفضّلة بالأيام يجب أن تكون من ٠ لـ٣٦٥');
       const open = D.db.prepare("SELECT COUNT(*) n FROM open_contract_requests WHERE UPPER(client)=? AND status IN ('new','review')").get(myParty).n;
       if (open >= 10) throw bad('عندك ' + open + ' طلب عقد لا يزال مفتوحًا — انتظر رد فريق ديزل على الموجود أولًا');
       const code2 = nextCode(); const now = new Date().toISOString();

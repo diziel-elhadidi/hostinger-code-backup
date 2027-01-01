@@ -2127,7 +2127,7 @@ async function route(ctx) {
     }
     if (p[1] === 'driver' && p[2] === 'docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق من البوابة
       const gx = context(u); if (!gx) throw noParty();
-      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق محتاج صلاحية المالك أو الأسطول.');
+      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق تحتاج صلاحية المالك أو الأسطول.');
       const DOCS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'];
       const row = D.db.prepare('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(u.id); if (!row) throw nf('لا يوجد سجل سائق مربوط بحسابك');
       if (TR.tooMany('pdrvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');

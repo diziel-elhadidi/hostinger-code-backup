@@ -463,7 +463,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!canGate(u)) throw forbid('تغيير أساس المطابقة للإدارة أو التشغيل فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش يتغير أساس المطابقة');
     const v = BASIS.includes(String(b.basis)) ? String(b.basis) : null;
-    if (!v) throw bad('أساس المطابقة لازم يكون: وزن أو وحدات أو الاتنين');
+    if (!v) throw bad('أساس المطابقة يجب أن يكون: وزن أو وحدات أو الاتنين');
     const from = basisOf(o);
     D.tx(() => { D.update('operations', o.code, { weigh_basis: v }, me); D.audit(me, 'weigh_basis', 'operations', o.code, { from, to: v }); });
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
