@@ -4985,12 +4985,31 @@ async function pageDashboard(main) {
     b.disabled = true;
     b.replaceChildren(h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, 'جاري التحديث…'));
     loadPills().catch(() => {});
+    // DASHBOARD-REFRESH-DEAD-BUTTON (١ يناير ٢٠٢٧): الزرار كان بيستبدل نفسه spinner والصفحة بتتعاد،
+    //   ومفيش أي رجوع لو التحديث علّق (زرار «إعادة المحاولة» كان بيظهر بس لو رمى خطأ).
+    //   بقى فيه مخرج بعد سقف: الزرار يرجع «إعادة المحاولة» وسطر يقول إن التحديث بياخد وقت.
+    //   السقف مايمنعش النجاح — لو الصفحة رجعت قبله، مفيش حاجة بتظهر (الصفحة بتستبدل المحتوى).
+    let _settled = false;
+    const _slowMs = 8000;
+    const _slowTimer = setTimeout(() => {
+      if (_settled) return;
+      try {
+        b.disabled = false;
+        b.replaceChildren(document.createTextNode('إعادة المحاولة'));
+        if (S.routeN === myRoute && !main.querySelector('.dz-refresh-slow')) {
+          main.prepend(h('div', { class: 'panel dz-refresh-slow' }, h('p', { class: 'muted', style: 'margin:0' }, 'التحديث بياخد وقت أطول من المعتاد. تقدر تجرّب تاني من غير ما تستنى.')));
+        }
+      } catch (e2) { }
+    }, _slowMs);
     try {
       await pageDashboard(main);
       if (S.routeN === myRoute) { const nn = ntfNudge(); if (nn) main.prepend(nn); }
     } catch (err) {
       main.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, err.message || 'حصلت مشكلة أثناء التحديث'),
         h('button', { type: 'button', class: 'btn', onclick: () => pageDashboard(main).then(() => { const nn = ntfNudge(); if (nn) main.prepend(nn); }).catch(fail) }, 'إعادة المحاولة')));
+    } finally {
+      _settled = true; clearTimeout(_slowTimer);   // مفيش تايمر سايب شغال بعد ما التحديث يحسم
+      try { const sn = main.querySelector('.dz-refresh-slow'); if (sn && S.routeN === myRoute) sn.remove(); } catch (e3) { }
     }
   };
   const periodBox = d.period ? (() => { const P = d.period, RL = { month: 'الشهر الحالي', prev_month: 'الشهر السابق', d30: 'آخر 30 يوم', year: 'السنة', custom: 'مدى مخصص' };
