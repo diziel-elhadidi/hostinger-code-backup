@@ -93,7 +93,7 @@ function saveService(b, by, bad) {
 function saveSettings(b, by, bad) {
   const t = String(b.margin_type || 'pct');
   if (!['pct', 'amount'].includes(t)) throw bad('نوع الهامش غير صحيح');
-  const mv = Number(b.margin_value); if (!isFinite(mv) || mv < 0) throw bad('قيمة الهامش لازم تكون رقم موجب');
+  const mv = Number(b.margin_value); if (!isFinite(mv) || mv < 0) throw bad('يجب أن تكون قيمة الهامش رقمًا موجبًا');
   const ff = Number(b.finish_fees || 0); if (!isFinite(ff) || ff < 0) throw bad('مصاريف الإنهاء لازم تكون رقم موجب');
   D.db.prepare('UPDATE lic_settings SET margin_type=?, margin_value=?, finish_fees=?, updated_by=?, updated_at=? WHERE id=1').run(t, mv, ff, by, now());
   return state();

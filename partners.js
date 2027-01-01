@@ -226,10 +226,10 @@ function checkRow(e, out, full, existing, bad) {
       if (!u2) throw bad('حساب الدخول «' + un + '» مش موجود. اعمل حساب بدور «شريك الشركة» الأول من شاشة المستخدمين.');
       if (String(u2.role) !== 'partner_owner') throw bad('حساب «' + un + '» دوره «' + u2.role + '» مش «شريك الشركة» — حساب الشريك لازم يكون بدور شريك الشركة.');
       const other = D.db.prepare('SELECT code FROM partners WHERE LOWER(username)=? AND code<>?').get(un, String((existing && existing.code) || ''));
-      if (other) throw bad('حساب الدخول مربوط بشريك تاني (' + other.code + ').');
+      if (other) throw bad('حساب الدخول مربوط بشريك آخر (' + other.code + ').');
     }
     if (st === 'منسحب') {
-      if (blank(full.exit_date)) throw bad('الانسحاب لازم له تاريخ انسحاب.');
+      if (blank(full.exit_date)) throw bad('الانسحاب يجب له تاريخ انسحاب.');
       const sh = existing ? shareMap().get(String(existing.code)) : null;
       const nowPct = sh ? sh.now : num(full.share_pct);
       if (nowPct > 0) throw bad('الشريك لسه له حصة ' + pctTxt(nowPct) + ' — سجّل حركة تخفيض/استرداد تنقلها لصفر قبل ما تسجّل الانسحاب.');

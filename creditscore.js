@@ -115,7 +115,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
     const v = view(code); const r = v.result;
     if (!v.saved_at) throw bad('جاوب على الأسئلة واحفظ التقييم الأول');
     const limit = body.limit == null || body.limit === '' ? r.suggested : Number(body.limit);
-    if (!Number.isFinite(limit) || limit < 0) throw bad('الحد لازم يكون رقم صفر أو أكبر');
+    if (!Number.isFinite(limit) || limit < 0) throw bad('يجب أن يكون الحد رقمًا صفرًا أو أكبر');
     const why = String(body.reason || '').trim();
     if (limit > r.suggested && why.length < 5) throw bad('الحد أعلى من المقترح (' + r.suggested.toLocaleString('en-US') + '). اكتب سبب الاستثناء.');
     D.tx(() => {

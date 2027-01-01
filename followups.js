@@ -33,7 +33,7 @@ function addLog(u, id, b, bad) {
   const cur = D.db.prepare('SELECT * FROM followups WHERE id=?').get(+id);
   if (!cur) throw bad('البند غير موجود');
   const kind = clean(b.kind, 30) || 'أخرى';
-  if (KINDS.indexOf(kind) < 0) throw bad('نوع التواصل لازم يكون واحد من: ' + KINDS.join(' · '));
+  if (KINDS.indexOf(kind) < 0) throw bad('نوع التواصل يجب أن يكون واحد من: ' + KINDS.join(' · '));
   const result = clean(b.result, 300), note = clean(b.note, 600), nextStep = clean(b.next_step, 400);
   const nextAt = clean(b.next_at, 40);
   if (nextAt && !DATE.test(nextAt.slice(0, 10))) throw bad('الموعد الجاي لازم يكون تاريخ بالشكل 2026-12-31');

@@ -213,7 +213,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!cur) throw bad('العملة مطلوبة');
     if (EGP_SET.map((x) => x.toUpperCase()).includes(cur)) throw bad('الجنيه دائماً ١ ولا يُسجَّل في fx_rates');
     if (!rateDate) throw bad('تاريخ السعر مطلوب بصيغة YYYY-MM-DD');
-    if (!Number.isFinite(rate) || rate <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
+    if (!Number.isFinite(rate) || rate <= 0) throw bad('السعر يجب أن يكون رقم أكبر من صفر');
     const dup = D.db.prepare('SELECT id FROM fx_rates WHERE currency = ? AND rate_date = ?').get(cur, rateDate);
     if (dup) { const e = new Error('يوجد سعر مسجَّل بالفعل للعملة ' + cur + ' بتاريخ ' + rateDate); e.status = 409; throw e; }
     D.db.prepare('INSERT INTO fx_rates (currency, rate_date, rate_to_egp, set_by, note, source, is_test) VALUES (?,?,?,?,?,?,?)').run(cur, rateDate, rate, u.username, note, src, isTest);

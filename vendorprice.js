@@ -70,7 +70,7 @@ function setRule(body, u) {
   const value = scope === 'default' ? null : clip(body && body.scope_value, 80);
   if (scope !== 'default' && !value) throw err('قيمة النطاق مطلوبة (عميل أو منطقة)');
   const price = num(body && body.price);
-  if (!(price > 0)) throw err('السعر لازم يكون رقم أكبر من صفر');
+  if (!(price > 0)) throw err('السعر يجب أن يكون رقم أكبر من صفر');
   const priority = body && body.priority != null ? Number(body.priority) : 10;
   if (!Number.isFinite(priority) || priority < 0 || priority > 100) throw err('الأولوية رقم من ٠ لـ١٠٠');
   const now = D.now();

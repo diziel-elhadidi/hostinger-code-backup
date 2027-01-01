@@ -182,7 +182,7 @@ async function route(ctx) {
   }
 
   if (method === 'GET' && part === 'collection') {
-    if (!x.staff && x.kind !== 'client') throw forbid('عجز التحصيل للعملاء والستاف بس');
+    if (!x.staff && x.kind !== 'client') throw forbid('عجز التحصيل للعملاء والموظفين فقط');
     return send(res, 200, collection(u, x.party)), true;
   }
   if (method === 'GET' && part === 'cargo') return send(res, 200, cargo(u, x.party)), true;
