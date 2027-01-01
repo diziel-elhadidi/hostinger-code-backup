@@ -2205,6 +2205,16 @@ async function route(ctx) {
       return send(res, 200, requestView(f, xq.perms, xq.c, xq.p.code)), true;
     }
     // UI-DESIGN-CLIENT-TERMS (٢٨ ديسمبر ٢٠٢٦): شروط العرض عند العميل — نفس فحص الملكية، قراءة بس.
+    // DRAFTS-REACHABLE (١ يناير ٢٠٢٧): مسح مسودة — صاحبها بس، ومسودة بس. كان مفيش مسار خالص،
+    //   فالمسودات بتتراكم والعميل يتقفل عليه عند ٥ من غير أي طريقة ينضّفها.
+    if (method === 'DELETE' && p[1] === 'requests' && p[2] && !p[3]) {
+      const _x = context(u); if (!_x) throw noParty(); const _p = _x.p;
+      const _row = D.db.prepare('SELECT code,status,client FROM offers WHERE code=?').get(String(p[2]));
+      if (!_row || String(_row.client) !== String(_p.code)) throw nf('الطلب غير موجود');
+      if (String(_row.status) !== String(STG.OFFER_DRAFT)) throw bad('مش مسودة — الطلب المرسل مايتمسحش.');
+      D.tx(() => { D.db.prepare('DELETE FROM offers WHERE code=?').run(String(p[2])); D.audit(u.username, 'request_draft_deleted', 'offers', String(p[2]), { client: _p.code }); });
+      try { D.bump(); } catch (e) { }   // الكاش لازم يبطل — القراءة بعد المسح كانت لسه بتلاقي الصف
+  return send(res, 200, { ok: true, code: String(p[2]) }), true; }
     if (method === 'GET' && p[1] === 'requests' && p[2] && p[3] === 'terms' && !p[4]) {
       const xq = context(u); if (!xq) throw noParty();
       if (!REQ_ACCT(xq)) throw forbid('فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط');
@@ -2317,7 +2327,7 @@ async function route(ctx) {
         }), true;
       }
 
-    if (method === 'POST' || (method === 'DELETE' && p[1] === 'team' && p[2]) || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
+    if (method === 'POST' || (method === 'DELETE' && p[1] === 'team' && p[2]) || (method === 'DELETE' && p[1] === 'requests' && p[2] && !p[3]) || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
       const x = context(u); if (!x) throw noParty(); const { c, p: party, kind } = x;
       // CLIENT-DOCS-GATE: أوراق العميل إجبارية قبل أي طلب نقل من الشاشة (ويب) — نفس بوابة reqquote
       if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[2] && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {   // PORTAL-DRAFT-ROUTE-ALWAYS-400 (٢٨ ديسمبر): المسودة (p[2]='draft') مش طلب — البوابة على الإرسال بس
