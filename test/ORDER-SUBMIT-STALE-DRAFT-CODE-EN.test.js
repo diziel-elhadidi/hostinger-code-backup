@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================================
-// ORDER-SUBMIT-STALE-DRAFT-CODE (تكملة) — الحارس لازم يممسك الرد
-// الحقيقي** ({error, error_en}) مػ نص مترجم واحد.
+// ORDER-SUBMIT-STALE-DRAFT-CODE (تكملة) — الحارس لازم يمسك الرد **بشكل السيرفر
+// الحقيقي** ({error, error_en}) مش نص مترجم واحد.
 //   الشاشة الإنجليزية بتشوف «Unknown request number.» — والـregex العربي ماكانش بيمسكها.
 //   التيست بياخد **نفس الدالة اللي في public/app.js** (مش نسخة) ويشغّلها على
 //   أخطاء مبنية بنفس شكل apiRawCore: new Error(errMsgOf(j)) + e.data = j + e.status.
@@ -18,7 +18,7 @@ const src = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 const i = src.indexOf('function dzIsStaleDraftErr(e)');
 ok(i > 0, 'dzIsStaleDraftErr موجودة في public/app.js');
 const body = i > 0 ? src.slice(i, src.indexOf('\n}', i) + 2) : '';
-ok(body.length > 40, 'الدالة اتقرأت من الماف', body.length);
+ok(body.length > 40, 'الدالة اتقرأت من الملف', body.length);
 const dzIsStaleDraftErr = new Function(body + '; return dzIsStaleDraftErr;')();
 
 // نفس اللي apiRawCore بيعمله: errMsgOf حسب اللغة + e.data = j + e.status
@@ -45,7 +45,7 @@ ok(dzIsStaleDraftErr(apiError({ error: 'حسابك لا يملك صلاحية ط
 ok(dzIsStaleDraftErr(null) === false, 'null مابيرميش');
 ok(dzIsStaleDraftErr(new Error('Unknown request number.')) === true, 'رسالة إنجليزية من غير data بتمسك');
 
-// ٥) الكاتش بيستخدم الحارس ده (مؽ regex نصي)
+// ٥) الكاتش بيستخدم الحارس ده (مش regex نصي)
 const iCatch = src.indexOf('if (dzIsStaleDraftErr(e)) {');
 ok(iCatch > 0, 'الـcatch بيستخدم الحارس');
 ok(!/catch \(e\) \{[\s\S]{0,400}test\(String\(\(e && e\.message\)/.test(src), 'مفيش regex على e.message لوحده في الـcatch');

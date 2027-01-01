@@ -250,6 +250,8 @@ function errMsgOf(j) {
 }
 try { if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = errMsgOf; } catch (e) {}
 // REQ-STALE-DRAFT-CODE: الحارس بيقيس على **كود/نص السيرفر** مش على الرسالة المترجمة.
+// e.message بيتترجم حسب لغة الشاشة (errMsgOf بيرجّع error_en لو اللغة إنجليزي)، والرد الأصلي
+// محفوظ في e.data (apiRawCore: e.data = j; e.status = r.status). فالحارس بيقرا الاتنين.
 function dzIsStaleDraftErr(e) {
   const d = (e && e.data) || {};
   const hay = [String(d.error || ''), String(d.error_en || ''), String((e && e.message) || '')].join(' \u0000 ');
@@ -3295,9 +3297,11 @@ async function loadPills(force) {
   if (PILLS_REQ) return PILLS_REQ;
   const req = api('pills').then((d) => { S.pills = d || {}; PILLS_AT = Date.now(); paintPills(); return S.pills; }).catch(() => S.pills).finally(() => { if (PILLS_REQ === req) PILLS_REQ = null; }); PILLS_REQ = req; return req;
 }
-// REQ-MODAL-ESC-DISCARD-33: المودال كان بيعيش فوق الشاشة الجديدة بعد التنقل — وبيمسح بـreload بس.
-//   التنقل قرار المستخدم، فبنقفل المودال معاه (بالحارس بتاع المُدخل غير المحفوظ لو فيه بيانات).
+// REQ-MODAL-ESC-DISCARD-33: المودال كان بيعيش فوق الشاشة الجديدة بعد التنقل («طلباتي» من القايمة
+//   مش بينقل، و`#/requests` بيسيب المودال مفتوح) — وبيمسح بـreload بس. التنقل قرار المستخدم،
+//   فبنقفل المودال معاه (بالحارس بتاع المُدخل غير المحفوظ لو فيه بيانات).
 function dzCloseModalOnNav() {
+  // بنسيب الحارس بتاع المُدخل غير المحفوظ شغّال: لو فيه بيانات، closeModal بيسأل الأول.
   try { if (typeof modalEl === 'undefined' || !modalEl) return; closeModal(); } catch (e) { }
 }
 try { if (typeof window !== 'undefined') window.dzCloseModalOnNav = dzCloseModalOnNav; } catch (e) { }
