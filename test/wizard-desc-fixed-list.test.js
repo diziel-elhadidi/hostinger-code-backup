@@ -15,7 +15,8 @@ const WANT = ['سطحه', 'براد', 'جوانب', 'كنتر صب', 'لوبد',
 ok(JSON.stringify(list) === JSON.stringify(WANT), 'WIZ-DESC-LIST: الأسماء بالحرف وبالترتيب (سطحه · براد · جوانب · كنتر صب · لوبد · جامبو)', list);
 
 // ٢) المنتقي بياخد من القايمة، مش من أنواع الشاحنات ولا «أخرى»
-ok(/const tDescSel = sheetPicker\(\(\) => DESC_LIST, 'اختار وصف الشاحنة'\)/.test(SRC), 'WIZ-DESC-LIST: المنتقي بيقرا من القايمة الثابتة');
+// SEL-TR-LABEL (١ يناير ٢٠٢٧): الـplaceholder بقى بيمر على tr() — القايمة نفسها لسه DESC_LIST زي ما هي
+ok(/const tDescSel = sheetPicker\(\(\) => DESC_LIST, tr\('اختار وصف الشاحنة'\)\)/.test(SRC), 'WIZ-DESC-LIST: المنتقي بيقرا من القايمة الثابتة');
 ok(!/sheetPicker\(\(\) => VEHICLES_FOR\(ttSel\.value\)\.concat\(\['أخرى'\]\)/.test(SRC), 'WIZ-DESC-LIST: مابقاش بيدمج أنواع الشاحنات مع «أخرى»');
 
 // ٣) مفيش نص حر
@@ -23,7 +24,9 @@ ok(SRC.indexOf('tDescOther') < 0, 'WIZ-DESC-LIST: مفيش خانة نص حر ل
 ok(SRC.indexOf('اكتب وصف الشاحنة بنفسك') < 0, 'WIZ-DESC-LIST: مفيش placeholder نص حر');
 
 // ٤) إجباري: الفحص لسه بيمنع الإرسال لو الوصف فاضي
-ok(/if \(!w\.truck_desc\.value\.trim\(\)\) miss\.push\('وصف الشاحنة'\)/.test(SRC), 'WIZ-DESC-LIST: الوصف إجباري في الفحص');
+// DOM-NAMED-FIELDS (١ يناير ٢٠٢٧): الفحص بقى بيقرا الحقل باسمه (truck_desc2) بدل المتغيّر المقفول —
+// السلوك نفسه: الوصف إجباري وبيوقف الإرسال
+ok(/if \(!domV\('truck_desc2', w\.truck_desc2\)\.trim\(\)\) miss\.push\('وصف الشاحنة'\)/.test(SRC), 'WIZ-DESC-LIST: الوصف إجباري في الفحص');
 
 // ٥) قاعدة «الوصف ميساويش نوع الشاحنة» اتشالت
 ok(SRC.indexOf('descIsTypeOnly') < 0 && SRC.indexOf('DESC_NORM') < 0, 'WIZ-DESC-LIST: قاعدة المساواة اتشالت');
