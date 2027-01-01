@@ -48,7 +48,7 @@ const needsEmptyDb = (f) => {
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
 // RUN-ALL-NESTED-LOCK (بند ١٠): مسار القفل من البيئة (زي النسخة الرسمية)، والمهلة الكلية،
 //   وحاجز التصدير/التداخل، وسطر ملخص إجباري — من غير ما نعتمد على العدّاد الجديد.
-const LOCK_PATH = process.env.RUN_ALL_LOCK_PATH || '/home/u203575446/domains/test.diziel.app/.run-all.lock';
+const LOCK_PATH = process.env.RUN_ALL_LOCK_PATH || require('node:path').join(process.env.DIZIEL_ROOT || '/home/u203575446/domains/test.diziel.app', '.run-all.lock');
 const LOCK_STALE_MIN = Number(process.env.RUN_ALL_LOCK_IDLE_MIN || 60);
 function summaryLine(st) { const x = st || {}; return 'RUN_SUMMARY files_ran=' + (x.finished == null ? 0 : x.finished) + '/' + (x.total == null ? files.length : x.total) + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0) + ' exit=' + (x.code == null ? 0 : x.code); }
 function lockIsRunner(pid) { if (!pid) return false; try { const c = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').replace(/\0/g, ' ').trim(); return /run-all/.test(c); } catch (e) { return false; } }
@@ -97,7 +97,9 @@ process.on('exit', releaseLock);
 const _deadlineTimer = setTimeout(() => { onDeadline(); }, Math.max(1000, RUN_DEADLINE_MS));
 if (_deadlineTimer.unref) _deadlineTimer.unref();
 sweepDrills('start');
-const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
+// RUN-ALL-ROOT-ENV (١ يناير ٢٠٢٧): المسار كان مكتوب بالكود، فالسويت ماكانتش بتشتغل غير على سيرفر واحد
+//   وأي حد تاني كان بياخد FAIL «مسار غلط» بدل ما يشغّل التيستات. بقى من البيئة، والافتراضي زي ما كان.
+const DRILL_ROOT = process.env.DIZIEL_ROOT || '/home/u203575446/domains/test.diziel.app';
 
 // (١) المسار الغلط: الفحوص ما بتشتغلش أصلًا، فده خطأ مش تخطّي.
 if (!path.resolve(dir, '..').startsWith(DRILL_ROOT + '/')) {

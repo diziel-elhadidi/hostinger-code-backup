@@ -34,7 +34,12 @@ ok(FG.canWriteField({ k: 'x', not: ['sales'] }, sales, def, null, { allowFields:
 // ٤) مصدر البوابة: مفيش رول مزوّر، وفيه allowFields في التلات مواضع
 const P = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
 ok(!/role:\s*'sales'/.test(P), '٨) مفيش role: sales في portal.js');
-ok((P.match(/allowFields:/g) || []).length === 3, '٩) allowFields متوصّلة في التلات مواضع', (P.match(/allowFields:/g) || []).length);
+// ١ يناير ٢٠٢٧: الرقم الثابت (٣) بقى قديم — القايمة اتوصّلت في مواضع أكتر بعد كده، والرقم الثابت
+// بيفضل يفشل مع كل توسيع. الأقوى: **كل** نداء ctx.prepare في البوابة لازم يمرّر allowFields.
+const _prepLines = P.split('\n').filter((l) => l.includes('ctx.prepare('));
+const _noAllow = _prepLines.filter((l) => !l.includes('allowFields:'));
+ok(_prepLines.length >= 7, '٩) كل نداءات ctx.prepare في البوابة (العدد)', _prepLines.length);
+ok(_noAllow.length === 0, '٩ب) مفيش ctx.prepare من غير allowFields في portal.js', _noAllow.map((l) => l.slice(0, 80)));
 ok(/role:\s*u\.role/.test(P), '١٠) البوابة بتبعت رول المستخدم الحقيقي');
 
 // ٥) القايمة نفسها مش أوسع من الأول: أسعار المورد مش فيها

@@ -37,7 +37,9 @@ if (!O) { console.log('\nFAILED: مفيش offeralert.js'); process.exit(1); }
 
   const db = read('db.js');
   ok(/ops\/offeralert'\)\.notifyNewOffer\(/.test(db), 'db.js بينادي التنبيه عند إنشاء الطلب');
-  ok(/e === 'offers' && String\(obj\.status \|\| 'جديد'\) === 'جديد'/.test(db.split("ops/offeralert")[0].slice(-400)), 'النداء على الطلب الجديد بس');
+  // ١ يناير ٢٠٢٧: الحارس بقى على مفتاح الحالة (statuskeys) بدل النص — نفس المعنى وأوسع شوية
+// (بيغطي «جَديد» بالتشكيل وأي صيغة تانية). الشرط لسه مقصور على الطلب الجديد.
+ok(/e === 'offers' && SK\.keyOf\(String\(obj\.status \|\| 'جديد'\)\) === 'submitted'/.test(db.split("ops/offeralert")[0].slice(-400)), 'النداء على الطلب الجديد بس');
 
   console.log(fail ? '\nFAILED: ' + fail : '\nALL OK');
   process.exit(fail ? 1 : 0);
