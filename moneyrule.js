@@ -211,7 +211,9 @@ function split(clientPrice, ownerPrice, opts) {
   const extras = r2(Math.max(0, +o.extras || 0));
   // ٣١ ديسمبر ٢٠٢٦ (نموذج محمد النهائي): **المالك = نسبة المالك × الناولون** (٨٠٪ × T).
   //   سعر المورد المسجّل بيان مرجعي مش مبلغ الصرف، وديزل إجمالي = الباقي (٢٠٪ × T).
-  const ownerGross = r2(T * c.owner);
+  // OWNER-ON-B (١ يناير ٢٠٢٧، أمر main): كان المالك = نسبة المالك × T. لو T شامل الإداري (١٠٣٬٠٠٠)
+  //   المالك يطلع ٨٢٬٤٠٠ بدل ٨٠٬٠٠٠ المقفول. المالك نسبة × **الأساس B** دايمًا (B = سعر المالك ÷ نسبة المالك).
+  const ownerGross = r2(B * c.owner);
   // EXPENSES-ON-TRUCK (قرار محمد ١ يناير ٢٠٢٧، ٣٢٨٧١٩٧٦٥ «المصاريف تزيد على حساب العربية مهما كان الرقم ما لم يتفق على غير ذلك»):
   //   مصاريف النقلة المعتمدة اللي مسؤولها «على المورد» (المالك) بتتخصم من نصيب العربية، **فوق** سعرها.
   //   مفيش سقف ومفيش رفض — التحذير بس لما تتعدى نصيبها.
@@ -246,8 +248,12 @@ function split(clientPrice, ownerPrice, opts) {
   const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
   const ruleClient = r2(ownerGross + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
   const commissionNet = r2(T - ownerGross - insuranceReserve - agent);   // العمولة الصافية = الباقي بعد المالك والتأمين والوكيل
-  const dieselTotal = r2(commissionNet + admin);                    // اللي ديزل بتقبضه (فيه الإداري)
-  const preVat = r2(T + admin + extras + ownerExpenses);   // المصاريف على العميل — جوّه الوعاء قبل الضريبة
+  // ADMIN-NOT-DOUBLE (١ يناير ٢٠٢٧، أمر main): لما السعر الجاي **شامل** الإداري (adminBase مسجّل وأصغر من T)
+  //   الإداري متحسب جوّه T خلاص — فمايتضافش تاني على ديزل. قبل كده: ٨٠٬٠٠٠+١٣٬٠٠٠+١٬٦٠٠+ديزل = ١٠٦٬٠٠٠
+  //   على عميل بيدفع ١٠٣٬٠٠٠. الإداري بيتضاف لما T يبقى **قبل** الإداري بس.
+  const _TIncludesAdmin = +o.adminBase > 0 && r2(+o.adminBase) < r2(T);
+  const dieselTotal = r2(_TIncludesAdmin ? commissionNet : commissionNet + admin);   // اللي ديزل بتقبضه (فيه الإداري)
+  const preVat = r2((_TIncludesAdmin ? T : T + admin) + extras + ownerExpenses);   // المصاريف على العميل — جوّه الوعاء قبل الضريبة
   const vat = r2(preVat * c.vat);
   const warnings = [];
 

@@ -45,5 +45,18 @@ for (const B of cases) {
 }
 
 
+// المسار الحقيقي في pricelayer: سعر العميل بييجي **شامل الإداري** (١٠٣٬٠٠٠) وسعر المالك ٨٠٬٠٠٠،
+//   فالأساس B = ١٠٠٬٠٠٠ ≠ T. ده بالظبط اللي كشف الـ٣٩٠ والـ٢٤٠٠: التأمين كان × T والمالك × T.
+for (const B of [50000, 100000, 250000]) {
+  const T = r2(B * 1.03), ownerPrice = r2(B * CFG.owner);
+  const s = MR.split(T, ownerPrice, { cfg: CFG, hasAgent: true, adminBase: B });
+  if (!s || s.ok === false) { ok(false, 'مسار pricelayer ' + B + ': الحساب رفض', JSON.stringify(s).slice(0, 140)); continue; }
+  ok(r2(s.owner) === ownerPrice, 'مسار pricelayer ' + B + ': المالك = ٨٠٪ × الأساس (مش × الإجمالي)', s.owner + ' ≠ ' + ownerPrice);
+  ok(r2(s.insurance_reserve) === r2(B * CFG.ins_reserve), 'مسار pricelayer ' + B + ': التأمين ١٣٪ × الأساس', s.insurance_reserve);
+  const sum = r2(r2(s.owner) + r2(s.diesel) + r2(s.agent) + r2(s.insurance_reserve));
+  ok(sum === T, 'مسار pricelayer ' + B + ': البنود = ١٠٣٪ × الأساس (اللي العميل بيدفعه)', sum + ' ≠ ' + T);
+  ok(r2(s.admin) === r2(B * CFG.admin), 'مسار pricelayer ' + B + ': الإداري مرة واحدة (٣٪ × الأساس)', s.admin);
+}
+
 console.log('\n' + pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);
