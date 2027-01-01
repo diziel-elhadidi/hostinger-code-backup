@@ -40,7 +40,8 @@ const run = (c) => vm.runInContext(c, ctx);
 (async () => {
   await run(`(async () => {
     S.meta = S.meta || {}; S.meta.user = { username: 'c1', name: 'عميل', role: 'client', kind: 'client', must_change: false }; S.meta.settings = Object.assign({ brand_name: 'ديزل', currency: 'EGP' }, S.meta.settings || {});
-    PORTAL.home = { lists: { truck_type_allowed: ['تريلا', 'جامبو'], truck_types: ['جامبو', 'تريلا'], truck_type_specs: {}, payment_methods: ['نقدي'], calc_units: ['طن'], transport_types: [] }, places: [] };
+    // كل قوايم السيرفر لازم ترجّع مصفوفة (مش undefined) — الـhandler بيستخدم .filter على القوايم
+    PORTAL.home = { lists: new Proxy({ truck_type_allowed: ['تريلا', 'جامبو'], truck_types: ['جامبو', 'تريلا'], truck_type_specs: {}, payment_methods: ['نقدي'], calc_units: ['طن'], transport_types: [] }, { get: (t, k) => (k in t ? t[k] : []) }), places: [] };
     PORTAL.projects = []; PORTAL.reqDraft = { step: 4, cargo: [], w: {}, tf: {} }; PORTAL.reqResume = true;
     await requestForm();
   })()`);
@@ -58,7 +59,10 @@ const run = (c) => vm.runInContext(c, ctx);
   ok(opts.length === 4, '٦) الحقل فيه ٤ عناصر (فراغ + ٣ اختيارات)', opts.length);
 
   // إجباري: الفحص في validate(4) والكلمة «تصريح» في STEP_WORDS[4] (من غيرها الرسالة بتترمي من الفلتر).
-  //   (حارس مصدر — الضغط على «التالي» في الهارنس بيحتاج تعبئة الفورم كله؛ مسجّل كفجوة في التقرير.)
+  //   الفجوة المعروفة: الضغط على «التالي» في الهارنس بيرمي **غير متزامن** جوه next() برسالة
+  //   «Cannot read properties of undefined (reading 'filter')» قبل ما يوصل للتحقق — حالة خطوة ٤
+  //   كاملة (wiz1 + القوايم) مش ممثّلة في الهارنس، والخطأ بيتحول لـ.err ومش بيوصل للشرط.
+  //   يعني ده قيد في الهارنس مش عيب في الشاشة، والشرط هنا حارس مصدر لحد ما الحالة تتكامل.
   const srcTxt = SRC;
   ok(/if \(!String\(domV\('permit_req', w\.permit_req\) \|\| ''\)\.trim\(\)\) miss\.push\('تصريح الشاحنة'\)/.test(srcTxt),
     '٧) التحقق بيرفض permit_req الفاضي ويسمّي الحقل');
