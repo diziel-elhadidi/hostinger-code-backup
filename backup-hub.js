@@ -7,7 +7,7 @@
 //   • overview() — قايمة موحدة: التاريخ · الحجم · النوع · حالة التحقق · المكان (سيرفر/درايف/جهاز) + عدّاد مساحة.
 //   • create()  — نسخة واحدة + تحقق فعلي منها بعد الإنشاء (فحص سلامة القاعدة).
 //   • restore() — استرجاع محمي: تأكيد مزدوج + سبب مكتوب + كود تأكيد + تسجيل في التدقيق،
-//                 وممنوع يبدأ قبل ما تتعمل نسخة أمان متحققة. على التيست بس.
+//                 وممنوع يبدأ قبل ما تتعمل نسخة أمان متحققة. على التيست فقط.
 //
 // قواعد ملزمة (قرار main ٢ يناير ٢٠٢٧):
 //   • مفيش حذف نسخ من الشاشة ولا من الموديول ده — الحذف قرار محمد من ops/cleanup.sh.
@@ -95,7 +95,7 @@ function verifyState(name, byProof) {
       return { state: info.verify_ok ? 'verified' : 'failed', at: info.verify_at || null, note: note.slice(name.length + 3) };
     }
   } catch (e) { }
-  return { state: 'unverified', at: null, note: byProof && byProof.offsite ? 'اترفعت ومتحققت هاشها برّه السيرفر — مفيش فحص استرجاع مسجل' : '' };
+  return { state: 'unverified', at: null, note: byProof && byProof.offsite ? 'رُفعت وتحققت بصمتها خارج السيرفر — لا يوجد فحص استرجاع مسجل' : '' };
 }
 
 function kindOf(name) {
@@ -143,7 +143,7 @@ function items() {
   try {
     for (const f of fs.readdirSync(ARCH_DIR).filter((x) => /\.(dzbk|zip|enc)$/.test(x))) {
       let st = null; try { st = fs.statSync(path.join(ARCH_DIR, f)); } catch (e) { continue; }
-      out.push({ id: 'arch:' + f, name: f, at: new Date(st.mtimeMs).toISOString(), bytes: st.size, kind: 'archive', where: 'server', verify: 'unverified', verify_at: null, verify_note: 'أرشيف كامل — بيتحقق قبل التشفير وقت الإنشاء', download: false, restore: false, source: 'archive' });
+      out.push({ id: 'arch:' + f, name: f, at: new Date(st.mtimeMs).toISOString(), bytes: st.size, kind: 'archive', where: 'server', verify: 'unverified', verify_at: null, verify_note: 'أرشيف كامل — يُتحقق منه قبل التشفير وقت الإنشاء', download: false, restore: false, source: 'archive' });
     }
   } catch (e) { }
   // ٣) نسخ النشر (سنابشوتات الشجرة) — عرض بس، مش نسخ قاعدة
@@ -151,13 +151,13 @@ function items() {
     for (const d of fs.readdirSync(SNAPS_DIR, { withFileTypes: true }).filter((x) => x.isDirectory()).slice(0, 40)) {
       const p = path.join(SNAPS_DIR, d.name);
       let st = null; try { st = fs.statSync(p); } catch (e) { continue; }
-      out.push({ id: 'snap:' + d.name, name: d.name, at: new Date(st.mtimeMs).toISOString(), bytes: dirSize(p), kind: 'deploy', where: 'server', verify: 'unverified', verify_at: null, verify_note: 'نسخة كود قبل النشر — مش نسخة قاعدة', download: false, restore: false, source: 'deploy' });
+      out.push({ id: 'snap:' + d.name, name: d.name, at: new Date(st.mtimeMs).toISOString(), bytes: dirSize(p), kind: 'deploy', where: 'server', verify: 'unverified', verify_at: null, verify_note: 'نسخة كود قبل النشر — ليست نسخة قاعدة بيانات', download: false, restore: false, source: 'deploy' });
     }
   } catch (e) { }
   // ٤) نسخة درايف (السكريبت اللي برّه بيسحب ويأكد)
   try {
     const B = require('./backup'); const s = B.status();
-    if (s && s.last_ack && s.last_name) out.push({ id: 'drive:' + s.last_name, name: s.last_name, at: s.last_ack, bytes: s.bytes || null, kind: 'drive', where: 'drive', verify: 'unverified', verify_at: null, verify_note: 'حفظها السكريبت على درايف وأكد الحفظ', download: false, restore: false, source: 'drive' });
+    if (s && s.last_ack && s.last_name) out.push({ id: 'drive:' + s.last_name, name: s.last_name, at: s.last_ack, bytes: s.bytes || null, kind: 'drive', where: 'drive', verify: 'unverified', verify_at: null, verify_note: 'حفظها السكريبت على درايف وأكّد الحفظ', download: false, restore: false, source: 'drive' });
   } catch (e) { }
   out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return out.slice(0, 80);
@@ -185,7 +185,7 @@ function overview() {
 function verifyFile(name, pw) {
   const f = path.join(DIR, name);
   if (!BX.NAME_RE.test(String(name || ''))) return { ok: false, note: 'اسم النسخة غير صالح' };
-  if (!fs.existsSync(f)) return { ok: false, note: 'الملف مش موجود على السيرفر' };
+  if (!fs.existsSync(f)) return { ok: false, note: 'الملف غير موجود على السيرفر' };
   let raw = null;
   try {
     const buf = fs.readFileSync(f);
@@ -233,7 +233,7 @@ async function create(user, body) {
   }
   // تحقق: مسار الليلي بيفحص البيانات قبل التشفير (ومستحيل يفتحها السيرفر بعد التشفير بالمفتاح العام)
   let v;
-  if (how === 'nightly') v = r.verify || { ok: null, note: 'النسخة الليلية بترجع نتيجة فحص السلامة' };
+  if (how === 'nightly') v = r.verify || { ok: null, note: 'النسخة الليلية تُرجع نتيجة فحص السلامة' };
   else v = verifyFile(r.name, String((body && body.backup_password) || ''));
   if (v.ok !== null) recordVerify(user, r.name, v, r.bytes, r.sha);
   const it = items().find((x) => x.name === r.name) || null;
@@ -249,7 +249,7 @@ function preSafety(user, pw) {
   const v = verifyFile(name, String(pw));
   if (!v.ok) {
     try { fs.unlinkSync(path.join(DIR, name)); } catch (e) { }
-    const err = new Error('نسخة الأمان اللي قبل الاسترجاع فشلت في التحقق — الاسترجاع اتلغى قبل أي كتابة');
+    const err = new Error('نسخة الأمان التي قبل الاسترجاع فشلت في التحقق — أُلغي الاسترجاع قبل أي كتابة');
     err.status = 409; throw err;
   }
   const sha = crypto.createHash('sha256').update(enc).digest('hex');
@@ -269,14 +269,14 @@ function restore(u, body, bad) {
   const name = String((body && body.name) || '');
   const fail = (code, msg) => { try { D.audit(user, 'backup_hub_restore_blocked', 'settings', name.slice(0, 120), { env, code, reason: String((body && body.reason) || '').slice(0, 200) }); } catch (e) { } return bad(msg); };
 
-  if (!restoreAllowed()) throw fail('env', 'الاسترجاع من الشاشة على بيئة التيست بس. النسخة الحقيقية (برود) محتاجة مهمة موافقة صريحة من محمد — مفيش استرجاع من الشاشة على برود.');
+  if (!restoreAllowed()) throw fail('env', 'الاسترجاع من الشاشة على بيئة التيست فقط. النسخة الحقيقية (برود) محتاجة مهمة موافقة صريحة من محمد — مفيش استرجاع من الشاشة على برود.');
   if (!BX.NAME_RE.test(name)) throw fail('name', 'اسم النسخة غير صالح');
   const reason = String((body && body.reason) || '').trim();
-  if (reason.length < 10) throw fail('reason', 'اكتب سبب الاسترجاع (١٠ حروف على الأقل) — السبب بيتسجل في التدقيق');
-  if (String((body && body.confirm_name) || '') !== name) throw fail('confirm_name', 'التأكيد الأول: اكتب اسم النسخة بالحرف زي ما هو مكتوب');
-  if (!['استرجاع', 'restore'].includes(String((body && body.confirm_text) || '').trim())) throw fail('confirm_text', 'التأكيد التاني: اكتب كلمة «استرجاع»');   // الكلمة بالعربي أو بالإنجليزي — نفس التأكيد
+  if (reason.length < 10) throw fail('reason', 'اكتب سبب الاسترجاع (١٠ أحرف على الأقل) — السبب بيتسجل في التدقيق');
+  if (String((body && body.confirm_name) || '') !== name) throw fail('confirm_name', 'التأكيد الأول: اكتب اسم النسخة حرفياً زي ما هو مكتوب');
+  if (!['استرجاع', 'restore'].includes(String((body && body.confirm_text) || '').trim())) throw fail('confirm_text', 'التأكيد الثاني: اكتب كلمة «استرجاع»');   // الكلمة بالعربي أو بالإنجليزي — نفس التأكيد
   const tables = Array.isArray(body && body.tables) ? body.tables.map(String) : [];
-  if (!tables.length) throw fail('tables', 'اختار جدول واحد على الأقل');
+  if (!tables.length) throw fail('tables', 'اختر جدولاً واحداً على الأقل');
   const pw = String((body && body.backup_password) || '');
   if (!pw) throw fail('pw', 'كلمة سر النسخة مطلوبة');
 

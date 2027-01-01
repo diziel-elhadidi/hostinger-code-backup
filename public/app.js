@@ -22415,7 +22415,7 @@ async function portalFuel() {
 
 /* ===== BACKUP-HUB — ٢ يناير ٢٠٢٧: مكان واحد للنسخ الاحتياطية ===== */
 // زرار واحد يعمل نسخة ويتحقق منها · قايمة موحدة (تاريخ/حجم/نوع/حالة تحقق/مكان) · استرجاع محمي.
-// مفيش حذف من الشاشة: الحذف قرار محمد من ops/cleanup.sh. والاسترجاع على التيست بس.
+// مفيش حذف من الشاشة: الحذف قرار محمد من ops/cleanup.sh. والاسترجاع على التيست فقط.
 (function () {
   if (window.__dzBkHub) return; window.__dzBkHub = 1;
   const H = (t, a, ...c) => { const e = document.createElement(t); if (a) for (const k in a) { if (k === 'style') e.style.cssText = a[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), a[k]); else e.setAttribute(k, a[k]); } c.flat().forEach(x => { if (x == null) return; e.append(x.nodeType ? x : document.createTextNode(x)); }); return e; };
@@ -22424,7 +22424,7 @@ async function portalFuel() {
   const fmtB = (n) => n == null ? '—' : (n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' جيجا' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' ميجا' : Math.max(1, Math.round(n / 1024)) + ' كيلو');
   const fmtT = (t) => { if (!t) return '—'; try { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).reduce((o, x) => (o[x.type] = x.value, o), {}); return f.year + '-' + f.month + '-' + f.day + ' ' + f.hour + ':' + f.minute; } catch (e) { return String(t).slice(0, 16); } };
   const KIND = { auto: 'ليلي', manual: 'يدوي', safety: 'أمان قبل استرجاع', archive: 'أرشيف كامل', deploy: 'نسخة نشر', drive: 'درايف' };
-  const VER = { verified: 'متحققة', failed: 'فشلت', unverified: 'مفيش فحص مسجل' };
+  const VER = { verified: 'متحققة', failed: 'فشلت', unverified: 'لا يوجد فحص مسجل' };
   const WHERE = { server: 'السيرفر', offsite: 'السيرفر + درايف', drive: 'درايف' };
   const VC = { verified: '#1a6b3c', failed: '#b3261e', unverified: '#a15c00' };
   let last = '';
@@ -22441,17 +22441,20 @@ async function portalFuel() {
       H('div', { style: 'display:flex;height:22px;border-radius:8px;overflow:hidden;background:#e3e7ec;border:1px solid #cfd6dd' },
         H('div', { style: 'width:' + pct + '%;background:' + col + ';display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap' }, pct >= 18 ? pct + '%' : ''),
         H('div', { style: 'flex:1;display:flex;align-items:center;justify-content:center;color:#4a5568;font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap' }, freePct >= 15 ? freePct + '%' : '')),
+      // الرقم الكبير والشريط من مصدر واحد بس: fs.statfs على مجلد البيانات (القرص).
+      // مجلد السيرفر رقم تاني مختلف (من تقرير القرص اليومي) — بنعرضه في سطر لوحده مسمّى، مش مخلوط مع القرص.
       H('div', { class: 'muted', style: 'font-size:12px;margin-top:5px' },
-        trf('{u} من {t} · فاضي {f}', { u: fmtB(ds.used), t: fmtB(ds.total), f: fmtB(ds.free) }),
-        ds.home_gib != null ? trf(' · مجلد السيرفر {h} جيجا (حد الإنذار {l})', { h: ds.home_gib, l: ds.limit_gb }) : ''),
-      ds.alert ? H('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdeceb;border:1px solid #b3261e;color:#8a1c16;font-weight:700;font-size:13px' }, '⚠ المساحة قربت تملا — نضّف قبل ما القرص يملا') : null);
+        trf('{u} من {t} على القرص · فاضي {f}', { u: fmtB(ds.used), t: fmtB(ds.total), f: fmtB(ds.free) })),
+      ds.home_gib != null ? H('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' },
+        trf('مجلد السيرفر {h} جيجا · حد الإنذار {l} جيجا (تقرير القرص اليومي)', { h: ds.home_gib, l: ds.limit_gb })) : null,
+      ds.alert ? H('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdeceb;border:1px solid #b3261e;color:#8a1c16;font-weight:700;font-size:13px' }, '⚠ مساحة القرص على وشك النفاد — نظّف قبل أن يمتلئ القرص') : null);
   }
 
   function row(d, it, ap) {
     const dl = it.download ? H('button', { class: 'btn ghost sm', onclick: () => downloadFlow(it, ap) }, 'تنزيل') : H('span', { class: 'muted' }, '—');
     const rs = !it.restore ? H('span', { class: 'muted' }, '—')
       : d.restore_allowed ? H('button', { class: 'btn ghost sm', onclick: () => restoreFlow(d, it, ap) }, 'استرجاع')
-        : H('span', { class: 'muted', title: 'الاسترجاع على التيست بس — برود بمهمة موافقة صريحة', style: 'font-size:12px' }, 'تيست بس');
+        : H('span', { class: 'muted', title: 'الاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة', style: 'font-size:12px' }, 'تيست فقط');
     return H('tr', {},
       H('td', {}, fmtT(it.at)),
       H('td', {}, fmtB(it.bytes)),
@@ -22481,14 +22484,14 @@ async function portalFuel() {
   }
 
   async function restoreFlow(d, it, ap) {
-    if (!d.restore_allowed) return toast('الاسترجاع من الشاشة على بيئة التيست بس');
+    if (!d.restore_allowed) return toast('الاسترجاع من الشاشة على بيئة التيست فقط');
     if (!ap.value) return toast('اكتب كلمة مرور حسابك في الخانة فوق القايمة');
-    const bp = await askText('اكتب كلمة سر هذه النسخة (التي وُضعت وقت إنشائها). بتتفتح للمعاينة بس — مفيش كتابة قبل تأكيدك.');
+    const bp = await askText('اكتب كلمة سر هذه النسخة (التي وُضعت وقت إنشائها). تُفتح للمعاينة فقط — لا كتابة قبل تأكيدك.');
     if (!bp) return;
     let pv = null;
     try { pv = await jpost('backup-x', { account_password: ap.value, action: 'preview', name: it.name, backup_password: bp }); }
     catch (e) { return (dzSilent(e) || toast(e.message)); }
-    const reason = H('textarea', { rows: 3, style: 'width:100%', placeholder: 'اكتب سبب الاسترجاع — بيتسجل في سجل التدقيق' });
+    const reason = H('textarea', { rows: 3, style: 'width:100%', placeholder: 'اكتب سبب الاسترجاع — يُسجَّل في سجل التدقيق' });
     const nameIn = H('input', { style: 'width:100%', dir: 'ltr', placeholder: it.name });
     const wordIn = H('input', { style: 'width:100%', placeholder: 'استرجاع' });
     const err = H('div', { class: 'err' });
@@ -22497,20 +22500,20 @@ async function portalFuel() {
       H('td', { dir: 'ltr' }, t.table), H('td', {}, t.backup == null ? '—' : String(t.backup)), H('td', {}, t.current == null ? 'مش موجود' : String(t.current)))));
     const body = H('div', {},
       H('div', { style: 'padding:8px;border-radius:8px;background:#a15c001a;margin-bottom:8px' },
-        'الاسترجاع بيكتب على قاعدة التيست. قبل أي كتابة النظام بيعمل نسخة أمان متحققة — ومن غيرها الاسترجاع بيتلغى.'),
+        'الاسترجاع يكتب على قاعدة بيانات التيست. قبل أي كتابة يأخذ النظام نسخة أمان متحققة — وبدونها يُلغى الاسترجاع.'),
       H('p', { class: 'muted' }, 'النسخة: ' + it.name + ' · ' + (pv.tables || []).filter(t => t.backup !== t.current).length + ' جدول مختلف العدد عن الحالي'),
       H('div', { class: 'tbl', style: 'max-height:280px' }, H('table', { style: 'width:100%' }, H('thead', {}, H('tr', {}, ['', 'الجدول', 'في النسخة', 'الحالي'].map(x => H('th', {}, x)))), tb)),
       H('div', { style: 'margin-top:10px' }, H('b', {}, 'سبب الاسترجاع (إجباري)'), reason),
-      H('div', { style: 'margin-top:8px' }, H('b', {}, 'التأكيد الأول: اكتب اسم النسخة بالحرف'), nameIn),
-      H('div', { style: 'margin-top:8px' }, H('b', {}, 'التأكيد التاني: اكتب كلمة «استرجاع»'), wordIn),
+      H('div', { style: 'margin-top:8px' }, H('b', {}, 'التأكيد الأول: اكتب اسم النسخة حرفياً'), nameIn),
+      H('div', { style: 'margin-top:8px' }, H('b', {}, 'التأكيد الثاني: اكتب كلمة «استرجاع»'), wordIn),
       err);
     modal('استرجاع محمي — ' + it.name, body, [h('button', {
       class: 'btn danger', onclick: async () => {
         err.textContent = '';
         const sel = [...document.querySelectorAll('.bkh-t:checked')].map(x => x.value);
-        if (!sel.length) { err.textContent = 'اختار جدول واحد على الأقل'; return; }
-        if (String(reason.value || '').trim().length < 10) { err.textContent = 'اكتب سبب الاسترجاع (١٠ حروف على الأقل)'; return; }
-        if (nameIn.value !== it.name) { err.textContent = 'اسم النسخة مش مطابق'; return; }
+        if (!sel.length) { err.textContent = 'اختر جدولاً واحداً على الأقل'; return; }
+        if (String(reason.value || '').trim().length < 10) { err.textContent = 'اكتب سبب الاسترجاع (١٠ أحرف على الأقل)'; return; }
+        if (nameIn.value !== it.name) { err.textContent = 'اسم النسخة غير مطابق'; return; }
         if (wordIn.value !== 'استرجاع') { err.textContent = 'اكتب كلمة «استرجاع» للتأكيد'; return; }
         try {
           await jpost('backup-hub/confirm', { action: 'restore' });
@@ -22518,7 +22521,7 @@ async function portalFuel() {
           if (!code) return;
           const r = await jpost('backup-hub/restore', { account_password: ap.value, name: it.name, backup_password: bp, tables: sel, reason: String(reason.value).trim(), confirm_name: nameIn.value, confirm_text: wordIn.value, confirm_code: code.trim() });
           closeModal();
-          modal('تم الاسترجاع', H('div', {}, H('p', {}, 'اتسترجع ' + (r.restored || []).length + ' جدول.'), H('p', {}, 'نسخة الأمان قبل الاسترجاع (متحققة): ' + r.safety), H('ul', {}, (r.restored || []).map(x => H('li', {}, x.table + ': ' + x.before + ' ← ' + x.after)))), [], 620);
+          modal('تم الاسترجاع', H('div', {}, H('p', {}, 'تم استرجاع ' + (r.restored || []).length + ' جدول.'), H('p', {}, 'نسخة الأمان قبل الاسترجاع (متحققة): ' + r.safety), H('ul', {}, (r.restored || []).map(x => H('li', {}, x.table + ': ' + x.before + ' ← ' + x.after)))), [], 620);
           load();
         } catch (e) { (dzSilent(e) || (err.textContent = e.message)); }
       }
@@ -22530,19 +22533,19 @@ async function portalFuel() {
     const bp = H('input', { type: 'password', placeholder: 'كلمة سر النسخة (١٦ حرف على الأقل)', autocomplete: 'new-password', style: 'max-width:260px' });
     const needPw = !(d.auto && d.auto.has_keypair);
     const out = H('div', { style: 'margin-top:10px;font-size:14px;line-height:1.9' });
-    const btn = H('button', { style: 'font-size:17px;padding:12px 22px;border-radius:10px;border:0;background:#1a6b3c;color:#fff;cursor:pointer;font-weight:700' }, 'اعمل نسخة دلوقتي');
+    const btn = H('button', { style: 'font-size:17px;padding:12px 22px;border-radius:10px;border:0;background:#1a6b3c;color:#fff;cursor:pointer;font-weight:700' }, 'أنشئ نسخة الآن');
     btn.addEventListener('click', async () => {
       if (!ap.value) return toast('اكتب كلمة مرور حسابك');
-      btn.disabled = true; const t0 = btn.textContent; btn.textContent = 'جارٍ أخذ النسخة والتحقق منها…'; out.textContent = '';
+      btn.disabled = true; const t0 = btn.textContent; btn.textContent = 'جارٍ إنشاء النسخة والتحقق منها…'; out.textContent = '';
       try {
         await jpost('backup-hub/otp', { purpose: 'backup_create' });
         const code = await askText('وصلك كود من ٦ أرقام على إيميل حسابك (صالح ١٠ دقايق). اكتبه هنا:');
         if (!code) { out.append(H('div', { class: 'muted' }, 'اتلغى')); return; }
         const r = await jpost('backup-hub/now', { account_password: ap.value, backup_password: needPw ? bp.value : '', code: code.trim() });
         const c = r.created || {}, v = r.verify || {};
-        out.append(H('div', { style: 'color:#0b6b2f;font-weight:700' }, '✔ اتعملت النسخة: ' + (c.name || '')));
+        out.append(H('div', { style: 'color:#0b6b2f;font-weight:700' }, '✔ تم إنشاء النسخة: ' + (c.name || '')));
         out.append(H('div', { style: 'font-size:13px;direction:ltr;text-align:start' }, (c.bytes ? c.bytes + ' bytes' : '') + ' · sha256: ' + (c.sha || '')));
-        out.append(H('div', { style: 'font-size:13px' }, 'حالة التحقق: ' + (v.ok === true ? 'متحققة' : v.ok === false ? 'فشلت' : 'مفيش فحص من السيرفر') + (v.note ? ' — ' + v.note : '')));
+        out.append(H('div', { style: 'font-size:13px' }, 'حالة التحقق: ' + (v.ok === true ? 'متحققة' : v.ok === false ? 'فشلت' : 'لا يوجد فحص من السيرفر') + (v.note ? ' — ' + v.note : '')));
         load();
       } catch (e) { out.append(H('div', { class: 'err' }, '✖ ' + e.message)); }
       finally { btn.disabled = false; btn.textContent = t0; }
@@ -22551,19 +22554,19 @@ async function portalFuel() {
       H('h2', { style: 'margin:0 0 6px' }, 'النسخ الاحتياطي — مكان واحد'),
       H('div', { class: 'muted', style: 'font-size:13px' }, 'نسخة ليلية · نسخ يدوية · نسخ أمان · أرشيف · نسخ نشر · درايف — في قايمة واحدة بحالة تحققها ومكانها.'),
       diskBox(d.disk || {}),
-      d.restore_allowed ? null : H('div', { style: 'margin:6px 0 10px;padding:8px;border-radius:8px;background:#a15c001a;border:1px solid #a15c00' }, 'الاسترجاع على التيست بس — برود بمهمة موافقة صريحة. باقي الشاشة عرض وتنزيل.'),
+      d.restore_allowed ? null : H('div', { style: 'margin:6px 0 10px;padding:8px;border-radius:8px;background:#a15c001a;border:1px solid #a15c00' }, 'الاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة. باقي الشاشة عرض وتنزيل.'),
       H('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, ap, needPw ? bp : null, btn),
       out,
       H('div', { class: 'muted', style: 'font-size:12px;margin:8px 0' }, 'آخر نسخة: ', d.newest ? H('span', { dir: 'ltr', style: 'unicode-bidi:isolate' }, d.newest.name) : 'مفيش', d.newest ? ' · ' + fmtT(d.newest.at) : '', ' · النسخ: ' + ((d.counts || {}).total || 0) + ' · متحققة: ' + ((d.counts || {}).verified || 0) + ' · فشلت: ' + ((d.counts || {}).failed || 0)),
       (d.items || []).length ? H('div', { class: 'tbl' }, H('table', { style: 'width:100%' }, H('thead', {}, H('tr', {}, ['التاريخ', 'الحجم', 'النوع', 'حالة التحقق', 'المكان', 'الملف', 'إجراءات'].map(x => H('th', {}, x)))), H('tbody', {}, d.items.map(it => row(d, it, ap)))))
-        : H('p', { class: 'muted' }, 'مفيش نسخ محفوظة لسه. اضغط «اعمل نسخة دلوقتي».'),
-      H('p', { class: 'muted', style: 'font-size:12px;margin-top:8px' }, 'الحذف مش من الشاشة: قرار محمد من ops/cleanup.sh. والاسترجاع على التيست بس — برود بمهمة موافقة صريحة.')].filter(Boolean));
+        : H('p', { class: 'muted' }, 'مفيش نسخ محفوظة لسه. اضغط «أنشئ نسخة الآن».'),
+      H('p', { class: 'muted', style: 'font-size:12px;margin-top:8px' }, 'الحذف مش من الشاشة: قرار محمد من ops/cleanup.sh. والاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة.')].filter(Boolean));
   }
 
   async function load() {
     const card = document.getElementById('dz-bkhub'); if (!card) return;
     card.textContent = '';
-    card.append(H('div', { class: 'muted' }, 'بيحمّل حالة النسخ…'));
+    card.append(H('div', { class: 'muted' }, 'جارٍ تحميل حالة النسخ…'));
     try { const d = await jget('backup-hub'); card.textContent = ''; draw(card, d); }
     catch (e) { card.textContent = ''; card.append(H('h2', {}, 'النسخ الاحتياطي — مكان واحد'), H('div', { class: 'err' }, 'تعذر قراءة الحالة: ' + e.message)); }
   }

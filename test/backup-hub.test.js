@@ -50,7 +50,7 @@ ok(!/delFile/.test(hubRoute), 'الراوت مش بينادي delFile');
 
 // ---- ٣) الشاشة: زرار واحد + الأعمدة الخمسة + مفيش زرار حذف ----
 ok(/id: 'dz-bkhub'/.test(appSrc), 'كارت النسخ الموحد موجود في الشاشة (dz-bkhub)');
-ok(appSrc.includes('اعمل نسخة دلوقتي'), 'الزرار الواحد اسمه «اعمل نسخة دلوقتي»');
+ok(appSrc.includes('أنشئ نسخة الآن'), 'الزرار الواحد اسمه «أنشئ نسخة الآن»');
 ok(appSrc.includes('backup-hub/now'), 'الزرار بينادي backup-hub/now');
 ['التاريخ', 'الحجم', 'النوع', 'حالة التحقق', 'المكان'].forEach((col) => {
   ok(new RegExp("\\['التاريخ', 'الحجم', 'النوع', 'حالة التحقق', 'المكان'").test(appSrc) || appSrc.includes(col), 'عمود القايمة موجود: ' + col);
@@ -58,7 +58,7 @@ ok(appSrc.includes('backup-hub/now'), 'الزرار بينادي backup-hub/now'
 ok(/مساحة القرص/.test(appSrc), 'عدّاد المساحة معروض على الشاشة');
 ok(!/delBk/.test(appSrc), 'زرار/دالة الحذف اتشالت من شاشة النسخ خالص');
 ok(/backup-hub\/restore/.test(appSrc) && /confirm_name/.test(appSrc) && /سبب الاسترجاع/.test(appSrc), 'الاسترجاع المحمي في الشاشة: سبب + تأكيد الاسم');
-ok(/restore_allowed/.test(appSrc), 'الشاشة بتحترم علم السماح بالاسترجاع (تيست بس)');
+ok(/restore_allowed/.test(appSrc), 'الشاشة بتحترم علم السماح بالاسترجاع (تيست فقط)');
 
 // ---- ٤) بيئة الاسترجاع: أي بيئة مش test = رفض (فشل مقفول) ----
 ok(BH.restoreAllowedIn('test') === true, 'الحكم: test = مسموح');
@@ -66,7 +66,7 @@ ok(BH.restoreAllowedIn('test') === true, 'الحكم: test = مسموح');
 ok(BH.envName() === 'test' && BH.restoreAllowed() === true, 'الشجرة دي شجرة تيست (علامة .dz-test-env) فالاسترجاع مسموح فيها', BH.envName());
 ok(BH._setEnvForTest('dashboard') === 'dashboard' && BH.restoreAllowed() === false, 'لو البيئة بقت لوحة/برود: الاسترجاع ممنوع', BH.envName());
 const msgNoEnv = thrown(() => BH.restore({ username: 'tester' }, { name: 'Diziel-backup-2027-01-02-2300.dzbk', reason: 'سبب طويل كفاية للاسترجاع', confirm_name: 'Diziel-backup-2027-01-02-2300.dzbk', confirm_text: 'استرجاع', tables: ['parties'], backup_password: 'x' }, bad));
-ok(!!msgNoEnv && /تيست/.test(msgNoEnv), 'الرفض بيقول إن الاسترجاع على التيست بس', msgNoEnv);
+ok(!!msgNoEnv && /تيست/.test(msgNoEnv), 'الرفض بيقول إن الاسترجاع على التيست فقط', msgNoEnv);
 ok(BH._setEnvForTest('test') === 'test' && BH.restoreAllowed() === true, 'رجّعنا البيئة لتيست', BH.envName());
 
 // ---- ٥) نسخة حقيقية + تحقق فعلي منها ----
@@ -131,7 +131,7 @@ ok(!!audRow && /"reason"/.test(String(audRow.detail)) && String(audRow.detail).i
 // ---- ٨) الترجمة: كل نص جديد له إنجليزي في القاموس المرجعي ----
 const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'catalog.json'), 'utf8'));
 const have = new Set(Object.values(cat.entries).filter((e) => e && e.ar).map((e) => e.ar));
-const need = ['النسخ الاحتياطي — مكان واحد', 'اعمل نسخة دلوقتي', 'حالة التحقق', 'مساحة القرص', 'استرجاع محمي — ', 'التأكيد التاني: اكتب كلمة «استرجاع»', 'نسخة الأمان قبل الاسترجاع (متحققة): '];
+const need = ['النسخ الاحتياطي — مكان واحد', 'أنشئ نسخة الآن', 'حالة التحقق', 'مساحة القرص', 'استرجاع محمي — ', 'التأكيد الثاني: اكتب كلمة «استرجاع»', 'نسخة الأمان قبل الاسترجاع (متحققة): '];
 for (const s of need) ok(have.has(s), 'الترجمة موجودة للنص: ' + s);
 const enFile = fs.readFileSync(path.join(ROOT, 'public', 'i18n-en.js'), 'utf8');
 ok(enFile.includes('Backups — one place') && enFile.includes('Back up now'), 'الملف الإنجليزي المولّد فيه النصوص الجديدة');

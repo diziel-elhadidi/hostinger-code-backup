@@ -103972,12 +103972,12 @@
    "src": "ui"
   },
   "ui.95277": {
-   "ar": "اتسترجع ",
+   "ar": "تم استرجاع ",
    "en": "Restored ",
    "src": "ui"
   },
   "ui.95278": {
-   "ar": "اختار جدول واحد على الأقل",
+   "ar": "اختر جدولاً واحداً على الأقل",
    "en": "Select at least one table",
    "src": "ui"
   },
@@ -103987,22 +103987,22 @@
    "src": "ui"
   },
   "ui.95280": {
-   "ar": "اسم النسخة مش مطابق",
+   "ar": "اسم النسخة غير مطابق",
    "en": "Backup name does not match",
    "src": "ui"
   },
   "ui.95281": {
-   "ar": "اعمل نسخة دلوقتي",
+   "ar": "أنشئ نسخة الآن",
    "en": "Back up now",
    "src": "ui"
   },
   "ui.95282": {
-   "ar": "اكتب سبب الاسترجاع (١٠ حروف على الأقل)",
+   "ar": "اكتب سبب الاسترجاع (١٠ أحرف على الأقل)",
    "en": "Write the restore reason (at least 10 characters)",
    "src": "ui"
   },
   "ui.95283": {
-   "ar": "اكتب سبب الاسترجاع — بيتسجل في سجل التدقيق",
+   "ar": "اكتب سبب الاسترجاع — يُسجَّل في سجل التدقيق",
    "en": "Write the restore reason — it is recorded in the audit log",
    "src": "ui"
   },
@@ -104012,7 +104012,7 @@
    "src": "ui"
   },
   "ui.95285": {
-   "ar": "اكتب كلمة سر هذه النسخة (التي وُضعت وقت إنشائها). بتتفتح للمعاينة بس — مفيش كتابة قبل تأكيدك.",
+   "ar": "اكتب كلمة سر هذه النسخة (التي وُضعت وقت إنشائها). تُفتح للمعاينة فقط — لا كتابة قبل تأكيدك.",
    "en": "Enter this backup's password (the one set when it was created). It is opened for preview only — nothing is written before you confirm.",
    "src": "ui"
   },
@@ -104022,32 +104022,32 @@
    "src": "ui"
   },
   "ui.95287": {
-   "ar": "الاسترجاع بيكتب على قاعدة التيست. قبل أي كتابة النظام بيعمل نسخة أمان متحققة — ومن غيرها الاسترجاع بيتلغى.",
+   "ar": "الاسترجاع يكتب على قاعدة بيانات التيست. قبل أي كتابة يأخذ النظام نسخة أمان متحققة — وبدونها يُلغى الاسترجاع.",
    "en": "Restore writes to the test database. Before any write the system takes a verified safety backup — without it the restore is cancelled.",
    "src": "ui"
   },
   "ui.95288": {
-   "ar": "الاسترجاع على التيست بس — برود بمهمة موافقة صريحة",
+   "ar": "الاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة",
    "en": "Restore is test-only — production needs an explicit approval task",
    "src": "ui"
   },
   "ui.95289": {
-   "ar": "الاسترجاع من الشاشة على بيئة التيست بس",
+   "ar": "الاسترجاع من الشاشة على بيئة التيست فقط",
    "en": "Restore from this screen is test-environment only",
    "src": "ui"
   },
   "ui.95290": {
-   "ar": "التأكيد الأول: اكتب اسم النسخة بالحرف",
+   "ar": "التأكيد الأول: اكتب اسم النسخة حرفياً",
    "en": "First confirmation: type the backup name exactly",
    "src": "ui"
   },
   "ui.95291": {
-   "ar": "التأكيد التاني: اكتب كلمة «استرجاع»",
+   "ar": "التأكيد الثاني: اكتب كلمة «استرجاع»",
    "en": "Second confirmation: type the word «restore»",
    "src": "ui"
   },
   "ui.95292": {
-   "ar": "الحذف مش من الشاشة: قرار محمد من ops/cleanup.sh. والاسترجاع على التيست بس — برود بمهمة موافقة صريحة.",
+   "ar": "الحذف ليس من الشاشة: قرار محمد عبر ops/cleanup.sh. والاسترجاع على بيئة التيست فقط — برود يحتاج مهمة موافقة صريحة.",
    "en": "Deletion is not done from this screen: it is Mohamed's decision through ops/cleanup.sh. Restore is test-only — production needs an explicit approval task.",
    "src": "ui"
   },
@@ -104067,7 +104067,7 @@
    "src": "ui"
   },
   "ui.95296": {
-   "ar": "بيحمّل حالة النسخ…",
+   "ar": "جارٍ تحميل حالة النسخ…",
    "en": "Loading backup status…",
    "src": "ui"
   },
@@ -104082,7 +104082,7 @@
    "src": "ui"
   },
   "ui.95299": {
-   "ar": "جارٍ أخذ النسخة والتحقق منها…",
+   "ar": "جارٍ إنشاء النسخة والتحقق منها…",
    "en": "Taking the backup and verifying it…",
    "src": "ui"
   },
@@ -104142,17 +104142,17 @@
    "src": "ui"
   },
   "ui.95311": {
-   "ar": "مفيش فحص مسجل",
+   "ar": "لا يوجد فحص مسجل",
    "en": "No recorded check",
    "src": "ui"
   },
   "ui.95312": {
-   "ar": "مفيش فحص من السيرفر",
+   "ar": "لا يوجد فحص من السيرفر",
    "en": "No server-side check",
    "src": "ui"
   },
   "ui.95313": {
-   "ar": "مفيش نسخ محفوظة لسه. اضغط «اعمل نسخة دلوقتي».",
+   "ar": "لا توجد نسخ محفوظة بعد. اضغط «أنشئ نسخة الآن».",
    "en": "No saved backups yet. Press «Back up now».",
    "src": "ui"
   },
@@ -104187,27 +104187,27 @@
    "src": "ui"
   },
   "ui.95320": {
-   "ar": "⚠ المساحة قربت تملا — نضّف قبل ما القرص يملا",
+   "ar": "⚠ مساحة القرص على وشك النفاد — نظّف قبل أن يمتلئ القرص",
    "en": "⚠ Space is nearly full — clean up before the disk fills",
    "src": "ui"
   },
   "ui.95321": {
-   "ar": "✔ اتعملت النسخة: ",
+   "ar": "✔ تم إنشاء النسخة: ",
    "en": "✔ Backup created: ",
    "src": "ui"
   },
   "err.2154": {
-   "ar": "الاسترجاع من الشاشة على بيئة التيست بس. النسخة الحقيقية (برود) محتاجة مهمة موافقة صريحة من محمد — مفيش استرجاع من الشاشة على برود.",
+   "ar": "الاسترجاع من الشاشة على بيئة التيست فقط. النسخة الحقيقية (برود) تحتاج مهمة موافقة صريحة من محمد — لا استرجاع من الشاشة على برود.",
    "en": "Restore from this screen is test-environment only. Production needs an explicit approval task from Mohamed — no restore from this screen on production.",
    "src": "error"
   },
   "err.2155": {
-   "ar": "اكتب سبب الاسترجاع (١٠ حروف على الأقل) — السبب بيتسجل في التدقيق",
+   "ar": "اكتب سبب الاسترجاع (١٠ أحرف على الأقل) — يُسجَّل السبب في التدقيق",
    "en": "Write the restore reason (at least 10 characters) — it is recorded in the audit log",
    "src": "error"
   },
   "err.2156": {
-   "ar": "التأكيد الأول: اكتب اسم النسخة بالحرف زي ما هو مكتوب",
+   "ar": "التأكيد الأول: اكتب اسم النسخة حرفياً كما هو مكتوب",
    "en": "First confirmation: type the backup name exactly as written",
    "src": "error"
   },
@@ -104217,7 +104217,7 @@
    "src": "error"
   },
   "err.2158": {
-   "ar": "نسخة الأمان اللي قبل الاسترجاع فشلت في التحقق — الاسترجاع اتلغى قبل أي كتابة",
+   "ar": "نسخة الأمان التي قبل الاسترجاع فشلت في التحقق — أُلغي الاسترجاع قبل أي كتابة",
    "en": "The pre-restore safety backup failed verification — the restore was cancelled before any write",
    "src": "error"
   },
@@ -104227,32 +104227,32 @@
    "src": "error"
   },
   "err.2160": {
-   "ar": "الملف مش موجود على السيرفر",
+   "ar": "الملف غير موجود على السيرفر",
    "en": "The file is not on the server",
    "src": "error"
   },
   "err.2161": {
-   "ar": "أرشيف كامل — بيتحقق قبل التشفير وقت الإنشاء",
+   "ar": "أرشيف كامل — يُتحقق منه قبل التشفير وقت الإنشاء",
    "en": "Full archive — verified before encryption at creation time",
    "src": "error"
   },
   "err.2162": {
-   "ar": "نسخة كود قبل النشر — مش نسخة قاعدة",
+   "ar": "نسخة كود قبل النشر — ليست نسخة قاعدة بيانات",
    "en": "Code snapshot before deploy — not a database backup",
    "src": "error"
   },
   "err.2163": {
-   "ar": "حفظها السكريبت على درايف وأكد الحفظ",
+   "ar": "حفظها السكريبت على درايف وأكّد الحفظ",
    "en": "The script saved it to Drive and confirmed",
    "src": "error"
   },
   "err.2164": {
-   "ar": "اترفعت ومتحققت هاشها برّه السيرفر — مفيش فحص استرجاع مسجل",
+   "ar": "رُفعت وتحققت بصمتها خارج السيرفر — لا يوجد فحص استرجاع مسجل",
    "en": "Uploaded and hash-verified off the server — no recorded restore check",
    "src": "error"
   },
   "err.2165": {
-   "ar": "النسخة الليلية بترجع نتيجة فحص السلامة",
+   "ar": "النسخة الليلية تُرجع نتيجة فحص السلامة",
    "en": "The nightly run returns the integrity check result",
    "src": "error"
   },
@@ -104287,7 +104287,7 @@
    "src": "error"
   },
   "ui.95322": {
-   "ar": "تيست بس",
+   "ar": "تيست فقط",
    "en": "Test only",
    "src": "ui"
   },
@@ -104312,12 +104312,12 @@
    "src": "ui"
   },
   "ui.95327": {
-   "ar": "{u} من {t} · فاضي {f}",
+   "ar": "{u} من {t} على القرص · فاضي {f}",
    "en": "{u} of {t} · {f} free",
    "src": "ui"
   },
   "ui.95328": {
-   "ar": " · مجلد السيرفر {h} جيجا (حد الإنذار {l})",
+   "ar": "مجلد السيرفر {h} جيجا · حد الإنذار {l} جيجا (تقرير القرص اليومي)",
    "en": " · server home {h} GB (alert limit {l})",
    "src": "ui"
   }
