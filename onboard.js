@@ -634,6 +634,10 @@ async function route(ctx) {
         if (uq) throw bad('الاعتماد مش قادر يكتب السجل — القيمة في (' + uq[1] + ') مستخدمة بالفعل. راجع بيانات الطلب أو اربطه بسجل موجود بدل إنشاء جديد.');
         throw e;
       }
+      // CONFLICT-GUARD-WIRED (١ يناير ٢٠٢٧، أمر main): تعارض المصالح بيتحقق **بعد** convert على
+      // الطرف الجديد (مش على بيانات المتقدم) — العلاقة اللي بتهم هي اللي مع الطرف. وضع تسجيل مش منع:
+      // الاعتماد بيكمل، وبيتكتب في التدقيق conflict_would_block. المنع قرار محمد بعد الأرقام.
+      try { require('./conflicts').noteIfConflict(u, ref, 'onboard.approve'); } catch (e) { }
       try { const su = D.db.prepare('SELECT username FROM users WHERE id=?').get(s.user_id);   // persons-link-hook: الربط وقت الاعتماد، لما المتقدم يبقى طرف/سائق
         require('./persons').onAccountCreated({ username: su && su.username, entity: s.kind === 'driver' ? 'driver' : 'party', entity_code: ref }); } catch (e) {}
       return send(res, 200, { ok: true, ref }), true;

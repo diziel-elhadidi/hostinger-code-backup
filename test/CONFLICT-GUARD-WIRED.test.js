@@ -46,5 +46,10 @@ const H = require('./_evharness').boot('conflictguard');
   try { C.assertNoConflict(u, 'CL-CF'); } catch (e) { threw = e; }
   H.ok('CONFLICT-GUARD-WIRED · assertNoConflict بيرمي ٤٠٣ (المنع جاهز)', !!threw && threw.status === 403, threw ? threw.status : 'مفيش رمي');
 
+  // (٤) مسار اعتماد التسجيلات: التحقق على الطرف الجديد **بعد** convert
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'onboard.js'), 'utf8');
+  H.ok('CONFLICT-GUARD-WIRED · onboard.approve بينادي noteIfConflict على ref بعد convert',
+    /noteIfConflict\(u, ref, 'onboard\.approve'\)/.test(src), 'مفيش نداء في onboard.js');
+
   H.done();
 })().catch((e) => { console.log('FAIL ' + ((e && e.stack) || e)); process.exit(1); });
