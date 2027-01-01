@@ -15,7 +15,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.13, agent: 0.02, vat: 0.14, ins_off: true, ins_mode: 'percent', ins_off_share: share });
 const build = (share) => MR.build(48000, { hasAgent: true, cfg: CFG(share), settings: {} });   // نولون ٦٠٬٠٠٠
 
-const shares = ['diesel', 'owner', 'client'];
+const shares = ['diesel', 'owner'];   // ١ يناير ٢٠٢٧: «client» اتشالت — بقت رفض صريح (تحت)
 
 // ١) الهوية بتقفل على القيم التلاتة: مالك + ديزل + وكيل = النولون، والفاتورة = النولون + الإداري
 for (const s of shares) {
@@ -28,18 +28,17 @@ for (const s of shares) {
 
 // ٢) الأرقام المعتمدة للقيمتين المتفق عليهم (قرار محمد ١ يناير ٢٠٢٧: العميل ١٠٣٪ دايمًا)
 { const d = build('diesel');
-  ok(d.owner === 48000 && d.diesel === 12600 && d.commission_net === 10800, '(diesel) مالك ٤٨٬٠٠٠ · ديزل ١٢٬٦٠٠ · صافي ١٠٬٨٠٠', { o: d.owner, dz: d.diesel, n: d.commission_net });
+  ok(d.owner === 48000 && d.diesel === 12840 && d.commission_net === 11040, '(diesel) مالك ٤٨٬٠٠٠ · ديزل ١٢٬٨٤٠ · صافي ١١٬٠٤٠ (فيه ٢٤٠ فرق عمولة الوكيل)', { o: d.owner, dz: d.diesel, n: d.commission_net });
   ok(d.pre_vat === 61800, '(diesel) العميل بيدفع ٦١٬٨٠٠ (١٠٣٪)', d.pre_vat); }
 { const o = build('owner');
-  ok(o.owner === 55800 && o.diesel === 4800 && o.commission_net === 3000, '(owner) مالك ٥٥٬٨٠٠ · ديزل ٤٬٨٠٠ · صافي ٣٬٠٠٠', { o: o.owner, dz: o.diesel, n: o.commission_net });
+  ok(o.owner === 55800 && o.diesel === 4884 && o.commission_net === 3084, '(owner) مالك ٥٥٬٨٠٠ · ديزل ٤٬٨٨٤ · صافي ٣٬٠٨٤ (٨٤ فرق عمولة الوكيل)', { o: o.owner, dz: o.diesel, n: o.commission_net });
   ok(o.pre_vat === 61800, '(owner) العميل بيدفع ٦١٬٨٠٠ (١٠٣٪)', o.pre_vat); }
 { const c = build('client');
-  // ⚠️ ملاحظة مسجّلة للقرار: في قيمة «client» العميل بيدفع ٥٤٬٠٠٠ (٩٠٪) مش ١٠٣٪ — الفرق ٧٬٨٠٠
-  //    (سطر التأمين ١٣٪) بيتشال من سعر العميل بدل ما يتحوّل لمالك أو ديزل. الهوية مقفولة بس ده
-  //    بيتعارض مع «العميل بيدفع ١٠٣٪ في كل الحالات». التيست بيثبّت الواقع ويعلّم التعارض، مش يصلحه.
-  ok(c.owner === 48000 && c.diesel === 4800, '(client) المالك ٤٨٬٠٠٠ وديزل ٤٬٨٠٠ زي owner', { o: c.owner, dz: c.diesel });
-  ok(c.pre_vat === 54000, '(client) العميل بيدفع ٥٤٬٠٠٠ (٩٠٪) — تعارض مع «١٠٣٪ دايمًا»', c.pre_vat);
-  ok(r2(61800 - c.pre_vat) === 7800, '(client) الفرق ٧٬٨٠٠ = سطر التأمين ١٣٪ اللي اتشال من العميل', r2(61800 - c.pre_vat)); }
+  // ١ يناير ٢٠٢٧ (قرار محمد عبر main): القيمة «client» اتشالت نهائيًا — العميل بيدفع ١٠٣٪ في كل الحالات.
+  //   اللي كان بيحصل قبل القرار (مسجّل للمرجع): العميل ٥٤٬٠٠٠ = ٩٠٪ والفرق ٧٬٨٠٠ (سطر التأمين ١٣٪)
+  //   كان بيختفي من غير ما يروح لمالك ولا ديزل. دلوقتي الرفض صريح بكود ورسالة ومن غير أي رقم.
+  ok(c.ok === false && c.code === 'INS_OFF_SHARE_CLIENT_REMOVED', '(client) القيمة اتشالت ⇒ رفض بكود INS_OFF_SHARE_CLIENT_REMOVED', { ok: c.ok, code: c.code });
+  ok(c.pre_vat === undefined && c.owner === undefined && c.client_price === undefined, '(client) ومفيش أرقام في نتيجة الرفض', Object.keys(c)); }
 
 // ٣) إعادة حساب نفس النقلة بنفس المدخلات ⇒ نفس الرقم بالظبط (مفيش انحراف مع الوقت/الحالة)
 for (const s of shares) {

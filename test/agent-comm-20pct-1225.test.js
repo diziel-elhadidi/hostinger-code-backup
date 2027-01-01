@@ -42,10 +42,10 @@ const s = PL.splitPrice(10000, 'single', null, 0);
 ok(s.ok === true, 'التوزيع اتحسب', s);
 ok(r2(s.invoice) === 10300, 'العميل بيدفع ١٠٬٣٠٠', r2(s.invoice));
 ok(r2(s.cost_budget) === 8000, 'العربية بتاخد ٨٬٠٠٠ (٨٠٪ × الناولون)', r2(s.cost_budget));
-ok(r2(s.agent) === 200, 'الوكيل ٢٠٠ (٢٪ من الوعاء، من نصيب ديزل)', r2(s.agent));
-ok(r2(s.comm) === 500, 'عمولة ديزل الصافي ٥٠٠ (٥٪ من الوعاء)', r2(s.comm));
+ok(r2(s.agent) === 160, 'الوكيل ١٦٠ (٢٪ × نصيب العربية ٨٬٠٠٠ — كان ٢٪ من الوعاء = ٢٠٠)', r2(s.agent));
+ok(r2(s.comm) === 540, 'عمولة ديزل الصافي ٥٤٠ (٥٪ من الوعاء + ٤٠ فرق عمولة الوكيل)', r2(s.comm));
 ok(r2(s.admin) === 300, 'الإداري ٣٠٠ (٣٪ فوق السعر)', r2(s.admin));
-ok(r2(s.dizel_take) === 800, 'ديزل ٥٠٠ + ٣٠٠ إداري = ٨٠٠', r2(s.dizel_take));
+ok(r2(s.dizel_take) === 840, 'ديزل ٥٤٠ + ٣٠٠ إداري = ٨٤٠', r2(s.dizel_take));
 ok(r2(r2(s.cost_budget) + r2(s.agent) + r2(s.dizel_take) + r2(s.insurance_reserved)) === r2(s.invoice), 'المجموع بيقفل: ٨٬٠٠٠ + ٢٠٠ + ٨٠٠ + تأمين ١٬٣٠٠ = ١٠٬٣٠٠', r2(s.cost_budget) + r2(s.agent) + r2(s.dizel_take) + r2(s.insurance_reserved));
 
 // ٤) نفس المثال والقسط المسجّل ٥٠٠. الباراميتر الرابع في splitPrice هو **قسط التأمين** (نفس بند الخدمة
@@ -55,13 +55,13 @@ ok(r2(r2(s.cost_budget) + r2(s.agent) + r2(s.dizel_take) + r2(s.insurance_reserv
 const ins = PL.splitPrice(10000, 'single', null, 500);
 ok(r2(ins.base) === 10300, 'قسط ٥٠٠: الوعاء = ١٠٬٣٠٠ (النقلة + الإداري)', r2(ins.base));
 ok(r2(ins.cost_budget) === 8000, 'قسط ٥٠٠: العربية ٨٬٠٠٠ (القسط مش بيتخصم من المالك)', r2(ins.cost_budget));
-ok(r2(ins.agent) === 200 && r2(ins.dizel_take) === 1600, 'قسط ٥٠٠: الوكيل ٢٠٠ · ديزل ١٬٦٠٠ (١٠٬٣٠٠ − ٨٬٠٠٠ − ٥٠٠ − ٢٠٠)', { agent: r2(ins.agent), dizel: r2(ins.dizel_take) });
+ok(r2(ins.agent) === 160 && r2(ins.dizel_take) === 1640, 'قسط ٥٠٠: الوكيل ١٦٠ · ديزل ١٬٦٤٠ (١٠٬٣٠٠ − ٨٬٠٠٠ − ٥٠٠ − ١٦٠)', { agent: r2(ins.agent), dizel: r2(ins.dizel_take) });
 ok(r2(r2(ins.cost_budget) + r2(ins.agent) + r2(ins.dizel_take) + 500) === r2(ins.base), 'قسط ٥٠٠: المجموع بيقفل على الوعاء ١٠٬٣٠٠ (القسط جوّه التقسيم)', r2(ins.cost_budget) + r2(ins.agent) + r2(ins.dizel_take));
 
-// ٥) مقياس تاني: ٢٠٬٠٠٠ → عميل ٢٠٬٦٠٠ · عربية ١٦٬٠٠٠ · وكيل ٤٠٠ · ديزل ٤٬٢٠٠
+// ٥) مقياس تاني: ٢٠٬٠٠٠ → عميل ٢٠٬٦٠٠ · عربية ١٦٬٠٠٠ · وكيل ٣٢٠ (٢٪ × ١٦٬٠٠٠) · ديزل ١٬٦٨٠
 const b = PL.splitPrice(20000, 'single', null, 0);
-ok(r2(b.invoice) === 20600 && r2(b.cost_budget) === 16000 && r2(b.agent) === 400 && r2(b.dizel_take) === 1600,
-  '٢٠٬٠٠٠: عميل ٢٠٬٦٠٠ · عربية ١٦٬٠٠٠ · وكيل ٤٠٠ · ديزل ١٬٦٠٠', { inv: r2(b.invoice), truck: r2(b.cost_budget), agent: r2(b.agent), dizel: r2(b.dizel_take) });
+ok(r2(b.invoice) === 20600 && r2(b.cost_budget) === 16000 && r2(b.agent) === 320 && r2(b.dizel_take) === 1680,
+  '٢٠٬٠٠٠: عميل ٢٠٬٦٠٠ · عربية ١٦٬٠٠٠ · وكيل ٣٢٠ · ديزل ١٬٦٨٠', { inv: r2(b.invoice), truck: r2(b.cost_budget), agent: r2(b.agent), dizel: r2(b.dizel_take) });
 
 // ٦) الوكيل من نصيب ديزل مش من العربية: لو الوكيل صفر، العربية ما بتتغيرش وديزل تزيد بقيمته
 const noAgent = PL.splitPrice(10000, 'single', null, 0, { admin_pct: 0.03, comm_pct: 0.20, agent_pct: 0 });

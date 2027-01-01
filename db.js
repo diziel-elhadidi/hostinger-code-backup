@@ -653,6 +653,12 @@ function _vatGateRequireRegistration(k, v) {
 
 function setSetting(k, v, user) {
   _vatGateRefuse(k, v);
+  // INS-OFF-SHARE-CLIENT-REMOVED (قرار محمد ١ يناير ٢٠٢٧): القيمة 'client' اتشالت من الإعدادات نهائيًا —
+  //   العميل بيدفع ١٠٣٪ في كل الحالات. أي محاولة لكتابتها بترفض برسالة واضحة، مش بتتجاهل وتمشي.
+  if (String(k) === 'ins_off_share' && String(v == null ? '' : v).trim().toLowerCase() === 'client') {
+    const e = new Error('قيمة ins_off_share «client» اتشالت: العميل بيدفع ١٠٣٪ في كل الحالات. القيم المتاحة: diesel (افتراضي) أو owner.');
+    e.status = 400; e.code = 'INS_OFF_SHARE_CLIENT_REMOVED'; throw e;
+  }
   _vatGateRequireRegistration(k, v);
   let st = {}; try { st = reqCtx.getStore() || {}; } catch (e) { st = {}; }
   let oldRaw = null; try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); oldRaw = r ? r.v : null; } catch (e) { oldRaw = null; }

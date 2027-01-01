@@ -36,7 +36,7 @@ ok(p1.ok === true, '(١) الدالة حسبت النقلة المرجعية', p
 ok(p1.supplier_price === 48000, '(١) سعر المورد ٤٨٬٠٠٠', p1.supplier_price);
 // ١ يناير ٢٠٢٧ (الموديل المعتمد): سعر العميل = مورد ÷ ٠٫٨ ⇒ ٦٠٬٠٠٠ (١٠٠٪ من النولون)،
 // والإداري ٣٪ سطر مستقل بره السعر المبني — مش مدفون جوّاه زي الموديل القديم.
-ok(p1.commission === 3000, '(١) عمولة ديزل الصافي ٥٪ × ٦٠٬٠٠٠ = ٣٬٠٠٠ (والإداري ٣٪ سطر لوحده)', p1.commission);
+ok(p1.commission === 3240, '(١) عمولة ديزل الصافي ٥٪ × ٦٠٬٠٠٠ = ٣٬٠٠٠ + ٢٤٠ فرق عمولة الوكيل (٢٪ × (٦٠٬٠٠٠ − ٤٨٬٠٠٠)) = ٣٬٢٤٠ (والإداري ٣٪ سطر لوحده)', p1.commission);
 ok(p1.client_price === 60000, '(١) gross-up: مورد ٤٨٬٠٠٠ ÷ ٠٫٨ = ٦٠٬٠٠٠', p1.client_price);
 ok(p1.admin === 1785 && p1.admin_included_in_price === false, '(١) الإداري سطر مستقل (مش جوّه السعر المبني)', { admin: p1.admin, inc: p1.admin_included_in_price });
 ok(p1.invoice_before_vat === 61785, '(١) الفاتورة قبل الضريبة = ٦٠٬٠٠٠ + إداري ١٬٧٨٥', p1.invoice_before_vat);
@@ -71,7 +71,7 @@ ok(p2.components.find((c) => c.key === 'insurance').mode === 'line', '(٣) وض�
 // ٤) نصيب المالك كمعامل (الافتراضي بقى سعر المورد، والقديم لسه موجود)
 // ---------------------------------------------------------------------------
 const p3 = CP.buildPrice(REF, { operation: 'OP-REF', client: 'CL-REF', owner_share: 'price_minus_commission' });
-ok(p3.owner_take === 57000, '(٤) بالوضع القديم نصيب المالك = ٦٠٬٠٠٠ − عمولة ٣٬٠٠٠ = ٥٧٬٠٠٠', p3.owner_take);
+ok(p3.owner_take === 56760, '(٤) بالوضع القديم نصيب المالك = ٦٠٬٠٠٠ − عمولة ٣٬٢٤٠ = ٥٦٬٧٦٠', p3.owner_take);
 ok(p3.total === p1.total, '(٤) تغيير نصيب المالك مابيغيّرش سعر العميل', { a: p3.total, b: p1.total });
 
 // ---------------------------------------------------------------------------
@@ -100,10 +100,10 @@ ok(pMix.client_price === 60000 && pMix.owner_take === 47750, '(٥) سعر الع
 // ---------------------------------------------------------------------------
 // ١ يناير ٢٠٢٧ (قرار محمد عبر main): نسبة ديزل مرفوعة مابتمشيش من غير اتفاق مسجّل على النقلة.
 const p4 = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, commission_pct: 0.15, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-REF', client: 'CL-REF' });
-ok(p4.commission === 3000 && p4.client_price === 60000, '(٦) نسبة ١٥٪ من غير اتفاق مسجّل ⇒ مرفوضة والحساب على الافتراضي ٨٪ (٣٬٠٠٠)', { c: p4.commission, cp: p4.client_price });
+ok(p4.commission === 3240 && p4.client_price === 60000, '(٦) نسبة ١٥٪ من غير اتفاق مسجّل ⇒ مرفوضة والحساب على الافتراضي ٨٪ (٣٬٢٤٠ بعد فرق الوكيل)', { c: p4.commission, cp: p4.client_price });
 ok(p4.warnings.some((w) => /اتفاق مسجّل/.test(w)), '(٦) وبينبّه إن التجاوز اترفض لغياب الاتفاق', p4.warnings.filter((w) => /اتفاق/.test(w)));
 const p4b = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, commission_pct: 0.15, commission_agreed: true, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-REF', client: 'CL-REF' });
-ok(p4b.commission === 7200 && p4b.client_price === 64200 && p4b.owner_take === 48000, '(٦) وباتفاق مسجّل ١٥٪ ⇒ سعر العميل ٦٤٬٢٠٠ وعمولة ٧٬٢٠٠ والمالك لسه ٤٨٬٠٠٠', { cp: p4b.client_price, c: p4b.commission, o: p4b.owner_take });
+ok(p4b.commission === 7440 && p4b.client_price === 64200 && p4b.owner_take === 48000, '(٦) وباتفاق مسجّل ١٥٪ ⇒ سعر العميل ٦٤٬٢٠٠ وعمولة ٧٬٤٤٠ (٧٬٢٠٠ + ٢٤٠) والمالك لسه ٤٨٬٠٠٠', { cp: p4b.client_price, c: p4b.commission, o: p4b.owner_take });
 
 // ---------------------------------------------------------------------------
 // ٧) المستوى التاني: تجاوز لكل عميل
@@ -112,10 +112,10 @@ ok(p4b.commission === 7200 && p4b.client_price === 64200 && p4b.owner_take === 4
 //   سياسة العميل بتتسجّل وبتظهر كمصدر، لكن مابتحرّكش سعر العميل لوحدها من غير اتفاق على النقلة.
 CP.setOverride('client', 'CL-REF', 'commission_pct', 0.10, 'سياسة سعر العميل', { username: 'owner' });
 const p5 = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-REF', client: 'CL-REF' });
-ok(p5.commission === 3000 && p5.client_price === 60000, '(٧) سياسة عميل ١٠٪ لوحدها ⇒ مابتحرّكش السعر (الافتراضي ٨٪ = ٣٬٠٠٠)', { c: p5.commission, cp: p5.client_price });
+ok(p5.commission === 3240 && p5.client_price === 60000, '(٧) سياسة عميل ١٠٪ لوحدها ⇒ مابتحرّكش السعر (الافتراضي ٨٪ = ٣٬٢٤٠)', { c: p5.commission, cp: p5.client_price });
 ok(p5.components.find((c) => c.key === 'commission').source === 'client', '(٧) لكن المصدر مسجّل client — السياسة موجودة ومقروءة', p5.components.find((c) => c.key === 'commission').source);
 const p5b = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-OTHER', client: 'CL-OTHER' });
-ok(p5b.commission === 3000 && p5b.components.find((c) => c.key === 'commission').source !== 'client', '(٧) عميل تاني مابيشوفش سياسة العميل ده', p5b.components.find((c) => c.key === 'commission').source);
+ok(p5b.commission === 3240 && p5b.components.find((c) => c.key === 'commission').source !== 'client', '(٧) عميل تاني مابيشوفش سياسة العميل ده (٣٬٢٤٠)', p5b.components.find((c) => c.key === 'commission').source);
 
 // ---------------------------------------------------------------------------
 // ٨) المستوى التالت: تجاوز لكل نقلة (فوق العميل وفوق الإعدادات)
@@ -124,14 +124,14 @@ CP.setOverride('trip', 'OP-REF', 'commission_pct', 0.05, 'اتفاق خاص عل
 CP.setOverride('trip', 'OP-REF', 'road', 900, 'رسوم طريق فعلية', { username: 'owner' });
 const p6 = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-REF', client: 'CL-REF' });
 // الاتفاق المسجّل على النقلة هو اللي بيفتح النسبة: ٥٪ ⇒ عمولة ١٬٢٠٠ وسعر العميل ٥٨٬٢٠٠.
-ok(p6.commission === 1200 && p6.components.find((c) => c.key === 'commission').source === 'trip', '(٨) اتفاق النقلة ٥٪ ⇒ عمولة ١٬٢٠٠ ومصدره trip', p6.commission);
+ok(p6.commission === 1440 && p6.components.find((c) => c.key === 'commission').source === 'trip', '(٨) اتفاق النقلة ٥٪ ⇒ عمولة ١٬٤٤٠ (١٬٢٠٠ + ٢٤٠) ومصدره trip', p6.commission);
 ok(p6.components.find((c) => c.key === 'road').value === 900, '(٨) تجاوز الطريق على النقلة = ٩٠٠ فوق مدخل النقلة ٥٠٠', p6.components.find((c) => c.key === 'road').value);
 ok(p6.client_price === 58200 && p6.total === 68307.66, '(٨) سعر العميل بالاتنين (طريق ٩٠٠ ونسبة ٥٪): ٥٨٬٢٠٠ والإجمالي ٦٨٬٣٠٧٫٦٦', { cp: p6.client_price, t: p6.total });
 const p6b = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-OTHER', client: 'CL-REF' });
-ok(p6b.commission === 3000 && p6b.components.find((c) => c.key === 'commission').source === 'client', '(٨) نقلة تانية لنفس العميل: اتفاق النقلة مابيسريش عليها (رجعت لسياسة العميل = ٣٬٠٠٠)', p6b.commission);
+ok(p6b.commission === 3240 && p6b.components.find((c) => c.key === 'commission').source === 'client', '(٨) نقلة تانية لنفس العميل: اتفاق النقلة مابيسريش عليها (رجعت لسياسة العميل = ٣٬٢٤٠)', p6b.commission);
 CP.clearOverride('trip', 'OP-REF', 'commission_pct', { username: 'owner' });
 const p7 = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, insurance: 1500, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-REF', client: 'CL-REF' });
-ok(p7.commission === 3000 && p7.components.find((c) => c.key === 'commission').source === 'client', '(٨) بعد شيل اتفاق النقلة رجع لسياسة العميل (٣٬٠٠٠)', p7.commission);
+ok(p7.commission === 3240 && p7.components.find((c) => c.key === 'commission').source === 'client', '(٨) بعد شيل اتفاق النقلة رجع لسياسة العميل (٣٬٢٤٠)', p7.commission);
 
 // ---------------------------------------------------------------------------
 // ٩) مفيش سكوت: سعر مورد ناقص ومكوّنات بدون مصدر

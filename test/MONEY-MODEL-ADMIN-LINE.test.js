@@ -19,7 +19,7 @@ const CP = require(path.join(ROOT, 'clientprice.js'));
 { const b = CP.buildPrice({ supplier_price: 80000 }, { operation: 'AL-100', client: 'AL-C1' });
   ok(b.client_price === 100000, '١) النولون ١٠٠٬٠٠٠ = ٨٠٬٠٠٠ ÷ ٠٫٨ (الإداري مش جوّه المقام)', b.client_price);
   ok(b.owner_take === 80000, '٢) المالك ٨٠٪ = ٨٠٬٠٠٠', b.owner_take);
-  ok(b.commission === 5000, '٣) صافي ديزل = الباقي ٥٬٠٠٠ (٥٪) — مش ٨٪', b.commission);
+  ok(b.commission === 5400, '٣) صافي ديزل = ٥٬٤٠٠ (٥٪ + ٤٠٠ فرق عمولة الوكيل اللي بقى ٢٪ × نصيب العربية ٨٠٬٠٠٠ = ١٬٦٠٠ بدل ٢٬٠٠٠)', b.commission);
   ok(b.admin === 3000, '٤) الإداري ٣٪ = ٣٬٠٠٠ سطر مستقل', b.admin);
   ok(b.admin_included_in_price === false, '٥) admin_included_in_price = false (مش مدفون في السعر)', b.admin_included_in_price);
   ok(b.invoice_before_vat === 103000, '٦) إجمالي العميل قبل الضريبة = ١٠٣٬٠٠٠ (١٠٠٬٠٠٠ + ٣٬٠٠٠)', b.invoice_before_vat);
@@ -29,7 +29,7 @@ const CP = require(path.join(ROOT, 'clientprice.js'));
 { const c = CP.buildPrice({ supplier_price: 49200 }, { operation: 'AL-615', client: 'AL-C2' });
   ok(c.client_price === 61500, '٨) النولون ٦١٬٥٠٠', c.client_price);
   ok(c.owner_take === 49200, '٩) المالك ٤٩٬٢٠٠', c.owner_take);
-  ok(c.commission === 3075, '١٠) صافي ديزل ٣٬٠٧٥ (٥٪)', c.commission);
+  ok(c.commission === 3321, '١٠) صافي ديزل ٣٬٣٢١ (٥٪ + ٢٤٦ = ٢٪ × (٦١٬٥٠٠ − ٤٩٬٢٠٠) فرق عمولة الوكيل)', c.commission);
   ok(c.admin === 1845, '١١) الإداري ١٬٨٤٥ (٣٪)', c.admin);
   ok(c.invoice_before_vat === 63345, '١٢) إجمالي العميل ٦٣٬٣٤٥', c.invoice_before_vat); }
 
@@ -38,7 +38,7 @@ const CP = require(path.join(ROOT, 'clientprice.js'));
   ok(a.client_price === 61875, '١٣) النولون ٦١٬٨٧٥ = ٤٩٬٥٠٠ ÷ ٠٫٨', a.client_price);
   ok(a.admin === 1856.25, '١٤) الإداري ١٬٨٥٦٫٢٥ سطر مستقل', a.admin);
   ok(a.invoice_before_vat === 63731.25, '١٥) إجمالي العميل ٦٣٬٧٣١٫٢٥ — نفس رقم محمد', a.invoice_before_vat);
-  ok(a.commission === 3093.75, '١٦) صافي ديزل ٣٬٠٩٣٫٧٥ (٥٪) مش ١١٬٤٧١ (١٨٪)', a.commission);
+  ok(a.commission === 3341.25, '١٦) صافي ديزل ٣٬٣٤١٫٢٥ (٥٪ + ٢٤٧٫٥ = ٢٪ × (٦١٬٨٧٥ − ٤٩٬٥٠٠)) مش ١١٬٤٧١ (١٨٪)', a.commission);
   ok(a.admin_included_in_price === false, '١٧) الإداري مش مدفون', a.admin_included_in_price); }
 
 // الإقفال: مالك + تأمين + وكيل + ديزل إجمالي = اللي العميل بيدفعه قبل الضريبة
@@ -59,15 +59,15 @@ const MR = require(path.join(ROOT, 'moneyrule.js'));
 const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.13, agent: 0.02, vat: 0.14, ins_off: true, ins_mode: 'percent', ins_off_share: share });
 { const d = MR.build(48000, { hasAgent: true, cfg: CFG('diesel'), settings: {} });   // نولون ٦٠٬٠٠٠
   ok(d.owner === 48000, '٢١) مالك ٨٠٪ = ٤٨٬٠٠٠', d.owner);
-  ok(d.diesel === 12600, '٢٢) ديزل = ٨٪ + ١٣٪ = ١٢٬٦٠٠ (التأمين المقفول بيروح لديزل)', d.diesel);
+  ok(d.diesel === 12840, '٢٢) ديزل = ٨٪ + ١٣٪ + ٢٤٠ فرق عمولة الوكيل = ١٢٬٨٤٠ (التأمين المقفول بيروح لديزل)', d.diesel);
   ok(d.admin === 1800, '٢٣) إداري ٣٪ = ١٬٨٠٠ سطر', d.admin);
-  ok(d.commission_net === 10800, '٢٤) صافي ديزل ١٠٬٨٠٠ (١٢٬٦٠٠ − ١٬٨٠٠)', d.commission_net);
+  ok(d.commission_net === 11040, '٢٤) صافي ديزل ١١٬٠٤٠ (١٢٬٨٤٠ − ١٬٨٠٠)', d.commission_net);
   ok(d.client_price === 60000, '٢٥) النولون ٦٠٬٠٠٠ — السعر مانزلش', d.client_price);
   ok(d.client_price + d.admin === 61800, '٢٦) العميل بيدفع ٦١٬٨٠٠ (١٠٣٪)', d.client_price + d.admin);
   ok(d.closes === true, '٢٧) الفاتورة مقفولة (مالك + ديزل + وكيل = العميل)', d.closes); }
 { const o = MR.build(48000, { hasAgent: true, cfg: CFG('owner'), settings: {} });
   ok(o.owner === 55800, '٢٨) ins_off_share=owner ⇒ المالك ٤٨٬٠٠٠ + ٧٬٨٠٠ = ٥٥٬٨٠٠', o.owner);
-  ok(o.diesel === 4800, '٢٩) وديزل يفضل ٨٪ = ٤٬٨٠٠', o.diesel);
+  ok(o.diesel === 4884, '٢٩) وديزل ٨٪ (٤٬٨٠٠) + ٨٤ فرق عمولة الوكيل (٢٪ × (٦٠٬٠٠٠ − ٥٥٬٨٠٠)) = ٤٬٨٨٤', o.diesel);
   ok(o.client_price + o.admin === 61800 && o.closes === true, '٣٠) والعميل ٦١٬٨٠٠ والفاتورة مقفولة', { c: o.client_price, cl: o.closes }); }
 
 
@@ -79,7 +79,7 @@ const CFG = (share) => ({ owner: 0.8, diesel: 0.08, admin: 0.03, ins_reserve: 0.
   ok(d.invoice_before_vat === 63000, '٣١) تجاوز ١٠٪ ⇒ العميل ١٠٥٪ = ٦٣٬٠٠٠', d.invoice_before_vat);
   ok(d.owner_take === 48000, '٣٢) والمالك ٤٨٬٠٠٠ زي ما هو — التجاوز مابينزّلوش', d.owner_take);
   ok(d.admin === 1800, '٣٣) والإداري ١٬٨٠٠ على النولون (مش على التجاوز)', d.admin);
-  ok(d.commission === 4200, '٣٤) صافي ديزل = ١٠٪ × ٦٠٬٠٠٠ − ١٬٨٠٠ = ٤٬٢٠٠', d.commission);
+  ok(d.commission === 4440, '٣٤) صافي ديزل = ١٠٪ × ٦٠٬٠٠٠ − ١٬٨٠٠ + ٢٤٠ فرق عمولة الوكيل = ٤٬٤٤٠', d.commission);
   ok(d.owner_take + d.dizel_and_agent === d.invoice_before_vat, '٣٥) والفاتورة مقفولة (مالك ٤٨٬٠٠٠ + نصيب ديزل ١٥٬٠٠٠ = ٦٣٬٠٠٠)', { inv: d.invoice_before_vat, sum: d.owner_take + d.dizel_and_agent }); }
 { const f = CP.buildPrice({ supplier_price: 48000, commission_pct: 0.05, commission_agreed: true }, { operation: 'OV-05', client: 'OV-C' });
   ok(f.invoice_before_vat === 60000, '٣٦) تجاوز ٥٪ ⇒ العميل ١٠٠٪ = ٦٠٬٠٠٠', f.invoice_before_vat);
