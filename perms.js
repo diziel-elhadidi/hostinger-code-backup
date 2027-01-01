@@ -29,24 +29,17 @@ const isOwner = (u) => { try { return !!u && ownerNames().includes(String(u.user
 const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 
 // الدالة الواحدة التي يسأل بها كل شيء
+// PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): الحكم من permissions.can بمسار 'perms' — نفس الشروط القديمة
+// بالحرف (المالك · الأدمن إلا الكتابة على الكيانات المالية الستة · صف منحة)، ومكانها الواحد هناك.
 function can(user, screen, action) {
   const act = String(action || 'view').toLowerCase();
-  if (!user) return false;
-  if (isOwner(user)) return true;                       //   المالك: كل شيء
-  // 2026-12-17 (قرار محمد 157148290): الأدمن بيشوف الفلوس ويراجع، والكتابة عليها بالـcaps زي أي حد.
-  // القراءة مفتوحة له زي الأول؛ أفعال الكتابة على الكيانات المالية الستة محتاجة منحة صريحة.
-  const _isRead = act === 'view' || act === 'read' || act === 'list';
-  const _moneyWrite = !_isRead && require('./moneyroles').MONEY_ENTITIES.includes(String(screen || ''));
-  if (String(user.role || '') === 'admin' && !_moneyWrite) return true;   // 2026-12-13: مدير النظام يشوف كل الأقسام
-  const un = String(user.username || '').toLowerCase();
-  if (!un || !screen) return false;
-  // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). perm_grant بقت قراءة/أثر بس.
-  return require('./caps').can(user, 'screen:' + String(screen) + ':' + act);
+  if (!user || !screen) return false;
+  return require('./permissions').can(user, 'screen:' + String(screen) + ':' + act, { path: 'perms' });
 }
 
 function grant({ actor, username, screen, action, to_at, reason }) {
   ensure();
-  if (!isOwner(actor)) { const e = new Error('منح الصلاحيات بإيد المالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }
+  if (!require('./permissions').can(actor, 'perms:manage')) { const e = new Error('منح الصلاحيات بإيد المالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }   // PERM-SINGLE-SOURCE
   const un = String(username || '').trim().toLowerCase(); if (!un) { const e = new Error('الحساب مطلوب'); e.status = 400; throw e; }
   const sc = String(screen || '').trim(); if (!sc) { const e = new Error('الشاشة مطلوبة'); e.status = 400; throw e; }
   const act = ACTIONS.includes(String(action || '').toLowerCase()) ? String(action).toLowerCase() : '*';
@@ -64,7 +57,7 @@ function grant({ actor, username, screen, action, to_at, reason }) {
 
 function revoke({ actor, username, screen, action, reason }) {
   ensure();
-  if (!isOwner(actor)) { const e = new Error('سحب الصلاحيات بإيد المالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }
+  if (!require('./permissions').can(actor, 'perms:manage')) { const e = new Error('سحب الصلاحيات بإيد المالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }   // PERM-SINGLE-SOURCE
   const un = String(username || '').trim().toLowerCase(); const sc = String(screen || '').trim();
   const act = String(action || '*').toLowerCase();
   const r = D.db.prepare('UPDATE perm_grant SET revoked_at=?, reason=COALESCE(?,reason) WHERE revoked_at IS NULL AND kind=? AND lower(username)=? AND screen=? AND action=?')

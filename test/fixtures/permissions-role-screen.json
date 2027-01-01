@@ -1,0 +1,27 @@
+{
+ "note": "بصمة مصفوفة (دور × شاشة) — أي توسيع بيفشل التيست. تتحدّث بأمر من main.",
+ "fingerprint": "e50fafaa6e5ae2e5",
+ "perRole": {
+  "privacy_officer": 13,
+  "admin": 97,
+  "executive": 79,
+  "sales": 37,
+  "operations": 33,
+  "accountant": 38,
+  "fin_mgr": 40,
+  "data": 28,
+  "followup": 13,
+  "reports": 13,
+  "office": 13,
+  "infosec": 13,
+  "sales_mgr": 0,
+  "ops_mgr": 0,
+  "acc_mgr": 5,
+  "fleet_mgr": 0,
+  "partner_owner": 0,
+  "reviewer": 10,
+  "hr": 0,
+  "it": 0,
+  "marketing": 0
+ }
+}

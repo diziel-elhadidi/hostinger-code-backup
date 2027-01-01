@@ -6,7 +6,7 @@
 //   POST /api/compensation-caps            { kind, cap, note? }
 //   GET  /api/compensation-caps/check?kind=&amount=   { ok, cap, amount, over }
 const D = require('./db');
-const ROLES = ['admin', 'executive'];
+const ROLES = require('./permissions').rolesFor('comp:cap:set');   // PERM-SINGLE-SOURCE: من الجدول
 const err = (m) => { const e = new Error(m); e.status = 400; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
@@ -28,8 +28,7 @@ function capOf(kind) { ensure(); try { const r = D.db.prepare('SELECT * FROM com
 
 function setCap(kind, cap, u, note) {
   ensure();
-  const role = String((u && u.role) || '');
-  if (ROLES.indexOf(role) < 0) throw forbid('سقوف التعويضات بتتعدل من الإدارة العليا بس');
+  if (!require('./permissions').can(u, 'comp:cap:set')) throw forbid('سقوف التعويضات بتتعدل من الإدارة العليا بس');
   const k = String(kind || '').trim().slice(0, 80);
   if (!k) throw err('نوع التعويض مطلوب');
   const c = +cap;

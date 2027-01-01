@@ -27,51 +27,20 @@ const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'م
 // أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
 // ٢٢ ديسمبر ٢٠٢٦: الـfallback القديم كان بيرجّع true لـaccounts/trusted/owner لأي دور —
 // يعني roleHas('driver','accounts') === true. المفاتيح دي على مستوى الحساب مش الدور.
-const ACCOUNT_LEVEL = {
-  accounts: { client: true, owner: true, supplier: true, agent: true, broker: true, driver: false },
-  trusted: { client: true },
-  owner: { owner: true, agent: true },
-};
-const roleHas = (role, key) => {
-  const m = MATRIX[role]; if (!m) return false;
-  if (key in m) return m[key] === true;
-  const a = ACCOUNT_LEVEL[key]; return !!(a && a[role] === true);
-};
+// PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): مفاتيح مستوى الحساب ومصفوفة القرار انتقلوا permissions.js.
+const ACCOUNT_LEVEL = require('./permissions').ACCOUNT_LEVEL;
+const roleHas = (role, key) => require('./permissions').can({ role: String(role || '') }, 'party:' + String(key || ''), { path: 'matrix', role: String(role || '') });
 
 // الصلاحيات الفعلية = افتراضي الدور، وملف الحساب (users.perms) بيقفل أو يفتح في حدود الدور.
 // العضو (member) بياخد اللي المفوَّض فعّله له بس، ومش أكتر من الدور. صاحب الحساب بياخد افتراضي الدور إلا اللي متقفّل صريح.
 // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): الدور اللي مش معروف = صفر صلاحية، مش «عميل» بالافتراضي.
 // ده كان أخطر fail-open في الملف: `MATRIX[role] ? role : 'client'` كان بيدي أي دور جديد صلاحيات عميل كاملة.
-function denyPerms(p) {
-  const out = {};
-  for (const k of Object.keys(MATRIX.client)) out[k] = false;
-  out.accounts = false; out.trusted = false; out.owner = false;
-  out.member = !!(p && p.member === true); out.pending = !!(p && p.pending === true); out.role = null;
-  return out;
-}
-const EXPLICIT_GRANT = ['offers', 'fleet'];   // مع accounts: التلاتة اللي مش بتتفتح بالافتراضي
+function denyPerms(p) { return require('./permissions').denyPermsShape(p); }
+const EXPLICIT_GRANT = require('./permissions').EXPLICIT_PARTY;   // مع accounts: التلاتة اللي مش بتتفتح بالافتراضي
 function permsFor(role, raw) {
-  const p = raw || {}; if (!MATRIX[role]) return denyPerms(p); const r = role; const member = p.member === true; const base = MATRIX[r]; const out = {};
-  for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
-  // OWN-SCOPE-MONEY (٢٩ ديسمبر ٢٠٢٦، أمر main): صاحب حساب العميل بيشوف بياناته هو بالملكية — مش بصلاحية مؤسسة.
-  //   صلاحية «الحسابات والأسعار» بتحكم بيانات غيره/موظفيه المفوَّضين. الموظف (member) والمنع الصريح لسه ممنوعين.
-  // MONEY-EXPLICIT (قرار main ١ يناير ٢٠٢٧): أي صلاحية مالية غايبة = مرفوضة. كان العميل بياخد
-  //   accounts=true افتراضيًا (OWN-SCOPE-MONEY ٢٩ ديسمبر) — ده بقى منح صريح زي 'offers' و'fleet'.
-  //   اللي بيشوف فلوسه بالملكية مسار تاني (own-scope) مش صلاحية مؤسسة.
-  out.accounts = r !== 'driver' && p.accounts === true;
-  // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): offers وfleet منح صريح لصاحب الحساب كمان، مش افتراضي من المصفوفة.
-  // مع accounts دول التلاتة اللي بيقفلوا افتراضيًا على الكل: سعر الطلب · إضافة عربية · الكشف.
-  for (const k of EXPLICIT_GRANT) out[k] = p[k] === true && base[k] === true;
-  out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
-  // CLIENT-OWNER-FLAG-FALSE-DENIES-OWNER (١ يناير ٢٠٢٧): نفس شكل عيب الحسابات — صاحب حساب
-  //   حقل owner عنده false كان بيبقى «مش صاحب» في حسابه. صاحب الحساب (مش عضو فريق) صاحب دايمًا.
-  // DRIVER-PERMS-OWNER-TRUE (١ يناير ٢٠٢٧): السواق كان بياخد owner=true لأن الشرط القديم
-  //   `!member && p.owner !== false` بيدّي true لأي حد مش عضو فريق — يعني سواق يعدّي بوابة
-  //   «صاحب المؤسسة أو المفوَّض بصلاحية المالك» (portal.js:1888). ده تصعيد صلاحيات مش سلوك مقصود.
-  //   owner بقت للمالك بس: حساب العميل دايمًا، وغير كده بالمنح الصريح. السواق ممنوع دايمًا.
-  out.owner = !member && r !== 'driver' && (r === 'client' ? true : p.owner !== false);
-  out.member = member; out.pending = p.pending === true; out.role = r;
-  return out;
+  // PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): التركيب (افتراضي الدور · إقفال/فتح ملف الحساب · العضو ·
+  // المنح الصريح · accounts/trusted/owner) بقى في permissions.partyPerms — نفس الشروط بالحرف.
+  return require('./permissions').partyPerms(role, raw);
 }
 
 let ready = false;

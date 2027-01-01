@@ -1,0 +1,694 @@
+{
+ "note": "سقف بوابات الصلاحيات المكتوبة بالإيد بره permissions.js — العدّاد في test/permissions-single-source.test.js. الرقم مايزيدش؛ كل ما ينزل يتحدّث بأمر من main.",
+ "count": 778,
+ "files": [
+  {
+   "file": "server.js",
+   "n": 184
+  },
+  {
+   "file": "scope.js",
+   "n": 37
+  },
+  {
+   "file": "compute.js",
+   "n": 23
+  },
+  {
+   "file": "assist.js",
+   "n": 22
+  },
+  {
+   "file": "chat.js",
+   "n": 19
+  },
+  {
+   "file": "bol.js",
+   "n": 17
+  },
+  {
+   "file": "quotes.js",
+   "n": 15
+  },
+  {
+   "file": "salesquotes.js",
+   "n": 13
+  },
+  {
+   "file": "extras.js",
+   "n": 11
+  },
+  {
+   "file": "places.js",
+   "n": 11
+  },
+  {
+   "file": "maintorders.js",
+   "n": 9
+  },
+  {
+   "file": "paytransfer.js",
+   "n": 9
+  },
+  {
+   "file": "weighmatch.js",
+   "n": 9
+  },
+  {
+   "file": "docacl.js",
+   "n": 8
+  },
+  {
+   "file": "stages.js",
+   "n": 8
+  },
+  {
+   "file": "workshopquotes.js",
+   "n": 8
+  },
+  {
+   "file": "chain.js",
+   "n": 7
+  },
+  {
+   "file": "appapi.js",
+   "n": 6
+  },
+  {
+   "file": "approve.js",
+   "n": 6
+  },
+  {
+   "file": "claims.js",
+   "n": 6
+  },
+  {
+   "file": "documents.js",
+   "n": 6
+  },
+  {
+   "file": "expbearer.js",
+   "n": 6
+  },
+  {
+   "file": "growth.js",
+   "n": 6
+  },
+  {
+   "file": "hr.js",
+   "n": 6
+  },
+  {
+   "file": "loadboard.js",
+   "n": 6
+  },
+  {
+   "file": "tendersfeed.js",
+   "n": 6
+  },
+  {
+   "file": "vendorprice.js",
+   "n": 6
+  },
+  {
+   "file": "agent.js",
+   "n": 5
+  },
+  {
+   "file": "driver.js",
+   "n": 5
+  },
+  {
+   "file": "drvtraining.js",
+   "n": 5
+  },
+  {
+   "file": "list.js",
+   "n": 5
+  },
+  {
+   "file": "vendorcatalog.js",
+   "n": 5
+  },
+  {
+   "file": "vendorinvoice.js",
+   "n": 5
+  },
+  {
+   "file": "vendorpurchase.js",
+   "n": 5
+  },
+  {
+   "file": "aihq.js",
+   "n": 4
+  },
+  {
+   "file": "assist2.js",
+   "n": 4
+  },
+  {
+   "file": "ccontract.js",
+   "n": 4
+  },
+  {
+   "file": "docscore.js",
+   "n": 4
+  },
+  {
+   "file": "faceapprove.js",
+   "n": 4
+  },
+  {
+   "file": "incidentscen.js",
+   "n": 4
+  },
+  {
+   "file": "journal.js",
+   "n": 4
+  },
+  {
+   "file": "legal.js",
+   "n": 4
+  },
+  {
+   "file": "paygate.js",
+   "n": 4
+  },
+  {
+   "file": "podpolicy.js",
+   "n": 4
+  },
+  {
+   "file": "portal.js",
+   "n": 4
+  },
+  {
+   "file": "report.js",
+   "n": 4
+  },
+  {
+   "file": "sla.js",
+   "n": 4
+  },
+  {
+   "file": "activity.js",
+   "n": 3
+  },
+  {
+   "file": "agentwa.js",
+   "n": 3
+  },
+  {
+   "file": "creditscore.js",
+   "n": 3
+  },
+  {
+   "file": "ctrtpl.js",
+   "n": 3
+  },
+  {
+   "file": "dash.js",
+   "n": 3
+  },
+  {
+   "file": "deficit.js",
+   "n": 3
+  },
+  {
+   "file": "disputeguide.js",
+   "n": 3
+  },
+  {
+   "file": "docverify.js",
+   "n": 3
+  },
+  {
+   "file": "followups.js",
+   "n": 3
+  },
+  {
+   "file": "guide.js",
+   "n": 3
+  },
+  {
+   "file": "opsagents.js",
+   "n": 3
+  },
+  {
+   "file": "podreport.js",
+   "n": 3
+  },
+  {
+   "file": "rating.js",
+   "n": 3
+  },
+  {
+   "file": "socialauto.js",
+   "n": 3
+  },
+  {
+   "file": "sop.js",
+   "n": 3
+  },
+  {
+   "file": "statements.js",
+   "n": 3
+  },
+  {
+   "file": "tax.js",
+   "n": 3
+  },
+  {
+   "file": "tenders.js",
+   "n": 3
+  },
+  {
+   "file": "twofa.js",
+   "n": 3
+  },
+  {
+   "file": "twoway.js",
+   "n": 3
+  },
+  {
+   "file": "vendor3way.js",
+   "n": 3
+  },
+  {
+   "file": "vendorcredit.js",
+   "n": 3
+  },
+  {
+   "file": "vendordocs.js",
+   "n": 3
+  },
+  {
+   "file": "vendorrefund.js",
+   "n": 3
+  },
+  {
+   "file": "vendorsettle.js",
+   "n": 3
+  },
+  {
+   "file": "vendorsuspend.js",
+   "n": 3
+  },
+  {
+   "file": "vendortrucklinks.js",
+   "n": 3
+  },
+  {
+   "file": "veriflog.js",
+   "n": 3
+  },
+  {
+   "file": "accountdel.js",
+   "n": 2
+  },
+  {
+   "file": "acquire.js",
+   "n": 2
+  },
+  {
+   "file": "adminwatch.js",
+   "n": 2
+  },
+  {
+   "file": "agentroom.js",
+   "n": 2
+  },
+  {
+   "file": "automation.js",
+   "n": 2
+  },
+  {
+   "file": "campaignlink.js",
+   "n": 2
+  },
+  {
+   "file": "capacity.js",
+   "n": 2
+  },
+  {
+   "file": "cargo.js",
+   "n": 2
+  },
+  {
+   "file": "cashproj.js",
+   "n": 2
+  },
+  {
+   "file": "clientroom.js",
+   "n": 2
+  },
+  {
+   "file": "codes.js",
+   "n": 2
+  },
+  {
+   "file": "collect.js",
+   "n": 2
+  },
+  {
+   "file": "contactlog.js",
+   "n": 2
+  },
+  {
+   "file": "creditapproval.js",
+   "n": 2
+  },
+  {
+   "file": "depositnotice.js",
+   "n": 2
+  },
+  {
+   "file": "disputeins.js",
+   "n": 2
+  },
+  {
+   "file": "docs.js",
+   "n": 2
+  },
+  {
+   "file": "driver-stage-events.js",
+   "n": 2
+  },
+  {
+   "file": "driverwage.js",
+   "n": 2
+  },
+  {
+   "file": "drvsos.js",
+   "n": 2
+  },
+  {
+   "file": "expsplit.js",
+   "n": 2
+  },
+  {
+   "file": "external.js",
+   "n": 2
+  },
+  {
+   "file": "featurecat.js",
+   "n": 2
+  },
+  {
+   "file": "fintestkey.js",
+   "n": 2
+  },
+  {
+   "file": "installments.js",
+   "n": 2
+  },
+  {
+   "file": "kpi.js",
+   "n": 2
+  },
+  {
+   "file": "landing-rfq.js",
+   "n": 2
+  },
+  {
+   "file": "moneytrace.js",
+   "n": 2
+  },
+  {
+   "file": "notify.js",
+   "n": 2
+  },
+  {
+   "file": "onboard.js",
+   "n": 2
+  },
+  {
+   "file": "personsapi.js",
+   "n": 2
+  },
+  {
+   "file": "pricelog.js",
+   "n": 2
+  },
+  {
+   "file": "pricepolicy.js",
+   "n": 2
+  },
+  {
+   "file": "projaccess.js",
+   "n": 2
+  },
+  {
+   "file": "rent.js",
+   "n": 2
+  },
+  {
+   "file": "reqchange.js",
+   "n": 2
+  },
+  {
+   "file": "stagetiming.js",
+   "n": 2
+  },
+  {
+   "file": "track.js",
+   "n": 2
+  },
+  {
+   "file": "tripdiversion.js",
+   "n": 2
+  },
+  {
+   "file": "workorder.js",
+   "n": 2
+  },
+  {
+   "file": "agentfuel.js",
+   "n": 1
+  },
+  {
+   "file": "analysis.js",
+   "n": 1
+  },
+  {
+   "file": "assist-voice.js",
+   "n": 1
+  },
+  {
+   "file": "axleload.js",
+   "n": 1
+  },
+  {
+   "file": "backup.js",
+   "n": 1
+  },
+  {
+   "file": "backupx.js",
+   "n": 1
+  },
+  {
+   "file": "carrierequip.js",
+   "n": 1
+  },
+  {
+   "file": "chatbot.js",
+   "n": 1
+  },
+  {
+   "file": "claimstore.js",
+   "n": 1
+  },
+  {
+   "file": "closedocs.js",
+   "n": 1
+  },
+  {
+   "file": "contractsign.js",
+   "n": 1
+  },
+  {
+   "file": "csdesk.js",
+   "n": 1
+  },
+  {
+   "file": "custodyflow.js",
+   "n": 1
+  },
+  {
+   "file": "customerowner.js",
+   "n": 1
+  },
+  {
+   "file": "devdocs.js",
+   "n": 1
+  },
+  {
+   "file": "docprint.js",
+   "n": 1
+  },
+  {
+   "file": "docslib.js",
+   "n": 1
+  },
+  {
+   "file": "drvrequests.js",
+   "n": 1
+  },
+  {
+   "file": "dwell.js",
+   "n": 1
+  },
+  {
+   "file": "email.js",
+   "n": 1
+  },
+  {
+   "file": "fleet.js",
+   "n": 1
+  },
+  {
+   "file": "incomplete.js",
+   "n": 1
+  },
+  {
+   "file": "intlprice.js",
+   "n": 1
+  },
+  {
+   "file": "invoices.js",
+   "n": 1
+  },
+  {
+   "file": "it.js",
+   "n": 1
+  },
+  {
+   "file": "latepenalty.js",
+   "n": 1
+  },
+  {
+   "file": "ledgerexport.js",
+   "n": 1
+  },
+  {
+   "file": "lockouts.js",
+   "n": 1
+  },
+  {
+   "file": "mcp.js",
+   "n": 1
+  },
+  {
+   "file": "mgrdesk.js",
+   "n": 1
+  },
+  {
+   "file": "moneyaudit.js",
+   "n": 1
+  },
+  {
+   "file": "mytodo.js",
+   "n": 1
+  },
+  {
+   "file": "noproof.js",
+   "n": 1
+  },
+  {
+   "file": "notiftypes.js",
+   "n": 1
+  },
+  {
+   "file": "offers-accept.js",
+   "n": 1
+  },
+  {
+   "file": "optruck.js",
+   "n": 1
+  },
+  {
+   "file": "orgteam.js",
+   "n": 1
+  },
+  {
+   "file": "owner-recovery-form-core.js",
+   "n": 1
+  },
+  {
+   "file": "paylink.js",
+   "n": 1
+  },
+  {
+   "file": "persons.js",
+   "n": 1
+  },
+  {
+   "file": "projtasks.js",
+   "n": 1
+  },
+  {
+   "file": "public-api.js",
+   "n": 1
+  },
+  {
+   "file": "pwreset.js",
+   "n": 1
+  },
+  {
+   "file": "recommend.js",
+   "n": 1
+  },
+  {
+   "file": "secplatforms.js",
+   "n": 1
+  },
+  {
+   "file": "secstatus.js",
+   "n": 1
+  },
+  {
+   "file": "site.js",
+   "n": 1
+  },
+  {
+   "file": "speed.js",
+   "n": 1
+  },
+  {
+   "file": "testcreds.js",
+   "n": 1
+  },
+  {
+   "file": "trucklicence.js",
+   "n": 1
+  },
+  {
+   "file": "vendorportal.js",
+   "n": 1
+  },
+  {
+   "file": "warngate.js",
+   "n": 1
+  },
+  {
+   "file": "weigh.js",
+   "n": 1
+  },
+  {
+   "file": "wipeui.js",
+   "n": 1
+  },
+  {
+   "file": "ops/journeys/scenarios/accounts.js",
+   "n": 1
+  },
+  {
+   "file": "patches/trace-500.js",
+   "n": 1
+  },
+  {
+   "file": "templates/twofa.js",
+   "n": 1
+  }
+ ]
+}

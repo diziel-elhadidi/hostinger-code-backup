@@ -47,7 +47,8 @@ function create(deps) {
   const db = deps.db, audit = deps.audit, now = deps.now || (() => new Date());
   const ROLES = Object.keys(DEFS);
 
-  const can = (role, screen) => { const d = DEFS[role]; return !!(d && d.screens.includes(screen)); };
+  // PERM-SINGLE-SOURCE (١ يناير ٢٠٢٧): الحكم من الجدول الواحد (team:<role>:<screen>).
+  const can = (role, screen) => require('./permissions').can({ role: String(role || '') }, 'team:' + String(role || '') + ':' + String(screen || ''), { path: 'team' });
 
   /* تقرير مسؤول التقارير 9:00 — أرقام اليوم من الداتابيز، ومفيش رقم من غير مصدر */
   function dailyReport(day) {

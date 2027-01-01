@@ -34,7 +34,7 @@ const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات �
 const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
 const SEO = require('./seo'); const { sendErr } = require('./httperr');
 const { msgPage } = require('./htmlmsg');   // صفحات رسائل بلغة الزائر (بند تدقيق النصوص ٣)   // بند تدقيق النصوص ٣: رد خطأ بالعربي والإنجليزي
-const M = require('./meta'); const D = require('./db'); const RL = require('./roles'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
+const M = require('./meta'); const D = require('./db'); const PERM = require('./permissions'); const RL = require('./roles'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
 
 /* 2026-12-15 (عيب ops_claimed_at): فحص أعمدة وقت التشغيل — أي عمود في meta غير موجود في البيانات يُسجل في api-errors.log */
 setTimeout(() => { try {
@@ -398,7 +398,7 @@ function metaFor(u) {
   if (u.role === PG.ROLE) return PG.meta(u, prefsOf(u), optsOf);   // شريك الشركة: الشاشات والأعلام من منح المالك فقط (قرار 50289457/50300692، p54h18)
   const L = lists(); const S = D.getSettings(); const ents = {};
   for (const [k, def] of Object.entries(M.entities)) {
-    if (!def.read.includes(RL.gateRole(u)) && !(RL.gateOn() && require('./perms').can(u, k, 'view'))) continue;   // H12: الصلاحيات من role_full لمدير القسم (خلف إعداد perm_by_role_full — مقفول افتراضيًا)
+    if (!PERM.can(u, 'screen:' + k + ':view', { method: 'GET' })) continue;   // PERM-SINGLE-SOURCE: نفس شرط H12 (role_full + منحة صريحة) — من الجدول الواحد
     ents[k] = { title: def.title, groups: def.groups || {}, hiddenGroups: def.hiddenGroups || [], badge_status: def.badge_status || {}, defaultSort: def.defaultSort || 'code', system: !!def.system,
       can: { create: def.create.includes(RL.gateRole(u)), update: def.update.includes(RL.gateRole(u)), del: def.del.includes(RL.gateRole(u)) },   // H12
       fields: def.fields.filter(f => !f.hidden && !(f.fin && !finRead(u, f)) && !(f.not && f.not.includes(u.role))).map(f => ({ k: f.k, l: f.l, t: f.t, computed: !!f.computed, req: !!f.req, reqNew: !!f.reqNew, auto: !!f.auto, group: f.group || null, filter: f.filter || null, badge: f.badge || null, badBad: !!f.badBad, ref: f.ref || null, free: !!f.free, refTypes: f.refTypes || null, refRoles: f.refRoles || null, def: f.def ?? null, hint: f.hint || null, cur: f.cur || null, lock: !!f.lockAfterCreate, imm: !!f.imm, noform: !!f.noform, fin: !!f.fin, opts: optsOf(f), dep: f.dep || null, w: f.w || null,
@@ -462,7 +462,7 @@ function trailerRef(v, comp) { if (comp.maps.trl.get(v)) return v; const k = ID.
 const NEW_TRAILER = ['plate', 'type', 'tons', 'axles', 'chassis', 'year', 'len_m', 'width_m', 'height_m', 'license_exp', 'insurance_exp', 'owner', 'notes'];
 function newTrailerFor(b, u, truck, opts) {
   const nt = b.new_trailer; if (!nt || typeof nt !== 'object') return null;
-  if (!M.entities.trailers.create.includes(u.role)) throw forbid('تسجيل المقطورات لقسم الموردين والأسطول والإدارة');
+  if (!PERM.can(u, 'screen:trailers:create', { path: 'raw' })) throw forbid('تسجيل المقطورات لقسم الموردين والأسطول والإدارة');   // PERM-SINGLE-SOURCE
   if (b.trailer) throw bad('اختر مقطورة مسجّلة أو سجّل مقطورة جديدة، وليس الاثنين معًا');
   const inp = { supplier: truck.supplier, owner: truck.supplier || truck.owner1 || null };   // OWNER-ONE-FIELD: العمود الأساسي الأول for (const k of NEW_TRAILER) if (nt[k] != null && nt[k] !== '') inp[k] = nt[k];
   return prepare('trailers', inp, u, null, opts || {}).out;
@@ -720,7 +720,7 @@ function prepare(e, input, u, existing, opts = {}) {
         const oldV = existing[k] == null ? null : Number(existing[k]);
         const newV = input[k] === '' || input[k] == null ? null : Number(String(input[k]).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,\s]/g, ''));
         if (String(oldV) === String(newV)) continue;
-        if (u.role !== 'admin') throw forbid(k === 'credit_limit' ? 'حد الائتمان يُحدده مدير النظام فقط' : 'أيام السماح للسداد يُحددها مدير النظام فقط');
+        if (!PERM.can(u, 'settings:credit_limit')) throw forbid(k === 'credit_limit' ? 'حد الائتمان يُحدده مدير النظام فقط' : 'أيام السماح للسداد يُحددها مدير النظام فقط');   // PERM-SINGLE-SOURCE
         D.audit(u.username, 'credit_change', 'parties', existing.code, { field: k, from: oldV, to: newV, at: D.now() });
       }
     }
@@ -810,7 +810,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'operations' && 'vat_base_mode' in out) {
     const _vbmNew = String(out.vat_base_mode == null ? '' : out.vat_base_mode).trim();
     const _vbmOld = String((existing && existing.vat_base_mode) || '').trim();
-    if (_vbmNew !== _vbmOld && !['admin', 'sales', 'fin_mgr'].includes(u.role)) throw forbid('وعاء الضريبة بيتغيّر من المبيعات أو المدير المالي أو مدير النظام بس');
+    if (_vbmNew !== _vbmOld && !PERM.can(u, 'settings:tax_base')) throw forbid('وعاء الضريبة بيتغيّر من المبيعات أو المدير المالي أو مدير النظام بس');   // PERM-SINGLE-SOURCE
   }
   // ---- business rules ----
   // المقطورة: بتتربط بقاطرة واحدة. لو مربوطة بقاطرة تانية فاضية بتتنقل، ولو القاطرة التانية في رحلة جارية ممنوع.
@@ -943,7 +943,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!existing && !cls) throw bad('اختار تصنيف المورد: «عام» أو «فرد» أو «خدمة» — التصنيف إجباري عند إنشاء مورد جديد');   // UJ-VENDOR-06: الرسالة كانت بتقول خيارين والقايمة ٣
       if (existing && cls && existing.supplier_class && cls !== existing.supplier_class) {
         const moved = (comp.R.ledger || []).some(r => !r._void && r.party === existing.code) || (comp.R.operations || []).some(o => o.supplier === existing.code);
-        if (moved && !['admin','executive'].includes(u.role)) throw forbid('تغيير تصنيف مورد عليه حركات مالية للإدارة فقط');
+        if (moved && !PERM.can(u, 'supplier:classify')) throw forbid('تغيير تصنيف مورد عليه حركات مالية للإدارة فقط');   // PERM-SINGLE-SOURCE
         const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'supplier_class', 'parties', code, { from: existing.supplier_class, to: cls }); };
       }
     }
@@ -1137,7 +1137,7 @@ function prepare(e, input, u, existing, opts = {}) {
       const LOCKED_FIELDS = ['c_rate', 'c_overnight', 'c_det_rate', 'c_det', 'c_road', 'c_vat_amt', 'c_office', 'c_short', 'ins_price', 'ins_cost', 'commission', 's_rate', 's_overnight', 's_det_rate', 's_det', 's_road', 's_tip', 's_office', 's_short', 'other_costs', 'tons', 'qty_plan', 'start_date', 'delivery_date', 'calc', 'c_vat', 'c_calc', 's_calc', 'capital'];   // PH-07-F14: التواريخ والكمية المتفق عليها وطريقة الحساب والضريبة بقت مقفولة مع الأسعار بعد القفل المالي
       const chg = LOCKED_FIELDS.filter(f => f in out && String(out[f] ?? '') !== String(existing[f] ?? '') && !(out[f] !== null && existing[f] !== null && out[f] !== '' && existing[f] !== '' && +out[f] === +existing[f]));
       if (chg.length) { const why = String(input.price_override || '').trim();
-        if (u.role !== 'admin') throw forbid('النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو فيه تصحيح، أو مدير النظام يعدّل بسبب مكتوب.');
+        if (!PERM.can(u, 'ops:locked_edit')) throw forbid('النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو فيه تصحيح، أو مدير النظام يعدّل بسبب مكتوب.');   // PERM-SINGLE-SOURCE
         if (why.length < 5) throw bad('النقلة مقفلة ماليًا. للتعديل (' + chg.map(f => (M.entities.operations.fields.find(x => x.k === f) || {}).l || f).join('، ') + ') اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).');
         const prevB = after; after = (code) => { if (prevB) prevB(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: chg, reason: why.slice(0, 300) }); }; } }
     // من يحرّك الرحلة: البدء (تحميل / في الطريق) لمدير النظام أو السائق من تطبيقه. التسليم والقفل المالي للحسابات أو السائق. الإلغاء للإدارة.
@@ -1148,7 +1148,7 @@ function prepare(e, input, u, existing, opts = {}) {
         const _who = _left ? _left.map((x) => _L[x] || x).join(' و ') : null;
         throw bad(_who ? `النقلة ${existing.code} في انتظار اعتماد ${_who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.` : `النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.`); }
       if (existing && ['تم التحميل', 'في الطريق'].includes(to)) { const _oa = require('./opsaccept'); const _st = _oa.stateOf(existing); if (_st !== 'accepted') throw forbid(_st === 'pending_owner' ? 'الرحلة مستنية موافقة مالك الشاحنة — مالك العربية يوافق من بوابته وبعدها السواق يقبل.' : _st === 'pending_driver' ? 'الرحلة تنتظر قبول السائق من تطبيق السواق — العميل والمالك وافقا بالفعل.' : 'الرحلة ' + _oa.label(_st) + ' — لا يمكن البدء.'); }   // موافقة المالك وقبول السواق قبل البدء (قرار محمد 2026-12-07)
-      if (existing && ['تم التحميل', 'في الطريق'].includes(to) && r !== 'admin') throw forbid('بدء الرحلة وتحريكها للسائق من تطبيقه أو لمدير النظام فقط');
+      if (existing && ['تم التحميل', 'في الطريق'].includes(to) && !PERM.can(u, 'ops:start')) throw forbid('بدء الرحلة وتحريكها للسائق من تطبيقه أو لمدير النظام فقط');   // PERM-SINGLE-SOURCE
       // 2026-12-16 (main): نفس بوابة القبول على التسليم — قرار محمد 2026-12-07 «مافيش طرف سلب يتفك ولا بضاعة تنزل إلا وصاحب العربية واخد حقه».
       // سابقًا كانت البوابة على بدء الرحلة فقط، فكان التسليم المباشر يتخطى موافقة المالك وقبول السواق بالكامل.
       if (existing && to === 'تم التسليم') { const _oa2 = require('./opsaccept'); const _st2 = _oa2.stateOf(existing); if (_st2 !== 'accepted') throw forbid(_st2 === 'pending_owner' ? 'لا يمكن تأكيد التسليم قبل موافقة مالك الشاحنة — مالك العربية يوافق من بوابته، وبعدها يقبل السائق الرحلة. اطلب من المالك الموافقة أولًا.' : _st2 === 'pending_driver' ? 'لا يمكن تأكيد التسليم قبل قبول السائق للرحلة من تطبيقه — الرحلة ما زالت على السواق.' : 'لا يمكن تأكيد التسليم: ' + _oa2.label(_st2) + '.'); }
@@ -2257,6 +2257,7 @@ async function apiInner(req, res, url) {
   if (await require('./paylink').route({ req, res, url, p, method, u: getUser(req), send, readBody, HttpErr })) return;
   if (await require('./finpermit').route({ req, res, p, method, u: getUser(req), send, readBody })) return;
   if (await require('./fintestkey').route({ res, method, p, u: getUser(req), send, forbid })) return;   // بند 433: مفتاح مؤقت (ساعة) للتقارير المالية على بيئة التيست
+  if (await require('./permdocs').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, url })) return;   // PERM-SINGLE-SOURCE: قسم التوثيق (داخلي/خارجي) من الجدول الواحد
   if (await require('./perms').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad })) return;
   if (await require('./privacy').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf, ip: clientIp(req) })) return;   // بند ٢٩٤
   if (await require('./agenttargets').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf })) return;   // بند ٢٠٣
@@ -3699,11 +3700,11 @@ function pillsBody(u) {
     return res.end(out.csv), true;
   }
   if (p[0] === 'audit-export' && method === 'POST') {   // PH-09-F04: كل تصدير CSV له أثر في سجل التدقيق (الدور والوقت والمدى)
-    if (String(u.role) !== 'admin') throw forbid('تصدير سجل التدقيق لمدير النظام فقط');   // GAP-04: أدمن فقط
+    if (!PERM.can(u, 'audit:export')) throw forbid('تصدير سجل التدقيق لمدير النظام فقط');   // PERM-SINGLE-SOURCE (GAP-04: أدمن فقط)
     const b = await readBody(req); const nm = String(b.name || '').replace(/[^\w.\u0600-\u06FF -]/g, '').slice(0, 80); D.audit(u.username, 'export_csv', 'export', nm || 'csv', { role: u.role, rows: Math.max(0, Math.trunc(+b.rows) || 0), range: String(b.range || '').slice(0, 60) }); return send(res, 200, { ok: true });
   }
   if (p[0] === 'insurance-approval' && method === 'POST') {   // اعتماد معالجة تأمين البضاعة: مرة واحدة من المحاسب القانوني (محاسب أو مدير النظام)، وبعدها بيتطبق في الفواتير والقيود
-    if (!(M.entities.tax_payments.update || []).includes(u.role)) throw forbid('اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرايب: تعديل)');   // يُربط بالمصفوفة الموجودة (perms.js)، وليس مصفوفة جديدة
+    if (!PERM.can(u, 'screen:tax_payments:write', { path: 'raw' })) throw forbid('اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرايب: تعديل)');   // PERM-SINGLE-SOURCE: نفس قايمة (سداد الضرايب: تعديل)
     const b = await readBody(req); const cur = D.getSettings().insurance_approval; if (cur && cur.ok) throw bad('معالجة التأمين معتمدة بالفعل من ' + cur.by);
     D.setSetting('insurance_approval', { ok: true, by: u.name || u.username, at: D.now(), note: String(b.note || '').slice(0, 300) }); D.bump(); D.audit(u.username, 'insurance_approve', 'settings', 'insurance', { note: String(b.note || '').slice(0, 300) }); return send(res, 200, { ok: true });
   }
@@ -4074,7 +4075,7 @@ const SETTINGS_NOT_SAVED = [];
     return send(res, 200, { deposit: pick('pay_sched_deposit', 10), after_load: pick('pay_sched_after_load', 50), before_unload: pick('pay_sched_before_unload', 40), note: 'النسب اللي بتحكم جدول سداد النقلات وبوابة العربون' });
   }
   if (p[0] === 'settings' && method === 'PUT') {
-    if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
+    if (!PERM.can(u, 'settings:write')) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);   // PERM-SINGLE-SOURCE
     // 2026-12-25 (قرار main): account_password حقل تأكيد هوية (stepup) في الـbody — مش إعداد.
     // بيتشال قبل فحص المفاتيح عشان إعادة الطلب بعد need_stepup (public/app.js:193-197) تعدّي،
     // وبنحفظه في متغير عشان stepup() يقراه — فحص المفاتيح غير المعروفة يفضل صارم زي ما هو.
@@ -5233,8 +5234,8 @@ const SETTINGS_NOT_SAVED = [];
   if (_revMoney && method !== 'GET') { try { D.audit(u.username, 'reviewer_money_write_denied', e, '', { path: 'server', method: method }); } catch (er) { require('./procsafe').note('swallowed_write', er, { where: 'server.js:5012' });} throw forbid('حساب المراجع المستقل: قراءة الماليات مسموحة، والكتابة ممنوعة'); }
   if (_revMoney) { try { D.audit(u.username, 'reviewer_money_read', e, '', { path: 'server' }); } catch (er) { require('./procsafe').note('swallowed_write', er, { where: 'server.js:5013' });} }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
-  if (!def.read.includes(RL.gateRole(u)) && !_revMoney && !(method === 'GET' && RL.gateOn() && require('./perms').can(u, e, 'view'))) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');   // H12
-  if (method !== 'GET' && !(def.create || []).includes(u.role) && !(def.update || []).includes(u.role)) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');
+  if (!PERM.can(u, 'screen:' + e + ':view', { method: method })) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');   // PERM-SINGLE-SOURCE: البوابة المركزية من الجدول الواحد (دور · مراجع مالي · H12)
+  if (method !== 'GET' && !PERM.can(u, 'screen:' + e + ':write')) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');   // PERM-SINGLE-SOURCE
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
   const prow = require('./partners').rowFilter(u, e);   // WP-27: حساب الشريك يشوف صفوفه هو بس (فلتر سيرفر)
