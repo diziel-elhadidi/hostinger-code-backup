@@ -14359,9 +14359,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const wiz1Read = () => {
     try {
       if (mode.value) wiz1.mode = mode.value;
-      if (pdate.value) wiz1.pickup_date = pdate.value;
-      if (ptime.value) wiz1.pickup_time = ptime.value;
-      if (dlv.value) wiz1.deliver_by = dlv.value;
+      // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY (٢ يناير ٢٠٢٧): الحقل اللي العميل بيمسحه كان بيسيب قيمته القديمة
+      //   في الموديل (الشرط كان «لو فيه قيمة»)، وvalidate(1) كانت بتقرا الموديل بالبديل (||) — فحقل
+      //   «آخر ميعاد تسليم» يبان فاضي على الشاشة والطلب يعدّي خطوة ١. الحقل **الموصول بالشاشة** هو المصدر،
+      //   حتى وهو فاضي. الحقل غير الموصول (خطوة تانية مفتوحة) بيسيب الموديل زي ما هو.
+      const _live1 = (el) => !!(el && el.isConnected !== false);
+      if (_live1(pdate)) wiz1.pickup_date = String(pdate.value || '');
+      if (_live1(ptime)) wiz1.pickup_time = String(ptime.value || '');
+      if (_live1(dlv)) wiz1.deliver_by = String(dlv.value || '');
       const _on = modeSeg && modeSeg.querySelector('.dz-s2b.on');
       if (_on && _on.dataset && _on.dataset.v) wiz1.mode = _on.dataset.v;
     } catch (e) { }
@@ -15318,12 +15323,18 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const snapshot = () => {
     try { const _c = _captureFields(); for (const _k of Object.keys(_c)) { const _v = _c[_k]; if (_v !== '' && _v != null) wizModel[_k] = String(_v); } } catch (e) { }   // الموديل قبل أي تنقّل
     PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
+  // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY (٢ يناير ٢٠٢٧): قراءة حقل خطوة ١. الحقل المعروض في الشاشة هو المصدر
+  //   (وفاضي يعني فاضي)، والموديل بديل بس لما الخطوة مش مركّبة — عشان الفحص النهائي من خطوة ٦ يفضل شغال.
+  const wiz1Val = (nm, el) => {
+    try { const q = document.querySelector('[name="' + nm + '"]'); if (q) return String(_pickVal(q) || ''); } catch (e) { }
+    return String((el && _pickVal(el)) || (wiz1 && wiz1[nm]) || '');
+  };
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
-      if (!(domVal('deliver_by', dlv) || wiz1.deliver_by)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
-      if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate) || wiz1.pickup_date, _pt = domVal('pickup_time', ptime) || wiz1.pickup_time; if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); else if (isoDate(_pd) < todayISO()) miss.push('تاريخ التحميل في الماضي'); if (!_pt) miss.push('وقت التحميل'); }   // REQ-NEW-03: الحقل كان بيقول «مش قبل النهارده» ومفيش منع فعلي
-      if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
+      if (!wiz1Val('deliver_by', dlv)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY: الشاشة قبل الموديل
+      if (mode.value === 'حجز مسبق') { const _pd = wiz1Val('pickup_date', pdate), _pt = wiz1Val('pickup_time', ptime); if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); else if (isoDate(_pd) < todayISO()) miss.push('تاريخ التحميل في الماضي'); if (!_pt) miss.push('وقت التحميل'); }   // REQ-NEW-03: الحقل كان بيقول «مش قبل النهارده» ومفيش منع فعلي
+      { const _pd2 = wiz1Val('pickup_date', pdate), _dl2 = wiz1Val('deliver_by', dlv); if (mode.value === 'حجز مسبق' && _pd2 && _dl2 && isoDate(_pd2) && isoDate(_dl2) && isoDate(_dl2) < isoDate(_pd2)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل'); }
       // TRIP-VS-TRUCK-SPLIT: كل حقل بيتقال باسمه — «نوع النقل» مش «نوع الشاحنة».
       if (!String(domV('trip_type', w.trip_type) || '').trim()) miss.push('نوع النقل');
       if (!String(domV('truck_type', w.truck_type) || '').trim()) miss.push('نوع الشاحنة');
@@ -15543,7 +15554,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     ];
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
-  const syncDates = () => { wiz1Read(); try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
+  const syncDates = () => { wiz1Read(); try { const _cp1 = (nm, el) => { const q = document.querySelector('[name="' + nm + '"]'); if (!q) return; try { el.value = String(q.value || ''); } catch (e) { } }; _cp1('deliver_by', dlv); _cp1('pickup_date', pdate); _cp1('pickup_time', ptime); } catch (e) { } };   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY: المسح بيتزامن كمان، مش القيمة بس
   const next = async () => {
     syncDates();
     const miss = stepMissing(step);
