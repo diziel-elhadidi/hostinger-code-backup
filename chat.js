@@ -747,7 +747,7 @@ async function route(ctx) {
     //   والأوبريشن/الستاف لسه بيكتبوا (ممكن يكون فيه نزاع أو مستند مطلوب بعد الإقفال).
     if (CLOSED_STATES.indexOf(String(o.status || '')) >= 0 && ['ops', 'staff', 'sales'].indexOf(who.role) < 0) {
       try { D.audit(u.username, 'chat_send_closed_trip_denied', 'operations', o.code, { role: who.role, status: o.status }); } catch (e) { }
-      throw bad('المحادثة اتقفلت مع النقلة (' + o.status + '). لو محتاج تكلم التشغيل، استخدم مركز خدمة العملاء.');
+      throw bad('المحادثة اتقفلت مع النقلة (' + o.status + '). لو يحتاج تكلم التشغيل، استخدم مركز خدمة العملاء.');
     }
     let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
     const raw = String(b.body || '');

@@ -318,7 +318,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (d.policy.review_code) {
       var bClr = el('button', { class: 'btn danger sm' }, 'مسح الكود');
       bClr.onclick = function () {
-        ask({ title: 'مسح كود المراجعة', desc: 'بعد المسح الحسابات التجريبية بتدخل بكلمة المرور بس.', password: true, ok: 'امسح', danger: true })
+        ask({ title: 'مسح كود المراجعة', desc: 'بعد المسح الحسابات التجريبية بتدخل بكلمة المرور فقط.', password: true, ok: 'امسح', danger: true })
           .then(function (v) { if (!v) return; api('twofa-admin/review-code', { method: 'POST', body: { account_password: v.account_password, code: '' } }).then(function () { toast('اتمسح'); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
       };
       rr.appendChild(bClr);

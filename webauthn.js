@@ -83,7 +83,7 @@ async function registerBegin(ctx, D) {
 async function registerFinish(ctx, D) {
   const { send, readBody, HttpErr, req, ip } = ctx;
   const u = ctx.user && ctx.user();
-  if (!u) throw new HttpErr(401, 'الجلسة انتهت. سجّل دخول بكلمة المرور وجرّب تاني.');
+  if (!u) throw new HttpErr(401, 'الجلسة انتهت. سجّل دخول بكلمة المرور وجرّب مرة أخرى.');
   ensure(D);
   const b = await readBody(req, 20000);
   const st = takeChallenge(D, 'reg:' + u.id, 'reg');

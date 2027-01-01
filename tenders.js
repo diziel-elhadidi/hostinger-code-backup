@@ -244,7 +244,7 @@ function nextContractCode() {
   return pre + String(n + 1).padStart(4, '0');
 }
 function convert(t, b, u, bad) {
-  if (String(t.status) !== 'فايزة') throw bad('التحويل لعقد وطلبات بعد الفوز بس (الحالة الحالية: ' + t.status + ')');
+  if (String(t.status) !== 'فايزة') throw bad('التحويل لعقد وطلبات بعد الفوز فقط (الحالة الحالية: ' + t.status + ')');
   if (t.contract) { const oc = D.db.prepare('SELECT * FROM open_contracts WHERE code=?').get(t.contract); return { ok: true, already: true, contract: t.contract, contract_row: oc || null }; }
   if (!t.issuer_party) throw bad('اربط الجهة بعميل مسجّل الأول (حقل «الجهة كعميل مسجّل») — العقد والطلبات بتتفتح على العميل');
   const cl = D.db.prepare('SELECT code,name,type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(t.issuer_party);

@@ -145,7 +145,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const b = await readBody(req); checkPw(b);
       const name = clip(b.name, 80); if (name.length < 2) throw bad('اكتب اسم للمفتاح (النظام أو العميل).');
       const party = clip(b.party, 20); const prow = party ? D.getRow('parties', party) : null;
-      if (!prow) throw bad('اختار شركة (طرف) موجودة — المفتاح يشوف بياناتها بس.');
+      if (!prow) throw bad('اختر شركة (طرف) موجودة — المفتاح يشوف بياناتها فقط.');
       const side = b.side === 'supplier' ? 'supplier' : 'client';
       const scopes = (Array.isArray(b.scopes) ? b.scopes : []).filter(s => SCOPES.includes(s));
       if (!scopes.length) throw bad('اختار صلاحية واحدة على الأقل.');

@@ -1055,7 +1055,7 @@
    "src": "error"
   },
   "err.0209": {
-   "ar": "رفع مستندات السائق محتاج صلاحية المالك أو الأسطول.",
+   "ar": "رفع مستندات السائق تحتاج صلاحية المالك أو الأسطول.",
    "en": "Uploading driver documents needs the owner or fleet permission.",
    "src": "error"
   },
@@ -1420,12 +1420,12 @@
    "src": "error"
   },
   "err.0282": {
-   "ar": "عدد النقلات المتوقع شهريًا لازم يكون رقم من ١ لـ٥٠٠",
+   "ar": "عدد النقلات المتوقع شهريًا يجب أن يكون رقم من ١ لـ٥٠٠",
    "en": "Expected trips per month must be a number from 1 to 500",
    "src": "error"
   },
   "err.0283": {
-   "ar": "مدة الإخطار المفضّلة بالأيام لازم تكون من ٠ لـ٣٦٥",
+   "ar": "مدة الإخطار المفضّلة بالأيام يجب أن تكون من ٠ لـ٣٦٥",
    "en": "Preferred notice period in days must be from 0 to 365",
    "src": "error"
   },
@@ -2911,7 +2911,7 @@
    "src": "ui"
   },
   "ui.0141": {
-   "ar": "اختار مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل",
+   "ar": "اختر مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل",
    "en": "Choose (Converted to client) after saving the lead",
    "src": "ui"
   },
@@ -20599,7 +20599,7 @@
    "src": "ui"
   },
   "ui.3682": {
-   "ar": "سعر العرض اتغيّر. راجع السعر الجديد واختار تاني.",
+   "ar": "سعر العرض اتغيّر. راجع السعر الجديد واختر مرة أخرى.",
    "en": "The offer price changed. Check the new price and choose again.",
    "src": "ui"
   },
@@ -20684,7 +20684,7 @@
    "src": "ui"
   },
   "ui.3699": {
-   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني.",
+   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر آخر.",
    "en": "If you enter it, the supplier accepts, rejects or proposes another price.",
    "src": "ui"
   },
@@ -34751,7 +34751,7 @@
    "src": "error"
   },
   "err.0697": {
-   "ar": "أساس المطابقة لازم يكون: وزن أو وحدات أو الاتنين",
+   "ar": "أساس المطابقة يجب أن يكون: وزن أو وحدات أو الاتنين",
    "en": "The matching basis must be: weight, units, or both",
    "src": "error"
   },
@@ -35051,7 +35051,7 @@
    "src": "error"
   },
   "err.0757": {
-   "ar": "اختار شركة (طرف) موجودة — المفتاح يشوف بياناتها بس.",
+   "ar": "اختر شركة (طرف) موجودة — المفتاح يشوف بياناتها فقط.",
    "en": "Choose an existing company (party) — the key sees its data only.",
    "src": "error"
   },
@@ -36541,7 +36541,7 @@
    "src": "error"
   },
   "err.1059": {
-   "ar": "الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200",
+   "ar": "الحمولة (طن): يجب أن تكون أكبر من صفر ولا تزيد عن 200",
    "en": "Load (tons): must be greater than zero and not more than 200",
    "src": "error"
   },
@@ -38451,7 +38451,7 @@
    "src": "error"
   },
   "err.1449": {
-   "ar": "تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.",
+   "ar": "تعذر ختم المستند. حاول مرة أخرى، ولو تكرر بلّغ الإدارة.",
    "en": "The document could not be sealed. Try again, and if it repeats, notify management.",
    "src": "error"
   },
@@ -39021,7 +39021,7 @@
    "src": "error"
   },
   "err.1563": {
-   "ar": "رحلة «تم التسليم» لازم يكون عليها تاريخ تسليم صحيح",
+   "ar": "رحلة «تم التسليم» يجب أن يكون عليها تاريخ تسليم صحيح",
    "en": "A «Delivered» trip must carry a valid delivery date",
    "src": "error"
   },
@@ -40411,7 +40411,7 @@
    "src": "error"
   },
   "err.1841": {
-   "ar": "مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)",
+   "ar": "مجموع جدول السداد يجب أن ١٠٠٪ (حجز + تحميل + تفريغ)",
    "en": "The payment schedule must total 100% (booking + loading + unloading)",
    "src": "error"
   },
@@ -50976,7 +50976,7 @@
    "src": "ui"
   },
   "ui.8056": {
-   "ar": "بعد المسح الحسابات التجريبية بتدخل بكلمة المرور بس.",
+   "ar": "بعد المسح الحسابات التجريبية بتدخل بكلمة المرور فقط.",
    "en": "After clearing, demo accounts sign in with the password only.",
    "src": "ui"
   },
@@ -62389,7 +62389,7 @@
    "src": "ui"
   },
   "ui.10379": {
-   "ar": "تنزيل ملف فيه بيانات حسابك وطلباتك وأسماء مستنداتك",
+   "ar": "تنزيل ملف توجد بيانات حسابك وطلباتك وأسماء مستنداتك",
    "en": "Download a file with your account data, requests and document names",
    "src": "ui"
   },
@@ -75174,7 +75174,7 @@
    "src": "ui"
   },
   "ui.80031": {
-   "ar": "هذا الإيميل مستخدم على حساب آخر. اكتب إيميل تاني.",
+   "ar": "هذا الإيميل مستخدم على حساب آخر. اكتب إيميل آخر.",
    "en": "This email is used on another account. Enter a different email.",
    "src": "ui"
   },
@@ -89504,7 +89504,7 @@
    "src": "ui"
   },
   "ui.92235": {
-   "ar": "🔒 المستند اتقفل مؤقتًا — الرجوع للنافذة يفتحه تاني.",
+   "ar": "🔒 المستند اتقفل مؤقتًا — الرجوع للنافذة يفتحه آخر.",
    "en": "🔒 The document was locked temporarily — returning to the window opens it again.",
    "src": "ui"
   },
@@ -89644,7 +89644,7 @@
    "src": "ui"
   },
   "ui.92263": {
-   "ar": "). لو محتاج تكلم التشغيل، استخدم مركز خدمة العملاء.",
+   "ar": "). لو يحتاج تكلم التشغيل، استخدم مركز خدمة العملاء.",
    "en": "). If you need to speak to operations, use the customer service centre.",
    "src": "ui"
   },
@@ -90659,7 +90659,7 @@
    "src": "ui"
   },
   "ui.92466": {
-   "ar": "نسبة مزود الخدمة لازم تكون أكبر من صفر وأقل من ١٠٠",
+   "ar": "نسبة مزود الخدمة يجب أن تكون أكبر من صفر وأقل من ١٠٠",
    "en": "The service provider percentage must be greater than zero and less than 100",
    "src": "ui"
   },
@@ -91210,7 +91210,7 @@
    "en": "Tax account debit"
   },
   "ui.92600": {
-   "ar": "سويتش الضريبة لازم يكون «نعم» أو «لا» — القيمة «",
+   "ar": "سويتش الضريبة يجب أن يكون «نعم» أو «لا» — القيمة «",
    "en": "The tax switch must be \"Yes\" or \"No\" — the value \""
   },
   "ui.92601": {
@@ -93083,7 +93083,7 @@
    "src": "ui"
   },
   "ui.92974": {
-   "ar": "القيمة المتبقية لازم تكون من صفر لأقل من التكلفة",
+   "ar": "القيمة المتبقية يجب أن تكون من صفر لأقل من التكلفة",
    "en": "The residual value must be from zero to less than the cost",
    "src": "ui"
   },
@@ -94268,7 +94268,7 @@
    "src": "ui"
   },
   "ui.93211": {
-   "ar": "«بدون تأمين» محتاج إقرار مسؤولية صريح منك (ack).",
+   "ar": "«بدون تأمين» يحتاج إقرار مسؤولية صريح منك (ack).",
    "en": "«Uninsured» needs an explicit liability acknowledgement from you (ack).",
    "src": "ui"
   },
