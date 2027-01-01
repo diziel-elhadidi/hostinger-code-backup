@@ -67,22 +67,24 @@ D.setSetting('commission_pct', 0.20);
 D.setSetting('commission_base', 'client');
 const sClient = PL.splitPrice(100000, 'single', 80000, 0);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين (الباقي) — الأساس مابيغيّرش الرقم
-ok(r2(sClient.dizel_take) === 8000, '(٢) صافي ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مالك ٨٠٬٠٠٠ − تأمين ١٣٬٠٠٠ − وكيل ٢٬٠٠٠ = ٨٬٠٠٠', r2(sClient.dizel_take));
+// PRICELAYER-AGENT-BASE — **قرار محمد ١ يناير ٢٠٢٧**: الوكيل ٢٪ × نصيب العربية (٨٠٬٠٠٠) = ١٬٦٠٠،
+//   والفرق ٤٠٠ بيروح ديزل ⇒ (١٠٠٬٠٠٠ + ٣٬٠٠٠) − ٨٠٬٠٠٠ − ١٣٬٠٠٠ − ١٬٦٠٠ = ٨٬٤٠٠.
+ok(r2(sClient.dizel_take) === 8400, '(٢) صافي ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مالك ٨٠٬٠٠٠ − تأمين ١٣٬٠٠٠ − وكيل ١٬٦٠٠ = ٨٬٤٠٠', r2(sClient.dizel_take));
 ok(sClient.comm_base_kind === 'b-owner-80', '(٢) نوع الوعاء مسجّل b-owner-80', sClient.comm_base_kind);
 
 const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
-ok(r2(sSupplier.dizel_take) === 8000, '(٢) نفس الرقم مهما كان الأساس — ديزل باقي (٨٬٠٠٠)', r2(sSupplier.dizel_take));
+ok(r2(sSupplier.dizel_take) === 8400, '(٢) نفس الرقم مهما كان الأساس — ديزل باقي (٨٬٤٠٠)', r2(sSupplier.dizel_take));
 ok(sSupplier.comm_base_kind === 'b-owner-80', '(٢) نوع الوعاء مسجّل b-owner-80 (الأساس مابقاش بيغيّر القسمة)', sSupplier.comm_base_kind);
 
 const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
 // ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): «القسط المكتوب يكسب» — القسط ٥٬٠٠٠ بيلغي ١٣٪ × ٨٠٬٠٠٠ (١٠٬٤٠٠).
 // ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمين مكتوب ٥٬٠٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١٦٬٤٠٠.
-ok(r2(sIns.dizel_take) === 16000, '(٢) القسط المكتوب ٥٬٠٠٠ يكسب ⇒ صافي ديزل ١٦٬٠٠٠', r2(sIns.dizel_take));
+ok(r2(sIns.dizel_take) === 16400, '(٢) القسط المكتوب ٥٬٠٠٠ يكسب ⇒ صافي ديزل ١٦٬٤٠٠', r2(sIns.dizel_take));
 ok(r2(sIns.insurance_reserved) === 5000, '(٢) والتأمين المحجوز ٥٬٠٠٠ (مش ١٣٪ ١٠٬٤٠٠)', r2(sIns.insurance_reserved));
 
 const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
 // قاعدة ٢٨ ديسمبر (main ٣:٣٢م): العمولة باقي ⇒ ١٨٬٠٠٠ مهما كان الأساس
-ok(r2(sNoCost.dizel_take) === 8000, '(٢) من غير سعر مورد: صافي ديزل ٨٬٠٠٠', r2(sNoCost.dizel_take));
+ok(r2(sNoCost.dizel_take) === 8400, '(٢) من غير سعر مورد: صافي ديزل ٨٬٤٠٠', r2(sNoCost.dizel_take));
 
 D.setSetting('commission_base', 'client');
 

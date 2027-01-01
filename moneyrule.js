@@ -121,9 +121,14 @@ function build(ownerPrice, opts) {
   }
 
   const owner = r2(P);
-  const agentShare = r2(B * c.agent);
+  // PRICELAYER-AGENT-BASE — **قرار محمد ١ يناير ٢٠٢٧**: عمولة الوكيل = ٢٪ × **نصيب العربية** (مش الأساس)،
+  //   والفرق بيروح صافي ديزل. مثاله هو: ناولون ١٠٬٠٠٠ / عربية ٨٬٠٠٠ ⇒ الوكيل ١٦٠ بدل ٢٠٠، وصافي ديزل +٤٠.
+  //   سطر العميل ما بيتغيّرش (١٠٣٪ في الحالتين) لأن الفرق بيروح لديزل مش للعميل.
+  const agentLine = r2(B * c.agent);                  // المرجع القديم: ٢٪ × الأساس
+  const agentShare = r2(owner * c.agent);             // المعتمد: ٢٪ × نصيب العربية
+  const _agentToDiesel = r2(agentLine - agentShare);  // الفرق بيروح صافي ديزل
   // قرار محمد ٣١ ديسمبر ٢٠٢٦ (322895746): من غير وكيل، نصيبه **بيتحول لديزل** وسعر العميل ما بينزلش.
-  const dieselTotal = r2(B * c.diesel + (hasAgent ? 0 : agentShare));   // اللي ديزل بتقبضه (فيه الإداري)
+  const dieselTotal = r2(B * c.diesel + (hasAgent ? _agentToDiesel : agentLine));   // اللي ديزل بتقبضه (فيه الإداري)
   const admin = r2(B * c.admin);                              // جزء من اللي ديزل بتقبضه
   const commissionNet = r2(dieselTotal - admin);              // العمولة الصافية (فيها نصيب الوكيل لو مفيش وكيل)
   const agent = hasAgent ? agentShare : 0;
@@ -199,7 +204,8 @@ function split(clientPrice, ownerPrice, opts) {
   //   وسعر المورد المسجّل **بيان مرجعي مش مبلغ الصرف**. الكومنت المتضاد ده هو اللي ولّد خلاف
   //   split-order-1228. التأمين والوكيل بيتخصموا من إجمالي ديزل، مش بيتضافوا على العميل.
   const insuranceReserve = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(T * c.ins_reserve));
-  const agent = hasAgent ? r2(T * c.agent) : 0;
+  // PRICELAYER-AGENT-BASE — **قرار محمد ١ يناير ٢٠٢٧**: الوكيل ٢٪ × نصيب العربية، والفرق بيروح صافي ديزل.
+  const agent = hasAgent ? r2(r2(T * c.owner) * c.agent) : 0;
   // ٣١ ديسمبر ٢٠٢٦ (انحدار p7): الإداري بيتحسب على الوعاء المسجّل على النقلة (السعر − الإضافات)
   //   لو اتبعت `adminBase`. من غيره: B زي ما هو — مفيش تغيير في أي رقم قائم.
   // ٣١ ديسمبر ٢٠٢٦ (ADMIN-BASE-B): أساس الإداري هو الأساس B (سعر المالك) — مش السعر اللي جاي.
