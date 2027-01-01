@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94966,
+   "ui": 95062,
    "enum": 1
   },
   "counts": {
-   "total": 20564,
+   "total": 20660,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -102716,6 +102716,390 @@
    "ar": "الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.",
    "en": "The agent requests on their terms: commission on completed trips, and no credit on their request.",
    "src": "ui"
+  },
+  "ui.94966": {
+   "ar": "اختر العربية",
+   "en": "Choose the truck"
+  },
+  "ui.94967": {
+   "ar": "استبدال للمرفق #",
+   "en": "Replacement for attachment #"
+  },
+  "ui.94968": {
+   "ar": "الواتساب مع السواق من بوابة العميل فقط",
+   "en": "WhatsApp with the driver is only available from the client portal"
+  },
+  "ui.94969": {
+   "ar": "بانتظار التفعيل",
+   "en": "Awaiting activation"
+  },
+  "ui.94970": {
+   "ar": "بانتظار التنفيذ",
+   "en": "Awaiting execution"
+  },
+  "ui.94971": {
+   "ar": "بانتظار الربط",
+   "en": "Awaiting linking"
+  },
+  "ui.94972": {
+   "ar": "بدل العميل — موظف عند العميل مسؤول عن التشغيل",
+   "en": "Client delegate — a staff member at the client responsible for operations"
+  },
+  "ui.94973": {
+   "ar": "بدون سقف محدد",
+   "en": "No set cap"
+  },
+  "ui.94974": {
+   "ar": "بعض النقلات ليها بوليصة",
+   "en": "Some trips have a bill of lading"
+  },
+  "ui.94975": {
+   "ar": "بلاغ على مرحلة",
+   "en": "A report on a stage"
+  },
+  "ui.94976": {
+   "ar": "بند 460: سجل مالك-سائق اتفتح من البوابة — محتاج تحقق الإدارة من رخصة القيادة والرقم القومي قبل أي اعتماد (لا يوجد اعتماد ذاتي)",
+   "en": "Item 460: an owner-driver record was opened from the portal — management must verify the driving licence and national ID before any approval (there is no self-approval)"
+  },
+  "ui.94977": {
+   "ar": "بند 460: محتاج تحقق الإدارة",
+   "en": "Item 460: needs management verification"
+  },
+  "ui.94978": {
+   "ar": "تأمين المركبة",
+   "en": "Vehicle insurance"
+  },
+  "ui.94979": {
+   "ar": "تاريخ الانتهاء غير مسجل",
+   "en": "Expiry date not recorded"
+  },
+  "ui.94980": {
+   "ar": "تبليغ تغيير عربية",
+   "en": "Report a truck change"
+  },
+  "ui.94981": {
+   "ar": "تحويلة مرفوضة",
+   "en": "Transfer rejected"
+  },
+  "ui.94982": {
+   "ar": "تحويلة معتمدة",
+   "en": "Transfer approved"
+  },
+  "ui.94983": {
+   "ar": "ترخيص المركبة",
+   "en": "Vehicle licence"
+  },
+  "ui.94984": {
+   "ar": "تصاريح الدخول من حساب العميل فقط",
+   "en": "Entry permits are only available from the client account"
+  },
+  "ui.94985": {
+   "ar": "تطبيق (وكيل)",
+   "en": "App (agent)"
+  },
+  "ui.94986": {
+   "ar": "تعديل العميل للطلب قبل الموافقة",
+   "en": "Client edit of the request before approval"
+  },
+  "ui.94987": {
+   "ar": "تعذر تحميل بيانات البوليصة الآن — حاول تاني أو كلّم ديزل. (مفيش بوليصة ناقصة اتعملت)",
+   "en": "Could not load the bill of lading data now — try again or contact Diziel. (no missing bill of lading was created)"
+  },
+  "ui.94988": {
+   "ar": "تعذر فتح البوليصة",
+   "en": "Could not open the bill of lading"
+  },
+  "ui.94989": {
+   "ar": "تغيير العربية أو السواق ممنوع إلا بسبب مسجّل (عطل · حادث · عربية خرجت من الخدمة). اكتب السبب.",
+   "en": "Changing the truck or driver is not allowed unless a reason is recorded (breakdown · accident · truck out of service). Write the reason."
+  },
+  "ui.94990": {
+   "ar": "تغيير عربية في نقلتك",
+   "en": "A truck change on your trip"
+  },
+  "ui.94991": {
+   "ar": "تم قبول طلب الربط",
+   "en": "The linking request was accepted"
+  },
+  "ui.94992": {
+   "ar": "حاملة سيارات",
+   "en": "Car carrier"
+  },
+  "ui.94993": {
+   "ar": "حجم الملف كبير — الحد ١٠ ميجا",
+   "en": "File too large — the limit is 10 MB"
+  },
+  "ui.94994": {
+   "ar": "حد هذا النوع غير مسجل، راجع الحمولة مع فريق ديزل",
+   "en": "The limit for this type is not recorded; review the load with the Diziel team"
+  },
+  "ui.94995": {
+   "ar": "حدد موقعك (lat/lng) صح",
+   "en": "Set your location (lat/lng) correctly"
+  },
+  "ui.94996": {
+   "ar": "حسابك ليس لديه صلاحية طلب تحويلة. تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Your account does not have permission to request a transfer. Contact the authorized person in your organization."
+  },
+  "ui.94997": {
+   "ar": "حسابك مربوط بالفعل — مفيش حاجة تتربط.",
+   "en": "Your account is already linked — there is nothing to link."
+  },
+  "ui.94998": {
+   "ar": "حق صاحب العربية مقفول بصفر",
+   "en": "The truck owner's share is locked at zero"
+  },
+  "ui.94999": {
+   "ar": "خدمة التقسيط لكل كيان لسه مقفولة — هتتفتح لما الإدارة تشغّلها من الإعدادات.",
+   "en": "The instalment service for each entity is still closed — it opens when management enables it in settings."
+  },
+  "ui.95000": {
+   "ar": "خط مستقيم بين موقعك وموقع العربية — مش مسافة طريق",
+   "en": "Straight line between your location and the truck's location — not road distance"
+  },
+  "ui.95001": {
+   "ar": "داخل حد الحمولة",
+   "en": "Within the load limit"
+  },
+  "ui.95002": {
+   "ar": "دفتر الأماكن والعناوين للعملاء وأصحاب العربيات فقط",
+   "en": "The places and addresses book is for clients and truck owners only"
+  },
+  "ui.95003": {
+   "ar": "دليل مزودي الخدمة لأصحاب العربيات والموردين فقط",
+   "en": "The service provider directory is for truck owners and suppliers only"
+  },
+  "ui.95004": {
+   "ar": "رفع من البوابة",
+   "en": "Uploaded from the portal"
+  },
+  "ui.95005": {
+   "ar": "رقم الحاوية (container_no) يجب أن يكون 4 إلى 20 حرفًا/رقمًا إنجليزيًا مثل MSKU1234567. اكتبه وأرسل مرة أخرى.",
+   "en": "The container number (container_no) must be 4 to 20 English letters/digits, such as MSKU1234567. Enter it and send again."
+  },
+  "ui.95006": {
+   "ar": "رقم الشركة غير مسجل في الإعدادات",
+   "en": "The company number is not recorded in settings"
+  },
+  "ui.95007": {
+   "ar": "سجل التدقيق في لوحة الوكيل والمالك فقط",
+   "en": "The audit log is only in the agent and owner dashboard"
+  },
+  "ui.95008": {
+   "ar": "سجل التدقيق للمفوَّض والمحاسب والمراجع",
+   "en": "The audit log is for the authorized person, accountant and auditor"
+  },
+  "ui.95009": {
+   "ar": "سقف المصروف يحدده صاحب العربية نفسه. والمورد لا يحدد السقف.",
+   "en": "The expense cap is set by the truck owner himself. The supplier does not set the cap."
+  },
+  "ui.95010": {
+   "ar": "شروط السداد بتتحدد من ديزل",
+   "en": "Payment terms are set by Diziel"
+  },
+  "ui.95011": {
+   "ar": "شروط السداد محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Payment terms need the «Accounts and pricing» permission. Contact the authorized person in your organization."
+  },
+  "ui.95012": {
+   "ar": "صورة من العميل مع البلاغ",
+   "en": "A photo from the client with the report"
+  },
+  "ui.95013": {
+   "ar": "طلب البحث من حساب العميل أو الوكيل فقط",
+   "en": "Search requests are only available from the client or agent account"
+  },
+  "ui.95014": {
+   "ar": "طلب تعديل بنود عقد #",
+   "en": "Request to amend contract terms #"
+  },
+  "ui.95015": {
+   "ar": "طلب حذف من التطبيق — الحساب فضل شغال لحد التنفيذ",
+   "en": "Deletion requested from the app — the account stays active until it is executed"
+  },
+  "ui.95016": {
+   "ar": "طلب ربط حساب طرف",
+   "en": "Request to link a party account"
+  },
+  "ui.95017": {
+   "ar": "طلبات الربط لأصحاب الشاحنات فقط",
+   "en": "Linking requests are for truck owners only"
+  },
+  "ui.95018": {
+   "ar": "طلبات متعددة جديدة محتاج تسعير",
+   "en": "Multiple new requests need pricing"
+  },
+  "ui.95019": {
+   "ar": "عقد مفتوح جديد — طلب عرض",
+   "en": "New open contract — request a quote"
+  },
+  "ui.95020": {
+   "ar": "فاتورة مصروف من البوابة",
+   "en": "Expense invoice from the portal"
+  },
+  "ui.95021": {
+   "ar": "فاكهه وخضروات",
+   "en": "Fruit and vegetables"
+  },
+  "ui.95022": {
+   "ar": "فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط",
+   "en": "Opening requests is only available from the client, agent or owner account"
+  },
+  "ui.95023": {
+   "ar": "فترة الإلغاء الذاتي انتهت. أرسل لنا على واتساب وسنلغيه لك.",
+   "en": "The self-cancellation window has ended. Message us on WhatsApp and we will cancel it for you."
+  },
+  "ui.95024": {
+   "ar": "فرق التحويلة",
+   "en": "Transfer difference"
+  },
+  "ui.95025": {
+   "ar": "كل البوالص ملغية",
+   "en": "All bills of lading are cancelled"
+  },
+  "ui.95026": {
+   "ar": "كل النقلات ليها بوليصة سارية",
+   "en": "All trips have a valid bill of lading"
+  },
+  "ui.95027": {
+   "ar": "كود على الإيميل",
+   "en": "Code by email"
+  },
+  "ui.95028": {
+   "ar": "لا صلاحية لرؤية تليفون السائق على حسابك",
+   "en": "Your account does not have permission to see the driver's phone"
+  },
+  "ui.95029": {
+   "ar": "لا يوجد سجل سائق مربوط بحسابك",
+   "en": "No driver record is linked to your account"
+  },
+  "ui.95030": {
+   "ar": "لازم توافق على السعر قبل إرسال الطلب — علّم على «أوافق على السعر الاسترشادي» في خطوة التسعير.",
+   "en": "You must accept the price before sending the request — tick «I accept the indicative price» in the pricing step."
+  },
+  "ui.95031": {
+   "ar": "لازم توافق على شروط الدفع قبل إرسال الطلب — علّم على «أوافق على شروط الدفع» في خطوة المراجعة.",
+   "en": "You must accept the payment terms before sending the request — tick «I accept the payment terms» in the review step."
+  },
+  "ui.95032": {
+   "ar": "لسه ما بدأتش",
+   "en": "Not started yet"
+  },
+  "ui.95033": {
+   "ar": "ماركة السيارة",
+   "en": "Car make"
+  },
+  "ui.95034": {
+   "ar": "ماركة المقطورة",
+   "en": "Trailer make"
+  },
+  "ui.95035": {
+   "ar": "مرتبط تلقائي",
+   "en": "Linked automatically"
+  },
+  "ui.95036": {
+   "ar": "مرفقات الطلب",
+   "en": "Request attachments"
+  },
+  "ui.95037": {
+   "ar": "مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير",
+   "en": "Actual distance driven (odometer) — not the pricing distance"
+  },
+  "ui.95038": {
+   "ar": "مستندات السواق لأصحاب العربيات فقط",
+   "en": "Driver documents are for truck owners only"
+  },
+  "ui.95039": {
+   "ar": "مستنية موافقة العميل",
+   "en": "Awaiting client approval"
+  },
+  "ui.95040": {
+   "ar": "مش مسودة — الطلب المرسل مايتمسحش.",
+   "en": "Not a draft — a sent request cannot be deleted."
+  },
+  "ui.95041": {
+   "ar": "مشمع جلد للشتا",
+   "en": "Leather tarpaulin for winter"
+  },
+  "ui.95042": {
+   "ar": "مشمع عادي اجباري",
+   "en": "Standard tarpaulin (mandatory)"
+  },
+  "ui.95043": {
+   "ar": "مقفولة بموافقة العميل",
+   "en": "Locked with client approval"
+  },
+  "ui.95044": {
+   "ar": "ملف السواق لأصحاب العربيات فقط",
+   "en": "The driver file is for truck owners only"
+  },
+  "ui.95045": {
+   "ar": "من تطبيق العميل",
+   "en": "From the client app"
+  },
+  "ui.95046": {
+   "ar": "منظفات وزيوت",
+   "en": "Cleaning products and oils"
+  },
+  "ui.95047": {
+   "ar": "مهام الشريك لأصحاب العربيات والموردين فقط",
+   "en": "Partner tasks are for truck owners and suppliers only"
+  },
+  "ui.95048": {
+   "ar": "مواد بترولية",
+   "en": "Petroleum products"
+  },
+  "ui.95049": {
+   "ar": "مواد غذائية معبئة",
+   "en": "Packed food products"
+  },
+  "ui.95050": {
+   "ar": "مواد محجرية سائبة",
+   "en": "Bulk quarry materials"
+  },
+  "ui.95051": {
+   "ar": "موافقة المالك من حساب المورد أو المالك فقط",
+   "en": "Owner approval is only available from the supplier or owner account"
+  },
+  "ui.95052": {
+   "ar": "موافقتك على السيارة مسجلة بالفعل",
+   "en": "Your approval of the vehicle is already recorded"
+  },
+  "ui.95053": {
+   "ar": "نسخة قديمة مستبدلة",
+   "en": "An old version was replaced"
+  },
+  "ui.95054": {
+   "ar": "نوع الشاحنة غير صالح",
+   "en": "Invalid truck type"
+  },
+  "ui.95055": {
+   "ar": "هذا السواق ليس على حسابك",
+   "en": "This driver is not on your account"
+  },
+  "ui.95056": {
+   "ar": "هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.",
+   "en": "This request has reached the agreement stage, so it cannot be cancelled from the app. We recorded your request and sent it to operations; they will contact you with the amount due before cancelling."
+  },
+  "ui.95057": {
+   "ar": "هذه العربية ليست على حسابك",
+   "en": "This truck is not on your account"
+  },
+  "ui.95058": {
+   "ar": "وحدة الوقود ومصروفات العربيات لحسابات الملاك والموردين.",
+   "en": "The fuel unit and truck expenses are for owner and supplier accounts."
+  },
+  "ui.95059": {
+   "ar": "وضع السائق لأصحاب الشاحنات فقط",
+   "en": "Driver mode is for truck owners only"
+  },
+  "ui.95060": {
+   "ar": "وضع السائق لحسابات البوابة فقط",
+   "en": "Driver mode is for portal accounts only"
+  },
+  "ui.95061": {
+   "ar": "يوجد رابط دفع شغال على هذه المرحلة — أكمله بدل فتح رابط جديد.",
+   "en": "There is an active payment link on this stage — complete it instead of opening a new link."
   }
  }
 }
