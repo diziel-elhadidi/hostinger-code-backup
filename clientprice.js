@@ -219,7 +219,11 @@ function buildPrice(input, ctx) {
     //   العمولة = P − العربية − الوكيل − التأمين = الباقي اللي ديزل بتاخده. الـ١٨٪ **مش أساس** على المسار ده.
     //   بيستخدمه: ownerBase (حالة price_minus_commission) · dizelAndAgent · وعاء الضريبة لما الأساس «عمولة» ·
     //   حجز العمولة (commissionhold) · حصص الشركاء اللي بتقرا commission_amt.
-    commission = +(beforeAdmin - (+supplier || 0) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
+    // ١ يناير ٢٠٢٧ (قرار main): مفيش سعر مورد ⇒ العمولة **null** مش رقم. الباقي كان بيطلع كل سعر العميل
+    //   (٦٠٬٢٧٠ من ٦١٬٥٠٠) — ورقم زي ده بيدخل الضريبة والحصص كأنه عمولة حقيقية.
+    commission = supplier > 0
+      ? +(beforeAdmin - supplier - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2)
+      : null;
     commRate = rate;
     // ٢٩ ديسمبر ٢٠٢٦: سعر متفق عليه بالفعل مايتغيّرش — بس بنقيسه على القاعدة ونعلّم الفرق للمراجعة
     try {
@@ -269,7 +273,8 @@ function buildPrice(input, ctx) {
   }
 
   // نصيب المالك — قرار محمد 282143390: سعر المورد بالظبط، وأي مكوّن «على المالك» بيتخصم منه
-  const ownerBase = ownerShare === 'supplier_price' ? +supplier.toFixed(2) : +(beforeAdmin - commission).toFixed(2);
+  // عمولة null (ناقص سعر مورد) ⇒ مفيش خصم عمولة من نصيب المالك — مايتحسبش على صفر مضلِّل
+  const ownerBase = ownerShare === 'supplier_price' ? +supplier.toFixed(2) : (commission == null ? +beforeAdmin.toFixed(2) : +(beforeAdmin - commission).toFixed(2));
   const ownerTake = +Math.max(0, ownerBase - ownerBorne).toFixed(2);
   // الباقي لديزل والوكيل = اللي قبل الضريبة − المالك − التأمين (تمرير لشركة التأمين) − اللي ديزل متحمّلة
   // الباقي بيتحسب من نصيب المالك الأصلي (ownerBase): المكوّن اللي على المالك بيتخصم من نصيبه هو، ومابيزوّدش نصيب ديزل

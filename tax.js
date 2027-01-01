@@ -15,7 +15,8 @@ function items(c) {
     if (o._periodic) { for (const b of o._bills) if (N(b.c_vat) !== 0) out.push({ cur: o.c_cur, date: b.vat_at || b.date, ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party: o.client, party_name: name(o.client), base: b.c_total, rate: o.c_vat_rate, vat: b.c_vat });
       if (N(o._xcv) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o._xc, rate: o.c_vat_rate, vat: o._xcv }); }
     else if (N(o.c_vat_amt) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o.client_price, rate: o.c_vat_rate, vat: o.c_vat_amt });
-    if (o._kx && N(o.k_vat_amt) !== 0) out.push({ cur: o.k_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'عمولة', operation: o.code, party: o.client, party_name: name(o.client), base: o.commission_amt, rate: o.c_vat_rate, vat: o.k_vat_amt }); }
+    // ١ يناير ٢٠٢٧: عمولة null (ناقص سعر مورد) ما بتدخلش الإقرار — مش صفر.
+    if (o._kx && o.commission_amt != null && N(o.k_vat_amt) !== 0) out.push({ cur: o.k_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'عمولة', operation: o.code, party: o.client, party_name: name(o.client), base: o.commission_amt, rate: o.c_vat_rate, vat: o.k_vat_amt }); }
   for (const r of c.R.ledger) { if (r._void || r.merged || r.type !== 'فاتورة عميل' || N(r.vat) === 0) continue; /* 2026-12-09 (J2): الضريبة السالبة (إشعار دائن) تخصم من المستحق */ out.push({ cur: r.cur, date: r.date, ref: r.code, kind: 'مستحق يدوي', operation: r.operation || null, party: r.party, party_name: name(r.party), base: r.net, rate: r.vat_rate, vat: r.vat }); }
   return out;
 }
@@ -32,6 +33,10 @@ function account(curArg) {
   for (const o of c.R.operations) { if (!o._due || blank(o.c_rate) || o.status === 'مقفلة مالياً' || o.c_cur !== cur) continue;
     if (o._periodic) { for (const b of o._bills) if (blank(b.vat)) open.push({ ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party_name: o.client_name, date: b.date, base: b.c_total, would: K.mul(b.c_total, o.c_vat_rate) }); }
     else if (o.status === 'تم التسليم' && blank(o.c_vat) && !o._qty_need) open.push({ ref: o.code, kind: 'نقلة', operation: o.code, party_name: o.client_name, date: o.delivery_date || o.start_date, base: o.client_price, would: K.mul(o.client_price, o.c_vat_rate) }); }
+  // ١ يناير ٢٠٢٧: نقلة من غير سعر مورد ⇒ العمولة مش محسوبة (null) — تتعلّم في قايمة الناقص بدل ما تتحسب
+  //   صفر صامت. اللوب مستقل عن شرط _due عشان النقلة تبان حتى قبل الاعتماد الإداري.
+  for (const o of c.R.operations) { if (!o._comm_missing || o.c_cur !== cur) continue;
+    open.push({ ref: o.code, kind: 'عمولة — ناقص سعر مورد', operation: o.code, party_name: o.client_name, date: o.start_date, base: null, would: null }); }
   const payRow = (p) => ({ code: p.code, date: p.date, period: p.period, amount: p.amount, method: p.method || '', ref_no: p.ref_no || '', notes: p.notes || '', review: p.review || '', review_by: p.review_by || '' }); const byDate = (a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id;
   // 2026-12-21 (قرار محمد): ضريبة المدخلات من فواتير الموردين (نصيب العربية + الوكيل) — وصافي الالتزام = مخرجات − مدخلات.
   //   ضريبة قسط التأمين سطر منفصل مسمّى ومش محسوب في الصافي لحد ما محمد يقرر.

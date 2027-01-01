@@ -25,8 +25,11 @@ function build(op, agent, provider) {
   const cur = String(op.c_cur || op.s_cur || 'EGP');
   const price = op.supplier_price != null && String(op.s_cur || 'EGP') === cur ? N(op.supplier_price) : null;
   // ١) عمولة ديزل
-  const commAmt = N(op.commission_amt != null ? op.commission_amt : (op.k_cur && op.k_cur !== cur ? 0 : op.kinv));
-  const lines = [{ kind: 'commission', label: 'عمولة ديزل', pct: op.commission_pct != null ? N(op.commission_pct) : null, amount: r2(commAmt), cur: cur }];
+  // ١ يناير ٢٠٢٧: عمولة null (ناقص سعر مورد) ⇒ السطر بيتخطى بسبب صريح، مش صفر صامت في الحصص.
+  const commFallback = (op.k_cur && op.k_cur !== cur) ? 0 : N(op.kinv);
+  const commMissing = op.commission_amt == null && !(commFallback > 0);
+  const commAmt = op.commission_amt != null ? N(op.commission_amt) : commFallback;
+  const lines = [{ kind: 'commission', label: 'عمولة ديزل', pct: op.commission_pct != null ? N(op.commission_pct) : null, amount: commMissing ? null : r2(commAmt), cur: cur, skipped: commMissing ? 'NO_SUPPLIER_PRICE' : null, note: commMissing ? 'ناقص سعر مورد — العمولة مش محسوبة' : null }];
   // ٢) نصيب الوكيل
   const apct = agent ? N(agent.pct) : 0;
   const aAmt = apct > 0 && price != null ? r2(price * apct / 100) : 0;
@@ -35,7 +38,7 @@ function build(op, agent, provider) {
   const ppct = provider ? N(provider.pct) : 0;
   const pAmt = provider && N(provider.amt) > 0 ? r2(N(provider.amt)) : (ppct > 0 && price != null ? r2(price * ppct / 100) : 0);
   lines.push({ kind: 'provider', label: 'نصيب مزود الخدمة', pct: ppct || null, amount: pAmt, cur: cur, party: provider ? provider.party : null });
-  const total = r2(lines.reduce((s, l) => s + N(l.amount), 0));
+  const total = r2(lines.reduce((s, l) => s + (l.amount == null ? 0 : N(l.amount)), 0));
   return { op: op.code, cur: cur, supplier_price: price, lines: lines, total: total };
 }
 function providerOf(op) { ensure(); if (!op) return null; const pct = N(op.provider_pct), amt = N(op.provider_amt); if (!(pct > 0) && !(amt > 0)) return null; return { pct: pct, amt: amt, party: op.provider_party || null }; }

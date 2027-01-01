@@ -157,7 +157,8 @@ function build(opts) {
     const _vatApplies = require('./vatguard').vatApplies(o);
     const _cVat = _vatApplies ? N(o.c_vat_amt) : 0, _kVat = _vatApplies ? N(o.k_vat_amt) : 0;
     const _bVat = (b) => (_vatApplies ? N(b.c_vat) : 0);
-    if (o._kx && o.kinv) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, _kVat]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
+    // ١ يناير ٢٠٢٧: مفيش قيد عمولة لو العمولة مش محسوبة (ناقص سعر مورد) — القيد بصفر يلوّث الدفتر
+    if (o._kx && o.kinv && o.commission_amt != null) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, _kVat]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
     // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318108472 · 318119615): التأمين المحجوز من قسمة النقلة **pass-through** —
     // بيتحصّل ويتدفع للمؤمن، مش تكلفة على ديزل ولا على المالك. القيد على حساب مستقل:
     // من ح/ إيرادات النقل → إلى ح/ مستحق لشركات التأمين. (كان بيفضل مدفون جوه عمولة ديزل.)

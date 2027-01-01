@@ -170,8 +170,8 @@ if (ao) {
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٣٧): النقلة دي سعرها مكتوب بإيد ⇒ مسار hand_price، والعمولة على السعر المكتوب.
   // بنمرّر نفس اللي compute بيمرّره (hand_price = نولون العميل) عشان نقارن نفس المسار.
   const built = CP.fromOperation(Object.assign({}, ao, { hand_price: r2(30 * 2000) }), {});
-  // معلّق: نفس سؤال العمولة (الرقم ١٢٬٠٠٠ من الموديل القديم).
-ok(built.supplier_price === 48000 && built.commission === 12000, '(١١) المحوّل بياخد نفس مدخلات النقلة: مورد ٤٨٬٠٠٠ وعمولة ١٢٬٠٠٠ (على السعر المكتوب)', { s: built.supplier_price, c: built.commission });
+  // ١ يناير ٢٠٢٧ (قرار main: `commission_amt` = الباقي): ٦١٬٥٠٠ − مورد ٤٨٬٠٠٠ − وكيل ٢٪ ١٬٢٣٠ − تأمين ٠ = ١٢٬٢٧٠.
+ok(built.supplier_price === 48000 && built.commission === 12270, '(١١) المحوّل: مورد ٤٨٬٠٠٠ والعمولة الباقي ١٢٬٢٧٠', { s: built.supplier_price, c: built.commission });
   // بعد الربط (قرار محمد 282180975): المسار والدالة لازم يطلعوا نفس الرقم بالظبط
   const gapFare = r2(ao.client_price - built.client_price);
   ok(gapFare === 0, '(١١) بعد الربط: سعر العميل من compute = سعر العميل من الدالة (فرق صفر)', gapFare);
@@ -246,8 +246,8 @@ if (fo) {
   ok(fo.client_price_source === 'hand_price', '(١٤) المصدر مسجّل hand_price (سعر مكتوب بإيد — مفيش مكوّنات)', fo.client_price_source);
   // ٢٨ ديسمبر (قرار main ٤:٤٤): النولون المكتوب + الإضافات (بياتات ١٬٠٠٠ + طريق ٥٠٠) — والعمولة جوّه النولون
   ok(r2(fo.client_price) === r2(written + 1000 + 500), '(١٤) سعر العميل = النولون المكتوب ٦٠٬٠٠٠ + إضافات ١٬٥٠٠ = ٦١٬٥٠٠', { got: fo.client_price, want: r2(written + 1500) });
-  // معلّق: نفس سؤال العمولة — الفعلي ٦٠٬٢٧٠ = النولون − الوكيل، ومعناه محتاج قرار.
-ok(r2(fo.commission_amt) === r2(written * 0.20), '(١٤) العمولة ٢٠٪ من السعر المكتوب = ١٢٬٠٠٠ جوّه السعر', fo.commission_amt);
+  // ١ يناير ٢٠٢٧ (قرار main): مفيش سعر مورد ⇒ العمولة **null** مش الباقي (كانت بتطلع ٦٠٬٢٧٠ = كل سعر العميل).
+ok(fo.commission_amt === null, '(١٤) مفيش سعر مورد ⇒ commission_amt = null (مش ٦٠٬٢٧٠)', fo.commission_amt);
 }
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
