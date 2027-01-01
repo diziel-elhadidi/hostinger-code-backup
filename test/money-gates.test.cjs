@@ -317,12 +317,20 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   // الفحص هنا عن سلوك **المنحة الصريحة**، فبنمرّر الدور صريح بدل ما نتوقع استنتاجه من غير صف.
   const PORTAL = require('../portal');
   const pu2 = (o) => ({ username: 'z', party: 'CD-001', perms: JSON.stringify(o) });
-  ok('غير عضو بدون accounts → ممنوع', PORTAL.permsOf(pu2({}), 'client').accounts === false);
+  // ١ يناير ٢٠٢٧ (money-gates 78/80 — تصحيح توقّع قديم، مش تغيير سلوك):
+  //   قرار ٢٩ ديسمبر (OWN-SCOPE-MONEY) جعل `accounts` تحكم **أموال غيره**، ومالك الحساب (غير العضو)
+  //   بيشوف أمواله هو بالملكية — وده مشروف في الكود: portal.js:916-919 (فواتيره ومدفوعه ومتبقيه)
+  //   وportal.js:1140 (سعر طلبه). partyroles.js:58 بيقولها صريح: العميل غير العضو accounts=true افتراضيًا.
+  //   لو رجّعناها false، العميل مايشوفش فاتورته ولا مدفوعه في بوابته. الفحص القديم كان بيفترض «الغياب = ممنوع»
+  //   قبل قرار ٢٩ ديسمبر — فالتوقّع هو اللي اتغيّر.
+  ok('غير عضو بدون accounts → مسموح (أمواله هو — قرار ٢٩ ديسمبر)', PORTAL.permsOf(pu2({}), 'client').accounts === true);
   ok('عضو بدون accounts → ممنوع', PORTAL.permsOf(pu2({ member: true }), 'client').accounts === false);
   ok('عضو بـaccounts=true → مسموح', PORTAL.permsOf(pu2({ member: true, accounts: true }), 'client').accounts === true);
   ok('غير عضو بـaccounts=true → مسموح', PORTAL.permsOf(pu2({ accounts: true }), 'client').accounts === true);
   ok('accounts=false → ممنوع', PORTAL.permsOf(pu2({ accounts: false }), 'client').accounts === false);
-  ok('perms بايظة → ممنوع', PORTAL.permsOf({ username: 'w', perms: '{oops' }, 'client').accounts === false);
+  // نفس القاعدة: perms بايظة = {} ⇒ دور العميل غير العضو ⇒ أمواله هو (زي السطر اللي فوق).
+  //   ملاحظة للمراجعة: البلوب البايظ مايفتحش أي حاجة برّه صلاحيات الدور — أي منح صريح تاني محتاج p[k]===true.
+  ok('perms بايظة → صلاحيات الدور بس (accounts=true للعميل غير العضو)', PORTAL.permsOf({ username: 'w', perms: '{oops' }, 'client').accounts === true);
   ok('باقي المفاتيح زي ما هي (map غيابه مسموح)', PORTAL.permsOf(pu2({})).map === true);
   ok('clientPermsOk بقى ممنوع افتراضيًا', PT.clientPermsOk({ username: 'v', party: 'CD-002', perms: '' }) === false);
   ok('والمالك ما زال يمر', PT.clientPermsOk(pu2({ owner: true })) === true);
