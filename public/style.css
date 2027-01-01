@@ -63,6 +63,10 @@ td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
 .mini th{background:#eef1f8;color:var(--txt);position:static;cursor:default}
 #toast{position:fixed;bottom:110px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:100000}
 #toast div{background:var(--navy);color:var(--id-on-brand);padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#toast div.e{background:#b3261e}
+/* AUTH-ERROR-BANNER-DISAPPEARS-01 (١ يناير ٢٠٢٧): رسالة الخطأ بقت تفضل لحد ما تتقفل — ليها زرار إغلاق واضح */
+#toast div.e{display:flex;align-items:flex-start;gap:10px;padding-inline-end:8px}
+#toast .toast-x{background:transparent;border:0;color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;margin-inline-start:auto;opacity:.85;flex:0 0 auto}
+#toast .toast-x:hover{opacity:1}
 .stm-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
 .printonly{display:none}
 @media (max-width:1024px){.shell{flex-direction:column}.main{padding:12px}

@@ -457,7 +457,16 @@ function prefsBar(cls) {
   return h('div', { class: 'prefs' + (cls ? ' ' + cls : '') }, seg('lg', [['ar', 'ع', 'العربية'], ['en', 'EN', 'English']], L10N.lang, setLang),
     seg('th', [['dark', icon(PREF_IC.dark, 16), 'غامق'], ['light', icon(PREF_IC.light, 16), 'فاتح'], ['system', icon(PREF_IC.system, 16), 'حسب الجهاز']], THEME.pref, setTheme));
 }
-function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); let _c = null; try { _c = $('#toast'); } catch (e) {} if (!_c) { _c = document.getElementById('toast'); } if (!_c) { _c = document.createElement('div'); _c.id = 'toast'; _c.style.cssText = 'position:fixed;bottom:110px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:100000'; document.body.appendChild(_c); } _c.append(t); setTimeout(() => t.remove(), err ? 6000 : 3000); }
+function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); let _c = null; try { _c = $('#toast'); } catch (e) {} if (!_c) { _c = document.getElementById('toast'); } if (!_c) { _c = document.createElement('div'); _c.id = 'toast'; _c.style.cssText = 'position:fixed;bottom:110px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:100000'; document.body.appendChild(_c); } _c.append(t);
+  if (err) {   // AUTH-ERROR-BANNER-DISAPPEARS-01 (١ يناير ٢٠٢٧): رسالة الخطأ كانت بتختفي بعد ٦ ثواني والشاشة بتفضل فاضية — المستخدم مش عارف إيه حصل. الخطأ بيفضل لحد ما المستخدم يقفله أو تيجي رسالة تانية.
+    t.setAttribute('role', 'alert');
+    const x = h('button', { type: 'button', class: 'toast-x', 'aria-label': tr('إغلاق'), title: tr('إغلاق'), onclick: () => t.remove() }, '×');
+    t.append(x);
+    const MAX_ERR = 4; const errs = [..._c.children].filter((n) => n.classList && n.classList.contains('e'));
+    while (errs.length > MAX_ERR) { const old = errs.shift(); if (old && old.parentNode === _c) old.remove(); }
+    return;
+  }
+  setTimeout(() => t.remove(), 3000); }
 // 2026-12-11 (EX-000026): أي رد من السيرفر فيه error لازم يبان للموظف — مكان واحد مركزي، بتوست، ومن غير تكرار لنفس الرسالة خلال ٢.٥ ثانية
 let _dzErrAt = { m: '', t: 0 };
 function dzErrToast(msg) { try { if (!msg) return; const now = Date.now(); if (_dzErrAt.m === msg && now - _dzErrAt.t < 2500) return; _dzErrAt = { m: msg, t: now }; toast(msg, true); } catch (e) {} }
