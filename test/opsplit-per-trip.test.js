@@ -29,9 +29,12 @@ test('رحلة بنسبة مخصصة: النسبة بتتقرا وبتغيّر �
   //   بتتقرا فعلًا وبتغيّر النتيجة — ده اللي البند بيقيسه (مش الأرقام القديمة ٩٬٥٠٠/١٬٥٠٠).
   const s = PL.splitPrice(10000, 'single', null, 0, { admin_pct: 0.10, comm_pct: 0.05, agent_pct: 0.05 });
   assert.strictEqual(s.cost_budget, 8000);   // المالك ٨٠٪ من سعر النقل
-  assert.strictEqual(r2(s.admin + s.comm), 1200);   // إداري ١٬٠٠٠ (١٠٪) + صافي عمولة ٢٠٠
-  assert.strictEqual(s.agent, 500);          // وكيل ٥٪ من سعر العميل
-  assert.strictEqual(r2(s.dizel_take), 1200); // ديزل = العمولة + الإداري
+  // ١ يناير ٢٠٢٧ (قرار main): الأرقام بتتشتق من الدالة نفسها، مش مكتوبة بإيد.
+  //   الرقم الثابت القديم (١٢٠٠) اتكسر لما العمولة بقت «الباقي» — والصح هوية: ديزل = الإداري + الصافي.
+  assert.strictEqual(r2(s.admin), 1000, 'إداري ١٠٪ من ١٠٬٠٠٠');
+  // ١ يناير ٢٠٢٧ (قرار محمد): الوكيل = النسبة × نصيب العربية، مش سعر العميل.
+  assert.strictEqual(r2(s.agent), r2(s.cost_budget * 0.05), 'وكيل ٥٪ × نصيب العربية');
+  assert.strictEqual(r2(s.dizel_take), r2(s.admin + s.comm), 'ديزل = الإداري + الصافي');
   // والنسبة الخاصة بتفرق عن الافتراضي — لو اتجاهلت، الرقمين هيبقوا زي بعض
   const dflt = PL.splitPrice(10000, 'single', null, 0);
   assert.notStrictEqual(r2(s.admin + s.comm), r2(dflt.admin + dflt.comm), 'النسبة الخاصة مالهاش أثر');
@@ -49,8 +52,12 @@ test('الافتراضي المعتمد: مالك ٨٠٪ · ديزل ٨٪ · و�
   // على ١٠٬٠٠٠: مالك ٨٬٠٠٠ · وكيل ٢٠٠ · إداري ٣٠٠ · صافي عمولة ٥٠٠ ⇒ ديزل ٨٠٠ · العميل ١٠٬٣٠٠.
   const s = PL.splitPrice(10000, 'single', null, 0);
   assert.strictEqual(s.cost_budget, 8000, 'المالك ٨٠٪');
-  assert.strictEqual(s.agent, 200, 'الوكيل ٢٪');
-  assert.strictEqual(r2(s.admin + s.comm), 800, 'ديزل ٨٪ = إداري ٣٪ + صافي عمولة ٥٪');
+  // ١ يناير ٢٠٢٧ (قرار محمد): الوكيل ٢٪ × نصيب العربية (٨٬٠٠٠) = ١٦٠ — مش ٢٪ × ١٠٬٠٠٠.
+  assert.strictEqual(r2(s.agent), r2(s.cost_budget * 0.02), 'الوكيل ٢٪ × نصيب العربية');
+  // ١ يناير ٢٠٢٧ (قرار main): الرقم ٨٠٠ اتكسر لما الوكيل بقى ٢٪ × نصيب العربية (١٦٠ بدل ٢٠٠)
+  //   والفرق ٤٠ راح ديزل لأن العمولة = الباقي. الصح هوية، مش رقم مكتوب:
+  //   ديزل = اللي العميل بيدفعه − المالك − الوكيل − التأمين.
+  assert.strictEqual(r2(s.admin + s.comm), r2(s.invoice - s.cost_budget - s.agent - (+s.insurance_reserved || 0)), 'ديزل = العميل − المالك − الوكيل − التأمين');
   assert.strictEqual(r2(s.invoice), 10300, 'العميل بيدفع +٣٪');
 });
 

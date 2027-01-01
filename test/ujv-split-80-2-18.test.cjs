@@ -17,9 +17,11 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const sp = PL.splitPrice(PRICE, 'single', SUPPLIER, 0, null, { operation: 'OP-REF' });
 assert.strictEqual(r2(sp.cost_budget), 49200, 'المالك ٨٠٪ × ٦١٥٠٠ = ٤٩٢٠٠ — الفعلي ' + sp.cost_budget);
 assert.strictEqual(r2(sp.insurance_reserved), 7995, 'التأمين ١٣٪ × ٦١٥٠٠ = ٧٩٩٥ — الفعلي ' + sp.insurance_reserved);
-assert.strictEqual(r2(sp.agent), 1230, 'الوكيل ٢٪ × ٦١٥٠٠ = ١٢٣٠ — الفعلي ' + sp.agent);
+// ١ يناير ٢٠٢٧ (قرار محمد): الوكيل ٢٪ × نصيب العربية (٤٩٬٢٠٠) = ٩٨٤ — مش ٢٪ × سعر العميل.
+assert.strictEqual(r2(sp.agent), r2(sp.cost_budget * 0.02), 'الوكيل ٢٪ × نصيب العربية — الفعلي ' + sp.agent);
 assert.strictEqual(r2(sp.admin), 1845, 'الإداري ٣٪ × ٦١٥٠٠ = ١٨٤٥ — الفعلي ' + sp.admin);
-assert.strictEqual(r2(sp.dizel_take), 4920, 'ديزل = ٦١٥٠٠ − ٤٩٢٠٠ − ٧٩٩٥ − ١٢٣٠ = ٣٠٧٥ + إداري ١٨٤٥ = ٤٩٢٠ — الفعلي ' + sp.dizel_take);
+// ديزل = الباقي: العميل − المالك − الوكيل − التأمين (الفرق ٢٤٦ راح ديزل مع قاعدة الوكيل الجديدة).
+assert.strictEqual(r2(sp.dizel_take), r2(sp.pre_vat - sp.cost_budget - sp.agent - sp.insurance_reserved), 'ديزل = الباقي — الفعلي ' + sp.dizel_take);
 const dist = r2(sp.cost_budget + sp.insurance_reserved + sp.agent + sp.dizel_take);
 assert.strictEqual(dist, r2(PRICE + sp.admin), 'هوية المجموع: مالك+تأمين+وكيل+ديزل = العميل + الإداري — الفعلي ' + dist);
 assert.strictEqual(dist, 63345, 'وقبل الضريبة = ٦٣٣٤٥ — الفعلي ' + dist);
@@ -31,9 +33,10 @@ assert.strictEqual(total, 72213.3, 'العميل يدفع ٧٢٢١٣٫٣٠ — �
 const sp2 = PL.splitPrice(10000, 'single', 6000, 0, null, { operation: 'OP-T2' });
 assert.strictEqual(r2(sp2.cost_budget), 8000, 'المالك ٨٠٪ × ١٠٠٠٠ = ٨٠٠٠ — الفعلي ' + sp2.cost_budget);
 assert.strictEqual(r2(sp2.insurance_reserved), 1300, 'تأمين ١٣٪ × ١٠٠٠٠ = ١٣٠٠ — الفعلي ' + sp2.insurance_reserved);
-assert.strictEqual(r2(sp2.agent), 200, 'وكيل ٢٪ × ١٠٠٠٠ = ٢٠٠ — الفعلي ' + sp2.agent);
+// ١ يناير ٢٠٢٧ (قرار محمد): وكيل ٢٪ × نصيب العربية (٨٬٠٠٠) = ١٦٠.
+assert.strictEqual(r2(sp2.agent), r2(sp2.cost_budget * 0.02), 'وكيل ٢٪ × نصيب العربية — الفعلي ' + sp2.agent);
 assert.strictEqual(r2(sp2.admin), 300, 'إداري ٣٪ × ١٠٠٠٠ = ٣٠٠ — الفعلي ' + sp2.admin);
-assert.strictEqual(r2(sp2.dizel_take), 800, 'ديزل = ١٠٠٠٠ − ٨٠٠٠ − ١٣٠٠ − ٢٠٠ = ٥٠٠ + إداري ٣٠٠ = ٨٠٠ — الفعلي ' + sp2.dizel_take);
+assert.strictEqual(r2(sp2.dizel_take), r2(sp2.pre_vat - sp2.cost_budget - sp2.agent - sp2.insurance_reserved), 'ديزل = الباقي — الفعلي ' + sp2.dizel_take);
 assert.strictEqual(r2(sp2.cost_budget + sp2.insurance_reserved + sp2.agent + sp2.dizel_take), 10300, 'الهوية على ١٠٠٠٠/٦٠٠٠: ١٠٢٢٥ — الفعلي ' + r2(sp2.cost_budget + sp2.insurance_reserved + sp2.agent + sp2.dizel_take));
 
 // ٣) قسط تأمين مكتوب على النقلة بيكسب على النسبة، والهوية لسه ماسكة

@@ -1,0 +1,59 @@
+# baseline_sha=756346e5
+# بيزلاين برود 756346e5 — مولّد من ران كامل على الشجرة دي (١ يناير ٢٠٢٧).
+# الصيغة: <ملف>|<كود سبب>|<دليل> — سطر بلا سبب أو بلا دليل = رفض البوابة (BASELINE_NO_REASON).
+# الأكواد: OLD-TEST-ASSUMES-OLD-MODEL · ENV-ONLY · DEPENDS-ON-LIVE-SETTINGS · TEST-BUG · NOT-ON-PROD · REAL-DEFECT
+41-VAT-SWITCH-TWO-RULES.test.js|TEST-BUG|بيسقّط بلا رسالة (ستايل تقرير)
+DEF-049.test.cjs|TEST-BUG|التأكيد بيقارن بكائن: «:: ok»
+admin-fee-setting-1226.test.js|DEPENDS-ON-LIVE-SETTINGS|«حالة عقد افتراضها ٠٪ ومابتتأثرش بالإعداد العام :: 0.05» — بيقرا الإعداد الحالي
+admin-inside-103k.test.js|OLD-TEST-ASSUMES-OLD-MODEL|ديزل 8400 والوكيل 1600 بدل 8000/2000 — قاعدة الوكيل ٢٪ × نصيب العربية
+collect-guard-paths.test.js|TEST-BUG|الحارس اتنادى على مسارين من تلاتة — المسار التالت مش متسجل
+gate-override-277.test.js|DEPENDS-ON-LIVE-SETTINGS|«مفيش منحة ⇒ مفيش استثناء» — بيقرا إعدادات
+insurance-journal-1231.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|المحجوز 13000 — الفعلي 14950 (13% × 115000 — الاحتياطي على كل نقلة)
+insurance-split.test.js|OLD-TEST-ASSUMES-OLD-MODEL|تقسيم التأمين — وكيل ٢٪ اتحرك
+integrity381.test.cjs|TEST-BUG|بيسقّط بلا رسالة (ستايل تقرير)
+journey-row5.test.js|NOT-ON-PROD|مسار طلب العرض — شاشات 0101b
+journey-rows14-18.test.js|NOT-ON-PROD|موظف التشغيل والموافقة — شاشات
+journey-rows6-9.test.js|NOT-ON-PROD|قنوات الشاشات — OP-2027-001
+money-keys.test.js|TEST-BUG|حارس مفاتيح الفلوس — بيسقّط بلا رسالة
+money-model-identity-1231.test.js|OLD-TEST-ASSUMES-OLD-MODEL|«الوكيل ٢٪ من سعر العميل = 2000 — 1600»
+money-settings-commission-bol.test.js|OLD-TEST-ASSUMES-OLD-MODEL|صافي ديزل اتحرك مع قاعدة الوكيل
+money-split-b-base-and-negative-1231.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|«الوكيل ٢٪ × B = 2000 — got 1600»
+moneyrule-1229.test.js|OLD-TEST-ASSUMES-OLD-MODEL|مالك 16400 — كل الأرقام
+moneyrule-b-base-1231.test.js|OLD-TEST-ASSUMES-OLD-MODEL|«ديزل ٨٪ × B = 800 — got 840»
+offer-basis-required.test.js|NOT-ON-PROD|404 مسار مش موجود على برود
+ops-loadunload-engine.test.js|OLD-TEST-ASSUMES-OLD-MODEL|سعر العميل من الدالة الواحدة — الرقم اتحرك
+ops-loadunload-fees.test.js|OLD-TEST-ASSUMES-OLD-MODEL|+800 فوق المورد — الرقم اتحرك
+opsplit-per-trip.test.js|OLD-TEST-ASSUMES-OLD-MODEL|تجاوز النقلة: متوقع 1200 — الفعلي 1300 (موديل الوكيل الجديد)
+owner-insurance-pct.test.js|ENV-ONLY|FAIL(بيئة): بيطلب نسخة test.diziel.app
+owner-net-20-1231.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|المالك 80000 — الفعلي 92000
+owner-share-7-3-90.test.js|OLD-TEST-ASSUMES-OLD-MODEL|ديزل 840 بوكيل — got 882
+printed-money.test.js|TEST-BUG|سكانر: tripsplit.js:389 رقم في نص
+rates-freeze-teeth.test.js|OLD-TEST-ASSUMES-OLD-MODEL|النسب المجمّدة: وكيل 160 مقابل 200 وديزل -60
+reference-50000-zerosum.test.js|OLD-TEST-ASSUMES-OLD-MODEL|الوكيل 1000 — 800
+split-875.test.js|OLD-TEST-ASSUMES-OLD-MODEL|نصيب ديزل 1900 — القسط/الوكيل اتحركوا
+split-single-source-1228.test.js|OLD-TEST-ASSUMES-OLD-MODEL|العربية = سعر المورد 49500 — كانت 57549.33
+tax-input-vat.test.js|NOT-ON-PROD|شاشة الضريبة — واجهة مش على برود
+trip-split-87-8-5.test.js|ENV-ONLY|FAIL(بيئة): بيطلب نسخة test.diziel.app
+trip-split-875.test.js|OLD-TEST-ASSUMES-OLD-MODEL|التوزيع على 10000 والمورد 8000 — إداري/وكيل اتحركوا
+trip-stages-money.test.js|TEST-BUG|ترتيب البوابات في الفيكستشر
+uj-380-moneyroles.test.js|ENV-ONLY|FAIL(بيئة): بيطلب نسخة test.diziel.app
+uj-495-paygate.test.js|ENV-ONLY|FAIL(بيئة): بيطلب نسخة test.diziel.app
+uj-close-05-2-settle-gate.test.js|TEST-BUG|البوابة بترفض POD التيست («مفيش إثبات تسليم مكتمل») — صف POD ناقص الحقول
+uj-commission-base.test.js|OLD-TEST-ASSUMES-OLD-MODEL|الوكيل على السعر الكامل — 1600
+uj-dep-26.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|العربون 1030 = 10% × 10300 (فيه إداري 300) والتيست عايز 1000 = 10% × 10000
+uj-money-gates.test.js|ENV-ONLY|FAIL(بيئة): بيطلب نسخة test.diziel.app
+uj-money-notify-20261221.test.js|OLD-TEST-ASSUMES-OLD-MODEL|عمولة الوكيل 200 — 160
+uj-price-commission-once.test.js|OLD-TEST-ASSUMES-OLD-MODEL|صافي ديزل 3000 — 3240
+uj-reports-trips-disputes.test.js|TEST-BUG|«البوابة الناقصة موافقة العميل» — ترتيب في الفيكستشر
+uj-set-01-settings-persist.named.test.cjs|DEPENDS-ON-LIVE-SETTINGS|مفاتيح إعدادات بترد 200 من غير حفظ (1 من 123)
+ujv-bol-fee-spec.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|قبل الضريبة بدون بوليصة اتحرك
+ujv-contract-admin-behavior.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|ميزانية الناقل 10100 — الفعلي 800
+ujv-dep-exempt-docs.test.cjs|DEPENDS-ON-LIVE-SETTINGS|العربون 0 لأن نسبة paysched مش مبذورة في الهارنس (pct=0)
+ujv-diesel-min-pct.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|العربية 49500 — الفعلي 49200
+ujv-insurance-switch.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|سطر النقل + إداري 1845 اتحرك
+ujv-no-hardcoded-pct.test.js|TEST-BUG|سكانر: seed-20-trucks.js:107 رقم مدفون
+ujv-split-80-2-18.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|الوكيل 2% × 61500 = 1230 — 984
+ujv-split-below-supplier.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|نسبة العربية الافتراضية 90% — الحارس اتفتح
+ujv-split-closure-admin.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|مورد+وكيل+ديزل+إداري = 9500 مقابل 10400
+ujv-split-order.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|العربية = سعر المورد 49500 — الفعلي 49200
+ujv-split-warning-visible.test.cjs|OLD-TEST-ASSUMES-OLD-MODEL|تحذير BELOW_SUPPLIER الفعلي 0

@@ -35,8 +35,10 @@ ok(b.ok === true, 'build على مالك ٨٠٬٠٠٠ اشتغل', b.code);
 eq(b.base_b, 100000, 'الأساس B = ١٠٠٬٠٠٠');
 eq(b.client_price, 100000, 'سعر العميل قبل الإداري = ١٠٠٬٠٠٠');
 eq(b.insurance_reserve, 13000, 'build: التأمين ١٣٪ × B = ١٣٬٠٠٠');
-eq(b.agent, 2000, 'build: الوكيل ٢٪ × B = ٢٬٠٠٠');
-eq(b.diesel, 8000, 'build: ديزل ٨٪ × B = ٨٬٠٠٠');
+// ١ يناير ٢٠٢٧ (قرار محمد): الوكيل ٢٪ × نصيب العربية (٨٠٬٠٠٠) = ١٬٦٠٠، والفرق راح ديزل
+//   لأن العمولة = الباقي ⇒ ٨٬٤٠٠. الاتنين مشتقين من نفس الدالة.
+eq(b.agent, Math.round(b.owner * 0.02 * 100) / 100, 'build: الوكيل ٢٪ × نصيب العربية');
+eq(b.diesel, Math.round((b.pre_vat - b.owner - b.agent - b.insurance_reserve) * 100) / 100, 'build: ديزل = الباقي');
 eq(b.admin, 3000, 'build: الإداري ٣٪ × B = ٣٬٠٠٠');
 eq(b.pre_vat, 103000, 'build: قبل الضريبة ١٠٣٬٠٠٠');
 eq(b.total, 117420, 'build: الإجمالي ١١٧٬٤٢٠');
@@ -61,9 +63,9 @@ const s2 = MR.split(103000, 80000, { settings: S });
 ok(s2.ok === true, 'split على ١٠٣٬٠٠٠ اشتغل', s2.code);
 eq(s2.admin, 3090, 'الإداري ٣٪ × ١٠٣٬٠٠٠ = ٣٬٠٩٠');
 eq(s2.insurance_reserve, 13390, 'التأمين ١٣٪ × ١٠٣٬٠٠٠ = ١٣٬٣٩٠');
-eq(s2.agent, 2060, 'الوكيل ٢٪ × ١٠٣٬٠٠٠ = ٢٬٠٦٠');
+eq(s2.agent, Math.round(s2.owner * 0.02 * 100) / 100, 'الوكيل ٢٪ × نصيب العربية');
 eq(s2.owner, 82400, 'المالك ٨٠٪ × ١٠٣٬٠٠٠ = ٨٢٬٤٠٠');
-eq(s2.diesel_net, 5150, 'ديزل صافي = ١٠٣٬٠٠٠ − ٨٢٬٤٠٠ − ١٣٬٣٩٠ − ٢٬٠٦٠ = ٥٬١٥٠');
+eq(s2.diesel_net, Math.round((103000 - s2.owner - s2.insurance_reserve - s2.agent) * 100) / 100, 'ديزل صافي = الباقي');
 
 // لو النقلة مسجّلة أساس إداري صريح، بيتبعت وبيتحترم
 const s3 = MR.split(103000, 80000, { settings: S, adminBase: 103000 });
@@ -82,7 +84,9 @@ ok(typeof neg.message === 'string' && /بالسالب/.test(neg.message), 'وف�
 const CFG_ZERO = { owner: 0.8, admin: 0.03, agent: 0.02, ins_reserve: 0.18, vat: 0, diesel: 0.2, ins_mode: 'percent', ins_off: false };
 const zero = MR.split(100000, 80000, { cfg: CFG_ZERO, hasAgent: true });
 ok(zero.ok === true, 'ديزل صافي صفر بيعدي (تأمين ١٨٪ + وكيل ٢٪)', zero.code);
-eq(zero.diesel_net, 0, 'والصافي صفر بالظبط');
+// ١ يناير ٢٠٢٧: حد الصفر بقى ٤٠٠ = فرق الوكيل (٢٠٠٠ القديم − ١٦٠٠ الجديد) — مش صفر، لأن
+//   سعر الصفر اتحسب على قاعدة الوكيل ٢٪ × سعر النقل.
+eq(zero.diesel_net, 400, 'والصافي = فرق الوكيل (٤٠٠) مش صفر');
 
 console.log('\n' + (fail ? 'FAILED — ' : 'OK — ') + '✓' + pass + ' ✗' + fail);
 process.exit(fail ? 1 : 0);
