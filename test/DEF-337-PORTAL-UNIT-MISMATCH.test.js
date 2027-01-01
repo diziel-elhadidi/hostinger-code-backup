@@ -16,7 +16,7 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
 const msgOf = (r) => { const j = J(r); return (j && (j.error || j.message || j.msg || j.code)) || String(r.body || '').slice(0, 200); };
 const raw = (sql, ...v) => { const { DatabaseSync } = require('node:sqlite'); const d = new DatabaseSync(require('node:path').join(process.env.DATA_DIR, 'app.db')); try { d.prepare(sql).run(...v); } finally { d.close(); } };
 
-const BASE = { truck_type: 'جامبو', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضائع عامة', tons: 3, from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.91, unload_papers: 'تسليم واتساب', ins_type: 'uninsured', cargo_value: 100000, deliver_by: '2027-01-15' };
+const BASE = { price_accepted: true, truck_type: 'جامبو', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضائع عامة', tons: 3, from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.91, unload_papers: 'تسليم واتساب', ins_type: 'uninsured', cargo_value: 100000, deliver_by: '2027-01-15' };
 
 (async () => {
 try {

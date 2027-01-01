@@ -70,7 +70,7 @@ const call = async (uid, pp, method, body) => {
   return { code, out };
 };
 
-const reqBody = () => ({
+const reqBody = () => ({ price_accepted: true,
   from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'حديد', tons: 25, trucks_needed: 1,
   unit: 'طن', weigh_tol: 0.003, unload_papers: 'لا', pay_terms: 'on_delivery', calc: 'بالوزن (طن)',
   trip_type: 'نقل محلي', truck_type: 'تريلا ستارة', ins_type: 'uninsured',

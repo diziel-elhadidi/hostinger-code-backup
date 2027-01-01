@@ -33,7 +33,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
   for (const kind of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?)').run('parties', 'CD-UJ1', kind, 'a.jpg', 'image/jpeg', 10, 'x', t, 'test');
   D.bump();
 
-  const base = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 30, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 850000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني', pay_method: 'كاش', pay_terms: 'كامل عند التسليم', trip_type: 'نقل محلي', trucks_needed: 3 };
+  const base = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسيوط', tons: 30, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 850000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني', pay_method: 'كاش', pay_terms: 'كامل عند التسليم', trip_type: 'نقل محلي', trucks_needed: 3 };
   const sent = await call(['portal', 'requests'], 'POST', CLIENT, base);
   N.ok(sent.status === 200 && sent.payload && sent.payload.code, '١) الطلب بيتسجل وبيرجع كود', { status: sent.status, error: sent.error, payload: sent.payload });
   const code = (sent.payload || {}).code;

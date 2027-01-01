@@ -24,6 +24,7 @@ const cookie = 'csid=' + B.sess(uid);
   const r = await B.call('POST', '/api/portal/requests', {
     cookie,
     body: {
+      price_accepted: true,
       from_place: 'القاهرة', to_place: 'الإسكندرية', from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.9,
       cargo: 'حديد', tons: 4, trucks_needed: 1, calc: 'بالوزن (طن)', unit: 'طن', ins_type: 'uninsured', cargo_value: 500000,
       truck_type: 'جامبو', pay_method: 'كاش', deliver_by: '2027-01-05', unload_papers: 'واتساب',

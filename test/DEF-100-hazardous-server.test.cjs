@@ -15,7 +15,7 @@ const DOCS = ['السجل التجاري', 'البطاقة الضريبية', '�
   for (const kind of DOCS) H.ins('attachments', { entity: 'parties', ref_code: 'CD-HZ1', kind, name: 'a.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: H.D.now(), created_by: 'test', status: 'معتمد' });
   H.D.bump && H.D.bump();
   const ck = H.sess(H.user('hz_client', 'portal', { party: 'CD-HZ1', perms: JSON.stringify({ owner: true }) }));
-  const base = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'أسطوانات غاز', ins_type: 'uninsured', cargo_value: 100000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني' };
+  const base = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'أسطوانات غاز', ins_type: 'uninsured', cargo_value: 100000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني' };
 
   const before = H.D.allRows('offers').length;
   const haz = await H.call('POST', '/api/portal/requests', { cookie: ck, body: Object.assign({}, base, { hazardous: true }) });
