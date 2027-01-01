@@ -13203,7 +13203,7 @@ function portalOrder(code) {
     req.cancelled_at ? h('div', { class: 'muted', style: 'font-weight:400;font-size:12.5px;margin-top:4px' }, tr('وقت الإلغاء') + ': ' + fmtCairo(req.cancelled_at)) : null) : null;
   const cancelBox = (!req.cancelled && (req.can_cancel || waNo)) ? h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     req.can_cancel
-      ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(tr('تلغي الطلب؟ الإلغاء مجاني خلال فترة السماح — بعده بيتحول لطلب على واتساب.'), tr('إلغاء الطلب'), true)) return; const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
+      ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(tr('تلغي الطلب؟ الإلغاء مجاني خلال فترة السماح — بعده بيتحول لطلب على واتساب.'), tr('إلغاء الطلب'), true)) return; const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); try { if (PORTAL.reqDraft && String(PORTAL.reqDraft.code || '') === String(code)) { PORTAL.reqDraft = null; PORTAL.reqResume = false; } } catch (e) { } } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
       : h('a', { class: 'btn wa sm', href: waLink(waNo, `طلب إلغاء الطلب ${code} — ${tripTitle(req)}`), target: '_blank', rel: 'noopener' }, 'اطلب إلغاء على واتساب')) : null;
   // UJ-SCORE-05-1 (2026-12-22): العميل يشوف نسبة توثيق العربية المسندة له — الراوت كان موجود ومحدش بيناديه
   if (!PORTAL.docscore && !PORTAL._dsLoading) {
@@ -13556,6 +13556,10 @@ function repeatRequest(x) {
   requestForm();
 }
 function startRequest() {
+  // NEW-REQUEST-STARTS-CLEAN (١ يناير ٢٠٢٧): «طلب جديد» كان بيفتح المسودة القديمة لأن الحالة المحلية
+  //   (PORTAL.reqDraft) عايشة في الذاكرة بعد الإرسال/الإلغاء، والويزارد بيقرا منها الخطوة والبيانات.
+  //   الطلب الجديد بيبدأ نضيف: الحالة المحلية بتتصفّر قبل أي حاجة، والاستئناف بقى بحالة صريحة.
+  try { PORTAL.reqDraft = null; PORTAL.reqResume = false; } catch (e) { }
   PORTAL.reqKind = '';
   const box = h('div', {}, REQ_KINDS.map(([k, t, d]) => h('button', { type: 'button', class: 'btn ghost', style: 'display:block;width:100%;text-align:right;margin-bottom:8px;padding:12px', onclick: () => { closeModal(); PORTAL.reqKind = k; if (k === 'single') requestForm(); else contractForm(k); } }, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, d))));
   modal('ما نوع الطلب؟', box, [], 520);   // CLIENT-MIXED-LANG-27: فصحى بدل «إيه نوع الطلب؟» + له مدخل في الكتالوج
@@ -14968,7 +14972,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (w.truck_type) w.truck_type.dispatchEvent(new Event('change'));
       if (d0.pts) { pts.from = d0.pts.from || null; pts.to = d0.pts.to || null; if (painters.from) painters.from(); if (painters.to) painters.to(); distPaint(); }
       if (d0.special) { specialTermsIn.value = d0.special; }   // 2026-12-07: الشروط الخاصة بتفضل موجودة لو الفورم اتبنى تاني بعد خطأ تحقق
-      if (d0.step) step = +d0.step;
+      if (d0.step && PORTAL.reqResume) step = +d0.step;   // NEW-REQUEST-STARTS-CLEAN: الخطوة المحفوظة تتحترم في «كمّل» بس
     }
   }
   if (PORTAL.reqAppt) {   // 2026-12-07 (محمد): الميعاد اللي اتحجز من الرئيسية بيتسجل في الطلب
@@ -15331,6 +15335,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       _sending = false;   // SUBMIT-NO-FEEDBACK-58: الطلب خلص — الحارس يتفتح للمرة الجاية (المودال بيتقفل بعدها)
       // SUBMIT-RESPONSE-IMMEDIATE (١ يناير ٢٠٢٧): الرد بيتستهلك فورًا — المودال يتقفل والتوست يظهر قبل أي تحديث،
       //   وإعادة بناء الصفحة الرئيسية (اللي بتنادي pay-terms/notify) بتشتغل بعدها في الخلفية.
+      // NEW-REQUEST-STARTS-CLEAN: بعد نجاح الإرسال الحالة المحلية تتصفّر — الويزارد الجاي يبدأ نضيف،
+      //   مش يفتح الطلب اللي اتبعت (وده اللي كان بيخلي «طلب جديد» يفتح مسودة قديمة/ملغية).
+      try { PORTAL.reqDraft = null; PORTAL.reqResume = false; draftCode = null; draftStatus = null; } catch (e) { }
       PORTAL.home = null;
       try { closeModal(); } catch (e) { }
       setTimeout(() => { try { portalRoute(); } catch (e) { } }, 0); }
