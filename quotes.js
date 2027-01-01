@@ -605,7 +605,7 @@ function priceGuard(full, of0, S, bad) {
   if (!(ref > 0) || !(rate > 0) || K.curOf(full.c_cur || of0.currency) !== K.curOf(of0.currency)) return;
   const qty = !full.calc ? (K.N(full.qty_plan) > 0 ? K.N(full.qty_plan) : 1) : K.calcBasis(full) ? (+M.billableQty(full, S) || 1) : 1;
   const total = K.round2(rate * qty), shown = `سعر الوحدة ${rate} × الكمية ${K.round2(qty)} = ${total}، وسعر الشاحنة في العرض ${ref}`;
-  if (rate > ref * 10 || total > ref * 10) throw bad('رقم أكبر من عشر أضعاف العرض، تحتاج مراجعة: ' + shown + '.');
+  if (rate > ref * 10 || total > ref * 10) throw bad('رقم أكبر من عشر أضعاف العرض، يحتاج مراجعة: ' + shown + '.');
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 // _doAccept: خطاف تست لبند 2675 — نفس الدالة اللي المسارات بتناديها

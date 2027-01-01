@@ -1055,7 +1055,7 @@
    "src": "error"
   },
   "err.0209": {
-   "ar": "رفع مستندات السائق تحتاج صلاحية المالك أو الأسطول.",
+   "ar": "رفع مستندات السائق يحتاج صلاحية المالك أو الأسطول.",
    "en": "Uploading driver documents needs the owner or fleet permission.",
    "src": "error"
   },
@@ -1100,7 +1100,7 @@
    "src": "error"
   },
   "err.0218": {
-   "ar": "تسجيل مصروفات العربيات تحتاج صلاحية الأسطول.",
+   "ar": "تسجيل مصروفات العربيات يحتاج صلاحية الأسطول.",
    "en": "Recording truck expenses needs the fleet permission.",
    "src": "error"
   },
@@ -1905,7 +1905,7 @@
    "src": "error"
   },
   "err.0379": {
-   "ar": "جهاز جديد طلب يدخل حسابك — تحتاج موافقة من «أجهزتي».",
+   "ar": "جهاز جديد طلب يدخل حسابك — يحتاج موافقة من «أجهزتي».",
    "en": "A new device asked to sign in to your account — it needs approval from \"My devices\".",
    "src": "error"
   },
@@ -38311,7 +38311,7 @@
    "src": "error"
   },
   "err.1421": {
-   "ar": "تسجيل شحن المحفظة تحتاج صلاحية محفظة الوقود.",
+   "ar": "تسجيل شحن المحفظة يحتاج صلاحية محفظة الوقود.",
    "en": "Recording a wallet top-up requires the fuel wallet permission.",
    "src": "error"
   },
@@ -39071,7 +39071,7 @@
    "src": "error"
   },
   "err.1573": {
-   "ar": "رقم أكبر من عشر أضعاف العرض، تحتاج مراجعة:",
+   "ar": "رقم أكبر من عشر أضعاف العرض، يحتاج مراجعة:",
    "en": "A figure more than ten times the quote needs review:",
    "src": "error"
   },
@@ -41491,7 +41491,7 @@
    "src": "error"
   },
   "err.2065": {
-   "ar": "وزن التحميل تحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "ar": "وزن التحميل يحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
    "en": "The loading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
    "src": "error"
   },
@@ -41501,7 +41501,7 @@
    "src": "error"
   },
   "err.2067": {
-   "ar": "وزن التفريغ تحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "ar": "وزن التفريغ يحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
    "en": "The unloading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
    "src": "error"
   },
@@ -93573,7 +93573,7 @@
    "src": "ui"
   },
   "ui.93072": {
-   "ar": "التوزيع تحتاج نقلة محسوبة (كود النقلة ناقص)",
+   "ar": "التوزيع يحتاج نقلة محسوبة (كود النقلة ناقص)",
    "en": "The distribution needs a calculated trip (the trip code is missing)",
    "src": "ui"
   },

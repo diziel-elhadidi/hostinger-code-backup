@@ -589,8 +589,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (b.load_weight != null && b.load_weight !== '') { const v = +b.load_weight; if (!(v > 0 && v <= 500000)) throw bad('وزن التحميل غير صحيح (بالكيلوجرام)'); patch.load_weight = K.round2(v); }
       if (b.unload_weight != null && b.unload_weight !== '') { const v = +b.unload_weight; if (!(v >= 0 && v <= 500000)) throw bad('وزن التفريغ غير صحيح (بالكيلوجرام)'); patch.unload_weight = K.round2(v); }
       if (!Object.keys(patch).length) throw bad('اكتب وزن التحميل أو وزن التفريغ');
-      if (patch.load_weight != null && !hasPhoto('load')) throw bad('وزن التحميل تحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
-      if (patch.unload_weight != null && !hasPhoto('unload')) throw bad('وزن التفريغ تحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
+      if (patch.load_weight != null && !hasPhoto('load')) throw bad('وزن التحميل يحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
+      if (patch.unload_weight != null && !hasPhoto('unload')) throw bad('وزن التفريغ يحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
       const lw = patch.load_weight ?? o.load_weight, uw = patch.unload_weight ?? o.unload_weight;
       const diff = lw != null && uw != null ? K.round2(K.N(lw) - K.N(uw)) : null;
       D.tx(() => { D.update('operations', o.code, patch, u.username); D.audit(u.username, 'driver_weights', 'operations', o.code, Object.assign({}, patch, diff != null ? { diff } : {})); });

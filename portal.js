@@ -2127,7 +2127,7 @@ async function route(ctx) {
     }
     if (p[1] === 'driver' && p[2] === 'docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق من البوابة
       const gx = context(u); if (!gx) throw noParty();
-      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق تحتاج صلاحية المالك أو الأسطول.');
+      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق يحتاج صلاحية المالك أو الأسطول.');
       const DOCS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'];
       const row = D.db.prepare('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(u.id); if (!row) throw nf('لا يوجد سجل سائق مربوط بحسابك');
       if (TR.tooMany('pdrvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
@@ -3822,7 +3822,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
-        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات تحتاج صلاحية الأسطول.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات يحتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw forbid('العربية دي مش على حسابك — مصروفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
