@@ -6237,7 +6237,7 @@ async function handle(req, res) {
       if (rel.endsWith('/')) rel += 'index.html';
       // ٢٩ ديسمبر ٢٠٢٦: تطبيق الستاف مش في app-private/app (اللي فيه client بس) — مكانه public/app.
       //   كل مسار بياخد مكانه الصح بدل ٤٠٤ «Not found» على /app/staff/.
-      const base = m[1] === 'staff' ? path.join(__dirname, 'public', 'app') : path.join(__dirname, 'app-private', 'app');
+      const base = (m[1] === 'staff' || m[1] === 'partner') ? path.join(__dirname, 'public', 'app') : path.join(__dirname, 'app-private', 'app');
       const full = path.normalize(path.join(base, rel));
       if (!full.startsWith(base + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('forbidden'); }
       try {
