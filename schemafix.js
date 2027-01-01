@@ -20,6 +20,11 @@ function twofaGraceTrigger(db) {
 
 function ensure(db) {
   twofaGraceTrigger(db);
+  // TRIP-13 / UJ-LOAD-27 (٢ يناير ٢٠٢٧، قرار محمد): إقرار استلام المستلم — الاسم على النقلة، والتوقيع
+  //   **مرفق** في نفس جدول attachments بنوع «توقيع المستلم» (نفس حماية أدلة التسليم: مفيش تعديل).
+  //   العمودين دول بيقراهم مسار التسليم في driver.js (بوابة إتمام «تم التسليم»).
+  try { const _add2 = (t, c, ty) => { try { const has = new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name)); if (!has.has(c)) db.exec(`ALTER TABLE "${t}" ADD COLUMN "${c}" ${ty}`); } catch (e) { } };
+    _add2('operations', 'recv_name', 'TEXT'); _add2('operations', 'recv_sign', 'TEXT'); } catch (e) { }
   // 2026-12-21: fin_audit + تريجراته المالية — كانت على برود بس ومش في مسار البناء.
   try { require('./fin-audit-schema').ensure(db); } catch (e) { try { console.error('fin-audit-schema: ' + (e && e.message)); } catch (x) {} }
   const hasT = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);

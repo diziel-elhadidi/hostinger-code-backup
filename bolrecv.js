@@ -122,6 +122,14 @@ function record(token, body, req) {
       .run('operations', String(b.op_code), kind, file ? file.name : label, file ? file.mime : null, file ? file.size : 0, file ? file.stored : '', detail, at, 'receiver-link');
     attId = Number(ins.lastInsertRowid);
   } catch (e) { return { ok: false, code: 'POD_WRITE_FAILED', status: 500, message: String(e.message || e) }; }
+  // CLOSE-05-2-POD-BLOCKED (١ يناير ٢٠٢٧): قبول المستلم من اللينك كان بيكتب إثبات التسليم في
+  // attachments بس، ومابيسجّلش توقيع المستلم في bol_signatures. فـhasCompletePod (gates.js:39) كانت
+  // بترجّع false والاقفال يرجّع ٤٠٠ «مفيش إثبات تسليم» رغم إن الإثبات مرفوع والمستلم ردّ باسمه.
+  try {
+    const _brow = db.prepare('SELECT id, version FROM bols WHERE bol_no=?').get(String(b.bol_no));
+    if (_brow) db.prepare('INSERT OR IGNORE INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at,signed_by) VALUES(?,?,?,?,?,?,?)')
+      .run(_brow.id, _brow.version, 'receiver', String(name || 'المستلم'), 'receiver_link', at, 'receiver-link');
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'bolrecv.js:126' }); } catch (e2) { } }
   db.prepare('UPDATE bol_recv_links SET received_at=?, received_by=?, received_capacity=?, received_note=? WHERE token=?')
     .run(at, name, capacity || null, note || null, String(token));
   logOpen(token, req, 'record');

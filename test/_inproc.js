@@ -11,7 +11,7 @@ module.exports = function mkcall(server) {
       req.method = method; req.url = url;
       req.headers = Object.assign({ 'content-type': 'application/json', 'x-requested-with': 'app' }, opt.headers || {});
       if (opt.cookie) req.headers.cookie = opt.cookie;
-      req.socket = { remoteAddress: opt.ip || '10.9.9.9' };
+      req.socket = { remoteAddress: opt.ip || process.env.DZ_TEST_IP || '127.0.0.1' };
       req.destroy = () => { };
       let done = false;
       const finish = (v) => { if (!done) { done = true; resolve(v); } };

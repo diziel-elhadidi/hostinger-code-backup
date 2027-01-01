@@ -25,20 +25,23 @@ const ok = (c, n, x) => { if (c) { pass++; console.log('✓ ' + n); } else { fai
 
 server.listen(0, '127.0.0.1', async () => {
   try {
-    for (const p of ['/driver/', '/driver']) {
-      const r = await call('GET', p);
+    // DRIVER-PORTAL-0101 (١ يناير ٢٠٢٧): قرار محمد «اعمله بوابة» — /driver/ بقت صفحة بوابة حقيقية.
+    // اللي فضل زي ما هو: /t/<token> مدخل النقلة، و/app/driver/ مفيش له بيلد.
+    { const r = await call('GET', '/driver/');
+      ok(r.status === 200, '١) GET /driver/ ⇒ ٢٠٠ (بوابة، مش تحويل)', r.status);
+      ok(/app-manifest\/driver\.json/.test(r.body || ''), '٢) /driver/ بيعرض مانيفست السواق', (r.body || '').slice(0, 80));
+      ok(!(r.headers && (r.headers.location || r.headers.Location)), '٣) الضابط السالب: مفيش تحويل على /download', r.headers && r.headers.location); }
+    { const r = await call('GET', '/driver');
       const loc = r.headers && (r.headers.location || r.headers.Location);
-      ok(r.status === 301, '١) GET ' + p + ' ⇒ ٣٠١', r.status);
-      ok(loc === '/download', '٢) ' + p + ' بيحوّل على /download', loc);
-      ok(loc !== '/app/partner/', '٣) الضابط السالب: مش بيحوّل على /app/partner/', loc);
-      ok(loc !== '/', '٤) مش بيحوّل على الصفحة التسويقية', loc);
-    }
+      ok(r.status === 302 && loc === '/driver/', '٤) /driver من غير شرطة ⇒ ٣٠٢ على /driver/', r.status + ' ' + loc); }
+    { const r = await call('GET', '/t/' + 'a'.repeat(30));
+      ok(r.status === 200, '٥) /t/<token> لسه مدخل النقلة (٢٠٠)', r.status); }
     // الحقيقة المسجّلة: مفيش بيلد ويب للسواق في المستودع
     const builds = fs.readdirSync(path.join(ROOT, 'public', 'app')).filter((d) => fs.existsSync(path.join(ROOT, 'public', 'app', d, 'index.html')));
-    ok(builds.includes('client') && builds.includes('partner') && builds.includes('staff'), '٥) التلات بيلدات Flutter موجودة (client · partner · staff)', builds.join(','));
-    ok(!builds.includes('driver'), '٦) DRIVER-APP-NOT-BUILT: مفيش بيلد driver — شاشة السواق في الويب على / بس', builds.join(','));
+    ok(builds.includes('client') && builds.includes('partner') && builds.includes('staff'), '٦) التلات بيلدات Flutter موجودة (client · partner · staff)', builds.join(','));
+    ok(!builds.includes('driver'), '٧) DRIVER-APP-NOT-BUILT: مفيش بيلد driver — بوابة السواق هي الويب على /driver/', builds.join(','));
     const rd = await call('GET', '/app/driver/');
-    ok(rd.status === 404, '٧) /app/driver/ ⇒ ٤٠٤ (مفيش بيلد يخدمه)', rd.status);
+    ok(rd.status === 404, '٨) /app/driver/ ⇒ ٤٠٤ (مفيش بيلد يخدمه)', rd.status);
   } catch (e) { fail++; console.log('✗ crash: ' + (e && e.message)); }
   console.log('\nDRIVER-ROUTE-DOWNLOAD: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);

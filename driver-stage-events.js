@@ -21,7 +21,13 @@
  * node:sqlite و better-sqlite3 زي بعض.
  */
 
-const STAGES = ['arrive_load', 'load_start', 'load_end', 'arrive_drop', 'unload_start', 'unload_end'];
+// TRIP-06 / TRIP-10 (٢ يناير ٢٠٢٧، قرار محمد): مرحلتين التحرك كانوا ناقصين من موديل السواق —
+//   «في الطريق للتحميل» (٦ في موديل المكتب) و«في الطريق للتسليم» (١٠/١١). النتيجة كانت إن «اتحركت —
+//   في الطريق» على نقلة على المسار الجديد بيرجع ٤٠٩ STAGE_EVENTS_ACTIVE (مفيش ترجمة ليه)، والسواق يقف.
+//   الاتنين بقوا مراحل بنفس الـendpoint ونفس الجدول driver_stage_events — مفيش مسار جديد.
+const STAGES = ['depart_load', 'arrive_load', 'load_start', 'load_end', 'depart_drop', 'arrive_drop', 'unload_start', 'unload_end'];
+// ربط مراحل السواق بمراحل المكتب (١٥ مرحلة) — عشان التتبع واللوحة يتكلموا نفس اللغة.
+const OFFICE_STAGE_OF = { depart_load: 6, arrive_load: 7, load_start: 8, load_end: 8, depart_drop: 10, arrive_drop: 12, unload_start: 13, unload_end: 13 };
 const ACTIONS = ['tap', 'ok', 'problem', 'upload'];
 const NEEDS_STAGE = ['stage', 'problem', 'photo'];
 // 2026-12-15: + إيصال الميزان (weigh) وإيصالات الطريق (receipts)
@@ -36,12 +42,14 @@ const SLOT_CAP = { cargo: 6, bol: 3 };
 const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن غير جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
 const KINDS = ['stage', 'problem', 'note', 'photo', 'pod'];
 const STAGE_AR = {
+  depart_load: 'في الطريق للتحميل',
   arrive_load: 'الوصول للتحميل',
   load_start: 'بدء التحميل',
   load_end: 'انتهاء التحميل',
   arrive_drop: 'الوصول للتسليم',
   unload_start: 'بدء التفريغ',
-  unload_end: 'انتهاء التفريغ'
+  unload_end: 'انتهاء التفريغ',
+  depart_drop: 'في الطريق للتسليم'
 };
 
 // الـDDL داخل الموديول (إضافات فقط: CREATE IF NOT EXISTS + عمود تفعيل المسار على operations)، لا ملف جانب الموديول.
@@ -548,10 +556,10 @@ async function route(ctx) {
 // UI-149 (٣١ ديسمبر ٢٠٢٦): مكافئ حرفي بين حالة المسار القديم ومرحلة المسار الجديد.
 // الويب مفيهوش شاشة المسار الجديد، فالضغطة اللي ليها **نفس** المرحلة بالحرف بتتحول لحدث مرحلة.
 // اللي مالوش مكافئ حرفي (زي «في الطريق» — مش مرحلة في المسار الجديد) بيرجع null ⇒ ٤٠٩ زي دلوقتي، مفيش حدث مخترع.
-const LEGACY_STATUS_STAGE = { 'تم التحميل': 'load_end', 'تم التسليم': 'unload_end' };
+const LEGACY_STATUS_STAGE = { 'تم التحميل': 'load_end', 'تم التسليم': 'unload_end', 'في الطريق': 'depart_drop' };   // TRIP-10: «اتحركت — في الطريق» بقى له مرحلة ⇒ مفيش ٤٠٩
 function legacyStatusStage(status) {
   const st = String(status == null ? '' : status).trim();
   return LEGACY_STATUS_STAGE[st] || null;
 }
 
-module.exports = { markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, legacyStatusStage, LEGACY_STATUS_STAGE, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
+module.exports = { OFFICE_STAGE_OF, markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, legacyStatusStage, LEGACY_STATUS_STAGE, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };

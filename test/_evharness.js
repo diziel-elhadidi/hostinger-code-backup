@@ -13,6 +13,7 @@
 // ============================================================================
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { EventEmitter } = require('node:events');
 
 const ROOT = path.join(__dirname, '..');
@@ -30,9 +31,14 @@ function stub(mod, exports) {
 
 function boot(tag) {
   const own = !process.env.DATA_DIR;
-  const DIR = process.env.DATA_DIR || path.join(ROOT, '.testdata-ev-' + String(tag || 'x').replace(/[^a-z0-9_-]/gi, ''));
+  // TEST-DRILL-REAL (١ يناير ٢٠٢٧): المجلد كان جوه شجرة test.diziel.app، فـ_sgIsTestEnv() بتفتح بوابة
+  //   التيست على كل مسار مش عام وكل طلب مش من loopback ياخد ٤٠١ «البيئة دي مقفولة» — مئات التيستات كانت
+  //   بتفشل بسبب المكان مش بسبب الكود. بقى dz-test-ev-* تحت tmpdir + ملف .drill = دريل حقيقي بالحرف
+  //   اللي envguard.isDrillDir بتقبله، ومن بره شجرة الدومين فالبوابة مش بتتفتح أصلًا.
+  const DIR = process.env.DATA_DIR || path.join(os.tmpdir(), 'dz-test-ev-' + String(tag || 'x').replace(/[^a-z0-9_-]/gi, ''));
   if (own) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } }
   fs.mkdirSync(DIR, { recursive: true });
+  try { fs.writeFileSync(path.join(DIR, '.drill'), ''); } catch (e) { }
   process.env.DATA_DIR = DIR;
   process.env.NODE_ENV = 'test';
   process.env.ADMIN_PASSWORD = 'Ev!pass1234';
@@ -124,7 +130,7 @@ function boot(tag) {
       req.method = method; req.url = url;
       req.headers = Object.assign({ 'content-type': 'application/json', 'x-requested-with': 'app' }, opt.headers || {});
       if (opt.cookie) req.headers.cookie = opt.cookie;
-      req.socket = { remoteAddress: opt.ip || '10.9.9.9' };
+      req.socket = { remoteAddress: opt.ip || process.env.DZ_TEST_IP || '127.0.0.1' };
       req.destroy = () => { };
       let done = false;
       const finish = (v) => { if (!done) { done = true; resolve(v); } };

@@ -4979,11 +4979,13 @@ const SETTINGS_NOT_SAVED = [];
       // UI-114 + أمر-٢٧٧: الموافقة التانية للمالك من غير منحة، أو لحد عنده منحة صريحة بالاسم على owneracct:approve2.
       //   واللي سجّل الحساب يترفض دايمًا (حتى لو المالك) — الشرط ده جوه canSecondApprove وقبل شرط المالك.
       const CAPS = require('./caps');
-      const chk = OA.canSecondApprove(row, u, CAPS.isOwner, (uu) => CAPS.can(uu, OA.CAP)); if (!chk.ok) throw forbid(chk.why);
+      // OWNER-SELF-APPROVE (قرار محمد ١ يناير ٢٠٢٧): المالك يقدر يوافق على حسابه بسبب مكتوب يتسجل.
+      const _b2 = await readBody(req).catch(() => ({})); const _why2 = String((_b2 && _b2.reason) || '').trim().slice(0, 300);
+      const chk = OA.canSecondApprove(row, u, CAPS.isOwner, (uu) => CAPS.can(uu, OA.CAP), _why2); if (!chk.ok) { const _e = forbid(chk.why); if (chk.need_reason) _e.code = 'need_reason'; throw _e; }
       const cols = D.db.prepare('PRAGMA table_info(owner_pay_accounts)').all().map((c) => c.name);
       if (!cols.includes('approved_by2')) throw bad('عمود الموافقة التانية لسه ماتضافش على قاعدة البيانات — طبّق migration الحساب (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) الأول.');
       const now4 = D.now();
-      D.tx(() => { D.db.prepare('UPDATE owner_pay_accounts SET approved_by2=?, active=1, changed_by=?, changed_at=? WHERE id=?').run(u.username, u.username, now4, row.id); D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(row.id, row.owner_code, 'approved_second', u.username, now4, JSON.stringify({ first: row.approved_by || null })); D.audit(u.username, 'owner_account_approved_second', 'owner_pay_accounts', String(row.id), { owner: row.owner_code, first: row.approved_by || null }); });
+      D.tx(() => { D.db.prepare('UPDATE owner_pay_accounts SET approved_by2=?, active=1, changed_by=?, changed_at=? WHERE id=?').run(u.username, u.username, now4, row.id); D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(row.id, row.owner_code, 'approved_second', u.username, now4, JSON.stringify({ first: row.approved_by || null, via: chk.via, reason: chk.reason || null })); D.audit(u.username, chk.via === 'owner_self' ? 'owner_account_self_approved' : 'owner_account_approved_second', 'owner_pay_accounts', String(row.id), { owner: row.owner_code, first: row.approved_by || null, via: chk.via, reason: chk.reason || null }); });
       return send(res, 200, { ok: true, active: true }), true;
     }
     if (method === 'POST' && p[1] && p[2] === 'deactivate') {
@@ -6143,6 +6145,25 @@ function _sgPublicClientPath(req) { try { return /^\/app\/client(\/|$)/.test(Str
 // 2026-12-18 (أمر main): مسارات API محددة للعميل على التيست بس — مش /api/ كله. الفتح ده على بيئة التيست فقط.
 const _PUBLIC_API_RE = /^\/api\/(?:login(?:\/|$)|auth\/otp(?:\/|$)|logout(?:\/|$)|meta(?:\/|$)|portal(?:\/|$)|notify|chat|legal(?:\/|$)|links|account-deletion-self(?:\/|$)|devicepos(?:\/|$)|places(?:\/|$))/;   // 2026-12-18 (main): auth/otp = مساري دخول تطبيق العميل — لازم يعدّوا بوابة التيست زي /api/login، وإلا يرجعوا مقفولين
 function _sgPublicPath(req) { try { const u = String(req.url || '/').split('?')[0]; return _sgPublicClientPath(req) || _PUBLIC_API_RE.test(u) || u === '/' || u === '/index.html'; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5959' }); return false; } }
+// 2027-01-01 (أمر main): قائمة البوابة بقت تقبل مدى CIDR مع العنوان الحرفي — شبكة محمد المصرية بتغيّر IP كل طلب،
+//   فمطاردة عنوان بعنوان كانت بتقفل الفحص كل شوية. الحرفي زي ما هو، والمدى بيتكتب base/bits.
+//   الحد الأدنى ٨ بتات: أي مدى أوسع (0.0.0.0/0) بيترفض — البوابة تفشل مقفولة مش مفتوحة.
+function _sgIpMatch(ip, entry) {
+  try {
+    const e = String(entry || '').trim();
+    if (!e) return false;
+    if (e.indexOf('/') < 0) return ip === e;
+    const parts = e.split('/');
+    const base = String(parts[0] || '').trim();
+    const bits = Number(parts[1]);
+    if (!isFinite(bits) || Math.floor(bits) !== bits || bits < 8 || bits > 32) return false;
+    if (String(ip).indexOf(':') >= 0 || base.indexOf(':') >= 0) return false;   // IPv6: مطابقة حرفية بس
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(String(ip)) || !/^\d{1,3}(\.\d{1,3}){3}$/.test(base)) return false;
+    const toInt = (x) => x.split('.').reduce((a, o) => ((a << 8) >>> 0) + (Number(o) || 0), 0) >>> 0;
+    const mask = (0xFFFFFFFF << (32 - bits)) >>> 0;
+    return ((toInt(String(ip)) & mask) >>> 0) === ((toInt(base) & mask) >>> 0);
+  } catch (err) { return false; }
+}
 function stagingGate(req) {
   if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
   if (_sgPublicPath(req)) return { ok: true, why: 'public-client' };
@@ -6178,7 +6199,7 @@ function stagingGate(req) {
     const v = _sgCache.val;
     if (!v || !v.ok) return v || { ok: false, why: 'absent' };
     const ip = _sgIp(req);
-    if (!ip || v.ips.indexOf(ip) < 0) return { ok: false, why: 'ip' };
+    if (!ip || !v.ips.some((e) => _sgIpMatch(ip, e))) return { ok: false, why: 'ip' };
     return v;
   } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:5997' }); return { ok: false, why: 'err' }; }
 }
@@ -6213,7 +6234,10 @@ async function handle(req, res) {
     // بقى يوجّه للويب الشغال. البوابة زي ما هي: السواق اللي مش قابض الرحلة لسه بياخد ٤٠٠ على أول مرحلة.
     // ٢٩ ديسمبر ٢٠٢٦ (قرار main): /driver كان بيحوّل على «/» (الصفحة التسويقية) — بقى ٣٠١ على /download
     //   زي /owner. تطبيق السواق Flutter، ومدخل النقلة الحقيقي /t/<token> ما بيتغيّرش.
-    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
+    // DRIVER-PORTAL-0101 (١ يناير ٢٠٢٧ — قرار محمد: «اعمله بوابة»): /driver/ بقت بوابة ويب حقيقية للسواق،
+    //   بنفس صفحة /client/ و/staff/ ونفس نظام الدخول (APPS.driver تحت في نفس الملف). قبل كده كان ٣٠١ على
+    //   /download فالسواق ماكانش بيوصل على الويب لأي شاشة — لا نقلاته ولا العهدة ولا إشعاراته.
+    //   اللي ما اتغيّرش بالحرف: /t/<token> (صفحة النقلة برابطها) و/app/* (نسخ Flutter).
     // 2026-12-15 (main): /supplier/ كان يذهب إلى /app/partner/ الذي 404 — صار يذهب إلى صفحة التحميل مثل /driver/
     // OWNER-LINK-GOES-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): /supplier/ كان بيحوّل على صفحة تحميل APK —
     // وكل إشعارات المالك في السيرفر بتشاور على /supplier/#/… فكان كل لينك بيوصله مكسور.

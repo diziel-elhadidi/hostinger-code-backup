@@ -8,6 +8,11 @@ const M = require('./meta'); const D = require('./db'); const CF = require('./cu
 // WP-13: العهدة — مكان ووقت وإقرارات وبوابة التحرك (custodyflow)
 
 const ROLE = 'driver';
+// DRIVER-PAY-VISIBLE (١ يناير ٢٠٢٧): مستحقات السواق في بوابته تظهر **بس** لو المالك أظهرها له من إدارة
+//   عربيته (driver_links.pay_visible). الافتراضي مخفي: غياب القرار = مخفي، مش ظاهر.
+let _payColOk = false;
+function ensurePayCol() { if (_payColOk) return; try { D.db.exec('ALTER TABLE driver_links ADD COLUMN pay_visible INTEGER NOT NULL DEFAULT 0'); } catch (e) { } _payColOk = true; }
+function payVisible(driverCode) { try { ensurePayCol(); return !!D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND status='active' AND pay_visible=1 LIMIT 1").get(String(driverCode || '')); } catch (e) { return false; } }
 // p54h41: المالك يستطيع أن يكون سائقًا بنفس حساب البوابة — الربط من drivers.user_id لا من الدور
 // وضع السائق لحسابات البوابة فقط — ربط حساب موظف بسجل سائق مرفوض في الكود لا في المراجعة
 const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) { const _r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return _r ? String(_r.code) : (u.party || null); } if (u.role !== 'portal') return null;
@@ -65,6 +70,7 @@ const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; cons
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_ack_text: (() => { try { return require('./custodyack').ackTextInfo(); } catch (e) { return null; } })(), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return CF.summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     // UI-015 (2026-12-22): الشاشة كانت بتقرا can_load_photo/load_photos ومش بيوصلوا من السيرفر أبدًا
     load_photos: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c; } catch (e) { return 0; } })(),
+    recv_name: o.recv_name || '', recv_sign: o.recv_sign || '',   // TRIP-13: إقرار استلام المستلم — الشاشة تعرف مسجل ولا ناقص
     can_load_photo: ['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || '')),
     load_arrived_at: o.load_arrived_at || null, load_done_at: o.load_done_at || null,
     det: (() => { try { return require('./dwell').driverDet(o); } catch (e) { return K.detView(o, 'supplier', false, true); } })(), calc: K.calcView(o), stageEventsActive: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, o.code); } catch (e) { return false; } })() }; };
@@ -91,11 +97,17 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
   // 2026-12-15: حالة البضاعة — إقرار الشحن (مرة واحدة، قبل التحرك) وإقرار التسليم
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && p[3] === 'cargo-condition') {
+    // IDOR-CARGO-CONDITION (٢ يناير ٢٠٢٧، الفحص الأمني): البراونش ده كان **قبل** بوابة `myDriver(u)` اللي تحت،
+    //   والفحص جوّاه كان `if (_dc && ...)` — أي حساب مش سواق (أو سواق من غير صف في drivers) بيطلع `_dc`
+    //   فاضية فالشرط بيتخطّى بالكامل، وcargocond.js مالوش أي فلتر تاني (view/record بـWHERE code=? بس).
+    //   النتيجة: أي حساب مسجّل يقرا ويكتب حالة بضاعة أي نقلة بكودها. البوابة بقت هنا، والشرط **fail-closed**:
+    //   مفيش كود سواق ⇒ رفض، ومش مجرد «مش متساوي».
     const CC = require('./cargocond');
+    const _drv = myDriver(u);
+    if (!_drv) throw forbid('هذه الصفحة لحسابات السائقين فقط');
     const _o = D.db.prepare('SELECT code,driver FROM operations WHERE code=?').get(String(p[2]));
     if (!_o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
-    const _dc = (() => { try { if (u.role === 'driver') return String(u.party || ''); const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; } })();
-    if (_dc && String(_o.driver || '') !== _dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
+    if (String(_o.driver || '') !== String(_drv)) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (method === 'GET') return send(res, 200, CC.view(_o.code)), true;
     const _b = (await readBody(req, 4000)) || {};
     try { return send(res, 200, CC.record({ op: _o.code, phase: _b.phase, condition: _b.condition, note: _b.note, user: u.username })), true; }
@@ -126,6 +138,26 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
       return send(res, 200, { ok: true, load_arrived_at: _at }), true;
     }
+    // TRIP-13 / UJ-LOAD-27 (٢ يناير ٢٠٢٧، قرار محمد): إقرار استلام المستلم — الاسم في operations.recv_name،
+    //   والتوقيع **مرفق** بنوع «توقيع المستلم» في نفس جدول attachments (نفس حماية أدلة التسليم)،
+    //   والمرجع في operations.recv_sign. مفيش تعديل بعد الحفظ: المحاولة التانية بترفض.
+    if (p[1] === 'receiver' && method === 'POST') {
+      if (TR.tooMany('drvrecv|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+      const b = (await readBody(req, require('./uploadlimits').BODY_MAX)) || {};
+      const o = ops.find((x2) => x2.code === String(b.code || '').trim()); if (!o) throw nf('الرحلة غير موجودة');
+      const nm = String(b.name || '').trim().slice(0, 120);
+      if (!nm) throw bad('اكتب اسم المستلم — إجباري لإقرار الاستلام');
+      const row = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(o.code) || {};
+      if (row.recv_sign) throw bad('إقرار الاستلام متسجل بالفعل على هذه النقلة — مابيتعدلش بعد الحفظ.');
+      if (!String(b.data || '').trim()) throw bad('التوقيع مطلوب — ارسم توقيع المستلم قبل الحفظ');
+      const f = EX.storeUpload(b.sign_name || 'recv-sign.png', b.data, bad, ['.png', '.jpg', '.jpeg']);
+      D.tx(() => {
+        D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, 'توقيع المستلم', f.name, f.mime, f.size, f.stored, 'إقرار استلام — المستلم: ' + nm, D.now(), u.username);
+        D.update('operations', o.code, { recv_name: nm, recv_sign: f.stored }, u.username);
+      });
+      D.audit(u.username, 'receiver_ack', 'operations', o.code, { name: nm, stored: f.stored });
+      return send(res, 200, { ok: true, recv_name: nm, recv_sign: f.stored }), true;
+    }
     if (p[1] === 'sos' && p[2] === 'ping' && method === 'POST') {   // 2026-12-15: تحديث موقع التنبيه كل دقيقة لحد الإقفال
       if (TR.tooMany('drvsos-ping|' + u.id, 90)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة وحاول مرة أخرى' }), true;
       let bp = {}; try { bp = (await readBody(req, 20000)) || {}; } catch (e) { bp = {}; }
@@ -142,6 +174,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       return send(res, 200, out), true;
     }
     if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — لا أرقام ثابتة ولا «تجريبي»
+      // DRIVER-PAY-VISIBLE: مفيش أرقام قبل ما المالك يظهرها على العربية. الرفض هنا مش في الشاشة بس —
+      //   أي طلب مباشر على المسار بيرجع 403، فالبيانات نفسها ما بتوصلش للعميل.
+      if (!payVisible(d.code)) { const _e = forbid('مستحقاتك مش ظاهرة دلوقتي — المالك هو اللي يقرر إظهارها من إدارة عربيته.'); _e.code = 'PAY_HIDDEN'; throw _e; }
       const r2 = (n) => Math.round((+n || 0) * 100) / 100;
       const done = ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status)).slice(0, 40);
       const trips = done.map(o => {
@@ -160,7 +195,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const month = c.today.slice(0, 7);
       const invites = D.db.prepare('SELECT di.*, p.name AS party_name, a.name AS agent_name FROM driver_invites di LEFT JOIN parties p ON p.code=di.party LEFT JOIN agents a ON a.code=di.agent WHERE di.driver=? ORDER BY di.id DESC LIMIT 20').all(d.code);
       const lk = lkCurrent(d.code);
-      return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', every: TR.SEND_EVERY,
+      return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, pay: { visible: payVisible(d.code) }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', every: TR.SEND_EVERY,
         current: cur ? Object.assign(tripView(c, cur, _plc), { live: TR.live(cur.code, true), accept: OA.view(cur, 'driver', d.code), stage_events_active: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, cur.code); } catch (e) { return false; } })(),
           stage_clock: (() => { try { return require('./driver-stage-events').stageTimesFor(D.db, cur.code); } catch (e) { return { source: null, times: {}, skew_s: {}, warn: [] }; } })(),
           weigh: (() => { try { const WM = require('./weighmatch'); const d = WM.diffOf(cur); const st = d.out === true ? 'pending_approval' : (d.out === false ? 'ok' : 'no_data');
@@ -223,6 +258,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           // اللي مالوش مكافئ حرفي بيرجع ٤٠٩ زي ما هو.
           const _DSE = require('./driver-stage-events');
           const _stMap = _DSE.legacyStatusStage(STAGES[STAGES.indexOf(cur.status) + 1]);
+          // TRIP-13: «تم التسليم» مابيتمّش من غير إقرار استلام المستلم (اسم + توقيع محفوظ كدليل)
+          if (_stMap === 'unload_end') {
+            const _ra = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(cur.code) || {};
+            if (!String(_ra.recv_name || '').trim()) { const _e = bad('اكتب اسم المستلم في «إقرار استلام المستلم» قبل تسجيل التسليم'); _e.extra = { code: 'RECV_NAME_REQUIRED' }; throw _e; }
+            if (!String(_ra.recv_sign || '').trim()) { const _e = bad('توقيع المستلم مطلوب قبل تسجيل التسليم — ارسمه في «إقرار استلام المستلم»'); _e.extra = { code: 'RECV_SIGN_REQUIRED' }; throw _e; }
+          }
           if (_stMap) {
             let _evOut;
             try {
@@ -230,6 +271,19 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             } catch (e3) { _evOut = null; try { require('./auditfail').write({ action: 'web_stage_map_failed', entity: 'operations', entity_id: cur.code, detail: { stage: _stMap } }, e3); } catch (x) { } }
             if (_evOut) {
               try { D.audit(u.username, 'stage_event', 'operations', cur.code, { stage: _stMap, kind: 'stage', action: 'ok', via: 'web_legacy_status' }); D.bump(); } catch (e4) { }
+              // TRIP-06/TRIP-10 (٢ يناير ٢٠٢٧): الحدث كان بيتكتب في driver_stage_events بس، ومرحلة المكتب
+              //   (op_stage_events) وحالة النقلة ماكانوش بيتحركوا — فالسواق يسجّل «اتحركت» والنقلة تفضل زي ما هي
+              //   في شاشة الأوبريشن والتتبع. بقى: نفس اللي المسار القديم بيعمله (stages.rec + تحديث الحالة)،
+              //   بشرط عدم التكرار (لو المرحلة متسجلة بالفعل مش بنكتبها تاني).
+              try {
+                const SGm = require('./stages');
+                const _oS = _DSE.OFFICE_STAGE_OF ? _DSE.OFFICE_STAGE_OF[_stMap] : null;
+                if (_oS && !SGm.has(cur.code, _oS)) SGm.rec(cur.code, _oS, { user: u.username, role: u.role, lat: null, lng: null, reason: 'من مسار أحداث المراحل (web)' });
+              } catch (e5) { try { require('./auditfail').write({ action: 'stage_office_sync_failed', entity: 'operations', entity_id: cur.code }, e5); } catch (x) { } }
+              { const _to2 = STAGES[STAGES.indexOf(cur.status) + 1];
+                if (_to2 && _to2 !== cur.status && ['تم التحميل', 'في الطريق', 'تم التسليم'].includes(_to2)) {
+                  try { D.tx(() => D.update('operations', cur.code, { status: _to2 }, u.username)); } catch (e6) { }
+                } }
               return send(res, _evOut.status, _evOut.json), true;
             }
           }
@@ -276,6 +330,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const e = bad(_msg); e.extra = { custody_gate: _g, need_custody_confirm: _first.key === 'driver_ack', code: cur.code, stage: 'قبل التحرك' }; throw e; } }
       // TRIP-AGREE-GATE (قرار محمد ٢٨ ديسمبر ٢٨٤٩٦٩٠٩٧): مفيش «في الطريق» قبل ما العميل يأكد اتفاق الأرقام في التطبيق
       if (to === 'في الطريق') { const _ag = require('./tripagree').startGate(cur.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: cur.code }; throw _e; } }
+      // TRIP-13 / UJ-LOAD-27: إقرار استلام المستلم (اسم + توقيع) شرط لإتمام «تم التسليم»
+      if (to === 'تم التسليم') {
+        const _ra = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(cur.code) || {};
+        if (!String(_ra.recv_name || '').trim()) { const _e = bad('اكتب اسم المستلم في «إقرار استلام المستلم» قبل تسجيل التسليم'); _e.extra = { code: 'RECV_NAME_REQUIRED' }; throw _e; }
+        if (!String(_ra.recv_sign || '').trim()) { const _e = bad('توقيع المستلم مطلوب قبل تسجيل التسليم — ارسمه في «إقرار استلام المستلم»'); _e.extra = { code: 'RECV_SIGN_REQUIRED' }; throw _e; }
+      }
       // UJ-MOVE-GATE-WIRE (2026-12-22): مسار السائق كان بيعدي من غير بوابة المقدم — نفس الحارس المشترك
       // اللي على مسار الإدارة في stages.js، مش نسخة تانية من المنطق.
       if (to === 'في الطريق') require('./paygate').guardMove(cur.code, u, b);
@@ -320,6 +380,38 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, 'صور التحميل', f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
       D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: 'صور التحميل', size: f.size }); D.bump(); return send(res, 200, { ok: true, load_photos: n + 1 }), true;
+    }
+    // DRIVER-STAGE-GATE-REASON-ONLY-AFTER-CLICK (٢ يناير ٢٠٢٧، قاعدة محمد: «كل شرط منع يظهر قبل الضغط
+    //   كسبب مقفول»): نفس منطق لوحة أسباب المنع في شاشة الأوبريشن، لكن لمراحل السواق. describe فقط —
+    //   بيقرا نفس الشروط اللي مسار الكتابة بيقراها (stageguard · PREV · بوابة العهدة · إقرار المستلم ·
+    //   سعر العميل) وبيرجّع لكل مرحلة: مسجلة؟ متاحة؟ ولا مقفولة وليه. مفيش كتابة ولا تغيير حالة.
+    if (p[1] === 'stages' && p[2] === 'gates' && method === 'GET') {
+      const SGg = require('./stages'); const NUMg = { 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11, 12: 12, 13: 13 };
+      const _OPENg = require('./statuses').OPEN_OP_STATUSES;
+      const _dcg = String((d && (d.code || d)) || '');
+      const o = D.db.prepare('SELECT code,status,client_ok FROM operations WHERE driver=?' + D.noTest('operations') + ' AND status IN (?,?,?) ORDER BY start_date DESC, rowid DESC LIMIT 1').get(_dcg, _OPENg[0], _OPENg[1], _OPENg[2]);
+      if (!o) return send(res, 200, { ok: true, code: null, stages: [] }), true;
+      const need = { 7: 'جاري التنفيذ', 8: 'جاري التنفيذ', 10: 'تم التحميل', 12: 'في الطريق', 13: 'في الطريق' };
+      const ra = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(o.code) || {};
+      const out = SGg.DRIVER_STAGES.map((st) => {
+        const label = SGg.DRIVER_LABELS[st] || SGg.NAMES[st];
+        const done = SGg.has(o.code, st);
+        let why = '';
+        if (!done) {
+          if (o.client_ok && !require('./statuskeys').isApproved(o.client_ok)) why = 'الرحلة في انتظار موافقة العميل على الشاحنة.';
+          else if (need[st] && String(o.status || '') !== need[st]) why = 'المرحلة دي بعد ما النقلة تبقى «' + need[st] + '».';
+          else if (!SGg.has(o.code, SGg.PREV[st])) why = 'لازم تسجّل «' + SGg.NAMES[SGg.PREV[st]] + '» الأول.';
+          if (!why) { try { const g = require('./stageguard').check(o.code, st, { mode: 'driver' }); if (!g.ok) why = String(g.why || 'شرط المرحلة ناقص.'); } catch (e) { } }
+          if (!why && st === 8) { try { if (require('./compute').clientTotal(o) == null) why = 'سعر العميل غير محسوب على هذه الرحلة — التسعير لازم يتحدد الأول.'; } catch (e) { } }
+          if (!why && st === 10) { try { const g2 = require('./custodyflow').gate(o.code); if (!g2.ok) why = 'شروط بوابة العهدة ناقصة: ' + (g2.blocked || []).join(' · '); } catch (e) { } }
+          if (!why && st === 13) {
+            if (!String(ra.recv_name || '').trim()) why = 'اكتب اسم المستلم في «إقرار استلام المستلم» الأول.';
+            else if (!String(ra.recv_sign || '').trim()) why = 'توقيع المستلم مطلوب في «إقرار استلام المستلم» الأول.';
+          }
+        }
+        return { stage: st, label: label, done: !!done, ok: !done && !why, why: why || null };
+      });
+      return send(res, 200, { ok: true, code: o.code, status: o.status || '', stages: out }), true;
     }
     if (p[1] === 'pod' && method === 'POST') {   // السائق يرفع صورة إثبات التسليم (إيصال الاستلام الموقّع)
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/pod', _ik);
@@ -667,4 +759,4 @@ function ownsOp(u, o) {
   const od = String((o && o.driver) || '').trim();
   return !!(dc && od && dc === od);
 }
-module.exports = { route, ROLE, canManage, driverMe, ownsOp };
+module.exports = { route, ROLE, canManage, driverMe, ownsOp, ensurePayCol, payVisible };

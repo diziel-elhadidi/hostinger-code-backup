@@ -16,7 +16,7 @@
   function when(iso) {
     if (!iso) return '';
     var d = new Date(iso); if (isNaN(d.getTime())) return '';
-    try { return d.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso); }
+    try { return d.toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso); }
   }
   function render(data) {
     var d = data || {};

@@ -3090,3 +3090,10 @@ html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
 /* 2026-12-14 hide datagaps nav */
 .lx-disc{grid-column:1/-1;font-size:13.5px;line-height:1.75;color:#C9D6E0;margin:0;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
 @media (max-width:640px){.lx-disc{font-size:12.5px}}
+
+/* LIST-ROW-CLICKABLE (١ يناير ٢٠٢٧ — أمر محمد): الصف كله مساحة ضغط + حالة focus ظاهرة.
+   قبل كده الصفوف كانت div/td من غير دور ولا تركيز، فمفيش وصول بالكيبورد ولا مساحة ضغط حقيقية. */
+.dz-rowlink{cursor:pointer}
+tr.dz-rowlink:focus-visible,div.dz-rowlink:focus-visible{outline:2px solid var(--accent,#1F2A44);outline-offset:-2px;border-radius:6px}
+tr.dz-rowlink:focus-visible>td{background:rgba(31,42,68,.07)}
+.dz-rowlink:hover>td{background:#f6f8fd}

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94908,
+   "ui": 95267,
    "enum": 1
   },
   "counts": {
-   "total": 20506,
+   "total": 20865,
    "error": 2099,
-   "ui": 17728,
+   "ui": 17786,
    "enum": 181
   }
  },
@@ -100730,7 +100730,7 @@
   },
   "ui.94449": {
    "ar": "مطلوب {n} شاحنة",
-   "en": "{n} trucks needed",
+   "en": "{n} truck(s) needed",
    "src": "ui"
   },
   "ui.94450": {
@@ -102426,6 +102426,1500 @@
    "ar": "إصدار الإقرار: {d}",
    "en": "Acknowledgement issued: {d}",
    "src": "ui"
+  },
+  "ui.94908": {
+   "ar": "أبعاد البضاعة (طول × عرض × ارتفاع)",
+   "en": "Cargo dimensions (length × width × height)",
+   "src": "ui"
+  },
+  "ui.94909": {
+   "ar": "أماكني للعملاء وأصحاب العربيات فقط",
+   "en": "My places is for clients and truck owners only",
+   "src": "ui"
+  },
+  "ui.94910": {
+   "ar": "أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات فقط",
+   "en": "Saved cargo types are for clients and truck owners only",
+   "src": "ui"
+  },
+  "ui.94911": {
+   "ar": "إدارة الرحلة محتاجة تفويض «إدارة رحلة» من صاحب الحساب.",
+   "en": "Managing a trip needs the “manage trip” permission from the account owner.",
+   "src": "ui"
+  },
+  "ui.94912": {
+   "ar": "إدارة فريق المشروع لصاحب الحساب أو مدير الفريق اللي عيّنه",
+   "en": "Project team management is for the account owner or the team manager they appointed",
+   "src": "ui"
+  },
+  "ui.94913": {
+   "ar": "إدارة موظفي المؤسسة لصاحب الحساب أو مدير الفريق اللي عيّنه",
+   "en": "Company staff management is for the account owner or the team manager they appointed",
+   "src": "ui"
+  },
+  "ui.94914": {
+   "ar": "إرسال أوراق التفريغ",
+   "en": "Send unload papers",
+   "src": "ui"
+  },
+  "ui.94915": {
+   "ar": "إقرار العهدة من حساب العميل بس",
+   "en": "Custody acknowledgement is from the client account only",
+   "src": "ui"
+  },
+  "ui.94916": {
+   "ar": "إكرامية (محصّلة من العميل)",
+   "en": "Tip (collected from the client)",
+   "src": "ui"
+  },
+  "ui.94917": {
+   "ar": "إن أوقفت نوعًا فلن يصلك أي إشعار منه، لا في التطبيق ولا على الموبايل.",
+   "en": "If you turn a type off, you will not receive any notification of it, in the app or on the phone.",
+   "src": "ui"
+  },
+  "ui.94918": {
+   "ar": "إنشاء النقلة من حساب المالك فقط في المسار ده",
+   "en": "Creating the trip is from the owner account only on this path",
+   "src": "ui"
+  },
+  "ui.94919": {
+   "ar": "إنشاء مناقصة من حساب العميل بس.",
+   "en": "Creating a tender is from the client account only.",
+   "src": "ui"
+  },
+  "ui.94920": {
+   "ar": "إيصال تحويل رفعه العميل من بوابته",
+   "en": "A transfer receipt uploaded by the client from their portal",
+   "src": "ui"
+  },
+  "ui.94921": {
+   "ar": "إيصالات التحويل من حساب العميل فقط",
+   "en": "Transfer receipts are from the client account only",
+   "src": "ui"
+  },
+  "ui.94922": {
+   "ar": "إيقاف من التطبيق",
+   "en": "Turned off from the app",
+   "src": "ui"
+  },
+  "ui.94923": {
+   "ar": "ابعت الدعوة تاني للسائق لو مكّنش رد",
+   "en": "Send the invitation again if the driver could not reply",
+   "src": "ui"
+  },
+  "ui.94924": {
+   "ar": "استخدم POST لإرسال طلب الربط.",
+   "en": "Use POST to send the linking request.",
+   "src": "ui"
+  },
+  "ui.94925": {
+   "ar": "اكتب إجمالي الأطنان المتفق عليها",
+   "en": "Enter the agreed total tonnage",
+   "src": "ui"
+  },
+  "ui.94926": {
+   "ar": "اكتب عدد النقلات المتفق عليها",
+   "en": "Enter the agreed number of trips",
+   "src": "ui"
+  },
+  "ui.94927": {
+   "ar": "اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.",
+   "en": "Enter your company code, the mobile number you use with Diziel, or a short note, so we can find your account.",
+   "src": "ui"
+  },
+  "ui.94928": {
+   "ar": "الإسناد من حساب المورد أو المالك فقط",
+   "en": "Assignment is from the supplier or owner account only",
+   "src": "ui"
+  },
+  "ui.94929": {
+   "ar": "الإيصال مش مربوط بنقلة — صف التحويل محتاج نقلة عشان الحسابات تأكّده",
+   "en": "The receipt is not linked to a trip — a transfer row needs a trip for accounting to confirm it",
+   "src": "ui"
+  },
+  "ui.94930": {
+   "ar": "الاستيراد من حساب العميل أو الوكيل أو المالك فقط",
+   "en": "Import is from the client, agent or owner account only",
+   "src": "ui"
+  },
+  "ui.94931": {
+   "ar": "البوابة (مالك سايق)",
+   "en": "Portal (owner who drives)",
+   "src": "ui"
+  },
+  "ui.94932": {
+   "ar": "البوليصة غير جاهزة",
+   "en": "The bill of lading is not ready",
+   "src": "ui"
+  },
+  "ui.94933": {
+   "ar": "البوليصة غير جاهزة للطباعة الآن — تواصل مع ديزل.",
+   "en": "The bill of lading is not ready to print now — contact Diziel.",
+   "src": "ui"
+  },
+  "ui.94934": {
+   "ar": "التجديد مش تلقائي: النظام بيقول اللي داخل على الانتهاء قبلها، والتجديد بيتطلب من ديزل ويتسجل من التشغيل.",
+   "en": "Renewal is not automatic: the system flags what is about to expire, and renewal is requested from Diziel and recorded by operations.",
+   "src": "ui"
+  },
+  "ui.94935": {
+   "ar": "التواصل مع السائق من حساب العميل فقط",
+   "en": "Contacting the driver is from the client account only",
+   "src": "ui"
+  },
+  "ui.94936": {
+   "ar": "الحد الائتماني محدد من غير عدد أيام سداد — كلّم الشركة الأول.",
+   "en": "The credit limit is set without a payment term — contact the company first.",
+   "src": "ui"
+  },
+  "ui.94937": {
+   "ar": "الحذف متوقف مؤقتًا.",
+   "en": "Deletion is temporarily stopped.",
+   "src": "ui"
+  },
+  "ui.94938": {
+   "ar": "الحساب مش مربوط بطرف",
+   "en": "The account is not linked to a party",
+   "src": "ui"
+  },
+  "ui.94939": {
+   "ar": "الدفع أونلاين للعملاء فقط",
+   "en": "Online payment is for clients only",
+   "src": "ui"
+  },
+  "ui.94940": {
+   "ar": "الرادار بيفتح جوه طلب جديد بس — ابدأ طلب الأول وحدد المسار.",
+   "en": "Radar opens inside a new request only — start a request first and set the route.",
+   "src": "ui"
+  },
+  "ui.94941": {
+   "ar": "الرادار لحساب العميل فقط",
+   "en": "Radar is for the client account only",
+   "src": "ui"
+  },
+  "ui.94942": {
+   "ar": "الرحلة مش على حسابك",
+   "en": "The trip is not on your account",
+   "src": "ui"
+  },
+  "ui.94943": {
+   "ar": "السائق مربوط بشاحنة أخرى الآن. يجب فكه أولًا.",
+   "en": "The driver is linked to another truck now. Unlink that first.",
+   "src": "ui"
+  },
+  "ui.94944": {
+   "ar": "السواق رفض الرحلة",
+   "en": "The driver rejected the trip",
+   "src": "ui"
+  },
+  "ui.94945": {
+   "ar": "السواق قبل الرحلة",
+   "en": "The driver accepted the trip",
+   "src": "ui"
+  },
+  "ui.94946": {
+   "ar": "العربية أُخذت بسائق آخر",
+   "en": "The truck was taken by another driver",
+   "src": "ui"
+  },
+  "ui.94947": {
+   "ar": "العربية دي مش على حسابك — مصروفها لصاحبها.",
+   "en": "This truck is not on your account — its expenses belong to its owner.",
+   "src": "ui"
+  },
+  "ui.94948": {
+   "ar": "العربية دي مش على حسابك — مصروفها وسقفها لصاحبها.",
+   "en": "This truck is not on your account — its expenses and limit belong to its owner.",
+   "src": "ui"
+  },
+  "ui.94949": {
+   "ar": "العقود للعملاء فقط",
+   "en": "Contracts are for clients only",
+   "src": "ui"
+  },
+  "ui.94950": {
+   "ar": "العميل ألغى خلال فترة السماح",
+   "en": "The client cancelled within the grace period",
+   "src": "ui"
+  },
+  "ui.94951": {
+   "ar": "العميل رفض التسوية",
+   "en": "The client rejected the settlement",
+   "src": "ui"
+  },
+  "ui.94952": {
+   "ar": "العميل رفض العطلة",
+   "en": "The client rejected the detention",
+   "src": "ui"
+  },
+  "ui.94953": {
+   "ar": "العميل قدّم اعتراض على بوليصة",
+   "en": "The client raised an objection to a bill of lading",
+   "src": "ui"
+  },
+  "ui.94954": {
+   "ar": "العميل وافق على التسوية",
+   "en": "The client approved the settlement",
+   "src": "ui"
+  },
+  "ui.94955": {
+   "ar": "العميل وافق على العطلة",
+   "en": "The client approved the detention",
+   "src": "ui"
+  },
+  "ui.94956": {
+   "ar": "العميل وافق على بوليصة",
+   "en": "The client approved a bill of lading",
+   "src": "ui"
+  },
+  "ui.94957": {
+   "ar": "الكود غلط أو منتهي.",
+   "en": "The code is wrong or expired.",
+   "src": "ui"
+  },
+  "ui.94958": {
+   "ar": "المالك رفض الرحلة",
+   "en": "The owner rejected the trip",
+   "src": "ui"
+  },
+  "ui.94959": {
+   "ar": "المالك وافق على الرحلة",
+   "en": "The owner approved the trip",
+   "src": "ui"
+  },
+  "ui.94960": {
+   "ar": "المشروع ده مش ضمن مشاريعك",
+   "en": "This project is not among your projects",
+   "src": "ui"
+  },
+  "ui.94961": {
+   "ar": "المشروع مش موجود على حسابك",
+   "en": "The project is not on your account",
+   "src": "ui"
+  },
+  "ui.94962": {
+   "ar": "المطالبة غير موجودة",
+   "en": "The claim does not exist",
+   "src": "ui"
+  },
+  "ui.94963": {
+   "ar": "المناقصات من حساب العميل أو الوكيل أو المالك فقط",
+   "en": "Tenders are from the client, agent or owner account only",
+   "src": "ui"
+  },
+  "ui.94964": {
+   "ar": "المناقصة غير موجودة",
+   "en": "The tender does not exist",
+   "src": "ui"
+  },
+  "ui.94965": {
+   "ar": "الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.",
+   "en": "The agent requests on their terms: commission on completed trips, and no credit on their request.",
+   "src": "ui"
+  },
+  "ui.94966": {
+   "ar": "اختر العربية",
+   "en": "Choose the truck"
+  },
+  "ui.94967": {
+   "ar": "استبدال للمرفق #",
+   "en": "Replacement for attachment #"
+  },
+  "ui.94968": {
+   "ar": "الواتساب مع السواق من بوابة العميل فقط",
+   "en": "WhatsApp with the driver is only available from the client portal"
+  },
+  "ui.94969": {
+   "ar": "بانتظار التفعيل",
+   "en": "Awaiting activation"
+  },
+  "ui.94970": {
+   "ar": "بانتظار التنفيذ",
+   "en": "Awaiting execution"
+  },
+  "ui.94971": {
+   "ar": "بانتظار الربط",
+   "en": "Awaiting linking"
+  },
+  "ui.94972": {
+   "ar": "بدل العميل — موظف عند العميل مسؤول عن التشغيل",
+   "en": "Client delegate — a staff member at the client responsible for operations"
+  },
+  "ui.94973": {
+   "ar": "بدون سقف محدد",
+   "en": "No set cap"
+  },
+  "ui.94974": {
+   "ar": "بعض النقلات ليها بوليصة",
+   "en": "Some trips have a bill of lading"
+  },
+  "ui.94975": {
+   "ar": "بلاغ على مرحلة",
+   "en": "A report on a stage"
+  },
+  "ui.94976": {
+   "ar": "بند 460: سجل مالك-سائق اتفتح من البوابة — محتاج تحقق الإدارة من رخصة القيادة والرقم القومي قبل أي اعتماد (لا يوجد اعتماد ذاتي)",
+   "en": "Item 460: an owner-driver record was opened from the portal — management must verify the driving licence and national ID before any approval (there is no self-approval)"
+  },
+  "ui.94977": {
+   "ar": "بند 460: محتاج تحقق الإدارة",
+   "en": "Item 460: needs management verification"
+  },
+  "ui.94978": {
+   "ar": "تأمين المركبة",
+   "en": "Vehicle insurance"
+  },
+  "ui.94979": {
+   "ar": "تاريخ الانتهاء غير مسجل",
+   "en": "Expiry date not recorded"
+  },
+  "ui.94980": {
+   "ar": "تبليغ تغيير عربية",
+   "en": "Report a truck change"
+  },
+  "ui.94981": {
+   "ar": "تحويلة مرفوضة",
+   "en": "Transfer rejected"
+  },
+  "ui.94982": {
+   "ar": "تحويلة معتمدة",
+   "en": "Transfer approved"
+  },
+  "ui.94983": {
+   "ar": "ترخيص المركبة",
+   "en": "Vehicle licence"
+  },
+  "ui.94984": {
+   "ar": "تصاريح الدخول من حساب العميل فقط",
+   "en": "Entry permits are only available from the client account"
+  },
+  "ui.94985": {
+   "ar": "تطبيق (وكيل)",
+   "en": "App (agent)"
+  },
+  "ui.94986": {
+   "ar": "تعديل العميل للطلب قبل الموافقة",
+   "en": "Client edit of the request before approval"
+  },
+  "ui.94987": {
+   "ar": "تعذر تحميل بيانات البوليصة الآن — حاول تاني أو كلّم ديزل. (مفيش بوليصة ناقصة اتعملت)",
+   "en": "Could not load the bill of lading data now — try again or contact Diziel. (no missing bill of lading was created)"
+  },
+  "ui.94988": {
+   "ar": "تعذر فتح البوليصة",
+   "en": "Could not open the bill of lading"
+  },
+  "ui.94989": {
+   "ar": "تغيير العربية أو السواق ممنوع إلا بسبب مسجّل (عطل · حادث · عربية خرجت من الخدمة). اكتب السبب.",
+   "en": "Changing the truck or driver is not allowed unless a reason is recorded (breakdown · accident · truck out of service). Write the reason."
+  },
+  "ui.94990": {
+   "ar": "تغيير عربية في نقلتك",
+   "en": "A truck change on your trip"
+  },
+  "ui.94991": {
+   "ar": "تم قبول طلب الربط",
+   "en": "The linking request was accepted"
+  },
+  "ui.94992": {
+   "ar": "حاملة سيارات",
+   "en": "Car carrier"
+  },
+  "ui.94993": {
+   "ar": "حجم الملف كبير — الحد ١٠ ميجا",
+   "en": "File too large — the limit is 10 MB"
+  },
+  "ui.94994": {
+   "ar": "حد هذا النوع غير مسجل، راجع الحمولة مع فريق ديزل",
+   "en": "The limit for this type is not recorded; review the load with the Diziel team"
+  },
+  "ui.94995": {
+   "ar": "حدد موقعك (lat/lng) صح",
+   "en": "Set your location (lat/lng) correctly"
+  },
+  "ui.94996": {
+   "ar": "حسابك ليس لديه صلاحية طلب تحويلة. تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Your account does not have permission to request a transfer. Contact the authorized person in your organization."
+  },
+  "ui.94997": {
+   "ar": "حسابك مربوط بالفعل — مفيش حاجة تتربط.",
+   "en": "Your account is already linked — there is nothing to link."
+  },
+  "ui.94998": {
+   "ar": "حق صاحب العربية مقفول بصفر",
+   "en": "The truck owner's share is locked at zero"
+  },
+  "ui.94999": {
+   "ar": "خدمة التقسيط لكل كيان لسه مقفولة — هتتفتح لما الإدارة تشغّلها من الإعدادات.",
+   "en": "The instalment service for each entity is still closed — it opens when management enables it in settings."
+  },
+  "ui.95000": {
+   "ar": "خط مستقيم بين موقعك وموقع العربية — مش مسافة طريق",
+   "en": "Straight line between your location and the truck's location — not road distance"
+  },
+  "ui.95001": {
+   "ar": "داخل حد الحمولة",
+   "en": "Within the load limit"
+  },
+  "ui.95002": {
+   "ar": "دفتر الأماكن والعناوين للعملاء وأصحاب العربيات فقط",
+   "en": "The places and addresses book is for clients and truck owners only"
+  },
+  "ui.95003": {
+   "ar": "دليل مزودي الخدمة لأصحاب العربيات والموردين فقط",
+   "en": "The service provider directory is for truck owners and suppliers only"
+  },
+  "ui.95004": {
+   "ar": "رفع من البوابة",
+   "en": "Uploaded from the portal"
+  },
+  "ui.95005": {
+   "ar": "رقم الحاوية (container_no) يجب أن يكون 4 إلى 20 حرفًا/رقمًا إنجليزيًا مثل MSKU1234567. اكتبه وأرسل مرة أخرى.",
+   "en": "The container number (container_no) must be 4 to 20 English letters/digits, such as MSKU1234567. Enter it and send again."
+  },
+  "ui.95006": {
+   "ar": "رقم الشركة غير مسجل في الإعدادات",
+   "en": "The company number is not recorded in settings"
+  },
+  "ui.95007": {
+   "ar": "سجل التدقيق في لوحة الوكيل والمالك فقط",
+   "en": "The audit log is only in the agent and owner dashboard"
+  },
+  "ui.95008": {
+   "ar": "سجل التدقيق للمفوَّض والمحاسب والمراجع",
+   "en": "The audit log is for the authorized person, accountant and auditor"
+  },
+  "ui.95009": {
+   "ar": "سقف المصروف يحدده صاحب العربية نفسه. والمورد لا يحدد السقف.",
+   "en": "The expense cap is set by the truck owner himself. The supplier does not set the cap."
+  },
+  "ui.95010": {
+   "ar": "شروط السداد بتتحدد من ديزل",
+   "en": "Payment terms are set by Diziel"
+  },
+  "ui.95011": {
+   "ar": "شروط السداد محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Payment terms need the «Accounts and pricing» permission. Contact the authorized person in your organization."
+  },
+  "ui.95012": {
+   "ar": "صورة من العميل مع البلاغ",
+   "en": "A photo from the client with the report"
+  },
+  "ui.95013": {
+   "ar": "طلب البحث من حساب العميل أو الوكيل فقط",
+   "en": "Search requests are only available from the client or agent account"
+  },
+  "ui.95014": {
+   "ar": "طلب تعديل بنود عقد #",
+   "en": "Request to amend contract terms #"
+  },
+  "ui.95015": {
+   "ar": "طلب حذف من التطبيق — الحساب فضل شغال لحد التنفيذ",
+   "en": "Deletion requested from the app — the account stays active until it is executed"
+  },
+  "ui.95016": {
+   "ar": "طلب ربط حساب طرف",
+   "en": "Request to link a party account"
+  },
+  "ui.95017": {
+   "ar": "طلبات الربط لأصحاب الشاحنات فقط",
+   "en": "Linking requests are for truck owners only"
+  },
+  "ui.95018": {
+   "ar": "طلبات متعددة جديدة محتاج تسعير",
+   "en": "Multiple new requests need pricing"
+  },
+  "ui.95019": {
+   "ar": "عقد مفتوح جديد — طلب عرض",
+   "en": "New open contract — request a quote"
+  },
+  "ui.95020": {
+   "ar": "فاتورة مصروف من البوابة",
+   "en": "Expense invoice from the portal"
+  },
+  "ui.95021": {
+   "ar": "فاكهه وخضروات",
+   "en": "Fruit and vegetables"
+  },
+  "ui.95022": {
+   "ar": "فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط",
+   "en": "Opening requests is only available from the client, agent or owner account"
+  },
+  "ui.95023": {
+   "ar": "فترة الإلغاء الذاتي انتهت. أرسل لنا على واتساب وسنلغيه لك.",
+   "en": "The self-cancellation window has ended. Message us on WhatsApp and we will cancel it for you."
+  },
+  "ui.95024": {
+   "ar": "فرق التحويلة",
+   "en": "Transfer difference"
+  },
+  "ui.95025": {
+   "ar": "كل البوالص ملغية",
+   "en": "All bills of lading are cancelled"
+  },
+  "ui.95026": {
+   "ar": "كل النقلات ليها بوليصة سارية",
+   "en": "All trips have a valid bill of lading"
+  },
+  "ui.95027": {
+   "ar": "كود على الإيميل",
+   "en": "Code by email"
+  },
+  "ui.95028": {
+   "ar": "لا صلاحية لرؤية تليفون السائق على حسابك",
+   "en": "Your account does not have permission to see the driver's phone"
+  },
+  "ui.95029": {
+   "ar": "لا يوجد سجل سائق مربوط بحسابك",
+   "en": "No driver record is linked to your account"
+  },
+  "ui.95030": {
+   "ar": "لازم توافق على السعر قبل إرسال الطلب — علّم على «أوافق على السعر الاسترشادي» في خطوة التسعير.",
+   "en": "You must accept the price before sending the request — tick «I accept the indicative price» in the pricing step."
+  },
+  "ui.95031": {
+   "ar": "لازم توافق على شروط الدفع قبل إرسال الطلب — علّم على «أوافق على شروط الدفع» في خطوة المراجعة.",
+   "en": "You must accept the payment terms before sending the request — tick «I accept the payment terms» in the review step."
+  },
+  "ui.95032": {
+   "ar": "لسه ما بدأتش",
+   "en": "Not started yet"
+  },
+  "ui.95033": {
+   "ar": "ماركة السيارة",
+   "en": "Car make"
+  },
+  "ui.95034": {
+   "ar": "ماركة المقطورة",
+   "en": "Trailer make"
+  },
+  "ui.95035": {
+   "ar": "مرتبط تلقائي",
+   "en": "Linked automatically"
+  },
+  "ui.95036": {
+   "ar": "مرفقات الطلب",
+   "en": "Request attachments"
+  },
+  "ui.95037": {
+   "ar": "مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير",
+   "en": "Actual distance driven (odometer) — not the pricing distance"
+  },
+  "ui.95038": {
+   "ar": "مستندات السواق لأصحاب العربيات فقط",
+   "en": "Driver documents are for truck owners only"
+  },
+  "ui.95039": {
+   "ar": "مستنية موافقة العميل",
+   "en": "Awaiting client approval"
+  },
+  "ui.95040": {
+   "ar": "مش مسودة — الطلب المرسل مايتمسحش.",
+   "en": "Not a draft — a sent request cannot be deleted."
+  },
+  "ui.95041": {
+   "ar": "مشمع جلد للشتا",
+   "en": "Leather tarpaulin for winter"
+  },
+  "ui.95042": {
+   "ar": "مشمع عادي اجباري",
+   "en": "Standard tarpaulin (mandatory)"
+  },
+  "ui.95043": {
+   "ar": "مقفولة بموافقة العميل",
+   "en": "Locked with client approval"
+  },
+  "ui.95044": {
+   "ar": "ملف السواق لأصحاب العربيات فقط",
+   "en": "The driver file is for truck owners only"
+  },
+  "ui.95045": {
+   "ar": "من تطبيق العميل",
+   "en": "From the client app"
+  },
+  "ui.95046": {
+   "ar": "منظفات وزيوت",
+   "en": "Cleaning products and oils"
+  },
+  "ui.95047": {
+   "ar": "مهام الشريك لأصحاب العربيات والموردين فقط",
+   "en": "Partner tasks are for truck owners and suppliers only"
+  },
+  "ui.95048": {
+   "ar": "مواد بترولية",
+   "en": "Petroleum products"
+  },
+  "ui.95049": {
+   "ar": "مواد غذائية معبئة",
+   "en": "Packed food products"
+  },
+  "ui.95050": {
+   "ar": "مواد محجرية سائبة",
+   "en": "Bulk quarry materials"
+  },
+  "ui.95051": {
+   "ar": "موافقة المالك من حساب المورد أو المالك فقط",
+   "en": "Owner approval is only available from the supplier or owner account"
+  },
+  "ui.95052": {
+   "ar": "موافقتك على السيارة مسجلة بالفعل",
+   "en": "Your approval of the vehicle is already recorded"
+  },
+  "ui.95053": {
+   "ar": "نسخة قديمة مستبدلة",
+   "en": "An old version was replaced"
+  },
+  "ui.95054": {
+   "ar": "نوع الشاحنة غير صالح",
+   "en": "Invalid truck type"
+  },
+  "ui.95055": {
+   "ar": "هذا السواق ليس على حسابك",
+   "en": "This driver is not on your account"
+  },
+  "ui.95056": {
+   "ar": "هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.",
+   "en": "This request has reached the agreement stage, so it cannot be cancelled from the app. We recorded your request and sent it to operations; they will contact you with the amount due before cancelling."
+  },
+  "ui.95057": {
+   "ar": "هذه العربية ليست على حسابك",
+   "en": "This truck is not on your account"
+  },
+  "ui.95058": {
+   "ar": "وحدة الوقود ومصروفات العربيات لحسابات الملاك والموردين.",
+   "en": "The fuel unit and truck expenses are for owner and supplier accounts."
+  },
+  "ui.95059": {
+   "ar": "وضع السائق لأصحاب الشاحنات فقط",
+   "en": "Driver mode is for truck owners only"
+  },
+  "ui.95060": {
+   "ar": "وضع السائق لحسابات البوابة فقط",
+   "en": "Driver mode is for portal accounts only"
+  },
+  "ui.95061": {
+   "ar": "يوجد رابط دفع شغال على هذه المرحلة — أكمله بدل فتح رابط جديد.",
+   "en": "There is an active payment link on this stage — complete it instead of opening a new link."
+  },
+  "ui.95062": {
+   "ar": "تصريح",
+   "en": "Permit"
+  },
+  "ui.95063": {
+   "ar": "غير مطلوبة",
+   "en": "Not required"
+  },
+  "ui.95064": {
+   "ar": "إثبات تسليم",
+   "en": "Proof of delivery"
+  },
+  "ui.95065": {
+   "ar": "إقفال",
+   "en": "Closure"
+  },
+  "ui.95066": {
+   "ar": "مفيش بوالص",
+   "en": "No bills of lading"
+  },
+  "ui.95067": {
+   "ar": "إشارة حية",
+   "en": "Live signal"
+  },
+  "ui.95068": {
+   "ar": "إشارة قديمة",
+   "en": "Stale signal"
+  },
+  "ui.95069": {
+   "ar": "مفيش إشارة",
+   "en": "No signal"
+  },
+  "ui.95070": {
+   "ar": "قرب يخلص",
+   "en": "Expiring soon"
+  },
+  "ui.95071": {
+   "ar": "نقلة ملغاة",
+   "en": "Cancelled trip"
+  },
+  "ui.95072": {
+   "ar": "إيصال تحويل",
+   "en": "Transfer receipt"
+  },
+  "ui.95073": {
+   "ar": "حسب العقد",
+   "en": "As per the contract"
+  },
+  "ui.95074": {
+   "ar": "لا توجد",
+   "en": "None"
+  },
+  "ui.95075": {
+   "ar": "فاتورة",
+   "en": "Invoice"
+  },
+  "ui.95076": {
+   "ar": "ريال",
+   "en": "SAR"
+  },
+  "ui.95077": {
+   "ar": "جي بي اس",
+   "en": "GPS"
+  },
+  "ui.95078": {
+   "ar": "فتح البوليصة من «مستنداتي»",
+   "en": "Opened the bill of lading from «My documents»"
+  },
+  "ui.95079": {
+   "ar": "طويل",
+   "en": "Long-term"
+  },
+  "ui.95080": {
+   "ar": "حسابك مش مربوط بطرف في النظام (كود {}) — كلّم الدعم عشان يظبطوا الحساب.",
+   "en": "Your account is not linked to a party in the system (code {}). Contact support to fix the account."
+  },
+  "ui.95081": {
+   "ar": "النقلة مقفولة من {} في {}",
+   "en": "Trip locked by {} at {}"
+  },
+  "ui.95082": {
+   "ar": "النقلة مقفولة — الإثبات مرفوع من {} في {}",
+   "en": "Trip locked — proof uploaded by {} at {}"
+  },
+  "ui.95083": {
+   "ar": "لن تُسند العربية قبل الرخصة: {}",
+   "en": "The truck will not be assigned before the licence: {}"
+  },
+  "ui.95084": {
+   "ar": "العربية حالتها «{}» — غيّر حالتها الأول",
+   "en": "The truck status is «{}» — change its status first"
+  },
+  "ui.95085": {
+   "ar": "اتغيرت عربية النقلة {}: من {} إلى {}. السبب: {}",
+   "en": "The trip truck changed for {}: from {} to {}. Reason: {}"
+  },
+  "ui.95086": {
+   "ar": "النقلة {}. افتح التطبيق للتفاصيل.",
+   "en": "Trip {}. Open the app for details."
+  },
+  "ui.95087": {
+   "ar": "بقى الدور النشط: {}. الشاشات ستتغير على هذا الدور، وترجع لأي دور آخر من نفس الزرار.",
+   "en": "The active role is now: {}. The screens will change to this role, and you can return to any other role from the same button."
+  },
+  "ui.95088": {
+   "ar": "العربية {} مش على حسابك — المالك ينشئ نقلات على عربيته بس.",
+   "en": "Truck {} is not on your account — an owner can only create trips on his own truck."
+  },
+  "ui.95089": {
+   "ar": "المبلغ أكبر من المتبقي على البوليصة ({}). عدّل المبلغ.",
+   "en": "The amount is more than what remains on the bill of lading ({}). Adjust the amount."
+  },
+  "ui.95090": {
+   "ar": "هذه البوليصة {}، لا يمكن الموافقة أو الاعتراض عليها.",
+   "en": "This bill of lading is {}, so it cannot be approved or objected to."
+  },
+  "ui.95091": {
+   "ar": "نوع الشاحنة في العقد «{}» غير صالح — عدّل العقد الأول ({})",
+   "en": "The truck type in the contract «{}» is not valid — amend the contract first ({})"
+  },
+  "ui.95092": {
+   "ar": "الحمولة المطلوبة أعلى من حمولة العربية — الحمولة الكلية {} طن على {} شاحنة = {} طن لكل شاحنة، وأقصى حمولة مسجّلة {} طن. زوّد عدد الشاحنات أو صحّح أقصى حمولة.",
+   "en": "The requested load is above the truck capacity — the total load {} tons over {} trucks = {} tons per truck, and the highest recorded capacity is {} tons. Increase the number of trucks or correct the maximum capacity."
+  },
+  "ui.95093": {
+   "ar": "سعر مقترح من العميل: {} ج.م — للمراجعة (مش سعر على النقلة)",
+   "en": "Price suggested by the client: {} EGP — for review (not a price on the trip)"
+  },
+  "ui.95094": {
+   "ar": "المرفق «{}» أكبر من ٢ ميجا.",
+   "en": "The attachment «{}» is larger than 2 MB."
+  },
+  "ui.95095": {
+   "ar": "السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل ({}). حدّث الصفحة وأكّد السعر الظاهر فعليًا.",
+   "en": "The price you sent does not match the price sent by Diziel ({}). Refresh the page and confirm the price actually shown."
+  },
+  "ui.95096": {
+   "ar": "الصورة «{}» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.",
+   "en": "The image «{}» is larger than 2 MB. Make it smaller and send again — the report was not recorded."
+  },
+  "ui.95097": {
+   "ar": "المرحلة «{}» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.",
+   "en": "The stage «{}» has not been recorded on the trip yet — choose a stage it has actually reached."
+  },
+  "ui.95098": {
+   "ar": "بلاغ العميل على المرحلة «{}»: {}",
+   "en": "Client report on the stage «{}»: {}"
+  },
+  "ui.95099": {
+   "ar": "المبلغ أكبر من المتبقي على حسابك ({}). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.",
+   "en": "The amount is more than what remains on your account ({}). If the amount is correct, write a clear reason (at least 10 characters) — accounts will review it before any posting."
+  },
+  "ui.95100": {
+   "ar": "المبلغ {} ج.م أكبر من المتاح على سقف العربية {} (السقف {} ج.م شهريًا، المستخدم {} ج.م، المتبقي {} ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.",
+   "en": "The amount {} EGP is more than what is available on the cap of truck {} (the cap is {} EGP per month, used {} EGP, remaining {} EGP). Contact the truck owner if you need a higher cap."
+  },
+  "ui.95101": {
+   "ar": "المقطورة {} مربوطة بالقاطرة {}. افكها منها الأول.",
+   "en": "Trailer {} is linked to the tractor {}. Unlink it first."
+  },
+  "ui.95102": {
+   "ar": "مستني توكيل — الاسم في الرخصة ({}) مختلف عن اسم المالك المسجل ({})",
+   "en": "Waiting for a power of attorney — the name on the licence ({}) differs from the registered owner name ({})"
+  },
+  "ui.95103": {
+   "ar": "استفسار عن الشحنة {} — السواق {}",
+   "en": "Shipment enquiry {} — driver {}"
+  },
+  "ui.95104": {
+   "ar": "استفسار عن الشحنة {}",
+   "en": "Shipment enquiry {}"
+  },
+  "ui.95105": {
+   "ar": "ترخيص الشاحنة {}: {}",
+   "en": "Truck licence {}: {}"
+  },
+  "ui.95106": {
+   "ar": "منتهي من {} يوم",
+   "en": "Expired {} days ago"
+  },
+  "ui.95107": {
+   "ar": "بيانات ناقصة على الشاحنة {}",
+   "en": "Missing data on the truck {}"
+  },
+  "ui.95108": {
+   "ar": "رخصة النقل البري {}",
+   "en": "Road transport licence {}"
+  },
+  "ui.95109": {
+   "ar": "دعوة ربط سائق مستنية الرد: {}",
+   "en": "Driver link invitation awaiting a reply: {}"
+  },
+  "ui.95110": {
+   "ar": "أقصى عدد نقاط في الرحلة 12 وانت بعت {}. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.",
+   "en": "A trip can have at most 12 stops and you sent {}. Reduce the stops to 12, or split the trip over more than one request."
+  },
+  "ui.95111": {
+   "ar": "النقطة رقم {} غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.",
+   "en": "Stop number {} is not valid. Every stop must be an object with type and place."
+  },
+  "ui.95112": {
+   "ar": "نوع النقطة رقم {} يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.",
+   "en": "The type of stop number {} must be load or unload. Fix it and send the request again."
+  },
+  "ui.95113": {
+   "ar": "نقطة رقم {}: اكتب المكان في الحقل place، وبعدها أرسل مرة أخرى.",
+   "en": "Stop number {}: write the place in the place field, then send again."
+  },
+  "ui.95114": {
+   "ar": "نقطة رقم {}: التاريخ يجب أن يكون YYYY-MM-DD مثل 2026-12-16 — عدّله وأرسل مرة أخرى.",
+   "en": "Stop number {}: the date must be YYYY-MM-DD, such as 2026-12-16 — fix it and send again."
+  },
+  "ui.95115": {
+   "ar": "stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.",
+   "en": "stops must be an ordered array of stops. Send it as a JSON array of objects."
+  },
+  "ui.95116": {
+   "ar": "حقول غير معروفة في الطلب: {}. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.",
+   "en": "Unknown fields in the request: {}. The accepted fields are the known request fields (including calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — remove the unfamiliar field and send again."
+  },
+  "ui.95117": {
+   "ar": "اتفق جزئيًا — ناقص {} شاحنة",
+   "en": "Partially agreed — {} truck short"
+  },
+  "ui.95118": {
+   "ar": "الطلب ناقص: {}. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.",
+   "en": "The request is incomplete: {}. What is needed: complete the data before the trip is assigned to a driver."
+  },
+  "ui.95119": {
+   "ar": "الطلب {} محتاج أوراق من التفريغ. العنوان: {}. تكلفة الإرسال على مدير الشاحنة.",
+   "en": "The request {} needs unloading papers. Address: {}. The sending cost is on the truck manager."
+  },
+  "ui.95120": {
+   "ar": "المبلغ {} ج.م • {}",
+   "en": "Amount {} EGP • {}"
+  },
+  "ui.95121": {
+   "ar": "شيك رقم {}",
+   "en": "Cheque number {}"
+  },
+  "ui.95122": {
+   "ar": "جنازير",
+   "en": "Chains"
+  },
+  "ui.95123": {
+   "ar": "شرايط",
+   "en": "Load straps"
+  },
+  "ui.95124": {
+   "ar": "زوي حديد",
+   "en": "Steel corner guards"
+  },
+  "ui.95125": {
+   "ar": "كنتر",
+   "en": "Container chassis"
+  },
+  "ui.95126": {
+   "ar": "كساحة",
+   "en": "Sweeper"
+  },
+  "ui.95127": {
+   "ar": "خلاطه",
+   "en": "Mixer"
+  },
+  "ui.95128": {
+   "ar": "اوناش",
+   "en": "Cranes"
+  },
+  "ui.95129": {
+   "ar": "بامب",
+   "en": "Pump"
+  },
+  "ui.95130": {
+   "ar": "سايلون",
+   "en": "Silo"
+  },
+  "ui.95131": {
+   "ar": "مولدات",
+   "en": "Generators"
+  },
+  "ui.95132": {
+   "ar": "تلسكوب",
+   "en": "Telehandler"
+  },
+  "ui.95133": {
+   "ar": "تانك مايه",
+   "en": "Water tanker"
+  },
+  "ui.95134": {
+   "ar": "تانك بترول",
+   "en": "Fuel tanker"
+  },
+  "ui.95135": {
+   "ar": "تانك كحول",
+   "en": "Alcohol tanker"
+  },
+  "ui.95136": {
+   "ar": "قاطرة",
+   "en": "Tractor unit"
+  },
+  "ui.95137": {
+   "ar": "حاوية مغلقه",
+   "en": "Closed container"
+  },
+  "ui.95138": {
+   "ar": "دريس",
+   "en": "Dried clover"
+  },
+  "ui.95139": {
+   "ar": "تبن",
+   "en": "Hay"
+  },
+  "ui.95140": {
+   "ar": "قش",
+   "en": "Straw"
+  },
+  "ui.95141": {
+   "ar": "قمح",
+   "en": "Wheat"
+  },
+  "ui.95142": {
+   "ar": "ذرة",
+   "en": "Corn"
+  },
+  "ui.95143": {
+   "ar": "بنجر",
+   "en": "Beet"
+  },
+  "ui.95144": {
+   "ar": "اعلاف",
+   "en": "Animal feed"
+  },
+  "ui.95145": {
+   "ar": "كيماوي",
+   "en": "Chemicals"
+  },
+  "ui.95146": {
+   "ar": "اسمنت شكاير",
+   "en": "Bagged cement"
+  },
+  "ui.95147": {
+   "ar": "اسمنت سايب",
+   "en": "Bulk cement"
+  },
+  "ui.95148": {
+   "ar": "معدات خفيفة",
+   "en": "Light equipment"
+  },
+  "ui.95149": {
+   "ar": "سيراميك",
+   "en": "Ceramics"
+  },
+  "ui.95150": {
+   "ar": "رخام",
+   "en": "Marble"
+  },
+  "ui.95151": {
+   "ar": "لحم مجمده",
+   "en": "Frozen meat"
+  },
+  "ui.95152": {
+   "ar": "طوب",
+   "en": "Bricks"
+  },
+  "ui.95153": {
+   "ar": "اخري",
+   "en": "Other"
+  },
+  "ui.95154": {
+   "ar": "طلب",
+   "en": "Request"
+  },
+  "ui.95155": {
+   "ar": "من غير سبب",
+   "en": "No reason given"
+  },
+  "ui.95156": {
+   "ar": "فيه مورد اتقبل عرضه، بلّغه.",
+   "en": "A supplier's offer was accepted — tell him."
+  },
+  "ui.95157": {
+   "ar": "عقد طويل",
+   "en": "Long-term contract"
+  },
+  "ui.95158": {
+   "ar": "الحمولة {} طن للعربية، والمسموح لنوع «{}» {} طن (وزن إجمالي على المحاور {} − وزن فارغ {}) — أقصى تجاوز مدفوع {}% = {} طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.",
+   "en": "The load is {} tons for the truck, and the limit for type «{}» is {} tons (gross weight on the axles {} − tare weight {}) — the maximum paid excess is {}% = {} tons, and anything above that is not allowed on bridges. Reduce the load or increase the number of trucks."
+  },
+  "ui.95159": {
+   "ar": "الحمولة أعلى من المسموح لنوع «{}» بـ{}% ({} من {} طن) — مسموح لحد {}% بتأكيد صريح، وفوق {}% بيتحسب {} ج عن كل طن زايد. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.",
+   "en": "The load is above the limit for type «{}» by {}% ({} of {} tons) — up to {}% is allowed with an explicit confirmation, and above {}% {} EGP is charged for every extra ton. Confirm the excess (load_confirm=true) or reduce the load."
+  },
+  "ui.95160": {
+   "ar": "الحمولة أعلى من المسموح لنوع «{}» بـ{}% ({} من {} طن) — مسموح لحد {}% بتأكيد صريح. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.",
+   "en": "The load is above the limit for type «{}» by {}% ({} of {} tons) — up to {}% is allowed with an explicit confirmation. Confirm the excess (load_confirm=true) or reduce the load."
+  },
+  "ui.95161": {
+   "ar": "حساب {} عايز يتربط بطرف",
+   "en": "Account {} asked to be linked to a party"
+  },
+  "ui.95162": {
+   "ar": "حساب {} عايز يتربط بطرف ({})",
+   "en": "Account {} asked to be linked to a party ({})"
+  },
+  "ui.95163": {
+   "ar": "من عقد {} #{}",
+   "en": "From contract {} #{}"
+  },
+  "ui.95164": {
+   "ar": "سعر متفق {}",
+   "en": "Agreed price {}"
+  },
+  "ui.95165": {
+   "ar": "العقد المفتوح «{}» مش موجود أو مش ساري على حسابك",
+   "en": "The open contract «{}» does not exist or is not active on your account"
+  },
+  "ui.95166": {
+   "ar": "حمولة أعلى من المسموح بـ{}% — اتأكدت من {} — إجمالي {} − فارغ {} = {} طن",
+   "en": "Load above the allowed by {}% — confirmed by {} — gross {} − tare {} = {} tons"
+  },
+  "ui.95167": {
+   "ar": "{} طلب إضافة على {}: {}",
+   "en": "{} requested an addition to {}: {}"
+  },
+  "ui.95168": {
+   "ar": "{} (بدل العميل)",
+   "en": "{} (on behalf of the client)"
+  },
+  "ui.95169": {
+   "ar": "الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.",
+   "en": "The cancellation needs the company's approval and the amount due to be determined before execution."
+  },
+  "ui.95170": {
+   "ar": "— الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.",
+   "en": "— The cancellation needs the company's approval and the amount due to be determined before execution."
+  },
+  "ui.95171": {
+   "ar": "{} طن للعربية",
+   "en": "{} tons for the truck"
+  },
+  "ui.95172": {
+   "ar": "شحنتين",
+   "en": "2 shipments"
+  },
+  "ui.95173": {
+   "ar": "شحنة",
+   "en": "shipment"
+  },
+  "ui.95174": {
+   "ar": "شحنات",
+   "en": "shipments"
+  },
+  "ui.95175": {
+   "ar": "يتحمل التخليص:",
+   "en": "Clearance on:"
+  },
+  "ui.95176": {
+   "ar": "المؤكد:",
+   "en": "Confirmed:"
+  },
+  "ui.95177": {
+   "ar": "مقدم {}٪",
+   "en": "{}% down payment"
+  },
+  "ui.95178": {
+   "ar": "مقدم {}%",
+   "en": "{}% down payment"
+  },
+  "ui.95179": {
+   "ar": "مقدم {}٪ · ",
+   "en": "{}% down payment · "
+  },
+  "ui.95180": {
+   "ar": "نوع النقل (محلي / دولي)",
+   "en": "Transport type (domestic / international)"
+  },
+  "ui.95181": {
+   "ar": "التصاريح والتفويضات والمصانع",
+   "en": "Permits, authorizations and factories"
+  },
+  "ui.95182": {
+   "ar": "مش عارف — ديزل تحدد",
+   "en": "Not sure — Diziel decides"
+  },
+  "ui.95183": {
+   "ar": "السعر الاسترشادي محتاج: مكان التحميل · مكان التسليم.",
+   "en": "The indicative price needs: loading place · delivery place."
+  },
+  "ui.95184": {
+   "ar": "الدفع — 14. السداد",
+   "en": "Payment — 14. Settlement"
+  },
+  "ui.95185": {
+   "ar": "نوع النقل (محلي / دولي) *",
+   "en": "Transport type (domestic / international) *"
+  },
+  "ui.95186": {
+   "ar": "تصريح الشاحنة مطلوب؟ *",
+   "en": "Truck permit required? *"
+  },
+  "ui.95187": {
+   "ar": "العطلة *",
+   "en": "Detention *"
+  },
+  "ui.95188": {
+   "ar": "البوليصة *",
+   "en": "Bill of lading *"
+  },
+  "ui.95189": {
+   "ar": "تجهيزات أمان (مجانية) *",
+   "en": "Safety gear (free) *"
+  },
+  "ui.95190": {
+   "ar": "التصاريح والتفويضات والمصانع *",
+   "en": "Permits, authorizations and factories *"
+  },
+  "ui.95191": {
+   "ar": "طلب الربط وصل — مستني التشغيل",
+   "en": "Link request received — awaiting operations"
+  },
+  "ui.95192": {
+   "ar": "سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.",
+   "en": "We recorded your account link request; operations will review it and link it to your account in the system. You do not need to send it again — as soon as it is linked, your screens will open."
+  },
+  "ui.95193": {
+   "ar": "الكود اللي كتبته",
+   "en": "The code you entered"
+  },
+  "ui.95194": {
+   "ar": "وقت الطلب",
+   "en": "Request time"
+  },
+  "ui.95195": {
+   "ar": "استفسار عن ربط حسابي (",
+   "en": "Account link enquiry ("
+  },
+  "ui.95196": {
+   "ar": "CD-001 (لو معاك)",
+   "en": "CD-001 (if you have it)"
+  },
+  "ui.95197": {
+   "ar": "اسم الشركة اللي بتتعامل بيها مع ديزل، أو أي تفصيل يساعدنا نلاقي حسابك",
+   "en": "The company name you deal with at Diziel, or any detail that helps us find your account"
+  },
+  "ui.95198": {
+   "ar": "ابعت طلب الربط",
+   "en": "Send the link request"
+  },
+  "ui.95199": {
+   "ar": "حسابك لسه مش مربوط بحسابك في ديزل",
+   "en": "Your account is not linked to your Diziel account yet"
+  },
+  "ui.95200": {
+   "ar": "حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.",
+   "en": "Your account is registered and you are signed in, but it is not yet connected to the company account you deal with at Diziel — so no requests or invoices appear here. Send this request and operations will link it as soon as possible."
+  },
+  "ui.95201": {
+   "ar": "كود حسابك في ديزل (اختياري)",
+   "en": "Your Diziel account code (optional)"
+  },
+  "ui.95202": {
+   "ar": "الكود بيبدأ بـ CD- أو SP- — لو مش معاك سيبه فاضي.",
+   "en": "The code starts with CD- or SP- — if you do not have it, leave it empty."
+  },
+  "ui.95203": {
+   "ar": "رقم الموبايل المسجّل عندنا",
+   "en": "The mobile number registered with us"
+  },
+  "ui.95204": {
+   "ar": "ملاحظة للتشغيل",
+   "en": "Note for operations"
+  },
+  "ui.95205": {
+   "ar": "مستعجل؟ ",
+   "en": "In a hurry? "
+  },
+  "ui.95206": {
+   "ar": "كلّم الشركة على واتساب",
+   "en": "Message the company on WhatsApp"
+  },
+  "ui.95207": {
+   "ar": "أي تعديل هنا بيروح طلب تعديل للتشغيل",
+   "en": "Any change here goes as a change request to operations"
+  },
+  "ui.95208": {
+   "ar": "معطل",
+   "en": "Disabled"
+  },
+  "ui.95209": {
+   "ar": "تعذّر تحميل بيانات الحساب",
+   "en": "Could not load the account data"
+  },
+  "ui.95210": {
+   "ar": "تعذر فتح مستند البوليصة",
+   "en": "Could not open the waybill document"
+  },
+  "ui.95211": {
+   "ar": "الحساب الواحد ممكن يكون له أكتر من دور (وكيل، مالك، عميل). الدور النشط هو اللي بيحدد الشاشات والصلاحيات.",
+   "en": "One account can have more than one role (agent, owner, client). The active role decides the screens and permissions."
+  },
+  "ui.95212": {
+   "ar": "تعديل جهة الاتصال",
+   "en": "Edit contact"
+  },
+  "ui.95213": {
+   "ar": "نسخ اللينك",
+   "en": "Copy the link"
+  },
+  "ui.95214": {
+   "ar": "رحلات مقفولة",
+   "en": "Closed trips"
+  },
+  "ui.95215": {
+   "ar": "مسجّل",
+   "en": "Registered"
+  },
+  "ui.95216": {
+   "ar": "المدة التقديرية",
+   "en": "Estimated duration"
+  },
+  "ui.95217": {
+   "ar": "المدى الاسترشادي للرحلة",
+   "en": "Indicative range for the trip"
+  },
+  "ui.95218": {
+   "ar": "اطلب نقلة بالسعر ده",
+   "en": "Request a trip at this price"
+  },
+  "ui.95219": {
+   "ar": "مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.",
+   "en": "An indicative range for the trip before you request it — the distance, duration and range come from operations data. The final price is confirmed in the quote."
+  },
+  "ui.95220": {
+   "ar": "المزيد",
+   "en": "More"
+  },
+  "ui.95221": {
+   "ar": "اتضاف للدفتر",
+   "en": "Added to the address book"
+  },
+  "ui.95222": {
+   "ar": "مستنداتك اتعمدت وحسابك موثق.",
+   "en": "Your documents are approved and your account is verified."
+  },
+  "ui.95223": {
+   "ar": "بيتوثق تلقائيًا أول ما مستنداتك تتعمد.",
+   "en": "It is verified automatically once your documents are approved."
+  },
+  "ui.95224": {
+   "ar": "مفعّل على حسابك — أي دخول جديد بيطلب كود",
+   "en": "Enabled on your account — every new sign-in asks for a code"
+  },
+  "ui.95225": {
+   "ar": "تقدر تغيّرها في أي وقت",
+   "en": "You can change it at any time"
+  },
+  "ui.95226": {
+   "ar": "مفيش رحلات مقفولة",
+   "en": "No closed trips"
+  },
+  "ui.95227": {
+   "ar": "افيكو",
+   "en": "Iveco"
+  },
+  "ui.95228": {
+   "ar": "اسكانيا",
+   "en": "Scania"
+  },
+  "ui.95229": {
+   "ar": "ماجروس",
+   "en": "Magirus"
+  },
+  "ui.95230": {
+   "ar": "اباظة",
+   "en": "Abaza"
+  },
+  "ui.95231": {
+   "ar": "بريما",
+   "en": "Prima"
+  },
+  "ui.95232": {
+   "ar": "شكمان",
+   "en": "Shacman"
+  },
+  "ui.95233": {
+   "ar": "عالمية",
+   "en": "Alamia"
+  },
+  "ui.95234": {
+   "ar": "كنف",
+   "en": "Kanaf"
+  },
+  "ui.95235": {
+   "ar": "الاصلية",
+   "en": "Al-Asliya"
+  },
+  "ui.95236": {
+   "ar": "اكومان",
+   "en": "Ouman"
+  },
+  "ui.95237": {
+   "ar": "بوم",
+   "en": "Boom"
+  },
+  "ui.95238": {
+   "ar": "كساتم",
+   "en": "Kasatem"
+  },
+  "ui.95239": {
+   "ar": "كساتم طويلة",
+   "en": "Long Kasatem"
+  },
+  "ui.95240": {
+   "ar": "سفتي سائق",
+   "en": "Safety bar"
+  },
+  "ui.95241": {
+   "ar": "توريد",
+   "en": "In"
+  },
+  "ui.95242": {
+   "ar": "صرف",
+   "en": "Out"
+  },
+  "ui.95243": {
+   "ar": "موظف مؤسسة",
+   "en": "Organisation staff"
+  },
+  "ui.95244": {
+   "ar": "تشيل {}",
+   "en": "Remove {}"
+  },
+  "ui.95245": {
+   "ar": "طلب إلغاء الطلب {} — {}",
+   "en": "Request to cancel request {} — {}"
+  },
+  "ui.95246": {
+   "ar": "طلبت تحويل الرحلة إلى «{}»",
+   "en": "You requested a diversion of the trip to «{}»"
+  },
+  "ui.95247": {
+   "ar": "هنرشح لك سيارة تانية، ولو غيّرت رأيك تقدر توافق.",
+   "en": "We will propose another truck; if you change your mind you can still accept."
+  },
+  "ui.95248": {
+   "ar": "آخر تحديث {}",
+   "en": "Last update {}"
+  },
+  "ui.95249": {
+   "ar": "نجمع لك عروضًا من المالكين ({} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are collecting offers from owners ({} have not replied yet). As soon as an offer arrives it will appear here."
+  },
+  "ui.95250": {
+   "ar": "عربيات الطلب ({})",
+   "en": "Request trucks ({})"
+  },
+  "ui.95251": {
+   "ar": "عرضك متأكد",
+   "en": "Your offer is confirmed"
+  },
+  "ui.95252": {
+   "ar": "عرضك اتقبل",
+   "en": "Your offer was accepted"
+  },
+  "ui.95253": {
+   "ar": "شاحنة)",
+   "en": "trucks)"
+  },
+  "ui.95254": {
+   "ar": "الشركة بتجهّز الرحلة وهتلاقيها في رحلاتي.",
+   "en": "The company is preparing the trip; you will find it in my trips."
+  },
+  "ui.95255": {
+   "ar": "أكّد التنفيذ قبل {}؛ ولو ما أكدتش، ينتهي ميعاد التأكيد ومش ملزم لأي طرف.",
+   "en": "Confirm execution before {}; if you do not, the confirmation window ends and neither side is bound."
+  },
+  "ui.95256": {
+   "ar": "العميل اقترح {} للشاحنة. اقبل سعر العميل أو ابعت سعرك.",
+   "en": "The client proposed {} for the truck. Accept the client's price or send yours."
+  },
+  "ui.95257": {
+   "ar": "السائقون ({})",
+   "en": "Drivers ({})"
+  },
+  "ui.95258": {
+   "ar": "تمسح «{}» من دفترك؟",
+   "en": "Delete «{}» from your address book?"
+  },
+  "ui.95259": {
+   "ar": "استفسار - {}",
+   "en": "Enquiry - {}"
+  },
+  "ui.95260": {
+   "ar": "تعطيل حساب {}؟ لن يتمكن من الدخول.",
+   "en": "Disable account {}? They will not be able to sign in."
+  },
+  "ui.95261": {
+   "ar": "عربيات الوقود ({})",
+   "en": "Fuel trucks ({})"
+  },
+  "ui.95262": {
+   "ar": "رحلة {}",
+   "en": "Trip {}"
+  },
+  "ui.95263": {
+   "ar": "بدأت {}",
+   "en": "Started {}"
+  },
+  "ui.95264": {
+   "ar": "السرعة {} كم/س",
+   "en": "Speed {} km/h"
+  },
+  "ui.95265": {
+   "ar": "السرعة",
+   "en": "Speed"
+  },
+  "ui.95266": {
+   "ar": "محتاج قرارك ({})",
+   "en": "Needs your decision ({})"
   }
  }
 }

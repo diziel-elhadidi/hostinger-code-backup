@@ -67,3 +67,6 @@ public/app/partner/assets/packages/record_web/
 data/*.db*
 data/.drill
 data/envguard-blocked.log
+
+# 1 يناير 2027 (أمني): مجلد بيانات محلي — مفاتيح mcp.key و sheet-sync.key ما تتتبعش أبدًا
+.tmdata/

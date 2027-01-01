@@ -40,7 +40,7 @@ const TXT = {
     soonSub: 'التطبيق ده لسه مش منشور على المتجر — هيظهر هنا أول ما ينشر.',
     site: 'الموقع',
     toggle: 'English',
-    driverNote: 'وصلتك من رابط بوابة السواق؟ السواق بيشتغل من «تطبيق التشغيل (السواق والشريك)» اللي تحت — استلام النقلات وتسجيل التحميل والتسليم وإثبات التسليم كله جواه، مفيش بوابة ويب للسواق.',
+    driverNote: 'وصلتك من رابط بوابة السواق؟ بوابتك على الويب من /driver/ — نقلاتك، العهدة، إثبات التسليم، وإشعاراتك. وتطبيق التشغيل (السواق والشريك) اللي تحت لسه شغال زي ما هو: استلام النقلات وتسجيل التحميل والتسليم وإثبات التسليم كله جواه كمان.',
     footer: 'التطبيقات بتتثبت من Google Play بس.',
     apps: {
       client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
@@ -58,7 +58,7 @@ const TXT = {
     soonSub: 'This app is not published on the store yet — it will show here as soon as it is.',
     site: 'Website',
     toggle: 'العربية',
-    driverNote: 'Came here from the driver portal link? Drivers work from the “Operations app (driver & partner)” below — taking trips, logging loading and delivery, and the delivery proof all live in the app. There is no web driver portal.',
+    driverNote: 'Came here from the driver portal link? Your web portal is at /driver/ — your trips, custody, delivery proof and notifications. The “Operations app (driver & partner)” below works the same as before: taking trips, logging loading and delivery, and delivery proof.',
     footer: 'Apps install from Google Play only.',
     apps: {
       client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'],
