@@ -2679,14 +2679,24 @@ async function pageOwnerAccounts(main) {
       const can2 = !isPortalRole && canWrite && waiting2 && String(a.approved_by || '') !== String(me);
       const act = h('span', {});
       if (can2) act.append(h('button', { class: 'btn gold sm', onclick: async () => {
-        try { await api('owner-accounts/' + a.id + '/approve2', { method: 'POST', body: {} }); toast('اتعتمد الحساب بالموافقة التانية'); await load(); }
-        catch (e) { toast(tr(e.message), true); }
+        try {
+          let _body = {};
+          // OWNER-SELF-APPROVE (قرار محمد ١ يناير ٢٠٢٧): المالك يقدر يوافق على حسابه اللي سجّله بنفسه،
+          //   بس لازم يكتب سبب — والسبب بيتسجل في سجل التدقيق على السيرفر.
+          const _me = String(((S.meta && S.meta.user && S.meta.user.username) || '')).toLowerCase();
+          if (_me && String(a.approved_by || '').toLowerCase() === _me) {
+            const _why = await askText(trf('سبب الموافقة على حسابك اللي سجّلته بنفسك ({owner}) — بيتسجل في سجل التدقيق:', { owner: a.owner_code || '' }), '', { required: true, ok: 'أوافق' });
+            if (_why === null) return;
+            _body = { reason: _why };
+          }
+          await api('owner-accounts/' + a.id + '/approve2', { method: 'POST', body: _body }); toast('اتعتمد الحساب بالموافقة التانية'); await load();
+        } catch (e) { toast(tr(e.message), true); }
       } }, 'موافقة تانية'));
       // OWNER-ACCT-WHY-NOT-ACTIVE (١ يناير ٢٠٢٧): الصف بيفضل active=0 ومحدش عارف ليه — والسبب إن
       //   **اللي سجّل الحساب ماينفعش يوافق عليه** (ownacct.canSecondApprove)، فلازم شخص تاني: المالك
       //   نفسه أو حد عنده منحة owneracct:approve2. الشاشة بقت تقول الشرط بالنص بدل «مستني موافقة».
       if (isPortalRole && waiting2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني اعتماد الإدارة'));
-      if (!isPortalRole && waiting2 && !can2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني موافقة شخص تاني — اللي سجّله ماينفعش يوافق'));
+      if (!isPortalRole && waiting2 && !can2) act.append(h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'مستني موافقة: المالك بسبب مكتوب، أو شخص تاني'));
       if (!isPortalRole && canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
         const why = await askText(trf('سبب إيقاف حساب الصرف للمالك {owner}:', { owner: (a.owner_code || '') }), '', { required: true, ok: 'أوقف الحساب' });
         if (why === null) return;
@@ -2725,7 +2735,7 @@ async function pageOwnerAccounts(main) {
           catch (e) { toast(tr(e.message), true); }
         } }, 'أضف (موافقة أولى)')),
       h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.'),
-      h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'الموافقة التانية: المالك نفسه، أو حد مصرّح له بالاسم على صلاحية owneracct:approve2 — ومش اللي سجّل الحساب.')));
+      h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'الموافقة التانية: المالك نفسه بسبب مكتوب بيتسجل، أو حد مصرّح له بالاسم على صلاحية owneracct:approve2. اللي سجّل الحساب ومش مالك ماينفعش يوافق.')));
   }
   await load();
 }

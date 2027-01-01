@@ -20626,5 +20626,21 @@ window.I18N_EN={
   "بيتوثق تلقائيًا أول ما مستنداتك تتعمد.":"It is verified automatically once your documents are approved.",
   "مفعّل على حسابك — أي دخول جديد بيطلب كود":"Enabled on your account — every new sign-in asks for a code",
   "تقدر تغيّرها في أي وقت":"You can change it at any time",
-  "مفيش رحلات مقفولة":"No closed trips"
+  "مفيش رحلات مقفولة":"No closed trips",
+  "افيكو":"Iveco",
+  "اسكانيا":"Scania",
+  "ماجروس":"Magirus",
+  "اباظة":"Abaza",
+  "بريما":"Prima",
+  "شكمان":"Shacman",
+  "عالمية":"Alamia",
+  "كنف":"Kanaf",
+  "الاصلية":"Al-Asliya",
+  "اكومان":"Ouman",
+  "بوم":"Boom",
+  "كساتم":"Kasatem",
+  "كساتم طويلة":"Long Kasatem",
+  "سفتي سائق":"Safety bar",
+  "توريد":"In",
+  "صرف":"Out"
 };

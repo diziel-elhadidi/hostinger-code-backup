@@ -4959,11 +4959,13 @@ const SETTINGS_NOT_SAVED = [];
       // UI-114 + أمر-٢٧٧: الموافقة التانية للمالك من غير منحة، أو لحد عنده منحة صريحة بالاسم على owneracct:approve2.
       //   واللي سجّل الحساب يترفض دايمًا (حتى لو المالك) — الشرط ده جوه canSecondApprove وقبل شرط المالك.
       const CAPS = require('./caps');
-      const chk = OA.canSecondApprove(row, u, CAPS.isOwner, (uu) => CAPS.can(uu, OA.CAP)); if (!chk.ok) throw forbid(chk.why);
+      // OWNER-SELF-APPROVE (قرار محمد ١ يناير ٢٠٢٧): المالك يقدر يوافق على حسابه بسبب مكتوب يتسجل.
+      const _b2 = await readBody(req).catch(() => ({})); const _why2 = String((_b2 && _b2.reason) || '').trim().slice(0, 300);
+      const chk = OA.canSecondApprove(row, u, CAPS.isOwner, (uu) => CAPS.can(uu, OA.CAP), _why2); if (!chk.ok) { const _e = forbid(chk.why); if (chk.need_reason) _e.code = 'need_reason'; throw _e; }
       const cols = D.db.prepare('PRAGMA table_info(owner_pay_accounts)').all().map((c) => c.name);
       if (!cols.includes('approved_by2')) throw bad('عمود الموافقة التانية لسه ماتضافش على قاعدة البيانات — طبّق migration الحساب (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) الأول.');
       const now4 = D.now();
-      D.tx(() => { D.db.prepare('UPDATE owner_pay_accounts SET approved_by2=?, active=1, changed_by=?, changed_at=? WHERE id=?').run(u.username, u.username, now4, row.id); D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(row.id, row.owner_code, 'approved_second', u.username, now4, JSON.stringify({ first: row.approved_by || null })); D.audit(u.username, 'owner_account_approved_second', 'owner_pay_accounts', String(row.id), { owner: row.owner_code, first: row.approved_by || null }); });
+      D.tx(() => { D.db.prepare('UPDATE owner_pay_accounts SET approved_by2=?, active=1, changed_by=?, changed_at=? WHERE id=?').run(u.username, u.username, now4, row.id); D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(row.id, row.owner_code, 'approved_second', u.username, now4, JSON.stringify({ first: row.approved_by || null, via: chk.via, reason: chk.reason || null })); D.audit(u.username, chk.via === 'owner_self' ? 'owner_account_self_approved' : 'owner_account_approved_second', 'owner_pay_accounts', String(row.id), { owner: row.owner_code, first: row.approved_by || null, via: chk.via, reason: chk.reason || null }); });
       return send(res, 200, { ok: true, active: true }), true;
     }
     if (method === 'POST' && p[1] && p[2] === 'deactivate') {
