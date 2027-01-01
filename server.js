@@ -2045,6 +2045,17 @@ async function apiInner(req, res, url) {
     D.audit(u.username, 'invite_daily_cap', 'settings', '', { daily_cap: n });
     return send(res, 200, { ok: true, daily_cap: IV.cap() }), true;
   }
+  if (p[0] === 'backup-keypair' && method === 'POST') {   // 2027-01-01 (قرار محمد عبر main): تسجيل المفتاح العام للنسخة الليلية من غير توليد الزوج على السيرفر
+    const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
+    if (!require('./itperms').isOwner(u)) throw forbid('تسجيل مفتاح النسخة الليلية للمالك فقط');
+    const b = (await readBody(req, 20000)) || {};
+    const pem = String(b.public_pem || '').trim();
+    if (!/^-----BEGIN (RSA )?PUBLIC KEY-----/.test(pem) || !/-----END (RSA )?PUBLIC KEY-----/.test(pem)) throw bad('المفتاح العام لازم يكون PEM — يبدأ بـ -----BEGIN PUBLIC KEY-----');
+    try {
+      const r = require('./bkkeypair').registerPublic(u.username, pem, b.confirm_replace === true);
+      return send(res, 200, { ok: true, kid: r.kid, fingerprint: r.fingerprint, bits: r.bits }), true;
+    } catch (e) { if (e && e.code === 'BK_KEYPAIR_EXISTS') throw new HttpErr(409, e.message); throw e; }
+  }
   // 2026-12-08: حملات الدعوة — المالك ينشئ حملة، ولكل رابط كود ثابت، والنوع يُحدد من الكود
   if (p[0] === 'invite-campaigns' && method === 'GET') {
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
