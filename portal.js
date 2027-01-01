@@ -2890,7 +2890,7 @@ async function route(ctx) {
         }
         if (!p[2]) {   // PLACES-BOOK-CODE: كود المكان لو اتبعت لازم يكون مسجّل — مفيش كود مخترع بيتخزن
           if (b && b.place_code != null && String(b.place_code).trim()) b.place_code = placeCodeOf(b.place_code, 'المكان', bad);
-          const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('المكان لازم يكون له اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
+          const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('يجب أن يكون للمكان اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
       }
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
