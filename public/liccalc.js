@@ -82,7 +82,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
             try { st = await api('liccalc/toggle', { method: 'POST', body: { enabled: st.enabled ? 0 : 1 } }); toast(st.enabled ? 'الوحدة اتفتحت' : 'الوحدة اتقفلت'); draw(); } catch (e) { toast(e.message); }
           } }, st.enabled ? 'اقفل الوحدة' : 'افتح الوحدة')
         ),
-        h('p', { class: 'lic-mut', style: 'margin:8px 0 0' }, 'التسعير يتحسب برمجيًا: رسوم حكومية + هامش خدمة + مصاريف إنهاء. الوحدة مقفولة افتراضيًا لحد بدء التشغيل، وبتظهر للإدارة بس.')
+        h('p', { class: 'lic-mut', style: 'margin:8px 0 0' }, 'التسعير يتحسب برمجيًا: رسوم حكومية + هامش خدمة + مصاريف إنهاء. الوحدة مقفولة افتراضيًا لحد بدء التشغيل، وبتظهر للإدارة فقط.')
       ));
 
       if (!s.confirmed) wrap.appendChild(h('div', { class: 'lic-warn' },

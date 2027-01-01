@@ -169,7 +169,7 @@ async function loginFinish(ctx, D, newSession, SECURE) {
   const _newCnt = Number((v.authenticationInfo && v.authenticationInfo.newCounter) || 0);
   if (counterClone(row.sign_count, _newCnt)) {
     try { D.audit(u.username, 'webauthn_clone_suspected', 'users', u.username, { credential: String(credId).slice(0, 12), old: row.sign_count, new: _newCnt, ip: String(ip || '').slice(0, 40) }); } catch (e) {}
-    try { const NT = require('./notify'); NT.safe(() => NT.notify([u.id], { title: 'محاولة دخول بالبصمة اترفضت', body: 'عدّاد البصمة رجع لورا — ممكن تكون نسخة مستنسخة من مفتاحك. سجّل دخول بكلمة السر، وراجع أجهزتك، واربط بصمة جديدة لو محتاج.', url: '/staff/', tag: 'waclon-' + String(credId).slice(0, 12), type: 'auth' })); } catch (e) {}
+    try { const NT = require('./notify'); NT.safe(() => NT.notify([u.id], { title: 'محاولة دخول بالبصمة اترفضت', body: 'عدّاد البصمة رجع لورا — ممكن تكون نسخة مستنسخة من مفتاحك. سجّل دخول بكلمة السر، وراجع أجهزتك، واربط بصمة جديدة لو يحتاج.', url: '/staff/', tag: 'waclon-' + String(credId).slice(0, 12), type: 'auth' })); } catch (e) {}
     throw new HttpErr(401, 'البصمة دي مش مقبولة: عدّاد الأمان رجع لورا (بصمة مستنسخة محتملة). سجّل دخول بكلمة السر واربط بصمة جديدة.');
   }
   if (counterUnsupported(_newCnt)) {   // جهاز مش بيدعم العدّاد: مسموح، وبيتسجل مرة واحدة بس

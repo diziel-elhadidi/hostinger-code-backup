@@ -3281,7 +3281,7 @@
    "src": "ui"
   },
   "ui.0216": {
-   "ar": "نقل ثقيل من أي محافظة في مصر إلى دول الجوار: نرتّب الطريق والمنفذ والمستندات، ونتابع الشحنة حتى التسليم.",
+   "ar": "نقل ثقيل من أي محافظة في مصر إلى هذه الجوار: نرتّب الطريق والمنفذ والمستندات، ونتابع الشحنة حتى التسليم.",
    "en": "Heavy haulage from any governorate in Egypt to neighboring countries: we arrange the route, crossing and documents, and follow the shipment until delivery.",
    "src": "ui"
   },
@@ -11459,7 +11459,7 @@
    "src": "ui"
   },
   "ui.1852": {
-   "ar": "تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها. تغيير تصنيف العميل بعدين يسري على النقلات الجديدة بس.",
+   "ar": "تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها. تغيير تصنيف العميل بعدين يسري على النقلات الجديدة فقط.",
    "en": "The client class and tax rate are fixed on the trip when it's created. Changing the client class later applies to new trips only.",
    "src": "ui"
   },
@@ -20899,7 +20899,7 @@
    "src": "ui"
   },
   "ui.3742": {
-   "ar": "المورد والمالكين لازم يكونوا مسجّلين في \"الموردين والملاك\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
+   "ar": "المورد والمالكين يجب أن يكونوا مسجّلين في \"الموردين والملاك\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
    "en": "The supplier and owners must be registered in \"Suppliers & owners\" first: one supplier (type \"Supplier\") and two different owners (type \"Individual owner\").",
    "src": "ui"
   },
@@ -24119,7 +24119,7 @@
    "src": "ui"
   },
   "ui.4387": {
-   "ar": "اختر الشاحنة: كل شاحنة بتظهر بالقاطرة والمقطورة المربوطة بيها (لازم ترخيصها ساري ومش في عملية جارية تانية).",
+   "ar": "اختر الشاحنة: كل شاحنة بتظهر بالقاطرة والمقطورة المربوطة بيها (يجب أن ترخيصها ساري ومش في عملية جارية تانية).",
    "en": "Choose the truck: each one shows its tractor and linked trailer (its licence must be valid and it must not be on another running trip).",
    "src": "ui"
   },
@@ -24129,7 +24129,7 @@
    "src": "ui"
   },
   "ui.4389": {
-   "ar": "المورد لازم يكون مسجّل في \"الموردين والملاك\" الأول (نوع \"مورد\")، والمالك لو غير المورد (نوع \"مالك فرد\").",
+   "ar": "المورد يجب أن يكون مسجّل في \"الموردين والملاك\" الأول (نوع \"مورد\")، والمالك لو غير المورد (نوع \"مالك فرد\").",
    "en": "The supplier must be registered under \"Suppliers & owners\" first (type \"Supplier\"), and the owner too if he is not the supplier (type \"Individual owner\").",
    "src": "ui"
   },
@@ -25829,7 +25829,7 @@
    "src": "ui"
   },
   "ui.4729": {
-   "ar": "افتح \"الضرايب\" من قائمة الحسابات. فيها 3 تبويبات: القيمة المضافة، خصم وتحصيل من الموردين، وخصم العملاء من فواتيرنا.",
+   "ar": "افتح \"الضرايب\" من قائمة الحسابات. بها 3 تبويبات: القيمة المضافة، خصم وتحصيل من الموردين، وخصم العملاء من فواتيرنا.",
    "en": "Open \"Taxes\" from the Accounts menu. It has 3 tabs: VAT, withholding from suppliers, and withheld by clients.",
    "src": "ui"
   },
@@ -28224,7 +28224,7 @@
    "src": "ui"
   },
   "ui.5210": {
-   "ar": "اعمل إيميل للنظام من hPanel ← Emails (زي notify@diziel.app) واكتب بياناته هنا. الباسورد بيتحفظ على السيرفر بس ومش بيرجع للمتصفح.",
+   "ar": "اعمل إيميل للنظام من hPanel ← Emails (زي notify@diziel.app) واكتب بياناته هنا. الباسورد بيتحفظ على السيرفر فقط ومش بيرجع للمتصفح.",
    "en": "Create a mailbox for the system in hPanel → Emails (like notify@diziel.app) and enter it here. The password is stored on the server only and never sent back to the browser.",
    "src": "ui"
   },
@@ -37981,7 +37981,7 @@
    "src": "error"
   },
   "err.1355": {
-   "ar": "النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو فيه تصحيح، أو مدير النظام يعدّل بسبب مكتوب.",
+   "ar": "النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو يوجد تصحيح، أو مدير النظام يعدّل بسبب مكتوب.",
    "en": "The trip is financially locked: prices and quantities cannot be changed. Accounting opens it first if a correction is needed, or the system admin edits it with a written reason.",
    "src": "error"
   },
@@ -41106,7 +41106,7 @@
    "src": "error"
   },
   "err.1981": {
-   "ar": "نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)",
+   "ar": "نسبة السماح في مطابقة كمية التحميل والتفريغ يجب أن تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)",
    "en": "The tolerance for matching loading and unloading quantities must be a fraction greater than zero and less than 0.1 (0.003 = 0.3% = 90 kg on 30 tonnes)",
    "src": "error"
   },
@@ -42861,7 +42861,7 @@
    "src": "ui"
   },
   "ui.6433": {
-   "ar": "موافقتك في الحالات التي يطلب فيها القانون موافقة صريحة، مثل بعض عمليات نقل البيانات خارج مصر والرسائل التسويقية.",
+   "ar": "موافقتك في الحالات التي يطلب بها القانون موافقة صريحة، مثل بعض عمليات نقل البيانات خارج مصر والرسائل التسويقية.",
    "en": "Your consent in the cases where the law requires explicit consent, such as certain transfers of data outside Egypt and marketing messages.",
    "src": "ui"
   },
@@ -42921,7 +42921,7 @@
    "src": "ui"
   },
   "ui.6445": {
-   "ar": "أرسل طلبك من البريد الإلكتروني المسجّل في حسابك أو من رقم الواتساب المسجّل، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل في الحساب.",
+   "ar": "أرسل طلبك من البريد الإلكتروني المسجّل في حسابك أو من رقم الواتساب المسجّل، واكتب يوجد «حذف حساب» ورقم الموبايل المسجّل في الحساب.",
    "en": "Send your request from the email registered on your account or from the registered WhatsApp number, and write in it «delete account» and the mobile number registered on the account.",
    "src": "ui"
   },
@@ -44281,7 +44281,7 @@
    "src": "ui"
   },
   "ui.6717": {
-   "ar": "قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.",
+   "ar": "قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين يجب أن كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.",
    "en": "Say where the photo comes from: camera or gallery. Licences and insurance require the camera — open the camera from the app and photograph the licence itself.",
    "src": "ui"
   },
@@ -49801,7 +49801,7 @@
    "src": "ui"
   },
   "ui.7821": {
-   "ar": "المعبأ أسهل في الاستلام والتوزيع ومناسب لأي موقع، والسائب أوفر للكميات الكبيرة بشرط إن مكان التسليم فيه صومعة تستقبله.",
+   "ar": "المعبأ أسهل في الاستلام والتوزيع ومناسب لأي موقع، والسائب أوفر للكميات الكبيرة بشرط إن مكان التسليم توجد صومعة تستقبله.",
    "en": "Bagged is easier to receive and distribute and suits any site, while loose is more economical for large quantities provided the delivery point has a silo to receive it.",
    "src": "ui"
   },
@@ -54411,7 +54411,7 @@
    "src": "ui"
   },
   "ui.8745": {
-   "ar": "رقم الرئيسية اسمه صافي الربح المتوقع وبيتحسب على كل الرحلات المفوترة؛ الرقم هنا معترف به وبيمسك الرحلات المسلّمة بإثبات بس.",
+   "ar": "رقم الرئيسية اسمه صافي الربح المتوقع وبيتحسب على كل الرحلات المفوترة؛ الرقم هنا معترف به وبيمسك الرحلات المسلّمة بإثبات فقط.",
    "en": "The home figure is called expected net profit and is calculated over all invoiced trips; the figure here is recognised and covers only trips delivered with proof.",
    "src": "ui"
   },
@@ -75104,7 +75104,7 @@
    "src": "ui"
   },
   "ui.80017": {
-   "ar": "المورد والمالكين لازم يكونوا مسجّلين في \"الأطراف\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
+   "ar": "المورد والمالكين يجب أن يكونوا مسجّلين في \"الأطراف\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
    "en": "The supplier and owners must be registered in \"Parties\" first: one supplier (type \"Supplier\") and two different owners (type \"Individual owner\").",
    "src": "ui"
   },
@@ -90689,7 +90689,7 @@
    "src": "ui"
   },
   "ui.92472": {
-   "ar": "عدّاد البصمة رجع لورا — ممكن تكون نسخة مستنسخة من مفتاحك. سجّل دخول بكلمة السر، وراجع أجهزتك، واربط بصمة جديدة لو محتاج.",
+   "ar": "عدّاد البصمة رجع لورا — ممكن تكون نسخة مستنسخة من مفتاحك. سجّل دخول بكلمة السر، وراجع أجهزتك، واربط بصمة جديدة لو يحتاج.",
    "en": "The fingerprint counter went backwards — your key may have been cloned. Sign in with your password, review your devices, and register a new fingerprint if needed.",
    "src": "ui"
   },
@@ -92268,7 +92268,7 @@
    "src": "ui"
   },
   "ui.92830": {
-   "ar": "هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.",
+   "ar": "هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو يحتاج بند إضافي اكتبه تحت.",
    "en": "These clauses are standard and approved by management; they all print in the contract and cannot be removed or edited here. If you need an extra clause, write it below.",
    "src": "ui"
   },
@@ -93283,7 +93283,7 @@
    "src": "ui"
   },
   "ui.93014": {
-   "ar": "«فرد» = شخص طبيعي (بطاقة الرقم القومي بس). «شركة» = سجل تجاري وبطاقة ضريبية. بيحدد المستندات المطلوبة قبل أي طلب نقل (reqquote).",
+   "ar": "«فرد» = شخص طبيعي (بطاقة الرقم القومي فقط). «شركة» = سجل تجاري وبطاقة ضريبية. بيحدد المستندات المطلوبة قبل أي طلب نقل (reqquote).",
    "en": "«Individual» = a natural person (national ID only). «Company» = commercial register and tax card. It sets the documents required before any transport request (reqquote).",
    "src": "ui"
   },
@@ -97688,7 +97688,7 @@
    "src": "ui"
   },
   "ui.93895": {
-   "ar": "تضيف بيانات الشاحنة والمقطورة وتراخيصها، والمستندات المطلوبة حسب نوع المركبة لازم تكون مرفوعة قبل الاعتماد.",
+   "ar": "تضيف بيانات الشاحنة والمقطورة وتراخيصها، والمستندات المطلوبة حسب نوع المركبة يجب أن تكون مرفوعة قبل الاعتماد.",
    "en": "You add the truck and trailer details and their licences, and the documents required for the vehicle type must be uploaded before approval.",
    "src": "ui"
   },
@@ -101386,7 +101386,7 @@
    "en": "Rejection reason (goes to operations):"
   },
   "ui.94610": {
-   "ar": "لو المستلم طلب مكان تاني بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.",
+   "ar": "لو المستلم طلب مكان آخر بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.",
    "en": "If the receiver asks for a different place after the shipment has moved, send the request. The company will price and approve it before the destination changes, and the difference shows on the trip account."
   },
   "ui.94611": {
@@ -102113,7 +102113,7 @@
    "src": "ui"
   },
   "ui.94810": {
-   "ar": "التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.",
+   "ar": "التحويلة بعد التحرك فقط. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.",
    "en": "A diversion is allowed only after the trip has started. The request stays \"awaiting pricing\" until operations prices it; management then approves it before the destination changes.",
    "src": "ui"
   },

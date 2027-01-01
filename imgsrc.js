@@ -35,7 +35,7 @@ function check(kind, source) {
   if (source === 'camera') return true;
   const e = new Error(source === 'gallery'
     ? 'صورة الرخصة يجب أن تُؤخذ بالكاميرا. هذه الصورة قادمة من المعرض/الاستديو وغير مقبولة. صوّر الرخصة نفسها الآن من التطبيق وارفعها مرة أخرى.'
-    : 'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.');
+    : 'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين يجب أن كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.');
   e.status = 400; e.code = source === 'gallery' ? 'PHOTO_NOT_CAMERA' : 'PHOTO_SOURCE_REQUIRED';
   e.en = source === 'gallery'
     ? 'A licence photo must be taken with the camera. This one came from the gallery and is not accepted. Photograph the licence itself in the app and upload it again.'
@@ -108,7 +108,7 @@ function remember(hash, kind, owner, attachmentId) {
 // خريطة إنجليزي لرسايل الرفض — بيستخدمها سيرفر الأخطاء المركزي
 const EN = {
   'صورة الرخصة يجب أن تُؤخذ بالكاميرا. هذه الصورة قادمة من المعرض/الاستديو وغير مقبولة. صوّر الرخصة نفسها الآن من التطبيق وارفعها مرة أخرى.': 'A licence photo must be taken with the camera. This one came from the gallery and is not accepted. Photograph the licence itself in the app and upload it again.',
-  'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.': 'Say where the photo came from: camera or gallery. Licences and insurance must be camera — open the camera in the app and photograph the document.',
+  'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين يجب أن كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.': 'Say where the photo came from: camera or gallery. Licences and insurance must be camera — open the camera in the app and photograph the document.',
   'الصورة لا تحتوي على بيانات كاميرا (EXIF)، فليس واضحًا أنها مصوّرة من الموبايل. صوّر الرخصة نفسها الآن من كاميرا التطبيق وارفعها مرة أخرى.': 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.',
 };
 // ===== حدود الحجم والأبعاد (2026-12-15، قرار محمد): الضغط في التطبيق، والسيرفر بيرفض الكبير =====
