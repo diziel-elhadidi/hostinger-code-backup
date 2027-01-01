@@ -71,8 +71,11 @@ const slotsUi = (run) => run(`(() => ({
   await new Promise((r) => setTimeout(r, 500));
   const se = a.calls.filter((c) => /driver\/stage-event/.test(c.url));
   t('٥) اتبعت حدث مرحلة على /api/driver/stage-event', se.length === 1, se.length);
-  t('٦) بالشكل الصح: kind=photo · slot=weigh · stage=load_end · وفيه الصورة',
-    !!se[0] && se[0].body.kind === 'photo' && se[0].body.slot === 'weigh' && se[0].body.stage === 'load_end' && !!(se[0].body.payload && se[0].body.payload.data), se[0] && se[0].body && { kind: se[0].body.kind, slot: se[0].body.slot, stage: se[0].body.stage, hasData: !!(se[0].body.payload && se[0].body.payload.data) });
+  // DRIVER-PHOTO-SLOT-IN-PAYLOAD (٢ يناير ٢٠٢٧): الشكل الصح هو اللي السيرفر بيقراه فعلاً —
+  //   الخانة جوه `payload.slot` (driver-stage-events.js:324) و`action` من قايمة الأفعال (:263).
+  //   الفحص القديم كان بيدور على `body.slot` (الشكل الغلط) فكان بيعدّي على الشكل اللي السيرفر بيرفضه.
+  t('٦) بالشكل الصح: kind=photo · payload.slot=weigh · action=ok · stage=load_end · وفيه الصورة',
+    !!se[0] && se[0].body.kind === 'photo' && (se[0].body.payload || {}).slot === 'weigh' && se[0].body.action === 'ok' && se[0].body.stage === 'load_end' && !!(se[0].body.payload && se[0].body.payload.data), se[0] && se[0].body && { kind: se[0].body.kind, slot: (se[0].body.payload || {}).slot, action: se[0].body.action, stage: se[0].body.stage, hasData: !!(se[0].body.payload && se[0].body.payload.data) });
 
   // ٣) السلوٹ الناقص بيتسمّى في الرفض
   a.run(`(() => { const b = [...document.querySelectorAll('button')].find(x => /تم التحميل/.test(String(x.textContent||''))); if (b) b.click(); })()`);
@@ -86,7 +89,7 @@ const slotsUi = (run) => run(`(() => ({
   upload(a.run, a.W, 'receipts');
   await new Promise((r) => setTimeout(r, 500));
   const se2 = a.calls.filter((c) => /driver\/stage-event/.test(c.url));
-  t('٩) سلوت «إيصالات الطريق» اتبعت بالـslot الصح', se2.length === 2 && se2[1].body.slot === 'receipts', se2.map((c) => c.body && c.body.slot));
+  t('٩) سلوت «إيصالات الطريق» اتبعت بالـslot الصح', se2.length === 2 && (se2[1].body.payload || {}).slot === 'receipts', se2.map((c) => c.body && (c.body.payload || {}).slot));
   a.run(`(() => { const b = [...document.querySelectorAll('button')].find(x => /تم التحميل/.test(String(x.textContent||''))); if (b) b.click(); })()`);
   await new Promise((r) => setTimeout(r, 600));
   const ref2 = a.run("(() => { const p = document.querySelector('.drv-refusal'); return p ? String(p.textContent||'') : ''; })()");

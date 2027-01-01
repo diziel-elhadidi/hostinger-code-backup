@@ -68,4 +68,25 @@ function report() {
   return { suspended: susp.length, with_active_trip: susp.filter((r) => busy.has(norm(r.code))).length, codes: susp.map((r) => r.code) };
 }
 
-module.exports = { SUSPENDED, MSG, statusOf, check, assert, assertAssign, logBlock, report };
+
+// ---- ازدواج العربية: عربية واحدة = نقلة نشطة واحدة ----------------------------
+// ASSIGN-TRUCK-BUSY-BYPASS (٢ يناير ٢٠٢٧): الفحص ده كان مكتوب **جوه** مسار إنشاء النقلة في server.js بس،
+//   ومسار إسناد المالك/الوكيل (portal.js _assignOp) بيكتب على operations من غير ما يعدّي عليه ⇒ نفس العربية
+//   تتحط على نقلتين نشطتين. بقى دالة واحدة (زي بوابة الوقف) بيستدعيها المسارين، بنفس الرسالة والكود.
+const BUSY_FREE = ['مقفلة مالياً', 'ملغاة', 'تم التسليم', 'مرفوضة من المورد'];
+function busyWith(code, opCode) {
+  const c = norm(code); if (!c) return null;
+  try {
+    return D.db.prepare("SELECT code, status FROM operations WHERE UPPER(TRIM(truck))=? AND COALESCE(status,'') NOT IN ('مقفلة مالياً','ملغاة','تم التسليم','مرفوضة من المورد') AND code<>? ORDER BY id DESC LIMIT 1").get(c, String(opCode || '')) || null;
+  } catch (e) { return null; }
+}
+function assertFree(code, opCode, ctx) {
+  const row = busyWith(code, opCode);
+  if (!row) return { ok: true };
+  ctx = ctx || {};
+  try { D.audit(ctx.user || 'النظام', 'truck_busy_assign_blocked', 'operations', String(opCode || row.code), { truck: norm(code), busy_op: row.code, busy_status: row.status, path: ctx.path || 'server' }); } catch (e) { /* التسجيل مايوقفش الرفض */ }
+  const e = new Error('العربية ' + code + ' مشغولة بنقلة نشطة (' + row.code + ' — ' + row.status + '). اقفل النقلة دي الأول أو اختار عربية تانية.');
+  e.status = 409; e.code = 'TRIP_TRUCK_BUSY'; e.busy = row; throw e;
+}
+
+module.exports = { SUSPENDED, MSG, statusOf, check, assert, assertAssign, logBlock, report, busyWith, assertFree, BUSY_FREE };

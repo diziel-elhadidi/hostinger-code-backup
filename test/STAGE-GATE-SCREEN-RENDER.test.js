@@ -68,9 +68,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const txt = whyEl ? whyEl.textContent : '';
   ok(txt.indexOf(SERVER_WHY) >= 0, '(٢) نص السبب اللي راجع من السيرفر ظاهر في الـDOM حرفيًا', txt);
   ok(txt.indexOf(SERVER_LABEL) >= 0, '(٣) اسم الشرط الناقص ظاهر كمان', txt);
-  const btns = Array.from(a.box.querySelectorAll('button')).filter((b) => b.textContent.indexOf('سجّل الوقت') >= 0);
+  // TRIP-CLOSE (٢ يناير ٢٠٢٧): زرار المرحلة ١٥ بقى «إغلاق النقلة» — التيست كان بيدور على «سجّل الوقت» بس فبقى
+  // يقول «مفيش زرار» وهو موجود. بنقبل الاتنين، والفحص لسه على زرار المرحلة نفسه وحالته.
+  const isStageBtn = (x) => /سجّل الوقت|إغلاق النقلة/.test(String(x.textContent || ''));
+  const btns = Array.from(a.box.querySelectorAll('button')).filter(isStageBtn);
   const stage15Row = Array.from(a.box.querySelectorAll('tr')).find((r) => r.textContent.indexOf('انتهت') >= 0);
-  const b15 = stage15Row ? Array.from(stage15Row.querySelectorAll('button')).find((b) => b.textContent.indexOf('سجّل الوقت') >= 0) : null;
+  const b15 = stage15Row ? Array.from(stage15Row.querySelectorAll('button')).find(isStageBtn) : null;
   ok(!!b15 && b15.disabled === true, '(٤) زرار المرحلة المقفولة نفسه disabled', b15 ? ('disabled=' + b15.disabled) : 'مفيش زرار');
   ok(btns.length >= 1 && btns.some((b) => b.disabled === false), '(٥) مرحلة شروطها متحققة زرارها شغال (مش قافل الكل)', btns.map((b) => b.textContent + ':' + b.disabled));
   ok(a.calls.some((u) => u.indexOf('/gate?stage=15') > 0), '(٦) الشاشة فعلاً بتسأل نقطة القراءة قبل الضغط', a.calls.join(' , ').slice(0, 200));
@@ -82,7 +85,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const txt2 = whyEl2 ? whyEl2.textContent : '';
   ok(txt2.indexOf(SERVER_WHY) < 0, '(٧) ضابط سالب: من غير why السبب مش بيظهر (مفيش نص مخترع)', txt2);
   const s15 = Array.from(b.box.querySelectorAll('tr')).find((r) => r.textContent.indexOf('انتهت') >= 0);
-  const bb = s15 ? Array.from(s15.querySelectorAll('button')).find((x) => x.textContent.indexOf('سجّل الوقت') >= 0) : null;
+  const bb = s15 ? Array.from(s15.querySelectorAll('button')).find(isStageBtn) : null;
   ok(!!bb && bb.disabled === true, '(٨) الزرار بيفضل مقفول حتى لو السبب مش موجود (fail-closed)', bb ? ('disabled=' + bb.disabled) : 'مفيش زرار');
 
   console.log('');
