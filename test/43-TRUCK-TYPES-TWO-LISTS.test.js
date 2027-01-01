@@ -14,7 +14,16 @@ try {
   ok(/lists\.truck_types/.test(pr) && /lists\.truck_types/.test(sq), '٣) الرجوع لقايمة التشغيل لسه موجود (توافق)');
   const M = require('../meta');
   const seven = ['جامبو', 'مبردة', 'ستائر', 'جوانب', 'مسطح', 'كونتر صب', 'لوبيد'];
-  ok(JSON.stringify((M.DEFAULT_LISTS || {}).truck_types) === JSON.stringify(seven), '٤) الافتراضي في meta لسه السبعة (قايمة التسعير)', (M.DEFAULT_LISTS || {}).truck_types);
+  // 2027-01-01 (أمر main): الفحص كان بيثبّت **السبعة القديمة** كافتراضي. الافتراضي بقى مشتق من
+  //   typecode.LABELS (كل الأكواد المعروفة) — وده بالظبط اللي بيوحّد قايمة الشاشة مع أكواد التسعير
+  //   (PRICING-TRUCK-TYPES-MISMATCH: الشاشة كانت بتعرض ١٢ والتسعير شايف ٧). تثبيت السبعة كان
+  //   بيثبّت الافتراق نفسه. الجديد: الافتراضي = كل أكواد typecode، ومفيش كود في الشاشة مش معروف للتسعير.
+  const TCx = require('../typecode');
+  const defaults = (M.DEFAULT_LISTS || {}).truck_types || [];
+  const allCodes = Object.keys(TCx.LABELS).map((k) => TCx.LABELS[k]);
+  ok(JSON.stringify(defaults) === JSON.stringify(allCodes), '٤) الافتراضي في meta = كل أكواد typecode (قايمة الشاشة = أكواد التسعير)', defaults.length + ' نوع');
+  const unknown = defaults.filter((t) => TCx.codeOf(t) === null);
+  ok(unknown.length === 0, '٤ب) كل نوع في الافتراضي معروف للتسعير', JSON.stringify(unknown));
 } catch (e) { bad++; console.log('✗ استثناء: ' + (e && e.message)); }
 console.log('\nالنتيجة: نجح ' + n + ' · فشل ' + bad);
 if (bad) process.exitCode = 1;
