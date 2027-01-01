@@ -53,7 +53,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const note = clip(b.note, 300) || null;
     const opsTerms = clip(b.ops_terms, 600) || null;
     const validUntil = /^\d{4}-\d{2}-\d{2}$/.test(String(b.valid_until || '')) ? String(b.valid_until) : null;
-    if (validUntil && validUntil < D.now().slice(0, 10)) throw bad('تاريخ صلاحية العرض لازم يكون النهاردة أو بعده');
+    if (validUntil && validUntil < D.now().slice(0, 10)) throw bad('تاريخ صلاحية العرض يجب أن يكون النهاردة أو بعده');
     // 2026-12-07 (محمد): سطر التأمين في التسعير — مؤمن: القيمة المعلنة × النسبة، غير مؤمن: مسؤولية محدودة بالسقف
     const insType = String(c.ins_type || 'uninsured');
     const cargoValue = Number(c.cargo_value) > 0 ? Number(c.cargo_value) : 0;

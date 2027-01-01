@@ -3116,7 +3116,7 @@ async function route(ctx) {
           delete b.advance_pct;
           if (pt === 'credit') {   // بند 413 (2026-12-18): الآجل بقى متاح للعميل المسجل — شرط parties.trusted اتشال بقرار المالك
             const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل';
-            const _ack = creditAckValid(party); if (!_ack.ok) throw bad('البيع الآجل محتاج إقرار موقّع على الحد الحالي — ' + _ack.why); }
+            const _ack = creditAckValid(party); if (!_ack.ok) throw bad('البيع الآجل يحتاج إقرار موقّع على الحد الحالي — ' + _ack.why); }
         }
         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);
         { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (لا افتراضي وقت التشغيل — النقلة تقرأ المثبت أو صفر) بدل الإجبارية — والفورم لا يرسل الحقل // قرار محمد ٩ ديسمبر ٢٠٢٦

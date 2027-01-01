@@ -172,7 +172,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const lf = lastFill(t.code); const odo = b.odometer == null || b.odometer === '' ? null : num(b.odometer);
   if (odo != null) {
     if (!Number.isFinite(odo) || odo <= 0) throw ctx.bad('قراءة العداد غير صحيحة');
-    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد لازم تزيد عن آخر قراءة للعربية (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
+    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد يجب أن تزيد عن آخر قراءة للعربية (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
   }
   // الرحلة (اختياري): لازم تكون على نفس العربية
   let operation = null;

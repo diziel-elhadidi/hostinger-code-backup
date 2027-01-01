@@ -164,7 +164,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const start = clip(b.start_date, 10) || require('./dzday').today();
     if (!isDate(start)) throw bad('تاريخ البداية يجب أن يكون YYYY-MM-DD');
     const nd = b.notice_days == null || b.notice_days === '' ? 0 : Number(b.notice_days);
-    if (!Number.isFinite(nd) || nd < 0 || nd > 365) throw bad('مدة الإشعار بالأيام لازم تكون رقم بين ٠ و٣٦٥');
+    if (!Number.isFinite(nd) || nd < 0 || nd > 365) throw bad('مدة الإشعار بالأيام يجب أن تكون رقم بين ٠ و٣٦٥');
     const code2 = clip(b.code, 30) || nextCode();
     if (row(code2)) throw bad('كود العقد مستخدم بالفعل: ' + code2);
     const now = new Date().toISOString();
@@ -191,9 +191,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     };
     if (!STATUSES.includes(out.status)) throw bad('يجب أن تكون الحالة واحدة من: ' + STATUSES.map((k) => k + ' (' + LABEL[k] + ')').join(' · ') + '.');
     if (out.status === CLOSED) throw bad('العقد مقفول بإخطار مسجل — لا يمكن تغييره من هنا.');
-    if (r.status === CLOSED) throw bad('العقد مقفول بإخطار — التعديل محتاج قرار المالك.');
+    if (r.status === CLOSED) throw bad('العقد مقفول بإخطار — التعديل يحتاج قرار المالك.');
     if (!isDate(out.start_date)) throw bad('تاريخ البداية يجب أن يكون YYYY-MM-DD');
-    if (!Number.isFinite(Number(out.notice_days)) || Number(out.notice_days) < 0) throw bad('مدة الإشعار بالأيام لازم تكون رقم صفر أو أكبر');
+    if (!Number.isFinite(Number(out.notice_days)) || Number(out.notice_days) < 0) throw bad('مدة الإشعار بالأيام يجب أن تكون رقم صفر أو أكبر');
     D.db.prepare('UPDATE open_contracts SET client=?,start_date=?,end_date=?,notice_days=?,status=?,notes=?,pricing_basis=?,updated_at=?,updated_by=? WHERE id=?')
       .run(out.client, out.start_date, out.end_date, Math.trunc(Number(out.notice_days)), out.status, out.notes, out.pricing_basis, new Date().toISOString(), u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_update', 'open_contracts', r.code, out);

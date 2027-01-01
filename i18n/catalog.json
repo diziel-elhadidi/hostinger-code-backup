@@ -1510,7 +1510,7 @@
    "src": "error"
   },
   "err.0300": {
-   "ar": "مدة الإشعار بالأيام لازم تكون رقم بين ٠ و٣٦٥",
+   "ar": "مدة الإشعار بالأيام يجب أن تكون رقم بين ٠ و٣٦٥",
    "en": "The notice period in days must be a number between 0 and 365",
    "src": "error"
   },
@@ -14259,7 +14259,7 @@
    "src": "ui"
   },
   "ui.2412": {
-   "ar": "شريحة الوزن {}: نهايتها لازم تكون أكبر من {} طن",
+   "ar": "شريحة الوزن {}: نهايتها يجب أن تكون أكبر من {} طن",
    "en": "Weight slab {}: its end must be greater than {} t",
    "src": "ui"
   },
@@ -15829,7 +15829,7 @@
    "src": "ui"
   },
   "ui.2726": {
-   "ar": "كلمة المرور الجديدة لازم تكون مختلفة عن الحالية",
+   "ar": "كلمة المرور الجديدة يجب أن تكون مختلفة عن الحالية",
    "en": "The new password must be different from the current one",
    "src": "ui"
   },
@@ -16349,7 +16349,7 @@
    "src": "ui"
   },
   "ui.2832": {
-   "ar": "لا يوجد مورد مسجّل، والسائق لازم يتبع مورد.",
+   "ar": "لا يوجد مورد مسجّل، والسائق يجب أن يتبع مورد.",
    "en": "No supplier registered, and the driver must belong to a supplier.",
    "src": "ui"
   },
@@ -30990,7 +30990,7 @@
    "src": "ui"
   },
   "ui.5763": {
-   "ar": "هذه الرحلة فيها عهدة. أكّد استلامها قبل التحرك.",
+   "ar": "هذه الرحلة بها عهدة. أكّد استلامها قبل التحرك.",
    "en": "This trip has a custody amount. Confirm you received it before you move.",
    "src": "ui"
   },
@@ -31040,7 +31040,7 @@
    "src": "ui"
   },
   "ui.5773": {
-   "ar": "تسحب طلب الربط؟ الشاحنة هتبقى متاحة لسائق تاني.",
+   "ar": "تسحب طلب الربط؟ الشاحنة هتبقى متاحة لسائق آخر.",
    "en": "Withdraw the link request? The truck becomes available to another driver.",
    "src": "ui"
   },
@@ -36376,7 +36376,7 @@
    "src": "error"
   },
   "err.1025": {
-   "ar": "التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة",
+   "ar": "التكرار يجب أن يكون شهري أو ربع سنوي أو مرة واحدة",
    "en": "The recurrence must be monthly, quarterly or one-off",
    "src": "error"
   },
@@ -37276,7 +37276,7 @@
    "src": "error"
   },
   "err.1214": {
-   "ar": "العقد مقفول بإخطار — التعديل محتاج قرار المالك.",
+   "ar": "العقد مقفول بإخطار — التعديل يحتاج قرار المالك.",
    "en": "The contract is closed by notification — a change needs the owner's decision.",
    "src": "error"
   },
@@ -38211,7 +38211,7 @@
    "src": "error"
   },
   "err.1401": {
-   "ar": "تاريخ صلاحية العرض لازم يكون النهاردة أو بعده",
+   "ar": "تاريخ صلاحية العرض يجب أن يكون النهاردة أو بعده",
    "en": "The quote validity date must be today or later",
    "src": "error"
   },
@@ -38776,7 +38776,7 @@
    "src": "error"
   },
   "err.1514": {
-   "ar": "حذف بند نهائيًا للأدمن بس — المحاسب بيوقف البند",
+   "ar": "حذف بند نهائيًا للأدمن فقط — المحاسب بيوقف البند",
    "en": "Deleting an item permanently is for the admin only — the accountant stops the item",
    "src": "error"
   },
@@ -39541,7 +39541,7 @@
    "src": "error"
   },
   "err.1667": {
-   "ar": "طلب تحقق الوزن من حساب العميل صاحب النقلة بس",
+   "ar": "طلب تحقق الوزن من حساب العميل صاحب النقلة فقط",
    "en": "Weight verification can be requested from the account of the client who owns the trip only",
    "src": "error"
   },
@@ -39916,7 +39916,7 @@
    "src": "error"
   },
   "err.1742": {
-   "ar": "قراءة العداد لازم تزيد عن آخر قراءة للعربية (",
+   "ar": "قراءة العداد يجب أن تزيد عن آخر قراءة للعربية (",
    "en": "The meter reading must be higher than the truck's last reading (",
    "src": "error"
   },
@@ -40466,7 +40466,7 @@
    "src": "error"
   },
   "err.1852": {
-   "ar": "مدة الإشعار بالأيام لازم تكون رقم صفر أو أكبر",
+   "ar": "مدة الإشعار بالأيام يجب أن تكون رقم صفر أو أكبر",
    "en": "The notification period in days must be zero or a greater number",
    "src": "error"
   },
@@ -40546,7 +40546,7 @@
    "src": "error"
   },
   "err.1868": {
-   "ar": "مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.",
+   "ar": "لم أسمع كلامًا واضحًا. حاول التسجيل مرة أخرى في مكان أهدأ.",
    "en": "I did not hear clear speech. Try recording again somewhere quieter.",
    "src": "error"
   },
@@ -41251,7 +41251,7 @@
    "src": "error"
   },
   "err.2010": {
-   "ar": "نوع الملف غير مسموح: JPEG أو PNG أو WebP بس",
+   "ar": "نوع الملف غير مسموح: JPEG أو PNG أو WebP فقط",
    "en": "File type not allowed: JPEG, PNG or WebP only",
    "src": "error"
   },
@@ -49981,7 +49981,7 @@
    "src": "ui"
   },
   "ui.7857": {
-   "ar": "مكان التفريغ لازم يكون مناسب لرفع صندوق القلاب.",
+   "ar": "مكان التفريغ يجب أن يكون مناسب لرفع صندوق القلاب.",
    "en": "The discharge point must be suitable for raising the tipper body.",
    "src": "ui"
   },
@@ -70224,7 +70224,7 @@
    "src": "ui"
   },
   "ui.11946": {
-   "ar": "الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع",
+   "ar": "الرقم مؤقت — الصف يوجد تعارض في المصدر (المطبوع",
    "en": "The number is temporary — the row has a conflict in the source (printed",
    "src": "ui"
   },
@@ -84700,7 +84700,7 @@
    "src": "ui"
   },
   "ui.91322": {
-   "ar": "الرصيد بيبدأ صفر — بيتحرك بالتوريد والصرف بس.",
+   "ar": "الرصيد بيبدأ صفر — بيتحرك بالتوريد والصرف فقط.",
    "en": "The balance starts at zero — it moves only through receipts and issues.",
    "src": "ui"
   },
@@ -86859,7 +86859,7 @@
    "src": "ui"
   },
   "ui.91752": {
-   "ar": "مطلوب ومفيش قيمة افتراضية — لازم تختاره بنفسك.",
+   "ar": "مطلوب ومفيش قيمة افتراضية — يجب أن تختاره بنفسك.",
    "en": "Required with no default — you must choose it yourself.",
    "src": "ui"
   },
@@ -88194,7 +88194,7 @@
    "src": "ui"
   },
   "ui.91973": {
-   "ar": "قبل ما تنشئ طلب نقل، لازم توافق على شروط الخدمة",
+   "ar": "قبل ما تنشئ طلب نقل، يجب أن موافقة على شروط الخدمة",
    "en": "Before creating a transport request, you must agree to the terms of service",
    "src": "ui"
   },
@@ -90079,7 +90079,7 @@
    "src": "ui"
   },
   "ui.92350": {
-   "ar": "مدير الحساب لازم يكون موظف مسجل (كود الموظف)",
+   "ar": "مدير الحساب يجب أن يكون موظف مسجل (كود الموظف)",
    "en": "The account manager must be a registered employee (employee code)",
    "src": "ui"
   },
@@ -90449,7 +90449,7 @@
    "src": "ui"
   },
   "ui.92424": {
-   "ar": "البيع الآجل محتاج إقرار موقّع على الحد الحالي —",
+   "ar": "البيع الآجل يحتاج إقرار موقّع على الحد الحالي —",
    "en": "Credit sale needs a signed acknowledgement on the current limit —",
    "src": "ui"
   },
@@ -90639,7 +90639,7 @@
    "src": "ui"
   },
   "ui.92462": {
-   "ar": "لازم توافق على شروط الخدمة قبل إنشاء طلب نقل.",
+   "ar": "يجب أن موافقة على شروط الخدمة قبل إنشاء طلب نقل.",
    "en": "You must accept the terms of service before creating a transport request.",
    "src": "ui"
   },
@@ -91162,7 +91162,7 @@
    "en": ". No truck or driver assignment before approval."
   },
   "ui.92588": {
-   "ar": "رسم البوليصة الورقية لازم يكون رقم صفر أو أكتر",
+   "ar": "رسم البوليصة الورقية يجب أن يكون رقم صفر أو أكثر",
    "en": "The paper policy fee must be zero or more"
   },
   "ui.92589": {
@@ -93563,7 +93563,7 @@
    "src": "ui"
   },
   "ui.93070": {
-   "ar": "الرقم الضريبي لازم ٩ أرقام (أو فاضي للمسح).",
+   "ar": "الرقم الضريبي يجب ٩ أرقام (أو فاضي للمسح).",
    "en": "The tax number must be 9 digits (or empty to clear).",
    "src": "ui"
   },
@@ -98781,7 +98781,7 @@
    "src": "ui"
   },
   "ui.94098": {
-   "ar": "اتقبل سعر العميل — محتاج اعتماد سعر بعد التغيير",
+   "ar": "اتقبل سعر العميل — يحتاج اعتماد سعر بعد التغيير",
    "en": "Client price accepted — the new price needs approval",
    "src": "ui"
   },

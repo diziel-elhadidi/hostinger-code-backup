@@ -397,7 +397,7 @@ function setOverride(operation, body, u) {
   // ٣١ ديسمبر ٢٠٢٦: مجموع العمولة + التأمين لازم يفضل تحت ١٠٠٪ (المالك بياخد الباقي)
   const _commNext = vals.diesel_margin_pct == null ? cur.diesel_margin_pct : vals.diesel_margin_pct;
   const _insNext = vals.insurance_reserve_pct == null ? cur.insurance_reserve_pct : vals.insurance_reserve_pct;
-  if (+(_commNext || 0) + (+_insNext || 0) >= 1) throw bad('مجموع العمولة (' + Math.round((_commNext || 0) * 100) + '٪) والتأمين (' + Math.round((+_insNext || 0) * 100) + '٪) لازم يكون أقل من ١٠٠٪ — المالك بياخد الباقي');
+  if (+(_commNext || 0) + (+_insNext || 0) >= 1) throw bad('مجموع العمولة (' + Math.round((_commNext || 0) * 100) + '٪) والتأمين (' + Math.round((+_insNext || 0) * 100) + '٪) يجب أن يكون أقل من ١٠٠٪ — المالك بياخد الباقي');
   const by = (u && (u.username || u.name)) || 'system';
   const at = D.now();
   const merged = Object.fromEntries(KEYS.map((k) => [k, vals[k] == null ? cur[k] : vals[k]]));

@@ -313,7 +313,7 @@ const MAP = {
 "كود العميل مطلوب":"Client code is required",
 "كود العميل غير موجود: ":"Client code not found: ",
 "تاريخ البداية يجب أن يكون YYYY-MM-DD":"The start date must be YYYY-MM-DD",
-"مدة الإشعار بالأيام لازم تكون رقم بين ٠ و٣٦٥":"The notice period in days must be a number between 0 and 365",
+"مدة الإشعار بالأيام يجب أن تكون رقم بين ٠ و٣٦٥":"The notice period in days must be a number between 0 and 365",
 "كود العقد مستخدم بالفعل: ":"Contract code already in use: ",
 "العقد غير موجود":"Contract not found",
 "الإغلاق بإخطار فقط: ":"Closing is by notice only: ",
