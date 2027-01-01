@@ -77,6 +77,9 @@ function resolveStatusKey(raw) {
   const k = KEY_LOOKUP.get(n) || null;
   return { key: k, known: !!k, raw: String(raw == null ? '' : raw) };
 }
+// WITHDRAWN-KEY (١ يناير ٢٠٢٧): «انسحب المالك» كانت بتتقارن كنص في ٤ مواضع بالواجهة —
+//   مفتاح واحد للمعنى، وأي صيغة تانية تتضاف هنا مش في الشاشة.
+const WITHDRAWN = ['انسحب المالك', 'سحب المالك', 'withdrawn'];
 const keyOf = (raw) => resolveStatusKey(raw).key;
 
 module.exports = {
@@ -84,6 +87,7 @@ module.exports = {
   isCanceled: (v) => oneOf(v, CANCELED),
   isInactive: (v) => oneOf(v, INACTIVE),
   isApproved: (v) => oneOf(v, APPROVED),
+  isWithdrawn: (v) => oneOf(v, WITHDRAWN),
   isExpired: (v) => oneOf(v, EXPIRED),
   isGeneral: (v) => oneOf(v, GENERAL),
   isTonUnit: (v) => oneOf(v, TON_UNIT),
@@ -92,5 +96,5 @@ module.exports = {
   isNo: (v) => oneOf(v, NO),
   isActive: (v) => oneOf(v, ACTIVE),
   isValidLicence: (v) => oneOf(v, VALID_LICENCE),
-  LISTS: { CANCELED, INACTIVE, APPROVED, EXPIRED, GENERAL, TON_UNIT, PENDING_POA, YES, NO, ACTIVE, VALID_LICENCE }
+  LISTS: { CANCELED, INACTIVE, APPROVED, EXPIRED, GENERAL, TON_UNIT, PENDING_POA, YES, NO, ACTIVE, VALID_LICENCE, WITHDRAWN }
 };

@@ -106,6 +106,7 @@ const NUMT = D.NUM;
 class HttpErr extends Error {   // UJ-AUTH-05 (2026-12-22): كانت بتاكل التفاصيل الإضافية (need_verify · pv_locked · need_device_code · need2fa) فالشاشة ما كانتش تعرف تعرض الطلب الصح
   constructor(code, msg, extra, en) { super(msg); this.status = code; if (extra && typeof extra === 'object') this.extra = extra; if (en) this.en = String(en); }
 }
+const SK = require('./statuskeys');   // STATE-KEY (١ يناير ٢٠٢٧): مقارنات الحالة بمفتاح مش بنص عربي
 const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح لك بهذه العملية') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m);
 // 2026-12-15 (قاعدة محمد عبر main): 404 للوجود، 403 للصلاحية — والرسالة توجيهية: تقول الصلاحية بالاسم والخطوة الجاية
 const PERM_NAMES = {
@@ -5352,7 +5353,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations') { try { require('./truckunit').assign(code, { user: u }); } catch (e6) { require('./procsafe').note('swallowed_read', e6, { where: 'server.js:5238' }); } }
     if (ntl) return send(res, 200, { code, trailer: out.trailer });
     if (e === 'operations' && String(out.approval_note || '').startsWith('DUAL|')) NT.opDual(Object.assign({ code, created_by: u.username }, out), 'created', u);
-    if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5241' });} }
+    if (e === 'operations' && (!out.approval || SK.isApproved(out.approval))) { try { TR.ensureLink(code, u.username); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5241' });} }
     // 2026-12-19 (قرار محمد، بند ٣): نوع شحن المستندات ورسومها بيتنسخوا من الطلب على النقلة أول ما تتفتح
     if (e === 'operations' && out.offer) { try { require('./origdocs').fromOffer(code, K.computeAll().maps.off.get(String(out.offer))); } catch (er) { console.error('odocs fromOffer', er && er.message); } }
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): نفس الفحص وقت إنشاء النقلة (warngate افتراضي off ⇒ محايد).
@@ -5394,7 +5395,7 @@ const SETTINGS_NOT_SAVED = [];
       // 2026-12-12 (EX-092): تحويل طلب معتمد لأمر شغل من مدير التشغيل — مسار ضيق بدل توسيع offers.update
       if (!(e === 'offers' && u.role === 'operations')) throw forbid();
       if (!ex || hideRow(ex)) throw nf();
-      if (String(ex.approval || '') !== 'معتمد') throw bad('الطلب غير معتمد بعد — تلزم موافقة الإدارة قبل تحويله إلى أمر شغل.');
+      if (!SK.isApproved(ex.approval)) throw bad('الطلب غير معتمد بعد — تلزم موافقة الإدارة قبل تحويله إلى أمر شغل.');
       b = await readBody(req, 20000);
       const _ks = Object.keys(b || {});
       if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.');
@@ -5454,7 +5455,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'offers') require('./orderflow').assertPricing(p[1], patch, u, b);
     if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }
     if (e === 'tasks') { const _pg = require('./taskproof').block(ex, patch); if (_pg) throw new HttpErr(_pg.status, _pg.message); }   // بوابة الإثبات: بانتظار الاعتماد من غير دليل = مرفوض   // 409: المراجع ليس صاحب المهمة
-    if (e === 'ledger' && String(ex.review || '') === 'معتمد' && Object.keys(patch).length) throw bad('القيد معتمد ولا يمكن تعديله. التصحيح بقيد عكسي أو إلغاء بسبب.');   // p57: منع تعديل القيد المعتمد
+    if (e === 'ledger' && SK.isApproved(ex.review) && Object.keys(patch).length) throw bad('القيد معتمد ولا يمكن تعديله. التصحيح بقيد عكسي أو إلغاء بسبب.');   // p57: منع تعديل القيد المعتمد
     if (e === 'custody' && String(ex.void || '') !== 'نعم' && !['بانتظار الاعتماد', 'مرفوضة'].includes(String(ex.review || '')) && Object.keys(patch).length) throw bad('العهدة معتمدة ولا يمكن تعديلها. التصحيح بإلغاء بسبب أو قيد عكسي.');   // 2026-12-09: منع تعديل العهدة المعتمدة
     if (e === 'expenses') { const _mg = require('./moneyguard').expenseEditBlocked(ex, patch); if (_mg) throw bad(_mg); }   // بند ٦: مصروف معتمد ما يتعدلش مبلغه من غير قرار جديد
     if (e === 'shortages') { const _sg = require('./moneyguard').shortageEditBlocked(ex, patch); if (_sg) throw bad(_sg); }   // بند ٦: عجز اتقرر فيه ما يتعدلش مبلغه/طرفه/تاريخه
