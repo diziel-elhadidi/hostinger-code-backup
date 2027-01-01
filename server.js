@@ -2351,7 +2351,7 @@ async function apiInner(req, res, url) {
     }
     if (!usr) throw new HttpErr(401, 'سجّل الدخول'); if (!staff) throw forbid();
     if (!p[1] && method === 'GET') return send(res, 200, { config: cfg, places: PR.placeNames(cfg), round_steps: PR.ROUND_STEPS, can_edit: EX.isMgr(usr) });
-    if (!p[1] && method === 'PUT') { if (!EX.isMgr(usr)) throw forbid('تعديل التسعير للإدارة فقط'); const c = PR.clean(await readBody(req, 200000), bad); D.setSetting('pricing', c); D.audit(usr.username, 'pricing', 'settings', '', { tiers: c.tiers, weight_tiers: c.weight_tiers, fuel: c.fuel, public_on: c.public_on, enabled: c.enabled }); return send(res, 200, { ok: true }); }
+    if (!p[1] && method === 'PUT') { if (!EX.isMgr(usr)) throw forbid('تعديل التسعير للإدارة فقط'); const _pv = PR.get(); const c = PR.clean(await readBody(req, 200000), bad); D.setSetting('pricing', c); D.audit(usr.username, 'pricing', 'settings', '', { tiers: c.tiers, weight_tiers: c.weight_tiers, fuel: c.fuel, public_on: c.public_on, enabled: c.enabled }); if (JSON.stringify(_pv.km_factor) !== JSON.stringify(c.km_factor) || JSON.stringify(_pv.km_by_truck || {}) !== JSON.stringify(c.km_by_truck || {})) D.audit(usr.username, 'pricing_km_factor', 'settings', '', { before: { km_factor: _pv.km_factor == null ? 1 : _pv.km_factor, km_by_truck: _pv.km_by_truck || {} }, after: { km_factor: c.km_factor, km_by_truck: c.km_by_truck } }); return send(res, 200, { ok: true }); }
     if (p[1] === 'reset' && method === 'POST') { if (!EX.isMgr(usr)) throw forbid('تعديل التسعير للإدارة فقط'); return send(res, 200, { config: PR.defaults() }); }
     throw nf();
   }

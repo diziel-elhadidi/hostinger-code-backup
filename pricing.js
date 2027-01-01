@@ -123,7 +123,7 @@ function defaults() {
       { id: 'market', name: 'حالة السوق', ask: false, options: [{ label: 'عادي', mult: 1, add: 0 }] },
       { id: 'kind', name: 'نوع النقل', ask: false, options: [{ label: 'نقل عادي', mult: 1, add: 0 }] },
       { id: 'insurance', name: 'التأمين', ask: false, options: [{ label: 'بدون تأمين', mult: 1, add: 0 }] }],
-    min_price: _defaultMinPrice(), round_to: 500, spread: _defaultSpread(), road_factor: 1.25, rough: { on: true, pct: 15 }, routes: [], places: [],   // بند 543: تقريب لأقرب ٥٠٠ · rough = زيادة الطريق الوعر على كيلومتراته بس (road_factor فضل لمسافة الطريق العامة)
+    min_price: _defaultMinPrice(), km_factor: 1, round_to: 500, spread: _defaultSpread(), road_factor: 1.25, rough: { on: true, pct: 15 }, routes: [], places: [],   // بند 543: تقريب لأقرب ٥٠٠ · rough = زيادة الطريق الوعر على كيلومتراته بس (road_factor فضل لمسافة الطريق العامة)
     // ---- 2026-12-07: مدخلات المحور والحد المسموح والتكلفة والهامش (كلها إعدادات، لا أرقام في الكود) ----
     policy: { increase_pct: 0, max_weight_tons: 0, over_limit_pct: 0, over_limit_egp: 0, block_over: false },
     truck_cap: {},   // 2026-12-10 (محمد): الحمل المسموح لكل نوع عربية (طن) — إعداد مستقل عن «الحد الأدنى للفوترة». فاضي = نرجع لـ truck_type_min_tons
@@ -239,7 +239,17 @@ function clean(b, bad) {
       else if (o.mode === 'ask') r.mode = 'ask'; return r; }) }; });
   { const wf = b.weight_floor || {}; out.weight_floor = { on: wf.on === undefined ? true : !!wf.on, t1_tons: num(wf.t1_tons ?? 30, 'أرضية الوزن: الوزن الأول (طن)', 1, 200), t1_egp: num(wf.t1_egp ?? 0, 'أرضية الوزن: مبلغ الوزن الأول', 0, 1e7), t2_tons: num(wf.t2_tons ?? 50, 'أرضية الوزن: الوزن التاني (طن)', 1, 200), t2_egp: num(wf.t2_egp ?? 0, 'أرضية الوزن: مبلغ الوزن التاني', 0, 1e7), step_tons: num(wf.step_tons ?? 5, 'أرضية الوزن: كل كام طن', 1, 50), step_egp: num(wf.step_egp ?? 0, 'أرضية الوزن: الزيادة لكل خطوة', 0, 1e6) }; if (!(out.weight_floor.t2_tons > out.weight_floor.t1_tons)) throw bad('أرضية الوزن: الوزن الثاني يجب أن يكون أكبر من الأول'); }
   out.min_price = num(b.min_price ?? _defaultMinPrice(), 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ?? 0, 'التقريب', 0, 500); if (!ROUND_STEPS.includes(out.round_to)) throw bad('التقريب: اختر من القائمة');
-  { const rg = b.rough || {}; out.rough = { on: rg.on !== false, pct: num(rg.pct ?? 15, 'زيادة الطريق الوعر %', 0, 100) }; }   // بند 543
+
+  // KM-FACTOR (قرار محمد ١ يناير ٢٠٢٧): معامل على سعر الكيلومتر — السعر = سعر كيلومتر النوع × المعامل،
+  // والأرضية بتتطبق بعد المعامل. افتراضي ١٫٠، ومربوط في شاشة التسعير زي باقي المعاملات.
+  out.km_factor = num(b.km_factor ?? cur0.km_factor ?? 1, 'معامل سعر الكيلومتر', 0.1, 10);
+  {   // سعر الكيلومتر لكل نوع عربية — settings.pricing.km_by_truck = { 'جامبو جاف': 38.6, 'تريلا مسطح': 93 }
+    const src = (b.km_by_truck && typeof b.km_by_truck === 'object' && !Array.isArray(b.km_by_truck)) ? b.km_by_truck
+      : ((cur0.km_by_truck && typeof cur0.km_by_truck === 'object') ? cur0.km_by_truck : {});
+    const map = {}; const keys = Object.keys(src).slice(0, 60);
+    for (const k of keys) { const name = String(k == null ? '' : k).trim().slice(0, 40); if (!name) continue; const v = +src[k]; if (Number.isFinite(v) && v > 0 && v <= 1e5) map[name] = r2(v); }
+    out.km_by_truck = map;
+  }  { const rg = b.rough || {}; out.rough = { on: rg.on !== false, pct: num(rg.pct ?? 15, 'زيادة الطريق الوعر %', 0, 100) }; }   // بند 543
   out.spread = num(b.spread ?? _defaultSpread(), 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_factor ?? 1.25, 'معامل الطريق', 1, 2);
   const rs = Array.isArray(b.routes) ? b.routes : []; if (rs.length > 500) throw bad('المسافات المسجلة: 500 مسار بحد أقصى');
   out.routes = rs.map((r, i) => ({ from: txt(r.from, `المسار ${i + 1} (من)`, 40), to: txt(r.to, `المسار ${i + 1} (إلى)`, 40), km: num(r.km, `المسار ${i + 1} (كم)`, 1, 5000) }));
@@ -576,6 +586,39 @@ function fuelL100Of(cfg, truckLabel, truckId) {
 
 // ---------- الحساب ----------
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+
+// ============================================================================
+// PRICE-BASIS-REJECTED-1222 (قرار محمد ١ يناير ٢٠٢٧ — نُفّذ بأمر main):
+//   أساس سعر المسافة = (سعر الطن × الحمولة) ÷ المسافة. الـ٣٨٫٦ ج/كم الثابت اتشال لأنه كان
+//   بينزّل السعر لأقل من الربع تحت ٣٠٠ كم (وسيط البيع الفعلي ١٠٠–١٥٠ كم = ١٧٬٥٠٠ ج مقابل ٣٬٨٦٠).
+//   الأرضية ٢٬٧٠٠ ج تفضل زي ما هي — تحت الأرضية السعر = الأرضية.
+//   نفس القاعدة للجامبو (PRICE-JUMBO-PER-KM): الطول/النوع بيغيّروا سعر الطن والحمولة، مش المعادلة.
+// ============================================================================
+const KM_FLOOR = 2700;   // أرضية سعر أي نقلة على أساس المسافة (قرار محمد — ١ يناير ٢٠٢٧)
+function kmBasis(input) {
+  const x = input || {};
+  const km = +x.km, floor = x.floor == null ? KM_FLOOR : +x.floor;
+  if (!(km > 0)) throw bad('أساس المسافة: المسافة لازم تكون أكبر من صفر.');
+  // (٢) سعر الكيلومتر لكل نوع عربية — settings.pricing.km_by_truck = { 'جامبو جاف': 38.6, 'تريلا مسطح': 93 }
+  //     محمد ١ يناير ٢٠٢٧: لكل نوع سعره، والمعادلة تحت تبقى **احتياطي** للنوع اللي مالهوش سعر.
+  const rates = (x.rates && typeof x.rates === 'object') ? x.rates : (() => { try { const c = get(); return (c && c.km_by_truck) || {}; } catch (e) { return {}; } })();
+  const tt = String(x.truck_type == null ? '' : x.truck_type).trim();
+  const rate = tt ? +rates[tt] : 0;
+  let raw, basis;
+  const factor = x.factor == null ? (() => { try { const c = get(); const v = +((c && c.km_factor)); return Number.isFinite(v) && v > 0 ? v : 1; } catch (e) { return 1; } })() : +x.factor;
+  const effRate = (Number.isFinite(rate) && rate > 0) ? r2(rate * (Number.isFinite(factor) && factor > 0 ? factor : 1)) : 0;
+  if (effRate > 0) { raw = r2(effRate * km); basis = 'km_by_truck'; }
+  else {
+    const tons = +x.tons, perTon = +x.per_ton;
+    if (!(tons > 0)) throw bad('أساس المسافة: الحمولة لازم تكون أكبر من صفر.');
+    if (!(perTon > 0)) throw bad('أساس المسافة: سعر الطن لازم يكون أكبر من صفر.');
+    raw = r2(perTon * tons);                 // الاحتياطي: سعر النقلة من سعر الطن × الحمولة
+    basis = 'formula';
+  }
+  const total = Math.max(floor, raw);        // الأرضية ترفع، ماتنزّلش
+  return { km: r2(km), truck_type: tt || null, rate: basis === 'km_by_truck' ? rate : null, factor: Number.isFinite(factor) && factor > 0 ? factor : 1, eff_rate: basis === 'km_by_truck' ? effRate : null, basis: basis,
+    raw: raw, floor: floor, total: r2(total), per_km: r2(total / km), floored: raw < floor };
+}
 // بند 543: تقريب المبالغ لأقرب خطوة (٥٠٠ جنيه افتراضيًا) — نفس الدالة بتستخدم في العرض والفاتورة
 function roundMoney(v, step) { const s = (step === undefined || step === null || step === '') ? 500 : +step; if (!(s > 0)) return r2(v); return Math.round((+v || 0) / s) * s; }
 function quote(cfg, input, bad) {
@@ -801,6 +844,6 @@ function kaDiscount(volumeEgp, tiers) {
   let hit = null; for (const t of list) if (v >= t.from_egp) hit = t;
   return { pct: hit ? hit.pct : 0, tier: hit, tiers: list, note: hit ? `حجم ${v.toLocaleString('en-US')} ج.م → شريحة من ${hit.from_egp.toLocaleString('en-US')} بخصم ${hit.pct}%` : 'الحجم أقل من أول شريحة — مفيش خصم' };
 }
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS, kaVolumeTiers, kaDiscount };
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, kmBasis, KM_FLOOR, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS, kaVolumeTiers, kaDiscount };
 
 require('./pricinglimits').install(module.exports);
