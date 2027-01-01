@@ -11724,7 +11724,6 @@ window.I18N_EN={
   "ميعاد التحميل":"Loading time",
   "كل البيانات الأساسية موجودة":"All the basic details are in place",
   "أكمل الناقص هنا وسنعود إليك بالطلب مضبوطاً للتأكيد.":"Complete what is missing here and we will come back with the request ready for confirmation.",
-  "💬 أكمل على واتساب":"💬 Complete on WhatsApp",
   "الدبوس بعيد عن المكان المكتوب — راجع النقطة":"The pin is far from the written place — check the point",
   "(حوالي":"(about",
   "كم)":"km)",

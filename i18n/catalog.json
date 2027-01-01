@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 20140,
+   "total": 20139,
    "error": 2099,
-   "ui": 17623,
+   "ui": 17622,
    "enum": 181
   }
  },
@@ -58781,11 +58781,6 @@
   "ui.9656": {
    "ar": "أكمل الناقص هنا وسنعود إليك بالطلب مضبوطاً للتأكيد.",
    "en": "Complete what is missing here and we will come back with the request ready for confirmation.",
-   "src": "ui"
-  },
-  "ui.9657": {
-   "ar": "💬 أكمل على واتساب",
-   "en": "💬 Complete on WhatsApp",
    "src": "ui"
   },
   "ui.9658": {

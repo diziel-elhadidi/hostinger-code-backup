@@ -13902,32 +13902,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   let extraStops = (PORTAL.reqDraft && Array.isArray(PORTAL.reqDraft.stops)) ? PORTAL.reqDraft.stops.slice() : [];   // 2026-12-07: مراجع خانات اسم المكان للتعبئة المسبقة
   let draftCode = (PORTAL.reqDraft && PORTAL.reqDraft.code) || null, draftStatus = (PORTAL.reqDraft && PORTAL.reqDraft.status) || null;   // 2026-12-06 (تليجرام 67459358): رقم الطلب وحالته
   const badge = draftCode ? h('div', { class: 'dz-req-badge' }, trf('طلب رقم {code} • {status}', { code: draftCode, status: draftStatus || tr('مسودة') })) : null;
-  const waOrdBtn = () => {   // wa-order: واصلة واتساب من جوه التطبيق — ملخص الطلب ورقمه والناقص
-    const st = (S.meta && S.meta.settings) || {};
-    const num = coWa(st);
-    if (!num) return null;
-    const v = (el) => String((el && el.value) || '').trim();
-    const waHref = () => {   // wa-order-live: الرسالة بتتحسب من الفورم وقت الرسم ووقت الضغط
-      const miss = [];
-      if (!v(w.from_place)) miss.push('مكان التحميل');
-      if (!v(w.to_place)) miss.push('مكان التسليم');
-      if (!(cargoSel && cargoSel.size)) miss.push('نوع البضاعة');
-      if (!v(pdate)) miss.push('ميعاد التحميل');
-      const L = ['طلب نقل' + (draftCode ? ' — ' + draftCode : '')];
-      if (v(w.from_place)) L.push('من: ' + v(w.from_place));
-      if (v(w.to_place)) L.push(trf('إلى: {p}', { p: v(w.to_place) }));
-      if (v(tons)) L.push(trf('الوزن: {w} طن', { w: v(tons) }));
-      if (v(trucks)) L.push(trf('عدد العربيات: {n}', { n: v(trucks) }));
-      if (v(pdate)) L.push(trf('الميعاد: {d}', { d: v(pdate) + (v(ptime) ? ' ' + v(ptime) : '') }));
-      L.push(miss.length ? 'ناقص: ' + miss.join('، ') : 'كل البيانات الأساسية موجودة');
-      L.push('كمّل الناقص هنا وهنرجعلك بالطلب مظبوط للتأكيد.');
-      return waLink(num, L.join('\n'));
-    };
-    const a = h('a', { class: 'btn wa sm', href: waHref(), target: '_blank', rel: 'noopener', style: 'margin:8px 0;display:inline-flex' }, '💬 أكمل على واتساب');
-    const upd = () => { try { a.href = waHref(); } catch (e) { /* لو حصل خطأ نسيبه على آخر رابط سليم */ } };
-    a.addEventListener('pointerdown', upd); a.addEventListener('mouseenter', upd); a.addEventListener('focus', upd); a.addEventListener('click', upd);
-    return a;
-  };   // 2026-12-07 (محمد): شيل سطر «لسه ما اتسجلش رقم»
   const mis = { from: null, to: null }, misSig = {}, misCache = {}, warnEls = {}, misTm = {};   // تحذير الدبوس البعيد (مايمنعش الإرسال)
   const MIS_TXT = 'الدبوس بعيد عن المكان المكتوب — راجع النقطة';
   const checkMis = async (key) => {
@@ -14840,7 +14814,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     err.textContent = '';
     if (badge) badge.textContent = trf('طلب رقم {code} • {status}', { code: draftCode, status: draftStatus || tr('مسودة') });
     if (step === 6) stepReview.replaceChildren(...reviewNodes());
-    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), activePane(step), err].filter(Boolean));
+    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), activePane(step), err].filter(Boolean));   // CLIENT-WHATSAPP-EXIT-01 (قرار محمد ١ يناير ٢٠٢٧): زرار «أكمل على واتساب» اتشال من مودال الطلب — الطلب يبدأ ويتكمل جوه التطبيق
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
     if (!hintTried) { hintTried = true; loadHint(); }
     const btns = [];
