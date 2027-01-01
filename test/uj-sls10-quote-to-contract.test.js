@@ -82,7 +82,8 @@ ok(D.db.prepare("SELECT count(*) c FROM client_contracts WHERE party_code='C-SLS
 // ---------- الرفض: مش مقبول / عميل محتمل / بدون سعر ----------
 const c3 = ctx(); err = null;
 try { SQ.toContracts(c3, sales, insQuote('SQ10B', SQ.ST.sent), {}); } catch (e) { err = e; }
-ok(err && /المقبول بس/.test(err.message), 'UJ-SLS-10 · عرض مرسل (مش مقبول) ميتحولش', err && err.message.slice(0, 30));
+// MSA-0101 (١ يناير ٢٠٢٧): «المقبول بس» بقت «للعرض المقبول فقط» في تحويل الفصحى — نفس الرفض، نص أوضح.
+ok(err && /للعرض المقبول فقط/.test(err.message), 'UJ-SLS-10 · عرض مرسل (مش مقبول) ميتحولش', err && err.message.slice(0, 30));
 
 const c4 = ctx(); err = null;
 try { SQ.toContracts(c4, sales, insQuote('SQ10C', SQ.ST.won, { client: null }), {}); } catch (e) { err = e; }

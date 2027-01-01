@@ -54,7 +54,8 @@ t.ok('حد من الإدارة سجّل إنه شاف التنبيه', acked.ack
 t.ok('الملحق بقى بيقول seen', IS.view(inc).alert.seen === true);
 let bad = null;
 try { IS.decideHold(inc, { decision: 'نوقف كل حاجة', note: 'تجربة' }, { username: 'ops_mgr1', role: 'ops_mgr' }); } catch (e) { bad = e; }
-t.ok('قرار مش من القايمة مرفوض', !!bad && /القرار لازم يكون/.test(bad.message), bad && bad.message);
+// MSA-0101 (١ يناير ٢٠٢٧): «لازم» بقت «يجب أن» في تحويل الفصحى — التيست كان مربوط بالنص القديم.
+  t.ok('قرار مش من القايمة مرفوض', !!bad && /القرار يجب أن يكون/.test(bad.message), bad && bad.message);
 bad = null;
 try { IS.decideHold(inc, { decision: 'إيقاف النقلة', note: '' }, { username: 'ops_mgr1', role: 'ops_mgr' }); } catch (e) { bad = e; }
 t.ok('قرار من غير سبب مرفوض', !!bad && /سبب القرار/.test(bad.message), bad && bad.message);
