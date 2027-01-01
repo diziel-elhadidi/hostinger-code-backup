@@ -1,37 +1,36 @@
 'use strict';
+// ── سبب إعادة كتابة التيست (M-276 · ١ يناير ٢٠٢٧ · فرع claude/project-thread-lh1o99) ──
+//   اتغير إيه: التيست كان بيثبّت «القايمة = كل أكواد typecode (١٨–١٩ نوع) وفيها جرار» ومقارنها بـmeta.DEFAULT_LISTS.
+//   ليه: قرار محمد ١ يناير ٢٠٢٧ (TRUCK-LIST-SEVEN 59a6663d3 · TRUCK-TYPE-ONE-LIST 7b0e9793f ·
+//     TRUCK-TYPE-STRICT-ON-CREATE 48a5fef21): القايمة المسعّرة سبعة، ومصدرها الواحد pricing.factors (من الإعدادات)،
+//     و«تريلا/جرار» مرفوضين على الإنشاء. محمد (M-276): «التيستات دي بتختبر الطريقة القديمة، فهي اللي غلط مش الكود».
+//   القياس المستقل: trucktype.js + server.js من 59a6663d3 ⇒ التيست لازم يفشل.
 // ============================================================================
-// test/TRUCK-TYPE-LIST-ONE-SOURCE-53.test.js — TRUCK-TYPE-LIST-ONE-SOURCE-53 (١ يناير ٢٠٢٧)
-//   العيب: meta.DEFAULT_LISTS.truck_types كانت مكتوبة بالإيد ['جامبو','تريلا','جرار']،
-//   و«جرار» السيرفر بيرفضه «مش نوع معروف» ⇒ أي طلب بيتبعت بيه بيرجع ٤٠٠ (أصل TRUCK-TYPE-SENDS-LOCAL-52).
-//   الفحص: القايمة الافتراضية = نفس قايمة typecode (اللي trucktype.assert بيقبلها) — كل قيمة فيها
-//   السيرفر بيقبلها، ومفيش قيمة مكرّرة، والعميل بيشوف نسخة منها بعد حارس clienttrucktypes.
-//   التشغيل: node test/TRUCK-TYPE-LIST-ONE-SOURCE-53.test.js
+// TRUCK-TYPE-LIST-ONE-SOURCE-53 — قايمة أنواع العربية مصدر واحد = السبعة المسعّرة
+//   node test/TRUCK-TYPE-LIST-ONE-SOURCE-53.test.js
 // ============================================================================
-const M = require('../meta');
+const D = require('../db');
+const { SEVEN, TRAILER_FAMILY, seedSeven } = require('./_truck-seven');
+seedSeven(D);
 const TT = require('../trucktype');
 const TC = require('../typecode');
 const CTT = require('../clienttrucktypes');
+const PR = require('../pricing');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 
-const list = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.truck_types) || [];
-
-ok(list.length > 0, '١) القايمة الافتراضية مش فاضية', list);
-ok(JSON.stringify(list) === JSON.stringify(TT.allowedLabels()), '٢) القايمة = نفس قايمة typecode (مصدر واحد)', list);
-ok(list.every((v) => TT.check(v).ok), '٣) كل قيمة في القايمة السيرفر بيقبلها (trucktype.check)', list.filter((v) => !TT.check(v).ok));
-ok(list.includes('جرار') && TT.check('جرار').ok, '٤) «جرار» في القايمة والسيرفر بيقبله (قرار محمد: جرار يفضل)', { has: list.includes('جرار'), chk: TT.check('جرار') });
-ok(new Set(list).size === list.length, '٥) مفيش قيمة مكرّرة', list);
-
-const client = CTT.clientTruckTypes(list);
-// قرار محمد (١ يناير ٢٠٢٧): القايمة على برود **٨ أنواع وفيها «جرار»** — سكرين شوت الفحص
-  // client_step3_truck-type-list_TRUCK-TYPE-8-OPTIONS. الرقم اتغيّر من ١٢ لـ٨ بقراره، والفحص لسه شغال.
-  ok(client.length === 8, '٦) العميل بيشوف ٨ أنواع (قرار محمد: ٨ وفيها جرار)', client);
-ok(client.every((v) => TT.check(v).ok && !CTT.hiddenIn(v)), '٧) كل اللي بيشوفه العميل مقبول عند السيرفر ومش ممنوع', client);
-ok(JSON.stringify(CTT.APPROVED_TRUCK_TYPES) === JSON.stringify(list), '٨) رسالة الرفض بتسرد نفس القايمة (مفيش قايمة تانية)', CTT.APPROVED_TRUCK_TYPES);
-
-// كل كود في typecode ليه تسمية بترجع لنفس الكود — يعني القايمة والتحقق مايفترقوش
+const allowed = TT.allowedLabels();
+const factor = ((PR.get().factors || []).find((f) => f.id === 'truck') || {}).options || [];
+ok(JSON.stringify(allowed) === JSON.stringify(SEVEN), '١) المسموح = السبعة بالترتيب', allowed);
+ok(JSON.stringify(factor.map((o) => o.label)) === JSON.stringify(SEVEN), '٢) معامل التسعير truck = نفس السبعة (مصدر واحد)', factor.map((o) => o.label));
+ok(JSON.stringify(CTT.clientTruckTypes(allowed)) === JSON.stringify(SEVEN), '٣) اللي بيوصل للعميل = نفس السبعة', CTT.clientTruckTypes(allowed));
+ok(SEVEN.every((v) => TT.check(v).ok), '٤) كل واحد من السبعة مقبول على الإنشاء', SEVEN.filter((v) => !TT.check(v).ok));
+ok(new Set(TT.allowedCodes()).size === 7, '٥) سبع أكواد مختلفة (مفيش تكرار)', TT.allowedCodes());
+for (const v of TRAILER_FAMILY) { const r = TT.check(v); ok(!r.ok && r.why === 'NOT_PRICED', '٦) «' + v + '» مرفوض على الإنشاء (trailerAllowed=false)', r); }
+const msg = String(TT.check('تريلا').message || '');
+ok(SEVEN.every((v) => msg.includes(v)) && !/تريلا قلاب|فرداني/.test(msg), '٧) رسالة الرفض بتسرد السبعة بس', msg);
 const bad = Object.keys(TC.LABELS).filter((c) => TC.codeOf(TC.LABELS[c]) !== c);
-ok(bad.length === 0, '٩) كل تسمية في القايمة بترجع لكودها في التحقق', bad);
+ok(bad.length === 0, '٨) كل تسمية في typecode بترجع لكودها في التحقق', bad);
 
 console.log('\nTRUCK-TYPE-LIST-ONE-SOURCE-53: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);

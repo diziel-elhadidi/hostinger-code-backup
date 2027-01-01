@@ -72,3 +72,6 @@ data/*.db*
 # SEC-RUNTIME-FILES-IN-GIT (M-276): أي ملف runtime بيتولد على السيرفر مكانه مش في الجيت
 data/.drill
 data/*.log
+stderr.log*
+stdout.log*
+*.log.[0-9]*

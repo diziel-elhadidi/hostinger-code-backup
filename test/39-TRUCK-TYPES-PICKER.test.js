@@ -1,34 +1,34 @@
 'use strict';
+// ── سبب إعادة كتابة التيست (M-276 · ١ يناير ٢٠٢٧ · فرع claude/project-thread-lh1o99) ──
+//   اتغير إيه: التيست كان بيثبّت «البيكر = ٨ أنواع وفيها جرار، وكل meta.DEFAULT_LISTS مقبول».
+//   ليه: قرار محمد ١ يناير ٢٠٢٧ — السبعة المسعّرة (59a6663d3 · 7b0e9793f · 48a5fef21)، و«جرار/تريلا» برّه.
+//     M-276: التيست بيتعاد كتابته على السلوك الجديد، مش بيتشال.
+//   القياس المستقل: trucktype.js + server.js من 59a6663d3 ⇒ التيست لازم يفشل.
 // ============================================================================
-// 39-TRUCK-TYPES-PICKER — قايمة أنواع الشاحنات في شاشة الاختيار.
-//
-// مصدر الحقيقة (من ١ يناير ٢٠٢٧): typecode.LABELS ناقص clienttrucktypes.HIDDEN.
-//   - typecode.LABELS = نفس القايمة اللي السيرفر بيقبلها في trucktype.assert.
-//   - clienttrucktypes.HIDDEN = الستة الممنوعة على العميل (قرار محمد، رسالة 217223490):
-//     صهريج · قلاب · سيارات · حاويات · فرداني · رأس.
-//   يعني اللي بيظهر للعميل = ١٢ نوع.
-//
-// تاريخ: التيست ده كان بيثبّت قايمة **السبعة** (جامبو · مبردة · ستائر · جوانب · مسطح · كونتر صب · لوبيد)
-//   — دي كانت قايمة ١٧ ديسمبر ٢٠٢٦ على الموقع وقتها، واتلغت. بعدها السيرفر بقى بيقبل ١٨ نوع،
-//   والعميل بيشوف ١٢ منهم. القايمة القديمة مش مرجع تاني.
-// التشغيل: node test/39-TRUCK-TYPES-PICKER.test.js
+// 39-TRUCK-TYPES-PICKER — قايمة أنواع الشاحنات في شاشة الاختيار = السبعة اللي السيرفر بيقبلها على الإنشاء
+//   node test/39-TRUCK-TYPES-PICKER.test.js
 // ============================================================================
+const fs = require('node:fs'); const path = require('node:path');
+const D = require('../db');
+const { SEVEN, TRAILER_FAMILY, seedSeven } = require('./_truck-seven');
+seedSeven(D);
 const M = require('../meta');
 const TT = require('../trucktype');
 const CTT = require('../clienttrucktypes');
-const WANT = CTT.clientTruckTypes(TT.allowedLabels());   // ١٢
 let pass = 0, fail = 0;
 const ok = (c, m, d) => { if (c) { pass++; console.log('✓ ' + m); } else { fail++; console.log('✗ ' + m + (d === undefined ? '' : ' — ' + JSON.stringify(d))); } };
-const got = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.truck_types) || [];
-const client = CTT.clientTruckTypes(got);
 
-ok(JSON.stringify(client) === JSON.stringify(WANT), '١) القايمة اللي بتوصل للعميل = الـ١٢ المسموحة بالترتيب', client);
-// قرار محمد (١ يناير ٢٠٢٧): القايمة على برود **٨ أنواع وفيها «جرار»** — سكرين شوت الفحص
-  // client_step3_truck-type-list_TRUCK-TYPE-8-OPTIONS. الرقم اتغيّر من ١٢ لـ٨ بقراره، والفحص لسه شغال.
-  ok(client.length === 8, '٢) عدد الأنواع اللي بيشوفها العميل ٨ بالظبط', client.length);
-for (const bad of CTT.HIDDEN) ok(!client.some((t) => String(t).includes(bad)), '٣) مفيش نوع ممنوع على العميل: ' + bad, client);
-ok(client.includes('جرار') && TT.check('جرار').ok, '٤) «جرار» في قايمة العميل والسيرفر بيقبله (قرار محمد: جرار يفضل)', { got, client, chk: TT.check('جرار') });
-ok(got.every((v) => TT.check(v).ok), '٥) كل قيمة في القايمة السيرفر بيقبلها', got.filter((v) => !TT.check(v).ok));
-ok(M.truckTypesI18n(client).length === client.length, '٦) الترجمة الإنجليزية بتشتغل على اللي بيشوفه العميل');
+// نفس الحسبة اللي portal.js بيبعتها للعميل في lists.truck_type_allowed
+const picker = CTT.clientTruckTypes(TT.allowedLabels());
+const P = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+ok(/truck_type_allowed: _CTT\.clientTruckTypes\(require\('\.\/trucktype'\)\.allowedLabels\(\)\)/.test(P), '١) البوابة بتبعت truck_type_allowed من trucktype.allowedLabels (نفس التحقق)');
+ok(/const ok = arr\(L\.truck_type_allowed\)/.test(APP), '٢) البيكر بيقرا truck_type_allowed الأول');
+ok(JSON.stringify(picker) === JSON.stringify(SEVEN), '٣) البيكر = السبعة بالترتيب', picker);
+ok(picker.length === 7, '٤) عدد الأنواع في البيكر ٧ بالظبط', picker.length);
+for (const bad of CTT.HIDDEN) ok(!picker.some((t) => String(t).includes(bad)), '٥) مفيش نوع ممنوع في البيكر: ' + bad, picker);
+ok(!picker.some((t) => TRAILER_FAMILY.includes(t)), '٦) «تريلا/ترلة/جرار» مش في البيكر', picker);
+ok(picker.every((v) => TT.check(v).ok), '٧) كل اختيار في البيكر السيرفر بيقبله على الإنشاء', picker.filter((v) => !TT.check(v).ok));
+ok(M.truckTypesI18n(picker).length === picker.length, '٨) الترجمة بترجع نفس العدد للبيكر');
 console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
 if (fail) process.exitCode = 1;

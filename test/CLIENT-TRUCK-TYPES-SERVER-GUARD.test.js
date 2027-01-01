@@ -1,4 +1,11 @@
 'use strict';
+// ── سبب تعديل التيست (M-276 · ١ يناير ٢٠٢٧ · فرع claude/project-thread-lh1o99) ──
+//   اتغير إيه: (أ) «meta.js truck_types ١٩» ⇒ العدد من typecode.LABELS نفسه (دينا اتشالت بقرار ١ يناير فبقوا ١٨، ومفيش رقم ثابت).
+//     (ب) فحص server.js بقى بيطلب إن التحقق بياخد النوع المخزّن (previous). (ج) اتضاف قسم ١٠: سلوك السبعة على الإنشاء والتعديل.
+//     حارس العميل (assertClientTruckType) بفحوصه زي ما هو — ماتشالش ولا فحص.
+//   ليه: قرار محمد ١ يناير ٢٠٢٧ — السبعة المسعّرة + trailerAllowed=false + القديم grandfathered في التعديل بس
+//     (59a6663d3 · 7b0e9793f · 48a5fef21). M-276: «لو التيست بيفشل، التيست هو اللي يتصلح».
+//   القياس المستقل: trucktype.js + server.js من 59a6663d3 ⇒ فحص (ب) وقسم ١٠ لازم يفشلوا.
 // ============================================================================
 // test/CLIENT-TRUCK-TYPES-SERVER-GUARD.test.js — CLIENT-TRUCK-TYPES-SERVER-GUARD
 //   قرار محمد (رسالة 217223490): ٦ أنواع شاحنة ممنوعة على العميل في طلب جديد.
@@ -50,7 +57,8 @@ for (const v of ALLOWED) ok(attempt(v) === null, '«' + String(v) + '» بيعد
 
 // ---------- ٤) meta.js متلمسش: المالك لسه بيسجّل الستة ----------
 const MT = M.DEFAULT_LISTS.truck_types;
-ok(MT.length === 19, 'meta.js truck_types ١٩ (typecode.LABELS)', MT.length);
+const _TCL = Object.keys(require('../typecode').LABELS).length;
+ok(MT.length === _TCL, 'meta.js truck_types = كل typecode.LABELS (' + _TCL + ')', MT.length);
 ok(MT.includes('تريلا صهريج') && MT.includes('فرداني') && MT.includes('رأس'), 'الستة لسه في قايمة المالك في meta.js');
 
 // ---------- ٥) التوصيل في المسارات ----------
@@ -81,7 +89,7 @@ ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قرا
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 // المسار الداخلي مالوش حارس العميل — ليه حارس النوع العام (trucktype.assert) على أي كتابة offers.
 ok(!srv.includes("clienttrucktypes').assertClientTruckType"), 'server.js مابيستخدمش حارس العميل (المسار الداخلي مش مسار عميل)');
-ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.assert\(out\.truck_type\)/.test(srv), 'server.js بيفحص نوع الشاحنة على أي كتابة offers (trucktype.assert)');
+ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.assert\(out\.truck_type, \{ previous: existing \? existing\.truck_type : null \}\)/.test(srv), 'server.js بيفحص نوع الشاحنة على أي كتابة offers (trucktype.assert) ومعاه النوع المخزّن');
 
 
 // ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------
@@ -126,6 +134,19 @@ ok(/hiddenIn\(out\.truck_type\)/.test(BO), 'الاستيراد بيفحص نوع
 ok(/allowHidden !== true/.test(BO), 'الفحص بيتخطى بس بـallowHidden: true صريح');
 ok((BO.split('validateAll(parsed.rows, b && b.allowHidden === true)').length - 1) === 2, 'preview و commit بيمرّروا الفلاج (٢ مواضع)');
 ok(/allowHidden: true/.test(BO), 'رسالة الخطأ بتقول للداخلي يبعت allowHidden: true');
+
+// ---------- ١٠) السبعة المسعّرة على الإنشاء والتعديل (قرار ١ يناير ٢٠٢٧) ----------
+{
+  const D0 = require('../db'); const TS = require('./_truck-seven'); TS.seedSeven(D0);
+  const TT = require('../trucktype');
+  ok(JSON.stringify(TT.allowedLabels()) === JSON.stringify(TS.SEVEN), '١٠) المسموح على الإنشاء = السبعة', TT.allowedLabels());
+  for (const v of TS.SEVEN) ok(TT.check(v).ok, '١٠) «' + v + '» مقبول على الإنشاء');
+  for (const v of TS.TRAILER_FAMILY.concat(['تريلا قلاب', 'فرداني'])) { const r = TT.check(v); ok(!r.ok && r.why === 'NOT_PRICED', '١٠) «' + v + '» مرفوض على الإنشاء', r); }
+  ok(TT.check('تريلا قلاب', { previous: 'تريلا قلاب' }).ok, '١٠) التعديل بنفس النوع القديم المخزّن مقبول');
+  ok(!TT.check('تريلا قلاب', { previous: 'جامبو' }).ok, '١٠) التعديل لنوع قديم من نوع مسعّر مرفوض');
+  let e = null; try { TT.assert('تريلا'); } catch (x) { e = x; }
+  ok(!!e && e.status === 400 && e.code === 'TRUCK_TYPE_INVALID', '١٠) الرفض ٤٠٠ بكود TRUCK_TYPE_INVALID (مش ٥٠٠)', e && { s: e.status, c: e.code });
+}
 
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' — ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail === 0 ? 0 : 1);
