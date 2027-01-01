@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2178,
-   "ui": 96191,
+   "ui": 96195,
    "enum": 1
   },
   "counts": {
-   "total": 21390,
+   "total": 21394,
    "error": 2123,
-   "ui": 18287,
+   "ui": 18291,
    "enum": 181
   }
  },
@@ -106542,6 +106542,26 @@
    "src": "ui"
   },
   "ui.96190": {
+   "ar": "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب",
+   "en": "This place has no map point — save it from the map so it counts",
+   "src": "ui"
+  },
+  "ui.96191": {
+   "ar": "بحث في أماكني وأماكن ديزل…",
+   "en": "Search my places and Diesel places…",
+   "src": "ui"
+  },
+  "ui.96192": {
+   "ar": "أماكن ديزل المسجّلة",
+   "en": "Diesel registered places",
+   "src": "ui"
+  },
+  "ui.96193": {
+   "ar": "مسجّل",
+   "en": "Registered",
+   "src": "ui"
+  },
+  "ui.96194": {
    "ar": "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب",
    "en": "This place has no map point — save it from the map so it counts",
    "src": "ui"
