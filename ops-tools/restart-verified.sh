@@ -105,6 +105,9 @@ BASIC_AUTH_ALIVE=0
 if [ "$APP" = "test" ] && [ "$CODE" = "401" ] && [ -n "${PID1:-}" ] && kill -0 "$PID1" 2>/dev/null; then
   BASIC_AUTH_ALIVE=1; CODE="401-basic-auth"; fi
 if [ -n "$PID1" ] && [ "$PID1" != "$PID0" ] && [ "${ATE:-0}" -ge "$T0E" ] && { [ "$CODE" = "200" ] || [ "${BASIC_AUTH_ALIVE:-0}" = "1" ]; }; then
-  echo "RESTART_VERIFIED app=$APP old=$PID0 new=$PID1 at=$AT http=200"; exit 0
+  echo "RESTART_VERIFIED app=$APP old=$PID0 new=$PID1 at=$AT http=200"
+  # التنظيف جزء من الرفع (قرار main 2026-12-30): يشتغل في الخلفية، مايعطّلش النشرة
+  nohup bash "$HOME/prod-deploy/post-deploy-cleanup.sh" >/dev/null 2>&1 &
+  exit 0
 fi
 echo "RESTART_FAILED app=$APP old=$PID0 new=${PID1:-none} at=${AT:-none} http=$CODE"; exit 1
