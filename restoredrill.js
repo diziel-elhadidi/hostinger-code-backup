@@ -35,7 +35,9 @@ function latestBackup() {
     if (!fs.existsSync(dir)) return null;
     // الترتيب بتاريخ النسخة اللي في الاسم (زي ما الليلية بتسميها)، وبعدين بوقت التعديل
     const dateOf = (f) => { const m = String(f).match(/(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ''; };
-    const files = fs.readdirSync(dir).filter(f => /\.(dzbk|zip)$/.test(f)).map(f => ({ f, p: path.join(dir, f), d: dateOf(f), t: fs.statSync(path.join(dir, f)).mtimeMs }))
+    // DRILL-BACKUP-FORMATS (١ يناير ٢٠٢٧): الليلية بتكتب `.db` خام في نفس المجلد — الفلتر القديم
+    //   كان بيقبل `.dzbk|.zip` بس، فكان بيقول «مفيش نسخة» والنسخ موجودة. بقى يقبل الاتنين.
+    const files = fs.readdirSync(dir).filter(f => /\.(dzbk|zip|db|db\.gz)$/.test(f) && !/\.(wal|shm)$/.test(f)).map(f => ({ f, p: path.join(dir, f), d: dateOf(f), t: fs.statSync(path.join(dir, f)).mtimeMs }))
       .sort((a, b) => String(b.d).localeCompare(String(a.d)) || b.t - a.t);
     return files.length ? files[0].p : null;
   } catch (e) { return null; }
@@ -73,13 +75,17 @@ function maybeRun(opts) {
   const day = (opts && opts.day) || D.now().slice(0, 10);
   if (dayOfMonth(day) !== 1) return { skipped: true, why: 'مش أول الشهر' };
   if (doneThisMonth(day)) return { skipped: true, why: 'الشهر ده اتعمل' };
-  return run(day, opts && opts.backup, opts && opts.runner);
+  // DRILL-NO-BACKUP-SKIP: مفيش نسخة ⇒ «متخطّى» بسببه، مش «فشل». الفشل الحقيقي هو النسخة اللي بتفشل.
+  const _from = (opts && opts.backup) || latestBackup();
+  if (!_from) return { skipped: true, why: 'no_local_backup' };
+  return run(day, _from, opts && opts.runner);
 }
 
 function status() {
   const last = lastDrill();
   const day = D.now().slice(0, 10);
-  return { last: last || null, done_this_month: doneThisMonth(day), due: dayOfMonth(day) === 1 && !doneThisMonth(day), env: ENV_DIR };
+  const _lb = latestBackup();
+  return { last: last || null, done_this_month: doneThisMonth(day), due: dayOfMonth(day) === 1 && !doneThisMonth(day), env: ENV_DIR, backup_found: !!_lb, backup: _lb ? path.basename(_lb) : null, skip_reason: _lb ? null : 'no_local_backup' };
 }
 
 module.exports = { maybeRun, run, status, latestBackup, lastDrill, doneThisMonth, monthOf, dayOfMonth, ENV_DIR };
