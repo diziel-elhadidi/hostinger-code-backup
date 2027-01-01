@@ -386,7 +386,7 @@ async function route(ctx) {
         const _used = db.prepare("SELECT COALESCE(SUM(days),0) d FROM hr_leaves WHERE emp=? AND kind='عارضة' AND status IN (?,?) AND from_date LIKE ?").get(target.code, L_WAIT, L_OK, _yr + '%').d || 0;
         const _cap = casualLeaveCap(); if (+_used + days > _cap) throw bad(`سقف الإجازة العارضة ${_cap} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.`);
       }
-      if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
+      if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم فقط، والطلب ${days} يوم`); }
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
       D.bump(); D.audit(u.username, 'leave_request', 'employees', target.code, { kind: body.kind, from: body.from_date, to: body.to_date });
       NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid , type: 'hr'}));

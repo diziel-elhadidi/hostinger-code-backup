@@ -342,7 +342,7 @@ async function route(ctx) {
         kind = _UP.canonKind(b.kind, M.FIXED.attach_kinds);
         if (!kind) { const er = bad('نوع المرفق غير معروف: «' + String(b.kind || '') + '». اختار نوع من القايمة.'); er.code = 'KIND_NOT_ALLOWED'; er.en = 'Unknown attachment type: "' + String(b.kind || '') + '". Choose one from the list.'; throw er; }
       }
-      if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
+      if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP فقط');
       // 2026-12-15 (قرار محمد): كل صورة تقول من أين جاءت. الرخص والتأمين كاميرا فقط — والرفض على السيرفر لا الشاشة.
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل

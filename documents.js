@@ -917,7 +917,7 @@ async function route(ctx) {
       const vfd = fs.openSync(got.tmp, 'r'); const vhead = Buffer.alloc(4096); const vhn = fs.readSync(vfd, vhead, 0, 4096, 0); fs.closeSync(vfd);
       // النسخة يجب أن تكون صورة حقيقية (JPEG أو PNG) — وتُخزَّن بنوعها الحقيقي لا بالامتداد الموجود في الهيدر
       const vIsJpg = magicOk('.jpg', vhead.subarray(0, vhn)), vIsPng = magicOk('.png', vhead.subarray(0, vhn));
-      if (!vIsJpg && !vIsPng) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس لازم تكون صورة JPEG أو PNG.' }), true; }
+      if (!vIsJpg && !vIsPng) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس يجب أن تكون صورة JPEG أو PNG.' }), true; }
       const vExt = vIsJpg ? '.jpg' : '.png';
       const vMime = vIsJpg ? 'image/jpeg' : 'image/png';
       const dim = imgSize(fs.readFileSync(got.tmp));
@@ -1172,7 +1172,7 @@ async function agentRoute(ctx) {
   const ip = clientIp(req);
   const auth = String(req.headers.authorization || '');
   const raw = (auth.replace(/^Bearer\s+/i, '') || String(req.headers['x-doc-token'] || '')).trim();
-  if (!raw) return send(res, 401, { error: 'محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.' }), true;
+  if (!raw) return send(res, 401, { error: 'يحتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.' }), true;
   const tok = tokenFind(raw);
   if (!tok) { logAccess({ docId: null, action: 'auth_fail', u: { actor: 'token:' + raw.slice(0, 8) }, ip, kind: 'agent' }); return send(res, 401, { error: 'التوكن غير صحيح أو ملغي.' }), true; }
   if (!rateOk(tok)) return send(res, 429, { error: 'طلبات كتير. استنى دقيقة.' }), true;

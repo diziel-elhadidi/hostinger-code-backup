@@ -74,7 +74,7 @@ function answer({ op, id, accept, user, note, ip }) {
   const list = delegations(o);
   const rec = list.find((x) => x && String(x.id) === String(id || ''));
   if (!rec) throw err(404, 'التفويض غير موجود');
-  if (!rec.delegate_user || String(rec.delegate_user) !== String((user && user.username) || '')) throw err(403, 'الرد على التفويض من حق المفوَّض نفسه بس');
+  if (!rec.delegate_user || String(rec.delegate_user) !== String((user && user.username) || '')) throw err(403, 'الرد على التفويض من حق المفوَّض نفسه فقط');
   if (rec.status !== 'pending') throw err(409, 'التفويض ده اترد عليه بالفعل (' + rec.status + ').');
   rec.status = accept ? 'accepted' : 'rejected';
   if (accept) rec.accepted_at = now(); else { rec.rejected_at = now(); rec.reject_note = String(note || '').trim().slice(0, 300) || null; }

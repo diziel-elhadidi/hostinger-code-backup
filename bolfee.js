@@ -68,7 +68,7 @@ function setOverride(operation, fee, reason, u, opts) {
   try { exists = D.db.prepare('SELECT code FROM operations WHERE code=?' + D.noTest('operations')).get(op); } catch (e) { exists = null; }
   if (!exists) throw Object.assign(new Error('النقلة غير موجودة'), { status: 404 });
   const n = Number(String(fee == null ? '' : fee).replace(/[,\s]/g, '').trim());
-  if (!Number.isFinite(n) || n < 0) throw bad('رسم البوليصة لازم يكون رقم صفر أو أكتر');
+  if (!Number.isFinite(n) || n < 0) throw bad('رسم البوليصة يجب أن يكون رقم صفر أو أكثر');
   const free = !!(opts && opts.free === true);
   // صفر مش مجانًا: معناها «ارجع للإعداد العام» (زي نص المسار في server.js). المجانًا الحقيقي مسار صريح باعتماد الإدارة.
   if (n === 0 && !free) {

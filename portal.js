@@ -3905,7 +3905,7 @@ async function route(ctx) {
         const miss = [['head_plate', 'لوحة الرأس'], ['type', 'نوع المركبة'], ['tons', 'أقصى حمولة'], ['brand', 'الماركة'], ['chassis', 'رقم الشاسيه'], ['license_owner_name', 'اسم المالك في الرخصة']].filter(([k]) => !g(k)).map(x => x[1]);
         if (miss.length) throw bad('لازم تكمل: ' + miss.join('، '));
         const tp = g('trailer_plate'); const hasTr = !!tp || g('has_trailer') === 'yes';
-        if (hasTr && !tp) throw bad('قلت إن فيه مقطورة — اكتب لوحة المقطورة');
+        if (hasTr && !tp) throw bad('قلت إن توجد مقطورة — اكتب لوحة المقطورة');
         if (hasTr && !g('trailer_type')) throw bad('اختار نوع المقطورة');
         // شرط الاسم: الاسم في الرخصة لازم يطابق اسم المالك المسجل، وإلا الطلب يقف «مستني توكيل» لحد ما يرفع التوكيل
         const norm = (v) => String(v || '').replace(/[\s\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');

@@ -406,7 +406,7 @@ module.exports = function (D) {
     const val = (k, n) => (b[k] == null ? null : (String(b[k]).trim().slice(0, n) || null));
     const f = { title, area: val('area', 60), status, audience: val('audience', 120), pain: val('pain', 600), benefit: val('benefit', 600), pitch: val('pitch', 300), edge: val('edge', 600), screen_url: val('screen_url', 400), rival: val('rival', 20), rival_note: val('rival_note', 300) };
     if (f.rival && ['موجود', 'جزئي', 'غير موجود', 'غير متأكد'].indexOf(f.rival) < 0) throw bad('حالة المنافس غير معروفة');
-    if (f.screen_url && !/^https?:\/\//i.test(f.screen_url)) throw bad('رابط الشاشة لازم يبدأ بـ http أو https');
+    if (f.screen_url && !/^https?:\/\//i.test(f.screen_url)) throw bad('رابط الشاشة يجب أن يبدأ بـ http أو https');
     let id = b.id ? +b.id : null;
     const t = now();
     if (id) {
