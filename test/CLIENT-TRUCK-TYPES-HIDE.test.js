@@ -36,9 +36,9 @@ const build = new Function('PORTAL', 'sandbox',
 build(PORTAL, sandbox);
 const { TRUCK_TYPES, VEHICLES_FOR, CLIENT_HIDDEN_TYPES } = sandbox;
 
-// ---- ١) الأساس: القايمة الكاملة لسه ١٦ نوع في meta.js ----
-ok(Array.isArray(LIVE) && LIVE.length === 16, 'meta.js truck_types لسه ١٦ نوع (المالك بيسجّل عربيته)', LIVE && LIVE.length);
-ok(TRUCK_TYPES().length === 16, 'TRUCK_TYPES() بترجّع الـ١٦ من meta.js', TRUCK_TYPES().length);
+// ---- ١) الأساس: القايمة الكاملة ١٨ نوع في meta.js (typecode.LABELS — TRUCK-TYPE-LIST-ONE-SOURCE-53) ----
+ok(Array.isArray(LIVE) && LIVE.length === 18, 'meta.js truck_types ١٨ نوع (المالك بيسجّل عربيته)', LIVE && LIVE.length);
+ok(TRUCK_TYPES().length === 18, 'TRUCK_TYPES() بترجّع الـ١٨ من meta.js', TRUCK_TYPES().length);
 
 // ---- ٢) الفلتر موجود وبيغطي الستة ----
 const FORBIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
@@ -69,10 +69,11 @@ ok(VEHICLES_FOR('محلي › جامبو').includes('جامبو'), '«محلي �
 const kMatch = SRC.match(/const TRUCK_KINDS = \[([^\]]*)\]/);
 ok(!!kMatch, 'لقيت TRUCK_KINDS');
 const kinds = kMatch ? kMatch[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean) : [];
-ok(kinds.length === 2 && kinds.includes('ترلة') && kinds.includes('جامبو'), 'TRUCK_KINDS = ترلة · جامبو', kinds);
+ok(kinds.length === 12 && kinds.includes('تريلا') && kinds.includes('جامبو'), 'TRUCK_KINDS = الـ١٢ المقبولة (احتياطي أخير)', kinds);
 ok(kinds.every((k) => !FORBIDDEN.some((w) => k.includes(w))), 'مفيش نوع ممنوع في TRUCK_KINDS', kinds);
-const kCall = SRC.slice(SRC.indexOf('const TRUCK_KINDS'), SRC.indexOf('const TRUCK_KINDS') + 900);
-ok(/TRUCK_KINDS\.concat\(\['أخرى'\]\)/.test(kCall), '«أخرى» لسه بتتضاف كاختيار أخير في الخطوة ٥');
+// TRUCK-TYPE-LIST-ONE-SOURCE-53: «أخرى» بقت نوع مقبول عند السيرفر (كود other) ومش ممنوع على العميل،
+// فبقت جوّه القايمة نفسها — مفيش concat برّه تاني.
+ok(kinds.includes('أخرى'), '«أخرى» نوع مقبول وموجود في القايمة (مش بيتضاف برّه)', kinds);
 
 // ---- ٦) المالك لسه بيشوف كل الأنواع (الشاشة التانية متلمستش) ----
 const ag = SRC.match(/const AG_TRUCK_TYPES = \[([^\]]*)\]/);
