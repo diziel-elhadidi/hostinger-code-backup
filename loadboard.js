@@ -229,7 +229,7 @@ function closeLoad(code, b, u) {
 
 // ---------- المالك ياخد الحمل ----------
 function claim(code, party, b, u) {
-  need(u, ['portal'], 'أخذ الحمل من حساب المالك بس');
+  need(u, ['portal'], 'أخذ الحمل من حساب المالك فقط');
   const load = get(code); if (!load) throw nf('الحمل غير موجود');
   if (String(load.status) !== LOAD_OPEN) throw err('الحمل ' + load.code + ' مش متاح للأخذ (حالته «' + load.status + '»)');
   const p = partyOf(party);

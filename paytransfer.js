@@ -443,12 +443,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     return send(res, 200, { ok: true, confirmed: true }), true;
   }
   if (method === 'POST' && p[1] === 'transfers' && p[3] === 'confirm') {
-    if (!ACC_ROLES.includes(u.role)) throw forbid('تأكيد التحويلات للحسابات بس');
+    if (!ACC_ROLES.includes(u.role)) throw forbid('تأكيد التحويلات للحسابات فقط');
     const b = await readBody(req);
     return send(res, 200, confirm(u, p[2], b, bad, nf, forbid)), true;
   }
   if (method === 'POST' && p[1] === 'transfers' && p[3] === 'reject') {
-    if (!ACC_ROLES.includes(u.role)) throw forbid('رفض التحويلات للحسابات بس');
+    if (!ACC_ROLES.includes(u.role)) throw forbid('رفض التحويلات للحسابات فقط');
     const b = await readBody(req);
     return send(res, 200, reject(u, p[2], b, bad, nf)), true;
   }

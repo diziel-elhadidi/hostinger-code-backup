@@ -240,7 +240,7 @@ async function route(ctx) {
   }
   // ---- رد/حالة اقتراح ----
   if (part === 'suggestions' && p[2] && method === 'POST') {
-    if (!x.staff) throw forbid('مراجعة الاقتراحات للستاف بس');
+    if (!x.staff) throw forbid('مراجعة الاقتراحات للموظفين فقط');
     const r = D.db.prepare('SELECT * FROM suggestions WHERE code=?').get(p[2]); if (!r) throw nf('الاقتراح غير موجود');
     const b = await readBody(req); const patch = {};
     if (b.status) {

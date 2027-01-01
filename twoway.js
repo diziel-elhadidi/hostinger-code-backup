@@ -200,7 +200,7 @@ function submit(u, body, req) {
     if (caseCode) {
       const opsIds = NT.staff(['admin', 'operations']);
       if (opsIds && opsIds.length) NT.safe(() => NT.notify(opsIds, {
-        title: 'تقييم سالب — محتاج مراجعة',
+        title: 'تقييم سالب — يحتاج مراجعة',
         body: (SIDE_LBL[rateeSide] + ' ' + who + ' خد ' + stars + '/5 على رحلة ' + t.code).slice(0, 160),
         url: '/staff/#/incidents/' + encodeURIComponent(caseCode),
         tag: 'ratecase-' + caseCode

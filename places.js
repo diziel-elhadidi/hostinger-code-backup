@@ -275,7 +275,7 @@ async function route(ctx) {
   // بروفايل عطلة المكان: سماح وشرايح وبيات وبنود وعملة (المكان الدولي بعملته). null = يرجع للبروفايل المحلي الافتراضي.
   //   تعديله لا يغيّر العطلات المعتمدة قبل ذلك (مبلغها مثبَّت على النقلة)
   if (method === 'POST' && p[1] && p[2] === 'det-profile') {
-    if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة بس'); const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('ملف العطلة للإدارة فقط'); const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
     const pr = body.profile == null ? null : body.profile; if (pr) { const err = M.detProfileError(pr, (D.getSettings().lists || {}).currencies || []); if (err) throw bad('بروفايل العطلة: ' + err); }
     const old = D.db.prepare('SELECT det_profile FROM places WHERE 1=1' + D.noTest('places') + ' AND code=?').get(r.code).det_profile; const v = pr ? JSON.stringify(M.detProfileClean(pr)) : null;
     D.db.prepare('UPDATE places SET det_profile=?, updated_at=?, updated_by=? WHERE code=?').run(v, D.now(), u.username, r.code); D.audit(u.username, 'det_profile_place', 'places', r.code, { from: old ? JSON.parse(old) : null, to: v ? JSON.parse(v) : null }); D.bump();
