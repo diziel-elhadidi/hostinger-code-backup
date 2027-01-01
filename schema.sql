@@ -452,7 +452,7 @@ CREATE TABLE IF NOT EXISTS client_credits (
   "source_ref" TEXT
 );
 CREATE TABLE IF NOT EXISTS client_pay_methods (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, label TEXT, details TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL, pinned INTEGER DEFAULT 0, city TEXT, notes TEXT, is_default INTEGER DEFAULT 0, name_ar TEXT, name_en TEXT);
+CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL, pinned INTEGER DEFAULT 0, city TEXT, notes TEXT, is_default INTEGER DEFAULT 0, name_ar TEXT, name_en TEXT, place_code TEXT);
 CREATE TABLE IF NOT EXISTS client_social_checks (party_code TEXT NOT NULL, network TEXT NOT NULL, url TEXT NOT NULL, status TEXT NOT NULL, note TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(party_code, network));
 CREATE TABLE IF NOT EXISTS client_transfers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

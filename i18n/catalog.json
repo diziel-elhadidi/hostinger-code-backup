@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2159,
-   "ui": 95288,
+   "ui": 95292,
    "enum": 1
   },
   "counts": {
-   "total": 20891,
+   "total": 20895,
    "error": 2104,
-   "ui": 17807,
+   "ui": 17811,
    "enum": 181
   }
  },
@@ -104049,6 +104049,26 @@
   "ui.95287": {
    "ar": "الافتراضي صفر لكل عميل. الرفع من هنا (أدمن) وبيتسجل في السجل: مين · إمتى · من كام لكام. المديونية = الرصيد + الالتزامات، نفس رقم بوابة الائتمان.",
    "en": "Default zero for every client. Limits are raised here (admin only) and every change is logged: who, when, from and to. Debt = balance + commitments, the same figure the credit gate uses.",
+   "src": "ui"
+  },
+  "ui.95288": {
+   "ar": "بحث في أماكني وأماكن ديزل…",
+   "en": "Search my places and Diesel places…",
+   "src": "ui"
+  },
+  "ui.95289": {
+   "ar": "أماكن ديزل المسجّلة",
+   "en": "Diesel registered places",
+   "src": "ui"
+  },
+  "ui.95290": {
+   "ar": "مسجّل",
+   "en": "Registered",
+   "src": "ui"
+  },
+  "ui.95291": {
+   "ar": "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب",
+   "en": "This place has no map point — save it from the map so it counts",
    "src": "ui"
   }
  }

@@ -312,7 +312,7 @@ const PORTAL_FIELDS_EDIT = new Set([
 // ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
 // DETENTION-NO-STORED-EXPLICITLY: det_declared مسموح من البوابة بس **مش** في قوايم pick —
 // prepare بيرمي أي حقل مش في meta، فالكتابة بتتم مباشرة على الصف (portal.js:3123).
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'det_declared', 'code', 'draft', 'photos', 'note', 'expenses', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'det_declared', 'code', 'draft', 'photos', 'note', 'expenses', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration', 'from_place_id', 'to_place_id']);   // PLACES-BOOK-CODE: كود مكان التحميل/التسليم اللي جاي من الدفتر أو البحث
 // DEF-039 (٣١ ديسمبر ٢٠٢٦): إقرار التأمين (FM-12) كان بيترفض ٤٠٠ «حقل غير معروف» عند بوابة حقول الطلب،
 // ثم — لو عدّى — الفلتر تحت بيمسحه قبل ما يوصل لـpersistOnOffer في السطر ٢٨٩٨. يعني إفصاح التأمين
 // ماكانش ممكن يتسجل من البوابة أبدًا. الحقل مسموح للعميل ومحتواه بيتحقق في reqsteps.validateInsurance.
@@ -388,7 +388,10 @@ function creditAckValid(party) {
 }
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:87' }); }
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(party_code, name))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:88' }); }
-try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:89' }); }   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
+try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:89' }); }
+// PLACES-BOOK-CODE (٢ يناير ٢٠٢٧): كود مكان التحميل/التسليم على الطلب — العميل بيختار من الدفتر/البحث فيبقى الكود
+//   محفوظ على الطلب نفسه، وشاشة التشغيل بتاخده بالكود مش بمطابقة الاسم. الأعمدة مش في meta فبتتكتب مباشرة.
+try { for (const _c of ['from_place_id TEXT', 'to_place_id TEXT']) { const _n = _c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === _n)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + _c); } } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:places-cols' }); }   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
 // بند 168 (الموانع — متطلب مستشار ٤): تخزين تأكيد العميل الكتابي للسعر النهائي + وقت التأكيد + هوية من أكّد،
 // منفصل عن pricing_state (حالة بلا وقت/هوية). بتتسجل أوتوماتيك وقت ما العميل يختار pricing_state='accepted'
 // من بوابته (نفس حركته الحالية، مفيش شاشة جديدة) — سطر PUT الطلب تحت في نفس الملف.
@@ -413,6 +416,11 @@ try { D.db.exec('ALTER TABLE client_places ADD COLUMN pinned INTEGER DEFAULT 0')
 try { D.db.exec('ALTER TABLE client_places ADD COLUMN city TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:104' }); }
 try { D.db.exec('ALTER TABLE client_places ADD COLUMN notes TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:105' }); }
 try { D.db.exec('ALTER TABLE client_places ADD COLUMN is_default INTEGER DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:106' }); }
+// PLACES-BOOK-CODE (٢ يناير ٢٠٢٧): المكان في النظام بيتخزن **كود** (PL-002) مش نص حر. الدفتر بقى بيحفظ الكود
+//   اللي جاي من البحث في أماكن ديزل، مش اللي المستخدم كتبه. العمود فاضي للصفوف القديمة (اللي اتحفظت بالاسم بس)
+//   وبيتملى أول ما المكان يتختار من قايمة الأماكن — مفيش كود مخترع ولا نص بيتحول لكود.
+try { D.db.exec('ALTER TABLE client_places ADD COLUMN place_code TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:places-code' }); }
+try { D.db.exec('ALTER TABLE client_places ADD COLUMN name_en TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:places-name-en' }); }
 try {   // placesbook8-move: نقل عناوين client_addresses لدفتر الأماكن مرة واحدة بس
   const _mk8 = D.db.prepare("SELECT v FROM settings WHERE k='places_book_merged'").get();
   if (!_mk8) {
@@ -433,6 +441,14 @@ try {   // placesbook8-move: نقل عناوين client_addresses لدفتر ا�
 const placeNameOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:384' }); return x; } };
 // 2026-12-17 (طلب محمد): كل مكان بيتبعت معاه نسخته الإنجليزية جنب العربي — والإنجليزي إنجليزي فعلي، ولو النص حر من العميل يبقى فاضي
 const placeNameEnOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name_en FROM places WHERE code=?').get(x); return (r && r.name_en) ? String(r.name_en).trim() : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:386' }); return ''; } };
+// PLACES-BOOK-CODE: كود المكان المقبول هو كود موجود وفعّال في جدول places — مش أي نص شبه الكود.
+const placeByCode = (v) => { const c = String(v == null ? '' : v).trim(); if (!c || c.length > 24 || !/^[A-Za-z0-9_-]+$/.test(c)) return null;
+  try { return D.db.prepare('SELECT code,name,name_en,addr_desc,region,lat,lng FROM places WHERE code=? AND COALESCE(active,1)=1').get(c) || null; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:placeByCode' }); return null; } };
+// نفس القاعدة على مسار الطلب: كود مش مسجّل = رفض بالاسم، مش تخزين كود غلط
+const placeCodeOf = (v, label, bad) => { const c = String(v == null ? '' : v).trim(); if (!c) return null; const row = placeByCode(c);
+  if (!row) throw require('./msgs').err('PLACE_CODE_UNKNOWN', { field: label || 'المكان', code: c }, bad);
+  return String(row.code); };
 const placeI18n = (v) => ({ ar: placeNameOf(v), en: placeNameEnOf(v) });
 const KIND_EN = { 'رخصة عربية': 'Vehicle licence', 'التأمين': 'Insurance', 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa', 'بوليصة شحن': 'Waybill', 'مرفقات الطلب': 'Request attachments' };
 const kindI18n = (k) => ({ ar: String(k || ''), en: KIND_EN[String(k || '').trim()] || '' });
@@ -451,7 +467,7 @@ const PAY_TERMS_EN = { 'فوري': 'Immediate', 'مقدم': 'Advance', 'بعد �
 const pairI18n = (map, v) => ({ ar: String(v || ''), en: map[String(v || '').trim()] || '' });
 
 
-const clientBook = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,COALESCE(uses,0) AS uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, COALESCE(pinned,0) DESC, COALESCE(last_used,\'\') DESC, id DESC LIMIT 100').all(String(code)).map(r => ({ id: r.id, label: r.label || '', name: r.name || '', addr: r.addr || '', city: r.city || '', notes: r.notes || '', lat: r.lat, lng: r.lng, uses: r.uses, pinned: r.pinned, is_default: r.is_default, has_point: (r.lat != null && r.lng != null) })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:405' }); return []; } };
+const clientBook = (code) => { try { return D.db.prepare('SELECT id,label,name,name_en,place_code,addr,city,notes,lat,lng,COALESCE(uses,0) AS uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, COALESCE(pinned,0) DESC, COALESCE(last_used,\'\') DESC, id DESC LIMIT 100').all(String(code)).map(r => ({ id: r.id, label: r.label || '', name: r.name || '', name_en: r.name_en || '', place_code: r.place_code || '', addr: r.addr || '', city: r.city || '', notes: r.notes || '', lat: r.lat, lng: r.lng, uses: r.uses, pinned: r.pinned, is_default: r.is_default, has_point: (r.lat != null && r.lng != null) })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:405' }); return []; } };
 const bookRow = (code, id) => { try { return D.db.prepare('SELECT * FROM client_places WHERE id=? AND party_code=?').get(+id, String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:406' }); return null; } };
 // 2026-12-09 (طلب محمد): عناوين محفوظة + طرق دفع محفوظة + توثيق صفحات التواصل في صفحة حساب العميل
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_addresses (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, line TEXT NOT NULL, city TEXT, notes TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:138' }); }
@@ -489,7 +505,7 @@ async function socialVerify(net, url, partyName, phone) {
   }
   return { status: 'مرفوض', note: 'تحويلات كتير' };
 }
-const clientPlaces = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(pinned,0) DESC, uses DESC, id DESC LIMIT 100').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:443' }); return []; } };
+const clientPlaces = (code) => { try { return D.db.prepare('SELECT id,label,name,name_en,place_code,addr,city,notes,lat,lng,uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(pinned,0) DESC, uses DESC, id DESC LIMIT 100').all(String(code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:443' }); return []; } };
 // 2026-12-07 (طلب محمد): الدفع أونلاين للعميل. خلف flag: settings.client_pay_enabled. التنفيذ كله عبر paylink.create (نقطة التكامل الوحيدة مع EasyKash).
 const clientPayEnabled = () => { const S = D.getSettings() || {}; return S.client_pay_enabled === true || S.client_pay_enabled === 1 || S.client_pay_enabled === '1'; };
 const PAY_ERR = { NO_KEY: 'خدمة الدفع الإلكتروني غير متاحة بعد. سنبلغك أول ما تُفعّل.', BOL_NOT_PAYABLE: 'هذه البوليصة غير قابلة للدفع الآن.', NOTHING_DUE: 'لا يوجد مبلغ مستحق على هذه المرحلة.', BAD_MILESTONE: 'مرحلة الدفع غير معروفة.', CREATE_FAILED: 'تعذر إنشاء عملية الدفع. حاول بعد قليل.', BOL_NOT_FOUND: 'البوليصة غير موجودة على حسابك.' };
@@ -544,12 +560,16 @@ function saveClientPlace(code, p) {
   const lat = p && isFinite(+p.lat) && p.lat !== null && p.lat !== '' ? +p.lat : null;
   const lng = p && isFinite(+p.lng) && p.lng !== null && p.lng !== '' ? +p.lng : null;
   const addr = String((p && p.addr) || '').trim().slice(0, 200), label = String((p && p.label) || '').trim().slice(0, 40) || null;
+  // PLACES-BOOK-CODE: الكود بيتاخد من أماكن النظام بس. لو مش مسجّل بنخزّن الاسم من غير كود — ولا بنحوّل نص المستخدم لكود.
+  const cat = p && p.place_code ? placeByCode(p.place_code) : null;
+  const place_code = cat ? String(cat.code) : null;
+  const name_en = (cat && String(cat.name_en || '').trim()) ? String(cat.name_en).trim().slice(0, 120) : (String((p && p.name_en) || '').trim().slice(0, 120) || null);
   try {
     const rows = D.db.prepare('SELECT * FROM client_places WHERE party_code=?').all(String(code));
-    const hit = rows.find(r => (lat != null && r.lat != null && Math.abs(r.lat - lat) < 0.0006 && Math.abs(r.lng - lng) < 0.0006) || (String(r.name || '').trim() === name && String(r.addr || '').trim() === addr));
-    if (hit) { D.db.prepare('UPDATE client_places SET uses=uses+1, last_used=? WHERE id=?').run(D.now(), hit.id); return { id: hit.id, label: hit.label, name: hit.name, addr: hit.addr, lat: hit.lat, lng: hit.lng, uses: (hit.uses || 1) + 1 }; }
-    const info = D.db.prepare('INSERT INTO client_places (party_code,label,name,addr,lat,lng,uses,created_at,last_used) VALUES (?,?,?,?,?,?,1,?,?)').run(String(code), label, name, addr, lat, lng, D.now(), D.now());
-    return { id: Number(info.lastInsertRowid), label, name, addr, lat, lng, uses: 1 };
+    const hit = rows.find(r => (place_code && String(r.place_code || '') === place_code) || (lat != null && r.lat != null && Math.abs(r.lat - lat) < 0.0006 && Math.abs(r.lng - lng) < 0.0006) || (String(r.name || '').trim() === name && String(r.addr || '').trim() === addr));
+    if (hit) { D.db.prepare('UPDATE client_places SET uses=uses+1, last_used=?, place_code=COALESCE(?, place_code), name_en=COALESCE(?, name_en) WHERE id=?').run(D.now(), place_code, name_en, hit.id); return { id: hit.id, label: hit.label, name: hit.name, name_en: name_en || hit.name_en || '', place_code: place_code || hit.place_code || '', addr: hit.addr, lat: hit.lat, lng: hit.lng, uses: (hit.uses || 1) + 1 }; }
+    const info = D.db.prepare('INSERT INTO client_places (party_code,label,name,name_en,place_code,addr,lat,lng,uses,created_at,last_used) VALUES (?,?,?,?,?,?,?,?,1,?,?)').run(String(code), label, name, name_en, place_code, addr, lat, lng, D.now(), D.now());
+    return { id: Number(info.lastInsertRowid), label, name, name_en: name_en || '', place_code: place_code || '', addr, lat, lng, uses: 1 };
   } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:490' }); return null; }
 }
 // WP-06 (2026-12-20): فريق المشروع — صفوف project_members على مشروع واحد (المفوَّض بيديرها)
@@ -2850,7 +2870,9 @@ async function route(ctx) {
           const dv9 = b.is_default ? 1 : 0; if (dv9) D.db.prepare('UPDATE client_places SET is_default=0 WHERE party_code=?').run(party.code);
           const la9 = (b.lat !== undefined && b.lat !== null && b.lat !== '' && isFinite(+b.lat)) ? +b.lat : null;
           const ln9 = (b.lng !== undefined && b.lng !== null && b.lng !== '' && isFinite(+b.lng)) ? +b.lng : null;
-          const inf9 = D.db.prepare('INSERT INTO client_places (party_code,label,name,addr,city,notes,lat,lng,uses,created_at,last_used,pinned,is_default) VALUES (?,?,?,?,?,?,?,?,0,?,?,0,?)').run(party.code, String(b.label || '').trim().slice(0, 40), nm9, String(b.addr || '').trim().slice(0, 200), String(b.city || '').trim().slice(0, 60), String(b.notes || '').trim().slice(0, 120), la9, ln9, D.now(), D.now(), dv9);
+          const pc9 = (b.place_code != null && String(b.place_code).trim()) ? placeCodeOf(b.place_code, 'المكان', bad) : null;   // PLACES-BOOK-CODE
+          const ne9 = (pc9 && placeByCode(pc9) && String(placeByCode(pc9).name_en || '').trim()) ? String(placeByCode(pc9).name_en).trim().slice(0, 120) : (String(b.name_en || '').trim().slice(0, 120) || null);
+          const inf9 = D.db.prepare('INSERT INTO client_places (party_code,label,name,name_en,place_code,addr,city,notes,lat,lng,uses,created_at,last_used,pinned,is_default) VALUES (?,?,?,?,?,?,?,?,?,?,0,?,?,0,?)').run(party.code, String(b.label || '').trim().slice(0, 40), nm9, ne9, pc9, String(b.addr || '').trim().slice(0, 200), String(b.city || '').trim().slice(0, 60), String(b.notes || '').trim().slice(0, 120), la9, ln9, D.now(), D.now(), dv9);
           return send(res, 200, { ok: true, id: Number(inf9.lastInsertRowid), items: clientBook(party.code) }), true;
         }
       }
@@ -2866,7 +2888,9 @@ async function route(ctx) {
           D.db.prepare('UPDATE client_places SET label=?, name=?, pinned=?, addr=?, lat=?, lng=? WHERE id=?').run(lab, nm, pin, ad, la, ln, pid);
           return send(res, 200, { ok: true, places: clientPlaces(party.code) }), true;
         }
-        if (!p[2]) { const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('المكان لازم يكون له اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
+        if (!p[2]) {   // PLACES-BOOK-CODE: كود المكان لو اتبعت لازم يكون مسجّل — مفيش كود مخترع بيتخزن
+          if (b && b.place_code != null && String(b.place_code).trim()) b.place_code = placeCodeOf(b.place_code, 'المكان', bad);
+          const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('المكان لازم يكون له اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
       }
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
@@ -2934,6 +2958,10 @@ async function route(ctx) {
         try { require('./collect').guardOrThrow(party.code, u, b || {}); }
         catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; }
         if (!String(b.from_place || '').trim() || !String(b.to_place || '').trim()) throw bad('اكتب مكان التحميل ومكان التسليم');
+        // PLACES-BOOK-CODE (٢ يناير ٢٠٢٧): العميل لما يختار من الدفتر/البحث بنستقبل **كود المكان** كمان، والكود
+        //   لازم يكون مكان مسجّل وفعّال — كود مش مسجّل = رفض بالاسم بدل ما يتخزن كود غلط على الطلب.
+        b.from_place_id = placeCodeOf(b.from_place_id, 'مكان التحميل', bad);
+        b.to_place_id = placeCodeOf(b.to_place_id, 'مكان التسليم', bad);
         if (!(Number(b.tons) > 0)) throw bad('اكتب حمولة الطلب بالطن — الوزن هو الأساس الذي يُحدد عليه السعر.');
         if (!String(b.truck_type || '').trim()) throw bad('اختار نوع النقل — إجباري في الطلب.');
         // CLIENT-TRUCK-TYPES-SERVER-GUARD (قرار محمد 217223490): الستة الممنوعة تترفض على الإنشاء برسالة 400 واضحة
@@ -3205,6 +3233,9 @@ async function route(ctx) {
         // فـprepare بيرميه. القرار بيتكتب مباشرة على الصف بعد الإنشاء (زي hazardous)، وقيمته جاية من
         // المطبّع فوق (portal.js:2963). det_on نفسها مالمسناها — كود الفلوس بيقراها زي الأول.
         if (b.det_declared) { try { D.db.prepare('UPDATE offers SET det_declared=? WHERE code=?').run(b.det_declared, code); out.det_declared = b.det_declared; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:3130' }); } }
+        // PLACES-BOOK-CODE (٢ يناير ٢٠٢٧): from_place_id/to_place_id أعمدة على offers ومش في meta — prepare بيرميها،
+        //   فبتتكتب على الصف بعد الإنشاء زي hazardous. القيمة كود متحقق منه فوق (placeCodeOf) — مفيش كود مخترع.
+        if (b.from_place_id || b.to_place_id) { try { D.db.prepare('UPDATE offers SET from_place_id=COALESCE(?, from_place_id), to_place_id=COALESCE(?, to_place_id) WHERE code=?').run(b.from_place_id || null, b.to_place_id || null, code); out.from_place_id = b.from_place_id || null; out.to_place_id = b.to_place_id || null; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:places-book-code' }); } }
         if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2958' });} } }
         // 1718 FM-12: إقرار التأمين (إفصاح إجباري) بيتسجل على الطلب نفسه — مفيش سعر تأمين في الرد
         if (b.ins_declaration) { const _ir = require('./reqsteps').persistOnOffer(code, b.ins_declaration); if (!_ir.ok) throw bad(_ir.message); out.ins_declaration = { by: _ir.by, policy_no: _ir.policy_no || null, ack: !!_ir.ack }; }
@@ -3247,8 +3278,8 @@ async function route(ctx) {
         }
         {   // 2026-12-07 (قرار محمد): المكان يُحفظ في «أماكني» أول ما يستخدمه العميل، ونوع البضاعة الحر يُحفظ له
           try {
-            saveClientPlace(party.code, { name: b.from_place, addr: b.from_desc, lat: b.from_lat, lng: b.from_lng, label: 'تحميل' });
-            saveClientPlace(party.code, { name: b.to_place, addr: b.to_desc, lat: b.to_lat, lng: b.to_lng, label: 'تنزيل' });
+            saveClientPlace(party.code, { name: b.from_place, addr: b.from_desc, lat: b.from_lat, lng: b.from_lng, label: 'تحميل', place_code: b.from_place_id });   // PLACES-BOOK-CODE
+            saveClientPlace(party.code, { name: b.to_place, addr: b.to_desc, lat: b.to_lat, lng: b.to_lng, label: 'تنزيل', place_code: b.to_place_id });
             if (!String(b.cargo_codes || '').trim() && String(b.cargo || '').trim()) D.db.prepare('INSERT OR IGNORE INTO client_cargo_types (party_code,name,created_at) VALUES (?,?,?)').run(party.code, String(b.cargo).trim().slice(0, 60), D.now());
           } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:1568' }); }
         }
@@ -3335,6 +3366,9 @@ async function route(ctx) {
         const keys = Object.keys(out).filter(k => String(out[k] == null ? '' : out[k]) !== String(cur[k] == null ? '' : cur[k]));
         if (!keys.length) throw bad('لا يوجد أي تعديل في الطلب');
         D.tx(() => { D.update('offers', cur.code, out, u.username); D.audit(u.username, 'client_request_edit', 'offers', cur.code, { fields: keys.slice(0, 30) }); });
+        {   // PLACES-BOOK-CODE: العميل عدّل اسم المكان ⇒ الكود القديم بيتشال — مفيش كود مربوط باسم تاني
+          const _clr = []; if (patch.from_place != null) _clr.push('from_place_id=NULL'); if (patch.to_place != null) _clr.push('to_place_id=NULL');
+          if (_clr.length) { try { D.db.prepare('UPDATE offers SET ' + _clr.join(', ') + ' WHERE code=?').run(cur.code); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:places-code-clear' }); } } }
         {   // UJ-PRICE-03 (١ يناير ٢٠٢٧): التصحيح بيرفع «ناقص بيانات» — قبل كده الطلب كان بيفضل معلَّم ناقص للأبد
           if (String(cur.status || '').trim() === 'ناقص بيانات' && !missingFor(Object.assign({}, cur, out)).length) {
             D.tx(() => { D.db.prepare("UPDATE offers SET missing_data=NULL, status='جديد' WHERE code=?").run(cur.code); D.audit(u.username, 'request_data_completed', 'offers', cur.code, { was: 'ناقص بيانات' }); });
@@ -4209,6 +4243,19 @@ async function route(ctx) {
     if (p[1] === 'social-checks' && !p[2]) {   // 2026-12-09: حالة توثيق صفحات التواصل
       const sx = context(u); if (!sx) throw noParty();
       return send(res, 200, { checks: clientSocialChecks(sx.p.code) }), true;
+    }
+    if (p[1] === 'places' && p[2] === 'search') {   // PLACES-BOOK-CODE: بحث العميل في أماكن ديزل المسجّلة — بيرجّع الكود مع الاسم
+      const sx = context(u); if (!sx) throw noParty();
+      if (sx.kind !== 'client' && sx.kind !== 'owner') throw forbid('البحث في الأماكن للعملاء وأصحاب العربيات فقط');
+      const qs0 = String(url.searchParams.get('q') || '').trim().slice(0, 60);
+      let rows = [];
+      try {
+        const like = '%' + qs0.replace(/[%_]/g, '') + '%';
+        rows = qs0
+          ? D.db.prepare("SELECT code,name,name_en,addr_desc,region,lat,lng FROM places WHERE COALESCE(active,1)=1 AND (name LIKE ? OR COALESCE(name_en,'') LIKE ? OR COALESCE(addr_desc,'') LIKE ? OR COALESCE(region,'') LIKE ?) ORDER BY name LIMIT 20").all(like, like, like, like)
+          : D.db.prepare("SELECT code,name,name_en,addr_desc,region,lat,lng FROM places WHERE COALESCE(active,1)=1 ORDER BY name LIMIT 20").all();
+      } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:places-search' }); rows = []; }
+      return send(res, 200, { places: rows.map((r) => ({ code: r.code, name: r.name || '', name_en: r.name_en || '', addr: r.addr_desc || '', region: r.region || '', lat: r.lat, lng: r.lng })) }), true;
     }
     if (p[1] === 'book' && !p[2]) {   // placesbook8: الدفتر الواحد
       const bx8 = context(u); if (!bx8) throw noParty();

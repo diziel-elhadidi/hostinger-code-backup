@@ -72,6 +72,9 @@ tr.dz-subrow td { background: rgba(42, 157, 143, .06); }
 .field .field-bad-t { display: block; margin-top: 4px; color: #B3261E; font-weight: 700; }
 html[data-theme="dark"] .save-err { background: #3A1410; color: #FFB4AB; border-color: #FF7A6B; }
 html[data-theme="dark"] .field .field-bad-t { color: #FFB4AB; }
+/* ١١) PLACES-BOOK-CODE (٢ يناير ٢٠٢٧): عناوين أقسام شيت «اختار من أماكني» (أماكني / أماكن ديزل المسجّلة) */
+.spk-h2 { font-weight: 800; font-size: 13px; padding: 8px 4px 4px; opacity: .75; }
+.spk-item.pl-cat { border-inline-start: 3px solid rgba(42,157,143,.55); }
 /* ١٠) نفس القاعدة لنوافذ الحفظ المصغّرة (dialog): أي سطر خطأ فيه نص بيتثبّت تحت النص فوق الأزرار */
 .modal-b > .err:not(:empty) { position: sticky; bottom: -1px; z-index: 5; margin-top: 8px; padding: 8px 10px;
   border: 1px solid #E5533D; border-inline-start: 5px solid #E5533D; border-radius: 8px; background: #FDE2E2; color: #8E1B0F; font-weight: 700; }

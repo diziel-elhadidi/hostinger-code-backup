@@ -8538,9 +8538,10 @@ async function recommendDialog(inputs) {
   const pcnt = {}; PL.forEach(p => { pcnt[p.name] = (pcnt[p.name] || 0) + 1; });
   const plabel = (p) => pcnt[p.name] > 1 ? `${p.name} (${p.code})` : p.name;   // أسماء متكررة: الكود بيفرّقها
   const from = h('select', { 'aria-label': 'مكان التحميل' }, h('option', { value: '' }, '— اختر مكان التحميل —'), PL.map(p => h('option', { value: p.code }, plabel(p))));
-  if (OF && OF.from_place) { const hp = PL.find(p => p.name === OF.from_place); if (hp) from.value = hp.code; }
+  // PLACES-BOOK-CODE: كود المكان اللي العميل اختاره من الدفتر/البحث بيوصل مع الطلب — بنستخدمه قبل مطابقة الاسم
+  if (OF && (OF.from_place_id || OF.from_place)) { const hp = (OF.from_place_id && PL.find(p => p.code === OF.from_place_id)) || PL.find(p => p.name === OF.from_place); if (hp) from.value = hp.code; }
   const to = h('select', { 'aria-label': 'مكان التنزيل' }, h('option', { value: '' }, '— اختر مكان التنزيل —'), PL.map(p => h('option', { value: p.code }, plabel(p))));
-  if (OF && OF.to_place) { const ht = PL.find(p => p.name === OF.to_place); if (ht) to.value = ht.code; }
+  if (OF && (OF.to_place_id || OF.to_place)) { const ht = (OF.to_place_id && PL.find(p => p.code === OF.to_place_id)) || PL.find(p => p.name === OF.to_place); if (ht) to.value = ht.code; }
   const tons = h('input', { type: 'number', min: 0, inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'الحمولة بالطن', value: OF && OF.tons ? OF.tons : '', placeholder: 'الحمولة (طن)' });
   const res = h('div', {}); const err = h('div', { class: 'err' }); let rec = null; let close = null;
   const pick = async (r) => {
@@ -14196,23 +14197,47 @@ async function loadCustomCargo() {
   try { const j = await api('portal/cargo-types'); CUSTOM_CARGO = (j && j.custom) || []; } catch (e) { CUSTOM_CARGO = []; }
   return CUSTOM_CARGO;
 }
+// PLACES-BOOK-CODE (٢ يناير ٢٠٢٧): المكان في النظام كود (PL-002) مش نص حر. الشيت بقى بيجيب من مصدرين:
+//   «أماكني» المحفوظة (بترجّع كودها لو محفوظ بكود)، و«أماكن ديزل المسجّلة» من البحث (بترجّع الكود دايمًا).
+//   الاختيار بيرجّع {code} مع الاسم — فحقل المكان في الطلب بياخد كود مسجّل بدل نص المستخدم.
+//   الكود نفسه مايظهرش على الشاشة (قرار محمد ٢٠٢٦-١٢-١٥: الاسم هو اللي بيتعرض).
+const CATP = { list: [], tm: null, q: '' };
+async function catPlaceSearch(qq) {
+  if (!qq || qq.length < 2) { CATP.list = []; return; }
+  try { const j = await api('portal/places/search?q=' + encodeURIComponent(qq)); CATP.list = (j && j.places) || []; } catch (e) { CATP.list = []; }
+}
 async function placesSheet(title, onPick) {
   const box = h('div', { class: 'spk-list' });
-  const q = h('input', { class: 'spk-q', placeholder: 'بحث في أماكني…', autocomplete: 'off' });   // places-search
+  const q = h('input', { class: 'spk-q', placeholder: 'بحث في أماكني وأماكن ديزل…', autocomplete: 'off' });   // places-search
+  const pick = (p) => { close(); if (typeof onPick === 'function') onPick(p); };
   const draw = () => {
     const qq = String(q.value || '').trim();
-    const list = (MYPLACES.list || []).filter((p) => p.lat != null && p.lng != null).filter((p) => !qq || [p.name, p.label, p.addr].some((v) => String(v || '').includes(qq)));   // placesbook8-sheet: العناصر اللي ليها نقطة بس
-    box.replaceChildren(...(list.length ? list.map((p) => h('div', { class: 'pl-row' },
-      h('button', { type: 'button', class: 'spk-item', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); close(); if (typeof onPick === 'function') onPick({ name: p.name, lat: +p.lat, lng: +p.lng, desc: p.addr || '' }); } },
-        h('span', {}, p.name), p.addr ? h('small', { class: 'muted' }, p.addr) : null, p.label ? h('small', { class: 'pl-lbl' }, p.label) : null),
-      h('button', { type: 'button', class: 'pl-del', title: 'حذف المكان', 'aria-label': 'حذف المكان من أماكني', onclick: async (ev) => { ev.preventDefault(); ev.stopPropagation(); if (!await askConfirm(`تحذف «${p.name || 'المكان'}» من أماكني؟ بيتشال من القايمة المحفوظة — الطلبات القديمة مش بتتأثر.`, 'احذف', true)) return; try { const j = await api('portal/places/' + p.id + '/delete', { method: 'POST', body: {} }); MYPLACES.list = (j && j.places) || []; MYPLACES.at = Date.now(); draw(); toast('أُزيل من أماكني'); } catch (e) { toast(tr(e.message), true); } } }, '×')))
-      : [h('div', { class: 'spk-empty' }, String(q.value || '').trim() ? 'مفيش نتايج للبحث.' : 'مفيش أماكن محفوظة لسه — أي مكان بتستخدمه في طلب بيتحفظ هنا لوحده.')]));
+    const list = (MYPLACES.list || []).filter((p) => p.lat != null && p.lng != null).filter((p) => !qq || [p.name, p.name_en, p.label, p.addr].some((v) => String(v || '').includes(qq)));   // placesbook8-sheet: العناصر اللي ليها نقطة بس
+    const out = [];
+    if (list.length) {
+      out.push(h('div', { class: 'spk-h2' }, 'أماكني'));
+      for (const p of list) out.push(h('div', { class: 'pl-row' },
+        h('button', { type: 'button', class: 'spk-item', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); pick({ name: p.name, name_en: p.name_en || '', lat: +p.lat, lng: +p.lng, desc: p.addr || '', code: p.place_code || '' }); } },
+          h('span', {}, p.name), p.addr ? h('small', { class: 'muted' }, p.addr) : null, p.place_code ? h('small', { class: 'pl-lbl' }, 'مسجّل') : null, p.label ? h('small', { class: 'pl-lbl' }, p.label) : null),
+        h('button', { type: 'button', class: 'pl-del', title: 'حذف المكان', 'aria-label': 'حذف المكان من أماكني', onclick: async (ev) => { ev.preventDefault(); ev.stopPropagation(); if (!await askConfirm(`تحذف «${p.name || 'المكان'}» من أماكني؟ بيتشال من القايمة المحفوظة — الطلبات القديمة مش بتتأثر.`, 'احذف', true)) return; try { const j = await api('portal/places/' + p.id + '/delete', { method: 'POST', body: {} }); MYPLACES.list = (j && j.places) || []; MYPLACES.at = Date.now(); draw(); toast('أُزيل من أماكني'); } catch (e) { toast(tr(e.message), true); } } }, '×')));
+    }
+    const have = new Set((MYPLACES.list || []).map((x) => String(x.place_code || '')).filter(Boolean));
+    const cat = (qq.length >= 2 ? (CATP.list || []) : []).filter((c) => !have.has(String(c.code || '')));
+    if (cat.length) {
+      out.push(h('div', { class: 'spk-h2' }, 'أماكن ديزل المسجّلة'));
+      for (const c of cat) out.push(h('button', { type: 'button', class: 'spk-item pl-cat', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation();
+        if (c.lat == null || c.lng == null) { toast('المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب', true); return; }
+        pick({ name: c.name, name_en: c.name_en || '', lat: +c.lat, lng: +c.lng, desc: c.addr || '', code: c.code });
+      } }, h('span', {}, c.name), (c.region || c.addr) ? h('small', { class: 'muted' }, [c.region, c.addr].filter(Boolean).join(' — ')) : null, h('small', { class: 'pl-lbl' }, 'مسجّل')));
+    }
+    if (!out.length) out.push(h('div', { class: 'spk-empty' }, qq ? 'مفيش نتايج للبحث.' : 'مفيش أماكن محفوظة لسه — أي مكان بتستخدمه في طلب بيتحفظ هنا لوحده.'));
+    box.replaceChildren(...out);
   };
-  q.oninput = () => draw();   // places-search
+  q.oninput = () => { draw(); const qq = String(q.value || '').trim(); clearTimeout(CATP.tm); CATP.tm = setTimeout(async () => { await catPlaceSearch(qq); draw(); }, 350); };   // places-search
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
   const addBtn = h('button', { type: 'button', class: 'btn ghost sm', style: 'margin:0 0 8px' }, '+ أضف مكان جديد');
-  addBtn.onclick = () => { close(); pickPoint(title || 'مكان جديد', null, async (p) => { try { await api('portal/places', { method: 'POST', body: { name: p.name || p.desc || 'مكان', addr: p.desc || '', lat: p.lat, lng: p.lng } }); MYPLACES.at = 0; if (typeof onPick === 'function') onPick({ name: p.name, lat: p.lat, lng: p.lng, desc: p.desc || '' }); else { await placesSheet(title); } } catch (e) { toast(tr(e.message), true); } }); };
+  addBtn.onclick = () => { close(); pickPoint(title || 'مكان جديد', null, async (p) => { try { await api('portal/places', { method: 'POST', body: { name: p.name || p.desc || 'مكان', addr: p.desc || '', lat: p.lat, lng: p.lng } }); MYPLACES.at = 0; if (typeof onPick === 'function') onPick({ name: p.name, lat: p.lat, lng: p.lng, desc: p.desc || '', code: '' }); else { await placesSheet(title); } } catch (e) { toast(tr(e.message), true); } }); };
   const sheet = h('div', { class: 'spk-sheet', onclick: (ev) => ev.stopPropagation() }, h('div', { class: 'spk-grip' }), h('div', { class: 'spk-h' }, title || 'أماكني'), addBtn, q, box);
   const ov = h('div', { class: 'overlay spk-ov', onclick: (ev) => { if (ev.target === ov) close(); } }, sheet);
   document.addEventListener('keydown', onKey);
@@ -14779,21 +14804,27 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       try { addrEl.dispatchEvent(new Event('change')); } catch (e) { }
     };
     const saveBtn = h('button', { type: 'button', class: 'btn ghost', onclick: async () => { const q = pts[key]; if (!q) { toast('حدد النقطة أولاً', true); return; } const nm = String(addrEl.value || '').trim() || q.name || 'مكان';
-      try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, 'احفظ المكان');
+      try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng, place_code: q.code || undefined, name_en: q.name_en || undefined } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, 'احفظ المكان');
     const warnEl = h('div', { class: 'dz-pinwarn', role: 'alert', style: 'display:none;margin-top:6px;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }); warnEls[key] = warnEl;
     const sched = () => { clearTimeout(misTm[key]); misTm[key] = setTimeout(() => checkMis(key), 700); };
     addrEl.addEventListener('input', sched); addrEl.addEventListener('change', sched);
     // نص فاضي = مفيش نقطة: أي مسح لخانة العنوان بيمسح النقطة معاها (مش يسيبها متخزنة)
     addrEl.addEventListener('input', () => { if (!String(addrEl.value || '').trim() && pts[key]) clearPt(); });
+    // PLACES-BOOK-CODE: الكود يفضل مربوط بالمكان اللي اتختار — أول ما النص يتغيّر لاسم تاني، الكود بيتشال
+    //   (مفيش كود بيتخزن على مكان تاني، ومفيش كود مخترع من نص).
+    addrEl.addEventListener('input', () => { const p = pts[key]; if (p && p.code && String(addrEl.value || '').trim() !== String(p.name || '').trim()) p.code = ''; });
     const descWrap2 = h('div', { style: 'display:none;margin-top:6px' }, desc);   // 2026-12-07 (ملاحظة محمد): وصف المكان يظهر بعد ما النقطة تتحدد
     return h('div', { class: 'field full' }, h('label', {}, label + ' *'),
       h('div', { class: 'dz-ptrow' }, addrEl,
       h('div', { class: 'pt-btns' },   // 2026-12-07 (محمد): أزرار المكان بقت أيقونات صغيرة
         h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'حدد النقطة على الخريطة', 'aria-label': 'حدد النقطة على الخريطة', onclick: () => pickPoint(label, pts[key], (p) => { pts[key] = p; paint(); distPaint(); }) }, emoIcon('pin')),
-        h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'اختار من أماكني', 'aria-label': 'اختار من أماكني', onclick: () => placesSheet('أماكني — ' + label, (p) => { pts[key] = { lat: p.lat, lng: p.lng, name: p.name, desc: p.desc || '' }; if (!String(addrEl.value || '').trim()) addrEl.value = p.name || ''; paint(); distPaint(); }) }, emoIcon('bookmark')),
+        h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'اختار من أماكني', 'aria-label': 'اختار من أماكني', onclick: () => placesSheet('أماكني — ' + label, (p) => {   // PLACES-BOOK-CODE: ضغطة واحدة = النقطة + الاسم + كود المكان المسجّل
+          pts[key] = { lat: p.lat, lng: p.lng, name: p.name, name_en: p.name_en || '', desc: p.desc || '', code: p.code || '' };
+          try { addrEl.value = p.name || ''; } catch (e) { }
+          paint(); distPaint(); }) }, emoIcon('bookmark')),
         h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'امسح المكان', 'aria-label': 'امسح المكان', onclick: () => clearPt() }, '✕'),
         h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'احفظ المكان', 'aria-label': 'احفظ المكان', onclick: async () => { const q = pts[key]; if (!q) { toast('حدد النقطة أولاً', true); return; } const nm = String(addrEl.value || '').trim() || q.name || 'مكان';
-          try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, emoIcon('save')))), st, warnEl, descWrap2);
+          try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng, place_code: q.code || undefined, name_en: q.name_en || undefined } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, emoIcon('save')))), st, warnEl, descWrap2);
   };
   const distLine = h('div', { class: 'dz-dist muted' }, '');
   const havKm = (a, b) => { const R = 6371, rad = (x) => x * Math.PI / 180; const dLa = rad(b.lat - a.lat), dLo = rad(b.lng - a.lng); const s = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(s))); };
@@ -15841,7 +15872,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   وكذلك terms_ack من حالة قسم الشروط (ptChk) أو القبول المسجل على السيرفر (ptInfo.accepted).
     const _priceOk = (String(priceState || '') === 'accepted') || !!(priceAckBox && priceAckBox.checked);
     const _termsOk = !!(ptChk || (ptInfo && ptInfo.accepted) || (termsAckBox && termsAckBox.checked));
-    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), trip_type: String(domV('trip_type', w.trip_type) || '').trim(), from_place: mv('from_place', w.from_place).trim(), to_place: mv('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: wizWeightTons(), trucks_needed: trucksFor(wizWeightTons(), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { terms_ack: _termsOk, price_accepted: _priceOk, pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), trip_type: String(domV('trip_type', w.trip_type) || '').trim(), from_place: mv('from_place', w.from_place).trim(), to_place: mv('to_place', w.to_place).trim(), from_place_id: (pts.from && pts.from.code) || undefined, to_place_id: (pts.to && pts.to.code) || undefined, calc: CALC_CANON(unitSel.value), tons: wizWeightTons(), trucks_needed: trucksFor(wizWeightTons(), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
@@ -19895,7 +19926,7 @@ function portalPlacesPaneMerged() {
   const draw = async () => {
     let items = [], cg = [];
     try { items = (await api('portal/book')).items || []; cg = (await api('portal/cargo-types')).custom || []; } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
-    MYPLACES.list = items.map((x) => ({ id: x.id, name: x.name, label: x.label, addr: x.addr, lat: x.lat, lng: x.lng, pinned: x.pinned, uses: x.uses })); MYPLACES.at = Date.now(); CUSTOM_CARGO = cg;
+    MYPLACES.list = items.map((x) => ({ id: x.id, name: x.name, name_en: x.name_en || '', place_code: x.place_code || '', label: x.label, addr: x.addr, lat: x.lat, lng: x.lng, pinned: x.pinned, uses: x.uses })); MYPLACES.at = Date.now(); CUSTOM_CARGO = cg;
     const post = async (path, body, okMsg) => { try { await api(path, { method: 'POST', body }); if (okMsg) toast(okMsg); await draw(); } catch (e) { toast(tr(e.message), true); } };
     const form = (it, withPoint) => {
       const o = it || {};
