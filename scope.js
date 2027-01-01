@@ -72,6 +72,49 @@ function projectScope(u, c) {
 const projOfOpRow = (o, c) => { const f = o && o.offer && c && c.maps && c.maps.off ? c.maps.off.get(o.offer) : null; return f ? (f.project || null) : null; };
 const inProject = (u, c, code) => { const s = projectScope(u, c); return !s || (!!code && s.has(String(code))); };
 
+// UJ-ORG-5 (١ يناير ٢٠٢٧) — النطاق بيتطبّق على السجل نفسه، مش على أوامر الشغل والنقلات بس.
+//   فهرس «السجل → مشاريعه» بيتبنى مرة واحدة على نسخة compute: طرف أو عربية أو مقطورة أو نقلة
+//   بتاخد مشاريعها من أوامر الشغل والنقلات اللي ظهرت فيها.
+//   قاعدة الخفّة: سجل مالوش أي مشروع معروف = **مش بيتخفي** (عميل جديد لسه من غير طلب ما يغيبش
+//   عن مندوب المبيعات). الإخفاء بس لما السجل له مشاريع ومفيش ولا واحد منها في نطاق الموظف.
+function projIndex(c) {
+  if (c._projIdx) return c._projIdx;
+  const par = new Map(), trk = new Map(), trl = new Map(), ops = new Map();
+  const add = (m, k, p) => { if (!k || !p) return; const s = m.get(String(k)) || (m.set(String(k), new Set()), m.get(String(k))); s.add(String(p)); };
+  const offBy = new Map(); for (const f of (c.R.offers || [])) offBy.set(String(f.code), f);
+  for (const f of (c.R.offers || [])) { add(par, f.client, f.project); add(par, f.supplier, f.project); }
+  for (const o of (c.R.operations || [])) {
+    const f = o.offer ? offBy.get(String(o.offer)) : null; const p = f && f.project;
+    if (!p) continue;
+    add(ops, o.code, p); add(par, o.client, p); add(par, o.supplier, p); add(par, o.broker, p);
+    add(trk, o.truck, p); add(trl, o.trailer, p);
+  }
+  c._projIdx = { par, trk, trl, ops };
+  return c._projIdx;
+}
+
+// مشاريع السجل ده (أو null لو مش معروف) — كل كيان وطريقة ربطه
+function projectsOfRow(e, row, c) {
+  if (!row) return null;
+  const idx = projIndex(c);
+  if (e === 'offers') return row.project ? new Set([String(row.project)]) : null;
+  if (e === 'parties') return idx.par.get(String(row.code)) || null;
+  if (e === 'trucks') return idx.trk.get(String(row.code)) || null;
+  if (e === 'trailers') return idx.trl.get(String(row.code)) || null;
+  if (e === 'operations') return idx.ops.get(String(row.code)) || null;
+  if (e === 'ledger') return idx.par.get(String(row.party)) || null;
+  if (e === 'custody' || e === 'rent_bills' || e === 'shortages' || e === 'incidents') return idx.ops.get(String(row.operation)) || null;
+  return null;
+}
+
+// هل السجل ده جوّه نطاق مشاريع الموظف؟ (من غير نطاق = الكل)
+function projAllowed(u, e, row, c) {
+  const s = projectScope(u, c); if (!s) return true;
+  const mineProjects = projectsOfRow(e, row, c); if (!mineProjects) return true;
+  for (const p of mineProjects) if (s.has(String(p))) return true;
+  return false;
+}
+
 // شاحنات موظف الأوبريشن (المكلَّف بها) وما يتبعها: موردين وملاك ومقطورات
 function opsSet(u, c) {
   const key = 'ops:' + u.id + ':' + (u.employee || ''); c._scope = c._scope || new Map(); let s = c._scope.get(key); if (s) return s;
@@ -172,7 +215,9 @@ function see(e, row, u, c) {
   u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (top(u)) return true;
   if (isExt(u)) { const g = EXTRULES[e]; return g ? !!g(row, u, c || K.computeAll()) : false; }   // D38: حساب بوابة → ملكية الطرف، ومفيش استثناء
   if (sys(u)) return true; const f = RULES[e]; if (!f) return true;
-  return !!f(row, u, c || K.computeAll());
+  const cc = c || K.computeAll();
+  if (!f(row, u, cc)) return false;
+  return projAllowed(u, e, row, cc);   // UJ-ORG-5: دور + نطاق — النطاق بيقفل السجل حتى لو الدور سامح
 }
 // نفس الفحص لكن بالكود (السجل الخام من قاعدة البيانات ما فيهوش الحقول المحسوبة زي عميل النقلة وموظف الأوبريشن)
 const MAPK = { employees: 'emp', parties: 'par', trucks: 'trk', trailers: 'trl', drivers: 'drv', offers: 'off', operations: 'ops', leads: 'lead' };
@@ -231,4 +276,4 @@ function hasPerm(_u, key) {
 }
 const termsEdit = (_u) => hasPerm(_u, 'terms_edit');
 
-module.exports = { norm, safeSee, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, projectScope, inProject, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+module.exports = { norm, safeSee, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, projectScope, inProject, projAllowed, projectsOfRow, projIndex, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };

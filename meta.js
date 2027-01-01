@@ -370,6 +370,7 @@ const entities = {
   employees: { title:'الموظفين', prefix:'EM', read:ALL.filter((r) => r !== 'operations')   /* 2026-12-07 (إجابة محمد): دور العمليات مش بيشوف الموظفين */, create:['admin','executive'], update:['admin','executive'], del:['admin'],
     fields:[ F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:180}), F('role','الوظيفة','select',{opts:'employee_roles',req:true}), F('phone','التليفون','text'), F('status','الحالة','select',{opts:'party_status',def:'نشط'}),
       F('scope','النطاق','select',{opts:['كل الأقسام','قسم واحد','مشاريع محددة'],req:true,hint:'إجباري لكل موظف — كل الأقسام أو قسمه أو مشاريع محددة. UJ-ORG-5.2'}),
+      F('dept','القسم','select',{opts:'task_depts',filter:'select',hint:'قسم الموظف من قايمة الأقسام المعتمدة — ده اللي «قسم واحد» في النطاق بيتقاس عليه. UJ-ORG-5'}),
       C('ops_stage_counts','توزيع النقلات الجارية','text',{hint:'عدد النقلات الجارية حالياً المسندة لموظف الأوبريشن ده، مقسّمة حسب حالة النقلة. بيظهر لموظفي الأوبريشن بس.'}),   // REQ-1161: عدادات المراحل في قايمة الموظفين — بتتحسب في compute.js
       F('notes','ملاحظات','textarea') ] },
 
