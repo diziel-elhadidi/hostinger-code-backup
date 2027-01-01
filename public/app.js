@@ -772,6 +772,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     fgNewPane.style.display = stage === 'fg-new' ? '' : 'none';
     fgEmailPane.style.display = stage === 'fg-email' ? '' : 'none';
     fgAddEmailBtn.style.display = (stage === 'fg-req' && fgNoEmail) ? '' : 'none';
+    if (submitBtn) submitBtn.textContent = dzLoginGoLabel(stage, tr);   // PUBLIC-LOGIN-LABEL-26
     if (stage === 'addmail') setTimeout(() => emIn.focus(), 30); else if (stage === 'fg-code') setTimeout(() => cells2.focus(), 30); else if (stage && !stage.startsWith('fg-')) setTimeout(() => cells.focus(), 30);
   };
 // UI-144: دخول بكود على الإيميل — نفس مسار السيرفر الموجود auth/otp (مفيش مسار جديد ومفيش تخمين).
@@ -834,8 +835,11 @@ async function loginByEmailCode() {
     catch (e) { const d = e.data || {}; if (d.need_email_otp || d.need_staff_email) { resendLeft = 30; tick(); cells.clear(); return; } err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   p.addEventListener('keydown', e => e.key === 'Enter' && go()); emIn.addEventListener('keydown', e => e.key === 'Enter' && go());
   fgUser.addEventListener('keydown', e => e.key === 'Enter' && go()); fgPhone.addEventListener('keydown', e => e.key === 'Enter' && go()); fgMailIn.addEventListener('keydown', e => e.key === 'Enter' && go()); pw1.addEventListener('keydown', e => e.key === 'Enter' && go()); pw2.addEventListener('keydown', e => e.key === 'Enter' && go());
+  // PUBLIC-LOGIN-LABEL-26: زرار الدخول الرئيسي — نصه من login-go-label.js
+  // (دخول/«Sign in» في خطوات الدخول، متابعة في استرجاع كلمة المرور).
+  var submitBtn = h('button', { class: 'btn purple', id: 'login-go', onclick: go }, dzLoginGoLabel('', tr));
   mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-mark.png?v=20261206f', alt: 'Diziel', width: 92, height: 71 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
-    credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink, fgAddEmailBtn,
+    credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, submitBtn, fgLink, fgAddEmailBtn,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     // ٣١ ديسمبر ٢٠٢٦ (قرار محمد النهاردة بالحرف: «كود الايميل حاليا ونجهز sms وواتس اب»): الدخول بكود
     //   على الإيميل رجع لشاشة الدخول جنب زرار جوجل — الاتنين شغالين، مفيش واحد بيشيل التاني.
