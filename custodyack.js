@@ -40,7 +40,7 @@ function ackTextInfo() { return { version: ACK_TEXT_VERSION, text: ACK_TEXT, has
 function checkAckText({ version, hash }) {
   const v = String(version || '').trim(); const h = String(hash || '').trim().toLowerCase();
   if (!v || !h) throw err(400, 'الإقرار يجب أن يتسجل من شاشة النص (نسخة النص + بصمتها).');
-  if (v !== ACK_TEXT_VERSION) throw err(409, 'نسخة نص الإقرار اتغيّرت. افتح الشاشة تاني واقرأ النص الحالي.');
+  if (v !== ACK_TEXT_VERSION) throw err(409, 'نسخة نص الإقرار اتغيّرت. افتح الشاشة آخر واقرأ النص الحالي.');
   if (h !== ackTextHash()) throw err(409, 'بصمة النص اللي اتعرض مش مطابقة للنص المعتمد.');
   return { version: ACK_TEXT_VERSION, hash: ackTextHash() };
 }

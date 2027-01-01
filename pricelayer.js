@@ -509,7 +509,7 @@ function quotePrice(q) {
 function assertPriceAllowed(price, quote) {
   if (!quote || quote.ok === false) return { ok: false, code: (quote && quote.code) || 'NO_FLOOR', message: (quote && quote.reason) || 'السعر غير محسوب من قائمة' };
   if (quote.client_type === 'عميل باطن' && quote.client_registered !== true) {
-    return { ok: false, code: 'SUB_NOT_REGISTERED', message: 'سعر الباطن للعميل المسجّل بس — غير المسجّل بياخد سعر المباشر' };
+    return { ok: false, code: 'SUB_NOT_REGISTERED', message: 'سعر الباطن للعميل المسجّل فقط — غير المسجّل بياخد سعر المباشر' };
   }
   const p = +price;
   if (!(p > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
