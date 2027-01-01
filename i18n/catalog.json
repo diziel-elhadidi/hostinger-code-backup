@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2178,
-   "ui": 95391,
+   "ui": 95577,
    "enum": 1
   },
   "counts": {
-   "total": 21013,
+   "total": 21199,
    "error": 2123,
-   "ui": 17910,
+   "ui": 18096,
    "enum": 181
   }
  },
@@ -104660,6 +104660,936 @@
    "ar": "الحد لازم يكون رقم صفر أو أكبر",
    "en": "The limit must be zero or a larger number",
    "src": "error"
+  },
+  "ui.95391": {
+   "ar": "حساب وكيل يوجد سائقوك ونقلاتهم وعمولتك والمدفوع لك أولًا بأول.",
+   "en": "An agent account with your drivers, their trips, your commission and what was paid to you as it happens.",
+   "src": "ui"
+  },
+  "ui.95392": {
+   "ar": "الاسترجاع مابيتفعّلش قبل ٢٤ ساعة، ومحتاج كود آخر وقت التفعيل.",
+   "en": "The refund is not enabled before 24 hours, and needs another code at activation.",
+   "src": "ui"
+  },
+  "ui.95393": {
+   "ar": "هذه المرة الوحيدة التي ستظهر بها. انسخها وخزّنها في مكان آمن.",
+   "en": "This is the only time it will appear. Copy it and store it in a safe place.",
+   "src": "ui"
+  },
+  "ui.95394": {
+   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش يوجد",
+   "en": "Reference: the decisions log (sys_decisions) · the screen reads it and does not modify it",
+   "src": "ui"
+  },
+  "ui.95395": {
+   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو يوجد تصحيح.",
+   "en": "Trip ${o.code} is financially closed. Accounts must reopen it first if there is a correction.",
+   "src": "ui"
+  },
+  "ui.95396": {
+   "ar": "سيبها فاضية: النوع بيتاخد من سجل الشاحنة. التعديل اليدوي يحتاج سبب.",
+   "en": "Leave it empty: the type comes from the truck record. A manual change needs a reason.",
+   "src": "ui"
+  },
+  "ui.95397": {
+   "ar": "طلبك ${code} أُلغي. لو يحتاج تنقل آخر اعمل طلب جديد أو كلم الشركة.",
+   "en": "Your request ${code} was cancelled. If you need another move, create a new request or call the company.",
+   "src": "ui"
+  },
+  "ui.95398": {
+   "ar": "مفتاح طوارئ البريد: يجب أن يكون في المستقبل وبحد أقصى 6 ساعات من الآن",
+   "en": "Mail emergency key: must be in the future and at most 6 hours from now",
+   "src": "ui"
+  },
+  "ui.95399": {
+   "ar": "اختر تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»",
+   "en": "Choose the supplier category (general / individual / service) before activation — party type «supplier»",
+   "src": "ui"
+  },
+  "ui.95400": {
+   "ar": "للعطلة بالأيام فقط. العطلة بالساعات سماحها من إعدادات العطلة بالساعات.",
+   "en": "for day-based leave only. Hour-based leave takes its allowance from the hourly leave settings.",
+   "src": "ui"
+  },
+  "ui.95401": {
+   "ar": "٦ ساعات مجانية فقط، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)",
+   "en": "Only 6 free hours, then 500 EGP per 6-hour block (Mohamed's decision, 21 December)",
+   "src": "ui"
+  },
+  "ui.95402": {
+   "ar": "النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة فقط متاحة).",
+   "en": "The system is in emergency close mode: writing is paused (read only is available).",
+   "src": "ui"
+  },
+  "ui.95403": {
+   "ar": "). التعديل تحتاج إعادة فتح بسبب من مدير النظام أو مسؤول الحسابات. الحقول:",
+   "en": "). The change needs reopening with a reason from the system administrator or accounts officer. Fields:",
+   "src": "ui"
+  },
+  "ui.95404": {
+   "ar": "ضاع التليفون والأكواد؟ إعادة التعيين من السيرفر فقط (reset-vault-gate.js).",
+   "en": "Lost phone and codes? Reset from the server only (reset-vault-gate.js).",
+   "src": "ui"
+  },
+  "ui.95405": {
+   "ar": "السوبر أدمن واحد فقط: «${cur[0]}» معلّم بالفعل، ومفيش إنشاء حساب مالك آخر",
+   "en": "Only one super admin: «${cur[0]}» is already marked, and no other owner account can be created",
+   "src": "ui"
+  },
+  "ui.95406": {
+   "ar": "الرقم مؤقت — الصف يوجد تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).",
+   "en": "The number is temporary — the row has a source conflict (printed {v1}, axle total {v2}).",
+   "src": "ui"
+  },
+  "ui.95407": {
+   "ar": "زي الفرش فقط ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية فقط (قرار محمد ٢١ ديسمبر)",
+   "en": "Like bedding only, 750 EGP per 6-hour block — only 6 free hours (Mohamed's decision, 21 December)",
+   "src": "ui"
+  },
+  "ui.95408": {
+   "ar": "الرقم الضريبي للمورد/العميل — يجب أن لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.",
+   "en": "The supplier/client tax number — needed for a valid tax invoice and for input tax accounting.",
+   "src": "ui"
+  },
+  "ui.95409": {
+   "ar": "شريك الحصص يجب أن تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.",
+   "en": "An equity partner must have an opening share greater than zero — or record an equity movement after creating it.",
+   "src": "ui"
+  },
+  "ui.95410": {
+   "ar": "للعميل المستوى = ائتمان، ولغيره = تنفيذ. تصنيف داخلي فقط، وما بيغيّرش معاملة حد.",
+   "en": "For a client the level = credit, for others = execution. Internal classification only, and it does not change anyone's treatment.",
+   "src": "ui"
+  },
+  "ui.95411": {
+   "ar": "من البريد أو الرقم المسجّل في حسابك، واكتب يوجد «حذف حساب» ورقم الموبايل المسجّل.",
+   "en": "from the email or number registered on your account, and write «delete account» and the registered mobile number.",
+   "src": "ui"
+  },
+  "ui.95412": {
+   "ar": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ بها مسؤولية العميل.",
+   "en": "the goods description, weight, quantity, destination and consignee details, and any error in them is the client's responsibility.",
+   "src": "ui"
+  },
+  "ui.95413": {
+   "ar": "الحد بيتحسب قبل التحميل. لو يوجد زيادة، بتتسجل بموافقة صريحة قبل ما العربية تتحرك.",
+   "en": "The limit is calculated before loading. If there is an excess, it is recorded with explicit approval before the truck moves.",
+   "src": "ui"
+  },
+  "ui.95414": {
+   "ar": "السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق آخر.",
+   "en": "The driver holds an active trip: ${other.code} (${other.truck}) — close it or assign another driver.",
+   "src": "ui"
+  },
+  "ui.95415": {
+   "ar": "جلسات مفتوحة وأجهزة معلّقة — أعداد ومعرّفات فقط — من teamroles.runReport(\"infosec\")",
+   "en": "Open sessions and pending devices — counts and identifiers only — from teamroles.runReport(\"infosec\")",
+   "src": "ui"
+  },
+  "ui.95416": {
+   "ar": "مقاس «${spec.title}» يجب أن يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).",
+   "en": "Size «${spec.title}» must be exactly ${spec.w}×${spec.h} (got ${dim.w}×${dim.h}).",
+   "src": "ui"
+  },
+  "ui.95417": {
+   "ar": "${def.fields.find(f => f.k === pk).l}: يجب أن تحتوي على حروف وأرقام (مثال: ن ق ل 4521)",
+   "en": "${def.fields.find(f => f.k === pk).l}: must contain letters and digits (example: ن ق ل 4521)",
+   "src": "ui"
+  },
+  "ui.95418": {
+   "ar": "العميل المحتمل ${ld.code} اتحول للعميل ${ld.client}، فالعرض يجب أن يكون على نفس العميل",
+   "en": "Lead ${ld.code} was converted to client ${ld.client}, so the offer must be on the same client",
+   "src": "ui"
+  },
+  "ui.95419": {
+   "ar": "اسم مستخدم حساب الشريك (دور «شريك الشركة») — الشريك بيشوف حصته ومستحقاته من حسابه فقط.",
+   "en": "The partner account username (role «company partner») — the partner sees his share and dues from his account only.",
+   "src": "ui"
+  },
+  "ui.95420": {
+   "ar": "الطلب بيمشي: مراجعة ← توزيع مبيعات ← مراجعة وثائق ← تسعير. كل دور بيشوف طابوره هو فقط.",
+   "en": "The request flows: review ← sales assignment ← document review ← pricing. Each role sees its own queue only.",
+   "src": "ui"
+  },
+  "ui.95421": {
+   "ar": "توجد مدة مجانية، وبعدها سعر لليوم أو للبلوك، ومين يتحملها بيتكتب في العرض قبل التنفيذ.",
+   "en": "There is a free period, then a daily or per-block price, and who bears it is written in the offer before execution.",
+   "src": "ui"
+  },
+  "ui.95422": {
+   "ar": "العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده يحتاج ملحق.",
+   "en": "The contract opened as «awaiting client» — signing is from the contract signing screen, and any change after it needs an addendum.",
+   "src": "ui"
+  },
+  "ui.95423": {
+   "ar": "مرة واحدة فقط. بعد التأكيد الباب يتقفل نهائي، وإعادة الفتح تحتاج إعادة تعيين من السيرفر.",
+   "en": "Only once. After confirming, the door closes for good, and reopening needs a reset from the server.",
+   "src": "ui"
+  },
+  "ui.95424": {
+   "ar": "نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع فقط، ومش بتتحسب ضمن النقلات الحالية.",
+   "en": "Old trips were moved to the archive — the waybill opens for viewing only, and is not counted among current trips.",
+   "src": "ui"
+  },
+  "ui.95425": {
+   "ar": "هذه اللوحة محاكاة للعرض: كل الأرقام والتحركات والتحديثات بها بيانات توضيحية غير حقيقية.",
+   "en": "This board is a display simulation: all numbers, movements and updates use illustrative, non-real data.",
+   "src": "ui"
+  },
+  "ui.95426": {
+   "ar": "لما تبقى «نعم» العميل يقدر يطلب آجل أو قسط. القرار للستاف فقط، ومش بيظهر للعميل في أي شاشة.",
+   "en": "When it is «yes» the client can request credit or instalments. The decision is staff-only, and is not shown to the client on any screen.",
+   "src": "ui"
+  },
+  "ui.95427": {
+   "ar": "WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة يجب أن موافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).",
+   "en": "WP-27: transferring a share to an outside party or issuing a new share requires 75% of shares to approve (partner agreement §6).",
+   "src": "ui"
+  },
+  "ui.95428": {
+   "ar": "إدارة ديزل بتراجع الطلب. التنفيذ يحتاج موافقتين من شخصين مختلفين، وما بيحصلش قبل ميعاد الـ٣٠ يوم.",
+   "en": "Diesel management reviews the request. Execution needs two approvals from two different people, and does not happen before the 30-day date.",
+   "src": "ui"
+  },
+  "ui.95429": {
+   "ar": "أي تعديل أو اتفاق على غير المكتوب يجب أن يكون كتابةً وموقّع من الطرفين، والاتفاقات الشفهية غير ملزمة.",
+   "en": "Any change or agreement beyond what is written must be in writing and signed by both parties, and verbal agreements are not binding.",
+   "src": "ui"
+  },
+  "ui.95430": {
+   "ar": "الاعتماد بيتقفل لحد ما الخمس زوايا تكتمل (لما الإجبارية تكون مفعّلة). الأدمن فقط يقدر يتجاوز بسبب مكتوب.",
+   "en": "Approval stays locked until the five corners are complete (when mandatory is on). Only admin can override with a written reason.",
+   "src": "ui"
+  },
+  "ui.95431": {
+   "ar": "كل جلسات الدخول بتتقفل على أجهزتك. الحساب نفسه بيفضل شغال لحد التنفيذ، وتقدر تدخل آخر لو غيّرت رأيك قبل الميعاد.",
+   "en": "All sign-in sessions close on your devices. The account itself stays active until execution, and you can sign in again if you change your mind before the date.",
+   "src": "ui"
+  },
+  "ui.95432": {
+   "ar": "نقل حصة لطرف خارجي أو إصدار حصة جديدة يجب أن موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي",
+   "en": "Transferring a share to an outside party or issuing a new share requires 75% of shares to approve — record the approval percentage in «partners approval %» (current",
+   "src": "ui"
+  },
+  "ui.95433": {
+   "ar": "الشحن إلى هذه الخليج يمر بمعابر برية (مثل عبور الأردن إلى السعودية)، وخط السير والسعر يُحددان مع العمليات لكل رحلة.",
+   "en": "Shipping to this Gulf crosses land borders (such as Jordan into Saudi Arabia), and the route and price are set with operations for each trip.",
+   "src": "ui"
+  },
+  "ui.95434": {
+   "ar": "العميل رفض السيارة${row.client_ok_note ? ': ' + row.client_ok_note : ''}. غيّر الشاحنة أو السائق وهتتبعت لموافقته آخر.",
+   "en": "The client rejected the vehicle${row.client_ok_note ? ': ' + row.client_ok_note : ''}. Change the truck or the driver and it will be sent for his approval again.",
+   "src": "ui"
+  },
+  "ui.95435": {
+   "ar": "التسعير يتحسب برمجيًا: رسوم حكومية + هامش خدمة + مصاريف إنهاء. الوحدة مقفولة افتراضيًا لحد بدء التشغيل، وبتظهر للإدارة فقط.",
+   "en": "Pricing is computed in software: government fees + service margin + closing costs. The unit is off by default until launch, and is visible to management only.",
+   "src": "ui"
+  },
+  "ui.95436": {
+   "ar": "${u.name || u.username} سجّل ${out.type || 'قيد'} (${out.net ?? out.amount ?? ''}) لـ ${out.party || ''}. يحتاج اعتماد شخص آخر.",
+   "en": "${u.name || u.username} recorded ${out.type || 'entry'} (${out.net ?? out.amount ?? ''}) for ${out.party || ''}. It needs another person's approval.",
+   "src": "ui"
+  },
+  "ui.95437": {
+   "ar": "رحلات بيشغّلها مالك أو وكيل خارج ديزل بعد إقرار. الحسابات بينه وبين جهته ومش بتدخل دفاتر ديزل. السعر بيظهر هنا لمراقبة السوق فقط.",
+   "en": "Trips run by an owner or agent outside Diesel after an acknowledgement. The accounts are between him and his party and do not enter Diesel's books. The price appears here for market monitoring only.",
+   "src": "ui"
+  },
+  "ui.95438": {
+   "ar": "لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف آخر الأول، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.",
+   "en": "Cannot delete: the party has a login (${ua.join(', ')}). Disable the account or link it to another party first, or set the party to inactive instead of deleting.",
+   "src": "ui"
+  },
+  "ui.95439": {
+   "ar": "بعد التفعيل تستلم رابطًا خاصًا يوجد كود الوكيل الخاص بك. أي سائق أو مالك يسجّل من هذا الرابط (أو يكتب الكود أثناء التسجيل) يُحسب لك تلقائيًا.",
+   "en": "After activation you receive a private link containing your agent code. Any driver or owner who registers through this link (or enters the code during registration) is counted for you automatically.",
+   "src": "ui"
+  },
+  "ui.95440": {
+   "ar": "حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب مرة أخرى.",
+   "en": "The file is larger than the allowed limit (${mbTxt(limitFor(ext))} MB ${isVideo(ext) ? 'for video' : 'for files'}). Reduce the size or compress the video and try again.",
+   "src": "ui"
+  },
+  "ui.95441": {
+   "ar": "الرحلة الدولية ليها بنود أكثر من الداخلية: المنفذ الجمركي، والمستندات، والتأمين، ومين بيمسك كل خطوة. كل بند من هذه بيتكتب في العرض قبل التحرك.",
+   "en": "An international trip has more items than a domestic one: the customs port, documents, insurance, and who handles each step. Each of these is written in the offer before moving.",
+   "src": "ui"
+  },
+  "ui.95442": {
+   "ar": "أهلاً بيك في ديزل.\\nأنا المساعد الآلي لديزل، برد فورًا وبوصل سؤالك لفريق المبيعات. اسأل براحتك.\\nولو يحتاج حد من الفريق، سيب رقمك وأقرب وقت يناسبك.",
+   "en": "Welcome to Diesel.\\nI am Diesel's automated assistant, I reply instantly and pass your question to the sales team. Ask freely.\\nAnd if you need someone from the team, leave your number and the best time for you.",
+   "src": "ui"
+  },
+  "ui.95443": {
+   "ar": "من الموانئ والمناطق الصناعية لكل المحافظات، بما بها خطوط الصعيد والبحر الأحمر وسيناء، وخطوط دولية للخليج والسعودية والسودان وليبيا ومنفذ رفح عند الحاجة.",
+   "en": "From ports and industrial zones to all governorates, including Upper Egypt, the Red Sea and Sinai routes, and international routes to the Gulf, Saudi Arabia, Sudan, Libya and the Rafah crossing when needed.",
+   "src": "ui"
+  },
+  "ui.95444": {
+   "ar": "سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف تحتاج موافقة مسبقة من مدير الحسابات، وأي حال يجب أن المحاسب يعتمده.",
+   "en": "The daily petty cash cap is ${c.cap} EGP. Today ${spent} EGP is recorded, and this amount will reach ${total} EGP — above the cap you need prior approval from the accounts manager, and in any case the accountant must approve it.",
+   "src": "ui"
+  },
+  "ui.95445": {
+   "ar": "لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكثر من حتة وبيتجمعوا. لو عدّلت أي وزن بعد قرار، التذكرة ترجع للبداية وتحتاج تأكيد وموافقة من جديد.",
+   "en": "For each part: gross, tare and a scale photo, and the net is computed automatically. A trailer can be weighed in more than one part and they are summed. If you change any weight after a decision, the ticket goes back to the start and needs confirmation and approval again.",
+   "src": "ui"
+  },
+  "ui.95446": {
+   "ar": "قايمة سجلات جدول في ديزل (عملاء/موردين في parties، شاحنات trucks، سائقين drivers، عروض offers، عمليات operations، حسابات ledger...). يوجد بحث نصي (بيتجاهل الهمزات والتشكيل) وحد أقصى للنتايج.",
+   "en": "A list of table records in Diesel (clients/suppliers in parties, trucks, drivers, offers, operations, ledger accounts...). There is text search (ignoring hamzas and diacritics) and a maximum for results.",
+   "src": "ui"
+  },
+  "ui.95447": {
+   "ar": "مدد السماح وأسعار التعطيل والانتظار ومعدلات الإلغاء هي نفسها المتفق عليها مع العميل عن نفس النقلة، وتُحدَّد من عرض السعر قبل التحميل. أي فرق بين جدول العميل وجدول التنفيذ يجب أن يكون مكتوبًا وموقّعًا قبل بدء النقلة، ومفيش فرق بيتطبق صامتًا. أي مبلغ خصمته الشركة من العميل بسبب تعطيل أو إلغاء يخص المنفذ يتحمله المنفذ بالكامل. أي فرق في الحساب يُراجع كتابيًا قبل أي خصم.",
+   "en": "Grace periods, detention and waiting prices and cancellation rates are the same as agreed with the client for the same trip, and are set from the offer before loading. Any difference between the client's schedule and the execution schedule must be written and signed before the trip starts, and no difference applies silently. Any amount the company deducted from the client because of detention or cancellation that belongs to the executor is borne by the executor in full. Any difference in the account is reviewed in writing before any deduction.",
+   "src": "ui"
+  },
+  "ui.95448": {
+   "ar": "· بها خطأ:",
+   "en": "· has an error:",
+   "src": "ui"
+  },
+  "ui.95449": {
+   "ar": "الطباعة GET فقط",
+   "en": "Printing is GET only",
+   "src": "ui"
+  },
+  "ui.95450": {
+   "ar": "قبل المتابعة",
+   "en": "before continuing",
+   "src": "ui"
+  },
+  "ui.95451": {
+   "ar": "لا يوجد إثبات بعد",
+   "en": "No proof yet",
+   "src": "ui"
+  },
+  "ui.95452": {
+   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
+   "en": "Response rate = those who replied with a price or apologised ÷ requests that passed their time or were decided. \"More expensive than the lowest\" is the average of his price difference from the lowest offer on the same request.",
+   "src": "ui"
+  },
+  "ui.95453": {
+   "ar": "وعاءان فقط: قيمة النقلة (كما اليوم — ١٤٪ على الإجمالي) أو العمولة فقط. وإن اخترت العمولة والنقلة ليس بها عمولة مسجلة، تُحظر البوليصة بسبب مسمّى ولا تصدر بصفر.",
+   "en": "Two bases only: the trip value (as today — 14% of the total) or the commission only. If you choose commission and the trip has no recorded commission, the waybill is blocked with a stated reason and does not issue at zero.",
+   "src": "ui"
+  },
+  "ui.95454": {
+   "ar": "يجب أن يكون الرقم بين",
+   "en": "The number must be between",
+   "src": "ui"
+  },
+  "ui.95455": {
+   "ar": "يحتاج إجراءً (",
+   "en": "Needs an action (",
+   "src": "ui"
+  },
+  "ui.95456": {
+   "ar": "يحتاج مراجعة",
+   "en": "needs review",
+   "src": "ui"
+  },
+  "ui.95457": {
+   "ar": "يوجد مستند ناقص",
+   "en": "A document is missing",
+   "src": "ui"
+  },
+  "ui.95458": {
+   "ar": "— يحتاج موافقة.",
+   "en": "— needs approval.",
+   "src": "ui"
+  },
+  "ui.95459": {
+   "ar": "يجب تسجيل الدخول.",
+   "en": "You must sign in.",
+   "src": "ui"
+  },
+  "ui.95460": {
+   "ar": "هل تحتاج نقل شحنة؟",
+   "en": "Do you need a shipment moved?",
+   "src": "ui"
+  },
+  "ui.95461": {
+   "ar": "القرار يجب أن يكون:",
+   "en": "The decision must be:",
+   "src": "ui"
+  },
+  "ui.95462": {
+   "ar": "ثم حاول مرة أخرى.",
+   "en": "then try again.",
+   "src": "ui"
+  },
+  "ui.95463": {
+   "ar": "بعد التسجيل يصلك",
+   "en": "after registering you receive",
+   "src": "ui"
+  },
+  "ui.95464": {
+   "ar": "${f.l}: يجب أن يكون ${f.len} رقمًا",
+   "en": "${f.l}: must be ${f.len} digits",
+   "src": "ui"
+  },
+  "ui.95465": {
+   "ar": "يجب أن يكون من ٠ إلى ١٠٠.",
+   "en": "Must be between 0 and 100.",
+   "src": "ui"
+  },
+  "ui.95466": {
+   "ar": "مرتبط بحساب آخر (",
+   "en": "linked to another account (",
+   "src": "ui"
+  },
+  "ui.95467": {
+   "ar": ": يجب أن يكون مدينًا أو دائنًا",
+   "en": ": must be a debit or a credit",
+   "src": "ui"
+  },
+  "ui.95468": {
+   "ar": "ناقص — يجب أن إدخال «من» و«إلى».",
+   "en": "Missing — «from» and «to» must be entered.",
+   "src": "ui"
+  },
+  "ui.95469": {
+   "ar": "· قاربت على الانتهاء (أقل من",
+   "en": "· Almost done (less than",
+   "src": "ui"
+  },
+  "ui.95470": {
+   "ar": "${f.l}: يجب أن يكون رقمًا",
+   "en": "${f.l}: must be a number",
+   "src": "ui"
+  },
+  "ui.95471": {
+   "ar": "الرفض يحتاج سببًا مكتوبًا",
+   "en": "Rejection needs a written reason",
+   "src": "ui"
+  },
+  "ui.95472": {
+   "ar": "يجب أن يكون المصروف رقمًا موجبًا",
+   "en": "The expense must be a positive number",
+   "src": "ui"
+  },
+  "ui.95473": {
+   "ar": "يجب أن يكون أكبر من صفر",
+   "en": "Must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95474": {
+   "ar": "يجب أن يكون في المستقبل",
+   "en": "Must be in the future",
+   "src": "ui"
+  },
+  "ui.95475": {
+   "ar": "انقطع الاتصال. حاول مرة أخرى.",
+   "en": "Connection lost. Try again.",
+   "src": "ui"
+  },
+  "ui.95476": {
+   "ar": "يوجد عجز بانتظار قرار (",
+   "en": "A shortfall is awaiting a decision (",
+   "src": "ui"
+  },
+  "ui.95477": {
+   "ar": "مستخدم على حساب آخر (",
+   "en": "Used on another account (",
+   "src": "ui"
+  },
+  "ui.95478": {
+   "ar": ". التجديد يحتاج تأكيدك.",
+   "en": ". The renewal needs your confirmation.",
+   "src": "ui"
+  },
+  "ui.95479": {
+   "ar": "التسجيل فارغ — حاول مرة أخرى",
+   "en": "The log is empty — try again",
+   "src": "ui"
+  },
+  "ui.95480": {
+   "ar": "يجب أن يكون القرار قبولًا أو رفضًا",
+   "en": "The decision must be accept or reject",
+   "src": "ui"
+  },
+  "ui.95481": {
+   "ar": "ثانية. يحتاج تدخلًا فوريًا.",
+   "en": "seconds. Immediate action needed.",
+   "src": "ui"
+  },
+  "ui.95482": {
+   "ar": "توجد صورة أكبر من ٨ ميجا",
+   "en": "An image is larger than 8 MB",
+   "src": "ui"
+  },
+  "ui.95483": {
+   "ar": "يجب أن يساوي مبلغ المصروف",
+   "en": "Must equal the expense amount",
+   "src": "ui"
+  },
+  "ui.95484": {
+   "ar": "يجب أن يبدأ الرابط بـhttps",
+   "en": "The link must start with https",
+   "src": "ui"
+  },
+  "ui.95485": {
+   "ar": "تعذّر التحميل، حاول مرة أخرى",
+   "en": "Could not load, try again",
+   "src": "ui"
+  },
+  "ui.95486": {
+   "ar": "يجب أن يكون الحد رقمًا أكبر من صفر",
+   "en": "The limit must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.95487": {
+   "ar": "هل يتغير السعر بعد الاتفاق؟",
+   "en": "Does the price change after agreement?",
+   "src": "ui"
+  },
+  "ui.95488": {
+   "ar": "تقييم سالب — يحتاج مراجعة",
+   "en": "Negative rating — needs review",
+   "src": "ui"
+  },
+  "ui.95489": {
+   "ar": "يجب أن تكون قيمة الحافز رقمًا موجبًا",
+   "en": "The incentive value must be a positive number",
+   "src": "ui"
+  },
+  "ui.95490": {
+   "ar": "يجب أن يكون رقمًا من ٠ إلى ١٠٠٬٠٠٠.",
+   "en": "Must be a number from 0 to 100,000.",
+   "src": "ui"
+  },
+  "ui.95491": {
+   "ar": "يجب أن يكون المسؤول واحدًا من:",
+   "en": "The responsible person must be one of:",
+   "src": "ui"
+  },
+  "ui.95492": {
+   "ar": "تعذّر الاتصال — حاول مرة أخرى.",
+   "en": "Could not connect — try again.",
+   "src": "ui"
+  },
+  "ui.95493": {
+   "ar": "عرض سعر يحتاج مراجعة يدوية",
+   "en": "A quote needs manual review",
+   "src": "ui"
+  },
+  "ui.95494": {
+   "ar": "يجب أن يكون التحويل لواحد من:",
+   "en": "The transfer must go to one of:",
+   "src": "ui"
+  },
+  "ui.95495": {
+   "ar": "يجب أن يكون السعر أكبر من صفر",
+   "en": "The price must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95496": {
+   "ar": "يجب أن تكون المرحلة واحدة من:",
+   "en": "The stage must be one of:",
+   "src": "ui"
+  },
+  "ui.95497": {
+   "ar": "يجب أن يكون الهدف صفرًا أو أكثر",
+   "en": "The target must be zero or more",
+   "src": "ui"
+  },
+  "ui.95498": {
+   "ar": "مشكلة في الاتصال، حاول مرة أخرى",
+   "en": "Connection problem, try again",
+   "src": "ui"
+  },
+  "ui.95499": {
+   "ar": "يجب أن يكون القرار accept أو reject",
+   "en": "The decision must be accept or reject",
+   "src": "ui"
+  },
+  "ui.95500": {
+   "ar": "رصيد الموظف ${b.left} يوم فقط",
+   "en": "The employee's balance is only ${b.left} days",
+   "src": "ui"
+  },
+  "ui.95501": {
+   "ar": "الانسحاب يجب له تاريخ انسحاب.",
+   "en": "A withdrawal must have a withdrawal date.",
+   "src": "ui"
+  },
+  "ui.95502": {
+   "ar": "الشهر يجب أن يكون بالشكل YYYY-MM",
+   "en": "The month must be in YYYY-MM form",
+   "src": "ui"
+  },
+  "ui.95503": {
+   "ar": "حساب الدخول مربوط بشريك آخر (",
+   "en": "The login is linked to another partner (",
+   "src": "ui"
+  },
+  "ui.95504": {
+   "ar": "نوع الإحالة يجب أن يكون واحد من:",
+   "en": "The referral type must be one of:",
+   "src": "ui"
+  },
+  "ui.95505": {
+   "ar": "الحل المكتوب (يجب أن عند الإغلاق)",
+   "en": "The written resolution (required when closing)",
+   "src": "ui"
+  },
+  "ui.95506": {
+   "ar": "المراجعة للمسؤول أو التنفيذي فقط",
+   "en": "Review is for the officer or executive only",
+   "src": "ui"
+  },
+  "ui.95507": {
+   "ar": "يوجد طلب تحويل مفتوح على المصروف",
+   "en": "An open transfer request exists on the expense",
+   "src": "ui"
+  },
+  "ui.95508": {
+   "ar": "كل مستند بيتحسب بعد الاعتماد فقط",
+   "en": "A document counts only after approval",
+   "src": "ui"
+  },
+  "ui.95509": {
+   "ar": "أقل طول لكلمة المرور — الموظفين/أدمن",
+   "en": "Minimum password length — staff/admin",
+   "src": "ui"
+  },
+  "ui.95510": {
+   "ar": "المتوقع مقابل المستحق (قراءة فقط)",
+   "en": "Expected versus due (read only)",
+   "src": "ui"
+  },
+  "ui.95511": {
+   "ar": "مبلغ القيد يجب أن يكون أكبر من صفر",
+   "en": "The entry amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95512": {
+   "ar": "هذا التحويل تم البت يوجد بالفعل (",
+   "en": "This transfer was already decided (",
+   "src": "ui"
+  },
+  "ui.95513": {
+   "ar": "قبل أي طلب: يجب أن تقرأ وتوافق على",
+   "en": "Before any request: you must read and accept",
+   "src": "ui"
+  },
+  "ui.95514": {
+   "ar": "» — يجب حد يراجعه ويعتمده الأول.",
+   "en": "» — someone must review and approve it first.",
+   "src": "ui"
+  },
+  "ui.95515": {
+   "ar": "الملف يجب أن يكون صورة (JPG أو PNG)",
+   "en": "The file must be an image (JPG or PNG)",
+   "src": "ui"
+  },
+  "ui.95516": {
+   "ar": "تحويل العرض لعقد للعرض المقبول فقط",
+   "en": "Converting an offer to a contract applies to the accepted offer only",
+   "src": "ui"
+  },
+  "ui.95517": {
+   "ar": "نسبة الحصة يجب أن تكون بين ٠ و١٠٠٪.",
+   "en": "The share percentage must be between 0 and 100%.",
+   "src": "ui"
+  },
+  "ui.95518": {
+   "ar": "). لو يحتاج أكثر كلّم مدير النظام.",
+   "en": "). If you need more, ask the system administrator.",
+   "src": "ui"
+  },
+  "ui.95519": {
+   "ar": "التأكيد التاني لدور مالي معتمد فقط.",
+   "en": "The second confirmation is for an approved finance role only.",
+   "src": "ui"
+  },
+  "ui.95520": {
+   "ar": "تاريخ التقديم يجب أن يكون YYYY-MM-DD",
+   "en": "The submission date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.95521": {
+   "ar": "تاريخ النهاية يجب أن يكون YYYY-MM-DD",
+   "en": "The end date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.95522": {
+   "ar": "مبلغ التحصيل يجب أن يكون أكبر من صفر",
+   "en": "The collection amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95523": {
+   "ar": "نسبة المكافأة يجب أن تكون بين ٠ و١٠٠",
+   "en": "The bonus percentage must be between 0 and 100",
+   "src": "ui"
+  },
+  "ui.95524": {
+   "ar": "تاريخ فتح الأمر يجب أن يكون YYYY-MM-DD",
+   "en": "The order open date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.95525": {
+   "ar": "— القيود المرحّلة بتتلغي بقيد عكسي فقط",
+   "en": "— posted entries are reversed only by a reversing entry",
+   "src": "ui"
+  },
+  "ui.95526": {
+   "ar": "إنشاء الشحنات لمفاتيح العملاء فقط في v1",
+   "en": "Creating shipments is for client keys only in v1",
+   "src": "ui"
+  },
+  "ui.95527": {
+   "ar": "يجب «${NAMES[PREV[st]]}» تتسجل الأول.",
+   "en": "«${NAMES[PREV[st]]}» must be recorded first.",
+   "src": "ui"
+  },
+  "ui.95528": {
+   "ar": "يجب تسجيل «${NAMES[PREV[st]]}» الأول.",
+   "en": "«${NAMES[PREV[st]]}» must be recorded first.",
+   "src": "ui"
+  },
+  "ui.95529": {
+   "ar": "سجل تغييرات الصلاحيات للأدمن والمالك فقط",
+   "en": "The permission change log is for admin and owner only",
+   "src": "ui"
+  },
+  "ui.95530": {
+   "ar": "حركة النقل يجب تحديد الشريك المنقول منه.",
+   "en": "A transfer must name the partner transferred from.",
+   "src": "ui"
+  },
+  "ui.95531": {
+   "ar": "ذيل الرسائل التسويقية (يجب أن يوجد {unsub})",
+   "en": "Marketing message footer (must contain {unsub})",
+   "src": "ui"
+  },
+  "ui.95532": {
+   "ar": "سنة الصنع: يجب أن تكون بين 1970 و ${maxYr}",
+   "en": "Year of manufacture: must be between 1970 and ${maxYr}",
+   "src": "ui"
+  },
+  "ui.95533": {
+   "ar": "الإعدادات بتقول الإقرار من العميل نفسه فقط.",
+   "en": "Settings say the acknowledgement is by the client himself only.",
+   "src": "ui"
+  },
+  "ui.95534": {
+   "ar": "الحقول المطلوبة فقط، لتقليل الحجم (اختياري)",
+   "en": "Required fields only, to reduce size (optional)",
+   "src": "ui"
+  },
+  "ui.95535": {
+   "ar": "انتهت صلاحية الطلب. اضغط «فعّل البصمة» مرة أخرى.",
+   "en": "The request expired. Tap «Enable biometrics» again.",
+   "src": "ui"
+  },
+  "ui.95536": {
+   "ar": "انتهت صلاحية الطلب. اضغط «دخول بالبصمة» مرة أخرى.",
+   "en": "The request expired. Tap «Biometric sign-in» again.",
+   "src": "ui"
+  },
+  "ui.95537": {
+   "ar": "المجموعة بها ${n} ملف. انقلهم أو احذفهم الأول",
+   "en": "The folder has ${n} files. Move or delete them first",
+   "src": "ui"
+  },
+  "ui.95538": {
+   "ar": "اقتراحك يجب أن يكون أقل من ${egp(cur, f)} للشاحنة.",
+   "en": "Your offer must be less than ${egp(cur, f)} for the truck.",
+   "src": "ui"
+  },
+  "ui.95539": {
+   "ar": "الإعدادات بتقول الإقرار من المفوَّض بالنيابة فقط.",
+   "en": "Settings say the acknowledgement is by the authorised representative only.",
+   "src": "ui"
+  },
+  "ui.95540": {
+   "ar": "رصيد الإجازات السنوية ${b.left} يوم فقط، والطلب ${days} يوم",
+   "en": "Annual leave balance is only ${b.left} days, and the request is ${days} days",
+   "src": "ui"
+  },
+  "ui.95541": {
+   "ar": "رابط الشاشة يجب أن يبدأ بـ http أو https",
+   "en": "The screen link must start with http or https",
+   "src": "ui"
+  },
+  "ui.95542": {
+   "ar": "» — العرض يجب أن يكون «تم الاتفاق» الأول.",
+   "en": "» — the offer must be «agreed» first.",
+   "src": "ui"
+  },
+  "ui.95543": {
+   "ar": ": الإجابة الصح يجب أن تكون رقم اختيار صحيح",
+   "en": ": the correct answer must be a valid choice number",
+   "src": "ui"
+  },
+  "ui.95544": {
+   "ar": ") — يجب أن يتحل أو يتقفل قبل القفل المالي.",
+   "en": ") — must be resolved or closed before the financial close.",
+   "src": "ui"
+  },
+  "ui.95545": {
+   "ar": "العميل ما ردش — الفرق يحتاج قرار التشغيل",
+   "en": "The client did not respond — the difference needs an operations decision",
+   "src": "ui"
+  },
+  "ui.95546": {
+   "ar": "القيمة المعلنة يجب أن تكون رقم أكبر من صفر",
+   "en": "The declared value must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.95547": {
+   "ar": "عدد أيام الحجز يجب أن يكون رقم صفر أو أكبر",
+   "en": "The booking days must be zero or more",
+   "src": "ui"
+  },
+  "ui.95548": {
+   "ar": "نوع الطرف إجباري — اختر النوع قبل الحفظ",
+   "en": "Party type is required — choose the type before saving",
+   "src": "ui"
+  },
+  "ui.95549": {
+   "ar": "— أي مبلغ فوق المستحق يحتاج تصحيح أو POD.",
+   "en": "— any amount above what is due needs a correction or a POD.",
+   "src": "ui"
+  },
+  "ui.95550": {
+   "ar": "أكثر من نقطة تحميل أو تفريغ في نفس الرحلة",
+   "en": "More than one loading or unloading point on the same trip",
+   "src": "ui"
+  },
+  "ui.95551": {
+   "ar": "التكلفة يجب أن تكون رقم أكبر من أو يساوي صفر",
+   "en": "The cost must be a number greater than or equal to zero",
+   "src": "ui"
+  },
+  "ui.95552": {
+   "ar": "ج.م). كلّم صاحب العربية لو يحتاج سقف أعلى.",
+   "en": "EGP). Ask the truck owner if you need a higher limit.",
+   "src": "ui"
+  },
+  "ui.95553": {
+   "ar": "يوجد عميل بيحاول يدخل حسابك بكلمة سر قديمة —",
+   "en": "Someone is trying to sign in to your account with an old password —",
+   "src": "ui"
+  },
+  "ui.95554": {
+   "ar": "الصورة أكبر من 8 ميجا — صوّرها مرة أخرى بجودة أقل",
+   "en": "The image is larger than 8 MB — take it again at lower quality",
+   "src": "ui"
+  },
+  "ui.95555": {
+   "ar": "٪) يجب أن يكون أقل من ١٠٠٪ — المالك بياخد الباقي",
+   "en": "%) must be less than 100% — the owner takes the rest",
+   "src": "ui"
+  },
+  "ui.95556": {
+   "ar": "الجلسة انتهت. سجّل دخول بكلمة المرور وجرّب مرة أخرى.",
+   "en": "The session ended. Sign in with your password and try again.",
+   "src": "ui"
+  },
+  "ui.95557": {
+   "ar": "قرار ٩٠٧: الشرائح يجب أن تكون تصاعدية ومش متداخلة.",
+   "en": "Decision 907: the brackets must be ascending and non-overlapping.",
+   "src": "ui"
+  },
+  "ui.95558": {
+   "ar": "%) يجب أن يكون أصغر من أو يساوي أقصى زيادة بغرامة (",
+   "en": "%) must be less than or equal to the maximum increase with penalty (",
+   "src": "ui"
+  },
+  "ui.95559": {
+   "ar": "%) يجب أن يكون أكبر من أو يساوي أقصى زيادة بغرامة (",
+   "en": "%) must be greater than or equal to the maximum increase with penalty (",
+   "src": "ui"
+  },
+  "ui.95560": {
+   "ar": "التحويل لعقد وطلبات بعد الفوز فقط (الحالة الحالية:",
+   "en": "Conversion to a contract and requests only after winning (current state:",
+   "src": "ui"
+  },
+  "ui.95561": {
+   "ar": "متابعات مستحقة وعملاء واقفين — أسماء فقط بلا مبالغ",
+   "en": "Due follow-ups and stalled clients — names only, no amounts",
+   "src": "ui"
+  },
+  "ui.95562": {
+   "ar": "نقاط إضافية في النص لو يوجد أكثر من تحميل أو تفريغ",
+   "en": "Extra points in the text if there is more than one loading or unloading",
+   "src": "ui"
+  },
+  "ui.95563": {
+   "ar": ". قلّل النقاط لـ12، أو قسّم الرحلة على أكثر من طلب.",
+   "en": ". Reduce the points to 12, or split the trip across more than one request.",
+   "src": "ui"
+  },
+  "ui.95564": {
+   "ar": "ربط I-Score: نوع المستند يجب national أو commercial",
+   "en": "I-Score link: the document type must be national or commercial",
+   "src": "ui"
+  },
+  "ui.95565": {
+   "ar": "يجب أن أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).",
+   "en": "must be greater than its start and up to 100 (or empty for the last bracket).",
+   "src": "ui"
+  },
+  "ui.95566": {
+   "ar": "غير صالحة. كل نقطة يجب أن تكون أوبجكت يوجد type و place.",
+   "en": "invalid. Each point must be an object with type and place.",
+   "src": "ui"
+  },
+  "ui.95567": {
+   "ar": "قبل التحرك، في عرض مكتوب يوجد السعر وشروطه ومدة صلاحيته.",
+   "en": "before moving, there is a written offer with the price, its terms and its validity.",
+   "src": "ui"
+  },
+  "ui.95568": {
+   "ar": "المدة أكثر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت",
+   "en": "The duration is more than ${MANUAL_MAX_H} hours — check the date and time",
+   "src": "ui"
+  },
+  "ui.95569": {
+   "ar": "نسبة الحركة يجب أن تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.",
+   "en": "The movement percentage must be greater than zero and at most 100%.",
+   "src": "ui"
+  },
+  "ui.95570": {
+   "ar": "الصفحة موجودة لكن لا نجد بها اسم الشركة ولا رقم التليفون",
+   "en": "The page exists but has no company name or phone number",
+   "src": "ui"
+  },
+  "ui.95571": {
+   "ar": "تكلفة الشريحة ${i + 1}: نهايتها يجب أن تكون أكبر من ${pv} كم",
+   "en": "Bracket ${i + 1} cost: its end must be greater than ${pv} km",
+   "src": "ui"
+  },
+  "ui.95572": {
+   "ar": "شريحة الوزن ${i + 1}: نهايتها يجب أن تكون أكبر من ${prev} طن",
+   "en": "Weight bracket ${i + 1}: its end must be greater than ${prev} tons",
+   "src": "ui"
+  },
+  "ui.95573": {
+   "ar": "عتبة الانحراف يجب أن تكون رقم أكبر من صفر، أو فاضية لإلغائها",
+   "en": "The deviation threshold must be a number greater than zero, or empty to disable it",
+   "src": "ui"
+  },
+  "ui.95574": {
+   "ar": "الإقرار الورقي يجب أن معاه رقم المستند الموقّع أو صورة مرفقة.",
+   "en": "The paper acknowledgement must carry the signed document number or an attached image.",
+   "src": "ui"
+  },
+  "ui.95575": {
+   "ar": "التكلفة الإجمالية يجب أن تكون أكبر من صفر قبل التقديم للاعتماد",
+   "en": "The total cost must be greater than zero before submitting for approval",
+   "src": "ui"
+  },
+  "ui.95576": {
+   "ar": "سعر الباطن للعميل المسجّل فقط — غير المسجّل بياخد سعر المباشر",
+   "en": "The subcontract price is for registered clients only — unregistered ones get the direct price",
+   "src": "ui"
   }
  }
 }
