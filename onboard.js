@@ -225,7 +225,17 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const phone = phoneNorm(b.phone); if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01XXXXXXXXX');
     const noPw = kind === 'supplier' && !b.password;   // قرار ٤ ديسمبر: طلب انضمام من غير باسورد، ومفيش حساب لحد ما الإدارة توافق
     if (!noPw) require('./pwpolicy').assert(b.password, kind, bad);   // PW-POLICY: الرقم من الإعدادات حسب نوع الحساب (شريك ٨ · ستاف ١٦)
-    if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('هذا الرقم له حساب بالفعل. سجّل الدخول، وإن نسيت كلمة المرور فتواصل معنا.');
+    {   // SIGNUP-HALF-CREATED: لو الحساب موجود بس لسه مش متأكد (بريد مش متحقَّق) ⇒ مفيش طريق مسدود:
+        //   الرسالة بتقول يكمّل التحقق بدل «له حساب بالفعل» اللي كان بيقفل الباب.
+        const _ex = D.db.prepare('SELECT id,email,email_verified,role FROM users WHERE username=? OR phone=?').get(phone, phone);
+        if (_ex) {
+          const _unverified = String(_ex.email_verified == null ? '' : _ex.email_verified) !== '1' && String(_ex.email_verified == null ? '' : _ex.email_verified) !== 'true';
+          if (_ex.email && _unverified) {
+            throw bad('حسابك موجود بالفعل بس محتاج تأكيد البريد. افتح صفحة الدخول واضغط «أرسل كود التحقق» على ' + require('./otp').mask(String(_ex.email)) + '.');
+          }
+          throw bad('هذا الرقم له حساب بالفعل. سجّل الدخول، وإن نسيت كلمة المرور فتواصل معنا.');
+        }
+    }
     if (noPw && D.db.prepare('SELECT 1 FROM signups WHERE kind=? AND phone=? AND status=?').get('supplier', phone, ST.pending)) throw bad('فيه طلب انضمام بنفس الرقم مستني المراجعة بالفعل. هنتواصل معاك.');
     if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
     if (limited('su|' + ip, 8, 3600000) || limited('su|all', 300, 3600000)) throw busy();      // حسابات جديدة فعلاً: 8 في الساعة لكل عنوان
@@ -296,8 +306,16 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const urow = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
     const rr = await require('./emailauth').issueAndDeliver(urow, 'كود تأكيد الحساب — ديزل', require('./otp').bindOf(req).did); const via = rr.via;
     D.audit(phone, 'signup_otp', 'signups', String(uid), { email, via });
-    if (via === 'failed') throw new HttpErr(503, 'تعذر إرسال كود التحقق. حاول بعد قليل أو تواصل معنا على واتساب.');
-    return send(res, 200, { ok: true, need_email_otp: true, email: require('./otp').mask(email), phone }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;   // لا جلسة قبل تأكيد الكود
+    // SIGNUP-HALF-CREATED (١ يناير ٢٠٢٧): كان بيرمي ٥٠٣ بعد ما الحساب والطرف اتعملوا فعلًا —
+    //   المستخدم يشوف «تعذر إرسال الكود»، ولو جرّب تاني ياخد «هذا الرقم له حساب بالفعل» ⇒ طريق مسدود:
+    //   حساب موجود ومفيش طريقة يكمّل. بقى الرد ٢٠٠ بحالة واضحة (code_sent:false) والحساب بيفضل،
+    //   والمستخدم يبعت الكود تاني من صفحة الدخول (auth/otp/send) — مفيش صفوف بتتمسح ومفيش طريق مسدود.
+    if (via === 'failed') {
+      try { D.audit(phone, 'signup_otp_failed_after_create', 'signups', String(uid), { email }); } catch (e) { }
+      return send(res, 200, { ok: true, need_email_otp: true, code_sent: false, email: require('./otp').mask(email), phone,
+        message: 'الحساب اتعمل. كود التحقق ما اتبعتش دلوقتي — افتح صفحة الدخول واضغط «أرسل كود التحقق» تاني.' }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;
+    }
+    return send(res, 200, { ok: true, need_email_otp: true, code_sent: true, email: require('./otp').mask(email), phone }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;   // لا جلسة قبل تأكيد الكود
   }
   if (method === 'POST' && (p[0] === 'google' || (p[0] === 'login' && p[1] === 'google'))) {   // 2026-12-09: /api/login/google نفس مسار /api/google (بند تسجيل الدخول بجوجل)
     const clientId = D.getSettings().google_client_id; if (!clientId) throw bad('الدخول بجوجل غير مفعّل');
