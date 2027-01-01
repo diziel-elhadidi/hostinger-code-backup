@@ -473,10 +473,17 @@ function gList(o, uid) {
 }
 
 // 2026-12-15 (طلب محمد): أسماء الأماكن مع الأكواد — نفس شكل /api/portal/home
-const placeNameOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; } };
-function opCard(o) {
-  const _fn = placeNameOf(o.from_place), _tn = placeNameOf(o.to_place);
-  return { code: o.code, status: o.status, start_date: o.start_date || null, from_place: o.from_place || '', from_place_name: _fn, to_place: o.to_place || '', to_place_name: _tn, from_name: _fn, to_name: _tn, cargo: o.cargo || '', tons: o.tons ?? null, plate: o.plate || '' };
+// PLACE-NAME-I18N (١ يناير ٢٠٢٧): الاسم على لغة المستخدم المحفوظة (user_prefs — clientprefs)، والعربي هو الافتراضي.
+//   وبنبعت التوأم الإنجليزي كمان عشان العميل يقدر يختار من غير ما نفترض لغته من المتصفح (قرار UI-204).
+const placeNameOf = (v, lang) => { const x = String(v || '').trim(); if (!x) return ''; try { const D2 = require('./db'); const N = require('./names'); const r = D2.db.prepare('SELECT ' + N.placeCols(D2) + ' FROM places WHERE code=?').get(x); return (r && N.placePick(r, lang)) || (r && r.name ? String(r.name) : x); } catch (e) { return x; } };
+const uiLang = (u) => { try { return require('./clientprefs').get(u && u.id).lang === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } };
+function opCard(o, lang) {
+  const L = lang === 'en' ? 'en' : 'ar';
+  const _fn = placeNameOf(o.from_place, L), _tn = placeNameOf(o.to_place, L);
+  const _fnEn = placeNameOf(o.from_place, 'en'), _tnEn = placeNameOf(o.to_place, 'en');
+  return { code: o.code, status: o.status, start_date: o.start_date || null, from_place: o.from_place || '', from_place_name: _fn, to_place: o.to_place || '', to_place_name: _tn, from_name: _fn, to_name: _tn,
+    from_place_name_en: _fnEn, to_place_name_en: _tnEn, from_name_en: _fnEn, to_name_en: _tnEn,
+    cargo: o.cargo || '', tons: o.tons ?? null, plate: o.plate || '' };
 }
 
 async function route(ctx) {
@@ -511,7 +518,7 @@ async function route(ctx) {
     const out = list.slice(0, 80).map((o) => {
       const last = D.db.prepare('SELECT id,role,body,kind,created_at FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id DESC LIMIT 1').get(o.code);
       const ur = unreadOf(o.code, u.id);
-      return Object.assign(opCard(o), { cargo: o.cargo || null, client_name: who.role === 'driver' ? null : ((c.maps.par.get(String(o.client || '')) || {}).name || null), last: last ? { body: last.kind === 'img' ? '📷 صورة' : last.body, at: last.created_at, role: last.role } : null, unread: ur.unread, msgs: D.db.prepare('SELECT COUNT(*) n FROM trip_chat WHERE op=? AND group_id=0').get(o.code).n });
+      return Object.assign(opCard(o, uiLang(u)), { cargo: o.cargo || null, client_name: who.role === 'driver' ? null : ((c.maps.par.get(String(o.client || '')) || {}).name || null), last: last ? { body: last.kind === 'img' ? '📷 صورة' : last.body, at: last.created_at, role: last.role } : null, unread: ur.unread, msgs: D.db.prepare('SELECT COUNT(*) n FROM trip_chat WHERE op=? AND group_id=0').get(o.code).n });
     }).sort((a, b) => String((b.last && b.last.at) || '').localeCompare(String((a.last && a.last.at) || '')) || String(b.start_date || '').localeCompare(String(a.start_date || '')));
     return send(res, 200, { me: { role: who.role, label: LABEL[who.role] || '' }, trips: out }), true;
   }
@@ -563,7 +570,7 @@ async function route(ctx) {
       const keys = [String(o.code), scopeOf(o)];
       chans = D.db.prepare(`SELECT * FROM trip_chat_groups WHERE op IN (${keys.map(() => '?').join(',')}) ORDER BY id`).all(...keys).map((g) => ({ id: g.id, name: g.name, kind: g.kind, scope: g.op, members: grpMembers(g.id).map((m) => LABEL[m.role] || m.role), messages: gMsgs(g, 0) }));
     } catch (e) { chans = []; }
-    return send(res, 200, { op: opCard(o), parties: partyLabels(o), count: rows.length, channels: chans, messages: rows.map((r) => ({ id: r.id, role: r.role, username: r.username, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, file: imgs[r.id] || null, lat: r.lat == null ? null : +r.lat, lng: r.lng == null ? null : +r.lng, dur: +r.dur || 0, reply_to: +r.reply_to || 0, readers: (seen[r.id] && seen[r.id].readers) || [] })) }), true;
+    return send(res, 200, { op: opCard(o, uiLang(u)), parties: partyLabels(o), count: rows.length, channels: chans, messages: rows.map((r) => ({ id: r.id, role: r.role, username: r.username, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, file: imgs[r.id] || null, lat: r.lat == null ? null : +r.lat, lng: r.lng == null ? null : +r.lng, dur: +r.dur || 0, reply_to: +r.reply_to || 0, readers: (seen[r.id] && seen[r.id].readers) || [] })) }), true;
   }
 
   // POST /api/chat/<op>/read
@@ -584,7 +591,7 @@ async function route(ctx) {
   // ===== جروبات المحادثة على النقلة =====
   if (p[2] === 'groups' && method === 'GET') {
     try { ensureChannels(o); } catch (e) {}
-    return send(res, 200, { op: opCard(o), groups: gList(o, u.id), can_create: (who.role === 'ops' || who.role === 'staff') }), true;
+    return send(res, 200, { op: opCard(o, uiLang(u)), groups: gList(o, u.id), can_create: (who.role === 'ops' || who.role === 'staff') }), true;
   }
   if (p[2] === 'groups' && method === 'POST') {
     if (who.role !== 'ops' && who.role !== 'staff') throw forbid('إنشاء الجروب من الأوبريشن');
@@ -657,7 +664,7 @@ async function route(ctx) {
     if (method === 'GET') {
       const since = url.searchParams.get('since');
       if (since) markDelivered(gkey(g), u.id, +since || 0, g.id);
-      return send(res, 200, { group: { id: g.id, name: g.name, open, members: grpMembers(g.id).map((m) => ({ role: m.role, label: LABEL[m.role] || m.role })) }, me: { role: myRole || who.role, label: LABEL[myRole || who.role] || '' }, op: opCard(o), messages: gMsgs(g, since), typing: typingOf(gkey(g), u.id), rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[myRole || who.role] || [] } }), true;
+      return send(res, 200, { group: { id: g.id, name: g.name, open, members: grpMembers(g.id).map((m) => ({ role: m.role, label: LABEL[m.role] || m.role })) }, me: { role: myRole || who.role, label: LABEL[myRole || who.role] || '' }, op: opCard(o, uiLang(u)), messages: gMsgs(g, since), typing: typingOf(gkey(g), u.id), rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[myRole || who.role] || [] } }), true;
     }
     throw bad('طلب غير معروف');
   }
@@ -668,7 +675,7 @@ async function route(ctx) {
     const ur = unreadOf(o.code, u.id);
     if (!since) markRead(o.code, u.id, ur.last_id);
     markDelivered(o.code, u.id, since || ur.last_id || 0, 0);   // وصول الرسايل لجهاز الطرف = ✓✓
-    return send(res, 200, { op: opCard(o), me: { role: who.role, label: LABEL[who.role] || '' }, parties: partyLabels(o), messages: require('./reportblock').hideFor(u, msgs(o.code, since, o)), unread: since ? ur.unread : 0, typing: typingOf(String(o.code), u.id), rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[who.role] || [] } }), true;
+    return send(res, 200, { op: opCard(o, uiLang(u)), me: { role: who.role, label: LABEL[who.role] || '' }, parties: partyLabels(o), messages: require('./reportblock').hideFor(u, msgs(o.code, since, o)), unread: since ? ur.unread : 0, typing: typingOf(String(o.code), u.id), rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[who.role] || [] } }), true;
   }
 
   // POST /api/chat/<op>/typing — «بيكتب…» (حالة عابرة في الذاكرة، مش دليل)
@@ -906,4 +913,4 @@ function cleanupOrphans(dry) {
   if (!dry && out.deleted) { try { D.audit('system', 'chat_orphans_deleted', 'trip_chat_files', String(out.deleted), { deleted: out.deleted, scanned: out.scanned }); } catch (e) { } }
   return out;
 }
-module.exports = { route, scrub, ensure, cleanupOrphans, startOrphanTimer, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)
+module.exports = { opCard, route, scrub, ensure, cleanupOrphans, startOrphanTimer, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)

@@ -136,18 +136,21 @@ function problems(text) {
 
 // ---------- 2026-12-15: جملة من الأسماء لا من الأكواد ----------
 // اسم المكان من كوده (PL-002 ← ابو رواش). إن لم يكن الكود موجودًا في الأماكن نرجعه كما هو.
-function placeName(code) {
+function placeName(code, lang) {
   const x = String(code || '').trim();
   if (!x) return '';
-  try { const D = require('./db'); const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; }
+  // PLACE-NAME-I18N (١ يناير ٢٠٢٧): الإنجليزي بياخد name_en، ولو فاضي بيرجع الاسم العربي — مش فاضي.
+  try { const D = require('./db'); const N = require('./names'); const r = D.db.prepare('SELECT ' + N.placeCols(D) + ' FROM places WHERE code=?').get(x); return (r && N.placePick(r, lang)) || (r && r.name ? String(r.name) : x); } catch (e) { return x; }
 }
 // مسار الرحلة كنص: {ar:'من ديزل لـابو رواش', en:'from Diziel to Abu Rawash'}
 function tripLabel(o) {
-  const f = placeName(o && o.from_place), t = placeName(o && o.to_place);
+  const f = placeName(o && o.from_place, 'ar'), t = placeName(o && o.to_place, 'ar');
+  // الإنجليزي بيتبني من name_en — عشان إشعار إنجليزي مايبقاش فيه اسم مدينة عربي
+  const fe = placeName(o && o.from_place, 'en') || f, te = placeName(o && o.to_place, 'en') || t;
   //   نص ناقص أفضل من شرطة: إن كان طرف واحد معروفًا نقوله وحده، وإن لم يكن هناك مسار أصلًا نرجع فارغًا
-  if (f && t) return { ar: 'من ' + f + ' لـ' + t, en: 'from ' + f + ' to ' + t, has_route: true };
-  if (f) return { ar: 'من ' + f, en: 'from ' + f, has_route: true };
-  if (t) return { ar: 'لـ' + t, en: 'to ' + t, has_route: true };
+  if (f && t) return { ar: 'من ' + f + ' لـ' + t, en: 'from ' + fe + ' to ' + te, has_route: true };
+  if (f) return { ar: 'من ' + f, en: 'from ' + fe, has_route: true };
+  if (t) return { ar: 'لـ' + t, en: 'to ' + te, has_route: true };
   return { ar: '', en: '', has_route: false };
 }
 
