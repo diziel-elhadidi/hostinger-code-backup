@@ -132,9 +132,12 @@ function driverPct() {
 
 // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule.js): النسبتين الجديدتين من الإعدادات، والافتراضي في ratedefaults.
 //   client_markup_pct = الفرق اللي بيتزود على سعر العربية · insurance_reserve_pct = المحجوز تأمينات من سعر العربية.
+// CLIENT103 (قرار محمد ٢ يناير ٢٠٢٧ عبر main): سعر العميل = سعر العربية + ٣٪. معامل الـ٢٠٪ اتشال من
+//   التسعير: الدالة بترجّع **الإداري** (٣٪ من الإعدادات) ومش بتقرا المفتاح القديم client_markup_pct،
+//   فأي قيمة ٠٫٢٠ متخزّنة من قبل مابقتش بتحرّك أي سعر. المفتاح نفسه لسه في الإعدادات للعرض بس.
 function clientMarkupPct() {
   try {
-    const v = +((D.getSettings() || {}).client_markup_pct);
+    const v = +(settingsAdminPct());
     if (Number.isFinite(v) && v >= 0 && v < 0.9) return v;
   } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:132' }); /* الافتراضي */ }
   return RD.DEFAULT_CLIENT_MARKUP_PCT;
@@ -642,7 +645,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   //   مش مسجّلة — يعني ٨٠٪ من سعر العميل، وده مرفوض. دلوقتي التسعير بيترفض برسالة واضحة.
   if (owner == null) return { ok: false, code: 'OWNER_COST_MISSING',
     price: P, message: 'سعر المالك مش مسجل على النقلة — سجّله الأول' };
-  const s = MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
+  // AGENT-IS-COST (قرار محمد ٢ يناير ٢٠٢٧): المبلغ المتسجل للوكيل على النقلة بيكسب على النسبة.
+  const _agentAmt = (o.agentAmount != null && Number.isFinite(+o.agentAmount) && +o.agentAmount >= 0) ? +(+o.agentAmount).toFixed(2) : null;
+  const s = MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, agentAmount: _agentAmt, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
   const insReserved = ins > 0 ? ins : s.insurance_reserve;
@@ -662,12 +667,13 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const oi = ownerInsuranceCfg();
   const cargoValue = +((o.cargoValue) > 0 ? +o.cargoValue : 0);
   const oiBaseAmt = oi.base === 'cargo' ? cargoValue : s.pre_vat;
+  // OWNER-INSURANCE-NOT-CHARGED (قرار محمد ٢ يناير ٢٠٢٧ عبر main): «ديزل تاخد الباقي وتحاسب التأمين
+  //   مهما كان المبلغ وتسجله فوق حساب المالك كتكلفة ميتحاسبش عليها». يعني:
+  //   • مفيش خصم من نصيب المالك — المسار القديم (owner_net = owner − owner_insurance) اتشال.
+  //   • التأمين كله على ديزل، والسطر فوق حساب المالك **عرض بس** (owner_insurance_display).
+  //   • رفض OWNER_INSURANCE_OVER_SHARE اتشال: مفيش تحميل على المالك أصلًا، فمفيش «تأمين أكبر من نصيبه».
   const owner_insurance = oi.pct > 0 ? +((oiBaseAmt * oi.pct).toFixed(2)) : 0;
-  const owner_net = +(s.owner - owner_insurance).toFixed(2);   // s.owner بقى صافي بعد مصاريف العربية (EXPENSES-ON-TRUCK)
-  if (owner_insurance > s.owner) {
-    return { ok: false, code: 'OWNER_INSURANCE_OVER_SHARE', case: r0.key, price: P, owner_insurance, cost_budget: s.owner, owner_net,
-      message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + s.owner + ' — راجع النسبة أو الأساس قبل أي حساب' };
-  }
+  const owner_net = +s.owner.toFixed(2);
   let warn = null;
   // ١ يناير ٢٠٢٧ (contract-below-cost-1228): الشرط كان `s.commission_net < 0`، و`commission_net`
   //   بيتحسب في moneyrule من سعر العميل بعد خصم **٨٠٪ × العميل** — يعني مستحيل يطلع سالب لو المورد
@@ -755,7 +761,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     //   في الموديل المعتمد سطر الـ١٣٪ حصة زي المالك والوكيل — مش متخصوم من حد؛ فاللي بيتحمّل حاجة
     //   هو ديزل بس لما يكون فيه قسط **مكتوب** على النقلة (بيتسوّى جوّه نصيبها). من غير قسط ⇒ مفيش متحمّل.
     insurance_reserved: insReserved, insurance_bearer: ins > 0 ? 'dizel' : null,
-    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net,
+    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_insurance_display: owner_insurance, owner_insurance_charged: 0, owner_net,
     base_b: s.base_b, commission_net: s.commission_net, model: 'b-owner-80',
   };
 }

@@ -94,11 +94,15 @@ function cfgFromDb(over) {
 }
 
 // الأساس B من سعر المالك — الدالة الوحيدة اللي بتعرّفه.
+// B-IS-INPUT (قرار محمد ٢ يناير ٢٠٢٧ عبر main، 12:12 ص): خانة «سعر المورد» بتشيل **الناولون (B) نفسه**
+//   — مفيش قسمة على نسبة المالك. المالك = نسبة المالك × B (٨٠٪ منه). الحجة من أرقامه: عرض ١٠٠ ج على النقلة
+//   ⇒ العميل ١٠٣٬٠٠٠ · المالك ٨٠٪ = ٨٠٬٠٠٠ · والباقي لديزل. قبل كده كان المدخل بيتفسر كنصيب المالك
+//   وبيتقسم على ٠٫٨٠ — فكان بيطلع B = ١٢٥٬٠٠٠ وسعر عميل ١٢٨٬٧٥٠ لنفس المدخل.
 function baseB(ownerPrice, c) {
   const P = +ownerPrice;
   const share = +(c && c.owner);
   if (!(P > 0) || !(share > 0)) return null;
-  return r2(P / share);
+  return r2(P);
 }
 
 // ---------------------------------------------------------------------------
@@ -120,6 +124,10 @@ function build(ownerPrice, opts) {
     message: 'قيمة ins_off_share «client» اتشالت: العميل بيدفع ١٠٣٪ في كل الحالات. القيم المتاحة: diesel (افتراضي) أو owner.' };
   if (!B) return { ok: false, code: 'BAD_OWNER_PCT', message: 'نسبة المالك غير صالحة (' + c.owner + ') — مش ممكن نطلع الأساس B' };
   const hasAgent = o.hasAgent !== false;
+  // AGENT-IS-COST (قرار محمد ٢ يناير ٢٠٢٧ عبر main، 12:15 ص): «ديزل ممكن تدفع للوكيل أكتر من النسبة —
+  //   يعني تكلفة مش نسبة». ٢٪ × نصيب المالك = **افتراضي** لما مفيش مبلغ متسجل للوكيل على النقلة؛
+  //   لو فيه مبلغ متسجل (أكتر أو أقل) هو اللي بيتحسب. المالك ما بيتأثرش، وديزل = الباقي.
+  const _agentRec = (o.agentAmount != null && Number.isFinite(+o.agentAmount) && +o.agentAmount >= 0) ? r2(+o.agentAmount) : null;
   const extras = r2(Math.max(0, +o.extras || 0));
 
   // التأمين: نسبة من B، أو مبلغ ثابت بالجنيه، أو صفر **معلن** بمفتاح صريح.
@@ -147,23 +155,38 @@ function build(ownerPrice, opts) {
   // M436 (قرار محمد ١ يناير ٢٠٢٧ — M-436): من سعر المالك لسعر العميل.
   //   B = سعر المالك ÷ ٠٫٨٠ · الإداري ٣٪ × B · العميل = B + الإداري · وكيل ٢٪ × سعر المالك · ديزل ٨٪ × B + فرق الوكيل.
   if (c.basis === 'm436') {
-    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B * c.ins_reserve));
+    // CLIENT103 (قرار محمد ٢ يناير ٢٠٢٧ عبر main): سعر العميل = سعر العربية + ٣٪ (مش × ١٫٢٠) ·
+    //   المالك = ٨٠٪ × الناولون · الوكيل = ٢٪ × نصيب المالك · **التأمين = ١٣٪ × سعر العميل** ·
+    //   وديزل = الباقي. مثال محمد: ناولون ١٠٠٬٠٠٠ ⇒ عميل ١٠٣٬٠٠٠ · مالك ٨٠٬٠٠٠ · وكيل ١٬٦٠٠ ·
+    //   تأمين ١٣٬٣٩٠ · ديزل ٨٬٠١٠. قبل كده كان التأمين ١٣٪ × B = ١٣٬٠٠٠ وديزل ٨٬٤٠٠ (فرق ٣٩٠).
     const admin = r2(B * c.admin);
     const _T = r2(B + admin);
-    const agentLine = r2(B * c.agent), agentShare = r2(P * c.agent);
-    const agent = hasAgent ? agentShare : 0;
-    const dieselTotal = r2(B * c.diesel + (hasAgent ? r2(agentLine - agentShare) : agentLine));
+    const ownerShare = r2(B * c.owner);              // المالك = ٨٠٪ × الناولون
+    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(ownerShare * c.agent)) : 0;
+    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(_T * c.ins_reserve));
+    const dieselTotal = r2(_T - ownerShare - _insAmt - agent);   // ديزل = الباقي بعد المالك والتأمين والوكيل
     const commissionNet = r2(dieselTotal - admin);
+    // INSURANCE-ANY-AMOUNT (قرار محمد ٢ يناير ٢٠٢٧): «تحاسب التأمين مهما كان المبلغ» — مفيش سقف ومفيش
+    //   رفض بسبب كبر التأمين. الرفض الوحيد إن العميل مابيغطيش المالك + التأمين + الوكيل (نصيب ديزل ≤ ٠).
+    //   لو الإداري أكبر من نصيب ديزل، الصافي بيطلع سالب وبيتسجل تحذير — النقلة بتعدّي مش بتتقفل.
+    // AGENT/INSURANCE-ARE-COSTS (قرار محمد ٢ يناير ٢٠٢٧): مفيش رفض بسبب نصيب ديزل — «تحذير مش رفض».
+    //   الوكيل والتأمين تكاليف، وديزل الباقي؛ ممكن يطلع سالب وبيتسجل تحذير والفاتورة بتكمل.
     const preVat = r2(_T + extras);
-    const _sum = r2(r2(P + _insAmt) + dieselTotal + agent);
+    const _sum = r2(r2(ownerShare + _insAmt) + dieselTotal + agent);
     return { ok: true, closes: _sum === r2(_T), model: 'm436', pct_basis: 'm436',
-      truck: P, owner: P, base_b: B, diff: r2(_T - P), client_price: _T, rule_client: _sum, deviation: r2(_T - _sum),
+      truck: ownerShare, owner: ownerShare, base_b: B, diff: r2(_T - ownerShare), client_price: _T, rule_client: _sum, deviation: r2(_T - _sum),
       insurance_reserve: _insAmt, agent, admin, admin_base: B,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet, diesel_plus_admin: dieselTotal,
       extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
       pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
-      has_agent: hasAgent, warnings: [] };
+      has_agent: hasAgent,
+      warnings: (() => {
+        const w = [];
+        if (!(dieselTotal > 0)) w.push('نصيب ديزل بالسالب (' + dieselTotal + '): المالك ' + ownerShare + ' + التأمين ' + _insAmt + ' + الوكيل ' + agent + ' أكبر من سعر العميل ' + _T + ' — النقلة عدّت بتحذير');
+        else if (!(commissionNet > 0)) w.push('صافي ديزل بالسالب (' + commissionNet + '): الإداري ' + admin + ' أكبر من نصيب ديزل ' + dieselTotal + ' — النقلة عدّت بتحذير');
+        return w;
+      })() };
   }
   // ==========================================================================
   // MONEY-PCT-BASIS 'paid' (قرار محمد ١ يناير ٢٠٢٧ عبر main): النسب على المدفوع.
@@ -266,6 +289,10 @@ function split(clientPrice, ownerPrice, opts) {
     message: 'قيمة ins_off_share «client» اتشالت: العميل بيدفع ١٠٣٪ في كل الحالات. القيم المتاحة: diesel (افتراضي) أو owner.' };
   if (!B) return { ok: false, code: 'BAD_OWNER_PCT', message: 'نسبة المالك غير صالحة (' + c.owner + ')' };
   const hasAgent = o.hasAgent !== false;
+  // AGENT-IS-COST (قرار محمد ٢ يناير ٢٠٢٧ عبر main، 12:15 ص): «ديزل ممكن تدفع للوكيل أكتر من النسبة —
+  //   يعني تكلفة مش نسبة». ٢٪ × نصيب المالك = **افتراضي** لما مفيش مبلغ متسجل للوكيل على النقلة؛
+  //   لو فيه مبلغ متسجل (أكتر أو أقل) هو اللي بيتحسب. المالك ما بيتأثرش، وديزل = الباقي.
+  const _agentRec = (o.agentAmount != null && Number.isFinite(+o.agentAmount) && +o.agentAmount >= 0) ? r2(+o.agentAmount) : null;
   const extras = r2(Math.max(0, +o.extras || 0));
   // ==========================================================================
   // M436 (قرار محمد ١ يناير ٢٠٢٧ عبر main — M-436): التوزيع النهائي.
@@ -275,20 +302,17 @@ function split(clientPrice, ownerPrice, opts) {
   //   الإداري (٣٪ × B) سطر تفصيل جوّه الـ٨٪ — مش فوق T.
   // ==========================================================================
   if (c.basis === 'm436') {
+    // CLIENT103 (قرار محمد ٢ يناير ٢٠٢٧ عبر main): التوزيع على سعر العميل المتفق عليه:
+    //   المالك = سعره (٨٠٪ × الناولون) · الوكيل = ٢٪ × نصيب المالك · التأمين = ١٣٪ × **سعر العميل** ·
+    //   ديزل = الباقي. أي فصال بينزل على ديزل، والمالك والوكيل والتأمين ما بينزلوش.
     const _ownerExp = r2(Math.max(0, +o.ownerExpenses || 0));
-    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(B * c.ins_reserve));
-    const agentLine = r2(B * c.agent);            // المرجع: ٢٪ × B
-    const agentShare = r2(P * c.agent);           // الجديد: ٢٪ × سعر المالك
-    const agent = hasAgent ? agentShare : 0;
     const admin = r2(B * c.admin);
-    const _dieselRef = r2(B * c.diesel + (hasAgent ? r2(agentLine - agentShare) : agentLine));   // نصيب ديزل قبل الفصال
-    const _Tref = r2(B + admin);                                                                 // السعر قبل الفصال
-    // DISCOUNT-SHARED (قرار محمد ١ يناير ٢٠٢٧ عبر main): «احنا ناخد نسبتنا على المدفوع» —
-    //   الفصال بينزل على ديزل بنسبتها (٨٪ من الخصم) وعلى المالك بالباقي، والتأمين والوكيل ما بيتغيّروش.
-    const _disc = r2(Math.max(0, _Tref - T));
-    const dieselTotal = r2(_dieselRef - r2(_disc * c.diesel));
+    const owner = r2(B * c.owner);                            // المالك = ٨٠٪ × الناولون
+    // الوكيل: المبلغ المتسجل على النقلة لو موجود، وإلا ٢٪ × نصيب المالك
+    const agent = hasAgent ? (_agentRec != null ? _agentRec : r2(owner * c.agent)) : 0;
+    const _insAmt = c.ins_mode === 'fixed' ? r2(c.ins_fixed) : (c.ins_off ? 0 : r2(T * c.ins_reserve));
+    const dieselTotal = r2(T - owner - _insAmt - agent);       // ديزل = الباقي
     const commissionNet = r2(dieselTotal - admin);
-    const owner = r2(T - dieselTotal - _insAmt - agent);   // المالك = الباقي (يتحمّل باقي الخصم)
     const preVat = r2(T + extras + _ownerExp);
     if (owner < 0) {
       return { ok: false, code: 'OWNER_NEGATIVE', client_price: T, base_b: B, pct_basis: 'm436',
@@ -298,11 +322,10 @@ function split(clientPrice, ownerPrice, opts) {
     }
     // ممنوع نقلة بدون مكسب (قرار محمد ١ يناير ٢٠٢٧ عبر main): نصيب ديزل الصافي ≤ ٠ ⇒ حظر صريح.
     //   مش رقم سالب ومش صفر — النقلة ماتنفذش. PRICE_BELOW_COST تفضل تحذير لحالة «السعر أقل من التكلفة».
-    if (!(commissionNet > 0)) {
-      return { ok: false, code: 'NO_DIESEL_MARGIN', client_price: T, base_b: B, admin: admin, diesel: dieselTotal,
-        commission_net: commissionNet, insurance_reserve: _insAmt, agent: agent,
-        message: 'النقلة دي مش بتحقق مكسب لديزل — الإداري ' + admin + ' أعلى من عمولة ديزل ' + commissionNet + '. عدّل السعر أو تكلفة المالك أو راجع نسب الإعدادات' };
-    }
+    // AGENT/INSURANCE-ARE-COSTS (قرار محمد ٢ يناير ٢٠٢٧): مفيش رفض بسبب نصيب ديزل — تحذير بس.
+    const _marginWarn = (!(dieselTotal > 0)
+      ? ['نصيب ديزل بالسالب (' + dieselTotal + '): المالك ' + owner + ' + التأمين ' + _insAmt + ' + الوكيل ' + agent + ' أكبر من سعر العميل ' + T + ' — النقلة عدّت بتحذير']
+      : (!(commissionNet > 0) ? ['صافي ديزل بالسالب (' + commissionNet + '): الإداري ' + admin + ' أكبر من نصيب ديزل ' + dieselTotal + ' — النقلة عدّت بتحذير'] : []));
     const _sum = r2(r2(owner + _insAmt) + dieselTotal + agent);
     return { ok: true, closes: _sum === r2(T), model: 'm436', pct_basis: 'm436', truck: owner, owner,
       owner_gross: owner, owner_expenses: _ownerExp, base_b: B, client_price: T, rule_client: _sum, deviation: r2(T - _sum),
@@ -311,7 +334,7 @@ function split(clientPrice, ownerPrice, opts) {
       diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
       pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },
       insurance_mode: c.ins_mode, insurance_fixed: c.ins_fixed, insurance_off: c.ins_off,
-      has_agent: hasAgent, warnings: [] };
+      has_agent: hasAgent, warnings: _marginWarn };
   }
   // ==========================================================================
   // MONEY-PCT-BASIS (main ٧:٢٨ م — قرار محمد معلّق: مين بيتحمّل الخصم؟):
