@@ -12,14 +12,29 @@ const TH = {
   backup_ok_days: 2, backup_warn_days: 7,
   procs_max: 3, db_warn_ms: 800
 };
-// 2026-12-21 (أمر main): دليل النسخة الحقيقي — sha الجيت مش بصمة ٣ ملفات.
-// SHEET-ITEMS-040 (٣١ ديسمبر ٢٠٢٦): المسار كان '../../../' فيطلع برّا مجلد التطبيق
-// (قياس على السيرفر: .../dashboard.diziel.app/.deployed_sha — مش موجود)، فـliveSha كان
-// بيفشل دايمًا وبيروح على git rev-parse في مجلد مالوش .git ⇒ null.
-// الملف الحقيقي على السيرفر: hbuilds/.deployed_sha (وقيمته 279f8c6c11636b112ef8e65a534006d00a0e7b57).
-const SHA_FILE = require('node:path').resolve(__dirname, '../../../.deployed_sha');
-function liveSha() { try { const v = String(require('node:fs').readFileSync(SHA_FILE, 'utf8')).trim(); if (v) return v; } catch (e) { }
-  try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } }
+// 2026-01-01 (UJ-IT-7 · HEALTH-SHA-UNRELIABLE): المسار '../../../.deployed_sha' بيطلع برّه الشجرة
+// (/home/.deployed_sha)، والملف الحقيقي اللي بيكتبه النشر هو hbuilds/.deployed_sha — فـliveSha
+// كان بيرجع null أو قيمة من git في مجلد مش repo، و/api/health يقدر يقول sha غلط أو مفيش.
+// الترتيب دلوقتي: مسار صريح من البيئة ← .deployed_sha في جذر الشجرة ← hbuilds/.deployed_sha ← المسار القديم.
+// وأي قيمة مش sha ست عشري (٧–٤٠) بتترمي: مفيش رقم إصدار ولا نص يتقال عليه sha.
+const SHA_RE = /^[0-9a-f]{7,40}$/i;
+function shaCandidates(root) {
+  const base = root || __dirname;
+  return [
+    process.env.DZ_DEPLOYED_SHA_FILE || '',
+    path.join(base, '.deployed_sha'),
+    path.join(base, 'hbuilds', '.deployed_sha'),
+    path.resolve(base, '../../../.deployed_sha'),
+  ].filter(Boolean);
+}
+function readShaFile(f) {
+  try { const v = String(fs.readFileSync(f, 'utf8')).trim().split(/\s+/)[0]; return SHA_RE.test(v) ? v : null; } catch (e) { return null; }
+}
+function readSha(root) { for (const f of shaCandidates(root)) { const v = readShaFile(f); if (v) return v; } return null; }
+function liveSha() {
+  const fromFile = readSha(__dirname); if (fromFile) return fromFile;
+  try { const v = String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000, stdio: ['ignore', 'pipe', 'ignore'] })).trim(); return SHA_RE.test(v) ? v : null; } catch (e) { return null; }
+}
 const BUILD_SHA = liveSha();
 const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops',
   // ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans كانت بتتشال في الرد المختصر، فالرقم اللي بيفرق في الفلوس
@@ -345,4 +360,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, quotaCheck, testBypassCheck, partiesTestTaggedCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, shaCandidates, readShaFile, readSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, quotaCheck, testBypassCheck, partiesTestTaggedCheck } };
