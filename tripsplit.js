@@ -31,7 +31,7 @@ const LABELS = {
   truck_take: { ar: 'اللي العربية بتاخده', en: 'Truck take' },
   agent_commission: { ar: 'عمولة الوكيل', en: 'Agent commission' },
   diesel_net: { ar: 'صافي ديزل', en: 'Diesel net' },
-  owner_insurance: { ar: 'تأمين على المالك', en: 'Owner insurance' },
+  owner_insurance: { ar: 'تأمين (مسجّل فوق حساب المالك — مش متحمّله)', en: 'Insurance (recorded above the owner account — not charged)' },
   owner_net: { ar: 'صافي مبلغ المالك', en: 'Owner net' },
 };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
@@ -282,7 +282,7 @@ function calcFromSplit(s, pctObj) {
     })(),
     truck_take: r2(s.cost_budget),
     // ٢٥ ديسمبر ٢٠٢٦: نسبة التأمين بتتخصم من مبلغ المالك (صفر افتراضيًا → مفيش أثر)
-    owner_insurance: r2(s.owner_insurance || 0),
+    owner_insurance: r2(s.owner_insurance || 0), owner_insurance_charged: 0,
     owner_net: r2(s.owner_net != null ? s.owner_net : s.cost_budget),
     insurance_pct: s.insurance_pct || 0,
     insurance_base: s.insurance_base || 'trip',
@@ -354,11 +354,11 @@ function linesFor(operation, price, insurance) {
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
     { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
     { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
-    { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: c.owner_insurance > 0 }
+    { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: false }
   );
   // سطر تأمين المالك بيظهر بس لما النسبة أكبر من صفر — وإلا مفيش سطر فاضي في الكشف
   if (c.owner_insurance > 0) {
-    rows.push({ k: 'owner_insurance', label: LABELS.owner_insurance, pct: c.insurance_pct, amount: c.owner_insurance, sign: -1 });
+    rows.push({ k: 'owner_insurance', label: LABELS.owner_insurance, pct: c.insurance_pct, amount: c.owner_insurance, sign: 0 });   // عرض بس: التأمين مش بيتخصم من المالك (قرار ٢ يناير ٢٠٢٧)
     rows.push({ k: 'owner_net', label: LABELS.owner_net, pct: null, amount: c.owner_net, sign: 0, total: true });
   }
   rows.push({ k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true });

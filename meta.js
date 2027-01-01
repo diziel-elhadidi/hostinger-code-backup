@@ -943,17 +943,14 @@ for (const f of entities.operations.fields) if (SUPPLIER_SIDE.includes(f.k)) f.n
   for (const [e, m] of Object.entries(CURF)) for (const [ck, ks] of Object.entries(m)) for (const f of entities[e].fields) if (ks.includes(f.k)) f.cur = ck;
   for (const [e, k] of [['ledger', 'currency'], ['tax_payments', 'currency']]) entities[e].fields.find(f => f.k === k).group = 'cur';
   for (const e of ['ledger', 'tax_payments', 'rent_bills', 'custody', 'shortages']) { const d = entities[e]; d.groups = Object.assign({}, d.groups, { cur: 'العملة' }); d.hiddenGroups = [...(d.hiddenGroups || []), 'cur']; } }
-// عمولة ديزل (قرار المالك 27 نوفمبر 2026): السعر المتفق عليه C. العربية بتاخد C × (1 − عمولة ديزل)،
-// والعميل يدفع C + مصاريف إدارية (نسبة من C) + الضريبة. أي سعر العميل قبل الضريبة = سعر العربية × (1 + الإدارية) ÷ (1 − العمولة).
-// بالنسب الحالية (7% و 3%): سعر العميل = سعر العربية × 1.03 ÷ 0.93.
+// CLIENT103 (قرار محمد ٢ يناير ٢٠٢٧ عبر main، 12:11 ص — «زي المحرك»): مضاعف واحد في النظام كله.
+//   سعر العميل = سعر العربية × ١٫٠٣ (إداري ٣٪)، **مش** (١+إداري)/(١−عمولة). الصيغة القديمة كانت
+//   بتزوّد عمولة ديزل فوق سعر المورد (×١٫١٢ بالنسب الحالية) — اتشالت. اللي بيرجّعه الدالة هنا هو
+//   **نسبة الزيادة** (٠٫٠٣) لأن المستدعين بيضربوا ×(١+النسبة) أو بيحسبوا عكسها.
 function quoteMarkup(S) {
-  // قرار main 2026-12-20: أي نسبة فلوس من مكان واحد — pricelayer.ratesFor. الإعدادين القديمين
-  // COMMISSION-SETTINGS (٢٨ ديسمبر ٢٠٢٦): العمولة بقت ليها إعدادين بيحكموا الحساب — settings.commission_pct (النسبة)
-  // و settings.commission_base (الأساس)، والاتنين من شاشة الإعدادات بصلاحية المالك. الإعدادين القدام
-  // (dzl_comm_pct/admin_fee_pct) مابقوش مصدر حساب؛ وجودهم في الإعدادات مايغيّرش الرقم.
   const r = require('./pricelayer').ratesFor('single');
-  const kk = r.comm_pct, aa = r.admin_pct;
-  return (1 + aa) / (1 - kk) - 1;
+  const aa = +r.admin_pct;
+  return (Number.isFinite(aa) && aa >= 0 && aa < 1) ? aa : 0.03;
 }
 
 // 2026-12-15 (قرار محمد): الشكل الذي يُعرض للعميل — gross_max_ton وempty_ton وmax_load_ton (بضاعة) محسوبة

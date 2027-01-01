@@ -253,7 +253,7 @@ function buildPrice(input, ctx) {
       if (_chk && _chk.ok) {
         moneyRule = _chk;
         insuranceReserve = _chk.insurance_reserve;
-        if (Math.abs(+_chk.deviation) > 0.01) warnings.push('السعر المتفق عليه مش مطابق للقاعدة (سعر العربية + ' + Math.round(_chk.pct.markup * 100) + '٪): الفرق ' + _chk.deviation + ' — السعر المتفق عليه هو اللي بيتحاسب، والفرق للمراجعة');
+        if (Math.abs(+_chk.deviation) > 0.01) warnings.push('السعر المتفق عليه مش مطابق للقاعدة (سعر العربية + ٣٪ إداري): الفرق ' + _chk.deviation + ' — السعر المتفق عليه هو اللي بيتحاسب، والفرق للمراجعة');
       }
     } catch (e) {}
   } else if (_mr && _mr.ok) {
