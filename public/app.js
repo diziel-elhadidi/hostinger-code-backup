@@ -9250,7 +9250,7 @@ async function quoteHere({ client, lead, name, back }) {
   const ent = S.meta.entities.offers; const F = (k) => ent.fields.find(f => f.k === k && f.editable); const err = h('div', { class: 'err' }); let code = client || null, busy = false;
   if (code && !name) { const ps = await load('parties').catch(() => []); name = (ps.find(x => x.code === code) || {}).name || ''; } if (lead) name = lead.name;
   const who = h('input', { disabled: true, value: code ? `${code} — ${name || ''}` : name || '' });
-  const w = {}; const txt = (k) => (w[k] = h('input', {})); const num = (k, v) => (w[k] = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', value: v == null ? '' : v }));
+  const w = {}; const txt = (k) => (w[k] = h('input', { name: k })); const num = (k, v) => (w[k] = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', value: v == null ? '' : v }));
   const sel = (k, opts, v) => (w[k] = h('select', {}, opts.map(o => h('option', { value: o, selected: o === v }, o || '—'))));
   const fld = (k, el, full) => { const f = F(k); return f ? h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, f.l), el()) : null; };
   // UI-127: حقول التشغيل والحسابات (عهدة · بوليصة · تصريح · أيام الرحلة · طريقة السداد) مكانها هنا — مش فورم العميل.
@@ -9811,7 +9811,7 @@ function trailerFields() {
   const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
   const node = h('div', { class: 'grid ntl-grid' }, fld('لوحة المقطورة *', w.plate), fld('نوع المقطورة', w.type), fld('حمولة المقطورة (طن)', w.tons), fld('عدد المحاور', w.axles), fld('انتهاء ترخيص المقطورة', w.license_exp), h('div', { class: 'field' }, h('label', {}, 'مالك المقطورة (اختياري)'), w.owner, h('datalist', { id: 'dl_ntl_owner' }, owners.map(r => h('option', { value: refLabel('parties', r) }))), h('small', { class: 'muted' }, 'لو سيبتها فاضية بياخد مالك القاطرة.')));
   const read = () => { const n = (el, l) => { const v = arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, ''); if (v !== '' && !/^(\d+\.?\d*|\.\d+)$/.test(v)) throw new Error(`${l}: اكتب رقم صحيح (أرقام فقط، بدون سالب أو حروف)`); return v; };
-    if (!w.plate.value.trim()) throw new Error('اكتب رقم لوحة المقطورة'); const o = { plate: w.plate.value.trim() }; if (w.type.value) o.type = w.type.value; const t = n(w.tons, 'حمولة المقطورة (طن)'), a = n(w.axles, 'عدد المحاور'); if (t) o.tons = t; if (a) o.axles = a; if (w.license_exp.value) o.license_exp = w.license_exp.value; const ow = refCode(owners, w.owner.value); if (ow) o.owner = ow; return o; };
+    if (!dzDomV('plate', w.plate).trim()) throw new Error('اكتب رقم لوحة المقطورة'); const o = { plate: dzDomV('plate', w.plate).trim() }; if (dzDomV('type', w.type)) o.type = dzDomV('type', w.type); const t = n(w.tons, 'حمولة المقطورة (طن)'), a = n(w.axles, 'عدد المحاور'); if (t) o.tons = t; if (a) o.axles = a; if (dzDomV('license_exp', w.license_exp)) o.license_exp = dzDomV('license_exp', w.license_exp); const ow = refCode(owners, dzDomV('owner', w.owner)); if (ow) o.owner = ow; return o; };
   return { node, read, focus: () => { try { w.plate.focus(); } catch {} } };
 }
 async function addTrailerDialog(truck) {
@@ -11818,6 +11818,10 @@ const isBaseCur = (c) => { const s = String(c == null ? '' : c).trim(); return !
 const curLabel = (c) => isBaseCur(c) ? ((typeof L10N !== 'undefined' && L10N.lang === 'en') ? CUR_EN : CUR_AR) : String(c == null ? '' : c).trim();
 // PRICE-DIVERGENCE (١ يناير ٢٠٢٧): سعر مكتوب بإيد مختلف عن سعر العرض المقبول — العرض هو الساري.
 //   المستوى من السيرفر: 'تنبيه محاسب' (أحمر) لغيره 'تحذير' (أصفر).
+// DZ-DOMV (١ يناير ٢٠٢٧): نفس فكرة domV بتاعة المعالج، متاحة لكل الشاشات — القراءة من الشاشة الحية بالاسم.
+function dzDomV(nm, el) { const ctl = (e) => (e && /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName || '')) ? e : (e && e.querySelector ? e.querySelector('input,select,textarea') : null);
+  try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last) return String(last.value == null ? '' : last.value); } catch (e) { }
+  const c = ctl(el); return String((c && c.value) || ''); }
 function dzPriceDiv(x) { const d = x && x.price_divergence; if (!d || !d.message) return null;
   const red = String(d.level || '') === 'تنبيه محاسب';
   return h('div', { class: 'warn', style: 'margin-top:4px;font-weight:600;color:' + (red ? '#b3261e' : '#8a6d00') }, '⚠ ' + String(d.message)); }
@@ -13075,16 +13079,17 @@ const PERM_AR = { trips: 'النقلات', money: 'الفلوس', tasks: 'الم
 function portalProjectNew() {
   const roles = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.project_roles) || ['مدير مشروع', 'مشرف موقع', 'مشتريات', 'حسابات', 'تشغيل', 'مخزن', 'جودة', 'سلامة', 'إدارة'];
   const w = {}; const err = h('div', { class: 'err' });
-  const inp = (k, label, type) => { const el = h('input', { type: type || 'text' }); w[k] = el; return h('div', { class: 'field' }, h('label', {}, label), el); };
+  const inp = (k, label, type) => { const el = h('input', { type: type || 'text', name: k }); w[k] = el; return h('div', { class: 'field' }, h('label', {}, label), el); };
   const boxes = roles.map(r => { const c = h('input', { type: 'checkbox', value: r }); w['r_' + r] = c; return h('label', { style: 'display:inline-flex;align-items:center;gap:6px;margin:0 10px 6px 0' }, c, h('span', {}, r)); });
-  const det = h('textarea', { rows: 2 }); w.details = det;
+  const det = h('textarea', { rows: 2, name: 'details' }); w.details = det;
   modal('مشروع جديد', h('div', {},
     h('div', { class: 'grid' }, inp('name', 'اسم المشروع *'), inp('place', 'مكان المشروع'), inp('due', 'تاريخ الانتهاء', 'date')),
     h('div', { class: 'field full' }, h('label', {}, 'الأدوار المطلوبة'), h('div', {}, boxes)),
     h('div', { class: 'field full' }, h('label', {}, 'تفاصيل (اختياري)'), det), err),
     [h('button', { class: 'btn', onclick: async () => {
-      if (!String(w.name.value).trim()) { err.textContent = 'اكتب اسم المشروع'; return; }
-      const body = { name: w.name.value.trim(), place: w.place.value.trim(), due: w.due.value || null, details: w.details.value || null, roles_required: roles.filter(r => w['r_' + r].checked) };
+      // DOM-NAMED-FIELDS: القراءة من الشاشة الحية بالاسم
+      if (!String(dzDomV('name', w.name)).trim()) { err.textContent = 'اكتب اسم المشروع'; return; }
+      const body = { name: dzDomV('name', w.name).trim(), place: dzDomV('place', w.place).trim(), due: dzDomV('due', w.due) || null, details: dzDomV('details', w.details) || null, roles_required: roles.filter(r => w['r_' + r].checked) };
       try { const r = await api('portal/projects', { method: 'POST', body }); closeModal(); toast('تم إنشاء المشروع'); location.hash = '#/projects/' + encodeURIComponent(r.code || ''); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     } }, 'إنشاء المشروع')], 720);
 }
@@ -18772,7 +18777,8 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
     const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
     api('portal/me').then(d => {
       const p = d.profile || {}, w = {};
-      const fld = (k, label, type, hint) => { const inp = h('input', { type: type || 'text', value: p[k] || '', autocomplete: 'off' }); if (k === 'email' || k === 'phone') inp.dir = 'ltr'; w[k] = inp; return h('div', { class: 'field' }, h('label', {}, label), inp, hint ? h('small', { class: 'muted' }, hint) : null); };
+      // DOM-NAMED-FIELDS: الحقل بيحمل اسم مفتاحه، فالقراءة بتحصل من الشاشة الحية
+      const fld = (k, label, type, hint) => { const inp = h('input', { type: type || 'text', name: k, value: p[k] || '', autocomplete: 'off' }); if (k === 'email' || k === 'phone') inp.dir = 'ltr'; w[k] = inp; return h('div', { class: 'field' }, h('label', {}, label), inp, hint ? h('small', { class: 'muted' }, hint) : null); };
       const err = h('div', { class: 'err' });
       const soc = d.social || {}; const sw = {};
       const sf = (k, label, ph) => { const i = h('input', { value: soc[k] || '', dir: 'ltr', placeholder: ph, autocomplete: 'off' }); sw[k] = i; return h('div', { class: 'field' }, h('label', {}, label), i); };
@@ -18841,7 +18847,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
         h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الأماكن والعناوين'),
           h('div', { class: 'muted' }, 'دفتر واحد فيه أماكنك وعناوينك، وأنواع البضاعة المحفوظة.'),
           h('div', { class: 'dz-acts' }, h('a', { class: 'btn sm ghost', href: '#/places' }, 'افتح الدفتر'))),   // placesbook8-me
-        h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => { err.textContent = ''; try { await api('portal/me', { method: 'PUT', body: { name: w.name.value, phone: w.phone.value, email: w.email.value, address: w.address.value, contact: w.contact.value } }); toast('حُفظت بياناتك'); S.meta = null; PORTAL.home = null; await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ البيانات')));
+        h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => { err.textContent = ''; try { await api('portal/me', { method: 'PUT', body: { name: dzDomV('name', w.name), phone: dzDomV('phone', w.phone), email: dzDomV('email', w.email), address: dzDomV('address', w.address), contact: dzDomV('contact', w.contact) } }); toast('حُفظت بياناتك'); S.meta = null; PORTAL.home = null; await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ البيانات')));
     }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
     return box;
   }
