@@ -1177,6 +1177,19 @@ function requestView(f, perms, c, owner) {
     parcels: parseJson(f.parcels), return_leg: parseJson(f.return_leg),
     stops: parseJson(f.stops) || null, container_no: f.container_no || null, container_type: f.container_type || null, container_weight: f.container_weight == null ? null : +f.container_weight,
     attachments: (() => { try { return D.db.prepare('SELECT id,name,mime,size FROM attachments WHERE entity=? AND ref_code=? AND kind=? ORDER BY id').all('offers', f.code, require('./terms').T.ATTACH_OFFER_DOCS).map(a => ({ id: a.id, name: a.name, mime: a.mime, size: a.size })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1105' }); return []; } })() }, cargoInfo(f));   // EX-125: العميل يرى أن طلبه اعتمد (ومتى) — ومرحلة «تم النشر» لا تختلط بـ«جاري التسعير»
+  // CLIENT-FIELDS-NOT-ECHOED (أمر main ١ يناير ٢٠٢٧): ٣١ حقل عميل كان بيتخزن ويرجع غايب من رد الطلب —
+  //   العميل بيدخله ومابيشوفهوش تاني، وprice_basis بيغيّر اللي بيدفعه. الحقول الداخلية (price_accepted ·
+  //   terms_ack · credit_kind) مش بتترجع عن قصد: مش حقول عرض، وبعضها قرار سيرفر.
+  Object.assign(r, {
+    price_basis: f.price_basis || null, unload_papers: f.unload_papers || null, unload_papers_addr: f.unload_papers_addr || null,
+    need_waybill: f.need_waybill || null, ins_type: f.ins_type || null, cargo_value: f.cargo_value == null ? null : +f.cargo_value,
+    hazardous: f.hazardous || null, temp_req: f.temp_req || null, notes: f.notes || null, pay_notes: f.pay_notes || null,
+    pay_due_date: f.pay_due_date || null, qty_plan: f.qty_plan || null, trailer_len: f.trailer_len == null ? null : +f.trailer_len,
+    weigh_tol: f.weigh_tol == null ? null : +f.weigh_tol, excl_items: f.excl_items || null, customs_bearer: f.customs_bearer || null,
+    expense_bearer: f.expense_bearer || null, has_custody: f.has_custody || null, cargo_type_other: f.cargo_type_other || null,
+    cargo_l: f.cargo_l == null ? null : +f.cargo_l, cargo_w: f.cargo_w == null ? null : +f.cargo_w, cargo_h: f.cargo_h == null ? null : +f.cargo_h,
+    cargo_overhang: f.cargo_overhang || null, unload_papers_ok: !!f.unload_papers,
+  });
   // price-own (2026-12-10): سعر الطلب يظهر لصاحب الطلب نفسه — وصلاحية accounts تمنع أموال غيره، وليس أمواله
   if (perms.accounts && require('./pricevis').visibleToClient(f)) r.price = f.price ?? null;
   { const _pm = String(f.pay_method || '').trim(), _pt = String(f.pay_terms || '').trim(), _apRaw = (f.advance_pct == null || f.advance_pct === '') ? null : Number(f.advance_pct);
