@@ -17,14 +17,18 @@ console.log('== الدالة موجودة وبتحسب نصيب العربون �
 t.ok('paygate.checkMove موجودة (كانت ناقصة والخطأ بيتغطى)', typeof PG.checkMove === 'function');
 t.ok('paygate.guardMove موجودة', typeof PG.guardMove === 'function');
 const r0 = PG.checkMove(s.op, comp);
-t.ok('المطلوب = نسبة العربون من جدول السداد (١٠٪ من ١٠٠٠٠ = ١٠٠٠)', r0.required === 1000, JSON.stringify(r0));
-t.ok('المتحصل صفر في الأول والناقص ١٠٠٠', r0.collected === 0 && r0.missing === 1000);
+// ١ يناير ٢٠٢٧ (قرار main): المتوقع بيتشتق من الدالة نفسها — مش رقم مكتوب بإيد.
+//   قبل كده كان 1000 (١٠٪ × 10000 الخام)، فاتكسر لما الأساس بقى مستحق العميل (فيه الإداري).
+const due0 = PG.clientTotalDue(comp.maps.ops.get(s.op));
+const want0 = Math.round(due0 * (r0.deposit_pct / 100) * 100) / 100;
+t.ok('المطلوب = نسبة العربون × مستحق العميل (' + r0.deposit_pct + '% × ' + due0 + ' = ' + want0 + ')', r0.required === want0, JSON.stringify(r0));
+t.ok('المتحصل صفر في الأول والناقص = المطلوب', r0.collected === 0 && r0.missing === want0);
 t.ok('البوابة مقفولة قبل التحصيل', r0.ok === false);
 
 console.log('== التحصيل المعتمد بيفتح البوابة ==');
-H.code(D.insert('ledger', { date: '2026-12-20', type: 'تحصيل من عميل', operation: s.op, net: 1000, currency: 'جنيه', review: 'معتمد' }, 'test'));
+H.code(D.insert('ledger', { date: '2026-12-20', type: 'تحصيل من عميل', operation: s.op, net: want0, currency: 'جنيه', review: 'معتمد' }, 'test'));
 const r1 = PG.checkMove(s.op, comp);
-t.ok('بعد تحصيل ١٠٠٠: البوابة مفتوحة', r1.ok === true, JSON.stringify(r1));
+t.ok('بعد تحصيل المطلوب كامل (' + want0 + '): البوابة مفتوحة', r1.ok === true, JSON.stringify(r1));
 t.ok('الناقص بقى صفر', r1.missing === 0);
 
 console.log('== وضع المنع ==');
@@ -65,7 +69,12 @@ const stg = H.read('stages.js');
 // 2026-12-22 (UJ-DEP-27): النداء بقى جوه بلوك مع moveGate على المسارين — الفحص بقى على الوجود والعدد مش على شكل السطر
 t.ok('stages.js بينادي guardMove على مرحلة ٥', (stg.match(/guardMove\(o\.code, u, b\)/g) || []).length >= 2 && /NUM\.MOVE_LOAD\)[^\n]*guardMove\(o\.code, u, b\)/.test(stg));
 // UJ-DEP-27: التجميع اتنقل لـ moveReadyOf() عشان الشاشة والسيرفر يقروا من نفس المكان
-t.ok('move-ready بيرجّع شرط الديبوزيت من paygate.checkMove', /function moveReadyOf\([\s\S]{0,900}?paygate'\)\.checkMove\(/.test(stg) && /moveReadyOf\(code, o\)/.test(stg));
+// ١ يناير ٢٠٢٧ (قرار main): مفيش نافذة حروف ثابتة — بنقرا جسم الدالة نفسها لحد الدالة اللي بعدها.
+//   النافذة القديمة (٩٠٠ حرف) اتكسرت لما الكومنتات كبرت، والتيست بقى بيقيس طول الكومنت مش الكود.
+const _mvStart = stg.indexOf('function moveReadyOf(');
+const _mvEnd = stg.indexOf('\nfunction ', _mvStart + 10);
+const _mvBody = _mvStart < 0 ? '' : stg.slice(_mvStart, _mvEnd > 0 ? _mvEnd : stg.length);
+t.ok('move-ready بيرجّع شرط الديبوزيت من paygate.checkMove', _mvBody.includes("paygate').checkMove(") && /moveReadyOf\(code, o\)/.test(stg));
 t.ok('movegate بيعرض شرط الديبوزيت ضمن شروط التحرك', /add\('deposit', 'الديبوزيت متحصل'/.test(H.read('movegate.js')));
 
 t.done();
