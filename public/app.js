@@ -13688,6 +13688,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const ttOpts = TRUCK_TYPES();
   const w = {}, err = h('div', { class: 'err' });
   const fld = (k, label, el, full, hint) => { w[k] = el; return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
+  // REQ-DECLARED-REQ-38 (١ يناير ٢٠٢٧): القيمة المعلنة للبضاعة إجبارية على **كل** طلب — السيرفر بيرفض الطلب
+  //   من غيرها (portal.js:2864: «اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب»). الفورم كان بيطلبها
+  //   بس لما «مؤمن»، فالعميل كان بيكمّل كل الخطوات وياخد ٤٠٠ في الآخر. الحكم هنا واحد للخطوتين.
+  const reqDeclaredValueMissing = (raw) => !(Number(String(raw == null ? '' : raw).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660)) > 0);
   const sel = (opts, ph) => h('select', {}, h('option', { value: '' }, ph || '—'), opts.map(o => h('option', { value: o }, o)));
   const mode = sel(['حجز الآن', 'حجز مسبق'], '—');   /* PH-REQMSG */
   err.style.whiteSpace = 'pre-line';   // PH-REQMSG: سطر مستقل لشروط المركبة
@@ -14054,7 +14058,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   tDescSel.addEventListener('change', () => { paintTypeBox(); });
   // 2026-12-07: مستمع التصريح اتنقل لـpaneB (authFld هناك)
   const cvIn = h('input', { inputmode: 'decimal', placeholder: 'مثال: 250000', dir: 'ltr' });
-  const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn);   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا
+  const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn, false, 'اكتب القيمة المعلنة للبضاعة قبل إرسال الطلب.');   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا   // REQ-DECLARED-REQ-38
   // WIZ-PAY-REQUESTED (٢٩ ديسمبر ٢٠٢٦): الجدول المسجل للعميل الفرد (قرار محمد) — اختياره بيتسجل كطلب، والائتمان بيحكم.
   const PT_LABEL_SCHED = 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ';
   const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit', [PT_LABEL_SCHED]: 'installments' };
@@ -14075,7 +14079,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (ptCode() === 'advance' && !(Number.isInteger(toN(advIn.value)) && toN(advIn.value) >= 1 && toN(advIn.value) <= 99)) return 'اكتب نسبة المقدم (من 1 لـ99).';
     if (ptCode() === 'credit' && !(Number.isInteger(toN(credIn.value)) && toN(credIn.value) >= 1 && toN(credIn.value) <= 365)) return 'اكتب عدد أيام الآجل (من 1 لـ365).';
     if (!(w.ins_type && w.ins_type.value)) return 'اختار التأمين على البضاعة.';
-    if (w.ins_type.value === 'مؤمن' && !(Number(String(cvIn.value).replace(/[,\u066c\s]/g, '')) > 0)) return 'اكتب القيمة المعلنة للبضاعة.';
+    if (reqDeclaredValueMissing(cvIn.value)) return 'اكتب القيمة المعلنة للبضاعة قبل إرسال الطلب.';   // REQ-DECLARED-REQ-38: كل الطلبات، مش «مؤمن» بس
     return '';
   };
   const syncIns = () => { syncPay(); cvFld.style.display = ''; const why = (step === 5) ? insWhy() : ''; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb) sb.disabled = !!why; if (why) err.textContent = why; else if (err.textContent && /اختار ميعاد الدفع|اختار التأمين|القيمة المعلنة|نسبة المقدم|أيام الآجل/.test(err.textContent)) err.textContent = ''; };
@@ -14280,7 +14284,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   paneA.addEventListener('change', syncDims); paneA.addEventListener('input', syncDims);
   cargoSlot.addEventListener('click', () => setTimeout(syncDims, 80));
   setTimeout(syncDims, 500);
-  const insWrap = h('div', { class: 'grid' }, fld('ins_type', 'التأمين على البضاعة *', sel(['مؤمن', 'غير مؤمن'], '— اختار —'), false, 'لازم تحدد قبل ما الطلب يروح للتسعير.'), cvFld);
+  const insWrap = h('div', { class: 'grid' }, fld('ins_type', 'التأمين على البضاعة *', sel(['مؤمن', 'غير مؤمن'], '— اختار —')), cvFld);
   const exclWrap = h('div', {}, h('div', { class: 'field full' }, h('label', {}, 'بنود غير شاملة (اختر ما ليس داخلًا في السعر)'), exclIn));
   // 2026-12-07 (محمد): «شروط خاصة» متاحة على أي طلب — مش مربوطة بـ«غير شامل»
   const specialWrap = h('div', { class: 'field full' }, h('label', {}, 'شروط خاصة على الطلب (تطغى على الافتراضي)'), specialTermsIn,
@@ -14546,7 +14550,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       { const _om = reqOpsMissing(w); if (_om.length) miss.push(..._om); }   // UI-127: فحص حقول التصريح بقى في reqOpsMissing
     }
     if (n === 2) {
-      if (String(basisSel.value) !== 'غير شامل') { if (!w.ins_type.value) miss.push('التأمين على البضاعة'); else if (w.ins_type.value === 'مؤمن' && !insOk()) miss.push('القيمة المعلنة للبضاعة'); }
+      if (String(basisSel.value) !== 'غير شامل') { if (!w.ins_type.value) miss.push('التأمين على البضاعة'); }
+      if (reqDeclaredValueMissing(cvIn.value)) miss.push('القيمة المعلنة للبضاعة');   // REQ-DECLARED-REQ-38: إجبارية على كل طلب زي السيرفر — مش بس مع «مؤمن»
       if (!ptCode()) miss.push('ميعاد الدفع'); else if (!payOk()) miss.push(ptCode() === 'advance' ? 'نسبة المقدم (من 1 لـ99)' : 'عدد أيام الآجل');
       if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
       if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
