@@ -17073,6 +17073,23 @@ function custConfirmedNow(t) {
 // الشيت: النص بالحرف + ☐ «أقررت بما سبق» + «استلمت — بعد التحميل»، والبصمة بتتحسب في المتصفح من نفس
 // النص المعروض، والنسخة والبصمة بيتبعتوا للسيرفر مع التأكيد، والرد لازم يقول إن الإقرار اتسجل.
 let drvCustAckAfter = null;
+// DRIVER-LOADED-MARK-SILENT (٢ يناير ٢٠٢٧، عيب محمد على /driver/): «تم التحميل» + «تأكيد» كانوا بيبعتوا الطلب،
+//   والسيرفر يرفضه (سعر العميل · صور المرحلة · وزن · عهدة…) والرفض بيظهر كـtoast ٢.٥ ثانية ويطير —
+//   فالسواق يشوف المرحلة زي ما هي ويقول «الزرار مش بيعمل حاجة». الرفض بقى يتخزن ويتعرض في **بانل ثابت**
+//   فوق الزرار بنص السيرفر بالحرف + كود الرفض + الناقص بالاسم، ويفضل لحد ما محاولة تنجح.
+let drvStageRefusal = null;
+function drvStageRefusalBox(t) {
+  if (!drvStageRefusal) return null;
+  const r = drvStageRefusal;
+  if (t && r.op && t.code && r.op !== t.code) return null;   // رفض نقلة تانية مش بتاعت اللي على الشاشة
+  const SLOT = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
+  const miss = Array.isArray(r.missing) ? r.missing.map((x) => SLOT[x] || String(x)) : [];
+  return h('div', { class: 'panel drv-refusal', role: 'alert', style: 'border-inline-start:4px solid #C62828;background:#fff5f5' },
+    h('div', { style: 'font-weight:700;color:#8a1c1c;margin-bottom:4px' }, 'المرحلة ماتسجلتش'),
+    h('div', { style: 'line-height:1.7' }, r.msg),
+    miss.length ? h('div', { style: 'margin-top:4px' }, 'الناقص: ' + miss.join(' · ')) : null,
+    r.code ? h('small', { class: 'muted', dir: 'ltr' }, 'كود الرفض: ' + r.code) : null);
+}
 function drvSha256(str) {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str))).then((b) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''));
 }
@@ -17283,7 +17300,8 @@ function drawDriver() {
             h('div', { class: 'asst-chk' + (t.pod > 0 ? ' ok' : ' warn') }, t.pod > 0 ? ('إثبات التسليم مرفوع (' + t.pod + ' صورة) — يمكنك تأكيد التسليم.') : 'قبل تأكيد التسليم يجب رفع صورة إيصال العميل الموقع.'),
             podButton(t),
             h('button', { class: 'btn ghost sm', onclick: () => { location.hash = '#/pod'; } }, 'افتح شاشة إثبات التسليم')) : null,
-          (!t.waiting_client && nx) ? h('button', { class: 'btn big gold', onclick: async () => { if (!await askConfirm(nx[1])) return; try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); if (t.next === 'تم التسليم') drvStop(false); driverApp(); } catch (e) { if (e && e.data && e.data.need_custody_confirm) { if (await askConfirm(e.message, 'أكدت استلام العهدة')) { drvCustAckAfter = async () => { try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); } catch (e2) { fail(e2); } driverApp(); }; drvCustAckSheet(t); } driverApp(); return; } fail(e); driverApp(); } } }, nx[0]) : null,
+          drvStageRefusalBox(t),
+          (!t.waiting_client && nx) ? h('button', { class: 'btn big gold', onclick: async () => { if (!await askConfirm(nx[1])) return; try { await api('driver/status', { method: 'POST', body: { to: t.next } }); drvStageRefusal = null; toast('تم التحديث'); if (t.next === 'تم التسليم') drvStop(false); driverApp(); } catch (e) { if (e && e.data && e.data.need_custody_confirm) { if (await askConfirm(e.message, 'أكدت استلام العهدة')) { drvCustAckAfter = async () => { try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); } catch (e2) { fail(e2); } driverApp(); }; drvCustAckSheet(t); } driverApp(); return; } drvStageRefusal = { op: String(t.code || ''), code: String((e && e.data && e.data.code) || ''), msg: String((e && e.message) || e), missing: (e && e.data && e.data.missing_slots) || null }; fail(e); driverApp(); } } }, nx[0]) : null,
           h('button', { class: 'btn ghost', onclick: async () => {   /* UI-016 (٣١ ديسمبر ٢٠٢٦): الزرار كان بينادي driver/incident وهو مسار مش موجود ⇒ ٤٠٤ والسواق فاكر البلاغ اتبعت. دلوقتي بينادي driver/sos الحقيقي، وبيبعت نص البلاغ والموقع. */
             const why = await askText('اكتب ما حدث (عطل في الشاحنة أو حادث) — سيرى التشغيل البلاغ فورًا:', '', { required: true, ok: 'أرسل البلاغ' });
             if (why === null) return;
