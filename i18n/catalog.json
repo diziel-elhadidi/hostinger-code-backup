@@ -225,7 +225,7 @@
    "src": "error"
   },
   "err.0043": {
-   "ar": "حدد: محتاج أوراق من التفريغ؟ (نعم/لا).",
+   "ar": "حدد: يحتاج أوراق من التفريغ؟ (نعم/لا).",
    "en": "Specify: do you need papers from unloading? (yes/no).",
    "src": "error"
   },
@@ -1130,7 +1130,7 @@
    "src": "error"
   },
   "err.0224": {
-   "ar": "الواتساب مع السواق من بوابة العميل بس",
+   "ar": "الواتساب مع السائق من بوابة العميل فقط",
    "en": "WhatsApp with the driver is only from the client portal",
    "src": "error"
   },
@@ -32915,7 +32915,7 @@
    "src": "error"
   },
   "err.0472": {
-   "ar": "الفواتير للمحاسب والإدارة والتشغيل بس",
+   "ar": "الفواتير للمحاسب والإدارة والتشغيل فقط",
    "en": "Invoices are for the accountant, management and operations only",
    "src": "error"
   },
@@ -34871,7 +34871,7 @@
    "src": "error"
   },
   "err.0721": {
-   "ar": "إصدار نسخة جديدة للتشغيل والإدارة بس",
+   "ar": "إصدار نسخة جديدة للتشغيل والإدارة فقط",
    "en": "Issuing a new version is for operations and management only",
    "src": "error"
   },
@@ -36221,7 +36221,7 @@
    "src": "error"
   },
   "err.0994": {
-   "ar": "التأكيد من حساب العميل صاحب النقلة بس",
+   "ar": "التأكيد من حساب العميل صاحب النقلة فقط",
    "en": "Confirmation is from the client account that owns the trip only",
    "src": "error"
   },
@@ -37676,7 +37676,7 @@
    "src": "error"
   },
   "err.1294": {
-   "ar": "المعاينة لازم تكون صورة JPEG أو PNG.",
+   "ar": "المعاينة يجب أن تكون صورة JPEG أو PNG.",
    "en": "The preview must be a JPEG or PNG image.",
    "src": "error"
   },
@@ -38021,7 +38021,7 @@
    "src": "error"
   },
   "err.1363": {
-   "ar": "الوزن الفارغ لازم يكون أقل من القائم",
+   "ar": "الوزن الفارغ يجب أن يكون أقل من القائم",
    "en": "The empty weight must be less than the laden weight",
    "src": "error"
   },
@@ -38246,7 +38246,7 @@
    "src": "error"
   },
   "err.1408": {
-   "ar": "تحويلات العملاء للحسابات والعمليات بس",
+   "ar": "تحويلات العملاء للحسابات والعمليات فقط",
    "en": "Client transfers are for accounting and operations only",
    "src": "error"
   },
@@ -38356,7 +38356,7 @@
    "src": "error"
   },
   "err.1430": {
-   "ar": "تصنيف المورد لازم يكون «عام» أو «فرد»",
+   "ar": "تصنيف المورد يجب أن يكون «عام» أو «فرد»",
    "en": "The supplier category must be «company» or «individual»",
    "src": "error"
   },
@@ -38386,7 +38386,7 @@
    "src": "error"
   },
   "err.1436": {
-   "ar": "تعديل شروط النقل للمالك والتنفيذي بس",
+   "ar": "تعديل شروط النقل للمالك والتنفيذي فقط",
    "en": "Editing transport terms is for the owner and the executive only",
    "src": "error"
   },
@@ -38686,7 +38686,7 @@
    "src": "error"
   },
   "err.1496": {
-   "ar": "حالة الفاتورة الإلكترونية للإدارة بس",
+   "ar": "حالة الفاتورة الإلكترونية للإدارة فقط",
    "en": "The e-invoice status is for management only",
    "src": "error"
   },
@@ -39921,7 +39921,7 @@
    "src": "error"
   },
   "err.1743": {
-   "ar": "قرار بنود العقد للعمليات والإدارة بس",
+   "ar": "قرار بنود العقد للعمليات والإدارة فقط",
    "en": "Contract clause decisions are for operations and management only",
    "src": "error"
   },
@@ -39946,7 +39946,7 @@
    "src": "error"
   },
   "err.1748": {
-   "ar": "قفل الفترات للإدارة ومدير الحسابات بس",
+   "ar": "قفل الفترات للإدارة ومدير الحسابات فقط",
    "en": "Closing periods is for management and the accounts manager only",
    "src": "error"
   },
@@ -40631,7 +40631,7 @@
    "src": "error"
   },
   "err.1885": {
-   "ar": "معامل المعادلة لازم يكون أكبر من صفر",
+   "ar": "معامل المعادلة يجب أن يكون أكبر من صفر",
    "en": "The formula coefficient must be greater than zero",
    "src": "error"
   },
@@ -41571,7 +41571,7 @@
    "src": "error"
   },
   "err.2081": {
-   "ar": "وقت الانصراف لازم يكون بعد وقت الحضور",
+   "ar": "وقت الانصراف يجب أن يكون بعد وقت الحضور",
    "en": "The check-out time must be after the check-in time",
    "src": "error"
   },
@@ -47796,7 +47796,7 @@
    "src": "ui"
   },
   "ui.7420": {
-   "ar": "فيه متابعة للحسابات الخاصة بكل رحلة؟",
+   "ar": "توجد متابعة للحسابات الخاصة بكل رحلة؟",
    "en": "Are each trip's accounts followed up?",
    "src": "ui"
   },
@@ -59374,7 +59374,7 @@
    "src": "ui"
   },
   "ui.9776": {
-   "ar": "لازم تحدد قبل ما الطلب يروح للتسعير.",
+   "ar": "يجب تحديده قبل أن يذهب الطلب للتسعير.",
    "en": "You must set this before the request goes for pricing.",
    "src": "ui"
   },
@@ -59424,7 +59424,7 @@
    "src": "ui"
   },
   "ui.9786": {
-   "ar": "لازم تحدده قبل ما الطلب يروح للتسعير.",
+   "ar": "يجب أن تحدده قبل أن يذهب الطلب للتسعير.",
    "en": "You must set it before the request goes for pricing.",
    "src": "ui"
   },
@@ -71684,7 +71684,7 @@
    "src": "ui"
   },
   "ui.12238": {
-   "ar": "الـIP مقنّع: الكامل لحساب المالك بس.",
+   "ar": "الـIP مقنّع: الكامل لحساب المالك فقط.",
    "en": "The IP is masked: the full one is for the owner account only.",
    "src": "ui"
   },
@@ -77834,8 +77834,8 @@
    "src": "ui"
   },
   "ui.70040": {
-   "ar": "(فيه رحلة جارية — القرار عند الإدارة)",
-   "en": "(an active trip exists — the decision is with management)",
+   "ar": "(توجد رحلة جارية — القرار عند الإدارة)",
+   "en": "(a trip is running — the decision is with management)",
    "src": "ui"
   },
   "ui.70041": {
@@ -92403,7 +92403,7 @@
    "src": "ui"
   },
   "ui.92609": {
-   "ar": ". البيانات بتستخدم للرد على طلبك بس.",
+   "ar": ". البيانات بتستخدم للرد على طلبك فقط.",
    "en": ". The data is used only to reply to your request.",
    "src": "ui"
   },
@@ -93348,7 +93348,7 @@
    "src": "ui"
   },
   "ui.93027": {
-   "ar": "تاريخ الانتهاء لازم يكون بعد النهارده",
+   "ar": "تاريخ الانتهاء يجب أن يكون بعد النهارده",
    "en": "The expiry date must be after today",
    "src": "ui"
   },
@@ -93443,7 +93443,7 @@
    "src": "ui"
   },
   "ui.93046": {
-   "ar": "المبلغ الموزّع لازم يكون أكبر من صفر",
+   "ar": "المبلغ الموزّع يجب أن يكون أكبر من صفر",
    "en": "The distributed amount must be greater than zero",
    "src": "ui"
   },
@@ -93998,7 +93998,7 @@
    "src": "ui"
   },
   "ui.93157": {
-   "ar": "الرفع متاح للعميل والمالك والسواق بس.",
+   "ar": "الرفع متاح للعميل والمالك والسواق فقط.",
    "en": "Uploads are available to the client, the owner and the driver only.",
    "src": "ui"
   },
@@ -94638,7 +94638,7 @@
    "src": "ui"
   },
   "ui.93285": {
-   "ar": "العميل اختار عرض — محتاج اعتماد السعر",
+   "ar": "العميل اختر عرض — يحتاج اعتماد السعر",
    "en": "The client picked a quote — price approval needed",
    "src": "ui"
   },
@@ -99468,7 +99468,7 @@
    "en": "user_id is required"
   },
   "ui.94199": {
-   "ar": "الدور لازم يكون supplier أو merchant",
+   "ar": "الدور يجب أن يكون supplier أو merchant",
    "en": "The role must be supplier or merchant"
   },
   "ui.94200": {

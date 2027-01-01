@@ -948,7 +948,7 @@ async function route(ctx) {
       if (!got.size) { cleanP(); return send(res, 400, { error: 'المعاينة فاضية.' }), true; }
       const pfd = fs.openSync(got.tmp, 'r'); const phead = Buffer.alloc(4096); const phn = fs.readSync(pfd, phead, 0, 4096, 0); fs.closeSync(pfd);
       const pIsJpg = magicOk('.jpg', phead.subarray(0, phn)), pIsPng = magicOk('.png', phead.subarray(0, phn));
-      if (!pIsJpg && !pIsPng) { cleanP(); return send(res, 400, { error: 'المعاينة لازم تكون صورة JPEG أو PNG.' }), true; }
+      if (!pIsJpg && !pIsPng) { cleanP(); return send(res, 400, { error: 'المعاينة يجب أن تكون صورة JPEG أو PNG.' }), true; }
       const pDim = imgSize(fs.readFileSync(got.tmp));
       if (pDim && Math.max(pDim.w, pDim.h) > MAX_IMG_SIDE) { cleanP(); return send(res, 413, { error: `المعاينة أكبر من ${MAX_IMG_SIDE} بكسل.` }), true; }
       if (got.size > MAX_IMG_BYTES) { cleanP(); return send(res, 413, { error: `المعاينة أكبر من ${Math.round(MAX_IMG_BYTES / 1024)} كيلو.` }), true; }

@@ -403,7 +403,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     throw nf();
   }
 
-  if (!SEE_ROLES.includes(u.role)) throw forbid('تحويلات العملاء للحسابات والعمليات بس');
+  if (!SEE_ROLES.includes(u.role)) throw forbid('تحويلات العملاء للحسابات والعمليات فقط');
   if (method === 'GET' && p[1] === 'transfers' && p[2] === 'receipt') return receipt(res, p[3] || p[2], url, nf), true;
   if (method === 'GET' && p[1] === 'transfers') return send(res, 200, { enabled: enabled(), rows: queue(q.get('status') || PENDING) }), true;
   if (method === 'GET' && p[1] === 'transfer-info') {

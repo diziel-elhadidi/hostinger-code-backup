@@ -29,7 +29,7 @@ function compute(amount) {
   if (!shares.length) throw err('مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص');
   if (Math.abs(totalPct - 100) > 0.009) throw err('مجموع الحصص ' + totalPct + '٪ — يجب أن يكون التوزيع ١٠٠٪');
   const amt = r2(amount);
-  if (!(amt > 0)) throw err('المبلغ الموزّع لازم يكون أكبر من صفر');
+  if (!(amt > 0)) throw err('المبلغ الموزّع يجب أن يكون أكبر من صفر');
   const cents = Math.round(amt * 100);
   const raw = shares.map((r) => ({ partner: r.partner, pct: r.pct, exact: cents * r.pct / 100 }));
   const base = raw.map((r) => ({ partner: r.partner, pct: r.pct, cents: Math.floor(r.exact), frac: r.exact - Math.floor(r.exact) }));

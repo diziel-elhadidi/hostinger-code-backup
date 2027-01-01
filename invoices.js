@@ -1025,7 +1025,7 @@ th{background:#eef2f6}
 async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }) {
   const canSee = (user) => require('./moneydocs').allows(user, 'invoices', 'view');   // 2026-12-17: القرار من moneydocs — نفس قايمة الأدوار القديمة بالحرف
   if (method === 'GET' && (!p[1] || p[1] === 'list')) {
-    if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل بس');
+    if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل فقط');
     const q = String(new URL(req.url, 'https://x').searchParams.get('q') || '').trim();
     const rows = q
       ? db.prepare("SELECT * FROM invoices WHERE invoice_no LIKE ? OR op_code LIKE ? OR party_code LIKE ? ORDER BY id DESC LIMIT 200").all('%' + q + '%', '%' + q + '%', '%' + q + '%')
@@ -1046,7 +1046,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
   }
   // بند ٣٧٦: طابور الفواتير المستحقة (قراءة) + توليد المسودات + إصدار مسودة
   if (method === 'GET' && p[1] === 'auto-queue') {
-    if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل بس');
+    if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل فقط');
     const rows = autoCandidates();
     send(res, 200, { window_hours: AUTO_WINDOW_HOURS, count: rows.length, late: rows.filter((x) => x.late).length, rows });
     return true;
@@ -1236,7 +1236,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     return true;
   }
   if (p[1] && !p[2] && method === 'GET') {
-    if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل بس');
+    if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل فقط');
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
     send(res, 200, Object.assign({}, inv, {
@@ -1271,7 +1271,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     }
   }
   if (p[1] === 'eta' && p[2] === 'status' && method === 'GET') {
-    if (!canSee(u)) throw forbid('حالة الفاتورة الإلكترونية للإدارة بس');
+    if (!canSee(u)) throw forbid('حالة الفاتورة الإلكترونية للإدارة فقط');
     const s = settings();
     const es = etaSettings(s);
     const liveReady = es.mode === 'live' && es.liveConfirmed && !es.dryRun;

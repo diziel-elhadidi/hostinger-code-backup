@@ -1708,7 +1708,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     send(res, 200, rec); return true;
   }
   if (method === 'POST' && p[1] && p[2] === 'bump') {   // 2026-12-14 (قرار محمد عبر main): إصدار نسخة جديدة من بوليصة سارية
-    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار نسخة جديدة للتشغيل والإدارة بس');
+    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار نسخة جديدة للتشغيل والإدارة فقط');
     const _row = db.prepare('SELECT * FROM bols WHERE bol_no=?').get(String(p[1]));
     if (!_row) throw nf('بوليصة غير موجودة');
     if (_row.status === 'canceled') throw bad('البوليصة ملغاة — لا يمكن إصدار نسخة منها');

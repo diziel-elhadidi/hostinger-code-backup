@@ -287,7 +287,7 @@ function grant(o) {
   if (o.expiresAt) {
     const t = Date.parse(String(o.expiresAt));
     if (isNaN(t)) throw err('تاريخ الانتهاء مش تاريخ صحيح');
-    if (t <= Date.parse(at)) throw err('تاريخ الانتهاء لازم يكون بعد النهارده');
+    if (t <= Date.parse(at)) throw err('تاريخ الانتهاء يجب أن يكون بعد النهارده');
     expires = new Date(t).toISOString();
   }
   const id = Number(D.db.prepare(`INSERT INTO ${TABLE}(party,delegate_username,delegate_user,delegate_name,perm,scope,scope_code,mode,state,granted_by,granted_at,expires_at,review_due_at,note)

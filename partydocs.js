@@ -56,7 +56,7 @@ function target(u, truckCode) {
     if (!pc) throw err(403, 'حسابك مش مربوط بطرف في النظام — كلّم التشغيل عشان يظبطوا الحساب. الرفع مقفول لحد ساعتها.', 'NO_PARTY');
     return { entity: 'parties', code: pc, label: pc };
   }
-  if (!u || !u.party) throw err(403, 'الرفع متاح للعميل والمالك والسواق بس.', 'ROLE_NOT_ALLOWED');
+  if (!u || !u.party) throw err(403, 'الرفع متاح للعميل والمالك والسواق فقط.', 'ROLE_NOT_ALLOWED');
   const list = trucksOf(u.party);
   if (!list.length) throw err(400, 'مفيش عربية مربوطة بحسابك — كلّم التشغيل.', 'NO_TRUCK');
   if (truckCode) {

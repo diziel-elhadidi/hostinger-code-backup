@@ -342,7 +342,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       if (gross == null) throw bad('اكتب الوزن القائم (العربية محمّلة على الميزان)');
       if (tare == null) throw bad('اكتب الوزن الفارغ (العربية فاضية على الميزان)');
       if (!(gross > 0 && gross <= 500)) throw bad('الوزن القائم غير صحيح');
-      if (!(tare >= 0 && tare < gross)) throw bad('الوزن الفارغ لازم يكون أقل من القائم');
+      if (!(tare >= 0 && tare < gross)) throw bad('الوزن الفارغ يجب أن يكون أقل من القائم');
       v = r2(gross - tare); mode = 'gross';
     } else if (netOnly != null) {
       v = r2(netOnly); mode = 'net';
@@ -492,7 +492,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // العميل: تأكيد أو اعتراض
   if (p[1] === 'client' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!isClientOf(u, o)) throw forbid('التأكيد من حساب العميل صاحب النقلة بس');
+    if (!isClientOf(u, o)) throw forbid('التأكيد من حساب العميل صاحب النقلة فقط');
     const st = o.weigh_state || '';
     if (![W.WAIT_CLIENT, W.AUTO].includes(st)) throw bad('لا تذكرة ميزان تنتظر تأكيدك على هذه النقلة (' + (st || 'لم تبدأ') + ')');
     const ok = b.decision === 'موافق'; const note = String(b.note || '').trim().slice(0, 300);
