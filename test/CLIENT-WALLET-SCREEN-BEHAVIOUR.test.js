@@ -7,8 +7,17 @@
 //   وبيتعامل معاها بضغطات، وبيراقب الـfetch نفسه.
 //   التشغيل: node test/CLIENT-WALLET-SCREEN-BEHAVIOUR.test.js
 // ============================================================================
+// HARNESS-DEP-GUARD (١ يناير ٢٠٢٧ — أمر main): لو اعتماد التيست مش موجود، التيست **يفشل برسالة
+//   واضحة** بدل ما يكراش بـstack ويدّي «✓0 ✗0» اللي بيخفي التغطية. الكراش مش نتيجة.
+function need(mod) {
+  try { return require(mod); }
+  catch (e) {
+    console.log('✗ اعتماد التيست مش موجود: ' + mod + ' — شغّل `npm i ' + String(mod).replace(/^\.\.\//, '') + '` أو اتأكد إن node_modules موجودة. الفحص **ماتعملش**، وده فشل مش نجاح.');
+    process.exit(1);
+  }
+}
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = need('jsdom');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 let pass = 0, fail = 0;

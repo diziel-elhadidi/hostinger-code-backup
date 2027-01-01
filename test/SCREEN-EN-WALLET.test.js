@@ -8,7 +8,16 @@
 // ============================================================================
 let pass = 0, fail = 0;
 const t = (n, ok, x) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, console.log('✗ ' + n + (x !== undefined ? ' — ' + JSON.stringify(x) : ''))); };
-const fs=require('fs'),vm=require('vm');const {JSDOM}=require('jsdom');
+// HARNESS-DEP-GUARD (١ يناير ٢٠٢٧ — أمر main): لو اعتماد التيست مش موجود، التيست **يفشل برسالة
+//   واضحة** بدل ما يكراش بـstack ويدّي «✓0 ✗0» اللي بيخفي التغطية. الكراش مش نتيجة.
+function need(mod) {
+  try { return require(mod); }
+  catch (e) {
+    console.log('✗ اعتماد التيست مش موجود: ' + mod + ' — شغّل `npm i ' + String(mod).replace(/^\.\.\//, '') + '` أو اتأكد إن node_modules موجودة. الفحص **ماتعملش**، وده فشل مش نجاح.');
+    process.exit(1);
+  }
+}
+const fs=require('fs'),vm=require('vm');const {JSDOM}=need('jsdom');
 const SRC=fs.readFileSync('public/app.js','utf8');
 const dom=new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>',{url:'https://test.diziel.app/'});
 const document=dom.window.document, window=dom.window;
