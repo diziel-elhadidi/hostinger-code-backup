@@ -1165,7 +1165,12 @@ function modal(title, body, actions, width) {
 const openModal = (title, body) => modal(title, body, [], 760);   // نافذة شاشة المستندات وخطة التطوير (كانت غير معرّفة: تصليح فوري)
 function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventListener('keydown', modalEl._esc); const pf = modalEl._prevFocus; modalEl.remove(); modalEl = null; if (pf && typeof pf.focus === 'function') { try { pf.focus(); } catch (e) { } } } }
 // closeModal: يقفل النافذة الصغيرة لو فيه، وإلا يقفل صفحة السجل المفتوحة ويرجع للقايمة
-function closeModal() { { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.style.display = _lb.dataset.dzPrev || ''; delete _lb.dataset.dzPrev; } catch (e) { } } } if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
+// REQ-MODAL-ESC-DISCARD-33 (قرار main ١ يناير ٢٠٢٧): Escape (وكل إغلاق) مايرميش مُدخل غير محفوظ من غير تأكيد.
+//   التأكيد هنا — في closeModal نفسه — لأن فيه معالجين للـEscape: modalEl._esc وواحد على document بينادي
+//   الدالة دي مباشرة، فأي حارس في _esc بيتخطاه التاني. أي input/select/textarea فيه قيمة ⇒ سؤال.
+let _closeOk = false;
+function _modalDirty() { try { if (!modalEl) return false; const els = modalEl.querySelectorAll('input,select,textarea'); for (const el of els) { if (el.disabled || el.type === 'hidden') continue; if (el.type === 'file') { if (el.files && el.files.length) return true; continue; } if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) return true; continue; } if (String(el.value == null ? '' : el.value).trim() !== '') return true; } return false; } catch (e) { return false; } }
+function closeModal() { if (!_closeOk && _modalDirty()) { try { askConfirm('فيه بيانات مكتوبة في النموذج — تقفله وتضيّعها؟').then(function (y) { if (y) { _closeOk = true; closeModal(); } }); } catch (e) { } return; } _closeOk = false; { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.style.display = _lb.dataset.dzPrev || ''; delete _lb.dataset.dzPrev; } catch (e) { } } } if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
 let recEl = null;
 function recPage(title, body, actions, back, backLbl, navExtra) {
