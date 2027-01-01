@@ -47,7 +47,7 @@ function mkPortalUser(name, type, uname, phone, perms) {
     if (!CG.stdBodyNames().length) { let i = 0; for (const [c, ar, en] of CG.SEED_TRAILERS) D.db.prepare('INSERT OR IGNORE INTO trailer_types (code,name_ar,name_en,active,sort) VALUES (?,?,?,1,?)').run(c, ar, en, ++i); } }
   const BODY = (require('../cargo').stdBodyNames() || [])[0] || null;
 
-  console.log('== مالك فرد بصلاحيات التسجيل من الموقع (onboard.js:350) — من غير «الأسطول» ==');
+  console.log('== حساب مالك من غير «الأسطول» (قبل OWNER-FLEET-ON-APPROVAL كان ده حال كل مالك متسجل من الموقع) ==');
   const callR = client();
   await H.openGate((m, p, d) => callR(base, m, p, d));
   const reg = mkPortalUser('مالك من الموقع', 'مالك فرد', 'qa-aqo1-reg', '01000000073', { accounts: true, driver_phone: true, map: true });
