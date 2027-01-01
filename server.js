@@ -954,7 +954,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 لازم يكونوا مختلفين');
     // 2026-12-15 (قاعدة محمد): ممنوع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة
     { const _OG = require('./ownergate'); const _g = _OG.checkPayload(full);
-      if (_g.enforce && !existing && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
+      if (_g.enforce && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
       if (!_g.ok) { try { D.audit(u && u.username, 'owner_gate_violation', 'trucks', existing ? existing.code : (out.code || full.code || ''), { violations: _g.violations.map((x) => x.code), enforced: _g.enforce, create: !existing }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:898' }); } } }
   }
   // 2026-12-19: نوع الطرف إجباري — صف بنوع NULL بيوقّع computeAll كله
@@ -1035,7 +1035,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // بند 408 (الموانع — شرط ثابت): أول سعر يتبعته الستاف للعميل («عرض السعر») مينفعش قبل ما العميل يأكّد
     // بيانات طلبه بنفسه (data_confirmed_at — portal.js: requests/:code/confirm-data). اختياري بإعداد
     // data_confirm_enforce (افتراضيًا false) عشان الطلبات الشغالة دلوقتي ما تتوقفش فجأة.
-    if (existing && priceChanged && !nz(existing.price) && (() => { try { return D.getSettings().data_confirm_enforce === true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:974' }); return false; } })() && !existing.data_confirmed_at) {
+    if (existing && priceChanged && !nz(existing.price) && (() => { try { return require('./flags').flagOn(D.getSettings().data_confirm_enforce); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:974' }); return false; } })() && !existing.data_confirmed_at) {
       throw bad('العميل لم يؤكد بيانات الطلب بعد — لا يمكن إرسال سعر قبل ذلك (بند ٤٠٨).');
     }
     if (existing && String(existing.approval_note || '').includes('قبول تحت التكلفة') && (priceChanged || ('tons' in input) || ('qty_plan' in input))) {   // 2026-12-10 (قرار محمد): سبب القبول تحت التكلفة ما يتمسحش، والتعديل بيتضاف بعده بتاريخه وسببه

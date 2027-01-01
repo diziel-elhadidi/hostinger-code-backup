@@ -15,8 +15,9 @@ const RULES = {
   license_name_mismatch: { ar: 'اسم الرخصة غير مطابق لاسم البطاقة ولا توكيل', en: 'Licence name does not match the ID name and no power of attorney' }
 };
 
+const { flagOn } = require('./flags');
 function enforce() {
-  try { return (D.getSettings() || {}).owner_gate_enforce === true; } catch (e) { return false; }
+  try { return flagOn((D.getSettings() || {}).owner_gate_enforce); } catch (e) { return false; }
 }
 
 function partyOf(code) {

@@ -86,7 +86,7 @@ const isDisabledRole = (r) => DISABLED_ROLES.includes(clean(r));
 
 // H12 (مأخوذ من 6ea81b00 — كان على dev-37 ومحدش دمجه): الصلاحيات من الدور الأصلي (role_full) لمدير القسم،
 // والدور المحوَّل (role) للسلوك التشغيلي بس. متحكّم فيه بإعداد perm_by_role_full (الافتراضي مقفول).
-function gateOn() { try { return require('./db').getSettings().perm_by_role_full === true; } catch (e) { return false; } }
+function gateOn() { try { return require('./flags').flagOn(require('./db').getSettings().perm_by_role_full); } catch (e) { return false; } }
 function gateRole(u, on) {
   const v = view(u);
   // ٢٢ ديسمبر ٢٠٢٦: مفيش دور = مفيش صلاحية (رفض)، بس «مش قادر أحدد» بيتسجل كخطأ مش كرفض صامت.

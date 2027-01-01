@@ -66,7 +66,7 @@ function status(kind, cls, docs) {
 }
 
 function enforce() {
-  try { return (D.getSettings() || {}).id_verify_enforce === true; } catch (e) { return false; }
+  try { return require('./flags').flagOn((D.getSettings() || {}).id_verify_enforce); } catch (e) { return false; }
 }
 
 // البوابة: بترجع الحالة، وبترمي 400 بالناقص بالاسم لو المفتاح مفتوح
