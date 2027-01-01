@@ -32,6 +32,7 @@ ok(TC.codeOf('تريلا ستارة') === 'curtain', '«تريلا ستارة» 
 ok(TC.codeOf('تريلا فرش (سطحة)') === 'flatbed', 'تسمية القايمة الكاملة بتتحوّل');
 ok(TC.codeOf('flatbed') === 'flatbed', 'الكود نفسه بيعدي');
 ok(TC.codeOf('جامبو') === 'jumbo', 'جامبو ليه كود');
+ok(TC.codeOf('دينا') === null, '«دينا» اتشالت من النظام — مفيش كود ليها');
 ok(TC.codeOf('تريلا 18 متر') === 'trailer', '«تريلا 18 متر» = trailer (نفس تسامح القديم، بس صريح)');
 ok(TC.codeOf('حاجة غريبة') === null, 'نوع مش معروف = null — مفيش تخمين');
 ok(TC.labelOf('curtain') === 'تريلا ستارة', 'الكود بيرجع التسمية للعرض');
@@ -39,7 +40,7 @@ ok(TC.labelOf('curtain') === 'تريلا ستارة', 'الكود بيرجع ا�
 // ---------- ٢) مطابقة السلوك القديم بالحرف (فلوس) ----------
 // التطبيق المرجعي = capacityTon قبل التغيير (نسخة حرفية)
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
-// محدّث ١ يناير ٢٠٢٧ (PRICE-40T — قرار محمد): التريلا ٤٠ طن بدل ٣٠. الجدول المرجعي بيتحرك مع القرار.
+// محدّث ١ يناير ٢٠٢٧: PRICE-40T (التريلا ٤٠ طن) + إزالة «دينا» من النظام.
 const OLD_TON = { 'جامبو': 8, 'تريلا': 40, 'ترلة': 40 };
 const OLD_IND = { 2: 25, 3: 33 };
 const OLD_UNPRICED = ['رأس', 'نقل ربع', 'ونش', 'أخرى'];
@@ -62,6 +63,7 @@ for (const ax of [2, 3, 0]) {
   ok(oldCapacity('فرداني', { axles: ax }) === CAP.capacityTon('فرداني', { axles: ax }), 'فرداني بمحاور ' + ax + ' = زي القديم');
 }
 ok(CAP.capacityTon('تريلا') === 40, 'تريلا = ٤٠ طن (PRICE-40T — قرار محمد ١ يناير ٢٠٢٧)');
+ok(CAP.capacityTon('دينا') === null, '«دينا» مالهاش حمولة — النوع اتشال');
 ok(CAP.capacityTon('جامبو') === 8, 'جامبو = ٨ طن');
 ok(CAP.capacityTon('رأس') === null, 'رأس = null (مش مسعّر)');
 
@@ -84,3 +86,4 @@ ok(TKC.indexOf('TON_BY_CODE') >= 0, 'truckcap: جدول الحمل بالأكو�
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
+

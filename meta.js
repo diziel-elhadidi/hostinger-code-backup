@@ -300,7 +300,7 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   أول free_hours ساعات سماح • لحد band1_end بسعر الساعة • من band1_end لحد band2_end بنفس سعر الساعة بحد أقصى cap للشريحة دي
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم يعمل كما هو لو سُجلت أيام لا ساعات.
-const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
+const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — من ١ يناير ٢٠٢٧ حمولة النوع (truckcap) بقت هي الأرضية، والخريطة دي fallback للأنواع اللي مالهاش حمولة مسعّرة
 // DEF-TRUCKTYPE-MINTONS (١ يناير ٢٠٢٧): القاعدة كانت شغالة على المفتاح القديم «ترلة» بس،
 //   والأنواع المستخدمة فعلاً في الفورمات والقوايم من typecode هي «تريلا» و«تريلا ستارة»… —
 //   مفيش فيهم «ترلة»، فالحد الأدنى كان بيرجّع صفر لكل التريلات (نقلة ١٢ طن بتتحاسب على ١٢).
@@ -315,8 +315,19 @@ const _minWord = (s) => _minNorm(s).replace(/ي/g, '').replace(/ه(?=$| )/g, 'ا
 function truckMinTons(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const t = _minWord(truckType); let best = 0;
-  for (const k of Object.keys(map || {})) { const kk = _minWord(k); if (kk && t.indexOf(kk) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; } }
+  const t = _minWord(truckType); let best = 0, bestKey = '';
+  for (const k of Object.keys(map || {})) { const kk = _minWord(k); if (kk && t.indexOf(kk) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) { best = n; bestKey = k; } } }
+  // PRICE-40T (قرار محمد ١ يناير ٢٠٢٧ عبر main): الفاتورة تحاسب بنفس الكمية اللي دخلت في السعر.
+  //   الكمية اللي دخلت في السعر = Math.max(الكمية, حمولة نوع العربية) — نفس truckcap.capacityTon
+  //   اللي pricing.js بيستخدمها في السعر. فالحمولة بقت أرضية الفوترة، والإعداد truck_type_min_tons
+  //   بيفضل شغال لو أعلى منها (بيقدر يرفع مش ينزّل). النوع اللي مالوش حمولة مسعّرة زي ما هو.
+  //   لو الصيغة مش مفهومة لـtruckcap (زي «تريلّة» بالشدّة) بنجرّب مفتاح الخريطة اللي طابق.
+  try {
+    const TCAP = require('./truckcap');
+    let cap = +TCAP.capacityTon(truckType);
+    if (!(cap > 0) && bestKey) cap = +TCAP.capacityTon(bestKey);
+    if (Number.isFinite(cap) && cap > best) best = cap;
+  } catch (e) {}
   return best;
 }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى
@@ -958,3 +969,4 @@ const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({
 // فمش محتاجة دور عام. أي حاجة محتاجة 'seed' بعد كده تتكتب بقايمة صريحة وقت الاستخدام.
 
 module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
+

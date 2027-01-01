@@ -110,7 +110,7 @@ function floorFor(cfg, tons) {
 function defaults() {
   const types = ((D.getSettings().lists.pricing_truck_types && D.getSettings().lists.pricing_truck_types.length) ? D.getSettings().lists.pricing_truck_types : (D.getSettings().lists.truck_types || [])).slice(0, 30);
   return {
-    enabled: true, public_on: true, show_tariff: true, base_tons: 30, min_km: 50,
+    enabled: true, public_on: true, show_tariff: true, base_tons: 40, min_km: 50,
     // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): معادلة التسعير v2 — ٥ شرائح كيلومتر، وسعر الطن/كم في كل شريحة إعداد من شاشة التسعير مش رقم مدفون.
     tiers: [{ upto: 70, rate: 4 }, { upto: 120, rate: 3.5 }, { upto: 200, rate: 2 }, { upto: 300, rate: 1.5 }, { upto: null, rate: 1 }],   // ٠–٧٠ × ٤ · ٧٠–١٢٠ × ٣٫٥ · ١٢٠–٢٠٠ × ٢ · ٢٠٠–٣٠٠ × ١٫٥ · فوق ٣٠٠ × ١
     weight_tiers: [{ upto: null, pct: 0.0075 }],
@@ -737,7 +737,7 @@ function quote(cfg, input, bad) {
   }
   if (+policy.increase_pct > 0) { const f = 1 + +policy.increase_pct; price *= f; lines.push({ label: 'نسبة الزيادة العامة', detail: `× ${+f.toFixed(4)}`, value: r2(price) }); }
   const step = cfg.round_to || 0; const rnd = (v) => step > 0 ? Math.round(v / step) * step : r2(v); const total = rnd(Math.max(0, price));
-  const sp = cfg.spread || 0; const out = { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, tons_charged: special ? tons : Math.max(tons, cap), price: total, per_ton: r2(total / tons), exact_price: r2(price), picked, trucks, truck_capacity: r2(cap), note: cfg.note || '' };
+  const sp = cfg.spread || 0; const _chgTons = special ? tons : Math.max(tons, cap); const out = { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, tons_charged: _chgTons, price: total, per_ton: r2(total / _chgTons), exact_price: r2(price), picked, trucks, truck_capacity: r2(cap), note: cfg.note || '' };
   // 2026-12-10 (محمد): تنبيه — لا منع — الحمل المسموح يُحدد بعدد المحاور أولًا (قانوني)، وإلا سعة نوع العربية
   { // الترتيب (قرار Main): الحمولة المرخصة للعربية ← الحد بعدد المحاور ← سعة نوع العربية
     const _ref = _licTons > 0 ? { tons: _licTons, label: ('العربية ' + (_licCode || input.truck)), basis: 'license', why: 'الحمولة المرخصة' }
@@ -767,8 +767,8 @@ function quote(cfg, input, bad) {
     //     موجة ١: سعر الصرف من الإعدادات فقط — لا من الطلب
     const rate = +((cfg.fx || {})[cur] || 0);
     if (!(rate > 0)) throw bad(`لا سعر صرف للعملة ${cur} في الإعدادات. أضفه من شاشة التسعير أولًا.`);
-    out.currency = cur; out.fx_rate = rate; out.price_fx = r2(total / rate); out.per_ton_fx = r2(total / rate / tons); if (out.margin && out.margin.egp != null) out.margin.egp_fx = r2(out.margin.egp / rate);
-  } else { out.currency = 'EGP'; out.fx_rate = 1; out.price_fx = total; out.per_ton_fx = r2(total / tons); }
+    out.currency = cur; out.fx_rate = rate; out.price_fx = r2(total / rate); out.per_ton_fx = r2(total / rate / _chgTons); if (out.margin && out.margin.egp != null) out.margin.egp_fx = r2(out.margin.egp / rate);
+  } else { out.currency = 'EGP'; out.fx_rate = 1; out.price_fx = total; out.per_ton_fx = r2(total / _chgTons); }
   // ---- العطلة (demurrage): من وقت التحميل والتفريغ الفعليين لو موجودين ----
   try {
     const dmIn = { from: from || input.from, to: to || input.to, country: input.country || input.to_country, place: input.place, truck: truckLabel,
@@ -780,7 +780,7 @@ function quote(cfg, input, bad) {
   if (_mktByTruck !== 1 && out.price > 0) {
     const _before = out.price, _after = r2(out.price * _mktByTruck);
     out.price = _after; out.exact_price = r2((out.exact_price || _before) * _mktByTruck);
-    out.per_ton = tons > 0 ? r2(_after / tons) : out.per_ton; out.per_ton_fx = out.fx_rate ? r2(out.per_ton * out.fx_rate) : out.per_ton_fx;
+    out.per_ton = _chgTons > 0 ? r2(_after / _chgTons) : out.per_ton; out.per_ton_fx = out.fx_rate ? r2(out.per_ton * out.fx_rate) : out.per_ton_fx;
     out.price_fx = out.fx_rate ? r2(_after * out.fx_rate) : out.price_fx;
     out.market_factor = _mktByTruck;
     lines.push({ label: 'ضغط السوق — ' + String(_tLabel || 'النوع'), detail: '×' + _mktByTruck, amount: r2(_after - _before) });
@@ -848,3 +848,4 @@ function kaDiscount(volumeEgp, tiers) {
 module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, kmBasis, KM_FLOOR, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS, kaVolumeTiers, kaDiscount };
 
 require('./pricinglimits').install(module.exports);
+
