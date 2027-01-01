@@ -25,7 +25,7 @@ function contractNo(c) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'client-contracts') return false;
-  if (!u || !READ_ROLES.includes(String(u.role))) throw forbid('شاشة تسعير العقود للعمليات والمبيعات والإدارة بس');
+  if (!u || !READ_ROLES.includes(String(u.role))) throw forbid('شاشة تسعير العقود للعمليات والمبيعات والإدارة فقط');
 
   if (method === 'GET' && !p[1]) {
     const all = rowsOf(null);

@@ -451,7 +451,7 @@ function clientCounter(ctx, x, offerCode, quoteCode, b) {
   const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
   const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); if (q.status !== ST.replied) throw bad('هذا العرض غير متاح للتفاوض الآن');
   const cur = clientPrice(q, f); const v = money(b.counter); if (!(v > 0)) throw bad('اكتب السعر الذي تقترحه.');
-  if (cur != null && v >= cur) throw bad(`اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.`);
+  if (cur != null && v >= cur) throw bad(`اقتراحك يجب أن يكون أقل من ${egp(cur, f)} للشاحنة.`);
   const note = String(b.note || '').trim().slice(0, 300); const now = D.now(); const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier;
   D.tx(() => { set(q.code, { client_counter: v, counter_at: now }); D.audit(u.username, 'quote_client_counter', 'offers', f.code, { quote: q.code, supplier: q.supplier, counter: v }); });
   toSupplier(q.supplier, { title: 'العميل اقترح سعر على عرضك', body: `${routeTxt(f)}: العميل يريد ${egp(v, f)} للشاحنة. افتح التطبيق واختر: اقبل سعر العميل أو أرسل سعرك.${note ? ' ملاحظة: ' + note : ''}`, tag: q.code });

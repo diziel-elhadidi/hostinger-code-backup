@@ -750,7 +750,7 @@
    "src": "error"
   },
   "err.0148": {
-   "ar": "نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.",
+   "ar": "نقطة التحميل ونقطة التسليم يجب أن يكونوا مختلفين.",
    "en": "The loading point and the delivery point must differ.",
    "src": "error"
   },
@@ -1100,7 +1100,7 @@
    "src": "error"
   },
   "err.0218": {
-   "ar": "تسجيل مصروفات العربيات محتاج صلاحية الأسطول.",
+   "ar": "تسجيل مصروفات العربيات تحتاج صلاحية الأسطول.",
    "en": "Recording truck expenses needs the fleet permission.",
    "src": "error"
   },
@@ -1140,7 +1140,7 @@
    "src": "error"
   },
   "err.0226": {
-   "ar": "دفتر الأماكن والعناوين للعملاء وأصحاب العربيات بس",
+   "ar": "دفتر الأماكن والعناوين للعملاء وأصحاب العربيات فقط",
    "en": "The places and addresses book is for clients and truck owners only",
    "src": "error"
   },
@@ -1150,7 +1150,7 @@
    "src": "error"
   },
   "err.0228": {
-   "ar": "أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات بس",
+   "ar": "أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات فقط",
    "en": "Saved cargo types are for clients and truck owners only",
    "src": "error"
   },
@@ -17749,7 +17749,7 @@
    "src": "ui"
   },
   "ui.3112": {
-   "ar": "مكان التحميل ومكان التسليم لازم يكونوا مختلفين",
+   "ar": "مكان التحميل ومكان التسليم يجب أن يكونوا مختلفين",
    "en": "The loading place and delivery place must be different",
    "src": "ui"
   },
@@ -28299,7 +28299,7 @@
    "src": "ui"
   },
   "ui.5225": {
-   "ar": "مسح إعدادات الإيميل؟ الرسايل هتوصل إشعار بس.",
+   "ar": "مسح إعدادات الإيميل؟ الرسايل هتوصل إشعار فقط.",
    "en": "Clear the email settings? Messages will go as notifications only.",
    "src": "ui"
   },
@@ -34551,7 +34551,7 @@
    "src": "error"
   },
   "err.0654": {
-   "ar": "تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس",
+   "ar": "تفعيل أحداث المراحل للأدمن والمدير التنفيذي فقط",
    "en": "Enabling stage events is for the admin and the executive manager only",
    "src": "error"
   },
@@ -34746,7 +34746,7 @@
    "src": "error"
   },
   "err.0696": {
-   "ar": "أساس الغرامة لازم يكون over_legal أو over_grace",
+   "ar": "أساس الغرامة يجب أن يكون over_legal أو over_grace",
    "en": "The penalty basis must be over_legal or over_grace",
    "src": "error"
   },
@@ -34796,7 +34796,7 @@
    "src": "error"
   },
   "err.0706": {
-   "ar": "إثبات «فيديو» لازم يكون (.mp4/.mov/.webm/.m4v).",
+   "ar": "إثبات «فيديو» يجب أن يكون (.mp4/.mov/.webm/.m4v).",
    "en": "A «video» proof must be (.mp4/.mov/.webm/.m4v).",
    "src": "error"
   },
@@ -34861,7 +34861,7 @@
    "src": "error"
   },
   "err.0719": {
-   "ar": "إصدار الفاتورة للمحاسب والإدارة والتشغيل بس",
+   "ar": "إصدار الفاتورة للمحاسب والإدارة والتشغيل فقط",
    "en": "Issuing the invoice is for the accountant, management and operations only",
    "src": "error"
   },
@@ -36096,7 +36096,7 @@
    "src": "error"
   },
   "err.0967": {
-   "ar": "الإغلاق بإخطار بس: ابعت POST /api/open-contracts/",
+   "ar": "الإغلاق بإخطار فقط: ابعت POST /api/open-contracts/",
    "en": "Closing is by notification only: send POST /api/open-contracts/",
    "src": "error"
   },
@@ -37516,7 +37516,7 @@
    "src": "error"
   },
   "err.1262": {
-   "ar": "المحتوى المنشور أو الملغي: الأرقام والملاحظات بس.",
+   "ar": "المحتوى المنشور أو الملغي: الأرقام والملاحظات فقط.",
    "en": "Published or cancelled content: numbers and notes only.",
    "src": "error"
   },
@@ -37736,7 +37736,7 @@
    "src": "error"
   },
   "err.1306": {
-   "ar": "المكانين لازم يكون لهم إحداثيات على الخريطة",
+   "ar": "المكانين يجب أن يكون لهم إحداثيات على الخريطة",
    "en": "Both places need coordinates on the map",
    "src": "error"
   },
@@ -38311,7 +38311,7 @@
    "src": "error"
   },
   "err.1421": {
-   "ar": "تسجيل شحن المحفظة محتاج صلاحية محفظة الوقود.",
+   "ar": "تسجيل شحن المحفظة تحتاج صلاحية محفظة الوقود.",
    "en": "Recording a wallet top-up requires the fuel wallet permission.",
    "src": "error"
   },
@@ -39401,7 +39401,7 @@
    "src": "error"
   },
   "err.1639": {
-   "ar": "شاشة تسعير العقود للعمليات والمبيعات والإدارة بس",
+   "ar": "شاشة تسعير العقود للعمليات والمبيعات والإدارة فقط",
    "en": "The contract pricing screen is for operations, sales and management only",
    "src": "error"
   },
@@ -39426,7 +39426,7 @@
    "src": "error"
   },
   "err.1644": {
-   "ar": "شهر البداية لازم يكون بصيغة سنة-شهر (2026-12)",
+   "ar": "شهر البداية يجب أن يكون بصيغة سنة-شهر (2026-12)",
    "en": "The start month must be in year-month format (2026-12)",
    "src": "error"
   },
@@ -39501,7 +39501,7 @@
    "src": "error"
   },
   "err.1659": {
-   "ar": "طباعة الفاتورة للمحاسب والإدارة والتشغيل بس",
+   "ar": "طباعة الفاتورة للمحاسب والإدارة والتشغيل فقط",
    "en": "Printing the invoice is for the accountant, management and operations only",
    "src": "error"
   },
@@ -80145,7 +80145,7 @@
    "src": "ui"
   },
   "ui.90411": {
-   "ar": "حسابات مالك السيارة للمالية والإدارة العليا بس.",
+   "ar": "حسابات مالك السيارة للمالية والإدارة العليا فقط.",
    "en": "Truck owner accounts are for finance and senior management only.",
    "src": "ui"
   },
@@ -89734,12 +89734,12 @@
    "src": "ui"
   },
   "ui.92281": {
-   "ar": "تاريخ الإصدار لازم يكون تاريخ صحيح (سنة-شهر-يوم)",
+   "ar": "تاريخ الإصدار يجب أن يكون تاريخ صحيح (سنة-شهر-يوم)",
    "en": "The issue date must be a valid date (year-month-day)",
    "src": "ui"
   },
   "ui.92282": {
-   "ar": "تاريخ الانتهاء لازم يكون تاريخ صحيح (سنة-شهر-يوم)",
+   "ar": "تاريخ الانتهاء يجب أن يكون تاريخ صحيح (سنة-شهر-يوم)",
    "en": "The expiry date must be a valid date (year-month-day)",
    "src": "ui"
   },
@@ -89964,7 +89964,7 @@
    "src": "ui"
   },
   "ui.92327": {
-   "ar": "الموعد الجاي لازم يكون تاريخ بالشكل 2026-12-31",
+   "ar": "الموعد الجاي يجب أن يكون تاريخ بالشكل 2026-12-31",
    "en": "The next appointment must be a date in the form 2026-12-31",
    "src": "ui"
   },
@@ -93573,7 +93573,7 @@
    "src": "ui"
   },
   "ui.93072": {
-   "ar": "التوزيع محتاج نقلة محسوبة (كود النقلة ناقص)",
+   "ar": "التوزيع تحتاج نقلة محسوبة (كود النقلة ناقص)",
    "en": "The distribution needs a calculated trip (the trip code is missing)",
    "src": "ui"
   },
@@ -98402,7 +98402,7 @@
    "en": "The issue date cannot be in the future."
   },
   "err.2131": {
-   "ar": "تاريخ الانتهاء لازم يكون بعد تاريخ الإصدار.",
+   "ar": "تاريخ الانتهاء يجب أن يكون بعد تاريخ الإصدار.",
    "en": "The expiry date must come after the issue date."
   },
   "err.2132": {
@@ -102373,7 +102373,7 @@
    "src": "ui"
   },
   "ui.94895": {
-   "ar": "طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات",
+   "ar": "طلب الاسترجاع اتسجل — يحتاج اعتماد الحسابات",
    "en": "Refund request recorded — needs accounting approval",
    "src": "ui"
   },

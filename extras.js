@@ -387,7 +387,7 @@ async function route(ctx) {
       if (!['لينك','صورة','فيديو'].includes(pk)) throw bad('نوع الإثبات لازم يكون واحد من تلاتة: لينك أو صورة أو فيديو (proof_kind).');
       if (pk === 'لينك') { if (!/^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(pf)) throw bad('الإثبات «لينك» يجب أن يكون رابطًا كاملًا يبدأ بـhttp أو https وفيه دومين.'); }
       if (pk === 'صورة' && !/\.(png|jpe?g|webp|gif|pdf)$/i.test(pf)) throw bad('إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).');
-      if (pk === 'فيديو' && !/\.(mp4|mov|webm|m4v)$/i.test(pf)) throw bad('إثبات «فيديو» لازم يكون (.mp4/.mov/.webm/.m4v).');
+      if (pk === 'فيديو' && !/\.(mp4|mov|webm|m4v)$/i.test(pf)) throw bad('إثبات «فيديو» يجب أن يكون (.mp4/.mov/.webm/.m4v).');
       D.audit(u.username, 'task_done', 'tasks', t.code, { proof_kind: pk, proof: pf.slice(0, 120) });
       if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_url: pf, proof_kind: pk, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null, proof_url: pf, proof_kind: pk, proof_at: t.proof_at || new Date().toISOString() }); }
     if (p[2] === 'approve' || p[2] === 'reject') {

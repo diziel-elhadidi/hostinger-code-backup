@@ -36,7 +36,7 @@ function addLog(u, id, b, bad) {
   if (KINDS.indexOf(kind) < 0) throw bad('نوع التواصل يجب أن يكون واحد من: ' + KINDS.join(' · '));
   const result = clean(b.result, 300), note = clean(b.note, 600), nextStep = clean(b.next_step, 400);
   const nextAt = clean(b.next_at, 40);
-  if (nextAt && !DATE.test(nextAt.slice(0, 10))) throw bad('الموعد الجاي لازم يكون تاريخ بالشكل 2026-12-31');
+  if (nextAt && !DATE.test(nextAt.slice(0, 10))) throw bad('الموعد الجاي يجب أن يكون تاريخ بالشكل 2026-12-31');
   if (!result && !note) throw bad('اكتب نتيجة التواصل أو ملاحظة');
   const at = now();
   const ins = D.db.prepare('INSERT INTO followup_log(followup_id,at,by_user,kind,result,note,next_at,next_step) VALUES(?,?,?,?,?,?,?,?)').run(+id, at, String(u && u.username || ''), kind, result, note, nextAt || null, nextStep || null);

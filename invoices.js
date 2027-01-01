@@ -1064,14 +1064,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     return true;
   }
   if (method === 'POST' && p[1] && p[2] === 'issue' && p[1] !== 'from-op') {
-    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل بس');
+    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل فقط');
     const b = await readBody(req);
     try { send(res, 200, Object.assign({ ok: true }, issueDraft({ opCode: decodeURIComponent(p[1]), dueDays: b && b.due_days, user: u, notes: b && b.notes }))); }
     catch (e) { if (e.status) { send(res, e.status, { error: e.message, code: e.credit ? 'CREDIT_LIMIT' : undefined, credit: e.credit }); return true; } throw e; }
     return true;
   }
   if (method === 'POST' && p[1] === 'from-op') {
-    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل بس');
+    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل فقط');
     const b = await readBody(req);
     const opCode = String((b && b.op_code) || '').trim();
     if (!opCode) throw bad('op_code مطلوب');
@@ -1086,7 +1086,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     return true;
   }
   if (p[1] && p[2] === 'print' && method === 'GET') {
-    if (!canSee(u)) throw forbid('طباعة الفاتورة للمحاسب والإدارة والتشغيل بس');
+    if (!canSee(u)) throw forbid('طباعة الفاتورة للمحاسب والإدارة والتشغيل فقط');
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
     // 2026-12-17 (قرار محمد): الوعاء غير محدد = لا طباعة — الفاتورة لا تخرج بضريبة بلا وعاء معروف

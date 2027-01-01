@@ -244,7 +244,7 @@ function create(opts) {
     out.from_place = input.from_place !== undefined ? s(input.from_place, 120) : b.from_place;
     out.to_place = input.to_place !== undefined ? s(input.to_place, 120) : b.to_place;
     if (!out.from_place || !out.to_place) { const e = new Error('اكتب المسار: مكان التحميل ومكان التسليم'); e.status = 400; throw e; }
-    if (norm(out.from_place) === norm(out.to_place)) { const e = new Error('مكان التحميل ومكان التسليم لازم يكونوا مختلفين'); e.status = 400; throw e; }
+    if (norm(out.from_place) === norm(out.to_place)) { const e = new Error('مكان التحميل ومكان التسليم يجب أن يكونوا مختلفين'); e.status = 400; throw e; }
     out.name = input.name !== undefined ? s(input.name, 80) : (b.name || (out.from_place + ' ← ' + out.to_place).slice(0, 80));
     out.cargo_type = input.cargo_type !== undefined ? s(input.cargo_type, 80) : (b.cargo_type || '');
     out.cargo = input.cargo !== undefined ? s(input.cargo, 120) : (b.cargo || '');

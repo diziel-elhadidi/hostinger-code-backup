@@ -3341,7 +3341,7 @@ async function route(ctx) {
         // UJ-CLIENT-06 (2026-12-22): آخر ميعاد تسليم — نفس تحقق مسار الإنشاء بالظبط (الشاشتين بيجمعوه)
         if (patch.deliver_by != null) { const _db = String(patch.deliver_by).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); patch.deliver_by = _db; }
         if (!patch.price_reason && (patch.tons != null || patch.unit_price != null)) patch.price_reason = 'تعديل العميل للطلب قبل الموافقة';   // سجل التفاوض: سبب التعديل من العميل نفسه
-        if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.');
+        if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم يجب أن يكونوا مختلفين.');
         if (patch.tons != null && !(Number(patch.tons) > 0)) throw bad('الوزن لازم يكون أكبر من صفر.');
         if (patch.ins_type != null && !['insured', 'uninsured'].includes(String(patch.ins_type))) delete patch.ins_type;
         if (patch.truck_type != null) require('./clienttrucktypes').assertClientTruckType(patch.truck_type, bad);   // CLIENT-TRUCK-TYPES-SERVER-GUARD — التعديل برضه
@@ -3822,7 +3822,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
-        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات تحتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw forbid('العربية دي مش على حسابك — مصروفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح

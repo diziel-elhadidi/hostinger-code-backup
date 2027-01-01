@@ -489,7 +489,7 @@ async function route(ctx) {
   if (!u) throw forbid('سجّل الدخول');
   // 2026-12-15 (main، مراجعة): بوابة الدور على الراوتر نفسه. التجاوز وحده يأخذ أدواره الأوسع من داخل فرعه.
   const isOverrideReq = method === 'POST' && (p[1] === 'override' || p[1] === 'driver-weight');
-  if (!isOverrideReq && !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
+  if (!isOverrideReq && !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي فقط');
   const D = require('./db'); ensureSchema(D.db);
   /* 2026-12-15 (main، قرار محمد): تجاوز إداري مكتوب بيقفل مرحلة ناقصة.
      مش استثناء صامت: سبب ≥٢٠ حرف + مين وافق + الدور + الوقت + صف في stage_overrides + سطر تدقيق،
@@ -548,7 +548,7 @@ async function route(ctx) {
   }
 
   if (method === 'POST' && p[1] === 'activate') {
-    if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي فقط');
     const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim().toUpperCase(); if (!code) throw bad('اكتب كود الرحلة');
     // 2026-12-15 (main): التفعيل اليدوي لنقلة بعينها استثناء صريح لقرار «القديمة تفضل زي ما هي» —
     // يلزم سبب مكتوب وسطر تدقيق، لا زر عادي يُضغط بالخطأ.

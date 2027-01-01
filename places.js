@@ -215,7 +215,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, km: +pair.km, source: 'table' }), true;
     }
     const pa = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(a), pb = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(b);
-    if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين لازم يكون لهم إحداثيات على الخريطة');
+    if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين يجب أن يكون لهم إحداثيات على الخريطة');
     const g = await require('./geo').roadKm(+pa.lat, +pa.lng, +pb.lat, +pb.lng);
     if (!g || g.kind !== 'road') throw bad('محرك التوجيه لا يرجع مسافة طريق للنقطتين الآن. سجّل المسافة يدويًا — لن تُحسب بالخط المستقيم.');
     D.tx(() => {

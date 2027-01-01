@@ -2798,7 +2798,7 @@ async function pageOwnerAccounts(main) {
   const canWrite = isOwner || OWNER_ACC_WRITE.indexOf(role) >= 0;
   if (!canRead) {
     main.append(h('div', { class: 'head' }, h('h2', {}, 'حسابات الملاك')),
-      h('p', { class: 'err' }, 'حسابات مالك السيارة للمالية والإدارة العليا بس.'));
+      h('p', { class: 'err' }, 'حسابات مالك السيارة للمالية والإدارة العليا فقط.'));
     return;
   }
   const filterIn = h('input', { type: 'text', placeholder: 'كود مالك السيارة (اختياري)', style: 'min-width:200px', dir: 'ltr' });
@@ -10626,7 +10626,7 @@ async function pageAutomation(main) {
       h('p', { class: 'muted' }, 'يصل الإيميل إلى المستخدمين الذين لديهم إيميل في صفحة المستخدمين، وإلى حسابات العملاء التي لها إيميل.'));
     if (admin) box.append(h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('button', { class: 'btn ghost', onclick: form }, 'تعديل'),
       h('button', { class: 'btn ghost', onclick: async () => { const to = await askText('ابعت إيميل التجربة على:', ''); if (to == null) return; try { await api('automation-mail/test', { method: 'POST', body: { to: to.trim() } }); toast(tr('إيميل التجربة اتبعت')); } catch (e) { toast(tr(e.message), true); } } }, 'إيميل تجربة'),
-      h('button', { class: 'btn ghost', onclick: async () => { if (!await askConfirm(tr('مسح إعدادات الإيميل؟ الرسايل هتوصل إشعار بس.'), tr('مسح'), true)) return; await api('automation-mail', { method: 'DELETE' }); route(); } }, 'مسح')));
+      h('button', { class: 'btn ghost', onclick: async () => { if (!await askConfirm(tr('مسح إعدادات الإيميل؟ الرسايل هتوصل إشعار فقط.'), tr('مسح'), true)) return; await api('automation-mail', { method: 'DELETE' }); route(); } }, 'مسح')));
     return box;
   };
   const logPanel = () => h('div', { class: 'panel' }, h('h4', {}, 'سجل التشغيل'), d.log.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, thd(['الوقت', 'القاعدة', 'النتيجة', 'التفاصيل']),
@@ -19594,7 +19594,7 @@ async function portalWallet() {
     try {
       await api('portal/wallet/refund', { method: 'POST', body: { amount: Number(rAmount.value), reason: rReason.value, idem: 'r' + Date.now() + Math.random().toString(36).slice(2, 8) } });
       rAmount.value = ''; rReason.value = '';
-      toast('طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات'); await draw();
+      toast('طلب الاسترجاع اتسجل — يحتاج اعتماد الحسابات'); await draw();
     } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     refBtn.disabled = false;
   };
