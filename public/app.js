@@ -11851,10 +11851,16 @@ function portalAccountsBox(p) {
     const nm = h('input', { value: p.contact || p.name }), err = h('div', { class: 'err' });
     // UJ-PARTY-EMAIL: البريد لازم في الـbody — من غيره مستحيل يتبعت للطرف بيانات دخوله
     const em = h('input', { type: 'email', dir: 'ltr', value: p.email || '', placeholder: 'name@example.com' }), pr = h('div', { class: 'chks' }, permBoxes({ owner: true, accounts: false, driver_phone: true, map: true, request: true, approve_truck: true, fleet: true }));
-    modal(trf('حساب دخول جديد — {v}', { v: p.name }), h('div', {}, h('p', { class: 'muted' }, 'هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.'), h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
-      h('div', { class: 'field' }, h('label', {}, 'البريد الإلكتروني للطرف'), em),
-      h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm),
-      [h('button', { class: 'btn', onclick: async () => { const mail = String(em.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)) { err.textContent = 'اكتب بريد صحيح للطرف قبل إنشاء الحساب'; em.focus(); return; } try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, email: mail, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إنشاء الحساب')], 560);
+    // MODAL-ARGS-FAMILY (٢ يناير ٢٠٢٧): نفس عيلة «مصروف طريق» — النداء كان بيبعت الحقول كوسائط متتالية
+    //   لـ`modal(title, body, actions, width, opts)`، فحقل البريد بقى «الأزرار» وحقل الاسم بقى «العرض»
+    //   والقايمة `[زرار إنشاء الحساب]` اتلغت ⇒ **مفيش زرار إنشاء** والمودال مش بيتقفل صح.
+    //   بقى جسم واحد فيه كل الحقول والخطأ، والأزرار قايمة، والعرض ٦٢٠.
+    modal(trf('حساب دخول جديد — {v}', { v: p.name }),
+      h('div', {}, h('p', { class: 'muted' }, 'هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.'),
+        h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm),
+        h('div', { class: 'field' }, h('label', {}, 'البريد الإلكتروني للطرف'), em),
+        h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
+      [h('button', { class: 'btn', onclick: async () => { const mail = String(em.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)) { err.textContent = 'اكتب بريد صحيح للطرف قبل إنشاء الحساب'; em.focus(); return; } try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, email: mail, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إنشاء الحساب')], 620);
   };
   const put = async (a, body, done) => { try { const r = await api('portal-accounts/' + a.id, { method: 'PUT', body }); if (done) toast(done); if (r.password) showCreds(r, false); refresh(); } catch (e) { fail(e); refresh(); } };
   async function refresh() {
