@@ -257,7 +257,7 @@ CREATE TABLE IF NOT EXISTS bol_payments (
   note           TEXT,
   created_by     TEXT NOT NULL,
   created_at     TEXT NOT NULL
-, fee REAL);
+, fee REAL, ledger_code TEXT, voided_at TEXT, voided_by TEXT, void_reason TEXT);
 CREATE TABLE IF NOT EXISTS bol_signatures (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   bol_id INTEGER NOT NULL REFERENCES bols(id),
@@ -1480,7 +1480,8 @@ CREATE TABLE IF NOT EXISTS "ledger" (
   "review_note" TEXT,
   "stage" INTEGER,
   "correction_note" TEXT,
-  "corrects_month" TEXT
+  "corrects_month" TEXT,
+  "source_ref" TEXT
 );
 CREATE TABLE IF NOT EXISTS legal_accept (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,

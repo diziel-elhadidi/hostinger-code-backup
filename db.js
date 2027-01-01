@@ -1586,6 +1586,9 @@ require('./demomode')(module.exports);
 // قفل حق صاحب العربية (owner_payables) وحجز العمولة (commission_holds): لو فشلوا، الإقلاع يفشل.
 try { require('./ownerlock').ensure(); require('./commissionhold').ensure(); }
 catch (e) { console.error('MIGRATION FAILED owner_payables/commission_holds: ' + e.message); throw e; }
+// PAY-LEDGER-LINK (١ يناير ٢٠٢٧): ربط ثابت بين دفعة bol_payments وقيدها في الليدجر (source_ref = 'PAY:<id>').
+//   البوابة كانت بتجمع قيود الليدجر وbol_payments فبتعدّ الدفعة مرتين. إضافة عمود فقط، محكومة بـPRAGMA.
+try { if (!db.prepare('PRAGMA table_info(ledger)').all().some((c) => c.name === 'source_ref')) db.exec('ALTER TABLE ledger ADD COLUMN source_ref TEXT'); } catch (e) { }
 // 2026-12-19 (أمر main): فرق الأعمدة بين schema.sql وdb.js — 37 جدول، 314 عمود. إضافة فقط، محكومة بـPRAGMA table_info.
 // السبب: db.js بيبني 72 جدول من 409، فقاعدة جديدة بتطلع ناقصة أعمدة الكود بيلبس فيها (users 36 · trucks 23 · supplier_quotes 21).
 try {
