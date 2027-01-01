@@ -2708,6 +2708,10 @@ async function route(ctx) {
           if (fl == null || fg == null) throw bad('حدد نقطة التحميل على الخريطة — إجبارية.');
           if (tl == null || tg == null) throw bad('حدد نقطة التسليم على الخريطة — إجبارية.');
           b.from_lat = fl; b.from_lng = fg; b.to_lat = tl; b.to_lng = tg;
+          // TRUCK-JARAR-DEST (قرار محمد ١ يناير ٢٠٢٧ — «تسعير الجرار زي التريلا بس فيه اماكن بتمنعه
+          // منها السودان والخليج»): القيد كله في truckroutes.js — مكان واحد، ممنوع تكرار الشرط هنا.
+          // بيتنادى بعد تثبيت الإحداثيات عشان الوجهة تتقرا من النقطة الأول، والنص الحر fallback.
+          require('./truckroutes').assertTruckAllowedOnDest(b.truck_type, b, bad);
           try { const rk = await require('./geo').roadKm(fl, fg, tl, tg); if (rk) { b.distance_km = rk.km; b.distance_kind = rk.kind; } } catch (e) {}   // 2026-12-07: مسافة الطريق بتتسجل على الطلب
           // وصف الشاحنة (truck_desc) اتنقل للمرحلة 2 (تليجرام 67324154 + 67327543): هنا اختياري ولو اتبعت بيتراجع طوله بس
           const td = String(b.truck_desc || '').trim();
