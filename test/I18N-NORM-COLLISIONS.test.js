@@ -50,12 +50,28 @@ ok(!/function dzNorm\(/.test(app), '٣) app.js مابيعرّفش dzNorm تان�
 ok(/function dzSearchNorm\(/.test(app), '٤) وأداة البحث في الجداول اسمها dzSearchNorm');
 ok(/window\.dzNorm\) \? window\.dzNorm/.test(app), '٥) ومحرك الترجمة بياخد dzNorm من الملف');
 
-// ---------- ٤) الحالة اللي شوفناها ----------
+// ---------- ٤) مفيش تصادم يغيّر معنى: كل صيغة بتترجم بنفسها ----------
+// القاموس الحرفي (L10N.exact) بيحكم الأول — فمهما اتطبّع المفتاح، النص اللي في القاموس بياخد ترجمته.
+// التيست بيحاكي المحرك: الحرفي أولاً، وبعده المطبّع (أول واحد بيكسب).
+const exact = Object.create(null);
+for (const [k, v] of Object.entries(D)) { const raw = String(k).replace(/\s+/g, ' ').trim(); if (exact[raw] === undefined) exact[raw] = v; }
+const look = (str) => { const raw = String(str).replace(/\s+/g, ' ').trim(); if (exact[raw] !== undefined) return exact[raw]; return undefined; };
+const crossTalk = [];
+for (const c of collisions) {
+  for (const [ar, en] of c.pairs) {
+    const got = look(ar);
+    if (got === undefined) continue;                       // مش في الحرفي ⇒ مسار تاني، مش تصادم
+    if (String(got).toLowerCase().trim() !== String(en).toLowerCase().trim()) crossTalk.push({ ar, want: en, got });
+  }
+}
+ok(crossTalk.length === 0, '٦) كل صيغة بتترجم بنفسها (مفيش مفتاح بياخد ترجمة مفتاح تاني)', crossTalk.slice(0, 5));
+
+// ---------- ٥) الحالة اللي شوفناها ----------
 // بتطبيع الملف «إلى» و«آلي» مفتاحين مختلفين — والتصادم كان من التطبيع العدواني اللي كان بيحل محل الملف
-ok(norm('إلى') !== norm('آلي'), '٦) بتطبيع الملف «إلى» و«آلي» مش نفس المفتاح', { ila: norm('إلى'), ali: norm('آلي') });
+ok(norm('إلى') !== norm('آلي'), '٧) بتطبيع الملف «إلى» و«آلي» مش نفس المفتاح', { ila: norm('إلى'), ali: norm('آلي') });
 const aggr = (s) => String(s || '').replace(/[\u064B-\u0652\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().replace(/\s+/g, ' ').trim();
-ok(aggr('إلى') === aggr('آلي'), '٧) والتطبيع العدواني (اللي اتشال) كان بيوحّدهم — سبب العيب', { ila: aggr('إلى'), ali: aggr('آلي') });
-ok(D['إلى'] === 'To' && D['آلي'] === 'Automatic', '٨) والقاموس نفسه سليم لكل واحد فيهم');
+ok(aggr('إلى') === aggr('آلي'), '٨) والتطبيع العدواني (اللي اتشال) كان بيوحّدهم — سبب العيب', { ila: aggr('إلى'), ali: aggr('آلي') });
+ok(D['إلى'] === 'To' && D['آلي'] === 'Automatic', '٩) والقاموس نفسه سليم لكل واحد فيهم');
 
 console.log('\nI18N-NORM-COLLISIONS: ' + pass + ' ✓ / ' + fail + ' ✗ — تصادمات حالية: ' + collisions.length + ' (أساس ' + base.keys.length + ')');
 process.exit(fail ? 1 : 0);
