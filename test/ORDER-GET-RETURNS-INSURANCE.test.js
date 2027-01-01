@@ -20,23 +20,23 @@ try {
   for (const kind of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) H.ins('attachments', { entity: 'parties', ref_code: 'ORDINS-CO', kind, name: 'a.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: D.now(), created_by: 'qa', review: 'معتمد', review_at: D.now(), status: 'معتمد' });
   const ck = H.sess(H.user('ordins_client', 'portal', { party: 'ORDINS-CO', perms: JSON.stringify({ owner: true }) }));
 
-  const mk = async (ins, cv) => {
-    const r = await H.call('POST', '/api/portal/requests', { cookie: ck, body: Object.assign({}, BASE, { ins_type: ins, cargo_value: cv }) });
-    const j = J(r) || {};
-    if (!j.code) console.log('DEBUG post ' + ins + '/' + cv + ' ⇒ ' + r.status + ' ' + String(r.body).slice(0, 240));
-    return j.code || '';
+  // الفيكستشر بيحط الطلب في القاعدة مباشرة (مش POST) — عشان بوابات الإنشاء (موافقة السعر/الائتمان/الشروط)
+  // بتختلف بين الفروع ومش موضوع الفحص. اللي بنقيسه هنا: **رد الـGET** فيه التأمين وقيمة البضاعة.
+  const mk = async (ins, cv, code) => {
+    H.ins('offers', { code, client: 'ORDINS-CO', date: '2027-01-01', client_price: 10000, currency: 'EGP', c_cur: 'EGP', status: 'مقبول', tons: 3, calc: 'بالوزن (طن)', unit: 'طن', cargo: 'بضائع عامة', ins_type: ins, cargo_value: cv });
+    return code;
   };
   const get = async (code) => J(await H.call('GET', '/api/portal/requests/' + encodeURIComponent(code), { cookie: ck })) || {};
 
   // ---------- ١) مؤمّن + قيمة بضاعة: لازم يرجعوا في الرد ----------
-  const c1 = await mk('insured', 250000);
+  const c1 = await mk('insured', 250000, 'ORD-INS-1');
   ok(!!c1, '١) الطلب اتعمل', c1);
   const v1 = await get(c1);
   ok(v1.insurance_type === 'insured', '٢) الرد فيه insurance_type = insured (مش غايب ومش null)', JSON.stringify(v1.insurance_type));
   ok(Number(v1.cargo_value) === 250000, '٣) الرد فيه cargo_value = 250000', JSON.stringify(v1.cargo_value));
 
   // ---------- ٢) غير مؤمّن: القيمة بترجع زي ما هي، مش بتتحول لمؤمّن ----------
-  const c2 = await mk('uninsured', 40000);
+  const c2 = await mk('uninsured', 40000, 'ORD-INS-2');
   const v2 = await get(c2);
   ok(v2.insurance_type === 'uninsured', '٤) طلب uninsured بيرجع uninsured', JSON.stringify(v2.insurance_type));
   ok(Number(v2.cargo_value) === 40000, '٥) قيمة البضاعة مختلفة بترجع صح (مش قيمة ثابتة)', JSON.stringify(v2.cargo_value));
