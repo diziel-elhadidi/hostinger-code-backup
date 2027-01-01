@@ -24,9 +24,11 @@ t('٤) رسالة السيرفر بتتعرض زي ما هي', /تعذر جلب 
 const m = src.match(/const wizWeightTons = \(\) => \{[\s\S]*?return isKg \? Math\.round\(\(n \/ 1000\) \* 1000\) \/ 1000 : n;\n  \};/);
 t('٥) دالة الوزن موجودة', !!m);
 if (m) {
-  const f = new Function('unitSel', 'domV', 'tons', 'weightIn', 'return (' + m[0].replace(/^const wizWeightTons = /, '').replace(/;$/, '') + ')');
+  // KG-PRICE-BODY: الدالة بقت بتقرا بـ_pickVal (آخر حقل فيه قيمة) — لازم تبقى في نطاق التشغيل
+  const f = new Function('unitSel', 'domV', 'tons', 'weightIn', '_pickVal', 'wizModel', 'document', 'return (' + m[0].replace(/^const wizWeightTons = /, '').replace(/;$/, '') + ')');
   const dv = (nm, el) => String((el && el.value) || '');
-  const run = (unit, wv, tv2) => f({ value: unit }, dv, { value: tv2 || '' }, { value: wv || '' })();
+  const pk = (el) => String((el && el.value) || '');
+  const run = (unit, wv, tv2) => f({ value: unit }, dv, { value: tv2 || '' }, { value: wv || '' }, pk, {}, undefined)();
   t('٦) Kilogram · 1500 ⇒ ١.٥ طن', run('Kilogram', '1500') === 1.5, String(run('Kilogram', '1500')));
   t('٧) كيلو · 1500 ⇒ ١.٥ طن', run('كيلو', '1500') === 1.5, String(run('كيلو', '1500')));
   t('٨) Ton · 20 ⇒ ٢٠', run('Ton', '', '20') === 20, String(run('Ton', '', '20')));
