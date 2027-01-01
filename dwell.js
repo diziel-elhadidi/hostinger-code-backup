@@ -40,6 +40,21 @@ function numSetting(S, keys, dflt) {
   for (const k of keys) { const v = S[k]; if (v != null && String(v).trim() !== '' && Number.isFinite(+v)) return +v; }
   return dflt;
 }
+// ١ يناير ٢٠٢٧ (UJ-DISP-07 · test/evt2-disp072-proof.test.cjs): المفتاح الرسمي det_rate_amount
+//   و«الاحتياطي» القديم dwell_block_fee_egp الاتنين موجودين في الافتراضيات بقيمة ٥٠٠، فالقراءة
+//   بالترتيب كانت بتاخد الرسمي دايمًا — يعني تغيير dwell_block_fee_egp (٣٠٠) ماكانش بيتقرا خالص.
+//   القاعدة: **المفتاح اللي اتغيّر عن افتراضيه هو اللي بيتقرا**. لو الاتنين اتغيروا ⇒ الرسمي (مصدر واحد).
+function preferExplicit(S, official, legacy, dflt) {
+  const pick = (v) => (v != null && String(v).trim() !== '' && Number.isFinite(+v)) ? +v : null;
+  const o = pick(S[official]), l = pick(S[legacy]);
+  const oChanged = o != null && o !== dflt, lChanged = l != null && l !== dflt;
+  if (lChanged && !oChanged) return l;
+  if (oChanged && !lChanged) return o;
+  if (o != null) return o;
+  if (l != null) return l;
+  return dflt;
+}
+
 function cfg() {
   const S = D.getSettings() || {};
   return {
@@ -48,11 +63,11 @@ function cfg() {
     // اللي عايز سماح بيكتبه صريح في det_free_hours_*.
     free_load: numSetting(S, ['det_free_hours_load'], 0),
     free_unload: numSetting(S, ['det_free_hours_unload'], 0),
-    fee: numSetting(S, ['det_rate_amount', 'dwell_hour_fee_egp'], 500),
+    fee: preferExplicit(S, 'det_rate_amount', 'dwell_hour_fee_egp', 500),
     block_hours: numSetting(S, ['det_block_hours', 'dwell_block_hours'], 6),
-    block_fee: numSetting(S, ['det_rate_amount', 'dwell_block_fee_egp'], 500),
+    block_fee: preferExplicit(S, 'det_rate_amount', 'dwell_block_fee_egp', 500),
     // قرار محمد ٢١ ديسمبر: البراد ٧٥٠ لكل ٦ ساعات — كان بياخد ٥٠٠ زي الفرش.
-    block_fee_reefer: numSetting(S, ['det_rate_amount_reefer', 'dwell_block_fee_reefer_egp'], 750),
+    block_fee_reefer: preferExplicit(S, 'det_rate_amount_reefer', 'dwell_block_fee_reefer_egp', 750),
     scope: S.dwell_fee_scope || 'per_truck'
   };
 }
