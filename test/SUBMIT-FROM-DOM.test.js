@@ -26,5 +26,11 @@ for (const k of ['from_place', 'to_place', 'cargo']) t('١٠) ' + k + ' عنده
   const wiz = a < 0 ? '' : src.slice(a, b); const left = (wiz.match(/w\.[a-z_0-9]+\.value/g) || []).length;
   t('١١) المعالج كله: مفيش قراءة مقفولة w.X.value (' + left + ')', left === 0); })();
 
+// domV معرّفة جوه requestForm بس — أي استخدام بره = ReferenceError وقت التشغيل (وقع البوابة مرة)
+(() => { const a = src.indexOf('const requestForm = async'); const b = a < 0 ? -1 : src.indexOf('\n};', a);
+  let outside = 0; const re = /domV\(/g; let m;
+  while ((m = re.exec(src))) { if (!(m.index > a && m.index < b)) outside++; }
+  t('١٢) مفيش domV بره requestForm (' + outside + ')', outside === 0); })();
+
 console.log('\nSUBMIT-FROM-DOM: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);
