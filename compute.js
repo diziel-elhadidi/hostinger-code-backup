@@ -182,10 +182,13 @@ function creditNoteLedgerRows() {
     try { require('./creditnotes').ensure(); } catch (e2) { try { require('./procsafe').note('credit_notes ensure: ' + String((e2 && e2.message) || e2)); } catch (e3) { require('./procsafe').note('swallowed_read', e3, { where: 'compute.js:180' }); } }
     try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
     catch (e4) {
-      // أي فشل تاني (عمود ناقص مثلًا): الدفتر مايتكسرش، بس الفشل **بيتسجل بصوت** في procsafe — مش بلع.
+      // ١ يناير ٢٠٢٧ (قرار محمد عبر main): لو قراية الإشعارات الدائنة فشلت، **الدفتر يقف** —
+      // ممنوع الدفتر يطلع بأرقام ناقصة في السكوت. قبل كده كان بيرجع قايمة فاضية ودفتر اليومية
+      // بيكمّل من غير الإشعارات، فالعميل يشوف رصيد مش مطابق.
       _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e4 && e4.message) || e4 || '').slice(0, 120) };
       try { require('./procsafe').note('credit_notes: ' + _cnSkipped.message); } catch (e5) { require('./procsafe').note('swallowed_read', e5, { where: 'compute.js:185' }); }
-      return out;
+      const err = new Error('دفتر اليومية واقف: قراية الإشعارات الدائنة فشلت (' + _cnSkipped.message + '). الأرقام مش هتطلع ناقصة من غير الإشعارات.');
+      err.code = 'CREDIT_NOTES_UNREADABLE'; err.cause = e4; throw err;
     }
   }
   for (const n of rows) {
@@ -263,7 +266,13 @@ function computeAll(opts) {
 
   // UJ-CP-6.1 (2026-12-22): الإشعارات الدائنة بتدخل عرض الدفتر كسطور سالب — من غير كتابة في جدول ledger.
   // المنطق في creditNoteLedgerRows() عشان التيستات تستخدم نفس الدالة مش نسخة منها.
-  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:227' }); /* الجدول لسه مش موجود */ }
+  // ١ يناير ٢٠٢٧ (قرار محمد عبر main): ممنوع بلع فشل الإشعارات الدائنة هنا — كان بيرجّع دفتر ناقص بصمت.
+  // الجدول الغايب بيتعمل في creditNoteLedgerRows بنفسه؛ أي فشل بعده = الدفتر يقف بالرسالة.
+  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); }
+  catch (e) {
+    if (e && e.code === 'CREDIT_NOTES_UNREADABLE') throw e;
+    require('./procsafe').note('swallowed_read', e, { where: 'compute.js:227' });
+  }
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية

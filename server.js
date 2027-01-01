@@ -3210,6 +3210,7 @@ async function apiInner(req, res, url) {
   if (await RC.route(ctx)) return;   // h53: ترشيح الشاحنات (قراءة بس)
   if (await require("./paytransfer").route(ctx)) return;   // قناة التحويل: بنكي / إنستاباي / فودافون كاش (مقفولة بالفلاج عن العملاء)
   if (await require('./uploads').route(ctx)) return;   // 2026-12-15: عقد الرفع الموحّد — حدود + تحقق بالبصمة
+  if (await require('./ownertruck').route(ctx)) return;   // UJ-AQO-1: المالك بيسجّل عربيته بنفسه — POST portal/my-trucks (قبل بوابة البوابة عشان المسار يوصله)
   if (await PT.route(ctx)) return;
   // WP-09 (UJ-LOAD-37): التحويلة — طلب/تسعير/اعتماد قبل ما الوجهة تتغير
   if (await require('./tripdiversion').route(ctx)) return;
