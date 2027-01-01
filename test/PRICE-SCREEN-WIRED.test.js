@@ -37,6 +37,7 @@ function setup(opts) {
   const api = async (u, o) => {
     calls.push({ u, o });
     if (u.indexOf('price-history') > 0) return { history: [{ price: 8000, at: '2027-01-01', by: 'qa.ops', note: 'عرض أول' }], price: 8000 };
+    if (u.indexOf('orderflow/stage/') === 0) return opts.stage || {};
     if (u.indexOf('orderflow/price/') === 0) { if (opts.priceErr) { const e = new Error(opts.priceErr); e.status = opts.priceErrStatus || 409; throw e; } return { ok: true, price: 9000, status: 'قيد التسعير' }; }
     return {};
   };
@@ -111,7 +112,29 @@ const unitOf = (x) => x.el.querySelector('select');
   btnOf(E).click(); await wait(60);
   ok(E.el.textContent.indexOf('مستندات العميل') >= 0, '(١٥) خطأ ٤٠٩ بيظهر بنص السيرفر', E.el.textContent.slice(-200));
 
-  // (٩) سجل الأسعار في نفس الشاشة
+  // (٩) السببين المختلفين — «مش موزّع» غير «حاجز مستندات»
+  const F = setup({ stage: { stage: 'sales', sales_emp: '', docs: { state: 'ناقص' } } });
+  await wait(60);
+  ok(F.el.textContent.indexOf('مش موزّع على مبيعات') >= 0 && F.el.textContent.indexOf('وزّعه من طابور توزيع المبيعات') >= 0, '(١٧) مش موزّع ⇒ بيقول وزّعه، ومش بيقول حاجة عن المستندات', F.el.textContent.slice(-200));
+  ok(btnOf(F).disabled === true, '(١٧ب) والزرار معطّل بالسبب ده');
+  ok(F.el.textContent.indexOf('حاجز مستندات') < 0, '(١٧ج) وما بيخلطش السببين');
+
+  const G = setup({ stage: { stage: 'docs', sales_emp: 'e1', docs: { state: 'ناقص', why: 'بطاقة ضريبية' } } });
+  await wait(60);
+  ok(G.el.textContent.indexOf('حاجز مستندات') >= 0 && G.el.textContent.indexOf('الطلب نفسه ماشي عادي') >= 0, '(١٨) حاجز مستندات ⇒ بيقول الطلب ماشي والسعر بس مستني', G.el.textContent.slice(-240));
+  const link = G.el.querySelector('a[href="#/clientdocs"]');
+  ok(!!link, '(١٨ب) وفيه لينك يوديه على مستندات العملاء');
+  ok(G.el.textContent.indexOf('بطاقة ضريبية') >= 0, '(١٨ج) وسبب المستند من السيرفر ظاهر');
+  ok(btnOf(G).disabled === true, '(١٨د) والزرار معطّل بالسبب ده');
+
+  const H = setup({ stage: { stage: 'pricing', sales_emp: 'e1', docs: { state: 'معتمد' } } });
+  inputOf(H).value = '9000'; whyOf(H).value = 'سعر السوق للخط';
+  inputOf(H).dispatchEvent(new H.window.Event('input', { bubbles: true }));
+  whyOf(H).dispatchEvent(new H.window.Event('input', { bubbles: true }));
+  await wait(60);
+  ok(btnOf(H).disabled === false && H.el.textContent.indexOf('حاجز') < 0 && H.el.textContent.indexOf('مش موزّع') < 0, '(١٩) موزّع ومستنداته معتمدة ⇒ مفيش حاجز والزرار شغال');
+
+  // (١٠) سجل الأسعار في نفس الشاشة
   ok(A.el.textContent.indexOf('سجل الأسعار') >= 0 && A.el.textContent.indexOf('عرض أول') >= 0, '(١٦) سجل الأسعار ظاهر في نفس الشاشة');
  } catch (e) { fails++; console.log('✗ الاعتماد الناقص: ' + String((e && e.message) || e)); }
   console.log('');

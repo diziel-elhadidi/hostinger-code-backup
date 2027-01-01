@@ -12041,6 +12041,10 @@ function pricePanel(row) {
   const hint = h('div', { class: 'muted', style: 'font-size:12px;margin-top:6px' });
   const margin = h('div', { style: 'font-size:12px;margin-top:6px' });
   const hist = h('div', { style: 'margin-top:8px;font-size:12px' });
+  // السببين اللي بيمنعوا السعر مختلفين في التصرف، فلازم يتشرحوا مختلفين:
+  //   «مش موزّع على مبيعات» = محدش مسك الطلب ⇒ وزّعه.   «حاجز مستندات» = الطلب ماشي، بس السعر النهائي مقفول.
+  const block = h('div', { style: 'display:none;margin-top:6px;font-size:12px' });
+  let blockedBy = null;
   const btn = h('button', { class: 'btn gold sm' }, 'سعّر');
   const showMargin = (r) => {
     const pr = Number(r && r.price), c = Number(r && r.exp_cost);
@@ -12050,6 +12054,8 @@ function pricePanel(row) {
     margin.textContent = 'السعر: ' + money(pr) + ' · تكلفة المالك: ' + money(c) + ' · الهامش: ' + money(pr - c);
   };
   const gate = () => {
+    if (blockedBy === 'sales') return 'وزّع الطلب على مبيعات الأول — مفيش تسعير قبل التوزيع';
+    if (blockedBy === 'docs') return 'وثائق العميل لسه ما اعتمدتش — السعر النهائي مقفول لحد الاعتماد (الطلب نفسه ماشي عادي)';
     if (!(Number(price.value) > 0)) return 'اكتب سعر أكبر من صفر';
     if (!String(unit.value || '').trim()) return 'حدد وحدة الحساب (طن / كيلو / عربية) قبل التسعير';
     if (String(why.value || '').trim().length < 5) return 'سبب التسعير لازم ٥ حروف على الأقل — بيتسجل في التدقيق';
@@ -12081,11 +12087,31 @@ function pricePanel(row) {
       msg.style.display = 'block';
     } finally { sync(); }
   };
-  showMargin(row); sync(); loadHist();
+  // قراءة الحالة من السيرفر (قراءة بس، مفيش أي كتابة) — عشان السبب يظهر **قبل** الضغط
+  const checkStage = async () => {
+    try {
+      const st = await api('orderflow/stage/' + encodeURIComponent(row.code));
+      if (!st || !st.stage) return;
+      const emp = String(st.sales_emp || row.sales_emp || '').trim();
+      const ds = String((st.docs && st.docs.state) || '');
+      if (!emp) {
+        blockedBy = 'sales'; block.style.display = 'block';
+        block.replaceChildren(h('b', { style: 'color:var(--warn-fg,#a15c00)' }, 'الطلب لسه مش موزّع على مبيعات'),
+          h('div', { class: 'muted' }, 'مفيش تسعير قبل التوزيع — ده ترتيب شغل مش بوابة مستندات. وزّعه من طابور توزيع المبيعات، وبعدها السعر هيتحدد من هنا.'));
+      } else if (ds && ds !== 'معتمد') {
+        blockedBy = 'docs'; block.style.display = 'block';
+        block.replaceChildren(h('b', { style: 'color:var(--warn-fg,#a15c00)' }, 'حاجز مستندات — الطلب نفسه ماشي عادي'),
+          h('div', { class: 'muted' }, 'السعر النهائي مش هيتحدد قبل ما وثائق العميل تتعتمد (' + String((st.docs && (st.docs.why || ds)) || ds) + '). ده مش رفض للطلب — بس السعر بيستنى الاعتماد.'),
+          h('a', { href: '#/clientdocs', class: 'btn ghost sm', style: 'margin-top:4px;display:inline-block' }, 'افتح مستندات العملاء'));
+      } else { blockedBy = null; block.style.display = 'none'; }
+    } catch (e) { /* القراءة فشلت: الشاشة تفضل شغالة والسيرفر هو الحكم */ }
+    sync();
+  };
+  showMargin(row); sync(); loadHist(); checkStage();
   return h('div', { class: 'panel dz-price', style: 'flex-basis:100%;margin:8px 0 0;padding:10px 12px' },
     h('b', { style: 'display:block;margin-bottom:6px' }, 'تسعير الطلب ' + String(row.code || '')),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, price, unit, why, btn),
-    hint, msg, margin, hist);
+    hint, msg, block, margin, hist);
 }
 
 function stageEventsPanel(row) {
