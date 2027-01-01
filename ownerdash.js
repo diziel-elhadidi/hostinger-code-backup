@@ -238,6 +238,18 @@ function applyTeam(action, key) {
 function route(ctx) {
   const { res, p, method, u, send, readBody, bad, forbid, nf, req } = ctx;
   if (!p || p[0] !== 'owner-room') return false;
+
+  // OWNER-ROOM-MINE (قرار main ١ يناير ٢٠٢٧): مسار منفصل لأرقام صاحب العربية.
+  // ممنوع توسيع canSee بتاع الغرفة المشتركة — أي غلط واحد فيها بيخلي صاحب عربية يشوف عربيات الناس.
+  // `is_owner` = **المالك العام (محمد)** مش صاحب العربية — الغلط ده هو أصل البند
+  //   (OWNER-MONEY-ENDPOINT-MISSING). أي كود جديد يسمّيه is_platform_owner.
+  if (p[1] === 'mine') {
+    if (method !== 'GET') { forbid('قراءة بس.'); return true; }
+    if (!u) { forbid('لازم تسجيل دخول.'); return true; }
+    send(res, 200, mine(u));
+    return true;
+  }
+
   if (!canSee(u)) { forbid('غرفة المالك للمالك والإدارة بس.'); return true; }
 
   if (p.length === 1 && method === 'GET') { send(res, 200, full()); return true; }
@@ -304,4 +316,62 @@ function route(ctx) {
   return false;
 }
 
-module.exports = { route, full, plansBlock, decisionsBlock, kpis, health, alerts, team, pulse, canSee, PHASES: P.PHASES, CLOSED: P.CLOSED, SNAP_DIR, PLANS_FILE, DECISIONS_FILE };
+
+// ---- OWNER-ROOM-MINE: أرقام عربيات المستخدم ده بس ----
+// المصدر: owner_payables (قفل حق صاحب العربية) — نسخة واحدة لكل نقلة (أحدث إصدار).
+// القيد: عربيات المستخدم من ownerTruckSet — مش دور، ومش is_owner.
+function mine(u) {
+  const empty = { trucks: [], operations: [], totals: { operations: 0, gross: 0, deductions: 0, net: 0 }, currency: null, note: null };
+  let pcode = '';
+  try { pcode = String(require('./partyroles').activeParty(u) || (u && u.party) || '').trim(); } catch (e) { pcode = String((u && u.party) || '').trim(); }
+  if (!pcode) return Object.assign({}, empty, { note: 'الحساب ده مش مربوط بطرف — مفيش عربيات ولا أرقام.' });
+  let set = new Set();
+  try { set = require('./linking').ownerTruckSet(pcode) || new Set(); } catch (e) { set = new Set(); }
+  const trucks = Array.from(set).map(String);
+  if (!trucks.length) return Object.assign({}, empty, { note: 'مفيش عربيات مربوطة بالحساب ده.' });
+
+  // أحدث إصدار لكل نقلة
+  let rows = [];
+  try {
+    rows = D.db.prepare(`SELECT p.operation, p.currency, p.supplier_price, p.deductions, p.amount, p.status, p.locked_at, p.version
+      FROM owner_payables p
+      JOIN (SELECT operation, MAX(version) v FROM owner_payables GROUP BY operation) m
+        ON m.operation = p.operation AND m.v = p.version`).all();
+  } catch (e) { rows = []; }
+
+  // النقلة → عربية. من جدول operations مباشرة (مصدر الحقيقة)، وcompute احتياطي
+  // لو الجدول مش مقروء — عشان نقلة مش معتمدة في compute تفضل ظاهرة لصاحبها.
+  const opTruck = new Map();
+  try {
+    for (const r of D.db.prepare('SELECT code, truck FROM operations').all()) opTruck.set(String(r.code), String(r.truck || ''));
+  } catch (e) { /* الجدول مش مقروء ⇒ نحاول compute */ }
+  if (!opTruck.size) {
+    try {
+      const c = require('./compute').computeAll(); const R = c.R || c;
+      for (const o of (R.operations || [])) opTruck.set(String(o.code), String(o.truck || ''));
+    } catch (e) { /* مفيش */ }
+  }
+
+  const mineRows = rows.filter((r) => trucks.includes(opTruck.get(String(r.operation))));
+  const cur = mineRows.length ? String(mineRows[0].currency || 'جنيه') : null;
+  const same = (x) => String(x || '') === String(cur || '');
+  const totals = { operations: mineRows.length, gross: 0, deductions: 0, net: 0 };
+  for (const r of mineRows) {
+    if (!same(r.currency)) continue;   // عملة واحدة في الإجمالي — خلط العملات بيكذب
+    totals.gross += Number(r.supplier_price) || 0;
+    totals.deductions += Number(r.deductions) || 0;
+    totals.net += Number(r.amount) || 0;
+  }
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  return {
+    trucks,
+    operations: mineRows.map((r) => ({ operation: r.operation, truck: opTruck.get(String(r.operation)) || null,
+      currency: r.currency, supplier_price: r2(r.supplier_price), deductions: r2(r.deductions), amount: r2(r.amount),
+      status: r.status || null, locked_at: r.locked_at || null, version: r.version || null })),
+    totals: { operations: totals.operations, gross: r2(totals.gross), deductions: r2(totals.deductions), net: r2(totals.net) },
+    currency: cur,
+    note: mineRows.length ? null : 'مفيش مستحقات مقفولة على عربياتك لحد دلوقتي.',
+  };
+}
+
+module.exports = { route, mine, full, plansBlock, decisionsBlock, kpis, health, alerts, team, pulse, canSee, PHASES: P.PHASES, CLOSED: P.CLOSED, SNAP_DIR, PLANS_FILE, DECISIONS_FILE };
