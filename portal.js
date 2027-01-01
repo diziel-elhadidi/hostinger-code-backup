@@ -933,7 +933,7 @@ function shipment(c, o, kind, perms) {
   //   «الفلوس بتاعته وحساب التأمين». القيمة من tripsplit (نفس مصدر التوزيع) — مش محسوبة هنا.
   if (kind === 'owner') {
     try {
-      const sp = require('./tripsplit').splitOf(o.code);
+      const sp = require('./tripsplit').splitOf(o);
       if (sp) s.insurance = { amount: Math.round((+sp.owner_insurance || 0) * 100) / 100, reserved: Math.round((+sp.insurance_reserved || 0) * 100) / 100, pct: +sp.insurance_pct || 0, base: sp.insurance_base || 'trip' };
     } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:shipment:insurance' }); }
   }
@@ -981,6 +981,11 @@ function shipment(c, o, kind, perms) {
     } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:890' }); /* مفيش فاتورة = مفيش تفصيل */ }
   }
   if (perms.accounts && kind === 'supplier') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });
+  // OWNER-SEES-OWN-MONEY (٢ يناير ٢٠٢٧): كائن المالك كان **مافيهوش أي رقم فلوس** — لا سعر ولا
+  //   متبقي ولا حالة سداد، لأن السعر كان بيتحط للعميل والمورد بس. قرار محمد: «المالك بيشوف
+  //   الفلوس بتاعته». الفلوس بتاعته = جانبه هو (سعر المورد = سعر العربية)، بنفس حقول المورد
+  //   بالحرف — مفيش سعر عميل ولا عمولة وكيل (دي بتتفلتر بره).
+  if (perms.accounts && kind === 'owner') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });
   if (kind === 'client' || kind === 'supplier' || kind === 'owner') { const dv = K.detView(o, kind === 'client' ? 'client' : 'supplier', !!perms.accounts && kind !== 'owner'); if (dv) s.det = dv; }
   if (kind !== 'broker') { const cv = K.calcView(o); if (cv) s.calc = cv; }
   if (kind === 'client' || kind === 'supplier') { const rv = require('./rent').partyView(o, kind, !!perms.accounts); if (rv) s.rent = rv; }   // فواتير الإيجار المعتمدة على الرحلة   // طريقة الحساب والكمية (من غير أسعار)
