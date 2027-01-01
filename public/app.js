@@ -14911,7 +14911,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!domV('from_place', w.from_place).trim()) miss.push('مكان التحميل'); if (!pts.from) miss.push('نقطة التحميل على الخريطة');
       if (needsLen() && !jumboSel.value) miss.push('طول الشاحنة');   // PH-REQMSG: الطول مطلوب بس للأنواع اللي بيفرق فيها
       if (!domV('to_place', w.to_place).trim()) miss.push('مكان التسليم'); if (!pts.to) miss.push('نقطة التسليم على الخريطة');
-      if (!(+tons.value > 0)) miss.push('الكمية المطلوبة');
+      // WEIGHT-UNIT-AWARE (١ يناير ٢٠٢٧): الوزن بيتحقق من الحقل الظاهر حسب الوحدة — `tons` للطن و`weightIn`
+      //   للوحدات التانية (كيلو/جامبو). كان بيقرا `tons` بس، فوزن ١٥٠٠ كجم = ١.٥ طن يطلع «اكتب الوزن بالطن».
+      { const _uNow = String(unitSel.value || ''), _isTon = /طن/.test(_uNow);
+        const _qty = _isTon ? +(domV('tons', tons) || 0) : +(domV('weightIn', weightIn) || +domV('tons', tons) || 0);
+        if (!(_qty > 0)) miss.push(_isTon ? 'الكمية المطلوبة' : 'الكمية المطلوبة (' + _uNow + ')'); }
       if (!String(unitSel.value || '')) miss.push('وحدة الحساب');
       else {
         const isTon = /طن/.test(String(unitSel.value));
@@ -15268,14 +15272,28 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       sec(3, REQ_STEPS[2], [['نوع النقل', domV('truck_type', w.truck_type)], ['وصف الشاحنة', domV('truck_desc2', w.truck_desc2)], ['التوقيت', modeTxt], ['طريقة الدفع', domV('pay_method', w.pay_method)], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && domV('notes', w.notes)]]),
       termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
+  // FORM-PRESERVED-ON-RENDER (١ يناير ٢٠٢٧): أي إعادة رسم كانت بتبني الحقول من الأول، فقيم الخطوة الحالية
+  //   تضيع (الفورم «بيتقفل ويضيع» بعد رسالة تحقق أو تغيير وحدة). الحل: نقرا كل الحقول من الـDOM قبل
+  //   إعادة البناء ونرجّعها بعده — مش نعتمد على snapshot ثابتة بتتنسى مع كل حقل جديد.
+  const _captureFields = () => { const o = {}; try {
+    for (const el of document.querySelectorAll('[name]')) { const k = el.name; if (!k) continue;
+      if (el.type === 'checkbox') o[k] = !!el.checked; else if (el.value !== undefined) o[k] = String(el.value == null ? '' : el.value); }
+  } catch (e) { } return o; };
+  const _restoreFields = (o) => { try { for (const k of Object.keys(o || {})) {
+    const el = document.querySelector('[name="' + k + '"]'); if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!o[k];
+    else if (!String(el.value == null ? '' : el.value).trim()) { try { el.value = o[k]; } catch (e2) { } }
+  } } catch (e) { } };
   const render = () => {
+    const _keep = _captureFields();   // القيم قبل أي إعادة بناء
     wiz1Restore();   // WIZ-STEP1-ONE-SOURCE: القيم اللي العميل كتبها ترجع قبل أي إعادة بناء
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
     const t = modalEl.querySelector('h3'); const _si = Math.min(Math.max(1, Number(step) || 1), REQ_STEPS.length); if (t) t.textContent = REQ_STEPS.length < 2 ? tr('طلب نقل جديد') : trf('طلب نقل جديد — {step} ({n} من {m})', { step: tr(REQ_STEPS[_si - 1]), n: ARN(_si), m: ARN(REQ_STEPS.length) });   // WIZ-TITLE-STEP-RANGE: step بيوصل ٧ بعد الإرسال ⇒ العنوان كان بيطلع «{step} (٧ من ٦)»
     err.textContent = '';
     if (badge) badge.textContent = trf('طلب رقم {code} • {status}', { code: draftCode, status: draftStatus || tr('مسودة') });
     if (step === 6) stepReview.replaceChildren(...reviewNodes());
-    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), activePane(step), err].filter(Boolean));   // CLIENT-WHATSAPP-EXIT-01 (قرار محمد ١ يناير ٢٠٢٧): زرار «أكمل على واتساب» اتشال من مودال الطلب — الطلب يبدأ ويتكمل جوه التطبيق
+    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), activePane(step), err].filter(Boolean));
+    _restoreFields(_keep);   // FORM-PRESERVED-ON-RENDER: القيم ترجع بعد البناء   // CLIENT-WHATSAPP-EXIT-01 (قرار محمد ١ يناير ٢٠٢٧): زرار «أكمل على واتساب» اتشال من مودال الطلب — الطلب يبدأ ويتكمل جوه التطبيق
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
     if (!hintTried) { hintTried = true; loadHint(); }
     // PRICE-HINT-REFRESH: الأماكن/الحمولة بتتغير بعد أول رسم — السعر بيتحسب تاني بدل ما يفضل «نجهّز…»
