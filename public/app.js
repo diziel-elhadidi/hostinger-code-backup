@@ -8616,7 +8616,9 @@ async function pageSalesQuote(main, code) {
   const [m, q0, parties, leadsAll] = await Promise.all([api('sales-quotes/meta'), isNew ? null : api('sales-quotes/' + encodeURIComponent(code)), load('parties').catch(() => []), S.meta.entities.leads ? load('leads').catch(() => []) : []]);
   const clients = (parties || []).filter(p => String(p.type || '').startsWith('عميل')); const leads = (leadsAll || []).filter(l => !l.client);   // الفرصة اللي اتحوّلت لعميل بتظهر كعميل
   const tSub = (t, v) => t.replace('{validity}', `${v} يومًا`);
-  const q = q0 || { brand: 'SNT', status: 'مسودة', client: null, lead: null, info: { basis: 'للرحلة' }, client_name: '', client_en: '', attn: '', date: todayISO(), validity: 15, cover1: 'خدمات النقل', cover2: 'الثقيل لمنتجاتكم', lead_text: '', letter: m.letter, note: 'جميع الأسعار بالجنيه المصري للرحلة الواحدة.', subtitle: '', terms: m.def_terms.map(i => tSub(m.terms[i], 15)), lines: [{ from: '', to: '', truck: '', price: null }], can_edit: m.can_write };
+  // OFFER-DEFAULT-BRAND-DIZEL (١ يناير ٢٠٢٧): الافتراضي كان 'SNT' — عرض السعر بيطلع باسم غلط للعميل.
+  //   الاسم اللاتيني المعتمد Diziel. (الحارس BRAND-LATIN-SPELLING على فرع البراند.)
+  const q = q0 || { brand: 'Diziel', status: 'مسودة', client: null, lead: null, info: { basis: 'للرحلة' }, client_name: '', client_en: '', attn: '', date: todayISO(), validity: 15, cover1: 'خدمات النقل', cover2: 'الثقيل لمنتجاتكم', lead_text: '', letter: m.letter, note: 'جميع الأسعار بالجنيه المصري للرحلة الواحدة.', subtitle: '', terms: m.def_terms.map(i => tSub(m.terms[i], 15)), lines: [{ from: '', to: '', truck: '', price: null }], can_edit: m.can_write };
   if (isNew && pre) { const c = pre.get('client') && clients.find(x => x.code === pre.get('client')), l = pre.get('lead') && leads.find(x => x.code === pre.get('lead')); if (c) { q.client = c.code; q.client_name = c.name; } else if (l) { q.lead = l.code; q.client_name = l.name; } }
   q.info = Object.assign({ basis: 'للرحلة' }, q.info || {});
   const ro = !q.can_edit || q.status !== 'مسودة'; let dirty = false;
