@@ -17682,7 +17682,11 @@ function drvPhotoSlotsBox(t) {
       msg.textContent = trf('جاري رفع {n}…', { n: label });
       try {
         const up = await fileToUpload(f);
-        await api('driver/stage-event', { method: 'POST', body: { trip_code: t.code, stage: 'load_end', kind: 'photo', slot, client_event_id: 'web-' + Date.now() + '-' + slot, captured_at: new Date().toISOString(), payload: { name: up.name, data: up.data } } });
+        // DRIVER-PHOTO-TWO-PATHS-SILENT (٢ يناير ٢٠٢٧): السيرفر بيقرا الخانة من `payload.slot` (driver-stage-events.js:324)
+        //   وبيطلب `action` من قايمة الأفعال (driver-stage-events.js:263). النداء كان بيبعت `slot` في جذر الجسم
+        //   ومن غير `action`، فالسيرفر يرد «نوع الصورة غير معروف» أو «فعل غير معروف» — الصورة تتحسب مرفوعة في
+        //   الشاشة ومافيش سلوت متسجل، وبوابة «تم التحميل» تقف على PHOTOS_REQUIRED للأبد.
+        await api('driver/stage-event', { method: 'POST', body: { trip_code: t.code, stage: 'load_end', kind: 'photo', action: 'ok', client_event_id: 'web-' + Date.now() + '-' + slot, captured_at: new Date().toISOString(), payload: { slot, name: up.name, data: up.data } } });
         drvSlotDone[t.code + '|' + slot] = 1; drvStageRefusal = null; toast('اترفع ' + label); driverApp();
       } catch (e) { drvStageRefusal = { op: String(t.code || ''), code: String((e && e.data && e.data.code) || ''), msg: String((e && e.message) || e), missing: (e && e.data && e.data.missing_slots) || null }; msg.textContent = dzSilent(e) ? '' : tr(e.message); driverApp(); }
       finally { try { inp.value = ''; } catch (e) { } }
