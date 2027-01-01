@@ -20839,5 +20839,10 @@ window.I18N_EN={
   "يحتاج إجراءً (":"Needs an action (",
   "يحتاج مراجعة":"needs review",
   "يوجد مستند ناقص":"A document is missing",
-  "— يحتاج موافقة.":"— needs approval."
+  "— يحتاج موافقة.":"— needs approval.",
+  "الحد الأدنى للمبلغ":"Minimum amount",
+  "كلمة سر النسخة يجب أن تكون {} حرف على الأقل.":"The backup passphrase must be at least {} characters.",
+  "بيانات الرخصة ناقصة ({}) — كمّلها قبل الاعتماد.":"Licence data is incomplete ({}) — complete it before approval.",
+  "فقط.":"only.",
+  "اختر مرة أخرى":"Choose again"
 };

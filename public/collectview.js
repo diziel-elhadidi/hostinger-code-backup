@@ -137,7 +137,7 @@
     };
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' },
       h('h4', {}, 'قاعدة إيقاف الخدمة'),
-      h('div', { class: 'col-row' }, h('span', {}, 'الوضع'), mode, h('span', {}, 'أيام التأخر'), days, h('span', {}, 'أقل مبلغ'), minAmt, save),
+      h('div', { class: 'col-row' }, h('span', {}, 'الوضع'), mode, h('span', {}, 'أيام التأخر'), days, h('span', {}, 'الحد الأدنى للمبلغ'), minAmt, save),
       msg,
       h('p', { class: 'muted', style: 'margin-top:6px' }, 'العميل بيتوقف لما يبقى عليه متأخر ≥ المبلغ ده، وأقدم فاتورة متأخرة ≥ الأيام دي. في وضع «منع» إنشاء شغل جديد للعميل بيترفض، والاستثناء لمسؤول مالي بسبب مكتوب وبيتسجل باسمه. التوقف بيرفع لوحده أول ما يتحصّل.')));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'العملاء'),

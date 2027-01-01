@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 96191,
+   "ui": 96247,
    "enum": 1
   },
   "counts": {
-   "total": 21056,
+   "total": 21062,
    "error": 2099,
-   "ui": 17978,
+   "ui": 17983,
    "enum": 181
   }
  },
@@ -104875,6 +104875,35 @@
   "ui.96187": {
    "ar": "— يحتاج موافقة.",
    "en": "— needs approval.",
+   "src": "ui"
+  },
+  "ui.95215": {
+   "ar": "مسجّل",
+   "en": "Registered"
+  },
+  "ui.96188": {
+   "ar": "الحد الأدنى للمبلغ",
+   "en": "Minimum amount",
+   "src": "ui"
+  },
+  "ui.96189": {
+   "ar": "كلمة سر النسخة يجب أن تكون {} حرف على الأقل.",
+   "en": "The backup passphrase must be at least {} characters.",
+   "src": "ui"
+  },
+  "ui.96190": {
+   "ar": "بيانات الرخصة ناقصة ({}) — كمّلها قبل الاعتماد.",
+   "en": "Licence data is incomplete ({}) — complete it before approval.",
+   "src": "ui"
+  },
+  "ui.96191": {
+   "ar": "فقط.",
+   "en": "only.",
+   "src": "ui"
+  },
+  "ui.96192": {
+   "ar": "اختر مرة أخرى",
+   "en": "Choose again",
    "src": "ui"
   }
  }

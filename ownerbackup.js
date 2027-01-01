@@ -18,7 +18,7 @@ function create(D, opts) {
   const o = opts || {};
   const pw = String(o.passphrase == null ? '' : o.passphrase);
   if (!pw) return { ok: false, error: 'النسخة من غير كلمة سر ممنوعة. اكتب كلمة سر قوية (12 حرف على الأقل).' };
-  if (pw.length < MIN_PW) return { ok: false, error: 'كلمة سر النسخة لازم ' + MIN_PW + ' حرف على الأقل.' };
+  if (pw.length < MIN_PW) return { ok: false, error: 'كلمة سر النسخة يجب أن تكون {} حرف على الأقل.'.replace('{}', String(MIN_PW)) };   // ١ يناير ٢٠٢٧: قالب واحد بمكان متغيّر بدل اللزق (تحويل الفصحى — instinct/msa-0101)
   const BX = o.backupx || require('./backupx');
   let raw;
   try { raw = BX.scrubbed(); } catch (e) { return { ok: false, error: 'تعذر تجهيز لقطة القاعدة: ' + String(e.message).slice(0, 80) }; }
