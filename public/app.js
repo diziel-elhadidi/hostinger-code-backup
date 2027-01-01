@@ -2233,7 +2233,7 @@ async function pageTruckMaint(main) {
   const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
   const truckTypeBare = () => {
     const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
-    const fallback = String(domV("truck_type", w.truck_type) || "");   // SUBMIT-FROM-DOM
+    const fallback = String((w.truck_type && w.truck_type.value) || "");
     const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
     return TRUCK_TYPE_ALIAS[t] || t;
   };
@@ -10048,7 +10048,7 @@ function expTransferDialog(r, b2, redraw) {
   const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
   const truckTypeBare = () => {
     const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
-    const fallback = String(domV("truck_type", w.truck_type) || "");   // SUBMIT-FROM-DOM
+    const fallback = String((w.truck_type && w.truck_type.value) || "");
     const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
     return TRUCK_TYPE_ALIAS[t] || t;
   };
