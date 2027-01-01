@@ -28,7 +28,7 @@ try { DR = require(SRC); } catch (e) { console.log('✗ تحميل depositreceip
 
 db.exec("CREATE TABLE parties(code TEXT PRIMARY KEY, name TEXT)");
 db.prepare("INSERT INTO parties(code,name) VALUES('CL-1','شركة النور')").run();
-db.exec("CREATE TABLE ledger(code TEXT PRIMARY KEY, date TEXT, type TEXT, party TEXT, operation TEXT, net REAL, currency TEXT, method TEXT, ref_no TEXT, void TEXT, review TEXT, is_test INTEGER DEFAULT 0)");
+db.exec("CREATE TABLE ledger(code TEXT PRIMARY KEY, date TEXT, type TEXT, party TEXT, operation TEXT, net REAL, currency TEXT, method TEXT, ref_no TEXT, notes TEXT, void TEXT, review TEXT, is_test INTEGER DEFAULT 0)");
 const addL = (code, extra) => db.prepare('INSERT INTO ledger(code,date,type,party,operation,net,currency,method,ref_no,void,review,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(code, '2026-12-20', (extra && extra.type) || 'تحصيل من عميل', 'CL-1', 'OP-1', (extra && extra.net) != null ? extra.net : 1000, 'جنيه', 'نقدي', null, (extra && extra.void) || null, (extra && extra.review) || 'معتمد', 0);
 addL('REC-1');
@@ -75,7 +75,11 @@ ok(r1.status === 'صادرة' && r1.method === 'نقدي', '١) الحالة و�
   ok(!t, '٦) الإلغاء نجح', t && t.message);
   ok(DR.view(r1.code).status === 'ملغاة' && DR.view(r1.code).void_reason === 'اتسجل على التحصيل الغلط', '٦) الحالة والسبب');
   ok(DR.view(r1.code) !== null, '٦) الإيصال لسه موجود (بطلان مش حذف)');
-  ok(DR.list({}).totals.amount === 200, '٦) الملغى برّه الإجمالي', String(DR.list({}).totals.amount)); }
+  ok(DR.list({}).totals.amount === 200, '٦) الملغى برّه الإجمالي', String(DR.list({}).totals.amount));
+  // ١ يناير ٢٠٢٧: إلغاء الإيصال بيلغي حركة التحصيل نفسها في الدفتر (كان بيسيبها حية)
+  const _l = db.prepare('SELECT void, notes FROM ledger WHERE code=?').get('REC-1');
+  ok(_l && String(_l.void || '') === 'نعم', '٦) قيد التحصيل اتلغى مع الإيصال', JSON.stringify(_l));
+  ok(_l && /— ملغى: /.test(String(_l.notes || '')), '٦) سبب الإلغاء اتكتب على القيد', _l && _l.notes); }
 
 // ٧) مستند مش حركة فلوس: مفيش أي كتابة على ledger ولا على money_events
 { const before = db.prepare('SELECT count(*) c FROM ledger').get().c;
