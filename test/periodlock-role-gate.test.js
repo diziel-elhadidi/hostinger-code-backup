@@ -12,7 +12,8 @@ const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'periodlock.js'), 'utf8');
 
 ok(/const _canLock = SC\.top\(u\) \|\| SC\.moneyBoss\(u\)/.test(SRC), 'UJ-ACC-08-FIN-CLOSE-NO-GATE: بوابة الدور موجودة في periodlock.js (top أو moneyBoss)');
-ok(/if \(!_canLock && p\[1\] !== 'correct' && method !== 'GET'\) throw forbid\('قفل الفترات للإدارة ومدير الحسابات بس'\)/.test(SRC), 'UJ-ACC-08-FIN-CLOSE-NO-GATE: القفل والفتح ممنوعين لغير المالية والإدارة');
+// ١ يناير ٢٠٢٧ (تحويل الواجهة للفصحى — فرع instinct/msa-0101): رسالة البوابة اتحوّلت من «… بس» لـ«… فقط». التيست بيدوّر على نص الرسالة في المصدر، فاتحدّث. مفيش منطق اتغيّر.
+ok(/if \(!_canLock && p\[1\] !== 'correct' && method !== 'GET'\) throw forbid\('قفل الفترات للإدارة ومدير الحسابات فقط'\)/.test(SRC), 'UJ-ACC-08-FIN-CLOSE-NO-GATE: القفل والفتح ممنوعين لغير المالية والإدارة');
 ok(/p\[1\] === 'unlock'/.test(SRC) && /p\[1\] === 'lock'/.test(SRC), 'UJ-ACC-08-FIN-CLOSE-NO-GATE: المسارين (lock/unlock) تحت نفس البوابة');
 
 // بديل db: الاختبار عن البوابة، مش عن قاعدة البيانات
