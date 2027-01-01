@@ -19976,5 +19976,8 @@ window.I18N_EN={
   "البوليصة: إزاي تتسلم؟":"Waybill: how is it delivered?",
   "ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)":"Your reply on the price (accept / suggest a price / request pricing from owners)",
   "ردّك على السعر":"Your reply on the price",
-  "هل فيه تفويض للحمولة":"Is there a permit for the load?"
+  "هل فيه تفويض للحمولة":"Is there a permit for the load?",
+  "ورقية من العميل — توصيلها بعمولة":"Paper from the client — delivered for a fee",
+  "تسليم واتساب":"Delivered on WhatsApp",
+  "توقيع إلكتروني مجاني":"Free electronic signature"
 };

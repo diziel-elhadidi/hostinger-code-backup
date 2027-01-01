@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94506,
+   "ui": 94509,
    "enum": 1
   },
   "counts": {
-   "total": 20171,
+   "total": 20174,
    "error": 2099,
-   "ui": 17635,
+   "ui": 17638,
    "enum": 181
   }
  },
@@ -100992,6 +100992,21 @@
   "ui.94505": {
    "ar": "هل فيه تفويض للحمولة",
    "en": "Is there a permit for the load?",
+   "src": "ui"
+  },
+  "ui.94506": {
+   "ar": "ورقية من العميل — توصيلها بعمولة",
+   "en": "Paper from the client — delivered for a fee",
+   "src": "ui"
+  },
+  "ui.94507": {
+   "ar": "تسليم واتساب",
+   "en": "Delivered on WhatsApp",
+   "src": "ui"
+  },
+  "ui.94508": {
+   "ar": "توقيع إلكتروني مجاني",
+   "en": "Free electronic signature",
    "src": "ui"
   }
  }

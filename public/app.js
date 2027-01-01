@@ -13871,6 +13871,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   بس لما «مؤمن»، فالعميل كان بيكمّل كل الخطوات وياخد ٤٠٠ في الآخر. الحكم هنا واحد للخطوتين.
   const reqDeclaredValueMissing = (raw) => !(Number(String(raw == null ? '' : raw).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660)) > 0);
   const sel = (opts, ph) => h('select', {}, h('option', { value: '' }, ph || '—'), opts.map(o => h('option', { value: o }, o)));
+  // SEL-TR-LABEL (١ يناير ٢٠٢٧): القيمة المتخزنة تفضل عربي زي ما هي (ممنوع تتغير)، والمعروض يترجم.
+  const selTr = (opts, ph) => h('select', {}, h('option', { value: '' }, tr(ph || '—')), opts.map((o) => h('option', { value: o }, tr(o))));
   const mode = sel(['حجز الآن', 'حجز مسبق'], '—');   /* PH-REQMSG */
   err.style.whiteSpace = 'pre-line';   // PH-REQMSG: سطر مستقل لشروط المركبة
   const modePicked = () => !!mode.value || !!wiz1.mode || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
@@ -13961,7 +13963,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const loadHint = async () => {
     priceHint = null; priceMsg.textContent = 'نجهّز السعر الاسترشادي…'; paintPrice();
-    const f0 = (w.from_place && w.from_place.value || '').trim(), t0 = (w.to_place && w.to_place.value || '').trim(), tv = +tons.value;
+    // PRICE-HINT-REFRESH (١ يناير ٢٠٢٧): القراءة من الـDOM بالاسم (زي domVal) — الحقول المرئية بتتبني من جديد،
+    //   فالمتغيّر المقفول عليه بيفضل فاضي والسعر مايظهرش رغم إن الأماكن والحمولة مكتوبين.
+    const _dv = (nm, el) => { try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last && last.value) return String(last.value); } catch (e) { } return String((el && el.value) || ''); };
+    const f0 = _dv('from_place', w.from_place).trim(), t0 = _dv('to_place', w.to_place).trim(), tv = +(_dv('tons', tons) || 0);
     if (!f0 || !t0 || !(tv > 0)) { priceMsg.textContent = 'السعر الاسترشادي يظهر بعد ما تحدد مكان التحميل والتسليم وتكتب الحمولة.'; paintPrice(); return; }
     try {
       let choices = {};
@@ -14560,7 +14565,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const papersReq = () => !(PORTAL && PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.unload_papers_required === false);   // 2026-12-07: إجباري حسب إعداد unload_papers_required
   // UJ-ORDER-13 (288): البوليصة بتتسلم بتلات طرق — القيم ثوابت من مفردات poldeliv، مش نصوص حرة
   const PAPERS_PAPER = 'ورقية من العميل — توصيلها بعمولة', PAPERS_WA = 'تسليم واتساب', PAPERS_ESIGN = 'توقيع إلكتروني مجاني';
-  const unloadPapersSel = sel([PAPERS_PAPER, PAPERS_WA, PAPERS_ESIGN], '— اختار —');   /* UJ-POLDELIV-VOCAB: نفس مفردات poldeliv — التحويل في السيرفر شبكة أمان مش الطريق الأساسي */   // 2026-12-07 (قرار محمد): العميل يختار ورق ولا واتساب وتوقيع إلكتروني
+  const unloadPapersSel = selTr([PAPERS_PAPER, PAPERS_WA, PAPERS_ESIGN], '— اختار —');   // SEL-TR-LABEL: القيمة عربي والمعروض إنجليزي   /* UJ-POLDELIV-VOCAB: نفس مفردات poldeliv — التحويل في السيرفر شبكة أمان مش الطريق الأساسي */   // 2026-12-07 (قرار محمد): العميل يختار ورق ولا واتساب وتوقيع إلكتروني
   const papersNote = h('div', { class: 'field full muted', style: 'display:none;font-size:13px;line-height:1.6' }, '');
   const paintPapers = () => {
     const v = String(unloadPapersSel.value || '');
@@ -15128,6 +15133,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), activePane(step), err].filter(Boolean));   // CLIENT-WHATSAPP-EXIT-01 (قرار محمد ١ يناير ٢٠٢٧): زرار «أكمل على واتساب» اتشال من مودال الطلب — الطلب يبدأ ويتكمل جوه التطبيق
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
     if (!hintTried) { hintTried = true; loadHint(); }
+    // PRICE-HINT-REFRESH: الأماكن/الحمولة بتتغير بعد أول رسم — السعر بيتحسب تاني بدل ما يفضل «نجهّز…»
+    { const _ph = () => { try { clearTimeout(window.__phT); window.__phT = setTimeout(() => { try { loadHint(); } catch (e) { } }, 700); } catch (e) { } };
+      for (const _n of ['from_place', 'to_place', 'tons']) { try { const _el = document.querySelector('[name="' + _n + '"]'); if (_el && !_el.__phBound) { _el.__phBound = true; _el.addEventListener('change', _ph); _el.addEventListener('input', _ph); } } catch (e) { } } }
     const btns = [];
     if (step > 1) btns.push(h('button', { class: 'btn ghost', onclick: back }, 'رجوع'));
     if (step < REQ_STEPS.length) btns.push(h('button', { class: 'btn', onclick: next }, step === 1 ? 'التالي' : 'التالي'));   // 2026-12-06 (قرار 67322067): زرار الخطوة 1 اسمه «أكمل الطلب»
