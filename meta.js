@@ -284,11 +284,22 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم يعمل كما هو لو سُجلت أيام لا ساعات.
 const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
+// 2027-01-01 — DEF-TRUCKTYPE-MINTONS: المطابقة كانت نص جزئي بمفتاح «ترلة»، و«تريلا» (الاسم المستخدم
+// في الفورمات والقوايم) مش بتطابقه ⇒ الحد الأدنى للفوترة (٣٠ طن) كان بيتخطى على التريلا (أثر مالي).
+// الحل: تطبيع عربي + مرادفات النوع، والمقارنة على الاسم المطبَّع (مش على النص الخام).
+const AR_NORM = (s) => String(s == null ? '' : s).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+const TRUCK_TYPE_ALIASES = { 'ترله': ['تريلا', 'تريله', 'ترلا', 'trailer'] };
 function truckMinTons(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const t = String(truckType || ''); let best = 0;
-  for (const k of Object.keys(map || {})) if (k && t.indexOf(k) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; }
+  const t = AR_NORM(truckType); let best = 0;
+  for (const k of Object.keys(map || {})) {
+    if (!k) continue;
+    const kn = AR_NORM(k);
+    const names = [kn].concat(TRUCK_TYPE_ALIASES[kn] || []).map(AR_NORM).filter(Boolean);
+    if (!names.some((n) => n && t.indexOf(n) >= 0)) continue;
+    const n = +map[k]; if (Number.isFinite(n) && n > best) best = n;
+  }
   return best;
 }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى
