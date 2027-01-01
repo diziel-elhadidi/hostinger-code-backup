@@ -11819,9 +11819,11 @@ const curLabel = (c) => isBaseCur(c) ? ((typeof L10N !== 'undefined' && L10N.lan
 // PRICE-DIVERGENCE (١ يناير ٢٠٢٧): سعر مكتوب بإيد مختلف عن سعر العرض المقبول — العرض هو الساري.
 //   المستوى من السيرفر: 'تنبيه محاسب' (أحمر) لغيره 'تحذير' (أصفر).
 // DZ-DOMV (١ يناير ٢٠٢٧): نفس فكرة domV بتاعة المعالج، متاحة لكل الشاشات — القراءة من الشاشة الحية بالاسم.
-function dzDomV(nm, el) { const ctl = (e) => (e && /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName || '')) ? e : (e && e.querySelector ? e.querySelector('input,select,textarea') : null);
-  try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last) return String(last.value == null ? '' : last.value); } catch (e) { }
-  const c = ctl(el); return String((c && c.value) || ''); }
+function dzDomV(nm, el) { const pv = (e) => { if (!e) return ''; if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName || '')) return e.value;
+    const inner = e.querySelector ? e.querySelector('input,select,textarea') : null; if (inner) return inner.value;
+    return (e.value === undefined || e.value === null) ? '' : e.value; };
+  try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last) return String(pv(last)); } catch (e) { }
+  return String(pv(el)); }
 function dzPriceDiv(x) { const d = x && x.price_divergence; if (!d || !d.message) return null;
   const red = String(d.level || '') === 'تنبيه محاسب';
   return h('div', { class: 'warn', style: 'margin-top:4px;font-weight:600;color:' + (red ? '#b3261e' : '#8a6d00') }, '⚠ ' + String(d.message)); }
@@ -13922,7 +13924,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
   // DOM-NAMED-FIELDS (١ يناير ٢٠٢٧): كل حقل بيحمل اسم مفتاحه، فالقراءة بتحصل من الشاشة الحية بالاسم
   //   مش من متغيّر مقفول على نسخة قديمة من الحقول (السبب الجذري لـ«الطلب بيتكتب فاضي»).
-  const fld = (k, label, el, full, hint) => { w[k] = el; try { const c = (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || '')) ? el : (el && el.querySelector ? el.querySelector('input,select,textarea') : null); if (c && !c.name) c.name = k; } catch (e) { } return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
+  const fld = (k, label, el, full, hint) => { w[k] = el; try { const c = (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || '')) ? el : (el && el.querySelector ? el.querySelector('input,select,textarea') : null);
+    if (c) { if (!c.name) c.name = k; } else if (el && !el.name) { el.name = k; }   // بيكر مخصص (div.value): الاسم على الغلاف
+  } catch (e) { } return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
   // REQ-DECLARED-REQ-38 (١ يناير ٢٠٢٧): القيمة المعلنة للبضاعة إجبارية على **كل** طلب — السيرفر بيرفض الطلب
   //   من غيرها (portal.js:2864: «اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب»). الفورم كان بيطلبها
   //   بس لما «مؤمن»، فالعميل كان بيكمّل كل الخطوات وياخد ٤٠٠ في الآخر. الحكم هنا واحد للخطوتين.
@@ -13967,10 +13971,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const domVal = (nm, el) => { try { const all = Array.from(document.querySelectorAll('[name="' + nm + '"]')); const vis = all.filter(function (x) { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); const pool = vis.length ? vis : all; const q = pool.length ? pool[pool.length - 1] : null; if (q && q.value) return q.value; if (el && el.value) return el.value; for (const x of pool) { if (x.value) return x.value; } } catch (e) { } return (el && el.value) || ''; };   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
   // SUBMIT-FROM-DOM (١ يناير ٢٠٢٧): الـbody كان بيتبني من المتغيّرات المقفول عليها، وبعد إعادة بناء الحقول
   //   بتفضل فاضي ⇒ الطلب يتكتب فاضي. القراءة بقت من الـDOM بالاسم (آخر عنصر)، والمتغيّر بديل.
-  const domV = (nm, el) => {   // DOM-NAMED-FIELDS: الشاشة الحية بالاسم، والمتغيّر بديل بس
-    const _ctl = (e) => (e && /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName || '')) ? e : (e && e.querySelector ? e.querySelector('input,select,textarea') : null);
-    try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last) return String(last.value == null ? '' : last.value); } catch (e) { }
-    const c = _ctl(el); return String((c && c.value) || ''); };
+  // PICKER-VALUE-SHOWN-BUT-NOT-REGISTERED (١ يناير ٢٠٢٧): البيكر المخصص (sheetPicker/chipPicker) عنصر div
+  //   بقيمة على الخاصية `.value` ومفيش جوّه input — فقراءة الحقل كانت بترجع '' والقيمة ظاهرة على الشاشة.
+  const _pickVal = (e) => { if (!e) return ''; if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName || '')) return e.value;
+    const inner = e.querySelector ? e.querySelector('input,select,textarea') : null; if (inner) return inner.value;
+    return (e.value === undefined || e.value === null) ? '' : e.value; };
+  const domV = (nm, el) => {   // الشاشة الحية بالاسم، والمتغيّر بديل بس
+    try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last) return String(_pickVal(last)); } catch (e) { }
+    return String(_pickVal(el)); };
   const isoDate = (v) => { const s0 = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s0)) { const dt0 = new Date(s0 + 'T00:00:00Z'); return (dt0.toISOString().slice(0, 10) === s0) ? s0 : ''; } const m = s0.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
   pdate.addEventListener('change', () => { if (pdate.value) dlv.min = pdate.value; });   // UI-131: التسليم مالوش قيمة أصغر من التحميل
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'اختار التاريخ — مش قبل النهاردة'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
@@ -14874,7 +14882,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       { const _cv = Number(String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660));
         if (!(_cv > 0)) miss.push('القيمة المعلنة للبضاعة'); }
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
-      if (!domV('truck_desc', w.truck_desc).trim()) miss.push('وصف الشاحنة');
+      if (!domV('truck_desc2', w.truck_desc2).trim()) miss.push('وصف الشاحنة');   // الحقل مفتاحه truck_desc2 مش truck_desc
       if (!cargoSel.size && !String((w.cargo && domV('cargo', w.cargo)) || '').trim()) miss.push('وصف البضاعة');
       if (cargoSel.has('__other') && !String((w.cargo && domV('cargo', w.cargo)) || '').trim()) miss.push('نوع البضاعة (اكتبه في خانة «أخرى»)');
       if (!domV('from_place', w.from_place).trim()) miss.push('مكان التحميل'); if (!pts.from) miss.push('نقطة التحميل على الخريطة');
@@ -14992,7 +15000,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
     add('آخر ميعاد تسليم', domVal('deliver_by', dlv));
     add('من', w.from_place && domV('from_place', w.from_place)); add('إلى', w.to_place && domV('to_place', w.to_place));
-    add('وصف الشاحنة', w.truck_desc && domV('truck_desc', w.truck_desc));
+    add('وصف الشاحنة', w.truck_desc2 && domV('truck_desc2', w.truck_desc2));
     add('البضاعة', w.cargo && domV('cargo', w.cargo)); add('الوزن (طن)', tons.value);
     // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-REVIEW-HIDES-PAYMENT): خطوة المراجعة كانت بتخفي وحدة الحساب
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
@@ -15223,7 +15231,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       sec(1, REQ_STEPS[0], [['من', domV('from_place', w.from_place)], ['إلى', domV('to_place', w.to_place)], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
       (mis.from || mis.to) ? h('div', { class: 'dz-pinwarn', role: 'alert', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }, MIS_TXT + ' — ' + [mis.from ? 'التحميل (' + mis.from + ' كم)' : '', mis.to ? 'التسليم (' + mis.to + ' كم)' : ''].filter(Boolean).join(' و ') + '. يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.') : '',
       sec(2, REQ_STEPS[1], [['العدد الكلي', tons.value + ' ' + (domV('calc', w.calc) || '')], ['عدد الشاحنات', trucks.value]]),
-      sec(3, REQ_STEPS[2], [['نوع النقل', domV('truck_type', w.truck_type)], ['وصف الشاحنة', domV('truck_desc', w.truck_desc)], ['التوقيت', modeTxt], ['طريقة الدفع', domV('pay_method', w.pay_method)], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && domV('notes', w.notes)]]),
+      sec(3, REQ_STEPS[2], [['نوع النقل', domV('truck_type', w.truck_type)], ['وصف الشاحنة', domV('truck_desc2', w.truck_desc2)], ['التوقيت', modeTxt], ['طريقة الدفع', domV('pay_method', w.pay_method)], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && domV('notes', w.notes)]]),
       termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
   const render = () => {
