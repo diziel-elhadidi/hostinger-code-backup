@@ -20,7 +20,6 @@ const DRILL_DIR_RE = /\/restore-drill(-[a-z0-9_-]+)?$/;
 const PROD_ROOTS = [
   '/home/u203575446/ops-data',
   '/home/u203575446/domains/dashboard.diziel.app/ops-data',
-  '/home/u203575446/domains/ops.diziel.app/ops-data',
 ];
 // توسيع ضيّق (main 2026-12-18): مسار تحت os.tmpdir() باسم يبدأ بـdz-test- وملف .drill — وبس.
 // 2026-12-25 (TEST-ENV-DIR-NAMING): القايمة الرسمية لأسماء مجلدات التيست. التيستات القديمة
@@ -183,7 +182,7 @@ function check(opts) {
   }
   const drill = out.dataEnv === 'drill'; out.drill = drill;
 
-  if (!out.codeEnv) out.problems.push('مكان الكود غير معروف كبيئة (ليس داخل domains/ops.diziel.app ولا test.diziel.app)');
+  if (!out.codeEnv) out.problems.push('مكان الكود غير معروف كبيئة (ليس داخل dashboard.diziel.app ولا test.diziel.app)');
   if (!out.dataEnv) out.problems.push('مجلد البيانات لا يتبع بيئة معروفة: ' + dataDir);
   if (out.codeEnv && out.dataEnv && out.codeEnv !== out.dataEnv && !drill) out.problems.push('الكود ' + out.codeEnv + ' والبيانات ' + out.dataEnv + ' — هذا بالضبط الخلط الذي نمنعه');
   if (out.appEnv && out.codeEnv && out.appEnv !== out.codeEnv && !drill) out.problems.push('APP_ENV=' + out.appEnv + ' بس الكود شغال في ' + out.codeEnv);

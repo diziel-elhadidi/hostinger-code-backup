@@ -1,34 +1,39 @@
 'use strict';
-// test/ui-190-whatsapp-number.test.js — UI-190
-//   الزرار والملاحظة بيقولوا «بيفتح واتساب»، والكود كان بيفتح mailto. اتصلح لـwa.me،
-//   بس على برود اللينك طلع `https://wa.me/` بلا رقم لأن الإعداد فاضي. الفحص ده بيثبت إن
-//   الافتراضي بقى رقم الشركة (201000192313) وإن الواجهة بتقراه من الإعدادات مش مكتوب فيها.
+// test/ui-190-whatsapp-number.test.js — UI-190 (معاد كتابته ١ يناير ٢٠٢٧)
+//   قرار محمد ١ يناير ٢٠٢٧ (رسالة 333883798): «رقم الشكاوي وفون لكبار العملاء فقط» — مفيش رقم عام.
+//   قبل كده (UI-190، ٢٩ ديسمبر) كان الافتراضي رقم الشركة 201000192313 على زرار «كلّمنا على واتساب».
+//   الفحص دلوقتي بيثبت **غياب** الرقم: مفيش افتراضي في الكود، مفيش fallback لرقم الطوارئ،
+//   وويدجت الصفحة الرئيسية مايعرضش سطر واتساب خالص لما مفيش رقم.
 const path = require('path'), fs = require('fs');
+const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const M = require(path.join(__dirname, '..', 'meta.js'));
-const URL = 'https://wa.me/201000192313';
 let ok = 0, bad = 0;
 const t = (c, l, x) => { if (c) { ok++; console.log('✓ ' + l); } else { bad++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 
-const v = M.DEFAULT_SETTINGS.contact_whatsapp_url;
-t(v === URL, 'الافتراضي contact_whatsapp_url = ' + URL, v);
-t(/^https:\/\/wa\.me\/\d{10,15}$/.test(String(v || '')), 'اللينك بصيغة wa.me + رقم');
-t(String(v || '').indexOf('201000192313') >= 0, 'رقم الشركة 201000192313 جوه اللينك');
+// ١) مفيش افتراضي رقم في الإعدادات الافتراضية
+t(M.DEFAULT_SETTINGS.contact_whatsapp_url === '', 'الافتراضي contact_whatsapp_url فاضي', M.DEFAULT_SETTINGS.contact_whatsapp_url);
+t(String(M.DEFAULT_SETTINGS.emergency_whatsapp || '') === '', 'الافتراضي emergency_whatsapp فاضي', M.DEFAULT_SETTINGS.emergency_whatsapp);
 
-const S = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-t(/contact_whatsapp_url:\s*\(S\.contact && S\.contact\.whatsapp_url\) \|\| S\.contact_whatsapp_url/.test(S), 'السيرفر بيبعت contact_whatsapp_url من الإعدادات للواجهة');
+// ٢) الرقم مش مكتوب في أي كود
+const files = ['meta.js', 'server.js', 'docprint.js', 'accountdel.js', 'landing-rfq.js', 'public/app.js', 'public/landing-widget.js'];
+for (const f of files) t(R(f).indexOf('201000192313') < 0, 'الرقم مش مكتوب في ' + f);
 
-const A = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const co = (A.match(/function coWa\(src\) \{[^\n]*\}/) || [''])[0];
-t(!!co && /contact_whatsapp_url/.test(co), 'الواجهة بتقرا contact_whatsapp_url من الإعدادات');
-t(A.indexOf('201000192313') < 0, 'الرقم مش مكتوب في الواجهة (بييجي من الإعدادات)');
+// ٣) السيرفر مابيرجعش لرقم الطوارئ كرقم عام
+const S = R('server.js');
+t(!/contact_whatsapp_url:[^\n]*emergency_whatsapp/.test(S), 'contact_whatsapp_url مابياخدش رقم الطوارئ بديل');
+t(/contact_whatsapp_url: \(S0\.contact && S0\.contact\.whatsapp_url\) \|\| S0\.contact_whatsapp_url \|\| ''/.test(S), 'data-wa بياخد رقم عام من الإعدادات بس');
 
-// ٤) الودجت العايم في الصفحة الرئيسية: كان بيبني https://wa.me/ فاضي لأن data-wa مكانش بيتحط
-const W = fs.readFileSync(path.join(__dirname, '..', 'public', 'landing-widget.js'), 'utf8');
-t(/var WA = \(SELF && SELF\.dataset && SELF\.dataset\.wa\) \|\| ''/.test(W), 'الودجت بيقرا data-wa من تاج السكريبت');
-t(/href="https:\/\/wa\.me\/' \+ WA/.test(W), 'الودجت بيبني لينك واتساب من WA');
-t(/homeBody\.replace\(\/\(<script\)\(\[\^>\]\*src="\\\/landing-widget/.test(S), 'السيرفر بيحط data-wa جوه تاج landing-widget');
-t(/data-wa="'\s*\+\s*_wa/.test(S), 'قيمة data-wa بتيجي من إعدادات الشركة');
-t(/contact_whatsapp_url \|\| S0\.emergency_whatsapp/.test(S), 'نفس مصدر الرقم في السيرفر = نفس الإعداد');
+// ٤) المستندات المطبوعة: رقم الشركة وبس
+t(/phone: S\.company_phone \|\| '',/.test(R('docprint.js')), 'المستندات: رقم الشركة وبس (مفيش بديل طوارئ)');
+
+// ٥) نص حذف الحساب: رقم الشركة وبس
+t(/const line = S\.company_phone \|\| '';/.test(R('accountdel.js')), 'نص حذف الحساب: رقم الشركة وبس');
+
+// ٦) الويدجت: مفيش رقم ⇒ مفيش سطر واتساب، ومفيش appendChild من غير حماية
+const W = R('public/landing-widget.js');
+t(/if \(WA\) \{ waLine = document\.createElement/.test(W), 'الويدجت بيعمل سطر الواتساب بس لو فيه رقم');
+t(/if \(waLine\) panel\.appendChild\(waLine\);/.test(W), 'الويدجت مايتكسرش لما مفيش رقم');
+t(!/waNumber = \(\) => \{[^\n]*return '20' \+ p;/.test(R('landing-rfq.js')), 'waNumber مابيرجعش رقم فاضي مصطنع');
 
 console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);

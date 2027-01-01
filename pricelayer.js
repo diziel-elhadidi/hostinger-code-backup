@@ -630,15 +630,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const _adminBase = +o.adminBase > 0 ? +(+o.adminBase).toFixed(2) : undefined;
   const hasAgent = +cfgOver.agent > 0 && o.hasAgent !== false;
   const owner = +cost > 0 ? +(+cost).toFixed(2) : null;
-  const B = owner != null ? null : P;                       // مفيش سعر مالك: الأساس = سعر النقل
-  const s = owner != null
-    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 })
-    : (() => {
-        // مفيش سعر مالك مسجّل: نبني من الأساس B = P بالمالك = B × نسبة المالك
-        const c = MR.cfg(cfgOver);
-        const own = +((B * c.owner)).toFixed(2);
-        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
-      })();
+  // PRICE-NO-OWNER-COST-BLOCKS (قرار محمد ١ يناير ٢٠٢٧ — رسالة 333985820 «موافق» عبر main):
+  //   مفيش تخمين لنصيب المالك. كان فيه فرع بيحسب المالك = سعر العميل × truck_pct (٠٫٨٠) لما التكلفة
+  //   مش مسجّلة — يعني ٨٠٪ من سعر العميل، وده مرفوض. دلوقتي التسعير بيترفض برسالة واضحة.
+  if (owner == null) return { ok: false, code: 'OWNER_COST_MISSING',
+    price: P, message: 'سعر المالك مش مسجل على النقلة — سجّله الأول' };
+  const s = MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
   const insReserved = ins > 0 ? ins : s.insurance_reserve;

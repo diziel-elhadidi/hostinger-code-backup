@@ -118,7 +118,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
       D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks });
       let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
-      const line = S.emergency_whatsapp || S.company_phone || S.company_whatsapp || '';
+      const line = S.company_phone || '';   // NO-PUBLIC-PHONE (قرار محمد ١ يناير ٢٠٢٧): مفيش رقم طوارئ في نص العميل
       return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'يتوقف الحذف حتى تُقفل هذه الالتزامات: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. والبيانات المالية نفسها لا تُحذف لأن القانون يُلزمنا بالاحتفاظ بها. تواصل مع التشغيل أو الحسابات لإقفال الالتزامات، ثم اطلب الحذف مرة أخرى' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
     }
     const now = D.now();

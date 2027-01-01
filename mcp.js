@@ -41,7 +41,7 @@ const epoch = () => { const v = D.getSettings().mcp_epoch; return Number.isFinit
 // ---------- مساعدات ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function origin(req) {
-  const hosts = (process.env.MCP_HOSTS || 'ops.diziel.app').split(',').map(x => x.trim()).filter(Boolean);
+  const hosts = (process.env.MCP_HOSTS || 'dashboard.diziel.app').split(',').map(x => x.trim()).filter(Boolean);
   const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase(); const bare = h.replace(/:\d+$/, '');
   if (/^(localhost|127\.0\.0\.1)$/.test(bare)) return 'http://' + h;
   return 'https://' + (hosts.includes(bare) ? bare : hosts[0]);

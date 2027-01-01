@@ -51,7 +51,7 @@ const USER_COLS = 'id,username,name,role,employee,active,party,perms,hr_officer,
 function usersOfRoles(roles) { const rs = (roles || []).filter(r => STAFF.includes(r)); if (!rs.length) return [];
   return D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role IN (${rs.map(() => '?').join(',')})`).all(...rs).map(r => SC.norm(r)); }
 const userById = (id) => { const r = D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE id=?`).get(id); return r ? SC.norm(r) : null; };
-const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
+const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://dashboard.diziel.app').replace(/\/+$/, '');
 // msgs: [{ user, title, lines, url }] → إشعار + إيميل حسب قنوات القاعدة
 async function deliver(k, channels, msgs) {
   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
