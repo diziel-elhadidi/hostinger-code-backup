@@ -2326,6 +2326,9 @@ async function route(ctx) {
         // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): اللي سجّل من غير إيميل مايعملش أول طلب قبل ما الشركة تعتمده.
         // الحارس مركزي في onboard.needsApprovalBeforeOrder (عنده إيميل ⇒ مفيش انتظار · من غير إيميل وصف التسجيل لسه بانتظار ⇒ مفيش طلب).
         { const _ne = require('./onboard').needsApprovalBeforeOrder(u); if (_ne) throw bad('حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'); }
+        // GATE-ORDER-TERMS-FIRST (قرار main ١ يناير ٢٠٢٧): الشروط قبل المستندات — العميل مايتلزمش بمستندات
+        //   قبل ما يقبل الشروط اللي بتحكمها. الشروط أخف (تشيك بوكس) من رفع مستندات، والأخف الأول.
+        { const _lg0 = firstRequestLegalGate(u); if (_lg0) return send(res, 403, _lg0), true; }
         require('./reqquote').assertClientDocs(x, bad);
         // TERMS-ACCEPT-RECORD-V1 / بند فلوس ٥: بوابة شروط الدفع على إرسال الطلب — الوضع من الإعدادات
         // (off · warn · enforce). في enforce مفيش طلب قبل قبول مسجل على الإصدار الحالي.
