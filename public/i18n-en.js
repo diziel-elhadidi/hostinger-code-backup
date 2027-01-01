@@ -19960,5 +19960,13 @@ window.I18N_EN={
   "رقم طلبك: {code}":"Your request number: {code}",
   "طلبك محفوظ ومستني اعتماد حسابك — رقم طلبك {code}":"Your request is saved and waiting for your account approval — your request number is {code}",
   "تم إرسال الطلب — رقم طلبك {code}":"Request sent — your request number is {code}",
-  "طلبك محفوظ ومستني اعتماد حسابك":"Your request is saved and waiting for your account approval"
+  "طلبك محفوظ ومستني اعتماد حسابك":"Your request is saved and waiting for your account approval",
+  "عهدة سارية على نقلة خلصت: ${o.code}":"Active custody on a finished trip: ${o.code}",
+  "حالتها «${o.status}» وفيه عهدة سارية بقيمة ${v.toLocaleString('en-US')} لسه مفتوحة على النقلة — تتقفل أو تتفسّر قبل ما الحساب يقفل":"Its status is “${o.status}” and there is an active custody worth ${v.toLocaleString('en-US')} still open on the trip — close or settle it before the account is closed",
+  "أساس مطابقة الوزن":"Weight matching basis",
+  "وحدات":"Units",
+  "«وزن» = المطابقة على الأطنان (وزن التحميل مقابل وزن التفريغ) · «وحدات» = المطابقة على عدد الوحدات. الحقل كان موجودًا في القاعدة وبيحكم حساب الفرق ومكانش له خانة في الفورم (UJ-LOAD-13).":"“Weight” = match on tons (load weight vs. unload weight) · “Units” = match on the number of units. The field existed in the database and governed the difference calculation but had no field in the form (UJ-LOAD-13).",
+  "الزيارات الميدانية":"Field visits",
+  "الزيارات الميدانية — مطلوبة قبل الاعتماد":"Field visits — required before approval",
+  "لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره. اختيارك هنا طلب للعرض — ديزل بتحدد الشروط الملزمة، والملزم بيظهر لك بعد الإرسال.":"You must set it before the request goes to pricing. The recorded schedule for individual clients: 10% deposit · 50% after loading · 40% before unloading — credit terms can change it. Your choice here is a request for an offer — Diziel sets the binding terms, which appear after you send."
 };

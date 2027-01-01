@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // APPROVAL-KEYED-ON-FREE-TEXT (١ يناير ٢٠٢٧): «موافق»/«موافق عليه» = «معتمد»
 // بيانات ناقصة (2026-12-14 — قرار محمد عبر Main): قائمة السائقين والمركبات الذين توقف تصريح الدخول بسببهم،
 // وقصد كل واحد ما ينقصه بالضبط. قراءة فقط — لا أي كتابة على أي جدول.
 const D = require('./db'); const K = require('./compute');
@@ -29,7 +30,7 @@ function build(c) {
     // FACE-REF-DEAD-READERS (٢٥ ديسمبر ٢٠٢٦): مرجع لمستند محذوف = «لا صورة وجه معتمدة» زي اللي مالوش صورة
     if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim() || !FR.alive(d.face_ref_doc)) miss.push({ key: 'face', label: 'لا صورة وجه معتمدة' });
     if (String(d.status || '').trim() === 'غير نشط') miss.push({ key: 'account', label: 'حساب موقوف' });
-    if (d.approval && d.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
+    if (d.approval && !SK.isApproved(d.approval)) miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
     if (miss.length) drivers.push({ code, name: d.name || '', phone: d.phone || '', license_exp: d.license_exp || null, national_id: nid ? ('••••••••••' + nid.slice(-4)) : null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
   }
   const trucks = [];
@@ -38,7 +39,7 @@ function build(c) {
     const miss = [];
     const he = String(k.head_exp || '').slice(0, 10);
     if (!isDate(he) || he < t) miss.push({ key: 'truck_license', label: 'ترخيص المركبة منتهٍ/غير مسجَّل' });
-    if (k.approval && k.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
+    if (k.approval && !SK.isApproved(k.approval)) miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
     if (miss.length) trucks.push({ code, plate: k.head_plate || '', type: k.type || '', head_exp: k.head_exp || null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
   }
   drivers.sort((a, b) => b.trips - a.trips || a.code.localeCompare(b.code));

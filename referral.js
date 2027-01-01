@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const D = require('./db');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // من غير أحرف متشابهة
-const PREFIX = { client: 'CLI', driver: 'DRV', supplier: 'SUP', agent: 'AGT' };
+const PREFIX = { client: 'CLI', driver: 'DRV', supplier: 'SUP', agent: 'AGT', owner: 'OWN' };   // UJ-VENDOR-02 (١ يناير ٢٠٢٧): كود المالك بقى OWN مش CLI
 const GENERIC = 'الكود غير صحيح. تأكد منه مع من أحضره، أو اتركه فارغًا.';
 const DEC_CODE = 'DEC-REF-TEMP';
 const DEC_MSG = '94196502';
@@ -131,7 +131,7 @@ function kindOf(u) {
   const role = String((u && u.role) || '');
   if (role === 'driver') return 'driver';
   if (role === 'agent') return 'agent';
-  if (u && u.party) { try { const p = D.db.prepare('SELECT type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(u.party)); if (p && String(p.type) === 'مورد') return 'supplier'; } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:75' }); } catch (x) {} } }
+  if (u && u.party) { try { const p = D.db.prepare('SELECT type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(u.party)); if (p && String(p.type) === 'مورد') return 'supplier'; if (p && /مالك/.test(String(p.type || ''))) return 'owner'; } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:75' }); } catch (x) {} } }
   return 'client';
 }
 

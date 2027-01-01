@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94490,
+   "ui": 94498,
    "enum": 1
   },
   "counts": {
-   "total": 20155,
+   "total": 20163,
    "error": 2099,
    "ui": 17627,
    "enum": 181
@@ -100921,6 +100921,38 @@
   "ui.94489": {
    "ar": "طلبك محفوظ ومستني اعتماد حسابك",
    "en": "Your request is saved and waiting for your account approval"
+  },
+  "ui.94490": {
+   "ar": "عهدة سارية على نقلة خلصت: ${o.code}",
+   "en": "Active custody on a finished trip: ${o.code}"
+  },
+  "ui.94491": {
+   "ar": "حالتها «${o.status}» وفيه عهدة سارية بقيمة ${v.toLocaleString('en-US')} لسه مفتوحة على النقلة — تتقفل أو تتفسّر قبل ما الحساب يقفل",
+   "en": "Its status is “${o.status}” and there is an active custody worth ${v.toLocaleString('en-US')} still open on the trip — close or settle it before the account is closed"
+  },
+  "ui.94492": {
+   "ar": "أساس مطابقة الوزن",
+   "en": "Weight matching basis"
+  },
+  "ui.94493": {
+   "ar": "وحدات",
+   "en": "Units"
+  },
+  "ui.94494": {
+   "ar": "«وزن» = المطابقة على الأطنان (وزن التحميل مقابل وزن التفريغ) · «وحدات» = المطابقة على عدد الوحدات. الحقل كان موجودًا في القاعدة وبيحكم حساب الفرق ومكانش له خانة في الفورم (UJ-LOAD-13).",
+   "en": "“Weight” = match on tons (load weight vs. unload weight) · “Units” = match on the number of units. The field existed in the database and governed the difference calculation but had no field in the form (UJ-LOAD-13)."
+  },
+  "ui.94495": {
+   "ar": "الزيارات الميدانية",
+   "en": "Field visits"
+  },
+  "ui.94496": {
+   "ar": "الزيارات الميدانية — مطلوبة قبل الاعتماد",
+   "en": "Field visits — required before approval"
+  },
+  "ui.94497": {
+   "ar": "لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره. اختيارك هنا طلب للعرض — ديزل بتحدد الشروط الملزمة، والملزم بيظهر لك بعد الإرسال.",
+   "en": "You must set it before the request goes to pricing. The recorded schedule for individual clients: 10% deposit · 50% after loading · 40% before unloading — credit terms can change it. Your choice here is a request for an offer — Diziel sets the binding terms, which appear after you send."
   }
  }
 }

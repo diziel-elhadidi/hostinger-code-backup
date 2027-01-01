@@ -295,22 +295,22 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم يعمل كما هو لو سُجلت أيام لا ساعات.
 const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
-// 2027-01-01 — DEF-TRUCKTYPE-MINTONS: المطابقة كانت نص جزئي بمفتاح «ترلة»، و«تريلا» (الاسم المستخدم
-// في الفورمات والقوايم) مش بتطابقه ⇒ الحد الأدنى للفوترة (٣٠ طن) كان بيتخطى على التريلا (أثر مالي).
-// الحل: تطبيع عربي + مرادفات النوع، والمقارنة على الاسم المطبَّع (مش على النص الخام).
-const AR_NORM = (s) => String(s == null ? '' : s).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
-const TRUCK_TYPE_ALIASES = { 'ترله': ['تريلا', 'تريله', 'ترلا', 'trailer'] };
+// DEF-TRUCKTYPE-MINTONS (١ يناير ٢٠٢٧): القاعدة كانت شغالة على المفتاح القديم «ترلة» بس،
+//   والأنواع المستخدمة فعلاً في الفورمات والقوايم من typecode هي «تريلا» و«تريلا ستارة»… —
+//   مفيش فيهم «ترلة»، فالحد الأدنى كان بيرجّع صفر لكل التريلات (نقلة ١٢ طن بتتحاسب على ١٢).
+//   الإصلاح مطابقة الكلمة مش القيمة: بنطبّع الطرفين (تشكيل/تطويل · أإآ→ا · ى→ي · ة→ه · الياء
+//   والهاء الأخيرة مش بتفرّق) فـ«تريلا» و«ترلة» و«ترلا» و«تريلّة» كلمة واحدة.
+//   القيم نفسها (٣٠ · ٠) زي ما هي — دي قرار محمد، مش بيتغير هنا.
+const _minNorm = (s) => String(s == null ? '' : s)
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')      // حركات وتشديد وتطويل: «تريلّة» = «تريلة»
+  .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/\s+/g, ' ').trim().toLowerCase();
+const _minWord = (s) => _minNorm(s).replace(/ي/g, '').replace(/ه(?=$| )/g, 'ا');
 function truckMinTons(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const t = AR_NORM(truckType); let best = 0;
-  for (const k of Object.keys(map || {})) {
-    if (!k) continue;
-    const kn = AR_NORM(k);
-    const names = [kn].concat(TRUCK_TYPE_ALIASES[kn] || []).map(AR_NORM).filter(Boolean);
-    if (!names.some((n) => n && t.indexOf(n) >= 0)) continue;
-    const n = +map[k]; if (Number.isFinite(n) && n > best) best = n;
-  }
+  const t = _minWord(truckType); let best = 0;
+  for (const k of Object.keys(map || {})) { const kk = _minWord(k); if (kk && t.indexOf(kk) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; } }
   return best;
 }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى
@@ -643,7 +643,7 @@ F('driver_wage','أجرة السواق (يكتبها المالك)','money',Obje
       F('spay_defer_by','اعتمد الأجل على التسوية','text',{fin:true,noform:true,nosheet:true}),
       F('has_custody','هل توجد عهدة قبل التحرك؟','select',{opts:'yes_no',def:'لا',group:'docs'}), F('custody_hint','قيمة العهدة المعلنة','money',{fin:true,group:'docs'}), F('custody_confirms','تأكيدات السائق للعهدة','textarea',{noform:true,nosheet:true,group:'docs'}),
       F('need_waybill','هل يحتاج العميل استلام البوليصة؟','select',{opts:'yes_no',def:'لا',group:'docs'}), F('paper_waybill_status','حالة البوليصة الورقية للعميل','select',{opts:['غير مطلوبة','مطلوبة','مع السائق','تم تسليمها للعميل'],def:'غير مطلوبة',filter:'select',group:'docs',edit:['admin','executive','operations','sales']}), C('waybill_status','حالة البوليصة الإلكترونية','text',Object.assign({filter:'select'},badge({'صادرة وسارية':G.ok,'مش صادرة':G.bad,'ملغاة':G.grey}))),
-      F('load_weight','وزن التحميل (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), F('unload_weight','وزن التفريغ (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), C('weight_diff','فرق الوزن (العجز)','number',{group:'docs'}),
+      F('load_weight','وزن التحميل (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), F('unload_weight','وزن التفريغ (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), F('weigh_basis','أساس مطابقة الوزن','select',{opts:['وزن','وحدات'],group:'docs',edit:['admin','executive','operations','accountant'],hint:'«وزن» = المطابقة على الأطنان (وزن التحميل مقابل وزن التفريغ) · «وحدات» = المطابقة على عدد الوحدات. الحقل كان موجودًا في القاعدة وبيحكم حساب الفرق ومكانش له خانة في الفورم (UJ-LOAD-13).'}), C('weight_diff','فرق الوزن (العجز)','number',{group:'docs'}),
       C('cash','الربح النقدي (محصّل − مسدد − مصاريف)','money',{fin:true}), C('flag','تنبيه','text',{badBad:true}), F('notes','ملاحظات','textarea'),
       // لقطة لمورد وملاك الشاحنة وقت فتح العملية (داخلية): تغيير مورد الشاحنة لاحقاً لا ينقل العمليات القديمة للمورد الجديد
       F('declared_value','القيمة المعلنة للبضاعة','money',{edit:['admin','executive','operations','sales'],update:['admin','executive','operations','sales'],hint:'BOL-DECLARED-VALUE (٣٠/١٢): القيمة اللي البوليصة بتطبعها في خانة القيمة المعلنة. بتتنقل من العرض أول مرة، وبعدها المكتب أو السيلز بيعدّلها.'}), F('supplier_snap','مالك الشاحنة وقت التنفيذ','text',{noform:true,hidden:true}), F('owner1_snap','المالك 1 وقت التنفيذ','text',{noform:true,hidden:true}), F('owner2_snap','المالك 2 وقت التنفيذ','text',{noform:true,hidden:true}), ...approvalFields(null) ],

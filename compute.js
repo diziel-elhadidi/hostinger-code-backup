@@ -1067,6 +1067,22 @@ function alerts(u, Rv) {
       add('custv:' + o.code, 'العهد', 'bad', `فرق عهدة مش صفر: النقلة ${o.code}`, `اتسوت في ${st} وفيه عهدة بقيمة ${v.toLocaleString('en-US')} لسه مش معتمدة أو ملغاة`, '#/operations/' + o.code);
     }
   }
+  // CUSTODY-OPEN-ON-DELIVERED-OP (١ يناير ٢٠٢٧): التنبيه اللي فوق بيبص على العهد اللي **مش** سارية.
+  //   الحالة المعاكسة كانت بتعدّي في السكوت: نقلة «تم التسليم» أو «مقفلة مالياً» وعهدتها **سارية**
+  //   (اتعتمدت واتدفعت) — يعني العربية خلصت والعهدة لسه مفتوحة على النقلة. تنبيه للمالية والتشغيل،
+  //   ومفيش أي تغيير في مبالغ أو قيود — قراءة ووسم بس.
+  if (M.FINANCE.includes(u.role) || mgr || ['operations', 'ops_mgr'].includes(u.role)) {
+    const _openByOp = new Map();
+    for (const x of R.custody) { if (!x.operation || !x._on) continue; const amt = N(x.amount); if (!(amt > 0)) continue;
+      _openByOp.set(x.operation, round2((_openByOp.get(x.operation) || 0) + amt)); }
+    for (const o of R.operations) {
+      if (!['تم التسليم', 'مقفلة مالياً'].includes(String(o.status || ''))) continue;
+      const v = _openByOp.get(o.code); if (!(v > 0)) continue;
+      add('custopen:' + o.code, 'العهد', 'bad', `عهدة سارية على نقلة خلصت: ${o.code}`,
+        `حالتها «${o.status}» وفيه عهدة سارية بقيمة ${v.toLocaleString('en-US')} لسه مفتوحة على النقلة — تتقفل أو تتفسّر قبل ما الحساب يقفل`,
+        '#/operations/' + o.code);
+    }
+  }
   // 2026-12-18 (بند ٣٥٣): فرق بين رقم القسم وخطته من غير تفسير مكتوب → تنبيه للقسم المسؤول وللإدارة.
   // الجدول dept_plans في meta.js (ملك وكيل النشر)؛ لو لسه مش موجود البند بيسكت — مفيش تعطيل لمسار شغال.
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {

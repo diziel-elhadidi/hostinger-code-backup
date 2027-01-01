@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // APPROVAL-KEYED-ON-FREE-TEXT (١ يناير ٢٠٢٧): «موافق»/«موافق عليه» = «معتمد»
 /* ============================================================================
    agentroom.js — غرفة الوكلاء (بند محمد 2026-12-08 عبر Main)
    ----------------------------------------------------------------------------
@@ -86,7 +87,7 @@ function rowOf(c, a, Q, money) {
   for (const s of (Q.links.get(a.code) || [])) stop.push({ kind: 'طلب ربط مستني رد المالك', code: 'LK-' + s.id, label: 'ربط مع ' + (s.party || ''), at: s.created_at, days: ageDays(s.created_at) });
   for (const s of (Q.opag.get(a.code) || [])) stop.push({ kind: 'عمولة نقلة مستنية قرار', code: s.operation, label: 'نسبة ' + (+s.pct || 0) + '%', at: s.created_at, days: ageDays(s.created_at) });
   for (const s of (Q.treq.get(a.code) || [])) stop.push({ kind: 'طلب تسجيل عربية مستني المراجعة', code: 'TR-' + s.id, label: s.truck || '', at: s.created_at, days: ageDays(s.created_at) });
-  for (const r of st.recruits.filter((x) => x.approval && x.approval !== 'معتمد')) stop.push({ kind: 'مسجّل مستني الاعتماد', code: r.code, label: r.kind + ': ' + r.name, at: r.since, days: ageDays(r.since) });
+  for (const r of st.recruits.filter((x) => x.approval && !SK.isApproved(x.approval))) stop.push({ kind: 'مسجّل مستني الاعتماد', code: r.code, label: r.kind + ': ' + r.name, at: r.since, days: ageDays(r.since) });
   stop.sort((x, y) => (y.days || 0) - (x.days || 0));
 
   const state = a.status !== ON ? 'off' : stop.length ? 'wait' : open.length ? 'on' : 'idle';

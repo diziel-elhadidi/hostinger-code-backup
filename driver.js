@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // STATUS-KEYED-ON-CODE (١ يناير ٢٠٢٧): المقارنة على معنى الحالة مش رسم حروفها
 const { clientIp } = require('./netip');
 // تطبيق السائق: السائق يدخل بحسابه (رقم موبايله) فيرى رحلته الحالية، يشارك موقعه، ويحدّث مراحل الرحلة.
 //   /api/driver/home | points | status     للسائق نفسه (role = driver). السائق يُؤخذ من الجلسة دائماً.
@@ -399,7 +400,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         // WP-13: الإقرار يتسجل في custody_acks بمكانه ووقته (مكان/وقت الوصول للتحميل لو مش مبعوتين)
         _ack = CF.recordDriverAck(o.code, { stage, note, at: _at, by_user: u.username, lat: b.lat, lng: b.lng });
         // WP-09 (TRIP-09): إقرار استلام العهدة بعد التحميل يسجّل مرحلة العهدة (٩) في سجل الرحلة
-        if (stage === 'بعد التحميل') { try { stage9 = SG.markCustody(o.code, { user: u.username, role: u.role, event_at: _at, reason: 'إقرار السائق باستلام العهدة بعد التحميل' }); } catch (e) {} } });
+        if (SK.norm(stage) === SK.norm('بعد التحميل')) { try { stage9 = SG.markCustody(o.code, { user: u.username, role: u.role, event_at: _at, reason: 'إقرار السائق باستلام العهدة بعد التحميل' }); } catch (e) {} } });
       CF.sync(o.code);
       // 2026-12-22: نفس الإقرار يتسجل في custodyack (custody_driver_ack) — الإقرار المزدوج اللي بيتحقق منه البوابة.
       // 2026-12-23 (قرار محمد): مايتسجلش غير بالنسخة والبصمة اللي جايين من شاشة النص — مش إقرار تلقائي.

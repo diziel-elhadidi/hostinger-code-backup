@@ -7,7 +7,7 @@ const $ = (s, r = document) => r.querySelector(s);
 // append / replaceChildren يتجاهلوا null و false ويفكّوا المصفوفات (بدل ما تتكتب كلمة "null" في الصفحة)
 for (const m of ['append', 'replaceChildren']) { const orig = Element.prototype[m]; Element.prototype[m] = function (...kids) { return orig.apply(this, kids.flat(Infinity).filter(k => k != null && k !== false)); }; }
 // زر عمله غير متزامن (حفظ / إرسال): الضغطة التانية لا تتنفّذ إلا بعد ما الأولى تخلص، فلا يتسجل القيد مرتين
-function guard(el, fn) { let busy = false; return function (ev) { if (busy) { ev.preventDefault(); return; } const r = fn.call(this, ev); if (r && typeof r.then === 'function') { busy = true; el.setAttribute('aria-busy', 'true'); const done = () => { busy = false; el.removeAttribute('aria-busy'); }; r.then(done, (e) => { done(); if (e && e.message && e.message !== 'سجّل الدخول') fail(e); }); } return r; }; }
+function guard(el, fn) { let busy = false; return function (ev) { if (busy) { ev.preventDefault(); return; } const r = fn.call(this, ev); if (r && typeof r.then === 'function') { busy = true; el.setAttribute('aria-busy', 'true'); const done = () => { busy = false; el.removeAttribute('aria-busy'); }; r.then(done, (e) => { done(); if (e && !authGate(e)) fail(e); }); } return r; }; }
 const TR_ATTR = new Set(['placeholder', 'title', 'aria-label', 'alt']);
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -112,6 +112,20 @@ function apiTimeoutFor(path, o) {
   if (explicit > 0) return explicit;
   return API_LONG_PATH.test(String(path || '')) ? API_LONG_TIMEOUT_MS : API_TIMEOUT_MS;
 }
+// FETCH-CAP (١ يناير ٢٠٢٧): نفس قاعدة الـservice worker — أي fetch خام لازم يبقى ورا سقف.
+//   fetch من غير AbortController ممكن يعلّق للأبد (شبكة ساقطة، سيرفر مابيردّش)، والزرار اللي مستنيه
+//   بيفضل مقفول. الدالة دي بتسقّف الطلب وبتشيل التايمر في finally، وبترمي خطأ مفهوم عند السقف.
+const FETCH_CAP_MS = 20000;
+async function fetchCapped(url, opt, ms) {
+  const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  let tid = 0;
+  if (ac) tid = setTimeout(() => { try { ac.abort(); } catch (e) { } }, Math.max(1000, +ms || FETCH_CAP_MS));
+  try { return await fetch(url, Object.assign({}, opt || {}, ac ? { signal: ac.signal } : {})); }
+  catch (e) {
+    if (e && e.name === 'AbortError') { const x = new Error('السيرفر بطيء — جرّب تاني.'); x.slow = true; throw x; }
+    throw e;
+  } finally { clearTimeout(tid); }
+}
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
@@ -149,7 +163,7 @@ async function apiRawCore(path, o = {}) {
   } catch (e) {}
   if (o.method && o.method !== 'GET') WROTE_AT = Date.now();
   let j = null; try { j = await r.json(); } catch {}
-  if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw new Error('سجّل الدخول'); }
+  if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw authError('سجّل الدخول'); }
   if (!r.ok && j && j.must2fa) { S.f2 = 1; must2faBanner(); }
   if (!r.ok && j && j.need_legal) { try { legalGate(j.pending || []); } catch (e) {} }
   if (!r.ok && j && j.need_terms_accept) { try { termsGate(j); } catch (e) {} }   // 2026-12-24 (أمر-٣٠٥): الموافقة على شروط الخدمة قبل إنشاء طلب   // 2026-12-15: بوابة الموافقة القانونية   // 2026-12-09: القوايم كانت بتفضل فاضية «0 من 0» بدل ما تقول إن الحساب محتاج تفعيل 2FA
@@ -249,6 +263,16 @@ function errMsgOf(j) {
   return (j && j.error) ? String(j.error) : '';
 }
 try { if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = errMsgOf; } catch (e) {}
+// AUTH-GATE-KEYED-ON-MESSAGE (١ يناير ٢٠٢٧): بوابة الجلسة على كود ثابت مش على نص مترجَم.
+//   authgate.js محمّل في index.html قبل الملف ده. الرسالة للعرض بس — الحكم على status/code.
+//   fallback: لو index.html قديم متخزّن في المتصفح ومحمّلش authgate.js (نشر مختلط) التطبيق مايقعش —
+//   نفس الحكم بالكود، من غير الملف المشترك.
+const authGate = (typeof dzAuth !== 'undefined' && dzAuth && dzAuth.authGate)
+  ? dzAuth.authGate
+  : function (e) { return !!(e && (Number(e.status) === 401 || String(e.code || '') === 'AUTH_REQUIRED')); };
+const authError = (typeof dzAuth !== 'undefined' && dzAuth && dzAuth.authError)
+  ? dzAuth.authError
+  : function (m) { const x = new Error(m || 'سجّل الدخول'); x.status = 401; x.code = 'AUTH_REQUIRED'; return x; };
 
 const dispName = (r) => (L10N.lang === 'en' && r && String(r.name_en || '').trim()) ? String(r.name_en).trim() : (r ? String(r.name || '') : '');
 // بند 445: أول زيارة من غير تفضيل محفوظ (PREF.lang فاضي) → اللغة تلقائية حسب لغة المتصفح. بعد أول اختيار يدوي (setLang) بيتحفظ في PREF.lang ويبقى هو الحاكم دايمًا
@@ -3273,7 +3297,7 @@ async function route() {
     else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
     // UJ-CORE-03: شريط تصدير Excel فوق أي شاشة فيها جدول
     try { const bar = exportBar(k); if (bar && main.querySelector && main.querySelector('table')) main.insertBefore(bar, main.firstChild); } catch (e2) {}
-  } catch (e) { if (e.message === 'سجّل الدخول') { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
+  } catch (e) { if (authGate(e)) { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
   const tf = S.meta && S.meta.user.twofa_info; if (tf && !tf.enabled && !tf.enforced && (tf.required === true || tf.class === 'mandatory') && !S.meta.user.is_owner && main && S.routeN && !/^#\/aihq/.test(location.hash || '')) main.prepend(h('div', { class: 'panel dz-2fa-banner', style: 'border-inline-start:4px solid #E6A700;display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', {}, tf.grace_until ? `يجب تفعيل التحقق بخطوتين قبل ${fmtDate(tf.grace_until)}. بعد هذا التاريخ سيتوقف الدخول إلى النظام حتى تفعّله.` : 'يجب تفعيل التحقق بخطوتين لمتابعة استخدام التطبيق.'), h('button', { class: 'btn gold sm', onclick: () => { location.hash = '#/my2fa'; } }, 'فعّله الآن')));
 }
 // h59: حساب المالك ما بيتقفلش بالتحقق بخطوتين، فمش بنعرض له بانر «الدخول هيتوقف»
@@ -3332,13 +3356,27 @@ const ntfTxt = () => NTF.unread > 99 ? '99+' : String(NTF.unread || '');
 function ntfBadge() { for (const el of document.querySelectorAll('.ntf-n')) { el.textContent = ntfTxt(); el.hidden = !NTF.unread; } }
 async function ntfPoll() { if (!S.meta || S.meta.user.must_change || document.hidden) return; try { const r = await fetch('/api/notify/count', { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' }); if (r.ok) { const n = (await r.json()).unread; if (NTF.seen && n > NTF.unread) truckSound(); NTF.seen = true; NTF.unread = n; ntfBadge(); } } catch {} }
 function ntfBell() { return h('button', { class: 'ntf-bell', 'aria-label': 'الإشعارات', title: 'الإشعارات', onclick: ntfOpen }, icon(IC_BELL, 21), h('span', { class: 'ntf-n', hidden: !NTF.unread }, ntfTxt())); }
-async function pushSub() { if (!pushSupported()) return null; try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch { return null; } }
+// CONSOLE-SIGNOUT-DEAD (١ يناير ٢٠٢٧): `navigator.serviceWorker.ready` مابتحلّش **أبدًا** لو مفيش Service Worker
+//   مسجّل على المتصفح — فأي `await` عليها بعلّق السطر اللي بعده للأبد. ده كان بيوقف زر «خروج» قبل ما يبعت
+//   طلب /api/logout أصلًا: صفر طلبات شبكة والجلسة فاضلة شغالة على السيرفر. السقف هنا بيحمي كل المستدعين.
+const SW_READY_MS = 800;
+async function swReady() {
+  // الملف المشترك /sw-ready.js هو المصدر الواحد للمنطق (نفس اللي صفحة الشات بتستخدمه) —
+  // والنسخة اللي تحت fallback لو الملف مش محمّل لأي سبب.
+  if (window.dzSwReady && window.dzSwReady.ready) return window.dzSwReady.ready();
+  if (!pushSupported()) return null;
+  let tid = 0;
+  try { return await Promise.race([navigator.serviceWorker.ready, new Promise((r) => { tid = setTimeout(() => r(null), SW_READY_MS); })]); }
+  catch { return null; }
+  finally { clearTimeout(tid); }   // مفيش تايمر سايب شغال بعد ما الـpromise تحل
+}
+async function pushSub() { if (!pushSupported()) return null; try { const reg = await swReady(); if (!reg) return null; return await reg.pushManager.getSubscription(); } catch { return null; } }
 // الجهاز اللي وافق على الإشعارات قبل كده بيتربط بالمستخدم الحالي أول ما يدخل
 async function pushSync() { if (!pushSupported() || Notification.permission !== 'granted') return; const sub = await pushSub(); if (sub) api('notify/subscribe', { method: 'POST', body: sub.toJSON() }).catch(() => {}); }
 async function pushEnable(key) {
   if (!pushSupported()) { toast('هذا الجهاز أو المتصفح لا يدعم إشعارات الموبايل', true); return false; }
   const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('الإشعارات مغلقة. افتحها من إعدادات المتصفح لهذا الموقع وحاول مرة أخرى.', true); return false; }
-  try { if (!key) key = (await api('notify')).push_key; const reg = await navigator.serviceWorker.ready; const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
+  try { if (!key) key = (await api('notify')).push_key; const reg = await swReady(); if (!reg) { toast('الإشعارات مش جاهزة على المتصفح ده — جرّب تحديث الصفحة.', true); return false; } const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
     await api('notify/subscribe', { method: 'POST', body: sub.toJSON() }); toast('تم تفعيل إشعارات الموبايل على هذا الجهاز'); return true; } catch (e) { toast(trf('تعذر تفعيل الإشعارات: {err}', { err: (e.message || e) }), true); return false; }
 }
 async function pushDisable() { const sub = await pushSub(); if (!sub) return; try { await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); toast('تم إيقاف إشعارات الموبايل على هذا الجهاز'); } catch (e) { fail(e); } }
@@ -5003,12 +5041,31 @@ async function pageDashboard(main) {
     b.disabled = true;
     b.replaceChildren(h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, 'جاري التحديث…'));
     loadPills().catch(() => {});
+    // DASHBOARD-REFRESH-DEAD-BUTTON (١ يناير ٢٠٢٧): الزرار كان بيستبدل نفسه spinner والصفحة بتتعاد،
+    //   ومفيش أي رجوع لو التحديث علّق (زرار «إعادة المحاولة» كان بيظهر بس لو رمى خطأ).
+    //   بقى فيه مخرج بعد سقف: الزرار يرجع «إعادة المحاولة» وسطر يقول إن التحديث بياخد وقت.
+    //   السقف مايمنعش النجاح — لو الصفحة رجعت قبله، مفيش حاجة بتظهر (الصفحة بتستبدل المحتوى).
+    let _settled = false;
+    const _slowMs = 8000;
+    const _slowTimer = setTimeout(() => {
+      if (_settled) return;
+      try {
+        b.disabled = false;
+        b.replaceChildren(document.createTextNode('إعادة المحاولة'));
+        if (S.routeN === myRoute && !main.querySelector('.dz-refresh-slow')) {
+          main.prepend(h('div', { class: 'panel dz-refresh-slow' }, h('p', { class: 'muted', style: 'margin:0' }, 'التحديث بياخد وقت أطول من المعتاد. تقدر تجرّب تاني من غير ما تستنى.')));
+        }
+      } catch (e2) { }
+    }, _slowMs);
     try {
       await pageDashboard(main);
       if (S.routeN === myRoute) { const nn = ntfNudge(); if (nn) main.prepend(nn); }
     } catch (err) {
       main.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, err.message || 'حصلت مشكلة أثناء التحديث'),
         h('button', { type: 'button', class: 'btn', onclick: () => pageDashboard(main).then(() => { const nn = ntfNudge(); if (nn) main.prepend(nn); }).catch(fail) }, 'إعادة المحاولة')));
+    } finally {
+      _settled = true; clearTimeout(_slowTimer);   // مفيش تايمر سايب شغال بعد ما التحديث يحسم
+      try { const sn = main.querySelector('.dz-refresh-slow'); if (sn && S.routeN === myRoute) sn.remove(); } catch (e3) { }
     }
   };
   const periodBox = d.period ? (() => { const P = d.period, RL = { month: 'الشهر الحالي', prev_month: 'الشهر السابق', d30: 'آخر 30 يوم', year: 'السنة', custom: 'مدى مخصص' };
@@ -5793,7 +5850,7 @@ async function pageUsers(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين')), h('p', { class: 'muted' }, 'جاري تحميل المستخدمين…'));
   let rows, E, DRV;
   try { rows = await api('users'); [E, DRV] = await Promise.all([load('employees').catch(() => []), load('drivers').catch(() => [])]); }
-  catch (e) { if (e && e.message === 'سجّل الدخول') throw e; main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المستخدمين'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
+  catch (e) { if (authGate(e)) throw e; main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المستخدمين'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
   const edit = (u) => { const un = h('input', { value: u?.username || '', disabled: !!u }), nm = h('input', { value: u?.name || '' }), rl = h('select', {}, u ? null : h('option', { value: '' }, '— اختر الدور —'), Object.entries(Object.assign({}, S.meta.roles, { driver: 'سائق (تطبيق السائق)' })).filter(([k]) => (k !== 'partner_owner' || S.meta.user.is_owner) && (!(S.meta.roles_hidden || []).includes(k) || (u && u.role === k))).map(([k, v]) => h('option', { value: k, selected: u?.role === k, disabled: (S.meta.roles_disabled || []).includes(k) }, (S.meta.roles_disabled || []).includes(k) ? v + ' — معطّل (عرض فقط)' : v)), u ? null : h('option', { value: 'driver' }, 'سائق (تطبيق السائق فقط)')), dv = h('select', {}, h('option', { value: '' }, '— اختر السائق —'), DRV.filter(x => !x.approval || x.approval === 'معتمد').map(x => h('option', { value: x.code }, `${x.code} — ${x.name}`))), pw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: u ? 'اتركه فارغاً لعدم التغيير' : '8 أحرف على الأقل' }), pwc = h('input', { type: 'password', autocomplete: 'new-password', 'data-nometer': '1', placeholder: 'تأكيد كلمة المرور' }), ml = h('input', { type: 'email', dir: 'ltr', value: u?.email || '', placeholder: 'name@diziel.app' }), ph = h('input', { type: 'tel', dir: 'ltr', value: u?.phone || '', placeholder: '01xxxxxxxxx', required: '' }), ac = h('select', {}, h('option', { value: 1 }, 'نشط'), h('option', { value: 0, selected: u && !u.active }, 'معطّل')), em = h('select', {}, h('option', { value: '' }, u ? '— غير مرتبط —' : '— إنشاء موظف جديد تلقائياً بنفس الاسم —'), E.map(x => h('option', { value: x.code, selected: u?.employee === x.code }, `${x.code} — ${x.name} (${x.role})`))), ho = h('input', { type: 'checkbox', checked: !!u?.hr_officer }), io = h('input', { type: 'checkbox', checked: !!u?.it_officer }), err = h('div', { class: 'err' });
     if (u && (S.meta.roles_disabled || []).includes(u.role)) { rl.disabled = true; rl.title = 'هذا الدور معطل — عرض فقط، ولا يتغيّر من هنا'; }   // بند ٣١٠: عرض فقط بدون حذف صف
     rl.addEventListener('change', () => { for (const [id, hide] of [['usr-drv', rl.value !== 'driver'], ['usr-emp', rl.value === 'driver'], ['usr-ho', rl.value === 'driver']]) { const el = document.getElementById(id); if (el) el.hidden = hide; } });
@@ -10707,6 +10764,41 @@ async function pageParty(main, code) {
       tbl('المهام المرتبطة', ['الرقم', 'المهمة', 'المكلّف', 'الموعد', 'الحالة'], d.tasks.map(t => [lnk('tasks', t.code), t.title, t.assignee_name, fmtDate(t.due), st('tasks', 'status', t.status)]), h('small', { class: 'muted' }, ` (اكتب ${p.code} في خانة "كود مرتبط" عند إنشاء المهمة)`)),
       h('div', { class: 'panel' }, attachBox('parties', p.code)), me.manager ? portalAccountsBox(p) : null));
   if (d.is_client) main.appendChild(iscoreCard(p.code));   // UJ-NEW-17: مصدر التقييم وزر التحديث
+  // UJ-VENDOR-01 (١ يناير ٢٠٢٧): الزيارات الميدانية لمزود الخدمة — قراءة وتسجيل من ملف الطرف،
+  // وصورة الموقع بتترفع مع الزيارة (توقيع المزوّد مش مطلوب).
+  try {
+    if (String(p.type || '') === 'مورد') {
+      const vv = await api('parties/' + encodeURIComponent(p.code) + '/visits');
+      const VRES = ['تمت — مطابق', 'تمت — ملاحظات', 'مرفوضة', 'لم تتم'];
+      const rowsV = (vv.visits || []).map((v) => h('tr', {},
+        h('td', {}, v.at ? new Date(v.at).toLocaleString('ar-EG') : '—'),
+        h('td', {}, v.by || '—'),
+        h('td', {}, v.result || '—'),
+        h('td', {}, v.note || '—'),
+        h('td', {}, v.photo ? h('a', { href: '/api/parties/' + encodeURIComponent(p.code) + '/visits/' + v.id + '/photo', target: '_blank' }, 'صورة') : '—')));
+      const msg = h('span', { class: 'muted' });
+      const sel = h('select', {}, ...VRES.map((x) => h('option', { value: x }, x)));
+      const note = h('input', { placeholder: 'ملاحظة الزيارة' });
+      const file = h('input', { type: 'file', accept: 'image/*' });
+      const btn = h('button', {
+        class: 'btn gold', onclick: async () => {
+          btn.disabled = true; msg.textContent = '';
+          try {
+            let photo_data = null, photo_name = null;
+            const f0 = file.files && file.files[0];
+            if (f0) { photo_name = f0.name; photo_data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = no; r.readAsDataURL(f0); }); }
+            const pos = await new Promise((ok) => { try { navigator.geolocation.getCurrentPosition((g) => ok({ lat: String(g.coords.latitude), lng: String(g.coords.longitude) }), () => ok({}), { timeout: 4000 }); } catch (e) { ok({}); } });
+            await api('parties/' + encodeURIComponent(p.code) + '/visits', { method: 'POST', body: { result: sel.value, note: note.value, lat: pos.lat, lng: pos.lng, photo_data, photo_name } });
+            msg.textContent = 'الزيارة اتسجلت'; await pageParty(main, code);
+          } catch (e) { msg.textContent = String((e && e.message) || e); btn.disabled = false; }
+        }
+      }, 'سجّل زيارة');
+      main.appendChild(h('div', { class: 'panel' }, h('h4', {}, trf(vv.required ? 'الزيارات الميدانية — مطلوبة قبل الاعتماد' : 'الزيارات الميدانية', {})),
+        rowsV.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, h('th', {}, 'التاريخ'), h('th', {}, 'سجّلها'), h('th', {}, 'النتيجة'), h('th', {}, 'ملاحظة'), h('th', {}, 'صورة'))), h('tbody', {}, ...rowsV))) : h('p', { class: 'muted' }, 'مفيش زيارات مسجّلة'),
+        h('div', { class: 'row' }, sel, note, file, btn, msg)));
+    }
+  } catch (e) { /* القسم للقراءة بس لو الـAPI مش متاح */ }
+
 }
 
 
@@ -11674,7 +11766,16 @@ function forcePw() {
     h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الجديدة (16 حرفًا على الأقل)'), n), h('div', { class: 'field' }, h('label', {}, 'أعد كتابة كلمة المرور الجديدة'), n2), err,
     h('button', { class: 'btn', onclick: go }, 'حفظ ودخول'), h('button', { class: 'btn ghost', style: 'margin-top:8px;width:100%', onclick: logout }, 'خروج'))));
 }
-async function logout() { if (DRV.sharing) drvStop(true); try { const sub = await pushSub(); if (sub) await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); } catch (e) { console.warn('notify/unsubscribe failed:', (e && e.message) || e); } NTF.unread = 0; try { await api('logout', { method: 'POST' }); } catch {} S.meta = null; S.tmpPw = null; DRV.home = null; for (const t of [trkTimer, PORTAL.timer, DRV.timer, APPL.timer]) clearInterval(t); S.after = null; PORTAL.home = null; if (location.hash) history.replaceState(null, '', location.pathname); showEntry(); }
+async function logout() {
+  if (DRV.sharing) drvStop(true);
+  // CONSOLE-SIGNOUT-DEAD (١ يناير ٢٠٢٧): الخروج أهم من أي تنظيف — طلب /api/logout بيتقدّم على كل حاجة،
+  //   ومايتعلّقش بالإشعارات ولا بأي await تاني. قبل كده كان `await pushSub()` قبله، فلو مفيش Service Worker
+  //   مسجّل الطلب عمره ما بيتبعت: الزرار بيبان ميت والجلسة فاضلة شغالة على السيرفر.
+  try { await api('logout', { method: 'POST' }); } catch {}
+  // تنظيف اشتراك الإشعارات بعد ما الجلسة اتقفلت — من غير انتظار، عشان الشاشة ترجع للدخول فورًا.
+  //   `sub.unsubscribe()` على الجهاز نفسه مش محتاج جلسة، والسيرفر بيشيل الصف الميت أول إرسال (notify.js:358).
+  (async () => { try { const sub = await pushSub(); if (!sub) return; try { await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); } catch (e) {} await sub.unsubscribe(); } catch (e) {} })();
+  NTF.unread = 0; S.meta = null; S.tmpPw = null; DRV.home = null; for (const t of [trkTimer, PORTAL.timer, DRV.timer, APPL.timer]) clearInterval(t); S.after = null; PORTAL.home = null; if (location.hash) history.replaceState(null, '', location.pathname); showEntry(); }
 
 // ---------- بوابة الأطراف (عميل / مورد / مالك / بروكر) ----------
 const PORTAL = { home: null, timer: null, filter: 'all', q: '' };
@@ -12002,7 +12103,7 @@ async function portalRoute() {
     if (k === 'cargo-types' && hm.kind === 'client') return await portalCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
     if (k === 'verification' && hm.kind === 'client') return await pageVerification();   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
-  } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+  } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (!authGate(e)) portalShell(k, h('p', { class: 'err' }, e.message)); }
 }
 
 // ---------- PARTY-VERIFICATION-PERCENT (٢٨ ديسمبر ٢٠٢٦): نسبة توثيق الحساب ----------
@@ -13761,6 +13862,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const ttOpts = TRUCK_TYPES();
   const w = {}, err = h('div', { class: 'err' });
   const fld = (k, label, el, full, hint) => { w[k] = el; return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
+  // REQ-DECLARED-REQ-38 (١ يناير ٢٠٢٧): القيمة المعلنة للبضاعة إجبارية على **كل** طلب — السيرفر بيرفض الطلب
+  //   من غيرها (portal.js:2864: «اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب»). الفورم كان بيطلبها
+  //   بس لما «مؤمن»، فالعميل كان بيكمّل كل الخطوات وياخد ٤٠٠ في الآخر. الحكم هنا واحد للخطوتين.
+  const reqDeclaredValueMissing = (raw) => !(Number(String(raw == null ? '' : raw).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660)) > 0);
   const sel = (opts, ph) => h('select', {}, h('option', { value: '' }, ph || '—'), opts.map(o => h('option', { value: o }, o)));
   const mode = sel(['حجز الآن', 'حجز مسبق'], '—');   /* PH-REQMSG */
   err.style.whiteSpace = 'pre-line';   // PH-REQMSG: سطر مستقل لشروط المركبة
@@ -14158,7 +14263,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   tDescSel.addEventListener('change', () => { paintTypeBox(); });
   // 2026-12-07: مستمع التصريح اتنقل لـpaneB (authFld هناك)
   const cvIn = h('input', { inputmode: 'decimal', placeholder: 'مثال: 250000', dir: 'ltr' });
-  const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn);   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا
+  const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn, false, 'اكتب القيمة المعلنة للبضاعة قبل إرسال الطلب.');   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا   // REQ-DECLARED-REQ-38
   // WIZ-PAY-REQUESTED (٢٩ ديسمبر ٢٠٢٦): الجدول المسجل للعميل الفرد (قرار محمد) — اختياره بيتسجل كطلب، والائتمان بيحكم.
   const PT_LABEL_SCHED = 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ';
   const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit', [PT_LABEL_SCHED]: 'installments' };
@@ -14179,7 +14284,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (ptCode() === 'advance' && !(Number.isInteger(toN(advIn.value)) && toN(advIn.value) >= 1 && toN(advIn.value) <= 99)) return 'اكتب نسبة المقدم (من 1 لـ99).';
     if (ptCode() === 'credit' && !(Number.isInteger(toN(credIn.value)) && toN(credIn.value) >= 1 && toN(credIn.value) <= 365)) return 'اكتب عدد أيام الآجل (من 1 لـ365).';
     if (!(w.ins_type && w.ins_type.value)) return 'اختار التأمين على البضاعة.';
-    if (w.ins_type.value === 'مؤمن' && !(Number(String(cvIn.value).replace(/[,\u066c\s]/g, '')) > 0)) return 'اكتب القيمة المعلنة للبضاعة.';
+    if (reqDeclaredValueMissing(cvIn.value)) return 'اكتب القيمة المعلنة للبضاعة قبل إرسال الطلب.';   // REQ-DECLARED-REQ-38: كل الطلبات، مش «مؤمن» بس
     return '';
   };
   const syncIns = () => { syncPay(); cvFld.style.display = ''; const why = (step === 5) ? insWhy() : ''; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb) sb.disabled = !!why; if (why) err.textContent = why; else if (err.textContent && /اختار ميعاد الدفع|اختار التأمين|القيمة المعلنة|نسبة المقدم|أيام الآجل/.test(err.textContent)) err.textContent = ''; };
@@ -14385,7 +14490,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   paneA.addEventListener('change', syncDims); paneA.addEventListener('input', syncDims);
   cargoSlot.addEventListener('click', () => setTimeout(syncDims, 80));
   setTimeout(syncDims, 500);
-  const insWrap = h('div', { class: 'grid' }, fld('ins_type', 'التأمين على البضاعة *', sel(['مؤمن', 'غير مؤمن'], '— اختار —'), false, 'لازم تحدد قبل ما الطلب يروح للتسعير.'), cvFld);
+  const insWrap = h('div', { class: 'grid' }, fld('ins_type', 'التأمين على البضاعة *', sel(['مؤمن', 'غير مؤمن'], '— اختار —')), cvFld);
   const exclWrap = h('div', {}, h('div', { class: 'field full' }, h('label', {}, 'بنود غير شاملة (اختر ما ليس داخلًا في السعر)'), exclIn));
   // 2026-12-07 (محمد): «شروط خاصة» متاحة على أي طلب — مش مربوطة بـ«غير شامل»
   const specialWrap = h('div', { class: 'field full' }, h('label', {}, 'شروط خاصة على الطلب (تطغى على الافتراضي)'), specialTermsIn,
@@ -14425,7 +14530,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'dz-sec-h' }, '13. الدفع — 14. السداد'),
     h('div', { class: 'grid' },
       fld('pay_method', 'طريقة الدفع', h('div', {}, pmWarn, sel(pmOpts, '— اختار —'))),
-      fld('pay_terms', 'ميعاد الدفع *', sel(['مقدم + الباقي عند التسليم', 'كامل عند التسليم', 'آجل بعدد أيام', PT_LABEL_SCHED], '— اختار —'), false, 'لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره.'), advFld, credFld,
+      fld('pay_terms', 'ميعاد الدفع *', sel(['مقدم + الباقي عند التسليم', 'كامل عند التسليم', 'آجل بعدد أيام', PT_LABEL_SCHED], '— اختار —'), false, /* WIZ-PAY-REQUESTED-NOTICE (١ يناير ٢٠٢٧): الشاشة كانت بتوحي إن اختيار العميل ملزم — والملزم بتحدده ديزل */
+        'لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره. اختيارك هنا طلب للعرض — ديزل بتحدد الشروط الملزمة، والملزم بيظهر لك بعد الإرسال.'), advFld, credFld,
       payBlock),
     h('div', { class: 'dz-sec-h' }, '15. العطلة'),
     h('div', { class: 'grid' },
@@ -14658,7 +14764,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       { const _om = reqOpsMissing(w); if (_om.length) miss.push(..._om); }   // UI-127: فحص حقول التصريح بقى في reqOpsMissing
     }
     if (n === 2) {
-      if (String(basisSel.value) !== 'غير شامل') { if (!w.ins_type.value) miss.push('التأمين على البضاعة'); else if (w.ins_type.value === 'مؤمن' && !insOk()) miss.push('القيمة المعلنة للبضاعة'); }
+      if (String(basisSel.value) !== 'غير شامل') { if (!w.ins_type.value) miss.push('التأمين على البضاعة'); }
+      if (reqDeclaredValueMissing(cvIn.value)) miss.push('القيمة المعلنة للبضاعة');   // REQ-DECLARED-REQ-38: إجبارية على كل طلب زي السيرفر — مش بس مع «مؤمن»
       if (!ptCode()) miss.push('ميعاد الدفع'); else if (!payOk()) miss.push(ptCode() === 'advance' ? 'نسبة المقدم (من 1 لـ99)' : 'عدد أيام الآجل');
       if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
       if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
@@ -14693,7 +14800,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
   };
-  const stepMissing = (n) => { const all = validate(1); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
+  // REQ-NEW-11 (١ يناير ٢٠٢٧): كانت بتنده validate(1) بس — وفروع validate بتشتغل جوه if (n === X)،
+  //   فحقول خطوة ٤ (أساس السعر) وخطوة ٢ (البوليصة/رد السعر) ماكانوش بيتفحصوا خالص والخطوة بتعدّي فاضية.
+  //   دلوقتي: بوابة خطوة ٤ من reqstep.js + ناقص الخطوة الحالية + ناقص الخطوة ١، كله مفلتر بكلمات الخطوة.
+  const stepMissing = (n) => {
+    const all = validate(n).concat(validate(1));
+    const st4 = (Number(n) === 4) ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && w.unload_papers.value), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) }) : [];
+    const merged = all.concat(st4);
+    const words = STEP_WORDS[n] || [];
+    return merged.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0) || (Number(n) === 4 && st4.indexOf(lbl) >= 0));
   // ORDER-REVIEW-I18N: قيمة نظامية في المراجعة تتترجم — نوع الشاحنة من أزواج السيرفر (ar→en)،
   //   وأي نص تاني بيمر على القاموس. القيم الحرة (اسم مكان/بضاعة) بتفضل زي ما المستخدم كتبها.
   const valEn = (v) => {
@@ -14701,6 +14816,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (L10N.lang === 'ar' || !s2) return s2;
     try { const rows2 = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types_i18n) || []; const hit = rows2.find((r) => r && String(r.ar) === s2); if (hit && hit.en) return String(hit.en); } catch (e) { }
     return tr(s2);
+  };
   };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
   const reviewNodes = () => {
@@ -15819,7 +15935,7 @@ function fileToUpload(f) {
 }
 async function applicantApp() {
   clearInterval(APPL.timer); const m = S.meta;
-  const fetchIt = async () => { try { return await api('me/onboarding'); } catch (e) { if (e.message !== 'سجّل الدخول') { try { await boot(); } catch { showEntry(); } } return null; } };   // 403 = الحساب اتفعّل، ندخل على التطبيق الفعلي
+  const fetchIt = async () => { try { return await api('me/onboarding'); } catch (e) { if (!authGate(e)) { try { await boot(); } catch { showEntry(); } } return null; } };   // 403 = الحساب اتفعّل، ندخل على التطبيق الفعلي
   let d = await fetchIt(); if (!d) return;
   const editData = () => { const s = d.signup; const biz = s.kind === 'client' || s.kind === 'supplier'; const nm = h('input', { value: s.name }), ph = h('input', { value: s.phone, type: 'tel', dir: 'ltr' }), ct = h('input', { value: s.contact }), ad = h('input', { value: s.address }), nt = h('textarea', { rows: 2 }, s.note), err = h('div', { class: 'err' });
     modal('تعديل بياناتي', h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, APPS[s.kind].name), nm), h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل'), ph), biz ? h('div', { class: 'field' }, h('label', {}, 'الشخص المسؤول'), ct) : null, h('div', { class: 'field' }, h('label', {}, 'العنوان / المنطقة'), ad), h('div', { class: 'field full' }, h('label', {}, 'ملاحظات للإدارة'), nt), err),
@@ -16317,7 +16433,7 @@ async function driverApp() {
   clearInterval(DRV.timer);
   // UJ-VR-04: السواق المقفول (رقمه مش متأكد) يشوف شاشة التوثيق بدل رسالة خطأ عامة — وdriver/home بيرفض 403 في الحالة دي
   try { const _pv = await api('phone-verify/me'); if (_pv && !_pv.verified) return pvDriverScreen(); } catch (e) { }
-  let d; try { d = await api('driver/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
+  let d; try { d = await api('driver/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (!authGate(e)) mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
   DRV.home = d; DRV.every = d.every || 20;
   if (DRV.sharing && (!d.current || d.current.code !== DRV.code)) drvStop(false); else if (String(location.hash || '').replace(/^#\/?/, '') === 'pod') drawDriverPod(); else drawDriver();
   // لو السائق كان بيشارك موقعه في نفس الرحلة وقفل التطبيق، نكمّل لوحدنا لو الإذن موجود
@@ -16700,7 +16816,7 @@ async function agentApp() {
   // UI-161: الصفحة كانت بتفضل فاضية ثواني (٤ طلبات ورا بعض وبعدهم ٤ كمان بإعادة ٣ مرات) من غير أي مؤشر تحميل.
   // بنرسم هيكل تحميل فورًا، والطلبات المستقلة بتمشي مع بعض.
   try { mount(h('div', { class: 'portal' }, h('main', { class: 'p-main ag-grid' }, h('div', { class: 'panel ag-wide' }, h('div', { class: 'muted' }, 'بنحمّل لوحة الوكيل…'))))); } catch (e) {}
-  let d; try { d = await api('agent/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
+  let d; try { d = await api('agent/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (!authGate(e)) mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
   const a = d.agent, x = d.sum;
   // UI-161: كل الطلبات المستقلة بتمشي مع بعض بدل ما تمشي ورا بعض، والإعادة (٣ مرات) بقت للدفعة اللي فعلاً بتفشل مع بعض.
   const linksP = (async () => {
@@ -16913,7 +17029,7 @@ function dzNextStepBar(spec) {
 }
 async function pageApprovals(main) {
   // بند 232 (18 ديسمبر 2026): فشل تحميل الموافقات كان بيرمي استثناء من غير معالجة = منطقة فاضية. رسالة وزرار إعادة زي باقي الشاشات.
-  let d; try { d = await api('approvals'); } catch (e) { if (e && e.message === 'سجّل الدخول') throw e;
+  let d; try { d = await api('approvals'); } catch (e) { if (authGate(e)) throw e;
     main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل الموافقات'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
   const E = await load('employees').catch(() => []);
   const decide = async (r, action, body, done) => { try { await api(`approvals/${r.entity}/${encodeURIComponent(r.code)}/${action}`, { method: 'POST', body: body || {} }); toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } };
@@ -17515,7 +17631,7 @@ async function siteHome() {
     if (!code) { qtOut.hidden = false; qtOut.replaceChildren(h('span', { class: 'err' }, 'اكتب رقم الرحلة الذي وصلك في الرسالة.')); return; }
     qtBtn.disabled = true; qtOut.hidden = false; qtOut.replaceChildren(h('span', { class: 'muted' }, 'جارٍ البحث عن الرحلة…'));
     try {
-      const r = await fetch('/api/public/track/' + encodeURIComponent(code));
+      const r = await fetchCapped('/api/public/track/' + encodeURIComponent(code));   // FETCH-CAP
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'رقم غير صحيح');
       try { localStorage.setItem('dz_last_track', JSON.stringify({ code, data: d, saved_at: Date.now() })); } catch {}
@@ -17629,7 +17745,7 @@ async function siteTrackPage() {
     btn.disabled = true;
     body.replaceChildren(h('div', { class: 'dz-page-card' }, h('div', { class: 'dz-map-box' }, h('span', { class: 'dz-spin' }), h('span', { class: 'muted' }, 'جارٍ تحميل بيانات التتبع…'))));
     try {
-      const r = await fetch('/api/public/track/' + encodeURIComponent(code));
+      const r = await fetchCapped('/api/public/track/' + encodeURIComponent(code));   // FETCH-CAP
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'رقم غير صحيح');
       try { localStorage.setItem('dz_last_track', JSON.stringify({ code, data: d, saved_at: Date.now() })); } catch {}
@@ -20895,11 +21011,11 @@ async function portalFuel() {
 (function () {
   if (window.__dzBackupNow) return; window.__dzBackupNow = 1;
   const H = (t, a, ...c) => { const e = document.createElement(t); if (a) for (const k in a) { if (k === 'style') e.style.cssText = a[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), a[k]); else e.setAttribute(k, a[k]); } c.flat().forEach(x => { if (x == null) return; e.append(x.nodeType ? x : document.createTextNode(x)); }); return e; };
-  const api = async (p, body) => { const r = await fetch('/api/' + p, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
+  const api = async (p, body) => { const r = await fetchCapped('/api/' + p, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
   // 2026-12-21 (UJ-ADMIN-07 · UJ-AR-04 · UJ-IT-3): قراءة الحالة بـGET مش POST.
   // POST كان بيعدي على بوابة «التعديل مقفول» (428: لازم مهمة مفتوحة) فالشاشة كانت بتقول
   // «تعذر قراءة الحالة» حتى للمالك — قراءة مش تعديل ومش محتاجة مهمة.
-  const apiGet = async (p) => { const r = await fetch('/api/' + p, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'app' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
+  const apiGet = async (p) => { const r = await fetchCapped('/api/' + p, { method: 'GET', credentials: 'same-origin', headers: { 'X-Requested-With': 'app' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(errMsgOf(j) || ('HTTP ' + r.status)); return j; };
   const kb = n => n == null ? '—' : (n >= 1048576 ? (n / 1048576).toFixed(1) + ' م.ب' : Math.max(1, Math.round(n / 1024)) + ' ك.ب');
   let last = '';
   function render() {
@@ -21666,7 +21782,7 @@ async function dzSecCall(path, method, body) {
   const opt = { method: method || 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' } };
   if (body) opt.body = JSON.stringify(body);
   let r;
-  try { r = await fetch('/api/secrets' + (path ? '/' + path : ''), opt); } catch (e) { throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول تاني.'); }
+  try { r = await fetchCapped('/api/secrets' + (path ? '/' + path : ''), opt); } catch (e) { throw new Error((e && e.slow) ? 'السيرفر بطيء — جرّب تاني.' : 'تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول تاني.'); }   // FETCH-CAP: سقف ٢٠ ثانية
   let j = null; try { j = await r.json(); } catch (e) { j = null; }
   return { status: r.status, ok: r.ok, body: j || {} };
 }

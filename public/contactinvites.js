@@ -89,15 +89,24 @@
     var body = bodyFor(contact);
     if (!phoneOk(body.phone)) return Promise.reject(new Error(t(o.lang, 'bad_phone')));
     if (!f) return Promise.reject(new Error(t(o.lang, 'failed')));
-    return f('/api/invite-links', {
+    // FETCH-CAP (١ يناير ٢٠٢٧): fetch من غير سقف ممكن يعلّق للأبد — والزرار اللي مستنيه بيفضل مقفول.
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tid = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, 20000) : 0;
+    var pr = f('/api/invite-links', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (r) {
+      body: JSON.stringify(body),
+      signal: ac ? ac.signal : undefined
+    });
+    return pr.then(function (r) {
       return r.json().then(function (j) {
         if (!r.ok) throw new Error((j && (j.error || j.message)) || t(o.lang, 'failed'));
         return j;
       });
+    }).then(function (v) { clearTimeout(tid); return v; }, function (e) {
+      clearTimeout(tid);   // السقف بيتشال في النجاح والفشل
+      if (e && e.name === 'AbortError') throw new Error(t(o.lang, 'failed'));
+      throw e;
     });
   }
 

@@ -37,7 +37,10 @@ mkBol('AB12CD34', 2, 'valid');
 mkBol('OLD99999', 1, 'superseded');
 
 const ROOT = path.join(__dirname, '..');
-const page = fs.readFileSync(path.join(ROOT, 'public', 'verify.html'), 'utf8');
+// UJ-LOAD-23-BOLVERIFY (١ يناير ٢٠٢٧): الحالات التلاتة والـ429 بيتكتبوا في verify-page.js اللي
+// الصفحة بتحمّله — مش في الـHTML نفسه. التيست كان بيقرا الـHTML بس فبيفشل على كود شغال.
+const page = fs.readFileSync(path.join(ROOT, 'public', 'verify.html'), 'utf8')
+  + '\n' + fs.readFileSync(path.join(ROOT, 'public', 'verify-page.js'), 'utf8');
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
 (async () => {
@@ -61,7 +64,7 @@ const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
   await t('UJ-LOAD-23 السيرفر بيربط /verify على الصفحة وبيسيبها عامة', () => {
     ok(srv.indexOf("pth === '/verify' || pth === '/verify/' ? '/verify.html'") > 0, 'المسار مش مربوط');
-    ok(srv.indexOf("'/verify.html']") > 0, 'الصفحة مش في قائمة الصفحات العامة');
+    ok(/PUB_HTML = new Set\(\[[^\]]*'\/verify\.html'/.test(srv), 'الصفحة مش في قائمة الصفحات العامة');
   });
 
   await t('UJ-LOAD-23 الرد العام ٣ حقول بس — مفيش فلوس ولا أسماء ولا أرقام', () => {

@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // APPROVAL-KEYED-ON-FREE-TEXT (١ يناير ٢٠٢٧): «موافق»/«موافق عليه» = «معتمد»
 // التتبع المباشر على الخريطة: السائق يفتح رابط خاص برحلته على موبايله ويشارك موقعه، والنظام يعرض الشاحنة على الخريطة.
 //   /t/<token>                صفحة السائق (بدون تسجيل دخول، الرابط نفسه هو المفتاح، وصالح لرحلة واحدة فقط)
 //   /api/track/<token>        GET بيانات الرحلة للسائق  |  POST نقاط الموقع من موبايل السائق
@@ -122,7 +123,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   const L = D.db.prepare('SELECT * FROM track_links WHERE token=?').get(p[1]); if (!L || L.revoked) return gone();
   if (tooMany('tok|' + L.id, 40)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
   const c = K.computeAll(); const o = c.maps.ops.get(L.operation); if (!o) return gone();
-  const active = ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد');
+  const active = ACTIVE.includes(o.status) && (!o.approval || SK.isApproved(o.approval));
   if (method === 'GET') {
     // TRACK-PUBLIC-LINK-DECISION (قرار محمد 285597417: «يفضل» — اللينك العام بيفضل من غير دخول):
     // نفس قايمة الحقول المحظورة على النقلة والخط الزمني بتتطبق هنا: مفيش سعر عربية/مورد،
@@ -168,7 +169,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   const def = M.entities.operations; if (!def.read.includes(u.role)) throw forbid(); const canManage = (def.editDefault || def.update).includes(u.role);
   const c = K.computeAll();
   if (method === 'GET' && !p[1]) {
-    const rows = c.R.operations.filter(o => ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد') && SC.see('operations', o, u, c)).map(o => summary(o, c, u));
+    const rows = c.R.operations.filter(o => ACTIVE.includes(o.status) && (!o.approval || SK.isApproved(o.approval)) && SC.see('operations', o, u, c)).map(o => summary(o, c, u));
     const rank = (r) => r.live ? (r.live.state === 'live' ? 0 : 1) : 2; rows.sort((a, b2) => rank(a) - rank(b2) || a.code.localeCompare(b2.code));
     return send(res, 200, { trips: rows, can_manage: canManage, live_min: LIVE_MIN }), true;
   }
@@ -178,7 +179,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, Object.assign(summary(o, c, u), { path: pathOf(o.code), can_manage: canManage, link: canManage && L ? { token: L.token, created_at: L.created_at, created_by: L.created_by, first_at: L.first_at, last_at: L.last_at } : null })), true;
   }
   if (method === 'POST' && p[2] === 'link') {
-    if (!canManage) throw forbid('إنشاء رابط التتبع لموظفي التشغيل والإدارة'); if (!ACTIVE.includes(o.status)) throw bad('التتبع للرحلات الجارية فقط'); if (o.approval && o.approval !== 'معتمد') throw bad('العملية لا تزال في انتظار موافقة الإدارة');
+    if (!canManage) throw forbid('إنشاء رابط التتبع لموظفي التشغيل والإدارة'); if (!ACTIVE.includes(o.status)) throw bad('التتبع للرحلات الجارية فقط'); if (o.approval && !SK.isApproved(o.approval)) throw bad('العملية لا تزال في انتظار موافقة الإدارة');
     const b = await readBody(req); let L = linkOf(o.code);
     if (!L || b.renew) {
       D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(o.code);

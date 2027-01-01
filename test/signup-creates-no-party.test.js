@@ -17,8 +17,10 @@ const H = require('./_evharness').boot('signupparty');
 
   const p = u && u.party ? H.db.prepare('SELECT * FROM parties WHERE code=?').get(u.party) : null;
   H.ok('SIGNUP-CREATES-NO-PARTY · الطرف المبدئي موجود', !!p, 'مفيش صف في parties');
-  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد: «العميل الجديد بيتفتح على طول») — الطرف بقى معتمد ونشط من لحظة التسجيل.
-  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف «معتمد» و«نشط» من التسجيل', !!p && p.approval === 'معتمد' && p.status === 'نشط', p && (p.approval + ' / ' + p.status));
+  // PENDING-BUT-CAN-ORDER (٢٩ ديسمبر ٢٠٢٦، قرار محمد — وهو الأحدث والأخص): الحساب بيفضل
+  // «بانتظار الموافقة» والطرف «نشط» (مفيش «حساب موقوف»)، والدور «بوابة» عشان يقدر يدخل ويطلب.
+  // الاعتماد التلقائي اللي كان متوقع هنا اتلغى بقرار صريح: «مفيش اعتماد تلقائي».
+  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف «نشط» و«بانتظار الموافقة» من التسجيل', !!p && p.approval === 'بانتظار الموافقة' && p.status === 'نشط', p && (p.approval + ' / ' + p.status));
   H.ok('SIGNUP-CREATES-NO-PARTY · دور الحساب بقى portal', !!(u && u.role === 'portal'), u && u.role);
 
   // الاعتماد: بيعيد استخدام نفس الطرف
@@ -31,7 +33,8 @@ const H = require('./_evharness').boot('signupparty');
 
   const rows = H.db.prepare('SELECT code,approval,status,is_archived FROM parties WHERE phone=?').all(PHONE);
   H.ok('SIGNUP-CREATES-NO-PARTY · مفيش طرف مكرر بعد الاعتماد', rows.length === 1, JSON.stringify(rows).slice(0, 200));
-  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف بقى معتمد ونشط', rows.length === 1 && rows[0].approval === 'معتمد' && rows[0].status === 'نشط', JSON.stringify(rows[0] || {}).slice(0, 160));
+  // بعد خطوة المراجعة/التحويل: الطرف بيبقى «معتمد» — ده المسار الطبيعي (مش اعتماد تلقائي وقت التسجيل).
+  H.ok('SIGNUP-CREATES-NO-PARTY · بعد المراجعة الطرف واحد ومعتمد ونشط', rows.length === 1 && rows[0].approval === 'معتمد' && rows[0].status === 'نشط', JSON.stringify(rows[0] || {}).slice(0, 160));
   const u2 = H.db.prepare('SELECT party FROM users WHERE id=?').get(u.id);
   H.ok('SIGNUP-CREATES-NO-PARTY · الحساب لسه على نفس الطرف', u2 && String(u2.party) === String(rows[0] && rows[0].code), (u2 && u2.party) + ' vs ' + (rows[0] && rows[0].code));
 
