@@ -475,7 +475,7 @@ function boundedSend(fn, ms) {
 const STEPUP_ON = () => !FAST_LOGIN() || process.env.DIZIEL_TEST_STEPUP === '1';   // PH-14-F05: في الاختبار المحلي السريع بيتخطى إلا لو DIZIEL_TEST_STEPUP=1
 const stepup = (u, b) => { if (!STEPUP_ON()) return; try { reauth(u, b); } catch (e) { const x = new HttpErr(400, (b && b.account_password) ? 'كلمة المرور غير صحيحة. هذا الإجراء حساس ويحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.'); x.extra = { need_stepup: true }; throw x; } };
 const reauth = (u, b) => { const row = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!row || !row.hash || !D.checkPw(String((b || {}).account_password || ''), row.salt, row.hash)) throw bad('اكتب كلمة مرور حسابك لتأكيد الإجراء الحساس'); };   // إعادة إدخال كلمة المرور قبل الإجراءات الحساسة (قرار المالك 51150381 عبر Main)
-const ownerShield = (u, t) => { if (!t) return; const on = require('./backupx').ownerNames(), tn = String(t.username || '').toLowerCase(); if (on.includes(tn) && !on.includes(String(u.username).toLowerCase())) throw forbid('حساب المالك أعلى من الأدمن: محدش غير المالك يعدّله أو يعطّله أو يغيّر كلمة سره أو صلاحياته'); };   // قرار المالك 50786816
+const ownerShield = require('./ownershield').shield;   // قرار المالك 50786816 · UJ-ADMIN-01: مصدر واحد (ownershield.js) — الحارس كان محلي وهنا بس، فمسار اعتماد الإيميل كان بيعدي من غيره
 const qtyAsk = (u, code, qty, unit) => NT.safe(() => NT.notify(NT.staff(['operations', 'acc_mgr', 'admin', 'executive']).filter(id => id !== u.id), { title: 'كمية فعلية بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${qty} ${unit} على النقلة ${code} بعد التحميل. اعتمدها أو ارفضها.`, url: '/staff/#/operations/' + code, tag: 'qty-' + code + '-pending' , type: 'trip'}));
 // يرجع الكائن المُنقّى للحفظ
 function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بوابة واحدة للحد الائتماني — المفتوح + قيمة الالتزام الجديد
@@ -3748,6 +3748,7 @@ function pillsBody(u) {
       const bq = await readBody(req); const okq = !!bq.approve;
       const rq = D.db.prepare("SELECT r.*,u.username FROM pw_email_req r JOIN users u ON u.id=r.user_id WHERE r.id=? AND r.status='pending'").get(+p[2]);
       if (!rq) throw nf();
+      ownerShield(u, { username: rq.username });   // UJ-ADMIN-01: إيميل حساب المالك مايتغيّرش من حساب تاني — تغييره = باب استرجاع كلمة السر
       if (okq) { if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=? AND id<>?').get(String(rq.email).toLowerCase(), rq.user_id)) throw bad('هذا الإيميل صار مسجلًا على حساب آخر — ارفض الطلب وسجّله يدويًا'); D.db.prepare('UPDATE users SET email=?, email_verified=0 WHERE id=?').run(rq.email, rq.user_id); }   // بند 339: إيميل باعتماد أدمن (مش تأكيد ذاتي بكود) يفضل غير متحقق لحد أول كود دخول ناجح — لو غلط، الحساب يتقفل بدل ما يتمرّر
       D.db.prepare('UPDATE pw_email_req SET status=?,decided_by=?,decided_at=? WHERE id=?').run(okq ? 'approved' : 'rejected', u.username, D.now(), rq.id);
       D.audit(u.username, okq ? 'pw_email_approve' : 'pw_email_reject', 'users', rq.username, { email: rq.email, req: rq.id });
