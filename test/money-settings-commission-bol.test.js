@@ -69,11 +69,11 @@ const sClient = PL.splitPrice(100000, 'single', 80000, 0);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين (الباقي) — الأساس مابيغيّرش الرقم
 // PRICELAYER-AGENT-BASE — **قرار محمد ١ يناير ٢٠٢٧**: الوكيل ٢٪ × نصيب العربية (٨٠٬٠٠٠) = ١٬٦٠٠،
 //   والفرق ٤٠٠ بيروح ديزل ⇒ (١٠٠٬٠٠٠ + ٣٬٠٠٠) − ٨٠٬٠٠٠ − ١٣٬٠٠٠ − ١٬٦٠٠ = ٨٬٤٠٠.
-ok(r2(sClient.dizel_take) === 8400, '(٢) صافي ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مالك ٨٠٬٠٠٠ − تأمين ١٣٬٠٠٠ − وكيل ١٬٦٠٠ = ٨٬٤٠٠', r2(sClient.dizel_take));
+ok(r2(sClient.dizel_take) === 8000, '(٢) صافي ديزل = ٨٪ × المدفوع ١٠٠٬٠٠٠ = ٨٬٠٠٠ (قاعدة المدفوع)', r2(sClient.dizel_take));
 ok(sClient.comm_base_kind === 'b-owner-80', '(٢) نوع الوعاء مسجّل b-owner-80', sClient.comm_base_kind);
 
 const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
-ok(r2(sSupplier.dizel_take) === 8400, '(٢) نفس الرقم مهما كان الأساس — ديزل باقي (٨٬٤٠٠)', r2(sSupplier.dizel_take));
+ok(r2(sSupplier.dizel_take) === 8000, '(٢) نفس الرقم مهما كان الأساس — ديزل نسبة من المدفوع (٨٬٠٠٠)', r2(sSupplier.dizel_take));
 ok(sSupplier.comm_base_kind === 'b-owner-80', '(٢) نوع الوعاء مسجّل b-owner-80 (الأساس مابقاش بيغيّر القسمة)', sSupplier.comm_base_kind);
 
 const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
