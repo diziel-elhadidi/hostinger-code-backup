@@ -30,7 +30,7 @@ const POD_KIND = 'إثبات تسليم (POD)';
 const LOAD_KIND = 'صور التحميل';   // D36: صور التحميل — إثبات مرحلة التحميل
 const ST = { bol: 'ناقص البوليصة', owner: 'ناقص حساب مالك معتمد', client: 'ناقص موافقة العميل', none: '', wait: 'غير مستحق بعد', price: 'ناقص نولون المورد', pod: 'ناقص إثبات التسليم', qty: 'ناقص اعتماد الكمية', ready: 'جاهز للتسوية', ok: 'معتمد للصرف', rent: 'فواتير إيجار دورية' };   // مراحل استحقاق المورد
 
-let cache = null, cacheV = -1, cacheDay = '';
+let cache = null, cacheV = -1, cacheDay = '', cacheBump = null;
 const CU_WAIT = 'بانتظار الاعتماد', CU_NO = 'مرفوضة';
 // ---- العطلات: أيام تعطيل السيارة في التحميل أو التعتيق بعد أيام السماح ----
 const dayTxt = (n) => { n = +n || 0; return n === 0 ? 'بدون سماح' : n === 1 ? 'يوم' : n === 2 ? 'يومين' : n === 0.5 ? 'نصف يوم' : `${n} أيام`; };
@@ -220,10 +220,17 @@ function cacheStats() { return { rebuilds: _rebuilds, hits: _hits, deferred: _de
 function computeAll(opts) {
   const _t0 = process.hrtime.bigint();
   const v = D.getVersion(), day = todayISO();
+  // القناة التانية (APP-WRITE-IMMEDIATE، ١ يناير ٢٠٢٧، أمر main): getVersion بيرجّع
+  //   «عدّاد settings (bump)|data_version». عدّاد الـbump بيتحرك لما **التطبيق** يكتب، وdata_version
+  //   لما **اتصال تاني** يكتب. التأجيل اتعمل عشان الكتابة الخارجية (سكربت/عملية تانية)، مش عشان
+  //   كتابة التطبيق نفسها: تطبيق التأجيل على كتابة التطبيق بيخلي العميل يعمل طلب ويقرا بعده
+  //   فيشوف «مفيش طلبات» — نفس عيب REQ-GET-CACHE-ONLY اللي اتقفل. فـbump ⇒ إبطال فوري.
+  const _bumpPart = String(v).split('|')[0];
   const sc = (opts && opts.scope) || null;
   if (!sc && cache && cacheV === v && cacheDay === day) { _hits++; return cache; }
-  // نسخة قديمة سليمة + جوه نافذة الـdebounce ⇒ بنخدمها (مش بنبني) — البناء بعد النافذة
-  if (!sc && cache && cacheDay === day && (Date.now() - _lastBuildAt) < CACHE_MIN_MS) { _deferred++; _hits++; return cache; }
+  const _appWrite = !!(cache && cacheDay === day && cacheBump !== _bumpPart);
+  // نسخة قديمة سليمة + جوه نافذة الـdebounce **وكتابة خارجية** ⇒ بنخدمها؛ البناء بعد النافذة
+  if (!sc && cache && cacheDay === day && !_appWrite && (Date.now() - _lastBuildAt) < CACHE_MIN_MS) { _deferred++; _hits++; return cache; }
   if (!sc) _rebuilds++;
   const S = D.getSettings(); const today = day;
   const R = sc ? _scopeLoad(sc) : (() => { const o = {}; for (const e of Object.keys(M.entities)) o[e] = D.allRows(e); return o; })();
@@ -905,7 +912,7 @@ function computeAll(opts) {
   const out = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
   try { require('./rating').fill(out, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
   // الموديل المنطّق مش بيتحط في كاش الموديل الكامل — عشان نداء عادي بعده ما ياخدش موديل ناقص
-  if (!sc) { cache = out; cacheV = v; cacheDay = day; _lastBuildAt = Date.now(); _lastBuildMs = Number(process.hrtime.bigint() - _t0) / 1e6; }
+  if (!sc) { cache = out; cacheV = v; cacheDay = day; cacheBump = _bumpPart; _lastBuildAt = Date.now(); _lastBuildMs = Number(process.hrtime.bigint() - _t0) / 1e6; }
   else { out.scoped = true; out.scope = { entity: sc.entity || 'operations', limit: sc.limit || 50, offset: sc.offset || 0, where: sc.where || {} }; }
   return out;
 }
