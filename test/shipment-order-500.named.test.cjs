@@ -10,7 +10,8 @@ const H = require('./_evharness').boot('named-ship');
   H.D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 1 }, 'test');
   H.D.bump && H.D.bump();
   const ck = H.sess(H.user('o_client', 'portal', { party: 'CD-O1', perms: JSON.stringify({ owner: true }) }));
-  const body = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20 };
+  // بوابة قبول السعر الاسترشادي بتسبق حارس التحصيل — الطلب لازم يعدّيها عشان نوصل للسبب اللي بنقيسه.
+  const body = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price_accepted: true };
   const order = () => H.call('POST', '/api/portal/requests', { cookie: ck, body });
   const a = await order();
   N.ok(a.status === 400 && /موقوفة/.test(a.body), 'عميل متأخر: 400 بالسبب', a.status + ' ' + a.body.slice(0, 160));
