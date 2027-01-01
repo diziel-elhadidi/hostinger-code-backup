@@ -41,14 +41,15 @@ try {
   N.ok(/داخلي — تكلفة ديزل/.test(intHtml) && !/داخلي — تكلفة ديزل/.test(cliHtml), '٧) قسم «داخلي — تكلفة ديزل» على النسخة الداخلية بس');
 
   // ٣) مين بيطبع إيه — البوابة: النسخة من دور الطابع (الكود الحقيقي في portal.js)
-  const m = PORTAL.match(/const _copyKey = \(function \(\) \{([\s\S]*?)\}\)\(\);/);
+  // قرار محمد M-223 (١ يناير ٢٠٢٧): الاختيار بقى في bol.portalCopyKey (مصدر واحد)، ونسخة العميل للعميل بس.
+  const m = /BOL\.portalCopyKey\(x\.kind, _reqCopy\)/.test(PORTAL) && typeof B.portalCopyKey === 'function';
   N.ok(!!m, '٨) البوابة بتحدد النسخة بدالة على دور الطابع — مفيش «client» ثابت');
   if (m) {
-    const pick = new Function('x', '_reqCopy', m[1]);
+    const pick = (x, rq) => { const r = B.portalCopyKey(x.kind, rq); return r.forbidden ? 'FORBIDDEN' : r.key; };
     N.ok(pick({ kind: 'client' }, '') === 'client', '٩) العميل بيطبع نسخة العميل', pick({ kind: 'client' }, ''));
     N.ok(pick({ kind: 'owner' }, '') === 'owner', '١٠) مالك العربية بيطبع نسخته', pick({ kind: 'owner' }, ''));
     N.ok(pick({ kind: 'supplier' }, '') === 'carrier', '١١) المشغّل بيطبع نسخة المشغّل', pick({ kind: 'supplier' }, ''));
-    N.ok(pick({ kind: 'supplier' }, 'client') === 'client', '١٢) المشغّل يقدر يطبع نسخة العميل لما يطلبها صريح');
+    N.ok(pick({ kind: 'supplier' }, 'client') === 'FORBIDDEN', '١٢) المشغّل مايقدرش يطبع نسخة العميل حتى لو طلبها صريح (M-223)');
     N.ok(pick({ kind: 'client' }, 'carrier') === 'client', '١٣) الطلب الصريح مابيخلّيش العميل ياخد نسخة المشغّل');
     for (const kind of ['client', 'owner', 'supplier', 'agent']) {
       const kk = pick({ kind }, '');
