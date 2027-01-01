@@ -175,7 +175,10 @@ function buildPrice(input, ctx) {
 
   // (٥) عمولة ديزل — قرار محمد (٢٨ ديسمبر، عبر main): الأساس = **السعر المتفق عليه قبل الضريبة** (مش سعر المورد)،
   //     والعمولة **بتتخصم منه** مش بتتزاد عليه. النسبة ليها التلات مستويات (نقلة > عميل > إعدادات > ٧٪).
-  const commPctR = resolveComponent('commission_pct', c, i.commission_pct, require('./ratedefaults').DEFAULT_COMM_PCT);
+  // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = **الباقي** على سعر النقل — مفيش نسبة بتحسبها. النسبة اتشالت من
+  //   الإعدادات والتجاوزات (commission_pct): الهامش مش بيتعرف من غير التكلفة، وأي نسبة بديلة تبقى تخمين بلبس رقم.
+  //   اللي فاضل هنا رقم النقلة نفسه للعرض، ومش بيدخل أي حساب.
+  const commPctR = { value: (num(i.commission_pct) != null ? +num(i.commission_pct) : 0), source: 'none' };
   const rate0 = +commPctR.value;
   // (٦) التأمين — مبلغ على النقلة، ووضعه (سطر صريح/مدفون) معامل
   const insR = resolveComponent('insurance', c, i.insurance, 0);
@@ -250,6 +253,11 @@ function buildPrice(input, ctx) {
     adminIncluded = true;
     warnings.push('سعر مبني بالـgross-up: الإداري ' + adminOnCost + ' جوّه سعر العميل — مش سطر زيادة على الفاتورة');
   }
+  // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = سعر النقل − سعر المورد − الوكيل − التأمين. الإداري **مش جزء منها**
+  //   (سطر إيراد لوحده على الفاتورة)، والتأمين = القسط المكتوب وإلا احتياطي القاعدة. مفيش سعر مورد ⇒ null.
+  { const _agentAmt = +(beforeAdmin * _agentRate).toFixed(2);
+    const _insResid = (+insurance > 0) ? +insurance : +(insuranceReserve || 0);
+    commission = (supplier > 0 && beforeAdmin > 0) ? +(beforeAdmin - supplier - _agentAmt - _insResid).toFixed(2) : null; }
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
@@ -362,7 +370,8 @@ function setOverride(scope, ref, component, value, reason, u) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   if (!['trip', 'client'].includes(String(scope))) throw bad('النطاق لازم يكون trip أو client');
   if (!String(ref || '').trim()) throw bad('رقم النقلة أو كود العميل مطلوب');
-  if (!COMPONENTS.includes(String(component)) && !['commission_pct', 'admin_pct', 'vat_rate'].includes(String(component))) throw bad('مكوّن غير معروف: ' + component);
+  // ١ يناير ٢٠٢٧: commission_pct اتشال — العمولة بقت الباقي، مفيش نسبة تتظبط من هنا.
+  if (!COMPONENTS.includes(String(component)) && !['admin_pct', 'vat_rate'].includes(String(component))) throw bad('مكوّن غير معروف: ' + component);
   const n = num(value);
   if (n == null || n < 0) throw bad('القيمة لازم تكون رقم صفر أو أكتر');
   const why = String(reason || '').trim().slice(0, 300);
@@ -392,7 +401,7 @@ function setDefaults(map, u) {
   const cur = settingsDefaults();
   const next = Object.assign({}, cur);
   for (const [k, v] of Object.entries(map || {})) {
-    if (!COMPONENTS.includes(k) && !['commission_pct', 'admin_pct', 'vat_rate'].includes(k)) continue;
+    if (!COMPONENTS.includes(k) && !['admin_pct', 'vat_rate'].includes(k)) continue;   // ١ يناير ٢٠٢٧: commission_pct اتشال
     const n = num(v);
     if (n == null || n < 0) continue;
     next[k] = n;

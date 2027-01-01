@@ -365,7 +365,10 @@ function computeAll(opts) {
     const _commBaseAmt = (_commBasis === 'supplier' && hasS) ? mul(qtyS, o.s_rate)
       : (_commBasis === 'client_minus_insurance' && N(o.ins_price) > 0 ? Math.max(0, nolonC - N(o.ins_price)) : nolonC);
     o.commission_base_kind = _commBasis; o.commission_base_amt = round2(_commBaseAmt);
-    o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(_commBaseAmt, o.commission_pct) : N(o.commission);
+    // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = الباقي اللي بيتحسب في clientprice — ومفيش نسبة بديلة. على المسار
+    //   ده (clientprice مش قادرة تحسب) مفيش عمولة غير المبلغ المكتوب بإيد، ومن غير سعر مورد ⇒ null.
+    { const _hasCost = hasS || N(o.supplier_price) > 0;
+      o.commission_amt = (!hasC || !_hasCost) ? null : (N(o.commission) ? N(o.commission) : null); }
     // 2026-12-22 (UJ-PRICE-COMM-1): العمولة المكتوبة على النقلة أساسها نولون العميل. ولو النولون ده جاي من عرض
     // مورد قبله العميل، فجوّه سعره هامش ديزل أصلًا (clientPrice = سعر الوكيل × (1+العمولة)) — يعني أساس العمولة فيه عمولة.
     // تنبيه ظاهر على النقلة (مش رفض: أساس عمولة الشريك التجاري قرار محمد لسه معلّق)، ومعه المبلغ لو كان الأساس سعر الوكيل.

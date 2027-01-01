@@ -81,19 +81,17 @@ ok(!has('مصاريف تفريغ'), 'مفيش سطر «مصاريف تفريغ»
 ok(lines.every((l) => l[2] && !/[\u0600-\u06FF]/.test(l[2])), 'كل سطر ليه وصف إنجليزي نضيف', lines.map((l) => l[2]).slice(0, 3));
 
 console.log('— ٥) التلات حالات —');
-// معلّق: التسميات القديمة (`agreed_rate` / `supplier_plus_commission`) اتشالت من الدالة، والدالة بقت
-//   مش بتقبل `c_rate` لوحده أصلًا (بترجّع ok=false وسعر صفر) — سؤال مفتوح عند main: تحديث التوقع ولا فجوة حقيقية؟
-eq(L.cp_client_price_source || (require('../clientprice').fromOperation({ c_rate: 1500, qty: 30 }, {}).client_price_source), 'agreed_rate', 'نولون مسجّل ⇒ agreed_rate');
+// ١ يناير ٢٠٢٧ (قرار محمد عبر main): الهامش مش بيتعرف من غير التكلفة ⇒ مفيش سعر مورد = «غير مكتملة»،
+//   ومفيش نسبة بديلة ولا تسميات قديمة (`agreed_rate` / `supplier_plus_commission`). المحرك نفسه بيسعّر
+//   النولون المتفق عليه من مساره (compute.js:433)، والدالة بترفض تبنيه من غير تكلفة.
+ok(L.client_price_source === 'hand_price', '(٥) المحرك: النقلة اللي عليها نولون متفق مصدرها hand_price', L.client_price_source);
 {
   const q = require('../clientprice').fromOperation({ c_rate: 1500, qty: 30 }, {});
-  // معلّق: `fromOperation` بقت بترجّع صفر لو مفيش سعر مورد (المحرك نفسه بيسقط على مسار النولون المتفق في
-  //   `compute.js:433`) — سؤال مفتوح: تحديث التوقع ولا فجوة حقيقية في الدالة؟
-  eq(q.client_price, 45000, 'عرض مقبول/نولون مسجّل: سعر العميل = ٣٠ × ١٥٠٠ = ٤٥٬٠٠٠');
+  ok(q.ok === false && q.client_price === 0, '(٥) من غير سعر مورد الدالة بترجّع «غير مكتملة»: ok=false وسعر صفر', { ok: q.ok, cp: q.client_price });
 }
 {
   const p = require('../clientprice').fromOperation({ supplier_price: 30000, qty: 30 }, {});
-  eq(p.client_price_source, 'supplier_plus_commission', 'مفيش نولون ⇒ بناء من المورد + العمولة');
-  ok(p.client_price > 30000, 'سعر العميل محسوب من المورد + العمولة + الإضافات', p.client_price);
+  ok(p.ok === true && p.client_price > 30000, '(٥) بسعر المورد الدالة بتبني السعر من التكلفة', { ok: p.ok, cp: p.client_price });
 }
 eq(NR.client_price, (require('../clientprice').fromOperation({ supplier_price: 30000, qty: 30 }, {}).client_price), 'نقلة من غير نولون على المحرك بتساوي الدالة الواحدة');
 
