@@ -21,7 +21,8 @@ const money = (v) => { const n = +v; return Number.isFinite(n) ? n.toLocaleStrin
 const day = (v) => { const t = String(v || '').trim(); const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[3]}/${m[2]}/${m[1]}`; const d = t && t.includes('T') ? new Date(t) : null; if (d && !Number.isNaN(d.getTime())) return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; return t; };   // قرار محمد: dd/mm/yyyy بأرقام لاتينية
 
 function settings() { try { return D.getSettings() || {}; } catch (e) { return {}; } }
-function brand() { const S = settings(); return { name: S.company_name || 'ديزل', phone: S.company_phone || S.emergency_whatsapp || '', email: S.company_email || '' }; }
+// NO-PUBLIC-PHONE (قرار محمد ١ يناير ٢٠٢٧ عبر main): رقم الشركة على المستندات = company_phone وبس. مفيش بديل برقم الطوارئ.
+function brand() { const S = settings(); return { name: S.company_name || 'ديزل', phone: S.company_phone || '', email: S.company_email || '' }; }
 
 function page(title, subtitle, body, note) {
   const b = brand();

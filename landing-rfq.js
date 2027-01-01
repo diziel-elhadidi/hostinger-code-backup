@@ -62,7 +62,8 @@ function rfqLog(day, ip, phone, ref, leadCode) {
 
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const digits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '');
-const waNumber = () => { const p = digits(D.getSettings().company_phone || '').replace(/^\+?20?/, '').replace(/^0+/, ''); return '20' + p; };
+// NO-PUBLIC-PHONE (قرار محمد ١ يناير ٢٠٢٧): مفيش رقم عام ⇒ مفيش لينك واتساب. فاضي = الفيدجت يخفي الزر.
+const waNumber = () => { const p = digits(D.getSettings().company_phone || '').replace(/^\+?20?/, '').replace(/^0+/, ''); return p ? '20' + p : ''; };
 
 // ---------- مالك الطلب: من فلاج المبيعات (أمر محمد ١٨ ديسمبر) ----------
 // مقفول = الأدمن · مفتوح = مدير المبيعات ثم السيلز ثم الأدمن. الحساب نفسه في salesflag.js
