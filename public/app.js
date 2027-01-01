@@ -15406,8 +15406,21 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY (٢ يناير ٢٠٢٧): قراءة حقل خطوة ١. الحقل المعروض في الشاشة هو المصدر
   //   (وفاضي يعني فاضي)، والموديل بديل بس لما الخطوة مش مركّبة — عشان الفحص النهائي من خطوة ٦ يفضل شغال.
+  // WIZ-STEP1-DECOY-FIELD (٢ يناير ٢٠٢٧): `querySelector('[name=...]')` بيرجّع **أول** عنصر في الصفحة بالاسم،
+  //   وفيه شاشات تانية بنفس الاسم (تعديل الطلب: `deliver_by`). فلو الحقل التاني مخزّن تاريخ، الفحص بيقراه
+  //   والويزارد بيعدّي خطوة ١ وحقله فاضي على الشاشة. المصدر: **الحقل الظاهر** (آخر واحد)، مش أول واحد في الصفحة.
+  const wiz1Field = (nm, el) => {
+    try {
+      const all = Array.from(document.querySelectorAll('[name="' + nm + '"]'));
+      const vis = all.filter(function (x) { try { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; } catch (e) { return false; } });
+      if (vis.length) return vis[vis.length - 1];
+      if (el && el.isConnected !== false) return el;
+      return all.length ? all[all.length - 1] : null;
+    } catch (e) { return el || null; }
+  };
   const wiz1Val = (nm, el) => {
-    try { const q = document.querySelector('[name="' + nm + '"]'); if (q) return String(_pickVal(q) || ''); } catch (e) { }
+    const q = wiz1Field(nm, el);
+    if (q) return String(_pickVal(q) || '');
     return String((el && _pickVal(el)) || (wiz1 && wiz1[nm]) || '');
   };
   const validate = (n) => {
@@ -15635,7 +15648,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     ];
   };
   // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
-  const syncDates = () => { wiz1Read(); try { const _cp1 = (nm, el) => { const q = document.querySelector('[name="' + nm + '"]'); if (!q) return; try { el.value = String(q.value || ''); } catch (e) { } }; _cp1('deliver_by', dlv); _cp1('pickup_date', pdate); _cp1('pickup_time', ptime); } catch (e) { } };   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY: المسح بيتزامن كمان، مش القيمة بس
+  const syncDates = () => { wiz1Read(); try { const _cp1 = (nm, el) => { const q = wiz1Field(nm, el); if (!q) return; try { el.value = String(_pickVal(q) || ''); } catch (e) { } }; _cp1('deliver_by', dlv); _cp1('pickup_date', pdate); _cp1('pickup_time', ptime); } catch (e) { } };   // NOW-BOOKING-SKIPS-REQUIRED-DELIVER-BY: المسح بيتزامن كمان، مش القيمة بس
   const next = async () => {
     syncDates();
     const miss = stepMissing(step);
