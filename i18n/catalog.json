@@ -99705,7 +99705,7 @@
   },
   "ui.94243": {
    "ar": "رد كامل للعميل",
-   "en": "Full refund to the client",
+   "en": "Full refund",
    "src": "ui"
   },
   "ui.94244": {
@@ -99775,7 +99775,7 @@
   },
   "ui.94257": {
    "ar": "تعذر تحميل اللوحة",
-   "en": "Could not load the board",
+   "en": "Could not load the dashboard",
    "src": "ui"
   },
   "ui.94258": {
@@ -99815,7 +99815,7 @@
   },
   "ui.94265": {
    "ar": "استثناءات محتاجة عين",
-   "en": "Exceptions needing a look",
+   "en": "Exceptions requiring review",
    "src": "ui"
   },
   "ui.94266": {
@@ -100185,7 +100185,7 @@
   },
   "ui.94339": {
    "ar": "الطلب مؤمَّن من",
-   "en": "The request is secured by",
+   "en": "The request is insured by",
    "src": "ui"
   },
   "ui.94340": {
