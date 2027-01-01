@@ -185,7 +185,7 @@ function lockedPeriod(ym) {
 function create(body, u) {
   ensure();
   const date = String((body && body.entry_date) || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ لازم يكون بصيغة YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD');
   if (lockedPeriod(date.slice(0, 7))) throw err(400, 'شهر ' + date.slice(0, 7) + ' مقفول — ممنوع قيد جديد فيه');
   const { lines, total } = cleanLines(body && body.lines);
   const cur = String((body && body.currency) || BASE).trim() || BASE;
@@ -207,7 +207,7 @@ function updateEntry(id, body, u) {
   if (!e) throw err(404, 'القيد غير موجود');
   if (e.status !== 'draft') throw err(400, 'القيد ' + e.no + ' ' + (e.status === 'posted' ? 'مرحّل' : e.status === 'pending' ? 'بانتظار الاعتماد' : e.status) + ' — مينفعش يتعدل. اعمل قيد عكسي.');
   const date = String((body && body.entry_date) || e.entry_date).trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ لازم يكون بصيغة YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD');
   if (lockedPeriod(date.slice(0, 7))) throw err(400, 'شهر ' + date.slice(0, 7) + ' مقفول');
   const { lines, total } = cleanLines(body && body.lines);
   // قبل التعديل: القيمة القديمة كاملة — السطور بتتمسح تحت، فلازم تتقرا قبل الحذف (التدقيق لازم يقول قبل/بعد فعليين، مش نسختين من نفس الكائن)

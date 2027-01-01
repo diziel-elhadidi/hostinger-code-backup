@@ -528,7 +528,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
 
   function previewImage(file) {
-    if (!/^image\//.test(file.type || '')) { toast('الملف لازم يكون صورة (JPG أو PNG)', true); return; }
+    if (!/^image\//.test(file.type || '')) { toast('الملف يجب أن يكون صورة (JPG أو PNG)', true); return; }
     if (file.size > 8 * 1024 * 1024) { toast('الصورة أكبر من 8 ميجا — صوّرها تاني بجودة أقل', true); return; }
     var fr = new FileReader();
     fr.onload = function () {

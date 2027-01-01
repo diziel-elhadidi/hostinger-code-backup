@@ -325,7 +325,7 @@ async function route(ctx) {
       if ('optional_roles' in b) after.optional = asList(b.optional_roles, DEFAULT_OPTIONAL).filter((r) => !after.mandatory.includes(r));
       if ('mode' in b) { if (!['now', 'grace', 'deadline'].includes(b.mode)) throw bad('وضع الإجبار غير معروف'); after.mode = b.mode; }
       if ('grace_days' in b) after.grace_days = clampDays(b.grace_days);
-      if ('deadline' in b) { const d = String(b.deadline || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw bad('التاريخ لازم يكون بصيغة YYYY-MM-DD'); after.deadline = d; }
+      if ('deadline' in b) { const d = String(b.deadline || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw bad('التاريخ يجب أن يكون بصيغة YYYY-MM-DD'); after.deadline = d; }
       D.setSetting('twofa_mandatory_roles', after.mandatory);
       D.setSetting('twofa_optional_roles', after.optional);
       D.setSetting('twofa_enforce_mode', after.mode);

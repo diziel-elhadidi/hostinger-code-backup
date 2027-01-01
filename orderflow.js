@@ -173,7 +173,7 @@ function notifySales(code, empCode, u) {
 function reviewDocs(code, o) {
   o = o || {};
   const u = o.u; const decision = String(o.decision || '');
-  if (['approve', 'reject'].indexOf(decision) < 0) { const e = new Error('القرار لازم يكون approve أو reject'); e.status = 400; throw e; }
+  if (['approve', 'reject'].indexOf(decision) < 0) { const e = new Error('القرار يجب أن يكون approve أو reject'); e.status = 400; throw e; }
   if (Q.docs.roles.indexOf(roleOf(u)) < 0) { const e = new Error('مراجعة وثائق الطلب للتشغيل بس'); e.status = 403; throw e; }
   const r = rowOf(code);
   if (!r) { const e = new Error('الطلب غير موجود'); e.status = 404; throw e; }

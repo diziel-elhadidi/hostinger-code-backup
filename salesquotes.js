@@ -433,7 +433,7 @@ function toContracts(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;
   if (!canMakeContract(u)) throw forbid('تحويل العرض لعقد للمبيعات والإدارة');
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
-  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول بس');
+  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول فقط');
   const had = contractsOf(r);
   if (had.length) throw bad('العرض اتحوّل لعقد قبل كده: ' + had.map((x) => x.contract_no || ('#' + x.id)).join('، '));
   const q = parse(r);

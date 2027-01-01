@@ -659,7 +659,7 @@ function firstRequestLegalGate(u) {
   if (!pend.length) return null;
   const names = pend.map((d) => String(d.title_ar || d.title || d.kind || '').trim()).filter(Boolean).join(' · ');
   return {
-    error: 'قبل أي طلب: لازم تقرأ وتوافق على ' + (names || 'النصوص القانونية') + ' — افتح «النصوص القانونية» في حسابك واضغط موافق، وبعدها ابعت الطلب.',
+    error: 'قبل أي طلب: يجب أن تقرأ وتوافق على ' + (names || 'النصوص القانونية') + ' — افتح «النصوص القانونية» في حسابك واضغط موافق، وبعدها ابعت الطلب.',
     error_en: 'Before any request: read and accept ' + (names || 'the legal terms') + ' — open “Legal texts” in your account, tap agree, then send the request.',
     need_legal: true,
     pending: pend.map((d) => ({ id: d.id, kind: d.kind, title: d.title_ar || d.title, version: d.version })),

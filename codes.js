@@ -46,7 +46,7 @@ function issue({ kind, phone, agent, by, note, bad }) {
   if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('هذا الرقم له حساب بالفعل');
   const ttl = ttlMin(); const cap = Math.max(1, num(D.getSettings().referral_issue_max_per_hour, 20));
   const recent = D.db.prepare('SELECT COUNT(*) c FROM referral_codes WHERE issued_by=? AND issued_at>?').get(by, new Date(Date.now() - 3600000).toISOString()).c;
-  if (recent >= cap) { const e = bad('وصلت للحد الأقصى لإصدار الأكواد في الساعة (' + cap + '). لو محتاج أكتر كلّم مدير النظام.'); e.capHit = true; if (typeof module.exports.onCap === 'function') module.exports.onCap(by, cap); throw e; }   // حماية من حساب موظف مخترق بيصدر أكواد بالجملة
+  if (recent >= cap) { const e = bad('وصلت للحد الأقصى لإصدار الأكواد في الساعة (' + cap + '). لو يحتاج أكثر كلّم مدير النظام.'); e.capHit = true; if (typeof module.exports.onCap === 'function') module.exports.onCap(by, cap); throw e; }   // حماية من حساب موظف مخترق بيصدر أكواد بالجملة
   return D.tx(() => {
     D.db.prepare("UPDATE referral_codes SET status='revoked', note=COALESCE(note,'') || ' (اتبدّل بكود جديد)' WHERE phone=? AND kind=? AND status='issued'").run(phone, kind);
     for (let i = 0; i < 6; i++) {

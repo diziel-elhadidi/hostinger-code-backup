@@ -181,7 +181,7 @@ function create(b, u) {
   const price = num(b && b.price);
   if (price != null && price < 0) throw err('السعر المعلن مايكونش بالسالب');
   const ready = clip(b && b.ready_at, 10);
-  if (ready && !/^\d{4}-\d{2}-\d{2}$/.test(ready)) throw err('موعد التحميل لازم يكون YYYY-MM-DD');
+  if (ready && !/^\d{4}-\d{2}-\d{2}$/.test(ready)) throw err('موعد التحميل يجب أن يكون YYYY-MM-DD');
   const needed = Math.max(1, Math.trunc(num(b && b.trucks_needed) || 1));
   const client = clip(b && b.client, 40) || null;
   if (client && !partyOf(client)) throw err('كود العميل ' + client + ' مش موجود');

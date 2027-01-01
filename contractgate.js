@@ -26,7 +26,7 @@ function check(row, patch) {
   if (_g.ok !== false) return { ok: true, mode: _g.mode, would_block: !!_g.would_block };
   throw err(state === STATES.NO
     ? 'العقد مرفوض في المراجعة — مينفعش يتوقّع. راجعه من جديد أو سجّل عقد جديد.'
-    : 'مفيش توقيع على عقد قبل المراجعة. العقد لسه «' + (state || STATES.WAIT) + '» — لازم حد يراجعه ويعتمده الأول.', 'CONTRACT_NOT_REVIEWED');
+    : 'مفيش توقيع على عقد قبل المراجعة. العقد لسه «' + (state || STATES.WAIT) + '» — يجب حد يراجعه ويعتمده الأول.', 'CONTRACT_NOT_REVIEWED');
 }
 
 // المراجعة نفسها: قرار مستقل، بسبب مكتوب عند الرفض، ومفيش مراجعة لعقد سجّله نفس الشخص.
