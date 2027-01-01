@@ -65,3 +65,5 @@ hbuilds/
 # أصول Flutter المبنية لتطبيق الشريك — بتتولد بالبناء، مش كود
 public/app/partner/assets/packages/record_web/
 data/*.db*
+data/.drill
+data/envguard-blocked.log
