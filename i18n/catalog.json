@@ -530,7 +530,7 @@
    "src": "error"
   },
   "err.0104": {
-   "ar": "المكان لازم يكون له اسم",
+   "ar": "يجب أن يكون للمكان اسم",
    "en": "The place must have a name",
    "src": "error"
   },
@@ -31525,7 +31525,7 @@
    "src": "ui"
   },
   "ui.5871": {
-   "ar": "بلاغ عجز جديد محتاج قرار",
+   "ar": "بلاغ عجز جديد يحتاج قرارًا",
    "en": "New shortage report needs a decision",
    "src": "ui"
   },
@@ -36101,7 +36101,7 @@
    "src": "error"
   },
   "err.0968": {
-   "ar": "الإلغاء قبل الموافقة بس.",
+   "ar": "الإلغاء قبل الموافقة فقط.",
    "en": "Cancellation is before approval only.",
    "src": "error"
   },
@@ -38226,7 +38226,7 @@
    "src": "error"
   },
   "err.1404": {
-   "ar": "تحديث الشكاوي للستاف بس",
+   "ar": "تحديث الشكاوى للموظفين فقط",
    "en": "Updating complaints is for staff only",
    "src": "error"
   },
@@ -39551,7 +39551,7 @@
    "src": "error"
   },
   "err.1669": {
-   "ar": "طلبات العروض للعملاء بس",
+   "ar": "طلبات العروض للعملاء فقط",
    "en": "Quote requests are for clients only",
    "src": "error"
   },
@@ -39676,7 +39676,7 @@
    "src": "error"
   },
   "err.1694": {
-   "ar": "غرفة الوكلاء للقراءة بس",
+   "ar": "غرفة الوكلاء للقراءة فقط",
    "en": "The agents room is read-only",
    "src": "error"
   },
@@ -47356,7 +47356,7 @@
    "src": "ui"
   },
   "ui.7332": {
-   "ar": "لينك الشاشة لازم يبدأ بـ",
+   "ar": "يجب أن يبدأ رابط الشاشة بـ",
    "en": "The screen link must start with",
    "src": "ui"
   },
@@ -58039,7 +58039,7 @@
    "src": "ui"
   },
   "ui.9508": {
-   "ar": "اتلغى: لازم كلمة المرور",
+   "ar": "أُلغي: كلمة المرور مطلوبة",
    "en": "Cancelled: the password is required",
    "src": "ui"
   },
@@ -87737,7 +87737,7 @@
    "src": "ui"
   },
   "ui.91922": {
-   "ar": "المبلغ لازم أكبر من صفر",
+   "ar": "يجب أن يكون المبلغ أكبر من صفر",
    "en": "Amount must be greater than zero",
    "src": "ui"
   },
@@ -88229,7 +88229,7 @@
    "src": "ui"
   },
   "ui.91980": {
-   "ar": "لازم تسجّل الدخول الأول.",
+   "ar": "يجب تسجيل الدخول أولًا.",
    "en": "You must sign in first.",
    "src": "ui"
   },
@@ -90254,7 +90254,7 @@
    "src": "ui"
   },
   "ui.92385": {
-   "ar": "نوع الشحن لازم واحد من:",
+   "ar": "يجب أن يكون نوع الشحن واحدًا من:",
    "en": "The shipment type must be one of:",
    "src": "ui"
   },
@@ -90814,7 +90814,7 @@
    "en": "Recovery code"
   },
   "ui.92501": {
-   "ar": "كود تاني + كلمة سر جديدة",
+   "ar": "رمز آخر + كلمة سر جديدة",
    "en": "A second code + a new password"
   },
   "ui.92502": {
@@ -92118,7 +92118,7 @@
    "src": "ui"
   },
   "ui.92815": {
-   "ar": "· مستنية موافقة شخص تاني",
+   "ar": "· بانتظار موافقة شخص آخر",
    "en": "· waiting for another person's approval",
    "src": "ui"
   },
@@ -93183,7 +93183,7 @@
    "src": "ui"
   },
   "ui.92994": {
-   "ar": "فيه منحة سارية للمستخدم",
+   "ar": "توجد منحة سارية للمستخدم",
    "en": "There is a valid grant for the user",
    "src": "ui"
   },
@@ -93438,7 +93438,7 @@
    "src": "ui"
   },
   "ui.93045": {
-   "ar": "٪ — التوزيع محتاج ١٠٠٪",
+   "ar": "٪ — يجب أن يكون التوزيع ١٠٠٪",
    "en": "% — the distribution needs 100%",
    "src": "ui"
   },
@@ -95408,7 +95408,7 @@
    "src": "ui"
   },
   "ui.93439": {
-   "ar": "فيه {n} صف تجريبي مخفي —",
+   "ar": "توجد {n} صفوف تجريبية مخفية —",
    "en": "There are {n} hidden test rows —",
    "src": "ui"
   },

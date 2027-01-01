@@ -207,7 +207,7 @@ async function route(ctx) {
   }
   // ---- تحديث شكوى (الحالة/الحل) ----
   if (part === 'complaints' && p[2] && method === 'POST') {
-    if (!x.staff) throw forbid('تحديث الشكاوي للستاف بس');
+    if (!x.staff) throw forbid('تحديث الشكاوى للموظفين فقط');
     const r = D.getRow('incidents', p[2]); if (!r) throw nf('الشكوى غير موجودة');
     if (!COMPLAINT_TYPES.includes(r.type)) throw bad('هذا السجل ليس شكوى — عدّله من شاشة النزاعات والحوادث');
     const b = await readBody(req); const patch = {};

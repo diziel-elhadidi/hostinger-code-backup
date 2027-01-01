@@ -20,7 +20,7 @@ f.addEventListener('submit',async e=>{
   e.preventDefault(); err.textContent=''; const d=new FormData(f);
   const files=[...document.getElementById('imgs').files];
   if(files.length>5){err.textContent='الحد الأقصى ٥ صور';return;}
-  if(files.some(x=>x.size>8*1024*1024)){err.textContent='فيه صورة أكبر من ٨ ميجا';return;}
+  if(files.some(x=>x.size>8*1024*1024)){err.textContent='توجد صورة أكبر من ٨ ميجا';return;}
   btn.disabled=true; btn.textContent='بيتبعت…';
   try{
     const payload={name:d.get('name'),phone:d.get('phone'),type:d.get('type'),operation:d.get('operation'),place:d.get('place'),details:d.get('details'),website:d.get('website'),files:await Promise.all(files.map(rd))};

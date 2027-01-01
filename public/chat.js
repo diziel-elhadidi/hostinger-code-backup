@@ -608,7 +608,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         clearInterval(state.rec.timer); $('rec').hidden = true;
         var type = mr.mimeType || mime || 'audio/webm';
         var blob = new Blob(chunks, { type: type });
-        if (!blob.size) { toast('التسجيل فاضي — جرب تاني', true); return; }
+        if (!blob.size) { toast('التسجيل فارغ — حاول مرة أخرى', true); return; }
         var dur = Math.round((Date.now() - state.rec.start) / 1000);
         var url = URL.createObjectURL(blob);
         var audio = document.createElement('audio'); audio.controls = true; audio.src = url; audio.style.width = '100%';

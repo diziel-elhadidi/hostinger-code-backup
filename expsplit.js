@@ -63,7 +63,7 @@ function set(expense, body, u) {
     clean.push({ operation: op, amount: amt, note: (l.note ? String(l.note).slice(0, 200) : null) });
   }
   const sum = r2(clean.reduce((s, x) => s + x.amount, 0));
-  if (Math.abs(sum - total) > 0.01) throw err('مجموع التوزيع ' + sum + ' لازم يساوي مبلغ المصروف ' + total + ' (الفرق ' + r2(total - sum) + ')');
+  if (Math.abs(sum - total) > 0.01) throw err('مجموع التوزيع ' + sum + ' يجب أن يساوي مبلغ المصروف ' + total + ' (الفرق ' + r2(total - sum) + ')');
   D.tx(() => {
     D.db.prepare('DELETE FROM expense_splits WHERE expense=?').run(ex.code);
     for (const c of clean) D.db.prepare('INSERT INTO expense_splits(expense,operation,amount,note,created_at,created_by) VALUES(?,?,?,?,?,?)')

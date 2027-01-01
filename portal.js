@@ -468,7 +468,7 @@ async function socialFetch(u, ms) {
 }
 async function socialVerify(net, url, partyName, phone) {
   if (!url) return null;
-  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'اللينك لازم يبدأ بـhttps' };
+  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'يجب أن يبدأ الرابط بـhttps' };
   if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net };
   let cur = String(url);
   for (let hop = 0; hop < 3; hop++) {
@@ -2866,7 +2866,7 @@ async function route(ctx) {
           D.db.prepare('UPDATE client_places SET label=?, name=?, pinned=?, addr=?, lat=?, lng=? WHERE id=?').run(lab, nm, pin, ad, la, ln, pid);
           return send(res, 200, { ok: true, places: clientPlaces(party.code) }), true;
         }
-        if (!p[2]) { const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('المكان لازم يكون له اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
+        if (!p[2]) { const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('يجب أن يكون للمكان اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
       }
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');

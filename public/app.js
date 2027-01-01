@@ -102,7 +102,7 @@ function dzTestHidden(n) {
   if (!b) { b = document.createElement("div"); b.id = "dz-test-hidden"; b.dir = "rtl";
     b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:40;background:#123a4d;color:#fff;font:600 13px/1.8 system-ui,sans-serif;text-align:center;padding:6px 10px";
     document.body.appendChild(b); }
-  b.textContent = trf('فيه {n} صف تجريبي مخفي —', { n });
+  b.textContent = trf('توجد {n} صفوف تجريبية مخفية —', { n });
   const btn = document.createElement("button"); btn.textContent = "إظهار";
   btn.style.cssText = "margin-inline-start:6px;padding:2px 10px;border-radius:6px;border:0;cursor:pointer;background:#e0a100;color:#1a1a1a;font-weight:700";
   btn.onclick = async () => { try { localStorage.setItem("dz_show_demo_on","1"); } catch (e) {} try { await api("demo-pref", { method: "POST", body: { on: true } }); } catch (e) {} window.__dzShowTest = 1; location.reload(); };
@@ -266,7 +266,7 @@ function askPassword(reason, errMsg) { return dialog((fin) => { const inp = h('i
   return h('div', { class: 'modal dlg-box', role: 'dialog', 'aria-modal': 'true' }, h('h3', {}, 'تأكيد بكلمة المرور'), reason ? h('p', { class: 'dlg-msg' }, h('b', {}, 'الإجراء: '), reason) : null, h('label', { class: 'dlg-msg' }, 'اكتب كلمة مرور حسابك للتأكيد'), inp, er, h('div', { class: 'actions' }, h('button', { class: 'btn dlg-ok', onclick: go }, 'تأكيد'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'إلغاء'))); }); }
 // UI-264: إلغاء نافذة كلمة المرور قرار مستخدم، مش فشل حفظ — بنعلّم الخطأ cancelled عشان الفورم ما يعرضهوش أحمر
 const dzSilent = (e) => !!(e && e.cancelled);
-async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && Date.now() - DZ_RA.t < 120000) return DZ_RA.pw; const pw = await askPassword(reason, errMsg); if (!pw) { const er = new Error(tr('اتلغى: لازم كلمة المرور')); er.cancelled = true; throw er; } return pw; }   // قرار 51150381
+async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && Date.now() - DZ_RA.t < 120000) return DZ_RA.pw; const pw = await askPassword(reason, errMsg); if (!pw) { const er = new Error(tr('أُلغي: كلمة المرور مطلوبة')); er.cancelled = true; throw er; } return pw; }   // قرار 51150381
 const REAUTH_WHY = (path) => /\/(settle|unsettle)$/.test(path) ? 'اعتماد أو إلغاء صرف رحلة' : /^custody\/.*\/approve$/.test(path) ? 'اعتماد عهدة' : /^shortages\/.*\/(approve|reject)$/.test(path) ? 'قرار عجز' : /^ledger\//.test(path) ? 'اعتماد قيد' : /^operations\//.test(path) ? 'القفل المالي أو إعادة فتح رحلة' : /^settings/.test(path) ? 'تغيير عمولة أو ضريبة' : /^users/.test(path) ? 'تغيير مستخدم أو صلاحياته' : 'إجراء حساس';
 // ADMIN-UPLOAD-LIMIT-MISMATCH: حد الرفع من السيرفر (مصدر واحد) بدل رقم مكتوب في الشاشة
 let UP_NORMAL = 25 * 1024 * 1024, _upFetched = false;
@@ -2764,7 +2764,7 @@ async function pageOwnerAccounts(main) {
         h('div', { dir: 'ltr', style: 'font-size:12px;margin-top:2px;word-break:break-all' }, a.account_no || a.iban || '—'),
         a.iban && a.account_no ? h('div', { dir: 'ltr', style: 'font-size:10px;color:#6b7385;word-break:break-all' }, a.iban) : null,
         h('div', { class: 'muted', style: 'font-size:10px;margin-top:4px;white-space:normal' },
-          trf('الموافقة الأولى {v1}{v2}{v3} · آخر تغيير {v4}{v5}', { v1: (a.approved_by || '—'), v2: (a.approved_at ? ' · ' + dzDmy(a.approved_at) : ''), v3: (a.approved_by2 ? trf(' · الموافقة التانية {v1}{v2}', { v1: a.approved_by2, v2: (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') }): ' · مستنية موافقة شخص تاني'), v4: (a.changed_by || '—'), v5: (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') })));
+          trf('الموافقة الأولى {v1}{v2}{v3} · آخر تغيير {v4}{v5}', { v1: (a.approved_by || '—'), v2: (a.approved_at ? ' · ' + dzDmy(a.approved_at) : ''), v3: (a.approved_by2 ? trf(' · الموافقة التانية {v1}{v2}', { v1: a.approved_by2, v2: (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') }): ' · بانتظار موافقة شخص آخر'), v4: (a.changed_by || '—'), v5: (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') })));
     });
     tblBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'الحسابات المعتمدة'),
@@ -3124,7 +3124,7 @@ async function route() {
     if (k === 'dashboard' && S.meta.user.role === 'admin') Promise.resolve(S.home && S.home.demo_data || api('demo-data')).then(dd => { if (!dd) return; if (dd.empty_db && $('#main') === main) main.prepend(h('div', { style: 'padding:10px;margin:8px 0;border:2px solid #c8a24a;border-radius:8px' }, h('b', {}, 'النظام خالٍ من العمليات. '), 'هل تريد رؤية الشاشات ببيانات تجريبية؟ ', h('button', { class: 'btn sm', onclick: async () => { try { await api('demo-data', { method: 'POST', body: { action: 'seed' } }); toast('تم زرع بيانات العرض'); route(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'زرع بيانات العرض'), ' (موسومة تجريبي، تُمسح بزر من «بيانات العرض»)')); }).catch(() => {});
     else if (k === 'my2fa') {   // UI-005 (قرار محمد 2026-12-22، بيلغي قفل 462): أي مستخدم مسجّل يفعّل تحققه لحسابه هو
       // غير المالك بيمشي على 2fa (extras.js) اللي بيقرا ويكتب على u.id بس — إعدادات التحقق العامة فضلت في owner-2fa للمالك
-      if (!(S.meta && S.meta.user && S.meta.user.id)) { main.append(h('h2', {}, 'التحقق بخطوتين'), h('p', { class: 'err' }, 'لازم تسجّل الدخول الأول.')); }
+      if (!(S.meta && S.meta.user && S.meta.user.id)) { main.append(h('h2', {}, 'التحقق بخطوتين'), h('p', { class: 'err' }, 'يجب تسجيل الدخول أولًا.')); }
       else await pageMy2FA(main); }
     else if (k === 'conversation' || k === 'sec') {   // EX-000060: المحادثة والقرارات + صفحة القسم
       if (!window.DZSEC) main.append(h('p', { class: 'err' }, 'شاشة المحادثة لم تُحمّل — حدّث الصفحة.'));

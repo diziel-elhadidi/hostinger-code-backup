@@ -82,7 +82,7 @@
 
   function amountError(amount, net) {
     var a = num(amount), n = num(net);
-    if (!(a > 0)) return 'المبلغ لازم أكبر من صفر';
+    if (!(a > 0)) return 'يجب أن يكون المبلغ أكبر من صفر';
     if (a > n + 0.009) return 'المبلغ أكبر من صافي التحصيل';
     return null;
   }

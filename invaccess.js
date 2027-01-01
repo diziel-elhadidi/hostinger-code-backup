@@ -38,7 +38,7 @@ function grant(body, u) {
   const days = Math.min(Math.max(+((body && body.days) || 30), 1), 365);
   const from = today(), to = addDays(from, days);
   const ex = rows().find((r) => r.user === who && r.active);
-  if (ex) throw err('فيه منحة سارية للمستخدم ' + who + ' لحد ' + ex.to_date);
+  if (ex) throw err('توجد منحة سارية للمستخدم ' + who + ' لحد ' + ex.to_date);
   const at = D.now(), by = (u && u.username) || 'system';
   const id = Number(D.db.prepare('INSERT INTO investor_access(user,from_date,to_date,note,granted_at,granted_by) VALUES(?,?,?,?,?,?)')
     .run(who, from, to, String((body && body.note) || '').slice(0, 300) || null, at, by).lastInsertRowid);
