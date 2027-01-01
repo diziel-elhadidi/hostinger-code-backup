@@ -307,5 +307,16 @@ if [ "${PRUNE_TREE_BACKUPS:-0}" = "1" ]; then
 else
   echo "PRUNE_DISABLED — بانتظار موافقة محمد على أمر-٣١٢" >> "$SPAWNLOG"
 fi
+# SNAPSHOT-RETENTION (٢ يناير ٢٠٢٧): سياسة الاحتفاظ بنسخ النشر (١٤ يوم أو ١٥ نسخة، الأقدم الأول) كانت
+# سكريبت لوحده في ops/ ومحدش بيناديه. بتشتغل بعد نجاح النشر بس، وبتمسح نسخة **لو كل ملف فيها موجود
+# في تاريخ git على الريبو** (فالمسح قابل للاسترجاع)؛ اللي فيه أي ملف مش في git يفضل ويتطبع KEPT.
+# SNAP_RETENTION=off يوقفها.
+if [ "${SNAP_RETENTION:-on}" != "off" ]; then
+  if ! SNAP_OUT=$(node "$(dirname "$0")/snapshot-retention.js" 2>&1); then
+    echo "SNAP_RETENTION_FAILED $(printf '%s' "$SNAP_OUT" | head -3)" >> "$SPAWNLOG"
+  else
+    printf '%s\n' "$SNAP_OUT" >> "$SPAWNLOG"
+  fi
+fi
 DEPLOY_DONE=1
 echo "DEPLOY_OK commit=$TARGET order=$DEPLOY_ORDER new_pid_after=${I}s health=200"
