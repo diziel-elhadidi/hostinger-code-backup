@@ -13935,17 +13935,33 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (p.desc && desc.value !== p.desc) desc.value = p.desc;
     };
     painters[key] = paint; addrs[key] = addrEl;
+    // REQ-NEW-05 (١ يناير ٢٠٢٧ — قرار main): المؤشر «✓ المكان» والمسافة كانوا مبنيين على pts[key] بس،
+    //   فمسح نص الحقل كان بيسيب النقطة والمسافة والمؤشر — الشاشة تقول فاضي والقيمة متخزنة والطلب يتبعت
+    //   بمكان العميل شايله. المسح بقى دالة واحدة تمسح القيمة والإحداثيات والوصف والتحذير والمؤشر والمسافة.
+    const clearPt = () => {
+      pts[key] = null;
+      try { if (String(addrEl.value || '').trim()) addrEl.value = ''; } catch (e) { }
+      try { desc.value = ''; } catch (e) { }
+      mis[key] = null; misSig[key] = ''; if (warnEls[key]) { warnEls[key].style.display = 'none'; warnEls[key].textContent = ''; }
+      road = null; roadKey = ''; roadP = null;
+      paint();
+      try { distPaint(); } catch (e) { }
+      try { addrEl.dispatchEvent(new Event('change')); } catch (e) { }
+    };
     const saveBtn = h('button', { type: 'button', class: 'btn ghost', onclick: async () => { const q = pts[key]; if (!q) { toast('حدد النقطة أولاً', true); return; } const nm = String(addrEl.value || '').trim() || q.name || 'مكان';
       try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, 'احفظ المكان');
     const warnEl = h('div', { class: 'dz-pinwarn', role: 'alert', style: 'display:none;margin-top:6px;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }); warnEls[key] = warnEl;
     const sched = () => { clearTimeout(misTm[key]); misTm[key] = setTimeout(() => checkMis(key), 700); };
     addrEl.addEventListener('input', sched); addrEl.addEventListener('change', sched);
+    // نص فاضي = مفيش نقطة: أي مسح لخانة العنوان بيمسح النقطة معاها (مش يسيبها متخزنة)
+    addrEl.addEventListener('input', () => { if (!String(addrEl.value || '').trim() && pts[key]) clearPt(); });
     const descWrap2 = h('div', { style: 'display:none;margin-top:6px' }, desc);   // 2026-12-07 (ملاحظة محمد): وصف المكان يظهر بعد ما النقطة تتحدد
     return h('div', { class: 'field full' }, h('label', {}, label + ' *'),
       h('div', { class: 'dz-ptrow' }, addrEl,
       h('div', { class: 'pt-btns' },   // 2026-12-07 (محمد): أزرار المكان بقت أيقونات صغيرة
         h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'حدد النقطة على الخريطة', 'aria-label': 'حدد النقطة على الخريطة', onclick: () => pickPoint(label, pts[key], (p) => { pts[key] = p; paint(); distPaint(); }) }, emoIcon('pin')),
         h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'اختار من أماكني', 'aria-label': 'اختار من أماكني', onclick: () => placesSheet('أماكني — ' + label, (p) => { pts[key] = { lat: p.lat, lng: p.lng, name: p.name, desc: p.desc || '' }; if (!String(addrEl.value || '').trim()) addrEl.value = p.name || ''; paint(); distPaint(); }) }, emoIcon('bookmark')),
+        h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'امسح المكان', 'aria-label': 'امسح المكان', onclick: () => clearPt() }, '✕'),
         h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'احفظ المكان', 'aria-label': 'احفظ المكان', onclick: async () => { const q = pts[key]; if (!q) { toast('حدد النقطة أولاً', true); return; } const nm = String(addrEl.value || '').trim() || q.name || 'مكان';
           try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, emoIcon('save')))), st, warnEl, descWrap2);
   };
@@ -14590,7 +14606,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const miss = [];
     if (n === 1) {
       if (!domVal('deliver_by', dlv)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
-      if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate), _pt = domVal('pickup_time', ptime); if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); if (!_pt) miss.push('وقت التحميل'); }
+      if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate), _pt = domVal('pickup_time', ptime); if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); else if (isoDate(_pd) < todayISO()) miss.push('تاريخ التحميل في الماضي'); if (!_pt) miss.push('وقت التحميل'); }   // REQ-NEW-03: الحقل كان بيقول «مش قبل النهارده» ومفيش منع فعلي
       if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       // INTL-CUSTOMS-NOT-VALIDATED-01 (١ يناير ٢٠٢٧): «الدولة *» و«المنفذ الجمركي *» عليهم نجمة إجباري
@@ -14638,7 +14654,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   لخطوة ٣ (stepGoods). كلمات الخطوات لازم تتبع الحقل: خطوة ١ و٢ ما بيطلبوهوش، وخطوة ٣ هي اللي بتطلبه.
     1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم', 'الدولة', 'المنفذ'],   // INTL-CUSTOMS-NOT-VALIDATED-01: حقول النقل الدولي بتتحقق في خطوتها
     2: ['مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'تجهيزات أمان', 'العدد'],
-    3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة', 'وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة'],
+    // REQ-NEW-09 (١ يناير ٢٠٢٧ — قرار main): «الكمية المطلوبة» (الوزن) و«وحدة الحساب» كانوا بيتحققوا في
+    //   validate(1) وبعدين stepMissing كان بيرميهم لأن كلماتهم مش في القايمة — فخطوة ٣ كانت بتعدّي
+    //   من غير وزن ولا وحدة. الكلمتين اتضافوا: نقلة من غير وزن = تسعير بلا أساس.
+    3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة', 'وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة', 'الكمية المطلوبة', 'وحدة الحساب'],
     4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر'],
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
