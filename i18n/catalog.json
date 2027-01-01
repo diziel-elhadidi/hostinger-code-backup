@@ -19289,7 +19289,7 @@
    "src": "ui"
   },
   "ui.3420": {
-   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ فيها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
+   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
    "en": "Response rate = quoted or declined ÷ requests that are past their deadline or decided. \"Above lowest\" is the average gap between his price and the lowest quote on the same request.",
    "src": "ui"
   },
@@ -20139,7 +20139,7 @@
    "src": "ui"
   },
   "ui.3590": {
-   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والنقلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة فقط، والنقلة الجديدة بتاخد الأسعار من العرض المقبول.",
    "en": "Client price = supplier price per truck + Diziel commission (a per-ton quote × the request weight). After acceptance the supplier can withdraw within {} minutes only, and a new trip takes its rates from the accepted quote.",
    "src": "ui"
   },
@@ -24354,7 +24354,7 @@
    "src": "ui"
   },
   "ui.4434": {
-   "ar": "فاتورة فترة من إيجار طويل (فاتورة كل شهر). اختار النقلة والفترة والكمية: شهر كامل = 1، وجزء الشهر = الأيام ÷ 30. بعد اعتماد الحسابات بتدخل كشف العميل ومستحق المورد.",
+   "ar": "فاتورة فترة من إيجار طويل (فاتورة كل شهر). اختر النقلة والفترة والكمية: شهر كامل = 1، وجزء الشهر = الأيام ÷ 30. بعد اعتماد الحسابات بتدخل كشف العميل ومستحق المورد.",
    "en": "An invoice for one period of a long rental (invoice every month). Choose the trip, the period and the quantity: a full month = 1, part of a month = days ÷ 30. Once accounts approve it, it enters the client statement and the supplier payable.",
    "src": "ui"
   },
@@ -25059,7 +25059,7 @@
    "src": "ui"
   },
   "ui.4575": {
-   "ar": "الأسعار دائماً قبل الضريبة. الضريبة اختيارية على كل فاتورة، وبتدخل هنا بس بعد ما الحسابات تأكدها على الفاتورة النهائية. الرصيد هو المستحق سداده للمصلحة، ونفس الرقم في حساب (ضريبة القيمة المضافة) في دفتر اليومية.",
+   "ar": "الأسعار دائماً قبل الضريبة. الضريبة اختيارية على كل فاتورة، وبتدخل هنا فقط بعد ما الحسابات تأكدها على الفاتورة النهائية. الرصيد هو المستحق سداده للمصلحة، ونفس الرقم في حساب (ضريبة القيمة المضافة) في دفتر اليومية.",
    "en": "Prices are always before VAT. VAT is optional on every invoice and appears here only after accounts confirm it on the final invoice. The balance is what is due to the tax authority, and matches the (VAT) account in the journal.",
    "src": "ui"
   },
@@ -34936,7 +34936,7 @@
    "src": "error"
   },
   "err.0734": {
-   "ar": "إنشاء أو تعيين حساب المالك اتشال من النظام نهائيًا (قرار المالك 2026-12-05). الاسترجاع من الشل بس: ~/domains/dashboard.diziel.app/scripts/owner-recover.js",
+   "ar": "إنشاء أو تعيين حساب المالك اتشال من النظام نهائيًا (قرار المالك 2026-12-05). الاسترجاع من الشل فقط: ~/domains/dashboard.diziel.app/scripts/owner-recover.js",
    "en": "Creating or assigning the owner account has been removed from the system permanently (owner decision 2026-12-05). Recovery is via the shell only: ~/domains/dashboard.diziel.app/scripts/owner-recover.js",
    "src": "error"
   },
@@ -42951,7 +42951,7 @@
    "src": "ui"
   },
   "ui.6451": {
-   "ar": "توضح هذه الصفحة كيف تطلب حذف حسابك في تطبيقات ديزل وموقعها، وما يحدث لبياناتك بعد الحذف، والمدة التي نحتفظ فيها ببعض السجلات لأن القانون يلزمنا بها.",
+   "ar": "توضح هذه الصفحة كيف تطلب حذف حسابك في تطبيقات ديزل وموقعها، وما يحدث لبياناتك بعد الحذف، والمدة التي نحتفظ بها ببعض السجلات لأن القانون يلزمنا بها.",
    "en": "This page explains how to request deletion of your account in Diesel's apps and website, what happens to your data after deletion, and the period for which we keep certain records because the law requires us to.",
    "src": "ui"
   },
@@ -43026,7 +43026,7 @@
    "src": "ui"
   },
   "ui.6466": {
-   "ar": "توضح هذه السياسة كيف تجمع شركة الشبكة العنكبوتية للنقل البري («ديزل») بياناتك الشخصية، وكيف تستخدمها وتحتفظ بها وتشاركها، عند استخدامك تطبيقاتنا أو موقعنا أو لوحات التشغيل الخاصة بنا. كتبناها بلغة واضحة، وذكرنا فيها ما نفعله فعلاً وما لا نفعله.",
+   "ar": "توضح هذه السياسة كيف تجمع شركة الشبكة العنكبوتية للنقل البري («ديزل») بياناتك الشخصية، وكيف تستخدمها وتحتفظ بها وتشاركها، عند استخدامك تطبيقاتنا أو موقعنا أو لوحات التشغيل الخاصة بنا. كتبناها بلغة واضحة، وذكرنا بها ما نفعله فعلاً وما لا نفعله.",
    "en": "This policy explains how the Spider Network for Land Transport Company («Diesel») collects your personal data, and how it uses, keeps and shares it, when you use our apps, our website or our dashboards. We have written it in clear language, and we have stated in it what we actually do and what we do not do.",
    "src": "ui"
   },
@@ -49471,7 +49471,7 @@
    "src": "ui"
   },
   "ui.7755": {
-   "ar": "السائق بيرفع صورة إثبات التسليم (إيصال الاستلام الموقّع) من تطبيقه، وبتتسجل على الرحلة. أي عجز أو تلف لازم يتكتب على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "ar": "السائق بيرفع صورة إثبات التسليم (إيصال الاستلام الموقّع) من تطبيقه، وبتتسجل على الرحلة. أي عجز أو تلف يجب أن يتكتب على بوليصة النقل وقت الاستلام قبل التوقيع.",
    "en": "The driver uploads a photo of the proof of delivery (the signed receipt) from his app, and it is recorded against the trip. Any shortage or damage must be written on the consignment note at collection before signing.",
    "src": "ui"
   },
@@ -52201,7 +52201,7 @@
    "src": "ui"
   },
   "ui.8301": {
-   "ar": "اسحب بند لقسم/جزء تاني لنقله • «وضع الربط» لتحديد الاعتماديات • اضغط على خط لحذفه • الأخضر منفذ، الأزرق جاري، الأصفر جديد، الأحمر معطّل، الرمادي مؤجل",
+   "ar": "اسحب بند لقسم/جزء آخر لنقله • «وضع الربط» لتحديد الاعتماديات • اضغط على خط لحذفه • الأخضر منفذ، الأزرق جاري، الأصفر جديد، الأحمر معطّل، الرمادي مؤجل",
    "en": "Drag an item to another section/part to move it • \"Link mode\" to set dependencies • Click a line to delete it • Green is executed, blue in progress, yellow new, red disabled, grey postponed",
    "src": "ui"
   },
@@ -58199,7 +58199,7 @@
    "src": "ui"
   },
   "ui.9540": {
-   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة فقط، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
    "en": "The customer price = the supplier's price for the truck + the Diziel commission (the offer per tonne × the request payload). After acceptance the supplier can withdraw within {} minutes only, and the new trip takes its prices from the accepted offer.",
    "src": "ui"
   },
@@ -73359,7 +73359,7 @@
    "src": "ui"
   },
   "ui.12573": {
-   "ar": "دفتر واحد فيه أماكنك وعناوينك معاً. ما له نقطة على الخريطة يُختار في طلب النقل من «اختر من أماكني»، والعنوان وحده يُسجَّل معك للعقود والفواتير.",
+   "ar": "دفتر واحد يوجد أماكنك وعناوينك معاً. ما له نقطة على الخريطة يُختار في طلب النقل من «اختر من أماكني»، والعنوان وحده يُسجَّل معك للعقود والفواتير.",
    "en": "One book with your places and addresses together. What has a point on the map is chosen in the transport order from \"Choose from my places\", and the address alone is recorded for contracts and invoices.",
    "src": "ui"
   },
@@ -74084,7 +74084,7 @@
    "src": "ui"
   },
   "ui.12720": {
-   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل مسجل فيها حتى الآن. بمجرد تسجيل أول سجل سيُضاف ويظهر هنا فوراً. لا أرقام وهمية ولا بيانات مزروعة.",
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا توجد أي سجل مسجل بها حتى الآن. بمجرد تسجيل أول سجل سيُضاف ويظهر هنا فوراً. لا أرقام وهمية ولا بيانات مزروعة.",
    "en": "No data yet — the screen works and no record is registered in it so far. As soon as the first record is saved it is added and appears here immediately. No fake figures and no seeded data.",
    "src": "ui"
   },
@@ -80035,7 +80035,7 @@
    "src": "ui"
   },
   "ui.90389": {
-   "ar": "الصرف لمستحقات مالك السيارة ممنوع قبل ما يكون له حساب صرف معتمد هنا. أي إضافة أو إيقاف بيتسجل بمين وامتى، والقراءة للمالية والإدارة العليا بس.",
+   "ar": "الصرف لمستحقات مالك السيارة ممنوع قبل ما يكون له حساب صرف معتمد هنا. أي إضافة أو إيقاف بيتسجل بمين وامتى، والقراءة للمالية والإدارة العليا فقط.",
    "en": "Paying a truck owner is blocked until an approved payout account exists here. Every addition or deactivation records who did it and when, and only finance and senior management can read it.",
    "src": "ui"
   },
@@ -81240,7 +81240,7 @@
    "src": "ui"
   },
   "ui.90630": {
-   "ar": "الأستاذ/ة {client}، تذكير ثانٍ: مبلغ {amount} ج.م عن {doc} مستحق منذ {due} ({days} يوم). لو فيه استفسار أو مشكلة في المستند، كلّمنا وحدد لنا موعد السداد. ديزل.",
+   "ar": "الأستاذ/ة {client}، تذكير ثانٍ: مبلغ {amount} ج.م عن {doc} مستحق منذ {due} ({days} يوم). لو يوجد استفسار أو مشكلة في المستند، كلّمنا وحدد لنا موعد السداد. ديزل.",
    "en": "Dear {client}, second reminder: EGP {amount} for {doc} has been due since {due} ({days} days). If there is a query or a document issue, please contact us to agree a payment date. Diziel.",
    "src": "ui"
   },
