@@ -15211,10 +15211,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('وحدة الحساب', unitSel && unitSel.value);
     add('سعر الوحدة', String((unitPriceIn && unitPriceIn.value) || '').trim() ? (fmtNum(unitPriceIn.value) + '\u00A0' + curLabel()) : '');
     // INSURANCE-SELECTION-LOST: لو أساس السعر هو اللي شال التأمين، المراجعة تقول كده — مش تبدو كأن العميل اختار.
-    { const _insV = w.ins_type && domV('ins_type', w.ins_type);
-      const _insBasis = String((basisSel && basisSel.value) || '') === 'غير شامل';
-      add('التأمين', _insV ? (_insBasis ? trf('{v} (أساس السعر «غير شامل»)', { v: _insV }) : _insV) : '');
-      add('قيمة الشحنة', _insV === 'مؤمن' ? cvIn.value : ''); }
+    // INSURANCE-IN-POST-BODY: المراجعة والجسم بياخدوا من نفس المصدر (الموديل أولًا) — القراءة من
+    //   الـDOM بتفشل وقت الإرسال لأن حقل التأمين في خطوة مش مركّبة.
+    { const _insV = String(insPicked || (w.ins_type && domV('ins_type', w.ins_type)) || '');
+      add('التأمين', _insV);
+      add('قيمة الشحنة', /insured|مؤمن/.test(_insV) && !/uninsured|غير/.test(_insV) ? cvIn.value : ''); }
     add('التصريح', w.permit_req && domV('permit_req', w.permit_req)); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
     add('المستلم', [rcvName.value, rcvPhone.value].filter(Boolean).join(' — '));
     add('ملاحظات', w.notes && domV('notes', w.notes));
@@ -15360,8 +15361,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
 
     // INSURANCE-SELECTION-LOST (١ يناير ٢٠٢٧): القيمة كانت بتتقارن بـ«مؤمن» العربي بس؛ البيكر بيرجّع
     //   «Insured» في الواجهة الإنجليزية أو كود، فالاختيار يضيع ويتبعت uninsured. بنقرا القيمة القانونية.
-    { const _ins = String(domV('ins_type', w.ins_type) || '').trim().toLowerCase();
-      b.ins_type = (/^(مؤمن|insured|insured_yes|yes|1)$/.test(_ins) || /مؤمن/.test(_ins)) ? 'insured' : 'uninsured'; }
+    // INSURANCE-IN-POST-BODY (١ يناير ٢٠٢٧): المراجعة كانت بتقول Insured والطلب بيتسجل Not set.
+    //   السبب: القراءة من الـDOM — والمعالج بيركّب **الخطوة النشطة بس**، فحقل التأمين (خطوة ٣) مش
+    //   موجود في الصفحة وقت الإرسال (خطوة ٦) ⇒ القراءة فاضية ⇒ uninsured. المصدر بقى الموديل
+    //   (insPicked) والـDOM احتياطي، والقيمة بتتبعت بالإنجليزي اللي السيرفر بيقبله.
+    { const _ins = String(insPicked || domV('ins_type', w.ins_type) || '').trim().toLowerCase();
+      b.ins_type = (/insured|مؤمن/.test(_ins) && !/uninsured|غير/.test(_ins)) ? 'insured' : 'uninsured'; }
     { const _cv = String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); if (_cv) b.cargo_value = _cv; }   // WIZ-CARGO-VALUE-ALWAYS: القيمة المعلنة بتتبعت دايمًا مش بس مع التأمين
     for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) { const v = domV(k, w[k]); if (v) b[k] = v; }   // SUBMIT-FROM-DOM: من الـDOM بالاسم، مش المتغيّر المقفول
     reqOpsPayload(b, w, expRows);   // UI-127: حقول التشغيل اللي اتنقلت — بترجع تتبعت لو موجودة
@@ -15460,7 +15465,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const cargoTxt = [...cargoSel].filter(x => x !== '__other').map(cd => { const o = cargoOpts.find(c => c.code === cd); return o ? o.name : cd; }).concat((w.cargo && domV('cargo', w.cargo) || '').trim() ? [(domV('cargo', w.cargo) || '').trim()] : []).join('، ') || '—';
     const modeTxt = mode.value === 'حجز مسبق' ? 'حجز مسبق: ' + pdate.value + ' ' + ptime.value : (mode.value || '—');
     const psTxt = priceState === 'accepted' ? 'موافق على السعر الاسترشادي' : priceState === 'counter' ? 'سعر مقترح: ' + counterIn.value : priceState === 'needs_quotes' ? 'طلب تسعير من الوكلاء' : '—';
-    const insTxt = domV('ins_type', w.ins_type) === 'مؤمن' ? 'مؤمن — القيمة المعلنة ' + (cvIn.value || '—') + '\u00A0' + curLabel() : (domV('ins_type', w.ins_type) || '—');
+    const insTxt = /insured|مؤمن/.test(String(insPicked || domV('ins_type', w.ins_type) || '')) ? 'مؤمن — القيمة المعلنة ' + (cvIn.value || '—') + '\u00A0' + curLabel() : (domV('ins_type', w.ins_type) || '—');
     const sec = (n, title, rows) => h('div', { class: 'dz-rv-sec' }, h('div', { class: 'dz-rv-h' }, h('b', {}, n + '. ' + title), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => goStep(n) }, 'تعديل')),
       rows.map(([l, v]) => h('div', { class: 'dz-rv-r' }, h('span', {}, l), h('b', {}, String(v == null || v === '' ? '—' : v)))));
     reviewPane.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'راجع بياناتك. يمكنك تعديل أي خطوة قبل الإرسال، والباقي يبقى كما هو.'),
