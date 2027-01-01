@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94408,
+   "ui": 94419,
    "enum": 1
   },
   "counts": {
-   "total": 20074,
+   "total": 20085,
    "error": 2099,
-   "ui": 17557,
+   "ui": 17568,
    "enum": 181
   }
  },
@@ -100526,6 +100526,61 @@
   "ui.94407": {
    "ar": "تجهيزات أمان (مجانية)",
    "en": "Safety gear (free)",
+   "src": "ui"
+  },
+  "ui.94408": {
+   "ar": "خطط النقل المتعاقدة",
+   "en": "Contract transport plans",
+   "src": "ui"
+  },
+  "ui.94409": {
+   "ar": "أهلًا ⁨{name}⁩، أرسل طلبك وتابعه من هنا.",
+   "en": "Hello ⁨{name}⁩, send your request and track it from here.",
+   "src": "ui"
+  },
+  "ui.94410": {
+   "ar": "شاحنات داخل مصر — تحميل وتسليم في البلد نفسه",
+   "en": "Trucks inside Egypt — pickup and delivery in the same country",
+   "src": "ui"
+  },
+  "ui.94411": {
+   "ar": "أكثر من نقلة على المسار نفسه — التشغيل يسعّرها",
+   "en": "More than one trip on the same route — operations prices it",
+   "src": "ui"
+  },
+  "ui.94412": {
+   "ar": "نوع الطلب وتاريخه",
+   "en": "Request type and date",
+   "src": "ui"
+  },
+  "ui.94413": {
+   "ar": "من / إلى",
+   "en": "From / to",
+   "src": "ui"
+  },
+  "ui.94414": {
+   "ar": "الحمولة والبضاعة",
+   "en": "Load and cargo",
+   "src": "ui"
+  },
+  "ui.94415": {
+   "ar": "التحميل والتفريغ",
+   "en": "Loading and unloading",
+   "src": "ui"
+  },
+  "ui.94416": {
+   "ar": "مراجعة وإرسال",
+   "en": "Review and send",
+   "src": "ui"
+  },
+  "ui.94417": {
+   "ar": "طلب نقل جديد — {step} ({n} من {m})",
+   "en": "New transport request — {step} ({n} of {m})",
+   "src": "ui"
+  },
+  "ui.94418": {
+   "ar": "المسافة {km} كم · زمن تقديري للشاحنة ~{h} ساعة",
+   "en": "Distance {km} km · estimated truck time ~{h} h",
    "src": "ui"
   }
  }

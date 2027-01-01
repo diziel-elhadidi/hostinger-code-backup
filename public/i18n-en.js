@@ -19879,5 +19879,16 @@ window.I18N_EN={
   "افتح {app}":"Open {app}",
   "عربيات ثابتة على مسار متكرر — العمليات تسعّره، وبعدها تطلب نقلة بضغطة":"Fixed trucks on a recurring route — operations prices it, then you order a trip in one tap",
   "تجهيزات أمان":"Safety gear",
-  "تجهيزات أمان (مجانية)":"Safety gear (free)"
+  "تجهيزات أمان (مجانية)":"Safety gear (free)",
+  "خطط النقل المتعاقدة":"Contract transport plans",
+  "أهلًا ⁨{name}⁩، أرسل طلبك وتابعه من هنا.":"Hello ⁨{name}⁩, send your request and track it from here.",
+  "شاحنات داخل مصر — تحميل وتسليم في البلد نفسه":"Trucks inside Egypt — pickup and delivery in the same country",
+  "أكثر من نقلة على المسار نفسه — التشغيل يسعّرها":"More than one trip on the same route — operations prices it",
+  "نوع الطلب وتاريخه":"Request type and date",
+  "من / إلى":"From / to",
+  "الحمولة والبضاعة":"Load and cargo",
+  "التحميل والتفريغ":"Loading and unloading",
+  "مراجعة وإرسال":"Review and send",
+  "طلب نقل جديد — {step} ({n} من {m})":"New transport request — {step} ({n} of {m})",
+  "المسافة {km} كم · زمن تقديري للشاحنة ~{h} ساعة":"Distance {km} km · estimated truck time ~{h} h"
 };

@@ -12438,7 +12438,7 @@ function payTermsSheet(t) {
 function portalHomeClient() {
   const hm = PORTAL.home, s = hm.summary, a = hm.account, R = (hm.requests || []).slice();
   // UI-134 (قرار محمد ٢٥ ديسمبر): أسماء واحدة في كل الشاشات — «طلبات متعددة» و«عقد مفتوح» زي ما هي في شاشة نوع الطلب.
-  const types = [['محلي', 'طلب نقل محلي', 'شاحنات جوّه مصر — تحميل وتسليم في نفس البلد'], ['دولي', 'طلب نقل دولي', 'شحن بري بين مصر والدول المجاورة'], ['طلبات متعددة', 'طلبات متعددة', 'أكتر من نقلة على نفس المسار — العمليات تسعّرها'], ['عقد مفتوح', 'عقد مفتوح', 'عقد نقل دائم بأسعار متفق عليها']];
+  const types = [['محلي', 'طلب نقل محلي', 'شاحنات داخل مصر — تحميل وتسليم في البلد نفسه'], ['دولي', 'طلب نقل دولي', 'شحن بري بين مصر والدول المجاورة'], ['طلبات متعددة', 'طلبات متعددة', 'أكثر من نقلة على المسار نفسه — التشغيل يسعّرها'], ['عقد مفتوح', 'عقد مفتوح', 'عقد نقل دائم بأسعار متفق عليها']];
   const pick = (k) => {
     if (k === 'طلبات متعددة' || k === 'نقلات متعددة') { PORTAL.reqType = ''; PORTAL.reqKind = 'open'; contractForm('open'); return; }
     if (k === 'عقد مفتوح' || k === 'عقود طويلة') { PORTAL.reqType = ''; PORTAL.reqKind = 'long'; contractForm('long'); return; }
@@ -12491,7 +12491,7 @@ function portalHomeClient() {
   }).catch(() => {});
   portalShell('home', termsBox, ...(reviewBar ? [reviewBar] : []),
     h('h1', { class: 'dz-h1' }, 'الطلبات والمدفوعات'),
-    h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ابعت طلبك وتابع حالته من هنا.`),
+    h('div', { class: 'muted dz-hello' }, trf('أهلًا ⁨{name}⁩، أرسل طلبك وتابعه من هنا.', { name: S.meta.user.name })),
     h('div', { class: 'dz-hero2' },   // 2026-12-07 (محمد): أول حاجة في الرئيسية — اطلب الآن / احجز موعداً
       hm.perms.request ? h('button', { type: 'button', class: 'dz-big gold', onclick: typeChooser }, h('b', {}, 'اطلب الآن'), h('small', {}, 'اختر نوع النقل وأرسل طلبك')) : null,
       h('button', { type: 'button', class: 'dz-big', onclick: apptSheet }, h('b', {}, 'احجز موعداً'), h('small', {}, 'اختر اليوم والفترة أولاً'))),
@@ -14397,7 +14397,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // 2026-12-07 (محمد — 74510192): الزمن التقديري للشاحنة = (المسافة ÷ 55 كم/س) × eta_factor (من الإعدادات، افتراضي 2.5)
     const etaF = +(((PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.eta_factor) || 2.5));
     const hrs = Math.max(1, Math.round((km / 55) * (etaF > 0 ? etaF : 2.5)));
-    stripTxt.textContent = 'المسافة ' + fmtNum(km) + ' كم · زمن تقديري للشاحنة ~' + ARN(hrs) + ' ساعة';
+    stripTxt.textContent = trf('المسافة {km} كم · زمن تقديري للشاحنة ~{h} ساعة', { km: fmtNum(km), h: ARN(hrs) });
   };
   const _stripTick = setInterval(() => { if (!document.body.contains(strip)) { clearInterval(_stripTick); return; } paintStrip(); paintExp(); }, 1200);
   paintStrip();
@@ -14802,7 +14802,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const render = () => {
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
-    const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? 'طلب نقل جديد' : `طلب نقل جديد — ${REQ_STEPS[step - 1]} (${ARN(step)} من ${ARN(REQ_STEPS.length)})`;
+    const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? tr('طلب نقل جديد') : trf('طلب نقل جديد — {step} ({n} من {m})', { step: tr(REQ_STEPS[step - 1]), n: ARN(step), m: ARN(REQ_STEPS.length) });
     err.textContent = '';
     if (badge) badge.textContent = `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`;
     if (step === 6) stepReview.replaceChildren(...reviewNodes());
