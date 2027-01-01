@@ -216,7 +216,13 @@ function ensureMargin(o) {
 function marginView(o, r, side) {
   const price = o.supplier_price != null && o.s_cur === require('./meta').BASE_CUR ? +o.supplier_price : null; const amount = price == null ? null : r2(price * r.pct / 100);
   const v = { operation: o.code, route: [o.from_place, o.to_place].filter(Boolean).join(' ← '), date: o.start_date || '', plate: o.plate || '', price, pct: r.pct, agent_amount: amount, owner_net: price, commission_on_top: true, status: r.status, status_label: OPST[r.status], reason: r.reason || '' };
-  if (side === 'owner') { v.can_decide = r.status === 'pending'; const ag = D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.agent); v.agent_name = ag ? ag.name : ''; }
+  if (side === 'owner') {
+    // OWNER-HIDES-AGENT-COMMISSION (قرار محمد ٢ يناير ٢٠٢٧ ١٢:١٠ص): «المالك بيشوف الفلوس بتاعته وحساب
+    //   التأمين فقط مايشوفش عمولة الوكيل». الفلترة **على السيرفر**: الحقول مابتتبعتش للجهاز أصلًا —
+    //   مش مخفية في الواجهة. المالك بيشوف سعره وصافيه وقراره، ومش بيشوف نسبة الوكيل ولا مبلغه ولا اسمه.
+    v.can_decide = r.status === 'pending';
+    delete v.pct; delete v.agent_amount; delete v.agent_name;
+  }
   else { const pa = D.getRow('parties', r.party); v.owner_name = pa ? pa.name : ''; }
   return v;
 }
