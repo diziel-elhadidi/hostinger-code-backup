@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 95122,
+   "ui": 95171,
    "enum": 1
   },
   "counts": {
-   "total": 20720,
+   "total": 20769,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -103340,6 +103340,202 @@
   "ui.95121": {
    "ar": "شيك رقم {}",
    "en": "Cheque number {}"
+  },
+  "ui.95122": {
+   "ar": "جنازير",
+   "en": "Chains"
+  },
+  "ui.95123": {
+   "ar": "شرايط",
+   "en": "Load straps"
+  },
+  "ui.95124": {
+   "ar": "زوي حديد",
+   "en": "Steel corner guards"
+  },
+  "ui.95125": {
+   "ar": "كنتر",
+   "en": "Container chassis"
+  },
+  "ui.95126": {
+   "ar": "كساحة",
+   "en": "Sweeper"
+  },
+  "ui.95127": {
+   "ar": "خلاطه",
+   "en": "Mixer"
+  },
+  "ui.95128": {
+   "ar": "اوناش",
+   "en": "Cranes"
+  },
+  "ui.95129": {
+   "ar": "بامب",
+   "en": "Pump"
+  },
+  "ui.95130": {
+   "ar": "سايلون",
+   "en": "Silo"
+  },
+  "ui.95131": {
+   "ar": "مولدات",
+   "en": "Generators"
+  },
+  "ui.95132": {
+   "ar": "تلسكوب",
+   "en": "Telehandler"
+  },
+  "ui.95133": {
+   "ar": "تانك مايه",
+   "en": "Water tanker"
+  },
+  "ui.95134": {
+   "ar": "تانك بترول",
+   "en": "Fuel tanker"
+  },
+  "ui.95135": {
+   "ar": "تانك كحول",
+   "en": "Alcohol tanker"
+  },
+  "ui.95136": {
+   "ar": "قاطرة",
+   "en": "Tractor unit"
+  },
+  "ui.95137": {
+   "ar": "حاوية مغلقه",
+   "en": "Closed container"
+  },
+  "ui.95138": {
+   "ar": "دريس",
+   "en": "Dried clover"
+  },
+  "ui.95139": {
+   "ar": "تبن",
+   "en": "Hay"
+  },
+  "ui.95140": {
+   "ar": "قش",
+   "en": "Straw"
+  },
+  "ui.95141": {
+   "ar": "قمح",
+   "en": "Wheat"
+  },
+  "ui.95142": {
+   "ar": "ذرة",
+   "en": "Corn"
+  },
+  "ui.95143": {
+   "ar": "بنجر",
+   "en": "Beet"
+  },
+  "ui.95144": {
+   "ar": "اعلاف",
+   "en": "Animal feed"
+  },
+  "ui.95145": {
+   "ar": "كيماوي",
+   "en": "Chemicals"
+  },
+  "ui.95146": {
+   "ar": "اسمنت شكاير",
+   "en": "Bagged cement"
+  },
+  "ui.95147": {
+   "ar": "اسمنت سايب",
+   "en": "Bulk cement"
+  },
+  "ui.95148": {
+   "ar": "معدات خفيفة",
+   "en": "Light equipment"
+  },
+  "ui.95149": {
+   "ar": "سيراميك",
+   "en": "Ceramics"
+  },
+  "ui.95150": {
+   "ar": "رخام",
+   "en": "Marble"
+  },
+  "ui.95151": {
+   "ar": "لحم مجمده",
+   "en": "Frozen meat"
+  },
+  "ui.95152": {
+   "ar": "طوب",
+   "en": "Bricks"
+  },
+  "ui.95153": {
+   "ar": "اخري",
+   "en": "Other"
+  },
+  "ui.95154": {
+   "ar": "طلب",
+   "en": "Request"
+  },
+  "ui.95155": {
+   "ar": "من غير سبب",
+   "en": "No reason given"
+  },
+  "ui.95156": {
+   "ar": "فيه مورد اتقبل عرضه، بلّغه.",
+   "en": "A supplier's offer was accepted — tell him."
+  },
+  "ui.95157": {
+   "ar": "عقد طويل",
+   "en": "Long-term contract"
+  },
+  "ui.95158": {
+   "ar": "الحمولة {} طن للعربية، والمسموح لنوع «{}» {} طن (وزن إجمالي على المحاور {} − وزن فارغ {}) — أقصى تجاوز مدفوع {}% = {} طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.",
+   "en": "The load is {} tons for the truck, and the limit for type «{}» is {} tons (gross weight on the axles {} − tare weight {}) — the maximum paid excess is {}% = {} tons, and anything above that is not allowed on bridges. Reduce the load or increase the number of trucks."
+  },
+  "ui.95159": {
+   "ar": "الحمولة أعلى من المسموح لنوع «{}» بـ{}% ({} من {} طن) — مسموح لحد {}% بتأكيد صريح، وفوق {}% بيتحسب {} ج عن كل طن زايد. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.",
+   "en": "The load is above the limit for type «{}» by {}% ({} of {} tons) — up to {}% is allowed with an explicit confirmation, and above {}% {} EGP is charged for every extra ton. Confirm the excess (load_confirm=true) or reduce the load."
+  },
+  "ui.95160": {
+   "ar": "الحمولة أعلى من المسموح لنوع «{}» بـ{}% ({} من {} طن) — مسموح لحد {}% بتأكيد صريح. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.",
+   "en": "The load is above the limit for type «{}» by {}% ({} of {} tons) — up to {}% is allowed with an explicit confirmation. Confirm the excess (load_confirm=true) or reduce the load."
+  },
+  "ui.95161": {
+   "ar": "حساب {} عايز يتربط بطرف",
+   "en": "Account {} asked to be linked to a party"
+  },
+  "ui.95162": {
+   "ar": "حساب {} عايز يتربط بطرف ({})",
+   "en": "Account {} asked to be linked to a party ({})"
+  },
+  "ui.95163": {
+   "ar": "من عقد {} #{}",
+   "en": "From contract {} #{}"
+  },
+  "ui.95164": {
+   "ar": "سعر متفق {}",
+   "en": "Agreed price {}"
+  },
+  "ui.95165": {
+   "ar": "العقد المفتوح «{}» مش موجود أو مش ساري على حسابك",
+   "en": "The open contract «{}» does not exist or is not active on your account"
+  },
+  "ui.95166": {
+   "ar": "حمولة أعلى من المسموح بـ{}% — اتأكدت من {} — إجمالي {} − فارغ {} = {} طن",
+   "en": "Load above the allowed by {}% — confirmed by {} — gross {} − tare {} = {} tons"
+  },
+  "ui.95167": {
+   "ar": "{} طلب إضافة على {}: {}",
+   "en": "{} requested an addition to {}: {}"
+  },
+  "ui.95168": {
+   "ar": "{} (بدل العميل)",
+   "en": "{} (on behalf of the client)"
+  },
+  "ui.95169": {
+   "ar": "الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.",
+   "en": "The cancellation needs the company's approval and the amount due to be determined before execution."
+  },
+  "ui.95170": {
+   "ar": "— الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.",
+   "en": "— The cancellation needs the company's approval and the amount due to be determined before execution."
   }
  }
 }

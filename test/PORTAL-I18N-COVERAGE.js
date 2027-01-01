@@ -53,13 +53,17 @@ function literals() {
   }
   const pct = ((ok.length / occ.size) * 100).toFixed(1);
   console.log('PORTAL-I18N-COVERAGE: ' + ok.length + '/' + occ.size + ' (' + pct + '%) بقوا إنجليزي · ' + still.length + ' لسه عربي');
+  // الجزء اللي بيتحل جوه جملة مجمّعة عندنا قالب ليها في الكاتالوج = مغطّى (مش شغل فاضل).
+  const catAr = Object.values(require(path.join(__dirname, '..', 'i18n', 'catalog.json')).entries).map((v) => v.ar);
+  const uncovered = still.filter((x) => { const f = x.s.trim(); return f && !catAr.some((k) => k.includes(f)); });
+  console.log('  مغطّى بقالب جملة: ' + (still.length - uncovered.length) + ' · محتاج شغل: ' + uncovered.length);
   // تجميع اللي فاضل حسب نوعه: رسالة كاملة (بتتحل لوحدها) ولا جزء محتاج قالب
-  const whole = still.filter((x) => w.__tr(x.s) === x.s && !AR.test(w.__tr(x.s + 'MSKU1234567')));
-  const frag = still.filter((x) => !whole.includes(x));
-  console.log('  رسالة كاملة لسه عربي: ' + whole.length + ' · جزء محتاج قالب trf: ' + frag.length);
+  const whole = uncovered.filter((x) => { const f = x.s.trim(); return /[\u0600-\u06FF]/.test(f) && f.split(/\s+/).length > 2; });
+  const frag = uncovered.filter((x) => !whole.includes(x));
+  console.log('  جملة كاملة محتاجة قالب: ' + whole.length + ' · كلمة/جزء قصير: ' + frag.length);
   if (process.argv.includes('--list')) {
-    console.log('--- كاملة ---'); whole.slice(0, 60).forEach((x) => console.log('  L' + x.line + ': ' + x.s));
-    console.log('--- أمثلة الأجزاء ---'); frag.slice(0, 25).forEach((x) => console.log('  L' + x.line + ': ' + x.s));
+    console.log('--- جمل كاملة محتاجة قالب ---'); whole.forEach((x) => console.log('  L' + x.line + ': ' + x.s));
+    console.log('--- كلمات/أجزاء قصيرة ---'); frag.forEach((x) => console.log('  L' + x.line + ': ' + x.s));
   }
   fs.writeFileSync('/tmp/portal-i18n-still.json', JSON.stringify({ total: occ.size, ok: ok.length, still }, null, 1));
   if (process.env.EXPECT_MAX) { const max = +process.env.EXPECT_MAX; if (still.length > max) { console.error('FAIL: فاضل ' + still.length + ' نص عربي، المسموح ' + max); process.exit(1); } }

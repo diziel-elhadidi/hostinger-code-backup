@@ -47,7 +47,18 @@ const CASES = [
   ['TASK-INCOMPLETE', 'الطلب ناقص: بيانات السواق. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.', 'complete the data before the trip is assigned', ['بيانات السواق']],
   ['UNLOAD-PAPERS', 'الطلب OP-3391 محتاج أوراق من التفريغ. العنوان: 6th October warehouse. تكلفة الإرسال على مدير الشاحنة.', 'needs unloading papers'],
   ['PAY-RECEIPT-LINE', 'المبلغ 5000 ج.م • تحويل بنكي • شيك رقم 88123', 'Cheque number'],
+  ['LOAD-TOLERANCE', 'الحمولة 32 طن للعربية، والمسموح لنوع «قلاب» 30 طن (وزن إجمالي على المحاور 40 − وزن فارغ 10) — أقصى تجاوز مدفوع 5% = 31.5 طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.', 'not allowed on bridges'],
+  ['LOAD-CONFIRM-FEE', 'الحمولة أعلى من المسموح لنوع «قلاب» بـ8% (32.4 من 30 طن) — مسموح لحد 5% بتأكيد صريح، وفوق 5% بيتحسب 150 ج عن كل طن زايد. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.', 'charged for every extra ton'],
+  ['LOAD-CONFIRM-PLAIN', 'الحمولة أعلى من المسموح لنوع «قلاب» بـ4% (31.2 من 30 طن) — مسموح لحد 5% بتأكيد صريح. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.', 'allowed with an explicit confirmation'],
+  ['LINK-REQUEST-NOTIFY', 'حساب client.nile عايز يتربط بطرف (C-1042)', 'asked to be linked to a party'],
+  ['OPEN-CONTRACT-NOTE', 'من عقد مفتوح #8812 — سعر متفق 15200', 'From contract'],
+  ['OPEN-CONTRACT-MISSING', 'العقد المفتوح «OC-99» مش موجود أو مش ساري على حسابك', 'is not active on your account'],
+  ['LOAD-AUDIT-DETAIL', 'حمولة أعلى من المسموح بـ8% — اتأكدت من ops.ahmed — إجمالي 32.4 − فارغ 10 = 22.4 طن', 'gross 32.4'],
+  ['ADDON-REQUEST-NOTIFY', 'Nile Co. طلب إضافة على OP-3391: زيادة 5 طن', 'requested an addition to', ['زيادة 5 طن']],
+  ['ON-BEHALF-OF-CLIENT', 'Ahmed Samir (بدل العميل)', 'on behalf of the client'],
+  ['CLIENT-CANCELLED-NO-REASON', 'Nile Co.: القاهرة ← الإسكندرية • من غير سبب — الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.', 'No reason given'],
 ];
+
 (async () => {
   const { tr } = await makeTr();
   let pass = 0, fail = [];
