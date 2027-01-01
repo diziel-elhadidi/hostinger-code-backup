@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // APPROVAL-KEYED-ON-FREE-TEXT (١ يناير ٢٠٢٧): «موافق»/«موافق عليه» = «معتمد»
 // مساحة إدارة المالك والوكيل (2026-12-20، طلب محمد: «إدارات كاملة للوكيل والمالك»).
 //   GET /api/portal/manage  → المالك/المورد: عربياته ومستنداتها، سواقينه وربطهم بالعربيات،
 //                             مصاريف وصيانة كل عربية، حساب كل عربية (مستحق/مدفوع)، نقلاته وإيراده.
@@ -215,8 +216,8 @@ function ownerDesk(u) {
     can: { fleet, accounts: money, drivers: fleet, quote: !!x.perms.quote },
     overview: {
       trucks: truckRows.length,
-      approved: truckRows.filter((t) => t.approval === 'معتمد').length,
-      pending_approval: truckRows.filter((t) => t.approval && t.approval !== 'معتمد').length,
+      approved: truckRows.filter((t) => SK.isApproved(t.approval)).length,
+      pending_approval: truckRows.filter((t) => t.approval && !SK.isApproved(t.approval)).length,
       docs_missing: truckRows.filter((t) => t.docs.missing.length).length,
       docs_expiring: truckRows.filter((t) => t.license.days != null && t.license.days <= 30).length,
       drivers: drv.list.length,

@@ -7,7 +7,7 @@ const $ = (s, r = document) => r.querySelector(s);
 // append / replaceChildren يتجاهلوا null و false ويفكّوا المصفوفات (بدل ما تتكتب كلمة "null" في الصفحة)
 for (const m of ['append', 'replaceChildren']) { const orig = Element.prototype[m]; Element.prototype[m] = function (...kids) { return orig.apply(this, kids.flat(Infinity).filter(k => k != null && k !== false)); }; }
 // زر عمله غير متزامن (حفظ / إرسال): الضغطة التانية لا تتنفّذ إلا بعد ما الأولى تخلص، فلا يتسجل القيد مرتين
-function guard(el, fn) { let busy = false; return function (ev) { if (busy) { ev.preventDefault(); return; } const r = fn.call(this, ev); if (r && typeof r.then === 'function') { busy = true; el.setAttribute('aria-busy', 'true'); const done = () => { busy = false; el.removeAttribute('aria-busy'); }; r.then(done, (e) => { done(); if (e && e.message && e.message !== 'سجّل الدخول') fail(e); }); } return r; }; }
+function guard(el, fn) { let busy = false; return function (ev) { if (busy) { ev.preventDefault(); return; } const r = fn.call(this, ev); if (r && typeof r.then === 'function') { busy = true; el.setAttribute('aria-busy', 'true'); const done = () => { busy = false; el.removeAttribute('aria-busy'); }; r.then(done, (e) => { done(); if (e && !authGate(e)) fail(e); }); } return r; }; }
 const TR_ATTR = new Set(['placeholder', 'title', 'aria-label', 'alt']);
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -159,7 +159,7 @@ async function apiRawCore(path, o = {}) {
   } catch (e) {}
   if (o.method && o.method !== 'GET') WROTE_AT = Date.now();
   let j = null; try { j = await r.json(); } catch {}
-  if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw new Error('سجّل الدخول'); }
+  if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw authError('سجّل الدخول'); }
   if (!r.ok && j && j.must2fa) { S.f2 = 1; must2faBanner(); }
   if (!r.ok && j && j.need_legal) { try { legalGate(j.pending || []); } catch (e) {} }
   if (!r.ok && j && j.need_terms_accept) { try { termsGate(j); } catch (e) {} }   // 2026-12-24 (أمر-٣٠٥): الموافقة على شروط الخدمة قبل إنشاء طلب   // 2026-12-15: بوابة الموافقة القانونية   // 2026-12-09: القوايم كانت بتفضل فاضية «0 من 0» بدل ما تقول إن الحساب محتاج تفعيل 2FA
@@ -170,7 +170,7 @@ async function apiRawCore(path, o = {}) {
   // زي "رقم التسجيل الضريبي: لازم يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
   // كل شاشة بتعرضها فورًا عبر toast(e.message, true) أو fail(e) (app.js:284، app.js:288) — مفيش فشل صامت.
   if (!r.ok) dzLogFault({ kind: 'api', screen: location.hash, action: String(path).slice(0, 120), status: r.status, message: (j && j.error) || '' });
-  if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsgOf(j) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'غير مسموح لك بهذا الإجراء.' : r.status === 404 ? 'الصفحة أو السجل غير موجود. حدّث الصفحة وحاول مرة أخرى.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; e.status = r.status; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
+  if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsgOf(j) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'غير مسموح لك بهذا الإجراء.' : r.status === 404 ? 'الصفحة أو السجل غير موجود. حدّث الصفحة وحاول مرة أخرى.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; e.status = r.status; e.code = (j && j.code) || undefined; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
   return j;
 }
 
@@ -258,6 +258,9 @@ function errMsgOf(j) {
   return (j && j.error) ? String(j.error) : '';
 }
 try { if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = errMsgOf; } catch (e) {}
+// AUTH-GATE-KEYED-ON-MESSAGE (١ يناير ٢٠٢٧): بوابة الجلسة على كود ثابت مش على نص مترجَم.
+//   authgate.js محمّل في index.html قبل الملف ده. الرسالة للعرض بس — الحكم على status/code.
+const authGate = dzAuth.authGate, authError = dzAuth.authError;
 
 const dispName = (r) => (L10N.lang === 'en' && r && String(r.name_en || '').trim()) ? String(r.name_en).trim() : (r ? String(r.name || '') : '');
 // بند 445: أول زيارة من غير تفضيل محفوظ (PREF.lang فاضي) → اللغة تلقائية حسب لغة المتصفح. بعد أول اختيار يدوي (setLang) بيتحفظ في PREF.lang ويبقى هو الحاكم دايمًا
@@ -3259,7 +3262,7 @@ async function route() {
     else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
     // UJ-CORE-03: شريط تصدير Excel فوق أي شاشة فيها جدول
     try { const bar = exportBar(k); if (bar && main.querySelector && main.querySelector('table')) main.insertBefore(bar, main.firstChild); } catch (e2) {}
-  } catch (e) { if (e.message === 'سجّل الدخول') { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
+  } catch (e) { if (authGate(e)) { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
   const tf = S.meta && S.meta.user.twofa_info; if (tf && !tf.enabled && !tf.enforced && (tf.required === true || tf.class === 'mandatory') && !S.meta.user.is_owner && main && S.routeN && !/^#\/aihq/.test(location.hash || '')) main.prepend(h('div', { class: 'panel dz-2fa-banner', style: 'border-inline-start:4px solid #E6A700;display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', {}, tf.grace_until ? `يجب تفعيل التحقق بخطوتين قبل ${fmtDate(tf.grace_until)}. بعد هذا التاريخ سيتوقف الدخول إلى النظام حتى تفعّله.` : 'يجب تفعيل التحقق بخطوتين لمتابعة استخدام التطبيق.'), h('button', { class: 'btn gold sm', onclick: () => { location.hash = '#/my2fa'; } }, 'فعّله الآن')));
 }
 // h59: حساب المالك ما بيتقفلش بالتحقق بخطوتين، فمش بنعرض له بانر «الدخول هيتوقف»
@@ -5808,7 +5811,7 @@ async function pageUsers(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين')), h('p', { class: 'muted' }, 'جاري تحميل المستخدمين…'));
   let rows, E, DRV;
   try { rows = await api('users'); [E, DRV] = await Promise.all([load('employees').catch(() => []), load('drivers').catch(() => [])]); }
-  catch (e) { if (e && e.message === 'سجّل الدخول') throw e; main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المستخدمين'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
+  catch (e) { if (authGate(e)) throw e; main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المستخدمين'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
   const edit = (u) => { const un = h('input', { value: u?.username || '', disabled: !!u }), nm = h('input', { value: u?.name || '' }), rl = h('select', {}, u ? null : h('option', { value: '' }, '— اختر الدور —'), Object.entries(Object.assign({}, S.meta.roles, { driver: 'سائق (تطبيق السائق)' })).filter(([k]) => (k !== 'partner_owner' || S.meta.user.is_owner) && (!(S.meta.roles_hidden || []).includes(k) || (u && u.role === k))).map(([k, v]) => h('option', { value: k, selected: u?.role === k, disabled: (S.meta.roles_disabled || []).includes(k) }, (S.meta.roles_disabled || []).includes(k) ? v + ' — معطّل (عرض فقط)' : v)), u ? null : h('option', { value: 'driver' }, 'سائق (تطبيق السائق فقط)')), dv = h('select', {}, h('option', { value: '' }, '— اختر السائق —'), DRV.filter(x => !x.approval || x.approval === 'معتمد').map(x => h('option', { value: x.code }, `${x.code} — ${x.name}`))), pw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: u ? 'اتركه فارغاً لعدم التغيير' : '8 أحرف على الأقل' }), pwc = h('input', { type: 'password', autocomplete: 'new-password', 'data-nometer': '1', placeholder: 'تأكيد كلمة المرور' }), ml = h('input', { type: 'email', dir: 'ltr', value: u?.email || '', placeholder: 'name@diziel.app' }), ph = h('input', { type: 'tel', dir: 'ltr', value: u?.phone || '', placeholder: '01xxxxxxxxx', required: '' }), ac = h('select', {}, h('option', { value: 1 }, 'نشط'), h('option', { value: 0, selected: u && !u.active }, 'معطّل')), em = h('select', {}, h('option', { value: '' }, u ? '— غير مرتبط —' : '— إنشاء موظف جديد تلقائياً بنفس الاسم —'), E.map(x => h('option', { value: x.code, selected: u?.employee === x.code }, `${x.code} — ${x.name} (${x.role})`))), ho = h('input', { type: 'checkbox', checked: !!u?.hr_officer }), io = h('input', { type: 'checkbox', checked: !!u?.it_officer }), err = h('div', { class: 'err' });
     if (u && (S.meta.roles_disabled || []).includes(u.role)) { rl.disabled = true; rl.title = 'هذا الدور معطل — عرض فقط، ولا يتغيّر من هنا'; }   // بند ٣١٠: عرض فقط بدون حذف صف
     rl.addEventListener('change', () => { for (const [id, hide] of [['usr-drv', rl.value !== 'driver'], ['usr-emp', rl.value === 'driver'], ['usr-ho', rl.value === 'driver']]) { const el = document.getElementById(id); if (el) el.hidden = hide; } });
@@ -12014,7 +12017,7 @@ async function portalRoute() {
     if (k === 'cargo-types' && hm.kind === 'client') return await portalCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
     if (k === 'verification' && hm.kind === 'client') return await pageVerification();   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
-  } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+  } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (!authGate(e)) portalShell(k, h('p', { class: 'err' }, e.message)); }
 }
 
 // ---------- PARTY-VERIFICATION-PERCENT (٢٨ ديسمبر ٢٠٢٦): نسبة توثيق الحساب ----------
@@ -15719,7 +15722,7 @@ function fileToUpload(f) {
 }
 async function applicantApp() {
   clearInterval(APPL.timer); const m = S.meta;
-  const fetchIt = async () => { try { return await api('me/onboarding'); } catch (e) { if (e.message !== 'سجّل الدخول') { try { await boot(); } catch { showEntry(); } } return null; } };   // 403 = الحساب اتفعّل، ندخل على التطبيق الفعلي
+  const fetchIt = async () => { try { return await api('me/onboarding'); } catch (e) { if (!authGate(e)) { try { await boot(); } catch { showEntry(); } } return null; } };   // 403 = الحساب اتفعّل، ندخل على التطبيق الفعلي
   let d = await fetchIt(); if (!d) return;
   const editData = () => { const s = d.signup; const biz = s.kind === 'client' || s.kind === 'supplier'; const nm = h('input', { value: s.name }), ph = h('input', { value: s.phone, type: 'tel', dir: 'ltr' }), ct = h('input', { value: s.contact }), ad = h('input', { value: s.address }), nt = h('textarea', { rows: 2 }, s.note), err = h('div', { class: 'err' });
     modal('تعديل بياناتي', h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, APPS[s.kind].name), nm), h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل'), ph), biz ? h('div', { class: 'field' }, h('label', {}, 'الشخص المسؤول'), ct) : null, h('div', { class: 'field' }, h('label', {}, 'العنوان / المنطقة'), ad), h('div', { class: 'field full' }, h('label', {}, 'ملاحظات للإدارة'), nt), err),
@@ -16217,7 +16220,7 @@ async function driverApp() {
   clearInterval(DRV.timer);
   // UJ-VR-04: السواق المقفول (رقمه مش متأكد) يشوف شاشة التوثيق بدل رسالة خطأ عامة — وdriver/home بيرفض 403 في الحالة دي
   try { const _pv = await api('phone-verify/me'); if (_pv && !_pv.verified) return pvDriverScreen(); } catch (e) { }
-  let d; try { d = await api('driver/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
+  let d; try { d = await api('driver/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (!authGate(e)) mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
   DRV.home = d; DRV.every = d.every || 20;
   if (DRV.sharing && (!d.current || d.current.code !== DRV.code)) drvStop(false); else if (String(location.hash || '').replace(/^#\/?/, '') === 'pod') drawDriverPod(); else drawDriver();
   // لو السائق كان بيشارك موقعه في نفس الرحلة وقفل التطبيق، نكمّل لوحدنا لو الإذن موجود
@@ -16600,7 +16603,7 @@ async function agentApp() {
   // UI-161: الصفحة كانت بتفضل فاضية ثواني (٤ طلبات ورا بعض وبعدهم ٤ كمان بإعادة ٣ مرات) من غير أي مؤشر تحميل.
   // بنرسم هيكل تحميل فورًا، والطلبات المستقلة بتمشي مع بعض.
   try { mount(h('div', { class: 'portal' }, h('main', { class: 'p-main ag-grid' }, h('div', { class: 'panel ag-wide' }, h('div', { class: 'muted' }, 'بنحمّل لوحة الوكيل…'))))); } catch (e) {}
-  let d; try { d = await api('agent/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
+  let d; try { d = await api('agent/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (!authGate(e)) mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
   const a = d.agent, x = d.sum;
   // UI-161: كل الطلبات المستقلة بتمشي مع بعض بدل ما تمشي ورا بعض، والإعادة (٣ مرات) بقت للدفعة اللي فعلاً بتفشل مع بعض.
   const linksP = (async () => {
@@ -16813,7 +16816,7 @@ function dzNextStepBar(spec) {
 }
 async function pageApprovals(main) {
   // بند 232 (18 ديسمبر 2026): فشل تحميل الموافقات كان بيرمي استثناء من غير معالجة = منطقة فاضية. رسالة وزرار إعادة زي باقي الشاشات.
-  let d; try { d = await api('approvals'); } catch (e) { if (e && e.message === 'سجّل الدخول') throw e;
+  let d; try { d = await api('approvals'); } catch (e) { if (authGate(e)) throw e;
     main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل الموافقات'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
   const E = await load('employees').catch(() => []);
   const decide = async (r, action, body, done) => { try { await api(`approvals/${r.entity}/${encodeURIComponent(r.code)}/${action}`, { method: 'POST', body: body || {} }); toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } };

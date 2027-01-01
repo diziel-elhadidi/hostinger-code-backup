@@ -1,4 +1,5 @@
 'use strict';
+const SK = require('./statuskeys');   // APPROVAL-KEYED-ON-FREE-TEXT (١ يناير ٢٠٢٧): «موافق»/«موافق عليه» = «معتمد»
 // تصريح دخول من العميل لسواق وعربية معينة (2026-12-14 — قرار محمد عبر Main).
 // لكل نقلة لوحدها، بيانات بس (من غير QR ولا نسخة مطبوعة)، ومربوط بالنقلة والسواق والعربية وجهة التحميل.
 // ليست تصاريح الطريق الرسمية (permit_req / permit_no) — هذا تصريح دخول من العميل لجهة التحميل.
@@ -70,12 +71,12 @@ function checks(opCode, c) {
     if (String(d.status || '').trim() === 'غير نشط') warnings.push('حساب السواق موقوف/غير نشط');
     // FACE-REF-DEAD-READERS (٢٥ ديسمبر ٢٠٢٦): مرجع لمستند محذوف = نفس تحذير «مفيش صورة معتمدة»
     if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim() || !FR.alive(d.face_ref_doc)) warnings.push('لا صورة وجه مرجعية معتمدة للسائق');
-    if (d.approval && d.approval !== 'معتمد') warnings.push('بيانات السائق غير معتمدة (' + (d.approval || '') + ')');
+    if (d.approval && !SK.isApproved(d.approval)) warnings.push('بيانات السائق غير معتمدة (' + (d.approval || '') + ')');
   }
   if (t) {
     const he = String(t.head_exp || '').slice(0, 10);
     if (!isDate(he) || he < today()) blockers.push('ترخيص المركبة منتهٍ أو غير مسجَّل');
-    if (t.approval && t.approval !== 'معتمد') warnings.push('بيانات المركبة غير معتمدة (' + (t.approval || '') + ')');
+    if (t.approval && !SK.isApproved(t.approval)) warnings.push('بيانات المركبة غير معتمدة (' + (t.approval || '') + ')');
   }
   return { ok: blockers.length === 0, blockers, warnings, op: o, driver: d, truck: t };
 }
