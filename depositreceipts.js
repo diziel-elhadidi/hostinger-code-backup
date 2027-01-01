@@ -66,7 +66,10 @@ function partyName(code) { try { const p = D.db.prepare('SELECT name FROM partie
 
 function nextCode(date) {
   const y = String(date || today()).slice(0, 4); const pre = 'DR-' + y + '-';
-  const r = D.db.prepare('SELECT code FROM deposit_receipts WHERE code LIKE ? ORDER BY id DESC LIMIT 1').get(pre + '%');
+  // CODE-SEQUENCE-COLLIDES-ACROSS-TEST-AND-REAL (١ يناير ٢٠٢٧): الترقيم لازم يشوف كل الصفوف —
+  //   صفوف الاختبار كمان. قراءة مفلترة بعلامة الجلسة بتخفي النوع التاني ⇒ نفس الكود ⇒ UNIQUE.
+  const _uf = (typeof D.withTest === 'function') ? D.withTest : (fn) => fn();
+  const r = _uf(() => D.db.prepare('SELECT code FROM deposit_receipts WHERE code LIKE ? ORDER BY id DESC LIMIT 1').get(pre + '%'));
   const n = r ? (parseInt(String(r.code).slice(pre.length), 10) || 0) : 0;
   return pre + String(n + 1).padStart(4, '0');
 }

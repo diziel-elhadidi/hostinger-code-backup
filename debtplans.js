@@ -94,7 +94,9 @@ const NO_TEST = (tbl, alias) => {
 };
 
 function nextCode() {
-  const r = D.db.prepare("SELECT code FROM debt_plans WHERE code LIKE 'INS-%' ORDER BY id DESC LIMIT 1").get();
+  // CODE-SEQUENCE-COLLIDES-ACROSS-TEST-AND-REAL (١ يناير ٢٠٢٧): قراءة بلا فلتر — صفوف الاختبار والحقيقية مع بعض.
+  const _uf = (typeof D.withTest === 'function') ? D.withTest : (fn) => fn();
+  const r = _uf(() => D.db.prepare("SELECT code FROM debt_plans WHERE code LIKE 'INS-%' ORDER BY id DESC LIMIT 1").get());
   const n = r ? (parseInt(String(r.code).slice(4), 10) || 0) : 0;
   return 'INS-' + String(n + 1).padStart(4, '0');
 }
