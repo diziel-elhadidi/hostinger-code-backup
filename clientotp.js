@@ -33,7 +33,9 @@ const norm = (e) => String(e || '').trim().toLowerCase().slice(0, 120);
 const validEmail = (e) => ML.EMAIL_RE.test(String(e || ''));
 const hashOf = (email, code, salt) => crypto.createHash('sha256').update(`${salt}|${email}|${code}`).digest('hex');
 const staffRole = (role) => !NON_STAFF.includes(String(role || ''));
-const eligible = (u) => !!u && Number(u.active) === 1 && !staffRole(u.role);
+// قرار محمد عبر main (١ يناير ٢٠٢٧): المالك بيدخل بكود إيميل زي العميل — الموظفين لأ، والرد العام زي ما هو.
+const isOwnerAcct = (u) => { try { return !!u && require('./backupx').isOwner(u); } catch (e) { return false; } };
+const eligible = (u) => !!u && Number(u.active) === 1 && (!staffRole(u.role) || isOwnerAcct(u));
 
 // الحساب اللي يخص البريد ده: أول حساب نشط وغير موظف. الموظف/الملغي/المش موجود = null (رد عام واحد).
 function userFor(email) {
