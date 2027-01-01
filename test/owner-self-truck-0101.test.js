@@ -133,6 +133,18 @@ const truckBody = (plate) => ({ head_plate: plate, type: TYPE, tons: 30, brand: 
   r = await call('POST', '/api/portal/trucks/' + encodeURIComponent(code) + '/docs', T_OWNER, { kind: 'رخصة العربية', name: 'lic.png', data: PNG });
   ok(r.status === 403, 'رفع مستند العربية لسه محتاج منحة الأسطول = 403', r.status + ' ' + String(r.body).slice(0, 120));
 
+  // ١٢) قرار محمد (١ يناير ٤:٣٦ م): الفلاج owner_gate_enforce بيمنع التسجيل من أصله —
+  //     مسار «مستني توكيل» (تسجيل بعربية واسم رخصة مختلف ثم رفع التوكيل بعدين) مبقاش يعدّي.
+  D.setSetting('owner_gate_enforce', true);
+  r = await call('POST', '/api/portal/trucks', T_OWNER, Object.assign(truckBody('OT 1004'), { license_owner_name: 'اسم تاني خالص' }));
+  ok(r.status === 400, 'الفلاج مفتوح + اسم الرخصة مختلف ⇒ ٤٠٠ (مفيش «مستني توكيل»)', r.status + ' ' + String(r.body).slice(0, 160));
+  ok(!D.db.prepare('SELECT 1 AS x FROM trucks WHERE head_plate=?').get('OT 1004'), 'ومفيش صف عربية اتكتب للطلب المرفوض');
+  r = await call('POST', '/api/portal/trucks', T_OWNER, truckBody('OT 1005'));
+  ok(r.status === 200, 'الفلاج مفتوح + بيانات مكتملة ومطابقة ⇒ ٢٠٠', r.status + ' ' + String(r.body).slice(0, 160));
+  const row5 = D.db.prepare('SELECT * FROM trucks WHERE head_plate=?').get('OT 1005') || {};
+  ok(String(row5.poa_state || '') === 'مطابق', 'والحالة «مطابق» مش «مستني توكيل»', row5.poa_state);
+  D.setSetting('owner_gate_enforce', false);
+
   console.log('\n' + (fails ? '✗ FAILED' : '✓ PASSED') + ' — ' + passes + ' passed, ' + fails + ' failed');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error('THROW', e && e.stack || e); process.exit(1); });
