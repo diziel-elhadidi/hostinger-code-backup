@@ -12100,9 +12100,10 @@ window.dzDraftsSheet = function (codes, tr) {
         catch (er) { bt.disabled = false; bt.textContent = T('تعذر المسح'); } } }, T('امسح')))));
   modal(T('عندك مسودات مفتوحة'), h('div', {}, h('p', { class: 'muted' }, T('كمّل واحدة منها أو امسح اللي مش محتاجه — وبعدها ابعت طلبك.')), ...list), [h('button', { class: 'btn', onclick: () => closeModal() }, T('قفل'))]);
 };
-function dzPriceDiv(x) { const d = x && x.price_divergence; if (!d || !d.message) return null;
+function dzPriceDiv(x) { const d = x && x.price_divergence; if (!d || !(d.msg_key || d.message)) return null;
   const red = String(d.level || '') === 'تنبيه محاسب';
-  return h('div', { class: 'warn', style: 'margin-top:4px;font-weight:600;color:' + (red ? '#b3261e' : '#8a6d00') }, '⚠ ' + String(d.message)); }
+  // MSA-0101 (١ يناير ٢٠٢٧): لو السيرفر بعت قالب + قيمه (msg_key/msg_args) بنترجم القالب الأول وبعدين نحط القيم.
+  return h('div', { class: 'warn', style: 'margin-top:4px;font-weight:600;color:' + (red ? '#b3261e' : '#8a6d00') }, '⚠ ' + (d.msg_key ? trf(d.msg_key, d.msg_args || {}) : String(d.message))); }
 const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + '\u00A0' + curLabel(cur);   // المبلغ بعملته (الجنيه مختصر)
 // DEF-020: قيمة الكارت المالي = رقم في وحدة مش بتتكسر + عملة في وحدة تانية — الكسر بينهم بس،
 // فمستحيل يطلع «E 70,745.55 GP» زي ما كان بيحصل مع overflow-wrap:anywhere على .card .n.

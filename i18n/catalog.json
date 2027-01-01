@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2178,
-   "ui": 96206,
+   "ui": 96217,
    "enum": 1
   },
   "counts": {
-   "total": 21405,
+   "total": 21414,
    "error": 2123,
-   "ui": 18302,
+   "ui": 18311,
    "enum": 181
   }
  },
@@ -104966,11 +104966,6 @@
    "en": "No proof yet",
    "src": "ui"
   },
-  "ui.95452": {
-   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
-   "en": "Response rate = those who replied with a price or apologised ÷ requests that passed their time or were decided. \"More expensive than the lowest\" is the average of his price difference from the lowest offer on the same request.",
-   "src": "ui"
-  },
   "ui.95453": {
    "ar": "وعاءان فقط: قيمة النقلة (كما اليوم — ١٤٪ على الإجمالي) أو العمولة فقط. وإن اخترت العمولة والنقلة ليس بها عمولة مسجلة، تُحظر البوليصة بسبب مسمّى ولا تصدر بصفر.",
    "en": "Two bases only: the trip value (as today — 14% of the total) or the commission only. If you choose commission and the trip has no recorded commission, the waybill is blocked with a stated reason and does not issue at zero.",
@@ -106496,11 +106491,6 @@
    "en": "No proof yet",
    "src": "ui"
   },
-  "ui.96181": {
-   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
-   "en": "Response rate = those who replied with a price or apologised ÷ requests that passed their time or were decided. \"More expensive than the lowest\" is the average of his price difference from the lowest offer on the same request.",
-   "src": "ui"
-  },
   "ui.96182": {
    "ar": "وعاءان فقط: قيمة النقلة (كما اليوم — ١٤٪ على الإجمالي) أو العمولة فقط. وإن اخترت العمولة والنقلة ليس بها عمولة مسجلة، تُحظر البوليصة بسبب مسمّى ولا تصدر بصفر.",
    "en": "Two bases only: the trip value (as today — 14% of the total) or the commission only. If you choose commission and the trip has no recorded commission, the waybill is blocked with a stated reason and does not issue at zero.",
@@ -106619,6 +106609,61 @@
   "ui.96205": {
    "ar": "تم الرفض بالسبب",
    "en": "Rejected with a reason",
+   "src": "ui"
+  },
+  "ui.96206": {
+   "ar": "اتسعّر الطلب — {p}",
+   "en": "Order priced — {p}",
+   "src": "ui"
+  },
+  "ui.96207": {
+   "ar": "تمّ القبول وسحبنا {n} طلب آخر على نفس الشاحنة",
+   "en": "Approved — and we withdrew {n} other request(s) on the same truck",
+   "src": "ui"
+  },
+  "ui.96208": {
+   "ar": "تم تسجيل: {l}",
+   "en": "Recorded: {l}",
+   "src": "ui"
+  },
+  "ui.96209": {
+   "ar": "اترفع {l}",
+   "en": "{l} uploaded",
+   "src": "ui"
+  },
+  "ui.96210": {
+   "ar": "قبل ما تنشئ طلب نقل، يجب الموافقة على شروط الخدمة{v}. الموافقة بتتسجل بالنسخة والتاريخ.",
+   "en": "Before creating a transport request, you must accept the terms of service{v}. Acceptance is recorded with the version and the date.",
+   "src": "ui"
+  },
+  "ui.96211": {
+   "ar": " (نسخة {ver})",
+   "en": " (version {ver})",
+   "src": "ui"
+  },
+  "ui.96212": {
+   "ar": "دفتر اليومية واقف: قراية الإشعارات الدائنة فشلت ({m}). الأرقام مش هتطلع ناقصة من غير الإشعارات.",
+   "en": "The journal is stopped: reading the credit notes failed ({m}). The figures will not come out short without the credit notes.",
+   "src": "ui"
+  },
+  "ui.96213": {
+   "ar": "سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ (فرق {p}%)",
+   "en": "A hand-written price of {h} differs from the accepted offer price {a} — the offer is what applies ({p}% difference)",
+   "src": "ui"
+  },
+  "ui.96214": {
+   "ar": "سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ",
+   "en": "A hand-written price of {h} differs from the accepted offer price {a} — the offer is what applies",
+   "src": "ui"
+  },
+  "ui.96215": {
+   "ar": "النظام (تلقائي)",
+   "en": "System (automatic)",
+   "src": "ui"
+  },
+  "ui.96216": {
+   "ar": "تنبيه محاسب",
+   "en": "Accountant alert",
    "src": "ui"
   }
  }

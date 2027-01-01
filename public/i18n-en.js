@@ -20988,5 +20988,16 @@ window.I18N_EN={
   "تمّ القبول":"Accepted",
   "تم البتّ في عرض السعر هذا ولا يُعدل":"This quote was decided and cannot be edited",
   "تم البتّ في هذا العرض":"This offer was decided",
-  "تم الرفض بالسبب":"Rejected with a reason"
+  "تم الرفض بالسبب":"Rejected with a reason",
+  "اتسعّر الطلب — {p}":"Order priced — {p}",
+  "تمّ القبول وسحبنا {n} طلب آخر على نفس الشاحنة":"Approved — and we withdrew {n} other request(s) on the same truck",
+  "تم تسجيل: {l}":"Recorded: {l}",
+  "اترفع {l}":"{l} uploaded",
+  "قبل ما تنشئ طلب نقل، يجب الموافقة على شروط الخدمة{v}. الموافقة بتتسجل بالنسخة والتاريخ.":"Before creating a transport request, you must accept the terms of service{v}. Acceptance is recorded with the version and the date.",
+  " (نسخة {ver})":" (version {ver})",
+  "دفتر اليومية واقف: قراية الإشعارات الدائنة فشلت ({m}). الأرقام مش هتطلع ناقصة من غير الإشعارات.":"The journal is stopped: reading the credit notes failed ({m}). The figures will not come out short without the credit notes.",
+  "سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ (فرق {p}%)":"A hand-written price of {h} differs from the accepted offer price {a} — the offer is what applies ({p}% difference)",
+  "سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ":"A hand-written price of {h} differs from the accepted offer price {a} — the offer is what applies",
+  "النظام (تلقائي)":"System (automatic)",
+  "تنبيه محاسب":"Accountant alert"
 };
