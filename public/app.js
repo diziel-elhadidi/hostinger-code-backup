@@ -11675,7 +11675,23 @@ function forcePw() {
     h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الجديدة (16 حرفًا على الأقل)'), n), h('div', { class: 'field' }, h('label', {}, 'أعد كتابة كلمة المرور الجديدة'), n2), err,
     h('button', { class: 'btn', onclick: go }, 'حفظ ودخول'), h('button', { class: 'btn ghost', style: 'margin-top:8px;width:100%', onclick: logout }, 'خروج'))));
 }
-async function logout() { if (DRV.sharing) drvStop(true); try { const sub = await pushSub(); if (sub) await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); } catch (e) { console.warn('notify/unsubscribe failed:', (e && e.message) || e); } NTF.unread = 0; try { await api('logout', { method: 'POST' }); } catch {} S.meta = null; S.tmpPw = null; DRV.home = null; for (const t of [trkTimer, PORTAL.timer, DRV.timer, APPL.timer]) clearInterval(t); S.after = null; PORTAL.home = null; if (location.hash) history.replaceState(null, '', location.pathname); showEntry(); }
+async function logout() {
+  // CONSOLE-SIGNOUT-DEAD (١ يناير ٢٠٢٧): الخروج كان بيبدأ بـ`await pushSub()` — و`pushSub` بيستنى
+  //   `navigator.serviceWorker.ready` اللي ممكن يعلّق للأبد (مفيش رد من الإشعارات). النتيجة: زرار
+  //   Sign out مابيبعتش ولا طلب شبكة، والمستخدم بيفضل داخل. الترتيب بقى: الخروج الأول، وبعده
+  //   الإشعارات بمهلة ١٥٠٠ms — تعليقها مايمنعش الخروج ولا بيمنع تنضيف الحالة.
+  if (DRV.sharing) drvStop(true);
+  try { await api('logout', { method: 'POST' }); } catch (e) { }
+  try {
+    const sub = await Promise.race([pushSub(), new Promise((res) => setTimeout(() => res(null), 1500))]);
+    if (sub) await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } });
+  } catch (e) { console.warn('notify/unsubscribe failed:', (e && e.message) || e); }
+  NTF.unread = 0; S.meta = null; S.tmpPw = null; DRV.home = null;
+  for (const t of [trkTimer, PORTAL.timer, DRV.timer, APPL.timer]) clearInterval(t);
+  S.after = null; PORTAL.home = null;
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  showEntry();
+}
 
 // ---------- بوابة الأطراف (عميل / مورد / مالك / بروكر) ----------
 const PORTAL = { home: null, timer: null, filter: 'all', q: '' };
