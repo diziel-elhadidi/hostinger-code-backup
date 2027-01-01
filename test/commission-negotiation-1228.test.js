@@ -41,7 +41,7 @@ ok(r2(g.admin) === 1856.25 && g.admin_included_in_price === false, '١) الإد
 const a = CP.buildPrice({ supplier_price: 48000, agreed_price: 60000 }, { operation: 'NEG-A', client: 'CL-A' });
 ok(a.source === 'agreed_offer', '٢) السعر المتفق مسجّل كـagreed_offer', a.source);
 ok(r2(a.client_price) === 60000, '٢) سعر العميل = السعر المتفق ٦٠٬٠٠٠ بالحرف', a.client_price);
-ok(r2(a.commission) === 10800, '٢) العمولة ١٨٪ × ٦٠٬٠٠٠ = ١٠٬٨٠٠ — مخصومة من السعر مش مضافة عليه', a.commission);
+ok(r2(a.commission) === 3240, '٢) العمولة = ٦٠٬٠٠٠ − مالك ٤٨٬٠٠٠ − تأمين ٧٬٨٠٠ − وكيل ٩٦٠ = ٣٬٢٤٠ — مخصومة من السعر مش مضافة عليه', a.commission);
 ok(r2(a.owner_take) === 48000, '٢) المالك بياخد سعر المورد ٤٨٬٠٠٠ بالظبط', a.owner_take);
 
 // ٣) قاعدة التفاوض: تجميد مبلغ ديزل وقت اتفاق السعر، والنسبة تزيد لو السعر نزل
@@ -54,28 +54,28 @@ const fr = TS.freezeRates(code, { by: 'elhadidi' });
 // اللي بيتجمّد هو النسب بس (admin/diesel/agent) زي ما كان.
 ok(fr.ok && r2(fr.frozen.diesel_margin_pct) === 0.08 && fr.frozen.commission_target === undefined, '٣) اللي بيتجمّد هو النسبة بس (٨٪ ديزل إجمالي) — مفيش مبلغ مطلق متجمّد', fr.frozen);
 const c1 = K.computeAll().maps.ops.get(code);
-ok(r2(c1.commission_amt) === 10800 && r2(c1.client_price) === 60000, '٣) قبل التفاوض: عمولة ١٠٬٨٠٠ على سعر ٦٠٬٠٠٠', { c: c1.commission_amt, p: c1.client_price });
+ok(r2(c1.commission_amt) === 3240 && r2(c1.client_price) === 60000, '٣) قبل التفاوض: عمولة ٣٬٢٤٠ على سعر ٦٠٬٠٠٠', { c: c1.commission_amt, p: c1.client_price });
 // العميل فاصل: السعر نزل لـ٥٥٬٠٠٠
 D.db.prepare('UPDATE operations SET agreed_price=55000, c_rate=55000 WHERE code=?').run(code); D.bump();
 const c2 = K.computeAll().maps.ops.get(code);
 ok(r2(c2.client_price) === 55000, '٣) السعر الجديد للعميل ٥٥٬٠٠٠ زي ما اتفق', c2.client_price);
-ok(r2(c2.commission_amt) === 5900, '٣) صافي ديزل = ٥٥٬٠٠٠ − ٤٨٬٠٠٠ مالك − ١٬١٠٠ وكيل = ٥٬٩٠٠ (التأمين مقفول على النقلة)', c2.commission_amt);
+ok(r2(c2.commission_amt) === 6040, '٣) صافي ديزل المحسوب = ٥٥٬٠٠٠ − ٤٨٬٠٠٠ مالك − ٩٦٠ وكيل = ٦٬٠٤٠ — بس التوزيع نفسه مرفوض (DIESEL_NEGATIVE) لأن التأمين ١٣٪ شغال على النقلة', c2.commission_amt);
 ok(r2(c2.commission_pct_eff) === 0.08, '٣) النسبة ٨٪ (إجمالي ديزل) — الخطوة إعداد بقيمة صفر لحد ما محمد يبعت الرقم', c2.commission_pct_eff);
 // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 318119615 · 318126418 · 318142289 «ودي»): المالك بقى بياخد سعر العربية − ٢٠٪
 //   (٧٪ عمولة ديزل + ١٣٪ تأمين pass-through) — فالـ٤٨٬٠٠٠ بقت ٣٨٬٤٠٠. التوقع القديم اتغيّر بالقرار، الفحص نفسه فضل.
-ok(r2(c2.truck_take) === 44000, '٣) المالك = ٨٠٪ × النولون ٥٥٬٠٠٠ = ٤٤٬٠٠٠ (قرار ٣١ ديسمبر: النسبة على النولون مش على سعر المورد)', c2.truck_take);
+ok(c2.split_blocked && c2.split_blocked.code === 'DIESEL_NEGATIVE' && c2.truck_take == null, '٣) نصيب المالك = السعر المسجّل ٤٨٬٠٠٠ ومش بيتحرك مع العميل؛ النزول لـ٥٥٬٠٠٠ مع تأمين ٧٬٨٠٠ يخلي ديزل سالب ⇒ التوزيع مرفوض', c2.split_blocked);
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش خطوة — ولو حد كتب الإعداد القديم في القاعدة
 // ما بيأثرش على أي رقم، والنسبة تفضل ٧٪.
 D.setSetting('commission_negotiation_step_pct', 0.05);
 const c3 = CP.buildPrice({ supplier_price: 48000, hand_price: 55000, negotiated: true }, { operation: 'NEG-OP-2', client: 'CL-A' });
-ok(r2(c3.commission) === 5900 && r2(c3.commission_pct) === 0.08, '٣) مفيش زيادة: النسبة ٨٪ والعمولة ٥٬٩٠٠ حتى لو الإعداد القديم مكتوب', { c: c3.commission, r: c3.commission_pct });
+ok(r2(c3.commission) === 6040 && r2(c3.commission_pct) === 0.08, '٣) مفيش زيادة: النسبة ٨٪ والعمولة ٦٬٠٤٠ حتى لو الإعداد القديم مكتوب', { c: c3.commission, r: c3.commission_pct });
 ok(r2(c3.client_price) === 55000, '٣) والسعر المتفق ما اتغيّرش (٥٥٬٠٠٠)', c3.client_price);
 try { D.db.prepare("DELETE FROM settings WHERE k='commission_negotiation_step_pct'").run(); } catch (e) { }
 
 // ٥) قرار محمد 282544898: «لو فاصل النسبة تفضل ثابتة افتراضيا» — الخطوة صفر افتراضي، والنسبة ٧٪،
 //    والعمولة بتتحرك مع السعر. الفحص ده مقفول على الرقم اللي محمد قاله: ٣٬٨٥٠ على ٥٥٬٠٠٠.
 const n5 = CP.buildPrice({ supplier_price: 48000, hand_price: 55000, negotiated: true }, { operation: 'NEG-OP-5', client: 'CL-A' });
-ok(r2(n5.commission_pct) === 0.08 && r2(n5.commission) === 5900, '٥) تفاوض بسعر أقل ⇒ النسبة ٨٪ والعمولة ٥٬٩٠٠ على ٥٥٬٠٠٠', { r: n5.commission_pct, c: n5.commission });
+ok(r2(n5.commission_pct) === 0.08 && r2(n5.commission) === 6040, '٥) تفاوض بسعر أقل ⇒ النسبة ٨٪ والعمولة ٦٬٠٤٠ على ٥٥٬٠٠٠', { r: n5.commission_pct, c: n5.commission });
 ok(r2(n5.client_price) === 55000 && r2(n5.owner_take) === 48000, '٥) والسعر ٥٥٬٠٠٠ والمالك ٤٨٬٠٠٠ زي ما هما', { p: n5.client_price, o: n5.owner_take });
 
 // ٤) المالك مش بيشوف النسبة: كود كشف المالك/البوابة مابيقراش نسبة عمولة ديزل

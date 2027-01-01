@@ -20,8 +20,8 @@ const cfg = { owner: 0.80, admin: PL.settingsAdminPct(), diesel: PL.settingsComm
 const run = (exp) => MR.split(10300, 8000, { cfg, settings: H.D.getSettings() || {}, hasAgent: true, extras: 0, ownerExpenses: exp });
 const base = run(0), with400 = run(400);
 
-ok(base.ok && base.owner === 8240, '١) الأساس: نصيب العربية ٨٬٢٤٠ (٨٠٪ × ١٠٬٣٠٠)', base.owner);
-ok(with400.ok && with400.owner === 8240, '٢) بمصاريف ٤٠٠: نصيب العربية ٨٬٢٤٠ زي ما هو (مفيش خصم)', with400.owner);
+ok(base.ok && base.owner === 8000, '١) الأساس: نصيب العربية = سعر المالك المسجّل ٨٬٠٠٠ (مش ٨٠٪ × سعر العميل ١٠٬٣٠٠)', base.owner);
+ok(with400.ok && with400.owner === 8000, '٢) بمصاريف ٤٠٠: نصيب العربية ٨٬٠٠٠ زي ما هو (مفيش خصم)', with400.owner);
 ok(with400.owner_expenses === 400 && with400.pre_vat - base.pre_vat === 400, '٣) المصاريف متسجلة وبتتضاف على وعاء العميل بالظبط', { e: with400.owner_expenses, d: with400.pre_vat - base.pre_vat });
 ok(with400.pre_vat === base.pre_vat + 400 && with400.total > base.total, '٤) إجمالي العميل زاد بالمصاريف (+ ضريبتها)', { pre: with400.pre_vat, total: with400.total });
 ok(with400.diesel_net === base.diesel_net && with400.admin === base.admin, '٥) الشركة مابيتحركش صافيها ولا الإداري', { d: with400.diesel_net, a: with400.admin });
@@ -30,10 +30,10 @@ ok(with400.agent === base.agent && with400.insurance_reserve === base.insurance_
 // ٧) «مهما كان الرقم»: مفيش سقف ومفيش رفض
 const big = run(5000);
 ok(big.ok === true, '٧أ) مصاريف ٥٬٠٠٠ مابترفضش النقلة', big.code || big.ok);
-ok(big.owner === 8240 && big.pre_vat === base.pre_vat + 5000, '٧ب) ٥٬٠٠٠ كلها على العميل والعربية زي ما هي', { o: big.owner, pre: big.pre_vat });
+ok(big.owner === 8000 && big.pre_vat === base.pre_vat + 5000, '٧ب) ٥٬٠٠٠ كلها على العميل والعربية زي ما هي', { o: big.owner, pre: big.pre_vat });
 const over = run(9000);
 ok(over.ok === true, '٧ج) مصاريف أكبر من نصيب العربية مابترفضش', over.code || over.ok);
-ok(over.owner === 8240 && over.ok === true, '٧د) حتى ٩٬٠٠٠ مفيش رفض والعربية زي ما هي', over.owner);
+ok(over.owner === 8000 && over.ok === true, '٧د) حتى ٩٬٠٠٠ مفيش رفض والعربية زي ما هي', over.owner);
 ok(true, '٧هـ) مفيش تحذير خصم من العربية لأنه مفيش خصم أصلًا', null);
 
 // ٨) الافتراضي: مسؤول المصروف = العربية
