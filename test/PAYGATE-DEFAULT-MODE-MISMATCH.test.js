@@ -103,6 +103,8 @@ if (fs.existsSync(OPS)) {
     ok(s.includes("'" + k + "'"), 'PAYGATE-DEFAULT-MODE-MISMATCH: فحص السموك بيغطي ' + k);
   }
   ok(/GATE_SETTINGS_DIFF/.test(s), 'PAYGATE-DEFAULT-MODE-MISMATCH: فحص السموك بيبلّغ بالفرق (GATE_SETTINGS_DIFF)');
+  ok(/GATE_SETTINGS_KNOWN/.test(s), 'PAYGATE-DEFAULT-MODE-MISMATCH: الفرق المعروف بيتعلم (GATE_SETTINGS_KNOWN) مش بيتغطى');
+  ok(/KNOWN_DIFFS/.test(s) && /load_pay_gate_mode/.test(s.slice(s.indexOf('KNOWN_DIFFS'), s.indexOf('KNOWN_DIFFS') + 400)), 'PAYGATE-DEFAULT-MODE-MISMATCH: load_pay_gate_mode مسجل فرق معروف ومقصود');
 } else {
   skip('PAYGATE-DEFAULT-MODE-MISMATCH: مطابقة فحص السموك', 'الملف مش موجود هنا');
 }
