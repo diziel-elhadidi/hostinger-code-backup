@@ -103,6 +103,8 @@ function card(code, nf) {
   t.awarded_count = it.filter((x) => +x.awarded === 1).length;
   t.events = events(code);
   try { t.docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at,created_by FROM attachments WHERE entity='tenders' AND ref_code=? ORDER BY id DESC").all(code); } catch (e) { t.docs = []; }
+  // EX-115: عدّاد تقديمات الموردين على المناقصة (الصفوف نفسها من /api/tenders/<code>/bids)
+  try { t.bids_count = Number(D.db.prepare('SELECT COUNT(*) c FROM tender_bids WHERE tender=?').get(code).c) || 0; } catch (e) { t.bids_count = 0; }
   try { t.contract_row = t.contract ? D.db.prepare('SELECT code,client,start_date,status,notice_days FROM open_contracts WHERE code=?').get(t.contract) : null; } catch (e) { t.contract_row = null; }
   try { t.offers = D.db.prepare('SELECT code,date,from_place,to_place,status,price,trucks_needed FROM offers WHERE 1=1' + D.noTest('offers') + ' AND notes LIKE ? ORDER BY id').all('%مناقصة ' + code + '%'); } catch (e) { t.offers = []; }
   return t;
@@ -275,6 +277,10 @@ function convert(t, b, u, bad) {
         notes: 'من مناقصة ' + t.code + ' — ' + (t.title || '') + (t.ref_no ? ' (رقم ' + t.ref_no + ')' : '') + ' — بند ' + (x.seq || '')
       }, u.username);
       made.push(code);
+      // EX-115: ربط الطلب بالبند الفايز والمورد اللي رسى عليه (جدول مستقل، من غير أي عمود جديد على offers)
+      try {
+        if (x.supplier) require('./tenderbids').linkAward(t.code, { item: x.id, party: x.supplier, offer: code, price: price }, u);
+      } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.convert' }); } catch (x2) { } }
     }
     D.db.prepare('UPDATE tenders SET contract=?, offers_count=?, updated_at=? WHERE code=?').run(ocCode, made.length, now, t.code);
     log(t.code, 'convert', 'تحويل لعقد مفتوح ' + ocCode + ' و' + made.length + ' طلب (' + made.join('، ') + ')', u);
@@ -327,6 +333,8 @@ async function route(ctx) {
   if (!sub) return false;                       // /api/tenders نفسها = الكيان العام (إنشاء/قراءة القايمة)
   if (!u) throw forbid('محتاج تسجيل دخول');
   if (!READ.includes(u.role)) throw forbid('المناقصات مش من صلاحيتك');
+  // EX-115: تقديمات الموردين (عرض المقارنة · إرساء · رفض · دعوة) — الصلاحية اتفحصت فوق خلاص
+  if (await require('./tenderbids').route(ctx)) return true;
 
   if (method === 'GET' && sub === 'board') { send(ctx.res, 200, board()); return true; }
   if (method === 'GET' && sub === 'due') { send(ctx.res, 200, { rows: dueList(ctx.url && ctx.url.searchParams.get('days')) }); return true; }

@@ -3541,7 +3541,10 @@ async function route() {
       else { for (let w = 0; w < 60 && typeof window.pageOwnerRoom !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageOwnerRoom === 'function') await window.pageOwnerRoom(main); else main.append(h('p', { class: 'err' }, tr('غرفة المالك لم تُحمّل.'))); } }
     else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
     else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
-    else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); if (k === 'offers' && parts[1]) { indicativeBox(main, parts[1]); presentedLogBox(main, parts[1]); } }
+    else if (k === 'tenders' && typeof window.pageTenders === 'function') {   // EX-115: الصفحة الغنية هي الافتراضي، والقايمة العامة لسه موجودة على ?table=1
+      if (/(^|[?&])table=1/.test(location.hash)) await pageEntity(main, 'tenders');
+      else { await window.pageTenders(main); if (parts[1] && typeof window.tnOpen === 'function') window.tnOpen(decodeURIComponent(parts[1])); } }
+    else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); if (k === 'offers' && parts[1]) { indicativeBox(main, parts[1]); presentedLogBox(main, parts[1]); } if (k === 'tenders' && parts[1] && typeof window.tenderBidsBox === 'function') window.tenderBidsBox(main, parts[1]); }   // EX-115: تقديمات الموردين جوّه كارت المناقصة
     else if (screenVerdict(k, screenList()) === 'perm' && noPermCard(k)) { }   // 4375: known screen without permission
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
