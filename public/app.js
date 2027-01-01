@@ -450,7 +450,10 @@ function dzSideToggle() {
 }
 addEventListener('resize', () => sideApply());
 function setTheme(p, sync = true) { THEME.pref = p; savePref('theme', p); themeApply(); for (const b of document.querySelectorAll('.prefs .seg.th button')) { const on = b.dataset.v === p; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } if (sync && S.meta) api('prefs', { method: 'PUT', body: { theme: p } }).catch(() => {}); }
-async function setLang(l) { if (l === L10N.lang) return; savePref('lang', l); if (S.meta) { try { await api('prefs', { method: 'PUT', body: { lang: l } }); } catch (e) { savePref('lang', L10N.lang); toast('تعذر حفظ اللغة على حسابك — جرّب مرة أخرى'); return; } } location.reload(); }
+async function setLang(l) { if (l === L10N.lang) return; savePref('lang', l);
+  // LANG-ATTR-NOT-UPDATED (١ يناير ٢٠٢٧): التبديل كان بيعمل reload بس، و`<html lang>` بيفضل «ar» لحد ما
+  //   الصفحة ترجع — وقارئ الشاشة/الترجمة التلقائية بيقروا العربية. بنحدّثه فورًا مع التبديل.
+  try { const _el = document.documentElement; _el.lang = (l === 'en' ? 'en' : 'ar'); _el.dir = (l === 'en' ? 'ltr' : 'rtl'); } catch (e) { } if (S.meta) { try { await api('prefs', { method: 'PUT', body: { lang: l } }); } catch (e) { savePref('lang', L10N.lang); toast('تعذر حفظ اللغة على حسابك — جرّب مرة أخرى'); return; } } location.reload(); }
 // أزرار اللغة والثيم: نفس الشكل في الموقع وكل التطبيقات
 const PREF_IC = { light: ['M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', 'M12 1v2', 'M12 21v2', 'M4.2 4.2l1.4 1.4', 'M18.4 18.4l1.4 1.4', 'M1 12h2', 'M21 12h2', 'M4.2 19.8l1.4-1.4', 'M18.4 5.6l1.4-1.4'], dark: ['M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'], system: ['M3 4h18v12H3z', 'M8 20h8', 'M12 16v4'] };
 const FS_ZOOM = { sm: 0.96, md: 1.06, lg: 1.16 };
