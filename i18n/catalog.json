@@ -1390,7 +1390,7 @@
    "src": "error"
   },
   "err.0276": {
-   "ar": "طلبات عقود التشغيل لفريق ديزل بس",
+   "ar": "طلبات عقود التشغيل لفريق ديزل فقط",
    "en": "Operating contract requests are for the Diziel team only",
    "src": "error"
   },
@@ -25549,7 +25549,7 @@
    "src": "ui"
   },
   "ui.4673": {
-   "ar": "بتظهر النقلات المعتمدة للصرف بس.",
+   "ar": "بتظهر النقلات المعتمدة للصرف فقط.",
    "en": "Only trips approved for payout are listed.",
    "src": "ui"
   },
@@ -30875,8 +30875,8 @@
    "src": "ui"
   },
   "ui.5740": {
-   "ar": "اختار تاريخ البداية قبل النهاية",
-   "en": "Choose a start date before the end date",
+   "ar": "اختر تاريخ البداية قبل النهاية",
+   "en": "Choose the start date before the end",
    "src": "ui"
   },
   "ui.5741": {
@@ -32930,7 +32930,7 @@
    "src": "error"
   },
   "err.0475": {
-   "ar": "دفعات الإصلاح للمالك والوكيل بس",
+   "ar": "دفعات الإصلاح للمالك والوكيل فقط",
    "en": "Repair payments are for the owner and the agent only",
    "src": "error"
   },
@@ -34636,7 +34636,7 @@
    "src": "error"
   },
   "err.0674": {
-   "ar": "نسبة المقدم لازم تكون من 1 لـ99.",
+   "ar": "نسبة المقدم يجب أن تكون من 1 لـ99.",
    "en": "The deposit percentage must be between 1 and 99.",
    "src": "error"
   },
@@ -34901,7 +34901,7 @@
    "src": "error"
   },
   "err.0727": {
-   "ar": "إعدادات الخطة للمحاسب والأدمن بس",
+   "ar": "إعدادات الخطة للمحاسب والأدمن فقط",
    "en": "Plan settings are for the accountant and the admin only",
    "src": "error"
   },
@@ -36471,7 +36471,7 @@
    "src": "error"
   },
   "err.1044": {
-   "ar": "الحد اليومي لازم يكون من 1 لـ500",
+   "ar": "الحد اليومي يجب أن يكون من 1 لـ500",
    "en": "The daily limit must be between 1 and 500",
    "src": "error"
   },
@@ -37851,7 +37851,7 @@
    "src": "error"
   },
   "err.1329": {
-   "ar": "النسخ الاحتياطي لحساب المالك بس:",
+   "ar": "النسخ الاحتياطي لحساب المالك فقط:",
    "en": "Backup is for the owner account only:",
    "src": "error"
   },
@@ -38136,7 +38136,7 @@
    "src": "error"
   },
   "err.1386": {
-   "ar": "تأكيد المالك للحسابات المالية بس",
+   "ar": "تأكيد المالك للحسابات المالية فقط",
    "en": "Owner confirmation is for financial accounts only",
    "src": "error"
   },
@@ -38996,7 +38996,7 @@
    "src": "error"
   },
   "err.1558": {
-   "ar": "رابط الـwebhook لازم يكون HTTPS.",
+   "ar": "رابط الـwebhook يجب أن يكون HTTPS.",
    "en": "The webhook URL must be HTTPS.",
    "src": "error"
   },
@@ -39046,7 +39046,7 @@
    "src": "error"
   },
   "err.1568": {
-   "ar": "رفض العقود للعمليات والإدارة بس",
+   "ar": "رفض العقود للعمليات والإدارة فقط",
    "en": "Rejecting contracts is for operations and management only",
    "src": "error"
   },
@@ -39396,7 +39396,7 @@
    "src": "error"
   },
   "err.1638": {
-   "ar": "شاشة بيانات ناقصة لفريق العمل بس",
+   "ar": "شاشة بيانات ناقصة لفريق العمل فقط",
    "en": "The missing data screen is for the work team only",
    "src": "error"
   },
@@ -39846,7 +39846,7 @@
    "src": "error"
   },
   "err.1728": {
-   "ar": "فيه مرفق فاضي. شيله وابعت تاني.",
+   "ar": "يوجد مرفق فاضي. شيله وأعد الإرسال.",
    "en": "One of the attachments is empty. Remove it and submit again.",
    "src": "error"
   },
@@ -39951,7 +39951,7 @@
    "src": "error"
   },
   "err.1749": {
-   "ar": "قفل الفترات للمالية والإدارة بس",
+   "ar": "قفل الفترات للمالية والإدارة فقط",
    "en": "Closing periods is for finance and management only",
    "src": "error"
   },
@@ -40446,7 +40446,7 @@
    "src": "error"
   },
   "err.1848": {
-   "ar": "محتوى الخطة لازم يكون JSON كائن",
+   "ar": "محتوى الخطة يجب أن يكون JSON كائن",
    "en": "The plan content must be a JSON object",
    "src": "error"
   },
@@ -40506,7 +40506,7 @@
    "src": "error"
   },
   "err.1860": {
-   "ar": "مركز العملات للإدارة والمالية بس",
+   "ar": "مركز العملات للإدارة والمالية فقط",
    "en": "The currencies centre is for management and finance only",
    "src": "error"
   },
@@ -79250,7 +79250,7 @@
    "src": "ui"
   },
   "ui.90232": {
-   "ar": "رقم السجل التجاري لازم ٦–١٥ رقم",
+   "ar": "رقم السجل التجاري يجب ٦–١٥ رقم",
    "en": "The commercial register number must be 6-15 digits",
    "src": "ui"
   },
@@ -92953,7 +92953,7 @@
    "src": "ui"
   },
   "ui.92948": {
-   "ar": "النطاق لازم يكون trip أو client",
+   "ar": "النطاق يجب أن يكون trip أو client",
    "en": "The scope must be trip or client",
    "src": "ui"
   },
@@ -93513,7 +93513,7 @@
    "src": "ui"
   },
   "ui.93060": {
-   "ar": "أساس العمولة لازم يكون واحد من:",
+   "ar": "أساس العمولة يجب أن يكون واحد من:",
    "en": "The commission basis must be one of:",
    "src": "ui"
   },
@@ -94928,7 +94928,7 @@
    "src": "ui"
   },
   "ui.93343": {
-   "ar": "مقدرناش نعمل الدعوة — جرّب تاني",
+   "ar": "مقدرناش نعمل الدعوة — حاول مرة أخرى",
    "en": "Could not create the invite — try again",
    "src": "ui"
   },
@@ -95198,7 +95198,7 @@
    "src": "ui"
   },
   "ui.93397": {
-   "ar": "تعذر تسجيل المطالبة — جرّب تاني",
+   "ar": "تعذر تسجيل المطالبة — حاول مرة أخرى",
    "en": "Could not record the claim — try again",
    "src": "ui"
   },
@@ -98303,7 +98303,7 @@
    "src": "error"
   },
   "ui.94016": {
-   "ar": "لازم توافق على شروط الدفع الأول",
+   "ar": "يجب أن موافقة على شروط الدفع الأول",
    "en": "You need to accept the payment terms first",
    "src": "ui"
   },
@@ -99272,7 +99272,7 @@
    "en": "No execution — the word does not match"
   },
   "ui.94150": {
-   "ar": "رابط الإثبات لازم http أو https",
+   "ar": "رابط الإثبات يجب http أو https",
    "en": "The proof link must be http or https"
   },
   "ui.94151": {
@@ -99380,7 +99380,7 @@
    "en": "party is required"
   },
   "ui.94177": {
-   "ar": "السقف لازم يكون رقم صفر أو أكبر",
+   "ar": "السقف يجب أن يكون رقم صفر أو أكبر",
    "en": "The cap must be zero or greater"
   },
   "ui.94178": {
@@ -101154,7 +101154,7 @@
    "en": "You have {n} open drafts — close one before starting a new one."
   },
   "ui.94546": {
-   "ar": "غرفة المالك للمالك والإدارة بس.",
+   "ar": "غرفة المالك للمالك والإدارة فقط.",
    "en": "The owner room is for the owner and admin only."
   },
   "ui.94547": {

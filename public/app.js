@@ -3427,7 +3427,7 @@ async function route() {
     else if (k === 'team') { if (typeof window.pageTeamTasks === 'function') await window.pageTeamTasks(main); else main.append(h('p', { class: 'err' }, 'صفحة مهام الفريق لم تُحمّل.')); }
     else if (k === 'instinct') { if (typeof window.pageInstinct === 'function') await window.pageInstinct(main); else main.append(h('p', { class: 'err' }, 'صفحة الوكيل لم تُحمّل.')); }
     else if (k === 'ownerroom') {   // 2026-12-30: غرفة المالك — المالك والإدارة بس
-      if (!(S.meta && S.meta.user && (S.meta.user.is_owner || ['admin', 'executive'].includes(S.meta.user.role)))) main.append(h('p', { class: 'err' }, tr('غرفة المالك للمالك والإدارة بس.')));
+      if (!(S.meta && S.meta.user && (S.meta.user.is_owner || ['admin', 'executive'].includes(S.meta.user.role)))) main.append(h('p', { class: 'err' }, tr('غرفة المالك للمالك والإدارة فقط.')));
       else { for (let w = 0; w < 60 && typeof window.pageOwnerRoom !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageOwnerRoom === 'function') await window.pageOwnerRoom(main); else main.append(h('p', { class: 'err' }, tr('غرفة المالك لم تُحمّل.'))); } }
     else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
     else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
@@ -5248,7 +5248,7 @@ async function pageDashboard(main) {
     const save = (x) => { try { localStorage.setItem(pk, JSON.stringify(x)); } catch { } pageDashboard(main).catch(fail); };
     const sel = h('select', { 'aria-label': 'الفترة', onchange: () => { if (sel.value === 'custom') { const x = { range: 'custom', from: P.from, to: P.to }; save(x); } else save({ range: sel.value }); } }, Object.entries(RL).map(([k, l]) => h('option', { value: k, selected: k === P.range }, l)));
     const f1 = h('input', { type: 'date', value: P.from, 'aria-label': 'من' }), f2 = h('input', { type: 'date', value: P.to, 'aria-label': 'إلى' });
-    const go = h('button', { type: 'button', class: 'btn sm', onclick: () => { if (!f1.value || !f2.value || f1.value > f2.value) { toast('اختار تاريخ البداية قبل النهاية', true); return; } save({ range: 'custom', from: f1.value, to: f2.value }); } }, 'تطبيق');
+    const go = h('button', { type: 'button', class: 'btn sm', onclick: () => { if (!f1.value || !f2.value || f1.value > f2.value) { toast('اختر تاريخ البداية قبل النهاية', true); return; } save({ range: 'custom', from: f1.value, to: f2.value }); } }, 'تطبيق');
     return h('div', { class: 'panel dash-period' }, h('div', { class: 'bar', style: 'align-items:center;gap:8px;flex-wrap:wrap' }, h('h4', { style: 'margin:0' }, 'أرقام الفترة'), sel, P.range === 'custom' ? [h('span', {}, 'من'), f1, h('span', {}, 'إلى'), f2, go] : null, h('small', { class: 'muted' }, `${fmtDate(P.from)} ← ${fmtDate(P.to)}`)),
       h('div', { class: 'cards', style: 'margin-top:10px' }, card('إيراد محقق (بإثبات تسليم)', fm(P.revenue_recognized)), card('إيراد مؤجل', fm(P.revenue_deferred)), card('تكاليف ومصروفات', fm(P.costs)), card('صافي الربح', fm(P.net_profit)), card('عدد الرحلات', P.trips), card('عملاء محتملون جدد', P.new_leads)),
       h('small', { class: 'muted' }, 'الأرصدة الموسومة بـ«لحظي» (المستحق والمتأخر وتحت التسوية) لا تتغير بالفترة.')); })() : null;
@@ -8215,7 +8215,7 @@ async function taskDone(t) {   // قاعدة محمد 80128329: مفيش إقف�
     h('div', { class: 'grid' }, h('div', { class: 'field full' }, h('label', {}, 'رابط الإثبات (مطلوب)'), pf), h('div', { class: 'field full' }, h('label', {}, 'ما الذي تم تنفيذه؟ (اختياري)'), note)), err,
     h('div', { class: 'actions' }, h('button', { class: 'btn gold', onclick: async () => { const pv = pf.value.trim(); if (!pv) { err.textContent = 'اكتب رابط الإثبات الأول'; toast('اكتب رابط الإثبات الأول', true); pf.focus(); return; }
       // UI-239 (٣١ ديسمبر ٢٠٢٦): رابط الإثبات لازم http/https — ممنوع javascript: أو data: تتخزن وتتنفذ بعدين
-      if (!/^https?:\/\//i.test(pv)) { err.textContent = 'رابط الإثبات لازم يبدأ بـ http:// أو https:// — الرابط ده مرفوض'; toast('رابط الإثبات لازم http أو https', true); pf.focus(); return; } try { await api('tasks/' + t.code + '/done', { method: 'POST', body: { note: note.value.trim(), proof_url: pv } }); fin(true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); toast(tr(e.message), true); } } }, t.needs_approval === 'نعم' ? 'إنهاء وإرسال للاعتماد' : 'إنهاء المهمة'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع'))));
+      if (!/^https?:\/\//i.test(pv)) { err.textContent = 'رابط الإثبات لازم يبدأ بـ http:// أو https:// — الرابط ده مرفوض'; toast('رابط الإثبات يجب http أو https', true); pf.focus(); return; } try { await api('tasks/' + t.code + '/done', { method: 'POST', body: { note: note.value.trim(), proof_url: pv } }); fin(true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); toast(tr(e.message), true); } } }, t.needs_approval === 'نعم' ? 'إنهاء وإرسال للاعتماد' : 'إنهاء المهمة'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع'))));
   if (ok) { toast(t.needs_approval === 'نعم' ? 'تم الإرسال للاعتماد' : 'تم إنهاء المهمة'); closeModal(); invalidate(); route(); }
 }
 function taskProofsBox(t) {   // 2026-12-19 (قاعدة المستخدم): قسم «الأدلة» — كل دليل برقم شاشة ورقم زرار من الجرد
@@ -12898,7 +12898,7 @@ function payTermsSheet(t) {
   const okBtn = h('button', { class: 'btn gold', disabled: !hasTerms, onclick: async () => {
     if (!hasTerms) return;   // مفيش نص = مفيش قبول، حتى لو حد نادى الهاندلر برمجيًا
     const cb = document.getElementById('dz-terms-ok');
-    if (!cb || !cb.checked) { toast(tr('لازم توافق على شروط الدفع الأول')); return; }
+    if (!cb || !cb.checked) { toast(tr('يجب أن موافقة على شروط الدفع الأول')); return; }
     try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (t && t.required_version) || '' } }); closeModal(); toast(tr('اتسجلت موافقتك على شروط الدفع')); route(); }
     catch (e) { toast(tr(e.message), true); }
   } }, tr('موافق'));
@@ -19311,7 +19311,7 @@ function portalRoles() {
 function inviteContactDialog() {
   const CI = (typeof window !== 'undefined') ? window.dzContactInvites : null;
   const L = (typeof L10N !== 'undefined' && L10N.lang) ? L10N.lang : 'ar';
-  if (!CI) { toast(tr('مقدرناش نعمل الدعوة — جرّب تاني'), true); return; }
+  if (!CI) { toast(tr('مقدرناش نعمل الدعوة — حاول مرة أخرى'), true); return; }
   const phone = h('input', { type: 'tel', dir: 'ltr', autocomplete: 'off', 'aria-label': CI.t(L, 'phone') });
   const nameIn = h('input', { type: 'text', maxlength: '80', 'aria-label': CI.t(L, 'name') });
   const err = h('div', { class: 'err' });

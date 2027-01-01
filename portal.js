@@ -2462,7 +2462,7 @@ async function route(ctx) {
           note: String(b.note || '').trim().slice(0, 500), attachment_doc_id: aid,
           cheque_no: method === 'cheque' ? chequeNo : null, bank: method === 'cheque' ? bank : null }, { username: 'portal:' + u.username });
         const no = rec && rec.receipt_no;
-        if (!no) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
+        if (!no) throw bad('تعذر تسجيل المطالبة — حاول مرة أخرى');
         return send(res, 200, { ok: true, receipt: rec }), true;
       }
       if (p[1] === 'entry-permits' && p[2] && p[3] === 'cancel' && kind === 'client') {

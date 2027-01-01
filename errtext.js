@@ -289,7 +289,7 @@ const MAP = {
 " وما زال قيد المراجعة — لا تحتاج إلى إرساله مرة أخرى، وستجده في «طلباتي». وإن أردت طلبًا مختلفًا فغيّر بياناته، وإن كانت إعادة إرسال للطلب نفسه فأرسل Idempotency-Key نفسه.":" and is still under review — you do not need to send it again, you will find it in «My requests». To make a different request change its details; if this is a retry of the same request, send the same Idempotency-Key.",
 ". تواصل مع التشغيل إذا احتجت تغييرًا.":". Contact operations if a change is needed.",
 "طلب عقد التشغيل من حساب العميل بس":"Operating contract requests are only from a client account",
-"طلبات عقود التشغيل لفريق ديزل بس":"Operating contract requests are for the Dizel team only",
+"طلبات عقود التشغيل لفريق ديزل فقط":"Operating contract requests are for the Dizel team only",
 "مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل بس":"Reviewing and converting contract requests is for sales, admin and operations only",
 "الحساب غير مرتبط بطرف":"This account is not linked to a party",
 "نوع البضاعة مطلوب":"Cargo type is required",

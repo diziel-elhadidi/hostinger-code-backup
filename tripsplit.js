@@ -390,7 +390,7 @@ function setOverride(operation, body, u) {
   let basisVal = null;
   if (body && body.commission_base != null && String(body.commission_base).trim() !== '') {
     const bb = String(body.commission_base).trim();
-    if (!PL.COMMISSION_BASES.includes(bb)) throw bad('أساس العمولة لازم يكون واحد من: ' + PL.COMMISSION_BASES.join(' · '));
+    if (!PL.COMMISSION_BASES.includes(bb)) throw bad('أساس العمولة يجب أن يكون واحد من: ' + PL.COMMISSION_BASES.join(' · '));
     basisVal = bb;
   }
   if (KEYS.every((k) => vals[k] == null) && basisVal == null) throw bad('اكتب نسبة واحدة على الأقل');

@@ -238,7 +238,7 @@ function applyTeam(action, key) {
 function route(ctx) {
   const { res, p, method, u, send, readBody, bad, forbid, nf, req } = ctx;
   if (!p || p[0] !== 'owner-room') return false;
-  if (!canSee(u)) { forbid('غرفة المالك للمالك والإدارة بس.'); return true; }
+  if (!canSee(u)) { forbid('غرفة المالك للمالك والإدارة فقط.'); return true; }
 
   if (p.length === 1 && method === 'GET') { send(res, 200, full()); return true; }
 

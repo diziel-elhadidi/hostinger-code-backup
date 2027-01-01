@@ -786,7 +786,7 @@ async function route(ctx) {
     const b = (await readBody(req)) || {};
     const key = String(b.agent || '');
     const def = AGENTS[key];
-    if (!def || !(def.kind === 'manager' || def.kind === 'exec')) throw bad('المراجعة للمسؤول أو التنفيذي بس');
+    if (!def || !(def.kind === 'manager' || def.kind === 'exec')) throw bad('المراجعة للمسؤول أو التنفيذي فقط');
     const out = runAgent(key);
     try { D.audit(u.username, 'agent_review_run', 'agent_suggestions', key, { by: u.username }); } catch (e) { logErr(e, 'route.reviewrun.audit'); }
     return send(res, 200, { ok: true, result: out });
