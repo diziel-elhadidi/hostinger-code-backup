@@ -12505,7 +12505,12 @@ function portalHomeClient() {
     h('div', { class: 'muted' }, [((x.from_place || x.to_place) ? tripTitle(x) : ''), fmtDate(x.date), (x.truck_type || "نوع النقل غير محدد"), x.truck_desc, x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : ''].filter(Boolean).join(' • '))); };
   const drawReqs = () => {
     const shown = rows.slice(0, PORTAL.reqShown || REQ_PAGE);
-    reqList.replaceChildren(...(shown.length ? shown.map(reqCard) : [h('div', { class: 'panel muted' }, hm.perms.request ? 'لسه مفيش طلبات. اضغط «اطلب الآن» وابعت أول طلب.' : 'لسه مفيش طلبات على حسابك.')]));
+    // PENDING-REVIEW-EMPTY (١ يناير ٢٠٢٧ — عيب منتج): حساب تحت المراجعة بيعمل طلب بنجاح وبعدها
+    //   «طلباتي» كانت بتقول «مفيش طلبات» — أول انطباع لأي عميل جديد إن طلبه ضاع. بقت تقول الحقيقة.
+    reqList.replaceChildren(...(shown.length ? shown.map(reqCard) : [h('div', { class: 'panel', style: hm.pending_review ? 'border:1px solid #f0c36d;background:#fff8e6;color:#7a5b00;font-weight:700' : '' },
+      hm.pending_review
+        ? [h('div', {}, tr('طلبك محفوظ ومستني اعتماد حسابك — هيظهر هنا أول ما يتعمد.')), PORTAL.lastReqCode ? h('div', { style: 'margin-top:6px' }, trf('رقم طلبك: {code}', { code: PORTAL.lastReqCode })) : null]
+        : (hm.perms.request ? tr('لسه مفيش طلبات. اضغط «اطلب الآن» وابعت أول طلب.') : tr('لسه مفيش طلبات على حسابك.')))]));
     reqMore.replaceChildren(...(rows.length > shown.length ? [h('button', { type: 'button', class: 'btn ghost', onclick: () => { PORTAL.reqShown = (PORTAL.reqShown || REQ_PAGE) + REQ_PAGE; drawReqs(); } }, trf('عرض المزيد ({n} فاضل)', { n: rows.length - shown.length }))] : []));
   };
   drawReqs();
@@ -14867,7 +14872,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     try { const _cur = await api('portal/requests/draft', { method: 'POST', body: {} }); if (_cur && _cur.code) b.code = String(_cur.code); else delete b.code; } catch (_e0) { delete b.code; }
     // REQ-NEW-01: لو السيرفر رفض كود المسودة (مسودة اتمسحت/حساب تاني) بنبعت تاني مرة واحدة من غير الكود
     //   بدل ما نقفل الطلب بعد ٦ خطوات. الحارس على السيرفر بيمنع الطلب المطابق المكرر.
-    try { try { await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; } PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
+    let _sub = null;
+    try { try { _sub = await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; } PORTAL.reqDraft = null; closeModal();
+      // PENDING-REVIEW-TOAST (١ يناير ٢٠٢٧): الحساب تحت المراجعة كان بياخد «تم» من غير كود ومن غير
+      //   سبب لإن الطلب مش هيبان — بقى بيشوف الكود وإنه مستني الاعتماد.
+      const _code = (_sub && (_sub.code || _sub.request || (_sub.row && _sub.row.code))) || null;
+      try { PORTAL.lastReqCode = _code || null; } catch (e) { }
+      const _pend = !!(PORTAL.home && PORTAL.home.pending_review);
+      toast(_code ? (_pend ? trf('طلبك محفوظ ومستني اعتماد حسابك — رقم طلبك {code}', { code: _code }) : trf('تم إرسال الطلب — رقم طلبك {code}', { code: _code })) : (_pend ? 'طلبك محفوظ ومستني اعتماد حسابك' : 'تم إرسال الطلب، وهنرد عليك بعد المراجعة'));
+      PORTAL.home = null; portalRoute(); }
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
     // dzOrderErr بيكتب في العنصر لو معروض، وبيرفع توست بره المودال لو مش معروض.

@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94485,
+   "ui": 94490,
    "enum": 1
   },
   "counts": {
-   "total": 20150,
+   "total": 20155,
    "error": 2099,
    "ui": 17627,
    "enum": 181
@@ -100901,6 +100901,26 @@
   "ui.94484": {
    "ar": "محتاج اعتماد المدير التنفيذي{tail}",
    "en": "Needs CEO approval{tail}"
+  },
+  "ui.94485": {
+   "ar": "طلبك محفوظ ومستني اعتماد حسابك — هيظهر هنا أول ما يتعمد.",
+   "en": "Your request is saved and waiting for your account approval — it will appear here once approved."
+  },
+  "ui.94486": {
+   "ar": "رقم طلبك: {code}",
+   "en": "Your request number: {code}"
+  },
+  "ui.94487": {
+   "ar": "طلبك محفوظ ومستني اعتماد حسابك — رقم طلبك {code}",
+   "en": "Your request is saved and waiting for your account approval — your request number is {code}"
+  },
+  "ui.94488": {
+   "ar": "تم إرسال الطلب — رقم طلبك {code}",
+   "en": "Request sent — your request number is {code}"
+  },
+  "ui.94489": {
+   "ar": "طلبك محفوظ ومستني اعتماد حسابك",
+   "en": "Your request is saved and waiting for your account approval"
   }
  }
 }

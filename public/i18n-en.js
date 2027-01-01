@@ -19955,5 +19955,10 @@ window.I18N_EN={
   "التصريح":"Permit",
   "أوراق التفريغ":"Unloading papers",
   "اعتماد ذاتي — محتاج معتمد تاني{tail}":"Self-approved — needs a second approver{tail}",
-  "محتاج اعتماد المدير التنفيذي{tail}":"Needs CEO approval{tail}"
+  "محتاج اعتماد المدير التنفيذي{tail}":"Needs CEO approval{tail}",
+  "طلبك محفوظ ومستني اعتماد حسابك — هيظهر هنا أول ما يتعمد.":"Your request is saved and waiting for your account approval — it will appear here once approved.",
+  "رقم طلبك: {code}":"Your request number: {code}",
+  "طلبك محفوظ ومستني اعتماد حسابك — رقم طلبك {code}":"Your request is saved and waiting for your account approval — your request number is {code}",
+  "تم إرسال الطلب — رقم طلبك {code}":"Request sent — your request number is {code}",
+  "طلبك محفوظ ومستني اعتماد حسابك":"Your request is saved and waiting for your account approval"
 };
