@@ -3295,7 +3295,20 @@ async function loadPills(force) {
   if (PILLS_REQ) return PILLS_REQ;
   const req = api('pills').then((d) => { S.pills = d || {}; PILLS_AT = Date.now(); paintPills(); return S.pills; }).catch(() => S.pills).finally(() => { if (PILLS_REQ === req) PILLS_REQ = null; }); PILLS_REQ = req; return req;
 }
-window.addEventListener('hashchange', route);
+// REQ-MODAL-ESC-DISCARD-33: المودال كان بيعيش فوق الشاشة الجديدة بعد التنقل — وبيمسح بـreload بس.
+//   التنقل قرار المستخدم، فبنقفل المودال معاه (بالحارس بتاع المُدخل غير المحفوظ لو فيه بيانات).
+function dzCloseModalOnNav() {
+  try { if (typeof modalEl === 'undefined' || !modalEl) return; closeModal(); } catch (e) { }
+}
+try { if (typeof window !== 'undefined') window.dzCloseModalOnNav = dzCloseModalOnNav; } catch (e) { }
+window.addEventListener('hashchange', () => { dzCloseModalOnNav(); route(); });
+try {
+  // نفس الهاش (الضغط على «طلباتي» وأنت في #/requests) مابيعملش hashchange — فبنقفل من الضغطة نفسها.
+  document.addEventListener('click', (ev) => {
+    const a = ev && ev.target && ev.target.closest ? ev.target.closest('a[href^="#/"]') : null;
+    if (a) dzCloseModalOnNav();
+  }, true);
+} catch (e) { }
 window.addEventListener('hashchange', () => { if (S.meta && S.meta.driver) { try { driverApp(); } catch (e) {} } });   // drv-pod-ui
 async function boot() {
   // SESSION-MIX-META-35: قبل أول /api/meta نعرف إحنا مين من /api/me (المسار ده بيتحل بجلسة البوابة دائمًا)
