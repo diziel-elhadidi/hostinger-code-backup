@@ -49,7 +49,12 @@ ok(PR.permsFor('client', { member: true }).owner === false, '١٠ب) موظف ب
 // ١١) ملاحظة مقيسة (مش عيب من الإصلاح ده): السواق **كان** owner=true قبل الإصلاح كمان
 //     لأن الشرط الأصلي `!member && p.owner !== false` بيدّي true لأي حد مش عضو فريق.
 //     مسجّل كبند منفصل (DRIVER-PERMS-OWNER-TRUE) — ما اتغيّرش هنا عشان مفيش سلوك بيتغيّر بلا قرار.
-{ const d = PR.permsFor('driver', {}); console.log('⋯ ١١) السواق: owner=' + d.owner + ' (سلوك قديم، بند منفصل)'); }
+ok(PR.permsFor('driver', {}).owner === false, '١١) السواق ⇒ owner=false');
+ok(PR.permsFor('driver', { owner: true }).owner === false, '١١ب) السواق + الحقل true ⇒ لسه false');
+ok(PR.permsFor('client', { member: false }).owner === true, '١١ج) المالك ⇒ owner=true');
+ok(PR.permsFor('client', { member: true }).owner === false, '١١د) الموظف بلا منح ⇒ owner=false');
+// ١٢) isAccountHolder بيعتمد على owner && !member — السواق مش صاحب حساب
+ok(!(PR.permsFor('driver', {}).owner === true && PR.permsFor('driver', {}).member !== true), '١٢) السواق مش «صاحب حساب»');
 
 console.log(fail ? ('CLIENT-OWNER-SEES-OWN-DUES: ' + fail + ' فحص فاشل') : 'CLIENT-OWNER-SEES-OWN-DUES PASS');
 process.exit(fail ? 1 : 0);
