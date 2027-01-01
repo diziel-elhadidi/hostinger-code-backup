@@ -539,6 +539,23 @@ const UNIT_BY_CALC = { 'بالوزن (طن)': 'طن', 'بالعدد': 'عربي�
 // DEF-337 (٣١ ديسمبر ٢٠٢٦، أمر main): «وحدة الحساب لازم تطابق طريقة الحساب» — calc:'بالعدد' + unit:'طن' مش منطقي.
 // الوحدات المقبولة لكل طريقة حساب: الوزن يقبل طن أو كيلو، وأي طريقة «بالعدد/إيجار/مقطوع» أساسها عربية (لكل شاحنة).
 const UNIT_OK_BY_CALC = { 'بالوزن (طن)': ['طن', 'كيلو'], 'بالعدد': ['عربية'], 'بالنقلة (مبلغ مقطوع)': ['عربية'], 'إيجار يومي': ['عربية'], 'إيجار شهري': ['عربية'] };
+// UJ-UNIT-01: خريطة التحويل المنطقي بين وحدة معروفة وطريقة حساب. «بالته» و«بالتة» بيتوحّدوا
+//   بـ_unitNorm (ة→ه) فالمفتاح واحد. غياب التحويل = الرفض ٤٠٠.
+// كل طريقة حساب ليها وحدة أساسية (UNIT_BY_CALC) — أي وحدة **معروفة** ومش متوافقة بتتحوّل لها.
+//   «كيلو» مع الوزن متوافق أصلًا فمش بيتحوّل (بيفضل كيلو زي ما هو).
+const convertUnitFor = (calcKey, unit, allowed) => {
+  const canon = UNIT_BY_CALC[calcKey];
+  if (!canon) return null;
+  const n = _unitNorm(unit);
+  if (_unitNorm(canon) === n) return null;
+  const known = Array.isArray(allowed) && allowed.some((x) => _unitNorm(x) === n);
+  if (!known) return null;
+  const okList = UNIT_OK_BY_CALC[calcKey] || [];
+  if (okList.some((x) => _unitNorm(x) === n)) return null;   // متوافقة أصلًا
+  // «كيلو» وحدة وزن صريحة: مالهاش تحويل منطقي لطريقة مش وزن ⇒ تفضل ٤٠٠ (مش تحويل صامت).
+  if (n === _unitNorm('كيلو')) return null;
+  return canon;
+};
 const _unitNorm = (v) => String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
 const unitFromCalc = (v) => { const s0 = _unitNorm(v); for (const k of Object.keys(UNIT_BY_CALC)) { if (s0 === _unitNorm(k)) return UNIT_BY_CALC[k]; } return null; };
 const calcKeyOf = (v) => { const s0 = _unitNorm(v); return Object.keys(UNIT_OK_BY_CALC).find((k) => _unitNorm(k) === s0) || null; };
@@ -581,12 +598,22 @@ function prepare(e, input, u, existing, opts = {}) {
           // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧ — اختيار «أ»): وحدة قياس معروفة (من price_units) ومش متوافقة
           //   مع طريقة الحساب ⇒ رفض صريح بالوحدات المسموحة. ممنوع تصحيح صامت يغيّر وحدة صح اختارها المستخدم.
           //   الوحدة المش معروفة خالص تفضل على DEF-337 (تحويل للوحدة الأساسية + سطر audit).
-          const _knownUnit = _allowed.some((x) => _unitNorm(x) === _unitNorm(_u2));
-          if (_knownUnit) throw bad('وحدة الحساب «' + _u2 + '» مش متوافقة مع طريقة الحساب «' + _calcNow + '». المسموح مع الطريقة دي: ' + _okList.join(' · ') + '.');
-          const _canonU = UNIT_BY_CALC[_ck];
-          const _prev2 = after; const _rec2 = { got: _u2, stored: _canonU, why: 'calc_mismatch', calc: _calcNow };
-          after = (code) => { if (_prev2) _prev2(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec2); } catch (e4) { require('./procsafe').note('swallowed_write', e4, { where: 'server.js:570' });} };
-          input = Object.assign({}, input, { unit: _canonU });
+          // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧): وحدة معروفة + طريقة حساب معروفة ⇒ **حوّل**، مش ٤٠٠.
+          //   الـ٤٠٠ تفضل بس لما مفيش تحويل منطقي. التحويل بيتسجل في التدقيق بكود الطلب.
+          const _conv = convertUnitFor(_ck, _u2, _allowed);
+          if (_conv) {
+            const _rec3 = { got: _u2, stored: _conv, calc: _calcNow, why: 'unit_converted' };
+            const _prev3 = after;
+            after = (code) => { if (_prev3) _prev3(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec3); } catch (e6) {} };
+            input = Object.assign({}, input, { unit: _conv });
+          } else {
+            const _knownUnit = _allowed.some((x) => _unitNorm(x) === _unitNorm(_u2));
+            if (_knownUnit) throw bad('وحدة الحساب «' + _u2 + '» مش متوافقة مع طريقة الحساب «' + _calcNow + '» ومفيش تحويل منطقي لها. المسموح مع الطريقة دي: ' + _okList.join(' · ') + '.');
+            const _canonU = UNIT_BY_CALC[_ck];
+            const _prev2 = after; const _rec2 = { got: _u2, stored: _canonU, why: 'calc_mismatch', calc: _calcNow };
+            after = (code) => { if (_prev2) _prev2(code); try { D.audit((u && u.username) || 'system', 'offer_unit_calc_fixed', 'offers', String(code || ''), _rec2); } catch (e4) {} };
+            input = Object.assign({}, input, { unit: _canonU });
+          }
         }
       }
     }

@@ -13842,7 +13842,19 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعر'], ['needs_quotes', 'أطلب تسعير من المالكين']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
   const paintPrice = () => {
     try { if (priceBtns[0]) priceBtns[0].textContent = priceRange ? 'أوافق على النطاق *' : 'أوافق على السعر *'; } catch (e) {}   // UI-011
-    priceBtns.forEach(b => { const on = b.dataset.k === priceState; b.className = 'btn sm' + (on ? ' gold' : ' ghost'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = false; });
+    // PRICE-APPROVE-NO-PRICE-51: «أوافق على السعر» كان قابل للضغط من غير أي سعر معروض — الموافقة
+    //   كانت بتتسجل على الشاشة، والسيرفر يرفضها في آخر خطوة (PRICE_NOT_SHOWN). الزرار بيتقفل
+    //   (disabled + سبب ظاهر) لحد ما يبقى فيه سعر/نطاق معروض فعليًا.
+    const _hasPrice = (priceHint != null && Number(priceHint) > 0) || (Array.isArray(priceRange) && priceRange.length === 2);
+    priceBtns.forEach(b => {
+      const on = b.dataset.k === priceState;
+      const isAccept = b.dataset.k === 'accepted';
+      b.className = 'btn sm' + (on ? ' gold' : ' ghost');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.disabled = isAccept && !_hasPrice;
+      if (isAccept && !_hasPrice) { b.setAttribute('aria-disabled', 'true'); b.title = 'مفيش سعر معروض بعد — لازم يظهر السعر الاسترشادي الأول'; }
+      else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+    });
     counterIn.style.display = priceState === 'counter' ? '' : 'none';
   };
   const loadHint = async () => {
@@ -14788,7 +14800,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (dl || du) b.det_on = dl && du ? 'التحميل والتعتيق' : (dl ? 'التحميل فقط' : 'التعتيق فقط');
       // مدة الرحلة بقت من حقول التشغيل — reqOpsPayload بيبعتها لو موجودة
     }
-    if (priceState) b.pricing_state = priceState;
+    // PRICE-APPROVE-NO-PRICE-51: مستحيل تتبعت موافقة على سعر مش موجود — حتى لو الحالة اتزرعت بالكود.
+    if (priceState) b.pricing_state = (priceState === 'accepted' && !((priceHint != null && Number(priceHint) > 0) || (Array.isArray(priceRange) && priceRange.length === 2))) ? 'needs_quotes' : priceState;
     if (priceState === 'counter') b.counter_price = +counterIn.value;
     if (priceHint != null) b.price_hint = priceHint;
     if (w.pay_method.value) b.pay_method = w.pay_method.value;
