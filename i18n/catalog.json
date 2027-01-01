@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94459,
+   "ui": 94470,
    "enum": 1
   },
   "counts": {
-   "total": 20125,
+   "total": 20136,
    "error": 2099,
-   "ui": 17608,
+   "ui": 17619,
    "enum": 181
   }
  },
@@ -100781,6 +100781,61 @@
   "ui.94458": {
    "ar": "عربياتي ({n})",
    "en": "My trucks ({n})",
+   "src": "ui"
+  },
+  "ui.94459": {
+   "ar": "التاريخ: {d}",
+   "en": "Date: {d}",
+   "src": "ui"
+  },
+  "ui.94460": {
+   "ar": "طلب رقم {code} • {status}",
+   "en": "Request {code} • {status}",
+   "src": "ui"
+  },
+  "ui.94461": {
+   "ar": "إلى: {p}",
+   "en": "To: {p}",
+   "src": "ui"
+  },
+  "ui.94462": {
+   "ar": "الوزن: {w} طن",
+   "en": "Weight: {w} tons",
+   "src": "ui"
+  },
+  "ui.94463": {
+   "ar": "عدد العربيات: {n}",
+   "en": "Number of trucks: {n}",
+   "src": "ui"
+  },
+  "ui.94464": {
+   "ar": "الميعاد: {d}",
+   "en": "Scheduled: {d}",
+   "src": "ui"
+  },
+  "ui.94465": {
+   "ar": "المسافة بالطريق: {km} كم",
+   "en": "Road distance: {km} km",
+   "src": "ui"
+  },
+  "ui.94466": {
+   "ar": "المسافة بالطريق (تقدير): {km} كم",
+   "en": "Road distance (estimate): {km} km",
+   "src": "ui"
+  },
+  "ui.94467": {
+   "ar": "المسافة المباشرة: {km} كم",
+   "en": "Straight-line distance: {km} km",
+   "src": "ui"
+  },
+  "ui.94468": {
+   "ar": "المصروفات: {amt} (متضافة على إجمالي الطلب)",
+   "en": "Expenses: {amt} (added on top of the request total)",
+   "src": "ui"
+  },
+  "ui.94469": {
+   "ar": "مصروف الطريق: {km} كم × {per} ج.م/كم = {total} ج.م — بيتضاف على السعر لأنه غير شامل.",
+   "en": "Road expense: {km} km × {per} EGP/km = {total} EGP — added on top of the price because it is not included.",
    "src": "ui"
   }
  }

@@ -13412,7 +13412,7 @@ function contractDoc(c) {
   const paper = h('div', { class: 'ctr-paper', dir: 'rtl', style: 'background:#fff;color:#111;padding:26px;border-radius:10px;max-width:780px;margin:0 auto;box-shadow:0 8px 30px rgba(0,0,0,.25)' },
     h('div', { style: 'display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #b8860b;padding-bottom:10px' },
       h('div', {}, h('div', { style: 'font-size:20px;font-weight:800' }, 'ديزل للنقل'), h('div', { style: 'font-size:12px;color:#777' }, 'Diziel Transport')),
-      h('div', { style: 'text-align:left;font-size:12px;line-height:1.9' }, h('div', {}, 'رقم العقد: ', h('b', {}, approved ? no : 'بانتظار اعتماد البنود')), h('div', {}, 'التاريخ: ' + fmtDate(c.price_at || c.created_at)))),
+      h('div', { style: 'text-align:left;font-size:12px;line-height:1.9' }, h('div', {}, 'رقم العقد: ', h('b', {}, approved ? no : 'بانتظار اعتماد البنود')), h('div', {}, trf('التاريخ: {d}', { d: fmtDate(c.price_at || c.created_at) })))),
     h('h3', { style: 'text-align:center;margin:16px 0 10px' }, 'عقد نقل بضائع'),
     approved ? null : h('div', { style: 'text-align:center;color:#b00020;font-weight:800;font-size:13px;margin:-6px 0 8px' }, 'نسخة للمراجعة — العقد غير معتمد بعد'),
     h('table', { style: 'width:100%;border-collapse:collapse;font-size:13.5px' }, h('tbody', {},
@@ -13870,7 +13870,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // UI-144: نقاط متعددة — بتترجع من المسودة لو موجودة، والمنطق كله في order-stops.js
   let extraStops = (PORTAL.reqDraft && Array.isArray(PORTAL.reqDraft.stops)) ? PORTAL.reqDraft.stops.slice() : [];   // 2026-12-07: مراجع خانات اسم المكان للتعبئة المسبقة
   let draftCode = (PORTAL.reqDraft && PORTAL.reqDraft.code) || null, draftStatus = (PORTAL.reqDraft && PORTAL.reqDraft.status) || null;   // 2026-12-06 (تليجرام 67459358): رقم الطلب وحالته
-  const badge = draftCode ? h('div', { class: 'dz-req-badge' }, `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`) : null;
+  const badge = draftCode ? h('div', { class: 'dz-req-badge' }, trf('طلب رقم {code} • {status}', { code: draftCode, status: draftStatus || tr('مسودة') })) : null;
   const waOrdBtn = () => {   // wa-order: واصلة واتساب من جوه التطبيق — ملخص الطلب ورقمه والناقص
     const st = (S.meta && S.meta.settings) || {};
     const num = coWa(st);
@@ -13884,10 +13884,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!v(pdate)) miss.push('ميعاد التحميل');
       const L = ['طلب نقل' + (draftCode ? ' — ' + draftCode : '')];
       if (v(w.from_place)) L.push('من: ' + v(w.from_place));
-      if (v(w.to_place)) L.push('إلى: ' + v(w.to_place));
-      if (v(tons)) L.push('الوزن: ' + v(tons) + ' طن');
-      if (v(trucks)) L.push('عدد العربيات: ' + v(trucks));
-      if (v(pdate)) L.push('الميعاد: ' + v(pdate) + (v(ptime) ? ' ' + v(ptime) : ''));
+      if (v(w.to_place)) L.push(trf('إلى: {p}', { p: v(w.to_place) }));
+      if (v(tons)) L.push(trf('الوزن: {w} طن', { w: v(tons) }));
+      if (v(trucks)) L.push(trf('عدد العربيات: {n}', { n: v(trucks) }));
+      if (v(pdate)) L.push(trf('الميعاد: {d}', { d: v(pdate) + (v(ptime) ? ' ' + v(ptime) : '') }));
       L.push(miss.length ? 'ناقص: ' + miss.join('، ') : 'كل البيانات الأساسية موجودة');
       L.push('كمّل الناقص هنا وهنرجعلك بالطلب مظبوط للتأكيد.');
       return waLink(num, L.join('\n'));
@@ -13946,8 +13946,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const k = [pts.from.lat, pts.from.lng, pts.to.lat, pts.to.lng].join('|'); if (k === roadKey) return roadP; roadKey = k; road = null;
     roadP = api('geo/route?flat=' + pts.from.lat + '&flng=' + pts.from.lng + '&tlat=' + pts.to.lat + '&tlng=' + pts.to.lng).then(r => { if (roadKey === k && r && r.km > 0) road = r; }).catch(() => {}).then(() => { if (roadKey === k) distPaint(); }); return roadP; };
   const distPaint = () => { checkMis('from'); checkMis('to'); const d = distKm(); if (d == null) { distLine.textContent = 'المسافة تظهر بعد ما تحدد التحميل والتسليم.'; return; }
-    loadRoad(); if (road) distLine.textContent = road.kind === 'road' ? 'المسافة بالطريق: ' + fmtNum(road.km) + ' كم' : 'المسافة بالطريق (تقدير): ' + fmtNum(road.km) + ' كم';
-    else distLine.textContent = roadKey && roadP ? 'بنحسب مسافة الطريق…' : 'المسافة المباشرة: ' + fmtNum(d) + ' كم'; };
+    loadRoad(); if (road) distLine.textContent = road.kind === 'road' ? trf('المسافة بالطريق: {km} كم', { km: fmtNum(road.km) }) : trf('المسافة بالطريق (تقدير): {km} كم', { km: fmtNum(road.km) });
+    else distLine.textContent = roadKey && roadP ? 'بنحسب مسافة الطريق…' : trf('المسافة المباشرة: {km} كم', { km: fmtNum(d) }); };
   const fromAddr = h('input', { placeholder: 'مثال: مخزن 6 أكتوبر — الجيزة' }); w.from_place = fromAddr;
   const toAddr = h('input', { placeholder: 'مثال: ميناء الإسكندرية' }); w.to_place = toAddr;
   // 2026-12-07 (قرار محمد): «نوع النقل» أول حاجة في الطلب — بيوجّه باقي الفورم
@@ -14127,7 +14127,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const paintPay = () => {
     const tot = orderTotal(), cust = payNum(custodyIn);
-    { const ex = expSum(); payExpEl.style.display = ex > 0 ? '' : 'none'; if (ex > 0) payExpEl.textContent = 'المصروفات: ' + payMoney(ex) + ' (متضافة على إجمالي الطلب)'; }
+    { const ex = expSum(); payExpEl.style.display = ex > 0 ? '' : 'none'; if (ex > 0) payExpEl.textContent = trf('المصروفات: {amt} (متضافة على إجمالي الطلب)', { amt: payMoney(ex) }); }
     payLoadEl.textContent = cust > 0 ? payMoney(cust) : '—';
     if (tot == null) { payRestEl.textContent = 'يظهر بعد حساب السعر'; return; }
     if (cust > tot) { payRestEl.textContent = 'العهدة أكبر من إجمالي الطلب'; return; }
@@ -14317,7 +14317,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const km = (road && road.km) ? road.km : distKm();
     const per = +(((PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.expense_per_km) || 0));
     if (v !== 'غير شامل' || !km || !per) { expLine.style.display = 'none'; return; }
-    expLine.textContent = 'مصروف الطريق: ' + fmtNum(Math.round(km)) + ' كم × ' + fmtNum(per) + ' ج.م/كم = ' + fmtNum(Math.round(km * per)) + ' ج.م — بيتضاف على السعر لأنه غير شامل.';
+    expLine.textContent = trf('مصروف الطريق: {km} كم × {per} ج.م/كم = {total} ج.م — بيتضاف على السعر لأنه غير شامل.', { km: fmtNum(Math.round(km)), per: fmtNum(per), total: fmtNum(Math.round(km * per)) });
     expLine.style.display = '';
   };
   const paintBasis = () => {
@@ -14804,7 +14804,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
     const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? tr('طلب نقل جديد') : trf('طلب نقل جديد — {step} ({n} من {m})', { step: tr(REQ_STEPS[step - 1]), n: ARN(step), m: ARN(REQ_STEPS.length) });
     err.textContent = '';
-    if (badge) badge.textContent = `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`;
+    if (badge) badge.textContent = trf('طلب رقم {code} • {status}', { code: draftCode, status: draftStatus || tr('مسودة') });
     if (step === 6) stepReview.replaceChildren(...reviewNodes());
     maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), activePane(step), err].filter(Boolean));
     const acts = modalEl.querySelector('.actions'); if (!acts) return;

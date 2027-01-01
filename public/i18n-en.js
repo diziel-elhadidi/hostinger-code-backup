@@ -19930,5 +19930,16 @@ window.I18N_EN={
   "متاح من {d}":"Available from {d}",
   "صلاحية العرض حتى {d}":"Offer valid until {d}",
   "اقتراحات الوكلاء على عربياتك ({n} مستنية قرارك)":"Agent proposals on your trucks ({n} awaiting your decision)",
-  "عربياتي ({n})":"My trucks ({n})"
+  "عربياتي ({n})":"My trucks ({n})",
+  "التاريخ: {d}":"Date: {d}",
+  "طلب رقم {code} • {status}":"Request {code} • {status}",
+  "إلى: {p}":"To: {p}",
+  "الوزن: {w} طن":"Weight: {w} tons",
+  "عدد العربيات: {n}":"Number of trucks: {n}",
+  "الميعاد: {d}":"Scheduled: {d}",
+  "المسافة بالطريق: {km} كم":"Road distance: {km} km",
+  "المسافة بالطريق (تقدير): {km} كم":"Road distance (estimate): {km} km",
+  "المسافة المباشرة: {km} كم":"Straight-line distance: {km} km",
+  "المصروفات: {amt} (متضافة على إجمالي الطلب)":"Expenses: {amt} (added on top of the request total)",
+  "مصروف الطريق: {km} كم × {per} ج.م/كم = {total} ج.م — بيتضاف على السعر لأنه غير شامل.":"Road expense: {km} km × {per} EGP/km = {total} EGP — added on top of the price because it is not included."
 };
