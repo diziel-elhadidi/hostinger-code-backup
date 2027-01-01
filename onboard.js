@@ -470,7 +470,7 @@ function convert(s, b, admin, bad) {
       // SIGNUP-EMAIL-DUP-CLEAR (٢٩ ديسمبر ٢٠٢٦): الإيميل عليه فهرس فريد على lower(email) — التحديث كان بيرمي
       // «القيمة مكررة» من غير ما حد يعرف السبب. بقى بنفحص الأول وبنقول الإيميل راكب على أنهي حساب.
       const _dupEm = D.db.prepare('SELECT username FROM users WHERE lower(email)=? AND id<>?').get(_em, user.id);
-      if (_dupEm) throw bad('الإيميل ' + _em + ' مستخدم على حساب تاني (' + (_dupEm.username || '—') + ') — اطلب من المتقدم إيميل مختلف.');
+      if (_dupEm) throw bad('الإيميل ' + _em + ' مستخدم على حساب آخر (' + (_dupEm.username || '—') + ') — اطلب من المتقدم إيميل مختلف.');
       if (String(user.email || '') !== _em) D.db.prepare('UPDATE users SET email=? WHERE id=?').run(_em, user.id); }
     D.db.prepare('UPDATE users SET role=?, party=?, perms=? WHERE id=?').run('portal', ref, _pperms, user.id); attachTo = ['parties', ref];
     if (s.agent && s.kind === 'supplier') D.db.prepare('UPDATE parties SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);   // المورد الذي جاء به وكيل يُحسب له
@@ -537,7 +537,7 @@ async function route(ctx) {
         if (_em) {
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(_em)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
           const _dup = D.db.prepare('SELECT username FROM users WHERE lower(email)=? AND id<>?').get(_em, u.id);
-          if (_dup) throw bad('الإيميل ' + _em + ' مستخدم على حساب تاني (' + (_dup.username || '—') + ') — استخدم إيميل مختلف.');
+          if (_dup) throw bad('الإيميل ' + _em + ' مستخدم على حساب آخر (' + (_dup.username || '—') + ') — استخدم إيميل مختلف.');
           const _dupS = D.db.prepare('SELECT id FROM signups WHERE lower(email)=? AND id<>?').get(_em, s.id);
           if (_dupS) throw bad('هذا البريد مقدم به طلب تسجيل آخر — استخدم بريدًا مختلفًا.');
           set.email = _em;

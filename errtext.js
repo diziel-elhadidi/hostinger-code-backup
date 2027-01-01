@@ -142,7 +142,7 @@ const MAP = {
 "اكتب اسم المكان أو العنوان":"Enter the place name or address",
 "المكان غير موجود على حسابك":"That place is not on your account",
 "اسم المكان مطلوب":"Place name is required",
-"المكان لازم يكون له اسم":"The place must have a name",
+"يجب أن يكون للمكان اسم":"The place must have a name",
 "عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.":"You have too many open drafts. Finish one first.",
 "اكتب مكان التحميل ومكان التسليم":"Enter the loading place and the delivery place",
 "اكتب حمولة الطلب بالطن — فالوزن هو الأساس الذي يُحدَّد عليه السعر.":"Enter the request load in tons — weight is the basis for pricing.",

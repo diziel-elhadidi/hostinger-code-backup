@@ -484,7 +484,7 @@ async function socialFetch(u, ms) {
 }
 async function socialVerify(net, url, partyName, phone) {
   if (!url) return null;
-  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'اللينك لازم يبدأ بـhttps' };
+  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'يجب أن يبدأ الرابط بـhttps' };
   if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net };
   let cur = String(url);
   for (let hop = 0; hop < 3; hop++) {

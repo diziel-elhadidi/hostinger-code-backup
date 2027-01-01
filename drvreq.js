@@ -114,7 +114,7 @@ function decide({ id, action, by, reason, staff, bad, nf }) {
   if (!r) throw nf('الطلب غير موجود');
   const st = stateOf(r);
   if (st !== 'pending') throw bad('الطلب مش منتظر رد (' + stateLabel(st) + ')');
-  if (action !== 'accept' && action !== 'reject') throw bad('القرار لازم قبول أو رفض');
+  if (action !== 'accept' && action !== 'reject') throw bad('يجب أن يكون القرار قبولًا أو رفضًا');
   const code = String(by || '');
   const isTarget = r.party && String(r.party) === code;
   let ownsTruck = false;

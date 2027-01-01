@@ -707,7 +707,7 @@ function settled(code, o, actor) { return safe(() => {
 // بلاغ عجز جديد: لأصحاب القرار (المالية + الإدارة)
 function shortAsk(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['acc_mgr', 'admin', 'executive']), actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'بلاغ عجز جديد محتاج قرار', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code , type: 'trip'}); }); }
+  return notify(ids, { title: 'بلاغ عجز جديد يحتاج قرارًا', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code , type: 'trip'}); }); }
 // قرار العجز: اعتماد/رفض/إلغاء — للمسجّل، والطرف الذي عليه الخصم (بدون مبلغ)
 function shortFlow(code, row, ev, actor) { return safe(() => {
   if (!row) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(row.operation);

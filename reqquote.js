@@ -106,7 +106,7 @@ function serve(p, method, c) {
   const { u, b, send, bad, nf, forbid, context } = c;
   if (p[1] !== 'quote-req') return false;
   const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
-  if (x.kind !== 'client') throw forbid('طلبات العروض للعملاء بس');
+  if (x.kind !== 'client') throw forbid('طلبات العروض للعملاء فقط');
   const code = x.p.code;
 
   if (method === 'GET' && !p[2]) return send(c.res, 200, { quotes: listOf(code) }), true;

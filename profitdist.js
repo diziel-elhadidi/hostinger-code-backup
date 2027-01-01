@@ -27,7 +27,7 @@ function compute(amount) {
   const shares = S.list().map((r) => ({ partner: r.partner, pct: +r.pct || 0 }));
   const totalPct = r2(shares.reduce((a, r) => a + r.pct, 0));
   if (!shares.length) throw err('مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص');
-  if (Math.abs(totalPct - 100) > 0.009) throw err('مجموع الحصص ' + totalPct + '٪ — التوزيع محتاج ١٠٠٪');
+  if (Math.abs(totalPct - 100) > 0.009) throw err('مجموع الحصص ' + totalPct + '٪ — يجب أن يكون التوزيع ١٠٠٪');
   const amt = r2(amount);
   if (!(amt > 0)) throw err('المبلغ الموزّع لازم يكون أكبر من صفر');
   const cents = Math.round(amt * 100);

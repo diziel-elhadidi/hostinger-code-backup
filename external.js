@@ -52,7 +52,7 @@ function create({ kind, byCode, body, bad, nf }) {
 const mine = (kind, byCode, id) => D.db.prepare('SELECT * FROM external_trips WHERE id=? AND kind=? AND by_party=?').get(+id, kind, byCode);
 function submitterAct({ kind, byCode, id, action, bad, nf }) {
   const r = mine(kind, byCode, id); if (!r) throw nf('الرحلة غير موجودة');
-  if (action === 'cancel') { if (r.status !== 'pending') throw bad('الإلغاء قبل الموافقة بس.'); S.assertMove('external_trips', r.status, 'cancelled', undefined, bad); D.db.prepare("UPDATE external_trips SET status='cancelled' WHERE id=? AND status='pending'").run(r.id); }
+  if (action === 'cancel') { if (r.status !== 'pending') throw bad('الإلغاء قبل الموافقة فقط.'); S.assertMove('external_trips', r.status, 'cancelled', undefined, bad); D.db.prepare("UPDATE external_trips SET status='cancelled' WHERE id=? AND status='pending'").run(r.id); }
   else if (action === 'complete') { if (r.status !== 'approved') throw bad('الرحلة غير معتمدة وجارية.'); S.assertMove('external_trips', r.status, 'done', undefined, bad); D.tx(() => { D.db.prepare("UPDATE external_trips SET status='done', done_at=? WHERE id=? AND status='approved'").run(D.now(), r.id); D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(r.code); }); }
   else throw nf();
   D.audit(byCode, 'external_' + action, 'external_trips', r.code, {}); return { ok: true };
