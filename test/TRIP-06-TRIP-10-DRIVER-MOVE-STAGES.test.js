@@ -15,7 +15,9 @@ H.ok('TRIP-06 · «في الطريق للتحميل» (٦) بقى زرار سو�
 H.ok('TRIP-06 · اسمه على الشاشة «في الطريق للتحميل»', /في الطريق للتحميل/.test(String(SG.DRIVER_LABELS[6] || '')), SG.DRIVER_LABELS[6]);
 H.ok('TRIP-10 · «في الطريق للتسليم» (١١) بقى زرار سواق', SG.DRIVER_STAGES.includes(11), JSON.stringify(SG.DRIVER_STAGES));
 H.ok('TRIP-10 · اسمه على الشاشة «في الطريق للتسليم»', /في الطريق للتسليم/.test(String(SG.DRIVER_LABELS[11] || '')), SG.DRIVER_LABELS[11]);
-H.ok('TRIP-06 · الترتيب في الموديل زي ما هو (٦ بعد ٥ · ١١ بعد ١٠)', SG.PREV[6] === 5 && SG.PREV[11] === 10, { p6: SG.PREV[6], p11: SG.PREV[11] });
+// DRIVER-FIRST-STAGE-LOCKED-CIRCULAR (٢ يناير ٢٠٢٧، قرار محمد): «في الطريق للتحميل» (٦) بقى بعد **القبول (٣)**
+//   مش بعد «تحرك للتحميل» (٥) — ٥ علامة مكتبية مالهاش زرار سواق، فكان ٦ مقفول للأبد. و٧ بقى بعد ٦.
+H.ok('TRIP-06 · الترتيب في الموديل: ٦ بعد القبول (٣) · ١١ بعد ١٠', SG.PREV[6] === 3 && SG.PREV[11] === 10, { p6: SG.PREV[6], p11: SG.PREV[11] });
 
 const DSE = require('../driver-stage-events');
 H.ok('TRIP-06 · المرحلة موجودة في موديل أحداث السواق', DSE.STAGES.includes('depart_load'), DSE.STAGES);
