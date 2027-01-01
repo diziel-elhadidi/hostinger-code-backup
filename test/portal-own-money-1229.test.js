@@ -37,7 +37,7 @@ server.listen(0, '127.0.0.1', async () => {
     // وحدة: permsFor
     const pOwner = PR.permsFor('client', {});
     const pMember = PR.permsFor('client', { member: true });
-    ok(pOwner.accounts === true, '١) صاحب حساب العميل: الحسابات مفتوحة بالملكية (من غير منح صريح)', JSON.stringify(pOwner.accounts));
+    ok(pOwner.accounts === false && pOwner.owner === true, '١) صاحب حساب العميل: مفيش accounts (منح صريح) وowner=true (بيشوف مستحقاته بالملكية)', JSON.stringify({accounts:pOwner.accounts,owner:pOwner.owner}));
     ok(pMember.accounts === false, '٢) موظف مفوَّض من غير منح: لسه ممنوع (مفيش توسيع)', JSON.stringify(pMember.accounts));
     ok(PR.permsFor('client', { accounts: false }).accounts === false, '٣) المنع الصريح لصاحب الحساب بيتحترم', '');
     ok(PR.permsFor('client', { member: true, accounts: true }).accounts === true, '٤) المفوَّض اللي اتمنح صراحة بيشوف', '');

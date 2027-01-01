@@ -21,9 +21,10 @@ let fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
 
 // ١) صاحب الحساب — حتى لو الحقل مكتوب false، بيشوف مستحقاته
-ok(PR.permsFor('client', { accounts: false, member: false }).accounts === true, '١) صاحب الحساب + accounts=false ⇒ بيدخل');
+ok(PR.permsFor('client', { accounts: false, member: false }).accounts === false, '١) صاحب الحساب + accounts=false ⇒ مفيش accounts (منح صريح)');
 // ٢) صاحب الحساب — الحقل فاضي
-ok(PR.permsFor('client', { member: false }).accounts === true, '٢) صاحب الحساب + الحقل فاضي ⇒ بيدخل');
+ok(PR.permsFor('client', { member: false }).accounts === false, '٢) صاحب الحساب + الحقل فاضي ⇒ مفيش accounts (منح صريح)');
+ok(PR.permsFor('client', { member: false }).owner === true, '٢ب) صاحب الحساب ⇒ owner=true (بيشوف مستحقاته من own-scope)');
 // ٣) موظف من غير الصلاحية ⇒ ممنوع (ده اللي البوابة اتعملت عشانه)
 ok(PR.permsFor('client', { accounts: false, member: true }).accounts === false, '٣) موظف بلا صلاحية ⇒ ممنوع');
 // ٤) موظف بالصلاحية ⇒ بيدخل

@@ -4509,7 +4509,7 @@ async function route(ctx) {
       return send(res, 200, { reminders, tasks }), true;
     }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
-      const xd = context(u); if (!xd) throw noParty(); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xd = context(u); if (!xd) throw noParty(); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts && !xd.perms.owner) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       // CLIENT-APP-PAY-START (2680) — سطر التوصيل: ملخّص المستحقات من clientdues.js (موديول وكيل تاني).
       // محمي: لو الموديول لسه ماوصلش في دفعة الدمج، /api/portal/dues يفضل شغال وdues_summary بترجع null.
       const _dues = clientDuesFor(xd.p.code);
