@@ -617,7 +617,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     admin: (ratesOverride && ratesOverride.admin_pct != null) ? ratesOverride.admin_pct : settingsAdminPct(),
     diesel: (ratesOverride && ratesOverride.comm_pct != null) ? ratesOverride.comm_pct : settingsCommissionPct(),
     agent: (ratesOverride && ratesOverride.agent_pct != null) ? ratesOverride.agent_pct : r0.agent_pct,
-    ins_reserve: insuranceReservePct(),
+    // INS-OVERRIDE-READ (١ يناير ٢٠٢٧، أمر main): تجاوز نسبة التأمين لنقلة معيّنة كان بيتبني في
+    //   tripsplit ويتبعت هنا ويتجاهل — كان بيقرا الإعدادات بس. نفس عيلة «قيمة بتتبعت ومحدش بيقراها».
+    ins_reserve: (ratesOverride && ratesOverride.insurance_reserve_pct != null) ? +ratesOverride.insurance_reserve_pct : insuranceReservePct(),
     ins_mode: insuranceMode(),
     ins_fixed: insuranceFixedAmount(),
     // القسط المكتوب على النقلة بيكسب على النسبة

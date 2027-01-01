@@ -212,7 +212,10 @@ function splitOf(o, rvIn) {
   // فسعر المورد بيتمرر دايمًا كتكلفة — التقسيم بيحسب منه نصيب العربية والباقي لديزل.
   const cost = N(op.supplier_price) || null;
   if (basis === 'supplier' && !(cost > 0)) return { ok: false, code: 'NO_SUPPLIER_PRICE', message: 'أساس العمولة «سعر المورد» والنقلة ' + op.code + ' مالهاش سعر مورد — التوزيع مابيتحسبش بمدخلات ناقصة' };
-  const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel_margin_pct, agent_pct: r.pct.agent_commission_pct, insurancePct: r.pct.insurance_reserve_pct } : null;
+  // INS-OVERRIDE-KEY (١ يناير ٢٠٢٧، أمر main): كان بيبعت المفتاح `insurancePct`، وmoneyrule.cfg بيقرا
+//   `insurance_reserve_pct` (أو ins_reserve) — فالتجاوز على نقلة معيّنة كان بيتبني ويتبعت ويضيع.
+//   بنبعت الاسمين: اللي cfg بيقراه، والقديم زي ما هو.
+  const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel_margin_pct, agent_pct: r.pct.agent_commission_pct, insurance_reserve_pct: r.pct.insurance_reserve_pct, insurancePct: r.pct.insurance_reserve_pct } : null;
   const commGiven = (Array.isArray(op.cp_components) && op.cp_components.length && op.commission_amt != null) ? N(op.commission_amt) : null;
   // حالة التأمين من بيانات النقلة: فيه شركة تأمين ⇒ القسط مستحق لها (برّه نصيب ديزل)، مفيش ⇒ تأمين ديزل نفسه.
   const insToInsurer = !!(op.ins_company && String(op.ins_company).trim());

@@ -6,7 +6,7 @@
 const H = require('./_evharness').boot('offerbasis');
 
 const CL = H.D.insert('parties', { name: 'عميل أساس السعر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة', credit_limit: 100000, is_test: 1 }, 'test');
-const mkOffer = () => H.D.insert('offers', { date: '2026-12-26', client: CL, from_place: 'أ', to_place: 'ب', tons: 10, status: 'جديد', deliver_by: '2026-12-30', pay_terms: 'immediate', is_test: 1 }, 'test');
+const mkOffer = () => H.D.insert('offers', { date: '2026-12-26', client: CL, from_place: 'أ', to_place: 'ب', tons: 10, status: 'جديد', deliver_by: '2026-12-30', pay_terms: 'immediate', is_test: 0 }, 'test');   // OFFER-BASIS-404: كان is_test:1 والراوتر بيخفي صفوف الاختبار ⇒ ٤٠٤ «غير موجود» على صف موجود. الطلب بيتعمل بـis_test:0 عشان الفحص يقيس البوابة مش الفلتر.
 
 (async () => {
   const adm = H.user('qa-offer-adm', 'admin');

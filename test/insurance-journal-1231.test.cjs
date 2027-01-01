@@ -45,7 +45,9 @@ const r2 = (x) => Math.round(x * 100) / 100;
   D.bump();
   const c2 = K.computeAll(); const o2 = c2.maps.ops.get('OP-IJ');
   assert.strictEqual(r2(o2.insurance_reserved), 10000, 'بعد التجاوز ١٠٪: المحجوز ١٠٬٠٠٠ — الفعلي ' + o2.insurance_reserved);
-  assert.strictEqual(r2(o2.truck_take), 83000, 'والمالك ٨٣٬٠٠٠ — الفعلي ' + o2.truck_take);
+  // OLD-MODEL-MONEY-TESTS-08: كان المالك بياخد فرق القسط (٨٣٬٠٠٠). الموديل المقفول: المالك ٨٠٪ × الأساس
+  //   مايتغيّرش بالقسط، والفرق بيروح نصيب ديزل.
+  assert.strictEqual(r2(o2.truck_take), 80000, 'والمالك ٨٠٬٠٠٠ (القسط مايلمسش نصيب العربية) — الفعلي ' + o2.truck_take);
   const row = D.db.prepare('SELECT insurance_reserve_pct, insurance_reserved, set_by FROM op_split WHERE operation=?').get('OP-IJ');
   assert.strictEqual(r2(row.insurance_reserve_pct), 0.10, 'التجاوز محفوظ على النقلة');
   // المبلغ المحجوز بيتحسب وقت الحساب من سعر العربية (سعر المورد محسوب مش مخزّن على النقلة)،
