@@ -9,7 +9,13 @@
    ---------------------------------------------------------------------------- */
 (function () {
   'use strict';
-  var KNOWN = { client: 1, supplier: 1, driver: 1, agent: 1, staff: 1 };
+  // STAFF-LOGIN-NO-ROUTE (٢ يناير ٢٠٢٧): كان بيحوّل على '/' + key + '/' — يعني /staff/ و/client/
+  //   و/partner/، ومفيش أي تطبيق على المسارات دي. التطبيقات الحقيقية تحت /app/<name>/ (public/app/).
+  //   النتيجة كانت: الموظف يدخل بحسابه، يتحوّل على مسار مش موجود، يرجع لنفس شاشة الدخول، ومايشوفش
+  //   أي طريق لتطبيقه. الخريطة دي من مجلدات public/app/ نفسها.
+  var PATHS = { client: '/app/client/', supplier: '/app/partner/', driver: '/app/partner/', partner: '/app/partner/', staff: '/app/staff/', agent: '/app/partner/' };
+  var NAMES = { client: 'تطبيق العميل', supplier: 'تطبيق الشريك', driver: 'تطبيق السائق', partner: 'تطبيق الشريك', staff: 'تطبيق الموظفين', agent: 'تطبيق الوكيل' };
+  var KNOWN = { client: 1, supplier: 1, driver: 1, agent: 1, staff: 1, partner: 1 };
   var MSG = {
     ar: 'الحساب ده على تطبيق تاني — افتحه من المتصفح.',
     en: 'This account belongs to another app — open it in the browser.'
@@ -26,6 +32,26 @@
   }
 
   // رسالة قصيرة واحدة — بتستخدم toast التطبيق لو موجود، وإلا نص ثابت في الصفحة
+  // رسالة الفشل بقت بتدي طريق: زرار للينك التطبيق الصح بدل نص ومفيش حاجة تتعمل
+  function failFor(key) {
+    var url = PATHS[key] || '';
+    var msg = MSG[lang()];
+    try {
+      if (typeof window.toast === 'function') { window.toast(msg, true); } else { shortFail(); }
+    } catch (e) { shortFail(); }
+    if (!url) return false;
+    try {
+      var old = document.getElementById('dz-wrong-app-link');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var a = document.createElement('a');
+      a.id = 'dz-wrong-app-link';
+      a.href = url;
+      a.textContent = (NAMES[key] || 'التطبيق الصح') + ' ←';
+      a.style.cssText = 'position:fixed;inset-inline:0;bottom:16px;margin:auto;max-width:520px;z-index:9999;display:block;text-align:center;background:#0d6efd;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;text-decoration:none';
+      (document.body || document.documentElement).appendChild(a);
+    } catch (e) { }
+    return false;
+  }
   function shortFail() {
     var msg = MSG[lang()];
     try { if (typeof window.toast === 'function') { window.toast(msg, true); return; } } catch (e) { }
@@ -47,15 +73,15 @@
     var key = String((reply && reply.app) || '').trim().toLowerCase();
     var here = '';
     try { here = String(location.pathname || ''); } catch (e) { }
-    if (!KNOWN[key]) { shortFail(); return false; }
-    var url = '/' + key + '/';
-    try { location.replace(url); } catch (e) { shortFail(); return false; }
+    if (!KNOWN[key] || !PATHS[key]) { failFor(key); return false; }
+    var url = PATHS[key];
+    try { location.replace(url); } catch (e) { failFor(key); return false; }
     // الحارس: لو لسه في نفس الصفحة بعد المهلة، التحويل ماحصلش
     try {
       setTimeout(function () {
         var now = '';
         try { now = String(location.pathname || ''); } catch (e) { }
-        if (now === here) shortFail();
+        if (now === here) failFor(key);
       }, WAIT);
     } catch (e) { }
     return true;

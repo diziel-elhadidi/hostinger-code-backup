@@ -3489,7 +3489,7 @@ async function boot() {
   //   والسبليش تفضل عالقة والمستخدم مش شايف مدخل. الزائر بيمشي على مسار الدخول وخلاص.
   try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) {
     if (e0 && (e0.status === 401 || e0.code === 'AUTH_REQUIRED' || (e0.data && (e0.data.code === 'AUTH_REQUIRED' || e0.data.error)))) { S.meta = null; try { hideSplash(); } catch (e) { } showEntry(); return; }
-    if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (window.dzWrongAppGo && window.dzWrongAppGo(e0.data)) return; location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
+    if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (window.dzWrongAppGo && window.dzWrongAppGo(e0.data)) return; if (APP_PATH[e0.data.app]) { location.replace(APP_PATH[e0.data.app]); return; } throw e0; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
   if (up.lang && up.lang !== L10N.lang) { savePref('lang', up.lang); location.reload(); return; } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
@@ -18653,6 +18653,9 @@ const PLAY_STORE = { client: 'https://play.google.com/store/apps/details?id=app.
 
 // التطبيقين: المتجر (Google Play) ونسخة الويب على نفس الموقع
 const WEBAPP = { client: '/app/client/', partner: '/app/partner/' };
+// STAFF-LOGIN-NO-ROUTE (٢ يناير ٢٠٢٧): خريطة واحدة لمنطقة الحساب ⇒ مسار تطبيقه (مجلدات public/app/).
+//   قبل كده كان التحويل بيتبني بـ'/' + app + '/' ⇒ /staff/ و/client/ — مسارات مفيش عليها تطبيق.
+const APP_PATH = { client: '/app/client/', supplier: '/app/partner/', driver: '/app/partner/', partner: '/app/partner/', staff: '/app/staff/', agent: '/app/partner/' };
 function appsSheet() {
   siteEvent && siteEvent('apps');
   const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
