@@ -28,6 +28,15 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function dead(msg) { show('loading', false); show('app', false); $('dead').textContent = msg; show('dead', true); }
   function finish() { ended = true; stop(true); show('app', false); show('ended', true); }
 
+
+  // DRIVE-ERROR-TEXT (١ يناير ٢٠٢٧): كل خطأ برسالته — كان أي خطأ غير ٤٠٤/٤٢٩ بيتقال عليه «لا اتصال بالإنترنت»
+  function dzErrText(e) {
+    const st = e && e.status;
+    if (st === 404 || st === 429) return e.message;
+    if (st === 401 || st === 403) return 'الصفحة محمية — سجّل الدخول الأول وارجع للرابط.';
+    if (st) return 'حصل خطأ، جرب تاني. (' + st + ')';
+    return 'لا اتصال بالإنترنت. افتح النت وحدّث الصفحة.';
+  }
   async function call(method, body) {
     const r = await fetch(API, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit' });
     let j = null; try { j = await r.json(); } catch {}
@@ -37,7 +46,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   async function init() {
     let info;
-    try { info = await call('GET'); } catch (e) { return dead(e.status === 404 || e.status === 429 ? e.message : 'لا اتصال بالإنترنت. افتح النت وحدّث الصفحة.'); }
+    try { info = await call('GET'); } catch (e) { return dead(dzErrText(e)); }
     show('loading', false);
     $('co').textContent = info.company || 'تتبع الرحلة'; every = info.every || 20;
     const t = info.trip; $('who').textContent = t.driver_name ? 'أهلاً ' + t.driver_name : ''; $('route').textContent = (t.from_place || '') + ' ← ' + (t.to_place || ''); $('plate').textContent = (t.plate ? 'الشاحنة ' + t.plate : '');
