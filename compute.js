@@ -171,23 +171,17 @@ function creditNotesSkipped() { return _cnSkipped; }
 function creditNoteLedgerRows() {
   const out = [];
   let rows = [];
-  // CREDIT-NOTES-SILENT-SKIP: كان `catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:172' }); return out; }` — أي فشل في قراءة الإشعارات
-  // بيمسحها من رصيد العميل بصمت. الجدول اللي لسه مش موجود = مفيش إشعارات (مش خطأ، وبيتسجل مرة).
-  // أي فشل تاني = الأرقام غلط => بيطلع للمستدعي مش بيتاكل.
-  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
+  // CREDIT-NOTES-SILENT-SKIP: كان `catch (e) { return out; }` — أي فشل في قراءة الإشعارات بيمسحها من رصيد العميل بصمت.
+  // C-LAZY-TABLES-SILENT-EMPTY (قرار محمد M-223 · ١ يناير ٢٠٢٧): «رقم الفلوس إما مظبوط أو خطأ صريح».
+  //   جدول مش موجود ⇒ بيتعمل ونقرا تاني (lazyread.withTable). أي فشل تاني ⇒ ملاحظة procsafe + throw —
+  //   مش «الدفتر يكمل ومكتوب جنبه ناقص» (ده كان سلوك ٣١ ديسمبر على release واتلغى).
+  try { rows = require('./lazyread').withTable(() => D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(), 'compute.creditNoteLedgerRows'); }
   catch (e) {
-    // ٣١ ديسمبر ٢٠٢٦ (LAZY-TABLES-SILENT-EMPTY): «الجدول مش موجود» مش معناه «مفيش إشعارات» —
-    // الجداول بتتعمل كسول، فكانت إشعارات دائنة بتختفي من الدفتر بصمت لحد أول فتح للشاشة.
-    // بنعمل الجدول بنفس مسار المنتج (creditnotes.ensure) ونقرا تاني مرة واحدة. فشل تاني = ملاحظة مسجّلة.
-    try { require('./creditnotes').ensure(); } catch (e2) { try { require('./procsafe').note('credit_notes ensure: ' + String((e2 && e2.message) || e2)); } catch (e3) { require('./procsafe').note('swallowed_read', e3, { where: 'compute.js:180' }); } }
-    try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
-    catch (e4) {
-      // أي فشل تاني (عمود ناقص مثلًا): الدفتر مايتكسرش، بس الفشل **بيتسجل بصوت** في procsafe — مش بلع.
-      _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e4 && e4.message) || e4 || '').slice(0, 120) };
-      try { require('./procsafe').note('credit_notes: ' + _cnSkipped.message); } catch (e5) { require('./procsafe').note('swallowed_read', e5, { where: 'compute.js:185' }); }
-      return out;
-    }
+    _cnSkipped = { where: 'credit_notes', message: String((e && e.message) || '').slice(0, 120) };
+    try { require('./procsafe').note('credit_notes_read_failed', e, { where: 'compute.creditNoteLedgerRows' }); } catch (x) { }
+    throw e;
   }
+  _cnSkipped = null;
   for (const n of rows) {
     out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
   }
@@ -263,7 +257,8 @@ function computeAll(opts) {
 
   // UJ-CP-6.1 (2026-12-22): الإشعارات الدائنة بتدخل عرض الدفتر كسطور سالب — من غير كتابة في جدول ledger.
   // المنطق في creditNoteLedgerRows() عشان التيستات تستخدم نفس الدالة مش نسخة منها.
-  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'compute.js:227' }); /* الجدول لسه مش موجود */ }
+  // C-LAZY-TABLES-SILENT-EMPTY (M-223): الإشعارات الدائنة جزء من رصيد العميل ⇒ فشلها مايتبلعش هنا (creditNoteLedgerRows بيعمل الجدول الغايب بنفسه).
+  for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn);
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية

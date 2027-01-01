@@ -39,8 +39,10 @@ const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fa
     D.db.prepare('CREATE TABLE credit_notes (code TEXT)').run();
     const logFile = path.join(D0, 'api-errors.log');
     let logBefore = 0; try { logBefore = fs.readFileSync(logFile, 'utf8').split('\n').filter(Boolean).length; } catch (e) { logBefore = 0; }
-    const rows3 = K.creditNoteLedgerRows();
-    ok('٣) خطأ حقيقي مايكسرش الدفتر', Array.isArray(rows3) && rows3.length === 0, JSON.stringify(rows3));
+    // ١ يناير ٢٠٢٧ (C-LAZY-TABLES-SILENT-EMPTY): الخطأ الحقيقي بيطلع للمستدعي (قاعدة CREDIT-NOTES-FAIL-LOUD —
+    // test/credit-notes-fail-loud.test.js (٢)) ومعاه ملاحظة procsafe. قبل كده الفحص ده كان بيتوقع «فاضي» وده بلع.
+    let threw3 = null; try { K.creditNoteLedgerRows(); } catch (e) { threw3 = e; }
+    ok('٣) خطأ حقيقي بيطلع للمستدعي (مش فاضي في السكوت)', !!threw3, threw3 ? '' : 'مرجعش خطأ');
     let logAfter = 0; try { logAfter = fs.readFileSync(logFile, 'utf8').split('\n').filter(Boolean).length; } catch (e) { logAfter = 0; }
     ok('٣) الخطأ اتسجل في procsafe', logAfter > logBefore, 'قبل ' + logBefore + ' · بعد ' + logAfter);
 
