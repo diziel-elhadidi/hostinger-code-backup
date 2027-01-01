@@ -19151,6 +19151,20 @@ function openAccount() { if (!/^#\//.test(location.hash)) history.replaceState(n
   // (أشهر حالة: بيضغط لينك من رسالة/إيميل)، الـboot كان بيقف عند شل العميل وdzLoginNext() ما كانتش بتتنادى خالص.
   try { await boot(); dzLoginNext(); } catch (e) { try { console.error('[boot]', (e && (e.stack || e.message)) || e); } catch (_) { } if (e && e.message === '\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644') { try { if (!/^#\/?login/.test(location.hash)) location.hash = '#/login'; } catch (_) { } try { showLogin(); } catch (_) { } } else { try { bootFail(e); } catch (_) { try { showEntry(); } catch (_) { } } } } } catch (eOuter) { try { console.error('[boot-outer]', (eOuter && (eOuter.stack || eOuter.message)) || eOuter); } catch (_) { } try { await boot(); dzLoginNext(); } catch (e2) { try { showLogin(); } catch (_) { } } } })();
 
+// SPLASH-STUCK (١ يناير ٢٠٢٧): السبليش كانت بتفضل عالقة على اللاندنج (الفحص: ٢٥ ثانية ولا شاشة).
+//   شبكة أمان: بعد ٦ ثواني، لو السبليش لسه ظاهرة، نشيلها ونعرض سبب مرئي بدل شاشة ميتة.
+setTimeout(function () {
+  try {
+    var sp = document.getElementById('splash');
+    if (!sp || sp.classList.contains('out')) return;
+    var a = document.getElementById('app');
+    var empty = !a || !a.childElementCount;
+    try { console.error('[boot] splash still visible after 6s · app empty=' + empty); } catch (_) { }
+    if (empty) { hideSplash(); try { bootFail(new Error('الشاشة مافتحتش — جرّب إعادة التحميل')); } catch (_) { } }
+    else { hideSplash(); }   // المحتوى موجود والسبليش بس هي اللي عالقة
+  } catch (_) { }
+}, 6000);
+
 // شبكة أمان (2026-12-07): لو الشاشة فضلت فاضية بعد التحميل، بنفتح الدخول بدل ما المستخدم يقعد على السبلاش.
 setTimeout(function () {
   try {
