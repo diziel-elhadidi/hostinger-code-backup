@@ -87,13 +87,18 @@ async function render(data) {
     { id: 4, old_to: 'طنطا', new_to: 'المنصورة', km_added: 15, c_amount: 0, c_cur: 'EGP', s_amount: 0, s_cur: 'EGP', status: 'مرفوضة', reject_reason: 'السعر مش مناسب' }
   ] };
   const arText = await render(AR_DATA);
-  const dataVals = ['الإسكندرية', 'طنطا', 'المنصورة', 'معتمدة', 'مرفوضة', 'السعر مش مناسب', 'ops', 'admin'];
+  // «معتمدة/مرفوضة» مش في القايمة: دول قيم نظامية لازم تتترجم — لو فضلوا عربي يبقى ده اللي الفحص ٧ بيمسكه
+  const dataVals = ['الإسكندرية', 'طنطا', 'المنصورة', 'السعر مش مناسب', 'ops', 'admin'];
   let stripped = arText;
   for (const v of dataVals) stripped = stripped.split(v).join(' ');
   const arLeft = stripped.match(/[\u0600-\u06FF]+/g) || [];
   t('٧) بيانات عربية حقيقية ⇒ الواجهة تفضل إنجليزي (مفيش عربي غير البيانات)', arLeft.length === 0, arLeft.slice(0, 8));
   t('٨) بيانات العميل العربية ظاهرة زي ما هي', arText.indexOf('الإسكندرية') >= 0 && arText.indexOf('المنصورة') >= 0, arText.slice(0, 160));
   t('٩) الواجهة مع بيانات عربية لسه فيها العناوين الإنجليزي', /From|To|Status/i.test(arText), arText.slice(0, 200));
+  // ١٠) قيمة نظامية (قايمة ثابتة) ⇒ تتترجم للعرض
+  t('١٠) حالة «معتمدة» بتظهر Approved في الواجهة الإنجليزية', arText.indexOf('Approved') >= 0, arText.slice(0, 200));
+  // ١١) نص كتبه المستخدم ⇒ يتعرض زي ما هو
+  t('١١) سبب رفض مكتوب بإيد («السعر مش مناسب») يفضل عربي', arText.indexOf('السعر مش مناسب') >= 0, arText.slice(0, 200));
 
   console.log('\nSCREEN-EN-NO-ARABIC-DIVERSION: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
