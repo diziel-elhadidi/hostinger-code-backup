@@ -62,6 +62,25 @@ t('النقلة جوّه نطاقه بيشوفها', () => ok(SC.see('operations
 t('مدير النظام ما بيتقيّدش بالنطاق', () => { const a = { id: 9001, role: 'admin', username: 'adm' }; ok(SC.see('parties', row('parties', 'P-B'), a, c) === true, 'الأدمن اتقيّد'); });
 t('الموظف «كل الأقسام» ما بيتقيّدش', () => { ins('employees', { code: 'EM8', name: 'موظف كله', role: 'سيلز', scope: 'كل الأقسام', status: 'نشط' }); const u2 = { id: 9008, role: 'sales', employee: 'EM8', username: 's8', lead: false }; const c2 = K.computeAll(); ok(SC.see('parties', (c2.maps.par.get('P-C') || {}), u2, c2) === true, 'موظف كل الأقسام اتقيّد'); });
 
+t('العدّاد بيطابق اللي الموظف شايفه (مفيش سجل مخفي في العدّ)', () => {
+  const vis = SC.scopedR(u, c);
+  const codes = vis.parties.map((p) => String(p.code));
+  ok(codes.includes('P-A'), 'الطرف اللي في نطاقه مش في القايمة');
+  ok(codes.includes('P-NEW'), 'العميل الجديد اتخفي');
+  ok(!codes.includes('P-B'), 'الطرف اللي بره نطاقه لسه في القايمة المفلترة');
+  ok(vis.parties.length === 2, 'عدد الأطراف في العدّاد ' + vis.parties.length + ' والمفروض ٢');
+  const ud = { id: 9011, role: 'data', employee: 'EM9', username: 's9' };
+  const vd = SC.scopedR(ud, c);
+  const tc = vd.trucks.map((x) => String(x.code)).sort().join(',');
+  ok(tc === 'TR-A', 'عدّاد الأسطول بيعدّ عربيات بره النطاق: [' + tc + ']');
+});
+
+t('قاعدة الخفّة مكتوبة في الدليل', () => {
+  const g = fs.readFileSync(path.join(__dirname, '..', 'docs/GOVERNANCE.md'), 'utf8');
+  ok(g.includes('قاعدة الخفّة'), 'القاعدة مش مكتوبة في docs/GOVERNANCE.md');
+  ok(/العدّاد = اللي شايفه/.test(g), 'قاعدة تطابق العدّاد مش مكتوبة');
+});
+
 t('الموظف عنده حقل «قسم» في الشاشة مربوط بعمود employees.dept', () => {
   const M = require('../meta');
   const f = (M.entities.employees.fields || []).find((x) => x.k === 'dept');
