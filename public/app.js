@@ -414,6 +414,7 @@ function trq(s, dep, strict) {
   //   النصوص اللي بتتكتب بـtextContent كمان، فلازم يفهمهم هنا كمان مش في tr بس)
   { const m = /^(\d+\.\s*)([\s\S]+)$/.exec(key); if (m && AR_RE.test(m[2])) { const r2 = trq(m[2], dep || 0, strict); if (r2 !== undefined && !AR_RE.test(r2)) return m[1] + r2; } }
   { const m = /^([\s\S]*?)(\s*\*)$/.exec(key); if (m && m[1] && AR_RE.test(m[1])) { const r2 = trq(m[1], dep || 0, strict); if (r2 !== undefined && !AR_RE.test(r2)) return r2 + m[2]; } }
+  { const m = /^([\s\S]*?)(\s*•\s*)$/.exec(key); if (m && m[1] && AR_RE.test(m[1])) { const r2 = trq(m[1], dep || 0, strict); if (r2 !== undefined && !AR_RE.test(r2)) return r2 + m[2]; } }
   const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
 // محرك المفاتيح الصريحة (dash.*) — بيرجّع '' لما مفيش ترجمة عشان المنادي يرجع للعربي الافتراضي.
 // نفس الدالة اللي بترجم النص العربي: مفيش طريقتين للترجمة في نفس الصفحة.
@@ -441,6 +442,9 @@ function tr(s) {
   { const m = /^(\d+\.\s*)([\s\S]+)$/.exec(str); if (m && AR_RE.test(m[2])) return m[1] + tr(m[2]); }
   // WIZ-REQ-MARK: علامة الإجباري « *» جزء من نص الليبل — بنفصلها ونترجم الباقي ونرجّعها
   { const m = /^([\s\S]*?)(\s*\*)$/.exec(str); if (m && m[1] && AR_RE.test(m[1])) { const r = tr(m[1]); if (!AR_RE.test(r)) return r + m[2]; } }
+  // TRAILING-SEP (١ يناير ٢٠٢٧): نص بينتهي بفاصل « • » (جاي من join) كان مايتترجمش خالص —
+  //   التقسيم على « • » بيرجّع جزء فاضي في الآخر فالنتيجة بترجع النص الأصلي. بنفصل الفاصل ونترجم الباقي.
+  { const m = /^([\s\S]*?)(\s*•\s*)$/.exec(str); if (m && m[1] && AR_RE.test(m[1])) { const r = tr(m[1]); if (!AR_RE.test(r)) return r + m[2]; } }
   const hit = L10N.memo.get(str); if (hit !== undefined) return hit;
   const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) { const nk = normKey(key); if (nk !== key) out = look(nk); } if (out === undefined) out = compound(key, 0); if (out === undefined) out = edgeSep(key);
   if (out === undefined) { L10N.miss.add(key); out = key; }

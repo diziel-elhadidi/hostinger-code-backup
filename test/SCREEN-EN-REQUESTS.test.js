@@ -72,11 +72,7 @@ function bundle(roots, skip, maxDepth, cap) {
   const en = String((captured[captured.length - 1] || {}).textContent || '');
   const arChunks = [...new Set((en.match(/[\u0600-\u06FF][\u0600-\u06FF\s]*/g) || []).map((s) => s.trim()).filter(Boolean))];
   t('١) الشاشة اترسمت بالإنجليزي', en.length > 80, en.slice(0, 140));
-  // OPEN: الوحدة «طن» جوه نص الحمولة بتفضل عربي في الهارنس رغم إن المحرك بيترجمها لوحده
-  //   (tr('20 طن') = '20 t'). مش متأكد لسه هل ده مسار كتابة بيتخطى tr في الشاشة ولا أثر هارنس —
-  //   مسجّل كسؤال مفتوح، والفحص هنا بيقيس نص الواجهة بس وبيستثني الرمز ده.
-  const uiAr = arChunks.filter((c) => c !== 'طن');
-  t('٢) مفيش نص واجهة عربي في النسخة الإنجليزية', uiAr.length === 0, uiAr);
+  t('٢) مفيش أي نص عربي في الواجهة الإنجليزية', arChunks.length === 0, arChunks);
   t('٣) العنوان My requests', /My requests/.test(en), en.slice(0, 200));
   t('٤) زرار الطلب الجديد إنجليزي', /New transport request/.test(en), en.slice(0, 240));
   t('٥) الأرقام لاتينية', !/[٠-٩]/.test(en), en.slice(0, 240));

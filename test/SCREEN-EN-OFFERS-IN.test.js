@@ -73,7 +73,7 @@ function bundle(roots, skip, maxDepth, cap) {
   const arChunks = [...new Set((en.match(/[\u0600-\u06FF][\u0600-\u06FF\s]*/g) || []).map((s) => s.trim()).filter(Boolean))];
   const plain = en.replace(/[\u00a0\u200e\u200f\u2066-\u2069]/g, ' ');
   t('١) الشاشة اترسمت بالإنجليزي', en.length > 100, en.slice(0, 140));
-  t('٢) مفيش نص واجهة عربي في النسخة الإنجليزية', arChunks.filter((c) => c !== 'طن').length === 0, arChunks);
+  t('٢) مفيش نص واجهة عربي في النسخة الإنجليزية', arChunks.length === 0, arChunks);
   t('٣) العنوان إنجليزي', /offer/i.test(plain), plain.slice(0, 220));
   t('٤) «محتاج قرارك» بقت إنجليزي', /needs your decision/i.test(plain), plain.slice(0, 260));
   t('٥) الأرقام لاتينية', !/[٠-٩]/.test(plain), plain.slice(0, 220));
