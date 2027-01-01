@@ -17,8 +17,9 @@ const H = require('./_evharness').boot('signupparty');
 
   const p = u && u.party ? H.db.prepare('SELECT * FROM parties WHERE code=?').get(u.party) : null;
   H.ok('SIGNUP-CREATES-NO-PARTY · الطرف المبدئي موجود', !!p, 'مفيش صف في parties');
-  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد: «العميل الجديد بيتفتح على طول») — الطرف بقى معتمد ونشط من لحظة التسجيل.
-  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف «معتمد» و«نشط» من التسجيل', !!p && p.approval === 'معتمد' && p.status === 'نشط', p && (p.approval + ' / ' + p.status));
+  // ١ يناير ٢٠٢٧: الاعتماد التلقائي اتلغى في c53a890e («التسجيل يفضل بانتظار المراجعة — مفيش اعتماد تلقائي»)
+  //   بعد a2319b8f اللي كان بيعتمد على طول. القاعدة الحالية: الطرف نشط، والاعتماد معلّق لحد مراجعة موظف.
+  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف نشط بس «بانتظار الموافقة» (مفيش اعتماد تلقائي)', !!p && p.approval === 'بانتظار الموافقة' && p.status === 'نشط', p && (p.approval + ' / ' + p.status));
   H.ok('SIGNUP-CREATES-NO-PARTY · دور الحساب بقى portal', !!(u && u.role === 'portal'), u && u.role);
 
   // الاعتماد: بيعيد استخدام نفس الطرف
