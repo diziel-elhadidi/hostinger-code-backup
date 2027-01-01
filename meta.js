@@ -148,7 +148,6 @@ const DEFAULT_LISTS = {
     'تريلا سيارات (ناقلة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
     'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 6000, needs_confirm: true , is_boxed: false },
     'جامبو': { axles: 2, gross_kg: 7000, empty_kg: 3000, needs_confirm: false , is_boxed: true },   // 2026-12-15 (قرار محمد): التلات موديلات اتلموا في مفتاح واحد — GVW 7000، فارغ 3000، صافي 4000
-    'دينا': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: true },   // 2026-12-15: النوع هذا كان في القائمة من غير مواصفة — الحد غير مسجل
     'فرداني': { axles: 2, gross_kg: 20000, empty_kg: 7000, needs_confirm: true , is_boxed: false },
     'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: false },
     'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true , is_boxed: false },
@@ -950,7 +949,7 @@ function tripScopes(lists) {
 
 
 // 2026-12-17: أسماء أنواع الشاحنات بالإنجليزي — القايمة محفوظة عربي في الإعدادات، والواجهة الإنجليزية كانت بتعرضها عربي
-const TRUCK_TYPES_EN = {"تريلا ستارة": "Curtain-side trailer", "تريلا جوانب (صندوق)": "Box-body trailer", "تريلا فرش (سطحة)": "Flatbed trailer", "تريلا قلاب": "Tipper trailer", "تريلا مبردة": "Refrigerated trailer", "تريلا حاويات": "Container trailer", "تريلا لوبد (معدات ثقيلة)": "Low-bed trailer", "تريلا صهريج": "Tanker trailer", "تريلا سيارات (ناقلة)": "Car carrier", "دينا": "Dyna light truck", "جامبو": "Jumbo truck", "ونش / رافعة": "Crane / recovery truck", "أخرى": "Other", "رأس": "Tractor unit", "فرداني": "Single-unit truck"};
+const TRUCK_TYPES_EN = {"تريلا ستارة": "Curtain-side trailer", "تريلا جوانب (صندوق)": "Box-body trailer", "تريلا فرش (سطحة)": "Flatbed trailer", "تريلا قلاب": "Tipper trailer", "تريلا مبردة": "Refrigerated trailer", "تريلا حاويات": "Container trailer", "تريلا لوبد (معدات ثقيلة)": "Low-bed trailer", "تريلا صهريج": "Tanker trailer", "تريلا سيارات (ناقلة)": "Car carrier", "جامبو": "Jumbo truck", "ونش / رافعة": "Crane / recovery truck", "أخرى": "Other", "رأس": "Tractor unit", "فرداني": "Single-unit truck"};
 const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({ name_ar: n, name_en: TRUCK_TYPES_EN[String(n || '').trim()] || String(n || '') }));
 
 // SEED-CLOSED (2026-12-30، قرار محمد عبر main): اتشال منح دور 'seed' التلقائي على الـ١٣ كيان.

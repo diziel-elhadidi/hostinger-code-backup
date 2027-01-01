@@ -141,7 +141,7 @@ function create(opts) {
     try { cargoTypes = db.prepare('SELECT code, name_ar AS name FROM cargo_types WHERE active=1 ORDER BY sort, code').all().map((r) => r.name); } catch (e) { cargoTypes = []; }
     return {
       cargo_types: cargoTypes.length ? cargoTypes : ['جاف', 'مبردة', 'مجمد', 'حاويات', 'عامة'],
-      truck_types: Array.isArray(L.truck_types) ? L.truck_types : ['تريلا ستارة', 'تريلا فرش (سطحة)', 'تريلا مبردة', 'تريلا حاويات', 'جامبو', 'فرداني', 'دينا'],
+      truck_types: Array.isArray(L.truck_types) ? L.truck_types : ['تريلا', 'جامبو', 'فرداني'],
       frequency: FREQ.slice(),
       permit_options: Array.isArray(L.permit_options) ? L.permit_options : ['لا تصاريح'].concat(PERMIT_REQS),
       banned_materials: bannedList(),

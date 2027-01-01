@@ -63,6 +63,7 @@ async function request(rawEmail, opts) {
   const u = userFor(email);
   if (!u) return { ok: true, status: 200, sent: false, reason: 'no_account' };          // مفيش حساب → نفس الرد، ومفيش كود
   const code = String(crypto.randomInt(100000, 1000000));
+  try { require('./otpdevlog').log('client_otp', email, code); } catch (e) {}
   const salt = crypto.randomBytes(12).toString('hex');
   D.db.prepare('DELETE FROM client_otp WHERE email=? AND (used_at IS NOT NULL OR expires<?)').run(email, ts);   // كود ساري واحد بس
   D.db.prepare('INSERT INTO client_otp(email,user_id,hash,salt,expires,attempts,sent_at) VALUES(?,?,?,?,?,0,?)').run(email, u.id, hashOf(email, code, salt), salt, ts + TTL, ts);

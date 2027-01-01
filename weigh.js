@@ -156,7 +156,7 @@ function addPart({ op: opCode, side, gross, tare, photo, at, by }) {
 
 // الحد القانوني (2026-12-15، قرار محمد): الأساس = الوزن الإجمالي (فارغ + حمولة)، والحد من تركيبة المحاور
 // ← رخصة العربية ← نوع العربية. العربيات الخفيفة حدها الوزن الإجمالي في الرخصة. لا حد = قفل، لا سماح.
-const LIGHT_TYPES = ['دينا', 'نقل ربع', 'ديل', 'جامبو', 'جامبو NPR 7000', 'جامبو NQR 8000', 'جامبو QMR 5200'];
+const LIGHT_TYPES = ['نقل ربع', 'ديل', 'جامبو', 'جامبو NPR 7000', 'جامبو NQR 8000', 'جامبو QMR 5200'];
 const NO_LIMIT_EXEMPT = ['رأس', 'ونش / رافعة', 'أخرى'];
 function isLightType(name) { const n = String(name || '').trim(); return LIGHT_TYPES.some((t) => n === t || n.indexOf(t) === 0); }
 function legalLimit(o, S, M) {

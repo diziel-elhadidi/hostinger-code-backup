@@ -107,7 +107,6 @@ const TT_I18N = {
   'تريلا لوبد (معدات ثقيلة)': ['TT_LOWBED', 'Low-bed trailer (heavy equipment)'],
   'تريلا صهريج': ['TT_TANKER', 'Tanker trailer'],
   'تريلا سيارات (ناقلة)': ['TT_CARCARRIER', 'Car carrier'],
-  'دينا': ['TT_DYNA', 'Dyna light truck'],
   'جامبو': ['TT_JUMBO', 'Jumbo truck'],
   'ونش / رافعة': ['TT_CRANE', 'Crane / recovery truck'],
   'أخرى': ['TT_OTHER', 'Other'],
