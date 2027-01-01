@@ -14320,7 +14320,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' }, fld('unit', '10. وحدة الحساب *', unitSel)),
     capNote,
     h('div', { class: 'grid g2' }, fldLbl(piecesLbl, piecesIn), palletsWrap),
-    h('div', { class: 'grid g2' }, fld('unit_price', '11. سعر الوحدة *', unitPriceIn)),
+    // UNIT-PRICE-ASTERISK-MISMATCH-01 (١ يناير ٢٠٢٧): النجمة اتشالت من «سعر الوحدة» — قرار محمد UI-125 إن العميل يطلب وديزل تسعّر.
+    h('div', { class: 'grid g2' }, fld('unit_price', '11. سعر الوحدة', unitPriceIn)),
     dimsWrap);
   const accAppt = dzAcc('1', 'الميعاد', true, secAppt);
   const accCar = dzAcc('2', 'العربية والمكان', true, secTruck);
