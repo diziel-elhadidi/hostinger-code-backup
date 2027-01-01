@@ -6454,9 +6454,9 @@ function warmStart() {
   if (_warmStarted || process.env.DZ_NO_MODULE_WARM === '1') return; _warmStarted = true;
   global.__dzWarm = { scheduled: true, at: Date.now() };
   setTimeout(() => {
-    const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
+    const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices',
       'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
-      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'demo'];
+      'activity', 'followups', 'moneydocs', 'demo'];
     // WARM-MODULES-NAMED (١ يناير ٢٠٢٧): العدّاد كان رقم — 'employees' اسم ميت خلّى ٢٩/٣٠ دايمًا،
     //   فأي موديول حقيقي يضيع كان بيختفي في نفس الضجيج. دلوقتي الناقص بيتقال **بالاسم**.
     let ok = 0; const missing = [];
@@ -6484,9 +6484,9 @@ function warmNow() {
   const t0 = Date.now();
   try {
     if (process.env.DZ_WARM_FORCE_FAIL === '1') throw new Error('forced warm failure (DZ_WARM_FORCE_FAIL)');
-    const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
+    const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices',
       'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
-      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'demo'];
+      'activity', 'followups', 'moneydocs', 'demo'];
     res.total = mods.length;
     res.missing = [];
     for (const m of mods) { try { require('./' + m); res.modules++; } catch (e) { res.missing.push(m); require('./procsafe').note('swallowed_read', e, { where: 'server.js:6315' }); } }

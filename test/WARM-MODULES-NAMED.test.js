@@ -25,7 +25,7 @@ setTimeout(() => { console.log('HARD TIMEOUT'); process.exit(3); }, 240000);
     const noFile = r.missing.filter((m) => !fs.existsSync(path.join(__dirname, '..', m + '.js')));
     ok(noFile.length === r.missing.length, '(٤) كل اسم في «ناقص» مفيش ليه ملف — مفيش موديول حقيقي ضايع', JSON.stringify(r.missing));
     ok(!r.missing.includes('employees'), '(٥) `employees` اتشال — الموظفين في hr.js مش موديول');
-    ok(r.modules === r.total - r.missing.length, '(٦) العدّاد متسق: ' + r.modules + ' من ' + r.total + ' والناقص مذكور بالاسم', r.modules + '/' + r.total);
+    ok(r.missing.length === 0 && r.modules === r.total, '(٦) العدّاد بقى ٢٠/٢٠ ومعناه حقيقي — صفر اسم ميت', r.modules + '/' + r.total + ' ناقص=' + JSON.stringify(r.missing));
     ok(r.missing.length > 0 ? r.missing.every((m) => typeof m === 'string' && m.length > 2) : true, '(٧) الأسماء ظاهرة في الرد (مش رقم مجهول)', JSON.stringify(r.missing));
   } catch (e) { fails++; console.log('✗ الاعتماد الناقص: ' + String((e && e.message) || e)); }
   console.log('');
