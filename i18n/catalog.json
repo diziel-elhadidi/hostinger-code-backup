@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94576,
+   "ui": 94578,
    "enum": 1
   },
   "counts": {
-   "total": 20236,
+   "total": 20237,
    "error": 2099,
    "ui": 17638,
    "enum": 181
@@ -101256,6 +101256,10 @@
   "ui.94575": {
    "ar": "الوحدة «{u}» مش متسعّرة دلوقتي — اختار طن أو كيلو للسعر الاسترشادي.",
    "en": "The unit «{u}» is not priced right now — choose ton or kilogram for the indicative price."
+  },
+  "ui.94577": {
+   "ar": "النوع «{t}» مش معروف — الأنواع المتاحة: {l}",
+   "en": "Type «{t}» is not recognised — available types: {l}"
   }
  }
 }

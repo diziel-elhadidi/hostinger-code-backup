@@ -13664,7 +13664,7 @@ async function contractForm(kind) {
     b.end_date = ed.value || '';
     // UNRECOGNIZED-TRUCK-TYPE-SILENT-IGNORE: نوع مش من القايمة = رفض صريح قبل ما السيرفر يترفض بصمت
     if (!String(b.truck_type || '').trim()) { err.textContent = 'اختار نوع الشاحنات — إجباري.'; toast(err.textContent, true); return; }
-    if (!_ttList.includes(String(b.truck_type))) { err.textContent = 'النوع «' + b.truck_type + '» مش معروف — الأنواع المتاحة: ' + _ttList.join(' · '); toast(err.textContent, true); return; }
+    if (!_ttList.includes(String(b.truck_type))) { err.textContent = trf('النوع «{t}» مش معروف — الأنواع المتاحة: {l}', { t: b.truck_type, l: _ttList.join(' · ') }); toast(err.textContent, true); return; }
     if (!ptC.value) { err.textContent = 'حدد ميعاد الدفع'; return; }
     b.pay_terms = ptC.value; b.advance_pct = ptC.value === 'advance' ? Math.trunc(Number(advC.value) || 0) : 0;
     if (ptC.value === 'advance' && !(b.advance_pct >= 1 && b.advance_pct <= 99)) { err.textContent = 'نسبة المقدم من ١ إلى ٩٩'; return; }
