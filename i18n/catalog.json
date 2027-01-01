@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94720,
+   "ui": 94759,
    "enum": 1
   },
   "counts": {
-   "total": 20378,
+   "total": 20416,
    "error": 2099,
    "ui": 17638,
    "enum": 181
@@ -101824,6 +101824,158 @@
   "ui.94719": {
    "ar": "تسجيل عربية جديدة",
    "en": "Register a new truck"
+  },
+  "ui.94721": {
+   "ar": "الطلبات والأوامر",
+   "en": "Requests and orders"
+  },
+  "ui.94722": {
+   "ar": "مستني رد محمد",
+   "en": "Waiting for Mohamed's reply"
+  },
+  "ui.94723": {
+   "ar": "تيليجرام",
+   "en": "Telegram"
+  },
+  "ui.94724": {
+   "ar": "سيستم",
+   "en": "System"
+  },
+  "ui.94725": {
+   "ar": "من يوم",
+   "en": "days ago"
+  },
+  "ui.94726": {
+   "ar": "السيرفر رجّع",
+   "en": "The server returned"
+  },
+  "ui.94727": {
+   "ar": "صفحة الطلبات متاحة للموظفين المسجلين بس.",
+   "en": "The requests page is for signed-in staff only."
+  },
+  "ui.94728": {
+   "ar": "دوّر في نص الطلب أو التفاصيل أو المسؤول…",
+   "en": "Search the request text, details or owner…"
+  },
+  "ui.94729": {
+   "ar": "تاريخ غير صحيح — اكتب يوم/شهر/سنة",
+   "en": "Invalid date — write day/month/year"
+  },
+  "ui.94730": {
+   "ar": "سجل واحد لكل طلب أو أمر بين محمد والنظام — نصه وتاريخه ومصدره وحالته ومين مسؤوله. كل تغيير بينحفظ في سجل أحداث ملحق بالطلب، فمفيش كلام يضيع.",
+   "en": "One record per request or order between Mohamed and the system — its text, date, source, state and owner. Every change is kept in an event log attached to the request, so nothing is lost."
+  },
+  "ui.94731": {
+   "ar": "بيتم التحميل…",
+   "en": "Loading…"
+  },
+  "ui.94732": {
+   "ar": "لا طلبات مطابقة للفلتر.",
+   "en": "No requests match the filter."
+  },
+  "ui.94733": {
+   "ar": "لا طلبات مسجلة بعد. يُسجَّل أول طلب من زر «+ طلب جديد».",
+   "en": "No requests yet. Record the first one with «+ New request»."
+  },
+  "ui.94734": {
+   "ar": "تعذّر تحميل الطلبات:",
+   "en": "Could not load the requests:"
+  },
+  "ui.94735": {
+   "ar": "الطلب غير موجود.",
+   "en": "The request does not exist."
+  },
+  "ui.94736": {
+   "ar": "تعذّر التحميل:",
+   "en": "Could not load:"
+  },
+  "ui.94737": {
+   "ar": "الحالة بقت «",
+   "en": "The status is now «"
+  },
+  "ui.94738": {
+   "ar": "ماتحفظش",
+   "en": "Not saved"
+  },
+  "ui.94739": {
+   "ar": "ضيف ملاحظة أو مستجد على الطلب…",
+   "en": "Add a note or update to the request…"
+  },
+  "ui.94740": {
+   "ar": "حفظ الملاحظة",
+   "en": "Save the note"
+  },
+  "ui.94741": {
+   "ar": "الملاحظة اتحفظت",
+   "en": "The note was saved"
+  },
+  "ui.94742": {
+   "ar": "لا أحداث مسجلة بعد.",
+   "en": "No events recorded yet."
+  },
+  "ui.94743": {
+   "ar": "اتسجل الطلب",
+   "en": "The request was recorded"
+  },
+  "ui.94744": {
+   "ar": "الخطة (",
+   "en": "Plan ("
+  },
+  "ui.94745": {
+   "ar": "— الخطوة الحالية:",
+   "en": "— current step:"
+  },
+  "ui.94746": {
+   "ar": "— خلصت",
+   "en": "— done"
+  },
+  "ui.94747": {
+   "ar": "اتسجل",
+   "en": "Recorded"
+  },
+  "ui.94748": {
+   "ar": "تغيير الحالة:",
+   "en": "Status change:"
+  },
+  "ui.94749": {
+   "ar": "سجل الأحداث:",
+   "en": "Event log:"
+  },
+  "ui.94750": {
+   "ar": "نص الطلب زي ما اتقال…",
+   "en": "The request text as it was said…"
+  },
+  "ui.94751": {
+   "ar": "تفاصيل إضافية (اختياري)…",
+   "en": "Extra details (optional)…"
+  },
+  "ui.94752": {
+   "ar": "المسؤول (اختياري) — مثال: النظام، محمد، وكيل النشر",
+   "en": "Owner (optional) — e.g. the system, Mohamed, the publishing agent"
+  },
+  "ui.94753": {
+   "ar": "خطة الطلب — خطوة في كل سطر",
+   "en": "Request plan — one step per line"
+  },
+  "ui.94754": {
+   "ar": "سجّل الطلب",
+   "en": "Record the request"
+  },
+  "ui.94755": {
+   "ar": "نص الطلب *",
+   "en": "Request text *"
+  },
+  "ui.94756": {
+   "ar": "الخطة (خطوة في كل سطر)",
+   "en": "Plan (one step per line)"
+  },
+  "ui.94757": {
+   "ar": "اكتب نص الطلب الأول",
+   "en": "Write the request text first"
+  },
+  "ui.94758": {
+   "ar": "اتسجل برقم",
+   "en": "Recorded with number"
   }
  }
 }

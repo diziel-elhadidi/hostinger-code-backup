@@ -106,10 +106,23 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     for (var i = 0; i < arr.length; i++) {
       var k = arr[i];
       if (k == null || k === false) continue;
-      e.append(k && k.nodeType ? k : document.createTextNode(String(k)));
+      e.append(k && k.nodeType ? k : document.createTextNode(trq(String(k))));
     }
   }
   function esc(s) { return String(s == null ? '' : s); }
+  // REQUESTS-I18N (١ يناير ٢٠٢٧): الملف ده كان **عربي بالكامل** — ولا نداء ترجمة واحد، فشاشة الطلبات
+  //   بتفضل عربي حتى في وضع الإنجليزي. المترجم هنا بيقرا نفس الكتالوج (window.I18N_EN) اللي app.js
+  //   بيحمّله، وبيمشي على **نص العرض** بس — القيم المتخزنة والمقارنات ما بتعدّيش من هنا.
+  function trq(s) {
+    try {
+      if (!window.I18N_EN) return s;
+      if (String((document.documentElement && document.documentElement.lang) || '') !== 'en') return s;
+      var t = String(s).replace(/\s+/g, ' ').trim();
+      if (!t) return s;
+      var v = window.I18N_EN[t];
+      return (typeof v === 'string' && v) ? v : s;
+    } catch (e) { return s; }
+  }
   // APPOINTMENT-TIME-SHIFTED (١ يناير ٢٠٢٧): الطابع بلا منطقة (زي «2027-01-05T09:00:00» اللي الويزارد
   //   بيكتبه من اختيار العميل) هو أصلاً توقيت القاهرة. كان بيتقرا كأنه UTC ⇒ +٢/+٣ ساعات على الموعد.
   //   بنفكّكه من أجزائه، فالساعة تفضل زي ما العميل كتبها مهما كان توقيت المتصفح.
