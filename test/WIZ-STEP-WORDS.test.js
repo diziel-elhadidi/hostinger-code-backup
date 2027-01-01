@@ -40,11 +40,10 @@ for (const m of vBody.matchAll(/miss\.push\(([^;]{0,300}?)\);/g)) {
 }
 ok(msgs.size >= 20, '٣) رسائل validate() اتقرأت', msgs.size);
 
-// الاستثناءات المقفولة على قرار — سعر (فلوس): التحقق موجود والرسالة مش بتمنع، بانتظار قرار محمد
-const KNOWN = [
-  'ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)',
-  'السعر المقترح',
-];
+// مفيش استثناءات مفتوحة. الاتنين بتوع السعر اتفعّلوا (REQ-NEW-11، ١ يناير ٢٠٢٧).
+// ملاحظة: «ردّك على السعر» مش بتوصل عمليًا لأن priceState بيبدأ 'needs_quotes' (app.js:13809) —
+//   سيبت الكلمة في STEP_WORDS عشان لو الافتراضي اتغيّر يومًا ما، الرسالة تمنع بدل ما تتشال بصمت.
+const KNOWN = [];
 const covered = (msg) => Object.keys(steps).some((st) => steps[st].some((w) => w && (msg.includes(w) || w.includes(msg))));
 const uncovered = [...msgs].filter((m) => !covered(m)).sort();
 const newOnes = uncovered.filter((m) => !KNOWN.includes(m));
