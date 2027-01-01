@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 95243,
+   "ui": 95266,
    "enum": 1
   },
   "counts": {
-   "total": 20841,
+   "total": 20864,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -103824,6 +103824,98 @@
   "ui.95242": {
    "ar": "صرف",
    "en": "Out"
+  },
+  "ui.95243": {
+   "ar": "موظف مؤسسة",
+   "en": "Organisation staff"
+  },
+  "ui.95244": {
+   "ar": "تشيل {}",
+   "en": "Remove {}"
+  },
+  "ui.95245": {
+   "ar": "طلب إلغاء الطلب {} — {}",
+   "en": "Request to cancel request {} — {}"
+  },
+  "ui.95246": {
+   "ar": "طلبت تحويل الرحلة إلى «{}»",
+   "en": "You requested a diversion of the trip to «{}»"
+  },
+  "ui.95247": {
+   "ar": "هنرشح لك سيارة تانية، ولو غيّرت رأيك تقدر توافق.",
+   "en": "We will propose another truck; if you change your mind you can still accept."
+  },
+  "ui.95248": {
+   "ar": "آخر تحديث {}",
+   "en": "Last update {}"
+  },
+  "ui.95249": {
+   "ar": "نجمع لك عروضًا من المالكين ({} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are collecting offers from owners ({} have not replied yet). As soon as an offer arrives it will appear here."
+  },
+  "ui.95250": {
+   "ar": "عربيات الطلب ({})",
+   "en": "Request trucks ({})"
+  },
+  "ui.95251": {
+   "ar": "عرضك متأكد",
+   "en": "Your offer is confirmed"
+  },
+  "ui.95252": {
+   "ar": "عرضك اتقبل",
+   "en": "Your offer was accepted"
+  },
+  "ui.95253": {
+   "ar": "شاحنة)",
+   "en": "trucks)"
+  },
+  "ui.95254": {
+   "ar": "الشركة بتجهّز الرحلة وهتلاقيها في رحلاتي.",
+   "en": "The company is preparing the trip; you will find it in my trips."
+  },
+  "ui.95255": {
+   "ar": "أكّد التنفيذ قبل {}؛ ولو ما أكدتش، ينتهي ميعاد التأكيد ومش ملزم لأي طرف.",
+   "en": "Confirm execution before {}; if you do not, the confirmation window ends and neither side is bound."
+  },
+  "ui.95256": {
+   "ar": "العميل اقترح {} للشاحنة. اقبل سعر العميل أو ابعت سعرك.",
+   "en": "The client proposed {} for the truck. Accept the client's price or send yours."
+  },
+  "ui.95257": {
+   "ar": "السائقون ({})",
+   "en": "Drivers ({})"
+  },
+  "ui.95258": {
+   "ar": "تمسح «{}» من دفترك؟",
+   "en": "Delete «{}» from your address book?"
+  },
+  "ui.95259": {
+   "ar": "استفسار - {}",
+   "en": "Enquiry - {}"
+  },
+  "ui.95260": {
+   "ar": "تعطيل حساب {}؟ لن يتمكن من الدخول.",
+   "en": "Disable account {}? They will not be able to sign in."
+  },
+  "ui.95261": {
+   "ar": "عربيات الوقود ({})",
+   "en": "Fuel trucks ({})"
+  },
+  "ui.95262": {
+   "ar": "رحلة {}",
+   "en": "Trip {}"
+  },
+  "ui.95263": {
+   "ar": "بدأت {}",
+   "en": "Started {}"
+  },
+  "ui.95264": {
+   "ar": "السرعة {} كم/س",
+   "en": "Speed {} km/h"
+  },
+  "ui.95265": {
+   "ar": "السرعة",
+   "en": "Speed"
   }
  }
 }
