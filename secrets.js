@@ -13,6 +13,8 @@ const PREFIX = 'enc:v1:';
 const SECRET_KEY_RE = /(key|secret|token|pass|smtp|private|vapid|webhook)/i;
 // تصنيف الأسرار المعروفة (غير الموجود هنا يُسجَّل «سري» افتراضيًا حتى يُصنَّف)
 const CLASS = {
+  MONITOR_TELEGRAM_TOKEN: 'سري',   // MONITOR-SECRETS-FIRST: توكن بوت التنبيهات (بوت @Dizielalertbot)
+  MONITOR_CHAT_ID: 'داخلي',        // شات آيدي غرفة تحكم ديزل
   aihq_hb_token: 'سري',
   ETA_CLIENT_SECRET: 'سري',
   ETA_CLIENT_ID: 'داخلي',

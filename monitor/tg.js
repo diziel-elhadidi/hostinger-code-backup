@@ -12,11 +12,25 @@ const API = 'https://api.telegram.org/bot';
 
 function envOf(o) { return (o && o.env) || process.env; }
 
+// MONITOR-SECRETS-FIRST (١ يناير ٢٠٢٧، أمر main — قرار محمد): التوكن وشات الآيدي في خزنة
+//   الأسرار (`secrets_registry` + `settings` مشفّر) **الأول**، و`process.env` احتياطي بس.
+//   السبب: التوكن في env على سيرفر واحد بس، وأي سيرفر تاني أو أي إعادة تركيب بيفقدوه في صمت،
+//   والنسخ الاحتياطي بياخد القاعدة معاها فالسر بيفضل مربوط بالنسخة. اسم واحد: MONITOR_TELEGRAM_TOKEN.
+//   (كان فيه TELEGRAM_BOT_TOKEN لتوكن بوت الموردين — ده مش بتاع التنبيهات ومالوش علاقة بيها.)
+function secVal(name) {
+  try {
+    const S = require('../secrets');
+    if (!S || typeof S.get !== 'function') return '';
+    const v = S.get(name, { actor: 'monitor/tg', why: 'alert sender config' });
+    return v == null ? '' : String(v).trim();
+  } catch (e) { return ''; }   // خزنة مش متاحة (أو مفتاح مش مضبوط) — بنرجع للـenv بدل ما نقع
+}
+
 function target(env) {
   const e = env || process.env;
   return {
-    token: String(e.MONITOR_TELEGRAM_TOKEN || '').trim(),
-    chat: String(e.MONITOR_CHAT_ID || '').trim(),
+    token: secVal('MONITOR_TELEGRAM_TOKEN') || String(e.MONITOR_TELEGRAM_TOKEN || '').trim(),
+    chat: secVal('MONITOR_CHAT_ID') || String(e.MONITOR_CHAT_ID || '').trim(),
   };
 }
 
