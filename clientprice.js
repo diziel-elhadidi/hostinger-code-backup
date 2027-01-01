@@ -282,13 +282,26 @@ function buildPrice(input, ctx) {
   // ١ يناير ٢٠٢٧ (قرار محمد: الوكيل ٢٪ × نصيب العربية): كان `beforeAdmin × _agentRate` — يعني ٢٪ على
   //   سعر العميل، فصافي ديزل كان بيطلع ٤٬١٧٦ بدل ٤٬٤٤٠ على نقلة ٤٨٬٠٠٠ (فرق ٢٦٤ = ٢٪ × ١٣٬٢٠٠).
   //   الأساس بقى سعر المورد — نفس قاعدة moneyrule.js:144.
-  { const _agentAmt = +(supplier * _agentRate).toFixed(2);
+  // MONEY-PAID-BASE (قرار محمد ١ يناير ٢٠٢٧ عبر main): العمولة بقت من المحرك الواحد (moneyrule.split) —
+  //   نفس رقم compute بالقرش. كانت بتتحسب هنا تاني بمعادلة قديمة (وكيل ٢٪ × سعر المورد) فبتطلع
+  //   ٨٧٨٫٩٦ بدل ٥١٩٫٤٨ على نفس النقلة (مالك ٨٬٠٠٠ · عميل ١٠٬٣٨٩٫٦١).
+  { const _mrP = (supplier > 0 && beforeAdmin > 0) ? MR.split(beforeAdmin, supplier, { hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings }) : null;
+    if (_mrP && _mrP.ok) {
+      const _insUse = (+insurance > 0) ? +insurance : +(_mrP.insurance_reserve || 0);
+      // العمولة = إجمالي ديزل − الإداري (الصافي) — نفس تعريف moneyrule.commission_net
+      commission = +((beforeAdmin - _mrP.owner - _insUse - _mrP.agent) - (+_mrP.admin || 0)).toFixed(2);
+      insuranceReserve = _insUse; moneyRule = _mrP;
+      for (const w of (_mrP.warnings || [])) if (!/إضافات مارّة/.test(w)) warnings.push(w);
+    } else if (_mrP && _mrP.code === 'OWNER_NEGATIVE') {
+      commission = null; belowCostLoss = +_mrP.shortfall; warnings.push(_mrP.message);
+    } else {
+    const _agentAmt = +(supplier * _agentRate).toFixed(2);
     const _insResid = (+insurance > 0) ? +insurance : +(insuranceReserve || 0);
     const _resid = (supplier > 0 && beforeAdmin > 0) ? +(beforeAdmin - supplier - _agentAmt - _insResid).toFixed(2) : null;
     // ١ يناير ٢٠٢٧ (قرار main): الباقي السالب مش عمولة ومش صفر — العمولة null، والخسارة بتتسجل في
     //   `below_cost_loss` (قيمة موجبة). عمولة سالبة بتقلب وعاء الضريبة وحصة الشريك، والصفر بيخبّي الخسارة.
     if (_resid != null && _resid < 0) { commission = null; belowCostLoss = +Math.abs(_resid).toFixed(2); }
-    else commission = _resid; }
+    else commission = _resid; } }
   // ٢٨ ديسمبر ٩:٢٤م (محمد عبر main): الإداري ٣٪ على **أجر النقل بس** — المصروفات (طريق · حمولة ·
   // تعتيق · غرامات) والإضافات مارّة، ومش عليها إداري ولا عمولة. قبل كده كان بيتحسب على beforeAdmin
   // اللي بيضم extrasSum (clientprice.js:188) ⇒ إداري زيادة على كل فاتورة فيها مصروفات.
