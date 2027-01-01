@@ -26,6 +26,10 @@ D.db.prepare("INSERT INTO projects(code,name,client,manager,status) VALUES(?,?,?
 D.db.prepare("INSERT INTO projects(code,name,client,manager,status) VALUES(?,?,?,?,?)").run('PJ-2', 'مشروع ب', 'CL-2', 'other1', 'نشط');
 
 // ===== UJ-PROJ-07: التفويض =====
+// M-219: كل التواريخ من يوم التشغيل (today + N) — مفيش تاريخ ثابت، فالتيست بيعدّي النهاردة وأي يوم.
+// «النهاردة» من نفس مصدر الموديول (compute.todayISO) عشان مايختلفش عند نص الليل.
+const T0 = require('../compute').todayISO();
+const dayN = (n) => { const t = new Date(T0 + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 throws(() => PA.grant('PJ-9', { username: 'viewer1', scopes: ['trips'] }, admin), /غير موجود/, 'مشروع مش موجود → مرفوض');
 throws(() => PA.grant('PJ-1', {}, admin), /اسم المستخدم/, 'من غير مستخدم → مرفوض');
 throws(() => PA.grant('PJ-1', { username: 'ghost', scopes: ['trips'] }, admin), /غير موجود/, 'مستخدم مش موجود → مرفوض');
@@ -33,18 +37,18 @@ throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: [] }, admin), /صل
 throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['bank'] }, admin), /صلاحية غير معروفة/, 'صلاحية غير معروفة → مرفوض');
 throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['approve'] }, admin), /اعتماد مالي/, 'مفيش تفويض لاعتماد مالي → مرفوض');
 throws(() => PA.grant('PJ-1', { username: 'admin1', scopes: ['trips'] }, admin), /لنفسك/, 'التفويض لنفسك → مرفوض');
-throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['trips'], from_date: '2026-12-20', to_date: '2026-12-01' }, admin), /قبل البداية/, 'نهاية قبل البداية → مرفوض');
-throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['trips'], from_date: '2026-12-20', to_date: '2028-12-31' }, admin), /أقصى مدة/, 'مدة أطول من الحد → مرفوض');
+throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['trips'], from_date: dayN(19), to_date: dayN(0) }, admin), /قبل البداية/, 'نهاية قبل البداية → مرفوض');
+throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['trips'], from_date: dayN(19), to_date: dayN(19 + 760) }, admin), /أقصى مدة/, 'مدة أطول من الحد → مرفوض');
 throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['trips'] }, { username: 'other1', role: 'operations' }), /مدير المشروع/, 'مش مدير المشروع ولا إدارة → مرفوض');
 
-const g = PA.grant('PJ-1', { username: 'viewer1', scopes: ['trips', 'money'], from_date: '2026-12-01', to_date: '2026-12-31' }, admin);
+const g = PA.grant('PJ-1', { username: 'viewer1', scopes: ['trips', 'money'], from_date: dayN(-1), to_date: dayN(30) }, admin);
 ok(g.id > 0 && g.project === 'PJ-1' && g.username === 'viewer1', 'التفويض اتسجل');
 ok(PA.can('PJ-1', 'viewer1', 'trips') === true && PA.can('PJ-1', 'viewer1', 'money') === true, 'المفوَّض عنده الصلاحيتين');
 ok(PA.can('PJ-1', 'viewer1', 'tasks') === false, 'صلاحية مش مفوّضة = ممنوعة');
-ok(PA.effective('PJ-1', 'viewer1').until === '2026-12-31', 'تاريخ الانتهاء ظاهر');
+ok(PA.effective('PJ-1', 'viewer1').until === dayN(30), 'تاريخ الانتهاء ظاهر');
 ok(PA.can('PJ-2', 'viewer1', 'trips') === false, 'التفويض على مشروع مايسريش على مشروع تاني (عزل)');
-ok(PA.effective('PJ-1', 'viewer1', '2027-01-05').active === false, 'بعد تاريخ النهاية التفويض بيسقط لوحده');
-throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['tasks'], from_date: '2026-12-10', to_date: '2026-12-20' }, admin), /ساري/, 'تفويض ساري لنفس المستخدم مايتكررش');
+ok(PA.effective('PJ-1', 'viewer1', dayN(35)).active === false, 'بعد تاريخ النهاية التفويض بيسقط لوحده');
+throws(() => PA.grant('PJ-1', { username: 'viewer1', scopes: ['tasks'], from_date: dayN(10), to_date: dayN(20) }, admin), /ساري/, 'تفويض ساري لنفس المستخدم مايتكررش');
 
 const lst = PA.list('PJ-1');
 ok(lst.length === 1 && lst[0].active === true && lst[0].scopes.length === 2 && lst[0].scope_labels.includes('النقلات'), 'قايمة التفويضات بعناوين عربية');
