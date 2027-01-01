@@ -52,7 +52,7 @@ function cfg() {
 function ensure() {
   const x = DB();
   const s = x.getSettings() || {};
-  if (!s.collect || typeof s.collect !== 'object') { try { x.setSetting('collect', DEFAULTS); } catch (e) { } }
+  if (!s.collect || typeof s.collect !== 'object') { try { x.setSetting('collect', DEFAULTS); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'collect.js:55' }); } }
 }
 
 const N = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
@@ -84,7 +84,7 @@ function skip(where, err) {
   const k = String(where || '');
   SKIPPED.set(k, (SKIPPED.get(k) || 0) + 1);
   process.stderr.write('collect: تخطي فحص (' + k + ') — جدول مش موجود: ' + String((err && err.message) || err) + '\n');
-  try { require('./db').audit('system', 'collect_read_skipped', 'invoices', k, { reason: 'no such table', detail: String((err && err.message) || err || '') }); } catch (x) { }
+  try { require('./db').audit('system', 'collect_read_skipped', 'invoices', k, { reason: 'no such table', detail: String((err && err.message) || err || '') }); } catch (x) { require('./procsafe').note('swallowed_write', x, { where: 'collect.js:87' }); }
   return null;
 }
 function unavailable(where, err) {
@@ -94,7 +94,7 @@ function unavailable(where, err) {
   e.code = 'COLLECT_UNAVAILABLE';
   e.where = String(where || '');
   e.detail = String((err && err.message) || err || '');
-  try { require('./procsafe').note('collect_read_failed', err, { where: String(where || '') }); } catch (x) { }
+  try { require('./procsafe').note('collect_read_failed', err, { where: String(where || '') }); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'collect.js:97' }); }
   return e;
 }
 function invoices(from, to) {
@@ -138,7 +138,7 @@ function deliveredOps(from, to) {
           return !!d && d >= from && d <= to;
         });
       }
-    } catch (e) { /* نكمل بالاستعلام المباشر */ }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:141' }); /* نكمل بالاستعلام المباشر */ }
   }
   try {
     return x.db.prepare("SELECT o.code, f.client AS client, p.name AS client_name, o.delivery_date, o.start_date, o.c_cur, o.qty_plan, o.c_rate, o.status, (SELECT e.name FROM trucks t LEFT JOIN employees e ON e.code=t.ops_emp WHERE t.code=o.truck) AS ops_emp_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً') AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + x.noTest('operations', 'o')).all(from, to);
@@ -234,7 +234,7 @@ function status(partyCode) {
   // فشل الاستكشاف مايوقفش التقرير: القراءة المالية الفعلية تحت (`overdueOf` لكل طرف) لسه بترمي ٤٠٩.
   // اللي بيتأثر هنا هو اكتشاف عميل مالوش فاتورة أصلًا — بيتسجل بصوت عالي في auditfail مش في السكوت.
   try { const IN = require('./debtplans'); for (const r of (IN.overdueAll() || [])) { const k = String(r.party || ''); if (!k || m.has(k)) continue; m.set(k, { party: k, client: r.party_name || k, outstanding: 0, overdue: 0, invoices: 0, oldest_days: 0, due_dates: [] }); } }
-  catch (e) { try { require('./auditfail').write({ action: 'collect_status_installment_scan', entity: 'collect' }, e); } catch (x) {} }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:237' }); try { require('./auditfail').write({ action: 'collect_status_installment_scan', entity: 'collect' }, e); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'collect.js:237' });} }
   const list = [...m.values()].map((e) => {
     const overDays = e.oldest_days >= +c.service_stop_days;
     const overAmount = e.overdue >= +c.service_stop_min_amount;
@@ -281,8 +281,8 @@ function guard(partyCode, u, input, statusFn) {
     const meta = { at: new Date().toISOString(), where: 'collect.guard', mode: c.service_stop_mode,
       error: String((e && e.message) || e).slice(0, 300), error_code: (e && e.code) || null };
     let audited = false;
-    try { require('./db').audit(who, 'service_stop_check_failed', 'parties', _code, meta); audited = true; } catch (x) { audited = false; }
-    if (!audited) { try { require('./auditfail').write({ action: 'collect_guard_read_failed', entity: 'parties', entity_id: _code, username: who, detail: meta }, e); } catch (y) { } }
+    try { require('./db').audit(who, 'service_stop_check_failed', 'parties', _code, meta); audited = true; } catch (x) { require('./procsafe').note('swallowed_write', x, { where: 'collect.js:284' }); audited = false; }
+    if (!audited) { try { require('./auditfail').write({ action: 'collect_guard_read_failed', entity: 'parties', entity_id: _code, username: who, detail: meta }, e); } catch (y) { require('./procsafe').note('swallowed_read', y, { where: 'collect.js:285' }); } }
     return { ok: false, code: 'COLLECT_UNAVAILABLE', status: 409, read_failed: true, cause_code: (e && e.code) || null,
       why: 'التحقق من مديونية العميل مش شغال دلوقتي — كلّم المسؤول المالي.' };
   }
@@ -291,13 +291,13 @@ function guard(partyCode, u, input, statusFn) {
   const why = String((input && (input.service_stop_override || input.override_reason)) || '').trim().slice(0, 300);
   const who = (u && (u.username || u.name)) || 'system';
   let boss = false;
-  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  try { boss = require('./scope').moneyBoss(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:294' }); boss = false; }
   if (boss && why.length >= 5) {
-    try { DB().db; require('./db').audit(who, 'service_stop_override', 'parties', partyCode, { overdue: me.overdue, oldest_days: me.oldest_days, reason: why }); } catch (e) { }
+    try { DB().db; require('./db').audit(who, 'service_stop_override', 'parties', partyCode, { overdue: me.overdue, oldest_days: me.oldest_days, reason: why }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'collect.js:296' }); }
     return { ok: true, override: true, why: 'OVERRIDE', client: me };
   }
   if (c.service_stop_mode === 'warn') {
-    try { require('./db').audit(who, 'service_stop_warn', 'parties', partyCode, { overdue: me.overdue, oldest_days: me.oldest_days, role: (u && u.role) || null }); } catch (e) { }
+    try { require('./db').audit(who, 'service_stop_warn', 'parties', partyCode, { overdue: me.overdue, oldest_days: me.oldest_days, role: (u && u.role) || null }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'collect.js:300' }); }
     return { ok: true, mode: 'warn', would_block: true, warn: true, why: 'WARN', client: me };   // 2026-12-25 (قرار محمد عبر main): warn للقرار السياسي بس
   }
   const e = new Error('الخدمة موقوفة للعميل ' + me.client + ': متأخر ' + me.overdue.toLocaleString('en-US') + ' من ' + me.oldest_days + ' يوم (الحد ' + c.service_stop_days + ' يوم). ' +
@@ -324,7 +324,7 @@ function saveSettings(body, u) {
     if (body[k] != null && body[k] !== '') { const v = +body[k]; if (Number.isFinite(v) && v >= 0) next[k] = v; }
   }
   x.setSetting('collect', next);
-  try { require('./db').audit((u && u.username) || 'system', 'collect_settings', 'settings', 'collect', next); } catch (e) { }
+  try { require('./db').audit((u && u.username) || 'system', 'collect_settings', 'settings', 'collect', next); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'collect.js:327' }); }
   return { ok: true, settings: next };
 }
 
@@ -337,7 +337,7 @@ function saveSettings(body, u) {
 // المنع مسؤولية guard() لما يتنادى، والوضع من الإعدادات collect.service_stop_mode.
 const SWEEP_KEY = 'collect_sweep_last_run';
 function sweepToday(o) {
-  try { const v = require('./cairoday').todayISO(); if (v) return v; } catch (e) { /* fallback */ }
+  try { const v = require('./cairoday').todayISO(); if (v) return v; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:340' }); /* fallback */ }
   return todayStr();
 }
 function start(opts) {
@@ -346,13 +346,13 @@ function start(opts) {
   const c = cfg();
   const t = String(o.today || sweepToday()).slice(0, 10);
   let last = null;
-  try { last = (x.getSettings() || {})[SWEEP_KEY] || null; } catch (e) { last = null; }
+  try { last = (x.getSettings() || {})[SWEEP_KEY] || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:349' }); last = null; }
   if (!o.force && String(last || '').slice(0, 10) === t) {
     return { ran: false, reason: 'already-ran-today', date: t, mode: c.service_stop_mode };
   }
-  const au = (a, e, code, d) => { try { const f = (typeof x.audit === 'function') ? x.audit : require('./db').audit; f('system', a, e, code, d); } catch (e2) { } };
+  const au = (a, e, code, d) => { try { const f = (typeof x.audit === 'function') ? x.audit : require('./db').audit; f('system', a, e, code, d); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'collect.js:353' }); } };
   let st;
-  try { st = status(); } catch (e) {
+  try { st = status(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:355' });
     const out = { ran: false, reason: 'status-failed', date: t, mode: c.service_stop_mode, error: String((e && e.message) || e) };
     au('collect_sweep_error', 'invoices', null, { date: t, error: out.error });
     return out;
@@ -362,7 +362,7 @@ function start(opts) {
     au(c.service_stop_mode === 'block' ? 'service_stop_sweep' : 'service_stop_warn', 'parties', String(r.party || ''),
       { date: t, mode: c.service_stop_mode, overdue: r.overdue, oldest_days: r.oldest_days, limit_days: c.service_stop_days, why: r.why });
   }
-  try { x.setSetting(SWEEP_KEY, t); } catch (e) { /* لو الإعداد مش متاح المسح يفضل يرجع نتيجته */ }
+  try { x.setSetting(SWEEP_KEY, t); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'collect.js:365' }); /* لو الإعداد مش متاح المسح يفضل يرجع نتيجته */ }
   au('collect_sweep_run', 'invoices', null, {
     date: t, mode: c.service_stop_mode, clients: (st.clients || []).length, suspended: suspended.length, overdue: st.totals && st.totals.overdue,
   });
@@ -379,9 +379,9 @@ const READ_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', '
 function isReader(u) {
   if (!u) return false;
   if (READ_ROLES.includes(u.role)) return true;
-  try { return ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner', 'fin_mgr'].includes(require('./roles').fullRole(u)); } catch (e) { return false; }
+  try { return ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner', 'fin_mgr'].includes(require('./roles').fullRole(u)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:382' }); return false; }
 }
-function isMoney(u) { try { return !!u && (u.role === 'admin' || u.role === 'executive' || require('./scope').moneyBoss(u)); } catch (e) { return !!u && (u.role === 'admin' || u.role === 'executive'); } }
+function isMoney(u) { try { return !!u && (u.role === 'admin' || u.role === 'executive' || require('./scope').moneyBoss(u)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:384' }); return !!u && (u.role === 'admin' || u.role === 'executive'); } }
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, bad } = ctx;
@@ -397,7 +397,7 @@ async function route(ctx) {
   if (method === 'POST' && p[1] === 'settings') { if (!isMoney(u)) throw forbid('حدود إيقاف الخدمة للمالية بس'); const b = await readBody(req);
     // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): وضع إيقاف الخدمة مفتاح بوابة — paygateauth.canChange (٣ و١٥٩) وإلا ٤٠٣ + تدقيق.
     if (b && b.service_stop_mode != null && !require('./paygateauth').canChange(u)) {
-      try { require('./db').audit((u && u.username) || 'system', 'pay_gate_mode_denied', 'settings', 'service_stop_mode', { role: (u && u.role) || null, user_id: Number(u && u.id) || null }); } catch (e) { }
+      try { require('./db').audit((u && u.username) || 'system', 'pay_gate_mode_denied', 'settings', 'service_stop_mode', { role: (u && u.role) || null, user_id: Number(u && u.id) || null }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'collect.js:400' }); }
       throw forbid('وضع إيقاف الخدمة لمحمد أو المصرّح له بس (pay_gate_mode_authorized)');
     } send(res, 200, guardFn(() => saveSettings(b, u))); return true; }
   return false;
@@ -413,8 +413,8 @@ function supplierPayBlock(op) {
     if (!op) return { blocked: false, why: '' };
     if (Number(op._pod || 0) > 0) return { blocked: false, why: '' };
     return { blocked: true, why: 'سداد المورد قبل رفع إثبات التسليم (POD) للنقلة ' + String(op.code || '') + ' ممنوع.' };
-  } catch (e) {
-    try { require('./actionlog').log({ action: 'read_failed', entity: 'ledger', entity_id: String((op && op.code) || ''), surface: 'system', note: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {}
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:416' });
+    try { require('./actionlog').log({ action: 'read_failed', entity: 'ledger', entity_id: String((op && op.code) || ''), surface: 'system', note: String((e && e.message) || e).slice(0, 200) }); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'collect.js:417' });}
     return { blocked: true, why: 'تعذّر فحص إثبات التسليم — الصرف موقوف احتياطيًا.', fail_closed: true, error: String((e && e.message) || e).slice(0, 200) };
   }
 }
@@ -422,7 +422,7 @@ function supplierPayBlock(op) {
 function supplierPayDecision(lookup) {
   let op = null;
   try { op = typeof lookup === 'function' ? lookup() : lookup; }
-  catch (e) { return { blocked: true, why: 'تعذّر قراءة النقلة — الصرف موقوف احتياطيًا.', fail_closed: true, error: String((e && e.message) || e).slice(0, 200) }; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:425' }); return { blocked: true, why: 'تعذّر قراءة النقلة — الصرف موقوف احتياطيًا.', fail_closed: true, error: String((e && e.message) || e).slice(0, 200) }; }
   return supplierPayBlock(op);
 }
 
@@ -433,7 +433,7 @@ function supplierPayDecision(lookup) {
 // ما بيقفلش العملاء الجداد. القيمة الغلط في الإعداد بترجع للافتراضي (منع) — مش تفتح بالغلط.
 function creditMode() {
   let m = 'block';
-  try { const s = DB().getSettings() || {}; m = String(s.credit_gate_mode == null ? 'block' : s.credit_gate_mode).trim().toLowerCase(); } catch (e) { m = 'block'; }
+  try { const s = DB().getSettings() || {}; m = String(s.credit_gate_mode == null ? 'block' : s.credit_gate_mode).trim().toLowerCase(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'collect.js:436' }); m = 'block'; }
   return (m === 'warn' || m === 'block' || m === 'off') ? m : 'block';
 }
 // الأرقام والسبب — مش بترمي. reason = null يعني مسموح.

@@ -34,16 +34,16 @@ function installModeOf() {
   try {
     const IM = require('./installmode');
     if (IM && typeof IM.plan === 'function') { const m = String((IM.plan() || {}).mode || ''); if (INSTALL_MODES.includes(m)) return m; }
-    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode موجود بس plan() مش راجع وضع معروف — رجعنا لإعداد settings'); } catch (e) { /* لا */ } }
+    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode موجود بس plan() مش راجع وضع معروف — رجعنا لإعداد settings'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:37' }); /* لا */ } }
   } catch (e) {
-    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode.js مش متحمّل (' + ((e && e.message) || '') + ') — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.'); } catch (e2) { /* لا */ } }
+    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode.js مش متحمّل (' + ((e && e.message) || '') + ') — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.'); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'journal.js:39' }); /* لا */ } }
   }
-  let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { v = ''; }
+  let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:41' }); v = ''; }
   // SETTINGS-INVALID-MODE-SILENT-FALLBACK: وضع أقساط مش معروف كان بيرجع للافتراضي بصمت
   // = جدول سداد مختلف عن اللي حد قصده، بلا أي أثر. الافتراضي بيفضل، بس بيتسجل.
-  if (INSTALL_MODES.includes(v)) { try { require('./setaudit').noteSet('install_ledger_mode'); } catch (e) { } return v; }
-  if (v) { try { require('./db').audit('system', 'setting_invalid', 'settings', 'install_ledger_mode', { stored: v.slice(0, 60), used: INSTALL_DEFAULT, allowed: INSTALL_MODES }); } catch (e) { } }
-  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { }
+  if (INSTALL_MODES.includes(v)) { try { require('./setaudit').noteSet('install_ledger_mode'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:44' }); } return v; }
+  if (v) { try { require('./db').audit('system', 'setting_invalid', 'settings', 'install_ledger_mode', { stored: v.slice(0, 60), used: INSTALL_DEFAULT, allowed: INSTALL_MODES }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'journal.js:45' }); } }
+  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:46' }); }
   return INSTALL_DEFAULT;
 }
 
@@ -52,7 +52,7 @@ function installmentEntries(plans, mode, opts) {
   const o = opts || {}; const out = [];
   const invoices = o.invoices || [];
   const pname = o.pname || ((c) => String(c || ''));
-  const locked = (d) => { try { return !!require('./periodlock').isLocked(d); } catch (e) { return false; } };
+  const locked = (d) => { try { return !!require('./periodlock').isLocked(d); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:55' }); return false; } };
   const accOf = (party) => ({ account: 'العملاء — ' + pname(party), group: 'العملاء', party });
   const cashAcc = (m) => ({ account: 'النقدية — ' + (m || 'غير محدد'), group: 'النقدية' });
   const add = (date, ref, kind, text, lines, extra) => {
@@ -96,13 +96,13 @@ function noTestSql(tb, alias) {
     if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
     if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
   } catch (e) {
-    try { console.warn('[journal] فحص عمود is_test وقع لـ' + tb + ' — اتطبّق الفلتر الافتراضي'); } catch (x) { }
-    try { require('./procsafe').note('notest_filter_check_failed', e, { where: 'journal.noTestSql', table: String(tb) }); } catch (x) { }
+    try { console.warn('[journal] فحص عمود is_test وقع لـ' + tb + ' — اتطبّق الفلتر الافتراضي'); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'journal.js:99' }); }
+    try { require('./procsafe').note('notest_filter_check_failed', e, { where: 'journal.noTestSql', table: String(tb) }); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'journal.js:100' }); }
     return fallback();
   }
   // عمود is_test موجود فعلاً؟ لو الجدول نفسه مفيهوش العمود، الفلتر بيتشال (مش يتضاف ويتكسر).
   let cols = null;
-  try { cols = new Set(D.db.prepare('PRAGMA table_info(' + tb + ')').all().map((c) => c.name)); } catch (e) { cols = null; }
+  try { cols = new Set(D.db.prepare('PRAGMA table_info(' + tb + ')').all().map((c) => c.name)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:105' }); cols = null; }
   if (cols && !cols.has('is_test')) return '';
   return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, a + '.is_test') + ') ';
 }
@@ -132,7 +132,7 @@ function build(opts) {
     // أي ضريبة مدفوعة على العميل لازم يكون قدامها سطر على حساب الضريبة، مش مدفونة في الإيراد.
     const _chk = require('./vatguard').checkEntry({ lines: ls });
     const entry = Object.assign({ date: date || c.today, ref, kind, text, lines: ls, cur: K.BASE }, extra || {});   // كل قيد بعملة واحدة، وكل عملة دفترها لوحدها
-    if (!_chk.ok) { entry.vat_violations = _chk.violations; viol.push({ ref, kind, violations: _chk.violations }); try { console.error('[journal] ضريبة مخفية/قيد مش متوازن — ' + ref + ': ' + _chk.violations.map(v => v.msg).join(' · ')); } catch (e) {} }
+    if (!_chk.ok) { entry.vat_violations = _chk.violations; viol.push({ ref, kind, violations: _chk.violations }); try { console.error('[journal] ضريبة مخفية/قيد مش متوازن — ' + ref + ': ' + _chk.violations.map(v => v.msg).join(' · ')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:135' });} }
     out.push(entry);
   };
   const route = (o) => [o.from_place, o.to_place].filter(Boolean).join(' ← ');
@@ -146,7 +146,7 @@ function build(opts) {
   // 2026-12-25 (JOURNAL-INVOICE-SILENT): catch فاضي كان بيسيب _invOf فاضية لو قراءة الفواتير وقعت،
   // فالدفتر يحسب الإجمالي/الضريبة لوحده بدل الفاتورة = رقمين لنفس النقلة (عكس قرار محمد ١٩ ديسمبر).
   // noteMissingLedger: جدول غايب = مسجَّل ومعلَّم، وأي خطأ تاني بيترمي — مفيش بلع.
-  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) { noteMissingLedger('invoices', e); }
+  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:149' }); noteMissingLedger('invoices', e); }
   for (const o of R.operations) {
     // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي — بتتقيد حتى لو النقلة لسه بانتظار
     // الموافقة الإدارية (_due=false). قبل كده القيد كان بيتخطى تماما، فكشف العميل مايطابقش الدفتر
@@ -233,7 +233,7 @@ function build(opts) {
       if (N(n.vat_amount)) _lines.push([g(ACC.vat), N(n.vat_amount), 0]);
       add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code, operation: n.op_code || null });   // SHORTAGE-CREDIT-NOTE: الإشعار المربوط بنقلة بيطلع بكودها في الدفتر (زي المصروف المعتمد) عشان حساب النقلة يشوفه
     }
-  } catch (e) { noteMissingLedger('credit_notes', e); }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:236' }); noteMissingLedger('credit_notes', e); }
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
   // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
   try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
@@ -248,10 +248,10 @@ function build(opts) {
       const _plans = D.db.prepare("SELECT * FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
         installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) }));
       let _invs = [];
-      if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
+      if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'journal.js:251' }); _invs = []; } }
       for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);
     }
-  } catch (e) { noteMissingLedger('debt_plans', e); }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:254' }); noteMissingLedger('debt_plans', e); }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
@@ -307,7 +307,7 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'journal') return false;
   if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('دفتر اليومية للإدارة والحسابات فقط');
   require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
-  if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
+  if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'journal.js:310' }); return false; } })())) })), true;
   return false;
 }
 module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf, noTestSql, missingLedger: () => _missingLedger.slice() };
