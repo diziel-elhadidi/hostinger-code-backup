@@ -24,7 +24,10 @@ function walk(dir, out) {
   }
   return out;
 }
-const files = [...walk(path.join(ROOT, 'public'), []), ...walk(path.join(ROOT, 'templates'), [])];
+// public/site-preview* مستثنى من sparse-checkout بتاع الريبو (باندلات مولّدة)، فمش جزء من نسخة العمل.
+// لو اتولّد تاني لازم يتولّد من نفس المصدر اللي فيه الإيميل الصح.
+const files = [...walk(path.join(ROOT, 'public'), []), ...walk(path.join(ROOT, 'templates'), [])]
+  .filter((p) => !/\/site-preview(-v1)?\//.test(p));
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');
 const LEGAL = /(^templates\/legal\/|^public\/en\/privacy\.html$|^public\/account-deletion-en\.html$|site-preview.*\/(privacy|account-deletion)\/en\/index\.html$)/;
 const OLD = '33367605';
