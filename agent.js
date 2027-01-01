@@ -26,7 +26,9 @@ function agentOfUser(u) {
   try {
     if (u.role === ROLE) { const x = byCode(u.party); if (x) return x; }
     const pc = String(u.party || '');
-    if (!pc) return null;
+    // AGENT-APP-LOCKED (١ يناير ٢٠٢٧): كان بيرجع null لما الحساب مالوش party — قبل ما يوصل للاستعلام
+    // اللي فيه `user_id=?`. فحساب وكيل مربوط بسجل الوكيل عن طريق user_id كان بياخد ٤٠٣ على /api/agent/home
+    // («حسابك مربوط بطرف مورد/مالك») وهو وكيل. الاستعلام بيتنفذ دلوقتي حتى لو party فاضي.
     const row = D.db.prepare('SELECT * FROM agents WHERE own_party=? OR code=? OR user_id=? ORDER BY (status=? ) DESC, id LIMIT 1').get(pc, pc, u.id, ST.on);
     return row || null;
   } catch (e) { return null; }
@@ -123,7 +125,15 @@ const canPay = (u) => EX.isMgr(u) || M.FINANCE.includes(u.role);
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   // ---- الوكيل نفسه ----
   if (p[0] === 'agent') {
-    const a = agentOfUser(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط — حسابك مربوط بطرف مورد/مالك. لو أنت وكيل فعلاً كلّم الدعم يربطوا سجل الوكيل بحسابك.');
+    const a = agentOfUser(u); if (!a) {
+      // AGENT-APP-LOCKED (١ يناير ٢٠٢٧): الرسالة كانت بتقول «حسابك مربوط بطرف مورد/مالك» لكل حساب —
+      // حتى لو نوعه وكيل ومش مربوط بسجل. الرسالة بقت بتوصف الحالة الحقيقية وتقول المطلوب بالظبط.
+      let _kind = ''; try { const _pa = D.getRow('parties', String(u.party || '')); _kind = _pa ? String(require('./portal').kindOf(_pa) || '') : ''; } catch (e) { _kind = ''; }
+      const _isAgentKind = ['agent', 'وكيل'].includes(_kind) || String(u.role || '') === ROLE;
+      throw forbid(_isAgentKind
+        ? 'حسابك نوعه وكيل بس **مش مربوط بسجل وكيل** في النظام — كلّم الدعم يربطوا سجل الوكيل بحسابك (كود الحساب: ' + String(u.username || '') + ').'
+        : 'هذه الصفحة لحسابات الوكلاء فقط — حسابك مربوط بطرف مورد/مالك. لو أنت وكيل فعلاً كلّم الدعم يربطوا سجل الوكيل بحسابك.'); }
+
     // 2026-12-15 (عطل حقيقي): كان الشرط u.role === 'agent' فقط — فأي وكيل حسابُه طرف «مورد» كان يأخذ 403 على كل مسارات الوكيل.
     if (p[1] === 'home' && method === 'GET') {
       const c = K.computeAll(); const x = stats(c, a);
