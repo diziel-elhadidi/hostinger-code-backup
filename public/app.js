@@ -12501,7 +12501,9 @@ function portalHomeClient() {
   const reqList = h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' });
   const reqMore = h('div', { style: 'padding:4px 0 8px;text-align:center' });
   const reqCard = (x) => { const st = reqStatus7(x); return h('a', { class: 'ship', href: '#/order/' + encodeURIComponent(x.code) },
-    h('div', { class: 'ship-h' }, h('b', {}, trf('طلب رقم {code}', { code: x.code })), h('span', { class: 'badge', style: 'background:' + REQ7_BG[st] }, st)),
+    // PENDING-REVIEW-BADGE (١ يناير ٢٠٢٧): الطلب مش مخفي — بس بيقول للعميل إنه مستني اعتماد حسابه
+    h('div', { class: 'ship-h' }, h('b', {}, trf('طلب رقم {code}', { code: x.code })), h('span', { class: 'badge', style: 'background:' + REQ7_BG[st] }, st),
+      (hm && hm.pending_review && (st === 'جديد' || st === 'مسودة')) ? h('span', { class: 'badge', style: 'background:#FFF3CD;color:#7a5b00' }, tr('مستني اعتماد')) : null),
     h('div', { class: 'muted' }, [((x.from_place || x.to_place) ? tripTitle(x) : ''), fmtDate(x.date), (x.truck_type || "نوع النقل غير محدد"), x.truck_desc, x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : ''].filter(Boolean).join(' • '))); };
   const drawReqs = () => {
     const shown = rows.slice(0, PORTAL.reqShown || REQ_PAGE);

@@ -1367,10 +1367,22 @@ function home(u, q) {
   //   الشاشة كانت بتاخد lists.truck_types (٣ أنواع فيهم «جرار» اللي السيرفر بيرفضه ٤٠٠) ⇒ بيكر بيوعد بحاجة مرفوضة.
   if (kind === 'client') { const _LPC = (() => { try { return require('./latepenalty').cfg(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1315' }); return null; } })(); const _lp = _LPC ? Number(_LPC.pct_per_day) : null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, late_penalty_cap_pct: _LPC ? Number(_LPC.cap_pct) : null, late_penalty_grace_h: _LPC ? Number(_LPC.grace_hours) : null, easykash_pct: _ep }; }   // LATE-PENALTY-ONE-SOURCE: البوابة كانت بتقرا S.late_penalty_pct اللي مش موجود في الإعدادات ⇒ null دايمًا. بقت من latepenalty.cfg() — نفس مصدر الحساب   // 2026-12-07 (74450760): النسب من الإعدادات
   if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1316' }); up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة فقط إن كانت ما زالت مسموحة للحساب
-  if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
+  // PENDING-REVIEW-REQUESTS (١ يناير ٢٠٢٧ — عيب منتج): العميل بيعمل طلب وياخد كود، وبعدها قايمة
+  //   طلباته فاضية — لأن الرد بيتبني من كاش compute اللي اتحسب قبل الصف. بنقرا صفوفه من القاعدة
+  //   ونضمها للكاش (القاعدة تكسب) — وكل طلباته بترجع بحالتها الحقيقية، حتى اللي تحت المراجعة.
+  const _myOffers = (() => {
+    let dbRows = [];
+    try { dbRows = D.db.prepare("SELECT * FROM offers WHERE UPPER(COALESCE(client,''))=UPPER(?)").all(String(p.code)); }
+    catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:myoffers' }); dbRows = []; }
+    const byCode = new Map();
+    for (const r of (c.R.offers || [])) if (String(r.client || '') === String(p.code)) byCode.set(String(r.code), r);
+    for (const r of dbRows) byCode.set(String(r.code), Object.assign({}, byCode.get(String(r.code)) || {}, r));
+    return [...byCode.values()];
+  })();
+  if (kind === 'client') out.requests = _myOffers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
   if (x.role === 'agent') {   // WP-01: الوكيل يشوف طلباته هو (اللي عملها بشخصية العميل) وشروطه
     out.terms = agentTermsOf(p.code);
-    out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
+    out.requests = _myOffers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
     out.summary.requests_active = (out.requests || []).filter(r => !r.is_addon && !['مرفوض', 'ملغي'].includes(r.state)).length;   // بند ٢٦٦٥: الإضافة مش طلب جديد
   }
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, op_stage, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, stage: r.op_stage || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
@@ -1390,6 +1402,9 @@ function home(u, q) {
     try { out.summary.projects_open = D.db.prepare("SELECT COUNT(*) c FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?)" + (_scope ? " AND code IN (" + [..._scope].map(() => '?').join(',') + ")" : '')).get(p.code, ...(_scope ? [..._scope] : [])).c; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1337' }); out.summary.projects_open = 0; }
     out.summary.requests_active = (out.requests || []).filter(r => !['مرفوض', 'ملغي'].includes(r.state)).length;
   }
+  // PENDING-REVIEW-COUNTS (١ يناير ٢٠٢٧): رقم واحد «total» كان بيعدّ النقلات بس، فالعميل اللي عنده
+  //   طلب يقول له صفر. بقى في عدّادين منفصلين، والإجمالي = طلبات + نقلات.
+  if (out.requests) { out.summary.requests_count = (out.requests || []).length; out.summary.shipments_count = (ops || []).length; out.summary.total = (out.requests || []).length + (ops || []).length; }
   if (out.requests) { out.summary.offers_open = out.requests.filter(r => r.market && r.market.left > 0 && r.market.offers.some(o => o.can_choose)).length; out.summary.offers_gone = out.requests.filter(r => r.market && r.market.withdrawn.length).length; }
   return out;
 }
