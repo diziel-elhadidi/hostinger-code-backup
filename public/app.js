@@ -14616,7 +14616,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
   };
-  const stepMissing = (n) => { const all = validate(1); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
+  // REQ-WAYBILL-REQ-37: الفحص كان بيقرا validate(1) بس، فأي حقل مطلوب في validate(2) أو validate(4)
+  //   (زي «البوليصة: إزاي تتسلم؟» و«أساس السعر») ماكانش بيتحاسب في خطوته — «التالي» بيعدّي،
+  //   والرفض بييجي في الإرسال النهائي على خطوة تانية. الخطوة بتتحاسب على كل الفحوص، والكلمات
+  //   هي اللي بتحدد الحقل يخص الخطوة دي ولا لأ.
+  const stepMissing = (n) => { const all = [].concat(validate(1), validate(2), validate(4)); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
   const reviewNodes = () => {
     ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
