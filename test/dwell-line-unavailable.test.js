@@ -23,6 +23,8 @@ t.ok(IV.dwellInvoiceOn() === true, 'المفتاح dwell_fee_invoice مفتوح 
 
 // ٣) نقلة حقيقية: نظام عطلة جديد + علامات سواق = ٢٤ ساعة انتظار على التحميل (سماح ٦) = ١٨ ساعة = يوم واحد
 D.db.prepare('UPDATE operations SET dwell_system=?, c_det_rate=? WHERE code=?').run('dwell_fee', 700, s.op);
+// ١ يناير ٢٠٢٧: مبلغ العطلة مايدخلش الفاتورة غير بعد اعتماد الأدمن (قرار محمد ٢٥ ديسمبر) — الفيكستشر لازم يعتمد زي dwell-fee-invoice
+D.db.prepare("UPDATE operations SET dwell_fee_review=?, dwell_fee_approved_egp=? WHERE code=?").run(DW.FEE_OK, 700, s.op);
 D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?')
   .run(JSON.stringify({ marks: { load_arrived: { at: '2026-12-20T00:00:00Z' }, load_done: { at: '2026-12-21T00:00:00Z' } } }), s.op);
 const raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(s.op);
@@ -34,15 +36,17 @@ t.ok(o && o.dwell_system === 'dwell_fee', 'النقلة المحسوبة (نفس
 
 // ---------- ٤) الاتجاه السليم: السطر موجود في الفاتورة ----------
 const good = IV.linesFor(o);
-const dwellLine = (good.lines || []).filter((l) => l.unit === 'يوم' && /عطلة/.test(String(l.description)));
+// ١ يناير ٢٠٢٧: نظام العطلة الحالي بيحاسب بلوكات (unit='بلوك') مش أيام — الفحص بيدوّر على سطر العطلة نفسه
+const dwellLine = (good.lines || []).filter((l) => /عطلة/.test(String(l.description)));
 t.ok(dwellLine.length === 1, 'القراءة السليمة ⇒ سطر العطلة موجود في الفاتورة', JSON.stringify(good.lines));
 t.ok(dwellLine[0] && dwellLine[0].line_total === 700, 'وقيمته ٧٠٠ (يوم × سعر يوم العقد)', dwellLine[0] && dwellLine[0].line_total);
 
 // ---------- ٥) حقن فشل حساب العطلة ----------
-const origIL = DW.invoiceLines;
-DW.invoiceLines = () => { throw new Error('DWELL_CALC_BOOM (محقون في التيست)'); };
+// ١ يناير ٢٠٢٧: نقطة النداء الفعلية من invoices.js هي dwell.feeInvoiceLine (بعد بوابة الاعتماد) — الحقن عليها
+const origIL = DW.feeInvoiceLine;
+DW.feeInvoiceLine = () => { throw new Error('DWELL_CALC_BOOM (محقون في التيست)'); };
 let thrown = null, silent = null;
-try { silent = IV.linesFor(o); } catch (e) { thrown = e; } finally { DW.invoiceLines = origIL; }
+try { silent = IV.linesFor(o); } catch (e) { thrown = e; } finally { DW.feeInvoiceLine = origIL; }
 
 t.ok(silent === null, 'فشل حساب العطلة مارجّعش فاتورة ناقصة في السكوت', JSON.stringify(silent && silent.lines));
 t.ok(thrown !== null, 'فشل حساب العطلة بيرمي خطأ (مش null صامت)', '');
@@ -55,5 +59,5 @@ t.ok(/code: e\.invoice_no \? 'INVOICE_EXISTS' : \(e\.code \|\| undefined\)/.test
 
 // ---------- ٧) بعد الرجوع: السطر رجع مكانه (الفشل هو اللي منع، مش التغيير) ----------
 const again = IV.linesFor(o);
-t.ok((again.lines || []).filter((l) => l.unit === 'يوم' && /عطلة/.test(String(l.description))).length === 1, 'بعد شيل الحقن: سطر العطلة رجع زي ما كان', JSON.stringify(again.lines));
+t.ok((again.lines || []).filter((l) => /عطلة/.test(String(l.description))).length === 1, 'بعد شيل الحقن: سطر العطلة رجع زي ما كان', JSON.stringify(again.lines));
 t.done();

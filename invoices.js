@@ -507,7 +507,10 @@ function linesFor(o) {
   }
   // العطلة القديمة (c_det) بتتحاسب بس لو المفتاح مفتوح **و**النقلة على النظام القديم — غير كده بتتشال من الفاتورة
   const _useOldDet = dwellInvoiceOn() && dwellSystemOf(o) !== 'dwell_fee';
-  if (_useOldDet && !(Array.isArray(o.cp_components) && o.cp_components.length)) push('عطلة', null, null, null, N(o.c_det));
+  // DWELL-LEGACY-LINE-KEPT (١ يناير ٢٠٢٧): سطر العطلة القديم (c_det) مايدخلش وعاء إعادة بناء السطور هنا،
+  // لأن إعادة البناء بتحوّل الفاتورة لسطر «قيمة النقل» واحد فيبلع سطر العطلة (كان بيختفي من مستند رايح للعميل).
+  // بيضاف تحت بعد إعادة البناء، زي سطر dwell_fee بالظبط — قرار main ٣١ ديسمبر: «النقلة القديمة تفضل بسطرها اللي اتسجل وقتها».
+  const _oldDetAmt = (_useOldDet && !(Array.isArray(o.cp_components) && o.cp_components.length)) ? r2(N(o.c_det)) : 0;
   // commission_part علامة على السطر بتخلّي ضريبة ETA تتوزّع على نفس المبلغ بالظبط (شوف etaLinesFromInvoiceLines).
   if (_commFold > 0) {
     const _fl0 = out.find(x => /^(نولون النقل|قيمة النقل المتفق عليها|قيمة النقل)/.test(String(x.description || '')));
@@ -542,7 +545,7 @@ function linesFor(o) {
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
   const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'invoices.js:543' }); return 0; } })();
   // القسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر) — بيتضاف للوعاء قبل الضريبة، ومش سطر منفصل
-  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))) + _prem);
+  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? _oldDetAmt : N(o.c_det))) + _prem);
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
   let subtotal = sub0;
@@ -551,6 +554,8 @@ function linesFor(o) {
   }
   // سطر العطلة الوحيد (لو المفتاح مفتوح) — بعد أي إعادة بناء للسطور عشان مايتشالش
   { const _dl = dwellInvoiceLine(o); if (_dl) { lines = lines.concat([_dl]); subtotal = r2(subtotal + _dl.line_total); } }
+  // سطر العطلة القديم (c_det) — بعد إعادة البناء عشان مايتبلعش في «قيمة النقل»
+  if (_oldDetAmt > 0) { lines = lines.concat([{ description: 'عطلة', description_en: null, qty: null, unit: null, unit_price: null, line_total: _oldDetAmt }]); subtotal = r2(subtotal + _oldDetAmt); }
   // EXPENSES-ON-INVOICE: مصاريف الطلب اللي على العميل — سطر لكل نوع، والعلامة طول ما المبلغ مش متأكد
   for (const _e of customerExpenses(o)) {
     const _amt = r2(N(_e.amount));
