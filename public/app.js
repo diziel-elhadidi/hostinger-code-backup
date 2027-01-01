@@ -13881,8 +13881,13 @@ async function contractForm(kind) {
     b.start_date = sd.value || '';
     b.end_date = ed.value || '';
     // UNRECOGNIZED-TRUCK-TYPE-SILENT-IGNORE: نوع مش من القايمة = رفض صريح قبل ما السيرفر يترفض بصمت
-    if (!String(b.truck_type || '').trim()) { err.textContent = 'اختار نوع الشاحنات — إجباري.'; toast(err.textContent, true); return; }
-    if (!_ttList.includes(String(b.truck_type))) { err.textContent = trf('النوع «{t}» مش معروف — الأنواع المتاحة: {l}', { t: b.truck_type, l: _ttList.join(' · ') }); toast(err.textContent, true); return; }
+    // OPEN-CONTRACT-NO-TRUCK-TYPE-FIELD (٢ يناير ٢٠٢٧، عيب محمد): الفاليديشن المشترك كان بيطلب «نوع الشاحنات»
+    //   في «عقد مفتوح» كمان — والفورم ده مش بيرندره أصلًا (٥ selects بس: الوحدة · مواصفات الشاحنة · السداد ·
+    //   ميعاد الدفع · التأمين) ⇒ العقد المفتوح كان **مستحيل يتبعت**. الحقل مطلوب على «طلبات متعددة» بس
+    //   (اللي بيرندره)، والسيرفر كمان مش بيطلبه للعقد (portal.js: بيتحقق منه لو اتبعت بس).
+    if (isOpen && !String(b.truck_type || '').trim()) { err.textContent = 'اختار نوع الشاحنات — إجباري.'; toast(err.textContent, true); return; }
+    if (isOpen && !_ttList.includes(String(b.truck_type))) { err.textContent = trf('النوع «{t}» مش معروف — الأنواع المتاحة: {l}', { t: b.truck_type, l: _ttList.join(' · ') }); toast(err.textContent, true); return; }
+    if (!isOpen) delete b.truck_type;
     if (!ptC.value) { err.textContent = 'حدد ميعاد الدفع'; return; }
     b.pay_terms = ptC.value; b.advance_pct = ptC.value === 'advance' ? Math.trunc(Number(advC.value) || 0) : 0;
     if (ptC.value === 'advance' && !(b.advance_pct >= 1 && b.advance_pct <= 99)) { err.textContent = 'نسبة المقدم من ١ إلى ٩٩'; return; }
