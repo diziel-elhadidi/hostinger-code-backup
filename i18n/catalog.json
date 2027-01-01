@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94437,
+   "ui": 94448,
    "enum": 1
   },
   "counts": {
-   "total": 20103,
+   "total": 20114,
    "error": 2099,
-   "ui": 17586,
+   "ui": 17597,
    "enum": 181
   }
  },
@@ -100671,6 +100671,61 @@
   "ui.94436": {
    "ar": "{n} على الخريطة. اضغط على الشاحنة للتفاصيل.",
    "en": "{n} on the map. Tap the truck for details.",
+   "src": "ui"
+  },
+  "ui.94437": {
+   "ar": "إصدار {v}",
+   "en": "Issue {v}",
+   "src": "ui"
+  },
+  "ui.94438": {
+   "ar": "كود التحقق {c}",
+   "en": "Verification code {c}",
+   "src": "ui"
+  },
+  "ui.94439": {
+   "ar": "نسخة {v}",
+   "en": "Copy {v}",
+   "src": "ui"
+  },
+  "ui.94440": {
+   "ar": "(جزء من {total})",
+   "en": "(part of {total})",
+   "src": "ui"
+  },
+  "ui.94441": {
+   "ar": "المبلغ أكبر من المتبقي ({amt}) — عدّل المبلغ.",
+   "en": "The amount is more than the remaining ({amt}) — adjust the amount.",
+   "src": "ui"
+  },
+  "ui.94442": {
+   "ar": "مرجع {r}",
+   "en": "Reference {r}",
+   "src": "ui"
+  },
+  "ui.94443": {
+   "ar": "سبب الرفض: {why}",
+   "en": "Rejection reason: {why}",
+   "src": "ui"
+  },
+  "ui.94444": {
+   "ar": "{n} شهر",
+   "en": "{n} months",
+   "src": "ui"
+  },
+  "ui.94445": {
+   "ar": "طريقة الدفع المحفوظة ({m}) مش متاحة لحسابك دلوقتي.",
+   "en": "The saved payment method ({m}) is not available on your account right now.",
+   "src": "ui"
+  },
+  "ui.94446": {
+   "ar": "بوليصة {no}",
+   "en": "Waybill {no}",
+   "src": "ui"
+  },
+  "ui.94447": {
+   "ar": "بوليصة الشحن {no}",
+   "en": "Waybill {no}",
    "src": "ui"
   }
  }

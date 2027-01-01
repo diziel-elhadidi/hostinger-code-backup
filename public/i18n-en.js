@@ -19908,5 +19908,16 @@ window.I18N_EN={
   "فيه {n} رحلات مستنية موافقتك على السيارة.":"{n} trips are waiting for your truck approval.",
   "عرض المزيد ({n} فاضل)":"Show more ({n} remaining)",
   "آخر تحديث {t}":"Last update {t}",
-  "{n} على الخريطة. اضغط على الشاحنة للتفاصيل.":"{n} on the map. Tap the truck for details."
+  "{n} على الخريطة. اضغط على الشاحنة للتفاصيل.":"{n} on the map. Tap the truck for details.",
+  "إصدار {v}":"Issue {v}",
+  "كود التحقق {c}":"Verification code {c}",
+  "نسخة {v}":"Copy {v}",
+  "(جزء من {total})":"(part of {total})",
+  "المبلغ أكبر من المتبقي ({amt}) — عدّل المبلغ.":"The amount is more than the remaining ({amt}) — adjust the amount.",
+  "مرجع {r}":"Reference {r}",
+  "سبب الرفض: {why}":"Rejection reason: {why}",
+  "{n} شهر":"{n} months",
+  "طريقة الدفع المحفوظة ({m}) مش متاحة لحسابك دلوقتي.":"The saved payment method ({m}) is not available on your account right now.",
+  "بوليصة {no}":"Waybill {no}",
+  "بوليصة الشحن {no}":"Waybill {no}"
 };
