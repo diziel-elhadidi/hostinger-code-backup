@@ -299,7 +299,13 @@ function assert(o) {
       e.status = 403; e.code = 'DOCS_GATE_BLOCKED'; e.docs = _docs; e.license = r;
       throw e;
     }
-    const e = new Error('النقلة لن تُفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/عربية تانية.');
+    // DRIVER-SWAP-BLOCKED-BY-TRUCK-INSURANCE (١ يناير ٢٠٢٧): الرسالة كانت بتقول «اختار عربية تانية»
+    // وفورم النقلة مفيهوش حقل عربية أصلًا — رسالة بتطلب فعل مش متاح. بقت بتسمّي العربية والمسار الصح.
+    const _tk = String((o && o.truck) || '').trim();
+    const _way = _tk
+      ? ' — سجّل/جدّد تأمين العربية ' + _tk + ' من ملف العربية «' + _tk + '» في شاشة الأسطول، وبعدها احفظ الإسناد تاني.'
+      : ' — سجّل تأمين العربية من ملف العربية في شاشة الأسطول، وبعدها احفظ الإسناد تاني.';
+    const e = new Error('النقلة لن تُفتح: ' + r.issues.map((x) => x.msg).join(' · ') + _way);
     e.status = 400; e.license = r; throw e;
   }
   return r;

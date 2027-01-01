@@ -589,7 +589,9 @@ function computeAll(opts) {
     o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;
     // OPS-WEIGHT-DIFF-SIGN: موجب = نقص في التفريغ (عجز) · سالب = زيادة وزن عند التفريغ.
     // وفرق أكبر من نص وزن التحميل (وبحد أدنى ٥ طن) = أرقام مش منطقية (١٥ تحميل / ٤٥ تفريغ) — بتوقف الفواتير لحد المراجعة.
-    o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5, 0.5 * Math.abs(N(o.load_weight) || 0)));   // قيمة ليست رقمًا (تاريخ/نص) = غير متسجل، لا عجز
+    // WEIGHT-IMPLAUSIBLE-THRESHOLD (قرار محمد ١ يناير ٢٠٢٧): العمود بالكيلو، فالعتبة الدنيا ٥٠٠٠ كجم (٥ طن)
+    //   بدل ٥ (اللي كانت ٥ كجم بالغلط) — العتبة كانت بتخفّف كشف الأرقام غير المنطقية ١٠٠٠ مرة.
+    o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5000, 0.5 * Math.abs(N(o.load_weight) || 0)));   // قيمة ليست رقمًا (تاريخ/نص) = غير متسجل، لا عجز
     // مطابقة كمية التحميل مع التفريغ (قرار محمد ٩ ديسمبر ٢٠٢٦): الحالة دي بتمنع قفل النقلة وإصدار الفاتورة لحد ما التأكيد والموافقة يتحسموا
     // الوزنين متسجلين والفرق خارج السماح ومحدش طلب تأكيد: برضه معلّقة (وإلا القفل والفاتورة بيعدّوا)
     const wTol = N(o.weigh_tol) > 0 ? N(o.weigh_tol) : N(of_ && of_.weigh_tol) > 0 ? N(of_.weigh_tol) : 0.003;

@@ -103,6 +103,9 @@ const COOKIE = H.sess(admin);
 
   // ============================ UJ-CAP-7: حجز العربية ============================
   H.T.item = 'UJ-CAP-7 (٢٧٧)';
+  const pre = await call('GET', '/api/capacity/routes?month=' + MONTH + '&date=' + addD(1), { cookie: COOKIE });
+  const cairoPre = ((pre.json && pre.json.routes) || []).find((x) => x.route === 'القاهرة → الإسكندرية');
+  ok('قبل الحجز: المتاح على الخط = ١ (EV-T1 عليها نقلة تبدأ نفس اليوم)', cairoPre && cairoPre.supply === 1, cairoPre && JSON.stringify({ supply: cairoPre.supply }));
   const rv = await call('POST', '/api/capacity/reservations', { cookie: COOKIE, body: { truck: 'EV-T2', route: 'القاهرة → الإسكندرية', from_date: addD(1), to_date: addD(2), note: 'نقلة متعاقد عليها' } });
   ok('حجز عربية متاحة قبل النقلة', rv.status === 200 && rv.json && rv.json.ok === true, rv.status + ' ' + rv.body.slice(0, 160));
   ok('كود الحجز = RS-001', rv.json && rv.json.code === 'RS-001', rv.json && rv.json.code);
@@ -110,15 +113,34 @@ const COOKIE = H.sess(admin);
   ok('حجز متعارض مرفوض (٤٠٠)', dup.status === 400 && /محجوزة بالفعل/.test(dup.body), dup.status + ' ' + dup.body.slice(0, 160));
   const busyTruck = await call('POST', '/api/capacity/reservations', { cookie: COOKIE, body: { truck: 'EV-T1', from_date: MONTH + '-02', to_date: MONTH + '-02' } });
   ok('حجز عربية عليها نقلة مرفوض', busyTruck.status === 400 && /عليها نقلة/.test(busyTruck.body), busyTruck.status + ' ' + busyTruck.body.slice(0, 160));
-  // الحجز لازم ينقص المتاح على الخط فعلاً
+  // الحجز لازم ينقص المتاح على الخط فعلاً — خصم واحد بالظبط.
+  // CAP-7-ONE-BOOKING-ONE-DEDUCTION (١ يناير ٢٠٢٧): التوقّع القديم هنا (بعد الحجز = ١ وبعد الإلغاء = ٢)
+  // كان مبني على إن المتاح قبل الحجز = ٢ على تاريخ addD(1). القياس بيقول المتاح قبل الحجز = ١،
+  // والسبب إن EV-T1 عليها نقلة (EV-OP1) بتبدأ نفس اليوم addD(1) ⇒ هي مش متاحة أصلاً.
+  // فالأرقام الصح: ١ قبل ⇒ ٠ بعد الحجز ⇒ ١ بعد الإلغاء. والخصم واحد مش اتنين.
   const r2 = await call('GET', '/api/capacity/routes?month=' + MONTH + '&date=' + addD(1), { cookie: COOKIE });
   const cairo2 = ((r2.json && r2.json.routes) || []).find((x) => x.route === 'القاهرة → الإسكندرية');
-  ok('بعد الحجز: المتاح على الخط بقى ١', cairo2 && cairo2.supply === 1, cairo2 && JSON.stringify({ supply: cairo2.supply }));
+  ok('بعد الحجز: المتاح على الخط بقى ٠ (خصم واحد بالظبط)', cairo2 && cairo2.supply === 0, cairo2 && JSON.stringify({ supply: cairo2.supply }));
   const cx = await call('POST', '/api/capacity/reservations/RS-001', { cookie: COOKIE, body: { status: 'ملغي' } });
   ok('إلغاء الحجز', cx.status === 200 && cx.json && cx.json.status === 'ملغي', cx.status + ' ' + cx.body.slice(0, 120));
   const r3 = await call('GET', '/api/capacity/routes?month=' + MONTH + '&date=' + addD(1), { cookie: COOKIE });
   const cairo3 = ((r3.json && r3.json.routes) || []).find((x) => x.route === 'القاهرة → الإسكندرية');
-  ok('بعد الإلغاء: العربية رجعت (٢)', cairo3 && cairo3.supply === 2, cairo3 && JSON.stringify({ supply: cairo3.supply }));
+  ok('بعد الإلغاء: العربية رجعت (١)', cairo3 && cairo3.supply === 1, cairo3 && JSON.stringify({ supply: cairo3.supply }));
+
+  // فحص صريح للقاعدة على يوم مفيش فيه نقلة: ٢ متاحين ⇒ حجز واحد ⇒ ١ ⇒ إلغاء ⇒ ٢
+  const freeDay = addD(3);
+  const pre2 = await call('GET', '/api/capacity/routes?month=' + MONTH + '&date=' + freeDay, { cookie: COOKIE });
+  const cFree = ((pre2.json && pre2.json.routes) || []).find((x) => x.route === 'القاهرة → الإسكندرية');
+  ok('يوم مفيش فيه نقلات: المتاح = ٢', cFree && cFree.supply === 2, cFree && JSON.stringify({ supply: cFree.supply }));
+  const rv2 = await call('POST', '/api/capacity/reservations', { cookie: COOKIE, body: { truck: 'EV-T2', route: 'القاهرة → الإسكندرية', from_date: freeDay, to_date: freeDay, note: 'فحص خصم واحد' } });
+  ok('حجز تاني على اليوم الفاضي', rv2.status === 200 && rv2.json && rv2.json.ok === true, rv2.status + ' ' + rv2.body.slice(0, 120));
+  const mid = await call('GET', '/api/capacity/routes?month=' + MONTH + '&date=' + freeDay, { cookie: COOKIE });
+  const cMid = ((mid.json && mid.json.routes) || []).find((x) => x.route === 'القاهرة → الإسكندرية');
+  ok('حجز واحد = خصم واحد (٢ ⇒ ١)', cMid && cMid.supply === 1, cMid && JSON.stringify({ supply: cMid.supply }));
+  const cx2 = await call('POST', '/api/capacity/reservations/' + (rv2.json && rv2.json.code), { cookie: COOKIE, body: { status: 'ملغي' } });
+  const after2 = await call('GET', '/api/capacity/routes?month=' + MONTH + '&date=' + freeDay, { cookie: COOKIE });
+  const cAfter = ((after2.json && after2.json.routes) || []).find((x) => x.route === 'القاهرة → الإسكندرية');
+  ok('إلغاء الحجز يرجّع العربية (١ ⇒ ٢)', cx2.status === 200 && cAfter && cAfter.supply === 2, cAfter && JSON.stringify({ supply: cAfter.supply }));
 
   // ---------- بعد الإصلاح: قراءة العربيات من الجدول الحقيقي ----------
   H.T.item = 'اصلاح الجذر';
