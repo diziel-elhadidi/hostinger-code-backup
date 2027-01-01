@@ -13611,6 +13611,28 @@ function portalTripActions(s) {
 // UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): شاشة موافقة الإقفال للعميل.
 // قبل كده العميل كان بيشوف «تم التسليم» وبس: مفيش بنود إقفال ولا فرق ولا مستندات، والراوت موجود من غير واجهة بتناديه.
 // UJ-CLOSE-05-1-FACTS: الحقائق الخمسة اللي العميل محتاجها قبل ما يوافق — واللي مش موجود يبان «غير متاح» مش فاضي.
+// WEIGHT-SHOWN-AS-TONS-ON-CLIENT: عرض الوزن بوحدته الصح (كيلو مخزّن · طن للقارئ)
+function wKg(v) { const n = Number(v); return isFinite(n) ? n : null; }
+function wDisp(v) {
+  const n = wKg(v); if (n == null) return null;
+  // المخزّن كيلو (15000 = ١٥ طن). بنعرض الوحدة الصح، وبنسيب مكافئ الطن في قوسين لما الرقم يستاهل.
+  if (n >= 1000) return trf('{n} كجم ({t} طن)', { n: fmtNum(n), t: fmtNum(Math.round(n / 10) / 100) });
+  return trf('{n} كجم', { n: fmtNum(n) });
+}
+// PRICE-BASIS-MAX-AGREED-ACTUAL (قرار محمد ٢ يناير ٢٠٢٧): أساس الحساب = الأعلى من المتفق والفعلي.
+// بنعرض أيهما اتخذناه وليه — القيمة بالطن في الحالتين.
+function wBasisLine(s) {
+  try {
+    const agreed = s.tons != null ? Number(s.tons) : (s.qty_plan != null ? Number(s.qty_plan) : null);
+    const l = wKg(s.load_weight), u = wKg(s.unload_weight);
+    const actualKg = (u != null && u > 0) ? u : l;
+    const actual = actualKg == null ? null : (actualKg >= 100 ? Math.round(actualKg / 10) / 100 : actualKg);
+    if (agreed == null || actual == null || !(agreed > 0) || !(actual > 0)) return null;
+    return actual > agreed
+      ? trf('الفعلي {a} طن (أعلى من المتفق {b} طن)', { a: fmtNum(actual), b: fmtNum(agreed) })
+      : trf('المتفق {a} طن (أعلى من الفعلي {b} طن)', { a: fmtNum(agreed), b: fmtNum(actual) });
+  } catch (e) { return null; }
+}
 function closeFacts(c, s, mny) {
   const d = c.diff || {};
   const val = (v, f) => (v == null || v === '') ? 'غير متاح' : (f ? f(v) : String(v));
@@ -13701,9 +13723,16 @@ async function portalShipment(code) {
       s.has_custody === 'نعم' ? row('العهد على الرحلة', s.custody_amount != null ? pMoney(s.custody_amount, s.currency) : (s.custody_hint != null ? pMoney(s.custody_hint, s.currency) : 'نعم')) : null,
       (s.custody_confirms && s.custody_confirms.length) ? row('تأكيدات السائق للعهدة', s.custody_confirms.map(c => c.stage).join(' ← ')) : null,
       row('البوليصة الإلكترونية', s.waybill_status || 'مش صادرة'), s.need_waybill === 'نعم' ? row('البوليصة الورقية (العميل طالب نسخة)', s.paper_waybill_status || 'مطلوبة') : null,
-      s.load_weight != null ? row('وزن التحميل', `${fmtNum(s.load_weight)} طن`) : null,
-      s.unload_weight != null ? row('وزن التفريغ', `${fmtNum(s.unload_weight)} طن`) : null,
-      (s.weight_diff != null && s.weight_diff > 0) ? row('عجز الوزن', `${fmtNum(s.weight_diff)} طن`) : null)),
+      // WEIGHT-SHOWN-AS-TONS-ON-CLIENT (٢ يناير ٢٠٢٧): القيمة المخزّنة في تذكرة الميزان **كيلوجرام**
+      //   (15000 = ١٥ طن، و14980 = ١٤٫٩٨ طن — نفس اللي بيظهر في حساب الرحلة والفاتورة) والتسمية كانت
+      //   «طن» — فـ15000 كانت بتتقري «15,000 طن». الوحدة بقت صح، ومكافئ الطن في قوسين للتوضيح.
+      //   من غير ما نغيّر أي قيمة مخزّنة — العرض بس.
+      s.load_weight != null ? row('وزن التحميل', wDisp(s.load_weight)) : null,
+      s.unload_weight != null ? row('وزن التفريغ', wDisp(s.unload_weight)) : null,
+      (s.weight_diff != null && s.weight_diff > 0) ? row('عجز الوزن', wDisp(s.weight_diff)) : null,
+      // PRICE-BASIS-MAX-AGREED-ACTUAL (قرار محمد ٢ يناير ٢٠٢٧): أساس الحساب = الأعلى من المتفق والفعلي —
+      //   بنقول أيهما اتاخد وليه، مش رقمين بلا معنى.
+      wBasisLine(s) ? row('أساس حساب الوزن', wBasisLine(s)) : null)),
     s.det ? h('div', { class: 'panel' }, h('h4', {}, 'العطلات (أيام تعطيل السيارة)'), detParty(s.det, s.currency), s.det.status === 'معتمدة' ? h('div', { class: 'info', style: 'margin-top:8px' }, row('أيام الانتظار في التحميل', fmtNum(s.det.load_days || 0)), row('أيام الانتظار في التعتيق', fmtNum(s.det.unload_days || 0)), row('أيام العطلة المحتسبة', fmtNum(s.det.days || 0)), s.det.amount != null ? row('قيمة العطلة', pMoney(s.det.amount, s.currency)) : null) : h('div', { class: 'muted', style: 'margin-top:6px' }, 'لا توجد عطلات معتمدة على هذه الرحلة.')) : null,
     s.rent ? h('div', { class: 'panel' }, h('h4', {}, 'فواتير الإيجار'), s.rent.bills.length ? h('table', { class: 'mini brk' }, h('thead', {}, h('tr', {}, ['رقم الفاتورة', 'الفترة', 'الكمية', ...(s.rent.bills.some(b => b.amount != null) ? ['المبلغ'] : [])].map(x => h('th', {}, x)))), h('tbody', {}, s.rent.bills.map(b => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, b.code), h('td', {}, rentPeriod(b)), h('td', { class: 'num' }, `${fmtNum(b.qty)} ${tr(s.rent.unit)}`), b.amount != null ? h('td', { class: 'num' }, pMoney(b.amount, s.currency)) : null)))) : h('div', { class: 'muted' }, 'لا توجد فواتير إيجار معتمدة على هذه الرحلة بعد.')) : null,
     s.breakdown ? h('div', { class: 'panel' }, h('h4', {}, 'حساب الرحلة'), h('table', { class: 'mini brk' }, h('tbody', {}, s.breakdown.map(x => h('tr', { class: x.k === 'sum' ? 'sum' : '', style: 'cursor:default' }, h('td', {}, x.l), h('td', { class: 'num' }, x.k === 'num' ? fmtNum(x.v) : pMoney(x.v, s.currency)))))), h('div', { style: 'margin-top:8px' }, h('span', { class: 'badge' }, s.pay_status)), s.commission ? h('div', { class: 'det-line', style: 'margin-top:10px' }, h('b', {}, 'مصاريف إدارية (حساب بعملتها)'), h('span', {}, 'المستحق: ', h('b', {}, pMoney(s.commission.invoiced, s.commission.currency))), h('span', {}, 'المدفوع: ', h('b', {}, pMoney(s.commission.paid, s.commission.currency))), h('span', {}, 'المتبقي: ', h('b', {}, pMoney(s.commission.remaining, s.commission.currency)))) : null) : 'price' in s ? h('div', { class: 'panel muted' }, 'حساب الرحلة هيظهر هنا بعد تسجيل النولون.') : null,
