@@ -145,12 +145,33 @@ function prepaidOn() {
   } catch (e) { return false; }
 }
 
-// إجمالي الدفعات المقدمة المعتمدة (إيصالات بلا نقلة) — قراءة فقط من payment_receipts
+// إجمالي الدفعات المقدمة المعتمدة (بلا نقلة) — قراءة من **ledger** (قرار main ١ يناير ٢٠٢٧).
+// COLLECTED-TWO-SOURCES: كانت بتقرا payment_receipts، وبوابة التحميل (paygate.paidFor) بتقرا ledger
+//   ⇒ نفس الفلوس بتتحسب في بوابة ومش بتتحسب في التانية. المصدر الواحد بقى ledger.
+//   الاعتماد في paymentreceipts.approve() بيكتب صف ledger بنوع «تحصيل من عميل» وحالة «معتمد»
+//   (paymentreceipts.js:244) — فمفيش حاجة بتضيع بالتحويل، واللي بلا نقلة بيفضل بلا نقلة.
 function prepaidOf(clientCode) {
   try {
     const D = require('./db');
-    const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM payment_receipts WHERE client_id=? AND status='approved' AND (operation IS NULL OR operation='')").get(String(clientCode || ''));
-    return r ? Number(r.s) || 0 : 0;
+    const { ST } = require('./statuses');   // نفس مصدر paygate (GATES-KEYED-ON-FREE-TEXT)
+    const SK = require('./statuskeys');
+    const code = String(clientCode || '');
+    let rows = [];
+    try {
+      rows = D.db.prepare("SELECT net, currency, type, review, void, operation FROM ledger WHERE party=?").all(code);
+    } catch (e) {
+      // fallback للتشغيل القديم: لو جدول ledger مش موجود/مقروء، منرجعش صفر بصمت — بنرمي للمنادي
+      require('./gatefail').throwGate('credit-gate.prepaidOf', e, { client: code });
+    }
+    let s = 0;
+    for (const r of rows) {
+      if (String(r.type || '') !== String(ST.LEDGER_CLIENT_COLLECT)) continue;
+      if (String(r.void || '').trim() === String(ST.YES)) continue;
+      if (SK.resolveStatusKey(r.review).key !== 'approved') continue;
+      if (String(r.operation || '').trim() !== '') continue;   // مربوط بنقلة ⇒ مش رصيد دائن
+      s += Number(r.net) || 0;
+    }
+    return r2(s);
   } catch (e) { return 0; }
 }
 
