@@ -81,6 +81,24 @@ function assertNoConflict(u, partyCode) {
   return true;
 }
 
+// CONFLICT-GUARD-WIRED (١ يناير ٢٠٢٧، أمر main): `assertNoConflict` كانت معرّفة ومصدّرة و**صفر نداء** —
+// الحارس اللي التعليق في server.js:3125 بيسميه «حارس الاعتماد» كان مش بيحرس حاجة: أي حد عنده إفصاح
+// تعارض ساري على طرف كان يقدر يعتمده.
+//   الوضع الحالي **تسجيل مش منع**: الاعتماد بيكمل، وبيتكتب في التدقيق `conflict_would_block` باسم
+//   الشخص والطرف ومسار الاعتماد. السبب: التوصيل في وضع منع بيغيّر سلوك الاعتماد لناس عندهم إفصاح
+//   مسجّل (وممكن يمنع المالك نفسه) — فالمنع قرار محمد بعد ما يشوف الأرقام.
+//   التحويل لمنع = سطر واحد: بدّل noteIfConflict بـassertNoConflict.
+function noteIfConflict(u, partyCode, where) {
+  try {
+    const who = (u && u.username) || '';
+    const party = String(partyCode || '').trim();
+    if (!who || !party) return false;
+    if (!hasConflict(who, party)) return false;
+    try { require('./db').audit(who, 'conflict_would_block', 'parties', party, { where: String(where || ''), would_block: true }); } catch (e) { }
+    return true;
+  } catch (e) { return false; }
+}
+
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'conflicts') return false;
@@ -97,4 +115,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, list, rows, declare, clear, hasConflict, assertNoConflict, route, KINDS };
+module.exports = { ensure, list, rows, declare, clear, hasConflict, assertNoConflict, noteIfConflict, route, KINDS };
