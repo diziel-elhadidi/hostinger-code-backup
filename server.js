@@ -2579,6 +2579,8 @@ async function apiInner(req, res, url) {
       const r = await CO.request(b.email, { ip });
       if (r.status === 400) throw new HttpErr(400, 'اكتب بريدًا إلكترونيًا صحيحًا');
       if (r.status === 429) throw new HttpErr(429, 'طلبت كودًا كتير على البريد ده — جرّب بعد ساعة');
+      // 2027-01-01 (قرار محمد عبر main): الرد يفضل عام بالحرف — التشخيص من سجل التدقيق مش من الرد
+      try { D.audit('client_otp', r.sent ? 'otp_send_ok' : 'otp_send_failed', 'users', CO.norm(b.email), { reason: r.reason || null, ip: ip }); } catch (e) {}
       return send(res, 200, { ok: true, sent: true, ttl_seconds: 300, message: 'لو البريد ده مسجل عندنا هيوصلك كود من 6 أرقام صالح 5 دقايق. لو ما وصلكش، اتأكد من البريد أو كلّم الشركة.' }), true;
     }
     const r = CO.verify(b.email, b.code, { ip });
