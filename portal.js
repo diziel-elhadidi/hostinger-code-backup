@@ -310,7 +310,9 @@ const PORTAL_FIELDS_EDIT = new Set([
 ]);
 // ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
 // ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
+// DETENTION-NO-STORED-EXPLICITLY: det_declared مسموح من البوابة بس **مش** في قوايم pick —
+// prepare بيرمي أي حقل مش في meta، فالكتابة بتتم مباشرة على الصف (portal.js:3123).
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'det_declared', 'code', 'draft', 'photos', 'note', 'expenses', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
 // DEF-039 (٣١ ديسمبر ٢٠٢٦): إقرار التأمين (FM-12) كان بيترفض ٤٠٠ «حقل غير معروف» عند بوابة حقول الطلب،
 // ثم — لو عدّى — الفلتر تحت بيمسحه قبل ما يوصل لـpersistOnOffer في السطر ٢٨٩٨. يعني إفصاح التأمين
 // ماكانش ممكن يتسجل من البوابة أبدًا. الحقل مسموح للعميل ومحتواه بيتحقق في reqsteps.validateInsurance.
@@ -2965,6 +2967,13 @@ async function route(ctx) {
           else if (_yes.includes(_d)) { b.det_declared = 'نعم'; b.det_on = 'التحميل والتعتيق'; }
           else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.');
           else { b.det_declared = 'نعم'; b.det_on = _d; } }
+        // DETENTION-NO-STORED-EXPLICITLY: الشاشة (public/app.js:15093) مابتبعتش det_on خالص لما العميل يختار
+        // «لا» في التحميل والتفريغ — الحقل بيغيب، وغيابه هو نفس «مختارش». فالبوابة بتقبل القرار صريح كمان:
+        // det_declared='لا' من غير det_on معناها «العميل قال مفيش عطلة» — مش «محدش سأل».
+        if (b.det_declared != null) { const _dd = String(b.det_declared).trim();
+          if (['لا', 'لا توجد', '0', 'false', 'off', 'no'].includes(_dd)) b.det_declared = 'لا';
+          else if (['نعم', '1', 'true', 'on', 'yes'].includes(_dd)) b.det_declared = 'نعم';
+          else delete b.det_declared; }
         if (b.det_bearer != null) { const _bb = ({ client: 'العميل', company: 'الشركة', 'العميل': 'العميل', 'الشركة': 'الشركة' })[String(b.det_bearer).trim()]; if (!_bb) delete b.det_bearer; else b.det_bearer = _bb; }
         for (const _k of ['det_rate', 'det_free_load', 'det_free_unload']) { if (b[_k] == null || b[_k] === '') continue; const _n = Number(b[_k]); if (!Number.isFinite(_n) || _n < 0) delete b[_k]; else b[_k] = _n; }
         if (b.permit_req === require('./terms').T.REQUESTED && !(String(b.permit_type || '').trim() && String(b.permit_no || '').trim() && String(b.permit_exp || '').trim())) throw bad('التصريح مطلوب: اكتب نوع التصريح ورقمه وتاريخ صلاحيته.');

@@ -76,6 +76,13 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ب�
   ok(o3.det_declared === 'نعم' && !!o3.det_on, '٣) «نعم» متخزنة والقيمة زي الأول', JSON.stringify(o3));
 
 
+  // (٤) الشاشة الحالية (public/app.js:15093) مابتبعتش det_on خالص لما الاتنين «لا» — فالبوابة بتقبل القرار صريح
+  const r4 = await call('POST', '/api/portal/requests', tok, Object.assign({}, BASE, { cargo: 'بضاعة ٤', det_declared: 'لا' }));
+  const j4 = J(r4); const C4 = j4 && (j4.code || (j4.row && j4.row.code));
+  const o4 = C4 ? row(C4) : {};
+  ok(r4.status === 200 && o4.det_declared === 'لا', '٤) قرار صريح من غير det_on ⇒ «لا» متخزنة', { s: r4.status, e: j4 && j4.error, d: o4.det_declared });
+  ok(o4.det_on == null, '٤) وdet_on فاضلة NULL (مفيش عطلة بتتحسب)', o4.det_on);
+
   if (fail) { try { console.log('--- api-errors.log ---\n' + fs.readFileSync(path.join(DIR, 'api-errors.log'), 'utf8').trim().split('\n').slice(-4).join('\n')); } catch (e) { console.log('(مفيش لوج)'); } }
   console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
