@@ -40,10 +40,14 @@ function base(f) {
       const svc = +f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0;
       const cs = String(f.case_type || f.case || 'single') === 'consolidated' ? 'consolidated' : 'single';
       const s = PL.splitPrice(gross, cs, null, svc);
-      if (s && s.ok && +s.invoice > 0) return +s.invoice;
+      // M-436 (قرار محمد ١ يناير عبر main): الإداري بقى **جوّه** سعر العميل ⇒ الأساس = T + الخدمة.
+      //   كان `return +s.invoice` لوحده، فبعد ما الإداري دخل جوّه T الخدمة (٢٬٢٠٠) بقت برّه الأساس.
+      //   لسه نفس قرار ٢٥ ديسمبر «الأساس = إجمالي اللي العميل بيدفعه» — اللي اتغيّر إن الإداري مابيتزودش تاني.
+      if (s && s.ok && +s.invoice > 0) return +(+s.invoice + svc).toFixed(2);
     } catch (e) {}
   }
-  return gross;
+  // مفيش توزيع (سعر مالك مش مسجّل) ⇒ اللي العميل بيدفعه لسه السعر + الخدمة — مفيش إداري يتزود.
+  return +(+gross + (+f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0)).toFixed(2);
 }
 
 function schedule(f) {
