@@ -240,16 +240,7 @@ function clean(b, bad) {
   { const wf = b.weight_floor || {}; out.weight_floor = { on: wf.on === undefined ? true : !!wf.on, t1_tons: num(wf.t1_tons ?? 30, 'أرضية الوزن: الوزن الأول (طن)', 1, 200), t1_egp: num(wf.t1_egp ?? 0, 'أرضية الوزن: مبلغ الوزن الأول', 0, 1e7), t2_tons: num(wf.t2_tons ?? 50, 'أرضية الوزن: الوزن التاني (طن)', 1, 200), t2_egp: num(wf.t2_egp ?? 0, 'أرضية الوزن: مبلغ الوزن التاني', 0, 1e7), step_tons: num(wf.step_tons ?? 5, 'أرضية الوزن: كل كام طن', 1, 50), step_egp: num(wf.step_egp ?? 0, 'أرضية الوزن: الزيادة لكل خطوة', 0, 1e6) }; if (!(out.weight_floor.t2_tons > out.weight_floor.t1_tons)) throw bad('أرضية الوزن: الوزن الثاني يجب أن يكون أكبر من الأول'); }
   out.min_price = num(b.min_price ?? _defaultMinPrice(), 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ?? 0, 'التقريب', 0, 500); if (!ROUND_STEPS.includes(out.round_to)) throw bad('التقريب: اختر من القائمة');
 
-  // KM-FACTOR (قرار محمد ١ يناير ٢٠٢٧): معامل على سعر الكيلومتر — السعر = سعر كيلومتر النوع × المعامل،
-  // والأرضية بتتطبق بعد المعامل. افتراضي ١٫٠، ومربوط في شاشة التسعير زي باقي المعاملات.
-  out.km_factor = num(b.km_factor ?? cur0.km_factor ?? 1, 'معامل سعر الكيلومتر', 0.1, 10);
-  {   // سعر الكيلومتر لكل نوع عربية — settings.pricing.km_by_truck = { 'جامبو جاف': 38.6, 'تريلا مسطح': 93 }
-    const src = (b.km_by_truck && typeof b.km_by_truck === 'object' && !Array.isArray(b.km_by_truck)) ? b.km_by_truck
-      : ((cur0.km_by_truck && typeof cur0.km_by_truck === 'object') ? cur0.km_by_truck : {});
-    const map = {}; const keys = Object.keys(src).slice(0, 60);
-    for (const k of keys) { const name = String(k == null ? '' : k).trim().slice(0, 40); if (!name) continue; const v = +src[k]; if (Number.isFinite(v) && v > 0 && v <= 1e5) map[name] = r2(v); }
-    out.km_by_truck = map;
-  }  { const rg = b.rough || {}; out.rough = { on: rg.on !== false, pct: num(rg.pct ?? 15, 'زيادة الطريق الوعر %', 0, 100) }; }   // بند 543
+  { const rg = b.rough || {}; out.rough = { on: rg.on !== false, pct: num(rg.pct ?? 15, 'زيادة الطريق الوعر %', 0, 100) }; }   // بند 543
   out.spread = num(b.spread ?? _defaultSpread(), 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_factor ?? 1.25, 'معامل الطريق', 1, 2);
   const rs = Array.isArray(b.routes) ? b.routes : []; if (rs.length > 500) throw bad('المسافات المسجلة: 500 مسار بحد أقصى');
   out.routes = rs.map((r, i) => ({ from: txt(r.from, `المسار ${i + 1} (من)`, 40), to: txt(r.to, `المسار ${i + 1} (إلى)`, 40), km: num(r.km, `المسار ${i + 1} (كم)`, 1, 5000) }));
@@ -259,6 +250,16 @@ function clean(b, bad) {
   // ---- 2026-12-07: المحور / السياسة / التكلفة / الهامش / العملات ----
   // القاعدة: أي خانة ليست في الطلب تأخذ قيمتها الحالية (لا الافتراضي)، حتى لا تمسحها شاشة التسعير القديمة
   const cur0 = get(); const frac = (v, l, max) => { const n = num(v, l, 0, max); return n; };
+  // KM-FACTOR (قرار محمد ١ يناير ٢٠٢٧): معامل على سعر الكيلومتر — السعر = سعر كيلومتر النوع × المعامل،
+  // والأرضية بتتطبق بعد المعامل. افتراضي ١٫٠، ومربوط في شاشة التسعير زي باقي المعاملات.
+  out.km_factor = num(b.km_factor ?? cur0.km_factor ?? 1, 'معامل سعر الكيلومتر', 0.1, 10);
+  {   // سعر الكيلومتر لكل نوع عربية — settings.pricing.km_by_truck = { 'جامبو جاف': 38.6, 'تريلا مسطح': 93 }
+    const src = (b.km_by_truck && typeof b.km_by_truck === 'object' && !Array.isArray(b.km_by_truck)) ? b.km_by_truck
+      : ((cur0.km_by_truck && typeof cur0.km_by_truck === 'object') ? cur0.km_by_truck : {});
+    const map = {}; const keys = Object.keys(src).slice(0, 60);
+    for (const k of keys) { const name = String(k == null ? '' : k).trim().slice(0, 40); if (!name) continue; const v = +src[k]; if (Number.isFinite(v) && v > 0 && v <= 1e5) map[name] = r2(v); }
+    out.km_by_truck = map;
+  }
   const pol = b.policy || {};
   out.policy = {
     increase_pct: 'increase_pct' in pol ? frac(pol.increase_pct ?? 0, 'نسبة الزيادة العامة', 1) : ((cur0.policy || {}).increase_pct || 0),
