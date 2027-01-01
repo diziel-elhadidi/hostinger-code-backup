@@ -357,14 +357,14 @@ function acctArea(u) {
     // ok فيها supplier كمان: تطبيق الشريك بيبعت المنطقة دي للمالكين الحاليين — مانكسرش اللي شغال.
     if (k === 'owner') return { home: 'owner', ok: ['owner', 'supplier'] };
     return { home: k !== 'client' ? 'supplier' : 'client', ok: [k !== 'client' ? 'supplier' : 'client'] }; }
-  if (u.role === DR.ROLE) return { home: 'driver', ok: ['driver'] };
-  if (u.role === OB.ROLE) { const kk = OB.kindOfUser(u); const k = ['driver', 'agent', 'supplier', 'staff'].includes(kk) ? kk : 'client'; return { home: k, ok: k === 'agent' ? ['agent', 'supplier'] : k === 'staff' ? ['staff', 'agent'] : [k] }; }   // متقدّم الطلب: منطقته حسب نوع تسجيله؛ ومتقدّم الوكيل يقدر يشوف حالة طلبه من تطبيق الموردين
+  if (u.role === DR.ROLE) return { home: 'partner', ok: ['partner', 'driver'] };
+  if (u.role === OB.ROLE) { const kk = OB.kindOfUser(u); const k = ['driver', 'agent', 'supplier', 'staff'].includes(kk) ? kk : 'client'; return k === 'driver' ? { home: 'partner', ok: ['partner', 'driver'] } : { home: k, ok: k === 'agent' ? ['agent', 'supplier'] : k === 'staff' ? ['staff', 'agent'] : [k] }; }   // متقدّم الطلب: منطقته حسب نوع تسجيله؛ ومتقدّم الوكيل يقدر يشوف حالة طلبه من تطبيق الموردين
   if (u.role === AG.ROLE) return { home: 'agent', ok: ['agent', 'staff'] };
   // APP-AREA-MISMATCH-04 (١ يناير ٢٠٢٧): حساب دوره مش من أدوار التطبيقات الخارجية، لكن نوعه المعلن على الحساب
   //   (perms.kind) سائق/وكيل/مورد/عميل — كان بيتحسب «موظف» فياخد ٤٠٣ على تطبيقه الصح («app»:"staff").
   //   النوع المعلن بيحكم قبل السقوط لـstaff. حساب الموظف الحقيقي perms.kind فاضي ⇒ زي ما هو.
   const _k = OB.kindOfUser(u);
-  if (['driver', 'agent', 'supplier', 'client'].includes(_k)) return { home: _k, ok: _k === 'agent' ? ['agent', 'supplier'] : [_k] };
+  if (['driver', 'agent', 'supplier', 'client'].includes(_k)) return _k === 'driver' ? { home: 'partner', ok: ['partner', 'driver'] } : { home: _k, ok: _k === 'agent' ? ['agent', 'supplier'] : [_k] };
   return { home: 'staff', ok: ['staff', 'agent'] };
 }
 function wrongApp(req, u) {
