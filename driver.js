@@ -393,14 +393,22 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!o) return send(res, 200, { ok: true, code: null, stages: [] }), true;
       const need = { 7: 'جاري التنفيذ', 8: 'جاري التنفيذ', 10: 'تم التحميل', 12: 'في الطريق', 13: 'في الطريق' };
       const ra = D.db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code=?').get(o.code) || {};
+      // DRIVER-FIRST-STAGE-LOCKED-CIRCULAR (٢ يناير ٢٠٢٧): أحداث السواق بتتكتب في driver_stage_events بأسماء
+      //   (depart_load …) مش في op_stage_events، فـ`SGg.has` ماكانتش شايفاها ⇒ المرحلة تتسجل والسيرفر يرد ٢٠٠
+      //   والزرار اللي بعدها يفضل مقفول. الحكم بقى على المصدرين (نفس خريطة OFFICE_STAGE_OF).
+      const _evs = (() => { try { return new Set(D.db.prepare('SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code=?').all(o.code).map((r) => String(r.stage))); } catch (e) { return new Set(); } })();
+      const _doneBy = (n) => { if (SGg.has(o.code, n)) return true; try { const map = require('./driver-stage-events').OFFICE_STAGE_OF || {}; return Object.keys(map).some((k) => Number(map[k]) === Number(n) && _evs.has(k)); } catch (e) { return false; } };
       const out = SGg.DRIVER_STAGES.map((st) => {
         const label = SGg.DRIVER_LABELS[st] || SGg.NAMES[st];
-        const done = SGg.has(o.code, st);
+        const done = _doneBy(st);
         let why = '';
         if (!done) {
           if (o.client_ok && !require('./statuskeys').isApproved(o.client_ok)) why = 'الرحلة في انتظار موافقة العميل على الشاحنة.';
           else if (need[st] && String(o.status || '') !== need[st]) why = 'المرحلة دي بعد ما النقلة تبقى «' + need[st] + '».';
-          else if (!SGg.has(o.code, SGg.PREV[st])) why = 'لازم تسجّل «' + SGg.NAMES[SGg.PREV[st]] + '» الأول.';
+          else if (!_doneBy(SGg.PREV[st])) {   // DRIVER-FIRST-STAGE-LOCKED-CIRCULAR: مرحلة مكتبية = المكتب يسجلها، مش «سجّلها انت»
+            const _pv = SGg.PREV[st]; const _office = !SGg.DRIVER_STAGES.includes(_pv);
+            why = _office ? ('المرحلة «' + SGg.NAMES[_pv] + '» يسجلها المكتب — كلّم التشغيل قبل ما تسجّل «' + (SGg.DRIVER_LABELS[st] || SGg.NAMES[st]) + '».')
+              : ('لازم تسجّل «' + (SGg.DRIVER_LABELS[_pv] || SGg.NAMES[_pv]) + '» الأول.'); }
           if (!why) { try { const g = require('./stageguard').check(o.code, st, { mode: 'driver' }); if (!g.ok) why = String(g.why || 'شرط المرحلة ناقص.'); } catch (e) { } }
           if (!why && st === 8) { try { if (require('./compute').clientTotal(o) == null) why = 'سعر العميل غير محسوب على هذه الرحلة — التسعير لازم يتحدد الأول.'; } catch (e) { } }
           if (!why && st === 10) { try { const g2 = require('./custodyflow').gate(o.code); if (!g2.ok) why = 'شروط بوابة العهدة ناقصة: ' + (g2.blocked || []).join(' · '); } catch (e) { } }

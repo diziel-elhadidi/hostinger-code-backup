@@ -347,6 +347,24 @@ function handleStageEvent(db, body, opts) {
   );
 
   const deduped = ins && (ins.changes === 0);
+  // STAGE-EVENTS-MIRROR (٢ يناير ٢٠٢٧، قرار محمد: «موديل المكتب هو المرجع»): أحداث السواق كانت بتتكتب في
+  //   driver_stage_events بس، فـop_stage_events (اللي المكتب وstageguard بيقروا منه) مابيشوفهاش ⇒ المرحلة
+  //   تتسجل والسيرفر يرد ٢٠٠ والزرار اللي بعدها يفضل مقفول، وحالة النقلة مابتتقدمش أبدًا (فضلت «جاري التنفيذ»
+  //   بعد التحميل والتفريغ). المرآة دي بتكتب الحدث في op_stage_events بنفس rec() بتاعة المكتب، وبتقدم الحالة
+  //   لقدام بس (STATUS_OF) — مش بترجعها لورا أبدًا.
+  if (!deduped && kind === 'stage' && action === 'ok') {
+    try {
+      const SGm = require('./stages');
+      const office = OFFICE_STAGE_OF[stage];
+      if (office && !SGm.has(trip, office)) {
+        SGm.rec(trip, office, { user: opts.actor || 'system', role: 'driver', event_at: captured.toISOString(), reason: 'من تطبيق السواق (' + stage + ')' });
+        const to = SGm.STATUS_OF[office];
+        if (to) { const cur = db.prepare('SELECT status FROM operations WHERE code=?').get(trip) || {}; const rank = SGm.STATUS_STAGE || {};
+          if ((rank[to] || 0) >= (rank[String(cur.status || '')] || 0)) db.prepare('UPDATE operations SET status=? WHERE code=?').run(to, trip); }
+        try { require('./db').bump(); } catch (e2) { }
+      }
+    } catch (e3) { try { require('./auditfail').write({ action: 'stage_mirror_failed', entity: 'operations', entity_id: trip, detail: { stage: stage } }, e3); } catch (x) { } }
+  }
   const row = db.prepare('SELECT id FROM driver_stage_events WHERE client_event_id = ?').get(ceid);
 
   /* 2026-12-15 (main): نتيجة المرحلة — لو الشرط اتحقق بنسجل قفل تلقائي بمعرّف ثابت،
