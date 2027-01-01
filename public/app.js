@@ -14016,7 +14016,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   vehP.addEventListener('change', () => { tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
   tempP.addEventListener('change', () => ttSel.dispatchEvent(new Event('change')));
   Object.defineProperty(ttSel, 'value', {
-    get: () => { const r = scopeP.value, s2 = vehP.value; if (!r || !s2) return ''; return (r === 'دولي' && tempP.value) ? r + ' \u203a ' + s2 + ' \u203a ' + tempP.value : r + ' \u203a ' + s2; },
+    // REQ-STEP3-TRUCKTYPE-32 (١ يناير ٢٠٢٧): لما نوع النقل ييجي مُحدَّد مسبقًا (prefType) الشاشة بتعرض
+    //   شريحة ثابتة (scopeChip) وscopeP بيتشال من الشكل — ولو قيمته فضلت فاضية الـgetter كان بيرجع ''
+    //   فالتحقق يقول «لازم تكمل: محلي/دولي ونوع الشاحنة» والحقل ظاهر مليان. النوع المسبق بقى مصدر بديل.
+    get: () => { const r = String(scopeP.value || '') || String(prefType || ''), s2 = vehP.value; if (!r || !s2) return ''; return (r === 'دولي' && tempP.value) ? r + ' \u203a ' + s2 + ' \u203a ' + tempP.value : r + ' \u203a ' + s2; },
     set: (v) => { const p = String(v || '').split('\u203a').map((x) => x.trim()).filter(Boolean); scopeP.value = p[0] || ''; vehP.value = p[1] || ''; tempP.value = p[2] || ''; syncScope(); }
   });
   syncScope();
