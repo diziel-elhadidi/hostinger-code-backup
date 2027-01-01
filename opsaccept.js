@@ -167,7 +167,7 @@ function clientOf(opCode) {
 }
 function notifyClientRefused(code) {
   const cl = clientOf(code); if (!cl) return;
-  notifyUsers(require('./notify').party(cl), { title: 'تحديث على رحلتك', body: 'تعذّر تنفيذ هذه الرحلة الآن', url: '/client/#/trips', tag: 'oprefused-cl-' + code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: code });
+  notifyUsers(require('./notify').party(cl), { title: 'تحديث على رحلتك', body: 'بندوّر على عربية تانية لرحلتك', url: '/client/#/trips', tag: 'oprefused-cl-' + code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: code });
 }
 
 // موافقة/رفض المالك (من بوابة المورد أو المالك)

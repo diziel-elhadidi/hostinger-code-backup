@@ -301,4 +301,4 @@ function mode() {
   if (env === 'block' || env === 'warn' || env === 'off') return env;
   return 'block';
 }
-module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate };
+module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate, holdValue };   // holdValue: تصدير للفحص (CREDIT-COMMITMENT-ALL-OPS) — دالة نقية

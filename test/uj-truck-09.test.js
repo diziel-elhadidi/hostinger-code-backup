@@ -50,7 +50,9 @@ const mkTrip = (extra) => code(D.insert('operations', Object.assign({
   let rej = null, rejErr = null;
   try { rej = OA.decideOwner(own1, 'OW-1', b, false, 'السعر مش مناسب'); } catch (e) { rejErr = e.message; }
   const rowB = D.getRow('operations', b);
-  H.ok('الرفض بسبب بيلغي النقلة ويسجل السبب', !rejErr && String(rowB.owner_ok) === 'لا' && String(rowB.status) === 'ملغاة', rejErr || JSON.stringify({ owner_ok: rowB.owner_ok, status: rowB.status }));
+  // ١ يناير ٢٠٢٧ (قرار main بعد سؤال محمد): الرفض **مابيلغيش** النقلة — بترجع «قيد التفاوض»
+//   عشان التشغيل يدوّر على عربية تانية على نفس النقلة. المطلوب: السبب متسجل + cancel_reason + إشعار العميل بإننا بندوّر.
+H.ok('الرفض بسبب بيرجّع النقلة للتفاوض ويسجل السبب', !rejErr && String(rowB.owner_ok) === 'لا' && String(rowB.status) === 'قيد التفاوض' && /رفض المالك/.test(String(rowB.cancel_reason || '')) && /السعر مش مناسب/.test(String(rowB.owner_ok_note || '')), rejErr || JSON.stringify({ owner_ok: rowB.owner_ok, status: rowB.status, cancel_reason: rowB.cancel_reason, note: rowB.owner_ok_note }));
   H.ok('حالة النقلة بعد الرفض = مرفوضة من المالك', OA.stateOf(opOf(b)) === 'rejected_owner', OA.stateOf(opOf(b)));
 
   // ٤) موافقة من حد مش مالك العربية مرفوضة (الاعتماد مربوط بالعربية)
