@@ -102,7 +102,8 @@ N.ok(!Object.keys(META.PARTY_TYPES).includes('وكيل'), '١) «وكيل» مش
   const uid = mkUser(ph, { email: 'sup3@diziel.app' });
   const sid = mkSignup(uid, 'supplier', ph, { email: 'sup3@diziel.app', sclass: 'عام' });
   let err = null; try { OB.convert(signupRow(sid), { supplier_class: 'عام' }, admin, bad); } catch (e) { err = e.message; }
-  N.ok(!!err && /مربوط بحساب تاني/.test(err), '١١) طرف مربوط بحساب تاني: رسالة واضحة بدل ما يتكتب فوقه', err);
+  // ١ يناير ٢٠٢٧ (تحويل الواجهة للفصحى — فرع instinct/msa-0101): التيست بيدوّر على النص الظاهر، والنص ده اتحوّل من العامية للفصحى في دفعات التحويل. اتحدّث المطلوب هنا للنص الجديد؛ مفيش منطق اتغيّر.
+N.ok(!!err && /مرتبط بحساب آخر/.test(err), '١١) طرف مربوط بحساب تاني: رسالة واضحة بدل ما يتكتب فوقه', err);
 }
 
 // ===== ٨) إيميل مستخدم على حساب تاني: رسالة بتسمّي الإيميل =====
@@ -111,7 +112,7 @@ N.ok(!Object.keys(META.PARTY_TYPES).includes('وكيل'), '١) «وكيل» مش
   const uid = mkUser('01000009514', { email: null });
   const sid = mkSignup(uid, 'supplier', '01000009514', { email: 'shared@diziel.app', sclass: 'عام' });
   let err = null; try { OB.convert(signupRow(sid), { supplier_class: 'عام' }, admin, bad); } catch (e) { err = e.message; }
-  N.ok(!!err && /مستخدم على حساب تاني/.test(err) && !/^القيمة مكررة$/.test(err), '١٢) الإيميل المكرر بيرجع رسالة بتقول إنه على حساب تاني (مش «القيمة مكررة»)', err);
+  N.ok(!!err && /مستخدم على حساب آخر/.test(err) && !/^القيمة مكررة$/.test(err), '١٢) الإيميل المكرر بيرجع رسالة بتقول إنه على حساب تاني (مش «القيمة مكررة»)', err);
 }
 
 // ===== ٩) الحقول اللي اتصلحت موجودة في الكود =====
