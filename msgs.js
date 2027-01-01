@@ -19,6 +19,10 @@ const CAT = {
     ar: 'هذا الطلب مسجّل عندنا بالفعل برقم {code} ولا يزال قيد المراجعة — لا تحتاج إلى إرساله مرة أخرى، وستجده في «طلباتي». وإن أردت طلبًا مختلفًا فغيّر بياناته، وإن كانت هذه إعادة إرسال لنفس الطلب فأرسل نفس Idempotency-Key.',
     en: 'This request is already with us as {code} and is still under review, so you do not need to send it again; you will find it under "My requests". To send a different request, change its details. If this is a retry of the same request, send the same Idempotency-Key.',
   },
+  PLACE_CODE_UNKNOWN: {
+    ar: '{field}: المكان ({code}) مش من أماكن النظام المسجّلة — اختار المكان من البحث',
+    en: '{field}: place {code} is not one of the registered places — pick the place from search',
+  },
   TRAILER_TAKEN_BY_SUPPLIER: {
     ar: 'المقطورة {trailer} مسجّلة لمورد تاني',
     en: 'Trailer {trailer} is already registered to another supplier. Ask that supplier to release it first, or use a different trailer.',

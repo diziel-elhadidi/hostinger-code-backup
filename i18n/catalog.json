@@ -15,6 +15,26 @@
   }
  },
  "entries": {
+  "ui.95267": {
+   "ar": "بحث في أماكني وأماكن ديزل…",
+   "en": "Search my places and Diesel places…",
+   "src": "ui"
+  },
+  "ui.95268": {
+   "ar": "أماكن ديزل المسجّلة",
+   "en": "Diesel registered places",
+   "src": "ui"
+  },
+  "ui.95269": {
+   "ar": "مسجّل",
+   "en": "Registered",
+   "src": "ui"
+  },
+  "ui.95270": {
+   "ar": "المكان ده من غير نقطة على الخريطة — سجّله من الخريطة عشان يتحسب",
+   "en": "This place has no map point — save it from the map so it counts",
+   "src": "ui"
+  },
   "ui.94031": {
    "ar": "كلمة المرور الجديدة ({n} حرف على الأقل)",
    "en": "New password (at least {n} characters)"
