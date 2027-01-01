@@ -61,6 +61,7 @@ const ENDPOINTS = ['/api/sample-status', '/api/roster', '/api/settings/pay-sched
   const gates = (app.match(/authGate\(/g) || []).length;
   ok(gates >= 8, 'public/app.js: البوابة مستخدمة في كل المواضع (' + gates + ')', gates);
   ok(/<script src="\/authgate\.js/.test(fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8')), 'index.html بيحمّل authgate.js');
+  ok(/typeof dzAuth !== 'undefined'/.test(app), 'app.js: fallback لو الملف المشترك مش محمّل (نشر مختلط مايوقعش الشاشة)');
   const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
   ok(!/forbid\('سجّل الدخول/.test(srv), 'server.js: مفيش forbid للجلسة (كلها 401)');
   const central = /if \(!u\) \{ const _e = new HttpErr\(401, 'سجّل الدخول'\); _e\.extra = [^\n]*code: 'AUTH_REQUIRED'/;

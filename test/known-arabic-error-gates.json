@@ -8,24 +8,32 @@
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "compute.js|نعم#1",
+   "line": 595
   },
   {
    "site": "db.js:954",
    "literal": "جديد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "db.js|جديد#1",
+   "line": 954
   },
   {
    "site": "db.js:1155",
    "literal": "معتمد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "db.js|معتمد#1",
+   "line": 1155
   },
   {
+   "key": "db.js|معتمد#2",
    "site": "db.js:1156",
+   "line": 1156,
    "literal": "معتمد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -36,38 +44,50 @@
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "db.js|تم الاتفاق#1",
+   "line": 1156
   },
   {
    "site": "db.js:1157",
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "db.js|نعم#1",
+   "line": 1157
   },
   {
+   "key": "db.js|تم الاتفاق#2",
    "site": "db.js:1168",
+   "line": 1168,
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
+   "key": "db.js|تم الاتفاق#3",
    "site": "db.js:1168",
+   "line": 1168,
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
+   "key": "db.js|معتمد#3",
    "site": "db.js:1170",
+   "line": 1170,
    "literal": "معتمد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
+   "key": "db.js|معتمد#4",
    "site": "db.js:1170",
+   "line": 1170,
    "literal": "معتمد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -78,24 +98,32 @@
    "literal": "مرفوض",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "db.js|مرفوض#1",
+   "line": 1172
   },
   {
+   "key": "db.js|مرفوض#2",
    "site": "db.js:1172",
+   "line": 1172,
    "literal": "مرفوض",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
+   "key": "db.js|مرفوض#3",
    "site": "db.js:1172",
+   "line": 1172,
    "literal": "مرفوض",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
+   "key": "db.js|مرفوض#4",
    "site": "db.js:1172",
+   "line": 1172,
    "literal": "مرفوض",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -106,10 +134,14 @@
    "literal": "ملغي",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "db.js|ملغي#1",
+   "line": 1174
   },
   {
+   "key": "db.js|ملغي#2",
    "site": "db.js:1174",
+   "line": 1174,
    "literal": "ملغي",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -120,10 +152,14 @@
    "literal": "مقفلة مالياً",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "db.js|مقفلة مالياً#1",
+   "line": 1177
   },
   {
+   "key": "db.js|مقفلة مالياً#2",
    "site": "db.js:1179",
+   "line": 1179,
    "literal": "مقفلة مالياً",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -134,10 +170,14 @@
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "driver.js|نعم#1",
+   "line": 64
   },
   {
+   "key": "driver.js|نعم#2",
    "site": "driver.js:64",
+   "line": 64,
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -148,367 +188,473 @@
    "literal": "بعد التحميل",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "driver.js|بعد التحميل#1",
+   "line": 402
   },
   {
    "site": "hr.js:298",
    "literal": "غير نشط",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "hr.js|غير نشط#1",
+   "line": 298
   },
   {
    "site": "kpi.js:385",
    "literal": "مرفوض",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "kpi.js|مرفوض#1",
+   "line": 385
   },
   {
    "site": "payproof.js:8",
    "literal": "مورد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "payproof.js|مورد#1",
+   "line": 8
   },
   {
    "site": "payproof.js:8",
    "literal": "فرد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "payproof.js|فرد#1",
+   "line": 8
   },
   {
    "site": "pricelog.js:16",
    "literal": "للبالتة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "pricelog.js|للبالتة#1",
+   "line": 16
   },
   {
    "site": "pricelog.js:16",
    "literal": "للطن",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "pricelog.js|للطن#1",
+   "line": 16
   },
   {
-   "site": "public/app.js:2998",
+   "site": "public/app.js:3005",
    "literal": "حذف",
    "class": "confirm-word",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|حذف#1",
+   "line": 3005
   },
   {
-   "site": "public/app.js:2999",
+   "site": "public/app.js:3006",
    "literal": "استرجاع",
    "class": "confirm-word",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|استرجاع#1",
+   "line": 3006
   },
   {
-   "site": "public/app.js:3523",
+   "site": "public/app.js:3530",
    "literal": "محتاجة تصحيح",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|محتاجة تصحيح#1",
+   "line": 3530
   },
   {
-   "site": "public/app.js:3523",
+   "site": "public/app.js:3530",
    "literal": "مسودة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|مسودة#1",
+   "line": 3530
   },
   {
-   "site": "public/app.js:4319",
+   "site": "public/app.js:4326",
    "literal": "معتمد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|معتمد#1",
+   "line": 4326
   },
   {
-   "site": "public/app.js:4547",
+   "site": "public/app.js:4554",
    "literal": "مفقودة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|مفقودة#1",
+   "line": 4554
   },
   {
-   "site": "public/app.js:4709",
+   "site": "public/app.js:4716",
    "literal": "عرض ديزل",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|عرض ديزل#1",
+   "line": 4716
   },
   {
-   "site": "public/app.js:5926",
+   "site": "public/app.js:5933",
    "literal": "بدون قسم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|بدون قسم#1",
+   "line": 5933
   },
   {
-   "site": "public/app.js:7640",
+   "site": "public/app.js:7647",
    "literal": "مقبول",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|مقبول#1",
+   "line": 7647
   },
   {
-   "site": "public/app.js:7640",
+   "site": "public/app.js:7647",
    "literal": "للطن",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|للطن#1",
+   "line": 7647
   },
   {
-   "site": "public/app.js:7651",
+   "site": "public/app.js:7658",
    "literal": "انسحب المورد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|انسحب المورد#1",
+   "line": 7658
   },
   {
-   "site": "public/app.js:7652",
+   "site": "public/app.js:7659",
    "literal": "بانتظار الرد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
-  },
-  {
-   "site": "public/app.js:7654",
-   "literal": "تم الرد",
-   "class": "status-free-text",
-   "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
-  },
-  {
-   "site": "public/app.js:7660",
-   "literal": "بانتظار الرد",
-   "class": "status-free-text",
-   "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|بانتظار الرد#1",
+   "line": 7659
   },
   {
    "site": "public/app.js:7661",
+   "literal": "تم الرد",
+   "class": "status-free-text",
+   "verdict": "مسجّل — مش بوابة مصادقة",
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|تم الرد#1",
+   "line": 7661
+  },
+  {
+   "key": "public/app.js|بانتظار الرد#2",
+   "site": "public/app.js:7667",
+   "line": 7667,
+   "literal": "بانتظار الرد",
+   "class": "status-free-text",
+   "verdict": "مسجّل — مش بوابة مصادقة",
+   "note": "جرد ١ يناير ٢٠٢٧"
+  },
+  {
+   "key": "public/app.js|مقبول#2",
+   "site": "public/app.js:7668",
+   "line": 7668,
    "literal": "مقبول",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:7661",
+   "site": "public/app.js:7668",
    "literal": "العميل",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|العميل#1",
+   "line": 7668
   },
   {
-   "site": "public/app.js:7662",
+   "key": "public/app.js|انسحب المورد#2",
+   "site": "public/app.js:7669",
+   "line": 7669,
    "literal": "انسحب المورد",
-   "class": "status-free-text",
-   "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
-  },
-  {
-   "site": "public/app.js:7665",
-   "literal": "ملغى",
-   "class": "status-free-text",
-   "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
-  },
-  {
-   "site": "public/app.js:7665",
-   "literal": "انسحب المورد",
-   "class": "status-free-text",
-   "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
-  },
-  {
-   "site": "public/app.js:7671",
-   "literal": "تطبيق المورد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
    "site": "public/app.js:7672",
+   "literal": "ملغى",
+   "class": "status-free-text",
+   "verdict": "مسجّل — مش بوابة مصادقة",
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|ملغى#1",
+   "line": 7672
+  },
+  {
+   "key": "public/app.js|انسحب المورد#3",
+   "site": "public/app.js:7672",
+   "line": 7672,
    "literal": "انسحب المورد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:7894",
+   "site": "public/app.js:7678",
+   "literal": "تطبيق المورد",
+   "class": "status-free-text",
+   "verdict": "مسجّل — مش بوابة مصادقة",
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|تطبيق المورد#1",
+   "line": 7678
+  },
+  {
+   "key": "public/app.js|انسحب المورد#4",
+   "site": "public/app.js:7679",
+   "line": 7679,
+   "literal": "انسحب المورد",
+   "class": "status-free-text",
+   "verdict": "مسجّل — مش بوابة مصادقة",
+   "note": "جرد ١ يناير ٢٠٢٧"
+  },
+  {
+   "key": "public/app.js|مسودة#2",
+   "site": "public/app.js:7901",
+   "line": 7901,
    "literal": "مسودة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:7908",
+   "site": "public/app.js:7915",
    "literal": "مرسل",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|مرسل#1",
+   "line": 7915
   },
   {
-   "site": "public/app.js:8347",
+   "site": "public/app.js:8354",
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|تم الاتفاق#1",
+   "line": 8354
   },
   {
-   "site": "public/app.js:8347",
+   "site": "public/app.js:8354",
    "literal": "عميل باطن",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|عميل باطن#1",
+   "line": 8354
   },
   {
-   "site": "public/app.js:8818",
+   "site": "public/app.js:8825",
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|نعم#1",
+   "line": 8825
   },
   {
-   "site": "public/app.js:8818",
+   "site": "public/app.js:8825",
    "literal": "لا",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|لا#1",
+   "line": 8825
   },
   {
-   "site": "public/app.js:8944",
+   "site": "public/app.js:8951",
    "literal": "ملغاة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|ملغاة#1",
+   "line": 8951
   },
   {
-   "site": "public/app.js:8944",
+   "site": "public/app.js:8951",
+   "literal": "مرفوضة",
+   "class": "status-free-text",
+   "verdict": "مسجّل — مش بوابة مصادقة",
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|مرفوضة#1",
+   "line": 8951
+  },
+  {
+   "key": "public/app.js|مرفوضة#2",
+   "site": "public/app.js:8953",
+   "line": 8953,
    "literal": "مرفوضة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:8946",
-   "literal": "مرفوضة",
-   "class": "status-free-text",
-   "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
-  },
-  {
-   "site": "public/app.js:8946",
+   "key": "public/app.js|ملغاة#2",
+   "site": "public/app.js:8953",
+   "line": 8953,
    "literal": "ملغاة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:8947",
+   "site": "public/app.js:8954",
    "literal": "بانتظار الاعتماد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|بانتظار الاعتماد#1",
+   "line": 8954
   },
   {
-   "site": "public/app.js:8947",
+   "site": "public/app.js:8954",
    "literal": "معتمدة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|معتمدة#1",
+   "line": 8954
   },
   {
-   "site": "public/app.js:8947",
+   "key": "public/app.js|نعم#2",
+   "site": "public/app.js:8954",
+   "line": 8954,
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:8947",
+   "key": "public/app.js|لا#2",
+   "site": "public/app.js:8954",
+   "line": 8954,
    "literal": "لا",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:8948",
+   "key": "public/app.js|معتمدة#2",
+   "site": "public/app.js:8955",
+   "line": 8955,
    "literal": "معتمدة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:8948",
+   "key": "public/app.js|معتمدة#3",
+   "site": "public/app.js:8955",
+   "line": 8955,
    "literal": "معتمدة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:9132",
+   "key": "public/app.js|معتمدة#4",
+   "site": "public/app.js:9139",
+   "line": 9139,
    "literal": "معتمدة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:12321",
+   "site": "public/app.js:12328",
    "literal": "موافق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|موافق#1",
+   "line": 12328
   },
   {
-   "site": "public/app.js:12322",
+   "site": "public/app.js:12329",
+   "literal": "مرفوض",
+   "class": "status-free-text",
+   "verdict": "مسجّل — مش بوابة مصادقة",
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|مرفوض#1",
+   "line": 12329
+  },
+  {
+   "key": "public/app.js|مرفوض#2",
+   "site": "public/app.js:12509",
+   "line": 12509,
    "literal": "مرفوض",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:12502",
-   "literal": "مرفوض",
+   "site": "public/app.js:15938",
+   "literal": "موثّق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/app.js|موثّق#1",
+   "line": 15938
   },
   {
-   "site": "public/app.js:15931",
+   "key": "public/app.js|موثّق#2",
+   "site": "public/app.js:15941",
+   "line": 15941,
    "literal": "موثّق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:15934",
-   "literal": "موثّق",
-   "class": "status-free-text",
-   "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
-  },
-  {
-   "site": "public/app.js:16052",
+   "key": "public/app.js|حذف#2",
+   "site": "public/app.js:16059",
+   "line": 16059,
    "literal": "حذف",
    "class": "confirm-word",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:17442",
+   "key": "public/app.js|معتمد#2",
+   "site": "public/app.js:17449",
+   "line": 17449,
    "literal": "معتمد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
    "note": "جرد ١ يناير ٢٠٢٧"
   },
   {
-   "site": "public/app.js:17681",
+   "key": "public/app.js|معتمد#3",
+   "site": "public/app.js:17688",
+   "line": 17688,
    "literal": "معتمد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -519,24 +665,32 @@
    "literal": "ملغي",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public/capacityview.js|ملغي#1",
+   "line": 155
   },
   {
    "site": "public-api.js:217",
    "literal": "تم التسليم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "public-api.js|تم التسليم#1",
+   "line": 217
   },
   {
    "site": "quotes.js:355",
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "quotes.js|تم الاتفاق#1",
+   "line": 355
   },
   {
+   "key": "quotes.js|تم الاتفاق#2",
    "site": "quotes.js:469",
+   "line": 469,
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -547,24 +701,32 @@
    "literal": "مورد",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "referral.js|مورد#1",
+   "line": 134
   },
   {
    "site": "server.js:3078",
    "literal": "منفذ",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "server.js|منفذ#1",
+   "line": 3078
   },
   {
    "site": "server.js:4964",
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "server.js|نعم#1",
+   "line": 4964
   },
   {
+   "key": "server.js|نعم#2",
    "site": "server.js:5092",
+   "line": 5092,
    "literal": "نعم",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
@@ -575,21 +737,27 @@
    "literal": "مدفوعة",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "stages.js|مدفوعة#1",
+   "line": 408
   },
   {
    "site": "track.js:132",
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "track.js|تم الاتفاق#1",
+   "line": 132
   },
   {
    "site": "workorder.js:56",
    "literal": "تم الاتفاق",
    "class": "status-free-text",
    "verdict": "مسجّل — مش بوابة مصادقة",
-   "note": "جرد ١ يناير ٢٠٢٧"
+   "note": "جرد ١ يناير ٢٠٢٧",
+   "key": "workorder.js|تم الاتفاق#1",
+   "line": 56
   }
  ]
 }

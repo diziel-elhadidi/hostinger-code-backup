@@ -260,7 +260,14 @@ function errMsgOf(j) {
 try { if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = errMsgOf; } catch (e) {}
 // AUTH-GATE-KEYED-ON-MESSAGE (١ يناير ٢٠٢٧): بوابة الجلسة على كود ثابت مش على نص مترجَم.
 //   authgate.js محمّل في index.html قبل الملف ده. الرسالة للعرض بس — الحكم على status/code.
-const authGate = dzAuth.authGate, authError = dzAuth.authError;
+//   fallback: لو index.html قديم متخزّن في المتصفح ومحمّلش authgate.js (نشر مختلط) التطبيق مايقعش —
+//   نفس الحكم بالكود، من غير الملف المشترك.
+const authGate = (typeof dzAuth !== 'undefined' && dzAuth && dzAuth.authGate)
+  ? dzAuth.authGate
+  : function (e) { return !!(e && (Number(e.status) === 401 || String(e.code || '') === 'AUTH_REQUIRED')); };
+const authError = (typeof dzAuth !== 'undefined' && dzAuth && dzAuth.authError)
+  ? dzAuth.authError
+  : function (m) { const x = new Error(m || 'سجّل الدخول'); x.status = 401; x.code = 'AUTH_REQUIRED'; return x; };
 
 const dispName = (r) => (L10N.lang === 'en' && r && String(r.name_en || '').trim()) ? String(r.name_en).trim() : (r ? String(r.name || '') : '');
 // بند 445: أول زيارة من غير تفضيل محفوظ (PREF.lang فاضي) → اللغة تلقائية حسب لغة المتصفح. بعد أول اختيار يدوي (setLang) بيتحفظ في PREF.lang ويبقى هو الحاكم دايمًا

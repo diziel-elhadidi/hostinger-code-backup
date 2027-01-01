@@ -74,15 +74,26 @@ function scan() {
   return rows;
 }
 const rows = scan();
-const key = (r) => r.site + '|' + r.literal;
+// المفتاح ملف|نص|تكرار رقم كام في الملف — مش رقم السطر، عشان أي إضافة فوق سطر
+// ماتخليش القايمة كلها تبان «جديدة» (رقم السطر للقراءة بس، بيتحدّث بـ--write).
+const seen = new Map();
+for (const r of rows) {
+  const f = r.site.split(':')[0];
+  const k = f + '|' + r.literal;
+  const n = (seen.get(k) || 0) + 1; seen.set(k, n);
+  r.key = k + '#' + n;
+  r.line = Number(r.site.split(':')[1]);
+}
+const key = (r) => r.key;
 
 if (process.argv.includes('--write')) {
   const old = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, 'utf8')) : { entries: [] };
-  const known = new Map(old.entries.map((e) => [e.site + '|' + e.literal, e]));
+  const known = new Map(old.entries.map((e) => [e.key || (e.site.split(':')[0] + '|' + e.literal + '#' + (e.nth || 1)), e]));
   const entries = rows.map((r) => {
-    const prev = known.get(key(r));
+    const prev = known.get(r.key);
     const cls = r.msg ? 'message' : (/^(حذف|استرجاع|تأكيد)$/.test(r.literal) ? 'confirm-word' : 'status-free-text');
-    return prev ? Object.assign({}, prev, { class: cls }) : { site: r.site, literal: r.literal, class: cls, verdict: 'مسجّل — مش بوابة مصادقة', note: 'جرد ١ يناير ٢٠٢٧' };
+    const base = { key: r.key, site: r.site, line: r.line, literal: r.literal, class: cls };
+    return prev ? Object.assign({}, prev, base) : Object.assign(base, { verdict: 'مسجّل — مش بوابة مصادقة', note: 'جرد ١ يناير ٢٠٢٧' });
   });
   fs.writeFileSync(LIST, JSON.stringify({
     note: 'قايمة مقارنات النص العربي جوه معالجات الأخطاء. أي سطر جديد مش هنا = التيست بيفشل. class=message ممنوع تمامًا.',
@@ -97,7 +108,7 @@ if (process.argv.includes('--write')) {
 let pass = 0, fail = 0;
 const ok = (c, m, d) => { if (c) { pass++; console.log('✓ ' + m); } else { fail++; console.log('✗ ' + m + (d === undefined ? '' : ' — ' + JSON.stringify(d))); } };
 const known = JSON.parse(fs.readFileSync(LIST, 'utf8'));
-const knownKeys = new Set(known.entries.map((e) => e.site + '|' + e.literal));
+const knownKeys = new Set(known.entries.map((e) => e.key || (e.site.split(':')[0] + '|' + e.literal + '#1')));
 const foundKeys = new Set(rows.map(key));
 
 const fresh = [...foundKeys].filter((k) => !knownKeys.has(k));
