@@ -214,7 +214,7 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   // بيتولد مرة واحدة ويتكتب على البوليصة. أي فشل هنا مايمنعش إصدار البوليصة (ملحق مش شرط).
   try { require('./shipmentno').attachBol(opCode, bolNo, now()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:202' });}
   // 2653: العميل بيوصله إشعار «بوليصة جديدة» على الجرس برابط البوليصة
-  try { const _op = db.prepare('SELECT client FROM operations WHERE code=?').get(String(opCode || '')); if (_op && _op.client) require('./notifbell').bolIssued({ code: opCode, client: _op.client, bol_no: bolNo }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:204' });}
+  try { const _op = db.prepare('SELECT f.client AS client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(opCode || '')); if (_op && _op.client) require('./notifbell').bolIssued({ code: opCode, client: _op.client, bol_no: bolNo }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:204' });}
   try { require('./db').bump(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:205' });}   // D21: bols يُكتب بالـSQL مباشرة — يجب إبطال كاش compute حتى يرى settle_status البوليصة
   return get(id);
 }
@@ -1538,7 +1538,7 @@ function trackPage(code) {
   let snap = {}; try { snap = JSON.parse(row.snapshot) || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1498' }); snap = {}; }
 
   // PUBLIC-TRACK-EXPIRY: بعد تصفية الحسابات على كل الأطراف اللينك بيموت
-  let _op = null; try { _op = row.op_code ? db.prepare('SELECT invoiced, paid, balance, settle_status, srem, settled FROM operations WHERE code=?').get(row.op_code) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1501' }); _op = null; }
+  let _op = null; try { _op = row.op_code ? require('./compute').computeAll().maps.ops.get(String(row.op_code)) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1501' }); _op = null; }
   if (!publicLinkAlive(_op)) return shell('اللينك انتهى', '<div class="card"><div class="v">اللينك انتهى</div><div class="k" style="margin-top:6px">تصفية حسابات الرحلة خلصت على كل الأطراف، فالتتبع العام بيقف هنا. للاستفسار كلّم الشركة.</div></div>');
   const R = snap.route || {}, T = snap.truck || {}, CG = snap.cargo || {};
   const st = stagesOf(row.op_code); const valid = row.status === 'valid';
