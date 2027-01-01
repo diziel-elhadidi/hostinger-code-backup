@@ -2260,7 +2260,9 @@ async function pageTruckMaint(main) {
     if (["بالوزن (طن)", "بالعدد", "إيجار يومي", "إيجار شهري", "بالنقلة (مبلغ مقطوع)"].indexOf(s0) > -1) return s0;
     if (/إيجار يومي|ايجار يومي/.test(s0)) return "إيجار يومي";
     if (/إيجار شهري|ايجار شهري/.test(s0)) return "إيجار شهري";
-    if (/طن/.test(s0)) return "بالوزن (طن)";
+    // KG-BLOCKED-BY-CALC-METHOD (١ يناير ٢٠٢٧): الكيلو كان بيقع على «بالعدد» والسيرفر بيرفض
+    //   «كيلو» مع «بالعدد». الوحدة تحدد طريقة الحساب: أي وحدة وزن ⇒ بالوزن (طن).
+    if (/طن|كيلو|كجم|\bkg\b|kilo|tonne|\bton\b/i.test(s0)) return "بالوزن (طن)";
     if (/شحنه|شحنة|سيارة|ايجار|إيجار|نقلة/.test(s0)) return "بالنقلة (مبلغ مقطوع)";
     return "بالعدد";
   };
@@ -10079,7 +10081,9 @@ function expTransferDialog(r, b2, redraw) {
     if (["بالوزن (طن)", "بالعدد", "إيجار يومي", "إيجار شهري", "بالنقلة (مبلغ مقطوع)"].indexOf(s0) > -1) return s0;
     if (/إيجار يومي|ايجار يومي/.test(s0)) return "إيجار يومي";
     if (/إيجار شهري|ايجار شهري/.test(s0)) return "إيجار شهري";
-    if (/طن/.test(s0)) return "بالوزن (طن)";
+    // KG-BLOCKED-BY-CALC-METHOD (١ يناير ٢٠٢٧): الكيلو كان بيقع على «بالعدد» والسيرفر بيرفض
+    //   «كيلو» مع «بالعدد». الوحدة تحدد طريقة الحساب: أي وحدة وزن ⇒ بالوزن (طن).
+    if (/طن|كيلو|كجم|\bkg\b|kilo|tonne|\bton\b/i.test(s0)) return "بالوزن (طن)";
     if (/شحنه|شحنة|سيارة|ايجار|إيجار|نقلة/.test(s0)) return "بالنقلة (مبلغ مقطوع)";
     return "بالعدد";
   };
@@ -14807,14 +14811,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   //   ويخفي الحقل **من غير ما يقول** — فالعميل يختار «مؤمن» ويلاقي المراجعة «Not insured».
   //   القاعدة نفسها (غير شامل ⇒ مفيش تأمين) ما اتغيّرتش، بس بقت معلنة: الحقل بيتخفي مع سطر بيقول ليه،
   //   والمراجعة بتقول إن ده بسبب أساس السعر مش اختيار العميل.
-  const insBasisNote = h('small', { class: 'muted dz-ins-note', style: 'display:none;margin-top:4px;font-size:12.5px' },
-    tr('أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح، والطلب بيتسجل «غير مؤمن».'));
   const paintBasis = () => {
     const v = String(basisSel.value || '');
-    insWrap.style.display = v === 'غير شامل' ? 'none' : '';
+    // INSURANCE-SURVIVES-REVIEW (١ يناير ٢٠٢٧): كان هنا سطر بيفرض «غير مؤمن» لما أساس السعر «غير شامل»،
+    //   وبيخفي حقل التأمين — فاختيار العميل بيضيع والمراجعة تقول Not insured. **السيرفر مابيمنعش
+    //   «مؤمن» مع «غير شامل»** (بيتحقق بس إن القيمة insured/uninsured)، فالقاعدة دي كانت اختراع في الشاشة.
+    //   دلوقتي: `ins_type` بيتكتب في مكان واحد بس (لما العميل يغيّره)، والحقل ظاهر دايمًا.
     exclWrap.style.display = v === 'غير شامل' ? '' : 'none';
-    insBasisNote.style.display = v === 'غير شامل' ? 'block' : 'none';
-    if (v === 'غير شامل' && w.ins_type) w.ins_type.value = 'غير مؤمن';   // ده إسناد مش قراءة — domV للقراءة بس
+
     paintExp();
     syncIns();
   };
@@ -14863,7 +14867,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       fld('unload_papers', 'البوليصة: إزاي تتسلم؟ *', unloadPapersSel, false, 'لو «ورقية من العميل»: بنستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «تسليم واتساب» أو «توقيع إلكتروني مجاني»: مفيش ورق ومفيش تكلفة.'),
       papersNote),
     h('div', { class: 'dz-sec-h' }, 'السعر شامل أم غير شامل؟'),
-    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel, insBasisNote,
+    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel,
       h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'شامل = شامل مصروفات الطريق وأي إيصالات، وقد تشمل مصروفات التحميل. غير شامل = كل المصروفات على العميل.')),
     exclWrap,
     specialWrap,
@@ -15199,7 +15203,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // REVIEW-WEIGHT-LABEL-TONS (١ يناير ٢٠٢٧): الرقم كان بيتعرض بالكيلو ومسمّى «طن». التسمية والقيمة من الوحدة.
     add('البضاعة', w.cargo && domV('cargo', w.cargo));
     { const _u = String((unitSel && unitSel.value) || ''); const _isTon = /طن/.test(_u);
-      const _raw = _isTon ? domV('tons', tons) : domV('weightIn', weightIn);
+      // REVIEW-WEIGHT-ROW-MISSING: بنقرا الحقلين — القيمة ممكن تكون في التاني حسب إعادة البناء.
+      const _raw = (_isTon ? domV('tons', tons) : domV('weightIn', weightIn)) || domV('weightIn', weightIn) || domV('tons', tons);
       if (String(_raw || '').trim()) add(trf('الوزن ({u})', { u: _u }), _raw); }
     // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-REVIEW-HIDES-PAYMENT): خطوة المراجعة كانت بتخفي وحدة الحساب
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
@@ -15275,7 +15280,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (["بالوزن (طن)", "بالعدد", "إيجار يومي", "إيجار شهري", "بالنقلة (مبلغ مقطوع)"].indexOf(s0) > -1) return s0;
     if (/إيجار يومي|ايجار يومي/.test(s0)) return "إيجار يومي";
     if (/إيجار شهري|ايجار شهري/.test(s0)) return "إيجار شهري";
-    if (/طن/.test(s0)) return "بالوزن (طن)";
+    // KG-BLOCKED-BY-CALC-METHOD (١ يناير ٢٠٢٧): الكيلو كان بيقع على «بالعدد» والسيرفر بيرفض
+    //   «كيلو» مع «بالعدد». الوحدة تحدد طريقة الحساب: أي وحدة وزن ⇒ بالوزن (طن).
+    if (/طن|كيلو|كجم|\bkg\b|kilo|tonne|\bton\b/i.test(s0)) return "بالوزن (طن)";
     if (/شحنه|شحنة|سيارة|ايجار|إيجار|نقلة/.test(s0)) return "بالنقلة (مبلغ مقطوع)";
     return "بالعدد";
   };
