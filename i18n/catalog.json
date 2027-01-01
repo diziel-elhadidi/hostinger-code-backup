@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94761,
+   "ui": 94762,
    "enum": 1
   },
   "counts": {
-   "total": 20418,
+   "total": 20419,
    "error": 2099,
-   "ui": 17640,
+   "ui": 17641,
    "enum": 181
   }
  },
@@ -101985,6 +101985,11 @@
   "ui.94760": {
    "ar": "حصل خطأ غير متوقع — جرّب تاني.",
    "en": "Something went wrong — try again.",
+   "src": "ui"
+  },
+  "ui.94761": {
+   "ar": "التسجيل ماحصلش — جرّب تاني، ولو المشكلة فضلت كلّمنا على الواتساب.",
+   "en": "Signup did not go through — try again, and if it keeps failing message us on WhatsApp.",
    "src": "ui"
   }
  }

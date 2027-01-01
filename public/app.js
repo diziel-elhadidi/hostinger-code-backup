@@ -95,9 +95,17 @@ function dzLogFault(d) {
   try {
     const det = d || {}; const sig = [det.kind || 'api', det.screen || '', det.action || '', det.status || '', String(det.message || '').slice(0, 80)].join('|');
     const now = Date.now(); if (__dzFaultSeen.get(sig) && now - __dzFaultSeen.get(sig) < 60000) return; __dzFaultSeen.set(sig, now);
-    fetch('/api/client-errors', { method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': dzArea() },
-      body: JSON.stringify({ kind: det.kind || 'api', screen: det.screen || (location.hash || '#/'), action: det.action || '', status: det.status || 0, message: String(det.message || '').slice(0, 300), ua: navigator.userAgent }) }).catch(() => {});
+    // CLIENT-ERROR-REPORT-401 (١ يناير ٢٠٢٧): /api/client-errors محتاج جلسة — فكل خطأ في شاشة الدخول
+    //   والتسجيل (أهم شاشتين) كان بيرجع ٤٠١ ويضيع، ومفيش سجل ولا تشخيص. المسار العام
+    //   POST /api/webauthn/client-error مقبول من غير جلسة (server.js:2349) — بنستخدمه لما مفيش جلسة،
+    //   وكمان لو الرد ٤٠١ على المسار العادي. اللي جوه شاشة الدخول بقى بيوصل للسيرفر فعلًا.
+    const _payload = { kind: det.kind || 'api', screen: det.screen || (location.hash || '#/'), action: det.action || '', status: det.status || 0, message: String(det.message || '').slice(0, 300), ua: navigator.userAgent };
+    const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': dzArea() };
+    const _post = (url, body) => fetch(url, { method: 'POST', credentials: 'same-origin', headers: _hdr, body: JSON.stringify(body) });
+    const _anon = () => { try { _post('/api/webauthn/client-error', { stage: String((det.screen || '') + ' ' + (det.action || '')).slice(0, 40), name: String(det.kind || 'api').slice(0, 60), message: String(det.message || '').slice(0, 200), username: String((S.meta && S.meta.user && S.meta.user.username) || '').slice(0, 40) }).catch(() => { }); } catch (e) { } };
+    const _signed = !!(S.meta && S.meta.user);
+    if (!_signed) _anon();
+    else { try { _post('/api/client-errors', _payload).then((r) => { if (!r || r.status === 401) _anon(); }).catch(() => { _anon(); }); } catch (e) { _anon(); } }
   } catch (e) {}
 }
 window.addEventListener('error', (e) => dzLogFault({ kind: 'js', action: String((e && e.message) || 'error').slice(0, 120), message: String((e && e.filename) || '') + ':' + String((e && e.lineno) || '') }));
@@ -1024,7 +1032,11 @@ function shell() {
 const RPT_READ_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const RPT_FULL = { collect: ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner', 'fin_mgr'], kpi: ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner'] };
 const rptReader = (k) => !!m.user && (RPT_READ_ROLES.includes(m.user.role) || (RPT_FULL[k] || []).includes(m.user.role_full || m.user.role));
-const _allowedBase = (k) => (k === 'admin' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'reports' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : m.user.role === 'reviewer' ? ['dashboard','workflow','tasks','opslog','consistency','audit','actlog','aging','statement','operations'].includes(k) : (DENY[m.user.role] || []).indexOf(k) >= 0 ? false : k === 'workflow' ? (!!m.user.is_owner || ['admin', 'reviewer'].includes(m.user.role)) : HR_ALLOW[k] ? HR_ALLOW[k](m.user) : k === 'consistency' ? ['admin', 'executive', 'reviewer', 'data'].includes(m.user.role) : k === 'docs' ? ['admin', 'executive', 'reviewer'].includes(m.user.role) : k === 'emailcenter' ? true : k === 'agents-registry' ? true : k === 'driverdocs' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'clientdocs' ? (!!m.user.is_owner || ['admin','executive','operations','ops_mgr','accountant','acc_mgr','fin_mgr','sales','sales_mgr','followup'].includes(m.user.role)) : k === 'faceapprovals' ? ['admin', 'executive', 'data', 'operations'].includes(m.user.role) : k === 'incomplete' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'acquirers' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'growth' ? (['admin', 'executive', 'data', 'sales'].includes(m.user.role) || !!m.user.finance) : k === 'ctrtpl' ? ['admin', 'executive', 'ops_mgr'].includes(m.user.role) : k === 'features' ? ['admin', 'executive', 'sales', 'ops_mgr'].includes(m.user.role) : k === 'featurepages' ? true : k === 'opsagents' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'data'].includes(m.user.role)) : k === 'dashboard' ? true : k === 'openitems' ? true : k === 'datagaps' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(m.user.role)) : k === 'contractrequests' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'opencontracts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'bank' ? (!!m.user.finance || !!m.user.money_boss) : (k === 'invoices' || k === 'installments') ? (!!m.user.finance || !!m.user.money_boss) : k === 'invites' ? !!m.user.is_owner : k === 'depts' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'documents' ? true : k === 'changelog' ? true : k === 'library' ? true : k === 'reviews' ? true : k === 'ledger' ? !!E.ledger : PARTY_VIEWS[k] ? !!E.parties && (m.user.party_sides || []).includes(k) : k === 'workorders' ? !!(E.offers && E.operations) : ['journal', 'tax', 'trialbal', 'income', 'cashproj', 'balancesheet', 'cashbook', 'aging'].includes(k) ? !!m.user.finance : k === 'statement' ? !!(E.ledger || m.user.role === 'sales') : k === 'my2fa' ? true : k === 'twofaadmin' ? ['admin', 'executive'].includes(m.user.role) : k === 'keyaccounts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'reports', 'followup'].includes(m.user.role)) : k === 'fueladmin' ? (!!m.user.is_owner || ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'data', 'followup', 'reports'].includes(m.user.role)) : (k === 'taxclients') ? (!!m.user.finance || !!m.user.is_owner || ['admin','executive','accountant','acc_mgr','fin_mgr'].includes(m.user.role)) : (k === 'latepenalty') ? ['admin','executive','operations','ops_mgr','accountant','acc_mgr','fin_mgr','reports','data'].includes(m.user.role) : (k === 'phoneverify') ? ['admin','executive','operations','ops_mgr'].includes(m.user.role) : (k === 'companydocs') ? ['admin','executive','operations','ops_mgr','accountant','acc_mgr','fin_mgr','data','legal','reports'].includes(m.user.role) : (k === 'agentfuel') ? (!!m.user.is_owner || ['admin','executive','operations','ops_mgr','fleet_mgr','accountant','acc_mgr','fin_mgr','reports','data'].includes(m.user.role)) : k === 'parts' ? (!!m.user.is_owner || ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'data', 'followup', 'reports'].includes(m.user.role)) : k === 'projects' ? !!(E.projects || E.operations) : k === 'docaccess' ? m.user.role === 'admin' : k === 'price-policy' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'privacy' ? (m.user.role === 'privacy_officer' || !!m.user.is_owner) : k === 'secrets' ? !!m.user.is_owner : k === 'payaccounts' ? (!!m.user.money || !!m.user.finance || m.user.role === 'admin') : k === 'mapplan' ? ['admin', 'executive'].includes(m.user.role) : k === 'fleet' ? !!E.trucks : k === 'license-entry' ? ['admin', 'executive', 'data', 'operations', 'fleet_mgr'].includes(m.user.role) : k === 'tracking' || k === 'waybills' || k === 'opsboard' || k === 'bol' ? !!E.operations : k === 'approvals' ? !!m.user.approves : k === 'ratings' ? !!(m.user.rating_tabs && m.user.rating_tabs.length) : k === 'pricing' ? !!m.user.sees_prices : k === 'quotes' ? !!m.user.quotes : k === 'squotes' ? !!m.user.sales_quotes : k === 'pricelog' ? !!(m.user.price_log && m.user.price_log.length) : k === 'agentroom' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'agents' ? ['admin', 'executive'].includes(m.user.role) : k === 'testcreds' ? m.user.role === 'admin' : k === 'security' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.health) : k === 'apikeys' ? ['admin', 'executive'].includes(m.user.role) : k === 'itperms' ? !!m.user.is_owner : k === 'partners' ? !!m.user.is_owner : ['audit', 'actlog'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.actlog) : k === 'demo' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.demo) : ['backup'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.backup) : ['leads-import', 'accounts-import'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.import) : k === 'users' ? m.user.role === 'admin' : k === 'sysdec' ? (m.user.role === 'admin' || ['view', 'manage'].includes(((m.user.partner || {}).sections || {}).risks)) : k === 'sitestats' || k === 'intlprices' || k === 'automation' ? ['admin', 'executive'].includes(m.user.role) : ['devdocs', 'devplan', 'plans', 'plan'].includes(k) ? true : k === 'settings' ? (m.user.role === 'executive' || (m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.settings))) : (k === 'devicesmap' || k === 'opslog' || k === 'releases') ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'requests' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'decisions' ? (!!m.user.is_owner || !!m.user.hq_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'hq' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'toolshub' ? ['admin', 'executive'].includes(m.user.role) : k === 'dashapp' ? true : k === 'testsite' ? ['admin', 'executive'].includes(m.user.role) : k === 'links' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(m.user.role) : k === 'owner-hub' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(m.user.role) : (k === 'reqchanges') ? ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'fin_mgr', 'data', 'reviewer', 'reports'].includes(m.user.role) : (k === 'payplan') ? ['admin', 'executive', 'accountant', 'fin_mgr', 'operations', 'ops_mgr', 'sales_mgr'].includes(m.user.role) : (k === 'owneraccounts') ? (!!m.user.is_owner || ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(m.user.role)) : (k === 'dueswatch') ? (['admin', 'executive', 'operations'].includes(m.user.role) || (((E.offers || {}).update) || []).includes(m.user.role)) : (k === 'agentwa') ? (!!m.user.manager || ['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations', 'accountant', 'data'].includes(m.user.role)) : (k === 'mgrdesk') ? !!m.user.manager : (k === 'collect') ? rptReader('collect') : (k === 'kpi') ? rptReader('kpi') : (k === 'truckmaint') ? !!E.trucks : (k === 'contractplans') ? ['admin', 'executive', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'fin_mgr'].includes(m.user.role) : (k === 'maintorders') ? (!!E.trucks && ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr', 'fleet_data', 'accountant', 'fin_mgr', 'acc_mgr', 'reviewer', 'reports', 'data'].includes(m.user.role)) : !!E[k]);
+const _allowedBase = (k) => (k === 'admin' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role))
+  // APPROVALS-NAV-VS-SERVER (١ يناير ٢٠٢٧): الشاشة كانت بتظهر لأي دور مش في DENY، والسيرفر بيرفض بـ٤٠٣
+  //   (onboard.js: `signups` ⇒ EX.isMgr ⇒ M.MANAGERS = admin · executive). القاعدة بقت نفس قاعدة السيرفر.
+  : k === 'approvals' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role))
+  : k === 'reports' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : m.user.role === 'reviewer' ? ['dashboard','workflow','tasks','opslog','consistency','audit','actlog','aging','statement','operations'].includes(k) : (DENY[m.user.role] || []).indexOf(k) >= 0 ? false : k === 'workflow' ? (!!m.user.is_owner || ['admin', 'reviewer'].includes(m.user.role)) : HR_ALLOW[k] ? HR_ALLOW[k](m.user) : k === 'consistency' ? ['admin', 'executive', 'reviewer', 'data'].includes(m.user.role) : k === 'docs' ? ['admin', 'executive', 'reviewer'].includes(m.user.role) : k === 'emailcenter' ? true : k === 'agents-registry' ? true : k === 'driverdocs' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'clientdocs' ? (!!m.user.is_owner || ['admin','executive','operations','ops_mgr','accountant','acc_mgr','fin_mgr','sales','sales_mgr','followup'].includes(m.user.role)) : k === 'faceapprovals' ? ['admin', 'executive', 'data', 'operations'].includes(m.user.role) : k === 'incomplete' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'acquirers' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'growth' ? (['admin', 'executive', 'data', 'sales'].includes(m.user.role) || !!m.user.finance) : k === 'ctrtpl' ? ['admin', 'executive', 'ops_mgr'].includes(m.user.role) : k === 'features' ? ['admin', 'executive', 'sales', 'ops_mgr'].includes(m.user.role) : k === 'featurepages' ? true : k === 'opsagents' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'data'].includes(m.user.role)) : k === 'dashboard' ? true : k === 'openitems' ? true : k === 'datagaps' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(m.user.role)) : k === 'contractrequests' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'opencontracts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'bank' ? (!!m.user.finance || !!m.user.money_boss) : (k === 'invoices' || k === 'installments') ? (!!m.user.finance || !!m.user.money_boss) : k === 'invites' ? !!m.user.is_owner : k === 'depts' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'documents' ? true : k === 'changelog' ? true : k === 'library' ? true : k === 'reviews' ? true : k === 'ledger' ? !!E.ledger : PARTY_VIEWS[k] ? !!E.parties && (m.user.party_sides || []).includes(k) : k === 'workorders' ? !!(E.offers && E.operations) : ['journal', 'tax', 'trialbal', 'income', 'cashproj', 'balancesheet', 'cashbook', 'aging'].includes(k) ? !!m.user.finance : k === 'statement' ? !!(E.ledger || m.user.role === 'sales') : k === 'my2fa' ? true : k === 'twofaadmin' ? ['admin', 'executive'].includes(m.user.role) : k === 'keyaccounts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'reports', 'followup'].includes(m.user.role)) : k === 'fueladmin' ? (!!m.user.is_owner || ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'data', 'followup', 'reports'].includes(m.user.role)) : (k === 'taxclients') ? (!!m.user.finance || !!m.user.is_owner || ['admin','executive','accountant','acc_mgr','fin_mgr'].includes(m.user.role)) : (k === 'latepenalty') ? ['admin','executive','operations','ops_mgr','accountant','acc_mgr','fin_mgr','reports','data'].includes(m.user.role) : (k === 'phoneverify') ? ['admin','executive','operations','ops_mgr'].includes(m.user.role) : (k === 'companydocs') ? ['admin','executive','operations','ops_mgr','accountant','acc_mgr','fin_mgr','data','legal','reports'].includes(m.user.role) : (k === 'agentfuel') ? (!!m.user.is_owner || ['admin','executive','operations','ops_mgr','fleet_mgr','accountant','acc_mgr','fin_mgr','reports','data'].includes(m.user.role)) : k === 'parts' ? (!!m.user.is_owner || ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'data', 'followup', 'reports'].includes(m.user.role)) : k === 'projects' ? !!(E.projects || E.operations) : k === 'docaccess' ? m.user.role === 'admin' : k === 'price-policy' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'privacy' ? (m.user.role === 'privacy_officer' || !!m.user.is_owner) : k === 'secrets' ? !!m.user.is_owner : k === 'payaccounts' ? (!!m.user.money || !!m.user.finance || m.user.role === 'admin') : k === 'mapplan' ? ['admin', 'executive'].includes(m.user.role) : k === 'fleet' ? !!E.trucks : k === 'license-entry' ? ['admin', 'executive', 'data', 'operations', 'fleet_mgr'].includes(m.user.role) : k === 'tracking' || k === 'waybills' || k === 'opsboard' || k === 'bol' ? !!E.operations : k === 'ratings' ? !!(m.user.rating_tabs && m.user.rating_tabs.length) : k === 'pricing' ? !!m.user.sees_prices : k === 'quotes' ? !!m.user.quotes : k === 'squotes' ? !!m.user.sales_quotes : k === 'pricelog' ? !!(m.user.price_log && m.user.price_log.length) : k === 'agentroom' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'agents' ? ['admin', 'executive'].includes(m.user.role) : k === 'testcreds' ? m.user.role === 'admin' : k === 'security' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.health) : k === 'apikeys' ? ['admin', 'executive'].includes(m.user.role) : k === 'itperms' ? !!m.user.is_owner : k === 'partners' ? !!m.user.is_owner : ['audit', 'actlog'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.actlog) : k === 'demo' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.demo) : ['backup'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.backup) : ['leads-import', 'accounts-import'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.import) : k === 'users' ? m.user.role === 'admin' : k === 'sysdec' ? (m.user.role === 'admin' || ['view', 'manage'].includes(((m.user.partner || {}).sections || {}).risks)) : k === 'sitestats' || k === 'intlprices' || k === 'automation' ? ['admin', 'executive'].includes(m.user.role) : ['devdocs', 'devplan', 'plans', 'plan'].includes(k) ? true : k === 'settings' ? (m.user.role === 'executive' || (m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.settings))) : (k === 'devicesmap' || k === 'opslog' || k === 'releases') ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'requests' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'decisions' ? (!!m.user.is_owner || !!m.user.hq_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'hq' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'toolshub' ? ['admin', 'executive'].includes(m.user.role) : k === 'dashapp' ? true : k === 'testsite' ? ['admin', 'executive'].includes(m.user.role) : k === 'links' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(m.user.role) : k === 'owner-hub' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(m.user.role) : (k === 'reqchanges') ? ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'fin_mgr', 'data', 'reviewer', 'reports'].includes(m.user.role) : (k === 'payplan') ? ['admin', 'executive', 'accountant', 'fin_mgr', 'operations', 'ops_mgr', 'sales_mgr'].includes(m.user.role) : (k === 'owneraccounts') ? (!!m.user.is_owner || ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(m.user.role)) : (k === 'dueswatch') ? (['admin', 'executive', 'operations'].includes(m.user.role) || (((E.offers || {}).update) || []).includes(m.user.role)) : (k === 'agentwa') ? (!!m.user.manager || ['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations', 'accountant', 'data'].includes(m.user.role)) : (k === 'mgrdesk') ? !!m.user.manager : (k === 'collect') ? rptReader('collect') : (k === 'kpi') ? rptReader('kpi') : (k === 'truckmaint') ? !!E.trucks : (k === 'contractplans') ? ['admin', 'executive', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'fin_mgr'].includes(m.user.role) : (k === 'maintorders') ? (!!E.trucks && ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr', 'fleet_data', 'accountant', 'fin_mgr', 'acc_mgr', 'reviewer', 'reports', 'data'].includes(m.user.role)) : !!E[k]);
 // UI-005 (قرار محمد 2026-12-22): my2fa لأي مستخدم مسجّل — على حسابه هو بس (2fa في extras.js بيمشي على u.id)
 const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.id) : k === 'acctdel' ? ['admin', 'executive'].includes(m.user.role) : k === 'sos' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'share' ? ['portal', 'applicant', 'driver', 'agent'].indexOf(m.user.role) < 0 : k === 'legal' ? ['admin', 'executive'].includes(m.user.role) : _allowedBase(k));  S.allowed = allowed;   // W1: الراوتر بيستخدم نفس قاعدة الصلاحية اللي القايمة بتستخدمها (من a726dd5 — كان مفقود في df66fe5 فـfirstAllowedRoute بترجع null)
   const accPill = (k) => k === 'ledger' && S.pills ? ACC_TABS.reduce((a, [t]) => a + (+S.pills[t] || 0), 0) || null : S.pills && S.pills[k];   // الحسابات: صفحة واحدة لتلات تبويبات، والرقم مجموعهم
@@ -16400,50 +16412,151 @@ function pwLabelFor(kind, pub) {
 }
 
 // ---------- إنشاء حساب جديد ----------
+// SIGNUP-VALIDATES-IDENTITY-FIELDS (١ يناير ٢٠٢٧): الفورم كان بيبعت الاسم والإيميل والموبايل زي ما هم
+//   من غير أي فحص — والإيميل هو اللي كود التفعيل بيروح عليه، والموبايل هو اسم المستخدم. إيميل غلط =
+//   حساب ميت (مش هيوصل له كود)، وموبايل غلط = حساب مش هيدخل. الفحص هنا **مطابق للسيرفر بالحرف**
+//   (onboard.js: الاسم ٣ حروف · phoneNorm · EMAIL_RE · نوع العميل · الرقم القومي للفرد) عشان مفيش
+//   حالة تعدّي الشاشة وتترفض في الآخر من غير ما تعرف ليه.
+const SIGNUP_EMAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;   // نفس mail.js EMAIL_RE
+function signupPhoneNorm(v) {   // نفس onboard.js phoneNorm
+  let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, '');
+  if (d.startsWith('0020')) d = '0' + d.slice(4);
+  else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2);
+  else if (d.length === 10 && d.startsWith('1')) d = '0' + d;
+  return /^01[0125]\d{8}$/.test(d) ? d : '';
+}
+// بترجّع [{key, msg}] — مفتاح الحقل عشان الرسالة تتحط تحته، مش في سطر واحد تحت الفورم.
+function signupProblems(v, kind, pwMin) {
+  const o = v || {}, out = [];
+  const add = (key, msg) => out.push({ key: key, msg: msg });
+  const name = String(o.name == null ? '' : o.name).trim();
+  if (!name) add('name', 'اكتب اسمك — إجباري.');
+  else if (name.length < 3) add('name', 'الاسم قصير — اكتب الاسم كامل (٣ حروف على الأقل).');
+  const email = String(o.email == null ? '' : o.email).trim();
+  if (!email) add('email', 'اكتب إيميلك — كود التفعيل بيتبعت عليه.');
+  else if (!SIGNUP_EMAIL_RE.test(email)) add('email', 'الإيميل مش صحيح — اكتبه بالشكل name@gmail.com.');
+  const phoneRaw = String(o.phone == null ? '' : o.phone).trim();
+  if (!phoneRaw) add('phone', 'اكتب رقم موبايلك — ده اسم المستخدم اللي هتدخل بيه.');
+  else if (!signupPhoneNorm(phoneRaw)) add('phone', 'رقم الموبايل لازم ١١ رقم ويبدأ بـ01 — مثال: 01012345678.');
+  const pw = String(o.password == null ? '' : o.password);
+  const min = Number(pwMin) > 0 ? Number(pwMin) : 8;
+  if (!pw) add('password', 'اكتب كلمة المرور.');
+  else if (pw.length < min) out.push({ key: 'password', msg: 'كلمة المرور {n} حرف على الأقل.', params: { n: min } });
+  if (!String(o.password2 == null ? '' : o.password2)) add('password2', 'أعد كتابة كلمة المرور.');
+  else if (pw !== String(o.password2)) add('password2', 'كلمتين المرور مش زي بعض.');
+  if (kind === 'client') {
+    const cls = String(o.client_class == null ? '' : o.client_class).trim();
+    if (cls !== 'فرد' && cls !== 'شركة') add('client_class', 'اختار صفتك: شركة أم فرد.');
+    const nid = String(o.national_id == null ? '' : o.national_id).replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+    if (cls === 'فرد' && !nid) add('national_id', 'اكتب الرقم القومي (١٤ رقم) — إجباري لكل شخص.');
+    else if (nid && nid.length !== 14) out.push({ key: 'national_id', msg: 'الرقم القومي لازم ١٤ رقم — اللي اتكتب {n} رقم.', params: { n: nid.length } });
+  }
+  if (kind === 'agent' && !String(o.address == null ? '' : o.address).trim()) add('address', 'اكتب المحافظة والمنطقة التي ستعمل فيها.');
+  if (o.accept_terms !== true) add('accept_terms', 'لازم توافق على الشروط والأحكام وسياسة الخصوصية.');
+  return out;
+}
 function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
   try { hideSplash(); } catch (e) { }   // GUEST-IS-NOT-ERROR
   assistRemove(); let kind = APP || (KIND_NAMES[preset] ? preset : 'client'); if (!APP && !SITE_KINDS[kind]) kind = 'client';   // CLIENT-SIGNUP-DUPLICATE-KIND-CHOICE: على الموقع الأنواع من SITE_KINDS بس
   try { if (preset) sessionStorage.setItem('dz-signup-role', kind); } catch {}
   const v = { agent: AGENT_REF.get(), contact: '', ref_code: REF_URL, client_class: 'شركة', national_id: '', accept_terms: false };   // UJ-CLIENT-01: الرقم القومي في حالة الفورم من الأول   // CLIENT-CLASS-DEFAULT: القيمة في الحالة من الأول — الشكل لوحده مايكفيش
   const err = h('div', { class: 'err' });   // رجّعت السطر ده — كان اتشال في تعديل سابق فالفورم كان بيرمي ReferenceError const err = h('div', { class: 'err' });
-  const inp = (k, attrs) => { const i = h('input', Object.assign({ value: v[k] || '', oninput: (e) => { v[k] = e.target.value; } }, attrs || {})); return i; };
+  // SIGNUP-FIELD-ERRORS: كل حقل إجباري بيحمل اسمه، وله مكان رسالة تحته — مش div.err واحد تحت الفورم
+  //   يقول «فيه حاجة غلط» والمستخدم يدوّر إيه هي. الاسم كمان بيخلي الأتمتة والكيبورد يلاقوا الحقل.
+  const inp = (k, attrs) => { const i = h('input', Object.assign({ name: k, value: v[k] || '', oninput: (e) => { v[k] = e.target.value; } }, attrs || {})); return i; };
   const fld = (l, w, hint) => h('div', { class: 'field' }, h('label', {}, l), w, hint ? h('small', { class: 'muted' }, hint) : null);
-  const go = async () => { err.textContent = tr('');
+  const ferr = {};   // مفتاح الحقل ⇒ { box, input }
+  const fldE = (key, l, w, hint) => {
+    const box = h('small', { class: 'f-err', role: 'alert', style: 'display:none;color:#b3261e;font-size:12px;margin:4px 0 0' }, '');
+    if (key) ferr[key] = { box: box, input: w };
+    return h('div', { class: 'field', 'data-f': key || undefined }, (l && l.nodeType) ? l : h('label', {}, l), w, box, hint ? h('small', { class: 'muted' }, hint) : null);
+  };
+  const clearErrs = () => { for (const k of Object.keys(ferr)) { try { ferr[k].box.textContent = ''; ferr[k].box.style.display = 'none'; } catch (e) { } } err.textContent = ''; };
+  const showErr = (key, msg, params) => { const f = ferr[key]; if (!f) { return false; } try { f.box.textContent = params ? trf(msg, params) : tr(msg); f.box.style.display = ''; } catch (e) { } return true; };
+  const focusErr = (key) => { const f = ferr[key]; if (!f) return; try { const el = (f.input && f.input.focus) ? f.input : (f.input && f.input.querySelector ? f.input.querySelector('input,select,textarea') : null); if (el && el.focus) el.focus(); } catch (e) { } };
+  // SIGNUP-READS-THE-FORM: القيم بتتقرا من الشاشة الحية بالاسم (زي المعالج) — أي كتابة من الأتمتة أو
+  //   متصفح بيملّي تلقائي من غير أحداث input مكانت بتضيع، والحالة v تفضل احتياطي.
+  const readForm = () => {
+    const o = Object.assign({}, v);
+    try { const root = document.getElementById('app') || document;
+      root.querySelectorAll('[name]').forEach((el) => { const k = el.name; if (!k) return;
+        if (el.type === 'checkbox') o[k] = !!el.checked;
+        else if (el.type === 'radio') { if (el.checked) o[k] = el.value; }
+        else if (el.value !== undefined && String(el.value) !== '') o[k] = String(el.value); }); } catch (e) { }
+    return o;
+  };
+  const go = async () => {
+    clearErrs();
     const _pwMin = pwMinFor(kind, S.pub) || 8;   // PW-POLICY من /api/public (نفس مصدر اللابل)
-    if (v.accept_terms !== true) { err.textContent = tr('لازم توافق على الشروط والأحكام وسياسة الخصوصية الأول.'); return; }
-    if (kind === 'client') {   // UJ-CLIENT-01 (٣١ ديسمبر ٢٠٢٦): الرقم القومي إجباري للفرد — نفس شرط السيرفر بالحرف
-      const _nid = String(v.national_id || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+    // SIGNUP-VALIDATES-IDENTITY-FIELDS: كل حقل إجباري ناقص ⇒ رسالة **تحته** + توست + تركيز على أول واحد.
+    //   مفيش إعادة رسم ومفيش رجوع لشاشة الدخول: الفورم بيفضل مفتوح والقيم اللي اتكتبت بتفضل مكانها.
+    const vv = readForm();
+    Object.keys(vv).forEach((k) => { v[k] = vv[k]; });
+    { const _nid = String(v.national_id || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
       v.national_id = _nid;
-      if (v.client_class === 'فرد' && !_nid) { err.textContent = tr('اكتب الرقم القومي (١٤ رقم) — إجباري لكل شخص.'); return; }
-      if (_nid && _nid.length !== 14) { err.textContent = tr('الرقم القومي لازم ١٤ رقم — اللي اتكتب ' + _nid.length + ' رقم.'); return; }
-    }
-    if ((v.password || '').length < _pwMin) { err.textContent = tr(('كلمة المرور ' + _pwMin + ' حرف على الأقل')); return; } if (v.password !== v.password2) { err.textContent = tr('كلمتين المرور مش زي بعض'); return; }
+      v.phone = String(v.phone || '').trim();
+      const probs = signupProblems(v, kind, _pwMin);
+      if (probs.length) {
+        let first = null;
+        for (const pb of probs) { if (showErr(pb.key, pb.msg, pb.params) && !first) first = pb; }
+        const _f0 = first || probs[0];
+        const head = _f0.params ? trf(_f0.msg, _f0.params) : tr(_f0.msg);
+        err.textContent = head;   // سطر عام تحت الفورم كمان — مش بديل عن رسالة الحقل
+        try { toast(head, true); } catch (e) { }
+        if (first) focusErr(first.key);
+        return;
+      } }
     // المسودة بتاعت /quote: بترجّع الزائر لطلبه بعد التسجيل (مرة واحدة — المسودة بتتمسح هناك)
     const qfDraftPending = () => { try { return !!sessionStorage.getItem('dz_qf_draft'); } catch (e) { return false; } };
     try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, email: v.email, password: v.password, accept_terms: v.accept_terms === true, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, national_id: kind === 'client' ? (v.national_id || undefined) : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; // SIGNUP-NO-EMAIL: مفيش خطوة كود بريد في التسجيل — الحساب بيدخل على طول.
 // قرار محمد ٣١ ديسمبر ٢٠٢٦: الزائر اللي بدأ من /quote واتحوّل للتسجيل بيرجع لطلبه بعد التسجيل —
     //   **مرة واحدة وبس**، وبشرط إن المسودة موجودة (المسودة بتتمسح في /quote أول ما الفورم يتملى منها).
     if (qfDraftPending()) { location.href = '/quote'; return; }
-    await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
+    await boot(); } catch (e) {
+      // SIGNUP-ERROR-NOT-SHOWN (١ يناير ٢٠٢٧): رد السيرفر (٤٠٠ «حسابك موجود بالفعل بس محتاج تأكيد البريد»)
+      //   كان بيتبلع — الشاشة تفضل على الفورم من غير أي كلمة. أي رد مش ٢٠٠ على التسجيل بيظهر: سطر + توست.
+      const m = (e && e.message) ? String(e.message) : '';
+      const shown = m || tr('التسجيل ماحصلش — جرّب تاني، ولو المشكلة فضلت كلّمنا على الواتساب.');
+      err.textContent = tr(shown);
+      try { toast(shown, true); } catch (e2) { }
+    } };
+  // لابل الرقم القومي بيتغيّر مع اختيار «فرد/شركة» — في مكانه، من غير إعادة رسم الفورم
+  const nidLbl = h('label', {}, '');
+  const syncNidLbl = () => { try { nidLbl.textContent = tr(v.client_class === 'فرد' ? 'الرقم القومي *' : 'الرقم القومي للمسؤول (اختياري)'); } catch (e) { } };
   const draw = () => {
     const biz = kind === 'client' || kind === 'supplier';
+    for (const k of Object.keys(ferr)) delete ferr[k];   // العُقد بتتبني من الأول مع كل رسم
+    syncNidLbl();
+    // مربع الشروط مش جوه fldE — رسالته تحت نفسه زي أي حقل إجباري
+    const termsErr = h('small', { class: 'f-err', role: 'alert', style: 'display:none;color:#b3261e;font-size:12px;margin:4px 0 0' }, '');
+    const termsChk = h('input', { type: 'checkbox', name: 'accept_terms', checked: v.accept_terms === true, onchange: (e) => { v.accept_terms = e.target.checked; } });
+    ferr.accept_terms = { box: termsErr, input: termsChk };
     mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
       APP ? null : fld('نوع الحساب', h('select', { onchange: (e) => { kind = e.target.value; draw(); } }, Object.entries(SITE_KINDS).map(([k, l]) => h('option', { value: k, selected: k === kind }, l))), 'كل نوع بيفتح فورم مختلف — العميل بيشحن، والمالك عنده شاحنات.'),
       (SITE && !APP && kind === 'staff') ? h('p', { class: 'muted', style: 'margin:2px 0 8px;font-size:.85em' }, 'موظف في ديزل؟ حسابك بيتعمل من إدارة الشركة — كلّمنا على واتساب.') : null,
-      fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('الإيميل *', inp('email', { type: 'email', inputmode: 'email', dir: 'ltr', placeholder: 'name@gmail.com', autocomplete: 'email' }), 'كود التحقق بيتابعت عليه — ومحتاجه لتفعيل الحساب'), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
-      fld(pwLabelFor(kind, S.pub), inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' })),   // SIGNUP-NO-EMAIL (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مفيش حقل إيميل في التسجيل خالص
-      kind === 'client' ? fld('صفتك: شركة أم فرد؟', h('select', { onchange: (e) => { v.client_class = e.target.value; draw(); } }, h('option', { value: 'شركة', selected: v.client_class === 'شركة' }, 'شركة'), h('option', { value: 'فرد', selected: v.client_class === 'فرد' }, 'فرد (شخص)')), /* UJ-CLIENT-01: إعادة الرسم عشان لابل الرقم القومي يبان «إجباري» فورًا */ 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
-      kind === 'client' ? fld(v.client_class === 'فرد' ? 'الرقم القومي *' : 'الرقم القومي للمسؤول (اختياري)', inp('national_id', { dir: 'ltr', inputmode: 'numeric', maxlength: 14, placeholder: '١٤ رقم' }), v.client_class === 'فرد' ? 'إجباري — الحساب مايتفتحش من غيره' : 'مستند بطاقة المسؤول مطلوب بعد التسجيل') : null,
-      biz ? fld('الشخص المسؤول', inp('contact')) : null, fld(kind === 'agent' ? 'المحافظة والمنطقة التي ستعمل فيها *' : 'العنوان / المنطقة', inp('address')), kind === 'supplier' ? fld('عدد الشاحنات عندك', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })) : null,
+      fldE('name', APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })),
+      fldE('email', 'الإيميل *', inp('email', { type: 'email', inputmode: 'email', dir: 'ltr', placeholder: 'name@gmail.com', autocomplete: 'email' }), 'كود التحقق بيتابعت عليه — ومحتاجه لتفعيل الحساب'),
+      fldE('phone', 'رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
+      fldE('password', pwLabelFor(kind, S.pub), inp('password', { type: 'password', autocomplete: 'new-password' })), fldE('password2', 'أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' })),   // SIGNUP-NO-EMAIL (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مفيش حقل إيميل في التسجيل خالص
+      // SIGNUP-CLIENT-CLASS-IS-A-CHOICE (١ يناير ٢٠٢٧): «صفتك» كانت select — بقت زرارين راديو باسم وقيمة
+      //   (name="client_class" value="شركة|فرد") زي أي اختيار في الفورم: الأتمتة تقدر تضبطها، والكيبورد
+      //   والـscreen reader بيشوفوها كمجموعة اختيار واحدة. ومفيش إعادة رسم — لابل الرقم القومي بيتحدّث مكانه.
+      kind === 'client' ? fldE('client_class', 'صفتك: شركة أم فرد؟', h('div', { class: 'radios', role: 'radiogroup', 'aria-label': 'صفتك: شركة أم فرد؟', style: 'display:flex;gap:14px;flex-wrap:wrap;margin:4px 0' },
+        [['شركة', 'شركة'], ['فرد', 'فرد (شخص)']].map(([val, lbl]) => h('label', { class: 'radio', style: 'display:flex;gap:6px;align-items:center' },
+          h('input', { type: 'radio', name: 'client_class', value: val, checked: v.client_class === val ? true : null, onchange: () => { v.client_class = val; syncNidLbl(); } }), h('span', {}, lbl)))), 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
+      kind === 'client' ? fldE('national_id', nidLbl, inp('national_id', { dir: 'ltr', inputmode: 'numeric', maxlength: 14, placeholder: '١٤ رقم' }), 'إجباري للفرد — الحساب مايتفتحش من غيره') : null,
+      biz ? fld('الشخص المسؤول', inp('contact')) : null, fldE('address', kind === 'agent' ? 'المحافظة والمنطقة التي ستعمل فيها *' : 'العنوان / المنطقة', inp('address')), kind === 'supplier' ? fld('عدد الشاحنات عندك', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })) : null,
       kind === 'agent' ? [fld('مجال الوكالة', h('select', { onchange: (e) => { v.contact = e.target.value; } }, AG_TRACKS.map(x => h('option', { value: x, selected: x === v.contact }, x)))), fld('عدد السائقين والملّاك الذين يمكنك تسجيلهم', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })), fld('خبرتك في النقل (اختياري)', inp('note'))] : null,
       kind === 'driver' || kind === 'supplier' ? fld('كود الوكيل (اختياري)', inp('agent', { dir: 'ltr', placeholder: 'AG-001' }), 'إن كان وكيل ديزل هو من عرّفك بنا فاكتب كوده') : null,
       v.ref_code ? h('p', { class: 'muted', style: 'margin:6px 0' }, 'هتتسجل بكود إحالة: ', h('b', { dir: 'ltr' }, v.ref_code)) : null,
       h('div', { class: 'hp', 'aria-hidden': 'true' }, inp('website', { tabindex: -1, autocomplete: 'off' })),
       // SIGNUP-TERMS (٢٩ ديسمبر ٢٠٢٦): موافقة إجبارية على الشروط والخصوصية — السيرفر بيرفض التسجيل من غيرها.
-      h('label', { class: 'check', style: 'display:flex;gap:8px;align-items:flex-start;margin:12px 0 6px;font-size:.9em' },
-        h('input', { type: 'checkbox', checked: v.accept_terms === true, onchange: (e) => { v.accept_terms = e.target.checked; } }),
-        h('span', {}, 'أوافق على ', h('a', { href: '/terms', target: '_blank', rel: 'noopener' }, 'الشروط والأحكام'), ' و', h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'سياسة الخصوصية'), ' *')),
-      h('label', { class: 'check', style: 'display:flex;gap:8px;align-items:center;margin:8px 0;font-size:.9em' }, h('input', { type: 'checkbox', checked: v.marketing === true, onchange: (e) => { v.marketing = e.target.checked; } }), 'أوافق على استلام عروض وأخبار ديزل (اختياري)'),
+      h('div', { class: 'field', 'data-f': 'accept_terms' },
+        h('label', { class: 'check', style: 'display:flex;gap:8px;align-items:flex-start;margin:12px 0 6px;font-size:.9em' },
+          termsChk,
+          h('span', {}, 'أوافق على ', h('a', { href: '/terms', target: '_blank', rel: 'noopener' }, 'الشروط والأحكام'), ' و', h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, 'سياسة الخصوصية'), ' *')),
+        termsErr),
+      h('label', { class: 'check', style: 'display:flex;gap:8px;align-items:center;margin:8px 0;font-size:.9em' }, h('input', { type: 'checkbox', name: 'marketing', checked: v.marketing === true, onchange: (e) => { v.marketing = e.target.checked; } }), 'أوافق على استلام عروض وأخبار ديزل (اختياري)'),
       err, h('button', { class: 'btn', onclick: go }, 'إنشاء الحساب'),
       SITE ? h('div', { id: 'google-signup', style: 'margin:14px 0 0;text-align:center' }) : null,
       h('button', { class: 'btn ghost', onclick: () => showLogin() }, 'عندي حساب، تسجيل الدخول'))), true);

@@ -20223,5 +20223,6 @@ window.I18N_EN={
   "اكتب نص الطلب الأول":"Write the request text first",
   "اتسجل برقم":"Recorded with number",
   "بالوزن (كيلو)":"By weight (kilogram)",
-  "حصل خطأ غير متوقع — جرّب تاني.":"Something went wrong — try again."
+  "حصل خطأ غير متوقع — جرّب تاني.":"Something went wrong — try again.",
+  "التسجيل ماحصلش — جرّب تاني، ولو المشكلة فضلت كلّمنا على الواتساب.":"Signup did not go through — try again, and if it keeps failing message us on WhatsApp."
 };
