@@ -1366,13 +1366,29 @@ function clientTotal(row) {
 //   المصدر الوحيد `below_cost_loss` على النقلة (clientprice) — مفيش حساب تاني هنا.
 function belowCostTrips() {
   const c = computeAll();
-  return (c.R.operations || []).filter((o) => o._due !== false && N(o.below_cost_loss) > 0).map((o) => ({
-    code: o.code, date: o.start_date, client: o.client, client_name: o.client_name || '',
-    client_price: o.client_price != null ? N(o.client_price) : null,
-    supplier_price: o.supplier_price != null ? N(o.supplier_price) : null,
-    below_cost_loss: N(o.below_cost_loss), commission_amt: o.commission_amt == null ? null : N(o.commission_amt),
-    currency: o.c_cur || BASE,
-  }));
+  const out = [];
+  for (const o of (c.R.operations || [])) {
+    if (o._due === false) continue;
+    const loss = N(o.below_cost_loss) > 0;
+    // OWNER_BELOW_RECORDED_PRICE (قرار main ١ يناير ٢٠٢٧): على M-436 المالك = الباقي، فممكن يطلع أقل من
+    //   سعره المسجّل من غير ما مكسب ديزل يبقى سالب. الحالة دي **سبب تاني منفصل** في التقرير — تقرير بس،
+    //   مفيش منع (المنع قرار محمد لسه معلّق). الفرق بيتسجّل في owner_gap.
+    const sup = o.supplier_price != null ? N(o.supplier_price) : null;
+    const own = o.truck_take != null ? N(o.truck_take) : (o.cost_budget != null ? N(o.cost_budget) : null);
+    const ownerGap = (sup > 0 && own != null && own < sup) ? round2(sup - own) : 0;
+    if (!loss && !(ownerGap > 0)) continue;
+    out.push({
+      code: o.code, date: o.start_date, client: o.client, client_name: o.client_name || "",
+      client_price: o.client_price != null ? N(o.client_price) : null,
+      supplier_price: sup,
+      below_cost_loss: N(o.below_cost_loss) || 0,
+      reason: loss ? "DIESEL_BELOW_COST" : "OWNER_BELOW_RECORDED_PRICE",
+      owner_share: own, owner_gap: ownerGap,
+      commission_amt: o.commission_amt == null ? null : N(o.commission_amt),
+      currency: o.c_cur || BASE,
+    });
+  }
+  return out;
 }
 
 // cacheStats محتاجها health.js (CACHE-REBUILD-COUNTER) — فرع الفلوس شالها من التصدير، رجّعناها.
