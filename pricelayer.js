@@ -640,6 +640,18 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       message_en: 'Recorded premium ' + ins + ' exceeds the insurance line — diesel absorbs ' + _dizelShort };
     try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
   }
+  // ١ يناير ٢٠٢٧ — حالة مستقلة، **مضافة جنب الحارس القديم مش بداله**:
+  //   شرطها إن فيه قسط **مكتوب** على النقلة (ins > 0) وهو أكبر من سطر الـ١٣٪، فنصيب ديزل بينزل تحت الصفر.
+  //   الحارس القديم (فوق) بيغطي «السعر أقل من المالك + الوكيل + القسط» ومابيتغيّرش؛ ده بيشتغل بس لما
+  //   الحارس القديم ما اشتغلش (warn لسه null) — عشان محدش يلغي التاني.
+  if (!warn && ins > 0 && _dizelShort > 0) {
+    warn = { code: 'PRICE_BELOW_COST', case: r0.key, label: r0.label, operation: (o.operation || null),
+      price: P, supplier: owner, agent: s.agent, admin: s.admin, shortfall: _dizelShort, dizel_take: dieselTotal,
+      insurance: ins, insurance_line: s.insurance_reserve, paid_by: 'dizel',
+      message: 'القسط المكتوب ' + ins + ' أكبر من سطر التأمين ' + s.insurance_reserve + ' — ديزل بتتحمّل فرق ' + _dizelShort + ' من نصيبها',
+      message_en: 'Recorded premium ' + ins + ' exceeds the insurance line — diesel absorbs ' + _dizelShort };
+    try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
+  }
   return {
     ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat,
     // ١ يناير ٢٠٢٧ (invoice-admin-not-twice-1229): `invoice` = توزيع الدالة نفسه (النولون + الإداري)
@@ -660,7 +672,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // ٣١ ديسمبر ٢٠٢٦ (قرار main): عمولة القاعدة (النسبة × سعر العميل) منفصلة عن صافي ديزل.
     commission_amt: r2(P * cfgOver.diesel),
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,
-    insurance_reserved: insReserved, insurance_bearer: insReserved > 0 ? 'dizel' : null,
+    // ١ يناير ٢٠٢٧ (تشخيص main على 60c4a96f02): الـ«متحمّل» بيتكلم عن **القسط المكتوب** بس.
+    //   في الموديل المعتمد سطر الـ١٣٪ حصة زي المالك والوكيل — مش متخصوم من حد؛ فاللي بيتحمّل حاجة
+    //   هو ديزل بس لما يكون فيه قسط **مكتوب** على النقلة (بيتسوّى جوّه نصيبها). من غير قسط ⇒ مفيش متحمّل.
+    insurance_reserved: insReserved, insurance_bearer: ins > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net,
     base_b: s.base_b, commission_net: s.commission_net, model: 'b-owner-80',
   };
