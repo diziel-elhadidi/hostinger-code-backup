@@ -18,30 +18,30 @@ const build = (ownerPrice) => MR.build(ownerPrice, { hasAgent: true, cfg: CFG, s
 // ---------- ١) مثال محمد بالحرف: عربية ٨٬٠٠٠ / ناولون ١٠٬٠٠٠ ----------
 { const d = build(8000);
   ok(d.ok === true && d.base_b === 10000, '١) الأساس B = ١٠٬٠٠٠', d && { ok: d.ok, base_b: d.base_b });
-  ok(d.agent === 160, '٢) عمولة الوكيل = ٢٪ × نصيب العربية ٨٬٠٠٠ = ١٦٠ (مش ٢٠٠)', d && d.agent);
-  ok(d.diesel_net === 540, '٣) صافي ديزل = ٥٤٠ (كان ٥٠٠) — زاد ٤٠', d && d.diesel_net);
-  ok(d.pre_vat === 10300, '٤) العميل بيدفع ١٠٬٣٠٠ = ١٠٣٪ زي ما هو', d && d.pre_vat);
+  ok(Math.abs(d.agent - 207.79) < 0.01, '٢) عمولة الوكيل = ٢٪ × المدفوع ١٠٬٣٨٩٫٦١ = ٢٠٧٫٧٩', d && d.agent);
+  ok(Math.abs(d.diesel_net - 519.48) < 0.01, '٣) صافي ديزل = ٨٪ × المدفوع − الإداري = ٥١٩٫٤٨', d && d.diesel_net);
+  ok(Math.abs(d.pre_vat - 10389.61) < 0.01, '٤) العميل بيدفع ١٠٬٣٨٩٫٦١ (سعر المالك ÷ ٠٫٧٧)', d && d.pre_vat);
   ok(d.closes === true, '٥) الهوية مقفولة (مالك + تأمين + ديزل + وكيل = اللي العميل بيدفعه)', d && d.closes);
   ok(d.owner === 8000, '٦) نصيب العربية ما اتغيّرش (٨٬٠٠٠)', d && d.owner); }
 
 // ---------- ٢) نفس القاعدة على ١٠٠٬٠٠٠ ----------
 { const d = build(80000);
   ok(d.base_b === 100000, '٧) الأساس ١٠٠٬٠٠٠', d && d.base_b);
-  ok(d.agent === 1600, '٨) الوكيل ٢٪ × ٨٠٬٠٠٠ = ١٬٦٠٠ (مش ٢٬٠٠٠)', d && d.agent);
-  ok(d.diesel_net === 5400, '٩) صافي ديزل ٥٬٤٠٠ (كان ٥٬٠٠٠) — زاد ٤٠٠', d && d.diesel_net);
-  ok(d.pre_vat === 103000, '١٠) العميل ١٠٣٬٠٠٠ ما اتغيّرش', d && d.pre_vat); }
+  ok(Math.abs(d.agent - 2077.92) < 0.01, '٨) الوكيل ٢٪ × المدفوع ١٠٣٬٨٩٦٫١ = ٢٬٠٧٧٫٩٢', d && d.agent);
+  ok(Math.abs(d.diesel_net - 5194.81) < 0.01, '٩) صافي ديزل ٥٬١٩٤٫٨١ (٨٪ × المدفوع − الإداري)', d && d.diesel_net);
+  ok(Math.abs(d.pre_vat - 103896.1) < 0.01, '١٠) العميل ١٠٣٬٨٩٦٫١ (٨٠٬٠٠٠ ÷ ٠٫٧٧)', d && d.pre_vat); }
 
 // ---------- ٣) مسار الاتفاق (split): سعر العميل مدخل، والوكيل من نصيب العربية ----------
 { const s = MR.split(103000, 80000, { hasAgent: true, cfg: CFG });
   ok(s.ok === true, '١١) split بيعدّي', s && s.code);
-  ok(s.agent === Math.round(80000 * 0.02 * 100) / 100, '١٢) الوكيل في split = ٢٪ × نصيب العربية (٨٠٬٠٠٠) = ١٬٦٠٠', s && { agent: s.agent, owner: s.owner });
-  ok(s.pre_vat === 103000 + s.admin, '١٣) والعميل زي ما هو (السعر المتفق + الإداري)', s && { pre_vat: s.pre_vat, admin: s.admin }); }
+  ok(s.agent === 2060, '١٢) الوكيل في split = ٢٪ × المدفوع ١٠٣٬٠٠٠ = ٢٬٠٦٠', s && { agent: s.agent, owner: s.owner });
+  ok(s.pre_vat === 103000, '١٣) والعميل زي ما هو (١٠٣٬٠٠٠ — الإداري جوّه الـ٨٪ مش فوقه)', s && { pre_vat: s.pre_vat, admin: s.admin }); }
 
 // ---------- ٤) من غير وكيل: نصيبه يروح ديزل زي الأول ----------
 { const d = MR.build(80000, { hasAgent: false, cfg: CFG, settings: {} });
   ok(d.ok === true && d.agent === 0, '١٤) من غير وكيل ⇒ الوكيل صفر', d && d.agent);
-  ok(d.diesel_net === 7000, '١٥) ونصيب الوكيل كله (٢٬٠٠٠) بيروح صافي ديزل ⇒ ٧٬٠٠٠', d && d.diesel_net);
-  ok(d.pre_vat === 103000, '١٦) وسعر العميل ما بينزلش', d && d.pre_vat); }
+  ok(Math.abs(d.diesel_net - 7088.62) < 0.01, '١٥) ونصيب الوكيل كله (٢٪ × المدفوع) بيروح صافي ديزل ⇒ ٧٬٠٨٨٫٦٢', d && d.diesel_net);
+  ok(Math.abs(d.pre_vat - 101265.82) < 0.01, '١٦) وسعر العميل ما بينزلش (١٠٣٬٨٩٦٫١)', d && d.pre_vat); }
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }

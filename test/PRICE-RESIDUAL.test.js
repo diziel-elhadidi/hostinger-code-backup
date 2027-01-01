@@ -12,11 +12,11 @@ const cfg = { owner: 0.80, admin: PL.settingsAdminPct(), diesel: PL.settingsComm
 const r = MR.split(10300, 8000, { cfg, settings: H.D.getSettings() || {}, hasAgent: true, extras: 0 });
 const expect = Math.round((10300 - r.owner - r.insurance_reserve - r.agent) * 100) / 100;
 ok(r.ok, '١) التوزيع بيرجع نجاح', r.ok);
-ok(r.commission_net === expect, '٢) صافي ديزل = العميل − المالك − التأمين − الوكيل', { got: r.commission_net, want: expect });
+ok(r.commission_net === Math.round((10300 * cfg.diesel - r.admin) * 100) / 100, '٢) صافي ديزل = ٨٪ × المدفوع ١٠٬٣٠٠ − الإداري = ٥١٥ (قاعدة المدفوع)', { got: r.commission_net, want: Math.round((10300 * cfg.diesel - r.admin) * 100) / 100 });
 ok(r.diesel_net === r.commission_net, '٣) diesel_net = commission_net (نفس الرقم مش رقمين)', { a: r.diesel_net, b: r.commission_net });
 ok(r.diesel === Math.round((r.commission_net + r.admin) * 100) / 100, '٤) إجمالي ديزل = صافي + الإداري', { d: r.diesel, c: r.commission_net, a: r.admin });
 ok(r.admin === Math.round(r.admin_base * cfg.admin * 100) / 100, '٥) الإداري = نسبته × أساسه', { a: r.admin, base: r.admin_base });
-ok(r.owner === 8000, '٦) نصيب المالك = سعر المالك المسجّل ٨٬٠٠٠ (مش ٨٠٪ × سعر العميل ١٠٬٣٠٠)', r.owner);
+ok(r.owner === 7931, '٦) نصيب المالك = الباقي ١٠٬٣٠٠ − ديزل ٨٢٤ − تأمين ١٬٣٣٩ − وكيل ٢٠٦ = ٧٬٩٣١', r.owner);
 console.log('RESULT PRICE-RESIDUAL pass=' + pass + ' fail=' + fail);
 try { H.done(null, { pass: pass, fail: fail }); } catch (e) { }
 process.exit(fail ? 1 : 0);

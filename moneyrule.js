@@ -255,7 +255,9 @@ function split(clientPrice, ownerPrice, opts) {
     const preP = +o.prePrice > 0 ? +o.prePrice : T;                    // السعر قبل الفصال (لأساس 'pre')
     const baseAmt = c.basis === 'pre' ? preP : T;
     const _ownerExp = r2(Math.max(0, +o.ownerExpenses || 0));
-    const admin = r2(baseAmt * c.admin);
+    // ADMIN-BASE: لو النقلة مسجّلة وعاء إداري صريح (السعر − الإضافات) الإداري بيتحسب عليه — نفس سلوك المسار القديم.
+    const _admBase = +o.adminBase > 0 ? r2(+o.adminBase) : baseAmt;
+    const admin = r2(_admBase * c.admin);
     const agentLine = r2(baseAmt * c.agent);
     const agent = hasAgent ? agentLine : 0;
     const dieselTotal = r2(baseAmt * c.diesel + (hasAgent ? 0 : agentLine));   // من غير وكيل: نصيبه بيروح لديزل
@@ -273,7 +275,7 @@ function split(clientPrice, ownerPrice, opts) {
     const _ruleC = r2(ownerGross + insuranceReserve + dieselTotal + agent);
     return { ok: true, model: 'pct-' + c.basis, pct_basis: c.basis, truck: owner, owner, owner_gross: ownerGross,
       owner_expenses: _ownerExp, base_b: B, client_price: T, rule_client: _ruleC, deviation: r2(T - _ruleC),
-      insurance_reserve: insuranceReserve, agent, admin, admin_base: baseAmt,
+      insurance_reserve: insuranceReserve, agent, admin, admin_base: _admBase,
       diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,
       diesel_plus_admin: dieselTotal, extras, pre_vat: preVat, vat: r2(preVat * c.vat), total: r2(preVat + r2(preVat * c.vat)),
       pct: { owner: c.owner, admin: c.admin, agent: hasAgent ? c.agent : 0, ins_reserve: c.ins_reserve, vat: c.vat, diesel: c.diesel },

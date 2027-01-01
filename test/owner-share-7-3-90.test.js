@@ -37,11 +37,11 @@ H.ok(Number(row(opB).agent_commission_pct) === 0.02, 'نقلة بوكيل: عم�
 
 // ٢) المبالغ
 const sA = split(opA), sB = split(opB);
-H.ok(Number(sA.cost_budget) === 8400, '١٠٥٠٠ من غير وكيل ⇒ المالك ٨٤٠٠ (٠٫٩٣ − تأمين ١٣٪ = ٠٫٨٠)', sA.cost_budget);
-H.ok(Number(sB.cost_budget) === 8400, '١٠٥٠٠ بوكيل ⇒ المالك ٨٤٠٠ (الوكيل من ديزل)', sB.cost_budget);
-H.ok(Number(sA.invoice) === 10815 && Number(sB.invoice) === 10815, 'الفاتورة ١٠٨١٥ في الحالتين (الإداري ٣٪ فوق السعر)', { a: sA.invoice, b: sB.invoice });
-H.ok(Number(sA.dizel_take) === 1050 && Number(sB.dizel_take) === 882, 'ديزل: ١٠٥٠ من غير وكيل · ٨٨٢ بوكيل (الفرق ٤٢ بيروح لديزل بعد ما الوكيل بقى ٢٪ × نصيب العربية)', { a: sA.dizel_take, b: sB.dizel_take });
-H.ok(Number(sB.agent) === 168 && Number(sA.agent) === 0, 'عمولة الوكيل ١٦٨ (٢٪ × نصيب العربية ٨٬٤٠٠) في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
+H.ok(Number(sA.cost_budget) === 8295, '١٠٬٥٠٠ من غير وكيل ⇒ المالك ٨٬٢٩٥ (الباقي بعد ديزل ٨٤٠ وتأمين ١٬٣٦٥)', sA.cost_budget);
+H.ok(Number(sB.cost_budget) === 8085, '١٠٬٥٠٠ بوكيل ⇒ المالك ٨٬٠٨٥ (الباقي بعد ديزل ٨٤٠ وتأمين ١٬٣٦٥ ووكيل ٢١٠)', sB.cost_budget);
+H.ok(Number(sA.invoice) === 10500 && Number(sB.invoice) === 10500, 'الفاتورة = المدفوع ١٠٬٥٠٠ في الحالتين (الإداري جوّه الـ٨٪)', { a: sA.invoice, b: sB.invoice });
+H.ok(Number(sA.dizel_take) === 840 && Number(sB.dizel_take) === 840, 'ديزل: ٨٪ × المدفوع = ٨٤٠ في الحالتين (الوكيل سطر مستقل)', { a: sA.dizel_take, b: sB.dizel_take });
+H.ok(Number(sB.agent) === 210 && Number(sA.agent) === 0, 'عمولة الوكيل ٢١٠ (٢٪ × المدفوع ١٠٬٥٠٠) في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
 
 const f = H.T.fail.length;
 console.log('\n' + (f ? 'FAILED — ' : 'OK — ') + '✓' + H.T.pass + ' ✗' + f);

@@ -17,7 +17,7 @@ const r2 = (x) => Math.round((+x) * 100) / 100;
 ins('parties', { code: 'CL-AB', type: 'عميل مباشر', name: 'عميل الوعاء', status: 'نشط', approval: 'معتمد', credit_limit: 500000, is_test: 0 });
 ins('offers', { code: 'OF-AB', date: '2026-12-20', client: 'CL-AB', from_place: 'أ', to_place: 'ب', status: 'تم الاتفاق', tons: 30, trucks_needed: 1, price: 61500, unit_price: null, currency: 'جنيه', s_currency: 'جنيه', pay_terms: 'كاش', is_test: 0 });
 // نقلة: نولون ٦٠٬٠٠٠ + إضافات ١٬٥٠٠ (طريق ٥٠٠ + بياتات ١٬٠٠٠) + قسط مكتوب ١٬٥٠٠
-ins('operations', { code: 'OP-AB', offer: 'OF-AB', status: 'منفذة', start_date: '2026-12-21', tons: 30, c_rate: 60000, c_cur: 'جنيه', s_cur: 'جنيه', c_road: 500, c_overnight: 1000, ins_price: 1500, is_test: 0 });
+ins('operations', { code: 'OP-AB', offer: 'OF-AB', status: 'منفذة', start_date: '2026-12-21', tons: 30, c_rate: 60000, s_rate: 48000, c_cur: 'جنيه', s_cur: 'جنيه', c_road: 500, c_overnight: 1000, ins_price: 1500, is_test: 0 });
 D.bump();
 
 const K = require('../compute');
