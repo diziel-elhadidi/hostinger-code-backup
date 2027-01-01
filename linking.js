@@ -666,6 +666,18 @@ function docsOf(subject_type, subject_code) {
 
 
 // كل شيء للموظف/الإدارة في شاشة واحدة
+function setPayVisible({ link, visible, user, ip }) {   // DRIVER-PAY-VISIBLE: قرار المالك على الربط (driver_links.pay_visible)
+  require('./driver').ensurePayCol();
+  const lk = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+link || 0);
+  if (!lk) { const e = new Error('الربط غير موجود'); e.status = 404; throw e; }
+  const staff = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(String(user.role || ''));
+  const ownerSide = isRealOwner(lk.truck, user) || (String(user.role || '') === 'portal' && String(user.party || '') && String(user.party) === String(lk.party || ''));
+  if (!staff && !ownerSide) { try { D.audit(user.username, 'driver_pay_visible_denied', 'driver_links', String(lk.id), { truck: lk.truck, driver: lk.driver, ip: ip || '-' }); } catch (e) { } const e2 = new Error('إظهار مستحقات السواق قرار المالك — مش متاح لحسابك'); e2.status = 403; throw e2; }
+  D.db.prepare('UPDATE driver_links SET pay_visible=? WHERE id=?').run(visible ? 1 : 0, lk.id);
+  try { D.audit(user.username, 'driver_pay_visible', 'driver_links', String(lk.id), { truck: lk.truck, driver: lk.driver, visible: !!visible, by_role: user.role }); } catch (e) { }
+  return { ok: true, id: lk.id, driver: lk.driver, truck: lk.truck, pay_visible: !!visible };
+}
+
 function allLinks() {
   ensure();
   const q = (sql) => { try { return D.db.prepare(sql).all(); } catch (e) { return []; } };
@@ -746,6 +758,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
     const b = await body();
     return send(res, 200, signSettlement({ id: b.id, side: b.side, note: b.note, user: u, ip })), true;
   }
+  if (method === 'POST' && p[1] === 'pay-visible') {   // DRIVER-PAY-VISIBLE (١ يناير ٢٠٢٧): المالك بيقرر إذا مستحقات السواق تظهر له في بوابته — الافتراضي مخفي
+    const b = await body();
+    return send(res, 200, setPayVisible({ link: b.link, visible: b.visible === true, user: u, ip })), true;
+  }
   if (method === 'POST' && p[1] === 'docs') {
     const b = await body();
     return send(res, 200, linkDoc({ doc_id: b.doc_id, subject_type: b.subject_type, subject_code: b.subject_code, kind: b.kind, user: u })), true;
@@ -772,5 +788,5 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { enrichRequests, activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
+module.exports = { enrichRequests, activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, setPayVisible, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
 

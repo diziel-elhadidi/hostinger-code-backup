@@ -857,7 +857,7 @@ CREATE TABLE IF NOT EXISTS domestic_routes(id INTEGER PRIMARY KEY AUTOINCREMENT,
 CREATE TABLE IF NOT EXISTS driver_code_seq(n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT);
 CREATE TABLE IF NOT EXISTS driver_contacts (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, operation TEXT NOT NULL, driver TEXT, driver_code TEXT, party TEXT, user_id INTEGER, username TEXT, channel TEXT NOT NULL, ip TEXT, ua TEXT);
 CREATE TABLE IF NOT EXISTS driver_invites (id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT, agent TEXT, driver TEXT NOT NULL, status TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT, decided_at TEXT);
-CREATE TABLE IF NOT EXISTS driver_links (id INTEGER PRIMARY KEY AUTOINCREMENT, driver TEXT NOT NULL, truck TEXT NOT NULL, party TEXT, status TEXT NOT NULL, note TEXT, requested_by TEXT, requested_at TEXT, decided_by TEXT, decided_at TEXT, ended_by TEXT, ended_at TEXT, end_reason TEXT);
+CREATE TABLE IF NOT EXISTS driver_links (id INTEGER PRIMARY KEY AUTOINCREMENT, driver TEXT NOT NULL, truck TEXT NOT NULL, party TEXT, status TEXT NOT NULL, note TEXT, requested_by TEXT, requested_at TEXT, decided_by TEXT, decided_at TEXT, ended_by TEXT, ended_at TEXT, end_reason TEXT, pay_visible INTEGER NOT NULL DEFAULT 0);   -- DRIVER-PAY-VISIBLE: المالك بيقرر إظهار مستحقات السواق
 CREATE TABLE IF NOT EXISTS "driver_moves" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "date" TEXT,"driver" TEXT,"from_supplier" TEXT,"to_supplier" TEXT,"by" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
 CREATE TABLE IF NOT EXISTS driver_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, driver TEXT, note TEXT NOT NULL, at TEXT NOT NULL, by TEXT);
 CREATE TABLE IF NOT EXISTS driver_sos(
