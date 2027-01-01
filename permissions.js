@@ -395,7 +395,10 @@ function partyPerms(role, raw) {
   const member = p.member === true;
   const out = {};
   for (const k of keys) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
-  out.accounts = r !== 'driver' && p.accounts === true;
+  // CLIENT-OWNER-SEES-OWN-DUES (١ يناير ٢٠٢٧): صاحب حساب العميل بيشوف مستحقاته **دايمًا** — صلاحية «الحسابات»
+  //   بتحكم بيانات غيره/موظفيه، مش بياناته هو (نفس مبدأ OWN-SCOPE-MONEY).
+  const _ownerClient = (r === 'client' && member !== true);
+  out.accounts = r !== 'driver' && (_ownerClient ? true : p.accounts === true);
   for (const k of EXPLICIT_PARTY) out[k] = p[k] === true && base[k] === true;
   out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
   out.owner = !member && r !== 'driver' && (r === 'client' ? true : p.owner !== false);
