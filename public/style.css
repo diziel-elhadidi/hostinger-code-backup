@@ -2603,7 +2603,12 @@ body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
 
 /* 2026-12-06 (طلب محمد — الخطوة 1 و2): نافذة الطلب تاخد طول المحتوى في الخطوات القصيرة، ومحتواها له مساحة سفلية كاملة قبل الفوتر */
 .overlay:has(.dz-req-modal){align-items:flex-end !important}
-.dz-req-modal{height:auto !important;max-height:calc(100dvh / var(--fs-zoom,1)) !important}
+/* CLIENT-ORDER-FORM-NO-SCROLL (٢ يناير ٢٠٢٧): القاعدة دي كانت بتخلّي ارتفاع المودال `auto`،
+   فالحاوية المرنة مابقالهاش قيد ارتفاع فعلي ⇒ `.modal-b` مابيتحوّلش لمنطقة سكرول، والمحتوى
+   بيتقص عند حدود الشاشة (الحمولة · نوع الشاحنة · وسيلة السداد مستحيل توصلهم، وscrollHeight
+   = innerHeight بالظبط). بنسيب الارتفاع مقفول على الشاشة والقيد على المحتوى. */
+.dz-req-modal{height:calc(100dvh / var(--fs-zoom,1)) !important;max-height:calc(100dvh / var(--fs-zoom,1)) !important;overflow:hidden}
+.dz-req-modal>.modal-b{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch}
 .dz-req-modal>.modal-b{padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important}
 
 /* 2026-12-06: شرائح نوع البضاعة مضغوطة عشان الـ12 نوع يبانوا كلهم في الخطوة 1 على 412 */
