@@ -45,7 +45,7 @@ for (const v of ALLOWED) ok(attempt(v) === null, '«' + String(v) + '» بيعد
 
 // ---------- ٤) meta.js متلمسش: المالك لسه بيسجّل الستة ----------
 const MT = M.DEFAULT_LISTS.truck_types;
-ok(MT.length === 16, 'meta.js truck_types لسه ١٦', MT.length);
+ok(MT.length === 18, 'meta.js truck_types ١٨ (typecode.LABELS)', MT.length);
 ok(MT.includes('تريلا صهريج') && MT.includes('فرداني') && MT.includes('رأس'), 'الستة لسه في قايمة المالك في meta.js');
 
 // ---------- ٥) التوصيل في المسارات ----------
@@ -53,11 +53,12 @@ const P = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 const Q = fs.readFileSync(path.join(ROOT, 'reqquote.js'), 'utf8');
 const CALL = "require('./clienttrucktypes').assertClientTruckType";
 const cnt = (s) => (s.split(CALL).length - 1);
-ok(cnt(P) === 2, 'portal.js بينادي الحارس مرتين (إنشاء + تعديل)', cnt(P));
+// ٣ مواضع: مسودة الطلب (portal.js:2741) · الإنشاء (portal.js:2776) · التعديل (portal.js:3104)
+ok(cnt(P) === 3, 'portal.js بينادي الحارس ٣ مرات (مسودة + إنشاء + تعديل)', cnt(P));
 ok(cnt(Q) === 1, 'reqquote.js بينادي الحارس مرة (طلب عرض جديد)', cnt(Q));
 
 const iReq = P.indexOf("if (!String(b.truck_type || '').trim()) throw bad('اختار نوع النقل");
-const iCreateCall = P.indexOf(CALL);
+const iCreateCall = P.indexOf(CALL, iReq);   // موضع الحارس في مسار الإنشاء — مش أول ظهور في الملف (ده بتاع المسودة)
 const iInsert = P.indexOf("ctx.prepare('offers'", iReq);
 ok(iReq > -1 && iCreateCall > iReq, 'الإنشاء: الحارس بعد التحقق من وجود نوع النقل');
 ok(iCreateCall > -1 && iInsert > iCreateCall, 'الإنشاء: الحارس قبل أي كتابة على الطلب');
@@ -73,14 +74,16 @@ ok(iQuoteCall > -1 && iQuoteInsert > iQuoteCall, 'طلب العرض: الحار�
 const readHits = P.split('\n').filter((l) => l.includes(CALL) && /method === 'GET'|export|csv|xlsx|listOf|view\(/.test(l));
 ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قراءة أو تصدير', readHits);
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok(!srv.includes('clienttrucktypes'), 'server.js (التشغيل الداخلي) متلمسش — الحارس على بوابة العميل بس');
+// المسار الداخلي مالوش حارس العميل — ليه حارس النوع العام (trucktype.assert) على أي كتابة offers.
+ok(!srv.includes("clienttrucktypes').assertClientTruckType"), 'server.js مابيستخدمش حارس العميل (المسار الداخلي مش مسار عميل)');
+ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.assert\(out\.truck_type\)/.test(srv), 'server.js بيفحص نوع الشاحنة على أي كتابة offers (trucktype.assert)');
 
 
 // ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------
 ok(typeof G.clientTruckTypes === 'function', 'clientTruckTypes() موجودة (تنقية المصدر)');
 const L16 = M.DEFAULT_LISTS.truck_types;
 const CLI = typeof G.clientTruckTypes === 'function' ? G.clientTruckTypes(L16) : L16;
-ok(CLI.length === 10, 'قايمة العميل بقت ١٠ أنواع من ١٦', CLI.length);
+ok(CLI.length === 12, 'قايمة العميل ١٢ نوع من ١٨', CLI.length);
 ok(!CLI.some((t) => G.HIDDEN.some((w) => String(t).includes(w))), 'مفيش ولا نوع ممنوع في قايمة العميل', CLI);
 ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('نقل ربع') && CLI.includes('أخرى'), 'المسموح لسه موجود', CLI);
 ok(typeof G.clientTruckSpecs === 'function', 'clientTruckSpecs() موجودة');
