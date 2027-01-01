@@ -101,7 +101,11 @@ function dzLogFault(d) {
   } catch (e) {}
 }
 window.addEventListener('error', (e) => dzLogFault({ kind: 'js', action: String((e && e.message) || 'error').slice(0, 120), message: String((e && e.filename) || '') + ':' + String((e && e.lineno) || '') }));
-window.addEventListener('unhandledrejection', (e) => dzLogFault({ kind: 'promise', action: 'unhandled', message: String((e && e.reason && e.reason.message) || (e && e.reason) || '') }));
+// ALL-SUBMIT-PATHS-FEEDBACK (١ يناير ٢٠٢٧): أي وعد بيفشل من غير معالج كان بيتسجل في اللوج وخلاص —
+//   العميل يشوف زرار مضغوط ومفيش أي نتيجة. بقى بيطلع توست (بنفس مانع التكرار) مع التسجيل.
+window.addEventListener('unhandledrejection', (e) => { const _m = String((e && e.reason && e.reason.message) || (e && e.reason) || '');
+  dzLogFault({ kind: 'promise', action: 'unhandled', message: _m });
+  try { if (e && e.reason && e.reason.cancelled) return; dzErrToast(_m ? tr(_m) : tr('حصل خطأ غير متوقع — جرّب تاني.')); } catch (x) { } });
 // API-NO-TIMEOUT (٢٨ ديسمبر ٢٠٢٦): مفيش طلب يستنى للأبد. مهلة افتراضية ١٥ ثانية، وسقف ٦٠ للنداءات
 // الطويلة المعروفة (تقارير/تصدير/طباعة/PDF/جملة/كشف حساب/مزامنة شيت)، وo.timeout بيعدّي أي سقف.
 const API_TIMEOUT_MS = 15000;
@@ -13620,7 +13624,15 @@ async function contractForm(kind) {
     : [row('company', 'الشركة / الجهة *', 'اسم الشركة التي تتعامل معها'), row('from_place', 'المسار — من *', 'مثال: القاهرة', null, true), row('to_place', 'المسار — إلى *', 'مثال: جدة', null, true)];
   const notesRow = row('notes', 'ملاحظات (معدل النقلات، مواعيد…)', 'اختياري');
   const body = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px' }, isOpen ? 'الطلبات المتعددة بتتسجل «بانتظار تسعير»، والعمليات بتسعّرها وبعدها تقدر تطلب نقلة بضغطة من غير ما تعيد البيانات.' : 'طلب العرض بيتبعت للعمليات تسعّره وترد عليك — مش فورم نقل كامل.'), h('div', { class: 'grid' }, fields), qtyBlock, vehBlock, durBlock, payBlock, termsBlock, termsTextBlock, notesRow, err);
-  modal(isOpen ? 'طلبات متعددة' : 'عقد مفتوح — طلب عرض', body, [h('button', { type: 'button', class: 'btn gold', onclick: async () => {
+  // ALL-SUBMIT-PATHS-FEEDBACK (١ يناير ٢٠٢٧): مسار «طلبات متعددة» و«عقد مفتوح» كان بيسكت تمامًا —
+  //   أي استثناء قبل بناء الـbody، أو خطأ بيتحسب «صامت»، كان بيطلع ولا رسالة ولا تنقّل والديالوج فاضل مفتوح.
+  //   بقى: أي فشل في أي مسار بيطلّع رسالة (جنب الحقل لو الحقل ناقص، وفي التوست + الخطأ الأحمر لو غيره)،
+  //   والزرار بيتقفل وقت الإرسال ويرجع لو فشل.
+  const _subBtn = h('button', { type: 'button', class: 'btn gold' }, isOpen ? 'ابعت الطلبات للتسعير' : 'ابعت طلب العرض');
+  _subBtn.onclick = async () => {
+    if (_subBtn.disabled) return;
+    const _t0 = _subBtn.textContent; _subBtn.disabled = true; err.textContent = '';
+    try {
     const b = {}; Object.keys(f).forEach((k) => { b[k] = String(f[k].value || '').trim(); });
     b.kind = kind;
     b.qty_type = qType.value;
@@ -13649,8 +13661,12 @@ async function contractForm(kind) {
     const days = Math.round((new Date(b.end_date) - new Date(b.start_date)) / 86400000);
     b.duration = fmtDate(b.start_date) + ' — ' + fmtDate(b.end_date) + ' (' + days + ' يوم)';
     b.quantities = b.qty_value + ' ' + (b.qty_unit || '');
-    try { await api('portal/contracts', { method: 'POST', body: b }); closeModal(); toast(isOpen ? 'اتسجلت الطلبات — بانتظار تسعير العمليات' : 'اترسل طلب العرض للعمليات'); contractsSheet(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
-  } }, isOpen ? 'ابعت الطلبات للتسعير' : 'ابعت طلب العرض')], 620);
+    try { await api('portal/contracts', { method: 'POST', body: b }); closeModal(); toast(isOpen ? 'اتسجلت الطلبات — بانتظار تسعير العمليات' : 'اترسل طلب العرض للعمليات'); contractsSheet(); }
+    catch (e) { err.textContent = dzSilent(e) ? tr('الإرسال اتوقف — جرّب تاني.') : tr(e.message || 'تعذر الإرسال'); toast(err.textContent, true); }
+    } catch (e) { err.textContent = tr('تعذر تجهيز الطلب: ') + tr((e && e.message) || 'خطأ غير معروف'); toast(err.textContent, true); }
+    finally { _subBtn.disabled = false; _subBtn.textContent = _t0; }
+  };
+  modal(isOpen ? 'طلبات متعددة' : 'عقد مفتوح — طلب عرض', body, [_subBtn], 620);
   syncInsC();
 }
 function ctrPrintCss() {
