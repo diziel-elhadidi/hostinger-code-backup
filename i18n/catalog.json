@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94448,
+   "ui": 94459,
    "enum": 1
   },
   "counts": {
-   "total": 20114,
+   "total": 20125,
    "error": 2099,
-   "ui": 17597,
+   "ui": 17608,
    "enum": 181
   }
  },
@@ -100726,6 +100726,61 @@
   "ui.94447": {
    "ar": "بوليصة الشحن {no}",
    "en": "Waybill {no}",
+   "src": "ui"
+  },
+  "ui.94448": {
+   "ar": "تم تنفيذ {n} رحلة",
+   "en": "{n} trips completed",
+   "src": "ui"
+  },
+  "ui.94449": {
+   "ar": "مطلوب {n} شاحنة",
+   "en": "{n} trucks needed",
+   "src": "ui"
+  },
+  "ui.94450": {
+   "ar": "السعر ({cur}) *",
+   "en": "Price ({cur}) *",
+   "src": "ui"
+  },
+  "ui.94451": {
+   "ar": "تقبل السعر المعروض {amt} للشاحنة على رحلة {trip}؟",
+   "en": "Accept the offered price {amt} per truck on the trip {trip}?",
+   "src": "ui"
+  },
+  "ui.94452": {
+   "ar": "تقبل سعر العميل {amt} للشاحنة على {trip}؟",
+   "en": "Accept the client price {amt} per truck on {trip}?",
+   "src": "ui"
+  },
+  "ui.94453": {
+   "ar": "آخر ميعاد للرد: {at} ({left})",
+   "en": "Reply deadline: {at} ({left})",
+   "src": "ui"
+  },
+  "ui.94454": {
+   "ar": "شاحنات: {n}",
+   "en": "Trucks: {n}",
+   "src": "ui"
+  },
+  "ui.94455": {
+   "ar": "متاح من {d}",
+   "en": "Available from {d}",
+   "src": "ui"
+  },
+  "ui.94456": {
+   "ar": "صلاحية العرض حتى {d}",
+   "en": "Offer valid until {d}",
+   "src": "ui"
+  },
+  "ui.94457": {
+   "ar": "اقتراحات الوكلاء على عربياتك ({n} مستنية قرارك)",
+   "en": "Agent proposals on your trucks ({n} awaiting your decision)",
+   "src": "ui"
+  },
+  "ui.94458": {
+   "ar": "عربياتي ({n})",
+   "en": "My trucks ({n})",
    "src": "ui"
   }
  }

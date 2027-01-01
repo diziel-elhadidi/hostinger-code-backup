@@ -19919,5 +19919,16 @@ window.I18N_EN={
   "{n} شهر":"{n} months",
   "طريقة الدفع المحفوظة ({m}) مش متاحة لحسابك دلوقتي.":"The saved payment method ({m}) is not available on your account right now.",
   "بوليصة {no}":"Waybill {no}",
-  "بوليصة الشحن {no}":"Waybill {no}"
+  "بوليصة الشحن {no}":"Waybill {no}",
+  "تم تنفيذ {n} رحلة":"{n} trips completed",
+  "مطلوب {n} شاحنة":"{n} trucks needed",
+  "السعر ({cur}) *":"Price ({cur}) *",
+  "تقبل السعر المعروض {amt} للشاحنة على رحلة {trip}؟":"Accept the offered price {amt} per truck on the trip {trip}?",
+  "تقبل سعر العميل {amt} للشاحنة على {trip}؟":"Accept the client price {amt} per truck on {trip}?",
+  "آخر ميعاد للرد: {at} ({left})":"Reply deadline: {at} ({left})",
+  "شاحنات: {n}":"Trucks: {n}",
+  "متاح من {d}":"Available from {d}",
+  "صلاحية العرض حتى {d}":"Offer valid until {d}",
+  "اقتراحات الوكلاء على عربياتك ({n} مستنية قرارك)":"Agent proposals on your trucks ({n} awaiting your decision)",
+  "عربياتي ({n})":"My trucks ({n})"
 };
