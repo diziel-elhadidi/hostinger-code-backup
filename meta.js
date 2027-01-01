@@ -181,6 +181,18 @@ const DEFAULT_LISTS = {
 };
 const LOAD_CATS = [['خفيفة (أقل من 3 طن)',0],['متوسطة (3 إلى أقل من 10)',3],['ثقيلة (10 إلى أقل من 40)',10],['ثقيلة جداً (40 إلى أقل من 60)',40],['حمولات خاصة (60 طن فأكثر)',60]];
 const DEFAULT_SETTINGS = {
+  // EX-115 (المناقصات): سياسة التقديم من الإعدادات مش من الكود — قرار main ١ يناير ٢٠٢٧.
+  //   tender_bids_open: 'on' = الموردين يقدّموا · 'off' = التقديم مقفول.
+  //   tender_bids_invite_only: 'off' = أي مورد معتمد يقدّم · 'on' = بالدعوة بس (tender_invites).
+  //   tender_bid_deposit_required: 'off' = مفيش تأمين على التقديم (الافتراضي). لو اتفتح، التقديم بيقف
+  //     برسالة صريحة لحد ما مسار التأمين يتبني — مفيش قبول صامت.
+  //   tender_show_competitor_prices: 'off' = المورد يشوف سعره وبس (قرار main).
+  //   tender_commission_pct: فاضي = صفر + تحذير في شاشة الإرساء. الإرساء بيمشي عادي مش بيتقفل.
+  tender_bids_open: 'on',
+  tender_bids_invite_only: 'off',
+  tender_bid_deposit_required: 'off',
+  tender_show_competitor_prices: 'off',
+  tender_commission_pct: '',
   // CREDIT-GATE-REMOVED-UNLOGGED (٢٥ ديسمبر ٢٠٢٦، أمر main): تعطيل بوابة الائتمان بقى إعداد صريح.
   //   'off' (الافتراضي) = البوابة شغالة. 'on' = البوابة مطفية، وكل تخطي بيتسجل في audit باسم اللي عمله وسببه
   //   (credit-gate.js: gateOff/skipAudit). التعطيل من شاشة الإعدادات بصلاحية owner/admin بس.
@@ -479,6 +491,8 @@ const entities = {
   tenders: { title:'المناقصات والعقود الكبيرة', prefix:'TN', read:['admin','executive','sales','operations','reviewer'], create:['admin','executive','sales'], update:['admin','executive','sales'], del:['admin'], defaultSort:'-id',
     fields:[
       F('code','كود المناقصة','text',{auto:true,w:100}), F('ref_no','رقم المناقصة عند الجهة','text',{w:150}), F('title','موضوع المناقصة','text',{req:true,w:260}),
+      // EX-115: النسخة الإنجليزية للعرض على الموردين — قاعدة محمد: الشاشة كلها لغة واحدة
+      F('title_en','موضوع المناقصة (إنجليزي)','text',{w:260}), F('issuer_en','الجهة الطالبة (إنجليزي)','text',{w:200}),
       F('issuer','الجهة الطالبة','text',{req:true,w:200}), F('issuer_party','الجهة كعميل مسجّل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],hint:'لو الجهة عميل مسجّل عندنا. بلازمتها عشان التحويل لعقد وطلبات بعد الفوز.'}),
       F('channel','قناة وصول المناقصة','select',{opts:'tender_channels',filter:'select',hint:'القرار لسه عند محمد: المناقصات بتيجي منين. القايمة قابلة للزيادة من الإعدادات.'}), F('source_ref','مرجع الإعلان / اللينك','text'),
       F('owner','مسؤول المتابعة','text',{w:160}),
@@ -486,11 +500,14 @@ const entities = {
       F('bond_value','التأمين الابتدائي (قيمة)','money',{fin:true}), F('bond_status','حالة التأمين الابتدائي','select',{opts:'tender_bond_status',def:'غير مطلوب'}),
       F('estimated_value','القيمة التقديرية للمناقصة','money',{fin:true}), F('currency','العملة','select',{opts:'currencies',fin:true,group:'pricing'}),
       F('scope_desc','نطاق العمل / المسارات المطلوبة','textarea',{hint:'المسارات والكميات والأيام زي ما هي مكتوبة في كراسة الشروط — البنود بتتسعّر تحتها.'}),
+      F('scope_desc_en','نطاق العمل (إنجليزي)','textarea',{hint:'نفس النطاق بالإنجليزي — بيتعرض على المورد في النسخة الإنجليزية.'}),
       F('status','الحالة','select',{opts:'tender_status',def:'جديدة',req:true,filter:'select'}),
       F('price_total','إجمالي عرضنا (من البنود)','money',{fin:true,noform:true}), F('cost_total','إجمالي التكلفة المتوقعة (من البنود)','money',{fin:true,noform:true}), F('margin_value','الهامش المتوقع','money',{fin:true,noform:true}),
       F('review_state','مراجعة التسعير','select',{opts:'tender_review_states',def:'لسه',filter:'select',noform:true}), F('reviewed_by','راجع التسعير','text',{noform:true}), F('reviewed_at','تاريخ المراجعة','text',{noform:true}), F('review_note','ملاحظة المراجعة','text',{noform:true}),
       F('submitted_by','قدّمها (اسم)','text',{group:'submit'}), F('submitted_at','تاريخ التقديم','date',{group:'submit'}), F('submission_ref','رقم إيصال التقديم','text',{group:'submit'}), F('submission_method','طريقة التقديم','select',{opts:'tender_submit_methods',group:'submit'}),
       F('result_at','تاريخ النتيجة','date',{group:'result',noform:true}), F('award_value','قيمة الترسية (الفايزة)','money',{fin:true,group:'result',noform:true}), F('award_note','ملاحظة الترسية','text',{group:'result',noform:true}),
+      // EX-115: الإرساء من تقديمات الموردين — مين أرسى وامتى وعلى مين (مقروء بس، بيتكتب من tenderbids.js)
+      F('award_to','المورد الفايز','text',{noform:true}), F('awarded_by','أرسى (مستخدم)','text',{noform:true}), F('awarded_at','وقت الإرساء','text',{noform:true}),
       F('lost_to','المنافس الفايز','text',{group:'result'}), F('lose_reason','سبب الخسارة','select',{opts:'tender_lose_reasons',group:'result'}), F('lose_note','تفصيل سبب الخسارة','text',{group:'result'}),
       F('contract','العقد المفتوح الناتج','text',{noform:true,hint:'بيتحدد أوتوماتيك عند التحويل لعقد وطلبات.'}), F('offers_count','عدد الطلبات (النقلات) الناتجة','int',{noform:true}),
       F('notes','ملاحظات','textarea',{group:'more'}) ],

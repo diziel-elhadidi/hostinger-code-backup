@@ -330,6 +330,10 @@
     if (t.contract) relBox.appendChild(h('div', { class: 'tn-soft' }, h('b', {}, 'العقد المفتوح: '), h('a', { href: '#/opencontracts/' + encodeURIComponent(t.contract) }, t.contract), ' • طلبات: ' + (t.offers || []).map(function (o) { return o.code; }).join('، ')));
 
     box.appendChild(h('div', {}, head, h('h4', {}, 'التسعير'), itemsBox, h('h4', {}, 'الخطوات'), actions, relBox, h('h4', {}, 'المستندات'), docsBox, h('h4', {}, 'السجل'), logBox));
+    // EX-115: تقديمات الموردين على المناقصة (بوكس مستقل: tenderbids.js)
+    var bidsHost = h('div', { style: 'margin-top:10px' });
+    box.appendChild(bidsHost);
+    try { if (typeof window.tenderBidsBox === 'function') window.tenderBidsBox(bidsHost, t.code); } catch (e) { }
   }
 
   window.pageTenders = pageTenders;

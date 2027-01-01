@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2154,
-   "ui": 95267,
+   "err": 2168,
+   "ui": 95323,
    "enum": 1
   },
   "counts": {
-   "total": 20865,
-   "error": 2099,
-   "ui": 17786,
+   "total": 20935,
+   "error": 2113,
+   "ui": 17832,
    "enum": 181
   }
  },
@@ -33807,7 +33807,7 @@
   },
   "ui.6134": {
    "ar": "عدد العربيات",
-   "en": "Number of trucks",
+   "en": "Trucks",
    "src": "ui"
   },
   "ui.6135": {
@@ -103920,6 +103920,356 @@
   "ui.95266": {
    "ar": "محتاج قرارك ({})",
    "en": "Needs your decision ({})"
+  },
+  "ui.95267": {
+   "ar": "آخر ميعاد",
+   "en": "Deadline",
+   "src": "ui"
+  },
+  "ui.95268": {
+   "ar": "أرسى",
+   "en": "Awarded by",
+   "src": "ui"
+  },
+  "ui.95269": {
+   "ar": "أي مورد معتمد",
+   "en": "Any approved supplier",
+   "src": "ui"
+  },
+  "ui.95270": {
+   "ar": "إرساء",
+   "en": "Award",
+   "src": "ui"
+  },
+  "ui.95271": {
+   "ar": "اتسجل تقديمك",
+   "en": "Your bid was recorded",
+   "src": "ui"
+  },
+  "ui.95272": {
+   "ar": "اتسحب التقديم",
+   "en": "Bid withdrawn",
+   "src": "ui"
+  },
+  "ui.95273": {
+   "ar": "اسحب",
+   "en": "Withdraw",
+   "src": "ui"
+  },
+  "ui.95274": {
+   "ar": "اكتب سعر أكبر من صفر",
+   "en": "Enter a price above zero",
+   "src": "ui"
+  },
+  "ui.95275": {
+   "ar": "الإرساء",
+   "en": "Award",
+   "src": "ui"
+  },
+  "ui.95276": {
+   "ar": "التقديم",
+   "en": "Bidding",
+   "src": "ui"
+  },
+  "ui.95277": {
+   "ar": "التقديم على المناقصات مقفول حاليًا",
+   "en": "Bidding on tenders is closed right now",
+   "src": "ui"
+  },
+  "ui.95278": {
+   "ar": "التقديم على المناقصة دي مقفول",
+   "en": "Bidding on this tender is closed",
+   "src": "ui"
+  },
+  "ui.95279": {
+   "ar": "الجهة",
+   "en": "Issuer",
+   "src": "ui"
+  },
+  "ui.95280": {
+   "ar": "المناقصات المتاحة",
+   "en": "Available tenders",
+   "src": "ui"
+  },
+  "ui.95281": {
+   "ar": "المناقصات — ديزل",
+   "en": "Tenders - Diziel",
+   "src": "ui"
+  },
+  "ui.95282": {
+   "ar": "المناقصة",
+   "en": "Tender",
+   "src": "ui"
+  },
+  "ui.95283": {
+   "ar": "المناقصة كلها",
+   "en": "Whole tender",
+   "src": "ui"
+  },
+  "ui.95284": {
+   "ar": "بدعوة بس",
+   "en": "Invitation only",
+   "src": "ui"
+  },
+  "ui.95285": {
+   "ar": "بيتحمّل تقديمات الموردين…",
+   "en": "Loading supplier bids…",
+   "src": "ui"
+  },
+  "ui.95286": {
+   "ar": "تسحب التقديم؟",
+   "en": "Withdraw this bid?",
+   "src": "ui"
+  },
+  "ui.95287": {
+   "ar": "تقديم",
+   "en": "Bid",
+   "src": "ui"
+  },
+  "ui.95288": {
+   "ar": "تقديمات الموردين",
+   "en": "Supplier bids",
+   "src": "ui"
+  },
+  "ui.95289": {
+   "ar": "تقديماتي",
+   "en": "My bids",
+   "src": "ui"
+  },
+  "ui.95290": {
+   "ar": "تنبيه: إعداد «المورد يشوف أسعار المنافسين» مفتوح.",
+   "en": "Note: the setting \"supplier sees competitor prices\" is on.",
+   "src": "ui"
+  },
+  "ui.95291": {
+   "ar": "جولة",
+   "en": "Round",
+   "src": "ui"
+  },
+  "ui.95292": {
+   "ar": "حالة الرحلة",
+   "en": "Trip status",
+   "src": "ui"
+  },
+  "ui.95293": {
+   "ar": "دعوة",
+   "en": "Invite",
+   "src": "ui"
+  },
+  "ui.95294": {
+   "ar": "دعوة مورد للمناقصة",
+   "en": "Invite a supplier to the tender",
+   "src": "ui"
+  },
+  "ui.95295": {
+   "ar": "رحلاتي على المناقصات",
+   "en": "My tender trips",
+   "src": "ui"
+  },
+  "ui.95296": {
+   "ar": "سعرك",
+   "en": "Your price",
+   "src": "ui"
+  },
+  "ui.95297": {
+   "ar": "سعري",
+   "en": "My price",
+   "src": "ui"
+  },
+  "ui.95298": {
+   "ar": "شوف المتاح، قدّم سعرك، وتابع رحلاتك اللي رسيت عليك.",
+   "en": "See what is available, submit your price, and follow the trips awarded to you.",
+   "src": "ui"
+  },
+  "ui.95299": {
+   "ar": "ع",
+   "en": "AR",
+   "src": "ui"
+  },
+  "ui.95300": {
+   "ar": "قدّم السعر",
+   "en": "Submit price",
+   "src": "ui"
+  },
+  "ui.95301": {
+   "ar": "كود المورد (SP-…)",
+   "en": "Supplier code (SP-…)",
+   "src": "ui"
+  },
+  "ui.95302": {
+   "ar": "لسه ما اتعينتش",
+   "en": "Not assigned yet",
+   "src": "ui"
+  },
+  "ui.95303": {
+   "ar": "مرساة",
+   "en": "Awarded",
+   "src": "ui"
+  },
+  "ui.95304": {
+   "ar": "مش قادر أجيب تقديمات الموردين",
+   "en": "Could not load supplier bids",
+   "src": "ui"
+  },
+  "ui.95305": {
+   "ar": "مطلوبة دلوقتي",
+   "en": "Required now",
+   "src": "ui"
+  },
+  "ui.95306": {
+   "ar": "مفيش تقديمات لسه.",
+   "en": "No bids yet.",
+   "src": "ui"
+  },
+  "ui.95307": {
+   "ar": "مفيش تقديمات موردين على المناقصة دي لسه.",
+   "en": "No supplier bids on this tender yet.",
+   "src": "ui"
+  },
+  "ui.95308": {
+   "ar": "مفيش مناقصات متاحة ليك دلوقتي.",
+   "en": "No tenders available to you right now.",
+   "src": "ui"
+  },
+  "ui.95309": {
+   "ar": "ملاحظة الإرساء (اختياري)",
+   "en": "Award note (optional)",
+   "src": "ui"
+  },
+  "ui.95310": {
+   "ar": "المورد الفايز",
+   "en": "Winning supplier",
+   "src": "ui"
+  },
+  "ui.95311": {
+   "ar": "أرسى (مستخدم)",
+   "en": "Awarded by (user)",
+   "src": "ui"
+  },
+  "ui.95312": {
+   "ar": "وقت الإرساء",
+   "en": "Award time",
+   "src": "ui"
+  },
+  "err.2154": {
+   "ar": "التقديم على المناقصات للموردين والوكلاء بس",
+   "en": "Bidding on tenders is for suppliers and brokers only",
+   "src": "error"
+  },
+  "err.2155": {
+   "ar": "حسابك موقوف — مش بيقدّم",
+   "en": "Your account is suspended and cannot bid",
+   "src": "error"
+  },
+  "err.2156": {
+   "ar": "المناقصة دي بالدعوة بس — كلّم ديزل",
+   "en": "This tender is invitation only - contact Diziel",
+   "src": "error"
+  },
+  "err.2157": {
+   "ar": "التأمين على التقديم مطلوب حسب الإعدادات، ومسار التأمين لسه مش مبني — التقديم مقفول لحد ما يتبني",
+   "en": "A bid deposit is required by settings and the deposit path is not built yet - bidding stays closed until it is",
+   "src": "error"
+  },
+  "err.2158": {
+   "ar": "سعر التقديم لازم يكون أكبر من صفر",
+   "en": "Bid price must be greater than zero",
+   "src": "error"
+  },
+  "err.2159": {
+   "ar": "عدد العربيات لازم يكون أكبر من صفر",
+   "en": "Number of trucks must be greater than zero",
+   "src": "error"
+  },
+  "err.2160": {
+   "ar": "تاريخ الإتاحة مش سليم",
+   "en": "Available-from date is invalid",
+   "src": "error"
+  },
+  "err.2161": {
+   "ar": "البند مش تابع للمناقصة دي",
+   "en": "This lane does not belong to this tender",
+   "src": "error"
+  },
+  "err.2162": {
+   "ar": "التقديم غير موجود",
+   "en": "Bid not found",
+   "src": "error"
+  },
+  "err.2163": {
+   "ar": "ده تقديم طرف تاني",
+   "en": "This bid belongs to another party",
+   "src": "error"
+  },
+  "err.2164": {
+   "ar": "المورد مش موجود في الأطراف",
+   "en": "Supplier not found in parties",
+   "src": "error"
+  },
+  "err.2165": {
+   "ar": "الدعوة للموردين والوكلاء بس",
+   "en": "Invitations are for suppliers and brokers only",
+   "src": "error"
+  },
+  "err.2166": {
+   "ar": "المورد مدعو بالفعل على المناقصة دي",
+   "en": "This supplier is already invited to this tender",
+   "src": "error"
+  },
+  "err.2167": {
+   "ar": "التقديم غير موجود على المناقصة دي",
+   "en": "Bid not found on this tender",
+   "src": "error"
+  },
+  "ui.95313": {
+   "ar": "مقدّم",
+   "en": "Submitted",
+   "src": "ui"
+  },
+  "ui.95314": {
+   "ar": "جارية",
+   "en": "In progress",
+   "src": "ui"
+  },
+  "ui.95315": {
+   "ar": "فايزة",
+   "en": "Won",
+   "src": "ui"
+  },
+  "ui.95316": {
+   "ar": "تحويل لعقد وطلبات",
+   "en": "Convert to contract and requests",
+   "src": "ui"
+  },
+  "ui.95317": {
+   "ar": "تحويل المناقصة لعقد مفتوح + طلب لكل بند فايز؟",
+   "en": "Convert this tender into an open contract plus one request per awarded lane?",
+   "src": "ui"
+  },
+  "ui.95318": {
+   "ar": "اتحولت",
+   "en": "Converted",
+   "src": "ui"
+  },
+  "ui.95319": {
+   "ar": "العقد المفتوح",
+   "en": "Open contract",
+   "src": "ui"
+  },
+  "ui.95320": {
+   "ar": "اكتب التاريخ بصيغة يوم/شهر/سنة",
+   "en": "Enter the date as dd/mm/yyyy",
+   "src": "ui"
+  },
+  "ui.95321": {
+   "ar": "مفيش موردين متاحين",
+   "en": "No suppliers available",
+   "src": "ui"
+  },
+  "ui.95322": {
+   "ar": "dd/mm/yyyy",
+   "en": "dd/mm/yyyy",
+   "src": "ui"
   }
  }
 }

@@ -4,6 +4,22 @@
 // إن لم توجد ترجمة، فلا error_en — والعميل يرجع للعربي (لا نص مكسور).
 const fs = require('fs'); const path = require('path');
 const MAP = {
+"التقديم على المناقصات للموردين والوكلاء بس":"Bidding on tenders is for suppliers and brokers only",
+"حسابك موقوف — مش بيقدّم":"Your account is suspended and cannot bid",
+"المناقصة دي بالدعوة بس — كلّم ديزل":"This tender is invitation only - contact Diziel",
+"التأمين على التقديم مطلوب حسب الإعدادات، ومسار التأمين لسه مش مبني — التقديم مقفول لحد ما يتبني":"A bid deposit is required by settings and the deposit path is not built yet - bidding stays closed until it is",
+"سعر التقديم لازم يكون أكبر من صفر":"Bid price must be greater than zero",
+"عدد العربيات لازم يكون أكبر من صفر":"Number of trucks must be greater than zero",
+"تاريخ الإتاحة مش سليم":"Available-from date is invalid",
+"البند مش تابع للمناقصة دي":"This lane does not belong to this tender",
+"التقديم غير موجود":"Bid not found",
+"ده تقديم طرف تاني":"This bid belongs to another party",
+"المورد مش موجود في الأطراف":"Supplier not found in parties",
+"الدعوة للموردين والوكلاء بس":"Invitations are for suppliers and brokers only",
+"المورد مدعو بالفعل على المناقصة دي":"This supplier is already invited to this tender",
+"التقديم غير موجود على المناقصة دي":"Bid not found on this tender",
+"التقديم على المناقصات مقفول حاليًا":"Bidding on tenders is closed right now",
+"المناقصة غير موجودة":"Tender not found",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الرحلة غير موجودة":"Trip not found",
