@@ -44,9 +44,10 @@ ok(r.ok === false && r.why !== 'CLIENT_EXEMPT', 'checkMove: شركة بلا تو
 // قرار محمد ١٩ ديسمبر (٢٠٢٦/١٢/٠٧٠): الإعفاء «شركة أو المصنع الكبير الموثوق» بس.
 // التوقع القديم كان مقاول/مكتب معفيين — اتغيّر لأنهم مش في قراره: بيدفعوا.
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'مقاول' }));
-ok(r.ok === false && r.required === 1000, 'checkMove: مقاول بيدفع (مش معفي)', JSON.stringify({ ok: r.ok, why: r.why, req: r.required }));
+// قرار محمد ١ يناير ٢٠٢٧ («٢٠٦٠٠»): الإداري ٣٪ **فوق** سعر العميل — العربون ١٠٪ على ١٠٬٣٠٠ = ١٬٠٣٠.
+ok(r.ok === false && r.required === 1030, 'checkMove: مقاول بيدفع ١٠٪ من الإجمالي شامل الإداري (مش معفي)', JSON.stringify({ ok: r.ok, why: r.why, req: r.required }));
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'مكتب' }));
-ok(r.ok === false && r.required === 1000, 'checkMove: مكتب بيدفع (مش معفي)', JSON.stringify({ ok: r.ok, why: r.why, req: r.required }));
+ok(r.ok === false && r.required === 1030, 'checkMove: مكتب بيدفع (مش معفي)', JSON.stringify({ ok: r.ok, why: r.why, req: r.required }));
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'مصنع' }));
 // قرار ٢٨ ديسمبر: «١٠٠٪ بس تعفي» ضيّق قرار ١٩ ديسمبر وطلّع «مصنع» من الإعفاء.
 ok(r.why !== 'CLIENT_EXEMPT', 'checkMove: مصنع مش معفي — اتشال بقرار ٢٨ ديسمبر', JSON.stringify(r));
@@ -58,7 +59,7 @@ ok(r.why !== 'CLIENT_EXEMPT', 'checkMove: تصنيف فاضي → مش معفي 
 
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'فرد' }));
 ok(r.ok === false && r.missing > 0, 'checkMove: فرد من غير تحصيل → مقفول', JSON.stringify(r));
-ok(r.pct === 10 && r.required === 1000, 'checkMove: المطلوب = ١٠٪ من سعر العميل', JSON.stringify({ pct: r.pct, required: r.required }));
+ok(r.pct === 10 && r.required === 1030, 'checkMove: المطلوب = ١٠٪ من الإجمالي شامل الإداري ٣٪ (قرار محمد «٢٠٦٠٠»)', JSON.stringify({ pct: r.pct, required: r.required }));
 
 // ---------- ٣) الربط على المسارين ----------
 const DRV = fs.readFileSync(path.join(__dirname, '..', 'driver.js'), 'utf8');
