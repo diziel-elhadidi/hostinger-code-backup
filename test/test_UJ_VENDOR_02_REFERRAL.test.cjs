@@ -36,10 +36,17 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefi
   const u3 = H.db.prepare('SELECT id,ref_code,referrer_user FROM users WHERE phone=?').get('01066600103');
   ok(u3 && !u3.referrer_user, '٣) كود غلط مايربطش الحساب بحد', u3);
 
-  // ٤) نوع الحساب في كود المالك: المالك بيتعامل كعميل في بادئة الكود (ملاحظة موثّقة)
-  const kindOf = require('../referral').kindOf;
+  // ٤) كود المالك: نوعه «owner» وبادئته OWN (كان بيتحسب عميل فياخد CLI)
+  const RF = require('../referral');
   const owRow = H.db.prepare('SELECT * FROM users WHERE id=?').get(ownerId);
-  ok(kindOf(owRow) === 'client', '٤) [ملاحظة] بادئة كود المالك بتتحسب «عميل» مش «مالك»', { kind: kindOf(owRow) });
+  ok(RF.kindOf(owRow) === 'owner', '٤) نوع حساب المالك بقى owner', { kind: RF.kindOf(owRow) });
+  H.db.prepare('UPDATE users SET my_code=NULL WHERE id=?').run(ownerId);   // عشان نشوف البادئة اللي بتتولد، مش كود محفوظ مسبقًا
+  const owCode = RF.myCode(ownerId);
+  ok(/^OWN/.test(String(owCode)), '٤) كود المالك بيبدأ بـOWN (كان CLI)', { code: owCode });
+  // والسائق والعميل زي ما هم
+  const drvRow = H.db.prepare('SELECT * FROM users WHERE id=?').get(drvId);
+  H.db.prepare('UPDATE users SET my_code=NULL WHERE id=?').run(drvId);
+  ok(RF.kindOf(drvRow) === 'driver' && /^DRV/.test(String(RF.myCode(drvId))), '٤) كود السائق لسه DRV', { code: RF.myCode(drvId) });
 
   console.log('\n' + pass + ' pass · ' + fail + ' fail');
   H.done({}, { pass, fail });
