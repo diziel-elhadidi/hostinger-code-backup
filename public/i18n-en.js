@@ -20304,5 +20304,6 @@ window.I18N_EN={
   "مفيش طلبات معلّقة.":"No pending requests.",
   "حركة الحساب":"Account activity",
   "طلبات معلّقة على الحساب":"Requests pending on the account",
-  "استرجاع مبلغ":"Refund"
+  "استرجاع مبلغ":"Refund",
+  "المحفوظين: {n} من {max}":"Saved: {n} of {max}"
 };

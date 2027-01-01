@@ -18910,7 +18910,7 @@ async function portalContacts() {
     const term = String(filter.value || '').trim().toLowerCase();
     const shown = term ? rows.filter((c) => (c.name + ' ' + c.phone + ' ' + (c.email || '')).toLowerCase().indexOf(term) >= 0) : rows;
     listBox.replaceChildren(
-      h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'المحفوظين: ' + rows.length + ' من ' + (d && d.max ? d.max : '—')),
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, trf('المحفوظين: {n} من {max}', { n: rows.length, max: (d && d.max ? d.max : '—') })),
       shown.length
         ? h('div', { class: 'p-list' }, shown.map((c) => h('div', { class: 'ship', style: 'cursor:default' },
           h('div', { class: 'ship-h' }, h('b', {}, c.name), c.invite ? h('span', { class: 'badge' }, 'دعوة سارية') : null),
