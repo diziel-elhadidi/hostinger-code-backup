@@ -67,9 +67,10 @@ async function request(rawEmail, opts) {
   D.db.prepare('DELETE FROM client_otp WHERE email=? AND (used_at IS NOT NULL OR expires<?)').run(email, ts);   // كود ساري واحد بس
   D.db.prepare('INSERT INTO client_otp(email,user_id,hash,salt,expires,attempts,sent_at) VALUES(?,?,?,?,?,0,?)').run(email, u.id, hashOf(email, code, salt), salt, ts + TTL, ts);
   let sent = false; try { sent = await sendCode(u, code); } catch (e) { sent = false; }
-  try { if (sent) require('./otpecho').append(u.username, code); } catch (e) { }   // ملف التجربة فقط (DIZIEL_OTP_ECHO_FILE)
+  const ECHO = !!process.env.DIZIEL_OTP_ECHO_FILE;   // ملف التجربة فقط — برود مابيحددش المتغير ده
+  try { if (sent || ECHO) require('./otpecho').append(u.username, code); } catch (e) { }
   try { D.audit(u.username, sent ? 'client_otp_sent' : 'client_otp_send_failed', 'users', u.username, {}); } catch (e) { }
-  if (!sent) D.db.prepare('DELETE FROM client_otp WHERE email=? AND hash=?').run(email, hashOf(email, code, salt));   // ما ينفعش يفضل كود ساري مش اتبعت
+  if (!sent && !ECHO) D.db.prepare('DELETE FROM client_otp WHERE email=? AND hash=?').run(email, hashOf(email, code, salt));   // ما ينفعش يفضل كود ساري مش اتبعت (إلا في وضع ملف التجربة)
   return { ok: true, status: 200, sent: !!sent, reason: sent ? 'sent' : 'send_failed' };
 }
 
