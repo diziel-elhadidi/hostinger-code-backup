@@ -13908,7 +13908,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const w = {}, err = h('div', { class: 'err' });
   const priceAckBox = h('input', { type: 'checkbox', name: 'price_accepted', id: 'dz-price-ack' });
   const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
-  const fld = (k, label, el, full, hint) => { w[k] = el; return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
+  // DOM-NAMED-FIELDS (١ يناير ٢٠٢٧): كل حقل بيحمل اسم مفتاحه، فالقراءة بتحصل من الشاشة الحية بالاسم
+  //   مش من متغيّر مقفول على نسخة قديمة من الحقول (السبب الجذري لـ«الطلب بيتكتب فاضي»).
+  const fld = (k, label, el, full, hint) => { w[k] = el; try { const c = (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || '')) ? el : (el && el.querySelector ? el.querySelector('input,select,textarea') : null); if (c && !c.name) c.name = k; } catch (e) { } return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
   // REQ-DECLARED-REQ-38 (١ يناير ٢٠٢٧): القيمة المعلنة للبضاعة إجبارية على **كل** طلب — السيرفر بيرفض الطلب
   //   من غيرها (portal.js:2864: «اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب»). الفورم كان بيطلبها
   //   بس لما «مؤمن»، فالعميل كان بيكمّل كل الخطوات وياخد ٤٠٠ في الآخر. الحكم هنا واحد للخطوتين.
@@ -13919,7 +13921,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const mode = sel(['حجز الآن', 'حجز مسبق'], '—');   /* PH-REQMSG */
   err.style.whiteSpace = 'pre-line';   // PH-REQMSG: سطر مستقل لشروط المركبة
   const modePicked = () => !!mode.value || !!wiz1.mode || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
-  const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
+  const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && domV('truck_type', w.truck_type)) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   // MISS-LANG (١ يناير ٢٠٢٧): الرسالة كانت بتجمع الليبلات العربي زي ما هي حتى في الواجهة الإنجليزية —
   //   «You must complete: Price basis, Waybill: ازاي تتسلم؟». كل ليبل بيمر على tr() قبل الجمع.
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = tr('لازم تكمل:') + ' ' + rest.map((x) => tr(x)).join('، '); if (veh.length) s += (rest.length ? '\n' : '') + tr('مطلوب لنوع المركبة المختار:') + ' ' + veh.map((x) => tr(x)).join('، '); return s; };   // PH-REQMSG
@@ -13953,7 +13955,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const domVal = (nm, el) => { try { const all = Array.from(document.querySelectorAll('[name="' + nm + '"]')); const vis = all.filter(function (x) { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); const pool = vis.length ? vis : all; const q = pool.length ? pool[pool.length - 1] : null; if (q && q.value) return q.value; if (el && el.value) return el.value; for (const x of pool) { if (x.value) return x.value; } } catch (e) { } return (el && el.value) || ''; };   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
   // SUBMIT-FROM-DOM (١ يناير ٢٠٢٧): الـbody كان بيتبني من المتغيّرات المقفول عليها، وبعد إعادة بناء الحقول
   //   بتفضل فاضي ⇒ الطلب يتكتب فاضي. القراءة بقت من الـDOM بالاسم (آخر عنصر)، والمتغيّر بديل.
-  const domV = (nm, el) => { try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last && last.value) return String(last.value); } catch (e) { } return String((el && el.value) || ''); };
+  const domV = (nm, el) => {   // DOM-NAMED-FIELDS: الشاشة الحية بالاسم، والمتغيّر بديل بس
+    const _ctl = (e) => (e && /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName || '')) ? e : (e && e.querySelector ? e.querySelector('input,select,textarea') : null);
+    try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last) return String(last.value == null ? '' : last.value); } catch (e) { }
+    const c = _ctl(el); return String((c && c.value) || ''); };
   const isoDate = (v) => { const s0 = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s0)) { const dt0 = new Date(s0 + 'T00:00:00Z'); return (dt0.toISOString().slice(0, 10) === s0) ? s0 : ''; } const m = s0.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
   pdate.addEventListener('change', () => { if (pdate.value) dlv.min = pdate.value; });   // UI-131: التسليم مالوش قيمة أصغر من التحميل
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'اختار التاريخ — مش قبل النهاردة'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
@@ -14036,7 +14041,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (!f0 || !t0 || !(tv > 0)) { priceMsg.textContent = 'السعر الاسترشادي يظهر بعد ما تحدد مكان التحميل والتسليم وتكتب الحمولة.'; paintPrice(); return; }
     try {
       let choices = {};
-      try { const op = await api('pricing/options'); const nm = (x) => tr(String(x || '')).trim(); const ask = (op.asks || []).find(a => (a.options || []).some(o => nm(o) === nm(w.truck_type.value))); if (ask) choices[ask.id] = ask.options.findIndex(o => nm(o) === nm(w.truck_type.value)); } catch (e) {}
+      try { const op = await api('pricing/options'); const nm = (x) => tr(String(x || '')).trim(); const ask = (op.asks || []).find(a => (a.options || []).some(o => nm(o) === nm(domV('truck_type', w.truck_type)))); if (ask) choices[ask.id] = ask.options.findIndex(o => nm(o) === nm(domV('truck_type', w.truck_type))); } catch (e) {}
       try { await loadRoad(); } catch (e) {}
       const qb = { from: f0, to: t0, tons: tv, choices }; if (road && road.kind === 'road') qb.km = road.km;   // المسافة بالطريق من النقطتين هي اللي بتتسعّر
       const q = await api('pricing/quote', { method: 'POST', body: qb });
@@ -14056,7 +14061,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const cargoOpts = ((hm.lists && hm.lists.cargo_types) || []).slice();   // 2026-12-07: + الأنواع اللي العميل كتبها بنفسه
   const cargoSel = new Set();
   let syncSafety = () => {};
-  const cargoInput = h('input', { placeholder: 'اكتب وصف البضاعة' }); w.cargo = cargoInput;
+  const cargoInput = h('input', { placeholder: 'اكتب وصف البضاعة', name: 'cargo' }); w.cargo = cargoInput;
   const OTHER_CODE = '__other';   // 2026-12-07 (قرار محمد): نوع البضاعة خيارات الأول، والنص الحر بس لو اختار «أخرى»
   const cargoBox = (() => {   // 2026-12-07 (محمد): «نوع البضاعة» قائمة منسدلة زي نوع النقل ووصف العربية
     if (!cargoOpts.length) return h('div', { class: 'field full' }, h('label', {}, 'نوع البضاعة *'), cargoInput);
@@ -14194,8 +14199,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const distPaint = () => { checkMis('from'); checkMis('to'); const d = distKm(); if (d == null) { distLine.textContent = 'المسافة تظهر بعد ما تحدد التحميل والتسليم.'; return; }
     loadRoad(); if (road) distLine.textContent = road.kind === 'road' ? trf('المسافة بالطريق: {km} كم', { km: fmtNum(road.km) }) : trf('المسافة بالطريق (تقدير): {km} كم', { km: fmtNum(road.km) });
     else distLine.textContent = roadKey && roadP ? 'بنحسب مسافة الطريق…' : trf('المسافة المباشرة: {km} كم', { km: fmtNum(d) }); };
-  const fromAddr = h('input', { placeholder: 'مثال: مخزن 6 أكتوبر — الجيزة' }); w.from_place = fromAddr;
-  const toAddr = h('input', { placeholder: 'مثال: ميناء الإسكندرية' }); w.to_place = toAddr;
+  const fromAddr = h('input', { placeholder: 'مثال: مخزن 6 أكتوبر — الجيزة', name: 'from_place' }); w.from_place = fromAddr;
+  const toAddr = h('input', { placeholder: 'مثال: ميناء الإسكندرية', name: 'to_place' }); w.to_place = toAddr;
   // 2026-12-07 (قرار محمد): «نوع النقل» أول حاجة في الطلب — بيوجّه باقي الفورم
   // 2026-12-07 (فيديو محمد: القايمة بتفتح وتقفل قبل الاختيار على أندرويد): سيبنا الـnative select
   // واستخدمنا شرائح لمس — ضغطة واحدة بتختار، ومفيش بيكر أصلي ممكن يقفل لوحده
@@ -14368,12 +14373,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit', [PT_LABEL_SCHED]: 'installments' };
   const advIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' }), credIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' });
   const advFld = fld('advance_pct', 'نسبة المقدم (٪) *', advIn, false, 'من 1 لـ99. الباقي عند التسليم.'), credFld = fld('credit_days', 'عدد أيام الآجل *', credIn); advFld.style.display = 'none'; credFld.style.display = 'none';
-  const ptCode = () => PT_CODE[w.pay_terms && w.pay_terms.value] || '';
+  const ptCode = () => PT_CODE[w.pay_terms && domV('pay_terms', w.pay_terms)] || '';
   const toN = (v) => Number(String(v || '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660));
   const payOk = () => { const c = ptCode(); if (!c) return false; if (c === 'advance') { const n = toN(advIn.value); return Number.isInteger(n) && n >= 1 && n <= 99; } if (c === 'credit') { const n = toN(credIn.value); return Number.isInteger(n) && n >= 1 && n <= 365; } return true; };
   const syncPay = () => { const c = ptCode(); advFld.style.display = c === 'advance' ? '' : 'none'; credFld.style.display = c === 'credit' ? '' : 'none'; };
-  const ptReview = () => { const c = ptCode(); return c === 'advance' ? 'مقدم ' + advIn.value + '٪ والباقي عند التسليم' : c === 'credit' ? 'آجل ' + credIn.value + ' يوم' : (w.pay_terms && w.pay_terms.value) || ''; };
-  const insOk = () => { if (!payOk()) return false; const v = w.ins_type && w.ins_type.value; if (!v) return false; if (v === 'مؤمن') return Number(String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660)) > 0; return true; };
+  const ptReview = () => { const c = ptCode(); return c === 'advance' ? 'مقدم ' + advIn.value + '٪ والباقي عند التسليم' : c === 'credit' ? 'آجل ' + credIn.value + ' يوم' : (w.pay_terms && domV('pay_terms', w.pay_terms)) || ''; };
+  const insOk = () => { if (!payOk()) return false; const v = w.ins_type && domV('ins_type', w.ins_type); if (!v) return false; if (v === 'مؤمن') return Number(String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660)) > 0; return true; };
   // WIZ-NEXT-DISABLED (٢٩ ديسمبر ٢٠٢٦): كان بيعطّل «التالي» في الخطوتين ٣ و٤ بشرط insOk() — وده تأمين+سداد
   // (خطوة ٥) اللي لسه ما اتعرضوش، فالزرار كان بيفضل مقفول ومفيش أي رسالة. التعطيل بقى على خطوة السداد بس.
   // WIZ-SILENT-NEXT (٢٩ ديسمبر ٢٠٢٦): الزرار كان بيتعطّل في خطوة السداد من غير أي رسالة — العميل يقف ومش عارف
@@ -14382,7 +14387,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (!ptCode()) return 'اختار ميعاد الدفع: مقدم + الباقي عند التسليم، أو كامل عند التسليم، أو آجل بعدد أيام.';
     if (ptCode() === 'advance' && !(Number.isInteger(toN(advIn.value)) && toN(advIn.value) >= 1 && toN(advIn.value) <= 99)) return 'اكتب نسبة المقدم (من 1 لـ99).';
     if (ptCode() === 'credit' && !(Number.isInteger(toN(credIn.value)) && toN(credIn.value) >= 1 && toN(credIn.value) <= 365)) return 'اكتب عدد أيام الآجل (من 1 لـ365).';
-    if (!(w.ins_type && w.ins_type.value)) return 'اختار التأمين على البضاعة.';
+    if (!(w.ins_type && domV('ins_type', w.ins_type))) return 'اختار التأمين على البضاعة.';
     if (reqDeclaredValueMissing(cvIn.value)) return 'اكتب القيمة المعلنة للبضاعة قبل إرسال الطلب.';   // REQ-DECLARED-REQ-38: كل الطلبات، مش «مؤمن» بس
     return '';
   };
@@ -14488,7 +14493,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const exclIn = multi(['مصاريف الطريق', 'رسوم المحروقات', 'تصاريح موانئ', 'مصاريف تحميل', 'مصاريف تفريغ', 'غرامات على البضاعة']);
   const specialTermsIn = h('textarea', { rows: 2, placeholder: 'شروط خاصة على الطلب (تطغى على الافتراضي)' });
   const cargoNameOf = (cd) => { const o = (cargoOpts || []).find((c) => c.code === cd); return o ? String(o.name || '') : String(cd); };
-  const isCeramic = () => [...cargoSel].some((cd) => /سيراميك/.test(cargoNameOf(cd))) || /سيراميك/.test(String((w.cargo && w.cargo.value) || ''));
+  const isCeramic = () => [...cargoSel].some((cd) => /سيراميك/.test(cargoNameOf(cd))) || /سيراميك/.test(String((w.cargo && domV('cargo', w.cargo)) || ''));
   // UJ-UNIT-CALC (2026-12-22): الخانة دي «طريقة الحساب» (calc)، والسيرفر بيتحقق من «وحدة الحساب» (unit)
   // على price_units = طن · كيلو · متر · م3 · لتر · عربية · بالتة. الخانة كانت بتبعت نص طريقة الحساب
   // في unit، فالسيرفر بيرفضه: «القيمة (بالوزن (طن)) ليست من القائمة». calc يتبعت زي ما هو،
@@ -14534,7 +14539,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'field full' }, h('label', {}, '12. الأبعاد (مطلوبة للحديد والمهيات) — الطول × العرض × الارتفاع'),
       h('div', { class: 'grid g3' }, fldLbl(h('label', {}, 'الطول (م)'), dimL), fldLbl(h('label', {}, 'العرض (م)'), dimW), fldLbl(h('label', {}, 'الارتفاع (م)'), dimH)),
       h('div', { class: 'grid g2' }, fld('cargo_overhang', 'هل يوجد بروز؟', overSel))));
-  const isDimCargo = () => /حديد|مهيات|معدات ثقيلة/.test([...cargoSel].map(cargoNameOf).join(' ') + ' ' + String((w.cargo && w.cargo.value) || ''));
+  const isDimCargo = () => /حديد|مهيات|معدات ثقيلة/.test([...cargoSel].map(cargoNameOf).join(' ') + ' ' + String((w.cargo && domV('cargo', w.cargo)) || ''));
   const syncDims = () => { dimsWrap.style.display = isDimCargo() ? '' : 'none'; };
   // 2026-12-07 (محمد — 74386013): الترتيب الجديد للأماكن أول، وبعدها الميعاد والنقل والشاحنة
   const capNote = h('div', { class: 'muted', style: 'display:none;color:#b3261e;font-size:12px;margin:0 0 6px' }, 'الوزن أكبر من حمولة الشاحنة — ستحتاج أكثر من شاحنة');   // 2026-12-07 (محمد): تنبيه ناعم، مش بيمنع الإرسال
@@ -14610,7 +14615,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const v = String(basisSel.value || '');
     insWrap.style.display = v === 'غير شامل' ? 'none' : '';
     exclWrap.style.display = v === 'غير شامل' ? '' : 'none';
-    if (v === 'غير شامل' && w.ins_type) w.ins_type.value = 'غير مؤمن';
+    if (v === 'غير شامل' && w.ins_type) domV('ins_type', w.ins_type) = 'غير مؤمن';
     paintExp();
     syncIns();
   };
@@ -14623,7 +14628,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const paintPapers = () => {
     const v = String(unloadPapersSel.value || '');
     papersNote.style.display = (v === PAPERS_PAPER || v === PAPERS_ESIGN) ? '' : 'none';
-    if (v === PAPERS_PAPER) papersNote.textContent = 'البوليصة ورقية من العميل: بنستلمها ونوصّلها لمكان التسليم، والعمولة تتحسب على العميل حسب الإعدادات — والعنوان: ' + ([w.to_place && w.to_place.value, w.to_desc && w.to_desc.value].filter(Boolean).join(' — ') || 'مكان التفريغ');
+    if (v === PAPERS_PAPER) papersNote.textContent = 'البوليصة ورقية من العميل: بنستلمها ونوصّلها لمكان التسليم، والعمولة تتحسب على العميل حسب الإعدادات — والعنوان: ' + ([w.to_place && domV('to_place', w.to_place), w.to_desc && domV('to_desc', w.to_desc)].filter(Boolean).join(' — ') || 'مكان التفريغ');
     else if (v === PAPERS_ESIGN) papersNote.textContent = 'توقيع إلكتروني مجاني — مفيش ورق ومفيش عمولة.';
   };
   unloadPapersSel.addEventListener('change', paintPapers);
@@ -14661,7 +14666,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     specialWrap,
     priceBox);
   paneA.addEventListener('change', syncIns); paneA.addEventListener('input', syncIns);
-  paneB.addEventListener('change', (e) => { const needAuth = !!(w.permit_req && w.permit_req.value === 'مطلوب'); authFld.style.display = needAuth ? '' : 'none'; });
+  paneB.addEventListener('change', (e) => { const needAuth = !!(w.permit_req && domV('permit_req', w.permit_req) === 'مطلوب'); authFld.style.display = needAuth ? '' : 'none'; });
   paintBasis();
   if (cargoBox) cargoSlot.append(cargoBox);   // 2026-12-07 (قرار محمد): متطلبات أمان البضاعة اتشالت من الخطوة 1 — بتتحفظ من خطوة الحساب والشروط
   paneB.addEventListener('change', syncIns); paneB.addEventListener('input', syncIns);
@@ -14772,7 +14777,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     host.addEventListener('change', syncDims); host.addEventListener('input', syncDims);
     host.addEventListener('change', syncIns); host.addEventListener('input', syncIns);
   });
-  stepOps.addEventListener('change', (e) => { const needAuth = !!(w.permit_req && w.permit_req.value === 'مطلوب'); authFld.style.display = needAuth ? '' : 'none'; });
+  stepOps.addEventListener('change', (e) => { const needAuth = !!(w.permit_req && domV('permit_req', w.permit_req) === 'مطلوب'); authFld.style.display = needAuth ? '' : 'none'; });
   const panes = [stepType, stepPlace, stepGoods, stepOps, stepPay, stepReview];
   // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-WIZARD-NUMBERING-SKIP): الأرقام كانت مكتوبة بالإيد على كل حقل،
   // وبعد ما الحقول اتوزّعت على ٦ خطوات بقى الظاهر في الخطوة الأولى «1.» وبعدها «4.» (٢ و٣ اتنقلوا لخطوة تانية)،
@@ -14794,12 +14799,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const activePane = (step) => panes[Math.min(Math.max(1, Number(step) || 1), panes.length) - 1] || panes[0];
   {   // 2026-12-06 (رجريشن): كروت النقل في الرئيسية بتحدد النوع مسبقًا — التعبئة المسبقة رجعت للفورم الجديد
     const preT = PORTAL.reqType;
-    if (preT && w.truck_type) w.truck_type.value = preT;   // الـ setter بيحوّل الأسماء القديمة للشجرة الجديدة
+    if (preT && w.truck_type) domV('truck_type', w.truck_type) = preT;   // الـ setter بيحوّل الأسماء القديمة للشجرة الجديدة
     if (preT) {   // 2026-12-07 (محمد): النوع مسجّل من الرئيسية — السؤال الكبير يتشال ويبقى سطر صغير
       // 2026-12-07: نوع النقل بقى قايمة ظاهرة دايماً — مفيش سطر «تغيير»
       typeLine.style.display = 'none';
     }
-    if (hm.pay_method && w.pay_method) w.pay_method.value = hm.pay_method;
+    if (hm.pay_method && w.pay_method) domV('pay_method', w.pay_method) = hm.pay_method;
   }
   {   // بند 8: الدولة والمنفذ الجمركي بيظهروا ويبقوا إجباريين لما نوع النقل دولي
     const tt = w.truck_type; const syncIntl = () => { intlBox.style.display = /دولي|دولى|international/i.test(String(tt.value || '')) ? '' : 'none'; };
@@ -14840,13 +14845,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!(domVal('deliver_by', dlv) || wiz1.deliver_by)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
       if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate) || wiz1.pickup_date, _pt = domVal('pickup_time', ptime) || wiz1.pickup_time; if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); else if (isoDate(_pd) < todayISO()) miss.push('تاريخ التحميل في الماضي'); if (!_pt) miss.push('وقت التحميل'); }   // REQ-NEW-03: الحقل كان بيقول «مش قبل النهارده» ومفيش منع فعلي
       if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
-      if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
+      if (!domV('truck_type', w.truck_type)) miss.push('محلي/دولي ونوع الشاحنة');
       // INTL-CUSTOMS-NOT-VALIDATED-01 (١ يناير ٢٠٢٧): «الدولة *» و«المنفذ الجمركي *» عليهم نجمة إجباري
       // ومكانش لهم أي تحقق — طلب دولي كان بيعدّي من غيرهم. الشرط بيتفعّل بس للنوع الدولي
       // (نفس كشف إظهار intlBox). الرسالة بتظهر في خطوة الحقول نفسها (١) زي أي حقل تاني.
-      if (/دولي|دولى|international/i.test(String(w.truck_type.value || ''))) {
-        if (!String((w.country && w.country.value) || '').trim()) miss.push('الدولة');
-        if (!String((w.customs_port && w.customs_port.value) || '').trim()) miss.push('المنفذ الجمركي');
+      if (/دولي|دولى|international/i.test(String(domV('truck_type', w.truck_type) || ''))) {
+        if (!String((w.country && domV('country', w.country)) || '').trim()) miss.push('الدولة');
+        if (!String((w.customs_port && domV('customs_port', w.customs_port)) || '').trim()) miss.push('المنفذ الجمركي');
       }
       // TRUCK-TYPE-SENDS-LOCAL-52: «محلي/دولي» نطاق مش نوع شاحنة. لو الحقل رجّع نطاق بس
       //   (مفيش ورقة نوع تحت الشجرة)، السيرفر بيرفض «نوع الشاحنة «محلي» مش نوع معروف» في آخر خطوة.
@@ -14857,12 +14862,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       { const _cv = Number(String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660));
         if (!(_cv > 0)) miss.push('القيمة المعلنة للبضاعة'); }
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
-      if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
-      if (!cargoSel.size && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('وصف البضاعة');
-      if (cargoSel.has('__other') && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('نوع البضاعة (اكتبه في خانة «أخرى»)');
-      if (!w.from_place.value.trim()) miss.push('مكان التحميل'); if (!pts.from) miss.push('نقطة التحميل على الخريطة');
+      if (!domV('truck_desc', w.truck_desc).trim()) miss.push('وصف الشاحنة');
+      if (!cargoSel.size && !String((w.cargo && domV('cargo', w.cargo)) || '').trim()) miss.push('وصف البضاعة');
+      if (cargoSel.has('__other') && !String((w.cargo && domV('cargo', w.cargo)) || '').trim()) miss.push('نوع البضاعة (اكتبه في خانة «أخرى»)');
+      if (!domV('from_place', w.from_place).trim()) miss.push('مكان التحميل'); if (!pts.from) miss.push('نقطة التحميل على الخريطة');
       if (needsLen() && !jumboSel.value) miss.push('طول الشاحنة');   // PH-REQMSG: الطول مطلوب بس للأنواع اللي بيفرق فيها
-      if (!w.to_place.value.trim()) miss.push('مكان التسليم'); if (!pts.to) miss.push('نقطة التسليم على الخريطة');
+      if (!domV('to_place', w.to_place).trim()) miss.push('مكان التسليم'); if (!pts.to) miss.push('نقطة التسليم على الخريطة');
       if (!(+tons.value > 0)) miss.push('الكمية المطلوبة');
       if (!String(unitSel.value || '')) miss.push('وحدة الحساب');
       else {
@@ -14873,18 +14878,18 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       { const _om = reqOpsMissing(w); if (_om.length) miss.push(..._om); }   // UI-127: فحص حقول التصريح بقى في reqOpsMissing
     }
     if (n === 2) {
-      if (String(basisSel.value) !== 'غير شامل') { if (!w.ins_type.value) miss.push('التأمين على البضاعة'); }
+      if (String(basisSel.value) !== 'غير شامل') { if (!domV('ins_type', w.ins_type)) miss.push('التأمين على البضاعة'); }
       if (reqDeclaredValueMissing(cvIn.value)) miss.push('القيمة المعلنة للبضاعة');   // REQ-DECLARED-REQ-38: إجبارية على كل طلب زي السيرفر — مش بس مع «مؤمن»
       if (!ptCode()) miss.push('ميعاد الدفع'); else if (!payOk()) miss.push(ptCode() === 'advance' ? 'نسبة المقدم (من 1 لـ99)' : 'عدد أيام الآجل');
 
-      if (papersReq() && !w.unload_papers.value) miss.push('البوليصة: إزاي تتسلم؟');
+      if (papersReq() && !domV('unload_papers', w.unload_papers)) miss.push('البوليصة: إزاي تتسلم؟');
       if (!priceState) miss.push('ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من المالكين)');
       if (priceState === 'counter' && !(+counterIn.value > 0)) miss.push('السعر المقترح');
     }
     if (n === 4) {
       // DETENTION-ON-OWN-STEP: الحقلين هنا (stepOps) — الفحص في نفس الخطوة اللي فيها الكنترول
-      if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
-      if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
+      if (!domV('det_load_yn', w.det_load_yn)) miss.push('حسبة عطلة التحميل');
+      if (!domV('det_unload_yn', w.det_unload_yn)) miss.push('حسبة عطلة التفريغ');
       // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): «أساس السعر» بيتحقق في الخطوة اللي الحقل ظاهر فيها (٤) مش في ٢.
       if (!String(basisSel.value || '')) miss.push('أساس السعر');
     }
@@ -14950,7 +14955,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   وتترمي بفلتر الكلمات (مش في STEP_WORDS[2]) ⇒ العميل يعدّي لخطوة ٤ بحقل فاضي وياخد ٤٠٠ في الآخر.
     //   الحل: فرع ٢ بيشتغل كمان في خطوة ٣ — وفلتر الكلمات هو اللي بيحط كل رسالة في خطوتها.
     const all = validate(n).concat(validate(1)).concat(Number(n) === 3 ? validate(2) : []);
-    const st4 = (Number(n) === 4) ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && w.unload_papers.value), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) }) : [];
+    const st4 = (Number(n) === 4) ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && domV('unload_papers', w.unload_papers)), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) }) : [];
     const merged = all.concat(st4);
     const words = STEP_WORDS[n] || [];
     // MISS-DEDUPE (١ يناير ٢٠٢٧): فاليديشن الحقل وفاليديشن الخطوة كانوا بيرجّعوا نفس الرسالة،
@@ -14971,21 +14976,21 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const reviewNodes = () => {
     ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
     const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
-    add('نوع الطلب', (w.truck_type && w.truck_type.value) || '');
+    add('نوع الطلب', (w.truck_type && domV('truck_type', w.truck_type)) || '');
     add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
     add('آخر ميعاد تسليم', domVal('deliver_by', dlv));
-    add('من', w.from_place && w.from_place.value); add('إلى', w.to_place && w.to_place.value);
-    add('وصف الشاحنة', w.truck_desc && w.truck_desc.value);
-    add('البضاعة', w.cargo && w.cargo.value); add('الوزن (طن)', tons.value);
+    add('من', w.from_place && domV('from_place', w.from_place)); add('إلى', w.to_place && domV('to_place', w.to_place));
+    add('وصف الشاحنة', w.truck_desc && domV('truck_desc', w.truck_desc));
+    add('البضاعة', w.cargo && domV('cargo', w.cargo)); add('الوزن (طن)', tons.value);
     // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-REVIEW-HIDES-PAYMENT): خطوة المراجعة كانت بتخفي وحدة الحساب
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
     add('وحدة الحساب', unitSel && unitSel.value);
     add('سعر الوحدة', String((unitPriceIn && unitPriceIn.value) || '').trim() ? (fmtNum(unitPriceIn.value) + '\u00A0' + curLabel()) : '');
-    add('التأمين', w.ins_type && w.ins_type.value); add('قيمة الشحنة', w.ins_type && w.ins_type.value === 'مؤمن' ? cvIn.value : '');
-    add('التصريح', w.permit_req && w.permit_req.value); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
+    add('التأمين', w.ins_type && domV('ins_type', w.ins_type)); add('قيمة الشحنة', w.ins_type && domV('ins_type', w.ins_type) === 'مؤمن' ? cvIn.value : '');
+    add('التصريح', w.permit_req && domV('permit_req', w.permit_req)); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
     add('المستلم', [rcvName.value, rcvPhone.value].filter(Boolean).join(' — '));
-    add('ملاحظات', w.notes && w.notes.value);
-    add('طريقة الدفع', w.pay_method && w.pay_method.value); add('ميعاد الدفع', w.pay_terms && w.pay_terms.value);
+    add('ملاحظات', w.notes && domV('notes', w.notes));
+    add('طريقة الدفع', w.pay_method && domV('pay_method', w.pay_method)); add('ميعاد الدفع', w.pay_terms && domV('pay_terms', w.pay_terms));
     add('أساس السعر', basisSel && basisSel.value);
     // ORDER-REVIEW-SHOWS-DISTANCE (٣١ ديسمبر ٢٠٢٦): المسافة كانت غايبة من المراجعة وهي أساس حساب السعر.
     { let _dk = null, _how = ''; try { if (road && road.km) { _dk = road.km; _how = road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)'; } else { const _d = distKm(); if (_d != null) { _dk = _d; _how = ' (مباشرة)'; } } } catch (e) { }
@@ -15016,8 +15021,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         const put = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) o[k] = t; };
         put('truck_type', truckTypeBare());   // نفس الشكل اللي الإرسال النهائي بيبعته (تريلا/جامبو) — مش الشجرة المركبة
         put('deliver_by', domVal('deliver_by', dlv));
-        put('from_place', w.from_place && w.from_place.value);
-        put('to_place', w.to_place && w.to_place.value);
+        put('from_place', w.from_place && domV('from_place', w.from_place));
+        put('to_place', w.to_place && domV('to_place', w.to_place));
         if (mode.value === 'حجز مسبق') { put('pickup_mode', 'scheduled'); put('pickup_at', [domVal('pickup_date', pdate), domVal('pickup_time', ptime)].filter(Boolean).join(' ')); }
         if (+tons.value > 0) put('tons', tons.value);
         if (String(unitSel.value || '')) put('calc', CALC_CANON(unitSel.value));
@@ -15196,17 +15201,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const buildReview = () => {
     ensureTerms();
-    const cargoTxt = [...cargoSel].filter(x => x !== '__other').map(cd => { const o = cargoOpts.find(c => c.code === cd); return o ? o.name : cd; }).concat((w.cargo && w.cargo.value || '').trim() ? [(w.cargo.value || '').trim()] : []).join('، ') || '—';
+    const cargoTxt = [...cargoSel].filter(x => x !== '__other').map(cd => { const o = cargoOpts.find(c => c.code === cd); return o ? o.name : cd; }).concat((w.cargo && domV('cargo', w.cargo) || '').trim() ? [(domV('cargo', w.cargo) || '').trim()] : []).join('، ') || '—';
     const modeTxt = mode.value === 'حجز مسبق' ? 'حجز مسبق: ' + pdate.value + ' ' + ptime.value : (mode.value || '—');
     const psTxt = priceState === 'accepted' ? 'موافق على السعر الاسترشادي' : priceState === 'counter' ? 'سعر مقترح: ' + counterIn.value : priceState === 'needs_quotes' ? 'طلب تسعير من الوكلاء' : '—';
-    const insTxt = w.ins_type.value === 'مؤمن' ? 'مؤمن — القيمة المعلنة ' + (cvIn.value || '—') + '\u00A0' + curLabel() : (w.ins_type.value || '—');
+    const insTxt = domV('ins_type', w.ins_type) === 'مؤمن' ? 'مؤمن — القيمة المعلنة ' + (cvIn.value || '—') + '\u00A0' + curLabel() : (domV('ins_type', w.ins_type) || '—');
     const sec = (n, title, rows) => h('div', { class: 'dz-rv-sec' }, h('div', { class: 'dz-rv-h' }, h('b', {}, n + '. ' + title), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => goStep(n) }, 'تعديل')),
       rows.map(([l, v]) => h('div', { class: 'dz-rv-r' }, h('span', {}, l), h('b', {}, String(v == null || v === '' ? '—' : v)))));
     reviewPane.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'راجع بياناتك. يمكنك تعديل أي خطوة قبل الإرسال، والباقي يبقى كما هو.'),
-      sec(1, REQ_STEPS[0], [['من', w.from_place.value], ['إلى', w.to_place.value], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
+      sec(1, REQ_STEPS[0], [['من', domV('from_place', w.from_place)], ['إلى', domV('to_place', w.to_place)], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
       (mis.from || mis.to) ? h('div', { class: 'dz-pinwarn', role: 'alert', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }, MIS_TXT + ' — ' + [mis.from ? 'التحميل (' + mis.from + ' كم)' : '', mis.to ? 'التسليم (' + mis.to + ' كم)' : ''].filter(Boolean).join(' و ') + '. يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.') : '',
-      sec(2, REQ_STEPS[1], [['العدد الكلي', tons.value + ' ' + (w.calc.value || '')], ['عدد الشاحنات', trucks.value]]),
-      sec(3, REQ_STEPS[2], [['نوع النقل', w.truck_type.value], ['وصف الشاحنة', w.truck_desc.value], ['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]),
+      sec(2, REQ_STEPS[1], [['العدد الكلي', tons.value + ' ' + (domV('calc', w.calc) || '')], ['عدد الشاحنات', trucks.value]]),
+      sec(3, REQ_STEPS[2], [['نوع النقل', domV('truck_type', w.truck_type)], ['وصف الشاحنة', domV('truck_desc', w.truck_desc)], ['التوقيت', modeTxt], ['طريقة الدفع', domV('pay_method', w.pay_method)], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && domV('notes', w.notes)]]),
       termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
   const render = () => {
