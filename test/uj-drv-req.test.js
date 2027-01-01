@@ -201,6 +201,26 @@ const TR = D.insert('trucks', { head_plate: 'س ط ق 9001', type: 'تريلا',
     ok(B.out.rows.every((x) => x.driver === DR), '«طلباتي» فيها طلبات سواق تاني');
   });
 
+  // ---------- UJ-DRV-1: طلب السواق للربط بعربية بيوصل للمالك/التشغيل للموافقة ----------
+  await t('UJ-DRV-1 طلب الربط اللي السواق عمله بيوصل صندوق المالك للموافقة', async () => {
+    const drvUser = { id: 23, username: 'drv-user-3', role: 'driver', driver_code: DR };
+    const mk1 = routeCtx(['driver-req'], 'POST', drvUser, { party: OWN, truck: TR, hours: 48 });
+    await AA.route(mk1.ctx);
+    const A = mk1.get();
+    ok(A.code === 200 && A.out && A.out.id, 'الطلب ماتعملش: ' + A.code + ' ' + JSON.stringify(A.out));
+    const box = routeCtx(['driver-req', 'inbox'], 'GET', null, null, '?party=' + OWN);
+    // الصندوق بيتقرا بحساب المالك نفسه
+    const ownerUser = { id: 24, username: 'own-user', role: 'portal', party: OWN, party_code: OWN };
+    const box2 = routeCtx(['driver-req', 'inbox'], 'GET', ownerUser, null, '?party=' + OWN);
+    await AA.route(box2.ctx);
+    const B = box2.get();
+    ok(B.code === 200 && Array.isArray(B.out.rows), 'صندوق المالك مش راجع: ' + B.code + ' ' + JSON.stringify(B.out).slice(0, 160));
+    const row = (B.out.rows || []).find((x) => x.id === A.out.id);
+    ok(!!row, 'طلب الربط مش واصل صندوق المالك');
+    ok(row && String(row.status || '') === 'pending', 'الطلب واصل بحالة مش منتظرة: ' + (row && row.status));
+    ok(row && String(row.truck || '') === String(TR), 'الطلب مش حامل العربية المطلوبة: ' + (row && row.truck));
+  });
+
   await t('UJ-DRV-2 السواق مش بيشوف صندوق طلبات حد تاني', async () => {
     const drvUser = { id: 22, username: 'drv-user-2', role: 'driver', driver_code: DR2 };
     let err = null;

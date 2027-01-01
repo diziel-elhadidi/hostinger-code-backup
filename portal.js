@@ -2695,12 +2695,14 @@ async function route(ctx) {
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
         let _openCode = null;
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
-          const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2665' }); } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
+          // DRAFT-REUSE-EXPLICIT (١ يناير ٢٠٢٧): البحث على offers بقى بـD.noTest صريح — القراءة من الكاش كانت بتسقط
+          // المسودة المفتوحة في البيئات اللي فيها فلتر، فالمعالج بيعمل مسودة جديدة مع كل «التالي» (WIZARD-EACH-ADVANCE-CREATES-DRAFT).
+          const _rows = (() => { try { const a = D.db.prepare('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' ORDER BY id').all(); if (a && a.length) return a; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2665' }); } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
           const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
           if (_open && _open.code) _openCode = _open.code; }   // DRAFT-STEP-SAVE-LOST (٣١ ديسمبر ٢٠٢٦): كان return هنا قبل بلوك الحفظ — فكل حقول الخطوة (السداد وغيره) كانت بتضيع على أي حساب عنده مسودة مفتوحة. بقى بيكمّل على نفس المسودة.
         // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
         // الشاشة تعرضها بلينك مباشر بدل ما يقف عند سدّ من غير مخرج.
-        const _drafts = (c.R.offers || []).filter(r => String(r.client || '') === String(party.code) && String(r.status || '') === String(STG.OFFER_DRAFT)).map(r => String(r.code));
+        const _drafts = (() => { try { return D.db.prepare('SELECT code FROM offers WHERE 1=1' + D.noTest('offers') + ' AND client=? AND status=?').all(String(party.code), String(STG.OFFER_DRAFT)).map(r => String(r.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2703' }); return (c.R.offers || []).filter(r => String(r.client || '') === String(party.code) && String(r.status || '') === String(STG.OFFER_DRAFT)).map(r => String(r.code)); } })();   // ORDER-DRAFT-LOCKOUT: استعلام صريح بـnoTest بدل الكاش
         if (_drafts.length >= 5) return send(res, 400, { error: 'عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.', error_en: 'You have too many open drafts. Finish one first.', code: 'TOO_MANY_DRAFTS', drafts: _drafts }), true;
         // WIZ-DRAFT-EMPTY (٢٩ ديسمبر ٢٠٢٦): المسودة كانت بتتعمل بصف فاضي (from_place/to_place فاضيين ومفيش نوع نقل)،
         //   فأي مسودة بتتفتح من «تعديل بيانات الطلب» تلاقي نوع النقل فاضي والفحص يطلبه ومفيش كنترول. بقى بنحفظ

@@ -63,9 +63,21 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
 
   // ── ٢) المسودة بتتقرا قبل ما تتكتب: مسودة واحدة مفتوحة لكل حساب ─────────
   // (السلوك الحي على تيست: نداءين متتاليين بيرجّعوا نفس الكود + reused=true)
-  const SRCP = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
-  N.ok(/_open && _open\.code\) return send\(res, 200, \{ code: _open\.code/.test(SRCP) && /reused: true/.test(SRCP), '٣) راوت المسودة بيرجّع المسودة المفتوحة الموجودة بدل ما يعمل واحدة جديدة', 'منطق إعادة الاستعمال مش موجود');
-  N.ok(/const _open = _rows\.filter\(\(r\) => r\.client === party\.code && r\.status === STG\.OFFER_DRAFT/.test(SRCP), '٤) البحث عن المسودة المفتوحة بنفس كود الطرف وحالة «مسودة»', 'شرط البحث مش موجود');
+  // نداءين في عمليتين مستقلتين على نفس قاعدة التيست: إعادة استعمال المسودة مش قابلة للقياس في عملية واحدة
+  // (القراءة على نفس الاتصال بعد الكتابة بترجّع لقطة WAL قديمة — موثّق في g3a-APP-CARGO-VALUE-FIELD.test.js).
+  const { spawnSync } = require('node:child_process');
+  const _step = () => { const r = spawnSync(process.execPath, [path.join(__dirname, '_draft-step.js'), 'CD-T1', 't1_client'], { env: Object.assign({}, process.env, { DATA_DIR: process.env.DATA_DIR }), encoding: 'utf8' }); try { return JSON.parse(String(r.stdout || '').trim().split('\n').pop()); } catch (e) { return { error: 'bad output: ' + String(r.stdout || '').slice(0, 120) + String(r.stderr || '').slice(0, 120) }; } };
+  const s1 = _step();
+  const s2 = _step();
+  N.ok(s1.status === 200 && s2.status === 200 && s1.code && s2.code && s1.code === s2.code && s2.reused === true, '٣) المسودة بتتعاد استعمالها — نداءين في عمليتين بيرجّعوا نفس الكود وreused=true', { first: s1, second: s2 });
+  // ٤) العزل: عميل تاني مابياخدش مسودة عميل — كل حساب بمسودته
+  const CLIENT2 = { id: 92, username: 't1_client2', role: 'portal', name: 'عميل تاني', party: 'CD-T2' };
+  D.db.prepare('INSERT INTO parties(code,name,type,status,created_at,approval,credit_limit,client_class) VALUES(?,?,?,?,?,?,?,?)').run('CD-T2', 'عميل تاني', 'عميل مباشر', 'نشط', t, 'معتمد', 1000000, 'شركة');
+  D.db.prepare('INSERT INTO users(username,name,role,party,perms,salt,hash,active,must_change,email_verified) VALUES(?,?,?,?,?,?,?,?,?,?)').run('t1_client2', 'عميل تاني', 'portal', 'CD-T2', JSON.stringify({ owner: true, request: true }), 's', 'h', 1, 0, 1);
+  for (const kind of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?)').run('parties', 'CD-T2', kind, 'a.jpg', 'image/jpeg', 10, 'x', t, 'test');
+  D.bump();
+  const d2 = await call(['portal', 'requests', 'draft'], 'POST', CLIENT2, {});
+  N.ok(d2.status === 200 && d2.payload && d2.payload.code && d2.payload.code !== d1.payload.code, '٤) مسودة عميل تاني مابتتسرقش — كل حساب بياخد مسودته', { mine: d1.payload, other: d2.payload, error: d2.error });
 
   // ── ٣) إرسال طلب جديد كامل بيرد بكود (ده اللي الشاشة بتعرضه) ────────────
   const base = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 850000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني', pay_method: 'كاش', pay_terms: 'كامل عند التسليم' };
