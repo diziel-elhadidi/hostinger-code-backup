@@ -615,6 +615,12 @@ async function route(ctx) {
       if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const docs = docsOf(s.id);
       if (!s.phone) throw bad('المتقدّم لسه ما كتبش رقم موبايله');
       { const _cr = require('./candrules').canAccept(s.id); if (!_cr.ok) throw bad(_cr.why); }
+      // UJ-VENDOR-01 (١ يناير ٢٠٢٧): مزود الخدمة (كيان تجاري) مش بيتعتمد من غير زيارة ميدانية مسجّلة —
+      //   البوابة بمفتاح settings.vendor_visit_required (مقفول افتراضيًا زي باقي بوابات المستندات).
+      try { const VV = require('./vendorvisits'); if (s.kind === 'supplier' && s.supplier_class === 'خدمة' && VV.required()) {
+        const _pc = (D.db.prepare('SELECT party FROM users WHERE id=?').get(s.user_id) || {}).party || '';
+        if (!VV.hasVisit(_pc)) throw bad('الاعتماد مرفوض: مزود الخدمة محتاج زيارة ميدانية مسجّلة الأول (سجّلها من ملف الطرف).');
+      } } catch (e) { if (e && e.status === 400) throw e; }
       if (!docs.filter(d => !d.optional).length) throw bad('التفعيل مرفوض: لا يوجد أي مستند إلزامي على الطلب. اطلب المستندات الإلزامية أولاً (سجل تجاري + بطاقة ضريبية + إثبات هوية)، وبعد رفعها واعتمادها فعّل الحساب.');
       const left = docs.filter(d => d.status !== DOC.ok && !(d.optional && d.status === DOC.need));   // 2026-12-10: ممنوع أي مسار يخلي قايمة الناقص فاضية if (left.length) throw bad(`التفعيل مرفوض: المستندات ناقصة أو لسه ما اتعتمدتش. ${left.map(d => `${d.title} (${d.status === DOC.need ? 'العميل لسه ما رفعهوش' : d.status === DOC.up ? 'مرفوع ومستني مراجعتك واعتمادك' : 'مرفوض، لازم العميل يرفع بديل'})`).join('، ')}. اعتمد/استلم المستندات دي وبعدها فعّل الحساب.`);
       // SIGNUP-APPROVE-ERR-CLEAR (٢٩ ديسمبر ٢٠٢٦): أي قيد فريد (إيميل/اسم مستخدم/كود طرف أو وكيل) كان بيرجع

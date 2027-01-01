@@ -1849,6 +1849,16 @@ async function apiInner(req, res, url) {
   }
 
   // map-pick: أماكن العميل المحفوظة (دفتر العناوين) — فورم عرض السعر بيعرض مكان العميل الأساسي كافتراضي
+  if (p[0] === 'parties' && p[1] && p[2] === 'visits') {
+    // UJ-VENDOR-01 (١ يناير ٢٠٢٧): الزيارة الميدانية لمزود الخدمة — تسجيل وقراءة على الطرف نفسه.
+    //   التسجيل للإدارة (isMgr) بس، والقراءة لأي حساب مسموح له يفتح الأطراف.
+    const VV = require('./vendorvisits'); const _vc = decodeURIComponent(p[1]);
+    const _vu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (!_vu) throw forbid('سجّل الدخول الأول.');
+    if (method === 'GET') return send(res, 200, { visits: VV.list(_vc), required: VV.required() }), true;
+    if (method === 'POST') { if (!EX.isMgr(_vu)) throw forbid('تسجيل الزيارة الميدانية للإدارة فقط'); const vb = await readBody(req); return send(res, 200, VV.record(_vc, vb, _vu)), true; }
+    throw nf();
+  }
   if (p[0] === 'parties' && p[1] && p[2] === 'places' && method === 'GET') {
     // 2026-12-19 (مراجعة أمنية — بند ١): كان بيقرا عناوين العميل من غير أي جلسة (طلب مجهول رجّع العنوان والإحداثيات).
     //   الجلسة شرط، وحساب الطرف يشوف عناوينه هو بس — أي كود تاني يتلغى (نفس قاعدة idor-guard فوق).
