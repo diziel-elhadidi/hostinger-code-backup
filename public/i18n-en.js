@@ -20665,5 +20665,6 @@ window.I18N_EN={
   "رحلة {}":"Trip {}",
   "بدأت {}":"Started {}",
   "السرعة {} كم/س":"Speed {} km/h",
-  "السرعة":"Speed"
+  "السرعة":"Speed",
+  "محتاج قرارك ({})":"Needs your decision ({})"
 };
