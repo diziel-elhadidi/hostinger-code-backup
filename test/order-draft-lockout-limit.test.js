@@ -11,7 +11,7 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
 
 ok(/code: 'TOO_MANY_DRAFTS'/.test(SRC), 'الرد بيحمل كود TOO_MANY_DRAFTS');
 ok(/drafts: _drafts/.test(SRC), 'الرد بيحمل أكواد المسودات نفسها');
-ok(/const _drafts = [\s\S]{0,400}?String\(party\.code\)/.test(SRC),   // مصدر القراءة اتغيّر (استعلام صريح بـnoTest) — الشرط نفسه هو اللي بيتقاس
+ok(/const _drafts = [\s\S]{0,220}?\.filter\(r => String\(r\.client \|\| ''\) === String\(party\.code\)/.test(SRC),   // مصدر القراءة اتغيّر (withTest) — الشرط نفسه هو اللي بيتقاس
   'قايمة المسودات بتتحسب على العميل نفسه');
 ok(!/waiting\('offers', r => r\.client === party\.code && r\.status === STG\.OFFER_DRAFT\) >= 5\) throw/.test(SRC),
   'الفحص القديم اللي بيرمي رسالة من غير طريق اتشال');
