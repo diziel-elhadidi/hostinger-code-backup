@@ -31,6 +31,15 @@ const ck = H.sess(uid);
   const g = await H.call('GET', '/api/portal/requests/' + encodeURIComponent(code), { cookie: ck });
   ok(g.status === 200, '٣) قراءة صف مش في الكاش ⇒ ٢٠٠ (مش ٤٠٤)', g.status + ' ' + String(g.body).slice(0, 200));
 
+  // ٣ب) طلب بلا مشروع + حساب ليه scope مشاريع ⇒ لازم يبان في «طلباتي» كمان
+  H.ins('projects', { code: 'PRJ-CG1', name: 'مشروع', client: 'CL-CG1', status: 'مفتوح' });
+  H.ins('project_members', { project: 'PRJ-CG1', username: 'cg.client', role: 'owner', perms: JSON.stringify({ requests: true }), active: 'نعم' });
+  const home2 = await H.call('GET', '/api/portal/home', { cookie: ck });
+  let list2 = [];
+  try { const j = JSON.parse(String(home2.body)); list2 = (j && (j.requests || (j.data && j.data.requests))) || []; } catch (e) { list2 = []; }
+  const codes = list2.map((r) => String(r && (r.code || r.id) || ''));
+  ok(codes.indexOf(code) >= 0, '٣ب) الطلب بلا مشروع بيبان في القايمة رغم إن الحساب له scope مشاريع', { got: codes.slice(0, 5), want: code });
+
   // ٤) وطلب مش موجود فعلًا لازم يفضل ٤٠٤
   const g2 = await H.call('GET', '/api/portal/requests/ORD-2027-999999', { cookie: ck });
   ok(g2.status === 404, '٤) كود مش موجود ⇒ ٤٠٤ (مفيش فتح بالمجاملة)', g2.status);

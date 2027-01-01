@@ -2232,7 +2232,7 @@ async function pageTruckMaint(main) {
   const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
   const truckTypeBare = () => {
     const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
-    const fallback = String((w.truck_type && w.truck_type.value) || "");
+    const fallback = String(domV("truck_type", w.truck_type) || "");   // SUBMIT-FROM-DOM
     const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
     return TRUCK_TYPE_ALIAS[t] || t;
   };
@@ -10032,7 +10032,7 @@ function expTransferDialog(r, b2, redraw) {
   const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
   const truckTypeBare = () => {
     const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
-    const fallback = String((w.truck_type && w.truck_type.value) || "");
+    const fallback = String(domV("truck_type", w.truck_type) || "");   // SUBMIT-FROM-DOM
     const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
     return TRUCK_TYPE_ALIAS[t] || t;
   };
@@ -13904,6 +13904,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // المرئي بيبقى عنصر جديد والمتغيّر القديم فاضي ⇒ «آخر ميعاد تسليم: مطلوب» رغم إن التاريخ مكتوب. القراءة بقت من الـDOM بالاسم.
   const pdate = h('input', { type: 'date', name: 'pickup_date', autocomplete: 'off', min: todayISO() }), ptime = h('input', { type: 'time', name: 'pickup_time' }); const dlv = h('input', { type: 'date', name: 'deliver_by', autocomplete: 'off', min: todayISO() });
   const domVal = (nm, el) => { try { const all = Array.from(document.querySelectorAll('[name="' + nm + '"]')); const vis = all.filter(function (x) { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); const pool = vis.length ? vis : all; const q = pool.length ? pool[pool.length - 1] : null; if (q && q.value) return q.value; if (el && el.value) return el.value; for (const x of pool) { if (x.value) return x.value; } } catch (e) { } return (el && el.value) || ''; };   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
+  // SUBMIT-FROM-DOM (١ يناير ٢٠٢٧): الـbody كان بيتبني من المتغيّرات المقفول عليها، وبعد إعادة بناء الحقول
+  //   بتفضل فاضي ⇒ الطلب يتكتب فاضي. القراءة بقت من الـDOM بالاسم (آخر عنصر)، والمتغيّر بديل.
+  const domV = (nm, el) => { try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last && last.value) return String(last.value); } catch (e) { } return String((el && el.value) || ''); };
   const isoDate = (v) => { const s0 = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s0)) { const dt0 = new Date(s0 + 'T00:00:00Z'); return (dt0.toISOString().slice(0, 10) === s0) ? s0 : ''; } const m = s0.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
   pdate.addEventListener('change', () => { if (pdate.value) dlv.min = pdate.value; });   // UI-131: التسليم مالوش قيمة أصغر من التحميل
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'اختار التاريخ — مش قبل النهاردة'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
@@ -14987,7 +14990,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا" };
   const truckTypeBare = () => {
     const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
-    const fallback = String((w.truck_type && w.truck_type.value) || "");
+    const fallback = String(domV("truck_type", w.truck_type) || "");   // SUBMIT-FROM-DOM
     const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
     if (/^(محلي|دولي|دولى|local|international)$/i.test(t)) return "";   // TRUCK-TYPE-FIELD-DEAD-END-53: النطاق مش نوع شاحنة
     return TRUCK_TYPE_ALIAS[t] || t;
@@ -15001,12 +15004,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
-    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: CALC_CANON(unitSel.value), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
       {   // 2026-12-07: السيرفر بيطلب «الكمية المتفق عليها» (qty_plan) مع طريقة الحساب بالكمية — بنبعتها من الوزن أو العدد
-        const uu = String(unitSel.value || ''); const qp = /طن/.test(uu) ? (+tons.value || 0) : (+piecesIn.value || 0);
+        const uu = String(unitSel.value || ''); const qp = /طن/.test(uu) ? (+(domV('tons', tons)) || 0) : (+piecesIn.value || 0);
         if (qp > 0) b.qty_plan = Math.round(qp * 100) / 100;
       }
       if (+piecesIn.value > 0) b.pieces = Math.round(+piecesIn.value * 100) / 100;
@@ -15031,22 +15034,22 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(pdate.value); b.pickup_time = ptime.value; }
     if (cargoSel.size) { const cc = [...cargoSel].filter(x => x !== '__other'); if (cc.length) b.cargo_codes = cc; }
     {   // 2026-12-06 (تليجرام 67385248): حسبة عطلة التحميل/التفريغ بتتخزن في بند العطلة (det_on)
-      const dl = w.det_load_yn.value === 'نعم', du = w.det_unload_yn.value === 'نعم';
+      const dl = domV('det_load_yn', w.det_load_yn) === 'نعم', du = domV('det_unload_yn', w.det_unload_yn) === 'نعم';
       if (dl || du) b.det_on = dl && du ? 'التحميل والتعتيق' : (dl ? 'التحميل فقط' : 'التعتيق فقط');
       // مدة الرحلة بقت من حقول التشغيل — reqOpsPayload بيبعتها لو موجودة
     }
     if (priceState) b.pricing_state = priceState;
     if (priceState === 'counter') b.counter_price = +counterIn.value;
     if (priceHint != null) b.price_hint = priceHint;
-    if (w.pay_method.value) b.pay_method = w.pay_method.value;
+    const _pm = domV('pay_method', w.pay_method); if (_pm) b.pay_method = _pm;
     b.pay_terms = ptCode(); if (b.pay_terms === 'advance') b.advance_pct = String(toN(advIn.value)); if (b.pay_terms === 'credit') b.credit_days = String(toN(credIn.value));
     { const exs = expRows.map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company')); if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; } }
     { const _cn = payNum(custodyIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + '\u00A0' + curLabel()); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
-    b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured';
+    b.ins_type = domV('ins_type', w.ins_type) === 'مؤمن' ? 'insured' : 'uninsured';
     { const _cv = String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); if (_cv) b.cargo_value = _cv; }   // WIZ-CARGO-VALUE-ALWAYS: القيمة المعلنة بتتبعت دايمًا مش بس مع التأمين
-    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
+    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) { const v = domV(k, w[k]); if (v) b[k] = v; }   // SUBMIT-FROM-DOM: من الـDOM بالاسم، مش المتغيّر المقفول
     reqOpsPayload(b, w, expRows);   // UI-127: حقول التشغيل اللي اتنقلت — بترجع تتبعت لو موجودة
     {   // 2026-12-07: تفاصيل النوع — درجة الحرارة وطول المقطورة أعمدة مستقلة، والباقي متجمّع في وصف الشاحنة
       const tl = String(tfVal({ k: 'trailer_len' }) || '').replace(/[^0-9.]/g, ''); if (tl && +tl > 0) b.trailer_len = +tl;
@@ -15059,7 +15062,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (dlv.value) b.deliver_by = String(dlv.value).trim(); if (draftCode) b.code = draftCode;
     if (extraStops.length) { const _sp = (typeof window !== 'undefined' && window.dzOrderStops) ? window.dzOrderStops.toPayload(extraStops) : null; if (_sp) b.stops = _sp; }   // UI-144: النقاط المتعددة بتروح للسيرفر زي ما هي   // بنكمّل المسودة نفسها
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع
-      const cv = String((w.cargo && w.cargo.value) || '').trim();
+      const cv = String(domV('cargo', w.cargo) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
     }
     // ORDER-TERMS-MODAL-OUTSIDE-WIZARD (٣١ ديسمبر ٢٠٢٦): الموافقة على شروط الدفع بقت جوه خطوة المراجعة.
@@ -15077,7 +15080,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   فأول إرسال بيرجع ٤٠٠ «رقم الطلب غير معروف» والعميل مش هيضغط ٣ مرات. قبل الإرسال بنسأل السيرفر
     //   عن المسودة المفتوحة الحالية (نفس المسار اللي بيعمل/بيرجّع مسودة واحدة لكل حساب) ونبعت كودها هي.
     //   لو المسار رفض، بنبعت من غير كود — والسيرفر بيعمل طلب جديد.
-    try { const _cur = await api('portal/requests/draft', { method: 'POST', body: {} }); if (_cur && _cur.code) b.code = String(_cur.code); else delete b.code; } catch (_e0) { delete b.code; }
+    // DRAFT-HAS-VALUES: المسودة كانت بتتكتب فاضية — بقت بتتبعت بنفس الـbody اللي فيه القيم الحقيقية.
+    // SUBMIT-STUCK-SENDING-59: المسودة كانت بتتنده من غير مهلة — لو علّقت، الزرار يفضل «جاري الإرسال…» للأبد.
+    //   مهلة ٨ ثواني: لو المسودة ما ردّتش، بنكمّل للإرسال الحقيقي بدل ما نعلّق.
+    const _withTimeout = (pr, ms) => Promise.race([pr, new Promise((_r, _j) => setTimeout(() => _j(new Error('draft-timeout')), ms))]);
+    try { const _cur = await _withTimeout(api('portal/requests/draft', { method: 'POST', body: b }), 8000); if (_cur && _cur.code) b.code = String(_cur.code); else delete b.code; } catch (_e0) { delete b.code; }
     // REQ-NEW-01: لو السيرفر رفض كود المسودة (مسودة اتمسحت/حساب تاني) بنبعت تاني مرة واحدة من غير الكود
     //   بدل ما نقفل الطلب بعد ٦ خطوات. الحارس على السيرفر بيمنع الطلب المطابق المكرر.
     let _sub = null;

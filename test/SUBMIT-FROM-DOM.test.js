@@ -1,0 +1,22 @@
+// SUBMIT-FROM-DOM: حارس على مصدر القيم في مسار الإرسال.
+//   العيب: الـbody كان بيتبني من متغيّرات مقفول عليها (w.from_place.value …)؛ بعد إعادة بناء الحقول
+//   بتفضل فاضي ⇒ body فاضي ⇒ مسودة فاضية والطلب مايتسجلش. الحارس ده بيمنع رجوعه.
+//   (حارس مصدر — الإثبات السلوكي بيتم من الشاشة المنشورة.)
+const fs = require('fs'), path = require('path');
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const start = src.indexOf('clearMissMarks();   // UI-133');   // مرساة فريدة في send بتاع المعالج
+if (start < 0) { console.log('✗ مفيش دالة send بتاعة المعالج'); process.exit(1); }
+const body = src.slice(start, start + 12000);   // نافذة تغطي جسم send كله
+let pass = 0, fail = 0;
+const t = (n, ok) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, console.log('✗ ' + n)); };
+t('١) from_place من الـDOM', /domV\('from_place'/.test(body));
+t('٢) to_place من الـDOM', /domV\('to_place'/.test(body));
+t('٣) tons من الـDOM', /domV\('tons'/.test(body));
+t('٤) الحقول النصية (cargo وغيرها) من الـDOM', /for \(const k of \['cargo'/.test(body) && /domV\(k, w\[k\]\)/.test(body));
+t('٥) truck_type من الـDOM', /domV\("truck_type"/.test(src));
+t('٦) المسودة بتتبعت بالـbody مش فاضي', /requests\/draft', \{ method: 'POST', body: b \}/.test(body));
+t('٧) المسودة ليها مهلة (الزرار مايعلقش)', /_withTimeout\(api\('portal\/requests\/draft'/.test(body) && /draft-timeout/.test(body));
+const closed = body.match(/w\.[a-z_0-9]+\.value/g) || [];
+t('٨) مفيش قراءة مقفولة w.X.value في مسار الإرسال (' + closed.length + ')', closed.length === 0);
+console.log('\nSUBMIT-FROM-DOM: ' + pass + ' ✓ / ' + fail + ' ✗');
+process.exit(fail ? 1 : 0);
