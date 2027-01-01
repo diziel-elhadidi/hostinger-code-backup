@@ -77,15 +77,32 @@ const ALLOW_KEY = 'gate_override_allow';
 // محمد — حسابه في جدول users: melhadidi (melhadidi93@gmail.com) و elhadidi (diziel.eg@gmail.com).
 // القايمة بتطابق username أو email. لو القايمة فاضية أو مفيش حد منها في users ⇒ تحذير صريح في اللوج.
 const OWNER_NAMES = ['melhadidi', 'elhadidi', 'melhadidi93@gmail.com', 'diziel.eg@gmail.com'];
+// GATE-OVERRIDE-EMPTY-IS-NOT-A-GRANT (١ يناير ٢٠٢٧، قرار main): القايمة الفاضية كانت بترجّع
+// أسماء المالك الأربعة تلقائيًا — يعني «قفل الاستثناءات» **ماكانش بيقفل**: لو مسؤول فضّى القايمة
+// بالقصد، المالك كان بيرجع مسموح. ده عكس قرار ٢٧٧ («مفيش منحة ⇒ مفيش استثناء، لا أدمن ولا مالك»)
+// وعكس التعليق اللي فوق. دلوقتي: القايمة الفاضية = مفيش استثناء، والتحذير في auditAllowlist() بيقول للناس.
+//
+// وعشان مفيش لحظة يكون فيها المالك مقفول: زرعة واحدة **لو المفتاح مش موجود خالص** (مش لو فاضي).
+// لو المفتاح موجود بأي قيمة — حتى [] — مانلمسوش. idempotent بحكم الشرط نفسه.
+let _seeded = false;
+function seedAllowOnce() {
+  if (_seeded) return; _seeded = true;
+  try {
+    const S = D.getSettings() || {};
+    if (Object.prototype.hasOwnProperty.call(S, ALLOW_KEY)) return;
+    D.setSetting(ALLOW_KEY, ['elhadidi']);
+    try { D.audit('system', 'gate_override_allow_seeded', 'settings', ALLOW_KEY, { to: ['elhadidi'], why: 'GATE-OVERRIDE-EMPTY-IS-NOT-A-GRANT' }); } catch (e) { }
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'warngate.js:seedAllowOnce' }); }
+}
 function allowList() {
+  seedAllowOnce();
   try {
     const v = (D.getSettings() || {})[ALLOW_KEY];
     let a = v;
     if (typeof v === 'string') { try { a = JSON.parse(v); } catch (e) { a = String(v).split(/[,\s]+/); } }
     if (!Array.isArray(a)) a = [];
-    const out = a.map((x) => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean);
-    return out.length ? out : OWNER_NAMES.slice();
-  } catch (e) { return OWNER_NAMES.slice(); }
+    return a.map((x) => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean);
+  } catch (e) { return []; }
 }
 function overrideAllowed(u) {
   const un = String((u && u.username) || '').trim().toLowerCase();
@@ -132,4 +149,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { flag, norm, HARD, MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, canEditGateAllowlist, auditAllowlist, ALLOW_KEY, OWNER_NAMES };
+module.exports = { flag, norm, HARD, MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, seedAllowOnce, overrideAllowed, canEditGateAllowlist, auditAllowlist, ALLOW_KEY, OWNER_NAMES };
