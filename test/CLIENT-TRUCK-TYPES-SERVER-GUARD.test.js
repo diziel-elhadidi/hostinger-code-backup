@@ -37,10 +37,14 @@ ok(!!e1 && /ترلة|جامبو/.test(e1.message), 'الرسالة بتقول ا
 ok(!!e1 && !/Error|undefined|null|\[object/.test(e1.message), 'الرسالة نضيفة — مفيهاش Error/undefined', e1 && e1.message);
 
 // ---------- ٣) المسموح بيعدي ----------
-const ALLOWED = ['محلي › ترلة', 'محلي › جامبو', 'محلي › أخرى', 'محلي › موانئ', 'محلي › نقل مبرد', 'محلي › نقل مجمد',
-  'دولي › جامبو', 'دولي › شاحنات', 'دولي › أخرى',
+// TRUCK-TYPES-RETIRED-4: مسارات «أخرى» اتشالت من المسموح كمان — «أخرى» بقت نوع محذوف
+const ALLOWED = ['محلي › ترلة', 'محلي › جامبو', 'محلي › موانئ', 'محلي › نقل مبرد', 'محلي › نقل مجمد',
+  'دولي › جامبو', 'دولي › شاحنات',
   'تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا مبردة', 'تريلا لوبد (معدات ثقيلة)',
-  'نقل ربع', 'جامبو', 'ديل', 'ونش / رافعة', 'أخرى', '', null, undefined];
+  'جامبو', 'تريلا', 'دينا', '', null, undefined];
+// TRUCK-TYPES-RETIRED-4 (قرار محمد ١ يناير ٢٠٢٧): «الاربعة يتحذفو» — محذوفين من اختيار العميل نهائيًا
+const RETIRED_4 = ['نقل ربع', 'ديل', 'ونش / رافعة', 'أخرى'];
+for (const v of RETIRED_4) { const e = attempt(v); ok(!!e && e.status === 400, '«' + v + '» مرفوض (محذوف بقرار ١ يناير)', e && e.status); }
 for (const v of ALLOWED) ok(attempt(v) === null, '«' + String(v) + '» بيعدي');
 
 // ---------- ٤) meta.js متلمسش: المالك لسه بيسجّل الستة ----------
@@ -83,9 +87,10 @@ ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.ass
 ok(typeof G.clientTruckTypes === 'function', 'clientTruckTypes() موجودة (تنقية المصدر)');
 const L16 = M.DEFAULT_LISTS.truck_types;
 const CLI = typeof G.clientTruckTypes === 'function' ? G.clientTruckTypes(L16) : L16;
-ok(CLI.length === 12, 'قايمة العميل ١٢ نوع من ١٨', CLI.length);
+ok(CLI.length === 8, 'قايمة العميل ٨ أنواع (١٨ − ٦ ممنوعين − ٤ محذوفين)', CLI.length);
 ok(!CLI.some((t) => G.HIDDEN.some((w) => String(t).includes(w))), 'مفيش ولا نوع ممنوع في قايمة العميل', CLI);
-ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('نقل ربع') && CLI.includes('أخرى'), 'المسموح لسه موجود', CLI);
+ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('تريلا') && CLI.includes('دينا'), 'المسموح لسه موجود (٨)', CLI);
+ok(!CLI.some((t) => RETIRED_4.some((w) => String(t).includes(w))), 'الأربعة المحذوفة مش في قايمة العميل', CLI);
 ok(typeof G.clientTruckSpecs === 'function', 'clientTruckSpecs() موجودة');
 const SP = typeof G.clientTruckSpecs === 'function' ? G.clientTruckSpecs({ 'تريلا صهريج': { axles: 3 }, 'جامبو': { axles: 2 }, 'فرداني': {} }) : {};
 ok(Object.keys(SP).length === 1 && !!SP['جامبو'], 'جدول المواصفات للعميل مفيهوش أسماء ممنوعة', Object.keys(SP));

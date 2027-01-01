@@ -7,6 +7,13 @@
 // الحارس ده للإنشاء والتعديل بس. ممنوع تستخدمه في قراءة أو تصدير رحلة موجودة.
 // ============================================================================
 const HIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
+// TRUCK-TYPES-RETIRED-4 (قرار محمد ١ يناير ٢٠٢٧: «الاربعة يتحذفو انا بلغت بكدا»): الأربعة اللي
+//   مالهاش سعر ولا مواصفة حمولة اتشالت من اختيار العميل نهائيًا — مش مخفي ولا مؤقت، **محذوف**.
+//   وده متسق مع قراره القديم (١٧ ديسمبر): «شيل الفرداني والديل من خيارات التسعير».
+//   الحذف على الاختيار الجديد بس: أي طلب/عقد/نقلة قديمة بنوع منهم لسه بتتقرا وتتعرض زي ما هي
+//   (الحارس ده بيتنادى على الإنشاء والتعديل بس — مش على القراءة).
+const RETIRED = ['نقل ربع', 'ديل', 'ونش / رافعة', 'أخرى'];
+const BLOCKED = HIDDEN.concat(RETIRED);
 // TRUCK-TYPES-ONE-SOURCE (٣١ ديسمبر ٢٠٢٦): الرسالة كانت بتسرد قايمة قديمة («ترلة ستارة · جوانب…»)
 // غير قايمة محمد المعتمدة اللي meta بيعرضها للعميل ⇒ العميل يشوف «ستائر · جامبو · مبردة» ويترفض برسالة
 // بتطلب أسماء تانية. المصدر الواحد = meta.DEFAULT_LISTS.truck_types.
@@ -16,7 +23,7 @@ const ALLOWED_HINT = 'المتاح: ' + (APPROVED_TRUCK_TYPES.length ? APPROVED_
 function hiddenIn(v) {
   const s = String(v == null ? '' : v);
   if (!s.trim()) return null;
-  return HIDDEN.find((w) => s.includes(w)) || null;
+  return BLOCKED.find((w) => s.includes(w)) || null;
 }
 
 // bad = دالة البوابة اللي بترمي خطأ بحالة 400 (زي portal.js:951). بنمرّرها عشان الرسالة توصل للعميل زي ما هي.
@@ -40,4 +47,4 @@ function clientTruckSpecs(specs) {
   return out;
 }
 
-module.exports = { HIDDEN, ALLOWED_HINT, APPROVED_TRUCK_TYPES, hiddenIn, assertClientTruckType, clientTruckTypes, clientTruckSpecs };
+module.exports = { HIDDEN, RETIRED, BLOCKED, ALLOWED_HINT, APPROVED_TRUCK_TYPES, hiddenIn, assertClientTruckType, clientTruckTypes, clientTruckSpecs };
