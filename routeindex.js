@@ -60,7 +60,7 @@ function buildIndex(opts) {
   opts = opts || {};
   const x = DB(); ensure();
   const rng = weekRange(opts.week) || weekRange(weekOfDate(opts.date || new Date().toISOString().slice(0, 10)));
-  if (!rng) { const e = new Error('الأسبوع لازم يكون بالشكل YYYY-Www'); e.status = 400; throw e; }
+  if (!rng) { const e = new Error('الأسبوع يجب أن يكون بالشكل YYYY-Www'); e.status = 400; throw e; }
   const minSamples = Number(opts.minSamples) > 0 ? Math.floor(Number(opts.minSamples)) : MIN_SAMPLES;
   const side = opts.side ? String(opts.side) : null;
   const sql = `SELECT from_place, to_place, side, COALESCE(currency,'EGP') cur, COUNT(*) n,

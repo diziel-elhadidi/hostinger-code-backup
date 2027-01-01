@@ -54,7 +54,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (method === 'POST' && !p[1]) {
     const b = await readBody(req); const e = b.e, code = String(b.code || ''); if (!ENT[e]) throw bad('نوع السجل غير مدعوم'); if (!canSee(u, e)) throw forbid(); const row = D.getRow(e, code); if (!row) throw nf();
     const kind = KINDS.includes(b.kind) ? b.kind : 'متابعة'; const note = clean(b.note, 1000).trim();
-    let at = null; if (b.remind_at) { const d = new Date(b.remind_at); if (isNaN(d)) throw bad('موعد التذكير غير صحيح'); if (d.getTime() < Date.now() - 60000) throw bad('موعد التذكير لازم يكون في المستقبل'); at = d.toISOString(); }
+    let at = null; if (b.remind_at) { const d = new Date(b.remind_at); if (isNaN(d)) throw bad('موعد التذكير غير صحيح'); if (d.getTime() < Date.now() - 60000) throw bad('موعد التذكير يجب أن يكون في المستقبل'); at = d.toISOString(); }
     if (!note && !at) throw bad('اكتب ملاحظة أو حدد موعد تذكير');
     let to = null; if (at) { to = b.to === 'owner' ? userOfEmp(row[ENT[e].owner]) : u.id; if (!to) throw bad('المسؤول مالوش حساب مستخدم مربوط، اختار (أنا)'); }
     const r = D.db.prepare('INSERT INTO activities(ref_e,ref_code,kind,note,remind_at,remind_to,done,created_at,created_by_id,created_by) VALUES(?,?,?,?,?,?,0,?,?,?)').run(e, code, kind, note, at, to, new Date().toISOString(), u.id, u.name || u.username);

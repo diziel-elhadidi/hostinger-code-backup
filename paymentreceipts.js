@@ -228,7 +228,7 @@ function approve(no, input, u) {
   if (v.status === 'approved') throw err(400, 'الإيصال معتمد بالفعل — مفيش اعتماد مرتين');
   if (v.status === 'void') throw err(400, 'الإيصال ملغى — مفيش اعتماد');
   if (v.status === 'rejected') throw err(400, 'الإيصال مرفوض — اعمل إيصال جديد');
-  if (!(v.amount > 0)) throw err(400, 'مبلغ الإيصال لازم يكون أكبر من صفر');
+  if (!(v.amount > 0)) throw err(400, 'مبلغ الإيصال يجب أن يكون أكبر من صفر');
   let ledgerCode = null;
   D.tx(() => {
     const row = {

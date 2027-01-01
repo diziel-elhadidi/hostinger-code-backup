@@ -68,7 +68,7 @@ function grant(code, body, u) {
   const defDays = +S.project_delegate_days > 0 ? +S.project_delegate_days : 30;
   const maxDays = +S.project_delegate_max_days > 0 ? +S.project_delegate_max_days : 365;
   const from = day(body && body.from_date) || today();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw err('تاريخ البداية لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw err('تاريخ البداية يجب أن يكون YYYY-MM-DD');
   const to = day(body && body.to_date) || addDays(from, defDays);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) throw err('تاريخ النهاية لازم يكون YYYY-MM-DD');
   if (to < from) throw err('تاريخ النهاية قبل البداية');

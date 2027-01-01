@@ -156,7 +156,7 @@ function decide(u, id, action, note, partyOk, partyRef) {
   if (!APPROVE_ROLES.includes(role)) throw forbid('اعتماد تحويل المسؤولية لدور مالي معتمد (' + APPROVE_ROLES.join(' · ') + ')');
   if (String(row.requested_by || '') && String(row.requested_by) === who(u)) throw forbid('اللي طلب التحويل مايعتمدوش بنفسه — محتاج شخص تاني');
   const act = String(action || '').trim();
-  if (act !== 'approve' && act !== 'reject') throw err('القرار لازم يكون approve أو reject');
+  if (act !== 'approve' && act !== 'reject') throw err('القرار يجب أن يكون approve أو reject');
   const noteTxt = String(note == null ? '' : note).trim().slice(0, 500);
   if (act === 'reject' && !noteTxt) throw err('الرفض يحتاج سببًا مكتوبًا');
   const toOther = String(row.to_bearer) !== DEF_OTHER;

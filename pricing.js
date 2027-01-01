@@ -327,7 +327,7 @@ function clean(b, bad) {
   const mIn = b.margin || null;
   out.margin = mIn ? { min_pct: frac(mIn.min_pct ?? 0, 'الحد الأدنى للهامش', 1), target_pct: frac(mIn.target_pct ?? 0, 'الهامش المستهدف', 1) } : ((cur0.margin && typeof cur0.margin === 'object') ? cur0.margin : defaults().margin);
   const fxIn = b.fx || null;
-  if (fxIn) { const fx = {}; for (const [k, v] of Object.entries(fxIn)) { const c = String(k).toUpperCase().slice(0, 4); if (!/^[A-Z]{3,4}$/.test(c)) throw bad('كود العملة لازم 3 حروف (مثال USD)'); fx[c] = num(v, `سعر صرف ${c}`, 0.000001, 1e6); } out.fx = fx; }
+  if (fxIn) { const fx = {}; for (const [k, v] of Object.entries(fxIn)) { const c = String(k).toUpperCase().slice(0, 4); if (!/^[A-Z]{3,4}$/.test(c)) throw bad('كود العملة يجب 3 حروف (مثال USD)'); fx[c] = num(v, `سعر صرف ${c}`, 0.000001, 1e6); } out.fx = fx; }
   else out.fx = (cur0.fx && typeof cur0.fx === 'object') ? cur0.fx : {};
   // ---- العطلة (demurrage): كل الأرقام من الطلب، وأي حقل غير آت يأخذ قيمته الحالية ----
   { const dmIn = b.demurrage; const curDm = (cur0.demurrage && Array.isArray(cur0.demurrage.rules)) ? cur0.demurrage : defaults().demurrage;

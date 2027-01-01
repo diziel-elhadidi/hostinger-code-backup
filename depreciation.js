@@ -60,7 +60,7 @@ function addAsset(body, u) {
   const start = String((body && body.start_month) || '').slice(0, 7);
   if (!code) throw bad('كود الأصل مطلوب');
   if (!name) throw bad('اسم الأصل مطلوب');
-  if (!(cost > 0)) throw bad('تكلفة الأصل لازم تكون أكبر من صفر');
+  if (!(cost > 0)) throw bad('تكلفة الأصل يجب أن تكون أكبر من صفر');
   if (salvage < 0 || salvage >= cost) throw bad('القيمة المتبقية لازم تكون من صفر لأقل من التكلفة');
   if (!(months > 0 && months <= 600)) throw bad('عدد شهور الإهلاك لازم يكون بين ١ و٦٠٠');
   if (!/^\d{4}-\d{2}$/.test(start)) throw bad('شهر البداية لازم يكون YYYY-MM');

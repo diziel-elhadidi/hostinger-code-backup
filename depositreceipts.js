@@ -159,7 +159,7 @@ function create(input, u) {
   if (exists) throw bad('التحصيل ده ليه إيصال بالفعل (' + exists.code + ')');
   const net = r2(l.net);
   const amount = r2(b.amount == null || b.amount === '' ? net : b.amount);
-  if (!(amount > 0)) throw bad('مبلغ الإيصال لازم يكون أكبر من صفر');
+  if (!(amount > 0)) throw bad('مبلغ الإيصال يجب أن يكون أكبر من صفر');
   if (amount > net + 0.009) throw bad('مبلغ الإيصال أكبر من صافي التحصيل (' + net + ')');
   const at = String(b.at || l.date || today()).slice(0, 10);
   const cur = String(l.currency || 'جنيه');

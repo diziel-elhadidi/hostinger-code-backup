@@ -1610,7 +1610,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, { ok: true, payment: out, pay: live && live.pay }), true;
   }
   if (method === 'GET' && p[1] === 'list') {   // قايمة البوالص (لشاشة العمليات) — بترجّع الصفوف الأساسية بس
-    if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة بس');   // GAP-03
+    if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة فقط');   // GAP-03
     send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols WHERE 1=1' + require('./db').noTest('bols') + ' ORDER BY id DESC').all());
     return true;
   }
@@ -1633,7 +1633,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     send(res, 200, { ok: true, bol_id: _b0.id, onbehalf: true, signer: _nm }); return true;
   }
   if (method === 'POST' && p[1] === 'issue') {   // الإصدار من الشاشة — مدير النظام أو المدير التنفيذي بس، وبوابة الطباعة مفعّلة على النقلات الحقيقية
-    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار البوليصة للتشغيل والإدارة بس');   // bol-issue-flow
+    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار البوليصة للتشغيل والإدارة فقط');   // bol-issue-flow
     const b = await readBody(req);
     const opCode = String((b && b.op_code) || '').trim();
     if (!opCode) throw new HttpErr(400, 'op_code مطلوب');

@@ -140,7 +140,7 @@ async function route0(ctx) {
   let b = {}; if (method === 'POST') { try { b = (await readBody(ctx.req)) || {}; } catch (e) { b = {}; } }
   const call = (fn) => { try { return fn(); } catch (e) { if (e && e.userMessage) throw bad(e.userMessage); throw e; } };
   if (method === 'POST' && p[1] === 'lock') { return send(res, 200, { ok: true, months: call(() => lock(u, b.month, b.note)) }), true; }
-  if (method === 'POST' && p[1] === 'correct') { if (!_canLock && !require('./extras').isFin(u)) throw forbid('تسجيل التصحيح للحسابات والإدارة بس'); return send(res, 200, { ok: true, correction: call(() => correct(u, b)) }), true; }
+  if (method === 'POST' && p[1] === 'correct') { if (!_canLock && !require('./extras').isFin(u)) throw forbid('تسجيل التصحيح للحسابات والإدارة فقط'); return send(res, 200, { ok: true, correction: call(() => correct(u, b)) }), true; }
   if (method === 'POST' && p[1] === 'unlock') { return send(res, 200, { ok: true, months: call(() => unlock(u, b.month, b.reason)) }), true; }
   throw bad('مسار غير معروف');
 }

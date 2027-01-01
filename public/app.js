@@ -2775,7 +2775,7 @@ async function pageOwnerAccounts(main) {
     const lb = h('input', { type: 'text', maxlength: '80', placeholder: 'البيان (مثال: الحساب الأساسي)', style: 'width:220px', 'aria-label': 'البيان' });
     const bk = h('input', { type: 'text', maxlength: '80', placeholder: 'البنك', style: 'width:180px', 'aria-label': 'البنك' });
     const ac = h('input', { type: 'text', maxlength: '40', placeholder: 'رقم الحساب', style: 'width:190px', dir: 'ltr', 'aria-label': 'رقم الحساب' });
-    const ib = h('input', { type: 'text', maxlength: '40', placeholder: 'الآيبان (اختياري لو فيه رقم حساب)', style: 'width:250px', dir: 'ltr', 'aria-label': 'الآيبان' });
+    const ib = h('input', { type: 'text', maxlength: '40', placeholder: 'الآيبان (اختياري لو يوجد رقم حساب)', style: 'width:250px', dir: 'ltr', 'aria-label': 'الآيبان' });
     formBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'إضافة حساب صرف معتمد'),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, oc, lb, bk, ac, ib,
@@ -15680,7 +15680,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (/^ديل/.test(String(truckTypeBare() || '').trim())) { const _m = 'النوع ده مش متسعّر، اختار نوع تاني أو كلّمنا'; err.textContent = _m; try { toast(_m, true); } catch (e) { } return; }
     clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
     { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
-    if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
+    if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل يجب أن يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
     // ACCEPTANCE-ONE-SOURCE (١ يناير ٢٠٢٧): الشاشة كانت بتسجل الموافقة في pricing_state والكنترول بتاعي في
   //   price_accepted، والسيرفر بيقرا price_accepted بس ⇒ ٤٠٠ والطلب مايتسجلش. الاتنين بقوا من نفس الحالة،
@@ -22014,7 +22014,7 @@ async function payReviewBanner() {
     if (!box || box.querySelector('.payrev-banner')) return;
     const j = await payReviewData(); if (!j) return;
     const el = h('div', { class: 'asst-chk warn payrev-banner', style: 'cursor:pointer;margin:0 0 10px' },
-      h('span', {}, j.count === 1 ? trf('يوجد {n} دفعة معلّقة تحتاج مراجعة', { n: j.count }) : trf('فيه {n} دفعات معلّقة تحتاج مراجعة', { n: j.count })),
+      h('span', {}, j.count === 1 ? trf('يوجد {n} دفعة معلّقة تحتاج مراجعة', { n: j.count }) : trf('يوجد {n} دفعات معلّقة تحتاج مراجعة', { n: j.count })),
       h('span', { class: 'muted' }, 'اضغط لعرض التفاصيل'));
     el.onclick = () => payReviewOpen(j.rows);
     box.prepend(el);
