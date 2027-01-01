@@ -94,4 +94,12 @@ function disp(row, lang) {
   if (L.indexOf('en') === 0) return en || nm || ar;
   return ar || nm || en;
 }
-module.exports = { translit, word, disp };
+// PLACE-NAME-I18N (١ يناير ٢٠٢٧ — قرار main): اسم المكان على اللغة.
+//   إنجليزي ⇒ name_en لو موجود ومعمور، وإلا name · عربي ⇒ name · مفيش صف ⇒ '' (المتصل يقرر).
+//   name_en عمود nullable (ميجريشن db.js:1621) — على قاعدة قديمة ممكن مش موجود، فبنتحقق مرة واحدة
+//   ونبني الـSELECT على الأساس ده بدل ما الكوير يرمي.
+let _placeEn = null;
+function placeHasEn(D) { if (_placeEn == null) { try { _placeEn = D.db.prepare('PRAGMA table_info(places)').all().some((c) => String(c.name) === 'name_en'); } catch (e) { _placeEn = false; } } return _placeEn; }
+function placeCols(D) { return placeHasEn(D) ? 'name, name_en' : 'name'; }
+function placePick(row, lang) { return row ? disp({ name: row.name, name_en: row.name_en || '', name_ar: '' }, lang) : ''; }
+module.exports = { translit, word, disp, placeHasEn, placeCols, placePick };
