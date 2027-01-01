@@ -15384,6 +15384,20 @@ function portalRequests() {
   if (R.some(x => x.market && x.market.left > 0)) PORTAL.timer = setInterval(() => { if (!modalEl && !document.querySelector('.overlay.dlg')) portalRoute(); }, 30000);   // العروض بتوصل والعميل فاتح الصفحة
   portalShell('requests', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'طلباتي'), h('span', { class: 'sp' }), PORTAL.home.perms.request ? h('button', { class: 'btn gold', onclick: () => { PORTAL.reqType = ''; startRequest(); } }, icon(IC.plus, 18), h('span', {}, 'طلب نقل جديد')) : null),
     ctrKindBox(),
+    // DRAFTS-COUNT (١ يناير ٢٠٢٧): قسم «مسودات» ظاهر دايمًا لما فيه مسودات + تحذير قبل الحد (٥).
+    (() => { const n = Number(PORTAL.home && PORTAL.home.drafts_count || 0); const codes = (PORTAL.home && PORTAL.home.drafts) || [];
+      if (!n) return null;
+      return h('div', { class: 'panel', style: 'margin:10px 0' },
+        h('h4', { style: 'margin:0 0 6px' }, trf('مسوداتك المفتوحة ({n})', { n: String(n) })),
+        n >= 3 ? h('div', { class: 'err', style: 'margin-bottom:8px' }, trf('عندك {n} مسودات مفتوحة — أقفل واحدة قبل ما تبدأ جديد.', { n: String(n) })) : null,
+        ...codes.map((c) => h('div', { style: 'display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#eee)' },
+          h('b', { dir: 'ltr' }, String(c)),
+          h('div', { style: 'display:flex;gap:6px' },
+            h('button', { class: 'btn sm', onclick: () => { location.hash = '#/order/' + encodeURIComponent(String(c)); } }, tr('كمّل')),
+            h('button', { class: 'btn ghost sm', onclick: async (ev) => { const bt = ev.currentTarget; bt.disabled = true;
+              try { await api('portal/requests/' + encodeURIComponent(String(c)), { method: 'DELETE' }); toast(tr('اتمسحت')); PORTAL.home = null; portalRoute(); }
+              catch (er) { bt.disabled = false; toast(tr('تعذر المسح'), true); } } }, tr('امسح'))))));
+    })(),
     h('h4', { style: 'margin:8px 0 6px' }, 'نقلة واحدة'),
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => h('div', { class: 'ship', style: 'cursor:default' }, h('div', { class: 'ship-h' }, h('b', {}, trf('طلب رقم {code}', { code: x.code })), h('span', { class: 'badge', style: 'margin-inline-start:6px' }, 'نقلة واحدة'), h('span', { class: 'badge', style: 'background:' + (REQ7_BG[reqStatus7(x)] || '#eee') }, reqStatus7(x))),
       h('div', { class: 'muted' }, [((x.from_place || x.to_place) ? tripTitle(x) : ''), fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : '', x.trips ? trf('تم تنفيذ {n} رحلة', { n: x.trips }) : ''].filter(Boolean).join(' • ')), x.note ? h('div', { class: 'err' }, x.note) : null,
