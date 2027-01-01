@@ -2000,12 +2000,28 @@ async function route(ctx) {
       let owns3 = false;
       try { owns3 = require('./linking').ownsTruck(truck3, xo3.p.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1856' }); owns3 = false; }
       if (!owns3) throw forbid('العربية ' + truck3 + ' مش على حسابك — المالك ينشئ نقلات على عربيته بس.');
+      // OWNER-CREATE-TRIP-UNKNOWN-COLUMNS (١ يناير ٢٠٢٧): جدول operations **مفيهوش** from_place/to_place —
+      //   الأعمدة الحقيقية `from_place_id` و`to_place_id` (مراجع لجدول places، ومطلوبة على أي نقلة جديدة —
+      //   server.js:1071). الراوت كان بيكتب الأسماء على أعمدة مش موجودة ⇒ DINSERT-UNKNOWN-COLUMN ⇒ ٥٠٠.
+      //   بنكتب على الأعمدة الحقيقية: الكود لو اتبعت، وإلا الاسم بيتحوّل لكود من الأماكن المسجّلة.
+      const placeCode3 = (nameRaw, idRaw, label) => {
+        const id = String(idRaw || '').trim();
+        if (id) { const row = D.db.prepare('SELECT code FROM places WHERE code=?').get(id); if (!row) throw bad(label + ': المكان (' + id + ') مش مسجل في الأماكن.'); return row.code; }
+        const nm = String(nameRaw || '').replace(/\s+/g, ' ').trim();
+        if (!nm) throw bad(label + ' مطلوب — اختار المكان.');
+        const key = nm.toLowerCase();
+        const all = (() => { try { return D.db.prepare('SELECT code, name, name_en FROM places WHERE COALESCE(active,1)=1').all(); } catch (e) { return []; } })();
+        const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const hit = all.find((x) => norm(x.name) === key) || all.find((x) => norm(x.name_en) === key);
+        if (!hit) throw bad(label + ': «' + nm + '» مش مسجل في الأماكن — اختار المكان من القايمة.');
+        return hit.code;
+      };
       // الحقول المسموحة للمالك: بيانات الرحلة بس. مفيش أسعار ولا عميل ولا مورد ولا أي مبلغ.
       const row3 = {
         truck: truck3,
         driver: String(b3.driver || '').trim() || null,
-        from_place: String(b3.from_place || '').trim() || null,
-        to_place: String(b3.to_place || '').trim() || null,
+        from_place_id: placeCode3(b3.from_place, b3.from_place_id, 'مكان التحميل'),
+        to_place_id: placeCode3(b3.to_place, b3.to_place_id, 'مكان التنزيل'),
         cargo: String(b3.cargo || '').trim() || null,
         tons: b3.tons != null && b3.tons !== '' ? +b3.tons : null,
         start_date: String(b3.start_date || '').trim() || null,
