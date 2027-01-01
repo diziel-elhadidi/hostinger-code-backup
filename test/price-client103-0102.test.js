@@ -119,6 +119,13 @@ ok('٢٦ب) pricelayer ببريميوم ٥٬٠٠٠: ديزل ١٦٬٤٠٠ وال
 const spPct = PL.splitPrice(103000, 'single', 100000);
 ok('٢٦ج) pricelayer بلا بريميوم: التأمين ١٣٬٣٩٠ وديزل ٨٬٠١٠', spPct && spPct.ok === true && near(spPct.insurance_reserved, 13390) && near(spPct.dizel_take, 8010), spPct && { ins: spPct.insurance_reserved, dizel: spPct.dizel_take });
 
+// ---- ٦ج) صافي المالك = ٨٠٪ × B لما فيه قسط تأمين متسجل (مفيش خصم من المالك)
+const spPrem10 = PL.splitPrice(103000, 'single', 100000, 10000);
+ok('٢٦د) قسط ١٠٬٠٠٠: صافي المالك ٨٠٬٠٠٠ بالظبط (مش ٧٠٬٠٠٠)', spPrem10 && spPrem10.ok === true && near(spPrem10.owner_net, 80000), spPrem10 && { owner_net: spPrem10.owner_net, owner_insurance: spPrem10.owner_insurance });
+ok('٢٦هـ) صافي المالك = ٨٠٪ × B بالجنيه', spPrem10 && near(spPrem10.owner_net, r2(100000 * 0.8)), spPrem10 && { owner_net: spPrem10.owner_net });
+ok('٢٦و) تأمين المالك المسجّل للعرض مش متحمّل عليه', spPrem10 && spPrem10.owner_insurance_charged === 0 && spPrem10.owner_insurance > 0, spPrem10 && { charged: spPrem10.owner_insurance_charged, oi: spPrem10.owner_insurance });
+ok('٢٦ز) ديزل بعد قسط ١٠٬٠٠٠ = ١١٬٤٠٠', spPrem10 && near(spPrem10.dizel_take, 11400), spPrem10 && { dizel: spPrem10.dizel_take });
+
 // ---- ٧) قيمة ٠٫٢٠ قديمة في الإعدادات مابتحركش السعر
 D.setSetting('client_markup_pct', 0.20);
 ok('٢٧) clientMarkupPct = ٣٪ رغم إن الإعدادات فيها ٠٫٢٠', near(PL.clientMarkupPct(), 0.03), { got: PL.clientMarkupPct() });

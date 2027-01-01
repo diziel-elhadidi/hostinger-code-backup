@@ -281,7 +281,9 @@ function calcFromSplit(s, pctObj) {
       return r2((+s.price || 0) * frac);
     })(),
     truck_take: r2(s.cost_budget),
-    // ٢٥ ديسمبر ٢٠٢٦: نسبة التأمين بتتخصم من مبلغ المالك (صفر افتراضيًا → مفيش أثر)
+    // ٢ يناير ٢٠٢٧ (قرار محمد عبر main): التأمين **مش بيتخصم** من مبلغ المالك. السطر ده عرض بس —
+    //   بيتسجل فوق حساب المالك كتكلفة ميتحاسبش عليها، والمالك بياخد نصيبه كامل (owner_net تحت).
+    //   كان قبل كده: owner_net = cost_budget − owner_insurance (٨٠٬٠٠٠ − ١٬٩٠٠ = ٧٨٬١٠٠) — المسار ده اتشال.
     owner_insurance: r2(s.owner_insurance || 0), owner_insurance_charged: 0,
     owner_net: r2(s.owner_net != null ? s.owner_net : s.cost_budget),
     insurance_pct: s.insurance_pct || 0,
