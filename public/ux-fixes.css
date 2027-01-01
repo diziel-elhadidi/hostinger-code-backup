@@ -58,3 +58,21 @@ html[data-theme="dark"] .dz-dep-line.bad { color: #FFB4AB; }
 
 /* ٨) صفوف التفصيل تحت صف الطرف (الضريبة لكل عميل): خلفية خفيفة تفصلها عن الصف الأب في الوضعين */
 tr.dz-subrow td { background: rgba(42, 157, 143, .06); }
+
+/* ٩) SAVE-FORM-REJECT-VISIBLE (٢ يناير ٢٠٢٧): رفض السيرفر على أي فورم حفظ بيظهر في شريط ثابت فوق الزرار،
+      والحقل المتهم بيتعلّم بنص الرسالة نفسه. الفاضي بيختفي (مفيش مساحة محجوزة على الفورم السليم). */
+.save-err { position: sticky; bottom: 0; z-index: 6; margin: 10px 0 0; padding: 10px 12px 10px 14px;
+  border: 1px solid #E5533D; border-inline-start: 5px solid #E5533D; border-radius: 10px;
+  background: #FDE2E2; color: #8E1B0F; font-weight: 700; line-height: 1.7; box-shadow: 0 -3px 10px rgba(0,0,0,.07); }
+.save-err:empty { display: none; }
+.save-err::before { content: 'متحفظش — '; font-weight: 800; }
+.rec-foot { padding: 0 16px; }
+.field.field-bad > label { color: #B3261E; font-weight: 800; }
+.field.field-bad .rc input, .field.field-bad input, .field.field-bad select, .field.field-bad textarea { border-color: #E5533D !important; box-shadow: 0 0 0 2px rgba(229,83,61,.18); }
+.field .field-bad-t { display: block; margin-top: 4px; color: #B3261E; font-weight: 700; }
+html[data-theme="dark"] .save-err { background: #3A1410; color: #FFB4AB; border-color: #FF7A6B; }
+html[data-theme="dark"] .field .field-bad-t { color: #FFB4AB; }
+/* ١٠) نفس القاعدة لنوافذ الحفظ المصغّرة (dialog): أي سطر خطأ فيه نص بيتثبّت تحت النص فوق الأزرار */
+.modal-b > .err:not(:empty) { position: sticky; bottom: -1px; z-index: 5; margin-top: 8px; padding: 8px 10px;
+  border: 1px solid #E5533D; border-inline-start: 5px solid #E5533D; border-radius: 8px; background: #FDE2E2; color: #8E1B0F; font-weight: 700; }
+html[data-theme="dark"] .modal-b > .err:not(:empty) { background: #3A1410; color: #FFB4AB; border-color: #FF7A6B; }

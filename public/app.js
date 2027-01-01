@@ -757,7 +757,11 @@ const invalidate = () => { S.data = {}; S.dash = null; S.sqLeads = null; };
 
 
 async function ensureRefs(entKey, force) {
-  const ent = S.meta.entities[entKey]; const need = new Set(ent.fields.filter(f => f.t === 'ref' && S.meta.entities[f.ref]).map(f => f.ref));
+  const ent = S.meta.entities[entKey]; const allRefs = new Set(ent.fields.filter(f => f.t === 'ref' && f.ref).map(f => f.ref));
+  // REFS-CUSTOM-PLACES (٢ يناير ٢٠٢٧): «الأماكن» مش كيان في M.entities — لها موديولها (places.js) ومسارها /api/places.
+  //   ensureRefs كانت بتتخطاها فقايمة حقل المكان كانت فاضية: المستخدم بيكتب نص حر، والسيرفر يرفضه «الكود … غير موجود».
+  if (allRefs.has('places') && (force || !S.data.places)) { try { const d = await api('places'); S.data.places = Array.isArray(d) ? d : ((d && d.rows) || []); } catch (e) { /* العرض بس — الفحص النهائي على السيرفر */ } }
+  const need = new Set([...allRefs].filter(k => S.meta.entities[k]));
   const miss = [...need].filter(e => force || !S.data[e]); if (!miss.length) return;   // h56: طلب واحد لكل قوايم الربط بدل طلب لكل قايمة
   const d = await api('refs?keys=' + encodeURIComponent(miss.join(',')));
   for (const k of Object.keys(d || {})) S.data[k] = d[k];
@@ -783,6 +787,18 @@ function refCombo(labels, cur, ro, free) {   // free: يقبل قيمة جديد
 function refLabel(e, r) { const nm = r.name || (r.head_plate ? r.head_plate + (r.trailer_plate ? ' + مقطورة ' + r.trailer_plate : '') : '') || r.plate || r.client_name || ''; return `${r.code} — ${nm}`; }
 // اللي اتكتب في خانة مرجع: كود، أو السطر المختار من القائمة، أو رقم اللوحة / الاسم نفسه (لو مطابق لسجل واحد)
 const refKey = (s) => arDigits(String(s || '')).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^0-9a-zء-ي]/gi, '').toLowerCase();
+// PLACE-FIELD-TYPED-NOT-SELECTED-SILENT (٢ يناير ٢٠٢٧): خانة المكان اختيار من القايمة بس — النص الحر مايتحولش
+//   لكود بالغلط (كان بيتبعت نص أو رقم والسيرفر يرد «مكان التحميل: الكود … غير موجود»). لو مش مكان مسجّل،
+//   الحفظ بيوقف برسالة بتسمّي الحقل والمكان بدل ما يبعت حاجة مش صالحة.
+function placeCodeStrict(src, txt, label) {
+  const t = String(txt || '').trim(); if (!t) return '';
+  const list = Array.isArray(src) ? src : []; const c = t.split(' — ')[0].trim();
+  if (list.some(r => String(r.code) === c)) return c;
+  const k = refKey(t); const hit = k ? list.filter(r => [r.name, r.name_en].some(v => v && refKey(v) === k)) : [];
+  if (hit.length === 1) return String(hit[0].code);
+  const e = new Error((label ? label + ': ' : '') + '«' + t + '» مش في قايمة الأماكن — اختار المكان من الاقتراحات');
+  e.fieldLabel = label; throw e;
+}
 function refCode(src, txt) { const t = String(txt || '').trim(); if (!t) return ''; const c = t.split(' — ')[0].trim(); if (src.some(r => r.code === c)) return c; const k = refKey(t); const hit = k ? src.filter(r => [r.plate, r.head_plate, r.name].some(v => v && refKey(v) === k)) : []; return hit.length === 1 ? hit[0].code : c; }
 
 // ---------- login / shell ----------
@@ -1310,10 +1326,10 @@ function _modalDirty() { try { if (!modalEl || modalEl._noDirty) return false; c
 function closeModal() { if (!_closeOk && _modalDirty()) { try { askConfirm('فيه بيانات مكتوبة في النموذج — تقفله وتضيّعها؟').then(function (y) { if (y) { _closeOk = true; closeModal(); } }); } catch (e) { } return; } _closeOk = false; { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.style.display = _lb.dataset.dzPrev || ''; delete _lb.dataset.dzPrev; } catch (e) { } } } if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
 let recEl = null;
-function recPage(title, body, actions, back, backLbl, navExtra) {
+function recPage(title, body, actions, back, backLbl, navExtra, foot) {
   closeOverlay(); const main = $('#main'); if (!main) return;
   recEl = h('div', { class: 'recpage' }, h('div', { class: 'rec-nav' }, h('button', { class: 'btn ghost sm rec-back', onclick: closeModal }, '→ ', 'رجوع', backLbl ? h('span', { class: 'muted' }, ' · ', backLbl) : null), h('span', { class: 'sp' }), navExtra || null),
-    h('div', { class: 'modal rec' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), h('div', { class: 'actions' }, actions || [])));
+    h('div', { class: 'modal rec' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), foot || null, h('div', { class: 'actions' }, actions || [])));
   recEl._back = back; main.replaceChildren(recEl); window.scrollTo({ top: 0 }); main.scrollTop = 0;
 }
 // نوافذ التأكيد والسؤال داخل النظام (بدل نوافذ المتصفح): askConfirm ترجع true/false، و askText ترجع النص أو null عند الرجوع
@@ -4498,11 +4514,26 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
   const cardHash = (row) => '#/' + (navKey || key) + '/' + encodeURIComponent(row.code);
   async function openForm(row, presets) {
     const recHash = '#/' + uiKey + '/' + (row ? encodeURIComponent(row.code) : 'new'); if (location.hash !== recHash && !/^#\/[^/]+\/new\?/.test(location.hash)) history.pushState(null, '', recHash);
-    await ensureRefs(key, true).catch(() => {}); const creating = !row; const inputs = {}; const err = h('div', { class: 'err' }); const approvable = fields.some(f => f.k === 'approval'); const waiting = !creating && approvable && row.approval && row.approval !== 'معتمد';
+    await ensureRefs(key, true).catch(() => {}); const creating = !row; const inputs = {}; const err = h('div', { class: 'err save-err', role: 'alert', 'aria-live': 'assertive' }); const approvable = fields.some(f => f.k === 'approval'); const waiting = !creating && approvable && row.approval && row.approval !== 'معتمد';
     const me_ = S.meta.user; const notMine = !creating && ent.fields.length && 'created_by' in row && row.created_by !== me_.username && !(key === 'tasks' ? me_.manager : me_.finance);   // المهام والمصروفات: التعديل لصاحبها أو للإدارة / المالية
     const locked = !creating && (notMine || (key === 'tasks' && ['مكتملة', 'ملغاة'].includes(row.status)) || (key === 'expenses' && row.status !== 'بانتظار الاعتماد') || (key === 'ledger' && row.state === 'ملغى') || (key === 'custody' && row.state === 'ملغاة') || (key === 'shortages' && row.status !== 'بانتظار القرار') || (key === 'incidents' && ['تم الحل', 'مغلق بدون حل'].includes(row.status) && me_.role !== 'admin'));   // منتهية أو ملغاة: للعرض فقط
     const canEdit = !locked && (creating ? ent.can.create : ent.can.update);
     const formFields = fields.filter(f => !f.computed && !f.auto && !f.noform);
+    // SAVE-FORM-REJECT-VISIBLE (٢ يناير ٢٠٢٧): رسالة رفض السيرفر كانت بتتكتب في سطر جوّه الفورم بيتحرّك مع
+    //   السكرول، والتوست بيطير. الشريط بقى ثابت فوق زرار الحفظ، والحقل المتهم بيتعلّم ويتسمّى بنص السيرفر.
+    const badMarks = [];
+    const clearBad = () => { while (badMarks.length) { const m = badMarks.pop(); try { m.wrap.classList.remove('field-bad'); if (m.note && m.note.parentNode) m.note.remove(); } catch (e) { } } };
+    const markBad = (msg) => { const t = String(msg || '').trim(); if (!t) return null;
+      let hit = formFields.find(f => { const l = String(f.l || '').trim(); return l && (t.startsWith(l + ':') || t.startsWith(l + ' :') || t.startsWith(l + ' ')); });
+      if (!hit) {   // رسائل السيرفر اللي مابتبدأش باسم الحقل — تسمية واحدة هنا لكل ما السيرفر بيقوله فعلاً
+        const HINTS = [[/العربية|الرخصة|ترخيص العربية|تأمين العربية|الشاحنة/, 'truck'], [/ماسك رحلة نشطة|السائق/, 'driver'],
+          [/مكان التحميل/, 'from_place_id'], [/مكان التنزيل|مكان التفريغ/, 'to_place_id']];
+        for (const [re, k] of HINTS) if (re.test(t) && formFields.some(f => f.k === k)) { hit = formFields.find(f => f.k === k); break; } }
+      if (!hit) return null; const w = inputs[hit.k]; let wrap = null; try { wrap = w && w.closest ? w.closest('.field') : null; } catch (e) { wrap = null; }
+      if (!wrap) return null;
+      wrap.classList.add('field-bad'); const note = h('small', { class: 'field-bad-t' }, t); wrap.append(note); badMarks.push({ wrap, note });
+      try { wrap.scrollIntoView({ block: 'center' }); } catch (e) { }
+      return hit; };
     const widgets = formFields.map(f => {
       const ro = !canEdit || !f.editable || (!creating && (f.lock || f.imm)); let w; const val = creating ? (presets && presets[f.k] != null && presets[f.k] !== '' ? presets[f.k] : key === 'leads' && f.k === 'sales_emp' && S.meta.user.employee ? S.meta.user.employee : (f.def === 'today' ? todayISO() : f.def)) : row[f.k];   // الفرصة الجديدة: موظف السيلز = موظف المستخدم
       if (f.t === 'select' && f.free) { const base = f.opts || []; w = refCombo(base.concat(val && !base.includes(val) ? [val] : []), val || '', ro, true); w.querySelector('input').placeholder = tr('اختر من القائمة أو اكتب قيمة جديدة'); w._get = () => w.querySelector('input').value.trim() || null; }
@@ -4511,7 +4542,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
         w = h('select', { autocomplete: 'off', disabled: ro }, h('option', { value: '' }, '—'), opts.map(o => h('option', { value: o, selected: val === o }, o))); }
       else if (f.t === 'rating') w = h('select', { disabled: ro }, h('option', { value: '' }, '—'), [1, 2, 3, 4, 5].map(o => h('option', { value: o, selected: +val === o }, o)));
       else if (f.t === 'ref') { const src = (S.data[f.ref] || []).filter(r => (!f.refTypes || f.refTypes.includes(r.type)) && (!f.refRoles || f.refRoles.includes(r.role))); const id = `dl_${key}_${f.k}`; const cur = val ? (src.find(r => r.code === val) ? refLabel(f.ref, src.find(r => r.code === val)) : val) : '';
-        w = refCombo(src.map(r => refLabel(f.ref, r)), cur, ro); w._get = () => refCode(src, w.querySelector('input').value);
+        w = refCombo(src.map(r => refLabel(f.ref, r)), cur, ro); w._get = () => (f.ref === 'places' ? placeCodeStrict(S.data.places || [], w.querySelector('input').value, f.l) : refCode(src, w.querySelector('input').value));
         // 2026-12-14 (طلب محمد عبر main): المكان بيتحدد من الخريطة بنفس الخطوة، ومكان جديد بيتسجل بإحداثياته —
         // يعني البوابة ما تقفش قصاد حد عشان «المكان مش مسجّل».
         if (f.ref === 'places' && !ro) { const _w = w; const btn = h('button', { type: 'button', class: 'btn ghost sm', title: 'اختار النقطة على الخريطة', 'aria-label': 'اختار النقطة على الخريطة', onclick: () => pickPoint(f.l, null, (p) => placePickInto(_w, f.k === 'to_place_id' ? 'تنزيل' : 'تحميل', p)) }, emoIcon('pin'));
@@ -4595,7 +4626,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     function read(f) { const w = inputs[f.k]; if (w._get) return w._get(); let v = w.value;
       if (isNum(f.t)) { v = arDigits(v).replace(/٫/g, '.').replace(/[,٬\s%]/g, ''); if (v === '') return ''; if (!/^(\d+\.?\d*|\.\d+)$/.test(v)) throw new Error(`${f.l}: اكتب رقم صحيح (أرقام فقط، بدون سالب أو حروف)`); if (f.t === 'pct') v = String(+(+v / 100).toFixed(8)); }   // رقم غير صالح يوقف الحفظ بدل ما يمسح القيمة المخزنة
       return v; }
-    const save = async () => { try { const body = {}; for (const f of formFields) { if (!f.editable || (!creating && (f.lock || f.imm))) continue; const v = read(f); const old = creating ? '' : (row[f.k] == null ? '' : String(row[f.k])); if (creating ? v !== '' : String(v) !== old && !(isNum(f.t) && v !== '' && old !== '' && +v === +old)) body[f.k] = v === '' ? null : v; }
+    const save = async () => { clearBad(); err.textContent = ''; try { const body = {}; for (const f of formFields) { if (!f.editable || (!creating && (f.lock || f.imm))) continue; const v = read(f); const old = creating ? '' : (row[f.k] == null ? '' : String(row[f.k])); if (creating ? v !== '' : String(v) !== old && !(isNum(f.t) && v !== '' && old !== '' && +v === +old)) body[f.k] = v === '' ? null : v; }
       if (custNew) { const cn = custNew(); if (cn) body.custody_new = cn; }
       if (key === 'offers' && creating && !String(body.pay_terms || '').trim()) throw new Error('اختار ميعاد الدفع: كاش / عند التسليم / آجل — مفيش طلب جديد من غير طريقة سداد');   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): إجباري في الإنشاء
       if (key === 'offers' && calcMissing(inputs) && !(inputs.status && ['مرفوض', 'ملغي'].includes(inputs.status.value))) throw new Error('اختار طريقة الحساب: بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للرحلة');
@@ -4629,7 +4660,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
         if (key === 'leads' && body.stage && needLog(row, body.stage)) { closeModal(); quickLog({ lead: row.code }, row.name, { note: LOG_NOTE(body.stage), after: async () => { if (body.stage === 'تم الفوز' && !row.client) { const ct = await askClientType(row.name); if (!ct) { invalidate(); route(); return; } body.client_type = ct; }
           const res = await api(`leads/${row.code}`, { method: 'PUT', body }); toast(res && res.client ? 'تم التحويل إلى عميل: ' + res.client : 'تم التعديل'); invalidate(); if (res && res.client) location.hash = '#/clients/' + res.client; else route(); } }); return; }
         if (key === 'leads' && body.stage === 'تم الفوز' && !row.client) { const ct = await askClientType(row.name); if (!ct) return; body.client_type = ct; }
-        const reopened9 = !!body._reopened; delete body._reopened; const res = await api(`${key}/${row.code}`, { method: 'PUT', body }); if (key === 'leads') offerNote(res); if (res && res.client) { toast('تم التحويل إلى عميل: ' + res.client); closeModal(); invalidate(); location.hash = '#/clients/' + res.client; return; } toast(reopened9 ? 'تم إعادة فتح الرحلة، المرحلة دلوقتي: تم التسليم' : 'تم التعديل'); } closeModal(); invalidate(); route(); } catch (e) { const _m = dzSilent(e) ? '' : tr(e.message); err.textContent = _m; if (_m) toast(_m, true); } };   // OFFER-SAVE-SILENT-FAIL: الرفض كان بيظهر في سطر جوّه الفورم بس — بقى توست كمان
+        const reopened9 = !!body._reopened; delete body._reopened; const res = await api(`${key}/${row.code}`, { method: 'PUT', body }); if (key === 'leads') offerNote(res); if (res && res.client) { toast('تم التحويل إلى عميل: ' + res.client); closeModal(); invalidate(); location.hash = '#/clients/' + res.client; return; } toast(reopened9 ? 'تم إعادة فتح الرحلة، المرحلة دلوقتي: تم التسليم' : 'تم التعديل'); } closeModal(); invalidate(); route(); } catch (e) { const _m = dzSilent(e) ? '' : tr(e.message); err.textContent = _m; if (_m) { markBad(_m); toast(_m, true); try { err.scrollIntoView({ block: 'nearest' }); } catch (e2) { } } } };   // OFFER-SAVE-SILENT-FAIL: الرفض كان بيظهر في سطر جوّه الفورم بس — بقى توست كمان
     const comp = creating ? [] : fields.filter(f => (f.computed || f.auto || f.noform) && !(key === 'leads' && f.k === 'issues') && !(f.noform && (row[f.k] == null || row[f.k] === '')));
     if (key === 'leads') { const i = comp.findIndex(f => f.k === 'sales_name'); if (i >= 0) comp.splice(i, 1); }   // المسؤول عن المتابعة بيظهر في خانته آخر الفورم، مش في الملخص
     const opTabs = !creating && key === 'operations' ? tripTabs(ent, row, formFields, widgets, comp) : null;
@@ -4753,7 +4784,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
         key === 'custody' && (creating || row.state !== 'ملغاة') ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'العهدة سجل مستقل مربوط بالرحلة، ومجموع العُهد السارية هو اللي بيتخصم في حسابها. التاريخ والرحلة والجهة والمبلغ لا تتعدل بعد الحفظ: لو فيه خطأ الغِ العهدة بسبب وسجّل واحدة جديدة.') : null,
         key === 'shortages' ? h('div', { class: 'asst-chk ' + (!creating && row.status === 'معتمد' ? 'ok' : 'warn') }, creating || row.status === 'بانتظار القرار' ? 'العجز إجراء: البلاغ بيتسجل هنا، والحسابات أو مدير النظام يقرروا المبلغ. مفيش خصم بيدخل حساب الرحلة قبل الاعتماد.' : row.status === 'معتمد' ? `معتمد${row.decided_by ? ' من ' + row.decided_by : ''}. الخصم دخل حساب الرحلة.` : `${row.status}${row.decision_note ? ': ' + row.decision_note : ''}. لا يوجد خصم على الرحلة.`) : null,
         !creating && key === 'expenses' && row.status === 'بانتظار الاعتماد' && row.created_by === me_.username ? h('div', { class: 'asst-chk warn' }, 'هذا المصروف طلبته أنت، فلن تعتمده بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).') : null, !creating && key === 'ledger' && row.state === 'ملغى' ? h('div', { class: 'asst-chk warn' }, `قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.`) : null,
-        !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, err, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? h('div', {}, incidentMapBox(row), disputeGuideBox(row), claimBox(row), incidentActionsBox(row)) : null, !creating && key === 'tasks' ? taskProofsBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'offers' ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn]);
+        !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? h('div', {}, incidentMapBox(row), disputeGuideBox(row), claimBox(row), incidentActionsBox(row)) : null, !creating && key === 'tasks' ? taskProofsBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'offers' ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn], h('div', { class: 'rec-foot' }, err));
   }
   draw();
   if (openCode) {   // فتح سجل أو نموذج جديد من الرابط، ثم تنظيف الرابط حتى لا يُعاد فتحه بعد الحفظ
@@ -14132,7 +14163,7 @@ async function placePickInto(w, kind, p) {
   if (nm == null) return;
   const desc = await askText('وصف العنوان بالعربي (علامة واضحة توصل المكان) — إلزامي', p.desc || p.name || '', { required: true, ok: 'سجّل المكان' });
   if (desc == null) return;
-  try { const r = await api('places', { method: 'POST', body: { name: nm, addr_desc: desc, lat: p.lat, lng: p.lng, kind } }); toast('اتسجل المكان ' + r.code + ' — حُفظ على النقلة'); inp.value = r.code; try { delete S.data.places; } catch (e) { } }
+  try { const r = await api('places', { method: 'POST', body: { name: nm, addr_desc: desc, lat: p.lat, lng: p.lng, kind } }); toast('اتسجل المكان ' + r.code + ' — حُفظ على النقلة'); inp.value = r.code; try { S.data.places = (S.data.places || []).concat([{ code: r.code, name: nm }]); } catch (e) { } }
   catch (e) { toast(tr(e.message), true); }
 }
 async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث بالعربي + دبوس في نص الخريطة + اسم المكان تلقائي + الخريطة تملأ الشاشة
