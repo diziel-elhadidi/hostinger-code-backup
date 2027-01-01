@@ -14627,7 +14627,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const v = String(basisSel.value || '');
     insWrap.style.display = v === 'غير شامل' ? 'none' : '';
     exclWrap.style.display = v === 'غير شامل' ? '' : 'none';
-    if (v === 'غير شامل' && w.ins_type) domV('ins_type', w.ins_type) = 'غير مؤمن';
+    if (v === 'غير شامل' && w.ins_type) w.ins_type.value = 'غير مؤمن';   // ده إسناد مش قراءة — domV للقراءة بس
     paintExp();
     syncIns();
   };
@@ -14811,12 +14811,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const activePane = (step) => panes[Math.min(Math.max(1, Number(step) || 1), panes.length) - 1] || panes[0];
   {   // 2026-12-06 (رجريشن): كروت النقل في الرئيسية بتحدد النوع مسبقًا — التعبئة المسبقة رجعت للفورم الجديد
     const preT = PORTAL.reqType;
-    if (preT && w.truck_type) domV('truck_type', w.truck_type) = preT;   // الـ setter بيحوّل الأسماء القديمة للشجرة الجديدة
+    if (preT && w.truck_type) w.truck_type.value = preT;   // الـ setter بيحوّل الأسماء القديمة للشجرة الجديدة
     if (preT) {   // 2026-12-07 (محمد): النوع مسجّل من الرئيسية — السؤال الكبير يتشال ويبقى سطر صغير
       // 2026-12-07: نوع النقل بقى قايمة ظاهرة دايماً — مفيش سطر «تغيير»
       typeLine.style.display = 'none';
     }
-    if (hm.pay_method && w.pay_method) domV('pay_method', w.pay_method) = hm.pay_method;
+    if (hm.pay_method && w.pay_method) w.pay_method.value = hm.pay_method;
   }
   {   // بند 8: الدولة والمنفذ الجمركي بيظهروا ويبقوا إجباريين لما نوع النقل دولي
     const tt = w.truck_type; const syncIntl = () => { intlBox.style.display = /دولي|دولى|international/i.test(String(tt.value || '')) ? '' : 'none'; };
