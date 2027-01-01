@@ -13782,7 +13782,15 @@ const sheetPicker = (vals, ph) => {
   paint();
   return wrap;
 };
-const PAY_METHODS = () => { const t = PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.payment_methods; return (t && t.length) ? t : []; };
+// PAY-METHOD-ONE-LIST (١ يناير ٢٠٢٧): الشاشة كانت بتعرض `lists.payment_methods` (فيها «نقدي») والسيرفر
+//   بيتحقق من `lists.pay_methods` (فيها «كاش») ⇒ 400 PAY_METHOD_INVALID والطلب مايتسجلش. القايمة اللي
+//   السيرفر بيتحقق بيها هي المرجع؛ والتسمية القديمة بترجع بس لو مفيش غيرها.
+const PAY_METHOD_ALIAS = { 'نقدي': 'كاش' };
+const PAY_METHODS = () => { const L = (PORTAL.home && PORTAL.home.lists) || {};
+  const a = Array.isArray(L.pay_methods) ? L.pay_methods : null;         // نفس اللي السيرفر بيقبله
+  const b = Array.isArray(L.payment_methods) ? L.payment_methods : null;
+  const list = (a && a.length) ? a : (b || []);
+  return list.map((x) => PAY_METHOD_ALIAS[x] || x).filter((x, i, arr) => arr.indexOf(x) === i); };
 // 2026-12-06 (تليجرام 67290944 + 67266404 — مرحلة 1): الشاشة التانية بعد بيانات الطلب: وصف الشاحنة + نقطتي التحميل والتسليم على الخريطة. الطلب مش بيتسجّل غير بعد ما الشاشة دي تتقفل بالإجباري.
 
 // 2026-12-14: اختيار مكان النقلة من الخريطة — مكان موجود قريب بيتاخد، ومكان جديد بيتسجل بإحداثياته في نفس الخطوة
@@ -15133,7 +15141,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (priceState) b.pricing_state = (priceState === 'accepted' && !((priceHint != null && Number(priceHint) > 0) || (Array.isArray(priceRange) && priceRange.length === 2))) ? 'needs_quotes' : priceState;
     if (priceState === 'counter') b.counter_price = +counterIn.value;
     if (priceHint != null) b.price_hint = priceHint;
-    const _pm = domV('pay_method', w.pay_method); if (_pm) b.pay_method = _pm;
+    const _pm = domV('pay_method', w.pay_method); if (_pm) b.pay_method = PAY_METHOD_ALIAS[_pm] || _pm;   // PAY-METHOD-ONE-LIST: المتبعت = المقبول
     b.pay_terms = ptCode(); if (b.pay_terms === 'advance') b.advance_pct = String(toN(advIn.value)); if (b.pay_terms === 'credit') b.credit_days = String(toN(credIn.value));
     { const exs = expRows.map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company')); if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; } }
     { const _cn = payNum(custodyIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + '\u00A0' + curLabel()); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
