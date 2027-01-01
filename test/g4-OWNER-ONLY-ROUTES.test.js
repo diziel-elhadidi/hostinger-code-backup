@@ -108,8 +108,11 @@ const OWNER2 = { username: 'owner2', role: 'portal', name: 'مالك تاني', 
   ok('مصروف على عربيته من غير perms.fleet ⇒ مش ٤٠٣ (البوابة مش صلاحية أسطول)', r.status !== 403, { status: r.status, error: r.error });
   r = await call(PO, ['portal', 'trucks', 'TR-2', 'expenses'], 'POST', OWNER_NOFLEET, { amount: 100, category: 'صيانة' });
   ok('مصروف على عربية مالك تاني ⇒ ٤٠٣ صريح', r.status === 403 && /مش على حسابك/.test(String(r.error || '')), { status: r.status, error: r.error });
+  // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧ — أمر محمد «ابنيه»): صاحب الحساب (مالك/مورد، مش عضو فريق) بيسجّل
+  //   عربيته بنفسه من غير منحة الأسطول. اللي فضل ممنوع بغير المنحة: العضو (member) · السواقين ·
+  //   مستندات العربية · مصروفات الغير · ربط المقطورة. الرفض هنا بقى لنقص البيانات (٤٠٠) مش للصلاحية (٤٠٣).
   r = await call(PO, ['portal', 'trucks'], 'POST', OWNER_NOFLEET, { head_plate: '٣٣٣' });
-  ok('إضافة عربية من غير perms.fleet ⇒ ٤٠٣ زي ما هي', r.status === 403 && /صلاحية/.test(String(r.error || '')), { status: r.status, error: r.error });
+  ok('إضافة عربية لصاحب الحساب من غير perms.fleet ⇒ مش ٤٠٣ (الرفض لنقص البيانات)', r.status !== 403 && /لازم تكمل/.test(String(r.error || '')), { status: r.status, error: r.error });
   r = await call(AP, ['portal', 'car-account'], 'GET', OWNER);
   ok('GET portal/car-account: مالك ⇒ ٢٠٠', r.status === 200 && !!r.payload, { status: r.status, error: r.error });
   r = await call(AP, ['portal', 'car-entries'], 'GET', OWNER);

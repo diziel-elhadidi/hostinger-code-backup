@@ -15895,31 +15895,38 @@ function ownerTruckRequestsBox() {
 }
 // UI-167 (قرار محمد ٢٥ ديسمبر): صور الزوايا الخمسة الإجبارية كانت للستاف بس — المالك ماكانش يعرف يرفعها،
 //   ولو truck_photos_required اتفعّل العربية مش هتتعتمد. البانل ده بيقرا الناقص ويرفع كل زاوية من عند المالك.
-const TP_ANGLES = [['front', 'أمامية'], ['rear', 'خلفية'], ['right', 'يمين'], ['left', 'شمال'], ['plate', 'اللوحة']];
+// OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): البانل ده كان بيبعت **اسم الزاوية بالعربي** بدل مفتاحها،
+//   وtruckphotos بيرفض غير المفاتيح (front/rear/right/left/plate/odometer) ⇒ كل رفع «زاوية غير معروفة».
+//   وكان بيقارن المفتاح بقايمة **الأسماء** الراجعة من gaps ⇒ كل الزوايا تفضل «ناقصة» حتى بعد الرفع.
+//   المفتاح بقى هو اللي بيتبعت واللي بيتقارن (missing_keys)، والعداد زاوية اختيارية سادسة.
+const TP_ANGLES = [['front', 'أمامية'], ['rear', 'خلفية'], ['right', 'يمين'], ['left', 'شمال'], ['plate', 'اللوحة'], ['odometer', 'العداد']];
+const TP_REQUIRED = ['front', 'rear', 'right', 'left', 'plate'];
 function truckAnglesPanel(truckCode) {
   const box = h('div', { class: 'panel', style: 'margin:8px 0' }, h('div', { class: 'muted' }, 'جاري تحميل صور الزوايا…'));
   const draw = async () => {
     let d = null;
     try { d = await api('truck-photos/gaps/' + encodeURIComponent(truckCode)); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
-    const missing = (d && (d.missing || d.gaps)) || [];
+    const missK = (d && Array.isArray(d.missing_keys)) ? d.missing_keys : [];
+    const missing = missK.length ? missK : ((d && (d.missing || d.gaps)) || []);
     const enforce = !!(d && d.enforce);
     const has = (k) => !missing.includes(k);
-    const up = (angle) => async () => {
+    const up = (key, label) => async () => {
       const f = await new Promise((ok) => { const inp = h('input', { type: 'file', accept: 'image/*' }); inp.onchange = () => ok(inp.files && inp.files[0]); inp.click(); setTimeout(() => { if (!inp.files || !inp.files.length) ok(null); }, 60000); });
       if (!f) return;
       try {
         const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '').split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
-        const att = await api('attachments', { method: 'POST', body: { entity: 'trucks', code: truckCode, kind: 'صورة', name: f.name, note: trf('زاوية {v}', { v: angle }), data } });
-        await api('truck-photos', { method: 'POST', body: { truck: truckCode, angle, attachment_id: att.id } });
-        toast(trf('اترفعت صورة {v}', { v: angle })); await draw();
+        const att = await api('attachments', { method: 'POST', body: { entity: 'trucks', code: truckCode, kind: 'صورة', name: f.name, note: trf('زاوية {v}', { v: label }), data } });
+        await api('truck-photos', { method: 'POST', body: { truck: truckCode, angle: key, attachment_id: att.id } });
+        toast(trf('اترفعت صورة {v}', { v: label })); await draw();
       } catch (e) { toast(tr(e.message), true); }
     };
     box.replaceChildren(
-      h('h4', { style: 'margin:0 0 6px' }, 'صور الزوايا (٥)' + (enforce ? ' — إجبارية قبل الاعتماد' : '')),
+      h('h4', { style: 'margin:0 0 6px' }, 'صور الزوايا (٥ مطلوبة)' + (enforce ? ' — إجبارية قبل الاعتماد' : '')),
       missing.length ? h('div', { class: 'asst-chk warn' }, h('span', {}, enforce ? 'ناقص ' + missing.length + ' صورة — العربية مش هتتعتمد قبل ما ترفعها.' : 'ناقص ' + missing.length + ' صورة (مش إجبارية دلوقتي).')) : h('div', { class: 'asst-chk' }, h('span', {}, 'كل الزوايا مرفوعة ✓')),
-      h('div', {}, TP_ANGLES.map(([k, l]) => h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eef1f5' },
-        h('b', { style: 'min-width:70px' }, l), has(k) ? h('span', { class: 'badge', style: 'background:#D4EDDA' }, 'مرفوعة') : h('span', { class: 'badge', style: 'background:#F8D7DA' }, 'ناقصة'),
-        h('button', { class: 'btn ghost sm', onclick: up(l) }, has(k) ? 'استبدال' : 'ارفع')))));
+      h('div', {}, TP_ANGLES.map(([k, l]) => { const req = TP_REQUIRED.includes(k); return h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eef1f5' },
+        h('b', { style: 'min-width:90px' }, l + (req ? '' : ' (اختياري)')),
+        has(k) ? h('span', { class: 'badge', style: 'background:#D4EDDA' }, 'مرفوعة') : (req ? h('span', { class: 'badge', style: 'background:#F8D7DA' }, 'ناقصة') : h('span', { class: 'badge', style: 'background:var(--line)' }, '—')),
+        h('button', { class: 'btn ghost sm', onclick: up(k, l) }, has(k) ? 'استبدال' : 'ارفع')); })));
   };
   draw();
   return box;
@@ -15929,7 +15936,9 @@ async function portalTrucks() {
   if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'تعذر جلب بيانات شاحناتك الآن.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب تاني')));
   const T = hm.trucks || [], L = hm.lists;
   const lk = (hm.kind === 'supplier' || hm.kind === 'owner') ? await api('portal/links').catch(() => null) : null;
-  const canAdd = !!(L && hm.perms && hm.perms.fleet);
+  // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صاحب العربية يسجّل عربيته بنفسه من غير منحة «الأسطول».
+  //   المنحة فضلت شرط للعضو (member) ولأي إضافة تانية — ونفس القاعدة مطبقة على السيرفر (portal.js).
+  const canAdd = !!(L && hm.perms && (hm.perms.fleet || ((hm.kind === 'owner' || hm.kind === 'supplier') && hm.perms.owner === true && hm.perms.member !== true)));
   const add = canAdd ? h('button', { class: 'btn', onclick: () => truckNewForm() }, icon(IC.plus, 18), h('span', {}, 'ضيف عربية')) : null;
   const head = ['الكود', 'لوحة الرأس', 'المقطورة', 'النوع', 'الحالة', 'الاعتماد', 'التراخيص', 'أقرب انتهاء', ''].map(x => h('th', {}, x));
   const reqBox = (hm.kind === 'owner') ? ownerTruckRequestsBox() : null;   // UI-165: اقتراحات الوكلاء للمالك
@@ -15939,7 +15948,7 @@ async function portalTrucks() {
     h('td', {}, t.trailer && t.trailer.plate ? (t.trailer.plate + (t.trailer.type ? ' • ' + t.trailer.type : '')) : (t.trailer_plate || 'لا يوجد')),
     h('td', {}, t.type || '—'),
     h('td', {}, t.status || '—'),
-    h('td', {}, apprChip(t)),
+    h('td', {}, apprChip(t), (t.photos && t.photos.complete === false) ? h('small', { class: 'muted', style: 'display:block;color:var(--bad)' }, trf('صور ناقصة ({n}/5)', { n: (t.photos.have || 0) })) : null),
     h('td', {}, pBadge(t.license_status, ['ساري'])),
     h('td', {}, t.nearest_exp ? expChip(t.nearest_exp) : '—'),
     h('td', { class: 'muted' }, '‹')));
@@ -16111,7 +16120,10 @@ function truckNewForm() {
       }
       closeModal();
       toast(r.poa_state === 'مستني توكيل' ? ('سُجّلت الشاحنة ' + code + ' وحالتها «مستني توكيل» — ارفع التوكيل عشان تتاعتمد') : ('تم تسجيل الشاحنة ' + code + ' وبانتظار اعتماد الشركة'));
-      PORTAL.home = null; portalRoute();
+      // OWNER-SELF-TRUCK: بنفتح ملف العربية على طول عشان يرفع صور الزوايا — العربية ما تتاعتمدش
+      // من غيرها لو الشركة فعّلت شرط الصور (settings.truck_photos_required).
+      PORTAL.home = null; await portalRoute();
+      try { await truckFile(code); } catch (e) { /* فتح الملف مش شرط — التسجيل نفسه نجح */ }
     } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); saveBtn.disabled = false; saveBtn.textContent = 'سجّل الشاحنة'; }
   }
   typeSel.addEventListener('change', () => { if (idx === 2 && !isBraad()) { idx = fwd(1); paint(); } });
@@ -16181,7 +16193,7 @@ async function truckFile(code) {
   const btns = [h('button', { class: 'btn', onclick: () => { closeModal(); truckDocUpload(code, () => truckFile(code)); } }, icon(IC.upload, 16), h('span', {}, 'ارفع مستند')),
     h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'قفل')];
   const dataView = h('div', {},
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px' }, apprChip(t), pBadge(t.license_status, ['ساري']), t.status ? h('span', { class: 'badge', style: 'background:var(--line)' }, t.status) : null, t.poa_state ? h('span', { class: 'badge', style: t.poa_state === 'مستني توكيل' ? 'background:var(--id-warn-bg);color:var(--warn-fg)' : 'background:var(--id-good-bg);color:var(--good)' }, trf('التوكيل: {v}', { v: t.poa_state })) : null),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px' }, apprChip(t), (t.photos && t.photos.complete === false) ? h('span', { class: 'badge', style: 'background:var(--id-bad-bg);color:var(--bad)' }, trf('صور ناقصة ({n}/5)', { n: (t.photos.have || 0) })) : null, pBadge(t.license_status, ['ساري']), t.status ? h('span', { class: 'badge', style: 'background:var(--line)' }, t.status) : null, t.poa_state ? h('span', { class: 'badge', style: t.poa_state === 'مستني توكيل' ? 'background:var(--id-warn-bg);color:var(--warn-fg)' : 'background:var(--id-good-bg);color:var(--good)' }, trf('التوكيل: {v}', { v: t.poa_state })) : null),
     sec('البيانات', h('div', {},
       row('الكود', t.code), row('لوحة الرأس', t.head_plate), row('نوع الشاحنة', t.type), row('مواصفات الشاحنة', t.body_type),
       row('الحمولة', t.tons ? t.tons + ' طن' : ''), row('الماركة والموديل', [t.brand, t.model, t.year].filter(Boolean).join(' ')), row('إدارة المرور', t.traffic_dept), row('اسم المالك في الرخصة', t.license_owner_name),
