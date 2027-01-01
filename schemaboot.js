@@ -63,13 +63,26 @@ function splitCreateTables(sql) {
 function createMissingTables(db, opts = {}) {
   const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
   if (!fs.existsSync(schemaPath)) return { skipped: 'no schema.sql at ' + schemaPath, created: [], failed: [] };
-  const sql = fs.readFileSync(schemaPath, 'utf8');
+  // LAZY-TABLES-SILENT-EMPTY (١ يناير ٢٠٢٧): ٦٢ جدول بتتعمل كسول في ensure() بتاعة وحداتها — يعني
+  // قبل أول فتح لشاشتهم مفيش الجدول خالص، وأي قراءة عليه بترجع فاضي في صمت (دفتر اليومية مثلًا).
+  // الحل: الجداول دي بتتعمل عند الإقلاع مع باقي الجداول من schema-lazy.sql (مستخرجة حرفيًا من الوحدات).
+  // schema.sql نفسها مولّدة من برود ومابتتعدلش بإيد — عشان كده الملف منفصل.
+  const paths = [schemaPath];
+  const lazyPath = opts.lazyPath || path.join(__dirname, 'schema-lazy.sql');
+  if (opts.lazyTables !== false && lazyPath && fs.existsSync(lazyPath)) paths.push(lazyPath);
   const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => String(r.name)));
   const out = { created: [], failed: [] };
+  const sql = paths.map((p) => fs.readFileSync(p, 'utf8')).join('\n');
   for (const t of splitCreateTables(sql)) {
     if (have.has(t.name)) continue;
     try { db.exec(t.sql); out.created.push(t.name); have.add(t.name); }
     catch (e) { out.failed.push(t.name + ': ' + String((e && e.message) || e)); }
+  }
+  // الفهارس اللي معاها (منها UNIQUE — قيد سلامة مش أداء بس): بتتعمل على الجداول اللي بقت موجودة
+  if (paths.length > 1) {
+    for (const m of fs.readFileSync(lazyPath, 'utf8').matchAll(/^CREATE (?:UNIQUE )?INDEX IF NOT EXISTS[^;]*;/gm)) {
+      try { db.exec(m[0]); } catch (e) { out.failed.push('index: ' + m[0].slice(0, 60) + ' — ' + String((e && e.message) || e)); }
+    }
   }
   if (out.created.length) console.log('[schemaboot] جداول ناقصة اتعملت (' + out.created.length + '): ' + out.created.join(', '));
   if (out.failed.length) console.error('[schemaboot] فشل إنشاء جداول ناقصة: ' + out.failed.join(' | '));
