@@ -13,7 +13,6 @@ const path = require('node:path');
 const PROD_TREES = [
   '/home/u203575446/ops-data',
   '/home/u203575446/domains/dashboard.diziel.app',
-  '/home/u203575446/domains/ops.diziel.app',
 ];
 
 function under(p, root) {

@@ -103,7 +103,7 @@ async function route({ req, res, p, method, u, send, forbid, url }) {
   if (u.role !== 'admin') throw forbid('النسخ الاحتياطي لمدير النظام فقط');
   if (p[0] === 'backup-status' && method === 'GET') return send(res, 200, status()), true;
   if (p[0] === 'backup-key') { if (method === 'POST') { const k = rotateKey(); D.audit(u.username, 'backup_key_rotate', 'settings', ''); return send(res, 200, { key: k }), true; } if (method === 'GET') return send(res, 200, { key: getKey(true) }), true; }
-  if (p[0] === 'backup-script' && method === 'GET') { const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim(); const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim(); const base = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${/^(localhost|127\.)/.test(host) ? 'http' : proto}://${host}` : 'https://ops.diziel.app'; D.audit(u.username, 'backup_script', 'settings', ''); return send(res, 200, { script: script(base, getKey(true)), base }), true; }
+  if (p[0] === 'backup-script' && method === 'GET') { const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim(); const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim(); const base = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${/^(localhost|127\.)/.test(host) ? 'http' : proto}://${host}` : 'https://dashboard.diziel.app'; D.audit(u.username, 'backup_script', 'settings', ''); return send(res, 200, { script: script(base, getKey(true)), base }), true; }
   return false;
 }
 

@@ -91,10 +91,10 @@ const stored = (k) => (D.getSettings() || {})[k];
   });
 
   await t('النطاقات الميتة بتتحفظ', async () => {
-    const r = await put({ dead_email_domains: ['test.diziel.app', '@Ops.diziel.app'] });
+    const r = await put({ dead_email_domains: ['test.diziel.app', '@Old.diziel.app'] });
     ok(r.status === 200, 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 160));
     const v = stored('dead_email_domains');
-    ok(Array.isArray(v) && v.includes('test.diziel.app') && v.includes('ops.diziel.app'), 'المحفوظ: ' + JSON.stringify(v));
+    ok(Array.isArray(v) && v.includes('test.diziel.app') && v.includes('old.diziel.app'), 'المحفوظ: ' + JSON.stringify(v));
   });
 
   // 2026-12-25 (قرار main، بعد موافقة محمد): account_password حقل stepup في الـbody مش إعداد.

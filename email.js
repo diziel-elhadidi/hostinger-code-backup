@@ -29,7 +29,7 @@ const bannedIn = (text) => BANNED.filter(w => String(text).includes(w));
 function secret() { let r = D.db.prepare("SELECT v FROM app_secrets WHERE k='unsub'").get(); if (!r) { const v = crypto.randomBytes(24).toString('hex'); D.db.prepare("INSERT OR IGNORE INTO app_secrets(k,v) VALUES('unsub',?)").run(v); r = { v }; } return r.v; }
 const tokenOf = (email) => crypto.createHmac('sha256', secret()).update(String(email).toLowerCase()).digest('hex').slice(0, 24);
 const optedOut = (email) => !!D.db.prepare('SELECT 1 FROM email_optout WHERE email=?').get(String(email).toLowerCase());
-const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
+const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://dashboard.diziel.app').replace(/\/+$/, '');
 const unsubLink = (email) => `${siteUrl()}/api/unsub?e=${encodeURIComponent(email)}&t=${tokenOf(email)}`;
 const footer = (email) => fill(D.getSettings().email_footer || 'إذا لم تكن تريد أن تصلك رسائل منّا مرة أخرى: {unsub}', { unsub: unsubLink(email) });
 
