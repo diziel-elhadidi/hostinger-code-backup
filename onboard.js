@@ -588,11 +588,11 @@ async function route(ctx) {
       return send(res, 200, Object.assign(signupView(s), { username: user.username || '', email: user.email || s.email || '', via: s.no_account ? 'الموقع — طلب انضمام' : user.google_sub ? 'جوجل' : 'الموبايل', docs: docsOf(s.id).map(docView), requests: reqsOf(s.id), same_driver: sameDriver, same_party: sameParty, roles: M.ROLES, agent_defaults: s.kind === 'agent' ? AG.defaults() : null })), true;
     }
     if (p[2] === 'docs') {
-      if (method === 'POST' && !p[3]) { if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const t = clip(b.title, 80); if (t.length < 2) throw bad('اكتب اسم المستند المطلوب'); if (docsOf(s.id).length >= 15) throw bad('الحد الأقصى 15 مستند');
+      if (method === 'POST' && !p[3]) { if (s.status !== ST.pending) throw bad('تم البتّ في الطلب بالفعل'); const b = await readBody(req); const t = clip(b.title, 80); if (t.length < 2) throw bad('اكتب اسم المستند المطلوب'); if (docsOf(s.id).length >= 15) throw bad('الحد الأقصى 15 مستند');
         D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,note,requested_by,requested_at) VALUES(?,?,?,?,?,?)').run(s.id, t, DOC.need, clip(b.note, 200) || null, u.username, D.now()); D.audit(u.username, 'signup_doc_request', 'signups', String(s.id), { doc: t }); return send(res, 200, { ok: true }), true; }
       if (method === 'POST' && p[3] && !p[4]) {   // 2026-12-10: الإدارة ترفع المستند بالنيابة (طلب انضمام من غير حساب مالوش جلسة)
         const dd = D.db.prepare('SELECT * FROM signup_docs WHERE id=? AND signup_id=?').get(+p[3], s.id); if (!dd) throw nf('المستند غير موجود');
-        if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل');
+        if (s.status !== ST.pending) throw bad('تم البتّ في الطلب بالفعل');
         const bb = await readBody(req, 12e6); const f = EX.storeUpload(bb.name, bb.data, bad, DOC_EXT); EX.removeStored(dd.stored);
         D.db.prepare('UPDATE signup_docs SET stored=?, name=?, mime=?, size=?, uploaded_at=?, status=?, note=NULL, decided_by=NULL, decided_at=NULL WHERE id=?').run(f.stored, f.name, f.mime, f.size, D.now(), DOC.up, dd.id);
         D.audit(u.username, 'signup_doc_upload_admin', 'signups', String(s.id), { doc: dd.title });
@@ -600,7 +600,7 @@ async function route(ctx) {
       }
       const d = D.db.prepare('SELECT * FROM signup_docs WHERE id=? AND signup_id=?').get(+p[3], s.id); if (!d) throw nf('المستند غير موجود');
       if (method === 'GET' && p[4] === 'file') { EX.sendStored(res, url, d.stored, d.name || 'file', nf); return true; }
-      if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل');
+      if (s.status !== ST.pending) throw bad('تم البتّ في الطلب بالفعل');
       if (method === 'DELETE' && !p[4]) { EX.removeStored(d.stored); D.db.prepare('DELETE FROM signup_docs WHERE id=?').run(d.id); return send(res, 200, { ok: true }), true; }
       if (method === 'POST' && ['approve', 'reject'].includes(p[4])) {
         if (!d.stored) throw bad('المستند لم يُرفع بعد'); const b = await readBody(req); const note = clip(b.note, 200);
@@ -612,7 +612,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[2] === 'approve') {
       if (s.user_id && u.id && Number(s.user_id) === Number(u.id)) throw forbid('لا يمكنك الموافقة على طلب تسجيلك أنت');   // 2026-12-10: فحص صريح
-      if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const docs = docsOf(s.id);
+      if (s.status !== ST.pending) throw bad('تم البتّ في الطلب بالفعل'); const b = await readBody(req); const docs = docsOf(s.id);
       if (!s.phone) throw bad('المتقدّم لسه ما كتبش رقم موبايله');
       { const _cr = require('./candrules').canAccept(s.id); if (!_cr.ok) throw bad(_cr.why); }
       // UJ-VENDOR-01 (١ يناير ٢٠٢٧): مزود الخدمة (كيان تجاري) مش بيتعتمد من غير زيارة ميدانية مسجّلة —
@@ -643,7 +643,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, ref }), true;
     }
     if (method === 'POST' && p[2] === 'reject') {
-      if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const note = clip(b.note, 300); if (!note) throw bad('اكتب سبب الرفض');
+      if (s.status !== ST.pending) throw bad('تم البتّ في الطلب بالفعل'); const b = await readBody(req); const note = clip(b.note, 300); if (!note) throw bad('اكتب سبب الرفض');
       D.tx(() => { D.db.prepare('UPDATE signups SET status=?, decided_by=?, decided_at=?, reason=? WHERE id=?').run(ST.no, u.username, D.now(), note, s.id); D.db.prepare('UPDATE users SET active=0 WHERE id=?').run(s.user_id); try { require('./sessionkill').killAll(D, s.user_id, 'signup_reject'); } catch (e) { try { require('./authtok').endSessions(s.user_id); } catch (e2) { } } D.audit(u.username, 'signup_reject', 'signups', String(s.id), { note }); });   // بند إبطال الجلسات (رسالة محمد 281724836): الرفض بيقفل الجلسات ويلغي توكنات التحديث
       return send(res, 200, { ok: true }), true;
     }

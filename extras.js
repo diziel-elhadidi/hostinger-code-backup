@@ -405,7 +405,7 @@ async function route(ctx) {
   if (p[0] === 'expenses' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
     require('./fastlogin').guardMoney();   // 2026-12-17 (قرار main): نفس القاعدة على اعتماد المصروفات — من غير أي خطوة زيادة على الموظف
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
-    if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
+    if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البتّ في هذا المصروف بالفعل');
     if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).');
     { const _mt = require('./moneytiers').check(u, x.amount); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
     // 2026-12-18 (بند ٤٥٢ — «مفيش إنفاق بدون المالك»): فوق سقف التأكيد أو على حساب بنكي جديد، الاعتماد بيتحجز

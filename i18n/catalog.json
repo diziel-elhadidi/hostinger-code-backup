@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2178,
-   "ui": 96201,
+   "ui": 96206,
    "enum": 1
   },
   "counts": {
-   "total": 21400,
+   "total": 21405,
    "error": 2123,
-   "ui": 18297,
+   "ui": 18302,
    "enum": 181
   }
  },
@@ -11924,17 +11924,17 @@
    "src": "ui"
   },
   "ui.1945": {
-   "ar": "تم البت في الطلب بالفعل",
+   "ar": "تم البتّ في الطلب بالفعل",
    "en": "The request has already been decided",
    "src": "ui"
   },
   "ui.1946": {
-   "ar": "تم البت في هذا البلاغ بالفعل",
+   "ar": "تم البتّ في هذا البلاغ بالفعل",
    "en": "This report has already been decided",
    "src": "ui"
   },
   "ui.1947": {
-   "ar": "تم البت في هذا المصروف بالفعل",
+   "ar": "تم البتّ في هذا المصروف بالفعل",
    "en": "This expense has already been decided",
    "src": "ui"
   },
@@ -57869,7 +57869,7 @@
    "src": "ui"
   },
   "ui.9443": {
-   "ar": "تم البت في عرض السعر ده ولا يُعدَّل",
+   "ar": "تم البتّ في عرض السعر ده ولا يُعدَّل",
    "en": "This quote has been decided and can no longer be changed",
    "src": "ui"
   },
@@ -72999,7 +72999,7 @@
    "src": "ui"
   },
   "ui.12501": {
-   "ar": "تم القبول وانسحبنا",
+   "ar": "تمّ القبول وانسحبنا",
    "en": "Accepted and withdrawn",
    "src": "ui"
   },
@@ -78054,7 +78054,7 @@
    "src": "ui"
   },
   "ui.70084": {
-   "ar": "تم القبول وسحبنا",
+   "ar": "تمّ القبول وسحبنا",
    "en": "Accepted and we withdrew",
    "src": "ui"
   },
@@ -93818,7 +93818,7 @@
    "src": "ui"
   },
   "ui.93121": {
-   "ar": "تم الرفض بالسبب",
+   "ar": "تمّ الرفض بالسبب",
    "en": "Rejected with a reason",
    "src": "ui"
   },
@@ -104967,7 +104967,7 @@
    "src": "ui"
   },
   "ui.95452": {
-   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
+   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
    "en": "Response rate = those who replied with a price or apologised ÷ requests that passed their time or were decided. \"More expensive than the lowest\" is the average of his price difference from the lowest offer on the same request.",
    "src": "ui"
   },
@@ -106497,7 +106497,7 @@
    "src": "ui"
   },
   "ui.96181": {
-   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
+   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ بها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
    "en": "Response rate = those who replied with a price or apologised ÷ requests that passed their time or were decided. \"More expensive than the lowest\" is the average of his price difference from the lowest offer on the same request.",
    "src": "ui"
   },
@@ -106594,6 +106594,31 @@
   "ui.96200": {
    "ar": "حاول تاني",
    "en": "Try again",
+   "src": "ui"
+  },
+  "ui.96201": {
+   "ar": "تمّ الرفض",
+   "en": "Rejected",
+   "src": "ui"
+  },
+  "ui.96202": {
+   "ar": "تمّ القبول",
+   "en": "Accepted",
+   "src": "ui"
+  },
+  "ui.96203": {
+   "ar": "تم البتّ في عرض السعر هذا ولا يُعدل",
+   "en": "This quote was decided and cannot be edited",
+   "src": "ui"
+  },
+  "ui.96204": {
+   "ar": "تم البتّ في هذا العرض",
+   "en": "This offer was decided",
+   "src": "ui"
+  },
+  "ui.96205": {
+   "ar": "تم الرفض بالسبب",
+   "en": "Rejected with a reason",
    "src": "ui"
   }
  }
