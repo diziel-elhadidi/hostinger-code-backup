@@ -1,0 +1,53 @@
+'use strict';
+// ============================================================================
+// REQ-SUBMIT-THEN-READ (١ يناير ٢٠٢٧) — طلب بياخد كود ومش موجود بعد كده.
+// الفحص على بناء 7ecd8d19d5: POST /api/portal/requests رجّع ORD-2027-000025،
+//   و GET /api/portal/requests/<الكود> رجّع ٤٠٤ «الطلب غير موجود»، و«طلباتي» فاضية.
+// التيست ده بيعمل نفس الحاجة محليًا بمسار المنتج: إنشاء كامل (مش مسودة) ثم قراءة.
+//   لو عدّى هنا ⇒ الكتابة والقراءة متفقين على نفس الجدول، والعيب في مكان تاني.
+//   لو وقع هنا ⇒ العيب متكرر عندنا ونقدر نشوفه.
+// ============================================================================
+const H = require('./_evharness').boot('reqsubmit');
+let pass = 0, fail = 0;
+const ok = (c, m, d) => { if (c) { pass++; console.log('✓ ' + m); } else { fail++; console.log('✗ ' + m + (d === undefined ? '' : ' — ' + String(d).slice(0, 300))); } };
+
+H.ins('parties', { code: 'CL-RS1', name: 'عميل الطلب', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد' });
+// بوابة أوراق العميل (CLIENT-DOCS-GATE): فرد لازم بطاقة رقم قومي معتمدة قبل أي طلب
+H.ins('attachments', { entity: 'parties', ref_code: 'CL-RS1', kind: 'بطاقة الرقم القومي', review: 'معتمد', name: 'id.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: Date.now(), created_by: 'test' });
+const uid = H.user('rs.client', 'portal', { party: 'CL-RS1', perms: JSON.stringify({ request: true, accounts: true, owner: true }) });
+const ck = H.sess(uid);
+
+const BODY = {
+  truck_type: 'تريلا ستارة', trip_type: 'محلي', deliver_by: '2027-02-10',
+  from_place: 'القاهرة', to_place: 'الإسكندرية', from_lat: 30.04, from_lng: 31.23, to_lat: 31.20, to_lng: 29.91,
+  tons: 20, calc: 'بالوزن (طن)', unit: 'طن', cargo: 'حديد',
+  pay_terms: 'on_delivery', pay_method: 'كاش',
+  unload_papers: 'تسليم واتساب', ins_type: 'uninsured', cargo_value: 250000,
+};
+
+(async () => {
+  const r = await H.call('POST', '/api/portal/requests', { cookie: ck, body: BODY });
+  ok(r.status === 200, '١) إنشاء الطلب رجّع ٢٠٠', r.status + ' ' + r.body);
+  let code = ''; try { code = JSON.parse(String(r.body)).code || ''; } catch (e) { code = ''; }
+  ok(!!code, '٢) رجّع كود', code);
+
+  // الصف موجود في القاعدة أصلًا؟
+  const row = H.db.prepare('SELECT code, client, status, project FROM offers WHERE code=?').get(code);
+  ok(!!row, '٣) الصف مكتوب فعلًا في offers', JSON.stringify(row));
+  ok(!!row && String(row.client || '').toUpperCase() === 'CL-RS1', '٤) الصف مربوط بالعميل الصح', row && row.client);
+
+  // القراءة بمسار المنتج (نفس اللي الشاشة بتقرا منه)
+  const g = await H.call('GET', '/api/portal/requests/' + encodeURIComponent(code), { cookie: ck });
+  ok(g.status === 200, '٥) قراءة الطلب بعد إنشائه ⇒ ٢٠٠ (مش ٤٠٤)', g.status + ' ' + g.body);
+
+  // «طلباتي» — الباي لود
+  const home = await H.call('GET', '/api/portal/home', { cookie: ck });
+  let list = null;
+  try { const j = JSON.parse(String(home.body)); list = j.requests || (j.home && j.home.requests) || null; } catch (e) { list = null; }
+  ok(Array.isArray(list), '٦) الباي لود بيرجّع قايمة طلبات', home.status);
+  ok(Array.isArray(list) && list.some((x) => String(x.code).toUpperCase() === code.toUpperCase()), '٧) الطلب الجديد ظاهر في «طلباتي»', list && list.map((x) => x.code).slice(0, 5));
+
+  console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
+  if (fail) process.exitCode = 1;
+  H.done(null, { pass: pass, fail: fail });
+})().catch((e) => { console.log('✗ التيست وقع: ' + (e && e.stack || e)); process.exitCode = 1; try { H.done(); } catch (x) { } });
