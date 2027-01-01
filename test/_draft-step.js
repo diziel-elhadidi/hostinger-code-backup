@@ -20,8 +20,10 @@ const u = D.db.prepare('SELECT * FROM users WHERE username=?').get(username);
   const send = (r, code, payload) => { res.status = code; res.payload = payload; };
   const req = { url: '/api/portal/requests/draft', method: 'POST', headers: {}, socket: {} };
   try {
-    await PO.route({ req, res, url: new URL('http://x/api/portal/requests/draft'), p: ['portal', 'requests', 'draft'], method: 'POST', u,
+    const _run = () => PO.route({ req, res, url: new URL('http://x/api/portal/requests/draft'), p: ['portal', 'requests', 'draft'], method: 'POST', u,
       send, prepare: (e, input) => ({ out: Object.assign({}, input) }), readBody: async () => ({}), bad: mkE(400, 'bad'), forbid: mkE(403, 'forbid'), nf: mkE(404, 'nf') });
+    // التيست هو اللي بيلف النداء في withTest عشان يشوف صفوف التيست — كود المنتج بيستخدم noTest صريح
+    await (typeof D.withTest === 'function' ? D.withTest(_run) : _run());
     console.log(JSON.stringify({ status: res.status, code: (res.payload || {}).code || null, draftStatus: (res.payload || {}).status || null, reused: (res.payload || {}).reused === true }));
   } catch (e) { console.log(JSON.stringify({ error: (e && e.message) || String(e), status: e && e.status })); }
   process.exit(0);
