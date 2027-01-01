@@ -247,6 +247,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const kind = meta.slot === 'bol' ? 'بوليصة شحن' : 'صورة';
         D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', _code, kind, f.name, f.mime, f.size, f.stored, 'من تطبيق السواق (أحداث المراحل) — ' + _body.stage + ' — ' + (meta.slot === 'bol' ? 'بوليصة موقّعة' : 'صورة بضاعة'), D.now(), u.username, 'driver_app', _body.captured_at || null, pl.lat != null ? +pl.lat : null, pl.lng != null ? +pl.lng : null);
         return f.stored;
+      }, storeSignature: (meta, dataB64) => {
+        // ٢ يناير ٢٠٢٧ (قرار محمد عبر main): توقيع المستلم على المسار الجديد — نفس نوع مرفق driver/receiver
+        //   («توقيع المستلم») ونفس حماية أدلة التسليم، والمرجع في operations.recv_sign.
+        const f2 = EX.storeUpload(meta.name || 'recv-sign.png', dataB64, bad, ['.png', '.jpg', '.jpeg']);
+        D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', _code, 'توقيع المستلم', f2.name, f2.mime, f2.size, f2.stored, 'إقرار استلام من أحداث المراحل — ' + (meta.recv_name || ''), D.now(), u.username);
+        return f2.stored;
       } });
       // 2026-12-28 (بند DRIVER-STAGE-EVENTS-SILENT-CATCH): كان catch فاضي — لو التدقيق وقع،
       //   الحدث يتسجل في op_stage_events ومحدش يعرف إن سطر التدقيق ضاع. بقى بيطلع في auditfail.

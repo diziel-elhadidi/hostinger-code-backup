@@ -287,6 +287,28 @@ function handleStageEvent(db, body, opts) {
       return { status: 409, json: { ok: false, code: 'CLIENT_PRICE_MISSING', error: 'سعر العميل غير محسوب على هذه الرحلة. لا يمكن تسجيل «تم التحميل» قبل تحديد التسعير.', error_en: 'Client price is not set for this trip.', stage_times: stageTimes(db, trip) } };
     }
   }
+  // ٢ يناير ٢٠٢٧ (قرار محمد عبر main): «تم التسليم» على المسار الجديد لازم إقرار استلام المستلم —
+  //   نفس شرط driver/status (driver.js:275 و347). الاسم في operations.recv_name، والتوقيع مرفق
+  //   نوعه «توقيع المستلم» (نفس driver/receiver). الشرط على unload_end بس — أي مرحلة تانية زي ما هي.
+  if (kind === 'stage' && action === 'ok' && stage === 'unload_end') {
+    const _rr = db.prepare('SELECT recv_name, recv_sign FROM operations WHERE code = ?').get(trip) || {};
+    const _nmIn = String(body.recv_name || body.receiver_name || '').trim().slice(0, 120);
+    if (_nmIn && !String(_rr.recv_name || '').trim()) {
+      db.prepare('UPDATE operations SET recv_name = ? WHERE code = ?').run(_nmIn, trip);
+    }
+    const _sign = String(body.recv_sign || body.sign || '').trim();
+    if (_sign && !String(_rr.recv_sign || '').trim() && typeof opts.storeSignature === 'function') {
+      const _stored = opts.storeSignature({ name: body.sign_name || 'recv-sign.png', trip: trip, recv_name: _nmIn }, _sign);
+      if (_stored) db.prepare('UPDATE operations SET recv_sign = ? WHERE code = ?').run(_stored, trip);
+    }
+    const _nm = String(_nmIn || _rr.recv_name || '').trim();
+    if (!_nm) {
+      return { status: 400, json: { ok: false, code: 'RECV_NAME_REQUIRED', stage: stage,
+        error: 'اكتب اسم المستلم في «إقرار استلام المستلم» قبل تسجيل التسليم',
+        error_en: 'Recipient name is required before recording delivery',
+        stage_times: stageTimes(db, trip) } };
+    }
+  }
   if (kind === 'stage' && action === 'ok' && PHOTO_STAGES.indexOf(stage) >= 0) {
     const ex0 = stageExtras(db, trip);
     const pc0 = ex0.photo_counts[stage] || {};
