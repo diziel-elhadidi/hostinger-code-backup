@@ -2844,8 +2844,14 @@ async function route(ctx) {
         let draftRow = null;   // 2026-12-06 (تليجرام 67459358): لو الطلب جاي من مسودة، بنكمّلها بدل ما نعمل صف جديد
         if (String(b.code || '').trim()) {
           draftRow = D.db.prepare('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' AND code=? AND client=?').get(String(b.code).trim(), party.code);
-          if (!draftRow) throw bad('رقم الطلب غير معروف.');
-          if (draftRow.status !== STG.OFFER_DRAFT) throw bad('هذا الطلب أُرسل بالفعل.');
+          // REQ-WAYBILL-REQ-37 / ORDER-SUBMIT-STALE-DRAFT-CODE (١ يناير ٢٠٢٧): كود مش موجود على السيرفر
+          //   **مش خطأ** — هو مسودة اتمسحت، أو تطبيق قديم شايل كود من جلسة سابقة. الطلب الجديد هو الحل،
+          //   مش رفضه: كان بيرجع ٤٠٠ «رقم الطلب غير معروف.» والعميل يشوف طلبه بيضيع. بنكمّل كطلب جديد
+          //   ونسجّل إن الكود اتساب. الرفض بيفضل للحالة الحقيقية: الطلب موجود ومش مسودة ⇒ «أُرسل بالفعل».
+          if (!draftRow) {
+            try { audit(u.username, 'order_submit_unknown_draft_code', 'offers', String(b.code).trim(), { client: party.code, note: 'الكود مش موجود — الطلب اتعمل جديد' }); } catch (e) { require('./procsafe').note('swallowed_write:unknown-draft-code'); }
+            b.code = null;
+          } else if (draftRow.status !== STG.OFFER_DRAFT) throw bad('هذا الطلب أُرسل بالفعل.');
         }
         if (!draftRow && waiting('offers', r => r.client === party.code && r.status !== STG.OFFER_DRAFT && !K.TEST_FLAG(r)) >= 20) throw bad('لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.');
         {   // p54h30 (PH-19-F22): منع طلب متطابق ما زال تحت المراجعة من العميل نفسه

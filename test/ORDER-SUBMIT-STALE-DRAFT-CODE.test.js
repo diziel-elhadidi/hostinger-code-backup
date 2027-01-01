@@ -63,10 +63,11 @@ const base = {
 };
 
 (async () => {
-  // ١) كود مسودة مش موجود على السيرفر ⇒ 400 «رقم الطلب غير معروف.» — نفس عَرَض الـQA
+  // ١) كود مسودة مش موجود على السيرفر ⇒ **مش خطأ** — الطلب بيكمّل كطلب جديد
+  //    (كان بيرجع ٤٠٠ «رقم الطلب غير معروف.» ويرمي شغل العميل — عَرَض الـQA)
   const stale = await submit(Object.assign({}, base, { code: 'ORD-2026-999999' }));
-  ok(stale.status === 400, 'كود مش موجود: رفض 400', stale.status);
-  ok(/رقم الطلب غير معروف/.test(msgOf(stale)), 'الرسالة «رقم الطلب غير معروف.»', msgOf(stale).slice(0, 90));
+  ok(!/رقم الطلب غير معروف/.test(msgOf(stale)), 'كود مش موجود: مفيش رفض «رقم الطلب غير معروف»', msgOf(stale).slice(0, 90));
+  ok(stale.status !== 400 || !/رقم الطلب غير معروف/.test(msgOf(stale)), 'مش بيرجع ٤٠٠ بسبب الكود', stale.status);
 
   // ٢) نفس الطلب من غير كود ⇒ مفيش رفض على الكود (الكود هو المشكلة مش الطلب)
   const noCode = await submit(Object.assign({}, base));
@@ -78,6 +79,13 @@ const base = {
   try { if (typeof D.bump === 'function') D.bump(); } catch (e) { }
   const withDraft = await submit(Object.assign({}, base, { code: 'ORD-QA-DRAFT-1' }));
   ok(!/رقم الطلب غير معروف/.test(msgOf(withDraft)), 'مسودة موجودة: الكود اتقبل', msgOf(withDraft).slice(0, 90));
+
+  // ٥) الرفض الحقيقي بيفضل: كود لطلب **موجود ومش مسودة** ⇒ «أُرسل بالفعل»
+  D.db.prepare("INSERT INTO offers(code,client,status,created_at,from_place,to_place,date,is_test) VALUES(?,?,?,?,?,?,?,1)")
+    .run('ORD-QA-SENT-1', CLIENT, 'قيد التسعير', at(), 'القاهرة', 'الإسكندرية', today);
+  try { if (typeof D.bump === 'function') D.bump(); } catch (e) { }
+  const sent = await submit(Object.assign({}, base, { code: 'ORD-QA-SENT-1' }));
+  ok(sent.status === 400 && /أُرسل بالفعل/.test(msgOf(sent)), 'طلب مُرسل بكوده: رفض 400 «أُرسل بالفعل»', msgOf(sent).slice(0, 90));
 
   // ٤) حارس على الشاشة: الإرسال بيعيد المحاولة من غير الكود
   const src = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
