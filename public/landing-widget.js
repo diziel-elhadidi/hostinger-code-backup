@@ -158,7 +158,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   var waLine = null;
   if (WA) { waLine = document.createElement('div'); waLine.className = 'wa';
     waLine.innerHTML = '<a href="https://wa.me/' + WA + '" target="_blank" rel="noopener">كلّمنا على واتساب</a>'; }
-  panel.appendChild(waLine);
+  if (waLine) panel.appendChild(waLine);   // NO-PUBLIC-PHONE: مفيش رقم ⇒ مفيش سطر واتساب
 
   /* ------------------------------ الحالة ------------------------------ */
   var S = { open: false, token: '', host: null, thread: [], busy: false, needId: false, pending: '', timer: null, touched: false };
