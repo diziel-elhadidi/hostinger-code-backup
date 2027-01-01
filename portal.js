@@ -2152,7 +2152,14 @@ async function route(ctx) {
       const xq = context(u); if (!xq) throw noParty();
       if (!REQ_ACCT(xq)) throw forbid('فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط');   // UJ-AGENT-12 / UJ-OWNER-14
       const rq = String(p[2]).trim();
-      const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      let f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      // REQ-GET-CACHE-ONLY (١ يناير ٢٠٢٧): القراءة كانت من الكاش **بس** — الطلب اللي اتعمل بعد آخر بناء
+      //   كاش بيرجع ٤٠٤ «الطلب غير موجود» لصاحبه، وهو موجود في القاعدة (ORD-2027-000048). الصف الخام
+      //   مصدر تاني للقراءة، زي `_myOffers` بالحرف.
+      if (!f) {
+        try { f = D.db.prepare('SELECT * FROM offers WHERE UPPER(COALESCE(code,\'\'))=UPPER(?)').get(rq) || null; }
+        catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:req-get-raw' }); f = null; }
+      }
       if (!f) throw nf('الطلب غير موجود');
       // MULTI-ROLE-READS-OWN (١ يناير ٢٠٢٧، قرار main): الطلب ملك الشخص مش ملك الدور النشط.
       //   عميل عنده دورين وبدّل الدور مايفقدش رؤية طلباته — f.client يكفي يكون أي طرف من أطراف المستخدم.
