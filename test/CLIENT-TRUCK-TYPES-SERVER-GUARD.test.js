@@ -19,7 +19,8 @@ const bad = (m) => Object.assign(new Error(m), { status: 400 });
 const attempt = (v) => { try { G.assertClientTruckType(v, bad); return null; } catch (e) { return e; } };
 
 // ---------- ١) الموديول ----------
-ok(Array.isArray(G.HIDDEN) && G.HIDDEN.length === 6, 'الحارس بيعرف ٦ أنواع', G.HIDDEN);
+// TRUCK-TYPES-DINA-HIDE (قرار محمد ١ يناير ٢٠٢٧: «دينا تتشال»): دينا اتضافت للمخفي — بقوا ٧
+ok(Array.isArray(G.HIDDEN) && G.HIDDEN.length === 7, 'الحارس بيعرف ٧ أنواع (٦ ممنوعين + دينا)', G.HIDDEN);
 ok(/const bad = \(m\) => Object\.assign\(new Error\(m\), \{ status: 400 \}\)/.test(fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8')), 'bad في البوابة بترمي 400 (فالرسالة تروح للعميل مش 500)');
 for (const w of ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس']) ok(G.HIDDEN.includes(w), 'الحارس بيغطي «' + w + '»');
 
@@ -41,7 +42,7 @@ ok(!!e1 && !/Error|undefined|null|\[object/.test(e1.message), 'الرسالة ن
 const ALLOWED = ['محلي › ترلة', 'محلي › جامبو', 'محلي › موانئ', 'محلي › نقل مبرد', 'محلي › نقل مجمد',
   'دولي › جامبو', 'دولي › شاحنات',
   'تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا مبردة', 'تريلا لوبد (معدات ثقيلة)',
-  'جامبو', 'تريلا', 'دينا', '', null, undefined];
+  'جامبو', 'تريلا', 'جرار', '', null, undefined];   // «جرار» رجع بقرار محمد ١ يناير (كود jarar) · «دينا» اتخفت
 // TRUCK-TYPES-RETIRED-4 (قرار محمد ١ يناير ٢٠٢٧): «الاربعة يتحذفو» — محذوفين من اختيار العميل نهائيًا
 const RETIRED_4 = ['نقل ربع', 'ديل', 'ونش / رافعة', 'أخرى'];
 for (const v of RETIRED_4) { const e = attempt(v); ok(!!e && e.status === 400, '«' + v + '» مرفوض (محذوف بقرار ١ يناير)', e && e.status); }
@@ -49,7 +50,7 @@ for (const v of ALLOWED) ok(attempt(v) === null, '«' + String(v) + '» بيعد
 
 // ---------- ٤) meta.js متلمسش: المالك لسه بيسجّل الستة ----------
 const MT = M.DEFAULT_LISTS.truck_types;
-ok(MT.length === 18, 'meta.js truck_types ١٨ (typecode.LABELS)', MT.length);
+ok(MT.length === 19, 'meta.js truck_types ١٩ (typecode.LABELS)', MT.length);
 ok(MT.includes('تريلا صهريج') && MT.includes('فرداني') && MT.includes('رأس'), 'الستة لسه في قايمة المالك في meta.js');
 
 // ---------- ٥) التوصيل في المسارات ----------
@@ -87,9 +88,9 @@ ok(/if \(e === 'offers' && 'truck_type' in out\) require\('\.\/trucktype'\)\.ass
 ok(typeof G.clientTruckTypes === 'function', 'clientTruckTypes() موجودة (تنقية المصدر)');
 const L16 = M.DEFAULT_LISTS.truck_types;
 const CLI = typeof G.clientTruckTypes === 'function' ? G.clientTruckTypes(L16) : L16;
-ok(CLI.length === 8, 'قايمة العميل ٨ أنواع (١٨ − ٦ ممنوعين − ٤ محذوفين)', CLI.length);
+ok(CLI.length === 8, 'قايمة العميل ٨ أنواع (١٩ − ٧ مخفيين − ٤ محذوفين)', CLI.length);
 ok(!CLI.some((t) => G.HIDDEN.some((w) => String(t).includes(w))), 'مفيش ولا نوع ممنوع في قايمة العميل', CLI);
-ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('تريلا') && CLI.includes('دينا'), 'المسموح لسه موجود (٨)', CLI);
+ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('تريلا') && CLI.includes('جرار'), 'المسموح لسه موجود (٨)', CLI);
 ok(!CLI.some((t) => RETIRED_4.some((w) => String(t).includes(w))), 'الأربعة المحذوفة مش في قايمة العميل', CLI);
 ok(typeof G.clientTruckSpecs === 'function', 'clientTruckSpecs() موجودة');
 const SP = typeof G.clientTruckSpecs === 'function' ? G.clientTruckSpecs({ 'تريلا صهريج': { axles: 3 }, 'جامبو': { axles: 2 }, 'فرداني': {} }) : {};

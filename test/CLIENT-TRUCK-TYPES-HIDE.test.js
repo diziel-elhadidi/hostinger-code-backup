@@ -37,8 +37,8 @@ build(PORTAL, sandbox);
 const { TRUCK_TYPES, VEHICLES_FOR, CLIENT_HIDDEN_TYPES } = sandbox;
 
 // ---- ١) الأساس: القايمة الكاملة ١٨ نوع في meta.js (typecode.LABELS — TRUCK-TYPE-LIST-ONE-SOURCE-53) ----
-ok(Array.isArray(LIVE) && LIVE.length === 18, 'meta.js truck_types ١٨ نوع (المالك بيسجّل عربيته)', LIVE && LIVE.length);
-ok(TRUCK_TYPES().length === 18, 'TRUCK_TYPES() بترجّع الـ١٨ من meta.js', TRUCK_TYPES().length);
+ok(Array.isArray(LIVE) && LIVE.length === 19, 'meta.js truck_types ١٩ نوع (المالك بيسجّل عربيته)', LIVE && LIVE.length);
+ok(TRUCK_TYPES().length === 19, 'TRUCK_TYPES() بترجّع الـ١٩ من meta.js', TRUCK_TYPES().length);
 
 // ---- ٢) الفلتر موجود وبيغطي الستة ----
 const FORBIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
@@ -71,7 +71,7 @@ ok(VEHICLES_FOR('محلي › جامبو').includes('جامبو'), '«محلي �
 const kMatch = SRC.match(/const TRUCK_KINDS = \[([^\]]*)\]/);
 ok(!!kMatch, 'لقيت TRUCK_KINDS');
 const kinds = kMatch ? kMatch[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean) : [];
-ok(kinds.length === 8 && kinds.includes('تريلا') && kinds.includes('جامبو'), 'TRUCK_KINDS = الـ٨ المقبولة (احتياطي أخير)', kinds);
+ok(kinds.length === 8 && kinds.includes('تريلا') && kinds.includes('جامبو') && kinds.includes('جرار') && !kinds.includes('دينا'), 'TRUCK_KINDS = الـ٨ المقبولة (جرار تفضل · دينا تتشال — قرار محمد ١ يناير)', kinds);
 ok(kinds.every((k) => !FORBIDDEN.concat(RETIRED).some((w) => k.includes(w))), 'مفيش نوع ممنوع أو محذوف في TRUCK_KINDS', kinds);
 // TRUCK-TYPE-LIST-ONE-SOURCE-53: «أخرى» بقت نوع مقبول عند السيرفر (كود other) ومش ممنوع على العميل،
 // فبقت جوّه القايمة نفسها — مفيش concat برّه تاني.
