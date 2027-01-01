@@ -695,12 +695,13 @@ const curOf = (v) => (v && !_isCurKey(v) ? v : BASE_CUR); const curSfx = (c) => 
 //   الدالة نفسها موجودة تحت (curLabel — DEF-020) — مفيش دالة تانية.
 const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curLabel(cur);   // PH-MONEYNBSP
 
-// UI-199: نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر (نفس قاعدة pricelabel.js)
-function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };
-  const lo = n(r && r.price_min), hi = n(r && r.price_max), one = n(r && r.price);
-  if (lo != null && hi != null) { const a = Math.min(lo, hi), b = Math.max(lo, hi); return a === b ? moneyC(a, r.currency) : trf('من {v1} إلى {v2}', { v1: moneyC(a, r.currency), v2: moneyC(b, r.currency) }); }
-  if (lo != null) return trf('من {v1}', { v1: moneyC(lo, r.currency) }); if (hi != null) return trf('حتى {v1}', { v1: moneyC(hi, r.currency) });
-  if (one != null) return moneyC(one, r.currency); return 'السعر بيوصلك بعد المراجعة'; }
+// UI-199 (قرار محمد ٢٥ ديسمبر): نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر.
+// المنطق في وحدة واحدة: public/pricelabel.js (بتحمّلها index.html قبل الملف ده) — الشاشة بتفوّض لها
+// بدل ما تكرر القاعدة، وأي تعديل في القاعدة بيحصل في مكان واحد. الاستثناء الوحيد: لو الوحدة مش
+// متحمّلة (فشل تحميل السكربت) بنرجع نص القرار بدون رقم بدل ما الشاشة ترمي.
+function offerPriceLabel(r) { const L = (typeof window !== 'undefined' && window.DZPriceLabel) || null;
+  if (L && typeof L.priceLabel === 'function') return L.priceLabel(r, moneyC, r && r.currency, trf);
+  return 'السعر بيوصلك بعد المراجعة'; }
 const CURK = ['c_cur', 'k_cur', 's_cur']; const inCur = (f) => f.group === 'cur' || CURK.includes(f.k);   // خانات العملة: بتتطوي في النماذج
 const isFx = (r) => !!r && [r.c_cur, r.s_cur, r.k_cur, r.currency, r.s_currency, r.comm_currency, r.cur].some(c => c && c !== BASE_CUR);
 function curTabs(d, onPick) { const cs = (d.currencies || []).map(x => typeof x === 'string' ? x : x.cur); if (cs.length < 2) return null;   // تبديل العملة في كشف الحساب / اليومية / الضرايب
