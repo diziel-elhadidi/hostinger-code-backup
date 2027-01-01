@@ -1202,11 +1202,25 @@ async function dwellDiscountDialog(row) {
     try { await api('ops/' + encodeURIComponent(row.code) + '/dwell-discount', { method: 'POST', body: b }); toast('سُجّل الخصم'); closeModal(); invalidate(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   } }, 'حفظ')]);
 }
-function modal(title, body, actions, width) {
+function modal(title, body, actions, width, opts) {
   closeOverlay();
   const _prevFocus = document.activeElement;   // UI-297: نرجّع الفوكس لمكانه لما النافذة تقفل
+  // DRAFT-WIZARD-TRAPS-USER (١ يناير ٢٠٢٧): المودال ماكانش فيه زرار إغلاق، والـEscape بيقع على تأكيد
+  //   «هتضيّع البيانات» — والعميل محبوس. المعالج بيحفظ مسودة تلقائيًا، فالإغلاق مش بيضيّع حاجة:
+  //   زرار X ظاهر دايمًا + Escape + الضغط برّه، ومفيش تأكيد تعطيل في المعالج.
   modalEl = h('div', { class: 'overlay', onmousedown: (e) => { if (e.target === modalEl) closeModal(); } }, h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': String(title || ''), style: width ? `width:min(${width}px,100%)` : '' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), h('div', { class: 'actions' }, actions || [], h('button', { class: 'btn ghost', onclick: closeModal }, 'إغلاق'))));
   modalEl._prevFocus = _prevFocus;
+  if (opts && opts.noDirtyGuard) modalEl._noDirty = true;
+  if (opts && opts.keepSidebar) {   // القايمة الجانبية تفضل قابلة للضغط — الـoverlay بيبدأ من بعدها
+    try { const _sb = document.querySelector('.side'); if (_sb) { const _r = _sb.getBoundingClientRect();
+      if (_r.width > 0 && _r.left < 40) modalEl.style.insetInlineStart = Math.round(_r.width) + 'px'; } } catch (e) { }
+  }
+  { // زرار إغلاق واضح فوق يمين — أول حاجة العميل بيدور عليها
+    const _mb = modalEl.querySelector('.modal'); const _x = h('button', { type: 'button', class: 'dz-modal-x', 'aria-label': tr('إغلاق'), title: tr('إغلاق'),
+      style: 'position:absolute;top:8px;inset-inline-end:10px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #E3E7EF;background:#fff;font-size:19px;line-height:1;cursor:pointer;font-weight:700;color:#33415C',
+      onclick: () => closeModal() }, '×');
+    try { _mb.style.position = 'relative'; _mb.append(_x); } catch (e) { }
+  }
   modalEl._esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeModal(); } };   // UI-297: Escape يقفل
   document.addEventListener('keydown', modalEl._esc);
   document.body.append(modalEl);
@@ -1221,7 +1235,7 @@ function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventL
 //   التأكيد هنا — في closeModal نفسه — لأن فيه معالجين للـEscape: modalEl._esc وواحد على document بينادي
 //   الدالة دي مباشرة، فأي حارس في _esc بيتخطاه التاني. أي input/select/textarea فيه قيمة ⇒ سؤال.
 let _closeOk = false;
-function _modalDirty() { try { if (!modalEl) return false; const els = modalEl.querySelectorAll('input,select,textarea'); for (const el of els) { if (el.disabled || el.type === 'hidden') continue; if (el.type === 'file') { if (el.files && el.files.length) return true; continue; } if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) return true; continue; } if (String(el.value == null ? '' : el.value).trim() !== '') return true; } return false; } catch (e) { return false; } }
+function _modalDirty() { try { if (!modalEl || modalEl._noDirty) return false; const els = modalEl.querySelectorAll('input,select,textarea'); for (const el of els) { if (el.disabled || el.type === 'hidden') continue; if (el.type === 'file') { if (el.files && el.files.length) return true; continue; } if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) return true; continue; } if (String(el.value == null ? '' : el.value).trim() !== '') return true; } return false; } catch (e) { return false; } }
 function closeModal() { if (!_closeOk && _modalDirty()) { try { askConfirm('فيه بيانات مكتوبة في النموذج — تقفله وتضيّعها؟').then(function (y) { if (y) { _closeOk = true; closeModal(); } }); } catch (e) { } return; } _closeOk = false; { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.style.display = _lb.dataset.dzPrev || ''; delete _lb.dataset.dzPrev; } catch (e) { } } } if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
 let recEl = null;
@@ -13971,7 +13985,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const _pt = _PTM[String(_d.pay_terms || '')] || (String((_d.project_terms && _d.project_terms.pay_terms) || '') ? _PTM[String(_d.project_terms.pay_terms)] : null) || 'advance';
       const _lbl = { immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' }[_pt] || _pt;
       const _ap = _pt === 'advance' ? (Math.trunc(Number(_d.advance_pct) || 10) || 10) : null;
-      return 'كاش · ' + _lbl + (_ap ? ' ' + _ap + '٪' : '');
+      return trf('كاش · {v}', { v: _lbl + (_ap ? ' ' + _ap + '٪' : '') });
     } catch (e) { return ''; }
   };
   const pmOpts = PAY_METHODS();
@@ -14572,7 +14586,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const unitSel = h('select', {}, h('option', { value: '' }, '— اختر وحدة الحساب —'), L('unit', calcOpts).map((x) => h('option', { value: x }, x)));
   const unitPriceIn = h('input', { inputmode: 'decimal', placeholder: 'سعر الوحدة', dir: 'ltr' });
   const piecesIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'العدد' });
-  const weightIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'الوزن' });
+  // REVIEW-WEIGHT-ROW-MISSING / UNIT-KG-NO-INDICATIVE-PRICE (١ يناير ٢٠٢٧): الحقل كان بلا `name`،
+  //   و`_captureFields` بتقرا `[name]` بس — فقيمة الكيلو كانت بتضيع مع كل إعادة رسم (المراجعة فاضية،
+  //   والسعر مش بيرجع لأن الوزن بيوصل صفر). الاسم بقى موجود فالقيمة بتتحفظ وتترجع.
+  const weightIn = h('input', { type: 'number', name: 'weightIn', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'الوزن' });
   const palletsIn = h('input', { type: 'number', min: 0, step: 1, inputmode: 'numeric', placeholder: 'عدد البالتات' });
   const weightLbl = h('label', {}, 'الوزن'), piecesLbl = h('label', {}, 'العدد');
   const palletsWrap = h('div', { class: 'field', style: 'display:none' }, h('label', {}, 'عدد البالتات (للسيراميك)'), palletsIn);
@@ -14963,7 +14980,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       //   للوحدات التانية (كيلو/جامبو). كان بيقرا `tons` بس، فوزن ١٥٠٠ كجم = ١.٥ طن يطلع «اكتب الوزن بالطن».
       { const _uNow = String(unitSel.value || ''), _isTon = /طن/.test(_uNow);
         const _qty = _isTon ? +(domV('tons', tons) || 0) : +(domV('weightIn', weightIn) || +domV('tons', tons) || 0);
-        if (!(_qty > 0)) miss.push(_isTon ? 'الكمية المطلوبة' : 'الكمية المطلوبة (' + _uNow + ')'); }
+        if (!(_qty > 0)) miss.push(_isTon ? 'الكمية المطلوبة' : trf('الكمية المطلوبة ({u})', { u: _uNow })); }
       if (!String(unitSel.value || '')) miss.push('وحدة الحساب');
       else {
         const isTon = /طن/.test(String(unitSel.value));
@@ -15080,7 +15097,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('البضاعة', w.cargo && domV('cargo', w.cargo));
     { const _u = String((unitSel && unitSel.value) || ''); const _isTon = /طن/.test(_u);
       const _raw = _isTon ? domV('tons', tons) : domV('weightIn', weightIn);
-      if (String(_raw || '').trim()) add(_isTon ? 'الوزن (طن)' : ('الوزن (' + _u + ')'), _raw); }
+      if (String(_raw || '').trim()) add(trf('الوزن ({u})', { u: _u }), _raw); }
     // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-REVIEW-HIDES-PAYMENT): خطوة المراجعة كانت بتخفي وحدة الحساب
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
     add('وحدة الحساب', unitSel && unitSel.value);
@@ -15366,7 +15383,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     acts.replaceChildren(...btns);
     syncIns();
   };
-  modal('طلب نقل جديد', h('div', {}), [], 720);
+  // DRAFT-WIZARD-NO-VISIBLE-EXIT: الحماية من ضياع البيانات زي ما هي (dialog تأكيد)، والمطلوب مسار ظاهر ليها
+  //   + القايمة الجانبية تفضل شغالة. مفيش تجاوز للتأكيد.
+  modal('طلب نقل جديد', h('div', {}), [], 720, { keepSidebar: true });
   // WIZ-HIDE-LANG (٢٩ ديسمبر ٢٠٢٦، قرار محمد): زر تبديل اللغة (EN) بيتخفي وقت الويزارد ويرجع بعده
   { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.dataset.dzPrev = _lb.style.display || ''; } catch (e) { } _lb.style.display = 'none'; } }
   {   // 2026-12-07 (طلب محمد): تعبئة مسبقة من بيانات العميل المحفوظة — أماكنه المحفوظة كتحميل وتسليم
