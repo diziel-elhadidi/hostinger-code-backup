@@ -14786,7 +14786,20 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
     // dzOrderErr بيكتب في العنصر لو معروض، وبيرفع توست بره المودال لو مش معروض.
-    catch (e) { if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    catch (e) {
+      // ORDER-SUBMIT-STALE-DRAFT-CODE: الكود مش هوية الطلب. لو المسودة المحفوظة مش موجودة على السيرفر
+      // (قاعدة اتعملها restart، أو مسودة قديمة اتحوّلت لطلب)، السيرفر بيرفض «رقم الطلب غير معروف.»
+      // أو «هذا الطلب أُرسل بالفعل.» — والطلب كله كان بيضيع. بنرسل طلب جديد مرة واحدة من غير الكود.
+      if (/رقم الطلب غير معروف|أُرسل بالفعل/.test(String((e && e.message) || ''))) {
+        const _b2 = Object.assign({}, b); delete _b2.code; draftCode = null;
+        try {
+          await api('portal/requests', { method: 'POST', body: _b2 });
+          PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute();
+          return;
+        } catch (e2) { e = e2; }
+      }
+      if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message);
+    }
   };
   let maxStep = step;
   const toTop = () => { const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
