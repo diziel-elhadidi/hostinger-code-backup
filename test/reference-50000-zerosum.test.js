@@ -27,11 +27,14 @@ H.ok(Number(c.vat) === 7210, 'الضريبة = ٧٬٢١٠ (١٤٪ × ٥١٬٥٠�
 // ٢) التوزيع
 H.ok(Number(SP.cost_budget) === 40000, 'العربية = ٤٠٬٠٠٠', SP.cost_budget);
 H.ok(Number(SP.insurance_reserved) === 6500, 'التأمين = ٦٬٥٠٠', SP.insurance_reserved);
-H.ok(Number(SP.agent) === 1000, 'الوكيل = ١٬٠٠٠', SP.agent);
+// ١ يناير ٢٠٢٧ (قرار محمد): الوكيل = ٢٪ × نصيب العربية (٤٠٬٠٠٠) = ٨٠٠ — مش ٢٪ × سعر العميل.
+H.ok(Number(SP.agent) === Math.round(Number(SP.cost_budget) * 0.02 * 100) / 100, 'الوكيل = ٢٪ × نصيب العربية', SP.agent);
 // تصحيح main ٩:٢٩م: «ديزل صافي ٢٬٥٠٠» و«الإداري ١٬٥٠٠» سطرين من نفس الـ٤٬٠٠٠ —
 // الكود بيطلّع الإجمالي (٤٬٠٠٠)، وصافي العمولة = ٤٬٠٠٠ − الإداري ١٬٥٠٠ = ٢٬٥٠٠.
-H.ok(Number(SP.dizel_take) === 4000, 'ديزل الإجمالي = ٤٬٠٠٠', SP.dizel_take);
-H.ok(Number(SP.dizel_take) - Number(c.admin) === 2500, 'عمولة ديزل الصافي = ٢٬٥٠٠ (٤٬٠٠٠ − إداري ١٬٥٠٠)', Number(SP.dizel_take) - Number(c.admin));
+// ١ يناير ٢٠٢٧: ديزل = الباقي = العميل − المالك − الوكيل − التأمين (الفرق ٤٠٠ راح ديزل مع الوكيل الجديد).
+const _dizelWant = Math.round((Number(SP.invoice) - Number(SP.cost_budget) - Number(SP.agent) - Number(SP.insurance_reserved)) * 100) / 100;
+H.ok(Number(SP.dizel_take) === _dizelWant, 'ديزل الإجمالي = الباقي (' + _dizelWant + ')', SP.dizel_take);
+H.ok(Math.round((Number(SP.dizel_take) - Number(c.admin)) * 100) / 100 === Math.round((_dizelWant - Number(c.admin)) * 100) / 100, 'عمولة ديزل الصافي = ديزل − الإداري', Number(SP.dizel_take) - Number(c.admin));
 
 // ٢-ب) التأمين بيتخصم **مرة واحدة** — تصحيح main ٩:٣١م: «العربية تستلم ٤٠٬٠٠٠ مش ٣٣٬٥٠٠».
 //   العربية قبل التأمين = ٥٠٬٠٠٠ × ٠٫٩٣ = ٤٦٬٥٠٠، وناقص التأمين ٦٬٥٠٠ = ٤٠٬٠٠٠ = ٥٠٬٠٠٠ × ٠٫٨٠.
@@ -44,8 +47,11 @@ H.ok(50000 * 0.93 - Number(SP.insurance_reserved) === 40000, '٤٦٬٥٠٠ − �
 const commNet = Number(SP.dizel_take) - Number(c.admin);   // ٤٬٠٠٠ − ١٬٥٠٠ = ٢٬٥٠٠
 const six = [Number(SP.cost_budget), Number(SP.insurance_reserved), Number(SP.agent), commNet, Number(c.admin), Number(c.vat)];
 const sum = six.reduce((a, x) => a + x, 0);
-H.ok(six[0] === 40000 && six[1] === 6500 && six[2] === 1000 && six[3] === 2500 && six[4] === 1500 && six[5] === 7210,
-  'الستة زي ما main كتبهم: ٤٠٬٠٠٠ · ٦٬٥٠٠ · ١٬٠٠٠ · ٢٬٥٠٠ · ١٬٥٠٠ · ٧٬٢١٠', six);
+// ١ يناير ٢٠٢٧ (قرار محمد: الوكيل ٢٪ × نصيب العربية): الوكيل بقى ٨٠٠ بدل ١٠٠٠، والفرق ٢٠٠ راح
+//   ديزل (العمولة = الباقي) ⇒ الصافي ٢٧٠٠ بدل ٢٥٠٠. باقي الأربعة زي ما هم.
+H.ok(six[0] === 40000 && six[1] === 6500 && six[2] === Math.round(40000 * 0.02 * 100) / 100 &&
+  six[3] === Math.round((Number(SP.dizel_take) - 1500) * 100) / 100 && six[4] === 1500 && six[5] === 7210,
+  'الستة: ٤٠٬٠٠٠ · ٦٬٥٠٠ · ٨٠٠ (٢٪ × العربية) · ٢٬٧٠٠ (الباقي) · ١٬٥٠٠ · ٧٬٢١٠', six);
 H.ok(sum === 58710, 'المجموع = ٥٨٬٧١٠ (قفل تام، من غير plug)', { sum: sum, six: six });
 H.ok(Number(SP.base) === sum - Number(c.vat), 'الإجمالي قبل الضريبة = ٥١٬٥٠٠ = مجموع الخمسة', { base: SP.base, preVat: sum - Number(c.vat) });
 
