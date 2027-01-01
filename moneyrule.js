@@ -254,7 +254,10 @@ function ownerFromClient(clientPrice, over) {
 function split(clientPrice, ownerPrice, opts) {
   const o = opts || {};
   const T = +clientPrice, P = +ownerPrice;
-  if (!(T > 0) || !(P > 0)) return { ok: false, code: 'MISSING_PRICE', message: 'سعر العميل وسعر المالك لازم يكونوا موجبين' };
+  // OWNER_PRICE_MISSING (أمر main ١ يناير ٢٠٢٧): سبب الرفض بيتقال صريح — سعر المالك مش مسجّل.
+  //   ملاحظة: على M-436 نصيب ديزل = ٨٪ × B وB = سعر المالك ÷ نسبته، فمن غير سعر مالك مفيش عمولة كمان.
+  if (!(T > 0)) return { ok: false, code: 'MISSING_PRICE', message: 'سعر العميل لازم يكون موجب' };
+  if (!(P > 0)) return { ok: false, code: 'OWNER_PRICE_MISSING', owner: null, message: 'سعر المالك مش مسجّل على النقلة — من غيره مفيش أساس B ولا نصيب مالك ولا عمولة' };
   const c = (o.cfg || o.settings) ? cfg(o.cfg || {}, o.settings) : cfgFromDb(o);
   if (o.basis === 'paid' || o.basis === 'pre' || o.basis === 'm436') c.basis = o.basis;   // MONEY-PCT-BASIS: النداء الصريح بيكسب
   const B = baseB(P, c);
