@@ -29,6 +29,8 @@ const shown = (row, u) => (isPh(row) ? 'مؤقت — قيد الاستكمال' 
 // تتجاهل تمامًا وممنوع تتكتب في القاعدة. الحارس هنا صريح بدل ما نعتمد على فشل التحقق بالصدفة.
 const MASK_CH = /[•*\u2022\u25CF]/;
 const isMasked = (v) => { const s = String(v == null ? '' : v); return !!s && MASK_CH.test(s); };
-const stripMasked = (obj) => { if (obj && typeof obj === 'object' && 'national_id' in obj && isMasked(obj.national_id)) { delete obj.national_id; return true; } return false; };
+// 2027-01-01 (أمر main): stripMasked اتشالت — كانت دالة مصدّرة وصفر نداء. الخصوصية مغطاة
+// من ناحية تانية: forDisplay على كل صف خارج (server.js:344) وisMasked على أي قيمة راجعة من الشاشة
+// قبل أي كتابة (clientemployees.js:72/95 — DEF-005). الكود الميت بيسأل سؤال غلط كل ما حد يقراه.
 
-module.exports = { isPh, official, shown, mask, forDisplay, canSeeFull, FULL_ROLES, IS_TEST, allowsPlaceholder, isMasked, stripMasked };
+module.exports = { isPh, official, shown, mask, forDisplay, canSeeFull, FULL_ROLES, IS_TEST, allowsPlaceholder, isMasked };
