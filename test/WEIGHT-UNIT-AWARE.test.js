@@ -27,7 +27,7 @@ if (mw) {
 }
 t('٦هـ) مسار السعر بيستخدمها مش tons.value', /tv = wizWeightTons\(\);/.test(src));
 t('٦و) الـbody بيستخدمها', /tons: wizWeightTons\(\), trucks_needed: trucksFor\(wizWeightTons\(\)/.test(src));
-t('٦) الرسالة بتسمّي الوحدة لما مش طن', /miss\.push\(_isTon \? 'الكمية المطلوبة' : 'الكمية المطلوبة \(' \+ _uNow \+ '\)'\)/.test(src));
+t('٦) الرسالة بتسمّي الوحدة لما مش طن', /miss\.push\(_isTon \? 'الكمية المطلوبة' : trf\('الكمية المطلوبة \(\{u\}\)', \{ u: _uNow \}\)\)/.test(src));
 t('٧) مفيش قراءة خام لـtons.value في التحقق', !/if \(!\(\+tons\.value > 0\)\) miss\.push/.test(src));
 
 console.log('\nWEIGHT-UNIT-AWARE: ' + pass + ' ✓ / ' + fail + ' ✗');
