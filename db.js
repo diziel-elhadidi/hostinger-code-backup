@@ -679,24 +679,23 @@ let _verCache = { v: 0, at: 0 };
 function _readVersionDb() {
   try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(VER_KEY); const n = Number(String((r && r.v) || '0').replace(/"/g, '')); return Number.isFinite(n) ? n : 0; } catch (e) { return 0; }
 }
-// CACHE-INVALIDATE-ON-ANY-WRITE (١ يناير ٢٠٢٧): رقم الإصدار كان بيتزوّد من `bump()` بتاع التطبيق بس.
-//   أي كتابة بـSQL مباشر (سكربت · تشغيل يدوي · تصحيح على برود) ماكانتش بتزوّده، فالكاش بيفضل شايل
-//   القديم للأبد: الطرف اتغيّر في الجدول والشاشة لسه بتقول «تحت المراجعة».
-//   الحل: بصمة ملف القاعدة (mtime + حجم، والـWAL كمان) — أي كتابة من أي مكان بتغيّرها.
-//   الـstat رخيص، فبيتحسب كل نداء؛ قراءة settings لسه متسقّفة كل ثانية.
-function _dbPrint() {
-  try {
-    const st = fs.statSync(path.join(DATA_DIR, 'app.db'));
-    let w = '0';
-    try { const ws = fs.statSync(path.join(DATA_DIR, 'app.db-wal')); w = String(ws.mtimeMs) + ':' + ws.size; } catch (e) { w = '0'; }
-    return String(st.mtimeMs) + ':' + st.size + '|' + w;
-  } catch (e) { return '0'; }
-}
+// CACHE-INVALIDATE-ON-ANY-WRITE (١ يناير ٢٠٢٧، وبعدها تبطيل أضيق في نفس اليوم):
+//   المشكلة الأصلية: `data_version` بيتزوّد من `bump()` بتاع التطبيق بس، فأي كتابة من بروتين تاني
+//   (سكربت · تصحيح يدوي على برود) ماكانتش بتبطّل الكاش ⇒ الشاشة تقرا قديم للأبد.
+//   المحاولة الأولى كانت بصمة ملف القاعدة (mtime+حجم) — مسكت العيب بس **بتبطّل مع أي كتابة**،
+//   حتى `UPDATE notifications SET read_at` اللي بتحصل مع كل poll للبوابة ⇒ حلقة: قراءة بتكتب
+//   ⇒ الكاش يتبني كل قراءة (٦-١١ rebuild في الدقيقة على برود).
+//   الحل النهائي: `PRAGMA data_version` — عدّاد SQLite بيزيد **لما اتصال تاني** يعمل commit،
+//   وتكلفته O(1) ومابيتأثرش بكتابات نفس الاتصال (اللي `bump()` بيغطيها أصلًا).
+//   ⇒ الكتابة من سكربت بتبطّل الكاش · كتابة السجل/الإشعارات من التطبيق مابتبطّلوش.
+let _dvStmt = null;   // بيان PRAGMA data_version — بيتجهّز مرة واحدة
 function getVersion() {
   const now = Date.now();
-  // استعلام واحد كل ثانية كحد أقصى — البصمة بتتحسب كل مرة (stat مش استعلام)
+  // قراءة settings متسقّفة كل ثانية زي ما كانت — الـpragma رخيص فبيتحسب كل نداء
   if (!_verCache.at || now - _verCache.at >= 1000) { _verCache = { v: _readVersionDb(), at: now }; }
-  return _verCache.v + '|' + _dbPrint();
+  let dv = 0;
+  try { if (!_dvStmt) _dvStmt = db.prepare('PRAGMA data_version'); const r = _dvStmt.get(); dv = Number((r && r.data_version) || 0); } catch (e) { dv = 0; }   // البيان بيتجهّز مرة واحدة — prepare كل نداء كان بيخليها ١٧ ميكرو
+  return _verCache.v + '|' + dv;
 }
 function bump() {
   try {

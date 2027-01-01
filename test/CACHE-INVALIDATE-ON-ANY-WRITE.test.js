@@ -27,7 +27,11 @@ const D = H.D;
   ok(h1.pending_review === true, '١) الطرف «بانتظار الموافقة» ⇒ pending_review = true', h1.pending_review);
 
   // ٢) تعديل بـSQL مباشر — من غير bump() (زي أي سكربت تشغيل)
-  H.db.prepare("UPDATE parties SET approval='معتمد' WHERE code='CL-CW1'").run();
+  // الكتابة المباشرة = اتصال تاني على نفس الملف (زي سكربت تشغيل · تصحيح يدوي)
+  const { DatabaseSync } = require('node:sqlite');
+  const other = new DatabaseSync(require('node:path').join(H.DIR, 'app.db'));
+  other.prepare("UPDATE parties SET approval='معتمد' WHERE code='CL-CW1'").run();
+  other.close();
 
   // ٣) نفس الشاشة لازم تشوف الجديد (الكاش لازم يبطل لوحده)
   const h2 = await home();
@@ -38,13 +42,24 @@ const D = H.D;
   ok(String((c1.maps.par.get('CL-CW1') || {}).approval) === 'معتمد', '٣) computeAll بيشوف القيمة الجديدة بعد التعديل المباشر', (c1.maps.par.get('CL-CW1') || {}).approval);
 
   // ٥) والعكس: رجّعها معلّقة بـSQL مباشر ⇒ الشاشة ترجع true
-  H.db.prepare("UPDATE parties SET approval='بانتظار الموافقة' WHERE code='CL-CW1'").run();
+  { const { DatabaseSync } = require('node:sqlite'); const o2 = new DatabaseSync(require('node:path').join(H.DIR, 'app.db')); o2.prepare("UPDATE parties SET approval='بانتظار الموافقة' WHERE code='CL-CW1'").run(); o2.close(); }
   const h3 = await home();
   ok(h3.pending_review === true, '٤) رجوعها معلّقة بـSQL مباشر ⇒ pending_review = true', h3.pending_review);
 
   // ٦) المصدر: البصمة دخلت في مفتاح الكاش
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'db.js'), 'utf8');
-  ok(/function _dbPrint\(\)/.test(src) && /return _verCache\.v \+ '\|' \+ _dbPrint\(\)/.test(src), '٥) getVersion بيضم البصمة للمفتاح');
+  ok(/PRAGMA data_version/.test(src), '٥) getVersion بيضم عدّاد SQLite (data_version) للمفتاح');
+
+  // ٦) الحلقة اللي قتلت الأداء على برود: كتابة من نفس اتصال التطبيق (إشعارات/سجل) **مش** بتبطّل الكاش
+  {
+    const v0 = D.getVersion();
+    H.db.prepare("INSERT INTO notifications(user_id,title,body,at,kind) VALUES(?,?,?,?,?)").run(1, 'x', 'y', Date.now(), 'info');
+    const v1 = D.getVersion();
+    ok(v1 === v0, '٦) كتابة إشعارات من نفس الاتصال مابتبطّلش الكاش (مفيش حلقة قراءة⇒كتابة⇒إعادة بناء)', { v0, v1 });
+    const c = require('../compute').cacheStats(); const b0 = c.rebuilds;
+    require('../compute').computeAll();
+    ok(require('../compute').cacheStats().rebuilds === b0, '٧) ونداء computeAll بعدها رجع من الكاش مش بناء', b0);
+  }
 
   console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
   if (fail) process.exitCode = 1;
