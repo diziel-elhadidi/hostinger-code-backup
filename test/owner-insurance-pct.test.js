@@ -19,27 +19,33 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 // ٢٠٪ عمولة ديزل · ٢٪ وكيل) بدل ما تكون مكتوبة على قرار قديم (٥٪ عمولة). قبل التعديل التيست كان
 // بيتوقع صافي مالك ٩٬٥٠٠ — رقم عصر العمولة ٥٪ — والكود بيرجّع ٨٬٠٠٠ الصح على القرار الساري.
 const P0 = 10000;
-const COMM0 = r2(P0 * RD.DEFAULT_COMM_PCT), ADMIN0 = r2(P0 * RD.DEFAULT_ADMIN_ON_TOP_PCT), AGENT0 = r2(P0 * RD.DEFAULT_AGENT_PCT);
-const COST0 = r2(P0 - COMM0), DIZEL0 = r2(ADMIN0 + COMM0 - AGENT0);
+const ADMIN0 = r2(P0 * RD.DEFAULT_ADMIN_ON_TOP_PCT);
+// M-436 (قرار محمد ١ يناير ٢٠٢٧): سعر المالك المسجّل ٨٬٠٠٠ ⇒ B = ١٠٬٠٠٠ · إداري ٣٠٠ · ديزل ٨١٦ · وكيل ١٦٠ ·
+//   المالك = الباقي ٧٬٧٢٤ (مش ١٠٬٠٠٠ − العمولة) · والعميل = T = ١٠٬٠٠٠ (الإداري جوّه).
+const COST0 = 7724, DIZEL0 = 816, AGENT0 = 160, ADMIN0v = 300;
 
 // ١) الافتراضي صفر — ومفيش أثر على الحساب
 ok(RD.DEFAULT_INSURANCE_PCT === 0 && RD.DEFAULT_INSURANCE_BASE === 'trip', 'الافتراضي في ratedefaults: صفر · أساس trip', [RD.DEFAULT_INSURANCE_PCT, RD.DEFAULT_INSURANCE_BASE]);
 TS.saveInsurance({ pct: 0, base: 'trip' });
-const s0 = PL.splitPrice(10000, 'single', null, 0);
+const s0 = PL.splitPrice(10000, 'single', 8000, 0);   // M-436: لازم سعر مالك
 ok(s0 && s0.ok === true && near(s0.owner_insurance, 0), 'صفر: مفيش خصم تأمين على المالك', s0 && s0.owner_insurance);
 ok(near(s0.owner_net, s0.cost_budget) && near(s0.cost_budget, COST0), 'صفر: صافي المالك = نصيب العربية (' + COST0 + ')', s0 && [s0.owner_net, s0.cost_budget]);
-const l0 = TS.linesFor('T-INS-0', 10000);
+// M-436: linesFor بسعر صريح بقت ترفض (مفيش سعر مالك) ⇒ بنعمل نقلات بسعر مالك مسجّل ٨٬٠٠٠.
+const mkOp = (code) => { try { D.db.prepare("INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,ins_price,c_vat,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0)").run(code, 'تم التسليم', '2026-12-28', 10000, 8000, 1, 'جنيه', 'جنيه', 'بالنقلة (مبلغ مقطوع)', 1, 0, 'لا'); D.bump(); } catch (e) { console.log('  (إدخال ' + code + ': ' + e.message + ')'); } };
+mkOp('T-INS-0');
+const l0 = TS.linesFor('T-INS-0');
 ok(l0 && l0.lines.length > 0 && !l0.lines.some(x => x.k === 'owner_insurance'), 'صفر: مفيش سطر تأمين في الكشف');
 ok(l0 && !l0.lines.some(x => x.k === 'owner_net'), 'صفر: مفيش سطر صافي مالك (السطر بيتعرض بس لما النسبة > ٠)');
 
 // ٢) ١٪ على سعر النقلة → خصم من المالك + سطرين في الكشف
 TS.saveInsurance({ pct: 0.01, base: 'trip' });
 ok(near(TS.insuranceCfg().pct, 0.01) && TS.insuranceCfg().base === 'trip', 'الإعداد اتسجل: ١٪ على سعر النقلة', TS.insuranceCfg());
-const s1 = PL.splitPrice(10000, 'single', null, 0);
+const s1 = PL.splitPrice(10000, 'single', 8000, 0);
 ok(near(s1.owner_insurance, 100), '١٪: تأمين المالك ١٠٠', s1 && s1.owner_insurance);
 ok(near(s1.owner_net, r2(COST0 - 100)), '١٪: صافي المالك ' + r2(COST0 - 100), s1 && s1.owner_net);
-ok(near(s1.dizel_take, DIZEL0) && near(s1.agent, AGENT0) && near(s1.invoice, r2(P0 + ADMIN0)), '١٪: مفيش تغيير في نصيب ديزل ولا الوكيل ولا الفاتورة', s1 && [s1.dizel_take, s1.agent, s1.invoice]);
-const l1 = TS.linesFor('T-INS-1', 10000);
+ok(near(s1.dizel_take, DIZEL0) && near(s1.agent, AGENT0) && near(s1.invoice, P0), '١٪: مفيش تغيير في نصيب ديزل ولا الوكيل ولا الفاتورة', s1 && [s1.dizel_take, s1.agent, s1.invoice]);
+mkOp('T-INS-1');
+const l1 = TS.linesFor('T-INS-1');
 const oi1 = l1 && l1.lines.find(x => x.k === 'owner_insurance');
 const on1 = l1 && l1.lines.find(x => x.k === 'owner_net');
 ok(oi1 && near(oi1.amount, 100) && oi1.sign === -1, '١٪: سطر «تأمين على المالك» ١٠٠ بخصم', oi1);
@@ -47,27 +53,34 @@ ok(on1 && near(on1.amount, r2(COST0 - 100)) && on1.total === true, '١٪: سطر
 
 // ٣) الحساب لسه مقفول: الأطراف = الفاتورة − قسط التأمين
 const c1 = l1 && l1.calc;
-ok(c1 && near(r2(c1.owner_net + c1.owner_insurance + c1.diesel_net + c1.agent_commission), r2(c1.client_account - c1.insurance)), 'الأطراف (مالك صافي + تأمين + ديزل + وكيل) = الفاتورة − قسط التأمين', c1 && [c1.owner_net, c1.owner_insurance, c1.diesel_net, c1.agent_commission]);
+ok(c1 && near(r2(c1.owner_net + c1.owner_insurance + c1.diesel_net + c1.agent_commission + (+c1.insurance_reserved || 0)), r2(c1.client_account)), 'الأطراف (مالك صافي + تأمين مالك + ديزل + وكيل + تأمين محجوز) = T', c1 && [c1.owner_net, c1.owner_insurance, c1.diesel_net, c1.agent_commission]);
 ok(c1 && c1.check === true, 'فحص النقلة (check) لسه مقفول مع تأمين المالك');
 
 // ٤) الأساس 'cargo' = قيمة البضاعة المعلنة
 TS.saveInsurance({ pct: 0.01, base: 'cargo' });
-const s2 = PL.splitPrice(10000, 'single', null, 0, null, { cargoValue: 50000 });
+const s2 = PL.splitPrice(10000, 'single', 8000, 0, null, { cargoValue: 50000 });
 ok(near(s2.owner_insurance, 500), 'cargo: ١٪ على قيمة بضاعة ٥٠٬٠٠٠ = ٥٠٠', s2 && s2.owner_insurance);
 ok(near(s2.owner_net, r2(COST0 - 500)), 'cargo: صافي المالك ' + r2(COST0 - 500) + ' (نصيب العربية − ٥٠٠ تأمين)', s2 && s2.owner_net);
-const s2b = PL.splitPrice(10000, 'single', null, 0, null, {});
+const s2b = PL.splitPrice(10000, 'single', 8000, 0, null, {});
 ok(near(s2b.owner_insurance, 0), 'cargo: من غير قيمة بضاعة مسجلة → صفر (مفيش خصم من الهوا)', s2b && s2b.owner_insurance);
 
 // ٥) مع قسط تأمين على العميل: الأساس 'trip' = الوعاء بعد القسط
 TS.saveInsurance({ pct: 0.01, base: 'trip' });
-const s3 = PL.splitPrice(10000, 'single', null, 2000);
-// الأساس = سعر النقلة (قرار 9:50م) — التأمين مش بيتخصم منه
-const BASE3 = 10000, COST3 = r2(BASE3 - r2(BASE3 * RD.DEFAULT_COMM_PCT)), INS3 = r2(BASE3 * 0.01), NET3 = r2(COST3 - INS3);
-ok(near(s3.base, BASE3) && near(s3.owner_insurance, INS3) && near(s3.owner_net, NET3), 'تأمين عميل ٢٠٠٠: الأساس ' + BASE3 + ' → تأمين مالك ' + INS3 + ' وصافي ' + NET3, s3 && [s3.base, s3.owner_insurance, s3.owner_net]);
+// M-436: نقلات بسعر مالك مسجّل. قسط تأمين ٢٬٠٠٠ مش بيتحمّل من هامش ديزل في نقلة ١٠٬٠٠٠
+  //   (ديزل بيطلع سالب ⇒ NO_DIESEL_MARGIN)، فالنقلة اللي بتشيل القسط ده أكبر: ٦٠٬٠٠٠ بسعر مالك ٤٨٬٠٠٠.
+  TS.saveInsurance({ pct: 0.01, base: 'trip' });
+  const s3 = PL.splitPrice(60000, 'single', 48000, 2000);
+  // الأساس = سعر النقلة (قرار 9:50م) — التأمين مش بيتخصم منه
+  const BASE3 = 60000, INS3 = r2(BASE3 * 0.01);
+  ok(s3 && s3.ok !== false && near(s3.base, BASE3) && near(s3.owner_insurance, INS3),
+     'تأمين عميل ٢٠٠٠: الأساس ' + BASE3 + ' → تأمين مالك ' + INS3, s3 && [s3.base, s3.owner_insurance, s3.owner_net]);
+  // الهوية: صافي المالك + تأمين المالك + ديزل + وكيل + القسط المحجوز = T
+  ok(s3 && s3.ok !== false && near(r2(s3.owner_net + s3.owner_insurance + s3.dizel_take + s3.agent + 2000), r2(s3.client_account || s3.invoice)),
+     'هوية النقلة بقسط تأمين: الأطراف + القسط = T', s3 && [s3.owner_net, s3.owner_insurance, s3.dizel_take, s3.agent, s3.client_account]);
 
 // ٦) حماية: نسبة تأمين أكبر من نصيب العربية بتترفض، مش بتطلع سالب
 TS.saveInsurance({ pct: 0.2, base: 'cargo' });
-const s4 = PL.splitPrice(10000, 'single', null, 0, null, { cargoValue: 100000 });
+const s4 = PL.splitPrice(10000, 'single', 8000, 0, null, { cargoValue: 100000 });
 ok(s4 && s4.ok === false && s4.code === 'OWNER_INSURANCE_OVER_SHARE', 'تأمين مالك أكبر من نصيب العربية → مرفوض بكود واضح', s4 && s4.code);
 
 // ٧) الإعداد في مكانه الصح: pricing.sales_layer، والشاشة بتقراه
