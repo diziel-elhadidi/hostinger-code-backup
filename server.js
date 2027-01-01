@@ -2702,6 +2702,22 @@ async function apiInner(req, res, url) {
     if (!_pl) return send(res, 404, { error: 'الرابط غير صالح أو انتهت صلاحيته' });
     return send(res, 200, _pl);
   }
+  // ERROR-REPORT-ACCEPTS-ANON (١ يناير ٢٠٢٧، أمر main): مُبلّغ أخطاء الواجهة بيتنادى **لما الدخول يفشل**،
+  //   فمستحيل يكون محتاج توكن — وكان بيرجع ٤٠١، يعني كل أخطاء شاشة الدخول والتسجيل بتضيع.
+  //   بيعدّي من غير جلسة، وبحدود صارمة: rate-limit بالـIP · حد لحجم الجسم · تنقية كل حقل بطوله ·
+  //   مفيش أي كتابة على جداول تانية. المستخدم NULL لأنه مش معروف — ومفيش تخمين.
+  if (!u && p[0] === 'client-errors' && req.method === 'POST') {
+    const _ip0 = clientIp(req, 60) || String((req.socket && req.socket.remoteAddress) || '');
+    if (rateHit('clienterr|ip|' + _ip0, 30)) return send(res, 200, { ok: true, throttled: true });
+    let _b0 = null; try { _b0 = await readBody(req, 4000); } catch (e0) { _b0 = null; }
+    const _cut0 = (v, n) => String(v == null ? '' : v).slice(0, n);
+    try {
+      D.db.exec('CREATE TABLE IF NOT EXISTS client_errors (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, username TEXT, kind TEXT, screen TEXT, action TEXT, status INTEGER, message TEXT, ua TEXT, ip TEXT)');
+      D.db.prepare('INSERT INTO client_errors(at,username,kind,screen,action,status,message,ua,ip) VALUES(?,?,?,?,?,?,?,?,?)')
+        .run(new Date().toISOString(), null, _cut0((_b0 && _b0.kind) || 'anon', 20), _cut0(_b0 && _b0.screen, 120), _cut0(_b0 && _b0.action, 160), Number(_b0 && _b0.status) || 0, _cut0(_b0 && _b0.message, 300), _cut0(req.headers['user-agent'], 200), _ip0);
+    } catch (e0) { try { require('./procsafe').note('client_error_anon', e0, { where: 'server.js:client-errors-anon' }); } catch (e2) { } }
+    return send(res, 200, { ok: true });
+  }
   if (!u) { const _e = new HttpErr(401, 'سجّل الدخول'); _e.extra = _hadSess ? { session: 'invalid', reason: sessWhy(_ck0.sid || _ck0.csid), code: 'AUTH_REQUIRED' } : { session: 'none', code: 'AUTH_REQUIRED' }; throw _e; }   // AUTH-GATE-KEYED-ON-MESSAGE: البوابة المركزية بتحمل الكود الثابت — أي طلب من غير جلسة بيوصله، مهما كان المسار
   // بوابة التحقق بخطوتين المبكرة (قرار محمد 2026-12-15): أول بوابة بعد التحقق من الجلسة، قبل أي مسار تاني في السلسلة.
   // مفتاح نجاة: settings.twofa_gate_off = 1 بيوقفها فورًا من غير نشر.
