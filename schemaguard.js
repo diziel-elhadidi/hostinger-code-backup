@@ -12,6 +12,10 @@ const path = require('node:path');
 
 // الجداول الأساسية: لازم تكون موجودة دايمًا، حتى لو مفيش كود لمسها في الملفات المفحوصة
 const CORE = ['operations', 'tasks', 'users', 'trucks', 'parties', 'place_distances', 'drivers', 'offers', 'ledger', 'settings'];
+// GATES-PASSED-NOT-IN-SCHEMA (١ يناير ٢٠٢٧، أمر main): أعمدة إلزامية بتتضاف بالـALTER وقت التشغيل
+// (زي gates_passed/gates_seq في assignmentgates.ensure) فمش مستنتجة من نص SQL. لو ضاعت، الكتابة
+// عليها بتتبلّع في صمت — فبتتسمّى هنا صريح، والفحص بيمسكها. والمصدر القانوني: schema-cols.json.
+const REQUIRED_COLUMNS = { operations: ['gates_passed', 'gates_seq'] };
 const SKIP_DIRS = new Set(['node_modules', 'public', 'backups', '.git', 'test', 'tests', 'uploads', 'data', 'media', 'files']);
 const SQL_WORDS = new Set(['where', 'set', 'values', 'select', 'from', 'and', 'or', 'on', 'null', 'not', 'default',
   'primary', 'key', 'unique', 'table', 'if', 'exists', 'conflict', 'do', 'update', 'insert', 'into', 'returning']);
@@ -93,6 +97,12 @@ function check(db, dir, onlyCritical) {
     const hc = cols(t);
     for (const c of cs) if (!hc.has(c) && !definedC.has(t + '.' + c.toLowerCase())) missing.push(`${t}.${c} — العمود مش موجود`);
   }
+  // أعمدة إلزامية مسمّاة صريح (مش مستنتجة من الكود) — ضياعها بيسكت فبتتحسب هنا
+  for (const t of Object.keys(REQUIRED_COLUMNS)) {
+    if (!have.has(t)) continue;
+    const hc = cols(t);
+    for (const c of REQUIRED_COLUMNS[t]) if (!hc.has(c)) missing.push(`${t}.${c} — العمود مش موجود (إلزامي: GATES-PASSED-NOT-IN-SCHEMA)`);
+  }
   return missing;
 }
 
@@ -123,7 +133,7 @@ function checkAtBoot(db, dir) {
   return missing;
 }
 
-module.exports = { check, checkAtBoot, scan, CORE };
+module.exports = { check, checkAtBoot, scan, CORE, REQUIRED_COLUMNS };
 
 const IS_MAIN = (require.main === module) || (process.argv[1] && path.resolve(process.argv[1]) === __filename);
 if (IS_MAIN) {

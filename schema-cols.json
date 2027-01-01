@@ -23606,6 +23606,20 @@
    {
     "name": "trailer_plate",
     "type": "TEXT"
+   },
+   {
+    "name": "gates_passed",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "gates_seq",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "owner_accounts": [
