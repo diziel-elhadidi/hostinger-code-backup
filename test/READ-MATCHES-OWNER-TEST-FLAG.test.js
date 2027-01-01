@@ -63,5 +63,17 @@ const BODY = {
   const g4 = await H.call('GET', '/api/portal/requests/ORD-LEGACY-T1', { cookie: ckOth });
   H.ok('٨) الضابط: حساب تاني على نفس الصف ⇒ مش ٢٠٠', g4.status !== 200, g4.status);
 
+  // ---------- ٩) حقن SQL عبر كود الطرف: النص بيتبني بالسلاسل ⇒ لازم يكون مُهرَّب ----------
+  // كود الطرف بييجي من الجلسة (users.party) مش من المستخدم، بس ده مش مبرر: بنحاول نحقن
+  // عبر قيمة الطرف نفسها ونشوف لو الفلتر بيسمح بصف مش بتاعه.
+  const EVIL = "P-EVIL' OR '1'='1";
+  ins('parties', { code: 'P-VICTIM', name: 'ضحية', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد' });
+  ins('offers', { code: 'ORD-VICTIM-1', client: 'P-VICTIM', status: 'جديد', date: '2027-01-01', is_test: 1 });
+  const uEvil = H.user('ot.evil', 'portal', { party: EVIL, perms: JSON.stringify({ request: true, accounts: true, owner: true }) });
+  const ckEvil = H.sess(uEvil);
+  D.bump();
+  const g5 = await H.call('GET', '/api/portal/requests/ORD-VICTIM-1', { cookie: ckEvil });
+  H.ok('٩) حقن عبر كود الطرف: صف مش بتاعه ⇒ مش ٢٠٠ (الفلتر مُهرَّب)', g5.status !== 200, g5.status + ' ' + String(g5.body).slice(0, 100));
+
   H.done(null, { pass: H.T.pass, fail: H.T.fail.length });
 })();
