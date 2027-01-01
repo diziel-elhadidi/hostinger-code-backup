@@ -2514,6 +2514,15 @@ async function apiInner(req, res, url) {
       if (otpVerified && u.role === 'applicant' && !u.email_verified) { try { D.db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(u.id); D.audit(u.username, 'signup_email_verified', 'users', u.username); } catch (e) {} }   // كود التسجيل الذي تأكد فعلًا = الإيميل متحقق
     }
     if (otpVerified && b.remember && !trustCk) trustCk = OTPm.trustIssue(u, SECURE);
+    // UJ-CLIENT-01 (١ يناير ٢٠٢٧، قرار محمد «موافق» ٢:٢٤ص): **مفيش جلسة لحساب عميل لسه ما أكّدش إيميله.**
+    //   كان الدخول بكلمة السر بيدّي جلسة كاملة + refresh_token لحساب email_verified=0، رغم إن رد التسجيل نفسه
+    //   بيقول «لا جلسة قبل تأكيد الكود» — يعني بوابة تأكيد البريد كانت بتتخطى بالدخول بكلمة السر.
+    //   الطريق البديل موجود: POST /api/auth/otp/send شغال من غير جلسة (زرار «ابعت الكود تاني» على شاشة الدخول).
+    //   الموظف/الشريك والأدوار التانية مش داخلة في القاعدة (portal/applicant بس)، والمالك مستثنى.
+    if (!otpVerified && !_loginCodeExempt && String(u.email || '').trim() && !u.email_verified && (u.role === 'portal' || u.role === 'applicant') && !_isOwner) {   // الإعفاء المسجّل على الحساب (login_code_exempt) بيحترم — قرار أدمن صريح
+      try { D.audit(u.username, 'login_blocked_email_unverified', 'users', u.username, { role: u.role }); } catch (e) { }
+      return sendL(403, { error: 'لازم تأكّد بريدك الأول. اضغط «ابعت كود التحقق» على شاشة الدخول، وبعد ما تكتب الكود الحساب هيتفتح.', need_email_otp: true, resend_available: true });
+    }
     if (EX.FEATURES.twofa && !u.totp_enabled) require('./otp').graceOf(u.id);   // بداية مهلة الـ7 أيام للموظف
     fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'password', otp_verified: !!otpVerified });   // 2026-12-15: نجاح = تصفير عدّاد الـIP أيضًا (كان يُصفَّر للمستخدم فقط)
     // adminwatch (2026-12-11): مراقبة حساب الطوارئ — إن لم يوجد الملف أو رمى استثناء، يكمل الدخول ويُسجل الخطأ مرة واحدة في اللوج
