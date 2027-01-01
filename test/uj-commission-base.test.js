@@ -28,15 +28,19 @@ const PL = require(path.join(ROOT, 'pricelayer'));
 const r = PL.ratesFor('single');
 const CLIENT = 100000, SUPPLIER = 80000, FEE = 250;
 
+// PRICE-NO-OWNER-COST-BLOCKS (١ يناير ٢٠٢٧، «موافق») + OWNER_PRICE_MISSING: من غير سعر مالك مفيش توزيع
+//   خالص على M-436 (B = سعر المالك ÷ ٠٫٨٠، فمن غيره مفيش B ولا عمولة). التيست القديم كان بيحسب ٨٪ × سعر العميل.
 const oldWay = PL.splitPrice(CLIENT, 'single', null, 0, null, { commissionBase: 'client' });
-ok(oldWay.commission_amt === +(CLIENT * r.comm_pct).toFixed(2), '(أ) من غير سعر مورد: العمولة = السعر × النسبة', oldWay.commission_amt);
-ok(oldWay.commission_amt === 8000, '(أ) عمولة القاعدة ٨٪ من ١٠٠٬٠٠٠ = ٨٬٠٠٠', oldWay.commission_amt);
+ok(oldWay.ok === false && oldWay.code === 'OWNER_COST_MISSING', '(أ) من غير سعر مالك: رفض صريح OWNER_COST_MISSING — مفيش عمولة محسوبة', { ok: oldWay.ok, code: oldWay.code });
+ok(oldWay.commission_amt === undefined && oldWay.admin === undefined, '(أ) ومفيش رقم عمولة مخترع (مش ٨٬٠٠٠)', oldWay.commission_amt);
 
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الافتراضي بقى أساس «سعر المورد». الفحوص القديمة تحت بتقيس
 // قاعدة «سعر العميل» صراحةً، والفحص الجديد بيقيس أساس سعر المورد.
 const newWay = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { passThrough: FEE, commissionBase: 'client' });
 ok(newWay.commission_amt === +(CLIENT * r.comm_pct).toFixed(2), '(ب) مع سعر مورد: العمولة لسه = السعر × النسبة (نموذج برود)', newWay.commission_amt);
-ok(newWay.commission_amt === oldWay.commission_amt, '(ب) سعر المورد مابيغيّرش العمولة — رجوع 94c5820', { old: oldWay.commission_amt, new: newWay.commission_amt });
+// M-436: العمولة بقت ٨٪ × B (B = المالك ÷ ٠٫٨٠) + فرق الوكيل − نصيبها من الفصال ⇒ سعر المالك **بيغيّرها**.
+//   القديم (٨٪ × سعر العميل مهما كان المورد) اتلغى بقرار محمد «ناخد نسبتنا على المدفوع».
+ok(newWay.commission_amt === +(CLIENT * r.comm_pct).toFixed(2) && +(SUPPLIER * r.comm_pct).toFixed(2) !== newWay.commission_amt, '(ب) العمولة = ٨٪ × B ١٠٠٬٠٠٠ = ٨٬٠٠٠ (B من سعر المالك) — مش ٨٪ × سعر المورد', { comm: newWay.commission_amt, wrong: +(SUPPLIER * r.comm_pct).toFixed(2) });
 ok(newWay.commission_amt !== +(SUPPLIER * r.comm_pct).toFixed(2), '(ب) العمولة مش ٤٬٠٠٠ (٥٪ من المورد) — القسمة القديمة اتلغت', newWay.commission_amt);
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 281954815): الأساس بقى إعداد، فـcomm_base بقى يعبّر عن الوعاء اللي العمولة
 // اتحسبت عليه فعلاً — الافتراضي سعر العميل (صفر تغيير في العمولة نفسها). سعر المورد بيتسجل لما الأساس يبقى «سعر المورد».
@@ -46,9 +50,10 @@ ok(supBasis.commission_amt === +(CLIENT * 0.08).toFixed(2), '(ب) عمولة ا�
 
 ok(newWay.pass_through === FEE, '(ج) الرسم المار متسجل', newWay.pass_through);
 ok(newWay.admin === +(CLIENT * r.admin_pct).toFixed(2), '(ج) الإداري على السعر الكامل', newWay.admin);
-ok(newWay.agent === +(CLIENT * r.agent_pct).toFixed(2), '(ج) الوكيل على السعر الكامل', newWay.agent);
+// M-436: الوكيل = النسبة × **سعر المالك** (٢٪ × ٨٠٬٠٠٠ = ١٬٦٠٠) مش × سعر العميل (كان ٢٬٠٠٠).
+ok(newWay.agent === +(SUPPLIER * r.agent_pct).toFixed(2), '(ج) الوكيل ٢٪ × سعر المالك ٨٠٬٠٠٠ = ١٬٦٠٠', newWay.agent);
 const noCost = PL.splitPrice(CLIENT, 'single', null, 0, null, { passThrough: FEE, commissionBase: 'client' });
-ok(noCost.commission_amt === +(CLIENT * r.comm_pct).toFixed(2), '(ج) من غير سعر مورد: الرسم المار مابيغيّرش العمولة', noCost.commission_amt);
+ok(noCost.ok === false && noCost.code === 'OWNER_COST_MISSING', '(ج) من غير سعر مالك: رفض صريح حتى مع رسم مار — مفيش عمولة تتأثر أصلاً', { ok: noCost.ok, code: noCost.code });
 ok(Math.abs(+(FEE * 0.08).toFixed(2) - 20) < 0.01, '(ج) الرسم 250 لو كان داخل القاعدة كان هيزوّد عمولة ٢٠', +(FEE * 0.08).toFixed(2));
 
 const M = require(path.join(ROOT, 'meta'));
