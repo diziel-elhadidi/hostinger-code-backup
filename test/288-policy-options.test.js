@@ -50,7 +50,13 @@ for (const file of ['public/app.js']) {
   const s = fs.readFileSync(path.join(ROOT, file), 'utf8');
   ok(s.indexOf("const PAPERS_PAPER = 'ورقية من العميل — توصيلها بعمولة'") > 0, file + ': اختيار الورقية بعمولة موجود');
   ok(s.indexOf("PAPERS_WA = 'تسليم واتساب'") > 0 && s.indexOf("PAPERS_ESIGN = 'توقيع إلكتروني مجاني'") > 0, file + ': اختيار واتساب والتوقيع الإلكتروني');
-  ok(s.indexOf("sel([PAPERS_PAPER, PAPERS_WA, PAPERS_ESIGN]") > 0, file + ': القائمة بتتعرض بتلات اختيارات');
+  // 288-BEHAVIOUR (١ يناير ٢٠٢٧): كان بيدوّر على ليترال `sel([PAPERS_PAPER…` — وده بيتكسر بأي تغيير
+  //   في الشكل (بقى `selTr`)، من غير ما يقيس حاجة. بقى بياخد **قيم الشاشة من الكود** ويقارنها
+  //   بقايمة poldeliv المعتمدة: نفس التلاتة ونفس الترتيب.
+  { const mm = s.match(/const (PAPERS_PAPER = '[^']+'), (PAPERS_WA = '[^']+'), (PAPERS_ESIGN = '[^']+');/);
+    const shown = mm ? [mm[1], mm[2], mm[3]].map((x) => x.slice(x.indexOf("'") + 1, x.lastIndexOf("'"))) : [];
+    ok(shown.length === 3 && shown.join('|') === PD.VALUES.join('|'), file + ': قايمة الشاشة = قيم poldeliv بالترتيب', shown);
+    ok(/selTr\(\[PAPERS_PAPER, PAPERS_WA, PAPERS_ESIGN\]|sel\(\[PAPERS_PAPER, PAPERS_WA, PAPERS_ESIGN\]/.test(s), file + ': القايمة بترسم بيكر بالثلاثة'); }
   ok(s.indexOf('17. البوليصة') > 0, file + ': عنوان البند بقى «البوليصة» بدل «أوراق التفريغ»');
   ok(s.indexOf('البوليصة: إزاي تتسلم؟') > 0, file + ': السؤال على الشاشة «البوليصة: إزاي تتسلم؟»');
   ok(s.indexOf('أوراق التفريغ: ورق أم واتساب وتوقيع إلكتروني؟') < 0, file + ': السؤال القديم اتشال');
