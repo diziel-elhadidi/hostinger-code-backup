@@ -153,7 +153,10 @@ const DEFAULT_LISTS = {
     'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: false },
     'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true , is_boxed: false },
     'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 0, needs_confirm: true , is_boxed: false },
-    'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: null }
+    'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: null },
+    // TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧: «جرار يفضل»): نفس عيلة التريلا — ٥ محاور، ٤٧ طن إجمالي،
+    // ١٦ طن فارغ ⇒ حمولة ٣٠ في truckcap. الأرقام محتاجة مراجعة محمد زي باقي الأنواع المعلّمة needs_confirm.
+    'جرار': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: null }
   },   // 2026-12-15 (قرار محمد): فرداني ورأس وديل على نفس القائمة — لا قائمة أنواع موازية
   brands: ['مرسيدس','فولفو','سكانيا','مان','إيفيكو','داف','رينو','إيسوزو','هينو','ميتسوبيشي','فورد','ماك','أخرى'],
   license_classes: ['خاصة','مهنية ثالثة','مهنية ثانية','مهنية أولى'],

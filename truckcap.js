@@ -6,7 +6,8 @@
 // typecode.js بيحوّل أي صيغة (تسمية القايمة · مرادف قديم زي «تريلا»/«ترلة» · كود) لكود واحد.
 // الأرقام زي ما هي بالظبط — والأرقام القديمة بتتحقق منها test/uj-typecode.test.js للمطابقة.
 const TC = require('./typecode');
-const TON_BY_CODE = { jumbo: 8, trailer: 30, curtain: 30, box: 30, flatbed: 30, tipper: 30, reefer: 30, container: 30, lowbed: 30, tanker: 30, carcarrier: 30, pickup: 5 };
+// jarar (جرار) = 30 طن — TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧): افتراضي من main زي عيلة التريلا، ومحمد يراجعه.
+const TON_BY_CODE = { jumbo: 8, trailer: 30, curtain: 30, box: 30, flatbed: 30, tipper: 30, reefer: 30, container: 30, lowbed: 30, tanker: 30, carcarrier: 30, pickup: 5, jarar: 30 };
 const INDIVIDUAL_TON = { 2: 25, 3: 33 };
 const UNPRICED_CODES = ['head', 'quarter', 'crane', 'other'];
 const PAYLOAD_TON = { 'جامبو': 8, 'تريلا': 30, 'ترلة': 30, 'دينا': 5 };   // للتوافق مع اللي بيستوردها

@@ -23,6 +23,8 @@ const LABELS = {
   other: 'أخرى',
   trailer: 'تريلا',   // نوع الجسم مش مسجّل — مفيش تحويل لتخمين
   pickup: 'دينا',
+  jarar: 'جرار',   // TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧: «جرار يفضل»): كان في إعدادات برود
+                   // من غير كود، فـcodeOf كان بيرجّع null والتسعير يرفضه ٤٠٠. بقى كود معروف.
 };
 const ALIASES = {
   'ترلة': 'trailer', 'دينا': 'pickup', 'دينه': 'pickup', 'تريلا': 'trailer', 'تريلا ستارة': 'curtain', 'ستارة': 'curtain',
@@ -32,6 +34,7 @@ const ALIASES = {
   'تريلا صهريج': 'tanker', 'صهريج': 'tanker', 'تريلا سيارات (ناقلة)': 'carcarrier', 'ناقلة سيارات': 'carcarrier',
   'نقل ربع': 'quarter', 'جامبو': 'jumbo', 'فرداني': 'single', 'رأس': 'head', 'ديل': 'daycab',
   'ونش / رافعة': 'crane', 'ونش': 'crane', 'أخرى': 'other', 'اخري': 'other',
+  'جرار': 'jarar', 'جرار (فرداني + مقطورة)': 'jarar',
 };
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').toLowerCase();
 
