@@ -67,6 +67,10 @@ function fixture() {
   ins('places', { code: 'PL-3', name: 'طنطا', kind: 'تنزيل', active: 1, lat: 30.78, lng: 31.0 });
   // العربية: مالك + مورد + مقطورة
   ins('trucks', { code: 'TK-1', type: 'تريلا', supplier: 'SP-1', owner1: 'OW-1', status: 'متاحة', approval: 'معتمد', head_plate: 'ط ب ج 1234', head_exp: future, insurance_exp: future, tons: 40 });
+  // TRAILER-UNIT (قرار محمد ٢٩ ديسمبر — truckunit.checkTruck): التريلا/الجرار مابيتشغلوش من غير مقطورة مربوطة بنوع.
+  // الفيكستشر كان بيقول «+ مقطورة» في التعليق ومكانش بيعملها، فكل فتح نقلة كان بيرجع 400 NO_TRAILER.
+  ins('trailers', { code: 'TL-1', plate: 'ط ب ج 1234', type: 'تريلا', truck: 'TK-1', supplier: 'SP-1', owner: 'OW-1', status: 'متاحة', approval: 'معتمد', tons: 40 });
+  D.db.prepare("UPDATE trucks SET trailer='TL-1' WHERE code='TK-1'").run();
 
 // 2026-12-22: بعد DOCSCORE-ENFORCE أي نقلة على عربية < 70٪ بتترفض — الفيكستشر بيحدد النسبة عشان يقيس اللي هو عايزه، مش البوابة
 console.log('DOCSCORE', require('./_doctruck').seedDocumentedTruck(D, 'TK-1') + '%');  // السواق: رخصة سارية + رقم قومي سليم + صورة وش معتمدة (بوابة الإسناد assigngate)

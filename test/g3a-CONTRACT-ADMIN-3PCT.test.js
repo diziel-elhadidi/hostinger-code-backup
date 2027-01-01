@@ -18,12 +18,14 @@ if (c && c.ok) {
   ok('الفاتورة = سعر العميل + الإداري (فوقه)', Math.abs(+c.invoice - (P + 300)) < 0.01, c.invoice);
   // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد): العربية بتاخد سعرها بالظبط — مفيش خصم عمولة من ميزانية الناقل.
 // في العقد: الميزانية = رقم العقد + الإداري − الوكيل = ١٠٬١٠٠ (العمولة مش بتتخصم من الناقل).
-ok('ميزانية الناقل في العقد = رقم العقد + الإداري − الوكيل (مفيش خصم عمولة)', +c.cost_budget === 10100, { cost_budget: c.cost_budget, cost: COST });
+// ١ يناير ٢٠٢٧ (الموديل المعتمد): نصيب العربية = ٨٠٪ × الناولون. سعر المورد المسجّل (٧٬٠٠٠) بيان مرجعي
+// مش مبلغ الصرف — moneyrule: «المالك = نسبة المالك × الناولون».
+ok('ميزانية الناقل في العقد = ٨٠٪ × الناولون = ٨٬٠٠٠', +c.cost_budget === 8000, { cost_budget: c.cost_budget, cost: COST });
 }
 const s = PL.splitPrice(P, 'single', COST);
 if (s && s.ok) {
   ok('نقلة فردية: الإداري فوق السعر كمان', Math.abs(+s.admin - 300) < 0.01, s.admin);
-  ok('نقلة فردية: ميزانية الناقل = سعر المورد بالظبط (مفيش خصم عمولة)', +s.cost_budget === COST, { cost_budget: s.cost_budget, cost: COST });
+  ok('نقلة فردية: ميزانية الناقل = ٨٠٪ × الناولون = ٨٬٠٠٠', +s.cost_budget === 8000, { cost_budget: s.cost_budget, cost: COST });
 }
 console.log('g3a-CONTRACT-ADMIN-3PCT: ' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

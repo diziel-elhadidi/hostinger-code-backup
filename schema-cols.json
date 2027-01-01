@@ -4059,6 +4059,34 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "ledger_code",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "voided_at",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "voided_by",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "void_reason",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "bol_signatures": [
@@ -18201,6 +18229,13 @@
    },
    {
     "name": "idem_key",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "ledger_code",
     "type": "TEXT",
     "notnull": 0,
     "dflt": null,

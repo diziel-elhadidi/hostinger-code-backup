@@ -179,11 +179,24 @@ function voidNote(code, input, u) {
   if (v.status === 'ملغاة') throw bad('الإيصال ملغى بالفعل');
   const reason = String((input && (input.reason || input.note)) || '').trim().slice(0, 300);
   if (reason.length < 3) throw bad('اكتب سبب الإلغاء');
+  // ١ يناير ٢٠٢٧ (قرار main): الإيصال مربوط بحركة تحصيل واحدة — إلغاء الإيصال لازم يلغي التحصيل نفسه.
+  //   قبل كده التحصيل كان بيفضل حي: إيصال ملغى في إيد العميل وفلوس لسه محسوبة في الكشف والدفتر.
+  //   نفس نمط إلغاء إيصال الدفع (paymentreceipts.voidReceipt) وإلغاء دفعة الفاتورة (invoices.js).
+  const lc = String(v.ledger_code || '').trim();
+  if (!lc) throw bad('الإيصال مش مربوط بحركة تحصيل — راجع الدفتر قبل الإلغاء');
+  let ledgerOut = null;
   D.tx(() => {
+    const l = D.db.prepare("SELECT code, COALESCE(void,'') AS v FROM ledger WHERE code=?").get(lc);
+    if (!l) throw bad('حركة التحصيل (' + lc + ') مش موجودة في الدفتر — الإلغاء اتوقف عشان الكشف والدفتر يفضلوا متطابقين');
+    const already = String(l.v).trim() === 'نعم';
+    if (!already) D.db.prepare("UPDATE ledger SET void='نعم', notes=COALESCE(notes,'')||' — ملغى: '||? WHERE code=?").run(reason, lc);
+    ledgerOut = { code: lc, already_void: already };
     D.db.prepare("UPDATE deposit_receipts SET status='ملغاة', void_reason=?, void_by=?, void_at=? WHERE code=?").run(reason, WHO(u), D.now(), String(code));
-    D.audit(WHO(u), 'deposit_receipt_void', 'deposit_receipts', String(code), { reason, amount: v.amount });
+    D.audit(WHO(u), 'deposit_receipt_void', 'deposit_receipts', String(code), { reason, amount: v.amount, ledger: lc, ledger_void: !already });
   });
-  return view(code);
+  // القيد بقى ملغي — كاش الكومبيوت يتبدّل عشان كشف الحساب مايفضلش يعرض التحصيل الملغي
+  try { D.bump(); } catch (e) { try { require('./procsafe').note('bump_failed', e, { where: 'depositreceipts.js:voidNote' }); } catch (x) { console.error('depositreceipts: D.bump() فشل بعد الإلغاء — الكشف ممكن يفضل قديم: ' + ((e && e.message) || e)); } }
+  return Object.assign(view(code) || {}, { ledger: ledgerOut });
 }
 
 const READ = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr', 'reviewer', 'operations', 'ops_mgr', 'sales'];

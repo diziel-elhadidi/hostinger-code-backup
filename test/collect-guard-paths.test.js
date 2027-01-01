@@ -94,7 +94,7 @@ function mkUser(name, role, party) {
   require('../compute').computeAll();
 
   // (١) حفظ عرض من الستاف
-  const a = await call('cg_admin', 'POST', 'offers', { client: s.client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 5, truck_type: 'جامبو', deliver_by: '2027-06-30', cargo: 'بضاعة', weigh_tol: 0.003, unit: 'طن', calc: 'بالنقلة (مبلغ مقطوع)', __p: 'offers' });
+  const a = await call('cg_admin', 'POST', 'offers', { client: s.client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 5, truck_type: 'جامبو', deliver_by: '2027-06-30', cargo: 'بضاعة', weigh_tol: 0.003, unit: 'عربية', calc: 'بالنقلة (مبلغ مقطوع)', __p: 'offers' });
   H.ok('مسار حفظ العرض بيتنادى عليه الحارس', a.text.includes(SENTINEL), JSON.stringify({ s: a.status, t: a.text.slice(0, 160) }));
 
   // (٢) فتح نقلة على عرض

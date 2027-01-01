@@ -34,7 +34,6 @@ const countCalls = (name, skipFile) => {
 
 const KNOWN = [
   ['closeguard.js', 'canClose'],
-  ['drvgate.js', 'logStart'],
   ['geo-guard.js', 'setAllow'],
   ['paygate.js', 'requiredDeposit']
 ];

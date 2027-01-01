@@ -514,7 +514,7 @@ async function route(ctx) {
           const _dup = D.db.prepare('SELECT username FROM users WHERE lower(email)=? AND id<>?').get(_em, u.id);
           if (_dup) throw bad('الإيميل ' + _em + ' مستخدم على حساب تاني (' + (_dup.username || '—') + ') — استخدم إيميل مختلف.');
           const _dupS = D.db.prepare('SELECT id FROM signups WHERE lower(email)=? AND id<>?').get(_em, s.id);
-          if (_dupS) throw bad('الإيميل ده مقدم بيه طلب تسجيل تاني — استخدم إيميل مختلف.');
+          if (_dupS) throw bad('هذا البريد مقدم به طلب تسجيل آخر — استخدم بريدًا مختلفًا.');
           set.email = _em;
         } else set.email = null;
       }

@@ -477,6 +477,14 @@ function bindSaveCal() {
 
 boot();
 </script>
+<script>
+/* UI-323: الحاسبة بتقرا ?from & ?to من الرئيسية — التقدير السريع بيكمّل الخانات بدل ما الزائر يعيد الكتابة */
+(function(){try{var u=new URLSearchParams(location.search);var f=u.get('from'),t=u.get('to');
+var a=document.getElementById('q-from'),b=document.getElementById('q-to');
+if(f&&a&&!a.value)a.value=f; if(t&&b&&!b.value)b.value=t;
+if((f||t)&&window.CFG){var g=document.getElementById('q-go')||document.querySelector('button[type=submit],#calc');
+if(g&&g.click)g.click();}}catch(e){}})(); /* qe_prefill */
+</script>
 </body>
 </html>
 <script src="pricing-limits-card.js" defer></script>

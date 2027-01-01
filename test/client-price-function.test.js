@@ -32,7 +32,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const D = require(path.join(ROOT, 'db'));
 const CP = require(path.join(ROOT, 'clientprice'));
 
-const REF = { qty: 30, s_rate: 1600, road: 500, detention: 0, insurance: 1500, commission_pct: 0.20, admin_pct: 0.03, vat_rate: 0.14 };
+const REF = { qty: 30, s_rate: 1600, road: 500, detention: 0, insurance: 1500, commission_pct: 0.08, admin_pct: 0.03, vat_rate: 0.14 };   // ٨٪ = نسبة ديزل الإعدادات (٥٪ صافي + ٣٪ إداري) — الموديل المعتمد ١ يناير ٢٠٢٧
 
 // ---------------------------------------------------------------------------
 // ١) المعادلة على النقلة المرجعية — قراراته: مالك بسعر المورد · تأمين مدفون · ضريبة زي الكود
@@ -174,7 +174,7 @@ ok(!!aud && aud.user === 'owner' && /admin_pct|road/.test(String(aud.detail)), '
 // ١١) المحوّل من نقلة محسوبة — قياس الفرق مع المسار الحالي قبل أي ربط
 // ---------------------------------------------------------------------------
 const EQOP2 = 'CP-ADAPT-1';
-try { D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,c_overnight,c_road,commission_pct,ins_price,c_vat,c_class,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)').run(EQOP2, 'تم التسليم', '2026-12-28', 2000, 1600, 30, 'جنيه', 'جنيه', 'بالطن', 30, 1000, 500, 0.20, 1500, 'نعم', 'مقاول'); } catch (e) { console.log('  (إدخال نقلة المحوّل: ' + e.message + ')'); }
+try { D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,c_overnight,c_road,commission_pct,ins_price,c_vat,c_class,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)').run(EQOP2, 'تم التسليم', '2026-12-28', 2000, 1600, 30, 'جنيه', 'جنيه', 'بالطن', 30, 1000, 500, 0.08, 1500, 'نعم', 'مقاول'); } catch (e) { console.log('  (إدخال نقلة المحوّل: ' + e.message + ')'); }
 try { D.bump(); } catch (e) { /* لا */ }
 const C2 = require(path.join(ROOT, 'compute')).computeAll(); const ao = C2.maps.ops.get(EQOP2);
 ok(!!ao, '(١١) نقلة المحوّل اتحسبت');
@@ -199,7 +199,7 @@ if (ao) {
 // ---------------------------------------------------------------------------
 const BEAROP = 'CP-BEAR-1';
 try { D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,c_road,commission_pct,ins_price,c_vat,c_class,is_test,loading_fee,unloading_fee,loading_detention,unloading_detention,component_bearers) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-  .run(BEAROP, 'تم التسليم', '2026-12-28', 2000, 1600, 30, 'جنيه', 'جنيه', 'بالطن', 30, 500, 0.20, 1500, 'نعم', 'مقاول', 0, 300, 200, 100, 50, JSON.stringify({ loading_fee: 'client', unloading_fee: 'owner', loading_detention: 'dizel', unloading_detention: 'owner' })); } catch (e) { console.log('  (إدخال نقلة المكوّنات: ' + e.message + ')'); }
+  .run(BEAROP, 'تم التسليم', '2026-12-28', 2000, 1600, 30, 'جنيه', 'جنيه', 'بالطن', 30, 500, 0.08, 1500, 'نعم', 'مقاول', 0, 300, 200, 100, 50, JSON.stringify({ loading_fee: 'client', unloading_fee: 'owner', loading_detention: 'dizel', unloading_detention: 'owner' })); } catch (e) { console.log('  (إدخال نقلة المكوّنات: ' + e.message + ')'); }
 try { D.bump(); } catch (e) { /* لا */ }   // الإدخال مباشر في القاعدة — لازم نبلّغ الكومبيوت إن في تغيير
 const C3 = require(path.join(ROOT, 'compute')).computeAll(); const bo = C3.maps.ops.get(BEAROP);
 ok(!!bo, '(١٢) نقلة المكوّنات اتحسبت');

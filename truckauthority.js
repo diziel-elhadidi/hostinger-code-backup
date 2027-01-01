@@ -235,7 +235,7 @@ function gateFor(u, truck) {
     // السند القانوني للمالك نفسه؛ العضو بيعقد باسمه بس لو المالك فوّضه «إدارة العربية كاملة».
     let _member = false;
     try { _member = (JSON.parse((u && u.perms) || '{}') || {}).member === true; } catch (e) { _member = false; }
-    const t = pc0 ? D.db.prepare('SELECT owner1, owner2 FROM trucks WHERE UPPER(code)=?').get(U(tr)) : null;
+    const t = pc0 ? D.db.prepare('SELECT COALESCE(supplier,owner1) AS owner1, owner2 FROM trucks WHERE UPPER(code)=?').get(U(tr)) : null;   // OWNER-ONE-FIELD: العمود الأساسي
     if (!_member && t && [t.owner1, t.owner2].map((x) => String(x || '')).indexOf(pc0) >= 0) return { ok: true, why: 'owner' };
     if (_member) {
       let _ok = false;

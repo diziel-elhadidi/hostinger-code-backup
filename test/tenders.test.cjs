@@ -8,7 +8,10 @@ process.env.DATA_DIR = process.env.DATA_DIR || ('/dev/shm/tenders-test-' + proce
 try { fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); } catch (e) { }
 fs.mkdirSync(process.env.DATA_DIR, { recursive: true });
 const egPath = require.resolve('../envguard');
-require.cache[egPath] = { id: egPath, filename: egPath, loaded: true, exports: { assertBoot: () => ({ ok: true }), copyCheck: () => true, check: () => ({ ok: true }) }, children: [], paths: [] };
+// ١ يناير ٢٠٢٧: الـmock كان ناقص دوال الحارس (drillActive · isDrillDir · envOfPath · envOfCode · stampOf
+//   · testAllowOn · assertNotProdWrite) — وdb.js بيسأل عليها قبل ما يكتب. النتيجة كانت إن `parties`
+//   بتترجع كود من غير ما الصف يتكتب، فالتحويل بيقع بـ«العميل المسجّل مش موجود في الأطراف».
+require.cache[egPath] = { id: egPath, filename: egPath, loaded: true, children: [], paths: [], exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => ({ ok: true }), assertNotProdWrite: () => { }, drillActive: () => true, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', copyCheck: () => true, check: () => ({ ok: true }) } };
 const D = require('../db');
 const M = require('../meta');
 const T = require('../tenders');

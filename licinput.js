@@ -114,7 +114,7 @@ async function route(ctx) {
     if (ENTER_ROLES.indexOf(role) < 0 && role !== 'reviewer') throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const DG = require('./docsgate');
     const dm = DG.loadAll();
-    const rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.license_exp, t.license_approved_at, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0").all();
+    const rows = D.db.prepare("SELECT t.code, t.head_plate, COALESCE(t.supplier,t.owner1) AS owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.license_exp, t.license_approved_at, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0").all();
     const pn = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) pn.set(String(x.code), x.name || ''); } catch (e) { }
     const out = [];

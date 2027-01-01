@@ -96,7 +96,7 @@
           h('td', { class: 'n' }, fmtD(x.delivered)), h('td', { class: 'n' }, x.days == null ? '—' : x.days),
           h('td', { class: 'n' }, money(x.due)), h('td', { class: 'n' }, money(x.collected)), h('td', { class: 'n', style: x.left > 0 ? 'color:#b3261e;font-weight:700' : '' }, money(x.left)),
           h('td', {}, x.no_due ? h('span', { class: 'col-badge' }, 'بلا ميعاد صرف') : h('span', { class: 'col-badge ok' }, 'فاتورة صادرة')));
-      })), h('p', { class: 'muted', style: 'margin-top:8px' }, 'متبقّي = مستحق − محصّل من العميل. ده مش مدفوع للمورد — مدفوعات المورد بتظهر في التسوية.'), o.rows.length ? null : h('div', { class: 'muted' }, 'مفيش نقلات منفذة في الفترة دي.')));
+      })), h('p', { class: 'muted', style: 'margin-top:8px' }, 'متبقّي = مستحق − محصّل من العميل. ده مش مدفوع للمالك — مدفوعات المالك بتظهر في التسوية.'), o.rows.length ? null : h('div', { class: 'muted' }, 'مفيش نقلات منفذة في الفترة دي.')));
   }
 
   async function stopTab(body, main) {

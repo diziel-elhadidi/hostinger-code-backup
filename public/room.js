@@ -125,7 +125,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       items.push({ n: S.err.reg ? '—' : 0, title: 'أجهزة مستنية موافقة', sub: S.err.reg ? cant('reg', 'الأجهزة') : 'كل الأجهزة التي تدخل حسابك معتمدة', btn: 'أجهزتي', href: '/staff/#/sessions' });
     }
     items.push({
-      n: S.err.pills ? '—' : (pills.quotes || 0), title: 'عروض أسعار مستنية رد الموردين',
+      n: S.err.pills ? '—' : (pills.quotes || 0), title: 'عروض أسعار مستنية رد المالكين',
       sub: S.err.pills ? cant('pills', 'العروض') : ((pills.quotes || 0) ? 'افتح المقارنة واختار' : 'لا عروض منتظرة'),
       btn: (pills.quotes || 0) ? 'افتح المقارنة' : 'تمام', href: '/staff/#/quotes',
     });

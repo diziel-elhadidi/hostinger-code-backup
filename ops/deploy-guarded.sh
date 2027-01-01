@@ -9,6 +9,10 @@ BASE=${1:?BASE_COMMIT}
 WAIT=${2:-30}
 TREE=/home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs
 LOG=${DEPLOY_LOG:-/home/u203575446/private-backups-diziel/deploy.log}
+# 2026-01-01 (UJ-IT-7 · DEPLOY-NO-LOCK): قفل نشر واحد. رفعتين متزامنتين على نفس الشجرة وقّعوا الموقع ٥٠٣.
+# بيتاخد هنا — قبل بوابة الأمر وقبل أي لمس للشجرة — وبيتمسك لحد خروج العملية.
+. "$(dirname "$0")/deploy-lock.sh"
+if ! deploy_lock_acquire; then exit 9; fi
 # 2026-12-23 (أمر-٢٣٤): أي محاولة فتح البوابة بمتغيّر بيئة تترفض **قبل أي حاجة تانية** — حتى قبل بوابة رقم الأمر.
 # السبب: GATE_PASSED كان بيفتح النشر لأي حد يصدّره. كل متغيّر بيغيّر نتيجة البوابة مرفوض بالاسم.
 for _v in GATE_PASSED GATE_ALLOW_PARTIAL GATE_PROOF_FILE GATE_SKIP GATE_BYPASS GATE_SKIP_TESTS SKIP_GATE SKIP_TESTS TEST_GATE_SKIP; do

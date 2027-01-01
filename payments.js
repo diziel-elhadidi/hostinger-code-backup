@@ -40,6 +40,23 @@ module.exports = function createPayments(D) {
   const STATUSES = ['مدفوعة', 'معلقة', 'مرفوضة'];
   const r2 = (n) => Math.round(n * 100) / 100;
 
+  // ١ يناير ٢٠٢٧: أعمدة الإلغاء والربط بقيد الدفتر على bol_payments — بتتضاف لوحدها على قاعدة قديمة (idempotent).
+  //   ملاحظة: الربط مع paygate بيحصل بـledger.source_ref = 'PAY:<id>' (شغل رحلة ٩) — العمود ده للتلغي بس.
+  let _payCols = null;
+  function havePayCol(name) {
+    try { if (!_payCols) _payCols = new Set(D.db.prepare('PRAGMA table_info(bol_payments)').all().map((c) => c.name)); return _payCols.has(name); }
+    catch (e) { return false; }
+  }
+  function ensurePayCols() {
+    try {
+      const cols = D.db.prepare('PRAGMA table_info(bol_payments)').all().map((c) => c.name);
+      if (!cols.length) return false;
+      for (const [c, ty] of [['ledger_code', 'TEXT'], ['voided_at', 'TEXT'], ['voided_by', 'TEXT'], ['void_reason', 'TEXT']]) if (!cols.includes(c)) D.db.exec('ALTER TABLE bol_payments ADD COLUMN ' + c + ' ' + ty);
+      _payCols = null;
+      return true;
+    } catch (e) { console.error('payments.ensurePayCols: ' + ((e && e.message) || e)); return false; }
+  }
+
   const COLS = 'id,kind,label,number,holder,active,created_by,created_at,updated_by,updated_at';
   function channels(uid) {
     return D.db.prepare(`SELECT ${COLS} FROM pay_channels WHERE owner_user_id=? AND active=1 ORDER BY id`).all(uid);
@@ -138,10 +155,12 @@ module.exports = function createPayments(D) {
   function paidOn(scope) {
     const w = ["status='مدفوعة'", 'cur=?'], p = [scope.cur];
     if (scope.bol_id != null) { w.push('bol_id=?'); p.push(scope.bol_id); } else { w.push('operation=?'); p.push(scope.operation); }
+    if (havePayCol('voided_at')) w.push("COALESCE(voided_at,'')=''");   // ١ يناير ٢٠٢٧: الدفعة الملغية ما بتتحسبش مدفوعة
     return r2(Number((D.db.prepare('SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE ' + w.join(' AND ')).get(...p) || {}).s || 0));
   }
 
   function addPayment(u, b, idemKey) {   // PAY-IDEM-NEW-KEY (٣١ ديسمبر ٢٠٢٦): المفتاح بيوصل هنا كمان
+    ensurePayCols();   // ١ يناير ٢٠٢٧: عمود ledger_code لازم يكون موجود قبل ما نكتب الدفعة
     const amount = Number(b.amount);
     if (!(amount > 0)) throw fail(400, 'المبلغ لازم يكون أكبر من صفر');
     const cur = String(b.cur || '').trim();
@@ -185,11 +204,18 @@ module.exports = function createPayments(D) {
           const _lg = D.insert('ledger', {
             date: nowISO().slice(0, 10), type: 'تحصيل من عميل', party: String(_op.client), operation: String(_op.code),
             net: r2(amount), currency: cur, ref_no: b.ref ? String(b.ref).trim().slice(0, 80) : null,
+            // PAY-LEDGER-LINK (١ يناير ٢٠٢٧ — قرار محمد 329166478): ربط ثابت بين الدفعة وقيدها في الليدجر.
+            //   البوابة (paygate.paidFor) كانت بتجمع قيود الليدجر **و** bol_payments، فأي دفعة بعد ٣١ ديسمبر
+            //   كانت بتتحسب مرتين (العميل يبان دافع ضعف اللي دفع). الربط بعمود مش بنص في الملاحظات،
+            //   وref_no بيفضل مرجع الدفعة الحقيقي (البنك/الإيصال) زي ما هو.
+            source_ref: 'PAY:' + id,
             pay_proof: 'مرجع', pay_by: u.name || u.username, pay_at: nowISO().slice(0, 10), review: 'معتمد',
             is_test: Number(_op.is_test) ? 1 : 0,
             notes: ('تحصيل على النقلة ' + _op.code + ' (دفعة ' + id + ')').slice(0, 400),
           }, u.username);
           D.audit(u.username, 'payment_ledger', 'bol_payments', String(id), { operation: _op.code, ledger: _lg, amount: r2(amount), cur });
+          // ١ يناير ٢٠٢٧: كود القيد بيتحفظ على الدفعة — الإلغاء بيلاقي القيد بيه ويلغيه جوّه نفس المعاملة
+          if (_lg) D.db.prepare('UPDATE bol_payments SET ledger_code=? WHERE id=?').run(String((_lg && (_lg.code || _lg)) || ''), id);
         }
       }
     } catch (e) { try { D.audit(u.username, 'payment_ledger_fail', 'bol_payments', String(id), { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
@@ -204,7 +230,8 @@ module.exports = function createPayments(D) {
     if (f.from) { w.push('paid_at >= ?'); p.push(String(f.from)); }
     if (f.to) { w.push('paid_at <= ?'); p.push(String(f.to)); }
     if (f.status) { w.push('status=?'); p.push(String(f.status)); }
-    const sql = 'SELECT id,bol_id,operation,amount,fee,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at FROM bol_payments'
+    const extra = [havePayCol('ledger_code') ? 'ledger_code' : null, havePayCol('voided_at') ? 'voided_at' : null, havePayCol('voided_by') ? 'voided_by' : null, havePayCol('void_reason') ? 'void_reason' : null].filter(Boolean);
+    const sql = 'SELECT id,bol_id,operation,amount,fee,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at' + (extra.length ? ',' + extra.join(',') : '') + ' FROM bol_payments'
       + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY paid_at DESC, id DESC LIMIT ?';
     return D.db.prepare(sql).all(...p, Math.min(Number(f.limit) || 200, 1000));
   }
@@ -222,6 +249,50 @@ module.exports = function createPayments(D) {
     return { cur: scope.cur, due: scope.due, paid, remaining: r2(scope.due - paid) };
   }
 
-  return { KINDS, STATUSES, channels, addChannel, updateChannel, addPayment, listPayments, summary };
+  // ١ يناير ٢٠٢٧ (عيب فلوس على برود): دفعة البوليصة كان مالهاش أي مسار إلغاء، وقيد التحصيل اللي بتكتبه
+  //   في الدفتر كان بيفضل حي. نفس نمط إلغاء دفعة الفاتورة وإيصال العربون: القيد بيتلغي جوّه نفس D.tx.
+  function voidPayment(u, id, b) {
+    ensurePayCols();
+    const p = D.db.prepare('SELECT * FROM bol_payments WHERE id=?').get(Number(id));
+    if (!p) throw fail(404, 'الدفعة غير موجودة');
+    if (String(p.voided_at || '')) throw fail(400, 'الدفعة ملغية بالفعل — ' + p.voided_at);
+    if (String(p.status || '') !== 'مدفوعة') throw fail(400, 'الإلغاء للدفعة المدفوعة بس — الحالة: ' + p.status);
+    const why = String((b && b.reason) || '').trim().slice(0, 300);
+    if (why.length < 5) throw fail(400, 'اكتب سبب الإلغاء (٥ حروف على الأقل)');
+    let lc = String(p.ledger_code || '').trim();
+    if (!lc) {
+      // صف قديم قبل ما العمود يتخزن: مطابقة وحيدة بس (النقلة + المبلغ + العملة + «(دفعة <id>)» في الملاحظات)
+      const cand = ledgerForPayment(p);
+      if (cand.ambiguous) throw fail(400, 'فيه ' + cand.ambiguous + ' قيود في الدفتر تنطبق على الدفعة ' + p.id + ' ومش عارف أختار — راجع الدفتر قبل الإلغاء');
+      lc = cand.code || '';
+    }
+    let out = null;
+    D.tx(() => {
+      if (lc) {
+        const l = D.db.prepare("SELECT code, COALESCE(void,'') AS v FROM ledger WHERE code=?").get(lc);
+        if (!l) throw fail(400, 'قيد الدفعة (' + lc + ') مش موجود في دفتر اليومية — الإلغاء اتوقف عشان الكشف والفاتورة يفضلوا متطابقين');
+        const already = String(l.v).trim() === 'نعم';
+        if (!already) D.db.prepare("UPDATE ledger SET void='نعم', notes=COALESCE(notes,'')||' — ملغى: '||? WHERE code=?").run(why, lc);
+        out = { code: lc, already_void: already };
+      } else {
+        out = { code: null, no_ledger: true };   // دفعة بلا قيد (بوليصة من غير نقلة) — مفيش قيد يتلغي
+      }
+      D.db.prepare('UPDATE bol_payments SET voided_at=?, voided_by=?, void_reason=?, ledger_code=? WHERE id=?')
+        .run(nowISO(), u.username, why, lc || (p.ledger_code || null), Number(p.id));
+      D.audit(u.username, 'bol_payment_void', 'bol_payments', String(p.id), { amount: r2(p.amount), cur: p.cur, operation: p.operation || null, ledger: out.code, reason: why });
+    });
+    D.bump();
+    return { ok: true, id: Number(p.id), ledger: out };
+  }
+  // قيد الدفعة لو العمود لسه مش متخزن — مطابقة وحيدة، وإلا غموض صريح
+  function ledgerForPayment(p) {
+    try {
+      const rows = D.db.prepare("SELECT code FROM ledger WHERE type='تحصيل من عميل' AND operation=? AND ROUND(COALESCE(net,0),2)=ROUND(?,2) AND UPPER(COALESCE(currency,''))=UPPER(COALESCE(?,'')) AND COALESCE(notes,'') LIKE ?").all(String(p.operation || ''), r2(p.amount), String(p.cur || ''), '%(دفعة ' + Number(p.id) + ')%');
+      if (rows.length === 1) return { code: String(rows[0].code) };
+      return { code: null, ambiguous: rows.length };
+    } catch (e) { return { code: null }; }
+  }
+
+  return { KINDS, STATUSES, channels, addChannel, updateChannel, addPayment, listPayments, summary, voidPayment };
 };
 module.exports.dueFor = dueFor;   // PAYMENTS-REMAINING-NEGATIVE: دالة مستحق النقلة الواحدة (مصدَّرة للتيست)

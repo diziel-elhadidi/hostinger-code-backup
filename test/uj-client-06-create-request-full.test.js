@@ -44,7 +44,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 
   const B = {
     from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 6, trucks_needed: 2, deliver_by: _DELIVER_BY,
-    calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 900000,
+    calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'insured', cargo_value: 900000,
     pay_terms: 'فوري', pay_method: 'تحويل بنكي', notes: 'ملاحظة العميل على الطلب', customs_bearer: 'العميل',
     from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18,
     unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو',

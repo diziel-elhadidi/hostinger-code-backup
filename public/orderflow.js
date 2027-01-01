@@ -129,7 +129,7 @@ window.DZ_ORDERFLOW = async function (main) {
         h('h3', { style: 'margin:0 0 8px' }, q.title + ' (' + q.count + ')'),
         q.rows.length
           ? h('table', { class: 'tbl' },
-              h('thead', {}, h('tr', {}, ['الشاحنة', 'النوع', 'المورد', 'الحالة', 'الناقص', 'راجعها', ''].map((x) => h('th', {}, x)))),
+              h('thead', {}, h('tr', {}, ['الشاحنة', 'النوع', 'المالك', 'الحالة', 'الناقص', 'راجعها', ''].map((x) => h('th', {}, x)))),
               h('tbody', {}, rows))
           : h('p', { class: 'muted' }, 'الطابور فاضي.'));
     }

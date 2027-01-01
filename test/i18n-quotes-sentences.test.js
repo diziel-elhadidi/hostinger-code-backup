@@ -18,8 +18,8 @@ const make = (dict) => (m ? new Function('tr', m[0] + '\nreturn trf;')((s) => (d
 const trfEn = make(EN), trfAr = make((s) => s);
 const TPL = [
   ['طلب عروض أسعار للطلب {code}', { code: 'F-1' }, 'Request quotes for order F-1'],
-  ['نشر الطلب لكل الموردين — {code}', { code: 'F-1' }, 'Publish the order to all suppliers — F-1'],
-  ['سعر العميل من عروض الموردين — {code}', { code: 'F-1' }, 'Client price from supplier quotes — F-1'],
+  ['نشر الطلب لكل المالكين — {code}', { code: 'F-1' }, 'Publish the order to all owners — F-1'],
+  ['سعر العميل من عروض المالكين — {code}', { code: 'F-1' }, 'Client price from owner quotes — F-1'],
   ['اتعمل {n} طلب: {list}', { n: 2, list: 'A، B' }, 'Created 2 requests: A، B'],
   ['اتفتح {n} عقد: {list}', { n: 1, list: 'C-9' }, 'Opened 1 contracts: C-9'],
   ['رقم التسجيل الضريبي: {v}', { v: '123-456' }, 'Tax registration number: 123-456'],
@@ -33,7 +33,7 @@ for (const [tpl, vars, want] of TPL) {
   const ar = trfAr ? trfAr(tpl, vars) : '';
   ok(ar.indexOf('{') === -1, 'عربي بلا أقواس: ' + tpl, ar);
 }
-for (const o of ["'طلب عروض أسعار للطلب ' +", "'نشر الطلب لكل الموردين — ' +", "'سعر العميل من عروض الموردين — ' +", "'اتعمل ' + r.offers.length", "'اتفتح ' + r.contracts.length", "'رقم التسجيل الضريبي: ' +", "'سجل تجاري: ' +", "'مكان التحميل: ' +"]) {
+for (const o of ["'طلب عروض أسعار للطلب ' +", "'نشر الطلب لكل المالكين — ' +", "'سعر العميل من عروض المالكين — ' +", "'اتعمل ' + r.offers.length", "'اتفتح ' + r.contracts.length", "'رقم التسجيل الضريبي: ' +", "'سجل تجاري: ' +", "'مكان التحميل: ' +"]) {
   ok(APP.indexOf(o) === -1, 'اللزق القديم اتشال: ' + o);
 }
 console.log('\n' + (fails ? ('✗ FAILED ' + fails + '/' + checks) : ('✓ OK ' + checks + '/' + checks)));

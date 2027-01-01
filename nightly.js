@@ -370,7 +370,8 @@ async function tick(src) {
   // PROJ-STALL-ALERT (2026-12-25): بند في لوحة الموقف موعده عدّى وحالته مش «خلص» → تنبيه للإدارة وغرفة العمليات،
   // مرة واحدة لكل بند/موعد (dash_stall_alerts). اللي فشل إرساله قبل كده بيتحاول تاني في نفس الفحص.
   try { const _dsd = cairo().day; if (stallDay !== _dsd) { stallDay = _dsd; const _o = require('./dashstall').dueScan(_dsd); if (_o && (_o.sent || _o.pending || _o.error)) D.audit('النظام', 'dash_stall_scan', 'dash_items', 'tick', { sent: _o.sent, pending: _o.pending, error: _o.error || null }); } } catch (e) { try { D.audit('النظام', 'dash_stall_scan_error', 'dash_items', 'tick', { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }
-  const r = row(); if (!due(r)) return { skipped: true };
+  const r = row(); if (!r) return { skipped: true, reason: "no_state_row" };   // BACKUP-AUTO-NO-ROW: الجدول اتفضّى ⇒ row() بترجع undefined و r.last_attempt_at كان بيرمي 500 كل دقيقة
+  if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   D.audit('النظام', 'backup_auto_attempt', 'settings', 'nightly', { src: src || 'timer' });

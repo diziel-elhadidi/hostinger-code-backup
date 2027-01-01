@@ -4,6 +4,10 @@ const { named } = require('./ujv-harness.cjs');
 const N = named('UJ-PLAN-00');
 const { boot, PLAN } = require('./ujplan-harness.cjs');
 const { p } = boot();
+// CLIENT-DOCS-GATE (٢٨ ديسمبر ٢٠٢٦): تحويل الخطة لطلب بقى بيمر على بوابة أوراق العميل، والهَمالة دي
+// بتشغّل موديول الخطط على قاعدة في الميموري من غير طرف/مستندات. بوابة الأوراق ليها تيستاتها،
+// فبنسدّها هنا عشان البند ده يقيس راوتات الخطط نفسها.
+try { const rq = require('../reqquote'); rq.assertClientDocs = () => { }; } catch (e) { console.log('  (reqquote stub: ' + e.message + ')'); }
 let last = null;
 const send = (res, code, body) => { last = { code, body }; return true; };
 const bad = (m) => Object.assign(new Error(m), { status: 400 });

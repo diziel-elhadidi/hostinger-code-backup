@@ -424,7 +424,19 @@ function forClient(c, f, now) {
     return { id: q.code, price, trucks: +q.trucks || 1, count: n, total: price != null ? r2(price * n) : null, available_date: q.available_date || null, agent: 'مورد مسجل', valid_until: q.valid_until || null, deadline: q.deadline || null, reply_by: q.deadline || null, counter: q.client_counter ?? null, counter_at: q.counter_at || null, trips: sp.ops_finished || 0, on_time: sp.commit_pct ?? null, accepted: acc, expired: !acc && expired(q, now), firm: acc && (!q.cancel_until || q.cancel_until <= now), firm_at: acc ? q.cancel_until || null : null, can_choose: !acc && !closed && left > 0 && !expired(q, now) }; })
     .filter(o => o.price != null).sort((a, b) => (b.accepted - a.accepted) || (a.price - b.price));
   const gone = rows.filter(q => q.status === ST.withdrawn && q.accepted_via === 'العميل').map(q => ({ id: q.code, at: q.withdrawn_at, price: q.client_price ?? null }));
-  return { currency: K.curOf(f.currency), offers, needed: need(f), chosen: taken(rows), left, withdrawn: left > 0 ? gone : [], waiting: rows.filter(q => q.status === ST.wait).length };
+  const _out = { currency: K.curOf(f.currency), offers, needed: need(f), chosen: taken(rows), left, withdrawn: left > 0 ? gone : [], waiting: rows.filter(q => q.status === ST.wait).length };
+  return logPresented(f, _out);   // OFFER-PRESENTED-LOG: السجل من نفس الرقم اللي بيرجع للعميل
+}
+// OFFER-PRESENTED-LOG (قرار محمد ١ يناير ٢٠٢٧، ٣٢٨٧٥٠٢٣٦ «تمام»): كل سعر عميل بيخرج من هنا.
+//   الدالة دي هي المكان الوحيد اللي بيحسب سعر العميل (clientPrice) — فأي شاشة بتعرض للعميل رقم
+//   بتمر من هنا. بنسجّل السطر اللي اتبعت فعلًا (id + price) — مفيش تسجيل لرقم مخزّن مش متعرض.
+//   الإضافة بس: نفس السعر لنفس السطر مابيتكررش (offerpresent.note).
+function logPresented(f, out) {
+  try {
+    const OP = require('./offerpresent');
+    for (const q of (out && out.offers) || []) OP.note(D, f, { price: q.price, quote: q.id, source: 'market' });
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'quotes.js:forClient' }); } catch (e2) { } }
+  return out;
 }
 // العميل يقترح سعر (تفاوض) على عرض مورد: بيتخزّن على العرض ويتبلّغ المورد، والمورد يقبل أو يبعت سعره
 function supplierPriceFor(q, f, C) {   // سعر المورد الذي يجعل سعر العميل بالضبط = السعر الذي اقترحه العميل

@@ -32,9 +32,12 @@ const D = H.D;
   // ٢) وحدة قياس صحيحة بتفضل زي ما هي
   const r2 = await post(Object.assign({}, base, { calc: 'بالعدد', unit: 'كيلو', qty_plan: 3 }));
   const c2 = codeOf(r2);
-  H.ok('٢) «كيلو» (وحدة قياس صحيحة) بتتقبل زي ما هي', r2.status === 200 || r2.status === 201, r2.status + ' · ' + String(r2.body).slice(0, 200));
+  // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧ — اختيار «أ»): «كيلو» وحدة معروفة ومش متوافقة مع «بالعدد» ⇒
+  //   رفض صريح بالوحدات المسموحة، مش تصحيح صامت لـ«عربية».
+  H.ok('٢) «كيلو» مع «بالعدد» ⇒ ٤٠٠ (وحدة معروفة مش متوافقة)', r2.status === 400, r2.status + ' · ' + String(r2.body).slice(0, 220));
+  H.ok('٢) الرسالة بتقول الوحدات المسموحة', /المسموح|عربية/.test(String(r2.body)), String(r2.body).slice(0, 200));
   const u2 = c2 ? unitOf(c2) : null;
-  H.ok('٢) الوحدة اتخزنت «كيلو»', !!u2 && u2.unit === 'كيلو', u2);
+  H.ok('٢) مفيش طلب اتسجل بالوحدة الغلط', !u2, u2);
 
   // ٣) طريقة حساب تانية (إيجار يومي) → وحدة «عربية»
   const r3 = await post(Object.assign({}, base, { calc: 'إيجار يومي', unit: 'إيجار يومي', qty_plan: 5 }));
@@ -45,7 +48,10 @@ const D = H.D;
 
   // ٤) الحارس لسه شغال: قيمة غلط فعلًا بتترفض
   const r4 = await post(Object.assign({}, base, { calc: 'بالوزن (طن)', unit: 'شحنه' }));
-  H.ok('٤) قيمة مش وحدة ومش طريقة حساب → ٤٠٠ زي الأول', r4.status === 400, r4.status + ' · ' + String(r4.body).slice(0, 200));
+  // الوحدة المش معروفة خالص («شحنه») تفضل على DEF-337: تحويل للوحدة الأساسية وسطر audit — مش ٤٠٠.
+  H.ok('٤) قيمة مش معروفة خالص ⇒ DEF-337 (تتحول للوحدة الأساسية وبتتسجل)', r4.status === 200 || r4.status === 201, r4.status + ' · ' + String(r4.body).slice(0, 200));
+  const u4 = codeOf(r4) ? unitOf(codeOf(r4)) : null;
+  H.ok('٤) الوحدة اتخزنت «طن» (وحدة طريقة الحساب)', !!u4 && u4.unit === 'طن', u4);
 
   // ٥) calc نفسه لسه بيتحقق منه
   const r5 = await post(Object.assign({}, base, { calc: 'شحنه', unit: 'طن' }));

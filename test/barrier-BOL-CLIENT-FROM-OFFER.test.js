@@ -28,7 +28,10 @@ const CK = 'sid=' + B.sess(B.user('adm-oc', 'admin'));
 (async () => {
   const a = await B.call('POST', '/api/operations', { cookie: CK, body: { offer: 'OF-NOCLIENT', from_place: 'القاهرة', to_place: 'أسيوط', from_place_id: 'PL-CAI', to_place_id: 'PL-ASY', truck: 'TR-OC', driver: 'DR-OC', status: 'جاري التنفيذ', start_date: '2026-12-30', c_rate: 600, s_rate: 500, qty_plan: 20, c_cur: 'EGP', s_cur: 'EGP' } });
   T.ok(a.status === 400, 'تحويل عرض بلا عميل لنقلة: مرفوض 400', a.status + ' ' + String(a.body).slice(0, 200));
-  T.ok(/من غير عميل/.test(String(a.body)), 'والرفض بيقول السبب (العرض من غير عميل)', String(a.body).slice(0, 200));
+  // ١ يناير ٢٠٢٧: الفحص كان بيثبّت نص الرسالة حرفيًا («من غير عميل») فأي تعديل مصطلحات بيكسره.
+  // المطلوب: سبب مكتوب فعلًا، بيذكر العميل وغيابه — بأي صياغة (بدون/من غير/بلا).
+  const _why = String((a.body && (a.body.error || a.body.message)) || a.body || '');
+  T.ok(_why.trim().length > 0 && /عميل/.test(_why) && /(بدون|من غير|بلا)/.test(_why), 'والرفض بيقول السبب (العرض من غير عميل)', _why.slice(0, 200));
   const made = B.D.db.prepare("SELECT COUNT(*) c FROM operations WHERE offer='OF-NOCLIENT'").get().c;
   T.ok(made === 0, 'ومفيش نقلة اتعملت من العرض ده', made);
 

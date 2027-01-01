@@ -271,7 +271,7 @@ function computeAll(opts) {
       t.docs_missing = _st && _st.status_code === 'no_doc' ? 'رخصة العربية' : _st && _st.missing_fields.length ? _st.missing_fields.map((f) => f.ar).join('، ') : ''; }
     t.body_std = (CG.codeOfBody(t.body_type) || CG.codeOfBody(t.type) || (tl ? CG.codeOfBody(tl.type) : '')) ? 'معياري' : 'غير معياري';   // h53b: تنبيه أن نوع الجسم حر لا معياري
     // المورد هو المسؤول عن إجمالي حساب الشاحنة. المالك بيان اختياري، والنظام لا يسجّل نسب ملكية
-    t.own_check = blank(t.supplier) ? 'ناقص المورد' : !sp || (!blank(t.owner1) && !o1) || (!blank(t.owner2) && !o2) ? 'كود غير موجود' : !blank(t.owner1) && t.owner1 === t.owner2 ? 'المالكان متطابقان' : (sp.type !== 'مورد' && !(sp.type === 'مالك فرد' && sp.agent)) ? 'الكود ليس مورداً' : 'سليم';   // بند 36: المالك المسجّل عبر وكيل بيقف في خانة المورد — حركاته تمر عبر وكيله
+    t.own_check = blank(t.supplier) ? 'ناقص المالك' : !sp || (!blank(t.owner1) && !o1) || (!blank(t.owner2) && !o2) ? 'كود غير موجود' : !blank(t.owner1) && t.owner1 === t.owner2 ? 'المالكان متطابقان' : (sp.type !== 'مورد' && !(sp.type === 'مالك فرد' && sp.agent)) ? 'الكود ليس مورداً' : 'سليم';   // بند 36: المالك المسجّل عبر وكيل بيقف في خانة المورد — حركاته تمر عبر وكيله
     { const dm = (x) => x && [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; t.dims = dm(tl) || dm(t); }   // أبعاد المقطورة المربوطة لو متسجلة، وإلا أبعاد الشاحنة نفسها
   }
   // ---- drivers ----
@@ -456,7 +456,8 @@ function computeAll(opts) {
     o.driver_wage_manual = N(o.driver_wage) > 0 ? round2(N(o.driver_wage)) : null;
     o.driver_wage_source = o.driver_wage_manual != null ? 'manual' : 'pct';
     o.driver_wage_eff = !hasS ? null : (o.driver_wage_manual != null ? o.driver_wage_manual : round2(mul(o.supplier_price || 0, o.driver_pct_eff)));
-      o.cp_client_source = _cp.client_price_source; o.cp_agreed_client = _cp.agreed_client;   // سطور «قيمة النقل المتفق عليها» في invoices.js بتقراهم
+      // ١ يناير ٢٠٢٧: الحارس — الدالة الواحدة بترجع null لما ترمي، والقراءة المباشرة كانت بتكسر مسار الإشعار الدائن
+      if (_cp) { o.cp_client_source = _cp.client_price_source; o.cp_agreed_client = _cp.agreed_client; }   // سطور «قيمة النقل المتفق عليها» في invoices.js بتقراهم
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 323618708: «يبقو واحد مفيش مسارين»): الضريبة ليها مسار واحد — vatguard.vatApplies.
@@ -594,6 +595,9 @@ function computeAll(opts) {
         // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): التوزيع بيتحسب في مكان واحد — tripsplit.splitOf —
         // نفس الدالة اللي /api/trip-split بينده عليها، فمفيش رقمين لنفس النقلة حسب المسار.
         const _sp = require('./tripsplit').splitOf(o, _rv);
+        // CURRENCY_MISMATCH (قرار محمد ١ يناير ٢٠٢٧): الرفض بيتسجل على النقلة عشان الشاشة تعرض
+        //   السبب بدل ما أرقام التوزيع تطلع فاضية من غير تفسير. مفيش أرقام بتتحسب في الحالة دي.
+        if (_sp && _sp.ok === false && _sp.code) o.split_blocked = { code: _sp.code, message: _sp.message || null };
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
           // ٣١ ديسمبر ٢٠٢٦ (قرار محمد: التأمين pass-through): المحجوز بيوصل للدفتر من هنا — مصدر واحد (tripsplit.splitOf)
           o.insurance_reserved = round2(_sp.insurance_reserved || 0); o.owner_net = round2(_sp.owner_net != null ? _sp.owner_net : _sp.cost_budget);

@@ -35,8 +35,15 @@ ok(open.missing === 6000, 'الناقص محسوب صح (١٠٠٠٠ − ٤٠٠٠
 const paidOk = DG.check('OP-PAID', comp, deps);
 ok(paidOk.ok === true, 'الحساب مقفول = التسليم بيمشي', paidOk);
 
+// ١ يناير ٢٠٢٧ — تحديث تيست (مش إصلاح عيب): القاعدة الحالية بتحصر «آجل» على فئات معيّنة.
+// شركة/مصنع/مورد بآجل = التسليم مفتوح · فئة فاضية أو فرد = «آجل» نص على العرض مش سياسة ائتمان ⇒ البوابة تفضل تقيس التحصيل.
+// المصدر: delivergate.js:50 (CREDIT_CLASSES) ومغطّى بـtest/deliver-credit-classes.test.js + test/uj-deliver-gate.test.js.
 const credit = DG.check('OP-CREDIT', comp, deps);
-ok(credit.ok === true && credit.why === 'CREDIT_TERMS', 'شروط آجل مابتقفلش التسليم (الآجل معلومة مش منع)', credit);
+ok(credit.ok === false && credit.why === 'BALANCE_OPEN' && credit.credit_text_only === true, 'آجل بفئة فاضية: البوابة بتقيس التحصيل (الآجل معلومة مش منع للشركة بس)', credit);
+const _co = op('OP-CREDIT-CO', 10000, 'آجل'); _co.c_class = 'شركة';
+comp.maps.ops.set('OP-CREDIT-CO', _co); paid['OP-CREDIT-CO'] = 0;
+const creditCo = DG.check('OP-CREDIT-CO', comp, deps);
+ok(creditCo.ok === true && creditCo.why === 'CREDIT_TERMS', 'شركة بآجل: التسليم مفتوح (الآجل معلومة مش منع)', creditCo);
 
 const noprice = DG.check('OP-NOPRICE', comp, deps);
 ok(noprice.why === 'NO_PRICE', 'نقلة بلا سعر = مفيش مبلغ يتقفل (why=NO_PRICE مش حساب وهمي)', noprice);

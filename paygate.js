@@ -56,13 +56,19 @@ function paidFor(comp, opCode) {
     // GATES-179: كان الشرط كله نص عربي جوه SQL (النوع + الحالة المالية + الاعتماد).
     // الاستعلام بقى يرجّع الحالة الخام، والقرار في JS بمفتاح حالة واحد (resolveStatusKey).
     rows = D.db.prepare(
-      'SELECT operation, offer, net, currency, type, review, void FROM ledger' +
+      'SELECT operation, offer, net, currency, type, review, void, source_ref FROM ledger' +
       ' WHERE (operation=? OR (offer=? AND COALESCE(operation,\'\')=\'\'))'
     ).all(opCode, o.offer || '');
+    // INDIVIDUAL-GATE-NEEDS-COLLECTION (١ يناير ٢٠٢٧): تعريف واحد للتحصيل المعتمد — نوع «تحصيل من عميل»
+    //   (ST.LEDGER_CLIENT_COLLECT) + اعتماد (ST.APPROVED) + مش ملغي (ST.YES). مفيش تعريف تاني في الموديول.
     rows = rows.filter((r) => String(r.type || '') === String(ST.LEDGER_CLIENT_COLLECT)
       && String(r.void || '').trim() !== String(ST.YES)
-      && SK.resolveStatusKey(r.review).key === 'approved');
+      && (String(r.review || '').trim() === String(ST.APPROVED) || SK.resolveStatusKey(r.review).key === 'approved'));
   } catch (e) { require('./gatefail').throwGate('paygate.paidFor', e, { op: String(opCode || '') }); }   // كان rows = []: «مفيش مستحقات» = البوابة تعدي
+  // PAY-LEDGER-LINK: الربط بيتبني من نفس الصفوف المعتمدة غير الملغية اللي «own» بيعدّها —
+  //   فقيد ملغي (رد/إلغاء دفعة) مايمنعش الدفعة الأصلية من إنها تتحسب من bol_payments.
+  const _linked = new Set();
+  for (const r of rows) { const _sr = String(r.source_ref || ''); if (_sr.slice(0, 4) === 'PAY:') { const _m = _sr.slice(4).trim(); if (_m) _linked.add(_m); } }
   let own = 0, offerLevel = 0;
   for (const r of rows) {
     if (K.curOf(r.currency) !== cur) continue;
@@ -79,10 +85,23 @@ function paidFor(comp, opCode) {
   // PAYMENTS-TO-LEDGER (٣٠/١٢/٢٠٢٦): الدفعات اللي بتتسجل من POST /api/payments بتروح bol_payments ومفيش كود بيحوّلها لليدجر،
   //   فالبوابة كانت بتقرا «المتحصل = ٠» رغم إن الدفعة مسجلة ومدفوعة. بنحسب الدفعات المدفوعة على النقلة بنفس عملتها.
   //   (لو الدفعة اتحوّلت لليدجر بعدين لازم تتشال من هنا عشان ما تتعدّش مرتين.)
+  // PAY-LEDGER-LINK (١ يناير ٢٠٢٧ — قرار محمد 329166478): الدفعات القديمة (قبل ٣١ ديسمبر) في bol_payments **بس**
+  //   وملهاش قيود، والجديدة بتعمل قيد ليدجر بربط ثابت `ledger.source_ref = 'PAY:<id>'` (payments.js).
+  //   فالبوابة تعدّ: قيود الليدجر المعتمدة (own + share) + دفعات bol_payments **اللي ملهاش ربط** فقط.
+  //   من غير الاستثناء ده الدفعة الواحدة كانت بتتحسب مرتين، والبوابة تعدّي تحميل/تسليم قبل تحصيل النص.
   let payments = 0;
   // GATES-179: مفيش نص عربي في شرط SQL — بنجيب الحالة الخام والقرار في JS.
-  try { const _pr = D.db.prepare('SELECT amount, cur, status FROM bol_payments WHERE operation=?').all(opCode);
-    for (const r of _pr) { if (K.curOf(r.cur) === cur && String(r.status || '').trim() === 'مدفوعة') payments += num(r.amount); } }
+  try {
+    // ١ يناير ٢٠٢٧: الدفعة الملغية (voided_at) ما تتعدّش — القيد بتاعها بقى ملغي، فلو رجعت تتعدّ من bol_payments
+    //   تبقى البوابة شايفة تحصيل مش موجود. العمود بيتقري لو موجود (قاعدة قديمة قبل الهجرة ما توقعش البوابة).
+    const _hasVoid = (() => { try { return D.db.prepare('PRAGMA table_info(bol_payments)').all().some((c) => String(c.name) === 'voided_at'); } catch (e) { return false; } })();
+    const _pr = D.db.prepare('SELECT id, amount, cur, status' + (_hasVoid ? ", COALESCE(voided_at,'') AS vd" : '') + ' FROM bol_payments WHERE operation=?').all(opCode);
+    for (const r of _pr) {
+      if (_hasVoid && String(r.vd || '').trim()) continue;   // دفعة ملغية
+      if (_linked.has(String(r.id))) continue;   // الدفعة اتحوّلت لقيد ليدجر ⇒ تتعدّ من الليدجر بس
+      if (K.curOf(r.cur) === cur && String(r.status || '').trim() === 'مدفوعة') payments += num(r.amount);
+    }
+  }
   catch (e) { require('./gatefail').throwGate('paygate.paidFor.payments', e, { op: String(opCode || '') }); }
   return { own: r2(own), offer_level: r2(offerLevel), share: r2(share), payments: r2(payments), collected: r2(own + share + payments) };
 }
@@ -329,24 +348,51 @@ function checkMove(opCode, comp) {
   // التوثيق زي ما هي. الاثنين إعفاء صريح مسجّل، مش استنتاج من نسبة.
   if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };   // GATES-ARABIC: القيمة من الثابت مش نص
   try { const _ex = require('./depositexempt').activeFor(D.db, o.client); if (_ex) return { ok: true, why: 'MANUAL_EXEMPT', mode: m, client_class: cls, exempt_by: _ex.granted_by || null, exempt_at: _ex.granted_at || null, exempt_reason: _ex.reason || null }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:275' }); /* فشل القراءة = مفيش إعفاء (فشل مغلق) */ }
-  // 2026-12-28 (بند PAYGATE-فرع-ميت): هنا كان فرع `if (!(base > 0)) return { ok: true, why: 'NO_PRICE' }`
+  // PAYGATE-INDIVIDUAL-ONLY (بند 2701) / BR02-DEPOSIT-INDIVIDUAL-ONLY (بند 2877) — قرار main ١ يناير ٢٠٢٧:
+  //   **الفردي بس** اللي بيقف على العربون. الشركة والوكيل بيعدّوا بقبول صريح لشروط الدفع مسجّل
+  //   باسم اللي قبله ووقته (paytermsaccept) — مش بحقل قديم ولا owner_ok. الافتراضي مقفول:
+  //   مفيش قبول = مفيش تحميل. الترتيب (قرار main ١ يناير ٢٠٢٧): الإعفاء اليدوي الأول (قرار بني آدم موثّق)،
+  //   وبعده قبول شروط الدفع، وبعده بوابة العربون. إعفاء الشركة بالتوثيق ١٠٠٪ (قرار ٢٨ ديسمبر) فضل زي ما هو قبله.
+  // الفئة من ملف الطرف نفسه (parties.client_class) — مش من c_class المحسوبة على النقلة،
+  // لأنها بترجع «شركة» كافتراضي لفردي كمان، وكانت هتقفل شغل الأفراد على قبول شروط دفع.
+  let _pcls = '';
+  try { const _p = D.db.prepare('SELECT client_class FROM parties WHERE code=?').get(String(o.client || '')); _pcls = String((_p && _p.client_class) || '').trim(); } catch (e) { _pcls = ''; }
+  const _org = _pcls === ST.CLIENT_COMPANY || _pcls === 'وكيل';
+  if (_org) {
+    let _acc = null;
+    try { _acc = require('./paytermsaccept').get(opCode); } catch (e) { _acc = null; }
+    if (!_acc) return { ok: false, why: 'PAYTERMS_ACCEPT_MISSING', mode: m, client_class: _pcls || cls, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0] };
+    return { ok: true, why: 'PAYTERMS_ACCEPTED', mode: m, client_class: _pcls || cls, accepted_by: _acc.accepted_by, accepted_at: _acc.accepted_at, pct: PS.pcts()[0] };
+  }
+// 2026-12-28 (بند PAYGATE-فرع-ميت): هنا كان فرع `if (!(base > 0)) return { ok: true, why: 'NO_PRICE' }`
   //   — **مش بيتنفّذ أبدًا**، لأن فوقه بسطرين `if (!(num(o.client_price) > 0)) return { ok:false, why:'NO_PRICE' }`
   //   وclient_price مايتغيّرش بينهم. والأخطر: لو حد وصّله يوم، بيرجّع ok:true لنقلة بلا سعر = بوابة مفتوحة.
   //   اتشال. الأساس بيتقرا من نفس الرقم اللي اتفحص فوق.
   const base = num(o.client_price);
   const paid = paidFor(comp, opCode);
+  // INDIVIDUAL-GATE-NEEDS-COLLECTION (١ يناير ٢٠٢٧): المصدر الوحيد للمتحصل = استعلام الليدجر المعتمد.
+  //   قرار main بعد مراجعة كلود: **ممنوع Math.max** — لو الصف المحسوب (`camt`) أقدم/أعلى من الحقيقة،
+  //   الأكبر بيفتح بوابة فلوس على نقلة مش مدفوعة (fail-open). الاختلاف بيتسجل (`camt_mismatch` بالمبلغين)
+  //   والبوابة بتمشي على رقم الليدجر بس (fail-closed).
+  const _rowCollected = num(o.collected != null ? o.collected : o.camt);
+  if (Math.abs(_rowCollected - num(paid.collected)) > 0.009) {
+    const _d = { camt: r2(_rowCollected), ledger: r2(num(paid.collected)), diff: r2(_rowCollected - num(paid.collected)) };
+    try { D.audit('system', 'camt_mismatch', 'operations', String(opCode), _d); }
+    catch (e) { try { require('./auditfail').write({ action: 'camt_mismatch', entity: 'operations', entity_id: String(opCode), detail: _d }, e); } catch (x) { } }
+  }
+  const paidAll = paid;
   const req = requiredMove(comp, opCode);
   // MERGE-SAFE-FINITE (٢٨ ديسمبر ٢٠٢٦): أي رقم مش منتهي (NaN/undefined) من حساب العربون أو المتحصل
   // = «مش عارف» ⇒ مقفول برسالة الحساب (COMPUTE_FAILED)، **مش** رسالة «ناقص ديبوزيت» ولا قفل دايم.
   // السبب: تغيير في `paysched.pcts()` أو `requiredMove` مع دمج فروع كان بيخلّي required=NaN،
   // وكل مقارنة مع NaN بتبقى false ⇒ النقلة تتقفل للأبد برسالة عربون غلط.
-  if (!Number.isFinite(Number(req)) || !Number.isFinite(Number(paid.collected))) {
-    return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: 'required/collected غير منتهي', required: req, collected: paid.collected, cur: K.curOf(o.c_cur), client_class: cls };
+  if (!Number.isFinite(Number(req)) || !Number.isFinite(Number(paidAll.collected))) {
+    return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: 'required/collected غير منتهي', required: req, collected: paidAll.collected, cur: K.curOf(o.c_cur), client_class: cls };
   }
-  const missing = r2(Math.max(0, req - paid.collected));
+  const missing = r2(Math.max(0, req - paidAll.collected));
   return {
     ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], deposit_pct: PS.pcts()[0], client_class: cls,
-    required: req, collected: paid.collected, missing, base,
+    required: req, collected: paidAll.collected, missing, base,
   };
 }
 // حارس مرحلة «تحرك للتحميل» (٥): بيرمي 400 في وضع block، وبيسجل في warn.
@@ -379,6 +425,7 @@ function guardMove(opCode, u, input, comp) {
   else if (r.why === 'CANCELED') msg = 'النقلة ' + opCode + ' ملغاة — مفيش تحرك عليها.';
   else if (r.why === 'NO_PRICE') msg = 'مفيش تحرك لنقلة من غير سعر: سعر العميل على النقلة ' + opCode + ' مش محسوب — سجّل الريت/الكمية الأول.';
   else if (r.why === 'COMPUTE_FAILED') msg = 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).';
+  else if (r.why === 'PAYTERMS_ACCEPT_MISSING') msg = 'الشركة/الوكيل مايعدّوش من غير قبول شروط الدفع: النقلة ' + opCode + ' مفيش عليها قبول مسجّل باسم المالك. سجّل القبول (اسم اللي قبل + وقت) وبعدها التحميل يعدّي — أو حوّل العميل فردي بعربون.';
   else msg = 'مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
     '، والمتحصل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur + ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. ' +
     'سجّل التحصيل من شاشة الحسابات، أو استخدم استثناء البوابة بسبب مكتوب من صاحب الصلاحية' +
@@ -405,7 +452,7 @@ function status() {
   };
 }
 
-async function route({ res, p, method, u, send, forbid, nf }) {
+async function route({ res, req, p, method, u, send, forbid, nf, readBody }) {
   if (!p || p[0] !== 'pay-gate') return false;
   const FIN = ['admin', 'executive', 'accountant', 'fin_mgr'];
   if (method === 'GET' && p[1] === 'status') {
@@ -419,6 +466,14 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   if (method === 'GET' && p[1] === 'check' && p[2]) {
     if (!u || !FIN.includes(u.role)) throw forbid('فحص بوابة الدفع للمالية والإدارة بس');
     return send(res, 200, check(decodeURIComponent(p[2]), K.computeAll())), true;
+  }
+  // PAYGATE-INDIVIDUAL-ONLY (2701): تسجيل قبول شروط الدفع للشركة/الوكيل — الحقل اللي البوابة بتقراه.
+  if (method === 'POST' && p[1] === 'accept' && p[2]) {
+    const OKR = ['admin', 'executive', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'accountant', 'fin_mgr'];
+    if (!u || !OKR.includes(u.role)) throw forbid('تسجيل قبول شروط الدفع من صلاحية المكتب');
+    if (typeof readBody !== 'function') throw forbid('قراءة جسم الطلب مش متاحة على المسار ده');
+    const b = await readBody(req, 4096);
+    return send(res, 200, { ok: true, accept: require('./paytermsaccept').accept(decodeURIComponent(p[2]), u, b) }), true;
   }
   throw nf();
 }

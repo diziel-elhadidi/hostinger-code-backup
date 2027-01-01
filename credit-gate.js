@@ -76,7 +76,7 @@ function check(offerCode) {
   // ٢٦ ديسمبر ٢٠٢٦ (قرار main): البوابة مطفية = تخطي مسجّل، مش ممنوع ومش صامت.
   //   التعطيل مصدره الوحيد الإعداد credit_gate_off (شاشة الإعدادات، owner/admin) وsetGateOff بيسجله.
   //   كل تخطي بيتكتب في التدقيق بـskipAudit — نفس شكل تجاوزات بوابات الصرف التانية (مين · امتى · العميل · المبلغ · السبب).
-  if (gateOff()) {
+  if (mode() === 'off') {
     let _o = null;
     try { _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'credit-gate.js:81' }); _o = null; }
     skipAudit({ operation: 'offer_accept', client: _o && _o.client, amount: _o ? orderValue(_o) : null, reason: 'credit_gate_off=on من إعدادات النظام', source: 'credit-gate.check' });
@@ -285,5 +285,20 @@ function setGateOff(on, user) {
 // السبب: compute.js:408 بيصفّر cinv/sinv لحد الموافقة الإدارية، فالنقلة اللي اتلتزم بيها فعلًا
 // مش بتظهر في balance — وسقف ائتمان مش بيعدّ الالتزام = سقف مش موجود.
 // مش بنعدّ العرض اللي ليه wo_quote لأنه أصلا محسوب في open_wo_value.
-function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'block' || m === 'warn' || m === 'off') ? m : 'block'; }
-module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate };
+function mode() {
+  // CREDIT-GATE-THREE-KEYS (١ يناير ٢٠٢٧): قرار الائتمان من مصدر واحد.
+  //   قبل كده كان فيه تلات مفاتيح لنفس القرار: الإعداد credit_gate_mode (collect.creditMode)،
+  //   متغير البيئة CREDIT_GATE_MODE (هنا)، ومفتاح credit_gate_off اللي كان بيلغي البوابة من تحت الاتنين.
+  //   بقى: الإعداد الأول · البيئة بديل لما الإعداد مش موجود · المفتاح القديم بيطفي **بس** لما مفيش وضع
+  //   مكتوب، فمفتاح مايلغيش وضع صريح (block يفضل block).
+  let raw = null;
+  try { const s = D.getSettings() || {}; raw = s.credit_gate_mode == null ? null : String(s.credit_gate_mode).trim().toLowerCase(); } catch (e) { raw = null; }
+  // قيمة مكتوبة وغلط = منع. مالناش نرجع لمفتاح تاني يفتح البوابة على قيمة غلط.
+  if (raw !== null && raw !== '') return (raw === 'warn' || raw === 'off') ? raw : 'block';
+  // مفيش وضع مكتوب: المفتاح القديم بيتحوّل لـ'off' (توافق للخلف)، وبعده متغير البيئة، وبعده منع.
+  if (gateOff()) return 'off';
+  const env = String(process.env.CREDIT_GATE_MODE || '').trim().toLowerCase();
+  if (env === 'block' || env === 'warn' || env === 'off') return env;
+  return 'block';
+}
+module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate, holdValue };   // holdValue: تصدير للفحص (CREDIT-COMMITMENT-ALL-OPS) — دالة نقية

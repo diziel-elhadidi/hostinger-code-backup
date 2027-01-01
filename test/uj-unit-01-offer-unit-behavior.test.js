@@ -22,13 +22,16 @@ const D = H.D;
     H.ok('«' + calc + '» ← الوحدة المخزّنة «' + want + '»', !!row && row.unit === want, row);
     H.ok('«' + calc + '» ← طريقة الحساب ما اتغيّرتش', !!row && row.calc === calc, row && row.calc);
   }
-  // وحدة قياس حقيقية بتفضل زي ما هي
+  // UJ-UNIT-01 (قرار main ١ يناير ٢٠٢٧ — اختيار «أ»): وحدة قياس معروفة («كيلو») مش متوافقة مع «بالعدد» ⇒
+  //   رفض صريح بالوحدات المسموحة، مش تصحيح صامت لـ«عربية».
   const r2 = await post(Object.assign({}, base, { calc: 'بالعدد', unit: 'كيلو', qty_plan: 3 }));
   const row2 = rowOf(r2);
-  H.ok('«كيلو» وحدة قياس حقيقية بتتقبل زي ما هي', !!row2 && row2.unit === 'كيلو', row2);
-  // القيم الغلط لسه مرفوضة
+  H.ok('«كيلو» مع «بالعدد» ⇒ ٤٠٠ (معروفة ومش متوافقة)', r2.status === 400, r2.status + ' · ' + String(r2.body).slice(0, 200));
+  H.ok('ومفيش طلب اتسجل', !row2, row2);
+  // الوحدة المش معروفة خالص تفضل على DEF-337: تحويل للوحدة الأساسية وسطر audit (مش ٤٠٠)
   const r3 = await post(Object.assign({}, base, { calc: 'بالعدد', unit: 'وحدة مخترعة', qty_plan: 3 }));
-  H.ok('وحدة مخترعة = ٤٠٠', r3.status === 400, r3.status + ' · ' + String(r3.body).slice(0, 160));
+  const row3 = rowOf(r3);
+  H.ok('وحدة مش معروفة خالص ⇒ DEF-337 (تتحول للوحدة الأساسية)', (r3.status === 200 || r3.status === 201) && !!row3 && row3.unit === 'عربية', r3.status + ' · ' + JSON.stringify(row3));
   const r4 = await post(Object.assign({}, base, { calc: 'طريقة مخترعة', unit: 'طن' }));
   H.ok('طريقة حساب مخترعة = ٤٠٠', r4.status === 400, r4.status + ' · ' + String(r4.body).slice(0, 160));
   H.done();

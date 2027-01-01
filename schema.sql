@@ -257,7 +257,7 @@ CREATE TABLE IF NOT EXISTS bol_payments (
   note           TEXT,
   created_by     TEXT NOT NULL,
   created_at     TEXT NOT NULL
-, fee REAL);
+, fee REAL, ledger_code TEXT, voided_at TEXT, voided_by TEXT, void_reason TEXT);
 CREATE TABLE IF NOT EXISTS bol_signatures (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   bol_id INTEGER NOT NULL REFERENCES bols(id),
@@ -1207,7 +1207,7 @@ CREATE TABLE IF NOT EXISTS gl_accounts (code TEXT PRIMARY KEY, name TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS gl_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, no TEXT UNIQUE, entry_date TEXT NOT NULL, memo TEXT, ref TEXT, source TEXT NOT NULL DEFAULT 'manual', status TEXT NOT NULL DEFAULT 'draft', reversal_of INTEGER, period TEXT, currency TEXT, total REAL NOT NULL DEFAULT 0, created_by TEXT, created_at TEXT, posted_by TEXT, posted_at TEXT, approved_by TEXT, approved_at TEXT, is_test INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS gl_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id INTEGER NOT NULL, seq INTEGER NOT NULL DEFAULT 0, account_code TEXT NOT NULL, party_code TEXT, op_code TEXT, debit REAL NOT NULL DEFAULT 0, credit REAL NOT NULL DEFAULT 0, note TEXT);
 CREATE TABLE IF NOT EXISTS guide_events (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, event TEXT NOT NULL, step_id TEXT, role TEXT, ts TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS guide_steps (id TEXT PRIMARY KEY, role TEXT NOT NULL, stage TEXT, ord INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, media_id TEXT, action_url TEXT, completion_event TEXT, title_en TEXT);
+CREATE TABLE IF NOT EXISTS guide_steps (id TEXT PRIMARY KEY, role TEXT NOT NULL, stage TEXT, ord INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, media_id TEXT, action_url TEXT, completion_event TEXT, title_en TEXT, body_en TEXT);
 CREATE TABLE IF NOT EXISTS hq_grants(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, granted_by TEXT, granted_at TEXT, expires_at TEXT, revoked_at TEXT, revoked_by TEXT, note TEXT);
 CREATE TABLE IF NOT EXISTS hr_adjust (id INTEGER PRIMARY KEY AUTOINCREMENT, emp TEXT NOT NULL, month TEXT NOT NULL, date TEXT, kind TEXT NOT NULL, amount REAL NOT NULL, note TEXT, payroll INTEGER, created_at TEXT, created_by TEXT);
 CREATE TABLE IF NOT EXISTS hr_assign (emp TEXT PRIMARY KEY, shift_id INTEGER, site_ids TEXT);
@@ -1367,7 +1367,7 @@ CREATE TABLE IF NOT EXISTS invoice_payments (
   reference TEXT,
   note TEXT,
   received_by TEXT
-, voided_at TEXT, voided_by TEXT, void_reason TEXT, idem_key TEXT);
+, voided_at TEXT, voided_by TEXT, void_reason TEXT, idem_key TEXT, ledger_code TEXT);
 CREATE TABLE IF NOT EXISTS invoices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   invoice_no TEXT NOT NULL UNIQUE,
@@ -1480,7 +1480,8 @@ CREATE TABLE IF NOT EXISTS "ledger" (
   "review_note" TEXT,
   "stage" INTEGER,
   "correction_note" TEXT,
-  "corrects_month" TEXT
+  "corrects_month" TEXT,
+  "source_ref" TEXT
 );
 CREATE TABLE IF NOT EXISTS legal_accept (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1744,8 +1745,30 @@ CREATE TABLE IF NOT EXISTS "offers" (
   "plan_id" INTEGER,
   "price_confirmed_at" TEXT,
   "price_confirmed_by" TEXT,
-  pay_terms_requested TEXT
+  pay_terms_requested TEXT,
+  first_presented_at TEXT
 );
+-- OFFER-PRESENTED-LOG (١ يناير ٢٠٢٧، قرار محمد عبر main): مفيش تثبيت سعر — كل سعر اتعرض على
+-- العميل بيتسجل هنا، إضافة بس (مفيش UPDATE ولا DELETE من الكود). نفس السعر يتعرض تاني = مفيش صف.
+CREATE TABLE IF NOT EXISTS offer_presentations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer TEXT NOT NULL,
+  quote TEXT,
+  operation TEXT,
+  price REAL,
+  unit TEXT,
+  prev_price REAL,
+  delta REAL,
+  presented_at TEXT NOT NULL,
+  seen_by TEXT,
+  party TEXT,
+  source TEXT,
+  rates TEXT,
+  extras REAL,
+  ip TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_offer_presentations_offer ON offer_presentations(offer, id);
+CREATE INDEX IF NOT EXISTS ix_offer_presentations_at ON offer_presentations(presented_at);
 CREATE TABLE IF NOT EXISTS op_agent (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE, agent TEXT, party TEXT, pct REAL, status TEXT, reason TEXT, created_at TEXT, decided_at TEXT, set_by TEXT);
 CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS open_contract_rates (

@@ -12,7 +12,11 @@ const nowISO = () => new Date().toISOString();
 const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 const logAct = (action, entity, id, extra) => { try { require('./actionlog').log(Object.assign({ action, entity, entity_id: id || null, surface: 'system' }, extra || {})); } catch (x) { console.error('payfields.alog', x.message); } };
 // قائمة الوسائل المعتمدة (نفس المسميات التي تستخدمها المحاسبة في التحصيل)
-const METHODS = ['كاش', 'تحويل بنكي', 'إنستاباي', 'شيك', 'محفظة إلكترونية', 'بطاقة'];
+// PAY-METHODS-TWO-LISTS (١ يناير ٢٠٢٧): كانت هنا قايمة تانية غير meta.pay_methods — «بطاقة» مقبولة هنا
+// ومرفوضة في شاشة الطلب، واسم المحفظة مختلف. القايمة بقت من meta.js (مصدر واحد) وبنقبل الاسمين للمحفظة.
+const METHODS = (M && M.DEFAULT_LISTS && Array.isArray(M.DEFAULT_LISTS.pay_methods_all) && M.DEFAULT_LISTS.pay_methods_all.length) ? M.DEFAULT_LISTS.pay_methods_all.slice() : ['كاش', 'تحويل بنكي', 'إنستاباي', 'محفظة إيزي كاش', 'شيك', 'بطاقة'];
+// اسم المحفظة القديم اللي الفواتير المحاسبية اتسجلت بيه — مقبول عند التعديل، مش بيتعرض في أي قايمة.
+const LEGACY_METHODS = ['محفظة إلكترونية'];
 
 let _ready = false;
 function col(table, name, ddl) {
@@ -53,7 +57,7 @@ function updateInvoice(no, body, u) {
   const inv = D.db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(String(no || ''));
   if (!inv) throw err(404, 'الفاتورة غير موجودة');
   const method = body && body.method !== undefined ? String(body.method || '').trim() : inv.method;
-  if (method && METHODS.indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method + ' — المسموح: ' + METHODS.join(' / '));
+  if (method && METHODS.indexOf(method) < 0 && LEGACY_METHODS.indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method + ' — المسموح: ' + METHODS.join(' / '));
   const terms = body && body.pay_terms !== undefined ? String(body.pay_terms || '').trim().slice(0, 300) : inv.pay_terms;
   const cd = body && body.credit_days !== undefined ? (body.credit_days === '' || body.credit_days == null ? null : Math.max(0, Math.round(N(body.credit_days)))) : inv.credit_days;
   D.db.prepare('UPDATE invoices SET method=?, pay_terms=?, credit_days=? WHERE invoice_no=?').run(method || null, terms || null, cd, inv.invoice_no);

@@ -72,7 +72,7 @@ var ADV = {};
     const [rp, cl, hs, st] = await Promise.all([fin ? api('reports/expected-vs-due').catch(() => null) : null, null   /* 2026-12-19: /api/classes مالوش route ولا مصدر بيانات في meta — النداء اتشال بدل 404 */, fin ? api('finance-params/history').catch(() => null) : null, ['admin', 'executive'].includes(S.meta.user.role) ? api('states').catch(() => null) : null]);
     const secs = [];
     if (rp) secs.push(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'المتوقع مقابل المستحق (قراءة بس)'), h('p', { class: 'muted' }, `${rp.trips} رحلة بالجنيه. التقرير ما بيعدّلش أي بيانات.`),
-      ...(rp.by_currency && Object.keys(rp.by_currency).length ? [h('p', { class: 'muted' }, 'رحلات بعملات تانية (كل عملة لوحدها، مش مجموعة مع الجنيه):'), tbl(['العملة', 'الطرف', 'المتوقع', 'المستحق', 'المدفوع', 'المتبقي'], Object.entries(rp.by_currency).flatMap(([c, g]) => [['العميل', g.client], ['المورد', g.supplier]].map(([l, s]) => h('tr', {}, h('td', {}, c), h('td', {}, l), h('td', {}, money(s.expected)), h('td', {}, money(s.due)), h('td', {}, money(s.paid)), h('td', {}, money(s.remaining))))))] : []),
+      ...(rp.by_currency && Object.keys(rp.by_currency).length ? [h('p', { class: 'muted' }, 'رحلات بعملات تانية (كل عملة لوحدها، مش مجموعة مع الجنيه):'), tbl(['العملة', 'الطرف', 'المتوقع', 'المستحق', 'المدفوع', 'المتبقي'], Object.entries(rp.by_currency).flatMap(([c, g]) => [['العميل', g.client], ['المالك', g.supplier]].map(([l, s]) => h('tr', {}, h('td', {}, c), h('td', {}, l), h('td', {}, money(s.expected)), h('td', {}, money(s.due)), h('td', {}, money(s.paid)), h('td', {}, money(s.remaining))))))] : []),
       tbl(['', 'المتوقع', 'المستحق', 'المدفوع', 'المتبقي', 'الفجوة (متوقع − مستحق)'], [['العميل', rp.sum.client, rp.gap.client], ['المورد', rp.sum.supplier, rp.gap.supplier]].map(([l, s, g]) => h('tr', {}, h('td', {}, l), h('td', {}, money(s.expected)), h('td', {}, money(s.due)), h('td', {}, money(s.paid)), h('td', {}, money(s.remaining)), h('td', {}, money(g))))),
       h('h4', { class: 'set-h' }, `تنبيهات للمراجعة (${rp.flag_count})`), tbl(['الرحلة', 'النوع', 'السبب', 'الحالة'], rp.flags.map(f => h('tr', {}, h('td', { dir: 'ltr' }, f.operation), h('td', {}, f.kind), h('td', {}, f.why), h('td', {}, f.status))), 'لا توجد تنبيهات')));
     if (cl) { const lv = cl.levels; secs.push(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'التصنيف: نوع الشغل × المستوى'), h('p', { class: 'muted' }, 'للعميل المستوى = ائتمان، ولغيره = تنفيذ. تصنيف داخلي بس، وما بيغيّرش معاملة حد.'),
@@ -119,7 +119,7 @@ var ADV = {};
       ] },
       { key: 'money', title: 'الفلوس', rows: [
         { k: 'revenue', label: 'إيراد معترف به', def: 'إيراد الأسبوع المعترف به بعد التسليم (غير المتوقع)', src: 'قائمة الدخل', owner: 'المالية' },
-        { k: 'margin', label: 'هامش الربح', def: 'الإيراد المعترف به ناقص تكلفة المورد لنفس الرحلات', src: 'قائمة الدخل · تسوية', owner: 'المالية' },
+        { k: 'margin', label: 'هامش الربح', def: 'الإيراد المعترف به ناقص تكلفة المالك لنفس الرحلات', src: 'قائمة الدخل · تسوية', owner: 'المالية' },
         { k: 'collected', label: 'محصّل من العملاء', def: 'مبالغ دخلت خلال الأسبوع من كشوف العملاء', src: 'كشوف الحسابات · التحصيل', owner: 'المالية' },
         { k: 'overdue', label: 'متأخرات العملاء', def: 'أرصدة عدّت تاريخ الاستحقاق، بتقادم (٣٠ / ٦٠ / ٩٠+)', src: 'تقرير أعمار الديون', owner: 'المالية' }
       ] },

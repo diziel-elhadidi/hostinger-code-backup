@@ -63,6 +63,10 @@ td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
 .mini th{background:#eef1f8;color:var(--txt);position:static;cursor:default}
 #toast{position:fixed;bottom:110px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:100000}
 #toast div{background:var(--navy);color:var(--id-on-brand);padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#toast div.e{background:#b3261e}
+/* AUTH-ERROR-BANNER-DISAPPEARS-01 (١ يناير ٢٠٢٧): رسالة الخطأ بقت تفضل لحد ما تتقفل — ليها زرار إغلاق واضح */
+#toast div.e{display:flex;align-items:flex-start;gap:10px;padding-inline-end:8px}
+#toast .toast-x{background:transparent;border:0;color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;margin-inline-start:auto;opacity:.85;flex:0 0 auto}
+#toast .toast-x:hover{opacity:1}
 .stm-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
 .printonly{display:none}
 @media (max-width:1024px){.shell{flex-direction:column}.main{padding:12px}
@@ -2702,10 +2706,10 @@ html[data-theme="dark"] .pl-del{background:var(--id-bad-bg);border-color:#7D3A2C
 .spk-h{font-weight:700;padding:2px 4px 8px}
 
 /* 2026-12-07: خطوات فورم الطلب مرقمة وقابلة للرجوع، وخطوة مراجعة قبل الإرسال */
-.dz-stepper{display:flex;gap:6px;margin:0 0 10px}
-.dz-stp{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line2,#0002);border-radius:10px;background:var(--surf,#fff);color:var(--txt,#0A2230);font:inherit;font-size:12.5px;cursor:pointer}
+.dz-stepper{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}   /* MODAL-STEP-LABELS-TRUNCATED-29: ٦ خطوات في سطر واحد = قص بالنقط */
+.dz-stp{flex:1 1 calc(33.333% - 6px);min-width:0;display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line2,#0002);border-radius:10px;background:var(--surf,#fff);color:var(--txt,#0A2230);font:inherit;font-size:12.5px;cursor:pointer;text-align:start}
 .dz-stp i{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:12px;background:var(--tint2,#e5e7eb)}
-.dz-stp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-stp span{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.35;min-width:0}
 .dz-stp.on{border-color:var(--primary,#0e6f7a);background:var(--primary,#0e6f7a);color:var(--on-primary,var(--id-on-brand));font-weight:600}
 .dz-stp.on i{background:rgba(255,255,255,.28);color:inherit}
 .dz-stp.done i{background:var(--good,var(--id-good));color:var(--id-on-brand)}
@@ -2967,7 +2971,15 @@ html[data-theme="dark"] .dn:hover{background:color-mix(in srgb, #FDEBD6 16%, var
 html[data-theme="dark"] .dz-acard,.dz-rcard{background:var(--id-card)}
 html[data-theme="dark"] .dz-stages12{background:color-mix(in srgb, #F8FAFC 16%, var(--id-bg))}
 html[data-theme="dark"] .dz-s12-list li{background:var(--id-card)}
-html[data-theme="dark"] .dz-gd-steps button{background:var(--id-card)}
+/* BUTTON-TEXT-CONTRAST-LOW (١ يناير ٢٠٢٧): الدليل لوحة فاتحة في الثيمين، فلازم أبناؤه يفضلوا فاتحين.
+   القاعدة القديمة كانت بتخلي صفوف الخطوات غامقة والنص كحلي غامق (تباين ~1.3:1) وزرار «تخطي» أبيض على أبيض. */
+html[data-theme="dark"] .dz-gdrawer{background:#fff;color:#0B2240}
+html[data-theme="dark"] .dz-gd-steps button{background:#fff;color:#0B2240;border-color:#e2e8f0}
+html[data-theme="dark"] .dz-gd-steps li.now button{background:#eef6fa;border-color:#0B2240;color:#0B2240}
+/* القاعدة العامة `html[data-theme="dark"] .btn.ghost{color:var(--id-text)!important}` بتغلب أي قاعدة عادية —
+   فزرار «تخطي» جوه الدليل الفاتح لازم !important عشان يفضل مقروء. */
+html[data-theme="dark"] .dz-gdrawer .btn.ghost{background:#fff!important;color:#0B2240!important;border-color:#cbd5e1!important}
+html[data-theme="dark"] .dz-gdrawer .btn.ghost:hover{background:#eef1f5!important;color:#0B2240!important}
 html[data-theme="dark"] .dz-gs-3 li{background:color-mix(in srgb, #F8FAFC 16%, var(--id-bg))}
 html[data-theme="dark"] .dz-nav{background:var(--id-card)}
 html[data-theme="dark"] .mp-block{background:color-mix(in srgb, #FFF8E1 16%, var(--id-bg))}

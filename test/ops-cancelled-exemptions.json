@@ -271,11 +271,6 @@
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
    "count": 1
   },
-  "portal.js|const assignedToMe = !!t && (() => { try { return !!D.db.prepare(\"SELECT 1 FROM operations o JOIN offers f ON f.code=o.o": {
-   "file": "portal.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
   "portal.js|const _op = D.db.prepare('SELECT o.code, COALESCE(NULLIF(o.supplier_snap,\\'\\'), (SELECT t.supplier FROM trucks t WHERE t": {
    "file": "portal.js",
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
@@ -293,11 +288,6 @@
   },
   "public-api.js|const OP_JOIN = `FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties pc ON pc.code=f.client LEFT JO": {
    "file": "public-api.js",
-   "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
-   "count": 1
-  },
-  "pubtrack.js|try { return D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer W": {
-   "file": "pubtrack.js",
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
    "count": 1
   },
@@ -434,6 +424,61 @@
   "weighmatch.js|const rows = D.db.prepare(\"SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason I": {
    "file": "weighmatch.js",
    "reason": "قراءة عرض/تقرير — مش رصيد ولا إجمالي مالي",
+   "count": 1
+  },
+  "opsarchive.js|FROM operations o`;": {
+   "file": "opsarchive.js",
+   "reason": "أرشفة: النقلات المستحقة للأرشفة — الملغاة لازم تتأرشف هي كمان",
+   "count": 1
+  },
+  "opsarchive.js|FROM operations o LEFT JOIN offers op ON op.code = o.offer": {
+   "file": "opsarchive.js",
+   "reason": "مفلترة بـis_archived=1 من نفسها — قايمة الأرشيف",
+   "count": 1
+  },
+  "orderflow.js|let rows = []; try { rows = D.db.prepare(\"SELECT code,status,start_date,delivery_date,truck FROM operations WHERE driver": {
+   "file": "orderflow.js",
+   "reason": "صف واحد بكود البوليصة — بوليصة النقلة الملغاة لازم تتقرا عشان تتراجع/تتطبع",
+   "count": 1
+  },
+  "ownerdash.js|const late = safeGet(\"SELECT COUNT(*) AS n FROM operations WHERE status IN ('جاري التنفيذ','في الطريق') AND start_date I": {
+   "file": "ownerdash.js",
+   "reason": "مفلترة بالحالة من نفسها: جاري التنفيذ/في الطريق — الملغاة مش في القايمة",
+   "count": 1
+  },
+  "ownerdash.js|const rows = safeAll(\"SELECT code, status, start_date, truck, driver FROM operations ORDER BY COALESCE(start_date, creat": {
+   "file": "ownerdash.js",
+   "reason": "آخر ١٠ نقلات للعرض — قايمة خام بحالتها، مش عدّاد ولا إجمالي مالي",
+   "count": 1
+  },
+  "partnerreturn.js|const r = D.db.prepare(\"SELECT code FROM operations o WHERE o.status='مقفلة مالياً' AND (o.driver=? OR o.truck IN (SELEC": {
+   "file": "partnerreturn.js",
+   "reason": "مفلترة بـstatus=مقفلة مالياً من نفسها",
+   "count": 1
+  },
+  "partnerreturn.js|try { ops = D.db.prepare(\"SELECT code FROM operations WHERE status='مقفلة مالياً'\" + (o.include_test ? '' : ' AND COALES": {
+   "file": "partnerreturn.js",
+   "reason": "مفلترة بـstatus=مقفلة مالياً من نفسها",
+   "count": 1
+  },
+  "pubtrack.js|const q = () => D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offe": {
+   "file": "pubtrack.js",
+   "reason": "تتبع عام بكود التتبع: النقلة الملغاة تترد بحالتها (ملغاة) مش ٤٠٤",
+   "count": 1
+  },
+  "server.js|const _op = D.db.prepare('SELECT o.code, o.status, o.driver, f.client FROM operations o LEFT JOIN offers f ON f.code=o.o": {
+   "file": "server.js",
+   "reason": "صف واحد بكود النقلة لفحص أول دخول — قراءة بكود محدد",
+   "count": 1
+  },
+  "truckgate.js|try { for (const o of D.db.prepare('SELECT truck, status FROM operations').all()) if (ACTIVE.includes(String(o.status ||": {
+   "file": "truckgate.js",
+   "reason": "بتفلتر في جافاسكريبت بقايمة ACTIVE بعد القراءة",
+   "count": 1
+  },
+  "vendortrucklinks.js|const row = D.db.prepare('SELECT code,status FROM operations WHERE truck=? AND status IN (' + ph + ') LIMIT 1').get(clip": {
+   "file": "vendortrucklinks.js",
+   "reason": "مفلترة بـstatus IN (ACTIVE_TRIP) من نفسها",
    "count": 1
   }
  }

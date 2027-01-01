@@ -13,7 +13,7 @@ const D = H.D;
   const C = H.sess(uid), S = H.sess(sid);
   const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, // ٢٨ ديسمبر ٢٠٢٦: التاريخ كان في الماضي فالسيرفر بيرفض الطلب («آخر ميعاد تسليم في الماضي») قبل ما يوصل لبوابة البضاعة الخطرة.
   // التيست بيقيس بوابة التصريح مش التقويم — التاريخ بقى في المستقبل.
-  deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
+  deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'insured', cargo_value: 500000 };
   const row = (code) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) || {};
 
   // قرار محمد ٢٥ ديسمبر ٦:٥٨ م: المواد الخطرة مقفولة في الإطلاق — فمفيش عرض خطرة يتعمل أصلاً.

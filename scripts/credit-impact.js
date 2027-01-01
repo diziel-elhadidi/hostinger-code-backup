@@ -26,19 +26,28 @@ if (!file) { console.error('مفيش قاعدة بيانات — مرّر --db �
 console.log('DB: ' + file);
 
 const db = new DatabaseSync(file, { readOnly: true });
-const all = (sql, ...p) => { try { return db.prepare(sql).all(...p); } catch (e) { return []; } };
+// CREDIT-IMPACT-SCRIPT-SILENT-CATCH (١ يناير ٢٠٢٧): كان الـcatch بيرجّع [] — عمود ناقص كان يطلّع
+// «٠ عرض هيتقفل» بصمت وتقرير مطمئن كدب. بقى الفشل بيطبع الاستعلام والسبب ويخرج بكود ٣.
+const qErrors = [];
+const all = (sql, ...p) => { try { return db.prepare(sql).all(...p); } catch (e) { qErrors.push({ sql: String(sql).replace(/\s+/g, ' ').slice(0, 160), error: String((e && e.message) || e) }); return null; } };
+function must(rows, what) {
+  if (rows !== null) return rows;
+  console.error('CREDIT-IMPACT: استعلام «' + what + '» فشل — الأرقام اللي تحت مش صالحة (عمود ناقص أو مخطط مختلف):');
+  for (const e of qErrors) console.error('  - ' + e.error + ' :: ' + e.sql);
+  process.exit(3);
+}
 
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const CASH = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', 'كاش', 'نقدي', 'عند التسليم', 'دفع عند التسليم', 'بعد التفريغ'];
 const termsClass = (v) => { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH.includes(s) ? 'cash' : 'credit'; };
 
-const clients = all("SELECT code, name, credit_limit, credit_days FROM parties WHERE (type IN ('عميل مباشر','عميل باطن') OR kind='client') AND (is_archived IS NULL OR is_archived<>'نعم')");
+const clients = must(all("SELECT code, name, credit_limit, credit_days FROM parties WHERE (type IN ('عميل مباشر','عميل باطن') OR kind='client') AND (is_archived IS NULL OR is_archived<>'نعم')"), 'العملاء');
 const noLimit = clients.filter((c) => N(c.credit_limit) <= 0);
 const hasLimit = clients.filter((c) => N(c.credit_limit) > 0);
 const noLimitSet = new Set(noLimit.map((c) => c.code));
 
-const offers = all("SELECT code, client, status, pay_terms FROM offers WHERE status NOT IN ('مرفوض','ملغي','ملغاة','تم الاتفاق','منفذ','مكتمل')");
-const ops = all("SELECT code, client, status, pay_terms FROM operations WHERE status <> 'ملغاة'");
+const offers = must(all("SELECT code, client, status, pay_terms FROM offers WHERE status NOT IN ('مرفوض','ملغي','ملغاة','تم الاتفاق','منفذ','مكتمل')"), 'العروض');
+const ops = must(all("SELECT code, client, status, pay_terms FROM operations WHERE status <> 'ملغاة'"), 'النقلات');
 
 const offerHits = offers.filter((o) => noLimitSet.has(String(o.client || '')) && termsClass(o.pay_terms) !== 'cash');
 const offerUnknown = offerHits.filter((o) => termsClass(o.pay_terms) === 'unknown');

@@ -99,8 +99,8 @@ function account(ownerType, ownerCode, opts) {
   ensure();
   const o = opts || {};
   const type = String(ownerType || '').trim(), code = String(ownerCode || '').trim();
-  if (!OWNER_TYPES.includes(type)) throw bad('نوع صاحب المحفظة غير معروف: ' + type + ' — المقبول: ' + OWNER_TYPES.join(' · '));
-  if (!code) throw bad('كود صاحب المحفظة مطلوب');
+  if (!OWNER_TYPES.includes(type)) throw bad('نوع مالك المحفظة غير معروف: ' + type + ' — المقبول: ' + OWNER_TYPES.join(' · '));
+  if (!code) throw bad('كود مالك المحفظة مطلوب');
   const cur = String(o.currency || 'جنيه').trim();
   let row = D.db.prepare('SELECT * FROM wallet_accounts WHERE owner_type=? AND owner_code=? AND currency=?').get(type, code, cur);
   if (row) return row;
@@ -130,7 +130,7 @@ function checkEntry(w, e) {
   const amt = Math.round((Number(e.amount) || 0) * 100) / 100;
   if (!(amt > 0)) throw bad('مبلغ الحركة لازم أكبر من صفر');
   if (!Object.prototype.hasOwnProperty.call(CHANNELS, String(e.channel || '')) && !(e.accrual === true && ACCRUAL_GL[String(e.channel || '')])) throw bad('قناة الحركة مطلوبة — المقبول: ' + Object.keys(CHANNELS).join(' · '));
-  if (!String(e.ref_type || '').trim()) throw bad('نوع المرجع مطلوب على كل حركة (نقلة · فاتورة · شحن · افتتاحي)');
+  if (!String(e.ref_type || '').trim()) throw bad('نوع المرجع مطلوب على كل حركة (شحنة · فاتورة · شحن · افتتاحي)');
   const cur = String(e.currency || w.currency).trim();
   if (cur !== String(w.currency)) throw bad('عملة الحركة لازم تكون عملة المحفظة (' + w.currency + ')');
   return amt;

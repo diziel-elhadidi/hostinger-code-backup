@@ -1000,7 +1000,18 @@ function cancelRule(o) {
   return { ok: true, left_ms: left, minutes_left: Math.round(left / 60000) };
 }
 const REQ_STATE = { 'ناقص بيانات': 'ناقص بيانات', 'جديد': 'جاري التسعير', 'قيد التسعير': 'جاري التسعير', 'مرسل للعميل': 'تم إرسال عرض السعر', 'تفاوض': 'تم إرسال عرض السعر', 'تم الاتفاق': 'تم الاتفاق', 'مرفوض': 'مرفوض', 'ملغي': 'ملغي' };
-// أبناء الطلب (2026-12-14 — أمر المالك): كل نقلة بسطورها — كود، حالة، مرحلة، كمية، سعر، فاتورة
+
+// UJ-PRICE-03 (١ يناير ٢٠٢٧): فحص «ناقص بيانات» كان بيدوّر على نص البضاعة العربي، والبضاعة بتتخزن كود
+// (STEEL) — فشرط أبعاد الحديد ما كانش بيتفعّل أبدًا. الفحص بقى بالكود + اسمه العربي.
+function cargoArFor(v) { try { const r = require('./cargotypes').resolve(v); return (String((r && r.ar) || '') + ' ' + String(v == null ? '' : v)).trim(); } catch (e) { return String(v == null ? '' : v); } }
+function missingFor(o) {
+  const unit = String((o && o.calc) || '').trim(); const isTon = /طن/.test(unit);
+  const wt = Number(o && o.weight_kg), tn = Number(o && o.tons);
+  const miss = [];
+  if (isTon && !(wt > 0) && !(tn > 0)) miss.push('الوزن بالطن');   // 2026-12-07: العدد إثبات تسليم وليس أساس حساب — ولم يعد إجباريًا
+  if (/حديد|مهيات/.test(cargoArFor(o && o.cargo)) && !(Number(o && o.cargo_l) > 0 && Number(o && o.cargo_w) > 0 && Number(o && o.cargo_h) > 0)) miss.push('أبعاد البضاعة (طول × عرض × ارتفاع)');
+  return miss;
+}// أبناء الطلب (2026-12-14 — أمر المالك): كل نقلة بسطورها — كود، حالة، مرحلة، كمية، سعر، فاتورة
 // ORDER-BOLS-SCREEN (٢٩ ديسمبر ٢٠٢٦): شاشة الطلب بكل بوالصه.
 //   الطلب رقم واحد جوّاه نقلة أو أكتر، وكل نقلة ليها بوليصة واحدة.
 //   الشاشة بتعرض أرقام البوالص وحالة كل واحدة، وحالة الطلب بتتجمّع منهم.
@@ -1344,7 +1355,11 @@ function home(u, q) {
   const _clientTT = _CTT.clientTruckTypes((S.lists && S.lists.truck_types && S.lists.truck_types.length ? S.lists.truck_types : (M.DEFAULT_LISTS.truck_types || [])));
   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.tru), truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع تصل حتى بدون صلاحية أسطول، لكي توضح الشاشة السبب بدل قائمة فارغة
   if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n(S.lists.truck_types), truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes, std_body: S.lists.std_body || M.DEFAULT_LISTS.std_body, trailer_types: S.lists.trailer_types || M.DEFAULT_LISTS.trailer_types };
-  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1314' }); return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
+  // TRUCK-TYPE-FIELD-DEAD-END-53 (١ يناير ٢٠٢٧): القايمة اللي **السيرفر بيقبلها فعلاً** في طلب جديد
+  //   (typecode.LABELS = نفس قايمة trucktype.assert) بعد تنقية الأنواع الممنوعة على العميل.
+  //   كانت الشاشة بتاخد lists.truck_types (٣ أنواع فيها «جرار» اللي السيرفر بيرفضه ٤٠٠) فالبيكر
+  //   كان بيوعد بحاجات السيرفر مايقبلهاش. المصدر الواحد بقى هنا.
+  if (kind === 'client') out.lists = { truck_type_allowed: _CTT.clientTruckTypes(require('./trucktype').allowedLabels()), truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1314' }); return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
   if (kind === 'client') { const _LPC = (() => { try { return require('./latepenalty').cfg(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1315' }); return null; } })(); const _lp = _LPC ? Number(_LPC.pct_per_day) : null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, late_penalty_cap_pct: _LPC ? Number(_LPC.cap_pct) : null, late_penalty_grace_h: _LPC ? Number(_LPC.grace_hours) : null, easykash_pct: _ep }; }   // LATE-PENALTY-ONE-SOURCE: البوابة كانت بتقرا S.late_penalty_pct اللي مش موجود في الإعدادات ⇒ null دايمًا. بقت من latepenalty.cfg() — نفس مصدر الحساب   // 2026-12-07 (74450760): النسب من الإعدادات
   if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1316' }); up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة فقط إن كانت ما زالت مسموحة للحساب
   if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
@@ -2193,7 +2208,7 @@ async function route(ctx) {
         const owned = !!t && (() => { try { return require('./linking').ownsTruck(t.code, _partyR.code); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2160' }); return false; } })();
         // 2026-12-22 (عيب ستيدج): العربية المسندة لرحلة العميل مش ملكه — كانت بترجع ٤٠٤ وهي مسندة له فعلًا.
         // نفس مصدر docscore.clientView: عربيات نقلات العميل.
-        const assignedToMe = !!t && !!RD.tryRead('portal.truck.assigned', () => D.db.prepare("SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer WHERE o.truck=? AND UPPER(COALESCE(f.client,''))=UPPER(?) LIMIT 1").get(t.code, _partyR.code), false, _tErrs);
+        const assignedToMe = !!t && !!RD.tryRead('portal.truck.assigned', () => D.db.prepare("SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer WHERE o.truck=? AND UPPER(COALESCE(f.client,''))=UPPER(?) AND " + require('./opsfilter').active('o') + " LIMIT 1").get(t.code, _partyR.code), false, _tErrs);
         const mineT = !!t && (owned || assignedToMe || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
         if (!mineT) throw nf('الشاحنة غير موجودة');   // ٤٠٤ مش ٤٠٣
         if (p[3] === 'photo' && p[4]) {
@@ -2695,12 +2710,14 @@ async function route(ctx) {
         // لو موجودة بنرجّعها بكودها، والطلب بيتكمّل عليها عند الإرسال (draftRow تحت).
         let _openCode = null;
         {   // المسودة المفتوحة بتتقرا من كاش الـcompute (نفس مصدر waiting تحت) — مش من استعلام جديد.
-          const _rows = (() => { try { const a = D.allRows('offers'); if (a && a.length) return a; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2665' }); } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
+          // DRAFT-REUSE-EXPLICIT (١ يناير ٢٠٢٧): البحث على offers بقى بـD.noTest صريح — القراءة من الكاش كانت بتسقط
+          // المسودة المفتوحة في البيئات اللي فيها فلتر، فالمعالج بيعمل مسودة جديدة مع كل «التالي» (WIZARD-EACH-ADVANCE-CREATES-DRAFT).
+          const _rows = (() => { try { const a = D.db.prepare('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' ORDER BY id').all(); if (a && a.length) return a; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2665' }); } return (c && c.R && Array.isArray(c.R.offers)) ? c.R.offers : []; })();
           const _open = _rows.filter((r) => r.client === party.code && r.status === STG.OFFER_DRAFT)[0];   // TEST-FLAG-DROP: في بيئة الاختبار كل الصفوف is_test=1 — الفلتر كان بيمنع إعادة الاستعمال هناك بس
           if (_open && _open.code) _openCode = _open.code; }   // DRAFT-STEP-SAVE-LOST (٣١ ديسمبر ٢٠٢٦): كان return هنا قبل بلوك الحفظ — فكل حقول الخطوة (السداد وغيره) كانت بتضيع على أي حساب عنده مسودة مفتوحة. بقى بيكمّل على نفس المسودة.
         // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
         // الشاشة تعرضها بلينك مباشر بدل ما يقف عند سدّ من غير مخرج.
-        const _drafts = (c.R.offers || []).filter(r => String(r.client || '') === String(party.code) && String(r.status || '') === String(STG.OFFER_DRAFT)).map(r => String(r.code));
+        const _drafts = (() => { try { return D.db.prepare('SELECT code FROM offers WHERE 1=1' + D.noTest('offers') + ' AND client=? AND status=?').all(String(party.code), String(STG.OFFER_DRAFT)).map(r => String(r.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2703' }); return (c.R.offers || []).filter(r => String(r.client || '') === String(party.code) && String(r.status || '') === String(STG.OFFER_DRAFT)).map(r => String(r.code)); } })();   // ORDER-DRAFT-LOCKOUT: استعلام صريح بـnoTest بدل الكاش
         if (_drafts.length >= 5) return send(res, 400, { error: 'عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.', error_en: 'You have too many open drafts. Finish one first.', code: 'TOO_MANY_DRAFTS', drafts: _drafts }), true;
         // WIZ-DRAFT-EMPTY (٢٩ ديسمبر ٢٠٢٦): المسودة كانت بتتعمل بصف فاضي (from_place/to_place فاضيين ومفيش نوع نقل)،
         //   فأي مسودة بتتفتح من «تعديل بيانات الطلب» تلاقي نوع النقل فاضي والفحص يطلبه ومفيش كنترول. بقى بنحفظ
@@ -2806,6 +2823,12 @@ async function route(ctx) {
           // mload-order (2026-12-10): العدد الأول (من العميل أو من حمولة نوع الشاحنة)، وبعده max_load = الحمولة الكلية ÷ العدد
           if (!(Number(b.trucks_needed) > 0) && Number(b.tons) > 0) { try { const _PR = require('./pricing'); const _cap = _PR.capacityOf(_PR.get(), String(b.truck_type || '')); if (_cap > 0) b.trucks_needed = Math.max(1, Math.ceil(Number(b.tons) / _cap)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2774' });} }   // mload-order: العدد من حمولة نوع الشاحنة الأول
           const nT = Math.max(1, Number(b.trucks_needed) || 1);
+          // LOAD-MAXLOAD-BYPASS-38 (قرار محمد ١ يناير ٢٠٢٧): أقصى حمولة أقل من الحمولة المطلوبة لكل شاحنة
+          //   (الحمولة الكلية ÷ عدد الشاحنات) = تعارض مستحيل — عربية مش هتشيل نصيبها من الحمولة.
+          //   كان بيعدّي صامت لأن max_load الجاي من العميل بيتاخد زي ما هو («بنحترمها» تحت)، ولشاحنة
+          //   واحدة كان بيتستبدل بالحمولة الكلية أصلًا فالرقم اللي العميل كتبه بيضيع. الرفض برسالة واضحة
+          //   بدل ما الطلب يتسجل بحمولة مستحيلة. حارس الحمولة/نوع العربية فوق ما اتغيّرش.
+          const _mlRaw = Number(b.max_load);   // أقصى حمولة زي ما جت من العميل — قبل أي اشتقاق
           if (nT > 1) {
             const ml = Number(b.max_load);
             if (ml > 0) b.max_load = ml;                                                                 // العميل بعت أقصى حمولة بنفسه — بنحترمها
@@ -2813,6 +2836,13 @@ async function route(ctx) {
             else throw bad('اكتب أقصى حمولة لكل شاحنة (الحمولة الكلية ÷ عدد الشاحنات).');
           }
           else b.max_load = Number(b.tons) || null;
+          {
+            const _needPer = Number(b.tons) > 0 ? Math.round((Number(b.tons) / nT) * 100) / 100 : null;
+            if (_needPer > 0 && _mlRaw > 0 && _mlRaw < _needPer) {
+              throw bad('الحمولة المطلوبة أعلى من حمولة العربية — الحمولة الكلية ' + Number(b.tons) + ' طن على ' + nT + ' شاحنة = ' + _needPer + ' طن لكل شاحنة، وأقصى حمولة مسجّلة ' + _mlRaw + ' طن. زوّد عدد الشاحنات أو صحّح أقصى حمولة.');
+            }
+          }
+
           if (!String(b.calc || '').trim()) throw bad('اختار وحدة الحساب (calc). القيم المقبولة: ' + M.CALCS.join(' · '));
         }
         let draftRow = null;   // 2026-12-06 (تليجرام 67459358): لو الطلب جاي من مسودة، بنكمّلها بدل ما نعمل صف جديد
@@ -2956,11 +2986,8 @@ async function route(ctx) {
         }
         {   // 2026-12-07 (قرار محمد): العدد إجباري حسب وحدة الحساب، والوزن إجباري بس لو الوحدة طن. الناقص ميمنعش الطلب — حالة «ناقص بيانات» + مهمة لمسؤول التشغيل
           const unit = String(out.calc || '').trim(); const isTon = /طن/.test(unit);
-          const wt = Number(out.weight_kg), pc = Number(out.pieces), tn = Number(out.tons);
-          const miss = [];
-          if (isTon && !(wt > 0) && !(tn > 0)) miss.push('الوزن بالطن');   // 2026-12-07: العدد إثبات تسليم وليس أساس حساب — ولم يعد إجباريًا
-          const cg = String(out.cargo || '');
-          if (/حديد|مهيات/.test(cg) && !(Number(out.cargo_l) > 0 && Number(out.cargo_w) > 0 && Number(out.cargo_h) > 0)) miss.push('أبعاد البضاعة (طول × عرض × ارتفاع)');
+          const wt = Number(out.weight_kg), tn = Number(out.tons);
+          const miss = missingFor(out);
           if (isTon && !(wt > 0) && tn > 0) out.weight_kg = Math.round(tn * 1000);
           if (!isTon && !(wt > 0)) delete out.weight_kg;
           if (miss.length) { out.status = 'ناقص بيانات'; out.missing_data = miss.join('، ').slice(0, 200); }
@@ -3102,6 +3129,11 @@ async function route(ctx) {
         const keys = Object.keys(out).filter(k => String(out[k] == null ? '' : out[k]) !== String(cur[k] == null ? '' : cur[k]));
         if (!keys.length) throw bad('لا يوجد أي تعديل في الطلب');
         D.tx(() => { D.update('offers', cur.code, out, u.username); D.audit(u.username, 'client_request_edit', 'offers', cur.code, { fields: keys.slice(0, 30) }); });
+        {   // UJ-PRICE-03 (١ يناير ٢٠٢٧): التصحيح بيرفع «ناقص بيانات» — قبل كده الطلب كان بيفضل معلَّم ناقص للأبد
+          if (String(cur.status || '').trim() === 'ناقص بيانات' && !missingFor(Object.assign({}, cur, out)).length) {
+            D.tx(() => { D.db.prepare("UPDATE offers SET missing_data=NULL, status='جديد' WHERE code=?").run(cur.code); D.audit(u.username, 'request_data_completed', 'offers', cur.code, { was: 'ناقص بيانات' }); });
+          }
+        }
         try { const NT3 = require('./notify'); _notifyTyped(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code }, 'offers'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3072' });}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, changed: keys }), true;
       }

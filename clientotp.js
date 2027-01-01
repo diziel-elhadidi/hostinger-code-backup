@@ -33,7 +33,9 @@ const norm = (e) => String(e || '').trim().toLowerCase().slice(0, 120);
 const validEmail = (e) => ML.EMAIL_RE.test(String(e || ''));
 const hashOf = (email, code, salt) => crypto.createHash('sha256').update(`${salt}|${email}|${code}`).digest('hex');
 const staffRole = (role) => !NON_STAFF.includes(String(role || ''));
-const eligible = (u) => !!u && Number(u.active) === 1 && !staffRole(u.role);
+// قرار محمد عبر main (١ يناير ٢٠٢٧): المالك بيدخل بكود إيميل زي العميل — الموظفين لأ، والرد العام زي ما هو.
+const isOwnerAcct = (u) => { try { return !!u && require('./backupx').isOwner(u); } catch (e) { return false; } };
+const eligible = (u) => !!u && Number(u.active) === 1 && (!staffRole(u.role) || isOwnerAcct(u));
 
 // الحساب اللي يخص البريد ده: أول حساب نشط وغير موظف. الموظف/الملغي/المش موجود = null (رد عام واحد).
 function userFor(email) {
@@ -59,7 +61,7 @@ async function request(rawEmail, opts) {
   if (countIn('client_otp_sends', email, ts - SEND_WINDOW) >= SEND_MAX) return { ok: false, status: 429, reason: 'send_limit' };
   D.db.prepare('INSERT INTO client_otp_sends(email,ts,ip) VALUES(?,?,?)').run(email, ts, String(opts.ip || '').slice(0, 45));
   const u = userFor(email);
-  if (!u) return { ok: true, status: 200, sent: false };          // مفيش حساب → نفس الرد، ومفيش كود
+  if (!u) return { ok: true, status: 200, sent: false, reason: 'no_account' };          // مفيش حساب → نفس الرد، ومفيش كود
   const code = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(12).toString('hex');
   D.db.prepare('DELETE FROM client_otp WHERE email=? AND (used_at IS NOT NULL OR expires<?)').run(email, ts);   // كود ساري واحد بس
@@ -68,7 +70,7 @@ async function request(rawEmail, opts) {
   try { if (sent) require('./otpecho').append(u.username, code); } catch (e) { }   // ملف التجربة فقط (DIZIEL_OTP_ECHO_FILE)
   try { D.audit(u.username, sent ? 'client_otp_sent' : 'client_otp_send_failed', 'users', u.username, {}); } catch (e) { }
   if (!sent) D.db.prepare('DELETE FROM client_otp WHERE email=? AND hash=?').run(email, hashOf(email, code, salt));   // ما ينفعش يفضل كود ساري مش اتبعت
-  return { ok: true, status: 200, sent: !!sent };
+  return { ok: true, status: 200, sent: !!sent, reason: sent ? 'sent' : 'send_failed' };
 }
 
 // تحقق الكود. النجاح بيرجع {ok:true, user} والنداء اللي فوقه بيعمل الجلسة بنفس كود الدخول العادي.
