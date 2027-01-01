@@ -150,7 +150,7 @@ function hubRoute(ctx, today) {
     const sum = (k) => rows.reduce((a, r) => a + r.counts[k], 0);
     return send(res, 200, { site_types: SITE_TYPES, regions: [...new Set(out.map(r => r.place.region).filter(Boolean))].sort(), can,
       totals: { places: rows.length, trucks: sum('trucks'), tasks_open: sum('tasks_open'), trips_start_open: sum('trips_start_open'), trips_end_open: sum('trips_end_open'), custody: sum('custody') },
-      rows: rows.map(r => ({ code: r.place.code, name: r.place.name, site_type: r.place.site_type || 'موقع تحميل/تنزيل', region: r.place.region || '', lat: r.place.lat, lng: r.place.lng, addr_desc: r.place.addr_desc, active: r.place.active, counts: r.counts })) }), true;
+      rows: rows.map(r => ({ code: r.place.code, name: r.place.name, name_en: r.place.name_en || '', site_type: r.place.site_type || 'موقع تحميل/تنزيل', region: r.place.region || '', lat: r.place.lat, lng: r.place.lng, addr_desc: r.place.addr_desc, active: r.place.active, counts: r.counts })) }), true;
   }
   const r = out.find(x => x.place.code === p[2]); if (!r) throw nf('المكان غير موجود');
   const opRow = (o) => Object.assign(pick(o, ['code', 'status', 'start_date', 'from_place', 'to_place', 'plate', 'driver_name', 'client_name']), { from_place_id: o.from_place_id, to_place_id: o.to_place_id });

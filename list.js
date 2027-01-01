@@ -216,10 +216,12 @@ function search(u, q, comp, M) {
   //   الأماكن: جدول مستقل (لا من comp.R)
   try {
     if (['admin', 'executive', 'sales', 'operations', 'accountant', 'data'].includes(u.role)) {
-      const pl = D.db.prepare('SELECT code, name, kind, addr_desc FROM places WHERE 1=1' + D.noTest('places')).all()
+      // DZPLACE-MODEL-NO-ENGLISH-NAME-01: name_en لو العمود موجود (عمود جديد nullable — على قاعدة قديمة مش هيبقى فيه)
+      const _plEn = (() => { try { return D.db.prepare('PRAGMA table_info(places)').all().some(c => c.name === 'name_en'); } catch (e) { return false; } })();
+      const pl = D.db.prepare('SELECT code, name' + (_plEn ? ', name_en' : '') + ', kind, addr_desc FROM places WHERE 1=1' + D.noTest('places')).all()
         .filter(p => dzNorm(p.name).includes(dzNorm(qq)) || dzNorm(p.addr_desc).includes(dzNorm(qq)) || dzNorm(p.code).includes(dzNorm(qq)))
         .slice(0, 8);
-      if (pl.length) groups.push({ entity: 'places', label: 'الأماكن', rows: pl.map(p => ({ code: p.code, title: p.name, sub: [p.code, p.kind, p.addr_desc].filter(Boolean).join(' • '), link: '#/places/' + encodeURIComponent(p.code) })) });
+      if (pl.length) groups.push({ entity: 'places', label: 'الأماكن', rows: pl.map(p => ({ code: p.code, title: p.name, name_ar: p.name, name_en: p.name_en || '', sub: [p.code, p.kind, p.addr_desc].filter(Boolean).join(' • '), link: '#/places/' + encodeURIComponent(p.code) })) });
     }
   } catch { }
   return { q: qq, groups, count: groups.reduce((s, g) => s + g.rows.length, 0) };
