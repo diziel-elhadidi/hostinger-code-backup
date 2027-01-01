@@ -217,7 +217,14 @@ function evaluate(clientCode, value, opts) {
   const credit = r2(Math.max(0, (prepaidOn() && !indiv) ? prepaidOf(clientCode) : 0));
   const over = limit > 0 ? after > limit : (order - credit) > 0.009;
   if (indiv && prepaidOn() && prepaidOf(clientCode) > 0 && limit <= 0) {
-    return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: true, terms, credit: 0,
+    // CREDIT-GATE-INDIV-PREPAD-OK-OVER-TRUE (١ يناير ٢٠٢٧، main): البوابة كانت بترجّع ok:true مع over:true
+    //   للفرد اللي دفع مقدمًا — فكل مستدعي بيقرا `over` (زي أوامر الشغل والكاش) كان بيقفله غلط.
+    //   `over` بقى معناه «مش مغطّى»: false لما المدفوع مقدمًا يغطي قيمة الطلب. سياسته زي ما هي
+    //   (مفيش رصيد دائن للأفراد — credit صفر)، بس القرار اللي بيقروه المستدعين بقى صحيح.
+    const _pre = r2(prepaidOf(clientCode));
+    const _covered = (order - _pre) <= 0.009;
+    return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: !_covered, terms, credit: 0,
+      prepaid: _pre, covered_by_prepaid: _covered,
       msg: 'العميل ' + (p.name || clientCode) + ' فرد — رصيد دائن مش متاح للأفراد. الدفع قبل النقلة، والإيصال بيتخصم من مستحق النقلة اللي دفع عشانها بس.', status: p.credit_status || null };
   }
   if (limit <= 0 && !over) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, terms, credit, msg: 'العميل ' + (p.name || clientCode) + ' دافع مقدّم ' + credit.toLocaleString('en-US') + ' — الطلب مغطّى بالرصيد الدائن.', status: p.credit_status || null };
