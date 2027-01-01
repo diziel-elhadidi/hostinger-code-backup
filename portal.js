@@ -114,13 +114,25 @@ const TT_I18N = {
   'رأس': ['TT_TRACTOR', 'Tractor unit'],
   'فرداني': ['TT_SINGLE', 'Single-unit truck'],
 };
-const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((x) => {
-  const ar = typeof x === 'string' ? x : String((x && (x.name || x.label)) || '');
-  // TRUCK-TYPE-I18N-PAIRS: أي نوع جديد (زي «جرار») لازم يبقى له إنجليزي — مفيش عنصر بلا en
-  let m = TT_I18N[ar] || null;
-  if (!m || !m[1]) { try { const _c = require('./typecode').codeOf(ar); const _e = _c ? require('./typecode').LABELS_EN[_c] : null; if (_c && _e) m = [m ? m[0] : _c, _e]; } catch (e) { } }
-  return { code: m ? m[0] : null, ar, en: m ? m[1] : null, name_ar: ar, name_en: m ? m[1] : null };   // 2026-12-17: نفس المفاتيح اللي الستاف بتستقبلها (name_ar/name_en) مع الحفاظ على ar/en
-});
+// TRUCK-TYPES-ONE-ROW-PER-TYPE (١ يناير ٢٠٢٧): القايمة كانت بترجع نفس النوع مرتين — مرة بكود ومرة
+//   بكود null (أسماء قصيرة دخلت الإعدادات) — فالشاشة تعرض ١٤ عنصر مكان ٦، و«تريلا»/«جرار» بأكواد خام.
+//   الحكم: صف واحد لكل نوع، وكل صف له كود. الصفوف بلا كود **تتشال من القايمة المعروضة** وتفضل
+//   مقروءة للنقلات القديمة (TT_I18N وtypecode زي ما هما، مش بنغيّر أي قيمة متخزنة).
+const truckTypesI18n = (list) => {
+  const out = []; const seenAr = new Set(), seenCode = new Set(), seenEn = new Set();
+  for (const x of (Array.isArray(list) ? list : [])) {
+    const ar = typeof x === 'string' ? x : String((x && (x.name || x.label)) || '');
+    let m = TT_I18N[ar] || null;
+    if (!m || !m[1]) { try { const _c = require('./typecode').codeOf(ar); const _e = _c ? require('./typecode').LABELS_EN[_c] : null; if (_c && _e) m = [m ? m[0] : _c, _e]; } catch (e) { } }
+    if (!m || !m[0]) continue;                       // بلا كود ⇒ مش في القايمة المعروضة
+    const kAr = String(ar).trim(), kCode = String(m[0]);
+    const kEn = String(m[1] || '').trim().toLowerCase();
+    if (!kAr || seenAr.has(kAr) || seenCode.has(kCode) || (kEn && seenEn.has(kEn))) continue;   // نوع واحد مرة واحدة (بالاسم أو الكود أو المعنى الإنجليزي)
+    seenAr.add(kAr); seenCode.add(kCode); if (kEn) seenEn.add(kEn);
+    out.push({ code: m[0], ar, en: m[1] || null, name_ar: ar, name_en: m[1] || null });
+  }
+  return out;
+};
 const STATUS_CODES = { 'جاري التنفيذ': 'IN_PROGRESS', 'تم التحميل': 'LOADED', 'في الطريق': 'IN_TRANSIT', 'تم التسليم': 'DELIVERED', 'مقفلة مالياً': 'SETTLED', 'ملغاة': 'CANCELLED', 'جديد': 'NEW', 'مقبول': 'ACCEPTED' };
 const statusCode = (st) => STATUS_CODES[String(st || '')] || null;
 
