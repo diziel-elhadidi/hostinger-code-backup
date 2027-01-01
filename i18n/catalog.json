@@ -600,7 +600,7 @@
    "src": "error"
   },
   "err.0118": {
-   "ar": "نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.",
+   "ar": "نافذة التحميل يجب أن تكون بالشكل HH:MM — من وإلى الاتنين.",
    "en": "The loading window must be HH:MM — both from and to.",
    "src": "error"
   },
@@ -1395,7 +1395,7 @@
    "src": "error"
   },
   "err.0277": {
-   "ar": "مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل بس",
+   "ar": "مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل فقط",
    "en": "Reviewing and converting contract requests is for sales, admin and operations only",
    "src": "error"
   },
@@ -1905,7 +1905,7 @@
    "src": "error"
   },
   "err.0379": {
-   "ar": "جهاز جديد طلب يدخل حسابك — محتاج موافقة من «أجهزتي».",
+   "ar": "جهاز جديد طلب يدخل حسابك — تحتاج موافقة من «أجهزتي».",
    "en": "A new device asked to sign in to your account — it needs approval from \"My devices\".",
    "src": "error"
   },
@@ -2916,7 +2916,7 @@
    "src": "ui"
   },
   "ui.0142": {
-   "ar": "تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء",
+   "ar": "تحويل العميل المحتمل لعميل تحتاج صلاحية تسجيل العملاء",
    "en": "Converting a lead needs permission to register clients",
    "src": "ui"
   },
@@ -8977,7 +8977,7 @@
    "src": "ui"
   },
   "ui.1356": {
-   "ar": "العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ",
+   "ar": "العرض يجب أن يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ",
    "en": "The offer must be (Agreed) before opening an execution trip",
    "src": "ui"
   },
@@ -9383,7 +9383,7 @@
    "src": "ui"
   },
   "ui.1437": {
-   "ar": "الكمية الناقصة لازم تكون أكبر من صفر (أو سيبها فاضية)",
+   "ar": "الكمية الناقصة يجب أن تكون أكبر من صفر (أو سيبها فاضية)",
    "en": "The missing quantity must be greater than zero (or leave it empty)",
    "src": "ui"
   },
@@ -32112,7 +32112,7 @@
    "src": "ui"
   },
   "ui.5988": {
-   "ar": "الورق الرسمي والعقود: الرفع فيها للأدمن والأوبريشن بس.",
+   "ar": "الورق الرسمي والعقود: الرفع بها للأدمن والأوبريشن فقط.",
    "en": "Official papers and contracts: only admin and operations can upload.",
    "src": "ui"
   },
@@ -33090,7 +33090,7 @@
    "src": "error"
   },
   "err.0507": {
-   "ar": "الحالة لازم تكون واحدة من: متاحة · في صيانة · خارج الخدمة",
+   "ar": "الحالة يجب أن تكون واحدة من: متاحة · في صيانة · خارج الخدمة",
    "en": "The status must be one of: available · under maintenance · out of service",
    "src": "error"
   },
@@ -37361,7 +37361,7 @@
    "src": "error"
   },
   "err.1231": {
-   "ar": "القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (",
+   "ar": "القبول يجب أن يكون على كل النصوص الإجبارية مرة واحدة (",
    "en": "Acceptance must cover all mandatory texts at once (",
    "src": "error"
   },
@@ -38511,7 +38511,7 @@
    "src": "error"
   },
   "err.1461": {
-   "ar": "تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي بس",
+   "ar": "تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي فقط",
    "en": "Assigning the primary department officer is for the manager or the executive manager only",
    "src": "error"
   },
@@ -54651,7 +54651,7 @@
    "src": "ui"
   },
   "ui.8793": {
-   "ar": "اسم الخبير (لازم مع «معروض على خبير» و«انتهاء أولي»)",
+   "ar": "اسم الخبير (يجب مع «معروض على خبير» و«انتهاء أولي»)",
    "en": "The expert's name (required with \"presented to an expert\" and \"initial completion\")",
    "src": "ui"
   },
@@ -62219,7 +62219,7 @@
    "src": "ui"
   },
   "ui.10345": {
-   "ar": "دفتر واحد فيه أماكنك وعناوينك، وأنواع البضاعة المحفوظة.",
+   "ar": "دفتر واحد يوجد أماكنك وعناوينك، وأنواع البضاعة المحفوظة.",
    "en": "One book with your places and addresses, and the saved cargo types.",
    "src": "ui"
   },
@@ -82305,7 +82305,7 @@
    "src": "ui"
   },
   "ui.90843": {
-   "ar": "لازم تأكيد بيانات الحساب البنكي بالهاتف قبل تسجيل الشحن",
+   "ar": "يجب تأكيد بيانات الحساب البنكي بالهاتف قبل تسجيل الشحن",
    "en": "Confirm the bank account details by phone before recording the top-up",
    "src": "ui"
   },
@@ -88779,7 +88779,7 @@
    "src": "ui"
   },
   "ui.92090": {
-   "ar": "حسابك بيشوف الأرشيف بس — الحفظ والتعديل للإدارة العليا.",
+   "ar": "حسابك بيشوف الأرشيف فقط — الحفظ والتعديل للإدارة العليا.",
    "en": "Your account can view the archive only — saving and editing are for senior management.",
    "src": "ui"
   },
@@ -89829,7 +89829,7 @@
    "src": "ui"
   },
   "ui.92300": {
-   "ar": "تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية",
+   "ar": "تفويض العميل يجب أن يكون لحد من إدارة التشغيل أو المالية",
    "en": "A client delegation must be to operations or finance management",
    "src": "ui"
   },
@@ -90119,7 +90119,7 @@
    "src": "ui"
   },
   "ui.92358": {
-   "ar": "معتمد الشروط لازم يكون: admin أو executive أو fin_mgr",
+   "ar": "معتمد الشروط يجب أن يكون: admin أو executive أو fin_mgr",
    "en": "The terms approver must be: admin, executive or fin_mgr",
    "src": "ui"
   },
@@ -91903,7 +91903,7 @@
    "src": "ui"
   },
   "ui.92640": {
-   "ar": "الإقرار لازم يتسجل من شاشة النص (نسخة النص + بصمتها).",
+   "ar": "الإقرار يجب أن يتسجل من شاشة النص (نسخة النص + بصمتها).",
    "en": "The acknowledgement must be recorded from the text screen (the text version and its hash).",
    "src": "ui"
   },
@@ -94328,7 +94328,7 @@
    "src": "ui"
   },
   "ui.93223": {
-   "ar": "نص الإقرار اتغيّر — افتح الشاشة تاني واقرأ النص الحالي",
+   "ar": "نص الإقرار اتغيّر — افتح الشاشة آخر واقرأ النص الحالي",
    "en": "The acknowledgement text changed — reopen the screen and read the current text",
    "src": "ui"
   },
@@ -94343,7 +94343,7 @@
    "src": "ui"
   },
   "ui.93226": {
-   "ar": "الخطة اتسجلت مسودة — محتاجة اعتماد ديزل قبل التشغيل",
+   "ar": "الخطة اتسجلت مسودة — تحتاج اعتماد ديزل قبل التشغيل",
    "en": "The plan was saved as a draft — it needs Diesel approval before it can run",
    "src": "ui"
   },
@@ -94738,7 +94738,7 @@
    "src": "ui"
   },
   "ui.93306": {
-   "ar": ". لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.",
+   "ar": ". يجب أن العميل يقر بالدفع والسواق يقر بالاستلام الأول.",
    "en": ". The client must acknowledge payment and the driver must acknowledge receipt first.",
    "src": "ui"
   },
@@ -102308,7 +102308,7 @@
    "src": "ui"
   },
   "ui.94879": {
-   "ar": "الاسترجاع محتاج اعتماد الحسابات، وبيخصم من المتاح بس.",
+   "ar": "الاسترجاع يحتاج اعتماد الحسابات، وبيخصم من المتاح فقط.",
    "en": "Refunds need accounting approval and are deducted from the available balance only.",
    "src": "ui"
   },

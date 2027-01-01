@@ -1076,7 +1076,7 @@ function prepare(e, input, u, existing, opts = {}) {
       }
     }
     const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
-    if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
+    if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض يجب أن يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
     // TRIP-AGREED-PRICE-NOT-COPIED-FROM-OFFER (أمر main ١ يناير ٢٠٢٧): النقلة بتاخد السعر المتفق عليه من العرض.
     if (!existing && of_ && Number(of_.price) > 0 && !(Number(full.c_rate) > 0) && !(Number(full.agreed_price) > 0)) {
@@ -4245,7 +4245,7 @@ const SETTINGS_NOT_SAVED = [];
       const bks = brackets.map((x, i) => {
         const from = Number(x && x.from_pct); const to = (x && x.to_pct == null) ? null : Number(x && x.to_pct); const egp = Number(x && x.egp_per_ton);
         if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' يجب أن يكون من ٠ إلى ١٠٠.');
-        if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' لازم أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
+        if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' يجب أن أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
         if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' يجب أن يكون رقمًا من ٠ إلى ١٠٠٬٠٠٠.');
         if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح يجب أن تكون تصاعدية ومش متداخلة.');
         prevTop = (to == null) ? 100 : to;
@@ -4582,7 +4582,7 @@ const SETTINGS_NOT_SAVED = [];
       const out = {};
       for (const k of ['api_url', 'submit_path', 'result_path', 'product', 'id_type', 'score_field', 'grade_field']) if (src[k] != null) out[k] = String(src[k]).trim().slice(0, 300);
       for (const k of ['good_min', 'fair_min', 'timeout_ms', 'max_age_days']) if (src[k] != null && src[k] !== '') { const n = Number(src[k]); if (!Number.isFinite(n) || n < 0) throw bad('ربط I-Score: قيمة غير صالحة لـ' + k); out[k] = n; }
-      if (out.id_type && !['national', 'commercial'].includes(out.id_type)) throw bad('ربط I-Score: نوع المستند لازم national أو commercial');
+      if (out.id_type && !['national', 'commercial'].includes(out.id_type)) throw bad('ربط I-Score: نوع المستند يجب national أو commercial');
       D.setSetting('iscore_cfg', out); D.audit(u.username, 'iscore_cfg', 'settings', 'iscore_cfg', out);
     }
     // ٢٦ ديسمبر ٢٠٢٦ (صف النشر): مفتاحان كانوا في KNOWN من غير معالج حفظ — أي PUT كان بيرجع 200 «مفيش تغيير».
@@ -5523,7 +5523,7 @@ const SETTINGS_NOT_SAVED = [];
       if (b.convert !== true) {
         throw bad('«تم الفوز» بتسجّل المرحلة بس ومش بتنشئ عميل. لو عايز تحوّله لعميل استخدم زر «تحويل إلى عميل» (أو ابعت convert:true مع client_type).');
       }
-      if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء');
+      if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل تحتاج صلاحية تسجيل العملاء');
       if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً');
       conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر';
       delete b.convert; delete b.stage;

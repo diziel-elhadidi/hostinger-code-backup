@@ -340,7 +340,7 @@ async function route(ctx) {
     const why = String(b.note || '').trim(); if (!why) throw bad('اكتب السبب (مثلاً: نسي يسجّل حضور)');
     const inAt = isoIn(b.in_at, 'وقت الحضور', bad), outAt = b.out_at ? isoIn(b.out_at, 'وقت الانصراف', bad) : null;
     if (outAt && outAt <= inAt) throw bad('وقت الانصراف يجب أن يكون بعد وقت الحضور');
-    if (outAt && (Date.parse(outAt) - Date.parse(inAt)) / 36e5 > MANUAL_MAX_H) throw bad(`المدة أكتر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت`);
+    if (outAt && (Date.parse(outAt) - Date.parse(inAt)) / 36e5 > MANUAL_MAX_H) throw bad(`المدة أكثر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت`);
     if (!outAt && db.prepare('SELECT 1 FROM hr_attendance WHERE emp=? AND out_at IS NULL AND id<>?').get(e.code, selfId || 0)) throw bad('الموظف عنده حضور مفتوح تاني. اقفله الأول.');
     const clash = db.prepare('SELECT day FROM hr_attendance WHERE emp=? AND id<>? AND in_at<? AND COALESCE(out_at, ?)>?').get(e.code, selfId || 0, outAt || '9999', D.now(), inAt);
     if (clash) throw bad(`هذا الوقت متداخل مع تسجيل حضور آخر للموظف يوم ${clash.day}`);

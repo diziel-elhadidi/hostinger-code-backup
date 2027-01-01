@@ -84,7 +84,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const b = await readBody(req); const need = pendingFor(u);
     if (!need.length) throw bad('لا يوجد نص مطلوب منك الآن.');
     if (b && b.doc_id != null && !need.some(d => d.id === +b.doc_id)) throw bad('هذا النص ليس من المطلوب عليك. المطلوب: ' + need.map(d => d.kind).join('، '));
-    if (b && b.doc_id != null && need.length > 1 && b.all !== true) throw bad('القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (' + need.length + ' نص) — مش واحدة واحدة.');
+    if (b && b.doc_id != null && need.length > 1 && b.all !== true) throw bad('القبول يجب أن يكون على كل النصوص الإجبارية مرة واحدة (' + need.length + ' نص) — مش واحدة واحدة.');
     record(u, need, ip, 'app');
     D.audit(u.username, 'legal_accept', 'legal', need.map(d => d.kind + 'v' + d.version).join(','), { count: need.length });
     return ok({ ok: true, accepted: need.length, kinds: need.map(d => d.kind) });

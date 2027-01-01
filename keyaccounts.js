@@ -430,7 +430,7 @@ async function route(ctx) {
   if (sub === 'approver' && method === 'PUT') {
     if (role !== 'admin') throw forbid('معتمد شروط العميل الكبير يحدده مدير النظام');
     const b = (await readBody(req, 2000)) || {}; const r = String(b.approver || '').trim();
-    if (!['admin', 'executive', 'fin_mgr'].includes(r)) throw bad('معتمد الشروط لازم يكون: admin أو executive أو fin_mgr');
+    if (!['admin', 'executive', 'fin_mgr'].includes(r)) throw bad('معتمد الشروط يجب أن يكون: admin أو executive أو fin_mgr');
     const cur = Object.assign({}, cfg()); cur.approver = r; D.setSetting('ka', cur, u.username);
     try { D.audit(u.username, 'ka_approver_set', 'settings', 'ka', { approver: r }); } catch (e) {}
     return send(res, 200, { ok: true, approver: r }), true;

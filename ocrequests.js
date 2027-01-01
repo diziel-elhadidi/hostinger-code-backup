@@ -115,7 +115,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   if (!u || !STAFF_READ.includes(String(u.role || ''))) throw forbid('طلبات عقود التشغيل لفريق ديزل فقط');
   ensure();
   const canWrite = STAFF_WRITE.includes(String(u.role || ''));
-  const need = () => { if (!canWrite) throw forbid('مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل بس'); };
+  const need = () => { if (!canWrite) throw forbid('مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل فقط'); };
   const code = p[1] ? decodeURIComponent(p[1]) : null;
 
   if (method === 'GET' && !code) {
