@@ -14053,6 +14053,8 @@ async function portalOrderAsk(ti, c) {
 }
 
 async function contractsSheet() {
+  // SILENT-CATCH-EMPTY-STATE (٢ يناير ٢٠٢٧): فشل النداء كان بيتحوّل لـ«مفيش عقود لسه» — المستخدم يقرا
+  //   «مفيش بيانات» وهو المفروض يقرا «فشل التحميل». الحالة الفاضية الحقيقية (list فاضية ونجح النداء) زي ما هي.
   let list = [];
   try { const j = await api('portal/contracts'); list = (j && j.contracts) || []; } catch (e) {}
   const box = h('div', { class: 'spk-list' });
@@ -21384,8 +21386,10 @@ async function pageContracts(main) {
 // ---------- «عقودي» في تطبيق العميل (2026-12-07): طلبات متعددة / عقد مفتوح + السعر اللي العمليات حددته + طلب نقلة بضغطة ----------
 async function portalContracts() {
   const hm = PORTAL.home;
-  let list = [];
-  try { const j = await api('portal/contracts'); list = (j && j.contracts) || []; } catch (e) {}
+  // SILENT-CATCH-EMPTY-STATE (٢ يناير ٢٠٢٧): فشل النداء كان بيتحوّل لـ«مفيش عقود لسه» — المستخدم يقرا
+  //   «مفيش بيانات» وهو المفروض يقرا «فشل التحميل». الحالة الفاضية الحقيقية (نجح النداء ومفيش عقود) زي ما هي.
+  let list = [], loadErr = null;
+  try { const j = await api('portal/contracts'); list = (j && j.contracts) || []; } catch (e) { loadErr = e; }
   const KINDL = { open: 'طلبات متعددة', long: 'عقد مفتوح' };
   const BG = { 'بانتظار تسعير': '#FFE699', 'متسعّر': '#C6EFCE', 'مرفوض': '#F8CBAD' };
   const rows = list.map((c) => {
@@ -21414,7 +21418,9 @@ async function portalContracts() {
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'عقودي'), h('span', { class: 'sp' }),
       hm.perms.request ? h('button', { type: 'button', class: 'btn gold', onclick: () => { PORTAL.reqType = ''; startRequest(); } }, icon(IC.plus, 18), h('span', {}, 'طلب جديد')) : null),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'طلباتك المتعددة وعقودك المفتوحة. بمجرد أن تسعّر العمليات الطلب، يظهر السعر هنا ويمكنك طلب نقلة بضغطة أو طباعة العقد.'),
-    rows.length ? h('div', {}, rows) : h('div', { class: 'panel muted' }, 'مفيش عقود لسه. اضغط «طلب جديد» واختار «طلبات متعددة» أو «عقد مفتوح».'));
+    loadErr ? h('div', { class: 'panel' }, h('p', { class: 'err' }, trf('فشل تحميل عقودك — {m}', { m: String((loadErr && loadErr.message) || '') })),
+      h('button', { type: 'button', class: 'btn', onclick: () => { PORTAL.home = null; route(); } }, 'حاول تاني'))
+      : rows.length ? h('div', {}, rows) : h('div', { class: 'panel muted' }, 'مفيش عقود لسه. اضغط «طلب جديد» واختار «طلبات متعددة» أو «عقد مفتوح».'));
 }
 
 // ---------- مراجعة بنود العقد (2026-12-07 — طلب محمد): العميل يوافق أو يطلب تعديل بسبب، والعمليات تقرر ----------
