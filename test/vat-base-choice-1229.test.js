@@ -34,7 +34,8 @@ ok(!!oNone && oNone.vat_base_mode === null, '٢) طلب من غير اختيار
 ok(!!oComm && oComm.vat_base_mode === 'commission', '٣) اختيار «عمولة» بينزل على النقلة', oComm && oComm.vat_base_mode);
 ok(!!oTot && oTot.vat_base_mode === 'value', '٤) اختيار «إجمالي» بينزل على النقلة', oTot && oTot.vat_base_mode);
 ok(!!oComm && Math.abs(+oComm.vat_base_amt - 873.8) < 0.01, '٥) وعاء «عمولة» = العمولة المحسوبة ٨٧٣٫٨ (M-436)', oComm && oComm.vat_base_amt);
-ok(!!oTot && +oTot.vat_base_amt > 18200, '٦) وعاء «إجمالي» = الإجمالي + الإداري (أكبر من ١٨٢٠٠)', oTot && oTot.vat_base_amt);
+// وعاء الضريبة = T (قرار وكيل ١ يناير ٢٠٢٧ — بانتظار تثبيت محمد): الإداري جوّه سعر العميل، فمابيزودش الوعاء.
+ok(!!oTot && Math.abs(+oTot.vat_base_amt - 18200) < 0.01, '٦) وعاء «إجمالي» = T نفسه (١٨٬٢٠٠) — الإداري جوّه مش فوقه', oTot && oTot.vat_base_amt);
 ok(!!oTot && Math.abs(+oTot.c_vat_amt - Math.round(+oTot.vat_base_amt * 0.14 * 100) / 100) < 0.02, '٧) ضريبة الوعاء «إجمالي» = ١٤٪ × الوعاء', oTot && [oTot.vat_base_amt, oTot.c_vat_amt]);
 
 // ---------- بوابة الطباعة ----------

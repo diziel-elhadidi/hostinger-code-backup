@@ -91,8 +91,9 @@ ok(comp.source === 'components', '٥أ) مفيش سعر متفق عليه ولا
 // ١ يناير ٢٠٢٧ (نموذج محمد): النولون = ٤٨٬٠٠٠ ÷ ٠٫٨ = ٦٠٬٠٠٠ · الإداري ٣٪ سطر (١٬٨٠٠) · صافي ديزل = ٨٪ − ٣٪ = ٥٪ = ٣٬٠٠٠.
 //   التوقع القديم (٦٣٬٧٣١٫٢٥ و١١٬٤٧١٫٦٣) كان الإداري جوّه المقام والعمولة ١٨٪.
 ok(comp.client_price === 61800 && comp.commission === 3240, '٥ب) النولون ٦١٬٨٠٠ وصافي ديزل ٣٬٢٤٠ (٨٪ × B + فرق الوكيل − الإداري)', { c: comp.commission, p: comp.client_price });
-ok(comp.admin === 1809 && comp.admin_included_in_price === false, '٥ب) الإداري ١٬٨٠٩ سطر تفصيل = ٣٪ × أساسه (M-436)', { a: comp.admin, inc: comp.admin_included_in_price });
-ok(comp.invoice_before_vat === 63609, '٥ب) إجمالي العميل قبل الضريبة = ٦٣٬٦٠٩', comp.invoice_before_vat);
+// وعاء الضريبة = T (قرار وكيل ١ يناير ٢٠٢٧): الإداري ٣٪ × ٦٠٬٠٠٠ = ١٬٨٠٠ سطر عرض **جوّه** T، مابيزودش الإجمالي.
+ok(comp.admin === 1800 && comp.admin_included_in_price === true, '٥ب) الإداري ١٬٨٠٠ سطر تفصيل جوّه T (مش ١٬٨٠٩ فوقه)', { a: comp.admin, inc: comp.admin_included_in_price });
+ok(comp.invoice_before_vat === 61800, '٥ب) إجمالي العميل قبل الضريبة = ٦١٬٨٠٠ (T — الإداري جوّه)', comp.invoice_before_vat);
 // ١ يناير ٢٠٢٧ (قرار محمد): التأمين شغال هنا — الاحتياطي ١٣٪. (قفل الفاتورة مع التأمين المقفول متغطي في MONEY-MODEL-ADMIN-LINE.)
 ok(comp.insurance_reserve === 7800, '٥د) التأمين شغال ⇒ احتياطي ١٣٪ × B ٦٠٬٠٠٠ = ٧٬٨٠٠', comp.insurance_reserve);
 
