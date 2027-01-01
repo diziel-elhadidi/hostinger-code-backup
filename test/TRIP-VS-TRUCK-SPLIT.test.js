@@ -8,8 +8,17 @@
 //   بيشغّل المودال الحقيقي (requestForm) في jsdom وبيكلّم الشاشة بضغطات حقيقية.
 //   التشغيل: node test/TRIP-VS-TRUCK-SPLIT.test.js
 // ============================================================================
+// HARNESS-DEP-GUARD (١ يناير ٢٠٢٧ — أمر main): لو اعتماد التيست مش موجود، التيست **يفشل برسالة
+//   واضحة** بدل ما يكراش بـstack ويدّي «✓0 ✗0» اللي بيخفي التغطية. الكراش مش نتيجة.
+function need(mod) {
+  try { return require(mod); }
+  catch (e) {
+    console.log('✗ اعتماد التيست مش موجود: ' + mod + ' — شغّل `npm i ' + String(mod).replace(/^\.\.\//, '') + '` أو اتأكد إن node_modules موجودة. الفحص **ماتعملش**، وده فشل مش نجاح.');
+    process.exit(1);
+  }
+}
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { JSDOM } = require('jsdom');
+const { JSDOM } = need('jsdom');
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const CTT = require('../clienttrucktypes');

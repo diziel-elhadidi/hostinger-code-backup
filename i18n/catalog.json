@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94864,
+   "ui": 94908,
    "enum": 1
   },
   "counts": {
-   "total": 20468,
+   "total": 20506,
    "error": 2099,
-   "ui": 17690,
+   "ui": 17728,
    "enum": 181
   }
  },
@@ -102235,6 +102235,196 @@
   "ui.94863": {
    "ar": "البلاغ",
    "en": "Report",
+   "src": "ui"
+  },
+  "ui.94864": {
+   "ar": "طلب {c}",
+   "en": "Order {c}",
+   "src": "ui"
+  },
+  "ui.94865": {
+   "ar": "تصريح الشاحنة",
+   "en": "Truck permit",
+   "src": "ui"
+  },
+  "ui.94866": {
+   "ar": "غير محدد — ديزل تحدد",
+   "en": "Not specified — Diziel will decide",
+   "src": "ui"
+  },
+  "ui.94867": {
+   "ar": "ورقية من العميل",
+   "en": "Paper copy from the client",
+   "src": "ui"
+  },
+  "ui.94868": {
+   "ar": "حسبة العطلة",
+   "en": "Detention",
+   "src": "ui"
+  },
+  "ui.94869": {
+   "ar": "{n} طن",
+   "en": "{n} tons",
+   "src": "ui"
+  },
+  "ui.94870": {
+   "ar": "{a} من {n}",
+   "en": "{a} of {n}",
+   "src": "ui"
+  },
+  "ui.94871": {
+   "ar": "شاحنة {i} — بلا تعيين بعد",
+   "en": "Truck {i} — not assigned yet",
+   "src": "ui"
+  },
+  "ui.94872": {
+   "ar": "إلغاء",
+   "en": "Cancel",
+   "src": "ui"
+  },
+  "ui.94873": {
+   "ar": "اتلغى",
+   "en": "Cancelled",
+   "src": "ui"
+  },
+  "ui.94875": {
+   "ar": "استرجاع مستني الاعتماد: {v}",
+   "en": "Refund awaiting approval: {v}",
+   "src": "ui"
+  },
+  "ui.94876": {
+   "ar": "استرجاع من المحفظة",
+   "en": "Refund from wallet",
+   "src": "ui"
+  },
+  "ui.94877": {
+   "ar": "اطلب استرجاع",
+   "en": "Request refund",
+   "src": "ui"
+  },
+  "ui.94878": {
+   "ar": "اطلب شحن",
+   "en": "Request top-up",
+   "src": "ui"
+  },
+  "ui.94879": {
+   "ar": "الاسترجاع محتاج اعتماد الحسابات، وبيخصم من المتاح بس.",
+   "en": "Refunds need accounting approval and are deducted from the available balance only.",
+   "src": "ui"
+  },
+  "ui.94880": {
+   "ar": "الحد الائتماني",
+   "en": "Credit limit",
+   "src": "ui"
+  },
+  "ui.94882": {
+   "ar": "الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات",
+   "en": "Request recorded — the balance increases after accounting confirms",
+   "src": "ui"
+  },
+  "ui.94884": {
+   "ar": "المتاح في المحفظة",
+   "en": "Available in wallet",
+   "src": "ui"
+  },
+  "ui.94885": {
+   "ar": "بانتظار الاعتماد",
+   "en": "Awaiting approval",
+   "src": "ui"
+  },
+  "ui.94886": {
+   "ar": "بانتظار التأكيد",
+   "en": "Awaiting confirmation",
+   "src": "ui"
+  },
+  "ui.94887": {
+   "ar": "بانتظار الحسابات",
+   "en": "Awaiting accounting",
+   "src": "ui"
+  },
+  "ui.94888": {
+   "ar": "حوّل الفلوس الأول، وبعدها اكتب رقم العملية — الرصيد مايتحركش غير لما الحسابات تأكد.",
+   "en": "Transfer the money first, then enter the transaction reference — the balance only moves once accounting confirms.",
+   "src": "ui"
+  },
+  "ui.94889": {
+   "ar": "ديزل مش بتموّل — الائتمان صفر إلا لشركات موثوقة بحد يحدده الأدمن. اللي في المحفظة فلوسك انت.",
+   "en": "Diziel does not lend — credit is zero except for trusted companies with a limit set by the admin. What is in the wallet is your own money.",
+   "src": "ui"
+  },
+  "ui.94890": {
+   "ar": "رقم العملية / مرجع التحويل",
+   "en": "Transaction no. / transfer reference",
+   "src": "ui"
+  },
+  "ui.94891": {
+   "ar": "سبب الاسترجاع",
+   "en": "Refund reason",
+   "src": "ui"
+  },
+  "ui.94892": {
+   "ar": "شحن",
+   "en": "Top-up",
+   "src": "ui"
+  },
+  "ui.94894": {
+   "ar": "شحن مستني تأكيد الحسابات: {v}",
+   "en": "Top-up awaiting accounting confirmation: {v}",
+   "src": "ui"
+  },
+  "ui.94895": {
+   "ar": "طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات",
+   "en": "Refund request recorded — needs accounting approval",
+   "src": "ui"
+  },
+  "ui.94897": {
+   "ar": "محفظتي",
+   "en": "My wallet",
+   "src": "ui"
+  },
+  "ui.94898": {
+   "ar": "مفيش حركة لسه.",
+   "en": "No activity yet.",
+   "src": "ui"
+  },
+  "ui.94899": {
+   "ar": "مفيش طلبات معلّقة.",
+   "en": "No pending requests.",
+   "src": "ui"
+  },
+  "ui.94900": {
+   "ar": "ملاحظة (اختياري)",
+   "en": "Note (optional)",
+   "src": "ui"
+  },
+  "ui.94901": {
+   "ar": "حركة الحساب",
+   "en": "Account activity",
+   "src": "ui"
+  },
+  "ui.94902": {
+   "ar": "طلبات معلّقة على الحساب",
+   "en": "Requests pending on the account",
+   "src": "ui"
+  },
+  "ui.94903": {
+   "ar": "استرجاع مبلغ",
+   "en": "Refund",
+   "src": "ui"
+  },
+  "ui.94904": {
+   "ar": "المحفوظين: {n} من {max}",
+   "en": "Saved: {n} of {max}",
+   "src": "ui"
+  },
+  "ui.94905": {
+   "ar": " رحلاتك على الخريطة",
+   "en": "Your trips on the map",
+   "src": "ui"
+  },
+  "ui.94906": {
+   "ar": "إصدار الإقرار: {d}",
+   "en": "Acknowledgement issued: {d}",
    "src": "ui"
   }
  }
