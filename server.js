@@ -5203,6 +5203,19 @@ const SETTINGS_NOT_SAVED = [];
     //   بـ`_sample:1` + هيدر `X-Sample:1` (البند المتبقي عند وكيل الشاشات: SAMPLE-FLAG-IGNORED-BY-SCREENS).
     const SAMPLE_BLOCKED = new Set(['ledger', 'expenses', 'rent_bills', 'tax_payments', 'invoices', 'accounts', 'disputes', 'claims', 'settlements']);
     const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && !SAMPLE_BLOCKED.has(e) && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
+    // TRUCK-LICENSE-VALID-BUT-NO-DOCS (١ يناير ٢٠٢٧، قرار محمد): التاريخ والمستند **حقيقتين مختلفتين** —
+    //   ممنوع دمجهم في حكم واحد. الحالة مركّبة: «ساري — بمستند» · «ساري — بدون مستند» (تحذير) · «منتهي».
+    //   ومفيش قفل على النقلات بسببها: التحذير يظهر والقرار للأوبريشن.
+    if (e === 'trucks') { const _LG = require('./licgate'); const _today = K.todayISO();
+      const _days = (v) => { const t = String(v == null ? '' : v).trim(); if (!t) return null; const d = Date.parse(t.slice(0, 10)); if (!Number.isFinite(d)) return null; return Math.round((d - Date.parse(_today)) / 864e5); };
+      for (const r of rows) {
+        const _lic = _days(r.head_exp), _ins = _days(r.insurance_exp);
+        let _doc = { ok: false }; try { _doc = _LG.approvedDocState('trucks', r.code, _LG.TRUCK_INS_KINDS) || { ok: false }; } catch (er) { _doc = { ok: false }; }
+        const _expired = (_lic != null && _lic < 0) || (_ins != null && _ins < 0);
+        const _noDate = _lic == null || _ins == null;
+        r.docs_state = _expired ? 'منتهي' : (_noDate ? 'ناقص تاريخ' : (_doc.ok ? 'ساري — بمستند' : 'ساري — بدون مستند'));
+        r.docs_state_warn = !_expired && !_noDate && !_doc.ok;
+      } }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
