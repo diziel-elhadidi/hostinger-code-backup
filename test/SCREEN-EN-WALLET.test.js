@@ -24,7 +24,9 @@ const document=dom.window.document, window=dom.window;
 const EN={}; vm.runInNewContext(fs.readFileSync('public/i18n-en.js','utf8'),{window});
 Object.assign(EN,window.I18N_EN||{});
 const LANG={v:'en',lang:'en'};
-const tr=(s)=>{const k=String(s==null?'':s); if(LANG.v==='en'&&EN[k]!=null) return String(EN[k]); return k;};
+// HARNESS-TR-NORMALIZE: التطبيق الحقيقي بيطبّع المسافات قبل البحث (str.replace(/\s+/g,' ').trim())
+// — النسخة القديمة في الهارنس كانت بتدور بالمسافات الخام، فتفوّت مفاتيح موجودة.
+const tr=(s)=>{const raw=String(s==null?'':s); const k=raw.replace(/\s+/g,' ').trim(); if(LANG.v==='en'&&EN[k]!=null) return String(EN[k]); return raw;};
 const trf=(s,o)=>tr(s).replace(/\{(\w+)\}/g,(m,k)=>(o&&o[k]!=null?String(o[k]):m));
 function h(tag,attrs,...kids){const el=document.createElement(tag);
  for(const [k,v] of Object.entries(attrs||{})){if(v===false||v==null)continue;
