@@ -4333,14 +4333,15 @@ async function route(ctx) {
       } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4064' }); return _bolFail('portal.bol.print.gate', e); }   // فشل فحص البوابة = مفيش طباعة (مستند قانوني)
       const sigs = (row.signatures || []).filter(y => y.version === row.version).map(y => ({ role: y.role, name: y.signer_name, at: y.signed_at, method: y.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
       // BOL-PRINT-BY-ROLE (٢٩ ديسمبر ٢٠٢٦، أمر محمد): النسخة المطبوعة تتبع دور اللي بيطبع — مش 'client' للكل.
-      // BOL-PORTAL-PRINT-CLIENT-COPY (٢٩ ديسمبر ٢٠٢٦): المالك/الوكيل لازم يقدروا يطبعوا نسخة العميل
-      // بأسعار العميل (مش نسخة الناقل). الطلب صريح بـ?copy=client، والافتراضي زي ما هو حسب الدور.
+      // BOL-PORTAL-PRINT-CLIENT-COPY (قرار محمد M-223): نسخة العميل للعميل بس — الناقل/المالك/المورد/الوكيل
+      //   مايشوفوش سعر العميل. ?copy=client من غيرهم ⇒ ٤٠٣ صريح ومتسجل. المصدر الوحيد: bol.portalCopyKey.
       const _reqCopy = String(new URL(req.url, 'http://x').searchParams.get('copy') || '').trim();
-      const _copyKey = (function () {
-        if (_reqCopy === 'client' && ['client', 'owner', 'supplier', 'agent'].includes(x.kind)) return 'client';
-        // AGENT-PRINT-OWN-COPY (٢٩ ديسمبر ٢٠٢٦): الوكيل بيطبع نسخته BOL-A-v1 من بوابته، مش نسخة المشغّل
-        return x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : x.kind === 'agent' ? 'agent' : 'carrier';
-      })();
+      const _ck = BOL.portalCopyKey(x.kind, _reqCopy);
+      if (_ck.forbidden) {
+        try { D.audit(u.username || 'anon', 'bol_client_copy_denied', 'bols', row.bol_no, JSON.stringify({ kind: x.kind, op_code: row.op_code })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:bol_client_copy_denied' }); }
+        throw forbid('نسخة العميل من البوليصة للعميل بس — اطبع نسختك من غير ?copy=client.');
+      }
+      const _copyKey = _ck.key;
       const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), _copyKey, { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:4076' }); }
       // 2026-12-15 (إثبات حي): طباعة العميل كانت بلا أي سجل — بقى ليها bol_printed زي الموظف

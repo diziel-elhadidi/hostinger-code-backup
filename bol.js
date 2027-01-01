@@ -1918,4 +1918,14 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { publicLinkAlive, jointSigOk, autoIssue, _blockedShouldLog, _resetBlockedSeen, blockedStats, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+// BOL-PORTAL-PRINT-CLIENT-COPY (قرار محمد M-223 · ١ يناير ٢٠٢٧ — من قرار ٢١ ديسمبر «كل واحد يشوف فلوسه بس»):
+//   نسخة العميل (فيها سعر العميل) للعميل بس من البوابة. الناقل/المالك/المورد/الوكيل بياخدوا نسختهم
+//   (من غير سعر العميل ومن غير أي رقم يوضح الفرق). طلب ?copy=client من غيرهم = رفض صريح (مش نسخة تانية بصمت).
+//   سعر العميل للأوبريشن والمحاسبة بيظهر من مسار الموظفين، مش من هنا.
+function portalCopyKey(kind, reqCopy) {
+  const k = String(kind || ''); const rq = String(reqCopy || '').trim();
+  if (rq === 'client' && k !== 'client') return { forbidden: true, key: null };
+  return { forbidden: false, key: k === 'client' ? 'client' : k === 'owner' ? 'owner' : k === 'agent' ? 'agent' : 'carrier' };
+}
+
+module.exports = { portalCopyKey, publicLinkAlive, jointSigOk, autoIssue, _blockedShouldLog, _resetBlockedSeen, blockedStats, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
