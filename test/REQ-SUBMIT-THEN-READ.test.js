@@ -47,6 +47,23 @@ const BODY = {
   ok(Array.isArray(list), '٦) الباي لود بيرجّع قايمة طلبات', home.status);
   ok(Array.isArray(list) && list.some((x) => String(x.code).toUpperCase() === code.toUpperCase()), '٧) الطلب الجديد ظاهر في «طلباتي»', list && list.map((x) => x.code).slice(0, 5));
 
+  // ---------- ٨) نفس المسار بحساب وكيل: الإنشاء يقبل — والقراءة؟ ----------
+  // الوكيل عند النظام = طرف نوعه مورد + صف في agents بـown_party (partyroles.partyRoleOf)
+  H.ins('parties', { code: 'AG-RS1', name: 'وكيل الطلب', type: 'مورد', status: 'نشط', approval: 'معتمد' });
+  H.ins('agents', { code: 'AG-RS1', own_party: 'AG-RS1', name: 'وكيل الطلب', status: 'نشط' });
+  const auid = H.user('rs.agent', 'portal', { party: 'AG-RS1', perms: JSON.stringify({ request: true, accounts: true, owner: true }) });
+  const ack = H.sess(auid);
+  const ar = await H.call('POST', '/api/portal/requests', { cookie: ack, body: BODY });
+  ok(ar.status === 200, '٨) الوكيل يقدر ينشئ طلب ⇒ ٢٠٠', ar.status + ' ' + ar.body);
+  let acode = ''; try { acode = JSON.parse(String(ar.body)).code || ''; } catch (e) { acode = ''; }
+  if (acode) {
+    const arow = H.db.prepare('SELECT code, client FROM offers WHERE code=?').get(acode);
+    ok(!!arow, '٩) طلب الوكيل مكتوب', JSON.stringify(arow));
+    ok(!!arow && String(arow.client).toUpperCase() === 'AG-RS1', '١٠) الوكيل بيكتب نفسه client', arow && arow.client);
+    const ag = await H.call('GET', '/api/portal/requests/' + encodeURIComponent(acode), { cookie: ack });
+    ok(ag.status === 200, '١١) الوكيل يقرا الطلب اللي أنشأه ⇒ ٢٠٠ (لو ٤٠٤ يبقى تناقض: إنشاء بيقبل وقراءة بترفض)', ag.status + ' ' + ag.body);
+  }
+
   console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
   if (fail) process.exitCode = 1;
   H.done(null, { pass: pass, fail: fail });
