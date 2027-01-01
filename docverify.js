@@ -52,7 +52,7 @@ D.db.exec('CREATE INDEX IF NOT EXISTS doc_verifications_party ON doc_verificatio
 // ---------- قواعد التحقق (منطق نقي — بيختبر لوحده) ----------
 function digits(v) { return String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[^0-9]/g, ''); }
 function checkCommercialReg(v) { const d = digits(v); if (!d) return { ok: false, why: 'رقم السجل التجاري فاضي' }; if (d.length < 6 || d.length > 15) return { ok: false, why: 'رقم السجل التجاري لازم ٦–١٥ رقم' }; return { ok: true }; }
-function checkTaxNo(v) { const d = digits(v); if (!d) return { ok: false, why: 'الرقم الضريبي فاضي' }; if (d.length !== 9) return { ok: false, why: 'الرقم الضريبي لازم ٩ أرقام' }; return { ok: true }; }
+function checkTaxNo(v) { const d = digits(v); if (!d) return { ok: false, why: 'الرقم الضريبي فاضي' }; if (d.length !== 9) return { ok: false, why: 'يجب أن يتكون الرقم الضريبي من ٩ أرقام' }; return { ok: true }; }
 
 function normName(s) { return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064A0-9a-zA-Z ]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
 // تشابه الأسماء: نسبة كلمات الاسم المسجّل اللي موجودة في اسم المستند

@@ -4246,7 +4246,7 @@ const SETTINGS_NOT_SAVED = [];
         const from = Number(x && x.from_pct); const to = (x && x.to_pct == null) ? null : Number(x && x.to_pct); const egp = Number(x && x.egp_per_ton);
         if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' يجب أن يكون من ٠ إلى ١٠٠.');
         if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' لازم أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
-        if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' لازم رقم من ٠ لـ ١٠٠٬٠٠٠.');
+        if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' يجب أن يكون رقمًا من ٠ إلى ١٠٠٬٠٠٠.');
         if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح لازم تكون تصاعدية ومش متداخلة.');
         prevTop = (to == null) ? 100 : to;
         return { from_pct: from, to_pct: to, egp_per_ton: egp };

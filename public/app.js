@@ -2942,7 +2942,7 @@ async function pageAxleLoads(main) {
   const _gmode = (n) => { const g = (_wg.gates || []).find((x) => x.name === n); return (g && g.mode) || 'off'; };
   const gateSel = (key, label, cur) => h('label', { style: 'display:flex;flex-direction:column;gap:2px;font-size:12px' }, h('span', { class: 'muted' }, label),
     h('select', { 'aria-label': label, onchange: async (ev) => { try { await api('settings', { method: 'PUT', body: { [key]: ev.target.value } }); toast('وضع البوابة اتظبط'); } catch (e) { toast(tr(e.message), true); } } },
-      [['off', 'مقفولة — سلوك زي النهاردة'], ['warn', 'تحذير وتسجيل فقط'], ['block', 'منع']].map(function (o) { return h('option', { value: o[0], selected: cur === o[0] ? '' : null }, o[1]); })));
+      [['off', 'مقفولة — السلوك كما هو اليوم'], ['warn', 'تحذير وتسجيل فقط'], ['block', 'منع']].map(function (o) { return h('option', { value: o[0], selected: cur === o[0] ? '' : null }, o[1]); })));
   const axSave = h('button', { class: 'btn sm', onclick: async () => { const body = {}; for (const x of axInputs) { const v = String(x.el.value == null ? '' : x.el.value).trim(); if (v !== '') body[x.key] = Number(v); } if (!Object.keys(body).length) { toast('مفيش قيمة تتغير', true); return; } try { await api('settings', { method: 'PUT', body: body }); toast('حدود الحمولة اتظبطت'); try { const nd = await api('axle-configs'); if (nd) { d.params = nd.params || d.params; d.default_limit_ton = nd.default_limit_ton; d.trucks_using_default = nd.trucks_using_default || d.trucks_using_default; d.trucks_using_default_count = nd.trucks_using_default_count; } } catch (e2) { } } catch (e) { toast(tr(e.message), true); } } }, 'حفظ الحدود');
   const axEditor = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'تعديل الحدود القانونية'),
     h('p', { class: 'muted' }, 'الحدود دي هي اللي بتحكم كل عربية. تكوين المحاور المكتوب على العربية بيكسب دايمًا؛ ولو العربية ملهاش تكوين، بتتحسب على الحد الافتراضي اللي تحت — ولو الخانة دي فاضية، بيتحسب حد مشتق من عدد المحاور بقواعد هيئة الطرق والكباري. كله تحذير في التدقيق، مش رفض.'),
@@ -10494,7 +10494,7 @@ async function pageAutomation(main) {
         dy ? h('div', { class: 'field' }, h('label', {}, 'اليوم'), dy) : null, tm ? h('div', { class: 'field' }, h('label', {}, r.kind === 'weekly' ? 'الساعة' : 'كل يوم الساعة'), tm) : null,
         r.to ? h('div', { class: 'field' }, h('label', {}, 'يُرسل إلى مَن؟'), h('div', {}, r.to)) : null,
         rl ? h('div', { class: 'field full' }, h('label', {}, 'يُرسل إلى مَن؟ (كل واحد يصله ما يخصه فقط)'), h('div', { class: 'au-cks' }, rl)) : null,
-        h('div', { class: 'field full' }, h('label', {}, 'القناة'), h('div', { class: 'au-cks' }, ch, h('span', { class: 'chip', title: 'محتاج WhatsApp Business API' }, 'واتساب (لاحقاً)')),
+        h('div', { class: 'field full' }, h('label', {}, 'القناة'), h('div', { class: 'au-cks' }, ch, h('span', { class: 'chip', title: 'يحتاج WhatsApp Business API' }, 'واتساب (لاحقاً)')),
           r.channels.includes('email') && !d.mail.configured ? h('small', { class: 'err' }, 'الإيميل غير مُهيأ لسه، فالرسايل هتوصل إشعار بس لحد ما يتظبط تحت.') : null)),
       r.last_msg ? h('p', { class: 'muted', style: 'margin:8px 0 0' }, tr('آخر تشغيل:'), ' ', auAt(r.last_run), ' — ', r.last_msg) : null, err,
       h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('button', { class: 'btn', onclick: save }, 'حفظ')));
@@ -12857,12 +12857,12 @@ function portalHome() {
     h('div', { class: 'muted dz-hello' }, (s.active ? trf('أهلًا ⁨{name}⁩، عندك {n} على الطريق الآن.', { name: S.meta.user.name, n: tripsWord(s.active) }) : trf('أهلًا ⁨{name}⁩، لا توجد رحلات جارية الآن.', { name: S.meta.user.name }))),
     termsBox,
     ntfNudge(),
-    s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, 'المالك الذي اخترت عرضه اعتذر عن التنفيذ.'), h('span', { class: 'muted' }, 'اضغط هنا واختار عرض تاني.')) : null,
+    s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, 'المالك الذي اخترت عرضه اعتذر عن التنفيذ.'), h('span', { class: 'muted' }, 'اضغط هنا واختر عرضًا آخر.')) : null,
     hm.terms ? h('div', { class: 'panel', style: 'margin:8px 0' },   // WP-01: شروط الوكيل على طلبه
       h('div', { class: 'dz-sec-row' }, h('div', {}, h('b', {}, 'شرطك كـوكيل'), h('small', { class: 'muted', style: 'display:block' }, h('b', {}, hm.terms.trip_pct + '%'), ' — عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.')),
         (hm.requests && hm.requests.length) ? h('a', { class: 'btn sm ghost', href: '#/requests' }, trf('طلباتي ({n})', { n: hm.requests.length })) : null)) : null,
     s.offers_open ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, s.offers_open === 1 ? tr('وصلك عروض أسعار على طلبك.') : trf('وصلك عروض أسعار على {n} طلبات.', { n: s.offers_open })), h('span', { class: 'muted' }, 'اضغط هنا واختار العرض المناسب.')) : null,
-    s.quotes_open ? h('a', { class: 'asst-chk warn q-go', href: '#/quotes' }, h('span', {}, s.quotes_open === 1 ? tr('فيه طلب عرض سعر مستني ردّك.') : trf('فيه {n} طلبات عروض أسعار مستنية ردّك.', { n: s.quotes_open })), h('span', { class: 'muted' }, 'اضغط هنا وابعت سعرك.')) : null,
+    s.quotes_open ? h('a', { class: 'asst-chk warn q-go', href: '#/quotes' }, h('span', {}, s.quotes_open === 1 ? tr('يوجد طلب عرض سعر بانتظار ردّك.') : trf('فيه {n} طلبات عروض أسعار مستنية ردّك.', { n: s.quotes_open })), h('span', { class: 'muted' }, 'اضغط هنا وابعت سعرك.')) : null,
     s.need_ok ? h('div', { class: 'asst-chk warn' }, h('span', {}, s.need_ok === 1 ? tr('توجد رحلة بانتظار موافقتك على الشاحنة.') : trf('فيه {n} رحلات مستنية موافقتك على السيارة.', { n: s.need_ok })), h('span', { class: 'muted' }, 'افتح الرحلة وراجع السيارة والسائق.')) : null,
     h('div', { class: 'cards' }, card('رحلات جارية الآن', s.active), card('تم تسليمها هذا الشهر', s.delivered_month), hm.requests && hm.perms.request ? h('a', { class: 'card go', href: '#/request' }, icon(IC.req, 24), h('span', {}, 'طلب نقل جديد')) : card('إجمالي الرحلات', s.total),
       a ? [card(a.direction, pMoney(a.balance), cl && a.balance > 0), a.overdue > 0 ? card('متأخر عن موعد السداد', pMoney(a.overdue), true) : null, a.pending > 0 ? card('تحت التسوية (بعد إثبات التسليم)', pMoney(a.pending)) : null, (a.fx || []).filter(x => x.balance || x.pending).map(x => card(`${a.direction} (${x.cur})`, pMoney(x.balance, x.cur), cl && x.balance > 0))] : null),
@@ -12985,7 +12985,7 @@ function portalHomeClient() {
       hm.perms.request ? h('button', { type: 'button', class: 'dz-big gold', onclick: typeChooser }, h('b', {}, 'اطلب الآن'), h('small', {}, 'اختر نوع النقل وأرسل طلبك')) : null,
       h('button', { type: 'button', class: 'dz-big', onclick: apptSheet }, h('b', {}, 'احجز موعداً'), h('small', {}, 'اختر اليوم والفترة أولاً'))),
     ntfNudge(),
-    s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, tr('المالك الذي اخترت عرضه اعتذر عن التنفيذ.')), h('span', { class: 'muted' }, tr('اضغط هنا واختار عرض تاني.'))) : null,
+    s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, tr('المالك الذي اخترت عرضه اعتذر عن التنفيذ.')), h('span', { class: 'muted' }, tr('اضغط هنا واختر عرضًا آخر.'))) : null,
     s.offers_open ? h('a', { class: 'asst-chk warn q-go', href: '#/offers' }, h('span', {}, s.offers_open === 1 ? tr('وصلك عروض أسعار على طلبك.') : trf('وصلك عروض أسعار على {n} طلبات.', { n: s.offers_open })), h('span', { class: 'muted' }, tr('اضغط هنا واختار العرض المناسب.'))) : null,
     s.need_ok ? h('a', { class: 'asst-chk warn q-go', href: '#/trips' }, h('span', {}, s.need_ok === 1 ? tr('توجد رحلة بانتظار موافقتك على الشاحنة.') : trf('فيه {n} رحلات مستنية موافقتك على السيارة.', { n: s.need_ok })), h('span', { class: 'muted' }, tr('افتح إدارة الرحلات وراجع السيارة والسائق.'))) : null,
     rtPendingBox('client'),
@@ -13942,7 +13942,7 @@ async function contractForm(kind) {
     if (!b.start_date || !b.end_date) { err.textContent = 'اكتب تاريخ بداية ونهاية العقد'; return; }
     if (b.end_date <= b.start_date) { err.textContent = 'تاريخ النهاية يجب أن يكون بعد البداية'; return; }
     if (!(Number(b.qty_value) > 0)) { err.textContent = 'اكتب الكمية المتفق عليها'; return; }
-    if (b.pay_method === 'credit' && !(b.pay_days > 0)) { err.textContent = 'السداد الآجل محتاج عدد أيام'; return; }
+    if (b.pay_method === 'credit' && !(b.pay_days > 0)) { err.textContent = 'السداد الآجل يحتاج عدد أيام'; return; }
     const days = Math.round((new Date(b.end_date) - new Date(b.start_date)) / 86400000);
     b.duration = fmtDate(b.start_date) + ' — ' + fmtDate(b.end_date) + ' (' + days + ' يوم)';
     b.quantities = b.qty_value + ' ' + (b.qty_unit || '');

@@ -904,7 +904,7 @@ async function route(ctx) {
       return send(res, 200, { presets: PRESET_KEYS.map((k) => PRESETS[k]), variants, original: { name: d.name, size: d.size, is_image: d.kind === 'image' } }), true;
     }
     if (p[2] === 'preset' && method === 'POST') {
-      if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور بس.' }), true;
+      if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور فقط.' }), true;
       if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) ويُحفظ كما هو. إن احتجت مقاسًا جاهزًا، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
       const key = String(req.headers['x-preset'] || '').trim();
       const spec = PRESETS[key];
@@ -939,7 +939,7 @@ async function route(ctx) {
 
     // ---------- معاينة مضغوطة (نسخة عرض) — الأصل ما بيتغيرش ----------
     if (p[2] === 'preview' && method === 'POST') {
-      if (d.kind !== 'image') return send(res, 400, { error: 'المعاينة المضغوطة للصور بس.' }), true;
+      if (d.kind !== 'image') return send(res, 400, { error: 'المعاينة المضغوطة للصور فقط.' }), true;
       if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG ويُحفظ كما هو — لا معاينة مضغوطة له.' }), true;
       let got;
       try { got = await receiveToFile(req, VARIANT_MAX_BYTES); }

@@ -3682,7 +3682,7 @@ async function route(ctx) {
         // complaint-photos: نتحقق من الصور ونخزنها قبل ما البلاغ يتسجل — صورة مرفوضة = الطلب كله مرفوض
         const EXP = require('./extras'); const phFiles = [];
         if (b.photos !== undefined && b.photos !== null) {
-          if (!Array.isArray(b.photos)) throw bad('صور الشكوى لازم تكون ليستة');
+          if (!Array.isArray(b.photos)) throw bad('يجب أن تكون صور الشكوى قائمة');
           if (b.photos.length > 3) throw bad('أقصى ٣ صور للشكوى');
           let phTotal = 0;
           for (const it of b.photos) {

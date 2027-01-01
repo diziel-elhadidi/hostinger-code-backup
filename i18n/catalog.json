@@ -220,7 +220,7 @@
    "src": "error"
   },
   "err.0042": {
-   "ar": "عدد الأقساط لازم يكون من:",
+   "ar": "يجب أن يكون عدد الأقساط من:",
    "en": "The number of installments must be between: ",
    "src": "error"
   },
@@ -455,7 +455,7 @@
    "src": "error"
   },
   "err.0089": {
-   "ar": "السداد الآجل محتاج عدد أيام",
+   "ar": "السداد الآجل يحتاج عدد أيام",
    "en": "Credit payment needs a number of days",
    "src": "error"
   },
@@ -825,7 +825,7 @@
    "src": "error"
   },
   "err.0163": {
-   "ar": "صور الشكوى لازم تكون ليستة",
+   "ar": "يجب أن تكون صور الشكوى قائمة",
    "en": "Complaint photos must be a list",
    "src": "error"
   },
@@ -19889,7 +19889,7 @@
    "src": "ui"
   },
   "ui.3540": {
-   "ar": "فيه طلب عرض سعر مستني ردّك.",
+   "ar": "يوجد طلب عرض سعر بانتظار ردّك.",
    "en": "A quote request is waiting for your reply.",
    "src": "ui"
   },
@@ -20554,7 +20554,7 @@
    "src": "ui"
   },
   "ui.3673": {
-   "ar": "اضغط هنا واختار عرض تاني.",
+   "ar": "اضغط هنا واختر عرضًا آخر.",
    "en": "Tap here to choose another offer.",
    "src": "ui"
   },
@@ -28194,7 +28194,7 @@
    "src": "ui"
   },
   "ui.5204": {
-   "ar": "محتاج WhatsApp Business API",
+   "ar": "يحتاج WhatsApp Business API",
    "en": "Needs the WhatsApp Business API",
    "src": "ui"
   },
@@ -34521,7 +34521,7 @@
    "src": "error"
   },
   "err.0648": {
-   "ar": "بروفايل العطلة للإدارة بس",
+   "ar": "ملف العطلة للإدارة فقط",
    "en": "The waiting-time profile is for management only",
    "src": "error"
   },
@@ -36426,7 +36426,7 @@
    "src": "error"
   },
   "err.1035": {
-   "ar": "الحالة لازم تكون واحدة من:",
+   "ar": "يجب أن تكون الحالة واحدة من:",
    "en": "The status must be one of:",
    "src": "error"
   },
@@ -37661,7 +37661,7 @@
    "src": "error"
   },
   "err.1291": {
-   "ar": "المعاينة المضغوطة للصور بس.",
+   "ar": "المعاينة المضغوطة للصور فقط.",
    "en": "Compressed preview is for images only.",
    "src": "error"
   },
@@ -37701,7 +37701,7 @@
    "src": "error"
   },
   "err.1299": {
-   "ar": "المقاسات الجاهزة للصور بس.",
+   "ar": "المقاسات الجاهزة للصور فقط.",
    "en": "Ready sizes are for images only.",
    "src": "error"
   },
@@ -38131,7 +38131,7 @@
    "src": "error"
   },
   "err.1385": {
-   "ar": "تأكيد التحويلات للحسابات بس",
+   "ar": "تأكيد التحويلات للحسابات فقط",
    "en": "Confirming transfers is for accounting only",
    "src": "error"
   },
@@ -38306,7 +38306,7 @@
    "src": "error"
   },
   "err.1420": {
-   "ar": "تسجيل سعر إقفال للإدارة بس",
+   "ar": "تسجيل سعر إقفال للإدارة فقط",
    "en": "Recording a closing price is for management only",
    "src": "error"
   },
@@ -39041,7 +39041,7 @@
    "src": "error"
   },
   "err.1567": {
-   "ar": "رفض التحويلات للحسابات بس",
+   "ar": "رفض التحويلات للحسابات فقط",
    "en": "Rejecting transfers is for accounting only",
    "src": "error"
   },
@@ -39411,7 +39411,7 @@
    "src": "error"
   },
   "err.1641": {
-   "ar": "شاشة فحص الاتساق للفريق بس",
+   "ar": "شاشة فحص الاتساق للفريق فقط",
    "en": "The consistency check screen is for the team only",
    "src": "error"
   },
@@ -40491,7 +40491,7 @@
    "src": "error"
   },
   "err.1857": {
-   "ar": "مراجعة الاقتراحات للستاف بس",
+   "ar": "مراجعة الاقتراحات للموظفين فقط",
    "en": "Reviewing suggestions is for staff only",
    "src": "error"
   },
@@ -49686,7 +49686,7 @@
    "src": "ui"
   },
   "ui.7798": {
-   "ar": "فيه وكلاء في كل المحافظات؟",
+   "ar": "هل يوجد وكلاء في كل المحافظات؟",
    "en": "Are there agents in every governorate?",
    "src": "ui"
   },
@@ -74434,8 +74434,8 @@
    "src": "ui"
   },
   "ui.12791": {
-   "ar": "لم يُنفَّذ بعد فحص للصفحات.",
-   "en": "Not executed after a check of the pages.",
+   "ar": "لم يُجرَ فحص للصفحات بعد.",
+   "en": "The pages have not been checked yet.",
    "src": "ui"
   },
   "ui.12792": {
@@ -79100,7 +79100,7 @@
    "src": "ui"
   },
   "ui.90202": {
-   "ar": "أخذ الحمل من حساب المالك بس",
+   "ar": "أخذ الحمل من حساب المالك فقط",
    "en": "Loads can be taken from the owner account only",
    "src": "ui"
   },
@@ -79260,7 +79260,7 @@
    "src": "ui"
   },
   "ui.90234": {
-   "ar": "الرقم الضريبي لازم ٩ أرقام",
+   "ar": "يجب أن يتكون الرقم الضريبي من ٩ أرقام",
    "en": "The tax number must be 9 digits",
    "src": "ui"
   },
@@ -83045,7 +83045,7 @@
    "src": "ui"
   },
   "ui.90991": {
-   "ar": "مقفولة — سلوك زي النهاردة",
+   "ar": "مقفولة — السلوك كما هو اليوم",
    "en": "Off — same behaviour as today",
    "src": "ui"
   },

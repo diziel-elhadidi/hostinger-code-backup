@@ -83,7 +83,7 @@ function setDefault(u, category, bearer) {
   const cat = String(category == null ? '' : category).trim();
   const b = String(bearer == null ? '' : bearer).trim();
   if (!cat) throw err('اكتب نوع المصروف');
-  if (!BEARERS.includes(b)) throw err('المسؤول لازم يكون واحد من: ' + BEARERS.join(' · '));
+  if (!BEARERS.includes(b)) throw err('يجب أن يكون المسؤول واحدًا من: ' + BEARERS.join(' · '));
   const prev = defaultFor(cat);
   D.db.prepare('INSERT INTO expense_bearer_defaults(category,bearer,updated_at,updated_by) VALUES(?,?,?,?) ON CONFLICT(category) DO UPDATE SET bearer=excluded.bearer, updated_at=excluded.updated_at, updated_by=excluded.updated_by')
     .run(cat, b, D.now(), who(u));
