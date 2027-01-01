@@ -543,6 +543,13 @@ catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
 // اتضاف لـschema.sql بعد ما القاعدة اتعملت بيفضل ناقص والكتابة فيه بتتبلع بصمت. هنا بنعمل الناقص بس.
 try { const _mt = require('./schemaboot').createMissingTables(db); if (_mt && _mt.failed && _mt.failed.length) console.error('[schemaboot] missing tables failed: ' + _mt.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)); }
+// SCHEMA-CODE-ONLY-63 (١ يناير ٢٠٢٧، أمر main): ٥١ جدول بيعملهم الكود لنفسه (CREATE داخل الموديول عند التحميل
+//   أو أول استخدام) مش في schema.sql. خطوة DDL واحدة هنا — آخر خطوة، بعد كل ترقيات الأعمدة — عشان
+//   قاعدة نضيفة تطلع كاملة من غير ما نلمس schema.sql (اللي بيخلّي الموديولات تتخطى ترقياتها لو الجدول موجود بدري).
+try { const _co = require('./schemaboot').createMissingTables(db, { schemaPath: require('node:path').join(__dirname, 'schema-code-only.sql') }); if (_co && _co.failed && _co.failed.length) console.error('[schema-code-only] failed: ' + _co.failed.join(' | ')); }
+catch (e) { console.error('[schema-code-only] ' + (e && e.message)); }
+// وبعد إنشاء جداول الكود: نعيد تطبيق أعمدة schema-cols.json على كل الجداول اللي بقت موجودة (مفيش تخطي).
+try { require('./schemaboot').applyOn(db, { schema: false, createMissingTables: false }); } catch (e) { console.error('[schema-cols-reapply] ' + (e && e.message)); }
 // OWNER-ACCT-APPROVED-BY2 (٣١ ديسمبر ٢٠٢٦): الملف migrations/2026-12-25-owner-accounts-approved-by2.sql موجود
 //   بس بيتنفّذ يدويًا بـops/migrate.js — فعمود الموافقة التانية ناقص على أي قاعدة مااتشغّلش عليها، وراوت
 //   /owner-accounts/<id>/approve2 بيرد ٤٠٠ دايمًا ⇒ حساب صرف المالك عمره ما بيتفعّل ⇒ التسوية مقفولة على كل نقلة.
