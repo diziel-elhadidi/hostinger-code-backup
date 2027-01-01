@@ -1165,7 +1165,7 @@
    "src": "error"
   },
   "err.0231": {
-   "ar": "الجدارة الائتمانية محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "الجدارة الائتمانية تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
    "en": "The creditworthiness needs the «accounts and prices» permission. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -10133,7 +10133,7 @@
    "src": "ui"
   },
   "ui.1587": {
-   "ar": "الموظف هيشوفها في صفحة \"المهام\" عنده. لازم حسابه يكون مربوط بموظف من صفحة المستخدمين.",
+   "ar": "الموظف هيشوفها في صفحة \"المهام\" عنده. يجب أن حسابه يكون مربوط بموظف من صفحة المستخدمين.",
    "en": "The employee will see it on his \"Tasks\" page. His account must be linked to an employee from the Users page.",
    "src": "ui"
   },
@@ -16624,7 +16624,7 @@
    "src": "ui"
   },
   "ui.2887": {
-   "ar": "لو ظهر \"آخر موقع منذ…\" يبقى السائق قفل الصفحة أو النت مقطوع: كلّمه يفتح الرابط تاني.",
+   "ar": "لو ظهر \"آخر موقع منذ…\" يبقى السائق قفل الصفحة أو النت مقطوع: كلّمه يفتح الرابط آخر.",
    "en": "If \"Last location … ago\" appears, the driver closed the page or lost internet: call him to open the link again.",
    "src": "ui"
   },
@@ -20679,7 +20679,7 @@
    "src": "ui"
   },
   "ui.3698": {
-   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني. لو سبته فاضي: كل مورد يبعت سعره.",
+   "ar": "لو كتبته: المورد يقبله أو يرفض أو يقترح سعر آخر. لو سبته فاضي: كل مورد يبعت سعره.",
    "en": "If you enter it, the supplier accepts, rejects or proposes another price. If left empty, each supplier sends his own price.",
    "src": "ui"
   },
@@ -26134,7 +26134,7 @@
    "src": "ui"
   },
   "ui.4790": {
-   "ar": "سيبها فاضية للجنيه. الحركة المربوطة بنقلة لازم تكون بعملة حساب الطرف على النقلة.",
+   "ar": "سيبها فاضية للجنيه. الحركة المربوطة بنقلة يجب أن تكون بعملة حساب الطرف على النقلة.",
    "en": "Leave empty for pounds. An entry linked to a trip must be in the currency of that party's account on the trip.",
    "src": "ui"
   },
@@ -34711,7 +34711,7 @@
    "src": "error"
   },
   "err.0689": {
-   "ar": "stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{\"type\":\"load\",\"place\":\"المخزن\"}].",
+   "ar": "stops يجب أن تكون مصفوفة نقاط. ابعتها كـJSON array زي [{\"type\":\"load\",\"place\":\"المخزن\"}].",
    "en": "stops must be an array of stops. Send it as a JSON array, e.g. [{\"type\":\"load\",\"place\":\"warehouse\"}].",
    "src": "error"
   },
@@ -37921,7 +37921,7 @@
    "src": "error"
   },
   "err.1343": {
-   "ar": "النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.",
+   "ar": "النقلة خلصت، فمفيش علامات عطلة جديدة. لو يحتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.",
    "en": "The trip is finished, so no new waiting marks. If you need to record past time, ask operations to reopen the trip.",
    "src": "error"
   },
@@ -40121,7 +40121,7 @@
    "src": "error"
   },
   "err.1783": {
-   "ar": "لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).",
+   "ar": "لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).",
    "en": "Do not approve an expense you requested yourself — another finance officer approves it (the system admin or the accounts manager).",
    "src": "error"
   },
@@ -40266,7 +40266,7 @@
    "src": "error"
   },
   "err.1812": {
-   "ar": "لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.",
+   "ar": "يجب تسجيل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول مرة أخرى.",
    "en": "You must record your location before confirming receipt of the shipment (POD). Enable location in the app and try again.",
    "src": "error"
   },
@@ -79590,7 +79590,7 @@
    "src": "ui"
   },
   "ui.90300": {
-   "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:",
+   "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري فقط بيثبت الإقرار:",
    "en": "Party agreement reference (WhatsApp / email / minutes / document no.) — optional, but it evidences the agreement:",
    "src": "ui"
   },
@@ -80425,7 +80425,7 @@
    "src": "ui"
   },
   "ui.90467": {
-   "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:",
+   "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري فقط بيثبت الإقرار:",
    "en": "Party agreement reference (WhatsApp / email / minutes / document no.) — optional, but it evidences the agreement:",
    "src": "ui"
   },
@@ -85095,7 +85095,7 @@
    "src": "ui"
   },
   "ui.91401": {
-   "ar": "الخزنة بتتقفل بتطبيق مصادقة (TOTP). سجّل مرة واحدة، وبعدها كل فتح محتاج كود من التطبيق.",
+   "ar": "الخزنة بتتقفل بتطبيق مصادقة (TOTP). سجّل مرة واحدة، وبعدها كل فتح يحتاج كود من التطبيق.",
    "en": "The vault is locked with an authenticator app (TOTP). Enrol once; after that every opening needs a code from the app.",
    "src": "ui"
   },
@@ -98223,7 +98223,7 @@
    "src": "ui"
   },
   "ui.94002": {
-   "ar": "لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.",
+   "ar": "يجب أن موافقة على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.",
    "en": "You need to accept the payment terms before sending the request — open Payment terms and accept the current version.",
    "src": "ui"
   },

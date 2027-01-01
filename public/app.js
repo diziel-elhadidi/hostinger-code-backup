@@ -10348,7 +10348,7 @@ async function expTransferDecide(t, act, redraw) {
     if (String(t.to_bearer) !== 'على الشركة') {
       if (!await askConfirm('إقرار الطرف: هل «' + t.to_bearer + '» وافق على تحمّل المصروف ' + t.expense + '؟')) return;
       partyOk = true;
-      partyRef = await askText('مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:', '');
+      partyRef = await askText('مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري فقط بيثبت الإقرار:', '');
       if (partyRef === null) partyRef = '';
     }
     note = await askText('ملاحظة الاعتماد (اختياري):', '');
@@ -23090,7 +23090,7 @@ async function pageSecrets(main) {
     }
     main.replaceChildren(head(),
       h('div', { class: 'card' },
-        h('b', {}, 'تسجيل أول مرة'), h('p', { class: 'muted' }, 'الخزنة بتتقفل بتطبيق مصادقة (TOTP). سجّل مرة واحدة، وبعدها كل فتح محتاج كود من التطبيق.'),
+        h('b', {}, 'تسجيل أول مرة'), h('p', { class: 'muted' }, 'الخزنة بتتقفل بتطبيق مصادقة (TOTP). سجّل مرة واحدة، وبعدها كل فتح يحتاج كود من التطبيق.'),
         h('button', { class: 'btn', onclick: async (ev) => {
           ev.target.disabled = true;
           try {

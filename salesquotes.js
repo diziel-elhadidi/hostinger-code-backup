@@ -469,7 +469,7 @@ function toContracts(ctx, u, r, b) {
   });
   D.audit(u.username, 'quote_to_contract', 'sales_quotes', r.code, { no: q.no, contracts: made.map((x) => x.contract_no) });
   D.bump();
-  return send(res, 200, { ok: true, contracts: made, note: 'العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده محتاج ملحق.' }), true;
+  return send(res, 200, { ok: true, contracts: made, note: 'العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده يحتاج ملحق.' }), true;
 }
 function convert(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;

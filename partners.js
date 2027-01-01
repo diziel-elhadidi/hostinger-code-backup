@@ -218,7 +218,7 @@ function checkRow(e, out, full, existing, bad) {
     const kind = String(full.kind || '');
     if (full.share_pct != null && full.share_pct !== '' && (num(full.share_pct) < 0 || num(full.share_pct) > 1)) throw bad('نسبة الحصة يجب أن تكون بين ٠ و١٠٠٪.');
     if (st === 'نشط' && blank(full.agreement_no)) throw bad('مفيش شريك نشط من غير اتفاقية: اكتب رقم الاتفاقية المرفوعة في المستندات (أو خلّي الحالة «موقوف» لحد ما تتوقّع).');
-    if (!existing && kind === 'شريك حصص' && st === 'نشط' && num(full.share_pct) <= 0) throw bad('شريك الحصص لازم تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.');
+    if (!existing && kind === 'شريك حصص' && st === 'نشط' && num(full.share_pct) <= 0) throw bad('شريك الحصص يجب أن تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.');
     if (!blank(full.username)) {
       const un = String(full.username).trim().toLowerCase();
       if (!/^[A-Za-z][A-Za-z0-9._-]{2,29}$/.test(un)) throw bad('حساب الدخول: ٣ إلى ٣٠ حرف إنجليزي أو أرقام أو . _ - ويبدأ بحرف.');

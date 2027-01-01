@@ -922,7 +922,7 @@ async function route(ctx) {
       const vMime = vIsJpg ? 'image/jpeg' : 'image/png';
       const dim = imgSize(fs.readFileSync(got.tmp));
       if (!dim) { cleanupV(); return send(res, 400, { error: 'تعذر قراءة أبعاد النسخة. جرّب توليدها مرة أخرى من الشاشة.' }), true; }
-      if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
+      if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» يجب أن يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
       const vstored = 'v-' + crypto.randomBytes(16).toString('hex') + vExt;
       try { fs.renameSync(got.tmp, path.join(DIR, vstored)); } catch (e) { cleanupV(); throw e; }
       try { fs.chmodSync(path.join(DIR, vstored), 0o600); } catch {}
