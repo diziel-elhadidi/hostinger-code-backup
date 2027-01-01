@@ -6,7 +6,7 @@
 //   فاتورة المورد   : تحت التسوية لحد اعتماد التسوية من الحسابات     من ح/ تكلفة النقل     إلى ح/ موردين تحت التسوية ← ثم ح/ المورد
 //   عهدة السائق     : السائق استلم من العميل (عهدة)                 من ح/ المورد          إلى ح/ العميل
 //   GET /api/journal?from=&to=&party=&q=&limit=
-const M = require('./meta'); const K = require('./compute'); const D = require('./db');
+const M = require('./meta'); const K = require('./compute'); const D = require('./db'); const LZ = require('./lazyread');   // C-LAZY-TABLES-SILENT-EMPTY
 const { N, round2, blank } = K;
 const ACC = { ins_rev: 'إيرادات تأمين بضاعة', ins_cost: 'تكلفة تأمين بضاعة', ins_pay: 'مستحق لشركات التأمين', comm: 'إيرادات عمولات', wht_in: 'ضرائب مخصومة من العملاء (لنا عند المصلحة)', wht_out: 'ضرائب خصم وتحصيل (مستحقة للمصلحة)', tax_settle: 'تسويات ضريبية', rev: 'إيرادات النقل', vat: 'ضريبة القيمة المضافة', cost: 'تكلفة النقل', hold: 'موردين تحت التسوية', other_rev: 'إيرادات أخرى', other_cost: 'تكاليف موردين أخرى', exp: 'مصروفات عامة', wait: 'عُهد على نقلات غير مسعّرة', wo: 'إيرادات أوامر شغل لم تُنفذ بعد' };
 const KIND = { wht: 'خصم ضريبي', vat: 'ضريبة مؤكدة', tax: 'سداد ضريبة', cinv: 'فاتورة عميل', sinv: 'فاتورة مورد', shold: 'فاتورة مورد (تحت التسوية)', cust: 'عهدة', recog: 'اعتراف إيراد', recv: 'تحصيل من عميل', pay: 'سداد لمورد', charge: 'مستحق يدوي', exp: 'مصروف عام' };
@@ -143,7 +143,8 @@ function build(opts) {
   // 2026-12-25 (JOURNAL-INVOICE-SILENT): catch فاضي كان بيسيب _invOf فاضية لو قراءة الفواتير وقعت،
   // فالدفتر يحسب الإجمالي/الضريبة لوحده بدل الفاتورة = رقمين لنفس النقلة (عكس قرار محمد ١٩ ديسمبر).
   // noteMissingLedger: جدول غايب = مسجَّل ومعلَّم، وأي خطأ تاني بيترمي — مفيش بلع.
-  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) { noteMissingLedger('invoices', e); }
+  // C-LAZY-TABLES-SILENT-EMPTY: جدول غايب بيتعمل ونقرا تاني (lazyread) — مش صفر في السكوت
+  try { for (const _iv of LZ.withTable(() => D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all(), 'journal.invoices')) _invOf.set(String(_iv.op_code), _iv); } catch (e) { noteMissingLedger('invoices', e); }
   for (const o of R.operations) {
     // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي — بتتقيد حتى لو النقلة لسه بانتظار
     // الموافقة الإدارية (_due=false). قبل كده القيد كان بيتخطى تماما، فكشف العميل مايطابقش الدفتر
@@ -215,7 +216,7 @@ function build(opts) {
   // ---- UJ-CP-6.1 (2026-12-22): إشعار دائن للعميل — مستند مرقّم، والقيد مربوط برقم الإشعار نفسه ----
   // من ح/ الإيرادات (قبل الضريبة) + من ح/ الضريبة (لو فيه) إلى ح/ العميل. الملغى مابيدخلش (البطلان مش الحذف).
   try {
-    const _cns = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total, op_code FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + noTestSql('credit_notes')).all();
+    const _cns = LZ.withTable(() => D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total, op_code FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + noTestSql('credit_notes')).all(), 'journal.credit_notes');   // C-LAZY-TABLES-SILENT-EMPTY
     for (const n of _cns) {
       const _cur = String(n.currency || K.BASE);
       const _lines = [[cl(n.party), 0, N(n.total)], [{ account: ACC.rev, group: ACC.rev }, N(n.subtotal), 0]];
@@ -234,8 +235,8 @@ function build(opts) {
       // FND-02: بيانات التيست برّه الدفتر — بمفتاح db.js الوحيد TEST_FILTER_SQL (is_test بيتخزن '1.0')
       // 2026-12-25: مسار واحد للفلتر (noTestSql المحصّنة) بدل نسختين — نفس السلوك ومفيش نسخة بتفك الفلتر
       const _nt = (tb, a) => noTestSql(tb, a);
-      const _plans = D.db.prepare("SELECT * FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
-        installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) }));
+      const _plans = LZ.withTable(() => D.db.prepare("SELECT * FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
+        installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) })), 'journal.debt_plans');   // C-LAZY-TABLES-SILENT-EMPTY
       let _invs = [];
       if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
       for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);

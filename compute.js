@@ -171,12 +171,16 @@ function creditNoteLedgerRows() {
   // CREDIT-NOTES-SILENT-SKIP: كان `catch (e) { return out; }` — أي فشل في قراءة الإشعارات
   // بيمسحها من رصيد العميل بصمت. الجدول اللي لسه مش موجود = مفيش إشعارات (مش خطأ، وبيتسجل مرة).
   // أي فشل تاني = الأرقام غلط => بيطلع للمستدعي مش بيتاكل.
-  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
+  // LAZY-TABLES-SILENT-EMPTY (C-LAZY-TABLES-SILENT-EMPTY · ١ يناير ٢٠٢٧): «جدول مش موجود» كان بيرجّع فاضي
+  // (الإشعارات تختفي من الدفتر). دلوقتي بنعمل الجدول ونقرا تاني (lazyread.withTable)، وأي فشل باقي
+  // بيتسجل في procsafe ويتعلّم في creditNotesSkipped() — مش بيتبلع.
+  try { rows = require('./lazyread').withTable(() => D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(), 'compute.creditNoteLedgerRows'); }
   catch (e) {
-    if (!/no such table/i.test(String((e && e.message) || e || ''))) throw e;
-    _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e && e.message) || '').slice(0, 120) };
+    _cnSkipped = { where: 'credit_notes', message: String((e && e.message) || '').slice(0, 120) };
+    try { require('./procsafe').note('credit_notes_read_failed', e, { where: 'compute.creditNoteLedgerRows' }); } catch (x) { }
     return out;
   }
+  _cnSkipped = null;
   for (const n of rows) {
     out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
   }
@@ -215,7 +219,7 @@ function computeAll(opts) {
 
   // UJ-CP-6.1 (2026-12-22): الإشعارات الدائنة بتدخل عرض الدفتر كسطور سالب — من غير كتابة في جدول ledger.
   // المنطق في creditNoteLedgerRows() عشان التيستات تستخدم نفس الدالة مش نسخة منها.
-  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { /* الجدول لسه مش موجود */ }
+  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { try { require('./procsafe').note('credit_notes_ledger_push_failed', e, { where: 'compute.computeAll' }); } catch (x) { } }   // C-LAZY-TABLES-SILENT-EMPTY: مش بلع
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية

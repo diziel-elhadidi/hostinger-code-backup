@@ -281,6 +281,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (!OFFICE_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
     const o = D.db.prepare('SELECT code,status,has_custody FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (st === NUM.MOVE_UNLOAD && custodyRequired(o) && !has(o.code, NUM.CUSTODY)) throw bad('على الرحلة عهدة: سجّل «عهدة» (٩) الأول وبعدها «تحرك للتسليم».');
+    // UJ-EXP-01 (C-UJ-EXP-01 · ١ يناير ٢٠٢٧): مسار المكتب كان بيكتفي بإن «عهدة» (٩) اتسجلت، فالعربية
+    // تتحرك من التحميل (١٠ ⇒ «في الطريق») والإقرارين مش موجودين. نفس بوابة مسار السواق (مصدر واحد)،
+    // وفشل قراءتها = منع (fail-closed) زي unload-ready.
+    if (st === NUM.MOVE_UNLOAD) { let _g; try { _g = require('./custodyflow').gate(o.code); } catch (e) { throw bad('فحص بوابة العهدة فشل (' + String((e && e.message) || e).slice(0, 120) + ') — مش هنسمح بالتحرك قبل ما تتضح'); }
+      if (!_g.ok) { const _e = bad('مش هيتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · ')); _e.extra = { custody_gate: _g, code: o.code }; throw _e; } }
     // UJ-DEP-26 (٢١ ديسمبر): بوابة الديبوزيت قبل التحرك — مرحلة ٥ ما تتسجلش في وضع block قبل تحصيل العربون (warn بيسجل بس)
     if (st === NUM.MOVE_LOAD) { moveGate(o.code, null, u, b); require('./paygate').guardMove(o.code, u, b); }
     // UJ-LOAD-GATE-WIRE: بوابة الدفع قبل «تم التحميل» (٨) كانت متوصلة في مسار تعديل النقلة بس

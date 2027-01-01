@@ -327,6 +327,11 @@ function gate(op) {
   const arr = arrival(code);
   const place = String(head.custody_place || '').trim() || String(arr.place || '').trim();
   const at = String(head.custody_at || '').trim() || String(arr.at || '').trim();
+  // UJ-EXP-01-4 (C-UJ-EXP-01-4 · ١ يناير ٢٠٢٧): القرار إن العهدة بتتاخد **في موقع التحميل**. وقت العهدة
+  // اللي اتكتب بإيد كان بيعدّي البوابة حتى لو قبل ما العربية توصل التحميل (مثلاً اتكتب مع فتح النقلة).
+  // دلوقتي: لو فيه وصول للتحميل متسجل، وقت العهدة لازم يكون تاريخ صحيح ومش قبل الوصول.
+  const atMs = Date.parse(at), arrMs = Date.parse(String(arr.at || ''));
+  const timeBad = !!at && isFinite(arrMs) && (!isFinite(atMs) || atMs < arrMs);
   // قرار محمد ٢٠٢٦-١٢-٢٣: الباب الخلفي legacyOk اتشال — صف قديم في custody_confirms ماكانش
   // إقرار بالسواق، وكان بيعدّي البوابة كأنه أقر. الرقم اللي أكّد القرار: ١٢٨ صف في operations،
   // كلهم custody_confirms = NULL، و custody_acks = ٠ صف ⇒ مفيش إقرار قديم محتاج المسامحة.
@@ -344,7 +349,7 @@ function gate(op) {
 
   const conditions = [
     { key: 'custody_record', no: 1, ok: rows.length > 0, label: 'سجل عهدة ساري على النقلة', reason: rows.length ? null : 'مفيش سجل عهدة ساري على النقلة (كل السجلات ملغاة أو مرفوضة)' },
-    { key: 'place_time', no: 2, ok: !!(place && at), label: 'مكان العهدة ووقتها مسجلين', reason: place && at ? null : 'مكان العهدة أو وقتها مش مسجلين — بيتاخدوا من مرحلة «الوصول للتحميل» أو يتكتبوا على سجل العهدة' },
+    { key: 'place_time', no: 2, ok: !!(place && at) && !timeBad, label: 'مكان العهدة ووقتها مسجلين', reason: !(place && at) ? 'مكان العهدة أو وقتها مش مسجلين — بيتاخدوا من مرحلة «الوصول للتحميل» أو يتكتبوا على سجل العهدة' : timeBad ? ('وقت العهدة (' + at + ') ' + (isFinite(atMs) ? 'قبل وصول العربية للتحميل (' + arr.at + ')' : 'مش تاريخ صحيح') + ' — العهدة بتتاخد في موقع التحميل') : null },
     { key: 'driver_ack', no: 3, ok: !!dAck, label: 'إقرار السواق باستلام العهدة', reason: dAck ? null : 'السواق ما أقرش باستلام العهدة' },
     { key: 'delegation', no: 4, ok: delegationOk, label: 'تفويض بالنيابة (لو اللي أقر مفوَّض)', reason: delegationOk ? null : 'الإقرار من مفوَّض من غير تفويض مكتوب (اسم / صفة / وقت)' },
     { key: 'client_ack', no: 5, ok: !!(cAck && modeOk && paperOk && signerOk), label: 'إقرار العميل بدفع العهدة', reason: clientAckReason(cAck, c, modeOk, paperOk, signerOk) },
