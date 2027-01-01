@@ -72,6 +72,10 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ب�
   const dbrow = D.db.prepare('SELECT * FROM offers WHERE code=?').get(C) || {};   // السيرفر بيطبّع النص، فالمقارنة مع المخزّن
   ok(!!dbrow.unload_papers && v.unload_papers === dbrow.unload_papers, '٢) unload_papers راجع زي ما اتخزن', { got: v.unload_papers, stored: dbrow.unload_papers });
   ok(!!dbrow.unload_papers_addr && v.unload_papers_addr === dbrow.unload_papers_addr, '٢) unload_papers_addr راجع زي ما اتخزن', { got: v.unload_papers_addr, stored: dbrow.unload_papers_addr });
+  // REQ-TERMS-CACHE-ONLY: شروط الطلب على صف أحدث من الكاش كانت ٤٠٤
+  const r3 = await call('GET', '/api/portal/requests/' + C + '/terms', tok, null);
+  ok(r3.status === 200, '٣) شروط الطلب (terms) على طلب أحدث من الكاش ⇒ ٢٠٠', { s: r3.status, e: J(r3) && J(r3).error });
+
   ok(v.ins_type === 'insured' && +v.cargo_value === 500000, '٢) التأمين وقيمة البضاعة راجعين', { i: v.ins_type, c: v.cargo_value });
 
   console.log('\n' + pass + ' نجح · ' + fail + ' فشل');

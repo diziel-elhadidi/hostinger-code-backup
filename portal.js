@@ -2224,8 +2224,13 @@ async function route(ctx) {
       const xq = context(u); if (!xq) throw noParty();
       if (!REQ_ACCT(xq)) throw forbid('فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط');
       const rq = String(p[2]).trim();
-      const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
-      if (!f || String(f.client || '').toUpperCase() !== String(xq.p.code).toUpperCase()) throw nf('الطلب غير موجود');
+      let f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      // REQ-TERMS-CACHE-ONLY (١ يناير ٢٠٢٧، أمر main): نفس عيب f702b7f33 — القراءة كانت من الكاش بس،
+      // فالطلب الأحدث من آخر بناء كاش بيرجع ٤٠٤ «الطلب غير موجود» لصاحبه. الصف الخام مصدر تاني.
+      if (!f) { try { f = D.db.prepare('SELECT * FROM offers WHERE UPPER(COALESCE(code,\'\'))=UPPER(?)').get(rq) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:req-terms-raw' }); f = null; } }
+      if (!f) throw nf('الطلب غير موجود');
+      const _myP = (() => { const set = new Set([String(xq.p.code).toUpperCase()]); try { for (const r of require('./partyroles').listFor(u)) if (r && r.party) set.add(String(r.party).toUpperCase()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:req-terms-own' }); } return set; })();
+      if (!_myP.has(String(f.client || '').toUpperCase())) throw nf('الطلب غير موجود');
       return send(res, 200, offerTerms(f, xq.c.S)), true;
     }
     // entry-permits-read: العميل يرى تصاريح الدخول التي على نقلاته هو فقط
