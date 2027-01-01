@@ -326,6 +326,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   // UJ-EXP-01-7 (2026-12-22): شروط «تحرك للتسليم» قبل الضغط — نفس فكرة move-ready بس لبوابة العهدة،
   // عشان الموظف يشوف السبب على الشاشة بدل ما يدوس وياخد ٤٠٠.
+  // STAGE-GATE-REASON-VISIBLE: قراءة شروط مرحلة قبل الضغط — نفس شكل /unload-ready، وبتوصف مش بتقرر.
+  if (p[0] === 'op-stages' && p[1] && p[2] === 'gate' && method === 'GET') {
+    const code = decodeURIComponent(p[1]); const st = +((req && req.url && /[?&]stage=(\d+)/.exec(String(req.url)) || [])[1] || 0);
+    if (!(st > 0)) throw bad('حدد رقم المرحلة (?stage=N).');
+    if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === null) || driverOf(u)))) throw forbid('غير مسموح');
+    return send(res, 200, gateOf(code, st, u)), true;
+  }
   if (p[0] === 'op-stages' && p[1] && p[2] === 'unload-ready' && method === 'GET') {
     const code = decodeURIComponent(p[1]);
     const o = D.db.prepare('SELECT code, truck, driver, status, has_custody FROM operations WHERE code=?' + D.noTest('operations')).get(code);
@@ -409,6 +416,40 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 // فالسجل كان فاضي — فلوس اتقفلت من غير أثر. الدالة دي بتسجّل الحدث الناقص مرة واحدة بس (idempotent).
 // STAGE-3-14-OFFICE (٣٠ ديسمبر ٢٠٢٦، أمر محمد عبر main): ٣ و١٤ بقوا قابلين للتسجيل من المكتب،
 // بس بشروط حقيقية — مش زرار حر، ومفيش تخطي: بوابة PREV تحت المكان ده وبتفضل زي ما هي.
+// STAGE-GATE-REASON-VISIBLE (١ يناير ٢٠٢٧ — أمر محمد عبر main): وصف شروط تسجيل مرحلة **قبل** الضغط.
+//   القاعدة: الدالة دي **بتوصف** مش بتقرر — بتنادي نفس الدوال اللي مسار التسجيل (POST) بينادي عليها،
+//   فأي شرط جديد في أي واحدة منهم بيظهر هنا لوحده من غير ما نعدّل حاجة. مفيش قاعدة جديدة هنا.
+//   بيرجّع { can_move, conditions:[{key,label,ok,why}], blockers:[...] } — نفس شكل /unload-ready.
+function gateOf(code, st, u) {
+  const o = D.db.prepare('SELECT code,status,has_custody,client_ok FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || ''));
+  if (!o) { const e = new Error('الرحلة غير موجودة'); e.status = 404; throw e; }
+  const cond = [];
+  const add = (key, label, ok, why) => { cond.push({ key, label, ok: !!ok, why: ok ? null : (why || null) }); return !!ok; };
+  // بندير دالة بوابة: أي throw = ممنوع برسالتها، أي رجوع {ok:false} = ممنوع بـwhy، أي حاجة تانية = مسموح
+  const run = (key, label, fn) => {
+    try {
+      const r = fn();
+      if (r && typeof r === 'object' && 'ok' in r) return add(key, label, r.ok, r.why || r.reason || r.message);
+      if (r === false) return add(key, label, false, null);
+      return add(key, label, true);
+    } catch (e) { return add(key, label, false, String((e && e.message) || e).slice(0, 240)); }
+  };
+  if (has(o.code, st)) add('already', 'المرحلة مش مسجّلة قبل كده', false, 'هذه المرحلة مسجلة بالفعل.');
+  else {
+    if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st])) add('prev', 'المرحلة السابقة مسجّلة', false, `لازم «${NAMES[PREV[st]]}» تتسجل الأول.`);
+    else add('prev', 'المرحلة السابقة مسجّلة', true);
+    if (st === NUM.ACCEPT || st === NUM.COLLECT) run('office', 'شرط المرحلة', () => { const m = officeStageGate(st, o, {}, u); if (m) throw new Error(m); return true; });
+    if (st === NUM.MOVE_LOAD) { run('movegate', 'بوابة التحرك للتحميل', () => moveGate(o.code, null, u, {})); run('paymove', 'العربون قبل التحرك', () => require('./paygate').guardMove(o.code, u, {})); }
+    if (st === NUM.LOAD) { run('pay', 'الدفع قبل التحميل', () => require('./paygate').guard(o.code, u, {})); run('joint', 'توقيع البوليصة المشترك', () => require('./bol').jointSigOk(o.code)); run('cprice', 'سعر العميل', () => clientPriceOk(o.code)); run('agree', 'اتفاق النقلة', () => require('./tripagree').startGate(o.code)); }
+    if (st === NUM.MOVE_UNLOAD) { run('custody', 'العهدة مسجّلة', () => { if (custodyRequired(o) && !has(o.code, NUM.CUSTODY)) throw new Error('على الرحلة عهدة: سجّل «عهدة» (٩) الأول وبعدها «تحرك للتسليم».'); return true; }); }
+    if (st === NUM.MOVE_UNLOAD || st === NUM.UNLOAD) run('weight', 'وزن النقلة', () => weightBlock(o.code));
+    if (st === NUM.UNLOAD) { run('deliver', 'بوابة التسليم', () => require('./delivergate').guard(o.code, u, {})); run('proof', 'إثبات التسليم', () => deliveryProofOk(o.code)); }
+    if (st === NUM.UNLOAD || st === NUM.END) run('pod', 'صورة التسليم (POD)', () => ({ ok: require('./gates').hasCompletePod(o.code), why: require('./gates').POD_MSG }));
+  }
+  const blockers = cond.filter((c) => !c.ok);
+  return { code: o.code, stage: st, stage_name: NAMES[st] || null, can_move: blockers.length === 0, conditions: cond, blockers };
+}
+
 function officeStageGate(st, o, b, u) {
   b = b || {};
   const reason = String(b.reason || '').trim();
@@ -486,5 +527,5 @@ function importDates(opCode, row, user) {
   }
   return n;
 }
-module.exports = { officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+module.exports = { gateOf,  officeStageGate, syncFromStatus, route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, stageBackfill: backfill, ensureAssigned, stageNoOf, stageIndicatorOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, PREV, OFFICE_STAGES, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
