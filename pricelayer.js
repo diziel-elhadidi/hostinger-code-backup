@@ -664,6 +664,18 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       message_en: 'Recorded premium ' + ins + ' exceeds the insurance line — diesel absorbs ' + _dizelShort };
     try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
   }
+  // ١ يناير ٢٠٢٧ — حالة مستقلة، **مضافة جنب الحارس القديم مش بداله**:
+  //   شرطها إن فيه قسط **مكتوب** على النقلة (ins > 0) وهو أكبر من سطر الـ١٣٪، فنصيب ديزل بينزل تحت الصفر.
+  //   الحارس القديم (فوق) بيغطي «السعر أقل من المالك + الوكيل + القسط» ومابيتغيّرش؛ ده بيشتغل بس لما
+  //   الحارس القديم ما اشتغلش (warn لسه null) — عشان محدش يلغي التاني.
+  if (!warn && ins > 0 && _dizelShort > 0) {
+    warn = { code: 'PRICE_BELOW_COST', case: r0.key, label: r0.label, operation: (o.operation || null),
+      price: P, supplier: owner, agent: s.agent, admin: s.admin, shortfall: _dizelShort, dizel_take: dieselTotal,
+      insurance: ins, insurance_line: s.insurance_reserve, paid_by: 'dizel',
+      message: 'القسط المكتوب ' + ins + ' أكبر من سطر التأمين ' + s.insurance_reserve + ' — ديزل بتتحمّل فرق ' + _dizelShort + ' من نصيبها',
+      message_en: 'Recorded premium ' + ins + ' exceeds the insurance line — diesel absorbs ' + _dizelShort };
+    try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
+  }
   return {
     ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat,
     // ١ يناير ٢٠٢٧ (invoice-admin-not-twice-1229): `invoice` = توزيع الدالة نفسه (النولون + الإداري)
