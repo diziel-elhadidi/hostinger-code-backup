@@ -19944,5 +19944,6 @@ window.I18N_EN={
   "نص شروط الدفع لسه ما اتنشرش، فمفيش نص يتقرا ويتوافق عليه دلوقتي. كلّم التشغيل.":"The payment terms text hasn't been published yet, so there's nothing to read or accept right now. Contact operations.",
   "شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.":"Payment terms haven't been published yet. Contact operations before sending a request.",
   "اختار وصف الشاحنة":"Choose truck description",
-  "اختار محلي ولا دولي":"Choose domestic or international"
+  "اختار محلي ولا دولي":"Choose domestic or international",
+  "11. سعر الوحدة":"11. Unit price"
 };
