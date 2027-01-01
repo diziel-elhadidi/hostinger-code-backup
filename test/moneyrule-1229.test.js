@@ -31,10 +31,14 @@ test('مالك ١٦٬٤٠٠ — كل الأرقام', () => {
   assert.strictEqual(r2(r.owner), 16400, 'المالك بياخد سعره كامل');
   assert.strictEqual(r2(r.base_b), 20500, 'الأساس B = ١٦٬٤٠٠ ÷ ٠٫٨٠');
   assert.strictEqual(r2(r.insurance_reserve), 2665, 'تأمين ١٣٪ × B');
-  assert.strictEqual(r2(r.agent), 410, 'وكيل ٢٪ × B');
+  // OLD-MODEL-MONEY-TESTS-08 (١ يناير ٢٠٢٧، أمر main): كان الوكيل ٢٪ × B = ٤١٠.
+  //   القرار المنفّذ (مثال محمد المسجّل ١٠٬٠٠٠/٨٬٠٠٠ ⇒ ١٦٠ مش ٢٠٠): الوكيل ٢٪ × **نصيب العربية** = ٣٢٨،
+  //   والفرق ٨٢ بيروح نصيب ديزل.
+  assert.strictEqual(r2(r.agent), 328, 'وكيل ٢٪ × نصيب العربية (١٦٬٤٠٠) = ٣٢٨');
   assert.strictEqual(r2(r.admin), 615, 'إداري ٣٪ × B');
-  assert.strictEqual(r2(r.diesel), 1640, 'ديزل ٨٪ × B (فيه الإداري)');
-  assert.strictEqual(r2(r.commission_net), 1025, 'صافي ديزل = ١٬٦٤٠ − ٦١٥');
+  // الوكيل بقى ٢٪ × نصيب العربية بدل × B، فالفرق (٨٢) بيروح ديزل: ١٬٦٤٠ + ٨٢ = ١٬٧٢٢
+  assert.strictEqual(r2(r.diesel), 1722, 'ديزل ٨٪ × B + فرق الوكيل (فيه الإداري)');
+  assert.strictEqual(r2(r.commission_net), 1107, 'صافي ديزل = ١٬٧٢٢ − ٦١٥ (بعد فرق الوكيل ٨٢)');
   assert.strictEqual(r2(r.client_price), 20500, 'سعر النقل قبل الإداري');
   assert.strictEqual(r2(r.pre_vat), 21115, 'اللي العميل بيدفعه = ٢٠٬٥٠٠ + ٦١٥');
   assert.strictEqual(r2(r.vat), 2956.10, 'ضريبة ١٤٪ على ٢١٬١١٥');
