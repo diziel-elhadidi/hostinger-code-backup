@@ -116,9 +116,13 @@ function clientTotalDue(o) {
   if (inv > 0) return r2(inv);
   const cp = num(o.client_price);
   if (!(cp > 0)) return 0;
-  let admin = 0;
-  try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:101' }); admin = 0; }
-  return r2(cp + admin);
+  // ==========================================================================
+  // M-436 (قرار محمد ١ يناير ٢٠٢٧): الإداري (٣٪ × B) **جوّه** سعر العميل T، مش فوقه.
+  //   قبل كده كانت البوابة بتحسب cp + adminfee، فالعربون ١٠٪ كان بيتحسب على ١٠٣٪ من السعر
+  //   (١٠٣٠ بدل ١٠٠٠ على نقلة ١٠٬٠٠٠) — نفس العيب اللي اتصلح في الفاتورة والكشف.
+  //   مستحق العميل = T = client_price. الإداري لسه بيظهر في moneyBreakdown كسطر تفصيل **جوّه** السعر.
+  // ==========================================================================
+  return r2(cp);
 }
 // تفصيل الرقم اللي البوابة بتقيس عليه: سعر النقلة + الإداري + أي بند تاني في الفاتورة + الإجمالي.
 //   الهدف: الإداري مايبقاش رقم غامض — يظهر بنسبته ومبلغه في رد البوابة.
@@ -128,7 +132,8 @@ function moneyBreakdown(o) {
   try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:109' }); admin = 0; }
   try { pct = num(require('./adminfee').rateFor(o && o.code)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:110' }); pct = 0; }
   const total = clientTotalDue(o);
-  return { price: r2(cp), admin_fee: r2(admin), admin_fee_pct: pct, extra: r2(total - cp - admin), total: r2(total) };
+  // M-436: الإداري سطر تفصيل جوّه السعر — فالباقي اللي فوق السعر = total − cp (مش ناقص الإداري كمان).
+  return { price: r2(cp), admin_fee: r2(admin), admin_fee_pct: pct, extra: r2(total - cp), total: r2(total) };
 }
 
 // LOAD-GATE-DEPOSIT-ONLY (٣٠/١٢/٢٠٢٦، قاعدة محمد: ١٠٪ عربون · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ):
