@@ -41,7 +41,8 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   // ---------- ٥) الافتراضي من الإعداد ----------
   const base = TS.resolve('OP-R2');
   ok(base.source === 'settings' && base.pct.agent_commission_pct === 0.02, 'الافتراضي: نسبة الوكيل ٢٪ من الإعداد', base.pct);
-  ok(base.pct.admin_fee_pct === 0.03 && base.pct.diesel_margin_pct === 0.07, 'الافتراضي: إداري ٣٪ وعمولة ديزل ٧٪ (قرار 282224113)', base.pct);
+  const _setNow = (() => { try { return require(path.join(ROOT, 'db')).getSettings() || {}; } catch (e) { return {}; } })();
+  ok(base.pct.admin_fee_pct === 0.03 && base.pct.diesel_margin_pct === +(_setNow.diesel_margin_pct != null ? _setNow.diesel_margin_pct : 0.07), 'الافتراضي: إداري ٣٪ وعمولة ديزل من الإعدادات (مش رقم مكتوب في الكود) — ٢٨٢٢٢٤١١٣', { got: base.pct, setting: _setNow.diesel_margin_pct });
 
   // ---------- ٢) التعديل بعد الإنشاء: سبب إجباري ----------
   let noReason = null;
