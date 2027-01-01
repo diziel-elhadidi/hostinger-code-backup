@@ -110,9 +110,20 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     }
   }
   function esc(s) { return String(s == null ? '' : s); }
+  // APPOINTMENT-TIME-SHIFTED (١ يناير ٢٠٢٧): الطابع بلا منطقة (زي «2027-01-05T09:00:00» اللي الويزارد
+  //   بيكتبه من اختيار العميل) هو أصلاً توقيت القاهرة. كان بيتقرا كأنه UTC ⇒ +٢/+٣ ساعات على الموعد.
+  //   بنفكّكه من أجزائه، فالساعة تفضل زي ما العميل كتبها مهما كان توقيت المتصفح.
+  function dzNaiveParts(iso) {
+    var s = String(iso || '').replace(' ', 'T');
+    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(s);
+    if (!m) return null;
+    if (/(Z|[+-]\d{2}:?\d{2})$/.test(s)) return null;   // فيه منطقة ⇒ تاريخ مطلق، مش محلي
+    return { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5] };
+  }
   function relTime(iso) {
     if (!iso) return '';
-    var t = new Date(String(iso).replace(' ', 'T') + (String(iso).indexOf('Z') < 0 && String(iso).indexOf('+') < 0 ? 'Z' : ''));
+    var _np = dzNaiveParts(iso);
+    var t = _np ? new Date(_np.y, _np.mo - 1, _np.d, _np.h, _np.mi) : new Date(String(iso).replace(' ', 'T') + (String(iso).indexOf('Z') < 0 && String(iso).indexOf('+') < 0 ? 'Z' : ''));
     if (isNaN(t.getTime())) return String(iso);
     var d = Date.now() - t.getTime();
     if (d < 0) d = 0;
@@ -128,6 +139,11 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
   function absTime(iso) {
     if (!iso) return '';
+    var _np2 = dzNaiveParts(iso);
+    if (_np2) {   // توقيت القاهرة زي ما اتكتب — من غير أي تحويل
+      try { return new Date(_np2.y, _np2.mo - 1, _np2.d, _np2.h, _np2.mi).toLocaleString(dzLoc(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
+      catch (e) { return String(iso).replace('T', ' ').slice(0, 16); }
+    }
     var t = new Date(String(iso).replace(' ', 'T') + (String(iso).indexOf('Z') < 0 && String(iso).indexOf('+') < 0 ? 'Z' : ''));
     if (isNaN(t.getTime())) return String(iso);
     try { return t.toLocaleString(dzLoc(), { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso); }
