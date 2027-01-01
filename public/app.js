@@ -15404,7 +15404,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (ptCode()) { o.pay_terms = ptCode(); if (o.pay_terms === 'advance') o.advance_pct = String(toN(advIn.value)); if (o.pay_terms === 'credit') o.pay_days = String(toN(credIn.value)); }
         return o;
       })();
-      try { const d = await api('portal/requests/draft', { method: 'POST', body: _draftBody }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message);
+      // WIZ-CLOSES-AT-STEP3 (١ يناير ٢٠٢٧): بعد إنشاء المسودة كان بينادي portalRoute() **والويزارد مفتوح** —
+      //   إعادة رسم الصفحة اللي تحته بتقفل المودال (والصفحة بقت ٤٠+ صف فإعادة الرسم بقت تقيلة).
+      //   النتيجة اللي شافها العميل: الويزارد يقفل وهو في خطوة ٢/٣، ومفيش طلب اتعمل، والمسودة بس هي اللي باقية.
+      //   الإصلاح: مفيش إعادة راوت والمودال مفتوح — الصفحة بتتحدّث لما المودال يتقفل.
+      try { const d = await api('portal/requests/draft', { method: 'POST', body: _draftBody }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; } catch (e) { if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message);
         // ORDER-DRAFT-LOCKOUT: رسالة حد المسودات لازم يكون معاها طريق — لينكات مسوداته نفسه.
         const _ds = (e && e.data && Array.isArray(e.data.drafts)) ? e.data.drafts : [];
         if (_ds.length) { const _box = h('div', { style: 'margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center' }, h('span', { class: 'muted' }, 'مسوداتك:')); for (const _c of _ds) _box.append(h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(_c) + '/edit' }, _c)); err.append(_box); }
