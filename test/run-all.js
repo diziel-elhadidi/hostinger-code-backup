@@ -119,13 +119,15 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const failFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
+let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const failFiles = [];
+const unrec = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
 const printTotal = (why) => {
   if (totalPrinted) return; totalPrinted = true;
-  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started}`);
+  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} unrecognized_files=${unrec.length} of ${files.length} ran=${finished} started=${started}`);
+  if (unrec.length) console.log('\nUNRECOGNIZED ' + unrec.length + ' — خرجوا ٠ ومكنش في مخرجهم لهجة معروفة (مش نجاح، ومش سكوت):\n' + unrec.map((x) => 'UNREC  ' + x).join('\n'));
   if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
 };
 
@@ -181,8 +183,9 @@ for (const f of files) {
     const fail = Math.max(freeFail, sumFail);
     return { pass, fail, src: hasSum ? 'summary-marks' : 'markers' };
   };
-  const cc = counts(out); const pass = cc.pass; const fail = cc.fail;
-  checks += pass + fail;
+  // RUNALL-ONE-SOURCE-OF-TRUTH (2027-01-01، أمر main): العدّاد اللي بيتعرض بقى من judge نفسه،
+  // مش من counts() المحلي. قبل كده كان السطر بيعرض ✓27 ✗0 لملف فيه ٢ فاشل — رقمين متناقضين في نفس الرن.
+  const cc = counts(out);
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   // COUNTER-VERDICT-DEFECTS (٣١ ديسمبر ٢٠٢٦): الحكم بقى من مصدر واحد — judge في test/_marks.js.
@@ -190,8 +193,13 @@ for (const f of files) {
   // كان بيتسجّل OK ويتحوّل لـ«تحذير» — يعني الفشل يختفي من الحكم. دلوقتي سطر ✗ = FAIL، زي البوابة بالظبط.
   const j = M.judge(out, r.status);
   const status = j.status;
+  const pass = j.pass, fail = j.fail;
+  checks += pass + fail;
   if (status === 'SKIP') skipped++;
   else if (status === 'OK') okFiles++;
+  // RUNALL-NO-SILENT-PASS (2027-01-01، أمر main): ملف خرج ٠ ومفيش لهجة معروفة = UNRECOGNIZED،
+  // بيتحسب فشل وبيتعرض في TOTAL باسمه — مش يتسكّت عليه ومش يتحسب ناجح.
+  else if (status === 'UNRECOGNIZED') { bad++; unrec.push(f); }
   else { bad++; if (status === 'CRASH') crashed++; if (status === 'FAIL') failFiles.push(f); }
   // RUNALL-SUMMARIZE-REPORT (مرحلة ١ — أمر main ٢٥ ديسمبر): تقرير منفصل بحكم summarize() على كل ملف خرج ٠.
   if (r.status === 0) {
