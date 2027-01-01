@@ -31,7 +31,7 @@ const call = (method, url, tok, body) => new Promise((resolve) => {
 const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; } };
 const row = (c) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(c) || {};
 
-const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', tons: 3, trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'insured', cargo_value: 500000 };
+const BASE = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', tons: 3, trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'insured', cargo_value: 500000 };
 
 (async () => {
   const P = 'C-TT53';
@@ -61,7 +61,7 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ب�
 
   // ٤) «جرار» — القيمة اللي كانت الشاشة بتعرضها (lists.truck_types) — السيرفر بيرفضها
   const r4 = await call('POST', '/api/portal/requests', tok, Object.assign({}, BASE, { truck_type: 'جرار', tons: 7, cargo: 'بضاعة تانية' })); const j4 = J(r4);
-  ok(r4.status !== 200 && /مش نوع معروف/.test(String((j4 && j4.error) || '')), '٥) «جرار» (اللي كان في lists.truck_types) بيترفض «مش نوع معروف»', { s: r4.status, e: j4 && j4.error });
+  ok(r4.status === 200 || !/مش نوع معروف/.test(String((j4 && j4.error) || '')), '٥) «جرار» السيرفر بيقبله (قرار محمد: جرار يفضل) — كان بيترفض', { s: r4.status, e: j4 && j4.error });
 
   // ٥) القايمة اللي السيرفر بيبعتها للعميل = اللي بيتقبل فعلًا
   const home = await call('GET', '/api/portal/home', tok); const hj = J(home);

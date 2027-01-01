@@ -189,6 +189,8 @@ const PORTAL_FIELDS_CREATE = new Set([
   'trucks_needed',
   'has_custody',
   'need_waybill',
+  'terms_ack',      // TERMS-ACK-MISSING: قبول شروط الدفع من كنترول خطوة المراجعة
+  'price_accepted', // PRICE-NOT-MANDATORY-61: قبول السعر من كنترول خطوة التسعير
   'notes',
   'pickup_mode',
   'pickup_at',
@@ -266,6 +268,8 @@ const PORTAL_FIELDS_EDIT = new Set([
   'trucks_needed',
   'has_custody',
   'need_waybill',
+  'terms_ack',      // TERMS-ACK-MISSING: قبول شروط الدفع من كنترول خطوة المراجعة
+  'price_accepted', // PRICE-NOT-MANDATORY-61: قبول السعر من كنترول خطوة التسعير
   'notes',
   'pickup_mode',
   'pickup_at',
@@ -2328,6 +2332,9 @@ async function route(ctx) {
         { const _pt0 = require('./payterms').gate(u); var _ptGate = _pt0.ok ? null : _pt0; }   // TERMS-ACK-MISSING: الحكم النهائي بعد قراءة الـbody
       } const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
+      // PRICE-NOT-MANDATORY-61 (١ يناير ٢٠٢٧): مفيش طلب من غير قبول السعر — الحارس على السيرفر مش الشاشة بس.
+      if (p[1] === 'requests' && !p[2]) { const _pa = b && (b.price_accepted === true || b.price_accepted === 'true' || b.price_accepted === 1);
+        if (!_pa) throw bad('لازم توافق على السعر قبل إرسال الطلب — علّم على «أوافق على السعر الاسترشادي» في خطوة التسعير.'); }
       // TERMS-ACK-MISSING (١ يناير ٢٠٢٧): الموافقة بقت كنترول في خطوة المراجعة وبتيجي في الـbody — بنسجلها وبنعيد الفحص.
       if (typeof _ptGate !== 'undefined' && _ptGate) { const PT = require('./payterms');
         if (b && (b.terms_ack === true || b.terms_ack === 'true' || b.terms_ack === 1 || b.terms_ack === 'نعم')) { try { PT.record(u); } catch (e) { } }

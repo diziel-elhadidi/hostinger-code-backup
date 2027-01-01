@@ -133,7 +133,8 @@ async function apiRawCore(path, o = {}) {
   const _isWrite = !!(o.method && o.method !== 'GET');
   const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': dzArea() };
   if (_isWrite && o.editReason) { try { _hdr['X-Edit-Reason'] = unescape(encodeURIComponent(String(o.editReason).slice(0, 300))); } catch (e) {} }   // UX-F1: سبب تعديل مبلغ بعد الاعتماد — السيرفر بيقراه من X-Edit-Reason (UTF-8 كـlatin1)
-  if (_isWrite) { try { if (window.__dzTaskRef) _hdr['X-Task-Ref'] = String(window.__dzTaskRef); } catch (e) {} }   // 2026-12-14: العنوان مبقاش في هيدر — fetch بيرفض أي قيمة غير ISO-8859-1 فكان بيكسر كل كتابة. السيرفر بيبني العنوان العربي من المسار.   // 2026-12-14: كل كتابة بمرجع مهمة
+  if (_isWrite && o.idem) { try { _hdr['Idempotency-Key'] = String(o.idem).slice(0, 80); } catch (e) {} }   // IDEM-KEY: نفس المفتاح = نفس الطلب (السيرفر بيرجّع نفس الرد بدل طلب مكرر)
+    if (_isWrite) { try { if (window.__dzTaskRef) _hdr['X-Task-Ref'] = String(window.__dzTaskRef); } catch (e) {} }   // 2026-12-14: العنوان مبقاش في هيدر — fetch بيرفض أي قيمة غير ISO-8859-1 فكان بيكسر كل كتابة. السيرفر بيبني العنوان العربي من المسار.   // 2026-12-14: كل كتابة بمرجع مهمة
   const _to = apiTimeoutFor(path, o); const _ac = new AbortController();
   const _timer = setTimeout(() => { try { _ac.abort(); } catch (e) {} }, _to);
   let r;
@@ -12319,13 +12320,25 @@ async function portalTerms(code) {
   const row = (k, v) => h('div', { class: 'dz-sec-row', style: 'padding:6px 0;border-bottom:1px solid var(--line,#eee)' }, h('span', { class: 'muted' }, k), h('b', {}, v));
   // WIZ-PAY-REQUESTED: لو الائتمان لسه ماحددش شروط السداد، بنعرض اللي العميل طلبه — مش «غير محدد».
   const _reqPt = d.pay_terms_requested_i18n ? (L10N.lang === 'en' ? d.pay_terms_requested_i18n.en : d.pay_terms_requested_i18n.ar) : '';
-  const pt = (d.pay_terms_i18n && (L10N.lang === 'en' ? d.pay_terms_i18n.en : d.pay_terms_i18n.ar)) || (_reqPt ? trf('طلب العميل: {v}', { v: _reqPt }) : '') || tr('غير محدد');
+  // PAY-TERMS-SIDE-BY-SIDE (١ يناير ٢٠٢٧): «اللي طلبته» و«الملزم» ظاهرين دايماً — العميل لازم يشوف اللي اتغيّر.
+  const _bindPt = (d.pay_terms_i18n && (L10N.lang === 'en' ? d.pay_terms_i18n.en : d.pay_terms_i18n.ar)) || '';
+  const _ptReq = _reqPt || tr('مفيش');
+  const _ptBind = _bindPt || tr('لسه بتحدده ديزيل');
   const valid = d.offer_expires_at ? String(d.offer_expires_at).slice(0, 10) : '—';
+  // TERMS-ACK-MISSING: الشاشة تقول الحقيقة — قبول قديم مش قبول حالٍ.
+  const T = (d && d.terms_accept) || {};
+  const _termsLine = T.accepted
+    ? trf('موافق على الإصدار {v}', { v: String(T.accepted_version || '') })
+    : (T.accepted_version
+      ? trf('قبولك على الإصدار {old} — النص اتغيّر ({cur})، محتاج قبول جديد', { old: String(T.accepted_version), cur: String(T.required_version || '') })
+      : tr('لسه ماوافقتش على شروط الدفع — لازم توافق قبل الإرسال'));
   const box = h('div', {},
     h('h1', { class: 'dz-h1' }, tr('شروط العرض')),
     h('div', { class: 'panel' },
       row(tr('رقم الطلب'), String(d.code || code)),
-      row(tr('شروط السداد'), String(pt)),
+      row(tr('اللي طلبته'), String(_ptReq)),
+      row(tr('الملزم'), String(_ptBind)),
+      row(tr('حالة الموافقة'), String(_termsLine)),
       d.credit_days != null ? row(tr('مدة السداد'), trf('{v1} يوم', { v1: d.credit_days })) : null,
       d.advance_pct != null ? row(tr('المقدم'), trf('{v1}%', { v1: d.advance_pct })) : null,
       row(tr('صلاحية العرض'), trf('لحد {v1}', { v1: valid }) + (d.offer_expires_in_h != null && d.offer_expires_in_h < 0 ? ' · ' + tr('منتهي') : '')),
@@ -12529,7 +12542,9 @@ function portalHome() {
     const hasTerms = String(t.text || '').trim() !== '';
     termsBox.replaceChildren(hasTerms
       ? h('div', { class: 'asst-chk warn' },
-        h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+        h('span', {}, (t.accepted_version && t.required_version && String(t.accepted_version) !== String(t.required_version))
+          ? trf('قبولك على الإصدار {old} — النص اتغيّر، محتاج قبول جديد على {v}.', { old: String(t.accepted_version), v: String(t.required_version) })
+          : tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
         h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
       : h('div', { class: 'asst-chk warn' },
         h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));
@@ -12652,7 +12667,9 @@ function portalHomeClient() {
     const hasTerms = String(t.text || '').trim() !== '';
     termsBox.replaceChildren(hasTerms
       ? h('div', { class: 'asst-chk warn' },
-        h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+        h('span', {}, (t.accepted_version && t.required_version && String(t.accepted_version) !== String(t.required_version))
+          ? trf('قبولك على الإصدار {old} — النص اتغيّر، محتاج قبول جديد على {v}.', { old: String(t.accepted_version), v: String(t.required_version) })
+          : tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
         h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
       : h('div', { class: 'asst-chk warn' },
         h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));
@@ -14554,8 +14571,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     capNote,
     h('div', { class: 'grid g2' }, fldLbl(piecesLbl, piecesIn), palletsWrap),
     // UNIT-PRICE-ASTERISK-MISMATCH-01 (١ يناير ٢٠٢٧): النجمة اتشالت من «سعر الوحدة» — قرار محمد UI-125 إن العميل يطلب وديزل تسعّر.
+    // PRICE-NOT-MANDATORY-61 (١ يناير ٢٠٢٧): العميل كان بيعدّي خطوة التسعير من غير قبول السعر.
     h('div', { class: 'grid g2' }, fld('unit_price', '11. سعر الوحدة', unitPriceIn)),
+    h('label', { class: 'dz-price-ack', style: 'display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-weight:600' }, priceAckBox, h('span', {}, priceAckText())),
     dimsWrap);
+  const priceAckBox = h('input', { type: 'checkbox', name: 'price_accepted', id: 'dz-price-ack' });
+  const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
   const accAppt = dzAcc('1', 'الميعاد', true, secAppt);
   const accCar = dzAcc('2', 'العربية والمكان', true, secTruck);
   const accGoods = dzAcc('3', 'البضاعة والوزن والأبعاد', true, secGoods);
@@ -14939,7 +14960,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // TERMS-ACK-MISSING (١ يناير ٢٠٢٧): الرسالة كانت بتقول «الموافقة في خطوة المراجعة» ومفيش كنترول هناك.
   //   الكنترول بقى جوّه قسم شروط الدفع في المراجعة، وبيتحوّل لـterms_ack في الـbody.
   const termsAckBox = h('input', { type: 'checkbox', name: 'terms_ack', id: 'dz-terms-ack' });
-  const termsAckNode = () => h('label', { class: 'dz-terms-ack', style: 'display:flex;gap:8px;align-items:center;margin:10px 0;font-weight:600' }, termsAckBox, h('span', {}, tr('أوافق على شروط الدفع قبل إرسال الطلب')));
+  // TERMS-ACK-MISSING: الكنترول بيظهر بس لما القبول المسجل مش على الإصدار الحالي — عميل مقبول مايتحبسش.
+  const termsAckNode = () => (ptInfo && ptInfo.accepted) ? h('span', { style: 'display:none' }, '')
+    : h('label', { class: 'dz-terms-ack', style: 'display:flex;gap:8px;align-items:center;margin:10px 0;font-weight:600' }, termsAckBox, h('span', {}, tr('أوافق على شروط الدفع قبل إرسال الطلب')));
   const reviewNodes = () => {
     ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
     const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
@@ -15038,7 +15061,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
-    const b = { terms_ack: !!(termsAckBox && termsAckBox.checked), pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { terms_ack: !!(termsAckBox && termsAckBox.checked), price_accepted: !!(priceAckBox && priceAckBox.checked), pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: domV('from_place', w.from_place).trim(), to_place: domV('to_place', w.to_place).trim(), calc: CALC_CANON(unitSel.value), tons: +(domV('tons', tons) || 0), trucks_needed: trucksFor(+(domV('tons', tons) || 0), capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
@@ -15123,9 +15146,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // REQ-NEW-01: لو السيرفر رفض كود المسودة (مسودة اتمسحت/حساب تاني) بنبعت تاني مرة واحدة من غير الكود
     //   بدل ما نقفل الطلب بعد ٦ خطوات. الحارس على السيرفر بيمنع الطلب المطابق المكرر.
     let _sub = null;
+    // IDEM-KEY: مفتاح واحد للمحاولة كلها (وإعادة المحاولة بترجع بنفسه) — بيمنع الطلب المكرر بعد كل timeout.
+    const _idemKey = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('ik-' + Date.now() + '-' + Math.random().toString(36).slice(2));
     _sending = true;
     try { const _sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (_sb) { _sb.disabled = true; _sb.textContent = tr('جاري الإرسال…'); } } catch (e) { }
-    try { try { _sub = await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; _sub = await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; }   // REQ-NEW-01: المحاولة التانية كانت بتنجح والكود بيتوه (مش متخزّن) — العميل يشوف «تم» من غير رقم طلب PORTAL.reqDraft = null; closeModal();
+    try { try { _sub = await api('portal/requests', { method: 'POST', body: b, idem: _idemKey }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; _sub = await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; }   // REQ-NEW-01: المحاولة التانية كانت بتنجح والكود بيتوه (مش متخزّن) — العميل يشوف «تم» من غير رقم طلب PORTAL.reqDraft = null; closeModal();
       // PENDING-REVIEW-TOAST (١ يناير ٢٠٢٧): الحساب تحت المراجعة كان بياخد «تم» من غير كود ومن غير
       //   سبب لإن الطلب مش هيبان — بقى بيشوف الكود وإنه مستني الاعتماد.
       const _code = (_sub && (_sub.code || _sub.request || (_sub.row && _sub.row.code))) || null;

@@ -18,6 +18,7 @@ const uid = H.user('rs.client', 'portal', { party: 'CL-RS1', perms: JSON.stringi
 const ck = H.sess(uid);
 
 const BODY = {
+  price_accepted: true,   // PRICE-NOT-MANDATORY-61: السيرفر بقى يرفض من غير قبول السعر
   truck_type: 'تريلا ستارة', trip_type: 'محلي', deliver_by: '2027-02-10',
   from_place: 'القاهرة', to_place: 'الإسكندرية', from_lat: 30.04, from_lng: 31.23, to_lat: 31.20, to_lng: 29.91,
   tons: 20, calc: 'بالوزن (طن)', unit: 'طن', cargo: 'حديد',

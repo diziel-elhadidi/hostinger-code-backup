@@ -66,6 +66,8 @@ function mode() {
   return MODES.includes(v) ? v : 'warn';
 }
 function gate(u) {
+  // PAYTERMS-NO-TEXT (١ يناير ٢٠٢٧): مفيش نص منشور ⇒ مفيش حاجة يوافق عليها — تخطي، مش منع (كان بيوقف كل طلب على مستند فاضي).
+  try { if (!String(termsText() || '').trim()) return { ok: true, mode: mode(), skipped: 'NO_TEXT' }; } catch (e) { }
   const md = mode();
   if (md === 'off') return { ok: true, mode: md, skipped: true };
   const st = accepted(u);

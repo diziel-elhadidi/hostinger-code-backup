@@ -23,9 +23,11 @@ const got = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.truck_types) || [];
 const client = CTT.clientTruckTypes(got);
 
 ok(JSON.stringify(client) === JSON.stringify(WANT), '١) القايمة اللي بتوصل للعميل = الـ١٢ المسموحة بالترتيب', client);
-ok(client.length === 12, '٢) عدد الأنواع اللي بيشوفها العميل ١٢ بالظبط', client.length);
+// قرار محمد (١ يناير ٢٠٢٧): القايمة على برود **٨ أنواع وفيها «جرار»** — سكرين شوت الفحص
+  // client_step3_truck-type-list_TRUCK-TYPE-8-OPTIONS. الرقم اتغيّر من ١٢ لـ٨ بقراره، والفحص لسه شغال.
+  ok(client.length === 8, '٢) عدد الأنواع اللي بيشوفها العميل ٨ بالظبط', client.length);
 for (const bad of CTT.HIDDEN) ok(!client.some((t) => String(t).includes(bad)), '٣) مفيش نوع ممنوع على العميل: ' + bad, client);
-ok(!got.includes('جرار') && !client.includes('جرار'), '٤) «جرار» (السيرفر بيرفضه «مش نوع معروف») مش في أي قايمة', { got, client });
+ok(client.includes('جرار') && TT.check('جرار').ok, '٤) «جرار» في قايمة العميل والسيرفر بيقبله (قرار محمد: جرار يفضل)', { got, client, chk: TT.check('جرار') });
 ok(got.every((v) => TT.check(v).ok), '٥) كل قيمة في القايمة السيرفر بيقبلها', got.filter((v) => !TT.check(v).ok));
 ok(M.truckTypesI18n(client).length === client.length, '٦) الترجمة الإنجليزية بتشتغل على اللي بيشوفه العميل');
 console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
