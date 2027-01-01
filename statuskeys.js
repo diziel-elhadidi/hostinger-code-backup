@@ -64,6 +64,7 @@ const KEY_ALIASES = {
   negotiating: ['negotiating', 'تفاوض', 'قيد التفاوض', 'تفاوض مع العميل'],
   rejected: ['rejected', 'مرفوض', 'مرفوضة'],
   open: ['open', 'مفتوحة', 'مفتوح'],
+  withdrawn: ['انسحب المالك', 'سحب المالك', 'withdrawn'],   // WITHDRAWN-KEY: مفتاح واحد بدل ٤ مقارنات نص في الشاشة
   pending: ['pending', 'معلق', 'معلقة', 'في الانتظار', 'بانتظار الموافقة'],
 };
 const KEY_LOOKUP = (() => {
