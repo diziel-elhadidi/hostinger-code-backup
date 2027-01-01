@@ -15126,7 +15126,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // ORDER-TERMS-MODAL-OUTSIDE-WIZARD (٣١ ديسمبر ٢٠٢٦): الموافقة على شروط الدفع بقت جوه خطوة المراجعة.
     // مفيش نافذة منفصلة بعد «إرسال»: مفيش إقرار ⇒ بنقف في المراجعة برسالة عند قسم الشروط،
     // والإقرار علّم ⇒ بنسجل الموافقة على السيرفر وبعدها بنرسل في نفس الضغطة.
-    { let _pt = ptInfo; try { _pt = await api('pay-terms'); ptInfo = _pt; } catch (e) { }
+    { let _pt = ptInfo; if (!_pt) { try { _pt = await Promise.race([api('pay-terms'), new Promise((_r) => setTimeout(() => _r(null), 2500))]); } catch (e) { } } if (_pt) ptInfo = _pt;   // SUBMIT-NOT-BLOCKED-BY-TERMS: pay-terms كان بيتستنى قبل الإرسال
       const _OT = (typeof window !== 'undefined' && window.dzOrderTerms) || null;
       const _dec = _OT ? _OT.decide(_pt, { checked: ptChk }) : { action: (_pt && _pt.accepted === false) ? 'block' : 'send', message: 'لازم توافق على شروط الدفع قبل الإرسال.' };
       if (_dec.action === 'block') { ptErr = _dec.message; err.textContent = tr(_dec.message); goStep(6); return; }
@@ -15158,7 +15158,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const _pend = !!(PORTAL.home && PORTAL.home.pending_review);
       toast(_code ? (_pend ? trf('طلبك محفوظ ومستني اعتماد حسابك — رقم طلبك {code}', { code: _code }) : trf('تم إرسال الطلب — رقم طلبك {code}', { code: _code })) : (_pend ? 'طلبك محفوظ ومستني اعتماد حسابك' : 'تم إرسال الطلب، وهنرد عليك بعد المراجعة'));
       _sending = false;   // SUBMIT-NO-FEEDBACK-58: الطلب خلص — الحارس يتفتح للمرة الجاية (المودال بيتقفل بعدها)
-      PORTAL.home = null; portalRoute(); }
+      // SUBMIT-RESPONSE-IMMEDIATE (١ يناير ٢٠٢٧): الرد بيتستهلك فورًا — المودال يتقفل والتوست يظهر قبل أي تحديث،
+      //   وإعادة بناء الصفحة الرئيسية (اللي بتنادي pay-terms/notify) بتشتغل بعدها في الخلفية.
+      PORTAL.home = null;
+      try { closeModal(); } catch (e) { }
+      setTimeout(() => { try { portalRoute(); } catch (e) { } }, 0); }
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
     // dzOrderErr بيكتب في العنصر لو معروض، وبيرفع توست بره المودال لو مش معروض.
