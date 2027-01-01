@@ -1341,6 +1341,9 @@ try {
 
 // 2026-12-14 (main): سنابشوت أي صف يُمسح من طلبات حذف الحسابات — التريجر يجب أن يُولَّد من الكود لا من سكريبت يدوي
 if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_delete_requests'").get()) try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:668' }); }
+// DETENTION-NO-STORED-EXPLICITLY (١ يناير ٢٠٢٧): «قال مفيش عطلة» و«مختارش» كانوا نفس القيمة (NULL).
+//   العمود ده بيحفظ **القرار** (نعم/لا) من غير ما يلمس det_on — عشان مفيش كود فلوس يقراه.
+try { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === 'det_declared')) db.exec('ALTER TABLE offers ADD COLUMN det_declared TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:det_declared' }); }
 try { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === 'ops_claimed_at')) db.exec('ALTER TABLE offers ADD COLUMN ops_claimed_at TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:669' }); }   /* 2026-12-15: العمود كان ناقص فمسار claim/accept بيرجع 500 لكل حد */
 // DEF-039 (٣١ ديسمبر ٢٠٢٦): أعمدة إقرار التأمين موجودة في schema.sql ومش في تعريف الكيان،
 // فقاعدة اتبنت من الكود بترفض حفظ الإقرار: «no such column: ins_declared_by». هجرة آمنة ومتكررة.

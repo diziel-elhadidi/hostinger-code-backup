@@ -2958,7 +2958,13 @@ async function route(ctx) {
         }
         { const pmList = payMethodsFor(u); if (b.pay_method && !pmList.includes(String(b.pay_method)) && !payMethodOk(String(b.pay_method))) { b._pay_method_raw = String(b.pay_method); delete b.pay_method; } else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2797' });} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
         // 2026-12-06 (تليجرام 67385248): بند العطلة والتصريح ومدة الرحلة
-        if (b.det_on != null) { const _d = String(b.det_on).trim(); const _no = ['', 'لا', 'لا توجد', '0', 'false', 'off'], _yes = ['نعم', '1', 'true', 'on']; if (_no.includes(_d)) delete b.det_on; else if (_yes.includes(_d)) b.det_on = 'التحميل والتعتيق'; else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.'); else b.det_on = _d; }
+        if (b.det_on != null) { const _d = String(b.det_on).trim(); const _no = ['', 'لا', 'لا توجد', '0', 'false', 'off'], _yes = ['نعم', '1', 'true', 'on'];
+          // DETENTION-NO-STORED-EXPLICITLY (١ يناير ٢٠٢٧): «لا» كانت بتتحول لغياب الحقل ⇒ NULL، فمش بتتفرّق
+          // عن «مختارش». القرار بقى بيتحفظ في det_declared (نعم/لا) وdet_on تفضل زي ما هي عشان مفيش كود فلوس يقرا الجديد.
+          if (_no.includes(_d)) { delete b.det_on; b.det_declared = 'لا'; }
+          else if (_yes.includes(_d)) { b.det_declared = 'نعم'; b.det_on = 'التحميل والتعتيق'; }
+          else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.');
+          else { b.det_declared = 'نعم'; b.det_on = _d; } }
         if (b.det_bearer != null) { const _bb = ({ client: 'العميل', company: 'الشركة', 'العميل': 'العميل', 'الشركة': 'الشركة' })[String(b.det_bearer).trim()]; if (!_bb) delete b.det_bearer; else b.det_bearer = _bb; }
         for (const _k of ['det_rate', 'det_free_load', 'det_free_unload']) { if (b[_k] == null || b[_k] === '') continue; const _n = Number(b[_k]); if (!Number.isFinite(_n) || _n < 0) delete b[_k]; else b[_k] = _n; }
         if (b.permit_req === require('./terms').T.REQUESTED && !(String(b.permit_type || '').trim() && String(b.permit_no || '').trim() && String(b.permit_exp || '').trim())) throw bad('التصريح مطلوب: اكتب نوع التصريح ورقمه وتاريخ صلاحيته.');
@@ -3114,6 +3120,10 @@ async function route(ctx) {
         if (after) after(code);
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
         // UJ-HAZ-01: hazardous مش حقل في meta فـprepare بيرميه — بيتكتب هنا بعد ما الكود يتولّد
+        // DETENTION-NO-STORED-EXPLICITLY (١ يناير ٢٠٢٧): نفس السبب — det_declared مش حقل في meta،
+        // فـprepare بيرميه. القرار بيتكتب مباشرة على الصف بعد الإنشاء (زي hazardous)، وقيمته جاية من
+        // المطبّع فوق (portal.js:2963). det_on نفسها مالمسناها — كود الفلوس بيقراها زي الأول.
+        if (b.det_declared) { try { D.db.prepare('UPDATE offers SET det_declared=? WHERE code=?').run(b.det_declared, code); out.det_declared = b.det_declared; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:3130' }); } }
         if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2958' });} } }
         // 1718 FM-12: إقرار التأمين (إفصاح إجباري) بيتسجل على الطلب نفسه — مفيش سعر تأمين في الرد
         if (b.ins_declaration) { const _ir = require('./reqsteps').persistOnOffer(code, b.ins_declaration); if (!_ir.ok) throw bad(_ir.message); out.ins_declaration = { by: _ir.by, policy_no: _ir.policy_no || null, ack: !!_ir.ack }; }
