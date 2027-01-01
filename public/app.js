@@ -14723,6 +14723,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
     const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: CALC_CANON(unitSel.value), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    // REQ-MODAL-APPT-ADVANCE: «حجز مسبق» كان بيبعت pickup_mode='scheduled' وبس — والسيرفر بيطلب
+    // تاريخ ووقت التحميل (portal.js:2795) ويرفض بـ400. الميعاد اللي العميل اختاره في المودال لازم يوصل للطلب.
+    if (mode.value === 'حجز مسبق') {
+      b.pickup_date = String(domVal('pickup_date', pdate) || '').trim();
+      b.pickup_time = String(domVal('pickup_time', ptime) || '').trim();
+    }
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
