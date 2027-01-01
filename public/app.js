@@ -9,6 +9,10 @@ for (const m of ['append', 'replaceChildren']) { const orig = Element.prototype[
 // زر عمله غير متزامن (حفظ / إرسال): الضغطة التانية لا تتنفّذ إلا بعد ما الأولى تخلص، فلا يتسجل القيد مرتين
 function guard(el, fn) { let busy = false; return function (ev) { if (busy) { ev.preventDefault(); return; } const r = fn.call(this, ev); if (r && typeof r.then === 'function') { busy = true; el.setAttribute('aria-busy', 'true'); const done = () => { busy = false; el.removeAttribute('aria-busy'); }; r.then(done, (e) => { done(); if (e && !authGate(e)) fail(e); }); } return r; }; }
 const TR_ATTR = new Set(['placeholder', 'title', 'aria-label', 'alt']);
+// DATA-IS-NOT-UI (١ يناير ٢٠٢٧): h() بتمرق كل نص على tr() — صح لنصوص الواجهة، وغلط لبيانات العميل.
+//   dzVal بتلفّ القيمة في Text node فما تتترجمش: العميل اللي كتب «الإسكندرية» يشوفها «الإسكندرية»
+//   حتى في الواجهة الإنجليزية — القيمة المتخزنة ما تتغيّرش في العرض.
+function dzVal(x) { return document.createTextNode(String(x == null ? '' : x)); }
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -11916,12 +11920,12 @@ function tripDiversionBox(row) {
     const tbl = items.length ? h('table', { class: 'tbl' },
       h('thead', {}, h('tr', {}, ['#', 'من وجهة', 'إلى وجهة', 'زيادة كم', 'فرق العميل', 'فرق المالك', 'الحالة', 'طلبها', 'سعّرها', 'اعتمدها'].map(x => h('th', {}, x)))),
       h('tbody', {}, items.map(x => h('tr', {},
-        h('td', {}, '#' + x.id), h('td', {}, x.old_to || '—'), h('td', {}, h('b', {}, x.new_to)),
+        h('td', {}, '#' + x.id), h('td', {}, dzVal(x.old_to || '—')), h('td', {}, h('b', {}, dzVal(x.new_to))),
         h('td', { class: 'num' }, x.km_added == null ? '—' : fmtNum(x.km_added)),
         h('td', { class: 'num' }, fmtNum(x.c_amount || 0) + ' ' + (x.c_cur || '')),
         h('td', { class: 'num' }, fmtNum(x.s_amount || 0) + ' ' + (x.s_cur || '')),
-        h('td', {}, h('span', { class: 'badge', style: 'background:' + (ST_BG[x.status] || '#eee') }, x.status), x.reject_reason ? h('small', { class: 'muted' }, ' — ' + x.reject_reason) : null),
-        h('td', {}, x.requested_by || '—'), h('td', {}, x.priced_by || '—'), h('td', {}, x.approved_by || '—'))))) : h('div', { class: 'muted' }, 'مفيش تحويلات على الرحلة.');
+        h('td', {}, h('span', { class: 'badge', style: 'background:' + (ST_BG[x.status] || '#eee') }, dzVal(x.status)), x.reject_reason ? h('small', { class: 'muted' }, ' — ', dzVal(x.reject_reason)) : null),
+        h('td', {}, dzVal(x.requested_by || '—')), h('td', {}, dzVal(x.priced_by || '—')), h('td', {}, dzVal(x.approved_by || '—')))))) : h('div', { class: 'muted' }, 'مفيش تحويلات على الرحلة.');
 
     // طلب تحويلة (التشغيل بيسجل طلب العميل بالتليفون، أو تحويلة بقرار التشغيل)
     const reqBox = (d.can_request && CANREQ.includes(me.role)) ? (() => {

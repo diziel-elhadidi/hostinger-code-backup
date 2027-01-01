@@ -48,11 +48,13 @@ const DATA = { can_request: true, can_price: true, items: [
   { id: 2, old_to: 'Tanta', new_to: 'Mansoura', km_added: 15, c_amount: 0, c_cur: 'EGP', s_amount: 0, s_cur: 'EGP', status: 'REJECTED', reject_reason: 'price not suitable' }
 ] };
 
+const NET = { data: null };
 const sb = {
   document: document, window: window, console: console,
-  h: h, tr: tr, trf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? String(o[k]) : m)),
+  h: h, tr: tr, dzVal: (x) => document.createTextNode(String(x == null ? '' : x)), trf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? String(o[k]) : m)),
   S: { meta: { user: { role: 'admin', username: 'admin' } } },
-  api: async (url) => { if (/diversions$/.test(url)) return DATA; return {}; },
+  // الحاوية متغيّرة: كل تشغيل بيحط بياناته — الدالة بتشوف نفس المرجع
+  api: async (url) => { if (/diversions$/.test(url)) return NET.data; return {}; },
   fmtNum: (n) => String(n), fmtDate: (d) => String(d), toast: () => {}, invalidate: () => {},
   askConfirm: async () => false, askText: async () => '', modal: () => {}, valEn: (x) => x, tr_attr: null
 };
@@ -60,7 +62,15 @@ const code = sliceFn('function tripDiversionBox(row) {');
 const fn = new Function(...Object.keys(sb), code + '\nreturn tripDiversionBox;')(...Object.keys(sb).map((k) => sb[k]));
 t('٢) الدالة الحقيقية اتستخرجت', typeof fn === 'function');
 
+async function render(data) {
+  NET.data = data;
+  const b = fn({ code: 'OP-1' });
+  await new Promise((r) => setTimeout(r, 60));
+  return String(b.textContent || '');
+}
+
 (async () => {
+  NET.data = DATA;
   const box = fn({ code: 'OP-1' });
   await new Promise((r) => setTimeout(r, 60));
   const text = String(box.textContent || '');
@@ -69,6 +79,22 @@ t('٢) الدالة الحقيقية اتستخرجت', typeof fn === 'function'
   t('٤) مفيش ولا كلمة عربي ظاهرة على الشاشة بالإنجليزي', ar.length === 0, ar.slice(0, 8));
   t('٥) عناوين الجدول إنجليزي', /From|To|Status|Requested|Priced|Approved/i.test(text), text.slice(0, 200));
   t('٦) مفيش «من وجهة» ولا «فرق المالك» في النص', text.indexOf('من وجهة') < 0 && text.indexOf('فرق المالك') < 0);
+  // ── SCREEN-EN-ARABIC-DATA-OK: بيانات عميل عربية حقيقية ──────────────────────
+  //   في الحياة العميل بيكتب «الإسكندرية» — العربي في البيانات مش عيب، والعربي في الواجهة عيب.
+  //   بنشيل قيم البيانات من النص، وأي عربي فاضل بعد كده = نص واجهة = أحمر.
+  const AR_DATA = { can_request: true, can_price: true, items: [
+    { id: 3, old_to: 'الإسكندرية', new_to: 'طنطا', km_added: 40, c_amount: 500, c_cur: 'EGP', s_amount: 400, s_cur: 'EGP', status: 'معتمدة', requested_by: 'ops', priced_by: 'ops', approved_by: 'admin' },
+    { id: 4, old_to: 'طنطا', new_to: 'المنصورة', km_added: 15, c_amount: 0, c_cur: 'EGP', s_amount: 0, s_cur: 'EGP', status: 'مرفوضة', reject_reason: 'السعر مش مناسب' }
+  ] };
+  const arText = await render(AR_DATA);
+  const dataVals = ['الإسكندرية', 'طنطا', 'المنصورة', 'معتمدة', 'مرفوضة', 'السعر مش مناسب', 'ops', 'admin'];
+  let stripped = arText;
+  for (const v of dataVals) stripped = stripped.split(v).join(' ');
+  const arLeft = stripped.match(/[\u0600-\u06FF]+/g) || [];
+  t('٧) بيانات عربية حقيقية ⇒ الواجهة تفضل إنجليزي (مفيش عربي غير البيانات)', arLeft.length === 0, arLeft.slice(0, 8));
+  t('٨) بيانات العميل العربية ظاهرة زي ما هي', arText.indexOf('الإسكندرية') >= 0 && arText.indexOf('المنصورة') >= 0, arText.slice(0, 160));
+  t('٩) الواجهة مع بيانات عربية لسه فيها العناوين الإنجليزي', /From|To|Status/i.test(arText), arText.slice(0, 200));
+
   console.log('\nSCREEN-EN-NO-ARABIC-DIVERSION: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
