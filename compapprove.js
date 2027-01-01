@@ -58,7 +58,7 @@ function assertApprover(kind, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'compensation-approvers') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const q = ctx.url && ctx.url.searchParams;
   if (method === 'GET' && p[1] === 'check') {
     const kind = q && q.get('kind'), role = q && q.get('role');

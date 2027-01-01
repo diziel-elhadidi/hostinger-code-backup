@@ -79,7 +79,7 @@ function decide(code, decision, body, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'admin' || p[1] !== 'vendors') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[2] === 'pending') { send(ctx.res, 200, { rows: pending() }); return true; }
   if (method === 'POST' && p[2] && p[3] === 'approve') { send(ctx.res, 200, decide(decodeURIComponent(p[2]), 'approve', null, u)); return true; }
   if (method === 'POST' && p[2] && p[3] === 'reject') { send(ctx.res, 200, decide(decodeURIComponent(p[2]), 'reject', await readBody(ctx.req), u)); return true; }

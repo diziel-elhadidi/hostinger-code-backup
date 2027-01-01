@@ -54,7 +54,7 @@ function record(body, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'profit-distribution') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET') { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, compute(q && q.get('amount'))); return true; }
   if (method === 'POST') { const b = await readBody(ctx.req, 16384); send(ctx.res, 200, record(b, u)); return true; }
   return false;

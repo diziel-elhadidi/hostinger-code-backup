@@ -196,7 +196,7 @@ function decideHold(code, b, u) {
   const a = alertOf(inc.code) || raiseAlert(inc, u);
   if (!a) throw err('السجل ده مالوش تنبيه إدارة (القرار بيتسجل على الوفاة).');
   const decision = clip((b && b.decision) || '', 40);
-  if (!DECISIONS.includes(decision)) throw err('القرار لازم يكون: ' + DECISIONS.join(' · '));
+  if (!DECISIONS.includes(decision)) throw err('القرار يجب أن يكون: ' + DECISIONS.join(' · '));
   const note = clip((b && b.note) || '', 300);
   if (note.length < 3) throw err('اكتب سبب القرار (سطر واحد على الأقل).');
   D.db.prepare('UPDATE incident_alerts SET decision=?, decision_note=?, decision_by=?, decision_at=? WHERE incident=?')
@@ -361,12 +361,12 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'disputes') return false;
   if (method === 'GET' && p[1] === 'scenarios' && p[2] === undefined) {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     send(ctx.res, 200, { count: Object.keys(SCEN).length, scenarios: catalog() });
     return true;
   }
   if (p[1] === 'scenario' && p[2]) {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!READ.includes(u.role)) throw forbid('ملف سيناريوهات التشغيل للموظفين');
     const code = decodeURIComponent(p[2]);
     if (method === 'GET') { send(ctx.res, 200, view(code)); return true; }
@@ -378,14 +378,14 @@ async function route(ctx) {
   }
   // تنبيه الوفاة: الإدارة تسجل إنها شافت التنبيه، والقرار (إيقاف/استمرار) يدوي
   if (p[1] === 'alert-ack' && p[2] && method === 'POST') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!MGMT.includes(u.role)) throw forbid('تسجيل مشاهدة التنبيه للإدارة');
     const code = decodeURIComponent(p[2]);
     send(ctx.res, 200, { ok: true, alert: ackAlert(code, u) });
     return true;
   }
   if (p[1] === 'hold-decision' && p[2] && method === 'POST') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!MGMT.includes(u.role)) throw forbid('قرار الإيقاف أو الاستمرار للإدارة');
     const code = decodeURIComponent(p[2]);
     send(ctx.res, 200, { ok: true, alert: decideHold(code, await readBody(ctx.req), u) });

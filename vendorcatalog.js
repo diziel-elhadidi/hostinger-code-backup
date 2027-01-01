@@ -134,7 +134,7 @@ function changes() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'catalog') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const staff = STAFF.includes(u.role);
   if (method === 'GET' && p[2] === 'pending') { if (!staff) throw forbid('تدقيق الأسعار للموظف'); send(ctx.res, 200, { rows: pendingList() }); return true; }
   if (method === 'GET' && p[2] === 'changes') { if (!staff) throw forbid('تقرير تغييرات الأسعار للموظف'); send(ctx.res, 200, changes()); return true; }

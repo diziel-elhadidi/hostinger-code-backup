@@ -305,7 +305,7 @@ async function route(ctx) {
     if (overDaily(u, 'speak', SPEAK_DAILY)) return send(res, 429, { error: 'وصلت للحد اليومي للنطق (' + SPEAK_DAILY + ').' }), true;
     logUse(u, 'speak');
     let b; try { b = await ctx.readBody(req, 4000); } catch (e) { return send(res, 400, { error: 'النص غير مقروء' }), true; }
-    if (b && b.text != null && typeof b.text !== 'string') return send(res, 400, { error: 'النص لازم يكون نص' }), true;   // TEXT_NOT_STRING
+    if (b && b.text != null && typeof b.text !== 'string') return send(res, 400, { error: 'يجب أن يكون النص نصًا' }), true;   // TEXT_NOT_STRING
     const text = cleanSay(String((b && b.text) || '').replace(/\s+/g, ' ').trim().slice(0, 900));
     if (text.length < 2) return send(res, 400, { error: 'لا يوجد نص ليُقرأ' }), true;
     const key = crypto.createHash('sha1').update(VOICE + '|' + text).digest('hex');

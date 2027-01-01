@@ -170,7 +170,7 @@ function render(kind, code) {
 async function route({ req, res, p, method, u, send, bad, forbid }) {
   if (p[0] !== 'print') return false;
   if (!u || !STAFF.includes(u.role)) throw forbid('الطباعة للموظفين');
-  if (method !== 'GET') throw bad('الطباعة GET بس');
+  if (method !== 'GET') throw bad('الطباعة GET فقط');
   const out = render(p[1], decodeURIComponent(p[2] || ''));
   if (!out.ok) { res.writeHead(out.status || 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(out.html || ('<p dir="rtl" style="font-family:sans-serif">' + esc(out.error) + '</p>')); return true; }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

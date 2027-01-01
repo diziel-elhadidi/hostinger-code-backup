@@ -74,7 +74,7 @@ function approve(id, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'gov-meetings') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[1]) { const m = rowOf(p[1]); if (!m) throw nf('الاجتماع غير موجود'); send(ctx.res, 200, Object.assign({}, m, { decisions: decisionsOf(m.id) })); return true; }
   if (method === 'GET') { send(ctx.res, 200, { rows: list() }); return true; }
   if (method === 'POST' && p[1] && p[2] === 'approve') { send(ctx.res, 200, approve(p[1], u)); return true; }

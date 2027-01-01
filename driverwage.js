@@ -118,7 +118,7 @@ function payments(q) {
 async function route(ctx) {
   const { p, method, u, send, readBody, url } = ctx;
   if (!p || p[0] !== 'driver-wage') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[1] === 'preview') { const q = url && url.searchParams; send(ctx.res, 200, preview(q && q.get('op'))); return true; }
   if (method === 'GET' && p[1] === 'payments') { const q = url && url.searchParams; send(ctx.res, 200, payments({ op: q && q.get('op'), driver: q && q.get('driver') })); return true; }
   if (method === 'POST' && p[1] === 'pay') { send(ctx.res, 200, pay(await readBody(ctx.req), u)); return true; }

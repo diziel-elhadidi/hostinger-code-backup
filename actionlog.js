@@ -337,7 +337,7 @@ function screenHtml(qs, u) {
 async function route(ctx) {
   const { p, method, res, url, u, send, HttpErr: H } = ctx;
   if (p[0] !== 'dashboard' || p[1] !== 'actions') return false;
-  if (!u) throw new H(401, 'محتاج تسجيل دخول');
+  if (!u) throw new H(401, 'يتطلب تسجيل الدخول');
   if (method !== 'GET') throw new H(405, 'هذا المسار للقراءة فقط');
   if (p[2] === 'json') { send(res, 200, timeline(url.searchParams)); return true; }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

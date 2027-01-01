@@ -159,7 +159,7 @@ function reject(code, b, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'doc-verify') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!RUN.includes(u.role)) throw forbid('التحقق الآلي للأوبريشن والبيانات والإدارة');
   if (method === 'GET' && p[1] === 'gate' && !p[2]) { send(ctx.res, 200, gate()); return true; }
   if (method === 'GET' && p[1] === 'pending' && !p[2]) { send(ctx.res, 200, pending()); return true; }

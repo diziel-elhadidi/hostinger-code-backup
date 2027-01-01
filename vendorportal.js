@@ -45,7 +45,7 @@ function summary(row) {
 async function route(ctx) {
   const { p, method, u, send } = ctx;
   if (!p || p[0] !== 'portal' || p[1] !== 'vendor') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const row = partyOf(u);                       // ٤٠٣ لو مش حساب مزود، ٤٠٤ لو طرفه مش موجود
   const what = p[2] || 'me';
   // سجل القراءة: الحساب · الطرف · الكيان · المسار — من غير أي قيم بيانات، والفشل مايمنعش القراءة

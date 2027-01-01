@@ -69,7 +69,7 @@ function assertCanSeeNumbers(u) { if (!canSeeNumbers(u)) throw forbid('أرقا�
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'investor-access') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const q = ctx.url && ctx.url.searchParams;
   if (method === 'GET' && p[1] === 'check') { send(ctx.res, 200, { user: q && q.get('user'), allowed: canSeeNumbers({ username: q && q.get('user'), role: (q && q.get('role')) || '' }) }); return true; }
   // INVACCESS-GET-GUARDED (١ يناير ٢٠٢٧، أمر main): قايمة المنح كانت بترجع لأي مستخدم مسجّل.

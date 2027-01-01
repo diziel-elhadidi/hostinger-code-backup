@@ -212,7 +212,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       var fresh = {};
       tl.forEach(function (e) { if (!seen[e.id]) fresh[e.id] = 1; });
       view.append(
-        h('h2', { class: 'rv-h2' }, 'محتاج تصرف (' + d.totals.stopped + ')'),
+        h('h2', { class: 'rv-h2' }, 'يحتاج إجراءً (' + d.totals.stopped + ')'),
         taskCards(tasks(d), function (c) { pick = c; draw(); }),
         h('h2', { class: 'rv-h2' }, 'خط زمني حي'),
         timeline(tl, seen),

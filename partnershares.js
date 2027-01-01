@@ -80,7 +80,7 @@ function history(limit) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'partner-shares') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[1] === 'history') { send(ctx.res, 200, { rows: history(ctx.url && ctx.url.searchParams.get('limit')) }); return true; }
   if (method === 'GET') { const rows = list(); send(ctx.res, 200, { rows, total: total(rows) }); return true; }
   if (method === 'POST') { const b = await readBody(ctx.req, 65536); send(ctx.res, 200, setShares((b && b.rows) || b, u)); return true; }

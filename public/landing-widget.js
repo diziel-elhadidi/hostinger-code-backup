@@ -217,7 +217,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   function identityCard() {
     var box = document.createElement('div'); box.className = 'idc';
-    var b = document.createElement('b'); b.textContent = 'قبل ما نكمّل'; box.appendChild(b);
+    var b = document.createElement('b'); b.textContent = 'قبل المتابعة'; box.appendChild(b);
     var p = document.createElement('p');
     p.textContent = 'اكتب اسمك ورقمك، ونفس الموظف يتابع معاك بنفس المحادثة.';
     box.appendChild(p);

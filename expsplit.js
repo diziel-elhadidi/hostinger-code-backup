@@ -112,7 +112,7 @@ function byOperation(op) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'expense-splits') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('توزيع المصاريف على النقلات للحسابات والإدارة');
   if (method === 'GET' && p[1] === 'by-operation' && p[2]) { send(ctx.res, 200, byOperation(decodeURIComponent(p[2]))); return true; }
   if (method === 'GET' && p[1] && p[1] !== 'unallocated') { send(ctx.res, 200, view(decodeURIComponent(p[1]))); return true; }

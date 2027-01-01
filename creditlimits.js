@@ -61,7 +61,7 @@ async function route(ctx) {
   if (p[0] !== 'credit-limits') return false;
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const forbid = (m) => Object.assign(new Error(m), { status: 403 });
-  if (!u) throw forbid('لازم تسجيل دخول');
+  if (!u) throw forbid('يجب تسجيل الدخول');
   if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('قايمة حدود الائتمان لمدير النظام أو المدير المالي بس');
   if (method !== 'GET') throw bad('القايمة للقراءة فقط — التعديل من شاشة العميل');
   const rows = list();

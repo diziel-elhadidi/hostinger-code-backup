@@ -302,7 +302,7 @@ var ADV = {};
   ADV.designNode = (o = {}) => {
     const SIZES = { 'منشور مربع': [1080, 1080], 'منشور طولي': [1080, 1350], 'قصة / ريلز': [1080, 1920], 'غلاف يوتيوب': [2560, 1440], 'غلاف فيسبوك': [1640, 624] };
     const THEMES = { 'كحلي': ['#0B2240', '#16406e', '#ffffff', '#f2c230'], 'ذهبي': ['#f2c230', '#e0a100', '#0B2240', '#0B2240'], 'فاتح': ['#F3F8FA', '#dcebf2', '#0B2240', '#1fa855'] };
-    const head = h('input', { value: o.head || 'محتاج تنقل شحنة؟' }), sub = h('input', { value: o.sub || 'أرسل من أين إلى أين ونوع البضاعة، وسنرد عليك بالسعر' }), cta = h('input', { value: o.cta || 'كلمنا على واتساب' });
+    const head = h('input', { value: o.head || 'هل تحتاج نقل شحنة؟' }), sub = h('input', { value: o.sub || 'أرسل من أين إلى أين ونوع البضاعة، وسنرد عليك بالسعر' }), cta = h('input', { value: o.cta || 'كلمنا على واتساب' });
     const size = h('select', {}, Object.keys(SIZES).map(k => h('option', { value: k }, k))), theme = h('select', {}, Object.keys(THEMES).map(k => h('option', { value: k }, k))); const cv = h('canvas', { style: 'max-width:100%;border:1px solid #ccc;border-radius:8px' });
     const logo = new Image(); logo.src = '/img/logo-light-v2.png'; let logoOk = false; logo.onload = () => { logoOk = true; draw(); };
     const wrap = (ctx, text, maxW) => { const words = String(text).split(/\s+/); const lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; };

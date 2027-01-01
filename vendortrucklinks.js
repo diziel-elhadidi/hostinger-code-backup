@@ -102,7 +102,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'trucks') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!ADMINS.includes(u.role)) throw forbid('تاريخ ربط العربيات بالمزودين للتشغيل والإدارة');
   if (method === 'GET' && p[2] === 'history' && !p[3]) { send(ctx.res, 200, report()); return true; }
   if (method === 'GET' && p[3] === 'history') { const t = truckRow(decodeURIComponent(p[2])); if (!t) throw nf('عربية غير موجودة'); send(ctx.res, 200, { truck: t.code, plate: t.head_plate, rows: historyOf(t.code) }); return true; }

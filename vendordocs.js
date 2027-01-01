@@ -122,7 +122,7 @@ function sweep() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'docs') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET') {
     const q = ctx.url && ctx.url.searchParams;
     const party = q && q.get('party');

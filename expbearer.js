@@ -219,7 +219,7 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || !p[0]) return false;
   if (p[0] === 'expense-bearer-defaults') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('إعدادات «مين يتحمل المصروف» للحسابات والتشغيل');
     if (method === 'GET') { send(ctx.res, 200, { bearers: BEARERS, defaults: defaults() }); return true; }
     if (method === 'POST') {
@@ -230,18 +230,18 @@ async function route(ctx) {
     return false;
   }
   if (p[0] === 'expenses' && p[1] && p[2] === 'bearer' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('تفاصيل «مين يتحمل» للحسابات والتشغيل');
     send(ctx.res, 200, view(decodeURIComponent(p[1]))); return true;
   }
   if (p[0] === 'expenses' && p[1] && p[2] === 'transfer' && method === 'POST') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('طلب تحويل المسؤولية للحسابات والتشغيل');
     const b = await readBody(ctx.req);
     send(ctx.res, 200, request(u, decodeURIComponent(p[1]), b && b.to, b && b.reason, b && b.operation)); return true;
   }
   if (p[0] === 'expense-transfers') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('تحويلات المسؤولية للحسابات والتشغيل');
     if (method === 'GET') {
       const q = (ctx.url && ctx.url.searchParams) || null;
@@ -259,7 +259,7 @@ async function route(ctx) {
     return false;
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'burden' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('ملخص «مين يتحمل» للحسابات والتشغيل');
     send(ctx.res, 200, burden(decodeURIComponent(p[1]))); return true;
   }

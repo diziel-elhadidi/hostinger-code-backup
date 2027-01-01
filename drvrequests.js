@@ -103,7 +103,7 @@ function driverCard(code) {
 async function route(ctx) {
   const { p, method, u, send } = ctx;
   if (!p || p[0] !== 'driver-requests') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('تقرير طلبات السواقين للتشغيل والأسطول والإدارة');
   if (method !== 'GET') return false;
   if (p[1] === 'report') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }

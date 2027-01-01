@@ -100,7 +100,7 @@ function events(no) {
 
 // UJ-GAP-04: قراءة فواتير المزود — الطرف من الجلسة مش من البودي، وقراءة بس.
 function mine(u, q) {
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const isStaff = STAFF.includes(u.role);
   const party = isStaff ? clip(q && q.get('party'), 40) : clip(u.party, 40);
   if (!isStaff && (u.role !== 'portal' || !party)) throw forbid('فواتير المزود لحساب المزود أو للموظف');
@@ -117,7 +117,7 @@ function mine(u, q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'invoices') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'POST' && p[2] === 'reject') { send(ctx.res, 200, rejectInvoice(await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[2] === 'correct') { send(ctx.res, 200, correctInvoice(await readBody(ctx.req), u)); return true; }
   if (method === 'GET' && p[2] === 'mine' && !p[3]) { send(ctx.res, 200, mine(u, ctx.url && ctx.url.searchParams)); return true; }

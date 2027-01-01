@@ -253,7 +253,7 @@ function view() {
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'automation' && p[0] !== 'automation-mail') return false;
-  if (!MANAGE.includes(u.role)) throw forbid('الأتمتة للإدارة بس');
+  if (!MANAGE.includes(u.role)) throw forbid('الأتمتة للإدارة فقط');
   if (p[0] === 'automation-mail') {
     if (!require('./itperms').isOwner(u)) throw forbid('إعدادات الإيميل للمالك فقط');
     if (method === 'GET' && p[1] === 'suppressed') return send(res, 200, { suppressed: ML.suppressedList ? ML.suppressedList() : [], blocked: ML.blockedDomains ? ML.blockedDomains() : null }), true;

@@ -104,7 +104,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'match') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const staff = APPROVERS.includes(u.role) || RECEIVERS.includes(u.role);
   if (!staff) throw forbid('المطابقة الثلاثية للموظفين — المزود مايشوفهاش');
   if (method === 'POST' && p[2] === 'receipt') { send(ctx.res, 200, recordReceipt(await readBody(ctx.req), u)); return true; }

@@ -113,7 +113,7 @@ function backfill(by) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'verification') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'POST' && p[1] === 'backfill') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('زرع سجل التحقق للإدارة');
     send(ctx.res, 200, backfill(u.username)); return true;

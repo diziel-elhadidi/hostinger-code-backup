@@ -44,7 +44,7 @@
     var liveCk = h('input', { type: 'checkbox', checked: ONLY_LIVE });
     liveCk.onchange = function () { ONLY_LIVE = liveCk.checked; draw(box); };
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'رادار العربيات الفاضية'), h('span', { class: 'sp' }),
-      h('div', { class: 'rd-bar' }, search, agSel, h('label', { style: 'display:flex;gap:6px;align-items:center' }, liveCk, 'مواقع مباشرة بس'))), box);
+      h('div', { class: 'rd-bar' }, search, agSel, h('label', { style: 'display:flex;gap:6px;align-items:center' }, liveCk, 'مواقع مباشرة فقط'))), box);
 
     async function draw(target) {
       var r;

@@ -116,7 +116,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (m.kind === 'proof') {
       wrap.classList.add('cv-cardwrap');
       wrap.append(h('div', { class: 'cv-card' },
-        h('div', { class: 'h' }, h('b', {}, 'الإثبات'), h('span', { class: 'cv-st' }, 'لا إثبات بعد')),
+        h('div', { class: 'h' }, h('b', {}, 'الإثبات'), h('span', { class: 'cv-st' }, 'لا يوجد إثبات بعد')),
         h('div', { style: 'font-size:13px;color:var(--ink)' }, esc(m.body)),
         null));
       return wrap;

@@ -48,7 +48,7 @@ function list(party, limit) {
 async function route(ctx) {
   const { p, method, u, send } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'read-log') return false;
-  if (!u) { const e = new Error('محتاج تسجيل دخول'); e.status = 403; throw e; }
+  if (!u) { const e = new Error('يتطلب تسجيل الدخول'); e.status = 403; throw e; }
   if (!STAFF.includes(String(u.role || ''))) { const e = new Error('سجل قراءة بيانات المزودين للموظفين بس'); e.status = 403; throw e; }
   if (method !== 'GET') { const e = new Error('سجل القراءة للعرض بس'); e.status = 403; throw e; }
   const q = ctx.url && ctx.url.searchParams;
