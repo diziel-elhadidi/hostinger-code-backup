@@ -13255,6 +13255,12 @@ function portalOrder(code) {
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
       h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
       _payConf ? h('div', { class: 'info', style: 'margin-top:6px' }, row('السداد المؤكد', _payConf), payNote) : null,
+      // INSURANCE-NOT-ON-ORDER-PAGE (١ يناير ٢٠٢٧): التأمين والقيمة المعلنة مكانوش معروضين — العميل مش
+      //   قادر يشوف على أي تغطية دفع. بقوا سطرين في صفحة الطلب.
+      h('div', { class: 'info', style: 'margin-top:6px' },
+        row('التأمين', (() => { const _i = String(req.ins_type || '').trim(); if (!_i) return tr('غير محدد');
+          return /insured/i.test(_i) && !/uninsured/i.test(_i) ? tr('مؤمن') : (/uninsured|غير/i.test(_i) ? tr('غير مؤمن') : _i); })()),
+        req.cargo_value != null && req.cargo_value !== '' ? row('قيمة الشحنة المعلنة', pMoney(req.cargo_value, req.currency || 'EGP')) : null),
       h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, req.indicative && req.indicative.price != null ? row(tr('السعر الاسترشادي'), pMoney(req.indicative.price, req.currency) + (req.indicative.note ? ' — ' + req.indicative.note : '')) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
     h('div', { class: 'cards' },
       h('div', { class: 'card' + (assigned < need ? ' warn' : '') }, h('div', { class: 'n' }, `${assigned} من ${need || assigned}`), h('div', { class: 'l' }, 'شاحنات معيّنة')),
@@ -14760,7 +14766,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   paneA.addEventListener('change', syncDims); paneA.addEventListener('input', syncDims);
   cargoSlot.addEventListener('click', () => setTimeout(syncDims, 80));
   setTimeout(syncDims, 500);
+  // CHANGING-UNIT-OR-TRUCK-RESETS-INSURANCE (١ يناير ٢٠٢٧): تغيير الوحدة أو نوع الشاحنة بيعيد بناء
+  //   الفورم، واختيار التأمين كان بيعيش في الـDOM بس ⇒ بيرجع «غير مؤمن» بصمت (تغيير تغطية من غير علم).
+  //   الاختيار بقى في الموديل (insPicked) وبيترجع لو الحقل اتفضّى، ومابيتكتبش عليه غير بقاعدة معلنة.
+  let insPicked = '';
   const insWrap = h('div', { class: 'grid' }, fld('ins_type', 'التأمين على البضاعة *', sel(['مؤمن', 'غير مؤمن'], '— اختار —')), cvFld);
+  const insKeep = () => { try { const _iv = String(domV('ins_type', w.ins_type) || ''); if (_iv) insPicked = _iv;
+    else if (w.ins_type && insPicked) w.ins_type.value = insPicked; } catch (e) { } };
+  try { if (w.ins_type) w.ins_type.addEventListener('change', insKeep); } catch (e) { }
   const exclWrap = h('div', {}, h('div', { class: 'field full' }, h('label', {}, 'بنود غير شاملة (اختر ما ليس داخلًا في السعر)'), exclIn));
   // 2026-12-07 (محمد): «شروط خاصة» متاحة على أي طلب — مش مربوطة بـ«غير شامل»
   const specialWrap = h('div', { class: 'field full' }, h('label', {}, 'شروط خاصة على الطلب (تطغى على الافتراضي)'), specialTermsIn,
@@ -15037,6 +15050,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       { const _cv = Number(String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660));
         if (!(_cv > 0)) miss.push('القيمة المعلنة للبضاعة'); }
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
+      // REEFER-TEMP-ASKED-LATE (١ يناير ٢٠٢٧): درجة الحرارة كانت بتتمنع عند الإرسال بس. العربية المبردة
+      //   اللي من غير درجة حرارة = نقلة مش قابلة للتنفيذ — البوابة بقت هنا زي أي حقل إجباري.
+      { const _tt = String((tDescSel && tDescSel.value) || domV('truck_type', w.truck_type) || '');
+        if (/مبردة|براد|تبريد|reefer/i.test(_tt) && !String(tfVal({ k: 'temp_req' }) || '').trim()) miss.push('درجة الحرارة المطلوبة'); }
       if (!domV('truck_desc2', w.truck_desc2).trim()) miss.push('وصف الشاحنة');   // الحقل مفتاحه truck_desc2 مش truck_desc
       if (!cargoSel.size && !String((w.cargo && domV('cargo', w.cargo)) || '').trim()) miss.push('وصف البضاعة');
       if (cargoSel.has('__other') && !String((w.cargo && domV('cargo', w.cargo)) || '').trim()) miss.push('نوع البضاعة (اكتبه في خانة «أخرى»)');
@@ -15457,7 +15474,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (badge) badge.textContent = trf('طلب رقم {code} • {status}', { code: draftCode, status: draftStatus || tr('مسودة') });
     if (step === 6) stepReview.replaceChildren(...reviewNodes());
     maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), activePane(step), err].filter(Boolean));
-    _restoreFields(_keep);   // FORM-PRESERVED-ON-RENDER: القيم ترجع بعد البناء   // CLIENT-WHATSAPP-EXIT-01 (قرار محمد ١ يناير ٢٠٢٧): زرار «أكمل على واتساب» اتشال من مودال الطلب — الطلب يبدأ ويتكمل جوه التطبيق
+    _restoreFields(_keep);   // FORM-PRESERVED-ON-RENDER: القيم ترجع بعد البناء
+    insKeep();   // CHANGING-UNIT-OR-TRUCK-RESETS-INSURANCE: اختيار التأمين بيرجع بعد أي إعادة بناء   // CLIENT-WHATSAPP-EXIT-01 (قرار محمد ١ يناير ٢٠٢٧): زرار «أكمل على واتساب» اتشال من مودال الطلب — الطلب يبدأ ويتكمل جوه التطبيق
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
     if (!hintTried) { hintTried = true; loadHint(); }
     // PRICE-HINT-REFRESH: الأماكن/الحمولة بتتغير بعد أول رسم — السعر بيتحسب تاني بدل ما يفضل «نجهّز…»
