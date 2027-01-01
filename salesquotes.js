@@ -513,7 +513,9 @@ function manualPriceGuard(q, price, u, reason) {
   if (!(isOwner || OVERRIDE_ROLES.includes(String((u && u.role) || '')))) {
     return { ok: false, code: m.code, floor, message: 'السعر ' + price + ' تحت القاع ' + floor + (m.code === 'BELOW_FINAL' ? ' (قائمة نهائية — ممنوع خصم)' : '') + '. الخصم تحت القاع للتنفيذي أو المالك بس، وبسبب مكتوب.' };
   }
-  if (String(reason || '').trim().length < 10) return { ok: false, code: 'REASON_REQUIRED', floor, message: 'خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.' };
+  // EDIT-REASON-ONE-GATE: نفس بوابة db — الخصم تحت القاع بيطلب سبب أطول (١٠ حروف)
+  try { D.requireEditReason({ reason: reason }, { min: 10, code: 'REASON_REQUIRED', message: 'خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.' }); }
+  catch (eR) { return { ok: false, code: 'REASON_REQUIRED', floor, message: eR.message }; }
   return { ok: true, override: true, code: m.code, floor };
 }
 module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST, nextNo, nextCode, toContracts };   // toContracts: للاختبار المباشر لتحويل العرض لعقد (UJ-SLS-10)   // nextNo/nextCode: للاختبار المباشر لترقيم العرض (بند ١٨١)

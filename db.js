@@ -1233,7 +1233,7 @@ function update(e, code, patch, user) {
       const post = (e === 'ledger' && (SK.isApproved(row.review) || row.pay_at)) ||
         (e === 'offers' && (SK.isApproved(row.approval) || SK.keyOf(row.status) === 'approved')) ||
         (e === 'operations' && (['delivered', 'closed'].indexOf(String(SK.keyOf(row.status))) >= 0 || SK.isYes(row.settled)));
-      if (post && !String(_st0.reason || '').trim()) { const er = new Error('تعديل مبلغ بعد الإصدار أو التحصيل محتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason.'); er.status = 400; er.extra = { need_reason: true, fields: chMoney }; throw er; }
+      if (post) requireEditReason(_st0, { message: 'تعديل مبلغ بعد الإصدار أو التحصيل محتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason.', extra: { fields: chMoney } });   // EDIT-REASON-ONE-GATE
       if (!_st0.approved_by) {
         const gs = getSettings() || {}; const pctThr = Number(gs.edit_approval_pct || 5), amtThr = Number(gs.edit_approval_amount || 50000);
         const bad = chMoney.filter(k => { const b = Number(row[k]), a = Number(patch[k]); if (!isFinite(a)) return false; if (!isFinite(b) || b === 0) return Math.abs(a) >= amtThr; return (Math.abs((a - b) / b) * 100) > pctThr || Math.abs(a - b) >= amtThr; });
@@ -1762,3 +1762,22 @@ try { require('./taskplan').bootBackfill(); } catch (e) { console.error('db.js: 
       if (_att.size && !_att.has(col.split(' ')[0])) { try { db.exec('ALTER TABLE attachments ADD COLUMN ' + col); } catch (e) { } }
     }
   } catch (e) { }
+
+// ---------------------------------------------------------------------------
+// EDIT-REASON-ONE-GATE (أمر main ١ يناير ٢٠٢٧): بوابة واحدة لسبب التعديل المالي.
+//   كان في ٣ نسخ متفرقة بحدود مختلفة (حرف واحد في تعديل المبالغ · ٥ حروف في تعديل سعر النقلة ·
+//   ١٠ حروف في الخصم تحت القاع) ورسائل مختلفة — فاللي بيمنع في شاشة مش بيمنع في التانية.
+//   دلوقتي: db.requireEditReason، وكل موضع بيحدد الحد والرسالة بس. الافتراضي ٥ حروف (كان ١ في
+//   تعديل المبالغ — التشديد مقصود: سبب بحرف واحد مش سبب، ومحمد بيسأل «ليه الرقم اتغيّر»).
+function requireEditReason(st, opts) {
+  const o = opts || {};
+  const min = o.min != null ? +o.min : 5;
+  const raw = st && (st.reason != null ? st.reason : st.why);
+  const why = String(raw == null ? '' : raw).trim();
+  if (why.length >= min) return why;
+  const err = new Error(o.message || ('التعديل المالي محتاج سبب مكتوب (' + min + ' حروف على الأقل) — السبب بيتسجل في سجل التعديل.'));
+  err.status = 400; err.code = o.code || 'EDIT_REASON_REQUIRED';
+  err.extra = Object.assign({ need_reason: true, min: min }, o.extra || {});
+  throw err;
+}
+module.exports.requireEditReason = requireEditReason;

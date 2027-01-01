@@ -885,7 +885,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (_paid2) {
         const _allow = (() => { try { return require('./paygateauth').allowedIds(); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'server.js:832' }); return []; } })();
         if (!_allow.includes(Number(u && u.id))) throw forbid('النقلة عليها دفعة مسجلة: تعديل السعر أو النسب بعد القبض لمحمد أو المصرّح له في pay_gate_mode_authorized بس.');
-        if (_why2.length < 5) throw bad('النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.');
+        D.requireEditReason({ reason: _why2 }, { message: 'النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.' });   // EDIT-REASON-ONE-GATE
         const _prev2 = after; after = (code) => { if (_prev2) _prev2(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300), why: 'first_payment' }); };
       } else {
         if (!require('./scope').moneyBoss(u)) throw forbid('تعديل سعر نقلة قبل أول دفعة للأدمن أو المحاسب المسؤول بس.');
