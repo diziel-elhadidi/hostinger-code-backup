@@ -384,7 +384,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // العميل: اطلب تحقق من الوزن (بيروح للتشغيل كطلب مفتوح وبيمنع القفل والفاتورة)
   if (p[1] === 'verify' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!isClientOf(u, o)) throw forbid('طلب تحقق الوزن من حساب العميل صاحب النقلة بس');
+    if (!isClientOf(u, o)) throw forbid('طلب تحقق الوزن من حساب العميل صاحب النقلة فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة');
     if (o.weigh_verify_open) throw bad('يوجد طلب تحقق مفتوح على هذه النقلة بالفعل');
     const note = String(b.note || '').trim().slice(0, 300);

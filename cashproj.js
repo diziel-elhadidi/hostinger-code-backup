@@ -157,7 +157,7 @@ function cleanItem(b) {
   };
   if (!KINDS.includes(o.kind)) return { error: 'نوع البند يجب أن يكون إيراد أو التزام' };
   if (!BUCKETS.includes(o.bucket)) return { error: 'تصنيف البند غير معروف' };
-  if (!FREQS.includes(o.freq)) return { error: 'التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة' };
+  if (!FREQS.includes(o.freq)) return { error: 'التكرار يجب أن يكون شهري أو ربع سنوي أو مرة واحدة' };
   if (!o.title) return { error: 'اكتب اسم البند' };
   if (!(o.amount > 0)) return { error: 'المبلغ لازم يكون أكبر من صفر' };
   if (!isMonth(o.start_month)) return { error: 'شهر البداية يجب أن يكون بصيغة سنة-شهر (2026-12)' };
@@ -582,7 +582,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
     catch (e) { throw bad(e.message); }
   }
   if (method === 'POST' && p[1] === 'delete') {
-    if (!canDelete) throw forbid('حذف بند نهائيًا للأدمن بس — المحاسب بيوقف البند');
+    if (!canDelete) throw forbid('حذف بند نهائيًا للأدمن فقط — المحاسب بيوقف البند');
     const b = await readBody(req);
     try { return send(res, 200, deleteItem(D, b && b.id, u.username)), true; }
     catch (e) { throw bad(e.message); }

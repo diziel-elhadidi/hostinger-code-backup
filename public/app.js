@@ -1776,7 +1776,7 @@ function termsGate(j) {
   } }, 'أوافق على شروط الخدمة');
   okBox.onchange = () => { btn.disabled = !okBox.checked; };
   const body = h('div', {},
-    h('p', {}, 'قبل ما تنشئ طلب نقل، لازم توافق على شروط الخدمة' + (ver ? ' (نسخة ' + ver + ')' : '') + '. الموافقة بتتسجل بالنسخة والتاريخ.'),
+    h('p', {}, 'قبل ما تنشئ طلب نقل، يجب أن موافقة على شروط الخدمة' + (ver ? ' (نسخة ' + ver + ')' : '') + '. الموافقة بتتسجل بالنسخة والتاريخ.'),
     h('div', { style: 'margin-top:8px' }, h('a', { class: 'btn ghost sm', href: url, target: '_blank', rel: 'noopener' }, 'اقرأ شروط الخدمة')),
     h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px' }, okBox, 'قرأت شروط الخدمة وأوافق عليها'),
     err, h('div', { class: 'bar', style: 'margin-top:10px' }, btn));
@@ -4830,7 +4830,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
         acts.push(h('button', { class: 'btn gold', onclick: async () => {
           const note = await askText('قبول سعر العميل المقترح (' + money(row.counter_price) + ') — ملاحظة (اختياري):', '', {});
           if (note === null) return;
-          try { await api('offers/' + encodeURIComponent(row.code) + '/counter-answer', { method: 'POST', body: { action: 'accept', note } }); toast('اتقبل سعر العميل — محتاج اعتماد سعر بعد التغيير'); closeModal(); invalidate(); route(); } catch (e) { fail(e); }
+          try { await api('offers/' + encodeURIComponent(row.code) + '/counter-answer', { method: 'POST', body: { action: 'accept', note } }); toast('اتقبل سعر العميل — يحتاج اعتماد سعر بعد التغيير'); closeModal(); invalidate(); route(); } catch (e) { fail(e); }
         } }, 'اقبل السعر المقترح'));
         acts.push(h('button', { class: 'btn ghost', onclick: async () => {
           const np = await askText('سعر العرض الجديد (بدل اقتراح العميل):', '', {});
@@ -17451,7 +17451,7 @@ function drvLinkPanel() {
     h('div', { class: 'ship-h' }, h('b', { style: 'font-size:1.15em' }, lk.truck.head_plate || lk.truck.code), h('span', { class: 'badge', style: 'background:#FFE699' }, 'بانتظار موافقة صاحب الشاحنة')),
     h('div', { class: 'muted', style: 'margin:6px 0' }, tp(lk.truck)),
     h('div', { class: 'muted' }, 'طلبك بانتظار موافقة صاحب الشاحنة. إن لم ترده فاسحبه.'),
-    h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm('تسحب طلب الربط؟ الشاحنة هتبقى متاحة لسائق تاني.', 'اسحب الطلب', true)) return; try { await api('driver/link/' + lk.id, { method: 'DELETE' }); toast('تم سحب الطلب'); driverApp(); } catch (e) { toast(e.message, true); } } }, 'اسحب الطلب'))];
+    h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm('تسحب طلب الربط؟ الشاحنة هتبقى متاحة لسائق آخر.', 'اسحب الطلب', true)) return; try { await api('driver/link/' + lk.id, { method: 'DELETE' }); toast('تم سحب الطلب'); driverApp(); } catch (e) { toast(e.message, true); } } }, 'اسحب الطلب'))];
   const emptyBody = () => [
     h('div', { class: 'muted' }, 'غير مرتبط بشاحنة'),
     h('div', { class: 'muted', style: 'margin:6px 0' }, 'اطلب ربط شاحنة واختر من الشاحنات المتاحة'),
@@ -17591,7 +17591,7 @@ function drawDriver() {
             : h('div', { class: 'drv-share' }, h('button', { class: 'btn big go', onclick: drvStart }, icon(IC.pin, 24), h('span', {}, 'ابدأ مشاركة الموقع')), h('small', { class: 'muted' }, 'الشركة والعميل سيتابعان مكان الشاحنة في هذه الرحلة فقط.')),
           (t.accept && t.accept.can_act) ? driverAcceptBox(t) : (t.accept && t.accept.state === 'pending_owner') ? h('div', { class: 'asst-chk warn' }, 'الرحلة لا تزال بانتظار موافقة المالك — هتوصلك لما يوافق.') : null,
           t.waiting_client ? h('div', { class: 'asst-chk warn' }, 'الرحلة بانتظار موافقة العميل على الشاحنة. ستتمكن من البدء بمجرد موافقته.') : null,
-          (!t.waiting_client && t.custody_required && !custConfirmedNow(t) && ['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #C8861A' }, h('div', { class: 'asst-chk warn' }, 'هذه الرحلة فيها عهدة. أكّد استلامها قبل التحرك.'), h('button', { class: 'btn big', onclick: () => drvCustAckSheet(t) }, 'أكدت استلام العهدة')) : null,
+          (!t.waiting_client && t.custody_required && !custConfirmedNow(t) && ['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #C8861A' }, h('div', { class: 'asst-chk warn' }, 'هذه الرحلة بها عهدة. أكّد استلامها قبل التحرك.'), h('button', { class: 'btn big', onclick: () => drvCustAckSheet(t) }, 'أكدت استلام العهدة')) : null,
           (!t.waiting_client && t.custody_required && custConfirmedNow(t)) ? h('div', { class: 'asst-chk ok' }, 'تم تأكيد استلام العهدة.') : null,
           (t.can_load_photo || t.load_photos > 0) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #1f6feb' },
             h('div', { class: 'asst-chk' + (t.load_photos > 0 ? ' ok' : ' warn') }, t.load_photos > 0 ? trf('صور التحميل: {n} — إثبات التحميل متسجل.', { n: t.load_photos }) : 'لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».'),
@@ -22298,7 +22298,7 @@ async function portalParts() {
       h('div', { class: 'field' }, h('label', {}, 'الوحدة'), unit),
       h('div', { class: 'field' }, h('label', {}, 'حد إعادة الطلب'), min),
       h('div', { class: 'field' }, h('label', {}, 'كمية إعادة الطلب'), reo),
-      h('small', { class: 'muted full' }, 'الرصيد بيبدأ صفر — بيتحرك بالتوريد والصرف بس.'), er),
+      h('small', { class: 'muted full' }, 'الرصيد بيبدأ صفر — بيتحرك بالتوريد والصرف فقط.'), er),
       [h('button', { class: 'btn', onclick: go }, 'حفظ')], 620);
   };
 

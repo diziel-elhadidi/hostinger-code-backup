@@ -291,7 +291,7 @@ async function route(ctx) {
     if (!buf || buf.length < 1200) return send(res, 400, { error: 'التسجيل قصير جداً. اضغط وتحدّث مرة أخرى.' }), true;
     const t0 = Date.now();
     let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام غير متاحة الآن. حاول مرة أخرى.' }), true; }
-    if (st.err === 'empty') return send(res, 422, { error: 'مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.' }), true;
+    if (st.err === 'empty') return send(res, 422, { error: 'لم أسمع كلامًا واضحًا. حاول التسجيل مرة أخرى في مكان أهدأ.' }), true;
     if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'تعذّر تحويل التسجيل إلى نص الآن. جرّب مرة أخرى.' }), true; }
     const sttMs = Date.now() - t0;
     let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد غير متاحة الآن. حاول مرة أخرى.' }), true; }
