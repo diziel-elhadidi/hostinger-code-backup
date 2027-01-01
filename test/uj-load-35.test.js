@@ -99,7 +99,7 @@ function call(method, url, opt) {
     eq(r.amount, 200, 'الغرامة بالنسبة الجديدة');
     const big = LP.calc({ promised: '2026-12-01', actual: '2026-12-31', freight: 10000 });
     eq(big.pct, 5, 'السقف الجديد');
-    D.setSetting('late_delivery', {});
+    D.setSetting('late_delivery', Object.assign({}, require('../meta').DEFAULT_SETTINGS.late_delivery));   // رجّع البذرة — {} معناها «مش مسجّلة» على release
   });
 
   await t('الراوت بيرجّع الغرامة لكل نقلة متسلمة في الشهر', async () => {

@@ -104,7 +104,11 @@ async function route({ res, p, method, u, send, forbid, nf, url }) {
   if (method !== 'GET') throw nf();
   let q = {}; try { q = Object.fromEntries(new URL(String(url || ''), 'http://x').searchParams); } catch (e) { q = {}; }
   const b = (q.from || q.to) ? { from: String(q.from || '1970-01-01').slice(0, 10), to: String(q.to || '2999-12-31').slice(0, 10), month: null } : monthBounds(q.month);
-  return send(res, 200, Object.assign({ month: b.month }, list(b.from, b.to))), true;
+  // C-UJ-LOAD-35: خطأ إعدادات الغرامة (مش مسجّلة/غير صالحة) يرجع ٤٠٩ برسالته — مش «خطأ داخلي» ٥٠٠ من غير سبب.
+  let data;
+  try { data = list(b.from, b.to); }
+  catch (e) { if (e && /^LATE_DELIVERY_/.test(String(e.code || ''))) return send(res, 409, { error: e.message, code: e.code }), true; throw e; }
+  return send(res, 200, Object.assign({ month: b.month }, data)), true;
 }
 
 module.exports = { calc, list, route, cfg, monthBounds, hoursBetween, DEF };
