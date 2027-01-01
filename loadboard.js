@@ -252,7 +252,7 @@ function claim(code, party, b, u) {
     if (ids && ids.length) NT.safe(() => NT.notify(ids, {
       title: 'طلب أخذ حمل: ' + load.code,
       title_en: 'Load claim: ' + load.code,
-      body: (p.name || party) + ' طلب حمل ' + load.code + ' (' + load.from_place + ' → ' + load.to_place + ') بعربية ' + (truck.head_plate || truckCode) + ' — محتاج موافقة.',
+      body: (p.name || party) + ' طلب حمل ' + load.code + ' (' + load.from_place + ' → ' + load.to_place + ') بعربية ' + (truck.head_plate || truckCode) + ' — يحتاج موافقة.',
       body_en: (p.name || party) + ' requested load ' + load.code + ' with truck ' + (truck.head_plate || truckCode) + ' — needs approval.',
       url: '/staff/#/load-board', type: 'loadboard', tag: 'lc-' + cc + '-req',
     }));
@@ -310,7 +310,7 @@ function notifyParty(party, title, titleEn, body, bodyEn) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'load-board') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
 
   // حساب بوابة (مالك): شاشة الأحمال بتاعته بس
   if (u.role === 'portal') {

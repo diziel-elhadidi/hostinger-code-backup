@@ -110,12 +110,12 @@ async function route(ctx) {
   const wrap = (fn) => { try { return fn(); } catch (e) { if (e.status === 404) throw bad(e.message); if (e.status === 403) throw forbid(e.message); throw bad(e.message); } };
   // العميل: GET /api/portal/shipments/<code>/agreement · POST /api/portal/shipments/<code>/agree/confirm
   if (p[0] === 'portal' && p[1] === 'shipments' && p[2] && p[3] === 'agreement' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!clientOwnsTrip(u, p[2])) throw forbid('الاتفاق بيتعرض لصاحب النقلة بس.');
     return send(res, 200, wrap(() => card(decodeURIComponent(p[2])))), true;
   }
   if (p[0] === 'portal' && p[1] === 'shipments' && p[2] && p[3] === 'agree' && p[4] === 'confirm' && method === 'POST') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!clientOwnsTrip(u, p[2])) throw forbid('التأكيد من حق صاحب النقلة بس.');
     const b = (await readBody(req, 4000)) || {};
     return send(res, 200, wrap(() => confirm({ code: decodeURIComponent(p[2]), user: u, hash: b.agree_hash || b.hash, device: b.device, ip: (req.socket && req.socket.remoteAddress) || null }))), true;

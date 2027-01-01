@@ -430,7 +430,7 @@ function coerce(f, v) {
     return n;
   }
   if (f.t === 'date') { const s = String(v).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw bad(`${f.l}: تاريخ غير صحيح`); return s; }
-  const s = String(v).trim(); if (f.len && s && s.length !== f.len) throw bad(`${f.l}: لازم ${f.len} رقم`); return s || null;
+  const s = String(v).trim(); if (f.len && s && s.length !== f.len) throw bad(`${f.l}: يجب أن يكون ${f.len} رقمًا`); return s || null;
 }
 function checkRef(e, f, code, comp, u, opts) {
   if (!code) return;
@@ -2268,7 +2268,7 @@ async function apiInner(req, res, url) {
     const u = getUser(req); if (!u) throw new HttpErr(401, 'سجّل الدخول', { code: 'AUTH_REQUIRED' });
     if (!require('./itperms').isOwner(u)) throw forbid('تحديث صفحة المفتوح للمالك فقط');
     const b = await readBody(req);
-    if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتاج JSON للصفحة');
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('الصفحة تحتاج JSON');
     ensureOpenTables();
     D.db.prepare('INSERT INTO open_items(id,payload,updated_at,updated_by) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at, updated_by=excluded.updated_by').run(JSON.stringify(b), new Date().toISOString(), u.username);
     D.audit(u.username, 'open_items_push', 'settings', '', { total: b.total || 0, groups: (b.groups || []).length, decisions: (b.decisions || []).length, rules: (b.rules || []).length });
@@ -4253,7 +4253,7 @@ const SETTINGS_NOT_SAVED = [];
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('إعداد غرامة التأخير للمالك أو الأدمن فقط');
       const raw = b.late_delivery;
       if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('إعداد غرامة التأخير لازم يكون كائن {pct_per_day, cap_pct, grace_hours} — مفيش أي حاجة اتغيرت.');
-      const numL = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في غرامة التأخير: ' + k + ' — لازم رقم بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
+      const numL = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في غرامة التأخير: ' + k + ' — يجب أن يكون رقمًا بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
       const nextL = { pct_per_day: numL('pct_per_day', 0, 100), cap_pct: numL('cap_pct', 0, 100), grace_hours: numL('grace_hours', 0, 720) };
       const curL2 = (D.getSettings() || {}).late_delivery || {};
       if (JSON.stringify(curL2) !== JSON.stringify(nextL)) { D.setSetting('late_delivery', nextL); D.audit(u.username, 'settings_late_delivery', 'settings', 'late_delivery', { before: curL2, after: nextL }); }
@@ -4278,7 +4278,7 @@ const SETTINGS_NOT_SAVED = [];
         prevTop = (to == null) ? 100 : to;
         return { from_pct: from, to_pct: to, egp_per_ton: egp };
       });
-      const n907 = (k, min, max, dflt) => { if (!(k in raw) || raw[k] === '' || raw[k] == null) return dflt; const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قرار ٩٠٧: ' + k + ' لازم رقم بين ' + min + ' و' + max + '.'); return v; };
+      const n907 = (k, min, max, dflt) => { if (!(k in raw) || raw[k] === '' || raw[k] == null) return dflt; const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قرار ٩٠٧: ' + k + ' يجب أن يكون الرقم بين ' + min + ' و' + max + '.'); return v; };
       const next907 = {
         enabled: ('enabled' in raw) ? !!raw.enabled : (cur907.enabled !== false),
         advisory: ('advisory' in raw) ? !!raw.advisory : (cur907.advisory !== false),
@@ -4338,7 +4338,7 @@ const SETTINGS_NOT_SAVED = [];
       if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('إعداد تنبيه الطقس لازم يكون كائن {wind_kmh, rain_mm, temp_high, temp_low} — مفيش أي حاجة اتغيرت.');
       const W = require('./weather');
       const curW = W.cfg();
-      const numW = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في تنبيه الطقس: ' + k + ' — لازم رقم بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
+      const numW = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في تنبيه الطقس: ' + k + ' — يجب أن يكون رقمًا بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
       const nextW = { enabled: raw.enabled === undefined ? curW.enabled : !!raw.enabled, wind_kmh: numW('wind_kmh', 1, 200), rain_mm: numW('rain_mm', 0, 200), temp_high: numW('temp_high', -20, 60), temp_low: numW('temp_low', -30, 60), horizon_h: raw.horizon_h === undefined ? curW.horizon_h : numW('horizon_h', 1, 48) };
       if (nextW.temp_low >= nextW.temp_high) throw bad('حد البرودة لازم يكون أقل من حد الحرارة — مفيش أي حاجة اتغيرت.');
       if (JSON.stringify(curW) !== JSON.stringify(nextW)) { D.setSetting('weather_alerts', nextW); try { D.audit(u.username, 'settings_weather_alerts', 'settings', 'weather_alerts', { before: curW, after: nextW }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4106' }); } }
@@ -5902,7 +5902,7 @@ function serveStatic(req, res, url) {
     const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
     if (!du || EXT_ROLES_CK.includes(du.role)) {
       res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-      return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'هذه الشاشة لحسابات الموظفين فقط. <a href="/">ادخل من هنا</a>.', bodyEn: 'This screen is for staff accounts only. <a href="/">Sign in here</a>.' }));
+      return res.end(msgPage(req, { titleAr: 'يتطلب تسجيل الدخول', titleEn: 'Sign in required', bodyAr: 'هذه الشاشة لحسابات الموظفين فقط. <a href="/">ادخل من هنا</a>.', bodyEn: 'This screen is for staff accounts only. <a href="/">Sign in here</a>.' }));
     }
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
@@ -5976,7 +5976,7 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       if (!pu || (!anyUser && EXT_ROLES_P.includes(String(pu.role)))) {
         const msg = pu ? 'هذه الصفحة لحسابات الستاف فقط.' : 'سجّل الدخول الأول.';
         res.writeHead(pu ? 403 : 401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-        return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', raw: true, bodyAr: msg, bodyEn: (pu ? 'This page is for staff accounts only.' : 'Please sign in first.') }));
+        return res.end(msgPage(req, { titleAr: 'يتطلب تسجيل الدخول', titleEn: 'Sign in required', raw: true, bodyAr: msg, bodyEn: (pu ? 'This page is for staff accounts only.' : 'Please sign in first.') }));
       }
       const pf = path.join(__dirname, 'private', bn.slice(1));
       if (!fs.existsSync(pf)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
@@ -5985,7 +5985,7 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
     if (/^\/[A-Za-z0-9._-]+\.html$/.test(bn) && !PUB_HTML.has(bn)) {
       if (!getUser(req)) {
         res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-        return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'سجّل الدخول الأول.', bodyEn: 'Please sign in first.' }));
+        return res.end(msgPage(req, { titleAr: 'يتطلب تسجيل الدخول', titleEn: 'Sign in required', bodyAr: 'سجّل الدخول الأول.', bodyEn: 'Please sign in first.' }));
       }
     } }
   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): سيرفر الويب بيخدم أي ملف موجود تحت public/ من الديسك قبل ما

@@ -125,7 +125,7 @@ function report(q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'disputes') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!STAFF.includes(u.role)) throw forbid('ملف النزاعات والتأمين للموظفين');
   if (method === 'GET' && p[1] === 'insurance' && p[2] === 'report') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }
   if (p[2] !== 'insurance' || !p[1]) return false;

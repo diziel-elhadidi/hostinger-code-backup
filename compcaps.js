@@ -56,7 +56,7 @@ function checkAmount(kind, amount) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'compensation-caps') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[1] === 'check') {
     const q = ctx.url && ctx.url.searchParams;
     send(ctx.res, 200, checkAmount(q && q.get('kind'), q && q.get('amount')));

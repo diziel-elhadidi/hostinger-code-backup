@@ -120,7 +120,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'credit') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && !p[2]) {
     if (!ADMINS.includes(u.role)) throw forbid('تقرير سقوف المزودين للإدارة بس');
     send(ctx.res, 200, report()); return true;

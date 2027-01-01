@@ -137,7 +137,7 @@ function dueNow(nowIso) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'social-posts') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!WRITE.includes(u.role) && !APPROVE.includes(u.role) && !['reviewer', 'reports'].includes(u.role)) throw forbid('طابور النشر للتسويق والإدارة');
   if (method === 'GET') {
     const q = ctx.url && ctx.url.searchParams;

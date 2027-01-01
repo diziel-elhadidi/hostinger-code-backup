@@ -510,7 +510,7 @@ function isStaff(u) { return !!u && ['admin', 'executive', 'operations', 'ops_mg
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] === 'operations' && p[1] && p[2] === 'custody-state' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     const canSee = isStaff(u) || (M_canView(u));
     if (!canSee) throw forbid('غير مسموح');
     return send(res, 200, summary(decodeURIComponent(p[1]))), true;
@@ -518,7 +518,7 @@ async function route(ctx) {
   if (p[0] === 'custody' && p[1] && p[2] === 'paper-request' && method === 'POST') {
     // ٢٠٢٨-١٢-٢٨: الورقي بطلب العميل — العميل صاحب النقلة يطلبه من التطبيق، أو الستاف
     // يسجّل الطلب بعد ما العميل يطلبه (ويسمّي مين طلبه). الورقي نفسه بيتسجل من مسار الستاف تحت.
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     const code = decodeURIComponent(p[1]);
     const b = (await readBody(req, 4000)) || {};
     const staff = isStaff(u);

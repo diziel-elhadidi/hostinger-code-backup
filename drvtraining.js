@@ -186,7 +186,7 @@ function attempt(moduleCode, b, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'training') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
 
   // سواق (تطبيق السواق) أو حساب بوابة بسجل سواق
   const drv = driverOf(u);

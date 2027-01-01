@@ -331,7 +331,7 @@ async function route(ctx) {
   if (!p || p[0] !== 'tenders') return false;
   const sub = p[1] ? String(p[1]) : '';
   if (!sub) return false;                       // /api/tenders نفسها = الكيان العام (إنشاء/قراءة القايمة)
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('المناقصات مش من صلاحيتك');
   // EX-115: تقديمات الموردين (عرض المقارنة · إرساء · رفض · دعوة) — الصلاحية اتفحصت فوق خلاص
   if (await require('./tenderbids').route(ctx)) return true;

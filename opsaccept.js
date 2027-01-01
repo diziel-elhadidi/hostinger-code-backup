@@ -222,7 +222,7 @@ function decideDriver(u, driverCode, opCode, ok, note) {
     try { require('./pflow').event(o.code, ok ? 'driver_accept' : 'driver_reject', 'driver', u.username, null, ok ? null : (why || 'رفض من غير سبب'), 'driver_app'); } catch (e) {}
   });
   if (ok) {
-    notifyUsers(staffIds(['ops_mgr', 'operations']), { title: 'السواق قبل الرحلة', body: o.code + ' — ' + by + ' قبل الرحلة، جاهزة للبدء.', url: '/staff/#/operations/' + encodeURIComponent(o.code), tag: 'opacc-' + o.code });
+    notifyUsers(staffIds(['ops_mgr', 'operations']), { title: 'السائق قبل الرحلة', body: o.code + ' — ' + by + ' قبل الرحلة، جاهزة للبدء.', url: '/staff/#/operations/' + encodeURIComponent(o.code), tag: 'opacc-' + o.code });
   } else {
     notifyUsers(staffIds(['ops_mgr', 'operations', 'admin']), { title: 'السواق رفض رحلة', body: o.code + ' — ' + why, url: '/staff/#/operations/' + encodeURIComponent(o.code), tag: 'oprej-' + o.code });
     notifyUsers(mergeIds(sideUserIds(o.truck), userIdsByName([o.assigned_by])).filter((id) => id !== u.id), { title: 'السواق رفض الرحلة', body: o.code + ' — ' + why, url: '/supplier/#/trips', tag: 'oprej-side-' + o.code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: o.code });

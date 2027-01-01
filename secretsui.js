@@ -57,7 +57,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
         return send(res, 200, { ok: true, left, expires_at: s.expires_at }, { 'Set-Cookie': vgCookie(s.token) });
       }
       if (method === 'POST' && sub === 'regen') {
-        if (!G.sessionOf(vgTok)) return send(res, 401, { error: 'محتاج كود الأول', need_gate: true });
+        if (!G.sessionOf(vgTok)) return send(res, 401, { error: 'يتطلب رمزًا أولًا', need_gate: true });
         return send(res, 200, { codes: G.regenRecovery(u.username, ip) });
       }
       if (method === 'POST' && sub === 'logout') {

@@ -202,7 +202,7 @@ function list(q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'workshop-quotes') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): صاحب العربية بيقرا عروض ورش عربيته ويفتح طلب عليها؛ اختيار العرض يفضل للتشغيل.
   const side = PS.isSideAccount(u);
   if (!READ.includes(u.role) && !side) throw forbid('عروض الورش للتشغيل والأسطول والحسابات والإدارة');

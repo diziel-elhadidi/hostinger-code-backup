@@ -171,7 +171,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     var f = h('div', { class: 'dz-f' },
       h('input', { type: 'search', placeholder: 'بحث في خريطة المعلومات (نوع / جدول / حقل / شاشة)', value: S.mq, oninput: function (e) { S.mq = e.target.value; render(); } }),
       h('label', { class: 'dz-chk' }, h('input', { type: 'checkbox', checked: S.mRedOnly, onchange: function (e) { S.mRedOnly = e.target.checked; render(); } }), 'الأحمر فقط'),
-      h('span', { class: 'dz-mut', text: rows.length + ' نوع' + (bad ? ' — ' + bad + ' محتاج مراجعة' : ' — كله مطابق للداتابيز') })
+      h('span', { class: 'dz-mut', text: rows.length + ' نوع' + (bad ? ' — ' + bad + ' يحتاج مراجعة' : ' — كله مطابق للداتابيز') })
     );
     var tb = h('tbody');
     rows.forEach(function (r) {

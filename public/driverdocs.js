@@ -94,7 +94,7 @@
   window.pageDriverDocs = async function (main) {
     main.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…'));
     let r; try { r = await api('driver-accounts/docs'); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, e.message)); return; }
-    const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السواق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'فيه مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
+    const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السواق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'يوجد مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
     const body = h('div', { class: 'tbl-wrap' });
     const cell = (d, it) => {
       if (!it.doc) return h('td', {}, h('span', { class: 'muted' }, 'لم يتم بعد'));

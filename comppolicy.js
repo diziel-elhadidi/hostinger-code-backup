@@ -60,7 +60,7 @@ function publish(text, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'compensation-policy') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET') { send(ctx.res, 200, { current: current(), history: history() }); return true; }
   if (method === 'POST' && p[1] === 'publish') { const b = await readBody(ctx.req, 32768); send(ctx.res, 200, publish(b && b.text, u)); return true; }
   if (method === 'POST') { const b = await readBody(ctx.req, 32768); send(ctx.res, 200, saveDraft(b && b.text, u)); return true; }

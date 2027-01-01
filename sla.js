@@ -208,7 +208,7 @@ function start() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'sla') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('المهل والتصعيد للتشغيل والمبيعات والإدارة والحسابات');
   if (method === 'GET' && p[1] === 'late') { send(ctx.res, 200, { rows: late(), policies: policies() }); return true; }
   if (method === 'GET' && p[1] === 'policies') { send(ctx.res, 200, { rows: policies() }); return true; }

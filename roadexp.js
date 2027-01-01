@@ -184,7 +184,7 @@ async function route(ctx) {
     return send(res, 200, truckStatement(decodeURIComponent(p[1]), months)), true;
   }
   if (p[0] === 'expenses' && p[1] && p[2] === 'cap-check' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     const c = cfg();
     const who = String(u.username || '');
     const day = D.now().slice(0, 10);

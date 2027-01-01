@@ -1005,7 +1005,7 @@ function timeline(code) {
     seen.add(nm); out.push({ status: nm, at: r.at, key: r.action === 'create' ? 'created' : 'status_changed', params: { status: st } });
   }
   try {
-    const EV_AR = { driver_accept: 'السواق قبل الرحلة', driver_reject: 'السواق رفض الرحلة', owner_accept: 'المالك وافق على الرحلة', owner_reject: 'المالك رفض الرحلة', accept: 'قبول', reject: 'رفض', pod: 'إثبات تسليم', close: 'إقفال', client_report: 'بلاغ على مرحلة', diversion_request: 'طلب تحويلة', diversion_approve: 'تحويلة معتمدة', diversion_reject: 'تحويلة مرفوضة' };   // WP-09: أحداث التحويلة والبلاغ على المرحلة بأسماء عربية
+    const EV_AR = { driver_accept: 'السائق قبل الرحلة', driver_reject: 'السواق رفض الرحلة', owner_accept: 'المالك وافق على الرحلة', owner_reject: 'المالك رفض الرحلة', accept: 'قبول', reject: 'رفض', pod: 'إثبات تسليم', close: 'إقفال', client_report: 'بلاغ على مرحلة', diversion_request: 'طلب تحويلة', diversion_approve: 'تحويلة معتمدة', diversion_reject: 'تحويلة مرفوضة' };   // WP-09: أحداث التحويلة والبلاغ على المرحلة بأسماء عربية
     for (const r of require('./pflow').listFor({ op: code, limit: 50 })) {
       const lbl = EV_AR[r.kind] || r.kind;
       out.push({ status: lbl, at: r.at, key: 'event', params: { kind: r.kind, role: r.by_role || null } });
@@ -3868,7 +3868,7 @@ async function route(ctx) {
         const plate = String(b.plate || '').trim(); if (!plate) throw bad('اكتب لوحة المقطورة');
         const ID = require('./identity'); const pk2 = ID.plateKey(plate);
         const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === pk2);
-        if (ex && ex.supplier !== party.code) throw bad('المقطورة ' + plate + ' مسجلة لمورد تاني');
+        if (ex && ex.supplier !== party.code) throw bad('المقطورة ' + plate + ' مسجلة لمورد آخر');
         if (ex) { const on = c.R.trucks.find(t => t.trailer === ex.code && t.code !== tk.code); if (on) throw bad('المقطورة ' + plate + ' مربوطة بالقاطرة ' + (on.head_plate || on.code) + '. افكها منها الأول.'); }
         let tcode = ex ? ex.code : null;
         D.tx(() => {

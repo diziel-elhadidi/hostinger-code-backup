@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2176,
+   "err": 2177,
    "ui": 95391,
    "enum": 1
   },
   "counts": {
-   "total": 21011,
-   "error": 2121,
+   "total": 21012,
+   "error": 2122,
    "ui": 17910,
    "enum": 181
   }
@@ -250,7 +250,7 @@
    "src": "error"
   },
   "err.0048": {
-   "ar": "العقود للعملاء بس",
+   "ar": "العقود للعملاء فقط",
    "en": "Contracts are for clients only",
    "src": "error"
   },
@@ -1520,7 +1520,7 @@
    "src": "error"
   },
   "err.0302": {
-   "ar": "الإغلاق بإخطار بس:",
+   "ar": "الإغلاق بإخطار فقط:",
    "en": "Closing is by notice only: ",
    "src": "error"
   },
@@ -16369,7 +16369,7 @@
    "src": "ui"
   },
   "ui.2836": {
-   "ar": "لازم تكتب السبب",
+   "ar": "يجب أن كتابة السبب",
    "en": "A reason is required",
    "src": "ui"
   },
@@ -20734,7 +20734,7 @@
    "src": "ui"
   },
   "ui.3709": {
-   "ar": "اقترح سعر تاني",
+   "ar": "اقترح سعرًا آخر",
    "en": "Propose another price",
    "src": "ui"
   },
@@ -29899,7 +29899,7 @@
    "src": "ui"
   },
   "ui.5545": {
-   "ar": "ابعت الكود تاني",
+   "ar": "أعد إرسال الرمز",
    "en": "Resend the code",
    "src": "ui"
   },
@@ -31180,7 +31180,7 @@
    "src": "ui"
   },
   "ui.5801": {
-   "ar": "حقول لازم تتكمّل:",
+   "ar": "حقول يجب أن استكمالها:",
    "en": "Fields to complete:",
    "src": "ui"
   },
@@ -32758,7 +32758,7 @@
    "code": "FROM_25_TO_30"
   },
   "enum.WEIGHT_RANGES.OVER_30": {
-   "ar": "أكتر من 30 طن",
+   "ar": "أكثر من ٣٠ طنًا",
    "en": "Over 30 t",
    "src": "enum",
    "category": "weight_ranges",
@@ -35966,7 +35966,7 @@
    "src": "error"
   },
   "err.0941": {
-   "ar": "الأتمتة للإدارة بس",
+   "ar": "الأتمتة للإدارة فقط",
    "en": "Automation is for management only",
    "src": "error"
   },
@@ -36431,7 +36431,7 @@
    "src": "error"
   },
   "err.1036": {
-   "ar": "الحالة لازم تكون:",
+   "ar": "الحالة يجب أن تكون:",
    "en": "The status must be:",
    "src": "error"
   },
@@ -36831,7 +36831,7 @@
    "src": "error"
   },
   "err.1122": {
-   "ar": "السجل للفريق بس",
+   "ar": "السجل للفريق فقط",
    "en": "The record is for the team only",
    "src": "error"
   },
@@ -36841,7 +36841,7 @@
    "src": "error"
   },
   "err.1124": {
-   "ar": "السحب للمالك بس",
+   "ar": "السحب للمالك فقط",
    "en": "Withdrawal is for the owner only",
    "src": "error"
   },
@@ -37526,7 +37526,7 @@
    "src": "error"
   },
   "err.1264": {
-   "ar": "المراجعات للستاف بس",
+   "ar": "المراجعات للموظفين فقط",
    "en": "Reviews are for staff only",
    "src": "error"
   },
@@ -37786,7 +37786,7 @@
    "src": "error"
   },
   "err.1316": {
-   "ar": "المنح للمالك بس",
+   "ar": "المنح للمالك فقط",
    "en": "Grants are for the owner only",
    "src": "error"
   },
@@ -37886,7 +37886,7 @@
    "src": "error"
   },
   "err.1336": {
-   "ar": "النص لازم يكون نص",
+   "ar": "يجب أن يكون النص نصًا",
    "en": "The text must be text",
    "src": "error"
   },
@@ -40271,7 +40271,7 @@
    "src": "error"
   },
   "err.1813": {
-   "ar": "لازم تسجيل دخول",
+   "ar": "يجب تسجيل الدخول",
    "en": "Sign-in required",
    "src": "error"
   },
@@ -40296,7 +40296,7 @@
    "src": "error"
   },
   "err.1818": {
-   "ar": "لازم رابط https",
+   "ar": "يجب أن يكون الرابط https",
    "en": "An https link is required",
    "src": "error"
   },
@@ -40426,12 +40426,12 @@
    "src": "error"
   },
   "err.1844": {
-   "ar": "محتاج JSON للصفحة",
+   "ar": "الصفحة تحتاج JSON",
    "en": "The page needs JSON",
    "src": "error"
   },
   "err.1845": {
-   "ar": "محتاج from و to",
+   "ar": "يجب إدخال from و to",
    "en": "from and to are required",
    "src": "error"
   },
@@ -40441,7 +40441,7 @@
    "src": "error"
   },
   "err.1847": {
-   "ar": "محتاج كود الأول",
+   "ar": "يتطلب رمزًا أولًا",
    "en": "A code is needed first",
    "src": "error"
   },
@@ -47071,7 +47071,7 @@
    "src": "ui"
   },
   "ui.7275": {
-   "ar": "محتاج تسجيل دخول",
+   "ar": "يتطلب تسجيل الدخول",
    "en": "Sign-in required",
    "src": "ui"
   },
@@ -47841,7 +47841,7 @@
    "src": "ui"
   },
   "ui.7429": {
-   "ar": "اعرف أكتر عن ديزل",
+   "ar": "اعرف المزيد عن ديزل",
    "en": "Learn more about Diesel",
    "src": "ui"
   },
@@ -48686,7 +48686,7 @@
    "src": "ui"
   },
   "ui.7598": {
-   "ar": "نصايح قبل التحميل",
+   "ar": "نصائح قبل التحميل",
    "en": "Tips before loading",
    "src": "ui"
   },
@@ -50536,7 +50536,7 @@
    "src": "ui"
   },
   "ui.7968": {
-   "ar": "تظهر مرة واحدة بس",
+   "ar": "تظهر مرة واحدة فقط",
    "en": "shown once only",
    "src": "ui"
   },
@@ -51311,7 +51311,7 @@
    "src": "ui"
   },
   "ui.8123": {
-   "ar": "قبل ما تتحرك:",
+   "ar": "قبل التحرك:",
    "en": "Before you move:",
    "src": "ui"
   },
@@ -56711,7 +56711,7 @@
    "src": "ui"
   },
   "ui.9209": {
-   "ar": "{} محتاج قرارك",
+   "ar": "{} يحتاج قرارك",
    "en": "{} needs your decision",
    "src": "ui"
   },
@@ -75009,8 +75009,8 @@
    "src": "ui"
   },
   "ui.90001": {
-   "ar": "لم يُنفّذ بعد",
-   "en": "Not executed yet",
+   "ar": "لم يُنفَّذ بعد",
+   "en": "Not done yet",
    "src": "ui"
   },
   "ui.90002": {
@@ -77664,7 +77664,7 @@
    "src": "ui"
   },
   "ui.60302": {
-   "ar": "(محتاج تأكيد)",
+   "ar": "(يحتاج تأكيدًا)",
    "en": "(needs confirmation)",
    "src": "ui"
   },
@@ -80490,7 +80490,7 @@
    "src": "ui"
   },
   "ui.90480": {
-   "ar": "مواقع مباشرة بس",
+   "ar": "مواقع مباشرة فقط",
    "en": "Live locations only",
    "src": "ui"
   },
@@ -83050,7 +83050,7 @@
    "src": "ui"
   },
   "ui.90992": {
-   "ar": "تحذير وتسجيل بس",
+   "ar": "تحذير وتسجيل فقط",
    "en": "Warn and log only",
    "src": "ui"
   },
@@ -86549,7 +86549,7 @@
    "src": "ui"
   },
   "ui.91690": {
-   "ar": "محتاج تسجيل دخول.",
+   "ar": "يتطلب تسجيل الدخول.",
    "en": "Sign-in required.",
    "src": "ui"
   },
@@ -87229,7 +87229,7 @@
    "src": "ui"
   },
   "ui.91826": {
-   "ar": "مسجلة لمورد تاني",
+   "ar": "مسجلة لمورد آخر",
    "en": "is registered to another supplier",
    "src": "ui"
   },
@@ -90838,7 +90838,7 @@
    "en": "The request activates 24 hours after its time. Then you need"
   },
   "ui.92507": {
-   "ar": "كود استرجاع تاني",
+   "ar": "رمز استرجاع آخر",
    "en": "a second recovery code"
   },
   "ui.92508": {
@@ -91174,7 +91174,7 @@
    "en": "Invalid value in the late penalty:"
   },
   "ui.92591": {
-   "ar": "— لازم رقم بين",
+   "ar": "— يجب أن يكون رقمًا بين",
    "en": "— it must be a number between"
   },
   "ui.92592": {
@@ -98816,7 +98816,7 @@
    "src": "ui"
   },
   "ui.94105": {
-   "ar": "اعرض سعر تاني",
+   "ar": "اعرض سعرًا آخر",
    "en": "Offer another price",
    "src": "ui"
   },
@@ -102613,7 +102613,7 @@
    "src": "ui"
   },
   "ui.94945": {
-   "ar": "السواق قبل الرحلة",
+   "ar": "السائق قبل الرحلة",
    "en": "The driver accepted the trip",
    "src": "ui"
   },
@@ -104650,6 +104650,11 @@
    "ar": "المستند يحتوي على ${pr.pages.length} صفحة — لا صفحة ${pg}.",
    "en": "The document has ${pr.pages.length} pages — no page ${pg}.",
    "src": "ui"
+  },
+  "err.2176": {
+   "ar": "لازم تسجيل دخول",
+   "en": "You need to sign in",
+   "src": "error"
   }
  }
 }

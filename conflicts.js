@@ -102,7 +102,7 @@ function noteIfConflict(u, partyCode, where) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'conflicts') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const q = ctx.url && ctx.url.searchParams;
   if (method === 'GET' && p[1] === 'check') {
     const who = q && q.get('user'), party = q && q.get('party');

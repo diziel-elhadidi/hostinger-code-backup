@@ -79,7 +79,7 @@ function allows(userId, perm) { return permsOfUser(userId).includes(perm); }
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'roles') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[2] === 'check') {
     const q = ctx.url && ctx.url.searchParams;
     const userId = Number(q && q.get('user')), perm = clip(q && q.get('perm'), 30);

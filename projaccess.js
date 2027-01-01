@@ -135,7 +135,7 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'projects' || !p[1]) return false;
   const code = decodeURIComponent(p[1]);
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[2] === 'delegates') { send(ctx.res, 200, { rows: list(code, ctx.url && ctx.url.searchParams.get('on')) }); return true; }
   if (method === 'GET' && p[2] === 'access') {
     const who2 = (ctx.url && ctx.url.searchParams.get('user')) || u.username;

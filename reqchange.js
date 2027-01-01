@@ -169,7 +169,7 @@ function pendingCount() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'request-changes') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && !p[1]) {
     if (!READ_ROLES.includes(String(u.role))) throw forbid('طلبات تعديل العملاء للتشغيل والمبيعات والإدارة');
     return send(ctx.res, 200, { rows: rows({ status: (ctx.url && ctx.url.searchParams.get('status')) || null }), pending: pendingCount() }), true;

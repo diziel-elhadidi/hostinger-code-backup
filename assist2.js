@@ -294,7 +294,7 @@ async function route(ctx) {
   if (!p || p[0] !== 'assist') return false;
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const forbid = (m) => Object.assign(new Error(m), { status: 403 });
-  if (!u) throw Object.assign(new Error('لازم تسجيل دخول'), { status: 401 });
+  if (!u) throw Object.assign(new Error('يجب تسجيل الدخول'), { status: 401 });
   x.api = api;
   if (++_n % 50 === 0) prune();
   const sub = String(p[1] || '');

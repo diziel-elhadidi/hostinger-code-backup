@@ -27,7 +27,7 @@ const INDEX = [{
 async function route({ req, res, p, method, u, send, forbid }) {
   if (p[0] !== 'reviews') return false;
   const staff = !!(u && ['portal', 'driver', 'applicant', 'agent'].indexOf(String(u.role)) < 0);
-  if (!staff) throw forbid('المراجعات للستاف بس');
+  if (!staff) throw forbid('المراجعات للموظفين فقط');
   if (method !== 'GET') throw forbid('غير مسموح');
   if (!p[1]) return send(res, 200, { items: INDEX }), true;
   const it = INDEX.filter(function (x) { return x.slug === p[1]; })[0];

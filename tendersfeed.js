@@ -218,7 +218,7 @@ function reject(id, b, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'tenders-feed') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('طابور المناقصات للمبيعات والإدارة والتشغيل');
   if (method === 'GET' && p[1] === 'summary') { send(ctx.res, 200, summary()); return true; }
   if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: rows({ status: q && q.get('status') }) }); return true; }

@@ -108,7 +108,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'prices') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const staff = STAFF.includes(u.role);
   if (method === 'GET' && p[2] === 'report') { if (!staff) throw forbid('تقرير القوايم للموظف'); send(ctx.res, 200, report()); return true; }
   if (method === 'GET' && p[2] === 'resolve') {

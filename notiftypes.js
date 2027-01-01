@@ -93,7 +93,7 @@ function audit() {
 async function route(ctx) {
   const { res, p, method, u, send, forbid, nf, url } = ctx;
   if (p[0] !== 'notiftypes') return false;
-  if (!u) throw forbid('لازم تسجيل دخول');
+  if (!u) throw forbid('يجب تسجيل الدخول');
   if (!['admin', 'executive', 'data', 'operations'].includes(u.role)) throw forbid('قايمة أنواع الإشعارات للإدارة والتشغيل');
   if (p[1] === 'list' && method === 'GET') return send(res, 200, list({ days: url.searchParams.get('days') })), true;
   if (p[1] === 'audit' && method === 'GET') return send(res, 200, audit()), true;

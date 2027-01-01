@@ -857,7 +857,7 @@ async function route(ctx) {
     const boss = ['admin', 'executive'].includes(u.role) || !!u.lead;
     if (!boss) throw forbid('اعتماد المستندات للإدارة ومدير القسم');
     const b = await readBody(req); const dec = String(b.decision || '').trim();
-    if (!REVIEW_STATES.includes(dec)) throw bad('الحالة لازم تكون: ' + REVIEW_STATES.join(' / '));
+    if (!REVIEW_STATES.includes(dec)) throw bad('الحالة يجب أن تكون: ' + REVIEW_STATES.join(' / '));
     const note = String(b.note || '').trim().slice(0, 300);
     if (dec === 'مرفوض' && note.length < 5) throw bad('اكتب سبب الرفض (٥ أحرف على الأقل)');
     D.db.prepare('UPDATE documents SET review=?, review_by=?, review_at=?, review_note=?, updated_at=? WHERE id=?')

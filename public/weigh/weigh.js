@@ -41,7 +41,7 @@
   /* ---------------- boot ---------------- */
   async function boot() {
     try { S.me = await api('whoami'); }
-    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, 'محتاج تسجيل دخول. ' + ((e && e.message) || ''))); return; }
+    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, 'يتطلب تسجيل الدخول. ' + ((e && e.message) || ''))); return; }
     whoEl.replaceChildren(h('span', { class: 'chip' }, S.me.name || S.me.username || ''), h('span', { class: 'chip soft' }, S.me.role_name || S.me.role || ''));
     const code = (location.hash.match(/^#\/t\/(.+)$/) || [])[1];
     if (code) return renderTicket(decodeURIComponent(code));

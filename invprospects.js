@@ -69,5 +69,5 @@ async function route(ctx) {
   if (method === 'POST') { const b = await readBody(ctx.req, 8192); send(ctx.res, 200, create(b, u)); return true; }
   return false;
 }
-function forbidLogin() { const e = new Error('محتاج تسجيل دخول'); e.status = 403; return e; }
+function forbidLogin() { const e = new Error('يتطلب تسجيل الدخول'); e.status = 403; return e; }
 module.exports = { ensure, list, rowOf, create, setStage, route, STAGES };

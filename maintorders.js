@@ -247,7 +247,7 @@ function report(q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'maint-orders') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): صاحب العربية (الدور في الشيت: مالك) بيقرا أوامر عربيته ويفتح أمر عليها.
   //   تحريك الأمر واعتماد تكلفته يفضل للتشغيل والحسابات — الاعتماد المالي مش بيتفتح للطرف.
   const side = PS.isSideAccount(u);

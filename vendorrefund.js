@@ -95,7 +95,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'refunds') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'POST' && p[2] === 'reverse') { send(ctx.res, 200, reverseEntry(await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[2] === 'refund') { send(ctx.res, 200, refundCash(await readBody(ctx.req), u)); return true; }
   if (method === 'GET' && !p[2]) { if (!STAFF.includes(u.role)) throw forbid('تقرير الاستردادات والعكوس للإدارة والمحاسب'); send(ctx.res, 200, report()); return true; }
