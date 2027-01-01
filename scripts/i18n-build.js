@@ -216,6 +216,17 @@ function main() {
         bad = 1;
       }
     } catch (e) { console.error('حارس النصوص الملزوقة مشتغلش: ' + (e && e.message)); bad = 1; }
+    // I18N-SERVER-STRINGS (١ يناير ٢٠٢٧): نصوص compute.js/meta.js الظاهرة — أي نص عربي جديد
+    // مالوش ترجمة في القاموس بيوقع البناء (شاشة عربية سليمة وإنجليزي فيها عربي خام).
+    try {
+      const SV = require('./i18n-server-strings');
+      const sv = SV.check();
+      if (!sv.ok) {
+        console.error('نصوص عربية جديدة في compute.js/meta.js بلا ترجمة: ' + sv.fresh.length);
+        for (const h of sv.fresh.slice(0, 10)) console.error('  ' + h.file + ':' + h.line + '  ' + String(h.text).slice(0, 110));
+        bad = 1;
+      }
+    } catch (e) { console.error('حارس نصوص السيرفر مشتغلش: ' + (e && e.message)); bad = 1; }
     const catConf = conflicts.filter((c) => c.scope === 'catalog');
     if (catConf.length) {
       console.error('تعارض في الكتالوج: ' + catConf.length + ' نص عربي بترجمتين — أولها ' + catConf[0].id + ' / ' + catConf[0].dup_id);
