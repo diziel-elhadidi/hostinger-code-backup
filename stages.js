@@ -11,7 +11,11 @@ const DRIVER_LABELS = { 7: 'وصلت إلى موقع التحميل', 8: 'تم �
 const DRIVER_STAGES = [7, 8, 9, 10, 12, 13];         // ست نقرات للسائق في الرحلة (قرار محمد 66413233 + WP-09)
 const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 10, 13: 12, 14: 13, 15: 14 };   // WP-09: «في الطريق» (١١) علامة داخلية للمكتب — وصول السائق للتسليم (١٢) يتطلب التحرك (١٠) لا ١١ (كان السائق يُقفل فلا يستطيع تسجيل الوصول)
 const OFFICE = ['admin', 'executive', 'operations'];
-const OFFICE_STAGES = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15];   // STAGE-3-OFFICE-UNWRITABLE + STAGE-14-NO-WRITER (٣٠ ديسمبر): ٣ و١٤ بقوا قابلين للتسجيل من المكتب — بشرط في officeStageGate، مش زرار حر   // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب) — WP-09: + العهدة (٩) والانتهاء (١٥) · 2026-12-22: + التحرك للتسليم (١٠) — بوابة العهدة في الشاشة بتبعت ١٠ والسيرفر كان بيرفضها «مرحلة غير صالحة»
+// OFFICE-CAN-RECORD-8-13 (١ يناير ٢٠٢٧، قرار محمد عبر main): المكتب يسجّل «تم التحميل» (٨) و«التسليم» (١٣)
+// كمسار بديل لما السواق يتعطّل — بشرط سبب مكتوب ≥٥ حروف، وسطر تدقيق، وعلامة «المكتب» على الحدث.
+// بوابة السواق زي ما هي؛ المكتب بديل عند التعطل مش بديل دائم.
+const OFFICE_STAGES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const OFFICE_ALT_STAGES = [8, 13];   // المراحل اللي المكتب بيسجلها بدل السواق — سبب مكتوب إجباري   // STAGE-3-OFFICE-UNWRITABLE + STAGE-14-NO-WRITER (٣٠ ديسمبر): ٣ و١٤ بقوا قابلين للتسجيل من المكتب — بشرط في officeStageGate، مش زرار حر   // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب) — WP-09: + العهدة (٩) والانتهاء (١٥) · 2026-12-22: + التحرك للتسليم (١٠) — بوابة العهدة في الشاشة بتبعت ١٠ والسيرفر كان بيرفضها «مرحلة غير صالحة»
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
 const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 15 };   // الحالة ← أقل مرحلة مقابلة (الـfallback) — WP-09 (TRIP-15): «مقفلة مالياً» تظهر «انتهاء» (١٥) لا «تم التسليم» (١٣)
 const OFFLINE_MS = 3600e3;
@@ -361,6 +365,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // (server.js:776) — مسار المراحل كان بيعدي من غيرها. نفس الحارس المشترك، مش نسخة تانية.
     if (st === 8) require('./paygate').guard(o.code, u, b);
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
+    // OFFICE-CAN-RECORD-8-13: المرحلتين دول أصلهما مسار السواق — تسجيلهم من المكتب لازم يبقى مبرَّر ومكتوب.
+    if (OFFICE_ALT_STAGES.includes(st) && why.length < 5) throw bad('تسجيل «' + NAMES[st] + '» من المكتب بدل السواق لازم سبب مكتوب (٥ حروف على الأقل) — السبب بيتسجل في التدقيق مع اسمك.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     // STAGE-NO-BACKFILL (٣١ ديسمبر ٢٠٢٦، أمر main): نقلة قديمة اتبنت قبل سجل المراحل، فمرحلتها السابقة
     // مش موجودة — والرفض «لازم X تتسجل الأول» كان بيمنع أي تسجيل عليها للأبد. التسجيل بأثر رجعي بقى
@@ -381,13 +387,18 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
     const to = STATUS_OF[st];   // 2026-12-22: ١٠ (تحرك للتسليم) بتحرّك حالة النقلة لـ«في الطريق» زي مسار السواق — من غيرها النقلة تفضل «تم التحميل» والسواق ما يقدرش يسجّل «وصلت للتسليم» (١٢)
     D.tx(() => {
-      rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null, approx: _bf ? 1 : 0, source: _bf ? 'backfill' : undefined });
+      // OFFICE-CAN-RECORD-8-13: الحدث بيتسجل بعلامة «المكتب» بدل دور المستخدم — أي حد يشوف السجل
+      // يعرف إن المرحلة اتسجلت من المكتب مش من السواق (الدور الحقيقي في سطر التدقيق تحت).
+      const _altRole = OFFICE_ALT_STAGES.includes(st) ? 'المكتب' : u.role;
+      rec(o.code, st, { user: u.username, role: _altRole, event_at: at, reason: why || null, approx: _bf ? 1 : 0, source: _bf ? 'backfill' : undefined });
       if (to) D.update('operations', o.code, { status: to }, u.username);
       if (odo != null && (st === NUM.AT_LOAD || st === NUM.UNLOAD)) {
         D.update('operations', o.code, st === NUM.AT_LOAD ? { odo_start: odo } : { odo_end: odo }, u.username);
         if (st === NUM.UNLOAD) require('./odo').settle(o.code);
       }
     }); D.bump();
+    // OFFICE-CAN-RECORD-8-13: سطر تدقيق لكل تسجيل من المكتب لمرحلة أصلها للسواق — مين · إمتى · السبب · المرحلة · النقلة.
+    if (OFFICE_ALT_STAGES.includes(st)) { try { D.audit(u.username, 'stage_recorded_by_office', 'operations', o.code, { stage: st, name: NAMES[st], reason: why, role: u.role, at: at }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'stages.js:office-alt-audit' }); } catch (e2) { } } }
     if (_bf) { try { D.db.prepare(`INSERT INTO action_log(at,username,role,surface,action,entity,entity_id,item_code,before_json,after_json,detail,ok)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(D.now(), u.username, u.role || null, 'api', 'stage_backfill', 'operations', o.code, String(st), null,
         JSON.stringify({ stage: st, name: NAMES[st], event_at: at, approx: 1 }), JSON.stringify({ reason: why }), 1); } catch (e) { try { D.audit(u.username, 'stage_backfill', 'operations', o.code, { stage: st, event_at: at, reason: why }); } catch (e2) {} } }
