@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94419,
+   "ui": 94437,
    "enum": 1
   },
   "counts": {
-   "total": 20085,
+   "total": 20103,
    "error": 2099,
-   "ui": 17568,
+   "ui": 17586,
    "enum": 181
   }
  },
@@ -100581,6 +100581,96 @@
   "ui.94418": {
    "ar": "المسافة {km} كم · زمن تقديري للشاحنة ~{h} ساعة",
    "en": "Distance {km} km · estimated truck time ~{h} h",
+   "src": "ui"
+  },
+  "ui.94419": {
+   "ar": "الجدارة الائتمانية الحالية: {n} جنيه",
+   "en": "Current credit limit: EGP {n}",
+   "src": "ui"
+  },
+  "ui.94420": {
+   "ar": "مدة السداد: {n} يوم",
+   "en": "Payment term: {n} days",
+   "src": "ui"
+  },
+  "ui.94421": {
+   "ar": "الإقرار ساري — موقّع في {d} على حد {n} جنيه و{m} يوم",
+   "en": "Acknowledgement valid — signed on {d} for a limit of EGP {n} and {m} days",
+   "src": "ui"
+  },
+  "ui.94422": {
+   "ar": "الدعوات والربط ({n})",
+   "en": "Invitations and links ({n})",
+   "src": "ui"
+  },
+  "ui.94423": {
+   "ar": "عربياتي وتعيين الوكيل ({n})",
+   "en": "My trucks and agent assignment ({n})",
+   "src": "ui"
+  },
+  "ui.94424": {
+   "ar": "طلب تغيير الوكيل ({n})",
+   "en": "Agent change requests ({n})",
+   "src": "ui"
+  },
+  "ui.94425": {
+   "ar": "نسبة الوكيل على رحلاتك ({n})",
+   "en": "The agent share on your trips ({n})",
+   "src": "ui"
+  },
+  "ui.94426": {
+   "ar": "شاحنة {plate}",
+   "en": "Truck {plate}",
+   "src": "ui"
+  },
+  "ui.94427": {
+   "ar": "أهلًا ⁨{name}⁩، عندك {n} على الطريق الآن.",
+   "en": "Hello ⁨{name}⁩, you have {n} on the road now.",
+   "src": "ui"
+  },
+  "ui.94428": {
+   "ar": "أهلًا ⁨{name}⁩، لا توجد رحلات جارية الآن.",
+   "en": "Hello ⁨{name}⁩, no trips are running right now.",
+   "src": "ui"
+  },
+  "ui.94429": {
+   "ar": "عندك {n} على الطريق الآن.",
+   "en": "You have {n} on the road now.",
+   "src": "ui"
+  },
+  "ui.94430": {
+   "ar": "طلباتي ({n})",
+   "en": "My requests ({n})",
+   "src": "ui"
+  },
+  "ui.94431": {
+   "ar": "وصلك عروض أسعار على {n} طلبات.",
+   "en": "You received price offers on {n} requests.",
+   "src": "ui"
+  },
+  "ui.94432": {
+   "ar": "فيه {n} طلبات عروض أسعار مستنية ردّك.",
+   "en": "{n} quote requests are waiting for your reply.",
+   "src": "ui"
+  },
+  "ui.94433": {
+   "ar": "فيه {n} رحلات مستنية موافقتك على السيارة.",
+   "en": "{n} trips are waiting for your truck approval.",
+   "src": "ui"
+  },
+  "ui.94434": {
+   "ar": "عرض المزيد ({n} فاضل)",
+   "en": "Show more ({n} remaining)",
+   "src": "ui"
+  },
+  "ui.94435": {
+   "ar": "آخر تحديث {t}",
+   "en": "Last update {t}",
+   "src": "ui"
+  },
+  "ui.94436": {
+   "ar": "{n} على الخريطة. اضغط على الشاحنة للتفاصيل.",
+   "en": "{n} on the map. Tap the truck for details.",
    "src": "ui"
   }
  }
