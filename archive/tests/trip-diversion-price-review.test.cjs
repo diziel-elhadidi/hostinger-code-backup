@@ -4,7 +4,7 @@
 //   أو تترفض وتتقفل، والفرق (سعر ومسافة) ظاهر للمراجع.
 //   node test/trip-diversion-price-review.test.cjs
 const { DatabaseSync } = require('node:sqlite');
-const { create, REVIEW } = require('../diversions.js');
+const { create, REVIEW } = require('../../archive/diversions.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, name, extra) => { if (cond) { pass++; console.log('✓ ' + name); } else { fail++; console.log('✗ ' + name + (extra ? ' — ' + extra : '')); } };

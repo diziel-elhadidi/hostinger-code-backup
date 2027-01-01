@@ -5,7 +5,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const EN = fs.readFileSync(path.join(ROOT, 'public', 'i18n-en.js'), 'utf8');
-const TF = fs.readFileSync(path.join(ROOT, 'termsfilter.js'), 'utf8');
+const TF = fs.readFileSync(path.join(ROOT, 'archive', 'termsfilter.js'), 'utf8');   // ٢ يناير ٢٠٢٧: اتأرشف
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 const m = EN.match(/"terms\.liability_cap":"([^"]*)"/);

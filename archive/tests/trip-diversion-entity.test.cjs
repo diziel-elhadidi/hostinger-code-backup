@@ -3,7 +3,7 @@
 // وامتى، وبيحدّث المسافة، وبيحوّل النقلة لـ«مراجعة سعر».
 //   node test/trip-diversion-entity.test.cjs
 const { DatabaseSync } = require('node:sqlite');
-const { create, SOURCE, REVIEW } = require('../diversions.js');
+const { create, SOURCE, REVIEW } = require('../../archive/diversions.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, name, extra) => { if (cond) { pass++; console.log('✓ ' + name); } else { fail++; console.log('✗ ' + name + (extra ? ' — ' + extra : '')); } };

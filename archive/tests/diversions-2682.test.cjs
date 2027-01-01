@@ -5,7 +5,7 @@
 //   العميل على السعر الجديد).
 //   node test/diversions-2682.test.cjs
 const { DatabaseSync } = require('node:sqlite');
-const { create } = require('../diversions.js');
+const { create } = require('../../archive/diversions.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, name, extra) => {

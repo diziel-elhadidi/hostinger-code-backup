@@ -333,18 +333,6 @@
       "calls": 0
     },
     {
-      "file": "roadmap.js",
-      "name": "addNewItem",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "roadmap.js",
-      "name": "moveStage",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "s14plates.js",
       "name": "isViolation",
       "guardFile": false,
@@ -371,12 +359,6 @@
     {
       "file": "states.js",
       "name": "nextOf",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
-      "file": "tripproblems.js",
-      "name": "notifyIssue",
       "guardFile": false,
       "calls": 0
     },

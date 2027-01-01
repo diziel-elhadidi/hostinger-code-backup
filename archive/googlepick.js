@@ -1,7 +1,7 @@
 'use strict';
 // 2026-12-13 (قرار المالك): اختيار حساب الموظف في دخول جوجل — بدليل قاطع فقط، والغموض يبقى مرفوضًا.
 // حساب واحد بالإيميل → هو. وأكثر من واحد → الحساب الذي يطابق google_sub الخاص به التوكن، وإن لم يطابق أي حساب أو طابق أكثر من واحد → رفض.
-const D = require('./db');
+const D = require('../db');
 function pick(rows, sub, opts) {
   const em = String((opts && opts.email) || '');
   if (rows.length === 1) return { u: rows[0] };

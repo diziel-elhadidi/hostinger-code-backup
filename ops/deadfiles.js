@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const SKIP_DIRS = new Set(['node_modules', '.git', 'test', 'public', 'data', 'incoming', 'backups-protected', 'backups-archive', 'uploads', 'files', 'scripts', 'tools', 'app-private', 'docs']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'test', 'public', 'data', 'incoming', 'backups-protected', 'backups-archive', 'uploads', 'files', 'scripts', 'tools', 'app-private', 'docs', 'archive']);   // archive/: كود مش شغال محفوظ بقرار — مش مرشح حذف ومش جزء من الفحص
 const ENTRY = new Set(['server.js', 'hostinger.js', 'hostinger-test.js', 'procsafe.js', 'meta.js']);
 
 function listJs(dir, rel) {

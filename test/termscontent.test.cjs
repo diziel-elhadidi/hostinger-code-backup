@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const c = require('../termscontent.js');
+const c = require('../archive/termscontent.js');   // ٢ يناير ٢٠٢٧: الوحدة اتأرشفت (منطق خالص بلا أي مسار منتج) — التيست بيفضل يقيسها
 
 const HASH = 'a'.repeat(64);
 

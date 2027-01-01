@@ -218,6 +218,7 @@ const due = (r) => { if (!r) return true; if (!r.enabled) return false; try { if
 let alertDay = '';
 let purgeDay = '';   // PURGE-DRAFTS-WIRED: تنظيف المسودات القديمة — مرة في اليوم
 let retDay = '';
+let driftDay = '';   // SCHEMADRIFT-DAILY: فحص انحراف المخطط — مرة في اليوم (قسم الأمن والـIT)
 let rddDay = '';   // 2026-12-18 (بند 387): اختبار الاسترجاع الشهري — مرة في اليوم كحد أقصى، والشغل الفعلي أول الشهر
 let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل يوم (تاريخ القاهرة)
 let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
@@ -371,6 +372,21 @@ async function tick(src) {
       D.audit('النظام', 'purge_drafts_run', 'offers', null, { count: Number(_n) || 0, older_than_days: 7 });
     }
   } catch (e) { try { D.audit('النظام', 'purge_drafts_error', 'offers', null, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
+  // SCHEMADRIFT-DAILY (٢ يناير ٢٠٢٧): فحص انحراف المخطط اليومي — كان مكتوب في schemadrift.js ومحدش بيشغّله.
+  // قراءة فقط على القاعدة (mode=ro)، والنتيجة سطر في ops-data/schemadrift.log دايمًا، وتدقيق لما يبقى فيه انحراف.
+  // أي خطأ في الفحص نفسه بيتسجل ومش بيوقف الليلي — الفحص أداة رقابة، مش خطوة نسخ احتياطي.
+  try {
+    const _dd = cairo().day;
+    if (driftDay !== _dd) {
+      driftDay = _dd;
+      try {
+        const _dr = require('./schemadrift').check();
+        const _line = new Date().toISOString() + ' total=' + (_dr && _dr.total) + ' ' + String((_dr && _dr.lines && _dr.lines[0]) || '').slice(0, 300) + '\n';
+        try { require('node:fs').appendFileSync(require('node:path').join(D.DATA_DIR, 'schemadrift.log'), _line); } catch (e2) {}
+        if (_dr && _dr.total) D.audit('النظام', 'schemadrift_drift', 'settings', 'schemadrift', { total: _dr.total, sample: (_dr.lines || []).slice(0, 6) });
+      } catch (e3) { try { require('node:fs').appendFileSync(require('node:path').join(D.DATA_DIR, 'schemadrift.log'), new Date().toISOString() + ' ERROR ' + String(e3 && e3.message || e3).slice(0, 200) + '\n'); } catch (e4) {} }
+    }
+  } catch (e) { }
   try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-19 (مراجعة أمنية — بند ٢٦): شيلنا تشغيل سكريبت من برة الريبو (private-backups-diziel/tools/retention.js) — أي حد يكتب في المسار ده كان بياخد تنفيذ كود بصلاحية التطبيق كل يوم
   // UJ-PLAN-8/9 (2026-12-20): خطط النقل المتكررة — تنبيه قبل الموعد + توليد نسخة الموعد اللي فات.
   // الإشعار بيروح على notify.js الموجود (مفيش نظام تنبيه تاني)، مرة واحدة في اليوم بتاريخ القاهرة.
