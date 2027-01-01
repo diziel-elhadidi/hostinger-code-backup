@@ -58,6 +58,14 @@ async function route(ctx) {
     send(ctx.res, 200, VC.upsert(Object.assign({}, b || {}, { party: row.code }), u));
     return true;
   }
+  // UJ-VENDOR-11 (١ يناير ٢٠٢٧): المزود بيشوف إثبات تنفيذ الخدمة بتاعه هو (قراءة بس).
+  if (what === 'purchase-proof' && p[3] && method === 'GET') {
+    const _r = D.db.prepare('SELECT * FROM vendor_purchase_requests WHERE id=?').get(Number(p[3]));
+    if (!_r || String(_r.party).toUpperCase() !== String(row.code).toUpperCase()) throw nf('مفيش إثبات للطلب ده');
+    if (!_r.proof) throw nf('مفيش إثبات للطلب ده');
+    _log('vendor_purchase_requests');
+    require('./extras').sendStored(ctx.res, ctx.url, _r.proof, _r.proof_name || _r.proof, nf); return true;
+  }
   if (method !== 'GET') throw forbid('المساحة دي للقراءة بس — التعديل من مساحة الموظف');
 
   if (what === 'me') { _log('party'); send(ctx.res, 200, summary(row)); return true; }
