@@ -100,8 +100,31 @@ const pick = (re, val) => run(`(() => {
 
   calls.length = 0;
   ok(pick(/نوع الشاحنة/, 'ديل (غير مسعّر)'), '١٧) اختيار «ديل (غير مسعّر)»');
-  // ملاحظة: إثبات «مفيش عرض سعر» على بلوك السعر محتاج خطوة السداد متفتوحة (بتحتاج تعبئة الخطوات
-  //   اللي قبلها) — البوابة موجودة في مسار الإرسال وفي مسار السعر، وإثباتها السلوكي في الجلسة الجاية.
+  // ---- بلوك السعر (خطوة ٤): «ديل» ⇒ رسالة «غير متسعّر» ومفيش طلب سعر · و«تريلا» ⇒ بيحاول يسأل ----
+  const bootPrice = async (type) => {
+    const d = new JSDOM(html, { url: 'https://x.test/#/client', runScripts: 'outside-only', pretendToBeVisual: true });
+    const w2 = d.window; const cl = [];
+    w2.fetch = async (u, o) => { cl.push([String(u), o && o.body]); return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ projects: [] }), text: async () => '{}' }; };
+    w2.matchMedia = () => ({ matches: false, media: '', addEventListener() { }, removeEventListener() { }, addListener() { }, removeListener() { } });
+    w2.scrollTo = () => { }; w2.alert = () => { }; w2.print = () => { };
+    const c2 = d.getInternalVMContext(); vm.runInContext(SRC, c2, { filename: 'app.js' });
+    const r2 = (c) => vm.runInContext(c, c2);
+    await r2(`(async () => {
+      PORTAL.home = { lists: { truck_type_allowed: ${JSON.stringify(SERVER_LIST)}, truck_types: ['جامبو', 'تريلا'], truck_type_specs: {}, payment_methods: ['نقدي'], calc_units: ['طن'], transport_types: [] }, places: [] };
+      PORTAL.projects = []; PORTAL.reqDraft = { step: 4, cargo: [], w: { truck_type: ${JSON.stringify(type)} }, tf: {} }; PORTAL.reqResume = true;
+      await requestForm();
+    })()`);
+    const pressed = r2(`(() => { const b = [...document.querySelectorAll('button')].find((x) => /تحديث/.test(String(x.textContent || ''))); if (!b) return false; b.click(); return true; })()`);
+    await new Promise((r) => setTimeout(r, 600));
+    const msg = r2(`(() => { const m = [...document.querySelectorAll('div')].map((d) => String(d.textContent || '')).find((t) => t.indexOf('مش متسعّر') >= 0); return m || ''; })()`);
+    return { pressed, msg, calls: cl };
+  };
+  const un = await bootPrice('ديل (غير مسعّر)');
+  ok(un.pressed, '٢١) زر تحديث السعر موجود في خطوة ٤ ومضغوط');
+  ok(un.msg.indexOf(UNPRICED_MSG) >= 0, '٢٢) اختيار «ديل» ⇒ رسالة «النوع ده مش متسعّر، اختار نوع تاني أو كلّمنا»', un.msg.slice(0, 200));
+  ok(!un.calls.some((c) => /pricing\/quote/.test(c[0])), '٢٣) مفيش طلب سعر اتبعت لنوع مش متسعّر', un.calls.map((c) => c[0]));
+  const pr = await bootPrice('تريلا');
+  ok(pr.calls.some((c) => /pricing\/quote/.test(c[0])) || pr.msg.indexOf('مش متسعّر') < 0, '٢٤) الضابط الموجب: «تريلا» مش بيدّعي إنه غير متسعّر', pr.msg.slice(0, 120));
   console.log('\nTRIP-VS-TRUCK-SPLIT: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
 })();

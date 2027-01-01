@@ -14249,6 +14249,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const loadHint = async () => {
     priceHint = null; priceMsg.textContent = 'نجهّز السعر الاسترشادي…'; paintPrice();
+    // DAYCAB-VISIBLE-UNPRICED: مفيش عرض سعر لنوع مش متسعّر — ولا صفر ولا رسالة مبهمة.
+    if (/^ديل/.test(String((vehP && vehP.value) || domV('truck_type', w.truck_type) || '').replace(/\s*\(غير مسعّر\)\s*$/, '').trim())) {
+      priceMsg.textContent = 'النوع ده مش متسعّر، اختار نوع تاني أو كلّمنا'; paintPrice(); return; }
+
     // PRICE-HINT-REFRESH (١ يناير ٢٠٢٧): القراءة من الـDOM بالاسم (زي domVal) — الحقول المرئية بتتبني من جديد،
     //   فالمتغيّر المقفول عليه بيفضل فاضي والسعر مايظهرش رغم إن الأماكن والحمولة مكتوبين.
     const _dv = (nm, el) => { try { const q = document.querySelectorAll('[name="' + nm + '"]'); const last = q.length ? q[q.length - 1] : null; if (last && last.value) return String(last.value); } catch (e) { } return String((el && el.value) || ''); };
@@ -14270,9 +14274,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (!(tv > 0)) { const _u0 = String((unitSel && unitSel.value) || '—');
       priceMsg.textContent = trf('الحمولة مش مقروءة (الوحدة: {u} · القيمة: {v}) — بنسأل السيرفر برضه…', { u: _u0, v: String(domV('weightIn', weightIn) || domV('tons', tons) || 'فاضية') }); }
     try {
-      // DAYCAB-VISIBLE-UNPRICED: مفيش عرض سعر لنوع مش متسعّر — ولا صفر ولا رسالة مبهمة.
-      if (/^ديل/.test(String((vehP && vehP.value) || domV('truck_type', w.truck_type) || '').replace(/\s*\(غير مسعّر\)\s*$/, '').trim())) {
-        priceMsg.textContent = 'النوع ده مش متسعّر، اختار نوع تاني أو كلّمنا'; paintPrice(); return; }
       let choices = {};
       try { const op = await api('pricing/options'); const nm = (x) => tr(String(x || '')).trim(); const ask = (op.asks || []).find(a => (a.options || []).some(o => nm(o) === nm(domV('truck_type', w.truck_type)))); if (ask) choices[ask.id] = ask.options.findIndex(o => nm(o) === nm(domV('truck_type', w.truck_type))); } catch (e) {}
       try { await loadRoad(); } catch (e) {}
