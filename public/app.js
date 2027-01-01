@@ -14203,16 +14203,19 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // WIZ-TRUCK-TYPE-KEEP (٢٩ ديسمبر ٢٠٢٦): كان بيمسح نوع الشاحنة لو نوع النقل فاضي — والمعالج بيتفتح من
   // «طلب نقل جديد» بـPORTAL.reqType فاضي، فأي اختيار لنوع الشاحنة كان بيتمسح في نفس اللحظة (الزر يفضل placeholder
   // والفحص يقول «محلي/دولي ونوع الشاحنة»). المسح بقى للنوع التلقائي بس لما مفيش نوع نقل أصلاً ومفيش prefType.
-  const syncScope = () => { tempP.style.display = (scopeP.value === 'دولي') ? '' : 'none'; if (!scopeP.value && !prefType) vehP.value = ''; };
+  // TRUCK-TYPE-SILENT-DROP (١ يناير ٢٠٢٧): كان بيمسح نوع الشاحنة لو النطاق لسه مش متحدد — فالعميل يختار
+  //   من الشيت ويشوف اختياره، والقيمة تتمسح في نفس اللحظة. الترتيب بقى إرشاد مش شرط خفي: القيمة بتتحفظ دايماً.
+  const syncScope = () => { tempP.style.display = (scopeP.value === 'دولي') ? '' : 'none'; };
   // WIZ-TRUCK-TYPE-KEEP: اختيار نوع النقل بيتحفظ في PORTAL.reqType عشان ما يضيعش لو الفورم اتبنى تاني
-  scopeP.addEventListener('change', () => { try { if (typeof PORTAL !== 'undefined' && PORTAL) PORTAL.reqType = String(scopeP.value || ''); } catch (e) { } vehP.value = ''; tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
+  scopeP.addEventListener('change', () => { try { if (typeof PORTAL !== 'undefined' && PORTAL) PORTAL.reqType = String(scopeP.value || ''); } catch (e) { } tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });   // TRUCK-TYPE-SILENT-DROP: تغيير النطاق مابيمسحش النوع اللي العميل اختاره
   vehP.addEventListener('change', () => { tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
   tempP.addEventListener('change', () => ttSel.dispatchEvent(new Event('change')));
   Object.defineProperty(ttSel, 'value', {
     // REQ-STEP3-TRUCKTYPE-32 (١ يناير ٢٠٢٧): لما نوع النقل ييجي مُحدَّد مسبقًا (prefType) الشاشة بتعرض
     //   شريحة ثابتة (scopeChip) وscopeP بيتشال من الشكل — ولو قيمته فضلت فاضية الـgetter كان بيرجع ''
     //   فالتحقق يقول «لازم تكمل: محلي/دولي ونوع الشاحنة» والحقل ظاهر مليان. النوع المسبق بقى مصدر بديل.
-    get: () => { const r = String(scopeP.value || '') || String(prefType || ''), s2 = vehP.value; if (!r || !s2) return ''; return (r === 'دولي' && tempP.value) ? r + ' \u203a ' + s2 + ' \u203a ' + tempP.value : r + ' \u203a ' + s2; },
+    // TRUCK-TYPE-SILENT-DROP (١ يناير ٢٠٢٧): النوع المختار قيمة صالحة لوحده — مش مشروط بالنطاق.
+    get: () => { const r = String(scopeP.value || '') || String(prefType || ''), s2 = vehP.value; if (!s2) return ''; if (!r) return String(s2); return (r === 'دولي' && tempP.value) ? r + ' \u203a ' + s2 + ' \u203a ' + tempP.value : r + ' \u203a ' + s2; },
     set: (v) => { const p = String(v || '').split('\u203a').map((x) => x.trim()).filter(Boolean); scopeP.value = p[0] || ''; vehP.value = p[1] || ''; tempP.value = p[2] || ''; syncScope(); }
   });
   syncScope();
