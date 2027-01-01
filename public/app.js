@@ -14278,7 +14278,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const jumboLbl = h('label', {}, 'طول الشاحنة');
   // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-WIZARD-REQUIRED-MISMATCH): الخانة كانت مكتوب عليها «اختياري»
   // والتحقق بيرفضها للأنواع اللي الطول بيفرق فيها (جامبو/تريلا/مبردة). العلامة بقت تتبع نفس شرط needsLen.
-  const syncJumboLbl = () => { try { jumboLbl.textContent = needsLen() ? 'طول الشاحنة *' : 'طول الشاحنة'; } catch (e) {} };
+  // TRUCK-LENGTH-LABEL (١ يناير ٢٠٢٧): الحقل كان بيقول تلات حاجات متضاربة — عنوان بنجمة، واختيار
+  //   مكتوب عليه «اختياري»، والمنع بيقول «مطلوب». العلامة والخانة بقوا من نفس الشرط (needsLen)،
+  //   والعنوان بيمر على tr() فمايبقاش عربي في واجهة إنجليزي.
+  const syncJumboLbl = () => { try {
+    const need = needsLen();
+    jumboLbl.textContent = tr('طول الشاحنة') + (need ? ' *' : '');
+    const ph = jumboSel.options && jumboSel.options[0];
+    if (ph) ph.textContent = need ? tr('— اختار الطول —') : tr('— اختياري —');
+  } catch (e) {} };
   const jumboWrap = h('div', { class: 'field' }, jumboLbl, jumboSel);   // 2026-12-07 (محمد — 74545392): طول الشاحنة حقل عام لكل الأنواع مش للجامبو بس
   const syncJumbo = () => { syncJumboLbl(); };
   vehP.addEventListener('change', syncJumbo); tDescSel.addEventListener('change', syncJumbo);

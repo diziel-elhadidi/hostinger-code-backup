@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94498,
+   "ui": 94499,
    "enum": 1
   },
   "counts": {
-   "total": 20163,
+   "total": 20164,
    "error": 2099,
-   "ui": 17627,
+   "ui": 17628,
    "enum": 181
   }
  },
@@ -100953,6 +100953,11 @@
   "ui.94497": {
    "ar": "لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره. اختيارك هنا طلب للعرض — ديزل بتحدد الشروط الملزمة، والملزم بيظهر لك بعد الإرسال.",
    "en": "You must set it before the request goes to pricing. The recorded schedule for individual clients: 10% deposit · 50% after loading · 40% before unloading — credit terms can change it. Your choice here is a request for an offer — Diziel sets the binding terms, which appear after you send."
+  },
+  "ui.94498": {
+   "ar": "— اختار الطول —",
+   "en": "— Choose the length —",
+   "src": "ui"
   }
  }
 }
