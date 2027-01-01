@@ -39,7 +39,7 @@ function setShares(rows, u) {
   const clean = []; const seen = new Set();
   for (const r of rows) {
     const code = String((r && (r.partner_code || r.code || r.partner)) || '').trim().slice(0, 40);
-    if (!code) throw err('كل صف لازم يكون له كود شريك');
+    if (!code) throw err('يجب أن يكون لكل صف كود شريك');
     if (seen.has(code)) throw err('الشريك ' + code + ' متكرر — حصة واحدة لكل شريك');
     seen.add(code);
     const pct = +((r && r.pct) != null ? r.pct : NaN);

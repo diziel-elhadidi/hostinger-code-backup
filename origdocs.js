@@ -39,7 +39,7 @@ function feeFor(method, S) {
 // مين مسؤول دلوقتي: لازم اسم — والانتقال لازم يكون لمرحلة معروفة
 function validate({ method, ref, holder, state }) {
   if (method != null && METHODS.indexOf(String(method)) < 0) throw err(400, 'يجب أن يكون نوع الشحن واحدًا من: ' + METHODS.join(' · '));
-  if (state != null && STATES.indexOf(String(state)) < 0) throw err(400, 'حالة المستند لازم واحدة من: ' + STATES.join(' · '));
+  if (state != null && STATES.indexOf(String(state)) < 0) throw err(400, 'يجب أن تكون حالة المستند واحدة من: ' + STATES.join(' · '));
   const m = String(method || '');
   if (isPhysical(m) && !String(ref || '').trim()) throw err(400, 'رقم الإرسالية إجباري مع الكوريير أو البريد');
   if (holder != null && String(holder).trim().length < 3) throw err(400, 'اكتب اسم المسؤول عن المستند (٣ حروف على الأقل)');

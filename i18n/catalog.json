@@ -1040,7 +1040,7 @@
    "src": "error"
   },
   "err.0206": {
-   "ar": "وضع السائق لأصحاب الشاحنات بس",
+   "ar": "وضع السائق لأصحاب الشاحنات فقط",
    "en": "Driver mode is for truck owners only",
    "src": "error"
   },
@@ -1050,7 +1050,7 @@
    "src": "error"
   },
   "err.0208": {
-   "ar": "وضع السائق لحسابات البوابة بس",
+   "ar": "وضع السائق لحسابات البوابة فقط",
    "en": "Driver mode is for portal accounts only",
    "src": "error"
   },
@@ -1070,7 +1070,7 @@
    "src": "error"
   },
   "err.0212": {
-   "ar": "فتح الطلبات من حساب العميل بس",
+   "ar": "فتح الطلبات من حساب العميل فقط",
    "en": "Opening requests is only from a client account",
    "src": "error"
   },
@@ -1120,7 +1120,7 @@
    "src": "error"
   },
   "err.0222": {
-   "ar": "ملف السواق لأصحاب العربيات بس",
+   "ar": "ملف السائق لأصحاب الشاحنات فقط",
    "en": "The driver file is for truck owners only",
    "src": "error"
   },
@@ -18369,7 +18369,7 @@
    "src": "ui"
   },
   "ui.3236": {
-   "ar": "نسب الملكية لازم مجموعها 100%",
+   "ar": "يجب أن يكون مجموع نسب الملكية 100%",
    "en": "Ownership shares must total 100%",
    "src": "ui"
   },
@@ -34416,7 +34416,7 @@
    "src": "error"
   },
   "err.0623": {
-   "ar": "الرابط لازم يبدأ بـ https://",
+   "ar": "يجب أن يبدأ الرابط بـ https://",
    "en": "The link must start with https://",
    "src": "error"
   },
@@ -36641,7 +36641,7 @@
    "src": "error"
   },
   "err.1080": {
-   "ar": "الدفعات للمحاسبة والإدارة بس",
+   "ar": "الدفعات للمحاسبة والإدارة فقط",
    "en": "Payments are for accounting and management only",
    "src": "error"
   },
@@ -38491,7 +38491,7 @@
    "src": "error"
   },
   "err.1457": {
-   "ar": "تعريف الحقول لازم يبقى قايمة",
+   "ar": "يجب أن يكون تعريف الحقول قائمة",
    "en": "The field definitions must be a list",
    "src": "error"
   },
@@ -39811,7 +39811,7 @@
    "src": "error"
   },
   "err.1721": {
-   "ar": "فيه سائق مسجّل بنفس الموبايل",
+   "ar": "يوجد سائق مسجّل بنفس رقم الموبايل",
    "en": "A driver is already registered with the same mobile number",
    "src": "error"
   },
@@ -47726,7 +47726,7 @@
    "src": "ui"
   },
   "ui.7406": {
-   "ar": "مرونة التعامل مع أكتر من طرف",
+   "ar": "مرونة التعامل مع أكثر من طرف",
    "en": "Flexibility in dealing with more than one party",
    "src": "ui"
   },
@@ -79275,7 +79275,7 @@
    "src": "ui"
   },
   "ui.90237": {
-   "ar": "شغّل التحقق الأول قبل الرفض",
+   "ar": "شغّل التحقق أولًا قبل الرفض",
    "en": "Run the verification before rejecting",
    "src": "ui"
   },
@@ -90259,7 +90259,7 @@
    "src": "ui"
   },
   "ui.92386": {
-   "ar": "حالة المستند لازم واحدة من:",
+   "ar": "يجب أن تكون حالة المستند واحدة من:",
    "en": "The document status must be one of:",
    "src": "ui"
   },
@@ -91082,7 +91082,7 @@
    "en": "The account name is required — the permission is granted to a named person."
   },
   "ui.92568": {
-   "ar": "سبب المنح لازم يكون مكتوب (",
+   "ar": "يجب أن كتابة سبب المنح (",
    "en": "The reason for granting must be written ("
   },
   "ui.92569": {
@@ -91102,7 +91102,7 @@
    "en": "The account name is required."
   },
   "ui.92573": {
-   "ar": "سبب السحب لازم يكون مكتوب (",
+   "ar": "يجب أن كتابة سبب السحب (",
    "en": "The reason for withdrawal must be written ("
   },
   "ui.92574": {
@@ -93363,7 +93363,7 @@
    "src": "ui"
   },
   "ui.93030": {
-   "ar": "كل صف لازم يكون له كود شريك",
+   "ar": "يجب أن يكون لكل صف كود شريك",
    "en": "Every row must have a partner code",
    "src": "ui"
   },
@@ -94053,7 +94053,7 @@
    "src": "ui"
   },
   "ui.93168": {
-   "ar": "اعتماد المستندات للتشغيل بس.",
+   "ar": "اعتماد المستندات للتشغيل فقط.",
    "en": "Approving documents is for operations only.",
    "src": "ui"
   },
@@ -94078,7 +94078,7 @@
    "src": "ui"
   },
   "ui.93173": {
-   "ar": "طابور المستندات للتشغيل بس.",
+   "ar": "طابور المستندات للتشغيل فقط.",
    "en": "The documents queue is for operations only.",
    "src": "ui"
   },
@@ -94323,7 +94323,7 @@
    "src": "ui"
   },
   "ui.93222": {
-   "ar": "لازم تأكد إنك أقررت بما سبق",
+   "ar": "يجب تأكيد الإقرار بما سبق",
    "en": "You must confirm that you acknowledged the above",
    "src": "ui"
   },
@@ -97248,7 +97248,7 @@
    "src": "ui"
   },
   "ui.93807": {
-   "ar": "محتاج اعتماد من مدير الحساب",
+   "ar": "يحتاج اعتمادًا من مدير الحساب",
    "en": "Needs the account manager to approve it",
    "src": "ui"
   },
@@ -98706,7 +98706,7 @@
    "src": "ui"
   },
   "ui.94084": {
-   "ar": "». عدّله بدل ما تضيفه تاني.",
+   "ar": "». عدّله بدلًا من إضافته مرة أخرى.",
    "en": "”. Edit it instead of adding it again.",
    "src": "ui"
   },
@@ -102762,7 +102762,7 @@
    "en": "Item 460: an owner-driver record was opened from the portal — management must verify the driving licence and national ID before any approval (there is no self-approval)"
   },
   "ui.94977": {
-   "ar": "بند 460: محتاج تحقق الإدارة",
+   "ar": "بند 460: يحتاج تحقق الإدارة",
    "en": "Item 460: needs management verification"
   },
   "ui.94978": {

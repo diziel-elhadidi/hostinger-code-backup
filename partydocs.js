@@ -144,7 +144,7 @@ function setKind({ u, id, kind }) {
 // قرار التشغيل: اعتماد أو رفض **بسبب** — والملف يفضل ظاهر لصاحبه
 function decide({ u, id, ok, reason }) {
   const role = String((u && u.role) || '');
-  if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'اعتماد المستندات للتشغيل بس.', 'ROLE_NOT_ALLOWED');
+  if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'اعتماد المستندات للتشغيل فقط.', 'ROLE_NOT_ALLOWED');
   const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(Number(id));
   if (!a) throw err(404, 'المستند غير موجود.', 'NOT_FOUND');
   if (['drivers', 'trucks', 'parties'].indexOf(String(a.entity)) < 0) throw err(400, 'المستند ده مش من مستندات الأطراف.', 'NOT_PARTY_DOC');
@@ -165,7 +165,7 @@ function decide({ u, id, ok, reason }) {
 // طابور التشغيل: كل مستندات الأطراف المستنية اعتماد (أو الكل لو فلتر)
 function queue({ u, review }) {
   const role = String((u && u.role) || '');
-  if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'طابور المستندات للتشغيل بس.', 'ROLE_NOT_ALLOWED');
+  if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'طابور المستندات للتشغيل فقط.', 'ROLE_NOT_ALLOWED');
   const want = String(review || PENDING);
   const rows = D.db.prepare("SELECT id, entity, ref_code, kind, name, review, review_note, created_at, expiry, created_by FROM attachments WHERE entity IN ('drivers','trucks','parties') AND COALESCE(NULLIF(review,''),?) = ? ORDER BY id DESC LIMIT 200").all(PENDING, want);
   const today = D.now().slice(0, 10);
