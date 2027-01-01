@@ -16,14 +16,15 @@ t('٤) الحقول النصية (cargo وغيرها) من الـDOM', /for \(co
 t('٥) truck_type من الـDOM', /domV\("truck_type"/.test(src));
 t('٦) المسودة بتتبعت بالـbody مش فاضي', /requests\/draft', \{ method: 'POST', body: b \}/.test(body));
 t('٧) المسودة ليها مهلة (الزرار مايعلقش)', /_withTimeout\(api\('portal\/requests\/draft'/.test(body) && /draft-timeout/.test(body));
-const closed = body.match(/w\.[a-z_0-9]+\.value/g) || [];
+const reads = (txt) => (txt.match(/w\.[a-z_0-9]+\.value(?!\s*=(?!=))/g) || []);
+const closed = reads(body);   // قراءات بس — الإسناد (w.x.value = …) مش قراءة
 t('٨) مفيش قراءة مقفولة w.X.value في مسار الإرسال (' + closed.length + ')', closed.length === 0);
 // القراءة بالاسم مفيدة بس لو الحقول عندها name — من غيره domV بيرجع للمتغيّر القديم (يعني الإصلاح وهمي)
 t('٩) كل حقل في fld بياخد name = مفتاحه', /const c = .*el\.tagName.*; if \(c && !c\.name\) c\.name = k;/.test(src));
 for (const k of ['from_place', 'to_place', 'cargo']) t('١٠) ' + k + ' عنده name على العنصر', new RegExp("name: '" + k + "'").test(src));
 // المعالج كله: مفيش قراءة مقفولة (الـ٨٦)
 (() => { const a = src.indexOf('const requestForm = async'); const b = a < 0 ? -1 : src.indexOf('\n};', a);
-  const wiz = a < 0 ? '' : src.slice(a, b); const left = (wiz.match(/w\.[a-z_0-9]+\.value/g) || []).length;
+  const wiz = a < 0 ? '' : src.slice(a, b); const left = (wiz.match(/w\.[a-z_0-9]+\.value(?!\s*=(?!=))/g) || []).length;
   t('١١) المعالج كله: مفيش قراءة مقفولة w.X.value (' + left + ')', left === 0); })();
 
 // domV معرّفة جوه requestForm بس — أي استخدام بره = ReferenceError وقت التشغيل (وقع البوابة مرة)
