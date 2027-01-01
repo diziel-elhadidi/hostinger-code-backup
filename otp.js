@@ -115,3 +115,7 @@ module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, bindOf, mask,
     return __paused2fa() ? false : ((__demoGate() && __demoStaff(id)) ? false : enforced(id));
   },   // 2026-12-11 (EX-000020): الإيقاف المؤقت يُحترم على المسار الحقيقي — كان يعدي على twofa.js الذي لا يرى twofa_paused
   info: (id) => { if (__paused2fa()) { const rr = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!rr) return null; return { enabled: !!rr.totp_enabled, class: 'optional', required: false, grace_until: null, enforced: false }; } const r = __TF.info(id); return ((__demoGate() && __demoStaff(id) && r) ? Object.assign({}, r, { required: false, class: 'optional', grace_until: null, enforced: false }) : r); } };
+
+// ROLE-LISTS-EXPORTED (١ يناير ٢٠٢٧): القوايم دي كانت حبيسة جوه الملف — مفيش مصدر واحد
+// للصلاحيات بسببها. تصدير بحت، مفيش سلوك بيتغيّر.
+try { module.exports.PRIV_ROLES = PRIV_ROLES; } catch (e) {}

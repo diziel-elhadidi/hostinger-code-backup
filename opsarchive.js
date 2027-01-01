@@ -171,3 +171,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 }
 
 module.exports = { LABELS, monthsAgo, dateOf, selectDue, csvCell, toCsv, dueRows, runArchive, archivedRows, ensure, route, canRun, canView };
+
+// ROLE-LISTS-EXPORTED (١ يناير ٢٠٢٧): القوايم دي كانت حبيسة جوه الملف — مفيش مصدر واحد
+// للصلاحيات بسببها. تصدير بحت، مفيش سلوك بيتغيّر.
+try { module.exports.ADMIN_ROLES = ADMIN_ROLES; } catch (e) {}

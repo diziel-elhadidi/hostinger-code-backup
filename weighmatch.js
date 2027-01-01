@@ -606,3 +606,7 @@ function start() {
 }
 
 module.exports = { route, start, autoLock, notifyStaleReviews, REVIEW_NOTIFY_MIN, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
+
+// ROLE-LISTS-EXPORTED (١ يناير ٢٠٢٧): القوايم دي كانت حبيسة جوه الملف — مفيش مصدر واحد
+// للصلاحيات بسببها. تصدير بحت، مفيش سلوك بيتغيّر.
+try { module.exports.OPS_ROLES = OPS_ROLES; } catch (e) {}
