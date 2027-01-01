@@ -55,7 +55,9 @@ function mkPortalUser(name, type, uname, phone, perms) {
   const reg = mkPortalUser('مالك من الموقع', 'مالك فرد', 'qa-aqo1-reg', '01000000073', { accounts: true, driver_phone: true, map: true });
   await callR(base, 'POST', '/api/login', { username: reg.uname, password: reg.pw, remember: 1 });
   const regAdd = await callR(base, 'POST', '/api/portal/trucks', { head_plate: 'ق ر م 7109', type: 'تريلا ستارة', tons: '40', brand: 'مان', chassis: 'CH-AQO1-0009', license_owner_name: 'مالك من الموقع' });
-  ok(regAdd.status === 403 && /صلاحية إضافة شاحنات/.test((regAdd.j && regAdd.j.error) || ''), 'من غير منح «الأسطول» صريح: الإضافة مرفوضة برسالة واضحة (partyroles EXPLICIT_GRANT — قرار ٢٢ ديسمبر)', regAdd);
+  // M-162 (محمد ١ يناير): المالك والوكيل ليهم إدارة كاملة للعربيات — قرار ٢٢ ديسمبر (٤٠٣ من غير «الأسطول») اتلغى.
+  // صاحب الحساب بيسجّل عربيته بنفسه (OWNER-SELF-TRUCK): مفيش ٤٠٣ صلاحية؛ الرد هنا ٤٠٠ على بيانات ناقصة بس.
+  ok(regAdd.status !== 403 && !/صلاحية إضافة شاحنات/.test((regAdd.j && regAdd.j.error) || ''), 'مالك من غير منح «الأسطول» مش ممنوع من تسجيل عربيته (M-162)', regAdd);
 
   console.log('== مالك فرد ممنوح «الأسطول»: يدخل ويضيف عربيته من البوابة ==');
   const own = mkPortalUser('محمود مالك تجربة', 'مالك فرد', 'qa-aqo1-owner', '01000000071', { accounts: true, driver_phone: true, map: true, fleet: true });
