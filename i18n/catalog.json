@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94762,
+   "ui": 94776,
    "enum": 1
   },
   "counts": {
-   "total": 20419,
+   "total": 20433,
    "error": 2099,
-   "ui": 17641,
+   "ui": 17655,
    "enum": 181
   }
  },
@@ -101990,6 +101990,76 @@
   "ui.94761": {
    "ar": "التسجيل ماحصلش — جرّب تاني، ولو المشكلة فضلت كلّمنا على الواتساب.",
    "en": "Signup did not go through — try again, and if it keeps failing message us on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.94762": {
+   "ar": "اكتب اسمك — إجباري.",
+   "en": "Enter your name — required.",
+   "src": "ui"
+  },
+  "ui.94763": {
+   "ar": "الاسم قصير — اكتب الاسم كامل (٣ حروف على الأقل).",
+   "en": "Name is too short — enter your full name (at least 3 letters).",
+   "src": "ui"
+  },
+  "ui.94764": {
+   "ar": "اكتب إيميلك — كود التفعيل بيتبعت عليه.",
+   "en": "Enter your email — the activation code is sent to it.",
+   "src": "ui"
+  },
+  "ui.94765": {
+   "ar": "الإيميل مش صحيح — اكتبه بالشكل name@gmail.com.",
+   "en": "Email is not valid — write it like name@gmail.com.",
+   "src": "ui"
+  },
+  "ui.94766": {
+   "ar": "اكتب رقم موبايلك — ده اسم المستخدم اللي هتدخل بيه.",
+   "en": "Enter your mobile number — it is the username you sign in with.",
+   "src": "ui"
+  },
+  "ui.94767": {
+   "ar": "رقم الموبايل لازم ١١ رقم ويبدأ بـ01 — مثال: 01012345678.",
+   "en": "Mobile number must be 11 digits starting with 01 — example: 01012345678.",
+   "src": "ui"
+  },
+  "ui.94768": {
+   "ar": "اكتب كلمة المرور.",
+   "en": "Enter your password.",
+   "src": "ui"
+  },
+  "ui.94769": {
+   "ar": "كلمة المرور {n} حرف على الأقل.",
+   "en": "Password must be at least {n} characters.",
+   "src": "ui"
+  },
+  "ui.94770": {
+   "ar": "أعد كتابة كلمة المرور.",
+   "en": "Type the password again.",
+   "src": "ui"
+  },
+  "ui.94771": {
+   "ar": "كلمتين المرور مش زي بعض.",
+   "en": "The two passwords do not match.",
+   "src": "ui"
+  },
+  "ui.94772": {
+   "ar": "اختار صفتك: شركة أم فرد.",
+   "en": "Choose whether you are a company or an individual.",
+   "src": "ui"
+  },
+  "ui.94773": {
+   "ar": "الرقم القومي لازم ١٤ رقم — اللي اتكتب {n} رقم.",
+   "en": "National ID must be 14 digits — you entered {n}.",
+   "src": "ui"
+  },
+  "ui.94774": {
+   "ar": "اكتب المحافظة والمنطقة التي ستعمل فيها.",
+   "en": "Enter the governorate and area you will work in.",
+   "src": "ui"
+  },
+  "ui.94775": {
+   "ar": "لازم توافق على الشروط والأحكام وسياسة الخصوصية.",
+   "en": "You must agree to the terms and privacy policy.",
    "src": "ui"
   }
  }
