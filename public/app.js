@@ -13896,6 +13896,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const box = el.parentElement; const inp = box && box.querySelector('input,select,textarea');
       if (inp) { inp.style.borderColor = '#b3261e'; inp.style.background = 'rgba(179,38,30,.05)'; inp.dataset.miss = '1'; }
       n++; }
+    // STALE-BLOCKER-MESSAGE: الرسالة القديمة كانت بتفضل بعد ما الحقول تتملا. الحل: لما حقل ناقص يتملا،
+    //   علامته تتشال، ولما ميفضلش ولا حقل ناقص الرسالة تتشال كمان. (مستمع واحد على الجذر)
+    if (root && !root.__staleWatch) { root.__staleWatch = 1;
+      const _stale = (ev) => { const t = ev && ev.target; if (!t || !t.dataset) return;
+        if (t.dataset.miss === '1' && String(t.value || '').trim()) { t.style.borderColor = ''; t.style.background = ''; delete t.dataset.miss;
+          const _b = t.parentElement; const _mk = _b && _b.querySelector('.dz-miss-mark'); if (_mk) _mk.remove(); }
+        if (!root.querySelector('[data-miss="1"]')) { try { if (err && err.textContent) err.textContent = ''; } catch (e) { } } };
+      root.addEventListener('input', _stale, true); root.addEventListener('change', _stale, true); }
     return n; };
   /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (String(el.textContent || '').trim().replace(' *', '') === lb) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
   // UI-131: تاريخ التحميل كان خانة نص «يوم/شهر/سنة» والتسليم منتقي تاريخ — شكلين مختلفين ومفيش مقارنة بينهم في الواجهة.
