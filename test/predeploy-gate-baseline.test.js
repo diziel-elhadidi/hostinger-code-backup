@@ -10,8 +10,12 @@ let fails = 0;
 function ok(cond, msg) { if (cond) { console.log('✓ ' + msg); } else { fails++; console.log('✗ ' + msg); } }
 
 const SHA = '6b4d42c057';
+// ١ يناير ٢٠٢٧ (قرار main): صيغة سطر البيزلاين بقت `<ملف>|<كود سبب>|<دليل>`.
+//   السبب: ٥١ ملف مالي كان أحمر على برود بلا سبب مكتوب، والبوابة كانت بتعدّيه.
+//   الفيكستشر هنا بيولّد السطر بالسبب عشان التيست يقيس القرار مش الصيغة العريانة.
 function baseline(files, sha) {
-  return ['# baseline_sha=' + (sha || SHA), '# ملفات فاشلة على برود'].concat(files).join('\n') + '\n';
+  const lines = files.map((f) => f + '|OLD-DEBT|فشل على برود قبل النشرة — دين قديم');
+  return ['# baseline_sha=' + (sha || SHA), '# ملفات فاشلة على برود'].concat(lines).join('\n') + '\n';
 }
 function logRows(okList, failList, skipList) {
   const out = [];
