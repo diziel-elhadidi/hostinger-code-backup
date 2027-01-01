@@ -237,7 +237,7 @@ function splitOf(o, rvIn) {
     try {
       const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM expenses WHERE operation=? AND status='معتمد' AND trim(COALESCE(bearer,''))='على العميل'").get(String(op.code));
       return Math.round((+(r && r.s) || 0) * 100) / 100;
-    } catch (e) { return 0; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:237' }); return 0; }
   })();
   return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), ownerExpenses: _truckExp, commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase, insurancePct: (r.source === 'trip' ? r.pct.insurance_reserve_pct : undefined) });
 }

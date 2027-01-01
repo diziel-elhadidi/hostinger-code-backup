@@ -569,11 +569,11 @@ function currencyConflict(operation) {
   try {
     const db = require('./db').db;
     let f = null;
-    const opRow = (() => { try { return db.prepare('SELECT offer FROM operations WHERE code=?').get(code) || null; } catch (e) { return null; } })();
-    if (opRow && opRow.offer) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(String(opRow.offer)) || null; } catch (e) { f = null; } }
-    if (!f) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(code) || null; } catch (e) { f = null; } }
+    const opRow = (() => { try { return db.prepare('SELECT offer FROM operations WHERE code=?').get(code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:562' }); return null; } })();
+    if (opRow && opRow.offer) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(String(opRow.offer)) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:563' }); f = null; } }
+    if (!f) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:564' }); f = null; } }
     if (f) { cur = String(f.currency || '').trim(); scur = String(f.s_currency || '').trim(); }
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:566' }); return null; }
   if (!cur || !scur || cur === scur) return null;
   return { currency: cur, s_currency: scur, message: CURRENCY_MISMATCH_MSG + ' (عملة العميل ' + cur + ' · عملة المورد ' + scur + ')', code: 'CURRENCY_MISMATCH' };
 }
