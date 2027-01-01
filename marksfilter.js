@@ -64,7 +64,9 @@ module.exports = function install(D) {
     try { const G = require('./envguard'); return G.forceFilterAllowed(process.env.FORCE_TEST_FILTER, G.envOfCode(__dirname)); } catch (e) { return false; }
   };
   function filterOn() {
-    if (_forceAllowed()) return true;
+    // 2027-01-01 (FILTERON-ASKED-EVERY-CALL): النداء كان **قبل** كاش الـ٥ ثواني، فكان بيستدعي
+    //   require('envguard') + envOfCode على **كل استعلام** — قياس: ٢٩٠٥٩ نداء في computeAll واحدة.
+    //   الكاش بقى الأول؛ نفس السلوك المعلن في التعليق تحت (يُسأل مرة كل ٥ ثوانٍ بدل كل استعلام).
     const now = Date.now();
     if (now - envCache.at < 5000) return envCache.on;
     try { envCache.on = _forceAllowed(); } catch (e) { envCache.on = false; }   // EX-132 (2026-12-12): الفلتر يعمل في بيئة test فقط. على برود (env_name=ops) test_row_marks فيه 9796 صف فكل البيانات والـusers استُبعدوا. ممنوع أن يعمل على برود.

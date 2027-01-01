@@ -1850,6 +1850,24 @@ function gateStatus() {   // عدّاد البوابة: الأرقام التي 
   };
 }
 
+// BOL-BLOCKED-AUDIT-DEDUP (١ يناير ٢٠٢٧، أمر main): كل تِك بيحاول يصدر بول لنفس النقلة، البوابة بترفض،
+//   بيتكتب صف audit، ويعيد المحاولة في التِك اللي بعده — ٢٢٨٠ مسحة = ٥٤٠٥٣٤ صف (٩٥٪ من جدول audit كله،
+//   ~١٦ صف في الثانية)، وكل صف commit بيسقّط كاش compute (٦ ثواني) ⇒ السيرفر يقع تحت أي كتابة.
+//   البصمة: (النقلة + أسباب الرفض مرتبة). نفس البصمة ⇒ **مفيش صف جديد**. أسباب مختلفة ⇒ صف جديد.
+//   وسقف زمني: نفس الأسباب بتتسجل مرة كل ٥ دقايق للنقلة كحد أقصى (نبضة، مش ١٦ صف في الثانية).
+const _blockedSeen = new Map();          // opCode -> { fp, at }
+const BLOCKED_MIN_GAP_MS = 5 * 60 * 1000;
+function _blockedShouldLog(opCode, reasons) {
+  const code = String(opCode || '');
+  const fp = (reasons || []).slice().sort().join('|');
+  const t = Date.now();
+  const prev = _blockedSeen.get(code);
+  if (prev && prev.fp === fp && (t - prev.at) < BLOCKED_MIN_GAP_MS) return false;
+  if (_blockedSeen.size > 5000) _blockedSeen.clear();
+  _blockedSeen.set(code, { fp, at: t });
+  return true;
+}
+function _resetBlockedSeen() { _blockedSeen.clear(); }
 // bol-auto (قرار محمد ١٠ ديسمبر ٢٠٢٦): البوليصة بتتولد تلقائي من بيانات النقلة.
 // في وضع block: لا إصدار إن كان هناك شرط ناقص. في وضع warn: تخرج، والنقص يُسجَّل في audit.
 function autoIssue(opCode, opts) {
@@ -1869,7 +1887,7 @@ function autoIssue(opCode, opts) {
     const gopts = { lawyer_draft: !tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, trip.code) };
     const reasons = gateReasons(snap, gopts);
     const mode = gateMode();
-    if (reasons.length && mode === 'block') { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1831' });} return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
+    if (reasons.length && mode === 'block') { try { if (_blockedShouldLog(trip.code, reasons)) db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1831' });} return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
     const isTest = require('./db').isTestVal(trip.is_test) || !!process.env.DZOPS_TOKEN;
     const who = opts.username || 'النظام (تلقائي)';
     const source = opts.source === 'auto-backfill' ? 'auto-backfill' : 'auto';
@@ -1883,4 +1901,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { publicLinkAlive, jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { publicLinkAlive, jointSigOk, autoIssue, _blockedShouldLog, _resetBlockedSeen, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};

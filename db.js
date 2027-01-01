@@ -594,11 +594,19 @@ try { _dropSetCache(); } catch (e) {}
 
 // ---------- settings ----------
 // 2026-12-21 (أداء، بند main): الإعدادات كانت تُقرأ من القاعدة وتُحلَّل لكل نداء — ٢٧ ألف نداء في computeAll واحدة (٥.١ ثانية).
-// الكاش مربوط بإصدار البيانات (نفس نافذة getVersion: ثانية واحدة)، وكل نداء بياخد نسخة جديدة (JSON) حتى لا يعدّل مستدعٍ نسخة غيره.
-function getSettings() {
-  const _now = Date.now();
-  if (!_setCache.at || _now - _setCache.at >= 1000) { _setCache.at = _now; try { _setCache.ver = getVersion(); } catch (e) { _setCache.ver = -1; } }
-  if (_setCache.json && _setCache.built === _setCache.ver) return JSON.parse(_setCache.json);
+// الكاش مربوط بإصدار البيانات (نفس نافذة getVersion: ثانية واحدة).
+// 2027-01-01 (CACHE-SETTINGS-PARSE-PER-CALL): الكاش ده كان بيرجّع JSON.parse لكل نداء —
+//   قياس على قاعدة ٦ آلاف سطر دفتر: **٥٨٢٠٦ نداء getSettings في computeAll واحدة = ١٣٩٦ms**
+//   (٣٧% من زمن إعادة البناء)، والنداءات جاية من pricelayer/clientprice سطر بسطر.
+//   الحل: الجسم المحلَّل نفسه بيتخزن ويتقدّم **مجمَّدًا (deep-frozen)** — قراءة بميكروثانية بدل ٢٤ ميكرو.
+//   أي مستدعٍ عايز نسخة يعدّل فيها يستخدم getSettingsCopy() (نفس السلوك القديم بالحرف).
+function _deepFreeze(o) {
+  if (!o || typeof o !== 'object' || Object.isFrozen(o)) return o;
+  try { Object.freeze(o); } catch (e) { return o; }
+  for (const k of Object.keys(o)) { try { _deepFreeze(o[k]); } catch (e) { } }
+  return o;
+}
+function _buildSettings() {
   const out = Object.assign({}, M.DEFAULT_SETTINGS, { lists: JSON.parse(JSON.stringify(M.DEFAULT_LISTS)) });
   for (const r of db.prepare('SELECT k,v FROM settings').all()) { try { out[r.k] = JSON.parse(r.v); } catch { out[r.k] = r.v; } }
   // قوائم جديدة تُضاف في إصدار لاحق تظهر بقيمها الافتراضية حتى لو سبق حفظ القوائم
@@ -611,9 +619,18 @@ function getSettings() {
     const add = def.filter((x) => x && !it.includes(x));
     if (it.length && add.length) out.lists.incident_types = it.concat(add);
   } catch (e) {}
-  _setCache.built = _setCache.ver; _setCache.json = JSON.stringify(out);
   return out;
 }
+function getSettings() {
+  const _now = Date.now();
+  if (!_setCache.at || _now - _setCache.at >= 1000) { _setCache.at = _now; try { _setCache.ver = getVersion(); } catch (e) { _setCache.ver = -1; } }
+  if (_setCache.obj && _setCache.built === _setCache.ver) return _setCache.obj;
+  const out = _deepFreeze(_buildSettings());
+  _setCache.built = _setCache.ver; _setCache.obj = out; _setCache.json = null;
+  return out;
+}
+// نسخة قابلة للتعديل — للكود اللي بيعدّل في الإعدادات بعد قراءتها (نفس سلوك getSettings قبل ٢٠٢٧-٠١-٠١).
+function getSettingsCopy() { return JSON.parse(JSON.stringify(getSettings())); }
 // 2026-12-10: كل كتابة إعداد بتتسجل في audit — اسم المفتاح + القيمة القديمة + الجديدة + الحساب.
 // المفاتيح الحساسة (سر/باسورد/توكن/مفتاح) تُسجَّل «محجوب» بالأطوال فقط، لا القيمة.
 const SECRET_SETTING_RE = /(secret|pass|passwd|token|api_?key|hmac|private|credential|otp|totp|card)/i;
@@ -1606,6 +1623,7 @@ db.prepare = function (sql) {
   return _rawPrep(text);
 };
 module.exports._dropSetCache = _dropSetCache;
+module.exports.getSettingsCopy = getSettingsCopy;
 module.exports.routeUnknown = function () { return Array.from(_routeUnknown).sort(); };
 module.exports.routeTables = function (sql) { return _tablesIn(sql); };
 module.exports.localTables = function () { return Array.from(LOCAL_TABLES).sort(); };

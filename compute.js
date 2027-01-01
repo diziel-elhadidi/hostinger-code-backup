@@ -193,12 +193,20 @@ function creditNoteLedgerRows() {
 }
 // CACHE-REBUILD-COUNTER (١ يناير ٢٠٢٧، طلب main): رقم واحد يقول الكاش بيتبني كام مرة — من غيره
 //   مش بنعرف إن إعادة الحساب بقت كتير إلا بعد ما الأداء يقع. بيظهر في /api/health.
-let _rebuilds = 0, _hits = 0;
-function cacheStats() { return { rebuilds: _rebuilds, hits: _hits, has_cache: !!cache, cache_day: cacheDay || null }; }
+let _rebuilds = 0, _hits = 0, _deferred = 0, _lastBuildAt = 0, _lastBuildMs = 0;
+// CACHE-DEBOUNCE (١ يناير ٢٠٢٧، أمر main): أي كتابة كانت بتسقّط الكاش والبناء ٦ ثواني، ومع ١٦ كتابة/ثانية
+//   (حلقة bol_issue_blocked) كان بيبني كل طلب ⇒ السيرفر يقع. الحد الأدنى بين بناءين: DIZIEL_CACHE_MIN_MS
+//   (افتراضي ٣٠٠٠ms). جوه النافذة بنخدم النسخة القديمة **السليمة** بدل ما نبني تاني، والبناء بيحصل على
+//   أول قراءة بعد النافذة. الرقم ظاهر في /api/health: cache_deferred + cache_last_ms.
+const CACHE_MIN_MS = (() => { const n = Number(process.env.DIZIEL_CACHE_MIN_MS); return Number.isFinite(n) && n >= 0 ? n : 3000; })();
+function cacheStats() { return { rebuilds: _rebuilds, hits: _hits, deferred: _deferred, has_cache: !!cache, cache_day: cacheDay || null, last_ms: Math.round(_lastBuildMs), min_gap_ms: CACHE_MIN_MS, last_at: _lastBuildAt || null }; }
 function computeAll(opts) {
+  const _t0 = process.hrtime.bigint();
   const v = D.getVersion(), day = todayISO();
   const sc = (opts && opts.scope) || null;
   if (!sc && cache && cacheV === v && cacheDay === day) { _hits++; return cache; }
+  // نسخة قديمة سليمة + جوه نافذة الـdebounce ⇒ بنخدمها (مش بنبني) — البناء بعد النافذة
+  if (!sc && cache && cacheDay === day && (Date.now() - _lastBuildAt) < CACHE_MIN_MS) { _deferred++; _hits++; return cache; }
   if (!sc) _rebuilds++;
   const S = D.getSettings(); const today = day;
   const R = sc ? _scopeLoad(sc) : (() => { const o = {}; for (const e of Object.keys(M.entities)) o[e] = D.allRows(e); return o; })();
@@ -856,7 +864,7 @@ function computeAll(opts) {
   const out = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
   try { require('./rating').fill(out, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
   // الموديل المنطّق مش بيتحط في كاش الموديل الكامل — عشان نداء عادي بعده ما ياخدش موديل ناقص
-  if (!sc) { cache = out; cacheV = v; cacheDay = day; }
+  if (!sc) { cache = out; cacheV = v; cacheDay = day; _lastBuildAt = Date.now(); _lastBuildMs = Number(process.hrtime.bigint() - _t0) / 1e6; }
   else { out.scoped = true; out.scope = { entity: sc.entity || 'operations', limit: sc.limit || 50, offset: sc.offset || 0, where: sc.where || {} }; }
   return out;
 }
