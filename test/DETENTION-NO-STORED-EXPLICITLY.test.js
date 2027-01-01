@@ -38,7 +38,8 @@ const call = (method, url, tok, body) => new Promise((resolve) => {
   try { server.emit('request', req, res); } catch (e) { resolve({ status: 0, body: 'THROW ' + e.message }); }
 });
 const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; } };
-const row = (code) => D.db.prepare('SELECT code,det_on,det_declared,det_free_load,det_free_unload FROM offers WHERE code=?').get(code);
+const row = (code) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(code);
+const K = require('../compute');
 
 const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000, price_accepted: true, tons: 3 };
 
@@ -82,6 +83,19 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ب�
   const o4 = C4 ? row(C4) : {};
   ok(r4.status === 200 && o4.det_declared === 'لا', '٤) قرار صريح من غير det_on ⇒ «لا» متخزنة', { s: r4.status, e: j4 && j4.error, d: o4.det_declared });
   ok(o4.det_on == null, '٤) وdet_on فاضلة NULL (مفيش عطلة بتتحسب)', o4.det_on);
+
+  // (٥) العميل عدّل الطلب لـ«لا» ⇒ القرار يتسجل وdet_on تتفضّى ⇒ صفر غرامة عطلة (أمر main ١ يناير ٢٠٢٧)
+  D.db.prepare('UPDATE offers SET det_rate=200, det_free_load=1, det_free_unload=1 WHERE code=?').run(C3);
+  const r5 = await call('PUT', '/api/portal/requests/' + C3, tok, { det_on: 'لا' });
+  const o5 = row(C3);
+  ok(r5.status === 200 && o5.det_declared === 'لا' && o5.det_on == null, '٥) التعديل لـ«لا»: القرار مسجّل وdet_on اتفضّت', { s: r5.status, d: o5.det_declared, on: o5.det_on, e: J(r5) && J(r5).error });
+  ok(K.detHas(o5) === false, '٥) صفر غرامة عطلة بعد «لا» (حتى مع سعر يوم و٥ أيام انتظار مسجّلة)', { has: K.detHas(o5), days: K.detDays(o5, 5, 5) });
+
+  // (٦) والضابط السالب: «نعم» ⇒ العطلة تتحسب
+  const r6 = await call('PUT', '/api/portal/requests/' + C3, tok, { det_on: 'نعم' });
+  const o6 = row(C3);
+  ok(r6.status === 200 && o6.det_declared === 'نعم' && !!o6.det_on, '٦) التعديل لـ«نعم»: العطلة رجعت', { s: r6.status, on: o6.det_on, e: J(r6) && J(r6).error });
+  ok(K.detHas(o6) === true && K.detDays(o6, 5, 5).total > 0, '٦) غرامة العطلة بتتحسب مع «نعم»', { has: K.detHas(o6), days: K.detDays(o6, 5, 5) });
 
   if (fail) { try { console.log('--- api-errors.log ---\n' + fs.readFileSync(path.join(DIR, 'api-errors.log'), 'utf8').trim().split('\n').slice(-4).join('\n')); } catch (e) { console.log('(مفيش لوج)'); } }
   console.log('\n' + pass + ' نجح · ' + fail + ' فشل');

@@ -34,7 +34,9 @@ let cache = null, cacheV = -1, cacheDay = '', cacheBump = null;
 const CU_WAIT = 'بانتظار الاعتماد', CU_NO = 'مرفوضة';
 // ---- العطلات: أيام تعطيل السيارة في التحميل أو التعتيق بعد أيام السماح ----
 const dayTxt = (n) => { n = +n || 0; return n === 0 ? 'بدون سماح' : n === 1 ? 'يوم' : n === 2 ? 'يومين' : n === 0.5 ? 'نصف يوم' : `${n} أيام`; };
-const detHas = (x) => !!x && (!!x.det_on || N(x.det_rate) > 0 || N(x.c_det_rate) > 0 || N(x.det_rate_s) > 0 || N(x.s_det_rate) > 0 || !blank(x.det_free_load) || !blank(x.det_free_unload));
+// DETENTION-NO-STORED-EXPLICITLY (أمر main ١ يناير ٢٠٢٧): «العميل قال مفيش عطلة» ⇒ مفيش غرامة عطلة.
+// القرار الصريح بيقفل بند العطلة حتى لو فيه سعر يوم أو أيام مسجّلة — التحصيل على جواب العميل يبقى غلط.
+const detHas = (x) => !!x && String(x.det_declared || '').trim() !== 'لا' && (!!x.det_on || N(x.det_rate) > 0 || N(x.c_det_rate) > 0 || N(x.det_rate_s) > 0 || N(x.s_det_rate) > 0 || !blank(x.det_free_load) || !blank(x.det_free_unload));
 const detOn = (x) => x.det_on || M.DET_PLACES[0];
 // نص الشرط من غير أسعار: يتعرض لكل الأطراف
 // سماح المورد منفصل عن سماح العميل. الخانة الفاضية = نفس سماح العميل

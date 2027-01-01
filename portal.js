@@ -3218,6 +3218,18 @@ async function route(ctx) {
           if (_rej.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', String(cur.code || ''), { fields: _rej, where: 'portal.request_update' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3040' });} }
           for (const _k of _rej) delete b[_k]; }
         const patch = pick([...PORTAL_FIELDS_EDIT]);
+        // DETENTION-NO-STORED-EXPLICITLY (أمر main ١ يناير ٢٠٢٧): «العميل قال مفيش عطلة والنظام بيحسب غرامة» =
+        // تحصيل غلط، مش قرار مالي. نفس مطبّع الإنشاء بالحرف: «لا» ⇒ القرار يتسجل وdet_on تتفضّى (صفر غرامة)،
+        // «نعم» ⇒ القرار يتسجل والعطلة تتحسب زي الأول.
+        if (patch.det_on != null) { const _d2 = String(patch.det_on).trim(); const _no2 = ['', 'لا', 'لا توجد', '0', 'false', 'off', 'no'], _yes2 = ['نعم', '1', 'true', 'on', 'yes'];
+          if (_no2.includes(_d2)) { delete patch.det_on; patch.det_declared = 'لا'; }
+          else if (_yes2.includes(_d2)) { patch.det_declared = 'نعم'; patch.det_on = 'التحميل والتعتيق'; }
+          else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d2)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.');
+          else { patch.det_declared = 'نعم'; patch.det_on = _d2; } }
+        if (patch.det_declared != null) { const _dd2 = String(patch.det_declared).trim();
+          if (['لا', 'لا توجد', '0', 'false', 'off', 'no'].includes(_dd2)) patch.det_declared = 'لا';
+          else if (['نعم', '1', 'true', 'on', 'yes'].includes(_dd2)) patch.det_declared = 'نعم';
+          else delete patch.det_declared; }
         if (b.note != null && !String(b.notes || '').trim()) patch.notes = String(b.note).trim().slice(0, 500);
         if ('cargo_codes' in patch || 'cargo_type' in patch || 'cargo_type_other' in patch) normalizeCargo(patch, bad);
         if ('parcels' in patch) patch.parcels = jsonText(patch.parcels, 8000);
@@ -3235,6 +3247,10 @@ async function route(ctx) {
         delete patch.credit_kind; delete patch.credit_days; delete patch.installment_count;   // بند 413: شروط الآجل من سجل العميل بس
         const actor = { role: u.role, username: u.username, name: u.name };   // PORTAL-FAKE-SALES-ROLE: رول المستخدم الحقيقي
         const { out } = ctx.prepare('offers', patch, actor, cur, { source: 'تطبيق', allowFields: Object.keys(patch) });
+        // DETENTION-NO-STORED-EXPLICITLY: prepare بيرمي det_declared (مش حقل في meta). و«لا» بتفضّي det_on كمان
+        // عشان مفيش غرامة عطلة تتحسب على جواب العميل.
+        if (patch.det_declared === 'لا') { try { D.db.prepare('UPDATE offers SET det_declared=?, det_on=NULL WHERE code=?').run('لا', cur.code); out.det_declared = 'لا'; out.det_on = null; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:3238' }); } }
+        else if (patch.det_declared === 'نعم') { try { D.db.prepare('UPDATE offers SET det_declared=? WHERE code=?').run('نعم', cur.code); out.det_declared = 'نعم'; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:3239' }); } }
         {   // 2026-12-15: نفس حد الحمولة على التعديل
           const _tt = patch.truck_type != null ? patch.truck_type : cur.truck_type;
           const _tons = patch.tons != null ? patch.tons : cur.tons;
