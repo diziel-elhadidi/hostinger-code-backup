@@ -510,7 +510,17 @@ const clientCargoTypes = (code) => { try { return D.db.prepare('SELECT name FROM
 // CARGO-TYPES-ARABIC-ONLY (2026-12-25): قايمة أنواع البضاعة كانت بتتبعت بالعربي بس (name_ar AS name)، والتطبيق
 // في الوضع الإنجليزي بيرجع للعربي — فالعميل يشوف ٤٦ نوع بصفر حرف لاتيني. بنبعت الاسم الإنجليزي مع كل صف،
 // وكمان قايمة ليبلات {code, ar, en} بالشكل اللي التطبيقات بتقراه (cargo_types_i18n في dz_option).
-const cargoListRows = () => { try { const CT = require('./cargotypes'); return D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all().map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:466' }); return []; } };
+// CARGO-TYPE-46-DUP (١ يناير ٢٠٢٧): «Potatoes» كانت بتظهر مرتين في قايمة البضاعة — صفوف مكررة
+//   في cargo_types (نفس الكود أو نفس الاسم الإنجليزي). صف واحد لكل نوع، والأول بيكسب (ترتيب sort).
+const cargoListRows = () => { try { const CT = require('./cargotypes');
+  const rows = D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all()
+    .map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' }));
+  const seen = new Set(); const out = [];
+  for (const r of rows) { const k = String(r.code || r.name || '').trim().toUpperCase(); const ke = String(r.name_en || '').trim().toLowerCase();
+    if (!k || seen.has('c:' + k) || (ke && seen.has('e:' + ke))) continue;
+    seen.add('c:' + k); if (ke) seen.add('e:' + ke); out.push(r); }
+  return out;
+} catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:466' }); return []; } };
 const cargoListI18n = () => { try { return require('./cargotypes').CANON.map(([code, ar, en]) => ({ code, ar, en })); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:467' }); return []; } };
 // DEF-RADAR-01 (2026-12-25): نبضة موقع السواق بتتحفظ في truck_positions (رادار العمليات — كل ٥ دقايق)،
 // والرادار هنا كان بيقرا device_locs بس. فنبضة جديدة من غير نقلة مفتوحة ما كانتش بتظهر في نتايج الشريك.

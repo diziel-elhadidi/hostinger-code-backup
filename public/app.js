@@ -14988,7 +14988,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (/^(محلي|دولي|دولى|local|international)$/i.test(t)) return "";   // TRUCK-TYPE-FIELD-DEAD-END-53: النطاق مش نوع شاحنة
     return TRUCK_TYPE_ALIAS[t] || t;
   };
+  // SUBMIT-NO-FEEDBACK-58 (١ يناير ٢٠٢٧): مفيش تأكيد بعد ٢٠٠، فالعميل يدوس تاني ⇒ طلبين.
+  //   حارس إرسال واحد: ضغطة أثناء الإرسال بتتجاهل، والزرار بيتقفل، والتأكيد بيوصل بكود الطلب.
+  let _sending = false;
   const send = async () => {
+    if (_sending) return;
     clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
     { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
@@ -15073,6 +15077,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // REQ-NEW-01: لو السيرفر رفض كود المسودة (مسودة اتمسحت/حساب تاني) بنبعت تاني مرة واحدة من غير الكود
     //   بدل ما نقفل الطلب بعد ٦ خطوات. الحارس على السيرفر بيمنع الطلب المطابق المكرر.
     let _sub = null;
+    _sending = true;
+    try { const _sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (_sb) { _sb.disabled = true; _sb.textContent = tr('جاري الإرسال…'); } } catch (e) { }
     try { try { _sub = await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; _sub = await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; }   // REQ-NEW-01: المحاولة التانية كانت بتنجح والكود بيتوه (مش متخزّن) — العميل يشوف «تم» من غير رقم طلب PORTAL.reqDraft = null; closeModal();
       // PENDING-REVIEW-TOAST (١ يناير ٢٠٢٧): الحساب تحت المراجعة كان بياخد «تم» من غير كود ومن غير
       //   سبب لإن الطلب مش هيبان — بقى بيشوف الكود وإنه مستني الاعتماد.
@@ -15080,11 +15086,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       try { PORTAL.lastReqCode = _code || null; } catch (e) { }
       const _pend = !!(PORTAL.home && PORTAL.home.pending_review);
       toast(_code ? (_pend ? trf('طلبك محفوظ ومستني اعتماد حسابك — رقم طلبك {code}', { code: _code }) : trf('تم إرسال الطلب — رقم طلبك {code}', { code: _code })) : (_pend ? 'طلبك محفوظ ومستني اعتماد حسابك' : 'تم إرسال الطلب، وهنرد عليك بعد المراجعة'));
+      _sending = false;   // SUBMIT-NO-FEEDBACK-58: الطلب خلص — الحارس يتفتح للمرة الجاية (المودال بيتقفل بعدها)
       PORTAL.home = null; portalRoute(); }
     // ORDER-SUBMIT-SILENT-NOOP (٣١ ديسمبر ٢٠٢٦، أمر main): الرسالة كانت بتتكتب في عنصر جوه المودال بس.
     // لو المودال اتقفل أو العنصر مش معروض، الخطأ يضيع والمستخدم يشوف ضغطة من غير نتيجة.
     // dzOrderErr بيكتب في العنصر لو معروض، وبيرفع توست بره المودال لو مش معروض.
-    catch (e) { if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    catch (e) { _sending = false; try { const _sb2 = modalEl && modalEl.querySelector('.actions button:last-child'); if (_sb2) { _sb2.disabled = false; _sb2.textContent = tr('ابدأ الطلب'); } } catch (e3) { } if (typeof window !== 'undefined' && window.dzOrderErr) window.dzOrderErr(err, e, { tr, toast }); else err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
   let maxStep = step;
   const toTop = () => { const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
