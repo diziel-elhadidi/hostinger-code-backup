@@ -18,7 +18,7 @@ const mkOffer = () => H.D.insert('offers', { date: '2026-12-26', client: CL, fro
   H.ok('OFFER-BASIS · من غير وحدة + سعر ⇒ ٤٠٠', r0.status === 400 && /حدد وحدة الحساب/.test(String(r0.body)), r0.status + ' ' + String(r0.body).slice(0, 140));
 
   // ٢) وحدات بلا أساس سعر + سعر ⇒ توقف
-  for (const u of ['كيلو', 'متر', 'م3', 'لتر']) {
+  for (const u of ['كيلو', 'متر مكعب', 'متر طولي', 'عدد']) {   // أسماء من قايمة meta.js:108 — «متر/م3/لتر» مش في القايمة فالسيرفر بيرفضها من التحقق قبل بوابة الأساس
     const r = await put({ price: 1000, unit: u });
     H.ok('OFFER-BASIS · الوحدة «' + u + '» مع سعر ⇒ ٤٠٠', r.status === 400 && /مالهاش أساس سعر/.test(String(r.body)), r.status + ' ' + String(r.body).slice(0, 140));
   }
@@ -34,7 +34,7 @@ const mkOffer = () => H.D.insert('offers', { date: '2026-12-26', client: CL, fro
   H.ok('OFFER-BASIS · من غير سعر ⇒ بيعدّي', r1.status === 200, r1.status + ' ' + String(r1.body).slice(0, 140));
 
   // ٥) القايمة والأساس من الإعدادات: كيلو أساسه للطن ⇒ بيعدّي وبيرجع السعر × الطن
-  H.D.setSetting('price_units', { 'طن': 'للطن', 'بالتة': 'للبالتة', 'عربية': 'للنقلة', 'كيلو': 'للطن', 'متر': null, 'م3': null, 'لتر': null });
+  H.D.setSetting('price_units', { 'طن': 'للطن', 'بالتة': 'للبالتة', 'عربية': 'للنقلة', 'كيلو': 'للطن', 'متر مكعب': null, 'متر طولي': null, 'عدد': null });
   const r5 = await put({ price: 1000, unit: 'كيلو' });
   H.ok('OFFER-BASIS · بعد ما الإعداد خلّى «كيلو» للطن ⇒ بيعدّي', r5.status === 200, r5.status + ' ' + String(r5.body).slice(0, 140));
   const PL2 = require('../pricelayer');
