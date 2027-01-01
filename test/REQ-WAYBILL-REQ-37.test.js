@@ -18,12 +18,17 @@ const src = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 // ١) stepMissing بيقرا الفحوص التلاتة مش واحد
 const iStep = src.indexOf('const stepMissing = (n) =>');
 ok(iStep > 0, 'stepMissing موجودة');
-const stepLine = iStep > 0 ? src.slice(iStep, src.indexOf('\n', iStep)) : '';
-ok(/validate\(1\)/.test(stepLine) && /validate\(2\)/.test(stepLine) && /validate\(4\)/.test(stepLine),
-  'stepMissing بتقرا validate(1) وvalidate(2) وvalidate(4)', stepLine.slice(0, 120));
+// ١ يناير ٢٠٢٧: الدالة بقى جوّاها تعليقات قبل جسمها، فنافذة السطر الواحد بقت تقرا تعليق بس.
+//   النافذة اتوسّعت ٩٠٠ حرف — نفس الشرط السلوكي (التلات فحوص بتتقرا).
+const stepLine = iStep > 0 ? src.slice(iStep, iStep + 900) : '';
+// ١ يناير ٢٠٢٧: الشكل اتغيّر — validate(1) صريحة، وvalidate(2) بتتضاف لخطوة ٣، وخطوة ٤ بقت
+//   من dzReqStep.step4Missing. الشرط السلوكي زي ما هو: التلات خطوات بتتحاسب في مكانها.
+ok(/validate\(1\)/.test(stepLine) && /validate\(2\)/.test(stepLine) && /(validate\(4\)|step4Missing)/.test(stepLine),
+  'stepMissing بتقرا فحوص ١ و٢ و٤', stepLine.slice(0, 160));
 
 // ٢) «البوليصة: إزاي تتسلم؟» بتتولد في الفحص (validate 2) لما الأوراق مطلوبة
-const iV2 = src.indexOf('if (papersReq() && !w.unload_papers.value)');
+// ١ يناير ٢٠٢٧: القراءة بقت من الشاشة الحية (domV) مش من المتغيّر المقفول عليه.
+const iV2 = src.search(/if \(papersReq\(\) && !(domV\('unload_papers', w\.unload_papers\)|w\.unload_papers\.value)\)/);
 ok(iV2 > 0, 'فحص «البوليصة: إزاي تتسلم؟» موجود');
 ok(iV2 > 0 && /البوليصة/.test(src.slice(iV2, iV2 + 120)), 'الفحص بيرفع ليبل البوليصة');
 
