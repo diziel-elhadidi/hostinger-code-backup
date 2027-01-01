@@ -3300,13 +3300,24 @@ const ntfTxt = () => NTF.unread > 99 ? '99+' : String(NTF.unread || '');
 function ntfBadge() { for (const el of document.querySelectorAll('.ntf-n')) { el.textContent = ntfTxt(); el.hidden = !NTF.unread; } }
 async function ntfPoll() { if (!S.meta || S.meta.user.must_change || document.hidden) return; try { const r = await fetch('/api/notify/count', { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' }); if (r.ok) { const n = (await r.json()).unread; if (NTF.seen && n > NTF.unread) truckSound(); NTF.seen = true; NTF.unread = n; ntfBadge(); } } catch {} }
 function ntfBell() { return h('button', { class: 'ntf-bell', 'aria-label': 'الإشعارات', title: 'الإشعارات', onclick: ntfOpen }, icon(IC_BELL, 21), h('span', { class: 'ntf-n', hidden: !NTF.unread }, ntfTxt())); }
-async function pushSub() { if (!pushSupported()) return null; try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch { return null; } }
+// CONSOLE-SIGNOUT-DEAD (١ يناير ٢٠٢٧): `navigator.serviceWorker.ready` مابتحلّش **أبدًا** لو مفيش Service Worker
+//   مسجّل على المتصفح — فأي `await` عليها بعلّق السطر اللي بعده للأبد. ده كان بيوقف زر «خروج» قبل ما يبعت
+//   طلب /api/logout أصلًا: صفر طلبات شبكة والجلسة فاضلة شغالة على السيرفر. السقف هنا بيحمي كل المستدعين.
+const SW_READY_MS = 800;
+async function swReady() {
+  if (!pushSupported()) return null;
+  let tid = 0;
+  try { return await Promise.race([navigator.serviceWorker.ready, new Promise((r) => { tid = setTimeout(() => r(null), SW_READY_MS); })]); }
+  catch { return null; }
+  finally { clearTimeout(tid); }   // مفيش تايمر سايب شغال بعد ما الـpromise تحل
+}
+async function pushSub() { if (!pushSupported()) return null; try { const reg = await swReady(); if (!reg) return null; return await reg.pushManager.getSubscription(); } catch { return null; } }
 // الجهاز اللي وافق على الإشعارات قبل كده بيتربط بالمستخدم الحالي أول ما يدخل
 async function pushSync() { if (!pushSupported() || Notification.permission !== 'granted') return; const sub = await pushSub(); if (sub) api('notify/subscribe', { method: 'POST', body: sub.toJSON() }).catch(() => {}); }
 async function pushEnable(key) {
   if (!pushSupported()) { toast('هذا الجهاز أو المتصفح لا يدعم إشعارات الموبايل', true); return false; }
   const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('الإشعارات مغلقة. افتحها من إعدادات المتصفح لهذا الموقع وحاول مرة أخرى.', true); return false; }
-  try { if (!key) key = (await api('notify')).push_key; const reg = await navigator.serviceWorker.ready; const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
+  try { if (!key) key = (await api('notify')).push_key; const reg = await swReady(); if (!reg) { toast('الإشعارات مش جاهزة على المتصفح ده — جرّب تحديث الصفحة.', true); return false; } const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
     await api('notify/subscribe', { method: 'POST', body: sub.toJSON() }); toast('تم تفعيل إشعارات الموبايل على هذا الجهاز'); return true; } catch (e) { toast(trf('تعذر تفعيل الإشعارات: {err}', { err: (e.message || e) }), true); return false; }
 }
 async function pushDisable() { const sub = await pushSub(); if (!sub) return; try { await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); toast('تم إيقاف إشعارات الموبايل على هذا الجهاز'); } catch (e) { fail(e); } }
@@ -11630,7 +11641,16 @@ function forcePw() {
     h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الجديدة (16 حرفًا على الأقل)'), n), h('div', { class: 'field' }, h('label', {}, 'أعد كتابة كلمة المرور الجديدة'), n2), err,
     h('button', { class: 'btn', onclick: go }, 'حفظ ودخول'), h('button', { class: 'btn ghost', style: 'margin-top:8px;width:100%', onclick: logout }, 'خروج'))));
 }
-async function logout() { if (DRV.sharing) drvStop(true); try { const sub = await pushSub(); if (sub) await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); } catch (e) { console.warn('notify/unsubscribe failed:', (e && e.message) || e); } NTF.unread = 0; try { await api('logout', { method: 'POST' }); } catch {} S.meta = null; S.tmpPw = null; DRV.home = null; for (const t of [trkTimer, PORTAL.timer, DRV.timer, APPL.timer]) clearInterval(t); S.after = null; PORTAL.home = null; if (location.hash) history.replaceState(null, '', location.pathname); showEntry(); }
+async function logout() {
+  if (DRV.sharing) drvStop(true);
+  // CONSOLE-SIGNOUT-DEAD (١ يناير ٢٠٢٧): الخروج أهم من أي تنظيف — طلب /api/logout بيتقدّم على كل حاجة،
+  //   ومايتعلّقش بالإشعارات ولا بأي await تاني. قبل كده كان `await pushSub()` قبله، فلو مفيش Service Worker
+  //   مسجّل الطلب عمره ما بيتبعت: الزرار بيبان ميت والجلسة فاضلة شغالة على السيرفر.
+  try { await api('logout', { method: 'POST' }); } catch {}
+  // تنظيف اشتراك الإشعارات بعد ما الجلسة اتقفلت — من غير انتظار، عشان الشاشة ترجع للدخول فورًا.
+  //   `sub.unsubscribe()` على الجهاز نفسه مش محتاج جلسة، والسيرفر بيشيل الصف الميت أول إرسال (notify.js:358).
+  (async () => { try { const sub = await pushSub(); if (!sub) return; try { await api('notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); } catch (e) {} await sub.unsubscribe(); } catch (e) {} })();
+  NTF.unread = 0; S.meta = null; S.tmpPw = null; DRV.home = null; for (const t of [trkTimer, PORTAL.timer, DRV.timer, APPL.timer]) clearInterval(t); S.after = null; PORTAL.home = null; if (location.hash) history.replaceState(null, '', location.pathname); showEntry(); }
 
 // ---------- بوابة الأطراف (عميل / مورد / مالك / بروكر) ----------
 const PORTAL = { home: null, timer: null, filter: 'all', q: '' };
