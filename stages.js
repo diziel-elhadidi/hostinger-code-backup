@@ -287,7 +287,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!has(o.code, NUM.ACCEPT)) rec(o.code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
     ensureAssigned(o.code);
     if (has(o.code, st)) return send(res, 200, { ok: true, dup: true, stages: view(o.code) }), true;
-    if (!has(o.code, PREV[st])) throw bad(`لازم تسجّل «${NAMES[PREV[st]]}» الأول.`);
+    if (!has(o.code, PREV[st])) throw bad(`يجب تسجيل «${NAMES[PREV[st]]}» الأول.`);
     // 045(1): بوابة ترتيب المراحل — نفس المصدر لمسار السواق ومسار المكتب (كانت متشالة من الدمج)
     { const _g = require('./stageguard').check(o.code, st, { mode: 'driver' }); if (!_g.ok) { const _e = bad(_g.why); _e.extra = Object.assign({ code: o.code }, _g.extra || {}); throw _e; } }
     // WP-13: التحرك للتسليم (١٠) يمر ببوابة العهدة — خمسة شروط من مصدر واحد مع مسار السائق
@@ -447,7 +447,7 @@ function gateOf(code, st, u) {
   };
   if (has(o.code, st)) add('already', 'المرحلة مش مسجّلة قبل كده', false, 'هذه المرحلة مسجلة بالفعل.');
   else {
-    if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st])) add('prev', 'المرحلة السابقة مسجّلة', false, `لازم «${NAMES[PREV[st]]}» تتسجل الأول.`);
+    if (st !== NUM.ASSIGN && st > 2 && PREV[st] && !has(o.code, PREV[st])) add('prev', 'المرحلة السابقة مسجّلة', false, `يجب «${NAMES[PREV[st]]}» تتسجل الأول.`);
     else add('prev', 'المرحلة السابقة مسجّلة', true);
     if (st === NUM.ACCEPT || st === NUM.COLLECT) run('office', 'شرط المرحلة', () => { const m = officeStageGate(st, o, {}, u); if (m) throw new Error(m); return true; });
     if (st === NUM.MOVE_LOAD) { run('movegate', 'بوابة التحرك للتحميل', () => moveGate(o.code, null, u, {})); run('paymove', 'العربون قبل التحرك', () => require('./paygate').guardMove(o.code, u, {})); }

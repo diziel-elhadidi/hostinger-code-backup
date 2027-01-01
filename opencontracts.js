@@ -248,7 +248,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const price = Number(b.price);
     if (!Number.isFinite(price) || price <= 0) throw bad('السعر يجب أن يكون رقم أكبر من صفر');
     const from_date = clip(b.from_date, 10) || require('./dzday').today();
-    if (!isDate(from_date)) throw bad('تاريخ سريان السعر لازم يكون YYYY-MM-DD');
+    if (!isDate(from_date)) throw bad('تاريخ سريان السعر يجب أن يكون YYYY-MM-DD');
     const now = new Date().toISOString();
     const ist = testFlag(b);   // 2026-12-15
     const ins = D.db.prepare('INSERT INTO open_contract_rates (contract,from_place,to_place,truck_type,unit,price,from_date,notes,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')

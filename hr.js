@@ -260,7 +260,7 @@ async function route(ctx) {
     if (!paySet(u)) throw forbid('تعديل الراتب للإدارة ومدير الحسابات');
     try { require('./finpermit').check(u, 'payments'); } catch (e2) { if (e2 && e2.status) throw forbid(e2.message || 'FIN_DENIED'); throw e2; }   // 2026-12-11 (قرار Main): تعديل الراتب يمشي على طبقة التصاريح
     const e = need(empRow(p[2])); const cur = payOf(e.code); const v = Object.assign({}, cur);
-    if ('salary' in body) { const x = num(body.salary); if (!(x >= 0)) throw bad('الراتب الأساسي: اكتب رقم (صفر أو أكتر)'); v.salary = x; }
+    if ('salary' in body) { const x = num(body.salary); if (!(x >= 0)) throw bad('الراتب الأساسي: اكتب رقم (صفر أو أكثر)'); v.salary = x; }
     if ('allowance' in body) { const x = num(body.allowance); if (!(x >= 0)) throw bad('البدل: اكتب رقم (صفر أو أكتر)'); v.allowance = x; }   // UJ-HR-4
     if ('comm_basis' in body) { if (!COMM.includes(body.comm_basis)) throw bad('طريقة العمولة غير صحيحة'); v.comm_basis = body.comm_basis; }
     if ('comm_pct' in body) { const x = num(body.comm_pct || 0); if (!(x >= 0 && x <= 1)) throw bad('نسبة العمولة بين 0 و 100%'); v.comm_pct = x; }

@@ -143,7 +143,7 @@ function pending() {
 // رفض الناقص: طرف مش معتمد بس، وبإدارة/تنفيذي بس. الطرف المعتمد مايتلمسش من هنا.
 function reject(code, b, u) {
   assertOpen();
-  if (!REJECT.includes(u.role)) throw forbid('رفض طرف من التحقق للإدارة والتنفيذي بس');
+  if (!REJECT.includes(u.role)) throw forbid('رفض طرف من التحقق للإدارة والتنفيذي فقط');
   const p = party(code); if (!p) throw nf('الطرف غير موجود');
   if (String(p.approval || '') === 'معتمد') throw err('الطرف ' + code + ' معتمد — ماينفعش يترفض من شاشة التحقق. استخدم مسار تعليق/إيقاف الطرف.');
   const why = clip(b && b.reason, 300); if (!why) throw err('اكتب سبب الرفض');

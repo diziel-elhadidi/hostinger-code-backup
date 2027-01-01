@@ -319,7 +319,7 @@ async function route(ctx) {
     throw forbid('لوحة الأحمال للحساب ده: عرض الأحمال وأخذها بس');
   }
 
-  if (p[1] === 'mine' && !p[2]) throw forbid('مسار «الأحمال بتاعتي» لبوابة المالك بس');
+  if (p[1] === 'mine' && !p[2]) throw forbid('مسار «الأحمال بتاعتي» لبوابة المالك فقط');
   if (!READ.includes(u.role)) throw forbid('لوحة الأحمال للتشغيل والمبيعات والإدارة');
   if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: list({ status: q && q.get('status') }) }); return true; }
   if (method === 'GET' && p[1] === 'claims' && !p[2]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: claims({ status: q && q.get('status'), load: q && q.get('load') }) }); return true; }

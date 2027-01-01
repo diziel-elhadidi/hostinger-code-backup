@@ -121,7 +121,7 @@
     const tolLine = h('div', { class: 'tol' },
       h('div', {}, 'نسبة السماح: ', h('b', {}, (t.tol_pct != null ? t.tol_pct + '٪' : '—')), h('span', { class: 'soft' }, ' (مسموح ' + n2(t.allowed) + ' طن على هذا الوزن)')),
       h('div', {}, 'الفرق: ', h('b', { class: t.out_of_tolerance ? 'b' : 'g' }, n2(t.diff) + ' طن'),
-        t.out_of_tolerance === true ? h('span', { class: 'b' }, ' — خارج السماح، لازم موافقة التشغيل بسبب') : t.out_of_tolerance === false ? h('span', { class: 'g' }, ' — جوّه السماح') : ''));
+        t.out_of_tolerance === true ? h('span', { class: 'b' }, ' — خارج السماح، يجب أن موافقة التشغيل بسبب') : t.out_of_tolerance === false ? h('span', { class: 'g' }, ' — جوّه السماح') : ''));
     main.append(back, head, sides, h('div', { class: 'card' }, tolLine), actions(t), history(t));
     wireActions(t);
   }

@@ -244,7 +244,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
 
     if (p[1] === 'shipments' && method === 'POST' && !p[2]) {
-      const k = kauth('write:shipments'); if (k.side !== 'client') throw new HttpErr(403, 'إنشاء الشحنات لمفاتيح العملاء بس في v1');
+      const k = kauth('write:shipments'); if (k.side !== 'client') throw new HttpErr(403, 'إنشاء الشحنات لمفاتيح العملاء فقط في v1');
       const idem = clip(req.headers['idempotency-key'], 120); if (!idem) throw bad('هيدر Idempotency-Key مطلوب لأي عملية إنشاء.');
       const prev = D.db.prepare('SELECT response FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem);
       if (prev) return done(200, JSON.parse(prev.response), { 'X-Idempotent-Replay': '1' }), true;

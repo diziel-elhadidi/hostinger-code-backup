@@ -1596,7 +1596,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   const bolScopeOk = (row) => { try { const SC = require('./scope'); return !row || !row.op_code || SC.seeCode('operations', row.op_code, u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1556' }); return false; } };
   // BOL-PRINT-CLIENT (٢٩ ديسمبر ٢٠٢٦): مسار الطباعة مسموح للعميل/المورد/السواق — الفرع بتاعه بيتحقق
   //   من ملكية البوليصة (bolScopeOk) قبل أي إخراج. باقي مسارات البوليصة زي ما هي.
-  if (method === 'GET' && p[1] && p[1] !== 'list' && p[2] !== 'print' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
+  if (method === 'GET' && p[1] && p[1] !== 'list' && p[2] !== 'print' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة فقط');
   // UJ-ACC-05: POST /api/bols/<id|bol_no>/payments {side, amount, cur, paid_at, ref, payer, note}
   if (method === 'POST' && p[1] && p[2] === 'payments') {
     if (!u || !PAY_WRITE.includes(u.role)) throw forbid('تسجيل الدفعة من البوليصة للحسابات والإدارة');
@@ -1680,7 +1680,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, out), true;
   }
   if (p[1] === 'gate' && !p[2] && method === 'GET') {   // 2026-12-14 (طلب محمد عبر main): فحص بوابة الإصدار لنقلة — قراءة بس
-    if (!u || !BOL_READ.includes(u.role)) throw forbid('فحص بوابة البوليصة للتشغيل والإدارة بس');
+    if (!u || !BOL_READ.includes(u.role)) throw forbid('فحص بوابة البوليصة للتشغيل والإدارة فقط');
     const opCode = String(new URL(req.url, 'http://x').searchParams.get('op') || '').trim();
     if (!opCode) throw bad('كود النقلة مطلوب');
     const _tripRaw = db.prepare('SELECT * FROM operations WHERE code=?').get(opCode);
@@ -1695,7 +1695,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const prev = listByOp(opCode);
     return send(res, 200, { op_code: opCode, reasons: reasons, conditions: gateConditions(snap, _gopts), printable: reasons.length === 0, gate_mode: gateMode(), bol_no: prev.length ? prev[0].bol_no : null, truck: trip.truck || null, driver: trip.driver || null }), true;
   }
-  if (p[1] === 'gate-status' && method === 'GET') { if (!u || !BOL_READ.includes(u.role)) throw forbid('حالة بوابة البوليصة للتشغيل والإدارة بس'); send(res, 200, gateStatus()); return true; }   // bol-gate-mode: عدّاد البوابة
+  if (p[1] === 'gate-status' && method === 'GET') { if (!u || !BOL_READ.includes(u.role)) throw forbid('حالة بوابة البوليصة للتشغيل والإدارة فقط'); send(res, 200, gateStatus()); return true; }   // bol-gate-mode: عدّاد البوابة
   if (p[1] === 'terms-review' && (method === 'GET' || method === 'POST')) {   // bol-issue-flow: إقرار نموذج الشروط مرة واحدة
     const cur = termsReview();
     if (method === 'GET') { send(res, 200, { approved: !!cur.approved, by: cur.by || null, at: cur.at || null, note: cur.note || null, can_approve: !!(u && BOL_TERMS_ROLES.includes(u.role)) }); return true; }

@@ -197,7 +197,7 @@ async function route(ctx) {
       send(ctx.res, 200, { driver: drv.code, name: drv.name, state: s.state, modules: list }); return true;
     }
     if (method === 'POST' && p[1] && p[2] === 'attempt') { send(ctx.res, 200, attempt(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
-    throw forbid('شاشة التدريب للسواق: وحداته واختباره بس');
+    throw forbid('شاشة التدريب للسواق: وحداته واختباره فقط');
   }
 
   if (!STAFF_READ.includes(u.role)) throw forbid('التدريب للتشغيل والأسطول والإدارة');
