@@ -13189,7 +13189,13 @@ function portalOrder(code) {
   const payNote = (_payReqd && _payConf && _payReqd !== _payConf)
     ? h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:4px' }, tr('انت طلبت') + ': ' + _payReqd) : null;
   const cancelBanner = req.cancelled ? h('div', { class: 'dz-acts', role: 'status', style: 'margin:8px 0;padding:10px 12px;border-radius:10px;background:#FDE2E2;color:#8B1E1E;font-weight:600' },
-    h('div', {}, tr('الطلب ملغي') + (req.cancel_reason ? ' — ' + String(req.cancel_reason).replace(/^العميل ألغى خلال فترة السماح:?\s*/, '') : '')),
+    h('div', {}, (() => {
+      // CANCEL-REASON-NOT-ON-ORDER-PAGE (١ يناير ٢٠٢٧): كنا بنشيل بادئة «العميل ألغى خلال فترة السماح»
+      //   — ولما السبب يكون هو نفس الجملة من غير إضافة، السطر كان يطلع «الطلب ملغي» بلا سبب.
+      const _raw = String(req.cancel_reason || '').trim();
+      const _why = _raw.replace(/^العميل ألغى خلال فترة السماح:?\s*/, '').trim();
+      return tr('الطلب ملغي') + (_why ? ' — ' + _why : (_raw ? ' — ' + _raw : ''));
+    })()),
     req.cancelled_at ? h('div', { class: 'muted', style: 'font-weight:400;font-size:12.5px;margin-top:4px' }, tr('وقت الإلغاء') + ': ' + fmtCairo(req.cancelled_at)) : null) : null;
   const cancelBox = (!req.cancelled && (req.can_cancel || waNo)) ? h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     req.can_cancel
@@ -14715,10 +14721,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     expLine.textContent = trf('مصروف الطريق: {km} كم × {per} {c}/كم = {total} {c} — بيتضاف على السعر لأنه غير شامل.', { km: fmtNum(Math.round(km)), per: fmtNum(per), total: fmtNum(Math.round(km * per)), c: curLabel() });
     expLine.style.display = '';
   };
+  // INSURANCE-SELECTION-LOST (١ يناير ٢٠٢٧): أساس السعر «غير شامل» كان بيصفّر التأمين لـ«غير مؤمن»
+  //   ويخفي الحقل **من غير ما يقول** — فالعميل يختار «مؤمن» ويلاقي المراجعة «Not insured».
+  //   القاعدة نفسها (غير شامل ⇒ مفيش تأمين) ما اتغيّرتش، بس بقت معلنة: الحقل بيتخفي مع سطر بيقول ليه،
+  //   والمراجعة بتقول إن ده بسبب أساس السعر مش اختيار العميل.
+  const insBasisNote = h('small', { class: 'muted dz-ins-note', style: 'display:none;margin-top:4px;font-size:12.5px' },
+    tr('أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح، والطلب بيتسجل «غير مؤمن».'));
   const paintBasis = () => {
     const v = String(basisSel.value || '');
     insWrap.style.display = v === 'غير شامل' ? 'none' : '';
     exclWrap.style.display = v === 'غير شامل' ? '' : 'none';
+    insBasisNote.style.display = v === 'غير شامل' ? 'block' : 'none';
     if (v === 'غير شامل' && w.ins_type) w.ins_type.value = 'غير مؤمن';   // ده إسناد مش قراءة — domV للقراءة بس
     paintExp();
     syncIns();
@@ -14768,7 +14781,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       fld('unload_papers', 'البوليصة: إزاي تتسلم؟ *', unloadPapersSel, false, 'لو «ورقية من العميل»: بنستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «تسليم واتساب» أو «توقيع إلكتروني مجاني»: مفيش ورق ومفيش تكلفة.'),
       papersNote),
     h('div', { class: 'dz-sec-h' }, 'السعر شامل أم غير شامل؟'),
-    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel,
+    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel, insBasisNote,
       h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'شامل = شامل مصروفات الطريق وأي إيصالات، وقد تشمل مصروفات التحميل. غير شامل = كل المصروفات على العميل.')),
     exclWrap,
     specialWrap,
@@ -15102,7 +15115,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
     add('وحدة الحساب', unitSel && unitSel.value);
     add('سعر الوحدة', String((unitPriceIn && unitPriceIn.value) || '').trim() ? (fmtNum(unitPriceIn.value) + '\u00A0' + curLabel()) : '');
-    add('التأمين', w.ins_type && domV('ins_type', w.ins_type)); add('قيمة الشحنة', w.ins_type && domV('ins_type', w.ins_type) === 'مؤمن' ? cvIn.value : '');
+    // INSURANCE-SELECTION-LOST: لو أساس السعر هو اللي شال التأمين، المراجعة تقول كده — مش تبدو كأن العميل اختار.
+    { const _insV = w.ins_type && domV('ins_type', w.ins_type);
+      const _insBasis = String((basisSel && basisSel.value) || '') === 'غير شامل';
+      add('التأمين', _insV ? (_insBasis ? trf('{v} (أساس السعر «غير شامل»)', { v: _insV }) : _insV) : '');
+      add('قيمة الشحنة', _insV === 'مؤمن' ? cvIn.value : ''); }
     add('التصريح', w.permit_req && domV('permit_req', w.permit_req)); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
     add('المستلم', [rcvName.value, rcvPhone.value].filter(Boolean).join(' — '));
     add('ملاحظات', w.notes && domV('notes', w.notes));
@@ -15345,8 +15362,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     reviewPane.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'راجع بياناتك. يمكنك تعديل أي خطوة قبل الإرسال، والباقي يبقى كما هو.'),
       sec(1, REQ_STEPS[0], [['من', domV('from_place', w.from_place)], ['إلى', domV('to_place', w.to_place)], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
       (mis.from || mis.to) ? h('div', { class: 'dz-pinwarn', role: 'alert', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }, MIS_TXT + ' — ' + [mis.from ? 'التحميل (' + mis.from + ' كم)' : '', mis.to ? 'التسليم (' + mis.to + ' كم)' : ''].filter(Boolean).join(' و ') + '. يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.') : '',
-      sec(2, REQ_STEPS[1], [['العدد الكلي', tons.value + ' ' + (domV('calc', w.calc) || '')], ['عدد الشاحنات', trucks.value]]),
-      sec(3, REQ_STEPS[2], [['نوع النقل', domV('truck_type', w.truck_type)], ['وصف الشاحنة', domV('truck_desc2', w.truck_desc2)], ['التوقيت', modeTxt], ['طريقة الدفع', domV('pay_method', w.pay_method)], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && domV('notes', w.notes)]]),
+      // REVIEW-WEIGHT-ROW-MISSING (١ يناير ٢٠٢٧): السطر كان بيقرا `tons.value` خام — فوزن الكيلو يطلع فاضي
+      //   والسطر يختفي. بيقرا الحقل الظاهر حسب الوحدة زي باقي المسار.
+      sec(2, REQ_STEPS[1], [['العدد الكلي', (() => { const _u = String((unitSel && unitSel.value) || ''); const _isT = /طن/.test(_u);
+        const _v = _isT ? domV('tons', tons) : domV('weightIn', weightIn); return (String(_v || '').trim() ? _v + ' ' + (_isT ? 'طن' : _u) : '—'); })()],
+        ['عدد الشاحنات', trucks.value]]),
+      // PAYMENT-REQUESTED-VS-CONFIRMED (١ يناير ٢٠٢٧): المراجعة الظاهرة كانت بتعرض سطر واحد «طريقة الدفع»
+      //   كأنه ملزم. بقى سطرين: مطلوب (اختيار العميل) والمؤكد (اللي السيرفر بيكتبه فعلًا).
+      sec(3, REQ_STEPS[2], [['نوع النقل', domV('truck_type', w.truck_type)], ['وصف الشاحنة', domV('truck_desc2', w.truck_desc2)], ['التوقيت', modeTxt],
+        ['مطلوب', [domV('pay_method', w.pay_method), ptReview()].filter(Boolean).join(' · ')],
+        ['المؤكد', _confirmedPayText() || 'بتأكده الشركة بعد المراجعة'],
+        ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && domV('notes', w.notes)]]),
       termsNode());   // شروط الدفع جوه المراجعة، مش نافذة بعدها
   };
   // FORM-PRESERVED-ON-RENDER (١ يناير ٢٠٢٧): أي إعادة رسم كانت بتبني الحقول من الأول، فقيم الخطوة الحالية
@@ -15492,7 +15518,11 @@ function portalRequests() {
           h('div', { style: 'display:flex;gap:6px' },
             h('button', { class: 'btn sm', onclick: () => { location.hash = '#/order/' + encodeURIComponent(String(c)); } }, tr('كمّل')),
             h('button', { class: 'btn ghost sm', onclick: async (ev) => { const bt = ev.currentTarget; bt.disabled = true;
-              try { await api('portal/requests/' + encodeURIComponent(String(c)), { method: 'DELETE' }); toast(tr('اتمسحت')); PORTAL.home = null; portalRoute(); }
+              // CLEAR-DOESNT-RESET-WIZARD (١ يناير ٢٠٢٧): بعد المسح من السيرفر، الويزارد كان بيرجع نفس المسودة
+              //   من الذاكرة المحلية (PORTAL.reqDraft) لأن الحالة المحلية ما كانتش بتتصفّر مع المسح.
+              try { await api('portal/requests/' + encodeURIComponent(String(c)), { method: 'DELETE' }); toast(tr('اتمسحت'));
+                try { if (PORTAL.reqDraft && String(PORTAL.reqDraft.code || '') === String(c)) PORTAL.reqDraft = null; } catch (e) { }
+                PORTAL.home = null; portalRoute(); }
               catch (er) { bt.disabled = false; toast(tr('تعذر المسح'), true); } } }, tr('امسح'))))));
     })(),
     h('h4', { style: 'margin:8px 0 6px' }, 'نقلة واحدة'),

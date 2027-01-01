@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94567,
+   "ui": 94570,
    "enum": 1
   },
   "counts": {
-   "total": 20230,
+   "total": 20232,
    "error": 2099,
    "ui": 17638,
    "enum": 181
@@ -101232,6 +101232,14 @@
   "ui.94566": {
    "ar": "الوزن ({u})",
    "en": "Weight ({u})"
+  },
+  "ui.94568": {
+   "ar": "أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح، والطلب بيتسجل «غير مؤمن».",
+   "en": "Price basis «not inclusive» ⇒ cargo insurance is unavailable and the request is recorded as «not insured»."
+  },
+  "ui.94569": {
+   "ar": "{v} (أساس السعر «غير شامل»)",
+   "en": "{v} (price basis «not inclusive»)"
   }
  }
 }
