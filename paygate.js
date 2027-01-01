@@ -135,6 +135,7 @@ function required(comp, opCode) {
 //     • الحد موجود ويغطي (الالتزام الحالي + الناقص) ⇒ التحميل يعدي، والسماح بيتسجل في التدقيق.
 //   الالتزام الحالي من credit-gate.evaluate (نفس مصدر شاشة العميل) — مفيش حساب تاني للائتمان هنا.
 // ---------------------------------------------------------------------------
+let _creditMemo = null;
 function creditCover(o, missing) {
   const code = String((o && o.client) || '').trim();
   if (!code) return { ok: false, why: 'NO_CLIENT', limit: 0, missing: r2(missing) };
@@ -145,9 +146,17 @@ function creditCover(o, missing) {
   const limit = num(p.credit_limit);
   const base = { client: code, name: p.name || code, limit: r2(limit), credit_days: num(p.credit_days), missing: r2(missing) };
   if (!(limit > 0)) return Object.assign(base, { ok: false, why: 'NO_LIMIT', open: 0, after: r2(missing) });
-  let ev = null;
-  try { ev = require('./credit-gate').evaluate(code, r2(missing), { payTerms: 'credit' }); }
-  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:creditCover.evaluate' }); ev = null; }
+  // تقييم الائتمان بيكلّف computeAll — البوابة بتتنادى لكل نقلة في شاشات القوايم،
+  //   فالتقييم بيتخزن ٥ ثواني لكل عميل (نفس الالتزام داخل الرندر الواحد، ومفيش قراءة متكررة).
+  const _now = Date.now();
+  if (!_creditMemo || _now - _creditMemo.at > 5000) _creditMemo = { at: _now, by: new Map() };
+  let ev;
+  if (_creditMemo.by.has(code)) ev = _creditMemo.by.get(code);
+  else {
+    try { ev = require('./credit-gate').evaluate(code, 0, { payTerms: 'credit' }); }
+    catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:creditCover.evaluate' }); ev = null; }
+    _creditMemo.by.set(code, ev);
+  }
   // فشل قراءة الالتزام = «مش عارف» ⇒ مقفول (نفس قاعدة PAY-GATE-FAIL-CLOSED)
   if (!ev) return Object.assign(base, { ok: false, why: 'CREDIT_UNKNOWN', open: null, after: null });
   const open = r2(num(ev.open));
@@ -180,6 +189,7 @@ function check(opCode, comp) {
   const creditOk = !!(credit && credit.ok);
   return {
     ok: (missing <= 0.009) || creditOk, why: creditOk ? 'CREDIT_LIMIT' : null,
+    reason: creditOk ? 'CREDIT_LIMIT' : (missing > 0.009 ? 'BALANCE_OPEN' : 'PAID'),
     credit: credit, credit_ok: creditOk, mode: m, cur: K.curOf(o.c_cur),
     required: req, collected: paid.collected, missing,
     own: paid.own, offer_share: paid.share, base,
@@ -238,8 +248,8 @@ function guard(opCode, u, input, comp) {
     return r;
   }
   // UNLOAD-GATE-ON-PAYMENT: وكل رفض بيتسجل — القفل من غير أثر بيبان كعطل.
-  try { D.audit(who, 'load_pay_gate_reject', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, why: r.why, credit: r.credit || null, mode: m }); }
-  catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_reject', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, why: r.why, credit: r.credit || null } }, e); } catch (x) { require('./procsafe').note('swallowed_write', x, { where: 'paygate.js:guard.reject' }); } }
+  try { D.audit(who, 'load_pay_gate_reject', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, reason: r.reason || null, credit: r.credit || null, mode: m }); }
+  catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_reject', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, reason: r.reason || null, credit: r.credit || null } }, e); } catch (x) { require('./procsafe').note('swallowed_write', x, { where: 'paygate.js:guard.reject' }); } }
   const why = String((input && (input.pay_gate_override || input.load_override)) || '').trim().slice(0, 300);
   let boss = false;
   try { boss = require('./scope').moneyBoss(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:205' }); boss = false; }
