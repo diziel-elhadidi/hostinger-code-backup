@@ -73,11 +73,12 @@ function bundle(roots, skip, maxDepth, cap) {
   const arChunks = [...new Set((en.match(/[\u0600-\u06FF][\u0600-\u06FF\s]*/g) || []).map((s) => s.trim()).filter(Boolean))];
   t('١) الشاشة اترسمت بالإنجليزي', en.length > 60, en.slice(0, 140));
   t('٢) مفيش نص واجهة عربي في النسخة الإنجليزية', arChunks.length === 0, arChunks);
+  const plain = en.replace(/[\u00a0\u200e\u200f\u2066-\u2069]/g, ' ');   // مسافات وعَلامات اتجاه مش نص
   t('٣) العنوان Quote requests', /Quote requests/.test(en), en.slice(0, 200));
   t('٣ب) سطر الشرح إنجليزي', /requests your price on new trips/.test(en), en.slice(0, 300));
   t('٣ج) الحالة الفاضية إنجليزي', /No requests are waiting for your reply/.test(en), en.slice(0, 400));
   t('٣د) «عروض أقدم» إنجليزي', /Earlier requests/.test(en), en.slice(0, 420));
-  t('٣ه) سطر العرض فيه السعر والوحدة إنجليزي', /Your price: 15,000 EGP/.test(en) && /20 t/.test(en), en.slice(0, 500));
+  t('٣ه) سطر العرض فيه السعر والوحدة إنجليزي', /Your price: 15,000 EGP/.test(plain) && /20 t/.test(plain), plain.slice(0, 500));
   t('٤) الأرقام لاتينية', !/[٠-٩]/.test(en), en.slice(0, 220));
   // النسخة العربية زي ما هي — نفس الشاشة
   LANG.v = 'ar'; LANG.lang = 'ar'; captured.length = 0;
