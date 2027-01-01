@@ -14643,7 +14643,16 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
   };
-  const stepMissing = (n) => { const all = validate(1); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
+  // REQ-NEW-11 (١ يناير ٢٠٢٧): كانت بتنده validate(1) بس — وفروع validate بتشتغل جوه if (n === X)،
+  //   فحقول خطوة ٤ (أساس السعر) وخطوة ٢ (البوليصة/رد السعر) ماكانوش بيتفحصوا خالص والخطوة بتعدّي فاضية.
+  //   دلوقتي: بوابة خطوة ٤ من reqstep.js + ناقص الخطوة الحالية + ناقص الخطوة ١، كله مفلتر بكلمات الخطوة.
+  const stepMissing = (n) => {
+    const all = validate(n).concat(validate(1));
+    const st4 = (Number(n) === 4) ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && w.unload_papers.value), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) }) : [];
+    const merged = all.concat(st4);
+    const words = STEP_WORDS[n] || [];
+    return merged.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0) || (Number(n) === 4 && st4.indexOf(lbl) >= 0));
+  };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
   const reviewNodes = () => {
     ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
