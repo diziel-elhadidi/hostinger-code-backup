@@ -84,7 +84,7 @@ function page(lang, req) {
   };
   return P.shell({
     lang: L, req: req || { url: '/download' }, title: T.title + ' | Diziel - ديزل', desc: T.desc,
-    css: P.BASE_CSS + '.dlrow{margin-top:14px}.drivernote{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:#f1f6f7;border:1px solid var(--line);line-height:1.7}',
+    css: P.BASE_CSS + '.dlrow{margin-top:14px}.drivernote{margin:0 0 16px;padding:0 12px 0 0;border-inline-start:3px solid var(--line);color:#4b5b61;font-size:13.5px;line-height:1.75}',
     siteLabel: T.site, toggleLabel: T.toggle,
     body: '<h1>' + T.h1 + '</h1><p class="lead">' + T.lead + '</p>'
       // DEF-017 (١ يناير ٢٠٢٧): /driver/ بيحوّل هنا — كان التحويل صامت من غير أي كلام عربي يقول
