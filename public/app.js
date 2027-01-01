@@ -13622,8 +13622,12 @@ function wKg(v) { const n = Number(v); return isFinite(n) ? n : null; }
 function wDisp(v) {
   const n = wKg(v); if (n == null) return null;
   // المخزّن كيلو (15000 = ١٥ طن). بنعرض الوحدة الصح، وبنسيب مكافئ الطن في قوسين لما الرقم يستاهل.
-  if (n >= 1000) return trf('{n} كجم ({t} طن)', { n: fmtNum(n), t: fmtNum(Math.round(n / 10) / 100) });
-  return trf('{n} كجم', { n: fmtNum(n) });
+  // WEIGHT-UNIT-ON-CLIENT (إنجليزي): القالب بيترجم بـtrf، لكن القيمة النهائية كانت بترجع **نص**،
+  //   و`h()` بتترجم أي نص تاني كوحدة كاملة — فالنص المتركّب «15,000 كجم (15 طن)» مابيلاقيش مفتاح
+  //   ويفضل عربي على شاشة إنجليزية. بنرجّع **عقدة نص** جاهزة، فمفيش ترجمة تانية عليها.
+  const _wtxt = (v) => (typeof document !== 'undefined' && document.createTextNode ? document.createTextNode(v) : v);
+  if (n >= 1000) return _wtxt(trf('{n} كجم ({t} طن)', { n: fmtNum(n), t: fmtNum(Math.round(n / 10) / 100) }));
+  return _wtxt(trf('{n} كجم', { n: fmtNum(n) }));
 }
 // PRICE-BASIS-MAX-AGREED-ACTUAL (قرار محمد ٢ يناير ٢٠٢٧): أساس الحساب = الأعلى من المتفق والفعلي.
 // بنعرض أيهما اتخذناه وليه — القيمة بالطن في الحالتين.
@@ -13634,9 +13638,10 @@ function wBasisLine(s) {
     const actualKg = (u != null && u > 0) ? u : l;
     const actual = actualKg == null ? null : (actualKg >= 100 ? Math.round(actualKg / 10) / 100 : actualKg);
     if (agreed == null || actual == null || !(agreed > 0) || !(actual > 0)) return null;
+    const _btxt = (v) => (typeof document !== 'undefined' && document.createTextNode ? document.createTextNode(v) : v);
     return actual > agreed
-      ? trf('الفعلي {a} طن (أعلى من المتفق {b} طن)', { a: fmtNum(actual), b: fmtNum(agreed) })
-      : trf('المتفق {a} طن (أعلى من الفعلي {b} طن)', { a: fmtNum(agreed), b: fmtNum(actual) });
+      ? _btxt(trf('الفعلي {a} طن (أعلى من المتفق {b} طن)', { a: fmtNum(actual), b: fmtNum(agreed) }))
+      : _btxt(trf('المتفق {a} طن (أعلى من الفعلي {b} طن)', { a: fmtNum(agreed), b: fmtNum(actual) }));
   } catch (e) { return null; }
 }
 function closeFacts(c, s, mny) {
