@@ -20579,5 +20579,10 @@ window.I18N_EN={
   "المؤكد:":"Confirmed:",
   "مقدم {}٪":"{}% down payment",
   "مقدم {}%":"{}% down payment",
-  "مقدم {}٪ · ":"{}% down payment · "
+  "مقدم {}٪ · ":"{}% down payment · ",
+  "نوع النقل (محلي / دولي)":"Transport type (domestic / international)",
+  "التصاريح والتفويضات والمصانع":"Permits, authorizations and factories",
+  "مش عارف — ديزل تحدد":"Not sure — Diziel decides",
+  "السعر الاسترشادي محتاج: مكان التحميل · مكان التسليم.":"The indicative price needs: loading place · delivery place.",
+  "الدفع — 14. السداد":"Payment — 14. Settlement"
 };

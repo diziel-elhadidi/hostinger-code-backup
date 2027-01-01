@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 95180,
+   "ui": 95185,
    "enum": 1
   },
   "counts": {
-   "total": 20778,
+   "total": 20783,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -103572,6 +103572,26 @@
   "ui.95179": {
    "ar": "مقدم {}٪ · ",
    "en": "{}% down payment · "
+  },
+  "ui.95180": {
+   "ar": "نوع النقل (محلي / دولي)",
+   "en": "Transport type (domestic / international)"
+  },
+  "ui.95181": {
+   "ar": "التصاريح والتفويضات والمصانع",
+   "en": "Permits, authorizations and factories"
+  },
+  "ui.95182": {
+   "ar": "مش عارف — ديزل تحدد",
+   "en": "Not sure — Diziel decides"
+  },
+  "ui.95183": {
+   "ar": "السعر الاسترشادي محتاج: مكان التحميل · مكان التسليم.",
+   "en": "The indicative price needs: loading place · delivery place."
+  },
+  "ui.95184": {
+   "ar": "الدفع — 14. السداد",
+   "en": "Payment — 14. Settlement"
   }
  }
 }
