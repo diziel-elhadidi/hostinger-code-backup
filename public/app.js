@@ -14715,10 +14715,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     expLine.textContent = trf('مصروف الطريق: {km} كم × {per} {c}/كم = {total} {c} — بيتضاف على السعر لأنه غير شامل.', { km: fmtNum(Math.round(km)), per: fmtNum(per), total: fmtNum(Math.round(km * per)), c: curLabel() });
     expLine.style.display = '';
   };
+  // INSURANCE-SELECTION-LOST (١ يناير ٢٠٢٧): أساس السعر «غير شامل» كان بيصفّر التأمين لـ«غير مؤمن»
+  //   ويخفي الحقل **من غير ما يقول** — فالعميل يختار «مؤمن» ويلاقي المراجعة «Not insured».
+  //   القاعدة نفسها (غير شامل ⇒ مفيش تأمين) ما اتغيّرتش، بس بقت معلنة: الحقل بيتخفي مع سطر بيقول ليه،
+  //   والمراجعة بتقول إن ده بسبب أساس السعر مش اختيار العميل.
+  const insBasisNote = h('small', { class: 'muted dz-ins-note', style: 'display:none;margin-top:4px;font-size:12.5px' },
+    tr('أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح، والطلب بيتسجل «غير مؤمن».'));
   const paintBasis = () => {
     const v = String(basisSel.value || '');
     insWrap.style.display = v === 'غير شامل' ? 'none' : '';
     exclWrap.style.display = v === 'غير شامل' ? '' : 'none';
+    insBasisNote.style.display = v === 'غير شامل' ? 'block' : 'none';
     if (v === 'غير شامل' && w.ins_type) w.ins_type.value = 'غير مؤمن';   // ده إسناد مش قراءة — domV للقراءة بس
     paintExp();
     syncIns();
@@ -14768,7 +14775,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       fld('unload_papers', 'البوليصة: إزاي تتسلم؟ *', unloadPapersSel, false, 'لو «ورقية من العميل»: بنستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «تسليم واتساب» أو «توقيع إلكتروني مجاني»: مفيش ورق ومفيش تكلفة.'),
       papersNote),
     h('div', { class: 'dz-sec-h' }, 'السعر شامل أم غير شامل؟'),
-    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel,
+    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel, insBasisNote,
       h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'شامل = شامل مصروفات الطريق وأي إيصالات، وقد تشمل مصروفات التحميل. غير شامل = كل المصروفات على العميل.')),
     exclWrap,
     specialWrap,
@@ -15102,7 +15109,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
     add('وحدة الحساب', unitSel && unitSel.value);
     add('سعر الوحدة', String((unitPriceIn && unitPriceIn.value) || '').trim() ? (fmtNum(unitPriceIn.value) + '\u00A0' + curLabel()) : '');
-    add('التأمين', w.ins_type && domV('ins_type', w.ins_type)); add('قيمة الشحنة', w.ins_type && domV('ins_type', w.ins_type) === 'مؤمن' ? cvIn.value : '');
+    // INSURANCE-SELECTION-LOST: لو أساس السعر هو اللي شال التأمين، المراجعة تقول كده — مش تبدو كأن العميل اختار.
+    { const _insV = w.ins_type && domV('ins_type', w.ins_type);
+      const _insBasis = String((basisSel && basisSel.value) || '') === 'غير شامل';
+      add('التأمين', _insV ? (_insBasis ? trf('{v} (أساس السعر «غير شامل»)', { v: _insV }) : _insV) : '');
+      add('قيمة الشحنة', _insV === 'مؤمن' ? cvIn.value : ''); }
     add('التصريح', w.permit_req && domV('permit_req', w.permit_req)); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
     add('المستلم', [rcvName.value, rcvPhone.value].filter(Boolean).join(' — '));
     add('ملاحظات', w.notes && domV('notes', w.notes));
