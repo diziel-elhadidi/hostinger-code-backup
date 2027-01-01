@@ -14911,7 +14911,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!domV('from_place', w.from_place).trim()) miss.push('مكان التحميل'); if (!pts.from) miss.push('نقطة التحميل على الخريطة');
       if (needsLen() && !jumboSel.value) miss.push('طول الشاحنة');   // PH-REQMSG: الطول مطلوب بس للأنواع اللي بيفرق فيها
       if (!domV('to_place', w.to_place).trim()) miss.push('مكان التسليم'); if (!pts.to) miss.push('نقطة التسليم على الخريطة');
-      if (!(+tons.value > 0)) miss.push('الكمية المطلوبة');
+      // WEIGHT-UNIT-AWARE (١ يناير ٢٠٢٧): الوزن بيتحقق من الحقل الظاهر حسب الوحدة — `tons` للطن و`weightIn`
+      //   للوحدات التانية (كيلو/جامبو). كان بيقرا `tons` بس، فوزن ١٥٠٠ كجم = ١.٥ طن يطلع «اكتب الوزن بالطن».
+      { const _uNow = String(unitSel.value || ''), _isTon = /طن/.test(_uNow);
+        const _qty = _isTon ? +(domV('tons', tons) || 0) : +(domV('weightIn', weightIn) || +domV('tons', tons) || 0);
+        if (!(_qty > 0)) miss.push(_isTon ? 'الكمية المطلوبة' : 'الكمية المطلوبة (' + _uNow + ')'); }
       if (!String(unitSel.value || '')) miss.push('وحدة الحساب');
       else {
         const isTon = /طن/.test(String(unitSel.value));

@@ -1,0 +1,22 @@
+'use strict';
+// WEIGHT-UNIT-AWARE: التحقق من الوزن يقرا الحقل الظاهر حسب الوحدة (tons للطن · weightIn لغيره).
+const fs = require('fs'), path = require('path');
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+let pass = 0, fail = 0;
+const t = (n, ok, d) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, console.log('✗ ' + n + (d === undefined ? '' : ' — ' + String(d).slice(0, 160)))); };
+
+const m = src.match(/const _qty = (.+?);\n/);
+t('١) فيه حساب واحد للكمية حسب الوحدة', !!m);
+if (m) {
+  const f = new Function('_isTon', 'domV', 'tons', 'weightIn', 'return (' + m[1] + ');');
+  const dv = (nm, el) => String((el && el.value) || '');
+  t('٢) طن + ٢٠ ⇒ ٢٠', f(true, dv, { value: '20' }, { value: '1500' }) === 20);
+  t('٣) كيلو + ١٥٠٠ ⇒ ١٥٠٠ (مش صفر)', f(false, dv, { value: '' }, { value: '1500' }) === 1500);
+  t('٤) كيلو + فاضي ⇒ ٠', f(false, dv, { value: '' }, { value: '' }) === 0);
+  t('٥) كيلو والحقل الفاضي بس tons مليان ⇒ بياخد tons كاحتياط', f(false, dv, { value: '5' }, { value: '' }) === 5);
+}
+t('٦) الرسالة بتسمّي الوحدة لما مش طن', /miss\.push\(_isTon \? 'الكمية المطلوبة' : 'الكمية المطلوبة \(' \+ _uNow \+ '\)'\)/.test(src));
+t('٧) مفيش قراءة خام لـtons.value في التحقق', !/if \(!\(\+tons\.value > 0\)\) miss\.push/.test(src));
+
+console.log('\nWEIGHT-UNIT-AWARE: ' + pass + ' ✓ / ' + fail + ' ✗');
+process.exit(fail ? 1 : 0);
