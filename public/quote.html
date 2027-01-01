@@ -84,8 +84,18 @@ button[disabled]{opacity:.6;cursor:wait}
       <p class="fine" style="font-size:12.5px;color:#64748b;margin:8px 0 0">بإرسالك الطلب، أنت موافق على <a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>. البيانات بتستخدم للرد على طلبك بس.</p>
     </form>
   </div>
-  <p class="alt">تفضّل التواصل المباشر؟ <a href="mailto:diziel.eg@gmail.com">كلّمنا على الإيميل: diziel.eg@gmail.com</a></p>
+  <p class="alt">تفضّل التواصل المباشر؟ <a id="qf-wa" href="mailto:diziel.eg@gmail.com">كلّمنا</a></p>
 </div>
+<script>
+/* QUOTE-WHATSAPP-SLOT-HAS-EMAIL (١ يناير ٢٠٢٧): خانة «كلّمنا» بتفتح واتساب لو فيه رقم مضبوط في الإعدادات،
+   وترجع للإيميل لو مفيش — نفس منطق /how-we-work (UI-195). مفيش رقم مكتوب في الصفحة. */
+(function(){try{fetch('/api/public').then(function(r){return r.json();}).then(function(j){
+  var n=String((j&&(j.emergency_whatsapp||j.company_phone))||'').replace(/\D/g,''); if(n.indexOf('0')===0)n='2'+n;
+  var a=document.getElementById('qf-wa'); if(!a)return;
+  if(n.length>=10){a.href='https://wa.me/'+n;a.textContent='كلّمنا على واتساب';a.setAttribute('rel','noopener');}
+  else {a.href='mailto:diziel.eg@gmail.com';a.textContent='كلّمنا على الإيميل: diziel.eg@gmail.com';}
+}).catch(function(){});}catch(e){}})();
+</script>
 <script src="/quote.js?v=1"></script>
 <div class="dz-disc" role="note">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.</div><div class="dz-disc" dir="ltr" lang="en">Diziel (Spider Network Transport) is a freight broker and contracts in its own name for the customer's account. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery. Full terms at diziel.com/terms.</div></body>
 </html>

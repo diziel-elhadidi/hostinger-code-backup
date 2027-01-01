@@ -84,6 +84,20 @@ const ALIASES = { 'السادس من أكتوبر': ['6 أكتوبر', 'أكتو
 const ROUND_STEPS = [0, 1, 5, 10, 25, 50, 100, 250, 500];   // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): ٢٥٠ و٥٠٠ دخلوا القايمة — التقريب الافتراضي بقى لأقرب ٥٠٠
 const { FUEL_REF, FUEL_REF_DATE, FUEL_REF_NOTE, FUEL_PRICE_DATE } = require('./fuel-ref');   // رقم واحد في مكان واحد: fuel-ref.js
 // أرضية الوزن (جدول 380): ترجع أقل سعر مسموح لهذا الوزن. صفر = لا أرضية.
+// UI-075 (أمر main ١ يناير ٢٠٢٧): النطاق الافتراضي ١٥٪ — صفر كان بيخلي «من – إلى» مايظهرش في الحاسبة.
+//   القيمة من settings.reftariff_spread لو مسجّلة (٠–١)، وإلا ٠٫١٥. قابلة للتغيير من الإعدادات من غير كود.
+// DEC-MIN-TRIP-PRICE-8000 (قرار محمد ١٧ ديسمبر): الحد الأدنى لسعر النقلة ٨٬٠٠٠ ج.م على سعر العميل.
+//   القيمة من settings.min_trip_price لو مسجّلة، وإلا ٨٬٠٠٠. قابلة للتغيير من الإعدادات من غير كود.
+function _defaultMinPrice() {
+  try { const v = Number(((require('./db').getSettings() || {}).min_trip_price)); if (Number.isFinite(v) && v >= 0 && v <= 1e7) return v; } catch (e) { }
+  return 8000;
+}
+
+function _defaultSpread() {
+  try { const v = Number(((require('./db').getSettings() || {}).reftariff_spread)); if (Number.isFinite(v) && v >= 0 && v <= 1) return v; } catch (e) { }
+  return 0.15;
+}
+
 function floorFor(cfg, tons) {
   const wf = (cfg && cfg.weight_floor) || null; if (!wf || !wf.on) return 0;
   const t = +tons || 0, t1 = +wf.t1_tons || 30, t2 = +wf.t2_tons || 50;
@@ -109,7 +123,7 @@ function defaults() {
       { id: 'market', name: 'حالة السوق', ask: false, options: [{ label: 'عادي', mult: 1, add: 0 }] },
       { id: 'kind', name: 'نوع النقل', ask: false, options: [{ label: 'نقل عادي', mult: 1, add: 0 }] },
       { id: 'insurance', name: 'التأمين', ask: false, options: [{ label: 'بدون تأمين', mult: 1, add: 0 }] }],
-    min_price: 0, round_to: 500, spread: 0, road_factor: 1.25, rough: { on: true, pct: 15 }, routes: [], places: [],   // بند 543: تقريب لأقرب ٥٠٠ · rough = زيادة الطريق الوعر على كيلومتراته بس (road_factor فضل لمسافة الطريق العامة)
+    min_price: _defaultMinPrice(), round_to: 500, spread: _defaultSpread(), road_factor: 1.25, rough: { on: true, pct: 15 }, routes: [], places: [],   // بند 543: تقريب لأقرب ٥٠٠ · rough = زيادة الطريق الوعر على كيلومتراته بس (road_factor فضل لمسافة الطريق العامة)
     // ---- 2026-12-07: مدخلات المحور والحد المسموح والتكلفة والهامش (كلها إعدادات، لا أرقام في الكود) ----
     policy: { increase_pct: 0, max_weight_tons: 0, over_limit_pct: 0, over_limit_egp: 0, block_over: false },
     truck_cap: {},   // 2026-12-10 (محمد): الحمل المسموح لكل نوع عربية (طن) — إعداد مستقل عن «الحد الأدنى للفوترة». فاضي = نرجع لـ truck_type_min_tons
@@ -224,9 +238,9 @@ function clean(b, bad) {
       else if (o.mode === 'km') Object.assign(r, { mode: 'km', per_km: num(o.per_km ?? 6, `${label}: سعر الكيلومتر`, 0, 1e4), min: num(o.min ?? 0, `${label}: أقل سعر للنقلة`, 0, 1e7) });   // 2026-12-10: تسعير بالكيلومتر (الجامبو) — لا بالطن
       else if (o.mode === 'ask') r.mode = 'ask'; return r; }) }; });
   { const wf = b.weight_floor || {}; out.weight_floor = { on: wf.on === undefined ? true : !!wf.on, t1_tons: num(wf.t1_tons ?? 30, 'أرضية الوزن: الوزن الأول (طن)', 1, 200), t1_egp: num(wf.t1_egp ?? 0, 'أرضية الوزن: مبلغ الوزن الأول', 0, 1e7), t2_tons: num(wf.t2_tons ?? 50, 'أرضية الوزن: الوزن التاني (طن)', 1, 200), t2_egp: num(wf.t2_egp ?? 0, 'أرضية الوزن: مبلغ الوزن التاني', 0, 1e7), step_tons: num(wf.step_tons ?? 5, 'أرضية الوزن: كل كام طن', 1, 50), step_egp: num(wf.step_egp ?? 0, 'أرضية الوزن: الزيادة لكل خطوة', 0, 1e6) }; if (!(out.weight_floor.t2_tons > out.weight_floor.t1_tons)) throw bad('أرضية الوزن: الوزن الثاني يجب أن يكون أكبر من الأول'); }
-  out.min_price = num(b.min_price ?? 0, 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ?? 0, 'التقريب', 0, 500); if (!ROUND_STEPS.includes(out.round_to)) throw bad('التقريب: اختر من القائمة');
+  out.min_price = num(b.min_price ?? _defaultMinPrice(), 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ?? 0, 'التقريب', 0, 500); if (!ROUND_STEPS.includes(out.round_to)) throw bad('التقريب: اختر من القائمة');
   { const rg = b.rough || {}; out.rough = { on: rg.on !== false, pct: num(rg.pct ?? 15, 'زيادة الطريق الوعر %', 0, 100) }; }   // بند 543
-  out.spread = num(b.spread ?? 0, 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_factor ?? 1.25, 'معامل الطريق', 1, 2);
+  out.spread = num(b.spread ?? _defaultSpread(), 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_factor ?? 1.25, 'معامل الطريق', 1, 2);
   const rs = Array.isArray(b.routes) ? b.routes : []; if (rs.length > 500) throw bad('المسافات المسجلة: 500 مسار بحد أقصى');
   out.routes = rs.map((r, i) => ({ from: txt(r.from, `المسار ${i + 1} (من)`, 40), to: txt(r.to, `المسار ${i + 1} (إلى)`, 40), km: num(r.km, `المسار ${i + 1} (كم)`, 1, 5000) }));
   const ps = Array.isArray(b.places) ? b.places : []; if (ps.length > 300) throw bad('الأماكن الإضافية: 300 مكان بحد أقصى');
@@ -583,8 +597,20 @@ function quote(cfg, input, bad) {
   const _tkf = (cfg.factors || []).find(f => f.id === 'truck') || {}; const _tLabel = _tkf.options ? String((_tkf.options[picked.truck] || {}).label || '') : '';
   let _rated = 0;
   if (input.truck) { try { const _tr0 = D.getRow('trucks', String(input.truck)); _rated = require('./truckcap').ratedOf(_tr0); } catch (e) {} }
-  const cap = _rated > 0 ? _rated : capacityOf(cfg, _tLabel);
-  if (!(cap > 0)) throw bad('نوع العربية «' + String(_tLabel || input.truck_type || input.truck || '') + '» غير مسعّر — اختر نوعًا من القائمة المسعّرة.');
+  let cap = _rated > 0 ? _rated : capacityOf(cfg, _tLabel);
+  // PRICING-MARKET-PRESSURE-FACTOR (أمر main ١ يناير ٢٠٢٧): معامل ضغط السوق لكل نوع عربية.
+  //   settings.pricing.market_by_truck = { 'تريلا': 1.08, 'جامبو': 0.95 } — أي نوع مش مذكور = ١.
+  //   بيتطبّق على السعر بعد حساب المعامل العام، ومابيغيّرش أي رقم تاني في التوزيع.
+  const _mktByTruck = (() => { try { const m = ((cfg || {}).market_by_truck) || {}; const v = +m[String(_tLabel || '').trim()]; return Number.isFinite(v) && v > 0 ? v : 1; } catch (e) { return 1; } })();
+  // OFFERS-TRUCK-TYPE-EMPTY (قرار محمد ١ يناير ٢٠٢٧): الفاضي «حالة» مش خطأ — التسعير بيمشي بتحذير
+  //   وطلب تحديد النوع، مش يرفض. النوع المكتوب وغير المسعّر يفضل يترفض برسالته.
+  // النوع الفاضي على **العرض** نفسه (مش اللي القائمة بتحطه افتراضي) — ده اللي بيتحذّر عليه
+  const _blankTruckType = !String(input.truck_type || input.truck || '').trim();
+  let _needTruckType = _blankTruckType;   // الفاضي = اطلب التحديد + تحذير، مش رفض
+  if (!(cap > 0)) {
+    if (_blankTruckType) { cap = +(cfg.base_tons || 30) || 30; }
+    else throw bad('نوع العربية «' + String(_tLabel || input.truck_type || input.truck || '') + '» غير مسعّر — اختر نوعًا من القائمة المسعّرة.');
+  }
   const trucks = Math.max(1, Math.ceil(tons / cap));
   // 2026-12-10 (Main): الحمولة المرخصة للعربية نفسها (لو النقلة متعينة على عربية) هي المرجع الأول للتنبيه — أدق من أي جدول
   let _licTons = 0, _licCode = '';
@@ -707,7 +733,17 @@ function quote(cfg, input, bad) {
     const dm = demurrageOf(cfg, dmIn); if (dm && dm.on) out.demurrage = dm;
   } catch (e) { out.demurrage_terms = ''; }
   try { const _fl = costFloor(cfg, { km, tons, truck: truckLabel }); if (_fl) out.floor = _fl; } catch (e) {}
-  out.slabs = slabs; out.lines = lines; if (_rough) out.rough = _rough; return out;
+  if (_mktByTruck !== 1 && out.price > 0) {
+    const _before = out.price, _after = r2(out.price * _mktByTruck);
+    out.price = _after; out.exact_price = r2((out.exact_price || _before) * _mktByTruck);
+    out.per_ton = tons > 0 ? r2(_after / tons) : out.per_ton; out.per_ton_fx = out.fx_rate ? r2(out.per_ton * out.fx_rate) : out.per_ton_fx;
+    out.price_fx = out.fx_rate ? r2(_after * out.fx_rate) : out.price_fx;
+    out.market_factor = _mktByTruck;
+    lines.push({ label: 'ضغط السوق — ' + String(_tLabel || 'النوع'), detail: '×' + _mktByTruck, amount: r2(_after - _before) });
+  }
+  out.slabs = slabs; out.lines = lines; if (_rough) out.rough = _rough;
+  if (_needTruckType) { out.need_truck_type = true; out.warning = 'نوع العربية مش محدد — السعر محسوب على الحمولة الافتراضية (' + cap + ' طن). حدد النوع لدقة أعلى.'; }
+  return out;
 }
 
 // ما يراه الزائر قبل الدخول

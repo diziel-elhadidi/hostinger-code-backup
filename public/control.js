@@ -59,7 +59,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     ['خطة التطوير', '#/devplan'], ['القرارات', '#/decisions'], ['الأماكن', '#/places'], ['خريطة الأجهزة', '#/devicesmap'],
     ['سجل العمليات', '#/opslog'], ['أنواع البضائع', '#/cargotypes'], ['فواتير الإيجار', '#/rent_bills'], ['المشاريع', '#/projects'],
     ['المصروفات', '#/expenses'], ['العهد', '#/custody'], ['بلاغات العجز', '#/shortages'], ['النزاعات والحوادث', '#/incidents'],
-    ['السائقين', '#/drivers'], ['المقطورات', '#/trailers'], ['الموردين', '#/suppliers'], ['غرفة التحكم', '/room.html']
+    ['السائقين', '#/drivers'], ['المقطورات', '#/trailers'], ['المالكين', '#/suppliers'], ['غرفة التحكم', '/room.html']
   ];
 
   function tabs() {

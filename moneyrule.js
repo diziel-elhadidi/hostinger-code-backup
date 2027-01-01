@@ -187,7 +187,14 @@ function split(clientPrice, ownerPrice, opts) {
   const extras = r2(Math.max(0, +o.extras || 0));
   // ٣١ ديسمبر ٢٠٢٦ (نموذج محمد النهائي): **المالك = نسبة المالك × الناولون** (٨٠٪ × T).
   //   سعر المورد المسجّل بيان مرجعي مش مبلغ الصرف، وديزل إجمالي = الباقي (٢٠٪ × T).
-  const owner = r2(T * c.owner);
+  const ownerGross = r2(T * c.owner);
+  // EXPENSES-ON-TRUCK (قرار محمد ١ يناير ٢٠٢٧، ٣٢٨٧١٩٧٦٥ «المصاريف تزيد على حساب العربية مهما كان الرقم ما لم يتفق على غير ذلك»):
+  //   مصاريف النقلة المعتمدة اللي مسؤولها «على المورد» (المالك) بتتخصم من نصيب العربية، **فوق** سعرها.
+  //   مفيش سقف ومفيش رفض — التحذير بس لما تتعدى نصيبها.
+  // EXPENSES-ON-CLIENT (تصحيح محمد ١ يناير ٢٠٢٧ · ٣٢٨٧٦٤٩٦٧): «تفضل على العميل ما لم يتفق على غير ذلك».
+  //   مصاريف النقلة المعتمدة بتتضاف على إجمالي العميل (زي extras) — ونصيب العربية كامل زي ما هو.
+  const ownerExpenses = r2(Math.max(0, +o.ownerExpenses || 0));
+  const owner = ownerGross;
   // ٣١ ديسمبر ٢٠٢٦ (SHARES-ON-B): التأمين والوكيل زي الإداري — نسبة × **B** (سعر المالك) مش × السعر اللي جاي.
   //   كلام محمد بالحرف: «نقلة ب ١٠٠٬٠٠٠ · العميل يدفع ١٠٣٬٠٠٠ · الوكيل ٢٬٠٠٠ · ديزل ٨٬٠٠٠ · التأمين ١٣٬٠٠٠»
   //   ⇒ الوكيل ٢٪ × ١٠٠٬٠٠٠ · ديزل ٨٪ × ١٠٠٬٠٠٠ · التأمين ١٣٪ × ١٠٠٬٠٠٠.
@@ -205,12 +212,13 @@ function split(clientPrice, ownerPrice, opts) {
   const adminBase = +o.adminBase > 0 ? r2(+o.adminBase) : T;
   const admin = r2(adminBase * c.admin);
   const _ruleNet = r2(r2(B * c.diesel) - admin);   // العمولة الصافية بالقاعدة
-  const ruleClient = r2(owner + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
-  const commissionNet = r2(T - owner - insuranceReserve - agent);   // العمولة الصافية = الباقي بعد المالك والتأمين والوكيل
+  const ruleClient = r2(ownerGross + insuranceReserve + _ruleNet + agent);   // سعر النقل قبل الإداري
+  const commissionNet = r2(T - ownerGross - insuranceReserve - agent);   // العمولة الصافية = الباقي بعد المالك والتأمين والوكيل
   const dieselTotal = r2(commissionNet + admin);                    // اللي ديزل بتقبضه (فيه الإداري)
-  const preVat = r2(T + admin + extras);
+  const preVat = r2(T + admin + extras + ownerExpenses);   // المصاريف على العميل — جوّه الوعاء قبل الضريبة
   const vat = r2(preVat * c.vat);
   const warnings = [];
+
   if (r2(ruleClient - T) !== 0) warnings.push('السعر المتفق عليه مش مطابق للقاعدة: الفرق الحقيقي ' + r2(T - owner) + ' والقاعدة ' + r2(ruleClient - owner) + ' (فرق ' + r2(T - ruleClient) + ')');
   // ٣١ ديسمبر ٢٠٢٦ (DIESEL-NEGATIVE-REJECT): نقلة تحت التكلفة تترفض — مش تحذير.
   //   قرار محمد 322895746: «لو الأرقام هتخليها سالبة ⇒ رفض برسالة واضحة».
@@ -225,7 +233,7 @@ function split(clientPrice, ownerPrice, opts) {
     };
   }
   return {
-    ok: true, model: 'b-owner-80', truck: owner, owner, base_b: B,
+    ok: true, model: 'b-owner-80', truck: owner, owner, owner_gross: ownerGross, owner_expenses: ownerExpenses, base_b: B,
     client_price: T, rule_client: ruleClient, deviation: r2(T - ruleClient),
     insurance_reserve: insuranceReserve, agent, admin, admin_base: adminBase,
     diesel: dieselTotal, diesel_net: commissionNet, commission_net: commissionNet,

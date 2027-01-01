@@ -215,7 +215,14 @@ function splitOf(o, rvIn) {
   const _EXTRA_KEYS = ['road', 'detention', 'extras', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
   const _extrasSum = +((Array.isArray(op.cp_components) ? op.cp_components : []).reduce((a, x) => a + (_EXTRA_KEYS.indexOf(String(x && x.key)) >= 0 ? (N(x.value) || 0) : 0), 0)).toFixed(2);
   const _adminBase = +((price - _extrasSum) > 0 ? +(price - _extrasSum).toFixed(2) : price);
-  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase, insurancePct: (r.source === 'trip' ? r.pct.insurance_reserve_pct : undefined) });
+  // EXPENSES-ON-CLIENT: المصاريف المعتمدة على النقلة اللي مسؤولها «على العميل» — بتتضاف على إجماليه (مش بتتخصم من حد)
+  const _truckExp = (() => {
+    try {
+      const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM expenses WHERE operation=? AND status='معتمد' AND trim(COALESCE(bearer,''))='على العميل'").get(String(op.code));
+      return Math.round((+(r && r.s) || 0) * 100) / 100;
+    } catch (e) { return 0; }
+  })();
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), ownerExpenses: _truckExp, commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase, insurancePct: (r.source === 'trip' ? r.pct.insurance_reserve_pct : undefined) });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه

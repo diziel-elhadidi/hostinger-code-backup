@@ -31,7 +31,7 @@ const POA_OK = (v) => { const s = String(v || '').trim(); return s !== '' && !re
 // فحص صف مركبة (كامل أو سيُكتب) — يرجع كل المخالفات، لا أول واحدة
 function checkPayload(row) {
   const r = row || {};
-  const p = partyOf(r.owner1) || partyOf(r.owner) || null;
+  const p = partyOf(r.supplier) || partyOf(r.owner1) || partyOf(r.owner) || null;
   const v = [];
   if (!p && blank(r.owner_name)) v.push('owner_missing');
   const phone = p && !blank(p.phone) ? p.phone : r.owner_phone;

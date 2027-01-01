@@ -133,12 +133,14 @@ function truckStatement(truck, months) {
     const d = new Date(Date.parse(now + '-01T00:00:00Z')); d.setUTCMonth(d.getUTCMonth() - i);
     const m = d.toISOString().slice(0, 7);
     const fuel = monthFuel(t, m);
-    let exp = { total: 0, approved: 0, road: 0 };
+    let exp = { total: 0, approved: 0, road: 0, on_truck: 0 };
     try {
       const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS total, COALESCE(SUM(CASE WHEN status='معتمد' THEN amount ELSE 0 END),0) AS approved, COALESCE(SUM(CASE WHEN category IN ('كارتة الطريق','بوابات','موازين') THEN amount ELSE 0 END),0) AS road FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND truck=? AND substr(date,1,7)=?").get(t, m) || {};
       exp = { total: Math.round((+r.total || 0) * 100) / 100, approved: Math.round((+r.approved || 0) * 100) / 100, road: Math.round((+r.road || 0) * 100) / 100 };
+      // EXPENSES-ON-TRUCK: المصاريف المعتمدة اللي على حساب العربية في الشهر — بتتخصم من نصيبها في التوزيع
+      try { const r2_ = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM expenses WHERE truck=? AND status='معتمد' AND trim(COALESCE(bearer,''))='على المورد' AND substr(date,1,7)=?").get(t, m); exp.on_truck = Math.round((+(r2_ && r2_.s) || 0) * 100) / 100; } catch (e) { exp.on_truck = 0; }
     } catch (e) { /* القاعدة القديمة قبل الترقية */ }
-    out.push({ month: m, fuel, expenses: exp, all_in: Math.round((fuel.egp + exp.total) * 100) / 100 });
+    out.push({ month: m, fuel, expenses: exp, on_truck_expenses: exp.on_truck, all_in: Math.round((fuel.egp + exp.total) * 100) / 100 });
   }
   for (let i = 0; i < out.length; i++) {
     const prev = out[i + 1];

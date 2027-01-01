@@ -877,6 +877,20 @@ function actorIsTest(user) {
     return !!(r && r.t === 1);
   } catch (e) { return false; }
 }
+
+// OWNER-DUAL-COLUMN-MERGE (١ يناير ٢٠٢٧، قرار محمد ٣٢٨٧٢٧٤٣٤ + توضيح ٣٢٨٧٣٥٦٨٤): عمود واحد ظاهر اسمه «المالك».
+//   الحقل في الفورم واحد (supplier) وowner1 اتشال منه، لكن ٤٨ ملف لسه بيقرا owner1 —
+//   فالقيمة بتتكتب في الاتنين مع بعض عند أي كتابة على trucks. الوكيل (agent) عمود مستقل تمامًا ومش داخل هنا.
+//   مفيش migration على البيانات: الصفوف الحالية الاتنين فيها نفس القيمة أصلًا.
+function syncTruckOwner(e, obj) {
+  if (e !== 'trucks' || !obj || typeof obj !== 'object') return obj;
+  const hasS = Object.prototype.hasOwnProperty.call(obj, 'supplier');
+  const hasO = Object.prototype.hasOwnProperty.call(obj, 'owner1');
+  if (!hasS && !hasO) return obj;
+  const v = hasS ? (String(obj.supplier == null ? '' : obj.supplier).trim() || null) : (String(obj.owner1 == null ? '' : obj.owner1).trim() || null);
+  return Object.assign({}, obj, { supplier: v, owner1: v });
+}
+
 function insert(e, obj, user) {
 
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
@@ -885,6 +899,7 @@ function insert(e, obj, user) {
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   obj = _normTestIn(obj);   // DATA-ISTEST-TYPE: '1.0' وtrue و'1' كلهم بيتكتبوا 1
   obj = _normPlateIn(e, obj);   // PLATE-NORMALIZE-AT-WRITE
+  obj = syncTruckOwner(e, obj);   // OWNER-DUAL-COLUMN-MERGE: supplier وowner1 نفس القيمة
   obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
   const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
@@ -1092,6 +1107,7 @@ function _priceGateOnWrite(e, code, patch) {
 }
 function priceGateStats() { return { mode: _pgMode(), evaluated: _pgStats.evaluated, would_block: _pgStats.would_block, blocked: _pgStats.blocked, by_entity: Object.assign({}, _pgStats.by_entity), by_caller: Object.assign({}, _pgStats.by_caller) }; }
 function update(e, code, patch, user) {
+  patch = syncTruckOwner(e, patch);   // OWNER-DUAL-COLUMN-MERGE: supplier وowner1 نفس القيمة
   let _prevStatus = null, _prevApproval = null;
   if (e === 'offers' && patch && 'approval' in patch) { try { _prevApproval = (db.prepare('SELECT approval FROM offers WHERE code=?').get(code) || {}).approval || null; } catch (err) { _prevApproval = null; } }
   if (e === 'offers' && patch && 'status' in patch) { try { _prevStatus = (db.prepare('SELECT status FROM offers WHERE code=?').get(code) || {}).status || null; } catch (err) { _prevStatus = null; } }
@@ -1110,6 +1126,16 @@ function update(e, code, patch, user) {
   }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
+  // UPDATE-UNKNOWN-COLUMN (١ يناير ٢٠٢٧، أمر main): نفس حارس الإدخال — عمود مش معرّف يترفض بخطأ ٤٠٠ باسمه،
+  // مش يتسقط في صمت. كان الإدخال بيرفض والتعديل بيسقط — فالكتابة بعمود غلط كانت بتضيع من غير ما حد يعرف.
+  { let _ucols = []; try { _ucols = db.prepare('PRAGMA table_info("' + e + '")').all().map((c) => c.name); } catch (x) { _ucols = []; }
+    const _uknown = new Set([..._ucols, ...['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'], ...stored(e).map((f) => f.k)]);
+    const _uunknown = Object.keys(patch || {}).filter((k) => !_uknown.has(k) && String(k).charAt(0) !== '_');
+    if (_uunknown.length) {
+      const _uerr = new Error('DUPDATE-UNKNOWN-COLUMN: العمود «' + _uunknown.join('، ') + '» مش معرّف على ' + e + ' — التعديل اترفض');
+      _uerr.code = 'DUPDATE_UNKNOWN_COLUMN'; _uerr.status = 400; _uerr.entity = e; _uerr.columns = _uunknown;
+      throw _uerr;
+    } }
   try { _priceGateOnWrite(e, code, patch); } catch (_pgErr) { if (_pgErr && _pgErr.code === 'PRICE_GATE') throw _pgErr; }   // 2675: بوابة سعر العميل جوه الكتابة
   patch = _normTestIn(patch);   // DATA-ISTEST-TYPE: نفس التطبيع على التعديل
   patch = _normPlateIn(e, patch);   // PLATE-NORMALIZE-AT-WRITE
@@ -1438,7 +1464,7 @@ const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
 // forSelfRead: استثناء مقصود — للقراءة الذاتية فقط (صف المتصل نفسه)، مش للقوايم أو العدّ.
 const forSelfRead = (fn, ...a) => withTest(fn, ...a);
-module.exports = { forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { syncTruckOwner, forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
 // وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.

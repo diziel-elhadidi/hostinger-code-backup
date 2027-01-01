@@ -1744,8 +1744,30 @@ CREATE TABLE IF NOT EXISTS "offers" (
   "plan_id" INTEGER,
   "price_confirmed_at" TEXT,
   "price_confirmed_by" TEXT,
-  pay_terms_requested TEXT
+  pay_terms_requested TEXT,
+  first_presented_at TEXT
 );
+-- OFFER-PRESENTED-LOG (١ يناير ٢٠٢٧، قرار محمد عبر main): مفيش تثبيت سعر — كل سعر اتعرض على
+-- العميل بيتسجل هنا، إضافة بس (مفيش UPDATE ولا DELETE من الكود). نفس السعر يتعرض تاني = مفيش صف.
+CREATE TABLE IF NOT EXISTS offer_presentations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer TEXT NOT NULL,
+  quote TEXT,
+  operation TEXT,
+  price REAL,
+  unit TEXT,
+  prev_price REAL,
+  delta REAL,
+  presented_at TEXT NOT NULL,
+  seen_by TEXT,
+  party TEXT,
+  source TEXT,
+  rates TEXT,
+  extras REAL,
+  ip TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_offer_presentations_offer ON offer_presentations(offer, id);
+CREATE INDEX IF NOT EXISTS ix_offer_presentations_at ON offer_presentations(presented_at);
 CREATE TABLE IF NOT EXISTS op_agent (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE, agent TEXT, party TEXT, pct REAL, status TEXT, reason TEXT, created_at TEXT, decided_at TEXT, set_by TEXT);
 CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS open_contract_rates (

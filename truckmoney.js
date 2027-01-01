@@ -22,6 +22,8 @@ const T = {
   supplier: { ar: 'نولون المورد (المالك)', en: 'Supplier freight (owner)' },
   total: { ar: 'الإجمالي', en: 'Total' },
   profit: { ar: 'الربحية', en: 'Profitability' },
+  trip_expenses: { ar: 'مصاريف النقلة', en: 'Trip expenses' },
+  owner_after_expenses: { ar: 'الصافي بعد المصاريف', en: 'Net after expenses' },
 };
 
 const SEE_FREIGHT = [...new Set(['admin', 'executive', 'operations', 'ops_mgr', ...M.FINANCE])];   // UJ-TRUCK-04 · UJ-TRUCK-05
@@ -92,6 +94,14 @@ function lines(code, u) {
   out.supplier = freight ? {
     label: T.supplier, total: st, currency: o.s_cur || M.BASE_CUR,
     truck_take: calc ? calc.truck_take : null,
+    // EXPENSES-ON-TRUCK (قرار محمد ١ يناير ٢٠٢٧): سطرين منفصلين — مصاريف النقلة والصافي بعدها
+    gross: calc ? (calc.owner_gross != null ? calc.owner_gross : calc.owner) : null,
+    trip_expenses: calc ? (calc.owner_expenses || 0) : null,
+    net_after_expenses: null,   // EXPENSES-ON-CLIENT: مفيش خصم من نصيب العربية — المصاريف على العميل
+    expenses_warning: false && calc && calc.owner_expenses > 0 && calc.owner < 0
+      ? { ar: 'مصاريف النقلة (' + calc.owner_expenses + ') أكبر من نصيب العربية (' + (calc.owner_gross || 0) + ') — نصيب العربية بقى ' + calc.owner + '. النقلة عدّت بقاعدة «المصاريف على حساب العربية مهما كان الرقم».',
+          en: 'Trip expenses (' + calc.owner_expenses + ') exceed the truck share (' + (calc.owner_gross || 0) + ') — truck share is now ' + calc.owner + '.' }
+      : null,
     // ٢٥ ديسمبر ٢٠٢٦: المالك بياخد نصيبه ناقص نسبة التأمين — السطر بيظهر بس لو النسبة > ٠
     owner_insurance: calc ? calc.owner_insurance : 0,
     owner_net: calc ? calc.owner_net : null,

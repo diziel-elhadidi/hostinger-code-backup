@@ -6,8 +6,8 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 const a = (SRC.match(/s\.offers_gone \? h\('a'/g) || []).length;
-ok(!/المورد اللي اخترت عرضه اعتذر/.test(SRC), 'الصياغة التانية («اللي») اتشالت');
+ok(!/المالك اللي اخترت عرضه اعتذر/.test(SRC), 'الصياغة التانية («اللي») اتشالت');
 ok(a <= 2, 'بانر الاعتذار مش مكرر في نفس الشاشة', a);
-ok(/المورد الذي اخترت عرضه اعتذر/.test(SRC), 'الصياغة الأساسية لسه موجودة');
+ok(/المالك الذي اخترت عرضه اعتذر/.test(SRC), 'الصياغة الأساسية لسه موجودة');
 console.log('\nui-164: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

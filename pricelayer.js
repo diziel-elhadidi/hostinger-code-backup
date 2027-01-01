@@ -590,12 +590,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const owner = +cost > 0 ? +(+cost).toFixed(2) : null;
   const B = owner != null ? null : P;                       // مفيش سعر مالك: الأساس = سعر النقل
   const s = owner != null
-    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase })
+    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 })
     : (() => {
         // مفيش سعر مالك مسجّل: نبني من الأساس B = P بالمالك = B × نسبة المالك
         const c = MR.cfg(cfgOver);
         const own = +((B * c.owner)).toFixed(2);
-        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase });
+        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
       })();
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
@@ -605,7 +605,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const cargoValue = +((o.cargoValue) > 0 ? +o.cargoValue : 0);
   const oiBaseAmt = oi.base === 'cargo' ? cargoValue : s.pre_vat;
   const owner_insurance = oi.pct > 0 ? +((oiBaseAmt * oi.pct).toFixed(2)) : 0;
-  const owner_net = +(s.owner - owner_insurance).toFixed(2);
+  const owner_net = +(s.owner - owner_insurance).toFixed(2);   // s.owner بقى صافي بعد مصاريف العربية (EXPENSES-ON-TRUCK)
   if (owner_insurance > s.owner) {
     return { ok: false, code: 'OWNER_INSURANCE_OVER_SHARE', case: r0.key, price: P, owner_insurance, cost_budget: s.owner, owner_net,
       message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + s.owner + ' — راجع النسبة أو الأساس قبل أي حساب' };
@@ -629,7 +629,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // comm = صافي العمولة بعد التأمين المحجوز فعلاً (القسط المكتوب بيكسب على النسبة)
     // ٣١ ديسمبر ٢٠٢٦ (انحدار rates-3-5-2): مع قسط مكتوب، dieselTotal هو الباقي بعد المالك
     // والقسط والوكيل **بعد** ما الإداري اتضاف للسعر — فخصم الإداري تاني كان بيدّي −٢٠٠ بدل ١٠٠.
-    comm: ins > 0 ? dieselTotal : s.commission_net, agent: s.agent, dizel_take: dieselTotal,
+    comm: ins > 0 ? dieselTotal : s.commission_net, agent: s.agent, dizel_take: dieselTotal, owner_gross: s.owner_gross, owner_expenses: s.owner_expenses,
     // ٣١ ديسمبر ٢٠٢٦ (قرار main): عمولة القاعدة (النسبة × سعر العميل) منفصلة عن صافي ديزل.
     commission_amt: r2(P * cfgOver.diesel),
     cost_budget: s.owner, warn, warn_below_supplier: null, warn_min_diesel: null,

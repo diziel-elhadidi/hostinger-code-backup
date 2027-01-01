@@ -119,7 +119,7 @@ function resolveOwnerParty({ agentCode, phone, name, user, bad }) {
   return { code, name: name || `مالك ${phone}` };
 }
 function checkOwnerOverwrite(truck, phone, bad) {
-  const t = D.getRow('trucks', truck) || {}; const cur = t.supplier || t.owner1 || ''; const curKey = cur ? partyPhoneKey(cur) : ''; const newKey = phone ? ID.phoneKey(phone) : '';
+  const t = D.getRow('trucks', truck) || {}; const cur = t.supplier || t.owner1 || '';   // supplier الأول (OWNER-ONE-FIELD) const curKey = cur ? partyPhoneKey(cur) : ''; const newKey = phone ? ID.phoneKey(phone) : '';
   if (curKey && newKey && curKey !== newKey) throw bad('هذه العربية مسجلة على مالك آخر، ولا يمكن تغيير المالك من هنا.');
   return true;
 }
