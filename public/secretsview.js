@@ -106,7 +106,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var body = el('div', null, el('p', { class: 'muted', text: 'بيتحمّل…' }));
     main.appendChild(el('div', { class: 'card', style: 'padding:18px' },
       el('h2', { text: 'تسجيل تطبيق المصادقة', style: 'margin:0 0 6px' }),
-      el('p', { class: 'muted', text: 'مرة واحدة بس. بعد التأكيد الباب يتقفل نهائي، وإعادة الفتح تحتاج إعادة تعيين من السيرفر.' }),
+      el('p', { class: 'muted', text: 'مرة واحدة فقط. بعد التأكيد الباب يتقفل نهائي، وإعادة الفتح تحتاج إعادة تعيين من السيرفر.' }),
       body));
 
     req('/api/secrets/gate/enroll', { body: {} }).then(function (r) {

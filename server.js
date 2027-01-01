@@ -804,7 +804,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'operations' && full.ins_price != null && +full.ins_price > 0) { const ic = String((full.ins_company != null ? full.ins_company : (existing ? existing.ins_company : '')) || '').trim(); if (!ic) throw bad('تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ لا يدخل الفاتورة بدونها'); }
   if (e === 'operations' && full.driver && K.ACTIVE.has(full.status)) {
     const other = comp.R.operations.find(o => o.driver === full.driver && K.ACTIVE.has(o.status) && (!existing || o.code !== existing.code));
-    if (other) throw bad(`السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق تاني.`);   // سطرين بس على الموبايل، والتفاصيل في تفاصيل العملية
+    if (other) throw bad(`السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق آخر.`);   // سطرين بس على الموبايل، والتفاصيل في تفاصيل العملية
   }
   // VAT-BASE-OWNER-GUARD (٢٩ ديسمبر ٢٠٢٦، قرار محمد 300117696): وعاء الضريبة بيتغيّر من المبيعات/المدير المالي/admin بس
   if (e === 'operations' && 'vat_base_mode' in out) {
@@ -918,7 +918,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'trucks' || e === 'trailers') {
     for (const [k, l, mx] of [['len_m', 'طول التحميل', 30], ['width_m', 'العرض', 6], ['height_m', 'الارتفاع', 6]]) if (k in out && out[k] != null && !(+out[k] > 0 && +out[k] <= mx)) throw bad(`${l}: اكتب رقم بالمتر أكبر من صفر ولا يزيد عن ${mx}`);
     const pk = e === 'trucks' ? 'head_plate' : 'plate';
-    if (pk in out && out[pk] != null && !(/[a-zA-Zء-ي]/.test(out[pk]) && /\d/.test(out[pk]))) throw bad(`${def.fields.find(f => f.k === pk).l}: لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)`);
+    if (pk in out && out[pk] != null && !(/[a-zA-Zء-ي]/.test(out[pk]) && /\d/.test(out[pk]))) throw bad(`${def.fields.find(f => f.k === pk).l}: يجب أن تحتوي على حروف وأرقام (مثال: ن ق ل 4521)`);
     const maxYr = new Date().getFullYear() + 1;
     if ('year' in out && out.year != null && (out.year < 1970 || out.year > maxYr)) throw bad(`سنة الصنع: يجب أن تكون بين 1970 و ${maxYr}`);
     if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): يجب أن تكون أكبر من صفر ولا تزيد عن 200');
@@ -993,7 +993,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'offers') {
     const ld = full.lead ? comp.maps.lead.get(full.lead) : null;
     if (ld && !existing && ld.stage === 'مفقودة') throw bad('العميل المحتمل مصنّف (مفقودة)، غيّر المرحلة الأول');
-    if (ld && ld.client) { if (!full.client) out.client = full.client = ld.client; else if (full.client !== ld.client && (!existing || 'client' in out)) throw bad(`العميل المحتمل ${ld.code} اتحول للعميل ${ld.client}، فالعرض لازم يكون على نفس العميل`); }
+    if (ld && ld.client) { if (!full.client) out.client = full.client = ld.client; else if (full.client !== ld.client && (!existing || 'client' in out)) throw bad(`العميل المحتمل ${ld.code} اتحول للعميل ${ld.client}، فالعرض يجب أن يكون على نفس العميل`); }
     if (!full.client && !full.lead) throw bad('العميل: مطلوب (أو اختار العميل المحتمل لو العرض لفرصة)');
     if (!full.client && full.status === 'تم الاتفاق') throw bad('العرض ما زال على عميل محتمل. حوّله إلى عميل أولًا بزر (تحويل إلى عميل) في كارت العميل المحتمل، وبعدها يتحول العرض إلى أمر شغل.');
     const ST = M.FIXED.lead_stages, sent = ST.indexOf('تم إرسال العرض');

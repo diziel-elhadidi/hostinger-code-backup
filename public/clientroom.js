@@ -131,7 +131,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     if (!list || !list.length) return null;
     return h('div', {},
       h('h2', { class: 'rv-h2' }, 'بوالص من الأرشيف'),
-      h('p', { class: 'muted rv-hint' }, 'نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع بس، ومش بتتحسب ضمن النقلات الحالية.'),
+      h('p', { class: 'muted rv-hint' }, 'نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع فقط، ومش بتتحسب ضمن النقلات الحالية.'),
       h('div', { class: 'rv-grid' }, list.map(function (b) {
         return h('div', { class: 'rv-card' },
           h('div', { class: 'rv-card-top' }, h('b', { class: 'mono', dir: 'ltr' }, b.no), badge('أرشيف', 'neutral')),

@@ -348,7 +348,7 @@ async function route(ctx) {
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
       let gpsReq = false; try { gpsReq = require('./flags').flagOn(D.getSettings().gps_required_on_pod); } catch (e) { }
-      if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.');
+      if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('يجب تسجيل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول مرة أخرى.');
       const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
       const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat == null ? geoLat : _sm.lat, _sm.lng == null ? geoLng : _sm.lng).lastInsertRowid;
@@ -406,7 +406,7 @@ async function route(ctx) {
     require('./fastlogin').guardMoney();   // 2026-12-17 (قرار main): نفس القاعدة على اعتماد المصروفات — من غير أي خطوة زيادة على الموظف
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
-    if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).');
+    if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).');
     { const _mt = require('./moneytiers').check(u, x.amount); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
     // 2026-12-18 (بند ٤٥٢ — «مفيش إنفاق بدون المالك»): فوق سقف التأكيد أو على حساب بنكي جديد، الاعتماد بيتحجز
     // لحد تأكيد المالك. المفتاح money_owner_confirm مطفي افتراضيًا = صفر تغيير في السلوك.

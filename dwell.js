@@ -307,7 +307,7 @@ async function route(ctx) {
     const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.');
     const dc = myDriverCode(u);
     if (!dc || String(o.driver || '') !== dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
-    if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
+    if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو يحتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
     if (method === 'GET') return send(res, 200, driverView(o)), true;   // 2026-12-19: عرض السواق — العطلة مخفية قبل انتهاء السماح
     const b = (await readBody(req, 4000)) || {};
     try {
