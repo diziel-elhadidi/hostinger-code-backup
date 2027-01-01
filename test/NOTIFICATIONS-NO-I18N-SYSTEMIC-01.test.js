@@ -61,6 +61,17 @@ ok(r2.title === 'جملة عربية مش موجودة في القاموس خا�
 ok(!r2.title_en, '١٢) مفتاح ناقص: مفيش إنجليزي مزيّف (title_en فاضي)', r2.title_en);
 ok(String(r2.title_en || r2.title) === r2.title, '١٣) العميل الإنجليزي بياخد العربي مش خانة فاضية', r2.title_en || r2.title);
 
+// ٦) طبقة القوالب
+ok(T.en('ترخيص شاحنة ينتهي بعد 5 يوم') === 'Truck licence expires in 5 days', '١٤) قالب بمتغير ⇒ إنجليزي بالرقم', T.en('ترخيص شاحنة ينتهي بعد 5 يوم'));
+ok(T.en('تنبيه ساعات قيادة: 12 ساعة') === 'Driving hours alert: 12 hours', '١٥) قالب بمتغير تاني', T.en('تنبيه ساعات قيادة: 12 ساعة'));
+ok(T.en('النقلة OP-1: سبب حر مكتوب بالإيد') === null, '١٦) نص حر جوه القالب ⇒ null (عربي كامل مش إنجليزي مخلوط)', T.en('النقلة OP-1: سبب حر مكتوب بالإيد'));
+// ٧) ضمان: أي ترجمة إنجليزية مافيهاش حرف عربي
+const mixed = Object.keys(EXACT).filter((k) => /[\u0600-\u06FF]/.test(String(EXACT[k])));
+ok(mixed.length === 0, '١٧) القاموس إنجليزي نضيف — مفيش حرف عربي في أي ترجمة', mixed.slice(0, 3));
+const PATT = require('../i18n/notify-en-patterns.json');
+ok(PATT.filter((x) => /[\u0600-\u06FF]/.test(String(x.en))).length === 0, '١٨) قوالب الترجمة إنجليزي نضيف');
+ok(PATT.length >= 19, '١٩) عدد قوالب المتغيرات ١٩', PATT.length);
+
 console.log('\nNOTIFICATIONS-NO-I18N-SYSTEMIC-01: ' + pass + ' ✓ / ' + fail + ' ✗');
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
 process.exit(fail ? 1 : 0);
