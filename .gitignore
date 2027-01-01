@@ -1,5 +1,6 @@
 # runtime data / database (never commit)
-data/
+data/*
+!data/.gitkeep
 *.db
 *.db-wal
 *.db-shm
