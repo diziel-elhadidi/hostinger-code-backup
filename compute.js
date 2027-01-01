@@ -447,7 +447,8 @@ function computeAll(opts) {
     o.driver_wage_manual = N(o.driver_wage) > 0 ? round2(N(o.driver_wage)) : null;
     o.driver_wage_source = o.driver_wage_manual != null ? 'manual' : 'pct';
     o.driver_wage_eff = !hasS ? null : (o.driver_wage_manual != null ? o.driver_wage_manual : round2(mul(o.supplier_price || 0, o.driver_pct_eff)));
-      o.cp_client_source = _cp.client_price_source; o.cp_agreed_client = _cp.agreed_client;   // سطور «قيمة النقل المتفق عليها» في invoices.js بتقراهم
+      // ١ يناير ٢٠٢٧: الحارس — الدالة الواحدة بترجع null لما ترمي، والقراءة المباشرة كانت بتكسر مسار الإشعار الدائن
+      if (_cp) { o.cp_client_source = _cp.client_price_source; o.cp_agreed_client = _cp.agreed_client; }   // سطور «قيمة النقل المتفق عليها» في invoices.js بتقراهم
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     // ٣١ ديسمبر ٢٠٢٦ (قرار محمد 323618708: «يبقو واحد مفيش مسارين»): الضريبة ليها مسار واحد — vatguard.vatApplies.

@@ -212,12 +212,14 @@ function buildPrice(input, ctx) {
   if (_ovrRaw != null && Number.isFinite(_ovrRaw) && !_ovrOn) warnings.push('تجاوز نسبة ديزل (' + Math.round(_ovrRaw * 100) + '٪) مرفوض: مفيش اتفاق مسجّل على النقلة — الحساب على نسبة الإعدادات.');
   const _mrCfg = { admin: +adminPctR.value, agent: _agentRate, vat: +vatPctR.value };
   if (_ovrOn) _mrCfg.diesel = _ovrRaw;
+  // ١ يناير ٢٠٢٧: التجاوزات المسجّلة (سياسة عميل / اتفاق نقلة) بتحرّك **إجمالي ديزل** كمان — لأنها اتفاق مسجّل.
+  //   الافتراضي من الإعدادات بيفضل زي ما هو (٨٪ ⇒ العميل ١٠٣٪)، وأي تجاوز بيرفع سعر العميل ومابينزّلش المالك.
   // ٢٩ ديسمبر ٢٠٢٦: الإعدادات (نسبة الفرق · وضع التأمين ومبلغه الثابت · نسبة ديزل) لازم توصل للقاعدة،
   // وإلا الحساب كان بياخد الافتراضي بدل اللي في شاشة الإعدادات.
   const _mrSettings = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
   const _mr = agreedTotal != null ? null : MR.build(supplier, { extras: extrasSum, hasAgent: _agentRate > 0, cfg: _mrCfg, settings: _mrSettings });
   // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو سعر القاعدة (سعر العربية + ٢٠٪ + الإضافات)
-  const beforeAdmin = agreedTotal != null
+  let beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
     : (_mr && _mr.ok ? _mr.client_price : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2));
   let commission, commRate = rate, adminIncluded = false;
