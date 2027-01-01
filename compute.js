@@ -446,7 +446,13 @@ function computeAll(opts) {
     const _divOk = String(o.c_div_approved || '').trim() === 'نعم';
     o.c_div_pending = (!_divOk && N(o.c_div) !== 0) ? round2(N(o.c_div)) : 0;
     const _cDiv = _divOk ? N(o.c_div) : 0;
-    o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + _cDiv + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div) — بموافقة العميل بس
+    // AGREED-OFFER-PRICE-NOT-CARRIED (١ يناير ٢٠٢٧، أمر main — قياس على التيست): سعر العرض المقبول كان
+    //   بيتحسب (`_cp.source === 'agreed_offer'`) ويتشال لو النقلة مفيش عليها `c_rate` مكتوب بإيد ⇒
+    //   نقلة مسلَّمة بعرض مقبول و«سعر العميل = null» (لا فاتورة ولا بوليصة). السعر مقدّس بقرار محمد
+    //   ٢٨ ديسمبر: عرض مقبول ⇒ سعره هو السعر، مش محتاج حد يكتبه تاني على النقلة.
+    const _agreedOk = !!(_cpOk && _cp.source === 'agreed_offer');
+    o.client_price = _agreedOk ? round2(_cp.client_price)
+      : hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + _cDiv + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div) — بموافقة العميل بس
     if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct;
       // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة في الدفتر = العمولة اللي جوّه سعر العميل بالظبط — مفيش صفر مضلِّل
       o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;

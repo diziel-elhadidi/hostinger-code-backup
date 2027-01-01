@@ -57,4 +57,7 @@ const n3 = rows();
 H.ok('بعد تصفير البصمة: محاولة واحدة بتسجّل صف واحد', n2 === n1 + 1, 'قبل=' + n1 + ' بعد=' + n2);
 H.ok('والمحاولة اللي بعدها مابتكتبش', n3 === n2, 'صفوف=' + n3);
 
+// ---------- ٥) عدّاد /api/health ----------
+const st = BOL.blockedStats();
+H.ok('٥) عدّاد الصفوف موجود وبيزيد مع الكتابة', st && typeof st.rows_total === 'number' && st.rows_total >= 1, st);
 H.done(null, { pass: H.T.pass, fail: H.T.fail.length });

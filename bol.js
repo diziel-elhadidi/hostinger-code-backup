@@ -410,7 +410,10 @@ function buildSnapshot(trip, extra) {
   // 2026-12-09 (F1): permits_cost غير موجود في meta/db — أزلناه من قائمة الناقص حتى يُنشأ الحقل فعلًا
   //   2026-12-07 (قرار المالك): نسخة العميل بالسعر المتفق عليه في العرض (c_rate / offers.price) — غير محسوب من سعر المورد.
   // النولون = السعر/0.93 والإدارية 3% والهامش: حسابات داخلية للنظام فقط، ما تتطبعش على نسخة العميل ولا المشغّلة.
-  const cRate = (trip.c_rate != null && trip.c_rate !== '') ? +trip.c_rate : ((trip.price != null && trip.price !== '') ? +trip.price : null);
+  // AGREED-OFFER-PRICE-NOT-CARRIED: سعر العرض المقبول هو سعر العميل حتى لو محدش كتب `c_rate` على النقلة.
+  //   البوابة كانت بتقرا `c_rate`/`price` بس، فترفض بوليصة سعرها موجود ومقبول في العرض.
+  const _agreedCp = (trip.client_price != null && trip.client_price !== '' && String(trip.client_price_source || '') === 'agreed_offer') ? +trip.client_price : null;
+  const cRate = (trip.c_rate != null && trip.c_rate !== '') ? +trip.c_rate : (_agreedCp != null ? _agreedCp : ((trip.price != null && trip.price !== '') ? +trip.price : null));
   // 2026-12-22: الكمية اللي سعر الوحدة بيتضرب فيها — للعرض على سطر قيمة النقل
   const _qty = (() => { try { const q = require('./compute').calcQty(trip).qty; return q == null ? null : q; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:393' }); return null; } })();
   if (cRate == null) missing.push('money.c_rate (السعر المتفق عليه مع العميل — من العرض)');
@@ -1868,6 +1871,20 @@ function _blockedShouldLog(opCode, reasons) {
   return true;
 }
 function _resetBlockedSeen() { _blockedSeen.clear(); }
+// BOL-BLOCKED-ROWS-LAST-SWEEP (١ يناير ٢٠٢٧، طلب main): رقم واحد في /api/health يقول الصفوف اللي
+//   اتكتبت في آخر نافذة مسحة (٦٠ ثانية — نفس إيقاع BOL_TICK). لو بقى ٢٣٧ كل مسحة بدل مرة واحدة،
+//   يبقى البصمة مش شغالة — من غير ما حد يقيس حاجة.
+const _blockedStat = { total: 0, window_at: 0, window: 0, last_sweep: 0 };
+function _blockedCount() {
+  const t = Date.now();
+  if (!_blockedStat.window_at || t - _blockedStat.window_at >= 60000) {
+    if (_blockedStat.window_at) _blockedStat.last_sweep = _blockedStat.window;
+    _blockedStat.window = 0; _blockedStat.window_at = t;
+  }
+  _blockedStat.window++; _blockedStat.total++;
+}
+function blockedStats() { return { rows_total: _blockedStat.total, rows_last_sweep: _blockedStat.last_sweep, rows_current_window: _blockedStat.window }; }
+
 // bol-auto (قرار محمد ١٠ ديسمبر ٢٠٢٦): البوليصة بتتولد تلقائي من بيانات النقلة.
 // في وضع block: لا إصدار إن كان هناك شرط ناقص. في وضع warn: تخرج، والنقص يُسجَّل في audit.
 function autoIssue(opCode, opts) {
@@ -1887,7 +1904,7 @@ function autoIssue(opCode, opts) {
     const gopts = { lawyer_draft: !tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, trip.code) };
     const reasons = gateReasons(snap, gopts);
     const mode = gateMode();
-    if (reasons.length && mode === 'block') { try { if (_blockedShouldLog(trip.code, reasons)) db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1831' });} return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
+    if (reasons.length && mode === 'block') { try { if (_blockedShouldLog(trip.code, reasons)) { _blockedCount(); db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1831' });} return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
     const isTest = require('./db').isTestVal(trip.is_test) || !!process.env.DZOPS_TOKEN;
     const who = opts.username || 'النظام (تلقائي)';
     const source = opts.source === 'auto-backfill' ? 'auto-backfill' : 'auto';
@@ -1901,4 +1918,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { publicLinkAlive, jointSigOk, autoIssue, _blockedShouldLog, _resetBlockedSeen, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { publicLinkAlive, jointSigOk, autoIssue, _blockedShouldLog, _resetBlockedSeen, blockedStats, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
