@@ -23,6 +23,13 @@ try {
   sa = null;
 }
 const enabled = !!(PROJECT && sa && sa.client_email && sa.private_key);
+// FCM-OFF-REASON (٢ يناير ٢٠٢٧): التعطيل الصامت خلّى «صفر إشعارات على الموبايل» يفضل بلا سبب مكتوب.
+//   السبب بيتطبع مرة واحدة عند الإقلاع، ومعاه المفتاح الناقص بالاسم — من غير أي قيمة سرية.
+const offReason = enabled ? null
+  : !PROJECT ? 'FCM_PROJECT مش مضبوط'
+  : !SA_FILE ? 'FCM_SA_FILE مش مضبوط'
+  : 'مفتاح الخدمة غير مقروء أو ناقص client_email/private_key';
+if (!enabled) { try { console.warn('fcm: بث التطبيقات متوقف — ' + offReason); } catch (e) { } }
 
 try {
   D.db.exec(`CREATE TABLE IF NOT EXISTS push_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, token TEXT UNIQUE NOT NULL, platform TEXT, ua TEXT, created_at TEXT, last_ok TEXT, last_err TEXT, fails INTEGER DEFAULT 0)`);
@@ -108,11 +115,14 @@ function push(userIds, msg) {
     for (const row of rows) {
       try {
         const r = await sendOne(row.token, msg);
-        if (r.ok) { D.db.prepare('UPDATE push_tokens SET last_ok=?, fails=0 WHERE id=?').run(D.now(), row.id); continue; }
+        // FCM-DELIVERY-LOG: كل محاولة تتسجل في push_delivery (نفس جدول Web Push) — نجاح أو فشل بسبب.
+        const _rec = (ok, err) => { try { D.db.prepare('INSERT INTO push_delivery(nid,sub_id,ok,err,at) VALUES(?,?,?,?,?)').run((msg && msg.nid) || null, null, ok ? 1 : 0, err ? String(err).slice(0, 80) : null, D.now()); } catch (e) { } };
+        if (r.ok) { D.db.prepare('UPDATE push_tokens SET last_ok=?, fails=0 WHERE id=?').run(D.now(), row.id); _rec(true, null); continue; }
         const code = r.err && r.err.status;
         const dead = r.status === 404 || (r.status === 400 && code === 'INVALID_ARGUMENT' && /token/i.test(JSON.stringify(r.err || {})));
-        if (dead) { D.db.prepare('DELETE FROM push_tokens WHERE id=?').run(row.id); continue; }
+        if (dead) { D.db.prepare('DELETE FROM push_tokens WHERE id=?').run(row.id); _rec(false, 'dead-token'); continue; }
         D.db.prepare('UPDATE push_tokens SET fails=fails+1, last_err=? WHERE id=?').run(String(code || r.status).slice(0, 60), row.id);
+        _rec(false, String(code || r.status).slice(0, 40));
         D.db.prepare('DELETE FROM push_tokens WHERE id=? AND fails>=25').run(row.id);
       } catch (e) {
         try { D.db.prepare('UPDATE push_tokens SET fails=fails+1, last_err=? WHERE id=?').run(String(e && e.message || e).slice(0, 60), row.id); } catch {}
@@ -122,4 +132,4 @@ function push(userIds, msg) {
   return rows.length;
 }
 
-module.exports = { enabled, project: PROJECT, valid, save, remove, count, push };
+module.exports = { enabled, project: PROJECT, offReason, valid, save, remove, count, push };

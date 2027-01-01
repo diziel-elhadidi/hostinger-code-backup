@@ -671,6 +671,10 @@ async function route(ctx) {
 
   // GET /api/chat/<op>
   if (!p[2] && method === 'GET') {
+    // ONE-CHAT-PER-TRIP (٢ يناير ٢٠٢٧): القناة الواحدة لكل رحلة كانت بتتعمل على /groups و/evidence بس،
+    //   فكان ممكن الرحلة تتفتح وتتكلم من غير قناة أصلًا (trip_chat_groups = ٠ صف على تيست).
+    //   الفتح نفسه بقت بتضمن القناة — والنداء متكرر بأمان (INSERT ... ON CONFLICT DO NOTHING).
+    try { ensureChannels(o); } catch (e) { }
     const since = Number(url && url.searchParams ? url.searchParams.get('since') : 0) || 0;
     const ur = unreadOf(o.code, u.id);
     if (!since) markRead(o.code, u.id, ur.last_id);

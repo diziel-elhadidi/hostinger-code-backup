@@ -3608,7 +3608,7 @@ async function boot() {
   if (m.applicant) { assistRemove(); return applicantApp(); }
   if (m.driver) { assistInit(); try { ntfStart(); } catch (e) { } return driverApp(); }   // p54h48: المساعد في تطبيق السائق — DRIVER-PORTAL-0101: الإشعارات بقت تتعاد كل دقيقة على بوابة السواق كمان
   if (m.agent) { assistInit(); return agentApp(); }   // p54h49: المساعد في تطبيق الوكلاء كمان
-  if (m.portal) { if (!m.user.party) { assistRemove(); return portalLinkScreen(); } assistInit(); ntfStart(); if (after) history.replaceState(null, '', '#/shipment/' + encodeURIComponent(after)); else if (!/^#\/(home|shipment|order|account|trucks|drivers|requests|request|quotes|me|offers|contract-plans)(\/|$)/.test(location.hash)) history.replaceState(null, '', '#/home'); return portalRoute(); }
+  if (m.portal) { if (!m.user.party) { assistRemove(); return portalLinkScreen(); } assistInit(); ntfStart(); if (after) history.replaceState(null, '', '#/shipment/' + encodeURIComponent(after)); else if (!/^#\/(home|shipment|order|account|trucks|drivers|requests|request|quotes|me|offers|contract-plans|notifications)(\/|$)/.test(location.hash)) history.replaceState(null, '', '#/home'); return portalRoute(); }
   assistInit(); ntfStart();
   // ٢١ ديسمبر ٢٠٢٦: كان بيعمل route() مرتين — تغيير الهاش بيفتح hashchange وكمان كان بينادي route() بنفسه،
   // فالصفحة كانت بتطلب /api/home و/api/pills مرتين في أول تحميل. دلوقتي: هاش بيتغيّر = راوت واحد من الـhashchange، وهاش ثابت = نداء صريح.
@@ -12492,6 +12492,9 @@ async function portalRoute() {
     // والراوتر كان بيقبل 'request' (مفرد) بس — فالتعديل كان بيرجع لقايمة الطلبات بصمت.
     if ((k === 'request' || k === 'requests') && parts[1] && parts[2] === 'edit' && hm.requests && hm.perms.request) return await portalReqEdit(decodeURIComponent(parts[1]));   // بند ٤١٤
     if (k === 'request' && hm.requests && hm.perms.request) { history.replaceState(null, '', '#/requests'); portalRequests(); return startRequest(); }
+    // CLIENT-NOTIF-PAGE (٢ يناير ٢٠٢٧): جرس العميل كان بيودّي على #/notifications، والراوتر مالوش فرع
+    //   للراوت ده فبيرجع للرئيسية في صمت — العميل عنده عدّاد ومش قادر يفتح القايمة.
+    if (k === 'notifications') { const _nb = h('div', {}); portalShell('notifications', _nb); return await pageNotifications(_nb); }
     if (k === 'roles') return portalRoles();   // WP-01: الدور النشط والصلاحيات
     if (k === 'me') return portalMe();
     if (k === 'requests' && hm.requests) return portalRequests();
