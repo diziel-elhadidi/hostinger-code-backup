@@ -5,7 +5,7 @@ const H = require('./_ujops');
 const { D } = H.boot('disp012');
 const t = H.harness();
 const M = require('../meta');
-const TP = require('../tripproblems');
+const TP = require('../archive/tripproblems');   // ٢ يناير ٢٠٢٧: tripproblems.js اتأرشف (صفر require في الإنتاج) — التيست بيفضل يقيسه
 
 const lists = M.FIXED || M.DEFAULT_LISTS || {};
 const sev = lists.incident_severity || (M.DEFAULT_LISTS || {}).incident_severity;

@@ -4,7 +4,7 @@
 //   المسار: تسعير ديزل ← موافقة العميل على السعر ← تنفيذ. السائق ما بيسعّرش وما بيعتمدش.
 //   node test/trip-diversion-driver-report.test.cjs
 const { DatabaseSync } = require('node:sqlite');
-const { create, SOURCE } = require('../diversions.js');
+const { create, SOURCE } = require('../../archive/diversions.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, name, extra) => { if (cond) { pass++; console.log('✓ ' + name); } else { fail++; console.log('✗ ' + name + (extra ? ' — ' + extra : '')); } };

@@ -246,11 +246,11 @@ function create(opts) {
 let _real = null;
 function real() {
   if (_real) return _real;
-  const D = require('./db');
+  const D = require('../db');
   _real = create({
     db: D.db,
     now: () => D.now(),
-    audit: (by, action, entity, id, detail) => { try { D.audit(by, action, entity, id, detail); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'diversions.js:audit' }); } catch (x) {} } },
+    audit: (by, action, entity, id, detail) => { try { D.audit(by, action, entity, id, detail); } catch (e) { try { require('../procsafe').note('swallowed_write', e, { where: 'diversions.js:audit' }); } catch (x) {} } },
   });
   return _real;
 }

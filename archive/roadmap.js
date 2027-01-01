@@ -6,7 +6,7 @@
 //   * قاعدة: مفيش إقفال من غير دليل مكتوب
 //   * انتقالات مسجّلة في dev_plan_hist + audit، وممنوعة للبنود اللي بره المرحلة الأولى
 // =====================================================================================
-const D = require('./db');
+const D = require('../db');
 const fs = require('node:fs');
 
 const COLS = { source: 'TEXT', order_no: 'INTEGER', evidence: 'TEXT', evidence_state: 'TEXT', prev_ref: 'TEXT', group_name: 'TEXT' };

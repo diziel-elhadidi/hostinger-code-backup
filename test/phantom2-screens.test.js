@@ -95,7 +95,7 @@ ins('registered_devices', { user_id: 1, did: 'dev-1', label: 'لابتوب', sta
 
   // ---------- ٦) مشاكل النقص ----------
   H.T.item = 'tripproblems';
-  const TPb = require('../tripproblems');
+  const TPb = require('../archive/tripproblems');   // ٢ يناير ٢٠٢٧: tripproblems.js اتأرشف (صفر require في الإنتاج) — التيست بيفضل يقيسه
   const idx = TPb.index ? TPb.index() : null;
   const rec = idx && (idx.get ? idx.get('OP-1') : (idx['OP-1'] || null));
   ok('مشاكل النقص بتظهر على النقلة (reason من details)', !!rec, JSON.stringify(idx).slice(0, 200));

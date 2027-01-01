@@ -3,7 +3,7 @@
 //   العميل بيطلب، وديزل بتسعّر، والعميل **بيوافق على السعر الجديد**، وبعدين تتنفذ.
 //   node test/trip-diversion-client-request.test.cjs
 const { DatabaseSync } = require('node:sqlite');
-const { create, SOURCE } = require('../diversions.js');
+const { create, SOURCE } = require('../../archive/diversions.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, name, extra) => { if (cond) { pass++; console.log('✓ ' + name); } else { fail++; console.log('✗ ' + name + (extra ? ' — ' + extra : '')); } };

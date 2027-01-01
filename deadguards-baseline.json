@@ -363,12 +363,6 @@
       "calls": 0
     },
     {
-      "file": "tripproblems.js",
-      "name": "notifyIssue",
-      "guardFile": false,
-      "calls": 0
-    },
-    {
       "file": "trucklicence.js",
       "name": "forTrucks",
       "guardFile": false,

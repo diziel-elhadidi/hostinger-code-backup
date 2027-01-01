@@ -79,7 +79,12 @@ catch (e) { t('١٣) مفيش اعتماد تاني بعد التنفيذ', e.st
 // ---------- التوصيل (إن الزرار بينادي المسار ده فعلًا) ----------
 console.log('\n— التوصيل —');
 const R = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
-const srv = R('server.js'), app = R('public/app.js'), portal = R('portal.js'), div = R('diversions.js');
+const srv = R('server.js'), app = R('public/app.js'), portal = R('portal.js');
+// ٢ يناير ٢٠٢٧: diversions.js اتأرشف — بنقراه من مكانه الحالي (الجذر أو archive/) بدل مسار ثابت،
+// عشان الفحص يفضل بيقيس الملف نفسه مش يموت لو الملف اتنقل.
+const _root = path.join(__dirname, '..');
+const _divPath = [path.join(_root, 'diversions.js'), path.join(_root, 'archive', 'diversions.js')].find((f) => fs.existsSync(f)) || '';
+const div = _divPath ? fs.readFileSync(_divPath, 'utf8') : '';
 t('١٤) server.js موصّل راوت التحويلات (tripdiversion.route + routeOp)', /require\('\.\/tripdiversion'\)\.route\(ctx\)/.test(srv) && /require\('\.\/tripdiversion'\)\.routeOp\(ctx\)/.test(srv));
 t('١٥) بوابة العميل موصّلة: طلب تحويلة + تأكيد', /shipments'[\s\S]{0,80}'diversion'/.test(portal) && /diversion\/confirm/.test(portal) || /'diversion' && p\[4\] === 'confirm'/.test(portal));
 t('١٦) زرار الشاشة بينادي نفس المسار بالوجهة والمسافة', /operations\/' \+ encodeURIComponent\(row\.code\) \+ '\/diversions'/.test(app) && /to_place: dest, km_added/.test(app));
