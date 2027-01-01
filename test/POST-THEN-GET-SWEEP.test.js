@@ -39,7 +39,7 @@ const K = require('../compute');
 
 (async () => {
   const P = 'C-SWEEP';
-  ins('parties', { code: P, name: 'عميل المسح', type: 'عميل مباشر', client_class: 'فرد', national_id: '29001011234611', status: 'نشط', approval: 'معتمد', phone: '01000000211' });
+  ins('parties', { code: P, name: 'عميل المسح', type: 'عميل مباشر', client_class: 'فرد', national_id: '29001011234611', status: 'نشط', approval: 'معتمد', phone: '01000000211', pay_method: 'كاش', pay_terms: 'immediate' });
   ins('attachments', { entity: 'parties', ref_code: P, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: new Date().toISOString() });
   const U = Number(ins('users', { username: 'sweep_admin', name: 'أدمن مسح', role: 'admin', salt: 's', hash: 'h', active: 1, must_change: 0, email: 'sweep@x.co' }).lastInsertRowid);
   const tok = 'tok-sweep-' + Math.random().toString(36).slice(2);
@@ -47,6 +47,9 @@ const K = require('../compute');
   const UP = Number(ins('users', { username: 'sweep_client', name: 'عميل المسح', role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: P, email: 'sweepc@x.co', perms: JSON.stringify({ accounts: true, request: true }) }).lastInsertRowid);
   const tokP = 'tok-sweepc-' + Math.random().toString(36).slice(2);
   ins('sessions', { token: tokP, user_id: UP, expires: new Date(Date.now() + 3600e3).toISOString(), expires_at: new Date(Date.now() + 3600e3).toISOString(), created_at: new Date().toISOString() });
+  ins('trucks', { code: 'TK-S1', head_plate: 'TK-S1', status: 'متاحة', tons: 40, base_place: 'القاهرة', work_areas: 'القاهرة', type: 'قلاب', approval: 'معتمد' });
+  ins('places', { code: 'PL-S1', name: 'القاهرة', kind: 'تحميل', active: 1, lat: 30.04, lng: 31.23 });
+  ins('places', { code: 'PL-S2', name: 'أسيوط', kind: 'تنزيل', active: 1, lat: 27.18, lng: 31.18 });
   D.bump();
 
   // ١) إشعار دائن: POST ⇒ كود ⇒ GET بالكود ⇒ نفس الكود + ظاهر في القايمة
@@ -68,6 +71,27 @@ const K = require('../compute');
   const g2 = await call('GET', '/api/portal/requests/' + RQ, tokP, null);
   ok(g2.status === 200, '٢) GET الطلب بالكود ⇒ ٢٠٠', { s: g2.status, e: (J(g2) || {}).error });
 
+  // ٣) نقلة: POST الكيان العام ⇒ كود ⇒ القايمة تحتويها
+  const opsBefore = D.db.prepare('SELECT COUNT(*) c FROM operations').get().c;
+  const c3 = await call('POST', '/api/operations', tok, { client: P, from_place: 'القاهرة', to_place: 'أسيوط', from_place_id: 'PL-S1', to_place_id: 'PL-S2', truck: 'TK-S1', status: 'جاري التنفيذ', date: new Date().toISOString().slice(0, 10), tons: 3, c_rate: 1000, qty_plan: 3 });
+  const j3 = J(c3); const OPC = j3 && (j3.code || (j3.row && j3.row.code));
+  ok(c3.status === 200 ? !!OPC : /توثيق العربية/.test(String((J(c3) || {}).error || '')), '٣) نقلة: الإنشاء بيقف على بوابة توثيق العربية (قاعدة منتج) أو بينجح', { s: c3.status, code: OPC, e: j3 && j3.error });
+  const l3 = await call('GET', '/api/operations', tok, null);
+  const jl3 = J(l3); const rows3 = Array.isArray(jl3) ? jl3 : ((jl3 && (jl3.rows || jl3.operations)) || []);
+  if (OPC) ok(Array.isArray(rows3) && rows3.some((r) => String(r.code) === String(OPC)), '٣) النقلة ظاهرة في القايمة بعد الإنشاء', Array.isArray(rows3) ? rows3.length : typeof rows3);
+  else { const cnt = D.db.prepare('SELECT COUNT(*) c FROM operations').get().c - opsBefore; ok(+cnt === 0, '٣) إنشاء فشل ما بيسيبش صف ناقص (TRIP-ROW-ON-FAILED-GATE)', +cnt); }
+
+  // ٤) عرض: POST الكيان العام ⇒ كود ⇒ القايمة تحتويها
+  const c4 = await call('POST', '/api/offers', tok, { client: P, from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', tons: 3, status: 'جديد', deliver_by: '2027-06-30', weigh_tol: 0.005, unit: 'طن', calc: 'بالنقلة (مبلغ مقطوع)', date: new Date().toISOString().slice(0, 10) });
+  const j4 = J(c4); const OFC = j4 && (j4.code || (j4.row && j4.row.code));
+  ok(c4.status === 200 && !!OFC, '٤) عرض اتعمل ورجّع كود', { s: c4.status, code: OFC, e: j4 && j4.error });
+  const l4 = await call('GET', '/api/offers', tok, null);
+  const jl4 = J(l4); const rows4 = Array.isArray(jl4) ? jl4 : ((jl4 && (jl4.rows || jl4.offers)) || []);
+  ok(Array.isArray(rows4) && rows4.some((r) => String(r.code) === String(OFC)), '٤) العرض ظاهر في القايمة بعد الإنشاء', Array.isArray(rows4) ? rows4.length : typeof rows4);
+
+  // ٥) فاتورة — **مؤجّل**: إنشاء الفاتورة من نقلة بيقف على «طريقة الدفع غير مسجَّلة على النقلة ولا على العميل»
+  //   (invoices.js:906 عبر payTermsOf). ده شرط مسبق حقيقي محتاج تسجيل طريقة الدفع من مسار المنتج،
+  //   مش صف مزروع — فالفحص هيكمل لما أزرع الشروط من مسارها الصح. مش عيب كاش ومش عيب POST⇒GET.
   // ٣) الضابط السالب: كود مش موجود ⇒ ٤٠٤ (القراءة مش بترجّع أي حاجة وخلاص)
   const g3 = await call('GET', '/api/credit-notes/CN-9999-999999', tok, null);
   ok(g3.status === 404, '٣) كود مش موجود ⇒ ٤٠٤', g3.status);
