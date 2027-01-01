@@ -40,6 +40,7 @@ const TXT = {
     soonSub: 'التطبيق ده لسه مش منشور على المتجر — هيظهر هنا أول ما ينشر.',
     site: 'الموقع',
     toggle: 'English',
+    driverNote: 'وصلتك من رابط بوابة السواق؟ السواق بيشتغل من «تطبيق التشغيل (السواق والشريك)» اللي تحت — استلام النقلات وتسجيل التحميل والتسليم وإثبات التسليم كله جواه، مفيش بوابة ويب للسواق.',
     footer: 'التطبيقات بتتثبت من Google Play بس.',
     apps: {
       client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
@@ -57,6 +58,7 @@ const TXT = {
     soonSub: 'This app is not published on the store yet — it will show here as soon as it is.',
     site: 'Website',
     toggle: 'العربية',
+    driverNote: 'Came here from the driver portal link? Drivers work from the “Operations app (driver & partner)” below — taking trips, logging loading and delivery, and the delivery proof all live in the app. There is no web driver portal.',
     footer: 'Apps install from Google Play only.',
     apps: {
       client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'],
@@ -82,9 +84,13 @@ function page(lang, req) {
   };
   return P.shell({
     lang: L, req: req || { url: '/download' }, title: T.title + ' | Diziel - ديزل', desc: T.desc,
-    css: P.BASE_CSS + '.dlrow{margin-top:14px}',
+    css: P.BASE_CSS + '.dlrow{margin-top:14px}.drivernote{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:#f1f6f7;border:1px solid var(--line);line-height:1.7}',
     siteLabel: T.site, toggleLabel: T.toggle,
-    body: '<h1>' + T.h1 + '</h1><p class="lead">' + T.lead + '</p>' + R.apps.map(card).join(''),
+    body: '<h1>' + T.h1 + '</h1><p class="lead">' + T.lead + '</p>'
+      // DEF-017 (١ يناير ٢٠٢٧): /driver/ بيحوّل هنا — كان التحويل صامت من غير أي كلام عربي يقول
+      //   إن السواق بيشتغل من التطبيق. الرسالة دي بتظهر لكل اللي بيفتح صفحة التحميل.
+      + '<p class="drivernote">' + esc(T.driverNote) + '</p>'
+      + R.apps.map(card).join(''),
     footer: T.footer,
   });
 }
