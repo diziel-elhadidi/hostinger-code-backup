@@ -102,6 +102,9 @@ function boot(tag) {
     return _id;
   }
   function user(name, role, extra) {
+    // HARNESS-USER-IDEMPOTENT: إعادة تشغيل التيست على قاعدة فيها بيانات كانت بتقع على
+    //   UNIQUE (users_email_lower_uq) قبل أي فحص. بنشيل الصف القديم بنفس الاسم/الإيميل الأول.
+    try { D.db.prepare('DELETE FROM users WHERE username=? OR lower(email)=lower(?)').run(String(name), name + '@example.test'); D.bump(); } catch (e) { }
     const h = D.hashPw('pw-' + name);
     const id = ins('users', Object.assign({ username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@example.test', email_verified: 1 }, extra || {}));   // 2026-12-21: بوابة التحقق (guards.verifyGate) بتمنع العمليات الحساسة (منها /api/users) لحساب مش متحقق — حساب الاختبار لازم يكون متحقق
     // ٢٢ ديسمبر ٢٠٢٦: بوابة الموافقة القانونية (server.js:2449) بترفض أي مسار لحساب عليه نصوص
@@ -146,8 +149,24 @@ function boot(tag) {
         if (opt.body !== undefined) req.emit('data', Buffer.from(JSON.stringify(opt.body)));
         req.emit('end');
       }, 25);
-      setTimeout(() => finish({ status: 0, headers: {}, json: null, body: '', timeout: true }), 6000);
+      // HARNESS-TIMEOUT-REAL-DATA (١ يناير ٢٠٢٧): ٦ ثواني كانت أقل من وقت computeAll على قاعدة
+      //   فيها بيانات (٧٫٧ث عند الإقلاع) ⇒ أول نداء بيرجع status:0 وكل الفحوصات تقع. السقف بقى
+      //   قابلاً للضبط من البيئة، والافتراضي ٤٥ ثانية.
+      const _callMs = Math.max(6000, Number(process.env.DZ_HARNESS_CALL_MS) || 45000);
+      setTimeout(() => finish({ status: 0, headers: {}, json: null, body: '', timeout: true }), _callMs);
+      try { D.bump(); } catch (e) { }   // HARNESS-BUMP-AFTER-CALL: الكاش بيتشال بعد كل نداء
     });
+  }
+
+  // HARNESS-FRESH-READ: القراءة على نفس الاتصال بعد كتابة السيرفر بترجّع صفوف قديمة
+  //   (اتقاس على 55a98caf7: الصف متخزّن في sqlite و`D.db.prepare(...).get()` بيرجّع undefined).
+  //   القراءة هنا على اتصال جديد، في نفس ملف قاعدة التيست — ده اللي بيشوف اللي اتكتب.
+  function fresh(sql, ...v) {
+    const { DatabaseSync } = require('node:sqlite');
+    const f = require('node:path').join(process.env.DATA_DIR, 'app.db');
+    const d = new DatabaseSync(f);
+    try { const st = d.prepare(sql); return /^\s*select/i.test(sql) ? (v.length ? st.get(...v) : st.get()) : st.run(...v); }
+    finally { try { d.close(); } catch (e) { } }
   }
 
   function done(extra, counter) {
@@ -174,7 +193,7 @@ function boot(tag) {
     process.exit(fails ? 1 : 0);
   }
 
-  return { DIR, D, db: D.db, server, ins, user, sess, call, ok, T, done, cols, schema };
+  return { DIR, D, db: D.db, server, ins, user, sess, call, ok, T, done, cols, schema, fresh };
 }
 
 module.exports = { boot };

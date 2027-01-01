@@ -17,7 +17,7 @@ const D = H.D;
 
   const base = { client: 'CL-U1', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22' };
   const post = (body) => H.call('POST', '/api/offers', { cookie, body });
-  const unitOf = (code) => { try { return D.db.prepare('SELECT unit, calc FROM offers WHERE code=?').get(String(code)); } catch (e) { return null; } };
+  const unitOf = (code) => { try { return H.fresh('SELECT unit, calc FROM offers WHERE code=?', String(code)); } catch (e) { return null; } };
   const codeOf = (r) => (r.json && (r.json.code || (r.json.row && r.json.row.code) || (r.json.offer && r.json.offer.code))) || null;
 
   // ١) اللي الفورم بيبعته بالحرف: طريقة الحساب في خانة الوحدة

@@ -9,7 +9,7 @@ const D = H.D;
   H.ins('parties', { code: 'CL-U2', name: 'عميل الوحدة ٢', type: 'عميل مباشر', tax_class: 'شركة' });
   const base = { client: 'CL-U2', from_place: 'أ', to_place: 'ب', currency: 'EGP', s_currency: 'EGP', tons: 30, trucks_needed: 1, deliver_by: '2027-01-10', weigh_tol: 0.003, start_date: '2026-12-22' };
   const post = (body) => H.call('POST', '/api/offers', { cookie, body });
-  const rowOf = (r) => { const c = r.json && (r.json.code || (r.json.row && r.json.row.code) || (r.json.offer && r.json.offer.code)); return c ? D.db.prepare('SELECT unit, calc FROM offers WHERE code=?').get(String(c)) : null; };
+  const rowOf = (r) => { const c = r.json && (r.json.code || (r.json.row && r.json.row.code) || (r.json.offer && r.json.offer.code)); return c ? H.fresh('SELECT unit, calc FROM offers WHERE code=?', String(c)) : null; };
   const CASES = [
     ['بالوزن (طن)', 'طن'],
     ['بالعدد', 'عربية'],
