@@ -3305,6 +3305,9 @@ function ntfBell() { return h('button', { class: 'ntf-bell', 'aria-label': 'ال
 //   طلب /api/logout أصلًا: صفر طلبات شبكة والجلسة فاضلة شغالة على السيرفر. السقف هنا بيحمي كل المستدعين.
 const SW_READY_MS = 800;
 async function swReady() {
+  // الملف المشترك /sw-ready.js هو المصدر الواحد للمنطق (نفس اللي صفحة الشات بتستخدمه) —
+  // والنسخة اللي تحت fallback لو الملف مش محمّل لأي سبب.
+  if (window.dzSwReady && window.dzSwReady.ready) return window.dzSwReady.ready();
   if (!pushSupported()) return null;
   let tid = 0;
   try { return await Promise.race([navigator.serviceWorker.ready, new Promise((r) => { tid = setTimeout(() => r(null), SW_READY_MS); })]); }
