@@ -89,8 +89,19 @@ ok(Object.keys(SP).length === 1 && !!SP['جامبو'], 'جدول المواصف�
 
 const iCTT = P.indexOf("const _clientTT = _CTT.clientTruckTypes(");
 ok(iCTT > -1, 'portal.js بيحسب _clientTT من clientTruckTypes');
-const iClientLists = P.indexOf("if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT)");
-ok(iClientLists > -1 && iClientLists > iCTT, 'سطر lists بتاع العميل بيستخدم القايمة المنقّاة');
+// BRITTLE-TEST-FIX (١ يناير ٢٠٢٧، أمر main): كان بيدوّر على نص حرفي بترتيب مفاتيح معيّن، فأي
+//   إعادة تنسيق بتكسره وأي كود صح بيبان غلط. بقى بيقرا سطر lists نفسه ويفحص مفاتيحه بغض النظر عن ترتيبها.
+const _clLine = (() => {
+  const i = P.search(/if \(kind === 'client'\) out\.lists = \{/);
+  if (i < 0) return { i: -1, text: '' };
+  const end = P.indexOf('\n', i);
+  return { i, text: P.slice(i, end < 0 ? P.length : end) };
+})();
+ok(_clLine.i > -1 && _clLine.i > iCTT
+   && _clLine.text.includes('truck_types_i18n: truckTypesI18n(_clientTT)')
+   && _clLine.text.includes('truck_types: _clientTT'),
+   'سطر lists بتاع العميل بيستخدم القايمة المنقّاة');
+ok(_clLine.text.includes('truck_type_allowed:'), 'قايمة السيرفر المقبولة (truck_type_allowed) بتوصل للعميل في نفس السطر');
 ok(/truck_type_specs: _CTT\.clientTruckSpecs\(M\.truckSpecs\(S\.lists\)\)/.test(P), 'جدول المواصفات اللي للعميل منقّى برضه');
 const iSupplier = P.indexOf("if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n(S.lists.truck_types)");
 ok(iSupplier > -1 && P.slice(iSupplier, iSupplier + 400).indexOf('_clientTT') === -1, 'المالك/المورد لسه بياخدوا القايمة الكاملة (١٦)');
