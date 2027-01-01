@@ -83,7 +83,7 @@ function create(body, u) {
 function decide(body, u) {
   const mine = partyOf(u);
   const id = Number(body && body.id);
-  if (!id) throw err('رقم الطلب مطلوب');
+  if (!id) throw err('رقم أمر الشراء مطلوب');
   const row = D.db.prepare('SELECT * FROM vendor_purchase_requests WHERE id=?').get(id);
   if (!row) throw nf('الطلب غير موجود');
   if (mine && String(row.party) !== String(mine)) throw forbid('الطلب مش على مزودك');

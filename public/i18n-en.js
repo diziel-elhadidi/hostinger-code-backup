@@ -19805,7 +19805,7 @@ window.I18N_EN={
   "نوع الطلب لازم يكون:":"The request type must be:",
   "العربية مطلوبة — طلب الشراء مربوط بعربية":"Truck is required — the purchase request is tied to a truck",
   "الكمية ما تكونش سالبة":"Quantity cannot be negative",
-  "رقم الطلب مطلوب":"Order number is required",
+  "رقم الطلب مطلوب":"Request number is required",
   "الطلب اتقرر فيه خلاص (":"The request is already decided (",
   "سعر العرض مطلوب عند القبول":"Offer price is required on acceptance",
   "سبب الرفض إلزامي":"Rejection reason is mandatory",
@@ -19848,4 +19848,5 @@ window.I18N_EN={
   "نوع مالك المحفظة غير معروف:":"Unknown wallet holder type:",
   "كود مالك المحفظة مطلوب":"The wallet holder code is required",
   "نوع المرجع مطلوب على كل حركة (شحنة · فاتورة · شحن · افتتاحي)":"The reference type is required on every movement (shipment · invoice · top-up · opening)",
+  "رقم أمر الشراء مطلوب":"Purchase order number is required",
 };

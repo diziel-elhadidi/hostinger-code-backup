@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2153,
-   "ui": 94402,
+   "ui": 94403,
    "enum": 1
   },
   "counts": {
-   "total": 20068,
+   "total": 20069,
    "error": 2099,
-   "ui": 17551,
+   "ui": 17552,
    "enum": 181
   }
  },
@@ -100285,7 +100285,7 @@
   },
   "ui.94359": {
    "ar": "رقم الطلب مطلوب",
-   "en": "Order number is required",
+   "en": "Request number is required",
    "src": "ui"
   },
   "ui.94360": {
@@ -100496,6 +100496,11 @@
   "ui.94401": {
    "ar": "نوع المرجع مطلوب على كل حركة (شحنة · فاتورة · شحن · افتتاحي)",
    "en": "The reference type is required on every movement (shipment · invoice · top-up · opening)",
+   "src": "ui"
+  },
+  "ui.94402": {
+   "ar": "رقم أمر الشراء مطلوب",
+   "en": "Purchase order number is required",
    "src": "ui"
   }
  }
