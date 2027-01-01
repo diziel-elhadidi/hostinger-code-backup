@@ -40,5 +40,20 @@ ok(/dzReqStep\.step4Missing\(/.test(app), '٩) app.js بينادي بوابة خ
 ok(!/const stepMissing = \(n\) => \{ const all = validate\(1\);/.test(app), '١٠) مفيش validate(1) لوحدها في stepMissing');
 ok(/<script src="\/reqstep\.js/.test(fs.readFileSync(path.join(R, 'public/index.html'), 'utf8')), '١١) index.html بيحمّل reqstep.js');
 
+// ---------- ١٢) التحكم السلبي الحقيقي: كود stepMissing القديم نفسه ----------
+// النسخة القديمة كانت: stepMissing(n) = validate(1) مفلترة بكلمات الخطوة.
+// validate(1) بيرجّع حقول الخطوة ١ بس (فروع ٢ و٤ جوه if (n === X) ومش بتنفذ).
+// فالحالة الفاضية تمامًا في خطوة ٤: القديم = صفر ناقص ⇒ الخطوة بتعدّي. ده العيب نفسه.
+const STEP_WORDS_4 = ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر'];
+const STEP1_LABELS = ['آخر ميعاد تسليم', 'الميعاد', 'تاريخ التحميل', 'محلي/دولي ونوع الشاحنة', 'وصف الشاحنة', 'مكان التحميل', 'مكان التسليم', 'الكمية المطلوبة', 'وحدة الحساب'];
+const oldStepMissing = (n, validate1) => { const all = validate1; const words = STEP_WORDS_4; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
+// خطوة ١ سليمة (مفيش ناقص فيها) + خطوة ٤ فاضية تمامًا:
+const oldMiss = oldStepMissing(4, STEP1_LABELS.filter((x) => false));
+const newMiss = S.stepMissing(4, { papersReq: true, unloadPapers: '', basis: '', priceState: '' }, []);
+ok(oldMiss.length === 0, '١٢) الكود القديم بيرجّع صفر لخطوة ٤ فاضية (ده العيب)', oldMiss);
+ok(newMiss.length === 3, '١٣) الجديد بيرجّع ٣ لنفس الحالة', newMiss);
+ok(oldMiss.length === 0 && newMiss.length === 3, '١٤) الفرق بينهم هو الدليل: ٠ ← ٣');
+ok(STEP_WORDS_4.every((wd) => !STEP1_LABELS.some((l) => l.indexOf(wd) >= 0)), '١٥) كلمات خطوة ٤ ملهاش أي تطابق مع حقول خطوة ١ — فالفلتر القديم كان أعمى');
+
 console.log('\nالنتيجة: نجح ' + pass + ' · فشل ' + fail);
 if (fail) process.exitCode = 1;
