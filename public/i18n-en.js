@@ -21000,4 +21000,4 @@ window.I18N_EN={
   "سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ":"A hand-written price of {h} differs from the accepted offer price {a} — the offer is what applies",
   "النظام (تلقائي)":"System (automatic)",
   "تنبيه محاسب":"Accountant alert"
-};
+,"أساس حساب الوزن":"Weight basis","{n} كجم ({t} طن)":"{n} kg ({t} t)","{n} كجم":"{n} kg","الفعلي {a} طن (أعلى من المتفق {b} طن)":"Actual {a} t (above agreed {b} t)","المتفق {a} طن (أعلى من الفعلي {b} طن)":"Agreed {a} t (above actual {b} t)","بالوزن":"by weight","بالوحدات":"by units","بالوزن (طن)":"by weight (t)","بالوزن (كيلو)":"by weight (kg)"};
