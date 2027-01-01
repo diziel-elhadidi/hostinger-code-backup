@@ -647,7 +647,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   if (!(dieselTotal > 0) || dieselTotal <= +s.admin) {
     return { ok: false, code: 'NO_DIESEL_MARGIN', case: r0.key, price: P, supplier: owner, admin: s.admin,
       agent: s.agent, dizel_take: dieselTotal, insurance: ins,
-      message: 'النقلة دي مش بتحقق مكسب لديزل — عدّل السعر أو تكلفة المالك' };
+      message: 'النقلة دي مش بتحقق مكسب لديزل — الإداري ' + (+s.admin) + ' أعلى من عمولة ديزل ' + dieselTotal + '. عدّل السعر أو تكلفة المالك أو راجع نسب الإعدادات' };
   }
   // ١ يناير ٢٠٢٧ (قرار main): الموديل مابيسمحش بديزل سالب. لو القسط المكتوب أكبر من سطر الـ١٣٪،
   //   الفرق بيتحمّله ديزل من نصيبها — وبيتسجل صريح (PRICE_BELOW_COST) مع المبلغ اللي بتدفعه.

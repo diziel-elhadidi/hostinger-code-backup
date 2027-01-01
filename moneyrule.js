@@ -301,7 +301,7 @@ function split(clientPrice, ownerPrice, opts) {
     if (!(commissionNet > 0)) {
       return { ok: false, code: 'NO_DIESEL_MARGIN', client_price: T, base_b: B, admin: admin, diesel: dieselTotal,
         commission_net: commissionNet, insurance_reserve: _insAmt, agent: agent,
-        message: 'النقلة دي مش بتحقق مكسب لديزل — عدّل السعر أو تكلفة المالك' };
+        message: 'النقلة دي مش بتحقق مكسب لديزل — الإداري ' + admin + ' أعلى من عمولة ديزل ' + commissionNet + '. عدّل السعر أو تكلفة المالك أو راجع نسب الإعدادات' };
     }
     const _sum = r2(r2(owner + _insAmt) + dieselTotal + agent);
     return { ok: true, closes: _sum === r2(T), model: 'm436', pct_basis: 'm436', truck: owner, owner,
