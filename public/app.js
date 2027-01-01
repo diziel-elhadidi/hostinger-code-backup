@@ -14625,6 +14625,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (!String((w.country && w.country.value) || '').trim()) miss.push('الدولة');
         if (!String((w.customs_port && w.customs_port.value) || '').trim()) miss.push('المنفذ الجمركي');
       }
+      // TRUCK-TYPE-SENDS-LOCAL-52: «محلي/دولي» نطاق مش نوع شاحنة. لو الحقل رجّع نطاق بس
+      //   (مفيش ورقة نوع تحت الشجرة)، السيرفر بيرفض «نوع الشاحنة «محلي» مش نوع معروف» في آخر خطوة.
+      { const _bt = String(truckTypeBare() || '').trim();
+        if (_bt && /^(محلي|دولي|دولى|local|international)$/i.test(_bt)) miss.push('نوع الشاحنة (اختار النوع نفسه مش محلي/دولي)'); }
+      // REQ-DECLARED-REQ-38: القيمة المعلنة إجبارية على السيرفر لكل طلب — تتطلب هنا في خطوتها،
+      //   مش يتقال للمستخدم «لازم تحددها» وبعدين Next يعدّي والرفض ييجي في الآخر.
+      { const _cv = Number(String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660));
+        if (!(_cv > 0)) miss.push('القيمة المعلنة للبضاعة'); }
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
       if (!cargoSel.size && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('وصف البضاعة');
