@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 95171,
+   "ui": 95172,
    "enum": 1
   },
   "counts": {
-   "total": 20769,
+   "total": 20770,
    "error": 2099,
    "ui": 17786,
    "enum": 181
@@ -103536,6 +103536,10 @@
   "ui.95170": {
    "ar": "— الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.",
    "en": "— The cancellation needs the company's approval and the amount due to be determined before execution."
+  },
+  "ui.95171": {
+   "ar": "{} طن للعربية",
+   "en": "{} tons for the truck"
   }
  }
 }

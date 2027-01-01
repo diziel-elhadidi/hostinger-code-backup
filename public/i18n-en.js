@@ -20570,5 +20570,6 @@ window.I18N_EN={
   "{} طلب إضافة على {}: {}":"{} requested an addition to {}: {}",
   "{} (بدل العميل)":"{} (on behalf of the client)",
   "الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.":"The cancellation needs the company's approval and the amount due to be determined before execution.",
-  "— الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.":"— The cancellation needs the company's approval and the amount due to be determined before execution."
+  "— الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.":"— The cancellation needs the company's approval and the amount due to be determined before execution.",
+  "{} طن للعربية":"{} tons for the truck"
 };
