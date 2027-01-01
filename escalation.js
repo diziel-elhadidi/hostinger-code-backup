@@ -83,7 +83,7 @@ function setPlan({ dept, period, target, user }) {
   const per = String(period || '').trim();
   const t = Number(target);
   if (!dp) { const e = new Error('القسم مطلوب'); e.status = 400; throw e; }
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(per)) { const e = new Error('الشهر لازم يكون بالشكل YYYY-MM'); e.status = 400; throw e; }
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(per)) { const e = new Error('الشهر يجب أن يكون بالشكل YYYY-MM'); e.status = 400; throw e; }
   if (!isFinite(t) || t < 0) { const e = new Error('الهدف لازم يكون رقم صفر أو أكتر'); e.status = 400; throw e; }
   const at = new Date().toISOString(), by = String((user && (user.name || user.username)) || 'system');
   const row = (() => { try { return D.db.prepare('SELECT id FROM dept_plans WHERE dept=? AND period=?').get(dp, per); } catch (e) { return null; } })();

@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2177,
+   "err": 2178,
    "ui": 95391,
    "enum": 1
   },
   "counts": {
-   "total": 21012,
-   "error": 2122,
+   "total": 21013,
+   "error": 2123,
    "ui": 17910,
    "enum": 181
   }
@@ -1075,8 +1075,8 @@
    "src": "error"
   },
   "err.0213": {
-   "ar": "تصاريح الدخول من حساب العميل بس",
-   "en": "Entry permits are only from a client account",
+   "ar": "تصاريح الدخول من حساب العميل فقط",
+   "en": "Entry permits are only available from the client account",
    "src": "error"
   },
   "err.0214": {
@@ -1115,8 +1115,8 @@
    "src": "error"
   },
   "err.0221": {
-   "ar": "طلبات الربط لأصحاب الشاحنات بس",
-   "en": "Link requests are for truck owners only",
+   "ar": "طلبات الربط لأصحاب الشاحنات فقط",
+   "en": "Linking requests are for truck owners only",
    "src": "error"
   },
   "err.0222": {
@@ -1285,7 +1285,7 @@
    "src": "error"
   },
   "err.0255": {
-   "ar": "لازم تفعّل التحقق بخطوتين أولاً",
+   "ar": "يجب أن تفعّل التحقق بخطوتين أولاً",
    "en": "You must enable two-step verification first",
    "src": "error"
   },
@@ -1380,7 +1380,7 @@
    "src": "error"
   },
   "err.0274": {
-   "ar": ". كلّم التشغيل لو محتاج تغيير.",
+   "ar": ". تواصل مع التشغيل إذا احتجت تغييرًا.",
    "en": ". Contact operations if a change is needed.",
    "src": "error"
   },
@@ -1530,7 +1530,7 @@
    "src": "error"
   },
   "err.0304": {
-   "ar": "السعر لازم يكون رقم أكبر من صفر",
+   "ar": "السعر يجب أن يكون رقم أكبر من صفر",
    "en": "The price must be a number greater than zero",
    "src": "error"
   },
@@ -1655,7 +1655,7 @@
    "src": "error"
   },
   "err.0329": {
-   "ar": "تأكيد الرقم لحسابات السواقين بس",
+   "ar": "تأكيد الرقم لحسابات السواقين فقط",
    "en": "Number confirmation is for driver accounts only",
    "src": "error"
   },
@@ -1960,7 +1960,7 @@
    "src": "error"
   },
   "err.0390": {
-   "ar": "حساب العربية للمالك والوكيل بس",
+   "ar": "حساب العربية للمالك والوكيل فقط",
    "en": "The truck account is for the owner and the agent only",
    "src": "error"
   },
@@ -21579,7 +21579,7 @@
    "src": "ui"
   },
   "ui.3878": {
-   "ar": "أكتر سبب بنخسر بيه (آخر 90 يوم)",
+   "ar": "أكثر سبب بنخسر بيه (آخر 90 يوم)",
    "en": "Top reason we lose (last 90 days)",
    "src": "ui"
   },
@@ -34826,7 +34826,7 @@
    "src": "error"
   },
   "err.0712": {
-   "ar": "إدارة مدراء العربية للمالك بس",
+   "ar": "إدارة مدراء العربية للمالك فقط",
    "en": "Managing truck managers is for the owner only",
    "src": "error"
   },
@@ -34846,7 +34846,7 @@
    "src": "error"
   },
   "err.0716": {
-   "ar": "إرسال الموقع من حساب السواق بس",
+   "ar": "إرسال الموقع من حساب السائق فقط",
    "en": "Location sharing is from the driver account only",
    "src": "error"
   },
@@ -35346,7 +35346,7 @@
    "src": "error"
   },
   "err.0816": {
-   "ar": "اعتماد نموذج الشروط للإدارة بس",
+   "ar": "اعتماد نموذج الشروط للإدارة فقط",
    "en": "Terms template approval is for management only",
    "src": "error"
   },
@@ -36476,7 +36476,7 @@
    "src": "error"
   },
   "err.1045": {
-   "ar": "الحد لازم يكون رقم صفر أو أكبر",
+   "ar": "يجب أن يكون الحد رقمًا صفرًا أو أكبر",
    "en": "The limit must be zero or greater",
    "src": "error"
   },
@@ -36676,7 +36676,7 @@
    "src": "error"
   },
   "err.1088": {
-   "ar": "الرابط لازم يبدأ بـ http أو /",
+   "ar": "يجب أن يبدأ الرابط بـ http أو /",
    "en": "The link must start with http or /",
    "src": "error"
   },
@@ -36816,7 +36816,7 @@
    "src": "error"
   },
   "err.1119": {
-   "ar": "السجل إضافة من مسارات الربط بس",
+   "ar": "السجل إضافة من مسارات الربط فقط",
    "en": "The record is added from linking routes only",
    "src": "error"
   },
@@ -38906,7 +38906,7 @@
    "src": "error"
   },
   "err.1540": {
-   "ar": "خريطة مفاتيح الوكلاء للمالك بس",
+   "ar": "خريطة مفاتيح الوكلاء للمالك فقط",
    "en": "The agent keys map is for the owner only",
    "src": "error"
   },
@@ -39416,7 +39416,7 @@
    "src": "error"
   },
   "err.1642": {
-   "ar": "شاشة وقود الأسطول للموظفين بس",
+   "ar": "شاشة وقود الأسطول للموظفين فقط",
    "en": "The fleet fuel screen is for staff only",
    "src": "error"
   },
@@ -39521,7 +39521,7 @@
    "src": "error"
   },
   "err.1663": {
-   "ar": "طلب التأكيد من تطبيق السائق بس",
+   "ar": "طلب التأكيد من تطبيق السائق فقط",
    "en": "Confirmation can be requested from the driver app only",
    "src": "error"
   },
@@ -39581,7 +39581,7 @@
    "src": "error"
   },
   "err.1675": {
-   "ar": "عجز التحصيل للعملاء والستاف بس",
+   "ar": "عجز التحصيل للعملاء والموظفين فقط",
    "en": "The collection shortfall is for clients and staff only",
    "src": "error"
   },
@@ -39986,7 +39986,7 @@
    "src": "error"
   },
   "err.1756": {
-   "ar": "قيمة الهامش لازم تكون رقم موجب",
+   "ar": "يجب أن تكون قيمة الهامش رقمًا موجبًا",
    "en": "The margin value must be a positive number",
    "src": "error"
   },
@@ -40291,7 +40291,7 @@
    "src": "error"
   },
   "err.1817": {
-   "ar": "لازم توافق على الإقرار الأول.",
+   "ar": "يجب أن الموافقة على الإقرار أولًا.",
    "en": "You must accept the acknowledgement first.",
    "src": "error"
   },
@@ -56006,7 +56006,7 @@
    "src": "ui"
   },
   "ui.9068": {
-   "ar": "تعذر تحميل الخريطة. جرّب تاني.",
+   "ar": "تعذر تحميل الخريطة. حاول مرة أخرى.",
    "en": "Could not load the map. Try again.",
    "src": "ui"
   },
@@ -79325,7 +79325,7 @@
    "src": "ui"
   },
   "ui.90247": {
-   "ar": "الإجمالي لازم يكون أكبر من صفر",
+   "ar": "الإجمالي يجب أن يكون أكبر من صفر",
    "en": "The total must be greater than zero",
    "src": "ui"
   },
@@ -89959,7 +89959,7 @@
    "src": "ui"
   },
   "ui.92326": {
-   "ar": "نوع التواصل لازم يكون واحد من:",
+   "ar": "نوع التواصل يجب أن يكون واحد من:",
    "en": "The contact type must be one of:",
    "src": "ui"
   },
@@ -104654,6 +104654,11 @@
   "err.2176": {
    "ar": "لازم تسجيل دخول",
    "en": "You need to sign in",
+   "src": "error"
+  },
+  "err.2177": {
+   "ar": "الحد لازم يكون رقم صفر أو أكبر",
+   "en": "The limit must be zero or a larger number",
    "src": "error"
   }
  }

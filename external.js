@@ -27,7 +27,7 @@ function truckAllowed(kind, byCode, t) {
 }
 function create({ kind, byCode, body, bad, nf }) {
   const c = cfg(); if (!c.enabled) throw bad('الرحلات الخارجية مقفولة حالياً.');
-  if (body.ack !== true) throw bad('لازم توافق على الإقرار الأول.');
+  if (body.ack !== true) throw bad('يجب أن الموافقة على الإقرار أولًا.');
   const comp = K.computeAll(); const t = comp.maps.trk.get(String(body.truck || '').trim()); if (!truckAllowed(kind, byCode, t)) throw nf('هذه المركبة ليست تابعة لك');
   if (t.approval && !SK.isApproved(t.approval)) throw bad('المركبة لم تعتمدها الإدارة بعد.');
   if (t.license_status === 'منتهي' || t.license_status === 'غير مسجل') throw bad('ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.');

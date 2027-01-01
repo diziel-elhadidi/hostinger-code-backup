@@ -309,8 +309,8 @@ async function portalRoutes(ctx) {
 // ---------- حساب العربية (مالك / وكيل) ----------
 async function carRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
-  const s = carSide(u); if (!s) throw forbid('حساب العربية للمالك والوكيل بس');
-  if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب العربية للمالك والوكيل بس');
+  const s = carSide(u); if (!s) throw forbid('حساب العربية للمالك والوكيل فقط');
+  if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب العربية للمالك والوكيل فقط');
   const q = url.searchParams; const from = q.get('from') || null, to = q.get('to') || null, truck = q.get('truck') || null;
   // UJ-AGENT-10: فلتر مستقل لكل مجموعة — own (عربياتي) / managed (عربيات الغير)
   const group = ['own', 'managed'].includes(String(q.get('group') || '')) ? String(q.get('group')) : null;

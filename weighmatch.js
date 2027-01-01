@@ -472,7 +472,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // السواق: اطلب تأكيد العميل
   if (p[1] === 'request' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!isDriverOf(u, o)) throw forbid('طلب التأكيد من تطبيق السائق بس');
+    if (!isDriverOf(u, o)) throw forbid('طلب التأكيد من تطبيق السائق فقط');
     const t = tkRow(o.code); const d = diffOf(o);
     if (d.load == null || d.unload == null) throw bad('سجّل وزن التحميل ووزن التفريغ الأول');
     if (!partsOf(o.code, 'load').length || !partsOf(o.code, 'unload').length) throw bad('سجّل وزن التحميل ووزن التفريغ الأول');

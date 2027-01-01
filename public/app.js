@@ -3817,7 +3817,7 @@ function offerInsights(rows, ui, draw) {
     card('stale', stale.length, 'محتاجة متابعة', 'من غير حركة من يومين أو أكتر', stale.length > 0),
     pend.length ? card('pend', pend.length, 'بانتظار موافقة الإدارة', null, true) : null,
     h('div', { class: 'card' }, h('div', { class: 'n' }, rate == null ? '—' : rate + '%'), h('div', { class: 'l' }, 'نسبة التحويل لأمر شغل (آخر 90 يوم)'), h('small', {}, [String(won.length), ' ', 'اتفقنا', ' • ', String(lost.length), ' ', 'خسرنا'])),
-    top ? h('div', { class: 'card txt' }, h('div', { class: 'n' }, top[0]), h('div', { class: 'l' }, 'أكتر سبب بنخسر بيه (آخر 90 يوم)'), h('small', {}, [String(top[1]), ' ', 'عرض'])) : null);
+    top ? h('div', { class: 'card txt' }, h('div', { class: 'n' }, top[0]), h('div', { class: 'l' }, 'أكثر سبب بنخسر بيه (آخر 90 يوم)'), h('small', {}, [String(top[1]), ' ', 'عرض'])) : null);
 }
 function planState(r) { const k = String((r && r.proof_kind) || 'none'); return (k === 'proof' || k === 'operational' || k === 'pending_review' || k === 'pending_approval') ? k : 'none'; }
 const BOARDS = {
@@ -14328,7 +14328,7 @@ async function placePickInto(w, kind, p) {
   catch (e) { toast(tr(e.message), true); }
 }
 async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث بالعربي + دبوس في نص الخريطة + اسم المكان تلقائي + الخريطة تملأ الشاشة
-  try { await loadLeaflet(); } catch (e) { toast('تعذر تحميل الخريطة. جرّب تاني.', true); return; }
+  try { await loadLeaflet(); } catch (e) { toast('تعذر تحميل الخريطة. حاول مرة أخرى.', true); return; }
   const mapEl = h('div', { class: 'dz-pick-map' });
   const pin = h('div', { class: 'dz-pick-pin', 'aria-hidden': 'true' });
   const mapWrap = h('div', { class: 'dz-pick-wrap' }, mapEl, pin);

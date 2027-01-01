@@ -66,7 +66,7 @@ function save(b, by, bad) {
   const title = String(b.title || '').trim().slice(0, 160), kind = String(b.kind || ''), status = String(b.status || ''), link = String(b.link || '').trim().slice(0, 400), note = String(b.note || '').slice(0, 800), role = String(b.role || 'all'), pctSet = b.pct !== '' && b.pct != null && b.pct !== 'auto' ? 1 : 0, pct = Math.max(0, Math.min(100, Math.round(+b.pct || 0)));
   if (!ROLES[role]) throw bad('الدور غير صحيح');
   if (!title) throw bad('اكتب اسم المستند'); if (!KINDS.includes(kind)) throw bad('نوع المستند غير صحيح'); if (!status || status.length > 40) throw bad('اكتب حالة المستند (حتى ٤٠ حرفًا)');
-  if (link && !/^(https?:\/\/|\/)/i.test(link)) throw bad('الرابط لازم يبدأ بـ http أو /');
+  if (link && !/^(https?:\/\/|\/)/i.test(link)) throw bad('يجب أن يبدأ الرابط بـ http أو /');
   if (b.id) { const r = D.db.prepare('SELECT * FROM dev_docs WHERE id=?').get(+b.id); if (!r) return null; D.db.prepare('UPDATE dev_docs SET title=?,kind=?,status=?,link=?,note=?,role=?,pct=?,pct_set=?,updated_by=?,updated_at=? WHERE id=?').run(title, kind, status, link, note, role, pct, pctSet, by, now(), r.id); return { before: r, id: r.id, title, status }; }
   const i = D.db.prepare('INSERT INTO dev_docs(title,kind,status,link,note,role,pct,pct_set,updated_by,updated_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(title, kind, status, link, note, role, pct, pctSet, by, now(), now()); return { id: Number(i.lastInsertRowid), title, status };
 }

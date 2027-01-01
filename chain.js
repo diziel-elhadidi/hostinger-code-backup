@@ -76,7 +76,7 @@ function route(ctx) {
   const { res, p, method, u, send, nf, forbid } = ctx;
   if (p[0] !== 'chain') return false;
   if (method === 'GET') { return send(res, 200, { rows: list(u, { truck: p[1] || '' }) }), true; }
-  throw forbid('السجل إضافة من مسارات الربط بس');
+  throw forbid('السجل إضافة من مسارات الربط فقط');
 }
 
 module.exports = { route, canDecide, log, list, ACTIONS, agentOfTruck, agentCodeOfUser };

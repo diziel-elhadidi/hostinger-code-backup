@@ -141,7 +141,7 @@ function submit(code, b, u) {
   const parts = num(b && b.parts_cost), labor = num(b && b.labor_cost), other = num(b && b.other_cost);
   for (const [k, v] of [['قطع الغيار', parts], ['المصنعية', labor], ['أخرى', other]]) if (!Number.isFinite(v) || v < 0) throw err('تكلفة ' + k + ' غير صحيحة');
   const total = r2(parts + labor + other);
-  if (total <= 0) throw err('الإجمالي لازم يكون أكبر من صفر');
+  if (total <= 0) throw err('الإجمالي يجب أن يكون أكبر من صفر');
   const lead = b && b.lead_days != null && b.lead_days !== '' ? Math.max(0, Math.trunc(num(b.lead_days))) : null;
   const war = b && b.warranty_months != null && b.warranty_months !== '' ? Math.max(0, Math.trunc(num(b.warranty_months))) : null;
   D.db.prepare("UPDATE workshop_quotes SET parts_cost=?, labor_cost=?, other_cost=?, total=?, lead_days=?, warranty_months=?, note=?, status=?, submitted_by=?, submitted_at=?, updated_at=? WHERE code=?")

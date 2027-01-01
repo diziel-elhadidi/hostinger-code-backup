@@ -1699,7 +1699,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   if (p[1] === 'terms-review' && (method === 'GET' || method === 'POST')) {   // bol-issue-flow: إقرار نموذج الشروط مرة واحدة
     const cur = termsReview();
     if (method === 'GET') { send(res, 200, { approved: !!cur.approved, by: cur.by || null, at: cur.at || null, note: cur.note || null, can_approve: !!(u && BOL_TERMS_ROLES.includes(u.role)) }); return true; }
-    if (!u || !BOL_TERMS_ROLES.includes(u.role)) throw forbid('اعتماد نموذج الشروط للإدارة بس');
+    if (!u || !BOL_TERMS_ROLES.includes(u.role)) throw forbid('اعتماد نموذج الشروط للإدارة فقط');
     const b = await readBody(req); const approved = b && b.approved !== false;
     const rec = { approved: approved, by: u.username, at: now(), note: String((b && b.note) || '').slice(0, 300) };
     db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('bol_terms_review', JSON.stringify(rec));

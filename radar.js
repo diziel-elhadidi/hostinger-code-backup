@@ -215,7 +215,7 @@ async function route(ctx) {
   // الموقع من مساحة السواق (/api/driver/position) — بوابة الأدوار بتسمح للسواق بمساحته بس
   if (p[0] === 'driver' && p[1] === 'position' && method === 'POST') {
     if (!u) throw forbid('سجّل الدخول');
-    if (String(u.role || '') !== 'driver') throw forbid('إرسال الموقع من حساب السواق بس');
+    if (String(u.role || '') !== 'driver') throw forbid('إرسال الموقع من حساب السائق فقط');
     const b = (await readBody(req, 4000)) || {};
     const truck = String(b.truck || truckOfDriver(u.party) || '').trim().toUpperCase();
     if (!truck) throw bad('لا توجد مركبة مربوطة بحسابك');

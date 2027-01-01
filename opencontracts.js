@@ -246,7 +246,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const b = await readBody(req);
     const unit = UNITS.includes(String(b.unit || 'ton')) ? String(b.unit || 'ton') : 'ton';
     const price = Number(b.price);
-    if (!Number.isFinite(price) || price <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
+    if (!Number.isFinite(price) || price <= 0) throw bad('السعر يجب أن يكون رقم أكبر من صفر');
     const from_date = clip(b.from_date, 10) || require('./dzday').today();
     if (!isDate(from_date)) throw bad('تاريخ سريان السعر لازم يكون YYYY-MM-DD');
     const now = new Date().toISOString();

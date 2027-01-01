@@ -38,7 +38,7 @@ function setTarget(agent, period, targetValue, bonusPct, user, note) {
   const a = String(agent || '').trim();
   const per = String(period || '').trim();
   if (!a) throw err('BAD_AGENT', 'كود الوكيل مطلوب');
-  if (!PERIOD.test(per)) throw err('BAD_PERIOD', 'الشهر لازم يكون بالشكل YYYY-MM');
+  if (!PERIOD.test(per)) throw err('BAD_PERIOD', 'الشهر يجب أن يكون بالشكل YYYY-MM');
   const val = N(targetValue);
   if (val < 0) throw err('BAD_TARGET', 'يجب أن يكون الهدف صفرًا أو أكثر');
   const pct = N(bonusPct);
@@ -76,7 +76,7 @@ function refer(agent, kind, refCode, user, at, note) {
   const a = String(agent || '').trim();
   if (!a) throw err('BAD_AGENT', 'كود الوكيل مطلوب');
   const k = String(kind || '').trim();
-  if (!KINDS.includes(k)) throw err('BAD_KIND', 'نوع الإحالة لازم يكون واحد من: ' + KINDS.join(' · '));
+  if (!KINDS.includes(k)) throw err('BAD_KIND', 'نوع الإحالة يجب أن يكون واحد من: ' + KINDS.join(' · '));
   const rc = String(refCode || '').trim();
   if (!rc) throw err('BAD_REF', 'كود المُحال مطلوب');
   const exists = D.db.prepare('SELECT * FROM agent_referrals WHERE agent=? AND kind=? AND ref_code=?').get(a, k, rc);

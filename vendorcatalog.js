@@ -84,7 +84,7 @@ function upsert(body, u) {
   const item = clip(body && body.item, 120);
   if (item.length < 2) throw err('اسم البند مطلوب');
   const price = num(body && body.price);
-  if (!(price > 0)) throw err('السعر لازم يكون رقم أكبر من صفر');
+  if (!(price > 0)) throw err('السعر يجب أن يكون رقم أكبر من صفر');
   const stock = body && body.stock != null && body.stock !== '' ? num(body.stock) : null;
   if (stock != null && !(stock >= 0)) throw err('المخزون رقم صفر أو أكبر');
   const unit = clip(body && body.unit, 20) || null;
