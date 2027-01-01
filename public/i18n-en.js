@@ -20221,5 +20221,7 @@ window.I18N_EN={
   "نص الطلب *":"Request text *",
   "الخطة (خطوة في كل سطر)":"Plan (one step per line)",
   "اكتب نص الطلب الأول":"Write the request text first",
-  "اتسجل برقم":"Recorded with number"
+  "اتسجل برقم":"Recorded with number",
+  "بالوزن (كيلو)":"By weight (kilogram)",
+  "حصل خطأ غير متوقع — جرّب تاني.":"Something went wrong — try again."
 };

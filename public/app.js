@@ -13268,7 +13268,7 @@ function portalOrder(code) {
         row('التأمين', (() => { const _i = String(req.ins_type || '').trim(); if (!_i) return tr('غير محدد');
           return /insured/i.test(_i) && !/uninsured/i.test(_i) ? tr('مؤمن') : (/uninsured|غير/i.test(_i) ? tr('غير مؤمن') : _i); })()),
         req.cargo_value != null && req.cargo_value !== '' ? row('قيمة الشحنة المعلنة', pMoney(req.cargo_value, req.currency || 'EGP')) : null),
-      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, req.indicative && req.indicative.price != null ? row(tr('السعر الاسترشادي'), pMoney(req.indicative.price, req.currency) + (req.indicative.note ? ' — ' + req.indicative.note : '')) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
+      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? calcBasisLabel((typeof req.calc === 'string' ? req.calc : (req.calc.terms || req.calc.label || '')), (typeof req.calc === 'object' ? (req.calc.unit || req.unit || '') : (req.unit || ''))) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, req.indicative && req.indicative.price != null ? row(tr('السعر الاسترشادي'), pMoney(req.indicative.price, req.currency) + (req.indicative.note ? ' — ' + req.indicative.note : '')) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
     h('div', { class: 'cards' },
       h('div', { class: 'card' + (assigned < need ? ' warn' : '') }, h('div', { class: 'n' }, `${assigned} من ${need || assigned}`), h('div', { class: 'l' }, 'شاحنات معيّنة')),
       h('div', { class: 'card' + (nWait ? ' warn' : '') }, h('div', { class: 'n' }, String(nWait)), h('div', { class: 'l' }, 'مستنية موافقتك')),
@@ -14013,6 +14013,16 @@ function reqOpsPayload(b, w, expRows) {
   if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; }
   return b;
 }
+// CALC-BASIS-LABEL-UNIT (١ يناير ٢٠٢٧): «بالوزن (طن)» كانت بتتعرض نص ثابت، والوحدة الفعلية على الطلب
+//   ممكن تكون كيلو — فالعميل يقرا «By weight (ton)» والوحدة Kilogram. التسمية بتاخد الوحدة من الموديل:
+//   كيلو ⇒ «بالوزن (كيلو)»، طن أو أي حاجة تانية ⇒ زي ما هي.
+function calcBasisLabel(calc, unit) {
+  const c = String(calc == null ? '' : calc).trim(), u = String(unit == null ? '' : unit).trim();
+  if (!c) return u;
+  if (c.indexOf('بالوزن') < 0) return c;
+  if (/كيلو|كجم|\bkg\b|kilo/i.test(u)) return c.split('بالوزن (طن)').join('بالوزن (كيلو)');
+  return c;
+}
 const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387378 + 67385248): الطلب بقى 4 مراحل: المواقع ← مواصفات الشاحنة ← البضاعة ← الحساب والشروط
   // TDZ-FIX٤ (٢٩ ديسمبر ٢٠٢٦): step لازم يتعرّف أول حاجة في requestForm — paintBasis/syncIns
   //   بيتنادوا أثناء الإعداد قبل السطر اللي كان فيه التعريف، وأي قراءة لـstep قبله بترمي
@@ -14516,8 +14526,18 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (el.tagName === 'SELECT') { const o = Array.prototype.slice.call(el.options || []).some((x) => x && x.value === v); if (!o) return; el.value = v; return; }
     el.value = v;
   };
+  // REEFER-TEMP-ASKED-LATE (١ يناير ٢٠٢٧): حقول نوع الشاحنة كانت بتتبني من «وصف الشاحنة» بس،
+  //   فالعميل يختار نوع «مبردة» في حقل النوع ودرجة الحرارة عمرها ما بتتسأل — والفحص في الآخر يطلب
+  //   «درجة الحرارة المطلوبة» وحقلها مش على الشاشة. الحقول بقت اتحاد النوع + الوصف (بلا تكرار).
+  const tfFieldsFor = () => {
+    const out = [], seen = {};
+    for (const t of [String((vehP && vehP.value) || ''), String((tDescSel && tDescSel.value) || '')]) {
+      for (const f of TYPE_FIELDS(t)) { if (!f || seen[f.k]) continue; seen[f.k] = 1; out.push(f); }
+    }
+    return out;
+  };
   const paintTypeBox = () => {
-    const tf = TYPE_FIELDS(tDescSel && tDescSel.value);
+    const tf = tfFieldsFor();
     const keep = tfKeep();
     for (const k of Object.keys(tfIn)) delete tfIn[k];   // المفاتيح اللي مش في النوع الجديد بتتشال من المسودة كمان
     typeBox.replaceChildren();
@@ -14529,7 +14549,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       tfIn[f.k] = el;
       return fld('tf_' + f.k, f.l, el);
     });
-    typeBox.append(h('p', { class: 'muted', style: 'margin:2px 0 6px' }, 'تفاصيل الشاحنة — ' + String((tDescSel && tDescSel.value) || '')), h('div', { class: 'grid' }, rows));
+    typeBox.append(h('p', { class: 'muted', style: 'margin:2px 0 6px' }, 'تفاصيل الشاحنة — ' + String((tDescSel && tDescSel.value) || (vehP && vehP.value) || '')), h('div', { class: 'grid' }, rows));
   };
   const tDescSel = sheetPicker(() => DESC_LIST, tr('اختار وصف الشاحنة'));   // WIZ-DESC-LIST   // 2026-12-07 (محمد): «وصف الشاحنة» ← «وصف الشاحنة»
   // 2026-12-07 (محمد): جامبو ← 4 متر ولا 6 متر (قايمة صغيرة جنبها)
@@ -14555,7 +14575,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const cur = String(tDescSel.value || '');
     const base = cur.trim();
     if (!base) return '';
-    const tExtra = TYPE_FIELDS(cur).map(tfText).filter(Boolean);
+    const tExtra = tfFieldsFor().map(tfText).filter(Boolean);
     const extra = [...tExtra, jumboSel.value ? 'طول الشاحنة ' + jumboSel.value : ''].filter(Boolean).join(' · ');
     return extra ? base + ' · ' + extra : base;
   };
@@ -14761,10 +14781,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' }, ptRow('to', '3. مكان التفريغ', toAddr), distLine));
   // 2026-12-07 (محمد — 74582539): 14 بند على 6 أقسام بالترتيب ده بالظبط
   const secTruck = h('div', {}, secPlace, intlBox, typeWrap,
+    // REEFER-TEMP-ASKED-LATE (١ يناير ٢٠٢٧): بلوك التفاصيل (درجة الحرارة · طول المقطورة · مقاس الحاوية)
+    //   كان بعد «وصف الشاحنة» — فالسؤال بييجي متأخر عن اختيار النوع اللي بيولّده. بقى تحته مباشرة.
+    typeBox,
     // TRUCK-TYPE-ONE-PICKER (٣١ ديسمبر ٢٠٢٦): الحقل ده كان بيحط نفس بيكر النوع (vehP) تاني، فكان بيشيله
     // من مكانه الأصلي (ttSel) ويظهر بيكر نوع مكرر تحت عنوان تاني. اتشال — بيكر واحد للنوع جوه حقل «نوع الشاحنة».
     jumboWrap,
-    h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', tDescSel)), typeBox,
+    h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', tDescSel)),
     h('div', { class: 'field full' }, h('label', {}, '7. تجهيزات أمان (مجانية)'), safetyIn));
   // TDZ-FIX (٢٩ ديسمبر ٢٠٢٦): التعريفات دي كانت تحت استخدامها بـ١٣٤ سطر — requestForm كانت بترمي
   // «Cannot access 'rcvName' before initialization» والفورم مكانش بيفتح خالص. التعريف قبل الاستخدام.
@@ -15211,16 +15234,29 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
     add('آخر ميعاد تسليم', domVal('deliver_by', dlv));
     add('من', w.from_place && domV('from_place', w.from_place)); add('إلى', w.to_place && domV('to_place', w.to_place));
+    // INTERNATIONAL-FIELDS-NOT-IN-REVIEW (١ يناير ٢٠٢٧): الدولة والمنفذ الجمركي والحامل الجمركي إجباريين
+    //   على السيرفر للطلب الدولي، ومكنوش في المراجعة — العميل يوافق على طلب دولي من غير ما يشوف بلد ولا
+    //   منفذ ولا مين بيدفع التخليص. بيتقروا من الموديل (mv) زي التأمين، مش من DOM خطوة مش مركّبة.
+    add('الدولة', mv('country', w.country));
+    add('المنفذ الجمركي', mv('customs_port', w.customs_port));
+    add('يتحمل التخليص', mv('customs_bearer', w.customs_bearer));
+    add('درجة الحرارة المطلوبة', mv('temp_req', tfIn && tfIn.temp_req));
+    // نقاط الخريطة إجبارية على السيرفر («حدد نقطة التحميل/التسليم») — المراجعة كانت ساكتة عنها.
+    add('نقطة التحميل على الخريطة', pts && pts.from && pts.from.lat != null ? (String(pts.from.lat) + ' · ' + String(pts.from.lng)) : '');
+    add('نقطة التسليم على الخريطة', pts && pts.to && pts.to.lat != null ? (String(pts.to.lat) + ' · ' + String(pts.to.lng)) : '');
     add('وصف الشاحنة', w.truck_desc2 && domV('truck_desc2', w.truck_desc2));
     // REVIEW-WEIGHT-LABEL-TONS (١ يناير ٢٠٢٧): الرقم كان بيتعرض بالكيلو ومسمّى «طن». التسمية والقيمة من الوحدة.
     add('البضاعة', w.cargo && domV('cargo', w.cargo));
-    { const _u = String((unitSel && unitSel.value) || ''); const _isTon = /طن/.test(_u);
+    { const _u = String(mv('unit', unitSel) || ''); const _isTon = /طن|\bton\b|tonne/i.test(_u);
+      // CALC-BASIS-LABEL-UNIT (١ يناير ٢٠٢٧): الليبل كان بياخد نص طريقة الحساب كأنه وحدة («الوزن (بالوزن (طن))»)،
+      //   ولو الوحدة كيلو يقول طن. الليبل بياخد الوحدة من الموديل.
+      const _uLbl = _isTon ? 'طن' : (/كيلو|كجم|\bkg\b|kilo/i.test(_u) ? 'كيلو' : _u);
       // REVIEW-WEIGHT-ROW-MISSING: بنقرا الحقلين — القيمة ممكن تكون في التاني حسب إعادة البناء.
       const _raw = (_isTon ? domV('tons', tons) : domV('weightIn', weightIn)) || domV('weightIn', weightIn) || domV('tons', tons);
-      if (String(_raw || '').trim()) add(trf('الوزن ({u})', { u: _u }), _raw); }
+      if (String(_raw || '').trim()) add(trf('الوزن ({u})', { u: _uLbl }), _raw); }
     // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-REVIEW-HIDES-PAYMENT): خطوة المراجعة كانت بتخفي وحدة الحساب
     // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
-    add('وحدة الحساب', unitSel && unitSel.value);
+    add('وحدة الحساب', calcBasisLabel(mv('unit', unitSel), unitFromCalc()));
     add('سعر الوحدة', String((unitPriceIn && unitPriceIn.value) || '').trim() ? (fmtNum(unitPriceIn.value) + '\u00A0' + curLabel()) : '');
     // INSURANCE-SELECTION-LOST: لو أساس السعر هو اللي شال التأمين، المراجعة تقول كده — مش تبدو كأن العميل اختار.
     // INSURANCE-IN-POST-BODY: المراجعة والجسم بياخدوا من نفس المصدر (الموديل أولًا) — القراءة من
