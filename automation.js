@@ -198,7 +198,7 @@ function backupAckAlert() {
     try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'tasksgate-probe.log'), new Date().toISOString() + ' ACK_STALE ' + ackH + 'h fresh=' + freshH + '\n'); } catch (e) {}
   } catch (e) {}
 }
-let timer = null; function start() { if (timer) return; timer = setInterval(() => tick().catch(() => {}), 60 * 1000); timer.unref && timer.unref(); setTimeout(() => tick().catch(() => {}), 8000).unref; setTimeout(() => { try { tasksGateAlert(); } catch (e) {} }, 120000).unref(); setTimeout(() => { try { backupAckAlert(); } catch (e) {} }, 180000).unref(); setInterval(() => { try { backupAckAlert(); } catch (e) {} }, 24 * 3600 * 1000).unref(); setInterval(() => { try { tasksGateAlert(); } catch (e) {} }, 24 * 3600 * 1000).unref?.(); }
+let timer = null; function start() { if (timer) return; timer = setInterval(() => tick().catch(() => {}), 60 * 1000); timer.unref && timer.unref(); setTimeout(() => tick().catch(() => {}), 8000).unref();   /* C-TEST-HANGS-AFTER-PASS: كانت .unref من غير () فالتايمر بيمسك العملية */ setTimeout(() => { try { tasksGateAlert(); } catch (e) {} }, 120000).unref(); setTimeout(() => { try { backupAckAlert(); } catch (e) {} }, 180000).unref(); setInterval(() => { try { backupAckAlert(); } catch (e) {} }, 24 * 3600 * 1000).unref(); setInterval(() => { try { tasksGateAlert(); } catch (e) {} }, 24 * 3600 * 1000).unref?.(); }
 
 // ---------- API ----------
 // 2026-12-20 (أمر main): الشاشة كانت بتعرض رقم واحد اسمه «فشل» وهو خلطة:

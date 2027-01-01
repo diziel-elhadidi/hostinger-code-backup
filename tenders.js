@@ -314,7 +314,7 @@ let timer = null;
 function start() {
   if (timer) return;
   const tick = () => { try { remindOnce(); } catch (e) { console.error('tenders remind', e.message); } };
-  setTimeout(tick, 60 * 1000);
+  { const _t0 = setTimeout(tick, 60 * 1000); if (_t0.unref) _t0.unref(); } // C-TEST-HANGS-AFTER-PASS: مايمسكش العملية حية (تيست بيحمّل السيرفر كان بيعلّق بعد ما يعدّي)
   timer = setInterval(tick, 6 * 60 * 60 * 1000);
   if (timer.unref) timer.unref();
 }
