@@ -169,11 +169,17 @@ function offerLabel(offerCode) {
   try { const D = require('./db'); const o = D.db.prepare('SELECT from_place,to_place FROM offers WHERE code=?').get(x); return tripLabel(o || {}); } catch (e) { return { ar: '', en: '', has_route: false }; }
 }
 
+// NOTIFICATIONS-NO-I18N-SYSTEMIC-01 (١ يناير ٢٠٢٧): قاموس الإشعارات الكامل — ٤٩١ نص إشعار
+//   (من جرد ٥١٣: ٤٢٢ جديد + ٩١ موجود، والـ٢٢ اللي فيهم ${} متسابين للمرحلة اللي بعدها).
+//   مطابقة **كاملة** الأول (النص زي ما هو) قبل مطابقة القاموس الجزئية تحت — عشان جملة كاملة
+//   تطلع ترجمتها الصح، والقاموس القديم يفضل شغال للنصوص اللي جواه أسماء أماكن/أكواد.
+const EXACT = (() => { try { return require('./i18n/notify-en.json'); } catch (e) { return {}; } })();
 const AR = /[\u0600-\u06FF]/;
 function en(text) {
   const src = String(text == null ? '' : text).trim();
   if (!src) return '';
   if (!AR.test(src)) return src;
+  if (Object.prototype.hasOwnProperty.call(EXACT, src)) return EXACT[src];   // مطابقة كاملة = ترجمة معتمدة
   let out = src;
   for (const [ar, e] of MAP) { if (out.indexOf(ar) >= 0) out = out.split(ar).join(' ' + e + ' '); }
   out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();
