@@ -174,7 +174,7 @@ function cleanLines(raw) {
   if (!out.length) throw err(400, 'لا توجد سطور فيها مبالغ');
   const dr = r2(out.reduce((a, l) => a + l.debit, 0)), cr = r2(out.reduce((a, l) => a + l.credit, 0));
   if (dr !== cr) throw err(400, 'القيد غير متوازن: مدين ' + dr + ' / دائن ' + cr + ' — الفرق ' + r2(dr - cr));
-  if (dr <= 0) throw err(400, 'مبلغ القيد لازم يكون أكبر من صفر');
+  if (dr <= 0) throw err(400, 'مبلغ القيد يجب أن يكون أكبر من صفر');
   return { lines: out, total: dr };
 }
 

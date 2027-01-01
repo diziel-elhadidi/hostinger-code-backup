@@ -349,7 +349,7 @@ async function route(ctx) {
     const scope = b.scope == null ? (p0.manager_scope || null) : (String(b.scope || '').trim() || null);
     if (mgr && !empName(mgr)) throw bad('مدير الحساب لازم يكون موظف مسجل (كود الموظف)');
     if (bak && !empName(bak)) throw bad('البديل لازم يكون موظف مسجل (كود الموظف)');
-    if (mgr && bak && mgr === bak) throw bad('البديل لازم يكون غير المدير نفسه');
+    if (mgr && bak && mgr === bak) throw bad('البديل يجب أن يكون غير المدير نفسه');
     if (scope && !SCOPES.includes(scope)) throw bad('حد المسؤولية لازم يكون: ' + SCOPES.join(' / '));
     D.tx(() => {
       D.db.prepare('UPDATE parties SET account_manager=?, account_manager_backup=?, manager_scope=? WHERE code=?').run(mgr, bak, scope, code);

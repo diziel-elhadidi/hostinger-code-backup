@@ -311,7 +311,7 @@ async function route(ctx) {
   }
   const r = one(p[1]); const act = p[2] || '';
   if (act === 'archive') {   // الأرشفة: العرض بيختفي من القايمة ويرجع بالاسترجاع. حالته ما بتتغيرش
-    if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس');
+    if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين فقط');
     if (r.status === ST.draft) throw bad('المسودة تُمسح، لا تُؤرشف');
     const on = b.on !== false; if (on === !!r.archived_at) return send(res, 200, { ok: true }), true;
     D.db.prepare('UPDATE sales_quotes SET archived_at=?, archived_by=?, updated_at=? WHERE code=?').run(on ? D.now() : null, on ? who(u) : null, D.now(), r.code);
@@ -477,7 +477,7 @@ function convert(ctx, u, r, b) {
   if (typeof ctx.createOffer !== 'function') throw bad('التحويل للعمليات غير متاح في هذه النسخة');
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
   if (r.status === ST.conv) throw bad('العرض حُوّل للعمليات من قبل: ' + offersOf(r).map(x => x.offer).join('، '));
-  if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول بس');
+  if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول فقط');
   const q = parse(r); const ld = q.lead ? D.getRow('leads', q.lead) : null; const client = q.client || (ld && ld.client) || null;
   if (!client) throw bad('العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.');
   const per = basisOf(q) === 'للطن', tons = +q.info.tons > 0 ? +q.info.tons : null; if (per && !tons) throw bad('العرض بالطن: اكتب الحمولة بالطن في تفاصيل الشحنة قبل التحويل.');

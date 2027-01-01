@@ -821,7 +821,7 @@ async function route(ctx) {
   //   GET  /api/chat/<op>/call/<id>?since=     → حالة المكالمة + الإشارات الجديدة (polling)
   //   القواعد: بعد قبول الطلب بس · طرف واحد بس بيبدأ رنة في نفس الوقت · الإشارات للأطراف بس.
   if (p[2] === 'call') {
-    if (!AP.isApproved(o)) throw bad('المكالمة بتفتح بعد قبول الطلب بس');
+    if (!AP.isApproved(o)) throw bad('المكالمة بتفتح بعد قبول الطلب فقط');
     const callOf = (id) => { const c = D.db.prepare('SELECT * FROM trip_calls WHERE id=? AND op=?').get(+id, o.code); if (!c) throw nf('المكالمة غير موجودة'); return c; };
     const partyTo = (uid) => participants(o).some((x) => x.id === Number(uid));
     const live = () => D.db.prepare("SELECT * FROM trip_calls WHERE op=? AND state IN ('ringing','accepted') ORDER BY id DESC LIMIT 1").get(o.code) || null;

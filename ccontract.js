@@ -41,7 +41,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
 
   if (method === 'POST' && p[1] && p[2] === 'price') {
-    if (!PRICE_ROLES.includes(String(u.role))) throw forbid('تسعير العقود للعمليات والإدارة بس');
+    if (!PRICE_ROLES.includes(String(u.role))) throw forbid('تسعير العقود للعمليات والإدارة فقط');
     const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(+p[1]);
     if (!c) throw nf('العقد غير موجود');
     if (c.status === 'مرفوض') throw bad('العقد مرفوض — لن يُسعّر.');

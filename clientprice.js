@@ -423,7 +423,7 @@ function setOverride(scope, ref, component, value, reason, u) {
   // ١ يناير ٢٠٢٧: commission_pct اتشال — العمولة بقت الباقي، مفيش نسبة تتظبط من هنا.
   if (!COMPONENTS.includes(String(component)) && !['admin_pct', 'vat_rate'].includes(String(component))) throw bad('مكوّن غير معروف: ' + component);
   const n = num(value);
-  if (n == null || n < 0) throw bad('القيمة لازم تكون رقم صفر أو أكتر');
+  if (n == null || n < 0) throw bad('القيمة يجب أن تكون رقم صفر أو أكثر');
   const why = String(reason || '').trim().slice(0, 300);
   if (why.length < 5) throw bad('سبب التعديل مطلوب (٥ حروف على الأقل)');
   const by = (u && (u.username || u.name)) || 'system';

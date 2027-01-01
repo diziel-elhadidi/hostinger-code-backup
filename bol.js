@@ -1724,7 +1724,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, { bol_no: _out.bol_no, version: _out.version }), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'sign') {   // قرار محمد 2026-12-12: توقيع المندوب (وأي دور) حركة اختيارية جوه التطبيق — بتتسجل في أي وقت بعد الإصدار، ومش بوابة على الإصدار ولا على الطباعة
-    if (!u || !BOL_SIGN_ROLES.includes(u.role)) throw forbid('تسجيل التوقيع للتشغيل والإدارة بس');
+    if (!u || !BOL_SIGN_ROLES.includes(u.role)) throw forbid('تسجيل التوقيع للتشغيل والإدارة فقط');
     const row = getByNo(decodeURIComponent(p[1]));
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');

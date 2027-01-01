@@ -30,7 +30,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const _pwMin = (window.DZ_PW_MIN && +window.DZ_PW_MIN) || 8;   // PW-POLICY من /api/public
     if ((v.password || '').length < _pwMin) { err.textContent = 'كلمة المرور ' + _pwMin + ' حرف على الأقل'; return; }
     if (v.password !== v.password2) { err.textContent = 'كلمتا المرور غير متطابقتين'; return; }
-    if (!(v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true)) { err.textContent = 'لازم توافق على شروط الخدمة الأول'; return; }   // 2026-12-19 (بند ١)
+    if (!(v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true)) { err.textContent = 'يجب أن موافقة على شروط الخدمة الأول'; return; }   // 2026-12-19 (بند ١)
     btn.disabled = true; btn.textContent = 'جاري التسجيل…';
     try {
       const r = await fetch('/api/signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },

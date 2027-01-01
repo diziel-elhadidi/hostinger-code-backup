@@ -69,7 +69,7 @@ function refundCash(body, u) {
   const reason = clip(body && body.reason, 300);
   if (!party) throw err('كود المزود مطلوب');
   if (!vendorRow(party)) throw nf('مزود غير موجود: ' + party);
-  if (!Number.isFinite(amount) || amount <= 0) throw err('المبلغ لازم يكون رقم أكبر من صفر');
+  if (!Number.isFinite(amount) || amount <= 0) throw err('المبلغ يجب أن يكون رقم أكبر من صفر');
   if (reason.length < 5) throw err('سبب الاسترداد إلزامي (٥ حروف على الأقل)');
   const GL = require('./gl');
   const je = GL.create({

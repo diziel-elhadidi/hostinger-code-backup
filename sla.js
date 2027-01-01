@@ -105,7 +105,7 @@ function setPolicy(kind, b, u) {
   need(u, WRITE, 'تعديل المهل للإدارة فقط');
   if (!KINDS.includes(kind)) throw nf('نوع مهلة غير معروف: ' + kind);
   const hours = Number(b && b.hours);
-  if (!Number.isFinite(hours) || hours <= 0 || hours > 24 * 30) throw err('عدد الساعات لازم يكون بين ١ و٧٢٠');
+  if (!Number.isFinite(hours) || hours <= 0 || hours > 24 * 30) throw err('عدد الساعات يجب أن يكون بين ١ و٧٢٠');
   const roles = Array.isArray(b && b.escalate_roles) && b.escalate_roles.length ? b.escalate_roles.map(String) : (policyOf(kind) || DEFAULTS[kind]).escalate_roles;
   ensurePolicies();
   D.db.prepare('UPDATE sla_policies SET hours=?, escalate_roles=?, updated_at=?, updated_by=? WHERE kind=?').run(Math.round(hours), JSON.stringify(roles), D.now(), (u && u.username) || null, kind);
