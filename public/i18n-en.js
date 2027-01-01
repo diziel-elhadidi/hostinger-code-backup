@@ -20273,5 +20273,13 @@ window.I18N_EN={
   "كاش / مقدم والباقي عند التسليم":"Cash / advance and the rest on delivery",
   "منه أقساط":"Includes installments",
   "المستفيد":"Beneficiary",
-  "البلاغ":"Report"
+  "البلاغ":"Report",
+  "طلب {c}":"Order {c}",
+  "تصريح الشاحنة":"Truck permit",
+  "غير محدد — ديزل تحدد":"Not specified — Diziel will decide",
+  "ورقية من العميل":"Paper copy from the client",
+  "حسبة العطلة":"Detention",
+  "{n} طن":"{n} tons",
+  "{a} من {n}":"{a} of {n}",
+  "شاحنة {i} — بلا تعيين بعد":"Truck {i} — not assigned yet"
 };
