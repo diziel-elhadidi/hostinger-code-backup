@@ -225,6 +225,86 @@ console.log('الشهر        إيرادات        التزامات       من
 for (const r of plan.rows) console.log([r.month, f(r.revenue), f(r.obligations), f(r.fixed), f(r.net), f(r.balance)].map((x) => String(x).padStart(13)).join(' '));
 console.log('\nالافتتاحي: ' + f(plan.opening_cash) + ' · الختامي: ' + f(plan.totals.closing) + ' · أقل رصيد: ' + f(plan.totals.min_balance) + ' (' + plan.totals.min_month + ')');
 
+
+// ---------- ٩) أيام السداد: تحصيل العميل بيتأخر بعد الاستحقاق ----------
+console.log('\n== ٩) أيام السداد ==');
+D.setSetting(CP.SETTINGS_KEY, {});
+const pd20 = CP.computePlan({ K, D, cashbook }, { months: 12, pay_days: 20 });
+eq(pd20.pay_days, 20, 'أيام السداد داخلة في الخطة');
+eq(pd20.rows[0].receivables, 2000, 'ديسمبر: فضل المتأخر بس (٢٠٠٠) — فاتورة ٢٠ ديسمبر اتأخرت ٢٠ يوم');
+eq(pd20.rows[1].receivables, 6000, 'يناير: فاتورة ٦٠٠٠ اللي استحقاقها ٢٠ ديسمبر + ٢٠ يوم');
+eq(pd20.rows[2].receivables, 5000, 'فبراير: فاتورة ٥٠٠٠ اللي استحقاقها ١٥ يناير + ٢٠ يوم');
+eq(pd20.auto.recv_shifted, 11000, 'المستحقات اللي شهرها اتحرك = ١١٠٠٠');
+eq(pd20.totals.receivables, plan.totals.receivables, 'إجمالي المستحقات ما اتغيرش — الشهر بس اللي اتحرك');
+eq(pd20.rows[0].collect, 1800, 'التحصيل ٩٠٪ من ٢٠٠٠ = ١٨٠٠');
+
+// ---------- ١٠) الافتراضات مكتوبة على الشاشة ----------
+console.log('\n== ١٠) الافتراضات ==');
+const ak = (plan.assumptions || []).map((x) => x.key);
+ok(['collect_pct', 'pay_days', 'fixed_monthly', 'min_cash', 'scenario'].every((k) => ak.includes(k)), 'الافتراضات الخمسة موجودة في الرد');
+ok((plan.assumptions || []).every((x) => x.tpl && x.tpl_en && x.src && x.src.tpl && x.src.tpl_en), 'كل افتراض مكتوب بالعربي والإنجليزي ومعه مصدر قيمته');
+eq(plan.assumptions.find((x) => x.key === 'collect_pct').value, 90, 'نسبة التحصيل في الافتراضات = ٩٠');
+eq(plan.assumptions.find((x) => x.key === 'pay_days').value, 0, 'أيام السداد الافتراضية = ٠');
+eq(plan.assumptions.find((x) => x.key === 'fixed_monthly').value, 2400, 'المصروفات الثابتة = المتوسط المحسوب ٢٤٠٠');
+same(plan.baseline_detail.source, 'auto', 'مصدر الثابت = محسوب من المعتمد');
+const fx = CP.computePlan({ K, D, cashbook }, { months: 12, fixed_monthly: 5000 });
+eq(fx.rows[0].baseline, 5000, 'افتراض ثابت ٥٠٠٠ بيستخدم بدل المتوسط');
+same(fx.rows[0].fixed_source, 'assumption', 'مصدر الثابت = افتراض مكتوب على الشاشة');
+ok(fx.notes.some((x) => x.includes('5,000') && x.includes('2,400')), 'الملاحظات بتقول الفرق بين الافتراض والمتوسط المحسوب');
+eq(fx.rows[0].obligations, r2(d.obligations + 2600), 'الافتراض بيدخل الالتزامات');
+const mcal = CP.computePlan({ K, D, cashbook }, { months: 12, min_cash: 90000 });
+ok(mcal.alert.count >= 1, 'تنبيه حد أمان الكاش بيظهر');
+same(mcal.alert.first.month, '2026-12', 'أول شهر تحت الحد = ديسمبر (٨٤٨٠٠ < ٩٠٠٠٠)');
+eq(mcal.alert.min_cash, 90000, 'حد الأمان زي ما اتحدد');
+
+// ---------- ١١) مفيش بيانات كفاية للتوقع ----------
+console.log('\n== ١١) مفيش بيانات كفاية ==');
+const dir2 = require('./_drill').mk('cashproj-empty-');
+const db2 = new DatabaseSync(path.join(dir2, 'app.db'));
+const D2 = { db: db2, getSettings: () => ({}), setSetting: () => {}, audit: () => {}, bump: () => {} };
+const K2 = Object.assign({}, K, { computeAll: () => ({ R: { parties: [] }, today: TODAY }) });
+const empty = CP.computePlan({ K: K2, D: D2, cashbook: () => ({ closing: 0 }) }, { months: 12 });
+eq(empty.enough.ok, false, 'الحالة: مفيش بيانات كفاية');
+eq(empty.rows.length, 0, 'مفيش شهور محسوبة — مفيش أرقام مخترعة');
+ok((empty.enough.reasons || []).some((r) => r.code === 'no_data'), 'السبب مذكور: مفيش داتا');
+ok((empty.enough.reasons || []).every((r) => r.tpl && r.tpl_en), 'كل سبب مكتوب عربي وإنجليزي');
+eq(empty.totals.revenue, 0, 'الإجماليات أصفار مش أرقام مخترعة');
+const nocash = CP.computePlan({ K: K2, D: D2, cashbook: () => { throw new Error('لا يوجد دفتر'); } }, { months: 12 });
+ok((nocash.enough.reasons || []).some((r) => r.code === 'cashbook'), 'الخزينة لو ماقرتش: سبب صريح');
+ok(nocash.notes.some((x) => x.includes('تعذر')), 'الخزينة لو ماقرتش: ملاحظة على الشاشة');
+
+// ---------- ١٢) كل رقم له مصدر ----------
+console.log('\n== ١٢) كل رقم له مصدر ==');
+const missT = CP.missingTraces(plan);
+eq(missT.length, 0, 'مفيش ولا رقم من غير مصدر في الخطة');
+ok(CP.missingTraces(pd20).length === 0, 'ولا في خطة أيام السداد');
+ok(CP.missingTraces(fx).length === 0, 'ولا في خطة الافتراض');
+const trs = Object.entries(plan.traces || {});
+ok(trs.length >= (12 * 16) + 9, 'عدد المصادر مغطي كل حقول الشهور والإجماليات (' + trs.length + ')');
+ok(trs.every(([, t]) => t.tpl && /[\u0600-\u06FF]/.test(t.tpl)), 'كل مصدر فيه قالب عربي');
+ok(trs.every(([, t]) => t.tpl_en && /[A-Za-z]/.test(t.tpl_en)), 'كل مصدر فيه قالب إنجليزي');
+ok(trs.every(([, t]) => t.ref), 'كل مصدر فيه مرجع');
+const rt = plan.traces['row.2026-12.revenue'];
+ok(rt && Math.abs(rt.v - plan.rows[0].revenue) < 0.011, 'مصدر الإيراد بيطابق قيمة الإيراد');
+ok(rt.tpl.includes('{collect}') && rt.tpl.includes('{manual}'), 'قالب المصدر بيشرح الحساب بمتغيراته');
+
+// ---------- ١٣) عربي وإنجليزي ----------
+console.log('\n== ١٣) عربي وإنجليزي ==');
+const appSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const seg = appSrc.slice(appSrc.indexOf('// CASH-PROJ-SCREEN-START'), appSrc.indexOf('// CASH-PROJ-SCREEN-END'));
+const noComments = seg.replace(/^\s*\/\/.*$/gm, '');
+const lits = [...noComments.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]);
+const ARX = /[\u0600-\u06FF]/;
+const uiKeys = [...new Set(lits.filter((x) => ARX.test(x)))];
+const cat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8').replace(/^window\.I18N_EN=/, '').replace(/;\s*$/, ''));
+const nk = (x) => String(x).replace(/\s+/g, ' ').trim();
+const have = new Set(Object.keys(cat).map(nk));
+const uiMiss = uiKeys.filter((k) => !have.has(nk(k)));
+ok(uiKeys.length > 20, 'شاشة التوقعات فيها نصوص عربية (' + uiKeys.length + ')');
+ok(uiMiss.length === 0, 'كل نص في الشاشة له ترجمة إنجليزية', uiMiss.slice(0, 5).join(' · '));
+const backMsgs = [...fs.readFileSync(path.join(__dirname, '..', 'cashproj.js'), 'utf8').matchAll(/throw bad\('([^']*)'\)/g)].map((m) => m[1]).filter((x) => ARX.test(x));
+ok(backMsgs.every((k) => have.has(nk(k))), 'رسائل الرفض من السيرفر ليها ترجمة');
+
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('\n' + (fails ? `✗ فشل ${fails} فحص` : '✓ كل الفحوص نجحت'));
 process.exit(fails ? 1 : 0);

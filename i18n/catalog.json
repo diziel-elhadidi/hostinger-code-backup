@@ -104420,6 +104420,186 @@
    "ar": "سعر التقديم لازم يكون أكبر من صفر",
    "en": "Bid price must be greater than zero",
    "src": "error"
+  },
+  "ui.95348": {
+   "ar": "من النظام",
+   "en": "From the system",
+   "src": "ui"
+  },
+  "ui.95349": {
+   "ar": "افتراض مكتوب على الشاشة",
+   "en": "Assumption set on screen",
+   "src": "ui"
+  },
+  "ui.95350": {
+   "ar": "بند يدوي في الخطة",
+   "en": "Manual item in the plan",
+   "src": "ui"
+  },
+  "ui.95351": {
+   "ar": "مجموع سطور",
+   "en": "Sum of lines",
+   "src": "ui"
+  },
+  "ui.95352": {
+   "ar": "حساب من الأرقام اللي فوقه",
+   "en": "Calculated from the figures above",
+   "src": "ui"
+  },
+  "ui.95353": {
+   "ar": "من إين الرقم؟",
+   "en": "Where does this figure come from?",
+   "src": "ui"
+  },
+  "ui.95354": {
+   "ar": "كل رقم في الشاشة له مصدر ظاهر: الحساب مكتوب، والمرجع اللي الرقم جه منه. مفيش رقم محسوب بصمت.",
+   "en": "Every figure on this screen has a visible source: the calculation is written out, with the reference it came from. Nothing is calculated silently.",
+   "src": "ui"
+  },
+  "ui.95355": {
+   "ar": "الرقم ده مالوش مصدر مسجل — المفروض مايظهرش على الشاشة. بلّغ عنه.",
+   "en": "This figure has no recorded source — it should not appear on the screen. Report it.",
+   "src": "ui"
+  },
+  "ui.95356": {
+   "ar": "المرجع: {ref}",
+   "en": "Source: {ref}",
+   "src": "ui"
+  },
+  "ui.95357": {
+   "ar": "نوع المصدر: {k}",
+   "en": "Source type: {k}",
+   "src": "ui"
+  },
+  "ui.95358": {
+   "ar": "الافتراضات اتحفظت",
+   "en": "Assumptions saved",
+   "src": "ui"
+  },
+  "ui.95359": {
+   "ar": "افتراضات الخطة (مش أرقام من النظام)",
+   "en": "Plan assumptions (not system figures)",
+   "src": "ui"
+  },
+  "ui.95360": {
+   "ar": "حفظ الافتراضات",
+   "en": "Save assumptions",
+   "src": "ui"
+  },
+  "ui.95361": {
+   "ar": "الأرقام دي افتراضات بنحسب بيها، وكل واحد مكتوب جنبه من إين جاي. الأرقام الجاية من النظام مالهاش خانة هنا — بتتفتح من «من إين الرقم؟» على الجدول.",
+   "en": "These are the assumptions the plan is calculated on, and each one shows where it came from. Figures that come from the system have no field here — open them with “Where does this figure come from?” on the table.",
+   "src": "ui"
+  },
+  "ui.95362": {
+   "ar": "الافتراض",
+   "en": "Assumption",
+   "src": "ui"
+  },
+  "ui.95363": {
+   "ar": "مصدر القيمة",
+   "en": "Where the value comes from",
+   "src": "ui"
+  },
+  "ui.95364": {
+   "ar": "اضغط تشوف من إين الرقم",
+   "en": "Click to see where the figure comes from",
+   "src": "ui"
+  },
+  "ui.95365": {
+   "ar": "من إين رقم «{l}»؟",
+   "en": "Where does “{l}” come from?",
+   "src": "ui"
+  },
+  "ui.95366": {
+   "ar": "خطة {m} شهر من {d} — كل شهر: إيرادات متوقعة · التزامات · الصافي · الرصيد التراكمي. العملة: {c}. كل رقم بيتفتح على مصدره بالضغط عليه.",
+   "en": "A {m}-month plan from {d} — each month: expected revenue · obligations · net · running balance. Currency: {c}. Click any figure to open its source.",
+   "src": "ui"
+  },
+  "err.2173": {
+   "ar": "أيام السداد من 0 لـ365 يوم",
+   "en": "Payment days must be between 0 and 365",
+   "src": "error"
+  },
+  "err.2174": {
+   "ar": "المصروفات الثابتة لازم تكون صفر أو أكبر",
+   "en": "Fixed expenses must be zero or more",
+   "src": "error"
+  },
+  "err.2175": {
+   "ar": "حد أمان الكاش لازم يكون صفر أو أكبر",
+   "en": "The cash safety floor must be zero or more",
+   "src": "error"
+  },
+  "ui.95367": {
+   "ar": "التحصيل المستخدم: {p}%",
+   "en": "Collection rate used: {p}%",
+   "src": "ui"
+  },
+  "ui.95368": {
+   "ar": "مفيش بيانات كفاية للتوقع",
+   "en": "Not enough data to forecast",
+   "src": "ui"
+  },
+  "ui.95369": {
+   "ar": "الشاشة مابتعرضش أرقام مخترعة. اللي ناقص:",
+   "en": "The screen does not show invented figures. What is missing:",
+   "src": "ui"
+  },
+  "ui.95370": {
+   "ar": "الحل: سجّل المصروفات المعتمدة، أو اكتب المصروفات الثابتة الشهرية كافتراض تحت، أو أضف بند إيراد/التزام في الخطة — وبعدها الشاشة هتحسب لوحدها.",
+   "en": "To fix it: record the approved expenses, or type the monthly fixed expenses as an assumption below, or add an income/obligation item to the plan — then the screen calculates by itself.",
+   "src": "ui"
+  },
+  "ui.95371": {
+   "ar": "من إين رقم {l} — {m}؟",
+   "en": "Where does {l} — {m} come from?",
+   "src": "ui"
+  },
+  "ui.95372": {
+   "ar": "بنود الخطة اليدوية ({n})",
+   "en": "Manual plan items ({n})",
+   "src": "ui"
+  },
+  "ui.95373": {
+   "ar": "مصروفات ثابتة (افتراض مكتوب على الشاشة)",
+   "en": "Fixed expenses (assumption set on screen)",
+   "src": "ui"
+  },
+  "ui.95374": {
+   "ar": "مصروفات متكررة (متوسط {n} شهر من المعتمد)",
+   "en": "Recurring expenses (average of {n} months of approved expenses)",
+   "src": "ui"
+  },
+  "ui.95375": {
+   "ar": "إجمالي الثابت شهريًا: {v}",
+   "en": "Monthly fixed total: {v}",
+   "src": "ui"
+  },
+  "ui.95376": {
+   "ar": "تنبيه عجز كاش: {n} شهر تحت حد الأمان ({v})",
+   "en": "Cash shortage alert: {n} months below the safety floor ({v})",
+   "src": "ui"
+  },
+  "ui.95377": {
+   "ar": "أول شهر: {m} برصيد {b} — محتاج تمويل أو تحصيل أسرع.",
+   "en": "First month: {m} with a balance of {b} — needs funding or faster collection.",
+   "src": "ui"
+  },
+  "ui.95378": {
+   "ar": "اضغط على أي رقم في الجدول أو أي كارت تشوف من إين جه: قالب الحساب والمرجع.",
+   "en": "Click any figure in the table or any card to see where it came from: the calculation and the reference.",
+   "src": "ui"
+  },
+  "ui.95379": {
+   "ar": "مصروفات ثابتة شهريًا",
+   "en": "Fixed expenses per month",
+   "src": "ui"
+  },
+  "ui.95380": {
+   "ar": "الرصيد الافتتاحي من دفتر الخزينة. إن نزل الرصيد التراكمي تحت حد الأمان فهذا الشهر يحتاج تمويلًا أو تحصيلًا أسرع.",
+   "en": "The opening balance comes from the cashbook. If the running balance falls below the safety floor, that month needs funding or faster collection.",
+   "src": "ui"
   }
  }
 }
