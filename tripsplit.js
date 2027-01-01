@@ -132,7 +132,7 @@ function hasFirstPayment(operation, dbh) {
 function freezeRates(operation, opts) {
   ensure();
   const o = opts || {};
-  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:135' }); return null; } })();
+  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck, s_rate FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:135' }); return null; } })();
   if (!op) return { ok: false, reason: 'no-operation' };
   if (!(Number(op.c_rate) > 0 || Number(op.agreed_price) > 0)) return { ok: true, skipped: 'no-price' };
   // النسب المتجمّدة ماتتعادش قراءتها أبدًا: لو فيه صف، مفيش أي كتابة (تغيير السعر بيغيّر المبالغ بس).
@@ -145,9 +145,17 @@ function freezeRates(operation, opts) {
   const _ag = (() => { try { const t = D.db.prepare('SELECT agent FROM trucks WHERE code=?').get(String(op.truck || '')); return t && String(t.agent || '').trim(); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:145' }); return ''; } })();
   const _agentPct = _ag ? c.agent_commission_pct : 0;
   const why = o.by ? ('اتفاق سعر — ' + String(o.by).slice(0, 60)) : 'اتفاق سعر';
-  D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
+  // SPLIT-ROW-STORES-ALL-PCTS (١ يناير ٢٠٢٧، أمر main): القفل كان بيكتب ٣ نسب ويسيب عمودين التأمين NULL —
+  //   ٢٨٢ صف على التيست كده، فاليومية مالقيتش تأمين تقيده. النسبة والمبلغ من **نفس مصدر moneyrule**:
+  //   الأساس B = سعر المالك ÷ نسبة المالك، والمحجوز = B × نسبة التأمين (مش سعر المورد × النسبة).
+  const _supF = +op.s_rate || 0;   // سعر المورد على operations عمود `s_rate` (مفيش supplier_price)
+  const _ownF = (() => { try { const v = +(D.getSettings() || {}).truck_pct; return v > 0 && v < 1 ? v : require('./ratedefaults').DEFAULT_TRUCK_PCT; } catch (e) { return require('./ratedefaults').DEFAULT_TRUCK_PCT; } })();
+  const _BF = _supF > 0 && _ownF > 0 ? +(_supF / _ownF).toFixed(2) : 0;
+  const _insPctF = +c.insurance_reserve_pct || 0;
+  const _insAmtF = _BF > 0 && _insPctF > 0 ? +(_BF * _insPctF).toFixed(2) : null;
+  D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, insurance_reserve_pct, insurance_reserved, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, insurance_reserved=excluded.insurance_reserved, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
     
-    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
+    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, _insPctF, _insAmtF, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
   return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: _agentPct, agent_on_trip: !!_ag } };
 }
 
@@ -398,8 +406,8 @@ function setOverride(operation, body, u) {
   // المبلغ المحجوز للتأمين على النقلة دي — يُحفظ وقت تعديل القسمة عشان الدفتر يقيده من غير حساب مكرر
   // المحجوز = نسبة التأمين × سعر العربية المسجّل (نفس قاعدة pricelayer: ١٣٪ × سعر العربية)
   let _insReserved = null;
-  try { const _r0 = D.db.prepare('SELECT supplier_price FROM operations WHERE code=?').get(op) || {};
-    const _sup0 = +(_r0.supplier_price || 0);
+  try { const _r0 = D.db.prepare('SELECT s_rate FROM operations WHERE code=?').get(op) || {};
+    const _sup0 = +(_r0.s_rate || 0);   // عمود سعر المورد على operations = s_rate
     if (_sup0 > 0) _insReserved = +((_sup0 * (+merged.insurance_reserve_pct || 0)).toFixed(2)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'tripsplit.js:387' }); }
   D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,insurance_reserve_pct,insurance_reserved,commission_base,reason,set_by,set_at)
     VALUES(?,?,?,?,?,?,?,?,?,?)
