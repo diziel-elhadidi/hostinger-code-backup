@@ -811,7 +811,16 @@ function ensureTestColumns() { for (const e of TEST_ENTITIES) { try {
 // مقارنة علم التيست رقميًا — العمود TEXT وبيتخزن '1.0'، فأي ===1 أو ==='1' بتفشل
 const isTestVal = (v) => v === true || Number(v) === 1;
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
-// ---- TEST-VIEW: D.noTest(table, alias) → " AND CAST(COALESCE(a.is_test,0) AS REAL)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
+
+// IS-TEST-FROM-OWNER (١ يناير ٢٠٢٧): القاعدة الواحدة لوسم صف جديد — نفس منطق D.insert بالحرف.
+//   مبعوت ⇒ زي ما هو · وإلا علامة المستخدم من reqCtx · وسكربت (من غير مستخدم) ⇒ علامة البيئة.
+//   السبب: الموديولات اللي بتعمل INSERT خام (creditnotes · depositreceipts · debtplans · paymentreceipts)
+//   كانت بتوسم بـisTestEnv() ⇒ على بيئة التيست كل صف بيتوسم ١ حتى لو صاحبه حساب حقيقي،
+//   وفلتر القراءة (=٠) بيخفيه ⇒ المستخدم بياخد ٢٠٠ والصف مش موجود في أي قراءة.
+function isTestStamp() {
+  try { const st = reqCtx.getStore(); if (st && st.is_test != null) return st.is_test ? 1 : 0; } catch (e) { }
+  return isTestEnv() ? 1 : 0;
+}// ---- TEST-VIEW: D.noTest(table, alias) → " AND CAST(COALESCE(a.is_test,0) AS REAL)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
 // على بيئة التيست ترجع سلسلة فارغة (مثل scope.testAllowed)، والجدول من غير العمود ترجع سلسلة فارغة أيضًا
 function hasTestCol(t) { const k = String(t); try { return !!tableHasIsTest(k); } catch (e) { return false; } }
 // 2026-12-21 (قرار main): توحيد الفلتر — noTest بقى بيتبع نفس مفتاح testFilterOn() بدل ما يفلتر لوحده.
@@ -995,10 +1004,7 @@ function insert(e, obj, user) {
     //   كان بيرجع لـisTestEnv() ⇒ على بيئة التيست كل صف جديد يتوسم ١ حتى لو صاحبه حساب حقيقي،
     //   وصاحبه بعدها مايشوفهوش (فلتر القراءة =0). دلوقتي: مبعوت ⇒ زي ما هو · مش مبعوت ⇒ قيمة
     //   المستخدم اللي بيعمل العملية (reqCtx) · ومن غير مستخدم (سكربت) ⇒ قيمة البيئة زي الأول.
-    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : (() => {
-      try { const _st = reqCtx.getStore(); if (_st && _st.is_test != null) return _st.is_test ? 1 : 0; } catch (e) { }
-      return isTestEnv() ? 1 : 0;
-    })();
+    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : isTestStamp();
     if (!_tst) {
       try {
         const _byActor = actorIsTest(user);
@@ -1482,7 +1488,10 @@ function rewriteTestFilter(sql) {
   const text = String(sql == null ? '' : sql);
   if (_tfBusy) return null;                                            // داخل حساب الفلتر: لا فلترة
   if (/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=\d/.test(text)) return null;   // مفلتر من قبل (بقيمة الجلسة)
-  if (!testFilterOn()) return null;                                     // التيست: لا فلتر
+  // 2027-01-01 (أمر main): التعليق القديم هنا كان «التيست: لا فلتر» — **مضلّل**: testFilterOn()
+  //   مابتفحصش isTestEnv أصلًا، وبترجّع true إلا لو FORCE_TEST_FILTER=0. يعني الفلتر شغال على التيست كمان.
+  //   اللي بيمنع الخلط هو إن الصف الجديد بيتوسم بعلامة صاحبه (isTestStamp) مش بعلامة البيئة.
+  if (!testFilterOn()) return null;                                     // مفتاح إطفاء صريح: FORCE_TEST_FILTER=0
   const head = text.replace(/^\s+/, '').slice(0, 8).toLowerCase();
   if (!(head.startsWith('select') || head.startsWith('with'))) return null;
   const refs = _findTableRefs(text).filter((r) => tableHasIsTest(r.tbl));
@@ -1536,7 +1545,7 @@ const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
 // forSelfRead: استثناء مقصود — للقراءة الذاتية فقط (صف المتصل نفسه)، مش للقوايم أو العدّ.
 const forSelfRead = (fn, ...a) => withTest(fn, ...a);
-module.exports = { syncTruckOwner, forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { syncTruckOwner, forSelfRead, allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, isTestStamp, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
 // وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.

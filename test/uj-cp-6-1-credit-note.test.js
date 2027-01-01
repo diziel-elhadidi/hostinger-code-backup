@@ -18,6 +18,9 @@ const D = {
   db, now: () => '2026-12-22T09:00:00.000Z', audit: () => {}, bump: () => {}, getRow: () => null,
   getSettings: () => ({}), tx: (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { try { db.exec('ROLLBACK'); } catch (e2) {} throw e; } },
   TEST_FILTER_SQL: "CAST(ifnull(is_test,'0') AS INTEGER)=0", isTestEnv: () => TESTENV, testFilterOn: () => true, hasTestCol: () => true, noTest: () => '',
+  // RAW-INSERT-USES-SAME-FLAG (١ يناير ٢٠٢٧): creditnotes بقى بيوسم بـD.isTestStamp() — نفس قاعدة D.insert
+  // (علامة صاحب العملية، وإلا البيئة). الـstub لازم يوفّرها، وإلا الوسم بيرجع ٠ بصمت.
+  isTestStamp: () => (TESTENV ? 1 : 0),
 };
 const stub = (rel, ex) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: ex }; };
 stub('../db', D);

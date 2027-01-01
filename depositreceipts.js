@@ -19,7 +19,8 @@ const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const r2 = (v) => Math.round(N(v) * 100) / 100;
 const today = () => String(D.now() || new Date().toISOString()).slice(0, 10);
 const WHO = (u) => String((u && (u.username || u.name)) || 'system');
-const TESTF = () => { try { return (typeof D.isTestEnv === 'function' && D.isTestEnv()) ? 1 : 0; } catch (e) { return 0; } };
+// RAW-INSERT-USES-SAME-FLAG (١ يناير ٢٠٢٧): الوسم من نفس قاعدة D.insert — علامة صاحب العملية مش علامة البيئة.
+const TESTF = () => { try { return (typeof D.isTestStamp === 'function') ? D.isTestStamp() : 0; } catch (e) { return 0; } };
 const NO_TEST = (tbl, alias) => {
   try {
     if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
