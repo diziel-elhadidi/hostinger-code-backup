@@ -14844,7 +14844,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const st4 = (Number(n) === 4) ? dzReqStep.step4Missing({ papersReq: papersReq(), unloadPapers: (w.unload_papers && w.unload_papers.value), basis: (basisSel && basisSel.value), priceState: priceState, counterPrice: (counterIn && counterIn.value) }) : [];
     const merged = all.concat(st4);
     const words = STEP_WORDS[n] || [];
-    return merged.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0) || (Number(n) === 4 && st4.indexOf(lbl) >= 0));
+    // MISS-DEDUPE (١ يناير ٢٠٢٧): فاليديشن الحقل وفاليديشن الخطوة كانوا بيرجّعوا نفس الرسالة،
+    //   فالعميل يشوف «Deliver by, Appointment, Deliver by, Appointment». مجموعة بمفتاح: أول رسالة بتكسب.
+    const _seen = new Set(); const _out = [];
+    for (const lbl of merged.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0) || (Number(n) === 4 && st4.indexOf(lbl) >= 0))) {
+      const k = String(lbl).trim(); if (_seen.has(k)) continue; _seen.add(k); _out.push(lbl);
+    }
+    return _out;
   // ORDER-REVIEW-I18N: قيمة نظامية في المراجعة تتترجم — نوع الشاحنة من أزواج السيرفر (ar→en)،
   //   وأي نص تاني بيمر على القاموس. القيم الحرة (اسم مكان/بضاعة) بتفضل زي ما المستخدم كتبها.
   const valEn = (v) => {
@@ -15080,7 +15086,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const render = () => {
     wiz1Restore();   // WIZ-STEP1-ONE-SOURCE: القيم اللي العميل كتبها ترجع قبل أي إعادة بناء
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
-    const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? tr('طلب نقل جديد') : trf('طلب نقل جديد — {step} ({n} من {m})', { step: tr(REQ_STEPS[step - 1]), n: ARN(step), m: ARN(REQ_STEPS.length) });
+    const t = modalEl.querySelector('h3'); const _si = Math.min(Math.max(1, Number(step) || 1), REQ_STEPS.length); if (t) t.textContent = REQ_STEPS.length < 2 ? tr('طلب نقل جديد') : trf('طلب نقل جديد — {step} ({n} من {m})', { step: tr(REQ_STEPS[_si - 1]), n: ARN(_si), m: ARN(REQ_STEPS.length) });   // WIZ-TITLE-STEP-RANGE: step بيوصل ٧ بعد الإرسال ⇒ العنوان كان بيطلع «{step} (٧ من ٦)»
     err.textContent = '';
     if (badge) badge.textContent = trf('طلب رقم {code} • {status}', { code: draftCode, status: draftStatus || tr('مسودة') });
     if (step === 6) stepReview.replaceChildren(...reviewNodes());
