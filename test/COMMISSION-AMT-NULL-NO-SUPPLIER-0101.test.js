@@ -105,6 +105,7 @@ const shBL = SH.build(rowBL, null, null);
 ok((shBL.lines || []).find((l) => l.kind === "commission").amount === null, "(٧) الحصص (shares.js) لسه بتعرض null — فجوة مسجّلة مش مقبولة", (shBL.lines || []).find((l) => l.kind === "commission").amount);
 const rep = K.belowCostTrips();
 const repBL = (rep || []).find((r) => r.code === "OP-BELOW") || {};
+ok(repBL.severity === "BLOCKER", "(٧) severity = BLOCKER (الفرق ٦٬٢٥٦ ≥ ١٪ من ٥٥٬٠٠٠)", repBL.severity);
 ok(repBL.reason === "OWNER_BELOW_RECORDED_PRICE" && repBL.owner_gap === 6256, "(٧) التقرير بيعرضها بسبب OWNER_BELOW_RECORDED_PRICE وفرق ٦٬٢٥٦", { reason: repBL.reason, gap: repBL.owner_gap });
 
 console.log('\n' + pass + ' ✓ · ' + fail + ' ✗');

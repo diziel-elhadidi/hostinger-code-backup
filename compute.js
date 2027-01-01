@@ -1377,13 +1377,17 @@ function belowCostTrips() {
     const own = o.truck_take != null ? N(o.truck_take) : (o.cost_budget != null ? N(o.cost_budget) : null);
     const ownerGap = (sup > 0 && own != null && own < sup) ? round2(sup - own) : 0;
     if (!loss && !(ownerGap > 0)) continue;
+    // severity (أمر main ١ يناير ٢٠٢٧): الفرق ≥ ١٪ من قيمة العميل ⇒ BLOCKER، أقل ⇒ INFO. مفيش حد بيخفي صف.
+    const _amt = loss ? N(o.below_cost_loss) : ownerGap;
+    const _base = N(o.client_price) || 0;
+    const severity = (_base > 0 && _amt >= _base * 0.01) ? 'BLOCKER' : 'INFO';
     out.push({
       code: o.code, date: o.start_date, client: o.client, client_name: o.client_name || "",
       client_price: o.client_price != null ? N(o.client_price) : null,
       supplier_price: sup,
       below_cost_loss: N(o.below_cost_loss) || 0,
       reason: loss ? "DIESEL_BELOW_COST" : "OWNER_BELOW_RECORDED_PRICE",
-      owner_share: own, owner_gap: ownerGap,
+      owner_share: own, owner_gap: ownerGap, severity: severity,
       commission_amt: o.commission_amt == null ? null : N(o.commission_amt),
       currency: o.c_cur || BASE,
     });
