@@ -14,7 +14,11 @@ function items(c) {
   for (const o of c.R.operations) { if (!o._due || blank(o.c_rate)) continue;
     if (o._periodic) { for (const b of o._bills) if (N(b.c_vat) !== 0) out.push({ cur: o.c_cur, date: b.vat_at || b.date, ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party: o.client, party_name: name(o.client), base: b.c_total, rate: o.c_vat_rate, vat: b.c_vat });
       if (N(o._xcv) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o._xc, rate: o.c_vat_rate, vat: o._xcv }); }
-    else if (N(o.c_vat_amt) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o.client_price, rate: o.c_vat_rate, vat: o.c_vat_amt });
+    else if (N(o.c_vat_amt) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: (o.vat_base_amt != null ? o.vat_base_amt : o.client_price), rate: o.c_vat_rate, vat: o.c_vat_amt });
+    // ١ يناير ٢٠٢٧ (أمر main): الوعاء المعروض = **الوعاء الضريبي اللي الضريبة اتحسبت عليه فعلاً**
+    //   (compute.js:497: سعر العميل + الإداري + مصاريف على العميل) — مش سعر العميل لوحده.
+    //   قبل كده كان base=client_price وvat على وعاء أوسع ⇒ النسبة المعروضة ١٤٫٤٪ بدل ١٤٪ (٣٪ إداري).
+    //   الرقم المحسوب (vat) ما اتغيّرش — بس الوعاء اللي بيتعرض بقى هو اللي الضريبة اتحسبت عليه.
     // ١ يناير ٢٠٢٧: عمولة null (ناقص سعر مورد) ما بتدخلش الإقرار — مش صفر.
     if (o._kx && o.commission_amt != null && N(o.k_vat_amt) !== 0) out.push({ cur: o.k_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'عمولة', operation: o.code, party: o.client, party_name: name(o.client), base: o.commission_amt, rate: o.c_vat_rate, vat: o.k_vat_amt }); }
   for (const r of c.R.ledger) { if (r._void || r.merged || r.type !== 'فاتورة عميل' || N(r.vat) === 0) continue; /* 2026-12-09 (J2): الضريبة السالبة (إشعار دائن) تخصم من المستحق */ out.push({ cur: r.cur, date: r.date, ref: r.code, kind: 'مستحق يدوي', operation: r.operation || null, party: r.party, party_name: name(r.party), base: r.net, rate: r.vat_rate, vat: r.vat }); }
