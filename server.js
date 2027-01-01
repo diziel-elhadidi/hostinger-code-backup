@@ -659,7 +659,10 @@ function prepare(e, input, u, existing, opts = {}) {
       const keys = MB_PRICE_FIELDS[e]; if (!keys || !f || !f.fin || !keys.includes(f.k)) return false;
       if (!SC.moneyBoss(u)) return false;
       const TSP = require('./tripsplit');
-      if (e === 'operations' && existing && TSP.hasFirstPayment(existing.code)) return false;
+      // MONEYBOSS-AFTER-PAYMENT (١ يناير ٢٠٢٧، أمر main): كان محصور قبل أول دفعة. المحاسب المسؤول هو
+      //   صاحب الصلاحية على السعر — بعد أول دفعة كمان، والسبب (لو اتبعت) بيتسجل في سجل التعديل.
+      //   الحصر قبل الدفعة كان بيمنع اللي المفروض يعدّل، فالليدج يقف والناس تدور على طريق ملتو.
+      //   (لو محمد عايزه محصور تاني، يرجع بسطر واحد هنا.)
       if (e === 'offers' && existing) {
         const ops = (() => { try { return D.db.prepare('SELECT code FROM operations WHERE offer=?').all(String(existing.code)).map((r) => r.code); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'server.js:613' }); return []; } })();
         if (ops.some((c) => TSP.hasFirstPayment(c))) return false;
@@ -886,8 +889,11 @@ function prepare(e, input, u, existing, opts = {}) {
         const _prev2 = after; after = (code) => { if (_prev2) _prev2(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300), why: 'first_payment' }); };
       } else {
         if (!require('./scope').moneyBoss(u)) throw forbid('تعديل سعر نقلة قبل أول دفعة للأدمن أو المحاسب المسؤول بس.');
-        if (_why2.length < 5) throw bad('تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.');
-        const _prev3 = after; after = (code) => { if (_prev3) _prev3(code); D.audit(u.username, 'op_price_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300) }); };
+        // MONEYBOSS-REASON-NOT-A-GATE (١ يناير ٢٠٢٧، أمر main): **قبل** أول دفعة تعديل السعر مش بيغيّر دفتر —
+        //   هو بيحدد اللي هيتحصّل. فالسبب هنا للتتبع مش للمنع: التعديل بيمشي، والسبب (لو اتبعت) بيتسجل
+        //   في op_price_edit. **بعد** الدفعة القاعدة زي ما هي: allowlist + سبب إجباري (فرع فوق).
+        // السبب بيتسجل لما يتبعت بس — مفيش سطر بسبب مخترع
+        if (_why2.length >= 5) { const _prev3 = after; after = (code) => { if (_prev3) _prev3(code); D.audit(u.username, 'op_price_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300) }); }; }
       }
     }
   }
