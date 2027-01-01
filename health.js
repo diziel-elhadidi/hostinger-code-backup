@@ -258,6 +258,25 @@ function alertsCheck(env) {
   return { status: 'warn', missing: miss, note: 'تنبيهات التيليجرام: مش مضبوطة — ' + miss.join(' · ') + ' (مفيش تنبيه بيوصل لحد)' };
 }
 
+
+// TEST-DATA-DRIFT (١ يناير ٢٠٢٧، أمر main): قاعدة التيست فيها ٢٨٢ نقلة بتجاوز إداري ١٢٪ وبرود فيها ١.
+//   أي رقم مالي متقاس على التيست مش مماثل لبرود — والفرق لازم يبان في الصحة، مش يتقال بالكلام في تقرير.
+//   الفحص بيقارن تجاوزات op_split بالإعداد العام، مش بعدد صفوف برود (التيست مابيقراش قاعدة برود).
+function testDriftCheck(D) {
+  try {
+    const S = (D.getSettings && D.getSettings()) || {};
+    const raw = String(S.admin_fee_pct == null ? '' : S.admin_fee_pct).replace(/[^\d.]/g, '');
+    const base = raw ? Number(raw) : null;
+    const rows = D.db.prepare('SELECT admin_fee_pct AS p, COUNT(*) n FROM op_split WHERE admin_fee_pct IS NOT NULL GROUP BY admin_fee_pct').all();
+    const off = rows.filter((r) => !(base != null && Math.abs(Number(r.p) - base) < 1e-9));
+    const n = off.reduce((z, r) => z + Number(r.n || 0), 0);
+    const detail = off.map((r) => Number(r.p) + '×' + r.n).join(' · ');
+    let isTest = false; try { isTest = !!(D.isTestEnv && D.isTestEnv()); } catch (e) { isTest = false; }
+    return { status: (isTest && n > 0) ? 'warn' : 'ok', overrides: n, setting_pct: base, values: detail || null,
+      note: (n > 0 && isTest) ? ('انحراف بيانات تيست: ' + n + ' نقلة بتجاوز إداري مخالف للإعداد (' + (base == null ? '؟' : base) + ') — ' + detail + ' · أي رقم مالي متقاس هنا مش مماثل لبرود') : '' };
+  } catch (e) { return { status: 'warn', err: true, error: 'test_data_drift: ' + ((e && e.message) || e) }; }
+}
+
 function collect(ctx) {
   const checks = {};
   const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
@@ -270,6 +289,7 @@ function collect(ctx) {
   run('procs', () => procsCheck(ctx.appDir));
   run('orphans', () => orphansCheck(ctx.D));
   run('parties_test_tagged', () => partiesTestTaggedCheck(ctx.D));
+  run('test_data_drift', () => testDriftCheck(ctx.D));
   run('alerts', () => alertsCheck());
   return { at: Date.now(), checks };
 }
