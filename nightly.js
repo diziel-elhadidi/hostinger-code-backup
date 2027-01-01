@@ -216,6 +216,7 @@ async function run(by) {   // يعمل مرة في اليوم (حسب تاريخ
 const DUE_H = 24, RETRY_MIN = 30;
 const due = (r) => { if (!r) return true; if (!r.enabled) return false; try { if (!require('./bkkeypair').activeKey()) return false; } catch { return false; } const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
 let alertDay = '';
+let purgeDay = '';   // PURGE-DRAFTS-WIRED: تنظيف المسودات القديمة — مرة في اليوم
 let retDay = '';
 let rddDay = '';   // 2026-12-18 (بند 387): اختبار الاسترجاع الشهري — مرة في اليوم كحد أقصى، والشغل الفعلي أول الشهر
 let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل يوم (تاريخ القاهرة)
@@ -358,6 +359,18 @@ async function tick(src) {
   // 2026-12-21 (تدقيق): كنس حجوزات الائتمان المنتهية/المقفولة — شغال بس لو بوابة الحجز مفتوحة.
   try { if (require('./warngate').mode('credithold') !== 'off') { const _n = require('./credit-holds').sweepAll(); if (_n) try { D.audit('النظام', 'credit_holds_swept', 'offers', null, { released: _n }); } catch (e) { } } } catch (e) { }
   try { const _obr = require('./ownerbackup').reminder(D); if (_obr && _obr.due) { try { const _nx = require('./notify'); const _ids = require('./backupx').ownerNames ? require('./notify').staffExact(['admin']) : []; if (_ids.length) _nx.notify(_ids, { title: 'نسخة المالك المشفرة مستحقة', body: 'آخر تنزيل للنسخة من ' + (_obr.download_age_days == null ? 'مفيش' : _obr.download_age_days + ' يوم') + '. اعمل نسخة من شاشة النسخ.', url: '/owner/#/backup', tag: 'owner-backup-remind', kind: 'backup', ref_type: 'backup' }); } catch (e) { } } } catch (e) { }   // 2026-12-21: تذكير نسخة المالك (بند ١٢٤)
+  // PURGE-DRAFTS-WIRED (١ يناير ٢٠٢٧، أمر main): `purge-drafts.js` مكتوب ومصدَّر ومحدش بيناديه من
+  //   ١٨ ديسمبر ٢٠٢٦ ⇒ ٥٤ مسودة تراكمت، والحد ٥ مسودات لكل عميل قفل الحساب على نفسه برسالة
+  //   «كمّل واحدة» ومفيش حاجة تتكمّل. التنظيف مش قاعدة عمل — الحد نفسه قرار محمد، التنظيف لأ.
+  //   مرة في اليوم بتاريخ القاهرة، وبيتسجل في audit كل مرة (حتى لو صفر) عشان يبان إنه شغال.
+  try {
+    const _pdg = cairo().day;
+    if (purgeDay !== _pdg) {
+      purgeDay = _pdg;
+      const _n = require('./purge-drafts')(7);
+      D.audit('النظام', 'purge_drafts_run', 'offers', null, { count: Number(_n) || 0, older_than_days: 7 });
+    }
+  } catch (e) { try { D.audit('النظام', 'purge_drafts_error', 'offers', null, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
   try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-19 (مراجعة أمنية — بند ٢٦): شيلنا تشغيل سكريبت من برة الريبو (private-backups-diziel/tools/retention.js) — أي حد يكتب في المسار ده كان بياخد تنفيذ كود بصلاحية التطبيق كل يوم
   // UJ-PLAN-8/9 (2026-12-20): خطط النقل المتكررة — تنبيه قبل الموعد + توليد نسخة الموعد اللي فات.
   // الإشعار بيروح على notify.js الموجود (مفيش نظام تنبيه تاني)، مرة واحدة في اليوم بتاريخ القاهرة.
