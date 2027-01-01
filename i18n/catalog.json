@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94790,
+   "ui": 94811,
    "enum": 1
   },
   "counts": {
-   "total": 20443,
+   "total": 20444,
    "error": 2099,
-   "ui": 17665,
+   "ui": 17666,
    "enum": 181
   }
  },
@@ -102110,6 +102110,11 @@
   "ui.94789": {
    "ar": "قراءة العدّاد عند التسليم (كم) — اختياري:",
    "en": "Odometer at delivery (km) — optional:",
+   "src": "ui"
+  },
+  "ui.94810": {
+   "ar": "التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.",
+   "en": "A diversion is allowed only after the trip has started. The request stays \"awaiting pricing\" until operations prices it; management then approves it before the destination changes.",
    "src": "ui"
   }
  }

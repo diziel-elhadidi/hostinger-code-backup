@@ -20248,5 +20248,6 @@ window.I18N_EN={
   "تأكيد التحرك للتسليم — السبب (مطلوب، بيتسجل):":"Confirm moving to delivery — reason (required, recorded):",
   "تأكيد التحرك للتحميل — ملاحظة (اختياري):":"Confirm moving to loading — note (optional):",
   "قراءة العدّاد عند الوصول للتحميل (كم) — اختياري:":"Odometer at arrival for loading (km) — optional:",
-  "قراءة العدّاد عند التسليم (كم) — اختياري:":"Odometer at delivery (km) — optional:"
+  "قراءة العدّاد عند التسليم (كم) — اختياري:":"Odometer at delivery (km) — optional:",
+  "التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.":"A diversion is allowed only after the trip has started. The request stays \"awaiting pricing\" until operations prices it; management then approves it before the destination changes."
 };
