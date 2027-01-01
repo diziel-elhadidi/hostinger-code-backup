@@ -75,8 +75,12 @@ if (!fs.existsSync(basePath)) {
   console.log('\nلتشغيل الحارس: node test/money-keys.test.js --update-baseline');
   process.exit(0);
 }
-const known = new Set(fs.readFileSync(basePath, 'utf8').split('\n').filter(Boolean));
-const fresh = found.filter((v) => !known.has(v));
+// ١ يناير ٢٠٢٧: المقارنة بخط الأساس بتتجاهل رقم السطر — كل إضافة سطر فوق مفتاح كانت بتخلي كل
+//   السطور اللي بعده «مخالفة جديدة» وهي هي نفسها. الحارس بيقيس المخالفة نفسها (ملف + مفتاح + الكود)،
+//   مش مكانها في الملف. رقم السطر بيفضل في خط الأساس للقراءة بس.
+const normEntry = (x) => String(x).replace(/^([a-z0-9_]+\.js):\d+/, '$1');
+const known = new Set(fs.readFileSync(basePath, 'utf8').split('\n').filter(Boolean).map(normEntry));
+const fresh = found.filter((v) => !known.has(normEntry(v)));
 if (fresh.length) {
   console.error('مفاتيح مالية مخالفة — ' + fresh.length + ' جديدة:');
   for (const v of fresh) console.error('  ' + v);
