@@ -1197,7 +1197,13 @@ async function agentRoute(ctx) {
     if (/^\d+$/.test(key)) d = getDoc(key);
     if (!d) d = D.db.prepare('SELECT * FROM documents WHERE code=? AND deleted_at IS NULL').get(key);
     if (!d) {
-      const cands = D.db.prepare('SELECT * FROM documents WHERE deleted_at IS NULL AND name LIKE ? ORDER BY id DESC LIMIT 10').all('%' + key.replace(/[%_]/g, '') + '%').filter((r) => scope.includes(r.section));
+      // DOC-PAGING (١ يناير ٢٠٢٧): كان بيجيب أحدث ١٠ مستندات بالاسم وبعدها يفلتر بأقسام التوكن —
+      //   فلو فيه ١٠ مستندات أحدث بره النطاق، المستند اللي جوه النطاق بيرجع ٤٠٤ (بيختفي من الوكيل).
+      //   الفلترة بالنطاق بقت في نفس الـSQL قبل الـLIMIT، زي مسار search/list فوق.
+      const _sc = (Array.isArray(scope) ? scope : []).filter(Boolean);
+      const cands = _sc.length
+        ? D.db.prepare(`SELECT * FROM documents WHERE deleted_at IS NULL AND name LIKE ? AND section IN (${_sc.map(() => '?').join(',')}) ORDER BY id DESC LIMIT 10`).all('%' + key.replace(/[%_]/g, '') + '%', ..._sc)
+        : [];
       if (cands.length === 1) d = cands[0];
       else if (cands.length > 1) return send(res, 300, { error: 'أكتر من مستند بنفس الاسم. اختار بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
     }
