@@ -31,7 +31,7 @@
      "kind": "زرار"
     },
     {
-     "label": "⏰ المتأخر بس",
+     "label": "⏰ المتأخر فقط",
      "roles": [
       "admin",
       "executive",
@@ -3228,7 +3228,7 @@
      "kind": "زرار"
     },
     {
-     "label": "حاول تاني",
+     "label": "حاول مرة أخرى",
      "roles": [
       "admin",
       "executive",

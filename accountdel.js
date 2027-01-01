@@ -96,7 +96,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
   }
   if (p[0] === 'account-deletion-self') {   // 2026-12-15 (متطلب جوجل بلاي): مسار حذف واحد لكل الأدوار — سواق/وكيل/متقدّم/موظف. الأطراف من بوابة الأطراف.
     ensure();
-    if (method !== 'POST') throw bad('POST بس');
+    if (method !== 'POST') throw bad('POST فقط');
     if (!u) throw new HttpErr(401, 'سجّل الدخول الأول.');
     if (String(u.role || '') === 'portal') throw bad('حساب الأطراف بيطلب الحذف من بوابته: «حسابي وخروج» ← «حذف حسابي».');
     const b = (await readBody(req, 4096)) || {};
@@ -136,7 +136,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
   }
   if (p[0] !== 'account-deletion-request') return false;
   ensure();
-  if (method !== 'POST') throw bad('POST بس');
+  if (method !== 'POST') throw bad('POST فقط');
   if (limited('adr|' + ip, 10, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
   const b = await readBody(req, 8 * 1024);
   const contact = String(b.contact || '').trim().slice(0, 120);

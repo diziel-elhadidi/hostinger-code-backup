@@ -266,9 +266,9 @@ function computePlan(deps, opts) {
       else { acc.pay_total = K.round2(acc.pay_total + l.amount); if (overdue) acc.pay_overdue = K.round2(acc.pay_overdue + l.amount); }
     }
   }
-  if (acc.recv_beyond) notes.push(`فيه ${fmt(acc.recv_beyond)} ${BASE} مستحقات عملاء استحقاقها بعد الـ${months} شهر — برة الخطة.`);
-  if (acc.pay_beyond) notes.push(`فيه ${fmt(acc.pay_beyond)} ${BASE} مستحقات موردين استحقاقها بعد الـ${months} شهر — برة الخطة.`);
-  if (acc.recv_overdue) notes.push(`فيه ${fmt(acc.recv_overdue)} ${BASE} متأخرات عملاء محسوبة في الشهر الحالي.`);
+  if (acc.recv_beyond) notes.push(`يوجد ${fmt(acc.recv_beyond)} ${BASE} مستحقات عملاء استحقاقها بعد الـ${months} شهر — برة الخطة.`);
+  if (acc.pay_beyond) notes.push(`يوجد ${fmt(acc.pay_beyond)} ${BASE} مستحقات موردين استحقاقها بعد الـ${months} شهر — برة الخطة.`);
+  if (acc.recv_overdue) notes.push(`يوجد ${fmt(acc.recv_overdue)} ${BASE} متأخرات عملاء محسوبة في الشهر الحالي.`);
 
   // ٣) المصروفات المتكررة (متوسط آخر ٦ شهور)
   const bl = (st.baseline !== false && o.baseline !== false) ? baseline(D, K, { window: st.window, include_test: st.include_test }) : { monthly: 0, lines: [], months_div: 0, from: null, to: null, window: st.window };

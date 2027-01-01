@@ -315,8 +315,8 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       const sort = el('select', { onchange: () => { st.sort = sort.value; load(); } }, SORTS.map(([v, l]) => el('option', { value: v, selected: st.sort === v }, l)));
       const dateF = (label, input) => el('label', { class: 'dz-doc-dl' }, el('span', {}, label), input);
       //       نجمة الفلتر: المفضلة فقط (المفضلة لكل مستخدم، لا تغيّر المستند)
-      const favBtn = el('button', { class: 'dz-doc-chip' + (st.fav ? ' on' : ''), title: 'المفضلة بس', onclick: () => { st.fav = !st.fav; favBtn.classList.toggle('on', st.fav); load(); } },
-        ico('star', 15), el('span', { style: 'margin-inline-start:4px' }, 'المفضلة بس'));
+      const favBtn = el('button', { class: 'dz-doc-chip' + (st.fav ? ' on' : ''), title: 'المفضلة فقط', onclick: () => { st.fav = !st.fav; favBtn.classList.toggle('on', st.fav); load(); } },
+        ico('star', 15), el('span', { style: 'margin-inline-start:4px' }, 'المفضلة فقط'));
       // doc-review-ui: فلتر حالة المراجعة
       const REVIEWS = ['', 'بانتظار المراجعة', 'معتمد', 'مرفوض'];
       const rv = el('select', { 'aria-label': 'حالة المراجعة', onchange: () => { st.review = rv.value; load(); } },

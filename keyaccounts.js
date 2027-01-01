@@ -253,7 +253,7 @@ function slaDoc(partyCode) {
 </ol>
 <div class="sig"><div>عن ديزل</div><div>عن ${p.name || p.code}</div></div>
 </body></html>`;
-  return { html, party: p.code, tier: t.effective, blanks, note: blanks.length ? 'فيه ' + blanks.length + ' بند محتاج قرار محمد: ' + blanks.join(' · ') : 'كل البنود مكتملة' };
+  return { html, party: p.code, tier: t.effective, blanks, note: blanks.length ? 'يوجد ' + blanks.length + ' بند محتاج قرار محمد: ' + blanks.join(' · ') : 'كل البنود مكتملة' };
 }
 
 // ---- الأقسام (route) ----

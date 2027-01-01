@@ -7,7 +7,7 @@ const OPEN_TRIP_STATES = ['جاري التنفيذ', 'تم التحميل', 'ف�
 function termsEditError(openTrips) {
   const n = Number(openTrips);
   if (!Number.isFinite(n) || n <= 0) return null;
-  return 'فيه ' + n + ' نقلة مفتوحة — عدّل شروط النقل بعد ما تتقفل';
+  return 'يوجد ' + n + ' نقلة مفتوحة — عدّل شروط النقل بعد ما تتقفل';
 }
 
 module.exports = { termsEditError, OPEN_TRIP_STATES };

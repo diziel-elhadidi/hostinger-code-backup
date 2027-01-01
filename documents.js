@@ -984,7 +984,7 @@ async function route(ctx) {
         const phit = pr.pages.find((x) => x.page === pg);
         if (!phit) {
           DR.cleanup(pr.pages.map((x) => x.path));
-          return send(res, 404, { error: `المستند فيه ${pr.pages.length} صفحة — لا صفحة ${pg}.`, pages: pr.pages.length }), true;
+          return send(res, 404, { error: `المستند يحتوي على ${pr.pages.length} صفحة — لا صفحة ${pg}.`, pages: pr.pages.length }), true;
         }
         try { pbuf = fs.readFileSync(phit.path); } catch { pbuf = null; }
         DR.cleanup(pr.pages.map((x) => x.path));

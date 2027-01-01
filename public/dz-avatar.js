@@ -755,7 +755,7 @@ window.DZAV_ENGINE = DZAV_ENGINE;
     wa.className = 'dzav-btn pri'; wa.href = WA; wa.target = '_blank'; wa.rel = 'noopener';
     wa.textContent = 'كلم حد على واتساب';
     var back = document.createElement('button');
-    back.type = 'button'; back.className = 'dzav-btn'; back.textContent = 'اختار تاني';
+    back.type = 'button'; back.className = 'dzav-btn'; back.textContent = 'اختر مرة أخرى';
     back.addEventListener('click', function () { renderMenu(); setTalk('listen'); });
     var g = document.createElement('a');
     g.className = 'dzav-btn'; g.href = state.entry.lnk || GUIDE; g.target = '_blank'; g.rel = 'noopener';

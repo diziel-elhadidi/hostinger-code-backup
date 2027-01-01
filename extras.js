@@ -291,7 +291,7 @@ async function route(ctx) {
         const pr = DR.renderPdf(full, { dpi: 170, maxPages: pg });
         if (!pr.ok || !pr.pages.length) return send(res, 503, { error: 'تعذر إخراج صورة الصفحة الآن: ' + (pr.reason || 'لا يوجد محرك رندر') }), true;
         const hit = pr.pages.find((x) => x.page === pg);
-        if (!hit) { DR.cleanup(pr.pages.map((x) => x.path)); return send(res, 404, { error: 'المستند فيه ' + pr.pages.length + ' صفحة — لا توجد صفحة ' + pg + '.', pages: pr.pages.length }), true; }
+        if (!hit) { DR.cleanup(pr.pages.map((x) => x.path)); return send(res, 404, { error: 'المستند يحتوي على ' + pr.pages.length + ' صفحة — لا توجد صفحة ' + pg + '.', pages: pr.pages.length }), true; }
         try { pbuf = fs.readFileSync(hit.path); } catch (e) { pbuf = null; }
         DR.cleanup(pr.pages.map((x) => x.path));
         if (!pbuf) return send(res, 503, { error: 'الرندر طلع من غير ملف صورة.' }), true;

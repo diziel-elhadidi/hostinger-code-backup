@@ -53,7 +53,7 @@ const T = {
   // 2026-12-29 (MATCH-PAY-TERMS-1229): أحكام مطابقة شروط الدفع — الكود إنجليزي ثابت والعربي للعرض
   pay_term_verdicts: {
     'مطابق': ['OK', 'Match'],
-    'محتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
+    'يحتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
     'مرفوض': ['BLOCKED', 'Blocked'],
   },
   // 2026-12-29 (AFTER-HOURS-MONITOR-1229): أنواع التنبيهات ودرجة خطورتها
@@ -99,7 +99,7 @@ const T = {
   // 2026-12-29 (MATCH-PAY-TERMS-1229): أحكام مطابقة شروط الدفع — الكود إنجليزي ثابت والعربي للعرض
   pay_term_verdicts: {
     'مطابق': ['OK', 'Match'],
-    'محتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
+    'يحتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
     'مرفوض': ['BLOCKED', 'Blocked'],
   },
   trip_types: {
