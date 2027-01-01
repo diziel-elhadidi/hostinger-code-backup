@@ -14001,7 +14001,21 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // TRUCK-THREE-TYPES (قرار محمد ٢٩ ديسمبر ١:٠٩ص): الأنواع المعتمدة **جامبو · تريلا · جرار** — أي قيمة تانية عيب،
   // فقايمة العميل بقت هي التلاتة دي بالحرف، و«أخرى» اتشالت (كانت بتسمح بقيمة حرة تخالف القرار).
   const TRUCK_KINDS = ['جامبو', 'تريلا', 'جرار'];
-  const vehP = sheetPicker(() => TRUCK_KINDS, 'اختار نوع الشاحنة');
+  // TRUCK-TYPE-FIELD-DEAD-END-53 (١ يناير ٢٠٢٧): البيكر بيتغذى من قايمة السيرفر اللي بيقبلها فعلاً
+  //   (PORTAL.home.lists.truck_types — بعد تنقية clienttrucktypes)، مش من قايمة مكتوبة هنا، فأي نوع
+  //   يظهر في الشاشة يكون السيرفر قبله. القايمة الثابتة بقت احتياطي بس لو السيرفر مابعتش قايمة.
+  const TRUCK_KINDS_LIVE = () => {
+    const L = (PORTAL.home && PORTAL.home.lists) || {};
+    const arr = (v) => (Array.isArray(v) ? v : []).map((x) => String(x || '').trim()).filter(Boolean);
+    const ok = arr(L.truck_type_allowed);                 // السيرفر بيبعت اللي بيقبله فعلاً (typecode − الممنوع للعميل)
+    if (ok.length) return ok;
+    const spec = Object.keys(L.truck_type_specs || {}).filter(Boolean);   // احتياطي: جدول المواصفات نفسه
+    if (spec.length) return spec;
+    const old = arr(L.truck_types);
+    if (old.length) return old;
+    return TRUCK_KINDS;
+  };
+  const vehP = sheetPicker(TRUCK_KINDS_LIVE, 'اختار نوع الشاحنة');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
   const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
   // UI-134 (قرار محمد ٢٥ ديسمبر): العميل مابيتسألش «محلي ولا دولي» تاني جوه الفورم — النوع جاي من أول اختيار.
@@ -14018,7 +14032,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // عدد العربيات المطلوب فعليًا من الوزن والحمولة (100 طن على ترلة = 4 عربيات، مش واحدة)
   const trucksFor = (t, cap) => { const n = +t, c = +cap; if (!(n > 0) || !(c > 0)) return 1; return Math.max(1, Math.ceil(n / c)); };
   const tempP = sheetPicker(() => TEMP_STATES, 'حالة البضاعة: جاف / مبرد / مجمد');
-  const ttSel = h('div', { class: 'tpk' }, scopeChip || scopeP, tempP);
+  // TRUCK-TYPE-FIELD-DEAD-END-53 (١ يناير ٢٠٢٧): الحقل بقى فيه **اتنين منفصلين** — (أ) النطاق محلي/دولي
+  //   اللي بيحكم التسعير، (ب) نوع الشاحنة الحقيقي من قايمة السيرفر. قبل كده vehP كان بيتعرّف ومش بيتحط
+  //   في الشاشة خالص (اتشال من ttSel ومن مكانه التاني)، فالحقل كان بيعرض النطاق بس والتحقق يرفض
+  //   «اختار النوع نفسه مش محلي/دولي» — طريق مسدود لكل طلب عميل.
+  const ttSel = h('div', { class: 'tpk' }, scopeChip || scopeP, vehP, tempP);
   if (prefType) scopeP.style.display = 'none';   // UI-134: مفيش سؤال تالت لنوع النقل
   // WIZ-TRUCK-TYPE-KEEP (٢٩ ديسمبر ٢٠٢٦): كان بيمسح نوع الشاحنة لو نوع النقل فاضي — والمعالج بيتفتح من
   // «طلب نقل جديد» بـPORTAL.reqType فاضي، فأي اختيار لنوع الشاحنة كان بيتمسح في نفس اللحظة (الزر يفضل placeholder
@@ -14707,11 +14725,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     return "بالعدد";
   };
   // WIZ-TRUCK-TYPE-BARE (٢٩ ديسمبر ٢٠٢٦): كان بيتبعث «محلي › ترلة» والسيرفر عايز اسم النوع لوحده.
-  const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
+  // TRUCK-TYPE-FIELD-DEAD-END-53: «جرار» كان بيتبعت «رأس»، و«رأس» نوع ممنوع على العميل في السيرفر
+  //   (clienttrucktypes.js HIDDEN) ⇒ اختيار جرار كان بيرجع ٤٠٠. الاسم بيتبعت زي ما هو من قايمة السيرفر.
+  const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا" };
   const truckTypeBare = () => {
     const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
     const fallback = String((w.truck_type && w.truck_type.value) || "");
     const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
+    if (/^(محلي|دولي|دولى|local|international)$/i.test(t)) return "";   // TRUCK-TYPE-FIELD-DEAD-END-53: النطاق مش نوع شاحنة
     return TRUCK_TYPE_ALIAS[t] || t;
   };
   const send = async () => {
