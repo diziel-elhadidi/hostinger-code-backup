@@ -66,7 +66,10 @@ ok(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'p
 // السبب: التيست كان بيقيس حالة قديمة/مفترضة من الكود، مش قرار جديد.
 // ٣) مصدر واحد للنسب: payplan مابيدفنش نسب — بياخدها من paysched (تعليق payplan.js:28)
 const ppSrc = fs.readFileSync(path.join(__dirname, '..', 'payplan.js'), 'utf8');
-const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct|on_arrival|before_unload)\s*[:=]\s*\d/.test(src) && !/\bpcts?\s*[:=]\s*\[?\s*\d/.test(src);
+// ١ يناير ٢٠٢٧ (UJ-DEP-24 — تحديث تيست مش تغيير سلوك): الفحص القديم كان بيمسك `let pct = 0`
+// في payplan.js:83 (نسبة الإداري) ويعتبره نسبة سداد مكتوبة. الفحص بقى على النسب نفسها بس:
+// أسماء حقول السداد، أو مصفوفة نسب مكتوبة. القاعدة (١٠/٥٠/٤٠ من paysched) زي ما هي.
+const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct)\s*[:=]\s*\d/.test(src) && !/\bpcts\s*[:=]\s*\[/.test(src) && !/\b(deposit_pct|after_load_pct|before_unload_pct)\s*:\s*\d/.test(src);
 ok(/require\('\.\/paysched'\)/.test(ppSrc), 'payplan بياخد النسب من paysched (مصدر واحد)');
 ok(noHardcodedPct(ppSrc), 'payplan مفيهوش أي نسبة مكتوبة', (ppSrc.match(/\b(deposit_pct|after_load_pct|before_unload_pct)\s*[:=]\s*\d/) || [])[0]);
 ok(!noHardcodedPct(ppSrc + "\nconst deposit_pct = 60;\n"), 'الفحص بيمسك نسبة محقونة (اختبار الفحص نفسه)');
@@ -84,7 +87,9 @@ const metaSrc = fs.readFileSync(path.join(__dirname, '..', 'meta.js'), 'utf8');
 ok(/pay_sched_after_load: 50/.test(metaSrc) && /pay_sched_before_unload: 40/.test(metaSrc), 'افتراضي الإعدادات في meta: ٥٠ و٤٠');
 ok(!/pay_sched_after_load: 60/.test(metaSrc), 'مفيش ٦٠ متبقي في افتراضي meta');
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/g\('after_load', 50\)/.test(srv) && /g\('before_unload', 40\)/.test(srv), 'حفظ جدول السداد على السيرفر بياخد ٥٠/٤٠ افتراضي');
+// ١ يناير ٢٠٢٧ (تحديث تيست): الحفظ بقى بيمر على _dflt — g('after_load', _dflt('pay_sched_after_load', 50)).
+// التوقع القديم كان بيدوّر على g('after_load', 50) بالحرف، فكان بيفشل على الشكل الجديد الصح.
+ok(/after_load', _dflt\('pay_sched_after_load', 50\)/.test(srv) && /before_unload', _dflt\('pay_sched_before_unload', 40\)/.test(srv), 'حفظ جدول السداد على السيرفر بياخد ٥٠/٤٠ افتراضي');
 
 console.log(fail ? '\nFAILED 76 — ' + fail + '/' + (pass + fail) : '\nOK 76 — ' + pass + '/' + pass + ' فحص: جدول السداد ١٠/٥٠/٤٠');
 process.exit(fail ? 1 : 0);

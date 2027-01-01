@@ -329,6 +329,22 @@ function checkMove(opCode, comp) {
   // التوثيق زي ما هي. الاثنين إعفاء صريح مسجّل، مش استنتاج من نسبة.
   if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };   // GATES-ARABIC: القيمة من الثابت مش نص
   try { const _ex = require('./depositexempt').activeFor(D.db, o.client); if (_ex) return { ok: true, why: 'MANUAL_EXEMPT', mode: m, client_class: cls, exempt_by: _ex.granted_by || null, exempt_at: _ex.granted_at || null, exempt_reason: _ex.reason || null }; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:275' }); /* فشل القراءة = مفيش إعفاء (فشل مغلق) */ }
+  // PAYGATE-INDIVIDUAL-ONLY (بند 2701) / BR02-DEPOSIT-INDIVIDUAL-ONLY (بند 2877) — قرار main ١ يناير ٢٠٢٧:
+  //   **الفردي بس** اللي بيقف على العربون. الشركة والوكيل بيعدّوا بقبول صريح لشروط الدفع مسجّل
+  //   باسم اللي قبله ووقته (paytermsaccept) — مش بحقل قديم ولا owner_ok. الافتراضي مقفول:
+  //   مفيش قبول = مفيش تحميل. الترتيب (قرار main ١ يناير ٢٠٢٧): الإعفاء اليدوي الأول (قرار بني آدم موثّق)،
+  //   وبعده قبول شروط الدفع، وبعده بوابة العربون. إعفاء الشركة بالتوثيق ١٠٠٪ (قرار ٢٨ ديسمبر) فضل زي ما هو قبله.
+  // الفئة من ملف الطرف نفسه (parties.client_class) — مش من c_class المحسوبة على النقلة،
+  // لأنها بترجع «شركة» كافتراضي لفردي كمان، وكانت هتقفل شغل الأفراد على قبول شروط دفع.
+  let _pcls = '';
+  try { const _p = D.db.prepare('SELECT client_class FROM parties WHERE code=?').get(String(o.client || '')); _pcls = String((_p && _p.client_class) || '').trim(); } catch (e) { _pcls = ''; }
+  const _org = _pcls === ST.CLIENT_COMPANY || _pcls === 'وكيل';
+  if (_org) {
+    let _acc = null;
+    try { _acc = require('./paytermsaccept').get(opCode); } catch (e) { _acc = null; }
+    if (!_acc) return { ok: false, why: 'PAYTERMS_ACCEPT_MISSING', mode: m, client_class: _pcls || cls, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0] };
+    return { ok: true, why: 'PAYTERMS_ACCEPTED', mode: m, client_class: _pcls || cls, accepted_by: _acc.accepted_by, accepted_at: _acc.accepted_at, pct: PS.pcts()[0] };
+  }
   // 2026-12-28 (بند PAYGATE-فرع-ميت): هنا كان فرع `if (!(base > 0)) return { ok: true, why: 'NO_PRICE' }`
   //   — **مش بيتنفّذ أبدًا**، لأن فوقه بسطرين `if (!(num(o.client_price) > 0)) return { ok:false, why:'NO_PRICE' }`
   //   وclient_price مايتغيّرش بينهم. والأخطر: لو حد وصّله يوم، بيرجّع ok:true لنقلة بلا سعر = بوابة مفتوحة.
@@ -379,6 +395,7 @@ function guardMove(opCode, u, input, comp) {
   else if (r.why === 'CANCELED') msg = 'النقلة ' + opCode + ' ملغاة — مفيش تحرك عليها.';
   else if (r.why === 'NO_PRICE') msg = 'مفيش تحرك لنقلة من غير سعر: سعر العميل على النقلة ' + opCode + ' مش محسوب — سجّل الريت/الكمية الأول.';
   else if (r.why === 'COMPUTE_FAILED') msg = 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).';
+  else if (r.why === 'PAYTERMS_ACCEPT_MISSING') msg = 'الشركة/الوكيل مايعدّوش من غير قبول شروط الدفع: النقلة ' + opCode + ' مفيش عليها قبول مسجّل باسم المالك. سجّل القبول (اسم اللي قبل + وقت) وبعدها التحميل يعدّي — أو حوّل العميل فردي بعربون.';
   else msg = 'مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
     '، والمتحصل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur + ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. ' +
     'سجّل التحصيل من شاشة الحسابات، أو استخدم استثناء البوابة بسبب مكتوب من صاحب الصلاحية' +
@@ -405,7 +422,7 @@ function status() {
   };
 }
 
-async function route({ res, p, method, u, send, forbid, nf }) {
+async function route({ res, req, p, method, u, send, forbid, nf, readBody }) {
   if (!p || p[0] !== 'pay-gate') return false;
   const FIN = ['admin', 'executive', 'accountant', 'fin_mgr'];
   if (method === 'GET' && p[1] === 'status') {
@@ -419,6 +436,14 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   if (method === 'GET' && p[1] === 'check' && p[2]) {
     if (!u || !FIN.includes(u.role)) throw forbid('فحص بوابة الدفع للمالية والإدارة بس');
     return send(res, 200, check(decodeURIComponent(p[2]), K.computeAll())), true;
+  }
+  // PAYGATE-INDIVIDUAL-ONLY (2701): تسجيل قبول شروط الدفع للشركة/الوكيل — الحقل اللي البوابة بتقراه.
+  if (method === 'POST' && p[1] === 'accept' && p[2]) {
+    const OKR = ['admin', 'executive', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'accountant', 'fin_mgr'];
+    if (!u || !OKR.includes(u.role)) throw forbid('تسجيل قبول شروط الدفع من صلاحية المكتب');
+    if (typeof readBody !== 'function') throw forbid('قراءة جسم الطلب مش متاحة على المسار ده');
+    const b = await readBody(req, 4096);
+    return send(res, 200, { ok: true, accept: require('./paytermsaccept').accept(decodeURIComponent(p[2]), u, b) }), true;
   }
   throw nf();
 }

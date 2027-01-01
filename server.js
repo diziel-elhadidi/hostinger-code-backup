@@ -3093,7 +3093,7 @@ async function apiInner(req, res, url) {
   if (await require('./tripdiversion').route(ctx)) return;
   if (await require('./tripdiversion').routeOp(ctx)) return;
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
-  if (await require('./paygate').route({ res, p, method, u, send, forbid, nf })) return;   // بند 495: حالة بوابة الدفع وفحصها للمالية والإدارة
+  if (await require('./paygate').route({ res, req, p, method, u, send, forbid, nf, readBody })) return;   // بند 495: حالة بوابة الدفع وفحصها للمالية والإدارة + قبول شروط الدفع (2701)
   if (await require('./warngate').route({ res, p, method, u, send, forbid, nf })) return;   // 313: شاشة البوابات الموحدة — GET /api/gates (مالية وإدارة)
   if (await DR.route(ctx)) return;
   if (await OB.route(ctx)) return;
