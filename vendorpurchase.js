@@ -155,6 +155,11 @@ async function route(ctx) {
   const q = url && url.searchParams;
   if (method === 'POST' && p[2] === 'decide') { send(ctx.res, 200, decide(await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[2] === 'done') { send(ctx.res, 200, done(await readBody(ctx.req), u)); return true; }   // UJ-VENDOR-11
+  // UJ-VENDOR-14 (١ يناير ٢٠٢٧): تقييم المزود بعد التنفيذ + تجديد اعتماده
+  if (p[2] === 'rate' && method === 'POST') { send(ctx.res, 200, require('./vendorrating').rate(await readBody(ctx.req), u)); return true; }
+  if (p[2] === 'ratings' && method === 'GET') { send(ctx.res, 200, require('./vendorrating').list(q && q.get('party'))); return true; }
+  if (p[2] === 'renew' && method === 'POST') { send(ctx.res, 200, require('./vendorrating').renew(await readBody(ctx.req), u)); return true; }
+  if (p[2] === 'renewals' && method === 'GET') { send(ctx.res, 200, { due: require('./vendorrating').dueList() }); return true; }
   if (method === 'GET' && p[2] === 'proof' && p[3]) {   // UJ-VENDOR-11: عرض إثبات التنفيذ
     const _r = D.db.prepare('SELECT * FROM vendor_purchase_requests WHERE id=?').get(Number(p[3]));
     const _mine = partyOf(u);
