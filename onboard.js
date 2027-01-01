@@ -497,7 +497,14 @@ async function route(ctx) {
 
   // ---- المتقدّم نفسه ----
   if (p[0] === 'me') {
-    if (u.role !== ROLE) throw forbid(); const s = signupOf(u.id); if (!s) throw nf('طلب التسجيل غير موجود');
+    // UJ-VR-05 (١ يناير ٢٠٢٧): من `c53a890e` الحساب الجديد بيطلع بدور `portal` فورًا والتسجيل بيفضل معلّق،
+    //   فكل مسارات المتقدّم (صفحة التسجيل · رفع المستندات المطلوبة · الطلبات التجريبية) كانت بترد ٤٠٣
+    //   لأي عميل جديد. القرار: دور `portal` مسموح **طول ما فيه تسجيل معلّق للحساب ده بس**، وكل مسار
+    //   بيتأكد إن الصف بتاع نفس المستخدم (signupOf(u.id) والاستعلامات بـsignup_id=s.id).
+    //   أول ما التسجيل يتقفل (معتمد/مرفوض) أو مايبقاش فيه تسجيل ⇒ ٤٠٣ زي الأول.
+    const s = signupOf(u.id);
+    const _pendingOwn = u.role === require('./portal').ROLE && !!s && s.status === ST.pending;
+    if (u.role !== ROLE && !_pendingOwn) throw forbid(); if (!s) throw nf('طلب التسجيل غير موجود');
     const S = D.getSettings();
     if (p[1] === 'onboarding' && method === 'GET') return send(res, 200, { signup: signupView(s), docs: docsOf(s.id).map(docView), company: S.company_name, whatsapp: S.emergency_whatsapp || '', needs_phone: !s.phone, can_request: s.kind === 'client' && s.status === ST.pending, requests: s.kind === 'client' ? reqsOf(s.id) : [], max_requests: MAX_TRIAL }), true;
     if (p[1] === 'onboarding' && method === 'PUT') {
