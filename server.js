@@ -351,10 +351,23 @@ function opFillFromOffer(out, row, comp) {
     if (!out || !row || !row.offer) return out;
     const off = (comp.R.offers || []).find(x => String(x.code) === String(row.offer));
     if (!off) return out;
+    // مكان التحميل/التنزيل في النموذج **ref** بيعرض **اسم المكان** (والكود بيتحل وقت الحفظ من
+    //   نفس الاسم). فالتعمير بيحط الاسم اللي في الطلب — لو الطلب ماسك الكود بس، بنجيب الاسم من
+    //   جدول الأماكن. تعمير الكود هنا كان بيخلي الخانة تعرض «PL-002» وترفض الحفظ.
+    const _placeName = (code, name) => {
+      const nm = String(name || '').trim(); if (nm) return nm;
+      const cd = String(code || '').trim(); if (!cd) return null;
+      try { const p2 = D.getRow('places', cd); return (p2 && String(p2.name || '').trim()) || cd; } catch (e) { return cd; }
+    };
+    const _fillMap = { from_place_id: () => _placeName(off.from_place_id, off.from_place), to_place_id: () => _placeName(off.to_place_id, off.to_place), project: () => off.project };
     for (const k of OP_FILL_FROM_OFFER) {
       const own = out[k];
-      if (own === null || own === undefined || own === '') { if (off[k] !== null && off[k] !== undefined && off[k] !== '') out[k] = off[k]; }
+      if (own === null || own === undefined || own === '') { const v = _fillMap[k] ? _fillMap[k]() : off[k]; if (v !== null && v !== undefined && v !== '') out[k] = v; }
     }
+    // قيم الطلب لمُدخلات التسعير: بتوصل للشاشة **للعرض بس** بمفاتيح منفصلة، عشان الفورم يعرضها
+    // من غير ما يبعتّها في الحفظ (حفظ من غير تعديل مايغيّرش رقم مخزّن).
+    out.offer_distance_km = off.distance_km == null ? null : off.distance_km;
+    out.offer_trip_hours = off.trip_hours == null ? null : off.trip_hours;
   } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:opFillFromOffer' }); }
   return out;
 }

@@ -4648,9 +4648,18 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
       wrap.classList.add('field-bad'); const note = h('small', { class: 'field-bad-t' }, t); wrap.append(note); badMarks.push({ wrap, note });
       try { wrap.scrollIntoView({ block: 'center' }); } catch (e) { }
       return hit; };
+    // TRIP-EDIT-FORM-OPENS-EMPTY (٢ يناير ٢٠٢٧): المسافة ومدة الرحلة على النقلة ممكن تكون متخزنة على
+    //   **الطلب** بس. بنعرضها من الطلب للقراءة فقط، **ومش بتتبعت في الحفظ** — لأن حفظ من غير تعديل
+    //   كان بيكتب قيمة الطلب على النقلة (تغيير رقم مخزّن من غير تعديل، وهو مُدخل تسعير).
+    const skipSave = new Set();
+    const fromOffer = (f) => (!creating && key === 'operations' && (f.k === 'distance_km' || f.k === 'trip_hours')
+      && (row[f.k] == null || row[f.k] === '') && row['offer_' + f.k] != null && row['offer_' + f.k] !== '');
     const widgets = formFields.map(f => {
-      const ro = !canEdit || !f.editable || (!creating && (f.lock || f.imm)); let w; const val = creating ? (presets && presets[f.k] != null && presets[f.k] !== '' ? presets[f.k] : key === 'leads' && f.k === 'sales_emp' && S.meta.user.employee ? S.meta.user.employee : (f.def === 'today' ? todayISO() : f.def)) : row[f.k];   // الفرصة الجديدة: موظف السيلز = موظف المستخدم
-      if (f.t === 'select' && f.free) { const base = f.opts || []; w = refCombo(base.concat(val && !base.includes(val) ? [val] : []), val || '', ro, true); w.querySelector('input').placeholder = tr('اختر من القائمة أو اكتب قيمة جديدة'); w._get = () => w.querySelector('input').value.trim() || null; }
+      const _fo = fromOffer(f); if (_fo) skipSave.add(f.k);
+      const ro = _fo || !canEdit || !f.editable || (!creating && (f.lock || f.imm)); let w; const val = creating ? (presets && presets[f.k] != null && presets[f.k] !== '' ? presets[f.k] : key === 'leads' && f.k === 'sales_emp' && S.meta.user.employee ? S.meta.user.employee : (f.def === 'today' ? todayISO() : f.def)) : row[f.k];   // الفرصة الجديدة: موظف السيلز = موظف المستخدم
+      if (_fo) { w = h('div', { class: 'dz-from-offer', style: 'padding:6px 8px;border:1px dashed #bbb;border-radius:6px;background:#fafafa' },
+        h('b', {}, fmtNum(row['offer_' + f.k])), h('small', { class: 'muted' }, ' — من الطلب (مش مُدخل على النقلة)')); }
+      else if (f.t === 'select' && f.free) { const base = f.opts || []; w = refCombo(base.concat(val && !base.includes(val) ? [val] : []), val || '', ro, true); w.querySelector('input').placeholder = tr('اختر من القائمة أو اكتب قيمة جديدة'); w._get = () => w.querySelector('input').value.trim() || null; }
       else if (key === 'offers' && f.k === 'pay_terms') { w = payTermsSel(val); }   // ٢٦ ديسمبر ٢٠٢٦: قائمة إجبارية بدل نص حر — الكاش بيعدّي و«آجل» بيتفحص
       else if (f.t === 'select') { const base = pv && creating && f.k === 'type' ? (f.opts || []).filter(pv.is) : (f.opts || []); const opts = base.concat(val != null && val !== '' && !base.includes(val) ? [val] : []);   // قيمة محفوظة اتشالت من القائمة تفضل ظاهرة ولا تتمسح عند الحفظ
         w = h('select', { autocomplete: 'off', disabled: ro }, h('option', { value: '' }, '—'), opts.map(o => h('option', { value: o, selected: val === o }, o))); }
@@ -4740,7 +4749,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     function read(f) { const w = inputs[f.k]; if (w._get) return w._get(); let v = w.value;
       if (isNum(f.t)) { v = arDigits(v).replace(/٫/g, '.').replace(/[,٬\s%]/g, ''); if (v === '') return ''; if (!/^(\d+\.?\d*|\.\d+)$/.test(v)) throw new Error(`${f.l}: اكتب رقم صحيح (أرقام فقط، بدون سالب أو حروف)`); if (f.t === 'pct') v = String(+(+v / 100).toFixed(8)); }   // رقم غير صالح يوقف الحفظ بدل ما يمسح القيمة المخزنة
       return v; }
-    const save = async () => { clearBad(); err.textContent = ''; try { const body = {}; for (const f of formFields) { if (!f.editable || (!creating && (f.lock || f.imm))) continue; const v = read(f); const old = creating ? '' : (row[f.k] == null ? '' : String(row[f.k])); if (creating ? v !== '' : String(v) !== old && !(isNum(f.t) && v !== '' && old !== '' && +v === +old)) body[f.k] = v === '' ? null : v; }
+    const save = async () => { clearBad(); err.textContent = ''; try { const body = {}; for (const f of formFields) { if (skipSave.has(f.k) || !f.editable || (!creating && (f.lock || f.imm))) continue; const v = read(f); const old = creating ? '' : (row[f.k] == null ? '' : String(row[f.k])); if (creating ? v !== '' : String(v) !== old && !(isNum(f.t) && v !== '' && old !== '' && +v === +old)) body[f.k] = v === '' ? null : v; }
       if (custNew) { const cn = custNew(); if (cn) body.custody_new = cn; }
       if (key === 'offers' && creating && !String(body.pay_terms || '').trim()) throw new Error('اختار ميعاد الدفع: كاش / عند التسليم / آجل — مفيش طلب جديد من غير طريقة سداد');   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): إجباري في الإنشاء
       if (key === 'offers' && calcMissing(inputs) && !(inputs.status && ['مرفوض', 'ملغي'].includes(inputs.status.value))) throw new Error('اختار طريقة الحساب: بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للرحلة');

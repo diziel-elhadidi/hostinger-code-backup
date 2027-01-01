@@ -38,8 +38,8 @@ const t = (n, ok, x) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, cons
   const d601 = (await H.call('GET', '/api/operations/OP-2026-601', { cookie: ck })).json || {};
 
   // ---- ١) التفصيل: الحقول اللي الفورم بيقراها بقت مليانة ----
-  t('١) ★ مكان التحميل في رد التفصيل = كود المكان (مش null)', d600.from_place_id === 'PL-002', d600.from_place_id);
-  t('٢) ★ مكان التنزيل = كود المكان', d600.to_place_id === 'PL-003', d600.to_place_id);
+  t('١) ★ مكان التحميل في رد التفصيل = اسم المكان (اللي النموذج بيعرضه وبيتحل لكود وقت الحفظ)', d600.from_place_id === 'المنطقة الصناعية', d600.from_place_id);
+  t('٢) ★ مكان التنزيل = اسم المكان', d600.to_place_id === 'أبو رواش', d600.to_place_id);
   t('٣) ★ المشروع وصل', d600.project === 'PRJ-1', d600.project);
   // المسافة ومدة الرحلة **مش** بيتعمّروا: دول مُدخلات تسعير (compute.js:666)، وتعmيرهم معناه إن
   // ضغطة «حفظ» من غير تعديل بتكتب ١٢٠ مكان null على النقلة. القرار فيهم لمحمد/main.
@@ -50,7 +50,7 @@ const t = (n, ok, x) => { ok ? (pass++, console.log('✓ ' + n)) : (fail++, cons
   const lj = (await H.call('GET', '/api/operations', { cookie: ck })).json;
   const rows = Array.isArray(lj) ? lj : ((lj && lj.rows) || []);
   const l600 = rows.find((r) => r.code === 'OP-2026-600') || {};
-  t('٦) ★ نفس الحقول في صف القايمة كمان (الفورم بيفتح من هنا)', l600.from_place_id === 'PL-002' && l600.to_place_id === 'PL-003' && l600.project === 'PRJ-1', { f: l600.from_place_id, t: l600.to_place_id, p: l600.project });
+  t('٦) ★ نفس الحقول في صف القايمة كمان (الفورم بيفتح من هنا)', l600.from_place_id === 'المنطقة الصناعية' && l600.to_place_id === 'أبو رواش' && l600.project === 'PRJ-1', { f: l600.from_place_id, t: l600.to_place_id, p: l600.project });
 
   // ---- ٣) الأولوية للقيمة المتخزنة: مفيش تعمير فوق قيمة موجودة ----
   t('٧) ★ نقلة فيها القيم: مكان التحميل المتخزن فضل زي ما هو (PL-003 مش PL-002)', d601.from_place_id === 'PL-003', d601.from_place_id);
