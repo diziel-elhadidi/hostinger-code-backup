@@ -3202,7 +3202,7 @@ async function apiInner(req, res, url) {
       const LS = require('./legal'); const _st = LS.enforceState();
       if (_st.on) {
         let _pend = []; try { _pend = LS.pendingFor(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3038' }); _pend = []; }
-        if (_pend.length) return send(res, 403, { error: 'يجب أن موافقة على النصوص القانونية الأول (' + _pend.length + ' نص) قبل الشغل.', need_legal: true, pending: _pend.map(d => ({ id: d.id, kind: d.kind, title: d.title, version: d.version })) }), true;
+        if (_pend.length) return send(res, 403, { error: 'يجب الموافقة على النصوص القانونية أولًا (' + _pend.length + ' نص) قبل الشغل.', need_legal: true, pending: _pend.map(d => ({ id: d.id, kind: d.kind, title: d.title, version: d.version })) }), true;
       }
     }
   }   // الشروط والخصوصية والإقرارات (بعد الدخول: حالة/قبول + إدارة النصوص للإدارة)

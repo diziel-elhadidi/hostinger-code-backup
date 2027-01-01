@@ -12954,7 +12954,7 @@ function portalHome() {
       ? h('div', { class: 'asst-chk warn' },
         h('span', {}, (t.accepted_version && t.required_version && String(t.accepted_version) !== String(t.required_version))
           ? trf('قبولك على الإصدار {old} — النص اتغيّر، محتاج قبول جديد على {v}.', { old: String(t.accepted_version), v: String(t.required_version) })
-          : tr('يجب أن موافقة على شروط الدفع قبل ما تبعت طلب.')),
+          : tr('يجب الموافقة على شروط الدفع قبل إرسال الطلب.')),
         h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
       : h('div', { class: 'asst-chk warn' },
         h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));
@@ -13004,7 +13004,7 @@ function payTermsSheet(t) {
   const okBtn = h('button', { class: 'btn gold', disabled: !hasTerms, onclick: async () => {
     if (!hasTerms) return;   // مفيش نص = مفيش قبول، حتى لو حد نادى الهاندلر برمجيًا
     const cb = document.getElementById('dz-terms-ok');
-    if (!cb || !cb.checked) { toast(tr('يجب أن موافقة على شروط الدفع الأول')); return; }
+    if (!cb || !cb.checked) { toast(tr('يجب الموافقة على شروط الدفع أولًا')); return; }
     try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (t && t.required_version) || '' } }); closeModal(); toast(tr('اتسجلت موافقتك على شروط الدفع')); route(); }
     catch (e) { toast(tr(e.message), true); }
   } }, tr('موافق'));
@@ -13079,7 +13079,7 @@ function portalHomeClient() {
       ? h('div', { class: 'asst-chk warn' },
         h('span', {}, (t.accepted_version && t.required_version && String(t.accepted_version) !== String(t.required_version))
           ? trf('قبولك على الإصدار {old} — النص اتغيّر، محتاج قبول جديد على {v}.', { old: String(t.accepted_version), v: String(t.required_version) })
-          : tr('يجب أن موافقة على شروط الدفع قبل ما تبعت طلب.')),
+          : tr('يجب الموافقة على شروط الدفع قبل إرسال الطلب.')),
         h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق')))
       : h('div', { class: 'asst-chk warn' },
         h('span', {}, tr('شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.'))));

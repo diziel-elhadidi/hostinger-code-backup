@@ -1280,7 +1280,7 @@
    "src": "error"
   },
   "err.0254": {
-   "ar": "يجب أن موافقة على النصوص القانونية الأول (",
+   "ar": "يجب الموافقة على النصوص القانونية أولًا (",
    "en": "You must accept the legal texts first (",
    "src": "error"
   },
@@ -40276,7 +40276,7 @@
    "src": "error"
   },
   "err.1814": {
-   "ar": "يجب أن قبول الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.",
+   "ar": "يجب قبول الرحلة أولًا من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.",
    "en": "You must accept the trip from the «My trips» screen first before recording any stage.",
    "src": "error"
   },
@@ -98223,7 +98223,7 @@
    "src": "ui"
   },
   "ui.94002": {
-   "ar": "يجب أن موافقة على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.",
+   "ar": "يجب الموافقة على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.",
    "en": "You need to accept the payment terms before sending the request — open Payment terms and accept the current version.",
    "src": "ui"
   },
@@ -98303,7 +98303,7 @@
    "src": "error"
   },
   "ui.94016": {
-   "ar": "يجب أن موافقة على شروط الدفع الأول",
+   "ar": "يجب الموافقة على شروط الدفع أولًا",
    "en": "You need to accept the payment terms first",
    "src": "ui"
   },
@@ -98323,7 +98323,7 @@
    "src": "ui"
   },
   "ui.94020": {
-   "ar": "يجب أن موافقة على شروط الدفع قبل ما تبعت طلب.",
+   "ar": "يجب الموافقة على شروط الدفع قبل إرسال الطلب.",
    "en": "You need to accept the payment terms before sending a request.",
    "src": "ui"
   },

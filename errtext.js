@@ -292,7 +292,7 @@ const MAP = {
 "الكود غير صحيح أو منتهي. أرسل كودًا جديدًا وحاول مرة أخرى.":"The code is wrong or expired. Send a new code and try again.",
 "الكود غير صحيح أو منتهي. ارجع وابدأ الدخول من جديد.":"The code is wrong or expired. Go back and sign in again.",
 "يجب تغيير كلمة المرور المؤقتة أولاً":"You must change the temporary password first",
-"يجب أن موافقة على النصوص القانونية الأول (":"You must accept the legal texts first (",
+"يجب الموافقة على النصوص القانونية أولًا (":"You must accept the legal texts first (",
 "يجب أن تفعّل التحقق بخطوتين أولاً":"You must enable two-step verification first",
 "شاشات الستاف محتاجة تسجيل دخول":"Staff screens need a sign-in",
 "النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.":"The demo copy needs a login link. Open the login link (?k=…) once in this browser and everything will open.",
