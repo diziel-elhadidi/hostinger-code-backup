@@ -12,6 +12,10 @@
 //   التشغيل: node test/test_AREA-PERSIST-05_area-key.js
 // ============================================================================
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+// ٢٠٢٧-٠١-٠١: المفتاح الحقيقي في المتصفح = بادئة flutter_secure_storage + الاسم.
+// الفحص القديم كان بيفترض الاسم المجرّد، فكان بيفوّت على شيم مش بيمسك المفتاح الحقيقي.
+const FSS = 'FlutterSecureStorage.';
+const A = (k) => FSS + k;
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'public', 'app', 'area-key.js'), 'utf8');
 let pass = 0, fail = 0;
@@ -48,51 +52,59 @@ function boot(app, seed, pathname) {
 }
 
 // ── ١) التطبيق الأول (client): بيرحّل من المفتاح القديم ويكتب على مفتاحه ──
-const C = boot('client', { diziel_area: 'client' });
-ok(C.w.__dzAreaKey === 'diziel_area_client', 'client بيستخدم مفتاحه الخاص', C.w.__dzAreaKey);
-ok(C.ls.getItem('diziel_area_client') === 'client', 'ترحيل مرة واحدة: القيمة المطابقة وصلت للمفتاح الخاص', C.ls.getItem('diziel_area_client'));
-ok(C.ls.getItem('diziel_area_migrated_client') === '1', 'الترحيل متعلّم (مايتكررش)', C.ls.getItem('diziel_area_migrated_client'));
-ok(C.ls.getItem('diziel_area') === 'client', 'المفتاح القديم ما اتمسحش (عشان التطبيقات التانية ترحّل)', C.ls.getItem('diziel_area'));
+const C = boot('client', { [A('diziel_area')]: 'client' });
+ok(C.w.__dzAreaKey === A('diziel_area_client'), 'client بيستخدم مفتاحه الخاص', C.w.__dzAreaKey);
+ok(C.ls.getItem(A('diziel_area_client')) === 'client', 'ترحيل مرة واحدة: القيمة المطابقة وصلت للمفتاح الخاص', C.ls.getItem(A('diziel_area_client')));
+ok(C.ls.getItem(A('diziel_area_migrated_client')) === '1', 'الترحيل متعلّم (مايتكررش)', C.ls.getItem(A('diziel_area_migrated_client')));
+ok(C.ls.getItem(A('diziel_area')) === 'client', 'المفتاح القديم ما اتمسحش (عشان التطبيقات التانية ترحّل)', C.ls.getItem(A('diziel_area')));
 
-C.ls.setItem('diziel_area', 'CLIENT_AREA');
-ok(C.ls.getItem('diziel_area_client') === 'CLIENT_AREA', 'الكتابة على «diziel_area» بتتحفظ في مفتاح client', C.ls.getItem('diziel_area_client'));
-ok(C.ls.getItem('diziel_area') === 'CLIENT_AREA', 'وقراءتها بترجع نفس القيمة من مفتاح client');
-C.ls.removeItem('diziel_area');
-ok(C.ls.getItem('diziel_area_client') == null, 'الحذف بيحذف مفتاح client بس');
-ok(C.ls.getItem('diziel_area_partner') == null && C.ls.getItem('diziel_area_staff') == null, 'مفيش لمس لمفاتيح التطبيقات التانية');
+C.ls.setItem(A('diziel_area'), 'CLIENT_AREA');
+ok(C.ls.getItem(A('diziel_area_client')) === 'CLIENT_AREA', 'الكتابة على «diziel_area» بتتحفظ في مفتاح client', C.ls.getItem(A('diziel_area_client')));
+ok(C.ls.getItem(A('diziel_area')) === 'CLIENT_AREA', 'وقراءتها بترجع نفس القيمة من مفتاح client');
+C.ls.removeItem(A('diziel_area'));
+ok(C.ls.getItem(A('diziel_area_client')) == null, 'الحذف بيحذف مفتاح client بس');
+ok(C.ls.getItem(A('diziel_area_partner')) == null && C.ls.getItem(A('diziel_area_staff')) == null, 'مفيش لمس لمفاتيح التطبيقات التانية');
 
 // ── ٢) التطبيق التاني (partner) على نفس الأصل: مابيشوفش قيمة client ──
-const P = boot('partner', { diziel_area: 'partner', diziel_area_client: 'CLIENT_AREA', diziel_area_migrated_client: '1' });
-ok(P.w.__dzAreaKey === 'diziel_area_partner', 'partner بيستخدم مفتاحه الخاص', P.w.__dzAreaKey);
-ok(P.ls.getItem('diziel_area') === 'partner', 'partner بيقرا قيمته هو (partner) مش قيمة client', P.ls.getItem('diziel_area'));
-P.ls.setItem('diziel_area', 'PARTNER_AREA');
-ok(P.ls.getItem('diziel_area_partner') === 'PARTNER_AREA', 'كتابة partner بتروح لمفتاحه', P.ls.getItem('diziel_area_partner'));
-ok(P.ls.getItem('diziel_area_client') === 'CLIENT_AREA', 'قيمة client ما اتغيرتش بكتابة partner', P.ls.getItem('diziel_area_client'));
+const P = boot('partner', { [A('diziel_area')]: 'partner', [A('diziel_area_client')]: 'CLIENT_AREA', [A('diziel_area_migrated_client')]: '1' });
+ok(P.w.__dzAreaKey === A('diziel_area_partner'), 'partner بيستخدم مفتاحه الخاص', P.w.__dzAreaKey);
+ok(P.ls.getItem(A('diziel_area')) === 'partner', 'partner بيقرا قيمته هو (partner) مش قيمة client', P.ls.getItem(A('diziel_area')));
+P.ls.setItem(A('diziel_area'), 'PARTNER_AREA');
+ok(P.ls.getItem(A('diziel_area_partner')) === 'PARTNER_AREA', 'كتابة partner بتروح لمفتاحه', P.ls.getItem(A('diziel_area_partner')));
+ok(P.ls.getItem(A('diziel_area_client')) === 'CLIENT_AREA', 'قيمة client ما اتغيرتش بكتابة partner', P.ls.getItem(A('diziel_area_client')));
 
 // ── ٣) التطبيق التالت (staff) ──
-const S = boot('staff', { diziel_area: 'staff', diziel_area_client: 'CLIENT_AREA', diziel_area_partner: 'PARTNER_AREA' });
-ok(S.w.__dzAreaKey === 'diziel_area_staff', 'staff بيستخدم مفتاحه الخاص', S.w.__dzAreaKey);
-ok(S.ls.getItem('diziel_area') === 'staff', 'staff بيقرا قيمته هو (staff)', S.ls.getItem('diziel_area'));
-ok(S.ls.getItem('diziel_area_client') === 'CLIENT_AREA' && S.ls.getItem('diziel_area_partner') === 'PARTNER_AREA', 'قيم التطبيقين التانيين زي ما هي', S.ls.getItem('diziel_area_client') + '/' + S.ls.getItem('diziel_area_partner'));
+const S = boot('staff', { [A('diziel_area')]: 'staff', [A('diziel_area_client')]: 'CLIENT_AREA', [A('diziel_area_partner')]: 'PARTNER_AREA' });
+ok(S.w.__dzAreaKey === A('diziel_area_staff'), 'staff بيستخدم مفتاحه الخاص', S.w.__dzAreaKey);
+ok(S.ls.getItem(A('diziel_area')) === 'staff', 'staff بيقرا قيمته هو (staff)', S.ls.getItem(A('diziel_area')));
+ok(S.ls.getItem(A('diziel_area_client')) === 'CLIENT_AREA' && S.ls.getItem(A('diziel_area_partner')) === 'PARTNER_AREA', 'قيم التطبيقين التانيين زي ما هي', S.ls.getItem(A('diziel_area_client')) + '/' + S.ls.getItem(A('diziel_area_partner')));
 
 // ── ٣ب) قيمة تخص تطبيق تاني: ما تتنسخش ──
-const X = boot('client', { diziel_area: 'staff' });
-ok(X.ls.getItem('diziel_area_client') == null, 'قيمة تخص تطبيق تاني (staff) ما اتنسختش لمفتاح client', X.ls.getItem('diziel_area_client'));
-ok(X.ls.getItem('diziel_area_migrated_client') === '1', 'العلامة اتعلّمت برضه (مايعادش المحاولة)', X.ls.getItem('diziel_area_migrated_client'));
-const Y = boot('staff', { diziel_area: 'partner' });
-ok(Y.ls.getItem('diziel_area_staff') == null, 'قيمة partner ما اتنسختش لمفتاح staff', Y.ls.getItem('diziel_area_staff'));
-const Z = boot('staff', { diziel_area: 'staff' });
-ok(Z.ls.getItem('diziel_area_staff') === 'staff', 'القيمة المطابقة (staff) بتتنسخ لمفتاح staff', Z.ls.getItem('diziel_area_staff'));
+const X = boot('client', { [A('diziel_area')]: 'staff' });
+ok(X.ls.getItem(A('diziel_area_client')) == null, 'قيمة تخص تطبيق تاني (staff) ما اتنسختش لمفتاح client', X.ls.getItem(A('diziel_area_client')));
+ok(X.ls.getItem(A('diziel_area_migrated_client')) === '1', 'العلامة اتعلّمت برضه (مايعادش المحاولة)', X.ls.getItem(A('diziel_area_migrated_client')));
+const Y = boot('staff', { [A('diziel_area')]: 'partner' });
+ok(Y.ls.getItem(A('diziel_area_staff')) == null, 'قيمة partner ما اتنسختش لمفتاح staff', Y.ls.getItem(A('diziel_area_staff')));
+const Z = boot('staff', { [A('diziel_area')]: 'staff' });
+ok(Z.ls.getItem(A('diziel_area_staff')) === 'staff', 'القيمة المطابقة (staff) بتتنسخ لمفتاح staff', Z.ls.getItem(A('diziel_area_staff')));
 
 // ── ٣ج) key() بيرجّع اسم المفتاح الخاص مش المشترك ──
-const K = boot('client', { diziel_area: 'client' });
+const K = boot('client', { [A('diziel_area')]: 'client' });
 const names = [];
 for (let i = 0; i < K.ls.length; i++) names.push(K.ls.key(i));
-ok(names.indexOf('diziel_area_client') >= 0 && names.indexOf('diziel_area') < 0, 'key() بيشوف المفتاح الخاص مش المشترك', JSON.stringify(names));
+ok(names.indexOf(A('diziel_area_client')) >= 0 && names.indexOf(A('diziel_area')) < 0, 'key() بيشوف المفتاح الخاص مش المشترك', JSON.stringify(names));
+
+// ── ٣د) المفتاح الحقيقي (بالبادئة) هو اللي بيتخطّف + الاسم المجرّد احتياطي ──
+const R = boot('client', { [A('diziel_area')]: 'client' });
+ok(R.w.__dzAreaKey === A('diziel_area_client'), 'المفتاح الخاص بالبادئة الحقيقية', R.w.__dzAreaKey);
+R.ls.setItem(A('diziel_area'), 'BY_PREFIX');
+ok(R.ls.getItem(A('diziel_area_client')) === 'BY_PREFIX', 'الكتابة على المفتاح الحقيقي بتروح للخاص', R.ls.getItem(A('diziel_area_client')));
+R.ls.setItem('diziel_area', 'BY_BARE');
+ok(R.ls.getItem(A('diziel_area_client')) === 'BY_BARE', 'الاسم المجرّد كمان بيتحوّل (احتياطي)', R.ls.getItem(A('diziel_area_client')));
 
 // ── ٤) مسار مش تابع لتطبيق: مفيش تدخّل ──
-const N = boot('', { diziel_area: 'CAI' }, '/app/');
-ok(N.ls.getItem('diziel_area') === 'CAI' && !N.w.__dzAreaKey, 'مسار مش تطبيق: السكربت مابيعملش حاجة', N.w.__dzAreaKey);
+const N = boot('', { [A('diziel_area')]: 'CAI' }, '/app/');
+ok(N.ls.getItem(A('diziel_area')) === 'CAI' && !N.w.__dzAreaKey, 'مسار مش تطبيق: السكربت مابيعملش حاجة', N.w.__dzAreaKey);
 
 // ── ٥) كل تطبيق معلن في index.html بتاعه ──
 for (const app of ['client', 'partner', 'staff']) {

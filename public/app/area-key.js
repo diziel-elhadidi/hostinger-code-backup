@@ -13,7 +13,12 @@
    ---------------------------------------------------------------------------- */
 (function () {
   'use strict';
-  var SHARED = 'diziel_area';
+  // ٢٠٢٧-٠١-٠١: المفتاح الحقيقي في المتصفح مش `diziel_area` — flutter_secure_storage
+  // على الويب بيحفظ كل مفتاح ببادئة `FlutterSecureStorage.` (شوفناه في localStorage
+  // على test.diziel.app). الشيم القديم كان بيخطّف الاسم المجرّد فماكانش بيمسك حاجة.
+  var PREFIX = 'FlutterSecureStorage.';
+  var SHARED_BARE = 'diziel_area';
+  var SHARED = PREFIX + SHARED_BARE;
   var APPS = { client: 1, partner: 1, staff: 1 };
 
   function appOf(script) {
@@ -27,7 +32,7 @@
 
   var APP = appOf(document.currentScript);
   if (!APP) return;                       // مش تطبيق معروف: مفيش تدخّل
-  var KEY = SHARED + '_' + APP;           // المفتاح الخاص
+  var KEY = SHARED + '_' + APP;           // المفتاح الخاص (بالبادئة)
   var FLAG = SHARED + '_migrated_' + APP;
 
   var ls;
@@ -51,7 +56,12 @@
   if (!proto || proto.__dzAreaPatched) return;
   proto.__dzAreaPatched = true;
 
-  function mapKey(k) { return String(k) === SHARED ? KEY : k; }
+  function mapKey(k) {
+    var s = String(k);
+    if (s === SHARED) return KEY;
+    if (s === SHARED_BARE) return KEY;     // احتياطي: أي نسخة بتكتب الاسم المجرّد
+    return k;
+  }
 
   var getItem = proto.getItem, setItem = proto.setItem, removeItem = proto.removeItem, keyOf = proto.key;
   proto.getItem = function (k) { return getItem.call(this, mapKey(k)); };

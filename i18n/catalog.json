@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94408,
+   "ui": 94470,
    "enum": 1
   },
   "counts": {
-   "total": 20074,
+   "total": 20136,
    "error": 2099,
-   "ui": 17557,
+   "ui": 17619,
    "enum": 181
   }
  },
@@ -100526,6 +100526,316 @@
   "ui.94407": {
    "ar": "تجهيزات أمان (مجانية)",
    "en": "Safety gear (free)",
+   "src": "ui"
+  },
+  "ui.94408": {
+   "ar": "خطط النقل المتعاقدة",
+   "en": "Contract transport plans",
+   "src": "ui"
+  },
+  "ui.94409": {
+   "ar": "أهلًا ⁨{name}⁩، أرسل طلبك وتابعه من هنا.",
+   "en": "Hello ⁨{name}⁩, send your request and track it from here.",
+   "src": "ui"
+  },
+  "ui.94410": {
+   "ar": "شاحنات داخل مصر — تحميل وتسليم في البلد نفسه",
+   "en": "Trucks inside Egypt — pickup and delivery in the same country",
+   "src": "ui"
+  },
+  "ui.94411": {
+   "ar": "أكثر من نقلة على المسار نفسه — التشغيل يسعّرها",
+   "en": "More than one trip on the same route — operations prices it",
+   "src": "ui"
+  },
+  "ui.94412": {
+   "ar": "نوع الطلب وتاريخه",
+   "en": "Request type and date",
+   "src": "ui"
+  },
+  "ui.94413": {
+   "ar": "من / إلى",
+   "en": "From / to",
+   "src": "ui"
+  },
+  "ui.94414": {
+   "ar": "الحمولة والبضاعة",
+   "en": "Load and cargo",
+   "src": "ui"
+  },
+  "ui.94415": {
+   "ar": "التحميل والتفريغ",
+   "en": "Loading and unloading",
+   "src": "ui"
+  },
+  "ui.94416": {
+   "ar": "مراجعة وإرسال",
+   "en": "Review and send",
+   "src": "ui"
+  },
+  "ui.94417": {
+   "ar": "طلب نقل جديد — {step} ({n} من {m})",
+   "en": "New transport request — {step} ({n} of {m})",
+   "src": "ui"
+  },
+  "ui.94418": {
+   "ar": "المسافة {km} كم · زمن تقديري للشاحنة ~{h} ساعة",
+   "en": "Distance {km} km · estimated truck time ~{h} h",
+   "src": "ui"
+  },
+  "ui.94419": {
+   "ar": "الجدارة الائتمانية الحالية: {n} جنيه",
+   "en": "Current credit limit: EGP {n}",
+   "src": "ui"
+  },
+  "ui.94420": {
+   "ar": "مدة السداد: {n} يوم",
+   "en": "Payment term: {n} days",
+   "src": "ui"
+  },
+  "ui.94421": {
+   "ar": "الإقرار ساري — موقّع في {d} على حد {n} جنيه و{m} يوم",
+   "en": "Acknowledgement valid — signed on {d} for a limit of EGP {n} and {m} days",
+   "src": "ui"
+  },
+  "ui.94422": {
+   "ar": "الدعوات والربط ({n})",
+   "en": "Invitations and links ({n})",
+   "src": "ui"
+  },
+  "ui.94423": {
+   "ar": "عربياتي وتعيين الوكيل ({n})",
+   "en": "My trucks and agent assignment ({n})",
+   "src": "ui"
+  },
+  "ui.94424": {
+   "ar": "طلب تغيير الوكيل ({n})",
+   "en": "Agent change requests ({n})",
+   "src": "ui"
+  },
+  "ui.94425": {
+   "ar": "نسبة الوكيل على رحلاتك ({n})",
+   "en": "The agent share on your trips ({n})",
+   "src": "ui"
+  },
+  "ui.94426": {
+   "ar": "شاحنة {plate}",
+   "en": "Truck {plate}",
+   "src": "ui"
+  },
+  "ui.94427": {
+   "ar": "أهلًا ⁨{name}⁩، عندك {n} على الطريق الآن.",
+   "en": "Hello ⁨{name}⁩, you have {n} on the road now.",
+   "src": "ui"
+  },
+  "ui.94428": {
+   "ar": "أهلًا ⁨{name}⁩، لا توجد رحلات جارية الآن.",
+   "en": "Hello ⁨{name}⁩, no trips are running right now.",
+   "src": "ui"
+  },
+  "ui.94429": {
+   "ar": "عندك {n} على الطريق الآن.",
+   "en": "You have {n} on the road now.",
+   "src": "ui"
+  },
+  "ui.94430": {
+   "ar": "طلباتي ({n})",
+   "en": "My requests ({n})",
+   "src": "ui"
+  },
+  "ui.94431": {
+   "ar": "وصلك عروض أسعار على {n} طلبات.",
+   "en": "You received price offers on {n} requests.",
+   "src": "ui"
+  },
+  "ui.94432": {
+   "ar": "فيه {n} طلبات عروض أسعار مستنية ردّك.",
+   "en": "{n} quote requests are waiting for your reply.",
+   "src": "ui"
+  },
+  "ui.94433": {
+   "ar": "فيه {n} رحلات مستنية موافقتك على السيارة.",
+   "en": "{n} trips are waiting for your truck approval.",
+   "src": "ui"
+  },
+  "ui.94434": {
+   "ar": "عرض المزيد ({n} فاضل)",
+   "en": "Show more ({n} remaining)",
+   "src": "ui"
+  },
+  "ui.94435": {
+   "ar": "آخر تحديث {t}",
+   "en": "Last update {t}",
+   "src": "ui"
+  },
+  "ui.94436": {
+   "ar": "{n} على الخريطة. اضغط على الشاحنة للتفاصيل.",
+   "en": "{n} on the map. Tap the truck for details.",
+   "src": "ui"
+  },
+  "ui.94437": {
+   "ar": "إصدار {v}",
+   "en": "Issue {v}",
+   "src": "ui"
+  },
+  "ui.94438": {
+   "ar": "كود التحقق {c}",
+   "en": "Verification code {c}",
+   "src": "ui"
+  },
+  "ui.94439": {
+   "ar": "نسخة {v}",
+   "en": "Copy {v}",
+   "src": "ui"
+  },
+  "ui.94440": {
+   "ar": "(جزء من {total})",
+   "en": "(part of {total})",
+   "src": "ui"
+  },
+  "ui.94441": {
+   "ar": "المبلغ أكبر من المتبقي ({amt}) — عدّل المبلغ.",
+   "en": "The amount is more than the remaining ({amt}) — adjust the amount.",
+   "src": "ui"
+  },
+  "ui.94442": {
+   "ar": "مرجع {r}",
+   "en": "Reference {r}",
+   "src": "ui"
+  },
+  "ui.94443": {
+   "ar": "سبب الرفض: {why}",
+   "en": "Rejection reason: {why}",
+   "src": "ui"
+  },
+  "ui.94444": {
+   "ar": "{n} شهر",
+   "en": "{n} months",
+   "src": "ui"
+  },
+  "ui.94445": {
+   "ar": "طريقة الدفع المحفوظة ({m}) مش متاحة لحسابك دلوقتي.",
+   "en": "The saved payment method ({m}) is not available on your account right now.",
+   "src": "ui"
+  },
+  "ui.94446": {
+   "ar": "بوليصة {no}",
+   "en": "Waybill {no}",
+   "src": "ui"
+  },
+  "ui.94447": {
+   "ar": "بوليصة الشحن {no}",
+   "en": "Waybill {no}",
+   "src": "ui"
+  },
+  "ui.94448": {
+   "ar": "تم تنفيذ {n} رحلة",
+   "en": "{n} trips completed",
+   "src": "ui"
+  },
+  "ui.94449": {
+   "ar": "مطلوب {n} شاحنة",
+   "en": "{n} trucks needed",
+   "src": "ui"
+  },
+  "ui.94450": {
+   "ar": "السعر ({cur}) *",
+   "en": "Price ({cur}) *",
+   "src": "ui"
+  },
+  "ui.94451": {
+   "ar": "تقبل السعر المعروض {amt} للشاحنة على رحلة {trip}؟",
+   "en": "Accept the offered price {amt} per truck on the trip {trip}?",
+   "src": "ui"
+  },
+  "ui.94452": {
+   "ar": "تقبل سعر العميل {amt} للشاحنة على {trip}؟",
+   "en": "Accept the client price {amt} per truck on {trip}?",
+   "src": "ui"
+  },
+  "ui.94453": {
+   "ar": "آخر ميعاد للرد: {at} ({left})",
+   "en": "Reply deadline: {at} ({left})",
+   "src": "ui"
+  },
+  "ui.94454": {
+   "ar": "شاحنات: {n}",
+   "en": "Trucks: {n}",
+   "src": "ui"
+  },
+  "ui.94455": {
+   "ar": "متاح من {d}",
+   "en": "Available from {d}",
+   "src": "ui"
+  },
+  "ui.94456": {
+   "ar": "صلاحية العرض حتى {d}",
+   "en": "Offer valid until {d}",
+   "src": "ui"
+  },
+  "ui.94457": {
+   "ar": "اقتراحات الوكلاء على عربياتك ({n} مستنية قرارك)",
+   "en": "Agent proposals on your trucks ({n} awaiting your decision)",
+   "src": "ui"
+  },
+  "ui.94458": {
+   "ar": "عربياتي ({n})",
+   "en": "My trucks ({n})",
+   "src": "ui"
+  },
+  "ui.94459": {
+   "ar": "التاريخ: {d}",
+   "en": "Date: {d}",
+   "src": "ui"
+  },
+  "ui.94460": {
+   "ar": "طلب رقم {code} • {status}",
+   "en": "Request {code} • {status}",
+   "src": "ui"
+  },
+  "ui.94461": {
+   "ar": "إلى: {p}",
+   "en": "To: {p}",
+   "src": "ui"
+  },
+  "ui.94462": {
+   "ar": "الوزن: {w} طن",
+   "en": "Weight: {w} tons",
+   "src": "ui"
+  },
+  "ui.94463": {
+   "ar": "عدد العربيات: {n}",
+   "en": "Number of trucks: {n}",
+   "src": "ui"
+  },
+  "ui.94464": {
+   "ar": "الميعاد: {d}",
+   "en": "Scheduled: {d}",
+   "src": "ui"
+  },
+  "ui.94465": {
+   "ar": "المسافة بالطريق: {km} كم",
+   "en": "Road distance: {km} km",
+   "src": "ui"
+  },
+  "ui.94466": {
+   "ar": "المسافة بالطريق (تقدير): {km} كم",
+   "en": "Road distance (estimate): {km} km",
+   "src": "ui"
+  },
+  "ui.94467": {
+   "ar": "المسافة المباشرة: {km} كم",
+   "en": "Straight-line distance: {km} km",
+   "src": "ui"
+  },
+  "ui.94468": {
+   "ar": "المصروفات: {amt} (متضافة على إجمالي الطلب)",
+   "en": "Expenses: {amt} (added on top of the request total)",
+   "src": "ui"
+  },
+  "ui.94469": {
+   "ar": "مصروف الطريق: {km} كم × {per} ج.م/كم = {total} ج.م — بيتضاف على السعر لأنه غير شامل.",
+   "en": "Road expense: {km} km × {per} EGP/km = {total} EGP — added on top of the price because it is not included.",
    "src": "ui"
   }
  }

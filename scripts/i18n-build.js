@@ -205,6 +205,17 @@ function main() {
     } catch (e) { console.error('public/i18n-en.js مش موجود'); bad = 1; }
     // 2026-12-22 (قرار محمد 222136154): --check كمان بيمسك تعارض الكتالوج نفسه،
     // مش بس عدم تطابق الملفات — عشان البايپلاين يقع بدل ما نص غلط يوصل لايف.
+    // I18N-SPLIT-STRINGS-1143 (حارس): النصوص العربية الملزوقة/القوالب عمرها ما تبقى
+    // مفتاح كامل، فـcompound() بيقسّمها على الشاشة. أي نص جديد من النوع ده = فشل.
+    try {
+      const S = require('./i18n-split-strings');
+      const sp = S.check();
+      if (!sp.ok) {
+        console.error('نصوص عربية ملزوقة/قوالب جديدة (لازم تتحوّل لقالب واحد بـtrf): ' + sp.fresh.length);
+        for (const h of sp.fresh.slice(0, 10)) console.error('  ' + h.file + ':' + h.line + '  ' + h.text.replace(/\s+/g, ' ').slice(0, 110));
+        bad = 1;
+      }
+    } catch (e) { console.error('حارس النصوص الملزوقة مشتغلش: ' + (e && e.message)); bad = 1; }
     const catConf = conflicts.filter((c) => c.scope === 'catalog');
     if (catConf.length) {
       console.error('تعارض في الكتالوج: ' + catConf.length + ' نص عربي بترجمتين — أولها ' + catConf[0].id + ' / ' + catConf[0].dup_id);
