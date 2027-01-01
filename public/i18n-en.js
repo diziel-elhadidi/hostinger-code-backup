@@ -20035,5 +20035,7 @@ window.I18N_EN={
   "وقت الإلغاء":"Cancellation time",
   "كاش · {v}":"Cash · {v}",
   "الكمية المطلوبة ({u})":"Required quantity ({u})",
-  "الوزن ({u})":"Weight ({u})"
+  "الوزن ({u})":"Weight ({u})",
+  "أساس السعر «غير شامل» ⇒ التأمين على البضاعة غير متاح، والطلب بيتسجل «غير مؤمن».":"Price basis «not inclusive» ⇒ cargo insurance is unavailable and the request is recorded as «not insured».",
+  "{v} (أساس السعر «غير شامل»)":"{v} (price basis «not inclusive»)"
 };
