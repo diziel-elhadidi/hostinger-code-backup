@@ -4270,7 +4270,9 @@ const SETTINGS_NOT_SAVED = [];
     // SETTINGS-SAVE-SIX (أمر main ١ يناير ٢٠٢٧): الستة دول كانوا في KNOWN بس ومفيش معالج حفظ —
     //   الشاشة كانت بترجّع 200 «تم» والقيمة مش بتتحفظ، والنظام بيحسب بالقديم. دلوقتي بيتحققوا ويتحفظوا فعلاً.
     {
-      const _pctKeys = ['truck_pct', 'diesel_pct', 'driver_pct', 'sales_commission_pct'];
+      // agent_commission_pct (١ يناير ٢٠٢٧، أمر main): كان في KNOWN وعليه بوابة مالك بس **مفيش معالج حفظ** —
+      //   الشاشة كانت بترد ٢٠٠ والقيمة مش بتتحفظ، والمحرك بيحسب بالنسبة القديمة. نفس عيلة SETTINGS-SAVE-SIX.
+      const _pctKeys = ['truck_pct', 'diesel_pct', 'driver_pct', 'sales_commission_pct', 'agent_commission_pct'];
       const _amtKeys = ['min_trip_price', 'expense_approve_limit'];
       const _hit = _pctKeys.concat(_amtKeys).filter((k) => k in b);
       if (_hit.length) {
