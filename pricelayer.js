@@ -611,15 +611,27 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + s.owner + ' — راجع النسبة أو الأساس قبل أي حساب' };
   }
   let warn = null;
-  if (owner != null && s.commission_net < 0) {
+  // ١ يناير ٢٠٢٧ (contract-below-cost-1228): الشرط كان `s.commission_net < 0`، و`commission_net`
+  //   بيتحسب في moneyrule من سعر العميل بعد خصم **٨٠٪ × العميل** — يعني مستحيل يطلع سالب لو المورد
+  //   أعلى من العميل، فالحارس كان ميت والحالة اللي اتعمل عشانها (عقد ١٠٬٠٠٠ ومورده ١٢٬٠٠٠) بتعدي بصمت.
+  //   الشرط بقى يقارن **سعر المورد المسجّل** + التأمين + الوكيل بسعر العميل — قياس التكلفة،
+  //   ومن غير أي تغيير في الأنصبة نفسها.
+  const _belowCost = owner != null && r2(+owner + insReserved + s.agent) > r2(P) + 0.009;
+  if (_belowCost || (owner != null && s.commission_net < 0)) {
     warn = { code: 'PRICE_BELOW_COST', case: r0.key, label: r0.label, operation: (o.operation || null),
-      price: P, supplier: owner, agent: s.agent, admin: s.admin, shortfall: Math.abs(s.commission_net), dizel_take: dieselTotal,
+      price: P, supplier: owner, agent: s.agent, admin: s.admin,
+      shortfall: r2(Math.abs(r2(+owner + insReserved + s.agent) - r2(P))), dizel_take: dieselTotal,
       message: 'سعر العميل ' + P + ' أقل من (المالك ' + owner + ' + الوكيل ' + s.agent + ' + التأمين ' + insReserved + ') — النقلة عدّت بتحذير والسعر ما اتغيّرش',
       message_en: 'Customer price ' + P + ' is below (owner ' + owner + ' + agent ' + s.agent + ' + insurance ' + insReserved + ') — passed with a warning' };
     try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'pricelayer.js:619' });}
   }
   return {
-    ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat, invoice: s.pre_vat,
+    ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat,
+    // ١ يناير ٢٠٢٧ (invoice-admin-not-twice-1229): `invoice` = توزيع الدالة نفسه (النولون + الإداري)
+    //   **من غير** الرسوم المارّة — المارّة بيضيفها المستدعي على الفاتورة (invoices.linesFor) وبتتحصّل
+    //   من العميل بسعرها. قبل كده كانت داخلة هنا كمان، فكانت بتتحسب مرتين في المقارنة والفاتورة.
+    //   `pre_vat` (إجمالي العميل الكامل) زي ما هو — مفيش رقم اتغيّر، بس الفصل بقى صريح.
+    invoice: r2(s.pre_vat - (+o.passThrough > 0 ? +o.passThrough : 0)),
     // ٣١ ديسمبر ٢٠٢٦: الغلاف كان بيرجّع base/invoice بس، فأي مستدعي بيقرا client_price/pre_vat
     // (زي تقرير التسوية والاختبارات) كان بياخد undefined. بقوا مخرجين صريحين.
     client_price: s.client_price, pre_vat: s.pre_vat, total: s.total, vat: s.vat,

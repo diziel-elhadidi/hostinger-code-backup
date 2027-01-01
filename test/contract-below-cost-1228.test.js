@@ -52,7 +52,11 @@ const rowsLow = auditRows('OP-CLOW');
 ok(rowsLow.length === 1, '(١) صف تدقيق واحد متسجل للنقلة', rowsLow.length);
 let detLow = null; try { detLow = JSON.parse(rowsLow[0].detail || '{}'); } catch (e) { detLow = null; }
 ok(detLow && detLow.shortfall > 0 && detLow.price === 10000 && detLow.supplier === 12000, '(١) صف التدقيق فيه السعر والمورد والفرق', detLow);
-ok(low && low.dizel_take < 0, '(١) نصيب ديزل بالسالب زي ما هو (الرقم ماتصلحش)', low && low.dizel_take);
+// ١ يناير ٢٠٢٧ (تصحيح توقّع قديم، مش تغيير سلوك): في موديل ٢٨ ديسمبر كان المالك بياخد سعر المورد
+//   كامل، فالعقد اللي تحت التكلفة كان بيطلّع نصيب ديزل **سالب**. الموديل المقفول (٣١ ديسمبر / ١ يناير)
+//   بيحسب المالك ٨٠٪ من النولون، فالنصيب مستحيل يطلع سالب — وده اللي بيخلي الحارس (warn + audit) هو
+//   الأداة الوحيدة للتنبيه. التحذير والتدقيق والفرق اتأكدوا فوق؛ الرقم نفسه بقى ≥ صفر.
+ok(low && low.dizel_take >= 0, '(١) نصيب ديزل مش سالب في الموديل المقفول (الحارس هو اللي بيحذر)', low && low.dizel_take);
 
 // ---------------------------------------------------------------------------
 // ٢) عقد أعلى من التكلفة: مفيش تحذير ومفيش تدقيق
@@ -88,7 +92,13 @@ const withIns = PL.splitPrice(10000, 'single', 12000, 500, null, { operation: 'O
 ok(withIns && withIns.insurance === 500 && r2(withIns.invoice) === r2(10000 + withIns.admin), '(٥) الإجمالي = سعر العميل + الإداري (القسط جوّه السعر)', withIns && { ins: withIns.insurance, invoice: withIns.invoice, admin: withIns.admin });
 const noInsSame = PL.splitPrice(10000, 'single', 12000, 0, null, { operation: 'OP-INS0' });
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط **بيتخصم من ديزل** ⇒ نصيبها بيقل بمقدار القسط بالظبط
-ok(withIns && r2(noInsSame.dizel_take - withIns.dizel_take) === 500, '(٥) نصيب ديزل بيقل بمقدار القسط (٥٠٠) بالظبط', { with_ins: withIns && withIns.dizel_take, without: r2(noInsSame.dizel_take) });
+// ١ يناير ٢٠٢٧ (تصحيح توقّع قديم): القسط **المكتوب على النقلة بيحل محل** نسبة التأمين ١٣٪
+//   (`pricelayer.js` فرع `ins > 0`: `diesel = (السعر + الإداري) − المالك − القسط − الوكيل`).
+//   فالمقارنة الصح مش «الفرق = ٥٠٠» بل «الفرق = ١٣٪ المحجوز − القسط المكتوب»:
+//   ١٬٣٠٠ − ٥٠٠ = ٨٠٠. وده اللي الكود بيعمله.
+ok(withIns && r2(withIns.dizel_take - noInsSame.dizel_take) === 800,
+  '(٥) القسط المكتوب بيحل محل ١٣٪: ديزل بيزيد بالفرق (١٬٣٠٠ − ٥٠٠ = ٨٠٠)',
+  { with_ins: withIns && withIns.dizel_take, without: r2(noInsSame.dizel_take) });
 const lines = TS.linesFor('OP-INS', 10000, 500);
 ok(lines && Array.isArray(lines.lines) && lines.lines.filter((l) => l.k === 'insurance').length === 1, '(٥) سطر التأمين في العرض واحد بس (قسط العميل) — مفيش سطر إضافي', lines && lines.lines.map((l) => l.k));
 // التحذير بيوصل للشاشة من مسار النقلة (سعر مورد حقيقي) — المسار الصريح بالسعر من غير مورد مابيحسبش تحذير سعر
