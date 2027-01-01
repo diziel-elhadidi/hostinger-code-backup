@@ -14158,8 +14158,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     //   أصلاً. بقى بيفهم الاتنين.
     const u = String((unitSel && unitSel.value) || '');
     const isTon = /طن|\bton\b|tonne/i.test(u), isKg = /كيلو|كجم|\bkg\b|kilo/i.test(u);
-    const raw = isTon ? domV('tons', tons) : domV('weightIn', weightIn);
-    const n = +String(raw || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660) || 0;
+    // KG-PRICE-BODY (١ يناير ٢٠٢٧): الجسم كان بيطلع `tons: 0` رغم إن الرقم مكتوب — قراءة الحقل
+    //   كانت بتعتمد على حقل واحد. بقى: بنقرا الاتنين، وبناخد آخر واحد **فيه قيمة** (الحقل الظاهر
+    //   حسب الوحدة أولًا)، والقيمة بتتحوّل حسب الوحدة. الكيلو ⇒ ÷١٠٠٠.
+    const _valOf = (nm, el) => {
+      try { const q = document.querySelectorAll('[name="' + nm + '"]');
+        for (let i = q.length - 1; i >= 0; i--) { const v = String(_pickVal(q[i]) || '').trim(); if (v) return v; } } catch (e) { }
+      return String(_pickVal(el) || '').trim();
+    };
+    const _num = (t) => +String(t || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660) || 0;
+    const rawTon = _valOf('tons', tons), rawKg = _valOf('weightIn', weightIn);
+    const n = _num(isTon ? (rawTon || rawKg) : (rawKg || rawTon));
     if (!(n > 0)) return 0;
     return isKg ? Math.round((n / 1000) * 1000) / 1000 : n;
   };
@@ -14177,6 +14186,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (!f0 || !t0) {
       const _m = []; if (!f0) _m.push(tr('مكان التحميل')); if (!t0) _m.push(tr('مكان التسليم'));
       priceMsg.textContent = trf('السعر الاسترشادي محتاج: {m}.', { m: _m.join(' · ') }); paintPrice(); return; }
+    // KG-PRICE-BODY: أي وحدة مش وزن (m3 · litre · pallets · Vehicle · meter) مالهاش سعر في الـAPI
+    //   (بياخد tons بس) — بنقولها للعميل بالاسم بدل `tons: 0` ورسالة سيرفر غامضة. القاعدة نفسها
+    //   قرار تسعير عند محمد؛ هنا الصدق بس.
+    { const _u0 = String((unitSel && unitSel.value) || '');
+      const _known = /طن|\bton\b|tonne|كيلو|كجم|\bkg\b|kilo/i.test(_u0);
+      if (_u0 && !_known) { priceMsg.textContent = trf('الوحدة «{u}» مش متسعّرة دلوقتي — اختار طن أو كيلو للسعر الاسترشادي.', { u: _u0 }); paintPrice(); return; } }
     if (!(tv > 0)) { const _u0 = String((unitSel && unitSel.value) || '—');
       priceMsg.textContent = trf('الحمولة مش مقروءة (الوحدة: {u} · القيمة: {v}) — بنسأل السيرفر برضه…', { u: _u0, v: String(domV('weightIn', weightIn) || domV('tons', tons) || 'فاضية') }); }
     try {
