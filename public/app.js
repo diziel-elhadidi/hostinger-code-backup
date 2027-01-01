@@ -17292,6 +17292,7 @@ function drawDriver() {
           (t.can_load_photo || t.load_photos > 0) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #1f6feb' },
             h('div', { class: 'asst-chk' + (t.load_photos > 0 ? ' ok' : ' warn') }, t.load_photos > 0 ? trf('صور التحميل: {n} — إثبات التحميل متسجل.', { n: t.load_photos }) : 'لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».'),
             loadPhotoButton(t)) : null,
+          drvPhotoSlotsBox(t),
           (['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? (t.load_arrived_at
             ? h('div', { class: 'asst-chk ok' }, trf('وقت الوصول لنقطة التحميل: {v}', { v: String(t.load_arrived_at).slice(0, 16).replace('T', ' ') }))
             : h('div', { class: 'panel' }, loadArriveButton(t))) : null,
@@ -17502,6 +17503,40 @@ function roadExpenseBox(d, t) {
       h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er, [go], 460);
   };
   return h('div', { class: 'dz-acts', style: 'margin:6px 0' }, btn);
+}
+// DRIVER-LOAD-PHOTO-SLOTS (٢ يناير ٢٠٢٧ — قرار محمد): بوابة مرحلة «تم التحميل» على مسار الأحداث الجديد
+//   بتطلب **صور بسلوتات** (`weigh` = إيصال الميزان · `receipts` = إيصالات الطريق) كأحداث مرحلة `kind=photo`.
+//   بوابة الويب كان فيها زرار صورة واحد بيرفع `attachments` بنوع «صور التحميل» — مش حدث مرحلة،
+//   فمابيفتحش البوابة أبدًا: السواق يرفع صورة ويسجّل وزن والسيرفر يقول «المرحلة ما تتقفلش».
+//   الحل شاشة (قرار محمد: ممنوع نلمس بوابة السيرفر أو نخلّي صورة التحميل تعدّي كـ`weigh`):
+//   سلوتين بالاسم العربي، كل واحد بيرفع حدث مرحلة بالـslot الصح. زرار «صور التحميل» القديم باقي زي ما هو.
+const DRV_SLOTS = [['weigh', 'إيصال الميزان'], ['receipts', 'إيصالات الطريق']];
+const drvSlotDone = {};   // code|slot ⇒ 1 بعد رفع ناجح في نفس الجلسة
+function drvPhotoSlotsBox(t) {
+  if (!t || !t.code || !t.stage_events_active) return null;
+  if (!['جاري التنفيذ', 'تم التحميل'].includes(String(t.status || ''))) return null;
+  const msg = h('small', { class: 'muted' });
+  const rows = DRV_SLOTS.map(([slot, label]) => {
+    const inp = h('input', { type: 'file', accept: 'image/*', hidden: true, 'data-slot': slot });
+    const done = !!drvSlotDone[t.code + '|' + slot];
+    const btn = h('button', { class: 'btn ghost sm', type: 'button' }, done ? '✓ ' + label + ' — ارفع صورة تانية' : 'ارفع ' + label);
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { msg.textContent = tr('الملف كبير جداً'); return; }
+      msg.textContent = trf('جاري رفع {n}…', { n: label });
+      try {
+        const up = await fileToUpload(f);
+        await api('driver/stage-event', { method: 'POST', body: { trip_code: t.code, stage: 'load_end', kind: 'photo', slot, client_event_id: 'web-' + Date.now() + '-' + slot, captured_at: new Date().toISOString(), payload: { name: up.name, data: up.data } } });
+        drvSlotDone[t.code + '|' + slot] = 1; drvStageRefusal = null; toast('اترفع ' + label); driverApp();
+      } catch (e) { drvStageRefusal = { op: String(t.code || ''), code: String((e && e.data && e.data.code) || ''), msg: String((e && e.message) || e), missing: (e && e.data && e.data.missing_slots) || null }; msg.textContent = dzSilent(e) ? '' : tr(e.message); driverApp(); }
+      finally { try { inp.value = ''; } catch (e) { } }
+    };
+    return h('div', { class: 'dz-acts', style: 'margin:4px 0' }, btn, inp);
+  });
+  return h('div', { class: 'panel drv-slots', style: 'border-inline-start:4px solid #C8861A' },
+    h('div', { style: 'font-weight:700;margin-bottom:2px' }, 'صور مرحلة التحميل المطلوبة'),
+    h('small', { class: 'muted' }, 'بوابة «تم التحميل» مابتتقفلش غير بإيصال الميزان وإيصالات الطريق — الاتنين مطلوبين. صورة التحميل العادية مش بديل عنهم.'),
+    rows, msg);
 }
 async function driverApp() {
   clearInterval(DRV.timer);
