@@ -1,0 +1,20 @@
+'use strict';
+// UJ-DEP-11 — المقارنة والأقل والأعلى والمتوسط لعروض الموردين (quotecmp.compare)
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-DEP-11');
+const { compare } = N.req('quotecmp');
+const r = compare([1200, 900, 1050]);
+N.ok(r.n === 3, 'عدد العروض المسعّرة ٣', r);
+N.ok(r.lowest === 900, 'الأقل ٩٠٠', r.lowest);
+N.ok(r.highest === 1200, 'الأعلى ١٢٠٠', r.highest);
+N.ok(r.average === 1050, 'المتوسط ١٠٥٠', r.average);
+N.ok(r.median === 1050, 'الوسيط ١٠٥٠', r.median);
+N.ok(r.spread === 300, 'الفرق ٣٠٠', r.spread);
+N.ok(r.spread_pct === 33.33, 'فرق النسبة عن الأقل ٣٣٫٣٣٪', r.spread_pct);
+const e = compare([]);
+N.ok(e.n === 0 && e.lowest === null && e.highest === null && e.average === null, 'قايمة فاضية → صفر وقيم فاضية', e);
+const f = compare([0, -5, 'abc', 800, null]);
+N.ok(f.n === 1 && f.lowest === 800, 'الصفر والسالب وغير الرقمي بيتشالوا', f);
+const m = compare([1000, 1001]);
+N.ok(m.median === 1000.5, 'الوسيط لعدد زوجي = متوسط الاتنين', m.median);
+N.done();

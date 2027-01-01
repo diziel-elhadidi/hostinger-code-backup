@@ -1,0 +1,35 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جدول السداد — ديزل</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;max-width:520px}label{display:block;margin:10px 0 4px}input{width:100%;padding:8px;font-size:16px}button{margin-top:14px;padding:10px 18px;font-size:16px}#msg{margin-top:12px}</style>
+</head><body>
+<h1>جدول السداد</h1>
+<p>النسب اللي بتحكم دفعات النقلات وبوابة العربون. المجموع لازم ١٠٠٪.</p>
+<label>عربون الحجز ٪<input id="deposit" type="number" min="0" max="100" step="0.01"></label>
+<label>عند التحميل ٪<input id="after_load" type="number" min="0" max="100" step="0.01"></label>
+<label>قبل التفريغ ٪<input id="before_unload" type="number" min="0" max="100" step="0.01"></label>
+<label>كلمة مرور حسابك (تأكيد)<input id="account_password" type="password" autocomplete="current-password"></label>
+<button id="save">حفظ</button>
+<div id="msg" role="status"></div>
+<script src="/paysched-settings.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const msg = (t, bad) => { const m = $('msg'); m.textContent = t; m.style.color = bad ? '#b00020' : '#0a7'; };
+  const vals = () => ({ deposit: $('deposit').value, after_load: $('after_load').value, before_unload: $('before_unload').value });
+  fetch('/api/settings/pay-sched', { credentials: 'same-origin' })
+    .then((r) => r.ok ? r.json() : Promise.reject(r))
+    .then((d) => { for (const k of PaySchedSettings.KEYS) $(k).value = d[k]; })
+    .catch(() => msg('مش قادر أقرا جدول السداد الحالي — سجّل الدخول الأول.', true));
+  $('save').addEventListener('click', function () {
+    let body;
+    try { body = PaySchedSettings.buildBody(vals(), $('account_password').value); }
+    catch (e) { return msg(e.message, true); }
+    fetch('/api/settings', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('فشل الحفظ (' + r.status + ')')); return j; })
+      .then(() => msg('اتحفظ.'))
+      .catch((e) => msg(String(e.message || e), true));
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,21 @@
+'use strict';
+// UJ-SCORE-06 — النسبة على المشروع: متوسط توثيق عربيات وسواقين نقلات المشروع
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-SCORE-06');
+const D = N.bootDb();
+const S = N.req('docscore');
+const fut = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
+N.ins(D, 'parties', { code: 'CL-S6', name: 'عميل مشروع', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
+N.ins(D, 'projects', { code: 'PJ-S6', name: 'مشروع تجربة', client: 'CL-S6', status: 'نشط' });
+N.ins(D, 'offers', { code: 'OF-S6', client: 'CL-S6', status: 'تم الاتفاق', approval: 'معتمد', project: 'PJ-S6', date: '2026-12-20' });
+N.ins(D, 'trucks', { code: 'TR-S6', head_plate: 'د د د ٤', insurance_exp: fut, head_exp: fut });
+N.ins(D, 'operations', { code: 'OP-S6', offer: 'OF-S6', truck: 'TR-S6', status: 'جاري التنفيذ' });
+const ps = S.projectScore('PJ-S6');
+N.ok(!!ps && ps.project === 'PJ-S6', 'النسبة بتتحسب للمشروع', ps && ps.project);
+N.ok(ps.trips === 1, 'عدد نقلات المشروع ١', ps && ps.trips);
+N.ok(Array.isArray(ps.trucks) && ps.trucks.length === 1 && ps.trucks[0].code === 'TR-S6', 'العربية المسندة داخلة في الحساب', ps && ps.trucks);
+N.ok(typeof ps.score === 'number' && ps.score > 0, 'النسبة رقم أكبر من صفر', ps && ps.score);
+N.ok(ps.ok === (ps.score >= ps.min), 'الحكم ok مطابق للحد الأدنى', [ps && ps.score, ps && ps.min, ps && ps.ok]);
+const none = S.projectScore('PJ-NONE');
+N.ok(none && none.trips === 0 && none.score === 0, 'مشروع من غير نقلات = صفر نقلات ونسبة صفر', none && { t: none.trips, s: none.score });
+N.done();

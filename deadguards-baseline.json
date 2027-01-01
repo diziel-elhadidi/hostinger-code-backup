@@ -1,0 +1,396 @@
+{
+  "generated_at": "2026-12-31T05:30:56.386Z",
+  "note": "خط أساس الحراس الميتين — أي ميت جديد يفشل الفحص. قلّل القايمة بالتوصل أو الشيل، متزوّدهاش.",
+  "dead": [
+    {
+      "file": "agent-actions.js",
+      "name": "logRead",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "apkpage.js",
+      "name": "uploadFile",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "assetcache.js",
+      "name": "hasVersion",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "axleload.js",
+      "name": "seqText",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "backupx.js",
+      "name": "createOwner",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "backupx.js",
+      "name": "setOwner",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "cargo.js",
+      "name": "bodyNameOf",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "clienttenders.js",
+      "name": "closedList",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "compute.js",
+      "name": "detHours",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "credit-holds.js",
+      "name": "extraOpen",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "credit-holds.js",
+      "name": "onArchive",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "db.js",
+      "name": "localTables",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "db.js",
+      "name": "OPS_DB_PATH",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "db.js",
+      "name": "opsConn",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "db.js",
+      "name": "refreshTestColumns",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "db.js",
+      "name": "routeTables",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "db.js",
+      "name": "routeUnknown",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "devices.js",
+      "name": "verifyDeviceCode",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "docrender.js",
+      "name": "osd",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "drvgate.js",
+      "name": "logStart",
+      "guardFile": true,
+      "calls": 0
+    },
+    {
+      "file": "dwell.js",
+      "name": "feeProposal",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "easykash.js",
+      "name": "settlementEta",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "eta-invoice-service.js",
+      "name": "signingStatus",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "external.js",
+      "name": "asTrack",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "external.js",
+      "name": "submitterAct",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "extras_fields.js",
+      "name": "cleanDefs",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "iscore-client.js",
+      "name": "setFetch",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "it.js",
+      "name": "watchLines",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "legal.js",
+      "name": "audienceOfKind",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "linking.js",
+      "name": "canApprovePayment",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "linking.js",
+      "name": "isOwnerOf",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "loginpolicy.js",
+      "name": "bootstrapOk",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "mcp.js",
+      "name": "_sign",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "mcp.js",
+      "name": "_unsign",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "meta.js",
+      "name": "detBlockCharge",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "moneyroles.js",
+      "name": "money2faOn",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "moneyrule.js",
+      "name": "truckFromClient",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "moneytrace.js",
+      "name": "rowTraced",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "nidguard.js",
+      "name": "stripMasked",
+      "guardFile": true,
+      "calls": 0
+    },
+    {
+      "file": "nightly.js",
+      "name": "dzOpen",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "nightly.js",
+      "name": "unsealForTest",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "notify.js",
+      "name": "rentFlow",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "onboard.js",
+      "name": "_setKeyFetcher",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "owner-recovery-integration.js",
+      "name": "operatorStore",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "owner-recovery-integration.js",
+      "name": "serverRoute",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "ownerlock.js",
+      "name": "payableOf",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "partnerreturn.js",
+      "name": "stopBeneficiary",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "payplan.js",
+      "name": "depositPaid",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "perms.js",
+      "name": "roleLimits",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "perms.js",
+      "name": "roleScreens",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "places.js",
+      "name": "canSeeOpDocs",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "podpurge.js",
+      "name": "addHold",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "podpurge.js",
+      "name": "releaseHold",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "privacy.js",
+      "name": "maskList",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "quotes.js",
+      "name": "clientRateFor",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "roadmap.js",
+      "name": "addNewItem",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "roadmap.js",
+      "name": "moveStage",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "s14plates.js",
+      "name": "isViolation",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "scripts/check-query-concat.js",
+      "name": "setStrict",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "social.js",
+      "name": "publicLinks",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "stages.js",
+      "name": "stageBackfill",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "states.js",
+      "name": "nextOf",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "tripproblems.js",
+      "name": "notifyIssue",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "trucklicence.js",
+      "name": "forTrucks",
+      "guardFile": false,
+      "calls": 0
+    },
+    {
+      "file": "vocab.js",
+      "name": "isPoaRaised",
+      "guardFile": false,
+      "calls": 0
+    }
+  ]
+}

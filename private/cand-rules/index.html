@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شروط قبول المرشح — ديزل</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#15202b;--muted:#68737d;--line:#e3e7ec;--gold:#b8860b;--bad:#c0392b;--ok:#1e7b4f}
+  *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#0f1c2e;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+  main{padding:18px;max-width:1100px;margin:0 auto;display:grid;gap:16px}
+  h2{font-size:16px;margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+  th{background:#eef1f5;color:#3b4754}
+  form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+  label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+  input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  button{background:var(--gold);color:#fff;border:0;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .bad{color:var(--bad);font-weight:700}.ok{color:var(--ok)}.muted{color:var(--muted);font-size:13px}
+  .err{color:var(--bad);font-size:13px}
+  .pill{padding:2px 8px;border-radius:20px;font-size:12px;background:#eef1f5}
+  .pill.m{background:#fdecea;color:var(--bad)}.pill.p{background:#fff4e0;color:#8a5a00}.pill.b{background:#efe7fb;color:#5b3aa8}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .card span{display:block;color:var(--muted);font-size:13px}.card b{font-size:22px}
+  .bar{height:10px;background:#eef1f5;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+</style>
+</head>
+<body>
+<header><b>شروط قبول المرشح</b><span class="muted" style="color:#c9d3df">الافتراضي: مفيش شرط مانع مفعّل</span></header>
+<main>
+  <div class="err" id="err"></div>
+
+  <section>
+    <h2>فحص مرشح</h2>
+    <form id="chk">
+      <label>رقم طلب التسجيل<input id="sid" inputmode="numeric" placeholder="مثال 12" dir="ltr"></label>
+      <button type="submit">افحص</button>
+    </form>
+    <div id="result" style="margin-top:12px"></div>
+  </section>
+
+  <section>
+    <h2>شرط جديد</h2>
+    <form id="f">
+      <label>النوع<select id="kind"><option value="*">كل الأنواع</option><option value="driver">سائق</option><option value="supplier">مورد</option><option value="client">عميل</option><option value="agent">وكيل</option></select></label>
+      <label>تصنيف المورد<select id="scope"><option value="">كل التصنيفات</option><option value="فرد">مالك فرد</option><option value="عام">مورد عام (أسطول)</option><option value="خدمة">مزود خدمة</option></select></label>
+      <label>المستوى<select id="level"></select></label>
+      <label>الحقل<select id="field"></select></label>
+      <label>المقارنة<select id="op"></select></label>
+      <label>القيمة<input id="value" placeholder="اسم المستند أو الرقم"></label>
+      <label>الوزن<input id="weight" inputmode="numeric" placeholder="10"></label>
+      <label>ملاحظة<input id="note" placeholder="تظهر في رسالة الرفض"></label>
+      <button type="submit">أضف الشرط</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>الشروط</h2>
+    <table>
+      <thead><tr><th>النوع</th><th>التصنيف</th><th>المستوى</th><th>الحقل</th><th>المقارنة</th><th>القيمة</th><th>الوزن</th><th>الملاحظة</th><th>مفعّل</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const err = (m) => { $('err').textContent = m || ''; };
+const SCOPES = { 'فرد': { ar: 'مالك فرد', en: 'Individual owner' }, 'عام': { ar: 'مورد عام', en: 'Fleet supplier' }, 'خدمة': { ar: 'مزود خدمة', en: 'Service provider' } };
+const SCOPE_LBL = (v) => (v ? (SCOPES[v] || { ar: v }).ar : 'كل التصنيفات');
+const OP_LBL = { '=': { ar: 'يساوي', en: 'equals' }, '>=': { ar: 'أكبر من أو يساوي', en: 'greater or equal' }, '<=': { ar: 'أصغر من أو يساوي', en: 'less or equal' }, exists: { ar: 'موجود', en: 'exists' }, in: { ar: 'واحد من', en: 'one of' } };
+const OP = (v) => (OP_LBL[v] || { ar: v, en: v });
+const KINDS = { '*': 'كل الأنواع', driver: 'سائق', supplier: 'مورد', client: 'عميل', agent: 'وكيل' };
+const LEVEL = { mandatory: { ar: 'إجباري', en: 'Mandatory', cls: 'm' }, preferred: { ar: 'تفضيلي', en: 'Preferred', cls: 'p' }, blocking: { ar: 'مانع', en: 'Blocking', cls: 'b' } };
+const DEC = { accept: { ar: 'مقبول', en: 'Accept', cls: 'ok' }, hold: { ar: 'موقوف على شروط', en: 'Hold', cls: 'bad' }, reject: { ar: 'مرفوض', en: 'Reject', cls: 'bad' } };
+async function api(p, opts) {
+  const r = await fetch('/api/' + p, Object.assign({ headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' } }, opts || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+const FIELD_NAME = {
+  doc_ok: { ar: 'مستند معتمد', en: 'Approved document' }, doc_uploaded: { ar: 'مستند مرفوع', en: 'Uploaded document' },
+  phone: { ar: 'رقم موبايل صحيح', en: 'Phone number' }, email: { ar: 'بريد إلكتروني', en: 'Email' },
+  trucks_count: { ar: 'عدد العربيات', en: 'Trucks count' }, supplier_class: { ar: 'تصنيف المورد', en: 'Supplier class' },
+  client_class: { ar: 'تصنيف العميل', en: 'Client class' }, agent: { ar: 'مسجّل تحت وكيل', en: 'Registered under agent' },
+  note_filled: { ar: 'ملاحظات المتقدم', en: 'Candidate note' },
+};
+let L = null;
+const F = (k) => { const x = L && (L.fields || []).find((y) => y.key === k); return (x && x.label) || (FIELD_NAME[k] && FIELD_NAME[k].ar) || 'حقل'; };
+const FEN = (k) => (FIELD_NAME[k] && FIELD_NAME[k].en) || '';
+async function load() {
+  err('');
+  try {
+    L = await api('cand-rules');
+    $('level').innerHTML = L.levels.map((x) => `<option value="${x.key}">${x.label}</option>`).join('');
+    $('field').innerHTML = L.fields.map((x) => `<option value="${x.key}">${x.label}</option>`).join('');
+    $('op').innerHTML = L.ops.map((x) => `<option value="${x}">${OP(x).ar}</option>`).join('');
+    $('rows').innerHTML = L.rules.map((r) => `<tr>
+      <td>${KINDS[r.kind] || r.kind}</td>
+      <td title="Supplier class">${SCOPE_LBL(r.scope)}</td>
+      <td><span class="pill ${(LEVEL[r.level] || {}).cls || ''}" title="${(LEVEL[r.level] || {}).en || ''}">${(LEVEL[r.level] || {}).ar || r.level}</span></td>
+      <td title="${FEN(r.field)}">${F(r.field)}</td><td title="${OP(r.op).en}">${OP(r.op).ar}</td><td>${r.value || '—'}</td><td>${r.weight || '—'}</td><td>${r.note || '—'}</td>
+      <td><button class="ghost" data-t="${r.id}" data-a="${r.active ? 0 : 1}">${r.active ? 'إطفاء' : 'تفعيل'}</button></td></tr>`).join('') || '<tr><td colspan="9" class="muted">مفيش شروط</td></tr>';
+  } catch (e) { err(e.message); }
+}
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault(); err('');
+  try {
+    await api('cand-rules', { method: 'POST', body: JSON.stringify({ kind: $('kind').value, scope: $('scope').value || null, level: $('level').value, field: $('field').value, op: $('op').value, value: $('value').value || null, weight: $('weight').value || 10, note: $('note').value }) });
+    $('value').value = ''; $('note').value = '';
+    await load();
+  } catch (e2) { err(e2.message); }
+});
+$('chk').addEventListener('submit', async (e) => {
+  e.preventDefault(); err('');
+  try {
+    const r = await api('cand-rules/check/' + encodeURIComponent($('sid').value.trim()));
+    const dec = DEC[r.decision] || { ar: r.decision, en: r.decision, cls: '' };
+    const miss = (r.mandatory_missing || []).map((x) => x.note || x.value || x.field);
+    const block = (r.blocking_hits || []).map((x) => x.note || x.field);
+    const hits = (r.preferred_hits || []).map((x) => (x.value || x.field) + ' (+' + x.weight + ')');
+    $('result').innerHTML = `<div class="cards">
+      <div class="card"><span>القرار</span><b class="${dec.cls}" title="${dec.en}">${dec.ar}</b></div>
+      <div class="card"><span>النسبة</span><b>${r.percent}%</b><div class="bar" style="margin-top:6px"><i style="width:${r.percent}%"></i></div></div>
+      <div class="card"><span>شروط ناقصة</span><b class="${miss.length ? 'bad' : ''}">${miss.length}</b></div>
+      <div class="card"><span>شروط مانعة</span><b class="${block.length ? 'bad' : ''}">${block.length}</b></div>
+    </div>
+    <p class="muted">ناقص: ${miss.join('، ') || 'مفيش'} · مانع: ${block.join('، ') || 'مفيش'} · تفضيلي متحقق: ${hits.join('، ') || 'مفيش'}</p>`;
+  } catch (e2) { $('result').innerHTML = ''; err(e2.message); }
+});
+document.addEventListener('click', async (e) => {
+  const id = e.target && e.target.getAttribute && e.target.getAttribute('data-t');
+  if (!id) return;
+  try { await api('cand-rules/' + id + '/toggle', { method: 'POST', body: JSON.stringify({ active: e.target.getAttribute('data-a') === '1' }) }); await load(); } catch (e2) { err(e2.message); }
+});
+load();
+</script>
+</body>
+</html>

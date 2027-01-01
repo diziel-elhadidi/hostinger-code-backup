@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>السعر حسب المنطقة والعميل</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-prices">
+  <header class="vhead">
+    <h1>السعر حسب المنطقة والعميل</h1>
+    <p class="vsub">الأولوية معلنة: العميل قبل المنطقة قبل الافتراضي. لو فيه أكتر من قاعدة لنفس التخصيص، الأولوية الرقمية الأعلى بتحكم.</p>
+    <div class="vbar">
+      <input id="party" placeholder="كود المزود (SP-...)" aria-label="كود المزود">
+      <input id="item" placeholder="البند" aria-label="البند">
+      <input id="customer" placeholder="كود العميل (اختياري)" aria-label="العميل">
+      <input id="region" placeholder="المنطقة (اختياري)" aria-label="المنطقة">
+      <button id="resolve" class="vbtn primary">السعر النهائي</button>
+    </div>
+    <div class="vbar">
+      <input id="scope" placeholder="customer / region / default" aria-label="نوع التخصيص">
+      <input id="scopeValue" placeholder="قيمة التخصيص" aria-label="قيمة التخصيص">
+      <input id="price" placeholder="السعر" aria-label="السعر">
+      <input id="priority" placeholder="الأولوية 0-100" aria-label="الأولوية">
+      <button id="save" class="vbtn">احفظ قاعدة</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <section id="sum" class="vlist"></section>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/prices.js"></script>
+</body>
+</html>

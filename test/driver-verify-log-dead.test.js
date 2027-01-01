@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const DIR=fs.mkdtempSync(path.join(os.tmpdir(),'dz-test-dvl-'));
+process.env.DATA_DIR=DIR; process.env.NODE_ENV='test';
+const ROOT=path.join(__dirname,'..');
+const SRC=fs.readFileSync(path.join(ROOT,'stages.js'),'utf8');
+let pass=0,fail=0; const ok=(c,l,x)=>{ if(!c){fail++;console.log('X '+l+(x!==undefined?' '+JSON.stringify(x):''));} else {pass++;console.log('OK '+l);} };
+ok(/drvgate'\)\.logStart\(/.test(SRC),'stages.js calls drvgate.logStart (was zero calls)');
+ok(/logStart\(\{ code: o\.code, driver: driverOf\(u\) \}/.test(SRC),'called with real op code + driver');
+const D=require(path.join(ROOT,'db')); const DG=require(path.join(ROOT,'drvgate'));
+DG.logStart({code:'OP-DVL-1',driver:'DRV-1'},{lat:30.123,lon:31.456,selfieDoc:'doc-selfie-1',byUser:'qa.driver'});
+const row=D.db.prepare('SELECT op,driver,lat,lon,selfie_doc,by_user FROM driver_verify_log WHERE op=?').get('OP-DVL-1');
+ok(!!row,'row written in driver_verify_log'); ok(row&&row.driver==='DRV-1','driver recorded');
+ok(row&&Math.abs(row.lat-30.123)<1e-6&&Math.abs(row.lon-31.456)<1e-6,'coordinates recorded');
+ok(row&&row.selfie_doc==='doc-selfie-1','selfie doc recorded'); ok(row&&String(row.by_user)==='qa.driver','actor recorded');
+console.log(pass+' OK / '+fail+' X'); process.exit(fail?1:0);

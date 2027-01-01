@@ -1,0 +1,8 @@
+# إثبات فحوص الساندبوكس — ops/gate-sandbox-checks.sh
+commit=2167247350a19e58711af86a67e0e3f25a662cda
+ran_at=2026-12-24T07:18:45Z
+host=modal
+command=bash ops/gate-sandbox-checks.sh --proof <هذا الملف>
+totals=pass:0 fail:2 unknown:0
+check=regression|FAIL|ساندبوكس · rc=1 · Error: Cannot find module './regression'
+check=qa-tester-265|FAIL|ساندبوكس · rc=1 · 

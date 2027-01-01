@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجديد التأمين — ديزل</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2530;--mut:#6b7a8d;--line:#e3e8ee;--acc:#0f6d5c;--btn:#B8892B;--btn-ink:#fff;--bad:#b3261e;--warn:#8a5a00}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,Arial,sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+  h1{font-size:19px;margin:0}.sub{color:var(--mut);font-size:13px}
+  main{padding:18px;display:grid;gap:16px;max-width:1100px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  h2{font-size:15px;margin:0 0 4px}.hint{color:var(--mut);font-size:12.5px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th{color:var(--mut);font-weight:600;font-size:12.5px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef2f6;color:var(--mut)}
+  .pill.bad{background:#fdecea;color:var(--bad)}.pill.warn{background:#fff4e0;color:var(--warn)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px}
+  label{display:grid;gap:3px;font-size:12.5px;color:var(--mut)}
+  input,button{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  button{background:var(--btn);color:var(--btn-ink);border-color:transparent;cursor:pointer}
+  .empty{color:var(--mut);font-size:13px;padding:10px 0}
+  .err{background:#fdecea;color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>تجديد التأمين</h1>
+  <span class="sub">النظام بيجهّز التجديد وينبّه في وقته — والتأكيد بيد بشرية، مفيش دفع تلقائي</span>
+</header>
+<main>
+  <div class="err" id="err"></div>
+  <section>
+    <h2>المستحق</h2>
+    <p class="hint" id="lead">مهلة التجديد بتتحدد من الإعدادات (insure_renew_lead_days).</p>
+    <table><thead><tr><th>الوحدة</th><th>اللوحة</th><th>الوثيقة</th><th>الشركة</th><th>تنتهي</th><th>الباقي</th></tr></thead><tbody id="due"><tr><td colspan="6" class="empty">جاري التحميل…</td></tr></tbody></table>
+  </section>
+  <section>
+    <h2>تأكيد تجديد</h2>
+    <div class="row">
+      <label>الوحدة (كود)<input id="r_unit" placeholder="TR-1"></label>
+      <label>النوع<select id="r_table"><option value="trucks">شاحنة</option><option value="trailers">مقطورة</option></select></label>
+      <label>رقم الوثيقة الجديدة<input id="r_policy"></label>
+      <label>الشركة<input id="r_company"></label>
+      <label>تنتهي في<input id="r_exp" placeholder="dd/mm/yyyy" inputmode="numeric"></label>
+      <label>المبلغ<input id="r_amount" type="number" min="0"></label>
+      <button id="r_save">تأكيد التجديد</button>
+    </div>
+    <div class="err" id="rerr"></div>
+  </section>
+  <section>
+    <h2>سجل التجديدات</h2>
+    <table><thead><tr><th>الوحدة</th><th>الوثيقة القديمة</th><th>انتهت</th><th>الحالة</th><th>الوثيقة الجديدة</th><th>تنتهي</th><th>مين أكّد</th></tr></thead><tbody id="log"><tr><td colspan="7" class="empty">جاري التحميل…</td></tr></tbody></table>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtDate = (v) => { const s = String(v == null ? '' : v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s ? s.slice(0, 10) : '—'); };
+// الخانة بتتكتب وتتقري dd/mm/yyyy — والمخزّن تاريخ ISO
+function toISO(v) { const s = String(v || '').trim(); if (!s) return ''; const m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/); if (!m) return ''; const d = m[1].padStart(2, '0'), mo = m[2].padStart(2, '0'); return m[3] + '-' + mo + '-' + d; }
+function fail(id, e) { const el = $(id || 'err'); el.style.display = 'block'; el.textContent = String((e && e.message) || e); }
+async function api(path, opts) {
+  const r = await fetch('/api/insure-renewals/' + path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.message || ('خطأ ' + r.status));
+  return j;
+}
+async function load() {
+  const d = await api('due');
+  if (d.lead_days == null) { $('lead').innerHTML = '<span class="pill bad">محتاج إعداد</span> مهلة التجديد مش مضبوطة — ضبطها من الإعدادات (insure_renew_lead_days).'; }
+  else $('lead').textContent = 'المهلة: ' + d.lead_days + ' يوم قبل الانتهاء. المستحق دلوقتي: ' + (d.rows || []).length + ' وحدة.';
+  const el = $('due');
+  if (!d.rows || !d.rows.length) el.innerHTML = '<tr><td colspan="6" class="empty">مفيش وحدات داخلة المهلة.</td></tr>';
+  else el.innerHTML = d.rows.map((x) => '<tr><td>' + esc(x.unit_code) + '</td><td>' + esc(x.plate || '—') + '</td><td>' + esc(x.policy_no || 'غير مسجّلة') + '</td><td>' + esc(x.company || '—') + '</td><td>' + esc(fmtDate(x.exp)) + '</td><td>' + (x.expired ? '<span class="pill bad">منتهية</span>' : '<span class="pill warn">' + x.days_left + ' يوم</span>') + '</td></tr>').join('');
+  const j = await api('');
+  const lg = $('log');
+  if (!j.rows || !j.rows.length) lg.innerHTML = '<tr><td colspan="7" class="empty">مفيش تجديدات مسجّلة.</td></tr>';
+  else lg.innerHTML = j.rows.map((x) => '<tr><td>' + esc(x.unit_code) + '</td><td>' + esc(x.old_policy_no || '—') + '</td><td>' + esc(fmtDate(x.old_exp)) + '</td><td>' + (x.status === 'renewed' ? '<span class="pill" style="background:#e7f4f0;color:#0f6d5c">تم</span>' : '<span class="pill warn">مستحق</span>') + '</td><td>' + esc(x.new_policy_no || '—') + '</td><td>' + esc(x.new_exp ? fmtDate(x.new_exp) : '—') + '</td><td>' + esc(x.renewed_by || '—') + '</td></tr>').join('');
+}
+$('r_save').onclick = async () => {
+  try {
+    await api('renew', { method: 'POST', body: JSON.stringify({ unit_table: $('r_table').value, unit_code: $('r_unit').value, policy_no: $('r_policy').value, company: $('r_company').value, exp: toISO($('r_exp').value), amount: $('r_amount').value === '' ? null : +$('r_amount').value }) });
+    $('rerr').style.display = 'none'; load();
+  } catch (e) { fail('rerr', e); }
+};
+load().catch((e) => fail('err', e));
+</script>
+</body>
+</html>

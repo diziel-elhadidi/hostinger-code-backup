@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أنواع الإشعارات — ديزل</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#252a34; --tx:#e8ecf3; --mut:#98a2b3; --gold:#c9a227; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --line:#e4e7ec; --tx:#111827; --mut:#667085; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif; }
+  header { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:19px; margin:0; }
+  .sp { flex:1; }
+  .wrap { padding:18px 20px 60px; max-width:1100px; margin:0 auto; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .card b { display:block; font-size:13px; color:var(--mut); font-weight:600; }
+  .card span { font-size:24px; font-weight:700; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th,td { padding:9px 10px; text-align:right; border-bottom:1px solid var(--line); font-size:14px; }
+  th { background:rgba(127,127,127,.06); font-size:12.5px; color:var(--mut); font-weight:600; }
+  tr:last-child td { border-bottom:0; }
+  .num { font-variant-numeric:tabular-nums; direction:ltr; text-align:left; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; border:1px solid var(--line); }
+  .pill.ok { color:#0a7d33; border-color:#0a7d3344; background:#0a7d331a; }
+  .pill.bad { color:#b42318; border-color:#b4231844; background:#b423181a; }
+  .pill.warn { color:#b54708; border-color:#b5470844; background:#b547081a; }
+  .muted { color:var(--mut); font-size:13px; }
+  .err { color:#b42318; padding:12px; }
+  input[type=search] { background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:9px; padding:7px 10px; font:inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>أنواع الإشعارات</h1>
+  <span class="sp"></span>
+  <input type="search" id="q" placeholder="بحث بالاسم أو المفتاح">
+  <span class="muted" id="at"></span>
+</header>
+<div class="wrap">
+  <div class="cards" id="cards"></div>
+  <table>
+    <thead><tr><th>النوع</th><th>المفتاح</th><th>التصنيف</th><th>المستقبِل</th><th>آخر ٣٠ يوم</th><th>آخر مرة</th><th>المكان في الكود</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="muted" id="note"></p>
+</div>
+<script>
+  const CAT = { offers: 'عروض الأسعار', trip: 'الرحلات', billing: 'الفواتير', account: 'الحساب والمستندات', tasks: 'المهام' };
+  const WHO = { 'party,staff': 'الطرف + الموظفين', party: 'الطرف', staff: 'الموظفين', driver: 'السائق', self: 'صاحب الحساب' };
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const dmy = (iso) => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return '—'; const p = (n) => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); };
+  let DATA = null;
+  function draw() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const rows = document.getElementById('rows'); rows.innerHTML = '';
+    (DATA.items || []).filter((i) => !q || i.ar.includes(q) || (i.type || '').includes(q) || i.sender.toLowerCase().includes(q)).forEach((i) => {
+      const tr = el('tr');
+      tr.append(el('td', null, i.ar));
+      const td = el('td'); td.append(i.typed ? el('span', 'pill ok', i.type) : el('span', 'pill bad', 'بلا نوع')); tr.append(td);
+      tr.append(el('td', null, CAT[i.cat] || i.cat));
+      tr.append(el('td', null, WHO[i.who] || i.who));
+      tr.append(el('td', 'num', i.sent));
+      tr.append(el('td', 'num', dmy(i.last_at)));
+      tr.append(el('td', 'muted', i.src));
+      rows.append(tr);
+    });
+  }
+  fetch('/api/notiftypes/list', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => {
+    if (j.error) throw new Error(j.error);
+    DATA = j;
+    const c = document.getElementById('cards'); c.innerHTML = '';
+    const card = (t, v) => { const d = el('div', 'card'); d.append(el('b', null, t)); d.append(el('span', null, String(v))); c.append(d); };
+    card('أنواع مسجّلة', j.total); card('بتبعت نوعها', j.typed); card('بلا نوع', j.untyped); card('إشعارات آخر ' + j.days + ' يوم', j.sent_total);
+    document.getElementById('at').textContent = 'آخر حساب: ' + dmy(j.at);
+    document.getElementById('note').textContent = j.unknown && j.unknown.length ? ('أنواع في قاعدة البيانات مش في السجل: ' + j.unknown.map((u) => u.kind).join(' · ')) : 'كل الأنواع اللي في قاعدة البيانات مسجّلة هنا.';
+    draw();
+  }).catch((e) => { document.getElementById('rows').innerHTML = '<tr><td colspan="7" class="err">' + e.message + '</td></tr>'; });
+  document.getElementById('q').addEventListener('input', () => { if (DATA) draw(); });
+</script>
+</body>
+</html>

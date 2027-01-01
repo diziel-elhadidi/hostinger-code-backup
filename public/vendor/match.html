@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>المطابقة الثلاثية — فاتورة ↔ طلب ↔ استلام</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-match">
+  <header class="vhead">
+    <h1>المطابقة الثلاثية — فاتورة ↔ طلب ↔ استلام</h1>
+    <p class="vsub">الدفع مقفول لحد ما التلاتة يتطابقوا. أي فرق بيظهر بالمبلغ، والاعتماد بيسجّل المبلغ المعتمد.</p>
+    <div class="vbar">
+      <input id="invoice" placeholder="رقم الفاتورة (INV-...)" aria-label="رقم الفاتورة">
+      <button id="load" class="vbtn primary">اعرض المطابقة</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <section id="sum" class="vlist"></section>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/match.js"></script>
+</body>
+</html>

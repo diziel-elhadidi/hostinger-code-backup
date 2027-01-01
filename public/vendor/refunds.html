@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>استرداد من مزود وعكس قيد</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-refunds">
+  <header class="vhead">
+    <h1>استرداد من مزود وعكس قيد</h1>
+    <p class="vsub">العكس بيرجّع قيد مرحّل بسبب إلزامي، ومايتعملش مرتين، واللي عمل القيد مايعكسوش بنفسه.</p>
+    <div class="vbar">
+      <input id="entry" placeholder="رقم القيد (entry id)" aria-label="رقم القيد">
+      <button id="reverse" class="vbtn danger">اعكس القيد</button>
+    </div>
+    <div class="vbar">
+      <input id="party" placeholder="كود المزود (SP-...)" aria-label="كود المزود">
+      <input id="amount" placeholder="المبلغ" aria-label="المبلغ">
+      <button id="refund" class="vbtn primary">استرداد نقدي</button>
+    </div>
+    <div class="vbar">
+      <input id="reason" placeholder="السبب (٥ حروف على الأقل)" aria-label="السبب">
+      <button id="report" class="vbtn">اعرض التقرير</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/refunds.js"></script>
+</body>
+</html>

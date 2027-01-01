@@ -1,0 +1,22 @@
+'use strict';
+// UJ-RT-8 — سعر خاص لكل عميل: بيسبق سعر القايمة كمرجع في بوابة السعر
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-RT-8');
+const D = N.bootDb();
+const PP = N.req('pricepolicy');
+N.ins(D, 'parties', { code: 'CL-RT8', name: 'عميل بسعر خاص', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
+PP.ensure();
+const up = PP.upsertClientPrice({ client: 'CL-RT8', from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', price: 1200, currency: 'EGP' }, { username: 'admin' });
+N.ok(!!up && up.id > 0, 'السعر الخاص اتسجل', up);
+const sp = PP.specialFor('CL-RT8', { from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', currency: 'EGP' });
+N.ok(!!sp && sp.price === 1200, 'specialFor بيرجّع السعر الخاص للعميل', sp);
+const g1 = PP.gate({ quote: 'Q-RT8', line: 1, price: 1200, client: 'CL-RT8', from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', currency: 'EGP', reference: 1500 });
+N.ok(g1.ok === true && g1.code === 'AT_SPECIAL' && g1.reference === 1200, 'السعر الخاص بيسبق مرجع القايمة (١٥٠٠)', g1);
+const g2 = PP.gate({ quote: 'Q-RT8', line: 1, price: 1000, client: 'CL-RT8', from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', currency: 'EGP', reference: 1500 });
+N.ok(g2.ok === false && g2.code === 'BELOW_REF' && g2.reference === 1200, 'تحت السعر الخاص = مرفوض من غير موافقة', g2);
+PP.approve('Q-RT8', 1, { username: 'admin' }, 'موافقة تجربة', { price: 1000, client: 'CL-RT8', from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', currency: 'EGP', reference: 1500 });
+const g3 = PP.gate({ quote: 'Q-RT8', line: 1, price: 1000, client: 'CL-RT8', from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', currency: 'EGP', reference: 1500 });
+N.ok(g3.ok === true && g3.code === 'BELOW_REF_APPROVED', 'بموافقة مسجلة على نفس السعر بيعدي', g3);
+const g4 = PP.gate({ quote: 'Q-RT8', line: 2, price: 999, client: 'CL-RT8', from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', currency: 'EGP', reference: 1500 });
+N.ok(g4.ok === false && g4.code === 'BELOW_REF', 'الموافقة على سطر واحد مابتعديش سطر تاني', g4);
+N.done();

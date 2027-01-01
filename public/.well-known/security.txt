@@ -1,0 +1,4 @@
+Contact: mailto:diziel.eg@gmail.com
+Expires: 2027-12-31T00:00:00Z
+Preferred-Languages: ar, en
+Canonical: https://dashboard.diziel.app/.well-known/security.txt

@@ -1,0 +1,20 @@
+[Unit]
+Description=Diziel TURN relay (coturn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/coturn/diziel-turn.env
+ExecStart=/usr/bin/turnserver -c /etc/coturn/turnserver.conf --log-file=stdout
+Restart=always
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

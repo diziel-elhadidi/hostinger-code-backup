@@ -1,0 +1,38 @@
+#!/bin/bash
+# ops/cleanup.sh — المسار المعتمد الوحيد للحذف على السيرفر (أمر main 2026-12-20).
+# السبب: مسح hbuilds/versions وقّع برود، ومسح نسخ القاعدة ضيّع ١٢ ملف.
+# القاعدة: البوابة الأول، وبعدين الحذف. لو البوابة رفضت مسار، السكربت بيقف كله (exit 1) ومبيمسحش ولا حاجة.
+# الاستخدام: bash ops/cleanup.sh <path> [<path> ...]        (بيطبع الخطة بس)
+#            bash ops/cleanup.sh --apply <path> [...]       (بيمسح فعلاً، بس بعد ما البوابة تقبل الكل)
+set -u
+NODE_BIN=${NODE_BIN:-$(command -v node)}
+HERE=$(cd "$(dirname "$0")" && pwd)
+GUARD="$HERE/cleanup-guard.js"
+APPLY=0
+ARGS=()
+for a in "$@"; do
+  case "$a" in
+    --apply) APPLY=1;;
+    *) ARGS+=("$a");;
+  esac
+done
+if [ ${#ARGS[@]} -eq 0 ]; then echo "الاستخدام: bash ops/cleanup.sh [--apply] <path> [...]"; exit 2; fi
+if [ ! -f "$GUARD" ]; then echo "مفيش بوابة: $GUARD"; exit 2; fi
+
+echo "=== البوابة"
+if ! "$NODE_BIN" "$GUARD" "${ARGS[@]}"; then
+  echo "STOP: البوابة رفضت — مفيش أي حذف"
+  exit 1
+fi
+echo "=== الحجم قبل"
+for p in "${ARGS[@]}"; do [ -e "$p" ] && echo "$(du -sm "$p" 2>/dev/null | cut -f1)M	$p"; done
+if [ "$APPLY" -eq 0 ]; then echo "(تجربة — مفيش حذف. ضيف --apply للحذف)"; exit 0; fi
+
+echo "=== الحذف"
+F=0
+for p in "${ARGS[@]}"; do
+  [ -e "$p" ] || { echo "SKIP(missing)	$p"; continue; }
+  sz=$(du -sm "$p" 2>/dev/null | cut -f1)
+  if rm -rf "$p" && [ ! -e "$p" ]; then echo "DEL	$p	${sz}M"; F=$((F+sz)); else echo "FAIL	$p"; exit 1; fi
+done
+echo "=== الإجمالي المحرر: ${F}M"

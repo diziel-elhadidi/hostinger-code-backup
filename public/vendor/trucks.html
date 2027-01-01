@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ربط العربية ونقلها بين المزودين</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-truck-link">
+  <header class="vhead">
+    <h1>ربط العربية ونقلها بين المزودين</h1>
+    <p class="vsub">الربط النشط واحد بس لكل عربية. النقل والفك لازم يكونوا بسبب، وكل حركة بتتسجل في التاريخ.</p>
+    <div class="vbar">
+      <input id="truck" placeholder="كود العربية (TR-...)" aria-label="كود العربية">
+      <button id="load" class="vbtn">اعرض الحالة والتاريخ</button>
+    </div>
+    <div class="vbar">
+      <input id="supplier" placeholder="كود المزود الجديد (للنقل)" aria-label="المزود">
+      <input id="reason" placeholder="السبب (٥ حروف على الأقل)" aria-label="السبب">
+      <button id="link" class="vbtn primary">اربط / انقل</button>
+      <button id="unlink" class="vbtn danger">افك الربط</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/trucks.js"></script>
+</body>
+</html>

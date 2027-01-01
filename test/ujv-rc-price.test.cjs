@@ -1,0 +1,36 @@
+'use strict';
+// UJ-RC-PRICE — العرض غير المعتمد مايتعرضش للعميل + مصدر واحد لحالة الاعتماد (price_confirmed_at)
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-RC-PRICE');
+const H = require('./_evharness').boot('ujv-rcprice');
+(async () => {
+  const CL = 'CD-RC', SP = 'SP-RC';
+  H.ins('parties', { code: CL, name: 'عميل اعتماد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 0 });
+  H.ins('parties', { code: SP, name: 'مورد اعتماد', type: 'مورد', status: 'نشط', approval: 'معتمد', is_test: 0 });
+  H.ins('offers', { code: 'OF-RC-WAIT', client: CL, client_name: 'عميل اعتماد', status: 'جديد', market: 'نعم', approval: 'قيد المراجعة', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, price: 5000, trucks_needed: 1, pay_terms: 'cash', quote_commission: 0, is_test: 0 });
+  H.ins('offers', { code: 'OF-RC-OK', client: CL, client_name: 'عميل اعتماد', status: 'جديد', market: 'نعم', approval: 'معتمد', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, price: 5000, trucks_needed: 1, pay_terms: 'cash', quote_commission: 0, is_test: 0 });
+  const uid = H.user('cl_rc', 'portal', { party: CL, perms: JSON.stringify({ owner: true, request: true, offers: true }) });
+  const home = require('../portal').home({ id: uid, username: 'cl_rc', role: 'portal', party: CL });
+  const codes = (home.requests || []).map((x) => x.code);
+  N.ok(codes.includes('OF-RC-OK'), 'العرض المعتمد معروض على العميل', codes);
+  const QS = 'SQ-RC-WAIT';
+  H.ins('supplier_quotes', { code: QS, offer: 'OF-RC-OK', supplier: SP, price: 4000, basis: 'للنقلة', status: 'تم الرد', approval: 'قيد المراجعة', trucks: 1, take: 1 });
+  if (H.D.bump) H.D.bump();
+  const home2 = require('../portal').home({ id: uid, username: 'cl_rc', role: 'portal', party: CL, perms: JSON.stringify({ owner: true, request: true, offers: true }) });
+  const off = (home2.requests || []).find((x) => x.code === 'OF-RC-OK');
+  const choosable = ((off && off.market && off.market.offers) || []).filter((o) => o.can_choose).map((o) => o.code);
+  N.ok(!choosable.includes(QS), 'عرض مورد «قيد المراجعة» مش قابل للاختيار عند العميل', choosable);
+  require('../priceapprove').approve('OF-RC-OK', { username: 'mgr_rc' }, 'موافقة سعر العميل');
+  H.D.bump();
+  const admin = H.user('adm_rc', 'admin');
+  const ack = H.sess(admin);
+  await H.call('POST', '/api/offers/OF-RC-OK/accept', { cookie: ack, body: { action: 'claim' } });
+  const r = await H.call('POST', '/api/offers/OF-RC-OK/accept', { cookie: ack, body: { action: 'accept' } });
+  N.ok(r.status === 400 && /السعر/.test(String(r.body)), 'قبول العرض من غير تأكيد سعر العميل مرفوض', r.status + ' ' + String(r.body).slice(0, 160));
+  H.db.prepare("UPDATE offers SET price_confirmed_at='2026-12-22T10:00:00Z', price_confirmed_by='عميل اعتماد' WHERE code='OF-RC-OK'").run();
+  if (H.D.bump) H.D.bump();
+  await H.call('POST', '/api/offers/OF-RC-OK/accept', { cookie: ack, body: { action: 'claim' } });
+  const r2 = await H.call('POST', '/api/offers/OF-RC-OK/accept', { cookie: ack, body: { action: 'accept' } });
+  N.ok(r2.status === 200, 'بعد تأكيد السعر القبول بيعدي', r2.status + ' ' + String(r2.body).slice(0, 160));
+  H.done();
+})();

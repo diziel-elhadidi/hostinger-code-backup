@@ -1,0 +1,60 @@
+/* ux-fixes.css — UJ-UX-SWEEP: إصلاحات بصرية عامة (فئات متكررة في كل الشاشات).
+   بيتحمّل بعد style.css عشان يغلب قواعده. كل قاعدة هنا بتصلّح عيب متكرر مرة واحدة،
+   مش شاشة شاشة. القياسات (WCAG AA = 4.5:1 للنص العادي) في test/uj-ux-sweep.test.js. */
+
+/* ١) النص الثانوي في الوضع الغامق: كان #566771 على #1E3138 = 2.3:1 (فشل).
+   بعد التعديل: #A9BACB على #1E3138 = 6.8:1. */
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] small,
+html[data-theme="dark"] .dz-hero .muted,
+html[data-theme="dark"] .dz-hero small { color: #A9BACB !important; }
+
+/* ٢) فوتر الجداول في الوضع الغامق: الخلفية بتتغامق (style.css:2942) والنص بيفضل
+   غامق (#2B3A42) = 1.02:1 — يعني مش باين خالص. النص يبقى فاتح. */
+html[data-theme="dark"] tfoot td,
+html[data-theme="dark"] .tbl.stmt tfoot td,
+html[data-theme="dark"] .tbl.stmt tfoot td.sk { color: #F2F6FA !important; font-weight: 800; }
+/* وفي الوضع الفاتح: الفوتر هو أهم رقم في الشاشة — يبقى أتقل من الصفوف */
+tfoot td { font-weight: 800; }
+
+/* ٣) الصفوف الملغاة: style.css:711 كان `opacity:.55` — الأرقام مش تتقري.
+   الشطب على أول خانة بس، والخلفية حمراء خفيفة، والنص أحمر غامق (9.2:1). */
+tr.q-void td, tr.void td, tr.is-void td { opacity: 1 !important; background: rgba(176, 0, 32, .08); color: #7A1B24; }
+tr.q-void td:first-child, tr.void td:first-child, tr.is-void td:first-child { text-decoration: line-through; }
+
+/* ٤) هيدر الجداول الصغيرة: خط أتقل — الكونتراست كان سليم بس الوزن خفيف */
+.mini th, thead th { font-weight: 700; }
+
+/* ٥) الجداول جوه بانل: منع القص — الجدول بيسكرول جوه نفسه مش بيقطع اللي حواليه */
+.panel .tbl, .card .tbl { max-height: none; }
+
+/* ٦) سطر الخطأ في الوضع الغامق: style.css:2180 بيدّي خلفية حمراء ونص فاتح (8.42:1)،
+   بس بدون حشو والارتفاع 18px بس — فالسطر بيتقص نصه ويبان شريط أحمر غير مقروء
+   (شوفناه في كارت الطرف تحت «I-Score»). الحشو وارتفاع السطر بيخلّوه إشعار مقروء. */
+html[data-theme="dark"] .err { padding: 8px 10px; border-radius: 6px; line-height: 1.7; border: 1px solid #5A2E29; }
+html[data-theme="dark"] .err:empty { display: none; }
+
+/* ٧) أشرطة الكارت وشروط الحالة: كانت ألوان الوضع الفاتح مكتوبة inline في app.js،
+   وكونتراستها على الخلفية الغامقة: الشرط الناقص #8A4B00 = 1.99:1 · المتحقق #1E7B34 = 2.54:1
+   · سطر الديبوزيت #1F2A44 = 1.05:1 (يعني مش مقروء خالص). بقت فئات بألوان لكل وضع.
+   بعد التعديل على الغامق: 7.62 · 8.42 · 7.97 · والشريط المعلوماتي 12.52:1. */
+.dz-note { background: #F4F7FA; border: 1px solid #C9D6E2; color: #1F2A44; font-size: 12.5px; padding: 8px 10px; border-radius: 6px; margin-top: 8px; line-height: 1.7; }
+.dz-note-warn { background: #FFF6DA; border-color: #C99A00; color: #5A4300; font-weight: 600; }
+.dz-note .dz-note-waived { font-weight: 700; }
+.dz-cond { font-size: 13px; }
+.dz-cond-ok { color: #1E7B34; }
+.dz-cond-bad { color: #8A4B00; }
+.dz-cond-dep { font-weight: 700; }
+.dz-dep-line { font-size: 12px; color: #1F2A44; font-weight: 600; margin-top: 2px; }
+.dz-dep-line.bad { color: #B00020; }
+
+html[data-theme="dark"] .dz-note { background: #16202B; border-color: #33465A; color: #D6E2EE; }
+html[data-theme="dark"] .dz-note-warn { background: #3A2E00; border-color: #C99A00; color: #FFD666; }
+html[data-theme="dark"] .dz-note .dz-note-waived { color: #FFE9A8; }
+html[data-theme="dark"] .dz-cond-ok { color: #7EE0A1; }
+html[data-theme="dark"] .dz-cond-bad { color: #FFB08A; }
+html[data-theme="dark"] .dz-dep-line { color: #D6E2EE; }
+html[data-theme="dark"] .dz-dep-line.bad { color: #FFB4AB; }
+
+/* ٨) صفوف التفصيل تحت صف الطرف (الضريبة لكل عميل): خلفية خفيفة تفصلها عن الصف الأب في الوضعين */
+tr.dz-subrow td { background: rgba(42, 157, 143, .06); }

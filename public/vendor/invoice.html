@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>رفض وتصحيح فاتورة المزود</title>
+  <link rel="stylesheet" href="/vendor/vendor.css">
+</head>
+<body data-screen="vendor-invoice">
+  <header class="vhead">
+    <h1>رفض وتصحيح فاتورة المزود</h1>
+    <p class="vsub">الرفض لازم يكون بسببه، وبيرجّع أي قيد محاسبي مرحّل. التصحيح بيعمل فاتورة جديدة مربوطة بالأصل.</p>
+    <div class="vbar">
+      <input id="invoice" placeholder="رقم الفاتورة (INV-...)" aria-label="رقم الفاتورة">
+      <button id="load" class="vbtn">اعرض أحداث الفاتورة</button>
+    </div>
+    <div class="vbar">
+      <input id="reason" placeholder="السبب (٥ حروف على الأقل)" aria-label="السبب">
+      <button id="reject" class="vbtn danger">ارفض الفاتورة</button>
+    </div>
+    <div class="vbar">
+      <input id="total" placeholder="الإجمالي المصحح" aria-label="الإجمالي المصحح">
+      <button id="correct" class="vbtn primary">صحّح بإجمالي جديد</button>
+    </div>
+    <div id="msg" class="vmsg" role="status" aria-live="polite"></div>
+  </header>
+  <main id="list" class="vlist" aria-live="polite"></main>
+  <script src="/vendor/invoice.js"></script>
+</body>
+</html>

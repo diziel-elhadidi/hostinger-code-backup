@@ -1,0 +1,40 @@
+name: backup-archive
+on:
+  schedule:
+    - cron: '20 1 * * *'
+  workflow_dispatch:
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: build archive on server
+        env:
+          BASE: ${{ secrets.DZ_BACKUP_URL }}
+          TOKEN: ${{ secrets.DZ_BACKUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/build.json -w '%{http_code}' -X POST -H "x-backup-token: $TOKEN" "$BASE/api/backup/archive")
+          echo "build_http=$code"; cat /tmp/build.json; echo
+          test "$code" = "200"
+          grep -q '"ok":true' /tmp/build.json
+      - name: download archive and verify sha256
+        env:
+          BASE: ${{ secrets.DZ_BACKUP_URL }}
+          TOKEN: ${{ secrets.DZ_BACKUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -sS -D /tmp/h.txt -o archive.dzbk -H "x-backup-token: $TOKEN" "$BASE/api/backup/archive"
+          grep -i '^x-backup-sha256:' /tmp/h.txt | tr -d '\r' | awk '{print $2}' > /tmp/want.sha
+          sha256sum archive.dzbk | awk '{print $1}' > /tmp/got.sha
+          echo "want=$(cat /tmp/want.sha) got=$(cat /tmp/got.sha)"
+          test -s /tmp/want.sha
+          cmp /tmp/want.sha /tmp/got.sha
+          ls -l archive.dzbk
+      - name: keep as artifact 7 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: dz-archive-${{ github.run_id }}
+          path: archive.dzbk
+          retention-days: 7
+          if-no-files-found: error

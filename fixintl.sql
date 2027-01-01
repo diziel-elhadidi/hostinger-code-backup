@@ -1,0 +1,13 @@
+UPDATE geo_city SET name_norm='الاردن' WHERE code LIKE 'INT-%' AND name='الأردن';
+UPDATE geo_city SET name_norm='البحرين' WHERE code LIKE 'INT-%' AND name='البحرين';
+UPDATE geo_city SET name_norm='الدمام' WHERE code LIKE 'INT-%' AND name='الدمام';
+UPDATE geo_city SET name_norm='الرياض' WHERE code LIKE 'INT-%' AND name='الرياض';
+UPDATE geo_city SET name_norm='جده' WHERE code LIKE 'INT-%' AND name='جده';
+UPDATE geo_city SET name_norm='بريده' WHERE code LIKE 'INT-%' AND name='بريده';
+UPDATE geo_city SET name_norm='المدينه' WHERE code LIKE 'INT-%' AND name='المدينة';
+UPDATE geo_city SET name_norm='دبي' WHERE code LIKE 'INT-%' AND name='دبي';
+UPDATE geo_city SET name_norm='قطر' WHERE code LIKE 'INT-%' AND name='قطر';
+UPDATE geo_city SET name_norm='مسقط' WHERE code LIKE 'INT-%' AND name='مسقط';
+UPDATE geo_city SET name_norm='الكويت' WHERE code LIKE 'INT-%' AND name='الكويت';
+UPDATE geo_city SET name_norm='ليبيا بنغازي' WHERE code LIKE 'INT-%' AND name='ليبيا بنغازي';
+UPDATE geo_city SET name_norm='سوريا نصيب' WHERE code LIKE 'INT-%' AND name='سوريا نصيب';

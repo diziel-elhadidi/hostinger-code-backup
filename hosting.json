@@ -1,0 +1,38 @@
+{
+  "spec": "UJ-IT-1 — السيرفرات والاستضافة",
+  "version": 1,
+  "updated": "2026-12-31",
+  "host": {
+    "provider": "Hostinger — Web Apps / Node.js (LiteSpeed)",
+    "home": "/home/u203575446",
+    "node_min": "22.13",
+    "timezone": "Africa/Cairo",
+    "http_port_default": 3000,
+    "services": ["web", "cron", "monitor", "telegram-bots"],
+    "tls_provider": "Let's Encrypt من hPanel — تجديد تلقائي"
+  },
+  "environments": {
+    "dashboard": {
+      "role": "الإنتاج — اللوحة (المسار الفعلي اللي بيشتغل عليه dashboard.diziel.app)",
+      "domains": ["dashboard.diziel.app"],
+      "backups_dir": "/home/u203575446/private-backups-diziel",
+      "tls": true
+    },
+    "prod": {
+      "role": "الإنتاج — المسار القديم (ops.diziel.app ومجلد بياناته في الهوم)",
+      "domains": ["ops.diziel.app"],
+      "backups_dir": "/home/u203575446/private-backups-diziel",
+      "tls": true
+    },
+    "test": {
+      "role": "التيست — بيئة الفحص قبل برود",
+      "domains": ["test.diziel.app"],
+      "tls": true
+    }
+  },
+  "checks": {
+    "min_free_mb": 2048,
+    "keys_dir_mode": "700",
+    "key_file_mode": "600"
+  }
+}

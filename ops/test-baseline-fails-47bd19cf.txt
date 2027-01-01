@@ -1,0 +1,23 @@
+# أساس فشل التيستات — أمر-٢٩٣ / H283
+# المصدر: ران كامل لـ test/run-all.js على الشجرة 47bd19cf (أساس فرع fix-suite-empty-db)
+# التاريخ: 2026-12-24 (EET) · عدد الأسماء: 34 · ملف التصنيف: fails-classified-20261224.csv
+# القاعدة: البوابة بتقارن الأسماء. أي اسم جديد مش في الملف ده = GATE: NO.
+# تحديث الأساس مش بيحصل تلقائيًا — لازم أمر معتمد.
+309-client-freight.test.js
+evt2-disp072-proof.test.cjs
+i18n-logic-values.test.js
+i18n-visible-strings.test.js
+ops-smoke.test.js
+order-1219.test.js
+uj-ci-01.test.cjs
+uj-close-06-1-operations-cannot-close.test.cjs
+uj-dep-26-move-wiring.test.cjs
+uj-dep23-client-type.test.js
+uj-docaccess-privacy-secrets.test.js
+uj-form-01-typebox-keep.test.js
+uj-load-23-verify-page.test.cjs
+uj-projects-keyaccounts-parts.test.js
+uj-set-01.test.cjs
+uj-tx07-tax-by-party.test.js
+ujmisc-i18n5.test.js
+# 2026-12-24 (أمر محمد المنقول 05:08): وقع على الأساس 47bd19cf نفسه — ران مستقل: ٣ ناجح · ١ فاشل (صف audit: served_db_copy_error). مش فشل جديد؛ التشخيص بعد النشر.

@@ -1,0 +1,9 @@
+{
+  "note": "حراس مبنيين ومصدّرين وصفر نداءات في كود الإنتاج. كل واحد يتوصل، سطره يتشال من هنا. أي اسم جديد مش في القايمة = فشل البناء (test/dead-guards.test.js). | 2026-12-25: ownergate.checkTruck و ownerlock.guardChange اتوصلوا في server.js. docscore.assertGate اتقفل «التشخيص قديم» — الحارس الفعلي docGate متوصّل في server.js:1339 ونفس الموديول. seedfleet.assertFleet اتقفل «مش عيب» — مكتبة زرع مش مسار إنتاج. الباقي: closedocs.assertClose (مستني رقم القياس من تيست قبل ما يتقفل block) · dqtrig.assertClean (متضارب مع UJ-DB-TRIG-01 — ممنوع لحد ما الـtriggers تتصلح).",
+  "allowed": [
+    "closedocs.js:assertClose",
+    "docscore.js:assertGate",
+    "dqtrig.js:assertClean",
+    "seedfleet.js:assertFleet"
+  ]
+}

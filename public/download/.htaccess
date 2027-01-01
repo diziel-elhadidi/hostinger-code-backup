@@ -1,0 +1,9 @@
+# سياسة الكاش: APK يتحدث يظهر فورًا (قاعدة 56534482)
+<IfModule mod_expires.c>
+  ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-cache, must-revalidate, max-age=0"
+  Header unset Expires
+  Header unset Pragma
+</IfModule>

@@ -1,0 +1,26 @@
+# فحوص ما بعد النشر / الساندبوكس — بتشتغل على نظام شغّال أو على جهاز فيه loopback، مش على نسخة ثابتة.
+# قرار محمد 2026-12-24 (صف ١٢١): مفيش SKIP في بوابة النشر. أي فحص بيحتاج سيرفر شغال أو loopback بيخرج من
+# مجموعة predeploy، والنتيجة بتتسجل بالاسم في تقرير الران. مفيش استثناء صامت.
+#
+# ===== مسار القياس الرسمي في الساندبوكس (من غير GitHub Actions) — 2026-12-24 =====
+# أي تيست محتاج loopback أو مسار /home/runner/work بيتقاس كده. الهارنس وحارس البيئة مااتعدلوش:
+# الشرط ^/home/runner/work/ بيتحقق حرفيًا لأن /home بيتركّب tmpfs جوه namespace خاص.
+#
+#   # ١) قاعدة دريل كاملة من schema.sql (مهم — من غيرها القاعدة بتطلع ٨٢ جدول بدل ٥٥٠)
+#   D=/tmp/dz-test-x && mkdir -p $D && touch $D/.drill
+#   node -e "const {DatabaseSync}=require('node:sqlite');const fs=require('node:fs');new DatabaseSync('$D/app.db').exec(fs.readFileSync('schema.sql','utf8'))"
+#
+#   # ٢) التشغيل جوه namespace
+#   unshare -rm bash -c 'mount -t tmpfs tmpfs /home && mkdir -p /home/runner/work/dz &&
+#     mount --bind <مسار الكود> /home/runner/work/dz && cd /home/runner/work/dz &&
+#     DATA_DIR=/tmp/dz-test-x DZ_ENVGUARD_CI=1 TMPDIR=<tmp> RUNNER_TEMP=<tmp> \
+#     GITHUB_WORKSPACE=/home/runner/work/dz node test/<التيست>'
+#
+# الدليل إنه شرعي: حارس البيئة نفسه بيطبع
+#   ENV GUARD CI: code=/home/runner/work/dz data=/tmp/dz-test-... allowed=true
+#
+# الملف · بيشتغل فين · السبب · الحالة (٢٤ ديسمبر ٢٠٢٦)
+test/health-sha.test.js · ops/post-deploy-sha-gate.sh · بيقارن الكوميت المنشور بالـsha اللي /api/health بيرجّعه · بوابة إلزامية بعد كل نشر
+ops/postdeploy/regression.test.js · الساندبوكس · السيرفر بيمنع 127.0.0.1 · PASS: 22 فحص · 1481 ملف · 155 شاشة · 231 مسار
+ops/postdeploy/qa-tester-265.test.cjs · الساندبوكس · السيرفر بيمنع 127.0.0.1 · PASS: 10 ناجح · 0 فاشل
+test/otp-binding.test.js · الساندبوكس (unshare + قاعدة schema.sql) · /api/login مابيكتبش صف في login_otp في بيئة الدريل (يا محتاج قناة إرسال ميل/تليجرام، يا portal_login_otp مابيتطبّقش) · **unknown** — ٢ ناجح · ٩ فاشل، والفشل كله نتيجة واحدة (code فاضي) مش ٩ عيوب ومش ثغرة

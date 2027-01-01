@@ -1,0 +1,21 @@
+'use strict';
+// UJ-SCORE-05 — مين بيشوف النسبة: مستويات الظهور لكل دور (docscore.levelOf/view)
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-SCORE-05');
+const D = N.bootDb();
+const S = N.req('docscore');
+N.ok(S.levelOf('admin') === 'full' && S.levelOf('executive') === 'full', 'الإدارة بتشوف النسبة كاملة', [S.levelOf('admin'), S.levelOf('executive')]);
+N.ok(S.levelOf('operations') === 'score' && S.levelOf('sales') === 'score' && S.levelOf('accountant') === 'score', 'التشغيل والمبيعات والحسابات بيشوفوا النسبة', S.levelOf('operations'));
+N.ok(S.levelOf('driver') === 'own', 'السواق بيشوف نسبته هو', S.levelOf('driver'));
+N.ok(S.levelOf('portal') === 'own_truck', 'بوابة العميل بتشوف نسبة العربية المسندة', S.levelOf('portal'));
+N.ok(S.levelOf('agent') === 'none' && S.canSee('agent') === false, 'الوكيل مش بيشوف النسبة', S.levelOf('agent'));
+N.ok(S.canSee('admin') === true && S.canSee('sales') === true, 'canSee بتتبع نفس المستوى', [S.canSee('admin'), S.canSee('sales')]);
+const fut = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
+N.ins(D, 'trucks', { code: 'S5-A', head_plate: 'ج ج ج ٣', insurance_exp: fut, head_exp: fut });
+const c = S.compute('trucks', 'S5-A');
+const full = S.view('admin', c), sc = S.view('sales', c), none = S.view('agent', c), own = S.view('driver', c);
+N.ok(!!full && Array.isArray(full.items), 'full بيشوف البنود كلها', !!full && !!full.items);
+N.ok(!!sc && sc.items === undefined && sc.score != null, 'مستوى score بيشوف النسبة بس (مفيش بنود)', sc && Object.keys(sc));
+N.ok(none === null, 'مستوى none مفيش نسبة', none);
+N.ok(!!own && Array.isArray(own.items), 'مستوى own بيشوف بنوده', own && !!own.items);
+N.done();
