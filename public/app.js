@@ -17050,6 +17050,48 @@ function podButton(x) {
     try { const up = await fileToUpload(f); await api('driver/pod', { method: 'POST', body: { code: x.code, name: up.name, data: up.data } }); toast('تم رفع إثبات التسليم'); driverApp(); } catch (e) { msg.textContent = dzSilent(e) ? '' : tr(e.message); } finally { inp.value = ''; } };
   return h('div', { class: 'drv-pod' }, h('button', { class: 'btn ' + (x.pod ? 'ghost sm' : 'gold'), onclick: () => inp.click() }, x.pod ? 'إضافة صورة أخرى' : 'ارفع صورة إثبات التسليم'), inp, x.pod ? null : h('small', { class: 'muted' }, 'صوّر إيصال الاستلام الموقع من العميل. بدونه لا يُصرف مستحق الرحلة.'), msg);
 }
+// TRIP-13 / UJ-LOAD-27 (٢ يناير ٢٠٢٧، قرار محمد): إقرار استلام المستلم — اسم + توقيع بالرسم (ماوس/إصبع).
+//   التوقيع بيتحول صورة PNG وبيتبعت للسيرفر يتحفظ **مرفق** بنوع «توقيع المستلم» (نفس حماية أدلة التسليم)،
+//   والاسم في operations.recv_name. الاتنين شرط لإتمام «تم التسليم»، ومابيتعدلوش بعد الحفظ.
+function drvReceiverBox(t) {
+  if (!t || !t.code) return null;
+  const done = !!(String(t.recv_sign || '').trim() && String(t.recv_name || '').trim());
+  if (done) return h('div', { class: 'panel drv-recv-ok', style: 'border-inline-start:4px solid #1f7a3d' },
+    h('div', { class: 'asst-chk ok' }, 'إقرار استلام المستلم متسجل — المستلم: ' + String(t.recv_name || '') + ' · التوقيع محفوظ كدليل ومابيتعدلش.'));
+  const nm = h('input', { type: 'text', maxlength: '120', placeholder: 'اسم المستلم (اللي استلم فعليًا)', 'data-recv': 'name' });
+  const cv = h('canvas', { width: '600', height: '180', 'data-recv': 'pad', style: 'width:100%;max-width:520px;height:150px;border:1px dashed #9aa7bd;border-radius:10px;background:#fff;touch-action:none' });
+  const msg = h('small', { class: 'muted' });
+  const btn = h('button', { class: 'btn gold', type: 'button' }, 'حفظ إقرار المستلم');
+  const clr = h('button', { class: 'btn ghost sm', type: 'button' }, 'امسح التوقيع');
+  let drawn = false, ctx2 = null;
+  try { ctx2 = cv.getContext('2d'); if (ctx2) { ctx2.lineWidth = 2.2; ctx2.lineJoin = 'round'; ctx2.lineCap = 'round'; ctx2.strokeStyle = '#12263f'; } } catch (e) { }
+  const pos = (ev) => { const r = cv.getBoundingClientRect(); const p2 = (ev.touches && ev.touches[0]) || ev; return { x: (p2.clientX - r.left) * (cv.width / (r.width || 1)), y: (p2.clientY - r.top) * (cv.height / (r.height || 1)) }; };
+  let drawing = false;
+  // لمسة واحدة على المربع = المستخدم رسم (حتى لو الرسم نفسه مش متاح في بيئة معينة) — الشرط هو أنه وقّع، مش شكل الخط
+  const start = (ev) => { drawing = true; drawn = true; if (!ctx2) { try { ev.preventDefault(); } catch (e) { } return; } const q = pos(ev); ctx2.beginPath(); ctx2.moveTo(q.x, q.y); try { ev.preventDefault(); } catch (e) { } };
+  const move = (ev) => { if (!drawing || !ctx2) return; const q = pos(ev); ctx2.lineTo(q.x, q.y); ctx2.stroke(); try { ev.preventDefault(); } catch (e) { } };
+  const end = () => { drawing = false; };
+  for (const [ev, fn] of [['pointerdown', start], ['pointermove', move], ['pointerup', end], ['pointerleave', end], ['touchstart', start], ['touchmove', move], ['touchend', end]]) { try { cv.addEventListener(ev, fn, { passive: false }); } catch (e) { cv.addEventListener(ev, fn); } }
+  clr.onclick = () => { drawn = false; try { ctx2.clearRect(0, 0, cv.width, cv.height); } catch (e) { } msg.textContent = ''; };
+  btn.onclick = async () => {
+    msg.textContent = '';
+    if (!String(nm.value || '').trim()) { msg.textContent = 'اكتب اسم المستلم — إجباري'; nm.focus(); return; }
+    if (!drawn) { msg.textContent = 'ارسم توقيع المستلم في المربع — إجباري'; return; }
+    let data = ''; try { data = String(cv.toDataURL('image/png')).split(',')[1] || ''; } catch (e) { }
+    if (!data) { msg.textContent = 'تعذر قراءة التوقيع — جرّب ترسمه تاني'; return; }
+    btn.disabled = true; msg.textContent = 'جاري الحفظ…';
+    try {
+      await api('driver/receiver', { method: 'POST', body: { code: t.code, name: String(nm.value || '').trim(), data, sign_name: 'recv-sign-' + t.code + '.png' } });
+      toast('اتحفظ إقرار استلام المستلم'); driverApp();
+    } catch (e) { btn.disabled = false; msg.textContent = dzSilent(e) ? '' : tr(e.message); }
+  };
+  return h('div', { class: 'panel drv-recv', style: 'border-inline-start:4px solid #C62828' },
+    h('div', { style: 'font-weight:700;margin-bottom:4px' }, 'إقرار استلام المستلم *'),
+    h('small', { class: 'muted' }, 'مطلوب قبل «تم التسليم»: اسم اللي استلم فعليًا، وتوقيعه بالرسم. التوقيع بيتحفظ كدليل ومابيتعدلش.'),
+    h('div', { class: 'field', style: 'margin-top:8px' }, h('label', {}, 'اسم المستلم *'), nm),
+    h('div', { style: 'margin:8px 0' }, cv),
+    h('div', { class: 'dz-acts' }, btn, clr), msg);
+}
 // D36: صور التحميل + تسجيل الوصول لنقطة التحميل (الوصول اختياري ومش بيمنع أي خطوة)
 function loadPhotoButton(t) {
   const inp = h('input', { type: 'file', accept: 'image/*,.pdf', hidden: true }), msg = h('small', { class: 'muted' });
@@ -17312,6 +17354,7 @@ function drawDriver() {
             ? h('div', { class: 'asst-chk ok' }, trf('وقت الوصول لنقطة التحميل: {v}', { v: String(t.load_arrived_at).slice(0, 16).replace('T', ' ') }))
             : h('div', { class: 'panel' }, loadArriveButton(t))) : null,
           (t.status === 'تم التحميل' && !t.load_arrived_at) ? h('small', { class: 'muted' }, 'وقت الوصول غير مسجل — وقت «تم التحميل» (' + (t.load_done_at ? String(t.load_done_at).slice(0, 16).replace('T', ' ') : '—') + ') هو الذي يُحسب بدلًا منه، وترى العمليات أن وقت الوصول غير مسجل.') : null,
+          drvReceiverBox(t),
           (t.can_pod) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #C62828' },   // drv-pod-ui: مفيش تسليم من غير إيصال — الزرار في شاشة الرحلة نفسها
             h('div', { class: 'asst-chk' + (t.pod > 0 ? ' ok' : ' warn') }, t.pod > 0 ? ('إثبات التسليم مرفوع (' + t.pod + ' صورة) — يمكنك تأكيد التسليم.') : 'قبل تأكيد التسليم يجب رفع صورة إيصال العميل الموقع.'),
             podButton(t),
