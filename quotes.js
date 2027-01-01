@@ -58,7 +58,20 @@ const commOf = (f) => { const v = f ? f.quote_commission : null; if (v != null &
 // معناها «مهلة صفر» = القبول بيعدّي والإلغاء مقفول فورًا، وده مش القرار — ٠/فاضي/غير صالح ⇒ ١٥.
 const cancelMinutes = () => { const m = +D.getSettings().quote_cancel_minutes; return m > 0 && m <= 1440 ? m : 15; };
 const sameCur = (f) => K.curOf(f && f.currency) === K.curOf(f && f.s_currency);   // عملة العميل = عملة المورد
-const clientPrice = (q, f) => { if (q.client_price != null && [ST.accepted, ST.withdrawn].includes(q.status)) return q.client_price; if (!sameCur(f)) return null; const v = perTruck(q, f); return v == null ? null : Math.ceil(r2(v * (1 + commOf(f)))); };
+// CLIENT103 (قرار محمد ٢ يناير ٢٠٢٧ عبر main، 12:11 ص — «زي المحرك»): سعر العميل على العروض
+//   بيتحسب بنفس محرك الفلوس (moneyrule.build) — مفيش مضاعف تاني في العروض. نفس سعر المورد
+//   على المسارين بيطلع نفس سعر العميل بالقرش، والتوزيع (مالك/وكيل/تأمين/ديزل) من نفس الدالة.
+const clientPrice = (q, f) => {
+  if (q.client_price != null && [ST.accepted, ST.withdrawn].includes(q.status)) return q.client_price;
+  if (!sameCur(f)) return null;
+  const v = perTruck(q, f);
+  if (v == null) return null;
+  try {
+    const b = require('./moneyrule').build(v, {});
+    if (b && b.ok) return r2(b.client_price);
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'quotes.js:clientPrice' }); }
+  return Math.ceil(r2(v * (1 + commOf(f))));   // احتياطي: لو المحرك رفض (نسبة ناقصة في الإعدادات)
+};
 const need = (f) => +f.trucks_needed > 0 ? +f.trucks_needed : 1;
 const isConfirmed = (q) => !!q && q.status === ST.accepted && (!!q.confirm_at || (!q.cancel_until && !!q.accepted_at));   // قرار المالك 2026-12-06: المقبول غير ملزم إلا بتأكيد المورد. الصفوف القديمة (قُبلت نهائيًا قبل التغيير) تبقى محسوبة
 const taken = (rows) => rows.filter(q => isConfirmed(q)).reduce((a, q) => a + (+q.take || +q.trucks || 1), 0);
