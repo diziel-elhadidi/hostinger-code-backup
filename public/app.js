@@ -1250,7 +1250,10 @@ function recPage(title, body, actions, back, backLbl, navExtra) {
   recEl._back = back; main.replaceChildren(recEl); window.scrollTo({ top: 0 }); main.scrollTop = 0;
 }
 // نوافذ التأكيد والسؤال داخل النظام (بدل نوافذ المتصفح): askConfirm ترجع true/false، و askText ترجع النص أو null عند الرجوع
-function dialog(build) { return new Promise((resolve) => { let done = false; const ov = h('div', { class: 'overlay dlg' }); const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
+// MODAL-STACKING (١ يناير ٢٠٢٧): نوافذ التأكيد كانت بتطلع **تحت** المودال المفتوح في بعض الشاشات
+  //   (`.overlay.dlg` z-index 60 و`body:has(.lx-site) .overlay` 120) ⇒ المستخدم يشوف طبقات متراكبة
+  //   ومش عارف يضغط إيه. نافذة التأكيد بقت فوق أي مودال دايمًا.
+  function dialog(build) { return new Promise((resolve) => { let done = false; const ov = h('div', { class: 'overlay dlg' }); ov.style.zIndex = '9999'; const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
   const fin = (v) => { if (done) return; done = true; ov.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) fin(null); }); ov.append(build(fin)); document.body.append(ov); document.addEventListener('keydown', onKey, true); const f = ov.querySelector('textarea,input,button.btn'); if (f) f.focus(); }); }
 // p54h46: شاشة فشلت في التحميل ما تسكتش — رسالة واضحة + زرار «حاول تاني»
@@ -13629,8 +13632,17 @@ async function contractForm(kind) {
     h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.'));
   const termsText = h('textarea', { rows: 3, placeholder: 'أي بنود إضافية تريد إضافتها (اختياري)' });
   const termsTextBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود إضافية من عندك'), termsText);
+  // UNRECOGNIZED-TRUCK-TYPE-SILENT-IGNORE (١ يناير ٢٠٢٧): خانة نوع الشاحنة هنا كانت **نص حر**،
+  //   وأي قيمة مش معروفة (زي «Flatbed trailer») كانت بترفض بصمت: لا توست ولا رسالة. بقت **قايمة**
+  //   من نفس مصدر السيرفر (lists.truck_type_allowed) — زي النقلة الواحدة — والأنواع المعتمدة احتياطي.
+  const _ttList = (() => { const L = (PORTAL.home && PORTAL.home.lists) || {};
+    const a = Array.isArray(L.truck_type_allowed) ? L.truck_type_allowed.filter(Boolean) : [];
+    return a.length ? a : ['جامبو', 'تريلا', 'جرار']; })();
+  const truckTypeC = h('div', { class: 'field' }, h('label', {}, 'نوع الشاحنات *'),
+    h('select', { 'aria-label': 'نوع الشاحنات' }, h('option', { value: '' }, '— اختار —'), _ttList.map((x) => h('option', { value: x }, x))));
+  f.truck_type = truckTypeC.querySelector('select');   // نفس مفتاح الإرسال — القيمة من القايمة مش نص حر
   const fields = isOpen
-    ? [row('trucks_count', 'عدد الشاحنات المطلوبة *', 'مثال: 3', 'numeric'), row('truck_type', 'نوع الشاحنات *', 'مثال: تريلا ستارة / جامبو'), row('from_place', 'مسار التحميل المتكرر *', 'مثال: مخزن اكتوبر', null, true), row('to_place', 'مسار التسليم المتكرر *', 'مثال: ميناء الاسكندرية', null, true), row('cargo', 'نوع البضاعة', 'مثال: بضائع عامة')]
+    ? [row('trucks_count', 'عدد الشاحنات المطلوبة *', 'مثال: 3', 'numeric'), truckTypeC, row('from_place', 'مسار التحميل المتكرر *', 'مثال: مخزن اكتوبر', null, true), row('to_place', 'مسار التسليم المتكرر *', 'مثال: ميناء الاسكندرية', null, true), row('cargo', 'نوع البضاعة', 'مثال: بضائع عامة')]
     : [row('company', 'الشركة / الجهة *', 'اسم الشركة التي تتعامل معها'), row('from_place', 'المسار — من *', 'مثال: القاهرة', null, true), row('to_place', 'المسار — إلى *', 'مثال: جدة', null, true)];
   const notesRow = row('notes', 'ملاحظات (معدل النقلات، مواعيد…)', 'اختياري');
   const body = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px' }, isOpen ? 'الطلبات المتعددة بتتسجل «بانتظار تسعير»، والعمليات بتسعّرها وبعدها تقدر تطلب نقلة بضغطة من غير ما تعيد البيانات.' : 'طلب العرض بيتبعت للعمليات تسعّره وترد عليك — مش فورم نقل كامل.'), h('div', { class: 'grid' }, fields), qtyBlock, vehBlock, durBlock, payBlock, termsBlock, termsTextBlock, notesRow, err);
@@ -13650,6 +13662,9 @@ async function contractForm(kind) {
     b.qty_unit = String(qUnit.value || '').trim();
     b.start_date = sd.value || '';
     b.end_date = ed.value || '';
+    // UNRECOGNIZED-TRUCK-TYPE-SILENT-IGNORE: نوع مش من القايمة = رفض صريح قبل ما السيرفر يترفض بصمت
+    if (!String(b.truck_type || '').trim()) { err.textContent = 'اختار نوع الشاحنات — إجباري.'; toast(err.textContent, true); return; }
+    if (!_ttList.includes(String(b.truck_type))) { err.textContent = 'النوع «' + b.truck_type + '» مش معروف — الأنواع المتاحة: ' + _ttList.join(' · '); toast(err.textContent, true); return; }
     if (!ptC.value) { err.textContent = 'حدد ميعاد الدفع'; return; }
     b.pay_terms = ptC.value; b.advance_pct = ptC.value === 'advance' ? Math.trunc(Number(advC.value) || 0) : 0;
     if (ptC.value === 'advance' && !(b.advance_pct >= 1 && b.advance_pct <= 99)) { err.textContent = 'نسبة المقدم من ١ إلى ٩٩'; return; }
