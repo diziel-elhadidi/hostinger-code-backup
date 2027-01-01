@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94776,
+   "ui": 94811,
    "enum": 1
   },
   "counts": {
-   "total": 20433,
+   "total": 20444,
    "error": 2099,
-   "ui": 17655,
+   "ui": 17666,
    "enum": 181
   }
  },
@@ -102060,6 +102060,61 @@
   "ui.94775": {
    "ar": "لازم توافق على الشروط والأحكام وسياسة الخصوصية.",
    "en": "You must agree to the terms and privacy policy.",
+   "src": "ui"
+  },
+  "ui.94780": {
+   "ar": "عندك مسودات مفتوحة",
+   "en": "You have open drafts",
+   "src": "ui"
+  },
+  "ui.94781": {
+   "ar": "التحويلة اترفضت",
+   "en": "Diversion rejected",
+   "src": "ui"
+  },
+  "ui.94782": {
+   "ar": "اتلغت",
+   "en": "Cancelled",
+   "src": "ui"
+  },
+  "ui.94783": {
+   "ar": "فرق المالك",
+   "en": "Owner difference",
+   "src": "ui"
+  },
+  "ui.94784": {
+   "ar": "فرق سعر المالك",
+   "en": "Owner price difference",
+   "src": "ui"
+  },
+  "ui.94785": {
+   "ar": "داخل المهلة",
+   "en": "Within grace",
+   "src": "ui"
+  },
+  "ui.94786": {
+   "ar": "تأكيد التحرك للتسليم — السبب (مطلوب، بيتسجل):",
+   "en": "Confirm moving to delivery — reason (required, recorded):",
+   "src": "ui"
+  },
+  "ui.94787": {
+   "ar": "تأكيد التحرك للتحميل — ملاحظة (اختياري):",
+   "en": "Confirm moving to loading — note (optional):",
+   "src": "ui"
+  },
+  "ui.94788": {
+   "ar": "قراءة العدّاد عند الوصول للتحميل (كم) — اختياري:",
+   "en": "Odometer at arrival for loading (km) — optional:",
+   "src": "ui"
+  },
+  "ui.94789": {
+   "ar": "قراءة العدّاد عند التسليم (كم) — اختياري:",
+   "en": "Odometer at delivery (km) — optional:",
+   "src": "ui"
+  },
+  "ui.94810": {
+   "ar": "التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.",
+   "en": "A diversion is allowed only after the trip has started. The request stays \"awaiting pricing\" until operations prices it; management then approves it before the destination changes.",
    "src": "ui"
   }
  }
