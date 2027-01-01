@@ -525,21 +525,31 @@ function create(opts) {
   function tick(today) {
     const d = isoDay(today || now());
     const out = { day: d, plans: 0, created: 0, skipped: 0, errors: [] };
-    let last = null;
-    try { const row = db.prepare("SELECT v FROM settings WHERE k='plan_auto_orders_day'").get(); last = row && row.v; } catch (e) { }
-    if (last === d) { out.skipped = -1; out.already = true; return out; }
+    // AUTO-ORDERS-PER-PLAN-MARKER: العلامة بقت **لكل خطة** مش علامة عامة — العلامة العامة كانت
+    //   بتخلي خطة واحدة ترمي في التيك تمنع إعادة المحاولة لباقي الخطط في نفس اليوم (نقص التزام).
+    const dayMark = (planId) => { try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get('plan_auto_orders_day:' + planId); return r && r.v; } catch (e) { return null; } };
+    const setDayMark = (planId, v) => { try { db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run('plan_auto_orders_day:' + planId, v); } catch (e) { } };
     let list = [];
     try { list = due(d); } catch (e) { out.errors.push(String((e && e.message) || e)); return out; }
     for (const p of list) {
       out.plans++;
       try {
+        if (dayMark(p.id) === d) { out.skipped++; continue; }
         const seen = db.prepare('SELECT 1 AS x FROM contract_plan_orders WHERE plan_id=? AND trip_date=? LIMIT 1').get(p.id, d);
-        if (seen) { out.skipped++; continue; }
-        const r = generate(p.party_code, p.id, { qty: 1, count: 1, date: d }, 'plan-auto-orders');
+        if (seen) { setDayMark(p.id, d); out.skipped++; continue; }
+        // AUTO-ORDERS-QTY-FROM-CAPACITY: الكمية اليومية من طاقة الخطة (capacity_qty) مش ١ ثابت.
+        //   خطة كميةها اليومية أكبر من عربية واحدة كانت بتتطلب عربية/يوم بس (نقص التزام).
+        const cap = (() => { try { const r = db.prepare('SELECT capacity_qty FROM contract_plans WHERE id=?').get(p.id); return Number(r && r.capacity_qty) || 0; } catch (e) { return 0; } })();
+        const rem = Number(p.remaining) || 0;
+        const qty = Math.max(1, Math.min(cap > 0 ? cap : 1, rem > 0 ? rem : 1));
+        const r = generate(p.party_code, p.id, { qty, count: 1, date: d }, 'plan-auto-orders');
         out.created += (r && r.orders ? r.orders.length : 0);
-      } catch (e) { out.errors.push({ plan: p.id, error: String((e && e.message) || e) }); }
+        setDayMark(p.id, d);
+      } catch (e) {
+        // الخطة اللي بتفشل مابتاخدش علامة اليوم — محاولة تانية ليها في نفس اليوم مسموحة.
+        out.errors.push({ plan: p.id, error: String((e && e.message) || e) });
+      }
     }
-    try { db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('plan_auto_orders_day',?)").run(d); } catch (e) { }
     try { audit('plan-auto-orders', 'contract_plan_auto_orders', 'contract_plans', null, { day: d, plans: out.plans, created: out.created, errors: out.errors.length }); } catch (e) { }
     return out;
   }

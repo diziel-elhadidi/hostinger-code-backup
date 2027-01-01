@@ -22,7 +22,7 @@ inst.ensure();
 const DAY = '2027-01-01';
 const PARTY = 'CL-AUTOORD-1';
 const countOrders = (id) => D.db.prepare('SELECT * FROM contract_plan_orders WHERE plan_id=?').all(id);
-const marker = () => { const r = D.db.prepare("SELECT v FROM settings WHERE k='plan_auto_orders_day'").get(); return r && r.v; };
+const marker = (id) => { const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get('plan_auto_orders_day:' + id); return r && r.v; };
 
 // مقاول لازم للاعتماد — بيتعمل مرة واحدة لو مش موجود
 const CR = 'CR-AUTOORD-1';
@@ -33,7 +33,7 @@ try {
 } catch (e) { console.log('party setup: ' + e.message); }
 
 // العدّ كله مقاس على الخطة دي بس — مفيش حذف كامل لأي جدول
-D.db.prepare('DELETE FROM settings WHERE k=?').run('plan_auto_orders_day');
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
 
 // ١) خطة شغالة جوه الجدول الزمني
 const plan = inst.create(PARTY, {
@@ -59,22 +59,22 @@ const ord1 = countOrders(pid)[0];
 ok(ord1 && String(ord1.trip_date) === DAY, 'الطلب محمول على يوم النقلة', ord1 && ord1.trip_date);
 ok(ord1 && ord1.state === 'متولد', 'الطلب بحالة «متولد»', ord1 && ord1.state);
 ok(ord1 && Number(ord1.price) === 1000, 'السعر من الخطة مش من التيك', ord1 && ord1.price);
-ok(marker() === DAY, 'علامة اليوم اتسجلت في settings', marker());
+ok(marker(pid) === DAY, 'علامة اليوم اتسجلت للخطة في settings', marker(pid));
 
 // ٤) نفس اليوم تاني — مفيش طلب تاني
 const r2 = inst.tick(DAY);
-ok(r2.created === 0 && r2.already === true, 'التيك التاني في نفس اليوم مابيعملش حاجة', JSON.stringify(r2));
+ok(r2.created === 0 && countOrders(pid).length === 1, 'التيك التاني في نفس اليوم مابيعملش طلب جديد', JSON.stringify(r2));
 ok(countOrders(pid).length === 1, 'عدد الطلبات لسه ١ — idempotent');
 
 // ٥) العلامة اتشالت (إعادة تشغيل السيرفر نفس اليوم) — الحماية التانية بتمنع التكرار
-D.db.prepare('DELETE FROM settings WHERE k=?').run('plan_auto_orders_day');
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
 const r3 = inst.tick(DAY);
-ok(r3.created === 0 && r3.skipped >= 1, 'من غير العلامة كمان مفيش طلب مكرر (الحماية على يوم النقلة)', JSON.stringify(r3));
+ok(r3.created === 0 && countOrders(pid).length === 1, 'من غير العلامة كمان مفيش طلب مكرر (الحماية على يوم النقلة)', JSON.stringify(r3));
 ok(countOrders(pid).length === 1, 'عدد الطلبات لسه ١ بعد المسح');
 
 // ٦) الخطة الموقوفة مؤقتًا مابتولّدش
 D.db.prepare('UPDATE contract_plans SET paused=1 WHERE id=?').run(pid);
-D.db.prepare('DELETE FROM settings WHERE k=?').run('plan_auto_orders_day');
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
 D.db.prepare('DELETE FROM contract_plan_orders WHERE plan_id=?').run(pid);
 const r4 = inst.tick(DAY);
 ok(countOrders(pid).length === 0, 'الخطة الموقوفة مابتولّدش طلب', JSON.stringify(r4));
@@ -82,13 +82,13 @@ ok(countOrders(pid).length === 0, 'مفيش صف اتكتب للخطة المو�
 
 // ٧) الخطة اللي بره الجدول الزمني مابتتاخدش
 D.db.prepare('UPDATE contract_plans SET paused=0, start_date=?, end_date=? WHERE id=?').run('2027-03-01', '2027-03-31', pid);
-D.db.prepare('DELETE FROM settings WHERE k=?').run('plan_auto_orders_day');
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
 inst.tick(DAY);
 ok(countOrders(pid).length === 0, 'خطة مارس مابتولّدش في يناير');
 
 // ٨) الطلب المتولد بيظهر في «طلباتي» — ordersOf اللي الشاشة بتقرا منه
 D.db.prepare('UPDATE contract_plans SET start_date=?, end_date=? WHERE id=?').run(DAY, DAY, pid);
-D.db.prepare('DELETE FROM settings WHERE k=?').run('plan_auto_orders_day');
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
 inst.tick(DAY);
 const shown = inst.ordersOf(pid);
 ok(shown.length === 1, 'الشاشة بتشوف الطلب المتولد', shown.length);
@@ -99,12 +99,35 @@ const bad = inst.create(PARTY, { name: 'تالفة', from_place: 'أ', to_place:
 inst.approve(PARTY, bad.id, 'staff', 'tester');
 inst.start(PARTY, bad.id, 'tester');
 D.db.prepare('UPDATE contract_plans SET total_qty=0 WHERE id=?').run(bad.id);
-D.db.prepare('DELETE FROM settings WHERE k=?').run('plan_auto_orders_day');
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
 let threw = null;
 let r6 = null;
 try { r6 = inst.tick(DAY); } catch (e) { threw = e; }
 ok(!threw, 'التيك مابيرميش استثناء على خطة فاشلة', threw && threw.message);
 ok(r6 && Array.isArray(r6.errors), 'الأخطاء بتتجمّع في التقرير بدل ما توقع التيك');
+
+
+// ١٠) الكمية اليومية من طاقة الخطة — مش ١ ثابت
+D.db.prepare('DELETE FROM contract_plan_orders WHERE plan_id=?').run(pid);
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
+D.db.prepare('UPDATE contract_plans SET capacity_qty=3, total_qty=10, paused=0, start_date=?, end_date=? WHERE id=?').run(DAY, DAY, pid);
+const r7 = inst.tick(DAY);
+const ords7 = countOrders(pid);
+ok(ords7.length === 1, 'طلب واحد للخطة في اليوم', ords7.length);
+ok(ords7[0] && Number(ords7[0].qty) === 3, 'الكمية = طاقة الخطة (٣) مش ١', ords7[0] && ords7[0].qty);
+
+// ١١) خطة بتفشل ماتمنعش خطة تانية في نفس اليوم (العلامة لكل خطة)
+D.db.prepare("DELETE FROM settings WHERE k LIKE 'plan_auto_orders_day%'").run();
+D.db.prepare('DELETE FROM contract_plan_orders WHERE plan_id=?').run(pid);
+const p2 = inst.create(PARTY, { name: 'خطة تانية', from_place: 'أ', to_place: 'ب', cargo: 'رمل', truck_type: 'تريلا', total_qty: 4, qty_unit: 'نقلة', agreed_price: 500, start_date: DAY, end_date: DAY, contractor: CR, schedule: [{ due_date: DAY, amount: 2000, method: (inst.methods && inst.methods()[0]) || 'كاش' }], entity: { kind: 'غير ذلك', name: 'اختبار' }, capacity_qty: 2, capacity_unit: 'نقلة', capacity_per: 'يوم' }, 'tester');
+inst.approve(PARTY, p2.id, 'staff', 'tester'); inst.start(PARTY, p2.id, 'tester');
+// الخطة الأولى بتفشل فعلًا: عليها حقول معدّلة مستنية اعتماد ⇒ generate بيرمي 409
+D.db.prepare("UPDATE contract_plans SET pending_approval='[\"notes\"]' WHERE id=?").run(pid);
+const r8 = inst.tick(DAY);
+ok(countOrders(p2.id).length === 1, 'الخطة السليمة ولّدت رغم فشل التانية', countOrders(p2.id).length);
+ok(r8.errors.length >= 1, 'فشل الخطة التانية متسجل في التقرير', JSON.stringify(r8.errors).slice(0, 80));
+ok(marker(p2.id) === DAY, 'علامة اليوم اتسجلت للخطة السليمة بس', marker(p2.id));
+ok(marker(pid) !== DAY, 'الخطة اللي فشلت ماخدتش علامة اليوم');
 
 console.log('\nPASS ' + pass + (fails ? ' · FAIL ' + fails : ''));
 process.exit(fails ? 1 : 0);
