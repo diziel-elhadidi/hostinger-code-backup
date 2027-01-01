@@ -80,7 +80,8 @@ const r2 = (v) => Math.round(N(v) * 100) / 100;
 const today = () => String(D.now() || '').slice(0, 10);
 const WHO = (u) => String((u && (u.username || u.name)) || 'system');
 // FND-02: وسم بيانات الاختبار. is_test بيتخزن نص ('1.0') فالمقارنة بمفتاح db.js الوحيد TEST_FILTER_SQL مش =1.
-const TESTF = () => { try { return (typeof D.isTestEnv === 'function' && D.isTestEnv()) ? 1 : 0; } catch (e) { return 0; } };
+// RAW-INSERT-USES-SAME-FLAG (١ يناير ٢٠٢٧): الوسم من نفس قاعدة D.insert — علامة صاحب العملية مش علامة البيئة.
+const TESTF = () => { try { return (typeof D.isTestStamp === 'function') ? D.isTestStamp() : 0; } catch (e) { return 0; } };
 const NO_TEST = (tbl, alias) => {
   try {
     if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
@@ -93,7 +94,9 @@ const NO_TEST = (tbl, alias) => {
 };
 
 function nextCode() {
-  const r = D.db.prepare("SELECT code FROM debt_plans WHERE code LIKE 'INS-%' ORDER BY id DESC LIMIT 1").get();
+  // CODE-SEQUENCE-COLLIDES-ACROSS-TEST-AND-REAL (١ يناير ٢٠٢٧): قراءة بلا فلتر — صفوف الاختبار والحقيقية مع بعض.
+  const _uf = (typeof D.withTest === 'function') ? D.withTest : (fn) => fn();
+  const r = _uf(() => D.db.prepare("SELECT code FROM debt_plans WHERE code LIKE 'INS-%' ORDER BY id DESC LIMIT 1").get());
   const n = r ? (parseInt(String(r.code).slice(4), 10) || 0) : 0;
   return 'INS-' + String(n + 1).padStart(4, '0');
 }

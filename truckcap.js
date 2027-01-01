@@ -9,7 +9,11 @@ const TC = require('./typecode');
 // jarar (جرار) = 30 طن — TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧): افتراضي من main زي عيلة التريلا، ومحمد يراجعه.
 const TON_BY_CODE = { jumbo: 8, trailer: 30, curtain: 30, box: 30, flatbed: 30, tipper: 30, reefer: 30, container: 30, lowbed: 30, tanker: 30, carcarrier: 30, pickup: 5, jarar: 30 };
 const INDIVIDUAL_TON = { 2: 25, 3: 33 };
-const UNPRICED_CODES = ['head', 'quarter', 'crane', 'other'];
+// 2027-01-01 (TRUCK-TYPE-MAP-MATCHES-PRICING): daycab («ديل») كان كود معروف ومعروض في قايمة
+//   الشاشة، ومش في الجدول ومش في غير المسعّر ⇒ capacityTon بيرجّع null بصمت والتسعير ٠.
+//   السلوك ما اتغيّرش (كان null وفضل null) — الإعلان بقى صريح زي باقي الأنواع غير المسعّرة.
+//   **سؤال منتج مفتوح لمحمد**: «ديل» يتسعّر زي الرأس/التريلا (٣٠ طن) ولا يفضل غير مسعّر؟
+const UNPRICED_CODES = ['head', 'quarter', 'crane', 'other', 'daycab'];
 const PAYLOAD_TON = { 'جامبو': 8, 'تريلا': 30, 'ترلة': 30, 'دينا': 5 };   // للتوافق مع اللي بيستوردها
 const UNPRICED = ['رأس', 'نقل ربع', 'ونش', 'أخرى'];
 const norm = TC.norm;
@@ -32,4 +36,4 @@ function ratedOf(truckRow) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-module.exports = { capacityTon, ratedOf, PAYLOAD_TON, INDIVIDUAL_TON, UNPRICED, norm };
+module.exports = { capacityTon, ratedOf, PAYLOAD_TON, INDIVIDUAL_TON, UNPRICED, UNPRICED_CODES, norm };

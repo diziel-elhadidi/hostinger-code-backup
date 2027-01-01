@@ -25,6 +25,11 @@ try { J = require(path.join(ROOT, 'journal')); } catch (e) { console.log('✗ jo
 try { K = require(path.join(ROOT, 'compute')); } catch (e) { console.log('✗ compute: ' + e.message); process.exit(1); }
 
 (async () => {
+  // 2027-01-01 (أمر main): التيست بيشغّل نفسه في سياق **مستخدم حقيقي** — مش سكربت.
+  // السبب: وسم is_test بقى من صاحب العملية (D.isTestStamp) وإلا البيئة. السكربت من غير جلسة
+  // بيتوسم بعلامة البيئة (١) وبيقرا بفلتر الجلسة (٠) فصفوفه تختفي — وده سلوك القاعدة الصح،
+  // والغلط كان إن التيست بيقيس مسار مش موجود (مفيش مستخدم بيكتب من غير جلسة).
+  await D.reqCtx.run({ is_test: 0, party: '', username: 'qa.cntb' }, async () => {
   const now = D.now();
   D.db.prepare('INSERT INTO parties(code,name,type,status,created_at) VALUES(?,?,?,?,?)').run('CL-CN', 'شركة النور', 'عميل', 'نشط', now);
   CN.ensure();
@@ -78,4 +83,5 @@ try { K = require(path.join(ROOT, 'compute')); } catch (e) { console.log('✗ co
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
   console.log('\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
   process.exit(fail ? 1 : 0);
+  });
 })();

@@ -31,7 +31,11 @@ const call = (method, url, tok, body) => new Promise((resolve) => {
 });
 const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; } };
 const row = (c) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(c) || {};
-const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
+const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'بضاعة', trucks_needed: 1, deliver_by: '2027-06-30', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000,
+  // 2027-01-01 (أمر main): PRICE-NOT-MANDATORY-61 بقى حارس على السيرفر (portal.js:2340):
+  //   مفيش طلب من غير قبول السعر. التيست كان بيبعت الطلب من غير العلم وبياخد ٤٠٠،
+  //   فكل فحوصه كانت بتقع على حاجة مالهاش علاقة بالبيانات الناقصة. العلم اتضاف للـBASE.
+  price_accepted: true };
 
 (async () => {
   const P = 'C-P03';

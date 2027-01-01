@@ -310,7 +310,9 @@ const PORTAL_FIELDS_EDIT = new Set([
 ]);
 // ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
 // ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
+// DETENTION-NO-STORED-EXPLICITLY: det_declared مسموح من البوابة بس **مش** في قوايم pick —
+// prepare بيرمي أي حقل مش في meta، فالكتابة بتتم مباشرة على الصف (portal.js:3123).
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'det_declared', 'code', 'draft', 'photos', 'note', 'expenses', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'ins_declaration']);
 // DEF-039 (٣١ ديسمبر ٢٠٢٦): إقرار التأمين (FM-12) كان بيترفض ٤٠٠ «حقل غير معروف» عند بوابة حقول الطلب،
 // ثم — لو عدّى — الفلتر تحت بيمسحه قبل ما يوصل لـpersistOnOffer في السطر ٢٨٩٨. يعني إفصاح التأمين
 // ماكانش ممكن يتسجل من البوابة أبدًا. الحقل مسموح للعميل ومحتواه بيتحقق في reqsteps.validateInsurance.
@@ -2988,7 +2990,20 @@ async function route(ctx) {
         }
         { const pmList = payMethodsFor(u); if (b.pay_method && !pmList.includes(String(b.pay_method)) && !payMethodOk(String(b.pay_method))) { b._pay_method_raw = String(b.pay_method); delete b.pay_method; } else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2797' });} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
         // 2026-12-06 (تليجرام 67385248): بند العطلة والتصريح ومدة الرحلة
-        if (b.det_on != null) { const _d = String(b.det_on).trim(); const _no = ['', 'لا', 'لا توجد', '0', 'false', 'off'], _yes = ['نعم', '1', 'true', 'on']; if (_no.includes(_d)) delete b.det_on; else if (_yes.includes(_d)) b.det_on = 'التحميل والتعتيق'; else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.'); else b.det_on = _d; }
+        if (b.det_on != null) { const _d = String(b.det_on).trim(); const _no = ['', 'لا', 'لا توجد', '0', 'false', 'off'], _yes = ['نعم', '1', 'true', 'on'];
+          // DETENTION-NO-STORED-EXPLICITLY (١ يناير ٢٠٢٧): «لا» كانت بتتحول لغياب الحقل ⇒ NULL، فمش بتتفرّق
+          // عن «مختارش». القرار بقى بيتحفظ في det_declared (نعم/لا) وdet_on تفضل زي ما هي عشان مفيش كود فلوس يقرا الجديد.
+          if (_no.includes(_d)) { delete b.det_on; b.det_declared = 'لا'; }
+          else if (_yes.includes(_d)) { b.det_declared = 'نعم'; b.det_on = 'التحميل والتعتيق'; }
+          else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.');
+          else { b.det_declared = 'نعم'; b.det_on = _d; } }
+        // DETENTION-NO-STORED-EXPLICITLY: الشاشة (public/app.js:15093) مابتبعتش det_on خالص لما العميل يختار
+        // «لا» في التحميل والتفريغ — الحقل بيغيب، وغيابه هو نفس «مختارش». فالبوابة بتقبل القرار صريح كمان:
+        // det_declared='لا' من غير det_on معناها «العميل قال مفيش عطلة» — مش «محدش سأل».
+        if (b.det_declared != null) { const _dd = String(b.det_declared).trim();
+          if (['لا', 'لا توجد', '0', 'false', 'off', 'no'].includes(_dd)) b.det_declared = 'لا';
+          else if (['نعم', '1', 'true', 'on', 'yes'].includes(_dd)) b.det_declared = 'نعم';
+          else delete b.det_declared; }
         if (b.det_bearer != null) { const _bb = ({ client: 'العميل', company: 'الشركة', 'العميل': 'العميل', 'الشركة': 'الشركة' })[String(b.det_bearer).trim()]; if (!_bb) delete b.det_bearer; else b.det_bearer = _bb; }
         for (const _k of ['det_rate', 'det_free_load', 'det_free_unload']) { if (b[_k] == null || b[_k] === '') continue; const _n = Number(b[_k]); if (!Number.isFinite(_n) || _n < 0) delete b[_k]; else b[_k] = _n; }
         if (b.permit_req === require('./terms').T.REQUESTED && !(String(b.permit_type || '').trim() && String(b.permit_no || '').trim() && String(b.permit_exp || '').trim())) throw bad('التصريح مطلوب: اكتب نوع التصريح ورقمه وتاريخ صلاحيته.');
@@ -3144,6 +3159,10 @@ async function route(ctx) {
         if (after) after(code);
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
         // UJ-HAZ-01: hazardous مش حقل في meta فـprepare بيرميه — بيتكتب هنا بعد ما الكود يتولّد
+        // DETENTION-NO-STORED-EXPLICITLY (١ يناير ٢٠٢٧): نفس السبب — det_declared مش حقل في meta،
+        // فـprepare بيرميه. القرار بيتكتب مباشرة على الصف بعد الإنشاء (زي hazardous)، وقيمته جاية من
+        // المطبّع فوق (portal.js:2963). det_on نفسها مالمسناها — كود الفلوس بيقراها زي الأول.
+        if (b.det_declared) { try { D.db.prepare('UPDATE offers SET det_declared=? WHERE code=?').run(b.det_declared, code); out.det_declared = b.det_declared; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:3130' }); } }
         if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2958' });} } }
         // 1718 FM-12: إقرار التأمين (إفصاح إجباري) بيتسجل على الطلب نفسه — مفيش سعر تأمين في الرد
         if (b.ins_declaration) { const _ir = require('./reqsteps').persistOnOffer(code, b.ins_declaration); if (!_ir.ok) throw bad(_ir.message); out.ins_declaration = { by: _ir.by, policy_no: _ir.policy_no || null, ack: !!_ir.ack }; }
@@ -3229,6 +3248,18 @@ async function route(ctx) {
           if (_rej.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', String(cur.code || ''), { fields: _rej, where: 'portal.request_update' }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3040' });} }
           for (const _k of _rej) delete b[_k]; }
         const patch = pick([...PORTAL_FIELDS_EDIT]);
+        // DETENTION-NO-STORED-EXPLICITLY (أمر main ١ يناير ٢٠٢٧): «العميل قال مفيش عطلة والنظام بيحسب غرامة» =
+        // تحصيل غلط، مش قرار مالي. نفس مطبّع الإنشاء بالحرف: «لا» ⇒ القرار يتسجل وdet_on تتفضّى (صفر غرامة)،
+        // «نعم» ⇒ القرار يتسجل والعطلة تتحسب زي الأول.
+        if (patch.det_on != null) { const _d2 = String(patch.det_on).trim(); const _no2 = ['', 'لا', 'لا توجد', '0', 'false', 'off', 'no'], _yes2 = ['نعم', '1', 'true', 'on', 'yes'];
+          if (_no2.includes(_d2)) { delete patch.det_on; patch.det_declared = 'لا'; }
+          else if (_yes2.includes(_d2)) { patch.det_declared = 'نعم'; patch.det_on = 'التحميل والتعتيق'; }
+          else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d2)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.');
+          else { patch.det_declared = 'نعم'; patch.det_on = _d2; } }
+        if (patch.det_declared != null) { const _dd2 = String(patch.det_declared).trim();
+          if (['لا', 'لا توجد', '0', 'false', 'off', 'no'].includes(_dd2)) patch.det_declared = 'لا';
+          else if (['نعم', '1', 'true', 'on', 'yes'].includes(_dd2)) patch.det_declared = 'نعم';
+          else delete patch.det_declared; }
         if (b.note != null && !String(b.notes || '').trim()) patch.notes = String(b.note).trim().slice(0, 500);
         if ('cargo_codes' in patch || 'cargo_type' in patch || 'cargo_type_other' in patch) normalizeCargo(patch, bad);
         if ('parcels' in patch) patch.parcels = jsonText(patch.parcels, 8000);
@@ -3246,6 +3277,10 @@ async function route(ctx) {
         delete patch.credit_kind; delete patch.credit_days; delete patch.installment_count;   // بند 413: شروط الآجل من سجل العميل بس
         const actor = { role: u.role, username: u.username, name: u.name };   // PORTAL-FAKE-SALES-ROLE: رول المستخدم الحقيقي
         const { out } = ctx.prepare('offers', patch, actor, cur, { source: 'تطبيق', allowFields: Object.keys(patch) });
+        // DETENTION-NO-STORED-EXPLICITLY: prepare بيرمي det_declared (مش حقل في meta). و«لا» بتفضّي det_on كمان
+        // عشان مفيش غرامة عطلة تتحسب على جواب العميل.
+        if (patch.det_declared === 'لا') { try { D.db.prepare('UPDATE offers SET det_declared=?, det_on=NULL WHERE code=?').run('لا', cur.code); out.det_declared = 'لا'; out.det_on = null; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:3238' }); } }
+        else if (patch.det_declared === 'نعم') { try { D.db.prepare('UPDATE offers SET det_declared=? WHERE code=?').run('نعم', cur.code); out.det_declared = 'نعم'; } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:3239' }); } }
         {   // 2026-12-15: نفس حد الحمولة على التعديل
           const _tt = patch.truck_type != null ? patch.truck_type : cur.truck_type;
           const _tons = patch.tons != null ? patch.tons : cur.tons;

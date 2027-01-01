@@ -37,12 +37,9 @@ const WHO = (u) => String((u && (u.username || u.name)) || 'system');
 //   الكود كان بيحط is_test=1 لمجرد إننا في بيئة تيست، وفلتر العلامات بيخفي صفوف is_test من القراءة —
 //   فالصف يتكتب ويختفي عن قارئه (create ترجّع null والعميل يشوف «تعذر التسجيل» مع إن المطالبة اتسجلت).
 //   الصح: علّم الصف كتيست **بس** لما الفلتر شغال فعلًا؛ لو الفلتر مقفول، الصف عادي ومرئي زي أي صف.
-const TESTF = () => {
-  try {
-    if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return 0;
-    return (typeof D.isTestEnv === 'function' && D.isTestEnv()) ? 1 : 0;
-  } catch (e) { return 0; }
-};
+// RAW-INSERT-USES-SAME-FLAG (١ يناير ٢٠٢٧): الوسم من نفس قاعدة D.insert — علامة صاحب العملية مش علامة
+// البيئة. (كان فيه شرط testFilterOn هنا كمان، وده كان بيخلي الوسم يتغيّر بمفتاح القراءة — خلط تاني.)
+const TESTF = () => { try { return (typeof D.isTestStamp === 'function') ? D.isTestStamp() : 0; } catch (e) { return 0; } };
 const NO_TEST = (tbl, alias) => {
   try {
     if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
