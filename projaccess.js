@@ -68,9 +68,9 @@ function grant(code, body, u) {
   const defDays = +S.project_delegate_days > 0 ? +S.project_delegate_days : 30;
   const maxDays = +S.project_delegate_max_days > 0 ? +S.project_delegate_max_days : 365;
   const from = day(body && body.from_date) || today();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw err('تاريخ البداية لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw err('تاريخ البداية يجب أن يكون YYYY-MM-DD');
   const to = day(body && body.to_date) || addDays(from, defDays);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) throw err('تاريخ النهاية لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) throw err('تاريخ النهاية يجب أن يكون YYYY-MM-DD');
   if (to < from) throw err('تاريخ النهاية قبل البداية');
   if (to > addDays(from, maxDays)) throw err('أقصى مدة للتفويض ' + maxDays + ' يوم (من الإعدادات)');
   const dup = D.db.prepare('SELECT * FROM project_delegates WHERE project=? AND username=? AND COALESCE(revoked_at,\'\')=\'\'').get(p.code, username);
@@ -135,7 +135,7 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'projects' || !p[1]) return false;
   const code = decodeURIComponent(p[1]);
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[2] === 'delegates') { send(ctx.res, 200, { rows: list(code, ctx.url && ctx.url.searchParams.get('on')) }); return true; }
   if (method === 'GET' && p[2] === 'access') {
     const who2 = (ctx.url && ctx.url.searchParams.get('user')) || u.username;

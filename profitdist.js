@@ -27,9 +27,9 @@ function compute(amount) {
   const shares = S.list().map((r) => ({ partner: r.partner, pct: +r.pct || 0 }));
   const totalPct = r2(shares.reduce((a, r) => a + r.pct, 0));
   if (!shares.length) throw err('مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص');
-  if (Math.abs(totalPct - 100) > 0.009) throw err('مجموع الحصص ' + totalPct + '٪ — التوزيع محتاج ١٠٠٪');
+  if (Math.abs(totalPct - 100) > 0.009) throw err('مجموع الحصص ' + totalPct + '٪ — يجب أن يكون التوزيع ١٠٠٪');
   const amt = r2(amount);
-  if (!(amt > 0)) throw err('المبلغ الموزّع لازم يكون أكبر من صفر');
+  if (!(amt > 0)) throw err('المبلغ الموزّع يجب أن يكون أكبر من صفر');
   const cents = Math.round(amt * 100);
   const raw = shares.map((r) => ({ partner: r.partner, pct: r.pct, exact: cents * r.pct / 100 }));
   const base = raw.map((r) => ({ partner: r.partner, pct: r.pct, cents: Math.floor(r.exact), frac: r.exact - Math.floor(r.exact) }));
@@ -54,7 +54,7 @@ function record(body, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'profit-distribution') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET') { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, compute(q && q.get('amount'))); return true; }
   if (method === 'POST') { const b = await readBody(ctx.req, 16384); send(ctx.res, 200, record(b, u)); return true; }
   return false;

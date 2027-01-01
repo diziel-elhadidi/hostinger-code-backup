@@ -139,7 +139,7 @@ function setLimit(o) {
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid } = ctx;
   if (p[0] !== 'credit-limits') return false;
-  if (!u) throw forbid('لازم تسجيل دخول');
+  if (!u) throw forbid('يجب تسجيل الدخول');
   const role = String(u.role || '');
 
   // تعديل الحد — أدمن بس، وبيتسجل بالحقل ومن كام لكام

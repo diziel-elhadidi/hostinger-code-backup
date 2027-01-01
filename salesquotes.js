@@ -311,7 +311,7 @@ async function route(ctx) {
   }
   const r = one(p[1]); const act = p[2] || '';
   if (act === 'archive') {   // الأرشفة: العرض بيختفي من القايمة ويرجع بالاسترجاع. حالته ما بتتغيرش
-    if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس');
+    if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين فقط');
     if (r.status === ST.draft) throw bad('المسودة تُمسح، لا تُؤرشف');
     const on = b.on !== false; if (on === !!r.archived_at) return send(res, 200, { ok: true }), true;
     D.db.prepare('UPDATE sales_quotes SET archived_at=?, archived_by=?, updated_at=? WHERE code=?').run(on ? D.now() : null, on ? who(u) : null, D.now(), r.code);
@@ -334,7 +334,7 @@ async function route(ctx) {
       D.db.prepare('UPDATE sales_quotes SET status=?, info=?, updated_at=? WHERE code=?').run(ST.review, JSON.stringify(info), D.now(), r.code);
       D.audit(u.username, 'review_request', 'sales_quotes', r.code, { lines: mis.length, reason: reason || undefined });
     });
-    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code , type: 'offers'}), { module: 'salesquotes', ref: 'sqrev-' + r.code }); } catch (e) { require('./notifyfail').record({ module: 'salesquotes', ref: 'sqrev-' + r.code }, e); }
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر يحتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code , type: 'offers'}), { module: 'salesquotes', ref: 'sqrev-' + r.code }); } catch (e) { require('./notifyfail').record({ module: 'salesquotes', ref: 'sqrev-' + r.code }, e); }
     D.bump(); return send(res, 200, { ok: true, status: ST.review, lines: mis.length }), true;
   }
   if (act === '') {
@@ -433,7 +433,7 @@ function toContracts(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;
   if (!canMakeContract(u)) throw forbid('تحويل العرض لعقد للمبيعات والإدارة');
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
-  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول بس');
+  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول فقط');
   const had = contractsOf(r);
   if (had.length) throw bad('العرض اتحوّل لعقد قبل كده: ' + had.map((x) => x.contract_no || ('#' + x.id)).join('، '));
   const q = parse(r);
@@ -469,7 +469,7 @@ function toContracts(ctx, u, r, b) {
   });
   D.audit(u.username, 'quote_to_contract', 'sales_quotes', r.code, { no: q.no, contracts: made.map((x) => x.contract_no) });
   D.bump();
-  return send(res, 200, { ok: true, contracts: made, note: 'العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده محتاج ملحق.' }), true;
+  return send(res, 200, { ok: true, contracts: made, note: 'العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده يحتاج ملحق.' }), true;
 }
 function convert(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;
@@ -477,7 +477,7 @@ function convert(ctx, u, r, b) {
   if (typeof ctx.createOffer !== 'function') throw bad('التحويل للعمليات غير متاح في هذه النسخة');
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
   if (r.status === ST.conv) throw bad('العرض حُوّل للعمليات من قبل: ' + offersOf(r).map(x => x.offer).join('، '));
-  if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول بس');
+  if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول فقط');
   const q = parse(r); const ld = q.lead ? D.getRow('leads', q.lead) : null; const client = q.client || (ld && ld.client) || null;
   if (!client) throw bad('العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.');
   const per = basisOf(q) === 'للطن', tons = +q.info.tons > 0 ? +q.info.tons : null; if (per && !tons) throw bad('العرض بالطن: اكتب الحمولة بالطن في تفاصيل الشحنة قبل التحويل.');

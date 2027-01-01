@@ -28,7 +28,7 @@ function addSpend({ channel, month, amount, note, by, bad }) {
   if (!ch) throw bad('اكتب القناة');
   const m = /^\d{4}-\d{2}$/.test(String(month || '')) ? String(month) : curMonth();
   const am = Number(amount);
-  if (!Number.isFinite(am) || am < 0) throw bad('المصروف لازم رقم موجب');
+  if (!Number.isFinite(am) || am < 0) throw bad('يجب أن يكون المصروف رقمًا موجبًا');
   const id = Number(D.db.prepare('INSERT INTO acq_spend(channel,month,amount,note,created_at,created_by) VALUES(?,?,?,?,?,?)')
     .run(ch, m, am, clip(note, 200) || null, nowISO(), String(by || '')).lastInsertRowid);
   try { D.audit(by, 'acq_spend', 'acq_spend', String(id), { channel: ch, month: m, amount: am }); } catch (e) {}

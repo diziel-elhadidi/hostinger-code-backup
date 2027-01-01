@@ -41,7 +41,7 @@
   /* ---------------- boot ---------------- */
   async function boot() {
     try { S.me = await api('whoami'); }
-    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, 'محتاج تسجيل دخول. ' + ((e && e.message) || ''))); return; }
+    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, 'يتطلب تسجيل الدخول. ' + ((e && e.message) || ''))); return; }
     whoEl.replaceChildren(h('span', { class: 'chip' }, S.me.name || S.me.username || ''), h('span', { class: 'chip soft' }, S.me.role_name || S.me.role || ''));
     const code = (location.hash.match(/^#\/t\/(.+)$/) || [])[1];
     if (code) return renderTicket(decodeURIComponent(code));
@@ -63,7 +63,7 @@
     S.rows = data.rows || [];
     const isDriver = S.me.driver, isClient = S.me.client;
     const tabs = h('div', { class: 'tabs' },
-      ...[['all', 'الكل'], ['open', 'معلّقة'], ['diff', 'فيها فرق']].map(([k, t]) =>
+      ...[['all', 'الكل'], ['open', 'معلّقة'], ['diff', 'بها فرق']].map(([k, t]) =>
         h('button', { class: 'tab' + (S.filter === k ? ' on' : ''), onclick: () => { S.filter = k; renderList(); } }, t)));
     const sum = data.summary || {};
     const sumBar = h('div', { class: 'sum' },
@@ -121,7 +121,7 @@
     const tolLine = h('div', { class: 'tol' },
       h('div', {}, 'نسبة السماح: ', h('b', {}, (t.tol_pct != null ? t.tol_pct + '٪' : '—')), h('span', { class: 'soft' }, ' (مسموح ' + n2(t.allowed) + ' طن على هذا الوزن)')),
       h('div', {}, 'الفرق: ', h('b', { class: t.out_of_tolerance ? 'b' : 'g' }, n2(t.diff) + ' طن'),
-        t.out_of_tolerance === true ? h('span', { class: 'b' }, ' — خارج السماح، لازم موافقة التشغيل بسبب') : t.out_of_tolerance === false ? h('span', { class: 'g' }, ' — جوّه السماح') : ''));
+        t.out_of_tolerance === true ? h('span', { class: 'b' }, ' — خارج السماح، يجب الموافقة التشغيل بسبب') : t.out_of_tolerance === false ? h('span', { class: 'g' }, ' — جوّه السماح') : ''));
     main.append(back, head, sides, h('div', { class: 'card' }, tolLine), actions(t), history(t));
     wireActions(t);
   }
@@ -133,7 +133,7 @@
       if (t.can.save) box.append(sideForm('load', 'وزن التحميل', t), sideForm('unload', 'وزن التفريغ', t));
       const btn = h('button', { class: 'btn', id: 'btn-request' }, 'اطلب تأكيد العميل');
       btn.disabled = !(t.load_photo && t.unload_photo && t.load_weight != null && t.unload_weight != null) || !t.can.request;
-      box.append(btn, h('div', { class: 'hint' }, 'لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكتر من حتة وبيتجمعوا. لو عدّلت أي وزن بعد قرار، التذكرة ترجع للبداية وتحتاج تأكيد وموافقة من جديد.'));
+      box.append(btn, h('div', { class: 'hint' }, 'لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكثر من حتة وبيتجمعوا. لو عدّلت أي وزن بعد قرار، التذكرة ترجع للبداية وتحتاج تأكيد وموافقة من جديد.'));
     } else if (t.role === 'client') {
       box.append(h('div', { class: 'sect' }, 'تأكيد الكميتين'));
       const note = h('textarea', { id: 'cli-note', rows: 2, placeholder: 'ملاحظة (اختياري — إجبارية لو بتعترض)' });

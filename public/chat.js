@@ -528,8 +528,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
 
   function previewImage(file) {
-    if (!/^image\//.test(file.type || '')) { toast('الملف لازم يكون صورة (JPG أو PNG)', true); return; }
-    if (file.size > 8 * 1024 * 1024) { toast('الصورة أكبر من 8 ميجا — صوّرها تاني بجودة أقل', true); return; }
+    if (!/^image\//.test(file.type || '')) { toast('الملف يجب أن يكون صورة (JPG أو PNG)', true); return; }
+    if (file.size > 8 * 1024 * 1024) { toast('الصورة أكبر من 8 ميجا — صوّرها مرة أخرى بجودة أقل', true); return; }
     var fr = new FileReader();
     fr.onload = function () {
       var im = document.createElement('img'); im.src = String(fr.result);
@@ -608,7 +608,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         clearInterval(state.rec.timer); $('rec').hidden = true;
         var type = mr.mimeType || mime || 'audio/webm';
         var blob = new Blob(chunks, { type: type });
-        if (!blob.size) { toast('التسجيل فاضي — جرب تاني', true); return; }
+        if (!blob.size) { toast('التسجيل فارغ — حاول مرة أخرى', true); return; }
         var dur = Math.round((Date.now() - state.rec.start) / 1000);
         var url = URL.createObjectURL(blob);
         var audio = document.createElement('audio'); audio.controls = true; audio.src = url; audio.style.width = '100%';

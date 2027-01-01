@@ -176,7 +176,7 @@ function validatePolicyPatch(b) {
     const on = r.enabled === true || r.enabled === 1 || ['1', 'true', 'on', 'yes'].includes(String(r.enabled == null ? '' : r.enabled).trim().toLowerCase());
     const endpoint = String(r.endpoint == null ? '' : r.endpoint).trim().slice(0, 300);
     if (on && !endpoint) return err('إشعارات واتساب: endpoint مطلوب قبل التفعيل — مفيش أي حاجة اتغيرت.');
-    if (endpoint && !/^https:\/\/[^\s]+$/i.test(endpoint)) return err('إشعارات واتساب: endpoint لازم يكون https.');
+    if (endpoint && !/^https:\/\/[^\s]+$/i.test(endpoint)) return err('إشعارات واتساب: endpoint يجب أن يكون https.');
     const provider = String(r.provider == null ? '' : r.provider).trim().toLowerCase().slice(0, 30) || null;
     if (provider && !['meta', 'generic'].includes(provider)) return err('إشعارات واتساب: provider المسموح meta أو generic.');
     const sender = String(r.sender == null ? '' : r.sender).replace(/[^\d+]/g, '').slice(0, 20) || null;
@@ -707,7 +707,7 @@ function settled(code, o, actor) { return safe(() => {
 // بلاغ عجز جديد: لأصحاب القرار (المالية + الإدارة)
 function shortAsk(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['acc_mgr', 'admin', 'executive']), actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'بلاغ عجز جديد محتاج قرار', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code , type: 'trip'}); }); }
+  return notify(ids, { title: 'بلاغ عجز جديد يحتاج قرارًا', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code , type: 'trip'}); }); }
 // قرار العجز: اعتماد/رفض/إلغاء — للمسجّل، والطرف الذي عليه الخصم (بدون مبلغ)
 function shortFlow(code, row, ev, actor) { return safe(() => {
   if (!row) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(row.operation);

@@ -70,7 +70,7 @@ function setLimit(body, u) {
   if (!party) throw err('كود المزود مطلوب');
   if (!vendorRow(party)) throw nf('مزود غير موجود: ' + party);
   const amount = Number(body && body.limit);
-  if (!Number.isFinite(amount) || amount < 0) throw err('السقف لازم يكون رقم صفر أو أكبر');
+  if (!Number.isFinite(amount) || amount < 0) throw err('السقف يجب أن يكون رقم صفر أو أكبر');
   const warn = body && body.warn_pct != null ? Number(body.warn_pct) : 70;
   if (!Number.isFinite(warn) || warn < 1 || warn > 100) throw err('نسبة التحذير من ١ لـ١٠٠');
   const now = D.now();
@@ -120,7 +120,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'credit') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && !p[2]) {
     if (!ADMINS.includes(u.role)) throw forbid('تقرير سقوف المزودين للإدارة بس');
     send(ctx.res, 200, report()); return true;

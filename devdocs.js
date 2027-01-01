@@ -30,8 +30,8 @@ const staffList = () => { const out = {}; for (const r of D.db.prepare('SELECT s
 function setStaff(u, b, bad) {
   const dept = String(b.dept || ''), un = String(b.username || ''), level = b.level === 'owner' ? 'owner' : 'sub';
   if (!ROLES[dept] || dept === 'all') throw bad('القسم غير صحيح'); if (!D.db.prepare('SELECT 1 FROM users WHERE username=? AND active=1').get(un)) throw bad('المستخدم غير موجود أو معطّل');
-  const mgr = isMgr(u); if (!mgr && !(can(u, dept, 'read') && (staffRow(u, dept) || {}).level === 'owner')) throw bad('تعيين المسؤولين لمسؤول القسم أو للمدير بس');
-  if (!mgr && level === 'owner') throw bad('تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي بس');
+  const mgr = isMgr(u); if (!mgr && !(can(u, dept, 'read') && (staffRow(u, dept) || {}).level === 'owner')) throw bad('تعيين المسؤولين لمسؤول القسم أو للمدير فقط');
+  if (!mgr && level === 'owner') throw bad('تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي فقط');
   const ex = staffRow({ username: un }, dept); if (!mgr && ex && ex.level === 'owner') throw bad('مسؤول القسم الأساسي ما يتعدلش إلا من المدير');
   const f = (k) => (level === 'owner' || b[k] ? 1 : 0);
   D.db.prepare('INSERT INTO dept_staff(dept,username,level,p_add,p_edit,p_del,p_dec,set_by,set_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(dept,username) DO UPDATE SET level=excluded.level,p_add=excluded.p_add,p_edit=excluded.p_edit,p_del=excluded.p_del,p_dec=excluded.p_dec,set_by=excluded.set_by,set_at=excluded.set_at').run(dept, un, level, f('p_add'), f('p_edit'), f('p_del'), f('p_dec'), u.username, now());
@@ -66,7 +66,7 @@ function save(b, by, bad) {
   const title = String(b.title || '').trim().slice(0, 160), kind = String(b.kind || ''), status = String(b.status || ''), link = String(b.link || '').trim().slice(0, 400), note = String(b.note || '').slice(0, 800), role = String(b.role || 'all'), pctSet = b.pct !== '' && b.pct != null && b.pct !== 'auto' ? 1 : 0, pct = Math.max(0, Math.min(100, Math.round(+b.pct || 0)));
   if (!ROLES[role]) throw bad('الدور غير صحيح');
   if (!title) throw bad('اكتب اسم المستند'); if (!KINDS.includes(kind)) throw bad('نوع المستند غير صحيح'); if (!status || status.length > 40) throw bad('اكتب حالة المستند (حتى ٤٠ حرفًا)');
-  if (link && !/^(https?:\/\/|\/)/i.test(link)) throw bad('الرابط لازم يبدأ بـ http أو /');
+  if (link && !/^(https?:\/\/|\/)/i.test(link)) throw bad('يجب أن يبدأ الرابط بـ http أو /');
   if (b.id) { const r = D.db.prepare('SELECT * FROM dev_docs WHERE id=?').get(+b.id); if (!r) return null; D.db.prepare('UPDATE dev_docs SET title=?,kind=?,status=?,link=?,note=?,role=?,pct=?,pct_set=?,updated_by=?,updated_at=? WHERE id=?').run(title, kind, status, link, note, role, pct, pctSet, by, now(), r.id); return { before: r, id: r.id, title, status }; }
   const i = D.db.prepare('INSERT INTO dev_docs(title,kind,status,link,note,role,pct,pct_set,updated_by,updated_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(title, kind, status, link, note, role, pct, pctSet, by, now(), now()); return { id: Number(i.lastInsertRowid), title, status };
 }

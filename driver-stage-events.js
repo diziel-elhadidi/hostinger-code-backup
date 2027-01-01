@@ -262,7 +262,7 @@ function handleStageEvent(db, body, opts) {
   if (NEEDS_STAGE.indexOf(kind) >= 0 && STAGES.indexOf(stage) < 0) return bad('مرحلة غير معروفة: ' + stage);
   if (ACTIONS.indexOf(action) < 0) return bad('فعل غير معروف: ' + action);
 
-  if (kind === 'problem' && REASONS.indexOf(String(body.payload && body.payload.reason || '')) < 0) return bad('سبب المشكلة لازم يكون من القايمة: ' + REASONS.join(' / '));
+  if (kind === 'problem' && REASONS.indexOf(String(body.payload && body.payload.reason || '')) < 0) return bad('سبب المشكلة يجب أن يكون من القايمة: ' + REASONS.join(' / '));
   const captured = new Date(capturedRaw);
   if (isNaN(captured)) return bad('وقت الحدث غير صالح');
   const nowD = now();
@@ -489,7 +489,7 @@ async function route(ctx) {
   if (!u) throw forbid('سجّل الدخول');
   // 2026-12-15 (main، مراجعة): بوابة الدور على الراوتر نفسه. التجاوز وحده يأخذ أدواره الأوسع من داخل فرعه.
   const isOverrideReq = method === 'POST' && (p[1] === 'override' || p[1] === 'driver-weight');
-  if (!isOverrideReq && !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
+  if (!isOverrideReq && !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي فقط');
   const D = require('./db'); ensureSchema(D.db);
   /* 2026-12-15 (main، قرار محمد): تجاوز إداري مكتوب بيقفل مرحلة ناقصة.
      مش استثناء صامت: سبب ≥٢٠ حرف + مين وافق + الدور + الوقت + صف في stage_overrides + سطر تدقيق،
@@ -510,7 +510,7 @@ async function route(ctx) {
   }
   if (method === 'POST' && p[1] === 'override') {
     const isOwnerU = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
-    if (OVERRIDE_ROLES.indexOf(String(u.role || '')) < 0 && !isOwnerU) throw forbid('تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس');
+    if (OVERRIDE_ROLES.indexOf(String(u.role || '')) < 0 && !isOwnerU) throw forbid('تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة فقط');
     const b = (await readBody(req, 8000)) || {};
     const code = String(b.code || '').trim().toUpperCase();
     const stage = String(b.stage || '').trim();
@@ -548,7 +548,7 @@ async function route(ctx) {
   }
 
   if (method === 'POST' && p[1] === 'activate') {
-    if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي فقط');
     const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim().toUpperCase(); if (!code) throw bad('اكتب كود الرحلة');
     // 2026-12-15 (main): التفعيل اليدوي لنقلة بعينها استثناء صريح لقرار «القديمة تفضل زي ما هي» —
     // يلزم سبب مكتوب وسطر تدقيق، لا زر عادي يُضغط بالخطأ.

@@ -299,7 +299,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     send(res, 200, Object.assign({}, pl, { tasks: tf }, extra)); return true;
   }
   if (p[1] === 'aliases') {   // 2026-12-06: خريطة مفاتيح النبض المجزّأة بمفاتيح اللّايوت — للمالك
-    if (!isOwnerUser(u)) throw forbid('خريطة مفاتيح الوكلاء للمالك بس');
+    if (!isOwnerUser(u)) throw forbid('خريطة مفاتيح الوكلاء للمالك فقط');
     if (method === 'GET') { const am = aliasMap(); send(res, 200, { aliases: Object.entries(am).map(([agent_key, layout_id]) => ({ agent_key, layout_id })), layout: Array.from(layoutKeys(layout()).ids) }); return true; }
     const b = await readBody(req);
     const key = String((b && (b.agent_key || b.key)) || '').trim();
@@ -322,7 +322,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   }
   if (p[1] === 'cmd' && method === 'POST') {
     // سطر أوامر غرفة المالك: نية → سطر تأكيد واحد → تنفيذ (التدقيق قبل أي تغيير)
-    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('سطر الأوامر للمالك والإدارة التنفيذية بس');
+    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('سطر الأوامر للمالك والإدارة التنفيذية فقط');
     const b = await readBody(req);
     const text = String((b && b.text) || '').slice(0, 300);
     if (!text.trim()) throw bad('اكتب أمرك الأول');

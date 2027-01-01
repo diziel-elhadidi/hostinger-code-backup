@@ -65,7 +65,7 @@ function setBreakglass(raw, now) {
   if (!raw) return { ok: true, iso: "" };
   const t = Date.parse(raw);
   if (!isFinite(t)) return { ok: false, error: "تاريخ ووقت غير صالح" };
-  if (!(t > n)) return { ok: false, error: "لازم يكون في المستقبل" };
+  if (!(t > n)) return { ok: false, error: "يجب أن يكون في المستقبل" };
   if (t > n + BG_MAX_MS) return { ok: false, error: "أقصى مدة 6 ساعات" };
   return { ok: true, iso: new Date(t).toISOString() };
 }

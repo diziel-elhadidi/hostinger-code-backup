@@ -31,7 +31,7 @@
      "kind": "زرار"
     },
     {
-     "label": "⏰ المتأخر بس",
+     "label": "⏰ المتأخر فقط",
      "roles": [
       "admin",
       "executive",
@@ -2446,7 +2446,7 @@
    "count": 13,
    "buttons": [
     {
-     "label": "ابعت الكود تاني",
+     "label": "أعد إرسال الرمز",
      "roles": [
       "public"
      ],
@@ -3228,7 +3228,7 @@
      "kind": "زرار"
     },
     {
-     "label": "حاول تاني",
+     "label": "حاول مرة أخرى",
      "roles": [
       "admin",
       "executive",

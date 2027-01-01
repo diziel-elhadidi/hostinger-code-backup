@@ -73,7 +73,7 @@ async function ocCall(p, method, body, u) {
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   // ---------- العميل: /api/portal/contract-requests ----------
   if (p[0] === 'portal' && p[1] === 'contract-requests') {
-    if (!u || !CLIENT_ROLES.includes(String(u.role || ''))) throw forbid('طلب عقد التشغيل من حساب العميل بس');
+    if (!u || !CLIENT_ROLES.includes(String(u.role || ''))) throw forbid('طلب عقد التشغيل من حساب العميل فقط');
     ensure();
     const myParty = U(String(u.party || '').trim());
     if (!myParty) throw forbid('الحساب غير مربوط بطرف');
@@ -94,9 +94,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       if (!from) throw bad('مكان التحميل مطلوب');
       if (!to) throw bad('مكان التفريغ مطلوب');
       const tm = b.trips_month == null || b.trips_month === '' ? null : Math.trunc(Number(b.trips_month));
-      if (tm != null && (!Number.isFinite(tm) || tm < 1 || tm > 500)) throw bad('عدد النقلات المتوقع شهريًا لازم يكون رقم من ١ لـ٥٠٠');
+      if (tm != null && (!Number.isFinite(tm) || tm < 1 || tm > 500)) throw bad('عدد النقلات المتوقع شهريًا يجب أن يكون رقم من ١ لـ٥٠٠');
       const nd = b.notice_days == null || b.notice_days === '' ? null : Math.trunc(Number(b.notice_days));
-      if (nd != null && (!Number.isFinite(nd) || nd < 0 || nd > 365)) throw bad('مدة الإخطار المفضّلة بالأيام لازم تكون من ٠ لـ٣٦٥');
+      if (nd != null && (!Number.isFinite(nd) || nd < 0 || nd > 365)) throw bad('مدة الإخطار المفضّلة بالأيام يجب أن تكون من ٠ لـ٣٦٥');
       const open = D.db.prepare("SELECT COUNT(*) n FROM open_contract_requests WHERE UPPER(client)=? AND status IN ('new','review')").get(myParty).n;
       if (open >= 10) throw bad('عندك ' + open + ' طلب عقد لا يزال مفتوحًا — انتظر رد فريق ديزل على الموجود أولًا');
       const code2 = nextCode(); const now = new Date().toISOString();
@@ -112,10 +112,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
 
   // ---------- فريق ديزل: /api/open-contract-requests ----------
   if (p[0] !== 'open-contract-requests') return false;
-  if (!u || !STAFF_READ.includes(String(u.role || ''))) throw forbid('طلبات عقود التشغيل لفريق ديزل بس');
+  if (!u || !STAFF_READ.includes(String(u.role || ''))) throw forbid('طلبات عقود التشغيل لفريق ديزل فقط');
   ensure();
   const canWrite = STAFF_WRITE.includes(String(u.role || ''));
-  const need = () => { if (!canWrite) throw forbid('مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل بس'); };
+  const need = () => { if (!canWrite) throw forbid('مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل فقط'); };
   const code = p[1] ? decodeURIComponent(p[1]) : null;
 
   if (method === 'GET' && !code) {
@@ -158,7 +158,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const unit = String(b.unit || 'ton').trim() === 'trip' ? 'trip' : 'ton';
     const truckType = clip(b.truck_type, 60) || null;
     const noticeDays = b.notice_days == null || b.notice_days === '' ? (r.notice_days == null ? 0 : r.notice_days) : Math.trunc(Number(b.notice_days));
-    if (!Number.isFinite(noticeDays) || noticeDays < 0 || noticeDays > 365) throw bad('مدة الإخطار بالأيام لازم تكون من ٠ لـ٣٦٥');
+    if (!Number.isFinite(noticeDays) || noticeDays < 0 || noticeDays > 365) throw bad('مدة الإخطار بالأيام يجب أن تكون من ٠ لـ٣٦٥');
     const start = clip(b.start_date, 10) || require('./dzday').today();
     const c = await ocCall(['open-contracts'], 'POST', {
       client: r.client, start_date: start, end_date: clip(b.end_date, 10) || null,

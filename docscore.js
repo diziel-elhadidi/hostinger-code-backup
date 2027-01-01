@@ -465,7 +465,7 @@ async function route(ctx) {
   if (p[0] !== 'docscore') return false;
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const forbid = (m) => Object.assign(new Error(m), { status: 403 });
-  if (!u) throw forbid('لازم تسجيل دخول');
+  if (!u) throw forbid('يجب تسجيل الدخول');
   // العميل يشوف نسبة العربية المسندة له بس
   if (p[1] === 'client' && method === 'GET') {
     if (u.role !== 'portal' && !STAFF.includes(u.role)) throw forbid('غير متاح لدورك');

@@ -1596,7 +1596,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   const bolScopeOk = (row) => { try { const SC = require('./scope'); return !row || !row.op_code || SC.seeCode('operations', row.op_code, u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'bol.js:1556' }); return false; } };
   // BOL-PRINT-CLIENT (٢٩ ديسمبر ٢٠٢٦): مسار الطباعة مسموح للعميل/المورد/السواق — الفرع بتاعه بيتحقق
   //   من ملكية البوليصة (bolScopeOk) قبل أي إخراج. باقي مسارات البوليصة زي ما هي.
-  if (method === 'GET' && p[1] && p[1] !== 'list' && p[2] !== 'print' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
+  if (method === 'GET' && p[1] && p[1] !== 'list' && p[2] !== 'print' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة فقط');
   // UJ-ACC-05: POST /api/bols/<id|bol_no>/payments {side, amount, cur, paid_at, ref, payer, note}
   if (method === 'POST' && p[1] && p[2] === 'payments') {
     if (!u || !PAY_WRITE.includes(u.role)) throw forbid('تسجيل الدفعة من البوليصة للحسابات والإدارة');
@@ -1610,7 +1610,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, { ok: true, payment: out, pay: live && live.pay }), true;
   }
   if (method === 'GET' && p[1] === 'list') {   // قايمة البوالص (لشاشة العمليات) — بترجّع الصفوف الأساسية بس
-    if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة بس');   // GAP-03
+    if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة فقط');   // GAP-03
     send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols WHERE 1=1' + require('./db').noTest('bols') + ' ORDER BY id DESC').all());
     return true;
   }
@@ -1633,7 +1633,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     send(res, 200, { ok: true, bol_id: _b0.id, onbehalf: true, signer: _nm }); return true;
   }
   if (method === 'POST' && p[1] === 'issue') {   // الإصدار من الشاشة — مدير النظام أو المدير التنفيذي بس، وبوابة الطباعة مفعّلة على النقلات الحقيقية
-    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار البوليصة للتشغيل والإدارة بس');   // bol-issue-flow
+    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار البوليصة للتشغيل والإدارة فقط');   // bol-issue-flow
     const b = await readBody(req);
     const opCode = String((b && b.op_code) || '').trim();
     if (!opCode) throw new HttpErr(400, 'op_code مطلوب');
@@ -1680,7 +1680,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, out), true;
   }
   if (p[1] === 'gate' && !p[2] && method === 'GET') {   // 2026-12-14 (طلب محمد عبر main): فحص بوابة الإصدار لنقلة — قراءة بس
-    if (!u || !BOL_READ.includes(u.role)) throw forbid('فحص بوابة البوليصة للتشغيل والإدارة بس');
+    if (!u || !BOL_READ.includes(u.role)) throw forbid('فحص بوابة البوليصة للتشغيل والإدارة فقط');
     const opCode = String(new URL(req.url, 'http://x').searchParams.get('op') || '').trim();
     if (!opCode) throw bad('كود النقلة مطلوب');
     const _tripRaw = db.prepare('SELECT * FROM operations WHERE code=?').get(opCode);
@@ -1695,11 +1695,11 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const prev = listByOp(opCode);
     return send(res, 200, { op_code: opCode, reasons: reasons, conditions: gateConditions(snap, _gopts), printable: reasons.length === 0, gate_mode: gateMode(), bol_no: prev.length ? prev[0].bol_no : null, truck: trip.truck || null, driver: trip.driver || null }), true;
   }
-  if (p[1] === 'gate-status' && method === 'GET') { if (!u || !BOL_READ.includes(u.role)) throw forbid('حالة بوابة البوليصة للتشغيل والإدارة بس'); send(res, 200, gateStatus()); return true; }   // bol-gate-mode: عدّاد البوابة
+  if (p[1] === 'gate-status' && method === 'GET') { if (!u || !BOL_READ.includes(u.role)) throw forbid('حالة بوابة البوليصة للتشغيل والإدارة فقط'); send(res, 200, gateStatus()); return true; }   // bol-gate-mode: عدّاد البوابة
   if (p[1] === 'terms-review' && (method === 'GET' || method === 'POST')) {   // bol-issue-flow: إقرار نموذج الشروط مرة واحدة
     const cur = termsReview();
     if (method === 'GET') { send(res, 200, { approved: !!cur.approved, by: cur.by || null, at: cur.at || null, note: cur.note || null, can_approve: !!(u && BOL_TERMS_ROLES.includes(u.role)) }); return true; }
-    if (!u || !BOL_TERMS_ROLES.includes(u.role)) throw forbid('اعتماد نموذج الشروط للإدارة بس');
+    if (!u || !BOL_TERMS_ROLES.includes(u.role)) throw forbid('اعتماد نموذج الشروط للإدارة فقط');
     const b = await readBody(req); const approved = b && b.approved !== false;
     const rec = { approved: approved, by: u.username, at: now(), note: String((b && b.note) || '').slice(0, 300) };
     db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('bol_terms_review', JSON.stringify(rec));
@@ -1708,7 +1708,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     send(res, 200, rec); return true;
   }
   if (method === 'POST' && p[1] && p[2] === 'bump') {   // 2026-12-14 (قرار محمد عبر main): إصدار نسخة جديدة من بوليصة سارية
-    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار نسخة جديدة للتشغيل والإدارة بس');
+    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار نسخة جديدة للتشغيل والإدارة فقط');
     const _row = db.prepare('SELECT * FROM bols WHERE bol_no=?').get(String(p[1]));
     if (!_row) throw nf('بوليصة غير موجودة');
     if (_row.status === 'canceled') throw bad('البوليصة ملغاة — لا يمكن إصدار نسخة منها');
@@ -1724,7 +1724,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, { bol_no: _out.bol_no, version: _out.version }), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'sign') {   // قرار محمد 2026-12-12: توقيع المندوب (وأي دور) حركة اختيارية جوه التطبيق — بتتسجل في أي وقت بعد الإصدار، ومش بوابة على الإصدار ولا على الطباعة
-    if (!u || !BOL_SIGN_ROLES.includes(u.role)) throw forbid('تسجيل التوقيع للتشغيل والإدارة بس');
+    if (!u || !BOL_SIGN_ROLES.includes(u.role)) throw forbid('تسجيل التوقيع للتشغيل والإدارة فقط');
     const row = getByNo(decodeURIComponent(p[1]));
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');

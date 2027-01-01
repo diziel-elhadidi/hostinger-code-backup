@@ -155,13 +155,13 @@ function cleanItem(b) {
     notes: String(b.notes || '').trim().slice(0, 500) || null,
     active: b.active === false || b.active === 0 || b.active === '0' ? 0 : 1,
   };
-  if (!KINDS.includes(o.kind)) return { error: 'نوع البند لازم يكون إيراد أو التزام' };
+  if (!KINDS.includes(o.kind)) return { error: 'نوع البند يجب أن يكون إيراد أو التزام' };
   if (!BUCKETS.includes(o.bucket)) return { error: 'تصنيف البند غير معروف' };
-  if (!FREQS.includes(o.freq)) return { error: 'التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة' };
+  if (!FREQS.includes(o.freq)) return { error: 'التكرار يجب أن يكون شهري أو ربع سنوي أو مرة واحدة' };
   if (!o.title) return { error: 'اكتب اسم البند' };
   if (!(o.amount > 0)) return { error: 'المبلغ لازم يكون أكبر من صفر' };
-  if (!isMonth(o.start_month)) return { error: 'شهر البداية لازم يكون بصيغة سنة-شهر (2026-12)' };
-  if (o.end_month && !isMonth(o.end_month)) return { error: 'شهر النهاية لازم يكون بصيغة سنة-شهر' };
+  if (!isMonth(o.start_month)) return { error: 'شهر البداية يجب أن يكون بصيغة سنة-شهر (2026-12)' };
+  if (o.end_month && !isMonth(o.end_month)) return { error: 'شهر النهاية يجب أن يكون بصيغة سنة-شهر' };
   if (o.end_month && o.end_month < o.start_month) return { error: 'شهر النهاية قبل شهر البداية' };
   if (o.freq === 'once') o.end_month = o.start_month;
   return { item: o };
@@ -330,9 +330,9 @@ function computePlan(deps, opts) {
       else { payN.set(m, (payN.get(m) || 0) + 1); acc.pay_total = K.round2(acc.pay_total + l.amount); if (overdue) acc.pay_overdue = K.round2(acc.pay_overdue + l.amount); }
     }
   }
-  if (acc.recv_beyond) notes.push(`فيه ${fmt(acc.recv_beyond)} ${BASE} مستحقات عملاء استحقاقها بعد الـ${months} شهر — برة الخطة.`);
-  if (acc.pay_beyond) notes.push(`فيه ${fmt(acc.pay_beyond)} ${BASE} مستحقات موردين استحقاقها بعد الـ${months} شهر — برة الخطة.`);
-  if (acc.recv_overdue) notes.push(`فيه ${fmt(acc.recv_overdue)} ${BASE} متأخرات عملاء محسوبة في الشهر الحالي.`);
+  if (acc.recv_beyond) notes.push(`يوجد ${fmt(acc.recv_beyond)} ${BASE} مستحقات عملاء استحقاقها بعد الـ${months} شهر — برة الخطة.`);
+  if (acc.pay_beyond) notes.push(`يوجد ${fmt(acc.pay_beyond)} ${BASE} مستحقات موردين استحقاقها بعد الـ${months} شهر — برة الخطة.`);
+  if (acc.recv_overdue) notes.push(`يوجد ${fmt(acc.recv_overdue)} ${BASE} متأخرات عملاء محسوبة في الشهر الحالي.`);
 
   // ٣) المصروفات المتكررة (متوسط آخر ٦ شهور) — أو افتراض المحاسب لو كتبه
   const bl = (st.baseline !== false && o.baseline !== false) ? baseline(D, K, { window: st.window, include_test: st.include_test }) : { monthly: 0, lines: [], months_div: 0, from: null, to: null, window: st.window };
@@ -576,22 +576,22 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
   if (method === 'GET' && p[1] === 'items') return send(res, 200, { rows: listItems(D), can: { write: canWrite, delete: canDelete } }), true;
 
   if (method === 'POST' && p[1] === 'items') {
-    if (!canWrite) throw forbid('إدخال بنود الخطة للمحاسب والأدمن بس');
+    if (!canWrite) throw forbid('إدخال بنود الخطة للمحاسب والأدمن فقط');
     const b = await readBody(req);
     try { return send(res, 200, saveItem(D, b, u.username)), true; }
     catch (e) { throw bad(e.message); }
   }
   if (method === 'POST' && p[1] === 'delete') {
-    if (!canDelete) throw forbid('حذف بند نهائيًا للأدمن بس — المحاسب بيوقف البند');
+    if (!canDelete) throw forbid('حذف بند نهائيًا للأدمن فقط — المحاسب بيوقف البند');
     const b = await readBody(req);
     try { return send(res, 200, deleteItem(D, b && b.id, u.username)), true; }
     catch (e) { throw bad(e.message); }
   }
   if (method === 'POST' && p[1] === 'settings') {
-    if (!canWrite) throw forbid('إعدادات الخطة للمحاسب والأدمن بس');
+    if (!canWrite) throw forbid('إعدادات الخطة للمحاسب والأدمن فقط');
     const b = await readBody(req); const cur = settingsOf(D);
     const next = Object.assign({}, cur);
-    if (b && b.scenario != null) { if (!['realistic', 'optimistic'].includes(b.scenario)) throw bad('السيناريو لازم يكون واقعي أو متفائل'); next.scenario = b.scenario; }
+    if (b && b.scenario != null) { if (!['realistic', 'optimistic'].includes(b.scenario)) throw bad('السيناريو يجب أن يكون واقعي أو متفائل'); next.scenario = b.scenario; }
     if (b && b.collect_pct != null && b.collect_pct !== '') { const v = +b.collect_pct; if (!(v >= 0 && v <= 100)) throw bad('نسبة التحصيل من 0 لـ100'); next.collect_pct = v; }
     if (b && b.pay_days != null && b.pay_days !== '') { const v = Math.round(+b.pay_days); if (!(v >= 0 && v <= 365)) throw bad('أيام السداد من 0 لـ365 يوم'); next.pay_days = v; }
     if (b && b.fixed_monthly !== undefined) {

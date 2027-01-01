@@ -76,7 +76,7 @@ function correctInvoice(body, u) {
   const total = Number(body && body.total);
   if (!no) throw err('رقم الفاتورة مطلوب');
   if (reason.length < 5) throw err('سبب التصحيح إلزامي (٥ حروف على الأقل)');
-  if (!Number.isFinite(total) || total <= 0) throw err('الإجمالي المصحح لازم يكون رقم أكبر من صفر');
+  if (!Number.isFinite(total) || total <= 0) throw err('الإجمالي المصحح يجب أن يكون رقم أكبر من صفر');
   const row = inv(no); if (!row) throw nf('فاتورة غير موجودة: ' + no);
   if (String(row.status) === REJECTED) throw err('فاتورة مرفوضة — اعمل فاتورة جديدة بدل التصحيح');
   if (String(row.status) === CORRECTED) throw err('الفاتورة مصححة بالفعل');
@@ -100,7 +100,7 @@ function events(no) {
 
 // UJ-GAP-04: قراءة فواتير المزود — الطرف من الجلسة مش من البودي، وقراءة بس.
 function mine(u, q) {
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const isStaff = STAFF.includes(u.role);
   const party = isStaff ? clip(q && q.get('party'), 40) : clip(u.party, 40);
   if (!isStaff && (u.role !== 'portal' || !party)) throw forbid('فواتير المزود لحساب المزود أو للموظف');
@@ -117,7 +117,7 @@ function mine(u, q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'invoices') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'POST' && p[2] === 'reject') { send(ctx.res, 200, rejectInvoice(await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[2] === 'correct') { send(ctx.res, 200, correctInvoice(await readBody(ctx.req), u)); return true; }
   if (method === 'GET' && p[2] === 'mine' && !p[3]) { send(ctx.res, 200, mine(u, ctx.url && ctx.url.searchParams)); return true; }

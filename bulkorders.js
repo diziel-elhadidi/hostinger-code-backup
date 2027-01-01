@@ -136,7 +136,7 @@ function validateRow(row, ctx, i, allowHidden) {
     const n = numOf(raw);
     if (!Number.isFinite(n)) { errs.push({ ar: fdef(k).l + ': رقم غير صالح (' + raw + ')', en: fdef(k).l + ': not a number (' + raw + ')' }); continue; }
     if (k === 'tons' && !(n > 0)) errs.push({ ar: 'الحمولة لازم تكون أكبر من صفر', en: 'Tons must be greater than zero' });
-    else if (k === 'trucks_needed' && (!(n >= 1) || Math.round(n) !== n)) errs.push({ ar: 'عدد الشاحنات لازم يكون رقم صحيح ١ أو أكتر', en: 'Trucks must be a whole number, 1 or more' });
+    else if (k === 'trucks_needed' && (!(n >= 1) || Math.round(n) !== n)) errs.push({ ar: 'عدد الشاحنات يجب أن يكون رقم صحيح ١ أو أكثر', en: 'Trucks must be a whole number, 1 or more' });
     else if (k === 'credit_days' && (!(n >= 0) || n > 365)) errs.push({ ar: 'أيام الآجل من صفر لـ٣٦٥', en: 'Credit days must be between 0 and 365' });
     else out[k] = n;
   }

@@ -21,7 +21,7 @@ function parse(text) {
   if (has(n, 'نسخه احتياطيه', 'نسخه احتياطى', 'باك اب', 'backup')) return { intent: 'backup' };
   if (has(n, 'متاخر', 'تحصيل', 'مديونيه', 'مستحقات')) return { intent: 'late' };
   if (has(n, 'عربيات', 'شاحنات', 'على الطريق', 'أين الشاحن', 'التراك')) return { intent: 'trucks' };
-  if (has(n, 'مستني', 'محتاج قرار', 'موافقات', 'معلق', 'مستنيه')) return { intent: 'waiting' };
+  if (has(n, 'مستني', 'يحتاج قرارًا', 'موافقات', 'معلق', 'مستنيه')) return { intent: 'waiting' };
   return { intent: 'ask' };
 }
 

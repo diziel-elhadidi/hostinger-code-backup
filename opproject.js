@@ -50,7 +50,7 @@ function tripsOf(project) {
 async function route(ctx) {
   const { p, method, u, send } = ctx;
   if (!p || p[0] !== 'projects' || !p[1] || p[2] !== 'trips') return false;
-  if (!u) throw Object.assign(new Error('محتاج تسجيل دخول'), { status: 401 });
+  if (!u) throw Object.assign(new Error('يتطلب تسجيل الدخول'), { status: 401 });
   if (!['admin', 'executive', 'sales', 'operations', 'accountant', 'reviewer', 'fin_mgr', 'acc_mgr'].includes(String(u.role || ''))) {
     throw Object.assign(new Error('نقلات المشروع للتشغيل والمبيعات والحسابات'), { status: 403 });
   }

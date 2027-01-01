@@ -28,7 +28,7 @@ function opOpen(o, touchesSupplier, bad) {
   if (!o) throw bad('كود النقلة غير موجود');
   if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لا تزال في انتظار موافقة الإدارة`);
   if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`);
-  if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
+  if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.`);
   if (touchesSupplier && o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. مدير النظام يلغي اعتماد التسوية أولاً.`);
 }
 
@@ -49,7 +49,7 @@ function rules(e, out, full, existing, u, bad, forbid, comp) {
         out.review = K.CU_WAIT; out.reported_by = who(u); } }
   }
   if (e === 'shortages') {
-    if (full.qty != null && !(+full.qty > 0)) throw bad('الكمية الناقصة لازم تكون أكبر من صفر (أو سيبها فاضية)');
+    if (full.qty != null && !(+full.qty > 0)) throw bad('الكمية الناقصة يجب أن تكون أكبر من صفر (أو سيبها فاضية)');
     if (existing) {
       if (existing.status !== 'بانتظار القرار') throw bad('لا يمكن تعديل بلاغ العجز بعد القرار');
       if (!(M.MONEY.includes(u.role) || EX.isMgr(u) || existing.created_by === u.username)) throw forbid('التعديل لمن سجّل البلاغ أو للإدارة والحسابات');
@@ -218,8 +218,8 @@ async function route(ctx) {
       require('./notify').shortFlow(x.code, x, 'void', u);   // مركز الإشعارات: إلغاء قرار العجز
       return send(res, 200, { ok: true }), true;
     }
-    if (x.status !== 'بانتظار القرار') throw bad('تم البت في هذا البلاغ بالفعل');
-    if (String(x.created_by || '') === u.username) throw forbid('لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.');   // p57: لا استثناء لمدير النظام
+    if (x.status !== 'بانتظار القرار') throw bad('تم البتّ في هذا البلاغ بالفعل');
+    if (String(x.created_by || '') === u.username) throw forbid('لا تقرر في بلاغ سجّلته بنفسك. محاسب آخر أو مدير النظام يقرر.');   // p57: لا استثناء لمدير النظام
     if (p[2] === 'reject') { if (!note) throw bad('اكتب سبب الرفض');
       D.tx(() => { D.update('shortages', x.code, { status: 'مرفوض', decided_by: who(u), decided_at: K.todayISO(), decision_note: note }, u.username); D.audit(u.username, 'shortage_reject', 'shortages', x.code, { operation: x.operation, note }); });
       require('./notify').shortFlow(x.code, x, 'rejected', u);   // مركز الإشعارات: رفض بلاغ العجز للمسجّل

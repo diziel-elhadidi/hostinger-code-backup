@@ -33,7 +33,7 @@ function roleOf(u) {
 
 // هل الحساب ده يقدر يحدد آجل/قسط؟
 function canSet(u) {
-  if (!u || !u.username) return { ok: false, status: 401, code: 'no_user', message: 'لازم تسجيل دخول.' };
+  if (!u || !u.username) return { ok: false, status: 401, code: 'no_user', message: 'يجب تسجيل الدخول.' };
   const role = roleOf(u);
   if (NON_STAFF.includes(role)) return { ok: false, status: 403, code: 'staff_only', message: 'الآجل والقسط للستاف بس. شروط الدفع والتقسيط بتتحدد من الشركة على الطلب — كلّم الشركة لو محتاج آجل أو أقساط.' };
   if (DEFAULT_ROLES.includes(role)) return { ok: true, role, via: 'role' };

@@ -145,7 +145,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const b = await readBody(req); checkPw(b);
       const name = clip(b.name, 80); if (name.length < 2) throw bad('اكتب اسم للمفتاح (النظام أو العميل).');
       const party = clip(b.party, 20); const prow = party ? D.getRow('parties', party) : null;
-      if (!prow) throw bad('اختار شركة (طرف) موجودة — المفتاح يشوف بياناتها بس.');
+      if (!prow) throw bad('اختر شركة (طرف) موجودة — المفتاح يشوف بياناتها فقط.');
       const side = b.side === 'supplier' ? 'supplier' : 'client';
       const scopes = (Array.isArray(b.scopes) ? b.scopes : []).filter(s => SCOPES.includes(s));
       if (!scopes.length) throw bad('اختار صلاحية واحدة على الأقل.');
@@ -182,7 +182,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'POST' && p[1] === 'hooks' && p[2] && p[2] !== 'toggle') {
       const b = await readBody(req);
       const krow = D.db.prepare('SELECT * FROM api_keys WHERE id=?').get(+p[2]); if (!krow) throw nf('المفتاح غير موجود');
-      const hurl = clip(b.url, 300); if (!/^https:\/\/.+\..+/.test(hurl)) throw bad('رابط الـwebhook لازم يكون HTTPS.');
+      const hurl = clip(b.url, 300); if (!/^https:\/\/.+\..+/.test(hurl)) throw bad('رابط الـwebhook يجب أن يكون HTTPS.');
       const evs = (Array.isArray(b.events) ? b.events : []).filter(e => EVENTS.includes(e)); if (!evs.length) throw bad('اختار حدث واحد على الأقل.');
       const secret = 'whs_' + crypto.randomBytes(24).toString('base64url');
       const info = D.db.prepare('INSERT INTO api_hooks(key_id,url,secret,events,active,created_at,created_by) VALUES(?,?,?,?,1,?,?)').run(krow.id, hurl, secret, JSON.stringify(evs), D.now(), u.username);
@@ -244,7 +244,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
 
     if (p[1] === 'shipments' && method === 'POST' && !p[2]) {
-      const k = kauth('write:shipments'); if (k.side !== 'client') throw new HttpErr(403, 'إنشاء الشحنات لمفاتيح العملاء بس في v1');
+      const k = kauth('write:shipments'); if (k.side !== 'client') throw new HttpErr(403, 'إنشاء الشحنات لمفاتيح العملاء فقط في v1');
       const idem = clip(req.headers['idempotency-key'], 120); if (!idem) throw bad('هيدر Idempotency-Key مطلوب لأي عملية إنشاء.');
       const prev = D.db.prepare('SELECT response FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem);
       if (prev) return done(200, JSON.parse(prev.response), { 'X-Idempotent-Replay': '1' }), true;

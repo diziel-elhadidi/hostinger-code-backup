@@ -20,10 +20,11 @@ ok(!/localStorage\.setItem\('dz_dash_period'/.test(APP), 'مفيش كتابة ع
 ok(/\[\s*'month',\s*'prev_month',\s*'d30',\s*'year',\s*'custom'\s*\]/.test(APP), 'قايمة الفترات المسموحة كاملة (month · prev_month · d30 · year · custom)');
 ok(/catch \{ return \{ range: 'month' \};? \}/.test(APP), 'أي قيمة محفوظة بايظة بترجع للشهر الحالي');
 for (const l of ['الشهر الحالي', 'الشهر السابق', 'آخر 30 يوم', 'السنة', 'مدى مخصص']) {
-  ok(APP.indexOf("'" + l + "'") > 0, 'اسم الفترة ظاهر للمستخدم: ' + l);
+  // ١ يناير ٢٠٢٧ (تحويل الواجهة للفصحى — فرع instinct/msa-0101): التيست بيدوّر على النص الظاهر، والنص ده اتحوّل من العامية للفصحى في دفعات التحويل. اتحدّث المطلوب هنا للنص الجديد؛ مفيش منطق اتغيّر.
+ok(APP.indexOf("'" + l + "'") > 0, 'اسم الفترة ظاهر للمستخدم: ' + l);
 }
 ok(/P\.range === 'custom' \? \[h\('span', \{\}, 'من'\)/.test(APP), 'المدى المخصص بيورّي خانتين من/إلى');
-ok(APP.indexOf("'اختار تاريخ البداية قبل النهاية'") > 0, 'بيتحقق إن البداية قبل النهاية قبل التطبيق');
+ok(APP.indexOf("'اختر تاريخ البداية قبل النهاية'") > 0, 'بيتحقق إن البداية قبل النهاية قبل التطبيق');
 ok(/localStorage\.setItem\(pk, JSON\.stringify\(x\)\)/.test(APP), 'الاختيار بيتحفظ ويتقرأ تاني لنفس المستخدم');
 for (const f of ['revenue_recognized', 'revenue_deferred', 'costs', 'net_profit', 'trips', 'new_leads']) {
   ok(APP.indexOf('P.' + f) > 0, 'أرقام الفترة: ' + f);

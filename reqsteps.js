@@ -62,7 +62,7 @@ function validateInsurance(d) {
   }
   if (!INSURED_BY[by]) return { ok: false, code: 'INSURANCE_UNKNOWN', message: 'جهة التأمين «' + by + '» مش معروفة. المتاح: ' + Object.keys(INSURED_BY).join(' · ') };
   if (by === 'none') {
-    if (x.ack !== true && x.acknowledged !== true) return { ok: false, code: 'NO_INSURANCE_ACK_REQUIRED', message: '«بدون تأمين» محتاج إقرار مسؤولية صريح منك (ack).' };
+    if (x.ack !== true && x.acknowledged !== true) return { ok: false, code: 'NO_INSURANCE_ACK_REQUIRED', message: '«بدون تأمين» يحتاج إقرار مسؤولية صريح منك (ack).' };
     return { ok: true, by: 'none', label: INSURED_BY.none, policy_no: null, ack: true };
   }
   const pol = String(x.policy_no || x.policy || '').trim();

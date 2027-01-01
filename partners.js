@@ -216,9 +216,9 @@ function checkRow(e, out, full, existing, bad) {
   if (e === 'partners') {
     const st = String(full.status || '');
     const kind = String(full.kind || '');
-    if (full.share_pct != null && full.share_pct !== '' && (num(full.share_pct) < 0 || num(full.share_pct) > 1)) throw bad('نسبة الحصة لازم تكون بين ٠ و١٠٠٪.');
+    if (full.share_pct != null && full.share_pct !== '' && (num(full.share_pct) < 0 || num(full.share_pct) > 1)) throw bad('نسبة الحصة يجب أن تكون بين ٠ و١٠٠٪.');
     if (st === 'نشط' && blank(full.agreement_no)) throw bad('مفيش شريك نشط من غير اتفاقية: اكتب رقم الاتفاقية المرفوعة في المستندات (أو خلّي الحالة «موقوف» لحد ما تتوقّع).');
-    if (!existing && kind === 'شريك حصص' && st === 'نشط' && num(full.share_pct) <= 0) throw bad('شريك الحصص لازم تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.');
+    if (!existing && kind === 'شريك حصص' && st === 'نشط' && num(full.share_pct) <= 0) throw bad('شريك الحصص يجب أن تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.');
     if (!blank(full.username)) {
       const un = String(full.username).trim().toLowerCase();
       if (!/^[A-Za-z][A-Za-z0-9._-]{2,29}$/.test(un)) throw bad('حساب الدخول: ٣ إلى ٣٠ حرف إنجليزي أو أرقام أو . _ - ويبدأ بحرف.');
@@ -226,10 +226,10 @@ function checkRow(e, out, full, existing, bad) {
       if (!u2) throw bad('حساب الدخول «' + un + '» مش موجود. اعمل حساب بدور «شريك الشركة» الأول من شاشة المستخدمين.');
       if (String(u2.role) !== 'partner_owner') throw bad('حساب «' + un + '» دوره «' + u2.role + '» مش «شريك الشركة» — حساب الشريك لازم يكون بدور شريك الشركة.');
       const other = D.db.prepare('SELECT code FROM partners WHERE LOWER(username)=? AND code<>?').get(un, String((existing && existing.code) || ''));
-      if (other) throw bad('حساب الدخول مربوط بشريك تاني (' + other.code + ').');
+      if (other) throw bad('حساب الدخول مربوط بشريك آخر (' + other.code + ').');
     }
     if (st === 'منسحب') {
-      if (blank(full.exit_date)) throw bad('الانسحاب لازم له تاريخ انسحاب.');
+      if (blank(full.exit_date)) throw bad('الانسحاب يجب له تاريخ انسحاب.');
       const sh = existing ? shareMap().get(String(existing.code)) : null;
       const nowPct = sh ? sh.now : num(full.share_pct);
       if (nowPct > 0) throw bad('الشريك لسه له حصة ' + pctTxt(nowPct) + ' — سجّل حركة تخفيض/استرداد تنقلها لصفر قبل ما تسجّل الانسحاب.');
@@ -246,17 +246,17 @@ function checkRow(e, out, full, existing, bad) {
       const outside = !target0 || before0 <= 0;   // شريك جديد أو مفيش حصة سابقة = طرف خارجي
       if (['نقل', 'إصدار'].includes(kind0) && outside) {
         const c = num(full.consent_pct);
-        if (!(c >= 0.75)) throw bad('نقل حصة لطرف خارجي أو إصدار حصة جديدة لازم موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي ' + pctTxt(c) + ').');
+        if (!(c >= 0.75)) throw bad('نقل حصة لطرف خارجي أو إصدار حصة جديدة يجب الموافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي ' + pctTxt(c) + ').');
         if (blank(full.consent_ref)) throw bad('سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة من غير مستند مش موافقة.');
       }
     }
-    if (!(pct > 0) || pct > 1) throw bad('نسبة الحركة لازم تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.');
+    if (!(pct > 0) || pct > 1) throw bad('نسبة الحركة يجب أن تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.');
     const kind = String(full.kind || '');
     const target = D.getRow('partners', String(full.partner || ''));
     if (!target) throw bad('الشريك غير موجود.');
     if (String(target.status) === 'منسحب') throw bad('الشريك ' + target.code + ' منسحب — مفيش حركة حصص عليه.');
     if (kind === 'نقل') {
-      if (blank(full.from_partner)) throw bad('حركة النقل لازم تحدد الشريك المنقول منه.');
+      if (blank(full.from_partner)) throw bad('حركة النقل يجب تحديد الشريك المنقول منه.');
       if (String(full.from_partner) === String(full.partner)) throw bad('الشريك المنقول منه والمنقول له واحد.');
       const from = D.getRow('partners', String(full.from_partner));
       if (!from) throw bad('الشريك المنقول منه غير موجود.');

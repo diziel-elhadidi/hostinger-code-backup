@@ -260,7 +260,7 @@ async function route(ctx) {
     if (!paySet(u)) throw forbid('تعديل الراتب للإدارة ومدير الحسابات');
     try { require('./finpermit').check(u, 'payments'); } catch (e2) { if (e2 && e2.status) throw forbid(e2.message || 'FIN_DENIED'); throw e2; }   // 2026-12-11 (قرار Main): تعديل الراتب يمشي على طبقة التصاريح
     const e = need(empRow(p[2])); const cur = payOf(e.code); const v = Object.assign({}, cur);
-    if ('salary' in body) { const x = num(body.salary); if (!(x >= 0)) throw bad('الراتب الأساسي: اكتب رقم (صفر أو أكتر)'); v.salary = x; }
+    if ('salary' in body) { const x = num(body.salary); if (!(x >= 0)) throw bad('الراتب الأساسي: اكتب رقم (صفر أو أكثر)'); v.salary = x; }
     if ('allowance' in body) { const x = num(body.allowance); if (!(x >= 0)) throw bad('البدل: اكتب رقم (صفر أو أكتر)'); v.allowance = x; }   // UJ-HR-4
     if ('comm_basis' in body) { if (!COMM.includes(body.comm_basis)) throw bad('طريقة العمولة غير صحيحة'); v.comm_basis = body.comm_basis; }
     if ('comm_pct' in body) { const x = num(body.comm_pct || 0); if (!(x >= 0 && x <= 1)) throw bad('نسبة العمولة بين 0 و 100%'); v.comm_pct = x; }
@@ -305,7 +305,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[2] && p[3] === 'void') {
       if (u.role !== 'admin') throw forbid('إلغاء الترحيل لمدير النظام فقط'); const r = db.prepare('SELECT * FROM hr_payroll WHERE id=?').get(+p[2]); if (!r) throw nf(); if (r.status !== P_OK) throw bad('هذا الترحيل ملغى بالفعل');
-      const note = String(body.note || '').trim(); if (!note) throw bad('لازم تكتب سبب الإلغاء');
+      const note = String(body.note || '').trim(); if (!note) throw bad('يجب كتابة سبب الإلغاء');
       D.tx(() => { db.prepare('UPDATE hr_payroll SET status=?, void_by=?, void_at=?, void_note=? WHERE id=?').run(P_VOID, u.username, D.now(), note.slice(0, 300), r.id); db.prepare('UPDATE hr_adjust SET payroll=NULL WHERE payroll=?').run(r.id); if (r.expense) db.prepare("UPDATE expenses SET status='ملغى', decided_by=?, decided_at=?, decision_note=? WHERE code=?").run(u.username, K.todayISO(), 'إلغاء ترحيل المرتب: ' + note.slice(0, 200), r.expense); });
       D.bump(); D.audit(u.username, 'payroll_void', 'employees', r.emp, { month: r.month, note }); return send(res, 200, { ok: true }), true;
     }
@@ -339,8 +339,8 @@ async function route(ctx) {
     if (e.code === u.employee) throw bad('لا يمكن تعديل حضورك لنفسك — يلزم مدير آخر.');
     const why = String(b.note || '').trim(); if (!why) throw bad('اكتب السبب (مثلاً: نسي يسجّل حضور)');
     const inAt = isoIn(b.in_at, 'وقت الحضور', bad), outAt = b.out_at ? isoIn(b.out_at, 'وقت الانصراف', bad) : null;
-    if (outAt && outAt <= inAt) throw bad('وقت الانصراف لازم يكون بعد وقت الحضور');
-    if (outAt && (Date.parse(outAt) - Date.parse(inAt)) / 36e5 > MANUAL_MAX_H) throw bad(`المدة أكتر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت`);
+    if (outAt && outAt <= inAt) throw bad('وقت الانصراف يجب أن يكون بعد وقت الحضور');
+    if (outAt && (Date.parse(outAt) - Date.parse(inAt)) / 36e5 > MANUAL_MAX_H) throw bad(`المدة أكثر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت`);
     if (!outAt && db.prepare('SELECT 1 FROM hr_attendance WHERE emp=? AND out_at IS NULL AND id<>?').get(e.code, selfId || 0)) throw bad('الموظف عنده حضور مفتوح تاني. اقفله الأول.');
     const clash = db.prepare('SELECT day FROM hr_attendance WHERE emp=? AND id<>? AND in_at<? AND COALESCE(out_at, ?)>?').get(e.code, selfId || 0, outAt || '9999', D.now(), inAt);
     if (clash) throw bad(`هذا الوقت متداخل مع تسجيل حضور آخر للموظف يوم ${clash.day}`);
@@ -386,7 +386,7 @@ async function route(ctx) {
         const _used = db.prepare("SELECT COALESCE(SUM(days),0) d FROM hr_leaves WHERE emp=? AND kind='عارضة' AND status IN (?,?) AND from_date LIKE ?").get(target.code, L_WAIT, L_OK, _yr + '%').d || 0;
         const _cap = casualLeaveCap(); if (+_used + days > _cap) throw bad(`سقف الإجازة العارضة ${_cap} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.`);
       }
-      if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
+      if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم فقط، والطلب ${days} يوم`); }
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
       D.bump(); D.audit(u.username, 'leave_request', 'employees', target.code, { kind: body.kind, from: body.from_date, to: body.to_date });
       NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid , type: 'hr'}));
@@ -396,8 +396,8 @@ async function route(ctx) {
       const l = db.prepare('SELECT * FROM hr_leaves WHERE id=?').get(+p[2]); if (!l) throw nf(); if (l.status !== L_WAIT) throw bad('هذا الطلب تقرر بالفعل'); const e = empRow(l.emp); const note = String(body.note || '').trim();
       if (p[3] === 'cancel') { if (l.emp !== me && l.requested_by !== u.username) throw forbid(); db.prepare('UPDATE hr_leaves SET status=?, decided_by=?, decided_at=? WHERE id=?').run(L_CANCEL, u.username, D.now(), l.id); D.bump(); return send(res, 200, { ok: true }), true; }
       if (!manages(u, e) || l.emp === u.employee) throw forbid('الموافقة للإدارة أو مدير القسم أو مسؤول شؤون الموظفين');
-      if (p[3] === 'reject' && !note) throw bad('لازم تكتب سبب الرفض');
-      if (p[3] === 'approve' && l.kind === 'سنوية') { const b = leaveBalance(l.emp, l.from_date.slice(0, 4)); if (l.days > b.left) throw bad(`رصيد الموظف ${b.left} يوم بس`); }
+      if (p[3] === 'reject' && !note) throw bad('يجب كتابة سبب الرفض');
+      if (p[3] === 'approve' && l.kind === 'سنوية') { const b = leaveBalance(l.emp, l.from_date.slice(0, 4)); if (l.days > b.left) throw bad(`رصيد الموظف ${b.left} يوم فقط`); }
       db.prepare('UPDATE hr_leaves SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE id=?').run(p[3] === 'approve' ? L_OK : L_NO, u.username, D.now(), note.slice(0, 300) || null, l.id);
       D.bump(); D.audit(u.username, 'leave_' + p[3], 'employees', l.emp, { id: l.id, note });
       NT.safe(() => NT.notify(userOfEmp(l.emp), { title: p[3] === 'approve' ? 'تمت الموافقة على إجازتك' : 'اترفض طلب إجازتك', body: `إجازة ${l.kind} من ${l.from_date} لـ ${l.to_date}${note ? ' — ' + note : ''}`, url: '/staff/#/myhr', tag: 'leave-' + l.id , type: 'hr'}));

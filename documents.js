@@ -522,7 +522,7 @@ const isSlowRead = (d) => d.kind === 'pdf' && !String(docText(d) || '').trim();
 
 // ---------- الرفع ----------
 function errTooBig(ext) {
-  return { tooBig: true, error: `حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب تاني.` };
+  return { tooBig: true, error: `حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب مرة أخرى.` };
 }
 function receiveToFile(req, limit) {
   return new Promise((resolve, reject) => {
@@ -857,7 +857,7 @@ async function route(ctx) {
     const boss = ['admin', 'executive'].includes(u.role) || !!u.lead;
     if (!boss) throw forbid('اعتماد المستندات للإدارة ومدير القسم');
     const b = await readBody(req); const dec = String(b.decision || '').trim();
-    if (!REVIEW_STATES.includes(dec)) throw bad('الحالة لازم تكون: ' + REVIEW_STATES.join(' / '));
+    if (!REVIEW_STATES.includes(dec)) throw bad('الحالة يجب أن تكون: ' + REVIEW_STATES.join(' / '));
     const note = String(b.note || '').trim().slice(0, 300);
     if (dec === 'مرفوض' && note.length < 5) throw bad('اكتب سبب الرفض (٥ أحرف على الأقل)');
     D.db.prepare('UPDATE documents SET review=?, review_by=?, review_at=?, review_note=?, updated_at=? WHERE id=?')
@@ -904,7 +904,7 @@ async function route(ctx) {
       return send(res, 200, { presets: PRESET_KEYS.map((k) => PRESETS[k]), variants, original: { name: d.name, size: d.size, is_image: d.kind === 'image' } }), true;
     }
     if (p[2] === 'preset' && method === 'POST') {
-      if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور بس.' }), true;
+      if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور فقط.' }), true;
       if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) ويُحفظ كما هو. إن احتجت مقاسًا جاهزًا، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
       const key = String(req.headers['x-preset'] || '').trim();
       const spec = PRESETS[key];
@@ -917,12 +917,12 @@ async function route(ctx) {
       const vfd = fs.openSync(got.tmp, 'r'); const vhead = Buffer.alloc(4096); const vhn = fs.readSync(vfd, vhead, 0, 4096, 0); fs.closeSync(vfd);
       // النسخة يجب أن تكون صورة حقيقية (JPEG أو PNG) — وتُخزَّن بنوعها الحقيقي لا بالامتداد الموجود في الهيدر
       const vIsJpg = magicOk('.jpg', vhead.subarray(0, vhn)), vIsPng = magicOk('.png', vhead.subarray(0, vhn));
-      if (!vIsJpg && !vIsPng) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس لازم تكون صورة JPEG أو PNG.' }), true; }
+      if (!vIsJpg && !vIsPng) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس يجب أن تكون صورة JPEG أو PNG.' }), true; }
       const vExt = vIsJpg ? '.jpg' : '.png';
       const vMime = vIsJpg ? 'image/jpeg' : 'image/png';
       const dim = imgSize(fs.readFileSync(got.tmp));
       if (!dim) { cleanupV(); return send(res, 400, { error: 'تعذر قراءة أبعاد النسخة. جرّب توليدها مرة أخرى من الشاشة.' }), true; }
-      if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
+      if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» يجب أن يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
       const vstored = 'v-' + crypto.randomBytes(16).toString('hex') + vExt;
       try { fs.renameSync(got.tmp, path.join(DIR, vstored)); } catch (e) { cleanupV(); throw e; }
       try { fs.chmodSync(path.join(DIR, vstored), 0o600); } catch {}
@@ -939,7 +939,7 @@ async function route(ctx) {
 
     // ---------- معاينة مضغوطة (نسخة عرض) — الأصل ما بيتغيرش ----------
     if (p[2] === 'preview' && method === 'POST') {
-      if (d.kind !== 'image') return send(res, 400, { error: 'المعاينة المضغوطة للصور بس.' }), true;
+      if (d.kind !== 'image') return send(res, 400, { error: 'المعاينة المضغوطة للصور فقط.' }), true;
       if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG ويُحفظ كما هو — لا معاينة مضغوطة له.' }), true;
       let got;
       try { got = await receiveToFile(req, VARIANT_MAX_BYTES); }
@@ -948,7 +948,7 @@ async function route(ctx) {
       if (!got.size) { cleanP(); return send(res, 400, { error: 'المعاينة فاضية.' }), true; }
       const pfd = fs.openSync(got.tmp, 'r'); const phead = Buffer.alloc(4096); const phn = fs.readSync(pfd, phead, 0, 4096, 0); fs.closeSync(pfd);
       const pIsJpg = magicOk('.jpg', phead.subarray(0, phn)), pIsPng = magicOk('.png', phead.subarray(0, phn));
-      if (!pIsJpg && !pIsPng) { cleanP(); return send(res, 400, { error: 'المعاينة لازم تكون صورة JPEG أو PNG.' }), true; }
+      if (!pIsJpg && !pIsPng) { cleanP(); return send(res, 400, { error: 'المعاينة يجب أن تكون صورة JPEG أو PNG.' }), true; }
       const pDim = imgSize(fs.readFileSync(got.tmp));
       if (pDim && Math.max(pDim.w, pDim.h) > MAX_IMG_SIDE) { cleanP(); return send(res, 413, { error: `المعاينة أكبر من ${MAX_IMG_SIDE} بكسل.` }), true; }
       if (got.size > MAX_IMG_BYTES) { cleanP(); return send(res, 413, { error: `المعاينة أكبر من ${Math.round(MAX_IMG_BYTES / 1024)} كيلو.` }), true; }
@@ -967,7 +967,7 @@ async function route(ctx) {
 
     // صفحة الـPDF كصورة — اللوحة بتعرض الصفحة نفسها بدل iframe فاضي (طلب محمد ٨/١٢)
     if (p[2] === 'page') {
-      if (d.kind !== 'pdf') return send(res, 400, { error: 'معاينة الصفحة للملفات الممسوحة (PDF) بس.' }), true;
+      if (d.kind !== 'pdf') return send(res, 400, { error: 'معاينة الصفحة للملفات الممسوحة (PDF) فقط.' }), true;
       const pg = Math.max(1, Math.min(20, +url.searchParams.get('p') || 1));
       // اسم الكاش عشوائي (hash) غير متوقّع — من المستند والصفحة وبصمة الملف، فلو المستند تغيّر الاسم يتغير معه
       const pgHash = require('node:crypto').createHash('sha256')
@@ -984,7 +984,7 @@ async function route(ctx) {
         const phit = pr.pages.find((x) => x.page === pg);
         if (!phit) {
           DR.cleanup(pr.pages.map((x) => x.path));
-          return send(res, 404, { error: `المستند فيه ${pr.pages.length} صفحة — لا صفحة ${pg}.`, pages: pr.pages.length }), true;
+          return send(res, 404, { error: `المستند يحتوي على ${pr.pages.length} صفحة — لا صفحة ${pg}.`, pages: pr.pages.length }), true;
         }
         try { pbuf = fs.readFileSync(phit.path); } catch { pbuf = null; }
         DR.cleanup(pr.pages.map((x) => x.path));
@@ -1140,7 +1140,7 @@ async function route(ctx) {
     if (method === 'DELETE') {
       // ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الحذف العام مقفول بقرار المالك 110220055، والقفل ماكانش واصل للمستندات
       //   لأن ليها راوت حذف خاص (كان بيسمح للأدمن يمسح أي مستند من أي قسم). مفيش deleted_at ومفيش مسح ملفات.
-      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');
+      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام فقط.');
       throw forbid('حذف المستندات مقفول بقرار المالك 110220055 — استخدم الأرشفة بدل الحذف (POST /api/documents/:id/archive)، والأرشيف بيتشاف بـ?archived=1.');
       try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.stored))), 'حذف مستند', { by: 'system', role: 'system' }); } catch {}
       if (d.orig_stored && d.orig_stored !== d.stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.orig_stored))), 'حذف نسخة أصلية لمستند', { by: 'system', role: 'system' }); } catch {} }
@@ -1172,7 +1172,7 @@ async function agentRoute(ctx) {
   const ip = clientIp(req);
   const auth = String(req.headers.authorization || '');
   const raw = (auth.replace(/^Bearer\s+/i, '') || String(req.headers['x-doc-token'] || '')).trim();
-  if (!raw) return send(res, 401, { error: 'محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.' }), true;
+  if (!raw) return send(res, 401, { error: 'يحتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.' }), true;
   const tok = tokenFind(raw);
   if (!tok) { logAccess({ docId: null, action: 'auth_fail', u: { actor: 'token:' + raw.slice(0, 8) }, ip, kind: 'agent' }); return send(res, 401, { error: 'التوكن غير صحيح أو ملغي.' }), true; }
   if (!rateOk(tok)) return send(res, 429, { error: 'طلبات كتير. استنى دقيقة.' }), true;
@@ -1199,7 +1199,7 @@ async function agentRoute(ctx) {
     if (!d) {
       const cands = D.db.prepare('SELECT * FROM documents WHERE deleted_at IS NULL AND name LIKE ? ORDER BY id DESC LIMIT 10').all('%' + key.replace(/[%_]/g, '') + '%').filter((r) => scope.includes(r.section));
       if (cands.length === 1) d = cands[0];
-      else if (cands.length > 1) return send(res, 300, { error: 'أكتر من مستند بنفس الاسم. اختار بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
+      else if (cands.length > 1) return send(res, 300, { error: 'أكثر من مستند بنفس الاسم. اختر بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
     }
     if (!d) return send(res, 404, { error: 'المستند غير موجود.' }), true;
     if (!scope.includes(d.section)) return send(res, 403, { error: 'هذا التوكن ليس له صلاحية على قسم «' + ((sectionOf(d.section) || {}).title || d.section) + '».' }), true;

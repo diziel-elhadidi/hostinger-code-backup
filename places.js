@@ -215,7 +215,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, km: +pair.km, source: 'table' }), true;
     }
     const pa = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(a), pb = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(b);
-    if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين لازم يكون لهم إحداثيات على الخريطة');
+    if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين يجب أن يكون لهم إحداثيات على الخريطة');
     const g = await require('./geo').roadKm(+pa.lat, +pa.lng, +pb.lat, +pb.lng);
     if (!g || g.kind !== 'road') throw bad('محرك التوجيه لا يرجع مسافة طريق للنقطتين الآن. سجّل المسافة يدويًا — لن تُحسب بالخط المستقيم.');
     D.tx(() => {
@@ -275,7 +275,7 @@ async function route(ctx) {
   // بروفايل عطلة المكان: سماح وشرايح وبيات وبنود وعملة (المكان الدولي بعملته). null = يرجع للبروفايل المحلي الافتراضي.
   //   تعديله لا يغيّر العطلات المعتمدة قبل ذلك (مبلغها مثبَّت على النقلة)
   if (method === 'POST' && p[1] && p[2] === 'det-profile') {
-    if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة بس'); const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('ملف العطلة للإدارة فقط'); const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
     const pr = body.profile == null ? null : body.profile; if (pr) { const err = M.detProfileError(pr, (D.getSettings().lists || {}).currencies || []); if (err) throw bad('بروفايل العطلة: ' + err); }
     const old = D.db.prepare('SELECT det_profile FROM places WHERE 1=1' + D.noTest('places') + ' AND code=?').get(r.code).det_profile; const v = pr ? JSON.stringify(M.detProfileClean(pr)) : null;
     D.db.prepare('UPDATE places SET det_profile=?, updated_at=?, updated_by=? WHERE code=?').run(v, D.now(), u.username, r.code); D.audit(u.username, 'det_profile_place', 'places', r.code, { from: old ? JSON.parse(old) : null, to: v ? JSON.parse(v) : null }); D.bump();

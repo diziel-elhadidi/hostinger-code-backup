@@ -144,8 +144,8 @@ function defaults() {
     sample: null,   // 2026-12-10: عيّنة الكشوف — أرقامها null لحد ما تتحقق (التحذير بيترسم منها)
     // ---- 2026-12-07 (قواعد محمد): العطلة/الغرامة (demurrage) — كل رقم في الجدول ده بيتعدّل من الشاشة ----
     demurrage: { on: true, rules: [
-      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().amount, currency: 'EGP', unit: 'block6', note: '٦ ساعات مجانية بس، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
-      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().reefer, currency: 'EGP', unit: 'block6', note: 'زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية بس (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().amount, currency: 'EGP', unit: 'block6', note: '٦ ساعات مجانية فقط، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 0, free_days: 0, amount: _DET().reefer, currency: 'EGP', unit: 'block6', note: 'زي الفرش فقط ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية فقط (قرار محمد ٢١ ديسمبر)' },
       { id: 'gulf', label: 'الخليج (دولي)', match: 'السعودية، الإمارات، الكويت، قطر، البحرين، عمان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 0, amount: 100, currency: 'USD', unit: 'block6', unsure: 'unit', note: 'بعد المدة المتفق عليها' },
       { id: 'sudan', label: 'السودان', match: 'السودان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 15, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ١٥ يوم من التحميل' },
       { id: 'libya', label: 'ليبيا', match: 'ليبيا', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 8, amount: 1500, currency: 'EGP', unit: 'block6', unsure: 'currency', note: 'بعد ٨ أيام من التحميل' },
@@ -214,7 +214,7 @@ function clean(b, bad) {
   // أو بتطلع «[object Object]» للمستخدم. بنوحّد الشكل هنا قبل التحقق وبنخزن أرقام.
   const wt = tierList(b.weight_tiers, 10);
   prev = out.base_tons; out.weight_tiers = wt.map((raw, i) => { const t = Array.isArray(raw) ? { upto: raw[0], pct: raw[1] } : raw; const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
-    const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
+    const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها يجب أن تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
     return { upto, pct: num(t.pct, `شريحة الوزن ${i + 1} (الزيادة لكل طن)`, 0, 0.2) }; });
   const f = b.fuel || {}; const _fuPrev = (() => { try { return (D.getSettings().pricing || {}).fuel || {}; } catch (e) { return {}; } })();
   out.fuel = { on: !!f.on, price: num(f.price ?? FUEL_REF, 'سعر الوقود (جنيه/لتر)', 0, 1000), ref: FUEL_REF, ref_date: FUEL_REF_DATE };
@@ -295,7 +295,7 @@ function clean(b, bad) {
     if (!pk.length || pk.length > 12) throw bad('تكلفة الكيلومترات: من شريحة واحدة لـ 12');
     let pv = 0;
     const perKm = pk.map((t, i) => { const last = i === pk.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
-      const upto = open ? null : num(t.upto, `تكلفة الشريحة ${i + 1} (حتى كم)`, 1, 10000); if (upto !== null && upto <= pv) throw bad(`تكلفة الشريحة ${i + 1}: نهايتها لازم تكون أكبر من ${pv} كم`); if (upto !== null) pv = upto;
+      const upto = open ? null : num(t.upto, `تكلفة الشريحة ${i + 1} (حتى كم)`, 1, 10000); if (upto !== null && upto <= pv) throw bad(`تكلفة الشريحة ${i + 1}: نهايتها يجب أن تكون أكبر من ${pv} كم`); if (upto !== null) pv = upto;
       return { upto, rate: num(t.rate ?? 0, `تكلفة الشريحة ${i + 1} (جنيه/كم)`, 0, 1000) }; });
     const tm = {}; const src = (cIn.truck_mult && typeof cIn.truck_mult === 'object') ? cIn.truck_mult : {};
     for (const [k, v] of Object.entries(src)) { const name = String(k).slice(0, 40); const m = num(v, `معامل تكلفة (${name})`, 0.1, 10); if (m !== 1) tm[name] = m; }
@@ -327,7 +327,7 @@ function clean(b, bad) {
   const mIn = b.margin || null;
   out.margin = mIn ? { min_pct: frac(mIn.min_pct ?? 0, 'الحد الأدنى للهامش', 1), target_pct: frac(mIn.target_pct ?? 0, 'الهامش المستهدف', 1) } : ((cur0.margin && typeof cur0.margin === 'object') ? cur0.margin : defaults().margin);
   const fxIn = b.fx || null;
-  if (fxIn) { const fx = {}; for (const [k, v] of Object.entries(fxIn)) { const c = String(k).toUpperCase().slice(0, 4); if (!/^[A-Z]{3,4}$/.test(c)) throw bad('كود العملة لازم 3 حروف (مثال USD)'); fx[c] = num(v, `سعر صرف ${c}`, 0.000001, 1e6); } out.fx = fx; }
+  if (fxIn) { const fx = {}; for (const [k, v] of Object.entries(fxIn)) { const c = String(k).toUpperCase().slice(0, 4); if (!/^[A-Z]{3,4}$/.test(c)) throw bad('كود العملة يجب 3 حروف (مثال USD)'); fx[c] = num(v, `سعر صرف ${c}`, 0.000001, 1e6); } out.fx = fx; }
   else out.fx = (cur0.fx && typeof cur0.fx === 'object') ? cur0.fx : {};
   // ---- العطلة (demurrage): كل الأرقام من الطلب، وأي حقل غير آت يأخذ قيمته الحالية ----
   { const dmIn = b.demurrage; const curDm = (cur0.demurrage && Array.isArray(cur0.demurrage.rules)) ? cur0.demurrage : defaults().demurrage;
@@ -627,7 +627,7 @@ function quote(cfg, input, bad) {
   const tons = posNum(input.tons, 'الوزن بالطن', 1000);
   let kmIn, exact = true, auto = false, from, to;
   if (input.km !== undefined && input.km !== null && input.km !== '') kmIn = posNum(input.km, 'المسافة بالكيلومتر', 10000);
-  else { const d = distance(cfg, input.from, input.to); if (!d) throw bad(String(input.from || '').trim() && String(input.to || '').trim() ? placeError(cfg, input.from, input.to) : 'اكتب المسافة بالكيلومتر، أو اختر مكان التحميل ومكان التسليم من القائمة'); if (!(d.km > 0)) throw bad('مكان التحميل ومكان التسليم لازم يكونوا مختلفين'); kmIn = d.km; exact = d.exact; auto = true; from = d.from; to = d.to; }
+  else { const d = distance(cfg, input.from, input.to); if (!d) throw bad(String(input.from || '').trim() && String(input.to || '').trim() ? placeError(cfg, input.from, input.to) : 'اكتب المسافة بالكيلومتر، أو اختر مكان التحميل ومكان التسليم من القائمة'); if (!(d.km > 0)) throw bad('مكان التحميل ومكان التسليم يجب أن يكونوا مختلفين'); kmIn = d.km; exact = d.exact; auto = true; from = d.from; to = d.to; }
   const km = Math.max(kmIn, cfg.min_km || 0); const lines = [];
   // الاختيارات (نوع الشاحنة...): بعضها له طريقة حساب خاصة (القلاب بالمتر المكعب) أو سعره بعد المعاينة
   const choices = input.choices && typeof input.choices === 'object' ? input.choices : {};

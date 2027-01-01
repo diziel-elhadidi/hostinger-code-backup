@@ -28,7 +28,8 @@ const up = conv.indexOf("run('portal', ref");
 ok(up > 0, 'onboard: تحويل الحساب لبوابة موجود');
 const pre = up > 0 ? conv.slice(0, up) : '';
 ok(pre.indexOf('UJ-AUTH-07') > 0, 'onboard: حارس الإيميل قبل التحويل لبوابة');
-ok(pre.indexOf('حساب البوابة محتاج إيميل صحيح') > 0, 'onboard: رسالة الرفض مفهومة');
+// MSA-0101 (١ يناير ٢٠٢٧): «محتاج» بقت «يحتاج» في تحويل الفصحى — التيست كان بيدوّر على النص القديم بالحرف.
+ok(pre.indexOf('حساب البوابة يحتاج إيميل صحيح') > 0, 'onboard: رسالة الرفض مفهومة');
 ok(conv.lastIndexOf('test(_em)') > 0 && conv.lastIndexOf('test(_em)') < up, 'onboard: الفحص قبل الكتابة');
 
 // ٤) الفحص نفسه بيرفض الفاضي (منطق مش نص)

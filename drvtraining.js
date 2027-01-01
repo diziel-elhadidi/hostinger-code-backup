@@ -109,7 +109,7 @@ function createModule(b, u) {
   for (const [i, q] of questions.entries()) {
     if (!q || !clip(q.q, 400)) throw err('السؤال رقم ' + (i + 1) + ' فاضي');
     if (!Array.isArray(q.options) || q.options.length < 2) throw err('السؤال رقم ' + (i + 1) + ' لازم يكون فيه اختيارين على الأقل');
-    if (!(typeof q.answer === 'number' && q.answer >= 0 && q.answer < q.options.length)) throw err('السؤال رقم ' + (i + 1) + ': الإجابة الصح لازم تكون رقم اختيار صحيح');
+    if (!(typeof q.answer === 'number' && q.answer >= 0 && q.answer < q.options.length)) throw err('السؤال رقم ' + (i + 1) + ': الإجابة الصح يجب أن تكون رقم اختيار صحيح');
   }
   const pass = Number(b && b.pass_score);
   const code = nextCode('training_modules', 'TM');
@@ -186,7 +186,7 @@ function attempt(moduleCode, b, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'training') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
 
   // سواق (تطبيق السواق) أو حساب بوابة بسجل سواق
   const drv = driverOf(u);
@@ -197,7 +197,7 @@ async function route(ctx) {
       send(ctx.res, 200, { driver: drv.code, name: drv.name, state: s.state, modules: list }); return true;
     }
     if (method === 'POST' && p[1] && p[2] === 'attempt') { send(ctx.res, 200, attempt(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
-    throw forbid('شاشة التدريب للسواق: وحداته واختباره بس');
+    throw forbid('شاشة التدريب للسواق: وحداته واختباره فقط');
   }
 
   if (!STAFF_READ.includes(u.role)) throw forbid('التدريب للتشغيل والأسطول والإدارة');

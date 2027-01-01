@@ -169,7 +169,7 @@ function ingest(b, u) {
 async function pull(b, u) {
   const url = clip((b && b.url) || setting('tender_feed_source_url'), 500);
   if (!url) throw err('مفيش مصدر مضبوط (tender_feed_source_url) — الاستقبال شغال عبر /ingest بس');
-  if (!/^https:\/\//i.test(url)) throw err('المصدر لازم يكون https');
+  if (!/^https:\/\//i.test(url)) throw err('يجب أن يكون المصدر https');
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), 15000);
   let items;
@@ -218,7 +218,7 @@ function reject(id, b, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'tenders-feed') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('طابور المناقصات للمبيعات والإدارة والتشغيل');
   if (method === 'GET' && p[1] === 'summary') { send(ctx.res, 200, summary()); return true; }
   if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: rows({ status: q && q.get('status') }) }); return true; }

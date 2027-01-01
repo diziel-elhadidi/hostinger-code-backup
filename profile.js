@@ -9,7 +9,7 @@ function read(id) { const f = find(id); if (!f) return null; const ext = f.split
 function remove(id) { for (const e of ['jpg', 'png', 'webp']) try { require('./actionlog').purgeFileSafe(file(id, e), 'حذف صورة بروفايل', { by: 'system', role: 'system' }); } catch {} }
 function save(id, body) {   // الجسم (JSON متحلل): { data: base64 } أو { data: 'data:image/..;base64,...' }
   const b = body; if (!b || typeof b !== 'object') return { ok: false, error: 'طلب غير صالح' }; const m = String(b && b.data || '').replace(/^data:[^,]*,/, ''); if (!m || !/^[A-Za-z0-9+/=\s]+$/.test(m)) return { ok: false, error: 'الصورة غير صالحة' };
-  const buf = Buffer.from(m, 'base64'); if (buf.length > MAX) return { ok: false, error: 'الصورة أكبر من 300 كيلوبايت. اختار صورة أصغر (النظام بيصغّرها تلقائيًا من المتصفح).' }; const k = kind(buf); if (!k) return { ok: false, error: 'نوع الملف غير مسموح: JPEG أو PNG أو WebP بس' };
+  const buf = Buffer.from(m, 'base64'); if (buf.length > MAX) return { ok: false, error: 'الصورة أكبر من 300 كيلوبايت. اختار صورة أصغر (النظام بيصغّرها تلقائيًا من المتصفح).' }; const k = kind(buf); if (!k) return { ok: false, error: 'نوع الملف غير مسموح: JPEG أو PNG أو WebP فقط' };
   fs.mkdirSync(DIR, { recursive: true }); remove(id); fs.writeFileSync(file(id, k[0]), buf, { mode: 0o600 }); return { ok: true, bytes: buf.length, v: Date.now() };
 }
 function of(u) {

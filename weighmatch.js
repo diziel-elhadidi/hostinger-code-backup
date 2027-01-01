@@ -327,7 +327,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // السواق: تسجيل وزن جانب واحد + صورته
   if (p[1] === 'save' && method === 'POST') {
     const b = await readBody(req, 12e6); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تسجيل الكميات للسواق أو المكتب بس');
+    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تسجيل الكميات للسواق أو المكتب فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل الكميات. كلم التشغيل.');
     if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة تأكدت بالفعل — والتعديل من التشغيل');   // 2026-12-09 (W3): الإضافة زي المسح، مقفولة بعد التأكيد
     const side = b.side === 'unload' ? 'unload' : b.side === 'load' ? 'load' : null; if (!side) throw bad('حدد جانب الوزن (تحميل أو تفريغ)');
@@ -342,7 +342,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       if (gross == null) throw bad('اكتب الوزن القائم (العربية محمّلة على الميزان)');
       if (tare == null) throw bad('اكتب الوزن الفارغ (العربية فاضية على الميزان)');
       if (!(gross > 0 && gross <= 500)) throw bad('الوزن القائم غير صحيح');
-      if (!(tare >= 0 && tare < gross)) throw bad('الوزن الفارغ لازم يكون أقل من القائم');
+      if (!(tare >= 0 && tare < gross)) throw bad('الوزن الفارغ يجب أن يكون أقل من القائم');
       v = r2(gross - tare); mode = 'gross';
     } else if (netOnly != null) {
       v = r2(netOnly); mode = 'net';
@@ -384,7 +384,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // العميل: اطلب تحقق من الوزن (بيروح للتشغيل كطلب مفتوح وبيمنع القفل والفاتورة)
   if (p[1] === 'verify' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!isClientOf(u, o)) throw forbid('طلب تحقق الوزن من حساب العميل صاحب النقلة بس');
+    if (!isClientOf(u, o)) throw forbid('طلب تحقق الوزن من حساب العميل صاحب النقلة فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة');
     if (o.weigh_verify_open) throw bad('يوجد طلب تحقق مفتوح على هذه النقلة بالفعل');
     const note = String(b.note || '').trim().slice(0, 300);
@@ -439,7 +439,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const part = D.db.prepare('SELECT * FROM weigh_parts WHERE id=?').get(Number(p[2]));
     if (!part) throw nf('الوزن غير موجود');
     const o = opRow(part.operation); if (!o) throw nf('النقلة غير موجودة');
-    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تعديل الأوزان للسواق أو المكتب بس');
+    if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تعديل الأوزان للسواق أو المكتب فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل الأوزان');
     if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة تأكدت بالفعل — والتعديل من التشغيل');
     const side = part.side;
@@ -460,10 +460,10 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // أساس المطابقة لكل نقلة: وزن / وحدات / الاتنين (قرار محمد ٩ ديسمبر ٢٠٢٦)
   if (p[1] === 'basis' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!canGate(u)) throw forbid('تغيير أساس المطابقة للإدارة أو التشغيل بس');
+    if (!canGate(u)) throw forbid('تغيير أساس المطابقة للإدارة أو التشغيل فقط');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش يتغير أساس المطابقة');
     const v = BASIS.includes(String(b.basis)) ? String(b.basis) : null;
-    if (!v) throw bad('أساس المطابقة لازم يكون: وزن أو وحدات أو الاتنين');
+    if (!v) throw bad('أساس المطابقة يجب أن يكون: وزن أو وحدات أو الاتنين');
     const from = basisOf(o);
     D.tx(() => { D.update('operations', o.code, { weigh_basis: v }, me); D.audit(me, 'weigh_basis', 'operations', o.code, { from, to: v }); });
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
@@ -472,7 +472,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // السواق: اطلب تأكيد العميل
   if (p[1] === 'request' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!isDriverOf(u, o)) throw forbid('طلب التأكيد من تطبيق السائق بس');
+    if (!isDriverOf(u, o)) throw forbid('طلب التأكيد من تطبيق السائق فقط');
     const t = tkRow(o.code); const d = diffOf(o);
     if (d.load == null || d.unload == null) throw bad('سجّل وزن التحميل ووزن التفريغ الأول');
     if (!partsOf(o.code, 'load').length || !partsOf(o.code, 'unload').length) throw bad('سجّل وزن التحميل ووزن التفريغ الأول');
@@ -492,7 +492,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // العميل: تأكيد أو اعتراض
   if (p[1] === 'client' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!isClientOf(u, o)) throw forbid('التأكيد من حساب العميل صاحب النقلة بس');
+    if (!isClientOf(u, o)) throw forbid('التأكيد من حساب العميل صاحب النقلة فقط');
     const st = o.weigh_state || '';
     if (![W.WAIT_CLIENT, W.AUTO].includes(st)) throw bad('لا تذكرة ميزان تنتظر تأكيدك على هذه النقلة (' + (st || 'لم تبدأ') + ')');
     const ok = b.decision === 'موافق'; const note = String(b.note || '').trim().slice(0, 300);
@@ -549,7 +549,7 @@ function autoLock(nowMs) {
           D.audit('النظام (مهلة العميل)', 'weigh_client_timeout', 'operations', o.code, { after_hours: Math.round(hours), load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, tol: d.tol });
         });
         done.push(o.code);
-        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل ما ردش — الفرق محتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-noresp' , type: 'trip'}));
+        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل ما ردش — الفرق يحتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-noresp' , type: 'trip'}));
       } catch (e) { console.error('weigh client timeout ' + o.code, e && e.message); }
       continue;
     }

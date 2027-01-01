@@ -21,7 +21,7 @@ window.DZ_ORDERFLOW = async function (main) {
 
   main.append(
     h('h2', {}, 'مسار الطلبات'),
-    h('p', { class: 'muted' }, 'الطلب بيمشي: مراجعة ← توزيع مبيعات ← مراجعة وثائق ← تسعير. كل دور بيشوف طابوره هو بس.'),
+    h('p', { class: 'muted' }, 'الطلب بيمشي: مراجعة ← توزيع مبيعات ← مراجعة وثائق ← تسعير. كل دور بيشوف طابوره هو فقط.'),
     box
   );
 
@@ -78,11 +78,11 @@ window.DZ_ORDERFLOW = async function (main) {
       go.onclick = async () => {
         if (!sel.value) { toast('اختار مندوب الأول', true); return; }
         const nm = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : sel.value;
-        try { await api('orderflow/assign/' + encodeURIComponent(r.code), { method: 'POST', body: { to: sel.value } }); toast('الطلب اتوزّع على ' + nm); await reload(); }
+        try { await api('orderflow/assign/' + encodeURIComponent(r.code), { method: 'POST', body: { to: sel.value } }); toast(trf('الطلب اتوزّع على {n}', { n: nm })); await reload(); }
         catch (e) { toast(tr(e.message), true); }
       };
       acts.append(sel, go);
-      if (!pool.length) acts.append(h('span', { class: 'muted', style: 'font-size:12px' }, poolErr ? ('مفيش مندوبين متاحين للتوزيع — ' + poolErr) : 'مفيش مندوبين متاحين للتوزيع (مفيش موظف مبيعات نشط في قايمة الموظفين)'));
+      if (!pool.length) acts.append(h('span', { class: 'muted', style: 'font-size:12px' }, poolErr ? trf('مفيش مندوبين متاحين للتوزيع — {e}', { e: poolErr }) : 'مفيش مندوبين متاحين للتوزيع (مفيش موظف مبيعات نشط في قايمة الموظفين)'));
       // (ب) «خده لنفسي» — ٤٠٠ «حسابك مش مربوط بموظف مبيعات» بتتشرح، مش بتترمي خام
       acts.append(h('button', {
         class: 'btn ghost sm', onclick: async () => {
@@ -138,7 +138,7 @@ window.DZ_ORDERFLOW = async function (main) {
         h('b', {}, String(x.kind || '')),
         h('span', { class: 'muted' }, ' · ' + String(x.at || '').slice(0, 16) + (x.actor ? ' · ' + x.actor : '') + (x.queue_to ? ' · ← ' + x.queue_to : '') + (x.note ? ' · ' + x.note : ''))))
         : h('div', { class: 'muted' }, 'مفيش أحداث مسجّلة على الطلب ده.'));
-    if (typeof modal === 'function') modal('سجل أحداث الطلب ' + r.code, body);
+    if (typeof modal === 'function') modal(trf('سجل أحداث الطلب {c}', { c: r.code }), body);
     else toast('مفيش نافذة لعرض السجل', true);
   }
 

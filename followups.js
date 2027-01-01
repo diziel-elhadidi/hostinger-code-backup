@@ -33,10 +33,10 @@ function addLog(u, id, b, bad) {
   const cur = D.db.prepare('SELECT * FROM followups WHERE id=?').get(+id);
   if (!cur) throw bad('البند غير موجود');
   const kind = clean(b.kind, 30) || 'أخرى';
-  if (KINDS.indexOf(kind) < 0) throw bad('نوع التواصل لازم يكون واحد من: ' + KINDS.join(' · '));
+  if (KINDS.indexOf(kind) < 0) throw bad('نوع التواصل يجب أن يكون واحد من: ' + KINDS.join(' · '));
   const result = clean(b.result, 300), note = clean(b.note, 600), nextStep = clean(b.next_step, 400);
   const nextAt = clean(b.next_at, 40);
-  if (nextAt && !DATE.test(nextAt.slice(0, 10))) throw bad('الموعد الجاي لازم يكون تاريخ بالشكل 2026-12-31');
+  if (nextAt && !DATE.test(nextAt.slice(0, 10))) throw bad('الموعد الجاي يجب أن يكون تاريخ بالشكل 2026-12-31');
   if (!result && !note) throw bad('اكتب نتيجة التواصل أو ملاحظة');
   const at = now();
   const ins = D.db.prepare('INSERT INTO followup_log(followup_id,at,by_user,kind,result,note,next_at,next_step) VALUES(?,?,?,?,?,?,?,?)').run(+id, at, String(u && u.username || ''), kind, result, note, nextAt || null, nextStep || null);
@@ -137,7 +137,7 @@ function setStatus(u, id, status, bad) {
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   if (p[0] !== 'followups') return false;
-  if (u && u.must_change) throw forbid('لازم تغيّر كلمة المرور المؤقتة أولاً');   // السطر في server.js قبل البوابة العامة
+  if (u && u.must_change) throw forbid('يجب تغيير كلمة المرور المؤقتة أولاً');   // السطر في server.js قبل البوابة العامة
   if (method === 'GET' && !p[1]) {
     if (!u) throw forbid('سجّل الدخول');
     if (!CAN_READ(u)) throw forbid('شاشة المتابعات لفرق التشغيل والإدارة');

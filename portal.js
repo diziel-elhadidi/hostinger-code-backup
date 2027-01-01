@@ -484,7 +484,7 @@ async function socialFetch(u, ms) {
 }
 async function socialVerify(net, url, partyName, phone) {
   if (!url) return null;
-  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'اللينك لازم يبدأ بـhttps' };
+  if (!/^https:\/\//i.test(String(url))) return { status: 'مرفوض', note: 'يجب أن يبدأ الرابط بـhttps' };
   if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net };
   let cur = String(url);
   for (let hop = 0; hop < 3; hop++) {
@@ -501,7 +501,7 @@ async function socialVerify(net, url, partyName, phone) {
     const hitName = words.length ? words.every((w) => txt.includes(w.toLowerCase())) : false;
     const hitPhone = digits.length >= 6 && txt.includes(digits);
     if (hitName || hitPhone) return { status: 'موثّق', note: hitName ? 'لاقينا اسم الشركة في الصفحة' : 'لاقينا رقم التليفون في الصفحة' };
-    return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون' };
+    return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد بها اسم الشركة ولا رقم التليفون' };
   }
   return { status: 'مرفوض', note: 'تحويلات كتير' };
 }
@@ -659,7 +659,7 @@ function firstRequestLegalGate(u) {
   if (!pend.length) return null;
   const names = pend.map((d) => String(d.title_ar || d.title || d.kind || '').trim()).filter(Boolean).join(' · ');
   return {
-    error: 'قبل أي طلب: لازم تقرأ وتوافق على ' + (names || 'النصوص القانونية') + ' — افتح «النصوص القانونية» في حسابك واضغط موافق، وبعدها ابعت الطلب.',
+    error: 'قبل أي طلب: يجب أن تقرأ وتوافق على ' + (names || 'النصوص القانونية') + ' — افتح «النصوص القانونية» في حسابك واضغط موافق، وبعدها ابعت الطلب.',
     error_en: 'Before any request: read and accept ' + (names || 'the legal terms') + ' — open “Legal texts” in your account, tap agree, then send the request.',
     need_legal: true,
     pending: pend.map((d) => ({ id: d.id, kind: d.kind, title: d.title_ar || d.title, version: d.version })),
@@ -1005,7 +1005,7 @@ function timeline(code) {
     seen.add(nm); out.push({ status: nm, at: r.at, key: r.action === 'create' ? 'created' : 'status_changed', params: { status: st } });
   }
   try {
-    const EV_AR = { driver_accept: 'السواق قبل الرحلة', driver_reject: 'السواق رفض الرحلة', owner_accept: 'المالك وافق على الرحلة', owner_reject: 'المالك رفض الرحلة', accept: 'قبول', reject: 'رفض', pod: 'إثبات تسليم', close: 'إقفال', client_report: 'بلاغ على مرحلة', diversion_request: 'طلب تحويلة', diversion_approve: 'تحويلة معتمدة', diversion_reject: 'تحويلة مرفوضة' };   // WP-09: أحداث التحويلة والبلاغ على المرحلة بأسماء عربية
+    const EV_AR = { driver_accept: 'السائق قبل الرحلة', driver_reject: 'السواق رفض الرحلة', owner_accept: 'المالك وافق على الرحلة', owner_reject: 'المالك رفض الرحلة', accept: 'قبول', reject: 'رفض', pod: 'إثبات تسليم', close: 'إقفال', client_report: 'بلاغ على مرحلة', diversion_request: 'طلب تحويلة', diversion_approve: 'تحويلة معتمدة', diversion_reject: 'تحويلة مرفوضة' };   // WP-09: أحداث التحويلة والبلاغ على المرحلة بأسماء عربية
     for (const r of require('./pflow').listFor({ op: code, limit: 50 })) {
       const lbl = EV_AR[r.kind] || r.kind;
       out.push({ status: lbl, at: r.at, key: 'event', params: { kind: r.kind, role: r.by_role || null } });
@@ -1776,9 +1776,9 @@ function normalizeStops(b, bad) {
   if (raw == null || raw === '') { delete b.stops; return; }
   let arr = raw; if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch (e) { throw bad('stops يجب أن تكون مصفوفة نقاط. أرسلها كـJSON array مثل [{"type":"load","place":"المخزن"}].'); } }
   if (!Array.isArray(arr)) throw bad('stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.');
-  if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة 12 وانت بعت ' + arr.length + '. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.');
+  if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة 12 وانت بعت ' + arr.length + '. قلّل النقاط لـ12، أو قسّم الرحلة على أكثر من طلب.');
   const out = arr.map((s, i) => {
-    if (!s || typeof s !== 'object') throw bad('النقطة رقم ' + (i + 1) + ' غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.');
+    if (!s || typeof s !== 'object') throw bad('النقطة رقم ' + (i + 1) + ' غير صالحة. كل نقطة يجب أن تكون أوبجكت به type و place.');
     const type = STOP_TYPE[String(s.type || s.kind || '').trim()];
     if (!type) throw bad('نوع النقطة رقم ' + (i + 1) + ' يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.');
     const place = String(s.place || s.place_name || '').trim().slice(0, 120);
@@ -1796,7 +1796,7 @@ function normalizeContainer(b, bad) {
   const ct = String(b.container_type || '').trim().slice(0, 30);
   if (ct) b.container_type = ct; else delete b.container_type;
   if (b.container_weight == null || String(b.container_weight).trim() === '') delete b.container_weight;
-  else { const cw = Number(String(b.container_weight).replace(/[,\s]/g, '')); if (!(cw > 0) || cw > 45000) throw bad('وزن الحاوية (container_weight) بالكيلوجرام لازم بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.'); b.container_weight = Math.round(cw * 100) / 100; }
+  else { const cw = Number(String(b.container_weight).replace(/[,\s]/g, '')); if (!(cw > 0) || cw > 45000) throw bad('وزن الحاوية (container_weight) بالكيلوجرام يجب أن يكون بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.'); b.container_weight = Math.round(cw * 100) / 100; }
   if (String(b.trip_type || '').indexOf(require('./terms').T.CONTAINERS) !== -1 && !b.container_no) throw bad('نوع النقل «حاويات» ويحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل إن لم يكن حاويات.');
 }
 function loadGuard(truckType, cargoTon, b, u, bad) {
@@ -2121,13 +2121,13 @@ async function route(ctx) {
         const license_exp = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(b.license_exp || '')) ? String(b.license_exp) : null;
         const code = D.insert('drivers', { name, phone, license_no, license_exp, status: 'نشط', join_date: D.now().slice(0, 10), approval: 'بانتظار الموافقة', approval_note: 'بند 460: سجل مالك-سائق اتفتح من البوابة — محتاج تحقق الإدارة من رخصة القيادة والرقم القومي قبل أي اعتماد (لا يوجد اعتماد ذاتي)', source: 'البوابة (مالك سايق)', user_id: u.id }, u.username);
         D.db.prepare('UPDATE drivers SET user_id=? WHERE code=?').run(u.id, code);   // drivers.user_id ليس من حقول النموذج، فيُكتب بعد الإنشاء
-        D.audit(u.username, 'owner_driver_create', 'drivers', code, { user: u.username, approval: 'بانتظار الموافقة', note: 'بند 460: محتاج تحقق الإدارة' });
+        D.audit(u.username, 'owner_driver_create', 'drivers', code, { user: u.username, approval: 'بانتظار الموافقة', note: 'بند 460: يحتاج تحقق الإدارة' });
         return send(res, 200, { ok: true, code }), true;
       }
     }
     if (p[1] === 'driver' && p[2] === 'docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق من البوابة
       const gx = context(u); if (!gx) throw noParty();
-      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق محتاج صلاحية المالك أو الأسطول.');
+      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق يحتاج صلاحية المالك أو الأسطول.');
       const DOCS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'];
       const row = D.db.prepare('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(u.id); if (!row) throw nf('لا يوجد سجل سائق مربوط بحسابك');
       if (TR.tooMany('pdrvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
@@ -2188,7 +2188,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-15 (قرار main): مسار واحد للحذف — طلب في نفس الطابور، والحساب يبقى شغال حتى التنفيذ
       const x = context(u); if (!x) throw noParty();
-      if (!isAccountHolder(x)) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
+      if (!isAccountHolder(x)) throw forbid('حذف الحساب لصاحب الحساب فقط. كلّم الشخص المفوَّض في مؤسستك.');
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== require('./terms').T.DELETED) throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
       const AD = require('./accountdel'); AD.ensure();
@@ -2459,7 +2459,7 @@ async function route(ctx) {
         const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
         if (method === 'cheque') {
           if (!/^[A-Za-z0-9\u0660-\u0669-]{3,20}$/.test(String(chequeNo).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}))) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
-        } else if (chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم');
+        } else if (chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك فقط — غيّر طريقة الدفع أو امسح الرقم');
         const reference = method === 'cheque' ? chequeNo : String(b.reference || '').trim();
         if (method !== 'cheque' && reference.length < 2) throw bad('رقم مرجع التحويل إجباري (من البنك)');
         const receivedAt = String(b.received_at || '').trim().slice(0, 10);
@@ -2482,7 +2482,7 @@ async function route(ctx) {
           note: String(b.note || '').trim().slice(0, 500), attachment_doc_id: aid,
           cheque_no: method === 'cheque' ? chequeNo : null, bank: method === 'cheque' ? bank : null }, { username: 'portal:' + u.username });
         const no = rec && rec.receipt_no;
-        if (!no) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
+        if (!no) throw bad('تعذر تسجيل المطالبة — حاول مرة أخرى');
         return send(res, 200, { ok: true, receipt: rec }), true;
       }
       if (p[1] === 'entry-permits' && p[2] && p[3] === 'cancel' && kind === 'client') {
@@ -2680,7 +2680,7 @@ async function route(ctx) {
         const out2 = {};
         for (const k of ['facebook', 'instagram', 'linkedin', 'whatsapp']) {
           const v = String((b && b[k]) || '').trim().slice(0, 200);
-          if (v && !/^https?:\/\//i.test(v)) throw bad('اللينك لازم يبدأ بـ http أو https');
+          if (v && !/^https?:\/\//i.test(v)) throw bad('يجب أن يبدأ بـ http أو https');
           out2[k] = v;
         }
         D.db.prepare('UPDATE parties SET social=? WHERE code=?').run(JSON.stringify(out2), x2.p.code);
@@ -2722,7 +2722,7 @@ async function route(ctx) {
           const sd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? String(b.start_date) : '';
           const ed = /^\d{4}-\d{2}-\d{2}$/.test(String(b.end_date || '')) ? String(b.end_date) : '';
           if (!sd || !ed) throw bad('اكتب تاريخ بداية ونهاية العقد');
-          if (ed <= sd) throw bad('تاريخ النهاية لازم يكون بعد تاريخ البداية');
+          if (ed <= sd) throw bad('تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
           // ٢٥ ديسمبر ٢٠٢٦ (PORTAL-PRICE-FIELDS-WRITABLE — قرار main ١٠:٤٠م): العميل مايحددش شروطه ولا مقدمه ولا أيام الأجل بنفسه.
           // pay_terms · advance_pct · pay_days بتتجاهل من مدخل العميل وبتتسجل في التدقيق كـ«مرفوضة»، والقيمة بتتحدد من شروط المشروع/التسعير بعد كده.
           const payM = ['cash', 'transfer', 'credit'].includes(String(b.pay_method)) ? String(b.pay_method) : 'cash';
@@ -2890,7 +2890,7 @@ async function route(ctx) {
         }
         if (!p[2]) {   // PLACES-BOOK-CODE: كود المكان لو اتبعت لازم يكون مسجّل — مفيش كود مخترع بيتخزن
           if (b && b.place_code != null && String(b.place_code).trim()) b.place_code = placeCodeOf(b.place_code, 'المكان', bad);
-          const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('المكان لازم يكون له اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
+          const pl = saveClientPlace(party.code, b || {}); if (!pl) throw bad('يجب أن يكون للمكان اسم'); return send(res, 200, { ok: true, place: pl, places: clientPlaces(party.code) }), true; }
       }
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
@@ -3008,10 +3008,10 @@ async function route(ctx) {
           } else { b.pickup_mode = 'حجز الآن'; b.pickup_at = D.now(); }
           // 2026-12-14 (قرار محمد): نافذة تحميل بالساعة + مرجع العميل + آخر ميعاد تسليم + مُخطر إضافي
           { const _f = String(b.pickup_from || '').trim(), _t = String(b.pickup_to || '').trim();
-            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» لازم يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
+            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('نافذة التحميل يجب أن تكون بالشكل HH:MM — من وإلى الاتنين.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» يجب أن يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
             else { b.pickup_from = null; b.pickup_to = null; } }
           { const _cr = String(b.client_ref || '').trim(); if (_cr.length > 60) throw bad('مرجع العميل أطول من ٦٠ حرف.'); b.client_ref = _cr || null; }
-          { const _db = String(b.deliver_by || '').trim(); if (_db) { if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); b.deliver_by = _db; } else b.deliver_by = null; }
+          { const _db = String(b.deliver_by || '').trim(); if (_db) { if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); b.deliver_by = _db; } else b.deliver_by = null; }
           { const _nn = String(b.notify_name || '').trim().slice(0, 60), _np = String(b.notify_phone || '').replace(/[^0-9+]/g, '');
             if ((_nn && !_np) || (_np && !_nn)) throw bad('المُخطر الإضافي: الاسم والتليفون الاتنين مع بعض أو سيبهم فاضيين.');
             if (_np && !/^\+?\d{7,15}$/.test(_np)) throw bad('تليفون المُخطر غير صالح.'); b.notify_name = _nn || null; b.notify_phone = _np || null; }
@@ -3128,7 +3128,7 @@ async function route(ctx) {
             b._defPT = _defPT; delete b.advance_pct_x;
             if (_defPT === 'advance') { const _ap = Math.trunc(Number(_def.advance_pct) || 10); b.advance_pct = (_ap >= 1 && _ap <= 99) ? _ap : 10; } }
           const pt = b.pay_terms;
-          if (pt === 'credit' && isAgent) throw bad('الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين بس.');   // WP-01: شروط الوكيل مفيش فيها آجل (قبل أي تحقق تاني عشان الرسالة تبان)
+          if (pt === 'credit' && isAgent) throw bad('الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين فقط.');   // WP-01: شروط الوكيل مفيش فيها آجل (قبل أي تحقق تاني عشان الرسالة تبان)
           { const _LS = D.getSettings().lists || {};
             const _pms = Array.isArray(_LS.pay_methods) && _LS.pay_methods.length ? _LS.pay_methods : ['كاش', 'تحويل بنكي', 'إنستاباي', 'محفظة إيزي كاش', 'شيك'];
             const _pmv = String(b.pay_method || b._pay_method_raw || '').trim(); delete b._pay_method_raw;
@@ -3144,10 +3144,10 @@ async function route(ctx) {
           delete b.advance_pct;
           if (pt === 'credit') {   // بند 413 (2026-12-18): الآجل بقى متاح للعميل المسجل — شرط parties.trusted اتشال بقرار المالك
             const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل';
-            const _ack = creditAckValid(party); if (!_ack.ok) throw bad('البيع الآجل محتاج إقرار موقّع على الحد الحالي — ' + _ack.why); }
+            const _ack = creditAckValid(party); if (!_ack.ok) throw bad('البيع الآجل يحتاج إقرار موقّع على الحد الحالي — ' + _ack.why); }
         }
         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);
-        { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (لا افتراضي وقت التشغيل — النقلة تقرأ المثبت أو صفر) بدل الإجبارية — والفورم لا يرسل الحقل // قرار محمد ٩ ديسمبر ٢٠٢٦
+        { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح يجب أن تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (لا افتراضي وقت التشغيل — النقلة تقرأ المثبت أو صفر) بدل الإجبارية — والفورم لا يرسل الحقل // قرار محمد ٩ ديسمبر ٢٠٢٦
         // 2026-12-15 (قرار محمد): نقاط الرحلة المتعددة وحقول الحاوية — تتحقق قبل أي كتابة
         ensureTripCols(); normalizeStops(b, bad); normalizeContainer(b, bad);
         // UJ-HAZ-01 (2026-12-22): تصريح المواد الخطرة لازم يتسجل على الطلب — التطبيق بيبعته والسيرفر كان بيرفضه كحقل غريب.
@@ -3263,7 +3263,7 @@ async function route(ctx) {
             const roles = String(S2.unload_papers_notify_roles || 'operations').split(',').map(x => x.trim()).filter(Boolean);
             try {
               const ids = roles.length ? NT.staff(roles) : [];   // أدوار حقيقية + مديري الأقسام (كان ops_mgr ومش دور موجود)
-              _notifyTyped(ids, { title: 'طلب محتاج أوراق تفريغ', body: 'الطلب' + (require('./notifytext').offerLabel(code).has_route ? ' ' + require('./notifytext').offerLabel(code).ar : '') + ' محتاج أوراق من التفريغ. العنوان: ' + (addr || '—') + '. تكلفة الإرسال على مدير الشاحنة.', url: '/staff/#/offers/' + code, tag: 'unloadpapers-' + code }, 'offers');
+              _notifyTyped(ids, { title: 'طلب يحتاج أوراق تفريغ', body: 'الطلب' + (require('./notifytext').offerLabel(code).has_route ? ' ' + require('./notifytext').offerLabel(code).ar : '') + ' محتاج أوراق من التفريغ. العنوان: ' + (addr || '—') + '. تكلفة الإرسال على مدير الشاحنة.', url: '/staff/#/offers/' + code, tag: 'unloadpapers-' + code }, 'offers');
             } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:2986' });}
           } else if (ans) { D.tx(() => D.update('offers', code, { unload_papers: ans, unload_papers_addr: null, unload_papers_cost: null }, u.username)); }   // واتساب + توقيع إلكتروني: لا ورق ولا تكلفة
         }
@@ -3339,9 +3339,9 @@ async function route(ctx) {
         if ('return_leg' in patch) patch.return_leg = jsonText(patch.return_leg, 2000);   // نوع البضاعة + «أخرى»
         if (!Object.keys(patch).length) throw bad('لا يوجد أي تعديل في الطلب');
         // UJ-CLIENT-06 (2026-12-22): آخر ميعاد تسليم — نفس تحقق مسار الإنشاء بالظبط (الشاشتين بيجمعوه)
-        if (patch.deliver_by != null) { const _db = String(patch.deliver_by).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); patch.deliver_by = _db; }
+        if (patch.deliver_by != null) { const _db = String(patch.deliver_by).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); patch.deliver_by = _db; }
         if (!patch.price_reason && (patch.tons != null || patch.unit_price != null)) patch.price_reason = 'تعديل العميل للطلب قبل الموافقة';   // سجل التفاوض: سبب التعديل من العميل نفسه
-        if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.');
+        if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم يجب أن يكونوا مختلفين.');
         if (patch.tons != null && !(Number(patch.tons) > 0)) throw bad('الوزن لازم يكون أكبر من صفر.');
         if (patch.ins_type != null && !['insured', 'uninsured'].includes(String(patch.ins_type))) delete patch.ins_type;
         if (patch.truck_type != null) require('./clienttrucktypes').assertClientTruckType(patch.truck_type, bad);   // CLIENT-TRUCK-TYPES-SERVER-GUARD — التعديل برضه
@@ -3716,7 +3716,7 @@ async function route(ctx) {
         // complaint-photos: نتحقق من الصور ونخزنها قبل ما البلاغ يتسجل — صورة مرفوضة = الطلب كله مرفوض
         const EXP = require('./extras'); const phFiles = [];
         if (b.photos !== undefined && b.photos !== null) {
-          if (!Array.isArray(b.photos)) throw bad('صور الشكوى لازم تكون ليستة');
+          if (!Array.isArray(b.photos)) throw bad('يجب أن تكون صور الشكوى قائمة');
           if (b.photos.length > 3) throw bad('أقصى ٣ صور للشكوى');
           let phTotal = 0;
           for (const it of b.photos) {
@@ -3737,7 +3737,7 @@ async function route(ctx) {
       }
       // ---- العميل يرفع صورة التحويل: تُحفظ على ملفه وتذهب إلى الحسابات لتسجيلها (لا قيد يُعمل تلقائيًا) ----
       if (p[1] === 'payments' && !p[2] && kind === 'client') {
-        if (!x.perms.accounts && !x.perms.owner) throw forbid('رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
+        if (!x.perms.accounts && !x.perms.owner) throw forbid('رفع إيصالات الدفع تحتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
         if (TR.tooMany('pay|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
@@ -3822,7 +3822,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
-        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات يحتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw forbid('العربية دي مش على حسابك — مصروفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
@@ -3840,7 +3840,7 @@ async function route(ctx) {
           try { const _r = D.db.prepare('SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND truck=? AND status IN (?,?) AND substr(date,1,7)=?').get(tk.code, require('./terms').T.OP_AWAIT_APPROVAL, STG.APPROVED, _m); _used = Number(_r && _r.c) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:3527' }); _used = 0; }
           const _left = Math.round((_cap - _used) * 100) / 100;
           if (!Number.isFinite(_amt) || _amt <= 0) throw bad('اكتب مبلغ المصروف');
-          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
+          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو يحتاج سقف أعلى.');
         } else { _capFlag = 'بدون سقف محدد'; }
         const prep = ctx.prepare('expenses', inp, actor2, null, { source: 'تطبيق', allowFields: Object.keys(inp) });   // PORTAL-FAKE-STAFF-ROLE: القايمة الصريحة بتحمي
         const exCode = D.tx(() => {
@@ -3854,7 +3854,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, code: exCode }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'trailer' && (kind === 'supplier' || kind === 'owner')) {   // ربط/فك مقطورة بعد الإنشاء (قرار محمد 2026-12-08)
-        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('ربط المقطورات تحتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw nf('العربية غير موجودة');
@@ -3868,7 +3868,7 @@ async function route(ctx) {
         const plate = String(b.plate || '').trim(); if (!plate) throw bad('اكتب لوحة المقطورة');
         const ID = require('./identity'); const pk2 = ID.plateKey(plate);
         const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === pk2);
-        if (ex && ex.supplier !== party.code) throw bad('المقطورة ' + plate + ' مسجلة لمورد تاني');
+        if (ex && ex.supplier !== party.code) throw bad('المقطورة ' + plate + ' مسجلة لمورد آخر');
         if (ex) { const on = c.R.trucks.find(t => t.trailer === ex.code && t.code !== tk.code); if (on) throw bad('المقطورة ' + plate + ' مربوطة بالقاطرة ' + (on.head_plate || on.code) + '. افكها منها الأول.'); }
         let tcode = ex ? ex.code : null;
         D.tx(() => {
@@ -3882,7 +3882,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, trailer: tcode, created: !ex }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'docs' && (kind === 'supplier' || kind === 'owner')) {   // رفع مستند لعربية من البوابة (2026-12-08)
-        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('رفع مستندات العربيات تحتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mine = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mine) throw nf('العربية غير موجودة');
@@ -3905,7 +3905,7 @@ async function route(ctx) {
         const miss = [['head_plate', 'لوحة الرأس'], ['type', 'نوع المركبة'], ['tons', 'أقصى حمولة'], ['brand', 'الماركة'], ['chassis', 'رقم الشاسيه'], ['license_owner_name', 'اسم المالك في الرخصة']].filter(([k]) => !g(k)).map(x => x[1]);
         if (miss.length) throw bad('لازم تكمل: ' + miss.join('، '));
         const tp = g('trailer_plate'); const hasTr = !!tp || g('has_trailer') === 'yes';
-        if (hasTr && !tp) throw bad('قلت إن فيه مقطورة — اكتب لوحة المقطورة');
+        if (hasTr && !tp) throw bad('قلت إن توجد مقطورة — اكتب لوحة المقطورة');
         if (hasTr && !g('trailer_type')) throw bad('اختار نوع المقطورة');
         // شرط الاسم: الاسم في الرخصة لازم يطابق اسم المالك المسجل، وإلا الطلب يقف «مستني توكيل» لحد ما يرفع التوكيل
         const norm = (v) => String(v || '').replace(/[\s\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
@@ -4572,16 +4572,16 @@ async function route(ctx) {
     }
     if (p[1] === 'statement' && p[2] === 'print' && method === 'GET') {   // UI-288: صفحة طباعة/PDF للكشف
       const xs = context(u); if (!xs) throw noParty();
-      if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       const sp = statement(u, url.searchParams.get('cur'));
       if (!sp) throw forbid('غير مسموح');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
       res.end(statementPrintHtml(sp, xs));
       return true;
     }
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
 
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح');
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب تحتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح');
       // DEF-021 (UI-270): «مفيش تصدير Excel/CSV، طباعة PDF بس» — التصدير على نفس مسار الكشف وبنفس صلاحيته،
       //   بنفس أعمدة الجدول اللي على الشاشة. BOM في الأول عشان العربي يفتح صح في Excel، والتنسيق CSV (Excel بيفتحه مباشرة).
       const _fmt = String((url && url.searchParams.get('format')) || '').toLowerCase();

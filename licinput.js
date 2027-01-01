@@ -153,13 +153,13 @@ async function route(ctx) {
 
   // اعتماد بيانات الرخصة — لمحمد أو صلاحية محددة بس
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'approve') {
-    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('اعتماد بيانات الرخصة للأدمن والتنفيذي بس.');
+    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('اعتماد بيانات الرخصة للأدمن والتنفيذي فقط.');
     const t = rowOf(p[1]);
     if (!t) throw nf('العربية غير موجودة');
     const DG = require('./docsgate');
     const st = DG.stateOf(t.code);
     if (st.status_code === 'no_doc') throw bad('لا صورة رخصة على الشاحنة — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.');
-    if (st.status_code === 'doc_unreadable') throw bad('بيانات الرخصة ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — كمّلها قبل الاعتماد.');
+    if (st.status_code === 'doc_unreadable') throw bad('بيانات الرخصة ناقصة ({}) — كمّلها قبل الاعتماد.'.replace('{}', st.missing_fields.map((f) => f.ar).join('، ')));   // ١ يناير ٢٠٢٧: قالب واحد بمكان متغيّر بدل اللزق (تحويل الفصحى — instinct/msa-0101)
     const now = new Date().toISOString();
     D.db.prepare('UPDATE trucks SET license_approved_by=?, license_approved_at=?, updated_at=?, updated_by=? WHERE code=?').run(u.username, now, now, u.username, t.code);
     D.audit(u.username, 'truck_license_approve', 'trucks', t.code, { type: t.type, gross_kg: t.gross_kg, empty_kg: t.empty_kg, axles: t.axles });

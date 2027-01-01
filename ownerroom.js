@@ -238,7 +238,7 @@ async function route(ctx) {
       const f = D.db.prepare('SELECT * FROM room_folders WHERE id=?').get(parseInt(p[2], 10));
       if (!f) throw nf('المجلد غير موجود');
       const n = D.db.prepare('SELECT count(*) n FROM room_files WHERE folder=?').get(f.id).n;
-      if (n) throw bad('المجلد فيه ' + n + ' ملف. انقلهم أو امسحهم الأول');
+      if (n) throw bad('المجلد يحتوي على ' + n + ' ملف. انقلهم أو امسحهم الأول');
       D.db.prepare('DELETE FROM room_folders WHERE id=?').run(f.id);
       log(u, 'room_folder_delete', f.name, 'حذف مجلد');
       return send(res, 200, { ok: true }), true;
@@ -276,7 +276,7 @@ async function route(ctx) {
     }
 
     if (method === 'POST' && p[1] === 'grant') {
-      if (!A.owner) throw forbid('المنح للمالك بس');
+      if (!A.owner) throw forbid('المنح للمالك فقط');
       const b = (await readBody(req)) || {};
       const target = uname({ username: b.username });
       if (!target) throw bad('اسم المستخدم مطلوب');
@@ -290,7 +290,7 @@ async function route(ctx) {
     }
 
     if (method === 'DELETE' && p[1] === 'grant' && p[2]) {
-      if (!A.owner) throw forbid('السحب للمالك بس');
+      if (!A.owner) throw forbid('السحب للمالك فقط');
       const target = uname({ username: decodeURIComponent(p[2]) });
       D.db.prepare('DELETE FROM room_grants WHERE username=?').run(target);
       log(u, 'room_grant_revoke', target, 'سحب دخول غرفتي');

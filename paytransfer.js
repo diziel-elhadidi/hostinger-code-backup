@@ -243,7 +243,7 @@ function confirm(u, id, b, bad, nf, forbid) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('هذا التحويل تم البت فيه بالفعل (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البتّ فيه بالفعل (' + r.status + ')');
   const info = opInfo(r.operation);
   if (!info) throw nf('الطلب غير موجود');
   const diff = r2(r.amount - info.due);
@@ -283,7 +283,7 @@ function reject(u, id, b, bad, nf) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('هذا التحويل تم البت فيه بالفعل (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البتّ فيه بالفعل (' + r.status + ')');
   const why = String(b.reason || '').trim().slice(0, 300);
   if (why.length < 5) throw bad('اكتب سبب الرفض (5 أحرف على الأقل) — يُسجَّل باسمك ويُرسل إلى العميل');
   const now = D.now();
@@ -373,7 +373,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
 
   if (client) {
     if (u.role !== 'portal' || !isClientParty(u)) throw forbid('قناة التحويل لحسابات العملاء');
-    if (!clientPermsOk(u)) throw forbid('رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
+    if (!clientPermsOk(u)) throw forbid('رفع إيصالات الدفع تحتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
     if (method === 'GET' && p[2] === 'info') {
       const info = opInfo(q.get('operation'));
       if (!info) throw nf('الطلب غير موجود');
@@ -403,7 +403,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     throw nf();
   }
 
-  if (!SEE_ROLES.includes(u.role)) throw forbid('تحويلات العملاء للحسابات والعمليات بس');
+  if (!SEE_ROLES.includes(u.role)) throw forbid('تحويلات العملاء للحسابات والعمليات فقط');
   if (method === 'GET' && p[1] === 'transfers' && p[2] === 'receipt') return receipt(res, p[3] || p[2], url, nf), true;
   if (method === 'GET' && p[1] === 'transfers') return send(res, 200, { enabled: enabled(), rows: queue(q.get('status') || PENDING) }), true;
   if (method === 'GET' && p[1] === 'transfer-info') {
@@ -412,12 +412,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     return send(res, 200, Object.assign({}, info, { enabled: enabled(), ref: nextRef(info.operation), accounts: accounts(true), state: stateOf(info.operation) })), true;
   }
   if (p[1] === 'transfer-accounts') {
-    if (!ACC_ROLES.includes(u.role)) throw forbid('بيانات حسابات الشركة للحسابات والإدارة بس');
+    if (!ACC_ROLES.includes(u.role)) throw forbid('بيانات حسابات الشركة للحسابات والإدارة فقط');
     if (method === 'GET') return send(res, 200, { enabled: enabled(), accounts: accounts(true) }), true;
     if (method === 'POST') { const b = await readBody(req); return send(res, 200, { enabled: enabled(), accounts: saveAccount(u, b, bad) }), true; }
   }
   if (p[1] === 'transfer-flag' && method === 'POST') {
-    if (u.role !== 'admin') throw forbid('فتح أو قفل القناة لمدير النظام بس');
+    if (u.role !== 'admin') throw forbid('فتح أو قفل القناة لمدير النظام فقط');
     const b = await readBody(req);
     return send(res, 200, { enabled: setEnabled(u, b.enabled === true) }), true;
   }
@@ -434,7 +434,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (method === 'POST' && p[1] === 'transfers' && p[3] === 'confirm-approve') {   // 2026-12-17 (بند 464): المالك يأكّد، والقيد بيتكتب بالمسار العادي بعدها
     const MR = require('./moneyroles'); const SC = require('./scope');
-    if (!(MR.APPROVE.includes(u.role) || (SC.moneyBoss && SC.moneyBoss(u)))) throw forbid('تأكيد المالك للحسابات المالية بس');
+    if (!(MR.APPROVE.includes(u.role) || (SC.moneyBoss && SC.moneyBoss(u)))) throw forbid('تأكيد المالك للحسابات المالية فقط');
     const b2 = await readBody(req); const id2 = Number(p[2]); if (!id2) throw bad('حدد التحويل');
     const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: MR.APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const res2 = gate.confirm({ entity: 'client_transfers', entityId: id2, user: u.username, role: u.role, note: b2 && b2.note });
@@ -443,12 +443,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     return send(res, 200, { ok: true, confirmed: true }), true;
   }
   if (method === 'POST' && p[1] === 'transfers' && p[3] === 'confirm') {
-    if (!ACC_ROLES.includes(u.role)) throw forbid('تأكيد التحويلات للحسابات بس');
+    if (!ACC_ROLES.includes(u.role)) throw forbid('تأكيد التحويلات للحسابات فقط');
     const b = await readBody(req);
     return send(res, 200, confirm(u, p[2], b, bad, nf, forbid)), true;
   }
   if (method === 'POST' && p[1] === 'transfers' && p[3] === 'reject') {
-    if (!ACC_ROLES.includes(u.role)) throw forbid('رفض التحويلات للحسابات بس');
+    if (!ACC_ROLES.includes(u.role)) throw forbid('رفض التحويلات للحسابات فقط');
     const b = await readBody(req);
     return send(res, 200, reject(u, p[2], b, bad, nf)), true;
   }

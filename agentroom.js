@@ -112,7 +112,7 @@ function rowOf(c, a, Q, money) {
 async function route(ctx) {
   const { res, p, method, u, send, forbid, nf } = ctx;
   if (p[0] !== 'agent-room') return false;
-  if (method !== 'GET') throw forbid('غرفة الوكلاء للقراءة بس');
+  if (method !== 'GET') throw forbid('غرفة الوكلاء للقراءة فقط');
   if (!canSee(u)) throw forbid('غرفة الوكلاء للإدارة والحسابات');
   const money = moneySee(u);
   const c = K.computeAll();

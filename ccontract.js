@@ -25,7 +25,7 @@ function contractNo(c) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'client-contracts') return false;
-  if (!u || !READ_ROLES.includes(String(u.role))) throw forbid('شاشة تسعير العقود للعمليات والمبيعات والإدارة بس');
+  if (!u || !READ_ROLES.includes(String(u.role))) throw forbid('شاشة تسعير العقود للعمليات والمبيعات والإدارة فقط');
 
   if (method === 'GET' && !p[1]) {
     const all = rowsOf(null);
@@ -41,7 +41,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
 
   if (method === 'POST' && p[1] && p[2] === 'price') {
-    if (!PRICE_ROLES.includes(String(u.role))) throw forbid('تسعير العقود للعمليات والإدارة بس');
+    if (!PRICE_ROLES.includes(String(u.role))) throw forbid('تسعير العقود للعمليات والإدارة فقط');
     const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(+p[1]);
     if (!c) throw nf('العقد غير موجود');
     if (c.status === 'مرفوض') throw bad('العقد مرفوض — لن يُسعّر.');
@@ -55,7 +55,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const note = clip(b.note, 300) || null;
     const opsTerms = clip(b.ops_terms, 600) || null;
     const validUntil = /^\d{4}-\d{2}-\d{2}$/.test(String(b.valid_until || '')) ? String(b.valid_until) : null;
-    if (validUntil && validUntil < D.now().slice(0, 10)) throw bad('تاريخ صلاحية العرض لازم يكون النهاردة أو بعده');
+    if (validUntil && validUntil < D.now().slice(0, 10)) throw bad('تاريخ صلاحية العرض يجب أن يكون النهاردة أو بعده');
     // 2026-12-07 (محمد): سطر التأمين في التسعير — مؤمن: القيمة المعلنة × النسبة، غير مؤمن: مسؤولية محدودة بالسقف
     const insType = String(c.ins_type || 'uninsured');
     const cargoValue = Number(c.cargo_value) > 0 ? Number(c.cargo_value) : 0;
@@ -78,7 +78,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
 
   if (method === 'POST' && p[1] && p[2] === 'reject') {
-    if (!PRICE_ROLES.includes(String(u.role))) throw forbid('رفض العقود للعمليات والإدارة بس');
+    if (!PRICE_ROLES.includes(String(u.role))) throw forbid('رفض العقود للعمليات والإدارة فقط');
     const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(+p[1]);
     if (!c) throw nf('العقد غير موجود');
     const b = await readBody(req);

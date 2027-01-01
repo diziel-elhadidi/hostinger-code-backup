@@ -54,7 +54,7 @@ const FEATURES = [
 
   // ---------- المالك / المورد ----------
   F('supplier', 'truck-docs', 'تسجيل الشاحنة ومستنداتها', 'Registering the truck and its documents',
-    'تضيف بيانات الشاحنة والمقطورة وتراخيصها، والمستندات المطلوبة حسب نوع المركبة لازم تكون مرفوعة قبل الاعتماد.',
+    'تضيف بيانات الشاحنة والمقطورة وتراخيصها، والمستندات المطلوبة حسب نوع المركبة يجب أن تكون مرفوعة قبل الاعتماد.',
     'You add the truck and trailer details and their licences, and the documents required for the vehicle type must be uploaded before approval.',
     [['لوحة الشاحنة ونوعها وحمولتها', 'Plate, type and capacity'], ['مستندات حسب نوع المركبة', 'Documents by vehicle type'], ['تنبيه قبل انتهاء الترخيص والتأمين', 'An alert before the licence or insurance expires']], '/supplier/#/trucks'),
   F('supplier', 'quote-request', 'استلام طلبات الأسعار', 'Receiving quote requests',

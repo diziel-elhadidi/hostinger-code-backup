@@ -51,7 +51,7 @@ function assign(body, u) {
   const userId = Number(body && body.user_id), party = clip(body && body.party, 40), role = clip(body && body.role, 20);
   if (!userId) throw err('user_id مطلوب');
   if (!party) throw err('كود الطرف مطلوب');
-  if (!ROLES[role]) throw err('الدور لازم يكون supplier أو merchant');
+  if (!ROLES[role]) throw err('الدور يجب أن يكون supplier أو merchant');
   if (!userRow(userId)) throw nf('حساب غير موجود: ' + userId);
   if (!D.db.prepare('SELECT 1 AS x FROM parties WHERE code=?').get(party)) throw nf('طرف غير موجود: ' + party);
   const cur = D.db.prepare('SELECT * FROM account_role_links WHERE user_id=? AND party=? AND role=?').get(userId, party, role);
@@ -65,7 +65,7 @@ function remove(body, u) {
   if (!u || !STAFF.includes(u.role)) throw forbid('إدارة أدوار الحساب للإدارة أو مسؤول البيانات');
   const userId = Number(body && body.user_id), party = clip(body && body.party, 40), role = clip(body && body.role, 20);
   if (!userId) throw err('user_id مطلوب');
-  if (!ROLES[role]) throw err('الدور لازم يكون supplier أو merchant');
+  if (!ROLES[role]) throw err('الدور يجب أن يكون supplier أو merchant');
   const cur = D.db.prepare('SELECT * FROM account_role_links WHERE user_id=? AND party=? AND role=?').get(userId, party, role);
   if (!cur) throw nf('الحساب مش حامل الدور ده على الطرف ده');
   if (linksOf(userId).length <= 1) throw err('ممنوع: ده آخر دور للحساب — الحساب لازم يفضل له دور واحد على الأقل');
@@ -79,7 +79,7 @@ function allows(userId, perm) { return permsOfUser(userId).includes(perm); }
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'roles') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[2] === 'check') {
     const q = ctx.url && ctx.url.searchParams;
     const userId = Number(q && q.get('user')), perm = clip(q && q.get('perm'), 30);

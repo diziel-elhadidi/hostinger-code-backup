@@ -13,7 +13,7 @@
 const LABELS = {
   verdict: {
     OK: { ar: 'مطابق', en: 'Match' },
-    NEEDS_APPROVAL: { ar: 'محتاج موافقة', en: 'Needs approval' },
+    NEEDS_APPROVAL: { ar: 'يحتاج موافقة', en: 'Needs approval' },
     BLOCKED: { ar: 'مرفوض', en: 'Blocked' },
   },
   reasons: {

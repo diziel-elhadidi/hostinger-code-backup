@@ -70,7 +70,7 @@ function route(ctx) {
         audit('credit_external_cover', 'external_covers', String(r.id), { offer: r.offer, kind: r.kind, amount: r.amount });
         return send(res, 200, { ok: true, id: r.id, offer: r.offer, kind: r.kind }), true;
       }
-      if (action !== 'open') return send(res, 400, { ok: false, code: 'BAD_ACTION', message: 'action لازم تكون open/cancel/extend/cover.' }), true;
+      if (action !== 'open') return send(res, 400, { ok: false, code: 'BAD_ACTION', message: 'action يجب أن تكون open/cancel/extend/cover.' }), true;
       const r = CA.open(db.db, { role: role, offer: b.offer, client: b.client, currency: b.currency, client_days: b.client_days, credit_amount: b.credit_amount, note: b.note, parts: b.parts, by: by, at: at }, { managers: MANAGERS });
       audit('credit_approval_open', 'credit_approvals', String(r.id), { offer: r.offer, client_days: r.client_days, credit_amount: r.credit_amount });
       return send(res, 200, { ok: true, id: r.id, offer: r.offer, due: CA.dueDateOf(r), version: r.version }), true;

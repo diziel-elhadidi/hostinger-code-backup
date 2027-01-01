@@ -49,8 +49,8 @@ function setProvider({ code, pct, amount, party, user, ip }) {
   const p = pct == null || String(pct).trim() === '' ? null : Number(pct);
   const a = amount == null || String(amount).trim() === '' ? null : Number(amount);
   if (p == null && a == null) throw err(400, 'حدد نسبة (pct) أو مبلغ (amount) لمزود الخدمة');
-  if (p != null && (!(p > 0) || p > 100)) throw err(400, 'نسبة مزود الخدمة لازم تكون أكبر من صفر وأقل من ١٠٠');
-  if (a != null && !(a > 0)) throw err(400, 'مبلغ مزود الخدمة لازم يكون أكبر من صفر');
+  if (p != null && (!(p > 0) || p > 100)) throw err(400, 'نسبة مزود الخدمة يجب أن تكون أكبر من صفر وأقل من ١٠٠');
+  if (a != null && !(a > 0)) throw err(400, 'مبلغ مزود الخدمة يجب أن يكون أكبر من صفر');
   D.db.prepare('UPDATE operations SET provider_pct=?, provider_amt=?, provider_party=? WHERE code=?').run(p, a, String(party || '').trim() || null, o.code);
   try { AL.log({ surface: 'api', role: user && user.role, ip: ip || '-', action: 'provider_share', entity: 'operations', entity_id: o.code, before: null, after: { pct: p, amount: a, party: party || null }, detail: 'نصيب مزود الخدمة', username: user && user.username }); } catch (e) {}
   try { D.audit(user && user.username, 'provider_share', 'operations', o.code, { pct: p, amount: a, party: party || null }); } catch (e) {}

@@ -29,7 +29,7 @@ const MODE_AR = { electronic: 'إلكتروني من التطبيق (الأسا�
 // بطلب مسجّل من العميل (جدول custody_paper_requests). الرفض على السيرفر مش على الشاشة.
 const DECISION = {
   no: 7, at: '2026-12-28', by: 'محمد',
-  text: 'إلكتروني في التطبيق هو الأساس، والورقي متاح بس لما العميل يطلبه.',
+  text: 'إلكتروني في التطبيق هو الأساس، والورقي متاح فقط لما العميل يطلبه.',
   source: 'قرار محمد ٢٨ ديسمبر ٢٠٢٦ (عبر main)',
 };
 const SIGNER_AR = { client: 'العميل نفسه', delegate: 'المفوَّض بالنيابة', either: 'العميل أو المفوَّض' };
@@ -341,15 +341,15 @@ function recordClientAck(op, o) {
   const preq = mode === 'paper' ? paperRequest(code) : null;
   if (mode === 'paper' && !preq) throw err('الإقرار الإلكتروني من التطبيق هو الأساس — الورقي بس لما العميل يطلبه. مفيش طلب ورقي مسجّل على النقلة دي.');
   const kind = o.signer_kind === 'delegate' ? 'delegate' : 'client';
-  if (kind === 'client' && !['client', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من المفوَّض بالنيابة بس.');
-  if (kind === 'delegate' && !['delegate', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من العميل نفسه بس.');
+  if (kind === 'client' && !['client', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من المفوَّض بالنيابة فقط.');
+  if (kind === 'delegate' && !['delegate', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من العميل نفسه فقط.');
   const name = String(o.signer_name || '').trim();
   if (!name) throw err('اكتب اسم اللي بيقر (العميل أو المفوَّض).');
   const role = String(o.signer_role || '').trim() || (kind === 'delegate' ? '' : 'العميل');
   if (kind === 'delegate' && !role) throw err('اكتب صفة المفوَّض (مدير / محاسب / مندوب…).');
   const docNo = String(o.doc_no || '').trim();
   const att = o.attachment_id != null && +o.attachment_id > 0 ? +o.attachment_id : null;
-  if (mode === 'paper' && !docNo && !att) throw err('الإقرار الورقي لازم معاه رقم المستند الموقّع أو صورة مرفقة.');
+  if (mode === 'paper' && !docNo && !att) throw err('الإقرار الورقي يجب أن يحمل رقم المستند الموقّع أو صورة مرفقة.');
   const rows = custodyRows(code);
   if (!rows.length) throw err('مفيش سجل عهدة ساري على النقلة دي — سجّل العهدة الأول.');
   const arr = arrival(code);
@@ -510,7 +510,7 @@ function isStaff(u) { return !!u && ['admin', 'executive', 'operations', 'ops_mg
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] === 'operations' && p[1] && p[2] === 'custody-state' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     const canSee = isStaff(u) || (M_canView(u));
     if (!canSee) throw forbid('غير مسموح');
     return send(res, 200, summary(decodeURIComponent(p[1]))), true;
@@ -518,7 +518,7 @@ async function route(ctx) {
   if (p[0] === 'custody' && p[1] && p[2] === 'paper-request' && method === 'POST') {
     // ٢٠٢٨-١٢-٢٨: الورقي بطلب العميل — العميل صاحب النقلة يطلبه من التطبيق، أو الستاف
     // يسجّل الطلب بعد ما العميل يطلبه (ويسمّي مين طلبه). الورقي نفسه بيتسجل من مسار الستاف تحت.
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     const code = decodeURIComponent(p[1]);
     const b = (await readBody(req, 4000)) || {};
     const staff = isStaff(u);

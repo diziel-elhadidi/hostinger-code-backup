@@ -175,7 +175,7 @@ fetch('/api/public/track/' + encodeURIComponent(${JSON.stringify(token)}), { hea
      ['آخر تحديث للموقع', d.last_position ? d.last_position.minutes_ago + ' دقيقة' : 'لسه ما وصلش']];
    c.className = '';
    c.innerHTML = rows.map(([k, v]) => '<div class="row"><span>' + k + '</span><b>' + (v || '—') + '</b></div>').join('');
- }).catch(() => { const c = document.getElementById('c'); c.className = 'err'; c.textContent = 'تعذّر التحميل، جرّب تاني'; });
+ }).catch(() => { const c = document.getElementById('c'); c.className = 'err'; c.textContent = 'تعذّر التحميل، حاول مرة أخرى'; });
 </script></body></html>`;
 }
 

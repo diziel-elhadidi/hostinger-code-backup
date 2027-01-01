@@ -86,7 +86,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, ctx }) {
   }
   if (method === 'POST' && p[1] === 'accept') {
     const b = (await readBody(req)) || {};
-    if (b.accepted !== true) throw bad('لازم توافق على شروط الدفع الأول');
+    if (b.accepted !== true) throw bad('يجب الموافقة على شروط الدفع أولًا');
     const v = String(b.version || '').trim() || currentVersion();
     if (v !== currentVersion()) throw bad('نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه');
     const st = record(u, v, { ip: (ctx && ctx.ip) || '', ua: String((req && req.headers && req.headers['user-agent']) || '') });

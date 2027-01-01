@@ -52,7 +52,7 @@ function dates(b, bad) {
   if (b && b.issued_at && !issued) throw bad('تاريخ الإصدار غير صحيح — استخدم التاريخ بالشكل سنة-شهر-يوم.');
   if (b && b.expires_at && !expires) throw bad('تاريخ الانتهاء غير صحيح — استخدم التاريخ بالشكل سنة-شهر-يوم.');
   if (issued && issued > today()) throw bad('تاريخ الإصدار مش ممكن يكون في المستقبل.');
-  if (issued && expires && expires <= issued) throw bad('تاريخ الانتهاء لازم يكون بعد تاريخ الإصدار.');
+  if (issued && expires && expires <= issued) throw bad('تاريخ الانتهاء يجب أن يكون بعد تاريخ الإصدار.');
   return { issued_at: issued, expires_at: expires };
 }
 

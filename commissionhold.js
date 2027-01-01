@@ -69,7 +69,7 @@ function reserve(opCode, amount, user, ref) {
   const r = row(code);
   if (!r) throw err('مفيش حجز عمولة مفتوح على النقلة ' + code, 400, 'NO_HOLD');
   const amt = r2(N(amount));
-  if (!(amt > 0)) throw err('مبلغ التحصيل لازم يكون أكبر من صفر', 400, 'BAD_AMOUNT');
+  if (!(amt > 0)) throw err('مبلغ التحصيل يجب أن يكون أكبر من صفر', 400, 'BAD_AMOUNT');
   const due = N(r.due), res = N(r.reserved), rel = N(r.released);
   const need = Math.max(0, r2(due - rel - res));
   const take = Math.min(amt, need);

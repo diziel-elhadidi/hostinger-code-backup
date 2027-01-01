@@ -182,7 +182,7 @@ async function route(ctx) {
   }
 
   if (method === 'GET' && part === 'collection') {
-    if (!x.staff && x.kind !== 'client') throw forbid('عجز التحصيل للعملاء والستاف بس');
+    if (!x.staff && x.kind !== 'client') throw forbid('عجز التحصيل للعملاء والموظفين فقط');
     return send(res, 200, collection(u, x.party)), true;
   }
   if (method === 'GET' && part === 'cargo') return send(res, 200, cargo(u, x.party)), true;
@@ -207,7 +207,7 @@ async function route(ctx) {
   }
   // ---- تحديث شكوى (الحالة/الحل) ----
   if (part === 'complaints' && p[2] && method === 'POST') {
-    if (!x.staff) throw forbid('تحديث الشكاوي للستاف بس');
+    if (!x.staff) throw forbid('تحديث الشكاوى للموظفين فقط');
     const r = D.getRow('incidents', p[2]); if (!r) throw nf('الشكوى غير موجودة');
     if (!COMPLAINT_TYPES.includes(r.type)) throw bad('هذا السجل ليس شكوى — عدّله من شاشة النزاعات والحوادث');
     const b = await readBody(req); const patch = {};
@@ -240,7 +240,7 @@ async function route(ctx) {
   }
   // ---- رد/حالة اقتراح ----
   if (part === 'suggestions' && p[2] && method === 'POST') {
-    if (!x.staff) throw forbid('مراجعة الاقتراحات للستاف بس');
+    if (!x.staff) throw forbid('مراجعة الاقتراحات للموظفين فقط');
     const r = D.db.prepare('SELECT * FROM suggestions WHERE code=?').get(p[2]); if (!r) throw nf('الاقتراح غير موجود');
     const b = await readBody(req); const patch = {};
     if (b.status) {

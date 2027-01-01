@@ -110,7 +110,7 @@ function create(partyCode, u, b) {
     trips: l && l.trips != null && l.trips !== '' && isFinite(+l.trips) ? +l.trips : null,
   }));
   const missing = clean.find((l) => !l.from || !l.to);
-  if (missing) throw bad('خط السير رقم ' + missing.seq + ' ناقص — لازم من وإلى.');
+  if (missing) throw bad('خط السير رقم ' + missing.seq + ' ناقص — يجب إدخال «من» و«إلى».');
   const title = String(body.title || '').trim().slice(0, 160) || (clean[0].from + ' ← ' + clean[0].to);
   const deadline = /^\d{4}-\d{2}-\d{2}$/.test(String(body.deadline || '')) ? String(body.deadline) : null;
   const tcode = newCode();

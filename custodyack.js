@@ -39,8 +39,8 @@ function ackTextInfo() { return { version: ACK_TEXT_VERSION, text: ACK_TEXT, has
 // بيتحقق إن اللي جاي من الشاشة هو نفس النسخة اللي عندنا — وإلا يرفض قبل أي كتابة
 function checkAckText({ version, hash }) {
   const v = String(version || '').trim(); const h = String(hash || '').trim().toLowerCase();
-  if (!v || !h) throw err(400, 'الإقرار لازم يتسجل من شاشة النص (نسخة النص + بصمتها).');
-  if (v !== ACK_TEXT_VERSION) throw err(409, 'نسخة نص الإقرار اتغيّرت. افتح الشاشة تاني واقرأ النص الحالي.');
+  if (!v || !h) throw err(400, 'الإقرار يجب أن يتسجل من شاشة النص (نسخة النص + بصمتها).');
+  if (v !== ACK_TEXT_VERSION) throw err(409, 'نسخة نص الإقرار اتغيّرت. افتح الشاشة آخر واقرأ النص الحالي.');
   if (h !== ackTextHash()) throw err(409, 'بصمة النص اللي اتعرض مش مطابقة للنص المعتمد.');
   return { version: ACK_TEXT_VERSION, hash: ackTextHash() };
 }
@@ -74,7 +74,7 @@ function answer({ op, id, accept, user, note, ip }) {
   const list = delegations(o);
   const rec = list.find((x) => x && String(x.id) === String(id || ''));
   if (!rec) throw err(404, 'التفويض غير موجود');
-  if (!rec.delegate_user || String(rec.delegate_user) !== String((user && user.username) || '')) throw err(403, 'الرد على التفويض من حق المفوَّض نفسه بس');
+  if (!rec.delegate_user || String(rec.delegate_user) !== String((user && user.username) || '')) throw err(403, 'الرد على التفويض من حق المفوَّض نفسه فقط');
   if (rec.status !== 'pending') throw err(409, 'التفويض ده اترد عليه بالفعل (' + rec.status + ').');
   rec.status = accept ? 'accepted' : 'rejected';
   if (accept) rec.accepted_at = now(); else { rec.rejected_at = now(); rec.reject_note = String(note || '').trim().slice(0, 300) || null; }
@@ -110,7 +110,7 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
   const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
   const sd = String(side || '');
   if (sd !== 'client' && sd !== 'driver') throw err(400, 'حدد الطرف: client أو driver');
-  if (sd === 'client') { if (!clientOwns(user, o)) throw err(403, 'التفويض من حق العميل صاحب النقلة بس'); }
+  if (sd === 'client') { if (!clientOwns(user, o)) throw err(403, 'التفويض من حق العميل صاحب النقلة فقط'); }
   else { const dc = driverCodeOf(user); if (!dc || String(o.driver || '') !== dc) throw err(403, 'التفويض من حق سواق النقلة بس'); }
   const nm = String(name || '').trim();
   if (nm.length < 3) throw err(400, 'اكتب اسم المفوَّض (٣ حروف على الأقل)');
@@ -120,8 +120,8 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
   if (dn) {
     const row = D.db.prepare('SELECT id, username, name, role, active FROM users WHERE username=? OR phone=? LIMIT 1').get(dn, dn);
     if (!row || !row.active) throw err(400, 'مفيش حساب بالموبايل/اسم المستخدم ده');
-    if (sd === 'client' && OPS_FIN_ROLES.indexOf(String(row.role || '')) < 0) throw err(400, 'تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية');
-    if (sd === 'driver' && String(row.role || '') !== 'driver') throw err(400, 'تفويض السواق لازم يكون لسواق تاني مسجّل');
+    if (sd === 'client' && OPS_FIN_ROLES.indexOf(String(row.role || '')) < 0) throw err(400, 'تفويض العميل يجب أن يكون لحد من إدارة التشغيل أو المالية');
+    if (sd === 'driver' && String(row.role || '') !== 'driver') throw err(400, 'تفويض السائق يجب أن يكون لسواق آخر مسجّل');
     du = row.username; dur = row.role;
   }
   const list = delegations(o);

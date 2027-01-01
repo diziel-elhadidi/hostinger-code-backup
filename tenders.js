@@ -188,7 +188,7 @@ function submit(t, b, u, bad) {
   if (!items(t.code).length) throw bad('مفيش بنود تسعير — التقديم من غير تسعير مرفوض');
   const by = clip(b.by, 120) || who(u);
   const at = clip(b.at, 10) || today();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) throw bad('تاريخ التقديم لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) throw bad('تاريخ التقديم يجب أن يكون YYYY-MM-DD');
   if (t.deadline && at > String(t.deadline).slice(0, 10)) throw bad('تاريخ التقديم بعد آخر ميعاد (' + String(t.deadline).slice(0, 10) + ') — سجّل التقديم المتأخر كملاحظة مش كتقديم');
   const method = clip(b.method, 60) || null;
   D.db.prepare('UPDATE tenders SET status=?, submitted_by=?, submitted_at=?, submission_ref=?, submission_method=?, updated_at=? WHERE code=?')
@@ -246,7 +246,7 @@ function nextContractCode() {
   return pre + String(n + 1).padStart(4, '0');
 }
 function convert(t, b, u, bad) {
-  if (String(t.status) !== 'فايزة') throw bad('التحويل لعقد وطلبات بعد الفوز بس (الحالة الحالية: ' + t.status + ')');
+  if (String(t.status) !== 'فايزة') throw bad('التحويل لعقد وطلبات بعد الفوز فقط (الحالة الحالية: ' + t.status + ')');
   if (t.contract) { const oc = D.db.prepare('SELECT * FROM open_contracts WHERE code=?').get(t.contract); return { ok: true, already: true, contract: t.contract, contract_row: oc || null }; }
   if (!t.issuer_party) throw bad('اربط الجهة بعميل مسجّل الأول (حقل «الجهة كعميل مسجّل») — العقد والطلبات بتتفتح على العميل');
   const cl = D.db.prepare('SELECT code,name,type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(t.issuer_party);
@@ -331,7 +331,7 @@ async function route(ctx) {
   if (!p || p[0] !== 'tenders') return false;
   const sub = p[1] ? String(p[1]) : '';
   if (!sub) return false;                       // /api/tenders نفسها = الكيان العام (إنشاء/قراءة القايمة)
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('المناقصات مش من صلاحيتك');
   // EX-115: تقديمات الموردين (عرض المقارنة · إرساء · رفض · دعوة) — الصلاحية اتفحصت فوق خلاص
   if (await require('./tenderbids').route(ctx)) return true;

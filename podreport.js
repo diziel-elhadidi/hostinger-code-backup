@@ -291,7 +291,7 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || !p[0]) return false;
   if (p[0] === 'operations' && p[1] && p[2] === 'pod' ) {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('تقرير إثبات التسليم للتشغيل والحسابات');
     const code = decodeURIComponent(p[1]);
     if (method === 'GET') { const prev = existingFor(code); send(ctx.res, 200, { ready: build(code), report: prev ? view(prev) : null }); return true; }
@@ -299,7 +299,7 @@ async function route(ctx) {
     return false;
   }
   if (p[0] === 'pod-reports' && p[1]) {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     // 2687 CLIENT-STAGES-SCREEN-READ: العميل يقرا تقرير تسليم **نقلته هو** بس (قراءة، مش إصدار).
     // الملكية بتتحقق من عمود `operations.client` — مش من باراميتر في الطلب.
     if (!STAFF.includes(u.role)) {

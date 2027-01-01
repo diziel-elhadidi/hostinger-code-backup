@@ -309,8 +309,8 @@ async function portalRoutes(ctx) {
 // ---------- حساب العربية (مالك / وكيل) ----------
 async function carRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
-  const s = carSide(u); if (!s) throw forbid('حساب العربية للمالك والوكيل بس');
-  if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب العربية للمالك والوكيل بس');
+  const s = carSide(u); if (!s) throw forbid('حساب العربية للمالك والوكيل فقط');
+  if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب العربية للمالك والوكيل فقط');
   const q = url.searchParams; const from = q.get('from') || null, to = q.get('to') || null, truck = q.get('truck') || null;
   // UJ-AGENT-10: فلتر مستقل لكل مجموعة — own (عربياتي) / managed (عربيات الغير)
   const group = ['own', 'managed'].includes(String(q.get('group') || '')) ? String(q.get('group')) : null;
@@ -344,7 +344,7 @@ const REP_STATUS = ['غير مدفوع', 'مدفوع جزئياً', 'مدفوع'
 const r2v = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 async function repairRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, nf, forbid } = ctx;
-  const s = carSide(u); if (!s || (s.side === 'owner' && !myOwner(u))) throw forbid('دفعات الإصلاح للمالك والوكيل بس');
+  const s = carSide(u); if (!s || (s.side === 'owner' && !myOwner(u))) throw forbid('دفعات الإصلاح للمالك والوكيل فقط');
   const c = K.computeAll();
   const plateOf = (code) => { const t = c.maps.trk.get(code) || D.getRow('trucks', code) || {}; return t.head_plate || ''; };
   const mine = new Set(CA.trucksOf(s.side, s.code).map(t => t.code));

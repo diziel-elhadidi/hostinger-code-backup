@@ -90,9 +90,9 @@ function cleanUrl(platform, raw, bad) {
   if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
   let u;
   try { u = new URL(s); } catch (e) { throw bad('الرابط غير صحيح'); }
-  if (u.protocol !== 'https:') throw bad('لازم رابط https');
+  if (u.protocol !== 'https:') throw bad('يجب أن يكون الرابط https');
   if (u.username || u.password) throw bad('الرابط غير صحيح');
-  if (cfg.hosts && !hostOk(u.hostname, cfg.hosts)) throw bad('الرابط لازم يكون من ' + cfg.label);
+  if (cfg.hosts && !hostOk(u.hostname, cfg.hosts)) throw bad('يجب أن يكون الرابط من ' + cfg.label);
   if (!u.hostname.includes('.') || net.isIP(u.hostname)) throw bad('الرابط غير صحيح');
   u.hash = '';
   return u.toString();
@@ -188,7 +188,7 @@ function publicLinks(key) {
 
 async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'social') return false;
-  if (!u) throw forbid('لازم تسجيل دخول');
+  if (!u) throw forbid('يجب تسجيل الدخول');
   const key = userKey(u);
   if (!key) throw forbid('حساب غير صالح');
 

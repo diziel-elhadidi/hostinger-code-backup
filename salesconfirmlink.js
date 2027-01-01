@@ -140,7 +140,7 @@ function createQuoteConfirmLink(deps) {
       + '<input id="ph" inputmode="tel" placeholder="01xxxxxxxxx" style="width:100%;padding:12px;border:1px solid #ccd4d8;border-radius:10px;font-size:16px">'
       + '<button id="ok" style="width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;background:#1f6f8b;color:#fff;font-size:16px">أوافق على العرض</button>'
       + '<p id="msg" style="color:#b3261e;margin:12px 0 0;min-height:20px"></p>'
-      + '<script>document.getElementById("ok").onclick=function(){var ph=document.getElementById("ph").value;var m=document.getElementById("msg");m.textContent="";fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:ph,accept:true})}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});}).then(function(x){if(x.s===200){location.reload();}else{m.textContent=x.j.error||"حصلت مشكلة";}}).catch(function(){m.textContent="مشكلة في الاتصال، جرّب تاني";});};</script>'
+      + '<script>document.getElementById("ok").onclick=function(){var ph=document.getElementById("ph").value;var m=document.getElementById("msg");m.textContent="";fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:ph,accept:true})}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});}).then(function(x){if(x.s===200){location.reload();}else{m.textContent=x.j.error||"حصلت مشكلة";}}).catch(function(){m.textContent="مشكلة في الاتصال، حاول مرة أخرى";});};</script>'
       + '</div></body></html>';
   }
 

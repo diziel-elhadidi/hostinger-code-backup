@@ -291,7 +291,7 @@ async function route(ctx) {
     if (!buf || buf.length < 1200) return send(res, 400, { error: 'التسجيل قصير جداً. اضغط وتحدّث مرة أخرى.' }), true;
     const t0 = Date.now();
     let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام غير متاحة الآن. حاول مرة أخرى.' }), true; }
-    if (st.err === 'empty') return send(res, 422, { error: 'مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.' }), true;
+    if (st.err === 'empty') return send(res, 422, { error: 'لم أسمع كلامًا واضحًا. حاول التسجيل مرة أخرى في مكان أهدأ.' }), true;
     if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'تعذّر تحويل التسجيل إلى نص الآن. جرّب مرة أخرى.' }), true; }
     const sttMs = Date.now() - t0;
     let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد غير متاحة الآن. حاول مرة أخرى.' }), true; }
@@ -305,7 +305,7 @@ async function route(ctx) {
     if (overDaily(u, 'speak', SPEAK_DAILY)) return send(res, 429, { error: 'وصلت للحد اليومي للنطق (' + SPEAK_DAILY + ').' }), true;
     logUse(u, 'speak');
     let b; try { b = await ctx.readBody(req, 4000); } catch (e) { return send(res, 400, { error: 'النص غير مقروء' }), true; }
-    if (b && b.text != null && typeof b.text !== 'string') return send(res, 400, { error: 'النص لازم يكون نص' }), true;   // TEXT_NOT_STRING
+    if (b && b.text != null && typeof b.text !== 'string') return send(res, 400, { error: 'يجب أن يكون النص نصًا' }), true;   // TEXT_NOT_STRING
     const text = cleanSay(String((b && b.text) || '').replace(/\s+/g, ' ').trim().slice(0, 900));
     if (text.length < 2) return send(res, 400, { error: 'لا يوجد نص ليُقرأ' }), true;
     const key = crypto.createHash('sha1').update(VOICE + '|' + text).digest('hex');

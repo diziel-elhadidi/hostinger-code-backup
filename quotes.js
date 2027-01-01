@@ -451,7 +451,7 @@ function clientCounter(ctx, x, offerCode, quoteCode, b) {
   const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
   const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); if (q.status !== ST.replied) throw bad('هذا العرض غير متاح للتفاوض الآن');
   const cur = clientPrice(q, f); const v = money(b.counter); if (!(v > 0)) throw bad('اكتب السعر الذي تقترحه.');
-  if (cur != null && v >= cur) throw bad(`اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.`);
+  if (cur != null && v >= cur) throw bad(`اقتراحك يجب أن يكون أقل من ${egp(cur, f)} للشاحنة.`);
   const note = String(b.note || '').trim().slice(0, 300); const now = D.now(); const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier;
   D.tx(() => { set(q.code, { client_counter: v, counter_at: now }); D.audit(u.username, 'quote_client_counter', 'offers', f.code, { quote: q.code, supplier: q.supplier, counter: v }); });
   toSupplier(q.supplier, { title: 'العميل اقترح سعر على عرضك', body: `${routeTxt(f)}: العميل يريد ${egp(v, f)} للشاحنة. افتح التطبيق واختر: اقبل سعر العميل أو أرسل سعرك.${note ? ' ملاحظة: ' + note : ''}`, tag: q.code });
@@ -470,13 +470,13 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
   // **والإشعار للتشغيل بيطلع على المحاولة المرفوضة** (عشان يعتمد السعر)، فمفيش إشعار بيضيع.
   try { require('./priceapprove').requireApproved(f); }
   catch (e) {
-    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض — محتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
+    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختر عرض — يحتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
     throw bad((e && e.message) || 'سعر العميل لسه ماوافقش عليه مدير الحساب');
   }
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير لا منع — القبول يعدي ويُسجل أنه كان بعد الميعاد
   if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت هذا العرض بالفعل' : 'هذا العرض غير متاح الآن. حدّث الصفحة.');
   if (taken(rows) >= need(f)) throw bad('اخترت عدد الشاحنات المطلوب بالفعل');
-  const price = clientPrice(q, f); if (b.price == null || Math.abs(+b.price - price) > 0.005) throw bad('سعر العرض اتغيّر. راجع السعر الجديد واختار تاني.');
+  const price = clientPrice(q, f); if (b.price == null || Math.abs(+b.price - price) > 0.005) throw bad('سعر العرض اتغيّر. راجع السعر الجديد واختر مرة أخرى.');
   let r; D.tx(() => { r = doAccept(q, f, rows, name, 'العميل', null); if (r.covered) { revokeOtherAccepted(f.code, q.code, name); closeRest(f.code, name); } syncOffer(c.maps.off.get(f.code), c, u.username, who(u), 'العميل اختار عرض من تطبيقه'); PL.add(PL.CLI, 'قبول العميل', f, { price: r.client_price, trucks: r.take, via: 'تطبيق العميل', by: who(u), ref: q.code, final: 1 }); D.audit(u.username, 'quote_client_accept', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: r.client_price, trucks: r.take, after_deadline: afterDeadline || undefined }); });
   if (r.covered) { const f3 = D.getRow('offers', f.code); if (f3 && f3.status !== 'تم الاتفاق') { try { require('./priceapprove').ensureInherited(f.code); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'quotes.js:clientDecide-inherit' }); } catch (x) {} } D.update('offers', f.code, { status: 'تم الاتفاق' }, u.username); } }   // بند ٢: الطلب يبقى «تم الاتفاق» فور اكتمال العدد
   // UJ-DEP-17 (2026-12-22): التشغيل (operations) لازم يوصله إشعار «العميل اختار عرض» — من غير فتح قراءة عروض الموردين (قرار 7 ديسمبر)
@@ -558,12 +558,12 @@ async function route(ctx) {
   const q = one(p[1]); if (!q) throw nf('طلب عرض السعر غير موجود'); const act = p[2]; const note = String(b.note || b.reason || '').trim().slice(0, 300); const now = D.now(); const f = c.maps.off.get(q.offer);
   if (act === 'reply') { if (!ENTER.includes(u.role)) throw forbid('تسجيل سعر المورد بالنيابة عنه للإدارة والتشغيل'); const via = VIA.includes(b.via) && b.via !== VIA[0] ? b.via : 'أخرى'; return send(res, 200, applyReply(q, b, c, u.username, via, bad, { actor: u })), true; }
   if (act === 'offer') {                                          // الشركة تعرض سعر على المورد (أو ترد على سعره بسعر مقابل): المورد يقبل أو يرفض أو يقترح سعر تاني
-    if (!ENTER.includes(u.role)) throw forbid('عرض سعر على المورد للإدارة والتشغيل'); if (!OPEN.includes(q.status)) throw bad('تم البت في هذا العرض'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
+    if (!ENTER.includes(u.role)) throw forbid('عرض سعر على المورد للإدارة والتشغيل'); if (!OPEN.includes(q.status)) throw bad('تم البتّ في هذا العرض'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
     const t = targetOf(b, bad); if (!t) throw bad('اكتب السعر الذي ستعرضه على المورد');
     D.tx(() => { set(q.code, { target: t, target_at: now, target_by: who(u), agreed: 0, status: q.status === ST.declined ? ST.wait : q.status, updated_at: now }); D.audit(u.username, 'quote_counter', 'offers', q.offer, { quote: q.code, supplier: q.supplier, target: t }); });
     toSupplier(q.supplier, { title: 'عرض سعر من الشركة', body: `${routeTxt(f)}: السعر المعروض ${egpS(t, f)} للشاحنة. اقبل أو اقترح سعرك.`, tag: q.code });
     return send(res, 200, { ok: true }), true; }
-  if (act === 'accept') { if (!canDecide(u)) throw forbid('قبول عرض المورد للإدارة ومدير التشغيل'); if (![ST.replied, ST.lost].includes(q.status) || q.price == null) throw bad('القبول لعرض فيه سعر ولم يُقبل بعد'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
+  if (act === 'accept') { if (!canDecide(u)) throw forbid('قبول عرض المورد للإدارة ومدير التشغيل'); if (![ST.replied, ST.lost].includes(q.status) || q.price == null) throw bad('القبول لعرض به سعر ولم يُقبل بعد'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
     let r; D.tx(() => { r = doAccept(q, f, byOffer(f.code), who(u), 'الشركة', note); if (r.covered) { revokeOtherAccepted(f.code, q.code, who(u)); closeRest(f.code, who(u)); } D.audit(u.username, 'quote_accept', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price: q.price, basis: q.basis, trucks: r.take, closed_rest: !!r.covered }); });   // 3169: اختيار واحد من المكتب بيقفل الباقي «غير مختار» زي مسار العميل
     return send(res, 200, { ok: true, minutes: cancelMinutes() }), true; }
   if (act === 'confirm') {   // تأكيد تنفيذ العرض: المورد نفسه (من تطبيقه) أو التشغيل/الإدارة بالنيابة
@@ -572,7 +572,7 @@ async function route(ctx) {
   if (act === 'reopen') { if (!M.MANAGERS.includes(u.role)) throw forbid('التراجع عن القرار للإدارة فقط'); if (![ST.accepted, ST.lost].includes(q.status)) throw bad('التراجع لعرض مقبول أو غير مختار فقط'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب'); if (!note) throw bad('اكتب سبب التراجع');
     if (q.status === ST.accepted && c.R.operations.some(o => o.offer === q.offer && o.supplier === q.supplier && o.status !== 'ملغاة')) throw bad('فُتحت نقلة على هذا العرض. ألغِ النقلة أولًا.');
     D.tx(() => { const wasAcc = q.status === ST.accepted; set(q.code, { status: ST.replied, decided_by: who(u), decided_at: now, decision_note: 'تراجع: ' + note, cancel_until: null, client_price: null, take: null }); if (wasAcc) { reopenRest(q.offer); syncOffer(f, c, u.username, who(u), 'تراجع الإدارة عن قبول العرض'); } D.audit(u.username, 'quote_reopen', 'offers', q.offer, { quote: q.code, supplier: q.supplier, reason: note }); }); return send(res, 200, { ok: true }), true; }
-  if (act === 'cancel') { if (!REQUESTERS.includes(u.role)) throw forbid(); if (!OPEN.includes(q.status)) throw bad('الإلغاء لطلب لم يُبت فيه بعد'); if (!note) throw bad('اكتب سبب الإلغاء');
+  if (act === 'cancel') { if (!REQUESTERS.includes(u.role)) throw forbid(); if (!OPEN.includes(q.status)) throw bad('الإلغاء لطلب لم يُبتّ فيه بعد'); if (!note) throw bad('اكتب سبب الإلغاء');
     D.tx(() => { set(q.code, { status: ST.void, decided_by: who(u), decided_at: now, decision_note: note }); D.audit(u.username, 'quote_cancel', 'offers', q.offer, { quote: q.code, supplier: q.supplier, reason: note }); }); return send(res, 200, { ok: true }), true; }
   if (act === 'remind') { if (!REQUESTERS.includes(u.role)) throw forbid(); if (q.status !== ST.wait) throw bad('التذكير لطلب ما زال ينتظر الرد');
     set(q.code, { reminders: (q.reminders || 0) + 1, reminded_at: now }); D.audit(u.username, 'quote_remind', 'offers', q.offer, { quote: q.code, supplier: q.supplier }); const sp = c.maps.par.get(q.supplier); if (f) toSupplier(q.supplier, { title: 'تذكير: طلب عرض سعر مستني ردّك', body: `${routeTxt(f)}${loadTxt(f) ? ' • ' + loadTxt(f) : ''}`, tag: q.code });
@@ -605,7 +605,7 @@ function priceGuard(full, of0, S, bad) {
   if (!(ref > 0) || !(rate > 0) || K.curOf(full.c_cur || of0.currency) !== K.curOf(of0.currency)) return;
   const qty = !full.calc ? (K.N(full.qty_plan) > 0 ? K.N(full.qty_plan) : 1) : K.calcBasis(full) ? (+M.billableQty(full, S) || 1) : 1;
   const total = K.round2(rate * qty), shown = `سعر الوحدة ${rate} × الكمية ${K.round2(qty)} = ${total}، وسعر الشاحنة في العرض ${ref}`;
-  if (rate > ref * 10 || total > ref * 10) throw bad('رقم أكبر من عشر أضعاف العرض، محتاج مراجعة: ' + shown + '.');
+  if (rate > ref * 10 || total > ref * 10) throw bad('رقم أكبر من عشر أضعاف العرض، يحتاج مراجعة: ' + shown + '.');
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 // _doAccept: خطاف تست لبند 2675 — نفس الدالة اللي المسارات بتناديها

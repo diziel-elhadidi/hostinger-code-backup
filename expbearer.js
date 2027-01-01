@@ -83,7 +83,7 @@ function setDefault(u, category, bearer) {
   const cat = String(category == null ? '' : category).trim();
   const b = String(bearer == null ? '' : bearer).trim();
   if (!cat) throw err('اكتب نوع المصروف');
-  if (!BEARERS.includes(b)) throw err('المسؤول لازم يكون واحد من: ' + BEARERS.join(' · '));
+  if (!BEARERS.includes(b)) throw err('يجب أن يكون المسؤول واحدًا من: ' + BEARERS.join(' · '));
   const prev = defaultFor(cat);
   D.db.prepare('INSERT INTO expense_bearer_defaults(category,bearer,updated_at,updated_by) VALUES(?,?,?,?) ON CONFLICT(category) DO UPDATE SET bearer=excluded.bearer, updated_at=excluded.updated_at, updated_by=excluded.updated_by')
     .run(cat, b, D.now(), who(u));
@@ -131,10 +131,10 @@ function request(u, expense, to, reason, operation) {
   const st = String(ex.status || '');
   if (DEAD.includes(st)) throw err('المصروف ' + ex.code + ' حالته «' + st + '» — مايتحولش');
   const target = String(to == null ? '' : to).trim();
-  if (!BEARERS.includes(target)) throw err('التحويل لازم يكون لواحد من: ' + BEARERS.join(' · '));
+  if (!BEARERS.includes(target)) throw err('يجب أن يكون التحويل لواحد من: ' + BEARERS.join(' · '));
   const from = String(ex.bearer || '') || defaultFor(ex.category);
   if (target === from) throw err('المصروف متحمل بالفعل «' + from + '» — مفيش تحويل لنفس الطرف');
-  if (openTransferOf(ex.code)) throw err('فيه طلب تحويل مفتوح على المصروف ' + ex.code + ' — استنى الموافقة أو الرفض');
+  if (openTransferOf(ex.code)) throw err('يوجد طلب تحويل مفتوح على المصروف ' + ex.code + ' — استنى الموافقة أو الرفض');
   const why = String(reason == null ? '' : reason).trim();
   if (why.length < 10) throw err('سبب التحويل لازم يتكتب بالحرف (١٠ أحرف على الأقل)');
   const op = String(operation || ex.operation || '').trim() || null;
@@ -156,9 +156,9 @@ function decide(u, id, action, note, partyOk, partyRef) {
   if (!APPROVE_ROLES.includes(role)) throw forbid('اعتماد تحويل المسؤولية لدور مالي معتمد (' + APPROVE_ROLES.join(' · ') + ')');
   if (String(row.requested_by || '') && String(row.requested_by) === who(u)) throw forbid('اللي طلب التحويل مايعتمدوش بنفسه — محتاج شخص تاني');
   const act = String(action || '').trim();
-  if (act !== 'approve' && act !== 'reject') throw err('القرار لازم يكون approve أو reject');
+  if (act !== 'approve' && act !== 'reject') throw err('القرار يجب أن يكون approve أو reject');
   const noteTxt = String(note == null ? '' : note).trim().slice(0, 500);
-  if (act === 'reject' && !noteTxt) throw err('الرفض محتاج سبب مكتوب');
+  if (act === 'reject' && !noteTxt) throw err('الرفض يحتاج سببًا مكتوبًا');
   const toOther = String(row.to_bearer) !== DEF_OTHER;
   if (act === 'approve' && toOther && !partyOk) throw err('تحويل المسؤولية على «' + row.to_bearer + '» محتاج إقرار الطرف ده موثّق — سجّل الموافقة الأول (واتساب/إيميل/محضر مع مرجعه)');
   const ex = expenseOf(row.expense);
@@ -219,7 +219,7 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || !p[0]) return false;
   if (p[0] === 'expense-bearer-defaults') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('إعدادات «مين يتحمل المصروف» للحسابات والتشغيل');
     if (method === 'GET') { send(ctx.res, 200, { bearers: BEARERS, defaults: defaults() }); return true; }
     if (method === 'POST') {
@@ -230,18 +230,18 @@ async function route(ctx) {
     return false;
   }
   if (p[0] === 'expenses' && p[1] && p[2] === 'bearer' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('تفاصيل «مين يتحمل» للحسابات والتشغيل');
     send(ctx.res, 200, view(decodeURIComponent(p[1]))); return true;
   }
   if (p[0] === 'expenses' && p[1] && p[2] === 'transfer' && method === 'POST') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('طلب تحويل المسؤولية للحسابات والتشغيل');
     const b = await readBody(ctx.req);
     send(ctx.res, 200, request(u, decodeURIComponent(p[1]), b && b.to, b && b.reason, b && b.operation)); return true;
   }
   if (p[0] === 'expense-transfers') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('تحويلات المسؤولية للحسابات والتشغيل');
     if (method === 'GET') {
       const q = (ctx.url && ctx.url.searchParams) || null;
@@ -259,7 +259,7 @@ async function route(ctx) {
     return false;
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'burden' && method === 'GET') {
-    if (!u) throw forbid('محتاج تسجيل دخول');
+    if (!u) throw forbid('يتطلب تسجيل الدخول');
     if (!STAFF.includes(u.role)) throw forbid('ملخص «مين يتحمل» للحسابات والتشغيل');
     send(ctx.res, 200, burden(decodeURIComponent(p[1]))); return true;
   }

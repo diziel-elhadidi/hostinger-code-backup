@@ -136,7 +136,7 @@ function cancel(code, { by, role, reason, c } = {}) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'entry-permits') return false;
-  if (!u || NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة تصاريح الدخول لفريق العمل بس');
+  if (!u || NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة تصاريح الدخول لفريق العمل فقط');
   ensure();
   const canWrite = WRITE_ROLES.includes(String(u.role || ''));
   const code = p[1] ? decodeURIComponent(p[1]) : null;
@@ -150,13 +150,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
   if (method === 'GET' && code && !p[2]) { const r = row(code); if (!r) throw nf('التصريح غير موجود'); return send(res, 200, view(r)), true; }
   if (method === 'POST' && !code) {
-    if (!canWrite) throw forbid('إصدار التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس');
+    if (!canWrite) throw forbid('إصدار التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل فقط');
     const b = await readBody(req); const op = clip(b.op_code || b.op, 40); if (!op) throw bad('كود النقلة مطلوب');
     const r = issue(op, { site_name: b.site_name, by: u.username, role: u.role });
     return send(res, r.ok ? 200 : 400, r), true;
   }
   if (method === 'POST' && code && p[2] === 'cancel') {
-    if (!canWrite) throw forbid('إلغاء التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس');
+    if (!canWrite) throw forbid('إلغاء التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل فقط');
     const b = await readBody(req);
     try { return send(res, 200, cancel(code, { by: u.username, role: u.role, reason: b.reason })), true; }
     catch (e) { throw bad(e.message); }

@@ -36,7 +36,7 @@ function installModeOf() {
     if (IM && typeof IM.plan === 'function') { const m = String((IM.plan() || {}).mode || ''); if (INSTALL_MODES.includes(m)) return m; }
     if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode موجود بس plan() مش راجع وضع معروف — رجعنا لإعداد settings'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:37' }); /* لا */ } }
   } catch (e) {
-    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode.js مش متحمّل (' + ((e && e.message) || '') + ') — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.'); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'journal.js:39' }); /* لا */ } }
+    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode.js مش متحمّل (' + ((e && e.message) || '') + ') — وضع قيود التقسيط بيتقرا من settings. يجب أن يكون فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.'); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'journal.js:39' }); /* لا */ } }
   }
   let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'journal.js:41' }); v = ''; }
   // SETTINGS-INVALID-MODE-SILENT-FALLBACK: وضع أقساط مش معروف كان بيرجع للافتراضي بصمت

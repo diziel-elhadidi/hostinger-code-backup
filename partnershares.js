@@ -39,12 +39,12 @@ function setShares(rows, u) {
   const clean = []; const seen = new Set();
   for (const r of rows) {
     const code = String((r && (r.partner_code || r.code || r.partner)) || '').trim().slice(0, 40);
-    if (!code) throw err('كل صف لازم يكون له كود شريك');
+    if (!code) throw err('يجب أن يكون لكل صف كود شريك');
     if (seen.has(code)) throw err('الشريك ' + code + ' متكرر — حصة واحدة لكل شريك');
     seen.add(code);
     const pct = +((r && r.pct) != null ? r.pct : NaN);
     if (!Number.isFinite(pct)) throw err('نسبة الشريك ' + code + ' مش رقم');
-    if (pct < 0 || pct > 100) throw err('نسبة الشريك ' + code + ' لازم تكون بين ٠ و١٠٠');
+    if (pct < 0 || pct > 100) throw err('نسبة الشريك ' + code + ' يجب أن تكون بين ٠ و١٠٠');
     clean.push({ code, name: String((r.partner_name || r.name || code)).trim().slice(0, 160), pct: r2(pct), from: String(r.from_date || r.date || '').slice(0, 10) || D.now().slice(0, 10), note: String(r.note || r.notes || '').slice(0, 300) || null });
   }
   const sum = r2(clean.reduce((a, r) => a + r.pct, 0));
@@ -80,7 +80,7 @@ function history(limit) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'partner-shares') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[1] === 'history') { send(ctx.res, 200, { rows: history(ctx.url && ctx.url.searchParams.get('limit')) }); return true; }
   if (method === 'GET') { const rows = list(); send(ctx.res, 200, { rows, total: total(rows) }); return true; }
   if (method === 'POST') { const b = await readBody(ctx.req, 65536); send(ctx.res, 200, setShares((b && b.rows) || b, u)); return true; }

@@ -228,7 +228,7 @@ function stampBytes({ u, a, requestId }) {
       try { console.error('docmark_pdf fail: status=' + (r && r.status) + ' | ' + String((r && r.stderr) || '').slice(0, 300)); } catch (e) {}
       logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' });
       try { if (fs.existsSync(pdfOut)) fs.unlinkSync(pdfOut); } catch (e) {}
-      return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' } };
+      return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. حاول مرة أخرى، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' } };
     }
     const bufP = fs.readFileSync(pdfOut); try { fs.unlinkSync(pdfOut); } catch (e) {}
     return { ok: true, mime: 'application/pdf', buf: bufP };
@@ -406,7 +406,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
   if (p[0] === 'doc-viewer' && p[1] && method === 'GET') {
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]);
     if (!a) throw nf('المستند غير موجود');
-    if (!isLic(a)) throw bad('العارض المحمي للرخص والمستندات المحكومة بس');
+    if (!isLic(a)) throw bad('العارض المحمي للرخص والمستندات المحكومة فقط');
     const v = canViewDoc(a, u);
     if (!v.ok) {
       logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'denied', platform: 'viewer', ip });
@@ -433,7 +433,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
     const op = D.db.prepare('SELECT status FROM operations WHERE id=?' + D.noTest('operations')).get(r.operation_id);
     if (op && op.status === 'ملغاة') { logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'denied', ip }); throw forbid('النقلة ملغية'); }
     // 2026-12-15 (قرار محمد): الإذن يُقفل وحده أول ما تُقفل النقلة — لا مؤقت ثابت
-    if (op && (require('./meta').CLOSED_STAGES || []).includes(String(op.status || ''))) { D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id); logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'trip_closed', ip }); throw forbid('النقلة خلصت — الإذن اتقفل. اطلب المستند تاني بسبب وموافقة جديدة.'); }
+    if (op && (require('./meta').CLOSED_STAGES || []).includes(String(op.status || ''))) { D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id); logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'trip_closed', ip }); throw forbid('النقلة خلصت — الإذن اتقفل. اطلب المستند آخر بسبب وموافقة جديدة.'); }
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(r.attachment_id);
     if (!a) { logRow({ request_id: id, user_id: u.id, role: u.role, action: 'corrupt', ip }); return reply(422, { error: 'المستند غير موجود — أعد الرفع' }); }
     const fs = require('node:fs'), px = require('node:path');

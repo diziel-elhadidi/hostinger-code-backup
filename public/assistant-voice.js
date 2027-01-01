@@ -185,8 +185,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       state('');
       renderTurn(j);
     } catch (e) {
-      state('الشبكة قطعت. جرب تاني.', true);
-      if (body) body.replaceChildren(mk('div', { class: 'dzv-turn' }, [mk('div', { class: 'dzv-a', text: 'الشبكة قطعت. جرب تاني.' })]));
+      state('انقطع الاتصال. حاول مرة أخرى.', true);
+      if (body) body.replaceChildren(mk('div', { class: 'dzv-turn' }, [mk('div', { class: 'dzv-a', text: 'انقطع الاتصال. حاول مرة أخرى.' })]));
     } finally { V.busy = false; }
   }
 

@@ -175,7 +175,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!/^0?1\d{9}$/.test(phone)) throw bad('رقم الهاتف يجب أن يكون ١١ رقمًا ويبدأ بـ 01');
       const ph = phone.startsWith('0') ? phone : '0' + phone;
       const c = K.computeAll();
-      if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('فيه سائق مسجّل بنفس الموبايل');
+      if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('يوجد سائق مسجّل بنفس رقم الموبايل');
       const nd = { name, phone: ph, license_no: String(b.license_no || '').trim().slice(0, 40) || null, license_exp: /^\d{4}-\d{2}-\d{2}$/.test(b.license_exp || '') ? b.license_exp : null,
         national_id: String(b.national_id || '').trim().slice(0, 20) || null, status: 'نشط', approval: 'بانتظار الموافقة', source: 'وكيل', agent: a.code, join_date: K.todayISO() };
       let code = null;
@@ -241,7 +241,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (p[0] !== 'agents') return false;
   // ---- الإدارة ----
-  if (!canSee(u)) throw forbid('صفحة الوكلاء لمدير النظام والتنفيذي بس');   // بند 461: الرسالة كانت لسه بتقول «والحسابات» بعد ما اتشالت من canSee
+  if (!canSee(u)) throw forbid('صفحة الوكلاء لمدير النظام والتنفيذي فقط');   // بند 461: الرسالة كانت لسه بتقول «والحسابات» بعد ما اتشالت من canSee
   if (p[1] === 'settings') {
     if (method === 'GET') return send(res, 200, Object.assign(defaults(), { tracks: TRACKS })), true;
     if (method === 'PUT') { if (!EX.isMgr(u)) throw forbid(); const b = await readBody(req); const fee = money(b.reg_fee, bad, 'عمولة التسجيل'), pct = pctOk(b.trip_pct, bad);
@@ -273,7 +273,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (!EX.isMgr(u)) throw forbid('تعديل بيانات الوكيل للإدارة'); const b = await readBody(req); const set = {};
     if ('reg_fee' in b) set.reg_fee = money(b.reg_fee, bad, 'عمولة التسجيل'); if ('trip_pct' in b) set.trip_pct = pctOk(b.trip_pct, bad);
     if ('license_no' in b) set.license_no = clip(b.license_no, 60) || null;
-    for (const lk of ['license_issue', 'license_exp']) if (lk in b) { const lv = clip(b[lk], 10); if (lv && !/^\d{4}-\d{2}-\d{2}$/.test(lv)) throw bad('تاريخ الرخصة لازم يكون بالشكل YYYY-MM-DD'); set[lk] = lv || null; }
+    for (const lk of ['license_issue', 'license_exp']) if (lk in b) { const lv = clip(b[lk], 10); if (lv && !/^\d{4}-\d{2}-\d{2}$/.test(lv)) throw bad('تاريخ الرخصة يجب أن يكون بالشكل YYYY-MM-DD'); set[lk] = lv || null; }
     if ('area' in b) set.area = clip(b.area, 120) || null; if ('notes' in b) set.notes = clip(b.notes, 500) || null; if ('track' in b) { if (b.track && !TRACKS.includes(b.track)) throw bad('مجال الوكالة غير صحيح'); set.track = b.track || null; }
     if ('status' in b) { if (!Object.values(ST).includes(b.status)) throw bad('الحالة غير صحيحة'); set.status = b.status; }
     const keys = Object.keys(set); if (!keys.length) return send(res, 200, { ok: true }), true;
@@ -285,7 +285,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[2] === 'link') {   // ربط سائق أو مورد/مالك بالوكيل (أو فك الربط)
     if (!EX.isMgr(u) && u.role !== 'data') throw forbid('ربط السائقين والموردين بالوكلاء للإدارة والموردين والأسطول'); const b = await readBody(req);
     const ent = b.entity === 'drivers' ? 'drivers' : b.entity === 'parties' ? 'parties' : null; if (!ent) throw bad('اختر سائق أو مورد'); const row = D.getRow(ent, String(b.code || '')); if (!row) throw nf('السجل غير موجود');
-    if (ent === 'parties' && !SUP_TYPES.includes(row.type)) throw bad('الوكيل بيتربط بالموردين وملاك السيارات بس');
+    if (ent === 'parties' && !SUP_TYPES.includes(row.type)) throw bad('الوكيل بيتربط بالموردين وملاك السيارات فقط');
     if (method === 'POST') { if (row.agent && row.agent !== a.code) throw require('./msgs').err('AGENT_TRUCK_LINKED_OTHER', { code: row.code, agent: row.agent }, bad); D.db.prepare(`UPDATE "${ent}" SET agent=? WHERE code=?`).run(a.code, row.code); }
     let reason = null;
     if (method === 'DELETE') {   // الفصل لازم سبب مكتوب + يتسجل مين عمله وامتى (زي إيقاف التحقق بخطوتين)

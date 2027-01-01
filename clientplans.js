@@ -53,7 +53,7 @@ function savePackage(input, user) {
   if (!ar || !en) { const e = new Error('اسم الباقة بالعربي والإنجليزي مطلوب (الاتنين)'); e.status = 400; throw e; }
   if (input.price == null || String(input.price).trim() === '') { const e = new Error('سعر الباقة مطلوب — مفيش سعر افتراضي في النظام'); e.status = 400; throw e; }
   const price = Number(input.price);
-  if (!Number.isFinite(price) || price < 0) { const e = new Error('سعر الباقة لازم يكون رقم صفر أو أكتر'); e.status = 400; throw e; }
+  if (!Number.isFinite(price) || price < 0) { const e = new Error('سعر الباقة يجب أن يكون رقم صفر أو أكثر'); e.status = 400; throw e; }
   const rank = input.priority_rank == null || String(input.priority_rank).trim() === '' ? null : Number(input.priority_rank);
   if (rank != null && (!Number.isFinite(rank) || rank < 1)) { const e = new Error('ترتيب الأولوية رقم صحيح من ١ (الأعلى)'); e.status = 400; throw e; }
   const reports = Array.isArray(input.reports) ? input.reports.map(String).filter(Boolean) : parseReports(input.reports);

@@ -15,7 +15,7 @@ function checkChange(x) {
   const at = o.at || new Date().toISOString();
   if (to === from) return { ok: true, changed: false, from, to };
   if (!['', 'نعم', 'لا'].includes(to)) {
-    return { ok: false, code: 'VAT_SWITCH_BAD_VALUE', msg: 'سويتش الضريبة لازم يكون «نعم» أو «لا» — القيمة «' + to + '» مش معروفة.' };
+    return { ok: false, code: 'VAT_SWITCH_BAD_VALUE', msg: 'سويتش الضريبة يجب أن يكون «نعم» أو «لا» — القيمة «' + to + '» مش معروفة.' };
   }
   if (existing && String(existing.status || '') === 'مقفلة مالياً') {
     return { ok: false, code: 'VAT_SWITCH_LOCKED', msg: 'النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.' };

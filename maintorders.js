@@ -92,7 +92,7 @@ function create(b, u) {
   for (const [k, v] of [['قطع الغيار', parts], ['المصنعية', labor], ['مصاريف أخرى', other]]) if (!Number.isFinite(v) || v < 0) throw err('تكلفة ' + k + ' غير صحيحة');
   const total = Math.round((parts + labor + other) * 100) / 100;
   const opened = clip(b && b.opened_at, 10) || today();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(opened)) throw err('تاريخ فتح الأمر لازم يكون YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(opened)) throw err('تاريخ فتح الأمر يجب أن يكون YYYY-MM-DD');
   D.db.prepare(`INSERT INTO maint_orders(code,truck,kind,description,vendor,vendor_name,odometer_km,parts_cost,labor_cost,other_cost,total_cost,status,opened_at,opened_by,note,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(code, truck, kind, clip(b && b.description, 500) || null,
     clip(b && b.vendor, 40) || null, clip(b && b.vendor_name, 120) || null,
@@ -152,7 +152,7 @@ function move(code, action, b, u) {
     const other = (b && b.other_cost != null && b.other_cost !== '') ? num(b.other_cost) : Number(r.other_cost) || 0;
     for (const [k, v] of [['قطع الغيار', parts], ['المصنعية', labor], ['مصاريف أخرى', other]]) if (!Number.isFinite(v) || v < 0) throw err('تكلفة ' + k + ' غير صحيحة');
     const total = Math.round((parts + labor + other) * 100) / 100;
-    if (total <= 0) throw err('التكلفة الإجمالية لازم تكون أكبر من صفر قبل التقديم للاعتماد');
+    if (total <= 0) throw err('التكلفة الإجمالية يجب أن تكون أكبر من صفر قبل التقديم للاعتماد');
     D.db.prepare("UPDATE maint_orders SET status='بانتظار الاعتماد', parts_cost=?, labor_cost=?, other_cost=?, total_cost=?, submitted_at=?, updated_at=? WHERE code=?")
       .run(parts, labor, other, total, D.now(), D.now(), r.code);
     log(r.code, 'submit', from, 'بانتظار الاعتماد', 'الإجمالي ' + total, u); return get(r.code);
@@ -247,7 +247,7 @@ function report(q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'maint-orders') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): صاحب العربية (الدور في الشيت: مالك) بيقرا أوامر عربيته ويفتح أمر عليها.
   //   تحريك الأمر واعتماد تكلفته يفضل للتشغيل والحسابات — الاعتماد المالي مش بيتفتح للطرف.
   const side = PS.isSideAccount(u);

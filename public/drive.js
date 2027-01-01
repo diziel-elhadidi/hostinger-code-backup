@@ -13,6 +13,11 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   return (j && j.error) ? String(j.error) : '';
 };
 
+/* trf (١ يناير ٢٠٢٧): الصفحة دي مستقلة (track.html) ومفيهاش قاموس ترجمة — الدالة بتجمّع الجملة كقالب واحد
+   بمتغيّراتها بدل لزق نص + قيمة، وبنفس توقيع trf اللي في app.js. */
+if (typeof window !== 'undefined' && !window.trf) window.trf = function (tpl, vars) {
+  return String(tpl).replace(/\{(\w+)\}/g, function (m, k) { return (vars && vars[k] != null) ? String(vars[k]) : m; });
+};
 // صفحة السائق: يشارك موقعه أثناء الرحلة. تعمل والصفحة مفتوحة على الموبايل (المتصفح يوقف الموقع لو الصفحة اتقفلت).
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -34,7 +39,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const st = e && e.status;
     if (st === 404 || st === 429) return e.message;
     if (st === 401 || st === 403) return 'الصفحة محمية — سجّل الدخول الأول وارجع للرابط.';
-    if (st) return 'حصل خطأ، جرب تاني. (' + st + ')';
+    if (st) return window.trf('حصل خطأ، جرب تاني. ({st})', { st: st });
     return 'لا اتصال بالإنترنت. افتح النت وحدّث الصفحة.';
   }
   async function call(method, body) {

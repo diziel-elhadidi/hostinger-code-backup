@@ -57,7 +57,7 @@ function add({ side, code, body, bad, nf }) {
   const kind = clip(body.kind, 40); if (!kind) throw bad('اكتب نوع العطل');
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? String(body.date) : new Date().toISOString().slice(0, 10);
   const cost = body.cost == null || body.cost === '' ? null : +body.cost;
-  if (cost != null && !(cost >= 0 && cost < 1e9)) throw bad('التكلفة لازم تكون رقم أكبر من أو يساوي صفر');
+  if (cost != null && !(cost >= 0 && cost < 1e9)) throw bad('التكلفة يجب أن تكون رقم أكبر من أو يساوي صفر');
   const status = STATUS.includes(String(body.status || '')) ? String(body.status) : 'مفتوح';
   let attachment_id = null;
   if (body.attachment_id) {

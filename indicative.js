@@ -42,7 +42,7 @@ function set(code, input, u) {
   if (!row) throw err(404, 'الطلب غير موجود');
   const b = input || {};
   const amount = (b.price == null || String(b.price).trim() === '') ? null : N(b.price);
-  if (b.price != null && String(b.price).trim() !== '' && !(amount > 0)) throw err(400, 'السعر الاسترشادي لازم يكون رقم أكبر من صفر');
+  if (b.price != null && String(b.price).trim() !== '' && !(amount > 0)) throw err(400, 'السعر الاسترشادي يجب أن يكون رقم أكبر من صفر');
   if (amount != null && amount > 1e9) throw err(400, 'السعر الاسترشادي كبير بشكل غير معقول');
   const note = b.note == null ? null : String(b.note).trim().slice(0, 300) || null;
   const from = row.indicative_price == null ? null : Number(row.indicative_price);

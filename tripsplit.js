@@ -202,7 +202,7 @@ function computedOp(operation) {
 // «سعر المورد»، والعمولة رقم الدالة الواحدة (clientprice) لو موجود.
 function splitOf(o, rvIn) {
   const op = o || {};
-  if (!op.code) return { ok: false, code: 'NO_OPERATION', message: 'التوزيع محتاج نقلة محسوبة (كود النقلة ناقص)' };
+  if (!op.code) return { ok: false, code: 'NO_OPERATION', message: 'التوزيع يحتاج نقلة محسوبة (كود النقلة ناقص)' };
   // CURRENCY_MISMATCH (قرار محمد ١ يناير ٢٠٢٧): نفس حارس pricelayer هنا كمان — الحارس في المحرك
   //   واحد (pricelayer.currencyConflict)، وده بيمنع أي مسار يوصل للتوزيع قبل ما يعدّي عليه.
   {
@@ -390,14 +390,14 @@ function setOverride(operation, body, u) {
   let basisVal = null;
   if (body && body.commission_base != null && String(body.commission_base).trim() !== '') {
     const bb = String(body.commission_base).trim();
-    if (!PL.COMMISSION_BASES.includes(bb)) throw bad('أساس العمولة لازم يكون واحد من: ' + PL.COMMISSION_BASES.join(' · '));
+    if (!PL.COMMISSION_BASES.includes(bb)) throw bad('أساس العمولة يجب أن يكون واحد من: ' + PL.COMMISSION_BASES.join(' · '));
     basisVal = bb;
   }
   if (KEYS.every((k) => vals[k] == null) && basisVal == null) throw bad('اكتب نسبة واحدة على الأقل');
   // ٣١ ديسمبر ٢٠٢٦: مجموع العمولة + التأمين لازم يفضل تحت ١٠٠٪ (المالك بياخد الباقي)
   const _commNext = vals.diesel_margin_pct == null ? cur.diesel_margin_pct : vals.diesel_margin_pct;
   const _insNext = vals.insurance_reserve_pct == null ? cur.insurance_reserve_pct : vals.insurance_reserve_pct;
-  if (+(_commNext || 0) + (+_insNext || 0) >= 1) throw bad('مجموع العمولة (' + Math.round((_commNext || 0) * 100) + '٪) والتأمين (' + Math.round((+_insNext || 0) * 100) + '٪) لازم يكون أقل من ١٠٠٪ — المالك بياخد الباقي');
+  if (+(_commNext || 0) + (+_insNext || 0) >= 1) throw bad('مجموع العمولة (' + Math.round((_commNext || 0) * 100) + '٪) والتأمين (' + Math.round((+_insNext || 0) * 100) + '٪) يجب أن يكون أقل من ١٠٠٪ — المالك بياخد الباقي');
   const by = (u && (u.username || u.name)) || 'system';
   const at = D.now();
   const merged = Object.fromEntries(KEYS.map((k) => [k, vals[k] == null ? cur[k] : vals[k]]));

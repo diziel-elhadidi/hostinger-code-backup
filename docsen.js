@@ -146,7 +146,7 @@ async function route(ctx) {
   const { p, method, u, send } = ctx;
   if (!p || p[0] !== 'docs-en') return false;
   if (method !== 'GET') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const kind = String(p[1] || ''), code = decodeURIComponent(p[2] || '');
   const q = Object.fromEntries((ctx.url && ctx.url.searchParams) || []);
   send(ctx.res, 200, build(kind, code, q));

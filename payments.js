@@ -263,7 +263,7 @@ module.exports = function createPayments(D) {
     if (!lc) {
       // صف قديم قبل ما العمود يتخزن: مطابقة وحيدة بس (النقلة + المبلغ + العملة + «(دفعة <id>)» في الملاحظات)
       const cand = ledgerForPayment(p);
-      if (cand.ambiguous) throw fail(400, 'فيه ' + cand.ambiguous + ' قيود في الدفتر تنطبق على الدفعة ' + p.id + ' ومش عارف أختار — راجع الدفتر قبل الإلغاء');
+      if (cand.ambiguous) throw fail(400, 'يوجد ' + cand.ambiguous + ' قيود في الدفتر تنطبق على الدفعة ' + p.id + ' ومش عارف أختار — راجع الدفتر قبل الإلغاء');
       lc = cand.code || '';
     }
     let out = null;

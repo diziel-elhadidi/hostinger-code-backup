@@ -90,7 +90,7 @@ async function route(ctx) {
   const { p, method, send, u, forbid } = ctx;
   if (!p || p[0] !== 'i18n' || p[1] !== 'lists') return false;
   if (method !== 'GET') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const list = ctx.url && ctx.url.searchParams.get('list');
   if (list) {
     const a = all({});

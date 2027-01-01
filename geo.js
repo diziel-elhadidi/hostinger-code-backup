@@ -137,7 +137,7 @@ async function route({ res, p, method, url, send, bad }) {
     const from = String(url.searchParams.get('from') || '').trim();
     const to = String(url.searchParams.get('to') || '').trim();
     const xg = String(url.searchParams.get('crossing') || '').trim();
-    if (!from || !to) throw bad('محتاج from و to');
+    if (!from || !to) throw bad('يجب إدخال from و to');
     const isCoord = (v) => /^-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?$/.test(v);
     const coordPair = (v) => { const a = v.split(','); return { lat: Number(a[0]), lng: Number(a[1]) }; };
     const withTimes = (o) => {

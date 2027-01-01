@@ -65,7 +65,7 @@ function report(q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'growth') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!STAFF.includes(u.role)) throw forbid('ربط المحتوى بالحملات للتسويق والإدارة');
   if (method === 'GET' && p[1] === 'campaign-links') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }
   if (method === 'POST' && p[1] === 'content' && p[2] && p[3] === 'campaign') {

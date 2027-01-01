@@ -16,7 +16,7 @@ function tripOpen(o, bad) {
   if (!o._periodic) throw bad(`النقلة ${o.code} ليست إيجارًا بفاتورة كل شهر. فواتير الإيجار للإيجار اليومي أو الشهري الذي فوترته (فاتورة كل شهر).`);
   if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لا تزال في انتظار موافقة الإدارة`);
   if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`);
-  if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
+  if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.`);
 }
 // قواعد الإنشاء والتعديل (تُستدعى من prepare في server.js)
 function rules(e, out, full, existing, u, bad, forbid, comp) {
@@ -24,7 +24,7 @@ function rules(e, out, full, existing, u, bad, forbid, comp) {
   // تاريخ الضريبة: مع تسجيل الفاتورة هو تاريخ الفاتورة، ومع التأكيد اللاحق هو تاريخ التأكيد
   const vatStamp = () => { if (!('vat' in out) || (out.vat || '') === ((existing && existing.vat) || '')) return; if (out.vat === 'نعم') { out.vat_by = who(u); out.vat_at = existing ? K.todayISO() : full.date; } else { out.vat_by = out.vat === 'لا' ? who(u) : null; out.vat_at = null; } };
   if (existing) { if (existing.void === 'نعم') throw bad('الفاتورة ملغاة ولا تُعدَّل');   // بعد الحفظ: رقم المستند والملاحظات، وتأكيد الضريبة من الحسابات (باقي الخانات ثابتة)
-    if ('vat' in out && out.vat === 'نعم' && existing.vat !== 'نعم') { const cur = (comp.R.rent_bills || []).find(b => b.code === existing.code); if (!cur || !cur._on) throw bad('الضريبة بتتأكد بعد اعتماد الفاتورة'); const o = comp.maps.ops.get(existing.operation); if (o && o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`); }
+    if ('vat' in out && out.vat === 'نعم' && existing.vat !== 'نعم') { const cur = (comp.R.rent_bills || []).find(b => b.code === existing.code); if (!cur || !cur._on) throw bad('الضريبة بتتأكد بعد اعتماد الفاتورة'); const o = comp.maps.ops.get(existing.operation); if (o && o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.`); }
     vatStamp(); return; }
   vatStamp();
   const o = comp.maps.ops.get(full.operation); tripOpen(o, bad);
@@ -65,7 +65,7 @@ async function route(ctx) {
     const period = `${x.from_date} ← ${x.to_date}`;
     if (p[2] === 'void') {
       if (x._void) throw bad('الفاتورة ملغاة بالفعل'); if (x._wait) throw bad('الفاتورة لا تزال بانتظار الاعتماد: ارفضها بدل الإلغاء'); if (x._no) throw bad('الفاتورة مرفوضة ولا تدخل الحساب'); if (!note) throw bad('اكتب سبب الإلغاء');
-      if (o && o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
+      if (o && o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.`);
       D.tx(() => { D.update('rent_bills', x.code, { void: 'نعم', void_reason: note, void_by: who(u), void_at: K.todayISO() }, u.username); D.audit(u.username, 'rent_void', 'rent_bills', x.code, { reason: note, operation: x.operation, from: x.from_date, to: x.to_date, qty: x.qty }); });
       return send(res, 200, { ok: true }), true;
     }

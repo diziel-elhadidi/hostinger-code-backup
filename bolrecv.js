@@ -212,7 +212,7 @@ function formBlock() {
       var res=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       var j=await res.json();
       if(j.ok){ location.reload(); } else { er.textContent=j.message||'تعذّر تسجيل الاستلام — راجع البيانات وحاول تاني.'; b.disabled=false; }
-    }catch(e){ er.textContent='تعذّر الاتصال — حاول تاني.'; b.disabled=false; }
+    }catch(e){ er.textContent='تعذّر الاتصال — حاول مرة أخرى.'; b.disabled=false; }
   });
 })();
 </script>`;

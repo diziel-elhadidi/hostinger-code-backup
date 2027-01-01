@@ -51,8 +51,8 @@ D.db.exec('CREATE INDEX IF NOT EXISTS doc_verifications_party ON doc_verificatio
 
 // ---------- قواعد التحقق (منطق نقي — بيختبر لوحده) ----------
 function digits(v) { return String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[^0-9]/g, ''); }
-function checkCommercialReg(v) { const d = digits(v); if (!d) return { ok: false, why: 'رقم السجل التجاري فاضي' }; if (d.length < 6 || d.length > 15) return { ok: false, why: 'رقم السجل التجاري لازم ٦–١٥ رقم' }; return { ok: true }; }
-function checkTaxNo(v) { const d = digits(v); if (!d) return { ok: false, why: 'الرقم الضريبي فاضي' }; if (d.length !== 9) return { ok: false, why: 'الرقم الضريبي لازم ٩ أرقام' }; return { ok: true }; }
+function checkCommercialReg(v) { const d = digits(v); if (!d) return { ok: false, why: 'رقم السجل التجاري فاضي' }; if (d.length < 6 || d.length > 15) return { ok: false, why: 'رقم السجل التجاري يجب ٦–١٥ رقم' }; return { ok: true }; }
+function checkTaxNo(v) { const d = digits(v); if (!d) return { ok: false, why: 'الرقم الضريبي فاضي' }; if (d.length !== 9) return { ok: false, why: 'يجب أن يتكون الرقم الضريبي من ٩ أرقام' }; return { ok: true }; }
 
 function normName(s) { return String(s == null ? '' : s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064A0-9a-zA-Z ]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
 // تشابه الأسماء: نسبة كلمات الاسم المسجّل اللي موجودة في اسم المستند
@@ -143,13 +143,13 @@ function pending() {
 // رفض الناقص: طرف مش معتمد بس، وبإدارة/تنفيذي بس. الطرف المعتمد مايتلمسش من هنا.
 function reject(code, b, u) {
   assertOpen();
-  if (!REJECT.includes(u.role)) throw forbid('رفض طرف من التحقق للإدارة والتنفيذي بس');
+  if (!REJECT.includes(u.role)) throw forbid('رفض طرف من التحقق للإدارة والتنفيذي فقط');
   const p = party(code); if (!p) throw nf('الطرف غير موجود');
   if (String(p.approval || '') === 'معتمد') throw err('الطرف ' + code + ' معتمد — ماينفعش يترفض من شاشة التحقق. استخدم مسار تعليق/إيقاف الطرف.');
   const why = clip(b && b.reason, 300); if (!why) throw err('اكتب سبب الرفض');
   const v = lastResult(code);
   if (v && v.verdict === V_MATCH) throw err('الطرف مطابق — مفيش سبب للرفض. لو عندك سبب تاني سجّله كملاحظة.');
-  if (!v) throw err('شغّل التحقق الأول قبل الرفض');
+  if (!v) throw err('شغّل التحقق أولًا قبل الرفض');
   try { D.update('parties', code, { approval: 'مرفوض' }, (u && u.username) || 'system'); } catch (e) { throw err('مقدرتش أرفض الطرف: ' + (e && e.message)); }
   try { D.audit((u && u.username) || 'system', 'doc_verify_reject', 'parties', code, { reason: why, verdict: v.verdict }); } catch (e) { }
   try { const ids = NT.party(code); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title: 'بياناتك محتاجة استكمال', title_en: 'Your documents need completion', body: 'التحقق من السجل التجاري/البطاقة الضريبية: ' + why, body_en: 'Verification: ' + why, url: '/portal/#/me', type: 'docs', tag: 'dv-' + code + '-' + D.now().slice(0, 10) })); } catch (e) { }
@@ -159,7 +159,7 @@ function reject(code, b, u) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'doc-verify') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!RUN.includes(u.role)) throw forbid('التحقق الآلي للأوبريشن والبيانات والإدارة');
   if (method === 'GET' && p[1] === 'gate' && !p[2]) { send(ctx.res, 200, gate()); return true; }
   if (method === 'GET' && p[1] === 'pending' && !p[2]) { send(ctx.res, 200, pending()); return true; }

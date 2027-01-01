@@ -253,7 +253,7 @@ function slaDoc(partyCode) {
 </ol>
 <div class="sig"><div>عن ديزل</div><div>عن ${p.name || p.code}</div></div>
 </body></html>`;
-  return { html, party: p.code, tier: t.effective, blanks, note: blanks.length ? 'فيه ' + blanks.length + ' بند محتاج قرار محمد: ' + blanks.join(' · ') : 'كل البنود مكتملة' };
+  return { html, party: p.code, tier: t.effective, blanks, note: blanks.length ? 'يوجد ' + blanks.length + ' بند محتاج قرار محمد: ' + blanks.join(' · ') : 'كل البنود مكتملة' };
 }
 
 // ---- الأقسام (route) ----
@@ -310,7 +310,7 @@ async function route(ctx) {
     need(TIER_ROLES, 'التصنيف اليدوي للإدارة فقط');
     const b = (await readBody(req, 4000)) || {}; const code = String(b.party || '').trim(); const tier = String(b.tier || '').trim();
     if (!code) throw bad('حدد العميل');
-    if (tier && !TIERS.includes(tier)) throw bad('التصنيف لازم يكون A أو B أو C');
+    if (tier && !TIERS.includes(tier)) throw bad('التصنيف يجب أن يكون A أو B أو C');
     const p0 = D.db.prepare('SELECT code, tier FROM parties WHERE code=?').get(code); if (!p0) throw nf('العميل غير موجود');
     const reason = String(b.reason || '').trim(); if (tier && !reason) throw bad('اكتب سبب التصنيف اليدوي');
     D.tx(() => {
@@ -347,9 +347,9 @@ async function route(ctx) {
     const mgr = b.manager == null ? (p0.account_manager || null) : (String(b.manager || '').trim() || null);
     const bak = b.backup == null ? (p0.account_manager_backup || null) : (String(b.backup || '').trim() || null);
     const scope = b.scope == null ? (p0.manager_scope || null) : (String(b.scope || '').trim() || null);
-    if (mgr && !empName(mgr)) throw bad('مدير الحساب لازم يكون موظف مسجل (كود الموظف)');
-    if (bak && !empName(bak)) throw bad('البديل لازم يكون موظف مسجل (كود الموظف)');
-    if (mgr && bak && mgr === bak) throw bad('البديل لازم يكون غير المدير نفسه');
+    if (mgr && !empName(mgr)) throw bad('مدير الحساب يجب أن يكون موظف مسجل (كود الموظف)');
+    if (bak && !empName(bak)) throw bad('البديل يجب أن يكون موظف مسجل (كود الموظف)');
+    if (mgr && bak && mgr === bak) throw bad('البديل يجب أن يكون غير المدير نفسه');
     if (scope && !SCOPES.includes(scope)) throw bad('حد المسؤولية لازم يكون: ' + SCOPES.join(' / '));
     D.tx(() => {
       D.db.prepare('UPDATE parties SET account_manager=?, account_manager_backup=?, manager_scope=? WHERE code=?').run(mgr, bak, scope, code);
@@ -430,7 +430,7 @@ async function route(ctx) {
   if (sub === 'approver' && method === 'PUT') {
     if (role !== 'admin') throw forbid('معتمد شروط العميل الكبير يحدده مدير النظام');
     const b = (await readBody(req, 2000)) || {}; const r = String(b.approver || '').trim();
-    if (!['admin', 'executive', 'fin_mgr'].includes(r)) throw bad('معتمد الشروط لازم يكون: admin أو executive أو fin_mgr');
+    if (!['admin', 'executive', 'fin_mgr'].includes(r)) throw bad('معتمد الشروط يجب أن يكون: admin أو executive أو fin_mgr');
     const cur = Object.assign({}, cfg()); cur.approver = r; D.setSetting('ka', cur, u.username);
     try { D.audit(u.username, 'ka_approver_set', 'settings', 'ka', { approver: r }); } catch (e) {}
     return send(res, 200, { ok: true, approver: r }), true;

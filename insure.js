@@ -167,7 +167,7 @@ function renewalSweep() {
           const NT = require('./notify');
           const ids = NT.staff(['operations', 'accountant', 'admin']);
           if (ids.length) {
-            NT.notify(ids, { title: 'تجديد تأمين مستحق', body: (r.plate || r.unit_code) + ' — الوثيقة ' + (r.policy_no || 'غير مسجّلة') + ' تنتهي ' + r.exp + (r.expired ? ' (منتهية)' : ' (باقي ' + r.days_left + ' يوم)') + '. التجديد محتاج تأكيدك.', url: '/insure-renewals.html', tag: 'insure-renew-' + r.unit_table + '-' + r.unit_code, kind: 'insurance', type: 'insurance', ref_type: 'insurance', ref_code: String(r.unit_code) });
+            NT.notify(ids, { title: 'تجديد تأمين مستحق', body: (r.plate || r.unit_code) + ' — الوثيقة ' + (r.policy_no || 'غير مسجّلة') + ' تنتهي ' + r.exp + (r.expired ? ' (منتهية)' : ' (باقي ' + r.days_left + ' يوم)') + '. التجديد يحتاج تأكيدك.', url: '/insure-renewals.html', tag: 'insure-renew-' + r.unit_table + '-' + r.unit_code, kind: 'insurance', type: 'insurance', ref_type: 'insurance', ref_code: String(r.unit_code) });
           }
         } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
         D.db.prepare('UPDATE insure_renewals SET notified_at=? WHERE id=?').run(now, row.id);

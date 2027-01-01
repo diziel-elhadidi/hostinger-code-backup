@@ -33,8 +33,8 @@ function setCap(kind, cap, u, note) {
   const k = String(kind || '').trim().slice(0, 80);
   if (!k) throw err('نوع التعويض مطلوب');
   const c = +cap;
-  if (!Number.isFinite(c)) throw err('السقف لازم يكون رقم');
-  if (c <= 0) throw err('السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة');
+  if (!Number.isFinite(c)) throw err('يجب أن يكون السقف رقمًا');
+  if (c <= 0) throw err('السقف يجب أن يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة');
   const at = D.now(), by = (u && u.username) || 'system';
   const ex = (() => { try { return D.db.prepare('SELECT * FROM comp_caps WHERE kind=?').get(k); } catch (e) { return null; } })();
   if (ex) D.db.prepare('UPDATE comp_caps SET cap=?,note=?,updated_at=?,updated_by=? WHERE id=?').run(r2(c), String(note || '').slice(0, 300) || ex.note || null, at, by, ex.id);
@@ -56,7 +56,7 @@ function checkAmount(kind, amount) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'compensation-caps') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && p[1] === 'check') {
     const q = ctx.url && ctx.url.searchParams;
     send(ctx.res, 200, checkAmount(q && q.get('kind'), q && q.get('amount')));

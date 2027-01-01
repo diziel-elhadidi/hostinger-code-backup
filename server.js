@@ -421,8 +421,8 @@ function coerce(f, v) {
   if (NUMT.has(f.t)) {
     let n;
     if (typeof v === 'number') n = v;
-    else { const raw = normNum(v); const pc = raw.endsWith('%'); const t = pc ? raw.slice(0, -1) : raw; if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) throw bad(`${f.l}: لازم يكون رقم`); n = parseFloat(t); if (pc) { if (f.t !== 'pct') throw bad(`${f.l}: لازم يكون رقم`); n = n / 100; } }
-    if (!Number.isFinite(n)) throw bad(`${f.l}: لازم يكون رقم`);
+    else { const raw = normNum(v); const pc = raw.endsWith('%'); const t = pc ? raw.slice(0, -1) : raw; if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) throw bad(`${f.l}: يجب أن يكون رقمًا`); n = parseFloat(t); if (pc) { if (f.t !== 'pct') throw bad(`${f.l}: يجب أن يكون رقمًا`); n = n / 100; } }
+    if (!Number.isFinite(n)) throw bad(`${f.l}: يجب أن يكون رقمًا`);
     if (n < 0) throw bad(`${f.l}: لا يقبل سالب`);
     if (f.t === 'pct' && n > 1) throw bad(`${f.l}: النسبة بين 0 و 100%`);
     if (f.t === 'rating' && (n < 1 || n > 5)) throw bad(`${f.l}: من 1 إلى 5`);
@@ -430,7 +430,7 @@ function coerce(f, v) {
     return n;
   }
   if (f.t === 'date') { const s = String(v).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw bad(`${f.l}: تاريخ غير صحيح`); return s; }
-  const s = String(v).trim(); if (f.len && s && s.length !== f.len) throw bad(`${f.l}: لازم ${f.len} رقم`); return s || null;
+  const s = String(v).trim(); if (f.len && s && s.length !== f.len) throw bad(`${f.l}: يجب أن يكون ${f.len} رقمًا`); return s || null;
 }
 function checkRef(e, f, code, comp, u, opts) {
   if (!code) return;
@@ -806,7 +806,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if ('payload_tons' in out) { const v = out.payload_tons; out.payload_src = (v == null || v === '') ? null : 'admin'; out.payload_at = out.payload_src ? D.now() : null; }
   }
   // 2026-12-09: نسبة السماح في مطابقة كمية التحميل والتفريغ — كسر أكبر من صفر وأقل من 0.1، على كل مسارات حفظ الطلب
-  if (e === 'offers' && full.weigh_tol != null && String(full.weigh_tol).trim() !== '') { const wt = Number(full.weigh_tol); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)'); }
+  if (e === 'offers' && full.weigh_tol != null && String(full.weigh_tol).trim() !== '') { const wt = Number(full.weigh_tol); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح في مطابقة كمية التحميل والتفريغ يجب أن تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)'); }
   if (!existing) for (const f of def.fields) if (!f.computed && !f.auto && !f.noform && !(f.k in out) && f.def !== undefined && f.def !== null && ((f.edit || def.editDefault || def.create).includes(u.role) || !require('./fieldgate').canWriteField(f, u, def, existing, opts))) { out[f.k] = f.def === 'today' ? K.todayISO() : f.def; full[f.k] = out[f.k]; }   // UJ-PORTAL-FIELDS-01: حقل مطلوب له افتراضي والدور مش بيكتبه (زي «تاريخ العرض» من البوابة) بياخد افتراضيه بدل ما الإنشاء يقع بـ«مطلوب»
   // WIZ-DRAFT-REQ (٢٩ ديسمبر ٢٠٢٦): مسودة المعالج بتتحفظ قبل ما خطوة ١ تكمّل (تاريخ التسليم وغيره)، فالتحقق
   // الإجباري بيتأجل لحد الإرسال الفعلي. نفس منطق _draftOffer اللي فوق في مكان التحميل/التفريغ.
@@ -817,7 +817,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'operations' && full.ins_price != null && +full.ins_price > 0) { const ic = String((full.ins_company != null ? full.ins_company : (existing ? existing.ins_company : '')) || '').trim(); if (!ic) throw bad('تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ لا يدخل الفاتورة بدونها'); }
   if (e === 'operations' && full.driver && K.ACTIVE.has(full.status)) {
     const other = comp.R.operations.find(o => o.driver === full.driver && K.ACTIVE.has(o.status) && (!existing || o.code !== existing.code));
-    if (other) throw bad(`السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق تاني.`);   // سطرين بس على الموبايل، والتفاصيل في تفاصيل العملية
+    if (other) throw bad(`السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق آخر.`);   // سطرين بس على الموبايل، والتفاصيل في تفاصيل العملية
   }
   // VAT-BASE-OWNER-GUARD (٢٩ ديسمبر ٢٠٢٦، قرار محمد 300117696): وعاء الضريبة بيتغيّر من المبيعات/المدير المالي/admin بس
   if (e === 'operations' && 'vat_base_mode' in out) {
@@ -931,23 +931,23 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'trucks' || e === 'trailers') {
     for (const [k, l, mx] of [['len_m', 'طول التحميل', 30], ['width_m', 'العرض', 6], ['height_m', 'الارتفاع', 6]]) if (k in out && out[k] != null && !(+out[k] > 0 && +out[k] <= mx)) throw bad(`${l}: اكتب رقم بالمتر أكبر من صفر ولا يزيد عن ${mx}`);
     const pk = e === 'trucks' ? 'head_plate' : 'plate';
-    if (pk in out && out[pk] != null && !(/[a-zA-Zء-ي]/.test(out[pk]) && /\d/.test(out[pk]))) throw bad(`${def.fields.find(f => f.k === pk).l}: لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)`);
+    if (pk in out && out[pk] != null && !(/[a-zA-Zء-ي]/.test(out[pk]) && /\d/.test(out[pk]))) throw bad(`${def.fields.find(f => f.k === pk).l}: يجب أن تحتوي على حروف وأرقام (مثال: ن ق ل 4521)`);
     const maxYr = new Date().getFullYear() + 1;
-    if ('year' in out && out.year != null && (out.year < 1970 || out.year > maxYr)) throw bad(`سنة الصنع: لازم تكون بين 1970 و ${maxYr}`);
-    if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200');
-    if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: لازم يكون بين 1 و 20');
+    if ('year' in out && out.year != null && (out.year < 1970 || out.year > maxYr)) throw bad(`سنة الصنع: يجب أن تكون بين 1970 و ${maxYr}`);
+    if ('tons' in out && out.tons != null && !(out.tons > 0 && out.tons <= 200)) throw bad('الحمولة (طن): يجب أن تكون أكبر من صفر ولا تزيد عن 200');
+    if ('axles' in out && out.axles != null && (out.axles < 1 || out.axles > 20)) throw bad('عدد المحاور: يجب أن يكون بين 1 و 20');
   }
   if (e === 'drivers') {
-    if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
+    if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: يجب 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
   }
   if (e === 'parties') {
     for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
-    if ('tax_no' in out && out.tax_no != null) { const tx = String(out.tax_no).replace(/[-\s]/g, ''); if (!/^\d{9}$/.test(tx)) throw bad('رقم التسجيل الضريبي: لازم يكون 9 أرقام'); out.tax_no = tx; }
-    if ('credit_days' in out && out.credit_days != null && (out.credit_days < 0 || out.credit_days > 365)) throw bad('مدة السداد: لازم تكون بين 0 و 365 يوم');
+    if ('tax_no' in out && out.tax_no != null) { const tx = String(out.tax_no).replace(/[-\s]/g, ''); if (!/^\d{9}$/.test(tx)) throw bad('رقم التسجيل الضريبي: يجب أن يكون 9 أرقام'); out.tax_no = tx; }
+    if ('credit_days' in out && out.credit_days != null && (out.credit_days < 0 || out.credit_days > 365)) throw bad('مدة السداد: يجب أن تكون بين 0 و 365 يوم');
     // PH-19-F19: نوع العميل (شركة / فرد / مقاول) بيتحدد صريح. العميل الجديد الافتراضي «شركة» والباطن «مقاول»، فلا يتحسب فرد بضريبة شركة بالغلط
     if (!existing && String(full.type || '').startsWith('عميل') && !full.tax_class) out.tax_class = full.tax_class = full.type === 'عميل باطن' ? 'مقاول' : 'شركة';
-    if ('tax_class' in out && out.tax_class != null && !M.FIXED.tax_classes.includes(out.tax_class)) throw bad('نوع العميل لازم يكون شركة أو فرد أو مقاول');
+    if ('tax_class' in out && out.tax_class != null && !M.FIXED.tax_classes.includes(out.tax_class)) throw bad('نوع العميل يجب أن يكون شركة أو فرد أو مقاول');
     // تقسيم الموردين (م٢): التصنيف للموردين فقط، إجباري عند الإنشاء، وتغيير تصنيف مورد عليه حركات مالية للإدارة فقط
     if (String(full.type || '') !== 'مورد') { if (full.supplier_class != null || 'supplier_class' in out) { out.supplier_class = full.supplier_class = null; } }
     else {
@@ -964,18 +964,18 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'trucks') {
     { try { if (full.head_plate) { const _ps = require('./identity').plateShape(full.head_plate); out.plate_needs_review = _ps.needs_review ? 'نعم' : 'لا'; if (_ps.needs_review) D.audit(u && u.username, 'truck_plate_review', 'trucks', existing ? existing.code : (out.code || ''), { plate: String(full.head_plate), letters: _ps.letters, digits: _ps.digits, other: _ps.other }); } } catch (e0) { require('./procsafe').note('swallowed_write', e0, { where: 'server.js:892' });} }
     for (const k of ['head_plate']) { const dup = comp.R.trucks.find(t => t.head_plate && full[k] && t.head_plate.replace(/\s/g, '') === String(full[k]).replace(/\s/g, '') && (!existing || t.code !== existing.code)); if (dup) throw bad(`لوحة الرأس موجودة بالفعل (${dup.code})`); }
-    if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 لازم يكونوا مختلفين');
+    if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 يجب أن يكونوا مختلفين');
     // 2026-12-15 (قاعدة محمد): ممنوع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة
     { const _OG = require('./ownergate'); const _g = _OG.checkPayload(full);
       if (_g.enforce && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
       if (!_g.ok) { try { D.audit(u && u.username, 'owner_gate_violation', 'trucks', existing ? existing.code : (out.code || full.code || ''), { violations: _g.violations.map((x) => x.code), enforced: _g.enforce, create: !existing }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:898' }); } } }
   }
   // 2026-12-19: نوع الطرف إجباري — صف بنوع NULL بيوقّع computeAll كله
-  if (e === 'parties' && !String(full.type || '').trim()) throw bad('نوع الطرف إجباري — اختار النوع قبل الحفظ');
+  if (e === 'parties' && !String(full.type || '').trim()) throw bad('نوع الطرف إجباري — اختر النوع قبل الحفظ');
   if (e === 'parties' && !existing && full.type && !(full.type in M.PARTY_TYPES)) throw bad('نوع الطرف غير صحيح');
   if (e === 'parties' && !SC.partyTypeOk(u, full.type)) throw forbid(u.role === 'sales' ? 'المبيعات تسجّل العملاء فقط. الموردين والملاك من قسم الموردين والأسطول.' : 'قسم الموردين والأسطول يسجّل الموردين والملاك والبروكر فقط. العملاء من قسم المبيعات.');
   if (e === 'leads') {
-    if (full.stage === 'تم الفوز' && !full.client) throw bad('اختار مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل');
+    if (full.stage === 'تم الفوز' && !full.client) throw bad('اختر مرحلة (تم الفوز) بعد ما تسجّل العميل المحتمل');
     if (existing && existing.client && full.stage !== 'تم الفوز') throw bad('هذا العميل المحتمل تم تحويله لعميل بالفعل');
     if (full.stage === 'مفقودة' && String(full.reason || '').trim().length < 4) throw bad('اكتب سبب الخسارة بوضوح (مثلًا: الرقم خطأ، أو لا نحتاج نقلًا، أو السعر مرتفع)');
     if (!existing && !full.source) throw bad('اختار مصدر العميل المحتمل');
@@ -1006,7 +1006,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'offers') {
     const ld = full.lead ? comp.maps.lead.get(full.lead) : null;
     if (ld && !existing && ld.stage === 'مفقودة') throw bad('العميل المحتمل مصنّف (مفقودة)، غيّر المرحلة الأول');
-    if (ld && ld.client) { if (!full.client) out.client = full.client = ld.client; else if (full.client !== ld.client && (!existing || 'client' in out)) throw bad(`العميل المحتمل ${ld.code} اتحول للعميل ${ld.client}، فالعرض لازم يكون على نفس العميل`); }
+    if (ld && ld.client) { if (!full.client) out.client = full.client = ld.client; else if (full.client !== ld.client && (!existing || 'client' in out)) throw bad(`العميل المحتمل ${ld.code} اتحول للعميل ${ld.client}، فالعرض يجب أن يكون على نفس العميل`); }
     if (!full.client && !full.lead) throw bad('العميل: مطلوب (أو اختار العميل المحتمل لو العرض لفرصة)');
     if (!full.client && full.status === 'تم الاتفاق') throw bad('العرض ما زال على عميل محتمل. حوّله إلى عميل أولًا بزر (تحويل إلى عميل) في كارت العميل المحتمل، وبعدها يتحول العرض إلى أمر شغل.');
     const ST = M.FIXED.lead_stages, sent = ST.indexOf('تم إرسال العرض');
@@ -1089,7 +1089,7 @@ function prepare(e, input, u, existing, opts = {}) {
       }
     }
     const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
-    if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
+    if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض يجب أن يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
     // TRIP-AGREED-PRICE-NOT-COPIED-FROM-OFFER (أمر main ١ يناير ٢٠٢٧): النقلة بتاخد السعر المتفق عليه من العرض.
     if (!existing && of_ && Number(of_.price) > 0 && !(Number(full.c_rate) > 0) && !(Number(full.agreed_price) > 0)) {
@@ -1157,7 +1157,7 @@ function prepare(e, input, u, existing, opts = {}) {
       const LOCKED_FIELDS = ['c_rate', 'c_overnight', 'c_det_rate', 'c_det', 'c_road', 'c_vat_amt', 'c_office', 'c_short', 'ins_price', 'ins_cost', 'commission', 's_rate', 's_overnight', 's_det_rate', 's_det', 's_road', 's_tip', 's_office', 's_short', 'other_costs', 'tons', 'qty_plan', 'start_date', 'delivery_date', 'calc', 'c_vat', 'c_calc', 's_calc', 'capital'];   // PH-07-F14: التواريخ والكمية المتفق عليها وطريقة الحساب والضريبة بقت مقفولة مع الأسعار بعد القفل المالي
       const chg = LOCKED_FIELDS.filter(f => f in out && String(out[f] ?? '') !== String(existing[f] ?? '') && !(out[f] !== null && existing[f] !== null && out[f] !== '' && existing[f] !== '' && +out[f] === +existing[f]));
       if (chg.length) { const why = String(input.price_override || '').trim();
-        if (u.role !== 'admin') throw forbid('النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو فيه تصحيح، أو مدير النظام يعدّل بسبب مكتوب.');
+        if (u.role !== 'admin') throw forbid('النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو هناك تصحيح، أو مدير النظام يعدّل بسبب مكتوب.');
         if (why.length < 5) throw bad('النقلة مقفلة ماليًا. للتعديل (' + chg.map(f => (M.entities.operations.fields.find(x => x.k === f) || {}).l || f).join('، ') + ') اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).');
         const prevB = after; after = (code) => { if (prevB) prevB(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: chg, reason: why.slice(0, 300) }); }; } }
     // من يحرّك الرحلة: البدء (تحميل / في الطريق) لمدير النظام أو السائق من تطبيقه. التسليم والقفل المالي للحسابات أو السائق. الإلغاء للإدارة.
@@ -1190,7 +1190,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (to === 'مقفلة مالياً' && ex && ex._qty_need && !('tons' in out)) throw bad(ex._qty_wait ? 'الكمية الفعلية بانتظار الاعتماد. تتعتمد أو تترفض قبل القفل المالي.' : 'الكمية الفعلية بعد التحميل لم تُسجل ولم تُعتمد بعد. سجّلها واعتمدها قبل القفل المالي.');
       if (to === 'مقفلة مالياً' && ex) {   // UJ-DISP-11-12: نزاع مالي مفتوح على النقلة بيمنع القفل المالي (مش استثناء ولا تجاوز — يتقفل النزاع الأول)
         const _dsp = require('./stages').openFinancialDispute(ex.code);
-        if (_dsp) throw bad('على النقلة نزاع مالي مفتوح (' + _dsp.code + ') — لازم يتحل أو يتقفل قبل القفل المالي.'); }
+        if (_dsp) throw bad('على النقلة نزاع مالي مفتوح (' + _dsp.code + ') — يجب أن يتحل أو يتقفل قبل القفل المالي.'); }
       if (to === 'مقفلة مالياً') {   // الشروط الثلاثة لكل الأدوار — غير مربوطة بالدور
         // حارس إثبات التسليم — تاريخ قطع 2026-12-10: بعده لا قفل مالي بدون إثبات، وقبله بقرار مكتوب من المالك فقط
         if (ex) POD.guardClose(ex, bad);
@@ -1251,12 +1251,12 @@ function prepare(e, input, u, existing, opts = {}) {
       if (ddChg || sdChg || (stTo && ['تم التسليم', 'مقفلة مالياً'].includes(full.status))) {
         const dd = String(full.delivery_date || '').slice(0, 10), sd = String(full.start_date || '').slice(0, 10);
         if (dd && !/^\d{4}-\d{2}-\d{2}$/.test(dd)) throw bad('تاريخ التسليم غير صحيح (يوم/شهر/سنة)');
-        if (['تم التسليم', 'مقفلة مالياً'].includes(full.status) && !dd) throw bad('رحلة «تم التسليم» لازم يكون عليها تاريخ تسليم صحيح');
+        if (['تم التسليم', 'مقفلة مالياً'].includes(full.status) && !dd) throw bad('رحلة «تم التسليم» يجب أن يكون عليها تاريخ تسليم صحيح');
         if (dd && sd && dd < sd) throw bad(`تاريخ التسليم (${dd}) قبل تاريخ بداية التشغيل (${sd}). صحّح تاريخ التسليم.`);
       } }
     if ('tons' in out && out.tons !== null && !(+out.tons > 0 && +out.tons <= TONS_MAX)) throw bad(`الوزن / العدد لازم يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (سيبه فاضي بس لو النولون مبلغ مقطوع)`);
     if (full.calc !== M.CALC_LUMP && ['تم التسليم', 'مقفلة مالياً'].includes(full.status) && ('tons' in out || ('status' in out && out.status !== (existing && existing.status))) && !(nz(full.tons) && +full.tons > 0)) throw bad('الوزن / الكمية الفعلية مطلوبان على الرحلة التي تم تسليمها — سجّلهما قبل التسليم أو القفل المالي.');
-    if ('qty_plan' in out && out.qty_plan !== null && !(out.qty_plan > 0)) throw bad('الكمية المتفق عليها لازم تكون أكبر من صفر');
+    if ('qty_plan' in out && out.qty_plan !== null && !(out.qty_plan > 0)) throw bad('الكمية المتفق عليها يجب أن تكون أكبر من صفر');
     if (existing && K.calcBasis(full) && !nz(full.qty_plan)) throw bad(`الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc})`);
     if (full.s_calc && !K.calcBasis(full)) { out.s_calc = full.s_calc = null; }
     // الإيجار بفاتورة شهرية: الكمية تُسجل في فواتير الإيجار (وليس في خانة الوزن)، والمورد بالطريقة نفسها، والطريقة لا تتغير وعليها فواتير
@@ -1306,8 +1306,8 @@ function prepare(e, input, u, existing, opts = {}) {
     // بعد اعتماد التسوية حساب المورد يتقفل
     if (ex && ex._settled) {
       const LOCK = ['tons', 'qty_plan', 's_rate', 's_overnight', 's_det_rate', 'det_free_load', 'det_free_unload', 'det_free_load_s', 'det_free_unload_s', 's_road', 's_tip', 's_office'];
-      if (['det_on', 'calc', 's_calc'].some(k => k in out && (out[k] || '') !== (existing[k] || ''))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو فيه تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
-      if (LOCK.some(k => k in out && !sameNum(out[k], existing[k]))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو فيه تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
+      if (['det_on', 'calc', 's_calc'].some(k => k in out && (out[k] || '') !== (existing[k] || ''))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو هناك تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
+      if (LOCK.some(k => k in out && !sameNum(out[k], existing[k]))) throw bad('النقلة معتمدة للصرف وحساب المورد اتقفل. لو هناك تصحيح، الإدارة تلغي اعتماد التسوية أولاً.');
       if ('status' in out && !K.FIN_OP.has(out.status)) throw bad('النقلة معتمدة للصرف ولا ترجع لحالة قبل التسليم');
     }
     if (t && (!existing || full.truck !== existing.truck)) { out.supplier_snap = t.supplier || null; out.owner1_snap = t.owner1 || null; out.owner2_snap = t.owner2 || null; }   // تثبيت مورد وملاك الشاحنة على العملية
@@ -1363,11 +1363,11 @@ function prepare(e, input, u, existing, opts = {}) {
     // الخصم الضريبي: المبلغ يتكتب، أو يتحسب من (المبلغ الخاضع × النسبة). قيد غير نقدي فمفيش طريقة دفع
     if (isWht) { if (full.method) throw bad('الخصم الضريبي قيد غير نقدي: سيب طريقة الدفع فاضية');
       if (nz(full.wht_rate) && !(+full.wht_rate > 0 && +full.wht_rate < 1)) throw bad('نسبة الخصم الضريبي: اكتب نسبة أقل من 100%');
-      if (nz(full.wht_base) && !(+full.wht_base > 0)) throw bad('المبلغ الخاضع للخصم لازم يكون أكبر من صفر');
+      if (nz(full.wht_base) && !(+full.wht_base > 0)) throw bad('المبلغ الخاضع للخصم يجب أن يكون أكبر من صفر');
       if ((full.net == null || full.net === '') && nz(full.wht_base) && nz(full.wht_rate)) out.net = full.net = K.mul(full.wht_base, full.wht_rate);
       if (nz(full.wht_base) && +full.net > +full.wht_base) throw bad('مبلغ الخصم أكبر من المبلغ الخاضع له'); }
     else if (nz(full.wht_base) || nz(full.wht_rate)) throw bad('المبلغ الخاضع ونسبة الخصم لقيود الخصم الضريبي فقط');
-    if (!(+full.net > 0)) throw bad('المبلغ لازم يكون أكبر من صفر (لتصحيح قيد: الغِه بسبب وسجّل قيد جديد)');
+    if (!(+full.net > 0)) throw bad('المبلغ يجب أن يكون أكبر من صفر (لتصحيح قيد: الغِه بسبب وسجّل قيد جديد)');
     if (full.operation && ['فاتورة عميل', 'فاتورة مورد'].includes(full.type) && !(existing && existing.merged)) { const o = comp.maps.ops.get(full.operation); if (o && (full.party === o.client || full.party === o.supplier)) throw bad('مستحق النقلة يُحسب تلقائيًا من بيانات العملية (النولون والإضافات والخصومات). سجّل هنا الدفعات فقط.'); }
     // العملة: الحركة المربوطة بنقلة بتاخد عملة حساب الطرف عليها (العميل: عملة حسابه أو عملة العمولة لو مختلفة. المورد: عملة حسابه). غير المربوطة: أي عملة من القائمة (الفاضي = جنيه)
     if (!existing && full.operation) { const o9 = comp.maps.ops.get(full.operation); if (o9) { const mine = isCl ? [o9.c_cur, ...(o9._kx ? [o9.k_cur] : [])] : full.party === o9.supplier ? [o9.s_cur] : null;
@@ -1386,7 +1386,7 @@ function prepare(e, input, u, existing, opts = {}) {
         let _paid = 0;
         try { _paid = Number(require('./paygate').paidFor(comp, o.code).collected) || 0; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1287' }); _paid = 0; }
         const _new = _paid + (Number(full.net) || 0);
-        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — أي مبلغ فوق المستحق محتاج تصحيح أو POD.');
+        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — أي مبلغ فوق المستحق يحتاج تصحيح أو POD.');
       }
       // دفعات المورد على النقلة مسموحة من أول ما السيارة تتضاف (دفعة مقدمة / تحت الحساب / آخر دفعة): قبل اعتماد التسوية بتبان في كشفه رصيد مدين لحد ما فاتورته تتعتمد
       if (full.offer && full.offer !== o.offer) throw bad(`النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}`);
@@ -1559,7 +1559,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!dv) { delete out.doc_no; }
     else {
       if (dv.length > 40) throw bad('رقم المستند طويل — 40 حرف كحد أقصى.');
-      if (!/^[0-9A-Za-z\u0600-\u06FF][0-9A-Za-z\u0600-\u06FF\-\/._ ]*$/.test(dv)) throw bad('رقم المستند: حروف وأرقام و - / . _ بس.');
+      if (!/^[0-9A-Za-z\u0600-\u06FF][0-9A-Za-z\u0600-\u06FF\-\/._ ]*$/.test(dv)) throw bad('رقم المستند: حروف وأرقام و - / . _ فقط.');
       let dup = null;
       try {
         dup = D.db.prepare('SELECT code FROM "' + e + '" WHERE lower(trim(COALESCE(doc_no,\'\'))) = lower(?) AND lower(trim(COALESCE(void,\'\'))) <> \'نعم\'' + (existing ? ' AND code <> ?' : '') + ' LIMIT 1').get(...(existing ? [dv, existing.code] : [dv]));
@@ -1883,7 +1883,7 @@ async function apiInner(req, res, url) {
   // status_code ثلاث حالات: no_doc / doc_unreadable / doc_ok (الحالة من docsgate، ولا حساب آخر هنا).
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'missing-docs') {
     const _mu = (() => { try { return getUser(req); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1781' }); return null; } })();
-    if (!_mu) throw forbid('لازم تسجل دخول الأول.');
+    if (!_mu) throw forbid('يجب تسجيل الدخول أولًا.');
     const _ROLES = ['admin', 'executive', 'data', 'operations', 'reviewer'];
     if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const DG = require('./docsgate');
@@ -1917,7 +1917,7 @@ async function apiInner(req, res, url) {
   // 2026-12-15 (قاعدة محمد): قائمة العربيات التي ينقص مالكها تليفون أو رقم قومي أو اسم الرخصة غير مطابق
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'owner-gate') {
     const _ou = (() => { try { return getUser(req); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1815' }); return null; } })();
-    if (!_ou) throw forbid('لازم تسجل دخول الأول.');
+    if (!_ou) throw forbid('يجب تسجيل الدخول أولًا.');
     if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ou.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const OG = require('./ownergate');
     const rows = OG.violationsList({ include_test: String(_ou.role) === 'admin' && url.searchParams.get('show_test') === '1' });
@@ -1927,7 +1927,7 @@ async function apiInner(req, res, url) {
   }
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'renewals') {
     const _ru = (() => { try { return getUser(req); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:1825' }); return null; } })();
-    if (!_ru) throw forbid('لازم تسجل دخول الأول.');
+    if (!_ru) throw forbid('يجب تسجيل الدخول أولًا.');
     if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ru.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const _rows = D.db.prepare("SELECT t.code, t.head_plate, COALESCE(t.supplier,t.owner1) AS owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
     const _pn = new Map();
@@ -2150,7 +2150,7 @@ async function apiInner(req, res, url) {
     if (!require('./itperms').isOwner(u)) throw forbid('إعدادات الحملات للمالك فقط');
     const b = await readBody(req) || {};
     const n = Math.trunc(+b.daily_cap);
-    if (!(n >= 1 && n <= 500)) throw bad('الحد اليومي لازم يكون من 1 لـ500');
+    if (!(n >= 1 && n <= 500)) throw bad('الحد اليومي يجب أن يكون من 1 لـ500');
     const IV = require('./invites'); IV.setCap(n);
     D.audit(u.username, 'invite_daily_cap', 'settings', '', { daily_cap: n });
     return send(res, 200, { ok: true, daily_cap: IV.cap() }), true;
@@ -2257,7 +2257,7 @@ async function apiInner(req, res, url) {
     if (!require('./itperms').isOwner(u)) throw forbid('القرارات للمالك فقط');
     const b = await readBody(req) || {};
     const id = String(b.id || '').trim(); if (!id) throw bad('لا يوجد معرّف للقرار');
-    const answer = String(b.answer || '').trim(); if (!['approve', 'reject', 'note'].includes(answer)) throw bad('الرد لازم يكون موافقة أو رفض أو ملاحظة');
+    const answer = String(b.answer || '').trim(); if (!['approve', 'reject', 'note'].includes(answer)) throw bad('الرد يجب أن يكون موافقة أو رفض أو ملاحظة');
     const note = String(b.note || '').slice(0, 1000);
     ensureOpenTables();
     D.db.prepare('INSERT INTO open_decisions(id,answer,note,decided_at,decided_by) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET answer=excluded.answer, note=excluded.note, decided_at=excluded.decided_at, decided_by=excluded.decided_by').run(id, answer, note, new Date().toISOString(), u.username);
@@ -2268,7 +2268,7 @@ async function apiInner(req, res, url) {
     const u = getUser(req); if (!u) throw new HttpErr(401, 'سجّل الدخول', { code: 'AUTH_REQUIRED' });
     if (!require('./itperms').isOwner(u)) throw forbid('تحديث صفحة المفتوح للمالك فقط');
     const b = await readBody(req);
-    if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتاج JSON للصفحة');
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('الصفحة تحتاج JSON');
     ensureOpenTables();
     D.db.prepare('INSERT INTO open_items(id,payload,updated_at,updated_by) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload, updated_at=excluded.updated_at, updated_by=excluded.updated_by').run(JSON.stringify(b), new Date().toISOString(), u.username);
     D.audit(u.username, 'open_items_push', 'settings', '', { total: b.total || 0, groups: (b.groups || []).length, decisions: (b.decisions || []).length, rules: (b.rules || []).length });
@@ -2562,7 +2562,7 @@ async function apiInner(req, res, url) {
     // UA-BLOCK-LOGIN (٢٥ ديسمبر ٢٠٢٦): البلوك كان متحطّ بعد فحص كلمة السر، فطلب بباسورد غلط
     // بيرجع ٤٠١ قبل ما يوصل له — يعني الحجب مكانش شغال على الحالة الوحيدة اللي بتحصل فعلًا.
     // اتنقل هنا: قبل noteFail وقبل فحص كلمة السر، زي ما المواصفة قالت.
-    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); { try { LLF.noteFail(D, ip, _akey, Date.now()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } { try { const _df = LLF.noteFailDay(D, _akey, ip, req.headers['user-agent'], Date.now()); if (_df && _df.alerted && u && u.id) { try { NT.safe(() => NT.notify([u.id], { title: 'محاولات دخول فاشلة على حسابك', body: 'فيه عميل بيحاول يدخل حسابك بكلمة سر قديمة — ' + _df.total + ' مرة في آخر 24 ساعة من ' + _df.sources + ' مصدر. حدّث كلمة السر في العميل ده.', url: '/staff/', tag: 'dayfail-' + require('./dzday').today() , type: 'account'})); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
+    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); { try { LLF.noteFail(D, ip, _akey, Date.now()); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } { try { const _df = LLF.noteFailDay(D, _akey, ip, req.headers['user-agent'], Date.now()); if (_df && _df.alerted && u && u.id) { try { NT.safe(() => NT.notify([u.id], { title: 'محاولات دخول فاشلة على حسابك', body: 'يوجد عميل بيحاول يدخل حسابك بكلمة سر قديمة — ' + _df.total + ' مرة في آخر 24 ساعة من ' + _df.sources + ' مصدر. حدّث كلمة السر في العميل ده.', url: '/staff/', tag: 'dayfail-' + require('./dzday').today() , type: 'account'})); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2434' });} } throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // لا نُنشئ جلسة ولا كود دخول لحساب في تطبيق خاطئ
     try { LLF.resetAccount(D, _akey); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2436' });}   // كلمة السر صح = تصفير عدّاد الحساب
     const _didHdr = String((req.headers && req.headers['x-device-id']) || '').trim().toLowerCase(), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(_didHdr) ? _didHdr : (DV.validDid(didOld) ? didOld : DV.newDid()); const didCk = !(DV.validDid(_didHdr) || DV.validDid(didOld)) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2437' });} } const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; const sendL = (st, body, ck2) => { const cks = [didCk, ck2].filter(Boolean); return send(res, st, body, cks.length ? { 'Set-Cookie': cks } : {}); };   // DF-014: هوية الجهاز تُثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; };   // p54h19 (بند أ): الكوكي بيتثبت من أول رد عشان محاولات نفس الجهاز تتجمع في صف واحد
@@ -2767,7 +2767,7 @@ async function apiInner(req, res, url) {
   // مستثنى: الصحة · الدخول العادي وجوجل · الخروج · تحديث التوكن · التسجيل · تسجيل المصادق وتأكيده · كلمة السر · تأكيد الموبايل · شاشة الواجهة (meta/version) حتى تفتح صفحة التسجيل.
   { const _off2fa = String((D.getSettings() || {}).twofa_gate_off || '') === '1';
     const _ex2fa = ['health', 'login', 'google', 'logout', 'refresh', 'signup', '2fa', 'password', 'phone-verify', 'meta', 'version'].includes(String(p[0] || ''));
-    if (!_off2fa && !_ex2fa && !FAST_LOGIN()) { let _enf2fa = false; try { _enf2fa = !!require('./otp').enforced(u.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2612' }); _enf2fa = false; } if (_enf2fa) { try { const _OG = require('./otp'); const _gr = D.db.prepare('SELECT twofa_grace FROM users WHERE id=?').get(u.id); const _g2 = _gr && _gr.twofa_grace ? String(_gr.twofa_grace) : null; const _late = !!_g2 && K.todayISO() > _g2; if (_late && !D.db.prepare("SELECT 1 FROM audit WHERE user=? AND action='twofa_blocked_overdue' AND at >= date('now')").get(u.username)) D.audit(u.username, 'twofa_blocked_overdue', 'users', u.username, { grace_until: _g2, grace_days: _OG.graceDays() }); } catch (e) { console.error('twofa overdue audit:', (e && e.message) || e); } return send(res, 403, { error: 'لازم تفعّل التحقق بخطوتين أولاً', must2fa: true, enroll_url: '/staff/#/twofa' }); } } }
+    if (!_off2fa && !_ex2fa && !FAST_LOGIN()) { let _enf2fa = false; try { _enf2fa = !!require('./otp').enforced(u.id); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:2612' }); _enf2fa = false; } if (_enf2fa) { try { const _OG = require('./otp'); const _gr = D.db.prepare('SELECT twofa_grace FROM users WHERE id=?').get(u.id); const _g2 = _gr && _gr.twofa_grace ? String(_gr.twofa_grace) : null; const _late = !!_g2 && K.todayISO() > _g2; if (_late && !D.db.prepare("SELECT 1 FROM audit WHERE user=? AND action='twofa_blocked_overdue' AND at >= date('now')").get(u.username)) D.audit(u.username, 'twofa_blocked_overdue', 'users', u.username, { grace_until: _g2, grace_days: _OG.graceDays() }); } catch (e) { console.error('twofa overdue audit:', (e && e.message) || e); } return send(res, 403, { error: 'يجب أن تفعّل التحقق بخطوتين أولاً', must2fa: true, enroll_url: '/staff/#/twofa' }); } } }
   // reviewer: قراءة فقط
   const _playReview = /^(play|google)[.-]review/i.test(String(u.username || '')) && !!(D.db.prepare('SELECT COALESCE(review_account,0) AS r FROM users WHERE id=?').get(u.id) || {}).r;   // 2026-12-13: حسابات مراجعة Play بس (play-review*/google-review*) — غيرها زي ما هو
   if (method !== 'GET' && p[0] !== 'logout' && (u.role === 'reviewer' || _playReview)) throw forbid('حساب مراجعة للقراءة فقط — ممنوع أي تعديل');
@@ -2987,7 +2987,7 @@ async function apiInner(req, res, url) {
     if (method === 'POST') { if (!isLockOwner(u)) throw forbid('الإغلاق الطارئ للمالك فقط'); const b = await readBody(req); reauth(u, b); const on = b.on === true; const note = String(b.note || '').trim().slice(0, 200); if (on && note.length < 3) throw bad('اكتب سبب الإغلاق (3 أحرف على الأقل)');
       D.db.prepare("INSERT INTO sys_flags(k,v,by_user,at,note) VALUES('lockdown',?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, by_user=excluded.by_user, at=excluded.at, note=excluded.note").run(on ? '1' : '0', u.username, new Date().toISOString(), note); D.audit(u.username, on ? 'lockdown_on' : 'lockdown_off', 'settings', 'lockdown', { note }); return send(res, 200, { on }); }
   }
-  if (lockdownOn() && method !== 'GET' && p[0] !== 'logout' && !isLockOwner(u)) throw new HttpErr(503, 'النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة بس متاحة).');
+  if (lockdownOn() && method !== 'GET' && p[0] !== 'logout' && !isLockOwner(u)) throw new HttpErr(503, 'النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة فقط متاحة).');
   if (u.role === PG.ROLE) PG.wrapRes(res, u, p);   // شريك الشركة: الأرقام الحساسة غير الممنوحة بتتخفي من كل رد قبل ما يخرج
   // ME-WHOAMI (٣١ ديسمبر ٢٠٢٦): GET /api/me كان مالهوش راوت — أي حساب موظف (مبيعات · عمليات · محاسب · أدمن)
   //   كان بياخد ٤٠٣ «غير مسموح لك بهذه العملية» على مسار «مين أنا»، لأن الطلب كان بيسقط على الراوتر العام.
@@ -3014,11 +3014,11 @@ async function apiInner(req, res, url) {
     if (rateHit(u.id + '|' + cls, lim)) { D.audit(u.username, 'rate_limited', 'api', p[0] || '', { cls, method }); throw new HttpErr(429, 'طلبات كثيرة في وقت قصير. يُرفع الحجب تلقائيًا بعد دقيقة تقريبًا، ولا حاجة لفعل شيء — انتظر قليلًا واضغط «حاول تاني».'); } }
   // 2026-12-08: زر الطوارئ (driver/sos) يمر قبل بوابة تغيير كلمة المرور المؤقتة — السواق مسجل دخول والبلاغ يُسجل على سجله هو، ولا يمكن أن تُقفل استغاثة بسبب الباسورد
   const PRE_MC = p[0] === 'password' || (p[0] === 'driver' && p[1] === 'sos');
-  if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'لازم تغيّر كلمة المرور المؤقتة أولاً', must_change: true });
+  if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'يجب تغيير كلمة المرور المؤقتة أولاً', must_change: true });
   // 2026-12-24 (أمر-٣٠٥ + تعليمات محمد): البوابة تمنع **إنشاء الطلبات** بس — مش كل نداء.
   // /api/me والمستندات ورفع الملفات لازم تشتغل للمتقدم، وterms/accept مسموح دائمًا.
   const _termsBlock = (Number(u.terms_need) === 1 && method === 'POST') && ((p[0] === 'portal' && p[1] === 'requests') || (p[0] === 'me' && p[1] === 'requests'));   // 2026-12-24 (مراجعة كلود): طلب المتقدّم me/requests وقبول العرض portal/requests/:code/offers/:id كمان
-  if (_termsBlock) return send(res, 403, { error: 'لازم توافق على شروط الخدمة قبل إنشاء طلب نقل.', need_terms_accept: true, terms_version: require('./onboard').TERMS_VERSION, terms_url: require('./onboard').TERMS_URL });
+  if (_termsBlock) return send(res, 403, { error: 'يجب الموافقة على شروط الخدمة قبل إنشاء طلب نقل.', need_terms_accept: true, terms_version: require('./onboard').TERMS_VERSION, terms_url: require('./onboard').TERMS_URL });
   if (p[0] === 'prefs' && method === 'PUT') {   // 2026-12-14: لا 200 كاذبة — المفتاح الغريب يُرفض باسمه، ولا تغيير = changed:false بدون كتابة
     const b = await readBody(req); const cur = prefsOf(u);
     const _unk = Object.keys(b || {}).filter((k) => !(k in PREFS));
@@ -3202,7 +3202,7 @@ async function apiInner(req, res, url) {
       const LS = require('./legal'); const _st = LS.enforceState();
       if (_st.on) {
         let _pend = []; try { _pend = LS.pendingFor(u); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3038' }); _pend = []; }
-        if (_pend.length) return send(res, 403, { error: 'لازم توافق على النصوص القانونية الأول (' + _pend.length + ' نص) قبل الشغل.', need_legal: true, pending: _pend.map(d => ({ id: d.id, kind: d.kind, title: d.title, version: d.version })) }), true;
+        if (_pend.length) return send(res, 403, { error: 'يجب الموافقة على النصوص القانونية أولًا (' + _pend.length + ' نص) قبل الشغل.', need_legal: true, pending: _pend.map(d => ({ id: d.id, kind: d.kind, title: d.title, version: d.version })) }), true;
       }
     }
   }   // الشروط والخصوصية والإقرارات (بعد الدخول: حالة/قبول + إدارة النصوص للإدارة)
@@ -3274,7 +3274,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'mapplan') {   // h58: صفحة «خطة الخريطة» — قراءة للكل (أدمن/تنفيذي)، والكتابة للمدير بس. المحتوى JSON جاهز من وكيل الخرائط
     if (!['admin', 'executive'].includes(u.role)) throw forbid();
     if (method === 'GET') { const r = D.db.prepare("SELECT v FROM settings WHERE k='mapplan'").get(); let v = null; try { v = r ? JSON.parse(r.v) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3106' }); v = null; } return send(res, 200, v || { empty: true }); }
-    if (method === 'POST' && u.role === 'admin') { const b = await readBody(req); if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتوى الخطة لازم يكون JSON كائن'); D.setSetting('mapplan', b); D.audit(u.username, 'mapplan_save', 'settings', 'mapplan', { phases: (b.phases || []).length }); return send(res, 200, { ok: true }); }
+    if (method === 'POST' && u.role === 'admin') { const b = await readBody(req); if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتوى الخطة يجب أن يكون JSON كائن'); D.setSetting('mapplan', b); D.audit(u.username, 'mapplan_save', 'settings', 'mapplan', { phases: (b.phases || []).length }); return send(res, 200, { ok: true }); }
   }
   if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع
     const out = { dashboard: dashboardFor(u, url) };
@@ -3516,12 +3516,12 @@ function pillsBody(u) {
     // فشاشة #/backup كانت بتقول «تعذر قراءة الحالة» و«محتاج منحة من المالك» في نفس الوقت.
     // القراءة: المالك أو أدمن عليه منحة «backup» سارية. أي كتابة (نسخة/حذف/استرجاع/تنزيل) تفضل للمالك بس.
     const _bxRead = BX.isOwner(u) || (u && u.role === 'admin' && require('./itperms').has(u, 'backup'));
-    if (method !== 'GET' && !BX.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك بس: ' + BX.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
+    if (method !== 'GET' && !BX.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك فقط: ' + BX.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
     if (method === 'GET' && !_bxRead) throw forbid('حالة النسخ الاحتياطي محتاجة منحة «النسخ الاحتياطي» من المالك (٣٠ يوم) من شاشة صلاحيات IT.');
 
     if (p[1] === 'confirm' && method === 'POST') { const b = await readBody(req); const act = String(b.action || ''); if (!['restore', 'delete', 'get', 'run', 'keypair_generate'].includes(act)) throw bad('عملية غير معروفة لكود التأكيد'); return send(res, 200, await require('./bkconfirm').requestCode(u, act, bad)); }   // بند 443: طلب كود تأكيد (10 دقايق) على إيميل المالك + إشعار فوري لحظة الطلب
     if (p[1] === 'otp' && method === 'POST') { const b = await readBody(req); return send(res, 200, await require('./backupotp').issue(u, String(b.purpose || 'backup_create'))); }   // بند 443: كود إيميل قبل الإنشاء/التنزيل
-    if (p[1] === 'now' && method === 'POST') { const b = await readBody(req); require('./backupotp').verify(u, 'backup_create', b.code); return send(res, 200, await require('./backup-now').handle(u.username, b, bad)); }   // زرار «باك أب الآن» + استرجاع مسجّل في action_log (2026-12-12)    if ((p[1] === 'owner-create' || p[1] === 'owner') && method === 'POST') { D.audit(u.username, 'owner_route_blocked', 'settings', String(p[1]), {}); throw forbid('إنشاء أو تعيين حساب المالك اتشال من النظام نهائيًا (قرار المالك 2026-12-05). الاسترجاع من الشل بس: ~/domains/dashboard.diziel.app/scripts/owner-recover.js'); }   // قرار المالك: ميبقاش متاح أصلاً
+    if (p[1] === 'now' && method === 'POST') { const b = await readBody(req); require('./backupotp').verify(u, 'backup_create', b.code); return send(res, 200, await require('./backup-now').handle(u.username, b, bad)); }   // زرار «باك أب الآن» + استرجاع مسجّل في action_log (2026-12-12)    if ((p[1] === 'owner-create' || p[1] === 'owner') && method === 'POST') { D.audit(u.username, 'owner_route_blocked', 'settings', String(p[1]), {}); throw forbid('إنشاء أو تعيين حساب المالك اتشال من النظام نهائيًا (قرار المالك 2026-12-05). الاسترجاع من الشل فقط: ~/domains/dashboard.diziel.app/scripts/owner-recover.js'); }   // قرار المالك: ميبقاش متاح أصلاً
     if (p[1] === 'landing' && method === 'POST') { const b = await readBody(req, 30e6); const row = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!row || !row.hash || !D.checkPw(String(b.account_password || ''), row.salt, row.hash)) throw bad('كلمة مرور حسابك غير صحيحة'); const LD = require('./landing'); if (b.action === 'zip') { const bf = Buffer.from(String(b.data || ''), 'base64'); return send(res, 200, LD.addZip(u.username, bf, bad)); } if (b.action === 'hashlist') { let fl = b.files; if (typeof fl === 'string') { try { fl = JSON.parse(fl); } catch { throw bad('الملف ليس JSON صحيحًا'); } } return send(res, 200, LD.addManifest(u.username, fl, bad)); } if (b.action === 'set_password') { const r = require('./landing-pw').setPassword(u.username, String(b.landing_password || ''), String(b.landing_password2 || ''), bad); return send(res, 200, Object.assign(r, { auto: LD.info() })); } throw bad('عملية غير معروفة'); }   // نسخ صفحة الهبوط (قرار المالك 51075588 عبر Main)؛ بند 432: set_password مستقلة عن مفتاح النسخة الليلية
     if (p[1] === 'auto' && method === 'POST') { const b = await readBody(req); const row = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!row || !row.hash || !D.checkPw(String(b.account_password || ''), row.salt, row.hash)) throw bad('كلمة مرور حسابك غير صحيحة'); const NI = require('./nightly'); if (b.action === 'verify') { const r = NI.verifyLatest(u.username); if (!r.ok) throw bad(r.error); return send(res, 200, Object.assign(r, { auto: NI.info() })); } if (b.action === 'run') { const r = await NI.run(u.username); if (!r.ok) throw bad(r.error); return send(res, 200, Object.assign(r, { auto: NI.info() })); } if (b.action === 'keypair_register') { if (b.confirm_replace) require('./bkconfirm').verifyCode(u, 'keypair_generate', b.confirm_code, bad); return send(res, 200, NI.registerKeypair(u.username, b.public_pem, !!b.confirm_replace, bad)); } if (b.action === 'keypair_generate') throw bad('توليد المفتاح أصبح في متصفحك (بند 432): اضغط «توليد مفتاح النسخة» وسيُولَّد عندك ولن يرى السيرفر المفتاح الخاص إطلاقًا.'); }
     if (p[1] === 'registry' && method === 'POST') return send(res, 200, BX.registryOp(u.username, await readBody(req), bad, nf));   // سجل الملفات: مجموعات وملفات يديرها المالك بقرار مرجعي
@@ -3685,7 +3685,7 @@ function pillsBody(u) {
       if (method === 'POST' && p[2] && (p[3] === 'freeze' || p[3] === 'unfreeze' || p[3] === 'freeze-mode')) { const r = (p[3] === 'freeze' ? PL.freeze : p[3] === 'freeze-mode' ? PL.freezeMode : PL.unfreeze)(p[2], await readBody(req), u.name || u.username, bad); if (!r) throw nf(); D.audit(u.username, 'devplan_' + p[3], 'devplan', String(p[2]), r); return send(res, 200, Object.assign({ ok: true }, r)); }
       if (method === 'POST' && p[2] && p[3] === 'phases') { const b = await readBody(req); PL.frozenGuard([p[2]], bad, true); const dec = PL.decisionOf(b, bad); const r = PL.savePhase(p[2], b, bad); if (!r) throw nf(); PL.planLog(p[2], u.name || u.username, 'تسمية مرحلة', JSON.stringify(r).slice(0, 200), dec); D.audit(u.username, 'devplan_phase_name', 'devplan', String(p[2]), r); return send(res, 200, { ok: true }); }
       if (method === 'POST' && !p[2]) { const b = await readBody(req); if (b.id) PL.frozenGuard([b.id], bad, true); const dec = PL.decisionOf(b, bad); const r = PL.savePlan(b, u.name || u.username, bad); if (!r) throw nf(); PL.planLog(r.id, u.name || u.username, b.id ? 'تعديل الخطة' : 'إنشاء الخطة', r.name, dec); D.audit(u.username, 'devplan_plan_save', 'devplan', String(r.id), { name: r.name }); return send(res, 200, { ok: true, id: r.id }); }
-      if (method === 'DELETE' && p[2]) { PL.frozenGuard([p[2]], bad, true); const dec = PL.decisionOf({ decision_id: dq }, bad); const n = PL.removePlanDef(p[2]); if (n > 0) PL.planLog(p[2], u.name || u.username, 'حذف الخطة', '', dec); if (n === -1) throw bad('الخطة فيها بنود: انقلها أو احذفها الأول'); if (!n) throw bad('الخطط الأساسية (النظام والأقسام) لا تُحذف'); D.audit(u.username, 'devplan_plan_delete', 'devplan', String(p[2]), {}); return send(res, 200, { ok: true }); }
+      if (method === 'DELETE' && p[2]) { PL.frozenGuard([p[2]], bad, true); const dec = PL.decisionOf({ decision_id: dq }, bad); const n = PL.removePlanDef(p[2]); if (n > 0) PL.planLog(p[2], u.name || u.username, 'حذف الخطة', '', dec); if (n === -1) throw bad('الخطة بها بنود: انقلها أو احذفها الأول'); if (!n) throw bad('الخطط الأساسية (النظام والأقسام) لا تُحذف'); D.audit(u.username, 'devplan_plan_delete', 'devplan', String(p[2]), {}); return send(res, 200, { ok: true }); }
     }
     if (method === 'GET') { if (!readOk) throw forbid(); const pls = PL.plans(allowedPlan), ids = new Set(pls.map(x => x.id)); return send(res, 200, { rows: PL.list().filter(r => ids.has(r.plan_id)), plans: pls, editable: pls.filter(x => editPlan(x)).map(x => x.id), kinds: PL.KINDS, statuses: DDOC.STATUSES, doc_statuses: PL.DOC_ST, can_edit: mgr }); }
     if (method === 'POST' || method === 'DELETE') {   // بنود الخطة: المدير والتنفيذي لكل الخطط، ومسؤول القسم أو المسؤول الفرعي بصلاحية تعديل لخطة قسمه فقط
@@ -3901,7 +3901,7 @@ function pillsBody(u) {
   if (p[0] === 'password' && method === 'POST') { const b = await readBody(req); const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); if (!row.hash) throw bad('حسابك يدخل بجوجل وليس له كلمة مرور'); // EMP-SEC-01 (٣١ ديسمبر ٢٠٢٦، قرار محمد): الموظف اللي في وضع «لازم يغيّر كلمة المرور» (must_change=1)
   //   بيغيّرها من جلسته المصادَقة بكلمة جديدة بس — القديمة مش مطلوبة. أي تغيير في الوضع العادي لسه بيطلب القديمة.
   const _mustChange = Number(row.must_change) === 1;
-  if (!_mustChange && !D.checkPw(String(b.old || ''), row.salt, row.hash)) throw bad('كلمة المرور الحالية غير صحيحة'); const _PWM = require('./password'); const _pwWhy = _PWM.weakReason(String(b.new || ''), { staff: _PWM.isStaffRole(u.role), username: u.username, phone: u.phone, name: u.name }); if (_pwWhy) throw bad(_pwWhy);   // 2026-12-29 (أمر main): سياسة حسب الدور — كان ٨ أحرف ثابتة وبتتخطى password.js if (b.old && String(b.new) === String(b.old)) throw bad('كلمة المرور الجديدة لازم تكون مختلفة عن الحالية'); const h = D.hashPw(b.new); D.db.prepare('UPDATE users SET salt=?,hash=?,must_change=0 WHERE id=?').run(h.salt, h.hash, row.id);   // EMP-SEC-01: الصف المقروء من القاعدة (u.id مش مضمون في كل مسارات الجلسة) D.db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(row.id, u.token);
+  if (!_mustChange && !D.checkPw(String(b.old || ''), row.salt, row.hash)) throw bad('كلمة المرور الحالية غير صحيحة'); const _PWM = require('./password'); const _pwWhy = _PWM.weakReason(String(b.new || ''), { staff: _PWM.isStaffRole(u.role), username: u.username, phone: u.phone, name: u.name }); if (_pwWhy) throw bad(_pwWhy);   // 2026-12-29 (أمر main): سياسة حسب الدور — كان ٨ أحرف ثابتة وبتتخطى password.js if (b.old && String(b.new) === String(b.old)) throw bad('كلمة المرور الجديدة يجب أن تكون مختلفة عن الحالية'); const h = D.hashPw(b.new); D.db.prepare('UPDATE users SET salt=?,hash=?,must_change=0 WHERE id=?').run(h.salt, h.hash, row.id);   // EMP-SEC-01: الصف المقروء من القاعدة (u.id مش مضمون في كل مسارات الجلسة) D.db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(row.id, u.token);
   try { D.db.prepare('DELETE FROM webauthn_creds WHERE user_id=?').run(u.id); } catch (e) { try { require('./procsafe').note('swallow:webauthn_clear', e, { where: 'server.js', user: u.username }); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'server.js:3733' }); /* تسجيل best-effort */ } } D.audit(u.username, 'password', 'users', u.username); return send(res, 200, { ok: true }); }
 
   // ---- admin: users / settings / audit ----
@@ -4148,16 +4148,16 @@ const SETTINGS_NOT_SAVED = [];
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('رقم الطوارئ للمالك أو الأدمن فقط');
       const rawIn = String(b.sos_phone == null ? '' : b.sos_phone).trim();
       const raw = rawIn.replace(/[^\d+]/g, '').trim();
-      if (raw && !/^\+?\d{8,15}$/.test(raw)) throw bad('رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول');
+      if (raw && !/^\+?\d{8,15}$/.test(raw)) throw bad('رقم الطوارئ يجب أن يكون أرقام فقط (٨ إلى ١٥ رقم)، ويقبل + في الأول');
       // UJ-SET-01: قيمة غير فارغة بتتفضّى للأرقام وتطلع فاضية = مرفوضة صريحة، مش ٢٠٠ من غير حفظ
-      if (rawIn && !raw) throw bad('رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول');
+      if (rawIn && !raw) throw bad('رقم الطوارئ يجب أن يكون أرقام فقط (٨ إلى ١٥ رقم)، ويقبل + في الأول');
       const _before = String(D.getSettings().sos_phone || '');
       if (_before !== raw) { D.setSetting('sos_phone', raw); D.audit(u.username, 'settings_sos_phone', 'settings', 'sos_phone', { before: _before, after: raw }); }
     }
     if ('paper_bol_fee' in b) {   // 273: رسم البوليصة الورقية — بيتحصّل بس لما العميل يطلب توصيل الورق
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('رسم البوليصة الورقية للمالك أو الأدمن فقط');
       const raw = numIn(b.paper_bol_fee);
-      if (!(raw >= 0)) throw bad('رسم البوليصة الورقية لازم يكون رقم صفر أو أكتر');
+      if (!(raw >= 0)) throw bad('رسم البوليصة الورقية يجب أن يكون رقم صفر أو أكثر');
       const _bfee = Number((D.getSettings() || {}).paper_bol_fee);
       const _bfee0 = Number.isFinite(_bfee) ? _bfee : require('./bolfee').defaultFee();
       if (_bfee0 !== raw) { D.setSetting('paper_bol_fee', raw); D.audit(u.username, 'settings_paper_bol_fee', 'settings', 'paper_bol_fee', { before: _bfee0, after: raw }); }
@@ -4220,7 +4220,7 @@ const SETTINGS_NOT_SAVED = [];
     if ('commission_base' in b) {
       if (!require('./itperms').isOwner(u)) throw forbid('أساس العمولة للمالك فقط');
       const raw = String(b.commission_base == null ? '' : b.commission_base).trim();
-      if (!require('./pricelayer').COMMISSION_BASES.includes(raw)) throw bad('أساس العمولة لازم يكون واحد من: ' + require('./pricelayer').COMMISSION_BASES.join(' · ') + ' — مفيش أي حاجة اتغيرت.');
+      if (!require('./pricelayer').COMMISSION_BASES.includes(raw)) throw bad('أساس العمولة يجب أن يكون واحد من: ' + require('./pricelayer').COMMISSION_BASES.join(' · ') + ' — مفيش أي حاجة اتغيرت.');
       const cur = require('./pricelayer').commissionBaseCfg();
       if (cur !== raw) { D.setSetting('commission_base', raw); D.audit(u.username, 'settings_commission_base', 'settings', 'commission_base', { before: cur, after: raw }); }
     }
@@ -4253,7 +4253,7 @@ const SETTINGS_NOT_SAVED = [];
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('إعداد غرامة التأخير للمالك أو الأدمن فقط');
       const raw = b.late_delivery;
       if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('إعداد غرامة التأخير لازم يكون كائن {pct_per_day, cap_pct, grace_hours} — مفيش أي حاجة اتغيرت.');
-      const numL = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في غرامة التأخير: ' + k + ' — لازم رقم بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
+      const numL = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في غرامة التأخير: ' + k + ' — يجب أن يكون رقمًا بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
       const nextL = { pct_per_day: numL('pct_per_day', 0, 100), cap_pct: numL('cap_pct', 0, 100), grace_hours: numL('grace_hours', 0, 720) };
       const curL2 = (D.getSettings() || {}).late_delivery || {};
       if (JSON.stringify(curL2) !== JSON.stringify(nextL)) { D.setSetting('late_delivery', nextL); D.audit(u.username, 'settings_late_delivery', 'settings', 'late_delivery', { before: curL2, after: nextL }); }
@@ -4271,14 +4271,14 @@ const SETTINGS_NOT_SAVED = [];
       let prevTop = -1;
       const bks = brackets.map((x, i) => {
         const from = Number(x && x.from_pct); const to = (x && x.to_pct == null) ? null : Number(x && x.to_pct); const egp = Number(x && x.egp_per_ton);
-        if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' لازم من ٠ لـ ١٠٠.');
-        if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' لازم أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
-        if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' لازم رقم من ٠ لـ ١٠٠٬٠٠٠.');
-        if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح لازم تكون تصاعدية ومش متداخلة.');
+        if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' يجب أن يكون من ٠ إلى ١٠٠.');
+        if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' يجب أن أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
+        if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' يجب أن يكون رقمًا من ٠ إلى ١٠٠٬٠٠٠.');
+        if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح يجب أن تكون تصاعدية ومش متداخلة.');
         prevTop = (to == null) ? 100 : to;
         return { from_pct: from, to_pct: to, egp_per_ton: egp };
       });
-      const n907 = (k, min, max, dflt) => { if (!(k in raw) || raw[k] === '' || raw[k] == null) return dflt; const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قرار ٩٠٧: ' + k + ' لازم رقم بين ' + min + ' و' + max + '.'); return v; };
+      const n907 = (k, min, max, dflt) => { if (!(k in raw) || raw[k] === '' || raw[k] == null) return dflt; const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قرار ٩٠٧: ' + k + ' يجب أن يكون الرقم بين ' + min + ' و' + max + '.'); return v; };
       const next907 = {
         enabled: ('enabled' in raw) ? !!raw.enabled : (cur907.enabled !== false),
         advisory: ('advisory' in raw) ? !!raw.advisory : (cur907.advisory !== false),
@@ -4338,7 +4338,7 @@ const SETTINGS_NOT_SAVED = [];
       if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('إعداد تنبيه الطقس لازم يكون كائن {wind_kmh, rain_mm, temp_high, temp_low} — مفيش أي حاجة اتغيرت.');
       const W = require('./weather');
       const curW = W.cfg();
-      const numW = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في تنبيه الطقس: ' + k + ' — لازم رقم بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
+      const numW = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في تنبيه الطقس: ' + k + ' — يجب أن يكون رقمًا بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
       const nextW = { enabled: raw.enabled === undefined ? curW.enabled : !!raw.enabled, wind_kmh: numW('wind_kmh', 1, 200), rain_mm: numW('rain_mm', 0, 200), temp_high: numW('temp_high', -20, 60), temp_low: numW('temp_low', -30, 60), horizon_h: raw.horizon_h === undefined ? curW.horizon_h : numW('horizon_h', 1, 48) };
       if (nextW.temp_low >= nextW.temp_high) throw bad('حد البرودة لازم يكون أقل من حد الحرارة — مفيش أي حاجة اتغيرت.');
       if (JSON.stringify(curW) !== JSON.stringify(nextW)) { D.setSetting('weather_alerts', nextW); try { D.audit(u.username, 'settings_weather_alerts', 'settings', 'weather_alerts', { before: curW, after: nextW }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4106' }); } }
@@ -4409,7 +4409,7 @@ const SETTINGS_NOT_SAVED = [];
       const on = raw === true || raw === 1 || ['1', 'true', 'on', 'yes'].includes(String(raw == null ? '' : raw).trim().toLowerCase());
       require('./salesflag').set(on, u.username);   // salesflag.set بيسجّل التدقيق (قبل/بعد + مين + امتى)
     }
-    if ('fine_base_mode' in b) { const _fm = String(b.fine_base_mode || ''); if (require('./axleload').FINE_BASE_MODES.indexOf(_fm) < 0) throw bad('أساس الغرامة لازم يكون over_legal أو over_grace'); if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('أساس حساب الغرامة للمالك أو الأدمن فقط'); D.setSetting('fine_base_mode', _fm); }   // 2026-12-15 (قرار محمد): أساس الغرامة إعداد وليس كودًا // الخانة الفارغة ليست صفرًا
+    if ('fine_base_mode' in b) { const _fm = String(b.fine_base_mode || ''); if (require('./axleload').FINE_BASE_MODES.indexOf(_fm) < 0) throw bad('أساس الغرامة يجب أن يكون over_legal أو over_grace'); if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('أساس حساب الغرامة للمالك أو الأدمن فقط'); D.setSetting('fine_base_mode', _fm); }   // 2026-12-15 (قرار محمد): أساس الغرامة إعداد وليس كودًا // الخانة الفارغة ليست صفرًا
     if (['axle_allow_pct', 'axle_grace_pct', 'axle_fine_egp_per_ton', 'axle_block_pct', 'axle_susp_single_tons', 'axle_susp_bogie_tons', 'axle_default_limit_ton'].some(function (k) { return k in b; })) {   // 2026-12-21 (قرار محمد): الحدود القانونية إعداد من الشاشة مش أرقام مدفونة في الكود
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) { try { D.audit(u.username, 'axle_limits_denied', 'settings', 'axle_limits', { role: u.role }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4176' }); } throw forbid('حدود الحمولة القانونية للمالك أو الأدمن فقط'); }
       const LIM = { axle_allow_pct: [0, 60], axle_grace_pct: [0, 40], axle_fine_egp_per_ton: [0, 5000], axle_block_pct: [0, 100], axle_susp_single_tons: [0, 60], axle_susp_bogie_tons: [0, 80], axle_default_limit_ton: [1, 80] };
@@ -4423,8 +4423,8 @@ const SETTINGS_NOT_SAVED = [];
       }
       const _eff = (k) => { if (_axCh[k]) return _axCh[k].after; const x = numIn(_axb[k]); return Number.isFinite(x) ? x : null; };
       const _ag = _eff('axle_grace_pct'), _aa = _eff('axle_allow_pct'), _ab = _eff('axle_block_pct');
-      if (_ag != null && _aa != null && _ag > _aa) throw bad('السماح المجاني (' + _ag + '%) لازم يكون أصغر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
-      if (_aa != null && _ab != null && _ab < _aa) throw bad('حد المنع (' + _ab + '%) لازم يكون أكبر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
+      if (_ag != null && _aa != null && _ag > _aa) throw bad('السماح المجاني (' + _ag + '%) يجب أن يكون أصغر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
+      if (_aa != null && _ab != null && _ab < _aa) throw bad('حد المنع (' + _ab + '%) يجب أن يكون أكبر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
       if (Object.keys(_axCh).length) {
         for (const k of Object.keys(_axCh)) D.setSetting(k, _axCh[k].after);
         try { D.audit(u.username, 'settings_axle_limits', 'settings', Object.keys(_axCh).join(','), _axCh); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4192' }); }
@@ -4524,7 +4524,7 @@ const SETTINGS_NOT_SAVED = [];
       const _D0 = (() => { try { return require('./meta').DEFAULT_SETTINGS || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:4286' }); return {}; } })();
       const _dflt = (k, fb) => { const x = numIn(_D0[k]); return Number.isFinite(x) ? x : fb; };
       const dep = g('deposit', _dflt('pay_sched_deposit', 10)), lo = g('after_load', _dflt('pay_sched_after_load', 50)), un = g('before_unload', _dflt('pay_sched_before_unload', 40));
-      if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)');
+      if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد يجب أن يساوي ١٠٠٪ (حجز + تحميل + تفريغ)');
       const cur = D.getSettings();
       // SETTINGS-NO-TRANSACTION-3844: التاريخ + المفاتيح التلاتة + التدقيق في معاملة واحدة —
       //   فشل في النص كان بيسيب عربون جديد وتحميل قديم (حالة جزئية) وصف تاريخ لمعاملة فشلت.
@@ -4565,10 +4565,10 @@ const SETTINGS_NOT_SAVED = [];
     if ('insurance_reserve_pct' in b) { if (u.role !== 'admin') throw forbid('التأمينات المحجوزة: إعداد مالك فقط'); const v = numIn(b.insurance_reserve_pct); if (!(v >= 0 && v < 0.9)) throw bad('التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)'); const _before = require('./pricelayer').insuranceReservePct(); D.setSetting('insurance_reserve_pct', v); try { D.audit(u.username, 'insurance_reserve_pct', 'settings', 'insurance_reserve_pct', { before: _before, after: v }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4327' });} }
     if ('agent_commission_pct' in b) { const v = numIn(b.agent_commission_pct); if (!(v >= 0 && v < 0.5)) throw bad('عمولة الوكيل: اكتب نسبة من 0 لـ 0.5 (مثال 0.02 يعني 2%)'); const _cur = require('./pricelayer').ratesFor('single'); require('./tripsplit').saveCfg({ admin_fee_pct: _cur.admin_pct, diesel_margin_pct: _cur.comm_pct, agent_commission_pct: v }); try { D.audit(u.username, 'agent_commission_pct', 'settings', 'pricing.sales_layer.cases.single.agent_pct', { before: _cur.agent_pct, after: v }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4328' });} }
     // بند 340 (الموانع): مفتاح طوارئ مؤقت لعطل البريد — ساعتين لحد 6 ساعات من دلوقتي بس، ومسجّل في التدقيق وقت الضبط
-    if ('otp_breakglass_until' in b) { const raw = b.otp_breakglass_until; if (!raw) { D.setSetting('otp_breakglass_until', ''); D.audit(u.username, 'otp_breakglass_cleared', 'settings', 'otp_breakglass_until', {}); } else { const t = Date.parse(raw); if (!isFinite(t)) throw bad('مفتاح طوارئ البريد: تاريخ ووقت غير صالح'); const maxT = Date.now() + 6 * 3600 * 1000; if (!(t > Date.now() && t <= maxT)) throw bad('مفتاح طوارئ البريد: لازم يكون في المستقبل وبحد أقصى 6 ساعات من الآن'); const iso = new Date(t).toISOString(); D.setSetting('otp_breakglass_until', iso); D.audit(u.username, 'otp_breakglass_set', 'settings', 'otp_breakglass_until', { until: iso }); } }
+    if ('otp_breakglass_until' in b) { const raw = b.otp_breakglass_until; if (!raw) { D.setSetting('otp_breakglass_until', ''); D.audit(u.username, 'otp_breakglass_cleared', 'settings', 'otp_breakglass_until', {}); } else { const t = Date.parse(raw); if (!isFinite(t)) throw bad('مفتاح طوارئ البريد: تاريخ ووقت غير صالح'); const maxT = Date.now() + 6 * 3600 * 1000; if (!(t > Date.now() && t <= maxT)) throw bad('مفتاح طوارئ البريد: يجب أن يكون في المستقبل وبحد أقصى 6 ساعات من الآن'); const iso = new Date(t).toISOString(); D.setSetting('otp_breakglass_until', iso); D.audit(u.username, 'otp_breakglass_set', 'settings', 'otp_breakglass_until', { until: iso }); } }
     if ('licgate_allow' in b) { const raw = b.licgate_allow; const list = (Array.isArray(raw) ? raw : String(raw == null ? '' : raw).split(/[\s,]+/)).map((x) => String(x == null ? '' : x).trim()).filter(Boolean); if (list.length > 200) throw bad('قايمة السماح المؤقت: 200 كود كتير'); const bad0 = list.filter((c) => !/^[A-Za-z0-9_.-]{2,24}$/.test(c)); if (bad0.length) throw bad('كود غير صالح في قايمة السماح: ' + bad0.slice(0, 3).join('، ')); const prev = (D.getSettings().licgate_allow || []); D.setSetting('licgate_allow', list); D.audit(u.username, 'licgate_allow_set', 'settings', 'licgate_allow', { from: prev, to: list }); }   // قرار محمد 88092791: سماح مؤقت بكودات بأسمائها والباقي مقفول
     if ('gps_required_on_pod' in b) { if (u.role !== 'admin') throw forbid('مفتاح تصريح الموقع لمدير النظام فقط'); const v = b.gps_required_on_pod === true || b.gps_required_on_pod === 1 || b.gps_required_on_pod === '1'; D.setSetting('gps_required_on_pod', v); D.audit(u.username, 'gps_required_on_pod', 'settings', 'gps_required_on_pod', { value: v }); }
-    if ('pricing_factor' in b) { if (u.role !== 'admin') throw forbid('معامل معادلة التسعير لمدير النظام فقط'); const v = numIn(b.pricing_factor); if (!(v > 0 && v <= 1000)) throw bad('معامل المعادلة لازم يكون أكبر من صفر'); D.setSetting('pricing_factor', v); D.audit(u.username, 'pricing_factor', 'settings', 'pricing_factor', { value: v }); }
+    if ('pricing_factor' in b) { if (u.role !== 'admin') throw forbid('معامل معادلة التسعير لمدير النظام فقط'); const v = numIn(b.pricing_factor); if (!(v > 0 && v <= 1000)) throw bad('معامل المعادلة يجب أن يكون أكبر من صفر'); D.setSetting('pricing_factor', v); D.audit(u.username, 'pricing_factor', 'settings', 'pricing_factor', { value: v }); }
     // بند 65: قناة إرسال كود الدخول — الإيميل شغال، وSMS/واتساب مقفولين لحد ما يوفر المالك مزود
     // بند 481-ب: قايمة حسابات الـAI الممنوعة من الدخول التفاعلي — تتدار من الإعدادات مش من الكود
     if ('ai_staff_block' in b) { if (u.role !== 'admin') throw forbid('قايمة حسابات الـAI لمدير النظام فقط'); const _raw = b.ai_staff_block; const _arr = Array.isArray(_raw) ? _raw : String(_raw == null ? '' : _raw).split(/[,\n]/); const _clean = [...new Set(_arr.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean))].slice(0, 200); D.setSetting('ai_staff_block', _clean); D.audit(u.username, 'ai_staff_block', 'settings', 'ai_staff_block', { value: _clean }); }
@@ -4609,7 +4609,7 @@ const SETTINGS_NOT_SAVED = [];
       const out = {};
       for (const k of ['api_url', 'submit_path', 'result_path', 'product', 'id_type', 'score_field', 'grade_field']) if (src[k] != null) out[k] = String(src[k]).trim().slice(0, 300);
       for (const k of ['good_min', 'fair_min', 'timeout_ms', 'max_age_days']) if (src[k] != null && src[k] !== '') { const n = Number(src[k]); if (!Number.isFinite(n) || n < 0) throw bad('ربط I-Score: قيمة غير صالحة لـ' + k); out[k] = n; }
-      if (out.id_type && !['national', 'commercial'].includes(out.id_type)) throw bad('ربط I-Score: نوع المستند لازم national أو commercial');
+      if (out.id_type && !['national', 'commercial'].includes(out.id_type)) throw bad('ربط I-Score: نوع المستند يجب national أو commercial');
       D.setSetting('iscore_cfg', out); D.audit(u.username, 'iscore_cfg', 'settings', 'iscore_cfg', out);
     }
     // ٢٦ ديسمبر ٢٠٢٦ (صف النشر): مفتاحان كانوا في KNOWN من غير معالج حفظ — أي PUT كان بيرجع 200 «مفيش تغيير».
@@ -4624,7 +4624,7 @@ const SETTINGS_NOT_SAVED = [];
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'company_tax_id_denied', 'settings', 'company_tax_id', { role: String(u.role || '') }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4386' });} throw forbid('الرقم الضريبي للمالك وحده — الدور «' + String(u.role || '') + '» مش مسموح.'); }
       stepup(u, _spB);
       const raw = String(b.company_tax_id == null ? '' : b.company_tax_id).trim();
-      if (raw && !/^\d{9}$/.test(raw.replace(/\s|-/g, ''))) throw bad('الرقم الضريبي لازم ٩ أرقام (أو فاضي للمسح).');
+      if (raw && !/^\d{9}$/.test(raw.replace(/\s|-/g, ''))) throw bad('الرقم الضريبي يجب ٩ أرقام (أو فاضي للمسح).');
       const v = raw.replace(/\s|-/g, '');
       const before = String((D.getSettings() || {}).company_tax_id || '');
       if (before !== v) {
@@ -4664,7 +4664,7 @@ const SETTINGS_NOT_SAVED = [];
       if (!out['*']) out['*'] = ['ترخيص']; D.setSetting('vehicle_required_docs', out); }
     if ('brand_name' in b) { const bn = String(b.brand_name || '').trim().slice(0, 40); if (!bn) throw bad('اسم الموقع لا يكون فارغاً'); D.setSetting('brand_name', bn); }
     if ('emergency_whatsapp' in b) { const w = EX.waNumber(b.emergency_whatsapp); if (w === null) throw bad('رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01XXXXXXXXX'); D.setSetting('emergency_whatsapp', w); }
-    if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
+    if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. يجب أن ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
     if ('require_2fa' in b) {   // UJ-SET-01: مفتاح مقفول بميزة مش مفعّلة كان بيرد ٢٠٠ من غير حفظ
       if (!EX.FEATURES.twofa) throw bad('الدخول بخطوتين (2FA) مش مفعّل في النسخة دي — الإعداد ده مش بيتحفظ.');
       if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
@@ -4688,11 +4688,11 @@ const SETTINGS_NOT_SAVED = [];
     if ('ETA_MODE' in b) {
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'eta_switch_denied', 'settings', 'ETA_MODE', { role: u.role }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:4451' });} throw forbid('وضع الفاتورة الإلكترونية (ETA) للمالك فقط'); }
       const mv = String(b.ETA_MODE || 'off').toLowerCase();
-      if (!['off', 'sandbox', 'live'].includes(mv)) throw bad('وضع ETA لازم يكون off أو sandbox أو live');
+      if (!['off', 'sandbox', 'live'].includes(mv)) throw bad('وضع ETA يجب أن يكون off أو sandbox أو live');
       D.setSetting('ETA_MODE', mv);
       D.audit(u.username, 'eta_setting', 'settings', 'ETA_MODE', { value: mv });
     }
-    if ('ETA_SELLER_TRN' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('رقم التسجيل الضريبي لإرسال ETA للإدارة فقط'); const tx = String(b.ETA_SELLER_TRN || '').replace(/[-\s]/g, ''); if (tx && !/^\d{9}$/.test(tx)) throw bad('رقم تسجيل البائع لـ ETA: لازم يكون 9 أرقام'); D.setSetting('ETA_SELLER_TRN', tx); }
+    if ('ETA_SELLER_TRN' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('رقم التسجيل الضريبي لإرسال ETA للإدارة فقط'); const tx = String(b.ETA_SELLER_TRN || '').replace(/[-\s]/g, ''); if (tx && !/^\d{9}$/.test(tx)) throw bad('رقم تسجيل البائع لـ ETA: يجب أن يكون 9 أرقام'); D.setSetting('ETA_SELLER_TRN', tx); }
     if ('ETA_SELLER_NAME' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('اسم البائع لإرسال ETA للإدارة فقط'); D.setSetting('ETA_SELLER_NAME', String(b.ETA_SELLER_NAME || '').trim().slice(0, 200)); }
     if ('ETA_SELLER_BRANCH_ID' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('كود الفرع لإرسال ETA للإدارة فقط'); D.setSetting('ETA_SELLER_BRANCH_ID', String(b.ETA_SELLER_BRANCH_ID || '0').trim().slice(0, 20)); }
     if ('ETA_ACTIVITY_CODE' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('كود النشاط لإرسال ETA للإدارة فقط'); const ac = String(b.ETA_ACTIVITY_CODE || '').replace(/\D/g, '').slice(0, 10); D.setSetting('ETA_ACTIVITY_CODE', ac); }
@@ -4794,7 +4794,7 @@ const SETTINGS_NOT_SAVED = [];
       const code = D.insert('supplier_change_requests', { truck: t.code, new_supplier: ns.code, reason: b.reason.trim(), status: 'قيد المراجعة', requested_by: u.name || u.username, old_supplier: t.supplier }, u.username); return send(res, 200, { code });
     }
     if (method === 'POST' && p[1] && ['approve', 'reject'].includes(p[2])) {
-      if (!(['admin', 'executive'].includes(u.role) || (u.role === 'data' && u.lead))) throw forbid('الموافقة للإدارة ومدير الموردين والأسطول'); const c = K.computeAll(); const r = c.R.supplier_change_requests.find(x => x.code === p[1]); if (!r) throw nf(); if (r.status !== 'قيد المراجعة') throw bad('تم البت في الطلب بالفعل');
+      if (!(['admin', 'executive'].includes(u.role) || (u.role === 'data' && u.lead))) throw forbid('الموافقة للإدارة ومدير الموردين والأسطول'); const c = K.computeAll(); const r = c.R.supplier_change_requests.find(x => x.code === p[1]); if (!r) throw nf(); if (r.status !== 'قيد المراجعة') throw bad('تم البتّ في الطلب بالفعل');
       const _bd = await readBody(req); const _dnote = String((_bd && _bd.note) || '').trim();   // UI-258: سبب القرار — عمود مستقل، reason ما بيتكتبش فوقه
       D.tx(() => { if (p[2] === 'approve') { const t = c.maps.trk.get(r.truck); const ns = c.maps.par.get(r.new_supplier); if (!ns || !AP.isApproved(ns)) throw bad('المورد الجديد غير معتمد من الإدارة'); const act = c.R.operations.filter(o => o.truck === r.truck && ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)); if (act.length) throw bad(`الشاحنة في عملية جارية (${act[0].code})، أنهِها أولاً`); D.update('trucks', r.truck, { supplier: r.new_supplier }, u.username); D.audit(u.username, 'supplier_change', 'trucks', r.truck, { from: t.supplier, to: r.new_supplier, request: r.code }); }
         D.update('supplier_change_requests', r.code, Object.assign({ status: p[2] === 'approve' ? 'موافق عليه' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO() }, _dnote ? { decision_note: _dnote } : {}), u.username); });   // UI-258
@@ -4951,7 +4951,7 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'detention' && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
-    if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
+    if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو هناك تصحيح.`);
     if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.`);
     // تثبيت مبلغ العطلة بالساعات وأسعارها على النقلة وقت الاعتماد
     // بيرجّع الحسبة. ناقص = missing فيه أسباب، والمبلغ ما يتثبتش
@@ -5117,7 +5117,7 @@ const SETTINGS_NOT_SAVED = [];
     }
     if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط'); if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
     const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب إلغاء اعتماد التسوية');
-    if (o._slinked > 0) throw bad('فيه دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
+    if (o._slinked > 0) throw bad('توجد دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
     D.tx(() => { D.update('operations', o.code, { settled: null, settled_by: null, settled_at: null }, u.username); D.audit(u.username, 'unsettle', 'operations', o.code, { reason }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'unsettle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'إلغاء اعتماد التسوية: ' + reason }); } catch (e1) { require('./procsafe').note('swallowed_read', e1, { where: 'server.js:4873' });} });
     return send(res, 200, { ok: true });
   }
@@ -5427,7 +5427,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations') docGateOp(b, null);   // DOCSCORE-ENFORCE: نقلة على عربية/سواق تحت الحد = مرفوضة
     if (e === 'operations' && b && b.offer) {   // 2026-12-10: لا نقلة على عرض لم يُتفق عليه بعد
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
-      if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
+      if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض يجب أن يكون «تم الاتفاق» الأول.');
     }
     let { out, full, after, creditWarn } = prepare(e, b, u, null);
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
@@ -5531,7 +5531,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations') { try { bolAutoTry(code, u, 'create'); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'server.js:5257' });} }   // bol-auto
     if (e === 'operations' && out.qty_review === M.QTY_WAIT) qtyAsk(u, code, out.tons, K.calcUnit(full));
     if (e === 'rent_bills') { if (out.review === M.RB_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'فاتورة إيجار بانتظار الاعتماد', body: `${u.name || u.username} سجّل فاتورة إيجار على النقلة ${out.operation} عن الفترة ${out.from_date} ← ${out.to_date}. اعتمدها أو ارفضها.`, url: '/staff/#/rent_bills/' + code, tag: code , type: 'billing'})); else { const o = K.computeAll().maps.ops.get(out.operation); if (o) require('./rent').announce(o, Object.assign({ code }, out)); } }
-    if (e === 'ledger' && out.review === 'بانتظار الاعتماد') NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']).filter(id => id !== u.id), { title: 'قيد بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${out.type || 'قيد'} (${out.net ?? out.amount ?? ''}) لـ ${out.party || ''}. محتاج اعتماد شخص تاني.`, url: '/staff/#/ledger', tag: 'ledrev-' + code , type: 'billing'}));
+    if (e === 'ledger' && out.review === 'بانتظار الاعتماد') NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']).filter(id => id !== u.id), { title: 'قيد بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${out.type || 'قيد'} (${out.net ?? out.amount ?? ''}) لـ ${out.party || ''}. يحتاج اعتماد شخص آخر.`, url: '/staff/#/ledger', tag: 'ledrev-' + code , type: 'billing'}));
     if (e === 'custody' && out.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${out.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(out.operation); return o9 ? (out.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${out.operation}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + code, tag: code , type: 'billing'}));
     if (e === 'operations' && custOut && custOut.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${custOut.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(code); return o9 ? (custOut.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${code}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + custCode, tag: custCode , type: 'billing'}));
     return send(res, 200, Object.assign({ code }, creditWarn ? { credit_warn: creditWarn } : {}));   // 2026-12-23: سبب بوابة الائتمان في الرد حتى وهو off/warn
@@ -5557,7 +5557,7 @@ const SETTINGS_NOT_SAVED = [];
       if (!SK.isApproved(ex.approval)) throw bad('الطلب غير معتمد بعد — تلزم موافقة الإدارة قبل تحويله إلى أمر شغل.');
       b = await readBody(req, 20000);
       const _ks = Object.keys(b || {});
-      if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.');
+      if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة فقط على الطلب: تحويله لأمر شغل بعد الاعتماد.');
     } else { if (!ex || hideRow(ex)) throw nf(); b = await readBody(req); }
     // CRM-WIN-AUTOCONVERTS-CLIENT (٣١ ديسمبر ٢٠٢٦): «تم الفوز» كانت بتعمل عميل تلقائي من غير عرض سعر
     //   ومن غير خطوة تحويل — يعني طرف جديد بيتخلق في الحسابات بمجرد ما حد يغيّر مرحلة. القرار بقى:
@@ -5567,7 +5567,7 @@ const SETTINGS_NOT_SAVED = [];
       if (b.convert !== true) {
         throw bad('«تم الفوز» بتسجّل المرحلة بس ومش بتنشئ عميل. لو عايز تحوّله لعميل استخدم زر «تحويل إلى عميل» (أو ابعت convert:true مع client_type).');
       }
-      if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء');
+      if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل تحتاج صلاحية تسجيل العملاء');
       if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً');
       conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر';
       delete b.convert; delete b.stage;
@@ -5673,7 +5673,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'offers' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE offer=?').get(p[1]).c) throw bad('لا يمكن حذف طلب عليه عروض أسعار موردين. غيّر حالته إلى (ملغي) بدلاً من الحذف.');
     if (e === 'parties' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=?').get(p[1]).c) throw bad('لا يمكن الحذف: المورد عليه عروض أسعار مسجّلة. غيّر الحالة إلى غير نشط بدلاً من الحذف.');
     if (e === 'parties') { const n = D.db.prepare('SELECT COUNT(*) c FROM operations WHERE supplier_snap=? OR owner1_snap=? OR owner2_snap=?').get(p[1], p[1], p[1]).c; if (n) throw bad(`لا يمكن الحذف: الطرف مورد أو مالك في ${n} عملية. غيّر الحالة إلى غير نشط بدلاً من الحذف.`); }
-    if (e === 'parties') { const ua = D.db.prepare("SELECT username FROM users WHERE party=? AND COALESCE(active,1)=1").all(p[1]).map((r) => r.username); if (ua.length) throw bad(`لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف تاني الأول، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.`); }   // 2026-12-10: حساب بوابة مربوط بطرف لا يوقف الحذف قبل ذلك
+    if (e === 'parties') { const ua = D.db.prepare("SELECT username FROM users WHERE party=? AND COALESCE(active,1)=1").all(p[1]).map((r) => r.username); if (ua.length) throw bad(`لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف آخر الأول، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.`); }   // 2026-12-10: حساب بوابة مربوط بطرف لا يوقف الحذف قبل ذلك
     for (const [oe, od] of Object.entries(M.entities)) for (const f of od.fields) if (f.ref === e && !f.computed) { const n = D.db.prepare(`SELECT COUNT(*) c FROM "${oe}" WHERE "${f.k}"=?`).get(p[1]).c; if (n) throw bad(`لا يمكن الحذف: مرتبط بـ ${n} سجل في (${od.title}). غيّر الحالة إلى غير نشط بدلاً من الحذف.`); }
     D.tx(() => { D.remove(e, p[1], u.username); if (e === 'offers') D.db.prepare('DELETE FROM offer_prices WHERE offer=?').run(p[1]); }); EX.removeAttachmentsFor(e, p[1]); return send(res, 200, { ok: true });
   }
@@ -5902,7 +5902,7 @@ function serveStatic(req, res, url) {
     const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
     if (!du || EXT_ROLES_CK.includes(du.role)) {
       res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-      return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'هذه الشاشة لحسابات الموظفين فقط. <a href="/">ادخل من هنا</a>.', bodyEn: 'This screen is for staff accounts only. <a href="/">Sign in here</a>.' }));
+      return res.end(msgPage(req, { titleAr: 'يتطلب تسجيل الدخول', titleEn: 'Sign in required', bodyAr: 'هذه الشاشة لحسابات الموظفين فقط. <a href="/">ادخل من هنا</a>.', bodyEn: 'This screen is for staff accounts only. <a href="/">Sign in here</a>.' }));
     }
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
@@ -5976,7 +5976,7 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
       if (!pu || (!anyUser && EXT_ROLES_P.includes(String(pu.role)))) {
         const msg = pu ? 'هذه الصفحة لحسابات الستاف فقط.' : 'سجّل الدخول الأول.';
         res.writeHead(pu ? 403 : 401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-        return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', raw: true, bodyAr: msg, bodyEn: (pu ? 'This page is for staff accounts only.' : 'Please sign in first.') }));
+        return res.end(msgPage(req, { titleAr: 'يتطلب تسجيل الدخول', titleEn: 'Sign in required', raw: true, bodyAr: msg, bodyEn: (pu ? 'This page is for staff accounts only.' : 'Please sign in first.') }));
       }
       const pf = path.join(__dirname, 'private', bn.slice(1));
       if (!fs.existsSync(pf)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
@@ -5985,7 +5985,7 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
     if (/^\/[A-Za-z0-9._-]+\.html$/.test(bn) && !PUB_HTML.has(bn)) {
       if (!getUser(req)) {
         res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-        return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'سجّل الدخول الأول.', bodyEn: 'Please sign in first.' }));
+        return res.end(msgPage(req, { titleAr: 'يتطلب تسجيل الدخول', titleEn: 'Sign in required', bodyAr: 'سجّل الدخول الأول.', bodyEn: 'Please sign in first.' }));
       }
     } }
   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): سيرفر الويب بيخدم أي ملف موجود تحت public/ من الديسك قبل ما

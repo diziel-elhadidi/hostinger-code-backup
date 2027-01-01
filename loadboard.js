@@ -148,7 +148,7 @@ function get(code) { return D.db.prepare('SELECT * FROM load_posts WHERE code=?'
 function boardFor(party) {
   const p = partyOf(party);
   if (!p) throw nf('الطرف المرتبط بالحساب غير موجود');
-  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('لوحة الأحمال للملاك بس');
+  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('لوحة الأحمال للمُلّاك فقط');
   const trucks = ownerTrucks(party);
   const rows = D.db.prepare("SELECT * FROM load_posts WHERE status=? ORDER BY id DESC LIMIT 300").all(LOAD_OPEN);
   const out = [];
@@ -181,7 +181,7 @@ function create(b, u) {
   const price = num(b && b.price);
   if (price != null && price < 0) throw err('السعر المعلن مايكونش بالسالب');
   const ready = clip(b && b.ready_at, 10);
-  if (ready && !/^\d{4}-\d{2}-\d{2}$/.test(ready)) throw err('موعد التحميل لازم يكون YYYY-MM-DD');
+  if (ready && !/^\d{4}-\d{2}-\d{2}$/.test(ready)) throw err('موعد التحميل يجب أن يكون YYYY-MM-DD');
   const needed = Math.max(1, Math.trunc(num(b && b.trucks_needed) || 1));
   const client = clip(b && b.client, 40) || null;
   if (client && !partyOf(client)) throw err('كود العميل ' + client + ' مش موجود');
@@ -229,12 +229,12 @@ function closeLoad(code, b, u) {
 
 // ---------- المالك ياخد الحمل ----------
 function claim(code, party, b, u) {
-  need(u, ['portal'], 'أخذ الحمل من حساب المالك بس');
+  need(u, ['portal'], 'أخذ الحمل من حساب المالك فقط');
   const load = get(code); if (!load) throw nf('الحمل غير موجود');
   if (String(load.status) !== LOAD_OPEN) throw err('الحمل ' + load.code + ' مش متاح للأخذ (حالته «' + load.status + '»)');
   const p = partyOf(party);
   if (!p) throw nf('الطرف المرتبط بالحساب غير موجود');
-  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('أخذ الحمل للملاك بس');
+  if (!OWNER_KINDS.includes(String(p.kind || ''))) throw forbid('أخذ الحمل للمُلّاك فقط');
   const truckCode = clip(b && b.truck, 40);
   if (!truckCode) throw err('اختر العربية اللي هتشيل الحمل');
   const truck = ownerTrucks(party).find((t) => String(t.code) === truckCode);
@@ -252,7 +252,7 @@ function claim(code, party, b, u) {
     if (ids && ids.length) NT.safe(() => NT.notify(ids, {
       title: 'طلب أخذ حمل: ' + load.code,
       title_en: 'Load claim: ' + load.code,
-      body: (p.name || party) + ' طلب حمل ' + load.code + ' (' + load.from_place + ' → ' + load.to_place + ') بعربية ' + (truck.head_plate || truckCode) + ' — محتاج موافقة.',
+      body: (p.name || party) + ' طلب حمل ' + load.code + ' (' + load.from_place + ' → ' + load.to_place + ') بعربية ' + (truck.head_plate || truckCode) + ' — يحتاج موافقة.',
       body_en: (p.name || party) + ' requested load ' + load.code + ' with truck ' + (truck.head_plate || truckCode) + ' — needs approval.',
       url: '/staff/#/load-board', type: 'loadboard', tag: 'lc-' + cc + '-req',
     }));
@@ -310,7 +310,7 @@ function notifyParty(party, title, titleEn, body, bodyEn) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'load-board') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
 
   // حساب بوابة (مالك): شاشة الأحمال بتاعته بس
   if (u.role === 'portal') {
@@ -319,7 +319,7 @@ async function route(ctx) {
     throw forbid('لوحة الأحمال للحساب ده: عرض الأحمال وأخذها بس');
   }
 
-  if (p[1] === 'mine' && !p[2]) throw forbid('مسار «الأحمال بتاعتي» لبوابة المالك بس');
+  if (p[1] === 'mine' && !p[2]) throw forbid('مسار «الأحمال بتاعتي» لبوابة المالك فقط');
   if (!READ.includes(u.role)) throw forbid('لوحة الأحمال للتشغيل والمبيعات والإدارة');
   if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: list({ status: q && q.get('status') }) }); return true; }
   if (method === 'GET' && p[1] === 'claims' && !p[2]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: claims({ status: q && q.get('status'), load: q && q.get('load') }) }); return true; }

@@ -104,7 +104,7 @@ function rules(e, out, full, existing, u, bad, forbid) {
         if (!v('target_output')) miss.push('إلى أين — الناتج المطلوب (target_output)');
         if (!v('target_receiver')) miss.push('إلى أين — مَن يستلمه (target_receiver)');
         if (miss.length) throw bad('لن تُفتح المهمة قبل أن تحدّد: ' + miss.join(' · '));
-        if (!['نعم','لا'].includes(v('sec_sensitive'))) throw bad('فيها بيانات حساسة؟ اختار «نعم» أو «لا».');
+        if (!['نعم','لا'].includes(v('sec_sensitive'))) throw bad('بها بيانات حساسة؟ اختر «نعم» أو «لا».');
         if (!['عادي','حساس','سري'].includes(v('sec_level'))) throw bad('مستوى الحساسية: عادي أو حساس أو سري.');
       } }
     //     p57: لا شغل بدون بند — على المخرجات فقط. وظيفة الدور ليس لها بند
@@ -291,7 +291,7 @@ async function route(ctx) {
         const pr = DR.renderPdf(full, { dpi: 170, maxPages: pg });
         if (!pr.ok || !pr.pages.length) return send(res, 503, { error: 'تعذر إخراج صورة الصفحة الآن: ' + (pr.reason || 'لا يوجد محرك رندر') }), true;
         const hit = pr.pages.find((x) => x.page === pg);
-        if (!hit) { DR.cleanup(pr.pages.map((x) => x.path)); return send(res, 404, { error: 'المستند فيه ' + pr.pages.length + ' صفحة — لا توجد صفحة ' + pg + '.', pages: pr.pages.length }), true; }
+        if (!hit) { DR.cleanup(pr.pages.map((x) => x.path)); return send(res, 404, { error: 'المستند يحتوي على ' + pr.pages.length + ' صفحة — لا توجد صفحة ' + pg + '.', pages: pr.pages.length }), true; }
         try { pbuf = fs.readFileSync(hit.path); } catch (e) { pbuf = null; }
         DR.cleanup(pr.pages.map((x) => x.path));
         if (!pbuf) return send(res, 503, { error: 'الرندر طلع من غير ملف صورة.' }), true;
@@ -342,13 +342,13 @@ async function route(ctx) {
         kind = _UP.canonKind(b.kind, M.FIXED.attach_kinds);
         if (!kind) { const er = bad('نوع المرفق غير معروف: «' + String(b.kind || '') + '». اختار نوع من القايمة.'); er.code = 'KIND_NOT_ALLOWED'; er.en = 'Unknown attachment type: "' + String(b.kind || '') + '". Choose one from the list.'; throw er; }
       }
-      if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
+      if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP فقط');
       // 2026-12-15 (قرار محمد): كل صورة تقول من أين جاءت. الرخص والتأمين كاميرا فقط — والرفض على السيرفر لا الشاشة.
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
       let gpsReq = false; try { gpsReq = require('./flags').flagOn(D.getSettings().gps_required_on_pod); } catch (e) { }
-      if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.');
+      if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('يجب تسجيل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول مرة أخرى.');
       const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
       const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat == null ? geoLat : _sm.lat, _sm.lng == null ? geoLng : _sm.lng).lastInsertRowid;
@@ -386,8 +386,8 @@ async function route(ctx) {
       if (!pf) throw bad('لا إقفال بلا إثبات: أرفق الإثبات (لينك أو صورة أو فيديو) في المهمة أولًا، ثم أغلقها.');
       if (!['لينك','صورة','فيديو'].includes(pk)) throw bad('نوع الإثبات لازم يكون واحد من تلاتة: لينك أو صورة أو فيديو (proof_kind).');
       if (pk === 'لينك') { if (!/^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(pf)) throw bad('الإثبات «لينك» يجب أن يكون رابطًا كاملًا يبدأ بـhttp أو https وفيه دومين.'); }
-      if (pk === 'صورة' && !/\.(png|jpe?g|webp|gif|pdf)$/i.test(pf)) throw bad('إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).');
-      if (pk === 'فيديو' && !/\.(mp4|mov|webm|m4v)$/i.test(pf)) throw bad('إثبات «فيديو» لازم يكون (.mp4/.mov/.webm/.m4v).');
+      if (pk === 'صورة' && !/\.(png|jpe?g|webp|gif|pdf)$/i.test(pf)) throw bad('إثبات «صورة» يجب أن يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).');
+      if (pk === 'فيديو' && !/\.(mp4|mov|webm|m4v)$/i.test(pf)) throw bad('إثبات «فيديو» يجب أن يكون (.mp4/.mov/.webm/.m4v).');
       D.audit(u.username, 'task_done', 'tasks', t.code, { proof_kind: pk, proof: pf.slice(0, 120) });
       if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_url: pf, proof_kind: pk, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null, proof_url: pf, proof_kind: pk, proof_at: t.proof_at || new Date().toISOString() }); }
     if (p[2] === 'approve' || p[2] === 'reject') {
@@ -405,8 +405,8 @@ async function route(ctx) {
   if (p[0] === 'expenses' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
     require('./fastlogin').guardMoney();   // 2026-12-17 (قرار main): نفس القاعدة على اعتماد المصروفات — من غير أي خطوة زيادة على الموظف
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
-    if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
-    if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).');
+    if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البتّ في هذا المصروف بالفعل');
+    if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).');
     { const _mt = require('./moneytiers').check(u, x.amount); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
     // 2026-12-18 (بند ٤٥٢ — «مفيش إنفاق بدون المالك»): فوق سقف التأكيد أو على حساب بنكي جديد، الاعتماد بيتحجز
     // لحد تأكيد المالك. المفتاح money_owner_confirm مطفي افتراضيًا = صفر تغيير في السلوك.
@@ -455,7 +455,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {
-      if (!row.totp_enabled) throw bad('غير مفعّل'); if (required && b.acknowledge_risk !== true) throw bad('التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.');
+      if (!row.totp_enabled) throw bad('غير مفعّل'); if (required && b.acknowledge_risk !== true) throw bad('التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، يجب تأكيد إنك قريت التحذير وفهمت المخاطرة.');
       if (!D.checkPw(String(b.password || ''), row.salt, row.hash)) throw bad('كلمة المرور غير صحيحة'); if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
       D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL WHERE id=?').run(u.id); D.audit(u.username, '2fa_disable', 'users', u.username, required ? { waived_required: true, acknowledged_risk: true } : undefined); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true }), true;
     }
@@ -465,7 +465,7 @@ async function route(ctx) {
   // ---- شاشة إدارة التحقق بخطوتين للمالك بس (بقية الأدوار بتاخد 403) ----
   if (p[0] === 'owner-2fa') {
     const BX = require('./backupx');
-    if (!BX.isOwner(u)) throw forbid('شاشة إدارة التحقق بخطوتين لحساب المالك بس');
+    if (!BX.isOwner(u)) throw forbid('شاشة إدارة التحقق بخطوتين لحساب المالك فقط');
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp');
     const recLeft = () => { try { const RC = require('./recovery'); const st = RC.status(u.id); return st.unused + st.legacy_unused; } catch (e) { return 0; } };
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required: !!D.getSettings().require_2fa, grace_until: OTP.graceOf(u.id), enforced: OTP.enforced(u.id), recovery_left: recLeft(), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null }), true;

@@ -246,7 +246,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad }) {
     const url = b.url == null ? '' : String(b.url).trim();
     if (!url) delete map[mapKey];
     else {
-      if (!VID_URL_RE.test(url) || /^javascript:/i.test(url)) throw bad('رابط الفيديو لازم يبدأ بـ https:// أو /');
+      if (!VID_URL_RE.test(url) || /^javascript:/i.test(url)) throw bad('رابط الفيديو يجب أن يبدأ بـ https:// أو /');
       if (url.length > 500) throw bad('رابط الفيديو طويل');
       map[mapKey] = { url, poster: b.poster ? String(b.poster).trim().slice(0, 500) : null, seconds: Number(b.seconds) || null, title: b.title ? String(b.title).trim().slice(0, 120) : null };
     }

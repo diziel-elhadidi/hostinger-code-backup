@@ -38,7 +38,7 @@ function emailOf(u) { return String((u && (u.email || u.contact_email)) || '').t
 async function issue({ ref, user, ip }) {
   const r = String(ref || '').trim();
   if (!REF_RE.test(r)) { const e = new Error('مرجع الاتفاق غير صالح'); e.status = 400; throw e; }
-  if (!user || !user.id) { const e = new Error('لازم تسجيل دخول'); e.status = 401; throw e; }
+  if (!user || !user.id) { const e = new Error('يجب تسجيل الدخول'); e.status = 401; throw e; }
   const last = (() => { try { return D.db.prepare('SELECT created_at FROM agreement_codes WHERE ref=? AND user_id=? ORDER BY id DESC LIMIT 1').get(r, user.id); } catch (e) { return null; } })();
   if (last && Date.now() - Date.parse(last.created_at) < COOLDOWN_MS) { const e = new Error('استنى شوية قبل ما تطلب كود جديد (٣٠ ثانية).'); e.status = 429; throw e; }
   const code = String(crypto.randomInt(100000, 1000000));
@@ -64,7 +64,7 @@ async function issue({ ref, user, ip }) {
 function verify({ ref, user, code, ip }) {
   const r = String(ref || '').trim();
   if (!REF_RE.test(r)) { const e = new Error('مرجع الاتفاق غير صالح'); e.status = 400; throw e; }
-  if (!user || !user.id) { const e = new Error('لازم تسجيل دخول'); e.status = 401; throw e; }
+  if (!user || !user.id) { const e = new Error('يجب تسجيل الدخول'); e.status = 401; throw e; }
   const c = String(code || '').replace(/\D/g, '');
   const row = (() => { try { return D.db.prepare('SELECT * FROM agreement_codes WHERE ref=? AND user_id=? AND used_at IS NULL ORDER BY id DESC LIMIT 1').get(r, user.id); } catch (e) { return null; } })();
   if (!row) { const e = new Error('مفيش كود موافقة شغال للاتفاق ده. اطلب كود جديد.'); e.status = 400; throw e; }

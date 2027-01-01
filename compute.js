@@ -187,8 +187,12 @@ function creditNoteLedgerRows() {
       // بيكمّل من غير الإشعارات، فالعميل يشوف رصيد مش مطابق.
       _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e4 && e4.message) || e4 || '').slice(0, 120) };
       try { require('./procsafe').note('credit_notes: ' + _cnSkipped.message); } catch (e5) { require('./procsafe').note('swallowed_read', e5, { where: 'compute.js:185' }); }
-      const err = new Error('دفتر اليومية واقف: قراية الإشعارات الدائنة فشلت (' + _cnSkipped.message + '). الأرقام مش هتطلع ناقصة من غير الإشعارات.');
-      err.code = 'CREDIT_NOTES_UNREADABLE'; err.cause = e4; throw err;
+      // MSA-0101 (١ يناير ٢٠٢٧): قالب واحد بمتغيّره بدل لزق نص + قيمة (حارس النصوص الملزوقة).
+      // النص الجاهز زي ما هو للمستهلكين اللي مش شاشة، وبنضيف msg_key/msg_args للشاشة تعرضه مترجم.
+      const _cnTpl = 'دفتر اليومية واقف: قراية الإشعارات الدائنة فشلت ({m}). الأرقام مش هتطلع ناقصة من غير الإشعارات.';
+      const _cnArgs = { m: String(_cnSkipped.message || '') };
+      const err = new Error(_cnTpl.replace(/\{(\w+)\}/g, (mm, kk) => (_cnArgs[kk] == null ? mm : String(_cnArgs[kk]))));
+      err.code = 'CREDIT_NOTES_UNREADABLE'; err.cause = e4; err.msg_key = _cnTpl; err.msg_args = _cnArgs; throw err;
     }
   }
   for (const n of rows) {
@@ -500,10 +504,17 @@ function computeAll(opts) {
       if (_handTotal != null && Math.abs(_handTotal - _agreedTotal) > 0.5) {
         const _diff = round2(_handTotal - _agreedTotal);
         const _pct = _agreedTotal > 0 ? round2(Math.abs(_diff) / _agreedTotal * 100) : null;
+        // MSA-0101 (١ يناير ٢٠٢٧): قالب واحد بمتغيّراته بدل لزق نص + قيم — وmsg_key/msg_args للشاشة.
+        const _pdTpl = (_pct != null)
+          ? 'سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ (فرق {p}%)'
+          : 'سعر مكتوب بإيد {h} مختلف عن سعر العرض المقبول {a} — العرض هو السارٍ';
+        const _pdArgs = { h: _handTotal, a: _agreedTotal };
+        if (_pct != null) _pdArgs.p = _pct;
         o.price_divergence = {
           hand: _handTotal, agreed: _agreedTotal, diff: _diff, pct: _pct,
           level: (_pct != null && _pct > 10) ? 'تنبيه محاسب' : 'تحذير',
-          message: 'سعر مكتوب بإيد ' + _handTotal + ' مختلف عن سعر العرض المقبول ' + _agreedTotal + ' — العرض هو السارٍ' + (_pct != null ? ' (فرق ' + _pct + '%)' : ''),
+          message: _pdTpl.replace(/\{(\w+)\}/g, (mm, kk) => (_pdArgs[kk] == null ? mm : String(_pdArgs[kk]))),
+          msg_key: _pdTpl, msg_args: _pdArgs,
         };
         _divNote(o.code, o.price_divergence);
       }

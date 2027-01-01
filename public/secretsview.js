@@ -106,7 +106,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var body = el('div', null, el('p', { class: 'muted', text: 'بيتحمّل…' }));
     main.appendChild(el('div', { class: 'card', style: 'padding:18px' },
       el('h2', { text: 'تسجيل تطبيق المصادقة', style: 'margin:0 0 6px' }),
-      el('p', { class: 'muted', text: 'مرة واحدة بس. بعد التأكيد الباب يتقفل نهائي، وإعادة الفتح تحتاج إعادة تعيين من السيرفر.' }),
+      el('p', { class: 'muted', text: 'مرة واحدة فقط. بعد التأكيد الباب يتقفل نهائي، وإعادة الفتح تحتاج إعادة تعيين من السيرفر.' }),
       body));
 
     req('/api/secrets/gate/enroll', { body: {} }).then(function (r) {
@@ -149,7 +149,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     (codes || []).forEach(function (c) { pre.appendChild(el('span', { text: c })); });
     main.appendChild(el('div', { class: 'card', style: 'padding:18px' },
       el('h2', { text: 'أكواد الاسترجاع', style: 'margin:0 0 6px' }),
-      el('p', { style: 'margin:0 0 10px' }, el('b', { text: 'هذه المرة الوحيدة التي ستظهر فيها. انسخها وخزّنها في مكان آمن.' })),
+      el('p', { style: 'margin:0 0 10px' }, el('b', { text: 'هذه المرة الوحيدة التي ستظهر بها. انسخها وخزّنها في مكان آمن.' })),
       el('p', { class: 'muted', text: (note || '') + ' كل كود يشتغل مرة واحدة بس.' }),
       pre,
       el('div', { style: 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap' },
@@ -193,7 +193,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         })));
     if (locked) box.appendChild(el('p', { style: 'color:#dc2626' }, el('b', { text: 'مقفول لحد ' + when(st.locked_until) + ' بعد محاولات غلط.' })));
     box.appendChild(msg);
-    box.appendChild(el('p', { class: 'muted', style: 'margin-top:10px;font-size:12px', text: 'ضاع التليفون والأكواد؟ إعادة التعيين من السيرفر بس (reset-vault-gate.js).' }));
+    box.appendChild(el('p', { class: 'muted', style: 'margin-top:10px;font-size:12px', text: 'ضاع التليفون والأكواد؟ إعادة التعيين من السيرفر فقط (reset-vault-gate.js).' }));
     main.appendChild(box);
   }
 

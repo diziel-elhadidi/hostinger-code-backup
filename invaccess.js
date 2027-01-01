@@ -38,7 +38,7 @@ function grant(body, u) {
   const days = Math.min(Math.max(+((body && body.days) || 30), 1), 365);
   const from = today(), to = addDays(from, days);
   const ex = rows().find((r) => r.user === who && r.active);
-  if (ex) throw err('فيه منحة سارية للمستخدم ' + who + ' لحد ' + ex.to_date);
+  if (ex) throw err('توجد منحة سارية للمستخدم ' + who + ' لحد ' + ex.to_date);
   const at = D.now(), by = (u && u.username) || 'system';
   const id = Number(D.db.prepare('INSERT INTO investor_access(user,from_date,to_date,note,granted_at,granted_by) VALUES(?,?,?,?,?,?)')
     .run(who, from, to, String((body && body.note) || '').slice(0, 300) || null, at, by).lastInsertRowid);
@@ -69,7 +69,7 @@ function assertCanSeeNumbers(u) { if (!canSeeNumbers(u)) throw forbid('أرقا�
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'investor-access') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const q = ctx.url && ctx.url.searchParams;
   if (method === 'GET' && p[1] === 'check') { send(ctx.res, 200, { user: q && q.get('user'), allowed: canSeeNumbers({ username: q && q.get('user'), role: (q && q.get('role')) || '' }) }); return true; }
   // INVACCESS-GET-GUARDED (١ يناير ٢٠٢٧، أمر main): قايمة المنح كانت بترجع لأي مستخدم مسجّل.

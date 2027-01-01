@@ -786,7 +786,7 @@ async function route(ctx) {
     const b = (await readBody(req)) || {};
     const key = String(b.agent || '');
     const def = AGENTS[key];
-    if (!def || !(def.kind === 'manager' || def.kind === 'exec')) throw bad('المراجعة للمسؤول أو التنفيذي بس');
+    if (!def || !(def.kind === 'manager' || def.kind === 'exec')) throw bad('المراجعة للمسؤول أو التنفيذي فقط');
     const out = runAgent(key);
     try { D.audit(u.username, 'agent_review_run', 'agent_suggestions', key, { by: u.username }); } catch (e) { logErr(e, 'route.reviewrun.audit'); }
     return send(res, 200, { ok: true, result: out });
@@ -797,7 +797,7 @@ async function route(ctx) {
     const id = Math.trunc(+b.id || 0);
     if (!id) throw bad('رقم الاقتراح مطلوب');
     const act = String(b.action || '');
-    if (!['accept', 'reject'].includes(act)) throw bad('القرار لازم accept أو reject');
+    if (!['accept', 'reject'].includes(act)) throw bad('يجب أن يكون القرار accept أو reject');
     return send(res, 200, Object.assign({ ok: true }, decide(id, act, u, b.note)));
   }
   throw nf();

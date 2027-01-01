@@ -163,7 +163,7 @@ function collectPenalty(penaltyRef, receiptRef, amount, u) {
   const amt = r2(amount);
   if (!ref) { const e = new Error('ربط الغرامة بالإيصال لازم يكون بالـref — مفيش تقفيل بالاسم'); e.code = 'PENALTY_NO_REF'; throw e; }
   if (!rc) { const e = new Error('رقم الإيصال مطلوب'); e.code = 'PENALTY_NO_RECEIPT'; throw e; }
-  if (!(amt > 0)) { const e = new Error('مبلغ التحصيل لازم يكون أكبر من صفر'); e.code = 'PENALTY_BAD_AMOUNT'; throw e; }
+  if (!(amt > 0)) { const e = new Error('مبلغ التحصيل يجب أن يكون أكبر من صفر'); e.code = 'PENALTY_BAD_AMOUNT'; throw e; }
   ensurePenaltyCols();
   const row = D.db.prepare('SELECT * FROM client_penalties WHERE ref=?').get(ref);
   if (!row) { const e = new Error('بند الغرامة غير موجود: ' + ref); e.code = 'PENALTY_NOT_FOUND'; throw e; }

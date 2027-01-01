@@ -63,7 +63,7 @@ function add({ u, body }) {
   const n = D.withTest(() => D.db.prepare('SELECT COUNT(*) c FROM party_contacts WHERE party=?').get(party).c);
   if (n >= MAX_CONTACTS) throw err(400, 'الدفتر وصل حده (' + MAX_CONTACTS + ' جهة اتصال). امسح اللي مش محتاجه الأول.', 'LIMIT');
   const dup = D.withTest(() => D.db.prepare('SELECT * FROM party_contacts WHERE party=? AND phone=?').get(party, phone));
-  if (dup) throw err(409, 'الرقم ده محفوظ بالفعل باسم «' + dup.name + '». عدّله بدل ما تضيفه تاني.', 'DUPLICATE');
+  if (dup) throw err(409, 'الرقم ده محفوظ بالفعل باسم «' + dup.name + '». عدّله بدلًا من إضافته مرة أخرى.', 'DUPLICATE');
   const id = Number(D.withTest(() => D.db.prepare('INSERT INTO party_contacts(party,name,phone,email,note,created_at,created_by,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?)').run(party, name, phone, email || null, note || null, D.now(), String(u.username || ''), D.now(), String(u.username || ''))).lastInsertRowid);
   try { D.audit(String(u.username || ''), 'contact_add', 'party_contacts', String(id), { party, phone }); } catch (e) { }
   try { D.bump(); } catch (e) { }

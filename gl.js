@@ -164,7 +164,7 @@ function cleanLines(raw) {
     const a = acctOf(code);
     if (!a) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + code + ' غير موجود في الدليل');
     if (!a.active) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + a.name + ' مقفول');
-    if (!d && !c) throw err(400, 'السطر ' + (i + 1) + ': لازم مدين أو دائن');
+    if (!d && !c) throw err(400, 'السطر ' + (i + 1) + ': يجب أن يكون مدينًا أو دائنًا');
     if (d && c) throw err(400, 'السطر ' + (i + 1) + ': مدين أو دائن — لا الاثنان');
     // 2026-12-19 (مراجعة أمنية — بند ٥): المبالغ السالبة كانت بتعدّي — قيد «إجماليه ٥٠٠٠» بس بيحرّك ١٠٠٠٠
     //   (مدين ٥٠٠٠ / دائن ١٠٠٠٠ / دائن -٥٠٠٠) فيعدّي سقف الاعتماد. القيد السالب مش قيد: التصحيح بقيد عكسي.
@@ -174,7 +174,7 @@ function cleanLines(raw) {
   if (!out.length) throw err(400, 'لا توجد سطور فيها مبالغ');
   const dr = r2(out.reduce((a, l) => a + l.debit, 0)), cr = r2(out.reduce((a, l) => a + l.credit, 0));
   if (dr !== cr) throw err(400, 'القيد غير متوازن: مدين ' + dr + ' / دائن ' + cr + ' — الفرق ' + r2(dr - cr));
-  if (dr <= 0) throw err(400, 'مبلغ القيد لازم يكون أكبر من صفر');
+  if (dr <= 0) throw err(400, 'مبلغ القيد يجب أن يكون أكبر من صفر');
   return { lines: out, total: dr };
 }
 
@@ -185,7 +185,7 @@ function lockedPeriod(ym) {
 function create(body, u) {
   ensure();
   const date = String((body && body.entry_date) || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ لازم يكون بصيغة YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD');
   if (lockedPeriod(date.slice(0, 7))) throw err(400, 'شهر ' + date.slice(0, 7) + ' مقفول — ممنوع قيد جديد فيه');
   const { lines, total } = cleanLines(body && body.lines);
   const cur = String((body && body.currency) || BASE).trim() || BASE;
@@ -207,7 +207,7 @@ function updateEntry(id, body, u) {
   if (!e) throw err(404, 'القيد غير موجود');
   if (e.status !== 'draft') throw err(400, 'القيد ' + e.no + ' ' + (e.status === 'posted' ? 'مرحّل' : e.status === 'pending' ? 'بانتظار الاعتماد' : e.status) + ' — مينفعش يتعدل. اعمل قيد عكسي.');
   const date = String((body && body.entry_date) || e.entry_date).trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ لازم يكون بصيغة YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD');
   if (lockedPeriod(date.slice(0, 7))) throw err(400, 'شهر ' + date.slice(0, 7) + ' مقفول');
   const { lines, total } = cleanLines(body && body.lines);
   // قبل التعديل: القيمة القديمة كاملة — السطور بتتمسح تحت، فلازم تتقرا قبل الحذف (التدقيق لازم يقول قبل/بعد فعليين، مش نسختين من نفس الكائن)
@@ -294,7 +294,7 @@ function removeDraft(id, u) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
   if (!e) throw err(404, 'القيد غير موجود');
-  if (e.status !== 'draft') throw err(400, 'مينفعش تحذف قيد ' + e.status + ' — القيود المرحّلة بتتلغي بقيد عكسي بس');
+  if (e.status !== 'draft') throw err(400, 'مينفعش تحذف قيد ' + e.status + ' — القيود المرحّلة بتتلغي بقيد عكسي فقط');
   D.db.prepare('DELETE FROM gl_lines WHERE entry_id=?').run(e.id);
   D.db.prepare('DELETE FROM gl_entries WHERE id=?').run(e.id);
   logAct('delete', e, { before: { no: e.no, total: e.total, memo: e.memo } });

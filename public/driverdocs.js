@@ -79,7 +79,7 @@
         const items = docItems(r);
         const missing = items.filter((it) => !it.optional && !it.doc).length;
         box.replaceChildren(h('h3', { style: 'margin:0 0 4px' }, 'مستنداتي'),
-          h('small', { class: 'muted' }, 'المستندات المعلّمة «مطلوب» لازم ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.'),
+          h('small', { class: 'muted' }, 'المستندات المعلّمة «مطلوب» يجب أن ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.'),
           missing ? h('div', { class: 'err', style: 'margin:6px 0' }, 'ناقص ' + missing + ' مستند مطلوب — مش هتقدر تبدأ أول نقلة قبل رفعهم واعتمادهم.') : null,
           ...items.map(it => h('div', { style: 'margin-top:10px;padding-top:8px;border-top:1px solid #eee' },
             h('div', {}, h('b', {}, it.kind), ' ', h('small', { class: 'muted', style: it.optional ? '' : 'color:#b3261e;font-weight:700' }, it.optional ? '(اختياري)' : '(مطلوب)')),
@@ -94,7 +94,7 @@
   window.pageDriverDocs = async function (main) {
     main.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…'));
     let r; try { r = await api('driver-accounts/docs'); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, e.message)); return; }
-    const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السواق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'فيه مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
+    const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السواق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'يوجد مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
     const body = h('div', { class: 'tbl-wrap' });
     const cell = (d, it) => {
       if (!it.doc) return h('td', {}, h('span', { class: 'muted' }, 'لم يتم بعد'));

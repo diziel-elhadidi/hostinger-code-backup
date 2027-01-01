@@ -228,7 +228,7 @@ function approve(no, input, u) {
   if (v.status === 'approved') throw err(400, 'الإيصال معتمد بالفعل — مفيش اعتماد مرتين');
   if (v.status === 'void') throw err(400, 'الإيصال ملغى — مفيش اعتماد');
   if (v.status === 'rejected') throw err(400, 'الإيصال مرفوض — اعمل إيصال جديد');
-  if (!(v.amount > 0)) throw err(400, 'مبلغ الإيصال لازم يكون أكبر من صفر');
+  if (!(v.amount > 0)) throw err(400, 'مبلغ الإيصال يجب أن يكون أكبر من صفر');
   let ledgerCode = null;
   D.tx(() => {
     const row = {
@@ -279,7 +279,7 @@ function voidReceipt(no, input, u) {
   const v = view(no);
   if (!v) throw err(404, 'الإيصال غير موجود');
   if (v.status === 'void') throw err(400, 'الإيصال ملغى بالفعل');
-  if (v.status !== 'approved') throw err(400, 'الإلغاء لإيصال معتمد بس — الرفض للمعلّق');
+  if (v.status !== 'approved') throw err(400, 'الإلغاء لإيصال معتمد فقط — الرفض للمعلّق');
   const reason = String((input && (input.reason || input.void_reason)) || '').trim().slice(0, 300);
   if (reason.length < 3) throw err(400, 'سبب الإلغاء إجباري (٣ حروف على الأقل)');
   D.tx(() => {

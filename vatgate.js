@@ -109,7 +109,7 @@ function activate(input) {
   { const _c = canActivate(u);
     if (!_c.ok) {
       if (_c.code === 'VAT_NO_ACTOR') throw err(403, 'VAT_NO_ACTOR', 'مفيش فاعل محدد — التفعيل بيتطلب حساب مالك أو مدير مالي.');
-      throw err(403, 'VAT_ROLE_NOT_ALLOWED', 'تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «' + (_c.role || 'بدون دور') + '» مش مسموح. الأدوار المسموحة: ' + allowedRoles().join(' · '));
+      throw err(403, 'VAT_ROLE_NOT_ALLOWED', 'تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي فقط — الدور «' + (_c.role || 'بدون دور') + '» مش مسموح. الأدوار المسموحة: ' + allowedRoles().join(' · '));
     } }
 
   const confirm = String(b.confirm == null ? '' : b.confirm).trim();
@@ -150,7 +150,7 @@ function deactivate(input) {
   const b = input || {};
   const u = b.user || b.actor || null;
   { const _c = canActivate(u);
-    if (!_c.ok) throw err(403, _c.code === 'VAT_NO_ACTOR' ? 'VAT_NO_ACTOR' : 'VAT_ROLE_NOT_ALLOWED', 'إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «' + ((_c && _c.role) || 'بدون دور') + '» مش مسموح.'); }
+    if (!_c.ok) throw err(403, _c.code === 'VAT_NO_ACTOR' ? 'VAT_NO_ACTOR' : 'VAT_ROLE_NOT_ALLOWED', 'إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي فقط — الدور «' + ((_c && _c.role) || 'بدون دور') + '» مش مسموح.'); }
   const reason = String(b.reason == null ? '' : b.reason).trim();
   if (reason.length < 5) throw err(400, 'VAT_REASON_REQUIRED', 'سبب الإطفاء مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.');
   const by = String((u && u.username) || '');

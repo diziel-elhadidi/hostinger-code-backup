@@ -91,7 +91,7 @@ function moveStage(id, to, b, by, bad, forbid) {
   const r = D.db.prepare('SELECT * FROM dev_plan WHERE id=?').get(+id);
   if (!r) throw bad('البند غير موجود');
   const target = String(to || '').trim();
-  if (!STAGES.includes(target)) throw bad('المرحلة لازم تكون واحدة من: ' + STAGES.join(' / '));
+  if (!STAGES.includes(target)) throw bad('يجب أن تكون المرحلة واحدة من: ' + STAGES.join(' / '));
   if (Number(r.phase) !== 1) throw forbid('الانتقال مقفول على المرحلة الأولى بس — البند ده في مرحلة ' + r.phase);
   const evidence = String((b && b.evidence) || r.evidence || '').trim();
   if (target === 'مقفول' && !evidence) throw bad('مفيش إقفال من غير دليل — اكتب الدليل الأول (نص أو رابط)');

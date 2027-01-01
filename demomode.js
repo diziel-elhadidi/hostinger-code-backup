@@ -46,7 +46,7 @@ function install(D) {
         "AND EXISTS (SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer " +
         "  WHERE f.client=p.code AND NOT EXISTS (SELECT 1 FROM test_row_marks k2 WHERE k2.tbl='operations' AND k2.row_id=o.id))"
       ).get().c;
-      if (n > 0) out.push({ code: 'real_client', count: n, text: 'فيه ' + n + ' عميل غير متعلّم لديه عمليات حقيقية — وهؤلاء ظاهرون في الوضع العادي.' });
+      if (n > 0) out.push({ code: 'real_client', count: n, text: 'يوجد ' + n + ' عميل غير متعلّم لديه عمليات حقيقية — وهؤلاء ظاهرون في الوضع العادي.' });
     } catch (e) { /* الجداول مش موجودة */ }
     warnCache = { at: now, list: out };
     return out;

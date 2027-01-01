@@ -1,3 +1,4 @@
+// ١ يناير ٢٠٢٧ (تحويل الفصحى — instinct/msa-0101): نص التوست اتحوّل، واتصحّحت صياغته المكسورة «يجب أن موافقة» ← «يجب الموافقة … أولًا». التيست بيدوّر على النص، فاتحدّث. مفيش منطق اتغيّر.
 'use strict';
 // ============================================================================
 // TERMS-TEXT-EMPTY-29 — نافذة «شروط الدفع» بتفتح فاضية والعميل مطالب يوافق.
@@ -81,7 +82,7 @@ ok('الزرار شغال لما فيه نص', !!ok2 && ok2.disabled !== true, o
 if (ok2) {
   ok2.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   ok('من غير تعليم: مفيش موافقة بتتبعت', posts.filter((x) => String(x.p).includes('accept')).length === 0, posts.map((x) => x.p));
-  ok('من غير تعليم: بيقول للعميل يوافق الأول', toasts.some((x) => String(x.m).includes('لازم توافق')), toasts);
+  ok('من غير تعليم: بيقول للعميل يوافق الأول', toasts.some((x) => String(x.m).includes('يجب الموافقة')), toasts);
   if (cb) cb.checked = true;
   ok2.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   const acc = posts.filter((x) => String(x.p).includes('accept'));

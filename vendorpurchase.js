@@ -51,7 +51,7 @@ for (const [c, ty] of [['done_at', 'TEXT'], ['done_by', 'TEXT'], ['proof', 'TEXT
 }
 
 function partyOf(u) {
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (STAFF.includes(u.role)) return null;                    // الموظف بيشوف الكل
   const code = clip(u.party, 40);
   if (u.role !== 'portal' || !code) throw forbid('طلبات الشراء للموظفين أو المزود');

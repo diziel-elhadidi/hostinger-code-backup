@@ -68,7 +68,7 @@ function save(code, b, u) {
   const status = clip(o.claim_status, 30) || 'لا مطالبة';
   if (!STATUSES.includes(status)) throw err('حالة مطالبة غير معروفة: ' + status + ' — المتاح: ' + STATUSES.join(' · '));
   const declared = num(o.declared_value);
-  if (o.declared_value != null && o.declared_value !== '' && (!Number.isFinite(declared) || declared <= 0)) throw err('القيمة المعلنة لازم تكون رقم أكبر من صفر');
+  if (o.declared_value != null && o.declared_value !== '' && (!Number.isFinite(declared) || declared <= 0)) throw err('القيمة المعلنة يجب أن تكون رقم أكبر من صفر');
   const claimAmt = num(o.claim_amount);
   if (claimAmt != null && (!Number.isFinite(claimAmt) || claimAmt < 0)) throw err('مبلغ المطالبة غير صحيح');
   const dv = declared != null ? declared : (x.ins_declared_value != null ? Number(x.ins_declared_value) : declaredFromOp(x.operation));
@@ -125,7 +125,7 @@ function report(q) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'disputes') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!STAFF.includes(u.role)) throw forbid('ملف النزاعات والتأمين للموظفين');
   if (method === 'GET' && p[1] === 'insurance' && p[2] === 'report') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }
   if (p[2] !== 'insurance' || !p[1]) return false;

@@ -162,7 +162,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const calc = money(liters * pr);
   let total = b.total == null || b.total === '' ? calc : num(b.total);
   if (!Number.isFinite(total) || total <= 0) throw ctx.bad('اكتب إجمالي صحيح');
-  if (Math.abs(total - calc) > 1) throw ctx.bad('الإجمالي لازم يساوي اللتر × السعر (' + calc + ' ج.م). الفرق المسموح جنيه واحد.');
+  if (Math.abs(total - calc) > 1) throw ctx.bad('الإجمالي يجب أن يساوي اللتر × السعر (' + calc + ' ج.م). الفرق المسموح جنيه واحد.');
   total = calc;
   // 2026-12-27 (FUEL-WALLET-INSUFFICIENT-GUARD): تعبئة أكبر من رصيد المحفظة كانت بتتسجل والرصيد مش بيتغطّاها.
   // القاعدة: مفيش صرف أكبر من الرصيد المتاح — مرفوض برسالة فيها المتاح والمطلوب، ومفيش صف بيتسجل.
@@ -172,7 +172,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const lf = lastFill(t.code); const odo = b.odometer == null || b.odometer === '' ? null : num(b.odometer);
   if (odo != null) {
     if (!Number.isFinite(odo) || odo <= 0) throw ctx.bad('قراءة العداد غير صحيحة');
-    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد لازم تزيد عن آخر قراءة للعربية (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
+    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد يجب أن تزيد عن آخر قراءة للعربية (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
   }
   // الرحلة (اختياري): لازم تكون على نفس العربية
   let operation = null;
@@ -221,7 +221,7 @@ function addFill(ctx, u, party, kind, c, b) {
 
 function addTopup(ctx, u, party, kind, c, b) {
   ensureTables();
-  if (!(ctx.perms && ctx.perms.fuel_wallet)) throw ctx.forbid('تسجيل شحن المحفظة محتاج صلاحية محفظة الوقود.');
+  if (!(ctx.perms && ctx.perms.fuel_wallet)) throw ctx.forbid('تسجيل شحن المحفظة يحتاج صلاحية محفظة الوقود.');
   if (b.bank_confirmed !== true) throw ctx.bad('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.');
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw ctx.bad('اكتب مبلغ شحن صحيح');

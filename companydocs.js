@@ -87,8 +87,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf, 
     if (title.length < 3) throw bad('اكتب اسم الورقة (٣ حروف على الأقل)');
     const issue = /^\d{4}-\d{2}-\d{2}$/.test(String(b.issue || '')) ? String(b.issue) : null;
     const expiry = /^\d{4}-\d{2}-\d{2}$/.test(String(b.expiry || '')) ? String(b.expiry) : null;
-    if (b.issue && !issue) throw bad('تاريخ الإصدار لازم يكون تاريخ صحيح (سنة-شهر-يوم)');
-    if (b.expiry && !expiry) throw bad('تاريخ الانتهاء لازم يكون تاريخ صحيح (سنة-شهر-يوم)');
+    if (b.issue && !issue) throw bad('تاريخ الإصدار يجب أن يكون تاريخ صحيح (سنة-شهر-يوم)');
+    if (b.expiry && !expiry) throw bad('تاريخ الانتهاء يجب أن يكون تاريخ صحيح (سنة-شهر-يوم)');
     if (issue && expiry && expiry < issue) throw bad('تاريخ الانتهاء قبل تاريخ الإصدار');
     const fields = { title, number: clean(b.number, 80), category: clean(b.category, 60), issue, expiry, owner_name: clean(b.owner_name, 80), note: clean(b.note, 400) };
 

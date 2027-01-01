@@ -65,7 +65,7 @@ function assertClose(opCode) {
 async function route(ctx) {
   const { res, p, method, u, send, forbid, nf } = ctx;
   if (p[0] !== 'closedocs') return false;
-  if (!u) throw forbid('لازم تسجيل دخول');
+  if (!u) throw forbid('يجب تسجيل الدخول');
   if (!['admin', 'executive', 'data', 'operations', 'accountant', 'fin_mgr'].includes(u.role)) throw forbid('مراجعة مستندات الإقفال للتشغيل والإدارة');
   if (p[1] === 'review' && p[2] && method === 'GET') return send(res, 200, review(decodeURIComponent(p[2]))), true;
   throw nf();

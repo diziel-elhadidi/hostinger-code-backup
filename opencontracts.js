@@ -122,14 +122,14 @@ function priceForOp(opCode, c) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'open-contracts') return false;
-  if (!u) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
+  if (!u) throw forbid('شاشة العقود المفتوحة لفريق العمل فقط');
   const isClient = CLIENT_ROLES.includes(String(u.role || ''));   // 2026-12-15: العميل يقرأ عقوده هو فقط
-  if (!isClient && NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
+  if (!isClient && NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة العقود المفتوحة لفريق العمل فقط');
   ensure();
   const canWrite = WRITE_ROLES.includes(String(u.role || ''));
   const myParty = U(String(u.party || '').trim());
   const mineRow = (r) => !!r && U(r.client) === myParty;
-  const need = () => { if (!canWrite) throw forbid('تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل بس'); };
+  const need = () => { if (!canWrite) throw forbid('تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل فقط'); };
   const code = p[1] ? decodeURIComponent(p[1]) : null;
 
   if (method === 'GET' && !code) {
@@ -162,9 +162,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const client = clip(b.client, 40); if (!client) throw bad('كود العميل مطلوب');
     if (!D.db.prepare('SELECT 1 FROM parties WHERE UPPER(code)=?').get(U(client))) throw bad('كود العميل غير موجود: ' + client);
     const start = clip(b.start_date, 10) || require('./dzday').today();
-    if (!isDate(start)) throw bad('تاريخ البداية لازم يكون YYYY-MM-DD');
+    if (!isDate(start)) throw bad('تاريخ البداية يجب أن يكون YYYY-MM-DD');
     const nd = b.notice_days == null || b.notice_days === '' ? 0 : Number(b.notice_days);
-    if (!Number.isFinite(nd) || nd < 0 || nd > 365) throw bad('مدة الإشعار بالأيام لازم تكون رقم بين ٠ و٣٦٥');
+    if (!Number.isFinite(nd) || nd < 0 || nd > 365) throw bad('مدة الإشعار بالأيام يجب أن تكون رقم بين ٠ و٣٦٥');
     const code2 = clip(b.code, 30) || nextCode();
     if (row(code2)) throw bad('كود العقد مستخدم بالفعل: ' + code2);
     const now = new Date().toISOString();
@@ -179,7 +179,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   if ((method === 'PUT' || method === 'POST') && code && !p[2]) {
     need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     const b = await readBody(req);
-    if (String(b.status || '') === CLOSED || String(b.status || '') === 'مقفل بإخطار') throw bad('الإغلاق بإخطار بس: ابعت POST /api/open-contracts/' + r.code + '/close ومعاك notice_date و notice_reason و notice_by. مينفعش تغيّر الحالة لـ«' + LABEL[CLOSED] + '» من مسار التعديل.');
+    if (String(b.status || '') === CLOSED || String(b.status || '') === 'مقفل بإخطار') throw bad('الإغلاق بإخطار فقط: ابعت POST /api/open-contracts/' + r.code + '/close ومعاك notice_date و notice_reason و notice_by. مينفعش تغيّر الحالة لـ«' + LABEL[CLOSED] + '» من مسار التعديل.');
     const out = {
       client: b.client != null ? clip(b.client, 40) : r.client,
       start_date: b.start_date != null ? clip(b.start_date, 10) : r.start_date,
@@ -189,11 +189,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       notes: b.notes != null ? clip(b.notes, 500) : r.notes,
       pricing_basis: b.pricing_basis != null ? clip(b.pricing_basis, 40) : r.pricing_basis,
     };
-    if (!STATUSES.includes(out.status)) throw bad('الحالة لازم تكون واحدة من: ' + STATUSES.map((k) => k + ' (' + LABEL[k] + ')').join(' · ') + '.');
+    if (!STATUSES.includes(out.status)) throw bad('يجب أن تكون الحالة واحدة من: ' + STATUSES.map((k) => k + ' (' + LABEL[k] + ')').join(' · ') + '.');
     if (out.status === CLOSED) throw bad('العقد مقفول بإخطار مسجل — لا يمكن تغييره من هنا.');
-    if (r.status === CLOSED) throw bad('العقد مقفول بإخطار — التعديل محتاج قرار المالك.');
-    if (!isDate(out.start_date)) throw bad('تاريخ البداية لازم يكون YYYY-MM-DD');
-    if (!Number.isFinite(Number(out.notice_days)) || Number(out.notice_days) < 0) throw bad('مدة الإشعار بالأيام لازم تكون رقم صفر أو أكبر');
+    if (r.status === CLOSED) throw bad('العقد مقفول بإخطار — التعديل يحتاج قرار المالك.');
+    if (!isDate(out.start_date)) throw bad('تاريخ البداية يجب أن يكون YYYY-MM-DD');
+    if (!Number.isFinite(Number(out.notice_days)) || Number(out.notice_days) < 0) throw bad('مدة الإشعار بالأيام يجب أن تكون رقم صفر أو أكبر');
     D.db.prepare('UPDATE open_contracts SET client=?,start_date=?,end_date=?,notice_days=?,status=?,notes=?,pricing_basis=?,updated_at=?,updated_by=? WHERE id=?')
       .run(out.client, out.start_date, out.end_date, Math.trunc(Number(out.notice_days)), out.status, out.notes, out.pricing_basis, new Date().toISOString(), u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_update', 'open_contracts', r.code, out);
@@ -246,9 +246,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const b = await readBody(req);
     const unit = UNITS.includes(String(b.unit || 'ton')) ? String(b.unit || 'ton') : 'ton';
     const price = Number(b.price);
-    if (!Number.isFinite(price) || price <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
+    if (!Number.isFinite(price) || price <= 0) throw bad('السعر يجب أن يكون رقم أكبر من صفر');
     const from_date = clip(b.from_date, 10) || require('./dzday').today();
-    if (!isDate(from_date)) throw bad('تاريخ سريان السعر لازم يكون YYYY-MM-DD');
+    if (!isDate(from_date)) throw bad('تاريخ سريان السعر يجب أن يكون YYYY-MM-DD');
     const now = new Date().toISOString();
     const ist = testFlag(b);   // 2026-12-15
     const ins = D.db.prepare('INSERT INTO open_contract_rates (contract,from_place,to_place,truck_type,unit,price,from_date,notes,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')

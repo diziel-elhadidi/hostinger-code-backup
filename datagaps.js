@@ -66,7 +66,7 @@ function build(c) {
 
 async function route({ req, res, p, method, send, forbid, u }) {
   if (p[0] !== 'data-gaps') return false;
-  if (!u || NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة بيانات ناقصة لفريق العمل بس');
+  if (!u || NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة بيانات ناقصة لفريق العمل فقط');
   if (method !== 'GET') return false;
   const q = new URL(req.url, 'http://x').searchParams;
   const kind = clip(q.get('kind'), 10) || 'all';

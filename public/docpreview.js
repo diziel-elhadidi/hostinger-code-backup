@@ -111,7 +111,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const ov = document.createElement('div'); ov.className = 'dz-docpv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     const box = document.createElement('div'); box.className = 'dz-docpv-box';
     const mask = document.createElement('div'); mask.className = 'dz-docpv-mask';
-    mask.textContent = '🔒 المستند اتقفل مؤقتًا — الرجوع للنافذة يفتحه تاني.';
+    mask.textContent = '🔒 المستند اتقفل مؤقتًا — الرجوع للنافذة يفتحه آخر.';
 
     if (prot) {
       const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = 'محتوى محمي — ممنوع التصوير أو التنزيل';

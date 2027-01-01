@@ -59,11 +59,11 @@ function set(expense, body, u) {
     const o = opOf(op); if (!o) throw err('النقلة ' + op + ' غير موجودة');
     if (String(o.status || '') === 'ملغاة') throw err('النقلة ' + op + ' ملغاة — ماياخدش عليها مصروف');
     const amt = num(l.amount);
-    if (!Number.isFinite(amt) || amt <= 0) throw err('مبلغ التوزيع على ' + op + ' لازم يكون أكبر من صفر');
+    if (!Number.isFinite(amt) || amt <= 0) throw err('مبلغ التوزيع على ' + op + ' يجب أن يكون أكبر من صفر');
     clean.push({ operation: op, amount: amt, note: (l.note ? String(l.note).slice(0, 200) : null) });
   }
   const sum = r2(clean.reduce((s, x) => s + x.amount, 0));
-  if (Math.abs(sum - total) > 0.01) throw err('مجموع التوزيع ' + sum + ' لازم يساوي مبلغ المصروف ' + total + ' (الفرق ' + r2(total - sum) + ')');
+  if (Math.abs(sum - total) > 0.01) throw err('مجموع التوزيع ' + sum + ' يجب أن يساوي مبلغ المصروف ' + total + ' (الفرق ' + r2(total - sum) + ')');
   D.tx(() => {
     D.db.prepare('DELETE FROM expense_splits WHERE expense=?').run(ex.code);
     for (const c of clean) D.db.prepare('INSERT INTO expense_splits(expense,operation,amount,note,created_at,created_by) VALUES(?,?,?,?,?,?)')
@@ -112,7 +112,7 @@ function byOperation(op) {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'expense-splits') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('توزيع المصاريف على النقلات للحسابات والإدارة');
   if (method === 'GET' && p[1] === 'by-operation' && p[2]) { send(ctx.res, 200, byOperation(decodeURIComponent(p[2]))); return true; }
   if (method === 'GET' && p[1] && p[1] !== 'unallocated') { send(ctx.res, 200, view(decodeURIComponent(p[1]))); return true; }

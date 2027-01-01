@@ -67,7 +67,7 @@ function recordReceipt(body, u) {
   const no = clip(body && body.invoice_no, 60);
   const amount = Number(body && body.received_amount);
   if (!no) throw err('رقم الفاتورة مطلوب');
-  if (!Number.isFinite(amount) || amount < 0) throw err('قيمة الاستلام لازم تكون رقم صفر أو أكبر');
+  if (!Number.isFinite(amount) || amount < 0) throw err('قيمة الاستلام يجب أن تكون رقم صفر أو أكبر');
   const row = inv(no); if (!row) throw nf('فاتورة غير موجودة: ' + no);
   const cur = receiptOf(no);
   if (cur) D.db.prepare('UPDATE vendor_match_receipts SET received_amount=?, note=?, by_user=?, at=? WHERE id=?').run(r2(amount), clip(body && body.note, 200) || null, u.username || null, D.now(), cur.id);
@@ -104,7 +104,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'match') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   const staff = APPROVERS.includes(u.role) || RECEIVERS.includes(u.role);
   if (!staff) throw forbid('المطابقة الثلاثية للموظفين — المزود مايشوفهاش');
   if (method === 'POST' && p[2] === 'receipt') { send(ctx.res, 200, recordReceipt(await readBody(ctx.req), u)); return true; }

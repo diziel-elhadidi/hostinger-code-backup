@@ -102,10 +102,10 @@ function policies() {
 function policyOf(kind) { return policies().find((p) => p.kind === kind) || null; }
 
 function setPolicy(kind, b, u) {
-  need(u, WRITE, 'تعديل المهل للإدارة بس');
+  need(u, WRITE, 'تعديل المهل للإدارة فقط');
   if (!KINDS.includes(kind)) throw nf('نوع مهلة غير معروف: ' + kind);
   const hours = Number(b && b.hours);
-  if (!Number.isFinite(hours) || hours <= 0 || hours > 24 * 30) throw err('عدد الساعات لازم يكون بين ١ و٧٢٠');
+  if (!Number.isFinite(hours) || hours <= 0 || hours > 24 * 30) throw err('عدد الساعات يجب أن يكون بين ١ و٧٢٠');
   const roles = Array.isArray(b && b.escalate_roles) && b.escalate_roles.length ? b.escalate_roles.map(String) : (policyOf(kind) || DEFAULTS[kind]).escalate_roles;
   ensurePolicies();
   D.db.prepare('UPDATE sla_policies SET hours=?, escalate_roles=?, updated_at=?, updated_by=? WHERE kind=?').run(Math.round(hours), JSON.stringify(roles), D.now(), (u && u.username) || null, kind);
@@ -208,11 +208,11 @@ function start() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'sla') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (!READ.includes(u.role)) throw forbid('المهل والتصعيد للتشغيل والمبيعات والإدارة والحسابات');
   if (method === 'GET' && p[1] === 'late') { send(ctx.res, 200, { rows: late(), policies: policies() }); return true; }
   if (method === 'GET' && p[1] === 'policies') { send(ctx.res, 200, { rows: policies() }); return true; }
-  if (method === 'PUT' && p[1] === 'policies' && p[2]) { if (!WRITE.includes(u.role)) throw forbid('تعديل المهل للإدارة بس'); send(ctx.res, 200, setPolicy(decodeURIComponent(p[2]), await readBody(ctx.req), u)); return true; }
+  if (method === 'PUT' && p[1] === 'policies' && p[2]) { if (!WRITE.includes(u.role)) throw forbid('تعديل المهل للإدارة فقط'); send(ctx.res, 200, setPolicy(decodeURIComponent(p[2]), await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[1] === 'scan') { if (!WRITE.includes(u.role) && !['operations', 'ops_mgr'].includes(u.role)) throw forbid('الفحص للتشغيل والإدارة'); send(ctx.res, 200, run(null, u)); return true; }
   if (method === 'GET' && p[1] && p[2]) { const it = itemOf(decodeURIComponent(p[1]), decodeURIComponent(p[2])); if (!it) throw nf('بند المهلة غير موجود'); send(ctx.res, 200, Object.assign({}, it, { events: events(it.kind, it.code) })); return true; }
   return false;

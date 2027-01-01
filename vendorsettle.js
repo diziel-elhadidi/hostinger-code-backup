@@ -106,7 +106,7 @@ function report() {
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'vendor-admin' || p[1] !== 'settlements') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (!u) throw forbid('يتطلب تسجيل الدخول');
   if (method === 'GET' && !p[2]) {
     const q = ctx.url && ctx.url.searchParams;
     const party = q && q.get('party'), period = q && q.get('period');

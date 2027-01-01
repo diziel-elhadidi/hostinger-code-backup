@@ -111,7 +111,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       title: 'موافقات مستنية منك',
       sub: aprErr ? cant('apr', 'الموافقات') : ((pills.approvals || 0) ? ((S.apr && S.apr.records ? S.apr.records.length : 0) + ' طلب/عرض ظاهر تحت — اعتمد أو ارفض من هنا') : 'لا موافقات منتظرة'),
       extra: aprErr ? null : apr,
-      btn: aprErr ? 'حاول تاني' : ((pills.approvals || 0) ? 'كل الموافقات' : 'تمام'), href: aprErr ? null : '/staff/#/approvals',
+      btn: aprErr ? 'حاول مرة أخرى' : ((pills.approvals || 0) ? 'كل الموافقات' : 'تمام'), href: aprErr ? null : '/staff/#/approvals',
       run: aprErr ? function () { S.err = {}; reload(['apr', 'pills']).then(function () { renderDecisions(); }); } : null,
     });
     if (pend.length) {

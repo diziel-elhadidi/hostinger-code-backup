@@ -313,7 +313,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (String(cur.driver_ok || '') === 'لا') throw bad('أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.');
       if (String(cur.owner_ok || '') === 'لا' && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر') throw bad('المورد رفض السعر. كلّم غرفة التشغيل.');
       if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر' && OA.isThirdParty(cur.truck) && String(cur.owner_ok || '') !== 'نعم') throw bad('الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.');
-      if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.driver_ok || '') !== 'نعم') throw bad('لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');
+      if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.driver_ok || '') !== 'نعم') throw bad('يجب قبول الرحلة أولًا من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
 
       // سجل عهدة ساري · مكان ووقت العهدة · إقرار السواق · تفويض لو اللي أقر مفوَّض · إقرار العميل
@@ -333,7 +333,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           // (نفس مسار custodyack.js:100) والمنع بيفضل منع. مفيش رقم بيتغيّر — تسجيل بس.
           try { D.audit(u && u.username, 'custody_ack_block_move', 'operations', cur.code, { missing: _miss, policy: 'block', to: 'في الطريق' }); }
           catch (e) { try { require('./auditfail').write({ action: 'custody_ack_block_move', entity: 'operations', entity_id: cur.code, username: u && u.username, detail: { missing: _miss, policy: 'block' } }, e); } catch (x) {} }
-          const _e = bad('التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ' + _miss + '. لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.');
+          const _e = bad('التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ' + _miss + '. يجب أن يقر العميل بالدفع والسواق يقر بالاستلام الأول.');
           _e.extra = { custody_ack: { missing: _miss, both_ok: false }, code: cur.code, stage: 'قبل التحرك' };
           throw _e;
         }
@@ -386,7 +386,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = صورة تحميل واحدة   // 2026-12-13 (محمد): رفع صورة التحميل — شرط مرحلة «تم التحميل»
       if (TR.tooMany('drvload|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const b = await readBody(req, require('./uploadlimits').BODY_MAX); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
-      if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || ''))) throw bad('صورة التحميل بتترفع قبل تأكيد التحميل بس');
+      if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || ''))) throw bad('صورة التحميل بتترفع قبل تأكيد التحميل فقط');
       const n = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c;
       if (n >= 6) throw bad('تم رفع الحد الأقصى من صور التحميل لهذه الرحلة');
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
@@ -589,8 +589,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (b.load_weight != null && b.load_weight !== '') { const v = +b.load_weight; if (!(v > 0 && v <= 500000)) throw bad('وزن التحميل غير صحيح (بالكيلوجرام)'); patch.load_weight = K.round2(v); }
       if (b.unload_weight != null && b.unload_weight !== '') { const v = +b.unload_weight; if (!(v >= 0 && v <= 500000)) throw bad('وزن التفريغ غير صحيح (بالكيلوجرام)'); patch.unload_weight = K.round2(v); }
       if (!Object.keys(patch).length) throw bad('اكتب وزن التحميل أو وزن التفريغ');
-      if (patch.load_weight != null && !hasPhoto('load')) throw bad('وزن التحميل محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
-      if (patch.unload_weight != null && !hasPhoto('unload')) throw bad('وزن التفريغ محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
+      if (patch.load_weight != null && !hasPhoto('load')) throw bad('وزن التحميل يحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
+      if (patch.unload_weight != null && !hasPhoto('unload')) throw bad('وزن التفريغ يحتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
       const lw = patch.load_weight ?? o.load_weight, uw = patch.unload_weight ?? o.unload_weight;
       const diff = lw != null && uw != null ? K.round2(K.N(lw) - K.N(uw)) : null;
       D.tx(() => { D.update('operations', o.code, patch, u.username); D.audit(u.username, 'driver_weights', 'operations', o.code, Object.assign({}, patch, diff != null ? { diff } : {})); });

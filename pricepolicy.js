@@ -247,7 +247,7 @@ function upsertClientPrice(b, u) {
   const to = cleanPlace(b.to_place || b.to);
   if (!to) { const e = new Error('الوجهة مطلوبة'); e.status = 400; throw e; }
   const price = +b.price;
-  if (!(price > 0)) { const e = new Error('السعر لازم يكون أكبر من صفر'); e.status = 400; throw e; }
+  if (!(price > 0)) { const e = new Error('يجب أن يكون السعر أكبر من صفر'); e.status = 400; throw e; }
   const by = (u && u.username) || 'system', at = nowISO();
   const sameLine = D.db.prepare("SELECT * FROM price_client WHERE client=? AND COALESCE(from_place,'')=? AND COALESCE(to_place,'')=? AND COALESCE(truck,'')=? AND COALESCE(currency,'')=? AND active=1 ORDER BY id DESC LIMIT 1")
     .get(client, cleanPlace(b.from_place || b.from) || '', to, cleanPlace(b.truck, 60) || '', cleanPlace(b.currency, 8) || '');
@@ -304,7 +304,7 @@ async function route(ctx) {
     if ('deviation_warn_pct' in b) {
       const v = b.deviation_warn_pct;
       if (v === '' || v == null) delete next.deviation_warn_pct;
-      else { const n = +v; if (!(n > 0)) throw bad('عتبة الانحراف لازم تكون رقم أكبر من صفر، أو فاضية لإلغائها'); next.deviation_warn_pct = n; }
+      else { const n = +v; if (!(n > 0)) throw bad('عتبة الانحراف يجب أن تكون رقم أكبر من صفر، أو فاضية لإلغائها'); next.deviation_warn_pct = n; }
     }
     D.setSetting('price_policy', next);
     try { D.audit(u.username, 'price_policy_settings', 'settings', 'price_policy', { before: cur, after: next }); } catch (e) {}
