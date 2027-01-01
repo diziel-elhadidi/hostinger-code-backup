@@ -32,6 +32,11 @@ input[readonly],input:disabled,select:disabled{background:#f1f3f8;color:var(--mu
 .chip.on{background:var(--navy);color:var(--id-on-brand);border-color:var(--navy)}.chip small{opacity:.7;margin-right:4px}
 .chip.grp{border-style:dashed}.chip.grp.on{background:var(--accent);border-color:var(--accent);border-style:solid}
 .tbl{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100vh - 230px)}
+/* TABLE-WRAPPER-NO-SCROLL (٢ يناير ٢٠٢٧): القوايم بتترسم `div.tblwrap > table.tbl`، وقاعدة `.tbl`
+   (max-height/overflow) مالهاش أي تأثير على عنصر <table> — فالجدول بيطلع بره الحاوية وبيتقص عند حدود
+   الأب من غير scroll (شاحنات: ٩ صفوف ظاهرة من ٥٨٢ · وتفاصيل النقلة مقصوصة). الحاوية هي اللي بتسكرول. */
+.tblwrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:calc(100vh - 230px)}
+.tblwrap>.tbl{max-height:none;overflow:visible}
 table{border-collapse:separate;border-spacing:0;width:100%}
 th,td{padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-size:13px}
 thead th{position:sticky;top:0;background:var(--navy);color:var(--id-on-brand);z-index:2;cursor:pointer;font-weight:600}
