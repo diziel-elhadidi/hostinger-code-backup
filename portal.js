@@ -2499,6 +2499,8 @@ async function route(ctx) {
           const dupRow = D.db.prepare('SELECT code FROM offers WHERE 1=1' + D.noTest('offers') + ' AND client=? AND notes LIKE ? AND created_at > ? ORDER BY id DESC LIMIT 1').get(party.code, '%من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + '%', dupWin);
           if (dupRow) return send(res, 200, { ok: true, code: dupRow.code, duplicate: true }), true;
           require('./createguard').guard(party.code, u, b || {}, { value: Number(c.price) || Number(c.client_price) || 0, where: 'portal.contract_order', payTerms: c.pay_terms || null });   // ٢٦ ديسمبر (بند ١): شرط الدفع من العقد (الشركة) مش من جسم العميل   // CREATE-GUARD-PATHS: بعد فحص التكرار وقبل أي كتابة
+          // TRUCK-TYPE-CONTRACT-GUARD (١ يناير ٢٠٢٧): عقد قديم مخزّن بنوع شاحنة غلط مايولّدش طلب غلط.
+          if (c.truck_type) { try { require('./trucktype').assert(c.truck_type); } catch (e) { throw bad('نوع الشاحنة في العقد «' + c.truck_type + '» غير صالح — عدّل العقد الأول (' + String(e && e.message || '') + ')'); } }
           const code = D.insert('offers', { date: K.todayISO(), client: party.code, from_place: c.from_place, to_place: c.to_place, cargo: c.cargo || 'حسب العقد', truck_type: c.truck_type || null, tons: Number(b.tons) > 0 ? Number(b.tons) : null, trucks_needed: Math.max(1, Number(b.trucks_needed) || 1), status: 'جديد', ins_type: c.ins_type || 'uninsured', cargo_value: c.cargo_value || null, pay_terms: c.pay_terms || null, advance_pct: c.pay_terms === 'advance' ? (c.advance_pct || null) : null, credit_days: c.pay_terms === 'credit' && c.pay_days > 0 ? c.pay_days : null, notes: 'من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + (c.price ? ' — سعر متفق ' + c.price + ' ' + (c.price_cur || 'EGP') : ''), source: 'تطبيق' }, u.username);
           D.audit(u.username, 'contract_order', 'client_contracts', String(c.id), { offer: code });
           return send(res, 200, { ok: true, code }), true;
@@ -2547,6 +2549,8 @@ async function route(ctx) {
           const vehAxles = Math.trunc(+b.veh_axles) > 0 ? Math.trunc(+b.veh_axles) : null;
           const vehDims = cl(b.veh_dims, 60) || null;
           const vehReqs = JSON.stringify(Array.isArray(b.veh_reqs) ? b.veh_reqs.slice(0, 10).map((x) => cl(x, 30)) : []);
+          // TRUCK-TYPE-CONTRACT-GUARD (١ يناير ٢٠٢٧): نوع الشاحنة على العقد كان بيتخزن بقصّ نص بس (cl) — بقى يتراجع.
+          { const _ctt = cl(b.truck_type, 80); if (_ctt) { try { require('./trucktype').assert(_ctt); } catch (e) { throw bad(String(e && e.message || 'نوع الشاحنة غير صالح')); } } }
           const info2 = D.db.prepare('INSERT INTO client_contracts (party_code,kind,trucks_count,truck_type,duration,from_place,to_place,cargo,quantities,company,notes,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(party.code, kind2, kind2 === 'open' ? tc : null, cl(b.truck_type, 80) || null, dur, from, to, cl(b.cargo, 120) || null, cl(b.quantities, 200) || null, cl(b.company, 120) || null, cl(b.notes, 400) || null, 'بانتظار تسعير', D.now());
           const id = Number(info2.lastInsertRowid);
           D.db.prepare('UPDATE client_contracts SET qty_type=?, qty_value=?, qty_unit=?, start_date=?, end_date=?, terms_json=?, terms_text=?, pay_method=?, pay_days=?, veh_body=?, veh_tons=?, veh_axles=?, veh_dims=?, veh_reqs=? WHERE id=?')
