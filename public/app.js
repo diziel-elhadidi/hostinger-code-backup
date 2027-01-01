@@ -9,6 +9,14 @@ for (const m of ['append', 'replaceChildren']) { const orig = Element.prototype[
 // زر عمله غير متزامن (حفظ / إرسال): الضغطة التانية لا تتنفّذ إلا بعد ما الأولى تخلص، فلا يتسجل القيد مرتين
 function guard(el, fn) { let busy = false; return function (ev) { if (busy) { ev.preventDefault(); return; } const r = fn.call(this, ev); if (r && typeof r.then === 'function') { busy = true; el.setAttribute('aria-busy', 'true'); const done = () => { busy = false; el.removeAttribute('aria-busy'); }; r.then(done, (e) => { done(); if (e && !authGate(e)) fail(e); }); } return r; }; }
 const TR_ATTR = new Set(['placeholder', 'title', 'aria-label', 'alt']);
+// DATA-IS-NOT-UI (١ يناير ٢٠٢٧، قرار main): الحقل نوعين —
+//   (١) قيمة نظامية من قايمة ثابتة (معتمدة · مرفوضة · مسودة): **تتترجم للعرض** لأن العميل الإنجليزي
+//       ما يقراش «معتمدة» — القاعدة «القيمة المتخزنة ما تتغيّرش» بتتكلم عن التخزين مش عن العرض.
+//   (٢) نص كتبه المستخدم (مكان · اسم · سبب رفض): **يتعرض زي ما هو** — تحريفه تحريف لبيانات العميل.
+//   h() بتمرق كل نص على tr() — وده صح لنصوص الواجهة و(١)، وغلط لـ(٢) عشان كده dzVal.
+//   dzVal بتلفّ القيمة في Text node فما تتترجمش: العميل اللي كتب «الإسكندرية» يشوفها «الإسكندرية»
+//   حتى في الواجهة الإنجليزية — القيمة المتخزنة ما تتغيّرش في العرض.
+function dzVal(x) { return document.createTextNode(String(x == null ? '' : x)); }
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -11916,12 +11924,12 @@ function tripDiversionBox(row) {
     const tbl = items.length ? h('table', { class: 'tbl' },
       h('thead', {}, h('tr', {}, ['#', 'من وجهة', 'إلى وجهة', 'زيادة كم', 'فرق العميل', 'فرق المالك', 'الحالة', 'طلبها', 'سعّرها', 'اعتمدها'].map(x => h('th', {}, x)))),
       h('tbody', {}, items.map(x => h('tr', {},
-        h('td', {}, '#' + x.id), h('td', {}, x.old_to || '—'), h('td', {}, h('b', {}, x.new_to)),
+        h('td', {}, '#' + x.id), h('td', {}, dzVal(x.old_to || '—')), h('td', {}, h('b', {}, dzVal(x.new_to))),
         h('td', { class: 'num' }, x.km_added == null ? '—' : fmtNum(x.km_added)),
         h('td', { class: 'num' }, fmtNum(x.c_amount || 0) + ' ' + (x.c_cur || '')),
         h('td', { class: 'num' }, fmtNum(x.s_amount || 0) + ' ' + (x.s_cur || '')),
-        h('td', {}, h('span', { class: 'badge', style: 'background:' + (ST_BG[x.status] || '#eee') }, x.status), x.reject_reason ? h('small', { class: 'muted' }, ' — ' + x.reject_reason) : null),
-        h('td', {}, x.requested_by || '—'), h('td', {}, x.priced_by || '—'), h('td', {}, x.approved_by || '—'))))) : h('div', { class: 'muted' }, 'مفيش تحويلات على الرحلة.');
+        h('td', {}, h('span', { class: 'badge', style: 'background:' + (ST_BG[x.status] || '#eee') }, x.status), x.reject_reason ? h('small', { class: 'muted' }, ' — ', dzVal(x.reject_reason)) : null),
+        h('td', {}, dzVal(x.requested_by || '—')), h('td', {}, dzVal(x.priced_by || '—')), h('td', {}, dzVal(x.approved_by || '—')))))) : h('div', { class: 'muted' }, 'مفيش تحويلات على الرحلة.');
 
     // طلب تحويلة (التشغيل بيسجل طلب العميل بالتليفون، أو تحويلة بقرار التشغيل)
     const reqBox = (d.can_request && CANREQ.includes(me.role)) ? (() => {
@@ -13276,8 +13284,11 @@ function portalOrder(code) {
       _payConf ? h('div', { class: 'info', style: 'margin-top:6px' }, row('السداد المؤكد', _payConf), payNote) : null,
       // INSURANCE-NOT-ON-ORDER-PAGE (١ يناير ٢٠٢٧): التأمين والقيمة المعلنة مكانوش معروضين — العميل مش
       //   قادر يشوف على أي تغطية دفع. بقوا سطرين في صفحة الطلب.
+      // ORDER-PAGE-SHOWS-INSURANCE (١ يناير ٢٠٢٧): الرد بيرجّع `insurance_type` (الاسم الكانوني في GET)
+      //   والصفحة كانت بتقرا `ins_type` (اسم حقل الـPOST) ⇒ «Insurance: Not set» وده التأمين مدفوع.
+      //   القراءة من الكانوني أولًا، والقديم احتياطي. مفيش alias في السيرفر — مفتاحين لنفس الحاجة لبس.
       h('div', { class: 'info', style: 'margin-top:6px' },
-        row('التأمين', (() => { const _i = String(req.ins_type || '').trim(); if (!_i) return tr('غير محدد');
+        row('التأمين', (() => { const _i = String(req.insurance_type || req.ins_type || '').trim(); if (!_i) return tr('غير محدد');
           return /insured/i.test(_i) && !/uninsured/i.test(_i) ? tr('مؤمن') : (/uninsured|غير/i.test(_i) ? tr('غير مؤمن') : _i); })()),
         req.cargo_value != null && req.cargo_value !== '' ? row('قيمة الشحنة المعلنة', pMoney(req.cargo_value, req.currency || 'EGP')) : null),
       h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? calcBasisLabel((typeof req.calc === 'string' ? req.calc : (req.calc.terms || req.calc.label || '')), (typeof req.calc === 'object' ? (req.calc.unit || req.unit || '') : (req.unit || ''))) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, req.indicative && req.indicative.price != null ? row(tr('السعر الاسترشادي'), pMoney(req.indicative.price, req.currency) + (req.indicative.note ? ' — ' + req.indicative.note : '')) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
