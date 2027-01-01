@@ -66,6 +66,28 @@ async function route(ctx) {
     _log('vendor_purchase_requests');
     require('./extras').sendStored(ctx.res, ctx.url, _r.proof, _r.proof_name || _r.proof, nf); return true;
   }
+  // EX-115: المناقصات للمورد — يشوف المتاح ويقدّم سعره ويسحب ويتابع رحلاته. الطرف من الجلسة،
+  // والردود بتبني من tenderbids بحقول مسموحة بس (مفيش سعر عميل ولا تكلفة ولا هامش ولا عمولة).
+  if (what === 'tenders') {
+    const TB = require('./tenderbids');
+    const tcode = p[3] ? decodeURIComponent(String(p[3])) : '';
+    if (method === 'GET' && !tcode) { _log('tenders'); send(ctx.res, 200, TB.availableFor(row.code)); return true; }
+    if (method === 'GET' && tcode === 'my-bids') { _log('tender_bids'); send(ctx.res, 200, { party: row.code, bids: TB.myBids(row.code) }); return true; }
+    if (method === 'GET' && tcode && !p[4]) { _log('tenders'); send(ctx.res, 200, TB.cardFor(row.code, tcode)); return true; }
+    if (method === 'GET' && tcode && p[4] === 'trips') { _log('tenders'); send(ctx.res, 200, TB.tripsFor(row.code, tcode)); return true; }
+    if (method === 'POST' && tcode && p[4] === 'bids' && !p[5]) {
+      const b = await ctx.readBody(ctx.req);
+      _log('tender_bids');
+      send(ctx.res, 200, TB.submitBid(row.code, tcode, b, u));
+      return true;
+    }
+    if (method === 'POST' && tcode && p[4] === 'bids' && p[5] && p[6] === 'withdraw') {
+      _log('tender_bids');
+      send(ctx.res, 200, TB.withdrawBid(row.code, Number(p[5]), u));
+      return true;
+    }
+    throw nf('مسار غير معروف في مناقصات المزود');
+  }
   if (method !== 'GET') throw forbid('المساحة دي للقراءة بس — التعديل من مساحة الموظف');
 
   if (what === 'me') { _log('party'); send(ctx.res, 200, summary(row)); return true; }
