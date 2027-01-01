@@ -31,7 +31,7 @@ function setStaff(u, b, bad) {
   const dept = String(b.dept || ''), un = String(b.username || ''), level = b.level === 'owner' ? 'owner' : 'sub';
   if (!ROLES[dept] || dept === 'all') throw bad('القسم غير صحيح'); if (!D.db.prepare('SELECT 1 FROM users WHERE username=? AND active=1').get(un)) throw bad('المستخدم غير موجود أو معطّل');
   const mgr = isMgr(u); if (!mgr && !(can(u, dept, 'read') && (staffRow(u, dept) || {}).level === 'owner')) throw bad('تعيين المسؤولين لمسؤول القسم أو للمدير فقط');
-  if (!mgr && level === 'owner') throw bad('تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي بس');
+  if (!mgr && level === 'owner') throw bad('تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي فقط');
   const ex = staffRow({ username: un }, dept); if (!mgr && ex && ex.level === 'owner') throw bad('مسؤول القسم الأساسي ما يتعدلش إلا من المدير');
   const f = (k) => (level === 'owner' || b[k] ? 1 : 0);
   D.db.prepare('INSERT INTO dept_staff(dept,username,level,p_add,p_edit,p_del,p_dec,set_by,set_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(dept,username) DO UPDATE SET level=excluded.level,p_add=excluded.p_add,p_edit=excluded.p_edit,p_del=excluded.p_del,p_dec=excluded.p_dec,set_by=excluded.set_by,set_at=excluded.set_at').run(dept, un, level, f('p_add'), f('p_edit'), f('p_del'), f('p_dec'), u.username, now());

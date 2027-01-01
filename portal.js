@@ -501,7 +501,7 @@ async function socialVerify(net, url, partyName, phone) {
     const hitName = words.length ? words.every((w) => txt.includes(w.toLowerCase())) : false;
     const hitPhone = digits.length >= 6 && txt.includes(digits);
     if (hitName || hitPhone) return { status: 'موثّق', note: hitName ? 'لاقينا اسم الشركة في الصفحة' : 'لاقينا رقم التليفون في الصفحة' };
-    return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون' };
+    return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد بها اسم الشركة ولا رقم التليفون' };
   }
   return { status: 'مرفوض', note: 'تحويلات كتير' };
 }
@@ -1776,9 +1776,9 @@ function normalizeStops(b, bad) {
   if (raw == null || raw === '') { delete b.stops; return; }
   let arr = raw; if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch (e) { throw bad('stops يجب أن تكون مصفوفة نقاط. أرسلها كـJSON array مثل [{"type":"load","place":"المخزن"}].'); } }
   if (!Array.isArray(arr)) throw bad('stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.');
-  if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة 12 وانت بعت ' + arr.length + '. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.');
+  if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة 12 وانت بعت ' + arr.length + '. قلّل النقاط لـ12، أو قسّم الرحلة على أكثر من طلب.');
   const out = arr.map((s, i) => {
-    if (!s || typeof s !== 'object') throw bad('النقطة رقم ' + (i + 1) + ' غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.');
+    if (!s || typeof s !== 'object') throw bad('النقطة رقم ' + (i + 1) + ' غير صالحة. كل نقطة يجب أن تكون أوبجكت يوجد type و place.');
     const type = STOP_TYPE[String(s.type || s.kind || '').trim()];
     if (!type) throw bad('نوع النقطة رقم ' + (i + 1) + ' يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.');
     const place = String(s.place || s.place_name || '').trim().slice(0, 120);
@@ -3008,7 +3008,7 @@ async function route(ctx) {
           } else { b.pickup_mode = 'حجز الآن'; b.pickup_at = D.now(); }
           // 2026-12-14 (قرار محمد): نافذة تحميل بالساعة + مرجع العميل + آخر ميعاد تسليم + مُخطر إضافي
           { const _f = String(b.pickup_from || '').trim(), _t = String(b.pickup_to || '').trim();
-            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» يجب أن يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
+            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('نافذة التحميل يجب أن تكون بالشكل HH:MM — من وإلى الاتنين.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» يجب أن يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
             else { b.pickup_from = null; b.pickup_to = null; } }
           { const _cr = String(b.client_ref || '').trim(); if (_cr.length > 60) throw bad('مرجع العميل أطول من ٦٠ حرف.'); b.client_ref = _cr || null; }
           { const _db = String(b.deliver_by || '').trim(); if (_db) { if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم يجب أن يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); b.deliver_by = _db; } else b.deliver_by = null; }

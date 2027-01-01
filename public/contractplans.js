@@ -96,7 +96,7 @@
           schedule: rows.map((r) => ({ due_date: r.due_date, amount: r.amount, method: r.method, note: r.note })),
         };
         await api(C, { method: 'POST', body });
-        closeModal(); toast('الخطة اتسجلت مسودة — محتاجة اعتماد ديزل قبل التشغيل');
+        closeModal(); toast('الخطة اتسجلت مسودة — تحتاج اعتماد ديزل قبل التشغيل');
         if (after) after();
       } catch (e) { save.disabled = false; err.textContent = e.message; }
     };

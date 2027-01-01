@@ -39,7 +39,7 @@ function ackTextInfo() { return { version: ACK_TEXT_VERSION, text: ACK_TEXT, has
 // بيتحقق إن اللي جاي من الشاشة هو نفس النسخة اللي عندنا — وإلا يرفض قبل أي كتابة
 function checkAckText({ version, hash }) {
   const v = String(version || '').trim(); const h = String(hash || '').trim().toLowerCase();
-  if (!v || !h) throw err(400, 'الإقرار لازم يتسجل من شاشة النص (نسخة النص + بصمتها).');
+  if (!v || !h) throw err(400, 'الإقرار يجب أن يتسجل من شاشة النص (نسخة النص + بصمتها).');
   if (v !== ACK_TEXT_VERSION) throw err(409, 'نسخة نص الإقرار اتغيّرت. افتح الشاشة تاني واقرأ النص الحالي.');
   if (h !== ackTextHash()) throw err(409, 'بصمة النص اللي اتعرض مش مطابقة للنص المعتمد.');
   return { version: ACK_TEXT_VERSION, hash: ackTextHash() };
@@ -120,7 +120,7 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
   if (dn) {
     const row = D.db.prepare('SELECT id, username, name, role, active FROM users WHERE username=? OR phone=? LIMIT 1').get(dn, dn);
     if (!row || !row.active) throw err(400, 'مفيش حساب بالموبايل/اسم المستخدم ده');
-    if (sd === 'client' && OPS_FIN_ROLES.indexOf(String(row.role || '')) < 0) throw err(400, 'تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية');
+    if (sd === 'client' && OPS_FIN_ROLES.indexOf(String(row.role || '')) < 0) throw err(400, 'تفويض العميل يجب أن يكون لحد من إدارة التشغيل أو المالية');
     if (sd === 'driver' && String(row.role || '') !== 'driver') throw err(400, 'تفويض السائق يجب أن يكون لسواق آخر مسجّل');
     du = row.username; dur = row.role;
   }

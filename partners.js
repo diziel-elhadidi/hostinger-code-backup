@@ -250,7 +250,7 @@ function checkRow(e, out, full, existing, bad) {
         if (blank(full.consent_ref)) throw bad('سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة من غير مستند مش موافقة.');
       }
     }
-    if (!(pct > 0) || pct > 1) throw bad('نسبة الحركة لازم تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.');
+    if (!(pct > 0) || pct > 1) throw bad('نسبة الحركة يجب أن تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.');
     const kind = String(full.kind || '');
     const target = D.getRow('partners', String(full.partner || ''));
     if (!target) throw bad('الشريك غير موجود.');

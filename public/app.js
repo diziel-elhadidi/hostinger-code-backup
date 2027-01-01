@@ -6096,7 +6096,7 @@ async function pageCompanyDocs(main) {
       h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(st.expiring || 0)), h('div', { class: 'l' }, 'قربت تنتهي')),
       h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(st.expired || 0)), h('div', { class: 'l' }, 'منتهية')),
       h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(st.no_file || 0)), h('div', { class: 'l' }, 'بدون مرفق'))),
-    d.can_save ? null : h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'حسابك بيشوف الأرشيف بس — الحفظ والتعديل للإدارة العليا.'),
+    d.can_save ? null : h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'حسابك بيشوف الأرشيف فقط — الحفظ والتعديل للإدارة العليا.'),
     body);
 }
 
@@ -6731,7 +6731,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
       grp('ملاحظات', lb('', f.note, true)),
       grp('القرار المرجعي (إجباري لأي حفظ)', h('div', { style: 'grid-column:1/-1' }, f.dec.el)),
       r ? h('div', { class: 'muted', style: 'margin:0 0 8px' }, `آخر تعديل: ${r.updated_by || '—'} · ${fmtT(r.updated_at)}`) : null,
-      r ? (() => { const ds = h('select', {}, d.doc_statuses.map(k => h('option', { value: k, selected: (r.doc_status || 'غير موثّق') === k ? '' : null }, k))), ex = h('input', { value: r.doc_expert || '', placeholder: 'اسم الخبير (لازم مع «معروض على خبير» و«انتهاء أولي»)' }), nt = h('textarea', { rows: 2, placeholder: 'ملاحظة الخبير أو سبب التغيير (مطلوبة)' }), btn = h('button', { class: 'btn', onclick: async () => { try { await apiD(`devplan/${r.id}/doc`, { method: 'POST', body: { decision_id: f.dec.sel.value, status: ds.value, expert: ex.value, note: nt.value } }); closeModal(); toast('تم تسجيل حالة التوثيق'); route(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'تسجيل حالة التوثيق');
+      r ? (() => { const ds = h('select', {}, d.doc_statuses.map(k => h('option', { value: k, selected: (r.doc_status || 'غير موثّق') === k ? '' : null }, k))), ex = h('input', { value: r.doc_expert || '', placeholder: 'اسم الخبير (يجب مع «معروض على خبير» و«انتهاء أولي»)' }), nt = h('textarea', { rows: 2, placeholder: 'ملاحظة الخبير أو سبب التغيير (مطلوبة)' }), btn = h('button', { class: 'btn', onclick: async () => { try { await apiD(`devplan/${r.id}/doc`, { method: 'POST', body: { decision_id: f.dec.sel.value, status: ds.value, expert: ex.value, note: nt.value } }); closeModal(); toast('تم تسجيل حالة التوثيق'); route(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'تسجيل حالة التوثيق');
         return grp('التوثيق (منفصل عن حالة التنفيذ)', h('div', { style: 'grid-column:1/-1' }, `الحالة الحالية: ${r.doc_status || 'غير موثق'}` + (r.doc_by ? ` · بواسطة ${r.doc_by} · ${fmtT(r.doc_at)}` : '') + (r.doc_expert ? ` · الخبير: ${r.doc_expert}` : '') + (r.doc_note ? ` · ${r.doc_note}` : '')), d.can_edit ? [lb('الحالة الجديدة', ds), lb('الخبير', ex), lb('الملاحظة', nt, true), h('div', { style: 'grid-column:1/-1' }, btn, h('span', { class: 'muted' }, ' بتتسجل فورًا باسمك ووقتك، منفصلة عن زر «حفظ». «موثّق نهائي» بعد «انتهاء أولي» وبعد التجربة في العمليات الحقيقية.'))] : null); })() : null,
       r ? h('details', {}, h('summary', { style: 'cursor:pointer;font-weight:700' }, 'سجل التعديلات (من عدّل إيه، قبل وبعد)'), hist) : null), [save], 980);
     const cb = modalEl && modalEl.querySelector('.actions .btn.ghost'); if (cb) cb.textContent = 'إلغاء'; };
@@ -17410,7 +17410,7 @@ function drvCustAckSheet(t) {
     if (!info || !info.version) { err.textContent = 'نص الإقرار مش متاح — افتح الشاشة تاني'; return; }
     if (!chk.checked) { err.textContent = 'يجب تأكيد الإقرار بما سبق'; return; }
     const hash = await drvSha256(text);
-    if (hash !== info.hash) { err.textContent = 'نص الإقرار اتغيّر — افتح الشاشة تاني واقرأ النص الحالي'; return; }
+    if (hash !== info.hash) { err.textContent = 'نص الإقرار اتغيّر — افتح الشاشة آخر واقرأ النص الحالي'; return; }
     go.disabled = true;
     try {
       const r = await api('driver/custody-confirm', { method: 'POST', body: { code: t.code, stage: 'بعد التحميل', ack_text_version: info && info.version, ack_text_hash: hash } });
@@ -19603,7 +19603,7 @@ async function portalWallet() {
     head, err,
     h('div', { class: 'panel' }, h('b', {}, 'شحن المحفظة'), h('div', { class: 'muted', style: 'margin:4px 0 8px' }, 'حوّل الفلوس الأول، وبعدها اكتب رقم العملية — الرصيد مايتحركش غير لما الحسابات تأكد.'),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, amount, method, refNo), h('div', { style: 'margin-top:8px' }, note), h('div', { style: 'margin-top:8px' }, topBtn)),
-    h('div', { class: 'panel' }, h('b', {}, 'استرجاع من المحفظة'), h('div', { class: 'muted', style: 'margin:4px 0 8px' }, 'الاسترجاع محتاج اعتماد الحسابات، وبيخصم من المتاح بس.'),
+    h('div', { class: 'panel' }, h('b', {}, 'استرجاع من المحفظة'), h('div', { class: 'muted', style: 'margin:4px 0 8px' }, 'الاسترجاع يحتاج اعتماد الحسابات، وبيخصم من المتاح فقط.'),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, rAmount, rReason), h('div', { style: 'margin-top:8px' }, refBtn)),
     pendBox, movesBox);
   await draw();
@@ -20114,7 +20114,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
         socBox,
         (hm.perms && hm.perms.accounts) ? h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'كشف الحساب والفواتير'), h('div', { class: 'muted' }, 'الفواتير وحركة الحساب والمدفوعات في صفحة الحساب.'), h('div', { class: 'dz-acts' }, h('a', { class: 'btn sm ghost', href: '#/account' }, 'افتح كشف الحساب'))) : null,
         h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الأماكن والعناوين'),
-          h('div', { class: 'muted' }, 'دفتر واحد فيه أماكنك وعناوينك، وأنواع البضاعة المحفوظة.'),
+          h('div', { class: 'muted' }, 'دفتر واحد يوجد أماكنك وعناوينك، وأنواع البضاعة المحفوظة.'),
           h('div', { class: 'dz-acts' }, h('a', { class: 'btn sm ghost', href: '#/places' }, 'افتح الدفتر'))),   // placesbook8-me
         h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => { err.textContent = ''; try { await api('portal/me', { method: 'PUT', body: { name: dzDomV('name', w.name), phone: dzDomV('phone', w.phone), email: dzDomV('email', w.email), address: dzDomV('address', w.address), contact: dzDomV('contact', w.contact) } }); toast('حُفظت بياناتك'); S.meta = null; PORTAL.home = null; await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ البيانات')));
     }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
@@ -23458,7 +23458,7 @@ async function pageFuelAdmin(main) {
     const go = h('button', { class: 'btn gold sm', onclick: async () => {
       const v = Number(amount.value);
       if (!(v > 0)) { toast('اكتب مبلغ شحن صحيح', true); amount.focus(); return; }
-      if (!ok.checked) { toast('لازم تأكيد بيانات الحساب البنكي بالهاتف قبل تسجيل الشحن', true); return; }
+      if (!ok.checked) { toast('يجب تأكيد بيانات الحساب البنكي بالهاتف قبل تسجيل الشحن', true); return; }
       go.disabled = true;
       try { const r = await api('fueladmin/topups', { method: 'POST', body: { amount: v, method: method.value, ref: ref.value, note: note.value, date: date.value, bank_confirmed: true } }); toast('اتسجل شحن ' + r.code + ' — الرصيد بقى ' + egp(r.balance)); load(); }
       catch (e) { go.disabled = false; toast(tr(e.message), true); }
