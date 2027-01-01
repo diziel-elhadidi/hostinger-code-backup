@@ -588,7 +588,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
     catch (e) { throw bad(e.message); }
   }
   if (method === 'POST' && p[1] === 'settings') {
-    if (!canWrite) throw forbid('إعدادات الخطة للمحاسب والأدمن بس');
+    if (!canWrite) throw forbid('إعدادات الخطة للمحاسب والأدمن فقط');
     const b = await readBody(req); const cur = settingsOf(D);
     const next = Object.assign({}, cur);
     if (b && b.scenario != null) { if (!['realistic', 'optimistic'].includes(b.scenario)) throw bad('السيناريو لازم يكون واقعي أو متفائل'); next.scenario = b.scenario; }

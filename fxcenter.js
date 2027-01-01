@@ -191,7 +191,7 @@ function build(req, isTest) {
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'fin' || p[1] !== 'currency') return false;
   if (!u) throw forbid('سجّل الدخول');
-  { const SC = require('./scope'), EX = require('./extras'); if (!(SC.top(u) || SC.moneyBoss(u) || EX.isFin(u))) throw forbid('مركز العملات للإدارة والمالية بس'); }
+  { const SC = require('./scope'), EX = require('./extras'); if (!(SC.top(u) || SC.moneyBoss(u) || EX.isFin(u))) throw forbid('مركز العملات للإدارة والمالية فقط'); }
   const sp = q(req);
   const isTest = /^(1|true)$/i.test(String(sp.get('test') || '')) ? 1 : 0;
 

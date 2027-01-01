@@ -182,7 +182,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'POST' && p[1] === 'hooks' && p[2] && p[2] !== 'toggle') {
       const b = await readBody(req);
       const krow = D.db.prepare('SELECT * FROM api_keys WHERE id=?').get(+p[2]); if (!krow) throw nf('المفتاح غير موجود');
-      const hurl = clip(b.url, 300); if (!/^https:\/\/.+\..+/.test(hurl)) throw bad('رابط الـwebhook لازم يكون HTTPS.');
+      const hurl = clip(b.url, 300); if (!/^https:\/\/.+\..+/.test(hurl)) throw bad('رابط الـwebhook يجب أن يكون HTTPS.');
       const evs = (Array.isArray(b.events) ? b.events : []).filter(e => EVENTS.includes(e)); if (!evs.length) throw bad('اختار حدث واحد على الأقل.');
       const secret = 'whs_' + crypto.randomBytes(24).toString('base64url');
       const info = D.db.prepare('INSERT INTO api_hooks(key_id,url,secret,events,active,created_at,created_by) VALUES(?,?,?,?,1,?,?)').run(krow.id, hurl, secret, JSON.stringify(evs), D.now(), u.username);

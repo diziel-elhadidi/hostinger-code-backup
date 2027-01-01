@@ -2150,7 +2150,7 @@ async function apiInner(req, res, url) {
     if (!require('./itperms').isOwner(u)) throw forbid('إعدادات الحملات للمالك فقط');
     const b = await readBody(req) || {};
     const n = Math.trunc(+b.daily_cap);
-    if (!(n >= 1 && n <= 500)) throw bad('الحد اليومي لازم يكون من 1 لـ500');
+    if (!(n >= 1 && n <= 500)) throw bad('الحد اليومي يجب أن يكون من 1 لـ500');
     const IV = require('./invites'); IV.setCap(n);
     D.audit(u.username, 'invite_daily_cap', 'settings', '', { daily_cap: n });
     return send(res, 200, { ok: true, daily_cap: IV.cap() }), true;
@@ -3274,7 +3274,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'mapplan') {   // h58: صفحة «خطة الخريطة» — قراءة للكل (أدمن/تنفيذي)، والكتابة للمدير بس. المحتوى JSON جاهز من وكيل الخرائط
     if (!['admin', 'executive'].includes(u.role)) throw forbid();
     if (method === 'GET') { const r = D.db.prepare("SELECT v FROM settings WHERE k='mapplan'").get(); let v = null; try { v = r ? JSON.parse(r.v) : null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:3106' }); v = null; } return send(res, 200, v || { empty: true }); }
-    if (method === 'POST' && u.role === 'admin') { const b = await readBody(req); if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتوى الخطة لازم يكون JSON كائن'); D.setSetting('mapplan', b); D.audit(u.username, 'mapplan_save', 'settings', 'mapplan', { phases: (b.phases || []).length }); return send(res, 200, { ok: true }); }
+    if (method === 'POST' && u.role === 'admin') { const b = await readBody(req); if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('محتوى الخطة يجب أن يكون JSON كائن'); D.setSetting('mapplan', b); D.audit(u.username, 'mapplan_save', 'settings', 'mapplan', { phases: (b.phases || []).length }); return send(res, 200, { ok: true }); }
   }
   if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع
     const out = { dashboard: dashboardFor(u, url) };
@@ -3516,7 +3516,7 @@ function pillsBody(u) {
     // فشاشة #/backup كانت بتقول «تعذر قراءة الحالة» و«محتاج منحة من المالك» في نفس الوقت.
     // القراءة: المالك أو أدمن عليه منحة «backup» سارية. أي كتابة (نسخة/حذف/استرجاع/تنزيل) تفضل للمالك بس.
     const _bxRead = BX.isOwner(u) || (u && u.role === 'admin' && require('./itperms').has(u, 'backup'));
-    if (method !== 'GET' && !BX.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك بس: ' + BX.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
+    if (method !== 'GET' && !BX.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك فقط: ' + BX.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
     if (method === 'GET' && !_bxRead) throw forbid('حالة النسخ الاحتياطي محتاجة منحة «النسخ الاحتياطي» من المالك (٣٠ يوم) من شاشة صلاحيات IT.');
 
     if (p[1] === 'confirm' && method === 'POST') { const b = await readBody(req); const act = String(b.action || ''); if (!['restore', 'delete', 'get', 'run', 'keypair_generate'].includes(act)) throw bad('عملية غير معروفة لكود التأكيد'); return send(res, 200, await require('./bkconfirm').requestCode(u, act, bad)); }   // بند 443: طلب كود تأكيد (10 دقايق) على إيميل المالك + إشعار فوري لحظة الطلب
@@ -4220,7 +4220,7 @@ const SETTINGS_NOT_SAVED = [];
     if ('commission_base' in b) {
       if (!require('./itperms').isOwner(u)) throw forbid('أساس العمولة للمالك فقط');
       const raw = String(b.commission_base == null ? '' : b.commission_base).trim();
-      if (!require('./pricelayer').COMMISSION_BASES.includes(raw)) throw bad('أساس العمولة لازم يكون واحد من: ' + require('./pricelayer').COMMISSION_BASES.join(' · ') + ' — مفيش أي حاجة اتغيرت.');
+      if (!require('./pricelayer').COMMISSION_BASES.includes(raw)) throw bad('أساس العمولة يجب أن يكون واحد من: ' + require('./pricelayer').COMMISSION_BASES.join(' · ') + ' — مفيش أي حاجة اتغيرت.');
       const cur = require('./pricelayer').commissionBaseCfg();
       if (cur !== raw) { D.setSetting('commission_base', raw); D.audit(u.username, 'settings_commission_base', 'settings', 'commission_base', { before: cur, after: raw }); }
     }

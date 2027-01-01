@@ -70,7 +70,7 @@ function setLimit(body, u) {
   if (!party) throw err('كود المزود مطلوب');
   if (!vendorRow(party)) throw nf('مزود غير موجود: ' + party);
   const amount = Number(body && body.limit);
-  if (!Number.isFinite(amount) || amount < 0) throw err('السقف لازم يكون رقم صفر أو أكبر');
+  if (!Number.isFinite(amount) || amount < 0) throw err('السقف يجب أن يكون رقم صفر أو أكبر');
   const warn = body && body.warn_pct != null ? Number(body.warn_pct) : 70;
   if (!Number.isFinite(warn) || warn < 1 || warn > 100) throw err('نسبة التحذير من ١ لـ١٠٠');
   const now = D.now();

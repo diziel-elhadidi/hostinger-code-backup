@@ -250,7 +250,7 @@ function route(ctx) {
     return true;
   }
 
-  if (!canSee(u)) { forbid('غرفة المالك للمالك والإدارة بس.'); return true; }
+  if (!canSee(u)) { forbid('غرفة المالك للمالك والإدارة فقط.'); return true; }
 
   if (p.length === 1 && method === 'GET') { send(res, 200, full()); return true; }
 

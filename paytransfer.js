@@ -434,7 +434,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (method === 'POST' && p[1] === 'transfers' && p[3] === 'confirm-approve') {   // 2026-12-17 (بند 464): المالك يأكّد، والقيد بيتكتب بالمسار العادي بعدها
     const MR = require('./moneyroles'); const SC = require('./scope');
-    if (!(MR.APPROVE.includes(u.role) || (SC.moneyBoss && SC.moneyBoss(u)))) throw forbid('تأكيد المالك للحسابات المالية بس');
+    if (!(MR.APPROVE.includes(u.role) || (SC.moneyBoss && SC.moneyBoss(u)))) throw forbid('تأكيد المالك للحسابات المالية فقط');
     const b2 = await readBody(req); const id2 = Number(p[2]); if (!id2) throw bad('حدد التحويل');
     const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: MR.APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const res2 = gate.confirm({ entity: 'client_transfers', entityId: id2, user: u.username, role: u.role, note: b2 && b2.note });

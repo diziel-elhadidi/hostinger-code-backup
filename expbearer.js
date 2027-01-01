@@ -134,7 +134,7 @@ function request(u, expense, to, reason, operation) {
   if (!BEARERS.includes(target)) throw err('يجب أن يكون التحويل لواحد من: ' + BEARERS.join(' · '));
   const from = String(ex.bearer || '') || defaultFor(ex.category);
   if (target === from) throw err('المصروف متحمل بالفعل «' + from + '» — مفيش تحويل لنفس الطرف');
-  if (openTransferOf(ex.code)) throw err('فيه طلب تحويل مفتوح على المصروف ' + ex.code + ' — استنى الموافقة أو الرفض');
+  if (openTransferOf(ex.code)) throw err('يوجد طلب تحويل مفتوح على المصروف ' + ex.code + ' — استنى الموافقة أو الرفض');
   const why = String(reason == null ? '' : reason).trim();
   if (why.length < 10) throw err('سبب التحويل لازم يتكتب بالحرف (١٠ أحرف على الأقل)');
   const op = String(operation || ex.operation || '').trim() || null;

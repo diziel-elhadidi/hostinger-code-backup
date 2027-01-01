@@ -418,7 +418,7 @@ function fromOperation(o, ctx) {
 function setOverride(scope, ref, component, value, reason, u) {
   ensure();
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
-  if (!['trip', 'client'].includes(String(scope))) throw bad('النطاق لازم يكون trip أو client');
+  if (!['trip', 'client'].includes(String(scope))) throw bad('النطاق يجب أن يكون trip أو client');
   if (!String(ref || '').trim()) throw bad('رقم النقلة أو كود العميل مطلوب');
   // ١ يناير ٢٠٢٧: commission_pct اتشال — العمولة بقت الباقي، مفيش نسبة تتظبط من هنا.
   if (!COMPONENTS.includes(String(component)) && !['admin_pct', 'vat_rate'].includes(String(component))) throw bad('مكوّن غير معروف: ' + component);
