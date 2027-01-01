@@ -43,7 +43,7 @@ const mkOffer = (status, code) => D.insert('offers', { code: code, date: D.today
   // ٢) سدّ الطلبات المفتوحة: ٢٠ طلب مش مسودة ⇒ ٢١ يترفض
   for (let i = 1; i <= 20; i++) mkOffer('جديد', 'RQ-G-' + i);
   D.bump();
-  const base = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 850000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني', pay_method: 'كاش', pay_terms: 'كامل عند التسليم' };
+  const base = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 850000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني', pay_method: 'كاش', pay_terms: 'كامل عند التسليم' };
   const r21 = await call(['portal', 'requests'], 'POST', CLIENT, base);
   N.ok(r21.status === 400 && /طلبات كثيرة|كثيرة/.test(String((r21.payload || {}).error || r21.error || '')), '٢) ٢٠ طلب مفتوح ⇒ الطلب ٢١ يترفض', { status: r21.status, payload: r21.payload, error: r21.error });
   N.done();

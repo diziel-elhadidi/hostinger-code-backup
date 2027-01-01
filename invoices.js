@@ -648,7 +648,7 @@ function backfillPaymentLedgerCodes() {
       if (c.length === 1) { upd.run(String(c[0].code), Number(r.id)); out.linked++; }
       else if (c.length > 1) out.ambiguous++;
     }
-  } catch (e) { try { console.error('backfillPaymentLedgerCodes: ' + ((e && e.message) || e)); } catch (x) { /* console غير متاح */ } }
+  } catch (e) { require('./procsafe').note('swallowed_backfill', e, { where: 'invoices.backfillPaymentLedgerCodes' }); }
   return out;
 }
 // بيرجّع {code} لو الدفعة مربوطة بقيد (أو اتربطت دلوقتي بمطابقة وحيدة)، {code:null} لو مفيش قيد أصلًا،

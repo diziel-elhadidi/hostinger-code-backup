@@ -8,6 +8,11 @@ const M = require('./meta'); const D = require('./db'); const CF = require('./cu
 // WP-13: العهدة — مكان ووقت وإقرارات وبوابة التحرك (custodyflow)
 
 const ROLE = 'driver';
+// DRIVER-PAY-VISIBLE (١ يناير ٢٠٢٧): مستحقات السواق في بوابته تظهر **بس** لو المالك أظهرها له من إدارة
+//   عربيته (driver_links.pay_visible). الافتراضي مخفي: غياب القرار = مخفي، مش ظاهر.
+let _payColOk = false;
+function ensurePayCol() { if (_payColOk) return; try { D.db.exec('ALTER TABLE driver_links ADD COLUMN pay_visible INTEGER NOT NULL DEFAULT 0'); } catch (e) { } _payColOk = true; }
+function payVisible(driverCode) { try { ensurePayCol(); return !!D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND status='active' AND pay_visible=1 LIMIT 1").get(String(driverCode || '')); } catch (e) { return false; } }
 // p54h41: المالك يستطيع أن يكون سائقًا بنفس حساب البوابة — الربط من drivers.user_id لا من الدور
 // وضع السائق لحسابات البوابة فقط — ربط حساب موظف بسجل سائق مرفوض في الكود لا في المراجعة
 const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) { const _r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return _r ? String(_r.code) : (u.party || null); } if (u.role !== 'portal') return null;
@@ -142,6 +147,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       return send(res, 200, out), true;
     }
     if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — لا أرقام ثابتة ولا «تجريبي»
+      // DRIVER-PAY-VISIBLE: مفيش أرقام قبل ما المالك يظهرها على العربية. الرفض هنا مش في الشاشة بس —
+      //   أي طلب مباشر على المسار بيرجع 403، فالبيانات نفسها ما بتوصلش للعميل.
+      if (!payVisible(d.code)) { const _e = forbid('مستحقاتك مش ظاهرة دلوقتي — المالك هو اللي يقرر إظهارها من إدارة عربيته.'); _e.code = 'PAY_HIDDEN'; throw _e; }
       const r2 = (n) => Math.round((+n || 0) * 100) / 100;
       const done = ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status)).slice(0, 40);
       const trips = done.map(o => {
@@ -160,7 +168,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const month = c.today.slice(0, 7);
       const invites = D.db.prepare('SELECT di.*, p.name AS party_name, a.name AS agent_name FROM driver_invites di LEFT JOIN parties p ON p.code=di.party LEFT JOIN agents a ON a.code=di.agent WHERE di.driver=? ORDER BY di.id DESC LIMIT 20').all(d.code);
       const lk = lkCurrent(d.code);
-      return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', every: TR.SEND_EVERY,
+      return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, pay: { visible: payVisible(d.code) }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', every: TR.SEND_EVERY,
         current: cur ? Object.assign(tripView(c, cur, _plc), { live: TR.live(cur.code, true), accept: OA.view(cur, 'driver', d.code), stage_events_active: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, cur.code); } catch (e) { return false; } })(),
           stage_clock: (() => { try { return require('./driver-stage-events').stageTimesFor(D.db, cur.code); } catch (e) { return { source: null, times: {}, skew_s: {}, warn: [] }; } })(),
           weigh: (() => { try { const WM = require('./weighmatch'); const d = WM.diffOf(cur); const st = d.out === true ? 'pending_approval' : (d.out === false ? 'ok' : 'no_data');
@@ -667,4 +675,4 @@ function ownsOp(u, o) {
   const od = String((o && o.driver) || '').trim();
   return !!(dc && od && dc === od);
 }
-module.exports = { route, ROLE, canManage, driverMe, ownsOp };
+module.exports = { route, ROLE, canManage, driverMe, ownsOp, ensurePayCol, payVisible };

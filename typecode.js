@@ -22,7 +22,6 @@ const LABELS = {
   crane: 'ونش / رافعة',
   other: 'أخرى',
   trailer: 'تريلا',   // نوع الجسم مش مسجّل — مفيش تحويل لتخمين
-  pickup: 'دينا',
   jarar: 'جرار',   // TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧: «جرار يفضل»): كان في إعدادات برود
                    // من غير كود، فـcodeOf كان بيرجّع null والتسعير يرفضه ٤٠٠. بقى كود معروف.
 };
@@ -57,7 +56,7 @@ function pairs(labels) {
   return list.map((ar) => { const code = byAr.get(String(ar)) || null; return { code, ar: String(ar), en: (code && LABELS_EN[code]) || null }; });
 }
 const ALIASES = {
-  'ترلة': 'trailer', 'دينا': 'pickup', 'دينه': 'pickup', 'تريلا': 'trailer', 'تريلا ستارة': 'curtain', 'ستارة': 'curtain',
+  'ترلة': 'trailer', 'تريلا': 'trailer', 'تريلا ستارة': 'curtain', 'ستارة': 'curtain',
   'تريلا جوانب (صندوق)': 'box', 'صندوق': 'box', 'تريلا فرش (سطحة)': 'flatbed', 'فرش': 'flatbed', 'سطحة': 'flatbed',
   'تريلا قلاب': 'tipper', 'قلاب': 'tipper', 'تريلا مبردة': 'reefer', 'مبردة': 'reefer',
   'تريلا حاويات': 'container', 'حاويات': 'container', 'تريلا لوبد (معدات ثقيلة)': 'lowbed', 'لوبد': 'lowbed',
@@ -65,6 +64,9 @@ const ALIASES = {
   'نقل ربع': 'quarter', 'جامبو': 'jumbo', 'فرداني': 'single', 'رأس': 'head', 'ديل': 'daycab',
   'ونش / رافعة': 'crane', 'ونش': 'crane', 'أخرى': 'other', 'اخري': 'other',
   'جرار': 'jarar', 'جرار (فرداني + مقطورة)': 'jarar',
+  // TRUCK-LIST-SEVEN (قرار محمد ١ يناير ٢٠٢٧ عبر main): القايمة المسعّرة بقت سبعة أسماء قصيرة،
+  //   والمرادفات القديمة (تريلا/جرار/ترلة) تفضل داخلية بس — مش ظاهرة في اختيار العميل.
+  'ستائر': 'curtain', 'جوانب': 'box', 'مسطح': 'flatbed', 'كونتر صب': 'container', 'لوبيد': 'lowbed',
 };
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').toLowerCase();
 

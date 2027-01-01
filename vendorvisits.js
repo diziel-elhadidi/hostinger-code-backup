@@ -54,6 +54,6 @@ function hasVisit(code) {
   const p = partyCode(code); if (!p) return false;
   try { return !!D.db.prepare('SELECT 1 AS x FROM vendor_visits WHERE UPPER(party)=? LIMIT 1').get(p); } catch (e) { return false; }
 }
-function required() { try { return (D.getSettings() || {}).vendor_visit_required === true; } catch (e) { return false; } }
+function required() { try { return require('./flags').flagOn((D.getSettings() || {}).vendor_visit_required); } catch (e) { return false; } }
 
 module.exports = { record, list, hasVisit, required, RESULTS, ready };

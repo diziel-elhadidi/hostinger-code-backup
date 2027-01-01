@@ -24,7 +24,22 @@ for (const [f, s] of srcs) {
   }
 }
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'ops', 'dead-guards-baseline.json'), 'utf8')).allowed || [];
-const fresh = found.filter((x) => !base.includes(x)).sort();
+// ALLOWLIST موثّق (١ يناير ٢٠٢٧، أمر main): حارس ميت لأن **الميزة نفسها مش مبنية** — يتسجل بسبب،
+// والفشل لو السطر من غير سبب. ده مش خط أساس: الخط معناه «ميت ومش هنصلحه».
+let allow = [];
+{
+  const ap = path.join(ROOT, 'ops', 'baseline', 'dead-guards-allowlist.txt');
+  if (fs.existsSync(ap)) {
+    for (const line of fs.readFileSync(ap, 'utf8').split('\n')) {
+      const l = line.trim();
+      if (!l || l.startsWith('#')) continue;
+      const m = l.match(/^([A-Za-z0-9_.\/-]+:[A-Za-z0-9_$]+)\s*[—–-]\s*(.+)$/);
+      if (!m || String(m[2]).trim().length < 10) { fail++; console.log('✗ سطر allowlist من غير سبب موثّق: ' + l.slice(0, 120)); continue; }
+      allow.push(m[1]);
+    }
+  }
+}
+const fresh = found.filter((x) => !base.includes(x) && !allow.includes(x)).sort();
 const stale = base.filter((x) => !found.includes(x)).sort();
 let fail = 0;
 if (fresh.length) { fail++; console.log('✗ حراس جدد مبنيين ومش موصولين (' + fresh.length + '):\n  ' + fresh.join('\n  ')); }

@@ -29,13 +29,18 @@ const paper = CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', 
 t.ok('الورقي برقم المستند بيتسجل', paper.mode === 'paper' && paper.doc_no === 'DOC-12');
 
 console.log('== الإعداد مايقفلش الإلكتروني، والورقي بطلب العميل ==');
-// (بديل الفحصين القديمين «الإعدادات بتقفل المسار»: مفتاح الإعداد مش هو الحاكم — طلب العميل هو الحاكم)
+// ١ يناير ٢٠٢٧ (UJ-EXP-01-5): الفحص ده سؤاله عن **الإعداد** بس — فبياخد نقلة نضيفة.
+// قبل كده كان بيستخدم s2 اللي عليها إقرار ورقي ساري، فكان بيقع على حماية «الإقرار الموقّع مايتكتبش فوقه»
+// (custodyflow.js writeAck — CUSTODY-ACK-OVERWRITE) مش على الإعداد. الفحص كان بيقيس حاجة تانية.
 setS('custody_client_ack_mode', 'paper');
+const s4 = H.seed(D); H.seedCustody(D, s4);
 threw = null;
-try { CF.recordClientAck(s2.op, { mode: 'electronic', signer_kind: 'client', signer_name: 'مسؤول العميل', by_user: 'client1' }); } catch (e) { threw = e; }
+try { CF.recordClientAck(s4.op, { mode: 'electronic', signer_kind: 'client', signer_name: 'مسؤول العميل', by_user: 'client1' }); } catch (e) { threw = e; }
 t.ok('الإقرار الإلكتروني بيتسجل مهما كان الإعداد (هو الأساس)', !threw, threw && threw.message);
 setS('custody_client_ack_mode', 'electronic');
-const paper2 = CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-13', by_user: 'ops1' });
+const s5 = H.seed(D); H.seedCustody(D, s5);
+CF.requestPaper(s5.op, { requested_by: 'مسؤول العميل', source: 'portal' });
+const paper2 = CF.recordClientAck(s5.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-13', by_user: 'ops1' });
 t.ok('والورقي بيتسجل ولو الإعداد «إلكتروني» — بطلب العميل المسجّل', !!paper2 && paper2.mode === 'paper', JSON.stringify(paper2 && paper2.mode));
 const s3 = H.seed(D); H.seedCustody(D, s3); CF.recordDriverAck(s3.op, { name: 'سواق تجربة', by_user: 'driver1' });
 let threw3 = null;
@@ -45,10 +50,17 @@ t.ok('ومن غير طلب: الورقي مرفوض في أي إعداد', !!thr
 console.log('== الإقرار القديم بيتحفظ ملغي مش بيتمسح ==');
 setS('custody_client_ack_mode', 'both');
 const before = D.db.prepare("SELECT COUNT(*) n FROM custody_acks WHERE operation=? AND party='client'").get(s2.op).n;
-CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تاني', doc_no: 'DOC-14', by_user: 'ops1' });
+// من غير replace: مرفوض 409 — الحماية ما اتضعفتش
+let threw4 = null;
+try { CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تالت', doc_no: 'DOC-16', by_user: 'ops1' }); } catch (e) { threw4 = e; }
+t.ok('من غير استبدال صريح: الإقرار الساري مابيتكتبش فوقه (409)', !!threw4 && threw4.status === 409, threw4 && threw4.message);
+// الاستبدال المتعمد بس بـ replace:true (مسار إداري صريح) — من غيره 409 والإقرار القديم يفضل زي ما هو
+CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تاني', doc_no: 'DOC-14', by_user: 'ops1', replace: true });
 const after = D.db.prepare("SELECT COUNT(*) n FROM custody_acks WHERE operation=? AND party='client'").get(s2.op).n;
 const live = D.db.prepare("SELECT COUNT(*) n FROM custody_acks WHERE operation=? AND party='client' AND void=0").get(s2.op).n;
+const voided = D.db.prepare("SELECT COUNT(*) n FROM custody_acks WHERE operation=? AND party='client' AND void=1").get(s2.op).n;
 t.ok('الإقرار الجديد بيبدل القديم من غير مسح', after === before + 1 && live === 1, 'before=' + before + ' after=' + after + ' live=' + live);
+t.ok('والقديم متحفظ ملغي بسبب (مش متمسح)', voided === before, 'voided=' + voided);
 
 console.log('== الشاشة ==');
 t.ok('شاشة العميل بتستقبل الإقرار (portal)', /recordClientAck\(code/.test(H.read('portal.js')));

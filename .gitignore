@@ -54,3 +54,16 @@ _bundle/
 # ١ يناير ٢٠٢٧: ملفات مولّدة من التيستات (مفاتيح/لوج) — ممنوع تتكوميت
 .cgdata/
 .vatdata/
+
+# ═══ ملفات وقت التشغيل وأصول البناء — مش كود (١ يناير ٢٠٢٧) ═══
+# node_modules بقى **غير متتبَّع** (git rm --cached): كان symlink متكومت هدفه مسار مطلق على السيرفر
+#   = نفسه ⇒ `Too many levels of symbolic links` وكل اعتماد (jsdom) مش بيتحل في أي checkout.
+#   بيتعمل عند الإعداد: `npm ci` أو symlink لمجلد الاعتمادات. القاعدة `node_modules/` فوق بتغطيه.
+hbuilds/
+.deployed_commit
+.deployed_sha
+# أصول Flutter المبنية لتطبيق الشريك — بتتولد بالبناء، مش كود
+public/app/partner/assets/packages/record_web/
+data/*.db*
+data/.drill
+data/envguard-blocked.log

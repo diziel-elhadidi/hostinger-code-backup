@@ -42,7 +42,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   r = await call('GET', '/api/portal/book', T); j = J(r);
   ok(r.status === 200 && (j.items || []).length >= 1, 'الأماكن المحفوظة بترجع في القايمة', { n: (j && j.items || []).length });
 
-  const B = {
+  const B = { price_accepted: true,
     from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 6, trucks_needed: 2, deliver_by: _DELIVER_BY,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'insured', cargo_value: 900000,
     pay_terms: 'فوري', pay_method: 'تحويل بنكي', notes: 'ملاحظة العميل على الطلب', customs_bearer: 'العميل',

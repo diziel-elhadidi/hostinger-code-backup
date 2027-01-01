@@ -36,10 +36,19 @@ function judge(out, rc) {
   // (١) ملخصات عددية بكل لهجات الشجرة
   let sumFail = null, sumPass = 0, m;
   if ((m = s.match(/(\d+)[ \t]*ناجح[ \t]*[،,][ \t]*(\d+)[ \t]*فاشل/))) { sumPass = +m[1]; sumFail = +m[2]; }
-  else if ((m = s.match(/(\d+)[ \t]*passed?[ \t]*[،,·][ \t]*(\d+)[ \t]*failed?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/(\d+)[ \t]*pass(?:ed)?[ \t]*[،,·•∙⋅\-–]?[ \t]*(\d+)[ \t]*fail(?:ed)?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  // RUNALL-CAPTURES-ALL-DIALECTS (2027-01-01، أمر main): ١٨٤ ملف كانوا بيتقروا «بلا حكم».
+  // اللهجات الناقصة اللي لقيتها بالتشغيل الفردي: «N ok / N fail» · «N OK / N X» · TAP «# pass N / # fail N»
+  // · «النتيجة: نجح N · فشل N» (نجح مش ناجح). كلها بتتحسب دلوقتي — واللي مش معروف بيطلع UNRECOGNIZED.
+  else if ((m = s.match(/(\d+)[ \t]*ok[ \t]*\/[ \t]*(\d+)[ \t]*fail/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/(\d+)[ \t]*OK[ \t]*\/[ \t]*(\d+)[ \t]*X\b/))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/(\d+)[ \t]*(?:ناجح|نجح)[ \t]*[،,·•∙⋅\-–]?[ \t]*(\d+)[ \t]*فاشل/))) { sumPass = +m[1]; sumFail = +m[2]; }
+  // «النتيجة: نجح 3 · فشل 2» — الرقم بعد الكلمة، مش قبلها
+  else if ((m = s.match(/(?:ناجح|نجح)[ \t]*(\d+)[^\n]{0,8}?فشل[ \t]*(\d+)/))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/#[ \t]*pass[ \t]+(\d+)/))) { sumPass = +m[1]; const f = s.match(/#[ \t]*fail[ \t]+(\d+)/); sumFail = f ? +f[1] : 0; }
   else if ((m = s.match(/pass[ \t]*=[ \t]*(\d+)[ \t]*fail[ \t]*=[ \t]*(\d+)/i))) { sumPass = +m[1]; sumFail = +m[2]; }
   // «54 ok, 0 failed» — لهجة agent-roster وباقي التيستات اللي بتطبع عدّاد ok/failed
-  else if ((m = s.match(/(\d+)[ \t]*ok[ \t]*[،,][ \t]*(\d+)[ \t]*failed?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/(\d+)[ \t]*ok[ \t]*[،,][ \t]*(\d+)[ \t]*fail(?:ed)?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
   else if ((m = s.match(/RESULT[ \t]+(PASS|FAIL)[ \t]+(\d+)[ \t]*\/[ \t]*(\d+)/i))) {
     if (m[1].toUpperCase() === 'PASS') { sumPass = +m[2]; sumFail = Math.max(0, +m[3] - +m[2]); }
     else { sumPass = 0; sumFail = 1; }
@@ -54,11 +63,16 @@ function judge(out, rc) {
   // (٣) دليل نجاح صريح
   const saidOk = pass > 0 || /0\s*✗/.test(s) || /\bPASSED\b/.test(s) || /ALL OK/i.test(s) || /ALL PASS/i.test(s) || /كله نجح/.test(s);
   let status = 'OK', why = '';
+  // انهيار Node: آخر سطر «Node.js v22.x» = استثناء غير ملتقط، مش «بلا حكم»
+  const nodeCrash = /Node\.js v\d+\.\d+\.\d+/.test(s) && rc !== 0;
   if (rc === 2 && /^\s*SKIP/m.test(s)) status = 'SKIP';
+  else if (nodeCrash) { status = 'CRASH'; why = 'node-exception'; }
   else if (rc !== 0 && rc !== 1) { status = 'CRASH'; why = 'rc=' + rc; }
   else if (fail > 0) { status = 'FAIL'; why = 'marks=' + fail; }
   else if (rc === 1) { status = 'FAIL'; why = 'rc=1'; }
-  else if (!saidOk) { status = 'FAIL'; why = 'no-verdict'; }
+  // RUNALL-NO-SILENT-PASS (2027-01-01، أمر main): خروج ٠ من غير أي لهجة معروفة = UNRECOGNIZED.
+  // مش نجاح ومش سكوت — بيظهر في TOTAL بعدّاده، عشان «تغطية وهمية» تبان مش تتخبى.
+  else if (!saidOk) { status = 'UNRECOGNIZED'; why = 'no-verdict'; }
   return { status, pass, fail, why };
 }
 

@@ -57,11 +57,11 @@ function ensure() {
   CREATE INDEX IF NOT EXISTS credit_notes_party ON credit_notes(party, issue_date);`);
   // SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر ٢٠٢٦): الإشعار ممكن ينشأ من مصدر آلي (عجز نقلة)،
   //   والمصدر بيتسجل عشان الإعادة ماتعملش إشعار تاني ولا تلغي إشعار يدوي.
-  try { if (!D.db.prepare('PRAGMA table_info(credit_notes)').all().map((c) => c.name).includes('source')) D.db.exec('ALTER TABLE credit_notes ADD COLUMN source TEXT'); } catch (e) {}
+  try { if (!D.db.prepare('PRAGMA table_info(credit_notes)').all().map((c) => c.name).includes('source')) D.db.exec('ALTER TABLE credit_notes ADD COLUMN source TEXT'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'creditnotes.js:59' });}
   _ok = true;
 }
 
-function partyName(code) { try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(code || '')); return (p && p.name) || String(code || ''); } catch (e) { return String(code || ''); } }
+function partyName(code) { try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(code || '')); return (p && p.name) || String(code || ''); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'creditnotes.js:63' }); return String(code || ''); } }
 
 function nextCode(date) {
   const y = String(date || today()).slice(0, 4);
@@ -149,7 +149,7 @@ function shortageFor(opCode, u, opts) {
   // قيمة العجز على العميل = مجموع بنود العجز المعتمدة على النقلة — نفس مصدر compute (status='معتمد' بس)
   let amount = 0;
   try { const r = D.db.prepare("SELECT COALESCE(SUM(c_amount),0) amt FROM shortages WHERE operation=? AND status='معتمد'" + NO_TEST('shortages')).get(op); amount = r2(r && r.amt); }
-  catch (e) { return null; }
+  catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'creditnotes.js:146' }); return null; }
   const had = D.db.prepare("SELECT code, subtotal FROM credit_notes WHERE op_code=? AND source='shortage' AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(op);
   // إشعار واحد لكل نقلة بالمبلغ الصح: لو المبلغ اتغيّر (بند عجز تاني اتقرر، أو بند اتلغى والباقي لسه معتمد)
   // المستند القديم **مايتعدلش** — بيتلغى بسبب التصحيح وبيطلع واحد جديد بالمبلغ الصح. الملغى مش بيدخل الدفتر،

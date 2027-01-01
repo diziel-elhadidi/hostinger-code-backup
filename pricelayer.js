@@ -569,11 +569,11 @@ function currencyConflict(operation) {
   try {
     const db = require('./db').db;
     let f = null;
-    const opRow = (() => { try { return db.prepare('SELECT offer FROM operations WHERE code=?').get(code) || null; } catch (e) { return null; } })();
-    if (opRow && opRow.offer) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(String(opRow.offer)) || null; } catch (e) { f = null; } }
-    if (!f) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(code) || null; } catch (e) { f = null; } }
+    const opRow = (() => { try { return db.prepare('SELECT offer FROM operations WHERE code=?').get(code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:562' }); return null; } })();
+    if (opRow && opRow.offer) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(String(opRow.offer)) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:563' }); f = null; } }
+    if (!f) { try { f = db.prepare('SELECT currency, s_currency FROM offers WHERE code=?').get(code) || null; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:564' }); f = null; } }
     if (f) { cur = String(f.currency || '').trim(); scur = String(f.s_currency || '').trim(); }
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'pricelayer.js:566' }); return null; }
   if (!cur || !scur || cur === scur) return null;
   return { currency: cur, s_currency: scur, message: CURRENCY_MISMATCH_MSG + ' (عملة العميل ' + cur + ' · عملة المورد ' + scur + ')', code: 'CURRENCY_MISMATCH' };
 }
@@ -617,7 +617,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     admin: (ratesOverride && ratesOverride.admin_pct != null) ? ratesOverride.admin_pct : settingsAdminPct(),
     diesel: (ratesOverride && ratesOverride.comm_pct != null) ? ratesOverride.comm_pct : settingsCommissionPct(),
     agent: (ratesOverride && ratesOverride.agent_pct != null) ? ratesOverride.agent_pct : r0.agent_pct,
-    ins_reserve: insuranceReservePct(),
+    // INS-OVERRIDE-READ (١ يناير ٢٠٢٧، أمر main): تجاوز نسبة التأمين لنقلة معيّنة كان بيتبني في
+    //   tripsplit ويتبعت هنا ويتجاهل — كان بيقرا الإعدادات بس. نفس عيلة «قيمة بتتبعت ومحدش بيقراها».
+    ins_reserve: (ratesOverride && ratesOverride.insurance_reserve_pct != null) ? +ratesOverride.insurance_reserve_pct : insuranceReservePct(),
     ins_mode: insuranceMode(),
     ins_fixed: insuranceFixedAmount(),
     // القسط المكتوب على النقلة بيكسب على النسبة
@@ -628,15 +630,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const _adminBase = +o.adminBase > 0 ? +(+o.adminBase).toFixed(2) : undefined;
   const hasAgent = +cfgOver.agent > 0 && o.hasAgent !== false;
   const owner = +cost > 0 ? +(+cost).toFixed(2) : null;
-  const B = owner != null ? null : P;                       // مفيش سعر مالك: الأساس = سعر النقل
-  const s = owner != null
-    ? MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 })
-    : (() => {
-        // مفيش سعر مالك مسجّل: نبني من الأساس B = P بالمالك = B × نسبة المالك
-        const c = MR.cfg(cfgOver);
-        const own = +((B * c.owner)).toFixed(2);
-        return MR.split(P, own, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
-      })();
+  // PRICE-NO-OWNER-COST-BLOCKS (قرار محمد ١ يناير ٢٠٢٧ — رسالة 333985820 «موافق» عبر main):
+  //   مفيش تخمين لنصيب المالك. كان فيه فرع بيحسب المالك = سعر العميل × truck_pct (٠٫٨٠) لما التكلفة
+  //   مش مسجّلة — يعني ٨٠٪ من سعر العميل، وده مرفوض. دلوقتي التسعير بيترفض برسالة واضحة.
+  if (owner == null) return { ok: false, code: 'OWNER_COST_MISSING',
+    price: P, message: 'سعر المالك مش مسجل على النقلة — سجّله الأول' };
+  const s = MR.split(P, owner, { cfg: cfgOver, settings: _S, hasAgent: hasAgent, extras: +o.passThrough > 0 ? +o.passThrough : 0, adminBase: _adminBase, ownerExpenses: +o.ownerExpenses > 0 ? +o.ownerExpenses : 0 });
   if (!s.ok) return s;
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
   const insReserved = ins > 0 ? ins : s.insurance_reserve;

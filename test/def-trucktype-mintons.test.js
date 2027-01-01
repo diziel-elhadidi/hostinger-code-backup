@@ -1,27 +1,41 @@
 'use strict';
 // ============================================================================
 // test/def-trucktype-mintons.test.js — DEF-TRUCKTYPE-MINTONS (١ يناير ٢٠٢٧)
-// البند: meta.js كان بيطابق نوع العربية بمطابقة نص جزئية بمفتاح «ترلة»، و«تريلا» — الاسم
-//   المستخدم في الفورمات والقوايم — مش بتطابقه ⇒ الحد الأدنى للفوترة (٣٠ طن) مش بيتطبق
-//   على التريلا. أثر مالي مباشر: نقلة تريلا بـ١٢ طن بتتحاسب على ١٢ طن بدل ٣٠.
-// قبل الإصلاح: truckMinTons('تريلا') = 0. بعد: 30.
+//   محدَّث بنفس اليوم لـ PRICE-40T (قرار محمد: الفاتورة تحاسب بنفس الكمية اللي اتسعّرت)
+// القاعدة الجديدة: أرضية الفوترة = حمولة نوع العربية من truckcap (نفس الرقم اللي السعر
+//   بيتحسب عليه). إعداد truck_type_min_tons بقى **يرفع** الأرضية مش ينزّلها.
+//   «دينا» اتشالت من النظام (قرار محمد ١ يناير ٢٠٢٧) — مالهاش كود ومفيش أرضية.
 //   node test/def-trucktype-mintons.test.js
 // ============================================================================
 const path = require('node:path');
 const M = require(path.join(__dirname, '..', 'meta'));
+const T = require(path.join(__dirname, '..', 'truckcap'));
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('✓ ' + l); } };
 
-ok(M.truckMinTons('ترلة') === 30, 'المفتاح الأصلي «ترلة» ⇒ ٣٠');
-ok(M.truckMinTons('تريلا') === 30, '«تريلا» ⇒ ٣٠ (كان بيرجّع ٠ قبل الإصلاح)');
-ok(M.truckMinTons('تريلّة') === 30, '«تريلّة» بالشدّة ⇒ ٣٠');
-ok(M.truckMinTons('ترلا') === 30, '«ترلا» من غير ياء ⇒ ٣٠');
-ok(M.truckMinTons('جامبو') === 0, '«جامبو» ⇒ ٠ زي ما هو');
-ok(M.truckMinTons('دينا') === 0, '«دينا» ⇒ ٠ (مفيش حد أدنى)');
+const FLOOR = M.truckMinTons('تريلا');
+
+// ١) كل صيغة لنفس الكلمة بتوصل لنفس الأرضية (حمولة النوع)
+for (const v of ['ترلة', 'تريلا', 'تريلّة', 'ترلا', 'تريلا ستارة', 'تريلا مبردة']) {
+  ok(M.truckMinTons(v) === FLOOR, `«${v}» ⇒ ${FLOOR}`, M.truckMinTons(v));
+}
+ok(FLOOR === T.capacityTon('تريلا'), 'الأرضية = حمولة النوع من truckcap بالحرف', { floor: FLOOR, cap: T.capacityTon('تريلا') });
+
+// ٢) أنواع تانية: أرضيتها = حمولتها، وغير المسعّر = صفر
+ok(M.truckMinTons('جامبو') === T.capacityTon('جامبو'), '«جامبو» ⇒ حمولته', M.truckMinTons('جامبو'));
+ok(M.truckMinTons('رأس') === 0, '«رأس» غير مسعّرة ⇒ ٠');
+ok(M.truckMinTons('دينا') === 0, '«دينا» اتشالت من النظام ⇒ ٠');
 ok(M.truckMinTons('') === 0, 'فاضي ⇒ ٠');
-ok(M.truckMinTons('تريلا', { truck_type_min_tons: { 'تريلا': 25 } }) === 25, 'إعدادات الإدارة بمفتاح «تريلا» بتغلب');
-ok(M.truckMinTons('تريلا', { truck_type_min_tons: { 'ترلة': 22 } }) === 22, 'إعدادات الإدارة بمفتاح «ترلة» بتغلب');
-ok(M.billableQty({ calc: M.CALCS[0], truck_type: 'تريلا', qty_plan: 12 }, {}) === 30, 'الفوترة: ١٢ طن على تريلا ⇒ ٣٠ (الحد الأدنى)');
-ok(M.billableQty({ calc: M.CALCS[0], truck_type: 'تريلا', qty_plan: 45 }, {}) === 45, 'الفوترة: ٤٥ طن على تريلا ⇒ ٤٥');
+
+// ٣) السلوك الجديد للإعداد: يرفع الأرضية، مابينزّلهاش (مش مربوط برقم)
+ok(M.truckMinTons('تريلا', { truck_type_min_tons: { 'تريلا': 25 } }) === FLOOR, 'إعداد أقل من الأرضية ⇒ الأرضية زي ما هي');
+ok(M.truckMinTons('تريلا', { truck_type_min_tons: { 'ترلة': 22 } }) === FLOOR, 'إعداد أقل بمفتاح قديم ⇒ الأرضية زي ما هي');
+ok(M.truckMinTons('تريلا', { truck_type_min_tons: { 'تريلا': FLOOR + 5 } }) === FLOOR + 5, 'إعداد أعلى ⇒ بيرفع الأرضية');
+ok(M.truckMinTons('جامبو', { truck_type_min_tons: { 'جامبو': 3 } }) === T.capacityTon('جامبو'), 'إعداد أقل للجامبو مابينزّلش حمولته');
+
+// ٤) الفوترة نفسها بتتبع الأرضية
+const CALC = M.CALCS[0];
+ok(M.billableQty({ calc: CALC, truck_type: 'تريلا', qty_plan: 12 }) === FLOOR, 'الفوترة: ١٢ طن على تريلا ⇒ الأرضية');
+ok(M.billableQty({ calc: CALC, truck_type: 'تريلا', qty_plan: FLOOR + 5 }) === FLOOR + 5, 'الفوترة: فوق الأرضية ⇒ الكمية زي ما هي');
 console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);

@@ -86,7 +86,7 @@ const isDisabledRole = (r) => DISABLED_ROLES.includes(clean(r));
 
 // H12 (مأخوذ من 6ea81b00 — كان على dev-37 ومحدش دمجه): الصلاحيات من الدور الأصلي (role_full) لمدير القسم،
 // والدور المحوَّل (role) للسلوك التشغيلي بس. متحكّم فيه بإعداد perm_by_role_full (الافتراضي مقفول).
-function gateOn() { try { return require('./db').getSettings().perm_by_role_full === true; } catch (e) { return false; } }
+function gateOn() { try { return require('./flags').flagOn(require('./db').getSettings().perm_by_role_full); } catch (e) { return false; } }
 function gateRole(u, on) {
   const v = view(u);
   // ٢٢ ديسمبر ٢٠٢٦: مفيش دور = مفيش صلاحية (رفض)، بس «مش قادر أحدد» بيتسجل كخطأ مش كرفض صامت.
@@ -118,4 +118,27 @@ function allows(u, def, action) {
   return !!k && require('./perms').can(u, k, cap);
 }
 
-module.exports = { allows, gateRole, gateOn, DISABLED_ROLES, isDisabledRole, fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
+
+// ROLE-LEAD-NAME-MISMATCH (قرار main ١ يناير ٢٠٢٧): القوايم في الكود مكتوبة بالاسم الخام
+// (ops_mgr · acc_mgr · sales_mgr · fleet_mgr) وبعضها بالاسم الأساسي (operations · accountant).
+// `view()` بيطبّع للاسم الأساسي، فمدير التشغيل كان بيقع من قايمة فيها 'ops_mgr'.
+// القرار: المقارنة تقبل الشكلين — القوايم ما اتلمستش، ومفيش حد بيخسر وصول.
+function matches(u, list) {
+  const l = Array.isArray(list) ? list.map(clean) : [];
+  if (!l.length) return false;
+  const v = view(u) || {};
+  const raw = clean(v.full || (u && u.role));
+  const base = clean(v.role);
+  const lead = clean((u && u.role) || '');
+  if (base && l.indexOf(base) >= 0) return true;
+  if (raw && l.indexOf(raw) >= 0) return true;
+  if (lead && l.indexOf(lead) >= 0) return true;
+  // مدير القسم (lead) بياخد القايمة اللي مكتوب فيها اسمه الخام — حتى لو اسمه وصل عربي
+  // («مدير تشغيل»). التشغيل العادي (مش مدير) ما بياخدش قايمة مكتوب فيها ops_mgr.
+  if (v.lead) {
+    for (const x of l) { const n = normalizeRole(x); if (n.lead && clean(n.role) === base) return true; }
+  }
+  return false;
+}
+
+module.exports = { allows, gateRole, gateOn, DISABLED_ROLES, isDisabledRole, fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown, matches };

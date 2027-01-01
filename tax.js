@@ -14,7 +14,11 @@ function items(c) {
   for (const o of c.R.operations) { if (!o._due || blank(o.c_rate)) continue;
     if (o._periodic) { for (const b of o._bills) if (N(b.c_vat) !== 0) out.push({ cur: o.c_cur, date: b.vat_at || b.date, ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party: o.client, party_name: name(o.client), base: b.c_total, rate: o.c_vat_rate, vat: b.c_vat });
       if (N(o._xcv) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o._xc, rate: o.c_vat_rate, vat: o._xcv }); }
-    else if (N(o.c_vat_amt) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o.client_price, rate: o.c_vat_rate, vat: o.c_vat_amt });
+    else if (N(o.c_vat_amt) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: (o.vat_base_amt != null ? o.vat_base_amt : o.client_price), rate: o.c_vat_rate, vat: o.c_vat_amt });
+    // ١ يناير ٢٠٢٧ (أمر main): الوعاء المعروض = **الوعاء الضريبي اللي الضريبة اتحسبت عليه فعلاً**
+    //   (compute.js:497: سعر العميل + الإداري + مصاريف على العميل) — مش سعر العميل لوحده.
+    //   قبل كده كان base=client_price وvat على وعاء أوسع ⇒ النسبة المعروضة ١٤٫٤٪ بدل ١٤٪ (٣٪ إداري).
+    //   الرقم المحسوب (vat) ما اتغيّرش — بس الوعاء اللي بيتعرض بقى هو اللي الضريبة اتحسبت عليه.
     // ١ يناير ٢٠٢٧: عمولة null (ناقص سعر مورد) ما بتدخلش الإقرار — مش صفر.
     if (o._kx && o.commission_amt != null && N(o.k_vat_amt) !== 0) out.push({ cur: o.k_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'عمولة', operation: o.code, party: o.client, party_name: name(o.client), base: o.commission_amt, rate: o.c_vat_rate, vat: o.k_vat_amt }); }
   for (const r of c.R.ledger) { if (r._void || r.merged || r.type !== 'فاتورة عميل' || N(r.vat) === 0) continue; /* 2026-12-09 (J2): الضريبة السالبة (إشعار دائن) تخصم من المستحق */ out.push({ cur: r.cur, date: r.date, ref: r.code, kind: 'مستحق يدوي', operation: r.operation || null, party: r.party, party_name: name(r.party), base: r.net, rate: r.vat_rate, vat: r.vat }); }
@@ -77,11 +81,19 @@ function byParty(arg) {
   const rows = [...m.values()].map((e) => {
     const p = par.get(e.party) || {};
     // UI-098: العرض من مكان واحد — pct.js. rate_text نسبة مئوية جاهزة، و rate فضلت زي ما هي للتوافق.
-    return Object.assign(e, { tax_no: p.tax_no || p.national_id || '', rate: e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null, rate_text: PCTX.pctText(e.base > 0 ? e.vat / e.base : null, 1) });
+    // VAT-RATE-IS-CONFIGURED (١ يناير ٢٠٢٧، أمر main): التقرير كان بيعرض **النسبة الفعلية** (vat ÷ base)
+    //   فطلعت ١٤٫٤٪ بدل ١٤٪ — لأن في فواتير الـVAT فيها محسوب على وعاء أوسع من base المسجّل.
+    //   النسبة المعروضة = **المعدل المُعرَّب** (settings.vat_rate)؛ والفرق بينه وبين الفعلي بيظهر
+    //   في effective_rate للمراجعة بدل ما يتخفي جوه تقريب.
+    const _cfgRate = N((c.S || {}).vat_rate);
+    return Object.assign(e, { tax_no: p.tax_no || p.national_id || '', rate: _cfgRate > 0 ? _cfgRate : (e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null), effective_rate: e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null, rate_text: PCTX.pctText(_cfgRate > 0 ? _cfgRate : (e.base > 0 ? e.vat / e.base : null), 1) });
   }).sort((x, y) => y.vat - x.vat);
   const t = rows.reduce((s, r) => ({ clients: s.clients + 1, invoices: s.invoices + r.invoices, base: round2(s.base + r.base), vat: round2(s.vat + r.vat) }), { clients: 0, invoices: 0, base: 0, vat: 0 });
-  t.rate = t.base > 0 ? Math.round((t.vat / t.base) * 1000) / 10 : null;
-  t.rate_text = PCTX.pctText(t.base > 0 ? t.vat / t.base : null, 1);   // UI-098
+  // نفس القاعدة على الإجمالي: المعدل المُعرَّب للعرض، والفعلي في effective_rate
+  const _cfgRateT = N((c.S || {}).vat_rate);
+  t.effective_rate = t.base > 0 ? Math.round((t.vat / t.base) * 1000) / 10 : null;
+  t.rate = _cfgRateT > 0 ? _cfgRateT : t.effective_rate;
+  t.rate_text = PCTX.pctText(t.rate, 1);   // UI-098
   return { currency: cur, currencies: curs, period: per || null, from: from || null, to: to || null, rows, totals: t };
 }
 // ضريبة الخصم والتحصيل: كل قيد خصم ضريبي في الحسابات (type) مجمّع بالربع، وما اتسدد أو اتسوّى منه (rows). للموردين: مستحق علينا للمصلحة. للعملاء: رصيد لنا عند المصلحة

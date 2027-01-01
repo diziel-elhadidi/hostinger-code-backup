@@ -149,3 +149,9 @@ async function route(ctx) {
 }
 
 module.exports = { route, ensure, list, get, approve, publish, render, DOCS };
+
+// ROLE-LISTS-EXPORTED (١ يناير ٢٠٢٧): القوايم دي كانت حبيسة جوه الملف — مفيش مصدر واحد
+// للصلاحيات بسببها. تصدير بحت، مفيش سلوك بيتغيّر.
+try { module.exports.FIN_ROLES = FIN_ROLES; } catch (e) {}
+try { module.exports.APPROVE_ROLES = APPROVE_ROLES; } catch (e) {}
+try { module.exports.PUBLISH_ROLES = PUBLISH_ROLES; } catch (e) {}

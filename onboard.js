@@ -342,7 +342,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}` : null;
     const errCk = (e) => { if (didCk) e.ck = didCk; return e; };
     if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'هذا الجهاز محظور من حسابك. تواصل مع الإدارة.')); }
-    if (D.getSettings().device_single_account === true) { const oa = DV.otherAccount(u.id, did); if (oa) { D.audit(u.username, 'login_device_other_account', 'users', u.username, { other: oa }); throw errCk(new HttpErr(403, 'هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.')); } }
+    if (require('./flags').flagOn(D.getSettings().device_single_account)) { const oa = DV.otherAccount(u.id, did); if (oa) { D.audit(u.username, 'login_device_other_account', 'users', u.username, { other: oa }); throw errCk(new HttpErr(403, 'هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.')); } }
     // قرار المالك 51815482: كود إيميل بعد تحقق جوجل للعميل، زي الدخول العادي حرفيًا (قاعدة portal_login_otp) — مع ربط الجلسة بالجهاز وتأكيده مرة واحدة حسب القاعدة
     const OTPm = require('./otp'), dtdTok = (String(req.headers.cookie || '').match(/(?:^|;\s*)dtd=([a-f0-9]{64})/) || [])[1]; let gOtpOk = false;   // p54h20 (51835528): الجهاز الموثوق يتخطى كود الإيميل
     if (u.role === require('./portal').ROLE && D.getSettings().portal_login_otp !== false && !FASTLOGIN() && !OTPm.trustOk(u, dtdTok)) {

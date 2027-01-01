@@ -148,7 +148,6 @@ const DEFAULT_LISTS = {
     'تريلا سيارات (ناقلة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
     'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 6000, needs_confirm: true , is_boxed: false },
     'جامبو': { axles: 2, gross_kg: 7000, empty_kg: 3000, needs_confirm: false , is_boxed: true },   // 2026-12-15 (قرار محمد): التلات موديلات اتلموا في مفتاح واحد — GVW 7000، فارغ 3000، صافي 4000
-    'دينا': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: true },   // 2026-12-15: النوع هذا كان في القائمة من غير مواصفة — الحد غير مسجل
     'فرداني': { axles: 2, gross_kg: 20000, empty_kg: 7000, needs_confirm: true , is_boxed: false },
     'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: false },
     'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true , is_boxed: false },
@@ -190,10 +189,13 @@ const DEFAULT_SETTINGS = {
   //   'off' (افتراضي) = صفر سطور عطلة (لا القديم ولا الجديد) · 'on' = سطر واحد من عطلة السواق بسعر يوم العقد.
   dwell_fee_invoice: 'off',
   // LOAD-PAY-GATE-SWITCH (٢٢ ديسمبر ٢٠٢٦، أمر main): وضع بوابة «مفيش تحميل قبل الدفع» (مرحلة ٨).
-  //   كانت في paygate.js بـDEF_MODE='warn' ومفيش مفتاح في إعدادات النظام ولا في الشاشة — يعني على برود
-  //   البضاعة بتتحمل قبل التحصيل والبوابة بتسجّل بس. الافتراضي warn (قرار محمد 224344404، ٢٣ ديسمبر ٢٠٢٦):
-  //   المفتاح مش موجود هنا عن قصد — الغياب = warn زي 6b4d42c0. block/off تحويل صريح من شاشة الإعدادات
-  //   ومسجّل في التدقيق. البوابة نفسها في paygate.js:13-26 (mode) بتقرا المفتاح ده.
+  //   البوابة نفسها في paygate.js (mode/moveMode) بـDEF_MODE='block' — يعني «منع» مش «تحذير».
+  //   المفتاح مش مكتوب هنا عن قصد: اللي بيكتبه صريح هي شاشة الإعدادات، والغياب في الكود = block
+  //   زي DEF_MODE بالظبط. الشاشة بتسجّل أي تحويل block/off/warn في التدقيق.
+  //   تصحيح ١ يناير ٢٠٢٧ (PAYGATE-DEFAULT-MODE-MISMATCH): التعليق القديم كان بيقول إن الغياب معناه تحذير
+  //   والكود بيعمل block — الغلط كان في التعليق مش في الكود. قرار محمد ١ يناير ٢٠٢٧: block بيفضل
+  //   على برود والتيست زي ما هو. القاعدة المسترجعة الناقصة للمفتاح بترفض تشتغل
+  //   (ops/restore-verify.js + gatekeys.js) بدل ما تفترض قيمة، والسموك بيقارن بوابات برود والتيست.
   // H12 (٢٢ ديسمبر ٢٠٢٦): صلاحيات مدير القسم من الدور الأصلي (role_full) بدل الدور المحوَّل. مقفول افتراضيًا —
   // تفعيله بيقلّل وصول مديري الأقسام لحد ما تتحط لهم منح، فالقرار لمحمد قبل أي تفعيل.
   perm_by_role_full: false,
@@ -235,7 +237,7 @@ const DEFAULT_SETTINGS = {
   load_over_fee_egp: 35,   // 35 ج عن كل طن زايد شامل الضريبة (قرار 440)
   leave_days_default: 21,   // رصيد الإجازات السنوية العام (قرار المالك عبر Main)   // p54h46: مزوّد الخرايط إعداد على السيرفر (سياسة OSM) — الافتراضي OSM
   tile_url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: '© OpenStreetMap', tile_max_zoom: 19,
-  wht_client_rate: 0, wht_supplier_rate: 0, vat_rate: require('./ratedefaults').DEFAULT_VAT_RATE, driver_pct: 0.15, alert_days: 30, credit_warn: 0.7, idle_days: 30, require_2fa: true, emergency_whatsapp: '', sos_phone: '', contact_whatsapp_url: 'https://wa.me/201000192313',   // UI-190 (٢٩ ديسمبر ٢٠٢٦، قرار محمد 01000192313): زرار «كلّمنا على واتساب» في بوابة العميل والموقع — الافتراضي رقم الشركة، ويتغيّر من الإعدادات company_name: 'الشبكة العنكبوتية للنقل البري', company_legal_form: 'وتعمل باسم ديزل', brand_name: 'ديزل',
+  wht_client_rate: 0, wht_supplier_rate: 0, vat_rate: require('./ratedefaults').DEFAULT_VAT_RATE, driver_pct: 0.15, alert_days: 30, credit_warn: 0.7, idle_days: 30, require_2fa: true, emergency_whatsapp: '', sos_phone: '', contact_whatsapp_url: '',   // NO-PUBLIC-PHONE (قرار محمد ١ يناير ٢٠٢٧ عبر main): مفيش رقم عام — كان افتراضي رقم الشركة (UI-190) واتشال   // UI-190 (٢٩ ديسمبر ٢٠٢٦، قرار محمد 01000192313): زرار «كلّمنا على واتساب» في بوابة العميل والموقع — الافتراضي رقم الشركة، ويتغيّر من الإعدادات company_name: 'الشبكة العنكبوتية للنقل البري', company_legal_form: 'وتعمل باسم ديزل', brand_name: 'ديزل',
   // بيانات المستندات المطبوعة (بوليصة النقل والاتفاقية). الشروط صياغة مبدئية تُراجَع قانونياً وتتعدل من الإعدادات.
   // 2026-12-17 (بند 489 — الموانع): دول احتياطي بس. المصدر الفعلي وقت الطباعة هو إعداد waybill_terms/agreement_terms
   // (bol.js:688-690 للبوليصة، public/app.js:5210/5468/5522 للعرض/الاتفاق) — تعديلهم من الإعدادات بيغيّر المطبوع فعليًا.
@@ -298,7 +300,7 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   أول free_hours ساعات سماح • لحد band1_end بسعر الساعة • من band1_end لحد band2_end بنفس سعر الساعة بحد أقصى cap للشريحة دي
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم يعمل كما هو لو سُجلت أيام لا ساعات.
-const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
+const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — من ١ يناير ٢٠٢٧ حمولة النوع (truckcap) بقت هي الأرضية، والخريطة دي fallback للأنواع اللي مالهاش حمولة مسعّرة
 // DEF-TRUCKTYPE-MINTONS (١ يناير ٢٠٢٧): القاعدة كانت شغالة على المفتاح القديم «ترلة» بس،
 //   والأنواع المستخدمة فعلاً في الفورمات والقوايم من typecode هي «تريلا» و«تريلا ستارة»… —
 //   مفيش فيهم «ترلة»، فالحد الأدنى كان بيرجّع صفر لكل التريلات (نقلة ١٢ طن بتتحاسب على ١٢).
@@ -313,8 +315,19 @@ const _minWord = (s) => _minNorm(s).replace(/ي/g, '').replace(/ه(?=$| )/g, 'ا
 function truckMinTons(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const t = _minWord(truckType); let best = 0;
-  for (const k of Object.keys(map || {})) { const kk = _minWord(k); if (kk && t.indexOf(kk) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; } }
+  const t = _minWord(truckType); let best = 0, bestKey = '';
+  for (const k of Object.keys(map || {})) { const kk = _minWord(k); if (kk && t.indexOf(kk) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) { best = n; bestKey = k; } } }
+  // PRICE-40T (قرار محمد ١ يناير ٢٠٢٧ عبر main): الفاتورة تحاسب بنفس الكمية اللي دخلت في السعر.
+  //   الكمية اللي دخلت في السعر = Math.max(الكمية, حمولة نوع العربية) — نفس truckcap.capacityTon
+  //   اللي pricing.js بيستخدمها في السعر. فالحمولة بقت أرضية الفوترة، والإعداد truck_type_min_tons
+  //   بيفضل شغال لو أعلى منها (بيقدر يرفع مش ينزّل). النوع اللي مالوش حمولة مسعّرة زي ما هو.
+  //   لو الصيغة مش مفهومة لـtruckcap (زي «تريلّة» بالشدّة) بنجرّب مفتاح الخريطة اللي طابق.
+  try {
+    const TCAP = require('./truckcap');
+    let cap = +TCAP.capacityTon(truckType);
+    if (!(cap > 0) && bestKey) cap = +TCAP.capacityTon(bestKey);
+    if (Number.isFinite(cap) && cap > best) best = cap;
+  } catch (e) {}
   return best;
 }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى
@@ -947,7 +960,7 @@ function tripScopes(lists) {
 
 
 // 2026-12-17: أسماء أنواع الشاحنات بالإنجليزي — القايمة محفوظة عربي في الإعدادات، والواجهة الإنجليزية كانت بتعرضها عربي
-const TRUCK_TYPES_EN = {"تريلا ستارة": "Curtain-side trailer", "تريلا جوانب (صندوق)": "Box-body trailer", "تريلا فرش (سطحة)": "Flatbed trailer", "تريلا قلاب": "Tipper trailer", "تريلا مبردة": "Refrigerated trailer", "تريلا حاويات": "Container trailer", "تريلا لوبد (معدات ثقيلة)": "Low-bed trailer", "تريلا صهريج": "Tanker trailer", "تريلا سيارات (ناقلة)": "Car carrier", "دينا": "Dyna light truck", "جامبو": "Jumbo truck", "ونش / رافعة": "Crane / recovery truck", "أخرى": "Other", "رأس": "Tractor unit", "فرداني": "Single-unit truck"};
+const TRUCK_TYPES_EN = {"تريلا ستارة": "Curtain-side trailer", "تريلا جوانب (صندوق)": "Box-body trailer", "تريلا فرش (سطحة)": "Flatbed trailer", "تريلا قلاب": "Tipper trailer", "تريلا مبردة": "Refrigerated trailer", "تريلا حاويات": "Container trailer", "تريلا لوبد (معدات ثقيلة)": "Low-bed trailer", "تريلا صهريج": "Tanker trailer", "تريلا سيارات (ناقلة)": "Car carrier", "جامبو": "Jumbo truck", "ونش / رافعة": "Crane / recovery truck", "أخرى": "Other", "رأس": "Tractor unit", "فرداني": "Single-unit truck"};
 const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({ name_ar: n, name_en: TRUCK_TYPES_EN[String(n || '').trim()] || String(n || '') }));
 
 // SEED-CLOSED (2026-12-30، قرار محمد عبر main): اتشال منح دور 'seed' التلقائي على الـ١٣ كيان.
@@ -956,3 +969,4 @@ const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({
 // فمش محتاجة دور عام. أي حاجة محتاجة 'seed' بعد كده تتكتب بقايمة صريحة وقت الاستخدام.
 
 module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
+

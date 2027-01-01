@@ -22,7 +22,6 @@ ok(tmpRefusedByGuard('/tmp/restore-drill-abc', HOST_CODE, {}) === false, 'مجل
 ok(tmpRefusedByGuard('/home/u203575446/domains/dashboard.diziel.app/ops-data', HOST_CODE, {}) === true, 'ops-data بتاع اللوحة = مرفوض');
 ok(tmpRefusedByGuard('/home/u203575446/domains/dashboard.diziel.app/hbuilds/versions/x/data', HOST_CODE, {}) === true, 'أي مسار جوه شجرة اللوحة = مرفوض');
 ok(tmpRefusedByGuard('/home/u203575446/ops-data', HOST_CODE, {}) === true, 'المسار الميت القديم ops-data = مرفوض');
-ok(tmpRefusedByGuard('/home/u203575446/domains/ops.diziel.app/ops-data', HOST_CODE, {}) === true, 'ops.diziel.app = مرفوض');
 
 // ٣) برود على برود = طبيعي، وكود برود + /tmp = قاعدة ظل
 ok(tmpRefusedByGuard('/home/u203575446/domains/dashboard.diziel.app/ops-data', PROD_CODE, {}) === false, 'برود شغال على بياناته = مسموح');

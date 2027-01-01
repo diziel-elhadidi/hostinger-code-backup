@@ -206,7 +206,6 @@ const T = {
     'تريلا لوبد (معدات ثقيلة)': ['LOWBED', 'Lowbed (heavy equipment)'],
     'تريلا صهريج': ['TANKER', 'Tanker trailer'],
     'تريلا سيارات (ناقلة)': ['CAR_CARRIER', 'Car carrier'],
-    'دينا': ['DINA', 'Dina light truck'],
     'نقل ربع': ['QUARTER', 'Quarter truck'],
     'جامبو': ['JUMBO', 'Jumbo truck'],
     'ونش / رافعة': ['CRANE', 'Crane'],

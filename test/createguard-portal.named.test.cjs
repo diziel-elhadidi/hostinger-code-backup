@@ -19,7 +19,7 @@ const H = require('./_evharness').boot('cgportal');
   H.D.bump && H.D.bump();
 
   // ٢٨ ديسمبر ٢٠٢٦: حقل «القيمة المعلنة للبضاعة» بقى إجباري على كل طلب (APP-CARGO-VALUE-FIELD، portal.js:2296)
-  const FULL = { cargo_value: 250000, from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2027-12-30', from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.9, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب', weight_kg: 20000 };
+  const FULL = { price_accepted: true, cargo_value: 250000, from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2027-12-30', from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.9, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب', weight_kg: 20000 };
 
   // (١) حفظ طلب جديد — عميل متأخر، وضع block
   H.D.setSetting('collect', { service_stop_mode: 'block' });

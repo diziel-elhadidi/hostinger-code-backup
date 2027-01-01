@@ -13,6 +13,16 @@ H.ins('parties', { code: 'CL-PA1', name: 'عميل السعر', type: 'عميل 
 H.ins('attachments', { entity: 'parties', ref_code: 'CL-PA1', kind: 'بطاقة الرقم القومي', review: 'معتمد', name: 'id.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: Date.now(), created_by: 'test' });
 const uid = H.user('pa.client', 'portal', { party: 'CL-PA1', perms: JSON.stringify({ request: true, accounts: true, owner: true }) });
 const ck = H.sess(uid);
+// PRICE-TEST-SETUP (١ يناير ٢٠٢٧): التيست كان بيدخل الطرف بـSQL مباشر وبيدخل على البوابة
+//   من غير موافقة شروط الدفع، فكان بيسقط على ٤٠٠ «وافق على الشروط» مش على السعر.
+//   الحل: نبصم بعد الكتابة المباشرة (قاعدة db.js:1235) ونسجّل موافقة الشروط زي أي مستخدم حقيقي.
+try { if (H.D && H.D.bump) H.D.bump(); } catch (e) {}
+try {
+  const PT = require('../payterms');
+  const _u = (H.D.db.prepare('SELECT * FROM users WHERE id=?').get(uid)) || { username: 'pa.client' };
+  PT.record(_u, PT.currentVersion());
+} catch (e) { console.log('payterms seed:', (e && e.message) || e); }
+
 
 const BODY = {
   truck_type: 'تريلا ستارة', trip_type: 'محلي', deliver_by: '2027-02-10',

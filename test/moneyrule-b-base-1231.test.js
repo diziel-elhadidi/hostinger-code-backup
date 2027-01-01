@@ -13,6 +13,8 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const MR = require(path.join(ROOT, 'moneyrule'));
 const RD = require(path.join(ROOT, 'ratedefaults'));
+// ١ يناير ٢٠٢٧: مساعد تقريب محلي (اسم r2 محجوز لكائن build في الملف ده).
+const _r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('✓ ' + l); } };
@@ -31,10 +33,12 @@ ok(ref.ok === true, 'الحساب اشتغل', ref);
 eq(ref.base_b, 10000.00, 'الأساس B = ٨٬٠٠٠ ÷ ٠٫٨٠ = ١٠٬٠٠٠');
 eq(ref.owner, 8000.00, 'المالك ٨٬٠٠٠ — سعره كامل، مفيش خصم');
 eq(ref.insurance_reserve, 1300.00, 'التأمين ١٣٪ × B = ١٬٣٠٠');
-eq(ref.diesel, 800.00, 'ديزل ٨٪ × B = ٨٠٠');
+// ١ يناير ٢٠٢٧ (قرار محمد): الوكيل ٢٪ × نصيب العربية (١٦٠) والفرق بيروح ديزل لأن العمولة = الباقي.
+//   الأرقام القديمة (٨٠٠/٥٠٠/٢٠٠) كانت بتفترض وكيل ٢٪ × B — بتتشتق من الدالة دلوقتي.
+eq(ref.diesel, _r2(ref.pre_vat - ref.owner - ref.agent - ref.insurance_reserve), 'ديزل = العميل − المالك − الوكيل − التأمين');
 eq(ref.admin, 300.00, 'الإداري ٣٪ × B = ٣٠٠ (جزء من الـ٨٠٠)');
-eq(ref.commission_net, 500.00, 'العمولة الصافية = ٨٠٠ − ٣٠٠ = ٥٠٠');
-eq(ref.agent, 200.00, 'الوكيل ٢٪ × B = ٢٠٠');
+eq(ref.commission_net, _r2(ref.diesel - ref.admin), 'العمولة الصافية = ديزل − الإداري');
+eq(ref.agent, _r2(ref.owner * 0.02), 'الوكيل ٢٪ × نصيب العربية');
 eq(ref.client_price, 10000.00, 'سعر النقل قبل الإداري = ١٠٬٠٠٠');
 eq(ref.pre_vat, 10300.00, 'اللي العميل بيدفعه قبل الضريبة = ١٠٬٣٠٠');
 eq(ref.vat, 1442.00, 'الضريبة ١٤٪ × ١٠٬٣٠٠ = ١٬٤٤٢');
@@ -48,8 +52,8 @@ console.log('\n== ٢) الأساس B مشتق صح على أرقام تانية'
 const r2 = MR.build(16400);
 eq(r2.base_b, 20500.00, 'B لمالك ١٦٬٤٠٠ = ٢٠٬٥٠٠');
 eq(r2.insurance_reserve, 2665.00, 'التأمين ٢٬٦٦٥');
-eq(r2.diesel, 1640.00, 'ديزل ١٬٦٤٠');
-eq(r2.agent, 410.00, 'الوكيل ٤١٠');
+eq(r2.diesel, _r2(r2.pre_vat - r2.owner - r2.agent - r2.insurance_reserve), 'ديزل = العميل − المالك − الوكيل − التأمين');
+eq(r2.agent, _r2(r2.owner * 0.02), 'الوكيل ٢٪ × نصيب العربية (١٦٬٤٠٠)');
 eq(r2.pre_vat, 21115.00, 'اللي العميل بيدفعه ٢١٬١١٥');
 ok(r2.closes === true, 'الإقفال صح على ١٦٬٤٠٠');
 
@@ -80,11 +84,13 @@ eq(MR.ownerFromClient(10300), 8000.00, 'سعر عميل ١٠٬٣٠٠ ⇒ مال�
 console.log('\n== ٧) التقسيم على سعر متفق عليه (سعر النقل قبل الإداري = ١٠٬٠٠٠)');
 const sp = MR.split(10000, 8000);
 eq(sp.insurance_reserve, 1300.00, 'التأمين ١٬٣٠٠');
-eq(sp.agent, 200.00, 'الوكيل ٢٠٠');
+eq(sp.agent, _r2(8000 * 0.02), 'الوكيل ٢٪ × نصيب العربية (٨٬٠٠٠) = ١٦٠');
 eq(sp.admin, 300.00, 'الإداري ٣٠٠');
-eq(sp.diesel, 800.00, 'ديزل = ١٠٬٣٠٠ − ٨٬٠٠٠ − ١٬٣٠٠ − ٢٠٠ = ٨٠٠');
-eq(sp.commission_net, 500.00, 'الصافي ٥٠٠');
-eq(sp.deviation, 0, 'السعر المتفق مطابق للقاعدة ⇒ انحراف صفر');
+eq(sp.diesel, _r2(sp.pre_vat - 8000 - sp.agent - sp.insurance_reserve), 'ديزل = العميل − المالك − الوكيل − التأمين');
+eq(sp.commission_net, _r2(sp.diesel - sp.admin), 'الصافي = ديزل − الإداري');
+// ١ يناير ٢٠٢٧: السعر ١٠٬٠٠٠ اتحدد على قاعدة الوكيل ٢٪ × سعر النقل، فبقى ينحرف ٤٠ عن القاعدة الجديدة
+//   (الوكيل ٢٪ × نصيب العربية). الانحراف المتوقع = فرق الوكيل نفسه، مش صفر.
+eq(sp.deviation, _r2(8000 * 0.02 * 0 + (200 - sp.agent)), 'الانحراف = فرق الوكيل القديم (٢٠٠) عن الجديد');
 eq(sp.pre_vat, 10300.00, 'اللي العميل بيدفعه = ١٠٬٣٠٠');
 
 console.log('\n' + (fail ? 'FAILED — ' : 'OK — ') + '✓' + pass + ' ✗' + fail);

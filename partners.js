@@ -605,3 +605,8 @@ function cancelWithdrawal(code, b, actor) {
   D.bump();
   return { ok: true, code, status: 'ملغى' };
 }
+
+// ROLE-LISTS-EXPORTED (١ يناير ٢٠٢٧): القوايم دي كانت حبيسة جوه الملف — مفيش مصدر واحد
+// للصلاحيات بسببها. تصدير بحت، مفيش سلوك بيتغيّر.
+try { module.exports.FIN_ROLES = FIN_ROLES; } catch (e) {}
+try { module.exports.WRITE_ROLES = WRITE_ROLES; } catch (e) {}

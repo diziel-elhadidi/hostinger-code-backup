@@ -33,7 +33,6 @@ const TRUCKS = [
   { n: 'تريلا صهريج', s: 'tanker-trailer', d: 'خزان مقفول للسوائل أو المواد الناعمة السائبة، حسب نوع الصهريج وترخيصه.', use: 'المياه والزيوت والسوائل الصناعية، أو الأسمنت السائب في صهاريج البودرة.' },
   { n: 'تريلا سيارات (ناقلة)', s: 'car-carrier', d: 'دورين لتحميل أكتر من عربية في نفس الرحلة.', use: 'نقل السيارات من الموانئ والمصانع للمعارض والتوكيلات.' },
   { n: 'جامبو', s: 'jumbo', d: 'عربية نقل متوسطة بصندوق كبير.', use: 'التوزيع بين المدن والمخازن للحمولات المتوسطة.' },
-  { n: 'دينا', s: 'dyna', d: 'عربية نقل خفيفة إلى متوسطة.', use: 'التوزيع داخل المدن والمسافات القصيرة.' },
   { n: 'نقل ربع', s: 'quarter-truck', d: 'عربية نقل صغيرة.', use: 'الحمولات الصغيرة والتوصيل السريع داخل المدينة.' },
   { n: 'ونش / رافعة', s: 'crane', d: 'رافعة بتتحرك لموقع الشغل.', use: 'رفع وتحميل وتنزيل المعدات والحمولات التقيلة في المواقع والمصانع.' }];
 const LOAD_CLASSES = [['خفيفة', 'أقل من 3 طن'], ['متوسطة', 'من 3 لأقل من 10 طن'], ['ثقيلة', 'من 10 لأقل من 40 طن'], ['ثقيلة جداً', 'من 40 لأقل من 60 طن'], ['حمولات خاصة', '60 طن فأكثر']];
@@ -105,7 +104,9 @@ const intlPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return 
 function addr() { const a = String(D.getSettings().company_address || '').trim(); if (!a) return null; const parts = a.split(/[،,]\s*/).map(x => x.trim()).filter(Boolean);
   return { '@type': 'PostalAddress', streetAddress: parts[0], addressLocality: parts[1] || undefined, addressRegion: parts[2] || parts[1] || undefined, addressCountry: 'EG' }; }
 function napHtml() { const S = D.getSettings(); const a = String(S.company_address || '').trim(), t = String(S.company_phone || '').trim();
-  return (a ? `<span>${esc(a)}</span>` : '') + (t ? `<span>تليفون: <span dir="ltr">${esc(t)}</span></span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
+  // PUBLIC-FACTS-R01 (١ يناير ٢٠٢٧، أمر محمد): رقم محمد الشخصي ميتطبعش على الموقع.
+  //   الواتساب (201000192313) هو قناة التواصل المعلنة، والتليفون اتشال من الـNAP والـJSON-LD.
+  return (a ? `<span>${esc(a)}</span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
 // مواعيد العمل (من الإعدادات). لو فيها "24" بتتكتب في بيانات جوجل المنظمة كمفتوح طول الأسبوع.
 const hours = () => String(D.getSettings().company_hours || '').trim();
 const ALWAYS = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' };
@@ -113,7 +114,9 @@ const open247 = () => /24/.test(hours());
 function orgLd(base) {
   const S = D.getSettings(); const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: brandT(), alternateName: [legal(), 'Spider Network'].filter(Boolean), url: base + '/', logo: base + '/icons/site-512.png',
     description: 'وسيط شحن بري للبضائع في مصر: ' + (pricesOn() ? 'سعر استرشادي من الحاسبة، و' : '') + 'تتبع مباشر للشاحنة لحد التسليم.',   /* UI-198: مفيش وعد بسعر والأسعار مقفولة */ areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
-  const tel = intlPhone(S.company_phone || S.emergency_whatsapp); if (tel) { o.telephone = tel; o.contactPoint = { '@type': 'ContactPoint', telephone: tel, contactType: 'customer service', areaServed: 'EG', availableLanguage: ['ar'] }; if (open247()) o.contactPoint.hoursAvailable = ALWAYS; }
+  // PUBLIC-FACTS-R01: مفيش telephone في البيانات المنظمة — الرقم الشخصي ممنوع على الموقع،
+  //   والواتساب بيتعلن كرابط (waLink) مش كرقم في schema. لو رجع هنا، الفاحص هيمسكه.
+  const _telDropped = intlPhone(S.company_phone || S.emergency_whatsapp); if (_telDropped) { /* مقصود: مفيش telephone */ }
   const ad = addr(); if (ad) { o['@type'] = ['Organization', 'LocalBusiness']; o.address = ad; }
   if (open247()) o.openingHoursSpecification = ALWAYS;
   return o;
@@ -603,7 +606,7 @@ function handle(req, res, url, SEC) {
 }
 // ---- الدومين العام: الموقع العام اتنقل لـ diziel.app (التطبيقات شغالة على الدومينين) ----
 // أول ما يصل طلب حقيقي على https://diziel.app (أي الدومين متوصل والشهادة شغالة) يُسجل أن الدومين الجديد شغال،
-// ومن ساعتها الروابط الأساسية (canonical) بتبقى عليه، وصفحات الموقع العامة على ops.diziel.app بتتحوّل له تحويل دائم (301).
+// ومن ساعتها الروابط الأساسية (canonical) بتبقى عليه، وصفحات الموقع القديمة بتتحوّل له تحويل دائم (301).
 const PUBLIC = (process.env.SITE_URL || 'https://diziel.com').replace(/\/+$/, '');   // UJ-SEO-CANON-01: الأساسي diziel.com — وdiziel.app بيعمل 301 ليه (تحقق حي ٢٢ ديسمبر)
 // 2026-12-22 (إصلاح عطل نشر 5b5419e6): التعريف ده كان ملزوق في آخر سطر التعليق فوق، فكان بيتقرا تعليق —
 // وPUBLIC_HOST فضل غير معرّف → ReferenceError في seo.js:594 على كل HTML ديناميكي (٥٠٠).

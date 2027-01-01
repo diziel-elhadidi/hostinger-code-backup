@@ -12,6 +12,33 @@ const path = require('node:path');
 
 // الجداول الأساسية: لازم تكون موجودة دايمًا، حتى لو مفيش كود لمسها في الملفات المفحوصة
 const CORE = ['operations', 'tasks', 'users', 'trucks', 'parties', 'place_distances', 'drivers', 'offers', 'ledger', 'settings'];
+// GATES-PASSED-NOT-IN-SCHEMA (١ يناير ٢٠٢٧، أمر main): أعمدة إلزامية بتتضاف بالـALTER وقت التشغيل
+// (زي gates_passed/gates_seq في assignmentgates.ensure) فمش مستنتجة من نص SQL. لو ضاعت، الكتابة
+// عليها بتتبلّع في صمت — فبتتسمّى هنا صريح، والفحص بيمسكها. والمصدر القانوني: schema-cols.json.
+const REQUIRED_COLUMNS = { operations: ['gates_passed', 'gates_seq'] };
+// خط أساس معروف (DRILL-DB-MISSING-BUSINESS-COLUMNS): الناقص الموثّق في الملف ده مش فشل —
+// بيتطبع SCHEMA_MISSING_KNOWN. أي ناقص **مش** في الملف = SCHEMA_MISSING_NEW ويفشل.
+const KNOWN_BASELINE_FILE = path.join(__dirname, 'ops', 'known-baseline-schema-missing.json');
+let _baselineCache = null;
+function knownBaseline() {
+  if (_baselineCache) return _baselineCache;
+  try { _baselineCache = JSON.parse(fs.readFileSync(KNOWN_BASELINE_FILE, 'utf8')); }
+  catch (e) { _baselineCache = { tables: [], columns: [] }; }
+  return _baselineCache;
+}
+function isKnownMissing(entry) {
+  const b = knownBaseline();
+  const m = String(entry).match(/^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)/);
+  if (m) return (b.columns || []).some((c) => c.table === m[1] && c.column === m[2]);
+  const t = String(entry).split(/[\s.]/)[0].replace(/"/g, '');
+  return (b.tables || []).some((x) => (x && x.name === t) || x === t);
+}
+// يفصل الناقص: معروف (أصفر) مقابل جديد (فشل)
+function splitKnown(missing) {
+  const known = [], fresh = [];
+  for (const x of missing || []) (isKnownMissing(x) ? known : fresh).push(x);
+  return { known, fresh };
+}
 const SKIP_DIRS = new Set(['node_modules', 'public', 'backups', '.git', 'test', 'tests', 'uploads', 'data', 'media', 'files']);
 const SQL_WORDS = new Set(['where', 'set', 'values', 'select', 'from', 'and', 'or', 'on', 'null', 'not', 'default',
   'primary', 'key', 'unique', 'table', 'if', 'exists', 'conflict', 'do', 'update', 'insert', 'into', 'returning']);
@@ -93,11 +120,20 @@ function check(db, dir, onlyCritical) {
     const hc = cols(t);
     for (const c of cs) if (!hc.has(c) && !definedC.has(t + '.' + c.toLowerCase())) missing.push(`${t}.${c} — العمود مش موجود`);
   }
+  // أعمدة إلزامية مسمّاة صريح (مش مستنتجة من الكود) — ضياعها بيسكت فبتتحسب هنا
+  for (const t of Object.keys(REQUIRED_COLUMNS)) {
+    if (!have.has(t)) continue;
+    const hc = cols(t);
+    for (const c of REQUIRED_COLUMNS[t]) if (!hc.has(c)) missing.push(`${t}.${c} — العمود مش موجود (إلزامي: GATES-PASSED-NOT-IN-SCHEMA)`);
+  }
   return missing;
 }
 
 function report(missing) {
   if (!missing.length) { console.log('[schemaguard] تمام: مفيش جدول أو عمود ناقص (' + CORE.length + ' جداول أساسية + كل اللي الكود بيستخدمه)'); return; }
+  const _sp = splitKnown(missing);
+  if (_sp.known.length) console.log('[schemaguard] SCHEMA_MISSING_KNOWN — ' + _sp.known.length + ' ناقص موثّق في خط الأساس (DRILL-DB-MISSING-BUSINESS-COLUMNS)');
+  if (_sp.fresh.length) console.error('[schemaguard] SCHEMA_MISSING_NEW — ' + _sp.fresh.length + ' ناقص مش في خط الأساس:');
   console.error('[schemaguard] ناقص في السكيما — ' + missing.length + ' حاجة:');
   for (const x of missing) console.error('  - ' + x);
 }
@@ -117,13 +153,18 @@ function checkAtBoot(db, dir) {
 }
   // ٢٨ ديسمبر ٢٠٢٦ (أمر محمد عبر main): صارم **افتراضيًا** — أي جدول/عمود ناقص = خطأ صريح،
   // مش تحذير. الخروج الوحيد إعداد صريح SCHEMA_GUARD_STRICT=0 (للطوارئ فقط، وبيتسجل).
+  const _split = splitKnown(missing);
+  if (!_split.fresh.length) {
+    console.log('[schemaguard] SCHEMA_MISSING_KNOWN — ' + _split.known.length + ' ناقص موثّق في خط الأساس (مش فشل)');
+    return missing;
+  }
   const _strictOff = String(process.env.SCHEMA_GUARD_STRICT || '').trim() === '0';
   if (_strictOff) { console.error('[schemaguard] SCHEMA_GUARD_STRICT=0 — الوضع الصارم متوقف بإعداد صريح، والسكيما ناقصة (' + missing.length + ')'); return missing; }
   throw new Error('schemaguard: السكيما ناقصة (' + missing.length + ') — الوضع الصارم افتراضي (SCHEMA_GUARD_STRICT=0 للطوارئ فقط)');
   return missing;
 }
 
-module.exports = { check, checkAtBoot, scan, CORE };
+module.exports = { check, checkAtBoot, scan, CORE, REQUIRED_COLUMNS, knownBaseline, isKnownMissing, splitKnown };
 
 const IS_MAIN = (require.main === module) || (process.argv[1] && path.resolve(process.argv[1]) === __filename);
 if (IS_MAIN) {

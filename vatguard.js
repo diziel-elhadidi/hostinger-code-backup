@@ -37,10 +37,10 @@ function vatOn(s) {
   try {
     const r = require('./db').db.prepare("SELECT v FROM settings WHERE k='vat_registered'").get();
     if (!r || r.v == null) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
+    let v = r.v; try { v = JSON.parse(v); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'vatguard.js:40' });}
     if (!parseSwitch(v)) return false;
     return _trustedOn();
-  } catch (e) { return false; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'vatguard.js:43' }); return false; }
 }
 
 // اختيار الضريبة على البوليصة نفسها: 'yes' | 'no' | 'unset'.

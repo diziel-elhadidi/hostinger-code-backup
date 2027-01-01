@@ -17,11 +17,13 @@ assert.strictEqual(b.ok, true, 'build اشتغل');
 assert.strictEqual(r2(b.client_price), FREIGHT, 'سعر النقل قبل الإداري ١٠٠٬٠٠٠');
 assert.strictEqual(r2(b.pre_vat), CLIENT, 'اللي العميل بيدفعه ١٠٣٬٠٠٠ بالظبط — مش ١٠٦٬٠٩٠');
 assert.strictEqual(r2(b.admin), 3000, 'الإداري ٣٬٠٠٠');
-assert.strictEqual(r2(b.diesel), 8000, 'ديزل ٨٬٠٠٠ والإداري جوّاها');
-assert.strictEqual(r2(b.commission_net), 5000, 'صافي ديزل ٥٬٠٠٠');
+// ١ يناير ٢٠٢٧ (قرار محمد: الوكيل ٢٪ × نصيب العربية): الوكيل بقى ١٬٦٠٠ بدل ٢٬٠٠٠،
+//   والفرق ٤٠٠ راح ديزل لأن العمولة = الباقي ⇒ ديزل ٨٬٤٠٠ وصافيه ٥٬٤٠٠. الإداري ٣٬٠٠٠ زي ما هو.
+assert.strictEqual(r2(b.diesel), 8400, 'ديزل ٨٬٤٠٠ والإداري جوّاها');
+assert.strictEqual(r2(b.commission_net), 5400, 'صافي ديزل ٥٬٤٠٠');
 assert.strictEqual(r2(b.owner), 80000, 'المالك ٨٠٬٠٠٠ كامل');
 assert.strictEqual(r2(b.insurance_reserve), 13000, 'التأمين ١٣٬٠٠٠');
-assert.strictEqual(r2(b.agent), 2000, 'الوكيل ٢٬٠٠٠');
+assert.strictEqual(r2(b.agent), 1600, 'الوكيل ٢٪ × نصيب العربية ٨٠٬٠٠٠ = ١٬٦٠٠');
 assert.strictEqual(r2(b.vat), 14420, 'ضريبة ١٤٪ على ١٠٣٬٠٠٠');
 assert.strictEqual(r2(b.total), 117420, 'إجمالي العميل ١١٧٬٤٢٠');
 assert.strictEqual(b.closes, true, 'المجموع بيقفل');
@@ -30,8 +32,8 @@ const s = PL.splitPrice(FREIGHT, 'single', OWNER, 0);
 assert.strictEqual(s.ok, true, 'splitPrice اشتغل');
 assert.strictEqual(r2(s.invoice), CLIENT, 'نفس الرقم من مسار الفاتورة');
 assert.strictEqual(r2(s.admin), 3000, 'الإداري ٣٬٠٠٠');
-assert.strictEqual(r2(s.comm), 5000, 'صافي ديزل ٥٬٠٠٠');
-assert.strictEqual(r2(s.dizel_take), 8000, 'ديزل ٨٬٠٠٠');
+assert.strictEqual(r2(s.comm), 5400, 'صافي ديزل ٥٬٤٠٠');
+assert.strictEqual(r2(s.dizel_take), 8400, 'ديزل ٨٬٤٠٠');
 assert.strictEqual(r2(s.cost_budget), 80000, 'المالك ٨٠٬٠٠٠');
 
 // القفل العكسي: تمرير الإجمالي مكان سعر النقل بيكسر الرقم — عشان الفخ يبان لو رجع تاني.

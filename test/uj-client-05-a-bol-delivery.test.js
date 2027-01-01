@@ -20,7 +20,10 @@ ok(s1.indexOf('البوليصة') < 0, '٢) خطوة ١ مش بتطلب البو
 ok(s4.indexOf('البوليصة') >= 0, '٣) خطوة ٤ (التحميل والتفريغ) هي اللي بتتحقق منها', s4.slice(0, 60));
 
 // ٣) إجبارية لما تكون ورقية من العميل
-ok(/if \(papersReq\(\) && !w\.unload_papers\.value\) miss\.push\('البوليصة: إزاي تتسلم\؟'\)/.test(A), '٤) البوليصة إجبارية لما تكون «ورقية من العميل»');
+// BOL-TEST-FOLLOWS-CODE (١ يناير ٢٠٢٧): دمج الشاشات غيّر طريقة قراءة الحقل من الـDOM
+//   (`w.unload_papers.value` ← `domV('unload_papers', w.unload_papers)`) — القاعدة نفسها ما اتغيّرتش.
+//   التيست كان بيدوّر على النص القديم بالحرف، فبقى أحمر من غير أي عيب منتج.
+ok(/if \(papersReq\(\) && !(?:w\.unload_papers\.value|domV\('unload_papers', w\.unload_papers\))\) miss\.push\('البوليصة: إزاي تتسلم\؟'\)/.test(A), '٤) البوليصة إجبارية لما تكون «ورقية من العميل»');
 
 // ٤) الحقل بيتنقل لحاوية خطوة التشغيل مع باقي عناصرها
 const j = A.indexOf("kids.slice(2).forEach((n) => stepOps.append(n));");

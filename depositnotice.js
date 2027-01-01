@@ -51,8 +51,8 @@ function generate(code, u, note) {
   try {
     const _c = String(code || '');
     let _client = (() => { try { const r = D.db.prepare('SELECT client FROM offers WHERE code=?').get(_c); return r && r.client; } catch (e) { return null; } })();
-    if (!_client) { try { const o = D.db.prepare('SELECT client FROM operations WHERE code=?').get(_c); _client = o && o.client; } catch (e) {} }
-    if (!_client) { try { const o = D.db.prepare('SELECT client FROM operations WHERE offer=?').get(_c); _client = o && o.client; } catch (e) {} }
+    // COLUMN-NAMES-EXIST: operations مالهاش عمود client — العميل على العرض، والربط بـoffer.
+    if (!_client) { try { const o = D.db.prepare('SELECT f.client AS client FROM operations op LEFT JOIN offers f ON f.code=op.offer WHERE op.code=? OR op.offer=?').get(_c, _c); _client = o && o.client; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'depositnotice.client' }); } }
     if (_client) require('./invoices').assertMoneyAllowed(_client);
   } catch (e) { if (e && e.code) throw e; }
   const d = depositOf(code);

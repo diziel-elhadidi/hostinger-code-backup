@@ -13,7 +13,6 @@ const path = require('node:path');
 const PROD_TREES = [
   '/home/u203575446/ops-data',
   '/home/u203575446/domains/dashboard.diziel.app',
-  '/home/u203575446/domains/ops.diziel.app',
 ];
 
 function under(p, root) {
@@ -45,6 +44,9 @@ function tmpRefusedByGuard(dir, codeDir, env) {
   // بيانات برود من كود برود = الحالة الطبيعية (برود شغال على بياناته). مش شغل الحارس.
   if (dataProd) return !codeProd;
   // /tmp مسموح — إلا لو الكود نفسه جوه شجرة برود (قاعدة ظل صامتة لبرود).
+  // 2026-01-01 (أمر main): بناء قالب السكيما بيتشغّل من كود برود على بيانات /tmp — ده بناء مش تشغيل.
+  // الاستثناء بمتغيّر صريح + شرط /tmp مع بعض. قاعدة الظل الصامتة لبرود باقية لأي نداء تاني.
+  if (String(env.DZ_SCHEMA_TEMPLATE_BUILD || '') === '1' && isTmp(dir)) return false;
   if (isTmp(dir)) return codeProd;
   return false;
 }

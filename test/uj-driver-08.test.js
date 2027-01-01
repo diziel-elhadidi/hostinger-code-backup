@@ -13,10 +13,12 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
 
 // ---- ١) مدخل السواق ----
 const m = SRV.match(/\/\^\\\/driver\(\\\/\|\$\)\/\.test\(_pu0\)\) \{ res\.writeHead\((\d+), \{ Location: '([^']+)'/);
-ok(!!m, 'لقينا تحويل /driver/ في server.js');
-ok(m && m[2] === '/download', '/driver/ بيوجّه لصفحة التحميل /download (قرار ٢٩ ديسمبر — بيلغي توجيه «/» بتاع ٢٢ ديسمبر)', m && m[2]);
-ok(m && m[1] === '301', 'التحويل ٣٠١ دائم زي ما القرار حدده — الفعلي ' + (m && m[1]), m && m[1]);
-ok(/X-Robots-Tag/.test(SRV), 'التحويل بيحمل X-Robots-Tag: noindex — مش بيتفهرس');
+// DRIVER-PORTAL-0101 (١ يناير ٢٠٢٧، محمد: «اعمله بوابة»): /driver/ مبقاش تحويل على /download —
+//   بقى بوابة ويب بتتخدم من APPS.driver زي /client/ و/staff/. الضابط السالب: أي تحويل على /download = القرار اتكسر.
+ok(!m, 'مفيش تحويل /driver/ في server.js (اتشال)', m && m[2]);
+ok(/const APPS = \{ client: .*driver: .*staff:/.test(SRV), '/driver/ بيتخدم من نفس جدول التطبيقات (APPS.driver) زي /client/ و/staff/');
+ok(/const app = APPS\[seg\] && pth === `\/\$\{seg\}\/` \? seg : null;/.test(SRV), 'الصفحة بتتخدم من APPS لما المسار يبقى /<app>/');
+ok(/Your web portal is at \/driver\//.test(fs.readFileSync(path.join(__dirname, '..', 'apkpage.js'), 'utf8')), 'صفحة التحميل بتوجّه السواق للبوابة بدل «مفيش بوابة ويب للسواق»');
 // الويب اللي بنوجّه ليه فعلًا هو التطبيق
 ok(/<script src="\/app\.js/.test(IDX), 'الصفحة الرئيسية بتحمّل /app.js (التطبيق نفسه)');
 

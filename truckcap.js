@@ -1,20 +1,20 @@
 'use strict';
 // H11 (قرار main 2026-12-16): مصدر واحد لحمولة نوع العربية (payload بالطن).
-// المصادر: جامبو 8 (قرار محمد) · فرداني 25/33 (قرار محمد) · تريلا 30 (TRUCK_MIN_TONS_DEFAULT) · دينا 5 (max_load_kg 5000 في truck_type_specs).
+// المصادر: جامبو 8 (قرار محمد) · فرداني 25/33 (قرار محمد) · تريلا 40 (قرار محمد ١ يناير ٢٠٢٧: الصافي بقى ٤٠ طن).
 // الأنواع غير المسعّرة (رأس · نقل ربع · أي نوع غير معروف) ترجع null — والنداء يرفض، لا 30 كـfallback.
 // TYPECODE (قرار main ٢٢ ديسمبر ٢٠٢٦): الحمل بيتحدد بالكود مش بمطابقة نص جزئية.
 // typecode.js بيحوّل أي صيغة (تسمية القايمة · مرادف قديم زي «تريلا»/«ترلة» · كود) لكود واحد.
 // الأرقام زي ما هي بالظبط — والأرقام القديمة بتتحقق منها test/uj-typecode.test.js للمطابقة.
 const TC = require('./typecode');
-// jarar (جرار) = 30 طن — TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧): افتراضي من main زي عيلة التريلا، ومحمد يراجعه.
-const TON_BY_CODE = { jumbo: 8, trailer: 30, curtain: 30, box: 30, flatbed: 30, tipper: 30, reefer: 30, container: 30, lowbed: 30, tanker: 30, carcarrier: 30, pickup: 5, jarar: 30 };
+// jarar (جرار) = 40 طن — TRUCK-TYPES-JARAR (قرار محمد ١ يناير ٢٠٢٧): افتراضي من main زي عيلة التريلا، ومحمد يراجعه.
+const TON_BY_CODE = { jumbo: 8, trailer: 40, curtain: 40, box: 40, flatbed: 40, tipper: 40, reefer: 40, container: 40, lowbed: 40, tanker: 40, carcarrier: 40, pickup: 5, jarar: 40 };
 const INDIVIDUAL_TON = { 2: 25, 3: 33 };
 // 2027-01-01 (TRUCK-TYPE-MAP-MATCHES-PRICING): daycab («ديل») كان كود معروف ومعروض في قايمة
 //   الشاشة، ومش في الجدول ومش في غير المسعّر ⇒ capacityTon بيرجّع null بصمت والتسعير ٠.
 //   السلوك ما اتغيّرش (كان null وفضل null) — الإعلان بقى صريح زي باقي الأنواع غير المسعّرة.
-//   **سؤال منتج مفتوح لمحمد**: «ديل» يتسعّر زي الرأس/التريلا (٣٠ طن) ولا يفضل غير مسعّر؟
+//   **سؤال منتج مفتوح لمحمد**: «ديل» يتسعّر زي الرأس/التريلا (٤٠ طن) ولا يفضل غير مسعّر؟
 const UNPRICED_CODES = ['head', 'quarter', 'crane', 'other', 'daycab'];
-const PAYLOAD_TON = { 'جامبو': 8, 'تريلا': 30, 'ترلة': 30, 'دينا': 5 };   // للتوافق مع اللي بيستوردها
+const PAYLOAD_TON = { 'جامبو': 8, 'تريلا': 40, 'ترلة': 40 };   // للتوافق مع اللي بيستوردها
 const UNPRICED = ['رأس', 'نقل ربع', 'ونش', 'أخرى'];
 const norm = TC.norm;
 
@@ -37,3 +37,4 @@ function ratedOf(truckRow) {
 }
 
 module.exports = { capacityTon, ratedOf, PAYLOAD_TON, INDIVIDUAL_TON, UNPRICED, UNPRICED_CODES, norm };
+

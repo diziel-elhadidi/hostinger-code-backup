@@ -26,8 +26,8 @@ ok(AX.fineBaseMode() === 'over_legal', '6) محرّك واحد وأساس واح
 
 const L0 = W.legalLimit({ truck: 'NO-SUCH-TRUCK', truck_type: 'أخرى' }, S, M);
 ok(!L0.gross_kg, '7) نوع من غير حد = قفل (fail closed)');
-const LL = W.legalLimit({ truck: 'NO-SUCH-TRUCK', truck_type: 'دينا' }, S, M);
-ok(LL.is_light === true, '8) دينا خفيفة = حدها الرخصة');
+const LL = W.legalLimit({ truck: 'NO-SUCH-TRUCK', truck_type: 'نقل ربع' }, S, M);
+ok(LL.is_light === true, '8) نقل ربع خفيفة = حدها الرخصة');
 
 const types = ((S.lists || {}).truck_types || []);
 const noPath = [], needsConfig = [];

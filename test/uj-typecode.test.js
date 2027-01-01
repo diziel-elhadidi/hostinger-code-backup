@@ -31,7 +31,8 @@ ok(TC.codeOf('ترلة') === 'trailer', '«ترلة» (غلطة كتابة) = ن
 ok(TC.codeOf('تريلا ستارة') === 'curtain', '«تريلا ستارة» = curtain (مطابقة تامة قبل البادئة)');
 ok(TC.codeOf('تريلا فرش (سطحة)') === 'flatbed', 'تسمية القايمة الكاملة بتتحوّل');
 ok(TC.codeOf('flatbed') === 'flatbed', 'الكود نفسه بيعدي');
-ok(TC.codeOf('جامبو') === 'jumbo' && TC.codeOf('دينا') === 'pickup', 'جامبو ودينا ليهم أكواد');
+ok(TC.codeOf('جامبو') === 'jumbo', 'جامبو ليه كود');
+ok(TC.codeOf('دينا') === null, '«دينا» اتشالت من النظام — مفيش كود ليها');
 ok(TC.codeOf('تريلا 18 متر') === 'trailer', '«تريلا 18 متر» = trailer (نفس تسامح القديم، بس صريح)');
 ok(TC.codeOf('حاجة غريبة') === null, 'نوع مش معروف = null — مفيش تخمين');
 ok(TC.labelOf('curtain') === 'تريلا ستارة', 'الكود بيرجع التسمية للعرض');
@@ -39,7 +40,8 @@ ok(TC.labelOf('curtain') === 'تريلا ستارة', 'الكود بيرجع ا�
 // ---------- ٢) مطابقة السلوك القديم بالحرف (فلوس) ----------
 // التطبيق المرجعي = capacityTon قبل التغيير (نسخة حرفية)
 const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
-const OLD_TON = { 'جامبو': 8, 'تريلا': 30, 'ترلة': 30, 'دينا': 5 };
+// محدّث ١ يناير ٢٠٢٧: PRICE-40T (التريلا ٤٠ طن) + إزالة «دينا» من النظام.
+const OLD_TON = { 'جامبو': 8, 'تريلا': 40, 'ترلة': 40 };
 const OLD_IND = { 2: 25, 3: 33 };
 const OLD_UNPRICED = ['رأس', 'نقل ربع', 'ونش', 'أخرى'];
 function oldCapacity(truckType, opts) {
@@ -52,7 +54,7 @@ function oldCapacity(truckType, opts) {
   return null;
 }
 const CASES = ['تريلا', 'ترلة', 'تريلا ستارة', 'تريلا جوانب (صندوق)', 'تريلا فرش (سطحة)', 'تريلا قلاب', 'تريلا مبردة',
-  'تريلا حاويات', 'تريلا لوبد (معدات ثقيلة)', 'تريلا صهريج', 'تريلا سيارات (ناقلة)', 'جامبو', 'دينا', 'نقل ربع', 'رأس', 'ديل',
+  'تريلا حاويات', 'تريلا لوبد (معدات ثقيلة)', 'تريلا صهريج', 'تريلا سيارات (ناقلة)', 'جامبو', 'نقل ربع', 'رأس', 'ديل',
   'ونش / رافعة', 'أخرى', 'تريلا 18 متر', '', null];
 let same = 0, diff = [];
 for (const v of CASES) { const a = oldCapacity(v), b = CAP.capacityTon(v); if (a === b) same++; else diff.push({ v: v, old: a, now: b }); }
@@ -60,7 +62,8 @@ ok(diff.length === 0, 'الحمل لكل نوع زي القديم بالحرف (
 for (const ax of [2, 3, 0]) {
   ok(oldCapacity('فرداني', { axles: ax }) === CAP.capacityTon('فرداني', { axles: ax }), 'فرداني بمحاور ' + ax + ' = زي القديم');
 }
-ok(CAP.capacityTon('تريلا') === 30, 'تريلا = ٣٠ طن (زي ما كان)');
+ok(CAP.capacityTon('تريلا') === 40, 'تريلا = ٤٠ طن (PRICE-40T — قرار محمد ١ يناير ٢٠٢٧)');
+ok(CAP.capacityTon('دينا') === null, '«دينا» مالهاش حمولة — النوع اتشال');
 ok(CAP.capacityTon('جامبو') === 8, 'جامبو = ٨ طن');
 ok(CAP.capacityTon('رأس') === null, 'رأس = null (مش مسعّر)');
 
@@ -83,3 +86,4 @@ ok(TKC.indexOf('TON_BY_CODE') >= 0, 'truckcap: جدول الحمل بالأكو�
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
+

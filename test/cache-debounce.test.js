@@ -35,10 +35,14 @@ const sleep = (n) => new Promise((s) => setTimeout(s, n));
 
   const beforeObj = K.computeAll();
   writeSide(1);
+  // القياس معزول: نقرا العدّاد **قبل** القراءة اللي بنقيسها بالظبط.
+  //   قبل كده كان بيقارن بـ`base.deferred` اللي اتاخد قبل قراءة `beforeObj` كمان،
+  //   فالفرق كان بيطلع ٢–٣ ويبان فشل وهو مش فشل. المعيار: قراءة واحدة = +١ بالظبط، مش «>=».
+  const d0 = K.cacheStats().deferred;
   const served = K.computeAll();
   const after1 = K.cacheStats();
   H.ok('١) كتابة خارجية + قراءة فورية ⇒ نفس النسخة القديمة (مفيش بناء)', served === beforeObj && after1.rebuilds === base.rebuilds, { rebuilds: after1.rebuilds, deferred: after1.deferred });
-  H.ok('١ب) والقراءة اتحسبت مؤجَّلة (deferred +١)', after1.deferred === base.deferred + 1, { deferred: after1.deferred });
+  H.ok('١ب) والقراءة اتحسبت مؤجَّلة (deferred +١ بالظبط)', after1.deferred === d0 + 1, { before: d0, after: after1.deferred });
 
   // ---------- ٢) عاصفة: ١٠ كتابات في النافذة ⇒ صفر بناء ----------
   for (let i = 2; i <= 11; i++) { writeSide(i); K.computeAll(); }

@@ -38,6 +38,9 @@ function approve(offerCode, u, note) {
   ensure();
   const f = D.db.prepare('SELECT code, price, unit_price, client FROM offers WHERE code=?').get(String(offerCode || ''));
   if (!f) { const e = new Error('الطلب غير موجود'); e.status = 404; throw e; }
+  { const _full = D.db.prepare('SELECT tons, weight_kg, price, unit_price FROM offers WHERE code=?').get(String(f.code)) || {};
+    const _bad = require('./orderflow').checkPriceConsistency({ price: _full.price, unit_price: _full.unit_price, tons: _full.tons, weight_kg: _full.weight_kg });
+    if (_bad) { const e = new Error('مش هينفع أعتمد: ' + _bad.message); e.status = 400; e.code = _bad.code; throw e; } }
   const v = valueOf(f);
   if (v.price == null && v.unit_price == null) { const e = new Error('الطلب مفيهوش سعر يتوافق عليه — اكتب سعر الوحدة الأول'); e.status = 400; throw e; }
   const at = D.now();

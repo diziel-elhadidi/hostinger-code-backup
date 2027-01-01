@@ -20,7 +20,7 @@ const H = require('./_evharness').boot('named-payterms');
   // ---------- (ب) السيرفر ----------
   H.ins('parties', { code: 'CZ-PT', name: 'عميل ائتمانه صفر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
   const ck = H.sess(H.user('named_payterms_boss', 'admin'));
-  const base = { client: 'CZ-PT', from_place: 'القاهرة', to_place: 'طنطا', truck_type: 'تريلا', cargo: 'حديد', trucks_needed: 1, tons: 20,
+  const base = { price_accepted: true, client: 'CZ-PT', from_place: 'القاهرة', to_place: 'طنطا', truck_type: 'تريلا', cargo: 'حديد', trucks_needed: 1, tons: 20,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', deliver_by: '2027-12-30', weigh_tol: 0.003, status: 'جديد', date: '2026-12-20' };
 
   const r1 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, base, { price: 6000 }) });

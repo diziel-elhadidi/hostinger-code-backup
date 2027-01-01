@@ -75,7 +75,7 @@ function overrideFor(scope, ref, component) {
     const r = D.db.prepare('SELECT value, reason, set_by, set_at FROM price_component_override WHERE scope=? AND ref=? AND component=?')
       .get(String(scope), String(ref), String(component));
     return r && r.value != null ? r : null;
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'clientprice.js:78' }); return null; }
 }
 
 // مكوّن واحد: بيرجع { value, source } — والمصدر ظاهر عشان أي شاشة أو تقرير يقول الرقم جاي منين
@@ -130,7 +130,7 @@ function agreedOfferPrice(op) {
     const r = D.db.prepare("SELECT client_price FROM supplier_quotes WHERE offer=? AND COALESCE(accepted_via,'')='العميل' AND client_price IS NOT NULL AND COALESCE(status,'')<>'ملغى' ORDER BY rowid DESC LIMIT 1").get(String(offer));
     const n = r ? num(r.client_price) : null;
     return (n != null && n > 0) ? n : null;
-  } catch (e) { return null; }
+  } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'clientprice.js:128' }); return null; }
 }
 
 // ---- البناء ----
@@ -243,7 +243,8 @@ function buildPrice(input, ctx) {
     // ١ يناير ٢٠٢٧ (قرار main): مفيش سعر مورد ⇒ العمولة **null** مش رقم. الباقي كان بيطلع كل سعر العميل
     //   (٦٠٬٢٧٠ من ٦١٬٥٠٠) — ورقم زي ده بيدخل الضريبة والحصص كأنه عمولة حقيقية.
     commission = supplier > 0
-      ? +(beforeAdmin - supplier - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2)
+      // ١ يناير ٢٠٢٧ (قرار محمد: الوكيل ٢٪ × نصيب العربية): الأساس سعر المورد، مش سعر العميل.
+      ? +(beforeAdmin - supplier - +(supplier * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2)
       : null;
     commRate = rate;
     // ٢٩ ديسمبر ٢٠٢٦: سعر متفق عليه بالفعل مايتغيّرش — بس بنقيسه على القاعدة ونعلّم الفرق للمراجعة
@@ -271,14 +272,17 @@ function buildPrice(input, ctx) {
     const costBase = +(supplier + extrasSum + 0).toFixed(2);
     const _T = +(costBase / _denom).toFixed(2);
     beforeAdmin = _T;
-    commission = +(_T - (+supplier || 0) - +(_T * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
+    commission = +(_T - (+supplier || 0) - +(_T * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);   // مسار ميت: تحت بيبقى null (مفيش سعر مورد ⇒ مفيش عمولة)
     adminIncluded = false;
     warnings.push('سعر مبني: الإداري سطر مستقل فوق النولون (' + (Math.round(+adminPctR.value * 1000) / 10) + '٪) — مش جوّه السعر');
   }
   // ١ يناير ٢٠٢٧ (قرار محمد): العمولة = سعر النقل − سعر المورد − الوكيل − التأمين. الإداري **مش جزء منها**
   //   (سطر إيراد لوحده على الفاتورة)، والتأمين = القسط المكتوب وإلا احتياطي القاعدة. مفيش سعر مورد ⇒ null.
   let belowCostLoss = null;
-  { const _agentAmt = +(beforeAdmin * _agentRate).toFixed(2);
+  // ١ يناير ٢٠٢٧ (قرار محمد: الوكيل ٢٪ × نصيب العربية): كان `beforeAdmin × _agentRate` — يعني ٢٪ على
+  //   سعر العميل، فصافي ديزل كان بيطلع ٤٬١٧٦ بدل ٤٬٤٤٠ على نقلة ٤٨٬٠٠٠ (فرق ٢٦٤ = ٢٪ × ١٣٬٢٠٠).
+  //   الأساس بقى سعر المورد — نفس قاعدة moneyrule.js:144.
+  { const _agentAmt = +(supplier * _agentRate).toFixed(2);
     const _insResid = (+insurance > 0) ? +insurance : +(insuranceReserve || 0);
     const _resid = (supplier > 0 && beforeAdmin > 0) ? +(beforeAdmin - supplier - _agentAmt - _insResid).toFixed(2) : null;
     // ١ يناير ٢٠٢٧ (قرار main): الباقي السالب مش عمولة ومش صفر — العمولة null، والخسارة بتتسجل في
@@ -377,7 +381,7 @@ function fromOperation(o, ctx) {
     // المتحمّل: أعمدة النقلة الأربعة الأول (اللي الشاشة بتكتبها)، وبعدها JSON عام لو موجود
     bearers: (() => {
       const out = {};
-      try { const b = typeof op.component_bearers === 'string' ? JSON.parse(op.component_bearers) : op.component_bearers; if (b && typeof b === 'object') Object.assign(out, b); } catch (e) { /* لا */ }
+      try { const b = typeof op.component_bearers === 'string' ? JSON.parse(op.component_bearers) : op.component_bearers; if (b && typeof b === 'object') Object.assign(out, b); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.defaults' }); }
       for (const k of ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention']) {
         const v = op[k + '_bearer']; if (v != null && String(v).trim() !== '') out[k] = v;
       }
@@ -412,7 +416,7 @@ function setOverride(scope, ref, component, value, reason, u) {
     ON CONFLICT(scope,ref,component) DO UPDATE SET value=excluded.value, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
     .run(String(scope), String(ref).trim(), String(component), n, why, by, at);
   try { D.audit(by, 'price_component_set', String(scope), String(ref), { component, before: before ? before.value : null, after: n, reason: why }); } catch (e) { console.error('clientprice audit:', e && e.message); }
-  try { D.bump(); } catch (e) { /* لا */ }
+  try { D.bump(); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.override' }); }
   return { ok: true, scope: String(scope), ref: String(ref).trim(), component, value: n, set_by: by, set_at: at };
 }
 
@@ -422,7 +426,7 @@ function clearOverride(scope, ref, component, u) {
   if (!ex) return { ok: true, cleared: false };
   D.db.prepare('DELETE FROM price_component_override WHERE scope=? AND ref=? AND component=?').run(String(scope), String(ref), String(component));
   try { D.audit((u && u.username) || 'system', 'price_component_clear', String(scope), String(ref), { component, was: ex.value }); } catch (e) { console.error('clientprice audit:', e && e.message); }
-  try { D.bump(); } catch (e) { /* لا */ }
+  try { D.bump(); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.override' }); }
   return { ok: true, cleared: true };
 }
 
@@ -436,7 +440,7 @@ function setDefaults(map, u) {
     next[k] = n;
   }
   D.setSetting('price_component_defaults', next);
-  try { D.audit((u && u.username) || 'system', 'price_component_defaults', 'settings', 'price_component_defaults', { before: cur, after: next }); } catch (e) { /* لا */ }
+  try { D.audit((u && u.username) || 'system', 'price_component_defaults', 'settings', 'price_component_defaults', { before: cur, after: next }); } catch (e) { require('./procsafe').note('swallowed_cache_bump', e, { where: 'clientprice.defaults' }); }
   return next;
 }
 

@@ -833,7 +833,7 @@ function create(opts) {
   function partyOf(code) {
     const c = txt(code);
     if (!c) throw fail(400, 'كود الطرف مطلوب');
-    const r = db.prepare('SELECT code, type, name_ar, active FROM parties WHERE code=?').get(c);
+    const r = db.prepare('SELECT code, type, name_ar, status FROM parties WHERE code=?').get(c)   // COLUMN-NAMES-EXIST: parties مالهاش عمود active — الحالة في status;
     if (!r) throw fail(404, 'الطرف «' + c + '» مش موجود');
     return r;
   }

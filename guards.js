@@ -35,7 +35,7 @@ function loginGuard(u, ctx, deps) {
     return { status: 403, action: og.action, msg: og.msg, notify: !!og.notify, need_device_code: !!og.need_device_code };
   }
 
-  if (D.getSettings().device_single_account === true) {
+  if (require('./flags').flagOn(D.getSettings().device_single_account)) {
     const oa = DV.otherAccount(u.id, did);
     if (oa) return { status: 403, action: 'login_device_other_account', msg: 'الجهاز ده مستخدم بحساب تاني حاليًا. سجّل خروج من الحساب التاني أو كلم مدير النظام.', extra: { other: oa } };
   }

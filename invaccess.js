@@ -72,7 +72,10 @@ async function route(ctx) {
   if (!u) throw forbid('محتاج تسجيل دخول');
   const q = ctx.url && ctx.url.searchParams;
   if (method === 'GET' && p[1] === 'check') { send(ctx.res, 200, { user: q && q.get('user'), allowed: canSeeNumbers({ username: q && q.get('user'), role: (q && q.get('role')) || '' }) }); return true; }
-  if (method === 'GET') { send(ctx.res, 200, { rows: rows() }); return true; }
+  // INVACCESS-GET-GUARDED (١ يناير ٢٠٢٧، أمر main): قايمة المنح كانت بترجع لأي مستخدم مسجّل.
+  //   assertCanSeeNumbers كان مبني ومصدّر وليه صفر نداءات (حارس ميت). اتوصّل هنا: سجل مين بيشوف
+  //   أرقام المستثمرين مايتقريش غير للإدارة العليا أو صاحب منحة سارية.
+  if (method === 'GET') { assertCanSeeNumbers(u); send(ctx.res, 200, { rows: rows() }); return true; }
   if (method === 'POST' && p[1] && p[2] === 'revoke') { const b = await readBody(ctx.req, 8192); send(ctx.res, 200, revoke(p[1], b, u)); return true; }
   if (method === 'POST') { const b = await readBody(ctx.req, 8192); send(ctx.res, 200, grant(b, u)); return true; }
   return false;

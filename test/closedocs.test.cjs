@@ -50,8 +50,14 @@ r = CD.review('OP-CD3');
 eq(r.can_close, false, 'ناقص مستند إجباري = الإقفال ممنوع');
 ok(r.blocking.includes('رخصة عربية'), 'وبند المنع بيبان بالاسم', r.blocking.join(' · '));
 eq(r.why, 'ناقص مستند إجباري: رخصة عربية', 'والسبب مكتوب');
-let st = 0; try { CD.assertClose('OP-CD3'); } catch (e) { st = e.status; }
-eq(st, 400, 'assertClose بيرفض بكود ٤٠٠ لما يكون ناقص');
+// قرار محمد ٢٥ ديسمبر ٢٠٢٦ (warngate.js:19: WARN_ONLY = { closedocs: 'warn', places_docs: 'warn' }):
+//   بوابة مستندات الإقفال **تحذير مش منع**. فـassertClose في الوضع الافتراضي مايرميش — بيرجّع
+//   would_block:true مع السبب، والمنع (٤٠٠) في وضع block بس. التوقع القديم (٤٠٠ دايمًا) كان بيختبر
+//   سياسة مش موجودة؛ اتغيّر ١ يناير ٢٠٢٧ بأمر main: «التيست يتعدّل، قرار محمد مش بيتغير عشان تيست».
+let st = 0, res = null; try { res = CD.assertClose('OP-CD3'); } catch (e) { st = e.status; }
+ok(st === 0 && res && res.would_block === true && res.can_close === false,
+  'assertClose في وضع warn بيرجّع would_block بلا رمي (قرار محمد ٢٥ ديسمبر)',
+  JSON.stringify({ st, would_block: res && res.would_block, can_close: res && res.can_close }));
 
 // النقلة اللي مش موجودة
 st = 0; try { CD.review('OP-NOPE'); } catch (e) { st = e.status; }

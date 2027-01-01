@@ -197,7 +197,7 @@ module.exports = function createPayments(D) {
     //   بيحسب «المحصّل المعتمد» من ledger ⇒ رقمين مختلفين للتحصيل: بوابة التسليم تشوف مبلغ وصرف المورد يشوف صفر.
     //   بقى كل دفعة مؤكدة على نقلة بتعمل بند تحصيل في الليدجر (بطرف العميل ونفس العملة)، وbol_payments زي ما هو.
     try {
-      try { D.audit(u.username, 'payment_ledger_probe', 'bol_payments', String(id), { status: String(status), operation: b.operation || null, cur }); } catch (e0) { }
+      try { D.audit(u.username, 'payment_ledger_probe', 'bol_payments', String(id), { status: String(status), operation: b.operation || null, cur }); } catch (e0) { require('./procsafe').note('swallowed_audit', e0, { where: 'payments.addPayment.probe' }); }
       if (status === 'مدفوعة' && b.operation) {
         const _op = D.db.prepare('SELECT o.code AS code, o.is_test AS is_test, f.client AS client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(b.operation));
         if (_op && _op.client) {
@@ -218,7 +218,7 @@ module.exports = function createPayments(D) {
           if (_lg) D.db.prepare('UPDATE bol_payments SET ledger_code=? WHERE id=?').run(String((_lg && (_lg.code || _lg)) || ''), id);
         }
       }
-    } catch (e) { try { D.audit(u.username, 'payment_ledger_fail', 'bol_payments', String(id), { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
+    } catch (e) { try { D.audit(u.username, 'payment_ledger_fail', 'bol_payments', String(id), { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { require('./procsafe').note('swallowed_audit', e2, { where: 'payments.addPayment.ledger_fail' }); } }
     return { id };
   }
 
@@ -290,7 +290,7 @@ module.exports = function createPayments(D) {
       const rows = D.db.prepare("SELECT code FROM ledger WHERE type='تحصيل من عميل' AND operation=? AND ROUND(COALESCE(net,0),2)=ROUND(?,2) AND UPPER(COALESCE(currency,''))=UPPER(COALESCE(?,'')) AND COALESCE(notes,'') LIKE ?").all(String(p.operation || ''), r2(p.amount), String(p.cur || ''), '%(دفعة ' + Number(p.id) + ')%');
       if (rows.length === 1) return { code: String(rows[0].code) };
       return { code: null, ambiguous: rows.length };
-    } catch (e) { return { code: null }; }
+    } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'payments.ledgerForPayment' }); return { code: null }; }
   }
 
   return { KINDS, STATUSES, channels, addChannel, updateChannel, addPayment, listPayments, summary, voidPayment };

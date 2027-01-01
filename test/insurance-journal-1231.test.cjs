@@ -10,8 +10,11 @@ const r2 = (x) => Math.round(x * 100) / 100;
   H.ins('parties', { code: 'SP-IJ', name: 'مالك العربية', type: 'مورد', status: 'نشط', approval: 'معتمد', is_test: 0 });
   H.ins('offers', { code: 'OF-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', status: 'تم الاتفاق', approval: 'معتمد', market: 'نعم',
     date: '2026-12-29', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 20, price: 115000, trucks_needed: 1, is_test: 0 });
-  H.ins('operations', { code: 'OP-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', offer: 'OF-IJ', supplier: 'SP-IJ', supplier_price: 100000,
-    c_rate: 115000, s_rate: 100000, c_cur: 'جنيه', s_cur: 'جنيه', price: 115000, agreed_price: 115000,
+  // FIXTURE-MODEL-CONSISTENT (١ يناير ٢٠٢٧): s_rate هو سعر العربية اللي المالك بياخده (٨٠٬٠٠٠)، والأساس B = s_rate ÷ نسبة المالك
+  //   = ١٠٠٬٠٠٠. الفيكستشر القديم كان s_rate = ١٠٠٬٠٠٠ ⇒ B = ١٢٥٬٠٠٠ ⇒ تأمين ١٦٬٢٥٠ فوق سعر عميل ١١٥٬٠٠٠ ⇒ نصيب ديزل سالب
+  //   (DIESEL_NEGATIVE -3250). الأرقام اللي التيست بيقيسها (١٣٬٠٠٠ · ٨٠٬٠٠٠ · ١٠٬٠٠٠) هي أرقام الموديل الصح — الفيكستشر هو اللي كان غلط.
+  H.ins('operations', { code: 'OP-IJ', client: 'CL-IJ', client_name: 'عميل تأمين', offer: 'OF-IJ', supplier: 'SP-IJ', supplier_price: 80000,
+    c_rate: 115000, s_rate: 80000, c_cur: 'جنيه', s_cur: 'جنيه', price: 115000, agreed_price: 115000,
     status: 'جاري التنفيذ', approval: 'معتمد', from_place: 'القاهرة', to_place: 'أسيوط', start_date: '2026-12-29', delivery_date: '2027-01-10', is_test: 0 });
   D.bump();
 
@@ -45,12 +48,16 @@ const r2 = (x) => Math.round(x * 100) / 100;
   D.bump();
   const c2 = K.computeAll(); const o2 = c2.maps.ops.get('OP-IJ');
   assert.strictEqual(r2(o2.insurance_reserved), 10000, 'بعد التجاوز ١٠٪: المحجوز ١٠٬٠٠٠ — الفعلي ' + o2.insurance_reserved);
-  assert.strictEqual(r2(o2.truck_take), 83000, 'والمالك ٨٣٬٠٠٠ — الفعلي ' + o2.truck_take);
-  const row = D.db.prepare('SELECT insurance_reserve_pct, insurance_reserved, set_by FROM op_split WHERE operation=?').get('OP-IJ');
+  // OLD-MODEL-MONEY-TESTS-08: كان المالك بياخد فرق القسط (٨٣٬٠٠٠). الموديل المقفول: المالك ٨٠٪ × الأساس
+  //   مايتغيّرش بالقسط، والفرق بيروح نصيب ديزل.
+  assert.strictEqual(r2(o2.truck_take), 80000, 'والمالك ٨٠٬٠٠٠ (القسط مايلمسش نصيب العربية) — الفعلي ' + o2.truck_take);
+  // INS-RESERVED-DERIVED (قرار محمد ١ يناير ٢٠٢٧): العمود اتشال — الصف بيحفظ النسبة بس
+  const row = D.db.prepare('SELECT insurance_reserve_pct, set_by FROM op_split WHERE operation=?').get('OP-IJ');
   assert.strictEqual(r2(row.insurance_reserve_pct), 0.10, 'التجاوز محفوظ على النقلة');
   // المبلغ المحجوز بيتحسب وقت الحساب من سعر العربية (سعر المورد محسوب مش مخزّن على النقلة)،
   // فاللي بيتحفظ على op_split هو **النسبة** (اللي الدفتر والحساب بيقراها) + مين غيّرها.
-  assert.ok(row.insurance_reserved == null || r2(row.insurance_reserved) === 10000, 'لو المبلغ اتسجل يبقى ١٠٬٠٠٠ — الفعلي ' + row.insurance_reserved);
+  const _cols = D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name);
+  assert.ok(!_cols.includes('insurance_reserved'), 'عمود المبلغ المحجوز اتشال من op_split (المصدر = النسبة)');
   assert.strictEqual(row.set_by, 'tester', 'ومين غيّره مسجّل');
   // المجموع ≥ ١٠٠٪ مرفوض
   let rejected = null;

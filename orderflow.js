@@ -238,12 +238,28 @@ function assertPricing(code, patch, u, raw) {
 }
 // التسعير من طابور التسعير: بوابة واحدة بتطبّق نفس قواعد الفلوس القايمة
 // (وثائق عدّت · وحدة حساب ليها أساس سعر · بوابة الائتمان) + سبب مكتوب بيتسجل.
+// PRICE-UNIT-QTY-CONSISTENT (قرار محمد ١ يناير ٢٠٢٧ عبر main): فحص نقي واحد للتسعير والاعتماد.
+// بيرجّع null لو متسق، أو {code,message} لو مش متسق. مفيش أي كتابة هنا.
+function checkPriceConsistency(o) {
+  o = o || {};
+  const price = Number(o.price), up = Number(o.unit_price);
+  const tons = Number(o.tons), wkg = Number(o.weight_kg);
+  const qty = tons > 0 ? tons : (wkg > 0 ? wkg / 1000 : 0);
+  if (!(up > 0) || !(price > 0)) return null;
+  if (!(qty > 0)) return { code: 'QTY_MISSING', message: 'الكمية (الوزن) صفر أو ناقصة على الطلب — سجّل الوزن قبل التسعير.' };
+  const expect = Math.round(up * qty * 100) / 100;
+  if (Math.abs(expect - price) > 0.5) return { code: 'PRICE_UNIT_QTY_MISMATCH',
+    message: 'السعر (' + price + ') مش متسق مع سعر الوحدة (' + up + ' × ' + qty + ' = ' + expect + '). عدّل أحد الرقمين.', expect: expect };
+  return null;
+}
 function priceOffer(code, o) {
   o = o || {};
   const u = o.u;
   if (Q.pricing.roles.indexOf(roleOf(u)) < 0) { const e = new Error('التسعير للمبيعات بس'); e.status = 403; throw e; }
   const price = Number(o.price);
   if (!(price > 0)) { const e = new Error('اكتب سعر أكبر من صفر'); e.status = 400; throw e; }
+  { const _r0 = rowOf(code); const _bad = checkPriceConsistency({ price: price, unit_price: (o.unit_price != null ? o.unit_price : _r0.unit_price), tons: _r0.tons, weight_kg: _r0.weight_kg });
+    if (_bad) { const e = new Error(_bad.message); e.status = 400; e.code = _bad.code; throw e; } }
   const why = pricingBlocker(code);   // بوابة الوثائق/التوزيع الأول — هي اللي بتمنع التسعير
   if (why) { const e = new Error(why); e.status = 409; e.code = 'DOCS_NOT_PASSED'; throw e; }
   const reason = String(o.reason || '').trim();
@@ -427,4 +443,4 @@ async function route(ctx) {
   throw nf('مسار غير موجود');
 }
 
-module.exports = { partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route };
+module.exports = { checkPriceConsistency, partyQueue, partyKind, Q, OPEN, DOCS_PASSED, DOCS_WAIT, DOCS_MISSING, DOCS_REJECTED, ensure, stageOf, docsInfo, assign, autoAssign, salesPool, reviewDocs, pricingBlocker, assertPricing, priceOffer, acceptTruck, rejectTruck, queues, queueRows, visible, route };

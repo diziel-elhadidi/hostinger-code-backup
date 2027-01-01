@@ -54,7 +54,7 @@ function submit(body) {
 }
 const msgOf = (r) => String((r.err && r.err.message) || (r.sent && (r.sent.error || '')) || '');
 
-const base = {
+const base = { price_accepted: true,
   pickup_mode: 'scheduled', pickup_date: today, pickup_time: '09:30',
   truck_type: 'تريلا', from_place: 'القاهرة', to_place: 'الإسكندرية',
   calc: 'بالوزن (طن)', unit: 'طن', cargo: 'أسمنت', tons: 20, trucks_needed: 1,

@@ -46,7 +46,7 @@ N.ok(iScript > -1 && iApp > iScript, 'repeat-order.js محمّل قبل app.js �
 // ---- السيرفر: التكرار = طلب جديد بكود جديد، مش تعديل على القديم ----
 const H = require('./_evharness').boot('ui144-repeat');
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-const body = {
+const body = { price_accepted: true,
   from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18,
   cargo: 'حديد', ins_type: 'uninsured', cargo_value: 400000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني',
 };

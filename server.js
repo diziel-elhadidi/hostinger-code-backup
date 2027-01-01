@@ -156,7 +156,10 @@ function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
   if (!t) return null;
-  const _s = D.sessionRow(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.terms_need,u.prefs,u.hr_officer,u.it_officer,u.email_verified,u.phone_verified,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
+  const _s = D.sessionRow(t); if (!_s) return null; // IS-TEST-SESSION-SURVIVES (١ يناير ٢٠٢٧): فلتر العلامات بيخفي صف is_test، فـsessUser كان بيرجّع null
+  // وأي حساب تيست بياخد 401 بعد أول طلب (5b9e79652 شال اللف). اللف هنا على استعلام المستخدم بس.
+  const _rq = () => D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.terms_need,u.prefs,u.hr_officer,u.it_officer,u.email_verified,u.phone_verified,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id);
+  const r = (typeof D.withTest === 'function' ? D.withTest(_rq) : _rq()); if (r) r.expires = _s.expires;
   if (!r || !r.active) return null;
   { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   // 2026-12-11: expires كان ممكن يكون نص -> المقارنة بترجع NaN والجلسة تعيش للأبد
   if ((r.p_id && r.p_status !== 'نشط') || (r.d_id && r.d_status !== 'نشط')) return null;   // 2026-12-10: وقف الحساب = وقف الدخول (whitelist)
@@ -165,7 +168,7 @@ function sessUser(t) {
 // 2026-12-13: سبب رفض الجلسة — لكي يفرّق التطبيق بين «الجلسة باطلة» و«401 عابر».
 function sessWhy(t) {
   if (!t) return 'none';
-  let r; try { const _s2 = D.sessionRow(t); r = _s2 ? D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id) : null; if (r) r.expires = _s2.expires; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:167' }); return 'unknown'; }
+  let r; try { const _s2 = D.sessionRow(t); r = _s2 ? (typeof D.withTest === 'function' ? D.withTest(() => D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id)) : D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id)) : null; if (r) r.expires = _s2.expires; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:167' }); return 'unknown'; }
   if (!r) return 'revoked';
   if (!r.active) return 'inactive';
   const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires);
@@ -383,7 +386,7 @@ function wrongApp(req, u) {
 function metaFor(u) {
   const mapCfg = (S0) => ({ tile_url: S0.tile_url || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: S0.tile_attribution || '© OpenStreetMap', tile_max_zoom: +S0.tile_max_zoom || 19 });   // p54h46
   if ([PT.ROLE, DR.ROLE, OB.ROLE, AG.ROLE].includes(u.role)) {   // حسابات خارجية: أقل قدر من البيانات
-    const S0 = D.getSettings(); const base = { entities: {}, settings: { company_name: S0.company_name, emergency_whatsapp: S0.emergency_whatsapp || '', contact_whatsapp_url: (S0.contact && S0.contact.whatsapp_url) || S0.contact_whatsapp_url || S0.emergency_whatsapp || '' }, features: EX.FEATURES, map: mapCfg(S0) }; base.settings.brand_name = S0.brand_name || S0.company_name; const _NT = require('./notifytext'); const _nm = _NT.cleanName(u.name || u.username); const _nc = (String(u.name || '').match(/[A-Z]{2,4}(?:-[A-Z0-9]{1,6}){1,3}/) || [null])[0];
+    const S0 = D.getSettings(); const base = { entities: {}, settings: { company_name: S0.company_name, emergency_whatsapp: S0.emergency_whatsapp || '', contact_whatsapp_url: (S0.contact && S0.contact.whatsapp_url) || S0.contact_whatsapp_url || '' }, features: EX.FEATURES, map: mapCfg(S0) }; base.settings.brand_name = S0.brand_name || S0.company_name; const _NT = require('./notifytext'); const _nm = _NT.cleanName(u.name || u.username); const _nc = (String(u.name || '').match(/[A-Z]{2,4}(?:-[A-Z0-9]{1,6}){1,3}/) || [null])[0];
     const usr = { username: u.username, name: _nm, name_code: _nc, role: u.role, must_change: !!u.must_change, prefs: prefsOf(u), email: u.email || '', email_verified: !!u.email_verified, twofa_info: EX.FEATURES.twofa ? require('./otp').info(u.id) : null };   // UI-154: الإيميل وحالة التحقق بخطوتين لشاشة بيانات الحساب (الوكيل وغيرهم)
     // META-TRUCK-TYPES (٢٩ ديسمبر ٢٠٢٦): تطبيق العميل بيقرا الأنواع من /api/meta — كانت ناقصة.
     if (u.role === PT.ROLE) { try { const _S = D.getSettings(); const _ctt = require('./clienttrucktypes').clientTruckTypes((_S.lists && _S.lists.truck_types && _S.lists.truck_types.length) ? _S.lists.truck_types : (M.DEFAULT_LISTS.truck_types || [])); base.lists = Object.assign({}, base.lists || {}, { truck_types: _ctt }); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:375' }); } }
@@ -659,7 +662,10 @@ function prepare(e, input, u, existing, opts = {}) {
       const keys = MB_PRICE_FIELDS[e]; if (!keys || !f || !f.fin || !keys.includes(f.k)) return false;
       if (!SC.moneyBoss(u)) return false;
       const TSP = require('./tripsplit');
-      if (e === 'operations' && existing && TSP.hasFirstPayment(existing.code)) return false;
+      // MONEYBOSS-AFTER-PAYMENT (١ يناير ٢٠٢٧، أمر main): كان محصور قبل أول دفعة. المحاسب المسؤول هو
+      //   صاحب الصلاحية على السعر — بعد أول دفعة كمان، والسبب (لو اتبعت) بيتسجل في سجل التعديل.
+      //   الحصر قبل الدفعة كان بيمنع اللي المفروض يعدّل، فالليدج يقف والناس تدور على طريق ملتو.
+      //   (لو محمد عايزه محصور تاني، يرجع بسطر واحد هنا.)
       if (e === 'offers' && existing) {
         const ops = (() => { try { return D.db.prepare('SELECT code FROM operations WHERE offer=?').all(String(existing.code)).map((r) => r.code); } catch (x) { require('./procsafe').note('swallowed_read', x, { where: 'server.js:613' }); return []; } })();
         if (ops.some((c) => TSP.hasFirstPayment(c))) return false;
@@ -700,7 +706,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // الحقل في meta معرّف text مش select، فتحقق القوايم العام (سطر 474) ماكانش بيشتغل عليه.
     if (e === 'offers' && 'pay_method' in out) require('./paymethod').assert(out.pay_method);
     // TRUCK-TYPE (قرار main ٢٢ ديسمبر ٢٠٢٦): نوع الشاحنة نوع معروف — و«تريلا» قيمة صحيحة (كود trailer).
-    if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type);
+    if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type, { previous: existing ? existing.truck_type : null });   // صارم على الإنشاء · متسامح مع النوع المخزّن عند التعديل
     if (e === 'custody') {
       // كان !existing بس: العهدة بتتسقّف وهي بتتعمل، وبعدين تتعدّل بـPUT لأي مبلغ — نفس السقف بيتلف من الباب الخلفي.
       const _eff = (k) => (k in out ? out[k] : (existing ? existing[k] : null));
@@ -882,12 +888,15 @@ function prepare(e, input, u, existing, opts = {}) {
       if (_paid2) {
         const _allow = (() => { try { return require('./paygateauth').allowedIds(); } catch (e2) { require('./procsafe').note('swallowed_read', e2, { where: 'server.js:832' }); return []; } })();
         if (!_allow.includes(Number(u && u.id))) throw forbid('النقلة عليها دفعة مسجلة: تعديل السعر أو النسب بعد القبض لمحمد أو المصرّح له في pay_gate_mode_authorized بس.');
-        if (_why2.length < 5) throw bad('النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.');
+        D.requireEditReason({ reason: _why2 }, { message: 'النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.' });   // EDIT-REASON-ONE-GATE
         const _prev2 = after; after = (code) => { if (_prev2) _prev2(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300), why: 'first_payment' }); };
       } else {
         if (!require('./scope').moneyBoss(u)) throw forbid('تعديل سعر نقلة قبل أول دفعة للأدمن أو المحاسب المسؤول بس.');
-        if (_why2.length < 5) throw bad('تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.');
-        const _prev3 = after; after = (code) => { if (_prev3) _prev3(code); D.audit(u.username, 'op_price_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300) }); };
+        // MONEYBOSS-REASON-NOT-A-GATE (١ يناير ٢٠٢٧، أمر main): **قبل** أول دفعة تعديل السعر مش بيغيّر دفتر —
+        //   هو بيحدد اللي هيتحصّل. فالسبب هنا للتتبع مش للمنع: التعديل بيمشي، والسبب (لو اتبعت) بيتسجل
+        //   في op_price_edit. **بعد** الدفعة القاعدة زي ما هي: allowlist + سبب إجباري (فرع فوق).
+        // السبب بيتسجل لما يتبعت بس — مفيش سطر بسبب مخترع
+        if (_why2.length >= 5) { const _prev3 = after; after = (code) => { if (_prev3) _prev3(code); D.audit(u.username, 'op_price_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300) }); }; }
       }
     }
   }
@@ -945,7 +954,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 لازم يكونوا مختلفين');
     // 2026-12-15 (قاعدة محمد): ممنوع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة
     { const _OG = require('./ownergate'); const _g = _OG.checkPayload(full);
-      if (_g.enforce && !existing && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
+      if (_g.enforce && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
       if (!_g.ok) { try { D.audit(u && u.username, 'owner_gate_violation', 'trucks', existing ? existing.code : (out.code || full.code || ''), { violations: _g.violations.map((x) => x.code), enforced: _g.enforce, create: !existing }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:898' }); } } }
   }
   // 2026-12-19: نوع الطرف إجباري — صف بنوع NULL بيوقّع computeAll كله
@@ -1026,7 +1035,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // بند 408 (الموانع — شرط ثابت): أول سعر يتبعته الستاف للعميل («عرض السعر») مينفعش قبل ما العميل يأكّد
     // بيانات طلبه بنفسه (data_confirmed_at — portal.js: requests/:code/confirm-data). اختياري بإعداد
     // data_confirm_enforce (افتراضيًا false) عشان الطلبات الشغالة دلوقتي ما تتوقفش فجأة.
-    if (existing && priceChanged && !nz(existing.price) && (() => { try { return D.getSettings().data_confirm_enforce === true; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:974' }); return false; } })() && !existing.data_confirmed_at) {
+    if (existing && priceChanged && !nz(existing.price) && (() => { try { return require('./flags').flagOn(D.getSettings().data_confirm_enforce); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:974' }); return false; } })() && !existing.data_confirmed_at) {
       throw bad('العميل لم يؤكد بيانات الطلب بعد — لا يمكن إرسال سعر قبل ذلك (بند ٤٠٨).');
     }
     if (existing && String(existing.approval_note || '').includes('قبول تحت التكلفة') && (priceChanged || ('tons' in input) || ('qty_plan' in input))) {   // 2026-12-10 (قرار محمد): سبب القبول تحت التكلفة ما يتمسحش، والتعديل بيتضاف بعده بتاريخه وسببه
@@ -1175,7 +1184,17 @@ function prepare(e, input, u, existing, opts = {}) {
     // REFERRAL-RETURN (٣١ ديسمبر ٢٠٢٦، قرار محمد عبر main): نقلة العميل اللي جاي بإحالة بتولّد عائد إحالة
     // لحظة القفل المالي — ٥٪ من صافي ديزل. الحركة واحدة لكل (نقلة + مستفيد)، فإعادة النداء أو إعادة فتح
     // النقلة وقفلها تاني مش بتضاعف. أي فشل بيتسجل ومابيوقفش القفل (القفل مالوش علاقة بالعائد).
+    // CANCEL-REVERSES-WALLET (١ يناير ٢٠٢٧، أمر main): النقلة لما تتلغي، أي دفع من محفظة العميل عليها
+    //   بيتعمل له حركة عكسية (in) والأصل يتعلّم reversed — الرصيد يرجع بالظبط، والأثرين في التدقيق.
+    if (String(full.status || '') === 'ملغاة' && (!existing || String(existing.status || '') !== 'ملغاة')) {
+      const _prvCN = after;
+      after = (code) => { if (_prvCN) _prvCN(code); try { require('./clientwallet').reverseForOperation(u, code, 'إلغاء النقلة ' + code); } catch (e2) { require('./procsafe').note('wallet_reverse_fail', e2, { where: 'server.js:cancel-operation' }); } };
+    }
     if (String(full.status || '') === 'مقفلة مالياً' && (!existing || String(existing.status || '') !== 'مقفلة مالياً')) {
+      // CLOSEDOCS-WIRED (١ يناير ٢٠٢٧، أمر main): closedocs.assertClose كان مبني ومصدّر وليه **صفر نداءات**،
+      //   فنقلة بناقص مستند إجباري كانت بتتقفل من غير ما حد يسأل. البوابة warn افتراضيًا (قرار محمد ٢٥ ديسمبر،
+      //   warngate.js:19) فالتوصيل بيسجّل الحالة؛ وبتمنع فعلاً لما closedocs_gate_mode = block.
+      if (existing) { const _cd = require('./closedocs').assertClose(String(existing.code || '')); if (_cd && _cd.would_block) require('./procsafe').note('closedocs_would_block', new Error(String(_cd.why || 'مستندات ناقصة')), { where: 'server.js:close-operation', op: String(existing.code || '') }); }
       const _prvPR = after;
       after = (code) => { if (_prvPR) _prvPR(code); try { require('./partnerreturn').post(code, { by: u && u.username }); } catch (e2) { try { require('./procsafe').note('swallowed_write', e2, { where: 'server.js:partnerreturn' }); } catch (e3) { require('./procsafe').note('swallowed_read', e3, { where: 'server.js:1119' }); } } };
     }
@@ -2330,7 +2349,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'public' && p[1] === 'plan' && p[2] && method === 'GET') { const v = require('./transportplans').get().byToken(p[2]); if (!v) return send(res, 404, { error: 'الخطة غير موجودة أو المشاركة اتلغت', error_en: 'Plan not found or sharing was cancelled' }), true; return send(res, 200, v), true; }
   if (p[0] === 'public' && method === 'GET') { const S = D.getSettings(); const _PWP = require('./pwpolicy'); const _pc = _PWP.cfg();
     return send(res, 200, { pw_min: _pc.partner, pw_min_staff: _pc.staff, pw_policy: _pc,   // مصدر واحد: pwpolicy.cfg() — نفس اللي assert() بيستخدمه في /api/signup
-      route_limits: require('./pricing').limits(), company_name: S.company_name, brand_name: S.brand_name || S.company_name, emergency_whatsapp: S.emergency_whatsapp || '', contact_whatsapp_url: (S.contact && S.contact.whatsapp_url) || S.contact_whatsapp_url || S.emergency_whatsapp || '', company_address: S.company_address || '', company_hours: S.company_hours || '', announcement: S.announcement || '', google_client_id: S.google_client_id || '', truck_types: (S.lists && S.lists.truck_types) || [], load_tolerance_pct: (S.load_tolerance_pct == null ? 30 : Number(S.load_tolerance_pct)), free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)), dwell: { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) },  truck_type_specs: require('./meta').truckSpecs(S.lists), poa_states: require('./vocab').POA_STATES, bol_decisions: require('./vocab').BOL_DECISIONS, cargo_kinds: (S.lists && Array.isArray(S.lists.cargo_kinds) && S.lists.cargo_kinds.length ? S.lists.cargo_kinds : require('./meta').DEFAULT_LISTS.cargo_kinds), qty_units: (S.lists && Array.isArray(S.lists.qty_units) && S.lists.qty_units.length ? S.lists.qty_units : require('./meta').DEFAULT_LISTS.qty_units), cargo_types: (S.lists && S.lists.cargo_types) || [], permit_options: (S.lists && S.lists.permit_options) || [], weight_ranges: (S.lists && Array.isArray(S.lists.weight_ranges) ? S.lists.weight_ranges : []) || [], trip_types: (S.lists && Array.isArray(S.lists.trip_types) ? S.lists.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), pay_methods: (S.lists && Array.isArray(S.lists.pay_methods) ? S.lists.pay_methods.map(x => String(x).trim()).filter(Boolean) : []), pay_terms: (S.lists && Array.isArray(S.lists.pay_terms) ? S.lists.pay_terms.map(x => String(x).trim()).filter(Boolean) : []), installment_plans: (S.lists && Array.isArray(S.lists.installment_plans) ? S.lists.installment_plans.map(x => String(x).trim()).filter(Boolean) : []), countries: (S.lists && Array.isArray(S.lists.countries) ? S.lists.countries.map(x => String(x).trim()).filter(Boolean) : []) || [], transport_types: (S.lists && Array.isArray(S.lists.transport_types) ? S.lists.transport_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), trailer_types: (S.lists && Array.isArray(S.lists.trailer_types) ? S.lists.trailer_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), price_units: (S.lists && Array.isArray(S.lists.price_units) ? S.lists.price_units.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), payment_methods: (S.lists && Array.isArray(S.lists.payment_methods) ? S.lists.payment_methods.map(x => String(x).trim()).filter(Boolean) : []), signup_docs: OB.DEFAULT_DOCS, ...require('./i18n').i18nFor(S.lists) }); }
+      route_limits: require('./pricing').limits(), company_name: S.company_name, brand_name: S.brand_name || S.company_name, emergency_whatsapp: S.emergency_whatsapp || '', contact_whatsapp_url: (S.contact && S.contact.whatsapp_url) || S.contact_whatsapp_url || '', company_address: S.company_address || '', company_hours: S.company_hours || '', announcement: S.announcement || '', google_client_id: S.google_client_id || '', truck_types: (S.lists && S.lists.truck_types) || [], load_tolerance_pct: (S.load_tolerance_pct == null ? 30 : Number(S.load_tolerance_pct)), free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)), dwell: { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) },  truck_type_specs: require('./meta').truckSpecs(S.lists), poa_states: require('./vocab').POA_STATES, bol_decisions: require('./vocab').BOL_DECISIONS, cargo_kinds: (S.lists && Array.isArray(S.lists.cargo_kinds) && S.lists.cargo_kinds.length ? S.lists.cargo_kinds : require('./meta').DEFAULT_LISTS.cargo_kinds), qty_units: (S.lists && Array.isArray(S.lists.qty_units) && S.lists.qty_units.length ? S.lists.qty_units : require('./meta').DEFAULT_LISTS.qty_units), cargo_types: (S.lists && S.lists.cargo_types) || [], permit_options: (S.lists && S.lists.permit_options) || [], weight_ranges: (S.lists && Array.isArray(S.lists.weight_ranges) ? S.lists.weight_ranges : []) || [], trip_types: (S.lists && Array.isArray(S.lists.trip_types) ? S.lists.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), pay_methods: (S.lists && Array.isArray(S.lists.pay_methods) ? S.lists.pay_methods.map(x => String(x).trim()).filter(Boolean) : []), pay_terms: (S.lists && Array.isArray(S.lists.pay_terms) ? S.lists.pay_terms.map(x => String(x).trim()).filter(Boolean) : []), installment_plans: (S.lists && Array.isArray(S.lists.installment_plans) ? S.lists.installment_plans.map(x => String(x).trim()).filter(Boolean) : []), countries: (S.lists && Array.isArray(S.lists.countries) ? S.lists.countries.map(x => String(x).trim()).filter(Boolean) : []) || [], transport_types: (S.lists && Array.isArray(S.lists.transport_types) ? S.lists.transport_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), trailer_types: (S.lists && Array.isArray(S.lists.trailer_types) ? S.lists.trailer_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), price_units: (S.lists && Array.isArray(S.lists.price_units) ? S.lists.price_units.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), payment_methods: (S.lists && Array.isArray(S.lists.payment_methods) ? S.lists.payment_methods.map(x => String(x).trim()).filter(Boolean) : []), signup_docs: OB.DEFAULT_DOCS, ...require('./i18n').i18nFor(S.lists) }); }
   if (await TR.publicRoute({ req, res, p, method, send, readBody, ip })) return;   // صفحة السائق: الرابط نفسه هو المفتاح
   if (method === 'GET' && p[0] === 'bol-verify' && /^[A-Za-z0-9-]{4,40}$/.test(p[1] || '')) {   // تحقق عام من البوليصة (للكود المطبوع/QR): كود التحقق + رقم النسخة + هل هي الأحدث فقط، من غير دخول ولا أي بيانات تانية
     if (TR.tooMany('bolv|' + ip, 60)) throw new HttpErr(429, 'محاولات كثيرة، انتظر دقيقة');
@@ -3191,6 +3210,7 @@ async function apiInner(req, res, url) {
   if (await RC.route(ctx)) return;   // h53: ترشيح الشاحنات (قراءة بس)
   if (await require("./paytransfer").route(ctx)) return;   // قناة التحويل: بنكي / إنستاباي / فودافون كاش (مقفولة بالفلاج عن العملاء)
   if (await require('./uploads').route(ctx)) return;   // 2026-12-15: عقد الرفع الموحّد — حدود + تحقق بالبصمة
+  if (await require('./ownertruck').route(ctx)) return;   // UJ-AQO-1: المالك بيسجّل عربيته بنفسه — POST portal/my-trucks (قبل بوابة البوابة عشان المسار يوصله)
   if (await PT.route(ctx)) return;
   // WP-09 (UJ-LOAD-37): التحويلة — طلب/تسعير/اعتماد قبل ما الوجهة تتغير
   if (await require('./tripdiversion').route(ctx)) return;
@@ -5803,7 +5823,7 @@ function serveStatic(req, res, url) {
   //   فاتشال. النسخة الواحدة بتتحقق من ناحية الـcanonical (واحد، مثبّت على diziel.com).
   if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5636' }); homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); /* UI-190 (٢٩ ديسمبر ٢٠٢٦): الودجت العايم في الصفحة الرئيسية كان بيبني https://wa.me/ فاضي لأن data-wa مكانش بيتحط —
        بقى بياخد رقم الشركة من نفس إعداد contact_whatsapp_url بدل ما يفضل لينك بلا رقم. */
-      { let _wa = ''; try { const S0 = D.getSettings(); const _u = String((S0.contact && S0.contact.whatsapp_url) || S0.contact_whatsapp_url || S0.emergency_whatsapp || ''); const _m = _u.match(/(\d{10,15})/); _wa = _m ? _m[1] : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5638' }); }
+      { let _wa = ''; try { const S0 = D.getSettings(); const _u = String((S0.contact && S0.contact.whatsapp_url) || S0.contact_whatsapp_url || ''); const _m = _u.match(/(\d{10,15})/); _wa = _m ? _m[1] : ''; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'server.js:5638' }); }
         homeBody = homeBody.replace(/(<script)([^>]*src="\/landing-widget\.js)/, '$1 data-wa="' + _wa + '"$2'); }
       return res.end(stampV(SEO.homeHtml('https://diziel.com', homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
   if (SPA_META[cleanPth]) {
@@ -6195,7 +6215,10 @@ async function handle(req, res) {
     // بقى يوجّه للويب الشغال. البوابة زي ما هي: السواق اللي مش قابض الرحلة لسه بياخد ٤٠٠ على أول مرحلة.
     // ٢٩ ديسمبر ٢٠٢٦ (قرار main): /driver كان بيحوّل على «/» (الصفحة التسويقية) — بقى ٣٠١ على /download
     //   زي /owner. تطبيق السواق Flutter، ومدخل النقلة الحقيقي /t/<token> ما بيتغيّرش.
-    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
+    // DRIVER-PORTAL-0101 (١ يناير ٢٠٢٧ — قرار محمد: «اعمله بوابة»): /driver/ بقت بوابة ويب حقيقية للسواق،
+    //   بنفس صفحة /client/ و/staff/ ونفس نظام الدخول (APPS.driver تحت في نفس الملف). قبل كده كان ٣٠١ على
+    //   /download فالسواق ماكانش بيوصل على الويب لأي شاشة — لا نقلاته ولا العهدة ولا إشعاراته.
+    //   اللي ما اتغيّرش بالحرف: /t/<token> (صفحة النقلة برابطها) و/app/* (نسخ Flutter).
     // 2026-12-15 (main): /supplier/ كان يذهب إلى /app/partner/ الذي 404 — صار يذهب إلى صفحة التحميل مثل /driver/
     // OWNER-LINK-GOES-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): /supplier/ كان بيحوّل على صفحة تحميل APK —
     // وكل إشعارات المالك في السيرفر بتشاور على /supplier/#/… فكان كل لينك بيوصله مكسور.
@@ -6223,7 +6246,7 @@ async function handle(req, res) {
       if (rel.endsWith('/')) rel += 'index.html';
       // ٢٩ ديسمبر ٢٠٢٦: تطبيق الستاف مش في app-private/app (اللي فيه client بس) — مكانه public/app.
       //   كل مسار بياخد مكانه الصح بدل ٤٠٤ «Not found» على /app/staff/.
-      const base = m[1] === 'staff' ? path.join(__dirname, 'public', 'app') : path.join(__dirname, 'app-private', 'app');
+      const base = (m[1] === 'staff' || m[1] === 'partner') ? path.join(__dirname, 'public', 'app') : path.join(__dirname, 'app-private', 'app');
       const full = path.normalize(path.join(base, rel));
       if (!full.startsWith(base + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('forbidden'); }
       try {

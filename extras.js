@@ -315,7 +315,9 @@ async function route(ctx) {
       let def, row;
       if (portalAttach) {
         const ent = String(b.entity || ''), rc = String(b.code || '');
-        if (!['offers', 'operations'].includes(ent)) throw forbid('حساب البوابة يرفع صور على طلباته بس');
+        // OWNER-SELF-TRUCK (١ يناير ٢٠٢٧): صورة على عربيته هو (زوايا العربية) — نفس فحص الملكية تحت.
+        //   النوع بيتثبّت «صورة» لحساب البوابة، فمفيش رفع PDF ولا مستندات من هنا.
+        if (!['offers', 'operations', 'trucks'].includes(ent)) throw forbid('حساب البوابة يرفع صور على طلباته وعربياته بس');
         const r0 = D.getRow(ent, rc); if (!r0) throw nf('السجل غير موجود');
         const pcode = String(u.party || ''); if (!pcode) throw nf('السجل غير موجود');
         const mine = [r0.client, r0.supplier, r0.owner1, r0.owner2].some(x => String(x || '') === pcode);
@@ -345,7 +347,7 @@ async function route(ctx) {
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
-      let gpsReq = false; try { gpsReq = D.getSettings().gps_required_on_pod === true; } catch (e) { }
+      let gpsReq = false; try { gpsReq = require('./flags').flagOn(D.getSettings().gps_required_on_pod); } catch (e) { }
       if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.');
       const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });

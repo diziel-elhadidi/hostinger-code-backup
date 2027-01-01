@@ -80,7 +80,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
   N.ok(d2.status === 200 && d2.payload && d2.payload.code && d2.payload.code !== d1.payload.code, '٤) مسودة عميل تاني مابتتسرقش — كل حساب بياخد مسودته', { mine: d1.payload, other: d2.payload, error: d2.error });
 
   // ── ٣) إرسال طلب جديد كامل بيرد بكود (ده اللي الشاشة بتعرضه) ────────────
-  const base = { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 850000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني', pay_method: 'كاش', pay_terms: 'كامل عند التسليم' };
+  const base = { price_accepted: true, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, cargo: 'حديد', ins_type: 'uninsured', cargo_value: 850000, deliver_by: day(10), calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني', pay_method: 'كاش', pay_terms: 'كامل عند التسليم' };
   const sent = await call(['portal', 'requests'], 'POST', CLIENT, base);
   N.ok(sent.status === 200, '٥) طلب نقل جديد كامل بيرد ٢٠٠ (مفيش ٤٠٠ ولا ٥٠٠)', { status: sent.status, error: sent.error });
   N.ok(!!(sent.payload && sent.payload.code), '٦) الطلب بيرجع بكود للعميل', sent.payload && sent.payload.code);

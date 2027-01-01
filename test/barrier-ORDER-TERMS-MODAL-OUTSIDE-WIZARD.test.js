@@ -59,7 +59,7 @@ const INFO_OK = { accepted: true, version: '2026-12', accepted_at: '2026-12-30' 
 }
 
 // ---- (ج) السيرفر: مفيش إرسال قبل القبول المسجل ----
-const BODY = {
+const BODY = { price_accepted: true,
   from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا', calc: 'بالوزن (طن)', unit: 'طن',
   from_lat: 30.0444, from_lng: 31.2357, from_desc: 'القاهرة', to_lat: 27.1809, to_lng: 31.1837, to_desc: 'أسيوط',
   ins_type: 'uninsured', cargo_value: 500000, cargo: 'أسمنت', trucks_needed: 1,

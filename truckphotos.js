@@ -47,7 +47,7 @@ const rowOf = (subject, code) => { const S = SUBJECTS[subjectOf(subject)]; try {
 
 // المفتاح: إجباري ولا لسه عرض بس
 function enforce() {
-  try { return (D.getSettings() || {}).truck_photos_required === true; } catch (e) { return false; }
+  try { return require('./flags').flagOn((D.getSettings() || {}).truck_photos_required); } catch (e) { return false; }
 }
 
 // UJ-OWNER-13-3 (٢١ ديسمبر ٢٠٢٦) — مين بيرفع صور الوحدة:

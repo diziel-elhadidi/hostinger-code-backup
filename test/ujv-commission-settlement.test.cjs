@@ -1,5 +1,8 @@
 // UJ-COMMISSION-SETTLEMENT — قاعدة محمد ٢٨ ديسمبر (عبر main ٣:٣٢م):
 //   فرع السعر المتفق: العمولة (settlement_commission) = P − العربية − الوكيل − التأمين = الباقي. الـ١٨٪ مش أساس هنا.
+//   (١ يناير ٢٠٢٧، قرار main): احتياطي التأمين ١٣٪ بيتحجز على **كل** نقلة، مش المعلّن بس.
+//     يعني الباقي بيتخصم منه ١٣٪ × ٦١٬٥٠٠ = ٧٬٩٩٥ حتى لو النقلة مش معلّن عليها تأمين.
+//     الرقم القديم (١٠٬٧٧٠) كان بيفترض تأمين صفر — اتصحّح على الواقع، والكود ماتغيّرش.
 //   فرع الـgross-up: pricing_margin نسبة في معادلة السعر — **ماتغيرش** (تسعير مش توزيع).
 const H = require('./_evharness').boot('ujv-commission-settlement');
 const D = H.D, assert = require('assert');
@@ -10,8 +13,10 @@ H.ins('operations', { code: 'OP-CS', offer: 'OF-CS', client: 'CL-CS', supplier: 
 if (D.bump) D.bump();
 const C = require('../compute').computeAll();
 const op = C.maps.ops.get('OP-CS') || {};
-// ١) العمولة = الباقي (١٠٧٧٠)، مش ١٨٪ × ٦١٥٠٠ = ١١٠٧٠
-assert.strictEqual(Number(op.commission_amt), 10770, 'عمولة التسوية = ٦١٥٠٠ − ٤٩٥٠٠ − ١٢٣٠ = ١٠٧٧٠ — الفعلي ' + op.commission_amt);
+// ١) العمولة = الباقي (٢٬٧٧٥)، مش ١٨٪ × ٦١٥٠٠ = ١١٠٧٠
+//    ٦١٬٥٠٠ − ٤٩٬٥٠٠ − وكيل ١٬٢٣٠ − تأمين ٧٬٩٩٥ (١٣٪ × ٦١٬٥٠٠) = ٢٬٧٧٥.
+//    (يتراجع لو محمد قال إن التأمين بيتحجز للمعلّن بس.)
+assert.strictEqual(Number(op.commission_amt), 2775, 'عمولة التسوية = ٦١٥٠٠ − ٤٩٥٠٠ − ١٢٣٠ − ٧٩٩٥ = ٢٧٧٥ — الفعلي ' + op.commission_amt);
 assert.notStrictEqual(Number(op.commission_amt), 11070, 'مش ١٨٪ × ٦١٥٠٠');
 // ٢) ownerBase في حالة price_minus_commission = قبل الإداري − العمولة
 const cp = CP.buildPrice({ supplier_price: 49500, agreed_price: 61500, owner_share: 'price_minus_commission', qty: 1 }, {});

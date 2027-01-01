@@ -211,7 +211,7 @@ function view(u, o) {
     client: { decision: o.weigh_client || null, at: o.weigh_client_at || null, by: o.weigh_client_by || null, note: o.weigh_client_note || null },
     ops: { decision: o.weigh_ops || null, at: o.weigh_ops_at || null, by: o.weigh_ops_by || null, note: o.weigh_ops_note || null },
     skip: { reason: (o.weigh_skip && String(o.weigh_skip) !== '0') ? o.weigh_skip : null, at: o.weigh_skip_at || null, by: o.weigh_skip_by || null },
-    on: { value: o.weigh_on == null ? null : !!o.weigh_on, at: o.weigh_on_at || null, by: o.weigh_on_by || null, note: o.weigh_on_note || null, default_on: (() => { try { return D.getSettings().weigh_gate === true; } catch (e) { return false; } })() },
+    on: { value: o.weigh_on == null ? null : !!o.weigh_on, at: o.weigh_on_at || null, by: o.weigh_on_by || null, note: o.weigh_on_note || null, default_on: (() => { try { return require('./flags').flagOn(D.getSettings().weigh_gate); } catch (e) { return false; } })() },
     verify: (() => { const v = verifyRow(o.code) || {}; return { open: !!(o.weigh_verify_open), status: v.status || null, note: v.note || null, at: v.at || null, by: v.by || null, decision: v.decision || null, decision_note: v.decision_note || null, decided_by: v.decided_by || null, decided_at: v.decided_at || null }; })(),
     role: isD ? 'driver' : isC ? 'client' : own ? 'owner' : st ? 'ops' : 'viewer',
     can: {
@@ -265,7 +265,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   // مفتاح مطابقة الميزان (الافتراضي العام): قراءة للكل، وفتح/قفل لمن له صلاحية — وكل تغيير يُسجل في سجل التدقيق
   if (p[1] === 'gate' && method === 'GET') {
-    let on = false; try { on = D.getSettings().weigh_gate === true; } catch (e) { console.error('weigh gate read: ' + (e && e.message)); }
+    let on = false; try { on = require('./flags').flagOn(D.getSettings().weigh_gate); } catch (e) { console.error('weigh gate read: ' + (e && e.message)); }
     let history = [];
     try { history = D.db.prepare("SELECT at,user,action,detail FROM audit WHERE action IN ('weigh_gate_on','weigh_gate_off') ORDER BY id DESC LIMIT 6").all().map(r => ({ at: r.at, user: r.user, on: /_on$/.test(String(r.action)), note: (() => { try { return JSON.parse(r.detail || '{}').note || ''; } catch (e) { return ''; } })() })); } catch (e) { console.error('weigh gate history: ' + (e && e.message)); }
     return send(res, 200, { on, can: canGate(u), history }), true;
@@ -606,3 +606,7 @@ function start() {
 }
 
 module.exports = { route, start, autoLock, notifyStaleReviews, REVIEW_NOTIFY_MIN, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
+
+// ROLE-LISTS-EXPORTED (١ يناير ٢٠٢٧): القوايم دي كانت حبيسة جوه الملف — مفيش مصدر واحد
+// للصلاحيات بسببها. تصدير بحت، مفيش سلوك بيتغيّر.
+try { module.exports.OPS_ROLES = OPS_ROLES; } catch (e) {}
