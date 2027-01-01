@@ -14860,6 +14860,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (_pt && (_pt.required_version || _pt.version)) || '' } }); ptInfo = Object.assign({}, _pt || {}, { accepted: true }); ptErr = ''; }
         catch (e2) { ptErr = e2 && e2.message ? String(e2.message) : 'تعذر تسجيل الموافقة على شروط الدفع'; err.textContent = tr(ptErr); goStep(6); return; }
       } }
+    // REQ-NEW-01-FIRST-ATTEMPT (١ يناير ٢٠٢٧): الكود اللي في الذاكرة ممكن يكون قديم/مش بتاع الحساب،
+    //   فأول إرسال بيرجع ٤٠٠ «رقم الطلب غير معروف» والعميل مش هيضغط ٣ مرات. قبل الإرسال بنسأل السيرفر
+    //   عن المسودة المفتوحة الحالية (نفس المسار اللي بيعمل/بيرجّع مسودة واحدة لكل حساب) ونبعت كودها هي.
+    //   لو المسار رفض، بنبعت من غير كود — والسيرفر بيعمل طلب جديد.
+    try { const _cur = await api('portal/requests/draft', { method: 'POST', body: {} }); if (_cur && _cur.code) b.code = String(_cur.code); else delete b.code; } catch (_e0) { delete b.code; }
     // REQ-NEW-01: لو السيرفر رفض كود المسودة (مسودة اتمسحت/حساب تاني) بنبعت تاني مرة واحدة من غير الكود
     //   بدل ما نقفل الطلب بعد ٦ خطوات. الحارس على السيرفر بيمنع الطلب المطابق المكرر.
     try { try { await api('portal/requests', { method: 'POST', body: b }); } catch (_e1) { if (b.code && /رقم الطلب غير معروف|Unknown request number/.test(String(_e1 && _e1.message || ''))) { delete b.code; await api('portal/requests', { method: 'POST', body: b }); } else throw _e1; } PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
