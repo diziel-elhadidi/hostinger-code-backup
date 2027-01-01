@@ -13908,7 +13908,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const w = {}, err = h('div', { class: 'err' });
   const priceAckBox = h('input', { type: 'checkbox', name: 'price_accepted', id: 'dz-price-ack' });
   const priceAckText = () => tr('أوافق على السعر الاسترشادي، والسعر النهائي يتأكد قبل التنفيذ');
-  const fld = (k, label, el, full, hint) => { w[k] = el; return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
+  // DOM-NAMED-FIELDS (١ يناير ٢٠٢٧): كل حقل بيحمل اسم مفتاحه، فالقراءة بتحصل من الشاشة الحية بالاسم
+  //   مش من متغيّر مقفول على نسخة قديمة من الحقول (السبب الجذري لـ«الطلب بيتكتب فاضي»).
+  const fld = (k, label, el, full, hint) => { w[k] = el; try { const c = (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || '')) ? el : (el && el.querySelector ? el.querySelector('input,select,textarea') : null); if (c && !c.name) c.name = k; } catch (e) { } return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
   // REQ-DECLARED-REQ-38 (١ يناير ٢٠٢٧): القيمة المعلنة للبضاعة إجبارية على **كل** طلب — السيرفر بيرفض الطلب
   //   من غيرها (portal.js:2864: «اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب»). الفورم كان بيطلبها
   //   بس لما «مؤمن»، فالعميل كان بيكمّل كل الخطوات وياخد ٤٠٠ في الآخر. الحكم هنا واحد للخطوتين.
@@ -14056,7 +14058,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const cargoOpts = ((hm.lists && hm.lists.cargo_types) || []).slice();   // 2026-12-07: + الأنواع اللي العميل كتبها بنفسه
   const cargoSel = new Set();
   let syncSafety = () => {};
-  const cargoInput = h('input', { placeholder: 'اكتب وصف البضاعة' }); w.cargo = cargoInput;
+  const cargoInput = h('input', { placeholder: 'اكتب وصف البضاعة', name: 'cargo' }); w.cargo = cargoInput;
   const OTHER_CODE = '__other';   // 2026-12-07 (قرار محمد): نوع البضاعة خيارات الأول، والنص الحر بس لو اختار «أخرى»
   const cargoBox = (() => {   // 2026-12-07 (محمد): «نوع البضاعة» قائمة منسدلة زي نوع النقل ووصف العربية
     if (!cargoOpts.length) return h('div', { class: 'field full' }, h('label', {}, 'نوع البضاعة *'), cargoInput);
@@ -14194,8 +14196,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const distPaint = () => { checkMis('from'); checkMis('to'); const d = distKm(); if (d == null) { distLine.textContent = 'المسافة تظهر بعد ما تحدد التحميل والتسليم.'; return; }
     loadRoad(); if (road) distLine.textContent = road.kind === 'road' ? trf('المسافة بالطريق: {km} كم', { km: fmtNum(road.km) }) : trf('المسافة بالطريق (تقدير): {km} كم', { km: fmtNum(road.km) });
     else distLine.textContent = roadKey && roadP ? 'بنحسب مسافة الطريق…' : trf('المسافة المباشرة: {km} كم', { km: fmtNum(d) }); };
-  const fromAddr = h('input', { placeholder: 'مثال: مخزن 6 أكتوبر — الجيزة' }); w.from_place = fromAddr;
-  const toAddr = h('input', { placeholder: 'مثال: ميناء الإسكندرية' }); w.to_place = toAddr;
+  const fromAddr = h('input', { placeholder: 'مثال: مخزن 6 أكتوبر — الجيزة', name: 'from_place' }); w.from_place = fromAddr;
+  const toAddr = h('input', { placeholder: 'مثال: ميناء الإسكندرية', name: 'to_place' }); w.to_place = toAddr;
   // 2026-12-07 (قرار محمد): «نوع النقل» أول حاجة في الطلب — بيوجّه باقي الفورم
   // 2026-12-07 (فيديو محمد: القايمة بتفتح وتقفل قبل الاختيار على أندرويد): سيبنا الـnative select
   // واستخدمنا شرائح لمس — ضغطة واحدة بتختار، ومفيش بيكر أصلي ممكن يقفل لوحده
