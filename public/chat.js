@@ -55,18 +55,29 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function fmtDur(sec) { sec = Math.max(0, Math.round(+sec || 0)); var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); }
   function fmtSize(n) { n = +n || 0; if (n > 1048576) return (n / 1048576).toFixed(1) + ' ميجا'; if (n > 1024) return Math.round(n / 1024) + ' كيلو'; return n + ' بايت'; }
 
+  // FETCH-CAP (١ يناير ٢٠٢٧): fetch من غير سقف ممكن يعلّق للأبد، وأي زرار مستنيه بيفضل مقفول.
+  var CHAT_FETCH_CAP_MS = 20000;
   function api(path, opt) {
     opt = opt || {};
-    return fetch('/api/' + path, {
+    var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tid = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, CHAT_FETCH_CAP_MS) : 0;
+    var pr = fetch('/api/' + path, {
       method: opt.method || 'GET',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'x-app-area': 'chat' },
-      body: opt.body ? JSON.stringify(opt.body) : undefined
+      body: opt.body ? JSON.stringify(opt.body) : undefined,
+      signal: ac ? ac.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) { var e = new Error(dzErrOf(j) || ('خطأ ' + r.status)); e.status = r.status; e.data = j; throw e; }
         return j;
       });
+    });
+    // السقف بيتشال في كل الأحوال، والسقف بيظهر للمستخدم كرسالة مفهومة
+    return pr.then(function (v) { clearTimeout(tid); return v; }, function (e) {
+      clearTimeout(tid);
+      if (e && e.name === 'AbortError') throw new Error('السيرفر بطيء — جرّب تاني.');
+      throw e;
     });
   }
 

@@ -108,6 +108,20 @@ function apiTimeoutFor(path, o) {
   if (explicit > 0) return explicit;
   return API_LONG_PATH.test(String(path || '')) ? API_LONG_TIMEOUT_MS : API_TIMEOUT_MS;
 }
+// FETCH-CAP (١ يناير ٢٠٢٧): نفس قاعدة الـservice worker — أي fetch خام لازم يبقى ورا سقف.
+//   fetch من غير AbortController ممكن يعلّق للأبد (شبكة ساقطة، سيرفر مابيردّش)، والزرار اللي مستنيه
+//   بيفضل مقفول. الدالة دي بتسقّف الطلب وبتشيل التايمر في finally، وبترمي خطأ مفهوم عند السقف.
+const FETCH_CAP_MS = 20000;
+async function fetchCapped(url, opt, ms) {
+  const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  let tid = 0;
+  if (ac) tid = setTimeout(() => { try { ac.abort(); } catch (e) { } }, Math.max(1000, +ms || FETCH_CAP_MS));
+  try { return await fetch(url, Object.assign({}, opt || {}, ac ? { signal: ac.signal } : {})); }
+  catch (e) {
+    if (e && e.name === 'AbortError') { const x = new Error('السيرفر بطيء — جرّب تاني.'); x.slow = true; throw x; }
+    throw e;
+  } finally { clearTimeout(tid); }
+}
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
@@ -17407,7 +17421,7 @@ async function siteHome() {
     if (!code) { qtOut.hidden = false; qtOut.replaceChildren(h('span', { class: 'err' }, 'اكتب رقم الرحلة الذي وصلك في الرسالة.')); return; }
     qtBtn.disabled = true; qtOut.hidden = false; qtOut.replaceChildren(h('span', { class: 'muted' }, 'جارٍ البحث عن الرحلة…'));
     try {
-      const r = await fetch('/api/public/track/' + encodeURIComponent(code));
+      const r = await fetchCapped('/api/public/track/' + encodeURIComponent(code));   // FETCH-CAP
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'رقم غير صحيح');
       try { localStorage.setItem('dz_last_track', JSON.stringify({ code, data: d, saved_at: Date.now() })); } catch {}
@@ -17521,7 +17535,7 @@ async function siteTrackPage() {
     btn.disabled = true;
     body.replaceChildren(h('div', { class: 'dz-page-card' }, h('div', { class: 'dz-map-box' }, h('span', { class: 'dz-spin' }), h('span', { class: 'muted' }, 'جارٍ تحميل بيانات التتبع…'))));
     try {
-      const r = await fetch('/api/public/track/' + encodeURIComponent(code));
+      const r = await fetchCapped('/api/public/track/' + encodeURIComponent(code));   // FETCH-CAP
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'رقم غير صحيح');
       try { localStorage.setItem('dz_last_track', JSON.stringify({ code, data: d, saved_at: Date.now() })); } catch {}
@@ -21525,7 +21539,7 @@ async function dzSecCall(path, method, body) {
   const opt = { method: method || 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' } };
   if (body) opt.body = JSON.stringify(body);
   let r;
-  try { r = await fetch('/api/secrets' + (path ? '/' + path : ''), opt); } catch (e) { throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول تاني.'); }
+  try { r = await fetchCapped('/api/secrets' + (path ? '/' + path : ''), opt); } catch (e) { throw new Error((e && e.slow) ? 'السيرفر بطيء — جرّب تاني.' : 'تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول تاني.'); }   // FETCH-CAP: سقف ٢٠ ثانية
   let j = null; try { j = await r.json(); } catch (e) { j = null; }
   return { status: r.status, ok: r.ok, body: j || {} };
 }
