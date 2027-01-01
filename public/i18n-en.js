@@ -20305,5 +20305,6 @@ window.I18N_EN={
   "حركة الحساب":"Account activity",
   "طلبات معلّقة على الحساب":"Requests pending on the account",
   "استرجاع مبلغ":"Refund",
-  "المحفوظين: {n} من {max}":"Saved: {n} of {max}"
+  "المحفوظين: {n} من {max}":"Saved: {n} of {max}",
+  " رحلاتك على الخريطة":"Your trips on the map"
 };
