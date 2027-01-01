@@ -12,7 +12,15 @@ const CSS = fs.readFileSync(path.join(ROOT, 'public', 'site-preview', 'entry.css
 for (const [name, h] of [['عربي', AR], ['إنجليزي', EN]]) {
   ok(h.indexOf('<section class="hx') > 0, name + ': قسم الهيرو موجود');
   ok(h.indexOf('hx-live') > 0, name + ': مؤشر «على الطريق الآن»');
-  ok(h.indexOf('hx-tagline') > 0, name + ': سطر التموضع');
+  // 251-BEHAVIOUR (١ يناير ٢٠٢٧): كان بيدوّر على كلاس `hx-tagline` — والكلاس ده مش موجود في المخرَج
+  //   (اتغيّر/اتشال)، فالفحص كان بيقيس اسم كلاس مش محتوى. بقى بيقيس **المحتوى المعروض**: الهيرو فيه
+  //   عنوان + سطر تموضع نصي بين ١٥ و٢٠٠ حرف، وفيه صفة الوسيط.
+  { const hero = (h.match(/<section class="hx[\s\S]*?<\/section>/) || [''])[0];
+    const lines = [...hero.matchAll(/<(p|span|div)[^>]*>([^<]{15,200})<\/\1>/g)].map((x) => x[2].trim())
+      .filter((x) => !/^\s*$/.test(x) && !/^\d+$/.test(x));
+    ok(!!hero, name + ': قسم الهيرو مقروء من المخرَج');
+    ok(lines.length > 0, name + ': فيه سطر تموضع نصي في الهيرو', hero.slice(0, 120));
+    ok(name === 'عربي' ? /وسيط|شحن|نقل/.test(hero) : /freight|shipping|transport|forwarder/i.test(hero), name + ': الهيرو بيقول صفة الوسيط'); }
   ok(/<h1>[^<]{10,}/.test(h), name + ': عنوان رئيسي');
   ok(/<div class="hx-copy">[\s\S]{0,1200}<p>[^<]{60,}/.test(h), name + ': فقرة تعريفية');
   ok(h.indexOf('dz-btn-p') > 0, name + ': زر «اطلب عرض سعر»');

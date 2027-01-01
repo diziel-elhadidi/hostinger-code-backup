@@ -20040,5 +20040,6 @@ window.I18N_EN={
   "{v} (أساس السعر «غير شامل»)":"{v} (price basis «not inclusive»)",
   "السعر الاسترشادي محتاج: {m}.":"The indicative price needs: {m}.",
   "الحمولة مش مقروءة (الوحدة: {u} · القيمة: {v}) — بنسأل السيرفر برضه…":"Weight is not readable (unit: {u} · value: {v}) — asking the server anyway…",
-  "الحمولة (الوحدة: {u} · القيمة: {v} · بالطن: {t})":"Weight (unit: {u} · value: {v} · in tons: {t})"
+  "الحمولة (الوحدة: {u} · القيمة: {v} · بالطن: {t})":"Weight (unit: {u} · value: {v} · in tons: {t})",
+  "الوحدة «{u}» مش متسعّرة دلوقتي — اختار طن أو كيلو للسعر الاسترشادي.":"The unit «{u}» is not priced right now — choose ton or kilogram for the indicative price."
 };
