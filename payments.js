@@ -31,7 +31,7 @@ function dueFor(row, raw, K) {
       x.code = 'ADMIN_FEE_NOT_SET'; x.status = 409; throw x;
     }
   }
-  return r2n(+base * (1 + pct));
+  return r2n(+base);   // M-436: الإداري جوّه سعر العميل — مفيش زيادة ٣٪ على أساس الدفع
 }
 module.exports = function createPayments(D) {
   const nowISO = () => new Date().toISOString();

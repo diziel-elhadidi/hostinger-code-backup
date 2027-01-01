@@ -80,7 +80,7 @@ function tripClientTotal(op, code) {
     if (row) { const t = require('./paygate').clientTotalDue(row); if (t > 0) return r2(t); }
   } catch (e) { }
   const cp = N(op && op.c_rate) * (N(op && op.qty_plan) || 1);
-  if (cp > 0) { let pct = 0; try { pct = Number(require('./adminfee').rateFor(code)) || 0; } catch (e) { pct = 0; } return r2(cp * (1 + pct)); }
+  if (cp > 0) { let pct = 0; try { pct = Number(require('./adminfee').rateFor(code)) || 0; } catch (e) { pct = 0; } return r2(cp); }
   return 0;
 }
 function planFor(opCode) {

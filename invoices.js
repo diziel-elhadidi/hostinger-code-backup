@@ -576,10 +576,13 @@ function linesFor(o) {
     subtotal = r2(subtotal + _amt);
   }
   if (adminAmt > 0) {
-    // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد — بيلغي قرار ٢٨ ديسمبر 282503566): المصاريف الإدارية سطر مستقل باسمها
-    //   على فاتورة العميل. بتتضاف على النقل ومش جزء منه، والإجمالي ما بيتغيّرش.
+    // M-436 (قرار محمد ١ يناير ٢٠٢٧ عبر main): الإداري **جوّه** سعر العميل — العميل بيدفع T والبند ده تفصيل جواه.
+    //   قبل كده كان بيتضاف على الإجمالي ⇒ العميل بيدفع T + الإداري (زيادة ٣٪ على كل فاتورة).
+    //   السطر بيفضل للعرض، وقيمته بتتشال من سطر النقل عشان مجموع السطور يساوي الإجمالي بالقرش.
+    const _flA = lines.find((l) => /^(قيمة النقل|نولون)/.test(String(l.description || '')));
+    if (_flA) _flA.line_total = r2(N(_flA.line_total) - adminAmt);
     lines = lines.concat([{ description: 'مصاريف إدارية', description_en: 'Administrative fees', qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
-    subtotal = r2(subtotal + adminAmt);
+    // subtotal ما بيتغيّرش — الإداري متحسب جوّاه خلاص.
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
   // عشان مايتشالش، وبيزيد الإجمالي اللي العميل بيدفعه، ومن غير أي عمولة عليه (pricelayer).
@@ -596,7 +599,7 @@ function linesFor(o) {
   return { currency: cur, subtotal, lines,
     freight: r2(_freightGross - _commInFreight),   // أساس التوزيع: النولون من غير العمولة (والإداري بقى سطر مستقل)
     admin: r2(adminAmt),
-    pass_through: r2(subtotal - _freightGross - adminAmt) };  // عطلة + مصاريف + بوليصة — مش من حق حد
+    pass_through: r2(subtotal - _freightGross - _commInFreight) };  // عطلة + مصاريف + بوليصة — مش من حق حد (M-436: الإداري بقى جوّه سطر النقل)
 }
 
 // 2026-12-17 (بند ٤ + ٥): إلغاء دفعة باعتماد مزدوج + مفتاح منع التكرار. الإضافة تراكمية — لا مسح ولا تعديل بيانات.
