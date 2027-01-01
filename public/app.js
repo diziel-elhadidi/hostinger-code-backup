@@ -17417,7 +17417,12 @@ function drawDriver() {
             h('div', { class: 'asst-chk' + (t.load_photos > 0 ? ' ok' : ' warn') }, t.load_photos > 0 ? trf('صور التحميل: {n} — إثبات التحميل متسجل.', { n: t.load_photos }) : 'لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».'),
             loadPhotoButton(t)) : null,
           drvPhotoSlotsBox(t),
-          (['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? (t.load_arrived_at
+          // STAGE-ARRIVE-LOAD-MISMATCH (٢ يناير ٢٠٢٧): على مسار الأحداث الجديد، مرحلة ٧ «وصلت إلى موقع التحميل»
+          //   ليها زرار في صندوق المراحل (بيروح `driver/stage` ويسجّل المرحلة). الزرار القديم «وصلت نقطة التحميل»
+          //   كان بيظهر جنبه وبيكتب `load_arrived_at` بس من غير ما يسجّل المرحلة (driver.js:137) — فالسواق يدوسه،
+          //   الشاشة تقول «وقت الوصول متسجل»، وstageguard يرفض «تم التحميل» بـ«لازم تسجّل وصول للتحميل الأول».
+          //   على المسار الجديد الزرار القديم بيتشال: مسار واحد للمرحلة.
+          (['جاري التنفيذ', 'تم التحميل'].includes(t.status) && !t.stage_events_active) ? (t.load_arrived_at
             ? h('div', { class: 'asst-chk ok' }, trf('وقت الوصول لنقطة التحميل: {v}', { v: String(t.load_arrived_at).slice(0, 16).replace('T', ' ') }))
             : h('div', { class: 'panel' }, loadArriveButton(t))) : null,
           (t.status === 'تم التحميل' && !t.load_arrived_at) ? h('small', { class: 'muted' }, 'وقت الوصول غير مسجل — وقت «تم التحميل» (' + (t.load_done_at ? String(t.load_done_at).slice(0, 16).replace('T', ' ') : '—') + ') هو الذي يُحسب بدلًا منه، وترى العمليات أن وقت الوصول غير مسجل.') : null,
