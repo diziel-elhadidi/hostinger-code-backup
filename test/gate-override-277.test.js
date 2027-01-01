@@ -52,9 +52,16 @@ const tryMove = (username, extra) => {
 
 // ===== ١) مفيش منحة ⇒ مفيش استثناء، حتى للأدمن والمالك =====
 {
+  // 2027-01-01 (أمر main): بعد GATE-OVERRIDE-EMPTY-IS-NOT-A-GRANT، المالك بقى **مذكور بالاسم**
+  //   في زرعة `gate_override_allow` — يعني عنده منحة صريحة، مش حق تلقائي بالدور.
+  //   عشان الفحص يفضل بيقيس «مفيش منحة ⇒ مفيش استثناء»، بنفضّي القايمة صريحًا هنا:
+  //   القايمة [] ⇒ لا أدمن ولا مالك. (الزرعة مابتلمسش قايمة موجودة.)
+  H.D.setSetting('gate_override_allow', []);
   const a = tryMove('adm', { pay_gate_override: 'سبب واضح للاستثناء' });
   const o = tryMove(OWNER_USER, { pay_gate_override: 'سبب واضح للاستثناء' });
   ok(a.threw === true && o.threw === true, '١) مفيش منحة ⇒ مفيش استثناء (لا أدمن ولا مالك تلقائي)', JSON.stringify({ adminThrew: a.threw, ownerThrew: o.threw, admin: String(a.msg).slice(0,120), owner: String(o.msg).slice(0,120) }));
+  // نرجّع المالك للقايمة: الفحوص اللي بعد كده بتفترض إنه صاحب صلاحية المنح بالاسم.
+  H.D.setSetting('gate_override_allow', [String(OWNER_USER).toLowerCase()]);
 }
 
 // ===== ٢) المالك يمنحها لشخص بالاسم ⇒ الاستثناء يشتغل =====
