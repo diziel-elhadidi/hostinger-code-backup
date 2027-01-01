@@ -67,9 +67,25 @@ const read = (p) => { try { return fs.readFileSync(path.join(ROOT, p), 'utf8'); 
 
   // ---- ٥) الراوت في السيرفر: محمي بجلسة + قراءة بس + مفيش كاش ----
   const srv = read('server.js');
-  const route = (srv.match(/p\[0\] === 'monitor' && p\[1\] === 'status'[\s\S]{0,900}?\n  \}/) || [''])[0];
+  // 2027-01-01 (أمر main): الاستخراج كان بنافذة ٩٠٠ حرف — والبلوك كبر بتعليقات ورسائل فعدّى
+  // السقف والتيست وقع والراوت شغال. الاستبدال: تطابق أقواس من `{` بتاع الشرط لحد قفله.
+  // (الفحوص الأربعة اللي بعده زي ما هي: حارس جلسة · نداء snapshot · no-store · صفر كتابة.)
+  const route = (() => {
+    const i = srv.indexOf("p[0] === 'monitor' && p[1] === 'status'");
+    if (i < 0) return '';
+    const b = srv.indexOf('{', i);
+    if (b < 0) return '';
+    let d = 0;
+    for (let k = b; k < srv.length; k++) {
+      if (srv[k] === '{') d++;
+      else if (srv[k] === '}') { d--; if (d === 0) return srv.slice(i, k + 1); }
+    }
+    return '';
+  })();
   ok(route.length > 0, 'لقيت راوت /api/monitor/status');
-  ok(/if \(!_mu\) throw forbid/.test(route), 'الراوت بيرفض من غير جلسة');
+  // 2027-01-01 (أمر main): الحارس بقى HttpErr 401 AUTH_REQUIRED بدل forbid (403) — ٤٠١ هو الصح
+  // لغياب الجلسة، والفحص كان بيثبّت الصياغة القديمة. السلوك المطلوب واحد: يرفض من غير جلسة.
+  ok(/if \(!_mu\) throw (forbid|new HttpErr\(401)/.test(route), 'الراوت بيرفض من غير جلسة');
   ok(/require\('\.\/monitor\/status'\)\.snapshot\(/.test(route), 'الراوت بيرجّع لقطة monitor/status');
   ok(/no-store/.test(route), 'الرد مش متكاش');
   ok(!/\.run\(|\.exec\(|INSERT|UPDATE|DELETE/.test(route), 'الراوت قراءة بس (مفيش كتابة)');

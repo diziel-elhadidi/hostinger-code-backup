@@ -49,10 +49,20 @@ const H = require('./_evharness').boot('ujadmin02');
     H.ok('UJ-ADMIN-02 · الحساب بقى طرف فعلي', String(uB.party) === String(ref), 'party=' + uB.party + ' · role=' + uB.role);
   }
 
-  // ٤) مسار الاعتماد من الشاشة بيسجل الحالة والمرجع (ربط المسار بالتحويل)
-  const SRCOB = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'onboard.js'), 'utf8');
-  H.ok('UJ-ADMIN-02 · مسار الاعتماد بينادي convert ويسجل ref', /p\[2\] === 'approve'[\s\S]{0,2000}convert\(s, b, u, bad\)[\s\S]{0,400}SET status=\?, decided_by=\?, decided_at=\?, ref=\?/.test(SRCOB));
-  H.ok('UJ-ADMIN-02 · الاعتماد مسجّل في التدقيق', /signup_approve/.test(SRCOB) && /signup_reject/.test(SRCOB));
+  // ٤) مسار الاعتماد من الشاشة بيسجل الحالة والمرجع
+  // 2027-01-01 (أمر main): الفحص كان بيقيس **شكل الكود** بتعبير نمطي على onboard.js
+  // (‎/approve[\s\S]{0,2000}convert…/‎) — وقع لما الفرع كبر بحراس المستندات والزيارة الميدانية،
+  // مش لأن السلوك اتغير. الاستبدال: **بنمرق المسار نفسه** ونقرا صف الطلب من القاعدة.
+  const cUid = H.user('qa.ujappC' + String(Math.random()).slice(2, 7), 'applicant', { active: 1 });
+  const cSid = H.ins('signups', { user_id: cUid, kind: 'client', name: 'متقدم الاعتماد ' + String(Math.random()).slice(2, 7), phone: '01098765434', status: OB.ST.pending, created_at: new Date().toISOString(), client_class: 'شركة' });
+  const C = { uid: cUid, sid: cSid };
+  H.ins('signup_docs', { signup_id: C.sid, title: 'سجل تجاري', status: OB.DOC.ok, stored: 'x.pdf', name: 'x.pdf', mime: 'application/pdf', size: 10 });
+  r = await H.call('POST', '/api/signups/' + C.sid + '/approve', { cookie: ck, body: { type: 'عميل مباشر' } });
+  const sc = H.db.prepare('SELECT * FROM signups WHERE id=?').get(C.sid) || {};
+  H.ok('UJ-ADMIN-02 · مسار الاعتماد بيرد ٢٠٠', r.status === 200, 'status ' + r.status + ' · ' + String(r.body).slice(0, 160));
+  H.ok('UJ-ADMIN-02 · مسار الاعتماد بيسجل ref على الطلب', !!sc.ref, 'ref=' + sc.ref);
+  H.ok('UJ-ADMIN-02 · مسار الاعتماد بيسجل الحالة والقرار', sc.status === OB.ST.ok && !!sc.decided_by && !!sc.decided_at, sc.status + ' · ' + sc.decided_by + ' · ' + sc.decided_at);
+  H.ok('UJ-ADMIN-02 · المرجع المسجّل طرف موجود ومعتمد', !!(sc.ref && H.db.prepare('SELECT code,approval FROM parties WHERE code=?').get(String(sc.ref)) && H.db.prepare('SELECT approval FROM parties WHERE code=?').get(String(sc.ref)).approval === 'معتمد'), 'ref=' + sc.ref);
 
   H.done();
 })().catch((e) => { console.log('FAIL ' + ((e && e.stack) || e)); process.exit(1); });

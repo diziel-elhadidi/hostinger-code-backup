@@ -42,6 +42,7 @@ function approve(offerCode, u, note) {
   if (v.price == null && v.unit_price == null) { const e = new Error('الطلب مفيهوش سعر يتوافق عليه — اكتب سعر الوحدة الأول'); e.status = 400; throw e; }
   const at = D.now();
   D.db.prepare('INSERT INTO offer_price_approvals(offer, price, unit_price, by, at, note) VALUES(?,?,?,?,?,?)').run(String(f.code), v.price, v.unit_price, (u && (u.username || u.name)) || 'system', at, String(note || '').trim().slice(0, 300) || null);
+  try { require('./conflicts').noteIfConflict(u, f.client, 'priceapprove.approve'); } catch (e) {}
   try { D.audit((u && u.username) || 'system', 'offer_price_approve', 'offers', String(f.code), { price: v.price, unit_price: v.unit_price, note: note || null }); } catch (e) {}
   D.bump();
   return stateOf(f);

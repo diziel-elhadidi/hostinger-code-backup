@@ -63,6 +63,7 @@ function decide(code, decision, body, u) {
   const now = D.now();
   if (decision === 'approve') {
     D.db.prepare('UPDATE parties SET approval=?, approval_by=?, approval_at=?, status=?, updated_at=? WHERE code=?').run(OK, by, now, ACTIVE, now, row.code);
+    try { require('./conflicts').noteIfConflict(u, row.code, 'vendorapproval.decide'); } catch (e) { }
     try { D.audit(u.username || 'system', 'vendor_approve', 'parties', row.code, {}); } catch (e) { }
     notifyParty(row.code, 'تم اعتماد حساب المزود', 'تم اعتماد حسابك كمزود وتقدر تستقبل طلبات من دلوقتي.', 'vendor-approve-' + row.code);
     return Object.assign({}, vendorRow(row.code), { decision: OK });

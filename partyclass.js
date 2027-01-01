@@ -74,7 +74,8 @@ function checkCreate(obj) {
 }
 
 // التحويل من عميل محتمل لحساب: هنا التصنيف بقى إجباري
-function checkConversion(obj) { return checkCreate(obj); }
+// 2027-01-01 (أمر main): checkConversion اتشالت — كانت سطر واحد بيرجّع checkCreate نفسها، وصفر نداء.
+// التحقق من تصنيف الطرف شغال عبر checkCreate (server.js:5361 عند إنشاء/تعديل طرف).
 
 // أي عملية عليها فلوس على طرف تصنيفه مش معروف = ممنوعة (بنسجّل السبب ومش بنخمّن)
 function moneyBlock(row) {
@@ -121,4 +122,4 @@ function markUnknown(db, actor) {
   return { marked: n, by_field: f };
 }
 
-module.exports = { UNKNOWN, REAL_TYPES, fieldFor, isAccount, of, isKnown, validFor, checkCreate, checkConversion, moneyBlock, report, markUnknown };
+module.exports = { UNKNOWN, REAL_TYPES, fieldFor, isAccount, of, isKnown, validFor, checkCreate, moneyBlock, report, markUnknown };
