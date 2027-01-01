@@ -1167,7 +1167,10 @@ function isPriced(f) {
 }
 function requestView(f, perms, c, owner) {
   const _S = (c && c.S) || (() => { try { return D.getSettings() || {}; } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1097' }); return {}; } })();
-  const st = f.status === STG.OFFER_DRAFT ? STG.OFFER_DRAFT : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة وليست بانتظار الموافقة
+  // CANCEL-STATUS-STILL-NEW (١ يناير ٢٠٢٧): حالة الاعتماد كانت بتغلب حالة الإلغاء، فطلب ملغي بانتظار الموافقة
+  //   كان بيتعرض «بانتظار موافقة الشركة». الإلغاء بيغلب أي حالة اعتماد.
+  const _skW = require('./statuskeys').resolveStatusKey(f.status).key;
+  const st = _skW === 'cancelled' ? (REQ_STATE[f.status] || f.status) : f.status === STG.OFFER_DRAFT ? STG.OFFER_DRAFT : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة وليست بانتظار الموافقة
   const r = Object.assign(offerExpiry(f, _S), { code: f.code, parent_offer: f.parent_offer || null, is_addon: !!f.parent_offer, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
     receiver_name: f.receiver_name || null, receiver_phone: f.receiver_phone || null, receiver_note: f.receiver_note || null,
     pickup_from: f.pickup_from || null, pickup_to: f.pickup_to || null, client_ref: f.client_ref || null, deliver_by: f.deliver_by || null, notify_name: f.notify_name || null, notify_phone: f.notify_phone || null,
@@ -1193,6 +1196,12 @@ function requestView(f, perms, c, owner) {
   r.children = reqChildren(f, perms, c);   // أبناء الطلب: كل نقلة بسطورها (كود/حالة/مرحلة/كمية/سعر/فاتورة)
   try { r.bols = orderBols(f, c); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'portal.js:1122' }); r.bols = null; }   // ORDER-BOLS-SCREEN: كل بوالص الطلب وحالتها المجمّعة
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب ما زال في فترة السماح؟
+  // CANCEL-STATUS-STILL-NEW / ORDER-PAGE-HIDES-CANCELLATION (١ يناير ٢٠٢٧): الرد مكنش فيه `cancelled`
+  //   ولا `reason` خالص — فصفحة الطلب فضلت «بانتظار موافقة الشركة» والكارت عرض سبب الإلغاء كأنه الحالة.
+  //   الحالة من مصدرها الواحد (statuskeys)، والسبب ووقت الإلغاء بيوصلوا للعميل.
+  { const _ck = require('./statuskeys').resolveStatusKey(f.status).key;
+    r.cancelled = (_ck === 'cancelled');
+    if (r.cancelled) { r.cancel_reason = f.reason || null; r.cancelled_at = f.cancelled_at || f.updated_at || null; } }
   return r;
 }
 // شروط الوكيل (WP-01 / UJ-AGENT-09): الوكيل بيطلب كعميل، لكن شروطه من سجل الوكيل مش شروط العميل الائتمانية.
@@ -3561,9 +3570,12 @@ async function route(ctx) {
           return send(res, 409, { error: _rule.error }), true;
         }
         const _leftMs = _rule.left_ms;
-        const reason = String(b.reason || '').trim().slice(0, 300) || 'العميل ألغى خلال فترة السماح';
+        // CANCEL-MESSAGE-DUPLICATED (١ يناير ٢٠٢٧): البادئة كانت بتتحط على سبب افتراضي هو نفس البادئة
+        //   ⇒ «العميل ألغى خلال فترة السماح: العميل ألغى خلال فترة السماح». النص مرة واحدة.
+        const _why = String(b.reason || '').trim().slice(0, 300);
+        const reason = _why ? ('العميل ألغى خلال فترة السماح: ' + _why) : 'العميل ألغى خلال فترة السماح';
         const QT = require('./quotes'); const accepted = D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status=?').get(f.code, require('./terms').T.QUOTE_ACCEPTED).c;
-        D.tx(() => { D.update('offers', f.code, { status: 'ملغي', reason: 'العميل ألغى خلال فترة السماح: ' + reason }, u.username); QT.onOfferClosed(f.code, u.username); D.audit(u.username, 'client_cancel', 'offers', f.code, { reason, within_grace: true, minutes_left: Math.round(_leftMs / 60000) }); D.bump(); });
+        D.tx(() => { D.update('offers', f.code, { status: 'ملغي', reason: reason }, u.username); QT.onOfferClosed(f.code, u.username); D.audit(u.username, 'client_cancel', 'offers', f.code, { reason, within_grace: true, minutes_left: Math.round(_leftMs / 60000) }); D.bump(); });
         const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, 'operations', 'sales']), { title: 'العميل لغى طلبه (خلال فترة السماح)', body: `${party.name}: ${f.from_place || ''} ← ${f.to_place || ''} • ${reason}${accepted ? ' • فيه مورد اتقبل عرضه، بلّغه.' : ''}`, url: '/staff/#/offers', tag: 'cancel-' + f.code }, 'offers');
         return send(res, 200, { ok: true, status: 'ملغي' }), true;
       }
