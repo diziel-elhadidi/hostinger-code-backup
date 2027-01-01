@@ -19949,5 +19949,11 @@ window.I18N_EN={
   "ناقص المالك":"Owner missing",
   "معياري":"Standard",
   "غير معياري":"Non-standard",
-  "رخصة العربية":"Truck licence"
+  "رخصة العربية":"Truck licence",
+  "نوع الطلب":"Request type",
+  "قيمة الشحنة":"Shipment value",
+  "التصريح":"Permit",
+  "أوراق التفريغ":"Unloading papers",
+  "اعتماد ذاتي — محتاج معتمد تاني{tail}":"Self-approved — needs a second approver{tail}",
+  "محتاج اعتماد المدير التنفيذي{tail}":"Needs CEO approval{tail}"
 };

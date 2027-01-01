@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94479,
+   "ui": 94485,
    "enum": 1
   },
   "counts": {
-   "total": 20144,
+   "total": 20150,
    "error": 2099,
    "ui": 17627,
    "enum": 181
@@ -100877,6 +100877,30 @@
    "ar": "رخصة العربية",
    "en": "Truck licence",
    "src": "ui"
+  },
+  "ui.94479": {
+   "ar": "نوع الطلب",
+   "en": "Request type"
+  },
+  "ui.94480": {
+   "ar": "قيمة الشحنة",
+   "en": "Shipment value"
+  },
+  "ui.94481": {
+   "ar": "التصريح",
+   "en": "Permit"
+  },
+  "ui.94482": {
+   "ar": "أوراق التفريغ",
+   "en": "Unloading papers"
+  },
+  "ui.94483": {
+   "ar": "اعتماد ذاتي — محتاج معتمد تاني{tail}",
+   "en": "Self-approved — needs a second approver{tail}"
+  },
+  "ui.94484": {
+   "ar": "محتاج اعتماد المدير التنفيذي{tail}",
+   "en": "Needs CEO approval{tail}"
   }
  }
 }

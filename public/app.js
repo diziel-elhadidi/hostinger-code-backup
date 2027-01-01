@@ -14683,6 +14683,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     6: []
   };
   const stepMissing = (n) => { const all = validate(1); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
+  // ORDER-REVIEW-I18N: قيمة نظامية في المراجعة تتترجم — نوع الشاحنة من أزواج السيرفر (ar→en)،
+  //   وأي نص تاني بيمر على القاموس. القيم الحرة (اسم مكان/بضاعة) بتفضل زي ما المستخدم كتبها.
+  const valEn = (v) => {
+    const s2 = String(v == null ? '' : v);
+    if (L10N.lang === 'ar' || !s2) return s2;
+    try { const rows2 = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types_i18n) || []; const hit = rows2.find((r) => r && String(r.ar) === s2); if (hit && hit.en) return String(hit.en); } catch (e) { }
+    return tr(s2);
+  };
   // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
   const reviewNodes = () => {
     ensureTerms();   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: حالة شروط الدفع بتتجاب وقت فتح المراجعة
@@ -14709,7 +14717,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     return [
       h('div', { class: 'dz-sec-h' }, 'مراجعة الطلب'),
       h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.'),
-      ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', {}, k + ': '), h('b', {}, v))),
+      // ORDER-REVIEW-I18N (١ يناير ٢٠٢٧ — قرار main): الليبلات كانت عربي خام في واجهة إنجليزية،
+      //   والقيم نظامية (نوع الشاحنة) كانت بتتعرض عربي، وdir مكنش مضبوط فالأرقام والوحدات بتتقلب
+      //   («متر 13.6 طول الشاحنة»). الليبل بيمر على tr()، القيمة على valEn()، والاتنين dir="auto".
+      ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', { dir: 'auto' }, tr(k) + ': '), h('b', { dir: 'auto' }, valEn(v)))),
       termsNode()   // ORDER-TERMS-MODAL-OUTSIDE-WIZARD: شروط الدفع جوه المراجعة نفسها
     ];
   };
