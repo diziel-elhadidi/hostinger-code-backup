@@ -25,6 +25,13 @@ const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + 
   const uid = H.user('pt_client', 'portal', { party: 'CL-PT', perms: JSON.stringify({ owner: true }) });
   const row = () => D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
 
+  // ١ يناير ٢٠٢٧ (PAYTERMS-NO-TEXT): مفيش نص شروط منشور ⇒ تخطي معلن مش منع (كان بيوقف كل طلب على مستند فاضي).
+  //   الفحص القديم (٢٨ ديسمبر) كان بيفترض إن النص موجود؛ بقى بيثبت التخطي الأول، وبعدين بينشر النص
+  //   عشان سلم warn/off/enforce يتفحص على حالته الحقيقية.
+  const g0 = PT.gate(row());
+  ok(g0.ok === true && g0.skipped === 'NO_TEXT', '0) مفيش نص شروط منشور ⇒ تخطي مسجّل (PAYTERMS-NO-TEXT)', JSON.stringify(g0));
+  D.setSetting('pay_terms_text', 'الشروط: الدفع قبل التحميل. أي تعديل في الشروط يحتاج موافقة جديدة.', { username: 'test' }); D.bump();
+
   // ١) الافتراضي warn: مفيش منع، وفيه أثر في التدقيق
   ok(PT.mode() === 'warn', '١) الافتراضي warn — الإطلاق قرار محمد مش افتراض الكود', PT.mode());
   const g1 = PT.gate(row());

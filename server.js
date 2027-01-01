@@ -4086,10 +4086,12 @@ const SETTINGS_NOT_SAVED = [];
       const _deny = (msg, act, ks) => { try { D.audit(u.username, act, 'settings', String(ks).slice(0, 80), { role: u.role }); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'server.js:3940' });} throw forbid(msg); };
       const _money = ['credit_gate_off', 'vat_rate','wht_client_rate','wht_supplier_rate','dzl_comm_pct','admin_fee_pct','commission_pct','commission_base','driver_pct','price_component_bearers','det_hourly','paper_bol_fee','agent_commission_pct','insurance_pct'].filter((k) => k in b);
       if (_money.length && !_own) _deny('الأرقام المالية للمالك فقط: ' + _money.join(' · '), 'money_settings_denied', _money.join(','));
-      const _oa = ['sos_phone', 'truck_photos_required', 'lists', 'fine_base_mode', 'axle_limits', 'axle_gate_mode', 'discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'late_delivery', 'decree_907', 'reftariff_spread','min_trip_price'].filter((k) => k in b);
+      const _oa = ['sos_phone', 'truck_photos_required', 'lists', 'fine_base_mode', 'axle_limits', 'axle_gate_mode', 'discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'late_delivery', 'decree_907', 'reftariff_spread','min_trip_price','weather_alerts'].filter((k) => k in b);   // UJ-SET-02: عتبات الطقس مالك أو أدمن (زي فحصها تحت) — قبل أي كتابة
       if (_oa.length && !(_own || _adm)) _deny('الإعداد ده للمالك أو الأدمن فقط: ' + _oa.join(' · '), 'settings_owner_admin_denied', _oa.join(','));
       if ('pay_sched' in b && !_own) _deny('جدول السداد للمالك فقط', 'pay_sched_denied', 'pay_sched');
-      const _ad = ['sales_enabled', 'gps_required_on_pod', 'pricing_factor', 'ai_staff_block', 'otp_channel', 'casual_leave_cap', 'gl_approve_limit', 'truck_type_factor', 'truck_type_min_tons', 'device_single_account', 'drvgate_enabled', 'iscore_cfg', 'drvgate_drivers', 'emergency_whatsapp', 'google_client_id', 'discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'install_ledger_mode'].filter((k) => k in b);
+      if ('company_tax_id' in b && !_own) _deny('الرقم الضريبي للشركة للمالك فقط', 'company_tax_id_denied', 'company_tax_id');   // UJ-SET-02: فحصه تحت للمالك فقط
+      // UJ-SET-02: المفاتيح اللي فحصها تحت «u.role !== 'admin' ⇒ forbid» بتتفحص هنا كمان قبل أي كتابة.
+      const _ad = ['require_2fa','insurance_mode','insurance_fixed_amount','diesel_commission_pct','client_markup_pct','insurance_reserve_pct','password_policy','price_units','sales_enabled', 'gps_required_on_pod', 'pricing_factor', 'ai_staff_block', 'otp_channel', 'casual_leave_cap', 'gl_approve_limit', 'truck_type_factor', 'truck_type_min_tons', 'device_single_account', 'drvgate_enabled', 'iscore_cfg', 'drvgate_drivers', 'emergency_whatsapp', 'google_client_id', 'discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'install_ledger_mode'].filter((k) => k in b);
       if (_ad.length && !_adm) _deny('الإعداد ده لمدير النظام فقط: ' + _ad.join(' · '), 'settings_admin_denied', _ad.join(','));
     }
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
@@ -5344,6 +5346,16 @@ const SETTINGS_NOT_SAVED = [];
     // كان بيوصل هنا كأنه «اعمل طلب جديد» ويطلب حقول reqNew — احتمال إنشاء صف غلط في برود. أي كود في المسار = مش إنشاء.
     if (p[1]) throw nf('الراوت غير موجود: POST /' + p.join('/'));
     if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req);
+    // ==========================================================================
+    // PAY-TERMS-REQUIRED-ON-CREATE (قرار محمد ١ يناير ٢٠٢٧ عبر main: «ارفض»):
+    //   طريقة السداد إجبارية على إنشاء الطلب — السيرفر يرد ٤٠٠، والواجهة بتجبر الاختيار أصلاً.
+    //   اللي بيوصل فاضي هو API/موبايل؛ وطلب بلا طريقة سداد = نقلة مش عارفين نحصّلها.
+    //   بوابة الآجل (credit-gate) زي ما هي: غير المحدد = كاش هناك (قرار ٣٠ ديسمبر 312477061)،
+    //   والقرار ده بيمنع وصول الطلب بلا شرط من الأساس.
+    // ==========================================================================
+    if (e === 'offers' && !String((b && (b.pay_terms || b.payTerms)) || '').trim()) {
+      throw bad('طريقة السداد مطلوبة — مفيش طلب من غير طريقة سداد (كاش / عند التسليم / آجل). الحد الائتماني بيتحسب على الآجل بس.');
+    }
     // PH-07-F16: عهدة تُسجل مع فتح النقلة في المعاملة نفسها. وإن فشلت العهدة فلا تُفتح النقلة (لا نقلة ولا عهدة معلقة)
     const cust = e === 'operations' && b.custody_new && typeof b.custody_new === 'object' ? b.custody_new : null; if (e === 'operations') delete b.custody_new;
     if (cust && !M.entities.custody.create.includes(u.role)) throw forbid('لا تملك صلاحية تسجيل العهدة');

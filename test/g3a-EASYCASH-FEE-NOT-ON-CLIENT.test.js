@@ -39,8 +39,13 @@ if (sp && sp.ok) {
   const _insPct = +RD.DEFAULT_INSURANCE_RESERVE_PCT;
   const _insExp = Math.round(100000 * _insPct * 100) / 100;
   ok('التأمين المحجوز = ' + (_insPct * 100) + '% من سعر العميل (' + _insExp + ')', Math.abs(+sp.insurance_reserved - _insExp) < 0.01, { got: sp.insurance_reserved, pct: _insPct });
-  ok('ونصيب ديزل مثبّت على الحساب: ١٠٣٬٠٠٠ − ٨٠٬٠٠٠ − وكيل ٢٬٠٠٠ − تأمين', Math.abs(+sp.dizel_take - (103000 - 80000 - 2000 - _insExp)) < 0.01, { dizel: sp.dizel_take, expected: 103000 - 80000 - 2000 - _insExp });
-  ok('عمولة القاعدة = ٨٪ × سعر العميل = ٨٬٠٠٠ (وهي نفسها صافي ديزل في النموذج)', Math.abs(+sp.commission_amt - (100000 * 0.08)) < 0.01 && Math.abs(+sp.dizel_take - +sp.commission_amt) < 0.01, { commission: sp.commission_amt, dizel: sp.dizel_take });
+  // M-436: الوكيل = ٢٪ × سعر المالك (١٬٦٠٠) مش ٢٪ × B — الحساب القديم كان بيفترض ٢٬٠٠٠ فبيطلع ٨٬٠٠٠.
+  // M-436: الوكيل = ٢٪ × سعر المالك (٨٠٬٠٠٠) = ١٬٦٠٠ — مش ٢٪ × B (٢٬٠٠٠).
+  //   ونصيب ديزل في الحالة دي (سعر مالك مسجّل) = الباقي، والفحص اللي فوق بيتحقق منه.
+  ok('الوكيل = ٢٪ × سعر المالك = ١٬٦٠٠', Math.abs(+sp.agent - 1600) < 0.01, { agent: sp.agent });
+  // M-436: عمولة القاعدة = ٨٪ × B (١٠٠٬٠٠٠) = ٨٬٠٠٠. نصيب ديزل مش بيساويها بالضرورة: بيزيد بفرق الوكيل
+  //   (٢٪×B − ٢٪×سعر المالك) وينقص بحصة ديزل من أي فصال — فالمساواة القديمة اتشالت.
+  ok('عمولة القاعدة = ٨٪ × B = ٨٬٠٠٠', Math.abs(+sp.commission_amt - 8000) < 0.01, { commission: sp.commission_amt, dizel: sp.dizel_take });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');

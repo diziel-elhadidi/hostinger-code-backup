@@ -150,7 +150,7 @@ function freezeRates(operation, opts) {
   //   ٢٨٢ صف على التيست كده، فاليومية مالقيتش تأمين تقيده. النسبة والمبلغ من **نفس مصدر moneyrule**:
   //   الأساس B = سعر المالك ÷ نسبة المالك، والمحجوز = B × نسبة التأمين (مش سعر المورد × النسبة).
   const _supF = +op.s_rate || 0;   // سعر المورد على operations عمود `s_rate` (مفيش supplier_price)
-  const _ownF = (() => { try { const v = +(D.getSettings() || {}).truck_pct; return v > 0 && v < 1 ? v : require('./ratedefaults').DEFAULT_TRUCK_PCT; } catch (e) { return require('./ratedefaults').DEFAULT_TRUCK_PCT; } })();
+  const _ownF = PL.ownerPct();   // MONEY-KEYS: نسبة المالك بتتقرا من بيتها (pricelayer) مش من الإعدادات هنا
   const _BF = _supF > 0 && _ownF > 0 ? +(_supF / _ownF).toFixed(2) : 0;
   const _insPctF = +c.insurance_reserve_pct || 0;
   D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, insurance_reserve_pct, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, insurance_reserve_pct=excluded.insurance_reserve_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')

@@ -38,6 +38,13 @@ const H = require('./_evharness').boot('cr046acc');
   mkOffer('OF-OK', 'CL-OK', 'آجل ٣٠ يوم');
   mkOffer('OF-ZERO', 'CL-ZERO', 'آجل ٣٠ يوم');
 
+  // قرار محمد ١٦ ديسمبر ٢٠٢٦: السعر لازم اعتماد مدير الحساب قبل البث للملاك (priceapprove).
+  //   الفيكستشر كان بيحط حقل قديم (price_confirm) والبوابة بتقرا offer_price_approvals — فكانت بترفض ٤٠٠.
+  const _accMgr = H.user('qa-acc-mgr', 'admin', { email_verified: 1 });
+  for (const _c of ['OF-NB', 'OF-CASH', 'OF-OK', 'OF-ZERO']) require('../priceapprove').approve(_c, _accMgr);
+
+
+
   const uOps = H.user('qa-nb-ops', 'admin', { email_verified: 1 });
   const ck = H.sess(uOps);
   const accept = async (code) => {

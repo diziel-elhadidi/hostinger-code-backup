@@ -109,7 +109,12 @@ D.db.prepare('INSERT INTO operations(code,offer,status,start_date,c_rate,c_cur,c
 const ri = PR.create({ client_id: 'PRC-IND', amount: 5000, method: 'cash' }, ops);
 PR.approve(ri.receipt_no, {}, exec);
 const evInd = CG.evaluate('PRC-IND', 5000, { payTerms: 'آجل' });
-ok(evInd && evInd.over === true, 'فرد + إيصال معتمد ⇒ البوابة مقفولة زي ما هي', evInd && JSON.stringify({ over: evInd.over, credit: evInd.credit }));
+// ١ يناير ٢٠٢٧ (main — CREDIT-GATE-INDIV-PREPAD-OK-OVER-TRUE): سياسة «مفيش رصيد دائن للأفراد» (قرار محمد 231598169)
+//   زي ما هي — credit = 0 — لكن `over` معناه «مش مغطّى»: الإيصال المعتمد اللي يغطي الطلب بيخلي over=false
+//   بدل ما يقفل كل مستدعي بيقرا over. الفحص القديم كان بيتوقّع over=true على إيصال بيغطي بالظبط.
+ok(evInd && evInd.credit === 0 && evInd.covered_by_prepaid === true && evInd.over === false,
+   'فرد + إيصال معتمد ⇒ مفيش رصيد دائن للأفراد، والطلب مغطّى مقدمًا (credit = 0)',
+   evInd && JSON.stringify({ over: evInd.over, credit: evInd.credit, covered: evInd.covered_by_prepaid }));
 ok(evInd && /مش متاح للأفراد/.test(String(evInd.msg || '')), 'الرد بيقول صريح: رصيد دائن مش متاح للأفراد', evInd && evInd.msg);
 const evCo = CG.evaluate('PRC-0', 8000, { payTerms: 'آجل' });
 ok(evCo && evCo.over === false, 'شركة + إيصال معتمد ⇒ البوابة بتفتح', evCo && JSON.stringify({ over: evCo.over, credit: evCo.credit }));

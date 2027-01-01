@@ -26,11 +26,13 @@ const run = (u, body, opts) => { try { return { ok: true, r: CG.guard('C-ZERO', 
 
 // ===== (١) شرط الدفع من العميل =====
 {
-  const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit' });
+  // ٣٠ ديسمبر ٢٠٢٦ (قرار محمد 312477061): «الكاش أو شرط غير محدد يعدّي، البوابة على الآجل بس».
+  //   فالحالة اللي بتثبت «الجسم مالوش صوت» هي: الجسم بيقول كاش **وشروط الشركة آجل** ⇒ البوابة بتحكم بشروط الشركة.
+  const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit', payTerms: 'آجل ٣٠ يوم' });
   ok(r.ok === false && r.status === 409 && r.code === 'CREDIT_LIMIT', '١أ) عميل حده صفر كتب «كاش» في الجسم ⇒ ٤٠٩ (الجسم مالوش صوت)', r);
 }
 {
-  const r = run(PORTAL, {}, { value: 5000, where: 'portal.request_submit' });
+  const r = run(PORTAL, {}, { value: 5000, where: 'portal.request_submit', payTerms: 'آجل ٣٠ يوم' });
   ok(r.ok === false && r.status === 409, '١ب) نفس العميل من غير شرط ⇒ ٤٠٩ (زي الأول — مفيش فرق بين «كتب» و«ماكتبش»)', r);
 }
 {
@@ -64,7 +66,9 @@ const run = (u, body, opts) => { try { return { ok: true, r: CG.guard('C-ZERO', 
 }
 {
   const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-  ok(/let _paid2 = true; try \{ _paid2 = require\('\.\/tripsplit'\)\.hasFirstPayment\(existing\.code\); \} catch \(e2\) \{ _paid2 = true; \}/.test(srv), '٢د) server.js:706 بيفشل مقفول (_paid2 = true في الـcatch)');
+  // ١ يناير ٢٠٢٧: الـcatch بقى بيسجّل القراءة المبلوعة (procsafe.note) قبل ما يرجّع fail-closed —
+//   السلوك زي ما هو (_paid2 = true)، الفحص بقى بيسمح بأي كود بين قوسين الـcatch.
+ok(/let _paid2 = true; try \{ _paid2 = require\('\.\/tripsplit'\)\.hasFirstPayment\(existing\.code\); \} catch \(e2\) \{[\s\S]{0,300}_paid2 = true;/.test(srv), '٢د) server.js:706 بيفشل مقفول (_paid2 = true في الـcatch)');
 }
 {
   const src = fs.readFileSync(path.join(ROOT, 'tripsplit.js'), 'utf8');

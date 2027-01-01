@@ -116,6 +116,9 @@ function clientTotalDue(o) {
   if (inv > 0) return r2(inv);
   const cp = num(o.client_price);
   if (!(cp > 0)) return 0;
+  // ADMIN-ON-TOP (قرار محمد ١ يناير ٢٠٢٧، عبر main — «٢٠٦٠٠»): الإداري ٣٪ **فوق** سعر العميل.
+  //   العميل بيدفع ٢٠٬٦٠٠ على نقلة ٢٠٬٠٠٠، فالعربون ١٠٪ بيتحسب على الإجمالي شامل الـ٣٪ (٢٬٠٦٠).
+  //   (محاولة سابقة كانت بتحسبه على السعر لوحده — اترجعت بقرار محمد.)
   let admin = 0;
   try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { require('./procsafe').note('swallowed_read', e, { where: 'paygate.js:101' }); admin = 0; }
   return r2(cp + admin);

@@ -30,7 +30,7 @@ const H = require('./_evharness').boot('named-payterms');
   N.ok(r2.status === 200, 'سيرفر: نفس الطلب بـ«عند التسليم» = بيعدي', r2.status + ' ' + r2.body.slice(0, 170));
 
   const r3 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, base, { price: 6000, pay_terms: 'credit' }) });
-  N.ok(r3.status === 400 && /الحد الائتماني/.test(r3.body), 'سيرفر: نفس الطلب بـ«آجل» على عميل حده صفر = مرفوض', r3.status + ' ' + r3.body.slice(0, 170));
+  N.ok(r3.status === 400 && /(?:الحد|الجدارة) الائتمانية/.test(r3.body), 'سيرفر: نفس الطلب بـ«آجل» على عميل حده صفر = مرفوض', r3.status + ' ' + r3.body.slice(0, 170));
 
   const r4 = await H.call('POST', '/api/offers', { cookie: ck, body: Object.assign({}, base, { price: 6000, pay_terms: 'advance' }) });
   N.ok(r4.status === 200, 'سيرفر: «مقدم» بيعدّي زي الكاش', r4.status + ' ' + r4.body.slice(0, 170));

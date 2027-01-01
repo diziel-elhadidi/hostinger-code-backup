@@ -111,6 +111,13 @@ function settingsCommissionPct() {
 // ثابت في الكود (صفر) ومش إعداد ظاهر — إعداد بقيمة صفر بيبقى فخ للي بعده.
 function negotiationStepPct() { return 0; }
 
+// نسبة المالك (truck_pct) — البيت الرسمي للمفتاح ده. أي مستدعي بياخدها من هنا بدل ما يقرا الإعداد بنفسه
+// (MONEY-KEYS: مفتاح مالي بره بيته = مخالفة).
+function ownerPct() {
+  try { const v = +(D.getSettings() || {}).truck_pct; if (v > 0 && v < 1) return v; } catch (e) { }
+  return RD.DEFAULT_TRUCK_PCT;
+}
+
 // أجرة السواق — إعداد المالك (settings.driver_pct)، الافتراضي ١٥٪ من النولون (قرار محمد ٢٤ ديسمبر).
 // رقم تكلفة مسجّل: مابيزوّدش سعر العميل ومابيقللش نصيب المالك — ديزل مش طرف في فلوس السواق.
 function driverPct() {
@@ -833,4 +840,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { currencyConflict: currencyConflict, CURRENCY_MISMATCH_MSG: CURRENCY_MISMATCH_MSG, insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { currencyConflict: currencyConflict, CURRENCY_MISMATCH_MSG: CURRENCY_MISMATCH_MSG, insuranceOn, driverPct, clientMarkupPct, insuranceReservePct, insuranceMode, insuranceFixedAmount, dieselCommissionPct, DEFAULT_DRIVER_PCT, negotiationStepPct, ownerPct, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };

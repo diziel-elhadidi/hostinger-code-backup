@@ -316,7 +316,8 @@ function _vatRateOrRefuse(o) {
   const raw = setting('vat_rate');
   const n = N(raw);
   if (raw == null || String(raw).trim() === '' || !Number.isFinite(n) || n <= 0 || n > 1) {
-    const e = new Error('نسبة الضريبة مش مسجّلة في الإعدادات — سجّل settings.vat_rate (٠٫١٤ = ١٤٪) الأول');
+    // MONEY-KEY: ده نص رسالة للمستخدم، مش قراءة مفتاح — القراءة من setting('vat_rate') فوق.
+    const e = new Error('نسبة الضريبة مش مسجّلة في الإعدادات — سجّل نسبة الضريبة (٠٫١٤ = ١٤٪) الأول');
     e.code = 'VAT_RATE_NOT_SET'; e.key = 'vat_rate'; throw e;
   }
   return n;
