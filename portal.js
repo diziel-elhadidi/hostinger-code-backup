@@ -1436,6 +1436,17 @@ function home(u, q) {
   // PENDING-REVIEW-COUNTS (١ يناير ٢٠٢٧): رقم واحد «total» كان بيعدّ النقلات بس، فالعميل اللي عنده
   //   طلب يقول له صفر. بقى في عدّادين منفصلين، والإجمالي = طلبات + نقلات.
   if (out.requests) { out.summary.requests_count = (out.requests || []).length; out.summary.shipments_count = (ops || []).length; out.summary.total = (out.requests || []).length + (ops || []).length; }
+  // DRAFTS-COUNT (١ يناير ٢٠٢٧، قرار main): المستخدم يشوف مسوداته قبل ما الحد (٥) يقفل عليه.
+  //   نفس مصدر «طلباتي» (_myOffers) ⇒ نفس فلتر القراءة واستثناء صاحب الصف شغالين عليه تلقائي.
+  //   صفر لما مفيش (مش null ومش حقل ناقص)، والمسودات الأحدث الأول، بحد أقصى ٢٠ كود.
+  try {
+    const _dr = (_myOffers || [])
+      .filter((f) => String(f.client || '') === String(p.code) && String(f.status || '') === String(STG.OFFER_DRAFT))
+      .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+      .map((f) => String(f.code));
+    out.drafts = _dr.slice(0, 20);
+    out.drafts_count = _dr.length;
+  } catch (e) { out.drafts = []; out.drafts_count = 0; }
   if (out.requests) { out.summary.offers_open = out.requests.filter(r => r.market && r.market.left > 0 && r.market.offers.some(o => o.can_choose)).length; out.summary.offers_gone = out.requests.filter(r => r.market && r.market.withdrawn.length).length; }
   return out;
 }
