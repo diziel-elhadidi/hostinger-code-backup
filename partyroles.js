@@ -65,8 +65,11 @@ function permsFor(role, raw) {
   out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
   // CLIENT-OWNER-FLAG-FALSE-DENIES-OWNER (١ يناير ٢٠٢٧): نفس شكل عيب الحسابات — صاحب حساب
   //   حقل owner عنده false كان بيبقى «مش صاحب» في حسابه. صاحب الحساب (مش عضو فريق) صاحب دايمًا.
-  //   والتصحيح على حساب العميل بس — السواق والمورد بيفضلوا على شرطهم القديم.
-  out.owner = !member && (r === 'client' ? true : p.owner !== false);
+  // DRIVER-PERMS-OWNER-TRUE (١ يناير ٢٠٢٧): السواق كان بياخد owner=true لأن الشرط القديم
+  //   `!member && p.owner !== false` بيدّي true لأي حد مش عضو فريق — يعني سواق يعدّي بوابة
+  //   «صاحب المؤسسة أو المفوَّض بصلاحية المالك» (portal.js:1888). ده تصعيد صلاحيات مش سلوك مقصود.
+  //   owner بقت للمالك بس: حساب العميل دايمًا، وغير كده بالمنح الصريح. السواق ممنوع دايمًا.
+  out.owner = !member && r !== 'driver' && (r === 'client' ? true : p.owner !== false);
   out.member = member; out.pending = p.pending === true; out.role = r;
   return out;
 }
