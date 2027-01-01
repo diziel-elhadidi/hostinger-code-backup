@@ -297,6 +297,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const to = STATUS_OF[st];
     D.tx(() => {
       rec(o.code, st, { user: u.username, role: u.role, event_at: at, lat: isFinite(+b.lat) ? +b.lat : null, lng: isFinite(+b.lng) ? +b.lng : null });
+      // DRIVER-VERIFY-LOG-DEAD (1 Jan 2027): start-trip trace (selfie+time+coords) was in
+      // drvgate.logStart and wired to nothing. Now recorded with MOVE_LOAD (5).
+      if (st === NUM.MOVE_LOAD) { try { require('./drvgate').logStart({ code: o.code, driver: driverOf(u) }, { lat: isFinite(+b.lat) ? +b.lat : null, lon: isFinite(+b.lng) ? +b.lng : null, selfieDoc: b.selfie_doc || b.selfie || null, byUser: u.username }); } catch (e) { try { D.audit(u.username, 'driver_start_log_failed', 'operations', o.code, { error: String((e && e.message) || e) }); } catch (e2) {} } }
       const patch = {}; if (to) { patch.status = to; if (st === NUM.UNLOAD && !o.delivery_date) patch.delivery_date = require('./dzday').today(); }
       if (st === NUM.AT_LOAD && odo != null) patch.odo_start = odo;
       if (st === NUM.UNLOAD && odo != null) patch.odo_end = odo;

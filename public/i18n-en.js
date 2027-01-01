@@ -11629,6 +11629,7 @@ window.I18N_EN={
   "(خط {})":"(line {})",
   "• حوّله {} {}":"• convert it {} {}",
   "نص الخطاب (بعد «يسعدنا في الشبكة العنكبوتية للنقل الثقيل (SNT)»)":"The letter text (after \"We at Spider Network for Heavy Transport (SNT)\")",
+  "نص الخطاب (بعد سطر التعريف في عرض السعر)":"Letter text (after the intro line in the quote)",
   "— اختر شاحنة —":"— Select a truck —",
   "— اختر سائق —":"— Select a driver —",
   "إسناد شاحنة وسائق —":"Assign a truck and driver —",
