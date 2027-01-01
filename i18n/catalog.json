@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2154,
-   "ui": 94470,
+   "ui": 94474,
    "enum": 1
   },
   "counts": {
-   "total": 20136,
+   "total": 20140,
    "error": 2099,
-   "ui": 17619,
+   "ui": 17623,
    "enum": 181
   }
  },
@@ -100836,6 +100836,26 @@
   "ui.94469": {
    "ar": "مصروف الطريق: {km} كم × {per} ج.م/كم = {total} ج.م — بيتضاف على السعر لأنه غير شامل.",
    "en": "Road expense: {km} km × {per} EGP/km = {total} EGP — added on top of the price because it is not included.",
+   "src": "ui"
+  },
+  "ui.94470": {
+   "ar": "نص شروط الدفع لسه ما اتنشرش، فمفيش نص يتقرا ويتوافق عليه دلوقتي. كلّم التشغيل.",
+   "en": "The payment terms text hasn't been published yet, so there's nothing to read or accept right now. Contact operations.",
+   "src": "ui"
+  },
+  "ui.94471": {
+   "ar": "شروط الدفع لسه ما اتنشرت. كلّم التشغيل قبل ما تبعت طلب.",
+   "en": "Payment terms haven't been published yet. Contact operations before sending a request.",
+   "src": "ui"
+  },
+  "ui.94472": {
+   "ar": "اختار وصف الشاحنة",
+   "en": "Choose truck description",
+   "src": "ui"
+  },
+  "ui.94473": {
+   "ar": "اختار محلي ولا دولي",
+   "en": "Choose domestic or international",
    "src": "ui"
   }
  }

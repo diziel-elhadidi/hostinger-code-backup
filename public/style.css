@@ -2706,10 +2706,10 @@ html[data-theme="dark"] .pl-del{background:var(--id-bad-bg);border-color:#7D3A2C
 .spk-h{font-weight:700;padding:2px 4px 8px}
 
 /* 2026-12-07: خطوات فورم الطلب مرقمة وقابلة للرجوع، وخطوة مراجعة قبل الإرسال */
-.dz-stepper{display:flex;gap:6px;margin:0 0 10px}
-.dz-stp{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line2,#0002);border-radius:10px;background:var(--surf,#fff);color:var(--txt,#0A2230);font:inherit;font-size:12.5px;cursor:pointer}
+.dz-stepper{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}   /* MODAL-STEP-LABELS-TRUNCATED-29: ٦ خطوات في سطر واحد = قص بالنقط */
+.dz-stp{flex:1 1 calc(33.333% - 6px);min-width:0;display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line2,#0002);border-radius:10px;background:var(--surf,#fff);color:var(--txt,#0A2230);font:inherit;font-size:12.5px;cursor:pointer;text-align:start}
 .dz-stp i{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:12px;background:var(--tint2,#e5e7eb)}
-.dz-stp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-stp span{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.35;min-width:0}
 .dz-stp.on{border-color:var(--primary,#0e6f7a);background:var(--primary,#0e6f7a);color:var(--on-primary,var(--id-on-brand));font-weight:600}
 .dz-stp.on i{background:rgba(255,255,255,.28);color:inherit}
 .dz-stp.done i{background:var(--good,var(--id-good));color:var(--id-on-brand)}
