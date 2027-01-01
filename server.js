@@ -729,7 +729,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'operations' && String(full.offer || '').trim()) {
     const _of = comp.maps.off.get(String(full.offer).trim());
     if (!_of) throw bad('كود العرض «' + String(full.offer).trim() + '» مش موجود');
-    if (!String(_of.client || '').trim()) throw bad('العرض ' + _of.code + ' من غير عميل — حدّد العميل على العرض الأول، وبعدها حوّله لنقلة. البوليصة بتاعة العميل ومينفعش تطلع بلا صاحب.');
+    if (!String(_of.client || '').trim()) throw bad('العرض ' + _of.code + ' بدون عميل — حدّد العميل على العرض أولًا، ثم حوّله إلى شحنة. البوليصة تخص العميل ولا يمكن إصدارها بلا مالك.');
   }
   if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
     if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }

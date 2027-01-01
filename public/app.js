@@ -11286,20 +11286,20 @@ async function pageDaily(main) {
     main.replaceChildren(
       h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'لوحة التشغيل اليومية'), h('span', { class: 'sp' }),
         h('button', { class: 'btn ghost sm', onclick: () => draw() }, 'تحديث')),
-      h('div', { class: 'muted dz-hello' }, 'صورة ' + fmtDate(d.date) + ' — من نقلات اليوم نفسها، من غير أي رقم محسوب بإيد.'),
+      h('div', { class: 'muted dz-hello' }, 'صورة ' + fmtDate(d.date) + ' — من شحنات اليوم نفسها، بدون أي رقم محسوب يدويًا.'),
       h('div', { class: 'cards' },
-        tile('نقلات النهارده', tt.total, 'كل اللي بدأ النهارده'),
+        tile('شحنات اليوم', tt.total, 'كل اللي بدأ النهارده'),
         tile('جارية', tt.moving, 'جاري التنفيذ · تم التحميل · في الطريق'),
         tile('اتسلّمت', tt.delivered, 'تم التسليم · مقفلة مالياً'),
         tile('ملغاة', tt.cancelled, '', tt.cancelled > 0)),
       h('h3', {}, 'استثناءات محتاجة عين'),
       h('div', { class: 'cards' },
-        tile('جارية من غير عربية أو سواق', ex.unassigned, 'محتاجة إسناد', ex.unassigned > 0),
+        tile('جارية بدون شاحنة أو سائق', ex.unassigned, 'محتاجة إسناد', ex.unassigned > 0),
         tile('نواقص مستندات', ex.docs_missing, 'على النقلات الجارية', ex.docs_missing > 0),
         tile('استغاثات مفتوحة', ex.sos_open, 'من السواقين', ex.sos_open > 0),
         tile('عجز مفتوح', ex.shortages_open, '', ex.shortages_open > 0)),
       (d.attention && d.attention.length) ? h('div', { class: 'panel' },
-        h('b', {}, 'نقلات جارية مستنية إسناد'),
+        h('b', {}, 'شحنات جارية في انتظار إسناد'),
         d.attention.map((x) => h('div', { class: 'rv-brow', style: 'gap:8px;flex-wrap:wrap' },
           h('span', { dir: 'ltr' }, x.code), h('span', {}, x.status || ''),
           h('span', { class: 'muted' }, (x.from || '') + ' ← ' + (x.to || '')), h('span', { class: 'muted' }, x.client || '')))) : null,
@@ -12508,7 +12508,7 @@ async function portalTrack() {   // 2026-12-06 (قرار محمد — تليجر
   const mapEl = h('div', { class: 'map dz-trackmap', dir: 'ltr' }), note = h('div', { class: 'muted dz-mapnote' });
   const list = h('div', { class: 'p-list' }, rows.length ? rows.map(x => h('a', { class: 'ship', href: '#/shipment/' + encodeURIComponent(x.code) },
     h('div', { class: 'ship-h' }, h('b', {}, x.code), h('span', { class: 'badge' + (x.live ? ' live' : '') }, !x.live ? 'جارية — لسه ما بعتش موقع' : (x.live.state === 'live' ? 'بيبعت موقع الآن' : 'آخر موقع')), x.plate ? h('span', { class: 'badge' }, x.plate) : null),
-    h('div', { class: 'muted' }, [x.from_place && x.to_place ? x.from_place + ' ← ' + x.to_place : '', x.driver_name || '', (x.live && x.live.at) ? 'آخر تحديث ' + fmtCairo(x.live.at) : ''].filter(Boolean).join(' • ')))) : [h('div', { class: 'panel muted' }, tab === 'projects' ? (sel ? 'مفيش رحلات جارية في المشروع ده دلوقتي.' : 'مفيش مشاريع على حسابك دلوقتي.') : 'مفيش رحلات جارية على حسابك دلوقتي — أول ما تبدأ رحلة هتظهر هنا.')]);
+    h('div', { class: 'muted' }, [x.from_place && x.to_place ? x.from_place + ' ← ' + x.to_place : '', x.driver_name || '', (x.live && x.live.at) ? 'آخر تحديث ' + fmtCairo(x.live.at) : ''].filter(Boolean).join(' • ')))) : [h('div', { class: 'panel muted' }, tab === 'projects' ? (sel ? 'لا توجد شحنات جارية في هذا المشروع الآن.' : 'مفيش مشاريع على حسابك دلوقتي.') : 'لا توجد شحنات جارية على حسابك الآن — بمجرد بدء شحنة ستظهر هنا.')]);
   const projPick = tab === 'projects' ? h('div', { class: 'field' }, h('label', {}, 'المشروع'), h('select', { onchange: (e) => { PORTAL.trackProj = e.target.value; portalTrack(); } },
     projects.length ? projects.map(p => h('option', { value: p.code, selected: p.code === sel }, p.name)) : h('option', { value: '' }, 'لا توجد مشاريع'))) : null;
   portalShell('track', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'التتبع'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost sm', href: '#/trips' }, 'رجوع للرحلات')),
