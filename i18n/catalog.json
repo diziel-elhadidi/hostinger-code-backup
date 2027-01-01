@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2153,
-   "ui": 94403,
+   "err": 2154,
+   "ui": 94528,
    "enum": 1
   },
   "counts": {
-   "total": 20069,
+   "total": 20194,
    "error": 2099,
-   "ui": 17552,
+   "ui": 17677,
    "enum": 181
   }
  },
@@ -100501,6 +100501,631 @@
   "ui.94402": {
    "ar": "رقم أمر الشراء مطلوب",
    "en": "Purchase order number is required",
+   "src": "ui"
+  },
+  "ui.94403": {
+   "ar": "عرض سعر — ديزل",
+   "en": "Price quote — Dizel",
+   "src": "ui"
+  },
+  "ui.94404": {
+   "ar": "Dizel — وسيط نقل برى",
+   "en": "Dizel — Land transport broker",
+   "src": "ui"
+  },
+  "ui.94405": {
+   "ar": "وسيط نقل برى: بنتعاقد على النقل ونتابعه من الطلب للتسليم",
+   "en": "Land transport broker: we contract the transport and follow it from order to delivery",
+   "src": "ui"
+  },
+  "ui.94406": {
+   "ar": "يسعدنا في ديزل أن نتقدم لسيادتكم بعرض أسعارنا لخدمات نقل منتجاتكم، وفق جدول الأسعار المرفق. هدفنا أن نكون شريك النقل الذي تعتمدون عليه في كل رحلة: التزام بالموعد، وأمان للبضاعة، ووضوح في التعامل.",
+   "en": "Dizel is pleased to present to your good selves our price offer for transporting your products, per the attached price schedule. Our goal is to be the transport partner you rely on for every trip: on-time commitment, cargo safety, and clear dealing.",
+   "src": "ui"
+  },
+  "ui.94407": {
+   "ar": "ديزل وسيط نقل: بنتعاقد على النقل باسمنا لحساب العميل، والنقل بتنفّذه الجهة المشغّلة المرخّصة المذكورة في بوليصة الشحن.",
+   "en": "Dizel is a transport broker: we contract the transport in our name for the customer account, and the transport is carried out by the licensed operator named in the bill of lading.",
+   "src": "ui"
+  },
+  "ui.94408": {
+   "ar": "ديزل – Dizel",
+   "en": "Dizel – Dizel",
+   "src": "ui"
+  },
+  "ui.94409": {
+   "ar": "اتحفظت النسب",
+   "en": "Rates saved",
+   "src": "ui"
+  },
+  "ui.94410": {
+   "ar": "تم تسجيل رد المالك",
+   "en": "Owner reply recorded",
+   "src": "ui"
+  },
+  "ui.94411": {
+   "ar": "كل المالكين وصلهم الطلب بالفعل",
+   "en": "Every owner already has the request",
+   "src": "ui"
+  },
+  "ui.94412": {
+   "ar": "اتنشر على المالكين",
+   "en": "Published to owners",
+   "src": "ui"
+  },
+  "ui.94413": {
+   "ar": "تم اختيار العرض. المالك عنده ${r.minutes} دقيقة يعترض، وهنبلّغك لو اعتذر.",
+   "en": "Offer selected. The owner has ${r.minutes} minutes to object, and we will notify you if he declines.",
+   "src": "ui"
+  },
+  "ui.94414": {
+   "ar": "كل جهاز جديد يدخل بحسابك بيتسجل «معتمد» فورًا وبيوصلك إشعار بيه — مفيش انتظار موافقة. اللي مش بتاعك الغيه من هنا.",
+   "en": "Every new device that signs in to your account is registered as \"trusted\" immediately and you get a notification — no approval wait. Remove any that is not yours from here.",
+   "src": "ui"
+  },
+  "ui.94415": {
+   "ar": "ج.م · إجمالي المالك",
+   "en": "EGP · owner total",
+   "src": "ui"
+  },
+  "ui.94416": {
+   "ar": "المالك (ج.م)",
+   "en": "Owner (EGP)",
+   "src": "ui"
+  },
+  "ui.94417": {
+   "ar": "طلب تغيير المالك",
+   "en": "Owner change request",
+   "src": "ui"
+  },
+  "ui.94418": {
+   "ar": "فاتورة فترة من إيجار طويل (فاتورة كل شهر). اختر الرحلة والفترة والكمية: شهر كامل = 1، وجزء الشهر = الأيام ÷ 30. بعد اعتماد الحسابات تدخل كشف العميل ومستحق المالك.",
+   "en": "A period invoice for a long-term rental (monthly invoice). Choose the trip, period, and quantity: a full month = 1, part of a month = days / 30. After approval the accounts enter the customer statement and owner payable.",
+   "src": "ui"
+  },
+  "ui.94419": {
+   "ar": "معتمدة${row.review_by ? ' من ' + row.review_by : ''}. داخلة في كشف حساب العميل ومستحق المالك، والسعر مثبّت عليها.",
+   "en": "Approved${row.review_by ? ' by ' + row.review_by : ''}. Included in the customer statement and the owner dues, and the price is fixed on it.",
+   "src": "ui"
+  },
+  "ui.94420": {
+   "ar": "سجّل هنا العهدة التي استلمها السائق من العميل (تُخصم من: العميل والمالك). ستُرسل إلى الحسابات، وبعد اعتمادها تنزل في كشف حساب العميل والمالك.",
+   "en": "Record here the custody the driver received from the client (deducted from: client and owner). It goes to accounts, and once approved it appears in the client and owner statements.",
+   "src": "ui"
+  },
+  "ui.94421": {
+   "ar": "اختر المالك الجديد",
+   "en": "Choose the new owner",
+   "src": "ui"
+  },
+  "ui.94422": {
+   "ar": "المالك الحالي: ${truck.supplier_name || truck.supplier}. التغيير يتم فقط بعد موافقة الإدارة.",
+   "en": "Current owner: ${truck.owner_name || truck.owner}. Change only after management approval.",
+   "src": "ui"
+  },
+  "ui.94423": {
+   "ar": "المالك الجديد",
+   "en": "New owner",
+   "src": "ui"
+  },
+  "ui.94424": {
+   "ar": "المالك السابق",
+   "en": "Previous owner",
+   "src": "ui"
+  },
+  "ui.94425": {
+   "ar": "المالكين والملاك",
+   "en": "Owners and truck owners",
+   "src": "ui"
+  },
+  "ui.94426": {
+   "ar": "تكلفة المالكين",
+   "en": "Owner cost",
+   "src": "ui"
+  },
+  "ui.94427": {
+   "ar": "على المالك",
+   "en": "on the owner",
+   "src": "ui"
+  },
+  "ui.94428": {
+   "ar": "نسبة الخصم الضريبي من المالكين (0.01 = 1%)",
+   "en": "Withholding rate from owners (0.01 = 1%)",
+   "src": "ui"
+  },
+  "ui.94429": {
+   "ar": "سعر العميل = العمولة على السعر كله · سعر العميل − التأمين = القسط بيتخصم قبل العمولة · سعر المالك = العمولة على سعر المالك. وتنفع تغيّرها لنقلة واحدة من شاشة تقسيم النقلة.",
+   "en": "Client price = the commission on the whole price · client price − insurance = the premium is deducted before the commission · owner price = the commission on the owner price. You can change it for a single trip from the trip split screen.",
+   "src": "ui"
+  },
+  "ui.94430": {
+   "ar": "مهلة انسحاب المالك بعد القبول (دقيقة)",
+   "en": "Owner withdrawal window after acceptance (minutes)",
+   "src": "ui"
+  },
+  "ui.94431": {
+   "ar": "نسبة خصم المالكين",
+   "en": "Owner withholding rate",
+   "src": "ui"
+  },
+  "ui.94432": {
+   "ar": "نسب الموديل المالي",
+   "en": "Financial model rates",
+   "src": "ui"
+  },
+  "ui.94433": {
+   "ar": "للمالك فقط. اكتب النسبة بالمئة (مثال 80 يعني 0.80). كل تغيير بيتسجل بالقديم والجديد في سجل التدقيق، والتعديل بيطلب كلمة مرور حسابك.",
+   "en": "Owner only. Enter the rate as a percentage (e.g. 80 means 0.80). Every change is logged with the old and new value in the audit log, and editing requires your account password.",
+   "src": "ui"
+  },
+  "ui.94434": {
+   "ar": "يُخصم على المالك (من مستحقه)",
+   "en": "Deducted from the owner (from his dues)",
+   "src": "ui"
+  },
+  "ui.94435": {
+   "ar": "حساب المالك:",
+   "en": "Owner account:",
+   "src": "ui"
+  },
+  "ui.94436": {
+   "ar": "المالك مش بيبقى مستحق للصرف على الرحلة إلا بعد 3 حاجات: تسليم الرحلة، رفع إثبات التسليم، واعتماد التسوية من الحسابات.",
+   "en": "The owner is not due payment on the trip until three things: the trip is delivered, the proof of delivery is uploaded, and the settlement is approved by accounts.",
+   "src": "ui"
+  },
+  "ui.94437": {
+   "ar": "مالوش حساب على تطبيق المالك: هتكلمه وتسجّل رده بنفسك",
+   "en": "No owner-app account: call him and record his reply yourself",
+   "src": "ui"
+  },
+  "ui.94438": {
+   "ar": "لا يوجد مالكون معتمدون. أضف مالكًا من صفحة المالكين والملاك أولًا.",
+   "en": "No approved owners. Add an owner from the Owners and truck owners page first.",
+   "src": "ui"
+  },
+  "ui.94439": {
+   "ar": "السعر المعروض على المالك للشاحنة",
+   "en": "Price offered to the owner per truck",
+   "src": "ui"
+  },
+  "ui.94440": {
+   "ar": "لو كتبته: المالك يقبله أو يرفض أو يقترح سعر تاني. لو سبته فاضي: كل مالك يبعت سعره.",
+   "en": "If you enter it, the owner accepts, rejects or proposes another price. If left empty, each owner sends his own price.",
+   "src": "ui"
+  },
+  "ui.94441": {
+   "ar": "المالك يرى خط السير والبضاعة والحمولة فقط. لا يرى اسم العميل ولا سعره ولا عروض المالكين الآخرين.",
+   "en": "The owner sees the route, cargo and weight only. He never sees the client's name, the client's price or other owners' quotes.",
+   "src": "ui"
+  },
+  "ui.94442": {
+   "ar": "نشر الطلب لكل المالكين — {code}",
+   "en": "Publish the order to all owners — {code}",
+   "src": "ui"
+  },
+  "ui.94443": {
+   "ar": "سيُرسل الطلب إلى كل المالكين الذين لديهم شاحنات معتمدة ويصلهم إشعار. يرى العميل العروض في تطبيقه بسعر المالك + عمولة ديزل ويختار.",
+   "en": "The request goes to every owner with approved trucks and they are notified. The client sees the offers in his app at owner price + Diziel commission and chooses.",
+   "src": "ui"
+  },
+  "ui.94444": {
+   "ar": "لو كتبته: المالك يقبله أو يرفض أو يقترح سعر تاني.",
+   "en": "If you enter it, the owner accepts, rejects or proposes another price.",
+   "src": "ui"
+  },
+  "ui.94445": {
+   "ar": "رد المالك ${q.supplier_name} — ${q.code}",
+   "en": "Owner reply ${q.owner_name} — ${q.code}",
+   "src": "ui"
+  },
+  "ui.94446": {
+   "ar": "ملاحظة المالك",
+   "en": "Owner note",
+   "src": "ui"
+  },
+  "ui.94447": {
+   "ar": "المالك اعتذر",
+   "en": "Owner declined",
+   "src": "ui"
+  },
+  "ui.94448": {
+   "ar": "سعر العميل من عروض المالكين — {code}",
+   "en": "Client price from owner quotes — {code}",
+   "src": "ui"
+  },
+  "ui.94449": {
+   "ar": "تكلفة المالك للشاحنة (${d.summary.chosen != null ? 'العرض المقبول' : 'أقل عرض'}): ${moneyC(cost, d.offer.s_currency)}",
+   "en": "Owner cost per truck (${d.summary.chosen != null ? 'accepted offer' : 'lowest offer'}): ${moneyC(cost, d.offer.s_currency)}",
+   "src": "ui"
+  },
+  "ui.94450": {
+   "ar": "تسعير من عروض المالكين: تكلفة ${cost} + عمولة",
+   "en": "Pricing from owner offers: cost ${cost} + commission",
+   "src": "ui"
+  },
+  "ui.94451": {
+   "ar": "عرض المالك المقبول على الطلب:",
+   "en": "Owner's accepted quote on this request:",
+   "src": "ui"
+  },
+  "ui.94452": {
+   "ar": "انسحب المالك",
+   "en": "Owner withdrew",
+   "src": "ui"
+  },
+  "ui.94453": {
+   "ar": "المالك المقبول",
+   "en": "Accepted owner",
+   "src": "ui"
+  },
+  "ui.94454": {
+   "ar": "انشر لكل المالكين",
+   "en": "Publish to all owners",
+   "src": "ui"
+  },
+  "ui.94455": {
+   "ar": "سعّر للعميل من عروض المالكين",
+   "en": "Price the client from owner quotes",
+   "src": "ui"
+  },
+  "ui.94456": {
+   "ar": "سعر العميل = سعر المالك للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المالك يقدر ينسحب خلال ${d.cancel_minutes} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "en": "Customer price = owner price per truck + Dizel commission (the per-ton offer × the order load). After acceptance the owner can withdraw within ${d.cancel_minutes} minutes only, and a new trip takes its prices from the accepted offer.",
+   "src": "ui"
+  },
+  "ui.94457": {
+   "ar": "بتشوف سعر العميل بس (سعر المالك + عمولة ديزل). أسعار المالكين للإدارة والحسابات والأوبريشن.",
+   "en": "You see the client price only (owner price + Diziel commission). Owner prices are for management, accounts and operations.",
+   "src": "ui"
+  },
+  "ui.94458": {
+   "ar": "عروض أسعار المالكين",
+   "en": "Owner quotes",
+   "src": "ui"
+  },
+  "ui.94459": {
+   "ar": "مفيش طلبات عليها عروض مفتوحة. افتح أي طلب من (الطلبات والعروض) واضغط \"انشر لكل المالكين\".",
+   "en": "No requests with open quotes. Open any request under (Requests & offers) and press \"Publish to all owners\".",
+   "src": "ui"
+  },
+  "ui.94460": {
+   "ar": "متابعة المالكين",
+   "en": "Owner follow-up",
+   "src": "ui"
+  },
+  "ui.94461": {
+   "ar": "نص الخطاب (بعد سطر التعريف في عرض السعر)",
+   "en": "Letter body (after the identification line in the price quote)",
+   "src": "ui"
+  },
+  "ui.94462": {
+   "ar": "المالك المنفذ:",
+   "en": "Executing owner:",
+   "src": "ui"
+  },
+  "ui.94463": {
+   "ar": "حساب المالكين على الأمر",
+   "en": "Owners' account on the order",
+   "src": "ui"
+  },
+  "ui.94464": {
+   "ar": "فاتورة المالك",
+   "en": "Owner invoice",
+   "src": "ui"
+  },
+  "ui.94465": {
+   "ar": "أمر الشغل هو عرض سعر اتفقنا عليه مع العميل. ضيف عليه السيارة والسائق، وأول ما الرحلة تبدأ فاتورة العميل بتنزل في كشف حسابه وفاتورة المالك تبقى تحت التسوية.",
+   "en": "A work order is a quotation we agreed with the customer. Add the vehicle and the driver to it, and as soon as the trip starts the customer invoice goes into their statement and the owner invoice sits under settlement.",
+   "src": "ui"
+  },
+  "ui.94466": {
+   "ar": "الشغلانة المباشرة: الشركة بتدفع للمالك وتحصّل من العميل بعد مدة السداد، فمحتاجة رأس مال تشغيلي بقيمة تكلفة المالك.",
+   "en": "Direct deals: the company pays the owner and collects from the client after the credit period, so it needs working capital equal to the owner cost.",
+   "src": "ui"
+  },
+  "ui.94467": {
+   "ar": "متوسط المالك:",
+   "en": "Owner average:",
+   "src": "ui"
+  },
+  "ui.94468": {
+   "ar": "متوسط زمن رد المالكين",
+   "en": "Average owner response time",
+   "src": "ui"
+  },
+  "ui.94469": {
+   "ar": "التحليل بيقرأ عروض أسعار العملاء وعروض المالكين والرحلات المنفذة. نسبة الربح = الربح ÷ سعر العميل (ونسبة التكلفة محفوظة للحسابات)، والمستهدف ${tp}% (عمولة ديزل من الإعدادات).",
+   "en": "The analysis reads customer price offers, owner offers and executed trips. Profit ratio = profit ÷ customer price (the cost ratio is kept for accounting), and the target is ${tp}% (Dizel commission from settings).",
+   "src": "ui"
+  },
+  "ui.94470": {
+   "ar": "لا توجد رحلات مسعّرة للعميل والمالك بعد.",
+   "en": "No trips priced for both client and owner yet.",
+   "src": "ui"
+  },
+  "ui.94471": {
+   "ar": "خصمنا الضريبة من مستحق المالك وقت السداد. المبلغ بينزل من رصيد المالك، ويبقى مستحق علينا نورّده للمصلحة.",
+   "en": "We withheld the tax from the owner's due at payment. The amount reduces the owner balance and is owed by us to the authority.",
+   "src": "ui"
+  },
+  "ui.94472": {
+   "ar": "خصم وتحصيل من المالكين",
+   "en": "Withholding from owners",
+   "src": "ui"
+  },
+  "ui.94473": {
+   "ar": "ضريبة المدخلات (فواتير المالكين)",
+   "en": "Input tax (owner invoices)",
+   "src": "ui"
+  },
+  "ui.94474": {
+   "ar": "ضريبة الخصم والتحصيل اللي بنخصمها من مستحقات المالكين وقت السداد. بتنزل من رصيد المالك، وبتفضل مستحقة علينا لحد ما نورّدها للمصلحة كل ربع سنة.",
+   "en": "Withholding tax we deduct from owner dues at payment. It reduces the owner balance and stays owed by us until remitted to the authority each quarter.",
+   "src": "ui"
+  },
+  "ui.94475": {
+   "ar": "المخصوم من المالكين",
+   "en": "Withheld from owners",
+   "src": "ui"
+  },
+  "ui.94476": {
+   "ar": "${out ? 'قيود الخصم من المالكين' : 'قيود خصم العملاء'} (${w.totals.n})",
+   "en": "${out ? 'Owner withholding entries' : 'Customer withholding entries'} (${w.totals.n})",
+   "src": "ui"
+  },
+  "ui.94477": {
+   "ar": "طباعة مستخلص المالك",
+   "en": "Print owner statement",
+   "src": "ui"
+  },
+  "ui.94478": {
+   "ar": "لا توجد فواتير إيجار على الرحلة بعد. حساب العميل والمالك يبدأ مع أول فاتورة معتمدة.",
+   "en": "No rental invoices on the trip yet. The client and owner account starts with the first approved invoice.",
+   "src": "ui"
+  },
+  "ui.94479": {
+   "ar": "الفترة المقترحة شهر من آخر فترة متفوترة. شهر كامل = 1، وجزء الشهر = الأيام ÷ 30 (تقدر تعدّل الكمية لو فيه أيام عطل). اللي بتسجّله بيتعتمد على طول ويدخل كشف العميل ومستحق المالك.",
+   "en": "The suggested period is one month from the last invoiced period. A full month = 1, part of a month = days ÷ 30 (adjust the quantity for breakdown days). What you record is approved at once and enters the client statement and the owner payable.",
+   "src": "ui"
+  },
+  "ui.94480": {
+   "ar": "الفترة المقترحة شهر من آخر فترة متفوترة. شهر كامل = 1، وجزء الشهر = الأيام ÷ 30 (تقدر تعدّل الكمية لو فيه أيام عطل). الفاتورة بتتبعت لمدير الحسابات، وبعد اعتمادها تدخل كشف العميل ومستحق المالك.",
+   "en": "The suggested period is one month from the last invoiced period. A full month = 1, part of a month = days ÷ 30 (adjust the quantity for breakdown days). The invoice goes to the accounts manager; once approved it enters the client statement and the owner payable.",
+   "src": "ui"
+  },
+  "ui.94481": {
+   "ar": "اللي بتسجّله بيتعتمد على طول ويدخل فاتورة العميل وحساب المالك. قبل كده الحساب تقديري بالكمية المتفق عليها.",
+   "en": "What you record is approved at once and enters the client invoice and the owner account. Until then the account is an estimate on the agreed quantity.",
+   "src": "ui"
+  },
+  "ui.94482": {
+   "ar": "المقطورة هتاخد كود مقطورة تلقائي وتتربط بالقاطرة دي، بنفس المالك. تقدر تفصلها بعدين من زر (فصل المقطورة).",
+   "en": "The trailer gets an automatic trailer code and is linked to this tractor, with the same owner. You can separate it later with the (Separate trailer) button.",
+   "src": "ui"
+  },
+  "ui.94483": {
+   "ar": "المقطورة الجديدة هتاخد كود مقطورة تلقائي وتتربط بنفس القاطرة، بنفس المالك. تقدر تفصلهم بعدين.",
+   "en": "The new trailer gets an automatic trailer code and is linked to the same tractor, with the same owner. You can separate them later.",
+   "src": "ui"
+  },
+  "ui.94484": {
+   "ar": "بحث برقم القاطرة أو المقطورة أو المالك…",
+   "en": "Search by tractor, trailer or owner…",
+   "src": "ui"
+  },
+  "ui.94485": {
+   "ar": "عرض المالك: ${fmtNum(c.quote.price)} ${c.quote.basis}",
+   "en": "Owner offer: ${fmtNum(c.quote.price)} ${c.quote.basis}",
+   "src": "ui"
+  },
+  "ui.94486": {
+   "ar": "طريقة حساب المالك",
+   "en": "Owner calculation basis",
+   "src": "ui"
+  },
+  "ui.94487": {
+   "ar": "إجمالي المالك:",
+   "en": "Owner total:",
+   "src": "ui"
+  },
+  "ui.94488": {
+   "ar": "المالك فقط",
+   "en": "Owner only",
+   "src": "ui"
+  },
+  "ui.94489": {
+   "ar": "العميل والمالك",
+   "en": "Client & owner",
+   "src": "ui"
+  },
+  "ui.94490": {
+   "ar": "نولون المالك — إجمالي للرحلة",
+   "en": "Owner freight — total for the trip",
+   "src": "ui"
+  },
+  "ui.94491": {
+   "ar": "نولون المالك ${per} — للوحدة",
+   "en": "Owner freight ${per} — per unit",
+   "src": "ui"
+  },
+  "ui.94492": {
+   "ar": "المالك يُحاسَب",
+   "en": "Owner is paid",
+   "src": "ui"
+  },
+  "ui.94493": {
+   "ar": "الرحلة بتتفتح (جاري التنفيذ) بالسعر ده: فاتورة العميل بتنزل في كشف حسابه على طول، وفاتورة المالك بتنزل في كشفه تحت التسوية لحد اعتماد التسوية بعد التسليم.",
+   "en": "The trip is opened (in progress) at this price: the customer invoice goes into their statement straight away, and the owner invoice goes into theirs under settlement until the settlement is approved after delivery.",
+   "src": "ui"
+  },
+  "ui.94494": {
+   "ar": "العهدة بتتسجل على الرحلة وبتتخصم من مستحق المالك عليها، وبتنزل في دفتر اليومية على حساب المالك. ولو السائق استلمها من العميل بتتخصم كمان من حساب العميل كعربون.",
+   "en": "The custody is recorded against the trip and deducted from the owner's payable on it, and it goes into the day book on the owner's account. If the driver collected it from the customer it is also deducted from the customer's account as a deposit.",
+   "src": "ui"
+  },
+  "ui.94495": {
+   "ar": "العهدة بتتبعت للحسابات، وبعد اعتمادها بتتخصم من حساب العميل ومن مستحق المالك.",
+   "en": "The custody goes to accounts; once approved it is deducted from the client's account and from what we owe the owner.",
+   "src": "ui"
+  },
+  "ui.94496": {
+   "ar": "اللي بتسجّله بيتعتمد على طول ويدخل حساب العميل والمالك. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، والمبلغ بيتثبت وقت الاعتماد ويستنى موافقة العميل. اكتب صفر في الخانتين عشان تلغي العطلة.",
+   "en": "What you record is approved immediately and enters the customer and owner accounts. By days: (waiting days minus grace days) x daily rate. By hours: according to the place profile and truck type, and the amount is fixed at approval and awaits the customer approval. Write zero in both fields to cancel the delay charge.",
+   "src": "ui"
+  },
+  "ui.94497": {
+   "ar": "العطلة بتتبعت لمدير التشغيل. بعد اعتمادها بتدخل حساب العميل والمالك. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، وبعد الاعتماد العميل يوافق.",
+   "en": "The delay charge is sent to the operations manager. After approval it enters the customer and owner accounts. By days: (waiting days minus grace days) x daily rate. By hours: according to the place profile and truck type, and after approval the customer approves.",
+   "src": "ui"
+  },
+  "ui.94498": {
+   "ar": "بتدخل حساب الرحلة فوراً: بتتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المالك عهدة تحت الحساب لحين التسوية. وبتنزل قيد في دفتر اليومية.",
+   "en": "It enters the trip account immediately: it is deducted for the customer from the job deposit in their statement, and recorded for the owner as custody under the account until settlement. It also posts an entry in the journal.",
+   "src": "ui"
+  },
+  "ui.94499": {
+   "ar": "المبلغ بيتبعت للحسابات. بعد اعتماده بيتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المالك عهدة تحت الحساب لحين التسوية.",
+   "en": "The amount is sent to accounts. Once approved it is deducted for the client as the job deposit in his statement, and held as custody on account against the owner until settlement.",
+   "src": "ui"
+  },
+  "ui.94500": {
+   "ar": "». التحويل بيتسجل باسمك ويمشي لدور مالي يعتمده، ولو التحويل على العميل أو المالك لازم إقرار الطرف ده.",
+   "en": "\". The transfer is recorded under your name and goes to a finance role for approval; and if the transfer is against the customer or the owner, that party acknowledgement is required.",
+   "src": "ui"
+  },
+  "ui.94501": {
+   "ar": "كل فاتورة وعهدة ودفعة تُسجَّل هنا كقيد مدين ودائن تلقائياً من حركة النظام، ولا يوجد إدخال يدوي. فاتورة العميل تُسجَّل بمجرد بدء الرحلة، وفاتورة المالك تبقى \"تحت التسوية\" حتى تعتمدها الحسابات. رصيد أي عميل أو مالك هنا هو نفسه في كشف حسابه.",
+   "en": "Every invoice, custody and payment is posted here as a debit and credit automatically from system activity, with no manual entry. The client invoice is posted as soon as the trip starts, and the owner invoice stays \"under settlement\" until accounting approves it. Any client or owner balance here is the same as in their statement.",
+   "src": "ui"
+  },
+  "ui.94502": {
+   "ar": "خطة ${d.months} شهر من ${fmtDate(d.today)} — كل شهر: إيرادات متوقعة · التزامات · الصافي · الرصيد التراكمي. الإيرادات من مستحقات العملاء على تواريخ استحقاقها (زي شاشة أعمار المديونيات) + البنود اليدوية، والالتزامات من مستحقات المالكين + المصروفات الثابتة والمتكررة. العملة: ${d.currency}.",
+   "en": "A ${d.months}-month plan from ${fmtDate(d.today)} — each month: expected revenue · obligations · net · cumulative balance. Revenue from customer dues on their due dates (like the receivables ageing screen) + manual items, and obligations from owner dues + fixed and recurring expenses. Currency: ${d.currency}.",
+   "src": "ui"
+  },
+  "ui.94503": {
+   "ar": "فرق المالك",
+   "en": "Owner difference",
+   "src": "ui"
+  },
+  "ui.94504": {
+   "ar": "فرق سعر المالك",
+   "en": "Owner price difference",
+   "src": "ui"
+  },
+  "ui.94505": {
+   "ar": "المالك الذي اخترت عرضه اعتذر عن التنفيذ.",
+   "en": "The owner you chose withdrew.",
+   "src": "ui"
+  },
+  "ui.94506": {
+   "ar": "راجع السيارة والسائق. موافقتك بتأكد اختيارك، والسائق بيوافق ويتحرك بعد تأكيد المالك.",
+   "en": "Review the vehicle and the driver. Your approval confirms your choice, and the driver accepts and moves after the owner's confirmation.",
+   "src": "ui"
+  },
+  "ui.94507": {
+   "ar": "المالك الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.",
+   "en": "The owner you chose withdrew. Choose another offer, or contact us.",
+   "src": "ui"
+  },
+  "ui.94508": {
+   "ar": "اخترته، والمالك أكّد العرض",
+   "en": "You chose it, and the owner confirmed the offer",
+   "src": "ui"
+  },
+  "ui.94509": {
+   "ar": "العرض اتحجز لك. المالك لسه عنده فرصة يعتذر لحد ${fmtCairo(o.firm_at)}",
+   "en": "The offer is held for you. The owner still has a chance to decline until ${fmtCairo(o.firm_at)}",
+   "src": "ui"
+  },
+  "ui.94510": {
+   "ar": "نجمع لك عروضًا من المالكين (${m.waiting} لم يردوا بعد). ستظهر هنا بمجرد وصولها.",
+   "en": "We are collecting quotes for you from owners (${m.waiting} have not replied yet). They will appear here as soon as they arrive.",
+   "src": "ui"
+  },
+  "ui.94511": {
+   "ar": "عروض المالكين على طلباتك، بسعر الشاحنة شاملاً المصاريف الإدارية (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
+   "en": "Owner offers on your orders, at the truck price including administrative fees (excluding VAT where applicable). Choose the suitable offer or reject it.",
+   "src": "ui"
+  },
+  "ui.94512": {
+   "ar": "نجمع لك عروضًا من المالكين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are collecting quotes from owners for you (${wait} have not replied yet). As soon as a quote arrives it will show here.",
+   "src": "ui"
+  },
+  "ui.94513": {
+   "ar": "كل نوع بيفتح فورم مختلف — العميل بيشحن، والمالك عنده شاحنات.",
+   "en": "Each type opens a different form — the customer ships, and the owner has trucks.",
+   "src": "ui"
+  },
+  "ui.94514": {
+   "ar": "موبايل المالك *",
+   "en": "Owner mobile *",
+   "src": "ui"
+  },
+  "ui.94515": {
+   "ar": "رابط تسجيل المالكين وملاك السيارات",
+   "en": "Owner and truck owner sign-up link",
+   "src": "ui"
+  },
+  "ui.94516": {
+   "ar": "اعتمد تسوية المالك، أو يسجّل مدير النظام أجل على التسوية (سبب + تاريخ) في تاب التسوية",
+   "en": "Approve the owner settlement, or the system manager records a credit on the settlement (reason + date) in the settlement tab",
+   "src": "ui"
+  },
+  "ui.94517": {
+   "ar": "قيمة غير صالحة في «",
+   "en": "Invalid value in \"",
+   "src": "ui"
+  },
+  "ui.94518": {
+   "ar": "مفيش قيمة اتكتبت",
+   "en": "No value entered",
+   "src": "ui"
+  },
+  "ui.94519": {
+   "ar": "اكتب نولون المالك",
+   "en": "Enter the owner freight rate",
+   "src": "ui"
+  },
+  "ui.94520": {
+   "ar": "متبقّي = مستحق − محصّل من العميل. ده مش مدفوع للمالك — مدفوعات المالك بتظهر في التسوية.",
+   "en": "Remaining = due − collected from the customer. This is not paid to the owner — owner payments appear in the settlement.",
+   "src": "ui"
+  },
+  "ui.94521": {
+   "ar": "عروض أسعار مستنية رد المالكين",
+   "en": "Price offers awaiting owner replies",
+   "src": "ui"
+  },
+  "ui.94522": {
+   "ar": "صاحب العربية. لا يتغير بعد الإنشاء إلا بطلب موافقة من الإدارة",
+   "en": "Truck owner. Cannot be changed after creation except by a management approval request.",
+   "src": "ui"
+  },
+  "ui.94523": {
+   "ar": "»: اكتب نسبة ككسر (مثال",
+   "en": "\": enter the rate as a fraction (e.g.",
+   "src": "ui"
+  },
+  "ui.94524": {
+   "ar": ") — مفيش أي حاجة اتغيرت.",
+   "en": ") — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.94525": {
+   "ar": "»: اكتب الكسر مش النسبة المئوية —",
+   "en": "\": enter the fraction, not the percentage —",
+   "src": "ui"
+  },
+  "ui.94526": {
+   "ar": "» لازم تكون بين",
+   "en": "\" must be between",
+   "src": "ui"
+  },
+  "ui.94527": {
+   "ar": "(مثال",
+   "en": "(e.g.",
    "src": "ui"
   }
  }
