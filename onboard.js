@@ -517,7 +517,9 @@ async function route(ctx) {
 
   // ---- المتقدّم نفسه ----
   if (p[0] === 'me') {
-    if (u.role !== ROLE) throw forbid(); const s = signupOf(u.id); if (!s) throw nf('طلب التسجيل غير موجود');
+    // UJ-CLIENT-01 (١ يناير ٢٠٢٧): قرار ٢٩/١٢ حوّل دور العميل الجديد لـ'portal' (يدخل ويطلب قبل الاعتماد)،
+    //   والحارس هنا فضل بيقبل 'applicant' بس ⇒ /api/me/* كلها ٤٠٣ لكل عميل جديد. نفس قاعدة kindOfUser (سطر ٣٨٤).
+    if (u.role !== ROLE && u.role !== require('./portal').ROLE) throw forbid(); const s = signupOf(u.id); if (!s) throw nf('طلب التسجيل غير موجود');
     const S = D.getSettings();
     if (p[1] === 'onboarding' && method === 'GET') return send(res, 200, { signup: signupView(s), docs: docsOf(s.id).map(docView), company: S.company_name, whatsapp: S.emergency_whatsapp || '', needs_phone: !s.phone, can_request: s.kind === 'client' && s.status === ST.pending, requests: s.kind === 'client' ? reqsOf(s.id) : [], max_requests: MAX_TRIAL }), true;
     if (p[1] === 'onboarding' && method === 'PUT') {
