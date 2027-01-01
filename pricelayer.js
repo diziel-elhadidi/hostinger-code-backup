@@ -601,6 +601,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // القسط المكتوب: لو النقلة عليها قسط مسجّل، هو المحجوز (مش ١٣٪ × B)
   const insReserved = ins > 0 ? ins : s.insurance_reserve;
   const dieselTotal = ins > 0 ? +((P + s.admin) - s.owner - ins - s.agent).toFixed(2) : s.diesel;
+  // ١ يناير ٢٠٢٧ (قرار main): الموديل مابيسمحش بديزل سالب. لو القسط المكتوب أكبر من سطر الـ١٣٪،
+  //   الفرق بيتحمّله ديزل من نصيبها — وبيتسجل صريح (PRICE_BELOW_COST) مع المبلغ اللي بتدفعه.
+  const _dizelShort = dieselTotal < 0 ? +(-dieselTotal).toFixed(2) : 0;
   const oi = ownerInsuranceCfg();
   const cargoValue = +((o.cargoValue) > 0 ? +o.cargoValue : 0);
   const oiBaseAmt = oi.base === 'cargo' ? cargoValue : s.pre_vat;
@@ -624,6 +627,18 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       message: 'سعر العميل ' + P + ' أقل من (المالك ' + owner + ' + الوكيل ' + s.agent + ' + التأمين ' + insReserved + ') — النقلة عدّت بتحذير والسعر ما اتغيّرش',
       message_en: 'Customer price ' + P + ' is below (owner ' + owner + ' + agent ' + s.agent + ' + insurance ' + insReserved + ') — passed with a warning' };
     try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'pricelayer.js:619' });}
+  }
+  // ١ يناير ٢٠٢٧ — حالة مستقلة، **مضافة جنب الحارس القديم مش بداله**:
+  //   شرطها إن فيه قسط **مكتوب** على النقلة (ins > 0) وهو أكبر من سطر الـ١٣٪، فنصيب ديزل بينزل تحت الصفر.
+  //   الحارس القديم (فوق) بيغطي «السعر أقل من المالك + الوكيل + القسط» ومابيتغيّرش؛ ده بيشتغل بس لما
+  //   الحارس القديم ما اشتغلش (warn لسه null) — عشان محدش يلغي التاني.
+  if (!warn && ins > 0 && _dizelShort > 0) {
+    warn = { code: 'PRICE_BELOW_COST', case: r0.key, label: r0.label, operation: (o.operation || null),
+      price: P, supplier: owner, agent: s.agent, admin: s.admin, shortfall: _dizelShort, dizel_take: dieselTotal,
+      insurance: ins, insurance_line: s.insurance_reserve, paid_by: 'dizel',
+      message: 'القسط المكتوب ' + ins + ' أكبر من سطر التأمين ' + s.insurance_reserve + ' — ديزل بتتحمّل فرق ' + _dizelShort + ' من نصيبها',
+      message_en: 'Recorded premium ' + ins + ' exceeds the insurance line — diesel absorbs ' + _dizelShort };
+    try { require('./db').audit('system', 'split_price_below_cost', 'operations', String(o.operation || ''), warn); } catch (e) {}
   }
   return {
     ok: true, case: r0.key, label: r0.label, price: P, insurance: ins, base: s.pre_vat,

@@ -65,10 +65,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   //   (مش ١٣٪) · العربية = ٠٫٩٥P − ٢٬٢٠٠ · الوكيل ٣٪ · ديزل = (P + الإداري) − العربية − الوكيل.
   //   على ١٠٬٠٠٠: إداري 1,200 · عميل 11,200 · عربية 9,500 − 2,200 = 7,300 · وكيل 300 · ديزل 11,200 − 9,500 − 300 = 1,400
   //   والقفل: 7,300 + 2,200 + 300 + 1,400 = 11,200 ✓
-  const OLD_AMT = out.inv === 11200 && out.owner === 7300 && out.agent === 0 && out.dizel === 1700 && out.admin === 1200;
+  const OLD_AMT = out.inv === 11200 && out.owner === 8000 && out.agent === 0 && out.dizel === 1000 && out.admin === 1200;   // ١ يناير ٢٠٢٧: المالك ٨٠٪ × الناولون، والقسط ٢٬٢٠٠ سطر لوحده
   // النسب الجديدة (٢٠٪ ديزل · ٢٪ وكيل · ٣٪ إداري) على نفس النقلة: إداري 300 · عميل 10,300 ·
   // عربية 8,000 − 2,200 = 5,800 · وكيل 200 · ديزل 10,300 − 8,000 − 200 = 2,100 · القفل 5,800+2,200+200+2,100 = 10,300 ✓
-  const NEW_AMT = out.inv === 10300 && out.owner === 5800 && out.agent === 0 && out.dizel === 2300 && out.admin === 300;
+  const NEW_AMT = out.inv === 10300 && out.owner === 8000 && out.agent === 0 && out.dizel === 100 && out.admin === 300;
   ok(OLD_AMT || NEW_AMT, 'المبالغ مطابقة لأحد العمودين', out);
   ok(OLD_AMT, 'المبالغ القديمة (النسب متجمّدة)', out);
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');

@@ -30,7 +30,7 @@ try { D.bump(); } catch (e) {}
 const PL = require('../pricelayer');
 const IS = require('../invoicesplit');
 const before = PL.splitPrice(10000, 'single', null, 2200, IS.resolveOrThrow('OP-RF-OLD'));
-ok(r2(before.invoice) === 11200 && r2(before.cost_budget) === 7300 && r2(before.agent) === 300 && r2(before.dizel_take) === 1400 && r2(before.admin) === 1200, 'قبل الترحيل: ١١٬٢٠٠ / ٧٬٣٠٠ / ٣٠٠ / ١٬٤٠٠ / ١٬٢٠٠', JSON.stringify({ inv: r2(before.invoice), owner: r2(before.cost_budget), agent: r2(before.agent), dizel: r2(before.dizel_take), admin: r2(before.admin) }));
+ok(r2(before.invoice) === 11200 && r2(before.cost_budget) === 8000 && r2(before.agent) === 300 && r2(before.dizel_take) === 700 && r2(before.admin) === 1200, 'قبل الترحيل: ١١٬٢٠٠ / ٨٬٠٠٠ / ٣٠٠ / ٧٠٠ / ١٬٢٠٠', JSON.stringify({ inv: r2(before.invoice), owner: r2(before.cost_budget), agent: r2(before.agent), dizel: r2(before.dizel_take), admin: r2(before.admin) }));
 const dbPath = path.join(process.env.DATA_DIR, 'app.db');
 const run = cp.spawnSync(process.execPath, [SCRIPT, '--db', dbPath, '--apply'], { encoding: 'utf8' });
 ok(run.status === 0, 'سكربت الترحيل اشتغل على نفس القاعدة', run.stdout + run.stderr);
@@ -38,11 +38,11 @@ try { D.bump(); } catch (e) {}   // السكربت كتب على القاعدة 
 const snap = D.db.prepare("SELECT * FROM op_split WHERE operation='OP-RF-OLD'").get() || {};
 ok(Number(snap.admin_fee_pct) === 0.12 && Number(snap.diesel_margin_pct) === 0.05 && Number(snap.agent_commission_pct) === 0.03, 'صف النسب اتجمّد بالنسب القديمة', JSON.stringify(snap));
 const after = PL.splitPrice(10000, 'single', null, 2200, IS.resolveOrThrow('OP-RF-OLD'));
-ok(r2(after.invoice) === 11200 && r2(after.cost_budget) === 7300 && r2(after.agent) === 300 && r2(after.dizel_take) === 1400 && r2(after.admin) === 1200, 'بعد الترحيل: نفس المبالغ (العميل ١١٬٢٠٠ · المالك ٧٬٣٠٠)', JSON.stringify({ inv: r2(after.invoice), owner: r2(after.cost_budget), agent: r2(after.agent), dizel: r2(after.dizel_take), admin: r2(after.admin) }));
+ok(r2(after.invoice) === 11200 && r2(after.cost_budget) === 8000 && r2(after.agent) === 300 && r2(after.dizel_take) === 700 && r2(after.admin) === 1200, 'بعد الترحيل: نفس المبالغ (العميل ١١٬٢٠٠ · المالك ٨٬٠٠٠)', JSON.stringify({ inv: r2(after.invoice), owner: r2(after.cost_budget), agent: r2(after.agent), dizel: r2(after.dizel_take), admin: r2(after.admin) }));
 // أمر-٢٧٦: بعد الترحيل النسبة بقت من الإعداد — لازم تتغيّر معاه
 D.setSetting('admin_fee_pct', 0.03); try { D.bump(); } catch (e) {}   // setAdminNew
 ins('operations', { code: 'OP-RF-NEW', offer: 'OF-RF', status: 'تحت التشغيل', start_date: '2026-12-26', truck: 'TR-RF', tons: 20, c_rate: 10000, ins_price: 2200, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
 const fresh = PL.splitPrice(10000, 'single', null, 2200, IS.resolveOrThrow('OP-RF-NEW'));
-ok(r2(fresh.invoice) === 10300 && r2(fresh.cost_budget) === 5800, 'نقلة جديدة بعد الترحيل ⇒ النسب الجديدة (١٠٬٣٠٠ / ٥٬٨٠٠)', JSON.stringify({ inv: r2(fresh.invoice), owner: r2(fresh.cost_budget) }));
+ok(r2(fresh.invoice) === 10300 && r2(fresh.cost_budget) === 8000, 'نقلة جديدة بعد الترحيل ⇒ النسب الجديدة (١٠٬٣٠٠ / ٨٬٠٠٠)', JSON.stringify({ inv: r2(fresh.invoice), owner: r2(fresh.cost_budget) }));
 console.log('\nRATES-FREEZE-TWOWAY: ' + (fail ? 'FAILED ' + fail : 'ALL PASS'));
 process.exit(fail ? 1 : 0);
